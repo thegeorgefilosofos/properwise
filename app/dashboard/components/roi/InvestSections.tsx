@@ -13,7 +13,7 @@ import { NumberInput, fieldLabelStyle, SegmentControl } from '../UIComponents';
 import type { CompoundResult, DealResult, LeverageResult } from '@/lib/market/returns';
 import { useGlossary } from './useGlossary';
 import { SENSITIVITY_DEFS } from './model';
-import { fpSigned } from '@/lib/core/format';
+import { fpSigned, feSigned } from '@/lib/core/format';
 import type { ReturnsEn } from '@/lib/i18n/en/app/returns';
 import { InfoHint } from '../InfoHint';
 import type { SensitivityRow } from './model';
@@ -23,6 +23,7 @@ import {
 } from './Bits';
 import { CompoundBars } from './charts';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { GlueTail } from '@/components/TextGlue';
 
 // 4) Εργαλεία & μοχλοί
 // Η σημείωση του σεναρίου στα αγγλικά, από τις ίδιες μεταβολές με τα ελληνικά (SENSITIVITY_DEFS).
@@ -33,20 +34,20 @@ const sensNoteEn = (RO: ReturnsEn, key: string): string | undefined => {
 };
 
 export function ToolsSection({
-  compRate, setCompRate, compYears, setCompYears, comp, nVal, grossAnnual, effOpex, annualTax, savedLoan, value,
-  setLtv, setLoanRate, setIfree, ltv, loanRate, loanYears, setLoanYears, ifree, lev, opexPctOfRent, nLoanYears,
+  compRate, setCompRate, compYears, setCompYears, comp, grossAnnual, effOpex, annualTax, savedLoan, value,
+  setLtv, setLoanRate, setIfree, ltv, loanRate, loanYears, setLoanYears, ifree, lev, opexPctOfRent,
 }: {
   compRate: string; setCompRate: SetState<string>; compYears: '10' | '20'; setCompYears: SetState<'10' | '20'>;
-  comp: CompoundResult; nVal: number; grossAnnual: number; effOpex: number; annualTax: number;
+  comp: CompoundResult; grossAnnual: number; effOpex: number; annualTax: number;
   savedLoan: { amount: number; rate: number; property_value: number; loan_type: string } | null; value: string;
   setLtv: SetState<string>; setLoanRate: SetState<string>; setIfree: SetState<string>;
   ltv: string; loanRate: string; loanYears: string; setLoanYears: SetState<string>; ifree: string;
-  lev: LeverageResult; opexPctOfRent: number; nLoanYears: number;
+  lev: LeverageResult; opexPctOfRent: number;
 }) {
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <Section title={RO ? RO.reinvestmentAndLeverage : 'Επανεπένδυση και μόχλευση'} sub={RO ? RO.compoundReinvestmentAndLeverage : 'Ανατοκισμός επανεπένδυσης και μόχλευση ιδίων κεφαλαίων'}>
+    <Section title={RO ? RO.reinvestmentAndLeverage : 'Επανεπένδυση και μόχλευση'} >
       {/* ΔΥΟ ΚΑΡΤΕΣ, ΙΔΙΑ ΓΕΩΜΕΤΡΙΑ, ΙΔΙΟ ΥΨΟΣ.
           Η αριστερή είχε τα πεδία της σε flex με χειρόγραφο πλάτος 150 και
           ετικέτα που τύλιγε σε δύο σειρές δίπλα σε μία σειρά, άρα τα δύο
@@ -94,7 +95,7 @@ export function ToolsSection({
         {/* Ανατοκισμός */}
         <div className="po-fig-card" tabIndex={0} style={toolCard}>
           <div style={roiHead}>
-            <p style={{ ...titleStyle, margin: 0, display: 'flex', alignItems: 'center' }}>{RO ? RO.compoundReinvestment : 'Ανατοκισμός επανεπένδυσης'}<TermInfo term={RO ? RO.compoundReinvestment : 'Ανατοκισμός επανεπένδυσης'} text={G.compound} /></p>
+            <p style={{ ...titleStyle, margin: 0 }}><GlueTail text={RO ? RO.compoundReinvestment : 'Ανατοκισμός επανεπένδυσης'}><TermInfo term={RO ? RO.compoundReinvestment : 'Ανατοκισμός επανεπένδυσης'} text={G.compound} /></GlueTail></p>
           </div>
           <div {...fixedCols(2, 12)}>
             <NumberInput label={RO ? RO.reinvestmentReturn : 'Απόδοση επανεπένδυσης'} value={compRate} onChange={setCompRate} suffix="%" />
@@ -103,9 +104,10 @@ export function ToolsSection({
           {/* Ενα μέγεθος για τη σειρά, από το μακρύτερο νούμερο: αλλιώς
               το «335.343,55€» και το «123.313,55€» βγαίνουν σε δύο
               μεγέθη δίπλα δίπλα και το μάτι το διαβάζει ως σημασία. */}
-          <div {...fixedCols(2, 16, 'start')} style={{ ...fixedCols(2, 16, 'start').style, marginTop: 14 }}>
-            <Figure label={RO ? RO.finalValue : 'Τελική αξία'} value={fe(comp.futureValue)} chars={widestOf(fe(comp.futureValue), fe(comp.totalGrowth))} />
-            <Figure label={RO ? RO.compoundGain2 : 'Κέρδος ανατοκισμού'} value={fe(comp.totalGrowth)} chars={widestOf(fe(comp.futureValue), fe(comp.totalGrowth))} />
+          {/* Ένας αριθμός, η τελική αξία· το κέρδος το δείχνει το πράσινο
+              κομμάτι των στηλών και γράφεται στη γραμμή στοιχείων. */}
+          <div style={{ marginTop: 14 }}>
+            <Figure label={RO ? RO.finalValue : 'Τελική αξία'} value={fe(comp.futureValue)} />
           </div>
           {/* Ητανε 84 χαρακτήρες και τσάκιζε σε δεύτερη γραμμή μέσα στη
               στήλη του εργαλείου. Η ίδια πρόταση χωρίς τα γεμίσματα: το
@@ -124,8 +126,8 @@ export function ToolsSection({
           <CompoundBars perYear={comp.perYear} />
           <div style={roiFoot}>
             <div>
-              <p style={roiFootLabel}>{RO ? RO.startingValue : 'Αρχική αξία'}</p>
-              <p style={roiFootValue}>{fe(nVal)}</p>
+              <p style={roiFootLabel}>{RO ? RO.compoundGain2 : 'Κέρδος ανατοκισμού'}</p>
+              <p style={roiFootValue}>{fe(comp.totalGrowth)}</p>
             </div>
             <div>
               <p style={roiFootLabel}>{RO ? RO.cashFlowReinvested : 'Επανεπένδυση ροής'}</p>
@@ -136,7 +138,7 @@ export function ToolsSection({
         {/* Μόχλευση */}
         <div className="po-fig-card" tabIndex={0} style={toolCard}>
           <div style={roiHead}>
-            <p style={{ ...titleStyle, margin: 0, display: 'flex', alignItems: 'center' }}>{RO ? RO.leverageBorrowing : 'Μόχλευση (δανεισμός)'}<TermInfo term={RO ? RO.leverage : 'Μόχλευση'} text={G.leverage} /></p>
+            <p style={{ ...titleStyle, margin: 0 }}><GlueTail text={RO ? RO.leverageBorrowing : 'Μόχλευση (δανεισμός)'}><TermInfo term={RO ? RO.leverage : 'Μόχλευση'} text={G.leverage} /></GlueTail></p>
             {savedLoan && savedLoan.amount > 0 && (
               <Btn variant="secondary"
                 onClick={() => {
@@ -150,7 +152,7 @@ export function ToolsSection({
                   // το δηλώνει ο χρήστης, αν το έχει.
                   setIfree('0');
                 }}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 12a9 9 0 11-6.2-8.5"/><polyline points="21 3 21 9 15 9"/></svg>{RO ? RO.useMyActualLoan : 'Χρησιμοποίησε το πραγματικό δάνειο'}</Btn>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 12a9 9 0 11-6.2-8.5"/><polyline points="21 3 21 9 15 9"/></svg>{RO ? RO.useMyActualLoan : 'Πραγματικό δάνειο'}</Btn>
             )}
           </div>
           <div {...fixedCols(2, 12)}>
@@ -172,10 +174,12 @@ export function ToolsSection({
               μία: η τιμή από κάτω της έπεφτε δεκαοκτώ εικονοστοιχεία πιο
               χαμηλά. Κάτω από τα 820 τα τρία μεγέθη πάνε το ένα κάτω από
               το άλλο, όπου η ετικέτα έχει όλο το πλάτος της κάρτας. */}
-          <div {...fixedCols(3, 16, 'start', '', 1)} style={{ ...fixedCols(3, 16, 'start', '', 1).style, marginTop: 14 }}>
-            <Figure label={RO ? RO.equity : 'Ίδια κεφάλαια'} value={fe(lev.equity)} chars={widestOf(fe(lev.equity), fp(lev.cashOnCash), fe(lev.cashFlow))} />
-            <Figure label={RO ? RO.returnOnEquity2 : 'Απόδοση ιδίων'} value={fp(lev.cashOnCash)} chars={widestOf(fe(lev.equity), fp(lev.cashOnCash), fe(lev.cashFlow))} />
-            <Figure label={RO ? RO.annualCashFlow : 'Ετήσια ροή'} value={fe(lev.cashFlow)} chars={widestOf(fe(lev.equity), fp(lev.cashOnCash), fe(lev.cashFlow))} />
+          {/* ΕΝΑΣ ΑΡΙΘΜΟΣ ΣΤΗΝ ΚΑΡΤΑ, Η ΑΠΟΔΟΣΗ ΙΔΙΩΝ. Ήταν τρεις στο ίδιο μέγεθος
+              (ίδια κεφάλαια, απόδοση, ροή) και στο τηλέφωνο έπιαναν 330
+              εικονοστοιχεία ο ένας κάτω από τον άλλο. Τα κεφάλαια και η ροή
+              πάνε στη γραμμή στοιχείων του τέλους, δίπλα στις παραδοχές. */}
+          <div style={{ marginTop: 14 }}>
+            <Figure label={RO ? RO.returnOnEquity2 : 'Απόδοση ιδίων'} value={fpSigned(lev.cashOnCash)} />
           </div>
           {/* ══ ΔΥΟ ΓΚΡΙΖΕΣ ΠΑΡΑΓΡΑΦΟΙ ΓΙΑ ΜΙΑ ΕΤΥΜΗΓΟΡΙΑ ΚΑΙ ΤΕΣΣΕΡΑ ΜΕΓΕΘΗ
               Το κουτί έκλεινε με δύο μπλοκ κειμένου στο ίδιο μέγεθος και
@@ -199,8 +203,14 @@ export function ToolsSection({
               {lev.positiveCarry ? (RO ? RO.positiveLeverage2 : 'Θετική μόχλευση') : (RO ? RO.negativeLeverage2 : 'Αρνητική μόχλευση')}
             </p>
             <dl style={{ margin: '6px 0 0', display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 2, columnGap: 16, fontSize: 12, fontFamily: SANS, fontVariantNumeric: 'tabular-nums' }}>
-              <dt style={{ color: 'var(--text-secondary)' }}>{RO ? RO.netPropertyReturn : 'Καθαρή απόδοση ακινήτου'}</dt>
-              <dd style={{ margin: 0, textAlign: 'right', color: 'var(--text-primary)', fontWeight: 600 }}>{fp(lev.unleveredYield)}</dd>
+              {/* ΑΛΛΗ ΒΑΣΗ, ΑΛΛΟ ΟΝΟΜΑ. Η καθαρή της κορυφής είναι καθαρό προ
+                  δόσης / αξία· εδώ το ίδιο καθαρό / (αξία + έξοδα αγοράς), όπως
+                  το μετρά η `leverage()` για να το συγκρίνει με το κόστος του
+                  δανείου. Λεγόταν «Καθαρή απόδοση ακινήτου» και έγραφε 1,30%
+                  δίπλα στο 1,37% της κορυφής: δύο αριθμοί με το ίδιο όνομα.
+                  Δύο σημάδια `data-fact`, ένα για κάθε μέγεθος. */}
+              <dt style={{ color: 'var(--text-secondary)' }}>{RO ? RO.netPropertyReturn : 'Καθαρή επί συνολικού κόστους'}</dt>
+              <dd data-fact="yield-net-total-cost" data-fact-value={fp(lev.unleveredYield)} style={{ margin: 0, textAlign: 'right', color: 'var(--text-primary)', fontWeight: 600 }}>{fp(lev.unleveredYield)}</dd>
               <dt style={{ color: 'var(--text-secondary)' }}>{RO ? RO.costOfTheLoan : 'Κόστος δανείου'}</dt>
               <dd style={{ margin: 0, textAlign: 'right', color: 'var(--text-primary)', fontWeight: 600 }}>{fp(lev.effectiveLoanRate)}</dd>
             </dl>
@@ -214,12 +224,18 @@ export function ToolsSection({
           <div aria-hidden="true" style={roiGrow} />
           <div style={roiFoot}>
             <div>
-              <p style={roiFootLabel}>{RO ? RO.operatingExpenses : 'Λειτουργικά έξοδα'}</p>
-              <p style={roiFootValue}>{fp(opexPctOfRent)}{RO ? RO.ofIncome : ' των εσόδων · '}{fe(effOpex)}{RO ? RO.over : ' σε '}{fe(grossAnnual)}</p>
+              <p style={roiFootLabel}>{RO ? RO.equity : 'Ίδια κεφάλαια'}</p>
+              <p style={roiFootValue}>{fe(lev.equity)}</p>
             </div>
             <div>
-              <p style={roiFootLabel}>{RO ? RO.loanTerm : 'Διάρκεια δανείου'}</p>
-              <p style={roiFootValue}>{nLoanYears}{RO ? RO.years2 : ' έτη'}</p>
+              <p style={roiFootLabel}>{RO ? RO.annualCashFlow : 'Ετήσια ροή'}</p>
+              <p style={roiFootValue}>{feSigned(lev.cashFlow)}</p>
+            </div>
+            <div>
+              <p style={roiFootLabel}>{RO ? RO.operatingExpenses : 'Λειτουργικά έξοδα'}</p>
+              {/* Το ποσοστό μόνο: τα ποσά είναι τα «Ετήσια έξοδα» των Στοιχείων
+                  και η διάρκεια είναι το πεδίο από πάνω, δεν ξαναγράφονται. */}
+              <p style={roiFootValue}>{fp(opexPctOfRent)}{RO ? RO.ofIncome : ' των εσόδων'}</p>
             </div>
           </div>
         </div>
@@ -242,7 +258,7 @@ export function DealSection({
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <Section title={RO ? RO.investmentAnalysis : 'Επενδυτική ανάλυση'} sub={RO ? RO.irrNpvDscrBuying : 'IRR / NPV / DSCR: αγορά, κατοχή και πώληση στον ορίζοντα'}>
+    <Section title={RO ? RO.investmentAnalysis : 'Επενδυτική ανάλυση'} sub={RO ? RO.irrNpvDscrBuying : 'IRR\u00a0·\u00a0NPV\u00a0·\u00a0DSCR'}>
       {/* ΤΕΣΣΕΡΑ ΧΕΙΡΙΣΤΗΡΙΑ ΜΕ ΤΡΙΑ ΧΕΙΡΟΓΡΑΦΑ ΠΛΑΤΗ (128, 158, 148) ΚΑΙ
           ΕΝΑ ΧΩΡΙΣ. Η ετικέτα «Επιτόκιο προεξόφλησης» δεν χωρούσε στα 158
           και τύλιγε σε δύο σειρές, οπότε το πεδίο της κατέβαινε και έσπαγε
@@ -260,7 +276,7 @@ export function DealSection({
           και πολλαπλασιαστής. Ενα μέγεθος για όλη τη σειρά, από το
           μακρύτερο: αλλιώς το «1,35» θα γραφόταν μεγαλύτερο από την
           καθαρή παρούσα αξία επειδή είναι απλώς κοντύτερο. */}
-      {(()=>{ const irr=Number.isFinite(deal.irrPct) ? fp(deal.irrPct) : fp(0), npv=fe(deal.npv),
+      {(()=>{ const irr=Number.isFinite(deal.irrPct) ? fpSigned(deal.irrPct) : fp(0), npv=feSigned(deal.npv),
                     dscr=Number.isFinite(deal.dscr) ? fn(deal.dscr, 2) : '∞', em=`${fn(deal.equityMultiple, 2)}×`,
                     w=widestOf(irr, npv, dscr, em); return (
       <div {...fixedCols(4, 12, 'stretch')}>
@@ -313,7 +329,7 @@ export function SensitivitySection({ scenarios, term, breakEvenOcc }: {
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <Section title={RO ? RO.sensitivityAnalysis : 'Ανάλυση ευαισθησίας'} sub={RO ? RO.howTheInvestmentCopes : 'Πώς αντέχει η επένδυση σε μεταβολές επιτοκίου και ανατίμησης'} info={G.sensitivity}>
+    <Section title={RO ? RO.sensitivityAnalysis : 'Ανάλυση ευαισθησίας'} sub={RO ? RO.howTheInvestmentCopes : 'Επιτόκιο και ανατίμηση'} info={G.sensitivity}>
       {/* ═══ ΠΙΝΑΚΑΣ, ΟΧΙ ΠΛΕΓΜΑ ΑΠΟ divs ══════════════════════════════════
           ΤΙ ΗΤΑΝ. Τρία σενάρια επί τρία μεγέθη, χτισμένα με δύο `display:
           grid` — ένα για την κεφαλίδα, ένα ανά γραμμή — και το ΙΔΙΟ
@@ -367,13 +383,13 @@ export function SensitivitySection({ scenarios, term, breakEvenOcc }: {
                       το ποσό θα κάθεται δίπλα στο «Δυσμενές» κι όχι στη μέση
                       της γραμμής, όπως το είχε το `alignItems: center`. */}
                   <td className="num" style={{ verticalAlign: 'middle' }}>
-                    <span className="po-fig" style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: SANS }}>{fp(s.totalReturn)}</span>
+                    <span className="po-fig" style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: SANS }}>{fpSigned(s.totalReturn)}</span>
                   </td>
                   <td className="num" style={{ verticalAlign: 'middle' }}>
-                    <span className="po-fig" data-tone={s.roe >= 0 ? undefined : 'negative'} style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: SANS }}>{fp(s.roe)}</span>
+                    <span className="po-fig" data-tone={s.roe >= 0 ? undefined : 'negative'} style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: SANS }}>{fpSigned(s.roe)}</span>
                   </td>
                   <td className="num" style={{ verticalAlign: 'middle' }}>
-                    <span className="po-fig" data-tone={s.cashFlow >= 0 ? undefined : 'negative'} style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: SANS }}>{fe(s.cashFlow)}</span>
+                    <span className="po-fig" data-tone={s.cashFlow >= 0 ? undefined : 'negative'} style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: SANS }}>{feSigned(s.cashFlow)}</span>
                   </td>
                 </tr>
               ))}
@@ -383,7 +399,7 @@ export function SensitivitySection({ scenarios, term, breakEvenOcc }: {
       </div>
       {term === 'short' && breakEvenOcc !== null && (
         <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
-          <p style={{ margin: 0, fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: SANS, fontWeight: 600, display: 'flex', alignItems: 'center' }}>{RO ? RO.breakEvenOccupancy : 'Πληρότητα ισοσκελισμού: '}{isFinite(breakEvenOcc) ? fp(Math.min(100, breakEvenOcc)) : (RO ? RO.notAchievable : 'μη εφικτή')}<TermInfo term={RO ? RO.breakEvenOccupancy2 : 'Πληρότητα ισοσκελισμού'} text={G.break_even} />
+          <p style={{ margin: 0, fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: SANS, fontWeight: 600 }}><GlueTail text={`${RO ? RO.breakEvenOccupancy : 'Πληρότητα ισοσκελισμού: '}${isFinite(breakEvenOcc) ? fp(Math.min(100, breakEvenOcc)) : (RO ? RO.notAchievable : 'μη εφικτή')}`}><TermInfo term={RO ? RO.breakEvenOccupancy2 : 'Πληρότητα ισοσκελισμού'} text={G.break_even} /></GlueTail>
           </p>
           <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: SANS, lineHeight: 1.5 }}>
             {isFinite(breakEvenOcc) && breakEvenOcc <= 100

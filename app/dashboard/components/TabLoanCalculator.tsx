@@ -1,6 +1,7 @@
 'use client'
 import { useState, useMemo, useEffect, useCallback } from 'react'
-import { LensBar, metaLine, CALC_ACTION_NAMES } from './LoanShared'
+import { LensBar, CALC_ACTION_NAMES } from './LoanShared'
+import { metaLine } from '@/lib/ui/metaLine'
 import { fp, fpRate } from '@/lib/core/format'
 import { KPIGrid, Btn, ChipToggle, TT } from '@/components/Theme'
 import { createClient } from '@/lib/supabase/client'

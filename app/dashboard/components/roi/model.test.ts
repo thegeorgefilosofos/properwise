@@ -11,7 +11,7 @@
 import { fp } from '@/lib/core/format';
 import { SHORT_TERM, HISTORY_INDEX } from '@/lib/market/greekMarket';
 import { leverage, propertyTotalReturn } from '@/lib/market/returns';
-import { stRefFor, clampReturn, benchShort, historyPath, sensitivityScenarios, breakEvenText } from './model';
+import { stRefFor, clampReturn, historyPath, sensitivityScenarios, breakEvenText } from './model';
 
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean, got?: unknown) => {
@@ -34,12 +34,6 @@ const ok = (name: string, cond: boolean, got?: unknown) => {
   ok('κάτω από −30 κόβεται στο −30', clampReturn(-40) === -30);
   ok('NaN και άπειρο γίνονται 0', clampReturn(NaN) === 0 && clampReturn(Infinity) === 0);
   ok('μέσα στο εύρος μένει ίδιο', clampReturn(6.8) === 6.8);
-}
-
-// ── Σύντομα ονόματα εναλλακτικών ─────────────────────────────────────────
-{
-  ok('S&P 500 με το σύντομο όνομα', benchShort('sp500', 'x') === 'S&P 500');
-  ok('άγνωστο κλειδί κρατά το όνομα που δόθηκε', benchShort('άγνωστο', 'Κάτι άλλο') === 'Κάτι άλλο');
 }
 
 // ── Ιστορική διαδρομή ─────────────────────────────────────────────────────

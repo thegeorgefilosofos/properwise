@@ -3,7 +3,7 @@
 // αναλλοίωτες, αλλά συγκεκριμένα νούμερα). Αποδεικνύει πραγματική ορθότητα.
 // Τρέξε: npx tsx lib/market/returns.golden.test.ts
 // ═══════════════════════════════════════════════════════════════════════════
-import { yields, compound, leverage, applySeries, compareInvestments, propertyTotalReturn, projectLine, yieldGrade, npv, irr, remainingBalance, dealAnalysis } from './returns'
+import { yields, compound, leverage, applySeries, compareInvestments, propertyTotalReturn, yieldGrade, npv, irr, remainingBalance, dealAnalysis } from './returns'
 import { shortTermEstimate, breakEvenOccupancy, adrReference } from './shortTerm'
 import { BENCHMARKS } from './greekMarket'
 import { portfolioReturns } from './portfolio'
@@ -62,14 +62,12 @@ const near = (a: number, b: number, eps = 0.01) => Math.abs(a - b) <= eps
   ok('applySeries totalReturn = 9,1', r.totalReturnPct === 9.1, r.totalReturnPct, 9.1)
 }
 
-// ── compareInvestments + projectLine: κλειστός τύπος ─────────────────────────
+// ── compareInvestments: κλειστός τύπος ─────────────────────────
 {
   const c = compareInvestments(10000, 10, [{ key: 'a', label: 'A', annualReturnPct: 5 }, { key: 'b', label: 'B', annualReturnPct: 3 }])
   ok('compare[0] = A (φθίνουσα)', c[0].key === 'a')
   ok('compare A FV = 16.288,95', near(c[0].futureValue, 16288.95, 0.01), c[0].futureValue, 16288.95)
   ok('compare B FV = 13.439,16', near(c[1].futureValue, 13439.16, 0.01), c[1].futureValue, 13439.16)
-  // projectLine 100.000 @5% 10ετία τέλος = 162.889,46
-  ok('projectLine[10] = 162.889,46', near(projectLine(100000, 5, 10)[10].value, 162889.46, 0.01))
   ok('propertyTotalReturn 3,5+6 = 9,5', propertyTotalReturn(3.5, 6) === 9.5)
 }
 

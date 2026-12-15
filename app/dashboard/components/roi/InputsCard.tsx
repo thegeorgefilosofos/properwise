@@ -48,7 +48,7 @@ export function InputsCard({
     <div className="roi-inputs" style={card}>
       <button onClick={() => setInputsPinned(!inputsOpen)} aria-expanded={inputsOpen} className="acc-toggle acc-row">
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={titleStyle}>{RO ? RO.calculationInputs : 'Στοιχεία υπολογισμού'}</p>
+          <p style={titleStyle}>{RO ? RO.calculationInputs : 'Στοιχεία'}</p>
           {/* ΟΤΑΝ ΕΙΝΑΙ ΟΔΗΓΙΑ, ΔΙΑΒΑΖΕΤΑΙ ΟΛΟΚΛΗΡΗ. Η ίδια γραμμή έχει δύο ρόλους:
               άδεια λέει ΤΙ ΝΑ ΣΥΜΠΛΗΡΩΣΕΙΣ, γεμάτη ανακεφαλαιώνει. Με μία κοινή
               αποκοπή σε μία γραμμή, στα 390 εικονοστοιχεία έγραφε «Συμπλήρωσε
@@ -82,12 +82,13 @@ export function InputsCard({
         <CustomSelect label={RO ? RO.area : 'Περιοχή'} value={region} onChange={setRegion} options={REGIONS.map((r, i) => ({ value: r.key, label: r.label, header: r.region !== REGIONS[i - 1]?.region ? r.region : undefined }))} />
       </div>
       {opexYear !== null && (
-        <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '10px 0 0', fontFamily: SANS, lineHeight: 1.55 }}>{RO ? RO.annualExpensesWasPrefilled : 'Τα «Ετήσια έξοδα» προσυμπληρώθηκαν με όσα έξοδα του '}{opexYear}{RO ? RO.theYearIsnT : ' έχεις καταχωρήσει. Η χρονιά δεν έχει κλείσει, οπότε το ετήσιο ποσό μπορεί να είναι μεγαλύτερο.'}</p>
+        <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '10px 0 0', fontFamily: SANS, lineHeight: 1.55 }}>{RO ? RO.annualExpensesWasPrefilled : 'Ετήσια έξοδα: όσα καταγράφηκαν το '}{opexYear}{RO ? RO.theYearIsnT : ' ως σήμερα.'}</p>
       )}
       {showEstValue && (
         <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 'var(--fs-base)', fontFamily: SANS, color: 'var(--text-secondary)' }}>
-          <span>{RO ? RO.indicativeValueEstimateFor : 'Ενδεικτική εκτίμηση αξίας για την περιοχή'}{pSqm ? (RO ? RO.sqM(pSqm) : ` (${pSqm} τ.μ.)`) : ''}: <strong style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{fe(estValue)}</strong></span>
-          <TermInfo term={RO ? RO.indicativeValueEstimate : 'Ενδεικτική εκτίμηση αξίας'} text={(RO ? RO.anIndicativeCalculationThe : `Ενδεικτικός υπολογισμός: μέση τιμή ανά τετραγωνικό μέτρο στην περιοχή, επί τα τ.μ. και τον συντελεστή τύπου του ακινήτου. Δεν υποκαθιστά την αντικειμενική αξία ούτε την εκτίμηση πιστοποιημένου εκτιμητή. Χρησιμοποίησέ την ως αφετηρία και προσάρμοσέ την στην πραγματική κατάσταση, τον όροφο και τη θέση του ακινήτου.`)} />
+          {/* ΤΟ ⓘ ΜΕΝΕΙ ΚΟΛΛΗΜΕΝΟ ΣΤΟ ΠΟΣΟ. Ήταν δικό του στοιχείο της σειράς και
+              στα 390 κατέβαινε μόνο του αριστερά από το «Χρήση». */}
+          <span>{RO ? RO.indicativeValueEstimateFor : 'Εκτίμηση αξίας'}{pSqm ? (RO ? RO.sqM(pSqm) : ` (${pSqm} τ.μ.)`) : ''}: <span style={{ whiteSpace: 'nowrap' }}><strong style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{fe(estValue)}</strong><TermInfo term={RO ? RO.indicativeValueEstimate : 'Ενδεικτική εκτίμηση αξίας'} text={(RO ? RO.anIndicativeCalculationThe : `Ενδεικτικός υπολογισμός: μέση τιμή ανά τετραγωνικό μέτρο στην περιοχή, επί τα τ.μ. και τον συντελεστή τύπου του ακινήτου. Δεν υποκαθιστά την αντικειμενική αξία ούτε την εκτίμηση πιστοποιημένου εκτιμητή. Είναι αφετηρία, προς προσαρμογή στην κατάσταση, τον όροφο και τη θέση του ακινήτου.`)} /></span></span>
           {/* Ο τόνος accent δεν ταξιδεύει: η όψη ζει στο `.po-btn` και το κουμπί
               είναι δευτερεύουσα ενέργεια, όχι η κύρια της κάρτας. Το ύψος 28
               ανεβαίνει στην κοινή κλίμακα, που σε δάχτυλο γίνεται στόχος αφής. */}
@@ -96,12 +97,15 @@ export function InputsCard({
       )}
       {term === 'short' && (
         <div style={{ marginTop: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: SANS }}>{RO ? RO.shortTermParameters : 'Παράμετροι βραχυχρόνιας'}</span>
+          {/* ΧΩΡΙΣ «·» ΣΤΗΝ ΑΡΧΗ ΤΗΣ ΣΗΜΕΙΩΣΗΣ. Στα 390 η σημείωση κατέβαινε σε
+              δική της στήλη και η τελεία έμενε πρώτη στη σειρά· τώρα τυλίγεται
+              από κάτω, στοιχισμένη στη γραμμή βάσης του τίτλου. */}
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+            <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: SANS }}>{RO ? RO.shortTermParameters : 'Βραχυχρόνια'}</span>
             <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: SANS }}>
               {fromBookings && booked
-                ? (RO ? RO.occupancyAndPriceFrom(fn(booked.nights, 0)) : `· πληρότητα και τιμή από ${fn(booked.nights, 0)} νύχτες των τελευταίων 12 μηνών`)
-                : (RO ? RO.prefilledFromTheArea(pSqm ? `, for ${pSqm}\u00a0sq m` : '') : `· προσυμπληρωμένες από τα δεδομένα αναφοράς της περιοχής${pSqm ? `, για ${pSqm} τ.μ.` : ''}`)}
+                ? (RO ? RO.occupancyAndPriceFrom(fn(booked.nights, 0)) : `από ${fn(booked.nights, 0)} νύχτες, 12 μήνες`)
+                : (RO ? RO.prefilledFromTheArea(pSqm ? `, for ${pSqm}\u00a0sq m` : '') : `από τα δεδομένα της περιοχής${pSqm ? `, για ${pSqm} τ.μ.` : ''}`)}
             </span>
           </div>
           <div {...g4}>

@@ -41,7 +41,7 @@ export function TaxSection({
   const asOfLine = useAsOfLine();
   const G = useGlossary();
   return (
-    <Section title={RO ? RO.feesAndTax : 'Τέλη και φορολογία'} sub={term === 'short' ? (RO ? RO.climateResilienceLevyMunicipal : 'Τέλος ανθεκτικότητας, παρεπιδημούντων και πώς προκύπτει ο φόρος') : (RO ? RO.howTheTaxWorks : 'Πώς προκύπτει ο φόρος και τι τον αλλάζει')}>
+    <Section title={RO ? RO.feesAndTax : 'Φόροι και τέλη'}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {term === 'short' && (<>
         {!empty && (
@@ -57,7 +57,7 @@ export function TaxSection({
                     ο ίδιος αριθμός διαβαζόταν ως κόστος του ιδιοκτήτη ακόμη
                     και όταν τον πληρώνει ο επισκέπτης. */}
                 <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '2px 0 0', fontFamily: SANS, lineHeight: 1.45 }}>
-                  {levyToGuest ? (RO ? RO.youCollectItAnd : 'Το εισπράττεις και το αποδίδεις· δεν βαραίνει τα καθαρά.') : (RO ? RO.youDonTCharge : 'Δεν το χρεώνεις στον επισκέπτη, οπότε μετρά ως κόστος.')}
+                  {levyToGuest ? (RO ? RO.youCollectItAnd : 'Το πληρώνει ο επισκέπτης.') : (RO ? RO.youDonTCharge : 'Μετρά ως κόστος.')}
                 </p>
               </div>
               <div>
@@ -114,8 +114,8 @@ export function TaxSection({
         {term === 'short' && (
           <div style={{ marginTop: 10 }}>
             <Toggle checked={levyToGuest} onChange={setLevyToGuest}
-              label={RO ? RO.iChargeTheClimate : 'Χρεώνω το τέλος ανθεκτικότητας στον επισκέπτη'}
-              note={RO ? RO.theLawPutsIt : 'Ο νόμος το βάζει στον επισκέπτη και ο ιδιοκτήτης το αποδίδει. Οι πλατφόρμες όμως δεν έχουν πεδίο γι’ αυτό στην Ελλάδα: αν δεν το ζητήσεις ρητά, βγαίνει από την τσέπη.'} />
+              label={RO ? RO.iChargeTheClimate : 'Τέλος ανθεκτικότητας στον επισκέπτη'}
+              note={RO ? RO.theLawPutsIt : 'Οι πλατφόρμες δεν έχουν πεδίο γι’ αυτό· χωρίς ρητή χρέωση το πληρώνει ο ιδιοκτήτης.'} />
           </div>
         )}
         <p className="po-prose po-just" style={{ margin: '10px 0 0', fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', fontFamily: SANS }}>
@@ -123,7 +123,7 @@ export function TaxSection({
             ? <>{CONSOLIDATION_NOTE}{RO ? RO.yourPortfolio : ' Το χαρτοφυλάκιο: '}<strong style={{ color: 'var(--text-primary)' }}>{portfolioTax.count}{RO ? RO.properties : ' ακίνητα'}</strong>{RO ? RO.withRentsOf : ' με ενοίκια '}{fe(portfolioTax.totalAnnualRent)}{RO ? RO.andTotalTaxOf : ' και συνολικό φόρο '}{fe(portfolioTax.totalTax)}{RO ? RO.averageRate : ' (μέσος συντελεστής '}{fp(portfolioTax.effectiveRate * 100)}{RO ? RO.marginal : ', οριακός '}{fp(portfolioTax.marginalRate * 100)}{RO ? RO.thisPropertySShare : '). Το μερίδιο αυτού του ακινήτου είναι '}<strong style={{ color: 'var(--text-primary)' }}>{fe(annualTax)}</strong>{RO ? RO.calculatedOnItsOwn : '. Αν υπολογιζόταν μόνο του, θα έδειχνε '}{fe(portfolioTax.perProperty.find(p => p.id === propertyId)?.standaloneTax ?? 0)}{RO ? RO.whichIsLessThan : ', δηλαδή λιγότερα από την πραγματικότητα.'}</>
             : <>{/* Μένει ο ΔΙΚΟΣ ΣΟΥ συντελεστής, που είναι το νούμερο της
                    απόφασης. Η κλίμακα είναι πίνακας αναφοράς: τη βλέπεις
-                   μία φορά και μετά σε ενδιαφέρει μόνο πού πέφτεις. */}{RO ? RO.youHaveOneProperty : 'Έχεις ένα ακίνητο με εισόδημα, οπότε ο φόρος του είναι όλος ο φόρος ενοικίων. Οριακός συντελεστής '}<strong style={{ color: 'var(--text-primary)' }}>{fp(portfolioTax.marginalRate * 100)}</strong>.{' '}
+                   μία φορά και μετά σε ενδιαφέρει μόνο πού πέφτεις. */}{RO ? RO.youHaveOneProperty : 'Ένα ακίνητο με εισόδημα: ο φόρος του είναι όλος ο φόρος ενοικίων. Οριακός συντελεστής '}<strong style={{ color: 'var(--text-primary)' }}>{fp(portfolioTax.marginalRate * 100)}</strong>.{' '}
                 {/* Η ΚΛΙΜΑΚΑ ΑΠΟ ΤΑ ΚΛΙΜΑΚΙΑ ΠΟΥ ΥΠΟΛΟΓΙΖΟΥΝ ΤΟΝ ΦΟΡΟ ΚΑΙ ΟΧΙ ΑΠΟ ΤΟ
                     ΧΕΡΙ, με το πότε ελέγχθηκε (lib/facts/taxLimits). */}
                 <InfoHint label={(RO ? RO.theRentalIncomeScale(taxYear) : `Η κλίμακα ενοικίων ${taxYear}`)}>
@@ -142,7 +142,7 @@ export function TaxSection({
 export function LeversSection({ pro }: { pro: boolean }) {
   const RO = useAppEn('returns');
   return (
-    <Section title={RO ? RO.whatRaisesTheReturn : 'Τι ανεβάζει την απόδοση'} sub={pro ? (RO ? RO.specificMovesWithMeasurable : 'Συγκεκριμένες κινήσεις με μετρήσιμη επίδραση και κίνδυνο') : (RO ? RO.simpleMovesWithA : 'Απλές κινήσεις με μετρήσιμο αποτέλεσμα')}>
+    <Section title={RO ? RO.whatRaisesTheReturn : 'Μοχλοί απόδοσης'} sub={RO ? (pro ? RO.specificMovesWithMeasurable : RO.simpleMovesWithA) : undefined}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {liveLevers().filter(l => pro || l.audience === 'all').map(l => (
           <LeverCard key={l.key} lever={l} />

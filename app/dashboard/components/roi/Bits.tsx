@@ -16,6 +16,7 @@ import { useGlossary } from './useGlossary';
 import { InfoHint } from '../InfoHint';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { GlueTail } from '@/components/TextGlue';
+import { metaLine } from '@/lib/ui/metaLine';
 
 /** Ο setter μιας `useState` της καρτέλας, όπως τον παίρνουν οι ενότητες του roi/. */
 export type SetState<V> = React.Dispatch<React.SetStateAction<V>>;
@@ -35,7 +36,10 @@ export const toolNote: React.CSSProperties = { fontSize: 'var(--fs-xs)', color: 
 // Το κάτω άκρο των καρτών εργαλείων: οι παραδοχές, κολλημένες στη βάση
 // (ο `roiGrow` από πάνω τους τρώει ό,τι περισσεύει στη στήλη flex), ώστε δύο κάρτες δίπλα
 // δίπλα να κλείνουν στην ίδια γραμμή όσο κι αν διαφέρει το περιεχόμενό τους.
-export const roiFoot: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(0, 1fr)', gap: '6px 20px', paddingTop: 10, borderTop: '1px solid var(--border-subtle)' };
+// ΟΙ ΣΤΗΛΕΣ ΑΠΟ ΤΟ ΠΛΑΤΟΣ, ΟΧΙ ΚΑΡΦΩΜΕΝΕΣ ΣΕ ΔΥΟ. Στα 320 η δεύτερη στήλη
+// έμενε ~80 και το «Επανεπένδυση» έβγαινε έξω από την κάρτα· τώρα κάθε
+// στοιχείο θέλει 140, οπότε στα 320 πάνε ένα κάτω από το άλλο.
+export const roiFoot: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '6px 20px', paddingTop: 10, borderTop: '1px solid var(--border-subtle)' };
 export const roiGrow: React.CSSProperties = { flex: '1 0 12px' };
 // Η κεφαλίδα της κάρτας έχει το ύψος του κουμπιού που μπορεί να κάθεται δίπλα
 // της, ώστε οι τίτλοι δύο καρτών να είναι στην ίδια γραμμή με ή χωρίς αυτό.
@@ -151,15 +155,17 @@ export function Metric({ label, value, sub, info, fact, facts, hero }: {
   );
 }
 
-/** Ο βαθμός A–F σε μία ήσυχη γραμμή κάτω από τον αριθμό, με την εξήγηση στο ⓘ. */
+/** Ο βαθμός A–F σε μία ήσυχη γραμμή κάτω από τον αριθμό, με την εξήγηση στο ⓘ.
+ *  ΧΩΡΙΣ ΤΟ «0/100». Γράμμα, λέξη και βαθμολογία έλεγαν τρεις φορές το ίδιο·
+ *  η βαθμολογία μένει στο ⓘ, μαζί με το πώς βγαίνει. */
 export function GradeLine({ grade, note }: { grade: YieldGrade; note: string }) {
   const RO = useAppEn('returns');
   const G = useGlossary();
   const title = RO ? RO.returnGrade : 'Βαθμός απόδοσης';
   return (
     <p className="roi-hero-grade">
-      <GlueTail text={`${RO ? RO.gradeWord : 'Βαθμός'} ${grade.grade} · ${RO ? RO.gradeLabel[grade.grade] ?? grade.label : grade.label} · ${grade.score}/100`}>
-        <TermInfo term={title} text={`${G.grade} ${note}`} />
+      <GlueTail text={metaLine(`${RO ? RO.gradeWord : 'Βαθμός'}\u00a0${grade.grade}`, RO ? RO.gradeLabel[grade.grade] ?? grade.label : grade.label)}>
+        <TermInfo term={title} text={`${G.grade} ${note} ${RO ? RO.scoreOf(grade.score) : `Βαθμολογία ${grade.score}/100.`}`} />
       </GlueTail>
     </p>
   );
@@ -171,8 +177,10 @@ export function BarRow({ label, value, max, valueLabel, tone = 'neutral', hint, 
   // ΕΝΑΣ ΤΟΝΟΣ ΑΝΑ ΡΟΛΟ. Η αναφορά ήταν `--border-default` και στο φωτεινό θέμα
   // χανόταν πάνω στη ράγα (κάτω από 3:1), ενώ η διπλανή της ήταν σκούρα· στο
   // σκοτεινό ίσχυε το ανάποδο. Κάθε αναφορά παίρνει τον ίδιο ορατό τόνο και το
-  // ακίνητο το accent: η σύγκριση διαβάζεται από το μήκος, όχι από το χρώμα.
-  const bg = tone === 'accent' ? 'var(--accent)' : 'var(--text-tertiary)';
+  // ακίνητο το μελάνι: η σύγκριση διαβάζεται από το μήκος, όχι από το χρώμα.
+  // ΤΟ ΜΠΛΕ ΑΝΗΚΕΙ ΣΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ. Ήταν accent· η γραμμή του ακινήτου
+  // ξεχωρίζει πλέον με μελάνι (το σκουρότερο σημάδι της στήλης) και έντονη τιμή.
+  const bg = tone === 'accent' ? 'var(--text-primary)' : 'var(--text-tertiary)';
   return (
     /* ═══ ΤΡΕΙΣ ΣΤΗΛΕΣ ΣΕ ΦΑΡΔΙΑ ΟΘΟΝΗ, ΔΥΟ ΣΕΙΡΕΣ ΣΕ ΣΤΕΝΗ ══════════════════
        Ονομα 168, ράβδος, τιμή 92 και δύο κενά των 12: μαζί 284 ΠΡΙΝ πάρει η
@@ -206,7 +214,7 @@ export function BarRow({ label, value, max, valueLabel, tone = 'neutral', hint, 
         {sub && <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{sub}</span>}
       </span>
       <Bar pct={pct} tone={bg} height={8} track="var(--bg-elevated)" label={label} />
-      <span style={{ textAlign: 'right', fontSize: 12, fontWeight: 600, color: tone === 'accent' ? 'var(--accent)' : 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', fontFamily: SANS }}>
+      <span style={{ textAlign: 'right', fontSize: 12, fontWeight: tone === 'accent' ? 700 : 600, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', fontFamily: SANS }}>
         {valueLabel}
         {valueSub && <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 500, color: 'var(--text-tertiary)', marginTop: 2, whiteSpace: 'nowrap' }}>{valueSub}</span>}
       </span>
@@ -288,14 +296,26 @@ export function LeverCard({ lever }: { lever: YieldLever }) {
           τίτλος αριστερά, που λέει τι είναι· η πρόταση από κάτω σε κανονικό
           βάρος, που λέει πώς βγαίνει. Οι προϋποθέσεις και ο κίνδυνος μένουν
           πίσω από το κυκλάκι, όπως ήταν. */}
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4, flexWrap: 'wrap' }}>
-        <p style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: hot ? 'var(--accent)' : 'var(--text-primary)', margin: 0, fontFamily: SANS, transition: 'color 0.15s', minWidth: 0 }}>{lever.title}</p>
-        <InfoHint label={(RO ? RO.conditionsAndRisk(lever.title) : `Προϋποθέσεις και κίνδυνος: ${lever.title}`)}>
-          <span style={{ display: 'block' }}>{lever.detail}</span>
-          <span style={{ display: 'block', marginTop: 8 }}><strong>{RO ? RO.caution : 'Προσοχή:'}</strong> {lever.risk}</span>
-        </InfoHint>
-        <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'baseline', gap: 8, whiteSpace: 'nowrap' }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: SANS, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em' }}>{lever.gain}</span>
+      {/* ΤΟ ΠΟΣΟ ΔΕΝ ΠΕΦΤΕΙ ΟΠΟΥ ΤΥΧΕΙ. Σε flex με αναδίπλωση, στα 390 ο τίτλος,
+          το ⓘ και το ποσό δεν χωρούσαν μαζί και το ποσό κατέβαινε μόνο του,
+          δεξιά, με κενό από πάνω. Στην ίδια σειρά δεν χωρά: «έως 16.000,00€
+          συνολικά» θέλει ~190 και το βελάκι 36 σε κάρτα ~280, οπότε ο τίτλος
+          θα έμενε με 50 και θα έπεφτε πάνω στο ποσό (φωτογραφήθηκε). Τώρα
+          πλέγμα με ονομασμένες περιοχές (.roi-lever-head, globals.css): στον
+          υπολογιστή «τίτλος | ποσό | βελάκι» σε μία σειρά· στο τηλέφωνο
+          «τίτλος | βελάκι» και από κάτω το ποσό, αριστερά, σε κάθε κάρτα στην
+          ίδια θέση. Τυλίγει μόνο ο τίτλος. */}
+      <div className="roi-lever-head">
+        {/* Το βάρος μόνο στο κείμενο: γύρω από το ⓘ, το «strong» του κρυφού
+            κόμβου γινόταν «bolder» από 600, δηλαδή 900, πέμπτο βάρος. */}
+        <span style={{ gridArea: 'title', minWidth: 0, fontSize: 'var(--fs-base)', color: hot ? 'var(--accent)' : 'var(--text-primary)', fontFamily: SANS, transition: 'color 0.15s' }}>
+          <span style={{ fontWeight: 600 }}>{lever.title}</span>{'\u00a0'}
+          <InfoHint label={(RO ? RO.conditionsAndRisk(lever.title) : `Προϋποθέσεις και κίνδυνος: ${lever.title}`)}>
+            <span style={{ display: 'block' }}>{lever.detail}</span>
+            <span style={{ display: 'block', marginTop: 8 }}><strong>{RO ? RO.caution : 'Προσοχή:'}</strong> {lever.risk}</span>
+          </InfoHint>
+        </span>
+        <span style={{ gridArea: 'gain', whiteSpace: 'nowrap', fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: SANS, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em' }}>{lever.gain}</span>
           {/* ΤΟ ΥΨΟΣ ΔΕΝ ΕΙΝΑΙ ΣΤΟΧΟΣ ΑΦΗΣ ΑΝ ΛΕΙΠΕΙ ΤΟ ΠΛΑΤΟΣ. Εδώ μπήκε
               `minHeight` και το κουτί έμεινε 14 εικονοστοιχεία φαρδύ, όσο το
               βελάκι: ο σαρωτής το βρήκε σε πέντε κάρτες επί έξι σκηνές. Ο
@@ -311,11 +331,15 @@ export function LeverCard({ lever }: { lever: YieldLever }) {
               Το κενό δεν είναι διακόσμηση, είναι ΣΤΗΛΗ. Ενα αόρατο κουτί ίδιου
               πλάτους την κρατά, ώστε κάθε τιμή να τελειώνει στο ίδιο σημείο
               ανεξάρτητα από το αν ο μοχλός παραπέμπει κάπου. Το `aria-hidden`
-              το κρύβει από τον αναγνώστη οθόνης: δεν είναι πληροφορία. */}
+              το κρύβει από τον αναγνώστη οθόνης: δεν είναι πληροφορία.
+
+              Ο ΣΤΟΧΟΣ ΤΩΝ 44 ΔΕΝ ΨΗΛΩΝΕΙ ΤΗ ΣΕΙΡΑ. Με −12 πάνω και κάτω η
+              ζώνη αφής μένει 44, αλλά η σειρά του τίτλου κρατά το ύψος του
+              κειμένου: αλλιώς το ποσό κατέβαινε 20 πιο χαμηλά στις κάρτες με
+              πηγή απ' ό,τι σε όσες δεν έχουν. */}
           {lever.href
-            ? <a href={lever.href} target="_blank" rel="noreferrer" aria-label={(RO ? RO.source(lever.title) : `Πηγή: ${lever.title}`)} style={{ color: 'var(--text-tertiary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: T.h.md, minHeight: T.h.md, marginRight: -8 }}><ArrowUpRight size={14} /></a>
-            : <span aria-hidden style={{ display: 'inline-block', minWidth: T.h.md, marginRight: -8 }} />}
-        </span>
+            ? <a href={lever.href} target="_blank" rel="noreferrer" aria-label={(RO ? RO.source(lever.title) : `Πηγή: ${lever.title}`)} style={{ gridArea: 'src', alignSelf: 'center', color: 'var(--text-tertiary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: T.h.md, minHeight: T.h.md, margin: '-12px -8px -12px 0' }}><ArrowUpRight size={14} /></a>
+            : <span aria-hidden className="roi-lever-nosrc" style={{ gridArea: 'src', display: 'inline-block', minWidth: T.h.md, marginRight: -8 }} />}
       </div>
       <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', margin: 0, fontFamily: SANS, lineHeight: 1.6 }}>{lever.impact}</p>
     </div>

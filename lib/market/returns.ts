@@ -188,15 +188,6 @@ export function propertyTotalReturn(netYieldPct: number, appreciationPct: number
   return round1(num(netYieldPct) + num(appreciationPct))
 }
 
-// ── Προβολή-γραμμή (forward): ανάπτυξη αξίας/κεφαλαίου στον χρόνο ────────────
-/** Σειρά {year 0..years, value} με ετήσιο σύνθετο ρυθμό (για γραμμικά γραφήματα). */
-export function projectLine(start: number, annualPct: number, years: number): { year: number; value: number }[] {
-  const s = Math.max(0, num(start)); const r = num(annualPct) / 100; const n = Math.max(1, Math.floor(num(years)))
-  const out: { year: number; value: number }[] = []
-  for (let t = 0; t <= n; t++) out.push({ year: t, value: round2(s * Math.pow(1 + r, t)) })
-  return out
-}
-
 // ── Βαθμός απόδοσης (A–F) — signature σύνοψη ────────────────────────────────
 export interface YieldGrade { grade: 'A' | 'B' | 'C' | 'D' | 'F'; score: number; label: string }
 /**

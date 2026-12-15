@@ -1,5 +1,5 @@
 // Τεστ για τη μηχανή αποδόσεων (lib/market/returns.ts) + ακεραιότητα δεδομένων αγοράς.
-import { yields, compound, leverage, applySeries, compareInvestments, propertyTotalReturn, projectLine, yieldGrade } from './returns'
+import { yields, compound, leverage, applySeries, compareInvestments, propertyTotalReturn, yieldGrade } from './returns'
 import { shortTermEstimate, breakEvenOccupancy, adrReference } from './shortTerm'
 import {
   REGIONS, BENCHMARKS, HISTORY_INDEX, HISTORY_ANCHORS, SHORT_TERM, YIELD_LEVERS,
@@ -64,15 +64,6 @@ const near = (a: number, b: number, eps = 0.5) => Math.abs(a - b) <= eps
   ok('ταξινόμηση φθίνουσα', c[0].key === 'a')
   ok('FV 10k @5% 10ετία', near(c[0].futureValue, 16288.95, 1))
   ok('propertyTotalReturn = καθαρή + ανατίμηση', propertyTotalReturn(3.5, 6) === 9.5)
-}
-
-// ── projectLine (forward προβολή) ───────────────────────────────────────────
-{
-  const p = projectLine(100000, 5, 10)
-  ok('projectLine μήκος = έτη+1', p.length === 11)
-  ok('projectLine[0] = start', p[0].value === 100000 && p[0].year === 0)
-  ok('projectLine τέλος = start×1,05^10', near(p[10].value, 100000 * Math.pow(1.05, 10), 1))
-  ok('projectLine μονότονο (rate>0)', p.every((x, i) => i === 0 || x.value >= p[i - 1].value))
 }
 
 // ── yieldGrade (βαθμονόμηση σχετική με περιοχή) ─────────────────────────────
