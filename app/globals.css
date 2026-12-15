@@ -8569,6 +8569,12 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
 :where(body) { text-wrap-style: pretty; }
 :where(.app-content) { text-wrap-style: balance; }
 :where(.app-content [data-ts="j"]) { text-wrap-style: pretty; }
+/* ΤΟ ΠΕΔΙΟ ΠΟΥ ΓΡΑΦΕΙ Ο ΧΡΗΣΤΗΣ ΔΕΝ ΖΥΓΙΖΕΤΑΙ. Το `balance` κληρονομούνταν και
+   στο <textarea>: κάθε λέξη που πληκτρολογούνταν ξαναμοίραζε τις γραμμές από
+   πάνω (scanReview@390: 5 μετατοπίσεις σε μία σημείωση 26 λέξεων, `LG_FIELD=1
+   node scripts/e2e-allagi-grammis.mjs`). Στα πεδία η γραμμή γεμίζει και αλλάζει
+   εκεί που τελειώνει, όπως σε κάθε επεξεργαστή κειμένου. */
+:where(.app-content) :where(textarea, [contenteditable], input, select) { text-wrap-style: auto; }
 :where(.lg-p, .lg-ul li, .lg-note, .lg-just, .lg-lede > p) { text-wrap-style: auto; }
 :where([class*="-title"], [class*="-label"], [class*="-name"], [class*="-kicker"], [class*="eyebrow"], legend, figcaption, a, button) { text-wrap-style: balance; }
 :where(p, li, dd, blockquote):where(:not(.lg-p, .lg-ul li, .lg-note, .lg-just, .lg-just *, .lg-lede > p)) { text-wrap-style: pretty; }

@@ -34,6 +34,7 @@
 //   LG_LIST=1            κάθε εύρημα με το κείμενό του
 //   LG_JSON=αρχείο       τα ευρήματα σε JSON
 //   E2E_BASE=url LG_PAGES=/,/timologia   και δημόσιες σελίδες (LG_BENCH=0: μόνο αυτές)
+//   LG_FIELD=1           μόνο ο έλεγχος πληκτρολόγησης σε <textarea> (βλ. fieldProbe)
 // ═══════════════════════════════════════════════════════════════════════════
 import { launchEngine } from './lib/engine.mjs'
 import { scenesToRun } from './lib/scenes.mjs'
@@ -162,7 +163,71 @@ export const PROBE = () => {
 }
 
 const KINDS = ['μόνη', 'σπάσιμο', 'κρέμεται', 'στενό']
-if (import.meta.url === `file://${process.argv[1]}`) {
+// ═══ ΤΟ ΠΕΔΙΟ ΠΟΥ ΓΡΑΦΕΙ Ο ΧΡΗΣΤΗΣ ΔΕΝ ΖΥΓΙΖΕΤΑΙ (15/12/2026) ═══════════════
+// Το `balance` του `.app-content` κληρονομείται και στα <textarea>: κάθε λέξη
+// που πληκτρολογείται ξαναμοιράζει ΟΛΕΣ τις γραμμές από πάνω, το κείμενο
+// χορεύει κάτω από τα δάχτυλα. `LG_FIELD=1`: σε πραγματικό <textarea> σκηνής
+// (`LG_FIELD_SCENE`, προεπιλογή scanReview) γράφει μια σημείωση λέξη λέξη και
+// μετά από κάθε λέξη διαβάζει πού αρχίζει κάθε οπτική γραμμή, με τον ίδιο τον
+// δρομέα του πεδίου (`Selection.modify`: μία γραμμή κάτω, μετά στην αρχή της). Οι γραμμές που
+// ήταν ήδη γεμάτες δεν επιτρέπεται να αλλάξουν αρχή όταν προστίθεται κείμενο.
+const NOTE = 'Ο ενοικιαστής πλήρωσε με κατάθεση στην τράπεζα την Τρίτη το πρωί και ζήτησε απόδειξη για τον μήνα Δεκέμβριο μαζί με τα κοινόχρηστα του κτιρίου και το νερό.'
+async function fieldProbe(browser) {
+  const { benchUrl } = await import('./lib/paths.mjs')
+  const scene = env.LG_FIELD_SCENE || 'scanReview'
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await page.goto(benchUrl(scene), { waitUntil: 'networkidle' })
+  await page.waitForTimeout(800)
+  const ta = page.locator('.app-content textarea').first()
+  if (!(await ta.count())) { console.error(`✗ καμία <textarea> στη σκηνή ${scene}`); return 1 }
+  const tws = await ta.evaluate(t => getComputedStyle(t).textWrapStyle)
+  await ta.fill('')
+  await ta.click()
+  const starts = () => ta.evaluate(async (t) => {
+    // Ο δρομέας του ίδιου του πεδίου κινείται στις ΟΠΤΙΚΕΣ γραμμές του.
+    const out = []
+    t.setSelectionRange(0, 0)
+    for (let i = 0; i < 40; i++) {
+      out.push(t.selectionStart)
+      const before = t.selectionStart
+      const sel = window.getSelection()
+      t.focus()
+      sel.modify('move', 'forward', 'line'); sel.modify('move', 'backward', 'lineboundary')
+      if (t.selectionStart <= before) break
+    }
+    return out
+  })
+  let prev = null, shifts = 0
+  const words = NOTE.split(' ')
+  for (let i = 0; i < words.length; i++) {
+    await ta.press('End')
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type((i ? ' ' : '') + words[i])
+    const cur = await starts()
+    if (prev) {
+      // Οι πλήρεις γραμμές (όλες εκτός από την τελευταία) πρέπει να μείνουν ίδιες.
+      const full = prev.slice(0, -1)
+      if (full.some((v, k) => cur[k] !== v)) { shifts++; if (env.LG_LIST) console.log(`  μετατόπιση στη λέξη ${i + 1}: ${prev.join(',')} → ${cur.join(',')}`) }
+    }
+    prev = cur
+  }
+  await page.close()
+  const lines = prev ? prev.length : 0
+  console.log(`πεδίο ${scene}@390: text-wrap-style ${tws} · ${lines} γραμμές · ${shifts} μετατοπίσεις πλήρων γραμμών κατά την πληκτρολόγηση`)
+  if (lines < 3) { console.error('✗ η σημείωση δεν έπιασε τρεις γραμμές: ο έλεγχος δεν λέει τίποτα'); return 1 }
+  if (shifts) { console.error(`✗ ${shifts} φορές οι γραμμές που ήταν ήδη γραμμένες άλλαξαν θέση (ζύγιση μέσα σε πεδίο)`); return 1 }
+  console.log('✓ το πεδίο τυλίγει όπως γράφεται: καμία γραμμή δεν μετακινείται')
+  return 0
+}
+
+if (import.meta.url === `file://${process.argv[1]}` && env.LG_FIELD) {
+  const browser = await launchEngine()
+  const code = await fieldProbe(browser)
+  await browser.close()
+  process.exit(code)
+}
+
+if (import.meta.url === `file://${process.argv[1]}` && !env.LG_FIELD) {
   const browser = await launchEngine()
   const scenes = env.LG_BENCH === '0' ? [] : scenesToRun()
   const res = await sweep(browser, {

@@ -76,6 +76,9 @@ kanones.push(
   { re: /:where\(body\)\s*\{\s*text-wrap-style:\s*pretty;?\s*\}/, ti: 'ο κανόνας `:where(body) { text-wrap-style: pretty }`' },
   { re: /:where\(\.app-content\)\s*\{\s*text-wrap-style:\s*balance;?\s*\}/, ti: 'ο κανόνας `:where(.app-content) { text-wrap-style: balance }`' },
   { re: /:where\(\.app-content \[data-ts="j"\]\)\s*\{\s*text-wrap-style:\s*pretty;?\s*\}/, ti: 'ο κανόνας `:where(.app-content [data-ts="j"]) { text-wrap-style: pretty }`' },
+  // Και τα πεδία έξω από τη ζύγιση: αλλιώς το κείμενο χορεύει όσο γράφεται
+  // (LG_FIELD=1 στο scripts/e2e-allagi-grammis.mjs).
+  { re: /:where\(\.app-content\) :where\(textarea, \[contenteditable\], input, select\)\s*\{\s*text-wrap-style:\s*auto;?\s*\}/, ti: 'ο κανόνας `:where(.app-content) :where(textarea, [contenteditable], input, select) { text-wrap-style: auto }`' },
 )
 const leipoun = kanones.filter(k => !k.re.test(css))
 
