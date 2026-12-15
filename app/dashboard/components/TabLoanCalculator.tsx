@@ -1,6 +1,6 @@
 'use client'
 import { useState, useMemo, useEffect, useCallback } from 'react'
-import { LensBar } from './LoanShared'
+import { LensBar, metaLine } from './LoanShared'
 import { fp, fpRate } from '@/lib/core/format'
 import { KPIGrid, Btn, ChipToggle, TT } from '@/components/Theme'
 import { createClient } from '@/lib/supabase/client'
@@ -462,7 +462,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
           από το μήκος του αριθμού, ο τόνος αποκαλύπτεται στο άγγιγμα όπως
           παντού και η κατάσταση `hoverKpi` δεν χρειάζεται καν. */}
       <KPIGrid items={[
-        { label:(LN ? LN.monthlyInstalment : 'Μηνιαία δόση'), value:fmtEur(monthly), sub:`${rateTypeLabel(rateType).toLowerCase()} ${fmtPct(effRate)} · ${Y} έτη` },
+        { label:(LN ? LN.monthlyInstalment : 'Μηνιαία δόση'), value:fmtEur(monthly), sub:metaLine(`${rateTypeLabel(rateType).toLowerCase()} ${fmtPct(effRate)}`, `${Y} έτη`) },
         { label:(LN ? LN.totalInterest : 'Σύνολο τόκων'), value:fmtEur(totalInt), sub:(LN ? LN.ofThePrincipal(fp(((totalInt/Math.max(LA,1))*100))) : `${fp(((totalInt/Math.max(LA,1))*100))} επί κεφαλαίου`) },
         { label:(LN ? LN.totalRepayment : 'Συνολική αποπληρωμή'), value:fmtEur(total), sub:(LN ? LN.principal(fmtEur(LA)) : `κεφάλαιο ${fmtEur(LA)}`) },
         // Ο τόνος μπαίνει ΜΟΝΟ όταν λέει κάτι: πάνω από 90% δάνειο προς αξία
@@ -496,9 +496,12 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
           προσοχή. Η αποθήκευση είναι αυτό για το οποίο έρχεται κανείς εδώ· η
           σύγκριση σεναρίων είναι η δεύτερη δουλειά του υπολογιστή. Ημερολόγιο,
           δαπάνες και επαναφορά είναι σπάνιες κινήσεις και ζουν στο «Περισσότερα». */}
+      {/* ΤΡΙΑ ΣΤΗΝ ΙΔΙΑ ΣΕΙΡΑ. Με «Αποθήκευση δανείου» και «+ Προσθήκη σεναρίου»
+          το «⋯» έπεφτε μόνο του σε τρίτη σειρά στα 390. Η κάρτα λέει ήδη ότι
+          πρόκειται για δάνειο· τα ουσιαστικά αρκούν και χωρούν από τα 320. */}
       <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
-        <Btn variant="primary" onClick={handleSave} disabled={saving}>{saving?(LN ? LN.saving : 'Αποθήκευση…'):(LN ? LN.saveLoan : 'Αποθήκευση δανείου')}</Btn>
-        <Btn variant="secondary" onClick={addScen}>{LN ? LN.addScenario : '+ Προσθήκη σεναρίου'}</Btn>
+        <Btn variant="primary" onClick={handleSave} disabled={saving}>{saving?(LN ? LN.saving : 'Αποθήκευση…'):(LN ? LN.saveLoan : 'Αποθήκευση')}</Btn>
+        <Btn variant="secondary" onClick={addScen}>{LN ? LN.addScenario : '+ Σενάριο'}</Btn>
         <ActionMenu iconOnly label={LN ? LN.more : 'Περισσότερα'} align="left" items={[
           { key:'calendar', label:(LN ? LN.instalmentsInTheCalendar : 'Δόσεις στο ημερολόγιο'), description:(LN ? LN.oneReminderForEach : 'Μία υπενθύμιση για κάθε δόση, από την ημερομηνία έναρξης'), onClick:async()=>{await onSaveToCalendar(monthly,Y,startDate,bankName)} },
           { key:'expenses', label:(LN ? LN.instalmentInExpenses : 'Δόση στις δαπάνες'), description:(LN ? LN.theMonthlyInstalmentAs : 'Η μηνιαία δόση ως επαναλαμβανόμενη δαπάνη του ακινήτου'), onClick:async()=>{await onSaveToExpenses(monthly,bankName)} },

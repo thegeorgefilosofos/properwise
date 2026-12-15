@@ -30,6 +30,13 @@ export const labelStyle: React.CSSProperties = TT.label
 // βυθισμένη επιφάνεια ΜΕΣΑ σε κάρτα (σημειώσεις, πλακίδια, κεφαλίδες πίνακα).
 // Ως κάρτα, το βύθισμα γίνεται ανύψωση και η ιεραρχία αντιστρέφεται.
 // ═══════════════════════════════════════════════════════════════════════════
+// ── Η ΤΕΛΕΙΑ ΤΗΣ ΓΡΑΜΜΗΣ ΣΤΟΙΧΕΙΩΝ ΔΕΝ ΜΕΝΕΙ ΣΤΗΝ ΑΚΡΗ ──────────────────
+// «σταθερό 3,50% ·» και από κάτω «25 έτη»: η αλλαγή γραμμής έπεφτε αμέσως
+// μετά τη «·», που έμενε κρεμασμένη. Τα μέρη ενώνονται με αδιάσπαστα κενά
+// γύρω από τη «·», οπότε η γραμμή σπάει μόνο μέσα σε ένα μέρος.
+export const metaLine = (...parts: (string | number | null | undefined | false)[]): string =>
+  parts.filter(p => p !== null && p !== undefined && p !== false && p !== '').join('\u00a0·\u00a0')
+
 export const cardStyle: React.CSSProperties = {
   background:'var(--surface-raised)',border:'1px solid var(--border-raised)',borderRadius:T.radius.card,padding:T.sp.lg,
   boxShadow:'var(--highlight-inset), var(--elev-1)',

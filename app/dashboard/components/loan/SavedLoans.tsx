@@ -7,7 +7,7 @@ import { fd } from '@/components/tokens'
 import { loanProgress } from '@/lib/loans/progress'
 import { T, ExportButton, fixedCols, Bar, IconBtn } from '@/components/Theme'
 import { LOAN_TYPES, calcMonthly, fmtEur, fmtPct, LoanType, rateTypeLabel } from '../TabLoanData'
-import { labelStyle } from '../LoanShared'
+import { labelStyle, metaLine } from '../LoanShared'
 import { athensToday } from '@/lib/core/time'
 import { cents } from '@/lib/core/money'
 import { shareTone } from './model'
@@ -238,7 +238,7 @@ export function SavedLoans({ savedLoans, exportSavedLoans, deleteLoan }: Pick<Lo
                     πληρώθηκαν είναι ιστορία. */}
                 <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:12,flexWrap:'wrap',marginTop:6,fontSize: 'var(--fs-xs)',fontFamily:T.font.sans,fontVariantNumeric:'tabular-nums'}}>
                   <span style={{color:'var(--text-secondary)'}}>
-                    {LN ? LN.repaid : 'Εξοφλήθηκε '}{fp(prog.percentRepaid)} · {prog.paidMonths}/{prog.totalMonths}{LN ? LN.instalmentsWith : ' δόσεις'}</span>
+                    {metaLine(`${LN ? LN.repaid : 'Εξοφλήθηκε '}${fp(prog.percentRepaid)}`, `${prog.paidMonths}/${prog.totalMonths}${LN ? LN.instalmentsWith : ' δόσεις'}`)}</span>
                   {prog.endDate&&<span style={{color:'var(--text-tertiary)',whiteSpace:'nowrap'}}>{LN ? LN.ends : 'Λήξη '}{fd(prog.endDate)}</span>}
                 </div>
               </div>
