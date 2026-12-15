@@ -10,7 +10,7 @@ import { recorder } from '../2026-12-14-mydata-syntoma/recorder.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const R = await recorder({ root: resolve(here, '../../../..'), out: join(here, 'work/v3') });
-const login = await R.open('login.html'), dash = await R.open('klik.html');
+const login = await R.open('login.html'), dash = await R.open('klik-video.html');
 // ── Σύνδεση ──
 R.switchTo(login, 'login');
 const L = login.p;

@@ -14,7 +14,7 @@ import { recorder } from './recorder.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const R = await recorder({ root: resolve(here, '../../../..'), out: join(here, 'work/v3') });
-const login = await R.open('login.html'), dash = await R.open('klik.html'), inbox = await R.open('mobile.html?c=mydataInbox');
+const login = await R.open('login.html'), dash = await R.open('klik-video.html'), inbox = await R.open('mobile.html?c=mydataInbox');
 // Εισερχόμενα: χωρίς σύνοψη, προειδοποίηση λήξης και το παραστατικό με τίτλο ΑΦΜ (όπως η v2).
 await inbox.p.evaluate(() => {
   const hide = (el) => { let e = el; while (e.parentElement && e.parentElement.children.length === 1) e = e.parentElement; e.style.display = 'none'; };

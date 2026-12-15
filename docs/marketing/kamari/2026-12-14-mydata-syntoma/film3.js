@@ -52,8 +52,9 @@ const imgA = add(app, 'img', 'abs shot'), imgB = add(app, 'img', 'abs shot');
 const edge = document.createElement('canvas'); edge.width = 1; edge.height = 2; const ectx = edge.getContext('2d', { willReadFrequently: true });
 const edgeColors = (img) => { ectx.drawImage(img, 4, 1, 1, 1, 0, 0, 1, 1); ectx.drawImage(img, 4, img.naturalHeight - 2, 1, 1, 0, 1, 1, 1);
   const d = ectx.getImageData(0, 0, 1, 2).data; return [`rgb(${d[0]},${d[1]},${d[2]})`, `rgb(${d[4]},${d[5]},${d[6]})`]; };
-const touch = add(stage, 'div', 'abs touch', { width: '50px', height: '50px' });
-const ripple = add(stage, 'div', 'abs ripple', { width: '50px', height: '50px' });
+const TOUCH = 44;
+const touch = add(stage, 'div', 'abs touch', { width: TOUCH + 'px', height: TOUCH + 'px' });
+const ripple = add(stage, 'div', 'abs ripple', { width: TOUCH + 'px', height: TOUCH + 'px' });
 const endLogo = add(stage, 'img', 'abs', { width: L.endLogoW + 'px', left: px((W - L.endLogoW) / 2) + 'px' }); endLogo.src = '/brand/properwise-logotypo-skouro.svg';
 const introLogo = add(stage, 'img', 'abs', { width: L.endLogoW + 'px', left: px((W - L.endLogoW) / 2) + 'px' }); introLogo.src = endLogo.src;
 const endT = add(stage, 'div', 'abs endt', { left: '64px', width: (W - 128) + 'px', fontSize: L.endT + 'px' }, C.endTitle);
@@ -92,14 +93,20 @@ const frameName = (t) => { let f = clamp(Math.floor((t - TL.t0) * FPS + 1e-6), 0
   for (const [a, b] of freeze) if (f > a && f < b) f = a; return J.frames[f]; };
 const taps = J.marks.filter((m) => m.name.startsWith('tap:')).map((m) => ({ t: tOf(m.f), box: m.box }));
 
+const baselineOf = (el) => { const line = el.lastElementChild || el; const m = document.createElement('span'); m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+  line.appendChild(m); const y = m.getBoundingClientRect().top; m.remove(); return y; };
 const loaded = { A: '', B: '' };
 const setImg = async (img, key, name) => { if (!name) { img.style.visibility = 'hidden'; return; } img.style.visibility = 'visible'; const src = 'work/v3/' + name + '.png'; if (loaded[key] !== src) { loaded[key] = src; img.src = src; await img.decode(); img.__edge = edgeColors(img); } };
-const headTimes = TL.heads.map(([a, b]) => [a === 0 ? INTRO + 0.25 : tOf(mk(a).f) + 0.25, b === 'end' ? T_EXIT : tOf(mk(b).f)]);
+// v4.4: τα όρια των τίτλων στα ίδια σημάδια· η αλλαγή είναι αληθινό διασταυρούμενο σβήσιμο (0,5″ γύρω από το σημάδι,
+// άθροισμα αδιαφάνειας 1, χωρίς κενό).
+const XF = 0.5;
+const headTimes = TL.heads.map(([a, b]) => [a === 0 ? null : tOf(mk(a).f), b === 'end' ? null : tOf(mk(b).f)]);
 
 window.__ready = async () => {
   await document.fonts.ready; await endLogo.decode(); await introLogo.decode();
   introLogo.style.top = px(L.endMid - (L.endLogoW * introLogo.naturalHeight / introLogo.naturalWidth) / 2) + 'px';
-  heads.forEach((e) => { e.style.top = (L.base - e.offsetHeight) + 'px'; });
+  // v4.4: η γραμμή βάσης της τελευταίας γραμμής κάθε τίτλου σε ακέραιο px της σκηνής.
+  heads.forEach((e) => { e.style.top = (L.base - e.offsetHeight) + 'px'; const y = baselineOf(e); e.style.top = (L.base - e.offsetHeight + Math.round(y) - y) + 'px'; });
   const gap = px(L.endS * 0.8), lh = px(L.endLogoW * endLogo.naturalHeight / endLogo.naturalWidth);
   const tot = lh + gap + endT.offsetHeight + px(gap * 0.5) + endS.offsetHeight + px(gap * 1.4) + cta.offsetHeight;
   let y = px(L.endMid - tot / 2);
@@ -115,7 +122,10 @@ window.render = async (t) => {
   // v4.3 (ιδιοκτήτης: «το κινητό να μην κουνιέται πάνω κάτω, ούτε το properwise.gr»): κανένα στοιχείο έξω από την
   // οθόνη δεν μετακινείται ούτε αλλάζει κλίμακα. Κινείται μόνο το περιεχόμενο της οθόνης· ό,τι άλλο, μόνο αδιαφάνεια.
   // Οι τίτλοι αλλάζουν επί τόπου (διασταυρούμενο σβήσιμο), στην ίδια γραμμή βάσης.
-  heads.forEach((e, i) => { const [a, b] = headTimes[i]; const v = ease(ramp(t, a, 0.45)) * (1 - ease(ramp(t, b - 0.3, 0.3))); o(e, v); tr(e, 0, 0); });
+  heads.forEach((e, i) => { const [a, b] = headTimes[i];
+    const vin = a == null ? ease(ramp(t, INTRO + 0.25, 0.45)) : ease(ramp(t, a - XF / 2, XF));
+    const vout = b == null ? 1 - ease(ramp(t, T_EXIT - 0.3, 0.3)) : 1 - ease(ramp(t, b - XF / 2, XF));
+    o(e, vin * vout); tr(e, 0, 0); });
   // Το σήμα: μπαίνει, κάθεται, ανεβαίνει λίγο και σβήνει πριν έρθει το κινητό.
   if (INTRO > 0) { o(introLogo, ease(ramp(t, 0.1, 0.5)) * (1 - ease(ramp(t, INTRO - 0.3, 0.4)))); tr(introLogo, 0, 0); } else o(introLogo, 0);
   // Το κινητό: ακίνητο σε όλη τη διάρκεια, μπαίνει και φεύγει μόνο με σβήσιμο.
@@ -145,15 +155,16 @@ window.render = async (t) => {
   for (const tp of taps) {
     if (t < tp.t - 0.55 || t > tp.t + 0.6) continue;
     const c = camAt(tp.t), kk = (L.scrW / VW) * c.z, [bx, by, bw, bh] = tp.box;
-    const sx = PX + L.BEZ + (bx + bw / 2 - c.x) * kk, sy = L.phoneY + L.BEZ + px(SB * K0) + (by + bh / 2 - c.y) * kk;
-    // v4.3: το σημάδι του δαχτύλου εμφανίζεται επί τόπου, στο κέντρο του στοιχείου, και σβήνει· ήπιο κύμα στο πάτημα.
+    const sx = PX + L.BEZ + (bx + (bw > 200 ? bw * 0.78 : bw / 2) - c.x) * kk, sy = L.phoneY + L.BEZ + px(SB * K0) + (by + bh / 2 - c.y) * kk;
+    // v4.4: λεπτός δακτύλιος χωρίς γέμισμα, ώστε το κείμενο του πεδίου να διαβάζεται· στα φαρδιά πεδία πατά στο δεξί
+    // τέταρτο, όπου το κείμενο σπάνια φτάνει. Εμφανίζεται επί τόπου και σβήνει με ήπιο κύμα.
     tx = sx; ty = sy;
     tv = ease(ramp(t, tp.t - 0.35, 0.25)) * (1 - ease(ramp(t, tp.t + 0.3, 0.3)));
     ts = 1 - 0.08 * Math.exp(-(((t - tp.t) / 0.05) ** 2));
     if (t >= tp.t) { const q = (t - tp.t) / 0.45; if (q < 1) { rv = (1 - q) * 0.45; rs = 1 + q * 0.6; } }
   }
-  o(touch, tv); tr(touch, tx - 25, ty - 25, ts);
-  o(ripple, rv * tv); tr(ripple, tx - 25, ty - 25, rs);
+  o(touch, tv * 0.6); tr(touch, tx - TOUCH / 2, ty - TOUCH / 2, ts);
+  o(ripple, rv * tv); tr(ripple, tx - TOUCH / 2, ty - TOUCH / 2, rs);
   const st = 0.35;
   // Η κάρτα του τέλους: ακίνητη, μόνο σβήσιμο, ένα στοιχείο μετά το άλλο.
   o(endLogo, ease(ramp(t, T_END, 0.45))); tr(endLogo, 0, 0);
@@ -165,10 +176,9 @@ window.render = async (t) => {
 window.FILM_DUR = T_END + TL.endHold;
 // Για τον έλεγχο: η γραμμή βάσης της τελευταίας γραμμής κάθε τίτλου και τα κουτιά των σταθερών στοιχείων (px της σκηνής).
 window.qaLayout = () => {
-  const base = (el) => { const line = el.lastElementChild || el; const m = document.createElement('span'); m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
-    line.appendChild(m); const y = m.getBoundingClientRect().top; m.remove(); return Math.round(y * 100) / 100; };
+  const base = (el) => Math.round(baselineOf(el) * 100) / 100;
   const bx = (el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 100) / 100); };
-  return { heads: heads.map(base), tag: tag ? bx(tag) : null, phone: bx(phone), endLogo: bx(endLogo), endT: bx(endT), endS: bx(endS), cta: bx(cta), intro: bx(introLogo) };
+  return { headO: heads.map((e) => Number(e.style.opacity)), heads: heads.map(base), tag: tag ? bx(tag) : null, phone: bx(phone), endLogo: bx(endLogo), endT: bx(endT), endS: bx(endS), cta: bx(cta), intro: bx(introLogo) };
 };
 // Για τις μετρήσεις και τον ήχο: οι χρόνοι των γεγονότων.
 window.FILM_EVENTS = { taps: taps.map((x) => x.t), keys: J.marks.filter((m) => m.name === 'key').map((m) => tOf(m.f)), pages, end: T_END, exit: T_EXIT };

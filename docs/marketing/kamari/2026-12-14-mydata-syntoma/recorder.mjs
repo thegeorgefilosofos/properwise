@@ -18,6 +18,8 @@ export const VW = 390, VH = 844;
 export const NEUTRAL = [['Ακίνητο 1', 'Διαμέρισμα Παγκράτι'], ['Τράπεζα Πειραιώς', 'στεγαστικό'], ['Eurobank', 'ανακαίνιση'], ['ΕΥΔΑΠ', 'Πάροχος Νερού'], ['ΔΕΗ', 'Πάροχος Ενέργειας']];
 
 /** Λέξεις σφάλματος, χωρίς σύνδεση ή προειδοποίησης που δεν πρέπει να φανούν σε κανένα καρέ. */
+/** Λέξεις εκπρόθεσμης κατάστασης (v4.4). */
+export const HOT = /έληξε|εκπρόθεσμ|ληξιπρόθεσμ|καθυστέρ/;
 export const BAD = /δεν έγινε|διαδίκτυο|σφάλμα|δοκίμασε ξανά|απέτυχε|χωρίς σύνδεση|εκτός σύνδεσης|κάτι πήγε στραβά|offline|error/;
 
 export async function recorder({ root, out, fps = 60, dsf = 2 }) {
@@ -80,6 +82,22 @@ export async function recorder({ root, out, fps = 60, dsf = 2 }) {
         const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t;
         while ((t = w.nextNode())) if (R.test(t.textContent) && t.parentElement && vis(t.parentElement)) hits.push('κείμενο: ' + t.textContent.trim().slice(0, 80));
         return hits; }, BAD.source);
+      // v4.4: καμία κόκκινη ή πορτοκαλί κατάσταση (σήμα, λωρίδα, τελεία, κείμενο) σε κανένα ορατό στοιχείο.
+      const hot = await cur.p.evaluate((re) => { const R = new RegExp(re, 'i'); const out = [];
+        const rgb = (c) => { let m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(c); if (m) return [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]];
+          m = /color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?/.exec(c); if (m) return [m[1] * 255, m[2] * 255, m[3] * 255, m[4] == null ? 1 : +m[4]]; return null; };
+        const warm = (c) => { const v = rgb(c); if (!v || v[3] < 0.05) return false; const [r, g, b] = v, mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          if (mx - mn < 40 || mx !== r) return false; const h = 60 * (((g - b) / (mx - mn)) % 6); const hh = h < 0 ? h + 360 : h; return hh < 50 || hh > 335; };
+        for (const e of document.querySelectorAll('body *')) { const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight)) continue;
+          const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+          if (e.closest('[data-google],.google-btn') || /Google/.test(e.closest('button')?.textContent || '')) continue;
+          const own = [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim());
+          const hits = [own && warm(cs.color) ? 'χρώμα' : '', warm(cs.backgroundColor) ? 'φόντο' : '', ['Left', 'Top', 'Right', 'Bottom'].some((k) => parseFloat(cs['border' + k + 'Width']) > 0 && warm(cs['border' + k + 'Color'])) ? 'περίγραμμα' : '',
+            e instanceof SVGElement && warm(cs.fill) && cs.fill !== 'none' ? 'γέμισμα' : ''].filter(Boolean);
+          if (hits.length) out.push(hits.join('+') + ': ' + (e.textContent.trim().slice(0, 40) || e.tagName.toLowerCase()));
+          if (own && R.test(e.textContent)) out.push('λέξη: ' + e.textContent.trim().slice(0, 40)); }
+        return [...new Set(out)]; }, HOT.source);
+      if (hot.length) bad.push(...hot.map((h) => 'θερμό ' + h));
       if (bad.length) { alerts.push({ f: n, bad }); console.error('⚠ καρέ', n, bad.join(' | ')); }
     }
     frames.push(name); n++;

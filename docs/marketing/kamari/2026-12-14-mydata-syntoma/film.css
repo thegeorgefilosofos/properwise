@@ -35,3 +35,6 @@ html, body { margin: 0; overflow: hidden; background: var(--bg-surface); }
 .sb-icons svg { fill: currentColor; display: block; }
 .hbar { z-index: 2; }
 .hbar-line { border-radius: 999px; background: var(--text-primary); }
+/* v4.4: το σημάδι του δαχτύλου είναι λεπτός δακτύλιος χωρίς γέμισμα, ώστε να μη σκεπάζει το κείμενο. */
+.touch { background: transparent; border: 2px solid var(--accent); box-shadow: none; }
+.ripple { border-width: 1.5px; }
