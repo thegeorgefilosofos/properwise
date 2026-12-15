@@ -10573,7 +10573,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    αποτέλεσμα. Ποτέ πράξη που τυλίγει στη μέση. */
 .ov-net-parts {
   display: grid; grid-template-columns: 1fr auto;
-  width: min(100%, 320px); margin: 12px 0 0;
+  /* ΟΛΟ ΤΟ ΠΛΑΤΟΣ (αξιολόγηση #793): στα 320 το ποσό σταματούσε ~75 πριν από την
+     άκρη, ενώ ποσά, χάπια και βέλη από κάτω στοιχίζονται σε αυτήν. */
+  width: 100%; margin: 12px 0 0;
   font-size: var(--fs-sm); line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
