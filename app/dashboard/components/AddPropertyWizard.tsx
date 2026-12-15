@@ -15,6 +15,7 @@ import { T, fe, fp, Modal, TT, Btn, ChipToggle, Segmented } from '@/components/T
 import { CustomSelect, DatePicker } from './UIComponents';
 import { cleanAma, isValidAmaFormat, amaLengthLooksUnusual } from '@/lib/property/ama';
 import { ATAK_SOURCE, ATAK_DIGITS, atakDigits, isAtak } from '@/lib/property/atak';
+import { grossYieldOf } from '@/lib/property/grossYield';
 import { STATUSES, BY_KEY, readStatus, writeStatus, type PropertyStatus } from '@/lib/property/status';
 import { syncOwnerTaxDeadlines } from '@/lib/calendar/taxSync';
 import { propertyTypeLabel, LAND_LIKE_TYPES } from '@/lib/property/types';
@@ -736,12 +737,21 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   const dbStatus = writeStatus(status);
 
   const valueN = num(value);
-  // Η αντικειμενική αξία τροφοδοτεί την προεπισκόπηση απόδοσης όταν λείπει η εμπορική
-  // (καθρέφτης του resolveValue: εμπορική > αντικειμενική).
-  const effValueN = valueN ?? num(objValue);
   const rentN = num(rent);
-  const annualRent = rentN != null ? rentN * 12 : null;
-  const grossYield = (annualRent != null && effValueN != null && effValueN > 0) ? (annualRent / effValueN) * 100 : null;
+  // Η αντικειμενική αξία τροφοδοτεί την απόδοση όταν λείπει η εμπορική
+  // (lib/property/grossYield.ts, καθρέφτης του resolveValue).
+  const gy = grossYieldOf({ rent: rentN, value: valueN, objValue: num(objValue) });
+  // Η ΑΠΟΔΟΣΗ ΩΣ ΓΡΑΜΜΗ, ΟΧΙ ΔΕΥΤΕΡΗ ΚΑΡΤΑ. Ηταν μπλε κουτί με δικό του μεγάλο
+  // αριθμό κάτω από τον φόρο και ξανάγραφε τα ετήσια έσοδα που λέει ήδη η
+  // σημείωση. Ενας κύριος αριθμός ανά κάρτα· η βάση (εμπορική ή αντικειμενική
+  // αξία) γράφεται στην ετικέτα, γιατί η ίδια απόδοση λέει άλλο σε καθεμία.
+  // Μέσα στην κάρτα του φόρου όταν εκείνη βγαίνει, μόνη της όταν όχι.
+  const yieldRow = (solo: boolean) => gy && (
+    <div className="wiz-tax-row" data-solo={solo ? '' : undefined} title={W ? W.grossYieldSub(gy.annualRent, gy.basis === 'market', gy.base) : `Ετήσια έσοδα ${fe(gy.annualRent)} επί ${gy.basis === 'market' ? 'εμπορικής' : 'αντικειμενικής'} αξίας ${fe(gy.base)}`}>
+      <span style={{ minWidth: 0 }}>{W ? W.grossYieldOn(gy.basis === 'market') : `Μεικτή απόδοση · επί ${gy.basis === 'market' ? 'εμπορικής' : 'αντικειμενικής'} αξίας`}</span>
+      <span className="wiz-tax-date">{fp(gy.pct)}</span>
+    </div>
+  );
 
   // ── Ο ΦΟΡΟΣ ΤΟΥ ΜΙΣΘΩΜΑΤΟΣ, ΚΑΘΩΣ ΓΡΑΦΕΤΑΙ ──────────────────────────────
   // Ο ίδιος υπολογισμός με την κάρτα του πρώτου φόρου και το πλακίδιο της
@@ -840,16 +850,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
           <span className="wiz-tax-date">{rowText(enfiaInfo.next, { head: Number(/\d{4}/.exec(enfiaInfo.next.title)?.[0]) || undefined, monthOnly: true })[1]}</span>
         </div>
       )}
-      {/* Η ΑΠΟΔΟΣΗ ΩΣ ΓΡΑΜΜΗ ΤΗΣ ΙΔΙΑΣ ΚΑΡΤΑΣ, ΟΧΙ ΔΕΥΤΕΡΗ ΚΑΡΤΑ. Ηταν μπλε κουτί με
-          δικό του μεγάλο αριθμό κάτω από τον φόρο και ξανάγραφε τα ετήσια
-          έσοδα που λέει ήδη η σημείωση. Ενας κύριος αριθμός ανά κάρτα· η βάση
-          της (εμπορική ή αντικειμενική αξία) μένει στο `title`. */}
-      {grossYield != null && (
-        <div className="wiz-tax-row" title={W ? W.grossYieldSub(annualRent!, valueN != null, effValueN!) : `Ετήσια έσοδα ${fe(annualRent!)} επί ${valueN != null ? 'εμπορικής' : 'αντικειμενικής'} αξίας ${fe(effValueN!)}`}>
-          <span style={{ minWidth: 0 }}>{W ? W.grossYield : 'Μεικτή απόδοση'}</span>
-          <span className="wiz-tax-date">{fp(grossYield)}</span>
-        </div>
-      )}
+      {yieldRow(false)}
     </section>
   );
 
@@ -1658,7 +1659,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
             row('prop.ownership', 'auto',
               suffixed('%', <input style={suffixInputStyle} type="number" min={0} inputMode="decimal" value={ownership} onChange={e => setOwnership(e.target.value)} max={100} onFocus={onFocus} onBlur={onBlur} />), W ? W.ownership : 'Ποσοστό ιδιοκτησίας'),
           ]}
-          after={<>{rentTaxPreview}
+          after={<>{rentTaxPreview || yieldRow(true)}
           {/* Η ΕΙΣΟΔΟΣ ΣΤΟ «ΠΟΙΟΣ ΤΟ ΝΟΙΚΙΑΖΕΙ;»: ήσυχη γραμμή, όχι κουμπί του
               υποσέλιδου. Το «Αποθήκευση» μένει το κύριο και το μόνο πάτημα για
               όποιον δεν έχει τώρα τα στοιχεία του ενοικιαστή. */}

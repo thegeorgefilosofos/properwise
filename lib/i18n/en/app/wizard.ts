@@ -158,7 +158,7 @@ export const WIZARD_EN = {
   estimateNote: 'Estimated from the floor area and the value. Replace it with the amount on the assessment notice when it’s at hand.',
   estimateNeeds: 'The estimate appears once the floor area and the objective value are filled in.',
   ownership: 'Ownership share',
-  grossYield: 'Gross yield',
+  grossYieldOn: (market: boolean) => `Gross yield · on ${market ? 'market' : 'objective'} value`,
   grossYieldSub: (rent: number, market: boolean, value: number) => `Annual income of ${f.fe(rent)} on a ${market ? 'market' : 'objective'} value of ${f.fe(value)}`,
 
   // ── Η κάρτα του φόρου ──
