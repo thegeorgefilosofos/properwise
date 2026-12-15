@@ -8535,6 +8535,47 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
    «Αγορά 615,00€», μέσα σε `.po-table .num`, έσπασε σε τέσσερις σειρές σε
    στήλη 30 εικονοστοιχείων, σε κάθε πλάτος από 320 ώς 440. Το longhand
    αλλάζει μόνο ΠΩΣ ζυγίζονται οι γραμμές, ποτέ ΑΝ τυλίγει το κείμενο. */
+/* ═══ ΚΑΙ ΟΣΑ ΔΕΝ ΕΧΟΥΝ ΟΥΤΕ ΟΝΟΜΑ ΚΛΑΣΗΣ ΟΥΤΕ ΕΤΙΚΕΤΑ <p> (15/12/2026) ════════
+   Ο ιδιοκτήτης: «τα λεκτικά να σπάνε σε σωστό σημείο». Η σάρωση γραμμής
+   (scripts/e2e-allagi-grammis.mjs, 111 σκηνές × 390/1440, φωτεινό) μέτρησε
+   116 μπλοκ με μία λέξη μόνη στην τελευταία γραμμή ενώ η προηγούμενη είχε
+   συντροφιά: «Χρεώνω το τέλος ανθεκτικότητας στον / επισκέπτη», «Εμφάνιση
+   της επωνυμίας στις / αναφορές». Τα περισσότερα ήταν <div> και <span> με
+   στυλ γραμμένο στο στοιχείο, χωρίς `-title` στην κλάση και χωρίς <p>: οι
+   δύο κανόνες από κάτω δεν τα έβλεπαν. Μαζί με τους τίτλους `.acd-row-title`
+   και `cardTitle` (Λογιστική) έπεσαν στα 62.
+
+   ΚΛΗΡΟΝΟΜΙΑ, ΟΧΙ ΑΛΛΟΣ ΕΠΙΛΟΓΕΑΣ. Το `text-wrap-style` κληρονομείται: γραμμένο
+   μία φορά ψηλά, φτάνει σε κάθε κείμενο που δεν έχει δικό του. Οπου ένα
+   στοιχείο γράφει δικό του (`balance` στους τίτλους, `pretty` στις <p>,
+   `nowrap` στα τσιπ, το `text-wrap: wrap !important` των στηλών ανάγνωσης),
+   νικά αυτό. Το longhand, για τον ίδιο λόγο με τους κανόνες από κάτω: ποτέ
+   δεν γυρίζει `nowrap` σε `wrap`.
+
+   ΖΥΓΙΣΗ ΣΤΗΝ ΕΦΑΡΜΟΓΗ, `pretty` ΣΤΙΣ ΠΑΡΑΓΡΑΦΟΥΣ. Μετρημένο στον Chromium 158:
+   το `pretty` αφήνει το «Κόστος αγοράς και / πώλησης» όπως είναι (πιάνει μόνο
+   πολύ κοντή τελευταία γραμμή), το `balance` το κάνει «Κόστος αγοράς / και
+   πώλησης». Το κείμενο της εφαρμογής που δεν είναι παράγραφος είναι ετικέτα,
+   τίτλος κάρτας, γραμμή κατάστασης: δύο τρεις γραμμές, όπου η ζύγιση είναι
+   το σωστό. Ο,τι ο στοιχειοθέτης κρίνει παράγραφο (`data-ts="j"`,
+   lib/ui/typeset.ts) γυρίζει σε `pretty` και φτάνει ως τη δεξιά άκρη του
+   κουτιού του (απόφαση 26.09.2026). Εξω από το `.app-content` (δημόσιες
+   σελίδες, παράθυρα) μόνο `pretty`: εκεί ο στοιχειοθέτης δεν σημαδεύει, άρα
+   μια παράγραφος-<div> θα ζυγιζόταν και θα στένευε.
+
+   ΟΙ ΣΤΟΙΧΙΣΜΕΝΕΣ ΣΤΗΛΕΣ ΜΕΝΟΥΝ ΕΞΩ, ρητά: εκεί το `pretty` ακυρώνει τα μαλακά
+   ενωτικά (guard-justify-hyphen). Ιδια λίστα με το `:not()` του κανόνα των
+   παραγράφων· τα παιδιά τους κληρονομούν το `auto` από αυτές. */
+:where(body) { text-wrap-style: pretty; }
+:where(.app-content) { text-wrap-style: balance; }
+:where(.app-content [data-ts="j"]) { text-wrap-style: pretty; }
+/* ΤΟ ΠΕΔΙΟ ΠΟΥ ΓΡΑΦΕΙ Ο ΧΡΗΣΤΗΣ ΔΕΝ ΖΥΓΙΖΕΤΑΙ. Το `balance` κληρονομούνταν και
+   στο <textarea>: κάθε λέξη που πληκτρολογούνταν ξαναμοίραζε τις γραμμές από
+   πάνω (scanReview@390: 5 μετατοπίσεις σε μία σημείωση 26 λέξεων, `LG_FIELD=1
+   node scripts/e2e-allagi-grammis.mjs`). Στα πεδία η γραμμή γεμίζει και αλλάζει
+   εκεί που τελειώνει, όπως σε κάθε επεξεργαστή κειμένου. */
+:where(.app-content) :where(textarea, [contenteditable], input, select) { text-wrap-style: auto; }
+:where(.lg-p, .lg-ul li, .lg-note, .lg-just, .lg-lede > p) { text-wrap-style: auto; }
 :where([class*="-title"], [class*="-label"], [class*="-name"], [class*="-kicker"], [class*="eyebrow"], legend, figcaption, a, button) { text-wrap-style: balance; }
 :where(p, li, dd, blockquote):where(:not(.lg-p, .lg-ul li, .lg-note, .lg-just, .lg-just *, .lg-lede > p)) { text-wrap-style: pretty; }
 
@@ -8640,6 +8681,22 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
   .cal-toolbar .cal-today { margin-left: 8px; }
   .cal-toolbar > .cal-actions { grid-column: 1 / -1; }
   .cal-toolbar .cal-search { min-width: 0 !important; }
+}
+
+/* ΤΟ «ΑΤΖΕΝΤΑ» ΞΕΧΕΙΛΙΖΕ ΣΤΟ ΚΙΝΗΤΟ (ιδιοκτήτης, 15/12/2026). Στην αφή κάθε
+   επιλογή είναι 44 (`--h-sm`), η ράγα όμως είναι κλειδωμένη στα 44 μαζί με
+   γέμισμα 3 και περίγραμμα 1: το λευκό πλακίδιο έβγαινε 8 εικονοστοιχεία κάτω
+   από τη ράγα. Εδώ το κουμπί κρατά τα 44 της αφής απλωμένο πάνω στο γέμισμα
+   και το ορατό πλακίδιο ζωγραφίζεται μέσα του, στο ύψος του ποντικιού. */
+@media (max-width: 560px) and (pointer: coarse) {
+  .cal-toolbar > .cal-seg > .po-chip {
+    margin-block: -4px; isolation: isolate; position: relative;
+    background: transparent !important; box-shadow: none !important;
+  }
+  .cal-toolbar > .cal-seg > .po-chip[aria-pressed="true"]::before {
+    content: ''; position: absolute; inset: 4px 0; z-index: -1;
+    border-radius: inherit; background: var(--surface-raised); box-shadow: var(--shadow-sm);
+  }
 }
 
 /* ── Η κάρτα του συνδέσμου για τον λογιστή (TabAccounting.tsx). Δύο σειρές
@@ -8979,9 +9036,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .wiz-scrim.po-modal-scrim { align-items: flex-start; padding-top: clamp(48px, 10vh, 96px); }
   .wiz-scrim .po-modal { max-height: calc(100dvh - clamp(48px, 10vh, 96px) - 16px); }
 }
-/* Το placeholder στο σκούρο: πιο σβηστό από την τιμή, ώστε να μη διαβάζεται
-   ως ήδη γραμμένο. */
-.wiz-scrim input::placeholder { color: var(--text-tertiary); opacity: 0.6; }
+/* Το placeholder: το τριτεύον κείμενο, σβηστότερο από την τιμή ώστε να μη
+   διαβάζεται ως ήδη γραμμένο, χωρίς πέπλο από πάνω. Με διαφάνεια 0,6 το
+   «Επίλεξε» έπεφτε στο 3,53:1 στο σκούρο (e2e:a11y:dash, propEditBasics). */
+.wiz-scrim input::placeholder { color: var(--text-tertiary); opacity: 1; }
 /* Χωρίς λαβή: το φύλλο δεν σέρνεται, οπότε η λαβή υποσχόταν κίνηση που δεν υπάρχει. */
 .wiz-scrim .po-modal-grip { display: none; }
 
@@ -9043,8 +9101,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .wiz-tab {
   min-height: var(--h-md); padding: 0 8px; border: 0;
-  /* Ομόκεντρη με το πλαίσιο: η εσωτερική ακτίνα μείον το γέμισμα των 3. */
-  border-radius: calc(var(--radius-inner, 10px) - 3px);
+  /* Η ακτίνα των πλακιδίων της κλίμακας (8), όχι 10 − 3 = 7: ήταν η μόνη
+     γωνία 7 της εφαρμογής, για ένα εικονοστοιχείο που δεν φαίνεται. */
+  border-radius: 8px;
   background: none; color: var(--text-secondary); cursor: pointer;
   font: inherit; font-size: var(--fs-base); font-weight: 500; line-height: 1.2;
   transition: background-color 0.15s, color 0.15s;
@@ -9124,6 +9183,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   flex: 1; align-self: stretch; justify-content: flex-start;
   padding: 12px 0; text-align: left; min-width: 0;
 }
+/* ΣΤΗΝ ΕΠΕΞΕΡΓΑΣΙΑ, ΧΩΡΙΣ ΕΞΗΓΗΣΗ: μία γραμμή, κεντραρισμένη, στο ύψος ενός
+   πεδίου. Το 64 κρατούσε θέση για δεύτερη γραμμή που δεν υπάρχει. */
+.wiz-statuses[data-compact] .wiz-status.po-chip { min-height: 48px !important; }
+.wiz-statuses[data-compact] .wiz-status-in { justify-content: center; padding: 0; }
+.wiz-statuses[data-compact] .wiz-radio { align-self: center; margin-top: 0; }
 /* Ο ΚΥΚΛΟΣ ΕΠΙΛΟΓΗΣ (r10). Στο σκούρο το επιλεγμένο πλακίδιο διέφερε από τα
    άλλα μόνο κατά ένα πέπλο 10%: η επιλογή λεγόταν μόνο με απόχρωση (WCAG
    1.4.1). Τώρα ένας κύκλος στη γραμμή του τίτλου, γεμάτος με σημάδι όταν
@@ -9182,7 +9246,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    «Επίλεξε» με το placeholder των πεδίων. Το περίγραμμα είναι πια ένα για πεδία,
    λίστες και ημερομηνίες, το --border-control (κριτική σχεδίασης r6): ως τώρα οι
    λίστες χαμήλωναν εδώ στο αχνό των καρτών και οι ημερομηνίες έμεναν πιο σκούρες. */
-.wiz-scrim [role="combobox"] .po-field-value[data-empty] { opacity: 0.6; }
+.wiz-scrim [role="combobox"] .po-field-value[data-empty] { color: var(--text-tertiary); opacity: 1; }
 
 /* Ο φόρος καθώς γράφεται το μίσθωμα: εσωτερική επιφάνεια (ακτίνα 10), χωρίς
    περίγραμμα, ώστε να μη γίνει κουτί μέσα σε κουτί. */
@@ -9212,6 +9276,8 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   font-size: var(--fs-xs); line-height: 1.4; color: var(--text-secondary);
 }
 .wiz-tax-date { flex: none; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+/* Η απόδοση μόνη της, χωρίς κάρτα φόρου από πάνω: χωρίς τη γραμμή διαχωρισμού. */
+.wiz-tax-row[data-solo] { padding: 0; margin-top: 0; border-top: 0; }
 
 /* Η μαζική καταχώρηση (BulkImportCard.tsx): πρώτη στο βήμα, κουμπί σε όλο το
    πλάτος, μία γραμμή από κάτω και ο διαχωριστής «ή συμπλήρωσε με το χέρι». */
@@ -9341,7 +9407,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .acd-row-text { min-width: 0; }
 .acd-row-title {
   margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4;
-  font-family: inherit; text-wrap: pretty;
+  font-family: inherit; text-wrap: balance;
 }
 .acd-row-opt { font-weight: 400; font-size: var(--fs-note); color: var(--text-tertiary); }
 .acd-row-why {
@@ -10573,14 +10639,14 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    αποτέλεσμα. Ποτέ πράξη που τυλίγει στη μέση. */
 .ov-net-parts {
   display: grid; grid-template-columns: 1fr auto;
-  width: min(100%, 320px); margin: 12px 0 0;
+  /* ΟΛΟ ΤΟ ΠΛΑΤΟΣ (αξιολόγηση #793): στα 320 το ποσό σταματούσε ~75 πριν από την
+     άκρη, ενώ ποσά, χάπια και βέλη από κάτω στοιχίζονται σε αυτήν. */
+  width: 100%; margin: 12px 0 0;
   font-size: var(--fs-sm); line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
 .ov-net-parts dt { margin: 0; padding: 2px 0; color: var(--text-secondary); }
 .ov-net-parts dd { margin: 0; padding: 2px 0 2px 32px; text-align: right; white-space: nowrap; color: var(--text-primary); }
-/* Η λεπτή γραμμή πάνω από το αποτέλεσμα: στα δύο κελιά, χωρίς κενό στήλης ανάμεσα. */
-.ov-net-parts .ov-net-total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border-default); font-weight: 600; color: var(--text-primary); }
 /* ΣΤΟ ΠΛΑΤΥ, Η ΛΙΣΤΑ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ (αξιολόγηση #745): κάτω από αυτόν άφηνε
    άδεια όλη τη δεξιά πλευρά της κεφαλίδας στα 1440. */
 /* Η ΓΡΑΜΜΗ ΤΗΣ ΚΟΡΥΦΗΣ ΔΕΝ ΤΥΛΙΓΕΙ (αξιολόγηση #746, 11/12/2026): στα 320 το
@@ -10612,7 +10678,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 @media (min-width: 1280px) {
   /* ΣΤΟ ΠΛΑΤΥ ΤΑ ΜΕΡΗ ΣΕ ΜΙΑ ΣΕΙΡΑ: ετικέτα πάνω, ποσό κάτω, μοιρασμένα ώς το
-     «⋯». Το καθαρό κλείνει τη σειρά με τη δική του γραμμή αριστερά. */
+     «⋯». Το καθαρό το λέει ο αριθμός δίπλα, όχι ξανά η σειρά. */
   .ov-hero-col:has(> .ov-net-parts) { grid-template-columns: max-content minmax(0, 1fr); }
   .ov-hero-col > .ov-net-parts {
     width: 100%; grid-template-columns: none; grid-template-rows: auto auto;
@@ -10624,8 +10690,6 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
      μοιράζεται όπως πριν. */
   .ov-net-parts dt { padding: 0 0 4px; white-space: nowrap; }
   .ov-net-parts dd { padding: 0; text-align: left; font-size: var(--fs-md); }
-  .ov-net-parts .ov-net-total { margin-top: 0; padding-top: 0; border-top: none; padding-left: 24px; border-left: 1px solid var(--border-default); }
-  .ov-net-parts dt.ov-net-total { padding-bottom: 4px; }
 }
 
 /* ═══ ΑΝΤΟΧΗ ΔΟΣΗΣ: ΤΟ ΧΡΩΜΑ ΠΑΝΩ ΑΠΟ ΤΟ ΟΡΙΟ ΚΑΙ Ο ΠΙΝΑΚΑΣ ΔΙΠΛΑ (charts.tsx, TaxLens.tsx) ═══

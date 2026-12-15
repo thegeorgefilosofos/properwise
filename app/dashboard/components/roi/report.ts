@@ -73,8 +73,8 @@ export function printRoiReport(r: RoiReport): void {
   ].join('');
 
   const regionRows = term === 'short'
-    ? [['Το ακίνητό σου', rPct(y.grossYield)], ['Τυπική βραχυχρόνια περιοχής', rPct(stRef.grossYield)], ['Μακροχρόνια στην ίδια περιοχή', rPct(reg?.grossYield || 0)]]
-    : [['Το ακίνητό σου', rPct(y.grossYield)], [reg?.label || 'Περιοχή', rPct(reg?.grossYield || 0)], ['Μέσος όρος Αθήνας', rPct(ATHENS_AVG_GROSS_YIELD)], ['Εθνικός μέσος όρος', rPct(GREECE_AVG_GROSS_YIELD)]];
+    ? [['Το ακίνητο', rPct(y.grossYield)], ['Τυπική βραχυχρόνια περιοχής', rPct(stRef.grossYield)], ['Μακροχρόνια στην ίδια περιοχή', rPct(reg?.grossYield || 0)]]
+    : [['Το ακίνητο', rPct(y.grossYield)], [reg?.label || 'Περιοχή', rPct(reg?.grossYield || 0)], ['Μέσος όρος Αθήνας', rPct(ATHENS_AVG_GROSS_YIELD)], ['Εθνικός μέσος όρος', rPct(GREECE_AVG_GROSS_YIELD)]];
 
   // Χρηματοδότηση & μόχλευση (μόνο επαγγελματικό προφίλ).
   const finBlock = canInvest ? reportSection('Χρηματοδότηση και μόχλευση') + `<table><tbody>
@@ -168,12 +168,12 @@ export async function officialRoiReport(supabase: Parameters<typeof issueDocumen
   // Σύγκριση με την αγορά (ίδιες γραμμές με την printReport).
   const regionRows: PdfRow[] = term === 'short'
     ? [
-        { label: 'Το ακίνητό σου', value: pPct(y.grossYield) },
+        { label: 'Το ακίνητο', value: pPct(y.grossYield) },
         { label: 'Τυπική βραχυχρόνια περιοχής', value: pPct(stRef.grossYield) },
         { label: 'Μακροχρόνια στην ίδια περιοχή', value: pPct(reg?.grossYield || 0) },
       ]
     : [
-        { label: 'Το ακίνητό σου', value: pPct(y.grossYield) },
+        { label: 'Το ακίνητο', value: pPct(y.grossYield) },
         { label: reg?.label || 'Περιοχή', value: pPct(reg?.grossYield || 0) },
         { label: 'Μέσος όρος Αθήνας', value: pPct(ATHENS_AVG_GROSS_YIELD) },
         { label: 'Εθνικός μέσος όρος', value: pPct(GREECE_AVG_GROSS_YIELD) },

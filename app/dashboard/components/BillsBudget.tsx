@@ -22,7 +22,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { NumberInput, TextInput, Toggle, ToggleTrack, InfoDot, CustomSelect } from './UIComponents';
 import { T, TT, fd, feAuto, fn, ABSENT_SHORT, Skeleton, Btn, IconBtn, LinkBtn, Modal, ChipToggle } from '@/components/Theme';
 import { Section, Figures, Figure } from '@/components/Paper';
-import { UNPAID_LABEL } from '@/lib/facts/labels';
+import { UNPAID_LABEL, FIN_VIEWS } from '@/lib/facts/labels';
 import { feSigned, fpSigned, fpRate } from '@/lib/core/format';
 import { notify } from '@/components/Toast';
 import { categoryStatus, UNCONTRACTED_WORDS as UW } from '@/lib/billing/budget';
@@ -119,7 +119,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const header = (
     <div className="ds-head page-head bud-head">
       <h1 className="ds-title page-title bud-title">
-        {B ? B.title : 'Προϋπολογισμός'}<span className="bud-title-info"><InfoDot text={B ? B.note : NOTE} label={B ? B.howWeCount : 'Πώς μετράμε'} /></span>
+        {B ? B.title : FIN_VIEWS.budget}<span className="bud-title-info"><InfoDot text={B ? B.note : NOTE} label={B ? B.howWeCount : 'Πώς μετράμε'} /></span>
       </h1>
       {!loadError && (
         <div className="bud-month" role="group" aria-label={B ? B.monthGroup : 'Μήνας'}>

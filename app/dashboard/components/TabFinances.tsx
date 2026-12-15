@@ -44,6 +44,7 @@ import TabBills from './TabBills';
 import { type LegalForm } from '@/lib/accounting/dossier';
 import BillsBudget from './BillsBudget';
 import type { LedgerFilter } from '@/lib/expenses/attention';
+import { FIN_VIEWS } from '@/lib/facts/labels';
 
 interface Props {
   propertyId: string; userId: string;
@@ -148,7 +149,7 @@ export default function TabFinances({
 
   const segs: { k: View; label: string }[] = [
     { k: 'expenses', label: tabName },
-    { k: 'budget', label: E ? E.tabs.budget : 'Προϋπολογισμός' },
+    { k: 'budget', label: E ? E.tabs.budget : FIN_VIEWS.budget },
   ];
 
   // ── ΕΝΑ ΣΤΟΙΧΕΙΟ ΕΛΕΓΧΟΥ, ΟΧΙ ΤΡΙΑ ─────────────────────────────────────────
@@ -164,9 +165,13 @@ export default function TabFinances({
   // πάντα πού να πάει. Δύο μπλε σημεία στην ίδια οθόνη είναι κανένα.
   const tabs: { k: View | 'contracts'; label: string }[] = [
     ...segs.map(s => ({ k: s.k as View | 'contracts', label: s.label })),
-    { k: 'contracts', label: E ? E.tabs.contracts : 'Συμβόλαια' },
+    { k: 'contracts', label: E ? E.tabs.contracts : FIN_VIEWS.contracts },
   ];
   const active: View | 'contracts' = contracts ? 'contracts' : view;
+  // Η κύρια ενέργεια ζει στη σειρά των φίλτρων του καθολικού (ExpenseLedger, `newAction`).
+  const newExpense = (onNewExpense ?? onScan)
+    ? <Btn variant="primary" size="lg" className="fin-new" onClick={onNewExpense ?? onScan}>{E ? E.newExpense : 'Νέα δαπάνη'}</Btn>
+    : null;
 
   return (
     <Paper flatCards>
@@ -197,9 +202,6 @@ export default function TabFinances({
           onChange={k => { if (k === 'contracts') { setContracts(true); } else { setContracts(false); setLedgerFilter(null); setView(k); } }}
           options={tabs.map(t => ({ value: t.k, label: t.label }))} />
       </div>
-      {!contracts && view === 'expenses' && (onNewExpense ?? onScan) && (
-        <Btn variant="primary" size="lg" className="fin-new" onClick={onNewExpense ?? onScan}>{E ? E.newExpense : 'Νέα δαπάνη'}</Btn>
-      )}
         {/* Η σάρωση αφορά ΜΟΝΟ τις δαπάνες. Στον Προϋπολογισμό και στα
             Συμβόλαια δεν υπάρχει τίποτα να σαρωθεί, οπότε δεν προσφέρεται. */}
         {/* ΛΕΓΕΤΑΙ «ΝΕΑ ΔΑΠΑΝΗ», ΓΙΑΤΙ ΑΥΤΟ ΚΑΝΕΙ. Το «Σάρωσε δαπάνη» υπόσχεται
@@ -232,7 +234,7 @@ export default function TabFinances({
           // εισερχόμενα. Η γραμμή της τράπεζας εμφανίζεται μόνο όταν η σύνδεση
           // είναι ανοιχτή· ως τότε θα ήταν υπόσχεση στην πιο ακριβή θέση.
           ? <ExpenseLedger reloadNonce={ledgerKey} inboxAlways={bankLinkState() === 'open' || emailAuto > 0 || MYDATA_ON} propertyId={propertyId} userId={userId} onScan={onScan} openAddNonce={openAddNonce} handledAddNonce={handledAddNonce} onAddHandled={onAddHandled}
-              filter={ledgerFilter} onFilterChange={setLedgerFilter} inboxCount={emailN + mydataN} inboxOpenKey={mydataAsk}
+              filter={ledgerFilter} onFilterChange={setLedgerFilter} inboxCount={emailN + mydataN} inboxOpenKey={mydataAsk} newAction={newExpense}
               inbox={<>
                 <InboundInbox propertyId={propertyId} userId={userId} propertyName={propertyName} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setEmailN} onAuto={setEmailAuto} />

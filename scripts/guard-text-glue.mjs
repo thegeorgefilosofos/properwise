@@ -66,6 +66,20 @@ const kanones = [
   { re: /:where\(\[class\*="-title"\], \[class\*="-label"\][^{]*\)\s*\{\s*text-wrap-style:\s*balance;?\s*\}/, ti: 'ο κανόνας `:where([class*="-title"], [class*="-label"] …) { text-wrap-style: balance }`' },
   { re: /:where\(p, li, dd, blockquote\)[^{]*\{\s*text-wrap-style:\s*pretty;?\s*\}/, ti: 'ο κανόνας `:where(p, li, dd, blockquote)… { text-wrap-style: pretty }`' },
 ]
+// 2β. ΚΑΙ ΟΣΑ ΔΕΝ ΕΧΟΥΝ ΟΥΤΕ ΚΛΑΣΗ ΟΥΤΕ <p> (15/12/2026). Η σάρωση γραμμής
+// (scripts/e2e-allagi-grammis.mjs) μέτρησε 116 μπλοκ με μία λέξη μόνη στην
+// τελευταία γραμμή σε 111 σκηνές × 390/1440: <div> και <span> με στυλ στο
+// στοιχείο, που οι δύο κανόνες από πάνω δεν βλέπουν. Τα πιάνει η κληρονομιά:
+// `pretty` από το <body>, `balance` μέσα στην εφαρμογή, `pretty` ξανά σε ό,τι ο
+// στοιχειοθέτης σημαδεύει παράγραφο. Αν σβηστεί ένας, ξαναγυρίζουν.
+kanones.push(
+  { re: /:where\(body\)\s*\{\s*text-wrap-style:\s*pretty;?\s*\}/, ti: 'ο κανόνας `:where(body) { text-wrap-style: pretty }`' },
+  { re: /:where\(\.app-content\)\s*\{\s*text-wrap-style:\s*balance;?\s*\}/, ti: 'ο κανόνας `:where(.app-content) { text-wrap-style: balance }`' },
+  { re: /:where\(\.app-content \[data-ts="j"\]\)\s*\{\s*text-wrap-style:\s*pretty;?\s*\}/, ti: 'ο κανόνας `:where(.app-content [data-ts="j"]) { text-wrap-style: pretty }`' },
+  // Και τα πεδία έξω από τη ζύγιση: αλλιώς το κείμενο χορεύει όσο γράφεται
+  // (LG_FIELD=1 στο scripts/e2e-allagi-grammis.mjs).
+  { re: /:where\(\.app-content\) :where\(textarea, \[contenteditable\], input, select\)\s*\{\s*text-wrap-style:\s*auto;?\s*\}/, ti: 'ο κανόνας `:where(.app-content) :where(textarea, [contenteditable], input, select) { text-wrap-style: auto }`' },
+)
 const leipoun = kanones.filter(k => !k.re.test(css))
 
 // 3. ΟΙ ΜΙΚΡΕΣ ΛΕΞΕΙΣ ΚΑΤΕΒΑΙΝΟΥΝ ΜΕ ΤΗΝ ΕΠΟΜΕΝΗ (14/11/2026). Στην Πολιτική
@@ -83,6 +97,12 @@ const lista = (/export const SHORT_WORDS = \[([\s\S]*?)\]/.exec(libSrc) || [])[1
 const stiLista = new Set([...lista.matchAll(/'([^']+)'/g)].map(m => m[1]))
 if (!/bindRefs\(bindShortWords\(node\)\)/.test(hyphenSrc)) {
   leipoun.push({ ti: 'το components/Hyphen.tsx δεν περνά την πρόζα από το `bindShortWords` (`bindRefs(bindShortWords(node))` στο `walk`)' })
+}
+// Και στην εφαρμογή: ο στοιχειοθέτης (lib/ui/typeset.ts) δένει τις μικρές λέξεις
+// στις παραγράφους του `.app-content`, όπως το `walk` στις δημόσιες σελίδες.
+const typesetSrc = readFileSync('lib/ui/typeset.ts', 'utf8')
+if (!/bindRefs\(bindShortWords\(raw/.test(typesetSrc)) {
+  leipoun.push({ ti: 'το lib/ui/typeset.ts δεν περνά τις παραγράφους της εφαρμογής από το `bindShortWords` (`bindRefs(bindShortWords(raw…))` στο `proseText`)' })
 }
 const xoris = MIKRES.filter(w => !stiLista.has(w))
 if (xoris.length) leipoun.push({ ti: `από το SHORT_WORDS του lib/core/hyphenate.ts λείπουν: ${xoris.map(w => `«${w}»`).join(', ')}` })

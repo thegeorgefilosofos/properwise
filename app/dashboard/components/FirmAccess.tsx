@@ -109,7 +109,7 @@ export function FirmAccess({ embedded }: { embedded?: boolean } = {}) {
               </span>
               {f.members.length > 0 && (
                 <span style={{ display: 'block', marginTop: 2 }}>
-                  {(AC ? AC.whoSeesYou(f.members.map(m => `${m.name} (${AC.firmRole[m.role]})`).join(', ')) : `Σε βλέπουν: ${f.members.map(m => `${m.name} (${ROLE_LABEL[m.role]})`).join(', ')}`)}
+                  {(AC ? AC.whoSeesYou(f.members.map(m => `${m.name} (${AC.firmRole[m.role]})`).join(', ')) : `Μέλη με πρόσβαση: ${f.members.map(m => `${m.name} (${ROLE_LABEL[m.role]})`).join(', ')}`)}
                 </span>
               )}
             </>
@@ -262,7 +262,7 @@ export function FirmDaySummary() {
     const adj = when.lower === 'σήμερα' ? 'σημερινές' : when.lower === 'χθες' ? 'χθεσινές' : `της ${fd(when.day)}`;
     if (!await confirmDialog({
       title: (AC ? AC.undoAll(dayEn(when)[1], fd(when.day)) : `Αναίρεση όλων: ${when.lower}, ${fd(when.day)}`),
-      message: (AC ? AC.everythingTheFirmEntered(dayEn(when)[1], d.firmName) : `Ό,τι καταχώρησε ${when.lower} το γραφείο ${d.firmName} φεύγει και οι πληρωμές που σημείωσε ξανανοίγουν. Ό,τι άλλαξες εσύ στο μεταξύ μένει.`),
+      message: (AC ? AC.everythingTheFirmEntered(dayEn(when)[1], d.firmName) : `Ό,τι καταχώρησε ${when.lower} το γραφείο ${d.firmName} φεύγει και οι πληρωμές που σημείωσε ξανανοίγουν. Οι υπόλοιπες αλλαγές μένουν.`),
       confirmLabel: (AC ? AC.undoAll2 : 'Αναίρεση όλων'), tone: 'negative',
     })) return;
     const key = `${d.firmId}:${when.day}`;

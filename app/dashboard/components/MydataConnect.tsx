@@ -51,6 +51,7 @@ import { clientSyncedLine, manualWaitMinutes } from '@/lib/mydata/status';
 import { stateFor, resultLine, selfStateLine, CHECKING, FETCHING, ACCEPTED, NOT_CONNECTED, AUTO_OFF, type StateLine, type StateTone } from '@/lib/mydata/stateCopy';
 import MydataGuide from './MydataGuide';
 import { fe, grDate } from '@/lib/core/format';
+import { bindRefs } from '@/lib/core/hyphenate';
 import { MYDATA_PRIVACY_HREF, MYDATA_CONSENT_TITLE, MYDATA_CONSENT_POINTS, MYDATA_HEALTH_CONSENT } from '@/lib/mydata/consentText';
 import { MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_KEY_LINE, MYDATA_SELF_AUTO_POINT, AADE_REMOVE_STEP, MYDATA_SUBSCRIPTION_URL, MYDATA_NO_TAXIS } from '@/lib/mydata/selfText';
 import { GUIDE_LINK } from '@/lib/mydata/guide';
@@ -151,7 +152,9 @@ function Terms({ title, items }: { title?: string; items: readonly string[] }) {
       {/* 24 στα δεξιά: τίποτα κάτω από το κουμπί της Νόας στο τηλέφωνο (όπως το MUTED). */}
       {title && <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-primary)', fontWeight: 600, lineHeight: 1.45, maxWidth: 'min(72ch, calc(100% - 24px))' }}>{title}</p>}
       <ul style={{ ...TT.caption, margin: 0, paddingLeft: 16, display: 'grid', gap: 4, lineHeight: 1.5, color: 'var(--text-secondary)', maxWidth: 'min(72ch, calc(100% - 24px))' }}>
-        {items.map(t => <li key={t}>{t}</li>)}
+        {/* Το κείμενο της άδειας μένει όπως υπογράφηκε (MYDATA_SELF_HASH)· στην οθόνη
+            μόνο ο αριθμός δένεται με τη μονάδα του (οι ημέρες διατήρησης). */}
+        {items.map(t => <li key={t}>{bindRefs(t)}</li>)}
       </ul>
       <a href={MYDATA_PRIVACY_HREF} target="_blank" rel="noreferrer" style={{ ...LINK, ...TT.caption, color: 'var(--accent)', fontWeight: 600, width: 'fit-content' }}>Πολιτική απορρήτου</a>
     </section>

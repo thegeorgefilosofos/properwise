@@ -173,7 +173,6 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
         </h2>
       </div>
       <div id={bodyId} hidden={!open}>
-      {!isEmpty && <p className="fc-how">{F ? F.how : 'Πώς μετρά'}<InfoHint label={F ? F.how : 'Πώς μετρά'}>{[F ? F.note : FORECAST_NOTE, ...notes].join(' ')}</InfoHint></p>}
       {isEmpty ? (
       <div className="fc-body">
         <EmptyState title={F ? F.emptyTitle : 'Καμία προγραμματισμένη χρέωση ακόμη'}
@@ -186,24 +185,17 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             Η απάντηση πριν από το γράφημα: ποιος μήνας, πόσο και γιατί με απλά
             λόγια. Το γράφημα την αποδεικνύει, δεν την αντικαθιστά. */}
         <div className="fc-hero">
-          <p className="fc-kicker">
-            {tight ? (byOut ? (F ? F.kickerOut : 'Ο μήνας με τις περισσότερες χρεώσεις') : (F ? F.kicker : 'Ο μήνας με το χαμηλότερο καθαρό')) : (F ? F.kickerNone : 'Οι επόμενοι μήνες')}
-            {tight && <> · <span className="fc-kicker-m">{monthTitle(tight)}</span></>}
-          </p>
+          {/* ΤΟ ΟΝΟΜΑ ΤΟΥ ΜΗΝΑ, ΟΧΙ ΞΑΝΑ Ο ΤΙΤΛΟΣ (minimal, 15/12/2026). Το «Ο μήνας με
+              το χαμηλότερο καθαρό» το λέει η κεφαλίδα ακριβώς από πάνω· το «Πέφτουν
+              μαζί: …» έγραφε τις ίδιες χρεώσεις με τα ίδια ποσά που η λίστα του
+              μήνα δείχνει λίγο πιο κάτω. Μένει ο μήνας, ο αριθμός και η σημείωση
+              κενού, που δεν τη λέει κανείς άλλος. */}
+          {tight && <p className="fc-kicker"><span className="fc-kicker-m">{monthTitle(tight)}</span></p>}
           {big && <p className="fc-big">{big}</p>}
           {tight ? (
-            <p className="fc-why">
-              {/* Κάθε χρέωση με το ποσό της κολλητά, σε μία ανάγνωση. */}
-              {tightest && tightest.drivers.length > 0 && <>{F ? F.together : 'Πέφτουν μαζί: '}{tightest.drivers.map((d, k, a) => (
-                <span key={`${d.kind}-${k}`}>
-                  {k > 0 && (k === a.length - 1 ? (F ? F.and : ' και ') : ', ')}
-                  {F ? F.lineLabel(d.label) : d.label} <span className="fc-why-amt">{fe(d.amount)}</span>
-                </span>
-              ))}.</>}
-              {tightVacant && (F ? F.vacant : <> Χωρίς ενοίκιο, αν το ακίνητο μείνει κενό μετά τη λήξη της μίσθωσης.</>)}
-            </p>
+            tightVacant && <p className="fc-why">{F ? F.vacant : <>Χωρίς ενοίκιο, αν το ακίνητο μείνει κενό μετά τη λήξη της μίσθωσης.</>}</p>
           ) : (
-            <p className="fc-why">{F ? F.onlyIn : 'Μόνο έσοδα τους επόμενους 12 μήνες.'}</p>
+            <p className="fc-why">{F ? F.onlyIn : 'Μόνο έσοδα τους επόμενους 12\u00a0μήνες.'}</p>
           )}
         </div>
 
@@ -225,7 +217,8 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
           // διαβαζόταν ως μήνας που λείπουν στοιχεία.
           note={{ index: 0, text: F ? F.fromToday : 'από σήμερα' }}
           tapAlt={stepId} />
-        <p className="fc-source">{F ? F.source(grDate(todayIso())) : `Πηγή: μισθώσεις, δόσεις, λογαριασμοί και διαμονές · ενημέρωση ${grDate(todayIso())}`}</p>
+        {/* «ΠΩΣ ΜΕΤΡΑ» ΣΤΗΝ ΠΗΓΗ, ΟΧΙ ΣΕ ΔΙΚΗ ΤΟΥ ΣΕΙΡΑ (minimal, 15/12/2026): ίδιο ⓘ, μία ζώνη λιγότερη. */}
+        <p className="fc-source">{F ? F.source(grDate(todayIso())) : `Πηγή: μισθώσεις, δόσεις, λογαριασμοί και διαμονές · ενημέρωση ${grDate(todayIso())}`}<InfoHint label={F ? F.how : 'Πώς μετρά'}>{[F ? F.note : FORECAST_NOTE, ...notes].join(' ')}</InfoHint></p>
 
         {/* ═══ Ο ΜΗΝΑΣ ΠΟΥ ΠΑΤΗΘΗΚΕ ═══════════════════════════════════════════ */}
         <div className="fc-detail">
@@ -323,7 +316,6 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
     gap: 4px 12px; padding: 14px 18px 12px; border-bottom: 1px solid var(--border-subtle);
   }
   .fc-title-row { margin: 0; width: 100%; font-family: ${T.font.sans}; }
-  .fc-how { margin: 0; padding: 12px 18px 0; font-family: ${T.font.sans}; font-size: var(--fs-note); color: var(--text-tertiary); }
   .fc-body { padding: 16px 18px 12px; }
   /* Η συμπαγής EmptyState βάζει τη δράση σε σκέτο div: τρία κουμπιά κολλούσαν. */
   .fc-empty-acts { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -341,7 +333,6 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
     margin: 8px 0 0; font-family: ${T.font.sans}; font-size: var(--fs-base); line-height: 1.5;
     color: var(--text-secondary); text-wrap: pretty;
   }
-  .fc-why-amt { font-family: ${T.font.num}; font-weight: 600; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .fc-source { margin: 8px 0 0; font-family: ${T.font.sans}; font-size: var(--fs-xs); line-height: 1.4; color: var(--text-tertiary); }
 
   .fc-detail { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }

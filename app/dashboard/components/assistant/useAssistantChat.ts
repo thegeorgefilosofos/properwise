@@ -28,6 +28,7 @@ import { type Props, type PendingConfirm, eur, navLabel, runsWithoutTap } from '
 import { confirmOnScreen } from '@/lib/assistant/identity'
 import { readReply, attachExtras, withProposalState } from './noaReply'
 import { CONFIRM_WORDS } from '@/lib/assistant/confirmWords'
+import { noaLines } from '@/lib/assistant/noaAddress'
 
 export function useAssistantChat({
   listeningRef, setInput, setOpen, setQuota, busy, setErr, setErrDetail, setLimitMsg,
@@ -308,7 +309,7 @@ export function useAssistantChat({
     // ξοδέψει σάρωση: το κουμπί ανοίγει την προσθήκη ακινήτου (PropertyAssistant).
     if (!propertyId || !file.type.startsWith('image/') || busy) return;
     // Το όριο της σάρωσης, όχι ένα δεύτερο γραμμένο με το χέρι (ήταν 10 MB, η σάρωση κόβει στο MAX_SCAN_MB).
-    if (file.size > MAX_SCAN_MB * 1024 * 1024) { setMsgs(m => [...m, { role: 'assistant', text: `Η φωτογραφία είναι πάνω από ${MAX_SCAN_MB} MB. Δοκίμασε μικρότερη.` }]); return; }
+    if (file.size > MAX_SCAN_MB * 1024 * 1024) { setMsgs(m => [...m, { role: 'assistant', text: noaLines(prefs.formal).photoTooBig(MAX_SCAN_MB) }]); return; }
     setErr('');
     setMsgs(m => [...m, { role: 'user', text: 'Φωτογραφία για ανάγνωση' }]);
     setBusy(true);
@@ -354,14 +355,14 @@ export function useAssistantChat({
       clearTimeout(timer);
       readQuota(res);
       const data = await res.json().catch(() => null);
-      if (!res.ok || data?.error) { setMsgs(m => [...m, { role: 'assistant', text: res.status === 429 && typeof data?.error === 'string' ? data.error : 'Δεν μπόρεσα να διαβάσω τη φωτογραφία τώρα. Δοκίμασε ξανά ή πες μου τα στοιχεία.' }]); setBusy(false); return; }
+      if (!res.ok || data?.error) { setMsgs(m => [...m, { role: 'assistant', text: res.status === 429 && typeof data?.error === 'string' ? data.error : noaLines(prefs.formal).photoUnreadable }]); setBusy(false); return; }
       const txt: string = data?.content?.find((c: { type: string }) => c.type === 'text')?.text || '{}';
       let d: Record<string, string> = {};
       try { d = JSON.parse(txt.replace(/```json?|```/g, '').trim()); } catch { /* ignore */ }
 
       const CATS = ['Έπιπλα', 'Ηλεκτρικές Συσκευές', 'Ηλεκτρονικά', 'Υδραυλικά', 'Θέρμανση & Ψύξη', 'Φωτιστικά', 'Διακόσμηση', 'Λοιπά'];
       const name = (d.name || [d.brand, d.model].filter(Boolean).join(' ') || '').slice(0, 120);
-      if (!name) { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν κατάλαβα καθαρά τι δείχνει η φωτογραφία. Δοκίμασε πιο κοντινή και καθαρή λήψη ή πες μου τι είναι.' }]); setBusy(false); return; }
+      if (!name) { setMsgs(m => [...m, { role: 'assistant', text: noaLines(prefs.formal).photoUnclear }]); setBusy(false); return; }
       // ΕΝΑΣ ΑΝΑΛΥΤΗΣ ΠΟΣΩΝ. Το μοντέλο γράφει συχνά «449,99» ή «1.299,00» παρά την
       // οδηγία· το παλιό replace(/[^\d.]/) τα έκανε 44.999€ και 1€ στην απογραφή.
       const val = Math.round(parseAmount(String(d.price ?? '')) ?? 0);
@@ -371,7 +372,7 @@ export function useAssistantChat({
       const action = { type: 'inventory' as const, name, category, value: val > 0 ? val : undefined, brand: d.brand || undefined, model: d.model || undefined };
       const bits = [d.brand, d.model && `μοντέλο ${d.model}`, val > 0 && `~${fe(val)}`, categoryLabel].filter(Boolean).join(' · ');
       setMsgs(m => [...m, { role: 'assistant', text: `Διάβασα: ${name}${bits ? ` (${bits})` : ''}. Να το καταγράψω στα «${navLabel('inventory')}»;`, action }]);
-    } catch { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν μπόρεσα να διαβάσω τη φωτογραφία τώρα. Δοκίμασε ξανά.' }]); }
+    } catch { setMsgs(m => [...m, { role: 'assistant', text: noaLines(prefs.formal).photoRetry }]); }
     finally { setBusy(false); }
   };
 
@@ -422,9 +423,11 @@ export function useAssistantChat({
       setMsgs(m => [...withProposalState(m, i, 'unknown'), { role: 'assistant', text: CONFIRM_WORDS.unknown }]);
       return;
     }
-    const { ok, data } = res;
+    const { ok, data, status } = res;
+    // 410 = έληξε, 409 = η εγγραφή άλλαξε: στη μορφή της προσφώνησης του χρήστη.
+    const addressed = ok ? null : status === 410 ? noaLines(prefs.formal).expired : status === 409 ? noaLines(prefs.formal).changed : null;
     setMsgs(m => [...withProposalState(m, i, ok ? 'done' : 'failed'), {
-      role: 'assistant', text: (ok ? data?.message : data?.error) || CONFIRM_WORDS.failed,
+      role: 'assistant', text: addressed || (ok ? data?.message : data?.error) || CONFIRM_WORDS.failed,
       ...(ok && data?.undo ? { undo: data.undo } : {}), ...(ok && data?.draft ? { draft: data.draft } : {}),
     }]);
     if (ok) { setCtxStr(''); void loadContext(); }
@@ -437,8 +440,10 @@ export function useAssistantChat({
     if (!token) return;
     setMsgs(m => m.map((x, j) => (j === i ? { ...x, undo: undefined } : x)));
     try {
-      const { ok, data } = await postConfirm({ undo: token });
-      setMsgs(m => [...m, { role: 'assistant', text: (ok ? data?.message : data?.error) || CONFIRM_WORDS.failed }]);
+      const { ok, data, status } = await postConfirm({ undo: token });
+      // 409 = η εγγραφή άλλαξε: στη μορφή της προσφώνησης, όπως στην επιβεβαίωση.
+      const addressed = !ok && status === 409 ? noaLines(prefs.formal).changed : null;
+      setMsgs(m => [...m, { role: 'assistant', text: addressed || (ok ? data?.message : data?.error) || CONFIRM_WORDS.failed }]);
       if (ok) { setCtxStr(''); void loadContext(); }
     } catch {
       setMsgs(m => [...m, { role: 'assistant', text: CONFIRM_WORDS.failed }]);

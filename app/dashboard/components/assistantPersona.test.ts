@@ -25,8 +25,10 @@ import {
   loadMemories, addMemory, removeMemory, clearMemories,
   normalizeBookTime, resolveBookDate, KNOWLEDGE_PACKS, packsFor,
   ACTION_TAB, actionReachable, planBriefing,
-  actionAllowed, SETUP_ACTIONS, SETUP_REFUSAL, SETUP_CONTEXT, historyId,
+  actionAllowed, SETUP_ACTIONS, SETUP_CONTEXT, historyId,
 } from './assistantPersona';
+import { noaLines } from '@/lib/assistant/noaAddress';
+const SETUP_REFUSAL = noaLines(false).setupRefusal;
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 import { aiLimitsFor, TRIAL_LIMITS } from '@/lib/billing/aiLimits';
 import { EARLY_ACCESS_DAYS, TAB_MIN_PLAN, FEATURE_MIN_PLAN, PROFESSIONAL_ONLY_TABS, effectivePlan } from '@/lib/billing/entitlements';
@@ -1024,7 +1026,9 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   // υπήρχε κάτι γραμμένο σε ακίνητο.
   ok('καμία ενέργεια του πρώτου βήματος δεν καταλήγει σε καρτέλα',
      [...SETUP_ACTIONS].every(t => ACTION_TAB[t] === null));
-  ok('η άρνηση λέει τι να κάνει', /Πρόσθεσε πρώτα το ακίνητό σου/.test(SETUP_REFUSAL) && !/,\sκαι\s/.test(SETUP_REFUSAL));
+  ok('η άρνηση λέει τι να κάνει', /Πρόσθεσε πρώτα ακίνητο/.test(SETUP_REFUSAL) && !/,\sκαι\s/.test(SETUP_REFUSAL));
+  const SETUP_REFUSAL_FORMAL = noaLines(true).setupRefusal;
+  ok('η άρνηση στον πληθυντικό λέει τι να κάνει', /Προσθέστε πρώτα ακίνητο/.test(SETUP_REFUSAL_FORMAL) && !/,\sκαι\s/.test(SETUP_REFUSAL_FORMAL) && !/Πρόσθεσε/.test(SETUP_REFUSAL_FORMAL));
 
   // Το ιστορικό του πρώτου βήματος είναι του χρήστη, όχι κοινό της συσκευής.
   ok('με ακίνητο το κλειδί είναι το ακίνητο', historyId('prop-1', 'u1') === 'prop-1');

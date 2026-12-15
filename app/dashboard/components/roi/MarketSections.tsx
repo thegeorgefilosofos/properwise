@@ -34,14 +34,14 @@ export function AreaSection({ term, y, stRef, reg, stBasis, verdictLabel, stExac
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <Section title={RO ? RO.yourArea : 'Η περιοχή σου'} sub={(RO ? RO.comparedWithMarketData(MARKET_DATA_ASOF) : `Σύγκριση με τα δεδομένα της αγοράς (${MARKET_DATA_ASOF})`)}>
+    <Section title={RO ? RO.yourArea : 'Η περιοχή'} sub={(RO ? RO.comparedWithMarketData(MARKET_DATA_ASOF) : `Σύγκριση με τα δεδομένα της αγοράς (${MARKET_DATA_ASOF})`)}>
       {term === 'short' ? (() => {
         const m = Math.max(y.grossYield, stRef.grossYield, reg?.grossYield || 5) * 1.1;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {/* Όταν η πληρότητα και η τιμή είναι της περιοχής, η μπάρα δεν
                 λέγεται «Το ακίνητό σου»: είναι η περιοχή με την αξία του. */}
-            <BarRow label={stBasis === 'area' ? (RO ? RO.withTheAreaData : 'Με τα δεδομένα περιοχής') : (RO ? RO.yourProperty : 'Το ακίνητό σου')} value={y.grossYield} max={m} valueLabel={fp(y.grossYield)} tone="accent" hint={RO ? RO.shortTermGrossYield : 'Μεικτή απόδοση βραχυχρόνιας'} />
+            <BarRow label={stBasis === 'area' ? (RO ? RO.withTheAreaData : 'Με τα δεδομένα περιοχής') : (RO ? RO.yourProperty : 'Το ακίνητο')} value={y.grossYield} max={m} valueLabel={fp(y.grossYield)} tone="accent" hint={RO ? RO.shortTermGrossYield : 'Μεικτή απόδοση βραχυχρόνιας'} />
             <BarRow label={RO ? RO.typicalShortTerm : 'Τυπική βραχυχρόνια'} value={stRef.grossYield} max={m} valueLabel={fp(stRef.grossYield)} tone="neutral" hint={stRef.note} />
             <BarRow label={RO ? RO.longTermInThe : 'Μακροχρόνια στην ίδια περιοχή'} value={reg?.grossYield || 0} max={m} valueLabel={fp(reg?.grossYield || 0)} tone="muted" hint={reg?.note} />
           </div>
@@ -50,7 +50,7 @@ export function AreaSection({ term, y, stRef, reg, stBasis, verdictLabel, stExac
         const m = Math.max(y.grossYield, reg?.grossYield || 5, ATHENS_AVG_GROSS_YIELD) * 1.1;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <BarRow label={RO ? RO.yourProperty : 'Το ακίνητό σου'} value={y.grossYield} max={m} valueLabel={fp(y.grossYield)} tone="accent" />
+            <BarRow label={RO ? RO.yourProperty : 'Το ακίνητο'} value={y.grossYield} max={m} valueLabel={fp(y.grossYield)} tone="accent" />
             <BarRow label={reg?.label || (RO ? RO.area2 : 'Περιοχή')} value={reg?.grossYield || 0} max={m} valueLabel={fp(reg?.grossYield || 0)} tone="neutral" hint={reg?.note} />
             <BarRow label={RO ? RO.athensAverage : 'Μέσος όρος Αθήνας'} value={ATHENS_AVG_GROSS_YIELD} max={m} valueLabel={fp(ATHENS_AVG_GROSS_YIELD)} tone="muted" />
             <BarRow label={RO ? RO.nationalAverage : 'Εθνικός μέσος όρος'} value={GREECE_AVG_GROSS_YIELD} max={m} valueLabel={fp(GREECE_AVG_GROSS_YIELD)} tone="muted" />
@@ -121,7 +121,7 @@ export function HistorySection({ histYears, setHistYears, hist, histStart, histE
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <Section title={RO ? RO.historicalPath : 'Ιστορική διαδρομή'} sub={RO ? RO.howTheValueOf : 'Πώς θα κινούνταν η αξία ενός ακινήτου όπως το δικό σου (δείκτης Τράπεζας της Ελλάδος)'} info={G.hist_index}>
+    <Section title={RO ? RO.historicalPath : 'Ιστορική διαδρομή'} sub={RO ? RO.howTheValueOf : 'Πώς θα κινούνταν η αξία ενός ακινήτου όπως αυτό (δείκτης Τράπεζας της Ελλάδος)'} info={G.hist_index}>
       <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, marginBottom: 10 }}>
         <label style={{ ...fieldLabelStyle, margin: 0 }}>{RO ? RO.last : 'Τελευταία'}</label>
         <SegmentControl ariaLabel={RO ? RO.historicalHorizon : 'Ορίζοντας ιστορικής διαδρομής'} value={histYears} onChange={v => setHistYears(v as typeof histYears)} options={RO ? yearOpts(10, 20).map(o => ({ ...o, label: RO.yearsN(Number(o.value)) })) : yearOpts(10, 20)} />
@@ -202,7 +202,7 @@ export function CompareSection({
               «10,5» με περιθώριο. */}
           <div style={{ width: 120 }}><NumberInput id={apprId} value={apprShown} onChange={v => { setAppreciation(v); setApprTouched(true); }} suffix="%" max={20} /></div>
           {/* Το ίδιο σήμα με δύο λεκτικά· το στυλ γραφόταν δύο φορές. */}
-          <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-tertiary)', fontFamily: SANS, border: '1px solid var(--border-default)', borderRadius: T.radius.chip, padding: '3px 7px' }}>{apprTouched ? (RO ? RO.yourOwnAssumption2 : 'δική σου υπόθεση') : (RO ? RO.bankOfGreeceIndex2 : 'δείκτης ΤτΕ')}</span>
+          <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-tertiary)', fontFamily: SANS, border: '1px solid var(--border-default)', borderRadius: T.radius.chip, padding: '3px 7px' }}>{apprTouched ? (RO ? RO.yourOwnAssumption2 : 'καταχωρημένη τιμή') : (RO ? RO.bankOfGreeceIndex2 : 'δείκτης ΤτΕ')}</span>
           {apprTouched && (
             <Btn variant="secondary" onClick={() => { setAppreciation(''); setApprTouched(false); }}>{RO ? RO.backToTheDocumented : 'Επαναφορά στο τεκμηριωμένο ('}{fp(apprRef.pct)})
             </Btn>
@@ -250,13 +250,13 @@ export function CompareSection({
             περίοδος δίνει άλλο νούμερο και τι σημαίνει αν το αλλάξεις. */}{RO ? RO.default : 'Προεπιλογή '}<strong style={{ color: 'var(--text-secondary)' }}>{fp(apprRef.pct)}</strong>{RO ? RO.theAverageAnnualChange : ': μέση ετήσια μεταβολή του δείκτη τιμών κατοικιών της Τράπεζας της Ελλάδος, '}{apprRef.fromYear}{RO ? RO.to : ' ως '}{apprRef.toYear}.{' '}
         <InfoHint label={RO ? RO.whereTheDefaultAppreciation : 'Από πού βγαίνει η προεπιλογή ανατίμησης'}>
           <span style={{ display: 'block' }}>{RO ? RO.itCovers : 'Είναι '}{apprRef.years}{RO ? RO.years3 : ' έτη'}{apprRef.years === parseInt(cmpYears) ? (RO ? RO.theSameHorizonAs : ', ο ίδιος ορίζοντας με τις εναλλακτικές παρακάτω') : ''}.{longIsOther ? (RO ? RO.forComparisonTheLong(apprLong.fromYear, apprLong.toYear, fp(apprLong.pct)) : ` Για σύγκριση, η μακρά περίοδος από το ${apprLong.fromYear} ως το ${apprLong.toYear} δίνει ${fp(apprLong.pct)}, επειδή περιλαμβάνει την κρίση.`) : ''}</span>
-          <span style={{ display: 'block', marginTop: 8 }}>{longIsOther ? (RO ? RO.neitherOfTheTwo : 'Καμία από τις δύο δεν είναι πρόβλεψη') : (RO ? RO.itIsnTA : 'Δεν είναι πρόβλεψη')}{RO ? RO.ifYouEnterAnother : '· αν βάλεις άλλο νούμερο, είναι δική σου υπόθεση και βαραίνει όσο και το υπόλοιπο της σελίδας.'}</span>
+          <span style={{ display: 'block', marginTop: 8 }}>{longIsOther ? (RO ? RO.neitherOfTheTwo : 'Καμία από τις δύο δεν είναι πρόβλεψη') : (RO ? RO.itIsnTA : 'Δεν είναι πρόβλεψη')}{RO ? RO.ifYouEnterAnother : '· άλλο νούμερο είναι υπόθεση του χρήστη και βαραίνει όσο και η υπόλοιπη σελίδα.'}</span>
         </InfoHint>
       </p>
       {/* Προβολή-γραμμή: ακίνητο vs κορυφαία εναλλακτική στον χρόνο */}
       {projSeries.length === 0 ? (
         <div style={{ padding: '18px 16px', borderRadius: T.radius.popup, border: '1px dashed var(--border-default)', background: 'var(--bg-elevated)', marginBottom: 12 }}>
-          <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', margin: 0, fontFamily: SANS, lineHeight: 1.55 }}>{RO ? RO.fillInThe : 'Συμπλήρωσε την '}<strong style={{ color: 'var(--text-primary)' }}>{RO ? RO.propertyValue2 : 'αξία του ακινήτου'}</strong>{RO ? RO.toCompareItWith : ' για να συγκριθεί με τις εναλλακτικές επενδύσεις. Χωρίς αυτήν δεν υπάρχει ποσό να προβληθεί και ένα νούμερο βγαλμένο από το πουθενά θα διάβαζε σαν δικό σου.'}</p>
+          <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', margin: 0, fontFamily: SANS, lineHeight: 1.55 }}>{RO ? RO.fillInThe : 'Συμπλήρωσε την '}<strong style={{ color: 'var(--text-primary)' }}>{RO ? RO.propertyValue2 : 'αξία του ακινήτου'}</strong>{RO ? RO.toCompareItWith : ' για να συγκριθεί με τις εναλλακτικές επενδύσεις. Χωρίς αυτήν δεν υπάρχει ποσό να προβληθεί και ένα νούμερο από το πουθενά θα διαβαζόταν σαν πραγματικό.'}</p>
         </div>
       ) : <LineChart series={projSeries} />}
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', margin: '2px 0 14px' }}>
@@ -297,7 +297,7 @@ export function CompareSection({
           πρόταση για τη 20ετία γραφόταν και με επιλεγμένη τη 10ετία, δηλαδή
           περιέγραφε γράφημα που ο χρήστης δεν έβλεπε. */}
       <p className="po-prose po-just" style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '12px 0 0', fontFamily: SANS }}>
-        {hy(<>{RO ? RO.theAlternativesRunAt : 'Οι εναλλακτικές τρέχουν με τη '}<strong style={{ color: 'var(--text-secondary)' }}>{RO ? RO.averageAnnualNominalReturn : 'μέση ετήσια ονομαστική απόδοσή τους της τελευταίας '}{cmpYears}{RO ? RO.years4 : 'ετίας'}</strong>{RO ? RO.asATotalReturn : ', ως συνολική απόδοση σε ευρώ από επίσημες πηγές, με ορίζοντα '}{BENCHMARKS_ASOF}{RO ? RO.thePropertyRunsAt : '. Το ακίνητο τρέχει με τη δική σου καθαρή απόδοση συν ανατίμηση. Όλα προ φόρου εισοδήματος.'}{' '}
+        {hy(<>{RO ? RO.theAlternativesRunAt : 'Οι εναλλακτικές τρέχουν με τη '}<strong style={{ color: 'var(--text-secondary)' }}>{RO ? RO.averageAnnualNominalReturn : 'μέση ετήσια ονομαστική απόδοσή τους της τελευταίας '}{cmpYears}{RO ? RO.years4 : 'ετίας'}</strong>{RO ? RO.asATotalReturn : ', ως συνολική απόδοση σε ευρώ από επίσημες πηγές, με ορίζοντα '}{BENCHMARKS_ASOF}{RO ? RO.thePropertyRunsAt : '. Το ακίνητο τρέχει με την καθαρή του απόδοση συν ανατίμηση. Όλα προ φόρου εισοδήματος.'}{' '}
         <InfoHint label={RO ? RO.whatTheComparisonDoesn : 'Τι δεν δείχνει η σύγκριση'}>
           <span style={{ display: 'block' }}>{RO ? RO.theNumbersAreMeasured : 'Τα νούμερα είναι μετρημένα, όχι εξομαλυμένες υποθέσεις. Ονομαστικά και τα δύο σκέλη, χωρίς αφαίρεση πληθωρισμού: γι’ αυτό ο πληθωρισμός στέκει ως δική του γραμμή αναφοράς παραπάνω.'}{cmpYears === '20' ? (RO ? RO.theLongPeriodIncludes : ' Η 20ετία περιλαμβάνει την κρίση: το Χρηματιστήριο Αθηνών και το ομόλογο είναι σχεδόν μηδενικά.') : ''}</span>
           <span style={{ display: 'block', marginTop: 8 }}>{RO ? RO.theAlternativesAre : 'Οι εναλλακτικές είναι '}<strong>{RO ? RO.passiveAndLiquid : 'παθητικές και ρευστές'}</strong>{RO ? RO.whileThePropertyTakes : ', ενώ το ακίνητο απαιτεί χρόνο, συγκεντρώνει τον κίνδυνο σε ένα περιουσιακό στοιχείο και κοστίζει για να μπεις και να βγεις: μια πλήρης διαδρομή αγοράς και πώλησης είναι τυπικά 4 έως 10% της αξίας, δηλαδή φόρος μεταβίβασης 3% και συμβολαιογραφικά στην αγορά, μεσιτική αμοιβή και νομικός έλεγχος στην πώληση.'}</span>
