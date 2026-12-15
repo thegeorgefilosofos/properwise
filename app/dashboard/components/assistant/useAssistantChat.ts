@@ -372,7 +372,7 @@ export function useAssistantChat({
       const action = { type: 'inventory' as const, name, category, value: val > 0 ? val : undefined, brand: d.brand || undefined, model: d.model || undefined };
       const bits = [d.brand, d.model && `μοντέλο ${d.model}`, val > 0 && `~${fe(val)}`, categoryLabel].filter(Boolean).join(' · ');
       setMsgs(m => [...m, { role: 'assistant', text: `Διάβασα: ${name}${bits ? ` (${bits})` : ''}. Να το καταγράψω στα «${navLabel('inventory')}»;`, action }]);
-    } catch { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν μπόρεσα να διαβάσω τη φωτογραφία τώρα. Δοκίμασε ξανά.' }]); }
+    } catch { setMsgs(m => [...m, { role: 'assistant', text: noaLines(prefs.formal).photoRetry }]); }
     finally { setBusy(false); }
   };
 
