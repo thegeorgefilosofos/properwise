@@ -34,7 +34,7 @@ export function LoanAdvisor({
 >) {
   const LN = useAppEn('loan');
   return (
-    <LensPanel title={LN ? LN.yourLoan : 'Το δάνειο'} subtitle={(LN ? LN.basedOnYearsFrom(fmtEur(LA), Y) : `Βάσει ${fmtEur(LA)} · ${Y} χρόνια · από τον υπολογιστή`)}>
+    <LensPanel title={LN ? LN.yourLoan : 'Το δάνειο'} subtitle={(LN ? LN.basedOnYearsFrom(fmtEur(LA), Y, `${fmtPct(calcState.effectiveRate)} ${(LN.rateTypes[calcState.rateType] ?? '').toLowerCase()}`) : `Βάσει ${fmtEur(LA)} · ${Y} χρόνια · ${fmtPct(calcState.effectiveRate)} ${rateTypeLabel(calcState.rateType).toLowerCase()}`)}>
       <LoanDocScan
         banks={BANKS}
         euribor={market.euribor_3m || MARKET_FALLBACK.euribor_3m}
@@ -190,7 +190,7 @@ export function LoanAdvisor({
                     <div style={{position:'absolute',left:'60%',top:0,bottom:0,width:0,borderLeft:'1px dashed var(--text-tertiary)',opacity:0.5}}/>
                     <div style={{position:'absolute',left:'80%',top:0,bottom:0,width:0,borderLeft:'1px dashed var(--text-tertiary)',opacity:0.5}}/>
                   </div>
-                  <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop: 8,fontFamily: T.font.sans}}>{LN ? LN.limitsAcceptable60Healthy : 'Όρια: αποδεκτό 60 · υγιές 80. Βάσει '}{fmtEur(cs.loanAmount)} · {cs.years} {LN ? LN.years6 : ' χρόνια · '}{fmtPct(cs.effectiveRate)} {rateTypeLabel(cs.rateType).toLowerCase()}.</p>
+                  <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop: 8,fontFamily: T.font.sans}}>{LN ? LN.limitsAcceptable60Healthy : 'Όρια: αποδεκτό 60 · υγιές 80.'}</p>
                 </div>
               </div>
 

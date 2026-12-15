@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>Γραφήματα και πρόβλεψη</title>
+<!-- Καμάρι 14/12/2026: η νέα πρόβλεψη (ForecastCard, 3c1bb34) και η εκτίμηση ΕΝΦΙΑ του οδηγού ακινήτου (a72cded). Ζωντανά στην
+     εφαρμογή. Οθόνες: capture.mjs. Η μηχανή της ταινίας είναι κοινή με το καμάρι του myDATA (../2026-12-14-mydata-syntoma/film.js). -->
+<link rel="stylesheet" href="/globals.css">
+<link rel="stylesheet" href="../2026-12-14-mydata-syntoma/film.css">
+</head>
+<body>
+<div id="stage"></div>
+<!-- ΤΟ ΧΡΟΝΟΛΟΓΙΟ, ΜΙΑ ΠΗΓΗ για την ταινία και τον ήχο (../2026-12-14-mydata-syntoma/sound.ts). 96 BPM, χτύπος 0,625″. -->
+<script id="timeline" type="application/json">
+{
+  "fps": 30, "dur": 33.0, "bpm": 96, "titleFirst": true,
+  "heads": [[0.3, 5.6], [6.9, 13.6], [14.1, 21.4], [21.9, 27.4]],
+  "hookIn": [0.3, 0.6], "peek": 5.4, "rise": 5.9,
+  "shots": [[0, "still:home"], [8.0, "seq:open"], [13.6, "still:chart", "fade"], [17.0, "seq:b-tapA"]],
+  "views": { "card": [0, 0, 390], "big": [14, 166, 362], "chart": [0, 0, 390] },
+  "cams": [[0, "card"], [9.9, "big"], [13.9, "chart", "cut"]],
+  "taps": [[8.0, "row"], [17.0, "tapA", 0.5, 0.62]],
+  "exit": 27.2, "end": 28.0, "endStep": 0.35
+}
+</script>
+<script>
+// ── ΤΑ ΚΕΙΜΕΝΑ (ελέγχονται από το qa-copy.ts). Το {N} είναι το πλήθος των μηνών της πρόβλεψης, από τη λήψη της εφαρμογής. ──
+const COPY = {
+  heads: [
+    ['Ποιος μήνας', 'θα βγει μείον;'],
+    ['Ένας αριθμός,', 'από τώρα.'],
+    ['Πατάς τον μήνα.', 'Βλέπεις γιατί.'],
+    ['Ξέρεις από πριν', 'τι έρχεται.'],
+  ],
+  demo: 'Δεδομένα επίδειξης',
+  endTitle: 'Πρόβλεψη {N} μηνών',
+  endSub: 'Τώρα στην Επισκόπηση.',
+  cta: 'properwise.gr',
+};
+window.__boot = fetch('work/boxes.json').then((r) => r.json()).then((boxes) => {
+  boxes.tapA = boxes.taps[0]; boxes.tapB = boxes.taps[1];
+  const N = String(boxes.facts.months);
+  const fill = (s) => s.split('{N}').join(N);
+  const C = { ...COPY, endTitle: fill(COPY.endTitle) };
+  window.FILM = { COPY: C, boxes, vw: boxes.vw, vh: boxes.vh };
+  return new Promise((ok) => { const s = document.createElement('script'); s.src = '../2026-12-14-mydata-syntoma/film.js'; s.onload = ok; document.body.appendChild(s); });
+});
+window.ready = async () => { await window.__boot; await window.__ready(); };
+</script>
+</body>
+</html>

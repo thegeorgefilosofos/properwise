@@ -1,0 +1,40 @@
+/* Τα στυλ των δύο ταινιών της 14/12/2026. Χρώματα μόνο από τα tokens του app/globals.css (φωτεινό θέμα), Inter. */
+*, *::before, *::after { transition: none !important; animation: none !important; box-sizing: border-box; }
+html, body { margin: 0; overflow: hidden; background: var(--bg-surface); }
+#stage { position: absolute; left: 0; top: 0; overflow: hidden; font-family: 'Inter', sans-serif; color: var(--text-primary);
+  -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; background: var(--bg-surface); }
+.abs { position: absolute; display: block; }
+.hook { font-weight: 800; letter-spacing: -0.038em; line-height: 1.02; white-space: nowrap; }
+.acc { color: var(--accent); }
+.cap { font-weight: 760; letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; }
+.tag { white-space: nowrap; border-radius: 999px; background: var(--accent); color: var(--bg-surface); font-weight: 720; letter-spacing: -0.015em; line-height: 1;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 30%, transparent), 0 12px 26px -12px color-mix(in srgb, var(--accent) 55%, transparent); }
+.badge { white-space: nowrap; border-radius: 999px; color: var(--text-secondary); background: var(--bg-surface); border: 1.5px solid var(--border-default);
+  font-weight: 600; letter-spacing: -0.005em; line-height: 1; padding: 0.32em 0.8em; }
+.phone { left: 0; top: 0; background: linear-gradient(150deg, color-mix(in srgb, var(--text-primary) 78%, var(--text-tertiary)) 0%, var(--text-primary) 38%, var(--text-primary) 72%, color-mix(in srgb, var(--text-primary) 86%, var(--text-tertiary)) 100%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bg-surface) 16%, transparent), inset 0 0 0 6px color-mix(in srgb, var(--text-primary) 70%, var(--text-secondary)),
+    0 2px 4px color-mix(in srgb, var(--shadow-ink) 10%, transparent), 0 26px 50px -14px color-mix(in srgb, var(--shadow-ink) 24%, transparent),
+    0 70px 130px -40px color-mix(in srgb, var(--shadow-ink) 30%, transparent); }
+.screen { overflow: hidden; background: var(--bg-base); }
+.shot { left: 0; top: 0; max-width: none; transform-origin: 0 0; }
+.touch { left: 0; top: 0; border-radius: 50%; background: color-mix(in srgb, var(--text-primary) 22%, transparent);
+  border: 3px solid color-mix(in srgb, var(--bg-surface) 92%, transparent); box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--shadow-ink) 40%, transparent); }
+.ripple { left: 0; top: 0; border-radius: 50%; border: 3px solid var(--accent); }
+.endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.02; text-align: center; color: var(--accent); text-wrap: balance; }
+.ends { font-weight: 650; letter-spacing: -0.022em; line-height: 1.15; text-align: center; color: var(--text-primary); }
+.cta { left: 0; white-space: nowrap; border-radius: 999px; background: var(--text-primary); color: var(--bg-surface); font-weight: 720; letter-spacing: -0.02em; line-height: 1; }
+/* v2: τίτλοι κεντραρισμένοι, σταθερή γραμμή βάσης· η δεύτερη γραμμή στο γαλάζιο της μάρκας. */
+.head { text-align: center; font-weight: 760; letter-spacing: -0.03em; line-height: 1.1; text-wrap: balance; }
+.head.big { font-weight: 800; letter-spacing: -0.035em; line-height: 1.06; }
+.demo { text-align: center; color: var(--text-tertiary); font-weight: 560; letter-spacing: 0; line-height: 1; }
+.touch { box-shadow: none; border-width: 2px; background: color-mix(in srgb, var(--text-primary) 16%, transparent); }
+.ripple { border-width: 2px; }
+/* v4.2: γραμμή κατάστασης και λωρίδα αρχικής οθόνης του κινητού. */
+.sbar { display: flex; align-items: center; justify-content: space-between; color: var(--text-primary); font-weight: 600; letter-spacing: -0.01em; z-index: 2; }
+.sb-icons { display: flex; align-items: center; }
+.sb-icons svg { fill: currentColor; display: block; }
+.hbar { z-index: 2; }
+.hbar-line { border-radius: 999px; background: var(--text-primary); }
+/* v4.4: το σημάδι του δαχτύλου είναι λεπτός δακτύλιος χωρίς γέμισμα, ώστε να μη σκεπάζει το κείμενο. */
+.touch { background: transparent; border: 2px solid var(--accent); box-shadow: none; }
+.ripple { border-width: 1.5px; }

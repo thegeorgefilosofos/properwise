@@ -33,16 +33,6 @@ export function AreaFill({ id, color }: { id: string; color: string }) {
   );
 }
 
-/** Διαγώνια γέμιση τόξου (το δαχτυλίδι κεφαλαίου/τόκων). */
-export function ArcFill({ id, color }: { id: string; color: string }) {
-  return (
-    <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stopColor={color} />
-      <stop offset="100%" stopColor={`color-mix(in srgb, ${color} 78%, var(--bg-surface))`} />
-    </linearGradient>
-  );
-}
-
 /** Το μελάνι της εστίασης στα SVG γραφήματα (ίδιο με το --chart-ink). */
 export const INK = 'var(--text-primary)';
 /** Το ουδέτερο πλαίσιο στα SVG γραφήματα (ίδιο με το --chart-out). */

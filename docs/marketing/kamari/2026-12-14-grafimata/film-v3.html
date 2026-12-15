@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>Γραφήματα και πρόβλεψη (v3)</title>
+<!-- v3: μία συνεχής καταγραφή της εφαρμογής στα 60 fps (capture-v3.mjs → work/journey.json, work/v3) μέσα στη μηχανή
+     film3.js. Χρόνοι από τα σημάδια της καταγραφής· τα κείμενα στο COPY (qa-copy.ts). -->
+<link rel="stylesheet" href="/globals.css">
+<link rel="stylesheet" href="../2026-12-14-mydata-syntoma/film.css">
+</head>
+<body>
+<div id="stage"></div>
+<!-- heads: [από σημάδι, ως σημάδι] ανά τίτλο του COPY.heads· cams: [σημάδι, fit | full | close]. -->
+<script id="timeline" type="application/json">
+{
+  "fps": 60, "t0": 1.2, "endHold": 6.5,
+  "heads": [[0, "page:dash"], ["page:dash", "tap:row"], ["tap:row", "zoom:chart"], ["zoom:chart", "end"]],
+  "cams": [["zoom:form", "fit"], ["zoom:top", "full"], ["zoom:hero", "fit"], ["zoom:chart", "fit"]]
+}
+</script>
+<script>
+const COPY = {
+  heads: [
+    ['Ποιος μήνας', 'θα βγει μείον;'],
+    ['Η μέρα σου,', 'σε μία οθόνη.'],
+    ['Ένας αριθμός,', 'από τώρα.'],
+    ['Πατάς τον μήνα.', 'Βλέπεις γιατί.'],
+  ],
+  demo: 'Δεδομένα επίδειξης',
+  endTitle: 'Πρόβλεψη {N} μηνών',
+  endSub: 'Τώρα στην Επισκόπηση.',
+  cta: 'properwise.gr',
+};
+// {N}: το πλήθος των στηλών της πρόβλεψης, από τη λήψη της εφαρμογής (capture.mjs → work/boxes.json, facts.months).
+window.__boot = Promise.all([fetch('work/journey.json').then((r) => r.json()), fetch('work/boxes.json').then((r) => r.json())]).then(([journey, boxes]) => {
+  window.FILM = { COPY: { ...COPY, endTitle: COPY.endTitle.split('{N}').join(String(boxes.facts.months)) }, journey };
+  return new Promise((ok) => { const s = document.createElement('script'); s.src = '../2026-12-14-mydata-syntoma/film3.js'; s.onload = ok; document.body.appendChild(s); });
+});
+window.ready = async () => { await window.__boot; await window.__ready(); };
+</script>
+</body>
+</html>

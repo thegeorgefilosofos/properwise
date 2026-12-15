@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>myDATA, έρχεται σύντομα</title>
+<!-- Καμάρι 14/12/2026: η σύνδεση myDATA ΕΡΧΕΤΑΙ ΣΥΝΤΟΜΑ (απόφαση ιδιοκτήτη). Η ετικέτα «Έρχεται σύντομα» φαίνεται από το
+     πρώτο καρέ ως το κλείσιμο, που τη λέει με μεγάλα γράμματα. Οθόνες: capture.mjs (σκηνές myDATA του πάγκου, τοπικά). -->
+<link rel="stylesheet" href="/globals.css">
+<link rel="stylesheet" href="film.css">
+</head>
+<body>
+<div id="stage"></div>
+<!-- ΤΟ ΧΡΟΝΟΛΟΓΙΟ, ΜΙΑ ΠΗΓΗ για την ταινία και τον ήχο (sound.ts). v2: 33″, τέσσερις χτύποι ιστορίας και κλείσιμο, μία ιδέα ο καθένας.
+     shots: [χρόνος, λήψη, «fade» = πέρασμα 8 καρέ]. cams: [χρόνος, κάδρο]· views: κάδρο = [x, y, πλάτος] σε CSS px της λήψης.
+     taps: [χρόνος, κουτί του boxes.json, σημείο x, σημείο y]. -->
+<script id="timeline" type="application/json">
+{
+  "fps": 30, "dur": 33.0, "bpm": 96, "titleFirst": true,
+  "heads": [[0.3, 5.9], [7.2, 14.4], [14.9, 22.4], [22.9, 27.6]],
+  "hookIn": [0.3, 0.6], "peek": 5.7, "rise": 6.2,
+  "shots": [[0, "still:c2"], [14.4, "still:i0", "fade"], [18.5, "seq:file", "fade"]],
+  "views": { "keyAll": [0, 0, 390], "key": [46, 160, 298], "inbox": [29, 112, 332], "inboxAll": [0, 0, 390] },
+  "cams": [[0, "keyAll"], [8.6, "key"], [14.7, "inbox", "cut"], [23.4, "inboxAll"]],
+  "taps": [[18.5, "file"]],
+  "exit": 27.4, "end": 28.2, "endStep": 0.35
+}
+</script>
+<script>
+// ── ΤΑ ΚΕΙΜΕΝΑ (ελέγχονται από το qa-copy.ts). Κανένα ψηφίο. ──
+const COPY = {
+  tag: 'Έρχεται σύντομα',
+  heads: [
+    ['Ο λογιστής ζητά τα παραστατικά.', 'Εσύ τα ψάχνεις ένα ένα.'],
+    ['Ένα κλειδί της ΑΑΔΕ,', 'χωρίς κωδικούς TAXISnet.'],
+    ['Ένα πάτημα,', 'στο σωστό ακίνητο.'],
+    ['Ο λογιστής', 'τα βρίσκει έτοιμα.'],
+  ],
+  demo: 'Δεδομένα επίδειξης',
+  endTitle: 'Έρχεται σύντομα',
+  endSub: 'Η σύνδεση με το myDATA.',
+  cta: 'properwise.gr',
+};
+window.__boot = fetch('work/boxes.json').then((r) => r.json()).then((boxes) => {
+  window.FILM = { COPY, boxes, vw: boxes.vw, vh: boxes.vh };
+  return new Promise((ok) => { const s = document.createElement('script'); s.src = 'film.js'; s.onload = ok; document.body.appendChild(s); });
+});
+window.ready = async () => { await window.__boot; await window.__ready(); };
+</script>
+</body>
+</html>
