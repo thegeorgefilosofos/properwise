@@ -31,7 +31,23 @@ const OUT = resolve(process.argv[2] || join(ROOT, 'docs/readme'));
 fs.mkdirSync(OUT, { recursive: true });
 
 // ── Names ────────────────────────────────────────────────────────────────
+// The bench keeps a deliberately long first title (it tests truncation) and
+// numbered properties and tenants; the README shows a small, plausible
+// portfolio instead. All names are invented. Properties carry a type and an
+// area, never a street and house number, which would point at a real home.
+const N_PROPS = 6;
+const PROPS = ['Διαμέρισμα Παγκράτι', 'Στούντιο Κουκάκι', 'Μεζονέτα Γλυφάδα', 'Γκαρσονιέρα Πατήσια', 'Διαμέρισμα Θεσσαλονίκη', 'Κατάστημα Πειραιάς'];
+// The bench's street placeholders, with or without a number, become an area.
+const AREAS = ['Παγκράτι', 'Κουκάκι', 'Πατήσια', 'Κυψέλη'];
+const TENANTS = ['Σοφία Δημητρίου', 'Πέτρος Νικολάου', 'Δέσποινα Ανδρέου', 'Χρήστος Βασιλείου', 'Κατερίνα Ιωάννου', 'Στέλιος Γεωργίου'];
+const initials = name => name.split(/\s+/).map(w => w[0]).join('').toUpperCase();
 const NAMES = [
+  ['Διαμέρισμα Οδός Παραδείγματος 12, τρίτος όροφος, κέντρο Αθήνας', PROPS[0]],
+  ['Στούντιο στο κέντρο', PROPS[1]],
+  ['Δημητρακοπούλου 12, Αθήνα', 'Κουκάκι, Αθήνα'],
+  ['logariasmos-revmatos-avgoustos-2026.png', 'revma.png'],
+  ...PROPS.map((b, i) => [`Ακίνητο ${i + 1}`, b]),
+  ...TENANTS.map((b, i) => [`Μισθωτής ${i + 1}`, b]),
   ['maria.ypodeigmatos@example.com', 'Μαρία Γεωργίου'],
   ['Λογιστικό Γραφείο Παράδειγμα', 'Λογιστικό Γραφείο Κωνσταντίνου'],
   ['Φοροτεχνικό Γραφείο Υπόδειγμα', 'Φοροτεχνικό Γραφείο Σταθοπούλου'],
@@ -41,18 +57,19 @@ const NAMES = [
   ['Κώστας Δοκιμαστής', 'Κώστας Μαυρίδης'],
   ['Άννα Υποδείγματος', 'Άννα Θεοδώρου'],
   ['Ιδιοκτήτης Δοκιμών', 'Ελένη Μαρκοπούλου'],
-  ['Οδός Παραδείγματος', 'Σόλωνος'],
-  ['Οδού Παραδείγματος', 'Σόλωνος'],
   ['Δήμος Δοκιμής', 'Δήμος Αθηναίων'],
   ['Δήμου Δοκιμής', 'Δήμου Αθηναίων'],
 ];
-const LEFTOVER = /Παράδειγ|Υπόδειγ|Υποδείγ|Δοκιμ|example\.com|ΑΦΜ\s*\d|Νέοι Όροι|WhatsApp|Viber|SMS/;
+// Avatars carry initials computed from the bench name: matched as whole leaves.
+const INITIALS = TENANTS.map((b, i) => [initials(`Μισθωτής ${i + 1}`), initials(b)]);
+// A word, a house number and a comma reads as a street address: none may show.
+const LEFTOVER = /\p{L}{3,} \d{1,3}[α-ω]?,(?!\d)|Ακίνητο \d|Μισθωτής \d|Παράδειγ|Υπόδειγ|Υποδείγ|Δοκιμ|example\.com|ΑΦΜ\s*\d|Νέοι Όροι|WhatsApp|Viber|SMS/u;
 
 const browser = await chromium.launch({ executablePath: chromePath() });
 const pngSize = buf => ({ w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) });
 
 /** Cleans a bench scene and returns the colour at the top edge. */
-const clean = map => {
+const clean = ([map, inits, areas]) => {
   const st = document.createElement('style');
   st.textContent = '*:focus,*:focus-visible,*:focus-within{outline:none!important}*:focus,*:focus-visible{box-shadow:none!important}';
   document.head.append(st);
@@ -77,6 +94,7 @@ const clean = map => {
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     let t = n.textContent;
     for (const [a, b] of map) if (t.includes(a)) t = t.split(a).join(b);
+    t = t.replace(/(?:Οδός|Οδού) Παραδείγματος(?: (\d+))?(?:, Αθήνα)?|Οδός (\d+), Αθήνα/g, (_, a, b) => areas[Number(a ?? b ?? 0) % areas.length]);
     t = t.replace(/\s*·\s*ΑΦΜ\s*\d{9}/g, '').replace(/^ΑΦΜ\s*\d{9}\s*·\s*/, '').replace(/[\w.]+@example\.com\s*·\s*/g, '').replace(/\s*·\s*ΑΤΑΚ\s*\d+/g, '');
     if (t !== n.textContent) n.textContent = t;
   }
@@ -85,6 +103,7 @@ const clean = map => {
     if (t !== el.textContent) el.textContent = t;
   }
   for (const el of leaves()) if (el.textContent === 'D') el.textContent = 'Ε';
+  for (const el of leaves()) for (const [a, b] of inits) if (el.textContent.trim() === a) el.textContent = b;
   const rgba = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return [m[0], m[1], m[2], m[3] ?? 1]; };
   let col = [255, 255, 255];
   for (const el of document.elementsFromPoint(innerWidth / 2, 2).reverse()) {
@@ -94,20 +113,78 @@ const clean = map => {
   return { top: `rgb(${col.map(Math.round).join(',')})`, text: document.body.innerText };
 };
 
-// A sheet sits on clean content: no blur and no dimming behind it.
+// A sheet sits on clean content: no blur and no dimming behind it. A centred
+// dialog keeps a light tint, or the page title shows through under its edge.
 const flatSheet = () => {
+  const d = document.querySelector('[role="dialog"]');
+  let box = d;
+  while (box && box.getBoundingClientRect().height >= innerHeight - 1 && box.firstElementChild) box = box.firstElementChild;
+  const centred = !!box && box.getBoundingClientRect().bottom < innerHeight - 2;
   for (const el of document.querySelectorAll('body *')) {
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
     if (cs.position === 'fixed' && r.width >= innerWidth - 1 && r.height >= innerHeight - 1) {
-      el.style.background = 'transparent';
+      el.style.background = centred ? 'rgba(15,27,46,.16)' : 'transparent';
       el.style.backdropFilter = 'none';
       el.style.webkitBackdropFilter = 'none';
     }
     if (/blur/.test(cs.filter)) el.style.filter = 'none';
   }
-  const d = document.querySelector('[role="dialog"]');
-  if (d) d.style.boxShadow = '0 -10px 40px rgba(15,27,46,.14), 0 -1px 0 rgba(15,27,46,.06)';
+  if (d && !centred) d.style.boxShadow = '0 -10px 40px rgba(15,27,46,.14), 0 -1px 0 rgba(15,27,46,.06)';
+};
+
+// The lowest gap of at least MIN px with no text, control or image across it,
+// at or above the viewport's bottom edge. Returns the viewport height when
+// nothing is cut.
+const sectionEnd = () => {
+  const H = innerHeight;
+  const ink = [];
+  // What a scrolling or clipping ancestor hides is not on screen.
+  const add = (el, r) => {
+    let t = r.top, b = r.bottom;
+    for (let a = el; a && a !== document.body; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return;
+      if (cs.overflowY !== 'visible') { const c = a.getBoundingClientRect(); t = Math.max(t, c.top); b = Math.min(b, c.bottom); }
+    }
+    if (r.width > 0 && b > t && b > 0 && t < H) ink.push([t, b]);
+  };
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.textContent.trim() || !n.parentElement) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) add(n.parentElement, r);
+  }
+  for (const el of document.querySelectorAll('input,select,textarea,button,img,svg,[role="checkbox"],[role="progressbar"]')) add(el, el.getBoundingClientRect());
+  const tops = [];
+  // A bordered row or small card that crosses the edge is kept whole or left
+  // out. A tall card may run off the screen, as it would when scrolling.
+  for (const el of document.querySelectorAll('body *')) {
+    const r = el.getBoundingClientRect();
+    if (!(r.top < H && r.bottom > H) || r.height > H * 0.2 || r.width < 120) continue;
+    const cs = getComputedStyle(el);
+    const boxed = parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderBottomWidth) > 0 || cs.boxShadow !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor);
+    if (boxed) { add(el, r); tops.push(r.top); }
+  }
+  // Ink that reaches the last few pixels counts as cut: it would touch the bezel.
+  if (!ink.some(([t, b]) => t < H && b > H - 14)) return H;
+  // Cutting right at the top of the row that crosses is the cleanest edge.
+  const row = Math.min(...tops);
+  if (row > H * 0.6 && !ink.some(([t, b]) => t < row - 0.5 && b > row + 0.5)) return Math.floor(row);
+  ink.sort((a, b) => a[0] - b[0]);
+  // Prefer a wide gap near the bottom, then any row gap near it, then
+  // anything that still leaves most of the screen.
+  for (const [MIN, LOW] of [[40, 0.85], [28, 0.85], [18, 0.85], [12, 0.85], [28, 0.6], [12, 0.6]]) {
+    let best = 0, reach = 0;
+    for (const [t, b] of ink) {
+      if (t >= H - 14) break;
+      if (t - reach >= MIN) best = reach + Math.min(24, Math.floor((t - reach) / 2));
+      reach = Math.max(reach, b);
+    }
+    if (best > H * LOW) return Math.round(best);
+  }
+  return H;
 };
 
 const PHONE_VW = 330;
@@ -120,15 +197,17 @@ async function screen(scene, { device, width, prep, vw = LAPTOP_VW }) {
   const vp = device === 'phone' ? { width: PHONE_VW, height: PHONE_VH } : { width: vw, height: Math.round(vw * 10 / 16) };
   const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 * width / vp.width, locale: 'el-GR', colorScheme: 'light' });
   const p = await ctx.newPage();
-  await p.goto(`file://${BENCH}?c=${scene}`, { waitUntil: 'networkidle' });
+  await p.goto(`file://${BENCH}?c=${scene}&n=${N_PROPS}`, { waitUntil: 'networkidle' });
   await p.evaluate(() => document.documentElement.setAttribute('data-mode', 'light'));
   await p.waitForTimeout(1200);
   if (prep) await prep(p);
-  const res = await p.evaluate(clean, NAMES);
+  const res = await p.evaluate(clean, [NAMES, INITIALS, AREAS]);
   const left = res.text.match(LEFTOVER);
   if (left) throw new Error(`Scene ${scene}: «${res.text.slice(Math.max(0, left.index - 60), left.index + 40)}» left on screen.`);
   await p.waitForTimeout(300);
-  const buf = await p.screenshot();
+  // A laptop screen ends between sections, never through a line of text.
+  const cut = device === 'laptop' ? await p.evaluate(sectionEnd) : vp.height;
+  const buf = await p.screenshot({ clip: { x: 0, y: 0, width: vp.width, height: cut } });
   await ctx.close();
   const { w, h } = pngSize(buf);
   return { src: `data:image/png;base64,${buf.toString('base64')}`, w: w / 2, h: h / 2, top: res.top };
@@ -247,10 +326,11 @@ const twoPhones = (a, b, gap = 56) => {
   const x0 = Math.round((PW - pa.W - pb.W - gap) / 2);
   return { h, html: `${iphone(a, { x: x0, y: PAD })}${iphone(b, { x: x0 + pa.W + gap, y: PAD })}` };
 };
+// The phone covers the laptop's right bezel and frame, never its screen.
 const macAndPhone = (lap, ph) => {
   const m = macBox(lap), p = phoneBox(ph);
   const h = Math.ceil(Math.max(m.H, p.H) + 2 * PAD);
-  const overlap = Math.round(p.W * 0.42);
+  const overlap = Math.round((m.baseW - m.lidW) / 2) + 2 + m.side - 4;
   const x0 = Math.round((PW - (m.baseW + p.W - overlap)) / 2);
   return { h, html: `${macbook(lap, { x: x0, y: PAD + Math.round((h - 2 * PAD - m.H) / 2) })}${iphone(ph, { x: x0 + m.baseW - overlap, y: h - PAD - p.H })}` };
 };
@@ -262,19 +342,43 @@ const macOnly = lap => {
 // ── Shots ────────────────────────────────────────────────────────────────
 const PHONE_W = 244;
 const MAC_W = 640;
-const MAC_W_HERO = 610;
+// Narrower than a lone laptop, so laptop and phone sit side by side; a
+// narrower viewport keeps the type at the same size.
+const MAC_W_PAIR = 540;
+const PAIR_VW = 940;
 const sheet = async p => { await p.evaluate(flatSheet); };
+// Tenants and rent are shown on a long-term let (the bench's p1), not on the
+// short-term flat the top bar starts on.
+const longTerm = async p => {
+  await p.evaluate(name => {
+    const bar = document.querySelector('.app-topbar');
+    for (const el of bar ? bar.querySelectorAll('*') : []) {
+      if (el.childElementCount) continue;
+      if (el.textContent.trim() === 'Βραχυχρόνια μίσθωση') el.textContent = 'Μακροχρόνια μίσθωση';
+      else if (el.textContent.includes('Οδός Παραδείγματος 12, τρίτος')) el.textContent = name;
+    }
+  }, PROPS[1]);
+};
+// The firm's export settings card is set once; the client list is the story.
+const noExportCard = async p => {
+  await p.evaluate(() => {
+    const leaf = [...document.querySelectorAll('body *')].find(e => e.childElementCount === 0 && e.textContent.trim() === 'Αρχεία πελατών');
+    let box = leaf;
+    while (box && getComputedStyle(box).borderTopStyle === 'none') box = box.parentElement;
+    if (box && box !== document.body) box.style.display = 'none';
+  });
+};
 const shots = {
-  heroLap: await screen('overview', { device: 'laptop', width: MAC_W_HERO }),
+  heroLap: await screen('overview', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW }),
   heroPh: await screen('scanReview', { device: 'phone', width: 210, prep: sheet }),
   scan: await screen('scanReview', { device: 'phone', width: PHONE_W, prep: sheet }),
   ledger: await screen('finances', { device: 'phone', width: PHONE_W }),
   today: await screen('overview', { device: 'phone', width: PHONE_W }),
   books: await screen('accounting', { device: 'phone', width: PHONE_W }),
-  tenant: await screen('tenant', { device: 'phone', width: PHONE_W }),
-  rent: await screen('rent', { device: 'phone', width: PHONE_W, prep: sheet }),
+  tenant: await screen('tenant', { device: 'phone', width: PHONE_W, prep: longTerm }),
+  rent: await screen('rent', { device: 'phone', width: PHONE_W, prep: async p => { await longTerm(p); await sheet(p); } }),
   aade: await screen('myaadeReview', { device: 'laptop', width: MAC_W, prep: sheet }),
-  firmLap: await screen('firmWorkspace', { device: 'laptop', width: 600 }),
+  firmLap: await screen('firmWorkspace', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW, prep: noExportCard }),
   firmPh: await screen('firmOwner', { device: 'phone', width: 210 }),
 };
 
