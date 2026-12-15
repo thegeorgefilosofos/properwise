@@ -31,7 +31,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Zap, Flame, Droplet, Wifi, ShieldCheck, Building2, Repeat, Landmark, Plus, type LucideIcon } from 'lucide-react';
-import { FIXED_MONTHLY_LABEL } from '@/lib/facts/labels';
+import { FIXED_MONTHLY_LABEL, FIN_VIEWS } from '@/lib/facts/labels';
 import { createClient } from '@/lib/supabase/client';
 import * as expenseStore from '@/lib/data/expenses'
 import * as billStore from '@/lib/data/bills'
@@ -242,7 +242,7 @@ export default function TabBills({
           καρτέλας που το ανοίγει. */}
       {/* Ο ΤΕΛΕΥΤΑΙΟΣ ΥΠΟΤΙΤΛΟΣ ΣΕΛΙΔΑΣ ΕΦΥΓΕ («πιο απλό», 29/11/2026): «Τι έχεις
           και τι πληρώνεις…». Ο τίτλος και οι κάρτες το λένε. */}
-      <PageTitle title={C ? C.title : 'Συμβόλαια'}
+      <PageTitle title={C ? C.title : FIN_VIEWS.contracts}
         right={(showSkeleton || (strip.recurringPerMonth !== null && strip.recurringPerMonth > 0)) ? (
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           {/* Η ΠΡΑΣΙΝΗ ΚΟΥΚΚΙΔΑ «LIVE» ΕΦΥΓΕ. Δεν ήταν πληροφορία του ιδιοκτήτη:

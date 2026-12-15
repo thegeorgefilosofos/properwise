@@ -44,6 +44,7 @@ import TabBills from './TabBills';
 import { type LegalForm } from '@/lib/accounting/dossier';
 import BillsBudget from './BillsBudget';
 import type { LedgerFilter } from '@/lib/expenses/attention';
+import { FIN_VIEWS } from '@/lib/facts/labels';
 
 interface Props {
   propertyId: string; userId: string;
@@ -148,7 +149,7 @@ export default function TabFinances({
 
   const segs: { k: View; label: string }[] = [
     { k: 'expenses', label: tabName },
-    { k: 'budget', label: E ? E.tabs.budget : 'Προϋπολογισμός' },
+    { k: 'budget', label: E ? E.tabs.budget : FIN_VIEWS.budget },
   ];
 
   // ── ΕΝΑ ΣΤΟΙΧΕΙΟ ΕΛΕΓΧΟΥ, ΟΧΙ ΤΡΙΑ ─────────────────────────────────────────
@@ -164,7 +165,7 @@ export default function TabFinances({
   // πάντα πού να πάει. Δύο μπλε σημεία στην ίδια οθόνη είναι κανένα.
   const tabs: { k: View | 'contracts'; label: string }[] = [
     ...segs.map(s => ({ k: s.k as View | 'contracts', label: s.label })),
-    { k: 'contracts', label: E ? E.tabs.contracts : 'Συμβόλαια' },
+    { k: 'contracts', label: E ? E.tabs.contracts : FIN_VIEWS.contracts },
   ];
   const active: View | 'contracts' = contracts ? 'contracts' : view;
 

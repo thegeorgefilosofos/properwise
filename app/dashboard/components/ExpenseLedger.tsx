@@ -65,7 +65,7 @@ import { InfoHint } from './InfoHint';
 import { athensToday, athensMonth, daysUntil } from '@/lib/core/time';
 import { matchesLedgerFilter, isOverdue, isPendingNotOverdue, type LedgerFilter } from '@/lib/expenses/attention';
 import { monthYearLabel, monthNom } from '@/lib/core/months';
-import { UNPAID_LABEL, UNPAID_PARTS, unpaidNote } from '@/lib/facts/labels';
+import { UNPAID_LABEL, UNPAID_PARTS } from '@/lib/facts/labels';
 import { afmDigits, isValidAfm, parseAmount } from '@/lib/core/greek';
 import { Dictation } from '@/components/dictation/MicButton';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -573,6 +573,9 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         .exp-due { color: var(--text-tertiary); font-weight: 600; }
         .exp-due[data-late] { color: var(--warning-on-container); }
         .exp-date-inline { display: none; }
+        /* Η κενή γραμμή περιγραφής δεν πιάνει θέση: αλλιώς το κενό 6 του flex
+           έσπρωχνε το «Έληξε…» δεξιά από τον τίτλο. */
+        .exp-meta-line:not(:has(.exp-meta-txt)) { display: none; }
         .exp-meta:not(:has(.exp-meta-txt, .exp-due)) { display: none !important; }
         /* «Πληρώθηκε»: η μία ενέργεια της γραμμής, σε απαλό accent, ύψος 32
            (στο δάχτυλο 44 με το δάπεδο αφής της εφαρμογής). */
@@ -665,6 +668,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           }
           .exp-date { display: none; }
           .exp-date-inline { display: inline; }
+          .exp-meta-line:not(:has(.exp-meta-txt)) { display: inline; }
           .exp-date-inline + .exp-meta-txt::before { content: '\\00a0·\\00a0'; }
           .exp-meta:not(:has(.exp-meta-txt, .exp-due)) { display: flex !important; }
           .exp-due { white-space: nowrap; }
@@ -673,10 +677,20 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           .exp-ico { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
           .exp-title { grid-column: 2; grid-row: 1; }
           .exp-meta { grid-column: 2 / -1; grid-row: 2; margin-top: 0 !important; }
-          .exp-amount { grid-column: 4; grid-row: 1; justify-self: end; line-height: 1.5; }
-          .exp-more-cell { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-content: center; }
-          .exp-pay { grid-column: 2 / 4; grid-row: 3; justify-content: flex-start; margin-top: 6px; }
-          .exp-pay > .exp-pay-btn, .exp-pay > .exp-paid-done { width: 168px; }
+          .exp-amount { grid-column: 3 / -1; grid-row: 1; justify-self: end; line-height: 1.5; }
+          .exp-more-cell { grid-column: 3; grid-row: 2; align-self: center; justify-content: center; }
+          /* ΤΟ «ΣΗΜΑΝΣΗ ΠΛΗΡΩΜΗΣ» ΧΩΡΙΣ ΤΡΙΤΗ ΣΕΙΡΑ (minimal, 15/12/2026). Κάθε
+             ανοιχτή γραμμή είχε από κάτω ένα χάπι με τις ίδιες δύο λέξεις: τέσσερις
+             γραμμές, τέσσερις φορές. Στο τηλέφωνο γίνεται κύκλος με ✓ δίπλα στο
+             «⋯», ίδιο μέγεθος, κάτω από το ποσό και στη δεξιά του άκρη, ώστε ο
+             τίτλος να κρατά όλο το πλάτος της πρώτης σειράς· η λέξη μένει για
+             τον αναγνώστη οθόνης και στον υπολογιστή. Ίδιο πάτημα, μισό ύψος. */
+          .exp-row:has(.exp-pay-btn, .exp-paid-done, .exp-more-cell:not(:empty)) .exp-meta { grid-column: 2; }
+          .exp-pay { grid-column: 4; grid-row: 2; align-self: center; }
+          .exp-pay > .exp-pay-btn { width: 44px; height: 44px; padding-inline: 0; justify-content: center; position: relative; }
+          .exp-pay > .exp-pay-btn > svg { width: 18px; height: 18px; }
+          .exp-pay > .exp-paid-done { width: auto; }
+          .exp-pay-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
           .exp-pay:empty { display: none; }
         }
         /* ΚΑΤΩ ΑΠΟ ΤΑ 360 Ο ΤΙΤΛΟΣ ΤΥΛΙΓΕΤΑΙ ΑΝΤΙ ΝΑ ΚΟΠΕΙ. Με τη γραμματοσειρά
@@ -748,7 +762,9 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
             meta={monthUnpaid ? unpaidN(monthUnpaid) : undefined} />
         )}
         <Figure label={E ? E.unpaidStat : UNPAID_LABEL} value={loading ? <Skeleton w="60%" h={32} /> : fe(unpaidTotal)}
-          meta={unpaid.length ? (E ? `${unpaidN(unpaid.length)}${overdueN ? E.overdueTail(overdueN, unpaid.length) : ''}` : unpaidNote(unpaid.length, overdueN)) : undefined} />
+          // ΜΟΝΟ Η ΕΞΑΙΡΕΣΗ (minimal, 15/12/2026). Το «4 δαπάνες» το λέει ήδη το
+          // «Ανοιχτές 4» του φίλτρου από κάτω· μένει ό,τι ζητά κίνηση.
+          meta={overdueN ? (E ? E.overdueN(overdueN) : `${overdueN} ${overdueN === 1 ? UNPAID_PARTS.overdueOne : UNPAID_PARTS.overdue}`) : undefined} />
         <Figure label={E ? E.yearStat(thisMonth.slice(0, 4)) : thisMonth.slice(0, 4)} value={loading ? <Skeleton w="60%" h={32} /> : fe(yearTotal)}
           meta={yearExcluded > 0 ? (E ? E.excluded(yearExcluded) : `${fe(yearExcluded)} εκτός στατιστικών`) : undefined} />
       </Figures>
@@ -910,7 +926,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         <div className="po-search ledger-search">
           <Search size={15} aria-hidden="true" className="po-search-icon" />
           <input type="search" value={q} onChange={ev => setQ(ev.target.value)}
-            placeholder={E ? E.search : 'Περιγραφή ή πάροχος'} className="po-search-input" aria-label={E ? E.searchLabel : 'Αναζήτηση δαπανών'} />
+            placeholder={E ? E.search : 'Αναζήτηση'} className="po-search-input" aria-label={E ? E.searchLabel : 'Αναζήτηση δαπανών'} />
         </div>
         {/* ΜΙΑ «ΝΕΑ ΔΑΠΑΝΗ» ΣΤΗΝ ΟΘΟΝΗ. Όταν η καρτέλα έχει ήδη τη δική της στην
             κεφαλίδα (`onScan`, με τη χειροκίνητη καταχώρηση μέσα), εδώ μένει
@@ -1029,19 +1045,22 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
                   να παριστάνει άθροισμα. Χρειάζονται δύο προσθετέοι για να
                   υπάρχει άθροισμα· ο ίδιος κανόνας ισχύει ήδη για τον μέσο όρο
                   του δωδεκαμήνου στη σύγκριση και για τη σειρά των παγίων. */}
-              <div className="exp-month">
-                <span className="ds-label">{m.month === 'open' ? (E ? E.openHead : 'Ανοιχτές, οι ληξιπρόθεσμες πρώτες') : E ? E.monthYear(m.month) : monthYearLabel(m.month)}</span>
+              {/* ΧΩΡΙΣ ΚΕΦΑΛΙΔΑ ΣΤΙΣ ΑΝΟΙΧΤΕΣ (minimal, 15/12/2026). Το «Ανοιχτές,
+                  οι ληξιπρόθεσμες πρώτες» ξανάλεγε το ενεργό «Ανοιχτές 4» του
+                  φίλτρου ακριβώς από πάνω· τη σειρά τη δείχνουν οι γραμμές. */}
+              {m.month !== 'open' && <div className="exp-month">
+                <span className="ds-label">{E ? E.monthYear(m.month) : monthYearLabel(m.month)}</span>
                 {/* ΤΟ ΑΘΡΟΙΣΜΑ ΕΙΝΑΙ ΟΣΩΝ ΜΕΤΡΑΝΕ, ΟΠΩΣ ΚΑΙ ΤΟ ΠΛΑΚΙΔΙΟ ΑΠΟ ΠΑΝΩ.
                     Μια εξαιρεμένη γραμμή φαίνεται στη λίστα με διαγραμμένο ποσό:
                     αν μετρούσε εδώ, η κεφαλίδα του μήνα θα διαφωνούσε με το
                     «Δαπάνες μήνα» της κορυφής και ο χρήστης δεν έχει τρόπο να
                     μαντέψει ποιο από τα δύο ισχύει. */}
-                {m.month !== 'open' && m.entries.length > 1 && (
+                {m.entries.length > 1 && (
                   <span style={{ ...TT.figure, fontWeight: 700, color: 'var(--text-secondary)' }}>
                     {fe(ledgerTotal(m.entries.filter(counts)))}
                   </span>
                 )}
-              </div>
+              </div>}
               <div style={{ padding: '4px 0' }}>
                 {m.entries.map(e => (
                   <Row key={e.key} e={e} busy={busy === e.key} counts={counts(e)} onPaid={() => markPaid(e)} justPaid={wasJustPaid(e)}
@@ -1191,7 +1210,7 @@ function Row({ e, busy, counts, onPaid, onEdit, onDelete, justPaid = false }: { 
       {!e.paid ? (
         <span className="exp-pay">
           <button type="button" className="exp-pay-btn" onClick={onPaid} disabled={busy}>
-            <Check size={14} aria-hidden="true" />{E ? (busy ? E.working : E.markPaid) : busy ? 'Γίνεται…' : 'Σήμανση πληρωμής'}
+            <Check size={14} aria-hidden="true" /><span className="exp-pay-txt">{E ? (busy ? E.working : E.markPaid) : busy ? 'Γίνεται…' : 'Σήμανση πληρωμής'}</span>
           </button>
         </span>
       ) : justPaid ? (
