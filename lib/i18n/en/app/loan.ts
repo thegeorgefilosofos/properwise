@@ -110,6 +110,8 @@ export const LOAN_EN = {
   saving: 'Saving…',
   saveLoan: 'Save',
   addScenario: '+ Scenario',
+  saveLoanFull: 'Save loan',
+  addScenarioFull: 'Scenario for comparison, add',
   more: 'More',
   instalmentsInTheCalendar: 'Instalments in the calendar',
   oneReminderForEach: 'One reminder for each instalment, from the start date',

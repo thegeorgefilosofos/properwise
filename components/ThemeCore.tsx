@@ -520,7 +520,7 @@ export function pressable<E extends { key: string; preventDefault: () => void }>
 }
 
 // ═══ Btn, κουμπιά σε 3 ρόλους ═════════════════════════════════════════════
-export function Btn({ children, onClick, variant = 'secondary', disabled, type, href, newTab, field, size, title, className, ref, expanded, haspopup, controls, describedBy, dimmed }: {
+export function Btn({ children, onClick, variant = 'secondary', disabled, type, href, newTab, field, size, title, label, className, ref, expanded, haspopup, controls, describedBy, dimmed }: {
   children: ReactNode; onClick?: () => void; variant?: 'primary' | 'secondary' | 'ghost'; disabled?: boolean; type?: 'button' | 'submit';
   /**
    * ΤΡΕΙΣ ΙΚΑΝΟΤΗΤΕΣ ΠΟΥ ΕΛΕΙΠΑΝ ΚΑΙ ΚΡΑΤΟΥΣΑΝ 26 ΚΟΥΜΠΙΑ ΧΕΙΡΟΠΟΙΗΤΑ
@@ -553,6 +553,9 @@ export function Btn({ children, onClick, variant = 'secondary', disabled, type, 
   /** Συμπλήρωμα του λεκτικού, όχι αντικατάστασή του: «Εξαγωγή Excel» με τίτλο
    *  «Εξαγωγή σε Excel (.xlsx)». Οταν δεν προσθέτει πληροφορία, μένει κενό. */
   title?: string;
+  /** Πλήρες όνομα για τον αναγνώστη οθόνης όταν το ορατό λεκτικό είναι σύντομο.
+   *  Ξεκινά με τις ορατές λέξεις (WCAG 2.5.3, το όνομα περιέχει την ετικέτα). */
+  label?: string;
   /**
    * ΟΤΑΝ Η ΕΝΕΡΓΕΙΑ ΕΙΝΑΙ ΠΡΟΟΡΙΣΜΟΣ, ΤΟ ΣΤΟΙΧΕΙΟ ΕΙΝΑΙ ΣΥΝΔΕΣΜΟΣ.
    *
@@ -672,6 +675,7 @@ export function Btn({ children, onClick, variant = 'secondary', disabled, type, 
         className={cls}
         data-variant={variant}
         title={title}
+        aria-label={label}
         target={newTab ? '_blank' : undefined}
         rel={newTab ? 'noopener noreferrer' : undefined}
         // Ο σύνδεσμος πλοηγεί μόνος του· το `onClick` εδώ μόνο παρατηρεί (π.χ. μέτρηση).
@@ -687,6 +691,7 @@ export function Btn({ children, onClick, variant = 'secondary', disabled, type, 
       className={cls}
       data-variant={variant}
       title={title}
+      aria-label={label}
       disabled={disabled}
       aria-expanded={expanded}
       aria-haspopup={haspopup}

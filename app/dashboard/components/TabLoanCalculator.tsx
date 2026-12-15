@@ -1,6 +1,6 @@
 'use client'
 import { useState, useMemo, useEffect, useCallback } from 'react'
-import { LensBar, metaLine } from './LoanShared'
+import { LensBar, metaLine, CALC_ACTION_NAMES } from './LoanShared'
 import { fp, fpRate } from '@/lib/core/format'
 import { KPIGrid, Btn, ChipToggle, TT } from '@/components/Theme'
 import { createClient } from '@/lib/supabase/client'
@@ -500,8 +500,8 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
           το «⋯» έπεφτε μόνο του σε τρίτη σειρά στα 390. Η κάρτα λέει ήδη ότι
           πρόκειται για δάνειο· τα ουσιαστικά αρκούν και χωρούν από τα 320. */}
       <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
-        <Btn variant="primary" onClick={handleSave} disabled={saving}>{saving?(LN ? LN.saving : 'Αποθήκευση…'):(LN ? LN.saveLoan : 'Αποθήκευση')}</Btn>
-        <Btn variant="secondary" onClick={addScen}>{LN ? LN.addScenario : '+ Σενάριο'}</Btn>
+        <Btn variant="primary" onClick={handleSave} disabled={saving} label={LN ? LN.saveLoanFull : CALC_ACTION_NAMES.save} title={LN ? LN.saveLoanFull : CALC_ACTION_NAMES.save}>{saving?(LN ? LN.saving : 'Αποθήκευση…'):(LN ? LN.saveLoan : 'Αποθήκευση')}</Btn>
+        <Btn variant="secondary" onClick={addScen} label={LN ? LN.addScenarioFull : CALC_ACTION_NAMES.scenario} title={LN ? LN.addScenarioFull : CALC_ACTION_NAMES.scenario}>{LN ? LN.addScenario : '+ Σενάριο'}</Btn>
         <ActionMenu iconOnly label={LN ? LN.more : 'Περισσότερα'} align="left" items={[
           { key:'calendar', label:(LN ? LN.instalmentsInTheCalendar : 'Δόσεις στο ημερολόγιο'), description:(LN ? LN.oneReminderForEach : 'Μία υπενθύμιση για κάθε δόση, από την ημερομηνία έναρξης'), onClick:async()=>{await onSaveToCalendar(monthly,Y,startDate,bankName)} },
           { key:'expenses', label:(LN ? LN.instalmentInExpenses : 'Δόση στις δαπάνες'), description:(LN ? LN.theMonthlyInstalmentAs : 'Η μηνιαία δόση ως επαναλαμβανόμενη δαπάνη του ακινήτου'), onClick:async()=>{await onSaveToExpenses(monthly,bankName)} },
