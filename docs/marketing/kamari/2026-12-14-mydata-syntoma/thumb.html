@@ -14,6 +14,7 @@
   .row { display: flex; flex-direction: row; align-items: center; }
   .row .col { align-items: flex-start; text-align: left; }
   .t { font-weight: 800; letter-spacing: -0.035em; line-height: 1.06; white-space: nowrap; }
+  .shot { z-index: 0; }
   .demo2 { color: var(--text-tertiary); font-weight: 560; line-height: 1; }
 </style>
 </head>
@@ -22,7 +23,7 @@
 <script>
 const COPY = {
   A: { film: '2026-12-14-mydata-syntoma', lines: ['myDATA', 'στο PROPERWISE'], tag: 'Έρχεται σύντομα', mark: 'tap:key', dF: 69, box: 'zoom:key' },
-  B: { film: '2026-12-14-grafimata', lines: ['Ο πιο σφιχτός μήνας,', 'από τώρα.'], tag: '', mark: 'tap:jun', dF: 90, box: 'zoom:chart' },
+  B: { film: '2026-12-14-grafimata', lines: ['Ο πιο σφιχτός μήνας,', 'από τώρα.'], tag: '', mark: 'zoom:hero', file: 'f00566', box: 'zoom:chart' },
 };
 const demoText = 'Δεδομένα επίδειξης';
 // Διάταξη ανά μέγεθος: πλάτος σήματος, μέγεθος τίτλου, πλάτος και ύψος οθόνης του κινητού, κενά.
@@ -37,7 +38,9 @@ const add = (p, tag, cls, style, text) => { const e = document.createElement(tag
 window.ready = async () => {
   const J = await (await fetch(`/${C.film}/work/journey.json`)).json();
   const m = J.marks.find((x) => x.name === C.mark), b = J.marks.find((x) => x.name === C.box).box;
-  const f = Math.min(m.f + C.dF, J.frames.length - 1);
+  // B: το καρέ πριν από το πάτημα, όπου ο μήνας της πρόβλεψης («Οκτώβριος 2027» και το ποσό του) φαίνεται ολόκληρος κάτω από την κεφαλίδα.
+  const f = C.file ? J.frames.indexOf(C.file) : Math.min(m.f + C.dF, J.frames.length - 1);
+  if (f < 0) throw new Error('δεν βρέθηκε το καρέ ' + C.file);
   const stage = document.getElementById('stage');
   Object.assign(stage.style, { width: L.W + 'px', height: L.H + 'px' });
   add(stage, 'div', '', { position: 'absolute', inset: '0', background: 'linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-surface) 50%, var(--bg-base) 100%)' });
@@ -55,6 +58,8 @@ window.ready = async () => {
   if ((b[1] + b[3]) * L.scrW / J.vw > L.scrH) throw new Error('το κουτί δεν χωρά στην οθόνη του εξωφύλλου');
   const img = add(scr, 'img', 'abs shot', { width: L.scrW + 'px', top: '0px' });
   img.src = `/${C.film}/work/v3/${J.frames[f]}.png`;
+  // Ήπιο σβήσιμο στο κάτω άκρο της οθόνης, ώστε ό,τι κόβεται να μη φαίνεται κομμένο.
+  add(scr, 'div', 'abs', { left: '0', right: '0', bottom: '0', height: Math.round(L.scrH * 0.2) + 'px', background: 'linear-gradient(180deg, color-mix(in srgb, var(--bg-base) 0%, transparent) 0%, var(--bg-base) 88%)' });
   await document.fonts.ready; await logo.decode(); await img.decode();
   // Ο τίτλος χωρά πάντα μέσα στα περιθώρια: όριο πλάτους ανά μέγεθος, μικραίνει όσο χρειάζεται.
   const maxW = L.row ? L.W - 2 * 72 - PW - L.gap : L.W - 2 * 96;
