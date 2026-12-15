@@ -520,7 +520,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
         {id:'table',label:(LN ? LN.tableAndDocuments : 'Πίνακας και έγγραφα')},
       ]}/>
 
-      {lens==='amort' && <AmortLens LA={LA} totalInt={totalInt} amortChart={amortChart}/>}
+      {lens==='amort' && <AmortLens amortChart={amortChart}/>}
 
       {lens==='rate' && <RateLens fixedRefRate={fixedRefRate} fixedRefMonthly={fixedRefMonthly} varShownRate={varShownRate}
         varShownMonthly={varShownMonthly} Y={Y} LA={LA} rateType={rateType} market={market} R={R} bankFixedMins={bankFixedMins}

@@ -19,34 +19,27 @@ import type { LoanPurchaseCosts } from './model'
 import { CADASTRE_RATE, CADASTRE_FIXED } from '@/lib/accounting/transfer'
 import { loanInsuranceYearly } from '@/lib/loans/mortgageCosts'
 import { Section, SectionLabel, labelStyle, type SetState } from './Bits'
-import { AmortDonut, AmortArea } from './charts'
+import { AmortArea } from './charts'
 import { useAppEn } from '@/lib/i18n/appEn'
 
-export function AmortLens({ LA, totalInt, amortChart }: {
-  LA: number; totalInt: number; amortChart: { year: string; Κεφάλαιο: number; Τόκοι: number }[];
+export function AmortLens({ amortChart }: {
+  amortChart: { year: string; Κεφάλαιο: number; Τόκοι: number }[];
 }) {
   const LN = useAppEn('loan');
   return (
-    <Section title={LN ? LN.repaymentChart : 'Γράφημα αποπληρωμής'} sub={LN ? LN.principalAgainstInterestOver : 'Κεφάλαιο έναντι τόκων στη διάρκεια'} defaultOpen>
-      <div style={{display:'flex',gap:T.sp.lg,alignItems:'center',flexWrap:'wrap'}}>
-        <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:10}}>
-          <AmortDonut principal={LA} interest={totalInt}/>
-          <div style={{display:'flex',gap:14}}>
-            <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:9,height:9,borderRadius:3,background:'var(--accent)'}}/>{LN ? LN.principal2 : 'Κεφάλαιο '}{fmtEur(LA)}</span>
-            <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:9,height:9,borderRadius:3,background:'var(--text-tertiary)',opacity:0.5}}/>{LN ? LN.interest : 'Τόκοι '}{fmtEur(totalInt)}</span>
-          </div>
-        </div>
-        {/* ΤΟ ΔΑΠΕΔΟ ΔΕΝ ΕΠΙΤΡΕΠΕΤΑΙ ΝΑ ΞΕΠΕΡΝΑ ΤΗ ΘΗΚΗ ΤΟΥ. Στα 320 η κάρτα
-            δίνει λιγότερα από 260 εικονοστοιχεία, οπότε το `min-width: 260`
-            έσπρωχνε το γράφημα και τη λεζάντα του 15 έξω από το πλαίσιο.
-            Με `min(100%, 260px)` το δάπεδο ισχύει όσο υπάρχει χώρος και
-            υποχωρεί όταν δεν υπάρχει — το ίδιο ιδίωμα με τις άλλες σειρές. */}
-        <div style={{flex:1,minWidth:'min(100%, 260px)'}}>
-          <AmortArea data={amortChart.map(d=>({year:d.year,cap:d.Κεφάλαιο,int:d.Τόκοι}))} fmt={fmtEur}/>
-          <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:6,lineHeight:1.5,fontFamily: T.font.sans}}>
-            {LN ? LN.eachColumnIsThe : 'Κάθε στήλη είναι η ετήσια δόση. Στην αρχή πληρώνεις κυρίως τόκους· σταδιακά υπερισχύει το κεφάλαιο. Η διακεκομμένη γραμμή δείχνει το έτος όπου το κεφάλαιο ξεπερνά τους τόκους.'}</p>
-        </div>
+    // ══ ΕΝΑ ΓΡΑΦΗΜΑ, ΟΧΙ ΔΥΟ ═══════════════════════════════════════════
+    // Δίπλα στις στήλες καθόταν ντόνατ «67% Κεφάλαιο» με υπόμνημα που ξανάγραφε
+    // το κεφάλαιο και τους τόκους· τα δύο ποσά τα γράφουν ήδη οι κάρτες
+    // «Σύνολο τόκων» και «Συνολική αποπληρωμή» από πάνω· και το μπλε τετράγωνο
+    // του υπομνήματος δεν αντιστοιχούσε σε κανένα χρώμα του γραφήματος. Φεύγει
+    // και η παράγραφος «Κάθε στήλη είναι…»: το υπόμνημα λέει τι είναι κάθε
+    // χρώμα και η διακεκομμένη γράφει πάνω της το «έτος N».
+    <Section title={LN ? LN.repaymentChart : 'Γράφημα αποπληρωμής'} defaultOpen>
+      <div style={{display:'flex',gap:T.sp.lg,marginBottom:T.sp.sm}} aria-hidden="true">
+        <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:8,height:8,borderRadius:2,background:'var(--text-primary)'}}/>{LN ? LN.principal3 : 'Κεφάλαιο'}</span>
+        <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:8,height:8,borderRadius:2,background:'var(--text-tertiary)',opacity:0.26}}/>{LN ? LN.interest3 : 'Τόκοι'}</span>
       </div>
+      <AmortArea data={amortChart.map(d=>({year:d.year,cap:d.Κεφάλαιο,int:d.Τόκοι}))} fmt={fmtEur}/>
     </Section>
   );
 }

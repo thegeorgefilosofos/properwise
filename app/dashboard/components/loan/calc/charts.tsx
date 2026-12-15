@@ -8,40 +8,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useState, useRef } from 'react'
 import { T, feWhole } from '@/components/Theme'
-import { fpRate } from '@/lib/core/format'
 import { axisGutter, niceTicks } from '../../LoanShared'
 import { useChartWidth } from '@/app/hooks/useChartWidth'
 import { useAppEn } from '@/lib/i18n/appEn'
 // ΜΠΛΕ ΜΟΝΟ ΣΤΗΝ ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ (απόφαση ιδιοκτήτη 14/12/2026): η εστίαση των
 // γραφημάτων είναι μελάνι και οι γεμίσεις έρχονται από το κοινό charts/fills.
-import { AreaFill, ArcFill, BarFill, INK } from '../../charts/fills'
-
-// ── Bespoke SVG: donut κατανομής κεφαλαίου/τόκων (αισθητική «2050», μονόχρωμη) ──
-// ΤΟ viewBox ΗΤΑΝ 136 ΚΑΙ ΤΟ ΠΛΑΤΟΣ 128: συντελεστής 0,94 χωρίς κανέναν λόγο,
-// που έγραφε τη λέξη «ΚΕΦΑΛΑΙΟ» στα 10,3 αντί για 11. Οι δύο αριθμοί λένε τώρα
-// το ίδιο πράγμα, οπότε κάθε μέγεθος μέσα στο donut είναι αυτό που γράφεται.
-export function AmortDonut({principal,interest}:{principal:number;interest:number}) {
-  const LN = useAppEn('loan');
-  const total = Math.max(1, principal+interest)
-  const pFrac = principal/total
-  const R=52, sw=15, C=2*Math.PI*R
-  const pLen = C*pFrac
-  return (
-    <svg viewBox="0 0 136 136" width="136" height="136" role="img" aria-label={(LN ? LN.splitPrincipalInterest(fpRate(Math.round(pFrac*100)), fpRate(Math.round((1-pFrac)*100))) : `Κατανομή: ${fpRate(Math.round(pFrac*100))} κεφάλαιο, ${fpRate(Math.round((1-pFrac)*100))} τόκοι`)} style={{flexShrink:0}}>
-      <defs>
-        <ArcFill id="donutCap" color={INK}/>
-        <filter id="donutShadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="var(--text-primary)" floodOpacity="0.15"/>
-        </filter>
-      </defs>
-      <circle cx="68" cy="68" r={R} fill="none" stroke="var(--text-tertiary)" strokeOpacity="0.22" strokeWidth={sw}/>
-      <circle cx="68" cy="68" r={R} fill="none" stroke="url(#donutCap)" strokeWidth={sw} strokeLinecap="round"
-        strokeDasharray={`${pLen} ${C-pLen}`} transform="rotate(-90 68 68)" filter="url(#donutShadow)"/>
-      <text x="68" y="63" textAnchor="middle" style={{fontSize:22,fontWeight:700,fontFamily: T.font.sans,fill:'var(--text-primary)',fontVariantNumeric:'tabular-nums'}}>{fpRate(Math.round(pFrac*100))}</text>
-      <text x="68" y="80" textAnchor="middle" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:'var(--text-tertiary)'}}>{LN ? LN.principal3 : 'Κεφάλαιο'}</text>
-    </svg>
-  )
-}
+import { AreaFill, BarFill, INK } from '../../charts/fills'
 
 // ── Bespoke SVG: στοιβαγμένες στήλες ανά έτος — κεφάλαιο (κάτω) / τόκοι (πάνω) ──
 // Κάθε στήλη είναι η ετήσια δόση. Η αναλογία μετατοπίζεται σταδιακά από «κυρίως

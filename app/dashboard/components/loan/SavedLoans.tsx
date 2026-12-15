@@ -216,27 +216,15 @@ export function SavedLoans({ savedLoans, exportSavedLoans, deleteLoan }: Pick<Lo
             </div>
 
             {prog ? (<>
-              {/* Ο ΕΝΑΣ ΑΡΙΘΜΟΣ. Μεγαλύτερος από όλα τα υπόλοιπα, μόνος στη σειρά του.
-                  ΚΑΙ ΣΤΟΙΧΙΖΕΤΑΙ ΑΠΟ ΠΑΝΩ, ΟΧΙ ΑΠΟ ΚΑΤΩ. Με `flex-end` έδεναν τα
-                  κάτω άκρα, οπότε τα δύο νούμερα κάθονταν σε διαφορετικό ύψος —
-                  μετρημένο σε tablet, οκτώ εικονοστοιχεία διαφορά — και η σκόπιμη
-                  ιεραρχία μεγέθους διαβαζόταν ως αστοχία στοίχισης. Με τις δύο
-                  ετικέτες στην ίδια γραμμή, τα νούμερα ξεκινούν στο ίδιο ύψος και
-                  διαφέρουν ΜΟΝΟ σε μέγεθος, που είναι το ζητούμενο. */}
-              <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:20,flexWrap:'wrap',marginBottom:14}}>
-                <div>
-                  <p style={{...labelStyle,marginBottom:4}}>{LN ? LN.balanceToday : 'Υπόλοιπο σήμερα'}</p>
-                  <p style={{fontSize:28,fontWeight:700,letterSpacing:'-0.025em',lineHeight:1.05,color:'var(--text-primary)',fontFamily:T.font.sans}}>{fe(prog.balance)}</p>
-                  <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:4,fontFamily:T.font.sans}}>
-                    {LN ? LN.of : 'από '}{fe(loan.amount)}{LN ? LN.estimateWithAFixed : ' · εκτίμηση με σταθερή δόση'}</p>
-                </div>
-                <div className="pole-right">
-                  <p style={{...labelStyle,marginBottom:4}}>{LN ? LN.instalmentAMonth : 'Δόση τον μήνα'}</p>
-                  <p style={{fontSize:20,fontWeight:600,color:'var(--text-primary)',fontFamily:T.font.sans,lineHeight:1.1}}>{fe(m)}</p>
-                  <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:4,fontFamily:T.font.sans}}>
-                    {prog.remainingMonths} {prog.remainingMonths===1?(LN ? LN.instalmentLeft : 'δόση ακόμη'):(LN ? LN.instalmentsLeft : 'δόσεις ακόμη')}
-                  </p>
-                </div>
+              {/* ΕΝΑΣ ΑΡΙΘΜΟΣ ΣΤΗΝ ΚΑΡΤΑ, ΤΟ ΥΠΟΛΟΙΠΟ. Η δόση καθόταν δίπλα του στα
+                  20 με δική της ετικέτα και «244 δόσεις ακόμη» από κάτω, που
+                  ξανάλεγε το «56 από 300» της μπάρας. Η δόση πάει πρώτη στη
+                  γραμμή στοιχείων· οι δόσεις που μένουν τις λέει η μπάρα. */}
+              <div style={{marginBottom:14}}>
+                <p style={{...labelStyle,marginBottom:4}}>{LN ? LN.balanceToday : 'Υπόλοιπο σήμερα'}</p>
+                <p style={{fontSize:28,fontWeight:700,letterSpacing:'-0.025em',lineHeight:1.05,color:'var(--text-primary)',fontFamily:T.font.sans}}>{fe(prog.balance)}</p>
+                <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:4,fontFamily:T.font.sans}}>
+                  {LN ? LN.of : 'από '}{fe(loan.amount)}{LN ? LN.estimateWithAFixed : ' · εκτίμηση'}</p>
               </div>
 
               {/* Η πρόοδος, ως μήκος και όχι ως χρώμα. Δείχνει αυτό που δεν
@@ -244,10 +232,14 @@ export function SavedLoans({ savedLoans, exportSavedLoans, deleteLoan }: Pick<Lo
                   η μπάρα υπολείπεται πάντα του χρόνου που πέρασε. */}
               <div style={{marginBottom:14}}>
                 <Bar pct={prog.percentRepaid} tone="var(--text-primary)" label={LN ? LN.repaymentProgress : 'Ποσοστό αποπληρωμής'} track="var(--bg-elevated)" style={{borderRadius: T.radius.pill,border:'1px solid var(--border-subtle)'}}/>
-                <div className="po-stack-sm" style={{display:'flex',justifyContent:'space-between',gap:12,marginTop:6}}>
-                  <span style={{fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>
-                    {LN ? LN.repaid : 'Εξοφλήθηκε '}{fp(prog.percentRepaid)}{LN ? LN.ofThePrincipalIn : ' του κεφαλαίου σε '}{prog.paidMonths}{LN ? LN.of2 : ' από '}{prog.totalMonths} {LN ? LN.instalmentsWith : ' δόσεις, με '}{fe(prog.interestPaid)}{LN ? LN.interestSoFar : ' τόκους ως τώρα'}</span>
-                  {prog.endDate&&<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums',whiteSpace:'nowrap'}}>{LN ? LN.ends : 'Λήξη '}{fd(prog.endDate)}</span>}
+                {/* ΜΙΑ ΓΡΑΜΜΗ, ΟΧΙ ΠΡΟΤΑΣΗ. Ήταν «Εξοφλήθηκε 11,38% του κεφαλαίου σε
+                    56 από 300 δόσεις, με 23.310,36€ τόκους ως τώρα» σε δύο σειρές
+                    και η λήξη σε τρίτη. Οι τόκοι που μένουν μετρούν· όσοι
+                    πληρώθηκαν είναι ιστορία. */}
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:12,flexWrap:'wrap',marginTop:6,fontSize: 'var(--fs-xs)',fontFamily:T.font.sans,fontVariantNumeric:'tabular-nums'}}>
+                  <span style={{color:'var(--text-secondary)'}}>
+                    {LN ? LN.repaid : 'Εξοφλήθηκε '}{fp(prog.percentRepaid)} · {prog.paidMonths}/{prog.totalMonths}{LN ? LN.instalmentsWith : ' δόσεις'}</span>
+                  {prog.endDate&&<span style={{color:'var(--text-tertiary)',whiteSpace:'nowrap'}}>{LN ? LN.ends : 'Λήξη '}{fd(prog.endDate)}</span>}
                 </div>
               </div>
 
@@ -282,12 +274,12 @@ export function SavedLoans({ savedLoans, exportSavedLoans, deleteLoan }: Pick<Lo
                 πήγαν στη λεζάντα της προόδου, όπου ανήκουν. */}
             {(()=>{
               const meta:[string,React.ReactNode,boolean?][] = [
+                ...(prog ? [[(LN ? LN.instalmentAMonth : 'Δόση τον μήνα'), fe(m), true] as [string,React.ReactNode,boolean]] : []),
                 [(LN ? LN.rate : 'Επιτόκιο'), (LN ? `${fp(loan.rate)} · ${(LN.rateTypes[loan.rate_type || ''] ?? '').toLowerCase()}` : `${fp(loan.rate)} · ${rateTypeLabel(loan.rate_type).toLowerCase()}`)],
                 // Η ΣΤΙΓΜΗ ΠΑΕΙ ΣΤΗΝ ΤΙΜΗ, ΟΠΩΣ ΤΟ ΕΙΔΟΣ ΣΤΟ ΕΠΙΤΟΚΙΟ. Ως ετικέτα, το
                 // «Δάνειο προς αξία σήμερα» έπιανε δύο γραμμές στα 390 δίπλα σε
                 // μονόγραμμο «Επιτόκιο» και οι δύο τιμές δεν στοιχίζονταν.
                 ...(ltv>0 ? [[(LN ? LN.loanToValue : 'Δάνειο προς αξία'), (LN ? `${fp(ltv)} · ${prog ? LN.today : LN.atStart}` : `${fp(ltv)} · ${prog ? 'σήμερα' : 'στην έναρξη'}`)] as [string,React.ReactNode]] : []),
-                ...(loan.start_date ? [[(LN ? LN.start : 'Έναρξη'), fd(loan.start_date)] as [string,React.ReactNode]] : []),
                 ...(prog ? [[(LN ? LN.interestLeft : 'Τόκοι που μένουν'), fe(prog.interestRemaining), true] as [string,React.ReactNode,boolean]] : []),
               ]
               const grid = fixedCols(meta.length, T.sp.lg, 'start', 'fc-xs-2')
