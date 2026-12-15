@@ -365,12 +365,12 @@ export default function LoanDocScan({ banks, euribor, defaultPropertyValue, onAp
     // μπλε κουμπί: το πιο δυνατό πράγμα του φακού ήταν το λιγότερο συχνό.
     <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <ScanUploadRow
-        title={LN ? LN.findALoanFrom : 'Εύρεση δανείου από τα στοιχεία του δανειολήπτη'}
-        description={LN ? LN.uploadADocumentOr : 'Έγγραφο ή φωτογραφία με τις ανάγκες ενός υποψήφιου δανειολήπτη ή ένα υπάρχον δάνειο. Κατατάσσουμε τις τράπεζες με βάση το συνολικό κόστος.'}
+        title={LN ? LN.findALoanFrom : 'Δάνειο από έγγραφο δανειολήπτη'}
+        description={LN ? LN.uploadADocumentOr : 'Κατάταξη τραπεζών κατά συνολικό κόστος.'}
         // ΕΙΣΟΔΗΜΑ, ΗΛΙΚΙΑ ΚΑΙ ΠΑΙΔΙΑ ΤΡΙΤΟΥ ΠΡΟΣΩΠΟΥ φεύγουν στον πάροχο τεχνητής
         // νοημοσύνης· το λέμε πριν το ανέβασμα, όπως το γράφει το /privacy.
         note={<>{LN ? LN.theDocumentIsRead : 'Το έγγραφο το διαβάζει ο πάροχος τεχνητής νοημοσύνης που αναφέρει η '}<a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{LN ? LN.privacyPolicy : 'πολιτική απορρήτου'}</a>{LN ? LN.theProviderIsBound : '. Ο πάροχος δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με αυτό. Ανέβασε στοιχεία άλλου προσώπου μόνο με τη συγκατάθεσή του.'}</>}
-        action={LN ? LN.uploadBorrowerDetails : 'Ανέβασε στοιχεία δανειολήπτη'}
+        action={LN ? LN.uploadBorrowerDetails : 'Ανέβασμα εγγράφου'}
         scanning={scanning}
         onFile={scanFile}
         icon={<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>}

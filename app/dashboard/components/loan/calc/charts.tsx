@@ -8,40 +8,18 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useState, useRef } from 'react'
 import { T, feWhole } from '@/components/Theme'
-import { fpRate } from '@/lib/core/format'
 import { axisGutter, niceTicks } from '../../LoanShared'
 import { useChartWidth } from '@/app/hooks/useChartWidth'
 import { useAppEn } from '@/lib/i18n/appEn'
 // ΜΠΛΕ ΜΟΝΟ ΣΤΗΝ ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ (απόφαση ιδιοκτήτη 14/12/2026): η εστίαση των
 // γραφημάτων είναι μελάνι και οι γεμίσεις έρχονται από το κοινό charts/fills.
-import { AreaFill, ArcFill, BarFill, INK } from '../../charts/fills'
+import { AreaFill, BarFill, INK } from '../../charts/fills'
 
-// ── Bespoke SVG: donut κατανομής κεφαλαίου/τόκων (αισθητική «2050», μονόχρωμη) ──
-// ΤΟ viewBox ΗΤΑΝ 136 ΚΑΙ ΤΟ ΠΛΑΤΟΣ 128: συντελεστής 0,94 χωρίς κανέναν λόγο,
-// που έγραφε τη λέξη «ΚΕΦΑΛΑΙΟ» στα 10,3 αντί για 11. Οι δύο αριθμοί λένε τώρα
-// το ίδιο πράγμα, οπότε κάθε μέγεθος μέσα στο donut είναι αυτό που γράφεται.
-export function AmortDonut({principal,interest}:{principal:number;interest:number}) {
-  const LN = useAppEn('loan');
-  const total = Math.max(1, principal+interest)
-  const pFrac = principal/total
-  const R=52, sw=15, C=2*Math.PI*R
-  const pLen = C*pFrac
-  return (
-    <svg viewBox="0 0 136 136" width="136" height="136" role="img" aria-label={(LN ? LN.splitPrincipalInterest(fpRate(Math.round(pFrac*100)), fpRate(Math.round((1-pFrac)*100))) : `Κατανομή: ${fpRate(Math.round(pFrac*100))} κεφάλαιο, ${fpRate(Math.round((1-pFrac)*100))} τόκοι`)} style={{flexShrink:0}}>
-      <defs>
-        <ArcFill id="donutCap" color={INK}/>
-        <filter id="donutShadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="var(--text-primary)" floodOpacity="0.15"/>
-        </filter>
-      </defs>
-      <circle cx="68" cy="68" r={R} fill="none" stroke="var(--text-tertiary)" strokeOpacity="0.22" strokeWidth={sw}/>
-      <circle cx="68" cy="68" r={R} fill="none" stroke="url(#donutCap)" strokeWidth={sw} strokeLinecap="round"
-        strokeDasharray={`${pLen} ${C-pLen}`} transform="rotate(-90 68 68)" filter="url(#donutShadow)"/>
-      <text x="68" y="63" textAnchor="middle" style={{fontSize:22,fontWeight:700,fontFamily: T.font.sans,fill:'var(--text-primary)',fontVariantNumeric:'tabular-nums'}}>{fpRate(Math.round(pFrac*100))}</text>
-      <text x="68" y="80" textAnchor="middle" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:'var(--text-tertiary)'}}>{LN ? LN.principal3 : 'Κεφάλαιο'}</text>
-    </svg>
-  )
-}
+// ΟΙ ΤΟΚΟΙ ΣΤΟ 0,7, ΟΧΙ ΣΤΟ 0,26 (WCAG 1.4.11). Μετρημένο στον πάγκο, πάνω
+// στο φόντο της κάρτας: στο 0,26 η στήλη των τόκων έβγαινε 1,46:1 στο φωτεινό
+// και 1,66:1 στο σκούρο. Στο 0,7: 3,24:1 και 4,19:1 προς το φόντο, 5,34:1 και
+// 3,27:1 προς το κεφάλαιο από κάτω· τα δύο σκέλη ξεχωρίζουν και στα δύο θέματα.
+export const INTEREST_OPACITY = 0.7
 
 // ── Bespoke SVG: στοιβαγμένες στήλες ανά έτος — κεφάλαιο (κάτω) / τόκοι (πάνω) ──
 // Κάθε στήλη είναι η ετήσια δόση. Η αναλογία μετατοπίζεται σταδιακά από «κυρίως
@@ -105,7 +83,7 @@ export function AmortArea({data,fmt}:{data:{year:string;cap:number;int:number}[]
           <g key={i}>
             {active&&<rect x={cx(i)-step/2} y={padT} width={step} height={plotH} fill={INK} fillOpacity="0.06"/>}
             {/* τόκοι (πάνω· στο hover γίνονται πιο έντονο accent) */}
-            <path d={`M ${x} ${yCap} L ${x} ${yTot+r} Q ${x} ${yTot} ${x+r} ${yTot} L ${x+bw-r} ${yTot} Q ${x+bw} ${yTot} ${x+bw} ${yTot+r} L ${x+bw} ${yCap} Z`} fill={active?INK:'var(--text-tertiary)'} fillOpacity={active?0.4:0.26}/>
+            <path d={`M ${x} ${yCap} L ${x} ${yTot+r} Q ${x} ${yTot} ${x+r} ${yTot} L ${x+bw-r} ${yTot} Q ${x+bw} ${yTot} ${x+bw} ${yTot+r} L ${x+bw} ${yCap} Z`} fill={active?INK:'var(--text-tertiary)'} fillOpacity={active?0.4:INTEREST_OPACITY}/>
             {/* κεφάλαιο (κάτω, accent — πιο φωτεινό στο hover) */}
             {capH>0 && <rect x={x} y={yCap} width={bw} height={capH} fill={active?INK:'url(#barCap)'} filter={(active||i===n-1)?'url(#barLift)':undefined}/>}
           </g>
@@ -133,7 +111,7 @@ export function AmortArea({data,fmt}:{data:{year:string;cap:number;int:number}[]
           <span style={{fontSize:12,color:'var(--text-primary)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:600,marginLeft:'auto'}}>{fmt(data[hi].cap)}</span>
         </div>
         <div style={{display:'flex',alignItems:'center',gap: 8,marginBottom: 4}}>
-          <span style={{width:9,height:9,borderRadius:3,background:'var(--text-tertiary)',opacity:0.5,display:'inline-block'}}/>
+          <span style={{width:9,height:9,borderRadius:3,background:'var(--text-tertiary)',opacity:INTEREST_OPACITY,display:'inline-block'}}/>
           <span style={{fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans}}>{LN ? LN.interest3 : 'Τόκοι'}</span>
           <span style={{fontSize:12,color:'var(--text-primary)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:600,marginLeft:'auto'}}>{fmt(data[hi].int)}</span>
         </div>
