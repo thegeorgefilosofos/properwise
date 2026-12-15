@@ -5,7 +5,7 @@
     "app/dashboard/components/TabInventory.tsx": 43,
     "app/dashboard/components/TabSettings.tsx": 44,
     "app/dashboard/components/inventory/MaintenanceTab.tsx": 11,
-    "app/dashboard/components/TabCalendar.tsx": 52,
+    "app/dashboard/components/TabCalendar.tsx": 45,
     "app/dashboard/components/BillsBudget.tsx": 28,
     "app/dashboard/components/ExpenseLedger.tsx": 41,
     "app/dashboard/components/TabAccounting.tsx": 114,
