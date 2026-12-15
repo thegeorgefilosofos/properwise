@@ -28,7 +28,7 @@ import { NET_HERO_LABEL } from '@/lib/facts/labels'
 import { mergeLedger } from '@/lib/expenses/ledger'
 import { useAppPreferences } from './useAppPreferences'
 import {
-  T, Btn, LinkBtn, SkeletonKPIs, Skeleton, EmptyState, SecHdr, InfoBanner, fp, feOr, fd, type KPIItem,
+  T, Btn, LinkBtn, SkeletonKPIs, Skeleton, SecHdr, InfoBanner, fp, feOr, fd, type KPIItem,
 } from '@/components/Theme'
 import { FlatCards } from '@/components/ThemeCore'
 import { InfoHint } from './InfoHint'
@@ -1084,9 +1084,14 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             : rentMissing
             // ΜΙΣΘΩΣΗ ΧΩΡΙΣ ΠΟΣΟ ΔΕΝ ΔΕΙΧΝΕΙ ΜΗΔΕΝ ΣΑΝ ΝΑ ΗΤΑΝ ΚΑΘΑΡΟ: λέει τι λείπει
             // και ανοίγει την επεξεργασία στο μίσθωμα. Η αποθήκευση γυρίζει εδώ.
-            ? <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',marginTop:4}}>
-                <span style={{fontFamily:T.font.sans,fontSize:'var(--fs-md)',fontWeight:600,color:'var(--text-primary)'}}>{EO ? EO.hero.rentMissing : 'Λείπει το μίσθωμα'}</span>
-                <Btn variant="secondary" onClick={()=>onNavigate('edit-rent')}>{EO ? EO.hero.addRent : 'Πρόσθεσε μίσθωμα'}</Btn>
+            // ΜΙΑ ΕΝΕΡΓΕΙΑ, ΟΧΙ ΠΡΟΤΑΣΗ ΚΑΙ ΚΟΥΜΠΙ (minimal, 15/12/2026): «Λείπει το
+            // μίσθωμα» δίπλα σε «Πρόσθεσε μίσθωμα» έλεγε το ίδιο δύο φορές. Ίδιο σχήμα
+            // με τον ΕΝΦΙΑ που λείπει: η ενέργεια στη θέση του ποσού.
+            ? <div style={{marginTop:4}}>
+                <LinkBtn className="ov-hero-action" onClick={()=>onNavigate('edit-rent')}>
+                  <span>{EO ? EO.hero.addRent : 'Πρόσθεσε μίσθωμα'}</span>
+                  <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                </LinkBtn>
               </div>
             : heroIsNet && <div className="ov-hero-num" style={{marginTop:4,fontFamily:T.font.num,fontSize:'clamp(28px,calc(7vw / var(--zoom, 1)),40px)',fontWeight:700,letterSpacing:'-0.02em',color:'var(--text-primary)',fontVariantNumeric:'tabular-nums',lineHeight:1.15}}>{moneyGap
             ? <span style={{fontFamily:T.font.sans,fontSize:'var(--fs-md)',fontWeight:600,color:'var(--text-secondary)',letterSpacing:0}}>{EO ? EO.hero.notLoaded : 'Δεν φορτώθηκε'}</span>
@@ -1111,8 +1116,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             ];
             return (
               <dl className="ov-net-parts">
+                {/* ΧΩΡΙΣ ΓΡΑΜΜΗ «ΚΑΘΑΡΟ» (minimal, 15/12/2026): ήταν ο μεγάλος αριθμός από
+                    πάνω, ξανά, δίπλα του στα 1440. Ένας αριθμός ανά κάρτα· τα μέρη τον εξηγούν. */}
                 {rows.map(([l, v]) => <Fragment key={l}><dt title={fullOf[l]}>{l}</dt><dd>{v}</dd></Fragment>)}
-                <dt className="ov-net-total">{L.net}</dt><dd className="ov-net-total">{f(netYear)}</dd>
               </dl>
             );
           })()}
@@ -1175,7 +1181,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             της πλαϊνής μπάρας, όχι πλαίσιο σάρωσης εδώ και μηχανή εκεί. */}
         <Btn variant="secondary" className="tour-scan" onClick={()=>onNavigate('scan')}>
           <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          {EO ? EO.hero.scan : 'Σάρωση εγγράφου'}
+          {EO ? EO.hero.scan : 'Σάρωση'}
         </Btn>
         {/* ΤΟ PDF ΚΑΙ ΤΑ ΣΤΟΙΧΕΙΑ ΣΤΟ «⋯» (αξιολόγηση «πιο απλό», 29/11/2026). Η
             «Αναφορά σε PDF» ήταν δεύτερο κουμπί με κείμενο δίπλα στο κύριο· η
@@ -1358,13 +1364,15 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           χωρίς αυτά δεν υπάρχει φόρος ούτε καθαρό να ακουστεί. */}
       {/* Χωρίς υπότιτλο (αξιολόγηση 2, Χ1): το «με ό,τι ξέρουμε σήμερα» το λέει η
           κεφαλίδα της οθόνης, πάνω από το καθαρό. */}
-      {!(heroCarriesYear && !hasActiveLoan) && (
+      {/* ΧΩΡΙΣ ΤΙΤΛΟ ΠΑΝΩ ΑΠΟ ΜΙΑ ΣΕΙΡΑ (minimal, 15/12/2026): όταν η κορυφή λέει τη
+          χρονιά, εδώ μένει μόνο η δόση του δανείου· ο τίτλος «Η χρονιά» έπιανε ζώνη
+          για μία σειρά. Με ποσά που λείπουν, η ζώνη δεν αποδίδεται: το «Δοκίμασε
+          ξανά» από πάνω λέει ήδη ότι τα σύνολα περιμένουν, με τα ίδια λόγια. */}
+      {!heroCarriesYear && !moneyGap && (
       <SecHdr label={`Η χρονιά ${year}`}
         info={!moneyGap && isLet(prop) && !heroCarriesYear ? <span className="sec-hdr-act">{speakYear}</span> : undefined} />
       )}
-      {moneyGap ? (
-        <EmptyState icon={<FileText size={20}/>} title="Τα ποσά της χρονιάς περιμένουν" hint="Δεν φορτώθηκαν όλες οι καταχωρήσεις. Με μισές, τα σύνολα δεν θα ήταν αληθινά."/>
-      ) : (() => {
+      {moneyGap ? null : (() => {
         const net = netYear;   // μόνο για το σκέλος με έσοδα· τα μέρη του είναι τα πλακίδια
         // ΜΙΑ ΖΩΝΗ ΑΡΙΘΜΩΝ, ΟΧΙ ΔΥΟ. Πιο πάνω υπήρχε δεύτερο πλέγμα «Η εικόνα
         // σήμερα» με «Μηνιαίο ενοίκιο», «Δαπάνες ως σήμερα» και τις δύο
