@@ -94,20 +94,24 @@ const clean = map => {
   return { top: `rgb(${col.map(Math.round).join(',')})`, text: document.body.innerText };
 };
 
-// A sheet sits on clean content: no blur and no dimming behind it.
+// A sheet sits on clean content: no blur and no dimming behind it. A centred
+// dialog keeps a light tint, or the page title shows through under its edge.
 const flatSheet = () => {
+  const d = document.querySelector('[role="dialog"]');
+  let box = d;
+  while (box && box.getBoundingClientRect().height >= innerHeight - 1 && box.firstElementChild) box = box.firstElementChild;
+  const centred = !!box && box.getBoundingClientRect().bottom < innerHeight - 2;
   for (const el of document.querySelectorAll('body *')) {
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
     if (cs.position === 'fixed' && r.width >= innerWidth - 1 && r.height >= innerHeight - 1) {
-      el.style.background = 'transparent';
+      el.style.background = centred ? 'rgba(15,27,46,.16)' : 'transparent';
       el.style.backdropFilter = 'none';
       el.style.webkitBackdropFilter = 'none';
     }
     if (/blur/.test(cs.filter)) el.style.filter = 'none';
   }
-  const d = document.querySelector('[role="dialog"]');
-  if (d) d.style.boxShadow = '0 -10px 40px rgba(15,27,46,.14), 0 -1px 0 rgba(15,27,46,.06)';
+  if (d && !centred) d.style.boxShadow = '0 -10px 40px rgba(15,27,46,.14), 0 -1px 0 rgba(15,27,46,.06)';
 };
 
 const PHONE_VW = 330;

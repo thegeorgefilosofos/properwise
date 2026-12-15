@@ -20,24 +20,26 @@ and the accountant gets a year that is ready to file.
 
 </div>
 
-> **Private repository.** Proprietary code and infrastructure for a production
-> service that holds customer data. The public face of the product is
-> [properwise.gr](https://properwise.gr).
+> **Source-available, not open source.** This code is proprietary and published
+> for reading only. All rights are reserved and no licence is granted to use,
+> copy, modify or distribute it. The production service, which holds customer
+> data, runs at [properwise.gr](https://properwise.gr). Report vulnerabilities
+> privately, as described in [`SECURITY.md`](SECURITY.md).
 
 ## The problem
 
-A Greek landlord with one flat deals with the same state systems as a small
-business. Every lease is declared to ΑΑΔΕ, the tax authority, and repeated on
-form Ε2 with the yearly return. ΕΝΦΙΑ, the property tax, arrives as an act in
+A Greek landlord with a single flat deals with the same state systems as a
+small business. Every lease is declared to ΑΑΔΕ, the tax authority, and
+repeated on form Ε2 with the yearly return. ΕΝΦΙΑ, the property tax, arrives as an act in
 myAADE and is paid in instalments. Short stays need a registry number and their
 own declarations. Utility bills, repair receipts, common charges and platform
 payouts pile up in email, on paper and in photos on a phone.
 
 When tax season opens, the accountant asks for all of it, sorted, and works out
-the tax from whatever arrives.
+the tax from whatever turns up.
 
-PROPERWISE turns each document into a record the moment it arrives, keeps the
-deadlines in one calendar, and gives the accountant a direct view of the year.
+PROPERWISE turns each document into a record the moment it arrives, keeps every
+deadline in one calendar and gives the accountant a direct view of the year.
 
 ## What it does
 
@@ -45,22 +47,22 @@ deadlines in one calendar, and gives the accountant a direct view of the year.
 
 <img src="docs/readme/scan.png" alt="Left: a scanned electricity bill with property, document type and folder already chosen. Right: the expenses screen it feeds" width="880">
 
-A photo or PDF of any bill, receipt, lease or tax document is read by the model
+A photo or PDF of a bill, receipt, lease or tax document is read by the model
 and turned into a draft: provider, period, amount, due date, property and
-folder. The owner checks it and taps once. The same record updates bills,
-expenses, the calendar and the property folder. Professionals' receipts get
-their expense category from the work described on them
+folder. The owner checks it and confirms with one tap. The same record updates
+bills, expenses, the calendar and the property folder. Professionals' receipts
+get their expense category from the work described on them
 (`lib/billing/scanPrompt.ts`).
 
 ### Tax and deadlines that come to you
 
 <img src="docs/readme/tax.png" alt="Left: the owner's overview listing what is due next, in days. Right: the accounting tab showing how much of the tax return is already prepared" width="880">
 
-Rental income tax, ΕΝΦΙΑ and its instalments, the short-stay registry and the
-owner's other deadlines, month by month, pushed to the calendar and the phone.
-The accounting tab says how much of the return is already covered by the
-owner's own data and what is still missing. Every figure comes from the same
-calculators as the public tools (`lib/tax/`, `lib/facts/`).
+Rental income tax, ΕΝΦΙΑ and its instalments, the short-stay registry and every
+other deadline the owner has, month by month, in the calendar and as phone
+notifications. The accounting tab says how much of the return is already
+covered by the owner's own data and what is still missing. Every figure comes
+from the same calculators as the public tools (`lib/tax/`, `lib/facts/`).
 
 ### Rent and tenants
 
@@ -96,11 +98,11 @@ yesterday, and can revoke access at any time
 
 ### And more
 
-Noa, an assistant that answers from the owner's own numbers in Greek, by text
-or voice, and opens the screen that does the job; answers are scored against a
-fixed question set (`npm run noa:eval`). Tariff comparison with the date prices
-were checked, mortgage tracking, iCal sync with short-stay platforms, a
-portfolio view for managers, co-owner splits and Excel export everywhere.
+Noa, an assistant that answers in Greek from the owner's own numbers, by text
+or voice, and opens the screen that does the job; its answers are scored
+against a fixed question set (`npm run noa:eval`). Tariff comparison that shows
+when each price was last checked, mortgage tracking, iCal sync with short-stay
+platforms, a portfolio view for managers, co-owner splits and Excel export.
 Public calculators for ΕΝΦΙΑ, rental tax, rent adjustment, purchase costs and
 yield run the same engine as the app and cite their sources. The public site is
 bilingual, Greek first and English under `/en`; the app itself is Greek.
@@ -119,7 +121,7 @@ where the rule is enforced.
 | **Layout on real engines** | Browser scanners over a matrix of phones, tablets and desktops, in Chromium and in WebKit, dark and light: horizontal scroll, overlaps, tap targets, alignment, label heights, number columns, keyboard reach, accessibility. |
 | **The database, executed** | `npm run db:replay` builds every migration on a real Postgres, replays the app's own writes as an authenticated user (`scripts/db/write-flows.ts`) and probes Row-Level Security by asking, as tenant A, for tenant B's rows (`scripts/db/rls-probe.sql`). |
 | **One source per number** | Each figure is computed once in `lib/facts/` and shown everywhere with the same label ([`docs/facts.md`](docs/facts.md)). Tax, ΕΝΦΙΑ and price figures come from `lib/tax/` and `lib/billing/`; a number typed by hand in copy is a guard failure. |
-| **Production, watched** | Scheduled checks for tax-data validity, ΑΑΔΕ form editions, the ΕΛΣΤΑΤ index, price freshness, a daily security sweep, a weekly quality pass and a watchdog on the nightly backup. |
+| **Production, watched** | Scheduled checks for tax-data validity, ΑΑΔΕ form editions, the ΕΛΣΤΑΤ index and price freshness; a scan of official sources for rule changes; a daily security sweep, a weekly quality pass, a monthly restore drill and a watchdog on the nightly backup. |
 
 `npm run guards` and `npm test` print the current number of guards and suites.
 This README states none on purpose: counts written here went stale, and
@@ -152,7 +154,7 @@ flowchart TB
 - **Stack.** Next.js (App Router) and TypeScript on Vercel; Supabase for
   Postgres, storage, auth and Deno edge functions, with pg_cron for schedules;
   the Anthropic API for reading documents and for Noa; Resend for email;
-  Sentry for errors and uptime.
+  Sentry for error reports, sent without an SDK.
 - **Two trust boundaries.** The browser reaches Postgres only with the public key
   and the user's session, so Row-Level Security decides every read and write.
   Privileged work runs in edge functions and in the few server routes RLS
@@ -232,11 +234,12 @@ The main groups in `package.json`:
 |---|---|---|
 | `ci.yml` | every pull request to `main` | Secret scan, dependency audit, lint ratchet, typecheck (app and Deno), guards and their mutations, db-replay, tests, production build, bundle secret scan, then the browser suites. One gate job must be green. |
 | `supabase-deploy.yml` | push touching migrations, functions or their config | Migrations and edge functions: `claude/**` to staging, `main` to production, with a failure alert. |
-| `db-backup.yml` · `backup-watchdog.yml` | daily | Logical dump to a private artifact; a later job raises an alert when the latest one is missing. |
+| `db-backup.yml` · `backup-watchdog.yml` | daily | Encrypted database dump, and periodically the users' files, to a private storage bucket; a later job raises an alert when the latest one is missing. |
 | `backup-restore-drill.yml` | monthly, or by hand | Downloads the latest sealed backup, checks each part against its manifest, decrypts it, restores it into a throwaway Postgres inside the runner and compares the row counts of the key tables with the dump. |
 | `security-daily.yml` · `weekly-quality.yml` | scheduled | Security sweep and a production quality pass. |
 | `health.yml` | push to `main` | Production health right after a release; between releases the `health-check` edge function runs from pg_cron. |
 | `validity.yml` · `aade-editions.yml` · `elstat-cpi.yml` · `price-freshness.yml` | scheduled | Tax-data validity, ΑΑΔΕ form editions, the rent index, tariff prices. |
+| `research.yml` | scheduled, per topic | Reads official sources (ΑΑΔΕ, ΦΕΚ, the finance ministry, ECB rates, utility tariffs) against the repository's registries. A confirmed change becomes an issue for a person; it never edits code. Runs within a monthly budget. |
 | `db-types.yml` | schema change on `main` | Opens a pull request with regenerated database types. |
 | `grok-gefyra.yml` | the `claude` label on an issue | Claude Code works the issue and opens a pull request, which goes through the same gate; a person merges. Without a key configured it stops at the first step. |
 
@@ -268,4 +271,4 @@ red. Dependabot keeps npm packages and Actions current through the same gate.
 
 ---
 
-<div align="center"><sub>© PROPERWISE. All rights reserved. Proprietary and confidential.</sub></div>
+<div align="center"><sub>© PROPERWISE. All rights reserved. Source-available; no licence granted.</sub></div>
