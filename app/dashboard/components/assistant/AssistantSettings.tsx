@@ -28,11 +28,11 @@ export function AssistantSettings({ draft, onSave, onCancel, onClearMemory, hasM
     <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: T.sp.lg }}>
       <div>
         <div style={{ ...TT.h2, fontSize: 'var(--fs-base)' }}>{N ? N.settingsTitle : settingsTitle()}</div>
-        <div style={{ ...TT.bodySm, marginTop: 4 }}>{E ? E.intro : 'Πώς θέλεις να δουλεύει μαζί σου. Αλλάζει όποτε θέλεις.'}</div>
+        <div style={{ ...TT.bodySm, marginTop: 4 }}>{E ? E.intro : 'Ρυθμίσεις της Νόας· αλλάζουν οποτεδήποτε.'}</div>
       </div>
 
       <div>
-        <div style={{ ...TT.label, fontSize: 'var(--fs-xs)', marginBottom: 4 }}>{E ? E.tone : 'Πώς θέλεις να σου μιλάει;'}</div>
+        <div style={{ ...TT.label, fontSize: 'var(--fs-xs)', marginBottom: 4 }}>{E ? E.tone : 'Προσφώνηση'}</div>
         <div style={{ ...TT.caption, marginBottom: 8 }}>{E ? E.toneHint : 'Στον ενικό για πιο φιλική κουβέντα ή στον πληθυντικό για πιο επίσημο ύφος.'}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {ADDRESS_OPTIONS.map((a, ai) => {
@@ -64,7 +64,7 @@ export function AssistantSettings({ draft, onSave, onCancel, onClearMemory, hasM
         {memory && facts.length > 0 && (
           <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '11px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-              <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-secondary)' }}>{E ? E.facts : 'Τι θυμάται για σένα'}</div>
+              <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-secondary)' }}>{E ? E.facts : 'Τι θυμάται'}</div>
               <span style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 600 }}><LinkBtn tone="quiet" onClick={onForgetAllFacts}>{E ? E.forgetAll : 'Ξέχασέ τα όλα'}</LinkBtn></span>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

@@ -498,7 +498,7 @@ const commit = (doc: Partial<ScannedDoc>, extra: Partial<CommitInput> = {}) =>
     const scan = read('DocumentScan.tsx'), archive = read('TabDocuments.tsx'), noa = read('assistant/useAssistantActions.ts');
     ok('APP-1: η σάρωση στέλνει τις απαντήσεις μαζί (όχι save(o.id) σκέτο)', scan.includes('save(withAnswer(answers, ask, o.id))') && !scan.includes('save(o.id)'));
     ok('APP-1: η σάρωση κρατά μία κάρτα κάθε φορά', scan.includes('openQuestion(r)'));
-    ok('APP-2: το Αρχείο ξεχωρίζει τη διπλοεγγραφή από την αποτυχία', archive.includes('openQuestion(r)') && archive.includes('Καταχώρησέ το ούτως ή άλλως'));
+    ok('APP-2: το Αρχείο ξεχωρίζει τη διπλοεγγραφή από την αποτυχία', archive.includes('openQuestion(r)') && archive.includes('Καταχώρηση ούτως ή άλλως'));
     ok('APP-2: η Νόα λέει ότι βρέθηκε παρόμοια δαπάνη και ρωτά', noa.includes('r.duplicate') && noa.includes('allowDuplicate: true'));
     ok('Νόα: οι απαντήσεις χτίζονται από το χαρτί που περιμένει', noa.includes('pendingAnswers(pending, choice, allowDuplicate)') && !/withAnswer\(answers, reconcile/.test(noa));
     ok('Νόα: η κάρτα δείχνει μόνο την ερώτηση του χαρτιού που περιμένει', read('PropertyAssistant.tsx').includes('pendingDoc?.ask === reconcile'));

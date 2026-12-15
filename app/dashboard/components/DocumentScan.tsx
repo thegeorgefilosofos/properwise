@@ -1169,7 +1169,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                         {/* size="lg" γιατί και τα δύο ήταν καρφωμένα στο T.h.lg. */}
                         <Btn variant="primary" size="lg" onClick={() => save(withAnswer(answers, 'duplicate'))} disabled={saving}>
-                          Καταχώρησέ το ούτως ή άλλως
+                          Καταχώρηση ούτως ή άλλως
                         </Btn>
                         <Btn variant="secondary" size="lg" onClick={() => { setDuplicate(''); setStep('upload'); }}>
                           Ακύρωση

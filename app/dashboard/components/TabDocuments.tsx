@@ -1572,7 +1572,7 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
           <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>{AR ? AR.haveYouAlreadyRecorded : 'Πιθανή διπλή καταχώρηση'}</div>
           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: 8 }}>{d.duplicate}</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Btn variant="primary" onClick={() => onAnswer('duplicate')}>{AR ? AR.recordItAnyway : 'Καταχώρησέ το ούτως ή άλλως'}</Btn>
+            <Btn variant="primary" onClick={() => onAnswer('duplicate')}>{AR ? AR.recordItAnyway : 'Καταχώρηση ούτως ή άλλως'}</Btn>
             <Btn variant="secondary" onClick={onArchiveOnly}>{AR ? AR.onlyInTheFile : 'Μόνο στον Φάκελο'}</Btn>
           </div>
         </div>

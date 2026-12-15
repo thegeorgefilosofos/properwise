@@ -55,7 +55,7 @@
     },
     "app/dashboard/components/TabDocuments.tsx": {
       "primary": 7,
-      "words": 508
+      "words": 507
     },
     "app/dashboard/components/TabFinances.tsx": {
       "primary": 1,
@@ -67,7 +67,7 @@
     },
     "app/dashboard/components/TabLoan.tsx": {
       "primary": 1,
-      "words": 227
+      "words": 224
     },
     "app/dashboard/components/TabLoanCalculator.tsx": {
       "primary": 1,
@@ -75,7 +75,7 @@
     },
     "app/dashboard/components/TabLoanData.tsx": {
       "primary": 0,
-      "words": 2071
+      "words": 2069
     },
     "app/dashboard/components/TabPlan.tsx": {
       "primary": 0,
