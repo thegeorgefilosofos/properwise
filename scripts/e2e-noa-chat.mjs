@@ -38,21 +38,26 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 
 // Η συνομιλία-δείγμα: ερώτηση, απάντηση με λίστα, έντονα, πίνακα και τρεις
 // πηγές (νόμος με σύνδεσμο, εγγραφή με φύλλο, ημερολόγιο).
+// Τα ποσά της συνομιλίας-δείγμα είναι επινοημένα για τον πάγκο (όχι φόρος ή
+// συντελεστής): δύο ακίνητα, ενοίκια, δαπάνες και καθαρά, με το σύνολο.
 const SAMPLE = [
-  { role: 'user', text: 'Τι πρέπει να προσέξω στον ΕΝΦΙΑ φέτος;' },
+  { role: 'user', text: 'Ποιο ακίνητο μου αφήνει περισσότερα φέτος;' },
   {
     role: 'assistant',
-    text: 'Ο ΕΝΦΙΑ σου βγαίνει από το **Ε9** του ακινήτου και πληρώνεται σε δόσεις.\n\n'
-      + '- Η εκκαθάριση εκδίδεται από την ΑΑΔΕ.\n- Οι δόσεις είναι μηνιαίες.\n- Για αλλαγές στο Ε9 μίλα με τον λογιστή σου.\n\n'
-      + '| Στοιχείο | Πού το βλέπεις |\n|---|---|\n| Δόσεις | Ημερολόγιο |\n| Ε9 | Λογιστική |\n\n'
-      + 'Επόμενο βήμα: άνοιξε το Ημερολόγιο για τις δόσεις.',
+    text: 'Το Κουκάκι σού αφήνει περισσότερα φέτος: **6.229,50€** καθαρά, έναντι 5.700,00€ για το Παγκράτι.\n\n'
+      + '| Ακίνητο | Ενοίκια | Δαπάνες | Καθαρά |\n|---|---|---|---|\n'
+      + '| Κουκάκι | 7.440,00€ | 1.210,50€ | 6.229,50€ |\n'
+      + '| Παγκράτι | 6.000,00€ | 300,00€ | 5.700,00€ |\n'
+      + '| Σύνολο | 13.440,00€ | 1.510,50€ | 11.929,50€ |\n\n'
+      + 'Επόμενο βήμα: άνοιξε τη Σύγκριση για να δεις και τον φόρο ανά ακίνητο.',
     sources: [
-      { id: 'law:enfia-instalments', kind: 'law', label: 'Δόσεις ΕΝΦΙΑ', title: 'Δόσεις ΕΝΦΙΑ', href: 'https://www.aade.gr/polites/enfia' },
-      { id: 'e9:p1', kind: 'record', label: 'Ε9 · Ακίνητο 2', title: 'Ε9 · Ακίνητο 2', fields: [{ label: 'Εμβαδόν', value: '85 τ.μ.' }], open: { tab: 'accounting', label: 'Άνοιγμα στη Λογιστική' } },
+      { id: 'renttax:2026', kind: 'record', label: 'Ενοίκια 2026', title: 'Εισόδημα από ενοίκια 2026', fields: [{ label: 'Ακίνητα', value: '2' }], open: { tab: 'accounting', label: 'Άνοιγμα στη Λογιστική' } },
+      { id: 'law:rental-brackets', kind: 'law', label: 'Κλίμακα φόρου ενοικίων', title: 'Κλίμακα φόρου εισοδήματος από ακίνητα', href: 'https://www.aade.gr/polites/eisodima' },
       { id: 'deadlines:a:b', kind: 'record', label: 'Φορολογικό ημερολόγιο' },
     ],
   },
 ]
+
 
 let pass = 0, fail = 0
 const ok = (n, c, d = '') => { if (c) pass++; else { fail++; console.error(`✗ ${n}${d ? `  (${d})` : ''}`) } }
@@ -86,6 +91,11 @@ try {
         const unnamed = [...p.querySelectorAll('button, a')].filter(b => b.offsetParent && !(b.getAttribute('aria-label') || b.textContent.trim()))
         const cites = [...p.querySelectorAll('.pa-src-n')].map(n => n.textContent)
         const law = p.querySelector('a.pa-src[data-kind="law"]')
+        const tds = [...p.querySelectorAll('.pa-md-table tbody td')]
+        const tableOk = tds.every(td => getComputedStyle(td).textAlign === 'right' && getComputedStyle(td).whiteSpace === 'nowrap')
+        const tbl = p.querySelector('.pa-md-table')
+        const tableFits = !tbl || tbl.getBoundingClientRect().right <= p.getBoundingClientRect().right
+        const totalBold = [...p.querySelectorAll('.pa-md-table tr[data-total] td')].every(td => Number(getComputedStyle(td).fontWeight) >= 600)
         const x = p.querySelector('.pa-head button[aria-label="Κλείσιμο"]')?.getBoundingClientRect()
         return {
           vw: innerWidth, vh: innerHeight, left: r.left, top: r.top, w: r.width, h: r.height,
@@ -96,7 +106,7 @@ try {
           textW: tr?.width ?? 0, textL: tr?.left ?? 0,
           unnamed: unnamed.length, cites, lawHref: law?.getAttribute('href') || '', lawTarget: law?.getAttribute('target') || '',
           orb: p.querySelectorAll('.noa-orb').length, hero: p.querySelectorAll('.pa-hero-orb .noa-orb').length, maxCol: COLUMN_MAX,
-          closeW: x?.width ?? 0, closeH: x?.height ?? 0,
+          closeW: x?.width ?? 0, closeH: x?.height ?? 0, tableOk, tableFits, totalBold, tds: tds.length,
           hMd: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--h-md')) || 0,
         }
       }, COLUMN_MAX)
@@ -117,6 +127,9 @@ try {
         ok(`${tag}: στήλη στο κέντρο`, Math.abs((m.textL + m.textW / 2) - m.vw / 2) < 40 || state === 'empty', `${m.textL}+${m.textW}`)
       }
       if (state === 'chat') {
+        ok(`${tag}: ποσά δεξιά χωρίς σπάσιμο`, m.tds > 0 && m.tableOk, String(m.tds))
+        ok(`${tag}: ο πίνακας χωράει στη στήλη`, m.tableFits)
+        ok(`${tag}: η γραμμή του συνόλου έντονη`, m.totalBold)
         ok(`${tag}: πηγές αριθμημένες 1, 2, 3`, m.cites.join(',') === '1,2,3', m.cites.join(','))
         ok(`${tag}: ο νόμος ανοίγει https σε νέα καρτέλα`, m.lawHref.startsWith('https://') && m.lawTarget === '_blank')
       }

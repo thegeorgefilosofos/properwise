@@ -872,7 +872,6 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
         .pa-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
         .pa-bubble{max-width:86%;padding:10px 14px;border-radius:18px 18px 6px 18px;background:var(--accent);color:var(--accent-text);font-family:'Inter',sans-serif;font-size:var(--fs-md);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
         .pa-answer{display:flex;flex-direction:column;gap:8px;width:100%}
-        .pa-answer-text strong{font-weight:700;font-variant-numeric:tabular-nums}
         .pa-src-row{display:flex;flex-wrap:wrap;gap:6px}
         .pa-src{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:2px 8px;border-radius:6px;border:1px solid var(--accent-border);background:var(--accent-soft);color:var(--accent);font-family:'Inter',sans-serif;font-size:var(--fs-sm);font-weight:600;line-height:1.3}
         .pa-src[data-kind="law"]{border-color:var(--border-default);background:var(--bg-elevated);color:var(--text-secondary)}
@@ -995,22 +994,33 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
         .pa-msg[data-role="user"]{align-items:flex-end}
         .pa-bubble{max-width:min(86%,560px);border-radius:18px;background:var(--bg-elevated);color:var(--text-primary);border:1px solid var(--border-subtle)}
         .pa-answer{gap:10px;min-width:0}
-        .pa-answer-text{display:flex;flex-direction:column;gap:10px;min-width:0;font-family:'Inter',sans-serif;font-size:var(--fs-md);line-height:1.65;color:var(--text-primary);overflow-wrap:anywhere}
-        .pa-answer-text p{margin:0;white-space:pre-wrap}
-        .pa-answer-text .pa-md-h{font-weight:600}
-        .pa-answer-text ul,.pa-answer-text ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px}
+        /* ── Η ΑΠΑΝΤΗΣΗ ΩΣ ΣΕΛΙΔΑ (16/12/2026) ─────────────────────────────
+           Κενά της κλίμακας: 12 ανάμεσα σε παράγραφο, λίστα και πίνακα, 4 ανάμεσα
+           στα σημεία. Παράγραφοι χωρίς ορφανές λέξεις, επικεφαλίδες ζυγισμένες.
+           Πίνακας: κεφαλίδα κανονικά γράμματα 600 σε σβησμένο τόνο, ίδιο γέμισμα
+           με τα κελιά, ποσά δεξιά με ισόπλατα ψηφία και χωρίς σπάσιμο, γραμμή
+           συνόλου έντονη· πλατύς πίνακας κυλά μέσα στο δικό του κουτί. */
+        .pa-answer-text{display:flex;flex-direction:column;gap:12px;min-width:0;font-family:'Inter',sans-serif;font-size:var(--fs-md);line-height:1.6;color:var(--text-primary);overflow-wrap:break-word}
+        .pa-answer-text p{margin:0;white-space:pre-wrap;text-wrap:pretty}
+        .pa-answer-text .pa-md-h{font-size:var(--fs-md);font-weight:600;line-height:1.4;text-wrap:balance;margin-top:4px}
+        .pa-answer-text ul,.pa-answer-text ol{margin:0;padding-left:1.25em;display:flex;flex-direction:column;gap:4px}
+        .pa-answer-text li{padding-left:2px;text-wrap:pretty}
         .pa-answer-text li::marker{color:var(--text-tertiary)}
-        .pa-md-table{max-width:100%;overflow-x:auto;border:1px solid var(--border-subtle);border-radius:10px}
-        .pa-md-table table{width:100%;border-collapse:collapse;font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
-        .pa-md-table th,.pa-md-table td{padding:8px 12px;text-align:left;border-top:1px solid var(--border-subtle)}
-        .pa-md-table thead th{border-top:none;font-weight:600;color:var(--text-secondary);background:var(--bg-elevated)}
+        .pa-answer-text strong{font-weight:600;font-variant-numeric:tabular-nums}
+        .pa-md-table{max-width:100%;overflow-x:auto;border:1px solid var(--border-subtle);border-radius:12px;-webkit-overflow-scrolling:touch}
+        .pa-md-table table{width:100%;border-collapse:collapse;font-size:var(--fs-sm);line-height:1.4}
+        .pa-md-table th,.pa-md-table td{height:40px;padding:8px 12px;text-align:left;vertical-align:middle;border-top:1px solid var(--border-subtle);font-weight:400}
+        .pa-md-table thead th{border-top:none;font-weight:600;color:var(--text-secondary);background:var(--bg-elevated);text-transform:none;letter-spacing:0;white-space:nowrap}
+        .pa-md-table tbody th{color:var(--text-primary)}
+        .pa-md-table [data-align="right"]{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+        .pa-md-table tr[data-total] th,.pa-md-table tr[data-total] td{font-weight:600;background:var(--bg-elevated)}
         .pa-answer-tools{display:flex;gap:2px;margin-left:-8px}
         .pa-tool{width:32px;height:32px;display:grid;place-items:center;border:none;border-radius:8px;background:transparent;color:var(--text-tertiary);cursor:pointer}
         .pa-tool:hover{background:var(--bg-hover);color:var(--text-primary)}
         .pa-tool:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
         .pa-thinking{display:flex;align-items:center;gap:10px;font-family:'Inter',sans-serif;font-size:var(--fs-sm);color:var(--text-tertiary)}
         /* Οι πηγές: μικρές αριθμημένες ετικέτες, ουδέτερες, σε μία σειρά που αναδιπλώνεται. */
-        .pa-src-row{list-style:none;margin:0;padding:0;max-width:100%}
+        .pa-src-row{list-style:none;margin:0;padding:0;max-width:100%;align-items:center;gap:6px}
         .pa-src-row li{display:flex;max-width:100%;min-width:0}
         .pa-src,.pa-src[data-kind="law"]{max-width:100%;min-width:0;gap:6px;min-height:28px;padding:3px 10px 3px 4px;border-radius:999px;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--text-secondary);font-weight:500;text-decoration:none}
         a.pa-src,button.pa-src{cursor:pointer}

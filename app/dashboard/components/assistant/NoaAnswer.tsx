@@ -22,8 +22,14 @@ export function NoaAnswerText({ text }: { text: string }) {
         return (
           <div key={i} className="pa-md-table">
             <table>
-              <thead><tr>{b.head.map((h, k) => <th key={k} scope="col"><Inline text={h} /></th>)}</tr></thead>
-              <tbody>{b.rows.map((r, k) => <tr key={k}>{r.map((c, n) => <td key={n}><Inline text={c} /></td>)}</tr>)}</tbody>
+              <thead><tr>{b.head.map((h, k) => <th key={k} scope="col" data-align={b.align[k]}><Inline text={h} /></th>)}</tr></thead>
+              <tbody>{b.rows.map((r, k) => (
+                <tr key={k} data-total={b.total[k] ? '' : undefined}>
+                  {b.head.map((_, n) => n === 0
+                    ? <th key={n} scope="row" data-align={b.align[n]}><Inline text={r[n] ?? ''} /></th>
+                    : <td key={n} data-align={b.align[n]}><Inline text={r[n] ?? ''} /></td>)}
+                </tr>
+              ))}</tbody>
             </table>
           </div>
         )
