@@ -548,6 +548,8 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
   /** Διαφέρει η επιλογή από ό,τι τρέχει; Μόνο τότε υπάρχει κάτι να πατηθεί. */
   const moves = running && (target !== current || cycle !== paidCycle);
   const goingDown = moves && PLAN_ORDER.indexOf(target) < PLAN_ORDER.indexOf(current);
+  /** Τιμή και κύκλος μόνο όταν οδηγούν σε κάτι: συνδρομή που τρέχει ή ανοιχτό ταμείο. */
+  const showPrice = running || hasCustomer || live === true;
 
   // ── Ο ΚΩΔΙΚΟΣ ΔΟΚΙΜΑΣΤΗ ──────────────────────────────────────────────
   const [codeOpen, setCodeOpen] = useState(false);
@@ -724,6 +726,11 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           της ίδιας απόφασης με διαφορετική δεξιά άκρη. Κάτω από 560 κάθε σειρά
           πακέτων γεμίζει το πλάτος και ο διακόπτης το ίδιο (`.bill-plans`,
           `.bill-cycle` στο globals.css). */}
+      {/* ΧΩΡΙΣ ΤΑΜΕΙΟ ΚΑΙ ΧΩΡΙΣ ΣΥΝΔΡΟΜΗ, ΚΑΝΕΝΑΣ ΔΕΥΤΕΡΟΣ ΤΙΜΟΚΑΤΑΛΟΓΟΣ (16/12/2026).
+          Η σύγκριση από πάνω δείχνει ήδη τιμές και κύκλο. Εδώ ξαναέβγαινε
+          διακόπτης και τιμή που δεν οδηγούσαν πουθενά, αφού δεν υπάρχει
+          κουμπί πληρωμής: μένει μόνο η πρόταση των Ορων από κάτω. */}
+      {showPrice && <>
       <div className="bill-cycle">
         <SegmentControl value={cycle} onChange={v => setCycle(v as BillingCycle)} ariaLabel={S ? S.cycle : 'Κύκλος χρέωσης'}
           options={[{ value: 'monthly', label: S ? S.monthly : 'Μηνιαία' }, { value: 'annual', label: S ? S.annual : 'Ετήσια' }]} />
@@ -745,6 +752,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           {running ? (S ? S.perMonth : 'Ανά μήνα') : (S ? S.aMonth : 'τον μήνα')}{determineVat(d).treatment === 'domestic' ? (S ? S.withVat : ', με ΦΠΑ') : ''}{cycle === 'annual' ? (S ? fillWords(S.billedAnnually, { price: fe(plan.priceAnnual) }) : `, με ετήσια χρέωση ${fe(plan.priceAnnual)}`) : ''}
         </div>
       </div>
+      </>}
 
       {/* ΤΟ ΤΑΜΕΙΟ ΜΟΝΟ ΟΤΑΝ ΔΕΝ ΤΡΕΧΕΙ ΣΥΝΔΡΟΜΗ. Η αλλαγή πακέτου σε ενεργή
           συνδρομή γίνεται από την πύλη, που την τροποποιεί· το ταμείο θα

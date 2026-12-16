@@ -220,6 +220,14 @@ return { MATRIX, COMMON, DISTINCT, LIMITS, FEATURES };
 const TABLES: Record<Locale, ReturnType<typeof tablesFor>> = { el: tablesFor('el'), en: tablesFor('en') };
 
 /**
+ * Οι γραμμές του πίνακα που ΞΕΧΩΡΙΖΟΥΝ τα πακέτα που δίνονται, με τη σειρά του
+ * πίνακα. Τις διαβάζει η σύγκριση μέσα στην εφαρμογή (PlanComparison): οι ίδιες
+ * γραμμές με το /paketa, χωρίς όσες είναι ίδιες σε όλα τα πακέτα της σύγκρισης.
+ */
+export const distinctRows = (plans: readonly ComparedPlan[], locale: Locale = 'el'): { label: string; values: Record<ComparedPlan, CellValue> }[] =>
+  TABLES[locale].MATRIX.filter(row => plans.some(p => row.values[p] !== row.values[plans[0]]));
+
+/**
  * «5 · χωρίς όριο με Νόα» σε δύο γραμμές: το δωρεάν πάνω, η Νόα από κάτω σε
  * δεύτερο τόνο. Σε μία γραμμή η τιμή έτρωγε το πλάτος και η ετικέτα δίπλα της
  * έσπαγε σε τρεις σειρές («Σάρωση / εγγράφων τον / μήνα»).

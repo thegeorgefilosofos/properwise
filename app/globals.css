@@ -7527,11 +7527,11 @@ tr.po-row-more { display: none; }
 @supports (grid-template-rows: subgrid) {
   @media (min-width: 600px) and (max-width: 1023px) {
     .plan-cmp-cards .plan-card-plan {
-      display: grid; grid-template-rows: subgrid; row-gap: 0;
+      display: flex; flex-direction: column;
       grid-row: span calc(var(--plan-limits, 5) + 4);
     }
     .plan-card-plan .plan-card-limits {
-      display: grid; grid-template-rows: subgrid; row-gap: 0;
+      display: flex; flex-direction: column;
       grid-row: span var(--plan-limits, 5);
     }
   }
@@ -7628,6 +7628,35 @@ tr.po-row-more { display: none; }
    σπάει μόνο η ετικέτα αριστερά, σε κενό λέξης. */
 .plan-card-num, .plan-card-alt { white-space: nowrap; }
 .plan-card-no { color: var(--text-tertiary); font-weight: 500; }
+
+/* ═══ ΠΑΚΕΤΑ ΜΕΣΑ ΣΤΗΝ ΕΦΑΡΜΟΓΗ (PlanComparison.tsx) ══════════════════════
+   Τρεις στήλες από τα 600 του δοχείου και πάνω, μία από κάτω. Κάθε στήλη
+   απλώνεται σε όλες τις σειρές του πλέγματος (`--pk-span` στο στοιχείο)
+   και τις μοιράζεται με subgrid: όνομα, ταγκλάιν, τιμή, κουμπί και κάθε
+   γραμμή δυνατότητας στέκονται στο ίδιο ύψος στις τρεις στήλες, όσο κι αν
+   τυλίξει μία από αυτές. Το προτεινόμενο ξεχωρίζει με βάθος, όχι με χρώμα:
+   το μπλε μένει μόνο στο ένα κύριο κουμπί. Στη μία στήλη το προτεινόμενο
+   έρχεται πρώτο και κάθε πακέτο λέει μόνο ό,τι περιλαμβάνει. */
+.pk-cycle { display: inline-flex; align-items: center; gap: var(--ds-s1); flex-wrap: wrap; }
+.pk-wrap { container-type: inline-size; }
+.pk-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-s2); }
+.pk-col {
+  display: flex; flex-direction: column;
+  padding: var(--ds-s3) var(--ds-s3) var(--ds-s1); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius); background: var(--bg-surface); min-width: 0;
+}
+.pk-col[data-pop] { order: -1; background: var(--surface-hero); border-color: var(--border-strong); box-shadow: var(--highlight-inset), var(--elev-2); }
+.pk-col[data-current] { border-color: var(--border-strong); }
+.pk-name { display: flex; align-items: center; align-content: flex-start; align-self: start; justify-content: space-between; gap: var(--ds-s1); flex-wrap: wrap; padding-bottom: 4px; }
+.pk-row { display: flex; }
+.pk-row[data-off] { display: none; }
+.pk-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-s1) var(--ds-s2); flex-wrap: wrap; margin-top: var(--ds-s2); }
+@container (min-width: 600px) {
+  .pk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 0; }
+  .pk-col { display: grid; grid-row: span var(--pk-span, 1); grid-template-rows: subgrid; row-gap: 0; }
+  .pk-col[data-pop] { order: 0; }
+  .pk-row[data-off] { display: flex; }
+}
 
 /* ═══ ΣΥΝΔΡΟΜΗ: ΠΑΚΕΤΑ ΚΑΙ ΚΥΚΛΟΣ ΧΡΕΩΣΗΣ ΜΕ ΙΔΙΑ ΔΕΞΙΑ ΑΚΡΗ ═════════════════
    Στην οθόνη Συνδρομής (Billing.tsx) τα πακέτα αναδιπλώνονται σε σειρές και

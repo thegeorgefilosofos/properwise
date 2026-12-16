@@ -100,6 +100,7 @@ import TabClients from '@/app/dashboard/components/TabClients';
 import TabDocuments from '@/app/dashboard/components/TabDocuments';
 import TabReferral from '@/app/dashboard/components/TabReferral';
 import Billing from '@/app/dashboard/components/Billing';
+import { PaketaScene } from './paketa';
 import ReportBranding from '@/app/dashboard/components/ReportBranding';
 import { OverviewTab } from '@/app/dashboard/components/OverviewTab';
 // Η ΝΟΑ ΠΑΝΩ ΑΠΟ ΚΑΘΕ ΣΚΗΝΗ, ΟΤΑΝ ΖΗΤΗΘΕΙ. Το πλωτό κουμπί ζει σε κάθε καρτέλα
@@ -686,6 +687,8 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // διάταξης ή από έλεγχο προσβασιμότητας: ζουν πίσω από λογαριασμό, οπότε ούτε
   // ο πάγκος ούτε οι δημόσιες σελίδες τις έβλεπαν. Ο χρήστης τις είδε.
   billing: () => <Billing userId="u1" />,
+  // Λογαριασμός → Πακέτο → Διαχείριση (scripts/perf-bench/paketa.tsx). Για στιγμιότυπα, όχι στο scenes.mjs.
+  paketa: () => <PaketaScene params={params} />,
   branding: () => <ReportBranding userId="u1" plan="agency" onUpgrade={() => {}} />,
   referral: () => <TabReferral userId="u1" plan="solo" profileType="individual" />,
   referralPro: () => <TabReferral userId="u1" plan="agency" profileType="professional" />,
