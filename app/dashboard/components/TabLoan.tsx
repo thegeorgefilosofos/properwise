@@ -352,7 +352,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                         ιστότοπος δεν είναι δελτίο της. */}
                     <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',marginTop: 4,fontFamily: T.font.sans}}>
                       {isOfficialSource(bank.id, bank.source_url)
-                        ? <><a href={bank.source_url} target="_blank" rel="noreferrer" style={{color:'var(--accent)',textDecoration:'none',fontWeight:500}}>{LN ? LN.theBankSRate : 'Δελτίο επιτοκίων της τράπεζας'}</a>{bank.source_doc_date ? (LN ? LN.valid(grDate(bank.source_doc_date)) : ` · ισχύς ${grDate(bank.source_doc_date)}`) : (LN ? LN.noSheetDate : ' · χωρίς ημερομηνία δελτίου')}</>
+                        ? <><a href={bank.source_url} target="_blank" rel="noreferrer" style={{color:'var(--text-secondary)',textDecoration:'underline',textUnderlineOffset:3,textDecorationColor:'var(--border-default)',fontWeight:500}}>{LN ? LN.theBankSRate : 'Δελτίο επιτοκίων της τράπεζας'}</a>{bank.source_doc_date ? (LN ? LN.valid(grDate(bank.source_doc_date)) : ` · ισχύς ${grDate(bank.source_doc_date)}`) : (LN ? LN.noSheetDate : ' · χωρίς ημερομηνία δελτίου')}</>
                         : (LN ? LN.noOfficialRateSheet : 'Δεν βρέθηκε επίσημο δελτίο επιτοκίων')}
                     </p>
                   </div>
@@ -453,7 +453,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                   τροφοδοσία (lib/loans/rateFeed) απορρίπτει ρητά τέτοιους
                   ιστότοπους. Κάθε όνομα οδηγεί στο δελτίο από το οποίο διαβάστηκε. */}
               {LN ? LN.theLowestFromRates : 'Χαμηλότερα («από») επιτόκια ανά διάρκεια. '}{LN ? LN.ratesDisclaimer : RATES_DISCLAIMER}{LN ? LN.confirmed : ' Επιβεβαιωμένα '}{banksUpdStr}{LN ? LN.sourceTheBanksRate : '. Πηγή: τα δελτία επιτοκίων των τραπεζών'}{sheetBanks.length>0 && <>{' ('}{sheetBanks.map((b,i)=>(
-                <span key={b.id||b.name}>{i>0?', ':''}<a href={b.source_url} target="_blank" rel="noreferrer" style={{color:'var(--accent)',textDecoration:'none',fontWeight:500}}>{b.name}</a></span>
+                <span key={b.id||b.name}>{i>0?', ':''}<a href={b.source_url} target="_blank" rel="noreferrer" style={{color:'var(--text-secondary)',textDecoration:'underline',textUnderlineOffset:3,textDecorationColor:'var(--border-default)',fontWeight:500}}>{b.name}</a></span>
               ))}{')'}</>}.
               {noSheetBanks.length>0 && <>{LN ? LN.noOfficialRateSheet2 : ' Χωρίς επίσημο δελτίο: '}{noSheetBanks.map(b=>b.name).join(', ')}.</>}
             </p>

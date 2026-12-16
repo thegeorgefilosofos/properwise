@@ -5,10 +5,10 @@
 import { useAppEn } from '@/lib/i18n/appEn'
 import { useState, useEffect, useRef, useMemo, useId } from 'react'
 import { createPortal } from 'react-dom'
-import { T, Btn, Modal, fe, localDay, pressable } from '@/components/Theme'
+import { T, Btn, Modal, fe, localDay } from '@/components/Theme'
 import { fixedCols } from '@/components/tokens'
 import { AlertTriangle, FileText, Zap, ChevronDown, Clock, Info, CalendarPlus } from 'lucide-react'
-import { DatePicker, CustomSelect, NumberInput } from '../UIComponents'
+import { DatePicker, CustomSelect, NumberInput, Toggle } from '../UIComponents'
 import { holidayName, isWeekend } from '@/lib/calendar/greekHolidays'
 import { parseQuickAdd } from '@/lib/calendar/quickAdd'
 import { buildInviteICS, inviteMailto, inviteWhatsApp, inviteViber, canInvite } from '@/lib/calendar/invite'
@@ -226,10 +226,10 @@ export function EventModal({ form, setForm, onSave, onClose, editing, saving, co
         {/* Επανάληψη */}
         <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'12px 14px' }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-            <span id={fid('recurring')} style={{ fontFamily: T.font.sans, fontSize:14, fontWeight:500, color:'var(--text-primary)' }}>{C ? C.card.recurring : 'Επαναλαμβανόμενο'}</span>
-            <div {...pressable(()=>setForm(f=>({...f,recurring:!f.recurring})))} role="switch" aria-checked={form.recurring} aria-labelledby={fid('recurring')} style={{ width:46, height:28, borderRadius: T.radius.card, background:form.recurring?'var(--accent)':'var(--border-default)', position:'relative', transition: 'background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s, opacity 0.2s', cursor:'pointer', flexShrink:0 }}>
-              <span style={{ position:'absolute', top:2, left:form.recurring?'calc(100% - 26px)':2, width:24, height:24, borderRadius: T.radius.pill, background:'var(--bg-surface)', transition: 'background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s, opacity 0.2s', boxShadow:'var(--elev-1)' }}/>
-            </div>
+            <span style={{ fontFamily: T.font.sans, fontSize:14, fontWeight:500, color:'var(--text-primary)' }}>{C ? C.card.recurring : 'Επαναλαμβανόμενο'}</span>
+            {/* Ο ΚΟΙΝΟΣ ΔΙΑΚΟΠΤΗΣ. Εδώ ζούσε δεύτερος, γραμμένος με το χέρι: 46×28,
+                γκρι ράγα και λευκός δείκτης με σκιά, στόχος αφής 28. */}
+            <Toggle on={form.recurring} onChange={v=>setForm(f=>({...f,recurring:v}))} ariaLabel={C ? C.card.recurring : 'Επαναλαμβανόμενο'}/>
           </div>
           {form.recurring&&(
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginTop:12 }}>

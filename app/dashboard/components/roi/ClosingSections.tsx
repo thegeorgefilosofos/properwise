@@ -18,7 +18,7 @@ import { InfoHint } from '../InfoHint';
 import { rentalBracketsForYear } from '@/lib/billing/greekTax';
 import { bracketsSentence, taxLimitAsOf } from '@/lib/facts/taxLimits';
 import { useAsOfLine } from '../AppAsOfNote';
-import { SANS, card, Section, TermInfo, LeverCard, Toggle, type SetState } from './Bits';
+import { SANS, card, Section, TermInfo, LeverCard, Toggle, SOURCE_LINK, type SetState } from './Bits';
 import { useAppEn } from '@/lib/i18n/appEn';
 
 /* ═══ Η ΦΟΡΟΛΟΓΙΑ ΕΙΝΑΙ ΕΞΗΓΗΣΗ, ΟΧΙ ΠΡΟΫΠΟΘΕΣΗ ══════════════════════
@@ -182,7 +182,7 @@ export function SourcesCard() {
                 δηλαδή τέσσερις στόχοι αφής στο 39% του ορίου των 44. Η
                 κλάση δίνει το ύψος ΜΟΝΟ στο δάχτυλο· στο ποντίκι η γραμμή
                 μένει όσο ήταν. */}
-            {MARKET_SOURCES.map(s => <a lang={RO ? 'el' : undefined} key={s.href} href={s.href} target="_blank" rel="noreferrer" className="tap-link" style={{ fontSize: 'var(--fs-xs)', color: 'var(--accent)', textDecoration: 'none', fontFamily: SANS }}>{s.label}</a>)}
+            {MARKET_SOURCES.map(s => <a lang={RO ? 'el' : undefined} key={s.href} href={s.href} target="_blank" rel="noreferrer" className="tap-link" style={SOURCE_LINK}>{s.label}</a>)}
           </div>
         </div>
       </div>

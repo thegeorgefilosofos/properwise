@@ -273,7 +273,7 @@ export function TableLens({
             και ασφάλειες, που η ΑΑΔΕ δεν ορίζει. */}
         <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',lineHeight:1.6,fontFamily: T.font.sans}}>
           {LN ? LN.transferTaxAsSet : 'Ο φόρος μεταβίβασης κατά την'}{' '}
-          <a href={AADE_HOME} target="_blank" rel="noreferrer" title={LN ? LN.aadeIndependentAuthorityFor : 'ΑΑΔΕ: Ανεξάρτητη Αρχή Δημοσίων Εσόδων'} style={{color:'var(--accent)',textDecoration:'none',fontWeight:500}}>{LN ? LN.aade : 'ΑΑΔΕ'}</a>
+          <a href={AADE_HOME} target="_blank" rel="noreferrer" title={LN ? LN.aadeIndependentAuthorityFor : 'ΑΑΔΕ: Ανεξάρτητη Αρχή Δημοσίων Εσόδων'} style={{color:'var(--text-secondary)',textDecoration:'underline',textUnderlineOffset:3,textDecorationColor:'var(--border-default)',fontWeight:500}}>{LN ? LN.aade : 'ΑΑΔΕ'}</a>
           {LN ? LN.theLandRegistryFees : ', τα τέλη Κτηματολογίου κατά την απόφαση 2/2026. Συμβολαιογραφικά, δικηγόρος, υποθήκη και ασφάλειες είναι εκτιμήσεις χωρίς επίσημη πηγή: τα ακριβή ποσά τα δίνουν ο συμβολαιογράφος και η τράπεζα.'}</p>
       </div>
     </>

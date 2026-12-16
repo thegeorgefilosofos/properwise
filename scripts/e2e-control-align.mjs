@@ -90,9 +90,50 @@ const swept = await sweep(browser, {
   visit: (page) => page.evaluate(probe),
   onError: (err) => [{ πού: 'δεν φόρτωσε', κείμενο: String(err).slice(0, 60), ύψη: [], κορυφές: [] }],
 })
+// ═══ ΚΑΘΕ ΔΙΑΚΟΠΤΗΣ ΕΧΕΙ ΟΡΑΤΟ ΔΕΙΚΤΗ (16/12/2026) ═══════════════════════
+// Φωτογραφημένο στην παραγωγή: το «Αμοιβή μεσίτη» του Δανείου ήταν άδεια
+// πίλλα. Ο δείκτης είχε `box-shadow: var(--elev-1)` και ο κανόνας
+// `.ds-money [style*="var(--elev-1)"]` τον έκανε διάφανο, σαν κάρτα. Καμία
+// σάρωση δεν το έπιανε: το ύψος, η στοίχιση και ο στόχος αφής ήταν σωστά.
+// Εδώ ανοίγουν οι κλειστές ενότητες (οι διακόπτες του Δανείου ζουν σε μία)
+// και κάθε `role="switch"` πρέπει να έχει μέσα του δείκτη: κουτί τουλάχιστον
+// 12×12, μικρότερο από τη ράγα, με γέμισμα που δεν είναι διάφανο.
+const knobProbe = () => {
+  const alpha = c => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return 1; const p = m[1].split(/[ ,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1 }
+  const out = []
+  for (const sw of document.querySelectorAll('[role="switch"]')) {
+    const sr = sw.getBoundingClientRect()
+    if (!sr.width || !sr.height || getComputedStyle(sw).visibility === 'hidden') continue
+    const knob = [...sw.querySelectorAll('*')].find(e => {
+      const r = e.getBoundingClientRect(), cs = getComputedStyle(e)
+      return r.width >= 12 && r.height >= 12 && r.width < sr.width * 0.75 && cs.backgroundColor && alpha(cs.backgroundColor) > 0.5
+    })
+    if (!knob) out.push({ πού: 'διακόπτης χωρίς δείκτη', κείμενο: (sw.getAttribute('aria-label') || sw.textContent || '').trim().slice(0, 30), ύψη: [Math.round(sr.height)], κορυφές: [Math.round(sr.top)] })
+  }
+  return out
+}
+const knobs = await sweep(browser, {
+  widths: [1280], height: 900, scenes: SCENES, settle: 400, timeout: 25000,
+  visit: async (page) => {
+    for (let i = 0; i < 3; i++) {
+      const n = await page.evaluate(() => { const b = [...document.querySelectorAll('button.po-row-btn[aria-expanded="false"]')]; b.forEach(x => x.click()); return b.length })
+      if (!n) break
+      await page.waitForTimeout(300)
+    }
+    return page.evaluate(knobProbe)
+  },
+  onError: () => [],
+})
 await browser.close()
 const findings = swept.flatMap(({ scene, width, value }) => value.map(f => ({ scene: `${scene}@${width}`, ...f })))
 
+const knobless = knobs.flatMap(({ scene, width, value }) => value.map(f => ({ scene: `${scene}@${width}`, ...f })))
+if (knobless.length) {
+  console.error(`✗ ${knobless.length} διακόπτες χωρίς ορατό δείκτη:\n`)
+  for (const f of knobless) console.error(`  ${f.scene.padEnd(18)} «${f.κείμενο}»`)
+  console.error(`\n  Ο δείκτης χρειάζεται γέμισμα που κανένας κανόνας σελίδας δεν σβήνει.`)
+  console.error(`  Το \`.ds-money [style*="var(--elev-1)"]\` ισιώνει ό,τι έχει αυτή τη σκιά.`)
+}
 if (findings.length) {
   console.error(`✗ ${findings.length} σειρές με χειριστήρια σε διαφορετικό ύψος:\n`)
   for (const f of findings)
@@ -101,4 +142,5 @@ if (findings.length) {
   console.error(`  Οσα κάθονται σε σειρά με πεδίο παίρνουν το ύψος του πεδίου (T.h.lg).`)
   process.exit(1)
 }
+if (knobless.length) process.exit(1)
 console.log(`✓ κάθε σειρά χειριστηρίων στοιχίζεται, σε ${SCENES.length} σκηνές × ${WIDTHS.length} πλάτη (ανοχή ${TOLERANCE}px)`)
