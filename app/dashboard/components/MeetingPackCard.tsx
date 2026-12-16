@@ -27,6 +27,7 @@ import { packStatuses, sharePack, ownerAfms, type PackStatus } from '@/lib/data/
 import type { DossierContext } from '@/lib/accounting/dossier';
 import type { CompletenessProperty, YearData } from '@/lib/facts/completeness';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { ACCOUNTANT_SEND_LABEL } from './accountantSend';
 
 const card: React.CSSProperties = { background: 'var(--surface-raised)', borderRadius: T.radius.card, padding: T.sp.lg, boxShadow: 'var(--elev-1)' };
 /** Τι έχει μέσα το πακέτο: η ίδια φράση στην κάρτα και στο ⓘ της Λογιστικής. */
@@ -138,7 +139,7 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
                     <Download size={14} />{running && busy?.kind === 'download' ? (E ? E.preparing : 'Ετοιμάζεται') : E ? E.download : 'Κατέβασε πακέτο'}
                   </Btn>
                   <Btn variant="secondary" onClick={() => void share(o.afm)} disabled={!!busy}>
-                    <Send size={14} />{running && busy?.kind === 'share' ? (E ? E.sending : 'Αποστέλλεται') : st?.sharedAt ? (E ? E.sendAgain : 'Νέα αποστολή') : E ? E.send : 'Στείλε στον λογιστή'}
+                    <Send size={14} />{running && busy?.kind === 'share' ? (E ? E.sending : 'Αποστέλλεται') : st?.sharedAt ? (E ? E.sendAgain : 'Νέα αποστολή') : E ? E.send : ACCOUNTANT_SEND_LABEL}
                   </Btn>
                 </div>
               </div>

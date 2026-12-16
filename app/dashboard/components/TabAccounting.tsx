@@ -25,7 +25,7 @@ import { useYearFile } from './YearReadyCard'
 import { useYearReady } from './YearReadyMeter'
 import type { ReadyItem } from '@/lib/accounting/yearReady'
 import { readyDocsOf } from '@/lib/accounting/yearReadyInputs'
-import { ACCOUNTANT_SEND_LABEL } from './accountantSend'
+import { ACCOUNTANT_COPY_LABEL } from './accountantSend'
 import { UNCOLLECTED_RENT_RULE as UNCOLLECTED_RULE } from '@/lib/accounting/dossier'
 import { statusLabel, type StatusRow } from '@/lib/property/status'
 // Το λογιστικό πρόσημο: τυπογραφικό μείον, όχι ενωτικό και ποτέ «−0,00€».
@@ -318,7 +318,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // «ΣΥΝΔΕΣΜΟΣ» ΚΑΙ ΟΧΙ «ΣΤΕΙΛΕ» (αξιολόγηση 2, Υ5). Δίπλα του το πακέτο ανά ΑΦΜ
   // έχει το δικό του «Στείλε», που στέλνει αρχείο. Αυτό εδώ δίνει πρόσβαση
   // ανάγνωσης: δύο διαφορετικές πράξεις, δύο διαφορετικές λέξεις.
-  const accountantSend = { label: acctLink ? (E ? E.linkReady : 'Ο σύνδεσμος είναι έτοιμος') : E ? E.send : ACCOUNTANT_SEND_LABEL, onClick: shareWithAccountant, busy: acctBusy,
+  const accountantSend = { label: acctLink ? (E ? E.linkReady : 'Ο σύνδεσμος είναι έτοιμος') : E ? E.send : ACCOUNTANT_COPY_LABEL, onClick: shareWithAccountant, busy: acctBusy,
     title: E ? (canAccountantPortal ? E.sendTitle : E.sendLocked(FEATURE_MIN_PLAN.e2_export)) : canAccountantPortal ? 'Σύνδεσμος χωρίς κωδικούς και χωρίς email, μόνο για ανάγνωση. Καλύπτει όλα τα ακίνητα.' : `Περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.e2_export].name}» και πάνω, όπως και η εξαγωγή Ε2.` }
   const accountantActions = acctLink ? (
     <>

@@ -16,10 +16,13 @@
 export const ACCOUNTANT_SEND_EVENT = 'pos:send-accountant';
 /** Το περίβλημα του κουμπιού στη Λογιστική (AccountantDossier). */
 export const ACCOUNTANT_SEND_ID = 'acd-send-accountant';
-// ΕΝΑ ΟΝΟΜΑ ΓΙΑ ΤΟΝ ΙΔΙΟ ΣΥΝΔΕΣΜΟ (αξιολόγηση σχεδίασης 3). Η κάρτα και οι
-// Ρυθμίσεις έλεγαν «Στείλε στον λογιστή σου» και οδηγούσαν σε κουμπί με άλλο
-// όνομα. Το κουμπί της Λογιστικής διαβάζει την ίδια σταθερά.
-export const ACCOUNTANT_SEND_LABEL = 'Αντιγραφή συνδέσμου';
+// ΕΝΑ ΟΝΟΜΑ ΓΙΑ ΚΑΘΕ ΝΟΗΜΑ (16/12/2026). «Στείλε στον λογιστή» είναι ο δρόμος
+// προς τον λογιστή: το λένε η Επισκόπηση, οι Ρυθμίσεις, το γραφείο και το
+// κουμπί αποστολής του πακέτου στη Λογιστική. «Αντιγραφή συνδέσμου» είναι μόνο
+// το ήσυχο κουμπί του φακέλου που φτιάχνει και αντιγράφει τον σύνδεσμο: εκεί
+// αντιγράφεται κάτι, αλλού όχι.
+export const ACCOUNTANT_SEND_LABEL = 'Στείλε στον λογιστή';
+export const ACCOUNTANT_COPY_LABEL = 'Αντιγραφή συνδέσμου';
 
 export const sendToAccountant = (): void => {
   window.dispatchEvent(new Event(ACCOUNTANT_SEND_EVENT));
