@@ -2550,6 +2550,77 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
 .cal-sec-list > div:has(> .cal-ev--series) { border-top: var(--ds-hair); padding-top: var(--ds-s2); }
 .cal-sec-list > div:first-child:has(> .cal-ev--series) { border-top: 0; padding-top: 0; }
 
+/* ═══ ΔΑΝΕΙΟ: Η ΑΠΑΝΤΗΣΗ ΣΤΟ ΤΗΛΕΦΩΝΟ (16/12/2026) ═══════════════════════
+   Μία κάρτα στη θέση των τεσσάρων πλακιδίων, μόνο κάτω από τα 640: η δόση
+   μεγάλη, τρία ποσά σε γραμμές με τα νούμερα δεξιά και μία πρόταση κρίσης.
+   Στον υπολογιστή μένουν τα πλακίδια (TabLoanCalculator.tsx). */
+.loan-answer { display: none; }
+@media (max-width: 640px) {
+  .loan-kpis { display: none; }
+  .loan-answer { display: block; margin: 0; }
+  .loan-answer-big { margin-top: var(--ds-s1); }
+  .loan-answer-meta { margin: var(--ds-xs) 0 0; }
+  .loan-answer-rows { margin-top: var(--ds-s2); border-top: var(--ds-hair); }
+  .loan-answer-rows > .ds-row:first-child { border-top: 0; }
+  .loan-answer-verdict { margin: 0; padding-top: var(--ds-s2); border-top: var(--ds-hair); font-size: var(--ds-fs-body); line-height: 1.5; color: var(--text-primary); text-wrap: pretty; }
+}
+
+/* ═══ Η ΓΡΑΜΜΗ ΤΟΥ ΓΕΓΟΝΟΤΟΣ ΕΙΝΑΙ ΠΛΕΓΜΑ (16/12/2026) ═══════════════════════
+   ΤΙ ΗΤΑΝ. Στα 390 κάθε γεγονός έπιανε τρεις σειρές: τίτλος, κατηγορία με το
+   ποσό κολλημένο δίπλα της, «⋯» με την απόσταση από κάτω. Το «Λογαριασμός ΔΕΗ»
+   έπιανε τέσσερις. Τα ποσά άλλαζαν θέση με το μήκος της κατηγορίας και η ατζέντα
+   διαβαζόταν ως τοίχος κειμένου.
+
+   ΤΩΡΑ. Στον υπολογιστή: κύκλος, τίτλος με κατηγορία, ΠΟΣΟ ΣΕ ΔΙΚΗ ΤΟΥ ΣΤΗΛΗ,
+   ημερομηνία και «⋯». Στο τηλέφωνο (≤640): ΜΙΑ σειρά των 48, κουκκίδα
+   κατάστασης, ημερομηνία σταθερού πλάτους, τίτλος που κόβεται με «…», ποσό
+   δεξιά σε ψηφία ίδιου πλάτους. Η κουκκίδα και η ημερομηνία έχουν σταθερό
+   πλάτος, οπότε τίτλοι και ποσά στοιχίζονται από γραμμή σε γραμμή. Ο τίτλος
+   ανοίγει το μενού του γεγονότος (ολοκλήρωση, επεξεργασία, εξαγωγή). */
+.cal-ev { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 12px; align-items: start; }
+.cal-ev--series { align-items: center; }
+.cal-ev-dot, .cal-ev-date { display: none; }
+.cal-ev-main { min-width: 0; }
+.cal-ev-head { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 4px; }
+.cal-ev-ttl-btn { display: flex; align-items: center; min-width: 0; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.cal-ev-ttl { font-size: 14px; font-weight: 500; color: var(--text-primary); letter-spacing: 0.1px; }
+.cal-ev[data-overdue] .cal-ev-ttl { color: var(--negative); }
+.cal-ev[data-done] .cal-ev-ttl { color: var(--text-tertiary); text-decoration: line-through; }
+.cal-ev-rec { display: inline-flex; flex: none; }
+.cal-ev-meta { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.cal-ev-amt { font-size: var(--fs-base); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap; text-align: right; }
+.cal-ev-side { display: flex; align-items: flex-start; gap: 4px; }
+/* Σταθερό ελάχιστο πλάτος, ώστε η στήλη των ποσών να στοιχίζεται και όταν η
+   διπλανή λέει «Πριν από 57 ημέρες» αντί για «30/11/2026». */
+.cal-ev-when { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 2px; min-width: 10em; }
+.cal-ev-ser { display: flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; border-radius: 999px; border: 2px solid var(--border-default); color: var(--text-tertiary); }
+@media (max-width: 640px) {
+  /* Γραμμή βάσης, όχι κέντρο: ημερομηνία (12) και τίτλος (14) κάθονται στην
+     ίδια γραμμή γραφής. Το ύψος των 48 το δίνει το κουμπί του τίτλου. */
+  .cal-ev, .cal-ev--series { grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: var(--ds-s1); align-items: baseline; }
+  .cal-ev-dot, .cal-ev-ser, .cal-ev-lead { align-self: center; }
+  /* Η γραμμή έχει ήδη αέρα μέσα στα 48 της· η κεφαλίδα δεν χρειάζεται και 16 από κάτω. */
+  .cal-sec-head.ds-sec-head { margin-bottom: var(--ds-s1); }
+  .cal-sec-list > .cal-ev, .cal-sec-list > .cal-ev:first-child { padding-top: 0; padding-bottom: 0; }
+  .cal-sec-list > div:has(> .cal-ev--series) { padding-top: 0; }
+  /* `!important`: ο κύκλος ολοκλήρωσης γράφει `display` στο ίδιο του το στοιχείο. */
+  .cal-ev-tog, .cal-ev-side, .cal-ev-meta, .cal-ev-chips, .cal-ev-rec { display: none !important; }
+  .cal-ev-dot { display: flex; align-items: center; justify-content: center; width: 12px; }
+  .cal-ev-dot > span { width: 8px; height: 8px; border-radius: 999px; }
+  .cal-ev-ser { width: 12px; height: 12px; border: 0; }
+  /* Σταθερό πλάτος: χωρά το «24/10/2026» και το «Σήμερα», ώστε η στήλη του
+     τίτλου να ξεκινά στο ίδιο σημείο σε κάθε γραμμή. */
+  .cal-ev-date { display: block; width: 6em; font-size: var(--ds-fs-meta); font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap; }
+  .cal-ev[data-overdue] .cal-ev-date { color: var(--negative); }
+  .cal-ev-date[data-today] { color: var(--text-primary); font-weight: 600; }
+  .cal-ev-head { margin-bottom: 0; }
+  .cal-ev-ttl-btn { width: 100%; min-height: var(--ds-row); justify-content: flex-start; }
+  /* Το ληξιπρόθεσμο το λένε η κουκκίδα και η ημερομηνία· τρίτο κόκκινο στον
+     τίτλο θα έκανε την ενότητα ένα κόκκινο μπλοκ. */
+  .cal-ev[data-overdue] .cal-ev-ttl { color: var(--text-primary); }
+  .cal-ev-amt { font-size: var(--ds-fs-body); color: var(--text-primary); }
+}
+
 @media (pointer: coarse) {
   .topbar-search { min-width: 44px; justify-content: center; }
   /* Ο στόχος αφής του εναλλάκτη, δηλωμένος ως ύψος και όχι ως γέμισμα που
