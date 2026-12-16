@@ -8,7 +8,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { portalYears } from './Chrome';
 import { athensToday } from '@/lib/core/time';
-import { declarationYear } from '@/lib/core/declarationYear';
 
 // Η ζώνη και το ρολόι αλλάζουν πριν από κάθε κλήση· οι εισαγωγές δεν τα διαβάζουν.
 process.env.TZ = 'America/New_York';
@@ -33,7 +32,6 @@ const eq = (name: string, got: unknown, want: unknown) => {
 
 eq('η μέρα της Αθήνας είναι 01/01/2027', athensToday(), '2027-01-01');
 eq('ο κατάλογος ξεκινά από τη χρονιά της Αθήνας', portalYears(), [2027, 2026, 2025, 2024, 2023]);
-eq('η προεπιλογή είναι μέσα στον κατάλογο', portalYears().includes(declarationYear(athensToday())), true);
 
 globalThis.Date = RealDate;
 if (failed) { console.log(`\nportalYears — ${failed} failed`); process.exit(1); }

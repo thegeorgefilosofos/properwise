@@ -75,3 +75,13 @@ export function amountsOf(due: readonly { amount: number; declared: boolean }[])
   }
   return { toPay: toPay / 100, awaiting: awaiting / 100 }
 }
+
+/** Η κορυφή της κάρτας «Οφειλή»: τι γράφει το μεγάλο ποσό και τι η γραμμή από κάτω. */
+export function dueHeadline(due: readonly { amount: number; declared: boolean }[]): { amount: number; awaiting: number | null; rowNotes: boolean } {
+  // ΕΝΑΣ ΜΗΝΑΣ ΔΗΛΩΜΕΝΟΣ ΕΓΡΑΦΕ 0,00€ ΚΑΙ ΤΙΠΟΤΑ ΑΛΛΟ: η γραμμή έβγαινε μόνο
+  // με πολλούς μήνες. Τώρα βγαίνει πάντα όταν κάτι περιμένει τον ιδιοκτήτη· η
+  // γραμμή κάθε μήνα το λέει μόνο όταν οι μήνες είναι πολλοί, αλλιώς θα ήταν
+  // η ίδια φράση δύο φορές στην ίδια κάρτα.
+  const a = amountsOf(due)
+  return { amount: a.toPay, awaiting: a.awaiting > 0 ? a.awaiting : null, rowNotes: due.length > 1 }
+}

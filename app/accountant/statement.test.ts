@@ -17,7 +17,7 @@ import {
   type PortalProperty,
 } from './statement';
 import { rentalIncomeTax, rentalBracketsForYear } from '@/lib/billing/greekTax';
-import { presumptiveDeductionRateForYear } from '@/lib/billing/consolidate';
+import { presumptiveDeductionRateForYear, PRESUMPTIVE_RULE, bankReceiptMatters } from '@/lib/billing/consolidate';
 import { fpRate } from '@/lib/core/format';
 
 /** Οι παλιοί έλεγχοι είναι όλοι στη χρήση 2025. */
@@ -347,7 +347,14 @@ const prop = (over: Partial<PortalProperty> = {}): PortalProperty => ({
     const lower = note.match(/^\p{Ll}|\.\s+\p{Ll}/u);
     ok(`φόρος ${year}${share ? ' με αναλογία' : ''}: καμία πρόταση με πεζό (${lower?.[0] ?? ''}) — ${note}`, !lower);
     eq(`φόρος ${year}${share ? ' με αναλογία' : ''}: το ${pct} μία φορά`, note.split(pct).length - 1, 1);
-    ok(`φόρος ${year}${share ? ' με αναλογία' : ''}: έως τέσσερις προτάσεις — ${note}`, note.split(/\.\s/).length <= 4);
+    ok(`φόρος ${year}${share ? ' με αναλογία' : ''}: έως τέσσερις προτάσεις — ${note}`, note.split(/(?<!ν)\.\s/).length <= 4);
+    // Πριν από την κύρωση, ο νόμος και η συνέπεια των μετρητών μένουν, από την
+    // ίδια πηγή με τον κανόνα της Λογιστικής (PRESUMPTIVE_RULE).
+    if (!bankReceiptMatters(year)) {
+      const law = PRESUMPTIVE_RULE.match(/ν\. \d+\/\d{4}/)?.[0] ?? '';
+      ok(`φόρος ${year}: ο νόμος (${law}) — ${note}`, !!law && note.includes(law));
+      ok(`φόρος ${year}: τι γίνεται με μετρητά — ${note}`, /μετρητά/.test(note));
+    }
   }
 }
 

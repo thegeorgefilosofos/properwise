@@ -17,7 +17,7 @@
 import { declarableGrossOrTotal, needsAmountReview, amountBasis, AMOUNT_BASIS_LABELS, collectedLevy, platformFee } from '@/lib/clients/stayAmounts';
 import { yearShare, nightsSplit } from '@/lib/tax/shortTermTax';
 import { collectionModeFromCounts, type RentCollectionMode } from '@/lib/tax/rentCollectionMode';
-import { bankReceiptMatters, presumptiveDeductionRateForYear } from '@/lib/billing/consolidate';
+import { bankReceiptMatters, presumptiveDeductionRateForYear, PRESUMPTIVE_RULE } from '@/lib/billing/consolidate';
 import { rentalIncomeTax, rentalBracketsForYear, bankReceiptPenaltyShare, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT, bracketsLabelForYear } from '@/lib/billing/greekTax';
 import { asOfLine } from '@/lib/facts/prices';
 import { taxLimitAsOf } from '@/lib/facts/taxLimits';
@@ -251,7 +251,9 @@ export function taxNote(t: IndicativeTax, year: number, hasShare: boolean): stri
   if (t.bankMatters) return `${scale}${share}. ${deductionNote(t, year)} ${source}`;
   const pct = fpRate(presumptiveDeductionRateForYear(year, true) * 100);
   const from = grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT);
-  return `${scale} με τεκμαρτή έκπτωση ${pct}${share}. Από ${from} η έκπτωση θέλει είσπραξη μέσω τραπέζης. ${source}`;
+  // Ο νόμος από τον ίδιο τον κανόνα της Λογιστικής, όχι ξαναγραμμένος εδώ.
+  const law = PRESUMPTIVE_RULE.match(/ν\. \d+\/\d{4}/)?.[0];
+  return `${scale} με τεκμαρτή έκπτωση ${pct}${share}. Από ${from}${law ? ` (${law})` : ''} η έκπτωση θέλει είσπραξη μέσω τραπέζης· με μετρητά χάνεται. ${source}`;
 }
 
 // ── ΤΙ ΛΕΙΠΕΙ ──────────────────────────────────────────────────────────────

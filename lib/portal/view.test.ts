@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { payLink, groupIban, hasDue, splitAmount, dueState, overallState, amountsOf } from './view'
+import { payLink, groupIban, hasDue, splitAmount, dueState, overallState, amountsOf, dueHeadline } from './view'
 import { PORTAL_EN } from '../i18n/en/recipients'
 
 let pass = 0, fail = 0
@@ -88,7 +88,7 @@ ok('το «Πλήρωσα» στην κάρτα της οφειλής', src.inde
 ok('το «Πληρωμή τώρα» στην κάρτα πληρωμής', src.indexOf("'Πληρωμή τώρα'") > at('pay') && src.indexOf("'Πληρωμή τώρα'") < at('request'))
 ok('το «Πλήρωσε ενοίκιο» στην κάρτα πληρωμής', src.indexOf('<PayRent') > at('pay') && src.indexOf('<PayRent') < at('request'))
 ok('«Πλήρωσα» κύριο, «Στοιχεία πληρωμής» δεύτερο', /variant=\{lead \? 'primary' : 'secondary'\}/.test(src) && /variant="secondary" onClick=\{\(\) => showPay/.test(src))
-ok('χωρίς οφειλή γράφεται «Καμία οφειλή» και το μηδέν', /'Καμία οφειλή'/.test(src) && /bigAmount\(due \? amounts\.toPay : 0\)/.test(src))
+ok('χωρίς οφειλή γράφεται «Καμία οφειλή» και το μηδέν', /'Καμία οφειλή'/.test(src) && /bigAmount\(due \? head\.amount : 0\)/.test(src))
 ok('ένας τρόπος πληρωμής, όχι δύο αντίγραφα', (src.match(/payNowNote/g) || []).length === 1)
 
 // ── 5. ΔΕΥΤΕΡΟ ΑΙΤΗΜΑ ──────────────────────────────────────────────────────
@@ -123,7 +123,23 @@ ok(`καμία νεκρή λέξη στο PORTAL_EN (περισσεύουν: ${u
   ok('χωρίς δόσεις: μηδέν και μηδέν', none.toPay === 0 && none.awaiting === 0)
   const cents = amountsOf([{ amount: 0.1, declared: false }, { amount: 0.2, declared: false }])
   ok(`λεπτά χωρίς σφάλμα κινητής υποδιαστολής (${cents.toPay})`, cents.toPay === 0.3)
-  ok('η κορυφή γράφει το προς πληρωμή, όχι το total_due', /bigAmount\(due \? amounts\.toPay : 0\)/.test(src))
+
+  // Ενας μήνας, δηλωμένος: η κορυφή έγραφε 0,00€ και τα 650€ χάνονταν, γιατί
+  // η γραμμή «περιμένει τον ιδιοκτήτη» έβγαινε μόνο με πολλούς μήνες.
+  const one = dueHeadline([{ amount: 650, declared: true }])
+  ok(`ένας δηλωμένος: κορυφή μηδέν (${one.amount})`, one.amount === 0)
+  ok(`ένας δηλωμένος: 650 περιμένουν τον ιδιοκτήτη (${one.awaiting})`, one.awaiting === 650)
+  ok('ένας δηλωμένος: η γραμμή της δόσης δεν το ξαναλέει', one.rowNotes === false)
+  const all = dueHeadline([
+    { amount: 650, declared: true }, { amount: 650, declared: true }, { amount: 650, declared: true },
+  ])
+  ok(`όλοι δηλωμένοι: κορυφή μηδέν (${all.amount})`, all.amount === 0)
+  ok(`όλοι δηλωμένοι: 1950 περιμένουν τον ιδιοκτήτη (${all.awaiting})`, all.awaiting === 1950)
+  ok('όλοι δηλωμένοι: κάθε γραμμή λέει τον δικό της μήνα', all.rowNotes === true)
+  const mixed = dueHeadline(three)
+  ok(`ένας από τρεις: 1300 στην κορυφή, 650 στον ιδιοκτήτη (${mixed.amount}/${mixed.awaiting})`, mixed.amount === 1300 && mixed.awaiting === 650)
+  const open = dueHeadline([{ amount: 650, declared: false }])
+  ok(`χωρίς δήλωση: καμία γραμμή «περιμένει» (${open.awaiting})`, open.amount === 650 && open.awaiting === null)
 }
 
 // ── 8. ΤΑ ΑΜΕΤΑΚΙΝΗΤΑ ───────────────────────────────────────────────────────

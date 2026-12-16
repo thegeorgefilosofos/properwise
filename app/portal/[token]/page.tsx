@@ -34,7 +34,7 @@ import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, PI
 import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
-import { payLink, groupIban, hasDue as owes, splitAmount, dueState, overallState, type DueState, amountsOf } from '@/lib/portal/view';
+import { payLink, groupIban, hasDue as owes, splitAmount, dueState, overallState, type DueState, dueHeadline } from '@/lib/portal/view';
 import { screenPhotos, PHOTO_MAX_COUNT, PHOTO_MAX_MB } from '@/lib/portal/photos';
 import { PHOTO_TYPES } from '@/lib/portal/uploadSlot';
 import { preparePhoto, PHOTO_SAY } from '@/lib/portal/photoPrep';
@@ -515,7 +515,7 @@ export default function TenantPortal() {
           const payItem = due ? (data.due.find(d => d.id === payId) ?? data.due.find(d => !d.declared) ?? data.due[0]) : null;
           const today = athensToday();
           const many = data.due.length > 1;
-          const amounts = amountsOf(data.due);
+          const head = dueHeadline(data.due);
           const hasPay = !!(link || iban);
           // Με οφειλή και τρόπο πληρωμής, δεξιά πάνε τα στοιχεία πληρωμής και από
           // κάτω η φόρμα βλάβης με τη λίστα των αιτημάτων. Αλλιώς δεξιά πάνε
@@ -548,7 +548,7 @@ export default function TenantPortal() {
           };
           /** Τα δύο κουμπιά μιας δόσης: «Πλήρωσα» κύριο, «Στοιχεία πληρωμής» δεύτερο. */
           const actions = (item: DueItem, lead: boolean) => item.declared ? (
-            <div className="tp-acts"><span className="tp-note">{E ? E.declared : 'Περιμένει τον ιδιοκτήτη.'}</span></div>
+            head.rowNotes ? <div className="tp-acts"><span className="tp-note">{E ? E.declared : 'Περιμένει τον ιδιοκτήτη.'}</span></div> : null
           ) : (
             <div className="tp-acts">
               <Btn variant={lead ? 'primary' : 'secondary'} onClick={() => declarePayment(item.id)} disabled={declareBusyId === item.id}>{declareBusyId === item.id ? (L ? L.sending : 'Αποστολή…') : (E ? E.declare : 'Πλήρωσα')}</Btn>
@@ -566,10 +566,10 @@ export default function TenantPortal() {
                   ποσό βγαίνει από τον μορφοποιητή, όπως κάθε άλλο ποσό. */}
               {/* Η ΚΟΡΥΦΗ ΓΡΑΦΕΙ ΟΣΑ ΜΕΝΟΥΝ ΝΑ ΠΛΗΡΩΘΟΥΝ. Το `total_due` μετρά και
                   ό,τι ο ενοικιαστής δήλωσε ότι πλήρωσε· εκείνο λέγεται χωριστά. */}
-              {bigAmount(due ? amounts.toPay : 0)}
-              {many && amounts.awaiting > 0 && (
+              {bigAmount(due ? head.amount : 0)}
+              {due && head.awaiting !== null && (
                 <div className="tp-note" style={{ marginTop: 4 }}>
-                  {E ? E.awaitingOwner.replace('{x}', money(amounts.awaiting)) : `${money(amounts.awaiting)} περιμένει τον ιδιοκτήτη`}
+                  {E ? E.awaitingOwner.replace('{x}', money(head.awaiting)) : `${money(head.awaiting)} περιμένει τον ιδιοκτήτη`}
                 </div>
               )}
               {/* Με μία δόση: μήνας και λήξη σε μία γραμμή, τα κουμπιά αμέσως από

@@ -9,12 +9,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { LinkLoad } from './linkLoad'
 
-export type CheckinRefusal = 'limited' | 'gone' | 'offline'
+export type CheckinRefusal = 'limited' | 'gone'
 
 /** Η αιτία της άρνησης από τη δεύτερη ανάγνωση του συνδέσμου. */
 export function checkinRefusal(recheck: LinkLoad): CheckinRefusal {
   if (recheck === 'notfound') return 'gone'
-  if (recheck === 'offline') return 'offline'
+  // Και το 'offline': ο διακομιστής απάντησε στην υποβολή, άρα η άρνηση δεν ήταν δίκτυο.
   return 'limited'
 }
 

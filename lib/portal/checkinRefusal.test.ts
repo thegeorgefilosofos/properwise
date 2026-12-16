@@ -15,7 +15,9 @@ const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.er
 
 ok('ο σύνδεσμος ισχύει: όριο', checkinRefusal('ok') === 'limited')
 ok('ο σύνδεσμος δεν βρέθηκε: έφυγε', checkinRefusal('notfound') === 'gone')
-ok('καμία απάντηση: δίκτυο', checkinRefusal('offline') === 'offline')
+// Ο διακομιστής ΑΠΑΝΤΗΣΕ στην υποβολή (false)· μια δεύτερη ανάγνωση που
+// αποτυγχάνει δεν κάνει την άρνηση πρόβλημα δικτύου.
+ok('η δεύτερη ανάγνωση απέτυχε: όριο, όχι δίκτυο', checkinRefusal('offline') === 'limited')
 ok('το μήνυμα του ορίου δεν στέλνει να ελέγξει τα στοιχεία', !/Έλεγξε τα στοιχεία/.test(CHECKIN_SAY.limited))
 ok('το αγγλικό μήνυμα του ορίου υπάρχει', typeof (CHECKIN_EN as Record<string, unknown>).limited === 'string')
 
@@ -26,6 +28,12 @@ ok('η σελίδα δεν γράφει πια «Έλεγξε τα στοιχε�
 // Πλάτη και αυτόματη συμπλήρωση: όλα τα πεδία στο ίδιο πλέγμα, το τηλέφωνο ως τηλέφωνο.
 ok('ονοματεπώνυμο: autoComplete="name"', /id="ci-name"[^>]*autoComplete="name"/.test(src))
 ok('email: autoComplete="email"', /id="ci-email"[^>]*autoComplete="email"/.test(src))
+// Οι σειρές του πλέγματος: ταυτότητα|εθνικότητα, γέννηση|άφιξη, τηλέφωνο|άτομα,
+// email σε όλη τη σειρά. Το email στη μισή στήλη τύλιγε την ετικέτα του.
+const order = ['ci-id', 'ci-nat', 'ci-birth', 'ci-arrival', 'ci-phone', 'ci-guests', 'ci-email'].map(id => src.indexOf(`id="${id}"`))
+ok(`σειρά πεδίων (${order.join(',')})`, order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])))
+ok('email σε όλη τη σειρά', /gridColumn: '1 \/ -1' \}\}><label htmlFor="ci-email"/.test(src))
+ok('το «Αποστολή…» μένει ως την απάντηση της δεύτερης ανάγνωσης', !/setSending\(false\);\n\s*\/\/ Το σφάλμα δικτύου/.test(src))
 ok('τηλέφωνο: type="tel", inputMode="tel", autoComplete="tel"',
   /id="ci-phone"(?=[^>]*type="tel")(?=[^>]*inputMode="tel")(?=[^>]*autoComplete="tel")/.test(src))
 

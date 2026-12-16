@@ -15,7 +15,7 @@
     },
     "app/checkin/[token]/page.tsx": {
       "primary": 2,
-      "words": 145
+      "words": 134
     },
     "app/dashboard/components/OverviewTab.tsx": {
       "primary": 1,
