@@ -90,7 +90,9 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
   ok('Έγγραφα: η διαφορά ποσού ως ουδέτερη ειδοποίηση με διάρκεια', docs.includes('if (diff) notify(') && docs.includes('{ duration: MISMATCH_MS }') && !docs.includes('if (diff) notifyOk('))
   ok('Έγγραφα: η πηγή μία φορά δίπλα στον φάκελο', docs.includes('<OriginTag i={i} hide={a.showFolder ? folderLabel(i.folder) : undefined}/>'))
   const bill = src('app/dashboard/components/Billing.tsx')
-  ok('Συνδρομή: η τιμή δεν ξαναγράφεται κάτω από τον επιλογέα', bill.includes('{!running && <div style={{ fontFamily: T.font.num, fontSize: 28'))
+  // Ο επιλογέας πακέτου ζει μόνο στη σύγκριση· η κάρτα λέει τιμή μόνο όταν
+  // υπάρχει συνδρομή ή ανοιχτό ταμείο, ποτέ δεύτερη φορά για επισκέπτη.
+  ok('Συνδρομή: η τιμή δεν ξαναγράφεται χωρίς συνδρομή', bill.includes('const showPrice = running || hasCustomer || live === true') && bill.includes('{showPrice && ('))
 }
 
 // ── 5. Λέξεις χρέωσης μόνο από το billingWords ────────────────────────────

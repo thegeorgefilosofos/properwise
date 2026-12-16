@@ -13,11 +13,10 @@
 // χρέωσης από κάτω, που ανοίγει το ταμείο του παρόχου πληρωμών.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { PLANS, PLAN_ORDER, FREE_QUESTIONS_PER_MONTH, annualPerMonth, type PlanId } from '@/lib/billing/plans';
 import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
-import { ASSISTANT_ACC } from '@/lib/assistant/identity';
-import { T, TT, Card, SecHdr, Btn, Segmented, Chip, feAuto, fixedCols } from '@/components/Theme';
+import { T, Card, SecHdr, Btn, Segmented, Chip, feAuto } from '@/components/Theme';
 
 // ── Ποια πλάνα συγκρίνονται εδώ ─────────────────────────────────────────────
 // ΟΧΙ όλα. Το «Γραφείο» είναι πλάνο για χαρτοφυλάκια άνω των 40 ακινήτων και δεν
@@ -43,7 +42,7 @@ import { T, TT, Card, SecHdr, Btn, Segmented, Chip, feAuto, fixedCols } from '@/
 // ζωγράφιζε, αφού ο πίνακας μετακόμισε στο /paketa. Ενα αντίγραφο που δεν
 // φαίνεται είναι χειρότερο από ένα που φαίνεται: όποιος διόρθωνε ΑΥΤΟ δεν θα
 // έβλεπε καμία αλλαγή στην οθόνη και θα νόμιζε ότι διόρθωσε.
-import { COMPARED } from '@/components/PlanMatrix';
+import { COMPARED, distinctRows } from '@/components/PlanMatrix';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { useBillingWords } from './useBillingWords';
 
@@ -53,6 +52,28 @@ import { useBillingWords } from './useBillingWords';
 // μία φορά, στο πλαίσιο των Ρυθμίσεων, με τις ημέρες που απομένουν.
 // Το δωρεάν πακέτο δεν αγοράζεται: η σύγκριση αγοράς δείχνει τα τρία πληρωμένα.
 const BUYABLE = COMPARED.filter(id => id !== 'free');
+
+// ═══ ΜΙΑ ΣΥΓΚΡΙΣΗ, ΟΧΙ ΤΡΕΙΣ ΔΙΑΦΗΜΙΣΕΙΣ (αξιολόγηση 16/12/2026, 7,8/10) ═════
+// Τρία γεμάτα μπλε κουμπιά, μπλε κορδέλα, η ίδια φράση του NOT_LIVE τρεις
+// φορές, πλαίσιο για τη Νόα πάνω από τις τιμές και ο πίνακας των δυνατοτήτων
+// σε άλλη σελίδα: τι αλλάζει από πακέτο σε πακέτο δεν φαινόταν πουθενά.
+//
+// Τώρα: η ετήσια πρώτη, ΕΝΑ κύριο κουμπί (το προτεινόμενο, ή το επόμενο πάνω
+// από το πακέτο που πληρώνεις) και τα άλλα δευτερεύοντα. Κάτω από κάθε τιμή
+// ΟΙ ΙΔΙΕΣ γραμμές στην ίδια σειρά, στοιχισμένες ανάμεσα στις στήλες με
+// subgrid (`.pk-*` στο globals.css). Οι γραμμές είναι όσες ΔΙΑΦΕΡΟΥΝ ανάμεσα
+// στα τρία, από τα ίδια μητρώα με τον πίνακα του /paketa (`distinctRows`).
+// Στο τηλέφωνο οι στήλες στοιβάζονται με το προτεινόμενο πρώτο και κάθε
+// πακέτο λέει μόνο ό,τι έχει.
+const HEAD_ROWS = 5; // κονκάρδα+όνομα, ταγκλάιν, τιμή, ετήσιο ποσό, κουμπί
+
+const ROW: CSSProperties = { alignItems: 'baseline', justifyContent: 'space-between', gap: T.sp.sm, padding: `${T.sp.sm}px 0`, borderTop: '1px solid var(--border-subtle)', fontSize: 13, lineHeight: 1.45, fontFamily: T.font.sans };
+
+function Mark({ on }: { on: boolean }) {
+  return on
+    ? <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--positive)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, alignSelf: 'center' }}><path d="M20 6 9 17l-5-5" /></svg>
+    : <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ flexShrink: 0, alignSelf: 'center' }}><path d="M7 12h10" /></svg>;
+}
 
 export default function PlanComparison({ profileType, currentPlan, paidPlan = 'free', onUpgrade }: {
   profileType: 'individual' | 'professional';
@@ -66,217 +87,123 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
   const BL = useAppEn('billing');
   // Το «Σε δοκιμή» στα αγγλικά από το billingWords (φάση 14).
   const bw = useBillingWords();
-  const trialWord = bw?.screens?.comparison.inTrial ?? null;
+  const TW = BL ? bw?.screens?.comparison.inTrial ?? null : null;
   // Τι χρεώνεται σήμερα, από τον διακομιστή (billingWords, ανάλογα με το `live`).
-  // Χωρίς απάντηση, σιωπή.
+  // ΜΙΑ ΦΟΡΑ κάτω από τις στήλες και μόνο με ανοιχτό ταμείο: ήταν τυπωμένη σε
+  // κάθε στήλη. Χωρίς απάντηση, σιωπή.
   const chargeNote = bw?.chargeNote ?? null;
-  const TW = BL ? trialWord : null;
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('annual');
 
   const rankOf = (id: PlanId) => PLAN_ORDER.indexOf(id);
   // ΤΟ «ΔΙΚΟ ΣΟΥ» ΕΙΝΑΙ ΑΥΤΟ ΠΟΥ ΠΛΗΡΩΝΕΙΣ, ΟΧΙ ΑΥΤΟ ΤΗΣ ΔΟΚΙΜΗΣ (28.09.2026).
-  // Η δοκιμή ανεβάζει το ενεργό πακέτο σε «Ιδιοκτήτης+» και η σύγκριση το
-  // έδειχνε ως «Το πακέτο σου» χωρίς κουμπί. Ο χρήστης σε δοκιμή δεν μπορούσε
-  // να αγοράσει ούτε αυτό ούτε το φθηνότερο: μόνο τα ακριβότερα είχαν κουμπί.
+  // Ο χρήστης σε δοκιμή αγοράζει και το πακέτο της δοκιμής του.
   const paid = paidPlan !== 'free';
   const curRank = paid ? rankOf(paidPlan) : -1;
   const recommended: PlanId = profileType === 'professional' ? 'agency' : 'owner';
+  // ΕΝΑ ΚΥΡΙΟ ΚΟΥΜΠΙ ΣΤΗΝ ΟΘΟΝΗ. Χωρίς συνδρομή, το προτεινόμενο· με συνδρομή,
+  // το αμέσως επόμενο πακέτο πάνω από το δικό σου (ο δρόμος της αναβάθμισης).
+  // Στο ανώτερο πακέτο δεν υπάρχει κύριο κουμπί: δεν υπάρχει πού να ανέβεις.
+  const primary: PlanId | null = paid ? (BUYABLE.find(id => rankOf(id) > curRank) ?? null) : recommended;
+
+  const rows = distinctRows(BUYABLE, BL ? 'en' : 'el');
+  const span = HEAD_ROWS + rows.length;
+
+  // ΤΟ ΚΕΡΔΟΣ ΤΗΣ ΕΤΗΣΙΑΣ ΛΕΓΕΤΑΙ ΜΙΑ ΦΟΡΑ, ΔΙΠΛΑ ΣΤΟΝ ΔΙΑΚΟΠΤΗ. Η ετήσια
+  // συνδρομή δεν χαρίζει μήνες, χρεώνει λιγότερους (app/landingContent.ts):
+  // «2 μήνες λιγότερο» (απόφαση ιδιοκτήτη 10/12/2026). Βγαίνει από τις τιμές.
+  const r = PLANS[recommended];
+  const lessMonths = r.priceMonthly > 0 ? 12 - Math.round(r.priceAnnual / r.priceMonthly) : 0;
+  const same = BUYABLE.every(id => PLANS[id].priceMonthly > 0 && 12 - Math.round(PLANS[id].priceAnnual / PLANS[id].priceMonthly) === lessMonths);
 
   return (
-    <div>
-      {/* ── 1+2. Κεφαλίδα με διακόπτη κύκλου + στήλες πλάνων ───────────────── */}
-      <Card className="acc-section" style={{ animationDelay: '0ms' }}>
-        <SecHdr label={BL ? BL.planComparison : 'Σύγκριση πακέτων'} right={
+    <Card className="acc-section" style={{ animationDelay: '0ms' }}>
+      <SecHdr label={BL ? BL.planComparison : 'Πακέτα'} right={
+        <span className="pk-cycle">
+          {same && lessMonths > 0 && <Chip>{BL ? BL.monthsLess(lessMonths) : `${lessMonths}\u00A0μήνες λιγότερο`}</Chip>}
           <Segmented label={BL ? BL.billingCycle : 'Χρέωση'} value={cycle} onChange={setCycle}
-            options={[{ value: 'monthly', label: (BL ? BL.monthly : 'Μηνιαία') }, { value: 'annual', label: (BL ? BL.annual : 'Ετήσια') }]} />
-        } />
+            options={[{ value: 'annual', label: (BL ? BL.annual : 'Ετήσια') }, { value: 'monthly', label: (BL ? BL.monthly : 'Μηνιαία') }]} />
+        </span>
+      } />
 
-        {/* ═══ Ο ΒΟΗΘΟΣ ΔΕΝ ΕΙΝΑΙ ΠΡΟΝΟΜΙΟ ΤΩΝ ΑΚΡΙΒΩΝ ΠΑΚΕΤΩΝ ═══════════════
-            Η αρχική σελίδα το λέει πριν από τη σκάλα των τιμών· ο συνδρομητής
-            που άνοιγε τη σύγκριση ΜΕΣΑ στην εφαρμογή δεν το ξανάβλεπε πουθενά
-            και ο πίνακας από κάτω έδειχνε τον βοηθό ως μία ακόμη γραμμή. Όποιος
-            κοιτούσε το φθηνότερο πακέτο έβγαζε το αντίθετο συμπέρασμα από την
-            αλήθεια: ότι δεν τον έχει. Λέγεται μία φορά, πάνω από τη σκάλα,
-            γιατί αφορά ΟΛΗ τη σκάλα. */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '11px 14px', marginBottom: 14, borderRadius: T.radius.inner, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: T.radius.chip, background: 'var(--accent-dim)', color: 'var(--accent)', flexShrink: 0 }}>
-            <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.4-4.2A8 8 0 1 1 21 12" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></svg>
-          </span>
-          {/* Η αρχική σελίδα γράφει «ο βοηθός», γιατί ο επισκέπτης δεν ξέρει
-              ακόμη το όνομα. Μέσα στην εφαρμογή το ξέρει και ο βοηθός έχει
-              όνομα αντί για γένος (lib/assistant/identity.ts). */}
-          {/* ΑΠΟ 14.12.2026 (απόφαση ιδιοκτήτη) και ο δωρεάν «Ιδιοκτήτης» έχει τη
-              Νόα, με λίγες ερωτήσεις τον μήνα· ως τότε ήταν χωρίς αυτήν. Τα
-              πακέτα της σύγκρισης την έχουν όλα, με περισσότερες. */}
-          <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 700 }}>{BL ? BL.allPlansHereInclude : 'Όλα τα πακέτα εδώ περιλαμβάνουν '}{BL ? BL.noa : ASSISTANT_ACC}</span>
-          <span style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>{BL ? BL.the : 'Το πακέτο «'}{BL ? BL.planName('free') : PLANS.free.name}{BL ? BL.planHasTheTax(FREE_QUESTIONS_PER_MONTH) : `» έχει τα φορολογικά και ${FREE_QUESTIONS_PER_MONTH} ερωτήσεις τον μήνα.`}</span>
-        </div>
-
-        {/* ΠΕΝΤΕ ΓΝΩΣΤΕΣ ΣΤΗΛΕΣ, ΟΧΙ «ΟΣΕΣ ΧΩΡΑΝΕ». Με ελάχιστο 220 το auto-fit
-            έβγαζε τέσσερις κάρτες και μία μόνη της από κάτω στα συνηθισμένα
-            πλάτη — δηλαδή ο τιμοκατάλογος διαβαζόταν σαν «τέσσερα πακέτα και
-            κάτι άλλο». Το πλήθος είναι απόφαση, άρα γράφεται. */}
-        <div {...fixedCols(BUYABLE.length, 12, 'stretch')}>
+      <div className="pk-wrap">
+        <div className="pk-grid">
           {BUYABLE.map(id => {
             const p = PLANS[id];
             const isCurrent = paid && id === paidPlan;
             const inTrial = !paid && id === currentPlan;
-            // ΚΑΜΙΑ ΣΤΗΛΗ ΚΛΕΙΔΩΜΕΝΗ. Οι στήλες του άλλου τρόπου χρήσης έβγαιναν
-            // θαμπές με λουκέτο και ο τρόπος χρήσης δεν άλλαζε χωρίς το πακέτο:
-            // κλειστός κύκλος. Κάθε πακέτο αγοράζεται από κάθε λογαριασμό και ο
-            // τρόπος χρήσης ακολουθεί την αγορά (28.09.2026).
-            const popular = !isCurrent && !inTrial && id === recommended;
+            const popular = !isCurrent && id === recommended;
             const colRank = rankOf(id);
-
-            // Κάθε στήλη έχει τιμή, οπότε δεν υπάρχει «χωρίς χρέωση» να
-            // ξεχωρίσει. Το ποσό περνά πάντα από τον μορφοποιητή.
             const priceMain = cycle === 'annual' ? feAuto(annualPerMonth(id)) : feAuto(p.priceMonthly);
-            // ΤΟ ΚΕΡΔΟΣ ΛΕΓΕΤΑΙ ΜΕ ΤΑ ΙΔΙΑ ΛΟΓΙΑ ΜΕ ΤΗΝ ΑΡΧΙΚΗ: η ετήσια συνδρομή
-            // δεν χαρίζει μήνες, χρεώνει λιγότερους (app/landingContent.ts,
-            // «ΚΑΙ ΔΕΝ ΛΕΓΕΤΑΙ ΔΩΡΕΑΝ»). Γι' αυτό «2 μήνες λιγότερο» (απόφαση ιδιοκτήτη 10/12/2026), όχι
-            // «1 μήνας δωρεάν».
-            const paidMonths = p.priceAnnual > 0 && p.priceMonthly > 0 ? Math.round(p.priceAnnual / p.priceMonthly) : 0;
-            const freeMonths = paidMonths > 0 ? 12 - paidMonths : 0;
-
-            // Ένα και μόνο «ήρωας»: η προτεινόμενη στήλη (βάθος με surface-hero).
-            const heroBg = popular ? 'var(--surface-hero)' : 'var(--bg-surface)';
-            const borderColor = isCurrent || inTrial ? 'var(--accent)' : popular ? 'var(--accent-border)' : 'var(--border-subtle)';
-            const boxShadow = popular ? 'var(--highlight-inset), var(--elev-2)' : isCurrent || inTrial ? '0 0 0 3px var(--accent-dim)' : 'none';
-
-            // ΤΟ ΚΟΥΜΠΙ ΕΛΕΓΕ Ο,ΤΙ ΚΑΙ Η ΚΟΝΚΑΡΔΑ ΤΗΣ ΙΔΙΑΣ ΚΑΡΤΑΣ. Πάνω δεξιά
-            // «Το πλάνο σου» με ζωντανή τελεία και εκατόν πενήντα εικονοστοιχεία
-            // πιο κάτω ένα ανενεργό κουμπί «Το τρέχον πλάνο σου». Η κονκάρδα το
-            // λέει καλύτερα, γιατί είναι κατάσταση και όχι ενέργεια.
-            // ═══ ΕΝΑ ΚΟΥΜΠΙ ΚΑΙ ΜΟΝΟ ΠΡΟΣ ΤΑ ΠΑΝΩ ═══════════════════════════
-            //
-            // Υπήρχαν τρία λεκτικά: «Αναβάθμιση», «Υποβάθμιση» και «Διακοπή
-            // συνδρομής». Τα δύο τελευταία έφυγαν, για διαφορετικό λόγο το
-            // καθένα.
-            //
-            // Η ΥΠΟΒΑΘΜΙΣΗ δεν χρειάζεται όνομα. Ολόκληρη η κάρτα είναι ήδη
-            // πατήσιμη: όποιος θέλει φθηνότερο πακέτο πατά εκείνο το πακέτο.
-            // Μια ετικέτα «Υποβάθμιση» κάτω από κάθε φθηνότερη στήλη είναι μια
-            // λέξη που δεν ζήτησε κανείς, τυπωμένη τρεις φορές στην ίδια σειρά.
-            //
-            // Η ΔΙΑΚΟΠΗ έφυγε μαζί με τη στήλη της. Δεν είναι πακέτο και ένας
-            // τιμοκατάλογος δεν είναι το σημείο όπου προτείνεις στον συνδρομητή
-            // να σταματήσει. Γίνεται από τις Ρυθμίσεις της χρέωσης, όπου
-            // ανήκει.
-            //
-            // ΚΑΙ ΤΟ ΤΡΙΤΟ ΑΛΛΑΞΕ ΛΕΚΤΙΚΟ, ΓΙΑΤΙ ΕΛΕΓΕ ΚΑΤΙ ΠΟΥ ΔΕΝ ΕΚΑΝΕ.
-            // ΤΟ ΚΟΥΜΠΙ ΚΟΥΒΑΛΑ ΤΗΝ ΕΠΙΛΟΓΗ. Καλούσε τον χειριστή που ΑΝΟΙΓΕΙ αυτή
-            // τη σύγκριση, η οποία —για να διαβαστεί το κουμπί— είναι ήδη
-            // ανοιχτή: το μόνο ορατό αποτέλεσμα ήταν κύλιση. Ύστερα έγινε «Στη
-            // χρέωση», που ήταν τίμιο όσο δεν υπήρχε πληρωμή, αλλά έστελνε τον
-            // χρήστη σε κάρτα που μάντευε μόνη της πακέτο. Τώρα στέλνει ΠΟΙΟ.
-            // Το λεκτικό μένει κοντό: στα 360 εικονοστοιχεία η σειρά σπάει σε
-            // δύο στήλες και το κουμπί έχει περίπου 124 να χωρέσει, όχι 160.
-            // ΚΑΘΕ ΠΑΚΕΤΟ ΜΕ ΚΟΥΜΠΙ, ΠΡΟΣ ΤΑ ΠΑΝΩ ΚΑΙ ΠΡΟΣ ΤΑ ΚΑΤΩ (28.09.2026). Χωρίς
-            // πληρωμένο πακέτο όλα λέγονται «Επιλογή» και ανοίγουν κατευθείαν το
-            // ταμείο. Με πληρωμένο, «Αναβάθμιση» ή «Αλλαγή» στέλνουν στην κάρτα
-            // χρέωσης, που λέει τι θα γίνει με τα χρήματα πριν πατηθεί το κουμπί.
-            const cta = isCurrent
-              ? null
-              : <Btn variant={!paid || colRank > curRank ? 'primary' : 'secondary'} onClick={() => onUpgrade?.(id, cycle)}>
-                  {!paid ? (BL ? BL.choose : 'Επιλογή') : colRank > curRank ? (BL ? BL.upgrade : 'Αναβάθμιση') : (BL ? BL.change : 'Αλλαγή')}
-                </Btn>;
-
+            const badge = isCurrent ? (BL ? BL.yourPlan : 'Το πακέτο σου')
+              : inTrial ? (TW ?? 'Σε δοκιμή')
+              : popular ? (BL ? BL.recommended : 'Προτεινόμενο') : null;
+            // ΚΑΘΕ ΠΑΚΕΤΟ ΜΕ ΚΟΥΜΠΙ ΕΚΤΟΣ ΑΠΟ ΤΟ ΔΙΚΟ ΣΟΥ (28.09.2026). Χωρίς
+            // πληρωμένο πακέτο όλα λέγονται «Επιλογή». Με πληρωμένο, «Αναβάθμιση»
+            // ή «Αλλαγή» στέλνουν στην κάρτα χρέωσης, που λέει τι θα γίνει με
+            // τα χρήματα πριν πατηθεί το κουμπί. Κανένα δεν λέει «πληρωμή»: αν
+            // το ταμείο είναι κλειστό, η κάρτα από κάτω το λέει με τις λέξεις των Ορων.
+            const label = !paid ? (BL ? BL.choose : 'Επιλογή') : colRank > curRank ? (BL ? BL.upgrade : 'Αναβάθμιση') : (BL ? BL.change : 'Αλλαγή');
             return (
-              <div key={id} className="acc-choice"
-                style={{ position: 'relative', display: 'flex', flexDirection: 'column', background: heroBg, border: `1.5px solid ${borderColor}`, borderRadius: T.radius.card, boxShadow, padding: T.sp.lg }}>
-
-                {/* ══ Η ΚΑΤΑΣΤΑΣΗ ΤΗΣ ΣΤΗΛΗΣ ΕΧΕΙ ΜΙΑ ΘΕΣΗ ΚΑΙ ΕΙΝΑΙ ΑΥΤΗ ══════
-                    Το «Πιο δημοφιλές» καθόταν ως κορδέλα πάνω από την κάρτα και
-                    το «Το πακέτο σου» ως κονκάρδα ΜΕΣΑ στη σειρά του τίτλου. Δύο
-                    γλώσσες για το ίδιο πράγμα — και η δεύτερη δεν χωρούσε:
-                    «Επαγγελματίας» στα 14 έντονα, συν μετάλλιο 22, συν κονκάρδα
-                    με ζωντανή τελεία, μέσα σε στήλη διακοσίων τριάντα
-                    εικονοστοιχείων. Η κονκάρδα ΠΑΤΟΥΣΕ πάνω στο όνομα, γιατί
-                    κανένα από τα δύο δεν είχε άδεια να συρρικνωθεί.
-                    Οι δύο καταστάσεις αποκλείουν η μία την άλλη (`popular`
-                    ορίζεται ως «όχι το τρέχον»), οπότε μοιράζονται
-                    την ίδια κορδέλα και η σειρά του τίτλου μένει στο όνομα. */}
-                {(popular || isCurrent || inTrial) && (
-                  <span lang={BL && !TW && inTrial && !isCurrent ? 'el' : undefined} style={{ position: 'absolute', top: -9, left: '50%', transform: 'translateX(-50%)', display: 'inline-flex', alignItems: 'center', gap: 6, background: isCurrent || inTrial ? 'var(--bg-surface)' : 'var(--accent)', color: isCurrent || inTrial ? 'var(--accent)' : 'var(--accent-text)', border: isCurrent || inTrial ? '1px solid var(--accent-border)' : 'none', borderRadius: T.radius.pill, padding: '2px 10px', fontSize: 'var(--fs-xs)', fontWeight: 700, fontFamily: T.font.sans, letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>
-                    {(isCurrent || inTrial) && <span className="acc-live-dot accent" style={{ width: 6, height: 6, background: 'var(--accent)' }} />}
-                    {isCurrent ? (BL ? BL.yourPlan : 'Το πακέτο σου') : inTrial ? (TW ?? 'Σε δοκιμή') : (BL ? BL.recommended : 'Προτεινόμενο')}
-                  </span>
-                )}
-
-                {/* Όνομα + μετάλλιο. Το όνομα κόβεται με αποσιωπητικά αντί να
-                    σπρώξει ό,τι έχει δίπλα του: σε στενή στήλη, ένα «…» είναι
-                    πληροφορία· δύο στοιχεία το ένα πάνω στο άλλο δεν είναι. */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 22 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{BL ? BL.planName(id) : p.name}</span>
-                  </span>
+              <section key={id} className="pk-col" data-pop={popular || undefined} data-current={isCurrent || inTrial || undefined}
+                aria-label={BL ? BL.planName(id) : p.name}
+                style={{ '--pk-span': span } as CSSProperties}>
+                <div className="pk-name">
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.3, minWidth: 0 }}>{BL ? BL.planName(id) : p.name}</h3>
+                  {badge && <span lang={BL && !TW && inTrial ? 'el' : undefined}><Chip tone={isCurrent || inTrial ? 'positive' : 'neutral'}>{badge}</Chip></span>}
                 </div>
-
-                {/* Ταγκλάιν πλάνου */}
-                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: 6, minHeight: 34 }}>{BL ? BL.planTagline(id) : p.tagline}</div>
-
-                {/* Τιμή */}
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: 12 }}>
-                  <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: isCurrent || inTrial ? 'var(--accent)' : 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{priceMain}</span>
-                  <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{BL ? BL.aMonth : 'τον μήνα'}</span>
+                <div style={{ fontSize: 13, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.45 }}>{BL ? BL.planTagline(id) : p.tagline}</div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, paddingTop: T.sp.md, whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.1, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{priceMain}</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{BL ? BL.aMonth : 'τον μήνα'}</span>
                 </div>
-
-                {cycle === 'annual' && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
-                    <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{feAuto(p.priceAnnual)}{BL ? BL.year : '/χρόνο'}</span>
-                    {freeMonths > 0 && (
-                      <Chip>{(BL ? BL.monthsLess(freeMonths) : `${freeMonths} μήνες λιγότερο`)}</Chip>
-                    )}
-                  </div>
-                )}
-
-                {/* Το κόστος ανά ακίνητο βγαίνει από τα PLANS: όποτε αλλάξει τιμή ή
-                    όριο, η γραμμή ακολουθεί χωρίς να ξεχαστεί.
-
-                    ΚΑΙ ΑΚΟΛΟΥΘΕΙ ΤΟΝ ΚΥΚΛΟ ΠΟΥ ΒΛΕΠΕΙ Ο ΧΡΗΣΤΗΣ. Διαιρούσε πάντα
-                    τη ΜΗΝΙΑΙΑ τιμή, ακόμη και στην ετήσια καρτέλα: η κάρτα έδειχνε
-                    από πάνω το μηνιαίο ισοδύναμο της ετήσιας και από κάτω κόστος
-                    ανά ακίνητο βγαλμένο από άλλη τιμή. Δύο νούμερα που δεν
-                    διαιρούνται μεταξύ τους, στην ίδια κάρτα. */}
-                {/* ΤΙΜΗ ΑΝΑ ΑΚΙΝΗΤΟ (A4): όσα ακίνητα περιλαμβάνει η βάση και τι κοστίζει
-                    κάθε επιπλέον. Τα ποσά από τα PLANS, ποτέ γραμμένα με το χέρι. */}
-                {/* ΧΩΡΙΣ ΧΡΕΩΣΗ ΑΝΑ ΑΚΙΝΗΤΟ ΔΕΝ ΛΕΓΕΤΑΙ ΠΟΣΟ ΑΝΑ ΑΚΙΝΗΤΟ (απόφαση ιδιοκτήτη
-                    14/12/2026, `PER_PROPERTY_BILLING_LIVE`): το όριο του πακέτου. */}
-                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: 8 }}>
-                  {PER_PROPERTY_BILLING_LIVE ? (<>
-                    {BL ? BL.includesProperties(p.includedProperties) : (p.includedProperties === 1 ? 'Περιλαμβάνει το πρώτο ακίνητο' : `Περιλαμβάνει ${p.includedProperties}\u00A0ακίνητα`)}{' · '}
+                <div style={{ fontSize: 13, color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', lineHeight: 1.45, minHeight: 19, whiteSpace: 'nowrap' }}>
+                  {cycle === 'annual' ? <>{feAuto(p.priceAnnual)}{BL ? BL.year : ' τον χρόνο'}</> : null}
+                  {/* ΤΙΜΗ ΑΝΑ ΑΚΙΝΗΤΟ (A4) μόνο όταν χρεώνεται (`PER_PROPERTY_BILLING_LIVE`). */}
+                  {PER_PROPERTY_BILLING_LIVE && <span style={{ display: 'block', whiteSpace: 'normal', fontFamily: T.font.sans }}>
                     {`+${feAuto(p.extraPropertyMonthly)}`}{BL ? BL.perExtraProperty : ' ανά επιπλέον ακίνητο'}
-                  </>) : Number.isFinite(p.propertyCap)
-                    ? (BL ? BL.upToProperties(p.propertyCap) : `Έως ${p.propertyCap}\u00A0ακίνητα`)
-                    : (BL ? BL.noPropertyLimit : 'Χωρίς όριο ακινήτων')}
+                  </span>}
                 </div>
-                {chargeNote && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: 4 }}>{chargeNote}</div>}
-
-
-                {/* CTA, καρφωμένο στη βάση ώστε οι στήλες να ισοϋψούνται */}
-                {cta && <div style={{ marginTop: 'auto', paddingTop: 16 }}>{cta}</div>}
-              </div>
+                <div style={{ padding: `${T.sp.md}px 0` }}>
+                  {!isCurrent && (
+                    <Btn variant={id === primary ? 'primary' : 'secondary'} onClick={() => onUpgrade?.(id, cycle)}>{label}</Btn>
+                  )}
+                </div>
+                {rows.map(row => {
+                  const v = row.values[id];
+                  return typeof v === 'string' ? (
+                    <div key={row.label} className="pk-row" style={ROW}>
+                      <span style={{ color: 'var(--text-secondary)', minWidth: 0 }} title={row.short ? row.label : undefined}>{row.short ?? row.label}</span>
+                      {/* Το ημερήσιο όριο της Νόας («(20/ημέρα)») μένει στον πίνακα του
+                          /paketa: εδώ η στήλη λέει το μηνιαίο σε μία γραμμή. */}
+                      <span style={{ color: 'var(--text-primary)', fontWeight: 600, textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{v.replace(/\s*\([^)]*\)$/, '')}</span>
+                    </div>
+                  ) : (
+                    <div key={row.label} className="pk-row" data-off={!v || undefined} style={{ ...ROW, justifyContent: 'flex-start' }}>
+                      <Mark on={v} />
+                      <span style={{ color: v ? 'var(--text-secondary)' : 'var(--text-tertiary)', minWidth: 0 }}>
+                        {v ? row.label : <><span className="sr-only">{BL ? 'Not included: ' : 'Δεν περιλαμβάνει: '}</span>{row.label}</>}
+                      </span>
+                    </div>
+                  );
+                })}
+              </section>
             );
           })}
         </div>
-      </Card>
+      </div>
 
-      {/* ═══ Ο ΠΙΝΑΚΑΣ ΤΩΝ ΔΕΚΑΕΞΙ ΓΡΑΜΜΩΝ ΕΦΥΓΕ ΑΠΟ ΤΙΣ ΡΥΘΜΙΣΕΙΣ ═══════════
-          Δεκαέξι γραμμές επί τέσσερις στήλες, δηλαδή εξήντα τέσσερα κελιά,
-          κάθονταν μόνιμα ανοιχτά κάτω από τον τιμοκατάλογο. Ο συνδρομητής που
-          μπήκε στις Ρυθμίσεις για να αλλάξει τη διεύθυνση τιμολόγησής του
-          κυλούσε από πάνω τους κάθε φορά.
-
-          Ενας πίνακας δυνατοτήτων διαβάζεται ΜΙΑ φορά στη ζωή του λογαριασμού,
-          τη στιγμή που διαλέγεις πακέτο. Ζει πλέον στη δική του σελίδα, που
-          ανοίγει και χωρίς λογαριασμό: την ίδια ερώτηση την κάνει και ο
-          επισκέπτης, οπότε η απάντηση δεν έπρεπε να είναι κλειδωμένη. */}
-      <Card className="acc-section" style={{ animationDelay: '80ms' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
-          <span style={{ ...TT.bodySm, minWidth: 0 }}>{BL ? BL.allTheFeaturesLine : 'Όλες οι δυνατότητες, γραμμή προς γραμμή.'}</span>
-          <Btn variant="secondary" href={BL ? '/en/pricing' : '/paketa'} newTab>{BL ? BL.whatEachPlanIncludes : 'Τι περιλαμβάνει κάθε πακέτο'}</Btn>
-        </div>
-      </Card>
-    </div>
+      {/* Η ΣΗΜΕΙΩΣΗ ΤΗΣ ΧΡΕΩΣΗΣ ΚΑΙ Ο ΠΛΗΡΗΣ ΠΙΝΑΚΑΣ, ΜΙΑ ΓΡΑΜΜΗ. Ο πίνακας των
+          δεκαέξι γραμμών ζει στο /paketa, που ανοίγει και χωρίς λογαριασμό. */}
+      <div className="pk-foot">
+        <span style={{ fontSize: 13, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, minWidth: 0, textWrap: 'pretty' }}>
+          {/* ΧΩΡΙΣ ΑΝΟΙΧΤΟ ΤΑΜΕΙΟ Η ΣΗΜΕΙΩΣΗ ΖΕΙ ΜΟΝΟ ΣΤΗΝ ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ από
+              κάτω, με τις λέξεις των Όρων: γραμμένη και εδώ, διαβαζόταν δύο φορές. */}
+          {bw?.live && chargeNote ? chargeNote
+            : !paid ? (BL ? <>{BL.the}{BL.planName('free')}{BL.planHasTheTax(FREE_QUESTIONS_PER_MONTH)}</> : <>Το πακέτο «{PLANS.free.name}» έχει τα φορολογικά και {FREE_QUESTIONS_PER_MONTH}&nbsp;ερωτήσεις τον μήνα.</>)
+            : null}
+        </span>
+        <a className="po-link" href={BL ? '/en/pricing' : '/paketa'} target="_blank" rel="noopener" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{BL ? BL.whatEachPlanIncludes : 'Όλες οι δυνατότητες'}</a>
+      </div>
+    </Card>
   );
 }

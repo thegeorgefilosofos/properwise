@@ -33,7 +33,6 @@ import { PLANS, PLAN_ORDER, SOLD_PAID_PLANS, normalizePlan, annualPerMonth, type
 import { subPhase, cardState, pastDueUntil } from '@/lib/billing/subscription';
 import { useBillingWords, fillWords } from './useBillingWords';
 import { ALLOWED_PLANS, planFromParam, cycleFromParam, type ProfileType } from '@/lib/billing/entitlements';
-import { SegmentControl } from './UIComponents';
 import { notifyError, notifyOk } from '@/components/Toast';
 import { ALL_COUNTRIES, isEuCountry, isReverseCharge } from '@/lib/billing/invoiceProfile';
 import { determineVat, vatTreatmentLabel } from '@/lib/billing/invoicing';
@@ -420,15 +419,10 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
   // Η επιθυμία της εγγραφής μπαίνει όπως ήρθε: από 28.09.2026 κάθε πακέτο
   // αγοράζεται από κάθε λογαριασμό (το ταμείο δεν απαντά πια 403).
   const wished = wishPlan && PLANS[wishPlan].priceMonthly > 0 ? wishPlan : null;
-  // ΟΛΑ ΤΑ ΠΛΗΡΩΜΕΝΑ ΠΑΚΕΤΑ, ΟΧΙ ΜΟΝΟ ΤΟΥ ΤΡΟΠΟΥ ΧΡΗΣΗΣ. Με τα τρία του
-  // ιδιώτη ή τα δύο του επαγγελματία, ο λογαριασμός που ο τρόπος του δεν
-  // ταίριαζε με ό,τι έβλεπε στην οθόνη δεν έβρισκε εδώ το πακέτο που ήθελε.
-  const choices = PLAN_ORDER.filter(id => SOLD_PAID_PLANS.includes(id));
   // Η ΕΠΙΛΟΓΗ ΤΟΥ ΧΡΗΣΤΗ ΜΕΣΑ ΣΤΗΝ ΙΔΙΑ ΚΑΡΤΑ. Ο συνδρομητής έβλεπε τον
   // διακόπτη κύκλου να αλλάζει την τιμή και κανένα κουμπί να την εφαρμόζει:
   // ένα χειριστήριο που δεν κάνει τίποτα. Και το πακέτο δεν άλλαζε καθόλου
   // από εδώ — έπρεπε να κατέβει στη σύγκριση, να διαλέξει και να ανέβει πάλι.
-  const [pick, setPick] = useState<PlanId | null>(null);
   // Η ΕΠΙΛΟΓΗ ΤΗΣ ΣΥΓΚΡΙΣΗΣ ΝΙΚΑ ΤΗΝ ΠΑΛΙΑ ΕΠΙΛΟΓΗ ΤΗΣ ΚΑΡΤΑΣ. Χωρίς αυτό, ένα
   // πακέτο που είχε πατηθεί εδώ νωρίτερα έμενε επιλεγμένο και η «Αλλαγή» της
   // σύγκρισης κατέληγε σε άλλο πακέτο από αυτό που διάλεξε ο χρήστης. Ο κύκλος
@@ -439,10 +433,9 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
   const wantKey = `${wantPlan ?? ''}:${wantCycle ?? ''}`;
   if (wantKey !== seenWant) {
     setSeenWant(wantKey);
-    if (wantPlan) setPick(wantPlan);
     if (wantCycle) setCycle(wantCycle);
   }
-  const target: PlanId = pick ?? wantPlan ?? (current !== 'free' ? current : (wished ?? entry));
+  const target: PlanId = wantPlan ?? (current !== 'free' ? current : (wished ?? entry));
   const plan = PLANS[target];
   const price = cycle === 'annual' ? annualPerMonth(target) : plan.priceMonthly;
 
@@ -548,6 +541,8 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
   /** Διαφέρει η επιλογή από ό,τι τρέχει; Μόνο τότε υπάρχει κάτι να πατηθεί. */
   const moves = running && (target !== current || cycle !== paidCycle);
   const goingDown = moves && PLAN_ORDER.indexOf(target) < PLAN_ORDER.indexOf(current);
+  /** Τιμή και κύκλος μόνο όταν οδηγούν σε κάτι: συνδρομή που τρέχει ή ανοιχτό ταμείο. */
+  const showPrice = running || hasCustomer || live === true;
 
   // ── Ο ΚΩΔΙΚΟΣ ΔΟΚΙΜΑΣΤΗ ──────────────────────────────────────────────
   const [codeOpen, setCodeOpen] = useState(false);
@@ -618,7 +613,6 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
       } else {
         notifyOk(S ? fillWords(S.planNow, { plan: nm(id) }) : `Το πακέτο έγινε «${PLANS[id].name}»`);
       }
-      setPick(null);
       onChanged();
     } catch {
       notifyError(S ? S.planOffline : 'Το πακέτο δεν άλλαξε. Έλεγξε τη σύνδεση.');
@@ -684,67 +678,27 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
         </InfoBanner>
       )}
 
-      {/* ── ΤΟ ΠΑΚΕΤΟ ΑΛΛΑΖΕΙ ΑΠΟ ΕΔΩ ─────────────────────────────────────
-          Ο συνδρομητής δεν είχε κανέναν τρόπο να αλλάξει πακέτο μέσα σε αυτή
-          την κάρτα: έβλεπε την τιμή του δικού του και ένα κουμπί «Διαχείριση
-          συνδρομής» που ανοίγει την πύλη του εμπόρου — όπου η αλλαγή πακέτου
-          δεν υπάρχει καν. Οι επιλογές είναι όλα τα πληρωμένα πακέτα, όσα
-          δέχεται και το ταμείο. */}
-      {/* ΚΟΥΜΠΙΑ ΜΟΝΟ ΟΤΑΝ ΟΔΗΓΟΥΝ ΣΕ ΑΛΛΑΓΗ. Χωρίς ζωντανό ταμείο το κουμπί
-          εφαρμογής δεν εμφανίζεται, οπότε τα «κουμπιά πακέτου» άλλαζαν μόνο την
-          τιμή από κάτω. Τότε η επιλογή είναι ό,τι πράγματι κάνει: διακόπτης
-          που δείχνει την τιμή κάθε πακέτου. */}
-      {/* ΕΝΑΣ ΕΠΙΛΟΓΕΑΣ ΓΙΑ ΤΗΝ ΙΔΙΑ ΑΠΟΦΑΣΗ (αξιολόγηση σχεδίασης 3). Τα πακέτα
-          ήταν κουμπιά (με ζωντανό ταμείο, γεμάτο το επιλεγμένο) ή πλακίδια
-          (χωρίς) και ο κύκλος από κάτω τρίτο σχήμα. Τώρα και τα δύο είναι το
-          ενιαίο `Segmented`. Τα τέσσερα ονόματα δεν χωρούν δίπλα δίπλα στο
-          τηλέφωνο, οπότε μπαίνουν ένα ανά γραμμή με την τιμή του κύκλου δεξιά,
-          όπως η λίστα πακέτων του Linear. Οι τιμές έρχονται από το `PLANS`. */}
-      {running && (
-        // Ιδιο πλάτος με τον κύκλο από κάτω (`.bill-cycle`): μία δεξιά άκρη για
-        // τα δύο χειριστήρια της ίδιας απόφασης και στο τηλέφωνο όλο το πλάτος.
-        <div className="bill-cycle" style={{ marginBottom: 8 }}>
-          <Segmented stack label={S ? S.plan : 'Πακέτο'} value={target} onChange={setPick}
-            options={choices.map(id => ({
-              value: id, disabled: busy,
-              label: <><span>{S ? nm(id) : PLANS[id].name}</span><span className="po-seg-aside">{fe(cycle === 'annual' ? annualPerMonth(id) : PLANS[id].priceMonthly)}</span></>,
-            }))} />
+      {/* ═══ Ο ΕΝΑΣ ΕΠΙΛΟΓΕΑΣ ΤΗΣ ΟΘΟΝΗΣ ΕΙΝΑΙ Η ΣΥΓΚΡΙΣΗ (16/12/2026) ═════════
+          Η κάρτα είχε δικό της επιλογέα πακέτου και δικό της διακόπτη κύκλου,
+          κάτω από τη σύγκριση που έχει ήδη και τα δύο, με αντίθετη προεπιλογή
+          (εδώ μηνιαία, εκεί ετήσια). Τώρα πακέτο και κύκλος διαλέγονται ΜΟΝΟ
+          στη σύγκριση και φτάνουν εδώ ως `wantPlan`/`wantCycle`. Η κάρτα λέει
+          την κατάσταση: ποιο πακέτο, τι κοστίζει, πότε ανανεώνεται. Και τι θα
+          γίνει με τα χρήματα αν η επιλογή της σύγκρισης το αλλάζει.
+          Χωρίς ανοιχτό ταμείο και χωρίς συνδρομή δεν λέει τιμή: μένει μόνο η
+          πρόταση των Όρων από κάτω. */}
+      {showPrice && (
+        <div style={{ marginTop: T.sp.sm }}>
+          <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>{S ? nm(target) : plan.name}</div>
+          <div style={{ fontFamily: T.font.num, fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em', lineHeight: 1.1, marginTop: 4 }}>{fe(price)}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, marginTop: 2 }}>
+            {/* ΜΕ ΦΠΑ ΜΟΝΟ ΟΠΟΥ ΙΣΧΥΕΙ. Οι τιμές του τιμοκαταλόγου είναι για
+                καταναλωτή στην Ελλάδα, με ΦΠΑ (σελίδα «Πακέτα»)· για άλλη χώρα ο
+                ΦΠΑ κρίνεται αλλιώς και το ποσό το λέει το ταμείο. */}
+            {S ? S.aMonth : 'τον μήνα'}{determineVat(d).treatment === 'domestic' ? (S ? S.withVat : ', με ΦΠΑ') : ''}{cycle === 'annual' ? (S ? fillWords(S.billedAnnually, { price: fe(plan.priceAnnual) }) : `, με ετήσια χρέωση ${fe(plan.priceAnnual)}`) : ''}
+          </div>
         </div>
       )}
-
-      {/* Ο ΔΙΑΚΟΠΤΗΣ ΠΑΝΩ ΑΠΟ ΤΗΝ ΤΙΜΗ: πρώτα η αιτία, μετά το αποτέλεσμα. Δίπλα
-          στον μεγάλο αριθμό διαβαζόταν ως διακόσμηση και δεν φαινόταν ότι είναι
-          αυτός που τον αλλάζει. */}
-      {/* Το πλάτος δένεται: ο διακόπτης απλώνεται στο 100% του γονέα και δύο
-          επιλογές έπιαναν ολόκληρη την κάρτα, βαραίνοντας περισσότερο από την
-          τιμή που ρυθμίζουν.
-          ΣΤΟ ΤΗΛΕΦΩΝΟ ΟΙ ΑΚΡΕΣ ΣΤΟΙΧΙΖΟΝΤΑΙ (07.10.2026). Στα 390 τα πακέτα
-          αναδιπλώνονταν ως τη δεξιά άκρη της κάρτας και ο διακόπτης σταματούσε
-          στα 260 του, περίπου 30 εικονοστοιχεία πιο μέσα: δύο χειριστήρια
-          της ίδιας απόφασης με διαφορετική δεξιά άκρη. Κάτω από 560 κάθε σειρά
-          πακέτων γεμίζει το πλάτος και ο διακόπτης το ίδιο (`.bill-plans`,
-          `.bill-cycle` στο globals.css). */}
-      <div className="bill-cycle">
-        <SegmentControl value={cycle} onChange={v => setCycle(v as BillingCycle)} ariaLabel={S ? S.cycle : 'Κύκλος χρέωσης'}
-          options={[{ value: 'monthly', label: S ? S.monthly : 'Μηνιαία' }, { value: 'annual', label: S ? S.annual : 'Ετήσια' }]} />
-      </div>
-
-      {/* Η ΤΙΜΗ ΛΕΕΙ ΤΗ ΜΟΝΑΔΑ ΤΗΣ. Το ετήσιο δείχνεται ανά μήνα, όπως και στη
-          σύγκριση πακέτων, ώστε τα δύο νούμερα να συγκρίνονται μεταξύ τους. */}
-      <div style={{ marginTop: 16 }}>
-        {/* Το όνομα του πακέτου μόνο όταν δεν το λέει ο επιλογέας από πάνω: ήταν
-            τρίτη φορά στην ίδια κάρτα (αξιολόγηση σχεδίασης 3). */}
-        {!running && <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{S ? nm(target) : plan.name}</div>}
-        {/* ΚΑΙ Η ΤΙΜΗ ΜΙΑ ΦΟΡΑ (αξιολόγηση σχεδίασης 3). Με τον επιλογέα από πάνω
-            η τιμή κάθε πακέτου γράφεται ήδη στη γραμμή του· εδώ μένει η μονάδα. */}
-        {!running && <div style={{ fontFamily: T.font.num, fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em', lineHeight: 1.1, marginTop: 4 }}>{fe(price)}</div>}
-        <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, marginTop: 2 }}>
-          {/* ΜΕ ΦΠΑ ΜΟΝΟ ΟΠΟΥ ΙΣΧΥΕΙ. Οι τιμές του τιμοκαταλόγου είναι για
-              καταναλωτή στην Ελλάδα, με ΦΠΑ (σελίδα «Πακέτα»)· για άλλη χώρα ο
-              ΦΠΑ κρίνεται αλλιώς και το ποσό το λέει το ταμείο. */}
-          {running ? (S ? S.perMonth : 'Ανά μήνα') : (S ? S.aMonth : 'τον μήνα')}{determineVat(d).treatment === 'domestic' ? (S ? S.withVat : ', με ΦΠΑ') : ''}{cycle === 'annual' ? (S ? fillWords(S.billedAnnually, { price: fe(plan.priceAnnual) }) : `, με ετήσια χρέωση ${fe(plan.priceAnnual)}`) : ''}
-        </div>
-      </div>
 
       {/* ΤΟ ΤΑΜΕΙΟ ΜΟΝΟ ΟΤΑΝ ΔΕΝ ΤΡΕΧΕΙ ΣΥΝΔΡΟΜΗ. Η αλλαγή πακέτου σε ενεργή
           συνδρομή γίνεται από την πύλη, που την τροποποιεί· το ταμείο θα
