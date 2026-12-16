@@ -21,7 +21,9 @@ ok('η δεύτερη ανάγνωση απέτυχε: άγνωστο', checkinR
 ok('το μήνυμα του ορίου λέει πότε', CHECKIN_SAY.limited.endsWith('Νέα προσπάθεια σε μία ώρα.'))
 ok('το ουδέτερο μήνυμα', CHECKIN_SAY.unknown === 'Η υποβολή δεν ολοκληρώθηκε. Νέα προσπάθεια σε λίγο.')
 const EN = CHECKIN_EN as Record<string, unknown>
-ok('αγγλικά: όριο σε μία ώρα', typeof EN.limited === 'string' && /in an hour\.$/.test(EN.limited as string))
+// Τα αγγλικά δεμένα στο ίδιο παράθυρο με τα ελληνικά και τη βάση.
+ok('αγγλικά: το παράθυρο του CHECKIN_LIMIT', typeof EN.limited === 'string'
+  && (EN.limited as string).endsWith(CHECKIN_LIMIT.hours === 1 ? 'Try again in an hour.' : `Try again in ${CHECKIN_LIMIT.hours} hours.`))
 ok('αγγλικά: ουδέτερο', typeof EN.unknown === 'string')
 
 // Η ΣΕΙΡΑ ΤΗΣ ΥΠΟΒΟΛΗΣ, ΜΕ ΣΥΜΠΕΡΙΦΟΡΑ. Το αποτέλεσμα έρχεται μόνο αφού
@@ -41,7 +43,7 @@ ok('συγκατάθεση χωρίς ορφανή λέξη', /className="po-jus
 {
   const dir = join(ROOT, 'supabase/migrations')
   const last = readdirSync(dir).filter(f => f.endsWith('.sql')).sort()
-    .filter(f => /function public\.submit_checkin/.test(readFileSync(join(dir, f), 'utf8'))).pop() ?? ''
+    .filter(f => /create (or replace )?function public\.submit_checkin/i.test(readFileSync(join(dir, f), 'utf8'))).pop() ?? ''
   const m = readFileSync(join(dir, last), 'utf8').match(/allow_public_submit\('checkin', p_token, (\d+), interval '(\d+) hours?'\)/)
   ok(`η βάση: ${m?.[1]} ανά ${m?.[2]} ώρα (${last})`, !!m)
   ok(`CHECKIN_LIMIT ίδιο με τη βάση (${JSON.stringify(CHECKIN_LIMIT)})`, !!m && CHECKIN_LIMIT.count === Number(m[1]) && CHECKIN_LIMIT.hours === Number(m[2]))

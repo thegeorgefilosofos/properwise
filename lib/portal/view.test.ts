@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { payLink, groupIban, hasDue, splitAmount, dueState, overallState, amountsOf, dueHeadline, payTarget, ibanGroups } from './view'
+import { payLink, groupIban, hasDue, splitAmount, dueState, overallState, amountsOf, dueHeadline, payTarget, ibanGroups, declaredParts } from './view'
 import { PORTAL_EN } from '../i18n/en/recipients'
 
 let pass = 0, fail = 0
@@ -173,6 +173,24 @@ ok('IBAN σε τετράδες που δεν σπάνε: PayRent', /ibanGroups\(
 // ── 7ε. Ο IBAN ΣΠΑΕΙ ΜΟΝΟ ΑΝΑΜΕΣΑ ΣΤΙΣ ΤΕΤΡΑΔΕΣ ─────────────────────────────
 ok('τετράδες ως λίστα', JSON.stringify(ibanGroups('GR1601101250000000012300695')) === JSON.stringify(['GR16', '0110', '1250', '0000', '0001', '2300', '695']))
 ok('με κενά και πεζά: ίδιες τετράδες', ibanGroups('gr16 0110 1250').join(' ') === 'GR16 0110 1250')
+
+
+// ── 7στ. Η ΓΡΑΜΜΗ «ΔΗΛΩΘΗΚΕ» ΣΕ ΚΟΜΜΑΤΙΑ ΠΟΥ ΔΕΝ ΣΠΑΝΕ ───────────────────────
+// Κάθε κομμάτι μένει ολόκληρο· η τελεία ανάμεσά τους δεν μένει ποτέ στην άκρη
+// της γραμμής (κόβεται από το .tp-dots). Ιδιο νόημα στις δύο γλώσσες.
+{
+  const eur = (n: number) => n.toFixed(2).replace('.', ',') + '€'
+  const mon = (m: number, y: number) => (m === 11 ? 'Νοέμβριος' : String(m)) + ' ' + y
+  const el = '{x} δηλώθηκε · περιμένει επιβεβαίωση'
+  ok('ένας μήνας: τρία κομμάτια', JSON.stringify(declaredParts({ amount: 650, month: { month: 11, year: 2026 } }, eur, mon, el))
+    === JSON.stringify(['Νοέμβριος 2026', '650,00€ δηλώθηκε', 'περιμένει επιβεβαίωση']))
+  ok('πολλοί μήνες: δύο κομμάτια', JSON.stringify(declaredParts({ amount: 1950, month: null }, eur, mon, el))
+    === JSON.stringify(['1950,00€ δηλώθηκε', 'περιμένει επιβεβαίωση']))
+  ok('αγγλικά, ίδιο νόημα και ίδια κομμάτια', PORTAL_EN.awaitingOwner === '{x} declared · awaiting confirmation'
+    && declaredParts({ amount: 650, month: null }, n => '€' + n, mon, PORTAL_EN.awaitingOwner).length === 2)
+  ok('η σελίδα: κομμάτια μέσα στο .tp-dots', /className="[^"]*tp-dots"[\s\S]{0,200}declaredParts\(head\.declared/.test(src))
+  ok('η τελεία κόβεται στην αρχή της γραμμής', /\.tp-dots\s*\{[^}]*overflow:\s*hidden/.test(src) && /column-gap:\s*1\.1em/.test(src) && /right:\s*100%/.test(src) && /content:\s*'·'\s*\/\s*''/.test(src))
+}
 
 // ── 8. ΤΑ ΑΜΕΤΑΚΙΝΗΤΑ ───────────────────────────────────────────────────────
 const layout = readFileSync(join(ROOT, 'app/portal/[token]/layout.tsx'), 'utf8')

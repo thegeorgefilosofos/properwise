@@ -110,3 +110,19 @@ export function payTarget<T extends { id: string; declared: boolean }>(due: read
   const picked = due.find(d => d.id === payId && !d.declared)
   return picked ?? due.find(d => !d.declared) ?? null
 }
+
+/**
+ * Η γραμμή «δηλώθηκε» σε κομμάτια: ο μήνας (μόνο με έναν δηλωμένο μήνα), το
+ * ποσό και η κατάσταση. Το κείμενο έρχεται με « · » ανάμεσα στα κομμάτια· η
+ * σελίδα δένει κάθε κομμάτι και βάζει τις τελείες με CSS (.tp-dots), ώστε
+ * τελεία να μη μένει ποτέ στην άκρη της γραμμής.
+ */
+export function declaredParts(
+  d: { amount: number; month: { month: number; year: number } | null },
+  money: (n: number) => string,
+  monthOf: (m: number, y: number) => string,
+  say: string,
+): string[] {
+  const parts = say.replace('{x}', money(d.amount)).split(' · ')
+  return d.month ? [monthOf(d.month.month, d.month.year), ...parts] : parts
+}

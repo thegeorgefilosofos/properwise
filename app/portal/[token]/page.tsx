@@ -34,7 +34,7 @@ import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, PI
 import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
-import { payLink, hasDue as owes, splitAmount, dueState, overallState, type DueState, dueHeadline, payTarget } from '@/lib/portal/view';
+import { payLink, hasDue as owes, splitAmount, dueState, overallState, type DueState, dueHeadline, payTarget, declaredParts } from '@/lib/portal/view';
 import { screenPhotos, PHOTO_MAX_COUNT, PHOTO_MAX_MB } from '@/lib/portal/photos';
 import { PHOTO_TYPES } from '@/lib/portal/uploadSlot';
 import { preparePhoto, PHOTO_SAY } from '@/lib/portal/photoPrep';
@@ -93,6 +93,10 @@ const STYLES = `
 .tp-amount b { font-size: 40px; line-height: 1.05; font-weight: 600; letter-spacing: -0.03em; }
 .tp-amount span { font-size: 20px; font-weight: 500; color: var(--text-tertiary); }
 .tp-note { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.tp-dots { overflow: hidden; }
+.tp-dots > span { display: flex; flex-wrap: wrap; column-gap: 1.1em; }
+.tp-dots > span > span { position: relative; white-space: nowrap; }
+.tp-dots > span > span::before { content: '·' / ''; position: absolute; right: 100%; width: 1.1em; text-align: center; }
 .tp-acts { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .tp-acts > .po-btn { flex: 1 1 auto; white-space: nowrap; }
 .tp-months { margin-top: 20px; border-top: 1px solid var(--border-subtle); }
@@ -571,9 +575,13 @@ export default function TenantPortal() {
                   ό,τι ο ενοικιαστής δήλωσε ότι πλήρωσε· εκείνο λέγεται χωριστά. */}
               {bigAmount(due ? head.amount : 0)}
               {due && head.declared && (
-                <div className="tp-note" style={{ marginTop: 4 }}>
-                  {head.declared.month ? `${monthOf(head.declared.month.month, head.declared.month.year)} · ` : ''}
-                  {E ? E.awaitingOwner.replace('{x}', money(head.declared.amount)) : `${money(head.declared.amount)} δηλώθηκε · περιμένει επιβεβαίωση`}
+                /* ΚΟΜΜΑΤΙΑ ΜΕ ΤΕΛΕΙΑ ΠΟΥ ΔΕΝ ΜΕΝΕΙ ΠΟΤΕ ΣΤΗΝ ΑΚΡΗ (.tp-dots). Κάθε κομμάτι
+                   ολόκληρο· η τελεία του κάθεται στο κενό αριστερά του, οπότε του
+                   πρώτου κάθε γραμμής πέφτει έξω από το κουτί και κόβεται. Ο
+                   αναγνώστης οθόνης δεν τη διαβάζει. */
+                <div className="tp-note tp-dots" style={{ marginTop: 4 }}>
+                  <span>{declaredParts(head.declared, money, monthOf, E ? E.awaitingOwner : '{x} δηλώθηκε · περιμένει επιβεβαίωση')
+                    .map(part => <span key={part}>{part}</span>)}</span>
                 </div>
               )}
               {/* Με μία δόση: μήνας και λήξη σε μία γραμμή, τα κουμπιά αμέσως από

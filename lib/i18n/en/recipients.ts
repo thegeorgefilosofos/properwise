@@ -57,7 +57,7 @@ export const PORTAL_EN = {
   requestFailed: 'The request wasn’t sent. Try again in a moment.',
   due: 'Amount due',
   dueBy: 'Due',
-  awaitingOwner: '{x} declared, awaiting the owner’s confirmation',
+  awaitingOwner: '{x} declared · awaiting confirmation',
   declare: 'I’ve paid',
   payMethod: 'Payment',
   payNow: 'Pay now',
