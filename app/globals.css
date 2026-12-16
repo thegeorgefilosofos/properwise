@@ -10616,7 +10616,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .po-dots > span > * { position: relative; min-width: 0; }
 .po-dots > span > *::before { content: '·'; content: '·' / ''; position: absolute; right: 100%; width: 1.1em; text-align: center; font-weight: 400; letter-spacing: 0; color: var(--text-tertiary); }
 .enfia-res { margin-top: 20px; }
-.enfia-res .po-tool-fig-primary .po-fig { font-size: clamp(40px, 11vw, 56px) !important; letter-spacing: -0.05em !important; }
+.enfia-res .po-tool-fig-primary .po-fig { font-size: clamp(40px, 11vw, 52px) !important; letter-spacing: -0.05em !important; }
 @media (max-width: 600px) { .enfia-res .po-tool-hero > * { grid-column: 1 / -1; } }
 @media (min-width: 1024px) {
   .enfia-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 400px); gap: 0 40px; align-items: start; }
