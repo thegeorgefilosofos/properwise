@@ -436,9 +436,17 @@ export default function AccountantPortal() {
                   <h2 style={{ ...label, color: 'var(--text-secondary)' }}>Ενδεικτικός φόρος εισοδήματος</h2>
                   <span className="acp-tax-v">{feAuto(estTax)}</span>
                 </div>
-                <p style={{ ...meta, margin: `${T.sp.sm}px 0 0` }}>
-                  {taxNote(est, year, totals.hasShare)}
-                </p>
+                {(() => {
+                  const note = taxNote(est, year, totals.hasShare);
+                  return (
+                    <div style={{ ...meta, margin: `${T.sp.sm}px 0 0` }}>
+                      <p style={{ margin: 0 }}>{note.text}</p>
+                      {/* Η πηγή σε κομμάτια με τελεία που δεν μένει ποτέ στην άκρη
+                          γραμμής (.acp-dots, ίδια τεχνική με την πύλη ενοικιαστή). */}
+                      <div className="acp-dots"><span>{note.source.map(x => <span key={x}>{x}</span>)}</span></div>
+                    </div>
+                  );
+                })()}
               </Card>
             )}
 
@@ -588,6 +596,10 @@ ${/* ΣΤΟ ΤΗΛΕΦΩΝΟ Ο ΠΙΝΑΚΑΣ ΓΙΝΕΤΑΙ ΚΑΡΤΕΣ: κά
 .acp-rows dd { margin: 0; font-family: ${T.font.num}; font-size: var(--fs-base); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
 .acp-tax { display: flex; align-items: baseline; justify-content: space-between; gap: ${T.sp.md}px; flex-wrap: wrap; }
 .acp-tax-v { font-family: ${T.font.num}; font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap; }
+.acp-dots { overflow: hidden; }
+.acp-dots > span { display: flex; flex-wrap: wrap; column-gap: 1.1em; }
+.acp-dots > span > span { position: relative; }
+.acp-dots > span > span::before { content: '·'; content: '·' / ''; position: absolute; right: 100%; width: 1.1em; text-align: center; }
 .acp-more { display: flex; align-items: center; justify-content: space-between; gap: ${T.sp.lg}px; flex-wrap: wrap; margin-top: ${T.sp.xl}px; padding: ${T.sp.lg}px; border-radius: ${T.radius.card}px; box-shadow: inset 0 0 0 1px var(--border-subtle); }
 .acp-more > p { flex: 1 1 320px; }
 `}</style>

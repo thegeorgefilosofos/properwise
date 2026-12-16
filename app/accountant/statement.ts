@@ -242,22 +242,37 @@ export function deductionNote(t: IndicativeTax, year: number): string {
  * πεζό μετά από τελεία («… κλίμακα 2026») και το ποσοστό της έκπτωσης γραφόταν
  * δύο φορές. Τώρα: κλίμακα με έκπτωση, ό,τι αλλάζει από την τράπεζα, η πηγή.
  */
-export function taxNote(t: IndicativeTax, year: number, hasShare: boolean): string {
-  // Η τελεία δένεται με άθραυστο κενό και από τις δύο μεριές: με απλά κενά
-  // έμενε «·» στο τέλος ή στην αρχή γραμμής σε πολλά πλάτη.
-  return taxNoteText(t, year, hasShare).replace(/ · /g, '\u00A0·\u00A0');
+export interface TaxNote {
+  /** Οι προτάσεις: κλίμακα με έκπτωση, ό,τι αλλάζει από την τράπεζα. */
+  text: string;
+  /** Η πηγή σε κομμάτια: έλεγχος, πηγή, «Διασταύρωση…». Οι τελείες ανάμεσα μπαίνουν με CSS. */
+  source: string[];
 }
 
-function taxNoteText(t: IndicativeTax, year: number, hasShare: boolean): string {
+/**
+ * ΧΩΡΙΣ «·» ΣΤΟ ΚΕΙΜΕΝΟ ΤΗΣ ΠΗΓΗΣ. Με απλά κενά η τελεία έμενε στην άκρη
+ * γραμμής· δεμένη με άθραυστα κενά, τα «26/08/2026 · Πηγή:» γίνονταν ένα
+ * άθραυστο κομμάτι και ξεχείλιζαν την κάρτα στο 200%. Τώρα κομμάτια· η σελίδα
+ * βάζει την τελεία στο κενό ανάμεσά τους και την κόβει στην αρχή γραμμής.
+ */
+export function taxNote(t: IndicativeTax, year: number, hasShare: boolean): TaxNote {
+  return {
+    text: taxNoteLead(t, year, hasShare),
+    // Το «ΦΕΚ Α΄ 198/2025» έρχεται δεμένο ολόκληρο· στο 200% στα 280 δεν χωρούσε
+    // στη γραμμή. Το «ΦΕΚ Α΄» μένει δεμένο, ο αριθμός μπορεί να πάει από κάτω.
+    source: [...asOfLine(taxLimitAsOf('rent')).split(' · ').map(x => x.replace(/\u00A0(?=\d)/g, ' ')), 'Διασταύρωση, όχι εκκαθαριστικό.'],
+  };
+}
+
+function taxNoteLead(t: IndicativeTax, year: number, hasShare: boolean): string {
   const brackets = bracketsLabelForYear(year);
   const scale = brackets.charAt(0).toUpperCase() + brackets.slice(1);
   const share = hasShare ? ', στην αναλογία του ιδιοκτήτη' : '';
-  const source = `${asOfLine(taxLimitAsOf('rent'))} · Διασταύρωση, όχι εκκαθαριστικό.`;
-  if (t.bankMatters) return `${scale}${share}. ${deductionNote(t, year)} ${source}`;
+  if (t.bankMatters) return `${scale}${share}. ${deductionNote(t, year)}`;
   const pct = fpRate(presumptiveDeductionRateForYear(year, true) * 100);
   const from = grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT);
   // Ο νόμος δεν σπάει στη μέση («(ν.» μόνο του στα 320).
-  return `${scale} με τεκμαρτή έκπτωση ${pct}${share}. Από ${from} (${PRESUMPTIVE_LAW.replace(/ /g, '\u00A0')}) η έκπτωση θέλει είσπραξη μέσω τραπέζης· με μετρητά χάνεται. ${source}`;
+  return `${scale} με τεκμαρτή έκπτωση ${pct}${share}. Από ${from} (${PRESUMPTIVE_LAW.replace(/ /g, '\u00A0')}) η έκπτωση θέλει είσπραξη μέσω τραπέζης· με μετρητά χάνεται.`;
 }
 
 // ── ΤΙ ΛΕΙΠΕΙ ──────────────────────────────────────────────────────────────

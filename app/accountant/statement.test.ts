@@ -342,16 +342,22 @@ const prop = (over: Partial<PortalProperty> = {}): PortalProperty => ({
   const cashy = prop({ name: 'Μετρητά', rent_due: 10000, rent_collected: 10000, rent_months: 12,
     rent_paid_with_method: 12, rent_paid_cash: 3, lease_via_bank: true });
   for (const year of [2025, 2026, 2027, 2028]) for (const share of [false, true]) {
-    const note = taxNote(indicativeTax(propertyLines([cashy], year), year), year, share);
+    const parts = taxNote(indicativeTax(propertyLines([cashy], year), year), year, share);
+    const note = `${parts.text} ${parts.source.join(' · ')}`;
     const pct = fpRate(presumptiveDeductionRateForYear(year, true) * 100);
     const lower = note.match(/^\p{Ll}|\.\s+\p{Ll}/u);
     ok(`φόρος ${year}${share ? ' με αναλογία' : ''}: καμία πρόταση με πεζό (${lower?.[0] ?? ''}) — ${note}`, !lower);
     eq(`φόρος ${year}${share ? ' με αναλογία' : ''}: το ${pct} μία φορά`, note.split(pct).length - 1, 1);
     ok(`φόρος ${year}${share ? ' με αναλογία' : ''}: έως πέντε προτάσεις — ${note}`, note.split(/(?<!ν)\.\s/).length <= 5);
     ok(`φόρος ${year}: λέει ότι είναι διασταύρωση — ${note}`, note.endsWith('Διασταύρωση, όχι εκκαθαριστικό.'));
-    // Η τελεία-διαχωριστικό δεμένη και από τις δύο μεριές: ποτέ «·» στην αρχή ή
-    // στο τέλος γραμμής. (Η άνω τελεία «τραπέζης· με» κολλά στη λέξη της, σωστά.)
-    ok(`φόρος ${year}${share ? ' με αναλογία' : ''}: κανένα κενό που σπάει δίπλα σε «·» — ${note}`, !/ ·/.test(note) && !/\u00A0· /.test(note));
+    // Η ΠΗΓΗ ΣΕ ΚΟΜΜΑΤΙΑ, ΟΧΙ ΜΕ ΤΕΛΕΙΕΣ ΣΤΟ ΚΕΙΜΕΝΟ. Με απλά κενά έμενε «·» στην
+    // άκρη γραμμής· δεμένη με άθραυστα κενά ξεχείλιζε στο 200%. Η σελίδα βάζει
+    // τις τελείες με CSS ανάμεσα στα κομμάτια (.acp-dots).
+    eq(`φόρος ${year}: η πηγή σε τρία κομμάτια`, parts.source.length, 3);
+    ok(`φόρος ${year}: κανένα κομμάτι της πηγής με «·» — ${JSON.stringify(parts.source)}`, parts.source.every(x => !/ · /.test(x)));
+    ok(`φόρος ${year}: το κείμενο χωρίς διαχωριστικό «·» και χωρίς άθραυστο κενό γύρω του — ${parts.text}`, !/[ \u00A0]·[ \u00A0]/.test(parts.text));
+    eq(`φόρος ${year}: τελευταίο κομμάτι`, parts.source[2], 'Διασταύρωση, όχι εκκαθαριστικό.');
+    ok(`φόρος ${year}: ο αριθμός της πηγής μπορεί να αλλάξει γραμμή (όχι άθραυστο κενό πριν από ψηφίο) — ${JSON.stringify(parts.source)}`, parts.source.every(x => !/\u00A0\d/.test(x)));
     // Πριν από την κύρωση, ο νόμος και η συνέπεια των μετρητών μένουν, από την
     // ίδια σταθερά με τον κανόνα της Λογιστικής (PRESUMPTIVE_LAW).
     if (!bankReceiptMatters(year)) {
