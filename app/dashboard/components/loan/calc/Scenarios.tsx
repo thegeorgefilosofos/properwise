@@ -42,7 +42,7 @@ export function Scenarios({ scenarios, totalInt, editingId, setEditingId, updSce
                   <td className="num">{isEd?cell(String(s.years),'years',55):<span>{s.years} {LN ? LN.years22 : ' έτη'}</span>}</td>
                   <td className="num" style={{color:'var(--text-primary)',fontWeight:600}}>{fmtEur(m)}</td>
                   <td className="num">{fmtEur(ti)}</td>
-                  <td className="num" style={{color:saved>0?'var(--accent)':'var(--text-tertiary)',fontWeight:600}}>{saved>0?`-${fmtEur(saved)}`:`+${fmtEur(-saved)}`}</td>
+                  <td className="num" style={{color:saved>0?'var(--text-primary)':'var(--text-tertiary)',fontWeight:600}}>{saved>0?`-${fmtEur(saved)}`:`+${fmtEur(-saved)}`}</td>
                   <td>
                     <div style={{display:'flex',gap: 4,alignItems:'center'}}>
                       {isEd

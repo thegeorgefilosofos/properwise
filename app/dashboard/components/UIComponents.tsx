@@ -1495,28 +1495,41 @@ export function BulkActionBar({ count, countLabel, actions, onClear, minWidth = 
 // `size` δεν υπάρχει πια, οπότε κανείς δεν μπορεί να ζητήσει άλλο.
 export const TOGGLE = { w: 52, h: 30, thumb: 22 } as const;
 
+// ═══ Ο ΔΕΙΚΤΗΣ ΧΑΝΟΤΑΝ ΣΤΙΣ ΟΘΟΝΕΣ ΧΡΗΜΑΤΩΝ (16/12/2026) ══════════════════
+// Φωτογραφημένο στην παραγωγή, στο «Αμοιβή μεσίτη» του Δανείου: άδεια πίλλα
+// και μια γκρι γραμμή στην κορυφή της. Ο δείκτης είχε `box-shadow:
+// var(--elev-1)` στο ενσωματωμένο στυλ και το `.ds-money` του globals.css
+// ισιώνει ΚΑΘΕ στοιχείο με `[style*="var(--elev-1)"]` σε ενότητα: `background:
+// none !important`, χωρίς σκιά, με κανόνα μελανιού από πάνω. Ο δείκτης
+// διαβαζόταν ως κάρτα· έμενε διάφανος και η «γραμμή» ήταν ο κανόνας της
+// ενότητας. Ετσι έσβηνε σε κάθε οθόνη χρημάτων (Δάνειο, Προϋπολογισμός).
+//
+// Ο δείκτης δεν έχει πια σκιά: το χρώμα του και το περίγραμμα της ράγας τον
+// ξεχωρίζουν και στα δύο θέματα. Και κάθεται με flex μέσα στη ράγα, χωρίς
+// `top: 50%` και μετατόπιση, ώστε η θέση του να μην εξαρτάται από τίποτα
+// άλλο. Ο φύλακας είναι το `scripts/e2e-control-align.mjs`: κάθε
+// `role="switch"` πρέπει να έχει ορατό, γεμάτο δείκτη.
 export function ToggleTrack({ on }: { on: boolean }) {
   const { w, h, thumb } = TOGGLE;
+  // Η διαδρομή του δείκτη: η ράγα μείον το περίγραμμα (2+2), το κενό (2+2)
+  // και ο ίδιος ο δείκτης.
+  const travel = w - 8 - thumb;
   return (
-    <span style={{
-      display: 'block',
-      width: w, height: h, borderRadius: h,
+    <span data-switch-track style={{
+      display: 'flex', alignItems: 'center',
+      width: w, height: h, borderRadius: h, padding: 2,
       background: on ? 'var(--accent)' : 'transparent',
       border: `2px solid ${on ? 'var(--accent)' : 'var(--border-control)'}`,
-      position: 'relative', boxSizing: 'border-box', flexShrink: 0,
-      transition: 'background 0.2s, border-color 0.2s',
+      boxSizing: 'border-box', flexShrink: 0,
+      transition: 'background-color 0.2s, border-color 0.2s',
     }}>
-      <span style={{
-        display: 'block',
+      <span data-switch-knob style={{
+        display: 'block', flex: 'none',
         width: thumb, height: thumb,
         borderRadius: T.radius.pill,
-        background: on ? 'var(--accent-text)' : 'var(--text-secondary)',
-        position: 'absolute',
-        top: '50%',
-        transform: 'translateY(-50%)',
-        left: on ? `calc(100% - ${thumb}px - 2px)` : '2px',
-        transition: 'background-color 0.2s cubic-bezier(0.2,0,0,1), border-color 0.2s cubic-bezier(0.2,0,0,1), color 0.2s cubic-bezier(0.2,0,0,1), box-shadow 0.2s cubic-bezier(0.2,0,0,1), transform 0.2s cubic-bezier(0.2,0,0,1), opacity 0.2s cubic-bezier(0.2,0,0,1)',
-        boxShadow: 'var(--elev-1)',
+        backgroundColor: on ? 'var(--accent-text)' : 'var(--text-secondary)',
+        transform: `translateX(${on ? travel : 0}px)`,
+        transition: 'background-color 0.2s cubic-bezier(0.2,0,0,1), transform 0.2s cubic-bezier(0.2,0,0,1)',
       }}/>
     </span>
   );

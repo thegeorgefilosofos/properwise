@@ -429,7 +429,10 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
 
       {/* Quick Presets — συμπτυσσόμενα, διακριτικά chips (όχι κουραστικές κάρτες) */}
       <Section title={LN ? LN.quickFill : 'Γρήγορη συμπλήρωση'} sub={LN ? LN.startFromAReady : 'Ξεκίνα από ένα έτοιμο σενάριο, αν θέλεις'}>
-        <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
+        {/* ΤΕΣΣΕΡΑ ΣΕ ΠΛΕΓΜΑ, ΟΧΙ ΤΡΙΑ ΚΑΙ ΕΝΑ. Με flex-wrap στα 390 η «Ανακαίνιση»
+            έπεφτε μόνη της σε δεύτερη σειρά. Στήλες των 140: δύο και δύο στο
+            τηλέφωνο, όλα σε μία σειρά στον υπολογιστή, ίδιο πλάτος το καθένα. */}
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(140px, 1fr))',gap:8}}>
           {PRESETS.map(p=>{
             const on = activePreset===p.id
             return (

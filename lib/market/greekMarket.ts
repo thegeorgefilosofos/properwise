@@ -267,6 +267,25 @@ export const BENCHMARKS: Benchmark[] = [
   { key: 'inflation', label: 'Πληθωρισμός (αναφορά)', ret10: 2.1, ret20: 1.9, note: 'Μέσος πληθωρισμός περίπου 2%/έτος, με ακραία διασπορά (αποπληθωρισμός από το 2013 ως το 2015, +9,7% το 2022). Αφαιρείται για πραγματική απόδοση.' },
 ]
 export const BENCHMARKS_ASOF = 'Δεκέμβριος 2025'
+/** Το τελευταίο έτος που μετρούν οι αποδόσεις των εναλλακτικών (τέλος έτους,
+ *  ίδιο με το `BENCHMARKS_ASOF`). Η 10ετία είναι τα έτη από το
+ *  `BENCHMARKS_TO_YEAR - 9` ως το `BENCHMARKS_TO_YEAR`, η 20ετία αντίστοιχα. */
+export const BENCHMARKS_TO_YEAR = 2025
+/** Τα έτη που καλύπτει η μέση ετήσια απόδοση `years` ετών, για την ετικέτα. */
+export const benchmarkPeriod = (years: number) => ({ fromYear: BENCHMARKS_TO_YEAR - years + 1, toYear: BENCHMARKS_TO_YEAR })
+// ΟΙ ΠΗΓΕΣ ΤΩΝ ΕΝΑΛΛΑΚΤΙΚΩΝ ΣΤΗΝ ΟΘΟΝΗ, ΟΧΙ ΜΟΝΟ ΣΕ ΣΧΟΛΙΟ. Οι αποδόσεις
+// τύπωναν «17,00% τον χρόνο» για το Χρηματιστήριο χωρίς να λέει πουθενά η
+// οθόνη από πού: οι πηγές ζούσαν μόνο στο σχόλιο πάνω από τον πίνακα και η
+// κάρτα πηγών της Απόδοσης έδειχνε μόνο τις πηγές της κατοικίας. Ιδιες
+// πηγές με το σχόλιο, με τη ρίζα του ιστότοπου καθεμιάς.
+export const BENCHMARK_SOURCES: { label: string; href: string }[] = [
+  { label: 'Euronext Athens', href: 'https://www.athexgroup.gr' },
+  { label: 'World Gold Council', href: 'https://www.gold.org' },
+  { label: 'Macrotrends (S&P 500)', href: 'https://www.macrotrends.net' },
+  { label: 'ΕΚΤ', href: 'https://www.ecb.europa.eu' },
+  { label: 'ESM', href: 'https://www.esm.europa.eu' },
+  { label: 'Τράπεζα της Ελλάδος', href: 'https://www.bankofgreece.gr' },
+]
 
 // ── Βραχυχρόνια μίσθωση ανά περιοχή (πληρότητα, ADR, μεικτή απόδοση) ─────────
 // Πηγές: AirDNA / AirROI / Airbtics 2025-2026. Δεδομένα θορυβώδη (±20% ανά πηγή).

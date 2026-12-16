@@ -172,8 +172,11 @@ export const feRate = (n: number) =>
  */
 export const feCompact = (n: number): string => {
   const v = finite(n), a = Math.abs(v);
+  // ΕΝΑ ΔΕΚΑΔΙΚΟ ΠΑΝΤΑ (16/12/2026). Με `maximumFractionDigits: 1` μόνο, το
+  // «721,0» γινόταν «721» και στην ίδια στήλη μπαρών έστεκε δίπλα στο «532,2»:
+  // δύο ακρίβειες για ένα μέγεθος. Ο ίδιος κανόνας με το `fe`.
   const u = (x: number, label: string) =>
-    `${nf(LOCALE, { maximumFractionDigits: 1 }).format(v / x)}\u00A0${label}€`;
+    `${nf(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v / x)}\u00A0${label}€`;
   if (a >= 1e12) return u(1e12, 'τρισ.');
   if (a >= 1e9) return u(1e9, 'δισ.');
   if (a >= 1e6) return u(1e6, 'εκατ.');

@@ -156,7 +156,7 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
                   «άνοιξε κάτι άλλο». Το ύψος έρχεται από την κλίμακα, που στο
                   κινητό γίνεται 44 από μόνη της· το κείμενο δεν μετακινείται,
                   γιατί η κεφαλίδα είναι ήδη ψηλότερη. */
-                <a href="https://data.ecb.europa.eu" target="_blank" rel="noreferrer" style={{display:'inline-flex',alignItems:'center',minHeight:T.h.md,fontSize: 'var(--fs-xs)',color:'var(--accent)',textDecoration:'none',fontFamily: T.font.sans,fontWeight:500}}>{LN ? LN.sourceEuropeanCentralBank : 'Πηγή: Ευρωπαϊκή Κεντρική Τράπεζα'}</a>}>
+                <a href="https://data.ecb.europa.eu" target="_blank" rel="noreferrer" style={{display:'inline-flex',alignItems:'center',minHeight:T.h.md,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',textDecoration:'underline',textUnderlineOffset:3,textDecorationColor:'var(--border-default)',fontFamily: T.font.sans,fontWeight:500}}>{LN ? LN.sourceEuropeanCentralBank : 'Πηγή: Ευρωπαϊκή Κεντρική Τράπεζα'}</a>}>
           <EuriborArea data={EURIBOR_HISTORY}/>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',gap:10,marginTop:14}}>
             {[

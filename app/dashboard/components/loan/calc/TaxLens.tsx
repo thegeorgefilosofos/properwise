@@ -7,7 +7,7 @@
 // TabLoanCalculator από τις μοναδικές πηγές (lib/accounting/transfer,
 // lib/billing/greekTax)· εδώ ζωγραφίζονται.
 // ═══════════════════════════════════════════════════════════════════════════
-import { CustomSelect, NumberInput } from '../../UIComponents'
+import { CustomSelect, NumberInput, Toggle, TOGGLE } from '../../UIComponents'
 import { T, fixedCols, Tile, widestOf } from '@/components/Theme'
 import { hy } from '@/components/Hyphen'
 import { BORROWER_PROFILES, fmtEur, fmtPct, fmtPct1, taxableRental, type LoanType, type RateType, type BorrowerType } from '../../TabLoanData'
@@ -102,10 +102,11 @@ export function TaxLens({
                 </p>
                 {/* Η έκπτωση 5% ΔΕΝ είναι «αυτόματη» — είναι όρος και ο όρος είναι
                     επιλογή του χρήστη με μετρήσιμη συνέπεια στον φόρο του. */}
-                <label style={{display:'inline-flex',alignItems:'center',gap:8,cursor:'pointer',fontSize: 'var(--fs-base)',fontFamily: T.font.sans,color:'var(--text-primary)',fontWeight:600}}>
-                  <input type="checkbox" checked={rentsBank} onChange={e=>setRentsBank(e.target.checked)} style={{width:15,height:15,accentColor:'var(--accent)',cursor:'pointer'}}/>
-                  {LN ? LN.rentsWillBeCollected : 'Τα ενοίκια θα εισπράττονται μέσω τράπεζας'}</label>
-                <p className="po-prose po-just" style={{margin:'4px 0 0 23px',fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans}}>{hy(<>{PRESUMPTIVE_RULE}</>)}</p>
+                {/* Ο ΚΟΙΝΟΣ ΔΙΑΚΟΠΤΗΣ, ΟΧΙ ΓΥΜΝΟ ΚΟΥΤΑΚΙ 15×15. Το ίδιο ναι/όχι στην
+                    Απόδοση είναι ήδη διακόπτης· εδώ ήταν το μόνο κουτάκι του Δανείου,
+                    στο μπλε του περιηγητή και με στόχο αφής 15. */}
+                <Toggle on={rentsBank} onChange={setRentsBank} label={LN ? LN.rentsWillBeCollected : 'Τα ενοίκια θα εισπράττονται μέσω τράπεζας'}/>
+                <p className="po-prose po-just" style={{margin:`4px 0 0 ${TOGGLE.w + 12}px`,fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans}}>{hy(<>{PRESUMPTIVE_RULE}</>)}</p>
                 <p style={{margin:'10px 0 0',fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,lineHeight:1.6}}>
                   {LN ? LN.taxable : 'Φορολογητέο '}{fmtEur(taxableRental(renInc, rentsBank))} · <strong style={{color:'var(--text-primary)'}}>{LN ? LN.estimatedTax : 'εκτιμώμενος φόρος '}{fmtEur(renTax)}{LN ? LN.aYear : ' τον χρόνο'}</strong>{LN ? LN.rentTaxIsProgressive : '. Ο φόρος ενοικίων είναι προοδευτικός στο σύνολο των ακινήτων: αν έχεις κι άλλα, δες το πραγματικό ποσό στη Λογιστική.'}</p>
               </div>
