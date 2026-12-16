@@ -51,7 +51,7 @@ ok('χωρίς εγγραφές, χωρίς ομάδα «Λείπει»', !none.
 const row = renderToStaticMarkup(createElement(MissingRow, { e: missing[0], onUpload: () => {} }));
 ok('το όνομα δεν επαναλαμβάνει τον μήνα', /class="po-elide ad-missing-name"[^>]*>Ρεύμα<\/span>/.test(row), row);
 ok('η λέξη «Λείπει το χαρτί» δεν ξαναγράφεται σε κάθε γραμμή', !row.includes('Λείπει'));
-const segs = [...row.matchAll(/<span class="ad-seg">([^<]*)<\/span>/g)].map(m => m[1]);
+const segs = [...row.matchAll(/<span class="ad-seg-t" title="[^"]*">([^<]*)<\/span>/g)].map(m => m[1]);
 ok('ποσό και ημερομηνία σε κομμάτια που δεν σπάνε, χωρίς τελεία στο κείμενο', segs.join('|') === '69,00€|28/10/2026', segs.join('|'));
 ok('το «Ανέβασμα» λέει για ποια εγγραφή και ποια μέρα', row.includes('aria-label="Ανέβασμα: Ρεύμα, 28/10/2026"'), row);
 const bare = renderToStaticMarkup(createElement(MissingRow, { e: { ...missing[1], value: 0 }, onUpload: () => {} }));
@@ -76,7 +76,7 @@ ok('χωρίς σάρωση: «Ανέβασμα» ενεργό', !/<button[^>]*d
 // ούτε τελειώνει με «·» και ο αναγνώστης οθόνης δεν τις διαβάζει.
 const meta = renderToStaticMarkup(createElement(Segs, { parts: ['07/08/2026', '176 KB', null, 'ΑΦΜ 099123456'] }));
 ok('περιέκτης που κόβει', meta.startsWith('<span class="ad-segs"><span class="ad-segs-in">'), meta);
-const pieces = [...meta.matchAll(/<span class="ad-seg">([^<]*)<\/span>/g)].map(m => m[1]);
+const pieces = [...meta.matchAll(/<span class="ad-seg-t" title="[^"]*">([^<]*)<\/span>/g)].map(m => m[1]);
 ok('κάθε κομμάτι ολόκληρο, χωρίς το κενό', pieces.join('|') === '07/08/2026|176 KB|ΑΦΜ 099123456', pieces.join('|'));
 ok('καμία τελεία στο κείμενο', !meta.includes('·'));
 {
@@ -85,6 +85,20 @@ ok('καμία τελεία στο κείμενο', !meta.includes('·'));
   ok('CSS: τα κομμάτια σε σειρές με κενό μιας τελείας', /\.ad-segs-in \{[^}]*flex-wrap: wrap[^}]*column-gap: 1\.1em/.test(css));
   ok('CSS: η τελεία στο κενό αριστερά, έξω από το κουτί, σιωπηλή για τον αναγνώστη', /\.ad-seg::before \{[^}]*content: '·' \/ ''[^}]*position: absolute; right: 100%; width: 1\.1em/.test(css));
   ok('CSS: κάθε κομμάτι αδιάσπαστο', /\.ad-seg \{[^}]*white-space: nowrap/.test(css));
+}
+
+// ═══ ΤΕΤΑΡΤΗ ΑΞΙΟΛΟΓΗΣΗ ═══
+{
+  const css = readFileSync('app/dashboard/components/archive/styles.ts', 'utf8');
+  // Το `display: flex` της λίστας νικούσε το `hidden`: κουτί 8px κάτω από την κλειστή ομάδα.
+  ok('κλειστή ομάδα: το τμήμα έχει hidden', new RegExp(`id="${ctl[3]}"[^>]*hidden=""[^>]*class="ad-missing-list"|class="ad-missing-list"[^>]*hidden=""|id="${ctl[3]}" hidden=""`).test(html), html.slice(html.indexOf(ctl[3]) - 20, html.indexOf(ctl[3]) + 120));
+  ok('CSS: το hidden της λίστας νικά το display', /\.ad-missing-list\[hidden\] \{ display: none; \}/.test(css));
+  // Σύντομο κομμάτι που δεν χωρά: αποσιωπητικά ΜΕ τίτλο, όχι σιωπηλό κόψιμο.
+  const one = renderToStaticMarkup(createElement(Segs, { parts: ['Απόδειξη 00012345678901234'] }));
+  ok('σύντομο κομμάτι: εσωτερικό κείμενο με τίτλο', one.includes('<span class="ad-seg"><span class="ad-seg-t" title="Απόδειξη 00012345678901234">Απόδειξη 00012345678901234</span></span>'), one);
+  ok('CSS: το εσωτερικό κείμενο κόβεται με αποσιωπητικά', /\.ad-seg-t \{[^}]*overflow: hidden[^}]*text-overflow: ellipsis/.test(css));
+  ok('CSS: το κομμάτι στενεύει ως το πλάτος του περιέκτη', /\.ad-seg \{[^}]*max-width: 100%/.test(css));
+  ok('CSS: μακρύ κομμάτι σπάει όπου χρειαστεί', /\.ad-seg-long \{[^}]*overflow-wrap: anywhere/.test(css));
 }
 
 console.log(`archive/MonthGroups: ${pass} ✓ · ${fail} ✗`);

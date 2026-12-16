@@ -132,7 +132,15 @@ export function kindOfExpense(cat: string | null | undefined): ArchiveKind {
  * γράφεται. Μόνο αυτές δίνουν είδος σε έγγραφο εκτός των ραφιών· κάθε άλλη
  * ελεύθερη κατηγορία (παλιό «Λοιπά», «Ασφάλεια») μένει «Έγγραφο», όπως πριν.
  */
-const PAPER_KIND = new Set<string>([...Object.values(BILL_KIND).filter(k => k !== 'Λοιπά'), 'Τιμολόγιο']);
+// ΜΟΝΟ τα είδη που ΔΕΝ έχουν ράφι και δεν είναι φόροι (αυτά πάνε στα ράφια
+// τους): ό,τι μπορεί πραγματικά να γράψει το shelfForKind. Το «Ασφαλιστήριο»
+// ή η «Απεντόμωση» ως ελεύθερη κατηγορία εγγράφου μένουν «Έγγραφο».
+const SHELF_KINDS = new Set<string>(Object.entries(KIND_BY_SHELF).filter(([shelf]) => /\p{Script=Greek}/u.test(shelf)).map(([, k]) => k));
+const TAX_KINDS = new Set<string>(['ΕΝΦΙΑ', 'Δημοτικά τέλη', 'Ε1', 'Ε2', 'Ε3', 'Ε9', 'Εκκαθαριστικό φόρου', 'Φορολογικά']);
+const PAPER_KIND = new Set<string>([
+  ...[...Object.values(BILL_KIND), 'Εξοπλισμός'].filter(k => k !== 'Λοιπά' && !SHELF_KINDS.has(k) && !TAX_KINDS.has(k)),
+  'Τιμολόγιο',
+]);
 
 /** Τα φορολογικά χωρίζονται από τον τίτλο: το ράφι είναι ένα, τα έντυπα πολλά. */
 function taxKind(title: string | null | undefined): ArchiveKind {

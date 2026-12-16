@@ -118,7 +118,10 @@ export function Segs({ parts }: { parts: readonly (string | null | undefined | f
   const xs = parts.filter((x): x is string => !!x);
   return (
     <span className="ad-segs"><span className="ad-segs-in">
-      {xs.map((p, k) => <span key={`${k}:${p}`} className={p.length > LONG ? 'ad-seg ad-seg-long' : 'ad-seg'}>{p}</span>)}
+      {xs.map((p, k) => p.length > LONG
+        ? <span key={`${k}:${p}`} className="ad-seg ad-seg-long">{p}</span>
+        // Η τελεία μένει στο εξωτερικό κουτί· το κείμενο στο εσωτερικό, που κόβεται με τίτλο.
+        : <span key={`${k}:${p}`} className="ad-seg"><span className="ad-seg-t" title={p}>{p}</span></span>)}
     </span></span>
   );
 }

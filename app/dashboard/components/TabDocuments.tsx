@@ -17,7 +17,7 @@ import { downloadTableXlsx } from './exportCsv';
 import { saved } from '@/components/dbWrite';
 import { createKeptStore, isWorking } from './keptDrafts';
 import { downloadInTurn } from './downloadInTurn';
-import { notifyError, notifyOk } from '@/components/Toast';
+import { notify, notifyError, notifyOk } from '@/components/Toast';
 import { money } from './sheetFormat';
 import { useAppPreferences } from './useAppPreferences';
 // Τα σχήματα των τριών πινάκων που διαβάζει το Αρχείο δίπλα στα δικά του αρχεία.
@@ -62,6 +62,9 @@ import { toggleIn } from '@/lib/core/toggleSet';
 import { athensToday } from '@/lib/core/time';
 import { signInventoryPhotos } from '@/lib/storage/inventoryPhotos';
 import { useAppEn } from '@/lib/i18n/appEn';
+
+/** Η διαφορά ποσού δεν είναι επιτυχία ούτε σφάλμα: ουδέτερη, όσο να διαβαστούν δύο ποσά. */
+const MISMATCH_MS = 8000;
 
 /** Ουδέτερη φωνή (απόφαση ιδιοκτήτη 11/12/2026): η αποτυχία λέει ότι η πράξη
  *  επαναλαμβάνεται, χωρίς προστακτική και χωρίς να υπονοεί αυτόματη επανάληψη. */
@@ -652,7 +655,7 @@ export default function TabDocuments({
     // Το χαρτί γράφει άλλο ποσό από τον λογαριασμό: η γραμμή μένει στο «Λείπει
     // το χαρτί» και ο χρήστης μαθαίνει γιατί, με τα δύο ποσά.
     const diff = r.ok && t ? amountMismatch(input, t) : null;
-    if (diff) notifyOk((AR ? AR.paperSaysBillSays : mismatchText)(fe(diff.paper), fe(diff.record)));
+    if (diff) notify((AR ? AR.paperSaysBillSays : mismatchText)(fe(diff.paper), fe(diff.record)), { duration: MISMATCH_MS });
     return r.ok;
   };
 

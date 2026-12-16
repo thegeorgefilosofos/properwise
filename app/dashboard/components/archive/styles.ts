@@ -219,6 +219,8 @@ button.fb-crumb { display: inline-flex; align-items: center; }
    λεκτικού του πέφτει στη στήλη του βέλους των μηνών σε κάθε πλάτος. */
 .ds-paper .ad-missing > .acc-month[data-open="true"], .ad-missing > .acc-month[data-open="true"] { margin-bottom: var(--ds-s1, 8px); }
 .ad-missing-list { display: flex; flex-direction: column; padding-bottom: var(--ds-s1, 8px); }
+/* Το display: flex νικά το hidden του φυλλομετρητή: κλειστή, η λίστα δεν πιάνει ούτε 8px. */
+.ad-missing-list[hidden] { display: none; }
 .ad-missing-row { display: flex; align-items: center; gap: var(--ds-s2, 16px); min-height: 44px; border-top: 1px solid var(--border-subtle); }
 .ad-missing-row:first-child { border-top: 0; }
 .ad-missing-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
@@ -231,11 +233,14 @@ button.fb-crumb { display: inline-flex; align-items: center; }
    το κουτί του). Το πρώτο κομμάτι κάθε σειράς αρχίζει στην άκρη του περιέκτη,
    οπότε η τελεία του πέφτει έξω και κόβεται. Έτσι καμία σειρά δεν αρχίζει ούτε
    τελειώνει με «·», κανένα κείμενο δεν βγαίνει από τον περιέκτη και ο αναγνώστης
-   οθόνης δεν διαβάζει τελείες. Πολύ μακρύ κομμάτι (σημείωση) σπάει κανονικά. */
+   οθόνης δεν διαβάζει τελείες. Κομμάτι που δεν χωρά σε σειρά στενεύει ως το
+   πλάτος του περιέκτη: το κείμενό του κόβεται με αποσιωπητικά και ο τίτλος
+   δείχνει ολόκληρο· πολύ μακρύ κομμάτι (σημείωση) σπάει όπου χρειαστεί. */
 .ad-segs { display: block; overflow: hidden; }
 .ad-segs-in { display: flex; flex-wrap: wrap; column-gap: 1.1em; }
-.ad-seg { position: relative; white-space: nowrap; min-width: 0; }
-.ad-seg-long { white-space: normal; }
+.ad-seg { position: relative; white-space: nowrap; min-width: 0; max-width: 100%; }
+.ad-seg-t { display: block; overflow: hidden; text-overflow: ellipsis; }
+.ad-seg-long { white-space: normal; overflow-wrap: anywhere; }
 .ad-seg::before { content: '·'; content: '·' / ''; position: absolute; right: 100%; width: 1.1em; text-align: center; }
 /* Η λωρίδα της Νόας στο τηλέφωνο: η γραμμή σταματά όπου και η κεφαλίδα του
    μήνα (globals.css, .acc-month), οπότε το «Ανέβασμα» δεν περνά κάτω από το «Ν». */

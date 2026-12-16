@@ -230,5 +230,18 @@ eq('ίδιο ποσό: τίποτα', amountMismatch({ amount: 57 }, { value: 57
 eq('ποσό που δεν διαβάστηκε: τίποτα', amountMismatch({ amount: null }, { value: 57 }), null)
 eq('εγγραφή χωρίς ποσό: τίποτα', amountMismatch({ amount: 61.2 }, { value: null }), null)
 
+// Μόνο ό,τι γράφει το «Ανέβασμα» δίνει είδος σε έγγραφο: λέξεις με δικό τους ράφι όχι.
+eq('έγγραφο «Ασφαλιστήριο» (ελεύθερη τιμή): Έγγραφο', kindOfShelf('Ασφαλιστήριο'), 'Έγγραφο')
+eq('έγγραφο «Απεντόμωση» (ελεύθερη τιμή): Έγγραφο', kindOfShelf('Απεντόμωση'), 'Έγγραφο')
+eq('έγγραφο «ΕΝΦΙΑ» (ελεύθερη τιμή): όπως πριν', kindOfShelf('ΕΝΦΙΑ'), kindOfText('ΕΝΦΙΑ', 'Έγγραφο'))
+// Ο εξοπλισμός στις Εγγυήσεις.
+eq('ράφι για Εξοπλισμός', shelfForKind('Εξοπλισμός'), 'Εξοπλισμός')
+eq('χαρτί εξοπλισμού: Εγγυήσεις', folderLabel(shelfFolder(shelfForKind('Εξοπλισμός'))), 'Εγγυήσεις')
+// Ό,τι επιστρέφει το shelfForKind εκτός ραφιών, το kindOfShelf το διαβάζει πίσω ως το ίδιο είδος.
+for (const k of new Set([...Object.values(BILL_KIND), 'Εξοπλισμός'])) {
+  const sh = shelfForKind(k)
+  if (!(ARCHIVE_CATEGORIES as readonly string[]).includes(sh)) ok(`«${sh}» διαβάζεται πίσω`, kindOfShelf(sh) === sh)
+}
+
 console.log(`archive/folders: ${passed} ✓ · ${failed} ✗`)
 if (failed) process.exit(1)
