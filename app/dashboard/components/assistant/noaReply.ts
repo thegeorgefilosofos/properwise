@@ -9,6 +9,7 @@
 import type { NoaSource, NoaCalcRow } from './NoaSources'
 import type { NoaProposalView } from './NoaProposal'
 import type { Msg } from './model'
+import { safeHref } from '@/lib/assistant/citations'
 
 export interface ReplyExtras { sources?: NoaSource[]; calc?: NoaCalcRow[]; proposal?: NoaProposalView }
 
@@ -27,6 +28,8 @@ function source(v: unknown): NoaSource | null {
     ...(Array.isArray(s.fields) ? { fields: s.fields.filter(isPair) } : {}),
     ...(isStr(s.note) ? { note: s.note } : {}),
     ...(open && isStr(open.tab) && isStr(open.label) ? { open: { tab: open.tab, label: open.label } } : {}),
+    // Ο σύνδεσμος της επίσημης πηγής: μόνο https, ποτέ ό,τι άλλο.
+    ...(safeHref(s.href)?.startsWith('https://') ? { href: s.href as string } : {}),
   }
 }
 

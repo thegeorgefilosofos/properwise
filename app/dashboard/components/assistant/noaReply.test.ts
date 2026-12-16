@@ -25,5 +25,13 @@ ok('κολλά στην τελευταία απάντηση', out[1].sources?.le
 const busy = withProposalState(out, 1, 'busy')
 ok('η κάρτα αλλάζει κατάσταση χωρίς να αγγίζει το παλιό', busy[1].proposal?.state === 'busy' && out[1].proposal?.state === 'open')
 
+// Ο σύνδεσμος του νόμου περνά μόνο ως https· οτιδήποτε άλλο πετιέται.
+const lw = readReply({ content: [], sources: [
+  { id: 'law:a', kind: 'law', label: 'Α', href: 'https://www.aade.gr/polites/enfia' },
+  { id: 'law:b', kind: 'law', label: 'Β', href: 'javascript:alert(1)' },
+] })
+ok('πηγή νόμου: ο https σύνδεσμος περνά', lw?.sources?.[0].href === 'https://www.aade.gr/polites/enfia')
+ok('πηγή νόμου: ο ύποπτος σύνδεσμος πετιέται', lw?.sources?.[1].href === undefined && lw?.sources?.[1].label === 'Β')
+
 console.log(fail === 0 ? `✓ noaReply: ${pass} έλεγχοι πέρασαν` : `✗ noaReply: ${fail} απέτυχαν από ${pass + fail}`)
 if (fail > 0) process.exit(1)

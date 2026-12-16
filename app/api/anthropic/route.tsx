@@ -18,6 +18,7 @@ import { sdkFailure } from '@/lib/assistant/sdkFailure';
 import { runNoa, runnerFor } from '@/lib/assistant/noaLoop';
 import type { ToolCtx } from '@/lib/assistant/tools';
 import { toolPropertiesBlock } from '@/lib/assistant/toolContext';
+import { freshnessBlock } from '@/lib/assistant/freshness';
 import * as properties from '@/lib/data/properties';
 import { athensToday } from '@/lib/core/time';
 import { meterKind, fileHash, newRequestId, takeUnit, refundUnit, takeRequestSlot } from '@/lib/billing/aiUnits';
@@ -390,7 +391,9 @@ export async function POST(req: NextRequest) {
       const own = mine.error ? [] : mine.rows;
       const current = typeof body.propertyId === 'string' && own.some(p => p.id === body.propertyId) ? body.propertyId : null;
       toolCtx = { db: supabase, userId: user.id, propertyId: current, today: athensToday() };
-      (safeBody.system as { type: 'text'; text: string }[]).push({ type: 'text', text: toolPropertiesBlock(own, current) });
+      // Και το μπλοκ της ημέρας: προθεσμίες, προγράμματα, ισχύς κανόνων και οι
+      // κανόνες της απάντησης (lib/assistant/freshness.ts).
+      (safeBody.system as { type: 'text'; text: string }[]).push({ type: 'text', text: toolPropertiesBlock(own, current) }, { type: 'text', text: freshnessBlock(toolCtx.today) });
     }
 
     // ── ΧΡΟΝΙΚΟ ΟΡΙΟ ───────────────────────────────────────────────────────

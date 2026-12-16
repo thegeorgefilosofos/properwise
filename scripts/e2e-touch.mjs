@@ -236,50 +236,37 @@ for (const d of DEVICES) {
     continue
   }
 
-  // ── 5. ΤΟ ΚΟΥΜΠΙ ΚΛΕΙΣΙΜΑΤΟΣ ΣΕΡΝΕΤΑΙ ΚΙ ΑΥΤΟ ──────────────────────────
-  const cb = await box(p, '.pa-fab-close')
-  if (cb) {
-    await fingerHold(cdp, { x: cb.cx, y: cb.cy }, { x: cb.cx - 140, y: cb.cy })
-    await p.waitForTimeout(60)
-    const cbHeld = await box(p, '.pa-fab-close')
-    ok(`και το κλείσιμο σέρνεται (${Math.round(cb.x - cbHeld.x)}px από 140)`, cb.x - cbHeld.x > 110)
-    // ΚΑΙ ΜΕΝΕΙ ΚΙ ΑΥΤΟ ΕΚΕΙ ΠΟΥ ΤΟ ΑΦΗΣΕ ΤΟ ΔΑΧΤΥΛΟ.
-    await fingerLift(cdp)
-    await p.waitForTimeout(150)
-    const cbParked = await box(p, '.pa-fab-close')
-    ok(`και μετά μένει κι αυτό εκεί (${Math.round(cbParked.x)},${Math.round(cbParked.y)} έναντι ${Math.round(cbHeld.x)},${Math.round(cbHeld.y)})`,
-      Math.abs(cbParked.x - cbHeld.x) < 3 && Math.abs(cbParked.y - cbHeld.y) < 3)
-
-    // ── 5β. ΟΠΟΥΔΗΠΟΤΕ ΣΤΗΝ ΟΘΟΝΗ, ΟΧΙ ΜΟΝΟ ΣΤΙΣ ΓΩΝΙΕΣ ────────────────────
-    // Ψηλά αριστερά, μακριά από κάθε γωνία: εκεί πρέπει να βρεθεί το κέντρο του.
-    const pk = await box(p, '.pa-fab-close')
-    const to = { x: 80, y: Math.round(view.vh / 3) }
-    await fingerDrag(cdp, { x: pk.cx, y: pk.cy }, to)
-    await p.waitForTimeout(150)
-    const left = await box(p, '.pa-fab-close')
-    ok(`σύρσιμο ψηλά αριστερά το αφήνει εκεί (${Math.round(left.cx)},${Math.round(left.cy)} έναντι ${to.x},${to.y})`,
-      Math.abs(left.cx - to.x) < 4 && Math.abs(left.cy - to.y) < 4)
-
-    // Και πίσω δεξιά, ώστε οι έλεγχοι 6 και 7 να ξεκινούν από γνωστή θέση.
-    const lb = await box(p, '.pa-fab-close')
-    await fingerDrag(cdp, { x: lb.cx, y: lb.cy }, { x: view.vw - 40, y: lb.cy })
-    await p.waitForTimeout(150)
-  } else { ok('το κουμπί κλεισίματος υπάρχει', false); await ctx.close(); continue }
+  // ── 5. ΚΑΙ ΣΤΗΝ ΤΑΜΠΛΕΤΑ Η ΝΟΑ ΠΑΙΡΝΕΙ ΟΛΗ ΤΗΝ ΟΘΟΝΗ (16/12/2026) ──────
+  // Το πλωτό κουμπί κλεισίματος έφυγε μαζί με το πλευρικό πάνελ: η Νόα είναι
+  // πια παράθυρο όλης της οθόνης σε κάθε πλάτος, με το «×» στην κεφαλίδα. Το
+  // κλείσιμο πρέπει να υπάρχει, να πατιέται άνετα (44×44) και να κλείνει.
+  await p.waitForTimeout(400)
+  const sheetT = await box(p, '.pa-panel.pa-full')
+  ok(`το παράθυρο καλύπτει την οθόνη (${sheetT ? `${Math.round(sheetT.w)}×${Math.round(sheetT.h)}` : 'λείπει'} σε ${view.vw}×${view.vh})`,
+    !!sheetT && sheetT.x <= 1 && sheetT.y <= 1 && sheetT.w >= view.vw - 1 && sheetT.h >= view.vh - 1)
+  ok('χωρίς δεύτερο, πλωτό κλείσιμο', !(await p.$('.pa-fab-close')))
+  const cb = await box(p, '.pa-head button[aria-label="Κλείσιμο"]')
+  ok(`το κουμπί κλεισίματος υπάρχει, ως 44×44 (${cb ? `${Math.round(cb.w)}×${Math.round(cb.h)}` : 'λείπει'})`, !!cb && cb.w >= 44 && cb.h >= 44)
+  if (!cb) { await ctx.close(); continue }
+  await p.touchscreen.tap(Math.round(cb.cx), Math.round(cb.cy))
+  await p.waitForTimeout(500)
+  ok('το άγγιγμα στο «×» κλείνει τη Νόα', !(await p.$('.pa-panel')))
+  await p.waitForSelector('.pa-fab', { timeout: 4000 })
 
   // ── 6. ΤΟ ΣΥΡΣΙΜΟ ΔΕΝ ΑΦΗΝΕΙ ΤΟ ΚΟΥΜΠΙ ΚΟΛΛΗΜΕΝΟ ΣΕ ΚΑΤΑΣΤΑΣΗ ─────────
   // Χειρονομία που ο περιηγητής ακυρώνει (δεύτερο δάχτυλο, εισερχόμενη κλήση)
   // στέλνει `pointercancel`. Χωρίς ακροατή, το κουμπί έμενε «σε σύρσιμο» για
   // πάντα: κάθε επόμενη κίνηση του δαχτύλου κάπου αλλού το τραβούσε μαζί.
-  const c0 = await box(p, '.pa-fab-close')
+  const c0 = await box(p, '.pa-fab')
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(c0.cx), y: Math.round(c0.cy), radiusX: 12, radiusY: 12, force: 1 }] })
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: Math.round(c0.cx) + 30, y: Math.round(c0.cy), radiusX: 12, radiusY: 12, force: 1 }] })
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
   await p.waitForTimeout(80)
-  const c1 = await box(p, '.pa-fab-close')
+  const c1 = await box(p, '.pa-fab')
   // Δεύτερο άγγιγμα ΜΑΚΡΙΑ από το κουμπί: αν είχε μείνει κολλημένο, θα το ακολουθούσε.
   await fingerDrag(cdp, { x: 40, y: 300 }, { x: 40, y: 120 }, 6)
   await p.waitForTimeout(120)
-  const c2 = await box(p, '.pa-fab-close')
+  const c2 = await box(p, '.pa-fab')
   ok(`η ακυρωμένη χειρονομία δεν αφήνει το κουμπί κολλημένο (μετακινήθηκε ${Math.round(Math.hypot(c2.x - c1.x, c2.y - c1.y))}px χωρίς να το αγγίξει κανείς)`,
     Math.hypot(c2.x - c1.x, c2.y - c1.y) < 4)
 
@@ -289,14 +276,14 @@ for (const d of DEVICES) {
   // ο χρήστης έσυρε το κουμπί, τον διέκοψε μια κλήση και στην επόμενη επίσκεψη
   // το βρίσκει πάλι στη γωνία.
   await p.evaluate(() => localStorage.removeItem('pa_fab_pos'))
-  const s0 = await box(p, '.pa-fab-close')
+  const s0 = await box(p, '.pa-fab')
   const finger = (x, y) => [{ x: Math.round(x), y: Math.round(y), radiusX: 12, radiusY: 12, force: 1 }]
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger(s0.cx, s0.cy) })
   for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: finger(s0.cx, s0.cy - 90 * i / 8) })
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
   await p.waitForTimeout(150)
   const saved = await p.evaluate(() => { try { return JSON.parse(localStorage.getItem('pa_fab_pos') || 'null') } catch { return null } })
-  const s1 = await box(p, '.pa-fab-close')
+  const s1 = await box(p, '.pa-fab')
   ok('η ακυρωμένη χειρονομία αποθηκεύει τη θέση που άφησε', !!saved && Math.abs(saved.y - s1.y) < 2 && Math.abs(saved.x - s1.x) < 2)
 
   await ctx.close()

@@ -15,6 +15,7 @@
 // κώδικα που την υπολόγισε· εδώ δεν γράφεται ούτε ψηφίο.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useRef } from 'react'
+import { numberCitations } from '@/lib/assistant/citations'
 
 /** Μία εγγραφή που χρησιμοποίησε η απάντηση. */
 export interface NoaSource {
@@ -32,6 +33,8 @@ export interface NoaSource {
   note?: string
   /** Πού ανοίγει η εγγραφή, με το κείμενο του κουμπιού. */
   open?: { tab: string; label: string }
+  /** Η επίσημη πηγή (για νόμο): https, από το μητρώο ισχύος. */
+  href?: string
 }
 
 /** Μία γραμμή του πίνακα υπολογισμού. `total` για τη γραμμή του αποτελέσματος. */
@@ -40,18 +43,29 @@ export interface NoaCalcRow { label: string; value: string; total?: boolean }
 const DocIcon = () => (
   <svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /></svg>
 )
-const LawIcon = () => (
-  <svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v18M5 21h14M3 8h18" /><path d="m6 8-3 7a3 3 0 0 0 6 0zM18 8l-3 7a3 3 0 0 0 6 0z" /></svg>
-)
 
-/** Οι ετικέτες πηγής μιας απάντησης. Η εγγραφή με πεδία ανοίγει φύλλο. */
-export function NoaSourceChips({ sources, onOpen }: { sources: NoaSource[]; onOpen: (s: NoaSource) => void }) {
+/**
+ * Οι πηγές μιας απάντησης ως αριθμημένες ετικέτες (16/12/2026): [1] νόμος που
+ * ανοίγει την επίσημη πηγή σε νέα καρτέλα, [2] εγγραφή του χρήστη που ανοίγει
+ * το φύλλο της, [3] σελίδα του properwise.gr (lib/assistant/citations.ts).
+ */
+export function NoaSourceChips({ sources, onOpen, label }: { sources: NoaSource[]; onOpen: (s: NoaSource) => void; label: string }) {
   return (
-    <div className="pa-src-row">
-      {sources.map(s => s.kind === 'record' && s.fields?.length
-        ? <button key={s.id} type="button" className="pa-src" data-kind={s.kind} onClick={() => onOpen(s)} aria-haspopup="dialog"><DocIcon />{s.label}</button>
-        : <span key={s.id} className="pa-src" data-kind={s.kind}>{s.kind === 'law' ? <LawIcon /> : <DocIcon />}{s.label}</span>)}
-    </div>
+    <ol className="pa-src-row" aria-label={label}>
+      {numberCitations(sources).map(c => {
+        const s = c.source
+        const body = <><span className="pa-src-n" aria-hidden="true">{c.n}</span><span className="pa-src-t">{s.label}</span></>
+        return (
+          <li key={s.id}>
+            {c.sheet
+              ? <button type="button" className="pa-src" data-kind={s.kind} title={s.title || s.label} onClick={() => onOpen(s)} aria-haspopup="dialog">{body}</button>
+              : c.href
+                ? <a className="pa-src" data-kind={s.kind} title={s.title || s.label} href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{body}</a>
+                : <span className="pa-src" data-kind={s.kind} title={s.title || s.label}>{body}</span>}
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -72,8 +86,10 @@ export function NoaCalcTable({ rows }: { rows: NoaCalcRow[] }) {
 }
 
 /** Το φύλλο της εγγραφής, από κάτω μέσα στο πάνελ. Escape ή «×» το κλείνει. */
-export function NoaSourceSheet({ source, subtitle, closeLabel, onClose, onOpenRecord }: {
+export function NoaSourceSheet({ source, subtitle, closeLabel, onClose, onOpenRecord, guide }: {
   source: NoaSource; subtitle: string; closeLabel: string; onClose: () => void; onOpenRecord: (tab: string) => void
+  /** Ο υπολογιστής ή η σελίδα του properwise.gr για το ίδιο θέμα. */
+  guide?: { href: string; label: string } | null
 }) {
   const ref = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
@@ -104,6 +120,7 @@ export function NoaSourceSheet({ source, subtitle, closeLabel, onClose, onOpenRe
         ) : null}
         {source.note ? <p className="pa-sheet-note">{source.note}</p> : null}
         {source.open ? <button type="button" className="pa-sheet-open" onClick={() => onOpenRecord(source.open!.tab)}><DocIcon />{source.open.label}</button> : null}
+        {guide ? <a className="pa-sheet-guide" href={guide.href}>{guide.label}</a> : null}
       </div>
     </>
   )

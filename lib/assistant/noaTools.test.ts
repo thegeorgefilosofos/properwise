@@ -26,6 +26,7 @@ import { sdkFailure } from './sdkFailure';
 import { ProviderHttpError, ProviderNetworkError, ProviderUnreadableError, messagesClient } from './anthropicHttp';
 import { TIMEOUT_FAILURE, NETWORK_FAILURE, UNREADABLE_FAILURE } from './upstream';
 import { SERVICE_KEY_ENV } from '../supabase/service';
+import { regulated } from '../legal/validity';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean, d = '') => { if (c) pass++; else { fail++; console.error('✗ ' + n + (d ? `  (${d})` : '')) } };
@@ -161,6 +162,14 @@ async function main() {
     await messagesClient('test-key', async (_u, init) => { sentHeaders = new Headers(init.headers); return new Response('{"content":[]}', { status: 200 }); })
       .messages.create({ model: 'm', max_tokens: 1, messages: [] });
     ok('το κλειδί και η έκδοση στις κεφαλίδες', (sentHeaders as Headers | null)?.get('x-api-key') === 'test-key' && !!(sentHeaders as Headers | null)?.get('anthropic-version'));
+  }
+
+  // ── ΝΟΜΟΣ: Η ΕΤΙΚΕΤΑ ΑΝΟΙΓΕΙ ΤΗΝ ΕΠΙΣΗΜΗ ΠΗΓΗ (16/12/2026) ─────────────────
+  {
+    const { db } = fakeDb();
+    const ctx: ToolCtx = { db, userId: 'u1', propertyId: null, today: '2026-12-16' };
+    const law = await runnerFor(ctx)('cite_law', { id: 'rental-brackets' });
+    ok('cite_law: η πηγή φέρει τον σύνδεσμο του μητρώου ισχύος', law.source?.href === regulated('rental-brackets').source, String(law.source?.href));
   }
 
   console.log(fail === 0 ? `✓ noaTools: ${pass} έλεγχοι πέρασαν` : `✗ noaTools: ${fail} απέτυχαν από ${pass + fail}`);

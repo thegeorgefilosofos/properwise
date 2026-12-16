@@ -232,5 +232,11 @@ ok('οι νέες συναρτήσεις δεν παίρνουν όρια ως �
   ok('η επιβεβαίωση δεν χρεώνει και δεν καλεί πάροχο', !/takeUnit|messagesClient|runNoa/.test(CONFIRM))
 }
 
+
+// «ΠΑΝΤΑ ΕΝΗΜΕΡΩΜΕΝΗ» (16/12/2026): κάθε ερώτηση της Νόας παίρνει το μπλοκ της
+// ημέρας (lib/assistant/freshness.ts) ΜΕΤΑ τη λίστα των ακινήτων, με τη μέρα του
+// ίδιου του αιτήματος· έξω από το κοινό πρόθεμα της cache.
+ok('η Νόα παίρνει το μπλοκ της ημέρας', /push\(\{ type: 'text', text: toolPropertiesBlock\(own, current\) \}, \{ type: 'text', text: freshnessBlock\(toolCtx\.today\) \}\)/.test(SRC))
+
 console.log(fail === 0 ? `✓ anthropic route: ${pass} έλεγχοι πέρασαν` : `✗ anthropic route: ${fail} απέτυχαν από ${pass + fail}`)
 if (fail > 0) process.exit(1)
