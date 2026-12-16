@@ -1054,7 +1054,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
         .pa-voice:focus{outline:none}
         .pa-voice-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;width:100%;min-width:0}
         .pa-voice-orb{display:inline-flex;animation:pa-voice-orb-in .6s cubic-bezier(.32,.72,0,1)}
-        .pa-voice-caption{margin:0;max-width:min(100%,560px);min-height:1.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Inter',sans-serif;font-size:var(--fs-md);line-height:1.5;color:var(--text-secondary);text-align:center}
+        .pa-voice-caption{margin:0;max-width:min(100%,560px);min-height:1.5em;max-height:min(40vh,12lh);overflow-y:auto;overscroll-behavior:contain;white-space:pre-line;text-wrap:pretty;overflow-wrap:break-word;font-family:'Inter',sans-serif;font-size:var(--fs-md);line-height:1.5;color:var(--text-secondary);text-align:center}
         .pa-voice-caption[data-muted]{color:var(--text-tertiary)}
         .pa-voice-caption[data-alert]{white-space:normal;text-wrap:balance;color:var(--text-primary);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
         .pa-voice-bar{display:flex;gap:40px}

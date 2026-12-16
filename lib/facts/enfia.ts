@@ -188,3 +188,14 @@ export function enfiaYear(s: EnfiaSettings, year: number, facts: EnfiaFacts = {}
     && instalments.every(i => byNo.get(i.no)?.confidence === 'statutory');
   return { ...now, year, annual, label, instalments, datesConfirmed };
 }
+
+/** Οι δόσεις που έληξαν ως `today` και οι υπόλοιπες, με τα αθροίσματά τους σε
+ *  λεπτά. Για τη Νόα: χωρίς αυτό άθροιζε μόνη της και άφηνε «περίπου ....». */
+export function enfiaSplit(instalments: readonly { date: string; amount: number }[], today: string): {
+  past: number; pastSum: number; left: number; leftSum: number;
+} {
+  const cents = (xs: readonly { amount: number }[]) => xs.reduce((a, i) => a + Math.round(i.amount * 100), 0) / 100;
+  const past = instalments.filter(i => i.date < today);
+  const left = instalments.filter(i => i.date >= today);
+  return { past: past.length, pastSum: cents(past), left: left.length, leftSum: cents(left) };
+}
