@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { payLink, groupIban, hasDue, splitAmount, dueState, overallState } from './view'
+import { payLink, groupIban, hasDue, splitAmount, dueState, overallState, amountsOf } from './view'
 import { PORTAL_EN } from '../i18n/en/recipients'
 
 let pass = 0, fail = 0
@@ -88,7 +88,7 @@ ok('το «Πλήρωσα» στην κάρτα της οφειλής', src.inde
 ok('το «Πληρωμή τώρα» στην κάρτα πληρωμής', src.indexOf("'Πληρωμή τώρα'") > at('pay') && src.indexOf("'Πληρωμή τώρα'") < at('request'))
 ok('το «Πλήρωσε ενοίκιο» στην κάρτα πληρωμής', src.indexOf('<PayRent') > at('pay') && src.indexOf('<PayRent') < at('request'))
 ok('«Πλήρωσα» κύριο, «Στοιχεία πληρωμής» δεύτερο', /variant=\{lead \? 'primary' : 'secondary'\}/.test(src) && /variant="secondary" onClick=\{\(\) => showPay/.test(src))
-ok('χωρίς οφειλή γράφεται «Καμία οφειλή» και το μηδέν', /'Καμία οφειλή'/.test(src) && /bigAmount\(due \? data\.total_due : 0\)/.test(src))
+ok('χωρίς οφειλή γράφεται «Καμία οφειλή» και το μηδέν', /'Καμία οφειλή'/.test(src) && /bigAmount\(due \? amounts\.toPay : 0\)/.test(src))
 ok('ένας τρόπος πληρωμής, όχι δύο αντίγραφα', (src.match(/payNowNote/g) || []).length === 1)
 
 // ── 5. ΔΕΥΤΕΡΟ ΑΙΤΗΜΑ ──────────────────────────────────────────────────────
@@ -106,6 +106,25 @@ const missing = [...used].filter(k => !(k in PORTAL_EN))
 ok(`κάθε E.x υπάρχει στο PORTAL_EN (λείπουν: ${missing.join(', ')})`, missing.length === 0)
 const unused = Object.keys(PORTAL_EN).filter(k => !used.has(k))
 ok(`καμία νεκρή λέξη στο PORTAL_EN (περισσεύουν: ${unused.join(', ')})`, unused.length === 0)
+
+// ── 7β. Η ΟΦΕΙΛΗ ΔΕΝ ΜΕΤΡΑ ΟΣΑ ΔΗΛΩΘΗΚΑΝ ────────────────────────────────────
+// Η κορυφή έγραφε το `total_due` της βάσης: 1.950€ με τον Νοέμβριο ήδη
+// «Δηλώθηκε». Ο ενοικιαστής διάβαζε ότι χρωστά χρήματα που μόλις πλήρωσε.
+{
+  const three = [
+    { amount: 650, declared: false },
+    { amount: 650, declared: true },
+    { amount: 650, declared: false },
+  ]
+  const a = amountsOf(three)
+  ok(`τρεις μήνες, ένας δηλωμένος: 1300 προς πληρωμή (${a.toPay})`, a.toPay === 1300)
+  ok(`τρεις μήνες, ένας δηλωμένος: 650 στον ιδιοκτήτη (${a.awaiting})`, a.awaiting === 650)
+  const none = amountsOf([])
+  ok('χωρίς δόσεις: μηδέν και μηδέν', none.toPay === 0 && none.awaiting === 0)
+  const cents = amountsOf([{ amount: 0.1, declared: false }, { amount: 0.2, declared: false }])
+  ok(`λεπτά χωρίς σφάλμα κινητής υποδιαστολής (${cents.toPay})`, cents.toPay === 0.3)
+  ok('η κορυφή γράφει το προς πληρωμή, όχι το total_due', /bigAmount\(due \? amounts\.toPay : 0\)/.test(src))
+}
 
 // ── 8. ΤΑ ΑΜΕΤΑΚΙΝΗΤΑ ───────────────────────────────────────────────────────
 const layout = readFileSync(join(ROOT, 'app/portal/[token]/layout.tsx'), 'utf8')

@@ -13,10 +13,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import {
   propertyLines, statementTotals, statementGaps, statementSheets, shareOf, hasCoOwnership,
-  indicativeTax, deductionNote,
+  indicativeTax, deductionNote, taxNote,
   type PortalProperty,
 } from './statement';
 import { rentalIncomeTax, rentalBracketsForYear } from '@/lib/billing/greekTax';
+import { presumptiveDeductionRateForYear } from '@/lib/billing/consolidate';
+import { fpRate } from '@/lib/core/format';
 
 /** Οι παλιοί έλεγχοι είναι όλοι στη χρήση 2025. */
 const linesOf = (ps: PortalProperty[]) => propertyLines(ps, 2025);
@@ -331,6 +333,22 @@ const prop = (over: Partial<PortalProperty> = {}): PortalProperty => ({
   const sheets = statementSheets({ owner: 'Ι', year: 2025, issued: '18/08/2026', lines });
   const cols = sheets[0].columns.map(c => c.header);
   eq('το είδος γράφεται με το ελληνικό του όνομα', sheets[0].rows[0][cols.indexOf('Είδος')], 'Διαμέρισμα');
+}
+
+// ── ΤΟ ΜΙΚΡΟ ΚΕΙΜΕΝΟ ΤΟΥ ΦΟΡΟΥ ──────────────────────────────────────────────
+// Ελεγε «…επί δώδεκα. κλίμακα 2026…»: πρόταση με πεζό μετά από τελεία. Και το
+// ποσοστό της έκπτωσης γραφόταν δύο φορές, μία στη σημείωση και μία στον κανόνα.
+{
+  const cashy = prop({ name: 'Μετρητά', rent_due: 10000, rent_collected: 10000, rent_months: 12,
+    rent_paid_with_method: 12, rent_paid_cash: 3, lease_via_bank: true });
+  for (const year of [2025, 2026, 2027, 2028]) for (const share of [false, true]) {
+    const note = taxNote(indicativeTax(propertyLines([cashy], year), year), year, share);
+    const pct = fpRate(presumptiveDeductionRateForYear(year, true) * 100);
+    const lower = note.match(/^\p{Ll}|\.\s+\p{Ll}/u);
+    ok(`φόρος ${year}${share ? ' με αναλογία' : ''}: καμία πρόταση με πεζό (${lower?.[0] ?? ''}) — ${note}`, !lower);
+    eq(`φόρος ${year}${share ? ' με αναλογία' : ''}: το ${pct} μία φορά`, note.split(pct).length - 1, 1);
+    ok(`φόρος ${year}${share ? ' με αναλογία' : ''}: έως τέσσερις προτάσεις — ${note}`, note.split(/\.\s/).length <= 4);
+  }
 }
 
 console.log(`\nstatement.ts — ${passed} passed, ${failed} failed`);

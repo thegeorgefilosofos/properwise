@@ -32,10 +32,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { bracketsLabelForYear } from '@/lib/billing/greekTax';
-import { asOfLine } from '@/lib/facts/prices';
-import { taxLimitAsOf } from '@/lib/facts/taxLimits';
-import { PRESUMPTIVE_RULE } from '@/lib/billing/consolidate';
 import { T, TT, feAuto, fn, Card, Btn, Skeleton } from '@/components/Theme';
 import { propertyRows, expensesByCategory, taxisAmount } from '../portalView';
 import { fpRate } from '@/lib/core/format';
@@ -50,7 +46,7 @@ import { PORTAL_LOG_NOTICE } from '@/lib/data/accountantLink';
 import { clientData } from '@/lib/data/accountant';
 import { athensToday } from '@/lib/core/time';
 import {
-  propertyLines, statementTotals, statementGaps, statementSheets, indicativeTax, deductionNote,
+  propertyLines, statementTotals, statementGaps, statementSheets, indicativeTax, taxNote,
   type PortalData,
 } from '../statement';
 
@@ -441,8 +437,7 @@ export default function AccountantPortal() {
                   <span className="acp-tax-v">{feAuto(estTax)}</span>
                 </div>
                 <p style={{ ...meta, margin: `${T.sp.sm}px 0 0` }}>
-                  {bracketsLabelForYear(year)}. {deductionNote(est, year)} {totals.hasShare ? 'Υπολογίζεται στην αναλογία του ιδιοκτήτη, όχι στο σύνολο του ακινήτου. ' : ''}{est.bankMatters ? '' : PRESUMPTIVE_RULE}
-                  {' '}{asOfLine(taxLimitAsOf('rent'))}. Διασταύρωση, όχι εκκαθαριστικό.
+                  {taxNote(est, year, totals.hasShare)}
                 </p>
               </Card>
             )}

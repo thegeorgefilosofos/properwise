@@ -10,9 +10,10 @@ import BrandMark from '@/components/BrandMark';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { T, Btn, formGrid } from '@/components/Theme';
+import { T, Btn, tileGrid } from '@/components/Theme';
 import { hy } from '@/components/Hyphen';
 import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
+import { checkinRefusal, CHECKIN_SAY } from '@/lib/portal/checkinRefusal';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
 
@@ -70,10 +71,20 @@ export default function GuestCheckin() {
       p_accepts: false, p_privacy_consent: privacyConsent,
     });
     setSending(false);
-    // Το σφάλμα δικτύου λέει «ξαναδοκίμασε»· η άρνηση της βάσης λέει «κοίτα τα
-    // στοιχεία». Ενα μήνυμα για τα δύο στέλνει τον μισό κόσμο να ψάχνει λάθος.
+    // Το σφάλμα δικτύου λέει «ξαναδοκίμασε». Η άρνηση της βάσης έλεγε «κοίτα τα
+    // στοιχεία» και στο όριο ρυθμού, όπου τα στοιχεία ήταν σωστά.
     if (error) { setErr(L ? L.noServer : 'Δεν φτάσαμε ως τον διακομιστή. Έλεγξε τη σύνδεση και δοκίμασε ξανά.'); return; }
-    if (!ok) { setErr(E ? E.refused : 'Δεν ήταν δυνατή η υποβολή. Έλεγξε τα στοιχεία και δοκίμασε ξανά.'); return; }
+    if (!ok) {
+      // ΤΟ `false` ΔΕΝ ΛΕΕΙ ΓΙΑΤΙ. Ονοματεπώνυμο και συγκατάθεση τα κρατά η
+      // φόρμα· μένουν ο σύνδεσμος και το όριο ρυθμού. Μια δεύτερη ανάγνωση του
+      // συνδέσμου τα ξεχωρίζει (lib/portal/checkinRefusal.ts).
+      const why = checkinRefusal(linkLoad(await supabase.rpc('get_checkin_context', { p_token: token })));
+      if (why === 'gone') { setState('notfound'); return; }
+      setErr(why === 'offline'
+        ? (L ? L.noServer : 'Δεν φτάσαμε ως τον διακομιστή. Έλεγξε τη σύνδεση και δοκίμασε ξανά.')
+        : (E ? E.limited : CHECKIN_SAY.limited));
+      return;
+    }
     setSent(true);
   };
 
@@ -147,14 +158,17 @@ export default function GuestCheckin() {
                       Οι οκτώ ετικέτες ήταν αδελφοί των πεδίων χωρίς htmlFor:
                       ο αναγνώστης οθόνης άκουγε οκτώ φορές «επεξεργασία
                       κειμένου», σε φόρμα που ζητά διαβατήριο και γέννηση. */}
-                  <div><label htmlFor="ci-name" style={label}>{E ? E.fullName : 'Ονοματεπώνυμο *'}</label><input id="ci-name" required value={fullName} onChange={e => setFullName(e.target.value)} placeholder={E ? E.fullNamePlaceholder : 'Όπως στην ταυτότητα/διαβατήριο'} style={field} /></div>
-                  <div style={{ ...formGrid(200, 270), gap: 14 }}>
+                  {/* ΕΝΑ ΠΛΕΓΜΑ ΓΙΑ ΟΛΑ ΤΑ ΠΕΔΙΑ. Το ονοματεπώνυμο ήταν έξω από αυτό, σε
+                      όλο το πλάτος (352 στα 390) και τα υπόλοιπα κόβονταν στα 270:
+                      δύο πλάτη στην ίδια στήλη. Τώρα στήλες ίσες, το όνομα σε όλη τη σειρά. */}
+                  <div style={tileGrid(200, 14)}>
+                    <div style={{ gridColumn: '1 / -1' }}><label htmlFor="ci-name" style={label}>{E ? E.fullName : 'Ονοματεπώνυμο *'}</label><input id="ci-name" required autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder={E ? E.fullNamePlaceholder : 'Όπως στην ταυτότητα/διαβατήριο'} style={field} /></div>
                     <div><label htmlFor="ci-id" style={label}>{E ? E.idNumber : 'Αριθμός ταυτότητας / διαβατηρίου'}</label><input id="ci-id" value={idNumber} onChange={e => setIdNumber(e.target.value)} style={field} /></div>
                     <div><label htmlFor="ci-nat" style={label}>{E ? E.nationality : 'Εθνικότητα'}</label><input id="ci-nat" value={nationality} onChange={e => setNationality(e.target.value)} placeholder={E ? E.nationalityPlaceholder : 'Ελληνική'} style={field} /></div>
                     <div><label htmlFor="ci-birth" style={label}>{E ? E.birthDate : 'Ημερομηνία γέννησης'}</label><input id="ci-birth" type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} style={field} /></div>
                     <div><label htmlFor="ci-arrival" style={label}>{E ? E.arrival : 'Ημερομηνία άφιξης'}</label><input id="ci-arrival" type="date" value={arrival} onChange={e => setArrival(e.target.value)} style={field} /></div>
-                    <div><label htmlFor="ci-phone" style={label}>{E ? E.phone : 'Τηλέφωνο (προαιρετικό)'}</label><input id="ci-phone" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+30…" style={field} /></div>
-                    <div><label htmlFor="ci-email" style={label}>{E ? E.email : 'Ηλεκτρονικό ταχυδρομείο (προαιρετικό)'}</label><input id="ci-email" type="email" value={email} onChange={e => setEmail(e.target.value)} style={field} /></div>
+                    <div><label htmlFor="ci-phone" style={label}>{E ? E.phone : 'Τηλέφωνο (προαιρετικό)'}</label><input id="ci-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+30…" style={field} /></div>
+                    <div><label htmlFor="ci-email" style={label}>{E ? E.email : 'Ηλεκτρονικό ταχυδρομείο (προαιρετικό)'}</label><input id="ci-email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} style={field} /></div>
                     <div><label htmlFor="ci-guests" style={label}>{E ? E.guests : 'Αριθμός ατόμων'}</label><input id="ci-guests" inputMode="numeric" value={guests} onChange={e => setGuests(e.target.value.replace(/[^\d]/g, ''))} placeholder="2" style={field} /></div>
                   </div>
                   {/* GDPR: ΔΥΟ ΒΑΣΕΙΣ, ΟΠΩΣ ΤΙΣ ΓΡΑΦΕΙ ΚΑΙ Η ΠΟΛΙΤΙΚΗ ΑΠΟΡΡΗΤΟΥ. Ολα

@@ -180,6 +180,8 @@ export function firmRpc(which: string, fn: string, args?: unknown): { data: unkn
   // Ο ΦΑΚΕΛΟΣ ΕΝΟΣ ΠΕΛΑΤΗ ΓΕΜΑΤΟΣ: δύο ακίνητα, ένα σε συνιδιοκτησία, ενοίκια,
   // διαμονές και δαπάνες, με μία εκκρεμότητα (χωρίς ΑΤΑΚ).
   if (which === 'firmClient' && fn === 'firm_client_data') return { data: CLIENT_YEAR, error: null };
+  // Ο ΣΥΝΔΕΣΜΟΣ ΤΟΥ ΙΔΙΟΚΤΗΤΗ: ίδια χρήση, από την `get_accountant_data` με κουπόνι.
+  if (which === 'firmClientLink' && fn === 'get_accountant_data') return { data: CLIENT_YEAR, error: null };
   const role = which === 'firmWorkspaceAssociate' ? 'associate' : 'manager';
   const answers: Record<string, unknown> = {
     // Ο προσκεκλημένος δεν έχει ακόμη γραφείο: η βάση κρατά ένα ενεργό γραφείο
@@ -285,6 +287,17 @@ function ClientByOwner() {
   return <AccountantPortal />;
 }
 
+/**
+ * Η πύλη του λογιστή από τον σύνδεσμο του ιδιοκτήτη (32 δεκαεξαδικά, χωρίς
+ * λογαριασμό). Η σελίδα που ανοίγει ο λογιστής στο κινητό από ένα μήνυμα· δεν
+ * είχε σκηνή, οπότε οι σαρωτές δεν την έβλεπαν ποτέ στα 390.
+ */
+function ClientByLink() {
+  const u = new URL(location.href);
+  if (!u.searchParams.get('token')) { u.searchParams.set('token', 'a1b2c3d4e5f60718293a4b5c6d7e8f90'); history.replaceState(null, '', u); }
+  return <AccountantPortal />;
+}
+
 /** Ο ιδιοκτήτης πάτησε «Αναίρεση όλων» και βλέπει την επιβεβαίωση. */
 function OwnerUndoAsk() {
   useClickWhenReady('Αναίρεση όλων');
@@ -352,6 +365,7 @@ export const FIRM_VIEWS: Record<string, () => React.ReactElement> = {
   firmOwnerRevoke: () => <OwnerRevokeAsk />,
   firmClientGone: () => <ClientByOwner />,
   firmClient: () => <ClientByOwner />,
+  firmClientLink: () => <ClientByLink />,
   firmClientSecondStep: () => <ClientByOwner />,
   firmOwnerLink: () => <Card><SetList><AccountantChoice see={<AccountantAccess userId="u1" embedded />} /></SetList></Card>,
   firmOwner: () => (

@@ -34,7 +34,7 @@ import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, PI
 import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
-import { payLink, groupIban, hasDue as owes, splitAmount, dueState, overallState, type DueState } from '@/lib/portal/view';
+import { payLink, groupIban, hasDue as owes, splitAmount, dueState, overallState, type DueState, amountsOf } from '@/lib/portal/view';
 import { screenPhotos, PHOTO_MAX_COUNT, PHOTO_MAX_MB } from '@/lib/portal/photos';
 import { PHOTO_TYPES } from '@/lib/portal/uploadSlot';
 import { preparePhoto, PHOTO_SAY } from '@/lib/portal/photoPrep';
@@ -263,7 +263,7 @@ export default function TenantPortal() {
     setPinErr(''); setPinChecking(true);
     const { data: d, error } = await supabase.rpc('get_portal_data', { p_token: token, p_pin: pin });
     setPinChecking(false);
-    if (error) { setPinErr(L ? L.noServer : 'Δεν υπάρχει σύνδεση με τον διακομιστή. Νέα προσπάθεια σε λίγο.'); return; }
+    if (error) { setPinErr(L ? L.noServer : 'Χωρίς σύνδεση με τον διακομιστή. Νέα προσπάθεια σε λίγο.'); return; }
     if (!d || (d as { locked?: boolean }).locked) {
       const rl = (d as { rate_limited?: boolean } | null)?.rate_limited;
       setPinErr(E ? (rl ? E.pinRateLimited.replace('{n}', String(PIN_LOCK_MINUTES)) : E.pinWrong) : rl ? PORTAL_SAY.locked : 'Ο κωδικός δεν ταιριάζει.');
@@ -515,6 +515,7 @@ export default function TenantPortal() {
           const payItem = due ? (data.due.find(d => d.id === payId) ?? data.due.find(d => !d.declared) ?? data.due[0]) : null;
           const today = athensToday();
           const many = data.due.length > 1;
+          const amounts = amountsOf(data.due);
           const hasPay = !!(link || iban);
           // Με οφειλή και τρόπο πληρωμής, δεξιά πάνε τα στοιχεία πληρωμής και από
           // κάτω η φόρμα βλάβης με τη λίστα των αιτημάτων. Αλλιώς δεξιά πάνε
@@ -547,7 +548,7 @@ export default function TenantPortal() {
           };
           /** Τα δύο κουμπιά μιας δόσης: «Πλήρωσα» κύριο, «Στοιχεία πληρωμής» δεύτερο. */
           const actions = (item: DueItem, lead: boolean) => item.declared ? (
-            <div className="tp-acts"><span className="tp-note">{E ? E.declared : 'Περιμένει επιβεβαίωση από τον ιδιοκτήτη.'}</span></div>
+            <div className="tp-acts"><span className="tp-note">{E ? E.declared : 'Περιμένει τον ιδιοκτήτη.'}</span></div>
           ) : (
             <div className="tp-acts">
               <Btn variant={lead ? 'primary' : 'secondary'} onClick={() => declarePayment(item.id)} disabled={declareBusyId === item.id}>{declareBusyId === item.id ? (L ? L.sending : 'Αποστολή…') : (E ? E.declare : 'Πλήρωσα')}</Btn>
@@ -563,7 +564,14 @@ export default function TenantPortal() {
               </div>
               {/* ΧΩΡΙΣ ΟΦΕΙΛΗ ΓΡΑΦΕΤΑΙ «ΚΑΜΙΑ ΟΦΕΙΛΗ» ΚΑΙ ΤΟ ΜΗΔΕΝ, ΟΧΙ ΚΕΝΟ. Το
                   ποσό βγαίνει από τον μορφοποιητή, όπως κάθε άλλο ποσό. */}
-              {bigAmount(due ? data.total_due : 0)}
+              {/* Η ΚΟΡΥΦΗ ΓΡΑΦΕΙ ΟΣΑ ΜΕΝΟΥΝ ΝΑ ΠΛΗΡΩΘΟΥΝ. Το `total_due` μετρά και
+                  ό,τι ο ενοικιαστής δήλωσε ότι πλήρωσε· εκείνο λέγεται χωριστά. */}
+              {bigAmount(due ? amounts.toPay : 0)}
+              {many && amounts.awaiting > 0 && (
+                <div className="tp-note" style={{ marginTop: 4 }}>
+                  {E ? E.awaitingOwner.replace('{x}', money(amounts.awaiting)) : `${money(amounts.awaiting)} περιμένει τον ιδιοκτήτη`}
+                </div>
+              )}
               {/* Με μία δόση: μήνας και λήξη σε μία γραμμή, τα κουμπιά αμέσως από
                   κάτω. Ο μήνας δεν ξαναγράφεται πουθενά. */}
               {only && <div className="tp-note" style={{ marginTop: 4 }}>{monthOf(only.month, only.year)}{only.due_date ? ` · ${E ? E.dueBy : 'Λήξη'} ${day(only.due_date)}` : ''}</div>}

@@ -18,7 +18,9 @@ import { declarableGrossOrTotal, needsAmountReview, amountBasis, AMOUNT_BASIS_LA
 import { yearShare, nightsSplit } from '@/lib/tax/shortTermTax';
 import { collectionModeFromCounts, type RentCollectionMode } from '@/lib/tax/rentCollectionMode';
 import { bankReceiptMatters, presumptiveDeductionRateForYear } from '@/lib/billing/consolidate';
-import { rentalIncomeTax, rentalBracketsForYear, bankReceiptPenaltyShare, FIRST_MONTH_BANK_RECEIPT } from '@/lib/billing/greekTax';
+import { rentalIncomeTax, rentalBracketsForYear, bankReceiptPenaltyShare, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT, bracketsLabelForYear } from '@/lib/billing/greekTax';
+import { asOfLine } from '@/lib/facts/prices';
+import { taxLimitAsOf } from '@/lib/facts/taxLimits';
 import { fpRate, grDateOf } from '@/lib/core/format';
 import type { XlsxSheet } from '@/app/dashboard/components/exportXlsx';
 import { roundHalfUp } from '@/lib/core/money';
@@ -233,6 +235,23 @@ export function deductionNote(t: IndicativeTax, year: number): string {
   const from = bankReceiptPenaltyShare(year) < 1 ? ` για τα ενοίκια από ${grDateOf(year, FIRST_MONTH_BANK_RECEIPT)}` : '';
   return `Τεκμαρτή έκπτωση ${pct} μόνο όπου η είσπραξη έγινε μέσω τραπέζης. Χωρίς έκπτωση${from}: `
     + t.withoutDeduction.map(w => `${w.name} (${w.why})`).join(', ') + '.';
+}
+
+/**
+ * Το μικρό κείμενο κάτω από τον ενδεικτικό φόρο. ΗΤΑΝ ΕΞΙ ΠΡΟΤΑΣΕΙΣ, η μία με
+ * πεζό μετά από τελεία («… κλίμακα 2026») και το ποσοστό της έκπτωσης γραφόταν
+ * δύο φορές. Τώρα: κλίμακα με έκπτωση, ό,τι αλλάζει από την τράπεζα, η πηγή.
+ * Τον τίτλο «Ενδεικτικός» τον λέει ήδη η κάρτα.
+ */
+export function taxNote(t: IndicativeTax, year: number, hasShare: boolean): string {
+  const brackets = bracketsLabelForYear(year);
+  const scale = brackets.charAt(0).toUpperCase() + brackets.slice(1);
+  const share = hasShare ? ', στην αναλογία του ιδιοκτήτη' : '';
+  const source = `${asOfLine(taxLimitAsOf('rent'))}.`;
+  if (t.bankMatters) return `${scale}${share}. ${deductionNote(t, year)} ${source}`;
+  const pct = fpRate(presumptiveDeductionRateForYear(year, true) * 100);
+  const from = grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT);
+  return `${scale} με τεκμαρτή έκπτωση ${pct}${share}. Από ${from} η έκπτωση θέλει είσπραξη μέσω τραπέζης. ${source}`;
 }
 
 // ── ΤΙ ΛΕΙΠΕΙ ──────────────────────────────────────────────────────────────

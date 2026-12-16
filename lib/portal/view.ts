@@ -62,3 +62,16 @@ export function overallState(due: readonly { declared: boolean; due_date: string
   if (due.some(d => dueState(d, today) === 'late')) return 'late';
   return due.every(d => d.declared) ? 'declared' : 'due';
 }
+
+/** Ό,τι δεν έχει δηλωθεί ακόμη: για πληρωμή. */
+export function amountsOf(due: readonly { amount: number; declared: boolean }[]): { toPay: number; awaiting: number } {
+  // ΟΧΙ ΤΟ `total_due` ΤΗΣ ΒΑΣΗΣ: μετρά και τις δόσεις που ο ενοικιαστής
+  // δήλωσε ότι πλήρωσε και περιμένουν τον ιδιοκτήτη. Σε λεπτά, για να μη
+  // γράψει ποτέ 0,30000000000000004.
+  let toPay = 0, awaiting = 0
+  for (const d of due) {
+    const c = Math.round((Number(d.amount) || 0) * 100)
+    if (d.declared) awaiting += c; else toPay += c
+  }
+  return { toPay: toPay / 100, awaiting: awaiting / 100 }
+}

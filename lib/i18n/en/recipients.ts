@@ -57,7 +57,8 @@ export const PORTAL_EN = {
   requestFailed: 'The request wasn’t sent. Try again in a moment.',
   due: 'Amount due',
   dueBy: 'Due',
-  declared: 'Awaiting the owner’s confirmation.',
+  declared: 'Awaiting the owner.',
+  awaitingOwner: '{x} awaiting the owner',
   declare: 'I’ve paid',
   payMethod: 'Payment',
   payNow: 'Pay now',
@@ -184,7 +185,7 @@ export const CHECKIN_EN = {
   consentBefore: 'My identity details are requested by the host because the law requires them for the stay declaration. If I gave a phone number or email, I agree to them being used only to contact me about this booking. I have read the ',
   consentLink: 'Privacy policy',
   consentAfter: '.',
-  refused: 'We couldn’t submit your details. Check them and try again.',
+  limited: 'Too many submissions within an hour. Try again later.',
   send: 'Send details',
   footnote: 'Your details are sent encrypted and only your host sees them. You can ask for them to be deleted at any time.',
 };
