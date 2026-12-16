@@ -134,8 +134,8 @@ export default function Page() {
       meta: `${sample.rows.length} properties · Tax year ${PACK_YEAR}`,
       cols: ['Property', 'Income', 'Expenses'], total: 'Total',
       sub: r => r.shortGross > 0
-        ? `Short-term${r.missingAtak ? ' · no ATAK' : ''}`
-        : `Rent, form E2${r.share ? ` · ${fpRate(r.share)}` : ''}`,
+        ? `Short-term${r.missingAtak ? '\u00a0·\u00a0no ATAK' : ''}`
+        : `Rent, form E2${r.share ? `\u00a0·\u00a0${fpRate(r.share)}` : ''}`,
       gaps: 'What is missing', gapText: gapEn, more: k => `${k} more`,
       ready: READY_EN,
       source: 'Example with illustrative amounts. Totals and gaps come from the same calculation as the portal.',

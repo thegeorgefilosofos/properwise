@@ -10251,6 +10251,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* Οι κάρτες των κόμβων (HubCards): ετικέτα και ενέργεια χωρίς μπλε. */
 .hub-card-k { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
 .hub-card-go { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+/* ΤΟ ΑΠΟΤΕΛΕΣΜΑ ΤΗΣ ΚΑΡΤΑΣ ΚΑΙ Η ΕΝΕΡΓΕΙΑ ΤΗΣ (16/12/2026, app/HubParts.tsx). Μια
+   αχνή γραμμή χωρίζει το «τι μαθαίνεις» από το «τι είναι»· η ενέργεια κλείνει
+   την κάρτα στο ίδιο ύψος με τις διπλανές (subgrid του `.og-grid`). */
+.hub-card-out { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--hm-hair); }
+.hub-card-out-v { font-size: 14px; line-height: 1.5; font-weight: 500; color: var(--text-primary); text-wrap: balance; }
+.hub-card-out + .hub-card-go { padding-top: 10px; }
 .hub-card-go svg { transition: transform var(--hm-fast) var(--hm-ease); }
 @media (hover: hover) { .hub-card:hover .hub-card-go svg { transform: translateX(3px); } }
 .og-card.hub-card:hover { border-color: var(--border-default); box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 12px 28px -14px color-mix(in srgb, var(--shadow-ink) 22%, transparent); }
@@ -10595,6 +10601,52 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    Η επιφύλαξη κάτω από την κάρτα, οι δόσεις και το «Τι δεν περιλαμβάνει» ως
    γραμμές που ανοίγουν, με το ίδιο σχήμα πίνακα με την ανάλυση: αχνές γραμμές,
    χωρίς κουτί και χωρίς γκρι κεφαλίδα. */
+/* ═══ ΕΝΦΙΑ: ΦΟΡΜΑ ΚΑΙ ΑΠΟΤΕΛΕΣΜΑ ΔΙΠΛΑ ΔΙΠΛΑ (16/12/2026) ═══════════════════
+   Από τα 1024 η φόρμα παίρνει την αριστερή στήλη με δύο πεδία ανά σειρά και η
+   κάρτα τη δεξιά, καρφωμένη κάτω από την κεφαλίδα (65 + αέρας). Η κάρτα στη
+   στενή στήλη στοιβάζει το ετήσιο πάνω από την επόμενη δόση. Πιο στενά όλα
+   μένουν μία στήλη και το ταμπλό της βάσης (`.enfia-dock`) κρατά το ποσό. */
+/* ΚΟΜΜΑΤΙΑ ΜΕ ΤΕΛΕΙΑ ΠΟΥ ΔΕΝ ΜΕΝΕΙ ΠΟΤΕ ΣΤΗΝ ΑΚΡΗ (16/12/2026). Το σχήμα του
+   `.tp-dots` της πύλης ενοικιαστή για τις δημόσιες σελίδες: κάθε κομμάτι
+   ολόκληρο, η τελεία στο κενό αριστερά του. Του πρώτου κάθε γραμμής πέφτει έξω
+   από το κουτί και κόβεται μόνο οριζόντια (`overflow-x: clip`). Ο αναγνώστης
+   οθόνης δεν τη διαβάζει. */
+.po-dots { overflow-x: clip; }
+.po-dots > span { display: flex; flex-wrap: wrap; column-gap: 1.1em; }
+.po-dots > span > * { position: relative; min-width: 0; }
+.po-dots > span > *::before { content: '·'; content: '·' / ''; position: absolute; right: 100%; width: 1.1em; text-align: center; font-weight: 400; letter-spacing: 0; color: var(--text-tertiary); }
+.enfia-res { margin-top: 20px; }
+.enfia-res .po-tool-fig-primary .po-fig { font-size: clamp(40px, 11vw, 52px) !important; letter-spacing: -0.05em !important; }
+@media (max-width: 600px) { .enfia-res .po-tool-hero > * { grid-column: 1 / -1; } }
+@media (min-width: 1024px) {
+  .enfia-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 400px); gap: 0 40px; align-items: start; }
+  .enfia-split .po-tool-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .enfia-aside { position: sticky; top: 88px; }
+  .enfia-aside .enfia-res { margin-top: 0; }
+  .enfia-aside .po-tool-hero { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+  .enfia-aside .po-tool-hero > * { grid-column: 1 / -1; }
+}
+.enfia-dock { display: none; }
+@media screen and (max-width: 1023px) {
+  .enfia-dock {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 45;
+    min-height: 60px; padding: 10px 16px; border: 0; border-radius: 14px; cursor: pointer;
+    font: inherit; text-align: left; color: var(--text-primary); background: var(--bg-surface);
+    box-shadow: 0 0 0 1px var(--hm-hair), 0 14px 32px -12px color-mix(in srgb, var(--shadow-ink) 40%, transparent);
+    transform: translateY(calc(100% + 28px)); visibility: hidden;
+    transition: transform .28s var(--hm-ease), visibility 0s linear .28s;
+  }
+  .enfia-dock[data-on] { transform: none; visibility: visible; transition: transform .28s var(--hm-ease); }
+  :root[data-pub="dark"] .enfia-dock { background: var(--bg-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 12%, transparent), 0 14px 32px -12px rgba(0, 0, 0, .6); }
+  html:has(.enfia-dock[data-on]) { scroll-padding-bottom: 96px; }
+}
+@media (prefers-reduced-motion: reduce) { .enfia-dock, .enfia-dock[data-on] { transition: none; } }
+.enfia-dock-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.enfia-dock-k { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; color: var(--text-tertiary); }
+.enfia-dock-v { font-variant-numeric: tabular-nums; font-size: 22px; line-height: 1.15; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; }
+.enfia-dock-go { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+@media print { .enfia-split { display: block; } .enfia-aside { position: static; } .enfia-dock { display: none !important; } }
 .enfia-note { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: var(--text-tertiary); }
 :is(.enfia-doseis, .enfia-not) { border-top: 1px solid var(--hm-hair); }
 :is(.enfia-doseis, .enfia-not) + :is(.enfia-doseis, .enfia-not) { margin-top: 0 !important; }

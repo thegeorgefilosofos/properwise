@@ -82,7 +82,7 @@ export const RENT_PAGE_EN = {
   // Η διαδρομή του lib/tax/aade.ts (AADE_DESTINATIONS.income), με τα ονόματα
   // του μενού μεταφρασμένα: η πύλη είναι μόνο στα ελληνικά.
   fileSteps: (portal: string) => [
-    `On ${portal}, the online portal of AADE (Greece’s tax authority), with TAXISnet credentials: Applications · Personal Income Tax Return · form E2 is completed inside the return. The portal is in Greek.`,
+    `On ${portal}, the online portal of AADE (Greece’s tax authority), with TAXISnet credentials: Applications\u00a0·\u00a0Personal Income Tax Return\u00a0·\u00a0form E2 is completed inside the return. The portal is in Greek.`,
     'The lease table on E2 comes pre-filled from lease declarations and platform data. Check every row: address, tenant, months, monthly rent and gross amount.',
     'Each lease of the year is one row. For a co-owned property, each owner declares only their share on their own E2: the gross amount is the rent times the share.',
   ],

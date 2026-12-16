@@ -11,10 +11,15 @@ import { bindRefs } from '@/lib/core/hyphenate';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { T } from '@/components/tokens';
+import { grUpper } from '@/lib/core/format';
 import { SectionHead, READING } from './PublicChrome';
 
 /** Μία κάρτα κόμβου: ετικέτα, τίτλος, περιγραφή και η ένδειξη της ενέργειας. */
-export interface HubItem { href: string; kicker: string; title: string; desc: string }
+export interface HubItem {
+  href: string; kicker: string; title: string; desc: string;
+  /** Τι δίνει ο υπολογισμός, με την ετικέτα του («Αποτέλεσμα»). Μόνο στον κόμβο των εργαλείων. */
+  out?: string; outLabel?: string;
+}
 
 /**
  * Ένα θέμα του κόμβου: πλήθος, τίτλος H2, εισαγωγή και οι κάρτες του.
@@ -22,7 +27,7 @@ export interface HubItem { href: string; kicker: string; title: string; desc: st
  * Η εισαγωγή ΟΧΙ ως `sub` του SectionHead: εκείνο περνά από το `hy()` και οι
  * κόμβοι δεν έχουν μαλακά ενωτικά (app/odigos/softHyphens.test.ts).
  */
-export function HubSection({ id, title, lede, items }: {
+export function HubSection({ id, title, lede, items, cta }: {
   id: string; over?: string; title: string; lede?: ReactNode; items: readonly HubItem[]; cta?: string;
 }) {
   return (
@@ -37,7 +42,7 @@ export function HubSection({ id, title, lede, items }: {
           {lede}
         </p>
       )}
-      <HubCards items={items} />
+      <HubCards items={items} cta={cta} />
     </section>
   );
 }
@@ -55,7 +60,7 @@ export function HubSection({ id, title, lede, items }: {
  * σειρά άδεια. Τότε η πρώτη του θέματος γίνεται προβεβλημένη, σε όλο το πλάτος,
  * και οι υπόλοιπες κλείνουν σε γεμάτες σειρές.
  */
-export function HubCards({ items }: { items: readonly HubItem[]; cta?: string }) {
+export function HubCards({ items, cta }: { items: readonly HubItem[]; cta?: string }) {
   return (
     <div className="og-grid">
       {items.map((g, i) => {
@@ -74,7 +79,15 @@ export function HubCards({ items }: { items: readonly HubItem[]; cta?: string })
             {/* Η ΚΑΡΤΑ ΕΙΝΑΙ Ο ΣΥΝΔΕΣΜΟΣ (10/12/2026): χωρίς «Ανάγνωση του οδηγού»
                 κάτω από κάθε κάρτα και χωρίς ετικέτα που επαναλαμβάνει την ενότητα.
                 Μένει μόνο το βέλος, ως ένδειξη. */}
-            <span aria-hidden="true" className="hub-card-go">{ARROW}</span>
+            {g.out && (
+              <span className="hub-card-out">
+                <span className="hub-card-k">{grUpper(g.outLabel ?? '')}</span>
+                <span className="hub-card-out-v">{g.out}</span>
+              </span>
+            )}
+            {/* Η ΜΙΑ ΕΝΕΡΓΕΙΑ ΤΗΣ ΚΑΡΤΑΣ (16/12/2026): στον κόμβο των εργαλείων
+                γράφεται («Υπολόγισε»), στους οδηγούς μένει μόνο το βέλος. */}
+            <span aria-hidden="true" className="hub-card-go">{cta}{ARROW}</span>
           </Link>
         );
       })}
