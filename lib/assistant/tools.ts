@@ -407,7 +407,8 @@ function citeLaw(input: { id: string }): ToolOutcome {
   const validity = `${grDate(r.validFrom)} έως ${r.validTo ? grDate(r.validTo) : 'χωρίς λήξη'}`;
   return {
     text: `${r.label}\nΙσχύς: ${validity}\nΠηγή: ${r.source}`,
-    source: { id: `law:${r.id}`, kind: 'law', label: r.label, title: r.label, fields: [{ label: 'Ισχύς', value: validity }, { label: 'Πηγή', value: r.source }] },
+    // Το `href` ανοίγει την επίσημη πηγή από την αριθμημένη ετικέτα (lib/assistant/citations.ts).
+    source: { id: `law:${r.id}`, kind: 'law', label: r.label, title: r.label, fields: [{ label: 'Ισχύς', value: validity }, { label: 'Πηγή', value: r.source }], href: r.source },
   };
 }
 
