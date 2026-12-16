@@ -4,21 +4,15 @@
 // Τα ράφια (ARCHIVE_CATEGORIES) μένουν ίδια: είναι αποθηκευμένα στο
 // property_documents.category. Αλλάζει μόνο κάτω από ποια επικεφαλίδα
 // φαίνονται: ο φάκελος βγαίνει από το είδος του ραφιού (folders.ts), όπως στο
-// δέντρο και στο Excel. Οι ετικέτες των ραφιών έρχονται από το archiveOptions,
-// ώστε να μην υπάρχει δεύτερη γραφή τους.
+// δέντρο και στο Excel. Οι ετικέτες των ραφιών έρχονται από το `shelfLabel`
+// (lib/billing/documents.ts), ώστε να μην υπάρχει δεύτερη γραφή τους.
 // ═══════════════════════════════════════════════════════════════════════════
-import { ARCHIVE_CATEGORIES, archiveOptions, type Choice } from '../billing/documents';
+import { ARCHIVE_CATEGORIES, shelfLabel, type Choice } from '../billing/documents';
 import { kindOfShelf } from './naming';
 import { ARCHIVE_FOLDERS, folderLabel, folderOfKind, type ArchiveFolder } from './folders';
 
 /** Ο φάκελος ενός ραφιού. */
 export const shelfFolder = (shelf: string): ArchiveFolder => folderOfKind(kindOfShelf(shelf));
-
-let labels: Map<string, string> | null = null;
-const shelfLabel = (shelf: string): string => {
-  labels ??= new Map(archiveOptions().map(o => [o.value, o.label]));
-  return labels.get(shelf) ?? shelf;
-};
 
 /** «Λογαριασμοί › Ρεύμα»: το ράφι με τον φάκελό του. */
 export const shelfPathOf = (shelf: string): string => `${folderLabel(shelfFolder(shelf))} › ${shelfLabel(shelf)}`;
@@ -31,4 +25,11 @@ export function shelfChoices(): Choice[] {
     shelves.forEach((c, i) => out.push({ value: c, label: shelfLabel(c), ...(i === 0 ? { header: f.label } : {}) }));
   }
   return out;
+}
+
+/** Το ράφι για το χαρτί ενός είδους («Ρεύμα» → «Λογαριασμός Ρεύματος»)· αλλιώς «Άλλο Έγγραφο». */
+export function shelfForKind(kind: string): string {
+  return ARCHIVE_CATEGORIES.find(c => kindOfShelf(c) === kind)
+    ?? ARCHIVE_CATEGORIES.find(c => folderOfKind(kindOfShelf(c)) === 'taxes' && folderOfKind(kind) === 'taxes')
+    ?? 'Άλλο Έγγραφο';
 }

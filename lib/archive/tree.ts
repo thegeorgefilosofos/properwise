@@ -14,7 +14,7 @@
 // Καθαρή λογική, χωρίς React.
 // ═══════════════════════════════════════════════════════════════════════════
 import { foldKey } from './naming';
-import { folderLabel, folderOfKind, folderRank } from './folders';
+import { folderLabel, folderOfKind, folderRank, type ArchiveFolder } from './folders';
 
 export const NO_PROVIDER = 'Χωρίς πάροχο';
 export const NO_YEAR = 'Χωρίς έτος';
@@ -32,6 +32,8 @@ export interface TreeInput {
   nameDate: string | null;
   value: number | null;
   isPhoto?: boolean;
+  /** Ο φάκελος, όταν τον όρισε η πηγή (δάνεια στο Ακίνητο)· αλλιώς από το είδος. */
+  folder?: ArchiveFolder;
 }
 
 export interface TreeNode<T> {
@@ -78,7 +80,7 @@ const newestFirst = (a: TreeInput, b: TreeInput) =>
 
 /** Το δέντρο Φάκελος → Είδος → Έτος → αρχεία. Κενά επίπεδα δεν υπάρχουν. */
 export function folderTree<T extends TreeInput>(items: readonly T[]): TreeNode<T>[] {
-  const top = groupBy(items, i => folderLabel(folderOfKind(i.kind, i.isPhoto)));
+  const top = groupBy(items, i => folderLabel(i.folder ?? folderOfKind(i.kind, i.isPhoto)));
   return top
     .map(t => {
       const second = groupBy(t.items, i => (i.isPhoto ? (i.kind || 'Άλλο') : (i.kind || 'Έγγραφο')));
@@ -95,4 +97,30 @@ export function folderTree<T extends TreeInput>(items: readonly T[]): TreeNode<T
       return { key: t.key, label: t.label, count: t.items.length, total: sumOf(t.items), children, items: [] };
     })
     .sort((a, b) => folderRank(a.label) - folderRank(b.label));
+}
+
+// ── ΜΙΑ ΕΠΙΛΟΓΗ ΔΕΝ ΕΙΝΑΙ ΕΠΙΛΟΓΗ ──────────────────────────────────────────
+// Επίπεδο με ΕΝΑ παιδί (η «Μίσθωση» με μόνο «Μισθωτήριο», ένα έτος) ανοίγει
+// μόνο του και το «πίσω» το προσπερνά: αλλιώς ο χρήστης πατούσε τρεις φορές
+// για να δει ένα χαρτί και άλλες τρεις για να γυρίσει.
+
+/** Τα παιδιά που φαίνονται στη διαδρομή `path` (η ρίζα όταν είναι κενή). */
+function viewAt<T>(nodes: readonly TreeNode<T>[], path: readonly string[]): readonly TreeNode<T>[] {
+  let level = nodes;
+  for (const k of path) { const n = level.find(x => x.key === k); if (!n) return []; level = n.children; }
+  return level;
+}
+
+/** Η διαδρομή, προχωρημένη όσο το επόμενο επίπεδο έχει ένα μόνο παιδί (ως το έτος). */
+export function descendSingles<T>(nodes: readonly TreeNode<T>[], path: readonly string[]): string[] {
+  const p = [...path];
+  for (let v = viewAt(nodes, p); p.length < 3 && v.length === 1; v = viewAt(nodes, p)) p.push(v[0].key);
+  return p;
+}
+
+/** Ένα επίπεδο πίσω· και όσα ακόμη θα έδειχναν λίστα ενός μόνο στοιχείου. */
+export function ascendSingles<T>(nodes: readonly TreeNode<T>[], path: readonly string[]): string[] {
+  const p = path.slice(0, -1);
+  while (p.length > 0 && viewAt(nodes, p).length === 1) p.pop();
+  return p;
 }

@@ -20,7 +20,7 @@ import { fe, fn } from '../core/format';
 import { atakDigits, isAtak } from '../property/atak';
 import { cleanAma, isValidAmaFormat } from '../property/ama';
 import { cleanDigits, E2_POWER_SUPPLY_DIGITS } from '../property/powerSupply';
-import { PEA_CLASSES, peaClassOf } from '../property/pea';
+import { PEA_CLASSES, peaClassOf, isPeaText } from '../property/pea';
 import { PEA_EXPIRY_TITLE, cleanPeaNumber, peaReminderDrafts } from '../property/peaExpiry';
 import { OBJ_VALUE_WHOLE } from '../property/fields';
 import { athensToday } from '../core/time';
@@ -109,50 +109,6 @@ export const ARCHIVE_CATEGORIES = [
 ] as const;
 export type ArchiveCategory = typeof ARCHIVE_CATEGORIES[number];
 
-// ── Οι φάκελοι του Αρχείου: πού κάθεται κάθε ράφι ─────────────────────────
-// Ζούσαν μέσα στο TabDocuments. Τους χρειάζεται πια και η σάρωση, που δείχνει
-// τα ράφια ομαδοποιημένα ανά φάκελο· δύο αντίγραφα θα απέκλιναν στο πρώτο
-// νέο ράφι, όπως ακριβώς τα δύο που προστέθηκαν τώρα.
-export type FolderKey =
-  | 'contracts' | 'property' | 'taxes' | 'bills' | 'providers'
-  | 'warranties' | 'invoices' | 'bank' | 'photos' | 'other';
-
-export const FOLDERS: { key: FolderKey; label: string }[] = [
-  { key: 'contracts',  label: 'Συμβόλαια' },
-  { key: 'property',   label: 'Έγγραφα ακινήτου' },
-  { key: 'taxes',      label: 'Φόροι και ΕΝΦΙΑ' },
-  { key: 'bills',      label: 'Λογαριασμοί' },
-  { key: 'providers',  label: 'Πάροχοι' },
-  { key: 'warranties', label: 'Εγγυήσεις' },
-  { key: 'invoices',   label: 'Τιμολόγια' },
-  { key: 'bank',       label: 'Τραπεζικά' },
-  { key: 'photos',     label: 'Φωτογραφίες' },
-  { key: 'other',      label: 'Λοιπά' },
-];
-
-// Ακριβής αντιστοίχιση κατηγορίας property_documents → φάκελος
-const DOC_CAT_FOLDER: Record<string, FolderKey> = {
-  'Μισθωτήριο / Συμβόλαιο': 'contracts', 'Ασφαλιστήριο Συμβόλαιο': 'contracts',
-  'Τίτλος ιδιοκτησίας': 'property',
-  'ΕΝΦΙΑ / Φορολογικά': 'taxes', 'Τεχνική Έκθεση': 'property', 'Άλλο Έγγραφο': 'property',
-  'Λογαριασμός Ρεύματος': 'bills', 'Λογαριασμός Φυσικού Αερίου': 'bills', 'Λογαριασμός Νερού': 'bills',
-  'Τηλέφωνο / Internet': 'bills', 'Κοινόχρηστα': 'bills',
-  'Απεντόμωση / Μυοκτονία': 'providers', 'Τιμολόγιο Καθαρισμού': 'providers',
-  'Συντήρηση Πισίνας': 'providers', 'Συντήρηση Ανελκυστήρα': 'providers', 'Εταιρεία Ασφαλείας': 'providers',
-  'Είσπραξη ενοικίου': 'bank',
-};
-/** Ο φάκελος ενός ραφιού. Τα ελεύθερα ράφια παλιών εγγραφών βρίσκουν θέση από τη λέξη. */
-export const folderForDoc = (cat: string | null): FolderKey => {
-  if (!cat) return 'property';
-  if (DOC_CAT_FOLDER[cat]) return DOC_CAT_FOLDER[cat];
-  const c = cat.toLowerCase();
-  if (/ασφαλ|συμβόλαιο|μισθωτ/.test(c)) return 'contracts';
-  if (/ενφια|φόρο|φορολ/.test(c)) return 'taxes';
-  if (/λογαριασμ|ρεύμα|νερ|αέριο|internet|τηλέφων|κοινόχρηστ/.test(c)) return 'bills';
-  if (/καθαρ|πισίν|ανελκυστ|απεντόμ|security|ασφαλεία/.test(c)) return 'providers';
-  return 'property';
-};
-
 /** Επιλογή λίστας: τιμή, ετικέτα, προαιρετική περιγραφή και επικεφαλίδα ομάδας. */
 export interface Choice { value: string; label: string; description?: string; header?: string }
 
@@ -161,7 +117,8 @@ export interface Choice { value: string; label: string; description?: string; he
 // property_documents.category. Η λίστα όμως ανακάτευε δύο γραφές («Τεχνική
 // Έκθεση» δίπλα στο «Τίτλος ιδιοκτησίας») και επαναλάμβανε τον φάκελο μέσα στο
 // ράφι («Λογαριασμοί» › «Λογαριασμός Ρεύματος»). Εδώ ζει η ετικέτα: πρώτο
-// γράμμα κεφαλαίο, σύντομη κάτω από την επικεφαλίδα του φακέλου της.
+// γράμμα κεφαλαίο, σύντομη κάτω από την επικεφαλίδα του φακέλου της
+// (lib/archive/shelves.ts `shelfChoices`).
 const SHELF_LABEL: Record<ArchiveCategory, string> = {
   'Μισθωτήριο / Συμβόλαιο': 'Μισθωτήριο ή συμβόλαιο',
   'Ασφαλιστήριο Συμβόλαιο': 'Ασφαλιστήριο',
@@ -182,25 +139,12 @@ const SHELF_LABEL: Record<ArchiveCategory, string> = {
   'Άλλο Έγγραφο': 'Άλλο έγγραφο',
 };
 
-// Ο φάκελος και η διαδρομή «Λογαριασμοί › Ρεύμα» που βλέπει ο χρήστης ζουν
-// πια στο lib/archive/shelves.ts, με τους οκτώ φακέλους του Φακέλου ακινήτου.
+/** Η ετικέτα ενός ραφιού όπως τη βλέπει ο χρήστης· άγνωστο ράφι μένει ως έχει. */
+export const shelfLabel = (shelf: string): string => SHELF_LABEL[shelf as ArchiveCategory] ?? shelf;
 
-/**
- * Τα ράφια του Αρχείου ομαδοποιημένα ανά φάκελο, με τη σειρά των φακέλων.
- * Η σάρωση και η διόρθωση του μαζικού ανεβάσματος δείχνουν την ΙΔΙΑ λίστα.
- * Το ράφι κάθεται κάτω από την επικεφαλίδα του φακέλου του, οπότε δεν τον
- * επαναλαμβάνει· όπου η επικεφαλίδα δεν φαίνεται, ο φάκελος λέγεται δίπλα
- * (lib/archive/shelves.ts). Ολόκληρη η διαδρομή στο κουμπί δεν χωρά στο
- * τηλέφωνο: «Έγγραφα ακινήτου › Τίτλος ιδιοκτησίας» θέλει 37 χαρακτήρες.
- */
-export function archiveOptions(): Choice[] {
-  const out: Choice[] = [];
-  for (const f of FOLDERS) {
-    const shelves = ARCHIVE_CATEGORIES.filter(c => folderForDoc(c) === f.key);
-    shelves.forEach((c, i) => out.push({ value: c, label: SHELF_LABEL[c], ...(i === 0 ? { header: f.label } : {}) }));
-  }
-  return out;
-}
+// Οι οκτώ φάκελοι πάνω από τα ράφια και η διαδρομή «Λογαριασμοί › Ρεύμα» ζουν
+// στο lib/archive (folders.ts, shelves.ts). Οι δέκα παλιοί φάκελοι της σάρωσης
+// (FOLDERS) έφυγαν: δεν τους διάβαζε πια καμία οθόνη.
 
 // Κατηγορία λογαριασμού (electricity, water…) → ράφι του Αρχείου.
 const BILL_ARCHIVE_CATEGORY: Record<string, ArchiveCategory> = {
@@ -992,21 +936,21 @@ const TYPE_KEYWORDS: { type: DocType; keys: string[] }[] = [
 
 // Ο υποτύπος από το κείμενο. Η σειρά μετράει: η «πράξη προσδιορισμού» είναι
 // και του ΕΝΦΙΑ και του φόρου εισοδήματος, οπότε ο ΕΝΦΙΑ ελέγχεται πρώτος.
-const SUBTYPE_TEXT: { subtype: DocSubtype; starts?: string[]; words?: string[] }[] = [
+const SUBTYPE_TEXT: { subtype: DocSubtype; starts?: string[]; words?: string[]; test?: (hay: string) => boolean }[] = [
   { subtype: 'enfia',      starts: ['ενφια', 'enfia'] },
   { subtype: 'income_tax', starts: ['φορου εισοδηματος', 'εκκαθαριστικο σημειωμα', 'income tax'] },
   { subtype: 'e9',         starts: ['δηλωση στοιχειων ακινητων'], words: ['ε9', 'e9'] },
   { subtype: 'e1',         starts: ['δηλωση φορολογιας εισοδηματος'], words: ['ε1', 'e1'] },
   { subtype: 'e2',         starts: ['αναλυτικη κατασταση μισθωματων', 'κατασταση μισθωματων'], words: ['ε2', 'e2'] },
   { subtype: 'e3',         starts: ['κατασταση οικονομικων στοιχειων'], words: ['ε3', 'e3'] },
-  { subtype: 'pea',        starts: ['ενεργειακης αποδοσης'], words: ['πεα'] },
+  { subtype: 'pea',        test: isPeaText },
   { subtype: 'ama',        starts: ['βραχυχρονιας διαμονης', 'μητρωο ακινητων βραχυχρονιας'], words: ['αμα'] },
 ];
 
 const SUBTYPE_TYPE = DOC_KINDS.reduce((a, k) => { if (k.subtype) a[k.subtype] = k.doc_type; return a; }, {} as Record<DocSubtype, DocType>);
 
 function subtypeFromText(hay: string): DocSubtype | undefined {
-  return SUBTYPE_TEXT.find(r => (r.starts || []).some(k => startsWord(hay, k)) || (r.words || []).some(k => wholeWord(hay, k)))?.subtype;
+  return SUBTYPE_TEXT.find(r => r.test?.(hay) || (r.starts || []).some(k => startsWord(hay, k)) || (r.words || []).some(k => wholeWord(hay, k)))?.subtype;
 }
 
 const VALID_TYPES = new Set<DocType>(DOC_TYPES.map(t => t.id));

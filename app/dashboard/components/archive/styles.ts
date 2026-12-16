@@ -73,6 +73,8 @@ button.fb-crumb { display: inline-flex; align-items: center; }
   display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1.35fr);
   border-top: 1px solid var(--border-subtle); min-height: 360px; max-height: calc(70vh / var(--zoom, 1));
 }
+/* Στη ρίζα δεν υπάρχει διαδρομή από πάνω: ούτε η γραμμή που τη χώριζε. */
+.fb-columns-wrap > .fb-columns:first-child { border-top: 0; }
 .fb-columns[data-preview="true"] { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1.3fr) minmax(260px, 1.15fr); }
 .fb-col-files { grid-column: 4; }
 .fb-preview { grid-column: 5; }
@@ -210,16 +212,31 @@ button.fb-crumb { display: inline-flex; align-items: center; }
 .ad-summary { margin: 0 0 10px; font-size: var(--fs-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .ad-summary-count { font-weight: 700; color: var(--text-primary); }
 .ad-summary-num { font-weight: 600; color: var(--text-primary); }
-/* Εγγραφή χωρίς χαρτί (λογαριασμός, εξοπλισμός): ήσυχη γραμμή κάτω από τα
-   αρχεία του μήνα, χωρίς πλαίσιο κάρτας και χωρίς εικονίδιο σελίδας. Το όνομα
-   κόβεται, το «Ανέβασμα» δεν συμπιέζεται. */
-.ad-missing { display: flex; flex-direction: column; margin-top: var(--ds-s1, 8px); }
+/* Εγγραφές χωρίς χαρτί (λογαριασμός, εξοπλισμός): μία κλειστή ομάδα στο τέλος
+   των μηνών (archive/MonthGroups.tsx). Ανοιχτή, ήσυχες γραμμές χωρίς πλαίσιο
+   κάρτας και χωρίς εικονίδιο σελίδας. Το όνομα κόβεται, το «Ανέβασμα» δεν
+   συμπιέζεται και η δεξιά άκρη του λεκτικού του πέφτει στη στήλη του βέλους
+   των μηνών (το γέμισμα του κουμπιού βγαίνει έξω από τη γραμμή). */
+/* Ανοιχτή ομάδα: οι γραμμές κάθονται κοντά στην κεφαλίδα τους, χωρίς τον αέρα
+   που χρειάζονται τα πλακίδια ενός μήνα. */
+.ds-paper .ad-missing > .acc-month[data-open="true"], .ad-missing > .acc-month[data-open="true"] { margin-bottom: var(--ds-s1, 8px); }
+.ad-missing-list { display: flex; flex-direction: column; padding-bottom: var(--ds-s1, 8px); }
 .ad-missing-row { display: flex; align-items: center; gap: var(--ds-s2, 16px); min-height: 44px; border-top: 1px solid var(--border-subtle); }
 .ad-missing-row:first-child { border-top: 0; }
 .ad-missing-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .ad-missing-name { font-size: var(--fs-xs); color: var(--text-secondary); }
 .ad-missing-meta { font-size: var(--fs-xs); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-.ad-missing-row > .po-btn { flex: none; }
+/* Κάθε κομμάτι μένει ολόκληρο· η τελεία ταξιδεύει με το επόμενο κομμάτι. */
+.ad-seg { white-space: nowrap; }
+.ad-missing-row > .ad-missing-btn { flex: none; white-space: nowrap; --btn-pad: 9px 0 9px 18px; }
+/* Η λωρίδα της Νόας στο τηλέφωνο: η γραμμή σταματά όπου και η κεφαλίδα του
+   μήνα (globals.css, .acc-month), οπότε το «Ανέβασμα» δεν περνά κάτω από το «Ν». */
+@media (max-width: 1024px) {
+  :root:has(.pa-fab-wrap) .ds-paper .ad-months .ad-missing-row { width: calc(100% - var(--fab-lane, 64px)); }
+}
+@media (max-width: 768px) {
+  :root:has(.pa-fab-wrap) .ad-months .ad-missing-row { width: calc(100% - var(--fab-lane, 64px) + 16px); }
+}
 .ad-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .ad-search { position: relative; flex: 1 1 260px; min-width: 200px; }
 .ad-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); pointer-events: none; }

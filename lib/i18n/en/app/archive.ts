@@ -6,10 +6,10 @@
 // αποθηκεύονται και το Excel μένουν ελληνικά: είναι δεδομένα, όχι οθόνη. Τα
 // είδη, τα ράφια και οι φάκελοι φαίνονται αγγλικά μέσα από τις λίστες εδώ,
 // στην ΙΔΙΑ σειρά με τις ελληνικές του κώδικα (lib/archive/naming.ts KINDS,
-// lib/billing/documents.ts ARCHIVE_CATEGORIES και FOLDERS, lib/billing/scanPrompt.ts
+// lib/billing/documents.ts ARCHIVE_CATEGORIES, lib/archive/folders.ts ARCHIVE_FOLDERS,
+// lib/billing/scanPrompt.ts
 // PHOTO_CATEGORIES). Το appLocale.test.ts ελέγχει ότι τα μήκη συμφωνούν.
 // ═══════════════════════════════════════════════════════════════════════════
-import type { FolderKey } from '@/lib/billing/documents';
 import type { FacetKey } from '@/lib/archive/facets';
 import type { ArchiveFolder } from '@/lib/archive/folders';
 import { SAY_EN } from '@/lib/i18n/en/app/errors';
@@ -41,10 +41,6 @@ export const ARCHIVE_EN = {
   ],
   /** Στη σειρά του PHOTO_CATEGORIES (lib/billing/scanPrompt.ts). */
   photoCats: ['Property condition', 'Before handover', 'After handover', 'Damage or wear', 'Renovation', 'Outdoor areas', 'Other'],
-  folders: {
-    contracts: 'Contracts', property: 'Property documents', taxes: 'Taxes and ENFIA', bills: 'Bills', providers: 'Providers',
-    warranties: 'Warranties', invoices: 'Invoices', bank: 'Banking', photos: 'Photos', other: 'Other',
-  } as Record<FolderKey, string>,
   /** Οι οκτώ φάκελοι (lib/archive/folders.ts ARCHIVE_FOLDERS). */
   archiveFolders: {
     lease: 'Lease', taxes: 'Taxes', bills: 'Bills', expenses: 'Expenses', insurance: 'Insurance',
@@ -145,7 +141,7 @@ export const ARCHIVE_EN = {
   fixRecognition: 'Fix recognition',
   cancel: 'Cancel',
   noDocumentsYet: 'No documents yet',
-  fromEveryBillReceipt: 'From every paper the provider, AFM, amount and date are read and it goes into its folder by itself.',
+  fromEveryBillReceipt: 'We read provider, AFM, amount and date from every document and file it for you.',
   addYourFirstFile: 'Add your first file',
   noDocumentsFound: 'No documents found',
   nothingMatchesSearchCovers: (p0: string | number) => `Nothing matches “${p0}”. Search covers provider, amount and AFM.`,
@@ -217,6 +213,7 @@ export const ARCHIVE_EN = {
   folder: 'Folder',
   /** Λογαριασμός ή εξοπλισμός χωρίς χαρτί: ήσυχη γραμμή, όχι κάρτα αρχείου. */
   missingPaper: 'Paper missing',
+  missingAria: (n: number) => `Paper missing, ${n} ${n === 1 ? 'record' : 'records'}`,
   upload: 'Upload',
   uploadPaperFor: (name: string) => `Upload: ${name}`,
   files: 'Files',

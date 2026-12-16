@@ -8,7 +8,7 @@ import {
   DOC_TYPES, DOC_TYPE_LABELS, DOC_FIELD_LABELS, ARCHIVE_CATEGORIES,
   archiveCategoryFor, resolveBillCategory, normalizeScannedDoc, isDocumentary,
   DOC_KINDS, KIND_OPTIONS, kindOf, applyKind, docForm, docTargets, fieldOptions, fieldValue, withField,
-  selectLine, withPropertyLine, archiveOptions, folderForDoc, FOLDERS, BILL_CATEGORIES,
+  selectLine, withPropertyLine, shelfLabel, BILL_CATEGORIES,
   SCAN_NUM_KEYS, SCAN_MAX_LINES, PROPERTY_TARGET, compactRow, lineUnset, LINE_NONE,
   commonMonthOf, PEA_EXPIRY_TITLE, PEA_COLUMNS, incomeTaxYearOf, INCOME_TAX_TITLE, amountFromInput, INCOME_CALENDAR_TARGET,
   type ScannedDoc, type DocType, type DocKindId, type DocField,
@@ -732,7 +732,6 @@ eq('όροφος ως κείμενο', normalizeScannedDoc(doc({ floor: 2 as unk
   check('είσπραξη ενοικίου: καμία συμφωνία λογαριασμών', !p.reconcile);
   eq('είσπραξη ενοικίου: ράφι', p.archive!.category, 'Είσπραξη ενοικίου');
   eq('είσπραξη ενοικίου: ο ενοικιαστής στο Αρχείο', [p.archive!.supplier, p.archive!.amount], ['Γ. Παπαδόπουλος', 650]);
-  eq('είσπραξη ενοικίου: φάκελος Τραπεζικά', folderForDoc(p.archive!.category), 'bank');
   check('είσπραξη ενοικίου: λέει πού σημειώνεται', (docForm(asKind('rent_in'))!.note || '').includes(navLabel('tenant')));
 }
 {
@@ -851,7 +850,6 @@ check('Ε2: παραπέμπει στη Λογιστική', (docForm(asKind('e2
   eq('ΑΜΑ: χωρίς ψηφία τίποτα', planDocSave(asKind('ama', { ama: 'ΑΒΓ' }), TODAY).property, undefined);
 }
 eq('τίτλος ιδιοκτησίας: δικό του ράφι', planDocSave(asKind('deed', { purchase_price: 1 }), TODAY).archive!.category, 'Τίτλος ιδιοκτησίας');
-eq('τίτλος ιδιοκτησίας: φάκελος Έγγραφα ακινήτου', folderForDoc('Τίτλος ιδιοκτησίας'), 'property');
 {
   const p = planDocSave(asKind('bill', { category: 'water', amount: 30, period_from: '2026-07-01', period_to: '2026-06-01' }), TODAY);
   eq('ανάποδη περίοδος δεν γράφεται', [p.archive!.period_from, p.archive!.period_to], [undefined, undefined]);
@@ -860,12 +858,8 @@ eq('τίτλος ιδιοκτησίας: φάκελος Έγγραφα ακιν�
 
 // ── Ράφια, φάκελοι, κατηγορίες ──────────────────────────────────────────────
 {
-  const opts = archiveOptions();
-  eq('ράφια: όλα, μία φορά', opts.map(o => o.value).sort(), [...ARCHIVE_CATEGORIES].sort());
-  eq('ράφια: ομαδοποιημένα ανά φάκελο', opts.filter(o => o.header).map(o => o.header),
-    ['Συμβόλαια', 'Έγγραφα ακινήτου', 'Φόροι και ΕΝΦΙΑ', 'Λογαριασμοί', 'Πάροχοι', 'Τραπεζικά']);
-  check('ράφια: κάθε επικεφαλίδα είναι φάκελος', opts.filter(o => o.header).every(o => FOLDERS.some(f => f.label === o.header)));
-  eq('παλιά ράφια βρίσκουν φάκελο', folderForDoc('tenant'), 'property');
+  // Οι φάκελοι πάνω από τα ράφια ελέγχονται στο lib/archive/folders.test.ts.
+  eq('ράφι άγνωστο: η ετικέτα μένει όπως γράφτηκε', shelfLabel('tenant'), 'tenant');
   eq('κατηγορίες: κάθε κλειδί δαπάνης μία φορά', BILL_CATEGORIES.map(c => c.value).sort(), Object.keys(EXPENSE_MAP).sort());
   eq('κατηγορίες: ομάδες', BILL_CATEGORIES.filter(c => c.header).map(c => c.header), ['Πάγια', 'Συντήρηση', 'Άλλο']);
 }
@@ -953,8 +947,8 @@ eq('τίτλος ιδιοκτησίας: φάκελος Έγγραφα ακιν�
 }
 {
   // Τα ράφια με μία γραφή, κάτω από τον φάκελό τους.
-  const opts = archiveOptions();
-  eq('ράφια: ετικέτα κάτω από τον φάκελο', opts.find(o => o.value === 'Λογαριασμός Ρεύματος')!.label, 'Ρεύμα');
+  const opts = ARCHIVE_CATEGORIES.map(c => ({ value: c, label: shelfLabel(c) }));
+  eq('ράφια: ετικέτα κάτω από τον φάκελο', shelfLabel('Λογαριασμός Ρεύματος'), 'Ρεύμα');
   check('ράφια: κάθε ετικέτα χωρά στο κουμπί του τηλεφώνου (έως 24 χαρακτήρες)', opts.every(o => o.label.length <= 24));
   check('ράφια: πρώτο γράμμα μόνο κεφαλαίο', opts.every(o => !/\s\p{Lu}\p{Ll}/u.test(o.label.replace(/ΕΝΦΙΑ/g, ''))));
   check('ράφια: κάθε ετικέτα μία φορά', new Set(opts.map(o => o.label)).size === opts.length);

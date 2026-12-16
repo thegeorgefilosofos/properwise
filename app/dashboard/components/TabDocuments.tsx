@@ -32,8 +32,11 @@ import * as documents from '@/lib/data/documents';
 // lib/billing (δοκιμασμένα). Ό,τι φαίνεται εδώ είναι μόνο οθόνη.
 import { ARCHIVE_CATEGORIES, validateDoc, DOC_FIELD_LABELS, DOC_TYPE_LABELS, docForm, fieldOptions, fieldValue, kindOf, planDocSave, renamePatch, amountFromInput, type ScannedDoc } from '@/lib/billing/documents';
 // Οι οκτώ φάκελοι και τα ράφια κάτω από αυτούς: ίδια λίστα με τη σάρωση και το δέντρο.
-import { folderLabel, folderOfKind, splitPaper, hasPaper, type ArchiveFolder } from '@/lib/archive/folders';
-import { shelfChoices, shelfPathOf } from '@/lib/archive/shelves';
+import { folderLabel, folderOfKind, folderOfExpense, splitPaper, type ArchiveFolder } from '@/lib/archive/folders';
+import { shelfChoices, shelfPathOf, shelfForKind } from '@/lib/archive/shelves';
+import { MonthGroups, type MissingEntry } from './archive/MonthGroups';
+import { askForPhoto } from '@/lib/inventory/photoRequest';
+import { formatNavHash } from '@/lib/nav/history';
 import {
   scanFile, commitScannedDoc, archiveScannedFile, archiveCategoryFor, archiveInputFrom,
   withAnswer, failedNotice, openQuestion, notForFolder, FOLDER_ACCEPT,
@@ -94,11 +97,8 @@ interface DocRow {
   signedUrl?: string;
 }
 
-// Ο ΦΑΚΕΛΟΣ ΒΓΑΙΝΕΙ ΑΠΟ ΤΟ ΕΙΔΟΣ (lib/archive/folders.ts), ΜΙΑ ΦΟΡΑ, ΣΤΟ enrich.
-// Ζούσαν εδώ δύο ακόμη πίνακες (δαπάνη → φάκελος, λογαριασμός → φάκελος) με
-// δική τους εκδοχή των φακέλων: ο ίδιος λογαριασμός ήταν «Λογαριασμοί» στο
-// Excel και «Ρεύμα» στο δέντρο.
-const FOLDER_LABEL = folderLabel;
+// Ο ΦΑΚΕΛΟΣ ΒΓΑΙΝΕΙ ΑΠΟ ΤΟ ΕΙΔΟΣ (lib/archive/folders.ts), ΜΙΑ ΦΟΡΑ, ΣΤΟ enrich·
+// μόνο οι δαπάνες δανείου και τράπεζας ορίζουν δικό τους (folderOfExpense).
 // Ομαδοποίηση λογαριασμών «ανά πάροχο»: κατηγορία → σταθερή ετικέτα (όχι το μοναδικό
 // όνομα κάθε λογαριασμού, που θα δημιουργούσε έναν υποφάκελο ανά λογαριασμό).
 // Η ίδια λέξη είναι και το είδος του φακέλου (lib/archive/naming.ts): μία πηγή.
@@ -123,6 +123,8 @@ interface Item {
   isImage: boolean;
   sizeBytes: number | null;
   note: string | null;
+  /** Το όνομα της εγγραφής χωρίς τον μήνα της (λογαριασμός με δικό του όνομα). */
+  label?: string | null;
   /** Λογαριασμός που δεν πληρώθηκε: τελεία χρώματος, όχι οι λέξεις «Σε εκκρεμότητα». */
   pending?: boolean;
   category: string | null;
@@ -155,7 +157,7 @@ const ORIGIN_LABEL: Record<Source, string | null> = { document: null, expense: n
 
 // Οι τέσσερις πηγές χτίζουν το κοινό σχήμα ΧΩΡΙΣ τα πεδία των όψεων· τα
 // συμπληρώνει το enrich παρακάτω, μία φορά για όλες.
-type RawItem = Omit<Item, 'folder' | 'categoryLabel' | 'sourceLabel' | 'afm' | 'fileName' | 'originalName' | 'downloadUrl'>;
+type RawItem = Omit<Item, 'folder' | 'categoryLabel' | 'sourceLabel' | 'afm' | 'fileName' | 'originalName' | 'downloadUrl'> & { folder?: ArchiveFolder };
 const enrich = (raw: RawItem): Item => {
   // Τα έντυπα της ΑΑΔΕ χωρίς πάροχο στο χαρτί: πάροχος η ΑΑΔΕ, όχι «Χωρίς πάροχο».
   const i = raw.isPhoto ? raw : { ...raw, folderProvider: raw.folderProvider ?? defaultProvider(raw.kind) };
@@ -170,7 +172,7 @@ const enrich = (raw: RawItem): Item => {
     ? `${i.url}&download=${encodeURIComponent(fileName)}` : null;
   return {
     ...i,
-    folder: folderOfKind(i.kind, i.isPhoto),
+    folder: i.folder ?? folderOfKind(i.kind, i.isPhoto),
     // ΤΟ ΕΙΔΟΣ ΚΑΙ Ο ΠΑΡΟΧΟΣ ΤΟΥ ΦΑΚΕΛΟΥ ΕΙΝΑΙ ΚΑΙ ΤΑ ΦΙΛΤΡΑ. Το φίλτρο «Πάροχος»
     // έδειχνε «Ρεύμα 5» και «Νερό 5»: η ετικέτα είδους των λογαριασμών χωρίς
     // πάροχο έπεφτε στη θέση του παρόχου. Τώρα όψεις, φάκελοι και όνομα
@@ -224,7 +226,17 @@ interface Draft {
   failed?: string[];
   errorText?: string;
   open: boolean;
+  /** Το χαρτί ανέβηκε από το «Ανέβασμα» μιας εγγραφής χωρίς χαρτί: αρχειοθετείται ΜΟΝΟ. */
+  target?: PaperTarget;
 }
+/**
+ * Η εγγραφή που περιμένει το χαρτί της. ΔΕΝ ΥΠΑΡΧΕΙ ΣΤΗΛΗ ΠΟΥ ΝΑ ΤΑ ΔΕΝΕΙ (και
+ * δεν προστίθεται): το χαρτί γράφεται στο Αρχείο με το είδος, το ποσό και την
+ * ημερομηνία της εγγραφής, οπότε ο κανόνας ταιριάσματος (folders.ts
+ * `paperMatches`) σβήνει τη γραμμή «Λείπει το χαρτί». Δεύτερος λογαριασμός δεν
+ * γράφεται: η καταχώρηση θα έφτιαχνε διπλότυπο αυτού που ήδη υπάρχει.
+ */
+interface PaperTarget { kind: string; value: number | null; date: string | null }
 
 
 // Το `amount` του παραστατικού μπορεί να επιστραφεί ως string (numeric της PG) ή
@@ -234,6 +246,11 @@ const numOrNull = (v: unknown): number | null => {
   if (typeof v === 'string' && v.trim()) { const n = parseFloat(v); return isFinite(n) ? n : null; }
   return null;
 };
+// ΜΗΔΕΝ ΣΗΜΑΙΝΕΙ «ΔΕΝ ΓΡΑΦΤΗΚΕ». Η απογραφή αποθηκεύει 0 όταν ο χρήστης δεν
+// έδωσε τιμή (και το βασικό σετ επίπλωσης γράφει 0 σε όλα) και ο λογαριασμός
+// που δεν διαβάστηκε γράφεται με ποσό 0: το «Φωτιστικό δαπέδου · 0,00€» δεν
+// ήταν ποσό, ήταν κενό πεδίο.
+const amountOrNull = (v: unknown): number | null => { const n = numOrNull(v); return n != null && n > 0 ? n : null; };
 // Η περίοδος δαπάνης, όπως διαβάζεται από τον άνθρωπο.
 const periodLabel = (r: { period_from?: string | null; period_to?: string | null }, AR?: ArchiveEn | null): string => {
   if (AR) return AR.period(r.period_from ? fd(r.period_from) : null, r.period_to ? fd(r.period_to) : null);
@@ -370,6 +387,11 @@ export default function TabDocuments({
   // Το τοπικό `busy` χάνεται με την καρτέλα· η σάρωση που τρέχει ακόμη όχι.
   const busy = busyHere || isWorking(drafts);
   const fileRef = useRef<HTMLInputElement>(null);
+  // ΤΟ «ΑΝΕΒΑΣΜΑ» ΜΙΑΣ ΕΓΓΡΑΦΗΣ ΕΧΕΙ ΔΙΚΟ ΤΟΥ ΠΕΔΙΟ ΑΡΧΕΙΟΥ. Αν μοιραζόταν το
+  // `fileRef`, ένα ακυρωμένο παράθυρο επιλογής θα άφηνε τον στόχο να κολλήσει
+  // στο επόμενο κανονικό ανέβασμα. Εδώ ο στόχος διαβάζεται μόνο από το δικό του.
+  const paperRef = useRef<HTMLInputElement>(null);
+  const paperTarget = useRef<PaperTarget | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
 
   const fetchAll = useCallback(async () => {
@@ -443,6 +465,8 @@ export default function TabDocuments({
         id: `exp:${e.id}`, source: 'expense',
         title: e.description || (AR ? AR.receipt : 'Απόδειξη'), provider: e.store_vendor || null,
         kind: refineKind(kindOfText(e.category), e.store_vendor, e.description), folderProvider: cleanProvider(e.store_vendor),
+        // Δόση δανείου και τραπεζικά: στο Ακίνητο, όχι στις Δαπάνες.
+        folder: folderOfExpense(refineKind(kindOfText(e.category), e.store_vendor, e.description), e.category, e.description, e.expense_group),
         nameDate: firstDate(e.date), isPhoto: false,
         // Το ίδιο `numOrNull` που χρησιμοποιούν και τα σαρωμένα παραστατικά. Με
         // `any` ο κλάδος `parseFloat(e.amount)` ήταν αόρατα νεκρός: το `amount`
@@ -468,13 +492,14 @@ export default function TabDocuments({
         // Χωρίς όνομα, ο λογαριασμός παίρνει τον μήνα του: δέκα κάρτες που
         // έγραφαν όλες σκέτο «Λογαριασμός» δεν ξεχώριζαν η μία από την άλλη.
         title: b.name || [(AR ? AR.bill : 'Λογαριασμός'), monthLabel(b.due_date)].filter(Boolean).join(', '),
+        label: b.name || null,
         provider: BILL_PROVIDER_LABEL[cat] || (AR ? AR.otherBills : 'Λοιποί λογαριασμοί'),
         // Ο λογαριασμός δεν κρατά πάροχο, μόνο είδος: μπαίνει στον φάκελο του
         // είδους του, στον υποφάκελο «Χωρίς πάροχο».
         kind: BILL_KIND[cat] || 'Λοιπά', folderProvider: null,
         nameDate: firstDate(b.due_date), isPhoto: false,
         date: b.due_date || b.created_at || null,
-        value: numOrNull(b.amount),
+        value: amountOrNull(b.amount),
         url: null, isImage: false, sizeBytes: null,
         // «ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ» ΓΙΝΕΤΑΙ ΤΕΛΕΙΑ («πιο απλό», 29/11/2026). Η λέξη σε κάθε
         // γραμμή ήταν ο μισός θόρυβος του αρχείου· το «Πληρωμένος» δεν λέγεται.
@@ -497,7 +522,7 @@ export default function TabDocuments({
         kind: 'Εξοπλισμός', folderProvider: cleanProvider(i.store_vendor || i.brand),
         nameDate: firstDate(i.purchase_date), isPhoto: false,
         date: i.purchase_date || null,
-        value: typeof i.purchase_value === 'number' ? i.purchase_value : null,
+        value: amountOrNull(i.purchase_value),
         url: photo, isImage: !!photo, sizeBytes: null,
         note: [i.warranty_expiry ? (AR ? AR.warrantyUntil(fd(i.warranty_expiry)) : `Εγγύηση έως ${fd(i.warranty_expiry)}`) : null, i.receipt_number ? (AR ? AR.receipt2(i.receipt_number) : `Απόδειξη ${i.receipt_number}`) : null].filter(Boolean).join(' · ') || null,
         category: i.category || null,
@@ -553,13 +578,13 @@ export default function TabDocuments({
 
   // Σάρωση παρτίδας. Ακολουθιακά (concurrency 1) ώστε να μη φουσκώνει το κόστος
   // των AI κλήσεων ούτε να πιέζεται η βάση.
-  const handleFiles = async (fileList: FileList | File[]) => {
+  const handleFiles = async (fileList: FileList | File[], target?: PaperTarget) => {
     const files = Array.from(fileList);
     if (!files.length || !propertyId || busy) return;
     setMsg(null); setShowUpload(true); setBusy(true);
     const fresh: Draft[] = files.map((f, i) => ({
       id: `${Date.now()}_${i}_${f.name}`, file: f, status: 'pending',
-      kind: 'document', category: 'Άλλο Έγγραφο', open: false,
+      kind: 'document', category: target ? shelfForKind(target.kind) : 'Άλλο Έγγραφο', open: false, target,
     }));
     // Προσθήκη, όχι αντικατάσταση: το «Πρόσθεσε κι άλλα» δεν σβήνει όσα ήδη
     // περιμένουν επιβεβαίωση ή απάντηση συμφωνίας.
@@ -583,7 +608,7 @@ export default function TabDocuments({
       try { r = await scanFile(d.file); } catch { patch(d.id, { status: 'failed', scanError: 'unreadable' }); continue; }
       // Το σφάλμα που πετιέται δεν αφήνει προσχέδιο «σε εξέλιξη» για πάντα:
       // τα προσχέδια ζουν πια πέρα από την καρτέλα και θα κλείδωναν τα κουμπιά.
-      if (r.kind === 'photo' && r.photo) {
+      if (r.kind === 'photo' && r.photo && !d.target) {
         patch(d.id, { status: 'ready', kind: 'photo', category: r.photo.category, photoTitle: r.photo.title || '', open: !r.photo.title });
       } else if (r.error === 'format') {
         // ΤΟ ΑΡΧΕΙΟ ΚΡΑΤΑ ΚΑΙ Ο,ΤΙ ΔΕΝ ΔΙΑΒΑΖΕΤΑΙ. Η φωτογραφία HEIC έφευγε
@@ -596,7 +621,10 @@ export default function TabDocuments({
         const v = validateDoc(r.doc);
         // Ανοίγουμε αυτόματα όσα έχουν έλλειψη ή άκυρη τιμή: ο χρήστης βλέπει
         // αμέσως τι δεν διαβάστηκε, χωρίς να ψάξει.
-        patch(d.id, { status: 'ready', kind: 'document', doc: r.doc, category: cat, open: v.blocking.length + v.invalid.length + v.recommended.length > 0 });
+        patch(d.id, { status: 'ready', kind: 'document', doc: r.doc, category: d.target ? d.category : cat, open: v.blocking.length + v.invalid.length + v.recommended.length > 0 });
+      } else if (d.target) {
+        // Το χαρτί μιας εγγραφής αρχειοθετείται και χωρίς ανάγνωση.
+        patch(d.id, { status: 'ready', kind: 'document', doc: undefined, open: false });
       } else {
         patch(d.id, { status: 'failed', scanError: r.error || 'unreadable', scanErrorText: r.errorText });
       }
@@ -610,9 +638,12 @@ export default function TabDocuments({
   const archiveOnly = async (d: Draft) => {
     patch(d.id, { status: 'saving', errorText: undefined });
     const plan = d.doc ? planDocSave(d.doc, athensToday()).archive : undefined;
-    const r = await archiveScannedFile(plan
+    const input = plan
       ? archiveInputFrom({ ...plan, category: d.category }, d.file, propertyId, userId, plan.title || d.doc?.provider)
-      : { file: d.file, propertyId, userId, kind: d.kind, category: d.category, title: (d.photoTitle || '').trim() || d.file.name })
+      : { file: d.file, propertyId, userId, kind: d.kind, category: d.category, title: (d.photoTitle || '').trim() || d.file.name };
+    // Το χαρτί μιας εγγραφής κρατά το ποσό και την ημερομηνία της: έτσι τη βρίσκει.
+    const t = d.target;
+    const r = await archiveScannedFile(t ? { ...input, kind: 'document', amount: t.value ?? input.amount, doc_date: t.date ?? input.doc_date } : input)
       .catch(() => ({ ok: false as const }));
     patch(d.id, r.ok
       ? { status: 'saved', saved: [navLabel('documents')], open: false, ask: undefined, duplicate: undefined }
@@ -624,7 +655,7 @@ export default function TabDocuments({
   // Αρχείο + Λογαριασμούς + Δαπάνες + Ημερολόγιο…). Για φωτογραφία, μόνο Αρχείο.
   // `next`: οι απαντήσεις ως τώρα· κενό σε νέα καταχώρηση.
   const commitDraft = async (d: Draft, next: CommitAnswers = {}) => {
-    if (d.kind === 'photo' || !d.doc) return archiveOnly(d);
+    if (d.kind === 'photo' || !d.doc || d.target) return archiveOnly(d);
     patch(d.id, { status: 'saving', errorText: undefined });
     let r: Awaited<ReturnType<typeof commitScannedDoc>>;
     try {
@@ -775,21 +806,23 @@ export default function TabDocuments({
   // ξεχωριστή «κατάσταση αναζήτησης» που παρέκαμπτε τα φίλτρα.
   // ΕΝΑΣ ΜΕΤΡΗΤΗΣ ΣΕ ΜΗΝΕΣ ΚΑΙ ΦΑΚΕΛΟΥΣ. Ηταν «20 αρχεία» στους Μήνες και «6»
   // στους Φακέλους: οι Μήνες μετρούσαν και τους λογαριασμούς χωρίς χαρτί.
-  // Μετρούν πια μόνο τα αρχεία (folders.ts `hasPaper`), σε σύνοψη, φίλτρα και
-  // δέντρο. Οι εγγραφές χωρίς χαρτί φαίνονται στους Μήνες ως ήσυχη γραμμή
-  // «Λείπει το χαρτί», χωρίς να μετρούν ως αρχεία.
-  const pool = useMemo(() => splitPaper(items).files, [items]);
+  // Μετρούν πια μόνο τα αρχεία (folders.ts `splitPaper`), σε σύνοψη, φίλτρα,
+  // μήνες, δέντρο και Excel: ένα σύνολο (`pool`), ένα φιλτραρισμένο (`visible`).
+  //
+  // ΟΙ ΕΓΓΡΑΦΕΣ ΧΩΡΙΣ ΧΑΡΤΙ ΔΕΝ ΦΙΛΤΡΑΡΟΝΤΑΙ. Είναι μία κλειστή ομάδα «Λείπει το
+  // χαρτί» στο τέλος των μηνών, χωρίς τις εγγραφές που το χαρτί τους ήδη
+  // ανέβηκε. Με ενεργό φίλτρο ή αναζήτηση η ομάδα δεν φαίνεται: το αποτέλεσμα
+  // είναι αρχεία και ο αριθμός των φίλτρων (`resultCount`) μετρά αυτά.
+  const paper = useMemo(() => splitPaper(items), [items]);
+  const pool = paper.files;
   const visible = useMemo(() => applyFilters(pool, sel, query), [pool, sel, query]);
-  const monthItems = useMemo(() => applyFilters(items, sel, query), [items, sel, query]);
 
   // Ομαδοποίηση στον χρόνο: ο μόνος άξονας που ο ιδιοκτήτης έχει πάντα στο μυαλό
   // του. Ξέρει περίπου πότε ήρθε ένα χαρτί, ακόμη κι όταν δεν θυμάται πώς το είπε.
   // Το `now` παράγεται εδώ και όχι μέσα στη συνάρτηση, ώστε εκείνη να είναι καθαρή.
-  const groups = useMemo(() => groupByMonth(monthItems, new Date()), [monthItems]);
+  const groups = useMemo(() => groupByMonth(visible, new Date()), [visible]);
   // Το δέντρο διαβάζει τον πάροχο του ΦΑΚΕΛΟΥ (με ΑΦΜ και ΑΑΔΕ), όχι την
-  // ετικέτα του chip: ένας λογαριασμός χωρίς πάροχο γράφει «Ρεύμα» στο chip.
-  // ΜΟΝΟ ΑΡΧΕΙΑ. Οι λογαριασμοί και τα έπιπλα χωρίς χαρτί είναι εγγραφές, όχι
-  // αρχεία: στη θέα των φακέλων θα έμοιαζαν με έγγραφα που δεν ανοίγουν.
+  // ετικέτα του chip· και τον φάκελο που όρισε η πηγή (δάνεια στο Ακίνητο).
   const tree = useMemo(() => folderTree(visible.map(i => ({
     ...i, provider: i.folderProvider, periodLabel: i.raw ? periodLabel(i.raw, AR) || null : null,
   }))), [visible, AR]);
@@ -820,6 +853,26 @@ export default function TabDocuments({
   }, [visible]);
   const filterFacets = facets.map(f => ({ key: f.key, label: AR ? AR.facets[f.key] : FACET_LABEL[f.key], options: f.options }));
   const filtering = !isSelectionEmpty(sel) || !!q;
+  const showValue = useArchiveShow();
+  // Οι γραμμές «Λείπει το χαρτί»: το όνομα χωρίς τον μήνα (η ημερομηνία γράφεται
+  // δίπλα), ο λογαριασμός χωρίς δικό του όνομα με το είδος του («Ρεύμα»).
+  const missing: MissingEntry[] = useMemo(() => (filtering ? [] : paper.missing.slice().sort(byDateDesc).map(i => ({
+    id: i.id, value: i.value, date: i.date,
+    name: i.source === 'bill' ? (i.label || showValue(i.kind)) : i.title,
+  }))), [filtering, paper.missing, showValue]);
+  // «Ανέβασμα»: ο εξοπλισμός ανοίγει το αντικείμενό του στην καρτέλα του, με το
+  // πεδίο της φωτογραφίας· ο λογαριασμός διαλέγει αρχείο που μπαίνει στο Αρχείο
+  // με το είδος, το ποσό και την ημερομηνία του (PaperTarget).
+  const uploadFor = (id: string) => {
+    const it = items.find(x => x.id === id); if (!it) return;
+    if (it.source === 'inventory') {
+      askForPhoto(propertyId, id.replace(/^inv:/, ''));
+      window.location.hash = formatNavHash({ tab: 'inventory', propertyId });
+      return;
+    }
+    paperTarget.current = { kind: it.kind, value: it.value, date: it.date };
+    paperRef.current?.click();
+  };
 
   /* ── UI helpers ────────────────────────────────────────────────────────── */
 
@@ -829,8 +882,10 @@ export default function TabDocuments({
   const exportCsv = () => downloadTableXlsx('Αρχείο εγγράφων', {
     title: 'Αρχείο εγγράφων',
     headers: ['Όνομα αρχείου', 'Περιγραφή', 'Φάκελος', 'Πάροχος', 'ΑΦΜ παρόχου', 'Ημερομηνία', 'Περίοδος από', 'Περίοδος έως', 'Αξία (€)', 'Πηγή'],
-    rows: items.slice().sort(byDateDesc).map(i => [
-      shownName(i), i.title, FOLDER_LABEL(i.folder), i.provider || '', i.raw?.provider_afm || '',
+    // ΜΟΝΟ ΑΡΧΕΙΑ, όπως ο μετρητής: «6 αρχεία» στην οθόνη, έξι γραμμές στο φύλλο.
+    // Οι λογαριασμοί χωρίς χαρτί έβγαιναν με επινοημένο «όνομα αρχείου».
+    rows: pool.slice().sort(byDateDesc).map(i => [
+      i.fileName, i.title, folderLabel(i.folder), i.provider || '', i.raw?.provider_afm || '',
       i.date ? fd(i.date) : '', i.raw?.period_from || '', i.raw?.period_to || '',
       i.value ?? '', ORIGIN_LABEL[i.source] || navLabel('documents'),
     ]),
@@ -869,7 +924,6 @@ export default function TabDocuments({
     view, showFolder, selected,
     onToggleSel: toggleSel, onOpenLightbox: setLightbox,
     onDelete: del, onRename: setRenameItem, onFix: it => setFixItems([it]),
-    onUpload: () => setShowUpload(true),
   });
 
   // Η ΓΡΑΜΜΗ ΣΥΝΟΨΗΣ ΕΓΙΝΕ ΥΠΟΤΙΤΛΟΣ ΤΗΣ ΣΕΛΙΔΑΣ (σύστημα «Χαρτί», 11/12/2026):
@@ -889,6 +943,8 @@ export default function TabDocuments({
     <Paper>
       {/* Τα στυλ του Αρχείου: μόνο εδώ, όχι σε κάθε σελίδα (archive/styles.ts). */}
       <style>{ARCHIVE_CSS}</style>
+      <input ref={paperRef} type="file" accept={FOLDER_ACCEPT} style={{ display: 'none' }} aria-hidden="true" tabIndex={-1}
+        onChange={e => { if (e.target.files?.length) handleFiles(e.target.files, paperTarget.current ?? undefined); paperTarget.current = null; e.target.value = ''; }}/>
       {/* ΤΟ ΟΝΟΜΑ ΕΛΕΓΕ ΤΟ ΕΝΑ ΤΡΙΤΟ. Η καρτέλα λεγόταν «Αρχείο» και κάτω από
           τα χαρτιά στέκουν οι επαφές του ακινήτου και ο εξοπλισμός του: ο
           συνεργάτης που άλλαξε τον λέβητα, η εγγύηση του πλυντηρίου, το
@@ -1059,10 +1115,10 @@ export default function TabDocuments({
            με την καρτέλα. Ένα περίγραμμα γύρω από την απουσία της δίνει σώμα
            που δεν έχει. */
         <EmptyState icon={<FolderOpen size={20}/>} title={AR ? AR.noDocumentsYet : 'Κανένα έγγραφο ακόμη'}
-          hint={AR ? AR.fromEveryBillReceipt : 'Από κάθε χαρτί διαβάζονται πάροχος, ΑΦΜ, ποσό και ημερομηνία και μπαίνει στον φάκελό του.'}
+          hint={AR ? AR.fromEveryBillReceipt : 'Από κάθε χαρτί διαβάζονται πάροχος, ΑΦΜ, ποσό και ημερομηνία· μπαίνει μόνο του στον φάκελό του.'}
           action={showUpload ? undefined : <Btn variant="primary" onClick={() => setShowUpload(true)}>{AR ? AR.addYourFirstFile : 'Καταχώρηση πρώτου αρχείου'}</Btn>}/>
       ) : (
-        <FileList items={arrange === 'month' ? monthItems : visible} groups={arrange === 'month' ? groups : undefined}
+        <FileList items={visible} groups={arrange === 'month' ? groups : undefined} missing={missing} onUploadFor={uploadFor}
           tree={arrange === 'folder' ? tree : undefined} openAll={filtering} a={fileActions(arrange === 'month')}
           onUpload={() => setShowUpload(true)}
           empty={<EmptyState icon={<SearchX size={20}/>}
@@ -1142,8 +1198,6 @@ interface FileActions {
   view: 'grid' | 'list'; showFolder?: boolean; selected: Set<string>;
   onToggleSel: (id: string) => void; onOpenLightbox: (i: Item) => void;
   onDelete: (i: Item) => void; onRename: (i: Item) => void; onFix: (i: Item) => void;
-  /** «Ανέβασμα» σε εγγραφή χωρίς χαρτί: ανοίγει την καταχώρηση αρχείων. */
-  onUpload: () => void;
 }
 const isPdfItem = (i: Item) => /pdf/i.test(i.raw?.mime || '') || /\.pdf($|\?)/i.test(i.url || '');
 const canPreview = (i: Item) => !!i.url && (i.isImage || isPdfItem(i));
@@ -1152,9 +1206,9 @@ const canPreview = (i: Item) => !!i.url && (i.isImage || isPdfItem(i));
 // που είναι καθαρή λογική με τεστ — πριν, η ομαδοποίηση ανά μήνα ήταν γραμμένη
 // και εδώ, με δικό της τρόπο ονομασίας. Δύο υλοποιήσεις του ίδιου πράγματος
 // σημαίνει ότι μια διόρθωση σε μία δεν φτάνει ποτέ στην άλλη.
-function FileList({ items, groups, tree, openAll = false, empty, a, onUpload }: { items: Item[]; groups?: TimeGroup<Item>[]; tree?: TreeNode<Item & { periodLabel: string | null }>[]; openAll?: boolean; empty: React.ReactNode; a: FileActions; onUpload?: () => void }) {
+function FileList({ items, groups, missing = [], onUploadFor, tree, openAll = false, empty, a, onUpload }: { items: Item[]; groups?: TimeGroup<Item>[]; missing?: readonly MissingEntry[]; onUploadFor?: (id: string) => void; tree?: TreeNode<Item & { periodLabel: string | null }>[]; openAll?: boolean; empty: React.ReactNode; a: FileActions; onUpload?: () => void }) {
   const AR = useAppEn('archive');
-  if (items.length === 0) return <div className="card">{empty}</div>;
+  if (items.length === 0 && !(groups && missing.length)) return <div className="card">{empty}</div>;
   if (tree) {
     // Ανοίγει την προεπισκόπηση της εφαρμογής όπου γίνεται, αλλιώς τον σύνδεσμο.
     const open = (f: { id: string }) => {
@@ -1164,116 +1218,28 @@ function FileList({ items, groups, tree, openAll = false, empty, a, onUpload }: 
     return <FolderBrowser nodes={tree} focused={openAll} rootLabel={AR ? AR.foldersTitle : 'Φάκελοι'} onOpen={open} onUpload={onUpload ?? (() => {})}/>;
   }
   if (groups) {
-    return <MonthGroups groups={groups} a={a}/>;
+    return <MonthGroups groups={groups} missing={missing} onUpload={onUploadFor ?? (() => {})}
+      renderFiles={its => <FileInner items={its} a={a}/>}/>;
   }
   return <div className="card"><FileInner items={items} a={a}/></div>;
 }
 
-/* ═══ ΤΟ ΑΡΧΕΙΟ ΑΝΟΙΓΕΙ ΣΤΟΝ ΜΗΝΑ ΠΟΥ ΔΟΥΛΕΥΕΙΣ, ΟΧΙ ΣΕ ΟΛΟΥΣ ═══════════════
-   ΤΙ ΜΕΤΡΗΘΗΚΕ (04/09/2026, 390×844, είκοσι έγγραφα). Η καρτέλα έβγαινε 9.320
-   εικονοστοιχεία, δηλαδή 11,2 οθόνες, με ΚΑΘΕ μήνα ανοιχτό ταυτόχρονα. Και η
-   πυκνότητά της ήταν 32 λέξεις ανά οθόνη — ένα τέταρτο της Τιμολόγησης, που
-   κάνει 124. Δεν είναι πολλά λόγια· είναι πολύς αέρας. Με έναν χρόνο χρήσης
-   πίσω του, το ίδιο μοτίβο δίνει πενήντα οθόνες.
-
-   ΤΙ ΑΛΛΑΖΕΙ. Ανοιχτοί μένουν οι ΔΥΟ πιο πρόσφατοι μήνες, ο τρέχων και ο
-   προηγούμενος, που είναι το σύνολο εργασίας. Οι παλιότεροι
-   διπλώνουν. Δεν κρύβεται τίποτα χωρίς σήμα: ο μετρητής αρχείων μένει πάντα
-   στην κεφαλίδα, οπότε βλέπεις ότι υπάρχουν και πόσα.
-
-   ΚΑΙ Η ΑΝΑΖΗΤΗΣΗ ΔΕΝ ΧΑΝΕΤΑΙ: η οθόνη έχει ήδη όψεις και αναζήτηση, που
-   είναι ο πραγματικός δρόμος προς ένα παλιό χαρτί. Το ξετύλιγμα έντεκα οθονών
-   δεν ήταν ποτέ αυτός ο δρόμος.
-
-   ΓΙΑΤΙ `acc-toggle` ΚΑΙ ΟΧΙ ΔΙΚΟ ΜΑΣ ΚΟΥΜΠΙ. Είναι η σύμβαση που ήδη
-   χρησιμοποιούν το Σχέδιο και το Καθολικό — ίδια εστίαση, ίδιο aria-expanded.
-   ΚΑΙ, το κρίσιμο: ο σαρωτής διάταξης ανοίγει ό,τι φοράει αυτή την κλάση πριν
-   μετρήσει. Χωρίς αυτήν, όλες οι καστάνιες θα «βελτιώνονταν» απότομα επειδή
-   θα μετρούσαν κρυμμένο περιεχόμενο — δηλαδή θα λέγαμε ψέματα στα ίδια μας τα
-   όργανα. Ετσι συνεχίζουν να μετρούν ολόκληρο το αρχείο. */
-function MonthGroups({ groups, a }: { groups: readonly { key: string; label: string; items: Item[] }[]; a: FileActions }) {
-  const AR = useAppEn('archive');
-  const OPEN_BY_DEFAULT = 2;
-  const [shut, setShut] = useState<Record<string, boolean>>({});
-  const isShut = (key: string, i: number) => shut[key] ?? i >= OPEN_BY_DEFAULT;
-  // ═══ ΜΙΑ ΚΑΡΤΑ, ΜΗΝΕΣ Ο ΕΝΑΣ ΚΑΤΩ ΑΠΟ ΤΟΝ ΑΛΛΟ (16.11.2026) ═════════════
-  // Από τις 02.11 οι μικροί ανοιχτοί μήνες κάθονταν δίπλα δίπλα, για να μη
-  // μένει κενή η κάρτα όταν κάθε μήνας έχει ένα αρχείο. Στα 1440 όμως έβγαιναν
-  // δύο μισές στήλες με ένα πλακίδιο η καθεμία και μια μεγάλη τρύπα και οι
-  // επικεφαλίδες των ανοιχτών μηνών σε άλλο άξονα από των κλειστών. Τώρα κάθε
-  // μήνας πιάνει όλο το πλάτος, όπως κάθε πτυσσόμενη λίστα και ΜΕΣΑ του τα
-  // αρχεία γεμίζουν τη σειρά (`auto-fill`, ελάχιστο 200). Μένει μία κάρτα για
-  // όλους τους μήνες, που ήταν το κέρδος των 02.11.
-  return (
-    // `data-list`: οι μήνες είναι εγγραφές του χρήστη, όχι πλακίδια που όρισε ο
-    // σχεδιαστής (δες τον έλεγχο ορφανών στο e2e-layout).
-    <div className="card ad-months" data-list style={{ display: 'flex', flexDirection: 'column', rowGap: T.sp.xs }}>
-      {groups.map(({ key: m, label, items: its }, i) => {
-        const closed = isShut(m, i);
-        // Ο αριθμός του μήνα μετρά αρχεία, όπως η σύνοψη· όχι τις γραμμές «Λείπει το χαρτί».
-        const files = its.filter(hasPaper).length;
-        return (
-          <section key={m} style={{ minWidth: 0 }}>
-            <button type="button" className="acc-toggle acc-month" data-open={!closed} aria-expanded={!closed}
-              aria-label={(AR ? AR.monthAria(AR.group(m), files) : `${label}, ${files} ${files === 1 ? 'αρχείο' : 'αρχεία'}`)}
-              onClick={() => setShut(prev => ({ ...prev, [m]: !closed }))}>
-              <span className="acc-month-dot"/>
-              <span className="acc-month-label">{AR ? AR.group(m) : label}</span>
-              {/* Μόνο ο αριθμός («πιο απλό»): «1 αρχείο» σε δεκατέσσερις μήνες. Η λέξη
-                  μένει στο όνομα της γραμμής για τον αναγνώστη οθόνης. */}
-              {files > 0 && <span className="acc-month-count">{files}</span>}
-              <svg aria-hidden="true" className="acc-month-chevron" width={16} height={16} viewBox="0 0 24 24" fill="none"
-                stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-            {/* Αέρας κάτω από ανοιχτό μήνα, ώστε η επόμενη κεφαλίδα να μην
-                κολλά στα πλακίδια: ίδιο κενό με κεφαλίδα και περιεχόμενο. */}
-            {!closed && <div style={{ paddingBottom: T.sp.md }}><FileInner items={its} a={a}/></div>}
-          </section>
-        );
-      })}
-    </div>
-  );
-}
+/* Οι μήνες και η ομάδα «Λείπει το χαρτί» ζουν στο archive/MonthGroups.tsx. */
 
 /** Το ελάχιστο πλάτος πλακιδίου αρχείου και το κενό ανάμεσα στα πλακίδια. */
 const TILE_MIN = 200, TILE_GAP = 12;
 
 function FileInner({ items, a }: { items: Item[]; a: FileActions }) {
-  // ΧΩΡΙΣ ΧΑΡΤΙ, ΧΩΡΙΣ ΚΑΡΤΑ ΑΡΧΕΙΟΥ. Ο λογαριασμός που δεν έχει αρχείο έβγαινε
-  // ως κάρτα με εικονίδιο σελίδας που δεν άνοιγε τίποτα. Τώρα είναι ήσυχη
-  // γραμμή κάτω από τα αρχεία του μήνα, με το «Ανέβασμα» δίπλα.
-  const { files, missing } = splitPaper(items);
-  const rest = missing.length > 0 && <div className="ad-missing" data-list>{missing.map(i => <MissingRow key={i.id} i={i} a={a}/>)}</div>;
   if (a.view === 'grid') {
-    return (<>
-      {/* `data-list`: τα πλακίδια είναι αρχεία του χρήστη· πέντε λογαριασμοί σε
-          σειρά των τεσσάρων δίνουν 4+1 και καμία διάταξη δεν το αποφεύγει. */}
-      {files.length > 0 && <div data-list style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${TILE_MIN}px), 1fr))`, gap: TILE_GAP }}>
-        {files.map(i => <FileCard key={i.id} i={i} a={a}/>)}
-      </div>}
-      {rest}
-    </>);
-  }
-  return (<>
-    {files.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{files.map(i => <FileRow key={i.id} i={i} a={a}/>)}</div>}
-    {rest}
-  </>);
-}
-
-/** Εγγραφή χωρίς χαρτί: όνομα, ποσό και ημερομηνία σε μία ήσυχη γραμμή με το «Ανέβασμα» δίπλα. */
-function MissingRow({ i, a }: { i: Item; a: FileActions }) {
-  const AR = useAppEn('archive');
-  return (
-    <div className="ad-missing-row">
-      <div className="ad-missing-text">
-        <span className="po-elide ad-missing-name" title={i.title}>{i.title}</span>
-        <span className="ad-missing-meta">
-          {[AR ? AR.missingPaper : 'Λείπει το χαρτί', i.value ? fe(i.value) : null, i.date ? fd(i.date) : null].filter(Boolean).join(' · ')}
-        </span>
+    return (
+      // `data-list`: τα πλακίδια είναι αρχεία του χρήστη· πέντε λογαριασμοί σε
+      // σειρά των τεσσάρων δίνουν 4+1 και καμία διάταξη δεν το αποφεύγει.
+      <div data-list style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${TILE_MIN}px), 1fr))`, gap: TILE_GAP }}>
+        {items.map(i => <FileCard key={i.id} i={i} a={a}/>)}
       </div>
-      <Btn variant="ghost" onClick={a.onUpload} label={AR ? AR.uploadPaperFor(i.title) : `Ανέβασμα: ${i.title}`}>{AR ? AR.upload : 'Ανέβασμα'}</Btn>
-    </div>
-  );
+    );
+  }
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{items.map(i => <FileRow key={i.id} i={i} a={a}/>)}</div>;
 }
 
 // Στρογγυλό κουμπί ενέργειας πάνω από thumbnail (grid) — σκουρόχρωμο για αντίθεση.
@@ -1379,8 +1345,8 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="po-elide" title={i.title} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', maxWidth: 360 }}>{shownName(i)}</span>
           {i.pending && <span role="img" aria-label={AR ? AR.pending : 'Σε εκκρεμότητα'} title={AR ? AR.pending : 'Σε εκκρεμότητα'} style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--warning)', flexShrink: 0 }} />}
-          <OriginTag i={i} hide={a.showFolder ? FOLDER_LABEL(i.folder) : undefined}/>
-          {a.showFolder && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontWeight: 600 }}>{show(FOLDER_LABEL(i.folder))}</span>}
+          <OriginTag i={i} hide={a.showFolder ? folderLabel(i.folder) : undefined}/>
+          {a.showFolder && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontWeight: 600 }}>{show(folderLabel(i.folder))}</span>}
         </div>
         <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>
           {[compact && i.value != null ? fe(i.value) : null, i.date ? fd(i.date) : null, i.sizeBytes ? fmtBytes(i.sizeBytes) : null, i.note, i.originalName ? (AR ? AR.original2(i.originalName) : `Αρχικό: ${i.originalName}`) : null].filter(Boolean).join(' · ')}

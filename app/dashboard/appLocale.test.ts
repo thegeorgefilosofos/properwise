@@ -83,9 +83,10 @@ import { AssistantSettings } from './components/assistant/AssistantSettings';
 import { FolderBrowser, type BrowserFile } from './components/archive/FolderBrowser';
 import { ArchiveFilters, ActiveFilterTags, type FilterFacet } from './components/archive/ArchiveFilters';
 import { archiveShowMap } from './components/archive/useArchiveShow';
+import { MonthGroups, MissingRow } from './components/archive/MonthGroups';
 import { folderTree, NO_PROVIDER, NO_YEAR, PHOTOS } from '@/lib/archive/tree';
 import { KINDS as ARCHIVE_KINDS } from '@/lib/archive/naming';
-import { ARCHIVE_CATEGORIES, FOLDERS } from '@/lib/billing/documents';
+import { ARCHIVE_CATEGORIES } from '@/lib/billing/documents';
 import { ARCHIVE_FOLDERS } from '@/lib/archive/folders';
 import { PHOTO_CATEGORIES } from '@/lib/billing/scanPrompt';
 import { SavedLoans } from './components/loan/SavedLoans';
@@ -451,9 +452,9 @@ async function main() {
   // ── Φάση 10: ο Φάκελος ακινήτου ─────────────────────────────────────
   const AR = (await import('@/lib/i18n/en/app/archive')).ARCHIVE_EN;
   ok('φάκελος: κάθε είδος, ράφι και κατηγορία φωτογραφίας στα αγγλικά, στην ίδια σειρά',
-    AR.kinds.length === ARCHIVE_KINDS.length && AR.categories.length === ARCHIVE_CATEGORIES.length && AR.photoCats.length === PHOTO_CATEGORIES.length && FOLDERS.every(f => !!AR.folders[f.key]) && ARCHIVE_FOLDERS.every(f => !!AR.archiveFolders[f.key]));
+    AR.kinds.length === ARCHIVE_KINDS.length && AR.categories.length === ARCHIVE_CATEGORIES.length && AR.photoCats.length === PHOTO_CATEGORIES.length && ARCHIVE_FOLDERS.every(f => !!AR.archiveFolders[f.key]));
   const showMap = archiveShowMap(AR);
-  for (const v of [...ARCHIVE_KINDS, ...ARCHIVE_CATEGORIES, ...PHOTO_CATEGORIES, ...FOLDERS.map(f => f.label), ...ARCHIVE_FOLDERS.map(f => f.label), NO_PROVIDER, NO_YEAR, PHOTOS])
+  for (const v of [...ARCHIVE_KINDS, ...ARCHIVE_CATEGORIES, ...PHOTO_CATEGORIES, ...ARCHIVE_FOLDERS.map(f => f.label), NO_PROVIDER, NO_YEAR, PHOTOS])
     ok(`φάκελος: «${v}» φαίνεται αγγλικά`, !!showMap.get(v) && !GREEK.test(showMap.get(v)!));
   ok('φάκελος: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(AR)));
 
@@ -788,6 +789,9 @@ async function main() {
     ['φάκελος: άδειος', () => createElement(ArchiveCaller, { part: 'empty' })],
     ['φάκελος: φίλτρα', () => createElement(ArchiveCaller, { part: 'filters' })],
     ['φάκελος: ενεργά φίλτρα', () => createElement(ArchiveCaller, { part: 'tags' })],
+    // Οι μήνες με την ανοιχτή ομάδα «Λείπει το χαρτί»: ετικέτα, aria και «Ανέβασμα» στα αγγλικά.
+    ['φάκελος: λείπει το χαρτί', () => createElement(MissingRow, { e: { id: 'b1', name: 'Bill', value: 69, date: '2026-10-28' }, onUpload: nav })],
+    ['φάκελος: μήνες', () => createElement(MonthGroups<{ id: string }>, { groups: [{ key: '2026-10', label: 'x', items: [{ id: 'a' }] }], missing: [{ id: 'b1', name: 'Bill', value: 69, date: '2026-10-28' }], renderFiles: () => null, onUpload: nav })],
     ['δάνειο: αποθηκευμένα, κανένα', () => createElement(SavedLoans, { savedLoans: [], exportSavedLoans: nav, deleteLoan: nav } as never)],
     ['δάνειο: αποθηκευμένα, ένα', () => createElement(SavedLoans, { savedLoans: [savedLoan], exportSavedLoans: nav, deleteLoan: nav } as never)],
     ['δάνειο: σενάρια', () => createElement(Scenarios, { scenarios: loanScens, totalInt: 40000, editingId: null, setEditingId: nav, updScen: nav, applyScen: nav, delScen: nav, scenChart: [] } as never)],
