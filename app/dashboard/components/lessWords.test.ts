@@ -14,7 +14,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import AgendaPanel from './AgendaPanel'
 import type { AgendaItem } from '@/lib/home/agenda'
-import { ACCOUNTANT_SEND_LABEL } from './accountantSend'
+import { ACCOUNTANT_SEND_LABEL, ACCOUNTANT_COPY_LABEL } from './accountantSend'
 
 let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
@@ -106,9 +106,12 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 
 // ── 6. Ένα όνομα για τον σύνδεσμο του λογιστή ──────────────────────────────
 {
-  ok('το λεκτικό είναι αυτό του κουμπιού', ACCOUNTANT_SEND_LABEL === 'Σύνδεσμος για τον λογιστή')
+  ok('ο δρόμος προς τον λογιστή λέγεται «Στείλε στον λογιστή»', ACCOUNTANT_SEND_LABEL === 'Στείλε στον λογιστή')
+  ok('η αντιγραφή λέγεται «Αντιγραφή συνδέσμου»', ACCOUNTANT_COPY_LABEL === 'Αντιγραφή συνδέσμου')
   const acc = src('app/dashboard/components/TabAccounting.tsx')
-  ok('το κουμπί της Λογιστικής διαβάζει την ίδια σταθερά', acc.includes(": ACCOUNTANT_SEND_LABEL, onClick: shareWithAccountant"))
+  ok('το κουμπί συνδέσμου της Λογιστικής διαβάζει τη σταθερά της αντιγραφής', acc.includes(": ACCOUNTANT_COPY_LABEL, onClick: shareWithAccountant"))
+  const pack = src('app/dashboard/components/MeetingPackCard.tsx')
+  ok('η αποστολή του πακέτου διαβάζει τη σταθερά της αποστολής', pack.includes(": E ? E.send : ACCOUNTANT_SEND_LABEL}"))
 }
 
 // ── 7. Επαφές: γραμμές λίστας αντί για κάρτες ──────────────────────────────
