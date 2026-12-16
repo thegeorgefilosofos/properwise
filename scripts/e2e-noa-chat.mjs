@@ -86,6 +86,7 @@ try {
         const unnamed = [...p.querySelectorAll('button, a')].filter(b => b.offsetParent && !(b.getAttribute('aria-label') || b.textContent.trim()))
         const cites = [...p.querySelectorAll('.pa-src-n')].map(n => n.textContent)
         const law = p.querySelector('a.pa-src[data-kind="law"]')
+        const x = p.querySelector('.pa-head button[aria-label="Κλείσιμο"]')?.getBoundingClientRect()
         return {
           vw: innerWidth, vh: innerHeight, left: r.left, top: r.top, w: r.width, h: r.height,
           modal: p.getAttribute('aria-modal'), live: log?.getAttribute('aria-live'),
@@ -95,6 +96,7 @@ try {
           textW: tr?.width ?? 0, textL: tr?.left ?? 0,
           unnamed: unnamed.length, cites, lawHref: law?.getAttribute('href') || '', lawTarget: law?.getAttribute('target') || '',
           orb: p.querySelectorAll('.noa-orb').length, maxCol: COLUMN_MAX,
+          closeW: x?.width ?? 0, closeH: x?.height ?? 0,
         }
       }, COLUMN_MAX)
       ok(`${tag}: όλο το παράθυρο`, Math.abs(m.left) < 1 && Math.abs(m.top) < 1 && Math.abs(m.w - m.vw) < 1 && Math.abs(m.h - m.vh) < 1, `${m.left},${m.top} ${m.w}×${m.h}`)
@@ -104,6 +106,7 @@ try {
       ok(`${tag}: «Γράψε μια ερώτηση»`, m.placeholder === 'Γράψε μια ερώτηση', String(m.placeholder))
       ok(`${tag}: το πεδίο στο κάτω μέρος`, m.inBottom)
       ok(`${tag}: κάθε κουμπί έχει όνομα`, m.unnamed === 0, String(m.unnamed))
+      ok(`${tag}: κλείσιμο στην κεφαλίδα, ως 44×44`, m.closeW >= 44 && m.closeH >= 44, `${m.closeW}×${m.closeH}`)
       ok(`${tag}: χωρίς γυαλιστερή σφαίρα`, m.orb === 0, String(m.orb))
       if (width >= 1024) {
         ok(`${tag}: στήλη ανάγνωσης ως ${COLUMN_MAX}`, m.textW > 0 && m.textW <= COLUMN_MAX + 1, String(m.textW))
