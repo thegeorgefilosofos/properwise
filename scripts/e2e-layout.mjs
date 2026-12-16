@@ -817,6 +817,33 @@ const PROBE = () => {
     if (worst > 1) add('ΣΤΗΛΗ ΕΞΩ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ', name, Math.round(worst) + 'px')
   }
 
+  // ═══ ΟΙ ΤΕΛΕΙΕΣ ΑΝΑΜΕΣΑ ΣΤΑ ΚΟΜΜΑΤΙΑ (archive/MonthGroups.tsx Segs) ═══════
+  // Η τελεία κάθε κομματιού είναι `::before` στο κενό αριστερά του και ο
+  // περιέκτης κόβει την τελεία του πρώτου κομματιού κάθε σειράς. Ο έλεγχος
+  // κειμένου δεν το βλέπει: οι τελείες δεν είναι κείμενο. Εδώ η γεωμετρία:
+  //   · πρώτο σε σειρά → η τελεία του τελειώνει πριν από την αριστερή άκρη
+  //   · μέσα στη σειρά → η τελεία του φαίνεται ολόκληρη και δεν πατά το
+  //     προηγούμενο κομμάτι
+  //   · κανένα κομμάτι δεν βγαίνει από τη δεξιά άκρη του περιέκτη
+  for (const box of document.querySelectorAll('.ad-segs')) {
+    const cb = box.getBoundingClientRect()
+    if (cb.width < 1) continue
+    const segs = [...box.querySelectorAll(':scope > .ad-segs-in > .ad-seg')]
+    segs.forEach((sg, k) => {
+      const r = sg.getBoundingClientRect()
+      const dot = parseFloat(getComputedStyle(sg, '::before').width) || 0
+      const txt = (sg.textContent || '').trim()
+      const prev = segs[k - 1]?.getBoundingClientRect()
+      const firstOnLine = !prev || Math.abs(prev.top - r.top) > 1
+      if (firstOnLine) { if (r.left > cb.left + 1) add('ΤΕΛΕΙΑ ΣΤΗΝ ΑΡΧΗ ΣΕΙΡΑΣ', txt, Math.round(r.left - cb.left) + 'px') }
+      else {
+        if (r.left - dot < cb.left - 1) add('ΚΡΥΜΜΕΝΗ ΤΕΛΕΙΑ', txt, Math.round(cb.left - (r.left - dot)) + 'px')
+        if (prev.right > r.left - dot + 1) add('ΤΕΛΕΙΑ ΠΑΝΩ ΣΤΟ ΚΟΜΜΑΤΙ', txt, Math.round(prev.right - (r.left - dot)) + 'px')
+      }
+      if (r.right > cb.right + 1) add('ΚΟΜΜΑΤΙ ΕΞΩ ΔΕΞΙΑ', txt, Math.round(r.right - cb.right) + 'px')
+    })
+  }
+
   // ── οριζόντια υπερχείλιση σε κάθε κυλιόμενο δοχείο ──
   if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`ΣΕΛΙΔΑ ΚΥΛΑ ΟΡΙΖΟΝΤΙΑ ${document.documentElement.scrollWidth - innerWidth}px`)
   return out

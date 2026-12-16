@@ -30,6 +30,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { isValidAfm } from '../core/greek';
+import { isPeaText } from '../property/pea';
+import { resolveCategory } from '../expenses/taxonomy';
 
 /** Το λεξιλόγιο των ειδών. Καμία άλλη λέξη δεν γίνεται φάκελος ή αρχή ονόματος. */
 export const KINDS = [
@@ -38,7 +40,7 @@ export const KINDS = [
   'Απεντόμωση', 'Κλιματισμός', 'Ασφάλεια και φύλαξη', 'Συντήρηση', 'Ανακαίνιση',
   'ΕΝΦΙΑ', 'Ε1', 'Ε2', 'Ε3', 'Ε9', 'Εκκαθαριστικό φόρου', 'Φορολογικά',
   'Μισθωτήριο', 'Είσπραξη ενοικίου', 'Προμήθεια πλατφόρμας', 'Ασφαλιστήριο',
-  'Τίτλος ιδιοκτησίας', 'Τεχνική έκθεση', 'Τιμολόγιο', 'Λογαριασμός', 'Εξοπλισμός',
+  'Τίτλος ιδιοκτησίας', 'Τεχνική έκθεση', 'ΠΕΑ', 'Τιμολόγιο', 'Λογαριασμός', 'Εξοπλισμός',
   'Μισθωτής', 'Έγγραφο', 'Λοιπά',
 ] as const;
 export type ArchiveKind = typeof KINDS[number];
@@ -96,6 +98,50 @@ const KIND_BY_TEXT: Record<string, ArchiveKind> = {
   'γενικη συντηρηση': 'Συντήρηση', 'ενφια': 'ΕΝΦΙΑ', 'αλλο': 'Λοιπά',
 };
 
+// ── ΔΑΠΑΝΕΣ: Η ΤΑΞΙΝΟΜΙΑ ΤΗΣ ΟΘΟΝΗΣ «ΔΑΠΑΝΕΣ» → ΕΙΔΟΣ ──────────────────────
+// Κάθε slug του lib/expenses/taxonomy.ts σε ΕΝΑ είδος. Η «Ασφάλεια» και το
+// «Ίντερνετ και τηλέφωνο» δεν τα ήξερε κανένας πίνακας εδώ και έπεφταν στα
+// «Λοιπά», δηλαδή στον φάκελο Δαπάνες. Το folders.test περνά κάθε ετικέτα και
+// κάθε slug της ταξινομίας και ελέγχει τον φάκελο.
+const KIND_BY_SLUG: Record<string, ArchiveKind> = {
+  electricity: 'Ρεύμα', water: 'Νερό', gas: 'Φυσικό αέριο', heating: 'Λογαριασμός', internet: 'Internet',
+  common: 'Κοινόχρηστα', insurance: 'Ασφαλιστήριο', security: 'Ασφάλεια και φύλαξη', subscription: 'Συνδρομές',
+  plumber: 'Υδραυλικός', electrician: 'Ηλεκτρολόγος', cleaning: 'Καθαρισμός', garden: 'Κηπουρός',
+  elevator: 'Συντήρηση ασανσέρ', ac_service: 'Κλιματισμός', pool: 'Συντήρηση πισίνας', pest: 'Απεντόμωση',
+  repair: 'Συντήρηση', enfia: 'ΕΝΦΙΑ', municipal: 'Δημοτικά τέλη', notary: 'Τιμολόγιο', engineer: 'Τιμολόγιο',
+  broker_fee: 'Τιμολόγιο', platform_fee: 'Προμήθεια πλατφόρμας', renovation: 'Ανακαίνιση',
+  appliance: 'Εξοπλισμός', furniture: 'Εξοπλισμός', other: 'Λοιπά',
+};
+
+/**
+ * Το είδος μιας δαπάνης, από ό,τι έχει γραφτεί ποτέ στην κατηγορία της: κλειδί
+ * λογαριασμού, slug, ετικέτα ή συνώνυμο της ταξινομίας (`resolveCategory`).
+ * ΜΟΝΟ για δαπάνες: τα έγγραφα κρατούν τον δικό τους, αυστηρό δρόμο
+ * (`kindOfShelf`), ώστε μια παλιά ελεύθερη κατηγορία να μην αλλάξει όνομα.
+ */
+export function kindOfExpense(cat: string | null | undefined): ArchiveKind {
+  const c = (cat || '').trim();
+  if (!c) return 'Λοιπά';
+  const slug = resolveCategory(c);
+  return BILL_KIND[c] ?? (slug ? KIND_BY_SLUG[slug] : undefined) ?? KIND_BY_TEXT[foldKey(c)] ?? 'Λοιπά';
+}
+
+/**
+ * Οι κατηγορίες που γράφει το «Ανέβασμα» ενός λογαριασμού χωρίς δικό του ράφι
+ * (lib/archive/shelves.ts `shelfForKind`): η λέξη του είδους, ακριβώς όπως
+ * γράφεται. Μόνο αυτές δίνουν είδος σε έγγραφο εκτός των ραφιών· κάθε άλλη
+ * ελεύθερη κατηγορία (παλιό «Λοιπά», «Ασφάλεια») μένει «Έγγραφο», όπως πριν.
+ */
+// ΜΟΝΟ τα είδη που ΔΕΝ έχουν ράφι και δεν είναι φόροι (αυτά πάνε στα ράφια
+// τους): ό,τι μπορεί πραγματικά να γράψει το shelfForKind. Το «Ασφαλιστήριο»
+// ή η «Απεντόμωση» ως ελεύθερη κατηγορία εγγράφου μένουν «Έγγραφο».
+const SHELF_KINDS = new Set<string>(Object.entries(KIND_BY_SHELF).filter(([shelf]) => /\p{Script=Greek}/u.test(shelf)).map(([, k]) => k));
+const TAX_KINDS = new Set<string>(['ΕΝΦΙΑ', 'Δημοτικά τέλη', 'Ε1', 'Ε2', 'Ε3', 'Ε9', 'Εκκαθαριστικό φόρου', 'Φορολογικά']);
+const PAPER_KIND = new Set<string>([
+  ...[...Object.values(BILL_KIND), 'Εξοπλισμός'].filter(k => k !== 'Λοιπά' && !SHELF_KINDS.has(k) && !TAX_KINDS.has(k)),
+  'Τιμολόγιο',
+]);
+
 /** Τα φορολογικά χωρίζονται από τον τίτλο: το ράφι είναι ένα, τα έντυπα πολλά. */
 function taxKind(title: string | null | undefined): ArchiveKind {
   // Το λατινικό E μοιάζει με το ελληνικό Ε και η σάρωση γράφει όποιο δει.
@@ -148,8 +194,11 @@ export function kindOfShelf(shelf: string | null | undefined, title?: string | n
   // Χωρίς ράφι, ο τίτλος μετράει μόνο αν είναι ΑΚΡΙΒΩΣ λέξη του λεξιλογίου
   // («Μισθωτήριο»)· ποτέ συμπερασμός από ελεύθερο κείμενο.
   const byTitle = !shelf ? KINDS.find(k => foldKey(k) === foldKey(title || '')) : undefined;
-  const k = (shelf && KIND_BY_SHELF[shelf]) || byTitle || kindOfText(shelf, 'Έγγραφο');
+  const k = (shelf && KIND_BY_SHELF[shelf]) || byTitle || (shelf && PAPER_KIND.has(shelf) ? shelf as ArchiveKind : null) || kindOfText(shelf, 'Έγγραφο');
   if (k === 'Φορολογικά') return taxKind(title);
+  // Το ΠΕΑ αρχειοθετείται στο ράφι της τεχνικής έκθεσης (DOC_KINDS)· το είδος
+  // του το ξεχωρίζει από τον τίτλο, με τον ΙΔΙΟ ανιχνευτή της σάρωσης.
+  if ((k === 'Τεχνική έκθεση' || k === 'Έγγραφο') && isPeaText(title)) return 'ΠΕΑ';
   const p = cleanProvider(provider);
   if (p && PLATFORMS.has(p) && k !== 'Είσπραξη ενοικίου') return 'Προμήθεια πλατφόρμας';
   return refineKind(k, provider, title);

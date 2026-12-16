@@ -174,20 +174,21 @@ const items: TreeInput[] = [
   mk({ id: 'l1', kind: 'Μισθωτήριο', nameDate: '2024-09-01' }),
 ]
 const tree = folderTree(items)
-eq('πρώτο επίπεδο, φωτογραφίες τελευταίες', tree.map(n => n.label).join(','), 'Μισθωτήριο,Νερό,Ρεύμα,Φωτογραφίες')
-const power = tree.find(n => n.label === 'Ρεύμα')!
-eq('πλήθος φακέλου', power.count, 5)
-eq('σύνολο φακέλου', power.total, 294.3)
-eq('«Χωρίς πάροχο» τελευταίος', power.children[power.children.length - 1].label, NO_PROVIDER)
-const dei = power.children.find(n => n.label === 'ΔΕΗ')!
-eq('ΔΕΗ και Δεη στον ίδιο υποφάκελο', dei.count, 3)
-eq('έτη, πιο πρόσφατο πρώτο', dei.children.map(n => n.label).join(','), '2026,2025')
-eq('αρχεία κατά μήνα, πιο πρόσφατο πρώτο', dei.children[0].items.map(i => i.id).join(','), 'd1,d2')
-eq('σύνολο έτους', dei.children[0].total, 174.3)
-const none = power.children.find(n => n.label === NO_PROVIDER)!
-eq('χωρίς ημερομηνία', none.children[0].label, NO_YEAR)
-eq('χωρίς ποσό: σύνολο null', none.total, null)
-eq('φωτογραφίες: κατηγορία ως υποφάκελος', tree.find(n => n.label === PHOTOS)!.children[0].label, 'Κατάσταση Ακινήτου')
+// ΦΑΚΕΛΟΣ → ΕΙΔΟΣ → ΕΤΟΣ. Οι οκτώ φάκελοι (folders.ts) με τη δική τους σειρά·
+// ο πάροχος δεν είναι πια επίπεδο, είναι φίλτρο.
+eq('πρώτο επίπεδο: οι φάκελοι, με τη σειρά τους', tree.map(n => n.label).join(','), 'Μίσθωση,Λογαριασμοί,Φωτογραφίες')
+const bills = tree.find(n => n.label === 'Λογαριασμοί')!
+eq('πλήθος φακέλου', bills.count, 6)
+eq('σύνολο φακέλου', bills.total, 325.7)
+eq('δεύτερο επίπεδο: τα είδη', bills.children.map(n => n.label).join(','), 'Νερό,Ρεύμα')
+const power = bills.children.find(n => n.label === 'Ρεύμα')!
+eq('ΔΕΗ, Δεη, Protergia και χωρίς πάροχο στο ίδιο είδος', power.count, 5)
+eq('έτη, πιο πρόσφατο πρώτο, «Χωρίς έτος» τελευταίο', power.children.map(n => n.label).join(','), `2026,2025,${NO_YEAR}`)
+eq('αρχεία κατά μήνα, πιο πρόσφατο πρώτο', power.children[0].items.map(i => i.id).join(','), 'd1,d2,p1')
+eq('σύνολο έτους', power.children[0].total, 224.3)
+eq('χωρίς ποσό: σύνολο null', power.children[2].total, null)
+eq('φωτογραφίες: κατηγορία ως δεύτερο επίπεδο', tree.find(n => n.label === PHOTOS)!.children[0].label, 'Κατάσταση Ακινήτου')
+eq('τρία επίπεδα, όχι τέσσερα', tree.find(n => n.label === 'Μίσθωση')!.children[0].children[0].children.length, 0)
 ok('κλειδιά μοναδικά', (() => { const ks: string[] = []; const walk = (ns: typeof tree) => ns.forEach(n => { ks.push(n.key); walk(n.children) }); walk(tree); return new Set(ks).size === ks.length })())
 eq('άδειο σύνολο, άδειο δέντρο', folderTree([]).length, 0)
 

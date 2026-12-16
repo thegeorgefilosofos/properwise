@@ -24,3 +24,22 @@ export function peaClassOf(raw: string | null | undefined): string {
   const c = s.replace(/[^+]/g, ch => SAME_LETTER[ch] ?? ch);
   return (PEA_CLASSES as readonly string[]).includes(c) ? c : '';
 }
+
+/**
+ * ΠΙΣΤΟΠΟΙΗΤΙΚΟ ΕΝΕΡΓΕΙΑΚΗΣ ΑΠΟΔΟΣΗΣ, ΑΠΟ ΤΟΝ ΤΙΤΛΟ: η λέξη «ΠΕΑ» (και
+ * «Π.Ε.Α.»), ο όρος «πιστοποιητικό ενεργειακής απόδοσης» (και «Πιστ.
+ * Ενεργειακής Απόδοσης») ή τίτλος που ΑΡΧΙΖΕΙ με «ενεργειακής απόδοσης».
+ *
+ * ΟΧΙ το «ενεργειακής απόδοσης» μέσα σε άλλο χαρτί: αίτηση Εξοικονομώ,
+ * τιμολόγιο αντλίας θερμότητας. ΟΧΙ η «επιθεώρηση ενεργειακής απόδοσης»: είναι
+ * έκθεση ελέγχου (λέβητα, κλιματισμού), όχι το πιστοποιητικό του ακινήτου.
+ *
+ * Ο ΙΔΙΟΣ ανιχνευτής για τη σάρωση (lib/billing/documents.ts) και για το είδος
+ * του Φακέλου (lib/archive/naming.ts): δύο εκδοχές θα διαφωνούσαν στο ίδιο χαρτί.
+ */
+export function isPeaText(text: string | null | undefined): boolean {
+  const hay = String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return /(?:^|[^\p{L}\p{N}])(?:πεα|π\.\s?ε\.\s?α\.?)(?![\p{L}\p{N}])/u.test(hay)
+    || /^ενεργειακης αποδοσης/u.test(hay)
+    || /(?:^|[^\p{L}\p{N}])πιστ\p{L}*\.?\s+ενεργειακης αποδοσης/u.test(hay);
+}

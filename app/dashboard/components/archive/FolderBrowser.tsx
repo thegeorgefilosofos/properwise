@@ -6,7 +6,7 @@
 // και σε λογική macOS». Η λογική, όχι η εμφάνιση: κανένα εικονίδιο της Apple,
 // δικά μας σχήματα με τα tokens της εφαρμογής.
 //
-//   ≥1280  Στήλες: Είδος | Πάροχος | Έτος | Αρχεία και προεπισκόπηση δεξιά.
+//   ≥1280  Στήλες: Φάκελος | Είδος | Έτος | Αρχεία και προεπισκόπηση δεξιά.
 //          Η επιλογή ανοίγει την επόμενη στήλη. Πληκτρολόγιο: ↑↓ μέσα στη
 //          στήλη, → ή Enter μπαίνει, ← βγαίνει, Space ανοίγει την προεπισκόπηση.
 //   ≥768   Λίστα: πίνακας με τρίγωνα ανοίγματος (Όνομα · Ποσό · Ημερομηνία ·
@@ -22,9 +22,11 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { Btn, fe, fd, fn, RuntimeImg } from '@/components/Theme';
 import { fmtBytes } from '@/lib/core/bytes';
 import { useRemembered } from '@/components/useRememberedFlag';
-import { PHOTOS, type TreeInput, type TreeNode } from '@/lib/archive/tree';
+import { PHOTOS, descendSingles, ascendSingles, type TreeInput, type TreeNode } from '@/lib/archive/tree';
+import { ARCHIVE_FOLDERS, type ArchiveFolder } from '@/lib/archive/folders';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { useArchiveShow } from './useArchiveShow';
+import { Segs } from './MonthGroups';
 import type { ArchiveEn } from '@/lib/i18n/en/app/archive';
 
 /** Ό,τι χρειάζεται η θέα από ένα αρχείο. Δομικός τύπος: το Item του Αρχείου ταιριάζει. */
@@ -52,10 +54,18 @@ function useMedia(q: string): boolean {
 }
 
 // ── Εικονογραφία ─────────────────────────────────────────────────────────
-/** Το σύμβολο μέσα στον φάκελο του πρώτου επιπέδου. */
+/** Οι οκτώ φάκελοι δανείζονται το σύμβολο ενός χαρακτηριστικού είδους τους.
+ *  Ο τύπος ζητά σύμβολο για κάθε φάκελο του ARCHIVE_FOLDERS. */
+const FOLDER_GLYPH: Record<ArchiveFolder, string> = {
+  lease: 'Μισθωτήριο', taxes: 'ΕΝΦΙΑ', bills: 'Ρεύμα', expenses: 'Συντήρηση',
+  insurance: 'Ασφαλιστήριο', property: 'Κοινόχρηστα', warranties: 'Εξοπλισμός', photos: PHOTOS,
+};
+const GLYPH_OF_LABEL = new Map(ARCHIVE_FOLDERS.map(f => [f.label, FOLDER_GLYPH[f.key]]));
+
+/** Το σύμβολο μέσα στον φάκελο: ο φάκελος στο πρώτο επίπεδο, το είδος στο δεύτερο. */
 function KindGlyph({ kind }: { kind: string }) {
   const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-  const k = kind;
+  const k = GLYPH_OF_LABEL.get(kind) ?? kind;
   if (k === 'Ρεύμα') return <path {...p} d="M13 6l-4 6h4l-2 5"/>;
   if (k === 'Νερό') return <path {...p} d="M12 6.5c2 2.6 3 4.3 3 5.7a3 3 0 0 1-6 0c0-1.4 1-3.1 3-5.7z"/>;
   if (k === 'Φυσικό αέριο') return <path {...p} d="M12 6.5c.6 2 2.8 2.9 2.8 5.6a2.8 2.8 0 0 1-5.6 0c0-1.3.6-2.1 1.3-2.8.2 1 .8 1.5 1.5 1.5 0-1.6-.6-2.6 0-4.3z"/>;
@@ -110,7 +120,7 @@ function Breakable({ name }: { name: string }) {
 
 const extOfFile = (f: BrowserFile) => (f.fileName.match(/\.([a-z0-9]{2,5})$/i)?.[1] || '').toLowerCase();
 const files = (n: number, AR?: ArchiveEn | null) => (AR ? AR.filesCount(fn(n), n === 1) : `${fn(n)} ${n === 1 ? 'αρχείο' : 'αρχεία'}`);
-const subtitle = (n: TreeNode<BrowserFile>, AR?: ArchiveEn | null) => [files(n.count, AR), n.total ? fe(n.total) : null].filter(Boolean).join(' · ');
+const subtitle = (n: TreeNode<BrowserFile>, AR?: ArchiveEn | null) => <Segs parts={[files(n.count, AR), n.total ? fe(n.total) : null]}/>;
 
 // ── Η διαδρομή: κλειδιά των επιλεγμένων κόμβων ────────────────────────────
 type Path = string[];
@@ -146,7 +156,7 @@ interface FolderBrowserProps<F extends BrowserFile> {
   nodes: TreeNode<F>[];
   /** Ενεργή αναζήτηση ή φίλτρο: ανοίγει ως τα αρχεία. */
   focused: boolean;
-  /** Ο τίτλος της ρίζας στη γραμμή διαδρομής. */
+  /** Το όνομα της ρίζας: ετικέτα του πίνακα και του «πίσω» στο τηλέφωνο. */
   rootLabel: string;
   onOpen: (f: F) => void;
   onUpload: () => void;
@@ -168,7 +178,7 @@ export function FolderBrowser<F extends BrowserFile>(props: FolderBrowserProps<F
       <div className="fb-empty">
         <FolderIcon size={40}/>
         <p className="fb-empty-title">{AR ? AR.noFilesHere : 'Κανένα αρχείο εδώ'}</p>
-        <p className="fb-empty-hint">{AR ? AR.anythingYouAddGoes : 'Ό,τι καταχωρείς μπαίνει μόνο του στον φάκελο του είδους και του παρόχου του, με το κοινό όνομα.'}</p>
+        <p className="fb-empty-hint">{AR ? AR.anythingYouAddGoes : 'Κάθε νέο αρχείο μπαίνει μόνο του στον φάκελό του, με το κοινό όνομα.'}</p>
         <Btn variant="primary" onClick={props.onUpload}>{AR ? AR.newFile : 'Νέο αρχείο'}</Btn>
       </div>
     );
@@ -192,19 +202,14 @@ function usePath(nodes: TreeNode<BrowserFile>[], focused: boolean): [Path, (p: P
 }
 
 // ═══ ΣΤΗΛΕΣ ═════════════════════════════════════════════════════════════
-function Columns({ nodes, focused, rootLabel, onOpen }: Inner) {
+function Columns({ nodes, focused, onOpen }: Inner) {
   const AR = useAppEn('archive');
   const show = useArchiveShow();
   const [chosen, setPath] = usePath(nodes, focused);
   // ΜΙΑ ΕΠΙΛΟΓΗ ΔΕΝ ΕΙΝΑΙ ΕΠΙΛΟΓΗ. Οταν η επόμενη στήλη έχει ένα μόνο στοιχείο
-  // (ένας πάροχος, ένα έτος), ανοίγει μόνη της ως το επόμενο επίπεδο: αλλιώς
-  // ο χρήστης πατούσε δύο φορές για να δει ένα αρχείο. Οι στήλες μένουν.
-  const path = (() => {
-    const p = [...chosen];
-    let level = walk(nodes, p).at(-1)?.children ?? (p.length ? [] : nodes);
-    while (p.length > 0 && p.length < 3 && level.length === 1) { p.push(level[0].key); level = level[0].children; }
-    return p;
-  })();
+  // (ένα είδος, ένα έτος), ανοίγει μόνη της ως το επόμενο επίπεδο· το ίδιο από τη
+  // ρίζα (tree.ts `descendSingles`). Οι στήλες μένουν.
+  const path = descendSingles(nodes, chosen);
   const trail = walk(nodes, path);
   const [fileId, setFileId] = useState<string | null>(null);
   const [preview, setPreview] = useState(true);
@@ -213,8 +218,8 @@ function Columns({ nodes, focused, rootLabel, onOpen }: Inner) {
   const box = useRef<HTMLDivElement | null>(null);
 
   const levels: { label: string; nodes: TreeNode<BrowserFile>[] }[] = [
-    { label: (AR ? AR.type : 'Είδος'), nodes },
-    ...(trail[0] ? [{ label: trail[0].label === PHOTOS ? (AR ? AR.category : 'Κατηγορία') : (AR ? AR.provider : 'Πάροχος'), nodes: trail[0].children }] : []),
+    { label: (AR ? AR.folder : 'Φάκελος'), nodes },
+    ...(trail[0] ? [{ label: trail[0].label === PHOTOS ? (AR ? AR.category : 'Κατηγορία') : (AR ? AR.type : 'Είδος'), nodes: trail[0].children }] : []),
     ...(trail[1] ? [{ label: (AR ? AR.year : 'Έτος'), nodes: trail[1].children }] : []),
   ];
 
@@ -252,9 +257,13 @@ function Columns({ nodes, focused, rootLabel, onOpen }: Inner) {
 
   return (
     <div className="fb-columns-wrap">
-      <div className="fb-head">
-        <Breadcrumb rootLabel={rootLabel} trail={trail} onGo={i => { setPath(path.slice(0, i)); setFileId(null); }}/>
-      </div>
+      {/* ΧΩΡΙΣ «Φάκελοι» ΣΤΗ ΡΙΖΑ. Η λέξη ήταν ήδη στον διακόπτη «Μήνες | Φάκελοι»
+          και στην κεφαλίδα της πρώτης στήλης: η διαδρομή αρχίζει από τον φάκελο. */}
+      {trail.length > 0 && (
+        <div className="fb-head">
+          <Breadcrumb trail={trail} onGo={i => { setPath(path.slice(0, i + 1)); setFileId(null); }}/>
+        </div>
+      )}
       <div ref={box} className="fb-columns" data-preview={!!file && preview}>
         {levels.map((lv, depth) => {
           const current = lv.nodes.findIndex(n => n.key === path[depth]);
@@ -269,7 +278,7 @@ function Columns({ nodes, focused, rootLabel, onOpen }: Inner) {
                     className="fb-row" onClick={() => choose(depth, n.key)} title={show(n.label)}>
                     {depth === 2
                       ? <span className="fb-year-dot" aria-hidden="true"/>
-                      : <FolderIcon size={18} kind={depth === 0 ? n.label : undefined}/>}
+                      : <FolderIcon size={18} kind={n.label}/>}
                     <span className="fb-row-name">{show(n.label)}</span>
                     <span className="fb-count" aria-label={files(n.count, AR)}>{fn(n.count)}</span>
                     {n.total ? <span className="fb-row-sum">{fe(n.total)}</span> : <span className="fb-row-sum"/>}
@@ -312,12 +321,12 @@ function Columns({ nodes, focused, rootLabel, onOpen }: Inner) {
   );
 }
 
-function Breadcrumb({ rootLabel, trail, onGo }: { rootLabel: string; trail: TreeNode<BrowserFile>[]; onGo: (i: number) => void }) {
+function Breadcrumb({ trail, onGo }: { trail: TreeNode<BrowserFile>[]; onGo: (i: number) => void }) {
   const AR = useAppEn('archive');
   const show = useArchiveShow();
   return (
     <nav aria-label={AR ? AR.folderPath : 'Διαδρομή φακέλου'} className="fb-crumbs">
-      {[{ label: rootLabel }, ...trail].map((n, i, all) => (
+      {trail.map((n, i, all) => (
         <span key={i} className="fb-crumb-wrap">
           {i < all.length - 1
             ? <button type="button" className="fb-crumb" onClick={() => onGo(i)}>{show(n.label)}</button>
@@ -368,18 +377,19 @@ function ListTable({ nodes, focused, rootLabel, onOpen }: Inner) {
   const show = useArchiveShow();
   const [saved, setSaved] = useRemembered<Record<string, boolean>>('pw.archive.open', parseOpen, saveOpen, {});
   const auto = focused || nodes.length === 1;
-  const isOpen = (k: string) => saved[k] ?? auto;
-  const flip = (k: string) => setSaved({ ...saved, [k]: !isOpen(k) });
+  // Μοναδικό παιδί ανοίγει μόνο του, όπως στις στήλες (tree.ts `descendSingles`).
+  const isOpen = (k: string, only = false) => saved[k] ?? (auto || only);
+  const flip = (k: string, only: boolean) => setSaved({ ...saved, [k]: !isOpen(k, only) });
   const rows: React.ReactNode[] = [];
-  const add = (n: TreeNode<BrowserFile>, depth: number, top: string) => {
-    const open = isOpen(n.key);
+  const add = (n: TreeNode<BrowserFile>, depth: number, top: string, only: boolean) => {
+    const open = isOpen(n.key, only);
     rows.push(
       <div key={n.key} role="row" className="fb-tr" data-depth={depth}>
         <div role="gridcell" className="fb-td-name">
-          <button type="button" className="fb-disclose acc-toggle" aria-expanded={open} onClick={() => flip(n.key)}
+          <button type="button" className="fb-disclose acc-toggle" aria-expanded={open} onClick={() => flip(n.key, only)}
             aria-label={`${show(n.label)}, ${files(n.count, AR)}`}>
             <svg aria-hidden="true" className="fb-tri" width={10} height={10} viewBox="0 0 10 10"><path d="M3 1.5 7.5 5 3 8.5z" fill="currentColor"/></svg>
-            {depth < 2 ? <FolderIcon size={18} kind={depth === 0 ? top : undefined}/> : <span className="fb-year-dot" aria-hidden="true"/>}
+            {depth < 2 ? <FolderIcon size={18} kind={depth === 0 ? top : n.label}/> : <span className="fb-year-dot" aria-hidden="true"/>}
             <span className="fb-row-name" title={show(n.label)}>{show(n.label)}</span>
             <span className="fb-count" aria-label={files(n.count, AR)}>{fn(n.count)}</span>
           </button>
@@ -390,7 +400,7 @@ function ListTable({ nodes, focused, rootLabel, onOpen }: Inner) {
       </div>,
     );
     if (!open) return;
-    n.children.forEach(c => add(c, depth + 1, top));
+    n.children.forEach(c => add(c, depth + 1, top, n.children.length === 1));
     if (depth === 2) n.items.forEach(f => rows.push(
       <div key={f.id} role="row" className="fb-tr fb-tr-file" data-depth={3} onDoubleClick={() => onOpen(f)}>
         <div role="gridcell" className="fb-td-name">
@@ -405,13 +415,10 @@ function ListTable({ nodes, focused, rootLabel, onOpen }: Inner) {
       </div>,
     ));
   };
-  nodes.forEach(n => add(n, 0, n.label));
+  nodes.forEach(n => add(n, 0, n.label, false));
   return (
     <div className="fb-card">
-    <div className="fb-head">
-      <span className="fb-crumb" aria-current="location">{rootLabel}</span>
-    </div>
-    <div role="treegrid" aria-label={AR ? AR.foldersTitle : 'Φάκελοι'} className="fb-table">
+    <div role="treegrid" aria-label={rootLabel} className="fb-table">
       <div role="row" className="fb-tr fb-th">
         <div role="columnheader" className="fb-td-name">{AR ? AR.name : 'Όνομα'}</div>
         <div role="columnheader" className="fb-td-num">{AR ? AR.amount : 'Ποσό'}</div>
@@ -434,11 +441,13 @@ function FilesPhone({ nodes, focused, rootLabel, onOpen }: Inner) {
   const [grid, setGrid] = useRemembered<boolean>('pw.archive.phoneGrid', parseGrid, saveGrid, true);
   const here = trail[trail.length - 1];
   const list = here ? here.children : nodes;
-  const parentLabel = trail.length >= 2 ? show(trail[trail.length - 2].label) : rootLabel;
+  // Το «πίσω» προσπερνά τα επίπεδα με ένα μόνο παιδί (tree.ts `ascendSingles`).
+  const up = ascendSingles(nodes, path);
+  const parentLabel = up.length ? show(walk(nodes, up).at(-1)!.label) : rootLabel;
   const showFiles = trail.length === 3;
   const key = path.join('/') || 'root';
-  const enter = (k: string) => { setDir('in'); setPath([...path, k]); };
-  const back = () => { setDir('out'); setPath(path.slice(0, -1)); };
+  const enter = (k: string) => { setDir('in'); setPath(descendSingles(nodes, [...path, k])); };
+  const back = () => { setDir('out'); setPath(up); };
   const yearItems = useMemo(() => (showFiles && here ? here.items : []), [showFiles, here]);
 
   return (
@@ -450,16 +459,19 @@ function FilesPhone({ nodes, focused, rootLabel, onOpen }: Inner) {
         </button>
       )}
       <div key={key} className="fb-phone-pane" data-dir={dir}>
-        <div className="fb-phone-head">
-          <h3 className="fb-phone-title">{here ? show(here.label) : rootLabel}</h3>
-          {here && <p className="fb-phone-sub">{subtitle(here, AR)}</p>}
-        </div>
+        {/* Στη ρίζα χωρίς τίτλο «Φάκελοι»: τον λέει ήδη ο διακόπτης από πάνω. */}
+        {here && (
+          <div className="fb-phone-head">
+            <h3 className="fb-phone-title">{show(here.label)}</h3>
+            <p className="fb-phone-sub">{subtitle(here, AR)}</p>
+          </div>
+        )}
         {!showFiles && (
           <ul className="fb-phone-list">
             {list.map(n => (
               <li key={n.key}>
                 <button type="button" className="fb-phone-row" onClick={() => enter(n.key)}>
-                  {trail.length === 2 ? <span className="fb-year-dot" aria-hidden="true"/> : <FolderIcon size={28} kind={trail.length === 0 ? n.label : undefined}/>}
+                  {trail.length === 2 ? <span className="fb-year-dot" aria-hidden="true"/> : <FolderIcon size={28} kind={n.label}/>}
                   <span className="fb-phone-text">
                     <span className="fb-phone-name">{show(n.label)}</span>
                     <span className="fb-phone-meta">{subtitle(n, AR)}</span>
@@ -485,7 +497,7 @@ function FilesPhone({ nodes, focused, rootLabel, onOpen }: Inner) {
                         {f.isImage && f.url ? <RuntimeImg src={f.url} alt="" className="fb-preview-img"/> : <FileIcon ext={extOfFile(f)} size={30}/>}
                       </span>
                       <span className="fb-phone-tile-name"><Breakable name={f.fileName}/></span>
-                      <span className="fb-phone-meta">{[f.value != null ? fe(f.value) : null, f.date ? fd(f.date) : null].filter(Boolean).join(' · ')}</span>
+                      <span className="fb-phone-meta"><Segs parts={[f.value != null ? fe(f.value) : null, f.date ? fd(f.date) : null]}/></span>
                     </button>
                   </li>
                 ))}
@@ -498,7 +510,7 @@ function FilesPhone({ nodes, focused, rootLabel, onOpen }: Inner) {
                       <FileIcon ext={extOfFile(f)} size={22}/>
                       <span className="fb-phone-text">
                         <span className="fb-phone-name fb-wrap"><Breakable name={f.fileName}/></span>
-                        <span className="fb-phone-meta">{[f.value != null ? fe(f.value) : null, f.date ? fd(f.date) : null].filter(Boolean).join(' · ')}</span>
+                        <span className="fb-phone-meta"><Segs parts={[f.value != null ? fe(f.value) : null, f.date ? fd(f.date) : null]}/></span>
                       </span>
                     </button>
                   </li>
