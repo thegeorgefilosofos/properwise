@@ -23,7 +23,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import BrandMark from '@/components/BrandMark';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { Check, Copy, Lock, Link2Off } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -34,12 +34,12 @@ import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, PI
 import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
-import { payLink, groupIban, hasDue as owes, splitAmount, dueState, overallState, type DueState } from '@/lib/portal/view';
+import { payLink, hasDue as owes, splitAmount, dueState, overallState, type DueState, dueHeadline, payTarget, declaredParts } from '@/lib/portal/view';
 import { screenPhotos, PHOTO_MAX_COUNT, PHOTO_MAX_MB } from '@/lib/portal/photos';
 import { PHOTO_TYPES } from '@/lib/portal/uploadSlot';
 import { preparePhoto, PHOTO_SAY } from '@/lib/portal/photoPrep';
 import { rentRf } from '@/lib/rent/reference';
-import PayRent from './PayRent';
+import PayRent, { ibanShown } from './PayRent';
 import { athensToday } from '@/lib/core/time';
 import { grDate } from '@/lib/core/format';
 import { readRecords, type PortalRecords } from '@/lib/portal/records';
@@ -93,6 +93,10 @@ const STYLES = `
 .tp-amount b { font-size: 40px; line-height: 1.05; font-weight: 600; letter-spacing: -0.03em; }
 .tp-amount span { font-size: 20px; font-weight: 500; color: var(--text-tertiary); }
 .tp-note { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.tp-dots { overflow: hidden; }
+.tp-dots > span { display: flex; flex-wrap: wrap; column-gap: 1.1em; }
+.tp-dots > span > span { position: relative; }
+.tp-dots > span > span::before { content: '·'; content: '·' / ''; position: absolute; right: 100%; width: 1.1em; text-align: center; }
 .tp-acts { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .tp-acts > .po-btn { flex: 1 1 auto; white-space: nowrap; }
 .tp-months { margin-top: 20px; border-top: 1px solid var(--border-subtle); }
@@ -263,7 +267,7 @@ export default function TenantPortal() {
     setPinErr(''); setPinChecking(true);
     const { data: d, error } = await supabase.rpc('get_portal_data', { p_token: token, p_pin: pin });
     setPinChecking(false);
-    if (error) { setPinErr(L ? L.noServer : 'Δεν υπάρχει σύνδεση με τον διακομιστή. Νέα προσπάθεια σε λίγο.'); return; }
+    if (error) { setPinErr(L ? L.noServer : 'Χωρίς σύνδεση με τον διακομιστή. Νέα προσπάθεια σε λίγο.'); return; }
     if (!d || (d as { locked?: boolean }).locked) {
       const rl = (d as { rate_limited?: boolean } | null)?.rate_limited;
       setPinErr(E ? (rl ? E.pinRateLimited.replace('{n}', String(PIN_LOCK_MINUTES)) : E.pinWrong) : rl ? PORTAL_SAY.locked : 'Ο κωδικός δεν ταιριάζει.');
@@ -427,7 +431,7 @@ export default function TenantPortal() {
   };
 
   /** Μια γραμμή με αντιγραφή, ίδια με τις γραμμές της κάρτας πληρωμής. */
-  const copyRow = (key: string, k: string, shown: string, onCopy: () => void, num: boolean) => (
+  const copyRow = (key: string, k: string, shown: ReactNode, onCopy: () => void, num: boolean) => (
     <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', padding: '10px 0', borderTop: key === 'name' ? 'none' : '1px solid var(--border-subtle)' }}>
       <div style={{ minWidth: 0, flex: 1 }}>
         <dt style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 2 }}>{k}</dt>
@@ -512,15 +516,18 @@ export default function TenantPortal() {
           // λογαριασμός είσπραξης του ιδιοκτήτη (rent_payee).
           const iban = data.payee?.iban || data.tenant.rent_iban;
           const beneficiary = data.payee?.beneficiary || null;
-          const payItem = due ? (data.due.find(d => d.id === payId) ?? data.due.find(d => !d.declared) ?? data.due[0]) : null;
+          // Ποτέ δηλωμένος μήνας στα στοιχεία πληρωμής (payTarget, lib/portal/view.ts).
+          const payItem = due ? payTarget(data.due, payId) : null;
           const today = athensToday();
           const many = data.due.length > 1;
-          const hasPay = !!(link || iban);
+          const head = dueHeadline(data.due);
+          // Ο σύνδεσμος του παρόχου μόνο όταν κάτι μένει να πληρωθεί· ο IBAN μένει πάντα, για πάγια εντολή.
+          const hasPay = !!((link && payItem) || iban);
           // Με οφειλή και τρόπο πληρωμής, δεξιά πάνε τα στοιχεία πληρωμής και από
           // κάτω η φόρμα βλάβης με τη λίστα των αιτημάτων. Αλλιώς δεξιά πάνε
           // μηνύματα, φόρμα, αιτήματα και μίσθωση. Οι στήλες ζυγίζουν και η φόρμα
           // μένει πάντα πάνω από τα αιτήματα που γέννησε (φάση 2).
-          const payRight = due && hasPay;
+          const payRight = due && head.amount > 0 && hasPay;
           // Καθυστερεί (κόκκινο), Δηλώθηκε (ουδέτερο, περιμένει τον ιδιοκτήτη),
           // Εκκρεμεί (πορτοκαλί, μέσα στην προθεσμία), Πληρωμένο (πράσινο). Το
           // μπλε μένει μόνο για το κύριο κουμπί.
@@ -547,7 +554,8 @@ export default function TenantPortal() {
           };
           /** Τα δύο κουμπιά μιας δόσης: «Πλήρωσα» κύριο, «Στοιχεία πληρωμής» δεύτερο. */
           const actions = (item: DueItem, lead: boolean) => item.declared ? (
-            <div className="tp-acts"><span className="tp-note">{E ? E.declared : 'Περιμένει επιβεβαίωση από τον ιδιοκτήτη.'}</span></div>
+            // Καμία σημείωση ανά μήνα: την κατάσταση τη λέει η ετικέτα «Δηλώθηκε» και το ποσό η γραμμή κάτω από την κορυφή.
+            null
           ) : (
             <div className="tp-acts">
               <Btn variant={lead ? 'primary' : 'secondary'} onClick={() => declarePayment(item.id)} disabled={declareBusyId === item.id}>{declareBusyId === item.id ? (L ? L.sending : 'Αποστολή…') : (E ? E.declare : 'Πλήρωσα')}</Btn>
@@ -563,10 +571,23 @@ export default function TenantPortal() {
               </div>
               {/* ΧΩΡΙΣ ΟΦΕΙΛΗ ΓΡΑΦΕΤΑΙ «ΚΑΜΙΑ ΟΦΕΙΛΗ» ΚΑΙ ΤΟ ΜΗΔΕΝ, ΟΧΙ ΚΕΝΟ. Το
                   ποσό βγαίνει από τον μορφοποιητή, όπως κάθε άλλο ποσό. */}
-              {bigAmount(due ? data.total_due : 0)}
+              {/* Η ΚΟΡΥΦΗ ΓΡΑΦΕΙ ΟΣΑ ΜΕΝΟΥΝ ΝΑ ΠΛΗΡΩΘΟΥΝ. Το `total_due` μετρά και
+                  ό,τι ο ενοικιαστής δήλωσε ότι πλήρωσε· εκείνο λέγεται χωριστά. */}
+              {bigAmount(due ? head.amount : 0)}
+              {due && head.declared && (
+                /* ΚΟΜΜΑΤΙΑ ΜΕ ΤΕΛΕΙΑ ΠΟΥ ΔΕΝ ΜΕΝΕΙ ΠΟΤΕ ΣΤΗΝ ΑΚΡΗ (.tp-dots). Κάθε κομμάτι
+                   ολόκληρο· η τελεία του κάθεται στο κενό αριστερά του, οπότε του
+                   πρώτου κάθε γραμμής πέφτει έξω από το κουτί και κόβεται. Ο
+                   αναγνώστης οθόνης δεν τη διαβάζει. */
+                <div className="tp-note tp-dots" style={{ marginTop: 4 }}>
+                  <span>{declaredParts(head.declared, money, monthOf, E ? E.awaitingOwner : '{x} δηλώθηκε · περιμένει επιβεβαίωση')
+                    .map(part => <span key={part}>{part}</span>)}</span>
+                </div>
+              )}
               {/* Με μία δόση: μήνας και λήξη σε μία γραμμή, τα κουμπιά αμέσως από
-                  κάτω. Ο μήνας δεν ξαναγράφεται πουθενά. */}
-              {only && <div className="tp-note" style={{ marginTop: 4 }}>{monthOf(only.month, only.year)}{only.due_date ? ` · ${E ? E.dueBy : 'Λήξη'} ${day(only.due_date)}` : ''}</div>}
+                  κάτω. Ο μήνας δεν ξαναγράφεται πουθενά. Δηλωμένη, ο μήνας μπαίνει
+                  στη γραμμή από πάνω, χωρίς λήξη. */}
+              {only && !only.declared && <div className="tp-note" style={{ marginTop: 4 }}>{monthOf(only.month, only.year)}{only.due_date ? ` · ${E ? E.dueBy : 'Λήξη'} ${day(only.due_date)}` : ''}</div>}
               {only && actions(only, true)}
               {due && many && (
                 <div className="tp-months">
@@ -595,7 +616,7 @@ export default function TenantPortal() {
           const payCard = hasPay ? (
             <section key="pay" data-section="pay" className="tp-card tp-pay" id="portal-pay" ref={payRef} tabIndex={-1} aria-labelledby="portal-pay-cap" style={{ order: 2 }}>
               <h3 id="portal-pay-cap" className="tp-cap" style={{ margin: 0 }}>{E ? E.payMethod : 'Πληρωμή'}{many && payItem ? ` · ${monthOf(payItem.month, payItem.year)}` : ''}</h3>
-              {link && (
+              {link && payItem && (
                 <div>
                   <Btn variant="secondary" field href={link} newTab>{E ? E.payNow : 'Πληρωμή τώρα'}</Btn>
                   <div className="tp-note" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8 }}>{E ? E.payNowNote : 'Η πληρωμή γίνεται στον πάροχο του ιδιοκτήτη.'}</div>
@@ -611,7 +632,7 @@ export default function TenantPortal() {
               {iban && !payItem && (
                 <dl style={{ margin: 0 }}>
                   {beneficiary && copyRow('name', E ? E.beneficiary : 'Δικαιούχος', beneficiary, () => { void copyText('name', beneficiary.trim()); }, false)}
-                  {copyRow('iban', 'IBAN', groupIban(iban), () => { void copyIban(iban); }, true)}
+                  {copyRow('iban', 'IBAN', ibanShown(iban), () => { void copyIban(iban); }, true)}
                 </dl>
               )}
             </section>

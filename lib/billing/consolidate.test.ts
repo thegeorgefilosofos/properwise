@@ -7,6 +7,7 @@ import {
   consolidateRentTax, taxShareOf, consolidationSummary,
   presumptiveDeductionRate, presumptiveDeductionRateForYear, bankReceiptMatters,
   PRESUMPTIVE_RULE, CONSOLIDATION_NOTE, PLATFORM_FEE_NOTE,
+  PRESUMPTIVE_LAW,
 } from './consolidate';
 import { rentalIncomeTax } from './greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement';
@@ -171,6 +172,8 @@ const src = (id: string, annualRent: number, over: Record<string, unknown> = {})
   ok('ο κανόνας ΔΕΝ λέει «αυτόματη»', !PRESUMPTIVE_RULE.includes('υτόματη'));
   ok('ο κανόνας δείχνει τη σωστή ημερομηνία 01/07/2027', PRESUMPTIVE_RULE.includes('01/07/2027'));
   ok('ο κανόνας δείχνει τον σωστό νόμο ν.5222/2025', PRESUMPTIVE_RULE.includes('5222/2025'));
+  // Ενας νόμος, μία γραφή: το σημείωμα του λογιστή διαβάζει την ίδια σταθερά.
+  ok('ο νόμος του κανόνα είναι το PRESUMPTIVE_LAW (ν. 5222/2025)', PRESUMPTIVE_LAW === 'ν. 5222/2025' && PRESUMPTIVE_RULE.includes(`(${PRESUMPTIVE_LAW})`));
   ok('η επεξήγηση ενοποίησης μιλά για το σύνολο', CONSOLIDATION_NOTE.includes('ΣΥΝΟΛΟ'));
 }
 

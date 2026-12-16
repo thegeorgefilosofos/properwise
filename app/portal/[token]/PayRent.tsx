@@ -22,12 +22,12 @@
 // Τα χρήματα πάνε από την τράπεζα του ενοικιαστή στον λογαριασμό του
 // ιδιοκτήτη· η σελίδα δεν αγγίζει τίποτα.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { T, Btn, IconBtn } from '@/components/Theme';
 import { epcPayload, PAY_QR } from '@/lib/rent/epcQr';
 import { copyAmount, payDetailsText } from '@/lib/rent/payCopy';
-import { groupIban } from '@/lib/portal/view';
+import { ibanGroups } from '@/lib/portal/view';
 import { groupRf } from '@/lib/rent/reference';
 
 export interface PayRentWords {
@@ -46,6 +46,16 @@ const EL: PayRentWords = {
 
 const COPIED_MS = 2000;
 const noop = () => () => {};
+
+/**
+ * Ο IBAN σε τετράδες που δεν σπάνε: η γραμμή αλλάζει μόνο ανάμεσά τους, ποτέ
+ * στη μέση μιας τετράδας στα 390. Η αντιγραφή παίρνει πάντα την αρχική τιμή.
+ */
+export function ibanShown(iban: string): ReactNode {
+  return ibanGroups(iban).map((g, i) => (
+    <Fragment key={i}>{i ? ' ' : ''}<span style={{ whiteSpace: 'nowrap' }}>{g}</span></Fragment>
+  ));
+}
 
 export default function PayRent({ iban, beneficiary, amount, amountText, rf, period, primary = true, w = EL }: {
   iban: string; beneficiary: string | null; amount: number; amountText: string; rf: string;
@@ -81,9 +91,9 @@ export default function PayRent({ iban, beneficiary, amount, amountText, rf, per
     try { await navigator.share({ title: period || w.copyAll, text: all }); } catch { /* ακύρωσε */ }
   };
 
-  const rows: Array<{ key: string; label: string; shown: string; value: string; num: boolean }> = [
+  const rows: Array<{ key: string; label: string; shown: ReactNode; value: string; num: boolean }> = [
     ...(beneficiary ? [{ key: 'name', label: w.beneficiary, shown: beneficiary, value: beneficiary.trim(), num: false }] : []),
-    { key: 'iban', label: w.iban, shown: groupIban(iban), value: iban.replace(/\s+/g, '').toUpperCase(), num: true },
+    { key: 'iban', label: w.iban, shown: ibanShown(iban), value: iban.replace(/\s+/g, '').toUpperCase(), num: true },
     { key: 'amount', label: w.amount, shown: amountText, value: copyAmount(amount), num: true },
     ...(rf ? [{ key: 'rf', label: w.reference, shown: groupRf(rf), value: rf, num: true }] : []),
   ];
