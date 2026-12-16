@@ -16,15 +16,40 @@
 import { Check } from 'lucide-react';
 import { T, Btn, fe } from '@/components/Theme';
 import { useAppEn } from '@/lib/i18n/appEn';
-import type { RentTap as Tap } from '@/lib/home/rentTap';
+import { lateWords, type RentTap as Tap } from '@/lib/home/rentTap';
+import { fn } from '@/lib/core/format';
 
-export default function RentTap({ tap, onPaid, onDetails, busy = false }: {
+// ═══ Η ΔΟΣΗ ΠΟΥ ΑΡΓΗΣΕ (16/12/2026) ══════════════════════════════════════
+// Με `late` (ημέρες), η σειρά γίνεται η ενέργεια της κάρτας: η δόση και η
+// καθυστέρηση αριστερά, το ποσό δεξιά σε στήλη αριθμών, από κάτω τα δύο
+// κουμπιά. Το «Πληρώθηκε» γίνεται κύριο μόνο όταν το ζητά η οθόνη (`primary`):
+// ένα μπλε κουμπί ανά οθόνη, στην πρώτη κάρτα που χρωστά.
+export default function RentTap({ tap, onPaid, onDetails, busy = false, late, primary = false }: {
   tap: Tap;
   onPaid: () => void;
   onDetails: () => void;
   busy?: boolean;
+  /** Ημέρες καθυστέρησης της δόσης (lib/home/rentTap.ts, rentOverdueOldest). */
+  late?: number;
+  /** Το μοναδικό κύριο κουμπί της οθόνης. */
+  primary?: boolean;
 }) {
   const C = useAppEn('overview')?.cash.tap;
+  if (late != null) return (
+    <div className="rent-tap rent-tap-late" style={{ display: 'flex', flexDirection: 'column', gap: T.sp.sm }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', columnGap: T.sp.md, alignItems: 'baseline' }}>
+        <span style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-md)', color: 'var(--text-primary)', minWidth: 0 }}>{C ? C.label(tap.month - 1) : tap.label}</span>
+        <span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 'var(--fs-md)', color: 'var(--text-primary)', textAlign: 'right', whiteSpace: 'nowrap' }}>{fe(tap.amount)}</span>
+        <span style={{ gridColumn: '1 / -1', fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--negative)' }}>{C ? C.late(late) : lateWords(late, fn)}</span>
+      </div>
+      <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Btn variant={primary ? 'primary' : 'secondary'} onClick={busy ? undefined : onPaid} disabled={busy} className="rent-tap-paid">
+          <Check size={14} aria-hidden="true" />{C ? C.paid : 'Πληρώθηκε'}
+        </Btn>
+        <Btn variant="ghost" onClick={onDetails}>{C ? C.details : 'Λεπτομέρειες'}</Btn>
+      </span>
+    </div>
+  );
   return (
     <div className="rent-tap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap' }}>
       <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0, fontFamily: T.font.sans, fontSize: 'var(--fs-md)', color: 'var(--text-primary)' }}>
