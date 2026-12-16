@@ -226,6 +226,10 @@ button.fb-crumb { display: inline-flex; align-items: center; }
 .ad-missing-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .ad-missing-name { font-size: var(--fs-xs); color: var(--text-secondary); }
 .ad-missing-meta { font-size: var(--fs-xs); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+/* Στον υπολογιστή η λίστα δεν απλώνεται στα 1080: όνομα και «Ανέβασμα» σε
+   απόσταση που διαβάζεται με μία ματιά. Στο τηλέφωνο πιάνει όλο το πλάτος και
+   το «Ανέβασμα» πέφτει στη στήλη του βέλους. */
+@media (min-width: 1025px) { .ad-missing-list { max-width: 640px; } }
 /* Κάθε κομμάτι μένει ολόκληρο· η τελεία ταξιδεύει με το επόμενο κομμάτι. */
 .ad-seg { white-space: nowrap; }
 .ad-missing-row > .ad-missing-btn { flex: none; white-space: nowrap; --btn-pad: 9px 0 9px 18px; }

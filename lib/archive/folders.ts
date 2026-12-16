@@ -90,51 +90,87 @@ export interface PaperInput {
   date?: string | null;
 }
 
-/** Τα γενικά είδη (και το ράφι των φορολογικών) δεν λένε ποιο ακριβώς χαρτί είναι· ταιριάζουν με κάθε είδος. */
-const GENERIC = new Set(['Λογαριασμός', 'Τιμολόγιο', 'Έγγραφο', 'Λοιπά', 'Φορολογικά']);
+/** Τα γενικά είδη δεν λένε ποιο ακριβώς χαρτί είναι· ταιριάζουν με κάθε είδος. */
+const GENERIC = new Set(['Λογαριασμός', 'Τιμολόγιο', 'Έγγραφο', 'Λοιπά']);
+/** Το ράφι των φορολογικών είναι γενικό ΜΟΝΟ μέσα στους Φόρους (δόση ΕΝΦΙΑ, δημοτικά τέλη). */
+const TAX_GENERIC = 'Φορολογικά';
+const sameKind = (a: string, b: string): boolean =>
+  a === b || GENERIC.has(a) || GENERIC.has(b)
+  || (a === TAX_GENERIC && folderOfKind(b) === 'taxes') || (b === TAX_GENERIC && folderOfKind(a) === 'taxes');
 /** Πόσες μέρες χωρίζουν το χαρτί από τη λήξη του λογαριασμού του, το πολύ. */
 const NEAR_DAYS = 62;
 const day = (iso: string | null | undefined): number | null => {
   const t = iso ? Date.parse(iso.slice(0, 10)) : NaN;
-  return Number.isFinite(t) ? t / 86_400_000 : null;
+  return Number.isFinite(t) ? Math.round(t / 86_400_000) : null;
 };
-const periodOf = (raw: unknown): { from: number | null; to: number | null } => {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as { period_from?: string | null; period_to?: string | null };
-  return { from: day(r.period_from), to: day(r.period_to) };
-};
+const rawOf = (raw: unknown) =>
+  (raw && typeof raw === 'object' ? raw : {}) as { period_from?: string | null; period_to?: string | null; doc_date?: string | null };
 
 /**
  * ΤΟ ΧΑΡΤΙ ΚΑΙ Η ΕΓΓΡΑΦΗ ΤΟΥ. Η σάρωση ενός λογαριασμού γράφει έγγραφο ΚΑΙ
- * λογαριασμό (planDocSave) χωρίς στήλη που να τα δένει. Είναι το ίδιο όταν:
- * το είδος είναι ίδιο (ή γενικό), το ποσό ίδιο στο λεπτό και η ημερομηνία της
- * εγγραφής μέσα στην περίοδο του χαρτιού ή ως δύο μήνες από την έκδοσή του.
+ * λογαριασμό (planDocSave) χωρίς στήλη που να τα δένει. Είναι το ίδιο όταν το
+ * είδος είναι ίδιο (ή γενικό), το ποσό ίδιο στο λεπτό και η ημερομηνία της
+ * εγγραφής μέσα στην περίοδο του χαρτιού ή ως δύο μήνες από αυτήν ή από την
+ * ημερομηνία του χαρτιού. Εγγραφή χωρίς ποσό (ή με μηδέν, «δεν διαβάστηκε»)
+ * ταιριάζει μόνο με ΙΔΙΟ είδος και ΙΔΙΑ μέρα.
+ *
+ * Επιστρέφει την ΑΠΟΣΤΑΣΗ σε μέρες (0: ίδια μέρα ή μέσα στην περίοδο) ή null
+ * όταν δεν ταιριάζουν. Μικρότερη απόσταση, καλύτερο ζευγάρι.
  */
-export function paperMatches(file: PaperInput, rec: PaperInput): boolean {
-  if (file.source !== 'document' && file.source !== 'expense') return false;
-  if (file.value == null || rec.value == null || !(file.value > 0) || Math.abs(file.value - rec.value) >= 0.005) return false;
-  const a = file.kind || '', b = rec.kind || '';
-  if (a !== b && !GENERIC.has(a) && !GENERIC.has(b)) return false;
+export function paperDistance(file: PaperInput, rec: PaperInput): number | null {
+  if (file.source !== 'document' && file.source !== 'expense') return null;
   const at = day(rec.date);
-  if (at == null) return false;
-  const p = periodOf(file.raw);
-  if (p.from != null && p.to != null && at >= p.from && at <= p.to + NEAR_DAYS) return true;
-  const d = day(file.date);
-  return d != null && Math.abs(at - d) <= NEAR_DAYS;
+  if (at == null) return null;
+  const a = file.kind || '', b = rec.kind || '';
+  const r = rawOf(file.raw);
+  const dates = [day(file.date), day(r.doc_date)].filter((d): d is number => d != null);
+  if (rec.value == null || !(rec.value > 0)) {
+    return a === b && a !== '' && !GENERIC.has(a) && dates.includes(at) ? 0 : null;
+  }
+  if (file.value == null || !(file.value > 0) || Math.abs(file.value - rec.value) >= 0.005) return null;
+  if (!sameKind(a, b)) return null;
+  const gaps: number[] = dates.map(d => Math.abs(at - d));
+  const from = day(r.period_from), to = day(r.period_to);
+  if (from != null && to != null) gaps.push(at >= from && at <= to ? 0 : at > to ? at - to : from - at);
+  const best = gaps.length ? Math.min(...gaps) : Infinity;
+  return best <= NEAR_DAYS ? best : null;
 }
 
 /**
  * Χωρίζει αρχεία και εγγραφές χωρίς χαρτί, κρατώντας τη σειρά. Μια εγγραφή που
- * το χαρτί της ήδη ανέβηκε (`paperMatches`) δεν είναι «Λείπει το χαρτί»· κάθε
- * χαρτί καλύπτει ΜΙΑ εγγραφή, ώστε δύο ίδιοι λογαριασμοί να μη σβήνουν μαζί.
+ * το χαρτί της ήδη ανέβηκε δεν είναι «Λείπει το χαρτί».
+ *
+ * ΤΟ ΚΟΝΤΙΝΟΤΕΡΟ ΖΕΥΓΑΡΙ ΠΡΩΤΑ, ΟΧΙ ΤΟ ΠΡΩΤΟ. Με πέντε ίσες δόσεις ΕΝΦΙΑ, το
+ * χαρτί της 30/6 «ταιριάζει» και με την 30/4· η πρώτη που έβρισκε η λίστα
+ * έσβηνε τη λάθος δόση. Τώρα: όλα τα ζευγάρια, ταξινομημένα κατά απόσταση,
+ * και κάθε χαρτί και κάθε εγγραφή χρησιμοποιείται μία φορά.
  */
 export function splitPaper<T extends PaperInput>(xs: readonly T[]): { files: T[]; missing: T[] } {
   const files: T[] = []; const rest: T[] = [];
   for (const x of xs) (hasPaper(x) ? files : rest).push(x);
-  const used = new Set<T>();
-  const missing = rest.filter(r => {
-    const f = files.find(x => !used.has(x) && paperMatches(x, r));
-    if (f) used.add(f);
-    return !f;
-  });
-  return { files, missing };
+  const pairs: { f: number; r: number; d: number }[] = [];
+  rest.forEach((rec, r) => files.forEach((file, f) => {
+    const d = paperDistance(file, rec);
+    if (d != null) pairs.push({ f, r, d });
+  }));
+  pairs.sort((x, y) => x.d - y.d || x.r - y.r || x.f - y.f);
+  const usedF = new Set<number>(); const covered = new Set<number>();
+  for (const p of pairs) {
+    if (usedF.has(p.f) || covered.has(p.r)) continue;
+    usedF.add(p.f); covered.add(p.r);
+  }
+  return { files, missing: rest.filter((_, r) => !covered.has(r)) };
+}
+
+/**
+ * «ΑΝΕΒΑΣΜΑ» ΣΕ ΕΓΓΡΑΦΗ: ΤΟ ΧΑΡΤΙ ΛΕΕΙ ΤΗΝ ΑΛΗΘΕΙΑ. Ποσό και ημερομηνία που
+ * διαβάστηκαν μένουν ως έχουν· της εγγραφής μπαίνουν ΜΟΝΟ όπου η ανάγνωση δεν
+ * βρήκε τίποτα (το μηδέν είναι «δεν διαβάστηκε»). Αν το χαρτί λέει άλλο ποσό,
+ * δεν ταιριάζει (`paperDistance`) και η εγγραφή μένει στο «Λείπει το χαρτί».
+ */
+export function fillFromRecord(scan: { amount?: number | null; doc_date?: string | null }, rec: { value: number | null; date: string | null }): { amount: number | null; doc_date: string | null } {
+  return {
+    amount: scan.amount != null && scan.amount > 0 ? scan.amount : rec.value,
+    doc_date: scan.doc_date || rec.date,
+  };
 }

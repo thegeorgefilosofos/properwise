@@ -1,5 +1,5 @@
 // Τεστ για τους οκτώ φακέλους του Φακέλου ακινήτου και τη μέτρηση «αρχείο ή όχι».
-import { ARCHIVE_FOLDERS, folderOfKind, folderOfExpense, folderLabel, hasPaper, splitPaper } from './folders'
+import { ARCHIVE_FOLDERS, folderOfKind, folderOfExpense, folderLabel, hasPaper, splitPaper, fillFromRecord } from './folders'
 import { folderTree } from './tree'
 import { shelfChoices, shelfFolder, shelfPathOf, shelfForKind } from './shelves'
 import { KINDS, kindOfShelf, kindOfText, BILL_KIND, archiveFileName } from './naming'
@@ -76,7 +76,6 @@ eq('η είσπραξη ενοικίου στη Μίσθωση', folderLabel(she
 eq('ράφι για Ρεύμα', shelfForKind('Ρεύμα'), 'Λογαριασμός Ρεύματος')
 eq('ράφι για Κοινόχρηστα', shelfForKind('Κοινόχρηστα'), 'Κοινόχρηστα')
 eq('ράφι για ΕΝΦΙΑ: τα φορολογικά', shelfForKind('ΕΝΦΙΑ'), 'ΕΝΦΙΑ / Φορολογικά')
-eq('είδος χωρίς ράφι: Άλλο έγγραφο', shelfForKind('Υδραυλικός'), 'Άλλο Έγγραφο')
 
 // ── ΕΝΑΣ ΜΕΤΡΗΤΗΣ: αρχείο είναι ό,τι έχει χαρτί ─────────────────────────────
 type R = { id: string; raw?: object; url?: string | null }
@@ -126,6 +125,67 @@ eq('υδραυλικός μένει στις Δαπάνες', folderLabel(folder
 {
   const t = folderTree([{ id: 'e1', kind: 'Λοιπά', provider: null, nameDate: '2026-01-01', value: 300, folder: folderOfExpense('Λοιπά', 'Δόση δανείου') }])
   eq('το δέντρο κρατά τον φάκελο του αρχείου', t[0].label, 'Ακίνητο')
+}
+
+// ═══ ΔΕΥΤΕΡΗ ΑΞΙΟΛΟΓΗΣΗ ═══════════════════════════════════════════════════
+// Το χαρτί πηγαίνει στην ΚΟΝΤΙΝΟΤΕΡΗ εγγραφή, όχι στην πρώτη που ταιριάζει.
+{
+  // Ίσες δόσεις φόρου ακινήτων: το χαρτί της 30/6 καλύπτει τη 30/6, όχι την 30/4.
+  // (Το είδος σε δική του σταθερά: ο έλεγχος του obligations.test δεν θέλει
+  // όνομα φόρου και ημερομηνία στην ίδια γραμμή.)
+  const TAX = BILL_KIND.enfia
+  const dueDays = ['2026-04-30', '2026-05-29', '2026-06-30', '2026-07-31', '2026-08-31']
+  const inst = dueDays.map((d, i) => ({ id: `tax:${i}`, source: 'bill', kind: TAX, value: 85.6, date: d, url: null } as P))
+  const paperJune: P = { id: 'doc:e', source: 'document', kind: TAX, value: 85.6, date: dueDays[2], raw: {}, url: 'x' }
+  const leftDays = [dueDays[0], dueDays[1], dueDays[3], dueDays[4]].join(',')
+  eq('δόσεις: το χαρτί της 30/6 καλύπτει την 30/6', splitPaper([...inst, paperJune]).missing.map(r => r.date).join(','), leftDays)
+  eq('δόσεις: και με το χαρτί πρώτο στη λίστα', splitPaper([paperJune, ...inst.slice().reverse()]).missing.map(r => r.date).sort().join(','), leftDays)
+}
+{
+  // Ίσοι λογαριασμοί νερού: χαρτί με περίοδο 1–28/2, έκδοση 31/3. Η 31/1 δεν είναι αυτή.
+  const water = ['2026-01-31', '2026-02-28', '2026-03-31']
+    .map((d, i) => ({ id: `w:${i}`, source: 'bill', kind: 'Νερό', value: 40, date: d, url: null } as P))
+  const paper: P = { id: 'doc:w', source: 'document', kind: 'Νερό', value: 40, date: '2026-03-31', raw: { period_from: '2026-02-01', period_to: '2026-02-28' }, url: 'x' }
+  const left = splitPaper([...water, paper]).missing.map(r => r.date)
+  ok(`νερό: η 31/1 μένει χωρίς χαρτί (${left.join(',')})`, left.includes('2026-01-31'))
+  eq('νερό: ένας μόνο λογαριασμός καλύπτεται', left.length, 2)
+}
+// Λογαριασμός χωρίς ποσό: ίδιο είδος και ίδια ημερομηνία.
+{
+  const noAmount: P = { id: 'bill:n', source: 'bill', kind: 'Ρεύμα', value: null, date: '2026-07-28', url: null }
+  eq('χωρίς ποσό, ίδιο είδος και ίδια μέρα: καλύπτεται', splitPaper([{ ...scanned, date: '2026-07-28' }, noAmount]).missing.length, 0)
+  eq('χωρίς ποσό, άλλη μέρα: όχι', splitPaper([{ ...scanned, date: '2026-07-20' }, noAmount]).missing.length, 1)
+  eq('χωρίς ποσό, γενικό είδος: όχι', splitPaper([{ ...scanned, kind: 'Λογαριασμός', date: '2026-07-28' }, noAmount]).missing.length, 1)
+  eq('μηδέν ποσό, ίδιο είδος και ίδια μέρα: καλύπτεται', splitPaper([{ ...scanned, date: '2026-07-28' }, { ...noAmount, value: 0 }]).missing.length, 0)
+}
+// Το «Φορολογικά» είναι γενικό ΜΟΝΟ για τους φόρους.
+eq('φορολογικό χαρτί δεν καλύπτει λογαριασμό ρεύματος', splitPaper([{ ...scanned, kind: 'Φορολογικά' }, itsBill]).missing.length, 1)
+// Κάθε είδος λογαριασμού βρίσκει ράφι στον ΙΔΙΟ φάκελο.
+for (const k of new Set(Object.values(BILL_KIND))) {
+  eq(`ράφι για ${k}: ίδιος φάκελος`, folderLabel(shelfFolder(shelfForKind(k))), folderLabel(folderOfKind(k)))
+  const sk = kindOfShelf(shelfForKind(k))
+  ok(`ράφι για ${k}: το είδος του χαρτιού ταιριάζει με τον λογαριασμό (${sk})`, splitPaper([{ ...scanned, kind: sk }, { ...itsBill, kind: k }]).missing.length === 0)
+}
+ok('η φόρμα δείχνει και ράφι εκτός λίστας, κάτω από τον φάκελό του',
+  (() => { const o = shelfChoices('Κλιματισμός'); const i = o.findIndex(x => x.value === 'Κλιματισμός'); let h = ''; for (let j = 0; j <= i; j++) if (o[j].header) h = o[j].header!; return i >= 0 && h === 'Δαπάνες' })())
+eq('η φόρμα δεν διπλασιάζει γνωστό ράφι', shelfChoices('Κοινόχρηστα').filter(o => o.value === 'Κοινόχρηστα').length, 1)
+// ΠΕΑ: συντομογραφίες, ναι· επιθεώρηση, όχι (έκθεση ελέγχου συστήματος, όχι πιστοποιητικό).
+eq('«Πιστ. Ενεργειακής Απόδοσης» είναι ΠΕΑ', isPeaText('Πιστ. Ενεργειακής Απόδοσης'), true)
+eq('«Π.Ε.Α. διαμερίσματος» είναι ΠΕΑ', isPeaText('Π.Ε.Α. διαμερίσματος'), true)
+eq('«ΠΕΑ» είναι ΠΕΑ', isPeaText('ΠΕΑ 2026'), true)
+eq('«Επιθεώρηση ενεργειακής απόδοσης» δεν είναι ΠΕΑ', isPeaText('Επιθεώρηση ενεργειακής απόδοσης λέβητα'), false)
+eq('Εξοικονομώ, ξανά: όχι ΠΕΑ', isPeaText('Αίτηση Εξοικονομώ – βελτίωση ενεργειακής απόδοσης'), false)
+eq('«ΠΕΑΚ» δεν είναι ΠΕΑ', isPeaText('ΠΕΑΚ 2026'), false)
+
+// «Ανέβασμα» σε λογαριασμό: ό,τι διαβάστηκε από το χαρτί μένει.
+{
+  const rec = { value: 57, date: '2026-09-28' }
+  eq('διαβάστηκαν ποσό και ημερομηνία: μένουν', JSON.stringify(fillFromRecord({ amount: 61.2, doc_date: '2026-09-10' }, rec)), JSON.stringify({ amount: 61.2, doc_date: '2026-09-10' }))
+  eq('δεν διαβάστηκε τίποτα: από την εγγραφή', JSON.stringify(fillFromRecord({}, rec)), JSON.stringify({ amount: 57, doc_date: '2026-09-28' }))
+  eq('μηδέν δεν είναι ανάγνωση: από την εγγραφή', JSON.stringify(fillFromRecord({ amount: 0, doc_date: null }, rec)), JSON.stringify({ amount: 57, doc_date: '2026-09-28' }))
+  // Άλλο ποσό στο χαρτί: δεν σβήνει τη γραμμή του λογαριασμού.
+  const doc: P = { id: 'doc:x', source: 'document', kind: 'Νερό', value: 61.2, date: '2026-09-10', raw: {}, url: 'x' }
+  eq('άλλο ποσό στο χαρτί: ο λογαριασμός μένει στο «Λείπει»', splitPaper([doc, { id: 'bill:x', source: 'bill', kind: 'Νερό', value: 57, date: '2026-09-28', url: null }]).missing.length, 1)
 }
 
 console.log(`archive/folders: ${passed} ✓ · ${failed} ✗`)

@@ -215,7 +215,7 @@ export const ARCHIVE_EN = {
   missingPaper: 'Paper missing',
   missingAria: (n: number) => `Paper missing, ${n} ${n === 1 ? 'record' : 'records'}`,
   upload: 'Upload',
-  uploadPaperFor: (name: string) => `Upload: ${name}`,
+  uploadPaperFor: (name: string, date: string | null) => `Upload: ${name}${date ? `, ${date}` : ''}`,
   files: 'Files',
   folderPath: 'Folder path',
   afmLabel: 'AFM',

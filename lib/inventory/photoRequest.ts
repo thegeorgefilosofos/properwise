@@ -6,17 +6,23 @@
 // εκεί· ζητά από την καρτέλα να ανοίξει ΤΟ ΙΔΙΟ αντικείμενο. Η ζήτηση ζει στη
 // μνήμη της σελίδας (καμία βάση, κανένα URL) και διαβάζεται μία φορά.
 // ═══════════════════════════════════════════════════════════════════════════
-let pending: { propertyId: string; itemId: string } | null = null;
+/** Πόσο ζει μια ζήτηση: όσο χρειάζεται η αλλαγή καρτέλας, όχι μισή ώρα. */
+const TTL_MS = 30_000;
+let pending: { propertyId: string; itemId: string; at: number } | null = null;
 
-/** Ζητά από την καρτέλα του εξοπλισμού να ανοίξει το αντικείμενο. */
-export function askForPhoto(propertyId: string, itemId: string): void {
-  pending = { propertyId, itemId };
+/** Ζητά από την καρτέλα του εξοπλισμού να ανοίξει το αντικείμενο (η νέα ζήτηση αντικαθιστά την παλιά). */
+export function askForPhoto(propertyId: string, itemId: string, now: number = Date.now()): void {
+  pending = { propertyId, itemId, at: now };
 }
 
-/** Το αντικείμενο που ζητήθηκε για αυτό το ακίνητο, μία φορά· αλλιώς null. */
-export function takePhotoRequest(propertyId: string): string | null {
-  if (!pending || pending.propertyId !== propertyId) return null;
-  const { itemId } = pending;
+/**
+ * Το αντικείμενο που ζητήθηκε για αυτό το ακίνητο, μία φορά· αλλιώς null. Κάθε
+ * ανάγνωση σβήνει τη ζήτηση: αν η καρτέλα άνοιξε σε άλλο ακίνητο ή πέρασαν 30
+ * δευτερόλεπτα, η ζήτηση δεν περιμένει την επόμενη επίσκεψη.
+ */
+export function takePhotoRequest(propertyId: string, now: number = Date.now()): string | null {
+  const req = pending;
   pending = null;
-  return itemId;
+  if (!req || req.propertyId !== propertyId || now - req.at >= TTL_MS) return null;
+  return req.itemId;
 }

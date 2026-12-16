@@ -26,6 +26,7 @@ import { PHOTOS, descendSingles, ascendSingles, type TreeInput, type TreeNode } 
 import { ARCHIVE_FOLDERS, type ArchiveFolder } from '@/lib/archive/folders';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { useArchiveShow } from './useArchiveShow';
+import { Segs } from './MonthGroups';
 import type { ArchiveEn } from '@/lib/i18n/en/app/archive';
 
 /** Ό,τι χρειάζεται η θέα από ένα αρχείο. Δομικός τύπος: το Item του Αρχείου ταιριάζει. */
@@ -119,7 +120,7 @@ function Breakable({ name }: { name: string }) {
 
 const extOfFile = (f: BrowserFile) => (f.fileName.match(/\.([a-z0-9]{2,5})$/i)?.[1] || '').toLowerCase();
 const files = (n: number, AR?: ArchiveEn | null) => (AR ? AR.filesCount(fn(n), n === 1) : `${fn(n)} ${n === 1 ? 'αρχείο' : 'αρχεία'}`);
-const subtitle = (n: TreeNode<BrowserFile>, AR?: ArchiveEn | null) => [files(n.count, AR), n.total ? fe(n.total) : null].filter(Boolean).join(' · ');
+const subtitle = (n: TreeNode<BrowserFile>, AR?: ArchiveEn | null) => <Segs parts={[files(n.count, AR), n.total ? fe(n.total) : null]}/>;
 
 // ── Η διαδρομή: κλειδιά των επιλεγμένων κόμβων ────────────────────────────
 type Path = string[];
@@ -496,7 +497,7 @@ function FilesPhone({ nodes, focused, rootLabel, onOpen }: Inner) {
                         {f.isImage && f.url ? <RuntimeImg src={f.url} alt="" className="fb-preview-img"/> : <FileIcon ext={extOfFile(f)} size={30}/>}
                       </span>
                       <span className="fb-phone-tile-name"><Breakable name={f.fileName}/></span>
-                      <span className="fb-phone-meta">{[f.value != null ? fe(f.value) : null, f.date ? fd(f.date) : null].filter(Boolean).join(' · ')}</span>
+                      <span className="fb-phone-meta"><Segs parts={[f.value != null ? fe(f.value) : null, f.date ? fd(f.date) : null]}/></span>
                     </button>
                   </li>
                 ))}
@@ -509,7 +510,7 @@ function FilesPhone({ nodes, focused, rootLabel, onOpen }: Inner) {
                       <FileIcon ext={extOfFile(f)} size={22}/>
                       <span className="fb-phone-text">
                         <span className="fb-phone-name fb-wrap"><Breakable name={f.fileName}/></span>
-                        <span className="fb-phone-meta">{[f.value != null ? fe(f.value) : null, f.date ? fd(f.date) : null].filter(Boolean).join(' · ')}</span>
+                        <span className="fb-phone-meta"><Segs parts={[f.value != null ? fe(f.value) : null, f.date ? fd(f.date) : null]}/></span>
                       </span>
                     </button>
                   </li>

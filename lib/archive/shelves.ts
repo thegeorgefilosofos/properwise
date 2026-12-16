@@ -17,19 +17,31 @@ export const shelfFolder = (shelf: string): ArchiveFolder => folderOfKind(kindOf
 /** «Λογαριασμοί › Ρεύμα»: το ράφι με τον φάκελό του. */
 export const shelfPathOf = (shelf: string): string => `${folderLabel(shelfFolder(shelf))} › ${shelfLabel(shelf)}`;
 
-/** Τα ράφια ομαδοποιημένα στους οκτώ φακέλους, για τη φόρμα σάρωσης και τη διόρθωση. */
-export function shelfChoices(): Choice[] {
+/**
+ * Τα ράφια ομαδοποιημένα στους οκτώ φακέλους, για τη φόρμα σάρωσης και τη
+ * διόρθωση. `current`: η τιμή που έχει ήδη το χαρτί, όταν δεν είναι ένα από τα
+ * 17 ράφια (χαρτί λογαριασμού με κατηγορία το είδος του, `shelfForKind`):
+ * μπαίνει κάτω από τον φάκελό της, ώστε η λίστα να τη δείχνει.
+ */
+export function shelfChoices(current?: string | null): Choice[] {
+  const extra = current && !(ARCHIVE_CATEGORIES as readonly string[]).includes(current) ? current : null;
   const out: Choice[] = [];
   for (const f of ARCHIVE_FOLDERS) {
-    const shelves = ARCHIVE_CATEGORIES.filter(c => shelfFolder(c) === f.key);
+    const shelves: string[] = ARCHIVE_CATEGORIES.filter(c => shelfFolder(c) === f.key);
+    if (extra && shelfFolder(extra) === f.key) shelves.push(extra);
     shelves.forEach((c, i) => out.push({ value: c, label: shelfLabel(c), ...(i === 0 ? { header: f.label } : {}) }));
   }
   return out;
 }
 
-/** Το ράφι για το χαρτί ενός είδους («Ρεύμα» → «Λογαριασμός Ρεύματος»)· αλλιώς «Άλλο Έγγραφο». */
+/**
+ * Το ράφι για το χαρτί ενός είδους («Ρεύμα» → «Λογαριασμός Ρεύματος»). Οι φόροι
+ * χωρίς δικό τους ράφι πάνε στα φορολογικά. Ό,τι άλλο δεν έχει ράφι
+ * (Κλιματισμός, Συνδρομές, Λοιπά) κρατά ως κατηγορία το ΙΔΙΟ το είδος: το
+ * «Άλλο Έγγραφο» θα το έστελνε στο Ακίνητο, μακριά από τον λογαριασμό του.
+ */
 export function shelfForKind(kind: string): string {
   return ARCHIVE_CATEGORIES.find(c => kindOfShelf(c) === kind)
     ?? ARCHIVE_CATEGORIES.find(c => folderOfKind(kindOfShelf(c)) === 'taxes' && folderOfKind(kind) === 'taxes')
-    ?? 'Άλλο Έγγραφο';
+    ?? (kindOfShelf(kind) === kind ? kind : 'Άλλο Έγγραφο');
 }

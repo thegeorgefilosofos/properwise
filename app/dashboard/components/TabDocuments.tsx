@@ -32,9 +32,9 @@ import * as documents from '@/lib/data/documents';
 // lib/billing (δοκιμασμένα). Ό,τι φαίνεται εδώ είναι μόνο οθόνη.
 import { ARCHIVE_CATEGORIES, validateDoc, DOC_FIELD_LABELS, DOC_TYPE_LABELS, docForm, fieldOptions, fieldValue, kindOf, planDocSave, renamePatch, amountFromInput, type ScannedDoc } from '@/lib/billing/documents';
 // Οι οκτώ φάκελοι και τα ράφια κάτω από αυτούς: ίδια λίστα με τη σάρωση και το δέντρο.
-import { folderLabel, folderOfKind, folderOfExpense, splitPaper, type ArchiveFolder } from '@/lib/archive/folders';
+import { folderLabel, folderOfKind, folderOfExpense, splitPaper, fillFromRecord, type ArchiveFolder } from '@/lib/archive/folders';
 import { shelfChoices, shelfPathOf, shelfForKind } from '@/lib/archive/shelves';
-import { MonthGroups, type MissingEntry } from './archive/MonthGroups';
+import { MonthGroups, Segs, type MissingEntry } from './archive/MonthGroups';
 import { askForPhoto } from '@/lib/inventory/photoRequest';
 import { formatNavHash } from '@/lib/nav/history';
 import {
@@ -231,9 +231,10 @@ interface Draft {
 }
 /**
  * Η εγγραφή που περιμένει το χαρτί της. ΔΕΝ ΥΠΑΡΧΕΙ ΣΤΗΛΗ ΠΟΥ ΝΑ ΤΑ ΔΕΝΕΙ (και
- * δεν προστίθεται): το χαρτί γράφεται στο Αρχείο με το είδος, το ποσό και την
- * ημερομηνία της εγγραφής, οπότε ο κανόνας ταιριάσματος (folders.ts
- * `paperMatches`) σβήνει τη γραμμή «Λείπει το χαρτί». Δεύτερος λογαριασμός δεν
+ * δεν προστίθεται): το χαρτί γράφεται στο Αρχείο στο ράφι του είδους της
+ * εγγραφής, με ό,τι διάβασε η σάρωση και τα κενά της από την εγγραφή. Ο κανόνας
+ * ταιριάσματος (folders.ts `paperDistance`) σβήνει τότε τη γραμμή «Λείπει το
+ * χαρτί»· αν το χαρτί λέει άλλο ποσό, η γραμμή μένει. Δεύτερος λογαριασμός δεν
  * γράφεται: η καταχώρηση θα έφτιαχνε διπλότυπο αυτού που ήδη υπάρχει.
  */
 interface PaperTarget { kind: string; value: number | null; date: string | null }
@@ -641,9 +642,9 @@ export default function TabDocuments({
     const input = plan
       ? archiveInputFrom({ ...plan, category: d.category }, d.file, propertyId, userId, plan.title || d.doc?.provider)
       : { file: d.file, propertyId, userId, kind: d.kind, category: d.category, title: (d.photoTitle || '').trim() || d.file.name };
-    // Το χαρτί μιας εγγραφής κρατά το ποσό και την ημερομηνία της: έτσι τη βρίσκει.
+    // Ό,τι διαβάστηκε από το χαρτί μένει· τα κενά από την εγγραφή (folders.ts `fillFromRecord`).
     const t = d.target;
-    const r = await archiveScannedFile(t ? { ...input, kind: 'document', amount: t.value ?? input.amount, doc_date: t.date ?? input.doc_date } : input)
+    const r = await archiveScannedFile(t ? { ...input, kind: 'document', ...fillFromRecord(input, t) } : input)
       .catch(() => ({ ok: false as const }));
     patch(d.id, r.ok
       ? { status: 'saved', saved: [navLabel('documents')], open: false, ask: undefined, duplicate: undefined }
@@ -864,7 +865,7 @@ export default function TabDocuments({
   // πεδίο της φωτογραφίας· ο λογαριασμός διαλέγει αρχείο που μπαίνει στο Αρχείο
   // με το είδος, το ποσό και την ημερομηνία του (PaperTarget).
   const uploadFor = (id: string) => {
-    const it = items.find(x => x.id === id); if (!it) return;
+    const it = items.find(x => x.id === id); if (!it || busy) return;
     if (it.source === 'inventory') {
       askForPhoto(propertyId, id.replace(/^inv:/, ''));
       window.location.hash = formatNavHash({ tab: 'inventory', propertyId });
@@ -1118,7 +1119,7 @@ export default function TabDocuments({
           hint={AR ? AR.fromEveryBillReceipt : 'Από κάθε χαρτί διαβάζονται πάροχος, ΑΦΜ, ποσό και ημερομηνία· μπαίνει μόνο του στον φάκελό του.'}
           action={showUpload ? undefined : <Btn variant="primary" onClick={() => setShowUpload(true)}>{AR ? AR.addYourFirstFile : 'Καταχώρηση πρώτου αρχείου'}</Btn>}/>
       ) : (
-        <FileList items={visible} groups={arrange === 'month' ? groups : undefined} missing={missing} onUploadFor={uploadFor}
+        <FileList items={visible} groups={arrange === 'month' ? groups : undefined} missing={missing} onUploadFor={uploadFor} busy={busy}
           tree={arrange === 'folder' ? tree : undefined} openAll={filtering} a={fileActions(arrange === 'month')}
           onUpload={() => setShowUpload(true)}
           empty={<EmptyState icon={<SearchX size={20}/>}
@@ -1164,7 +1165,7 @@ export default function TabDocuments({
             : <RuntimeImg src={lightbox.url} alt={lightbox.title} onClick={e => e.stopPropagation()} style={{ maxWidth: '92%', maxHeight: '82%', objectFit: 'contain', borderRadius: T.radius.inner }}/>}
           <div style={{ color: 'var(--on-media)', fontSize: 12, fontFamily: T.font.sans, textAlign: 'center' }} onClick={e => e.stopPropagation()}>
             <div style={{ fontWeight: 700 }}>{shownName(lightbox)}</div>
-            <div style={{ opacity: 0.7, marginTop: 2 }}>{[lightbox.title !== shownName(lightbox) ? lightbox.title : null, lightbox.provider, lightbox.date ? fd(lightbox.date) : null].filter(Boolean).join(' · ')}</div>
+            <div style={{ opacity: 0.7, marginTop: 2 }}><Segs parts={[lightbox.title !== shownName(lightbox) ? lightbox.title : null, lightbox.provider, lightbox.date ? fd(lightbox.date) : null]}/></div>
             {/* Ήταν padding 7/14, δηλαδή ~29px ύψος: κάτω από τον στόχο αφής. Με
                 T.h.sm γίνεται 32 στο ποντίκι και 40 στο δάχτυλο, χωρίς άλλη αλλαγή. */}
             <a href={lightbox.url} target="_blank" rel="noopener noreferrer" style={LB_LINK}><IconDownload size={13}/>{AR ? AR.openInANew : 'Άνοιγμα σε νέα καρτέλα'}</a>
@@ -1206,7 +1207,7 @@ const canPreview = (i: Item) => !!i.url && (i.isImage || isPdfItem(i));
 // που είναι καθαρή λογική με τεστ — πριν, η ομαδοποίηση ανά μήνα ήταν γραμμένη
 // και εδώ, με δικό της τρόπο ονομασίας. Δύο υλοποιήσεις του ίδιου πράγματος
 // σημαίνει ότι μια διόρθωση σε μία δεν φτάνει ποτέ στην άλλη.
-function FileList({ items, groups, missing = [], onUploadFor, tree, openAll = false, empty, a, onUpload }: { items: Item[]; groups?: TimeGroup<Item>[]; missing?: readonly MissingEntry[]; onUploadFor?: (id: string) => void; tree?: TreeNode<Item & { periodLabel: string | null }>[]; openAll?: boolean; empty: React.ReactNode; a: FileActions; onUpload?: () => void }) {
+function FileList({ items, groups, missing = [], onUploadFor, busy = false, tree, openAll = false, empty, a, onUpload }: { items: Item[]; groups?: TimeGroup<Item>[]; missing?: readonly MissingEntry[]; onUploadFor?: (id: string) => void; busy?: boolean; tree?: TreeNode<Item & { periodLabel: string | null }>[]; openAll?: boolean; empty: React.ReactNode; a: FileActions; onUpload?: () => void }) {
   const AR = useAppEn('archive');
   if (items.length === 0 && !(groups && missing.length)) return <div className="card">{empty}</div>;
   if (tree) {
@@ -1218,7 +1219,7 @@ function FileList({ items, groups, missing = [], onUploadFor, tree, openAll = fa
     return <FolderBrowser nodes={tree} focused={openAll} rootLabel={AR ? AR.foldersTitle : 'Φάκελοι'} onOpen={open} onUpload={onUpload ?? (() => {})}/>;
   }
   if (groups) {
-    return <MonthGroups groups={groups} missing={missing} onUpload={onUploadFor ?? (() => {})}
+    return <MonthGroups groups={groups} missing={missing} onUpload={onUploadFor ?? (() => {})} busy={busy}
       renderFiles={its => <FileInner items={its} a={a}/>}/>;
   }
   return <div className="card"><FileInner items={items} a={a}/></div>;
@@ -1349,7 +1350,8 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
           {a.showFolder && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontWeight: 600 }}>{show(folderLabel(i.folder))}</span>}
         </div>
         <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>
-          {[compact && i.value != null ? fe(i.value) : null, i.date ? fd(i.date) : null, i.sizeBytes ? fmtBytes(i.sizeBytes) : null, i.note, i.originalName ? (AR ? AR.original2(i.originalName) : `Αρχικό: ${i.originalName}`) : null].filter(Boolean).join(' · ')}
+          {/* Η τελεία κολλά στο επόμενο κομμάτι: στα 320 δεν αρχίζει γραμμή με «· 176 KB» μισό. */}
+          <Segs parts={[compact && i.value != null ? fe(i.value) : null, i.date ? fd(i.date) : null, i.sizeBytes ? fmtBytes(i.sizeBytes) : null, ...(i.note ? i.note.split(' · ') : []), i.originalName ? (AR ? AR.original2(i.originalName) : `Αρχικό: ${i.originalName}`) : null]}/>
         </div>
       </div>
       {i.value != null && !compact && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fe(i.value)}</span>}
@@ -1606,7 +1608,7 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
             )}
             <div style={g2x}>
               <CustomSelect label={AR ? AR.categoryFolder : 'Κατηγορία (φάκελος)'} value={d.category} onChange={c => onPatch({ category: c })}
-                options={choices(shelfChoices())}/>
+                options={choices(shelfChoices(d.category))}/>
               <TextInput label={AR ? AR.title : 'Τίτλος'} value={doc.title || ''} onChange={t => onPatchDoc({ title: t })} placeholder={AR ? AR.shortDescription : 'Σύντομη περιγραφή'}/>
             </div>
             <div style={g2x}>
@@ -1652,7 +1654,7 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
           </>) : (
             // Χωρίς ανάγνωση μένει μία επιλογή: σε ποιο ράφι του Φακέλου μπαίνει.
             <CustomSelect label={AR ? AR.categoryFolder : 'Κατηγορία (φάκελος)'} value={d.category} onChange={c => onPatch({ category: c })}
-              options={choices(shelfChoices())}/>
+              options={choices(shelfChoices(d.category))}/>
           )}
         </div>
       )}
@@ -1698,7 +1700,9 @@ function FixModal({ items, onCancel, onSave }: { items: Item[]; onCancel: () => 
   const AR = useAppEn('archive');
   const choices = useArchiveChoices();
   const one = items.length === 1 ? items[0].raw : null;
-  const [cat, setCat] = useState<string>(one?.category && (ARCHIVE_CATEGORIES as readonly string[]).includes(one.category) ? one.category : ARCHIVE_CATEGORIES[0]);
+  // Και το ράφι-είδος ενός χαρτιού λογαριασμού («Κλιματισμός», shelves.ts `shelfForKind`):
+  // η διόρθωση δεν το μετακινεί σιωπηλά στο πρώτο ράφι της λίστας.
+  const [cat, setCat] = useState<string>(one?.category && ((ARCHIVE_CATEGORIES as readonly string[]).includes(one.category) || kindOfShelf(one.category) === one.category) ? one.category : ARCHIVE_CATEGORIES[0]);
   const [supplier, setSupplier] = useState(one?.supplier || '');
   const [afm, setAfm] = useState(one?.provider_afm || '');
   const [amount, setAmount] = useState(one?.amount != null ? String(numOrNull(one.amount) ?? '') : '');
@@ -1738,7 +1742,7 @@ function FixModal({ items, onCancel, onSave }: { items: Item[]; onCancel: () => 
       </>}>
       {/* Χωρίς δικό μας flex wrapper: το Modal βάζει ήδη τα παιδιά σε στήλη με κενό. */}
       <CustomSelect label={AR ? AR.category : 'Κατηγορία'} value={cat} onChange={setCat}
-        options={choices(shelfChoices())}/>
+        options={choices(shelfChoices(cat))}/>
       {one && (<>
         <div style={g2x}>
           <TextInput label={AR ? AR.providerOrIssuer : 'Πάροχος ή εκδότης'} value={supplier} onChange={setSupplier} placeholder={AR ? AR.asWrittenOnThe2 : 'Όπως γράφεται στο παραστατικό'}/>
