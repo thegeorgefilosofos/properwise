@@ -1,8 +1,9 @@
 // Τεστ για τους οκτώ φακέλους του Φακέλου ακινήτου και τη μέτρηση «αρχείο ή όχι».
-import { ARCHIVE_FOLDERS, folderOfKind, folderOfExpense, folderLabel, hasPaper, splitPaper, fillFromRecord } from './folders'
+import { ARCHIVE_FOLDERS, folderOfKind, folderOfExpense, folderLabel, hasPaper, splitPaper, fillFromRecord, amountMismatch, mismatchText } from './folders'
 import { folderTree } from './tree'
 import { shelfChoices, shelfFolder, shelfPathOf, shelfForKind } from './shelves'
-import { KINDS, kindOfShelf, kindOfText, BILL_KIND, archiveFileName } from './naming'
+import { KINDS, kindOfShelf, kindOfText, kindOfExpense, BILL_KIND, archiveFileName } from './naming'
+import { CATEGORIES as EXPENSE_CATEGORIES } from '../expenses/taxonomy'
 import { ARCHIVE_CATEGORIES } from '../billing/documents'
 import { isPeaText } from '../property/pea'
 import { EXPENSE_MAP } from '../billing/parse'
@@ -187,6 +188,47 @@ eq('«ΠΕΑΚ» δεν είναι ΠΕΑ', isPeaText('ΠΕΑΚ 2026'), false)
   const doc: P = { id: 'doc:x', source: 'document', kind: 'Νερό', value: 61.2, date: '2026-09-10', raw: {}, url: 'x' }
   eq('άλλο ποσό στο χαρτί: ο λογαριασμός μένει στο «Λείπει»', splitPaper([doc, { id: 'bill:x', source: 'bill', kind: 'Νερό', value: 57, date: '2026-09-28', url: null }]).missing.length, 1)
 }
+
+// ═══ ΤΡΙΤΗ ΑΞΙΟΛΟΓΗΣΗ ═════════════════════════════════════════════════════
+// Κάθε κατηγορία δαπάνης της οθόνης Δαπάνες (lib/expenses/taxonomy.ts), με
+// ετικέτα ΚΑΙ με slug, στον φάκελο που περιμένει ο ιδιοκτήτης. Γραμμένο με το
+// χέρι, όχι υπολογισμένο: «Ασφάλεια» έπεφτε στις Δαπάνες, «Ίντερνετ» επίσης.
+const EXPECTED_FOLDER: Record<string, string> = {
+  electricity: 'Λογαριασμοί', water: 'Λογαριασμοί', gas: 'Λογαριασμοί', heating: 'Λογαριασμοί',
+  internet: 'Λογαριασμοί', common: 'Λογαριασμοί', insurance: 'Ασφάλιση', security: 'Δαπάνες',
+  subscription: 'Λογαριασμοί', plumber: 'Δαπάνες', electrician: 'Δαπάνες', cleaning: 'Δαπάνες',
+  garden: 'Δαπάνες', elevator: 'Δαπάνες', ac_service: 'Δαπάνες', pool: 'Δαπάνες', pest: 'Δαπάνες',
+  repair: 'Δαπάνες', enfia: 'Φόροι', municipal: 'Φόροι', notary: 'Δαπάνες', engineer: 'Δαπάνες',
+  broker_fee: 'Δαπάνες', platform_fee: 'Δαπάνες', renovation: 'Δαπάνες', appliance: 'Εγγυήσεις',
+  furniture: 'Εγγυήσεις', other: 'Δαπάνες',
+}
+ok('κάθε κατηγορία δαπάνης έχει αναμενόμενο φάκελο', EXPENSE_CATEGORIES.every(c => EXPECTED_FOLDER[c.slug]))
+for (const c of EXPENSE_CATEGORIES) {
+  eq(`δαπάνη «${c.label}» → ${EXPECTED_FOLDER[c.slug]}`, folderLabel(folderOfKind(kindOfExpense(c.label))), EXPECTED_FOLDER[c.slug])
+  eq(`δαπάνη ${c.slug} → ${EXPECTED_FOLDER[c.slug]}`, folderLabel(folderOfKind(kindOfExpense(c.slug))), EXPECTED_FOLDER[c.slug])
+}
+// Η ΜΕΤΟΝΟΜΑΣΙΑ ΤΩΝ ΔΑΠΑΝΩΝ, ΚΑΡΦΩΜΕΝΗ: παλιό είδος → νέο (γραμμένο στην περιγραφή του PR).
+eq('δαπάνη «Ανακαίνιση»: Λοιπά → Ανακαίνιση', kindOfExpense('Ανακαίνιση'), 'Ανακαίνιση')
+eq('δαπάνη «Ασφάλεια»: Λοιπά → Ασφαλιστήριο', kindOfExpense('Ασφάλεια'), 'Ασφαλιστήριο')
+eq('δαπάνη «Ίντερνετ και τηλέφωνο»: Λοιπά → Internet', kindOfExpense('Ίντερνετ και τηλέφωνο'), 'Internet')
+eq('δαπάνη «Κήπος»: Λοιπά → Κηπουρός', kindOfExpense('Κήπος'), 'Κηπουρός')
+eq('δαπάνη χωρίς κατηγορία: Λοιπά', kindOfExpense(''), 'Λοιπά')
+eq('δαπάνη άγνωστη: Λοιπά', kindOfExpense('Κάτι εντελώς άλλο'), 'Λοιπά')
+// ΤΑ ΕΓΓΡΑΦΑ ΔΕΝ ΜΕΤΟΝΟΜΑΖΟΝΤΑΙ: παλιές ελεύθερες κατηγορίες μένουν «Έγγραφο».
+eq('έγγραφο με κατηγορία «Λοιπά»: Έγγραφο, όπως πριν', kindOfShelf('Λοιπά'), 'Έγγραφο')
+eq('έγγραφο με κατηγορία «Ασφάλεια»: Έγγραφο, όπως πριν', kindOfShelf('Ασφάλεια'), 'Έγγραφο')
+eq('έγγραφο με κατηγορία «Κήπος»: Έγγραφο, όπως πριν', kindOfShelf('Κήπος'), 'Έγγραφο')
+eq('έγγραφο Λοιπά: στο Ακίνητο', folderLabel(shelfFolder('Λοιπά')), 'Ακίνητο')
+// Μόνο οι κατηγορίες που γράφει το «Ανέβασμα» (shelfForKind) δίνουν το είδος τους.
+eq('χαρτί λογαριασμού «Λοιπά» → ράφι Τιμολόγιο (Δαπάνες), όχι «Λοιπά»', shelfForKind('Λοιπά'), 'Τιμολόγιο')
+eq('χαρτί λογαριασμού «Ανακαίνιση» → είδος Ανακαίνιση', kindOfShelf(shelfForKind('Ανακαίνιση')), 'Ανακαίνιση')
+
+// Μετά το «Ανέβασμα»: αν το χαρτί γράφει άλλο ποσό, ο χρήστης το μαθαίνει.
+eq('άλλο ποσό: και τα δύο ποσά', JSON.stringify(amountMismatch({ amount: 61.2 }, { value: 57 })), JSON.stringify({ paper: 61.2, record: 57 }))
+eq('το κείμενο της ειδοποίησης', mismatchText('61,20€', '57,00€'), 'Το χαρτί γράφει 61,20€, ο λογαριασμός 57,00€')
+eq('ίδιο ποσό: τίποτα', amountMismatch({ amount: 57 }, { value: 57 }), null)
+eq('ποσό που δεν διαβάστηκε: τίποτα', amountMismatch({ amount: null }, { value: 57 }), null)
+eq('εγγραφή χωρίς ποσό: τίποτα', amountMismatch({ amount: 61.2 }, { value: null }), null)
 
 console.log(`archive/folders: ${passed} ✓ · ${failed} ✗`)
 if (failed) process.exit(1)

@@ -213,12 +213,10 @@ button.fb-crumb { display: inline-flex; align-items: center; }
 .ad-summary-count { font-weight: 700; color: var(--text-primary); }
 .ad-summary-num { font-weight: 600; color: var(--text-primary); }
 /* Εγγραφές χωρίς χαρτί (λογαριασμός, εξοπλισμός): μία κλειστή ομάδα στο τέλος
-   των μηνών (archive/MonthGroups.tsx). Ανοιχτή, ήσυχες γραμμές χωρίς πλαίσιο
-   κάρτας και χωρίς εικονίδιο σελίδας. Το όνομα κόβεται, το «Ανέβασμα» δεν
-   συμπιέζεται και η δεξιά άκρη του λεκτικού του πέφτει στη στήλη του βέλους
-   των μηνών (το γέμισμα του κουμπιού βγαίνει έξω από τη γραμμή). */
-/* Ανοιχτή ομάδα: οι γραμμές κάθονται κοντά στην κεφαλίδα τους, χωρίς τον αέρα
-   που χρειάζονται τα πλακίδια ενός μήνα. */
+   των μηνών (archive/MonthGroups.tsx). Ανοιχτή, οι γραμμές κάθονται κοντά στην
+   κεφαλίδα τους, χωρίς πλαίσιο κάρτας και χωρίς εικονίδιο σελίδας. Το όνομα
+   κόβεται, το «Ανέβασμα» δεν συμπιέζεται και, χωρίς γέμισμα δεξιά, η άκρη του
+   λεκτικού του πέφτει στη στήλη του βέλους των μηνών σε κάθε πλάτος. */
 .ds-paper .ad-missing > .acc-month[data-open="true"], .ad-missing > .acc-month[data-open="true"] { margin-bottom: var(--ds-s1, 8px); }
 .ad-missing-list { display: flex; flex-direction: column; padding-bottom: var(--ds-s1, 8px); }
 .ad-missing-row { display: flex; align-items: center; gap: var(--ds-s2, 16px); min-height: 44px; border-top: 1px solid var(--border-subtle); }
@@ -226,13 +224,19 @@ button.fb-crumb { display: inline-flex; align-items: center; }
 .ad-missing-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .ad-missing-name { font-size: var(--fs-xs); color: var(--text-secondary); }
 .ad-missing-meta { font-size: var(--fs-xs); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-/* Στον υπολογιστή η λίστα δεν απλώνεται στα 1080: όνομα και «Ανέβασμα» σε
-   απόσταση που διαβάζεται με μία ματιά. Στο τηλέφωνο πιάνει όλο το πλάτος και
-   το «Ανέβασμα» πέφτει στη στήλη του βέλους. */
-@media (min-width: 1025px) { .ad-missing-list { max-width: 640px; } }
-/* Κάθε κομμάτι μένει ολόκληρο· η τελεία ταξιδεύει με το επόμενο κομμάτι. */
-.ad-seg { white-space: nowrap; }
+.ad-missing-none::before { content: ''; display: inline-block; width: .9em; border-top: 1px solid currentColor; vertical-align: middle; }
 .ad-missing-row > .ad-missing-btn { flex: none; white-space: nowrap; --btn-pad: 9px 0 9px 18px; }
+/* Κομμάτια με τελεία ανάμεσα (MonthGroups.tsx Segs). Κάθε κομμάτι μένει
+   ολόκληρο· η τελεία του κάθεται στο κενό ΑΡΙΣΤΕΡΑ του (απόλυτη θέση, έξω από
+   το κουτί του). Το πρώτο κομμάτι κάθε σειράς αρχίζει στην άκρη του περιέκτη,
+   οπότε η τελεία του πέφτει έξω και κόβεται. Έτσι καμία σειρά δεν αρχίζει ούτε
+   τελειώνει με «·», κανένα κείμενο δεν βγαίνει από τον περιέκτη και ο αναγνώστης
+   οθόνης δεν διαβάζει τελείες. Πολύ μακρύ κομμάτι (σημείωση) σπάει κανονικά. */
+.ad-segs { display: block; overflow: hidden; }
+.ad-segs-in { display: flex; flex-wrap: wrap; column-gap: 1.1em; }
+.ad-seg { position: relative; white-space: nowrap; min-width: 0; }
+.ad-seg-long { white-space: normal; }
+.ad-seg::before { content: '·'; content: '·' / ''; position: absolute; right: 100%; width: 1.1em; text-align: center; }
 /* Η λωρίδα της Νόας στο τηλέφωνο: η γραμμή σταματά όπου και η κεφαλίδα του
    μήνα (globals.css, .acc-month), οπότε το «Ανέβασμα» δεν περνά κάτω από το «Ν». */
 @media (max-width: 1024px) {

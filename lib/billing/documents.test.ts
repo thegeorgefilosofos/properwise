@@ -646,6 +646,9 @@ eq('Ε1 από τον τίτλο', [classifyDocType(doc({ title: 'Ε1 2025' })),
 eq('φόρος εισοδήματος από τον τίτλο', classifySubtype(doc({ doc_type: 'tax', title: 'Πράξη διοικητικού προσδιορισμού φόρου εισοδήματος' })), 'income_tax');
 eq('ΠΕΑ από τον τίτλο υπερισχύει', classifyDocType(doc({ doc_type: 'bill', title: 'Πιστοποιητικό Ενεργειακής Απόδοσης' })), 'government');
 eq('ΠΕΑ: υποτύπος', normalizeScannedDoc(doc({ doc_type: 'government', title: 'Πιστοποιητικό Ενεργειακής Απόδοσης' })).subtype, 'pea');
+// «Ενεργειακής απόδοσης» μέσα σε άλλο χαρτί δεν είναι ΠΕΑ (ίδιος ανιχνευτής με τον Φάκελο, lib/property/pea.ts).
+check('Εξοικονομώ: η σάρωση δεν το κάνει ΠΕΑ', normalizeScannedDoc(doc({ doc_type: 'government', title: 'Αίτηση Εξοικονομώ – βελτίωση ενεργειακής απόδοσης' })).subtype !== 'pea');
+check('αντλία θερμότητας: η σάρωση δεν το κάνει ΠΕΑ', normalizeScannedDoc(doc({ doc_type: 'government', title: 'Τιμολόγιο αντλίας θερμότητας υψηλής ενεργειακής απόδοσης' })).subtype !== 'pea');
 eq('ΑΜΑ: υποτύπος', normalizeScannedDoc(doc({ doc_type: 'government', title: 'Βεβαίωση ΑΜΑ' })).subtype, 'ama');
 eq('ο υποτύπος άλλου τύπου δεν περνά', classifySubtype(doc({ doc_type: 'bill', title: 'ΕΝΦΙΑ' })), undefined);
 for (const ai of ['bill', 'other'] as DocType[]) {

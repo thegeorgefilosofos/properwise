@@ -73,7 +73,8 @@ export function MonthGroups<T>({ groups, missing, renderFiles, onUpload, busy = 
               <span className="acc-month-count">{items.length}</span>
               <Chevron/>
             </button>
-            {!closed && <div id={panel(m)} style={{ paddingBottom: T.sp.md }}>{renderFiles(items)}</div>}
+            {/* Το τμήμα υπάρχει πάντα (το aria-controls δείχνει κάπου)· κλειστό, κρυφό και άδειο. */}
+            <div id={panel(m)} hidden={closed} style={{ paddingBottom: T.sp.md }}>{!closed && renderFiles(items)}</div>
           </section>
         );
       })}
@@ -87,11 +88,9 @@ export function MonthGroups<T>({ groups, missing, renderFiles, onUpload, busy = 
             <span className="acc-month-count">{missing.length}</span>
             <Chevron/>
           </button>
-          {!missClosed && (
-            <div id={panel(MISSING_KEY)} className="ad-missing-list" data-list>
-              {missing.map(e => <MissingRow key={e.id} e={e} busy={busy} onUpload={() => onUpload(e.id)}/>)}
-            </div>
-          )}
+          <div id={panel(MISSING_KEY)} hidden={missClosed} className="ad-missing-list" data-list>
+            {!missClosed && missing.map(e => <MissingRow key={e.id} e={e} busy={busy} onUpload={() => onUpload(e.id)}/>)}
+          </div>
         </section>
       )}
     </div>
@@ -103,28 +102,32 @@ const Chevron = () => (
     stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
 );
 
+/** Πάνω από τόσους χαρακτήρες (σημείωση χρήστη) ένα κομμάτι σπάει μέσα του. */
+const LONG = 28;
+
 /**
- * Κομμάτια πληροφορίας με τελεία ανάμεσα. Κάθε κομμάτι δεν σπάει και η τελεία
- * ταξιδεύει με το κομμάτι που ακολουθεί: στα 320 η γραμμή σπάει μόνο ΠΡΙΝ από
- * τελεία, οπότε ποτέ δεν μένει «·» στο τέλος ούτε αρχίζει γραμμή με κομμάτι λέξης.
+ * Κομμάτια πληροφορίας με τελεία ανάμεσα («69,00€ · 28/10/2026 · 176 KB»).
+ *
+ * ΚΑΜΙΑ ΣΕΙΡΑ ΔΕΝ ΑΡΧΙΖΕΙ ΟΥΤΕ ΤΕΛΕΙΩΝΕΙ ΜΕ «·». Κάθε κομμάτι είναι ένα
+ * αδιάσπαστο κουτί με την τελεία ΜΠΡΟΣΤΑ του ως χρώμα (::before, styles.ts),
+ * στο κενό ανάμεσα στα κομμάτια. Το πρώτο κομμάτι κάθε σειράς ακουμπά την άκρη
+ * του περιέκτη και η τελεία του κόβεται. Οι τελείες δεν είναι κείμενο, οπότε ο
+ * αναγνώστης οθόνης δεν τις διαβάζει. Μόνο πολύ μακρύ κομμάτι σπάει μέσα του.
  */
 export function Segs({ parts }: { parts: readonly (string | null | undefined | false)[] }) {
   const xs = parts.filter((x): x is string => !!x);
-  return <>{xs.map((p, k) => <span key={k}>{k > 0 && ' '}<Seg text={p} lead={k > 0 ? '· ' : ''}/></span>)}</>;
-}
-/** Σύντομο κομμάτι («176 KB», «28/10/2026»): ολόκληρο μαζί. Μακρύ («Αρχικό: …»):
- *  μόνο η τελεία με την πρώτη λέξη· το υπόλοιπο σπάει κανονικά και δεν ξεχειλίζει. */
-const SHORT = 18;
-function Seg({ text, lead }: { text: string; lead: string }) {
-  if (text.length <= SHORT) return <span className="ad-seg">{lead}{text}</span>;
-  const [first, ...rest] = text.split(' ');
-  return <><span className="ad-seg">{lead}{first}</span>{rest.length > 0 && ` ${rest.join(' ')}`}</>;
+  return (
+    <span className="ad-segs"><span className="ad-segs-in">
+      {xs.map((p, k) => <span key={`${k}:${p}`} className={p.length > LONG ? 'ad-seg ad-seg-long' : 'ad-seg'}>{p}</span>)}
+    </span></span>
+  );
 }
 
 /**
  * Εγγραφή χωρίς χαρτί: όνομα, ποσό και ημερομηνία σε μία ήσυχη γραμμή με το
- * «Ανέβασμα» δίπλα. Η δεύτερη γραμμή υπάρχει πάντα (ακόμη κι όταν είναι κενή) ώστε όλες οι
- * γραμμές να έχουν τον ίδιο ρυθμό.
+ * «Ανέβασμα» δίπλα. Χωρίς ποσό και ημερομηνία, η δεύτερη γραμμή είναι μια
+ * ήσυχη γραμμούλα (σχέδιο CSS, όχι χαρακτήρας παύλας σε θέση τιμής): όλες οι
+ * γραμμές έχουν το ίδιο ύψος και το κουμπί την ίδια θέση.
  */
 export function MissingRow({ e, onUpload, busy = false }: { e: MissingEntry; onUpload: () => void; busy?: boolean }) {
   const AR = useAppEn('archive');
@@ -136,7 +139,7 @@ export function MissingRow({ e, onUpload, busy = false }: { e: MissingEntry; onU
       <div className="ad-missing-text">
         <span className="po-elide ad-missing-name" title={e.name}>{e.name}</span>
         {empty
-          ? <span className="ad-missing-meta" aria-hidden="true">{'\u00a0'}</span>
+          ? <span className="ad-missing-meta ad-missing-none" aria-hidden="true"/>
           : <span className="ad-missing-meta"><Segs parts={parts}/></span>}
       </div>
       <Btn variant="ghost" className="ad-missing-btn" onClick={onUpload} disabled={busy}

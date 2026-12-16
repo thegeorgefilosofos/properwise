@@ -213,6 +213,7 @@ export const ARCHIVE_EN = {
   folder: 'Folder',
   /** Λογαριασμός ή εξοπλισμός χωρίς χαρτί: ήσυχη γραμμή, όχι κάρτα αρχείου. */
   missingPaper: 'Paper missing',
+  paperSaysBillSays: (paper: string, bill: string) => `The document says ${paper}, the bill ${bill}`,
   missingAria: (n: number) => `Paper missing, ${n} ${n === 1 ? 'record' : 'records'}`,
   upload: 'Upload',
   uploadPaperFor: (name: string, date: string | null) => `Upload: ${name}${date ? `, ${date}` : ''}`,

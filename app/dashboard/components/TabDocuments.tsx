@@ -32,7 +32,7 @@ import * as documents from '@/lib/data/documents';
 // lib/billing (δοκιμασμένα). Ό,τι φαίνεται εδώ είναι μόνο οθόνη.
 import { ARCHIVE_CATEGORIES, validateDoc, DOC_FIELD_LABELS, DOC_TYPE_LABELS, docForm, fieldOptions, fieldValue, kindOf, planDocSave, renamePatch, amountFromInput, type ScannedDoc } from '@/lib/billing/documents';
 // Οι οκτώ φάκελοι και τα ράφια κάτω από αυτούς: ίδια λίστα με τη σάρωση και το δέντρο.
-import { folderLabel, folderOfKind, folderOfExpense, splitPaper, fillFromRecord, type ArchiveFolder } from '@/lib/archive/folders';
+import { folderLabel, folderOfKind, folderOfExpense, splitPaper, fillFromRecord, amountMismatch, mismatchText, type ArchiveFolder } from '@/lib/archive/folders';
 import { shelfChoices, shelfPathOf, shelfForKind } from '@/lib/archive/shelves';
 import { MonthGroups, Segs, type MissingEntry } from './archive/MonthGroups';
 import { askForPhoto } from '@/lib/inventory/photoRequest';
@@ -47,7 +47,7 @@ import { isValidAfm } from '@/lib/billing/parse';
 import { navLabel } from '@/lib/nav/labels';
 import { monthShort } from '@/lib/core/months';
 import { applyFilters, facetOptions, toggleValue, clearAll, clearFacet, groupByMonth, sumValues, isSelectionEmpty, FACET_KEYS, FACET_LABEL, type Selection, type TimeGroup, type FacetKey } from '@/lib/archive/facets';
-import { archiveFileName, cleanProvider, defaultProvider, extOf, firstDate, nameDateOf, kindOfShelf, kindOfText, refineKind, providerNames, resolveProvider, uniqueNames, BILL_KIND } from '@/lib/archive/naming';
+import { archiveFileName, cleanProvider, defaultProvider, extOf, firstDate, nameDateOf, kindOfShelf, kindOfExpense, refineKind, providerNames, resolveProvider, uniqueNames, BILL_KIND } from '@/lib/archive/naming';
 import { folderTree, type TreeNode } from '@/lib/archive/tree';
 import { useRemembered } from '@/components/useRememberedFlag';
 import { FolderBrowser } from './archive/FolderBrowser';
@@ -465,9 +465,9 @@ export default function TabDocuments({
       out.push({
         id: `exp:${e.id}`, source: 'expense',
         title: e.description || (AR ? AR.receipt : 'Απόδειξη'), provider: e.store_vendor || null,
-        kind: refineKind(kindOfText(e.category), e.store_vendor, e.description), folderProvider: cleanProvider(e.store_vendor),
+        kind: refineKind(kindOfExpense(e.category), e.store_vendor, e.description), folderProvider: cleanProvider(e.store_vendor),
         // Δόση δανείου και τραπεζικά: στο Ακίνητο, όχι στις Δαπάνες.
-        folder: folderOfExpense(refineKind(kindOfText(e.category), e.store_vendor, e.description), e.category, e.description, e.expense_group),
+        folder: folderOfExpense(refineKind(kindOfExpense(e.category), e.store_vendor, e.description), e.category, e.description, e.expense_group),
         nameDate: firstDate(e.date), isPhoto: false,
         // Το ίδιο `numOrNull` που χρησιμοποιούν και τα σαρωμένα παραστατικά. Με
         // `any` ο κλάδος `parseFloat(e.amount)` ήταν αόρατα νεκρός: το `amount`
@@ -649,6 +649,10 @@ export default function TabDocuments({
     patch(d.id, r.ok
       ? { status: 'saved', saved: [navLabel('documents')], open: false, ask: undefined, duplicate: undefined }
       : { status: 'error', errorText: (AR ? AR.notSavedTryAgain : `Δεν αποθηκεύτηκε. ${RETRY}`) });
+    // Το χαρτί γράφει άλλο ποσό από τον λογαριασμό: η γραμμή μένει στο «Λείπει
+    // το χαρτί» και ο χρήστης μαθαίνει γιατί, με τα δύο ποσά.
+    const diff = r.ok && t ? amountMismatch(input, t) : null;
+    if (diff) notifyOk((AR ? AR.paperSaysBillSays : mismatchText)(fe(diff.paper), fe(diff.record)));
     return r.ok;
   };
 
@@ -1350,8 +1354,10 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
           {a.showFolder && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontWeight: 600 }}>{show(folderLabel(i.folder))}</span>}
         </div>
         <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>
-          {/* Η τελεία κολλά στο επόμενο κομμάτι: στα 320 δεν αρχίζει γραμμή με «· 176 KB» μισό. */}
-          <Segs parts={[compact && i.value != null ? fe(i.value) : null, i.date ? fd(i.date) : null, i.sizeBytes ? fmtBytes(i.sizeBytes) : null, ...(i.note ? i.note.split(' · ') : []), i.originalName ? (AR ? AR.original2(i.originalName) : `Αρχικό: ${i.originalName}`) : null]}/>
+          {/* Κομμάτια που δεν σπάνε, τελείες που δεν μένουν στην άκρη (MonthGroups.tsx Segs). */}
+          <Segs parts={[compact && i.value != null ? fe(i.value) : null, i.date ? fd(i.date) : null, i.sizeBytes ? fmtBytes(i.sizeBytes) : null, ...(i.note ? i.note.split(' · ') : [])]}/>
+          {/* Το αρχικό όνομα σε δική του γραμμή, κομμένο, όπως στα πλακίδια. */}
+          {i.originalName && <div className="po-elide" title={i.originalName}>{AR ? AR.original2(i.originalName) : `Αρχικό: ${i.originalName}`}</div>}
         </div>
       </div>
       {i.value != null && !compact && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fe(i.value)}</span>}

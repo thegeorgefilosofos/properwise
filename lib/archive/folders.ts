@@ -174,3 +174,13 @@ export function fillFromRecord(scan: { amount?: number | null; doc_date?: string
     doc_date: scan.doc_date || rec.date,
   };
 }
+
+/** Η ειδοποίηση της διαφοράς, με τα ποσά ήδη μορφοποιημένα (fe). */
+export const mismatchText = (paper: string, record: string): string => `Το χαρτί γράφει ${paper}, ο λογαριασμός ${record}`;
+
+/** Το χαρτί που ανέβηκε για μια εγγραφή γράφει άλλο ποσό: και τα δύο, για να το πει η οθόνη. */
+export function amountMismatch(scan: { amount?: number | null }, rec: { value: number | null }): { paper: number; record: number } | null {
+  const paper = scan.amount, record = rec.value;
+  if (paper == null || record == null || !(paper > 0) || !(record > 0) || Math.abs(paper - record) < 0.005) return null;
+  return { paper, record };
+}

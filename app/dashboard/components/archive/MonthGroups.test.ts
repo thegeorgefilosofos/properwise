@@ -7,6 +7,7 @@
 // το χαρτί · N» στο τέλος.
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { readFileSync } from 'node:fs';
 import { MonthGroups, MissingRow, Segs, OPEN_MONTHS, type MissingEntry } from './MonthGroups';
 
 let pass = 0, fail = 0;
@@ -51,29 +52,40 @@ const row = renderToStaticMarkup(createElement(MissingRow, { e: missing[0], onUp
 ok('το όνομα δεν επαναλαμβάνει τον μήνα', /class="po-elide ad-missing-name"[^>]*>Ρεύμα<\/span>/.test(row), row);
 ok('η λέξη «Λείπει το χαρτί» δεν ξαναγράφεται σε κάθε γραμμή', !row.includes('Λείπει'));
 const segs = [...row.matchAll(/<span class="ad-seg">([^<]*)<\/span>/g)].map(m => m[1]);
-ok('ποσό και ημερομηνία σε κομμάτια που δεν σπάνε, η τελεία με το δεύτερο', segs.join('|') === '69,00€|· 28/10/2026', segs.join('|'));
+ok('ποσό και ημερομηνία σε κομμάτια που δεν σπάνε, χωρίς τελεία στο κείμενο', segs.join('|') === '69,00€|28/10/2026', segs.join('|'));
 ok('το «Ανέβασμα» λέει για ποια εγγραφή και ποια μέρα', row.includes('aria-label="Ανέβασμα: Ρεύμα, 28/10/2026"'), row);
 const bare = renderToStaticMarkup(createElement(MissingRow, { e: { ...missing[1], value: 0 }, onUpload: () => {} }));
 ok('μηδέν δεν είναι ποσό: χωρίς «0,00€»', !bare.includes('0,00'), bare);
-ok('χωρίς ποσό και ημερομηνία: ίδιος ρυθμός, η δεύτερη γραμμή κρατά τη θέση της', /<span class="ad-missing-meta" aria-hidden="true">/.test(bare), bare);
+ok('χωρίς ποσό και ημερομηνία: ήσυχη γραμμούλα, ίδιος ρυθμός', /<span class="ad-missing-meta ad-missing-none" aria-hidden="true"><\/span>/.test(bare), bare);
+ok('CSS: η γραμμούλα είναι σχέδιο, όχι χαρακτήρας', /\.ad-missing-none::before \{[^}]*content: ''[^}]*border-top: 1px solid currentColor/.test(readFileSync('app/dashboard/components/archive/styles.ts', 'utf8')));
 ok('χωρίς ημερομηνία: το «Ανέβασμα» λέει μόνο το όνομα', bare.includes('aria-label="Ανέβασμα: Φωτιστικό δαπέδου · Bosch"'));
 
 // Κάθε κεφαλίδα λέει ποιο τμήμα ανοίγει (aria-controls → id).
 const ctl = [...html.matchAll(/aria-controls="([^"]+)"/g)].map(m => m[1]);
 ok('κάθε κεφαλίδα έχει aria-controls', ctl.length === 4, String(ctl.length));
-ok('οι ανοιχτοί μήνες: το τμήμα με αυτό το id υπάρχει', ctl.slice(0, 2).every(id => html.includes(`id="${id}"`)));
+ok('κάθε aria-controls δείχνει στοιχείο που υπάρχει (ανοιχτό ή κλειστό)', ctl.every(id => html.includes(`id="${id}"`)));
+ok('τα κλειστά τμήματα: hidden, χωρίς περιεχόμενο', [2, 3].every(i => new RegExp(`id="${ctl[i]}"[^>]*hidden=""`).test(html)) && !html.includes('data-file="d"'));
 ok('τα ids είναι μοναδικά', new Set(ctl).size === ctl.length);
 // Σάρωση σε εξέλιξη: το «Ανέβασμα» περιμένει.
 const busyRow = renderToStaticMarkup(createElement(MissingRow, { e: missing[0], onUpload: () => {}, busy: true }));
 ok('σάρωση σε εξέλιξη: «Ανέβασμα» ανενεργό', /<button[^>]*disabled=""/.test(busyRow), busyRow);
 ok('χωρίς σάρωση: «Ανέβασμα» ενεργό', !/<button[^>]*disabled=""/.test(row));
 
-// Η γραμμή πληροφορίας του αρχείου: η τελεία πάντα με το επόμενο κομμάτι.
-const meta = renderToStaticMarkup(createElement(Segs, { parts: ['07/08/2026', '176 KB', null, 'Αρχικό: Μισθωτήριο 2026.pdf'] }));
-const glued = [...meta.matchAll(/<span class="ad-seg">([^<]*)<\/span>/g)].map(m => m[1]);
-ok('σύντομα κομμάτια ολόκληρα, η τελεία μπροστά τους', glued.slice(0, 2).join('|') === '07/08/2026|· 176 KB', glued.join('|'));
-ok('μακρύ κομμάτι: μόνο η τελεία με την πρώτη λέξη, το υπόλοιπο σπάει', glued[2] === '· Αρχικό:' && meta.includes('</span> Μισθωτήριο 2026.pdf'), meta);
-ok('κανένα «·» έξω από κομμάτι', (meta.match(/·/g) || []).length === (meta.match(/class="ad-seg">·/g) || []).length);
+// Η γραμμή πληροφορίας: οι τελείες είναι ΧΡΩΜΑ (::before), όχι κείμενο. Ο
+// περιέκτης κόβει την πρώτη τελεία κάθε σειράς, οπότε καμία σειρά δεν αρχίζει
+// ούτε τελειώνει με «·» και ο αναγνώστης οθόνης δεν τις διαβάζει.
+const meta = renderToStaticMarkup(createElement(Segs, { parts: ['07/08/2026', '176 KB', null, 'ΑΦΜ 099123456'] }));
+ok('περιέκτης που κόβει', meta.startsWith('<span class="ad-segs"><span class="ad-segs-in">'), meta);
+const pieces = [...meta.matchAll(/<span class="ad-seg">([^<]*)<\/span>/g)].map(m => m[1]);
+ok('κάθε κομμάτι ολόκληρο, χωρίς το κενό', pieces.join('|') === '07/08/2026|176 KB|ΑΦΜ 099123456', pieces.join('|'));
+ok('καμία τελεία στο κείμενο', !meta.includes('·'));
+{
+  const css = readFileSync('app/dashboard/components/archive/styles.ts', 'utf8');
+  ok('CSS: ο περιέκτης κρύβει ό,τι βγαίνει αριστερά', /\.ad-segs \{[^}]*overflow: hidden/.test(css));
+  ok('CSS: τα κομμάτια σε σειρές με κενό μιας τελείας', /\.ad-segs-in \{[^}]*flex-wrap: wrap[^}]*column-gap: 1\.1em/.test(css));
+  ok('CSS: η τελεία στο κενό αριστερά, έξω από το κουτί, σιωπηλή για τον αναγνώστη', /\.ad-seg::before \{[^}]*content: '·' \/ ''[^}]*position: absolute; right: 100%; width: 1\.1em/.test(css));
+  ok('CSS: κάθε κομμάτι αδιάσπαστο', /\.ad-seg \{[^}]*white-space: nowrap/.test(css));
+}
 
 console.log(`archive/MonthGroups: ${pass} ✓ · ${fail} ✗`);
 if (fail) process.exit(1);
