@@ -243,6 +243,12 @@ export function deductionNote(t: IndicativeTax, year: number): string {
  * δύο φορές. Τώρα: κλίμακα με έκπτωση, ό,τι αλλάζει από την τράπεζα, η πηγή.
  */
 export function taxNote(t: IndicativeTax, year: number, hasShare: boolean): string {
+  // Η τελεία δένεται με άθραυστο κενό και από τις δύο μεριές: με απλά κενά
+  // έμενε «·» στο τέλος ή στην αρχή γραμμής σε πολλά πλάτη.
+  return taxNoteText(t, year, hasShare).replace(/ · /g, '\u00A0·\u00A0');
+}
+
+function taxNoteText(t: IndicativeTax, year: number, hasShare: boolean): string {
   const brackets = bracketsLabelForYear(year);
   const scale = brackets.charAt(0).toUpperCase() + brackets.slice(1);
   const share = hasShare ? ', στην αναλογία του ιδιοκτήτη' : '';

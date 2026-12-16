@@ -95,8 +95,8 @@ const STYLES = `
 .tp-note { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
 .tp-dots { overflow: hidden; }
 .tp-dots > span { display: flex; flex-wrap: wrap; column-gap: 1.1em; }
-.tp-dots > span > span { position: relative; white-space: nowrap; }
-.tp-dots > span > span::before { content: '·' / ''; position: absolute; right: 100%; width: 1.1em; text-align: center; }
+.tp-dots > span > span { position: relative; }
+.tp-dots > span > span::before { content: '·'; content: '·' / ''; position: absolute; right: 100%; width: 1.1em; text-align: center; }
 .tp-acts { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .tp-acts > .po-btn { flex: 1 1 auto; white-space: nowrap; }
 .tp-months { margin-top: 20px; border-top: 1px solid var(--border-subtle); }

@@ -189,7 +189,10 @@ ok('με κενά και πεζά: ίδιες τετράδες', ibanGroups('gr1
   ok('αγγλικά, ίδιο νόημα και ίδια κομμάτια', PORTAL_EN.awaitingOwner === '{x} declared · awaiting confirmation'
     && declaredParts({ amount: 650, month: null }, n => '€' + n, mon, PORTAL_EN.awaitingOwner).length === 2)
   ok('η σελίδα: κομμάτια μέσα στο .tp-dots', /className="[^"]*tp-dots"[\s\S]{0,200}declaredParts\(head\.declared/.test(src))
-  ok('η τελεία κόβεται στην αρχή της γραμμής', /\.tp-dots\s*\{[^}]*overflow:\s*hidden/.test(src) && /column-gap:\s*1\.1em/.test(src) && /right:\s*100%/.test(src) && /content:\s*'·'\s*\/\s*''/.test(src))
+  ok('αγγλικά: η ετικέτα λέει «Declared», όπως το «Δηλώθηκε»', PORTAL_EN.statusDeclared === 'Declared')
+ok('τα κομμάτια τυλίγουν αν χρειαστεί (μεγάλο κείμενο 200%): χωρίς nowrap', !/\.tp-dots > span > span \{[^}]*nowrap/.test(src))
+ok('τελεία και σε περιηγητή χωρίς εναλλακτικό κείμενο', /content: '·'; content: '·' \/ '';/.test(src))
+ok('η τελεία κόβεται στην αρχή της γραμμής', /\.tp-dots\s*\{[^}]*overflow:\s*hidden/.test(src) && /column-gap:\s*1\.1em/.test(src) && /right:\s*100%/.test(src) && /content:\s*'·'\s*\/\s*''/.test(src))
 }
 
 // ── 8. ΤΑ ΑΜΕΤΑΚΙΝΗΤΑ ───────────────────────────────────────────────────────

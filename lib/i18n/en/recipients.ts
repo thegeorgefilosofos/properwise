@@ -76,7 +76,7 @@ export const PORTAL_EN = {
   share: 'Share',
   statusDue: 'Pending',
   statusLate: 'Overdue',
-  statusDeclared: 'Notice sent',
+  statusDeclared: 'Declared',
   rent: 'Monthly rent',
   leaseStart: 'Start',
   leaseEnd: 'End',
