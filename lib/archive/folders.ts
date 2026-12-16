@@ -175,8 +175,14 @@ export function fillFromRecord(scan: { amount?: number | null; doc_date?: string
   };
 }
 
-/** Η ειδοποίηση της διαφοράς, με τα ποσά ήδη μορφοποιημένα (fe). */
-export const mismatchText = (paper: string, record: string): string => `Το χαρτί γράφει ${paper}, ο λογαριασμός ${record}`;
+/** Η εγγραφή που περιμένει χαρτί: λογαριασμός ή αγορά εξοπλισμού. */
+export type RecordSource = 'bill' | 'inventory';
+/**
+ * Η ειδοποίηση της διαφοράς, με τα ποσά ήδη μορφοποιημένα (fe). Το ουσιαστικό
+ * ακολουθεί την εγγραφή: ο εξοπλισμός έχει τιμή αγοράς, όχι λογαριασμό.
+ */
+export const mismatchText = (paper: string, record: string, source: RecordSource): string =>
+  `Το χαρτί γράφει ${paper}, ${source === 'inventory' ? 'η αγορά' : 'ο λογαριασμός'} ${record}`;
 
 /** Το χαρτί που ανέβηκε για μια εγγραφή γράφει άλλο ποσό: και τα δύο, για να το πει η οθόνη. */
 export function amountMismatch(scan: { amount?: number | null }, rec: { value: number | null }): { paper: number; record: number } | null {
