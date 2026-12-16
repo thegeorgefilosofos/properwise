@@ -3,7 +3,7 @@
 // «ΠΛΗΡΩΘΗΚΕ» ΣΕ ΕΝΑ ΠΑΤΗΜΑ: ποια δόση γράφεται, με ποιο ποσό, ποιον τρόπο
 // και τι λέει το μήνυμα. Καμία επινόηση ποσού: χωρίς ποσό από τη μίσθωση,
 // δεν υπάρχει ένα πάτημα.
-import { rentDueThisMonth, leaseMethod, rentTapNote, withPaid, tapLine } from './rentTap';
+import { rentDueThisMonth, rentOverdueOldest, lateWords, leaseMethod, rentTapNote, withPaid, tapLine } from './rentTap';
 import { yearReady } from '@/lib/accounting/yearReady';
 import { readyPropertiesOf } from '@/lib/accounting/yearReadyInputs';
 
@@ -14,6 +14,28 @@ const P = (o: Partial<{ id: string | null; amount: number | null; due_date: stri
   id: 'r1', amount: 500, due_date: '2026-11-05', paid: false, period_year: 2026, period_month: 11, tenant_id: 't1', ...o,
 });
 const TODAY = '2026-11-30';
+
+// ── Η παλαιότερη ληξιπρόθεσμη ───────────────────────────────────────────
+{
+  const rows = [
+    P({ id: 'a', due_date: '2026-10-05', period_month: 10 }),
+    P({ id: 'b', due_date: '2026-09-05', period_month: 9, amount: 450 }),
+    P({ id: 'c', due_date: '2026-11-05', period_month: 11 }),
+    P({ id: 'd', due_date: '2026-08-05', period_month: 8, paid: true }),
+    P({ id: 'e', due_date: '2026-12-05', period_month: 12 }),
+  ];
+  const o = rentOverdueOldest(rows, TODAY);
+  ok('η παλαιότερη απλήρωτη με προθεσμία πριν από σήμερα', o?.id === 'b');
+  ok('το ποσό της δόσης, όχι το σύνολο', o?.amount === 450);
+  ok('οι ημέρες από την προθεσμία', o?.daysLate === 86);
+  ok('η ετικέτα του μήνα της δόσης', o?.label === 'Ενοίκιο Σεπτεμβρίου');
+  ok('πληρωμένη δόση δεν μετρά', rentOverdueOldest([P({ due_date: '2026-08-05', paid: true })], TODAY) === null);
+  ok('προθεσμία σήμερα δεν είναι ακόμη ληξιπρόθεσμη', rentOverdueOldest([P({ due_date: TODAY })], TODAY) === null);
+  ok('χωρίς προθεσμία δεν είναι ληξιπρόθεσμη', rentOverdueOldest([P({ due_date: null })], TODAY) === null);
+  ok('χωρίς ποσό: κανένα πάτημα', rentOverdueOldest([P({ due_date: '2026-10-05', amount: null })], TODAY) === null);
+  ok('μία ημέρα: ενικός', lateWords(1) === 'Καθυστέρηση 1 ημέρας');
+  ok('πολλές ημέρες: πληθυντικός', lateWords(86) === 'Καθυστέρηση 86 ημερών');
+}
 
 // ── Ποια δόση ─────────────────────────────────────────────────────────────
 {

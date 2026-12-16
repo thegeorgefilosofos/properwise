@@ -650,18 +650,27 @@ export default function SignupPage() {
   // ΟΛΗ Η ΕΤΙΚΕΤΑ ΠΑΤΙΕΤΑΙ (10/12/2026): ένα <label> με το κουτί και το κείμενο,
   // ύψος τουλάχιστον 44. Ήταν τετράγωνο 18 με ζώνη 44 και χωριστό κείμενο.
   // Τα κουτιά μένουν δύο, ένα για κάθε σκοπό (νομικός έλεγχος Π-5).
-  const newsBox = (id: string, key: keyof NewsChoice, text: string) => (
-    <label htmlFor={id} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minHeight: 44, cursor: 'pointer' }}>
+  // ΜΙΑ ΓΡΑΜΜΗ ΑΝΑ ΚΟΥΤΙ ΚΑΙ Η ΔΙΑΚΟΠΗ ΜΙΑ ΦΟΡΑ (16/12/2026). Κάθε κουτί
+  // έγραφε δύο σειρές, με την ίδια δεύτερη πρόταση και στα δύο. Τώρα ο σκοπός
+  // στο κουτί και από κάτω, μία φορά για τα δύο, ότι είναι προαιρετικά και πώς
+  // σταματούν (άρθρο 7§3 ΓΚΠΔ: ενημέρωση για την ανάκληση ΠΡΙΝ από τη
+  // συγκατάθεση). Η γραμμή δένεται και με τα δύο κουτιά (`aria-describedby`).
+  // ΕΝΑ ΚΟΥΤΙ ΔΕΝ ΓΙΝΕΤΑΙ: δύο σκοποί θέλουν δύο συγκαταθέσεις (Π-5, πιο πάνω).
+  const newsBox = (id: string, key: keyof NewsChoice, text: string, hint: string) => (
+    <label htmlFor={id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, cursor: 'pointer' }}>
       <input id={id} type="checkbox" checked={news[key]} onChange={e => { const on = e.target.checked; setNews(n => ({ ...n, [key]: on })) }}
-        className="po-check" style={{ marginTop: 2, flex: 'none' }} />
+        aria-describedby={hint} className="po-check" style={{ flex: 'none' }} />
       <span style={consentText}>{text}</span>
     </label>
   )
   const newsRow = (id: string) => (
-    <>
-      {newsBox(`${id}-product`, 'product', S ? S.newsProduct : 'Ενημερώσεις με email για νέες λειτουργίες. Διακοπή με έναν σύνδεσμο σε κάθε email.')}
-      {newsBox(`${id}-market`, 'market', S ? S.newsMarket : 'Ενημερωτικό δελτίο για την αγορά ακινήτων. Διακοπή με έναν σύνδεσμο σε κάθε email.')}
-    </>
+    <div role="group" aria-label={S ? S.newsGroup : 'Ενημερωτικά με email'}>
+      {newsBox(`${id}-product`, 'product', S ? S.newsProduct : 'Ενημερώσεις για νέες λειτουργίες', `${id}-hint`)}
+      {newsBox(`${id}-market`, 'market', S ? S.newsMarket : 'Ενημερωτικό για την αγορά ακινήτων', `${id}-hint`)}
+      <p id={`${id}-hint`} style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '2px 0 0 28px', textWrap: 'pretty' }}>
+        {S ? S.newsHint : 'Προαιρετικά. Σταματούν με ένα πάτημα σε κάθε email.'}
+      </p>
+    </div>
   )
   const errorBox: React.CSSProperties = { background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '12px 14px', fontSize: 13, color: 'var(--negative)' }
   const focus = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.currentTarget.style.borderColor = 'var(--accent)' }

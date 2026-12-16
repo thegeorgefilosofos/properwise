@@ -54,6 +54,9 @@ export const PRIMARY_TYPES: readonly PropertyType[] = ['apartment', 'house', 'ma
 /** Οι τέσσερις καταστάσεις που φαίνονται πρώτες. */
 export const PRIMARY_STATUSES: readonly PropertyStatus[] = ['rent_long', 'rent_short', 'vacant', 'own_use'];
 
+/** Η κατάσταση που ανοίγει επιλεγμένη στο νέο ακίνητο: η συχνότερη, πρώτη στη λίστα. */
+export const DEFAULT_STATUS: PropertyStatus = PRIMARY_STATUSES[0];
+
 /** Οι υπόλοιποι τύποι, για το «Άλλος τύπος…». */
 export const MORE_TYPES: readonly PropertyType[] = PROPERTY_TYPES.filter(t => !PRIMARY_TYPES.includes(t));
 
