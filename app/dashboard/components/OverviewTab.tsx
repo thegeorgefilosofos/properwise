@@ -1333,7 +1333,11 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       {/* ΤΙ ΕΡΧΕΤΑΙ, ΜΕΤΑ ΑΠΟ ΤΟ ΤΙ ΧΡΕΙΑΖΕΤΑΙ ΤΩΡΑ. Με έστω μία ανάγνωση πεσμένη
           η κάρτα δεν αποδίδεται: μισή πρόβλεψη θα έδειχνε λάθος «σφιχτό μήνα». */}
       {failedReads.length === 0 && (
-        <ForecastCard key={prop.id} forecast={forecast} propertyId={prop.id} onNavigate={onNavigate}
+        // ΧΩΡΙΣ `key={prop.id}` (ιδιοκτήτης, 16/12/2026): η κάρτα «Σύνδεση Airbnb /
+        // Booking» (`channelSlot`) έχει το ίδιο key στην ίδια λίστα παιδιών και η
+        // React κρατούσε και την παλιά πρόβλεψη· δύο γραφήματα. Η αλλαγή ακινήτου
+        // ξαναστήνει ήδη όλη την Επισκόπηση (app/dashboard/page.tsx, `key`).
+        <ForecastCard forecast={forecast} propertyId={prop.id} onNavigate={onNavigate}
                       tabVisible={tabVisible} supabase={supabase} notes={forecastNotes} />
       )}
 

@@ -10778,6 +10778,23 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .sidebar-item.active { background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
 .sidebar-item.active .sidebar-item-icon { color: var(--text-primary); }
 
+/* ── Η ΠΛΑΪΝΗ ΜΠΑΡΑ ΧΩΡΑ ΣΤΗΝ ΟΘΟΝΗ (ιδιοκτήτης, 16/12/2026) ─────────────────
+   Στα 1280×720 κυλούσε (735 σε 720), με «Όλες οι καρτέλες» 879. Με ποντίκι ο
+   στόχος δεν χρειάζεται 44 (WCAG 2.5.8: 24)· η γραμμή γίνεται 36 και κάτω από
+   τα 760 ύψος 32, οι ετικέτες ομάδων πιο σφιχτές. Με αφή μένουν τα 44.
+   Φύλακας: scripts/e2e-sidebar-fit.mjs, από 1025×700 ως 1920×1080. */
+@media (min-width: 1025px) and (hover: hover) and (pointer: fine) {
+  .app-sidebar { --rail-h: 36px; }
+  .app-sidebar .sidebar-item { margin-block: 0; }
+  .app-sidebar .sidebar-section { padding: 2px 0; }
+  .app-sidebar .sidebar-group-label { padding: 12px var(--rail-x) 4px; }
+  .app-sidebar .quick-add-btn { margin: 12px var(--rail-gutter) 4px; }
+}
+@media (min-width: 1025px) and (max-height: 760px) and (hover: hover) and (pointer: fine) {
+  .app-sidebar { --rail-h: 32px; }
+  .app-sidebar .sidebar-group-label { padding: 8px var(--rail-x) 2px; }
+}
+
 
 /* ── Η ΜΠΑΡΑ ΕΝΤΟΛΩΝ (⌘K): ομάδες με όνομα και εικονίδιο στη στήλη του ── */
 .cmdk-group { padding: 10px 14px 4px; font-family: 'Inter', sans-serif; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.02em; color: var(--text-tertiary); }
