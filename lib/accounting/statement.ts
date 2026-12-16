@@ -23,6 +23,8 @@ import {
 import { fp } from '@/lib/core/format'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive'
 import { roundHalfUp } from '../core/money';
+import { netAfterTax } from './net'
+import { NET_LABELS } from '../facts/labels'
 
 const cents = (n: number): number => roundHalfUp((Number.isFinite(n) ? n : 0), 2)
 const pos = (n: number): number => Math.max(0, cents(n))
@@ -251,7 +253,13 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   // χρηματοδότησης, όχι έξοδο του ακινήτου· ο ιδιοκτήτης θέλει να δει τι
   // αποδίδει το ίδιο το ακίνητο. Είναι το «Μένει σε εσένα» της Τιμολόγησης
   // ΜΕΙΟΝ τον ΕΝΦΙΑ, που εκείνη δεν αφαιρεί (και το λέει στη σημείωσή της).
-  const netBeforeLoan = cents(netCash + loanPrincipal)
+  // Η ίδια συνάρτηση με την κορυφή της Επισκόπησης (lib/accounting/net.ts).
+  const netBeforeLoan = netAfterTax({
+    income: gross - uncollected - notYetDue,
+    expenses: otherCash + interest + itemized + ekfa,
+    incomeTax: incomeTax + dividendTax,
+    propertyTaxes,
+  })
 
   // Γραμμές εμφάνισης (τυπική δομή κατάστασης αποτελεσμάτων)
   const lines: StatementLine[] = [
@@ -291,7 +299,7 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   // Χωρίς δάνειο το «πριν από δάνειο» ΕΙΝΑΙ το ταμειακό υπόλοιπο: δεύτερη γραμμή
   // με το ίδιο ποσό δεν λέει τίποτα.
   if (!business && loanPrincipal > 0) {
-    lines.push({ key: 'netBeforeLoan', label: 'Καθαρό πριν από το δάνειο', amount: netBeforeLoan, kind: 'result' })
+    lines.push({ key: 'netBeforeLoan', label: NET_LABELS.el.afterTax, amount: netBeforeLoan, kind: 'result' })
     lines.push({ key: 'principal', label: 'Δόσεις δανείου', amount: loanPrincipal, kind: 'deduction', negative: true })
   }
   lines.push({ key: 'netCash', label: 'Ταμειακό υπόλοιπο', amount: netCash, kind: 'result' })

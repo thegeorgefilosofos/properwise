@@ -420,7 +420,7 @@ const OVERVIEW_PROPERTY = {
   id: 'p0', user_id: 'u1', name: 'Στούντιο Κουκάκι', prop_type: 'Διαμέρισμα',
   address: 'Δημητρακοπούλου 12, Αθήνα', postal_code: '11741', sqm: 42, ownership: '100',
   value: 185000, obj_value: 96000, purchase_price: 148000, purchase_date: '2019-04-18',
-  target_rent: 620, enfia: 214, insurance_amount: 180, insurance_company: 'Παράδειγμα ΑΕ',
+  target_rent: 620, insurance_amount: 180, insurance_company: 'Παράδειγμα ΑΕ',
   insurance_expiry: '2027-03-31', pea_class: 'D', year_built: 1972, atak: '01234567890123',
   floor: 3, heating: 'Αυτόνομη', parking_spaces: 0, storage_sqm: 5, bedrooms: 1,
   rental_mode: 'long_term', client_id: null, co_owners: null, notes: null,
@@ -430,6 +430,9 @@ const OVERVIEW_PROPERTY = {
   // σκηνή διάβαζε το ίδιο p0 βραχυχρόνιο: η Επισκόπηση έγραφε φόρο 1.012,11€ και
   // οι Αποδόσεις 1.758,04€ για το ίδιο ακίνητο, από τον πάγκο και όχι από την
   // εφαρμογή. Τώρα κατάσταση, αξίες, στόχος και τετραγωνικά είναι του p0.
+  // Και ο ΕΝΦΙΑ (16/12/2026): εδώ ήταν γραμμένος 214€, ενώ η Λογιστική του ίδιου
+  // p0 διάβαζε το περσινό ποσό των ρυθμίσεων (428€). Το καθαρό της κορυφής και
+  // της Λογιστικής (lib/accounting/net.ts) διέφεραν από τον πάγκο, όχι από την εφαρμογή.
   ...pick(bench.rows.user_properties[0] as Record<string, unknown>,
     ['rental_mode', 'status_detail', 'value', 'obj_value', 'target_rent', 'sqm']),
 };

@@ -22,6 +22,7 @@
 // με θόλωμα). Οι ΣΥΝΔΕΣΜΟΙ της όμως είναι οι ίδιοι παντού, μέσω του `PublicNav`.
 // ═══════════════════════════════════════════════════════════════════════════
 import { PUBLIC_TOOLS, TOOLS_HUB } from '@/lib/core/publicTools';
+import { glueDots } from '@/lib/ui/metaLine';
 import { PRODUCT_NAME, LINKEDIN_URL, INSTAGRAM_URL, FACEBOOK_URL, YOUTUBE_URL } from '@/lib/core/site';
 import { jsonLdScript } from '@/lib/core/jsonLd';
 import { BrandLogo } from '@/components/BrandMark';
@@ -615,17 +616,18 @@ export function ToolSources({ kind, checked, updated, locale = 'el' }: {
     locale === 'en' ? <aside className="po-tool-sources po-noprint" aria-label={TOOL_SHELL_EN.sourcesLabel}>
       <span className="po-src-badge">{kind === 'power' ? TOOL_SHELL_EN.badgeSources : TOOL_SHELL_EN.badge}</span>
       <span className="po-src-txt">
-        {TOOL_SOURCES_EN[kind]}
-        {checked && last && last !== checked && <> · {TOOL_SHELL_EN.checked(fmtFor('en').date(checked))}</>}
-        {last && <> · {TOOL_SHELL_EN.updated(fmtFor('en').date(last))}</>}
+        {glueDots(TOOL_SOURCES_EN[kind])}
+        {checked && last && last !== checked && <>{'\u00a0·\u00a0'}{TOOL_SHELL_EN.checked(fmtFor('en').date(checked))}</>}
+        {last && <>{'\u00a0·\u00a0'}{TOOL_SHELL_EN.updated(fmtFor('en').date(last))}</>}
       </span>
     </aside> :
     <aside className="po-tool-sources po-noprint" aria-label="Νομική βάση και πηγές">
       <span className="po-src-badge">{SOURCE_BADGE[kind] ?? 'Νομική βάση'}</span>
       <span className="po-src-txt po-just">
-        {hy(TOOL_SOURCES[kind])}
-        {checked && last && last !== checked && <> · Έλεγχος ορίων {asOfDate(checked)}</>}
-        {last && <> · Τελευταία ενημέρωση {asOfDate(last)}</>}
+        {/* Η «·» κολλά στην προηγούμενη λέξη: δεν μένει στην άκρη (lib/ui/metaLine.ts). */}
+        {hy(glueDots(TOOL_SOURCES[kind]))}
+        {checked && last && last !== checked && <>{'\u00a0·\u00a0'}Έλεγχος ορίων {asOfDate(checked)}</>}
+        {last && <>{'\u00a0·\u00a0'}Τελευταία ενημέρωση {asOfDate(last)}</>}
       </span>
     </aside>
   );

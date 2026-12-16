@@ -162,7 +162,7 @@ const statementLine = (key: string, o: StatementOpts): string | undefined => ({
   otherCash: 'Other cash expenses',
   uncollected: o.claimed ? 'Unpaid rent (claimed, not taxed)' : 'Unpaid rent',
   notYetDue: 'Due by 31/12',
-  netBeforeLoan: 'Net before the loan',
+  netBeforeLoan: 'Net after tax',
   netCash: 'Cash balance',
 } as Record<string, string>)[key];
 

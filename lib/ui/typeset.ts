@@ -59,7 +59,8 @@ const BOLD_MIN_WORD = 8;
  * δεν χωρίζεται έτσι.
  */
 export function isFactsLine(text: string): boolean {
-  return (text.match(/ · /g) || []).length >= 2;
+  // Και με την «·» κολλημένη (αδιάσπαστο κενό, lib/ui/metaLine.ts).
+  return (text.match(/[ \u00a0]·[ \u00a0]/g) || []).length >= 2;
 }
 
 /** Το δικό του κείμενο, ή −1 αν έχει παιδί που δεν είναι μέσα στη σειρά (δοχείο). */

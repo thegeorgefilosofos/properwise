@@ -20,6 +20,7 @@ import { readStatus, statusLabel as statusLabelOf, isShortTerm, isLet } from '@/
 import { enfiaDeadline, enfiaOutsidePlan } from '@/lib/onboarding/firstTax'
 import { taxpayerScope } from '@/lib/facts/taxpayer'
 import { ownershipPctOf } from '@/lib/accounting/taxpayerIncome'
+import { netAfterTax, enfiaNotRecorded } from '@/lib/accounting/net'
 import { type StayAmountLike } from '@/lib/clients/stayAmounts'
 import MonthlyFeedbackNudge from './MonthlyFeedbackNudge'
 import type { LegalForm } from '@/lib/accounting/dossier'
@@ -77,6 +78,7 @@ import { forecast12, FORECAST_SHORT_NOTE_EL, type IncomeTaxStatement } from '@/l
 import { cashPosition, payablesOfLedger } from '@/lib/home/cash'
 import { buildAgenda, attachAmounts, withCondition, declarationAgenda, loanTileNote, type AgendaItem, type SetupLike as SetupStep } from '@/lib/home/agenda'
 import { declareMonth } from '@/lib/stays/declareMonth'
+import { onePerObligation, shownIds } from '@/lib/home/onePlace'
 import { isHouseType } from '@/lib/tax/shortTermTax'
 import { markDone, doneLabel } from '@/lib/home/markDone'
 import { notify, notifyError } from '@/components/Toast'
@@ -653,8 +655,13 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // Τα μέρη από το ίδιο `yieldCosts` με την καθαρή απόδοση: καταγραμμένες
   // δαπάνες (= «Δαπάνες έτους») και προμήθεια. Εκτίμηση κόστους δεν περνά εδώ
   // (`costs.modelled` = 0), οπότε το άθροισμα είναι ολόκληρο το `costs.total`.
-  const netParts = { income: annualRent, expenses: costs.recorded, fees: costs.stayFees, tax: estTax };
-  const netYear = netParts.income - netParts.expenses - netParts.fees - netParts.tax;
+  // ── ΚΑΙ Ο ΕΝΦΙΑ, ΟΠΩΣ ΣΤΗ ΛΟΓΙΣΤΙΚΗ (έλεγχος βαθμολόγησης, 16/12/2026) ──
+  // Χωρίς αυτόν η κορυφή έγραφε 2.104,09€ και η Λογιστική 1.676,09€ για το ίδιο
+  // ακίνητο. Ενα καθαρό, μία συνάρτηση (lib/accounting/net.ts). Ο ΕΝΦΙΑ που
+  // καταχωρήθηκε ήδη ως δαπάνη δεν αφαιρείται δεύτερη φορά.
+  const netParts = { income: annualRent, expenses: costs.recorded, fees: costs.stayFees, tax: estTax,
+    enfia: enfiaNotRecorded(enfiaNow.inUse.annual, yExp.entries) };
+  const netYear = netAfterTax({ income: netParts.income, expenses: netParts.expenses, fees: netParts.fees, incomeTax: netParts.tax, propertyTaxes: netParts.enfia });
   const heroValue = heroIsNet ? netYear : projectedExpYear;
   // ── ΤΟ ΠΡΩΤΟ ΑΚΙΝΗΤΟ: Ο ΦΟΡΟΣ ΣΤΗΝ ΚΟΡΥΦΗ (κριτική σχεδίασης, 13/11/2026) ──
   // Ο νέος χρήστης μόλις είδε τον φόρο του στον οδηγό και η Επισκόπηση άνοιγε
@@ -965,7 +972,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // Ως τρεις ενέργειες από την ίδια ατζέντα, τη δόση του μήνα και τα ανείσπρακτα.
   // Ό,τι ανεβαίνει εκεί ΦΕΥΓΕΙ από την ατζέντα και από το Ταμείο από κάτω: η ίδια
   // δόση δεν ζητείται δύο φορές στην ίδια οθόνη και η οθόνη δεν μακραίνει.
-  const agendaFull = attachAmounts(agendaAll, forecast.months.flatMap(m => m.lines), { levy: declare?.levy });
+  // Μία γραμμή δήλωσης διαμονής, η πιο επείγουσα (lib/home/onePlace.ts).
+  const agendaFull = onePerObligation(attachAmounts(agendaAll, forecast.months.flatMap(m => m.lines), { levy: declare?.levy }));
   const today = todayActions({
     today: todayIso, rentTap, lateRent: readStatus(prop) === 'rent_long' ? receivableRent : [],
     agenda: agendaFull, doneable: k => doneLabel(k) !== null,
@@ -973,6 +981,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   const inToday = new Set(today.map(a => a.key));
   // Οι ίδιες πέντε με πριν, χωρίς όσες ανέβηκαν: η λίστα δεν τραβά καινούριες από κάτω.
   const agenda = agendaFull.slice(0, 5).filter(it => !inToday.has(it.key));
+  // Οσα είπαν ήδη το «Σήμερα» και η ατζέντα, η κάρτα «Δηλώσεις του μήνα» δεν τα ξαναλέει.
+  const shownAbove = [...shownIds([...today.flatMap(a => (a.kind === 'agenda' ? [a.item] : [])), ...agenda])];
   // ═══ «ΠΛΗΡΩΘΗΚΕ» ΑΠΟ ΤΗ ΓΡΑΜΜΗ, ΜΕ ΑΝΑΙΡΕΣΗ (αξιολόγηση σχεδίασης 3) ═════════
   // Η γραμμή φεύγει αμέσως (το κλειστό μπαίνει στο `closedTax`, από όπου
   // διαβάζουν οι υποχρεώσεις) και η εγγραφή στο Ημερολόγιο ακολουθεί. Αν η
@@ -1113,6 +1123,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
               [L.expenses, signed(netParts.expenses)],
               ...(netParts.fees > 0 ? [[L.feesShort, signed(netParts.fees)] as [string, string]] : []),
               [taxLabel, signed(netParts.tax)],
+              ...(netParts.enfia > 0 ? [[L.enfia, signed(netParts.enfia)] as [string, string]] : []),
             ];
             return (
               <dl className="ov-net-parts">
@@ -1332,7 +1343,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           Η πρώτη μόνο σε βραχυχρόνιο ακίνητο· η δεύτερη μόνο την εποχή της αίτησης
           (lib/home/enfiaInsurance.ts) και ως το «Έγινε». */}
       {isShortTerm(prop) && channelSlot}
-      {isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} />}
+      {isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} shownAbove={shownAbove} />}
       <EnfiaInsuranceCard userId={userId} propType={prop.prop_type} settings={enfiaSettings} facts={enfiaFacts} />
 
       {/* ═══ ΤΟ ΖΕΥΓΟΣ ΓΡΑΦΗΜΑΤΩΝ ΕΦΥΓΕ ΑΠΟ ΕΔΩ ══════════════════════════
@@ -1475,11 +1486,12 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           { label:'Καθαρό έτους', value:fmtEur(net), fact: 'net-year-tile',
             // Η ΠΡΟΜΗΘΕΙΑ ΕΙΝΑΙ ΣΤΟ ΜΗΔΕΝ ΟΤΑΝ ΔΕΝ ΥΠΑΡΧΕΙ: ο έλεγχος του αθροίσματος
             // τη διαβάζει πάντα: «δεν φαίνεται» δεν είναι «μηδέν».
-            facts: netParts.fees > 0 ? undefined : { 'fees-year': fmtEur(0) },
+            // Ο ΕΝΦΙΑ του καθαρού, για τον ίδιο έλεγχο (lib/accounting/net.ts).
+            facts: { ...(netParts.fees > 0 ? {} : { 'fees-year': fmtEur(0) }), 'enfia-year': fmtEur(netParts.enfia) },
             sub: costs.stayFees > 0 ? `μετά από ${fmtEur(costs.stayFees)} ${PLATFORM_FEE_LABELS.short}` : undefined,
             title: costs.stayFees > 0
-              ? `Ακαθάριστα έσοδα μείον δαπάνες μείον ${fmtEur(costs.stayFees)} ${PLATFORM_FEE_LABELS.fromStays} μείον τον φόρο γι’ αυτό το ακίνητο. ${PLATFORM_FEE_LABELS.note}${stayFees.ownMonths > 0 ? ` ${PLATFORM_FEE_LABELS.ownMonths}` : ''} Δεν περιλαμβάνει δόσεις δανείου.`
-              : 'Ακαθάριστα έσοδα μείον δαπάνες μείον τον φόρο γι’ αυτό το ακίνητο. Δεν περιλαμβάνει δόσεις δανείου.' },
+              ? `Ακαθάριστα έσοδα μείον δαπάνες μείον ${fmtEur(costs.stayFees)} ${PLATFORM_FEE_LABELS.fromStays} μείον τον φόρο γι’ αυτό το ακίνητο${netParts.enfia > 0 ? ` μείον ${fmtEur(netParts.enfia)} ΕΝΦΙΑ` : ''}. ${PLATFORM_FEE_LABELS.note}${stayFees.ownMonths > 0 ? ` ${PLATFORM_FEE_LABELS.ownMonths}` : ''} Δεν περιλαμβάνει δόσεις δανείου.`
+              : `Ακαθάριστα έσοδα μείον δαπάνες μείον τον φόρο γι’ αυτό το ακίνητο${netParts.enfia > 0 ? ` μείον ${fmtEur(netParts.enfia)} ΕΝΦΙΑ` : ''}. Δεν περιλαμβάνει δόσεις δανείου.` },
         ] : [
           { label:EXPENSE_LABELS.total, value:fmtEur(yExp.total),
             sub: expensePartsShort(yExp, fmtEur),

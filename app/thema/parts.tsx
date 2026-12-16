@@ -61,14 +61,17 @@ export function Byline({ updated, checked, anchor }: {
 }) {
   return (
     <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text-tertiary)', margin: `0 0 ${T.sp.xl}px` }}>
-      {`Κείμενο: ${AUTHOR}`}{' · '}
-      <span style={{ whiteSpace: 'nowrap' }}>Τελευταία ενημέρωση: <time dateTime={updated}>{grDate(updated)}</time></span>
+      {/* Η «·» ΔΕΝ ΜΕΝΕΙ ΠΟΤΕ ΣΤΗΝ ΑΚΡΗ (έλεγχος βαθμολόγησης, 16/12/2026). Αδιάσπαστα
+          κενά γύρω της, όπως στο lib/ui/metaLine.ts· η γραμμή σπάει μέσα στα
+          κομμάτια και η ημερομηνία μένει με την ετικέτα της. */}
+      {`Κείμενο: ${AUTHOR}`}{'\u00a0·\u00a0'}
+      Τελευταία ενημέρωση:{'\u00a0'}<time dateTime={updated}>{grDate(updated)}</time>
       {checked && <>
-        {'\u00a0· '}
-        <span style={{ whiteSpace: 'nowrap' }}>Έλεγχος ορίων: <time dateTime={checked}>{grDate(checked)}</time></span>
+        {'\u00a0·\u00a0'}
+        Έλεγχος ορίων:{'\u00a0'}<time dateTime={checked}>{grDate(checked)}</time>
       </>}
       {anchor && <>
-        {' · '}
+        {'\u00a0·\u00a0'}
         <a href={anchor.href} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', whiteSpace: 'nowrap' }}>{anchor.label}</a>
       </>}
     </p>

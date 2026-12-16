@@ -104,7 +104,7 @@ export const CALENDAR_EN = {
   card: {
     addTo: 'Add to a calendar', share: 'Share', apple: 'Apple / download .ics', edit: 'Edit', actions: 'Actions', select: 'Select',
     undo: 'Undo', complete: 'Complete', recurring: 'Repeating', link: 'Link', whoTitle: 'Who does this job', series: 'Repeating series',
-    next: (date: string) => `next ${date}`, until: (n: number, date: string) => `${f.fn(n)} in total until ${date}`, total: ' · total ',
+    next: (date: string) => `next ${date}`, until: (n: number, date: string) => `${f.fn(n)} in total until ${date}`, total: '\u00a0·\u00a0total ',
     collapse: 'Collapse', expand: 'Breakdown',
   },
   // EventModal

@@ -106,9 +106,10 @@ for (const v of VIEWS) {
     const val = n => by.overview.find(f => f.name === n)?.value ?? null;
     const signed = t => { const c = hund(t); return /[−-]/.test(String(t ?? '')) ? -c : c; };
     const hero = val('net-year'), tile = val('net-year-tile');
-    const parts = { 'income-year': val('income-year'), 'expenses-year': val('expenses-year'), 'fees-year': val('fees-year'), 'tax-year': val('tax-year') };
-    const sum = hund(parts['income-year']) - hund(parts['expenses-year']) - hund(parts['fees-year']) - hund(parts['tax-year']);
-    table.push({ view: v.name, what: 'καθαρό κορυφής = έσοδα − δαπάνες − προμήθειες − φόρος', screen: SCREENS.overview, value: `${hero} = ${Object.values(parts).join(' − ')}` });
+    // Και ο ΕΝΦΙΑ, όπως στη Λογιστική (lib/accounting/net.ts, 16/12/2026).
+    const parts = { 'income-year': val('income-year'), 'expenses-year': val('expenses-year'), 'fees-year': val('fees-year'), 'tax-year': val('tax-year'), 'enfia-year': val('enfia-year') };
+    const sum = hund(parts['income-year']) - hund(parts['expenses-year']) - hund(parts['fees-year']) - hund(parts['tax-year']) - hund(parts['enfia-year']);
+    table.push({ view: v.name, what: 'καθαρό κορυφής = έσοδα − δαπάνες − προμήθειες − φόρος − ΕΝΦΙΑ', screen: SCREENS.overview, value: `${hero} = ${Object.values(parts).join(' − ')}` });
     ok(`${v.name}: το καθαρό της κορυφής ισούται με τα μέρη του`,
       hero != null && Object.values(parts).every(x => x != null) && signed(hero) === sum,
       `κορυφή ${hero} · ${Object.entries(parts).map(([k, x]) => `${k} ${x}`).join(' · ')} · άθροισμα ${sum / 100}`);

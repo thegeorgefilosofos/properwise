@@ -15,7 +15,7 @@
 import {
   greekPropertyTaxObligations, CONFIDENCE_LABEL, type TaxObligation,
 } from '@/lib/tax/greekTaxCalendar';
-import { MONTHS_NOM } from '@/lib/core/months';
+import { MONTHS_NOM, monthYearGen } from '@/lib/core/months';
 
 /**
  * Η ημερομηνία του χάρτη για τις σελίδες των προθεσμιών: η τελευταία αλλαγή
@@ -75,6 +75,11 @@ export function monthLabelAcc(key: string): string {
 export function monthLabel(key: string): string {
   const p = parseMonthKey(key);
   return p ? `${MONTHS_NOM[p.month - 1]} ${p.year}` : key;
+}
+
+/** Η λεζάντα του πίνακα του μήνα, σε γενική: «Προθεσμίες Δεκεμβρίου 2026». */
+export function deadlinesCaption(key: string): string {
+  return `Προθεσμίες ${monthYearGen(key)}`;
 }
 
 /**

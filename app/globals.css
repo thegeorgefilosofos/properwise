@@ -10246,12 +10246,14 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .pf-read .lg-toc-h { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
 .pf-read .lg-toc-n { color: var(--text-tertiary); font-weight: 600; }
 .pf-read .lg-note { border-radius: 0; border: 0; border-left: 2px solid var(--hm-rule); background: none; }
-.pf-read .gd-quick { max-width: 595px; margin: 8px 0 28px; padding: 18px 0 0; border-top: 1px solid var(--text-primary); }
-.pf-read .gd-quick-k { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
-.pf-read .gd-quick-p { margin: 0; max-width: var(--pf-measure); font-size: 18px; line-height: 1.6; color: var(--text-primary); text-wrap: pretty; }
+/* Και στους κόμβους /thema, που δεν είναι μέσα σε `.pf-read`: εκεί η ετικέτα
+   έμενε χωρίς στυλ και κολλούσε στην παράγραφο (έλεγχος βαθμολόγησης, 16/12/2026). */
+:is(.pf-read, main) .gd-quick { max-width: 595px; margin: 8px 0 28px; padding: 18px 0 0; border-top: 1px solid var(--text-primary); }
+:is(.pf-read, main) .gd-quick-k { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
+:is(.pf-read, main) .gd-quick-p { margin: 0; max-width: var(--pf-measure, 68ch); font-size: 18px; line-height: 1.6; color: var(--text-primary); text-wrap: pretty; }
 /* Στο τηλέφωνο στο μέγεθος του σώματος (10/12/2026): στα 18 εικ. σε στενή στήλη
    η απάντηση γινόταν τοίχος δεκατριών γραμμών. */
-@media (max-width: 640px) { .pf-read .gd-quick-p { font-size: 16px; line-height: 1.65; } }
+@media (max-width: 640px) { :is(.pf-read, main) .gd-quick-p { font-size: 16px; line-height: 1.65; } }
 .pf-read .lg-siblings { border-top-color: var(--hm-rule) !important; }
 @media (min-width: 1200px) {
   .pf-read .gd-rail .lg-toc-d { border-top: 1px solid var(--text-primary); }

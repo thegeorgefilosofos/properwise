@@ -151,7 +151,7 @@ export default function OccupancyPanel({ propertyId, userId, profileType = 'indi
           {/* Η ΠΛΗΡΟΤΗΤΑ ΛΕΓΕΤΑΙ ΜΙΑ ΦΟΡΑ, ΕΔΩ. Ηταν και σήμα και πλακίδιο, δύο
               εκατοστά μακριά το ένα από το άλλο. */}
           {!open && !loading && occ.availableDays > 0 && (
-            <span style={{ ...num, fontSize: 12, fontWeight: 700, color: 'var(--accent)' }} data-fact="occ-year" data-fact-property={propertyId} data-fact-value={fpWhole(occ.pct)}>{fpWhole(occ.pct)}</span>
+            <span style={{ ...num, fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }} data-fact="occ-year" data-fact-property={propertyId} data-fact-value={fpWhole(occ.pct)}>{fpWhole(occ.pct)}</span>
           )}
           <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}><path d="m6 9 6 6 6-6" /></svg>
         </div>

@@ -7,7 +7,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import Link from 'next/link';
 import { grDate } from '@/lib/core/format';
-import { deadlinesOfMonth, monthLabel, monthPath, type MonthDeadline } from '@/lib/seo/prothesmies';
+import { deadlinesOfMonth, deadlinesCaption, monthLabel, monthPath, type MonthDeadline } from '@/lib/seo/prothesmies';
+import { metaLine } from '@/lib/ui/metaLine';
 
 /** Δόση ΕΝΦΙΑ: εκεί ισχύει η σημείωση για τις λιγότερες δόσεις. */
 /** Σε ποιον απευθύνεται κάθε προθεσμία (lib/seo/prothesmies.ts, `audience`). */
@@ -37,7 +38,7 @@ export function MonthDeadlines({ month, heading = 'h2', linkTitle = false, flush
         <div className="po-table-box gd-table">
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
             <table className="po-table po-stack" style={{ ['--tbl-min' as string]: '420px' }}>
-              <caption>{`Προθεσμίες ${label}`}</caption>
+              <caption>{deadlinesCaption(month)}</caption>
               <thead>
                 <tr>
                   <th scope="col">Υποχρέωση</th>
@@ -50,9 +51,10 @@ export function MonthDeadlines({ month, heading = 'h2', linkTitle = false, flush
                     <th scope="row">
                       <span style={{ display: 'block', color: 'var(--text-primary)', fontWeight: 600 }}>{d.obligation.title}</span>
                       <span style={{ display: 'block', marginTop: 2, fontSize: 12, color: 'var(--text-tertiary)' }}>
-                        {AUDIENCE[d.audience]} · {d.confidenceLabel} ·{' '}
+                        {/* Η «·» δεν μένει στην άκρη και η «Επίσημη πηγή» δεν σπάει (έλεγχος βαθμολόγησης, 16/12/2026). */}
+                        {metaLine(AUDIENCE[d.audience], d.confidenceLabel)}{'\u00a0·\u00a0'}
                         <a href={d.obligation.official_url} target="_blank" rel="noopener noreferrer" className="lp-link po-tap-inline"
-                          style={{ color: 'var(--accent)', textDecoration: 'none' }}>Επίσημη πηγή</a>
+                          style={{ color: 'var(--accent)', textDecoration: 'none', whiteSpace: 'nowrap' }}>Επίσημη πηγή</a>
                       </span>
                     </th>
                     <td className="num gd-date po-stack-lead">{grDate(d.obligation.date)}</td>
