@@ -1,6 +1,7 @@
 'use client'
 
 import { formatNavHash } from '@/lib/nav/history'
+import { takePhotoRequest } from '@/lib/inventory/photoRequest'
 import { navLabel } from '@/lib/nav/labels'
 import { fpRate } from '@/lib/core/format'
 import { rowFromForm } from '@/lib/core/rowFromForm'
@@ -695,6 +696,9 @@ export default function TabInventory({propertyId,userId,profileType='individual'
     // Καμία εγγραφή κατά την ανάγνωση: οι υπενθυμίσεις ημερολογίου δημιουργούνται
     // ΜΟΝΟ με ρητή ενέργεια του χρήστη (κουμπί «Ημερολόγιο»), όχι αυτόματα σε κάθε load.
     setItems(iR.map(i=>({...i,photos:i.photos||[]})))
+    // «Ανέβασμα» από τον Φάκελο: ανοίγει το ίδιο αντικείμενο με το πεδίο της φωτογραφίας του.
+    const want=takePhotoRequest(propertyId); const asked=want?iR.find(i=>i.id===want):undefined
+    if(asked){setEditingItem({...asked,photos:asked.photos||[]});setShowItemForm(true)}
     if(rR.data)setRepairs(rR.data)
     if(hR.data)setHandovers(hR.data as InventoryHandover[])
     if(sR.data)setSchedules(sR.data)

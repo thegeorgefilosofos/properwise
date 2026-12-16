@@ -25,6 +25,7 @@ import { createClient } from '@/lib/supabase/client';
 import { endSession, SIGN_OUT_FAILED } from '@/lib/auth/endSession';
 import { hardNavigate } from '@/lib/core/navigate';
 import { accountInitials } from './initials';
+import { athensToday } from '@/lib/core/time';
 
 /** Ενα πλάτος για τις δύο οθόνες του λογιστή. */
 export const portalWrap: React.CSSProperties = {
@@ -39,8 +40,13 @@ export const PORTAL_HOME = '/accountant/workspace';
 /** Πόσες χρήσεις πίσω προσφέρονται. Η φορολογική παραγραφή είναι πενταετής. */
 const YEARS_BACK = 5;
 
+/**
+ * Οι χρήσεις του επιλογέα, από τη χρονιά της ΑΘΗΝΑΣ, όπως και η προεπιλογή
+ * (`declarationYear(athensToday())`). Με `getFullYear()` μετρούσε η ζώνη του
+ * περιηγητή και στις 01/01 ο κατάλογος έμενε μία χρονιά πίσω.
+ */
 export function portalYears(): number[] {
-  const now = new Date().getFullYear();
+  const now = Number(athensToday().slice(0, 4));
   return Array.from({ length: YEARS_BACK }, (_, i) => now - i);
 }
 

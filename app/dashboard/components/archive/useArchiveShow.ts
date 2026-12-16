@@ -10,8 +10,9 @@
 import { useCallback, useMemo } from 'react';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { KINDS } from '@/lib/archive/naming';
+import { ARCHIVE_FOLDERS } from '@/lib/archive/folders';
 import { NO_PROVIDER, NO_YEAR, PHOTOS } from '@/lib/archive/tree';
-import { ARCHIVE_CATEGORIES, FOLDERS, type Choice } from '@/lib/billing/documents';
+import { ARCHIVE_CATEGORIES, type Choice } from '@/lib/billing/documents';
 import { PHOTO_CATEGORIES } from '@/lib/billing/scanPrompt';
 import { navLabel } from '@/lib/nav/labels';
 import type { ArchiveEn } from '@/lib/i18n/en/app/archive';
@@ -19,7 +20,7 @@ import type { ArchiveEn } from '@/lib/i18n/en/app/archive';
 /** Ο πίνακας «ελληνική τιμή → αγγλική ονομασία». Καθαρή συνάρτηση, για τη δοκιμή. */
 export function archiveShowMap(AR: ArchiveEn): Map<string, string> {
   const m = new Map<string, string>();
-  FOLDERS.forEach(f => m.set(f.label, AR.folders[f.key]));
+  ARCHIVE_FOLDERS.forEach(f => m.set(f.label, AR.archiveFolders[f.key]));
   KINDS.forEach((k, i) => m.set(k, AR.kinds[i]));
   PHOTO_CATEGORIES.forEach((k, i) => m.set(k, AR.photoCats[i]));
   ARCHIVE_CATEGORIES.forEach((k, i) => m.set(k, AR.categories[i]));
@@ -37,7 +38,7 @@ export function useArchiveShow(): (v: string) => string {
   return useCallback((v: string) => m?.get(v) ?? v, [m]);
 }
 
-/** Οι επιλογές ραφιού (archiveOptions) με αγγλική ετικέτα και επικεφαλίδα· η τιμή μένει. */
+/** Οι επιλογές ραφιού (lib/archive/shelves.ts `shelfChoices`) με αγγλική ετικέτα και επικεφαλίδα· η τιμή μένει. */
 export function useArchiveChoices(): (opts: Choice[]) => Choice[] {
   const AR = useAppEn('archive');
   const show = useArchiveShow();

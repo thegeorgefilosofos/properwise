@@ -10,9 +10,10 @@ import BrandMark from '@/components/BrandMark';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { T, Btn, formGrid } from '@/components/Theme';
+import { T, Btn, tileGrid } from '@/components/Theme';
 import { hy } from '@/components/Hyphen';
 import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
+import { checkinOutcome, CHECKIN_SAY } from '@/lib/portal/checkinRefusal';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
 
@@ -59,22 +60,31 @@ export default function GuestCheckin() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setSending(true);
-    const { data: ok, error } = await supabase.rpc('submit_checkin', {
-      p_token: token, p_full_name: fullName.trim(), p_id_number: idNumber.trim(),
-      p_nationality: nationality.trim(), p_birth_date: birthDate || '', p_phone: phone.trim(),
-      p_email: email.trim(), p_arrival_date: arrival || '', p_guests: parseInt(guests, 10) || null,
-      // ΚΑΝΟΝΕΣ ΠΟΥ ΔΕΝ ΔΕΙΧΝΟΝΤΑΙ ΠΟΥΘΕΝΑ ΔΕΝ ΓΙΝΟΝΤΑΙ ΑΠΟΔΕΚΤΟΙ. Η φόρμα ζητούσε
-      // «Αποδέχομαι τους κανόνες του καταλύματος», ενώ ο οικοδεσπότης δεν έχει
-      // πού να γράψει κανόνες και ο επισκέπτης δεν έβλεπε κανέναν. Το κουτί
-      // έφυγε· η παράμετρος μένει, γιατί ανήκει στην υπογραφή της submit_checkin.
-      p_accepts: false, p_privacy_consent: privacyConsent,
-    });
+    // Το `false` δεν λέει γιατί. Ονοματεπώνυμο και συγκατάθεση τα κρατά η φόρμα·
+    // μένουν ο σύνδεσμος και το όριο ρυθμού, που τα ξεχωρίζει μια δεύτερη
+    // ανάγνωση του συνδέσμου (lib/portal/checkinRefusal.ts). Το «Αποστολή…»
+    // σβήνει μόνο όταν απαντήσουν και οι δύο κλήσεις.
+    const out = await checkinOutcome(
+      () => supabase.rpc('submit_checkin', {
+        p_token: token, p_full_name: fullName.trim(), p_id_number: idNumber.trim(),
+        p_nationality: nationality.trim(), p_birth_date: birthDate || '', p_phone: phone.trim(),
+        p_email: email.trim(), p_arrival_date: arrival || '', p_guests: parseInt(guests, 10) || null,
+        // ΚΑΝΟΝΕΣ ΠΟΥ ΔΕΝ ΔΕΙΧΝΟΝΤΑΙ ΠΟΥΘΕΝΑ ΔΕΝ ΓΙΝΟΝΤΑΙ ΑΠΟΔΕΚΤΟΙ. Η φόρμα ζητούσε
+        // «Αποδέχομαι τους κανόνες του καταλύματος», ενώ ο οικοδεσπότης δεν έχει
+        // πού να γράψει κανόνες και ο επισκέπτης δεν έβλεπε κανέναν. Το κουτί
+        // έφυγε· η παράμετρος μένει, γιατί ανήκει στην υπογραφή της submit_checkin.
+        p_accepts: false, p_privacy_consent: privacyConsent,
+      }),
+      () => supabase.rpc('get_checkin_context', { p_token: token }),
+    );
     setSending(false);
-    // Το σφάλμα δικτύου λέει «ξαναδοκίμασε»· η άρνηση της βάσης λέει «κοίτα τα
-    // στοιχεία». Ενα μήνυμα για τα δύο στέλνει τον μισό κόσμο να ψάχνει λάθος.
-    if (error) { setErr(L ? L.noServer : 'Δεν φτάσαμε ως τον διακομιστή. Έλεγξε τη σύνδεση και δοκίμασε ξανά.'); return; }
-    if (!ok) { setErr(E ? E.refused : 'Δεν ήταν δυνατή η υποβολή. Έλεγξε τα στοιχεία και δοκίμασε ξανά.'); return; }
-    setSent(true);
+    if (out === 'sent') { setSent(true); return; }
+    if (out === 'gone') { setState('notfound'); return; }
+    // Το σφάλμα δικτύου λέει «ξαναδοκίμασε». Η άρνηση της βάσης έλεγε «κοίτα τα
+    // στοιχεία» και στο όριο ρυθμού, όπου τα στοιχεία ήταν σωστά.
+    setErr(out === 'network'
+      ? (L ? L.noServer : 'Δεν φτάσαμε ως τον διακομιστή. Έλεγξε τη σύνδεση και δοκίμασε ξανά.')
+      : out === 'limited' ? (E ? E.limited : CHECKIN_SAY.limited) : (E ? E.unknown : CHECKIN_SAY.unknown));
   };
 
   const wrap: React.CSSProperties = { maxWidth: 560, margin: '0 auto', padding: '0 clamp(16px,5vw,24px)' };
@@ -140,22 +150,26 @@ export default function GuestCheckin() {
             ) : (
               <div style={card}>
                 <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', marginBottom: 4 }}>{E ? E.formTitle : 'Τα στοιχεία σου'}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16, lineHeight: 1.5 }}>{E ? E.formSub : 'Χρειάζονται για τη νόμιμη δήλωση διαμονής. Μένουν ιδιωτικά, τα βλέπει μόνο ο οικοδεσπότης.'}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16, lineHeight: 1.5, textWrap: 'balance' }}>{E ? E.formSub : 'Χρειάζονται για τη νόμιμη δήλωση διαμονής. Μένουν ιδιωτικά, τα βλέπει μόνο ο οικοδεσπότης.'}</div>
                 <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   {/* ΣΤΑΘΕΡΑ id, ΟΧΙ useId: η σελίδα είναι ΕΝΑ στιγμιότυπο ανά
                       σύνδεσμο, οπότε δεν υπάρχει δεύτερη φόρμα να συγκρουστεί.
                       Οι οκτώ ετικέτες ήταν αδελφοί των πεδίων χωρίς htmlFor:
                       ο αναγνώστης οθόνης άκουγε οκτώ φορές «επεξεργασία
                       κειμένου», σε φόρμα που ζητά διαβατήριο και γέννηση. */}
-                  <div><label htmlFor="ci-name" style={label}>{E ? E.fullName : 'Ονοματεπώνυμο *'}</label><input id="ci-name" required value={fullName} onChange={e => setFullName(e.target.value)} placeholder={E ? E.fullNamePlaceholder : 'Όπως στην ταυτότητα/διαβατήριο'} style={field} /></div>
-                  <div style={{ ...formGrid(200, 270), gap: 14 }}>
+                  {/* ΕΝΑ ΠΛΕΓΜΑ ΓΙΑ ΟΛΑ ΤΑ ΠΕΔΙΑ. Το ονοματεπώνυμο ήταν έξω από αυτό, σε
+                      όλο το πλάτος (352 στα 390) και τα υπόλοιπα κόβονταν στα 270:
+                      δύο πλάτη στην ίδια στήλη. Τώρα στήλες ίσες· όνομα και email σε όλη τη σειρά, γιατί η ετικέτα του
+                      email δεν χωρά σε μισή στήλη και τύλιγε. */}
+                  <div style={{ ...tileGrid(200, 14), alignItems: 'end' }}>
+                    <div style={{ gridColumn: '1 / -1' }}><label htmlFor="ci-name" style={label}>{E ? E.fullName : 'Ονοματεπώνυμο *'}</label><input id="ci-name" required autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder={E ? E.fullNamePlaceholder : 'Όπως στην ταυτότητα/διαβατήριο'} style={field} /></div>
                     <div><label htmlFor="ci-id" style={label}>{E ? E.idNumber : 'Αριθμός ταυτότητας / διαβατηρίου'}</label><input id="ci-id" value={idNumber} onChange={e => setIdNumber(e.target.value)} style={field} /></div>
                     <div><label htmlFor="ci-nat" style={label}>{E ? E.nationality : 'Εθνικότητα'}</label><input id="ci-nat" value={nationality} onChange={e => setNationality(e.target.value)} placeholder={E ? E.nationalityPlaceholder : 'Ελληνική'} style={field} /></div>
                     <div><label htmlFor="ci-birth" style={label}>{E ? E.birthDate : 'Ημερομηνία γέννησης'}</label><input id="ci-birth" type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} style={field} /></div>
                     <div><label htmlFor="ci-arrival" style={label}>{E ? E.arrival : 'Ημερομηνία άφιξης'}</label><input id="ci-arrival" type="date" value={arrival} onChange={e => setArrival(e.target.value)} style={field} /></div>
-                    <div><label htmlFor="ci-phone" style={label}>{E ? E.phone : 'Τηλέφωνο (προαιρετικό)'}</label><input id="ci-phone" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+30…" style={field} /></div>
-                    <div><label htmlFor="ci-email" style={label}>{E ? E.email : 'Ηλεκτρονικό ταχυδρομείο (προαιρετικό)'}</label><input id="ci-email" type="email" value={email} onChange={e => setEmail(e.target.value)} style={field} /></div>
+                    <div><label htmlFor="ci-phone" style={label}>{E ? E.phone : 'Τηλέφωνο (προαιρετικό)'}</label><input id="ci-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+30…" style={field} /></div>
                     <div><label htmlFor="ci-guests" style={label}>{E ? E.guests : 'Αριθμός ατόμων'}</label><input id="ci-guests" inputMode="numeric" value={guests} onChange={e => setGuests(e.target.value.replace(/[^\d]/g, ''))} placeholder="2" style={field} /></div>
+                    <div style={{ gridColumn: '1 / -1' }}><label htmlFor="ci-email" style={label}>{E ? E.email : 'Ηλεκτρονικό ταχυδρομείο (προαιρετικό)'}</label><input id="ci-email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} style={field} /></div>
                   </div>
                   {/* GDPR: ΔΥΟ ΒΑΣΕΙΣ, ΟΠΩΣ ΤΙΣ ΓΡΑΦΕΙ ΚΑΙ Η ΠΟΛΙΤΙΚΗ ΑΠΟΡΡΗΤΟΥ. Ολα
                       ζητούνταν «με συγκατάθεση», ενώ τα στοιχεία της δήλωσης
@@ -174,7 +188,7 @@ export default function GuestCheckin() {
                           που διαβάζει ξένος άνθρωπος από κινητό μοιάζει με σημείωση αντί για όρο.
                           Το po-just δεν πάει ποτέ μόνο του: χωρίς συλλαβισμό η στοίχιση τεντώνει
                           τα κενά αντί να σπάσει λέξη. */}
-                      <span className="po-just">
+                      <span className="po-just" style={{ textWrap: 'pretty' }}>
                         {E ? <>{E.consentBefore}<a href="/en/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', fontWeight: 600, textDecoration: 'underline' }}>{E.consentLink}</a>{E.consentAfter}</> : hy(<>Τα στοιχεία ταυτότητας τα ζητά ο οικοδεσπότης επειδή τα απαιτεί ο νόμος για τη δήλωση διαμονής. Αν έδωσα τηλέφωνο ή email, συναινώ να τα χρησιμοποιήσει μόνο για την επικοινωνία της κράτησης. Έλαβα γνώση της{' '}
                         <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', fontWeight: 600, textDecoration: 'underline' }}>Πολιτικής απορρήτου</a>.</>)}
                       </span>

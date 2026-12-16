@@ -28,6 +28,8 @@ export const SCENES = [
   'firmSecondStep', 'firmOwnerDay', 'firmOwnerLink', 'firmOwnerUndo', 'firmOwnerRevoke', 'firmClientGone', 'firmClientSecondStep',
   // Ο φάκελος ενός πελάτη με γεμάτη χρήση (η κατάσταση ανά ακίνητο).
   'firmClient',
+  // Η ίδια κατάσταση από τον σύνδεσμο του ιδιοκτήτη, χωρίς λογαριασμό (/accountant/[token]).
+  'firmClientLink',
   // Η άδεια λίστα, το γραφείο χωρίς ιστορικό και το «Ζήτησέ το» (RequestSheet.tsx).
   'firmWorkspaceEmpty', 'firmQuiet', 'firmAsk', 'firmAskChannels', 'firmAskSent', 'firmBulkPick', 'firmAccount',
   // Η Επισκόπηση με την ενημέρωση των γραφείων (ΑΠ-11, lib/legal/policyNotice.ts).
@@ -63,7 +65,7 @@ export const SCENES = [
 export const PORTAL_SCENES = new Set([
   'firm', 'firmNew', 'firmInvite', 'firmWorkspace', 'firmWorkspaceAssociate', 'firmWorkspaceInvite',
   'firmEntryDocument', 'firmEntryBill', 'firmEntryTax', 'firmEntryLoan', 'firmEntryRent', 'firmEntryTenant',
-  'firmSecondStep', 'firmClientGone', 'firmClientSecondStep', 'firmClient',
+  'firmSecondStep', 'firmClientGone', 'firmClientSecondStep', 'firmClient', 'firmClientLink',
   'firmWorkspaceEmpty', 'firmQuiet', 'firmAsk', 'firmAskChannels', 'firmAskSent', 'firmBulkPick', 'firmAccount',
   // Η κάρτα «Σύνδεση myDATA» ζει στον χώρο του λογιστή.
   'mydataNone', 'mydataRejected', 'mydataSyncing', 'mydataReady', 'mydataDown', 'mydataSecondStep',

@@ -20,9 +20,12 @@ import { T, TT, fe, fn, fixedCols, RuntimeImg, Btn, IconBtn, InfoBanner, Skeleto
 import { CustomSelect, DatePicker, TextInput, NumberInput, Textarea, LabelDot, Toggle } from './UIComponents';
 import {
   validateDoc, docSummaryLine, kindOf, applyKind, docForm, docTargets, fieldOptions, fieldValue, withField,
-  withPropertyLine, isDocumentary, billCategoryLabel, archiveOptions, archiveCategoryFor, folderOf, compactRow,
+  withPropertyLine, isDocumentary, billCategoryLabel, archiveCategoryFor, compactRow,
   lineUnset, planDocSave, LINE_NONE, KIND_OPTIONS, DOC_FIELD_LABELS, SCAN_MAX_LINES, type ScannedDoc, type DocField, type Choice,
 } from '@/lib/billing/documents';
+// Οι οκτώ φάκελοι: ίδιες επικεφαλίδες με το δέντρο του Φακέλου και το Excel.
+import { folderLabel } from '@/lib/archive/folders';
+import { shelfChoices, shelfFolder } from '@/lib/archive/shelves';
 import { shouldSniff, scanRoute, offersBulk, bulkOfferTitle, bulkOfferAction, sniffBeforeScan, type SniffOutcome } from '@/lib/myaade/route';
 import { navLabel } from '@/lib/nav/labels';
 import type { BulkFromScan } from './myaadeOpen';
@@ -1039,8 +1042,8 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                       <div style={{ minWidth: 0 }}>
                         {/* Ο φάκελος στην ετικέτα, το ράφι στο κουμπί: η διαδρομή
                             ολόκληρη κοβόταν στο τηλέφωνο («Συμβόλαια › Μισθωτήριο ή σ…»). */}
-                        <CustomSelect label="Φάκελος" value={folder} onChange={setArchiveCat} options={archiveOptions()}
-                          labelInfo={folder ? <span style={{ color: 'var(--text-tertiary)' }}>{' · '}{folderOf(folder)}</span> : undefined} />
+                        <CustomSelect label="Φάκελος" value={folder} onChange={setArchiveCat} options={shelfChoices()}
+                          labelInfo={folder ? <span style={{ color: 'var(--text-tertiary)' }}>{' · '}{folderLabel(shelfFolder(folder))}</span> : undefined} />
                       </div>
                     </div>
                   );
