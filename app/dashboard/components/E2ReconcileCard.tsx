@@ -236,7 +236,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
         {/* ΤΑ ΑΚΙΝΗΤΑ ΧΩΡΙΣ ΑΦΜ ΙΔΙΟΚΤΗΤΗ ΛΕΓΟΝΤΑΙ ΚΑΙ ΕΔΩ: ο φάκελος από πάνω δεν
             τα ζητά και χωρίς τη γραμμή θα έμεναν εκτός σύγκρισης σιωπηλά. */}
         {noAfmGroup && (
-          <p style={{ ...TT.caption, margin: '0 0 8px', flexBasis: '100%' }}>
+          <p style={{ ...TT.caption, fontSize: 'var(--fs-note)', lineHeight: 1.5, color: 'var(--text-secondary)', margin: '0 0 8px', flexBasis: '100%' }}>
             {E ? (noAfmGroup.idx.length === 1 ? E.noAfmOne : E.noAfmMany(noAfmGroup.idx.length)) : noAfmGroup.idx.length === 1 ? 'Ένα ακίνητο χωρίς ΑΦΜ ιδιοκτήτη μένει εκτός.' : `${noAfmGroup.idx.length} ακίνητα χωρίς ΑΦΜ ιδιοκτήτη μένουν εκτός.`}{E ? E.setIt : ' Όρισέ το στην '}<EditDetailsLink properties={noAfmGroup.idx.map(i => loaded?.properties[i] ?? {})} onEdit={onEditProperty} />.
           </p>
         )}

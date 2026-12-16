@@ -104,7 +104,7 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 
 // ── 6. Ένα όνομα για τον σύνδεσμο του λογιστή ──────────────────────────────
 {
-  ok('το λεκτικό είναι αυτό του κουμπιού', ACCOUNTANT_SEND_LABEL === 'Σύνδεσμος για τον λογιστή')
+  ok('το λεκτικό είναι αυτό του κουμπιού', ACCOUNTANT_SEND_LABEL === 'Αντιγραφή συνδέσμου')
   const acc = src('app/dashboard/components/TabAccounting.tsx')
   ok('το κουμπί της Λογιστικής διαβάζει την ίδια σταθερά', acc.includes(": ACCOUNTANT_SEND_LABEL, onClick: shareWithAccountant"))
 }

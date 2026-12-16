@@ -687,7 +687,7 @@ export default function AccountantDossier({
               <Download size={14} aria-hidden="true" />{D ? (preparing ? D.preparing : downloaded ? D.downloaded : D.book) : preparing ? 'Ετοιμάζεται' : downloaded ? 'Κατέβηκε' : BOOK_LABEL}
             </Btn>
           )}
-          {send && <span id={ACCOUNTANT_SEND_ID}><Btn variant="secondary" onClick={send.onClick} disabled={send.busy} title={send.title}>{send.busy ? (D ? D.creating : 'Δημιουργία…') : send.label}</Btn></span>}
+          {send && <span id={ACCOUNTANT_SEND_ID} className="acd-link-btn"><Btn variant="ghost" onClick={send.onClick} disabled={send.busy} title={send.title}>{send.busy ? (D ? D.creating : 'Δημιουργία…') : send.label}</Btn></span>}
           {/* «⋯» ΚΑΙ ΟΧΙ ΛΕΞΗ: με λεκτικό τα δύο δεν χωρούσαν σε μία σειρά στα 375 και
               το «Περισσότερα» έπεφτε μόνο του από κάτω. Το όνομα το ακούει ο
               αναγνώστης οθόνης και το δείχνει το `title`. */}
@@ -773,11 +773,13 @@ export default function AccountantDossier({
       )}
 
       {/* ── Οι παραδοχές: κλειστές, γιατί σπάνια αλλάζουν ─────────────────── */}
-      <div style={card}>
-        {/* ΒΕΛΟΣ ΔΕΞΙΑ, ΟΠΩΣ ΚΑΘΕ ΑΝΟΙΓΟΚΛΕΙΣΤΟ ΤΗΣ ΚΑΡΤΕΛΑΣ (αξιολόγηση 2, Χ2). */}
+      <div>
+        {/* ΒΕΛΟΣ ΔΕΞΙΑ, ΟΠΩΣ ΚΑΘΕ ΑΝΟΙΓΟΚΛΕΙΣΤΟ ΤΗΣ ΚΑΡΤΕΛΑΣ (αξιολόγηση 2, Χ2).
+            Η ΚΑΡΤΑ ΕΙΝΑΙ ΤΟ ΙΔΙΟ ΤΟ ΑΝΟΙΓΟΚΛΕΙΣΤΟ (16/12/2026), όπως στις ομάδες:
+            τυλιγμένο σε δεύτερη κάρτα έβγαινε ψηλότερο από τις γειτονικές. */}
         {/* ΚΛΕΙΣΤΟ, ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ (αξιολόγηση «πιο απλό»): η μορφή, τα βιβλία
             και το πλήθος ακινήτων λέγονται μέσα, εκεί όπου αλλάζουν. */}
-        <Disclosure className="acd-basis" summary={D ? D.basis : 'Από τι βγαίνει αυτή η λίστα'}>
+        <Disclosure className="acd-basis po-disc-block" style={card} summary={D ? D.basis : 'Από τι βγαίνει αυτή η λίστα'}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
               <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>{D ? D.form : 'Νομική μορφή'}</p>

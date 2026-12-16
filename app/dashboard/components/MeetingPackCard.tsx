@@ -138,7 +138,7 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
                     <Download size={14} />{running && busy?.kind === 'download' ? (E ? E.preparing : 'Ετοιμάζεται') : E ? E.download : 'Κατέβασε πακέτο'}
                   </Btn>
                   <Btn variant="secondary" onClick={() => void share(o.afm)} disabled={!!busy}>
-                    <Send size={14} />{running && busy?.kind === 'share' ? (E ? E.sending : 'Αποστέλλεται') : st?.sharedAt ? (E ? E.sendAgain : 'Νέα αποστολή') : E ? E.send : 'Αποστολή στον λογιστή'}
+                    <Send size={14} />{running && busy?.kind === 'share' ? (E ? E.sending : 'Αποστέλλεται') : st?.sharedAt ? (E ? E.sendAgain : 'Νέα αποστολή') : E ? E.send : 'Στείλε στον λογιστή'}
                   </Btn>
                 </div>
               </div>

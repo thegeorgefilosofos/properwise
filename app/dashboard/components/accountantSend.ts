@@ -19,7 +19,7 @@ export const ACCOUNTANT_SEND_ID = 'acd-send-accountant';
 // ΕΝΑ ΟΝΟΜΑ ΓΙΑ ΤΟΝ ΙΔΙΟ ΣΥΝΔΕΣΜΟ (αξιολόγηση σχεδίασης 3). Η κάρτα και οι
 // Ρυθμίσεις έλεγαν «Στείλε στον λογιστή σου» και οδηγούσαν σε κουμπί με άλλο
 // όνομα. Το κουμπί της Λογιστικής διαβάζει την ίδια σταθερά.
-export const ACCOUNTANT_SEND_LABEL = 'Σύνδεσμος για τον λογιστή';
+export const ACCOUNTANT_SEND_LABEL = 'Αντιγραφή συνδέσμου';
 
 export const sendToAccountant = (): void => {
   window.dispatchEvent(new Event(ACCOUNTANT_SEND_EVENT));
