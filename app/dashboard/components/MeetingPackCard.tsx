@@ -107,7 +107,7 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
   };
 
   return (
-    <div style={bare ? { marginTop: 14 } : card}>
+    <div className={bare ? 'mp-bare' : undefined} style={bare ? { marginTop: 14 } : card}>
       {!bare && <>
         <p style={eyebrow}>{E ? E.eyebrow(year) : <>Πακέτο για τον λογιστή · {year}</>}</p>
         <p style={{ ...TT.bodySm, margin: '8px 0 0' }}>{E ? E.contents : PACK_CONTENTS}</p>

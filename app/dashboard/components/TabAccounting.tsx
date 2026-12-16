@@ -102,15 +102,16 @@ export function AccountingStart({ year, income, onIncome, onExpense }: {
   const E = useAppEn('accounting')?.screen
   return (
     <div style={{ ...card, padding:'26px 24px' }}>
-      <div style={{ display:'flex', alignItems:'flex-start', gap:16, flexWrap:'wrap' }}>
-        <span style={{ width:44, height:44, borderRadius: T.radius.popup, flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', color:'var(--text-secondary)' }}>
-          <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
-        </span>
-        <div style={{ flex:1, minWidth:240 }}>
+      {/* ΧΩΡΙΣ ΕΙΚΟΝΙΔΙΟ (16/12/2026). Το κουτάκι του εγγράφου, στην επίπεδη όψη
+          της καρτέλας, έχανε το περίγραμμά του και έμενε μια γραμμή πάνω από
+          ένα σχέδιο, ενώ έσπρωχνε τίτλο και κουμπί μακριά από την ακμή όλων
+          των άλλων καρτών. Τίτλος και κουμπί ξεκινούν πλέον από την ίδια ακμή. */}
+      <div>
+        <div>
           {/* ΕΝΑΣ ΤΙΤΛΟΣ ΚΑΙ ΜΙΑ ΚΙΝΗΣΗ (αξιολόγηση «πιο απλό»). Η εξήγηση και οι
               τρεις κουκκίδες («Έσοδα και πρόβλεψη φόρου» κ.λπ.) πήγαν πίσω από
               το ⓘ: τις διαβάζει όποιος ρωτά, όχι κάθε φορά. */}
-          <p style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', margin:0, fontFamily: T.font.sans, letterSpacing:'0.1px' }}>{E ? E.start(year) : <>Ξεκίνα τη λογιστική σου για το {year}</>}<InfoHint label={E ? E.startHintLabel : 'Τι θα βγει'}>{E
+          <p style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', margin:0, fontFamily: T.font.sans, letterSpacing:'0.1px', textWrapStyle:'balance' }}>{E ? E.start(year) : <>Ξεκίνα τη λογιστική σου για&nbsp;το&nbsp;{year}</>}<InfoHint label={E ? E.startHintLabel : 'Τι θα βγει'}>{E
             ? (income ? E.startHintIncome(E.income[income.tab]?.[1] ?? income.noun) : E.startHint)
             : income
             ? `Καταχώρησε ${income.noun} και δαπάνες. Από αυτά βγαίνουν ο φόρος, το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή.`
@@ -428,6 +429,13 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           {/* ΕΝΑ «⋯» ΓΙΑ ΟΛΑ (αξιολόγηση «πιο απλό»): ήταν πλάκα με εικονίδιο,
               τρεις λέξεις και βέλος, η πιο φαρδιά ενέργεια της κεφαλίδας για
               πράξεις που γίνονται μία φορά τον χρόνο. */}
+          <div style={{ display:'flex', alignItems:'center', gap:4 }}>
+            <IconBtn label={E ? E.prevYear : 'Προηγούμενο έτος'} onClick={()=>setYear(y=>y-1)}><ChevronLeft size={17}/></IconBtn>
+            <span style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', fontFamily: T.font.sans, minWidth:60, textAlign:'center', fontVariantNumeric:'tabular-nums' }}>{year}</span>
+            <IconBtn label={E ? E.nextYear : 'Επόμενο έτος'} onClick={()=>setYear(y=>y+1)}><ChevronRight size={17}/></IconBtn>
+          </div>
+          {/* ΤΟ «⋯» ΣΤΗΝ ΑΚΡΗ (16/12/2026): ενέργειες στη δεξιά άκρη, το έτος δίπλα
+              στον τίτλο που ορίζει. Στο τηλέφωνο το «⋯» δεν κάθεται πια στη μέση. */}
           <ActionMenu iconOnly label={E ? E.more : 'Περισσότερα'} title={E ? E.moreTitle : 'Αναφορές και ενέργειες'} align="right" items={[
             { key:'book', label:E ? E.bookItem[0] : ACC_WORDS.book[0], description:E ? E.bookItem[1] : ACC_WORDS.book[1], icon:<Download size={16}/>, onClick:()=>{ if (bookRef.current) bookRef.current(); else void exportBundle() } },
             ...(yearFile ? [yearFile] : []),
@@ -448,11 +456,6 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               { key:'split', label:E ? E.split[0] : 'Κατανομή σε ιδιοκτήτες', description:E ? E.split[1] : 'Καθαρό ανά συνιδιοκτήτη, με διαχειριστική αμοιβή', icon:<svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>, onClick:()=>setSplitOpen(true) },
             ] : []),
           ]}/>
-          <div style={{ display:'flex', alignItems:'center', gap:4 }}>
-            <IconBtn label={E ? E.prevYear : 'Προηγούμενο έτος'} onClick={()=>setYear(y=>y-1)}><ChevronLeft size={17}/></IconBtn>
-            <span style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', fontFamily: T.font.sans, minWidth:60, textAlign:'center', fontVariantNumeric:'tabular-nums' }}>{year}</span>
-            <IconBtn label={E ? E.nextYear : 'Επόμενο έτος'} onClick={()=>setYear(y=>y+1)}><ChevronRight size={17}/></IconBtn>
-          </div>
         </div>
       </div>
 

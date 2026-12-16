@@ -9377,6 +9377,29 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   margin: 10px 0 0; font-family: inherit;
 }
 .acd-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0 0; }
+/* ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ: η περιγραφή κάτω από τον αριθμό, το ρήμα στο μοναδικό μπλε
+   κουμπί. Το κουμπί ξεκινά από την ακμή του κειμένου (δακτύλιος 40 + κενό 14),
+   όχι από τον δακτύλιο· στο τηλέφωνο πιάνει όλο το πλάτος. */
+.acd-next-what {
+  display: block; margin-top: 2px; font-size: var(--fs-note); font-weight: 400;
+  letter-spacing: 0; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty;
+}
+.acd-next { margin: 16px 0 0 54px; }
+/* Το «Τι θα χρειαστεί ο λογιστής» ξεκινά από την ακμή της κάρτας, όχι από το
+   γέμισμα του κουμπιού: το βέλος στέκεται κάτω από το «Για τον λογιστή». */
+.acd-list-toggle.po-btn { --btn-pad: 9px 0; }
+/* Στον υπολογιστή ο σύνδεσμος του λογιστή κάθεται κάτω από τα κουμπιά του
+   πακέτου, στη δεξιά τους ακμή, όχι μόνος του αριστερά. */
+@media (min-width: 601px) {
+  .acd-head-actions { justify-content: flex-end; }
+  /* Ίδια απόσταση με τα κουμπιά της σειράς από πάνω (8): η γραμμή του
+     πακέτου κρατά ήδη 12 κάτω από τα κουμπιά της. */
+  .mp-bare + .acd-head-actions { margin-top: -4px; }
+}
+@media (max-width: 600px) {
+  .acd-next { margin-left: 0; }
+  .acd-next > .po-btn { width: 100%; justify-content: center; }
+}
 .acd-actions:empty { display: none; }
 .acd-actions { margin: 12px 0 0; }
 
