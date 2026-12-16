@@ -13,7 +13,7 @@
 //     πηγές είναι αριθμημένες από το 1 και ο νόμος ανοίγει https σε νέα καρτέλα.
 //   · ΠΡΟΣΒΑΣΙΜΟΤΗΤΑ: παράθυρο με aria-modal, η εστίαση μένει μέσα με Tab, το
 //     Escape κλείνει, το ιστορικό ανακοινώνει τα νέα μηνύματα (aria-live).
-//   · ΧΩΡΙΣ ΓΥΑΛΙΣΤΕΡΗ ΣΦΑΙΡΑ μέσα στη συνομιλία.
+//   · Η ΣΦΑΙΡΑ: μεγάλη στην κενή συνομιλία, μικρή στην κεφαλίδα.
 //
 // Η συνομιλία-δείγμα μπαίνει στο ιστορικό της συσκευής (pa_hist_p1) πριν από
 // την πρώτη απόδοση, όπως θα την έβρισκε ο χρήστης που ξαναγυρίζει.
@@ -91,11 +91,11 @@ try {
           vw: innerWidth, vh: innerHeight, left: r.left, top: r.top, w: r.width, h: r.height,
           modal: p.getAttribute('aria-modal'), live: log?.getAttribute('aria-live'),
           scrollX: document.documentElement.scrollWidth - innerWidth,
-          over: [...p.querySelectorAll('*')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible' && e.clientWidth > 0 && !e.closest('.pa-md-table')).length,
+          over: [...p.querySelectorAll('*')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible' && e.clientWidth > 0 && !e.closest('.pa-md-table, .noa-orb') && !e.querySelector(':scope > .noa-orb')).length,
           placeholder: input?.getAttribute('placeholder'), inBottom: ir ? ir.bottom <= innerHeight && ir.top > innerHeight * 0.6 : false,
           textW: tr?.width ?? 0, textL: tr?.left ?? 0,
           unnamed: unnamed.length, cites, lawHref: law?.getAttribute('href') || '', lawTarget: law?.getAttribute('target') || '',
-          orb: p.querySelectorAll('.noa-orb').length, maxCol: COLUMN_MAX,
+          orb: p.querySelectorAll('.noa-orb').length, hero: p.querySelectorAll('.pa-hero-orb .noa-orb').length, maxCol: COLUMN_MAX,
           closeW: x?.width ?? 0, closeH: x?.height ?? 0,
           hMd: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--h-md')) || 0,
         }
@@ -110,7 +110,8 @@ try {
       // Το μέγεθος του token --h-md: 36 με ποντίκι, 44 σε αφή (globals.css)· το 44
       // στην αφή το ελέγχει το scripts/e2e-touch.mjs με αληθινά αγγίγματα.
       ok(`${tag}: κλείσιμο στην κεφαλίδα, στο μέγεθος των χειριστηρίων`, m.closeW >= m.hMd && m.closeH >= m.hMd && m.hMd >= 36, `${m.closeW}×${m.closeH} / ${m.hMd}`)
-      ok(`${tag}: χωρίς γυαλιστερή σφαίρα`, m.orb === 0, String(m.orb))
+      // Η σφαίρα μένει (απόφαση ιδιοκτήτη 16/12/2026): μεγάλη στην κενή συνομιλία, μικρή στην κεφαλίδα.
+      ok(`${tag}: η σφαίρα της Νόας`, state === 'empty' ? m.hero === 1 : m.orb >= 1, `${m.orb}/${m.hero}`)
       if (width >= 1024) {
         ok(`${tag}: στήλη ανάγνωσης ως ${COLUMN_MAX}`, m.textW > 0 && m.textW <= COLUMN_MAX + 1, String(m.textW))
         ok(`${tag}: στήλη στο κέντρο`, Math.abs((m.textL + m.textW / 2) - m.vw / 2) < 40 || state === 'empty', `${m.textL}+${m.textW}`)

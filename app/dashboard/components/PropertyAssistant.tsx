@@ -16,13 +16,12 @@
 // από χρώμα ή βαριές σκιές. Καμία διακόσμηση που δεν κουβαλάει πληροφορία.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useState, useRef, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { useState, useRef, useEffect, useCallback, useLayoutEffect, useSyncExternalStore } from 'react';
 import { useOverlayShell, CloseButton } from '@/components/ThemeCore';
 import { usePhoneNav } from '@/components/usePhoneNav';
 import { NoaVoice } from './assistant/NoaVoice';
 import { cssRect, cssViewW, cssViewH, toCssPx } from '@/lib/core/cssZoom';
-import { NoaStateLabel } from './NoaOrb';
-import { AssistantMark } from './AssistantMark';
+import { NoaOrb, NoaStateLabel } from './NoaOrb';
 import { NoaAnswerText } from './assistant/NoaAnswer';
 import { plainAnswer } from './assistant/noaMarkdown';
 import { recordGuide } from '@/lib/assistant/citations';
@@ -169,6 +168,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
   // Το πλευρικό πάνελ έφυγε: η συζήτηση με πηγές θέλει χώρο ανάγνωσης.
   const isPhone = useSyncExternalStore(subscribePhone, readPhone, () => false);
   const full = open;
+  const empty = msgs.length === 0;
   // Το στοιχείο του πάνελ το κρατά το κέλυφος (ένα στοιχείο, μία αναφορά):
   // το χρειάζονται η παγίδα εστίασης του φύλλου και η δική μας εστίαση. Το
   // κλείσιμο ορίζεται πιο κάτω, γιατί θέλει το ίδιο το στοιχείο.
@@ -230,6 +230,36 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
     if (e.type === 'pointerup' && (s.dy > 110 || (s.dy > 24 && v > 0.5))) { closePanel(); return; }
     if (el) { el.style.transition = 'transform .34s cubic-bezier(.32,.72,0,1)'; el.style.transform = ''; }
   };
+
+  // ── Η ΣΦΑΙΡΑ ΜΑΖΕΥΕΤΑΙ ΣΤΗΝ ΚΕΦΑΛΙΔΑ ─────────────────────────────────────
+  // Στο άδειο φύλλο η σφαίρα είναι μεγάλη, στη μέση του πάνω μισού. Με την
+  // πρώτη ερώτηση η σφαίρα της κεφαλίδας ξεκινά από τη θέση και το μέγεθος της
+  // μεγάλης και μαζεύεται στη δική της (FLIP, μόνο transform). Η θέση της
+  // μεγάλης γράφεται σε κάθε απόδοση όσο φαίνεται, γιατί τη μετακινεί και το
+  // πληκτρολόγιο.
+  const heroRef = useRef<HTMLSpanElement | null>(null);
+  const headOrbRef = useRef<HTMLSpanElement | null>(null);
+  const heroAt = useRef<{ x: number; y: number; s: number } | null>(null);
+  const wasEmpty = useRef(empty);
+  useLayoutEffect(() => {
+    if (!full || !empty || !heroRef.current || !panelRef.current) return;
+    // ΣΧΕΤΙΚΑ ΜΕ ΤΟ ΦΥΛΛΟ: η τελευταία απόδοση πριν από την ερώτηση συμβαίνει
+    // συχνά ενώ το φύλλο ακόμη ανεβαίνει, οπότε η θέση στην οθόνη είναι λάθος
+    // κατά όσο απέχει το φύλλο από τη θέση του. Η θέση μέσα στο φύλλο δεν είναι.
+    const h = heroRef.current.getBoundingClientRect(), p = panelRef.current.getBoundingClientRect();
+    heroAt.current = { x: h.left - p.left + h.width / 2, y: h.top - p.top + h.height / 2, s: h.width };
+  });
+  useLayoutEffect(() => {
+    const was = wasEmpty.current;
+    wasEmpty.current = empty;
+    const el = headOrbRef.current, panel = panelRef.current, from = heroAt.current;
+    if (!full || !was || empty || !el || !panel || !from || reducedMotion() || typeof el.animate !== 'function') return;
+    const r = el.getBoundingClientRect(), p = panel.getBoundingClientRect();
+    if (!r.width) return;
+    const dx = from.x - (r.left - p.left + r.width / 2), dy = from.y - (r.top - p.top + r.height / 2);
+    el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${from.s / r.width})` }, { transform: 'none' }],
+      { duration: 560, easing: 'cubic-bezier(.32,.72,0,1)' });
+  }, [empty, full, panelRef]);
 
   // ═══ Η ΦΩΝΗ ΠΑΙΡΝΕΙ ΟΛΗ ΤΗΝ ΟΘΟΝΗ, ΣΕ ΚΑΘΕ ΠΛΑΤΟΣ ═══════════════════════
   // Ενα κουμπί φωνής, στη γραμμή γραφής (τα ακουστικά της κεφαλίδας και το
@@ -478,7 +508,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
           <button ref={fabRef} className="pa-fab" onPointerDown={startFabDrag} onClick={fabToggle(true)}
             aria-label={E ? E.openAria : openAria()} title={dragHint}
             style={{ cursor: dragging ? 'grabbing' : 'pointer' }}>
-            <span className="pa-mark" aria-hidden><AssistantMark size={14} /></span>
+            <span className="pa-mark" aria-hidden><NoaOrb size={28} state={orb.state} pulse={orb.pulse} /></span>
             <span className="pa-fab-cta">{cta}</span>
             {(listening || speaking) && <span className="pa-fab-live" style={{ background: listening ? 'var(--negative)' : 'var(--accent)' }} />}
           </button>
@@ -493,11 +523,12 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
               μειωμένη κίνηση μένει ακίνητη και τη λέει με εικονίδιο και λέξη. */}
           <div className="pa-head" onPointerDown={onHeadDown} onPointerMove={onHeadMove} onPointerUp={onHeadUp} onPointerCancel={onHeadUp}>
             {isPhone && <span className="pa-grip" aria-hidden="true" />}
-            {/* ΕΝΑ ΜΙΚΡΟ ΕΠΙΠΕΔΟ ΣΗΜΑ ΣΤΗ ΘΕΣΗ ΤΗΣ ΣΦΑΙΡΑΣ (16/12/2026): χωρίς
-                γυαλάδα και χωρίς διαβάθμιση· το μπλε μένει για την αποστολή.
-                Η κατάσταση ανακοινώνεται όπως πριν, από τη δική της περιοχή. */}
-            <span className="pa-head-mark" data-state={orb.state} aria-hidden="true"><AssistantMark size={13} /></span>
-            <span className="sr-only" role="status">{orbAnnounce}</span>
+            {/* Η ΣΦΑΙΡΑ ΜΕΝΕΙ (απόφαση ιδιοκτήτη 16/12/2026: «θέλω την προηγούμενη
+                σφαίρα»). Στην κενή συνομιλία η σφαίρα είναι η μεγάλη του σώματος·
+                εδώ μένει αόρατη (όχι κρυμμένη: ανακοινώνει ακόμη την κατάσταση). */}
+            <span ref={headOrbRef} className="pa-head-orb" data-away={empty ? '' : undefined}>
+              <NoaOrb size={32} state={orb.state} pulse={orb.pulse} announce={orbAnnounce} />
+            </span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="pa-head-name">{name}</div>
               <div className="pa-head-line">
@@ -560,10 +591,18 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                     )}
                     {/* Η ΠΡΩΤΗ ΟΘΟΝΗ (σχέδιο N1/NP1): η σφαίρα στα 160, ο χαιρετισμός
                         από κάτω και τρεις έτοιμες ερωτήσεις ως ετικέτες. */}
-                    {/* Η ΚΕΝΗ ΣΥΝΟΜΙΛΙΑ ΧΩΡΙΣ ΣΦΑΙΡΑ (16/12/2026): το σήμα, ο
-                        χαιρετισμός και οι ερωτήσεις από τα δεδομένα του χρήστη. */}
+                    {/* Η ΚΕΝΗ ΣΥΝΟΜΙΛΙΑ: η σφαίρα, ο χαιρετισμός και οι ερωτήσεις από
+                        τα δεδομένα του χρήστη. */}
                     <div className="pa-hello">
-                      <span className="pa-hello-mark" aria-hidden="true"><AssistantMark size={18} /></span>
+                      {/* Η ΜΕΓΑΛΗ ΣΦΑΙΡΑ ΑΚΟΥΕΙ (16/12/2026): με ένα πάτημα ανοίγει η
+                          φωνή στα ελληνικά. Η κατάσταση (αναμονή, σκέψη, απάντηση)
+                          έρχεται από την πραγματική συνομιλία (useNoaOrbState). */}
+                      {(supportsSTT || supportsTTS)
+                        ? <button type="button" ref={heroRef as unknown as React.Ref<HTMLButtonElement>} className="pa-hero-orb" onClick={openVoice} disabled={busy}
+                            aria-label={E ? E.voice.start : voiceText().start} title={E ? E.voice.start : voiceText().start}>
+                            <NoaOrb size={isPhone ? 160 : 200} state={orb.state} pulse={orb.pulse} />
+                          </button>
+                        : <span ref={heroRef} className="pa-hero-orb"><NoaOrb size={isPhone ? 160 : 200} state={orb.state} pulse={orb.pulse} /></span>}
                       <p className="pa-hello-text">{hy(greeting)}</p>
                     </div>
                     <div role="group" aria-label={E ? E.openersLabel : openersLabel()} className="pa-chips">
@@ -655,7 +694,9 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                 )}
                 {/* Η ΣΦΑΙΡΑ ΣΚΕΦΤΕΤΑΙ ΣΤΗ ΘΕΣΗ ΤΗΣ ΑΠΑΝΤΗΣΗΣ. Την κατάσταση την
                     ανακοινώνει η σφαίρα της κεφαλίδας, μία φορά. */}
-                {busy && <div className="pa-thinking" aria-hidden="true"><span className="pa-dots"><i /><i /><i /></span>{orbLabel}</div>}
+                {/* Η ΣΦΑΙΡΑ ΣΚΕΦΤΕΤΑΙ ΣΤΗ ΘΕΣΗ ΤΗΣ ΑΠΑΝΤΗΣΗΣ: ίδια σφαίρα, στην
+                    κατάσταση «σκέφτεται». Την ανακοινώνει η σφαίρα της κεφαλίδας. */}
+                {busy && <div className="pa-thinking" aria-hidden="true"><NoaOrb size={40} state="thinking" />{orbLabel}</div>}
                 {/* Το κουτί του σφάλματος μετρά 332 εικονοστοιχεία: πάνελ 390,
                     μείον 32 το γέμισμα του σώματος, μείον 26 το δικό του. Το μήνυμα
                     του κλειδιού είναι 126 χαρακτήρες στα 12 — τρεις γραμμές με
@@ -935,10 +976,14 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
            αποστολή. Το πλάγιο κενό max(16px, (100% − 760) / 2) κεντράρει τη στήλη· τα ποσοστά του padding μετριούνται στο πλάτος του πάνελ. */
         .pa-panel.pa-full{background:var(--bg-surface)}
         .pa-full .pa-head{gap:10px;padding:12px max(16px,calc((100% - 760px) / 2));background:var(--bg-surface);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
-        .pa-head-mark,.pa-hello-mark{display:grid;place-items:center;flex:none;border-radius:50%;border:1px solid var(--border-default);background:var(--bg-elevated);color:var(--text-primary)}
-        .pa-head-mark{width:30px;height:30px}
-        .pa-head-mark:not([data-state="idle"]){animation:pa-pulse 1.4s ease-in-out infinite}
-        .pa-hello-mark{width:44px;height:44px}
+        .pa-head-orb{display:inline-flex;flex:none}
+        .pa-head-orb[data-away]{opacity:0}
+        .pa-hero-orb{display:inline-flex;padding:0;border:none;background:none;border-radius:50%;cursor:default;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+        button.pa-hero-orb{cursor:pointer}
+        button.pa-hero-orb:hover{transform:scale(1.03)}
+        button.pa-hero-orb:active{transform:scale(.97)}
+        button.pa-hero-orb:focus-visible{outline:2px solid var(--accent);outline-offset:6px}
+        button.pa-hero-orb:disabled{cursor:default;transform:none}
         .pa-head-line{color:var(--text-tertiary)}
         .pa-log{flex:1;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:22px;padding:20px 16px}
         .pa-full .pa-log{padding:24px max(16px,calc((100% - 760px) / 2)) 16px}
@@ -964,10 +1009,6 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
         .pa-tool:hover{background:var(--bg-hover);color:var(--text-primary)}
         .pa-tool:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
         .pa-thinking{display:flex;align-items:center;gap:10px;font-family:'Inter',sans-serif;font-size:var(--fs-sm);color:var(--text-tertiary)}
-        .pa-dots{display:inline-flex;gap:4px}
-        .pa-dots i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pa-pulse 1.2s ease-in-out infinite}
-        .pa-dots i:nth-child(2){animation-delay:.15s}
-        .pa-dots i:nth-child(3){animation-delay:.3s}
         /* Οι πηγές: μικρές αριθμημένες ετικέτες, ουδέτερες, σε μία σειρά που αναδιπλώνεται. */
         .pa-src-row{list-style:none;margin:0;padding:0;max-width:100%}
         .pa-src-row li{display:flex;max-width:100%;min-width:0}
@@ -1024,7 +1065,8 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
         @keyframes pa-voice-orb-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
         @media (prefers-reduced-motion:reduce){
           .pa-fab,.pa-fab:hover{transition:none;transform:none}
-          .pa-panel.pa-full,.pa-full .pa-msg,.pa-voice,.pa-voice-orb,.pa-head-mark,.pa-dots i{animation:none}
+          .pa-panel.pa-full,.pa-full .pa-msg,.pa-voice,.pa-voice-orb{animation:none}
+          .pa-hero-orb,button.pa-hero-orb:hover,button.pa-hero-orb:active{transition:none;transform:none}
           .pa-voice-btn{transition:none}
           .pa-fab-wrap{transition:none}
           .pa-fab-live{animation:none}
