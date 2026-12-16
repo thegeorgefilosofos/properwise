@@ -7,7 +7,7 @@ import { fmtFor } from '@/lib/core/format';
 import { MONTHS_GEN } from '@/lib/core/months';
 import {
   SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_3_REPORTED, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
-  SPITI_MOU_LEGAL, spitiMouStatus,
+  SPITI_MOU_LEGAL, SPITI_MOU_3_INTEREST, spitiMouStatus,
 } from '@/lib/loans/recommend';
 import { DSTI_LIMIT } from '@/lib/loans/affordability';
 import { longDateEn, MONTHS_EN } from '@/lib/i18n/en/dates';
@@ -75,6 +75,8 @@ const INCOME_CHANGE = (() => {
   const b = SPITI_MOU_INCOME_BEFORE_2025_11;
   return `${P2_AMEND} raised the income limits: single people from ${f.feWhole(b.incomeSingle)} to ${f.feWhole(P2.incomeSingle)}, couples from ${f.feWhole(b.incomeMarriedBase)} to ${f.feWhole(P2.incomeMarriedBase)} (per child from ${f.feWhole(b.incomePerChild)} to ${f.feWhole(P2.incomePerChild)}), single-parent families from ${f.feWhole(b.incomeSingleParentBase)} to ${f.feWhole(P2.incomeSingleParentBase)}. The minimum stayed at ${f.feWhole(P2.incomeMin)}.`;
 })();
+/** Η πρόταση της εκδήλωσης ενδιαφέροντος (`spitiMou3InterestLine`), στα αγγλικά. */
+const INTEREST = 'Banks such as Piraeus and Eurobank already accept an expression of interest on their websites. It is not a loan application or a pre-approval, and it commits no one.';
 const DSTI = `All loan payments together can take up to ${share(DSTI_LIMIT.firstTimeBuyer)} of net income if you are borrowing for the first time, and ${share(DSTI_LIMIT.other)} if you have had a mortgage before or already own property (Bank of Greece Executive Committee Act 227/1/08.03.2024, from 1 January 2025). The limit applies with or without a program.`;
 
 type Cell = { text: string; kind: 'official' | 'reported' | 'none' };
@@ -130,7 +132,7 @@ export default function Page() {
     { q: `Are the ${f.feWhole(R.maxAmount)} loan and the ${f.feWhole(R.maxPropertyValue)} value official?`, a: `Not yet. ${CAVEAT}` },
     { q: 'What was the age limit in the earlier programs?', a: `In ${N1}, ${P1.ageMin} to ${P1.ageMax}; in ${N2}, ${P2.ageMin} to ${P2.ageMax}. For ${N3}, the HDB announcement gives a maximum age of ${P3.ageMax}; announced, not yet in the Gazette.` },
     { q: `What changed in ${N2} income limits in November 2025?`, a: INCOME_CHANGE },
-    { q: 'How large a monthly payment is allowed?', a: `${DSTI} The mortgage calculator shows how much loan an income supports.` },
+    { q: 'Can I do anything now?', a: `${INTEREST} Until the decision is out, two things can be prepared without risk: the documents any mortgage needs (ID, tax assessments, salary statements) and the payment your income can carry. ${DSTI} The mortgage calculator shows how much loan an income supports.` },
   ];
   const sections = [
     {
@@ -191,8 +193,9 @@ export default function Page() {
       id: 'from-today', over: '5. From today', title: 'What to do until the terms are out',
       body: <>
         <ul className="lg-ul">
+          <li><strong style={STRONG}>Expression of interest at a bank.</strong>{` ${INTEREST}`}</li>
           <li><strong style={STRONG}>Measure the payment, not the program.</strong>{` ${DSTI}`}</li>
-          <li><strong style={STRONG}>Active gov.gr credentials.</strong>{` In ${N2}, the eligibility certificate was issued online on gov.gr and taken to the bank. For ${N3}, no list of documents has been published yet.`}</li>
+          <li><strong style={STRONG}>Active gov.gr credentials.</strong>{` In ${N2}, the eligibility certificate was issued online on gov.gr and taken to the bank. For ${N3}, no list of documents has been published yet. The documents any mortgage needs (ID, tax assessments, salary statements) can be prepared now.`}</li>
           <li><strong style={STRONG}>Don’t commit on limits that haven’t been written.</strong>{' A down payment or a preliminary contract that counts on an income or value limit is a risk until the decision is published.'}</li>
         </ul>
         <p className="lg-p">The <Link href={CALC} className="lp-link" style={LINK}>mortgage calculator</Link> shows the payment at banks’ current rates, without a state program.</p>
@@ -213,6 +216,7 @@ export default function Page() {
         <>{`${N2}: ${P2_KYA}, as amended, most recently for income and deadlines by ${P2_AMEND}. `}<Ext href={SPITI_MOU_LEGAL.sources.kya}>the decision at the HDB</Ext>{' · '}<Ext href={SPITI_MOU_LEGAL.sources.incomeAmendment}>ministries’ announcement of the wider limits</Ext>{' · '}<Ext href={SPITI_MOU_LEGAL.sources.portal}>stegasi.gov.gr</Ext>{' · '}<Ext href={SPITI_MOU_LEGAL.sources.certificate}>eligibility certificate on gov.gr</Ext>{'.'}</>,
         <>{`${N3}: `}<Ext href={P3.sources.announcement}>the Prime Minister’s speech at the Fair</Ext>{' · '}<Ext href={P3.sources.pressConference}>press conference</Ext>{' · '}<Ext href={P3.sources.hdb}>HDB press release</Ext>{' · '}<Ext href={P3.sources.measures}>detailed list of the measures</Ext>{'.'}</>,
         <>{'Announced, not yet in the Gazette: '}<Ext href={R.source.url}>{`HDB announcement, ${date(R.asOf)}`}</Ext>{` · checked for a Joint Ministerial Decision on ${date(R.reviewedAt)}: none found.`}</>,
+        <>{'Expression of interest: '}{SPITI_MOU_3_INTEREST.banks.map((b, i) => <span key={b.url}>{i > 0 && ' · '}<Ext href={b.url}>{`${b.nameEn} page`}</Ext></span>)}{` · checked on ${date(SPITI_MOU_3_INTEREST.checkedAt)}.`}</>,
         'Payment limit: Bank of Greece Executive Committee Act 227/1/08.03.2024, in force from 1 January 2025.',
       ]}
       faq={FAQ} faqTitle={`What people ask about ${N3}`}

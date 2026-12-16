@@ -14,12 +14,13 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { feWhole } from '@/lib/core/format';
+import { feWhole, grDate } from '@/lib/core/format';
 import {
   SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_3_REPORTED, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
   SPITI_MOU_LEGAL, spitiMou3Line, spitiMou3ReportedCaveat, spitiMou3ReportedLines, spitiMouEligibility,
+  SPITI_MOU_3_INTEREST, spitiMou3InterestLine,
 } from '@/lib/loans/recommend';
-import { COMPARISON, PROGRAM_NAMES, faq, incomeChangeLine } from './content';
+import { COMPARISON, PROGRAM_NAMES, dstiLine, faq, incomeChangeLine } from './content';
 import Page from './page';
 
 let pass = 0; const fail: string[] = [];
@@ -97,6 +98,23 @@ const ld = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*
 const faqLd = ld.flatMap(x => x['@graph'] ?? []).find(n => n['@type'] === 'FAQPage');
 ok('FAQPage με τις ίδιες ερωτήσεις', !!faqLd && faqLd.mainEntity!.map(e => e.name).join('|') === FAQ.map(f => f.q).join('|'));
 for (const f of FAQ) ok(`η ερώτηση στη σελίδα: ${f.q}`, html.includes(f.q));
+
+// ── (δ) «Μπορώ να κάνω κάτι τώρα;» (16/12/2026) ──
+// Οι τράπεζες δέχονται ήδη εκδήλωση ενδιαφέροντος. Ο οδηγός το λέει με την
+// ίδια πρόταση που λέει και το πάνελ του υπολογιστή, με τις σελίδες των
+// τραπεζών ως πηγή και την ημερομηνία ελέγχου, χωρίς κανένα όφελος.
+{
+  const now = FAQ.find(f => f.q === 'Μπορώ να κάνω κάτι τώρα;');
+  ok('ερώτηση «Μπορώ να κάνω κάτι τώρα;»', !!now);
+  ok('...απαντά με την πρόταση της εκδήλωσης ενδιαφέροντος', !!now && now.a.includes(spitiMou3InterestLine()));
+  ok('...με το όριο δόσης και τον υπολογιστή', !!now && now.a.includes(dstiLine()) && now.link?.href === '/ypologismos-stegastikou-daneiou');
+  ok('...χωρίς όφελος', !!now && !/άτοκ|επιδότ/i.test(now.a));
+  ok('η πρόταση λέει ότι δεν είναι αίτηση ούτε προέγκριση', /δεν είναι αίτηση δανείου ούτε προέγκριση/i.test(spitiMou3InterestLine()));
+  ok('δύο τράπεζες με επίσημη σελίδα τους', SPITI_MOU_3_INTEREST.banks.length >= 2
+    && SPITI_MOU_3_INTEREST.banks.every(b => /^https:\/\/www\.(piraeusbank|eurobank)\.gr\//.test(b.url)));
+  for (const b of SPITI_MOU_3_INTEREST.banks) ok(`η σελίδα παραπέμπει στη σελίδα της ${b.name}`, html.includes(`href="${b.url}"`));
+  ok('η σελίδα γράφει πότε ελέγχθηκαν οι σελίδες των τραπεζών', html.includes(`έλεγχος στις ${grDate(SPITI_MOU_3_INTEREST.checkedAt)}`));
+}
 
 // ── Οι σύνδεσμοι προς τον οδηγό ──
 const calc = readFileSync('app/ypologismos-stegastikou-daneiou/page.tsx', 'utf8');

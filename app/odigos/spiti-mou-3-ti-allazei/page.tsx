@@ -24,8 +24,8 @@ import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { feWhole, fn, fpRate, grDate } from '@/lib/core/format';
 import {
-  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_3_REPORTED, SPITI_MOU_LEGAL,
-  spitiMou3Line, spitiMou3ReportedLines, spitiMou3ReportedCaveat, spitiMouClosedSentence,
+  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_3_INTEREST, SPITI_MOU_3_REPORTED, SPITI_MOU_LEGAL,
+  spitiMou3InterestLine, spitiMou3Line, spitiMou3ReportedLines, spitiMou3ReportedCaveat, spitiMouClosedSentence,
 } from '@/lib/loans/recommend';
 import { programDateLabel } from '@/lib/loans/programStatus';
 import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
@@ -93,6 +93,7 @@ export default function Page() {
     <>{`${NAME_2}: ${SPITI_MOU_LEGAL.kya}, όπως τροποποιήθηκε, τελευταία για το εισόδημα και τις προθεσμίες με την ${SPITI_MOU_LEGAL.incomeAmendment}. `}<ExtLink href={SPITI_MOU_LEGAL.sources.kya}>ΚΥΑ στην ΕΑΤ</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.incomeAmendment}>ανακοίνωση των υπουργείων για τη διεύρυνση</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.portal}>stegasi.gov.gr</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.certificate}>βεβαίωση επιλεξιμότητας στο gov.gr</ExtLink>.</>,
     <>{`${P3.name}: `}<ExtLink href={P3.sources.announcement}>ομιλία του πρωθυπουργού στη ΔΕΘ</ExtLink>{' · '}<ExtLink href={P3.sources.pressConference}>συνέντευξη Τύπου</ExtLink>{' · '}<ExtLink href={P3.sources.hdb}>δελτίο Τύπου της ΕΑΤ</ExtLink>{' · '}<ExtLink href={P3.sources.measures}>εξειδίκευση των μέτρων</ExtLink>.</>,
     <>{'Ανακοίνωση, όχι ακόμη ΦΕΚ: '}<ExtLink href={R.source.url}>{R.source.label}</ExtLink>{` · έλεγχος για ΚΥΑ στις ${grDate(R.reviewedAt)}: δεν βρέθηκε.`}</>,
+    <>{'Εκδήλωση ενδιαφέροντος: '}{SPITI_MOU_3_INTEREST.banks.map((b, i) => <span key={b.url}>{i > 0 && ' · '}<ExtLink href={b.url}>{`σελίδα της ${b.nameGen}`}</ExtLink></span>)}{` · έλεγχος στις ${grDate(SPITI_MOU_3_INTEREST.checkedAt)}.`}</>,
     'Όριο δόσης: ΠΕΕ 227/1/08.03.2024 της Τράπεζας της Ελλάδος, ισχύει από 01/01/2025.',
   ];
 
@@ -112,7 +113,7 @@ export default function Page() {
         <p className="lg-p">{spitiMou3Line()}</p>
         {closed && <p className="lg-p">{closed}</p>}
         <p className="lg-p">
-          {'Ο οδηγός βάζει δίπλα δίπλα τι ίσχυε στα δύο προηγούμενα προγράμματα και τι έχει ανακοινώσει ο φορέας για το νέο, χωρίς ακόμη ΦΕΚ. Δεν κρίνει επιλεξιμότητα: αυτό θα γίνει μόνο με τους όρους της ΚΥΑ.'}
+          {'Ο οδηγός βάζει δίπλα δίπλα τα δύο προηγούμενα προγράμματα και ό,τι έχει ανακοινωθεί για το νέο. Δεν κρίνει επιλεξιμότητα: αυτό θα γίνει μόνο με την ΚΥΑ.'}
         </p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{checkedLine()}</div>
 
@@ -195,6 +196,7 @@ export default function Page() {
         {/* 5. Από σήμερα */}
         <H2 {...S.now} />
         <ul className="lg-ul">
+          <li><strong style={STRONG}>{'Εκδήλωση ενδιαφέροντος.'}</strong>{` ${spitiMou3InterestLine()}`}</li>
           <li><strong style={STRONG}>{'Μετρά η δόση, όχι το πρόγραμμα.'}</strong>{` ${dstiLine()}`}</li>
           <li><strong style={STRONG}>{'Ενεργοί κωδικοί στο gov.gr.'}</strong>{` Στο ${NAME_2} η βεβαίωση επιλεξιμότητας εκδιδόταν ηλεκτρονικά στο gov.gr και προσκομιζόταν στην τράπεζα. Για το ${P3.name} δεν έχει δημοσιευτεί ακόμη λίστα δικαιολογητικών.`}</li>
           <li><strong style={STRONG}>{'Καμία δέσμευση με όρια που δεν έχουν γραφτεί.'}</strong>{' Προκαταβολή ή προσύμφωνο με την προσδοκία ενός ορίου εισοδήματος ή αξίας είναι ρίσκο ώσπου να δημοσιευτεί η ΚΥΑ.'}</li>

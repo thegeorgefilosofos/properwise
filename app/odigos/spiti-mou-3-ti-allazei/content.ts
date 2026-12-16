@@ -19,7 +19,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import {
   SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_3_REPORTED, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
-  SPITI_MOU_LEGAL, spitiMou3Line, spitiMou3ReportedCaveat, spitiMouClosedSentence,
+  SPITI_MOU_LEGAL, spitiMou3InterestLine, spitiMou3Line, spitiMou3ReportedCaveat, spitiMouClosedSentence,
 } from '@/lib/loans/recommend';
 import { DSTI_LIMIT } from '@/lib/loans/affordability';
 import { programDateLabel } from '@/lib/loans/programStatus';
@@ -173,9 +173,13 @@ export function faq(today: string): FaqItem[] {
       q: `Τι άλλαξε στο εισόδημα του «${NAME_2}» τον Νοέμβριο 2025;`,
       a: incomeChangeLine(),
     },
+    // Η ερώτηση της δόσης έγινε μέρος της «τώρα»: το όριο δόσης είναι το πρώτο
+    // που ελέγχει κανείς πριν από την εκδήλωση ενδιαφέροντος (16/12/2026).
     {
-      q: 'Πόση δόση επιτρέπεται;',
-      a: `${dstiLine()} Ο υπολογιστής δείχνει πόσο δάνειο αντιστοιχεί σε ένα εισόδημα.`,
+      q: 'Μπορώ να κάνω κάτι τώρα;',
+      a: `${spitiMou3InterestLine()} Ως την ΚΥΑ, δύο πράγματα ετοιμάζονται χωρίς ρίσκο: `
+        + 'τα έγγραφα κάθε στεγαστικού (ταυτότητα, εκκαθαριστικά, βεβαιώσεις αποδοχών) και η δόση που αντέχει το εισόδημα. '
+        + `${dstiLine()} Ο υπολογιστής δείχνει πόσο δάνειο αντιστοιχεί σε ένα εισόδημα.`,
       link: { href: '/ypologismos-stegastikou-daneiou', label: 'Υπολογισμός δόσης στεγαστικού' },
     },
   ];

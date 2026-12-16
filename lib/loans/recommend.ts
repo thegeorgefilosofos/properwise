@@ -276,6 +276,8 @@ export const SPITI_MOU_3 = {
   /** Ανώτατη ηλικία, από 50 στο ΙΙ: «Αυξάνοντας το ανώτατο όριο ηλικίας από 50 στα 55 έτη» (ανακοίνωση ΕΑΤ, hdb.gr, 10/09/2026). */
   ageMax: 55,
   channel: 'Ελληνική Αναπτυξιακή Τράπεζα',
+  /** Η γενική, για «της …»: η πρόταση έγραφε «της Ελληνική Αναπτυξιακή Τράπεζα» (16/12/2026). */
+  channelGen: 'Ελληνικής Αναπτυξιακής Τράπεζας',
   sources: {
     announcement: 'https://www.primeminister.gr/2026/09/06/39186',
     pressConference: 'https://www.primeminister.gr/2026/09/07/39190',
@@ -289,7 +291,7 @@ export const SPITI_MOU_3 = {
 export function spitiMou3Line(): string {
   const d = programDateLabel(SPITI_MOU_3.announcedOn)
   return `Ανακοινώθηκε στη ΔΕΘ (${d}). Δεν έχει βγει ακόμη ΚΥΑ με τους όρους `
-    + `και δεν γίνονται αιτήσεις. Κατά την ανακοίνωση της ${SPITI_MOU_3.channel}, όχι ακόμη ΦΕΚ, ξεκινά στις ${SPITI_MOU_3.startLabel}.`
+    + `και δεν γίνονται αιτήσεις. Κατά την ανακοίνωση της ${SPITI_MOU_3.channelGen}, όχι ακόμη ΦΕΚ, ξεκινά στις ${SPITI_MOU_3.startLabel}.`
 }
 
 // ═══ «ΣΠΙΤΙ ΜΟΥ ΙΙΙ»: ΤΙ ΕΧΕΙ ΑΝΑΚΟΙΝΩΘΕΙ, ΧΩΡΙΣ ΝΑ ΕΙΝΑΙ ΟΡΟΣ ══════════════
@@ -337,6 +339,28 @@ export function spitiMou3ReportedLines(): string[] {
 export function spitiMou3ReportedCaveat(): string {
   return `Ανακοίνωση, όχι ακόμη ΦΕΚ (${SPITI_MOU_3_REPORTED.source.label}). `
     + 'Δεν είναι όροι του προγράμματος: θα ισχύσουν μόνο όπως γραφτούν στην ΚΥΑ.'
+}
+
+// ═══ «ΣΠΙΤΙ ΜΟΥ ΙΙΙ»: Η ΕΚΔΗΛΩΣΗ ΕΝΔΙΑΦΕΡΟΝΤΟΣ ΣΤΙΣ ΤΡΑΠΕΖΕΣ ═══════════════
+// Πριν από την ΚΥΑ, οι τράπεζες δέχονται ήδη μη δεσμευτική εκδήλωση
+// ενδιαφέροντος στις σελίδες τους. Και οι δύο σελίδες γράφουν ότι δεν είναι
+// αίτηση δανείου, η Eurobank και ότι δεν είναι προέγκριση. Εδώ ζουν ΜΟΝΟ οι
+// σελίδες και η πρόταση, ΟΧΙ οι αριθμοί τους (ποσοστό χρηματοδότησης, ηλικία,
+// εισόδημα): είναι της τράπεζας, όχι ΦΕΚ ή ανακοίνωση της ΕΑΤ.
+// Ελέγχθηκε 16/12/2026 από το ευρετήριο αναζήτησης· οι σελίδες δεν άνοιγαν από
+// το περιβάλλον ελέγχου, οπότε ξαναδιαβάζονται σε περιηγητή.
+export const SPITI_MOU_3_INTEREST = {
+  checkedAt: '2026-12-16',
+  banks: [
+    { name: 'Τράπεζα Πειραιώς', nameGen: 'Τράπεζας Πειραιώς', nameEn: 'Piraeus Bank', url: 'https://www.piraeusbank.gr/el/idiwtes/proionta-upiresies/stegastika-daneia/campaign-pages-mortgages/ekdilosi-endiaferontos-spiti-mou-3' },
+    { name: 'Eurobank', nameGen: 'Eurobank', nameEn: 'Eurobank', url: 'https://www.eurobank.gr/el/retail/proionta-upiresies/proionta/daneia/stegastika/enimerosi-programma-spiti-mou-3' },
+  ],
+} as const
+
+/** Η μία πρόταση για την εκδήλωση ενδιαφέροντος, ίδια στον οδηγό και στο πάνελ. */
+export function spitiMou3InterestLine(): string {
+  return 'Τράπεζες όπως η Πειραιώς και η Eurobank δέχονται ήδη εκδήλωση ενδιαφέροντος στις σελίδες τους. '
+    + 'Δεν είναι αίτηση δανείου ούτε προέγκριση και δεν δεσμεύει κανέναν.'
 }
 
 // Τοκοχρεολύσιο: σταθερή μηνιαία δόση (annuity).
