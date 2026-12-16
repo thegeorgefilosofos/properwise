@@ -17,7 +17,7 @@
 import { declarableGrossOrTotal, needsAmountReview, amountBasis, AMOUNT_BASIS_LABELS, collectedLevy, platformFee } from '@/lib/clients/stayAmounts';
 import { yearShare, nightsSplit } from '@/lib/tax/shortTermTax';
 import { collectionModeFromCounts, type RentCollectionMode } from '@/lib/tax/rentCollectionMode';
-import { bankReceiptMatters, presumptiveDeductionRateForYear, PRESUMPTIVE_RULE } from '@/lib/billing/consolidate';
+import { bankReceiptMatters, presumptiveDeductionRateForYear, PRESUMPTIVE_LAW } from '@/lib/billing/consolidate';
 import { rentalIncomeTax, rentalBracketsForYear, bankReceiptPenaltyShare, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT, bracketsLabelForYear } from '@/lib/billing/greekTax';
 import { asOfLine } from '@/lib/facts/prices';
 import { taxLimitAsOf } from '@/lib/facts/taxLimits';
@@ -241,19 +241,17 @@ export function deductionNote(t: IndicativeTax, year: number): string {
  * Το μικρό κείμενο κάτω από τον ενδεικτικό φόρο. ΗΤΑΝ ΕΞΙ ΠΡΟΤΑΣΕΙΣ, η μία με
  * πεζό μετά από τελεία («… κλίμακα 2026») και το ποσοστό της έκπτωσης γραφόταν
  * δύο φορές. Τώρα: κλίμακα με έκπτωση, ό,τι αλλάζει από την τράπεζα, η πηγή.
- * Τον τίτλο «Ενδεικτικός» τον λέει ήδη η κάρτα.
  */
 export function taxNote(t: IndicativeTax, year: number, hasShare: boolean): string {
   const brackets = bracketsLabelForYear(year);
   const scale = brackets.charAt(0).toUpperCase() + brackets.slice(1);
   const share = hasShare ? ', στην αναλογία του ιδιοκτήτη' : '';
-  const source = `${asOfLine(taxLimitAsOf('rent'))}.`;
+  const source = `${asOfLine(taxLimitAsOf('rent'))} · Διασταύρωση, όχι εκκαθαριστικό.`;
   if (t.bankMatters) return `${scale}${share}. ${deductionNote(t, year)} ${source}`;
   const pct = fpRate(presumptiveDeductionRateForYear(year, true) * 100);
   const from = grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT);
-  // Ο νόμος από τον ίδιο τον κανόνα της Λογιστικής, όχι ξαναγραμμένος εδώ.
-  const law = PRESUMPTIVE_RULE.match(/ν\. \d+\/\d{4}/)?.[0];
-  return `${scale} με τεκμαρτή έκπτωση ${pct}${share}. Από ${from}${law ? ` (${law})` : ''} η έκπτωση θέλει είσπραξη μέσω τραπέζης· με μετρητά χάνεται. ${source}`;
+  // Ο νόμος δεν σπάει στη μέση («(ν.» μόνο του στα 320).
+  return `${scale} με τεκμαρτή έκπτωση ${pct}${share}. Από ${from} (${PRESUMPTIVE_LAW.replace(/ /g, '\u00A0')}) η έκπτωση θέλει είσπραξη μέσω τραπέζης· με μετρητά χάνεται. ${source}`;
 }
 
 // ── ΤΙ ΛΕΙΠΕΙ ──────────────────────────────────────────────────────────────

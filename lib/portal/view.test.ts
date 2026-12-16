@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { payLink, groupIban, hasDue, splitAmount, dueState, overallState, amountsOf, dueHeadline } from './view'
+import { payLink, groupIban, hasDue, splitAmount, dueState, overallState, amountsOf, dueHeadline, payTarget } from './view'
 import { PORTAL_EN } from '../i18n/en/recipients'
 
 let pass = 0, fail = 0
@@ -135,11 +135,27 @@ ok(`καμία νεκρή λέξη στο PORTAL_EN (περισσεύουν: ${u
   ])
   ok(`όλοι δηλωμένοι: κορυφή μηδέν (${all.amount})`, all.amount === 0)
   ok(`όλοι δηλωμένοι: 1950 περιμένουν τον ιδιοκτήτη (${all.awaiting})`, all.awaiting === 1950)
-  ok('όλοι δηλωμένοι: κάθε γραμμή λέει τον δικό της μήνα', all.rowNotes === true)
+  ok('όλοι δηλωμένοι: η κορυφή το λέει, οι γραμμές όχι', all.rowNotes === false)
+  ok('μικτό: κάθε δηλωμένη γραμμή λέει ότι περιμένει', dueHeadline(three).rowNotes === true)
   const mixed = dueHeadline(three)
   ok(`ένας από τρεις: 1300 στην κορυφή, 650 στον ιδιοκτήτη (${mixed.amount}/${mixed.awaiting})`, mixed.amount === 1300 && mixed.awaiting === 650)
   const open = dueHeadline([{ amount: 650, declared: false }])
   ok(`χωρίς δήλωση: καμία γραμμή «περιμένει» (${open.awaiting})`, open.amount === 650 && open.awaiting === null)
+}
+
+
+// ── 7γ. ΤΑ ΣΤΟΙΧΕΙΑ ΠΛΗΡΩΜΗΣ ΔΕΙΧΝΟΥΝ ΜΟΝΟ ΜΗΝΑ ΠΟΥ ΜΕΝΕΙ ΝΑ ΠΛΗΡΩΘΕΙ ────────
+// Με όλους τους μήνες δηλωμένους η κάρτα έδειχνε QR 650€ κάτω από κορυφή 0,00€.
+// Και μετά το «Πλήρωσα» το επιλεγμένο `payId` κρατούσε το QR του μήνα που μόλις δηλώθηκε.
+{
+  const rows = [
+    { id: 'a', declared: false }, { id: 'b', declared: true }, { id: 'c', declared: false },
+  ]
+  ok('χωρίς επιλογή: ο πρώτος αδήλωτος', payTarget(rows, null)?.id === 'a')
+  ok('επιλογή αδήλωτου: αυτός', payTarget(rows, 'c')?.id === 'c')
+  ok('επιλογή που μόλις δηλώθηκε: ο πρώτος αδήλωτος', payTarget(rows, 'b')?.id === 'a')
+  ok('όλοι δηλωμένοι: κανένας', payTarget(rows.map(r => ({ ...r, declared: true })), 'a') === null)
+  ok('χωρίς δόσεις: κανένας', payTarget([], null) === null)
 }
 
 // ── 8. ΤΑ ΑΜΕΤΑΚΙΝΗΤΑ ───────────────────────────────────────────────────────

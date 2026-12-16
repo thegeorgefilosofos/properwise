@@ -34,7 +34,7 @@ import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, PI
 import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
-import { payLink, groupIban, hasDue as owes, splitAmount, dueState, overallState, type DueState, dueHeadline } from '@/lib/portal/view';
+import { payLink, groupIban, hasDue as owes, splitAmount, dueState, overallState, type DueState, dueHeadline, payTarget } from '@/lib/portal/view';
 import { screenPhotos, PHOTO_MAX_COUNT, PHOTO_MAX_MB } from '@/lib/portal/photos';
 import { PHOTO_TYPES } from '@/lib/portal/uploadSlot';
 import { preparePhoto, PHOTO_SAY } from '@/lib/portal/photoPrep';
@@ -512,16 +512,18 @@ export default function TenantPortal() {
           // λογαριασμός είσπραξης του ιδιοκτήτη (rent_payee).
           const iban = data.payee?.iban || data.tenant.rent_iban;
           const beneficiary = data.payee?.beneficiary || null;
-          const payItem = due ? (data.due.find(d => d.id === payId) ?? data.due.find(d => !d.declared) ?? data.due[0]) : null;
+          // Ποτέ δηλωμένος μήνας στα στοιχεία πληρωμής (payTarget, lib/portal/view.ts).
+          const payItem = due ? payTarget(data.due, payId) : null;
           const today = athensToday();
           const many = data.due.length > 1;
           const head = dueHeadline(data.due);
-          const hasPay = !!(link || iban);
+          // Ο σύνδεσμος του παρόχου μόνο όταν κάτι μένει να πληρωθεί· ο IBAN μένει πάντα, για πάγια εντολή.
+          const hasPay = !!((link && payItem) || iban);
           // Με οφειλή και τρόπο πληρωμής, δεξιά πάνε τα στοιχεία πληρωμής και από
           // κάτω η φόρμα βλάβης με τη λίστα των αιτημάτων. Αλλιώς δεξιά πάνε
           // μηνύματα, φόρμα, αιτήματα και μίσθωση. Οι στήλες ζυγίζουν και η φόρμα
           // μένει πάντα πάνω από τα αιτήματα που γέννησε (φάση 2).
-          const payRight = due && hasPay;
+          const payRight = due && head.amount > 0 && hasPay;
           // Καθυστερεί (κόκκινο), Δηλώθηκε (ουδέτερο, περιμένει τον ιδιοκτήτη),
           // Εκκρεμεί (πορτοκαλί, μέσα στην προθεσμία), Πληρωμένο (πράσινο). Το
           // μπλε μένει μόνο για το κύριο κουμπί.
@@ -603,7 +605,7 @@ export default function TenantPortal() {
           const payCard = hasPay ? (
             <section key="pay" data-section="pay" className="tp-card tp-pay" id="portal-pay" ref={payRef} tabIndex={-1} aria-labelledby="portal-pay-cap" style={{ order: 2 }}>
               <h3 id="portal-pay-cap" className="tp-cap" style={{ margin: 0 }}>{E ? E.payMethod : 'Πληρωμή'}{many && payItem ? ` · ${monthOf(payItem.month, payItem.year)}` : ''}</h3>
-              {link && (
+              {link && payItem && (
                 <div>
                   <Btn variant="secondary" field href={link} newTab>{E ? E.payNow : 'Πληρωμή τώρα'}</Btn>
                   <div className="tp-note" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8 }}>{E ? E.payNowNote : 'Η πληρωμή γίνεται στον πάροχο του ιδιοκτήτη.'}</div>

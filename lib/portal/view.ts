@@ -81,7 +81,19 @@ export function dueHeadline(due: readonly { amount: number; declared: boolean }[
   // ΕΝΑΣ ΜΗΝΑΣ ΔΗΛΩΜΕΝΟΣ ΕΓΡΑΦΕ 0,00€ ΚΑΙ ΤΙΠΟΤΑ ΑΛΛΟ: η γραμμή έβγαινε μόνο
   // με πολλούς μήνες. Τώρα βγαίνει πάντα όταν κάτι περιμένει τον ιδιοκτήτη· η
   // γραμμή κάθε μήνα το λέει μόνο όταν οι μήνες είναι πολλοί, αλλιώς θα ήταν
-  // η ίδια φράση δύο φορές στην ίδια κάρτα.
+  // η ίδια φράση δύο φορές στην ίδια κάρτα. Το ίδιο όταν όλοι είναι δηλωμένοι.
   const a = amountsOf(due)
-  return { amount: a.toPay, awaiting: a.awaiting > 0 ? a.awaiting : null, rowNotes: due.length > 1 }
+  // Οταν όλοι περιμένουν, η κορυφή το λέει μία φορά για όλους.
+  return { amount: a.toPay, awaiting: a.awaiting > 0 ? a.awaiting : null, rowNotes: due.length > 1 && a.toPay > 0 }
+}
+
+/**
+ * Ποιος μήνας πληρώνεται στα στοιχεία πληρωμής: ο επιλεγμένος αν δεν έχει
+ * δηλωθεί, αλλιώς ο πρώτος αδήλωτος, αλλιώς κανένας. ΠΟΤΕ δηλωμένος: η κάρτα
+ * έδειχνε QR 650€ κάτω από κορυφή 0,00€ και μετά το «Πλήρωσα» το QR του μήνα
+ * που μόλις δηλώθηκε.
+ */
+export function payTarget<T extends { id: string; declared: boolean }>(due: readonly T[], payId: string | null): T | null {
+  const picked = due.find(d => d.id === payId && !d.declared)
+  return picked ?? due.find(d => !d.declared) ?? null
 }

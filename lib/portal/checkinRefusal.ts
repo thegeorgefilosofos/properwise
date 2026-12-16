@@ -7,17 +7,38 @@
 // ανενεργό). Μένουν δύο, που τις ξεχωρίζει μια δεύτερη ανάγνωση του συνδέσμου
 // (`get_checkin_context`): αν ισχύει ακόμη, η άρνηση ήταν το όριο.
 // ═══════════════════════════════════════════════════════════════════════════
-import type { LinkLoad } from './linkLoad'
+import { linkLoad, type LinkLoad } from './linkLoad'
 
-export type CheckinRefusal = 'limited' | 'gone'
+export type CheckinRefusal = 'limited' | 'gone' | 'unknown'
 
 /** Η αιτία της άρνησης από τη δεύτερη ανάγνωση του συνδέσμου. */
 export function checkinRefusal(recheck: LinkLoad): CheckinRefusal {
   if (recheck === 'notfound') return 'gone'
-  // Και το 'offline': ο διακομιστής απάντησε στην υποβολή, άρα η άρνηση δεν ήταν δίκτυο.
+  // Η δεύτερη ανάγνωση δεν απάντησε: δεν ξέρουμε ποιο από τα δύο ήταν. Ούτε
+  // «όριο» ούτε «δίκτυο» (η υποβολή ΠΗΡΕ απάντηση)· ουδέτερο μήνυμα.
+  if (recheck === 'offline') return 'unknown'
   return 'limited'
 }
 
 export const CHECKIN_SAY = {
-  limited: 'Πολλές υποβολές μέσα σε μία ώρα. Νέα προσπάθεια αργότερα.',
+  limited: 'Πολλές υποβολές από αυτόν τον σύνδεσμο. Νέα προσπάθεια σε μία ώρα.',
+  unknown: 'Η υποβολή δεν ολοκληρώθηκε. Νέα προσπάθεια σε λίγο.',
 } as const
+
+type Answer = { data: unknown; error: unknown }
+
+/**
+ * Η υποβολή ολόκληρη: πρώτα η `submit_checkin` και μόνο σε άρνηση η δεύτερη
+ * ανάγνωση του συνδέσμου. Επιστρέφει αφού απαντήσουν και οι δύο, ώστε η σελίδα
+ * να κρατά το «Αποστολή…» ως το τέλος: δεύτερο πάτημα στο μεταξύ θα έκαιγε
+ * μία από τις τρεις υποβολές της ώρας.
+ */
+export async function checkinOutcome(
+  submit: () => PromiseLike<Answer>,
+  recheck: () => PromiseLike<Answer>,
+): Promise<'sent' | 'network' | CheckinRefusal> {
+  const { data, error } = await submit()
+  if (error) return 'network'
+  if (data) return 'sent'
+  return checkinRefusal(linkLoad(await recheck()))
+}

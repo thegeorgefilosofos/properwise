@@ -13,7 +13,7 @@ import { createClient } from '@/lib/supabase/client';
 import { T, Btn, tileGrid } from '@/components/Theme';
 import { hy } from '@/components/Hyphen';
 import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
-import { checkinRefusal, CHECKIN_SAY } from '@/lib/portal/checkinRefusal';
+import { checkinOutcome, CHECKIN_SAY } from '@/lib/portal/checkinRefusal';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
 
@@ -60,32 +60,31 @@ export default function GuestCheckin() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setSending(true);
-    const { data: ok, error } = await supabase.rpc('submit_checkin', {
-      p_token: token, p_full_name: fullName.trim(), p_id_number: idNumber.trim(),
-      p_nationality: nationality.trim(), p_birth_date: birthDate || '', p_phone: phone.trim(),
-      p_email: email.trim(), p_arrival_date: arrival || '', p_guests: parseInt(guests, 10) || null,
-      // ΚΑΝΟΝΕΣ ΠΟΥ ΔΕΝ ΔΕΙΧΝΟΝΤΑΙ ΠΟΥΘΕΝΑ ΔΕΝ ΓΙΝΟΝΤΑΙ ΑΠΟΔΕΚΤΟΙ. Η φόρμα ζητούσε
-      // «Αποδέχομαι τους κανόνες του καταλύματος», ενώ ο οικοδεσπότης δεν έχει
-      // πού να γράψει κανόνες και ο επισκέπτης δεν έβλεπε κανέναν. Το κουτί
-      // έφυγε· η παράμετρος μένει, γιατί ανήκει στην υπογραφή της submit_checkin.
-      p_accepts: false, p_privacy_consent: privacyConsent,
-    });
+    // Το `false` δεν λέει γιατί. Ονοματεπώνυμο και συγκατάθεση τα κρατά η φόρμα·
+    // μένουν ο σύνδεσμος και το όριο ρυθμού, που τα ξεχωρίζει μια δεύτερη
+    // ανάγνωση του συνδέσμου (lib/portal/checkinRefusal.ts). Το «Αποστολή…»
+    // σβήνει μόνο όταν απαντήσουν και οι δύο κλήσεις.
+    const out = await checkinOutcome(
+      () => supabase.rpc('submit_checkin', {
+        p_token: token, p_full_name: fullName.trim(), p_id_number: idNumber.trim(),
+        p_nationality: nationality.trim(), p_birth_date: birthDate || '', p_phone: phone.trim(),
+        p_email: email.trim(), p_arrival_date: arrival || '', p_guests: parseInt(guests, 10) || null,
+        // ΚΑΝΟΝΕΣ ΠΟΥ ΔΕΝ ΔΕΙΧΝΟΝΤΑΙ ΠΟΥΘΕΝΑ ΔΕΝ ΓΙΝΟΝΤΑΙ ΑΠΟΔΕΚΤΟΙ. Η φόρμα ζητούσε
+        // «Αποδέχομαι τους κανόνες του καταλύματος», ενώ ο οικοδεσπότης δεν έχει
+        // πού να γράψει κανόνες και ο επισκέπτης δεν έβλεπε κανέναν. Το κουτί
+        // έφυγε· η παράμετρος μένει, γιατί ανήκει στην υπογραφή της submit_checkin.
+        p_accepts: false, p_privacy_consent: privacyConsent,
+      }),
+      () => supabase.rpc('get_checkin_context', { p_token: token }),
+    );
+    setSending(false);
+    if (out === 'sent') { setSent(true); return; }
+    if (out === 'gone') { setState('notfound'); return; }
     // Το σφάλμα δικτύου λέει «ξαναδοκίμασε». Η άρνηση της βάσης έλεγε «κοίτα τα
     // στοιχεία» και στο όριο ρυθμού, όπου τα στοιχεία ήταν σωστά.
-    if (error) { setSending(false); setErr(L ? L.noServer : 'Δεν φτάσαμε ως τον διακομιστή. Έλεγξε τη σύνδεση και δοκίμασε ξανά.'); return; }
-    if (!ok) {
-      // ΤΟ `false` ΔΕΝ ΛΕΕΙ ΓΙΑΤΙ. Ονοματεπώνυμο και συγκατάθεση τα κρατά η
-      // φόρμα· μένουν ο σύνδεσμος και το όριο ρυθμού. Μια δεύτερη ανάγνωση του
-      // συνδέσμου τα ξεχωρίζει (lib/portal/checkinRefusal.ts). Το κουμπί μένει
-      // «Αποστολή…» ως την απάντηση: δεύτερο πάτημα θα έκαιγε μία από τις τρεις.
-      const why = checkinRefusal(linkLoad(await supabase.rpc('get_checkin_context', { p_token: token })));
-      setSending(false);
-      if (why === 'gone') { setState('notfound'); return; }
-      setErr(E ? E.limited : CHECKIN_SAY.limited);
-      return;
-    }
-    setSending(false);
-    setSent(true);
+    setErr(out === 'network'
+      ? (L ? L.noServer : 'Δεν φτάσαμε ως τον διακομιστή. Έλεγξε τη σύνδεση και δοκίμασε ξανά.')
+      : out === 'limited' ? (E ? E.limited : CHECKIN_SAY.limited) : (E ? E.unknown : CHECKIN_SAY.unknown));
   };
 
   const wrap: React.CSSProperties = { maxWidth: 560, margin: '0 auto', padding: '0 clamp(16px,5vw,24px)' };

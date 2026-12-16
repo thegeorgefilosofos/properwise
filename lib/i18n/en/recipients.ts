@@ -185,7 +185,8 @@ export const CHECKIN_EN = {
   consentBefore: 'My identity details are requested by the host because the law requires them for the stay declaration. If I gave a phone number or email, I agree to them being used only to contact me about this booking. I have read the ',
   consentLink: 'Privacy policy',
   consentAfter: '.',
-  limited: 'Too many submissions within an hour. Try again later.',
+  limited: 'Too many submissions from this link. Try again in an hour.',
+  unknown: 'The submission didn’t go through. Try again shortly.',
   send: 'Send details',
   footnote: 'Your details are sent encrypted and only your host sees them. You can ask for them to be deleted at any time.',
 };
