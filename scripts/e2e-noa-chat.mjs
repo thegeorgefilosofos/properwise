@@ -97,6 +97,7 @@ try {
           unnamed: unnamed.length, cites, lawHref: law?.getAttribute('href') || '', lawTarget: law?.getAttribute('target') || '',
           orb: p.querySelectorAll('.noa-orb').length, maxCol: COLUMN_MAX,
           closeW: x?.width ?? 0, closeH: x?.height ?? 0,
+          hMd: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--h-md')) || 0,
         }
       }, COLUMN_MAX)
       ok(`${tag}: όλο το παράθυρο`, Math.abs(m.left) < 1 && Math.abs(m.top) < 1 && Math.abs(m.w - m.vw) < 1 && Math.abs(m.h - m.vh) < 1, `${m.left},${m.top} ${m.w}×${m.h}`)
@@ -106,7 +107,9 @@ try {
       ok(`${tag}: «Γράψε μια ερώτηση»`, m.placeholder === 'Γράψε μια ερώτηση', String(m.placeholder))
       ok(`${tag}: το πεδίο στο κάτω μέρος`, m.inBottom)
       ok(`${tag}: κάθε κουμπί έχει όνομα`, m.unnamed === 0, String(m.unnamed))
-      ok(`${tag}: κλείσιμο στην κεφαλίδα, ως 44×44`, m.closeW >= 44 && m.closeH >= 44, `${m.closeW}×${m.closeH}`)
+      // Το μέγεθος του token --h-md: 36 με ποντίκι, 44 σε αφή (globals.css)· το 44
+      // στην αφή το ελέγχει το scripts/e2e-touch.mjs με αληθινά αγγίγματα.
+      ok(`${tag}: κλείσιμο στην κεφαλίδα, στο μέγεθος των χειριστηρίων`, m.closeW >= m.hMd && m.closeH >= m.hMd && m.hMd >= 36, `${m.closeW}×${m.closeH} / ${m.hMd}`)
       ok(`${tag}: χωρίς γυαλιστερή σφαίρα`, m.orb === 0, String(m.orb))
       if (width >= 1024) {
         ok(`${tag}: στήλη ανάγνωσης ως ${COLUMN_MAX}`, m.textW > 0 && m.textW <= COLUMN_MAX + 1, String(m.textW))
