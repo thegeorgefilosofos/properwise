@@ -1,0 +1,45 @@
+name: Vercel deploy (CLI)
+
+# ═══ ΑΝΑΠΤΥΞΗ ΧΩΡΙΣ ΤΗ ΣΥΝΔΕΣΗ GIT ΤΟΥ VERCEL ═══════════════════════════════
+# ΤΙ ΕΣΠΑΣΕ (16/12/2026). Από την 14/12 καμία ανάπτυξη δεν ξεκινά από το
+# GitHub. Κάθε χειροκίνητη, από το API ή από το κουμπί Redeploy του πίνακα,
+# σταματά σε 3 δευτερόλεπτα με errorCode «git_info_fail», χωρίς ούτε μία
+# γραμμή build. Μετρημένο: δεκαπέντε αποτυχίες στη σειρά, 15/12 21:31 ως
+# 16/12 09:46 UTC. Η τελευταία επιτυχής (d43300c) ήταν source «git».
+#
+# Η ΡΟΗ ΑΥΤΗ ΑΝΕΒΑΖΕΙ ΤΟΝ ΚΩΔΙΚΑ ΜΕ ΤΟ VERCEL CLI. Δεν ζητά από το Vercel
+# να διαβάσει το GitHub: ο κώδικας ανεβαίνει από εδώ και το build γίνεται στο
+# Vercel με τις ρυθμίσεις και τις μεταβλητές του project. Τρέχει μόνο με το
+# χέρι (workflow_dispatch), ώστε να μη διπλασιαστεί όταν η σύνδεση Git φτιαχτεί.
+#
+# ΜΥΣΤΙΚΟ: VERCEL_TOKEN, στις ρυθμίσεις του αποθετηρίου. Τα δύο αναγνωριστικά
+# παρακάτω δεν είναι μυστικά: είναι η ομάδα και το project στο Vercel.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-deploy
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: team_y9cK1tPCklaHWjgK5l9W6ddT
+  VERCEL_PROJECT_ID: prj_a0KDTzhhl4VL0TTyyYbFd9ZGGBYN
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Deploy to production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel@69.2.0 deploy --prod --yes --token "$VERCEL_TOKEN"
