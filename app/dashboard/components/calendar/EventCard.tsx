@@ -18,7 +18,7 @@ import { groupSeries, rowCount, type SeriesRow } from '@/lib/calendar/series'
 import { taxKindOfEventSource, taxObligationOfEventSource, CONFIDENCE_LABEL, CONFIDENCE_HINT } from '@/lib/tax/greekTaxCalendar'
 import { WHO_LABEL } from '@/lib/accounting/dossier'
 import { downloadFile } from '@/lib/core/download'
-import { type CalEvent, CATEGORIES, TAX_META, fmt, daysUntil, pastStateOf } from './model'
+import { type CalEvent, type EventStatus, CATEGORIES, STATUSES, TAX_META, fmt, daysUntil, pastStateOf } from './model'
 import { PAST_LABEL } from '@/lib/calendar/pastState'
 import { enfiaNeedsAmount, ENFIA_IMPORT_LABEL } from '@/lib/home/agenda'
 import { openMyaadeImport } from '../myaadeOpen'
@@ -40,7 +40,15 @@ function downloadEventIcs(e: CalEvent) {
 // «Πρόσθεσε σε ημερολόγιο» + «Κοινοποίηση» — ένα διακριτικό μενού, portal ώστε να
 // μη κόβεται. Καλύπτει Google / Outlook / Office 365 / Apple(.ics) / Yahoo και
 // κοινοποίηση σε WhatsApp / Viber. Καθαροί σύνδεσμοι, χωρίς backend.
-function AddToCalendarMenu({ event, onEdit, onDelete, onOpenChange }: { event: CalEvent; onEdit?:(e:CalEvent)=>void; onDelete?:(id:string)=>void; onOpenChange?:(open:boolean)=>void }) {
+/** Μια ενέργεια του γεγονότος που μπαίνει πρώτη στο μενού (ολοκλήρωση, ποσό ΕΝΦΙΑ, σύνδεσμος). */
+type MenuItem = { label: string; onClick: () => void; icon: React.ReactNode }
+// ═══ ΣΤΟ ΤΗΛΕΦΩΝΟ ΤΟ ΜΕΝΟΥ ΤΟ ΑΝΟΙΓΕΙ Ο ΤΙΤΛΟΣ (16/12/2026) ══════════════════
+// Η γραμμή της ατζέντας στο τηλέφωνο είναι ΜΙΑ σειρά: ημερομηνία, τίτλος, ποσό.
+// Το «⋯» και ο κύκλος ολοκλήρωσης έτρωγαν 70 εικονοστοιχεία από τον τίτλο στα
+// 320, δίπλα στη λωρίδα της Νόας. Ο τίτλος γίνεται το κουμπί του ίδιου μενού
+// (`trigger`) και το μενού παίρνει μπροστά τις ενέργειες της γραμμής (`lead`):
+// «Ολοκλήρωση», «Ποσό από το εκκαθαριστικό», «Σύνδεσμος».
+function AddToCalendarMenu({ event, onEdit, onDelete, onOpenChange, trigger, lead }: { event: CalEvent; onEdit?:(e:CalEvent)=>void; onDelete?:(id:string)=>void; onOpenChange?:(open:boolean)=>void; trigger?: React.ReactNode; lead?: MenuItem[] }) {
   const C = useAppEn('calendar')
   const [open,setOpen]=useState(false)
   const btnRef=useRef<HTMLButtonElement>(null)
@@ -74,12 +82,24 @@ function AddToCalendarMenu({ event, onEdit, onDelete, onOpenChange }: { event: C
   const openExt=(href:string)=>window.open(href,'_blank','noopener,noreferrer')
   return (
     <>
+      {trigger ? (
+        <button ref={btnRef} type="button" className="cal-ev-ttl-btn" aria-haspopup="menu" aria-expanded={open} onClick={e=>{e.stopPropagation();setOpenX(o=>!o)}}>
+          {trigger}
+        </button>
+      ) : (
       <button ref={btnRef} type="button" aria-label={C ? C.card.actions : 'Ενέργειες'} title={C ? C.card.actions : 'Ενέργειες'} onClick={e=>{e.stopPropagation();setOpenX(o=>!o)}}
         style={{ display:'flex',alignItems:'center',justifyContent:'center',width:30,height:30,borderRadius: T.radius.pill,border:'1px solid '+(open?'var(--border-default)':'transparent'),background:open?'var(--bg-elevated)':'transparent',cursor:'pointer',color:'var(--text-secondary)',flexShrink:0,transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
         <MoreHorizontal size={16}/>
       </button>
+      )}
       {open&&createPortal(
         <div ref={popRef} style={{ position:'fixed',top:pos.top,left:pos.left,transform:pos.up?'translateY(-100%)':'none',width:232,maxHeight:pos.maxH,overflowY:'auto',overscrollBehavior:'contain',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius: T.radius.popup,boxShadow:'var(--elev-3)',padding:6,zIndex:2000 }}>
+          {/* Ο ΤΙΤΛΟΣ ΟΛΟΚΛΗΡΟΣ: στη γραμμή του τηλεφώνου κόβεται με «…», εδώ διαβάζεται. */}
+          {trigger&&<div className="cal-ev-menu-title" style={{ fontSize: 'var(--fs-base)', lineHeight: 1.4, fontWeight: 600, color:'var(--text-primary)', padding:'6px 12px', fontFamily: T.font.sans, overflowWrap:'break-word' }}>{event.title}</div>}
+          {lead&&lead.length>0&&<>
+            {lead.map(it=>row(it.label,it.onClick,it.icon))}
+            <div style={{ height:1,background:'var(--border-subtle)',margin:'6px 8px' }}/>
+          </>}
           <div style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3,fontWeight: 600,color:'var(--text-tertiary)',padding:'6px 12px 4px',fontFamily: T.font.sans }}>{C ? C.card.addTo : 'Προσθήκη σε ημερολόγιο'}</div>
           {row('Google Calendar',()=>openExt(links.google),<Calendar size={15}/>)}
           {row('Outlook',()=>openExt(links.outlook),<Calendar size={15}/>)}
@@ -137,15 +157,36 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
   // Η ίδια οθόνη το λύνει ήδη αλλού με ιεραρχία: πιο έντονη λωρίδα και πιο βαρύ
   // νούμερο ημερών. Ίδια γλώσσα με τη λίστα «τι χρειάζεται τώρα» της Επισκόπησης.
 
+  // ═══ Η ΓΡΑΜΜΗ ΣΤΟ ΤΗΛΕΦΩΝΟ: ΚΟΥΚΚΙΔΑ, ΗΜΕΡΟΜΗΝΙΑ, ΤΙΤΛΟΣ, ΠΟΣΟ ═══════════
+  // Στα 390 κάθε γεγονός έπιανε τρεις σειρές (τίτλος, κατηγορία με ποσό, «⋯» με
+  // απόσταση) και η σειρά «Λογαριασμός ΔΕΗ» τέσσερις. Η ατζέντα διαβαζόταν ως
+  // τοίχος κειμένου, με τα ποσά σε άλλη θέση σε κάθε γραμμή. Τώρα στο τηλέφωνο
+  // (≤640, globals.css «.cal-ev») η γραμμή είναι ένα πλέγμα τεσσάρων στηλών:
+  // κουκκίδα κατάστασης, ημερομηνία σταθερού πλάτους, τίτλος που κόβεται με
+  // «…», ποσό δεξιά σε ψηφία ίδιου πλάτους. Οι στήλες στοιχίζονται από γραμμή
+  // σε γραμμή γιατί η κουκκίδα και η ημερομηνία έχουν σταθερό πλάτος.
+  // Στον υπολογιστή μένει η πλήρης γραμμή: κύκλος, τίτλος με κατηγορία, ποσό
+  // σε δική του στήλη, ημερομηνία και «⋯».
+  const dotKind: 'overdue'|EventStatus = overdue ? 'overdue' : event.status
+  const dotLabel = overdue ? (C ? C.past.overdue : PAST_LABEL.overdue) : (C ? C.status[event.status] ?? STATUSES[event.status].label : STATUSES[event.status].label)
+  const dotColor = dotKind==='overdue' ? 'var(--negative)' : event.status==='pending' && due>=0 && due<=6 ? 'var(--warning)' : STATUSES[event.status].color
+  const needsEnfia = !done&&enfiaNeedsAmount(event.source,event.amount)
+  const shortDate = due===0||due===1 ? (C ? C.dueStart(due) : dueTextStart(due)) : fmt(event.event_date)
+  const lead = [
+    { label: C ? (done ? C.card.undo : C.card.complete) : done?'Αναίρεση':'Ολοκλήρωση', onClick: ()=>onToggleStatus(event), icon: <Check size={15}/> },
+    ...(needsEnfia ? [{ label: O ? O.agenda.actions['enfia-import'] : ENFIA_IMPORT_LABEL, onClick: ()=>openMyaadeImport(), icon: <Download size={15}/> }] : []),
+    ...(event.attachment_url ? [{ label: C ? C.card.link : 'Σύνδεσμος', onClick: ()=>window.open(event.attachment_url!,'_blank','noopener,noreferrer'), icon: <ArrowRight size={15}/> }] : []),
+  ]
+
   return (
     // ΓΡΑΜΜΗ, ΟΧΙ ΚΑΡΤΑ (σύστημα «Χαρτί», 11/12/2026). Ηταν κάρτα με σκιά και
     // χρωματιστή αριστερή μπάρα· τώρα γραμμή λίστας κάτω από τον κανόνα της
     // ενότητας. Το εκπρόθεσμο λέγεται με τον τίτλο σε αρνητικό μελάνι.
-    <div className="cal-ev" data-overdue={overdue || undefined} data-done={done || undefined} style={{ display:'flex', alignItems:'flex-start', flexWrap:'wrap', gap: 12,
+    <div className="cal-ev" data-overdue={overdue || undefined} data-done={done || undefined} data-bulk={bulkMode || undefined} style={{
       background: selected?'var(--accent-dim)':'transparent', opacity:done?0.62:1,
     }}>
       {bulkMode&&onSelect&&(
-        <button aria-label={C ? C.card.select : 'Επιλογή'} aria-pressed={selected} onClick={()=>onSelect(event.id)} style={{ background:'none', border:'none', cursor:'pointer', padding:0, display:'flex', flexShrink:0, marginTop:2 }}>
+        <button className="cal-ev-lead" aria-label={C ? C.card.select : 'Επιλογή'} aria-pressed={selected} onClick={()=>onSelect(event.id)} style={{ background:'none', border:'none', cursor:'pointer', padding:0, display:'flex', flexShrink:0, marginTop:2 }}>
           <span style={{ width:18, height:18, borderRadius: T.radius.xs, border:`2px solid ${selected?'var(--accent)':'var(--border-default)'}`, background:selected?'var(--accent)':'transparent', display:'flex', alignItems:'center', justifyContent:'center', transition: 'background-color 0.13s, border-color 0.13s, color 0.13s, box-shadow 0.13s, transform 0.13s, opacity 0.13s' }}>
             {selected&&<Check size={12} color="var(--accent-text)" strokeWidth={3}/>}
           </span>
@@ -155,43 +196,34 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
           το κουμπί ολοκλήρωσης άλλαξε από πράσινο σε μπλε, με τον λόγο γραμμένο
           δίπλα του: το πράσινο γινόταν το πιο δυνατό χρώμα της οθόνης και
           μετέτρεπε μια μέτρηση σε επιβράβευση. Το ημερολόγιο δεν πήρε ποτέ την
-          ίδια διόρθωση. Το μπλε μένει το χρώμα της πράξης, εδώ και εκεί. */}
+          ίδια διόρθωση. Το μπλε μένει το χρώμα της πράξης, εδώ και εκεί.
+          Στο τηλέφωνο η ολοκλήρωση ζει στο μενού του τίτλου. */}
       {!bulkMode&&(
-        <button className="po-box po-lead-ico" aria-label={C ? (done ? C.card.undo : C.card.complete) : done?'Αναίρεση':'Ολοκλήρωση'} onClick={()=>onToggleStatus(event)} style={{ width:18, height:18, borderRadius: T.radius.pill, border:`2px solid ${done?'var(--accent)':'var(--border-default)'}`, background:done?'var(--accent)':'transparent', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
+        <button className="po-box po-lead-ico cal-ev-tog" aria-label={C ? (done ? C.card.undo : C.card.complete) : done?'Αναίρεση':'Ολοκλήρωση'} onClick={()=>onToggleStatus(event)} style={{ width:18, height:18, borderRadius: T.radius.pill, border:`2px solid ${done?'var(--accent)':'var(--border-default)'}`, background:done?'var(--accent)':'transparent', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
           {done&&<Check size={9} color="var(--accent-text)"/>}
         </button>
       )}
-      {/* ΣΤΑ 320 Η ΣΤΗΛΗ ΤΗΣ ΗΜΕΡΟΜΗΝΙΑΣ ΠΕΦΤΕΙ ΣΤΗΝ ΕΠΟΜΕΝΗ ΣΕΙΡΑ (κύμα 1): η
-          κατηγορία «Λογαριασμοί» έπεφτε πάνω στο «Πριν από 57 ημέρες» (σάρωση
-          συγκρούσεων). Ο τίτλος κρατά τουλάχιστον 140 και ό,τι δεν χωρά δίπλα του
-          τυλίγει, δεξιά στοιχισμένο. */}
-      <div style={{ flex:'1 1 140px', minWidth:0 }}>
-        <div style={{ display:'flex', alignItems:'center', gap: 8, marginBottom: 4 }}>
-          {/* Η ΑΠΟΚΟΠΗ ΕΙΝΑΙ ΑΠΟΦΑΣΗ ΚΑΙ ΓΡΑΦΕΤΑΙ ΩΣ ΤΕΤΟΙΑ. Οι τέσσερις ιδιότητες
-              ήταν γραμμένες στο χέρι και έκαναν ΑΚΡΙΒΩΣ ό,τι κάνει το `.po-elide`,
-              χωρίς όμως να το δηλώνουν: ο σαρωτής διάταξης ανέφερε στα 320 το
-              «Λογαριασμός ΕΥΔΑΠ» ως κομμένο κείμενο, γιατί δεν έχει τρόπο να
-              ξεχωρίσει το όνομα που ΔΕΝ έχει ταβάνι μήκους από την ετικέτα που
-              απλώς δεν χώρεσε. Η κλάση είναι η δήλωση· οι ιδιότητες ζουν σε
-              ένα σημείο (globals.css) αντί για δύο. */}
-          <span className="po-elide" style={{ fontFamily: T.font.sans, fontSize:14, fontWeight:500, color:done?'var(--text-tertiary)':overdue?'var(--negative)':'var(--text-primary)', textDecoration:done?'line-through':'none', letterSpacing:'0.1px' }}>
-            {event.title}
-          </span>
-          {event.recurring&&<Tooltip text={C ? C.card.recurring : 'Επαναλαμβανόμενο'}><RotateCcw size={11} color="var(--text-tertiary)" style={{ flexShrink:0 }}/></Tooltip>}
+      {!bulkMode&&<span className="cal-ev-dot" role="img" aria-label={dotLabel} title={dotLabel}><span style={{ background: dotColor }}/></span>}
+      <span className="cal-ev-date" data-today={due===0 || undefined}>{shortDate}</span>
+      <div className="cal-ev-main">
+        <div className="cal-ev-head">
+          {/* Η ΑΠΟΚΟΠΗ ΕΙΝΑΙ ΑΠΟΦΑΣΗ ΚΑΙ ΓΡΑΦΕΤΑΙ ΩΣ ΤΕΤΟΙΑ: `.po-elide`, ώστε ο
+              σαρωτής διάταξης να ξεχωρίζει το όνομα χωρίς ταβάνι μήκους από την
+              ετικέτα που απλώς δεν χώρεσε. Ο τίτλος ανοίγει το μενού ενεργειών. */}
+          {bulkMode
+            ? <span className="po-elide cal-ev-ttl">{event.title}</span>
+            : <AddToCalendarMenu event={event} onEdit={isAuto?undefined:onEdit} onDelete={onDelete} lead={lead}
+                trigger={<span className="po-elide cal-ev-ttl">{event.title}</span>}/>}
+          {event.recurring&&<span className="cal-ev-rec"><Tooltip text={C ? C.card.recurring : 'Επαναλαμβανόμενο'}><RotateCcw size={11} color="var(--text-tertiary)" style={{ flexShrink:0 }}/></Tooltip></span>}
         </div>
-        {/* Κατηγορία και ποσό σε ΜΙΑ γραμμή βάσης: με `center` το 12άρι και το 13άρι
-            απείχαν 1,5 εικονοστοιχείο (σάρωση «Χαρτί», 11/12/2026). */}
-        <div style={{ display:'flex', alignItems:'baseline', gap: 8, flexWrap:'wrap' }}>
+        {/* Κατηγορία, κατάσταση και οι σύνδεσμοι της γραμμής: μόνο στον υπολογιστή.
+            Στο τηλέφωνο τα λέει η κουκκίδα και το μενού του τίτλου. */}
+        <div className="cal-ev-meta">
           <span style={{ display:'inline-flex', alignItems:'center', gap: 4 }}>
             <span style={{ width:7, height:7, borderRadius:3, background:cat.color, flexShrink:0 }}/>
             <span style={{ fontSize:12, fontFamily: T.font.sans, color:'var(--text-tertiary)', letterSpacing:'0.3px' }}>{C ? C.cat[event.category] ?? cat.label : cat.label}</span>
           </span>
           {event.status!=='pending'&&<StatusDot status={event.status}/>}
-          {event.amount!=null&&(
-            <span style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', color:'var(--text-secondary)', fontWeight:500 }}>
-              {feAuto(event.amount)}
-            </span>
-          )}
           {/* Η ΔΟΣΗ ΕΝΦΙΑ ΧΩΡΙΣ ΠΟΣΟ ΛΕΕΙ ΠΟΥ ΒΡΙΣΚΕΤΑΙ ΤΟ ΠΟΣΟ (17/11/2026):
               στην πράξη προσδιορισμού. Το πάτημα ανοίγει την εισαγωγή της. */}
           {!done&&enfiaNeedsAmount(event.source,event.amount)&&(
@@ -205,20 +237,10 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
             </a>
           )}
         </div>
-        {/* ═══ ΤΡΙΑ ΠΡΑΓΜΑΤΑ, ΤΑ ΔΥΟ ΙΔΙΑ ΣΕ ΚΑΘΕ ΚΑΡΤΑ ══════════════════════
-            Κάθε φορολογική προθεσμία κουβαλούσε τρεις ενδείξεις. Η μία —ποιος
-            την κάνει— αλλάζει ανά υποχρέωση και μένει. Οι άλλες δύο ήταν οι
-            ίδιες σε όλες: μια ολόκληρη προτροπή σε ετικέτα και ένας σύνδεσμος
-            προς την ΙΔΙΑ σελίδα της ΑΑΔΕ. Με τέσσερα εκπρόθεσμα στη σειρά, ο
-            χρήστης διάβαζε τέσσερις φορές την ίδια πρόταση και έβλεπε τέσσερις
-            φορές τον ίδιο σύνδεσμο — που υπάρχει ούτως ή άλλως, μία φορά, στην
-            κορδέλα των φορολογικών προθεσμιών πάνω από τη λίστα. */}
-        {/* ΤΟ ΣΥΝΗΘΕΣ ΔΕΝ ΓΡΑΦΕΤΑΙ, ΜΟΝΟ Η ΕΞΑΙΡΕΣΗ (minimal, 15/12/2026). Τα «Χρειάζεται
-            από εσένα» και «Ημερομηνία του νόμου» κάθονταν σε σχεδόν κάθε φορολογική
-            γραμμή, ίδια. Μένει ό,τι ξεχωρίζει: το κάνει ο λογιστής ή η εφαρμογή,
-            η ημερομηνία είναι περυσινή και θέλει επιβεβαίωση. */}
+        {/* ΤΟ ΣΥΝΗΘΕΣ ΔΕΝ ΓΡΑΦΕΤΑΙ, ΜΟΝΟ Η ΕΞΑΙΡΕΣΗ (minimal, 15/12/2026): ο
+            λογιστής ή η εφαρμογή, η περυσινή ημερομηνία που θέλει επιβεβαίωση. */}
         {taxInfo&&(taxInfo.who!=='owner'||taxInfo.confidence!=='statutory')&&(
-          <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', marginTop: 8 }}>
+          <div className="cal-ev-chips" style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', marginTop: 8 }}>
             {taxInfo.who!=='owner'&&<Chip tone="neutral" title={C ? C.card.whoTitle : 'Ποιος κάνει αυτή τη δουλειά'}>{C ? C.whoLabel[taxInfo.who] : WHO_LABEL[taxInfo.who]}</Chip>}
             {taxInfo.confidence!=='statutory'&&<Chip tone="neutral" title={C ? C.confidenceHint[taxInfo.confidence] : CONFIDENCE_HINT[taxInfo.confidence]}>
               {C ? C.confidence[taxInfo.confidence] : CONFIDENCE_LABEL[taxInfo.confidence]}
@@ -226,31 +248,29 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
           </div>
         )}
       </div>
+      {/* ΤΟ ΠΟΣΟ ΣΕ ΔΙΚΗ ΤΟΥ ΣΤΗΛΗ, ΔΕΞΙΑ. Ζούσε μέσα στη γραμμή της κατηγορίας και
+          άλλαζε θέση με το μήκος της λέξης. Η δόση ΕΝΦΙΑ χωρίς ποσό μένει κενή· την
+          εισαγωγή του ποσού τη δίνει ο σύνδεσμος της γραμμής ή το μενού του τίτλου. */}
+      <span className="cal-ev-amt">{event.amount!=null ? feAuto(event.amount) : null}</span>
       {/* ═══ ΤΟ «⋯» ΔΙΠΛΑ ΣΤΗΝ ΗΜΕΡΟΜΗΝΙΑ, ΟΧΙ ΚΑΤΩ ΑΠΟ ΑΥΤΗΝ (16.11.2026) ════
-          Ζούσε τρίτο στη στήλη της ημερομηνίας. Σε αφή το δάπεδο των 44 το
-          ψήλωνε και η κάρτα αποκτούσε μια σειρά μόνο γι' αυτό: 44 κενά κάτω
-          από τίτλο και κατηγορία, με το κουμπί μόνο του στη γωνία. Τώρα
-          κάθεται δεξιά από την ημερομηνία, στην ίδια σειρά και τα αρνητικά
-          περιθώρια κρατούν τη ζώνη αφής χωρίς να μεγαλώνουν την κάρτα. */}
-      <div className="cal-ev-side" style={{ display:'flex', alignItems:'flex-start', gap: 4, flexShrink:0, marginLeft:'auto' }}>
-      <div className="cal-ev-when" style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap: 4, paddingTop: 2 }}>
+          Τα αρνητικά περιθώρια κρατούν τη ζώνη αφής χωρίς να μεγαλώνουν τη
+          γραμμή. Στο τηλέφωνο η στήλη κρύβεται: ημερομηνία και μενού είναι ήδη
+          στη σειρά (αριστερά και στον τίτλο). */}
+      <div className="cal-ev-side">
+      <div className="cal-ev-when">
         {/* Το βάρος κάνει τη δουλειά που έκανε το χρώμα: εκπρόθεσμο και σημερινό
-            διαβάζονται πιο έντονα, τα υπόλοιπα υποχωρούν. */}
-        {/* ΤΟ ΕΚΠΡΟΘΕΣΜΟ ΛΕΓΕΤΑΙ ΜΕ ΤΗ ΛΕΞΗ ΤΟΥ. Εγραφε μόνο «πριν 7 ημέρες»,
-            που διαβάζεται και ως απλή ημερομηνία. Η λέξη πάνω, η απόσταση από
-            κάτω: σε μία σειρά έκοβε τον τίτλο του γεγονότος στα 390. */}
+            διαβάζονται πιο έντονα, τα υπόλοιπα υποχωρούν. ΤΟ ΕΚΠΡΟΘΕΣΜΟ ΛΕΓΕΤΑΙ
+            ΜΕ ΤΗ ΛΕΞΗ ΤΟΥ, η απόσταση από κάτω. */}
         {pastWord && <span style={{ fontSize:12, fontFamily: T.font.sans, fontWeight:600, color:'var(--text-primary)' }}>{pastWord}</span>}
         <span style={{ fontSize:12, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', fontWeight:due===0?600:400, color:due===0?'var(--text-primary)':'var(--text-secondary)' }}>
           {pastWord||overdue||due===0||due===1?(C ? C.dueStart(due) : dueTextStart(due)):fmt(event.event_date)}{event.event_time?` · ${event.event_time}`:''}
         </span>
       </div>
         {!bulkMode&&(
-          /* ΚΡΥΒΕΤΑΙ Η ΟΨΗ, ΟΧΙ Η ΕΝΕΡΓΕΙΑ. Με `opacity: 0` από αιώρηση σε
-             JavaScript το κουμπί έπαιρνε Tab και έμενε αόρατο· στην αφή δεν
-             φαινόταν ποτέ. Ο κανόνας ζει στην `.cal-ev-act` (globals.css):
-             αιώρηση, εστίαση πληκτρολογίου, ανοιχτό μενού, πάντα σε αφή. */
+          /* ΚΡΥΒΕΤΑΙ Η ΟΨΗ, ΟΧΙ Η ΕΝΕΡΓΕΙΑ: ο κανόνας ζει στην `.cal-ev-act`
+             (globals.css): αιώρηση, εστίαση πληκτρολογίου, ανοιχτό μενού, πάντα σε αφή. */
           <div className="cal-ev-act" data-open={menuOpen||undefined} style={{ display:'flex', gap:2, alignItems:'center', margin:'-8px 0' }}>
-            <AddToCalendarMenu event={event} onEdit={isAuto?undefined:onEdit} onDelete={onDelete} onOpenChange={setMenuOpen}/>
+            <AddToCalendarMenu event={event} onEdit={isAuto?undefined:onEdit} onDelete={onDelete} onOpenChange={setMenuOpen} lead={lead}/>
           </div>
         )}
       </div>
@@ -284,32 +304,33 @@ function SeriesCard({ group, onToggle, onEdit, onDelete, bulkMode, selectedIds, 
   const { lead, rest, count, cadence, lastDate, totalAmount } = group
   return (
     <div style={{ display:'flex', flexDirection:'column', gap: 8 }}>
-      <div className="cal-ev cal-ev--series" style={{ display:'flex', alignItems:'center', gap: 12 }}>
-        <span title={C ? C.card.series : 'Επαναλαμβανόμενη σειρά'} style={{ flexShrink:0, width:18, height:18, borderRadius: T.radius.pill, border:'2px solid var(--border-default)', display:'flex', alignItems:'center', justifyContent:'center', color:'var(--text-tertiary)' }}>
+      {/* Στο τηλέφωνο η σειρά μπαίνει στο ίδιο πλέγμα με τα γεγονότα: σύμβολο
+          επανάληψης στη θέση της κουκκίδας, η επόμενη ημερομηνία, ο τίτλος (που
+          ανοίγει την ανάλυση) και το ποσό της επόμενης δόσης. */}
+      <div className="cal-ev cal-ev--series">
+        <span className="cal-ev-lead cal-ev-ser" title={C ? C.card.series : 'Επαναλαμβανόμενη σειρά'}>
           <Repeat size={9}/>
         </span>
-        <div style={{ flex:1, minWidth:0 }}>
-          {/* ΙΔΙΑ ΑΠΟΦΑΣΗ ΜΕ ΤΗΝ EventCard, ΓΡΑΜΜΕΝΗ ΟΠΩΣ ΕΚΕΙ. Οι τρεις ιδιότητες
-              αποκοπής ήταν στο χέρι: ο σαρωτής διάταξης δεν έχει τρόπο να ξεχωρίσει
-              τον τίτλο που ΔΕΝ έχει ταβάνι μήκους από την ετικέτα που απλώς δεν
-              χώρεσε, οπότε ανέφερε στα 320 τη «Συντήρηση καυστήρα» ως κομμένη. Η
-              κλάση ΕΙΝΑΙ η δήλωση. Η αδελφή κάρτα το είχε ήδη διορθώσει· αυτή εδώ
-              έμεινε πίσω, γιατί η διόρθωση έγινε σε ένα σημείο αντί για δύο. */}
-          <p className="po-elide" style={{ fontSize:14, fontFamily: T.font.sans, color:'var(--text-primary)', margin:0, letterSpacing:'0.1px' }}>{lead.title}</p>
-          <p style={{ fontSize: 'var(--fs-note)', fontFamily: T.font.sans, color:'var(--text-tertiary)', margin:'3px 0 0' }}>
+        <span className="cal-ev-date">{fmt(lead.event_date)}</span>
+        <div className="cal-ev-main">
+          {/* ΙΔΙΑ ΑΠΟΦΑΣΗ ΜΕ ΤΗΝ EventCard: η αποκοπή δηλώνεται με `.po-elide`. */}
+          <button type="button" className="cal-ev-ttl-btn" onClick={()=>setOpen(o=>!o)} aria-expanded={open}>
+            <span className="po-elide cal-ev-ttl">{lead.title}</span>
+          </button>
+          <p className="cal-ev-meta" style={{ fontSize: 'var(--fs-note)', fontFamily: T.font.sans, color:'var(--text-tertiary)', margin:'3px 0 0' }}>
             {metaLine(...(C ? [cadence ? C.cadence[CADENCE_KEY[cadence] ?? ''] ?? cadence : null, C.card.next(fmt(lead.event_date)), C.card.until(count, fmt(lastDate))] : [cadence, `επόμενη ${fmt(lead.event_date)}`, `${count} συνολικά έως ${fmt(lastDate)}`]))}
             {/* Η «·» δεν μένει στην άκρη της γραμμής (lib/ui/metaLine.ts). */}
             {totalAmount!=null&&<>{C ? C.card.total : '\u00a0·\u00a0σύνολο '}<span style={{ fontVariantNumeric:'tabular-nums' }}>{fe(totalAmount)}</span></>}
           </p>
         </div>
-        {lead.amount!=null&&(
-          <span style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', color:'var(--text-secondary)', flexShrink:0 }}>{fe(lead.amount)}</span>
-        )}
-        <button onClick={()=>setOpen(o=>!o)} aria-expanded={open}
-          style={{ flexShrink:0, display:'flex', alignItems:'center', gap:6, height:T.h.sm, padding:'0 11px', borderRadius:T.radius.pill, border:'1px solid var(--border-subtle)', background:'var(--bg-elevated)', color:'var(--text-secondary)', fontSize:12, fontFamily: T.font.sans, cursor:'pointer', whiteSpace:'nowrap' }}>
-          {C ? (open ? C.card.collapse : C.card.expand) : open?'Σύμπτυξη':'Ανάλυση'}
-          <ChevronDown size={12} style={{ transform:open?'rotate(180deg)':'none', transition:'transform 0.2s' }}/>
-        </button>
+        <span className="cal-ev-amt">{lead.amount!=null ? fe(lead.amount) : ''}</span>
+        <div className="cal-ev-side">
+          <button onClick={()=>setOpen(o=>!o)} aria-expanded={open}
+            style={{ flexShrink:0, display:'flex', alignItems:'center', gap:6, height:T.h.sm, padding:'0 11px', borderRadius:T.radius.pill, border:'1px solid var(--border-subtle)', background:'var(--bg-elevated)', color:'var(--text-secondary)', fontSize:12, fontFamily: T.font.sans, cursor:'pointer', whiteSpace:'nowrap' }}>
+            {C ? (open ? C.card.collapse : C.card.expand) : open?'Σύμπτυξη':'Ανάλυση'}
+            <ChevronDown size={12} style={{ transform:open?'rotate(180deg)':'none', transition:'transform 0.2s' }}/>
+          </button>
+        </div>
       </div>
       {open&&(
         <div style={{ display:'flex', flexDirection:'column', gap: 8, paddingLeft: T.sp.lg, borderLeft:'1px solid var(--border-subtle)', marginLeft: 8 }}>

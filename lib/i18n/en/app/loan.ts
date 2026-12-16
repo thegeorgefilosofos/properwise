@@ -101,6 +101,8 @@ export const LOAN_EN = {
   totalInterest: 'Total interest',
   ofThePrincipal: (p0: string | number) => `${p0} of the principal`,
   totalRepayment: 'Total repayment',
+  repayPerEuro: (per: string, one: string) => `You repay ${per} for every ${one} you borrow.`,
+  ltvAboveLimit: (limit: string) => `Above ${limit} loan to value, banks rarely lend.`,
   principal: (p0: string | number) => `principal ${p0}`,
   ownFunds2: (p0: string | number) => `own funds ${p0}`,
   loanAsAShare: 'Loan as a share of the property value',
