@@ -6,6 +6,7 @@
 // μιας επαναλαμβανόμενης σειράς και η ενότητα που τις ομαδοποιεί.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useState, useEffect, useRef } from 'react'
+import { metaLine } from '@/lib/ui/metaLine';
 import { createPortal } from 'react-dom'
 import { T, Chip, feAuto, fe } from '@/components/Theme'
 import {
@@ -296,8 +297,9 @@ function SeriesCard({ group, onToggle, onEdit, onDelete, bulkMode, selectedIds, 
               έμεινε πίσω, γιατί η διόρθωση έγινε σε ένα σημείο αντί για δύο. */}
           <p className="po-elide" style={{ fontSize:14, fontFamily: T.font.sans, color:'var(--text-primary)', margin:0, letterSpacing:'0.1px' }}>{lead.title}</p>
           <p style={{ fontSize: 'var(--fs-note)', fontFamily: T.font.sans, color:'var(--text-tertiary)', margin:'3px 0 0' }}>
-            {(C ? [cadence ? C.cadence[CADENCE_KEY[cadence] ?? ''] ?? cadence : null, C.card.next(fmt(lead.event_date)), C.card.until(count, fmt(lastDate))] : [cadence, `επόμενη ${fmt(lead.event_date)}`, `${count} συνολικά έως ${fmt(lastDate)}`]).filter(Boolean).join(' · ')}
-            {totalAmount!=null&&<>{C ? C.card.total : ' · σύνολο '}<span style={{ fontVariantNumeric:'tabular-nums' }}>{fe(totalAmount)}</span></>}
+            {metaLine(...(C ? [cadence ? C.cadence[CADENCE_KEY[cadence] ?? ''] ?? cadence : null, C.card.next(fmt(lead.event_date)), C.card.until(count, fmt(lastDate))] : [cadence, `επόμενη ${fmt(lead.event_date)}`, `${count} συνολικά έως ${fmt(lastDate)}`]))}
+            {/* Η «·» δεν μένει στην άκρη της γραμμής (lib/ui/metaLine.ts). */}
+            {totalAmount!=null&&<>{C ? C.card.total : '\u00a0·\u00a0σύνολο '}<span style={{ fontVariantNumeric:'tabular-nums' }}>{fe(totalAmount)}</span></>}
           </p>
         </div>
         {lead.amount!=null&&(

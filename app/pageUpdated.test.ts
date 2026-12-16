@@ -223,7 +223,7 @@ async function main() {
   // ── 6. ΤΟ ΠΛΑΙΣΙΟ ΓΡΑΦΕΙ ΚΑΙ ΤΙΣ ΔΥΟ ΟΤΑΝ ΔΙΑΦΕΡΟΥΝ ──────────────────────────
   {
     const both = html(createElement(ToolSources, { kind: 'enfia', checked: '2026-08-26', updated: '2026-10-18' }));
-    ok('έλεγχος ορίων και τελευταία ενημέρωση, με τη σειρά', /Έλεγχος ορίων 26\/08\/2026 · Τελευταία ενημέρωση 18\/10\/2026/.test(both));
+    ok('έλεγχος ορίων και τελευταία ενημέρωση, με τη σειρά', /Έλεγχος ορίων 26\/08\/2026\u00a0·\u00a0Τελευταία ενημέρωση 18\/10\/2026/.test(both));
     const same = html(createElement(ToolSources, { kind: 'enfia', checked: '2026-08-26', updated: '2026-08-26' }));
     ok('ίδια ημερομηνία: μία φορά', !same.includes('Έλεγχος ορίων') && same.includes('Τελευταία ενημέρωση 26/08/2026'));
     const old = html(createElement(ToolSources, { kind: 'power', checked: '2026-10-12' }));

@@ -146,7 +146,7 @@ export const askCta = (_formal = false): string =>
  * ήταν η τέταρτη φορά στην ίδια οθόνη που έλεγε «τα δικά σου»: υπότιτλος,
  * χαιρετισμός, ετικέτα προτάσεων. Το πεδίο λέει μόνο τι γράφεται μέσα του.
  */
-export const askPlaceholder = (_formal = false): string => 'Γράψτε μια ερώτηση';
+export const askPlaceholder = (formal = false): string => (formal ? 'Γράψτε μια ερώτηση' : 'Γράψε μια ερώτηση');
 
 /** Η ετικέτα πάνω από τις ερωτήσεις-εκκίνησης της κενής συνομιλίας. */
 export const openersLabel = (): string => 'Προτεινόμενες ερωτήσεις';

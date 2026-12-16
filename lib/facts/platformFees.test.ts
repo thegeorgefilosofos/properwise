@@ -150,7 +150,7 @@ ok('ΠΡΙΝ: οι Αποδόσεις έλεγαν «Εκτιμώμενη»', ol
   ok('Αποδόσεις: όχι πια recorded.annualized στο έσοδο', !/useRecorded \? recorded!\.annualized/.test(roi));
   ok('Επισκόπηση: η καθαρή αφαιρεί όλο το yieldCosts', /computeYields\(incomeMonthly, propValue, costs\.total\)/.test(ov));
   // Το καθαρό χτίζεται από τα μέρη του `yieldCosts` (10/12/2026): η κορυφή ισούται με τα πλακίδια.
-  ok('Επισκόπηση: το καθαρό αποτέλεσμα επίσης', /expenses: costs\.recorded, fees: costs\.stayFees/.test(ov) && /netParts\.income - netParts\.expenses - netParts\.fees - netParts\.tax/.test(ov));
+  ok('Επισκόπηση: το καθαρό αποτέλεσμα επίσης', /expenses: costs\.recorded, fees: costs\.stayFees/.test(ov) && /netAfterTax\(\{ income: netParts\.income, expenses: netParts\.expenses, fees: netParts\.fees, incomeTax: netParts\.tax, propertyTaxes: netParts\.enfia \}\)/.test(ov));
 }
 
 console.log(fail ? `✗ platformFees: ${fail} απέτυχαν από ${pass + fail}` : `✓ platformFees: ${pass} έλεγχοι πέρασαν`);

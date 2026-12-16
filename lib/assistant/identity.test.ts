@@ -42,6 +42,10 @@ for (const formal of [false, true]) {
   UI_STRINGS.push([`noKeyNotice (${f})`, noKeyNotice(formal)]);
   aiDisclosureLines(formal).forEach((l, i) => UI_STRINGS.push([`aiDisclosureLines[${i}] (${f})`, l]));
 }
+// Ο ΕΝΙΚΟΣ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ΚΑΙ ΣΤΟ ΠΕΔΙΟ (έλεγχος βαθμολόγησης, 16/12/2026): το
+// «Γράψτε» έμενε πληθυντικός σε κάθε χρήστη, ενώ όλη η Νόα μιλά στον ενικό.
+eq('πεδίο: ενικός', askPlaceholder(false), 'Γράψε μια ερώτηση');
+eq('πεδίο: πληθυντικός μόνο όταν το ζήτησε ο χρήστης', askPlaceholder(true), 'Γράψτε μια ερώτηση');
 UI_STRINGS.push(['openAria', openAria()]);
 UI_STRINGS.push(['sourceSheetSubtitle', sourceSheetSubtitle()]);
 for (const st of ['idle', 'listening', 'thinking', 'responding'] as NoaState[]) {

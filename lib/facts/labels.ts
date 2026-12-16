@@ -131,6 +131,7 @@ export const NET_PARTS_LABELS = {
    *  μίας. Εκεί η σύντομη, με την πλήρη στο `title`· παντού αλλού η πλήρης. */
   feesShort: 'Προμήθειες',
   taxShareShort: 'Φόρος ενοικίων',
+  enfia: 'ΕΝΦΙΑ',
   // Η ετικέτα της κορυφής είναι το NET_HERO_LABEL πιο κάτω: μία, με «μετά τον φόρο».
 } as const;
 
@@ -274,6 +275,9 @@ export function instalmentTitle(name: string, no: number, count: number): string
  */
 export const NET_LABELS = {
   el: {
+    /** Μία ετικέτα για το ίδιο καθαρό (lib/accounting/net.ts): η κορυφή της
+     *  Επισκόπησης και η γραμμή της Λογιστικής πριν από τις δόσεις δανείου. */
+    afterTax: 'Καθαρό μετά τον φόρο',
     afterTaxYear: (year: number) => `Καθαρό μετά τον φόρο ${year}, εκτίμηση έτους`,
     preTaxToDate: (year: number) => `Καθαρό προ φόρου ${year}, ως σήμερα`,
     /** Η στήλη του πίνακα, όπου το έτος και το «ως σήμερα» τα λέει η σύνοψη από πάνω. */
@@ -288,6 +292,7 @@ export const NET_LABELS = {
     otherBasis: 'Μετά τον φόρο και για όλο το έτος: στην Επισκόπηση κάθε ακινήτου.',
   },
   en: {
+    afterTax: 'Net after tax',
     afterTaxYear: (year: number) => `Net after tax ${year}, full-year estimate`,
     preTaxToDate: (year: number) => `Net before tax ${year}, to date`,
     preTax: 'Net before tax',

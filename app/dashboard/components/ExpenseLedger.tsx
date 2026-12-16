@@ -507,6 +507,28 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
     notify(E ? E.deleted : 'Η δαπάνη διαγράφηκε');
   };
 
+  // ── Ο ΛΟΓΑΡΙΑΣΜΟΣ ΕΧΕΙ ΚΙ ΑΥΤΟΣ «⋯» (έλεγχος βαθμολόγησης, 16/12/2026) ──────
+  // Στο τηλέφωνο οι γραμμές λογαριασμών (Νερό, Ρεύμα) έμεναν χωρίς «⋯», δίπλα
+  // σε δαπάνες που το είχαν. Ο λογαριασμός δεν έχει φόρμα δαπάνης· έχει διαγραφή.
+  const removeBill = async (e: LedgerEntry) => {
+    if (!e.billId) return;
+    if (!await confirmDialog(E ? {
+      title: E.billDeleteConfirm.title(e.amount), message: E.billDeleteConfirm.message(nameIn(E, e), shortDate(e.date)),
+      confirmLabel: E.deleteConfirm.confirm, cancelLabel: E.deleteConfirm.cancel, tone: 'negative',
+    } : {
+      title: `Διαγραφή λογαριασμού ${fe(e.amount)};`,
+      message: `«${entryName(e)}» της ${shortDate(e.date)}.\nΟ λογαριασμός φεύγει οριστικά. Δεν αναιρείται.`,
+      confirmLabel: 'Διαγραφή',
+      tone: 'negative',
+    })) return;
+    setBusy(e.key);
+    const ok = await saved('Ο λογαριασμός δεν διαγράφηκε', billStore.remove(supabase, e.billId));
+    setBusy('');
+    if (!ok) return;
+    await load();
+    notify(E ? E.billDeleted : 'Ο λογαριασμός διαγράφηκε');
+  };
+
   // Η ΑΝΑΙΡΕΣΗ ΓΥΡΙΖΕΙ ΜΟΝΟ Ο,ΤΙ ΕΓΡΑΨΕ ΤΟ ΠΑΤΗΜΑ (lib/expenses/pay.ts, `planUndoPayment`).
   const undoPaid = async (r: PaidRecord) => {
     const u = planUndoPayment(r);
@@ -816,12 +838,13 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
       </Figures>
       <dl className="ledger-sub">
         {!loading && monthTotal <= 0 && upcoming ? (() => { const t = nextUpTile(upcoming, { next: E ? E.nextStat : 'Επόμενη', expected: E ? E.expectedStat : 'Αναμένεται' }, fe); return (
-          <div><dt>{t.label}<span className="ledger-sub-m"> · {nameIn(E, upcoming)} {shortDate(upcoming.date)}</span></dt><dd>{t.value}</dd></div>
+          <div><dt>{t.label}<span className="ledger-sub-m">{'\u00a0·\u00a0'}{nameIn(E, upcoming)} {shortDate(upcoming.date)}</span></dt><dd>{t.value}</dd></div>
         ); })() : (
-          <div><dt>{E ? E.monthStat(Number(thisMonth.slice(5, 7)) - 1) : monthNom(Number(thisMonth.slice(5, 7)) - 1)}{monthUnpaid ? <span className="ledger-sub-m"> · {unpaidN(monthUnpaid)}</span> : null}</dt>
+          <div><dt>{E ? E.monthStat(Number(thisMonth.slice(5, 7)) - 1) : monthNom(Number(thisMonth.slice(5, 7)) - 1)}{monthUnpaid ? <span className="ledger-sub-m">{'\u00a0·\u00a0'}{unpaidN(monthUnpaid)}</span> : null}</dt>
             <dd>{loading ? <Skeleton w={64} h={12} /> : fe(monthTotal)}</dd></div>
         )}
-        <div><dt>{E ? E.yearStat(thisMonth.slice(0, 4)) : thisMonth.slice(0, 4)}{yearExcluded > 0 ? <span className="ledger-sub-m"> · {E ? E.excluded(yearExcluded) : `${fe(yearExcluded)} εκτός στατιστικών`}</span> : null}</dt>
+        {/* «Σύνολο 2026», όχι σκέτο «2026» (έλεγχος βαθμολόγησης, 16/12/2026). */}
+        <div><dt>{E ? E.yearStat(thisMonth.slice(0, 4)) : `Σύνολο ${thisMonth.slice(0, 4)}`}{yearExcluded > 0 ? <span className="ledger-sub-m">{'\u00a0·\u00a0'}{E ? E.excluded(yearExcluded) : `${fe(yearExcluded)} εκτός στατιστικών`}</span> : null}</dt>
           <dd>{loading ? <Skeleton w={64} h={12} /> : fe(yearTotal)}</dd></div>
       </dl>
       </div>
@@ -1126,7 +1149,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
                 {m.entries.map(e => (
                   <Row key={e.key} e={e} busy={busy === e.key} counts={counts(e)} onPaid={() => markPaid(e)} justPaid={wasJustPaid(e)}
                     onEdit={e.expenseId ? () => setEditingId(e.expenseId) : null}
-                    onDelete={e.expenseId ? () => removeExpense(e) : null} />
+                    onDelete={e.expenseId ? () => removeExpense(e) : e.billId ? () => removeBill(e) : null} />
                 ))}
               </div>
             </div>
@@ -1267,7 +1290,7 @@ function Row({ e, busy, counts, onPaid, onEdit, onDelete, justPaid = false }: { 
           Η διαγραφή μένει κόκκινη μέσα στο μενού και ζητά επιβεβαίωση όπως
           πριν. Το «Πληρώθηκε» είναι η ενέργεια της γραμμής και μένει ορατό,
           μόνο όπου κάτι είναι απλήρωτο. Ο απλήρωτος λογαριασμός δεν είναι
-          δαπάνη ακόμη, οπότε δεν έχει «⋯»: δεν υπάρχει φόρμα δαπάνης να ανοίξει. */}
+          δαπάνη ακόμη: το «⋯» του έχει μόνο τη διαγραφή του λογαριασμού. */}
       {!e.paid ? (
         <span className="exp-pay">
           <button type="button" className="exp-pay-btn" onClick={onPaid} disabled={busy}
@@ -1289,7 +1312,7 @@ function Row({ e, busy, counts, onPaid, onEdit, onDelete, justPaid = false }: { 
         {(onEdit || onDelete) && (
           <ActionMenu iconOnly label={E ? E.actionsFor(name, e.amount) : `Ενέργειες για ${name}, ${fe(e.amount)}`} items={[
             ...(onEdit ? [{ key: 'edit', label: E ? E.edit : 'Επεξεργασία', icon: <Pencil size={15} aria-hidden="true" />, onClick: onEdit }] : []),
-            ...(onDelete ? [{ key: 'del', label: E ? E.delete : 'Διαγραφή δαπάνης', description: `${name} · ${fe(e.amount)}`, danger: true, icon: <Trash2 size={15} aria-hidden="true" />, onClick: onDelete }] : []),
+            ...(onDelete ? [{ key: 'del', label: e.expenseId ? (E ? E.delete : 'Διαγραφή δαπάνης') : (E ? E.deleteBill : 'Διαγραφή λογαριασμού'), description: `${name} · ${fe(e.amount)}`, danger: true, icon: <Trash2 size={15} aria-hidden="true" />, onClick: onDelete }] : []),
           ]} />
         )}
       </span>

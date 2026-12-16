@@ -118,16 +118,17 @@ export function GuideUpdated({ guide }: { guide: Guide }) {
     // Η νομική βάση και ο έλεγχος των κανόνων κατέβηκαν στην «Τεκμηρίωση».
     <div className="gd-meta">
       <p>
-        {GUIDE_AUTHOR}{'\u00a0· '}
+        {GUIDE_AUTHOR}{'\u00a0·\u00a0'}
         Ενημέρωση <time dateTime={guide.updated}>{grDate(guide.updated)}</time>
         {/* Η ημέρα ελέγχου των πηγών, μόνο όταν ο οδηγός τη δηλώνει. */}
         {guide.checkedAt && <>
-          {'\u00a0· '}
+          {'\u00a0·\u00a0'}
           Έλεγχος πηγών <time dateTime={guide.checkedAt}>{grDate(guide.checkedAt)}</time>
         </>}
-        {/* Το «·» κολλά στην ημερομηνία: στο κινητό έμενε μόνο του στην αρχή της
-            δεύτερης γραμμής, πριν από το «Πηγές». */}
-        {'\u00a0· '}
+        {/* Η «·» ΟΥΤΕ ΣΤΗΝ ΑΡΧΗ ΟΥΤΕ ΣΤΟ ΤΕΛΟΣ ΤΗΣ ΣΕΙΡΑΣ: στο κινητό έμενε μόνη της
+            στην αρχή της δεύτερης γραμμής, μετά στο τέλος της πρώτης. Αδιάσπαστα
+            κενά και από τις δύο πλευρές (lib/ui/metaLine.ts, 16/12/2026). */}
+        {'\u00a0·\u00a0'}
         <a href={`#${SOURCES_SECTION.id}`} className="lp-link" style={META_LINK}>Πηγές</a>
       </p>
     </div>
@@ -139,6 +140,8 @@ const GUIDE_AUTHOR = 'Ομάδα PROPERWISE';
 
 /** Οι σύνδεσμοι της κεφαλίδας του οδηγού: στο χρώμα του κειμένου, με λεπτή υπογράμμιση. */
 const META_LINK: CSSProperties = { color: 'var(--text-secondary)', fontWeight: 500, whiteSpace: 'nowrap' };
+/** Ο ίδιος, όταν η «·» πριν από αυτόν είναι αδιάσπαστη: σπάει μέσα του. */
+const META_LINK_WRAP: CSSProperties = { ...META_LINK, whiteSpace: 'normal' };
 
 /**
  * Η ΝΟΜΙΚΗ ΒΑΣΗ ΚΑΙ Ο ΕΛΕΓΧΟΣ ΤΗΣ, ΣΤΗΝ ΚΕΦΑΛΙΔΑ (17/11/2026). Οι πηγές ζούσαν
@@ -153,7 +156,8 @@ function GuideBasis({ guide }: { guide: Guide }) {
   const sources = distinctSources(rows);
   const checked = oldestCheck(rows);
   const hub = hubsOfGuide(guide.href)[0];
-  const dot = '\u00a0· ';
+  // Αδιάσπαστα γύρω από τη «·» (lib/ui/metaLine.ts): δεν μένει στην άκρη της σειράς.
+  const dot = '\u00a0·\u00a0';
   return (
     <p>
       {sources.length > 0 && <>
@@ -165,10 +169,12 @@ function GuideBasis({ guide }: { guide: Guide }) {
           </span>
         ))}
       </>}
-      {checked && <>{dot}<span style={{ whiteSpace: 'nowrap' }}>Έλεγχος κανόνων <time dateTime={checked}>{grDate(checked)}</time></span></>}
-      {hub && <>{dot}<Link href={hubPath(hub)} className="lp-link" style={META_LINK}>{hub.label}</Link></>}
+      {/* Τα κομμάτια σπάνε μέσα τους: με αδιάσπαστες «·» και συνδέσμους nowrap η
+          ουρά γινόταν μία λέξη πλατύτερη από τα 320. */}
+      {checked && <>{dot}Έλεγχος κανόνων{'\u00a0'}<time dateTime={checked}>{grDate(checked)}</time></>}
+      {hub && <>{dot}<Link href={hubPath(hub)} className="lp-link" style={META_LINK_WRAP}>{hub.label}</Link></>}
       {dot}
-      <Link href={METHOD_PATH} className="lp-link" style={META_LINK}>{METHOD_LABEL}</Link>
+      <Link href={METHOD_PATH} className="lp-link" style={META_LINK_WRAP}>{METHOD_LABEL}</Link>
     </p>
   );
 }

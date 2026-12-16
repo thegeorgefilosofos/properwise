@@ -697,7 +697,10 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
               καταγραφεί είναι «Εκτιμώμενη» και το λέει ποια. */}
           <Metric hero label={RO ? RO.netShort(costs.basis === 'estimated') : netPreTaxLabel(costs, true)} value={fp(y.netYield)}
             fact="yield-net" facts={useRecorded ? { 'yield-net-recorded': fp(netRecorded) } : undefined}
-            sub={marketEstimate ? (RO ? RO.marketEstimate : MARKET_ESTIMATE_LABEL) : undefined}
+            // Η ΒΑΣΗ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ (έλεγχος βαθμολόγησης, 16/12/2026): η σύντομη
+            // ετικέτα δεν λέει «προ φόρου» και το 1,38% διαβαζόταν σαν να διαφωνεί
+            // με το «Μετά τον φόρο 0,50%» από κάτω.
+            sub={metaLine(RO ? RO.preTax : YIELD_PRE_TAX_SUB, marketEstimate && (RO ? RO.marketEstimate : MARKET_ESTIMATE_LABEL))}
             info={<TermInfo term={RO ? RO.netLong(costs.basis === 'estimated') : netLabel} text={[
               G.net_yield,
               RO ? RO.costParts(costs, fe) : `${yieldCostParts(costs, fe)}, ${YIELD_PRE_TAX_SUB}.`.replace(/^μ/, 'Μ'),

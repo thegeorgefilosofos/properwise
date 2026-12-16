@@ -166,6 +166,14 @@ export function update(db: Db, id: string, patch: BillPatch) {
   return db.from(TABLE).update(patch).eq('id', id);
 }
 
+/**
+ * Διαγραφή λογαριασμού. Η συνδεδεμένη δαπάνη, αν υπάρχει, μένει (ON DELETE SET
+ * NULL)· η γραμμή των Δαπανών που είναι μόνο λογαριασμός φεύγει. RLS: `del_bills`.
+ */
+export function remove(db: Db, id: string) {
+  return db.from(TABLE).delete().eq('id', id);
+}
+
 /** Οι δύο στήλες που λένε «πληρώθηκε». */
 export const paidFields = () => ({ paid: true, paid_at: new Date().toISOString() });
 

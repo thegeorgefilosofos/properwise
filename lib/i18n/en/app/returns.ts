@@ -23,6 +23,7 @@ export const RETURNS_EN = {
   marketEstimate: 'market estimate',
   costKinds: { platform_fee: 'platform commission', cleaning: 'cleaning', climate_levy: 'climate resilience levy', accommodation_tax: 'municipal accommodation fee' } as Record<string, string>,
   netShort: (estimated: boolean) => (estimated ? 'Estimated net yield' : 'Net yield'),
+  preTax: 'before tax',
   netLong: (estimated: boolean) => (estimated ? 'Estimated net yield before tax' : 'Net yield before tax'),
   afterTaxShort: 'After tax',
   /** yieldCostParts στα αγγλικά, με την ίδια σειρά. */

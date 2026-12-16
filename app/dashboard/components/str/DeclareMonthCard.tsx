@@ -22,6 +22,7 @@ import { useLoad } from '@/app/hooks/useLoad';
 import * as stayStore from '@/lib/data/stays';
 import { markDeclared } from '@/lib/data/strImport';
 import { declareMonth, type DeclStay } from '@/lib/stays/declareMonth';
+import { declareCardShows } from '@/lib/home/onePlace';
 import { isHouseType } from '@/lib/tax/shortTermTax';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { athensToday } from '@/lib/core/time';
@@ -35,7 +36,7 @@ const StayCsvImport = dynamic(() => import('./StayCsvImport'), { ssr: false });
 const SHOWN = 4;
 const dm = (iso: string) => fd(iso).slice(0, 5);
 
-export default function DeclareMonthCard({ prop, properties, userId }: { prop: Property; properties: Property[]; userId: string }) {
+export default function DeclareMonthCard({ prop, properties, userId, shownAbove = [] }: { prop: Property; properties: Property[]; userId: string; shownAbove?: readonly string[] }) {
   const supabase = createClient();
   const pickRef = useRef<HTMLInputElement>(null);
   const [stays, setStays] = useState<DeclStay[] | null>(null);
@@ -51,10 +52,13 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
   const today = athensToday();
   const m = useMemo(() => declareMonth(stays ?? [], today, { sqm: prop.sqm, isHouse: isHouseType(prop.prop_type) }), [stays, today, prop.sqm, prop.prop_type]);
   const ids = m.groups.flatMap(g => g.stays.map(s => s.id));
-  const late = m.groups.filter(g => g.overdue);
+  // Οσα έγραψαν ήδη το «Σήμερα» ή η ατζέντα δεν ξαναγράφονται εδώ (lib/home/onePlace.ts).
+  const above = shownAbove.join('|');
+  const show = useMemo(() => declareCardShows(m, new Set(above ? above.split('|') : [])), [m, above]);
+  const late = show.late ? m.groups.filter(g => g.overdue) : [];
   const blocks = [
     ...(late.length ? [{ key: 'late', overdue: true, deadline: late[late.length - 1].deadline, stays: late.flatMap(g => g.stays).reverse() }] : []),
-    ...m.groups.filter(g => !g.overdue).map(g => ({ key: g.deadline, ...g })),
+    ...m.groups.filter(g => !g.overdue && show.groups.includes(g.deadline)).map(g => ({ key: g.deadline, ...g })),
   ];
   const portal = AADE_DESTINATIONS['str-declaration'];
 
@@ -83,7 +87,7 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
           {blocks.map(b => (
             <div key={b.key} style={{ display: 'grid', gap: T.sp.xs }}>
               <div style={{ ...TT.bodySm, fontWeight: 600, color: b.overdue ? 'var(--negative)' : 'var(--text-primary)' }}>
-                Δήλωση διαμονής · {b.overdue ? 'έληξε' : 'έως'} {fd(b.deadline)}
+                Δήλωση διαμονής{'\u00a0·\u00a0'}{b.overdue ? 'έληξε' : 'έως'} {fd(b.deadline)}
               </div>
               <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: '2px 16px', ...TT.bodySm, fontVariantNumeric: 'tabular-nums' }}>
                 {b.stays.slice(0, SHOWN).map(s => (
@@ -93,12 +97,12 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
               </ul>
             </div>
           ))}
-          {m.levy && (
+          {m.levy && show.levy && (
             // Ως 480 πλάτος: στον υπολογιστή το ποσό έφευγε στην άλλη άκρη της
             // κάρτας, μακριά από την ετικέτα του (όπως η ανάλυση των Τιμών, #706).
             <div className="str-levy" style={{ ...TT.bodySm, display: 'flex', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap', fontVariantNumeric: 'tabular-nums', maxWidth: 480, paddingTop: T.sp.sm, borderTop: '1px solid var(--border-subtle)' }}>
-              <span>Τέλος ανθεκτικότητας {monthGen(m.levy.month0)} · {m.levy.nights} {m.levy.nights === 1 ? 'νύχτα' : 'νύχτες'}</span>
-              <span><strong>{fe(m.levy.amount)}</strong> · έως {fd(m.levy.deadline)}</span>
+              <span>Τέλος ανθεκτικότητας {monthGen(m.levy.month0)}{'\u00a0·\u00a0'}{m.levy.nights} {m.levy.nights === 1 ? 'νύχτα' : 'νύχτες'}</span>
+              <span><strong>{fe(m.levy.amount)}</strong>{'\u00a0·\u00a0'}έως {fd(m.levy.deadline)}</span>
             </div>
           )}
         </>
