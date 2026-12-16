@@ -161,6 +161,8 @@ const SOURCES = 'data/accounting-sources.json'
 
 /** Αρχεία που ΕΞΗΓΟΥΝ νόμο χωρίς να κρατούν τιμή του. Με τον λόγο, πάντα. */
 const EXPLAINS_ONLY = {
+  'lib/property/statusGuide.ts': 'ο οδηγός «Τι ισχύει για σένα» παραπέμπει σε διατάξεις· κάθε τιμή και κάθε όριο ισχύος έρχεται από σταθερά ή από το regulated() του μητρώου, καμία δεν ορίζεται εδώ',
+  'lib/property/guideFacts.ts': 'πηγές του οδηγού κατάστασης χωρίς ημερομηνία λήξης· οι κανόνες ζουν στα lib/billing/e2.ts, lib/accounting/dossier.ts και lib/billing/enfia.ts, εδώ μόνο ο σύνδεσμος και η ημερομηνία ελέγχου',
   'lib/tax/rentCollectionMode.ts': 'διαβάζει τον τρόπο είσπραξης· το ποσοστό και η προϋπόθεση ζουν στο lib/accounting/statement.ts, που είναι στο μητρώο ως presumptive-deduction',
   'lib/rent/collect.ts': 'καταγράφει εισπράξεις· την τεκμαρτή έκπτωση την εξηγεί, δεν την ορίζει',
   'lib/billing/consolidate.ts': 'ενοποιεί εισοδήματα· δανείζεται το ποσοστό από το statement.ts και το γράφει σε κείμενο',
