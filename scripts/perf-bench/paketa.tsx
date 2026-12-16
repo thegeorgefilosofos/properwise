@@ -40,8 +40,24 @@ function installBillingApi() {
   };
 }
 
+// ΤΟ ΠΡΟΦΙΛ ΧΡΕΩΣΗΣ ΤΑΙΡΙΑΖΕΙ ΜΕ ΤΗΝ ΠΑΡΑΛΛΑΓΗ. Η κοινή ψεύτικη βάση έχει
+// ενεργή συνδρομή «agency»· χωρίς αυτό, η παραλλαγή χωρίς συνδρομή έδειχνε
+// στην κάρτα «Ενεργή» κάτω από σύγκριση που έλεγε το αντίθετο.
+let profiled = false;
+function installProfile(paid: string) {
+  if (profiled) return;
+  profiled = true;
+  const w = window as unknown as { __respond?: (c: { table: string; op: string; single?: boolean }) => unknown };
+  const base = w.__respond;
+  const row = paid === 'free'
+    ? { user_id: 'u1', plan: 'free', subscription_status: '', profile_type: 'individual', full_name: 'Λογαριασμός δοκιμών' }
+    : { user_id: 'u1', plan: paid, subscription_status: 'active', billing_cycle: 'annual', mor_subscription_id: 'sub_bench', mor_renews_at: '2027-03-01', profile_type: 'individual', full_name: 'Λογαριασμός δοκιμών' };
+  w.__respond = c => (c.table === 'billing_profiles' && c.op === 'select' ? { data: c.single ? row : [row], error: null } : base?.(c));
+}
+
 export function PaketaScene({ params }: { params: URLSearchParams }) {
   useState(installBillingApi);
+  useState(() => installProfile(normalizePlan(params.get('paid') || 'free')));
   const paid = normalizePlan(params.get('paid') || 'free');
   const current = params.get('trial') === '1' ? 'owner' : paid;
   return (

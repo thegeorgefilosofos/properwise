@@ -89,7 +89,8 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
   const bw = useBillingWords();
   const TW = BL ? bw?.screens?.comparison.inTrial ?? null : null;
   // Τι χρεώνεται σήμερα, από τον διακομιστή (billingWords, ανάλογα με το `live`).
-  // ΜΙΑ ΦΟΡΑ, κάτω από τις στήλες: ήταν τυπωμένη σε κάθε στήλη. Χωρίς απάντηση, σιωπή.
+  // ΜΙΑ ΦΟΡΑ κάτω από τις στήλες και μόνο με ανοιχτό ταμείο: ήταν τυπωμένη σε
+  // κάθε στήλη. Χωρίς απάντηση, σιωπή.
   const chargeNote = bw?.chargeNote ?? null;
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('annual');
 
@@ -171,7 +172,7 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
                   const v = row.values[id];
                   return typeof v === 'string' ? (
                     <div key={row.label} className="pk-row" style={ROW}>
-                      <span style={{ color: 'var(--text-secondary)', minWidth: 0 }}>{row.label}</span>
+                      <span style={{ color: 'var(--text-secondary)', minWidth: 0 }} title={row.short ? row.label : undefined}>{row.short ?? row.label}</span>
                       {/* Το ημερήσιο όριο της Νόας («(20/ημέρα)») μένει στον πίνακα του
                           /paketa: εδώ η στήλη λέει το μηνιαίο σε μία γραμμή. */}
                       <span style={{ color: 'var(--text-primary)', fontWeight: 600, textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{v.replace(/\s*\([^)]*\)$/, '')}</span>
@@ -195,7 +196,11 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
           δεκαέξι γραμμών ζει στο /paketa, που ανοίγει και χωρίς λογαριασμό. */}
       <div className="pk-foot">
         <span style={{ fontSize: 13, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, minWidth: 0, textWrap: 'pretty' }}>
-          {chargeNote ?? (BL ? <>{BL.the}{BL.planName('free')}{BL.planHasTheTax(FREE_QUESTIONS_PER_MONTH)}</> : <>Το πακέτο «{PLANS.free.name}» έχει τα φορολογικά και {FREE_QUESTIONS_PER_MONTH}&nbsp;ερωτήσεις τον μήνα.</>)}
+          {/* ΧΩΡΙΣ ΑΝΟΙΧΤΟ ΤΑΜΕΙΟ Η ΣΗΜΕΙΩΣΗ ΖΕΙ ΜΟΝΟ ΣΤΗΝ ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ από
+              κάτω, με τις λέξεις των Όρων: γραμμένη και εδώ, διαβαζόταν δύο φορές. */}
+          {bw?.live && chargeNote ? chargeNote
+            : !paid ? (BL ? <>{BL.the}{BL.planName('free')}{BL.planHasTheTax(FREE_QUESTIONS_PER_MONTH)}</> : <>Το πακέτο «{PLANS.free.name}» έχει τα φορολογικά και {FREE_QUESTIONS_PER_MONTH}&nbsp;ερωτήσεις τον μήνα.</>)
+            : null}
         </span>
         <a className="po-link" href={BL ? '/en/pricing' : '/paketa'} target="_blank" rel="noopener" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{BL ? BL.whatEachPlanIncludes : 'Όλες οι δυνατότητες'}</a>
       </div>
