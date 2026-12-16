@@ -23,7 +23,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import BrandMark from '@/components/BrandMark';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { Check, Copy, Lock, Link2Off } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -34,12 +34,12 @@ import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, PI
 import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
-import { payLink, groupIban, hasDue as owes, splitAmount, dueState, overallState, type DueState, dueHeadline, payTarget } from '@/lib/portal/view';
+import { payLink, hasDue as owes, splitAmount, dueState, overallState, type DueState, dueHeadline, payTarget } from '@/lib/portal/view';
 import { screenPhotos, PHOTO_MAX_COUNT, PHOTO_MAX_MB } from '@/lib/portal/photos';
 import { PHOTO_TYPES } from '@/lib/portal/uploadSlot';
 import { preparePhoto, PHOTO_SAY } from '@/lib/portal/photoPrep';
 import { rentRf } from '@/lib/rent/reference';
-import PayRent from './PayRent';
+import PayRent, { ibanShown } from './PayRent';
 import { athensToday } from '@/lib/core/time';
 import { grDate } from '@/lib/core/format';
 import { readRecords, type PortalRecords } from '@/lib/portal/records';
@@ -427,7 +427,7 @@ export default function TenantPortal() {
   };
 
   /** Μια γραμμή με αντιγραφή, ίδια με τις γραμμές της κάρτας πληρωμής. */
-  const copyRow = (key: string, k: string, shown: string, onCopy: () => void, num: boolean) => (
+  const copyRow = (key: string, k: string, shown: ReactNode, onCopy: () => void, num: boolean) => (
     <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', padding: '10px 0', borderTop: key === 'name' ? 'none' : '1px solid var(--border-subtle)' }}>
       <div style={{ minWidth: 0, flex: 1 }}>
         <dt style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 2 }}>{k}</dt>
@@ -550,7 +550,8 @@ export default function TenantPortal() {
           };
           /** Τα δύο κουμπιά μιας δόσης: «Πλήρωσα» κύριο, «Στοιχεία πληρωμής» δεύτερο. */
           const actions = (item: DueItem, lead: boolean) => item.declared ? (
-            head.rowNotes ? <div className="tp-acts"><span className="tp-note">{E ? E.declared : 'Περιμένει τον ιδιοκτήτη.'}</span></div> : null
+            // Καμία σημείωση ανά μήνα: την κατάσταση τη λέει η ετικέτα «Δηλώθηκε» και το ποσό η γραμμή κάτω από την κορυφή.
+            null
           ) : (
             <div className="tp-acts">
               <Btn variant={lead ? 'primary' : 'secondary'} onClick={() => declarePayment(item.id)} disabled={declareBusyId === item.id}>{declareBusyId === item.id ? (L ? L.sending : 'Αποστολή…') : (E ? E.declare : 'Πλήρωσα')}</Btn>
@@ -569,14 +570,16 @@ export default function TenantPortal() {
               {/* Η ΚΟΡΥΦΗ ΓΡΑΦΕΙ ΟΣΑ ΜΕΝΟΥΝ ΝΑ ΠΛΗΡΩΘΟΥΝ. Το `total_due` μετρά και
                   ό,τι ο ενοικιαστής δήλωσε ότι πλήρωσε· εκείνο λέγεται χωριστά. */}
               {bigAmount(due ? head.amount : 0)}
-              {due && head.awaiting !== null && (
+              {due && head.declared && (
                 <div className="tp-note" style={{ marginTop: 4 }}>
-                  {E ? E.awaitingOwner.replace('{x}', money(head.awaiting)) : `${money(head.awaiting)} περιμένει τον ιδιοκτήτη`}
+                  {head.declared.month ? `${monthOf(head.declared.month.month, head.declared.month.year)} · ` : ''}
+                  {E ? E.awaitingOwner.replace('{x}', money(head.declared.amount)) : `${money(head.declared.amount)} δηλώθηκε · περιμένει επιβεβαίωση`}
                 </div>
               )}
               {/* Με μία δόση: μήνας και λήξη σε μία γραμμή, τα κουμπιά αμέσως από
-                  κάτω. Ο μήνας δεν ξαναγράφεται πουθενά. */}
-              {only && <div className="tp-note" style={{ marginTop: 4 }}>{monthOf(only.month, only.year)}{only.due_date ? ` · ${E ? E.dueBy : 'Λήξη'} ${day(only.due_date)}` : ''}</div>}
+                  κάτω. Ο μήνας δεν ξαναγράφεται πουθενά. Δηλωμένη, ο μήνας μπαίνει
+                  στη γραμμή από πάνω, χωρίς λήξη. */}
+              {only && !only.declared && <div className="tp-note" style={{ marginTop: 4 }}>{monthOf(only.month, only.year)}{only.due_date ? ` · ${E ? E.dueBy : 'Λήξη'} ${day(only.due_date)}` : ''}</div>}
               {only && actions(only, true)}
               {due && many && (
                 <div className="tp-months">
@@ -621,7 +624,7 @@ export default function TenantPortal() {
               {iban && !payItem && (
                 <dl style={{ margin: 0 }}>
                   {beneficiary && copyRow('name', E ? E.beneficiary : 'Δικαιούχος', beneficiary, () => { void copyText('name', beneficiary.trim()); }, false)}
-                  {copyRow('iban', 'IBAN', groupIban(iban), () => { void copyIban(iban); }, true)}
+                  {copyRow('iban', 'IBAN', ibanShown(iban), () => { void copyIban(iban); }, true)}
                 </dl>
               )}
             </section>

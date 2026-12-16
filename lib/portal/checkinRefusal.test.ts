@@ -4,10 +4,10 @@
 // για το όριο των τριών υποβολών την ώρα. Ο επισκέπτης που έπεφτε στο όριο
 // διάβαζε «Έλεγξε τα στοιχεία»: έψαχνε λάθος σε στοιχεία που ήταν σωστά. Η
 // σελίδα ξαναδιαβάζει τον σύνδεσμο και λέει ό,τι έμαθε.
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { checkinRefusal, checkinOutcome, CHECKIN_SAY } from './checkinRefusal'
+import { checkinRefusal, checkinOutcome, CHECKIN_SAY, CHECKIN_LIMIT } from './checkinRefusal'
 import { CHECKIN_EN } from '../i18n/en/recipients'
 
 let pass = 0, fail = 0
@@ -29,6 +29,24 @@ ok('αγγλικά: ουδέτερο', typeof EN.unknown === 'string')
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const src = readFileSync(join(ROOT, 'app/checkin/[token]/page.tsx'), 'utf8')
 ok('η σελίδα περνά από το checkinOutcome και μετά σβήνει το «Αποστολή…»', /await checkinOutcome\([\s\S]*?\);\s*setSending\(false\);/.test(src))
+// Η ΣΥΝΔΕΣΗ ΣΤΗ ΣΕΛΙΔΑ: κάθε έλεγχος κοκκίνισε με τη γραμμή της σελίδας γυρισμένη πίσω.
+ok('«gone» → η κάρτα «δεν βρέθηκε»', /out === 'gone'\) \{ setState\('notfound'\)/.test(src))
+ok('«limited» → το μήνυμα του ορίου', /out === 'limited' \? \(E \? E\.limited : CHECKIN_SAY\.limited\)/.test(src))
+// Χωρίς ορφανή λέξη: υπότιτλος και συγκατάθεση με ισορροπημένες γραμμές.
+ok('υπότιτλος χωρίς ορφανή λέξη', /textWrap: 'balance'[^\n]*E\.formSub/.test(src))
+ok('συγκατάθεση χωρίς ορφανή λέξη', /className="po-just" style=\{\{ textWrap: 'pretty' \}\}/.test(src))
+
+// ΤΟ ΟΡΙΟ ΤΟΥ ΚΕΙΜΕΝΟΥ ΕΙΝΑΙ ΤΟ ΟΡΙΟ ΤΗΣ ΒΑΣΗΣ. Διαβάζει την τελευταία
+// μετανάστευση που ορίζει τη submit_checkin (μόνο ανάγνωση).
+{
+  const dir = join(ROOT, 'supabase/migrations')
+  const last = readdirSync(dir).filter(f => f.endsWith('.sql')).sort()
+    .filter(f => /function public\.submit_checkin/.test(readFileSync(join(dir, f), 'utf8'))).pop() ?? ''
+  const m = readFileSync(join(dir, last), 'utf8').match(/allow_public_submit\('checkin', p_token, (\d+), interval '(\d+) hours?'\)/)
+  ok(`η βάση: ${m?.[1]} ανά ${m?.[2]} ώρα (${last})`, !!m)
+  ok(`CHECKIN_LIMIT ίδιο με τη βάση (${JSON.stringify(CHECKIN_LIMIT)})`, !!m && CHECKIN_LIMIT.count === Number(m[1]) && CHECKIN_LIMIT.hours === Number(m[2]))
+  ok('το μήνυμα λέει «σε μία ώρα» όταν το παράθυρο είναι μία ώρα', CHECKIN_LIMIT.hours !== 1 || CHECKIN_SAY.limited.endsWith('Νέα προσπάθεια σε μία ώρα.'))
+}
 ok('η σελίδα δεν γράφει πια «Έλεγξε τα στοιχεία»', !/Έλεγξε τα στοιχεία/.test(src))
 // Πλάτη και αυτόματη συμπλήρωση: όλα τα πεδία στο ίδιο πλέγμα, το τηλέφωνο ως τηλέφωνο.
 ok('ονοματεπώνυμο: autoComplete="name"', /id="ci-name"[^>]*autoComplete="name"/.test(src))

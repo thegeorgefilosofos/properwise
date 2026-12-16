@@ -76,15 +76,28 @@ export function amountsOf(due: readonly { amount: number; declared: boolean }[])
   return { toPay: toPay / 100, awaiting: awaiting / 100 }
 }
 
-/** Η κορυφή της κάρτας «Οφειλή»: τι γράφει το μεγάλο ποσό και τι η γραμμή από κάτω. */
-export function dueHeadline(due: readonly { amount: number; declared: boolean }[]): { amount: number; awaiting: number | null; rowNotes: boolean } {
-  // ΕΝΑΣ ΜΗΝΑΣ ΔΗΛΩΜΕΝΟΣ ΕΓΡΑΦΕ 0,00€ ΚΑΙ ΤΙΠΟΤΑ ΑΛΛΟ: η γραμμή έβγαινε μόνο
-  // με πολλούς μήνες. Τώρα βγαίνει πάντα όταν κάτι περιμένει τον ιδιοκτήτη· η
-  // γραμμή κάθε μήνα το λέει μόνο όταν οι μήνες είναι πολλοί, αλλιώς θα ήταν
-  // η ίδια φράση δύο φορές στην ίδια κάρτα. Το ίδιο όταν όλοι είναι δηλωμένοι.
+type DueRow = { amount: number; declared: boolean; month: number; year: number }
+
+/**
+ * Η κορυφή της κάρτας «Οφειλή»: το μεγάλο ποσό (ό,τι μένει να πληρωθεί) και η
+ * γραμμή από κάτω για όσα δηλώθηκαν. ΜΙΑ ΦΟΡΑ ΣΤΗΝ ΚΑΡΤΑ: η σημείωση ανά μήνα
+ * έφυγε, γιατί σε μικτή κατάσταση η ίδια φράση έβγαινε τρεις φορές· τον μήνα
+ * τον λέει η ετικέτα «Δηλώθηκε». Με έναν μόνο μήνα, δηλωμένο, η γραμμή παίρνει
+ * και τον μήνα, ώστε να μη χρειάζεται δεύτερη γραμμή από κάτω.
+ */
+export function dueHeadline(due: readonly DueRow[]): {
+  amount: number;
+  declared: { amount: number; month: { month: number; year: number } | null } | null;
+} {
   const a = amountsOf(due)
-  // Οταν όλοι περιμένουν, η κορυφή το λέει μία φορά για όλους.
-  return { amount: a.toPay, awaiting: a.awaiting > 0 ? a.awaiting : null, rowNotes: due.length > 1 && a.toPay > 0 }
+  if (!(a.awaiting > 0)) return { amount: a.toPay, declared: null }
+  const single = due.length === 1 ? { month: due[0].month, year: due[0].year } : null
+  return { amount: a.toPay, declared: { amount: a.awaiting, month: single } }
+}
+
+/** Ο IBAN σε τετράδες, ως λίστα: η σελίδα δένει κάθε τετράδα και σπάει μόνο ανάμεσά τους. */
+export function ibanGroups(iban: string): string[] {
+  return groupIban(iban.toUpperCase()).split(' ')
 }
 
 /**

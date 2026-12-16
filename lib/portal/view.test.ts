@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { payLink, groupIban, hasDue, splitAmount, dueState, overallState, amountsOf, dueHeadline, payTarget } from './view'
+import { payLink, groupIban, hasDue, splitAmount, dueState, overallState, amountsOf, dueHeadline, payTarget, ibanGroups } from './view'
 import { PORTAL_EN } from '../i18n/en/recipients'
 
 let pass = 0, fail = 0
@@ -28,7 +28,7 @@ ok('τετράδες', groupIban('GR1601101250000000012300695') === 'GR16 0110 1
 ok('χωρίς κενό στο τέλος', groupIban('GR160110') === 'GR16 0110')
 ok('ήδη με κενά: ίδιο αποτέλεσμα', groupIban('GR16 0110 1250') === 'GR16 0110 1250')
 ok('η σελίδα αντιγράφει την αρχική τιμή, όχι τις τετράδες', /copyIban\(iban\)/.test(src))
-ok('η σελίδα δείχνει τις τετράδες', /groupIban\(/.test(src))
+ok('η σελίδα δείχνει τις τετράδες', /ibanShown\(/.test(src))
 
 // ── 3. Η ΟΦΕΙΛΗ ────────────────────────────────────────────────────────────
 ok('ποσό και μήνες: οφειλή', hasDue({ total_due: 650, due: [{}] }))
@@ -124,23 +124,22 @@ ok(`καμία νεκρή λέξη στο PORTAL_EN (περισσεύουν: ${u
   const cents = amountsOf([{ amount: 0.1, declared: false }, { amount: 0.2, declared: false }])
   ok(`λεπτά χωρίς σφάλμα κινητής υποδιαστολής (${cents.toPay})`, cents.toPay === 0.3)
 
-  // Ενας μήνας, δηλωμένος: η κορυφή έγραφε 0,00€ και τα 650€ χάνονταν, γιατί
-  // η γραμμή «περιμένει τον ιδιοκτήτη» έβγαινε μόνο με πολλούς μήνες.
-  const one = dueHeadline([{ amount: 650, declared: true }])
+  // Η ΓΡΑΜΜΗ ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΟΡΥΦΗ: ποσό «δηλώθηκε · περιμένει επιβεβαίωση».
+  // Με έναν μόνο μήνα, δηλωμένο, μπαίνει και ο μήνας στην ίδια γραμμή (χωρίς
+  // λήξη)· με πολλούς, η ετικέτα «Δηλώθηκε» κάθε γραμμής λέει ποιος.
+  const nov = { amount: 650, declared: true, month: 11, year: 2026 }
+  const one = dueHeadline([nov])
   ok(`ένας δηλωμένος: κορυφή μηδέν (${one.amount})`, one.amount === 0)
-  ok(`ένας δηλωμένος: 650 περιμένουν τον ιδιοκτήτη (${one.awaiting})`, one.awaiting === 650)
-  ok('ένας δηλωμένος: η γραμμή της δόσης δεν το ξαναλέει', one.rowNotes === false)
-  const all = dueHeadline([
-    { amount: 650, declared: true }, { amount: 650, declared: true }, { amount: 650, declared: true },
-  ])
+  ok(`ένας δηλωμένος: 650 με τον μήνα (${JSON.stringify(one.declared)})`,
+    one.declared?.amount === 650 && one.declared.month?.month === 11 && one.declared.month.year === 2026)
+  const all = dueHeadline([{ ...nov, month: 10 }, nov, { ...nov, month: 12 }])
   ok(`όλοι δηλωμένοι: κορυφή μηδέν (${all.amount})`, all.amount === 0)
-  ok(`όλοι δηλωμένοι: 1950 περιμένουν τον ιδιοκτήτη (${all.awaiting})`, all.awaiting === 1950)
-  ok('όλοι δηλωμένοι: η κορυφή το λέει, οι γραμμές όχι', all.rowNotes === false)
-  ok('μικτό: κάθε δηλωμένη γραμμή λέει ότι περιμένει', dueHeadline(three).rowNotes === true)
-  const mixed = dueHeadline(three)
-  ok(`ένας από τρεις: 1300 στην κορυφή, 650 στον ιδιοκτήτη (${mixed.amount}/${mixed.awaiting})`, mixed.amount === 1300 && mixed.awaiting === 650)
-  const open = dueHeadline([{ amount: 650, declared: false }])
-  ok(`χωρίς δήλωση: καμία γραμμή «περιμένει» (${open.awaiting})`, open.amount === 650 && open.awaiting === null)
+  ok(`όλοι δηλωμένοι: 1950, χωρίς μήνα (${JSON.stringify(all.declared)})`, all.declared?.amount === 1950 && all.declared.month === null)
+  const mixed = dueHeadline([{ ...nov, month: 10, declared: false }, nov, { ...nov, month: 12, declared: false }])
+  ok(`ένας από τρεις: 1300 στην κορυφή, 650 δηλωμένα (${mixed.amount}/${mixed.declared?.amount})`,
+    mixed.amount === 1300 && mixed.declared?.amount === 650 && mixed.declared.month === null)
+  const open = dueHeadline([{ ...nov, declared: false }])
+  ok(`χωρίς δήλωση: καμία γραμμή (${JSON.stringify(open.declared)})`, open.amount === 650 && open.declared === null)
 }
 
 
@@ -157,6 +156,23 @@ ok(`καμία νεκρή λέξη στο PORTAL_EN (περισσεύουν: ${u
   ok('όλοι δηλωμένοι: κανένας', payTarget(rows.map(r => ({ ...r, declared: true })), 'a') === null)
   ok('χωρίς δόσεις: κανένας', payTarget([], null) === null)
 }
+
+
+// ── 7δ. Η ΣΥΝΔΕΣΗ ΣΤΗ ΣΕΛΙΔΑ ────────────────────────────────────────────────
+// Οι συναρτήσεις από πάνω δεν λένε τίποτα αν η σελίδα δεν τις καλεί. Κάθε
+// έλεγχος εδώ κοκκίνισε με τη γραμμή της σελίδας γυρισμένη πίσω.
+ok('η κάρτα πληρωμής από το payTarget', /payTarget\(data\.due, payId\)/.test(src))
+ok('ο σύνδεσμος παρόχου μόνο με μήνα προς πληρωμή', /\{link && payItem && \(/.test(src))
+ok('χωρίς μήνα προς πληρωμή: μόνο δικαιούχος και IBAN', /\{iban && !payItem && \(/.test(src))
+ok('η γραμμή «δηλώθηκε» από το dueHeadline', /head\.declared && \(/.test(src))
+ok('καμία σημείωση «Περιμένει» ανά μήνα: η ετικέτα λέει ποιος', !/E\.declared\b/.test(src) && !/'Περιμένει τον ιδιοκτήτη\.'/.test(src))
+const payRent = readFileSync(join(ROOT, 'app/portal/[token]/PayRent.tsx'), 'utf8')
+ok('IBAN σε τετράδες που δεν σπάνε: σελίδα', /ibanShown\(iban\)/.test(src))
+ok('IBAN σε τετράδες που δεν σπάνε: PayRent', /ibanGroups\(/.test(payRent))
+
+// ── 7ε. Ο IBAN ΣΠΑΕΙ ΜΟΝΟ ΑΝΑΜΕΣΑ ΣΤΙΣ ΤΕΤΡΑΔΕΣ ─────────────────────────────
+ok('τετράδες ως λίστα', JSON.stringify(ibanGroups('GR1601101250000000012300695')) === JSON.stringify(['GR16', '0110', '1250', '0000', '0001', '2300', '695']))
+ok('με κενά και πεζά: ίδιες τετράδες', ibanGroups('gr16 0110 1250').join(' ') === 'GR16 0110 1250')
 
 // ── 8. ΤΑ ΑΜΕΤΑΚΙΝΗΤΑ ───────────────────────────────────────────────────────
 const layout = readFileSync(join(ROOT, 'app/portal/[token]/layout.tsx'), 'utf8')

@@ -150,7 +150,7 @@ export default function GuestCheckin() {
             ) : (
               <div style={card}>
                 <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', marginBottom: 4 }}>{E ? E.formTitle : 'Τα στοιχεία σου'}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16, lineHeight: 1.5 }}>{E ? E.formSub : 'Χρειάζονται για τη νόμιμη δήλωση διαμονής. Μένουν ιδιωτικά, τα βλέπει μόνο ο οικοδεσπότης.'}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16, lineHeight: 1.5, textWrap: 'balance' }}>{E ? E.formSub : 'Χρειάζονται για τη νόμιμη δήλωση διαμονής. Μένουν ιδιωτικά, τα βλέπει μόνο ο οικοδεσπότης.'}</div>
                 <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   {/* ΣΤΑΘΕΡΑ id, ΟΧΙ useId: η σελίδα είναι ΕΝΑ στιγμιότυπο ανά
                       σύνδεσμο, οπότε δεν υπάρχει δεύτερη φόρμα να συγκρουστεί.
@@ -188,7 +188,7 @@ export default function GuestCheckin() {
                           που διαβάζει ξένος άνθρωπος από κινητό μοιάζει με σημείωση αντί για όρο.
                           Το po-just δεν πάει ποτέ μόνο του: χωρίς συλλαβισμό η στοίχιση τεντώνει
                           τα κενά αντί να σπάσει λέξη. */}
-                      <span className="po-just">
+                      <span className="po-just" style={{ textWrap: 'pretty' }}>
                         {E ? <>{E.consentBefore}<a href="/en/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', fontWeight: 600, textDecoration: 'underline' }}>{E.consentLink}</a>{E.consentAfter}</> : hy(<>Τα στοιχεία ταυτότητας τα ζητά ο οικοδεσπότης επειδή τα απαιτεί ο νόμος για τη δήλωση διαμονής. Αν έδωσα τηλέφωνο ή email, συναινώ να τα χρησιμοποιήσει μόνο για την επικοινωνία της κράτησης. Έλαβα γνώση της{' '}
                         <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', fontWeight: 600, textDecoration: 'underline' }}>Πολιτικής απορρήτου</a>.</>)}
                       </span>
