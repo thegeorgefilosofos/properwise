@@ -821,7 +821,8 @@ const PROBE = () => {
   // Η τελεία κάθε κομματιού είναι `::before` στο κενό αριστερά του και ο
   // περιέκτης κόβει την τελεία του πρώτου κομματιού κάθε σειράς. Ο έλεγχος
   // κειμένου δεν το βλέπει: οι τελείες δεν είναι κείμενο. Εδώ η γεωμετρία:
-  //   · πρώτο σε σειρά → η τελεία του τελειώνει πριν από την αριστερή άκρη
+  //   · πρώτο σε σειρά → η τελεία του τελειώνει πριν από την αριστερή άκρη του
+  //     προγόνου που ΟΝΤΩΣ κόβει (αλλιώς «ΤΕΛΕΙΑ ΧΩΡΙΣ ΚΟΨΙΜΟ»)
   //   · μέσα στη σειρά → η τελεία του φαίνεται ολόκληρη και δεν πατά το
   //     προηγούμενο κομμάτι
   //   · κανένα κομμάτι δεν βγαίνει από τη δεξιά άκρη του περιέκτη
@@ -835,7 +836,13 @@ const PROBE = () => {
       const txt = (sg.textContent || '').trim()
       const prev = segs[k - 1]?.getBoundingClientRect()
       const firstOnLine = !prev || Math.abs(prev.top - r.top) > 1
-      if (firstOnLine) { if (r.left > cb.left + 1) add('ΤΕΛΕΙΑ ΣΤΗΝ ΑΡΧΗ ΣΕΙΡΑΣ', txt, Math.round(r.left - cb.left) + 'px') }
+      if (firstOnLine) {
+        // Η τελεία κρύβεται ΜΟΝΟ αν πέφτει έξω από πρόγονο που ΟΝΤΩΣ κόβει. Χωρίς
+        // `overflow: hidden` στον περιέκτη θα φαινόταν σε κάθε αρχή σειράς.
+        const clip = clipperOf(sg)
+        if (!clip) add('ΤΕΛΕΙΑ ΧΩΡΙΣ ΚΟΨΙΜΟ', txt)
+        else if (r.left > clip.getBoundingClientRect().left + 1) add('ΤΕΛΕΙΑ ΣΤΗΝ ΑΡΧΗ ΣΕΙΡΑΣ', txt, Math.round(r.left - clip.getBoundingClientRect().left) + 'px')
+      }
       else {
         if (r.left - dot < cb.left - 1) add('ΚΡΥΜΜΕΝΗ ΤΕΛΕΙΑ', txt, Math.round(cb.left - (r.left - dot)) + 'px')
         if (prev.right > r.left - dot + 1) add('ΤΕΛΕΙΑ ΠΑΝΩ ΣΤΟ ΚΟΜΜΑΤΙ', txt, Math.round(prev.right - (r.left - dot)) + 'px')

@@ -1,4 +1,5 @@
 // Τεστ για τους οκτώ φακέλους του Φακέλου ακινήτου και τη μέτρηση «αρχείο ή όχι».
+import { readFileSync } from 'node:fs'
 import { ARCHIVE_FOLDERS, folderOfKind, folderOfExpense, folderLabel, hasPaper, splitPaper, fillFromRecord, amountMismatch, mismatchText } from './folders'
 import { folderTree } from './tree'
 import { shelfChoices, shelfFolder, shelfPathOf, shelfForKind } from './shelves'
@@ -225,7 +226,7 @@ eq('χαρτί λογαριασμού «Ανακαίνιση» → είδος Α
 
 // Μετά το «Ανέβασμα»: αν το χαρτί γράφει άλλο ποσό, ο χρήστης το μαθαίνει.
 eq('άλλο ποσό: και τα δύο ποσά', JSON.stringify(amountMismatch({ amount: 61.2 }, { value: 57 })), JSON.stringify({ paper: 61.2, record: 57 }))
-eq('το κείμενο της ειδοποίησης', mismatchText('61,20€', '57,00€'), 'Το χαρτί γράφει 61,20€, ο λογαριασμός 57,00€')
+eq('το κείμενο της ειδοποίησης', mismatchText('61,20€', '57,00€', 'bill'), 'Το χαρτί γράφει 61,20€, ο λογαριασμός 57,00€')
 eq('ίδιο ποσό: τίποτα', amountMismatch({ amount: 57 }, { value: 57 }), null)
 eq('ποσό που δεν διαβάστηκε: τίποτα', amountMismatch({ amount: null }, { value: 57 }), null)
 eq('εγγραφή χωρίς ποσό: τίποτα', amountMismatch({ amount: 61.2 }, { value: null }), null)
@@ -241,6 +242,15 @@ eq('χαρτί εξοπλισμού: Εγγυήσεις', folderLabel(shelfFolde
 for (const k of new Set([...Object.values(BILL_KIND), 'Εξοπλισμός'])) {
   const sh = shelfForKind(k)
   if (!(ARCHIVE_CATEGORIES as readonly string[]).includes(sh)) ok(`«${sh}» διαβάζεται πίσω`, kindOfShelf(sh) === sh)
+}
+
+// Το ουσιαστικό της εγγραφής: λογαριασμός ή αγορά εξοπλισμού.
+eq('διαφορά σε εξοπλισμό: «η αγορά»', mismatchText('61,20€', '57,00€', 'inventory'), 'Το χαρτί γράφει 61,20€, η αγορά 57,00€')
+eq('διαφορά σε λογαριασμό: «ο λογαριασμός»', mismatchText('61,20€', '57,00€', 'bill'), 'Το χαρτί γράφει 61,20€, ο λογαριασμός 57,00€')
+{
+  // Ίδιο ουσιαστικό και στα αγγλικά (lib/i18n/en/app/archive.ts).
+  const src = readFileSync('lib/i18n/en/app/archive.ts', 'utf8')
+  ok('αγγλικά: «the purchase» για εξοπλισμό', src.includes("source === 'inventory' ? 'the purchase' : 'the bill'"))
 }
 
 console.log(`archive/folders: ${passed} ✓ · ${failed} ✗`)
