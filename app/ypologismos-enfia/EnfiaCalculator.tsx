@@ -21,7 +21,7 @@ import { OBJECTIVE_VALUES } from '@/lib/tax/aade';
 // χρήστης δεν πει άλλο — και το γράφουμε καθαρά, γιατί όποιος έχει και δεύτερο
 // ακίνητο θα δει διαφορετικό ποσό στο εκκαθαριστικό.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useMemo, useId, type ReactNode } from 'react';
+import { useMemo, useId, useRef, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { feWhole } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
@@ -35,6 +35,7 @@ import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolS
 import { EstimateNote, ToolClampNote } from '@/app/ToolNotes';
 import { ToolNumField, ToolFields, ToolHero, ToolLedger } from '@/app/ToolParts';
 import { ToolSelect } from '@/app/ToolSelect';
+import { ResultDock } from './ResultDock';
 
 import LiveResult from '@/components/LiveResult';
 const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
@@ -81,6 +82,7 @@ export function EnfiaCalculator({ year, today, cta }: {
   const feAuto = fe;
   const [v, set] = useToolState(SPEC, path);
   const sqm = v.tm, zonePrice = v.zoni, floor = v.orofos, age = v.palaiotita, ownership = v.pososto, auxSqm = v.voith;
+  const formRef = useRef<HTMLDivElement>(null), resultRef = useRef<HTMLDivElement>(null);
   const ids = { sqm: useId(), zone: useId(), floor: useId(), age: useId(), own: useId(), aux: useId() };
 
   // Ο ΚΑΝΟΝΑΣ ΤΟΥ ΠΟΣΟΣΤΟΥ ΓΡΑΦΕΤΑΙ ΜΙΑ ΦΟΡΑ: τον διαβάζουν ο υπολογισμός, το
@@ -186,6 +188,13 @@ export function EnfiaCalculator({ year, today, cta }: {
           σειρά σε σειρά. Τώρα τέσσερα πεδία σε μία σειρά και το ποσοστό στην
           επόμενη, στην ίδια στήλη με τα τετραγωνικά· στην ταμπλέτα δύο και δύο.
           Η βοήθεια ζει κάτω από το πεδίο που εξηγεί. */}
+      {/* ΤΟ ΑΠΟΤΕΛΕΣΜΑ ΜΕΝΕΙ ΣΤΟ ΜΑΤΙ ΟΣΟ ΣΥΜΠΛΗΡΩΝΕΤΑΙ Η ΦΟΡΜΑ (16/12/2026).
+          Από τα 1024 η φόρμα πιάνει την αριστερή στήλη και η κάρτα τη δεξιά,
+          καρφωμένη κάτω από την κεφαλίδα: κάθε αλλαγή φαίνεται αμέσως δίπλα στο
+          πεδίο που την έκανε. Πιο στενά η κάρτα μένει κάτω από τη φόρμα και ένα
+          ταμπλό στη βάση της οθόνης δείχνει το ετήσιο (`ResultDock`). */}
+      <div className="enfia-split">
+      <div className="enfia-form" ref={formRef}>
       <ToolFields>
         <ToolNumField id={ids.sqm} label={en ? E.sqm : 'Τετραγωνικά'} value={sqm} onChange={x => set('tm', x)}
           unit={en ? E.sqmUnit : 'τ.μ.'} unitPad={44}/>
@@ -209,7 +218,9 @@ export function EnfiaCalculator({ year, today, cta }: {
       <ToolClampNote notes={[
         own !== amount(ownership) && (en ? E.clamp(fpRate(own)) : `Το ποσοστό ιδιοκτησίας είναι από 1% έως 100%· υπολογίστηκε με ${fpRate(own)}.`),
       ]}/>
+      </div>
 
+      <div className="enfia-aside">
       {/* ── Η κεφαλίδα του χαρτιού, πάνω από το αποτέλεσμα ─────────────── */}
       {r && <ToolPaper title={en ? E.paper(year) : `Εκτίμηση ΕΝΦΙΑ ${year}`} on={today} inputs={[
         // Τετραγωνικά, όχι ποσό: «85», όχι «85,00». Δεκαδικά μόνο όταν υπάρχουν.
@@ -224,8 +235,8 @@ export function EnfiaCalculator({ year, today, cta }: {
       ]}/>}
 
       {/* ── Το αποτέλεσμα ──────────────────────────────────────────────── */}
-      <div className="po-tool-result" style={{
-        marginTop: 20, padding: 'clamp(18px, 4vw, 26px)', borderRadius: T.radius.card,
+      <div ref={resultRef} className="po-tool-result enfia-res" style={{
+        padding: 'clamp(18px, 4vw, 26px)', borderRadius: T.radius.card,
         background: 'var(--surface-raised)', border: '1px solid var(--border-raised)',
         boxShadow: 'var(--well-inset)',
       }}>
@@ -320,6 +331,11 @@ export function EnfiaCalculator({ year, today, cta }: {
       {r && <p className="enfia-note"><EstimateNote en={en} /></p>}
       {/* Οι δύο έξοδοι στην ΙΔΙΑ θέση και στους τέσσερις: αμέσως μετά την κάρτα. */}
       <ToolActions path={path} spec={SPEC} values={v}/>
+      </div>
+      </div>
+
+      {r && <ResultDock form={formRef} result={resultRef} label={en ? E.annual : 'ΕΝΦΙΑ ετησίως'}
+        value={fe(r.annual)} go={en ? E.dock : 'Ανάλυση'}/>}
 
       {r && <Instalments annual={r.annual} year={year} today={today} en={en}/>}
 

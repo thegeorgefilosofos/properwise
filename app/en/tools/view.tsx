@@ -17,7 +17,7 @@ const URL = siteUrl(PATH);
 const TOOLS = enTools();
 export const metadata: Metadata = publicMetadata({ title: H.title, description: H.description(TOOLS.length), url: URL, image: shareImage('en-tools') });
 
-const item = (t: EnTool): HubItem => ({ href: t.href, kicker: H.kicker, title: t.label, desc: t.desc });
+const item = (t: EnTool): HubItem => ({ href: t.href, kicker: H.kicker, title: t.label, desc: t.desc, out: t.gives, outLabel: H.gives });
 const GROUPS = [
   ...TOPICS.map(t => ({ id: topicAnchor(t.id), title: TOPIC_EN[t.id], lede: H.ledes[t.id] as string | undefined, tools: TOOLS.filter(x => x.topic === t.id) })),
   { id: 'thema-alla', title: H.other, lede: undefined, tools: TOOLS.filter(x => !x.topic) },
