@@ -694,8 +694,9 @@ export const MUTATIONS = {
     // ήταν στον ΤΑΚΚ· από τότε ο ΤΑΚΚ έχει `pending` και η λήξη του σωστά
     // προειδοποιεί αντί να κόβει. Ο ΔΤΚ δεν έχει, οπότε εδώ πρέπει να κόψει.
     { file: 'lib/legal/validity.ts',
-      from: "    where: 'lib/market/cpi.ts',\n    validFrom: '2026-01-01',\n    validTo: '2027-01-31',",
-      to:   "    where: 'lib/market/cpi.ts',\n    validFrom: '2024-01-01',\n    validTo: '2024-12-31'," },
+      // Κανόνας ΧΩΡΙΣ `pending`: ο ΔΤΚ εκκρεμεί από 17/12/2026 και η λήξη του προειδοποιεί.
+      from: "    where: 'lib/legal/enforcement/numbers.ts',\n    validFrom: '2026-11-09',\n    validTo: '2027-06-30',",
+      to:   "    where: 'lib/legal/enforcement/numbers.ts',\n    validFrom: '2024-01-01',\n    validTo: '2024-12-31'," },
     { file: 'lib/legal/validity.ts',
       from: "    where: 'lib/billing/enfia.ts',",
       to:   "    where: 'lib/billing/enfia-METAKOMISE.ts'," },
