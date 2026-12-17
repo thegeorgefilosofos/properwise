@@ -46,7 +46,7 @@ ok(REFERRER_SLOT_MONTHS === 1, 'κάθε φίλος που ενεργοποιε�
 ok(REFERRAL_ACTIVE_SLOT_CAP === 10, 'το πολύ 10 θέσεις δώρου ταυτόχρονα');
 ok(FRIENDS_PER_BONUS_MONTH === 3 && BONUS_MONTHS_PER_MILESTONE === 1, 'κάθε 3 φίλοι → 1 μήνας, χωρίς προθεσμία μήνα');
 ok(PAID_FRIEND_MONTHS === 1, 'κάθε φίλος που πληρώνει → 1 μήνας');
-ok(PAID_FRIEND_HOLD_DAYS === 14, 'ο μήνας για φίλο που πληρώνει πιστώνεται μετά τις 14 ημέρες της υπαναχώρησης');
+ok(PAID_FRIEND_HOLD_DAYS === 17, 'ο μήνας για φίλο που πληρώνει πιστώνεται μετά τις 14 ημέρες της υπαναχώρησης και 3 για να κλείσει μια επιστροφή');
 ok(REFERRAL_FRIEND_DISCOUNT_PCT === 20, 'ο φίλος: 20% στην πρώτη πληρωμή');
 ok(REFERRAL_COMP_CAP_MONTHS === 12 && REFERRAL_COMP_WINDOW_DAYS === 365, 'έως 12 μήνες δώρου μέσα σε 365 ημέρες');
 
@@ -195,6 +195,11 @@ ok(!('partnerCommission' in referral) && !('PARTNER_COMMISSION_RATE' in referral
   // μόνη της, χωρίς κουμπί και χωρίς να χάνεται στο τέλος του μήνα.
   ok(!/p_kind = 'indiv_volume'/.test(claim), 'η βάση δεν δέχεται πια διεκδίκηση indiv_volume');
   ok(tier('pro_paid') === PRO_PAID_TIER, `η βάση δίνει «${tier('pro_paid')}» στον στόχο συνδρομητών, η οθόνη «${PRO_PAID_TIER}»`);
+  // Στόχος και μήνες από τον ΤΕΛΕΥΤΑΙΟ ορισμό, όχι από το παλιό migration.
+  const proRule = /p_kind = 'pro_paid'\s*then\s*v_target := (\d+); v_months := (\d+);/.exec(claim);
+  ok(Number(proRule?.[1]) === PRO_PAID_TARGET && Number(proRule?.[2]) === PRO_PAID_BONUS_MONTHS,
+    `τελευταία claim_referral_bonus: στόχος ${proRule?.[1]}, μήνες ${proRule?.[2]}· η μηχανή ${PRO_PAID_TARGET}, ${PRO_PAID_BONUS_MONTHS}`);
+  ok(/coalesce\(v_ptype, 'individual'\) <> 'professional'/.test(claim), 'ο στόχος συνδρομητών μόνο για επαγγελματίες, όπως λένε οι Όροι');
   const settle = latest('create or replace function private.referral_settle');
   ok(Number(/v_cap\s+int := (\d+)/.exec(settle)?.[1]) === REFERRAL_COMP_CAP_MONTHS, 'ίδιο ταβάνι μηνών στη βάση και στην οθόνη');
 }

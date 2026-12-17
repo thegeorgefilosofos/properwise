@@ -457,7 +457,7 @@ const liveWords = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason' 
   cardData:
     `Τα στοιχεία της κάρτας τα χειρίζεται αποκλειστικά η ${mor} και δεν περνούν ποτέ από τους δικούς μας διακομιστές: η πληρωμή γίνεται στο δικό της περιβάλλον και εμείς λαμβάνουμε μόνο την επιβεβαίωση.`,
   compMonths:
-    'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες πρόσβασης σε πακέτο χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό και δεν εξαργυρώνονται σε μετρητά. Ο μήνας δώρου δεν σταματά ούτε μειώνει συνδρομή που ήδη πληρώνεις· γι’ αυτό δίνεται στο επόμενο πακέτο από αυτό που πληρώνεις.',
+    'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες πρόσβασης σε πακέτο χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό και δεν εξαργυρώνονται σε μετρητά. Ο μήνας δώρου δεν σταματά ούτε μειώνει συνδρομή που ήδη πληρώνεις· τρέχει παράλληλα με αυτήν. Αν το πακέτο του δώρου δεν είναι ανώτερο από αυτό που πληρώνεις, ο μήνας μετρά μόνο αν η συνδρομή σου σταματήσει μέσα σε αυτόν.',
   friendDiscount:
     `Ο φίλος που ανοίγει λογαριασμό από τον σύνδεσμό σου παίρνει έκπτωση ${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} στην πρώτη πληρωμή συνδρομής, μία φορά, σε όποιο πακέτο και κύκλο διαλέξει. Την εφαρμόζει το ταμείο της ${mor} με κωδικό μίας χρήσης, μόνο αν ο λογαριασμός δεν έχει αγοράσει ποτέ συνδρομή.`,
   friendDiscountShort: `−${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} στην πρώτη πληρωμή`,
@@ -700,7 +700,7 @@ const liveWordsEn = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason
   cardData:
     `Card details are handled exclusively by ${mor} and never pass through our servers: payment takes place in its own environment and we receive only the confirmation.`,
   compMonths:
-    'Rewards are product value, meaning months of access to a plan without charge and extra property slots. They are credited to your account and cannot be exchanged for cash. A gift month does not stop or reduce a subscription you already pay for; that is why it is given on the plan above the one you pay for.',
+    'Rewards are product value, meaning months of access to a plan without charge and extra property slots. They are credited to your account and cannot be exchanged for cash. A gift month does not stop or reduce a subscription you already pay for; it runs alongside it. If the gift plan is not above the one you pay for, the month only counts if your subscription stops during it.',
   friendDiscount:
     `A friend who opens an account from your link gets ${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} off their first subscription payment, once, on whichever plan and cycle they choose. ${mor}’s checkout applies it with a single-use code, only if the account has never bought a subscription.`,
   friendDiscountShort: `−${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} on the first payment`,
@@ -950,10 +950,10 @@ export const BILLING_SCREENS_EN = {
     youMonths: '+{months} “{plan}”',
     youSlotText: 'for {months}, for every friend who {activates}',
     youEveryLine: '{months} of “{plan}” for every {n} friends',
-    youPaidLine: '{months} of “{plan}” for every friend who subscribes',
+    youPaidLine: '{months} of “{plan}” for every friend who subscribes, after {days} days',
     friendTrial: '{n} days of trial',
     friendPlan: 'with the features of “{plan}”, like every new account.',
-    friendTrialToo: 'And a {n}-day trial, like every new account.',
+    friendTrialToo: 'And a {n}-day trial.',
     neverCash: 'Always in subscription months or property slots, never in cash.',
     friendStart: 'You start with a {n}-day trial',
     invitePro: 'For your property, I recommend PROPERWISE. It keeps your finances in order and prepares the details for your tax return correctly, so you don’t have to run around. {start}: {link}',

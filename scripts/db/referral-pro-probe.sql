@@ -3,9 +3,9 @@
 -- ─────────────────────────────────────────────────────────────────────────
 --  Σε συναλλαγή που αναιρείται πάντα. Ενας ιδιώτης συστήνει τέσσερις νέους:
 --   · διακόπτης «Επαγγελματίας» χωρίς πληρωμή       → ΚΑΝΕΝΑΣ μήνας
---   · πληρωμένο «Ιδιοκτήτης+» (owner)               → 1 μήνας, μετά τις 14 ημέρες
---   · πληρωμένο «Επαγγελματίας» (agency)            → 1 μήνας, μετά τις 14 ημέρες
---   · πληρωμένο «Επαγγελματίας+» (office)           → 1 μήνας, μετά τις 14 ημέρες
+--   · πληρωμένο «Ιδιοκτήτης+» (owner)               → 1 μήνας, μετά τις 17 ημέρες
+--   · πληρωμένο «Επαγγελματίας» (agency)            → κανένας: έδωσε ήδη τον παλιό per_referral_pro
+--   · πληρωμένο «Επαγγελματίας+» (office)           → 1 μήνας, μετά τις 17 ημέρες
 --  Ο συστήνων δεν πληρώνει, άρα ο μήνας είναι «Ιδιοκτήτης+» (owner).
 --  Η θέση ακινήτου (per_referral) γράφεται για όλους· οι τέσσερις φίλοι
 --  δίνουν και έναν μήνα τριών φίλων (friends_milestone).
@@ -45,11 +45,15 @@ begin
   perform set_config('probe.uid', ref::text, true);
   perform public.reconcile_referral_rewards(c);
   if exists (select 1 from public.referral_rewards where user_id = ref and reason = 'per_referral_paid') then
-    raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: μήνας πριν περάσουν οι 14 ημέρες της επιστροφής';
+    raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: μήνας πριν περάσουν οι 17 ημέρες της επιστροφής';
   end if;
 
-  update public.referrals set paid_seen_at = now() - interval '15 days'
+  update public.referrals set paid_seen_at = now() - interval '18 days'
    where referrer_user_id = ref and paid_seen_at is not null;
+  -- Ο n_ag έδωσε ήδη τον παλιό μήνα «ο νέος έγινε Επαγγελματίας»: όχι δεύτερος.
+  insert into public.referral_rewards (user_id, referral_id, kind, months, tier, reason, status, granted_at)
+  select ref, r.id, 'months', 1, 'owner', 'per_referral_pro', 'granted', now()
+    from public.referrals r where r.referred_user_id = n_ag;
   perform public.reconcile_referral_rewards(c);
 
   select array_agg(r.referred_user_id order by r.referred_user_id) into got
@@ -57,15 +61,15 @@ begin
     join public.referrals r on r.id = w.referral_id
    where w.user_id = ref and w.reason = 'per_referral_paid';
 
-  if got is distinct from array[n_ow, n_ag, n_of] then
-    raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: μήνας σε % αντί για μόνο τους τρεις συνδρομητές', got;
+  if got is distinct from array[n_ow, n_of] then
+    raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: μήνας σε % αντί για τους δύο συνδρομητές χωρίς παλιό μήνα', got;
   end if;
   if exists (select 1 from public.referral_rewards
               where user_id = ref and reason = 'per_referral_paid'
                 and (months <> 1 or tier <> 'owner' or status <> 'granted')) then
     raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: η ανταμοιβή δεν είναι 1 μήνας owner πιστωμένος';
   end if;
-  raise notice 'probe: ο μήνας για φίλο που πληρώνει δίνεται μόνο για πληρωμένη συνδρομή, μετά τις 14 ημέρες';
+  raise notice 'probe: ο μήνας για φίλο που πληρώνει δίνεται μόνο για πληρωμένη συνδρομή, μετά τις 17 ημέρες';
 
   if (select count(*) from public.referral_rewards where user_id = ref and reason = 'per_referral') <> 4 then
     raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: η θέση ακινήτου (per_referral) δεν γράφτηκε για κάθε ενεργή σύσταση';

@@ -87,7 +87,8 @@ export interface DiscountRequest {
   percent: number;
   /** Ο λογαριασμός μας, για το όνομα της έκπτωσης στον πίνακα του εμπόρου. */
   buyerId: string;
-  now?: number;
+  /** Πότε λήγει ο κωδικός, σε ISO. Τον ίδιο κωδικό τον ξαναδίνει η εφαρμογή ως τότε. */
+  expiresAt: string;
 }
 export interface DiscountResult { code: string | null; error: string }
 export interface PortalResult { url: string | null; error: string }

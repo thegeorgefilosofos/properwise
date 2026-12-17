@@ -4559,7 +4559,7 @@ end $probe$;
 -- ── Η πρόσκληση v2 (20261217120000): γράφει μία φορά, πιστώνει μία φορά ────
 -- Ο συστήνων b0 έχει τρεις φίλους που ενεργοποιήθηκαν. Οι Όροι 2026-12-17.2:
 -- θέση ανά φίλο για έναν μήνα, μήνας κάθε τρεις φίλους χωρίς κουμπί, μήνας για
--- φίλο που πληρώνει μετά τις 14 ημέρες, έως 12 μήνες μέσα σε 365 ημέρες. Το
+-- φίλο που πληρώνει μετά τις 17 ημέρες, έως 12 μήνες μέσα σε 365 ημέρες. Το
 -- `profile_type` το αλλάζει ο ίδιος ο χρήστης και δεν αλλάζει τη βαθμίδα.
 reset role;
 set session "probe.uid" = '';
@@ -4641,13 +4641,21 @@ end $probe$;
 set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b5';
 do $probe$ begin
   if not public.my_friend_discount() then raise exception 'Ο φίλος b5 δεν πήρε την έκπτωση της πρώτης πληρωμής'; end if;
+  -- Ένας κωδικός ως τη λήξη του: ο δεύτερος δεν φυλάγεται, ο πρώτος ξαναδίνεται.
+  if not public.keep_friend_discount_code('PWF-0123456789ABCDEF', now() + interval '1 day') then raise exception 'Ο κωδικός του φίλου δεν φυλάχτηκε'; end if;
+  if public.keep_friend_discount_code('PWF-FEDCBA9876543210', now() + interval '1 day') then raise exception 'Δεύτερος κωδικός φίλου όσο ισχύει ο πρώτος'; end if;
+  if public.my_friend_discount_code() is distinct from 'PWF-0123456789ABCDEF' then raise exception 'Ο κωδικός του φίλου δεν ξαναδίνεται: %', public.my_friend_discount_code(); end if;
+  if public.keep_friend_discount_code('οτιδήποτε', now() + interval '1 day') then raise exception 'Φυλάχτηκε κωδικός άλλης μορφής'; end if;
+  -- Το probe δίνει επίτηδες SELECT σε όλους τους πίνακες· η RLS χωρίς πολιτική κρατά.
+  if exists (select 1 from public.referral_friend_codes) then raise exception 'ΔΙΑΡΡΟΗ: ο χρήστης διαβάζει το referral_friend_codes'; end if;
 end $probe$;
 set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b4';
 do $probe$ begin
   if public.my_friend_discount() then raise exception 'ΔΙΑΡΡΟΗ: έκπτωση φίλου σε αυτο-σύσταση με το ίδιο τηλέφωνο'; end if;
+  if public.keep_friend_discount_code('PWF-0123456789ABCDEF', now() + interval '1 day') then raise exception 'ΔΙΑΡΡΟΗ: κωδικός φίλου σε αυτο-σύσταση'; end if;
 end $probe$;
 
--- Φίλος που πληρώνει: ο μήνας περιμένει τις 14 ημέρες και χάνεται με επιστροφή.
+-- Φίλος που πληρώνει: ο μήνας περιμένει τις 17 ημέρες και χάνεται με επιστροφή.
 reset role;
 do $probe$
 begin
@@ -4662,7 +4670,7 @@ declare n int; seen timestamptz;
 begin
   perform public.sync_comp_from_referrals();
   select count(*) into n from public.referral_rewards where user_id = auth.uid() and reason = 'per_referral_paid';
-  if n <> 0 then raise exception 'Μήνας για φίλο που πληρώνει πριν από τις 14 ημέρες: % γραμμές', n; end if;
+  if n <> 0 then raise exception 'Μήνας για φίλο που πληρώνει πριν από τις 17 ημέρες: % γραμμές', n; end if;
 end $probe$;
 set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b1';
 do $probe$ begin
@@ -4674,7 +4682,7 @@ declare n int;
 begin
   select count(*) into n from public.referrals where referrer_user_id = '1a1a1a1a-0000-4000-8000-0000000000b0' and paid_seen_at is not null;
   if n <> 2 then raise exception 'Το ρολόι του φίλου που πληρώνει ξεκίνησε για % φίλους, όχι 2', n; end if;
-  update public.referrals set paid_seen_at = now() - interval '15 days'
+  update public.referrals set paid_seen_at = now() - interval '18 days'
    where referrer_user_id = '1a1a1a1a-0000-4000-8000-0000000000b0' and paid_seen_at is not null;
   -- Ο b2 πήρε τα χρήματά του πίσω.
   update public.billing_profiles set mor_revoked_at = now(), mor_revoked_reason = 'refund'
@@ -4690,7 +4698,7 @@ begin
    where user_id = auth.uid() and reason = 'per_referral_paid' and status = 'granted';
   if n <> 1 then raise exception 'Μήνες για φίλους που πληρώνουν: % αντί για 1 (η επιστροφή δεν δίνει μήνα)', n; end if;
   if t is distinct from 'owner' then raise exception 'Ο συστήνων χωρίς συνδρομή πήρε μήνα «%», όχι «owner»', t; end if;
-  raise notice 'probe: μήνας για φίλο που πληρώνει μετά τις 14 ημέρες, όχι μετά από επιστροφή';
+  raise notice 'probe: μήνας για φίλο που πληρώνει μετά τις 17 ημέρες, όχι μετά από επιστροφή';
 end $probe$;
 reset role;
 do $probe$ begin

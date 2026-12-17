@@ -30,8 +30,9 @@
 -- διεκδίκηση του στόχου και ένα καθημερινό cron για όλους.
 --   · Φίλος που ενεργοποιείται: +1 θέση για 1 μήνα. Ταυτόχρονα έως 10.
 --   · Κάθε 3 φίλοι που ενεργοποιούνται: 1 μήνας, χωρίς κουμπί και χωρίς μήνα-προθεσμία.
---   · Φίλος που πληρώνει: 1 μήνας, όταν περάσουν 14 ημέρες από τότε που τον
---     είδαμε να πληρώνει και αν πληρώνει ακόμη.
+--   · Φίλος που πληρώνει: 1 μήνας, όταν περάσουν 17 ημέρες από τότε που τον
+--     είδαμε να πληρώνει (14 της υπαναχώρησης και 3 για να ολοκληρωθεί μια
+--     επιστροφή που ζητήθηκε την τελευταία μέρα) και αν πληρώνει ακόμη.
 --   · Ο μήνας είναι στο επόμενο πακέτο από αυτό που πληρώνει ο συστήνων.
 --   · Έως 12 μήνες μέσα σε 365 ημέρες· όσοι περισσεύουν πιστώνονται μόλις χωρέσουν.
 --   · Αυτο-σύσταση με το ίδιο πλήρες τηλέφωνο δεν δίνει τίποτα, ακόμη κι όταν
@@ -39,12 +40,16 @@
 --   · Ο φίλος: `my_friend_discount()` λέει στο ταμείο αν δικαιούται την έκπτωση
 --     της πρώτης πληρωμής (app/api/billing/checkout/flow.ts).
 --
--- ΜΕΤΑΒΑΣΗ. Ό,τι γράφτηκε ως σήμερα το είχε ήδη εφαρμόσει η
--- sync_comp_from_referrals, που άθροιζε όλες τις γραμμές ανεξαρτήτως κατάστασης.
--- Γράφεται `granted`, με `granted_at` την ημέρα της εγγραφής, ώστε να μη
--- δοθεί δεύτερη φορά. Το `bonus_properties` ξαναϋπολογίζεται στην πρώτη
--- εκτέλεση από τις θέσεις του τελευταίου μήνα. Στην παραγωγή, στις 10/11/2026,
--- το `referral_rewards` είχε 0 γραμμές (20261110120000).
+-- ΜΕΤΑΒΑΣΗ. Η παλιά sync_comp_from_referrals πίστωνε μήνες ως το
+-- `comp_months_granted` (με ταβάνι 12 για όλη τη ζωή) και θέσεις χωρίς λήξη
+-- ανά γραμμή. Γράφονται `granted`, με `granted_at` την ημέρα της εγγραφής:
+-- όλες οι θέσεις και, ανά χρήστη, οι παλαιότερες γραμμές μηνών που χωρούν στο
+-- `comp_months_granted`. Όσοι μήνες δεν πιστώθηκαν ποτέ (πάνω από το παλιό
+-- ταβάνι, ή γραμμή που δεν πρόλαβε να τη δει η sync) μένουν `pending` και τους
+-- πιστώνει η πρώτη εκτέλεση της νέας συνάρτησης, μέσα στο νέο ταβάνι. Το
+-- `bonus_properties` ξαναϋπολογίζεται από τις θέσεις του τελευταίου μήνα.
+-- Στην παραγωγή, στις 10/11/2026, το `referral_rewards` είχε 0 γραμμές
+-- (20261110120000).
 --
 -- ΔΕΝ ΕΦΑΡΜΟΖΕΤΑΙ ΣΤΗΝ ΠΑΡΑΓΩΓΗ ΑΠΟ ΤΟ PR. Ελέγχθηκε με scripts/db-replay.sh.
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -60,7 +65,21 @@ comment on column public.referrals.paid_seen_at is
 
 update public.referral_rewards
    set status = 'granted', granted_at = coalesce(created_at, now())
- where granted_at is null;
+ where granted_at is null and kind = 'slot';
+
+update public.referral_rewards rr
+   set status = 'granted', granted_at = coalesce(rr.created_at, now())
+  from (
+    select r.id,
+           sum(coalesce(r.months, 0)) over (partition by r.user_id order by r.created_at, r.id) as upto,
+           coalesce(bp.comp_months_granted, 0) as applied
+      from public.referral_rewards r
+      left join public.billing_profiles bp on bp.user_id = r.user_id
+     where r.kind = 'months' and r.granted_at is null
+  ) x
+ where rr.id = x.id and x.upto <= x.applied;
+
+update public.referral_rewards set status = 'pending' where granted_at is null;
 
 do $$
 begin
@@ -76,6 +95,23 @@ end $$;
 
 create index if not exists referral_rewards_user_status_idx
   on public.referral_rewards (user_id, status, kind);
+
+-- ── 1β. Ο κωδικός έκπτωσης του φίλου: ένας ανά λογαριασμό όσο ισχύει ──────
+-- Χωρίς αυτόν, κάθε άνοιγμα του ταμείου έφτιαχνε νέο κωδικό μίας χρήσης στον
+-- έμπορο, που φαίνεται στο ταμείο και δεν είναι δεμένος με τον αγοραστή:
+-- όποιος δικαιούται θα μάζευε κωδικούς για τρίτους. Τώρα ο ίδιος κωδικός
+-- ξαναδίνεται ως τη λήξη του και νέος φτιάχνεται το πολύ μία φορά τη μέρα.
+create table if not exists public.referral_friend_codes (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  code       text not null check (code ~ '^PWF-[0-9A-Z]{16}$'),
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+alter table public.referral_friend_codes enable row level security;
+revoke all on table public.referral_friend_codes from public, anon, authenticated;
+grant all on table public.referral_friend_codes to service_role;
+comment on table public.referral_friend_codes is
+  'Ο εφάπαξ κωδικός έκπτωσης του φίλου (πρόσκληση v2), ένας ανά λογαριασμό όσο ισχύει. Μόνο υπηρεσία· ο χρήστης περνά από τις my_friend_discount_code / keep_friend_discount_code.';
 
 -- ── 2. Βοηθοί ──────────────────────────────────────────────────────────────
 -- Πληρώνει τώρα: ζωντανή συνδρομή στον έμπορο, χωρίς επιστροφή, όχι δοκιμαστής.
@@ -152,7 +188,7 @@ declare
   v_every        int := 3;    -- FRIENDS_PER_BONUS_MONTH
   v_every_months int := 1;    -- BONUS_MONTHS_PER_MILESTONE
   v_paid_months  int := 1;    -- PAID_FRIEND_MONTHS
-  v_hold_days    int := 14;   -- PAID_FRIEND_HOLD_DAYS (WITHDRAWAL_DAYS)
+  v_hold_days    int := 17;   -- PAID_FRIEND_HOLD_DAYS (WITHDRAWAL_DAYS + REFUND_SETTLE_DAYS)
   v_cap          int := 12;   -- REFERRAL_COMP_CAP_MONTHS
   v_window_days  int := 365;  -- REFERRAL_COMP_WINDOW_DAYS
   v_tier   text;
@@ -188,8 +224,9 @@ begin
 
   -- γ. Μήνας κάθε v_every φίλους. Η γραμμή δένεται με τον φίλο που κλείνει την
   --    τριάδα· το πλήθος των ήδη γραμμένων κόβει διπλή τριάδα αν σβηστεί φίλος.
+  -- Ο παλιός στόχος όγκου (indiv_volume) μετρά ως τριάδα που δόθηκε ήδη.
   select count(*)::int into v_have from public.referral_rewards
-   where user_id = p_uid and reason = 'friends_milestone';
+   where user_id = p_uid and reason in ('friends_milestone', 'indiv_volume');
   insert into public.referral_rewards (user_id, referral_id, kind, months, tier, reason, status)
   select p_uid, a.id, 'months', v_every_months, private.referral_month_tier(p_uid), 'friends_milestone', 'pending'
     from (select rf.id, row_number() over (order by rf.activated_at, rf.id) as n
@@ -208,6 +245,9 @@ begin
      and rf.paid_seen_at <= now() - make_interval(days => v_hold_days)
      and private.referral_paying(rf.referred_user_id)
      and not private.referral_same_phone(p_uid, rf.referred_user_id)
+     -- Ο φίλος που έδωσε ήδη τον παλιό μήνα «έγινε Επαγγελματίας» δεν δίνει δεύτερο.
+     and not exists (select 1 from public.referral_rewards x
+                      where x.user_id = p_uid and x.referral_id = rf.id and x.reason = 'per_referral_pro')
   on conflict (user_id, referral_id, reason) where referral_id is not null do nothing;
 
   -- ε. Πίστωση, από την παλιότερη. Ό,τι δεν χωρά στο ταβάνι μένει pending.
@@ -382,6 +422,51 @@ $$;
 revoke all on function public.my_friend_discount() from public, anon;
 grant execute on function public.my_friend_discount() to authenticated, service_role;
 
+-- Ο κωδικός που ισχύει ακόμη για τον καλούντα, ή NULL.
+create or replace function public.my_friend_discount_code()
+ returns text
+ language plpgsql
+ stable
+ security definer
+ set search_path to 'public'
+as $$
+begin
+  if not private.mfa_satisfied() then
+    raise exception 'mfa_required' using errcode = '42501';
+  end if;
+  return (select code from public.referral_friend_codes
+           where user_id = auth.uid() and expires_at > now() + interval '30 minutes');
+end;
+$$;
+revoke all on function public.my_friend_discount_code() from public, anon;
+grant execute on function public.my_friend_discount_code() to authenticated, service_role;
+
+-- Φυλάει τον κωδικό που μόλις έφτιαξε ο έμπορος. Μόνο για όποιον δικαιούται και
+-- όχι αν υπάρχει ήδη κωδικός που ισχύει: νέος το πολύ μία φορά ανά λήξη.
+create or replace function public.keep_friend_discount_code(p_code text, p_expires timestamptz)
+ returns boolean
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $$
+begin
+  if not private.mfa_satisfied() then
+    raise exception 'mfa_required' using errcode = '42501';
+  end if;
+  if auth.uid() is null or p_code !~ '^PWF-[0-9A-Z]{16}$' or p_expires is null
+     or p_expires > now() + interval '2 days' or not public.my_friend_discount() then
+    return false;
+  end if;
+  insert into public.referral_friend_codes (user_id, code, expires_at)
+  values (auth.uid(), p_code, p_expires)
+  on conflict (user_id) do update set code = excluded.code, expires_at = excluded.expires_at, created_at = now()
+   where referral_friend_codes.expires_at <= now() + interval '30 minutes';
+  return found;
+end;
+$$;
+revoke all on function public.keep_friend_discount_code(text, timestamptz) from public, anon;
+grant execute on function public.keep_friend_discount_code(text, timestamptz) to authenticated, service_role;
+
 -- ── 6. Το cron: όλοι, κάθε μέρα ────────────────────────────────────────────
 -- Ο μήνας του φίλου που πληρώνει ωριμάζει 14 ημέρες μετά, ενώ ο συστήνων
 -- μπορεί να μην ανοίξει την εφαρμογή. Και η θέση δώρου μειώνει τα ακίνητα
@@ -402,8 +487,13 @@ begin
       select user_id from public.referral_rewards where status = 'pending'
     ) s
   loop
-    perform private.referral_settle(r.u);
-    n := n + 1;
+    -- Ένας χρήστης που αποτυγχάνει δεν αναιρεί την πίστωση των υπολοίπων.
+    begin
+      perform private.referral_settle(r.u);
+      n := n + 1;
+    exception when others then
+      raise warning 'referral_settle_all: % για %', sqlerrm, r.u;
+    end;
   end loop;
   return n;
 end;

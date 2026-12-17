@@ -90,8 +90,13 @@ export const REFERRAL_ACTIVE_SLOT_CAP = 10;
 export const FRIENDS_PER_BONUS_MONTH = 3;     // κάθε τόσοι φίλοι που ενεργοποιούνται → μήνας δώρο
 export const BONUS_MONTHS_PER_MILESTONE = 1;
 export const PAID_FRIEND_MONTHS = 1;          // κάθε φίλος που πληρώνει → τόσοι μήνες
-/** Ο μήνας για φίλο που πληρώνει περιμένει όσο η προθεσμία υπαναχώρησης. */
-export const PAID_FRIEND_HOLD_DAYS = WITHDRAWAL_DAYS;
+/**
+ * Ο μήνας για φίλο που πληρώνει περιμένει όσο η προθεσμία υπαναχώρησης και
+ * τρεις ημέρες ακόμη: επιστροφή που ζητήθηκε την τελευταία μέρα ολοκληρώνεται
+ * στον έμπορο λίγο αργότερα και ο μήνας δεν πρέπει να έχει δοθεί ως τότε.
+ */
+export const REFUND_SETTLE_DAYS = 3;
+export const PAID_FRIEND_HOLD_DAYS = WITHDRAWAL_DAYS + REFUND_SETTLE_DAYS;
 /** Η έκπτωση του φίλου στην πρώτη του πληρωμή: lib/referral/friendDiscount.ts. */
 export { REFERRAL_FRIEND_DISCOUNT_PCT } from './friendDiscount';
 

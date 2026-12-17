@@ -56,11 +56,12 @@ function fakeMerchant(
 
 async function ask(
   q: { plan?: string; cycle?: string; probe?: boolean },
-  o: { env?: Record<string, string>; profile?: (Partial<CheckoutProfile> & Record<string, unknown>) | null; merchant?: ReturnType<typeof fakeMerchant>; friend?: boolean } = {},
+  o: { env?: Record<string, string>; profile?: (Partial<CheckoutProfile> & Record<string, unknown>) | null; merchant?: ReturnType<typeof fakeMerchant>; friend?: boolean; kept?: string | null } = {},
 ) {
   const m = o.merchant ?? fakeMerchant();
   let profileReads = 0;
   const reports: { route: string; what: string; status?: number }[] = [];
+  const keeps: { code: string; until: string }[] = [];
   const res = await checkoutResponse(
     { plan: q.plan ?? 'owner', cycle: q.cycle ?? 'monthly', probe: !!q.probe },
     {
@@ -71,9 +72,10 @@ async function ask(
       now: () => NOW,
       report: (route, what, f) => { reports.push({ route, what, status: f?.status }); },
       ...(o.friend === undefined ? {} : { friendDiscount: async () => !!o.friend }),
+      friendCode: { get: async () => o.kept ?? null, keep: async (code, until) => { keeps.push({ code, until }); return true; } },
     },
   );
-  return { status: res.status, body: await res.json() as Record<string, unknown>, orders: m.orders, discounts: m.discounts, profileReads, reports };
+  return { status: res.status, body: await res.json() as Record<string, unknown>, orders: m.orders, discounts: m.discounts, keeps, profileReads, reports };
 }
 
 async function main() {
@@ -188,6 +190,12 @@ async function main() {
     ok('φίλος: ζητείται έκπτωση με το ποσοστό της μηχανής', r.discounts.length === 1
       && r.discounts[0].percent === REFERRAL_FRIEND_DISCOUNT_PCT && r.discounts[0].plan === 'agency' && r.discounts[0].cycle === 'annual' && r.discounts[0].buyerId === 'u1');
     ok('φίλος: ο κωδικός φτάνει στο ταμείο', r.status === 200 && r.orders.length === 1 && r.orders[0].discountCode === 'PWF-TEST');
+    ok('φίλος: ο νέος κωδικός φυλάγεται για τα επόμενα ταμεία', r.keeps.length === 1 && r.keeps[0].code === 'PWF-TEST' && r.keeps[0].until === r.discounts[0].expiresAt);
+  }
+  {
+    // Ο ΙΔΙΟΣ ΚΩΔΙΚΟΣ ΩΣ ΤΗ ΛΗΞΗ ΤΟΥ: κάθε άνοιγμα του ταμείου δεν φτιάχνει νέο.
+    const r = await ask({}, { friend: true, kept: 'PWF-KEPT' });
+    ok('φίλος με κωδικό σε ισχύ: κανένας νέος στον έμπορο', r.discounts.length === 0 && r.keeps.length === 0 && r.orders[0].discountCode === 'PWF-KEPT');
   }
   {
     const r = await ask({}, { friend: false });

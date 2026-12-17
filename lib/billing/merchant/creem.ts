@@ -399,7 +399,6 @@ export const creemPort: MerchantPort = {
     const productId = productFor(env, req.plan, req.cycle);
     if (!productId) return { code: null, error: `κανένα προϊόν για «${req.plan}:${req.cycle}»` };
     const code = `PWF-${randomBytes(10).toString('hex').toUpperCase().slice(0, 16)}`;
-    const now = req.now ?? Date.now();
     const { data, error } = await call(env, 'POST', '/v1/discounts', {
       name: `Πρόσκληση φίλου ${req.buyerId}`,
       code,
@@ -407,7 +406,7 @@ export const creemPort: MerchantPort = {
       percentage: req.percent,
       duration: 'once',
       applies_to_products: [productId],
-      expiry_date: new Date(now + 86_400_000).toISOString(),
+      expiry_date: req.expiresAt,
       max_redemptions: 1,
     }, fetcher);
     if (error) return { code: null, error };

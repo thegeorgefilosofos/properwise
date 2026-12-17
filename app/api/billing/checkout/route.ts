@@ -44,6 +44,16 @@ export async function GET(request: NextRequest) {
         const { data, error } = await supabase.rpc('my_friend_discount');
         return !error && data === true;
       },
+      friendCode: {
+        get: async () => {
+          const { data, error } = await supabase.rpc('my_friend_discount_code');
+          return !error && typeof data === 'string' ? data : null;
+        },
+        keep: async (code, expiresAt) => {
+          const { data, error } = await supabase.rpc('keep_friend_discount_code', { p_code: code, p_expires: expiresAt });
+          return !error && data === true;
+        },
+      },
     },
   );
 }

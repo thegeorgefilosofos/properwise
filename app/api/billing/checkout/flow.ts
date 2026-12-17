@@ -75,7 +75,16 @@ export interface CheckoutDeps {
    * καμία έκπτωση.
    */
   friendDiscount?: () => Promise<boolean>;
+  /**
+   * Ο κωδικός έκπτωσης που ισχύει ακόμη για τον αγοραστή και η φύλαξη του νέου
+   * (`my_friend_discount_code`, `keep_friend_discount_code`). Χωρίς αυτό, κάθε
+   * άνοιγμα του ταμείου θα έφτιαχνε νέο κωδικό στον έμπορο.
+   */
+  friendCode?: { get: () => Promise<string | null>; keep: (code: string, expiresAt: string) => Promise<boolean> };
 }
+
+/** Πόσο ζει ο κωδικός έκπτωσης του φίλου: τον ίδιο τον ξαναπαίρνει ως τότε. */
+export const FRIEND_CODE_HOURS = 24;
 
 export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Promise<NextResponse> {
   const { env, mor } = deps;
@@ -163,13 +172,19 @@ export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Pr
   // ήταν η υπόσχεση που δεν τηρήθηκε. Ο χρήστης ξαναδοκιμάζει.
   let discountCode: string | undefined;
   if (deps.friendDiscount && mor.oneTimeDiscount && await deps.friendDiscount()) {
-    const d = await mor.oneTimeDiscount({ plan: plan as PlanId, cycle: cycle as BillingCycle, percent: REFERRAL_FRIEND_DISCOUNT_PCT, buyerId: deps.user.id, now }, env);
-    if (!d.code) {
-      console.info(`[${mor.id}] η έκπτωση του φίλου δεν φτιάχτηκε:`, d.error);
-      deps.report?.('api/billing/checkout', `${mor.id} friend discount not created`, { status: 502 });
-      return NextResponse.json({ error: en ? EN.checkoutFailed : 'Το ταμείο δεν άνοιξε.' }, { status: 502 });
+    const kept = deps.friendCode ? await deps.friendCode.get() : null;
+    if (kept) discountCode = kept;
+    else {
+      const expiresAt = new Date(now + FRIEND_CODE_HOURS * 3_600_000).toISOString();
+      const d = await mor.oneTimeDiscount({ plan: plan as PlanId, cycle: cycle as BillingCycle, percent: REFERRAL_FRIEND_DISCOUNT_PCT, buyerId: deps.user.id, expiresAt }, env);
+      if (!d.code) {
+        console.info(`[${mor.id}] η έκπτωση του φίλου δεν φτιάχτηκε:`, d.error);
+        deps.report?.('api/billing/checkout', `${mor.id} friend discount not created`, { status: 502 });
+        return NextResponse.json({ error: en ? EN.checkoutFailed : 'Το ταμείο δεν άνοιξε.' }, { status: 502 });
+      }
+      discountCode = d.code;
+      await deps.friendCode?.keep(d.code, expiresAt);
     }
-    discountCode = d.code;
   }
 
   // Η ΑΠΟΦΑΣΗ ΔΕΝ ΞΕΡΕΙ ΤΙ ΕΙΝΑΙ ΠΑΡΑΛΛΑΓΗ. Ζητά «Ιδιοκτήτης+, ετήσια» και

@@ -15,7 +15,7 @@ import { UserPlus } from 'lucide-react';
 import { navLabel } from '@/lib/nav/labels';
 import {
   referralCode, referralLink, progress, friendsProgress, rewardMonthTier, grantedGiftMonths,
-  REFERRER_SLOT_MONTHS, FRIENDS_PER_BONUS_MONTH, BONUS_MONTHS_PER_MILESTONE, PAID_FRIEND_MONTHS,
+  REFERRER_SLOT_MONTHS, FRIENDS_PER_BONUS_MONTH, BONUS_MONTHS_PER_MILESTONE, PAID_FRIEND_MONTHS, PAID_FRIEND_HOLD_DAYS,
   REWARDS_MERGE_LINE, REFERRAL_COMP_CAP_MONTHS, REFERRAL_COMP_WINDOW_DAYS, PRO_PAID_TIER,
   PRO_PAID_TARGET, PRO_PAID_BONUS_MONTHS, PARTNER_WELCOME_MONTHS, partnerWelcomeTier,
   STREAK_TARGET_MONTHS, PARTNER_MONTHLY_FREE_MONTHS,
@@ -482,7 +482,9 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
   // ζωντανή συνδρομή· εδώ το πακέτο του προφίλ, για να το ονομάσει η οθόνη.
   const monthTier = rewardMonthTier(referrerPaying ? plan : null);
   // «2 από 3 για τον επόμενο μήνα»: από τους φίλους που ενεργοποιήθηκαν.
-  const fp = friendsProgress(stats?.activated ?? 0);
+  // Μετρά τις θέσεις που έγραψε η βάση: εκείνη εξαιρεί την αυτο-σύσταση με το
+  // ίδιο τηλέφωνο, οπότε η μπάρα γεμίζει μόνο όταν γεμίζει και η τριάδα.
+  const fp = friendsProgress(rewards.filter(r => r.reason === 'per_referral').length);
   // Οι μήνες δώρου που πιστώθηκαν ήδη, για τη μετρική της κορυφής.
   const giftMonths = grantedGiftMonths(rewards);
   // ═══ ΤΡΙΑ ΒΗΜΑΤΑ, ΤΡΕΙΣ ΙΣΕΣ ΓΡΑΜΜΕΣ ══════════════════════════════════════
@@ -716,7 +718,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
               γίνεται πληρωμή, άρα ούτε έκπτωση: ο τίτλος μένει η δοκιμή. */}
           <div style={{ ...TT.displaySm, marginBottom: 6 }}>{friendShort ?? (RW ? fillWords(RW.friendTrial, { n: TRIAL_DAYS }) : <span lang={RF ? 'el' : undefined}>{TRIAL_DAYS} ημέρες δοκιμή</span>)}</div>
           <div lang={RF && !RW ? 'el' : undefined} style={{ ...TT.bodySm, lineHeight: 1.55 }}>{friendShort
-            ? (RW ? fillWords(RW.friendTrialToo, { n: TRIAL_DAYS }) : `Και δοκιμή ${TRIAL_DAYS} ημερών, όπως κάθε νέος λογαριασμός.`)
+            ? (RW ? fillWords(RW.friendTrialToo, { n: TRIAL_DAYS }) : `Και δοκιμή ${TRIAL_DAYS} ημερών.`)
             : (RW ? fillWords(RW.friendPlan, { plan: nm(TRIAL_PLAN) }) : `με τις δυνατότητες του ${planQ(TRIAL_PLAN)}, όπως κάθε νέος λογαριασμός.`)}</div>
         </div>
         <div className="ref-lift" style={{ ...card, padding: PAD }}>
@@ -729,7 +731,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
             {[
               RW ? fillWords(RW.youSlotText, { months: moAccEn(REFERRER_SLOT_MONTHS), activates: activatesEn }) : `για ${moAcc(REFERRER_SLOT_MONTHS)}, για κάθε φίλο που ${ACTIVATES}`,
               RW ? fillWords(RW.youEveryLine, { months: moNomEn(BONUS_MONTHS_PER_MILESTONE), plan: nm(monthTier), n: FRIENDS_PER_BONUS_MONTH }) : `${moNom(BONUS_MONTHS_PER_MILESTONE)} ${planQ(monthTier)} κάθε ${FRIENDS_PER_BONUS_MONTH} φίλους`,
-              RW ? fillWords(RW.youPaidLine, { months: moNomEn(PAID_FRIEND_MONTHS), plan: nm(monthTier) }) : `${moNom(PAID_FRIEND_MONTHS)} ${planQ(monthTier)} για κάθε φίλο που γίνεται συνδρομητής`,
+              RW ? fillWords(RW.youPaidLine, { months: moNomEn(PAID_FRIEND_MONTHS), plan: nm(monthTier), days: PAID_FRIEND_HOLD_DAYS }) : `${moNom(PAID_FRIEND_MONTHS)} ${planQ(monthTier)} για κάθε φίλο συνδρομητή, μετά από ${PAID_FRIEND_HOLD_DAYS} ημέρες`,
             ].map((t, i) => (
               <li key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                 <span style={{ color: 'var(--text-tertiary)', flexShrink: 0, marginTop: 4 }}><Ic d="M20 6 9 17l-5-5" s={14} /></span>{t}
