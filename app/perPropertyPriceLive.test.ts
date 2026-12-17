@@ -15,8 +15,8 @@ process.env.CREEM_USAGE_LIVE = '1';
 
 let passed = 0, failed = 0;
 const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed++; console.error('  ✗ ' + name); } };
-const text = (html: string) => html.replace(/­/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;| /g, ' ').replace(/ /g, ' ').replace(/\s+/g, ' ');
-const flat = (s: string) => s.replace(/[  ]/g, ' ');
+const text = (html: string) => html.replace(/­/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ');
+const flat = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
 
 async function main() {
   const { createElement } = await import('react');

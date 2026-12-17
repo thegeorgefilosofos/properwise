@@ -105,7 +105,7 @@ async function main() {
     ok('Ρυθμίσεις: «Ιδιοκτήτης+» έως το όριο', el.includes(`Έως ${PLANS.owner.propertyCap} ακίνητα`));
     // Με το πλήθος του χρήστη και κλειστό διακόπτη: η βάση, όχι σύνολο.
     const four = text(renderToStaticMarkup(createElement(PlanComparison, { profileType: 'individual', currentPlan: 'free', propertyCount: 4 })));
-    ok('Ρυθμίσεις με 4 ακίνητα, κλειστός: η βάση', four.includes(fmtFor('el').fe(pricing.shownPrice('owner', 'annual', 4)!.perMonth).replace(/ /g, ' ')) && pricing.shownPrice('owner', 'annual', 4)!.annual === PLANS.owner.priceAnnual);
+    ok('Ρυθμίσεις με 4 ακίνητα, κλειστός: η βάση', four.includes(fmtFor('el').fe(pricing.shownPrice('owner', 'annual', 4)!.perMonth).replace(/[\u00a0\u202f]/g, ' ')) && pricing.shownPrice('owner', 'annual', 4)!.annual === PLANS.owner.priceAnnual);
     ok('Ρυθμίσεις με 4 ακίνητα, κλειστός: κανένα «για 4 ακίνητα»', !four.includes('για 4 ακίνητα'));
   }
 
