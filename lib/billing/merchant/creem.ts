@@ -39,7 +39,7 @@ import { isMorStatus } from '../subscription';
 import type {
   BillingEnv, MerchantPort, CheckoutOrder, ChangeOrder,
   CheckoutResult, PortalResult, ChangeResult, ReadEvent, SubscriptionState,
-  Revocation, ConfigDiagnosis, UsageEvent, UsageResult,
+  Revocation, ConfigDiagnosis, UsageEvent, UsageResult, UsageProbe,
 } from './port';
 import { PLANS, SOLD_PAID_PLANS, REPRICED_BY_A4, BILLING_CYCLES, type PlanId, type BillingCycle } from '../plans';
 import { CREEM_LOGO } from './creemLogo';
@@ -256,6 +256,47 @@ const when = (v: unknown): string | null => {
   return s && Number.isFinite(Date.parse(s)) ? new Date(Date.parse(s)).toISOString() : null;
 };
 
+// ── Ο ΕΛΕΓΧΟΣ ΤΟΥ ΜΕΤΡΗΤΗ ─────────────────────────────────────────────
+// ΠΗΓΗ: docs.creem.io, «Usage-Based Billing»: τα endpoints χρήσης θέλουν κλειδί
+// με δικαίωμα `events:write`. Ενα κλειδί χωρίς αυτό θα άφηνε τα έξτρα ακίνητα
+// αχρέωτα σιωπηλά, ενώ οι σελίδες λένε ότι χρεώνονται. Η προεπισκόπηση
+// (POST /v1/events/preview) «nothing was stored»: απαντά αν το κλειδί γράφει
+// και ποιοι μετρητές θα μετρούσαν το γεγονός, χωρίς να χρεώσει τίποτα.
+/** Ελέγχει κλειδί και μετρητή με την προεπισκόπηση του παρόχου. Δεν πετά, δεν αποθηκεύει. */
+export async function probeUsage(
+  env: BillingEnv, eventName: string, customerId: string | null, fetcher: typeof fetch = fetch,
+): Promise<UsageProbe> {
+  const apiKey = key(env);
+  if (!apiKey) return { verdict: 'error', meters: 0, detail: `Λείπει η μεταβλητή: ${CREEM_KEY_ENV}.` };
+  const who = customerId ? { customer_id: customerId } : { external_customer_id: 'properwise-diagnostic' };
+  let res: Response;
+  try {
+    res = await fetcher(`${base(env)}/v1/events/preview`, {
+      method: 'POST',
+      headers: { 'x-api-key': apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ events: [{ name: eventName, ...who, event_id: 'properwise-diagnostic', properties: { properties: 1 } }] }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (e) {
+    return { verdict: 'error', meters: 0, detail: e instanceof Error ? e.message : 'σφάλμα δικτύου' };
+  }
+  if (res.status === 401 || res.status === 403) {
+    return { verdict: 'unauthorized', meters: 0, detail: `${res.status}: το κλειδί δεν έχει το δικαίωμα events:write` };
+  }
+  let data: { events?: { valid?: boolean; matched_meters?: unknown[]; warnings?: { code?: unknown }[]; error?: { code?: unknown } | null }[] } | null = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok || !data) return { verdict: 'error', meters: 0, detail: `απάντηση ${res.status}` };
+  const ev = data.events?.[0];
+  if (!ev) return { verdict: 'error', meters: 0, detail: 'η προεπισκόπηση δεν επέστρεψε γεγονός' };
+  if (ev.valid === false) {
+    return { verdict: 'customer-unknown', meters: 0, detail: `το κλειδί γράφει· ο μετρητής δεν ελέγχθηκε (${String(ev.error?.code ?? 'άκυρο γεγονός')})` };
+  }
+  const meters = Array.isArray(ev.matched_meters) ? ev.matched_meters.length : 0;
+  const warnings = (ev.warnings ?? []).map(w => String(w?.code ?? '')).filter(Boolean);
+  if (!meters) return { verdict: 'no-meter', meters: 0, detail: warnings.join(', ') || 'κανένας μετρητής δεν μετρά το γεγονός' };
+  return { verdict: 'ok', meters, detail: warnings.join(', ') };
+}
+
 export const creemPort: MerchantPort = {
   id: 'creem',
   name: MERCHANT_NAMES.creem,
@@ -406,6 +447,8 @@ export const creemPort: MerchantPort = {
   // ελέγχει ολόκληρο το πακέτο πριν γράψει: 202 σημαίνει όλα, 422 κανένα.
   //
   // ΠΑΝΩ ΑΠΟ 100 ΔΕΝ ΦΕΥΓΕΙ. Το όριο είναι του παρόχου· ο καλών μοιράζει.
+  probeUsage: (env, eventName, customerId, fetcher) => probeUsage(env, eventName, customerId, fetcher),
+
   async reportUsage(events: readonly UsageEvent[], env, fetcher): Promise<UsageResult> {
     if (!events.length) return { accepted: 0, warnings: [], error: '' };
     if (events.length > 100) return { accepted: 0, warnings: [], error: `έως 100 γεγονότα ανά κλήση, όχι ${events.length}` };

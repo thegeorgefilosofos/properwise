@@ -101,6 +101,14 @@ export interface UsageEvent {
 }
 
 /** Τι απάντησε ο έμπορος σε ένα πακέτο γεγονότων χρήσης. */
+/** Η απάντηση του ελέγχου του μετρητή (διαγνωστικά διαχειριστή). */
+export interface UsageProbe {
+  verdict: 'ok' | 'no-meter' | 'customer-unknown' | 'unauthorized' | 'error';
+  /** Πόσοι ενεργοί μετρητές θα μετρούσαν το γεγονός. */
+  meters: number;
+  detail: string;
+}
+
 export interface UsageResult {
   /** Πόσα δέχτηκε. Μηδέν σε σφάλμα: ο έμπορος δέχεται όλα ή κανένα. */
   accepted: number;
@@ -260,6 +268,8 @@ export interface MerchantPort {
    * επιτρέπεται να σταματήσει την ενέργεια του χρήστη που την προκάλεσε.
    */
   reportUsage(events: readonly UsageEvent[], env: BillingEnv, fetcher?: typeof fetch): Promise<UsageResult>;
+  /** Ελέγχει κλειδί και μετρητή χωρίς να αποθηκεύσει τίποτα (προαιρετικό: όποιος πάροχος δεν το έχει, δεν ελέγχεται). */
+  probeUsage?(env: BillingEnv, eventName: string, customerId: string | null, fetcher?: typeof fetch): Promise<UsageProbe>;
   /** Χρειάζεται ακύρωση μια συνδρομή σε αυτή την κατάσταση; */
   needsCancelling(status: string | null): boolean;
   /**

@@ -1,7 +1,8 @@
 // npx tsx lib/legal/policyNotice.test.ts
 import { readFileSync } from 'node:fs'
-import { policyNoticeDue, policyNoticeCopy, sawLegalReview, sawBulkImport, sawBackups, sawKeepCopy, sawTrialTerms, sawAccuracy, ACCURACY_VERSION, BANK_RENT_VERSION, PRICING_NOA_VERSION, LEGAL_REVIEW_VERSION, BULK_VERSION, BACKUP_VERSION, KEEP_COPY_VERSION, TRIAL_TERMS_VERSION, firmNoticeDue, FIRM_NOTICE_VERSION, FIRM_NOTICE_BODY, FIRM_NOTICE_TITLE, FIRM_NOTICE_HREF, FIRM_NOTICE_POLICIES } from './policyNotice'
+import { policyNoticeDue, policyNoticeCopy, sawLegalReview, sawBulkImport, sawBackups, sawKeepCopy, sawTrialTerms, sawAccuracy, ACCURACY_VERSION, BANK_RENT_VERSION, PRICING_NOA_VERSION, PER_PROPERTY_VERSION, POLICY_NOTICE_LEDE, LEGAL_REVIEW_VERSION, BULK_VERSION, BACKUP_VERSION, KEEP_COPY_VERSION, TRIAL_TERMS_VERSION, firmNoticeDue, FIRM_NOTICE_VERSION, FIRM_NOTICE_BODY, FIRM_NOTICE_TITLE, FIRM_NOTICE_HREF, FIRM_NOTICE_POLICIES } from './policyNotice'
 import { POLICY_VERSION, POLICY_DATE, versionSeq } from './identity'
+import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing'
 import { athensToday } from '@/lib/core/time'
 import { MERCHANT_NAMES } from './merchant'
 
@@ -52,20 +53,35 @@ const bankRent = (c: { summary: string }) => c.summary.includes('κίνηση τ
 const pricingNoa = (c: { summary: string }) => c.summary.includes('λίγες ερωτήσεις τον μήνα στη Νόα') && c.summary.includes('χαμηλότερο μηνιαίο όριο') && c.summary.includes('χωρίς χρέωση ανά επιπλέον ακίνητο') && c.summary.includes('καταγγείλεις χωρίς χρέωση') && c.summary.includes('στέλνονται κι αυτές στον πάροχο AI')
 const trialTerms = (c: { summary: string }) => c.summary.includes('Οι Όροι λένε πλέον ότι η δοκιμή έχει δικό της όριο') && c.summary.includes('κοινό μηνιαίο απόθεμα') && c.summary.includes('έχουν τα όρια του πακέτου τους') && c.summary.includes('πότε αλλάζεις πακέτο')
 // Η ΕΚΔΟΣΗ: νέα, μετά την 2026-11-12 που ήδη είναι στην παραγωγή, χωρίς μελλοντική ημερομηνία.
-ok('η έκδοση είναι η 2026-12-14, χωρίς αύξον', POLICY_VERSION === '2026-12-14' && POLICY_VERSION === PRICING_NOA_VERSION && PRICING_NOA_VERSION > BANK_RENT_VERSION && POLICY_DATE === '2026-12-14' && versionSeq(POLICY_VERSION) === '' && versionSeq(TRIAL_TERMS_VERSION) === '2')
+ok('η έκδοση είναι η 2026-12-17, χωρίς αύξον', POLICY_VERSION === '2026-12-17' && POLICY_VERSION === PER_PROPERTY_VERSION && PER_PROPERTY_VERSION > PRICING_NOA_VERSION && PRICING_NOA_VERSION > BANK_RENT_VERSION && POLICY_DATE === '2026-12-17' && versionSeq(POLICY_VERSION) === '' && versionSeq(TRIAL_TERMS_VERSION) === '2')
 ok('ως κείμενο: μετά την 2026-11-30 και την 2026-11-12.2', POLICY_VERSION > ACCURACY_VERSION && ACCURACY_VERSION > TRIAL_TERMS_VERSION && TRIAL_TERMS_VERSION > KEEP_COPY_VERSION)
 ok('η ημερομηνία της έκδοσης δεν είναι μελλοντική', POLICY_DATE <= athensToday())
 // ── Η 2026-12-14 (PR #772): Όροι ΚΑΙ Πολιτική, μειώνει όριο και το λέει ──
 {
   const sawBank = policyNoticeCopy({ policy_notice_seen: '2026-12-10' }, null)
   ok('όλοι μαθαίνουν την αλλαγή ορίων και τιμής της 2026-12-14', [sawBank, ...everyone].every(pricingNoa))
-  ok('η 2026-12-14 έρχεται τελευταία', [sawBank, ...everyone].every(c => c.summary.endsWith('όπως όλων των πακέτων.')))
+  ok('η 2026-12-14 έρχεται πριν από την 2026-12-17, που κλείνει', [sawBank, ...everyone].every(c => c.summary.indexOf('όπως όλων των πακέτων.') < c.summary.indexOf('Με τη νεότερη ενημέρωση, οι Όροι λένε πλέον ότι') && c.summary.endsWith(policyNoticeCopy({ policy_notice_seen: PRICING_NOA_VERSION }, null).summary.slice('Οι Όροι λένε πλέον ότι'.length))))
   ok('είδε την 2026-12-10: ΜΟΝΟ η 2026-12-14, με σύνδεσμο στους Όρους', sawBank.summary.startsWith('Οι Όροι λένε πλέον ότι') && !bankRent(sawBank) && sawBank.href === '/terms' && sawBank.headline.includes('Όρους') && sawBank.headline.includes('Πολιτική απορρήτου'))
   ok('εγγράφηκε με την 2026-12-10: μόνο η 2026-12-14', policyNoticeCopy({ consent_policy_version: '2026-12-10' }, null).summary === sawBank.summary && policyNoticeCopy({}, BANK_RENT_VERSION).summary === sawBank.summary)
   ok('όλοι πάνε στους Όρους', [sawBank, ...everyone].every(c => c.href === '/terms'))
   ok('η περίληψη της 2026-12-14 δεν έχει ψηφία', !/\d/.test(sawBank.summary))
   ok('η γραμμή δεν λέει πια ότι τα πακέτα δεν αλλάζουν', !/πακέτα δεν αλλάζουν/.test(readFileSync('lib/legal/policyNotice.ts', 'utf8').split('export const POLICY_NOTICE_LEDE')[1].split('\n')[0]))
   ok('η κάρτα των γραφείων ζει και στην 2026-12-14', FIRM_NOTICE_POLICIES.includes(PRICING_NOA_VERSION))
+}
+// ── Η 2026-12-17 (PR #822): μόνο οι Όροι, χρέωση ανά επιπλέον ακίνητο ──
+{
+  const sawNoa = policyNoticeCopy({ policy_notice_seen: PRICING_NOA_VERSION }, null)
+  ok('είδε την 2026-12-14: ΜΟΝΟ η 2026-12-17, με σύνδεσμο στους Όρους', sawNoa.summary.startsWith('Οι Όροι λένε πλέον ότι') && !pricingNoa(sawNoa) && !bankRent(sawNoa) && sawNoa.href === '/terms' && sawNoa.headline === 'Ενημερώσαμε τους Όρους.' && sawNoa.short.includes('Όροι') && !sawNoa.short.includes('Απόρρητο'))
+  ok('εγγράφηκε με την 2026-12-14: το ίδιο', policyNoticeCopy({ consent_policy_version: '2026-12-14' }, null).summary === sawNoa.summary && policyNoticeCopy({}, PRICING_NOA_VERSION).summary === sawNoa.summary)
+  ok('η περίληψη της 2026-12-17 δεν έχει ψηφία', !/\d/.test(sawNoa.summary))
+  ok('η κάρτα των γραφείων ζει και στην 2026-12-17', FIRM_NOTICE_POLICIES.includes(PER_PROPERTY_VERSION))
+  if (PER_PROPERTY_BILLING_LIVE) {
+    ok('ανοιχτός διακόπτης: λέει ότι τα επιπλέον ακίνητα χρεώνονται στην ανανέωση', sawNoa.summary.includes('χρεώνονται στην επόμενη ανανέωση') && sawNoa.summary.includes('Η βασική τιμή δεν αλλάζει') && sawNoa.summary.includes('καταγγείλεις τη συνδρομή χωρίς χρέωση'))
+    ok('ανοιχτός διακόπτης: η γραμμή δεν λέει «καμία τιμή δεν αυξάνεται»', POLICY_NOTICE_LEDE === 'Οι βασικές τιμές δεν αλλάζουν.')
+  } else {
+    ok('κλειστός διακόπτης: καμία χρέωση ανά ακίνητο', sawNoa.summary.includes('χωρίς χρέωση ανά επιπλέον ακίνητο') && !sawNoa.summary.includes('χρεώνονται'))
+    ok('κλειστός διακόπτης: καμία τιμή δεν αυξάνεται', POLICY_NOTICE_LEDE === 'Καμία τιμή δεν αυξάνεται.')
+  }
 }
 // ── Η 2026-11-30: μόνο η Πολιτική απορρήτου, ειδοποίηση μία φορά (όπως το #521) ──
 ok('όλοι μαθαίνουν τις διορθώσεις ακρίβειας της 2026-11-30', every.every(accuracy))
@@ -79,7 +95,8 @@ ok('είδε την 2026-11-30 σε αυτή τη συσκευή: το ίδιο'
 ok('εγγράφηκε με την 2026-11-30: μόνο η 2026-12-10', sawAccuracy({ consent_policy_version: '2026-11-30' }, null) && !sawAccuracy({ consent_policy_version: '2026-11-12.2' }, null)
   && policyNoticeCopy({ consent_policy_version: '2026-11-30' }, null).summary === sawAcc.summary)
 ok('όποιος έκλεισε την ειδοποίηση της 2026-11-30 τη βλέπει ξανά, μία φορά', policyNoticeDue({ policy_notice_seen: '2026-11-30' }, '2026-11-30') && !policyNoticeDue({ policy_notice_seen: POLICY_VERSION }, null))
-ok('όποιος εγγράφεται με την 2026-12-14 δεν τη βλέπει', !policyNoticeDue({ consent_policy_version: '2026-12-14' }, null))
+ok('όποιος εγγράφεται με την 2026-12-17 δεν τη βλέπει', !policyNoticeDue({ consent_policy_version: '2026-12-17' }, null))
+ok('όποιος εγγράφηκε με την 2026-12-14 βλέπει την 2026-12-17', policyNoticeDue({ consent_policy_version: '2026-12-14' }, null))
 ok('όποιος εγγράφηκε με την 2026-12-10 βλέπει την 2026-12-14', policyNoticeDue({ consent_policy_version: '2026-12-10' }, null))
 ok('είδε την 2026-11-12.2: η 2026-11-30, η 2026-12-10 και η 2026-12-14, με σύνδεσμο στους Όρους', sawTrial.summary.startsWith('Η Πολιτική απορρήτου λέει πλέον ότι τη μετατροπή της φωνής') && bankRent(sawTrial) && pricingNoa(sawTrial) && !trialTerms(sawTrial) && !keepCopy(sawTrial)
   && sawTrial.href === '/terms' && sawTrial.headline === 'Ενημερώσαμε τους Όρους και την Πολιτική απορρήτου.')
