@@ -244,7 +244,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Τα όρια του Σπίτι μου Ι και ΙΙ δίπλα σε ό,τι έχει ανακοινωθεί για το ΙΙΙ '
         + 'χωρίς ακόμη ΦΕΚ και τι γίνεται μέχρι να βγει η ΚΥΑ.',
     published: '2026-10-19',
-    updated: '2026-12-10',
+    updated: '2026-12-17',
     tools: ['/ypologismos-stegastikou-daneiou', '/exoda-agoras-akinitou'],
     topic: 'agora',
     rules: ['loan-program-income-limits', 'spiti-mou-3'],

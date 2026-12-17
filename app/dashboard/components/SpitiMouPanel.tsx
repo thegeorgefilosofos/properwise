@@ -1,8 +1,8 @@
 'use client'
 import { useState } from 'react'
 import {
-  SPITI_MOU, spitiMouEligibility, spitiMouPayment, spitiMouIncomeLimit, spitiMouStatus, spitiMouClosedLine,
-  annuityMonthly, rankLoans, type UserLoanNeeds, type BankInput,
+  SPITI_MOU, SPITI_MOU_3, spitiMouEligibility, spitiMouPayment, spitiMouIncomeLimit, spitiMouStatus, spitiMouClosedLine,
+  spitiMou3Line, spitiMou3ReportedLines, spitiMou3InterestLine, annuityMonthly, rankLoans, type UserLoanNeeds, type BankInput,
 } from '@/lib/loans/recommend'
 import { T } from '@/components/tokens'
 import { Bar, LinkBtn, fixedCols, fd } from '@/components/Theme'
@@ -14,6 +14,8 @@ import { feWhole, fpRate } from '@/lib/core/format'
 // δόση και εξοικονόμηση έναντι κανονικού δανείου, τα κριτήρια ένα-ένα (ναι/όχι),
 // τις συμμετέχουσες τράπεζες και την αντίστροφη μέτρηση ως τη λήξη συμβολαίων.
 const FONT = "'Inter',sans-serif"
+/** Ο οδηγός του ΙΙΙ: η μία ενέργεια της κάρτας όσο το ΙΙ είναι κλειστό. */
+const SPITI_3_GUIDE = '/odigos/spiti-mou-3-ti-allazei'
 
 type Crit = { label: string; status: 'pass' | 'fail' | 'unknown'; detail: string }
 
@@ -95,9 +97,31 @@ export default function SpitiMouPanel({
   // δάνειο χωρίς τόκο, «Δόση με Σπίτι μου ΙΙ» και «Εξοικονόμηση τον μήνα»: το
   // σήμα έλεγε ένα πράγμα και τα τρία μεγαλύτερα νούμερα της κάρτας το αντίθετο.
   // Όσο δεν δέχεται αιτήσεις, δεν δείχνεται κανένα όφελος.
+  //
+  // ΚΑΙ ΤΟ ΙΙΙ ΑΠΟ ΚΑΤΩ (16/12/2026). Η μία γραμμή «έληξε» άφηνε τον χρήστη χωρίς
+  // επόμενο βήμα, ενώ οι τράπεζες δέχονταν ήδη εκδήλωση ενδιαφέροντος για το ΙΙΙ.
+  // Η κάρτα λέει μόνο ό,τι λέει ο οδηγός, από τις ίδιες συναρτήσεις, με σήμα
+  // «ανακοίνωση, όχι ΦΕΚ» και μία ενέργεια. Καμία δόση: χωρίς ΚΥΑ δεν υπάρχει
+  // ποσοστό ή επιτόκιο να μπει σε υπολογισμό.
   if (closedLine) {
     return (
-      <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.55, fontFamily: FONT, fontWeight: 500 }}>{closedLine}</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontFamily: FONT }}>
+        <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.55, fontWeight: 500, textWrap: 'pretty' }}>{closedLine}</p>
+        <section aria-labelledby="spiti3-card-title" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10, boxShadow: 'var(--elev-1)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <p id="spiti3-card-title" style={{ fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em', margin: 0 }}>{SPITI_MOU_3.name}</p>
+            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '2px 8px', borderRadius: T.radius.chip, color: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)' }}>ανακοίνωση, όχι ΦΕΚ</span>
+          </div>
+          <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0, textWrap: 'pretty' }}>{spitiMou3Line()}</p>
+          <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+            {spitiMou3ReportedLines().map(l => <li key={l} style={{ textWrap: 'pretty' }}>{l}</li>)}
+          </ul>
+          <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-primary)', lineHeight: 1.55, margin: 0, paddingTop: 10, borderTop: '1px solid var(--border-subtle)', textWrap: 'pretty' }}>{spitiMou3InterestLine()}</p>
+          <a href={SPITI_3_GUIDE} style={{ alignSelf: 'flex-start', fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>
+            Τι ίσχυε και τι αλλάζει στο {SPITI_MOU_3.name}
+          </a>
+        </section>
+      </div>
     )
   }
 

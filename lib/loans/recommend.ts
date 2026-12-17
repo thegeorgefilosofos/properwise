@@ -276,12 +276,15 @@ export const SPITI_MOU_3 = {
   /** Ανώτατη ηλικία, από 50 στο ΙΙ: «Αυξάνοντας το ανώτατο όριο ηλικίας από 50 στα 55 έτη» (ανακοίνωση ΕΑΤ, hdb.gr, 10/09/2026). */
   ageMax: 55,
   channel: 'Ελληνική Αναπτυξιακή Τράπεζα',
+  /** Η γενική, για «της …»: η πρόταση έγραφε «της Ελληνική Αναπτυξιακή Τράπεζα» (16/12/2026). */
+  channelGen: 'Ελληνικής Αναπτυξιακής Τράπεζας',
   sources: {
     announcement: 'https://www.primeminister.gr/2026/09/06/39186',
     pressConference: 'https://www.primeminister.gr/2026/09/07/39190',
     hdb: 'https://hdb.gr/dynamiki-parousia-tis-ellinikis-anaptyxiakis-trapezas-stin-90i-deth-chrimatodotisi-ependyseis-kai-nea-ergaleia-gia-tin-pragmatiki-oikonomia/',
     measures: 'https://www.government.gov.gr/exidikefsi-ton-ikonomikon-metron-pou-anakinose-prothipourgos-stin-90i-deth/',
   },
+  /** Ίδιο με το checkedAt της εγγραφής `spiti-mou-3` του lib/legal/validity.ts (το κρατά η δοκιμή της): το αλλάζει ο άνθρωπος που ξαναδιαβάζει τις πηγές. */
   checkedAt: '2026-10-18',
 } as const
 
@@ -289,7 +292,7 @@ export const SPITI_MOU_3 = {
 export function spitiMou3Line(): string {
   const d = programDateLabel(SPITI_MOU_3.announcedOn)
   return `Ανακοινώθηκε στη ΔΕΘ (${d}). Δεν έχει βγει ακόμη ΚΥΑ με τους όρους `
-    + `και δεν γίνονται αιτήσεις. Κατά την ανακοίνωση της ${SPITI_MOU_3.channel}, όχι ακόμη ΦΕΚ, ξεκινά στις ${SPITI_MOU_3.startLabel}.`
+    + `και δεν γίνονται αιτήσεις. Κατά την ανακοίνωση της ${SPITI_MOU_3.channelGen}, όχι ακόμη ΦΕΚ, ξεκινά στις ${SPITI_MOU_3.startLabel}.`
 }
 
 // ═══ «ΣΠΙΤΙ ΜΟΥ ΙΙΙ»: ΤΙ ΕΧΕΙ ΑΝΑΚΟΙΝΩΘΕΙ, ΧΩΡΙΣ ΝΑ ΕΙΝΑΙ ΟΡΟΣ ══════════════
@@ -308,11 +311,16 @@ export function spitiMou3Line(): string {
 // όριο των τετραγωνικών για πολύτεκνες οικογένειες, το εισοδηματικό όριο στις
 // 35.000 για κάθε ζευγάρι συν 7.000 ευρώ για κάθε παιδί». Στις 10/12/2026 δεν
 // βρέθηκε ΚΥΑ ούτε νεότερη ανακοίνωση στα minfin.gov.gr, hdb.gr και stegasi.gov.gr.
+// 17/12/2026: το hdb.gr (δελτία Τύπου, τρέχοντα προγράμματα, τρέχουσες
+// προκηρύξεις) δεν έχει σελίδα ΙΙΙ ούτε πρόσκληση προς τράπεζες· το
+// stegasi.gov.gr δείχνει μόνο Ι, ΙΙ και «Αναβαθμίζω». Η ανακοίνωση της ΕΑΤ
+// ξαναδιαβάστηκε: ίδια όρια. Τα et.gr, minfin.gov.gr και minscfa.gov.gr δεν
+// άνοιγαν από το περιβάλλον ελέγχου.
 export const SPITI_MOU_3_REPORTED = {
   /** Η ημερομηνία της ανακοίνωσης. */
   asOf: '2026-09-10',
   /** Ο τελευταίος έλεγχος για ΚΥΑ ή νεότερη ανακοίνωση. */
-  reviewedAt: '2026-12-10',
+  reviewedAt: '2026-12-17',
   source: {
     label: 'ανακοίνωση της ΕΑΤ, 10/09/2026',
     url: 'https://hdb.gr/dynamiki-parousia-tis-ellinikis-anaptyxiakis-trapezas-stin-90i-deth-chrimatodotisi-ependyseis-kai-nea-ergaleia-gia-tin-pragmatiki-oikonomia/',
@@ -338,6 +346,61 @@ export function spitiMou3ReportedCaveat(): string {
   return `Ανακοίνωση, όχι ακόμη ΦΕΚ (${SPITI_MOU_3_REPORTED.source.label}). `
     + 'Δεν είναι όροι του προγράμματος: θα ισχύσουν μόνο όπως γραφτούν στην ΚΥΑ.'
 }
+
+// ═══ «ΣΠΙΤΙ ΜΟΥ ΙΙΙ»: Η ΕΚΔΗΛΩΣΗ ΕΝΔΙΑΦΕΡΟΝΤΟΣ ΣΤΙΣ ΤΡΑΠΕΖΕΣ ═══════════════
+// Πριν από την ΚΥΑ, οι τράπεζες δέχονται ήδη μη δεσμευτική εκδήλωση
+// ενδιαφέροντος στις σελίδες τους. Εδώ ζουν ΜΟΝΟ οι σελίδες και η πρόταση, ΟΧΙ
+// οι αριθμοί τους (ποσοστό χρηματοδότησης, ηλικία, εισόδημα): είναι της
+// τράπεζας, όχι ΦΕΚ ή ανακοίνωση της ΕΑΤ.
+//
+// Η ΔΙΑΤΥΠΩΣΗ (17/12/2026, ανάθεση ιδιοκτήτη). Η πρόταση λέει μόνο όσα γράφουν
+// ΚΑΙ οι τρεις σελίδες, όπως φαίνονται στο ευρετήριο αναζήτησης: η φόρμα δεν
+// είναι αίτηση δανείου ούτε προέγκριση και ένας εκπρόσωπος της τράπεζας
+// επικοινωνεί για τα επόμενα βήματα. Η Πειραιώς γράφει επιπλέον ότι δεν είναι
+// δέσμευση της τράπεζας για χρηματοδότηση, η Εθνική ότι δεν δεσμεύει τον
+// χρήστη: το «δεν δεσμεύει κανέναν» της 16/12/2026 ένωνε δύο διαφορετικές
+// δηλώσεις και έφυγε. Οι σελίδες δεν άνοιγαν από το περιβάλλον ελέγχου (το
+// δίκτυο της συνεδρίας μπλοκάρει piraeusbank.gr, eurobank.gr, nbg.gr), οπότε
+// ξαναδιαβάζονται σε περιηγητή.
+export const SPITI_MOU_3_INTEREST = {
+  checkedAt: '2026-12-17',
+  banks: [
+    { name: 'Τράπεζα Πειραιώς', short: 'Πειραιώς', nameGen: 'Τράπεζας Πειραιώς', nameEn: 'Piraeus Bank', url: 'https://www.piraeusbank.gr/el/idiwtes/proionta-upiresies/stegastika-daneia/campaign-pages-mortgages/ekdilosi-endiaferontos-spiti-mou-3' },
+    { name: 'Eurobank', short: 'Eurobank', nameGen: 'Eurobank', nameEn: 'Eurobank', url: 'https://www.eurobank.gr/el/retail/proionta-upiresies/proionta/daneia/stegastika/enimerosi-programma-spiti-mou-3' },
+    { name: 'Εθνική Τράπεζα', short: 'Εθνική', nameGen: 'Εθνικής Τράπεζας', nameEn: 'National Bank of Greece', url: 'https://www.nbg.gr/el/idiwtes/daneia/stegastika-daneia/to-spiti-mou-iii-erxetai' },
+  ],
+} as const
+
+/** «η Α, η Β και η Γ» από τη λίστα των τραπεζών. */
+function banksList(): string {
+  const names = SPITI_MOU_3_INTEREST.banks.map(b => `η ${b.short}`)
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} και ${names[names.length - 1]}` : names[0]
+}
+
+/** Η μία πρόταση για την εκδήλωση ενδιαφέροντος, ίδια στον οδηγό και στο πάνελ. */
+export function spitiMou3InterestLine(): string {
+  const list = banksList()
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)} δέχονται ήδη εκδήλωση ενδιαφέροντος στις σελίδες τους. `
+    + 'Όπως γράφουν οι ίδιες, δεν είναι αίτηση δανείου ούτε προέγκριση· ένας εκπρόσωπος της τράπεζας επικοινωνεί για τα επόμενα βήματα.'
+}
+
+// ═══ «ΣΠΙΤΙ ΜΟΥ ΙΙ»: ΠΩΣ ΕΚΛΕΙΣΕ ═══════════════════════════════════════════
+// Κοινή ανακοίνωση των υπουργείων Εθνικής Οικονομίας και Οικονομικών και
+// Κοινωνικής Συνοχής και Οικογένειας, στην ΕΑΤ (03/09/2026): «Εγκρίθηκαν
+// 15.097 δάνεια», «Υπογράφηκαν 14.114 δανειακές συμβάσεις, ύψους 1,54 δισ.
+// ευρώ». Η φάση των συμβάσεων έκλεισε στις 31/08/2026. Ελέγχθηκε 17/12/2026.
+export const SPITI_MOU_2_OUTCOME = {
+  asOf: '2026-08-31',
+  approvals: 15_097,
+  contracts: 14_114,
+  contractsEur: 1_540_000_000,
+  source: {
+    label: 'ανακοίνωση των υπουργείων στην ΕΑΤ, 03/09/2026',
+    labelEn: 'ministries’ announcement at the HDB, 3 September 2026',
+    url: 'https://hdb.gr/epitychis-i-oloklirosi-tou-spiti-mou-ii-pano-apo-14-100-sybolites-mas-vrikan-stegi/',
+  },
+  checkedAt: '2026-12-17',
+} as const
 
 // Τοκοχρεολύσιο: σταθερή μηνιαία δόση (annuity).
 /**

@@ -7,7 +7,7 @@ import { fmtFor } from '@/lib/core/format';
 import { MONTHS_GEN } from '@/lib/core/months';
 import {
   SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_3_REPORTED, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
-  SPITI_MOU_LEGAL, spitiMouStatus,
+  SPITI_MOU_LEGAL, SPITI_MOU_2_OUTCOME, SPITI_MOU_3_INTEREST, spitiMouStatus,
 } from '@/lib/loans/recommend';
 import { DSTI_LIMIT } from '@/lib/loans/affordability';
 import { longDateEn, MONTHS_EN } from '@/lib/i18n/en/dates';
@@ -75,6 +75,14 @@ const INCOME_CHANGE = (() => {
   const b = SPITI_MOU_INCOME_BEFORE_2025_11;
   return `${P2_AMEND} raised the income limits: single people from ${f.feWhole(b.incomeSingle)} to ${f.feWhole(P2.incomeSingle)}, couples from ${f.feWhole(b.incomeMarriedBase)} to ${f.feWhole(P2.incomeMarriedBase)} (per child from ${f.feWhole(b.incomePerChild)} to ${f.feWhole(P2.incomePerChild)}), single-parent families from ${f.feWhole(b.incomeSingleParentBase)} to ${f.feWhole(P2.incomeSingleParentBase)}. The minimum stayed at ${f.feWhole(P2.incomeMin)}.`;
 })();
+/** Η πρόταση της εκδήλωσης ενδιαφέροντος (`spitiMou3InterestLine`), στα αγγλικά. */
+const BANKS = (() => {
+  const n = SPITI_MOU_3_INTEREST.banks.map(b => b.nameEn);
+  return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0];
+})();
+const INTEREST = `${BANKS} already accept an expression of interest on their websites. As the banks themselves put it, it is not a loan application or a pre-approval; a bank representative gets in touch about the next steps.`;
+const O2 = SPITI_MOU_2_OUTCOME;
+const OUTCOME = `By ${date(O2.asOf)}, ${f.fn(O2.approvals)} loans were approved and ${f.fn(O2.contracts)} contracts worth ${f.fn(O2.contractsEur / 1e9, 2)} billion euros were signed (${O2.source.labelEn}).`;
 const DSTI = `All loan payments together can take up to ${share(DSTI_LIMIT.firstTimeBuyer)} of net income if you are borrowing for the first time, and ${share(DSTI_LIMIT.other)} if you have had a mortgage before or already own property (Bank of Greece Executive Committee Act 227/1/08.03.2024, from 1 January 2025). The limit applies with or without a program.`;
 
 type Cell = { text: string; kind: 'official' | 'reported' | 'none' };
@@ -99,7 +107,21 @@ const ROWS: { label: string; cells: [Cell, Cell, Cell] }[] = [
     off(`${share(F2.interestFreeShare)} without interest, ${share(1 - F2.interestFreeShare)} from the bank at its own rate. With ${F2.largeFamilyChildren} or more children, the bank’s rate is cut by ${share(F2.largeFamilyRateCut)}`),
     NONE,
   ] },
-  { label: 'Applications', cells: [off(`${date(P1.applicationsFrom)} to ${date(P1.applicationsTo)}`), off(`Until ${date(P2.applicationDeadline)}; signing until ${date(P2.contractDeadline)}`), off(`From ${START}, according to the ${HDB}`)] },
+  { label: 'Applications', cells: [off(`${date(P1.applicationsFrom)} to ${date(P1.applicationsTo)}`), off(`Until ${date(P2.applicationDeadline)}; signing until ${date(P2.contractDeadline)}`), rep(`From ${START}, according to the ${HDB}`)] },
+];
+
+/** Ό,τι η στήλη του ΙΙΙ γράφει «Not announced», όπως το `pendingLines` του ελληνικού. */
+const PENDING = [
+  'The Joint Ministerial Decision with the terms and its publication in the Government Gazette. Only that turns the limits into terms.',
+  'The HDB’s call to banks and the list of banks that will take part.',
+  `The application platform and the eligibility certificate. In ${N2}, the certificate was issued on gov.gr.`,
+  `Terms not announced at all: ${ROWS.filter(r => r.cells[2].kind === 'none').map(r => r.label.toLowerCase()).join(' · ')} · minimum age.`,
+];
+const STEPS = [
+  { title: 'Expression of interest at a bank', body: INTEREST },
+  { title: 'Documents ready', body: `What any mortgage needs: ID, the latest tax assessments, salary statements. And active Taxisnet credentials for gov.gr. The list for ${N3} will come with the decision.` },
+  { title: 'The payment your income can carry', body: DSTI },
+  { title: 'No commitment on limits that haven’t been written', body: 'A down payment or a preliminary contract that counts on an income or value limit is a risk until the decision is published.' },
 ];
 
 const H1 = `${N3}: what the earlier programs offered and what changes`;
@@ -126,30 +148,15 @@ export default function Page() {
   const closed = closedSentence(today);
   const FAQ: EnFaq[] = [
     { q: `When does ${N3} open?`, a: `${LINE_3} Until then, there is no way to check whether you are eligible.` },
-    { q: `Is ${N2} still running?`, a: closed ? `${closed} The new round is ${N3}.` : `It accepts applications until ${date(P2.applicationDeadline)}, on the terms of the body that runs it.` },
-    { q: `Are the ${f.feWhole(R.maxAmount)} loan and the ${f.feWhole(R.maxPropertyValue)} value official?`, a: `Not yet. ${CAVEAT}` },
-    { q: 'What was the age limit in the earlier programs?', a: `In ${N1}, ${P1.ageMin} to ${P1.ageMax}; in ${N2}, ${P2.ageMin} to ${P2.ageMax}. For ${N3}, the HDB announcement gives a maximum age of ${P3.ageMax}; announced, not yet in the Gazette.` },
-    { q: `What changed in ${N2} income limits in November 2025?`, a: INCOME_CHANGE },
-    { q: 'How large a monthly payment is allowed?', a: `${DSTI} The mortgage calculator shows how much loan an income supports.` },
+    { q: `Who will be eligible for ${N3}?`, a: `According to the HDB announcement, people up to age ${P3.ageMax}, with income up to ${f.feWhole(R.incomeMarriedBase)} for a couple plus ${f.feWhole(R.incomePerChild)} per child. The other terms haven’t been announced. ${CAVEAT}` },
+    { q: `How much can you borrow under ${N3}?`, a: `Up to ${f.feWhole(R.maxAmount)} for a home with a market value of up to ${f.feWhole(R.maxPropertyValue)}, according to the announcement. In ${N2} the limits were ${f.feWhole(P2.maxAmount)} and ${f.feWhole(P2.maxPropertyValue)}. Loan to value and the interest rate haven’t been announced.` },
+    { q: `Can a single person apply for ${N3}?`, a: `The income limit for single people hasn’t been announced; the HDB announcement gives only the limit for couples. In ${N2} it was ${f.feWhole(P2.incomeMin)} to ${f.feWhole(P2.incomeSingle)}. For ${N3}, the decision will set it.` },
+    { q: 'What is the expression of interest at the banks?', a: `${INTEREST} Eligibility is judged only under the decision’s terms. Until then, what counts is the payment your income can carry; the mortgage calculator shows it.` },
+    { q: `Is ${N2} still running?`, a: closed ? `${closed} ${OUTCOME} The new round is ${N3}.` : `It accepts applications until ${date(P2.applicationDeadline)}, on the terms of the body that runs it.` },
   ];
   const sections = [
     {
-      id: 'spiti-mou-1', over: '1. The first', title: `${N1}: what it offered`,
-      body: <>
-        <p className="lg-p">{`The first program was run by ${DYPA}, the Public Employment Service; legal basis: ${P1_BASIS}. Applications ran from ${date(P1.applicationsFrom)} to ${date(P1.applicationsTo)}. It was for young people and couples aged ${P1.ageMin} to ${P1.ageMax}, for a first home worth up to ${f.feWhole(P1.maxPropertyValue)} and up to ${P1.maxSqm} m², in a building at least ${P1.minBuildingAgeYears} years old.`}</p>
-        <p className="lg-p">{`The loan went up to ${f.feWhole(P1.maxAmount)}. ${share(P1.interestFreeShare)} came from ${DYPA} without interest and the rest from the bank at its own rate. How many loans were finally signed was not found in an official report.`}</p>
-      </>,
-    },
-    {
-      id: 'spiti-mou-2', over: '2. The second', title: `${N2}: what it offered`,
-      body: <>
-        <p className="lg-p">{`The second was run by the ${HDB} with Recovery and Resilience Facility funds; legal basis: ${P2_KYA}. It raised the age limit to ${P2.ageMax}, the loan to ${f.feWhole(P2.maxAmount)} and the property value to ${f.feWhole(P2.maxPropertyValue)}. Applications closed on ${date(P2.applicationDeadline)} and signing on ${date(P2.contractDeadline)}.`}</p>
-        <p className="lg-p">{INCOME_CHANGE}</p>
-        <p className="lg-p">The limits still quoted in older articles are often the ones from before that change. The table below shows the latest.</p>
-      </>,
-    },
-    {
-      id: 'spiti-mou-3', over: '3. The new one', title: `${N3}: what has been announced`,
+      id: 'spiti-mou-3', over: '1. The new one', title: `${N3}: what has been announced`,
       body: <>
         <ul className="lg-ul">
           <li><strong style={STRONG}>Announced:</strong>{` at the Thessaloniki International Fair, ${date(P3.announcedOn)}.`}</li>
@@ -158,13 +165,26 @@ export default function Page() {
           <li><strong style={STRONG}>Start:</strong>{` ${START}, according to the HDB. This is not an application date.`}</li>
           <li><strong style={STRONG}>Age:</strong>{` up to ${P3.ageMax}, according to the HDB announcement.`}</li>
         </ul>
-        <p className="lg-p">{`All of the above is an announcement, not yet in the Government Gazette. On ${date(R.reviewedAt)} no Joint Ministerial Decision with the program’s terms was found.`}</p>
+        <p className="lg-p">{`All of the above is an announcement, not yet in the Government Gazette. On ${date(R.reviewedAt)} no Joint Ministerial Decision and no HDB call to banks were found.`}</p>
         <aside aria-label="Announced, not yet in the Government Gazette" className="lg-note lg-note-tip" style={{ marginTop: 16, borderLeftColor: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 7%, var(--bg-elevated))' }}>
           <strong style={{ ...STRONG, display: 'block', marginBottom: 8 }}>Announced, not yet in the Government Gazette</strong>
           <ul className="lg-ul" style={{ marginBottom: 10 }}>{REPORTED.map(l => <li key={l}>{l}</li>)}</ul>
           <span>{`${CAVEAT} `}</span>
           <span>{'Source: '}<Ext href={R.source.url}>{`HDB announcement, ${date(R.asOf)}`}</Ext>{'.'}</span>
         </aside>
+      </>,
+    },
+    {
+      id: 'still-missing', over: '2. Still missing', title: 'What is still missing',
+      body: <ul className="lg-ul">{PENDING.map(l => <li key={l}>{l}</li>)}</ul>,
+    },
+    {
+      id: 'from-today', over: '3. From today', title: 'What you can do now',
+      body: <>
+        <ol className="lg-ul">
+          {STEPS.map(st => <li key={st.title}><strong style={STRONG}>{st.title}.</strong>{` ${st.body}`}</li>)}
+        </ol>
+        <p className="lg-p">The <Link href={CALC} className="lp-link" style={LINK}>mortgage calculator</Link> shows the payment at banks’ current rates, without a state program.</p>
       </>,
     },
     {
@@ -188,24 +208,29 @@ export default function Page() {
       </>,
     },
     {
-      id: 'from-today', over: '5. From today', title: 'What to do until the terms are out',
+      id: 'spiti-mou-1', over: '5. The first', title: `${N1}: what it offered`,
       body: <>
-        <ul className="lg-ul">
-          <li><strong style={STRONG}>Measure the payment, not the program.</strong>{` ${DSTI}`}</li>
-          <li><strong style={STRONG}>Active gov.gr credentials.</strong>{` In ${N2}, the eligibility certificate was issued online on gov.gr and taken to the bank. For ${N3}, no list of documents has been published yet.`}</li>
-          <li><strong style={STRONG}>Don’t commit on limits that haven’t been written.</strong>{' A down payment or a preliminary contract that counts on an income or value limit is a risk until the decision is published.'}</li>
-        </ul>
-        <p className="lg-p">The <Link href={CALC} className="lp-link" style={LINK}>mortgage calculator</Link> shows the payment at banks’ current rates, without a state program.</p>
+        <p className="lg-p">{`The first program was run by ${DYPA}, the Public Employment Service; legal basis: ${P1_BASIS}. Applications ran from ${date(P1.applicationsFrom)} to ${date(P1.applicationsTo)}. It was for young people and couples aged ${P1.ageMin} to ${P1.ageMax}, for a first home worth up to ${f.feWhole(P1.maxPropertyValue)} and up to ${P1.maxSqm} m², in a building at least ${P1.minBuildingAgeYears} years old.`}</p>
+        <p className="lg-p">{`The loan went up to ${f.feWhole(P1.maxAmount)}. ${share(P1.interestFreeShare)} came from ${DYPA} without interest and the rest from the bank at its own rate. How many loans were finally signed was not found in an official report.`}</p>
+      </>,
+    },
+    {
+      id: 'spiti-mou-2', over: '6. The second', title: `${N2}: what it offered`,
+      body: <>
+        <p className="lg-p">{`The second was run by the ${HDB} with Recovery and Resilience Facility funds; legal basis: ${P2_KYA}. It raised the age limit to ${P2.ageMax}, the loan to ${f.feWhole(P2.maxAmount)} and the property value to ${f.feWhole(P2.maxPropertyValue)}. Applications closed on ${date(P2.applicationDeadline)} and signing on ${date(P2.contractDeadline)}.`}</p>
+        <p className="lg-p">{OUTCOME}</p>
+        <p className="lg-p">{INCOME_CHANGE}</p>
+        <p className="lg-p">The limits still quoted in older articles are often the ones from before that change. The table above shows the latest.</p>
       </>,
     },
   ];
   return (
     <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about={`Greek state-backed home loan programs ${N1}, ${N2} and ${N3}`}
       intro={<>
-        <p className="lg-p">{`${N3} (“My Home III”) is the next round of Greece’s state-backed home loans for young people and families. ${LINE_3}`}</p>
+        <p className="lg-p">{`${N3} (“My Home III”, also spelled “Spiti mou 3”) is the next round of Greece’s state-backed home loans for young people and families. ${LINE_3}`}</p>
         {closed && <p className="lg-p">{closed}</p>}
-        <p className="lg-p">This guide puts side by side what the two earlier programs offered, what the body running the new one has announced, with no Gazette text yet. It doesn’t judge whether you are eligible: that will only be possible under the terms of the decision.</p>
-        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`The official details for ${N3} were checked on ${date(P3.checkedAt)}, and for ${N1} and ${N2} on ${date(SPITI_MOU_LEGAL.checkedAt)}. This guide will be updated when the decision for the new program is published.`}</div>
+        <p className="lg-p">This guide says what has been announced, what is still missing and what you can do from today, with the earlier programs side by side. It doesn’t judge whether you are eligible: that will only be possible under the terms of the decision.</p>
+        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`Last check for a Joint Ministerial Decision or a newer official announcement on ${N3}: ${date(R.reviewedAt)}. The details for ${N1} and ${N2} were checked on ${date(SPITI_MOU_LEGAL.checkedAt)}. This guide will be updated when the decision for the new program is published.`}</div>
       </>}
       sections={sections}
       sources={[
@@ -213,6 +238,8 @@ export default function Page() {
         <>{`${N2}: ${P2_KYA}, as amended, most recently for income and deadlines by ${P2_AMEND}. `}<Ext href={SPITI_MOU_LEGAL.sources.kya}>the decision at the HDB</Ext>{' · '}<Ext href={SPITI_MOU_LEGAL.sources.incomeAmendment}>ministries’ announcement of the wider limits</Ext>{' · '}<Ext href={SPITI_MOU_LEGAL.sources.portal}>stegasi.gov.gr</Ext>{' · '}<Ext href={SPITI_MOU_LEGAL.sources.certificate}>eligibility certificate on gov.gr</Ext>{'.'}</>,
         <>{`${N3}: `}<Ext href={P3.sources.announcement}>the Prime Minister’s speech at the Fair</Ext>{' · '}<Ext href={P3.sources.pressConference}>press conference</Ext>{' · '}<Ext href={P3.sources.hdb}>HDB press release</Ext>{' · '}<Ext href={P3.sources.measures}>detailed list of the measures</Ext>{'.'}</>,
         <>{'Announced, not yet in the Gazette: '}<Ext href={R.source.url}>{`HDB announcement, ${date(R.asOf)}`}</Ext>{` · checked for a Joint Ministerial Decision on ${date(R.reviewedAt)}: none found.`}</>,
+        <>{`${N2}, outcome: `}<Ext href={O2.source.url}>{O2.source.labelEn}</Ext>{` · checked on ${date(O2.checkedAt)}.`}</>,
+        <>{'Expression of interest: '}{SPITI_MOU_3_INTEREST.banks.map((b, i) => <span key={b.url}>{i > 0 && ' · '}<Ext href={b.url}>{`${b.nameEn} page`}</Ext></span>)}{` · checked on ${date(SPITI_MOU_3_INTEREST.checkedAt)}.`}</>,
         'Payment limit: Bank of Greece Executive Committee Act 227/1/08.03.2024, in force from 1 January 2025.',
       ]}
       faq={FAQ} faqTitle={`What people ask about ${N3}`}
