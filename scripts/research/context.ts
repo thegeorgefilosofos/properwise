@@ -255,12 +255,24 @@ const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n -
  * δεν τα χρειάζεται το μοντέλο: τη θέση τη βρίσκει ο κώδικας από το `id`.
  */
 export function renderItems(items: Item[]): string {
+  // Η ίδια εκκρεμότητα (π.χ. ένα νομοσχέδιο) αφορά συχνά πολλές εγγραφές: γράφεται
+  // ολόκληρη μία φορά και οι επόμενες παραπέμπουν στην πρώτη. Επτά φορές το ίδιο
+  // νομοσχέδιο έτρωγαν ~400 χαρακτήρες από το όριο των 12.000.
+  const firstOf = new Map<string, string>();
   return items
     .map((i) => {
       const parts = [`[${i.id}] ${clip(i.label, 70)}`];
       if (i.current && !i.id.startsWith('questions/')) parts.push(`σήμερα: ${clip(i.current, currentMax(i.id))}`);
       if (i.validTo) parts.push(`ως ${i.validTo}`);
-      if (i.pending) parts.push(`ΕΚΚΡΕΜΕΙ από ${i.pending.since}: ${clip(i.pending.title, 60)}`);
+      if (i.pending) {
+        const key = `${i.pending.since}|${i.pending.title}`;
+        const first = firstOf.get(key);
+        if (first) parts.push(`ΕΚΚΡΕΜΕΙ: ίδιο με [${first}]`);
+        else {
+          firstOf.set(key, i.id);
+          parts.push(`ΕΚΚΡΕΜΕΙ από ${i.pending.since}: ${clip(i.pending.title, 60)}`);
+        }
+      }
       return parts.join(' · ');
     })
     .join('\n');

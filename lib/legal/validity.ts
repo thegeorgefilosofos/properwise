@@ -402,6 +402,9 @@ export const REGULATED: readonly Regulated[] = [
     validTo: '2027-01-31',
     source: 'https://www.statistics.gr/el/statistics/-/publication/DKT87/-',
     checkedAt: '2026-08-26',
+    // Ο ετήσιος μέσος του 2026 δημοσιεύεται μόνο τον Ιανουάριο του 2027: ως
+    // τότε κανείς δεν μπορεί να γράψει νέο validTo. Το `pending` το κλείνει άνθρωπος.
+    pending: { kind: 'decision', title: 'Ετήσιος μέσος ΔΤΚ 2026 (δημοσίευση ΕΛΣΤΑΤ, Ιανουάριος 2027)', href: 'https://www.statistics.gr/el/statistics/-/publication/DKT87/-', since: '2026-12-17' },
     recheck: 'Η ΕΛΣΤΑΤ δημοσιεύει τον ετήσιο μέσο τον Ιανουάριο. Πρόσθεσε τη νέα χρονιά στο CPI_BY_YEAR.',
   },
 
