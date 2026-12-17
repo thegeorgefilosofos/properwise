@@ -13,7 +13,7 @@ let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('  ✗ ' + n); } };
 
 const ENV = { [CREEM_KEY_ENV]: 'creem_live_x' };
-const seen: { url: string; body: any }[] = [];
+const seen: { url: string; body: { events: Record<string, unknown>[] } }[] = [];
 const fake = (status: number, payload: unknown) => (async (url: string, init: RequestInit) => {
   seen.push({ url, body: JSON.parse(String(init.body)) });
   return new Response(JSON.stringify(payload), { status });
