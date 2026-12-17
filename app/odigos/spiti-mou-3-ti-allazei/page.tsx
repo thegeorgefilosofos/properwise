@@ -24,8 +24,8 @@ import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { feWhole, fn, fpRate, grDate } from '@/lib/core/format';
 import {
-  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_3_INTEREST, SPITI_MOU_3_REPORTED, SPITI_MOU_LEGAL,
-  spitiMou3InterestLine, spitiMou3Line, spitiMou3ReportedLines, spitiMou3ReportedCaveat, spitiMouClosedSentence,
+  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_2_OUTCOME, SPITI_MOU_3, SPITI_MOU_3_INTEREST, SPITI_MOU_3_REPORTED, SPITI_MOU_LEGAL,
+  spitiMou3Line, spitiMou3ReportedLines, spitiMou3ReportedCaveat, spitiMouClosedSentence,
 } from '@/lib/loans/recommend';
 import { programDateLabel } from '@/lib/loans/programStatus';
 import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
@@ -36,7 +36,7 @@ import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
   RelatedGuides, guideJsonLd, LINK_STYLE,
 } from '../GuideParts';
-import { COMPARISON, NAME_2, PROGRAM_NAMES, checkedLine, dstiLine, faq, incomeChangeLine, type Cell } from './content';
+import { COMPARISON, NAME_2, PROGRAM_NAMES, checkedLine, faq, incomeChangeLine, nowSteps, outcomeLine, pendingLines, type Cell } from './content';
 
 const GUIDE = guideAt('/odigos/spiti-mou-3-ti-allazei');
 const H1 = `${SPITI_MOU_3.name}: τι ίσχυε στα προηγούμενα και τι αλλάζει`;
@@ -51,12 +51,16 @@ export const metadata: Metadata = publicMetadata({
   title: TITLE, description: DESC, url: URL, type: 'article', image: shareImage('odigos-spiti-mou-3-ti-allazei'),
 });
 
+// Πρώτα το ΙΙΙ, γιατί αυτό ψάχνει ο αναγνώστης· η ιστορία του Ι και του ΙΙ στο
+// τέλος, για όποιον συγκρίνει (17/12/2026). Τα id μένουν ίδια: σύνδεσμοι προς
+// #spiti-mou-1 κ.λπ. δεν σπάνε.
 const S = {
-  one: { id: 'spiti-mou-1', over: '1. Το πρώτο', title: `${SPITI_MOU_1.name}: τι ίσχυε` },
-  two: { id: 'spiti-mou-2', over: '2. Το δεύτερο', title: `${NAME_2}: τι ίσχυε` },
-  three: { id: 'spiti-mou-3', over: '3. Το νέο', title: `${SPITI_MOU_3.name}: τι έχει ανακοινωθεί` },
+  three: { id: 'spiti-mou-3', over: '1. Το νέο', title: `${SPITI_MOU_3.name}: τι έχει ανακοινωθεί` },
+  pending: { id: 'ti-ekkremei', over: '2. Εκκρεμότητες', title: 'Τι λείπει ακόμη' },
+  now: { id: 'apo-simera', over: '3. Από σήμερα', title: 'Τι μπορείς να κάνεις τώρα' },
   compare: { id: 'sygkrisi', over: '4. Σύγκριση', title: 'Ι, ΙΙ και ΙΙΙ ανά κριτήριο' },
-  now: { id: 'apo-simera', over: '5. Από σήμερα', title: 'Τι γίνεται μέχρι την ΚΥΑ' },
+  one: { id: 'spiti-mou-1', over: '5. Το πρώτο', title: `${SPITI_MOU_1.name}: τι ίσχυε` },
+  two: { id: 'spiti-mou-2', over: '6. Το δεύτερο', title: `${NAME_2}: τι ίσχυε` },
 } as const;
 
 const STRONG = { color: 'var(--text-primary)' } as const;
@@ -93,6 +97,7 @@ export default function Page() {
     <>{`${NAME_2}: ${SPITI_MOU_LEGAL.kya}, όπως τροποποιήθηκε, τελευταία για το εισόδημα και τις προθεσμίες με την ${SPITI_MOU_LEGAL.incomeAmendment}. `}<ExtLink href={SPITI_MOU_LEGAL.sources.kya}>ΚΥΑ στην ΕΑΤ</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.incomeAmendment}>ανακοίνωση των υπουργείων για τη διεύρυνση</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.portal}>stegasi.gov.gr</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.certificate}>βεβαίωση επιλεξιμότητας στο gov.gr</ExtLink>.</>,
     <>{`${P3.name}: `}<ExtLink href={P3.sources.announcement}>ομιλία του πρωθυπουργού στη ΔΕΘ</ExtLink>{' · '}<ExtLink href={P3.sources.pressConference}>συνέντευξη Τύπου</ExtLink>{' · '}<ExtLink href={P3.sources.hdb}>δελτίο Τύπου της ΕΑΤ</ExtLink>{' · '}<ExtLink href={P3.sources.measures}>εξειδίκευση των μέτρων</ExtLink>.</>,
     <>{'Ανακοίνωση, όχι ακόμη ΦΕΚ: '}<ExtLink href={R.source.url}>{R.source.label}</ExtLink>{` · έλεγχος για ΚΥΑ στις ${grDate(R.reviewedAt)}: δεν βρέθηκε.`}</>,
+    <>{`${NAME_2}, απολογισμός: `}<ExtLink href={SPITI_MOU_2_OUTCOME.source.url}>{SPITI_MOU_2_OUTCOME.source.label}</ExtLink>{` · έλεγχος στις ${grDate(SPITI_MOU_2_OUTCOME.checkedAt)}.`}</>,
     <>{'Εκδήλωση ενδιαφέροντος: '}{SPITI_MOU_3_INTEREST.banks.map((b, i) => <span key={b.url}>{i > 0 && ' · '}<ExtLink href={b.url}>{`σελίδα της ${b.nameGen}`}</ExtLink></span>)}{` · έλεγχος στις ${grDate(SPITI_MOU_3_INTEREST.checkedAt)}.`}</>,
     'Όριο δόσης: ΠΕΕ 227/1/08.03.2024 της Τράπεζας της Ελλάδος, ισχύει από 01/01/2025.',
   ];
@@ -113,30 +118,11 @@ export default function Page() {
         <p className="lg-p">{spitiMou3Line()}</p>
         {closed && <p className="lg-p">{closed}</p>}
         <p className="lg-p">
-          {'Ο οδηγός βάζει δίπλα δίπλα τα δύο προηγούμενα προγράμματα και ό,τι έχει ανακοινωθεί για το νέο. Δεν κρίνει επιλεξιμότητα: αυτό θα γίνει μόνο με την ΚΥΑ.'}
+          {`Το «${SPITI_MOU_3.name}» (γράφεται και «Σπίτι μου 3») είναι ο τρίτος κύκλος των στεγαστικών με κρατική στήριξη. Ο οδηγός λέει τι έχει ανακοινωθεί, τι λείπει και τι γίνεται από σήμερα. Δεν κρίνει επιλεξιμότητα: αυτό θα γίνει μόνο με την ΚΥΑ.`}
         </p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{checkedLine()}</div>
 
-        {/* 1. Σπίτι μου Ι */}
-        <H2 {...S.one} />
-        <p className="lg-p">
-          {`Το πρώτο πρόγραμμα το διαχειριζόταν η ${P1.agency}· νομική βάση: ${P1.legalBasis}. Αιτήσεις έγιναν από ${programDateLabel(P1.applicationsFrom)} έως ${programDateLabel(P1.applicationsTo)}. Ήταν για νέους και ζευγάρια ${P1.ageMin} έως ${P1.ageMax} ετών, για πρώτη κατοικία έως ${feWhole(P1.maxPropertyValue)} και ${P1.maxSqm} τ.μ., σε κτίριο τουλάχιστον ${P1.minBuildingAgeYears} ετών.`}
-        </p>
-        <p className="lg-p">
-          {`Το δάνειο έφτανε τα ${feWhole(P1.maxAmount)}. Το ${fpRate(P1.interestFreeShare * 100)} το έδινε η ${P1.agency} χωρίς τόκο και το υπόλοιπο η τράπεζα με το επιτόκιό της. Πόσα δάνεια υπογράφηκαν τελικά δεν βρέθηκε σε επίσημο απολογισμό.`}
-        </p>
-
-        {/* 2. Σπίτι μου ΙΙ */}
-        <H2 {...S.two} />
-        <p className="lg-p">
-          {`Το δεύτερο το διαχειριζόταν η Ελληνική Αναπτυξιακή Τράπεζα με πόρους του Ταμείου Ανάκαμψης· νομική βάση: ${SPITI_MOU_LEGAL.kya}. Ανέβασε την ηλικία στα ${SPITI_MOU.ageMax}, το δάνειο στα ${feWhole(SPITI_MOU.maxAmount)} και την αξία στα ${feWhole(SPITI_MOU.maxPropertyValue)}. Οι αιτήσεις έκλεισαν στις ${programDateLabel(SPITI_MOU.applicationDeadline)} και οι υπογραφές στις ${programDateLabel(SPITI_MOU.contractDeadline)}.`}
-        </p>
-        <p className="lg-p">{incomeChangeLine()}</p>
-        <p className="lg-p">
-          {'Τα όρια που κυκλοφορούν ακόμη σε παλιά άρθρα είναι συχνά αυτά πριν από την τροποποίηση. Ο πίνακας πιο κάτω γράφει τα τελευταία.'}
-        </p>
-
-        {/* 3. Σπίτι μου ΙΙΙ */}
+        {/* 1. Σπίτι μου ΙΙΙ */}
         <H2 {...S.three} />
         <ul className="lg-ul">
           <li><strong style={STRONG}>{'Ανακοίνωση:'}</strong>{` στη ΔΕΘ, ${grDate(P3.announcedOn)}.`}</li>
@@ -146,7 +132,7 @@ export default function Page() {
           <li><strong style={STRONG}>{'Ηλικία:'}</strong>{` έως ${P3.ageMax} ετών, κατά την ανακοίνωση της ΕΑΤ.`}</li>
         </ul>
         <p className="lg-p">
-          {`Όλα τα παραπάνω είναι ανακοίνωση, όχι ακόμη ΦΕΚ. Στις ${grDate(R.reviewedAt)} δεν βρέθηκε ΚΥΑ με τους όρους του προγράμματος.`}
+          {`Όλα είναι ανακοίνωση, όχι ακόμη ΦΕΚ. Στις ${grDate(R.reviewedAt)} δεν βρέθηκε ΚΥΑ ούτε πρόσκληση της ΕΑΤ προς τις τράπεζες.`}
         </p>
 
         {/* ΤΟ ΠΛΑΙΣΙΟ «ΟΧΙ ΑΚΟΜΗ ΕΠΙΣΗΜΟ». Μόνο από τις δύο συναρτήσεις του
@@ -160,6 +146,23 @@ export default function Page() {
           <span>{`${spitiMou3ReportedCaveat()} `}</span>
           <span>{'Πηγή: '}<ExtLink href={R.source.url}>{R.source.label}</ExtLink>.</span>
         </aside>
+
+        {/* 2. Τι λείπει ακόμη */}
+        <H2 {...S.pending} />
+        <ul className="lg-ul">
+          {pendingLines().map(l => <li key={l}>{l}</li>)}
+        </ul>
+
+        {/* 3. Από σήμερα: βήματα με σειρά, από το content.ts */}
+        <H2 {...S.now} />
+        <ol className="lg-ul">
+          {nowSteps().map(st => <li key={st.title}><strong style={STRONG}>{st.title}.</strong>{` ${st.body}`}</li>)}
+        </ol>
+        <p className="lg-p">
+          {'Ο '}
+          <Link href={CALC.href} className="lp-link" style={LINK_STYLE}>υπολογιστής στεγαστικού</Link>
+          {' δείχνει τη δόση με τα σημερινά επιτόκια των τραπεζών, χωρίς κρατικό πρόγραμμα.'}
+        </p>
 
         {/* 4. Σύγκριση */}
         <H2 {...S.compare} />
@@ -193,21 +196,27 @@ export default function Page() {
           </div>
         </div>
 
-        {/* 5. Από σήμερα */}
-        <H2 {...S.now} />
-        <ul className="lg-ul">
-          <li><strong style={STRONG}>{'Εκδήλωση ενδιαφέροντος.'}</strong>{` ${spitiMou3InterestLine()}`}</li>
-          <li><strong style={STRONG}>{'Μετρά η δόση, όχι το πρόγραμμα.'}</strong>{` ${dstiLine()}`}</li>
-          <li><strong style={STRONG}>{'Ενεργοί κωδικοί στο gov.gr.'}</strong>{` Στο ${NAME_2} η βεβαίωση επιλεξιμότητας εκδιδόταν ηλεκτρονικά στο gov.gr και προσκομιζόταν στην τράπεζα. Για το ${P3.name} δεν έχει δημοσιευτεί ακόμη λίστα δικαιολογητικών.`}</li>
-          <li><strong style={STRONG}>{'Καμία δέσμευση με όρια που δεν έχουν γραφτεί.'}</strong>{' Προκαταβολή ή προσύμφωνο με την προσδοκία ενός ορίου εισοδήματος ή αξίας είναι ρίσκο ώσπου να δημοσιευτεί η ΚΥΑ.'}</li>
-        </ul>
+        {/* 5. Σπίτι μου Ι */}
+        <H2 {...S.one} />
         <p className="lg-p">
-          {'Ο '}
-          <Link href={CALC.href} className="lp-link" style={LINK_STYLE}>υπολογιστής στεγαστικού</Link>
-          {' δείχνει τη δόση με τα σημερινά επιτόκια των τραπεζών, χωρίς κρατικό πρόγραμμα.'}
+          {`Το πρώτο πρόγραμμα το διαχειριζόταν η ${P1.agency}· νομική βάση: ${P1.legalBasis}. Αιτήσεις έγιναν από ${programDateLabel(P1.applicationsFrom)} έως ${programDateLabel(P1.applicationsTo)}. Ήταν για νέους και ζευγάρια ${P1.ageMin} έως ${P1.ageMax} ετών, για πρώτη κατοικία έως ${feWhole(P1.maxPropertyValue)} και ${P1.maxSqm} τ.μ., σε κτίριο τουλάχιστον ${P1.minBuildingAgeYears} ετών.`}
+        </p>
+        <p className="lg-p">
+          {`Το δάνειο έφτανε τα ${feWhole(P1.maxAmount)}. Το ${fpRate(P1.interestFreeShare * 100)} το έδινε η ${P1.agency} χωρίς τόκο και το υπόλοιπο η τράπεζα με το επιτόκιό της. Πόσα δάνεια υπογράφηκαν τελικά δεν βρέθηκε σε επίσημο απολογισμό.`}
         </p>
 
-        <GuideSources over="6. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
+        {/* 6. Σπίτι μου ΙΙ */}
+        <H2 {...S.two} />
+        <p className="lg-p">
+          {`Το δεύτερο το διαχειριζόταν η Ελληνική Αναπτυξιακή Τράπεζα με πόρους του Ταμείου Ανάκαμψης· νομική βάση: ${SPITI_MOU_LEGAL.kya}. Ανέβασε την ηλικία στα ${SPITI_MOU.ageMax}, το δάνειο στα ${feWhole(SPITI_MOU.maxAmount)} και την αξία στα ${feWhole(SPITI_MOU.maxPropertyValue)}. Οι αιτήσεις έκλεισαν στις ${programDateLabel(SPITI_MOU.applicationDeadline)} και οι υπογραφές στις ${programDateLabel(SPITI_MOU.contractDeadline)}.`}
+        </p>
+        <p className="lg-p">{outcomeLine()}</p>
+        <p className="lg-p">{incomeChangeLine()}</p>
+        <p className="lg-p">
+          {'Τα όρια που κυκλοφορούν ακόμη σε παλιά άρθρα είναι συχνά αυτά πριν από την τροποποίηση. Ο πίνακας πιο πάνω γράφει τα τελευταία.'}
+        </p>
+
+        <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
         <GuideCta title="Η δόση ενός συγκεκριμένου δανείου" href={CALC.href} action={CALC.action}>
           {'Με ποσό, διάρκεια και εισόδημα, ο υπολογιστής δείχνει τη δόση, τους τόκους κάθε χρονιάς και πόσο δάνειο αντιστοιχεί στο όριο της Τράπεζας της Ελλάδος.'}

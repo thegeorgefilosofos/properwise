@@ -18,9 +18,10 @@ import { feWhole, grDate } from '@/lib/core/format';
 import {
   SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_3_REPORTED, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
   SPITI_MOU_LEGAL, spitiMou3Line, spitiMou3ReportedCaveat, spitiMou3ReportedLines, spitiMouEligibility,
-  SPITI_MOU_3_INTEREST, spitiMou3InterestLine,
+  SPITI_MOU_3_INTEREST, spitiMou3InterestLine, SPITI_MOU_2_OUTCOME,
 } from '@/lib/loans/recommend';
-import { COMPARISON, PROGRAM_NAMES, dstiLine, faq, incomeChangeLine } from './content';
+import { fn } from '@/lib/core/format';
+import { COMPARISON, PROGRAM_NAMES, dstiLine, faq, incomeChangeLine, pendingLines, nowSteps } from './content';
 import Page from './page';
 
 let pass = 0; const fail: string[] = [];
@@ -99,21 +100,60 @@ const faqLd = ld.flatMap(x => x['@graph'] ?? []).find(n => n['@type'] === 'FAQPa
 ok('FAQPage με τις ίδιες ερωτήσεις', !!faqLd && faqLd.mainEntity!.map(e => e.name).join('|') === FAQ.map(f => f.q).join('|'));
 for (const f of FAQ) ok(`η ερώτηση στη σελίδα: ${f.q}`, html.includes(f.q));
 
-// ── (δ) «Μπορώ να κάνω κάτι τώρα;» (16/12/2026) ──
+// ── (δ) Η εκδήλωση ενδιαφέροντος (16/12/2026, ερώτηση όπως την ψάχνει ο κόσμος 17/12/2026) ──
 // Οι τράπεζες δέχονται ήδη εκδήλωση ενδιαφέροντος. Ο οδηγός το λέει με την
 // ίδια πρόταση που λέει και το πάνελ του υπολογιστή, με τις σελίδες των
 // τραπεζών ως πηγή και την ημερομηνία ελέγχου, χωρίς κανένα όφελος.
 {
-  const now = FAQ.find(f => f.q === 'Μπορώ να κάνω κάτι τώρα;');
-  ok('ερώτηση «Μπορώ να κάνω κάτι τώρα;»', !!now);
+  const now = FAQ.find(f => f.q === 'Τι είναι η εκδήλωση ενδιαφέροντος στις τράπεζες;');
+  ok('ερώτηση «Τι είναι η εκδήλωση ενδιαφέροντος στις τράπεζες;»', !!now);
   ok('...απαντά με την πρόταση της εκδήλωσης ενδιαφέροντος', !!now && now.a.includes(spitiMou3InterestLine()));
-  ok('...με το όριο δόσης και τον υπολογιστή', !!now && now.a.includes(dstiLine()) && now.link?.href === '/ypologismos-stegastikou-daneiou');
+  ok('...με τον υπολογιστή', !!now && now.link?.href === '/ypologismos-stegastikou-daneiou');
   ok('...χωρίς όφελος', !!now && !/άτοκ|επιδότ/i.test(now.a));
   ok('η πρόταση λέει ότι δεν είναι αίτηση ούτε προέγκριση', /δεν είναι αίτηση δανείου ούτε προέγκριση/i.test(spitiMou3InterestLine()));
-  ok('δύο τράπεζες με επίσημη σελίδα τους', SPITI_MOU_3_INTEREST.banks.length >= 2
-    && SPITI_MOU_3_INTEREST.banks.every(b => /^https:\/\/www\.(piraeusbank|eurobank)\.gr\//.test(b.url)));
+  ok('τρεις τράπεζες με επίσημη σελίδα τους', SPITI_MOU_3_INTEREST.banks.length >= 3
+    && SPITI_MOU_3_INTEREST.banks.every(b => /^https:\/\/www\.(piraeusbank|eurobank|nbg)\.gr\//.test(b.url)));
+  ok('η Εθνική ανάμεσά τους', SPITI_MOU_3_INTEREST.banks.some(b => b.url.startsWith('https://www.nbg.gr/')));
+  for (const b of SPITI_MOU_3_INTEREST.banks) ok(`η πρόταση ονομάζει την ${b.short}`, spitiMou3InterestLine().includes(b.short));
   for (const b of SPITI_MOU_3_INTEREST.banks) ok(`η σελίδα παραπέμπει στη σελίδα της ${b.name}`, html.includes(`href="${b.url}"`));
   ok('η σελίδα γράφει πότε ελέγχθηκαν οι σελίδες των τραπεζών', html.includes(`έλεγχος στις ${grDate(SPITI_MOU_3_INTEREST.checkedAt)}`));
+}
+
+// ── (ε) Τι εκκρεμεί, τι κάνεις τώρα, πώς έκλεισε το ΙΙ (17/12/2026) ──
+{
+  // Ό,τι η στήλη του ΙΙΙ γράφει «Δεν έχει ανακοινωθεί» είναι και εκκρεμότητα:
+  // η λίστα βγαίνει από τον πίνακα, όχι από δεύτερη λίστα με το χέρι.
+  const pend = pendingLines().join(' ');
+  for (const row of COMPARISON.filter(r => r.cells[2].kind === 'none')) {
+    ok(`εκκρεμότητα: ${row.label}`, pend.toLowerCase().includes(row.label.toLowerCase()));
+  }
+  ok('εκκρεμότητα: η ΚΥΑ στο ΦΕΚ', /ΚΥΑ/.test(pend) && /ΦΕΚ/.test(pend));
+  ok('εκκρεμότητα: η πρόσκληση της ΕΑΤ προς τις τράπεζες', /πρόσκληση/.test(pend));
+  ok('η σελίδα έχει την ενότητα «Τι εκκρεμεί»', html.includes('id="ti-ekkremei"'));
+  for (const l of pendingLines()) ok(`η σελίδα γράφει: ${l.slice(0, 40)}…`, html.includes(l));
+
+  const steps = nowSteps();
+  ok('τα βήματα ξεκινούν από την εκδήλωση ενδιαφέροντος', steps[0].body.includes(spitiMou3InterestLine()));
+  ok('ένα βήμα για τα έγγραφα', steps.some(s => /έγγραφ/i.test(s.title)));
+  ok('ένα βήμα με το όριο δόσης', steps.some(s => s.body.includes(dstiLine())));
+  ok('κανένα βήμα δεν υπόσχεται όφελος', steps.every(s => !/άτοκ|επιδότ/i.test(s.title + s.body)));
+  for (const s of steps) ok(`η σελίδα γράφει το βήμα: ${s.title}`, html.includes(s.title) && html.includes(s.body));
+
+  // Ανακοίνωση των υπουργείων στην ΕΑΤ, 03/09/2026: «Εγκρίθηκαν 15.097 δάνεια»,
+  // «Υπογράφηκαν 14.114 δανειακές συμβάσεις, ύψους 1,54 δισ. ευρώ».
+  ok('ΙΙ: 15.097 εγκρίσεις', SPITI_MOU_2_OUTCOME.approvals === 15_097);
+  ok('ΙΙ: 14.114 συμβάσεις', SPITI_MOU_2_OUTCOME.contracts === 14_114);
+  ok('ΙΙ: 1,54 δισ. σε συμβάσεις', SPITI_MOU_2_OUTCOME.contractsEur === 1_540_000_000);
+  ok('ΙΙ: η πηγή είναι η ΕΑΤ', SPITI_MOU_2_OUTCOME.source.url.startsWith('https://hdb.gr/'));
+  ok('η σελίδα γράφει πόσες συμβάσεις υπογράφηκαν στο ΙΙ', html.includes(fn(SPITI_MOU_2_OUTCOME.contracts)) && html.includes(SPITI_MOU_2_OUTCOME.source.url));
+
+  // Οι ερωτήσεις που γράφει ο κόσμος: δικαιούχοι, άγαμοι, εκδήλωση ενδιαφέροντος.
+  ok('ερώτηση για τους δικαιούχους', FAQ.some(f => /Ποιοι/.test(f.q)));
+  const single = FAQ.find(f => /άγαμ/i.test(f.q));
+  ok('ερώτηση για τους άγαμους', !!single);
+  ok('...που λέει ότι το όριο του άγαμου δεν έχει ανακοινωθεί', !!single && /δεν έχει ανακοινωθεί/.test(single.a));
+  ok('ερώτηση για την εκδήλωση ενδιαφέροντος', FAQ.some(f => /εκδήλωση ενδιαφέροντος/i.test(f.q) && f.a.includes(spitiMou3InterestLine())));
+  ok('η σελίδα λέει και το «Σπίτι μου 3»', html.includes('Σπίτι μου 3'));
 }
 
 // ── Οι σύνδεσμοι προς τον οδηγό ──

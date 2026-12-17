@@ -18,12 +18,12 @@
 // υπόσχονται τίποτα (scripts/guard-spiti-closed.mjs).
 // ═══════════════════════════════════════════════════════════════════════════
 import {
-  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_3_REPORTED, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
+  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_2_OUTCOME, SPITI_MOU_3, SPITI_MOU_3_REPORTED, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
   SPITI_MOU_LEGAL, spitiMou3InterestLine, spitiMou3Line, spitiMou3ReportedCaveat, spitiMouClosedSentence,
 } from '@/lib/loans/recommend';
 import { DSTI_LIMIT } from '@/lib/loans/affordability';
 import { programDateLabel } from '@/lib/loans/programStatus';
-import { feWhole, fpRate, grDate } from '@/lib/core/format';
+import { feWhole, fn, fpRate, grDate } from '@/lib/core/format';
 
 /** Το όνομα του δεύτερου προγράμματος, όπως το γράφει η ΚΥΑ. */
 export const NAME_2 = 'Σπίτι μου ΙΙ';
@@ -137,16 +137,50 @@ export function dstiLine(): string {
     + '(ΠΕΕ 227/1/08.03.2024 της Τράπεζας της Ελλάδος, από 01/01/2025). Το όριο ισχύει με ή χωρίς πρόγραμμα.';
 }
 
+/** Πώς έκλεισε το ΙΙ, από την ανακοίνωση των υπουργείων στην ΕΑΤ. */
+export function outcomeLine(): string {
+  const o = SPITI_MOU_2_OUTCOME;
+  return `Ως τις ${grDate(o.asOf)} εγκρίθηκαν ${fn(o.approvals)} δάνεια και υπογράφηκαν ${fn(o.contracts)} συμβάσεις `
+    + `ύψους ${fn(o.contractsEur / 1e9, 2)} δισ. ευρώ (${o.source.label}).`;
+}
+
 /** Πότε ελέγχθηκαν τα επίσημα στοιχεία, για τη γραμμή κάτω από τον τίτλο. */
 export function checkedLine(): string {
-  return `Τα επίσημα στοιχεία για το ${P3.name} ελέγχθηκαν στις ${grDate(P3.checkedAt)}, `
-    + `για το ${P1.name} και το ${NAME_2} στις ${grDate(SPITI_MOU_LEGAL.checkedAt)}. `
+  return `Τελευταίος έλεγχος για ΚΥΑ ή νεότερη επίσημη ανακοίνωση για το ${P3.name}: ${grDate(R.reviewedAt)}. `
+    + `Τα στοιχεία για το ${P1.name} και το ${NAME_2} ελέγχθηκαν στις ${grDate(SPITI_MOU_LEGAL.checkedAt)}. `
     + 'Ο οδηγός θα ενημερωθεί όταν δημοσιευτεί η ΚΥΑ του νέου προγράμματος.';
+}
+
+/**
+ * Τι εκκρεμεί ως την έναρξη. Οι όροι που λείπουν βγαίνουν από τον πίνακα (ό,τι η
+ * στήλη του ΙΙΙ γράφει «Δεν έχει ανακοινωθεί»), όχι από δεύτερη λίστα.
+ */
+export function pendingLines(): string[] {
+  const missing = COMPARISON.filter(r => r.cells[2].kind === 'none').map(r => r.label.toLowerCase());
+  return [
+    'Η ΚΥΑ με τους όρους και η δημοσίευσή της στο ΦΕΚ. Μόνο αυτή κάνει τα όρια όρους.',
+    'Η πρόσκληση της ΕΑΤ προς τις τράπεζες και η λίστα των τραπεζών που θα συμμετέχουν.',
+    `Η πλατφόρμα αιτήσεων και η βεβαίωση επιλεξιμότητας. Στο ${NAME_2} η βεβαίωση εκδιδόταν στο gov.gr.`,
+    `Όροι που δεν έχουν ανακοινωθεί καθόλου: ${missing.join(' · ')} · κατώτατη ηλικία.`,
+  ];
+}
+
+export type Step = { title: string; body: string };
+
+/** Τι κάνει κανείς σήμερα, με τη σειρά. Χωρίς όφελος και χωρίς όρια που δεν γράφτηκαν. */
+export function nowSteps(): Step[] {
+  return [
+    { title: 'Εκδήλωση ενδιαφέροντος σε τράπεζα', body: spitiMou3InterestLine() },
+    { title: 'Έγγραφα έτοιμα', body: 'Όσα ζητά κάθε στεγαστικό: ταυτότητα, τα τελευταία εκκαθαριστικά εφορίας, βεβαιώσεις αποδοχών. '
+      + `Και ενεργοί κωδικοί Taxisnet για το gov.gr. Η λίστα του ${P3.name} θα βγει με την ΚΥΑ.` },
+    { title: 'Η δόση που αντέχει το εισόδημα', body: dstiLine() },
+    { title: 'Καμία δέσμευση με όρια που δεν γράφτηκαν', body: 'Προκαταβολή ή προσύμφωνο με την προσδοκία ενός ορίου εισοδήματος ή αξίας είναι ρίσκο ώσπου να δημοσιευτεί η ΚΥΑ.' },
+  ];
 }
 
 export type FaqItem = { q: string; a: string; link?: { href: string; label: string } };
 
-/** Οι συχνές ερωτήσεις, ίδιες στη σελίδα και στο FAQPage. */
+/** Οι συχνές ερωτήσεις, ίδιες στη σελίδα και στο FAQPage. Γραμμένες όπως τις ψάχνει ο κόσμος. */
 export function faq(today: string): FaqItem[] {
   const closed = spitiMouClosedSentence(today);
   return [
@@ -155,32 +189,31 @@ export function faq(today: string): FaqItem[] {
       a: `${spitiMou3Line()} Μέχρι τότε η επιλεξιμότητα δεν μπορεί να ελεγχθεί.`,
     },
     {
+      q: `Ποιοι θα δικαιούνται το «${P3.name}»;`,
+      a: `Κατά την ανακοίνωση της ΕΑΤ, όσοι είναι έως ${P3.ageMax} ετών, με εισόδημα έως ${feWhole(R.incomeMarriedBase)} `
+        + `για ζευγάρι συν ${feWhole(R.incomePerChild)} για κάθε παιδί. Οι υπόλοιποι όροι δεν έχουν ανακοινωθεί. ${spitiMou3ReportedCaveat()}`,
+    },
+    {
+      q: `Πόσο δάνειο δίνει το «${P3.name}»;`,
+      a: `Έως ${feWhole(R.maxAmount)} για κατοικία εμπορικής αξίας έως ${feWhole(R.maxPropertyValue)}, κατά την ανακοίνωση. `
+        + `Στο ${NAME_2} τα όρια ήταν ${feWhole(P2.maxAmount)} και ${feWhole(P2.maxPropertyValue)}. Το ποσοστό του δανείου στην αξία και το επιτόκιο δεν έχουν ανακοινωθεί.`,
+    },
+    {
+      q: `Μπορεί να μπει άγαμος στο «${P3.name}»;`,
+      a: `Το όριο εισοδήματος για άγαμους δεν έχει ανακοινωθεί· η ανακοίνωση της ΕΑΤ αναφέρει μόνο το όριο για ζευγάρια. `
+        + `Στο ${NAME_2} ήταν ${feWhole(P2.incomeMin)} έως ${feWhole(P2.incomeSingle)}. Για το ${P3.name} θα το ορίσει η ΚΥΑ.`,
+    },
+    {
+      q: 'Τι είναι η εκδήλωση ενδιαφέροντος στις τράπεζες;',
+      a: `${spitiMou3InterestLine()} Η επιλεξιμότητα κρίνεται μόνο με τους όρους της ΚΥΑ. `
+        + 'Ως τότε μετρά η δόση που αντέχει το εισόδημα· τη δείχνει ο υπολογιστής.',
+      link: { href: '/ypologismos-stegastikou-daneiou', label: 'Υπολογισμός δόσης στεγαστικού' },
+    },
+    {
       q: `Ισχύει ακόμη το «${NAME_2}»;`,
       a: closed
-        ? `${closed} Ο νέος κύκλος είναι το «${P3.name}».`
+        ? `${closed} ${outcomeLine()} Ο νέος κύκλος είναι το «${P3.name}».`
         : `Δέχεται αιτήσεις έως ${date(P2.applicationDeadline)}, με τους όρους του φορέα του.`,
-    },
-    {
-      q: `Είναι επίσημα τα ${feWhole(R.maxAmount)} δανείου και τα ${feWhole(R.maxPropertyValue)} αξίας;`,
-      a: `Όχι ακόμη. ${spitiMou3ReportedCaveat()}`,
-    },
-    {
-      q: 'Ποιο ήταν το όριο ηλικίας στα προηγούμενα προγράμματα;',
-      a: `Στο «${P1.name}» ${P1.ageMin} έως ${P1.ageMax} ετών, στο «${NAME_2}» ${P2.ageMin} έως ${P2.ageMax}. `
-        + `Για το «${P3.name}» η ανακοίνωση της ΕΑΤ γράφει ανώτατη ηλικία ${P3.ageMax} ετών· ανακοίνωση, όχι ακόμη ΦΕΚ.`,
-    },
-    {
-      q: `Τι άλλαξε στο εισόδημα του «${NAME_2}» τον Νοέμβριο 2025;`,
-      a: incomeChangeLine(),
-    },
-    // Η ερώτηση της δόσης έγινε μέρος της «τώρα»: το όριο δόσης είναι το πρώτο
-    // που ελέγχει κανείς πριν από την εκδήλωση ενδιαφέροντος (16/12/2026).
-    {
-      q: 'Μπορώ να κάνω κάτι τώρα;',
-      a: `${spitiMou3InterestLine()} Ως την ΚΥΑ, δύο πράγματα ετοιμάζονται χωρίς ρίσκο: `
-        + 'τα έγγραφα κάθε στεγαστικού (ταυτότητα, εκκαθαριστικά, βεβαιώσεις αποδοχών) και η δόση που αντέχει το εισόδημα. '
-        + `${dstiLine()} Ο υπολογιστής δείχνει πόσο δάνειο αντιστοιχεί σε ένα εισόδημα.`,
-      link: { href: '/ypologismos-stegastikou-daneiou', label: 'Υπολογισμός δόσης στεγαστικού' },
     },
   ];
 }
