@@ -39,6 +39,11 @@ export async function GET(request: NextRequest) {
       user: { id: user.id, email: user.email },
       readProfile: () => billing.profile<CheckoutProfile>(supabase, user.id, CHECKOUT_PROFILE_COLUMNS),
       report: (route, what, f) => { void reportRoute(route, what, f); },
+      // Η έκπτωση του φίλου: την κρίνει η βάση για τον χρήστη της συνεδρίας.
+      friendDiscount: async () => {
+        const { data, error } = await supabase.rpc('my_friend_discount');
+        return !error && data === true;
+      },
     },
   );
 }

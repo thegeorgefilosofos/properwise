@@ -4556,10 +4556,11 @@ begin
   if n <> 0 then raise exception 'Οι αρνημένες προσκλήσεις έγραψαν % μηνύματα στην ουρά', n; end if;
 end $probe$;
 
--- ── Ούτε με «Επαγγελματίας» στις Ρυθμίσεις και μπόνους τριών φίλων ────────
--- (2ος έλεγχος, 21/10/2026). Η `sync_comp_from_referrals` έδινε δωρεάν μήνες
--- «Επαγγελματίας» σε όποιον είχε `profile_type = 'professional'`, ενώ το μπόνους
--- όγκου είναι μήνας «Ιδιοκτήτης+». Το `profile_type` το αλλάζει ο ίδιος.
+-- ── Η πρόσκληση v2 (20261217120000): γράφει μία φορά, πιστώνει μία φορά ────
+-- Ο συστήνων b0 έχει τρεις φίλους που ενεργοποιήθηκαν. Οι Όροι 2026-12-17.2:
+-- θέση ανά φίλο για έναν μήνα, μήνας κάθε τρεις φίλους χωρίς κουμπί, μήνας για
+-- φίλο που πληρώνει μετά τις 14 ημέρες, έως 12 μήνες μέσα σε 365 ημέρες. Το
+-- `profile_type` το αλλάζει ο ίδιος ο χρήστης και δεν αλλάζει τη βαθμίδα.
 reset role;
 set session "probe.uid" = '';
 do $probe$
@@ -4568,24 +4569,35 @@ begin
     ('1a1a1a1a-0000-4000-8000-0000000000b0', 'inv-ref@probe.test', now()),
     ('1a1a1a1a-0000-4000-8000-0000000000b1', 'inv-f1@probe.test', now()),
     ('1a1a1a1a-0000-4000-8000-0000000000b2', 'inv-f2@probe.test', now()),
-    ('1a1a1a1a-0000-4000-8000-0000000000b3', 'inv-f3@probe.test', now());
-  insert into public.billing_profiles (user_id, plan, trial_used_at, profile_type) values
-    ('1a1a1a1a-0000-4000-8000-0000000000b0', 'free', now(), 'individual'),
-    ('1a1a1a1a-0000-4000-8000-0000000000b1', 'free', now(), 'individual'),
-    ('1a1a1a1a-0000-4000-8000-0000000000b2', 'free', now(), 'individual'),
-    ('1a1a1a1a-0000-4000-8000-0000000000b3', 'free', now(), 'individual')
-  on conflict (user_id) do update set plan = excluded.plan, trial_used_at = excluded.trial_used_at, profile_type = excluded.profile_type;
+    ('1a1a1a1a-0000-4000-8000-0000000000b3', 'inv-f3@probe.test', now()),
+    ('1a1a1a1a-0000-4000-8000-0000000000b4', 'inv-f4@probe.test', now()),
+    ('1a1a1a1a-0000-4000-8000-0000000000b5', 'inv-f5@probe.test', now());
+  insert into public.billing_profiles (user_id, plan, trial_used_at, profile_type, phone) values
+    ('1a1a1a1a-0000-4000-8000-0000000000b0', 'free', now(), 'individual', '+30 697 1112223'),
+    ('1a1a1a1a-0000-4000-8000-0000000000b1', 'free', now(), 'individual', null),
+    ('1a1a1a1a-0000-4000-8000-0000000000b2', 'free', now(), 'individual', null),
+    ('1a1a1a1a-0000-4000-8000-0000000000b3', 'free', now(), 'individual', null),
+    ('1a1a1a1a-0000-4000-8000-0000000000b4', 'free', now(), 'individual', '6971112223'),
+    ('1a1a1a1a-0000-4000-8000-0000000000b5', 'free', null, 'individual', null)
+  on conflict (user_id) do update set plan = excluded.plan, trial_used_at = excluded.trial_used_at,
+    profile_type = excluded.profile_type, phone = excluded.phone;
   insert into public.referral_codes (user_id, code) values ('1a1a1a1a-0000-4000-8000-0000000000b0', 'PROBEREF');
   insert into public.referrals (code, referred_user_id, referrer_user_id, activated_at) values
-    ('PROBEREF', '1a1a1a1a-0000-4000-8000-0000000000b1', '1a1a1a1a-0000-4000-8000-0000000000b0', now()),
-    ('PROBEREF', '1a1a1a1a-0000-4000-8000-0000000000b2', '1a1a1a1a-0000-4000-8000-0000000000b0', now()),
-    ('PROBEREF', '1a1a1a1a-0000-4000-8000-0000000000b3', '1a1a1a1a-0000-4000-8000-0000000000b0', now());
+    ('PROBEREF', '1a1a1a1a-0000-4000-8000-0000000000b1', '1a1a1a1a-0000-4000-8000-0000000000b0', now() - interval '3 hours'),
+    ('PROBEREF', '1a1a1a1a-0000-4000-8000-0000000000b2', '1a1a1a1a-0000-4000-8000-0000000000b0', now() - interval '2 hours'),
+    ('PROBEREF', '1a1a1a1a-0000-4000-8000-0000000000b3', '1a1a1a1a-0000-4000-8000-0000000000b0', now() - interval '1 hour'),
+    -- Αυτο-σύσταση: ίδιο πλήρες τηλέφωνο, γραμμένο μετά την εγγραφή.
+    ('PROBEREF', '1a1a1a1a-0000-4000-8000-0000000000b4', '1a1a1a1a-0000-4000-8000-0000000000b0', now()),
+    ('PROBEREF', '1a1a1a1a-0000-4000-8000-0000000000b5', '1a1a1a1a-0000-4000-8000-0000000000b0', null);
+  -- Η παλιά γραφή: θέσεις μετρημένες όλη τη ζωή.
+  update public.billing_profiles set bonus_properties = 7, bonus_properties_until = now() + interval '20 days'
+   where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
 end $probe$;
 
 set role authenticated;
 set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b0';
 do $probe$
-declare res json; cp text;
+declare res json; cp text; cu timestamptz; cu2 timestamptz; bp int; n int; t text;
 begin
   -- Ο χρήστης δεν γράφει δωρεάν μήνες στον εαυτό του (lock_billing_plan).
   update public.billing_profiles set comp_plan = 'agency', comp_until = now() + interval '1 year'
@@ -4595,22 +4607,99 @@ begin
 
   update public.billing_profiles set profile_type = 'professional'
    where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
+  -- Ο στόχος όγκου του μήνα δεν διεκδικείται πια: δίνεται μόνος του.
   res := public.claim_referral_bonus('PROBEREF', 'indiv_volume');
-  if (res->>'ok')::boolean is not true then raise exception 'Το μπόνους όγκου δεν δόθηκε: %', res; end if;
+  if res->>'reason' is distinct from 'bad_kind' then raise exception 'Ο στόχος indiv_volume δέχεται ακόμη διεκδίκηση: %', res; end if;
+
   perform public.sync_comp_from_referrals();
-  select comp_plan into cp from public.billing_profiles where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
-  if cp is distinct from 'owner' then raise exception 'ΔΙΑΡΡΟΗ ΠΑΚΕΤΟΥ: το μπόνους όγκου έδωσε comp_plan = %', cp; end if;
+  select count(*) into n from public.referral_rewards where user_id = auth.uid() and kind = 'slot' and status = 'granted';
+  if n <> 3 then raise exception 'Θέσεις ανά φίλο: % αντί για 3 (η αυτο-σύσταση με ίδιο τηλέφωνο δεν μετρά)', n; end if;
+  select count(*), max(tier) into n, t from public.referral_rewards where user_id = auth.uid() and reason = 'friends_milestone' and status = 'granted';
+  if n <> 1 or t is distinct from 'owner' then raise exception 'Μήνας κάθε τριών φίλων: % γραμμές, βαθμίδα %', n, t; end if;
+  select comp_plan, comp_until, bonus_properties into cp, cu, bp from public.billing_profiles where user_id = auth.uid();
+  if cp is distinct from 'owner' then raise exception 'ΔΙΑΡΡΟΗ ΠΑΚΕΤΟΥ: το «Επαγγελματίας» των Ρυθμίσεων έδωσε comp_plan = %', cp; end if;
+  if bp is distinct from 3 then raise exception 'Οι θέσεις που ισχύουν είναι %, όχι 3: μετρούσαν όλη τη ζωή', bp; end if;
   begin
     perform public.accountant_invite_clients(array['inv-cli@probe.test']);
     raise exception 'ΔΙΑΡΡΟΗ: «Επαγγελματίας» στις Ρυθμίσεις και τρεις φίλοι άνοιξαν την πρόσκληση λογιστή';
   exception when insufficient_privilege then
     if sqlerrm <> 'plan_required' then raise; end if;
   end;
-  raise notice 'probe: οι δωρεάν μήνες δίνουν τη βαθμίδα της ανταμοιβής, όχι του προφίλ';
+
+  -- Δεύτερη εκτέλεση: τίποτα δεν δίνεται δεύτερη φορά.
+  perform public.sync_comp_from_referrals();
+  select comp_until into cu2 from public.billing_profiles where user_id = auth.uid();
+  select count(*) into n from public.referral_rewards where user_id = auth.uid();
+  if cu2 is distinct from cu or n <> 4 then raise exception 'Η δεύτερη εκτέλεση έδωσε ξανά: comp_until % → %, % γραμμές', cu, cu2, n; end if;
+
+  -- Ο φίλος b5 δεν έχει αγοράσει ποτέ: ο συστήνων δεν δικαιούται έκπτωση φίλου.
+  if public.my_friend_discount() then raise exception 'Έκπτωση φίλου σε όποιον δεν ήρθε με σύνδεσμο'; end if;
+  raise notice 'probe: πρόσκληση v2, θέσεις και μήνας τριών φίλων μία φορά, βαθμίδα από την ανταμοιβή';
 end $probe$;
 
--- Μικτές βαθμίδες: ένας μήνας «Επαγγελματίας» από τον στόχο συνδρομητών δεν
--- χάνεται επειδή υπάρχει και μήνας «Ιδιοκτήτης+». Μετρά η ΥΨΗΛΟΤΕΡΗ.
+-- Ο φίλος που ήρθε με σύνδεσμο και δεν αγόρασε ποτέ δικαιούται έκπτωση· η αυτο-σύσταση όχι.
+set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b5';
+do $probe$ begin
+  if not public.my_friend_discount() then raise exception 'Ο φίλος b5 δεν πήρε την έκπτωση της πρώτης πληρωμής'; end if;
+end $probe$;
+set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b4';
+do $probe$ begin
+  if public.my_friend_discount() then raise exception 'ΔΙΑΡΡΟΗ: έκπτωση φίλου σε αυτο-σύσταση με το ίδιο τηλέφωνο'; end if;
+end $probe$;
+
+-- Φίλος που πληρώνει: ο μήνας περιμένει τις 14 ημέρες και χάνεται με επιστροφή.
+reset role;
+do $probe$
+begin
+  update public.billing_profiles
+     set plan = 'owner', subscription_status = 'active', mor_customer_id = 'cus_probe1', mor_subscription_id = 'sub_probe1'
+   where user_id in ('1a1a1a1a-0000-4000-8000-0000000000b1', '1a1a1a1a-0000-4000-8000-0000000000b2');
+end $probe$;
+set role authenticated;
+set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b0';
+do $probe$
+declare n int; seen timestamptz;
+begin
+  perform public.sync_comp_from_referrals();
+  select count(*) into n from public.referral_rewards where user_id = auth.uid() and reason = 'per_referral_paid';
+  if n <> 0 then raise exception 'Μήνας για φίλο που πληρώνει πριν από τις 14 ημέρες: % γραμμές', n; end if;
+end $probe$;
+set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b1';
+do $probe$ begin
+  if public.my_friend_discount() then raise exception 'Δεύτερη έκπτωση φίλου σε όποιον έχει ήδη συνδρομή'; end if;
+end $probe$;
+reset role;
+do $probe$
+declare n int;
+begin
+  select count(*) into n from public.referrals where referrer_user_id = '1a1a1a1a-0000-4000-8000-0000000000b0' and paid_seen_at is not null;
+  if n <> 2 then raise exception 'Το ρολόι του φίλου που πληρώνει ξεκίνησε για % φίλους, όχι 2', n; end if;
+  update public.referrals set paid_seen_at = now() - interval '15 days'
+   where referrer_user_id = '1a1a1a1a-0000-4000-8000-0000000000b0' and paid_seen_at is not null;
+  -- Ο b2 πήρε τα χρήματά του πίσω.
+  update public.billing_profiles set mor_revoked_at = now(), mor_revoked_reason = 'refund'
+   where user_id = '1a1a1a1a-0000-4000-8000-0000000000b2';
+end $probe$;
+set role authenticated;
+set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b0';
+do $probe$
+declare n int; t text;
+begin
+  perform public.sync_comp_from_referrals();
+  select count(*), max(tier) into n, t from public.referral_rewards
+   where user_id = auth.uid() and reason = 'per_referral_paid' and status = 'granted';
+  if n <> 1 then raise exception 'Μήνες για φίλους που πληρώνουν: % αντί για 1 (η επιστροφή δεν δίνει μήνα)', n; end if;
+  if t is distinct from 'owner' then raise exception 'Ο συστήνων χωρίς συνδρομή πήρε μήνα «%», όχι «owner»', t; end if;
+  raise notice 'probe: μήνας για φίλο που πληρώνει μετά τις 14 ημέρες, όχι μετά από επιστροφή';
+end $probe$;
+reset role;
+do $probe$ begin
+  if exists (select 1 from public.referrals where referred_user_id = '1a1a1a1a-0000-4000-8000-0000000000b2' and paid_seen_at is not null) then
+    raise exception 'Το ρολόι του φίλου με επιστροφή δεν μηδενίστηκε';
+  end if;
+end $probe$;
+
+-- Μικτές βαθμίδες: ο μήνας «Επαγγελματίας» δεν χάνεται δίπλα σε «Ιδιοκτήτης+».
 reset role;
 do $probe$
 begin
@@ -4625,91 +4714,61 @@ begin
   perform public.sync_comp_from_referrals();
   select comp_plan into cp from public.billing_profiles where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
   if cp is distinct from 'agency' then raise exception 'Ο κερδισμένος μήνας «Επαγγελματίας» χάθηκε δίπλα σε «Ιδιοκτήτης+»: comp_plan = %', cp; end if;
-  -- ΚΑΡΦΩΜΕΝΗ ΕΠΙΛΟΓΗ (περιμένει έγκριση): οι μήνες αθροίζονται από όλες τις
-  -- βαθμίδες και όλοι παίρνουν την υψηλότερη. 1 «owner» + 1 «agency» = 2 μήνες «agency».
-  if (select comp_months_granted from public.billing_profiles where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0') is distinct from 2 then
-    raise exception 'Οι μήνες των μικτών ανταμοιβών δεν είναι 2: %',
-      (select comp_months_granted from public.billing_profiles where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0');
-  end if;
   raise notice 'probe: με μικτές ανταμοιβές μετρά η υψηλότερη βαθμίδα';
 end $probe$;
 
--- Στο ταβάνι των 12 μηνών: με 12 μήνες «Ιδιοκτήτης+» ήδη, ένας κερδισμένος μήνας
--- «Επαγγελματίας» δεν χάνεται επειδή δεν αυξάνει τους μήνες.
+-- Ταβάνι ανά 365 ημέρες: ο 13ος μήνας περιμένει και πιστώνεται όταν χωρέσει.
 reset role;
 do $probe$
 begin
-  delete from public.referral_rewards where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
-  insert into public.referral_rewards (user_id, kind, months, tier, reason, status)
-    values ('1a1a1a1a-0000-4000-8000-0000000000b0', 'months', 12, 'owner', 'per_referral_pro', 'pending');
-  update public.billing_profiles set comp_plan = 'owner', comp_months_granted = 12
-   where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
+  -- Χωρίς διαγραφή: το ledger είναι η αλήθεια και η επόμενη εκτέλεση θα ξανάγραφε
+  -- ό,τι σβηστεί. Ένας παλιός μήνας «12» μέσα στις 365 ημέρες γεμίζει το ταβάνι.
+  insert into public.referral_rewards (user_id, kind, months, tier, reason, status, granted_at, created_at)
+    values ('1a1a1a1a-0000-4000-8000-0000000000b0', 'months', 12, 'owner', 'per_referral_pro', 'granted', now() - interval '10 days', now() - interval '10 days');
   insert into public.referral_rewards (user_id, kind, months, tier, reason, status)
     values ('1a1a1a1a-0000-4000-8000-0000000000b0', 'months', 1, 'agency', 'pro_paid', 'pending');
+  update public.billing_profiles set comp_until = now() + interval '10 days'
+   where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
 end $probe$;
 set role authenticated;
 set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b0';
 do $probe$
-declare cp text; m int;
+declare st text;
 begin
   perform public.sync_comp_from_referrals();
-  select comp_plan, comp_months_granted into cp, m from public.billing_profiles where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
-  if cp is distinct from 'agency' then raise exception 'Στο ταβάνι των 12 μηνών ο μήνας «Επαγγελματίας» χάθηκε: comp_plan = %', cp; end if;
-  if m is distinct from 12 then raise exception 'Στο ταβάνι οι μήνες έγιναν %', m; end if;
-  raise notice 'probe: στο ταβάνι των 12 μηνών η βαθμίδα ανεβαίνει';
+  select status into st from public.referral_rewards where user_id = auth.uid() and reason = 'pro_paid' order by created_at desc, id limit 1;
+  if st is distinct from 'pending' then raise exception 'Πάνω από 12 μήνες σε 365 ημέρες: ο μήνας πιστώθηκε (%)', st; end if;
 end $probe$;
-
--- Δώρο μετά τη λήξη παλιών μηνών (20261110120500): οι νέοι μήνες μετρούν από
--- σήμερα. Πριν, το comp_until έβγαινε από την παλιά έναρξη και έπεφτε στο παρελθόν.
 reset role;
-do $probe$
-begin
-  delete from public.referral_rewards where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
-  insert into public.referral_rewards (user_id, kind, months, tier, reason, status)
-    values ('1a1a1a1a-0000-4000-8000-0000000000b0', 'months', 1, 'owner', 'per_referral_pro', 'pending');
-  update public.billing_profiles
-     set comp_plan = 'owner', comp_months_granted = 1,
-         comp_started_at = now() - interval '6 months', comp_until = now() - interval '5 months'
-   where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
-  insert into public.referral_rewards (user_id, kind, months, tier, reason, status)
-    values ('1a1a1a1a-0000-4000-8000-0000000000b0', 'months', 1, 'agency', 'pro_paid', 'pending');
+do $probe$ begin
+  update public.referral_rewards set granted_at = now() - interval '400 days'
+   where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0' and kind = 'months' and status = 'granted';
 end $probe$;
 set role authenticated;
 set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b0';
 do $probe$
-declare cu timestamptz; cp text;
+declare st text; cu timestamptz;
 begin
   perform public.sync_comp_from_referrals();
-  select comp_until, comp_plan into cu, cp from public.billing_profiles where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
-  if cu is null or cu < now() + interval '1 month' - interval '1 minute' or cu > now() + interval '1 month' + interval '1 minute' then
-    raise exception 'Δώρο μετά από ληγμένους μήνες: comp_until = %, αναμενόταν σήμερα + 1 μήνας', cu;
-  end if;
-  if cp is distinct from 'agency' then raise exception 'Δώρο μετά τη λήξη: comp_plan = %', cp; end if;
-  raise notice 'probe: δώρο μετά τη λήξη μετρά από σήμερα';
-end $probe$;
-
--- Ενεργό comp που επεκτείνεται: ο νέος μήνας μπαίνει στο τέλος, όχι από σήμερα.
-reset role;
-do $probe$
-begin
-  update public.billing_profiles
-     set comp_until = now() + interval '10 days'
-   where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
-  insert into public.referral_rewards (user_id, kind, months, tier, reason, status)
-    values ('1a1a1a1a-0000-4000-8000-0000000000b0', 'months', 1, 'agency', 'pro_paid', 'pending');
-end $probe$;
-set role authenticated;
-set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b0';
-do $probe$
-declare cu timestamptz;
-begin
-  perform public.sync_comp_from_referrals();
-  select comp_until into cu from public.billing_profiles where user_id = '1a1a1a1a-0000-4000-8000-0000000000b0';
+  select status into st from public.referral_rewards where user_id = auth.uid() and reason = 'pro_paid' order by created_at desc, id limit 1;
+  if st is distinct from 'granted' then raise exception 'Ο μήνας που περίμενε δεν πιστώθηκε όταν χώρεσε (%)', st; end if;
+  -- Ενεργό δώρο επεκτείνεται από το τέλος του, όχι από σήμερα.
+  select comp_until into cu from public.billing_profiles where user_id = auth.uid();
   if cu is null or cu < now() + interval '10 days' + interval '1 month' - interval '1 minute'
      or cu > now() + interval '10 days' + interval '1 month' + interval '1 minute' then
     raise exception 'Ενεργό comp: comp_until = %, αναμενόταν τέλος + 1 μήνας', cu;
   end if;
-  raise notice 'probe: ενεργό comp επεκτείνεται από το τέλος του';
+  raise notice 'probe: ταβάνι ανά 365 ημέρες, ο μήνας περιμένει και δεν χάνεται';
+end $probe$;
+
+-- Η πίστωση όλων δεν ανοίγει στον πελάτη.
+set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b0';
+do $probe$ begin
+  begin
+    perform public.referral_settle_all();
+    raise exception 'ΔΙΑΡΡΟΗ: ο χρήστης κάλεσε την referral_settle_all';
+  exception when insufficient_privilege then null;
+  end;
 end $probe$;
 
 -- ── Ο λογιστής στέλνει ─────────────────────────────────────────────────────
@@ -4980,6 +5039,8 @@ begin
   perform public.erase_account('1a1a1a1a-0000-4000-8000-0000000000b1');
   perform public.erase_account('1a1a1a1a-0000-4000-8000-0000000000b2');
   perform public.erase_account('1a1a1a1a-0000-4000-8000-0000000000b3');
+  perform public.erase_account('1a1a1a1a-0000-4000-8000-0000000000b4');
+  perform public.erase_account('1a1a1a1a-0000-4000-8000-0000000000b5');
   raise notice 'probe: οι προσκλήσεις σβήνουν με τον λογιστή και η διεύθυνση με τον προσκεκλημένο';
 end $probe$;
 

@@ -1,12 +1,14 @@
 -- ═══════════════════════════════════════════════════════════════════════════
---  Η ΑΝΤΑΜΟΙΒΗ «Ο ΝΕΟΣ ΕΓΙΝΕ ΕΠΑΓΓΕΛΜΑΤΙΑΣ» ΜΕΤΡΑ ΣΥΝΔΡΟΜΗ (20261214140000)
+--  Ο ΜΗΝΑΣ «ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ» ΜΕΤΡΑ ΠΛΗΡΩΜΕΝΗ ΣΥΝΔΡΟΜΗ (20261217120000)
 -- ─────────────────────────────────────────────────────────────────────────
 --  Σε συναλλαγή που αναιρείται πάντα. Ενας ιδιώτης συστήνει τέσσερις νέους:
---   · διακόπτης «Επαγγελματίας» χωρίς πληρωμή       → ΚΑΜΙΑ ανταμοιβή μηνών
---   · πληρωμένο «Ιδιοκτήτης+» (owner)               → ΚΑΜΙΑ ανταμοιβή μηνών
---   · πληρωμένο «Επαγγελματίας» (agency)            → 1 μήνας owner
---   · πληρωμένο «Επαγγελματίας+» (office)           → 1 μήνας owner
---  Η θέση ακινήτου (per_referral) γράφεται για όλους, όπως πριν.
+--   · διακόπτης «Επαγγελματίας» χωρίς πληρωμή       → ΚΑΝΕΝΑΣ μήνας
+--   · πληρωμένο «Ιδιοκτήτης+» (owner)               → 1 μήνας, μετά τις 14 ημέρες
+--   · πληρωμένο «Επαγγελματίας» (agency)            → 1 μήνας, μετά τις 14 ημέρες
+--   · πληρωμένο «Επαγγελματίας+» (office)           → 1 μήνας, μετά τις 14 ημέρες
+--  Ο συστήνων δεν πληρώνει, άρα ο μήνας είναι «Ιδιοκτήτης+» (owner).
+--  Η θέση ακινήτου (per_referral) γράφεται για όλους· οι τέσσερις φίλοι
+--  δίνουν και έναν μήνα τριών φίλων (friends_milestone).
 --  Τρέχει μετά το rls-probe: το `auth.uid()` διαβάζει το `probe.uid`.
 -- ═══════════════════════════════════════════════════════════════════════════
 reset role;
@@ -27,13 +29,14 @@ begin
     (n_ag, 'ag@probe.test'), (n_of, 'of@probe.test')
   on conflict do nothing;
 
-  insert into public.billing_profiles(user_id, profile_type, plan) values
-    (ref,  'individual',   'free'),
-    (n_sw, 'professional', 'free'),
-    (n_ow, 'individual',   'owner'),
-    (n_ag, 'professional', 'agency'),
-    (n_of, 'professional', 'office')
-  on conflict (user_id) do update set profile_type = excluded.profile_type, plan = excluded.plan;
+  insert into public.billing_profiles(user_id, profile_type, plan, subscription_status, mor_subscription_id) values
+    (ref,  'individual',   'free',   null,     null),
+    (n_sw, 'professional', 'free',   null,     null),
+    (n_ow, 'individual',   'owner',  'active', 'sub_ow'),
+    (n_ag, 'professional', 'agency', 'active', 'sub_ag'),
+    (n_of, 'professional', 'office', 'active', 'sub_of')
+  on conflict (user_id) do update set profile_type = excluded.profile_type, plan = excluded.plan,
+    subscription_status = excluded.subscription_status, mor_subscription_id = excluded.mor_subscription_id;
 
   insert into public.referral_codes(user_id, code) values (ref, c);
   insert into public.referrals(code, referrer_user_id, referred_user_id, activated_at)
@@ -41,26 +44,36 @@ begin
 
   perform set_config('probe.uid', ref::text, true);
   perform public.reconcile_referral_rewards(c);
+  if exists (select 1 from public.referral_rewards where user_id = ref and reason = 'per_referral_paid') then
+    raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: μήνας πριν περάσουν οι 14 ημέρες της επιστροφής';
+  end if;
+
+  update public.referrals set paid_seen_at = now() - interval '15 days'
+   where referrer_user_id = ref and paid_seen_at is not null;
+  perform public.reconcile_referral_rewards(c);
 
   select array_agg(r.referred_user_id order by r.referred_user_id) into got
     from public.referral_rewards w
     join public.referrals r on r.id = w.referral_id
-   where w.user_id = ref and w.reason = 'per_referral_pro';
+   where w.user_id = ref and w.reason = 'per_referral_paid';
 
-  if got is distinct from array[n_ag, n_of] then
-    raise exception 'ΣΥΣΤΑΣΗ ΕΠΑΓΓΕΛΜΑΤΙΑ: ανταμοιβή μηνών σε % αντί για μόνο τους συνδρομητές agency/office', got;
+  if got is distinct from array[n_ow, n_ag, n_of] then
+    raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: μήνας σε % αντί για μόνο τους τρεις συνδρομητές', got;
   end if;
   if exists (select 1 from public.referral_rewards
-              where user_id = ref and reason = 'per_referral_pro'
-                and (months <> 1 or tier <> 'owner')) then
-    raise exception 'ΣΥΣΤΑΣΗ ΕΠΑΓΓΕΛΜΑΤΙΑ: η ανταμοιβή δεν είναι 1 μήνας owner';
+              where user_id = ref and reason = 'per_referral_paid'
+                and (months <> 1 or tier <> 'owner' or status <> 'granted')) then
+    raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: η ανταμοιβή δεν είναι 1 μήνας owner πιστωμένος';
   end if;
-  raise notice 'probe: η σύσταση επαγγελματία ανταμείβεται μόνο για πληρωμένο Επαγγελματίας και πάνω';
+  raise notice 'probe: ο μήνας για φίλο που πληρώνει δίνεται μόνο για πληρωμένη συνδρομή, μετά τις 14 ημέρες';
 
   if (select count(*) from public.referral_rewards where user_id = ref and reason = 'per_referral') <> 4 then
-    raise exception 'ΣΥΣΤΑΣΗ ΕΠΑΓΓΕΛΜΑΤΙΑ: η θέση ακινήτου (per_referral) δεν γράφτηκε για κάθε ενεργή σύσταση';
+    raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: η θέση ακινήτου (per_referral) δεν γράφτηκε για κάθε ενεργή σύσταση';
   end if;
-  raise notice 'probe: η θέση ακινήτου γράφεται για κάθε ενεργή σύσταση';
+  if (select count(*) from public.referral_rewards where user_id = ref and reason = 'friends_milestone') <> 1 then
+    raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: τέσσερις φίλοι δεν έδωσαν ακριβώς έναν μήνα τριών φίλων';
+  end if;
+  raise notice 'probe: η θέση ακινήτου γράφεται για κάθε ενεργή σύσταση και ο μήνας κάθε τρεις';
 end
 $probe$;
 rollback;
