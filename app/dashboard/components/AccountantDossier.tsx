@@ -47,7 +47,7 @@ import { aadePath, AADE_DESTINATIONS } from '@/lib/tax/aade';
 import MeetingPackCard, { PACK_CONTENTS } from './MeetingPackCard';
 import AccountantInvites from './AccountantInvites';
 import { Ring, ReadyList } from './YearReadyMeter';
-import type { ReadyItem, YearReady } from '@/lib/accounting/yearReady';
+import { groupRentGaps, type ReadyItem, type ReadyFix, type YearReady } from '@/lib/accounting/yearReady';
 import { useAppEn } from '@/lib/i18n/appEn';
 
 /** Το αρχείο ενός ακινήτου. «Φάκελος» λέγεται μόνο η καρτέλα των αρχείων (Μ3). */
@@ -390,6 +390,20 @@ function GroupRows({ items, isDone, render }: {
   )
 }
 
+// ═══ ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΕΙΝΑΙ ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ (αξιολόγηση Φόροι/Ε2, 16/12/2026) ═══
+// Το μπλε κουμπί ήταν το «Κατέβασε πακέτο» ακόμη κι όταν έλειπαν εννιά βήματα:
+// η οθόνη έσπρωχνε τον χρήστη να στείλει στον λογιστή κάτι ελλιπές. Τώρα το
+// μπλε είναι ό,τι λείπει πρώτο, με ρήμα· το πακέτο γίνεται κύριο μόλις η
+// χρονιά είναι έτοιμη. Η περιγραφή του βήματος κάθεται κάτω από τον αριθμό,
+// το ρήμα πάνω στο κουμπί, ώστε να μη λέγεται το ίδιο δύο φορές.
+const NEXT_VERB: Record<ReadyFix, string> = {
+  rent: 'Συμπλήρωσε τα ενοίκια',
+  expenses: 'Βάλε κατηγορίες',
+  documents: 'Δες τι λείπει',
+  property: 'Άνοιξε τα στοιχεία',
+  mydata: 'Σύνδεσε το myDATA',
+}
+
 export interface DossierExportSource {
   propName: string
   /** Το ανοιχτό ακίνητο: ο φάκελός του κρατά μόνο τα δικά του δικαιολογητικά. */
@@ -569,6 +583,16 @@ export default function AccountantDossier({
 
   const pct = counts.total > 0 ? Math.round((counts.done / counts.total) * 100) : 0
 
+  // Τα βήματα του μετρητή, με τα κενά ενοικίων σε μία γραμμή όπως στη λίστα·
+  // το πρώτο γίνεται το κύριο κουμπί και τα υπόλοιπα μένουν ήσυχες γραμμές.
+  const M = A?.meter
+  const steps = meter ? groupRentGaps(meter.r.items, n => (M ? M.rentGroup(n) : `${n}\u00a0ακίνητα με μήνες χωρίς είσπραξη`)) : []
+  const next = meter && !meter.r.ready ? steps[0] : undefined
+  // Το myDATA και η προσθήκη ακινήτου λέγονται ήδη με ρήμα: το κουμπί είναι η
+  // ίδια η φράση και η γραμμή από πάνω δεν την επαναλαμβάνει.
+  const nextSelf = !!next && (next.fix === 'mydata' || next.key === 'no_properties')
+  const nextVerb = next ? (nextSelf ? next.label : D ? D.nextVerb[next.fix] : NEXT_VERB[next.fix]) : ''
+
   // Το βιβλίο εργασίας του ανοιχτού ακινήτου: ορατό μόνο όταν δεν υπάρχει πακέτο
   // ανά ΑΦΜ να κατέβει, αλλιώς πρώτη γραμμή του «⋯».
   const bookVisible = !userId || packOwners === 'none'
@@ -617,18 +641,29 @@ export default function AccountantDossier({
           ].filter(Boolean).join(' ')
           return (
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '12px 0 0' }}>
-            {meter && <div aria-hidden="true" style={{ display: 'inline-flex' }}><Ring ratio={meter.r.ratio} ready={meter.r.ready} /></div>}
+            {meter && <div role="img" aria-label={M ? M.ring(meter.r.done, meter.r.total) : `${meter.r.done} από ${meter.r.total} έτοιμα`} style={{ display: 'inline-flex' }}><Ring ratio={meter.r.ratio} ready={meter.r.ready} /></div>}
             <p style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em', lineHeight: 1.45, margin: 0 }}>
               {/* ΕΝΑΣ ΑΡΙΘΜΟΣ: πόσα μένουν. Το «για τον λογιστή» το λέει ήδη η γραμμή
                   από πάνω· από κάτω, ήσυχα, πόσα είναι έτοιμα. */}
               {meter ? (meter.r.ready ? meter.r.headline : (() => { const n = meter.r.total - meter.r.done; return D ? D.stepsLeft(n) : n === 1 ? 'Μένει 1 βήμα' : `Μένουν ${n} βήματα` })()) : headline}{'\u00a0'}<InfoHint label={D ? D.packLabel : 'Τι περιέχει το πακέτο'}>
                 {D && A ? `${summary ? `${summary} ` : ''}${A.pack.contents} ${D.bookNote}` : <>{summary ? `${summary} ` : ''}{PACK_CONTENTS} Το βιβλίο εργασίας ακινήτου, στο «⋯», έχει μόνο το ανοιχτό ακίνητο, με τα παραστατικά του αριθμημένα.</>}
               </InfoHint>
-              {meter && !meter.r.ready && <span style={{ display: 'block', fontSize: 'var(--fs-note)', fontWeight: 400, letterSpacing: 0, color: 'var(--text-tertiary)', marginTop: 2 }}>{D ? D.stepsDone(meter.r.done, meter.r.total) : `${meter.r.done} από ${meter.r.total} έτοιμα`}</span>}
+              {/* ΕΝΑ ΜΕΤΡΟ ΠΡΟΟΔΟΥ: ο δακτύλιος και η φράση. Το «1 από 10 έτοιμα»
+                  έλεγε τον ίδιο αριθμό ανάποδα· το ακούει ο αναγνώστης οθόνης
+                  στον δακτύλιο. Στη θέση του, τι λείπει πρώτο. */}
+              {next && !nextSelf && <span className="acd-next-what">{next.label}</span>}
             </p>
             </div>
           )
         })()}
+
+        {next && (
+          <div className="acd-next">
+            <Btn variant="primary" onClick={() => meter?.onFix(next)} label={nextSelf ? undefined : `${nextVerb}: ${next.aria ?? next.label}`}>
+              {nextVerb}<ChevronRight size={16} aria-hidden="true" />
+            </Btn>
+          </div>
+        )}
 
         {/* Η ΜΠΑΡΑ ΜΕΝΕΙ ΜΟΝΟ ΧΩΡΙΣ ΜΕΤΡΗΤΗ: με μετρητή ο δακτύλιος λέει την πρόοδο. */}
         {!meter && (
@@ -638,7 +673,7 @@ export default function AccountantDossier({
         )}
 
         {userId && (
-          <MeetingPackCard bare quiet={compact} userId={userId} year={year} ownerName={exportSource.ownerName ?? null} onEditProperty={onEditProperty}
+          <MeetingPackCard bare quiet={compact || !!next} userId={userId} year={year} ownerName={exportSource.ownerName ?? null} onEditProperty={onEditProperty}
             onOwners={n => setPackOwners(n ? 'some' : 'none')}
             dossier={{
               form: profile.form, books: profile.books, hasRenovation: profile.hasRenovation,
@@ -648,11 +683,11 @@ export default function AccountantDossier({
 
         <div className="acd-head-actions">
           {bookVisible && (
-            <Btn variant={compact ? 'secondary' : 'primary'} onClick={download} disabled={preparing}>
+            <Btn variant={compact || next ? 'secondary' : 'primary'} onClick={download} disabled={preparing}>
               <Download size={14} aria-hidden="true" />{D ? (preparing ? D.preparing : downloaded ? D.downloaded : D.book) : preparing ? 'Ετοιμάζεται' : downloaded ? 'Κατέβηκε' : BOOK_LABEL}
             </Btn>
           )}
-          {send && <span id={ACCOUNTANT_SEND_ID}><Btn variant="secondary" onClick={send.onClick} disabled={send.busy} title={send.title}>{send.busy ? (D ? D.creating : 'Δημιουργία…') : send.label}</Btn></span>}
+          {send && <span id={ACCOUNTANT_SEND_ID} className="acd-link-btn"><Btn variant="ghost" onClick={send.onClick} disabled={send.busy} title={send.title}>{send.busy ? (D ? D.creating : 'Δημιουργία…') : send.label}</Btn></span>}
           {/* «⋯» ΚΑΙ ΟΧΙ ΛΕΞΗ: με λεκτικό τα δύο δεν χωρούσαν σε μία σειρά στα 375 και
               το «Περισσότερα» έπεφτε μόνο του από κάτω. Το όνομα το ακούει ο
               αναγνώστης οθόνης και το δείχνει το `title`. */}
@@ -661,9 +696,9 @@ export default function AccountantDossier({
 
         {/* ΤΑ ΒΗΜΑΤΑ ΠΟΥ ΜΕΝΟΥΝ, ΣΥΜΠΑΓΗ, ΚΑΤΩ ΑΠΟ ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ. Το πολύ τρία,
             ό,τι κοστίζει περισσότερο πρώτο· ένα πάτημα πάει στη διόρθωση. */}
-        {meter && meter.r.items.length > 0 && (
+        {meter && steps.length > (next ? 1 : 0) && (
           <div className="acd-steps" style={{ margin: '14px 0 0', borderTop: '1px solid var(--border-subtle)' }}>
-            <ReadyList items={meter.r.items} onFix={meter.onFix} />
+            <ReadyList items={next ? steps.slice(1) : steps} onFix={meter.onFix} />
           </div>
         )}
 
@@ -693,7 +728,7 @@ export default function AccountantDossier({
             την πρώτη του καταχώρηση. */}
         {compact && (
           <div style={{ margin: '14px 0 0' }}>
-            <Btn variant="ghost" onClick={() => setListOpen(o => !o)} expanded={listOpen}>
+            <Btn variant="ghost" className="acd-list-toggle" onClick={() => setListOpen(o => !o)} expanded={listOpen}>
               <ChevronRight size={14} style={{ transform: listOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.18s' }} />
               {D ? (listOpen ? D.close : D.open) : listOpen ? 'Κλείσιμο καταλόγου' : 'Τι θα χρειαστεί ο λογιστής'}
             </Btn>
@@ -720,7 +755,7 @@ export default function AccountantDossier({
 
       {/* ── Παγίδες: συμβουλή, όχι κατηγορία ──────────────────────────────── */}
       {warnings.length > 0 && (
-        <Section title={D ? D.traps : 'Πριν τον στείλεις'} count={D ? D.trapCount(warnings.length) : `${warnings.length} ${warnings.length === 1 ? 'έλεγχος' : 'έλεγχοι'}`} open={!!sections.traps} onToggle={() => toggleSection('traps')}>
+        <Section title={D ? D.traps : 'Πριν τον στείλεις'} open={!!sections.traps} onToggle={() => toggleSection('traps')}>
           <p className="acd-sec-sub">
             {D ? D.trapIntro(warnings.length) : warnings.length === 1 ? 'Ένα σημείο που κοστίζει όταν πάει στραβά.' : `${warnings.length} σημεία που κοστίζουν όταν πάνε στραβά.`}
           </p>
@@ -738,11 +773,13 @@ export default function AccountantDossier({
       )}
 
       {/* ── Οι παραδοχές: κλειστές, γιατί σπάνια αλλάζουν ─────────────────── */}
-      <div style={card}>
-        {/* ΒΕΛΟΣ ΔΕΞΙΑ, ΟΠΩΣ ΚΑΘΕ ΑΝΟΙΓΟΚΛΕΙΣΤΟ ΤΗΣ ΚΑΡΤΕΛΑΣ (αξιολόγηση 2, Χ2). */}
+      <div>
+        {/* ΒΕΛΟΣ ΔΕΞΙΑ, ΟΠΩΣ ΚΑΘΕ ΑΝΟΙΓΟΚΛΕΙΣΤΟ ΤΗΣ ΚΑΡΤΕΛΑΣ (αξιολόγηση 2, Χ2).
+            Η ΚΑΡΤΑ ΕΙΝΑΙ ΤΟ ΙΔΙΟ ΤΟ ΑΝΟΙΓΟΚΛΕΙΣΤΟ (16/12/2026), όπως στις ομάδες:
+            τυλιγμένο σε δεύτερη κάρτα έβγαινε ψηλότερο από τις γειτονικές. */}
         {/* ΚΛΕΙΣΤΟ, ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ (αξιολόγηση «πιο απλό»): η μορφή, τα βιβλία
             και το πλήθος ακινήτων λέγονται μέσα, εκεί όπου αλλάζουν. */}
-        <Disclosure className="acd-basis" summary={D ? D.basis : 'Από τι βγαίνει αυτή η λίστα'}>
+        <Disclosure className="acd-basis po-disc-block" style={card} summary={D ? D.basis : 'Από τι βγαίνει αυτή η λίστα'}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
               <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>{D ? D.form : 'Νομική μορφή'}</p>

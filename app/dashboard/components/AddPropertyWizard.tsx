@@ -28,7 +28,7 @@ import { cleanPeaNumber, isoDay, peaReminderDrafts, PEA_NUMBER_MAX, PEA_REMINDER
 import { syncPeaReminders } from '@/lib/calendar/peaSync';
 import { athensToday } from '@/lib/core/time';
 import { firstTaxOf, taxDeadlineRow, enfiaDeadline, enfiaSplitText, enfiaSplitParts } from '@/lib/onboarding/firstTax';
-import { stepLabels, PRIMARY_TYPES, MORE_TYPES, PRIMARY_STATUSES, MORE_STATUSES, typeNeedsMore, statusNeedsMore, defaultPropertyName } from '@/lib/onboarding/steps';
+import { stepLabels, PRIMARY_TYPES, MORE_TYPES, PRIMARY_STATUSES, MORE_STATUSES, DEFAULT_STATUS, typeNeedsMore, statusNeedsMore, defaultPropertyName } from '@/lib/onboarding/steps';
 import type { EnfiaWizardInitial } from '@/lib/tools/enfiaCarry';
 import { draftKey, readDraft, writeDraft, clearDraft, sameDraft, restoreDraft } from '@/lib/ui/dismiss';
 import { confirmDiscard } from '@/components/ConfirmDialog';
@@ -508,7 +508,11 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
     return {
       propType: existing?.prop_type || 'apartment',
       // ΜΙΑ κατάσταση, στο λεξιλόγιο της εφαρμογής (βλ. `statusKey` πιο κάτω).
-      statusKey: existing ? readStatus(existing) : null,
+      // ΠΡΟΕΠΙΛΕΓΜΕΝΗ Η ΣΥΧΝΟΤΕΡΗ (16/12/2026): η μακροχρόνια μίσθωση, η πρώτη
+      // της λίστας. Ήταν κενή και το «Συνέχεια» δεν προχωρούσε πριν από δεύτερο
+      // πάτημα· τώρα ο συνηθισμένος ιδιοκτήτης συνεχίζει με ένα. Αλλάζει με ένα
+      // πάτημα σε άλλη κατάσταση.
+      statusKey: existing ? readStatus(existing) : DEFAULT_STATUS,
       ama: cleanAma(existing?.ama || ''),
       name: existing?.name || '', address: existing?.address || '', postalCode: existing?.postal_code || '',
       // Το 0 είναι το «δεν δόθηκε» της βάσης (NOT NULL, προεπιλογή 0): ανοίγει
@@ -580,6 +584,9 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   // ένα γρήγορο «Συνέχεια» έγραφε λάθος κατάσταση. Η κατάσταση κρίνει καρτέλες
   // και φορολογία. Το πρώτο βήμα δεν προχωρά χωρίς επιλογή (`canNext`).
   const [statusKey, setStatusKey] = useState<PropertyStatus | null>(start.statusKey);
+  // Η προεπιλογή δεν είναι επιλογή του χρήστη: ώσπου να πατήσει κατάσταση, η
+  // μαζική από το Ε9 μένει ο κύριος δρόμος (απόφαση 29/11/2026, BulkImportCard).
+  const [statusPicked, setStatusPicked] = useState(() => !!draft);
   const [moreStatuses, setMoreStatuses] = useState(() => statusNeedsMore(start.statusKey));
   // Η μακροχρόνια μίσθωση ΝΕΟΥ ακινήτου έχει και την οθόνη «Ποιος το νοικιάζει;».
   const pages = isEdit ? EDIT_PAGES : statusKey === 'rent_long' ? LEASE_PAGES : NEW_PAGES;
@@ -1228,8 +1235,8 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
           : step > 0 && <Btn variant="ghost" size="lg" onClick={() => goStep(s => s - 1)}>{W ? W.back : 'Πίσω'}</Btn>}
         {page === 'type'
           // Στο πρώτο βήμα, με το Ε9 ως κύριο δρόμο, το «Συνέχεια» μένει
-          // δευτερεύον ώσπου να διαλεχτεί κατάσταση: ένα κύριο κάθε στιγμή.
-          ? <Btn variant={step === 0 && !isEdit && onBulkImport && !statusKey ? 'secondary' : 'primary'} size="lg" className="act-fill" onClick={next}>{W ? W.next : 'Συνέχεια'}</Btn>
+          // δευτερεύον ώσπου να πατηθεί κατάσταση: ένα κύριο κάθε στιγμή.
+          ? <Btn variant={step === 0 && !isEdit && onBulkImport && !statusPicked ? 'secondary' : 'primary'} size="lg" className="act-fill" onClick={next}>{W ? W.next : 'Συνέχεια'}</Btn>
           : <Btn variant="primary" size="lg" onClick={() => void save()} disabled={saving}>{saving ? (W ? W.saving : 'Αποθήκευση…') : (W ? W.save : 'Αποθήκευση')}</Btn>}
       </>}>
 
@@ -1318,7 +1325,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
           {/* Η ΜΑΖΙΚΗ ΑΠΟ ΤΟ Ε9 ΠΡΩΤΗ ΚΑΙ ΚΥΡΙΑ (feedback χρήστη, 29/11/2026): ο
               γρηγορότερος δρόμος, χωρίς πληκτρολόγηση. Κύρια ώσπου να διαλεχτεί
               κατάσταση· μετά κύριο γίνεται το «Συνέχεια» (BulkImportCard). */}
-          {!isEdit && onBulkImport && <BulkImportCard onStart={onBulkImport} hasProperties={hasProperties} primary={!statusKey} />}
+          {!isEdit && onBulkImport && <BulkImportCard onStart={onBulkImport} hasProperties={hasProperties} primary={!statusPicked} />}
           <div>
             {/* ΕΝΑ ΜΟΤΙΒΟ ΓΙΑ «ΔΕΙΞΕ ΚΙ ΑΛΛΑ», ΣΤΟΥΣ ΤΥΠΟΥΣ ΚΑΙ ΣΤΙΣ ΚΑΤΑΣΤΑΣΕΙΣ
                 (κριτική σχεδίασης r2). Κουμπί κειμένου στη γραμμή της ετικέτας,
@@ -1373,7 +1380,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
                 const st = BY_KEY[key];
                 const sel = statusKey === key;
                 return (
-                  <ChipToggle key={key} on={sel} className="wiz-status" onClick={() => { setStatusKey(key); setError(''); }}>
+                  <ChipToggle key={key} on={sel} className="wiz-status" onClick={() => { setStatusKey(key); setStatusPicked(true); setError(''); }}>
                     <span className="wiz-status-in">
                       <span style={{ fontSize: 'var(--fs-base)', fontWeight: 500, color: 'var(--text-primary)' }}>{S?.status[key]?.[0] ?? st.label}</span>
                       {/* Η εξήγηση μόνο στο νέο ακίνητο: στην επεξεργασία ο ιδιοκτήτης

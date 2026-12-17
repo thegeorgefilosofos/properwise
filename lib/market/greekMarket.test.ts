@@ -5,7 +5,7 @@
 // σταθερά «3%» χωρίς πηγή, αλλά προκύπτει από τον δείκτη τιμών κατοικιών της
 // Τράπεζας της Ελλάδος. Αν κάποιος αλλάξει τον δείκτη, ο έλεγχος πρέπει να δείξει
 // ότι άλλαξε και η προεπιλογή — και όχι να το μάθει ο χρήστης στην οθόνη.
-import { HISTORY_INDEX, HISTORY_ANCHORS, historyPriceCagr, BENCHMARKS, REGIONS, YIELD_LEVERS, type YieldLever } from './greekMarket';
+import { HISTORY_INDEX, HISTORY_ANCHORS, historyPriceCagr, BENCHMARKS, REGIONS, YIELD_LEVERS, type YieldLever, benchmarkPeriod, BENCHMARK_SOURCES } from './greekMarket';
 import { FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '../billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE, presumptiveDeductionRateForYear } from '../billing/presumptive';
 import { ENFIA_REDUCTIONS } from '../billing/enfia';
@@ -173,6 +173,15 @@ ok('τα κλειδιά περιοχών είναι μοναδικά', new Set(R
     ok('νέο κατώφλι: κόκκινο',
       leverDrift(lever, { ...rd, pctOver: { ...rd.pctOver, above: rd.pctOver.above + 100_000 } }).length > 0);
   }
+}
+
+// Η περίοδος των εναλλακτικών λέγεται με έτη στην οθόνη: 10ετία ως το τέλος
+// του 2025 είναι 2016 ως 2025, 20ετία 2006 ως 2025 (BENCHMARKS_ASOF: Δεκέμβριος 2025).
+{
+  const p10 = benchmarkPeriod(10), p20 = benchmarkPeriod(20);
+  ok('10ετία εναλλακτικών: 2016 ως 2025', p10.fromYear === 2016 && p10.toYear === 2025);
+  ok('20ετία εναλλακτικών: 2006 ως 2025', p20.fromYear === 2006 && p20.toYear === 2025);
+  ok('οι εναλλακτικές έχουν πηγές για την οθόνη', BENCHMARK_SOURCES.length >= 4 && BENCHMARK_SOURCES.every(s => s.label.trim() && s.href.startsWith('https://')));
 }
 
 console.log(fail === 0 ? `✓ greekMarket: ${pass} έλεγχοι πέρασαν` : `✗ greekMarket: ${fail} απέτυχαν από ${pass + fail}`);

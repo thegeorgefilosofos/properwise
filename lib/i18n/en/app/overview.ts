@@ -240,7 +240,7 @@ export const OVERVIEW_EN = {
     tax: (y: number) => `Rental income tax ${y}`,
     enfia: (y: number) => `ENFIA ${y}`,
     net: NET_HERO_LABEL.en,
-    parts: { income: 'Income', expenses: 'Expenses', fees: 'Platform fees', tax: 'Tax', taxShare: 'Tax for this property', net: 'Net', feesShort: 'Fees', taxShareShort: 'Rental tax' },
+    parts: { income: 'Income', expenses: 'Expenses', fees: 'Platform fees', tax: 'Tax', taxShare: 'Tax for this property', net: 'Net', feesShort: 'Fees', taxShareShort: 'Rental tax', enfia: 'ENFIA' },
     expenses: (y: number) => `Expenses ${y}`,
     enfiaMissing: 'Enter the ENFIA from your assessment notice',
     addRent: 'Add the rent',
@@ -295,8 +295,8 @@ export const OVERVIEW_EN = {
     pricing: ['See your suggested price', 'Dynamic nightly price and the tax picture of short-term renting'],
     inv: ['Start the inventory', 'Equipment, warranties and depreciation'],
   } as Record<string, readonly [string, string]>,
-  /** «Σύνδεσμος για τον λογιστή» (accountantSend.ts): η κάρτα της Επισκόπησης και οι Ρυθμίσεις. */
-  accountantSend: 'Link for your accountant',
+  /** «Στείλε στον λογιστή» (accountantSend.ts): η κάρτα της Επισκόπησης και οι Ρυθμίσεις. */
+  accountantSend: 'Send to your accountant',
   /** Η ενημέρωση για τους Όρους (PolicyNotice.tsx). Το κείμενο των αλλαγών μένει ελληνικό, όπως οι ίδιοι οι Όροι. */
   policyNotice: {
     aria: 'What changed in the terms',
@@ -323,6 +323,7 @@ export const OVERVIEW_EN = {
       label: (month0: number) => `${MONTHS_EN[month0] ?? ''} rent`.trim(),
       paid: 'Paid',
       details: 'Details',
+      late: (days: number) => `${days} ${days === 1 ? 'day' : 'days'} late`,
       note: (month0: number) => `${MONTHS_EN[month0] ? `${MONTHS_EN[month0]} rent` : 'Rent'} recorded with today’s date.`,
       undo: 'Undo',
       failed: 'The payment was not recorded. Please try again.',

@@ -24,6 +24,7 @@ export const TOOLS_HUB_EN = {
   lede: 'Every calculation runs on the device, with no sign-up required. They are the same calculations the app uses: indicative, not an official document, and each one cites its sources. Each applies Greek tax law for the year it states.',
   kicker: 'Calculator',
   cta: 'Open the calculator',
+  gives: 'You get',
   count: (n: number) => `${n} ${n === 1 ? 'calculator' : 'calculators'}`,
   other: 'Other calculators',
   ledes: {

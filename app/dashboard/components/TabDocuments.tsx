@@ -32,7 +32,7 @@ import * as documents from '@/lib/data/documents';
 // lib/billing (δοκιμασμένα). Ό,τι φαίνεται εδώ είναι μόνο οθόνη.
 import { ARCHIVE_CATEGORIES, validateDoc, DOC_FIELD_LABELS, DOC_TYPE_LABELS, docForm, fieldOptions, fieldValue, kindOf, planDocSave, renamePatch, amountFromInput, type ScannedDoc } from '@/lib/billing/documents';
 // Οι οκτώ φάκελοι και τα ράφια κάτω από αυτούς: ίδια λίστα με τη σάρωση και το δέντρο.
-import { folderLabel, folderOfKind, folderOfExpense, splitPaper, fillFromRecord, amountMismatch, mismatchText, type ArchiveFolder } from '@/lib/archive/folders';
+import { folderLabel, folderOfKind, folderOfExpense, splitPaper, fillFromRecord, amountMismatch, mismatchText, type ArchiveFolder, type RecordSource } from '@/lib/archive/folders';
 import { shelfChoices, shelfPathOf, shelfForKind } from '@/lib/archive/shelves';
 import { MonthGroups, Segs, type MissingEntry } from './archive/MonthGroups';
 import { askForPhoto } from '@/lib/inventory/photoRequest';
@@ -240,7 +240,7 @@ interface Draft {
  * χαρτί»· αν το χαρτί λέει άλλο ποσό, η γραμμή μένει. Δεύτερος λογαριασμός δεν
  * γράφεται: η καταχώρηση θα έφτιαχνε διπλότυπο αυτού που ήδη υπάρχει.
  */
-interface PaperTarget { kind: string; value: number | null; date: string | null }
+interface PaperTarget { kind: string; value: number | null; date: string | null; source: RecordSource }
 
 
 // Το `amount` του παραστατικού μπορεί να επιστραφεί ως string (numeric της PG) ή
@@ -655,7 +655,7 @@ export default function TabDocuments({
     // Το χαρτί γράφει άλλο ποσό από τον λογαριασμό: η γραμμή μένει στο «Λείπει
     // το χαρτί» και ο χρήστης μαθαίνει γιατί, με τα δύο ποσά.
     const diff = r.ok && t ? amountMismatch(input, t) : null;
-    if (diff) notify((AR ? AR.paperSaysBillSays : mismatchText)(fe(diff.paper), fe(diff.record)), { duration: MISMATCH_MS });
+    if (diff) notify((AR ? AR.paperSaysBillSays : mismatchText)(fe(diff.paper), fe(diff.record), t!.source), { duration: MISMATCH_MS });
     return r.ok;
   };
 
@@ -878,7 +878,8 @@ export default function TabDocuments({
       window.location.hash = formatNavHash({ tab: 'inventory', propertyId });
       return;
     }
-    paperTarget.current = { kind: it.kind, value: it.value, date: it.date };
+    // Εδώ φτάνει μόνο λογαριασμός: ο εξοπλισμός ανεβάζει το χαρτί του στην καρτέλα του.
+    paperTarget.current = { kind: it.kind, value: it.value, date: it.date, source: 'bill' };
     paperRef.current?.click();
   };
 

@@ -373,8 +373,11 @@ export function SensitivitySection({ scenarios, term, breakEvenOcc }: {
                    Η `tr.is-on` θα την έβαφε με τον τόνο της επιλογής, που εδώ
                    λέει ψέματα: κανείς δεν την επέλεξε — είναι το σενάριο των
                    τρεχουσών παραδοχών. */
+                /* ΚΑΙ ΣΤΗΝ ΚΕΦΑΛΙΔΑ ΤΗΣ ΓΡΑΜΜΗΣ. Το κελί `th` έχει δικό του φόντο
+                   (κολλημένη πρώτη στήλη), οπότε ο τόνος σταματούσε στο «Βασικό»
+                   και η γραμμή φαινόταν κομμένη στα δύο. */
                 <tr key={s.key} style={{ background: s.key === 'base' ? 'var(--bg-elevated)' : undefined }}>
-                  <th scope="row">
+                  <th scope="row" style={s.key === 'base' ? { background: 'var(--bg-elevated)' } : undefined}>
                     <p style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', margin: 0, fontFamily: SANS }}>{RO ? RO.sensLabel[s.key] ?? s.label : s.label}</p>
                     <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '1px 0 0', fontFamily: SANS }}>{RO ? sensNoteEn(RO, s.key) ?? s.note : s.note}</p>
                   </th>

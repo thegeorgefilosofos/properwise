@@ -73,6 +73,49 @@ export function rentDueThisMonth(periods: readonly TapPeriod[], today: string): 
   return hits[0] ?? null;
 }
 
+/** Η παλαιότερη ληξιπρόθεσμη δόση, με τις ημέρες καθυστέρησης. */
+export interface OverdueTap extends RentTap {
+  /** Ημέρες από την προθεσμία ως σήμερα, πάντα ≥ 1. */
+  daysLate: number;
+}
+
+/**
+ * ΤΟ ΠΡΩΤΟ ΠΟΥ ΠΡΕΠΕΙ ΝΑ ΓΙΝΕΙ ΟΤΑΝ ΚΑΤΙ ΧΡΩΣΤΙΕΤΑΙ (16/12/2026). Η κάρτα του
+ * ενοικιαστή έγραφε «Ληξιπρόθεσμα 1.350,00€» στη λωρίδα και από κάτω πρότεινε
+ * το «Πληρώθηκε» του ΤΡΕΧΟΝΤΟΣ μήνα, όχι της δόσης που άργησε. Τώρα η ενέργεια
+ * πάει στην παλαιότερη απλήρωτη δόση με προθεσμία πριν από σήμερα, με το ποσό
+ * της και πόσες ημέρες άργησε. Αφού γραφτεί, έρχεται η επόμενη.
+ *
+ * Ίδιος κανόνας «ληξιπρόθεσμου» με τη λωρίδα (TabTenant, `overdueByTenant`):
+ * απλήρωτη, με προθεσμία, προθεσμία πριν από σήμερα.
+ *
+ * @param today «YYYY-MM-DD».
+ */
+export function rentOverdueOldest(periods: readonly TapPeriod[], today: string): OverdueTap | null {
+  let best: OverdueTap | null = null;
+  for (const p of periods) {
+    if (p.paid === true || !p.id || !p.due_date || p.due_date.slice(0, 10) >= today.slice(0, 10)) continue;
+    const amount = typeof p.amount === 'number' ? p.amount : Number.parseFloat(String(p.amount ?? ''));
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+    const late = -(daysFromToday(p.due_date, today) ?? 0);
+    if (late < 1) continue;
+    if (best && String(best.due) <= p.due_date) continue;
+    const month = p.period_month ?? Number(p.due_date.slice(5, 7));
+    best = {
+      id: p.id, amount, due: p.due_date, year: p.period_year ?? Number(p.due_date.slice(0, 4)), month,
+      tenantId: p.tenant_id ?? null,
+      label: monthGen(month) ? `Ενοίκιο ${monthGen(month)}` : 'Ενοίκιο',
+      daysLate: late,
+    };
+  }
+  return best;
+}
+
+/** «Καθυστέρηση 1 ημέρας», «Καθυστέρηση 45 ημερών». */
+export function lateWords(days: number, fmtN: (n: number) => string = String): string {
+  return `Καθυστέρηση ${fmtN(days)} ${days === 1 ? 'ημέρας' : 'ημερών'}`;
+}
+
 /** Ο τρόπος είσπραξης που δήλωσε ο ιδιοκτήτης στη μίσθωση. Ιδιος με το παράθυρο. */
 export const leaseMethod = (viaBank: boolean): 'Τραπεζική κατάθεση' | 'Μετρητά' =>
   viaBank ? 'Τραπεζική κατάθεση' : 'Μετρητά';

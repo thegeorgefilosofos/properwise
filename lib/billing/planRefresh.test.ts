@@ -127,6 +127,21 @@ async function main() {
     ok('χωρίς προφίλ: δωρεάν', planFieldsFromRow(null, NOW).plan === 'free')
   }
 
+  // ── Ο ΚΥΚΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙΣ (17/12/2026) ──────────────────────────────────
+  // Τα «Πακέτα» ανοίγουν σε αυτόν. Μόνο με ζωντανή συνδρομή: ο κύκλος μιας
+  // συνδρομής που έληξε δεν είναι «δικός σου» και η σύγκριση μένει στην ετήσια.
+  {
+    const cols = new Set(PLAN_COLUMNS.split(',').map(c => c.trim()))
+    ok('ο κύκλος ζητιέται', cols.has('billing_cycle'))
+    ok('ενεργή μηνιαία: μηνιαία', planFieldsFromRow({ plan: 'owner', subscription_status: 'active', billing_cycle: 'monthly' }, NOW).paidCycle === 'monthly')
+    ok('ενεργή ετήσια: ετήσια', planFieldsFromRow({ plan: 'owner', subscription_status: 'active', billing_cycle: 'annual' }, NOW).paidCycle === 'annual')
+    ok('ακυρωμένη που τρέχει ακόμη: ο κύκλος της', planFieldsFromRow({ plan: 'owner', subscription_status: 'cancelled', mor_ends_at: '2026-12-01T00:00:00Z', billing_cycle: 'monthly' }, NOW).paidCycle === 'monthly')
+    ok('ληγμένη: κανένας', planFieldsFromRow({ plan: 'owner', subscription_status: 'expired', billing_cycle: 'monthly' }, NOW).paidCycle === null)
+    ok('χωρίς συνδρομή: κανένας', planFieldsFromRow({ plan: 'free', billing_cycle: 'monthly' }, NOW).paidCycle === null)
+    ok('άγνωστος κύκλος: κανένας', planFieldsFromRow({ plan: 'owner', subscription_status: 'active', billing_cycle: 'weekly' }, NOW).paidCycle === null)
+    ok('χωρίς προφίλ: κανένας', planFieldsFromRow(null, NOW).paidCycle === null)
+  }
+
   // ── Η ΧΑΡΗ ΤΟΥ past_due ΦΤΑΝΕΙ ΣΤΗΝ ΟΘΟΝΗ (PR 558, L1) ──────────────────
   // Η στήλη `mor_past_due_at` δεν ζητιόταν. Η `livePlan` τη διαβάζει μόνο όταν
   // η κατάσταση είναι `past_due`, οπότε ο κατάσκοπος πιο πάνω (που γυρίζει

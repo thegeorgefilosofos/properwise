@@ -30,7 +30,7 @@ import { resolveRent, resolveValue, computeYields } from '@/lib/billing/property
 import { mergeLedger, ledgerTotal, ledgerUnpaid } from '@/lib/expenses/ledger'
 import {
   yearExpensesOf, expenseParts, EXPENSE_LABELS, isLease, NOT_LET_NOTE, YIELD_LABELS,
-  hostingReceipts, HOSTING_LABELS, enfiaYear,
+  hostingReceipts, HOSTING_LABELS, enfiaYear, enfiaSplit,
   isClosedStatus, closedTaxRefs, nextEnfiaDue, nextTaxObligations, taxProfileOfStatus, dueText, daysFrom, isOverdue,
 } from '@/lib/facts'
 import { useEnfiaSettings, useEnfiaInstalmentCounts } from '../useEnfia'
@@ -495,8 +495,14 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
       instalmentCounts: enfiaCounts,
     }) : ef;
     const dueAmount = due ? dueEf.instalments.find(i => i.no === due.no)?.amount ?? 0 : 0;
+    // ΟΙ ΔΟΣΕΙΣ ΠΟΥ ΕΛΗΞΑΝ ΚΑΙ ΟΙ ΥΠΟΛΟΙΠΕΣ, ΥΠΟΛΟΓΙΣΜΕΝΕΣ ΕΔΩ: χωρίς αυτές η Νόα
+    // άφηνε «έχεις πληρώσει περίπου ....» γιατί έπρεπε να αθροίσει μόνη της.
+    const sp = enfiaSplit(ef.instalments, todayStr);
+    const efSplit = sp.past
+      ? `· ως σήμερα έληξαν ${sp.past} δόσεις, ${eur(sp.pastSum)}${sp.left ? `· απομένουν ${sp.left}, ${eur(sp.leftSum)}` : ''} (αν πληρώθηκαν, το δείχνει το Ημερολόγιο)`
+      : '';
     const enfiaLine = ef.annual > 0
-      ? `${ef.label}: ${eur(ef.annual)}, σε ${ef.instalments.length} δόσεις${due && dueAmount > 0 ? `· επόμενη η ${due.no}η${due.year !== year ? ` του ${due.year}` : ''}, ${eur(dueAmount)}, στις ${due.date} (${dueText(daysFrom(todayStr, due.date))})` : ''}.`
+      ? `${ef.label}: ${eur(ef.annual)}, σε ${ef.instalments.length} δόσεις${efSplit}${due && dueAmount > 0 ? `· επόμενη η ${due.no}η${due.year !== year ? ` του ${due.year}` : ''}, ${eur(dueAmount)}, στις ${due.date} (${dueText(daysFrom(todayStr, due.date))})` : ''}.`
       : '';
     // ΟΙ ΘΕΣΜΙΚΕΣ ΠΡΟΘΕΣΜΙΕΣ, ΟΙ ΙΔΙΕΣ ΜΕ ΤΗΝ ΕΠΙΣΚΟΠΗΣΗ. Η Νόα τις ήξερε μόνο αν
     // είχαν ήδη γραφτεί στο Ημερολόγιο ή στις Εκκρεμότητες.

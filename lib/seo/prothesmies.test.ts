@@ -1,7 +1,7 @@
 // npx tsx lib/seo/prothesmies.test.ts
 // Οι σελίδες των προθεσμιών λένε μόνο ό,τι έχει το φορολογικό ημερολόγιο.
 import {
-  parseMonthKey, monthKey, shiftMonth, monthLabel, monthLabelAcc, deadlinesOfMonth, upcomingMonths, monthPath,
+  parseMonthKey, monthKey, shiftMonth, monthLabel, monthLabelAcc, deadlinesOfMonth, upcomingMonths, monthPath, deadlinesCaption,
 } from './prothesmies';
 import { greekPropertyTaxObligations } from '@/lib/tax/greekTaxCalendar';
 
@@ -51,6 +51,12 @@ eq(deadlinesOfMonth('δεν-είναι'), [], 'κακό κλειδί, καμία
 const up = upcomingMonths('2026-10-29');
 eq(up[0], '2026-10', 'ξεκινά από τον τρέχοντα');
 ok(up.length <= 12 && up.every(m => deadlinesOfMonth(m).length > 0), 'έως δώδεκα, όλοι με προθεσμία');
+
+// ── Η λεζάντα του πίνακα σε γενική (έλεγχος βαθμολόγησης, 16/12/2026) ──────
+// «Προθεσμίες Δεκέμβριος 2026» ήταν ονομαστική· οι προθεσμίες είναι ΤΟΥ μήνα.
+eq(deadlinesCaption('2026-12'), 'Προθεσμίες Δεκεμβρίου 2026', 'λεζάντα Δεκεμβρίου');
+eq(deadlinesCaption('2027-05'), 'Προθεσμίες Μαΐου 2027', 'λεζάντα Μαΐου');
+eq(deadlinesCaption('κάτι'), 'Προθεσμίες κάτι', 'άγνωστο κλειδί μένει αυτούσιο');
 
 console.log(`prothesmies: ${p} ✓ · ${f} ✗`);
 if (f) process.exit(1);

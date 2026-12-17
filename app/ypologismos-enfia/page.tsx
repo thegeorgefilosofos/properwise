@@ -192,7 +192,7 @@ export default function Page() {
           <p className="po-just" style={{ ...PROSE, marginTop: 'clamp(28px,4vw,40px)' }}>{hy(<>
             Το επίσημο ποσό είναι στο εκκαθαριστικό της ΑΑΔΕ. Στο{' '}
             <a href={ENFIA_AADE.url} target="_blank" rel="noopener noreferrer" className="lp-link" style={LINK}>{ENFIA_AADE.portal}</a>
-            {ENFIA_AADE.login ? ', με τους κωδικούς TAXISnet' : ''}: {ENFIA_AADE.steps.join(' · ')}.
+            {ENFIA_AADE.login ? ', με τους κωδικούς TAXISnet' : ''}: {ENFIA_AADE.steps.join('\u00a0·\u00a0')}.
           </>)}</p>
 
         {/* ── Συχνές ερωτήσεις ──────────────────────────────────────────────

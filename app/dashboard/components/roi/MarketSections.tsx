@@ -9,17 +9,17 @@
 // ανάλυση.
 // ═══════════════════════════════════════════════════════════════════════════
 import { T, fe, fp, ABSENT_SHORT, Stat, Btn } from '@/components/Theme';
-import { NumberInput, fieldLabelStyle, SegmentControl } from '../UIComponents';
+import { NumberInput, fieldLabelStyle, SegmentControl, FIELD_HEIGHT, FIELD_RADIUS } from '../UIComponents';
 import { fpRate } from '@/lib/core/format';
 import type { ComparisonRow, YieldBreakdown } from '@/lib/market/returns';
 import {
-  BENCHMARKS_ASOF, HISTORY_ANCHORS, GREECE_AVG_GROSS_YIELD, ATHENS_AVG_GROSS_YIELD, MARKET_DATA_ASOF,
+  BENCHMARK_SOURCES, benchmarkPeriod, HISTORY_ANCHORS, GREECE_AVG_GROSS_YIELD, ATHENS_AVG_GROSS_YIELD, MARKET_DATA_ASOF,
   type RegionYield, type ShortTermStat,
 } from '@/lib/market/greekMarket';
 import { hy } from '@/components/Hyphen';
 import { useGlossary } from './useGlossary';
 import { InfoHint } from '../InfoHint';
-import { SANS, feC, Section, BarRow, TermInfo, yearOpts, type SetState } from './Bits';
+import { SANS, feC, Section, BarRow, TermInfo, yearOpts, SOURCE_LINK, type SetState } from './Bits';
 import { AreaChart } from './charts';
 import { INK } from '../charts/fills';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -124,8 +124,11 @@ export function HistorySection({ histYears, setHistYears, hist, histStart, histE
   const G = useGlossary();
   return (
     <Section title={RO ? RO.historicalPath : 'Ιστορικό τιμών'} sub={RO ? RO.howTheValueOf : 'Δείκτης Τράπεζας της Ελλάδος'} info={G.hist_index}>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-        <label style={{ ...fieldLabelStyle, margin: 0 }}>{RO ? RO.last : 'Τελευταία'}</label>
+      {/* ΙΔΙΟ ΣΧΗΜΑ ΜΕ ΤΟΝ «Ορίζοντα σύγκρισης» ΠΙΟ ΚΑΤΩ: ετικέτα από πάνω και
+          επιλογέας με το πλάτος των δύο επιλογών του. Στα 1440 ο επιλογέας
+          τεντωνόταν σε όλη την κάρτα, 1.000 εικονοστοιχεία για δύο λέξεις. */}
+      <div style={{ maxWidth: 260, marginBottom: 10 }}>
+        <span style={fieldLabelStyle}>{RO ? RO.last : 'Τελευταία'}</span>
         <SegmentControl ariaLabel={RO ? RO.historicalHorizon : 'Ορίζοντας ιστορικής διαδρομής'} value={histYears} onChange={v => setHistYears(v as typeof histYears)} options={RO ? yearOpts(10, 20).map(o => ({ ...o, label: RO.yearsN(Number(o.value)) })) : yearOpts(10, 20)} />
       </div>
       <AreaChart points={hist} />
@@ -189,47 +192,37 @@ export function CompareSection({
   compare: ComparisonRow[]; compMax: number;
 }) {
   const RO = useAppEn('returns');
+  // Η λέξη «Sources» υπάρχει ήδη στα αγγλικά του Δανείου.
+  const LNS = useAppEn('loan');
   const G = useGlossary();
+  const period = benchmarkPeriod(parseInt(cmpYears));
   return (
     <Section title={RO ? RO.comparedWithAlternativeInvestments : 'Σύγκριση επενδύσεων'} sub={(RO ? RO.theSameAmountAt(fe(nVal)) : `Ίδιο ποσό: ${fe(nVal)}`)} info={G.total_return}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 12 }}>
-        {/* Η ΟΜΑΔΑ ΤΥΛΙΓΕΤΑΙ ΚΙ ΑΥΤΗ, ΟΧΙ ΜΟΝΟ Ο ΓΟΝΕΑΣ ΤΗΣ. Ετικέτα 148,
-            πεδίο 120 και σήμα ΤτΕ 76 δένονταν σε ένα αδιαίρετο κομμάτι 272:
-            μετρημένο σε 320, η κάρτα δίνει 258 και το σήμα έβγαινε
-            δεκατέσσερα έξω. Ο γονέας τύλιγε ήδη, αλλά τύλιγε ολόκληρη την
-            ομάδα σε δική της σειρά, όπου πάλι δεν χωρούσε. */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, rowGap: 6, flexWrap: 'wrap' }}>
-          <label htmlFor={apprId} style={{ ...fieldLabelStyle, margin: 0, alignItems: 'center' }}>{RO ? RO.annualPropertyAppreciation : 'Ετήσια ανατίμηση ακινήτου'}</label>
-          {/* ΤΑ 90 ΔΕΝ ΧΩΡΟΥΣΑΝ ΤΗΝ ΤΙΜΗ. Το επίθεμα «%» παίρνει 33, το
-              γέμισμα του πεδίου 28 και το περίγραμμα 2: μένουν 22 για τον
-              αριθμό, που ζητά 29 για το «6,8». Μετρημένο σε Chromium και
-              στα οκτώ πλάτη. Τα 120 αφήνουν 52, δηλαδή χωρούν και το
-              «10,5» με περιθώριο. */}
-          <div style={{ width: 120 }}><NumberInput id={apprId} value={apprShown} onChange={v => { setAppreciation(v); setApprTouched(true); }} suffix="%" max={20} /></div>
-          {/* Το ίδιο σήμα με δύο λεκτικά· το στυλ γραφόταν δύο φορές. */}
-          <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-tertiary)', fontFamily: SANS, border: '1px solid var(--border-default)', borderRadius: T.radius.chip, padding: '3px 7px' }}>{apprTouched ? (RO ? RO.yourOwnAssumption2 : 'καταχωρημένη τιμή') : (RO ? RO.bankOfGreeceIndex2 : 'δείκτης ΤτΕ')}</span>
-          {apprTouched && (
-            <Btn variant="secondary" onClick={() => { setAppreciation(''); setApprTouched(false); }}>{RO ? RO.backToTheDocumented : 'Επαναφορά στο τεκμηριωμένο ('}{fp(apprRef.pct)})
-            </Btn>
-          )}
+      {/* ═══ ΔΥΟ ΠΕΔΙΑ ΜΕ ΤΗΝ ΙΔΙΑ ΓΕΩΜΕΤΡΙΑ (16/12/2026) ══════════════════════
+          Φωτογραφημένο στην παραγωγή: η πρώτη ομάδα είχε την ετικέτα ΔΙΠΛΑ στο
+          πεδίο, η δεύτερη ΠΑΝΩ από τον επιλογέα, με μια κάθετη τρίχα ανάμεσα
+          που δεν ευθυγραμμιζόταν με τίποτα. Και το σήμα «ΔΕΙΚΤΗΣ ΤΤΕ» ήταν
+          κεφαλαία 24 ύψους δίπλα σε πεδίο 40, με άλλη γραμμή βάσης, ενώ η
+          σημείωση από κάτω έγραφε «ΤτΕ».
+
+          Τώρα δύο πεδία όπως σε κάθε φόρμα της εφαρμογής: ετικέτα από πάνω,
+          χειριστήριο από κάτω, όλα στο ύψος του πεδίου (`FIELD_HEIGHT`) και
+          στοιχισμένα στο κάτω άκρο. Το σήμα γράφεται με πεζά, όπως η σημείωση. */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: '12px 32px', flexWrap: 'wrap', marginBottom: 12 }}>
+        <div style={{ minWidth: 0 }}>
+          <label htmlFor={apprId} style={fieldLabelStyle}>{RO ? RO.annualPropertyAppreciation : 'Ετήσια ανατίμηση ακινήτου'}</label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {/* 120: το «%» παίρνει 33 και το γέμισμα 30· μένουν 52 για το «10,5». */}
+            <div style={{ width: 120 }}><NumberInput id={apprId} value={apprShown} onChange={v => { setAppreciation(v); setApprTouched(true); }} suffix="%" max={20} /></div>
+            <span style={{ display: 'inline-flex', alignItems: 'center', height: FIELD_HEIGHT, boxSizing: 'border-box', padding: '0 12px', borderRadius: FIELD_RADIUS, border: '1px solid var(--border-subtle)', background: 'transparent', fontSize: 'var(--fs-xs)', fontWeight: 500, color: 'var(--text-secondary)', fontFamily: SANS, whiteSpace: 'nowrap' }}>{sentence(apprTouched ? (RO ? RO.yourOwnAssumption2 : 'καταχωρημένη τιμή') : (RO ? RO.bankOfGreeceIndex2 : 'Δείκτης ΤτΕ'))}</span>
+            {apprTouched && (
+              <Btn variant="secondary" size="lg" onClick={() => { setAppreciation(''); setApprTouched(false); }}>{RO ? RO.backToTheDocumented : 'Επαναφορά στο τεκμηριωμένο ('}{fp(apprRef.pct)})
+              </Btn>
+            )}
+          </div>
         </div>
-        {/* ═══ ΔΥΟ ΟΜΑΔΕΣ ΣΕ ΜΙΑ ΣΕΙΡΑ ΚΑΙ ΦΑΙΝΟΤΑΝ ΜΙΑ ═════════════════
-            Η σειρά έτρεχε «Ετήσια ανατίμηση ακινήτου [6,80 %] ΔΕΙΚΤΗΣ ΤΤΕ
-            Ορίζοντας σύγκρισης [10 έτη][20 έτη]» χωρίς τίποτα να δείχνει
-            πού τελειώνει το ένα χειριστήριο και πού αρχίζει το άλλο: το
-            σήμα της ΤτΕ καθόταν ανάμεσα στο πεδίο και στην επόμενη ετικέτα,
-            οπότε το μάτι δεν ήξερε σε ποιο από τα δύο ανήκει.
-
-            ΚΑΙ ΟΙ ΔΥΟ ΕΤΙΚΕΤΕΣ ΕΙΧΑΝ ΑΛΛΟ ΒΑΡΟΣ: η πρώτη γραμμένη με το
-            χέρι (12, δεύτερη βαθμίδα), η δεύτερη με την κοινή
-            `fieldLabelStyle` (12, βάρος 500). Ιδια σειρά, δύο ιδιώματα.
-
-            Τώρα η κάθε ομάδα είναι δικό της κουτί με το δικό της κενό, μια
-            τρίχα τις χωρίζει και οι δύο ετικέτες διαβάζουν την ίδια πηγή.
-            Οταν η σειρά τυλίγεται, η τρίχα εξαφανίζεται μαζί με τη σειρά. */}
-        <span aria-hidden className="roi-vsep" style={{ width: 1, alignSelf: 'stretch', minHeight: 24, background: 'var(--border-subtle)' }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, rowGap: 6, flexWrap: 'wrap' }}>
-          <label style={{ ...fieldLabelStyle, margin: 0, alignItems: 'center' }}>{RO ? RO.comparisonHorizon : 'Ορίζοντας σύγκρισης'}</label>
+        <div style={{ flex: '0 1 260px', minWidth: 200 }}>
+          <span style={fieldLabelStyle}>{RO ? RO.comparisonHorizon : 'Ορίζοντας σύγκρισης'}</span>
           <SegmentControl ariaLabel={RO ? RO.comparisonHorizon : 'Ορίζοντας σύγκρισης'} value={cmpYears} onChange={v => setCmpYears(v as typeof cmpYears)} options={RO ? yearOpts(10, 20).map(o => ({ ...o, label: RO.yearsN(Number(o.value)) })) : yearOpts(10, 20)} />
         </div>
       </div>
@@ -295,13 +288,24 @@ export function CompareSection({
           πρόταση για τη 20ετία γραφόταν και με επιλεγμένη τη 10ετία, δηλαδή
           περιέγραφε γράφημα που ο χρήστης δεν έβλεπε. */}
       <p className="po-prose po-just" style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '12px 0 0', fontFamily: SANS }}>
-        {hy(<>{RO ? RO.theAlternativesRunAt : 'Εναλλακτικές: '}<strong style={{ color: 'var(--text-secondary)' }}>{RO ? RO.averageAnnualNominalReturn : 'μέση ετήσια ονομαστική απόδοση '}{cmpYears}{RO ? RO.years4 : 'ετίας'}</strong>{RO ? RO.asATotalReturn : ', σε ευρώ ('}{BENCHMARKS_ASOF}{RO ? RO.thePropertyRunsAt : '). Ακίνητο: καθαρή απόδοση συν ανατίμηση. Όλα προ φόρου.'}{' '}
+        {hy(<>{RO ? RO.theAlternativesRunAt : 'Εναλλακτικές: '}<strong style={{ color: 'var(--text-secondary)' }}>{RO ? RO.averageAnnualNominalReturn : 'μέση ετήσια ονομαστική απόδοση '}{cmpYears}{RO ? RO.years4 : 'ετίας'}</strong>{RO ? RO.asATotalReturn : ', σε ευρώ ('}{period.fromYear}{RO ? RO.to : ' ως '}{period.toYear}{RO ? RO.thePropertyRunsAt : '). Ακίνητο: καθαρή απόδοση συν ανατίμηση. Όλα προ φόρου.'}{' '}
         <InfoHint label={RO ? RO.whatTheComparisonDoesn : 'Τι δεν δείχνει η σύγκριση'}>
           <span style={{ display: 'block' }}>{RO ? RO.theNumbersAreMeasured : 'Τα νούμερα είναι μετρημένα, όχι εξομαλυμένες υποθέσεις. Ονομαστικά και τα δύο σκέλη, χωρίς αφαίρεση πληθωρισμού: γι’ αυτό ο πληθωρισμός στέκει ως δική του γραμμή αναφοράς παραπάνω.'}{cmpYears === '20' ? (RO ? RO.theLongPeriodIncludes : ' Η 20ετία περιλαμβάνει την κρίση: το Χρηματιστήριο Αθηνών και το ομόλογο είναι σχεδόν μηδενικά.') : ''}</span>
           <span style={{ display: 'block', marginTop: 8 }}>{RO ? RO.theAlternativesAre : 'Οι εναλλακτικές είναι '}<strong>{RO ? RO.passiveAndLiquid : 'παθητικές και ρευστές'}</strong>{RO ? RO.whileThePropertyTakes : ', ενώ το ακίνητο απαιτεί χρόνο, συγκεντρώνει τον κίνδυνο σε ένα περιουσιακό στοιχείο και κοστίζει για να μπεις και να βγεις: μια πλήρης διαδρομή αγοράς και πώλησης είναι τυπικά 4 έως 10% της αξίας, δηλαδή φόρος μεταβίβασης 3% και συμβολαιογραφικά στην αγορά, μεσιτική αμοιβή και νομικός έλεγχος στην πώληση.'}</span>
           <span style={{ display: 'block', marginTop: 8 }}>{RO ? RO.inTheInvestmentAnalysis : 'Στην ενότητα «Επενδυτική ανάλυση» παρακάτω μπαίνει μόνο το σκέλος του '}<strong>{RO ? RO.sellerS : 'πωλητή'}</strong>{RO ? RO.shareGoesInAnd : ' και το βλέπεις και το αλλάζεις.'}</span>
         </InfoHint></>)}
       </p>
+      {/* ΟΙ ΑΠΟΔΟΣΕΙΣ ΛΕΝΕ ΑΠΟ ΠΟΥ ΕΡΧΟΝΤΑΙ. Το «17,00% τον χρόνο» του
+          Χρηματιστηρίου δεν είχε πηγή στην οθόνη· τώρα η γραμμή πηγών κάθεται
+          κάτω από τις μπάρες που τεκμηριώνει. Χωρίς τελείες ανάμεσα: σε στενή
+          οθόνη ο διαχωριστής θα έμενε στην άκρη της γραμμής. */}
+      <p style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 4, margin: '6px 0 0', lineHeight: 1.5, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: SANS }}>
+        <span>{LNS ? LNS.detailsFromOfficialSources : 'Πηγές'}:</span>
+        {BENCHMARK_SOURCES.map(src => <a key={src.href} lang={RO ? 'el' : undefined} href={src.href} target="_blank" rel="noreferrer" className="po-tap-inline" style={SOURCE_LINK}>{src.label}</a>)}
+      </p>
     </Section>
   );
 }
+
+/** Πρώτο γράμμα κεφαλαίο, τα υπόλοιπα όπως είναι: σήμα, όχι τίτλος. */
+const sentence = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

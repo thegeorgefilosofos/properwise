@@ -91,6 +91,7 @@ import {
   type Step, type Option, type DisputeKind, type VacancyCostInput,
 } from '@/lib/property/plan';
 import { useAppEn } from '@/lib/i18n/appEn';
+import StatusGuideCard from './StatusGuideCard';
 
 // Το ελάχιστο σχήμα ακινήτου που χρειάζεται η οθόνη. Μπαίνει ως παράμετρος τύπου
 // ώστε να δέχεται και αντικείμενα με ΠΕΡΙΣΣΟΤΕΡΑ πεδία (η γραμμή της βάσης έχει
@@ -723,6 +724,22 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
     setCosts(prev => ({ ...prev, [field]: v }));
   }, []);
 
+  // ΤΙ ΙΣΧΥΕΙ ΓΙΑ ΣΕΝΑ: ο ΕΝΦΙΑ από την ίδια μηχανή και τα ίδια στοιχεία με το
+  // κόστος του κενού μήνα (VacancyPanel). Οσο φορτώνουν οι ρυθμίσεις, χωρίς ποσό.
+  const [guideEnfiaSettings, , guideEnfiaLoading] = useEnfiaSettings(propertyId, userId);
+  const guideEnfiaCounts = useEnfiaInstalmentCounts(propertyId, userId);
+  const guideEnfia = useMemo(() => (guideEnfiaLoading ? null : {
+    settings: guideEnfiaSettings,
+    facts: {
+      stored: property.enfia ?? null, value: property.value ?? null,
+      objValue: property.obj_value == null ? null : Number(property.obj_value),
+      sqm: property.sqm ?? null, yearBuilt: property.year_built ?? null, floor: property.floor ?? null,
+      propType: property.prop_type ?? null, ownershipPct: property.ownership == null ? null : Number(property.ownership),
+      postalCode: property.postal_code ?? null, instalmentCounts: guideEnfiaCounts,
+    },
+  }), [guideEnfiaLoading, guideEnfiaSettings, guideEnfiaCounts, property.enfia, property.value, property.obj_value, property.sqm,
+    property.year_built, property.floor, property.prop_type, property.ownership, property.postal_code]);
+
   const planGr = useMemo(() => planFor({
     status, done, disputeKind: kind,
     sqm: property.sqm ?? null,
@@ -857,6 +874,10 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           </div>
         </Panel>
       )}
+
+      {/* ── ΤΙ ΙΣΧΥΕΙ ΓΙΑ ΣΕΝΑ: μετά το είδος της εκκρεμότητας, γιατί εξαρτάται από αυτό ── */}
+      <StatusGuideCard status={status} disputeKind={kind} enfia={guideEnfia}
+        sqm={property.sqm ?? null} propType={property.prop_type ?? null} />
 
       {/* ── ΤΟ ΝΟΥΜΕΡΟ ΤΟΥ ΚΕΝΟΥ: χωρίς αυτό, οι επιλογές μοιάζουν ίδιες ───
           ΤΑ ΤΕΣΣΕΡΑ ΠΕΔΙΑ ΜΕΝΟΥΝ ΑΝΟΙΧΤΑ ΟΣΟ ΔΕΝ ΕΧΟΥΝ ΑΠΑΝΤΗΣΗ. Μόλις υπάρχει

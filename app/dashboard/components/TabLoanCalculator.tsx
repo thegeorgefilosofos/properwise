@@ -41,6 +41,7 @@ import { CapacityLens } from './loan/calc/CapacityLens'
 import { TaxLens } from './loan/calc/TaxLens'
 import { absoluteRateLabel } from './loan/calc/charts'
 import { useAppEn } from '@/lib/i18n/appEn'
+import { LoanAnswer } from './loan/calc/Answer'
 import { useLoanOptions } from './loan/calc/enOptions'
 
 // ── Lens switcher: εναλλάσσει ΕΝΑ δυναμικό πάνελ επί τόπου (όχι στοίβαγμα) ──
@@ -60,6 +61,10 @@ export interface LoanCalcState {
   sqm?:number; propType?:string; area?:string
   incomeMonthly?:number; marital?:'single'|'married'|'single_parent'; children?:number
 }
+
+// Πάνω από αυτό το δάνειο προς αξία οι τράπεζες σταματούν να δανείζουν: το
+// πλακίδιο παίρνει τόνο και η κάρτα της απάντησης το λέει με λέξεις.
+const LTV_LIMIT = 90
 
 interface Props {
   propertyId:string;userId:string;market:MarketRates
@@ -424,23 +429,16 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
     finally { setGenOfficial(false) }
   }
 
+  // Οι ετικέτες και η υπογραφή της δόσης, μία φορά για τα πλακίδια και για την
+  // κάρτα της απάντησης στο τηλέφωνο.
+  const kpiLabels = {
+    monthly: LN ? LN.monthlyInstalment : 'Μηνιαία δόση', total: LN ? LN.totalRepayment : 'Συνολική αποπληρωμή',
+    interest: LN ? LN.totalInterest : 'Σύνολο τόκων', ltv: LN ? LN.loanToValue : 'Δάνειο προς αξία',
+  }
+  const kpiMeta = metaLine(`${rateTypeLabel(rateType).toLowerCase()} ${fmtPct(effRate)}`, `${Y}\u00a0έτη`)
+
   return (
     <div style={{display:'flex',flexDirection:'column',gap:14}}>
-
-      {/* Quick Presets — συμπτυσσόμενα, διακριτικά chips (όχι κουραστικές κάρτες) */}
-      <Section title={LN ? LN.quickFill : 'Γρήγορη συμπλήρωση'} sub={LN ? LN.startFromAReady : 'Ξεκίνα από ένα έτοιμο σενάριο, αν θέλεις'}>
-        <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
-          {PRESETS.map(p=>{
-            const on = activePreset===p.id
-            return (
-              <ChipToggle key={p.id} on={on} onClick={()=>applyPreset(p)} title={LN ? LN.presets[p.id]?.[1] ?? p.desc : p.desc}>
-                {on&&<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>}
-                {LN ? LN.presets[p.id]?.[0] ?? p.label : p.label}
-              </ChipToggle>
-            )
-          })}
-        </div>
-      </Section>
 
       {/* ═══ Η ΔΟΣΗ ΠΡΙΝ ΑΠΟ ΤΑ ΔΕΚΑΤΕΣΣΕΡΑ ΠΕΔΙΑ ════════════════════════════════
           Στο κινητό η «Μηνιαία δόση» έπεφτε 1.600 εικονοστοιχεία κάτω, μετά από
@@ -462,14 +460,19 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
           Με το κοινό στοιχείο, το μέγεθος βγαίνει από το πλάτος της κάρτας ΚΑΙ
           από το μήκος του αριθμού, ο τόνος αποκαλύπτεται στο άγγιγμα όπως
           παντού και η κατάσταση `hoverKpi` δεν χρειάζεται καν. */}
+      {/* ΣΤΟ ΤΗΛΕΦΩΝΟ Η ΑΠΑΝΤΗΣΗ ΕΙΝΑΙ ΜΙΑ ΚΑΡΤΑ, ΟΧΙ ΤΕΣΣΕΡΑ ΠΛΑΚΙΔΙΑ (loan/calc/Answer.tsx).
+          Ιδιες μεταβλητές, ίδιες ετικέτες· ο υπολογιστής κρατά τα πλακίδια. */}
+      <LoanAnswer monthly={monthly} meta={kpiMeta} total={total} totalInt={totalInt} ltv={ltv} ltvLimit={LTV_LIMIT} principal={LA} labels={kpiLabels}/>
+      <div className="loan-kpis">
       <KPIGrid items={[
-        { label:(LN ? LN.monthlyInstalment : 'Μηνιαία δόση'), value:fmtEur(monthly), sub:metaLine(`${rateTypeLabel(rateType).toLowerCase()} ${fmtPct(effRate)}`, `${Y} έτη`) },
-        { label:(LN ? LN.totalInterest : 'Σύνολο τόκων'), value:fmtEur(totalInt), sub:(LN ? LN.ofThePrincipal(fp(((totalInt/Math.max(LA,1))*100))) : `${fp(((totalInt/Math.max(LA,1))*100))} επί κεφαλαίου`) },
-        { label:(LN ? LN.totalRepayment : 'Συνολική αποπληρωμή'), value:fmtEur(total), sub:(LN ? LN.principal(fmtEur(LA)) : `κεφάλαιο ${fmtEur(LA)}`) },
+        { label:kpiLabels.monthly, value:fmtEur(monthly), sub:kpiMeta },
+        { label:kpiLabels.interest, value:fmtEur(totalInt), sub:(LN ? LN.ofThePrincipal(fp(((totalInt/Math.max(LA,1))*100))) : `${fp(((totalInt/Math.max(LA,1))*100))} επί κεφαλαίου`) },
+        { label:kpiLabels.total, value:fmtEur(total), sub:(LN ? LN.principal(fmtEur(LA)) : `κεφάλαιο ${fmtEur(LA)}`) },
         // Ο τόνος μπαίνει ΜΟΝΟ όταν λέει κάτι: πάνω από 90% δάνειο προς αξία
         // είναι το όριο πέρα από το οποίο οι τράπεζες σταματούν να δανείζουν.
-        { label:(LN ? LN.loanToValue : 'Δάνειο προς αξία'), value:`${fp(ltv)}`, sub:(LN ? LN.ownFunds2(fmtEur(PV-LA)) : `ίδια κεφάλαια ${fmtEur(PV-LA)}`), title:(LN ? LN.loanAsAShare : 'Ποσοστό δανείου ως προς την αξία του ακινήτου'), tone: ltv>90 ? 'warning' : undefined },
+        { label:kpiLabels.ltv, value:`${fp(ltv)}`, sub:(LN ? LN.ownFunds2(fmtEur(PV-LA)) : `ίδια κεφάλαια ${fmtEur(PV-LA)}`), title:(LN ? LN.loanAsAShare : 'Ποσοστό δανείου ως προς την αξία του ακινήτου'), tone: ltv>LTV_LIMIT ? 'warning' : undefined },
       ]}/>
+      </div>
       {/* Η ΣΤΑΘΕΡΗ ΠΕΡΙΟΔΟΣ ΔΕΝ ΜΠΑΙΝΕΙ ΣΤΟΝ ΥΠΟΛΟΓΙΣΜΟ: δόση και σύνολα τρέχουν με
           το ίδιο επιτόκιο ως το τέλος. Όσο η περίοδος είναι μικρότερη από τη
           διάρκεια, το λέμε δίπλα στα νούμερα αντί να το υπονοούμε. */}
@@ -477,6 +480,26 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
         <p style={{ ...TT.caption, color:'var(--text-tertiary)', marginTop:8 }}>
           {LN ? LN.theTotalsAssume : 'Τα σύνολα υποθέτουν '}{fmtPct(effRate)}{LN ? LN.forTheWholeTerm : ' σε όλη τη διάρκεια· μετά τα '}{fixedPeriod}{LN ? LN.yearsTheRateChanges : ' έτη το επιτόκιο αλλάζει, οπότε είναι ενδεικτικά.'}</p>
       )}
+
+      {/* Quick Presets — συμπτυσσόμενα, διακριτικά chips (όχι κουραστικές κάρτες).
+          ΜΕΤΑ ΤΗΝ ΑΠΑΝΤΗΣΗ, ΟΧΙ ΠΡΙΝ (16/12/2026): τα έτοιμα σενάρια είναι πεδία
+          εισόδου και κάθονται με τα υπόλοιπα πεδία· η δόση ανεβαίνει πρώτη. */}
+      <Section title={LN ? LN.quickFill : 'Γρήγορη συμπλήρωση'} sub={LN ? LN.startFromAReady : 'Ξεκίνα από ένα έτοιμο σενάριο, αν θέλεις'}>
+        {/* ΤΕΣΣΕΡΑ ΣΕ ΠΛΕΓΜΑ, ΟΧΙ ΤΡΙΑ ΚΑΙ ΕΝΑ. Με flex-wrap στα 390 η «Ανακαίνιση»
+            έπεφτε μόνη της σε δεύτερη σειρά. Στήλες των 140: δύο και δύο στο
+            τηλέφωνο, όλα σε μία σειρά στον υπολογιστή, ίδιο πλάτος το καθένα. */}
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(140px, 1fr))',gap:8}}>
+          {PRESETS.map(p=>{
+            const on = activePreset===p.id
+            return (
+              <ChipToggle key={p.id} on={on} onClick={()=>applyPreset(p)} title={LN ? LN.presets[p.id]?.[1] ?? p.desc : p.desc}>
+                {on&&<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>}
+                {LN ? LN.presets[p.id]?.[0] ?? p.label : p.label}
+              </ChipToggle>
+            )
+          })}
+        </div>
+      </Section>
 
       {/* Ακίνητο και σκοπός — ενιαία κάρτα, ενιαίο πλέγμα πεδίων (χωρίς άνισα ύψη) */}
       <PropertyCard propType={propType} setPropType={setPropType} setActivePreset={setActivePreset} area={area} setArea={setArea}

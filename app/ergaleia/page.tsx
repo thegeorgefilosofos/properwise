@@ -60,7 +60,9 @@ const LEDES: Record<TopicId, ReactNode> = {
   </>,
 };
 
-const item = (t: PublicTool): HubItem => ({ href: t.href, kicker: 'Υπολογισμός', title: t.label, desc: t.desc });
+// ΚΑΘΕ ΚΑΡΤΑ ΛΕΕΙ ΤΙ ΒΓΑΖΕΙ ΚΑΙ ΕΧΕΙ ΜΙΑ ΕΝΕΡΓΕΙΑ (16/12/2026): το αποτέλεσμα από
+// τον κατάλογο (`gives`) και το «Υπολόγισε» στη βάση, στο ίδιο ύψος σε όλη τη σειρά.
+const item = (t: PublicTool): HubItem => ({ href: t.href, kicker: 'Υπολογισμός', title: t.label, desc: t.desc, out: t.gives, outLabel: 'Αποτέλεσμα' });
 
 
 // Τα θέματα με τη σειρά τους και στο τέλος όσοι υπολογιστές δεν δηλώνουν θέμα.
@@ -110,11 +112,11 @@ export default function Page() {
           {H1}
         </h1>
         <p className="po-just" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
-          Ενδεικτικοί υπολογισμοί με τους κανόνες του νόμου. Γίνονται στη συσκευή, χωρίς εγγραφή.
+          Ενδεικτικοί υπολογισμοί με βάση τον νόμο, στη συσκευή, χωρίς εγγραφή.
         </p>
 
         {GROUPS.map(g => (
-          <HubSection key={g.id} id={g.id} title={g.title} lede={g.lede} items={g.tools.map(item)} />
+          <HubSection key={g.id} id={g.id} title={g.title} lede={g.lede} items={g.tools.map(item)} cta="Υπολόγισε" />
         ))}
       </main>
 

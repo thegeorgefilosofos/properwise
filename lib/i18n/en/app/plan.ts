@@ -29,6 +29,7 @@ import {
 import { AGENT_RATE_DEFAULT, SERVICES_VAT_RATE, transferCosts } from '@/lib/accounting/transfer';
 import { kyaWithGazetteEn, greekLetterEn } from '@/lib/i18n/en/guides/cite';
 import { APP_FMT as f } from '@/lib/i18n/en/app/format';
+import type { GuideId, GuideItem, GuideText, GuideVars } from '@/lib/property/statusGuide';
 
 type StepEn = Pick<Step, 'title' | 'detail'> & Partial<Pick<Step, 'when' | 'cost'>>;
 type OptionEn = Pick<Option, 'title' | 'payoff' | 'speed' | 'fits' | 'cost'>;
@@ -679,8 +680,91 @@ const SALE_LINES: Record<string, readonly [string, string]> = {
   buildingId: ['Building ID / engineer’s certificates', 'An indicative engineer’s fee.'],
 };
 
+// ── «Τι ισχύει για σένα» (lib/property/statusGuide.ts), ίδια δεδομένα ──────
+const GUIDE_BASIS: Record<string, string> = {
+  declared: 'From the amount you entered.',
+  lastYear: 'From last year’s assessment notice.',
+  estimate: 'An estimate from the property’s details.',
+};
+const GUIDE_TEXT: Record<GuideId, (v: GuideVars) => GuideText> = {
+  enfia: v => ({
+    title: v.amount != null ? `ENFIA ${v.year}: ${f.fe(Number(v.amount))}` : 'ENFIA is still due',
+    next: v.amount != null ? 'Pay the instalments as they fall due.' : 'Enter the amount from the assessment notice on the property.',
+    detail: `The tax falls on ownership, not on use: it runs even when the property earns nothing. ${GUIDE_BASIS[String(v.basis)] ?? ''}`.trim(),
+  }),
+  'e2-vacant': v => ({
+    title: 'On form E2 it is marked vacant',
+    next: `Give your accountant the first ${v.digits} digits of the electricity supply number.`,
+    detail: 'A vacant property is still declared. The supply number is entered even if the power is cut off.',
+  }),
+  'vacant-exemption': v => ({
+    title: `Rent tax-free for ${v.months} months`,
+    next: `A long-term lease of ${v.minYears} years, signed by ${f.date(String(v.until))}.`,
+    detail: [
+      v.fits === true ? `Its ${v.sqm} m² is within the ${v.maxSqm} m² limit.`
+        : v.fits === false ? `Above ${v.maxSqm} m² it applies only if the tenant has at least ${v.children} dependent children.`
+        : `Limit ${v.maxSqm} m², plus ${v.childSqm} m² for each of the tenant’s children after the ${greekOrdinalEn(Number(v.childrenBefore))}.`,
+      `The property must have been declared vacant for the previous ${v.vacantYears} years, or let only short-term the year before.`,
+    ].join(' '),
+  }),
+  'enfia-insurance': v => ({
+    title: `An insured home: ${v.upTo ? 'up to ' : ''}${f.fpRate(Number(v.pct))} less ENFIA`,
+    next: 'Apply on myPROPERTY. It is done every year.',
+    detail: 'It needs cover for earthquake, fire and flood. Also read the policy’s clause on a home left unoccupied.',
+  }),
+  'uncollected-rent': v => ({
+    title: 'Unpaid rent: untaxed only with court action',
+    next: `A payment order or a lawsuit through a lawyer by ${f.date(String(v.by))}.`,
+    detail: `Unpaid rent isn’t taxed if a payment order was issued or a lawsuit filed by the tax return deadline (Article 39 of the Income Tax Code). Check with your accountant. On form E2 it goes in its own column.${v.announced ? ' The date is the expected one from the tax calendar.' : ''}`,
+  }),
+  evidence: () => ({
+    title: 'The evidence in the Folder',
+    next: 'Upload the lease, the lease declaration and the bank statements.',
+    detail: 'Your lawyer and accountant will ask for proof of the lease and of the amount. Keep every demand with the date it was received.',
+  }),
+  'debt-instalments': v => ({
+    title: `Debts to AADE and e-EFKA: up to ${v.count} instalments`,
+    next: `Apply by ${f.date(String(v.applyBy))}.`,
+    detail: 'It covers debts to the State, not to a bank or a servicer.',
+  }),
+  'reno-39b': v => ({
+    title: `A tax reduction of up to ${f.feWhole(Number(v.cap))} for the renovation`,
+    next: 'Pay electronically, with receipts in your own tax number.',
+    detail: `Spread evenly over ${v.years} years, up to ${f.feWhole(Number(v.perYear))} a year, for spending from ${v.from} to ${v.to}.`,
+  }),
+  'capital-gains': v => ({
+    title: `No capital gains tax until ${f.date(String(v.until))}`,
+    next: `With a contract by then you don’t pay ${f.fpRate(Number(v.rate))} on the gain.`,
+    detail: 'The suspension is extended by law each time. For a later transfer, ask your accountant before agreeing a price.',
+  }),
+};
+const greekOrdinalEn = (n: number): string => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
+const GUIDE_LAW_EN: Record<GuideId, string> = {
+  enfia: 'ENFIA, Property Tax Code (Law 5219/2025)',
+  'e2-vacant': 'Instructions 2 and 8 of form E2 (F-01.002, 2026 edition)',
+  'vacant-exemption': 'Income Tax Code art. 72 para. 91, Law 5355/2026 art. 13 para. 2 (Gazette A 188/2026)',
+  'enfia-insurance': 'AADE decision A.1005/2026',
+  'uncollected-rent': 'Income Tax Code art. 39 para. 4 (Law 4172/2013), as in force',
+  evidence: 'Lease information declaration (AADE)',
+  'debt-instalments': 'Law 5354/2026 art. 35 (Gazette A 184/2026)',
+  'reno-39b': 'Income Tax Code art. 39B (Law 4172/2013), as replaced by Law 5073/2023. Extension: Law 5355/2026 art. 18 (Gazette A 188/2026)',
+  'capital-gains': 'Income Tax Code art. 72 para. 33, Law 5355/2026 art. 13 para. 1 (Gazette A 188/2026)',
+};
+/** Το ίδιο σημείο στα αγγλικά: ίδια δεδομένα, ίδια πηγή, άλλες λέξεις. */
+const guideItem = (it: GuideItem): GuideItem => ({
+  ...it, ...GUIDE_TEXT[it.id](it.vars), source: { ...it.source, law: GUIDE_LAW_EN[it.id] },
+});
+
 export const PLAN_EN = {
   translate,
+  guideItem,
+  guideIds: Object.keys(GUIDE_TEXT) as GuideId[],
+  whatAppliesToYou: 'What applies to you',
+  source: 'Source',
+  checked: (date: string) => `Checked ${date}`,
+  readByTool: (date: string) => `Read ${date}, not yet checked by a person`,
+  toBeConfirmed: 'To be confirmed',
+  whyAndSource: (title: string) => `Why and source: ${title}`,
   /** Για τον έλεγχο πληρότητας (plan.test.ts): κάθε id του σχεδίου έχει αγγλικό κείμενο. */
   ids: { steps: Object.keys(STEPS), options: Object.keys(OPTIONS), rules: Object.keys(RULES), funding: Object.keys(FUNDING()), verify: Object.keys(VERIFY) },
   actor: {

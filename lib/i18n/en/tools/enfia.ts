@@ -71,6 +71,7 @@ export const ENFIA_EN = {
   paper: (year: number) => `ENFIA estimate ${year}`,
   empty: 'Enter the floor area and zone price to see the estimate.',
   annual: 'ENFIA per year',
+  dock: 'Breakdown',
   perMonth: 'Per month',
   nextDue: (date: string) => `Next installment, due ${date}`,
   perInstalment: (n: number) => `Per installment, ${n} installments`,

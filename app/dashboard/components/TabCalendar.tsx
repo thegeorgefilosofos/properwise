@@ -1000,12 +1000,8 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
         .cal-new-short { display: none; }
         .cal-toolbar > .cal-new { margin-left: auto; }
         @media (max-width: 620px) { .cal-new-long { display: none; } .cal-new-short { display: inline; } }
-        /* ΣΤΟ ΤΗΛΕΦΩΝΟ ΤΟ «⋯» ΤΗΣ ΚΑΡΤΑΣ ΠΑΕΙ ΑΡΙΣΤΕΡΑ, ΚΑΤΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ: στη δεξιά
-           άκρη περνούσε κάτω από το κουμπί της Νόας στη μέση της κύλισης. */
-        @media (max-width: 620px) {
-          .cal-ev-side { margin-left: 0 !important; flex-basis: 100%; padding-left: 30px; flex-direction: row-reverse; justify-content: flex-end; align-items: center !important; }
-          .cal-ev-when { flex-direction: row !important; align-items: baseline !important; gap: 8px !important; padding-top: 0 !important; }
-        }
+        /* Η γραμμή του γεγονότος στο τηλέφωνο ζει στο globals.css («.cal-ev»):
+           μία σειρά, χωρίς «⋯» στη δεξιά άκρη κάτω από το κουμπί της Νόας. */
       `}</style>
 
       <input ref={importRef} type="file" accept=".ics,text/calendar" style={{ display:'none' }} onChange={e=>{const f=e.target.files?.[0]; if(f)importIcs(f); e.currentTarget.value=''}}/>

@@ -11,7 +11,7 @@ import { PRICING_EN } from '@/lib/i18n/en/pages';
 import { PlanMatrix } from '@/components/PlanMatrix';
 import PropertyPricing, { type PlanWords } from '@/components/PropertyPricing';
 import { ANNUAL_PAID_MONTHS, chargeNoteFor } from '@/lib/billing/pricing';
-import { ANNUAL_PILL_EN, BASE_ONLY_CHARGE_EN } from '@/lib/legal/billingWords';
+import { ANNUAL_PILL_EN, PER_PROPERTY_CHARGE_EN } from '@/lib/legal/billingWords';
 import { aiLimitsFor } from '@/lib/billing/aiLimits';
 import { faqEn } from '@/lib/i18n/en/landing';
 import { FaqList } from '../../LandingParts';
@@ -29,7 +29,7 @@ export const metadata: Metadata = publicMetadata({ title: PRICING_EN.title, desc
 export default function Page() {
   const words = billingWordsEn();
   // Όπως στο /paketa: το «only the base price is charged» μόνο με ανοιχτό ταμείο.
-  const chargeNote = chargeNoteFor(words, BASE_ONLY_CHARGE_EN);
+  const chargeNote = chargeNoteFor(words, PER_PROPERTY_CHARGE_EN);
   return (
     <div className="pub-root min-h-dvh" data-mode="dark">
       <JsonLd data={{

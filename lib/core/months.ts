@@ -78,6 +78,13 @@ export function monthYearLabel(ym: string): string {
   return `${monthNom(Number(m[2]) - 1)} ${m[1]}`;
 }
 
+/** «Δεκεμβρίου 2026» από «2026-12»: η γενική, για «Προθεσμίες …», «Δηλώσεις …». */
+export function monthYearGen(ym: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(ym);
+  if (!m) return ym;
+  return `${monthGen(Number(m[2]) - 1)} ${m[1]}`;
+}
+
 // ── Η ΕΒΔΟΜΑΔΑ ΞΕΚΙΝΑ ΔΕΥΤΕΡΑ ──────────────────────────────────────────────
 // ΤΟ ΣΦΑΛΜΑ, ΟΡΑΤΟ ΜΟΝΟ ΣΤΗΝ ΟΘΟΝΗ: το ημερολόγιο άρχιζε ΚΥΡΙΑΚΗ. Η αιτία δεν
 // ήταν απόφαση — ήταν ότι το `Date.getDay()` επιστρέφει 0 για Κυριακή, επειδή

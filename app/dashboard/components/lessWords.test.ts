@@ -14,7 +14,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import AgendaPanel from './AgendaPanel'
 import type { AgendaItem } from '@/lib/home/agenda'
-import { ACCOUNTANT_SEND_LABEL } from './accountantSend'
+import { ACCOUNTANT_SEND_LABEL, ACCOUNTANT_COPY_LABEL } from './accountantSend'
 
 let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
@@ -90,7 +90,9 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
   ok('Έγγραφα: η διαφορά ποσού ως ουδέτερη ειδοποίηση με διάρκεια', docs.includes('if (diff) notify(') && docs.includes('{ duration: MISMATCH_MS }') && !docs.includes('if (diff) notifyOk('))
   ok('Έγγραφα: η πηγή μία φορά δίπλα στον φάκελο', docs.includes('<OriginTag i={i} hide={a.showFolder ? folderLabel(i.folder) : undefined}/>'))
   const bill = src('app/dashboard/components/Billing.tsx')
-  ok('Συνδρομή: η τιμή δεν ξαναγράφεται κάτω από τον επιλογέα', bill.includes('{!running && <div style={{ fontFamily: T.font.num, fontSize: 28'))
+  // Ο επιλογέας πακέτου ζει μόνο στη σύγκριση· η κάρτα λέει τιμή μόνο όταν
+  // υπάρχει συνδρομή ή ανοιχτό ταμείο, ποτέ δεύτερη φορά για επισκέπτη.
+  ok('Συνδρομή: η τιμή δεν ξαναγράφεται χωρίς συνδρομή', bill.includes('const showPrice = running || hasCustomer || live === true') && bill.includes('{showPrice && ('))
 }
 
 // ── 5. Λέξεις χρέωσης μόνο από το billingWords ────────────────────────────
@@ -104,9 +106,12 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 
 // ── 6. Ένα όνομα για τον σύνδεσμο του λογιστή ──────────────────────────────
 {
-  ok('το λεκτικό είναι αυτό του κουμπιού', ACCOUNTANT_SEND_LABEL === 'Σύνδεσμος για τον λογιστή')
+  ok('ο δρόμος προς τον λογιστή λέγεται «Στείλε στον λογιστή»', ACCOUNTANT_SEND_LABEL === 'Στείλε στον λογιστή')
+  ok('η αντιγραφή λέγεται «Αντιγραφή συνδέσμου»', ACCOUNTANT_COPY_LABEL === 'Αντιγραφή συνδέσμου')
   const acc = src('app/dashboard/components/TabAccounting.tsx')
-  ok('το κουμπί της Λογιστικής διαβάζει την ίδια σταθερά', acc.includes(": ACCOUNTANT_SEND_LABEL, onClick: shareWithAccountant"))
+  ok('το κουμπί συνδέσμου της Λογιστικής διαβάζει τη σταθερά της αντιγραφής', acc.includes(": ACCOUNTANT_COPY_LABEL, onClick: shareWithAccountant"))
+  const pack = src('app/dashboard/components/MeetingPackCard.tsx')
+  ok('η αποστολή του πακέτου διαβάζει τη σταθερά της αποστολής', pack.includes(": E ? E.send : ACCOUNTANT_SEND_LABEL}"))
 }
 
 // ── 7. Επαφές: γραμμές λίστας αντί για κάρτες ──────────────────────────────

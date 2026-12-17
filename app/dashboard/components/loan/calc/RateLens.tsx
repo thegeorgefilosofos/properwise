@@ -114,9 +114,9 @@ export function RateLens({
             </div>
           ))}
         </div>
-        <div style={{background:'var(--accent-dim)',border:'1px solid var(--border-accent)',borderRadius:10,padding:'14px 18px',textAlign:'center' as const}}>
+        <div style={{background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius:10,padding:'14px 18px',textAlign:'center' as const}}>
           <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',marginBottom:4,fontFamily: T.font.sans}}>{LN ? LN.estimatedTotalSaving : 'Εκτιμώμενη συνολική εξοικονόμηση'}</p>
-          <p style={{fontSize:28,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:'var(--accent)',fontWeight:700}}>{fmtEur(spitiSv)}</p>
+          <p style={{fontSize:28,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:'var(--text-primary)',fontWeight:700}}>{fmtEur(spitiSv)}</p>
           <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:6,fontFamily: T.font.sans}}>{fmtEur(spitiSv/Math.max(Y*12,1))}{LN ? LN.aMonthSaved : ' τον μήνα εξοικονόμηση'}</p>
         </div>
         <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:10,lineHeight:1.6,fontFamily: T.font.sans}}>{LN ? LN.estimateBasedOnThe : 'Εκτίμηση βάσει μέσου επιδοτούμενου επιτοκίου. '}<a href="https://greece20.gov.gr/home-loans/" target="_blank" rel="noreferrer" style={{color:'var(--accent)',textDecoration:'none',fontWeight:500}}>greece20.gov.gr</a></p>
@@ -133,7 +133,7 @@ export function RateLens({
               {ok:!isCommercial,t:(LN ? LN.homeNotACommercial : 'Κατοικία (όχι επαγγελματικό ακίνητο)')},
             ].map(c=>(
               <div key={c.t} style={{display:'flex',alignItems:'center',gap:10}}>
-                <span style={{width:18,height:18,borderRadius: T.radius.pill,flexShrink:0,border:`1.5px solid ${c.ok?'var(--border-accent)':'var(--border-default)'}`,background:c.ok?'var(--accent-dim)':'transparent',display:'inline-flex',alignItems:'center',justifyContent:'center',fontSize: 'var(--fs-xs)',color:c.ok?'var(--accent)':'var(--text-tertiary)',fontWeight:700}}>{c.ok?'✓':''}</span>
+                <span style={{width:18,height:18,borderRadius: T.radius.pill,flexShrink:0,border:`1.5px solid ${c.ok?'var(--text-secondary)':'var(--border-default)'}`,background:'transparent',display:'inline-flex',alignItems:'center',justifyContent:'center',fontSize: 'var(--fs-xs)',color:c.ok?'var(--text-primary)':'var(--text-tertiary)',fontWeight:700}}>{c.ok?'✓':''}</span>
                 <span style={{fontSize: 'var(--fs-base)',color:c.ok?'var(--text-primary)':'var(--text-tertiary)',fontFamily: T.font.sans}}>{c.t}</span>
               </div>
             ))}

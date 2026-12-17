@@ -19,6 +19,10 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireSecondStep } from '@/lib/auth/secondStep';
 import { checkoutDiagnosis } from '@/lib/billing/checkoutDiagnosis';
+import { merchant } from '@/lib/billing/merchant';
+import { PROPERTIES_EVENT } from '@/lib/billing/usage';
+import { profileOutcome } from '@/lib/data/billing';
+import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
@@ -40,5 +44,17 @@ export async function GET() {
   // ΑΠΟΤΥΓΧΑΝΕΙ ΚΛΕΙΣΤΑ: χωρίς γραμμή στον κατάλογο, καμία λέξη για τη ρύθμιση.
   if (!admin) return NextResponse.json({ error: 'Μόνο για διαχειριστές.' }, { status: 403, headers: NO_STORE });
 
-  return NextResponse.json(checkoutDiagnosis(process.env), { headers: NO_STORE });
+  // Ο ΜΕΤΡΗΤΗΣ ΑΚΙΝΗΤΩΝ: προεπισκόπηση στον πάροχο, που δεν αποθηκεύει τίποτα.
+  // Με τον πελάτη του ίδιου του διαχειριστή, αν έχει αγοράσει ποτέ, ώστε να
+  // ελεγχθεί και ότι ο μετρητής «Ακίνητα» μετρά το γεγονός.
+  // Αν η γραμμή δεν διαβαστεί, ο έλεγχος γίνεται χωρίς πελάτη (ελέγχει μόνο το
+  // κλειδί) και το λέει.
+  const { data: own, error: ownError } = await profileOutcome<{ mor_customer_id: string | null }>(supabase, user.id, 'mor_customer_id');
+  if (ownError) console.info('[billing/diagnostic] η γραμμή χρέωσης δεν διαβάστηκε:', ownError.message);
+  const port = merchant(process.env);
+  const probe = port.probeUsage
+    ? await port.probeUsage(process.env, PROPERTIES_EVENT, own?.mor_customer_id || null)
+    : { verdict: 'error' as const, meters: 0, detail: 'ο πάροχος δεν έχει έλεγχο μετρητή' };
+  const usage = { live: PER_PROPERTY_BILLING_LIVE, ...(ownError ? { ...probe, detail: `${probe.detail} (η γραμμή χρέωσης δεν διαβάστηκε)`.trim() } : probe) };
+  return NextResponse.json({ ...checkoutDiagnosis(process.env), usage }, { headers: NO_STORE });
 }

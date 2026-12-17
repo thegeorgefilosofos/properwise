@@ -255,9 +255,15 @@ export function PowerCompare({ serverToday, cta }: {
                       {providerName(x)}
                       <span style={{ color: 'var(--text-secondary)', fontWeight: 400 }}>{' '}{x.t.name}</span>
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4, lineHeight: 1.5 }}>
-                      <span title={en ? E.meaning(x.t.badge) : BADGE_MEANING[x.t.badge]} style={{ color: 'var(--text-secondary)', fontWeight: 700, letterSpacing: '0.05em' }}>{en ? E.badge(x.t.badge) : x.t.badge}</span>
-                      {' · '}{en ? E.facts(x.t, ebill).join(' · ') : bindRefs(facts(x.t, ebill).join(' · '))}
+                    {/* ΚΑΜΙΑ ΤΕΛΕΙΑ ΣΤΗΝ ΑΚΡΗ ΓΡΑΜΜΗΣ (16/12/2026, `.po-dots`): κάθε
+                        στοιχείο ολόκληρο, η τελεία του στο κενό αριστερά του. Ηταν
+                        ένα κείμενο με « · » και στα 320 έως 1024 η τελεία έπεφτε
+                        στην αρχή ή στο τέλος της γραμμής. */}
+                    <div className="po-dots" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4, lineHeight: 1.5 }}>
+                      <span>
+                        <span title={en ? E.meaning(x.t.badge) : BADGE_MEANING[x.t.badge]} style={{ color: 'var(--text-secondary)', fontWeight: 700, letterSpacing: '0.05em' }}>{en ? E.badge(x.t.badge) : x.t.badge}</span>
+                        {(en ? E.facts(x.t, ebill) : facts(x.t, ebill)).map(part => <span key={part}>{en ? part : bindRefs(part)}</span>)}
+                      </span>
                     </div>
                     {x.unranked && (
                       <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.5 }}>

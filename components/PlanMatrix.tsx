@@ -42,7 +42,7 @@ export type ComparedPlan = Extract<PlanId, 'free' | 'owner' | 'agency' | 'office
 export const COMPARED: ComparedPlan[] = ['free', 'owner', 'agency', 'office'];
 
 type CellValue = boolean | string;
-interface FeatureRow { label: string; values: Record<ComparedPlan, CellValue>; group?: string }
+interface FeatureRow { label: string; values: Record<ComparedPlan, CellValue>; group?: string; /** Η ετικέτα σε στενή στήλη (σύγκριση μέσα στην εφαρμογή)· ο πίνακας κρατά την πλήρη. */ short?: string }
 
 // ═══ ΟΙ ΛΕΞΕΙΣ ΤΟΥ ΠΙΝΑΚΑ ΑΝΑ ΓΛΩΣΣΑ ════════════════════════════════════════
 // Οι γραμμές, οι τιμές και τα όρια βγαίνουν από τα ΙΔΙΑ μητρώα σε κάθε γλώσσα
@@ -52,7 +52,7 @@ const WORDS = {
   el: {
     properties: 'Ακίνητα', unlimited: 'Χωρίς όριο', upTo: (n: number) => `Έως ${n}`,
     qMonth: `Ερωτήσεις ${ASSISTANT_TO}`, noaLine: (m: string, d: string) => `${m} τον μήνα (${d}/ημέρα)`, inherits: (prev: string) => `Όλα του «${prev}» και:`,
-    scans: 'Σάρωση εγγράφων τον μήνα', voice: 'Φωνητική καταχώρηση', no: 'όχι', yes: 'ναι',
+    scans: 'Σάρωση εγγράφων τον μήνα', scansShort: 'Σαρώσεις τον μήνα', noaShort: ASSISTANT_NAME, voice: 'Φωνητική καταχώρηση', no: 'όχι', yes: 'ναι',
     yields: `Αποδόσεις, δαπάνες, ενέργεια και φόρος με την κλίμακα ${FIRST_YEAR_NEW_BRACKETS}`,
     alerts: 'Ειδοποιήσεις και υπενθυμίσεις', team: 'Ομάδα με ρόλους', priority: PRIORITY_SUPPORT_LINE,
     feature: FEATURE_LABEL, num: fn,
@@ -69,7 +69,7 @@ const WORDS = {
   en: {
     properties: 'Properties', unlimited: 'Unlimited', upTo: (n: number) => `Up to ${n}`,
     qMonth: `Questions to ${ASSISTANT_NAME_EN}`, noaLine: (m: string, d: string) => `${m} a month (${d}/day)`, inherits: (prev: string) => `Everything in “${prev}”, plus:`,
-    scans: 'Document scans per month', voice: 'Voice entry', no: 'no', yes: 'yes',
+    scans: 'Document scans per month', scansShort: 'Scans a month', noaShort: ASSISTANT_NAME_EN, voice: 'Voice entry', no: 'no', yes: 'yes',
     yields: `Yields, expenses, energy and tax with the ${FIRST_YEAR_NEW_BRACKETS} brackets`,
     alerts: 'Notifications and reminders', team: 'Team with roles', priority: 'Priority email support',
     feature: {
@@ -150,12 +150,12 @@ const buildRows = (L: MatrixWords): FeatureRow[] => [
   // μαζί, «60 τον μήνα (20/ημέρα)». Το ημερήσιο λέγεται πριν την αγορά γιατί
   // μέσα σε ένα απόγευμα δεσμεύει αυτό (`remainingLine` στο aiLimits). Η χρέωση
   // ανά επιπλέον ακίνητο λέγεται μία φορά, στον υπολογιστή.
-  { label: L.qMonth,
+  { label: L.qMonth, short: L.noaShort,
     // Πακέτο χωρίς Νόα: «όχι», όχι «0». Από 14.12.2026 κανένα (ο δωρεάν έχει λίγες).
     values: Object.fromEntries(COMPARED.map(p => [p, aiLimitsFor(p).perMonth > 0 ? L.noaLine(L.num(aiLimitsFor(p).perMonth), L.num(aiLimitsFor(p).perDay)) : L.no])) as Record<ComparedPlan, CellValue> },
   // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ (SCAN_LIMITS): μηνιαίο ταβάνι σε κάθε πακέτο
   // από 10.12.2026, παραγμένο από την τιμή.
-  { label: L.scans,
+  { label: L.scans, short: L.scansShort,
     values: Object.fromEntries(COMPARED.map(p => [p, L.num(SCAN_LIMITS[p])])) as Record<ComparedPlan, CellValue> },
   // Η ΦΩΝΗ ΖΕΙ ΜΕΣΑ ΣΤΗ ΝΟΑ (PropertyAssistant): όπου υπάρχει Νόα, υπάρχει και φωνή.
   { label: L.voice, values: Object.fromEntries(COMPARED.map(p => [p, aiLimitsFor(p).perMonth > 0])) as Record<ComparedPlan, CellValue> },
@@ -218,6 +218,14 @@ const FEATURES = DISTINCT.filter(row => !LIMITS.includes(row));
 return { MATRIX, COMMON, DISTINCT, LIMITS, FEATURES };
 }
 const TABLES: Record<Locale, ReturnType<typeof tablesFor>> = { el: tablesFor('el'), en: tablesFor('en') };
+
+/**
+ * Οι γραμμές του πίνακα που ΞΕΧΩΡΙΖΟΥΝ τα πακέτα που δίνονται, με τη σειρά του
+ * πίνακα. Τις διαβάζει η σύγκριση μέσα στην εφαρμογή (PlanComparison): οι ίδιες
+ * γραμμές με το /paketa, χωρίς όσες είναι ίδιες σε όλα τα πακέτα της σύγκρισης.
+ */
+export const distinctRows = (plans: readonly ComparedPlan[], locale: Locale = 'el'): { label: string; short?: string; values: Record<ComparedPlan, CellValue> }[] =>
+  TABLES[locale].MATRIX.filter(row => plans.some(p => row.values[p] !== row.values[plans[0]]));
 
 /**
  * «5 · χωρίς όριο με Νόα» σε δύο γραμμές: το δωρεάν πάνω, η Νόα από κάτω σε

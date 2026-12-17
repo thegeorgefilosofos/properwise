@@ -21,6 +21,9 @@
 //     ανάγνωση          GET  /v1/subscriptions?subscription_id=…
 //     αλλαγή πακέτου    POST /v1/subscriptions/{id}/upgrade
 //     ακύρωση           POST /v1/subscriptions/{id}/cancel
+//     γεγονότα χρήσης   POST /v1/events/ingest        → 202 { accepted, event_ids, warnings? }
+//                       (η προδιαγραφή μέσα από την επίσημη βιβλιοθήκη του, npm «creem» 2.4.0,
+//                       που παράγεται από το ίδιο openapi.json· 1–100 γεγονότα ανά κλήση)
 //     υπογραφή          κεφαλίδα «creem-signature», HMAC-SHA256 στο ωμό σώμα
 //
 // ΤΟ ΑΝΑΓΝΩΡΙΣΤΙΚΟ ΤΟΥ ΛΟΓΑΡΙΑΣΜΟΥ ΤΑΞΙΔΕΥΕΙ ΣΤΟ «metadata». Ο πάροχος το
@@ -36,7 +39,7 @@ import { isMorStatus } from '../subscription';
 import type {
   BillingEnv, MerchantPort, CheckoutOrder, ChangeOrder,
   CheckoutResult, PortalResult, ChangeResult, ReadEvent, SubscriptionState,
-  Revocation, ConfigDiagnosis,
+  Revocation, ConfigDiagnosis, UsageEvent, UsageResult, UsageProbe,
 } from './port';
 import { PLANS, SOLD_PAID_PLANS, REPRICED_BY_A4, BILLING_CYCLES, type PlanId, type BillingCycle } from '../plans';
 import { CREEM_LOGO } from './creemLogo';
@@ -186,10 +189,11 @@ async function call(
   let parsed: unknown = null;
   try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = null; }
   if (!res.ok) {
-    const msg = (parsed && typeof parsed === 'object'
-      ? String((parsed as { message?: unknown; error?: unknown }).message
-        || (parsed as { error?: unknown }).error || '')
-      : '').trim();
+    // Τα γεγονότα χρήσης απαντούν με `{ error: { message } }`: το αντικείμενο
+    // ως κείμενο θα έλεγε «[object Object]» στα αρχεία καταγραφής.
+    const p = (parsed && typeof parsed === 'object' ? parsed : {}) as { message?: unknown; error?: unknown };
+    const nested = p.error && typeof p.error === 'object' ? (p.error as { message?: unknown }).message : p.error;
+    const msg = String(p.message || nested || '').trim();
     return { data: null, error: msg || `ο έμπορος απάντησε ${res.status}` };
   }
   return { data: (parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : {}), error: '' };
@@ -251,6 +255,47 @@ const when = (v: unknown): string | null => {
   const s = str(v);
   return s && Number.isFinite(Date.parse(s)) ? new Date(Date.parse(s)).toISOString() : null;
 };
+
+// ── Ο ΕΛΕΓΧΟΣ ΤΟΥ ΜΕΤΡΗΤΗ ─────────────────────────────────────────────
+// ΠΗΓΗ: docs.creem.io, «Usage-Based Billing»: τα endpoints χρήσης θέλουν κλειδί
+// με δικαίωμα `events:write`. Ενα κλειδί χωρίς αυτό θα άφηνε τα έξτρα ακίνητα
+// αχρέωτα σιωπηλά, ενώ οι σελίδες λένε ότι χρεώνονται. Η προεπισκόπηση
+// (POST /v1/events/preview) «nothing was stored»: απαντά αν το κλειδί γράφει
+// και ποιοι μετρητές θα μετρούσαν το γεγονός, χωρίς να χρεώσει τίποτα.
+/** Ελέγχει κλειδί και μετρητή με την προεπισκόπηση του παρόχου. Δεν πετά, δεν αποθηκεύει. */
+export async function probeUsage(
+  env: BillingEnv, eventName: string, customerId: string | null, fetcher: typeof fetch = fetch,
+): Promise<UsageProbe> {
+  const apiKey = key(env);
+  if (!apiKey) return { verdict: 'error', meters: 0, detail: `Λείπει η μεταβλητή: ${CREEM_KEY_ENV}.` };
+  const who = customerId ? { customer_id: customerId } : { external_customer_id: 'properwise-diagnostic' };
+  let res: Response;
+  try {
+    res = await fetcher(`${base(env)}/v1/events/preview`, {
+      method: 'POST',
+      headers: { 'x-api-key': apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ events: [{ name: eventName, ...who, event_id: 'properwise-diagnostic', properties: { properties: 1 } }] }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (e) {
+    return { verdict: 'error', meters: 0, detail: e instanceof Error ? e.message : 'σφάλμα δικτύου' };
+  }
+  if (res.status === 401 || res.status === 403) {
+    return { verdict: 'unauthorized', meters: 0, detail: `${res.status}: το κλειδί δεν έχει το δικαίωμα events:write` };
+  }
+  let data: { events?: { valid?: boolean; matched_meters?: unknown[]; warnings?: { code?: unknown }[]; error?: { code?: unknown } | null }[] } | null = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok || !data) return { verdict: 'error', meters: 0, detail: `απάντηση ${res.status}` };
+  const ev = data.events?.[0];
+  if (!ev) return { verdict: 'error', meters: 0, detail: 'η προεπισκόπηση δεν επέστρεψε γεγονός' };
+  if (ev.valid === false) {
+    return { verdict: 'customer-unknown', meters: 0, detail: `το κλειδί γράφει· ο μετρητής δεν ελέγχθηκε (${String(ev.error?.code ?? 'άκυρο γεγονός')})` };
+  }
+  const meters = Array.isArray(ev.matched_meters) ? ev.matched_meters.length : 0;
+  const warnings = (ev.warnings ?? []).map(w => String(w?.code ?? '')).filter(Boolean);
+  if (!meters) return { verdict: 'no-meter', meters: 0, detail: warnings.join(', ') || 'κανένας μετρητής δεν μετρά το γεγονός' };
+  return { verdict: 'ok', meters, detail: warnings.join(', ') };
+}
 
 export const creemPort: MerchantPort = {
   id: 'creem',
@@ -392,6 +437,36 @@ export const creemPort: MerchantPort = {
     );
     if (error) return { after: null, error };
     return { after: toState(data), error: '' };
+  },
+
+  // ── Η ΧΡΗΣΗ ΠΡΟΣ ΤΟΝ ΜΕΤΡΗΤΗ ─────────────────────────────────────────
+  // ΤΑ ΠΕΔΙΑ ΕΙΝΑΙ ΤΗΣ ΠΡΟΔΙΑΓΡΑΦΗΣ, ΟΧΙ ΕΙΚΑΣΙΑ: `name`, `customer_id`,
+  // `event_id`, `timestamp`, `properties`. Το `event_id` είναι το κλειδί
+  // ταυτοδυναμίας του παρόχου («Re-sending the same event_id is a no-op»), οπότε
+  // η επανάληψη μετά από αποτυχία δικτύου δεν μετρά δεύτερη φορά. Ο πάροχος
+  // ελέγχει ολόκληρο το πακέτο πριν γράψει: 202 σημαίνει όλα, 422 κανένα.
+  //
+  // ΠΑΝΩ ΑΠΟ 100 ΔΕΝ ΦΕΥΓΕΙ. Το όριο είναι του παρόχου· ο καλών μοιράζει.
+  probeUsage: (env, eventName, customerId, fetcher) => probeUsage(env, eventName, customerId, fetcher),
+
+  async reportUsage(events: readonly UsageEvent[], env, fetcher): Promise<UsageResult> {
+    if (!events.length) return { accepted: 0, warnings: [], error: '' };
+    if (events.length > 100) return { accepted: 0, warnings: [], error: `έως 100 γεγονότα ανά κλήση, όχι ${events.length}` };
+    const { data, error } = await call(env, 'POST', '/v1/events/ingest', {
+      events: events.map(e => ({
+        name: e.name,
+        customer_id: e.customerId,
+        event_id: e.eventId,
+        timestamp: e.timestamp,
+        properties: e.properties,
+      })),
+    }, fetcher);
+    if (error) return { accepted: 0, warnings: [], error };
+    const accepted = typeof data?.accepted === 'number' ? data.accepted : events.length;
+    const warnings = Array.isArray(data?.warnings)
+      ? (data.warnings as unknown[]).map(w => String((w as { code?: unknown })?.code || '').trim()).filter(Boolean)
+      : [];
+    return { accepted, warnings, error: '' };
   },
 
   // ΤΙ ΘΕΛΕΙ ΑΚΥΡΩΣΗ ΟΤΑΝ ΔΙΑΓΡΑΦΕΤΑΙ ΛΟΓΑΡΙΑΣΜΟΣ. Οσο η συνδρομή μπορεί να

@@ -147,7 +147,7 @@ import { navLabel } from '@/lib/nav/labels';
 import { cleanDigits } from '@/lib/property/powerSupply';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { athensToday } from '@/lib/core/time';
-import { rentDueThisMonth, type RentTap as Tap } from '@/lib/home/rentTap';
+import { rentDueThisMonth, rentOverdueOldest, type RentTap as Tap, type OverdueTap } from '@/lib/home/rentTap';
 import RentTap from './RentTap';
 import RentBankPanel from './RentBankPanel';
 import { payFromTap } from './rentPaid';
@@ -410,6 +410,19 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
     for(const t of currentTenants){
       const tap=rentDueThisMonth(payments.filter(p=>p.tenant_id===t.id),todayA);
       if(tap&&tap.id!==tapGone) m.set(t.id,tap);
+    }
+    return m;
+  },[currentTenants,payments,todayA,tapGone]);
+  // ═══ ΟΤΑΝ ΚΑΤΙ ΧΡΩΣΤΙΕΤΑΙ, Η ΕΝΕΡΓΕΙΑ ΕΙΝΑΙ Η ΔΟΣΗ ΠΟΥ ΑΡΓΗΣΕ (16/12/2026) ═══
+  // Η παλαιότερη ληξιπρόθεσμη δόση κάθε τρέχουσας μίσθωσης, με τις ημέρες της.
+  // Παίρνει τη θέση του «Πληρώθηκε» του μήνα: δύο σειρές «Πληρώθηκε» στην ίδια
+  // κάρτα θα ρωτούσαν «ποιο από τα δύο;». Η πρώτη κάρτα που χρωστά έχει το
+  // μοναδικό κύριο κουμπί της οθόνης· το «Νέος ενοικιαστής» γίνεται δευτερεύον.
+  const lateByTenant=useMemo(()=>{
+    const m=new Map<string,OverdueTap>();
+    for(const t of currentTenants){
+      const o=rentOverdueOldest(payments.filter(p=>p.tenant_id===t.id),todayA);
+      if(o&&o.id!==tapGone) m.set(t.id,o);
     }
     return m;
   },[currentTenants,payments,todayA,tapGone]);
@@ -769,7 +782,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
             { key:'decl', label:'Δήλωση μίσθωσης', onClick:()=>setDeclOpen(true) },
             { key:'xlsx', label:'Κατέβασε Excel', onClick:exportRoster },
           ].map(it=>E?{ ...it, label:E.menu[it.key][0] }:it)}/>
-          <Btn variant="primary" onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn>
+          <Btn variant={lateByTenant.size>0?'secondary':'primary'} onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn>
         </div>:undefined}/>
 
       {segOn&&<TenantSummary {...summary} en={E?.summary}/>}
@@ -808,8 +821,10 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
             // το ένα από το άλλο. Τώρα κρατά πλάτος κάρτας και η σειρά γεμίζει
             // όσο προστίθενται ενοικιαστές. `data-list`: εγγραφές του χρήστη.
             <div data-list style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(min(100%, 360px), 1fr))', gap:14 }}>
-              {filtered.map(t=>{
+              {filtered.map((t,_i,all)=>{
                 const od=overdueByTenant.get(t.id);
+                const late=lateByTenant.get(t.id);
+                const firstLate=all.find(x=>lateByTenant.has(x.id))?.id===t.id;
                 const d=daysLeft(t.lease_end);
                 return (
                   <RecordCard key={t.id} onOpen={()=>{setOpenId(t.id);setDossierTab('overview');}}
@@ -859,7 +874,9 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                         μόνο το μίσθωμα των ληξιπρόθεσμων δόσεων, χωρίς υπηρεσίες, όπως
                         το μετρά η Κατάσταση. Η λωρίδα από πάνω γράφει όλη τη δόση. */}
                     {od&&<span hidden data-fact="rent-overdue-base" data-fact-value={fmt(overdueRentOf(payments.filter(p=>p.tenant_id===t.id),todayS,Number(todayS.slice(0,4))))}/>}
-                    {tapByTenant.has(t.id)&&<RentTap tap={tapByTenant.get(t.id)!} onPaid={()=>{ void payTap(t,tapByTenant.get(t.id)!); }}
+                    {late?<RentTap tap={late} late={late.daysLate} primary={firstLate} onPaid={()=>{ void payTap(t,late); }}
+                      onDetails={()=>{ setOpenId(t.id); setDossierTab('lease'); }}/>
+                    :tapByTenant.has(t.id)&&<RentTap tap={tapByTenant.get(t.id)!} onPaid={()=>{ void payTap(t,tapByTenant.get(t.id)!); }}
                       onDetails={()=>{ setOpenId(t.id); setDossierTab('lease'); }}/>}
                     {/* ΤΟ ΡΑΝΤΕΒΟΥ ΤΗΣ ΑΝΑΠΡΟΣΑΡΜΟΓΗΣ ΛΕΓΕΤΑΙ. Το «Μηνιαίο ενοίκιο» από
                         πάνω δείχνει το ποσό που ΙΣΧΥΕΙ σήμερα· χωρίς αυτή τη γραμμή, η

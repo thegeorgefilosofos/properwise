@@ -98,7 +98,7 @@ export const EXPENSES_EN = {
   unpaid: (n: number) => `${n} unpaid`,
   /** «Expenses in November», «Expenses 2026». Ο μήνας από το 0. */
   monthStat: (m0: number) => `Expenses in ${MONTHS_EN[m0] ?? ''}`,
-  yearStat: (y: string) => `Expenses ${y}`,
+  yearStat: (y: string) => `Total ${y}`,
   unpaidStat: 'Unpaid expenses',
   /** Κάτω από τα ανεξόφλητα, μόνο η εξαίρεση· το πλήθος το λέει το «Open N». */
   overdueN: (n: number) => `${n} overdue`,
@@ -152,6 +152,12 @@ export const EXPENSES_EN = {
   actionsFor: (name: string, amount: number) => `Actions for ${name}, ${f.fe(amount)}`,
   edit: 'Edit',
   delete: 'Delete expense',
+  deleteBill: 'Delete bill',
+  billDeleteConfirm: {
+    title: (amount: number) => `Delete the ${f.fe(amount)} bill?`,
+    message: (name: string, date: string) => `“${name}” of ${date}.\nThe bill is removed for good. This can’t be undone.`,
+  },
+  billDeleted: 'Bill deleted',
   deleteConfirm: {
     title: (amount: number) => `Delete the ${f.fe(amount)} expense?`,
     message: (name: string, date: string) => `“${name}” of ${date}.\nThe line is removed for good from the Budget, Accounting and your accountant’s file. This can’t be undone.`,

@@ -414,7 +414,7 @@ export function requiredPlanForFeature(f: Feature): PlanId {
  * ίδιος κανόνας με τη βάση: `bonus_properties_until is not null and > now()`.
  * Δίχως τον έλεγχο λήξης, μια θέση κερδισμένη πέρσι θα κρατούσε για πάντα.
  */
-function activeBonusSlots(input: EntitlementInput): number {
+export function activeBonusSlots(input: EntitlementInput): number {
   const until = (input.bonusUntil || '').trim();
   if (!until) return 0;
   const now = input.now ?? Date.now();

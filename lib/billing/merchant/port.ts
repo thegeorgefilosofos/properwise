@@ -82,6 +82,42 @@ export interface PortalResult { url: string | null; error: string }
 export interface ChangeResult { after: SubscriptionState | null; error: string }
 
 /**
+ * Ενα γεγονός χρήσης για τον μετρητή του εμπόρου (χρέωση ανά επιπλέον ακίνητο).
+ *
+ * ΟΥΔΕΤΕΡΑ ΟΝΟΜΑΤΑ. Ο έμπορος τα μεταφράζει στα δικά του μέσα στη θύρα· η
+ * εφαρμογή δεν ξέρει αν το πεδίο λέγεται `customer_id` ή κάτι άλλο.
+ */
+export interface UsageEvent {
+  /** Το όνομα που ακούει ο μετρητής (π.χ. `properties_snapshot`). */
+  name: string;
+  /** Ο πελάτης στον έμπορο (`billing_profiles.mor_customer_id`). */
+  customerId: string;
+  /** Κλειδί ταυτοδυναμίας: το ίδιο αναγνωριστικό δεύτερη φορά δεν μετρά. */
+  eventId: string;
+  /** Πότε ίσχυε η μέτρηση, σε ISO. */
+  timestamp: string;
+  /** Τα πεδία που διαβάζει ο μετρητής, μαζί με τη συνδρομή που αφορά. */
+  properties: Record<string, string | number>;
+}
+
+/** Τι απάντησε ο έμπορος σε ένα πακέτο γεγονότων χρήσης. */
+/** Η απάντηση του ελέγχου του μετρητή (διαγνωστικά διαχειριστή). */
+export interface UsageProbe {
+  verdict: 'ok' | 'no-meter' | 'customer-unknown' | 'unauthorized' | 'error';
+  /** Πόσοι ενεργοί μετρητές θα μετρούσαν το γεγονός. */
+  meters: number;
+  detail: string;
+}
+
+export interface UsageResult {
+  /** Πόσα δέχτηκε. Μηδέν σε σφάλμα: ο έμπορος δέχεται όλα ή κανένα. */
+  accepted: number;
+  /** Κωδικοί προειδοποίησης (π.χ. «κανένας μετρητής δεν ακούει αυτό το όνομα»). */
+  warnings: string[];
+  error: string;
+}
+
+/**
  * Ενα γεγονός συνδρομής, μεταφρασμένο στη γλώσσα μας.
  *
  * Το `plan` έρχεται ΛΥΜΕΝΟ: `null` σημαίνει «παραλλαγή εκτός χάρτη», δηλαδή
@@ -226,6 +262,14 @@ export interface MerchantPort {
   subscriptionState(subscriptionId: string, env: BillingEnv, fetcher?: typeof fetch): Promise<ChangeResult>;
   changePlan(order: ChangeOrder, env: BillingEnv, fetcher?: typeof fetch): Promise<ChangeResult>;
   cancel(subscriptionId: string, env: BillingEnv, fetcher?: typeof fetch): Promise<ChangeResult>;
+  /**
+   * Στέλνει γεγονότα χρήσης στον μετρητή του εμπόρου (έως 100 τη φορά).
+   * Δεν πετά ποτέ: κάθε αποτυχία γυρίζει ως `error`, γιατί η αναφορά δεν
+   * επιτρέπεται να σταματήσει την ενέργεια του χρήστη που την προκάλεσε.
+   */
+  reportUsage(events: readonly UsageEvent[], env: BillingEnv, fetcher?: typeof fetch): Promise<UsageResult>;
+  /** Ελέγχει κλειδί και μετρητή χωρίς να αποθηκεύσει τίποτα (προαιρετικό: όποιος πάροχος δεν το έχει, δεν ελέγχεται). */
+  probeUsage?(env: BillingEnv, eventName: string, customerId: string | null, fetcher?: typeof fetch): Promise<UsageProbe>;
   /** Χρειάζεται ακύρωση μια συνδρομή σε αυτή την κατάσταση; */
   needsCancelling(status: string | null): boolean;
   /**

@@ -45,6 +45,10 @@ export const roiGrow: React.CSSProperties = { flex: '1 0 12px' };
 // της, ώστε οι τίτλοι δύο καρτών να είναι στην ίδια γραμμή με ή χωρίς αυτό.
 export const roiHead: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, flexWrap: 'wrap', minHeight: T.h.md };
 
+// ΣΥΝΔΕΣΜΟΣ ΠΗΓΗΣ: ΟΥΔΕΤΕΡΟΣ, ΥΠΟΓΡΑΜΜΙΣΜΕΝΟΣ. Το μπλε ανήκει στο ένα κύριο
+// κουμπί της οθόνης· η πηγή είναι υποσημείωση και διαβάζεται ως σύνδεσμος από
+// την υπογράμμιση.
+export const SOURCE_LINK: React.CSSProperties = { fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', textDecoration: 'underline', textUnderlineOffset: 3, textDecorationColor: 'var(--border-default)', fontFamily: SANS };
 export const roiFootLabel: React.CSSProperties = { ...toolNote, fontWeight: 600 };
 export const roiFootValue: React.CSSProperties = { fontSize: 12, fontFamily: SANS, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', margin: '2px 0 0' };
 
