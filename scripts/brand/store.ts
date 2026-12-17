@@ -27,7 +27,7 @@
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { PLANS, PLAN_ORDER, type PlanId } from '../../lib/billing/plans';
+import { PLANS, SOLD_PLANS, SOLD_PAID_PLANS, type PlanId } from '../../lib/billing/plans';
 import { aiLimitsFor } from '../../lib/billing/aiLimits';
 import { fe, grUpper } from '../../lib/core/format';
 import { ANNUAL_PAID_MONTHS } from '../../lib/billing/pricing';
@@ -162,8 +162,11 @@ const tick = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke
 
 type Shot = { file: string; w: number; h: number; html: string };
 
-const PAID = PLAN_ORDER.filter(p => p !== 'free') as PlanId[];
-const prevOf = (id: PlanId) => { const i = PAID.indexOf(id); return i > 0 ? PLANS[PAID[i - 1]] : null; };
+// ΜΟΝΟ ΟΣΑ ΠΟΥΛΙΟΥΝΤΑΙ: το «Ιδιοκτήτης με Νόα» δεν πουλιέται πια και οι εικόνες
+// του Ιδιοκτήτης+ έγραφαν «Ό,τι έχει ο «Ιδιοκτήτης με Νόα»». Το προηγούμενο
+// πακέτο κρίνεται μέσα στα πωλούμενα, μαζί με τον δωρεάν «Ιδιοκτήτη».
+const PAID = [...SOLD_PAID_PLANS];
+const prevOf = (id: PlanId) => { const i = SOLD_PLANS.indexOf(id); return i > 0 ? PLANS[SOLD_PLANS[i - 1]] : null; };
 const capOf = (id: PlanId) => { const m = PLANS[id].maxProperties;
   return m === Infinity ? 'Ακίνητα χωρίς όριο' : `${m} ${m === 1 ? 'ακίνητο' : 'ακίνητα'}`; };
 /**
@@ -336,7 +339,7 @@ for (const id of PAID) for (const cyc of CYCLES) {
 // ═══════════════════════════════════════════════════════════════════════════
 const PITCH: Record<string, string> = {
   solo: 'Ένα ακίνητο με τα φορολογικά του σε τάξη και έναν βοηθό να ρωτάς. Το Ε2 βγαίνει έτοιμο για τον λογιστή, η δήλωση μίσθωσης ελέγχεται πριν τη στείλεις και βλέπεις τον ΕΝΦΙΑ μαζί με τις εκπτώσεις που δικαιούσαι. Ρωτάς τη Νόα με απλά λόγια και η απάντηση βγαίνει από τα δικά σου στοιχεία, όχι από γενικές συμβουλές.',
-  owner: 'Από το δεύτερο ακίνητο η ερώτηση αλλάζει: ποιο σου αποδίδει και ποιο σου κοστίζει. Εδώ τα έως τρία ακίνητά σου μπαίνουν στην ίδια εικόνα και συγκρίνονται με νούμερα, ένα προς ένα. Οι νέες δυνατότητες ανοίγουν σε σένα πριν από τους υπόλοιπους.',
+  owner: 'Από το δεύτερο ακίνητο η ερώτηση αλλάζει: ποιο σου αποδίδει και ποιο σου κοστίζει. Εδώ όλα τα ακίνητά σου μπαίνουν στην ίδια εικόνα και συγκρίνονται με νούμερα, ένα προς ένα. Οι νέες δυνατότητες ανοίγουν σε σένα πριν από τους υπόλοιπους.',
   agency: 'Για όσους διαχειρίζονται ακίνητα άλλων. Πελατολόγιο και χαρτοφυλάκιο σε ένα σημείο, ομάδα με ρόλους ώστε ο καθένας να βλέπει ό,τι του αναλογεί και αναφορές προς τους πελάτες σου με τη δική σου επωνυμία. Για κάθε επένδυση υπολογίζονται IRR, NPV και DSCR.',
   office: 'Για το γραφείο που μεγαλώνει και δεν θέλει να μετρά ακίνητα. Βάζεις όσα διαχειρίζεσαι, χωρίς όριο και χωρίς χρέωση ανά ακίνητο. Οι νέες δυνατότητες φτάνουν πρώτα σε σένα και τα email σου στην υποστήριξη έχουν προτεραιότητα.',
 };
@@ -397,7 +400,7 @@ function descriptionFor(id: PlanId, yearly: boolean): string {
 
 function copyMarkdown(): string {
   const out: string[] = [
-    '# Τα 8 προϊόντα στο κατάστημα',
+    `# Τα ${PAID.length * CYCLES.length} προϊόντα στο κατάστημα`,
     '',
     'Παράγεται από το `scripts/brand/store.ts`. Μην το γράψεις με το χέρι: τα',
     'νούμερα βγαίνουν από το `lib/billing/plans.ts` και το `aiLimits.ts`, οπότε',
@@ -430,7 +433,7 @@ function copyMarkdown(): string {
       `- **Images** (με αυτή τη σειρά): \`${id}-${cyc.key}-1-tetragono.png\`, \`${id}-${cyc.key}-2-perilamvanei.png\`, \`${id}-${cyc.key}-3-timi.png\``,
       `- **Name:** \`PROPERWISE ${p.name} · ${label}\``,
       `- **Price:** \`${amount}\` · **Billing period:** ${yearly ? 'Yearly' : 'Monthly'}`,
-      `- **CREEM_PRODUCTS:** \`prod_…:${id}:${yearly ? 'annual' : 'monthly'}\``,
+      `- **CREEM_PRODUCTS:** \`prod_…:${id}:${yearly ? 'annual' : 'monthly'}${id === 'owner' ? `:${yearly ? PLANS[id].priceAnnual : PLANS[id].priceMonthly}` : ''}\``,
       '- **Description:**', '',
       '```', descriptionFor(id, yearly), '```', '',
     );
