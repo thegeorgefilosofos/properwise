@@ -58,6 +58,7 @@ import { endpointHost } from '@/lib/push/subscription';
 import { athensToday, athensDatePlus } from '@/lib/core/time';
 import { reportRoute, codeOf } from '@/lib/observability/route';
 import { syncAllTaxDeadlines } from '@/lib/calendar/taxSync';
+import { reportUsage, usageDeps } from '@/lib/billing/usageReport';
 import { msgLocale } from '@/lib/i18n/locale';
 import { runWeeklyDigest } from '@/lib/digest/weeklyRun';
 import { weeklyDeps } from '@/lib/digest/weeklyLoad';
@@ -115,17 +116,30 @@ export async function POST(request: Request) {
     else if (weekly.failed) void reportRoute('api/push', 'weekly digest: some users not queued', { status: 207 });
   }
 
+  // ── ΤΟ ΠΛΗΘΟΣ ΑΚΙΝΗΤΩΝ ΣΤΟΝ ΜΕΤΡΗΤΗ ΤΟΥ ΕΜΠΟΡΟΥ (17/12/2026) ──────────────
+  // Το δίχτυ ασφαλείας της χρέωσης ανά ακίνητο (lib/billing/usageReport.ts):
+  // κάθε συνδρομητής, μία φορά την ημέρα. Πιάνει ό,τι χάθηκε στη στιγμή της
+  // αλλαγής και δίνει σε κάθε νέα περίοδο την πρώτη της μέτρηση. Εδώ και όχι σε
+  // δική του διαδρομή για τον λόγο της κεφαλίδας· πριν από τα κλειδιά VAPID,
+  // γιατί δεν εξαρτάται από το push. Με κλειστό διακόπτη (`CREEM_USAGE_LIVE`)
+  // δεν διαβάζει και δεν στέλνει τίποτα. Δεν πετά ποτέ.
+  const usage = await reportUsage(usageDeps(db));
+  if (!usage.skipped) {
+    log(`μετρητής ακινήτων: ${usage.sent} στάλθηκαν · ${usage.failed} απέτυχαν${usage.codes.length ? ` · ${usage.codes.join(',')}` : ''}`);
+    if (usage.failed || usage.codes.length) void reportRoute('api/push', 'usage: properties not reported', { status: usage.failed ? 502 : 207, code: usage.codes.join(',').slice(0, 60) || null });
+  }
+
   const keys = vapidKeys(process.env);
   if ('missing' in keys) {
     log(`λείπει το ${keys.missing}`);
-    return NextResponse.json({ error: 'not_configured', deadlines, weekly }, { status: 503 });
+    return NextResponse.json({ error: 'not_configured', deadlines, weekly, usage }, { status: 503 });
   }
 
   const { rows, error } = await devices.all(db);
   if (error) {
     log('οι συνδρομές δεν διαβάστηκαν:', error.message);
     void reportRoute('api/push', 'subscriptions not read', { status: 502, code: codeOf(error) });
-    return NextResponse.json({ error: 'read_failed', deadlines, weekly }, { status: 502 });
+    return NextResponse.json({ error: 'read_failed', deadlines, weekly, usage }, { status: 502 });
   }
 
   const today = athensToday();
@@ -205,5 +219,5 @@ export async function POST(request: Request) {
   }
 
   log(`${byUser.size} χρήστες · ${sent} στάλθηκαν · ${quiet} χωρίς λόγο · ${dropped} σβήστηκαν · ${failed} απέτυχαν · ${skipped} είχαν ήδη πάρει`);
-  return NextResponse.json({ users: byUser.size, sent, quiet, dropped, failed, skipped, deadlines, weekly });
+  return NextResponse.json({ users: byUser.size, sent, quiet, dropped, failed, skipped, deadlines, weekly, usage });
 }

@@ -15,7 +15,7 @@
 
 import { useState, type CSSProperties } from 'react';
 import { PLANS, PLAN_ORDER, FREE_QUESTIONS_PER_MONTH, annualPerMonth, type PlanId } from '@/lib/billing/plans';
-import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
+import { PER_PROPERTY_BILLING_LIVE, shownPrice } from '@/lib/billing/pricing';
 import { T, Card, SecHdr, Btn, Segmented, Chip, feAuto } from '@/components/Theme';
 
 // ── Ποια πλάνα συγκρίνονται εδώ ─────────────────────────────────────────────
@@ -75,12 +75,23 @@ function Mark({ on }: { on: boolean }) {
     : <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ flexShrink: 0, alignSelf: 'center' }}><path d="M7 12h10" /></svg>;
 }
 
-export default function PlanComparison({ profileType, currentPlan, paidPlan = 'free', onUpgrade }: {
+export default function PlanComparison({ profileType, currentPlan, paidPlan = 'free', paidCycle = null, propertyCount = null, onUpgrade }: {
   profileType: 'individual' | 'professional';
   /** Το πακέτο που ανοίγει σήμερα: το πληρωμένο ή αυτό της δοκιμής. */
   currentPlan: PlanId;
   /** Το πακέτο που ΠΛΗΡΩΝΕΤΑΙ. `free` όταν δεν τρέχει συνδρομή. */
   paidPlan?: PlanId;
+  /**
+   * Ο κύκλος που ΠΛΗΡΩΝΕΙ (`billing_profiles.billing_cycle`), μόνο με ζωντανή
+   * συνδρομή (`planFieldsFromRow().paidCycle`). Ο διακόπτης ανοίγει σε αυτόν.
+   */
+  paidCycle?: 'monthly' | 'annual' | null;
+  /**
+   * Πόσα ακίνητα έχει ο λογαριασμός. Με χρέωση ανά ακίνητο
+   * (`PER_PROPERTY_BILLING_LIVE`) κάθε στήλη λέει το ΣΥΝΟΛΟ γι' αυτά, όχι τη
+   * βάση: «Ιδιοκτήτης+» με 4 ακίνητα είναι βάση συν 3 επιπλέον.
+   */
+  propertyCount?: number | null;
   /** Ποιο πακέτο διάλεξε και σε ποιον κύκλο. Η χρέωση από κάτω αγοράζει ΑΥΤΟ. */
   onUpgrade?: (plan: PlanId, cycle: 'monthly' | 'annual') => void;
 }) {
@@ -92,12 +103,25 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
   // ΜΙΑ ΦΟΡΑ κάτω από τις στήλες και μόνο με ανοιχτό ταμείο: ήταν τυπωμένη σε
   // κάθε στήλη. Χωρίς απάντηση, σιωπή.
   const chargeNote = bw?.chargeNote ?? null;
-  const [cycle, setCycle] = useState<'monthly' | 'annual'>('annual');
-
   const rankOf = (id: PlanId) => PLAN_ORDER.indexOf(id);
   // ΤΟ «ΔΙΚΟ ΣΟΥ» ΕΙΝΑΙ ΑΥΤΟ ΠΟΥ ΠΛΗΡΩΝΕΙΣ, ΟΧΙ ΑΥΤΟ ΤΗΣ ΔΟΚΙΜΗΣ (28.09.2026).
   // Ο χρήστης σε δοκιμή αγοράζει και το πακέτο της δοκιμής του.
   const paid = paidPlan !== 'free';
+
+  // ── Ο ΚΥΚΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙΣ, ΟΧΙ Η ΠΡΟΕΠΙΛΟΓΗ ΤΗΣ ΑΓΟΡΑΣ (17/12/2026) ─────
+  // Η σύγκριση άνοιγε πάντα στην ετήσια και ο μηνιαίος συνδρομητής έβλεπε
+  // στο δικό του πακέτο τον μήνα της ετήσιας, τιμή που δεν πληρώνει. Με συνδρομή
+  // ανοίγει στον κύκλο της· χωρίς, η ετήσια μένει η προεπιλογή του προϊόντος.
+  // Ο κύκλος διαβάζεται ασύγχρονα στις Ρυθμίσεις, οπότε όταν φτάσει μετά το
+  // πρώτο άνοιγμα ρυθμίζεται κατά την απόδοση (όπως το `wantCycle` της κάρτας
+  // χρέωσης), όχι σε effect που θα ζωγράφιζε πρώτα την ετήσια.
+  const ownCycle = paid ? paidCycle : null;
+  const [cycle, setCycle] = useState<'monthly' | 'annual'>(ownCycle ?? 'annual');
+  const [seenCycle, setSeenCycle] = useState(ownCycle);
+  if (ownCycle !== seenCycle) {
+    setSeenCycle(ownCycle);
+    if (ownCycle) setCycle(ownCycle);
+  }
   const curRank = paid ? rankOf(paidPlan) : -1;
   const recommended: PlanId = profileType === 'professional' ? 'agency' : 'owner';
   // ΕΝΑ ΚΥΡΙΟ ΚΟΥΜΠΙ ΣΤΗΝ ΟΘΟΝΗ. Χωρίς συνδρομή, το προτεινόμενο· με συνδρομή,
@@ -133,7 +157,13 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
             const inTrial = !paid && id === currentPlan;
             const popular = !isCurrent && id === recommended;
             const colRank = rankOf(id);
-            const priceMain = cycle === 'annual' ? feAuto(annualPerMonth(id)) : feAuto(p.priceMonthly);
+            // ΤΟ ΣΥΝΟΛΟ ΓΙΑ ΤΑ ΑΚΙΝΗΤΑ ΣΟΥ (17/12/2026). Με κλειστό διακόπτη ή
+            // χωρίς πλήθος, η βάση. Οταν τα ακίνητα δεν χωρούν στο πακέτο δεν
+            // υπάρχει σύνολο: μένει η βάση και η γραμμή λέει το όριο.
+            const shown = shownPrice(id, cycle, propertyCount);
+            const overCap = PER_PROPERTY_BILLING_LIVE && !shown;
+            const priceMain = feAuto(shown ? shown.perMonth : cycle === 'annual' ? annualPerMonth(id) : p.priceMonthly);
+            const priceYear = shown?.annual ?? p.priceAnnual;
             const badge = isCurrent ? (BL ? BL.yourPlan : 'Το πακέτο σου')
               : inTrial ? (TW ?? 'Σε δοκιμή')
               : popular ? (BL ? BL.recommended : 'Προτεινόμενο') : null;
@@ -157,9 +187,14 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
                   <span style={{ fontSize: 13, color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{BL ? BL.aMonth : 'τον μήνα'}</span>
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', lineHeight: 1.45, minHeight: 19, whiteSpace: 'nowrap' }}>
-                  {cycle === 'annual' ? <>{feAuto(p.priceAnnual)}{BL ? BL.year : ' τον χρόνο'}</> : null}
-                  {/* ΤΙΜΗ ΑΝΑ ΑΚΙΝΗΤΟ (A4) μόνο όταν χρεώνεται (`PER_PROPERTY_BILLING_LIVE`). */}
+                  {cycle === 'annual' ? <>{feAuto(priceYear)}{BL ? BL.year : ' τον χρόνο'}</> : null}
+                  {/* ΤΙΜΗ ΑΝΑ ΑΚΙΝΗΤΟ (A4) μόνο όταν χρεώνεται (`PER_PROPERTY_BILLING_LIVE`):
+                      για πόσα ακίνητα είναι το σύνολο (ή το όριο όταν δεν χωρούν)
+                      και πόσο κοστίζει κάθε επιπλέον. */}
                   {PER_PROPERTY_BILLING_LIVE && <span style={{ display: 'block', whiteSpace: 'normal', fontFamily: T.font.sans }}>
+                    {overCap && Number.isFinite(p.propertyCap)
+                      ? <>{BL ? BL.upToProperties(p.propertyCap) : `Έως ${p.propertyCap}\u00A0ακίνητα`}{' · '}</>
+                      : shown?.count ? <>{BL ? BL.forProperties(shown.count) : (shown.count === 1 ? 'για 1\u00A0ακίνητο' : `για ${shown.count}\u00A0ακίνητα`)}{' · '}</> : null}
                     {`+${feAuto(p.extraPropertyMonthly)}`}{BL ? BL.perExtraProperty : ' ανά επιπλέον ακίνητο'}
                   </span>}
                 </div>

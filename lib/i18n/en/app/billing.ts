@@ -55,6 +55,7 @@ export const BILLING_EN = {
   eachAMonth: ' each a month.',
   includesProperties: (n: number) => (n === 1 ? 'Includes the first property' : `Includes ${n} properties`),
   perExtraProperty: ' per extra property',
+  forProperties: (n: number) => (n === 1 ? 'for 1 property' : `for ${n} properties`),
   upToProperties: (n: number) => `Up to ${n} properties`,
   noPropertyLimit: 'No property limit',
   allTheFeaturesLine: 'All the features, line by line.',

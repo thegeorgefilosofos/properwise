@@ -25,7 +25,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BillingProfilesRow } from '@/lib/supabase/tables';
-import { readOne } from './read';
+import { readOne, readAll, type ReadResult } from './read';
 import type { DbError } from '@/lib/supabase/writeResult';
 
 const TABLE = 'billing_profiles';
@@ -97,6 +97,20 @@ export async function profileOutcome<T = Partial<BillingProfilesRow>>(
 }
 
 // ── ΕΓΓΡΑΦΗ ────────────────────────────────────────────────────────────────
+
+/**
+ * Οι συνδρομητές σε κάποια από τις `statuses` με συνδρομή στον έμπορο, όλοι,
+ * σε σελίδες. Για το πρωινό πέρασμα του μετρητή ακινήτων (lib/billing/usageReport.ts),
+ * με τον πελάτη υπηρεσίας. Το όριο των 1.000 γραμμών του διακομιστή δεν κόβει
+ * σιωπηλά: `readAll`.
+ */
+export function subscribersIn<T>(db: Db, columns: string, statuses: readonly string[]): Promise<ReadResult<T>> {
+  return readAll<T>((from, to) => db.from(TABLE).select(columns)
+    .in('subscription_status', [...statuses])
+    .not('mor_subscription_id', 'is', null)
+    .order('user_id')
+    .range(from, to));
+}
 
 /**
  * Γράφει ό,τι επιτρέπεται να γράψει ο χρήστης. Τον χρόνο τον σφραγίζει η βάση.

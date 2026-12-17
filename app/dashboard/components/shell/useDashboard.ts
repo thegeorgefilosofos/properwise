@@ -16,6 +16,7 @@ import { endSession, SIGN_OUT_FAILED } from '@/lib/auth/endSession'
 import { anyKeptUnsaved } from '../keptDrafts'
 import { navLabel } from '@/lib/nav/labels'
 import * as propertyStore from '@/lib/data/properties'
+import { countChanged, reportPropertyCount } from '@/lib/billing/usageClient'
 import * as documentStore from '@/lib/data/documents'
 import * as feedStore from '@/lib/data/calendarFeed'
 import { syncOwnerTaxDeadlines } from '@/lib/calendar/taxSync'
@@ -435,6 +436,7 @@ export function useDashboard() {
     else notify(CHECKOUT_RETURN_SAY.late, { duration: 0 });
   };
 
+  const seenCount = useRef<number | null>(null);
   const fetchProperties = useCallback(async (uid: string) => {
     // ΤΟ «ΔΕΝ ΔΙΑΒΑΣΤΗΚΕ» ΔΕΝ ΕΙΝΑΙ «ΔΕΝ ΕΧΕΙΣ ΤΙΠΟΤΑ».
     //
@@ -446,6 +448,13 @@ export function useDashboard() {
     if (error) { setLoadError(true); return null; }
     setLoadError(false);
     setProperties(props);
+    // ── ΤΟ ΠΛΗΘΟΣ ΠΡΟΣ ΤΟΝ ΜΕΤΡΗΤΗ ΤΟΥ ΕΜΠΟΡΟΥ (17/12/2026) ──────────────────
+    // Κάθε δρόμος που προσθέτει ή σβήνει ακίνητο (οδηγός, Ε9, σάρωση,
+    // διαγραφή) τελειώνει εδώ. Οταν το πλήθος αλλάξει, ο διακομιστής το μετρά
+    // και το στέλνει (lib/billing/usageClient.ts). Δεν περιμένει, δεν σταματά
+    // τίποτα· με κλειστό διακόπτη δεν φεύγει αίτημα.
+    if (countChanged(seenCount.current, props.length)) reportPropertyCount();
+    seenCount.current = props.length;
     if (props.length > 0 && !selected) setSelected(props[0]);
     else if (selected) setSelected(props.find(p => p.id === selected.id) || props[0] || null);
     // Η λίστα επιστρέφεται για όποιον θέλει να διαλέξει ΑΜΕΣΩΣ ένα ακίνητο

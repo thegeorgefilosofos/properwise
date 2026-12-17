@@ -28,6 +28,7 @@ import { nameDaysLeft, nameLockedError, NAME_LOCK_DAYS, NAME_LOCKED_TEXT } from 
 import { TextInput, CustomSelect, FIELD_LABEL_ROW } from './UIComponents';
 import { T, TT, Btn, LinkBtn, InfoBanner, Card, SecHdr, Chip, Segmented, fixedCols, fe, fd, Skeleton } from '@/components/Theme';
 import { PLANS, PLAN_ORDER, SOLD_PAID_PLANS, normalizePlan, annualPerMonth, type PlanId, type BillingCycle } from '@/lib/billing/plans';
+import { PER_PROPERTY_BILLING_LIVE, shownPrice } from '@/lib/billing/pricing';
 // Η ΦΑΣΗ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΔΕΝ ΚΡΙΝΕΤΑΙ ΕΔΩ. Οι καταστάσεις τις ονομάζει ο
 // έμπορος και τις γράφει ο webhook· η οθόνη τις διαβάζει από την ίδια πηγή.
 import { subPhase, cardState, pastDueUntil } from '@/lib/billing/subscription';
@@ -85,7 +86,7 @@ function InGreek({ note, children }: { note?: string; children: ReactNode }) {
   );
 }
 
-export default function Billing({ userId, wantPlan = null, wantCycle = null, onPlanChanged, refreshKey = 0 }: {
+export default function Billing({ userId, wantPlan = null, wantCycle = null, onPlanChanged, refreshKey = 0, propertyCount = null }: {
   userId: string;
   /**
    * Το πακέτο άλλαξε στον διακομιστή (δοκιμαστής, αλλαγή πακέτου). Ο γονέας
@@ -100,6 +101,8 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
   wantPlan?: PlanId | null;
   /** Ο κύκλος που είχε η σύγκριση τη στιγμή της επιλογής. */
   wantCycle?: BillingCycle | null;
+  /** Πόσα ακίνητα έχει ο λογαριασμός: η τιμή της κάρτας είναι το σύνολο γι' αυτά. */
+  propertyCount?: number | null;
 }) {
   const BL = useAppEn('billing');
   // Στα αγγλικά οι λέξεις της χρέωσης έρχονται από το billingWords (/api/billing/words?lang=en).
@@ -224,7 +227,7 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
           ΚΑΙ ΔΕΝ ΕΙΝΑΙ ΠΡΟΑΠΑΙΤΟΥΜΕΝΟ. Το ταμείο δεν ζει σε αυτή τη σελίδα: ο
           διακομιστής βγάζει σύνδεσμο μιας χρήσης προς τον έμπορο, που ζητά ο
           ίδιος ό,τι του λείπει. Η σειρά δεν ήταν ροή — ήταν συνήθεια. */}
-      <InGreek note={words?.screens ? undefined : BL?.billingGreek}><Subscription d={d} wantPlan={wantPlan} wantCycle={wantCycle} wishPlan={wishPlan} wishCycle={wishCycle} onChanged={reload} onLive={setBillingLive} /></InGreek>
+      <InGreek note={words?.screens ? undefined : BL?.billingGreek}><Subscription d={d} wantPlan={wantPlan} wantCycle={wantCycle} wishPlan={wishPlan} wishCycle={wishCycle} propertyCount={propertyCount} onChanged={reload} onLive={setBillingLive} /></InGreek>
 
       {/* ═══ Η ΥΠΑΝΑΧΩΡΗΣΗ ΕΙΝΑΙ ΠΑΝΤΑ ΕΔΩ, ΟΧΙ ΜΟΝΟ ΟΣΟ ΤΡΕΧΕΙ ΣΥΝΔΡΟΜΗ ═══════════
           Το άρθ. 11α της Οδηγίας 2011/83/ΕΕ (Οδηγία (ΕΕ) 2023/2673· άρθ. 3ζα
@@ -377,13 +380,14 @@ function CheckoutDiagnostic() {
 //
 // Το ταμείο εμφανίζεται μόνο όταν ο πάροχος είναι ρυθμισμένος — αυτό το ξέρει
 // ο διακομιστής, όχι η οθόνη, γιατί το κλειδί ζει σε μεταβλητή περιβάλλοντος.
-function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, wishCycle = 'monthly', onChanged, onLive }: {
+function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, wishCycle = 'monthly', propertyCount = null, onChanged, onLive }: {
   d: BillingData;
   wantPlan?: PlanId | null;
   wantCycle?: BillingCycle | null;
   /** Ο,τι διάλεξε στην εγγραφή, όσο δεν έχει συνδρομή. */
   wishPlan?: PlanId | null;
   wishCycle?: BillingCycle;
+  propertyCount?: number | null;
   onChanged: () => void;
   onLive?: (live: boolean) => void;
 }) {
@@ -426,7 +430,8 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
   // Η ΕΠΙΛΟΓΗ ΤΗΣ ΣΥΓΚΡΙΣΗΣ ΝΙΚΑ ΤΗΝ ΠΑΛΙΑ ΕΠΙΛΟΓΗ ΤΗΣ ΚΑΡΤΑΣ. Χωρίς αυτό, ένα
   // πακέτο που είχε πατηθεί εδώ νωρίτερα έμενε επιλεγμένο και η «Αλλαγή» της
   // σύγκρισης κατέληγε σε άλλο πακέτο από αυτό που διάλεξε ο χρήστης. Ο κύκλος
-  // ταξιδεύει μαζί: η σύγκριση ανοίγει στην ετήσια, η κάρτα στη μηνιαία.
+  // ταξιδεύει μαζί: χωρίς συνδρομή η σύγκριση ανοίγει στην ετήσια και η κάρτα στη
+  // μηνιαία· με συνδρομή και οι δύο στον κύκλο που πληρώνει (17/12/2026).
   // Ρυθμίζεται κατά την απόδοση, όπως προτείνει το React για τιμή που
   // εξαρτάται από ιδιότητα — όχι σε effect που θα ζωγράφιζε πρώτα την παλιά.
   const [seenWant, setSeenWant] = useState<string>('');
@@ -437,7 +442,12 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
   }
   const target: PlanId = wantPlan ?? (current !== 'free' ? current : (wished ?? entry));
   const plan = PLANS[target];
-  const price = cycle === 'annual' ? annualPerMonth(target) : plan.priceMonthly;
+  // ΤΟ ΣΥΝΟΛΟ ΓΙΑ ΤΑ ΑΚΙΝΗΤΑ ΣΟΥ, ο ίδιος υπολογισμός με τη σύγκριση από πάνω
+  // (`shownPrice`). Με κλειστό διακόπτη, χωρίς πλήθος ή όταν τα ακίνητα δεν
+  // χωρούν στο πακέτο, η βάση.
+  const shown = shownPrice(target, cycle, propertyCount);
+  const price = shown ? shown.perMonth : cycle === 'annual' ? annualPerMonth(target) : plan.priceMonthly;
+  const priceYear = shown?.annual ?? plan.priceAnnual;
 
   const status = (d.subscription_status || '').trim();
   const phase = subPhase(status);
@@ -695,8 +705,16 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
             {/* ΜΕ ΦΠΑ ΜΟΝΟ ΟΠΟΥ ΙΣΧΥΕΙ. Οι τιμές του τιμοκαταλόγου είναι για
                 καταναλωτή στην Ελλάδα, με ΦΠΑ (σελίδα «Πακέτα»)· για άλλη χώρα ο
                 ΦΠΑ κρίνεται αλλιώς και το ποσό το λέει το ταμείο. */}
-            {S ? S.aMonth : 'τον μήνα'}{determineVat(d).treatment === 'domestic' ? (S ? S.withVat : ', με ΦΠΑ') : ''}{cycle === 'annual' ? (S ? fillWords(S.billedAnnually, { price: fe(plan.priceAnnual) }) : `, με ετήσια χρέωση ${fe(plan.priceAnnual)}`) : ''}
+            {S ? S.aMonth : 'τον μήνα'}{determineVat(d).treatment === 'domestic' ? (S ? S.withVat : ', με ΦΠΑ') : ''}{cycle === 'annual' ? (S ? fillWords(S.billedAnnually, { price: fe(priceYear) }) : `, με ετήσια χρέωση ${fe(priceYear)}`) : ''}
+            {shown?.count ? <>{' · '}{BLs ? BLs.forProperties(shown.count) : (shown.count === 1 ? 'για 1\u00A0ακίνητο' : `για ${shown.count}\u00A0ακίνητα`)}</> : null}
           </div>
+          {/* ΠΡΙΝ ΑΠΟ ΤΗΝ ΑΓΟΡΑ, ΠΟΤΕ ΧΡΕΩΝΟΝΤΑΙ ΤΑ ΕΠΙΠΛΕΟΝ (17/12/2026). Το ταμείο
+              χρεώνει τη βάση· τα επιπλέον ακίνητα τα χρεώνει ο έμπορος στην
+              ανανέωση. Οι λέξεις από το billingWords (`chargeNote`), μόνο με
+              ανοιχτό ταμείο και ανοιχτή χρέωση ανά ακίνητο. */}
+          {PER_PROPERTY_BILLING_LIVE && billingW?.live && billingW.chargeNote && (
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, marginTop: T.sp.xs, lineHeight: 1.5, textWrap: 'pretty' }}>{billingW.chargeNote}</div>
+          )}
         </div>
       )}
 
