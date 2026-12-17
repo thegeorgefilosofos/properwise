@@ -169,6 +169,18 @@ export async function count(db: Db, userId: string): Promise<number> {
   return n ?? 0;
 }
 
+/**
+ * Πόσα ακίνητα έχει ο χρήστης, ή `null` όταν η βάση δεν απάντησε.
+ *
+ * Η `count` γυρίζει 0 σε σφάλμα, που για μια οθόνη είναι ακίνδυνο. Για τον
+ * μετρητή χρέωσης του εμπόρου δεν είναι: ένα 0 στη θέση του «δεν ξέρω» θα ήταν
+ * ψεύτικη μέτρηση. Ιδιο ερώτημα με το όριο του πακέτου (`enforce_property_limit`).
+ */
+export async function countOrNull(db: Db, userId: string): Promise<number | null> {
+  const { count: n, error } = await db.from(TABLE).select('id', { count: 'exact', head: true }).eq('user_id', userId);
+  return error || typeof n !== 'number' ? null : n;
+}
+
 // ── ΓΡΑΨΙΜΟ ────────────────────────────────────────────────────────────────
 
 // ΤΟ ΚΕΝΟ ΕΜΒΑΔΟΝ ΔΕΝ ΕΙΝΑΙ null (PROPERWISE-9). Τα `sqm`, `ownership` και

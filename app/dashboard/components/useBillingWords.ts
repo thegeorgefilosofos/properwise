@@ -39,8 +39,9 @@ export interface ClientBillingWords {
   screens?: typeof BILLING_SCREENS_EN;
   /** Η κάρτα της συνδρομής στα ελληνικά: πότε και πόσο χρεώνεσαι, το κουμπί της κάρτας. */
   chargeWords?: typeof SUBSCRIPTION_CHARGE_WORDS;
-  /** Η γραμμή της κάρτας πακέτου: με ανοιχτό ταμείο «Σήμερα χρεώνεται μόνο η
-   *  βασική τιμή…» (BASE_ONLY_CHARGE), αλλιώς η ειδοποίηση του NOT_LIVE. */
+  /** Η γραμμή της κάρτας πακέτου: με ανοιχτό ταμείο και χρέωση ανά ακίνητο, πότε
+   *  χρεώνονται τα επιπλέον (PER_PROPERTY_CHARGE)· χωρίς ταμείο, η ειδοποίηση του
+   *  NOT_LIVE· αλλιώς `null`. */
   chargeNote?: string | null;
 }
 

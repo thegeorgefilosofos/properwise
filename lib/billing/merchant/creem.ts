@@ -21,6 +21,9 @@
 //     ανάγνωση          GET  /v1/subscriptions?subscription_id=…
 //     αλλαγή πακέτου    POST /v1/subscriptions/{id}/upgrade
 //     ακύρωση           POST /v1/subscriptions/{id}/cancel
+//     γεγονότα χρήσης   POST /v1/events/ingest        → 202 { accepted, event_ids, warnings? }
+//                       (η προδιαγραφή μέσα από την επίσημη βιβλιοθήκη του, npm «creem» 2.4.0,
+//                       που παράγεται από το ίδιο openapi.json· 1–100 γεγονότα ανά κλήση)
 //     υπογραφή          κεφαλίδα «creem-signature», HMAC-SHA256 στο ωμό σώμα
 //
 // ΤΟ ΑΝΑΓΝΩΡΙΣΤΙΚΟ ΤΟΥ ΛΟΓΑΡΙΑΣΜΟΥ ΤΑΞΙΔΕΥΕΙ ΣΤΟ «metadata». Ο πάροχος το
@@ -36,7 +39,7 @@ import { isMorStatus } from '../subscription';
 import type {
   BillingEnv, MerchantPort, CheckoutOrder, ChangeOrder,
   CheckoutResult, PortalResult, ChangeResult, ReadEvent, SubscriptionState,
-  Revocation, ConfigDiagnosis,
+  Revocation, ConfigDiagnosis, UsageEvent, UsageResult,
 } from './port';
 import { PLANS, SOLD_PAID_PLANS, REPRICED_BY_A4, BILLING_CYCLES, type PlanId, type BillingCycle } from '../plans';
 import { CREEM_LOGO } from './creemLogo';
@@ -186,10 +189,11 @@ async function call(
   let parsed: unknown = null;
   try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = null; }
   if (!res.ok) {
-    const msg = (parsed && typeof parsed === 'object'
-      ? String((parsed as { message?: unknown; error?: unknown }).message
-        || (parsed as { error?: unknown }).error || '')
-      : '').trim();
+    // Τα γεγονότα χρήσης απαντούν με `{ error: { message } }`: το αντικείμενο
+    // ως κείμενο θα έλεγε «[object Object]» στα αρχεία καταγραφής.
+    const p = (parsed && typeof parsed === 'object' ? parsed : {}) as { message?: unknown; error?: unknown };
+    const nested = p.error && typeof p.error === 'object' ? (p.error as { message?: unknown }).message : p.error;
+    const msg = String(p.message || nested || '').trim();
     return { data: null, error: msg || `ο έμπορος απάντησε ${res.status}` };
   }
   return { data: (parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : {}), error: '' };
@@ -392,6 +396,34 @@ export const creemPort: MerchantPort = {
     );
     if (error) return { after: null, error };
     return { after: toState(data), error: '' };
+  },
+
+  // ── Η ΧΡΗΣΗ ΠΡΟΣ ΤΟΝ ΜΕΤΡΗΤΗ ─────────────────────────────────────────
+  // ΤΑ ΠΕΔΙΑ ΕΙΝΑΙ ΤΗΣ ΠΡΟΔΙΑΓΡΑΦΗΣ, ΟΧΙ ΕΙΚΑΣΙΑ: `name`, `customer_id`,
+  // `event_id`, `timestamp`, `properties`. Το `event_id` είναι το κλειδί
+  // ταυτοδυναμίας του παρόχου («Re-sending the same event_id is a no-op»), οπότε
+  // η επανάληψη μετά από αποτυχία δικτύου δεν μετρά δεύτερη φορά. Ο πάροχος
+  // ελέγχει ολόκληρο το πακέτο πριν γράψει: 202 σημαίνει όλα, 422 κανένα.
+  //
+  // ΠΑΝΩ ΑΠΟ 100 ΔΕΝ ΦΕΥΓΕΙ. Το όριο είναι του παρόχου· ο καλών μοιράζει.
+  async reportUsage(events: readonly UsageEvent[], env, fetcher): Promise<UsageResult> {
+    if (!events.length) return { accepted: 0, warnings: [], error: '' };
+    if (events.length > 100) return { accepted: 0, warnings: [], error: `έως 100 γεγονότα ανά κλήση, όχι ${events.length}` };
+    const { data, error } = await call(env, 'POST', '/v1/events/ingest', {
+      events: events.map(e => ({
+        name: e.name,
+        customer_id: e.customerId,
+        event_id: e.eventId,
+        timestamp: e.timestamp,
+        properties: e.properties,
+      })),
+    }, fetcher);
+    if (error) return { accepted: 0, warnings: [], error };
+    const accepted = typeof data?.accepted === 'number' ? data.accepted : events.length;
+    const warnings = Array.isArray(data?.warnings)
+      ? (data.warnings as unknown[]).map(w => String((w as { code?: unknown })?.code || '').trim()).filter(Boolean)
+      : [];
+    return { accepted, warnings, error: '' };
   },
 
   // ΤΙ ΘΕΛΕΙ ΑΚΥΡΩΣΗ ΟΤΑΝ ΔΙΑΓΡΑΦΕΤΑΙ ΛΟΓΑΡΙΑΣΜΟΣ. Οσο η συνδρομή μπορεί να

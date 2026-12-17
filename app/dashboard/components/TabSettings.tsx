@@ -1009,8 +1009,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           έπειτα τα στοιχεία τιμολόγησης και η χρέωση (νηφάλια). Μία αποκάλυψη. */}
       {showManage && (
         <div ref={manageRef} style={{ scrollMarginTop: 16 }}>
-          <PlanComparison profileType={chosenType} currentPlan={effPlan} paidPlan={normalizePlan(plan)} onUpgrade={choosePlan} />
-          <div ref={billingRef} style={{ scrollMarginTop: 16 }}><Billing userId={userId} wantPlan={wantPlan} wantCycle={wantCycle} onPlanChanged={planChanged} refreshKey={planVersion} /></div>
+          <PlanComparison profileType={chosenType} currentPlan={effPlan} paidPlan={normalizePlan(plan)} propertyCount={propertyCount} onUpgrade={choosePlan} />
+          <div ref={billingRef} style={{ scrollMarginTop: 16 }}><Billing userId={userId} wantPlan={wantPlan} wantCycle={wantCycle} onPlanChanged={planChanged} refreshKey={planVersion} propertyCount={propertyCount} /></div>
         </div>
       )}
 

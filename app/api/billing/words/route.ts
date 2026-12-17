@@ -18,7 +18,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireSecondStep } from '@/lib/auth/secondStep';
 import {
   billingWords, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, PROSTASIA_ACCESS, MYDATA_ACCESS, SUBSCRIPTION_NOTICES, TRIAL_LINE, TRIAL_LINE_EN,
-  INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, PROSTASIA_ACCESS_EN, MYDATA_ACCESS_EN, SUBSCRIPTION_NOTICES_EN, BILLING_SCREENS_EN, SUBSCRIPTION_CHARGE_WORDS, BASE_ONLY_CHARGE, BASE_ONLY_CHARGE_EN,
+  INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, PROSTASIA_ACCESS_EN, MYDATA_ACCESS_EN, SUBSCRIPTION_NOTICES_EN, BILLING_SCREENS_EN, SUBSCRIPTION_CHARGE_WORDS, PER_PROPERTY_CHARGE, PER_PROPERTY_CHARGE_EN,
 } from '@/lib/legal/billingWords';
 
 export async function GET(request: Request) {
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
         mydataAccess: MYDATA_ACCESS_EN,
         trialLine: TRIAL_LINE_EN,
         screens: BILLING_SCREENS_EN,
-        chargeNote: chargeNoteFor(e, BASE_ONLY_CHARGE_EN),
+        chargeNote: chargeNoteFor(e, PER_PROPERTY_CHARGE_EN),
       },
       { headers: { 'Cache-Control': 'private, max-age=300' } },
     );
@@ -63,11 +63,12 @@ export async function GET(request: Request) {
       trialLine: TRIAL_LINE,
       // Η κάρτα της συνδρομής: πότε και πόσο χρεώνεσαι, το κουμπί της κάρτας (Billing).
       chargeWords: SUBSCRIPTION_CHARGE_WORDS,
-      // Η γραμμή της κάρτας πακέτου (PlanComparison), όπως στο /paketa: «μόνο η
-      // βάση» ΜΟΝΟ με ανοιχτό ταμείο και τιμή ανά ακίνητο στην κάρτα
-      // (`PER_PROPERTY_BILLING_LIVE`). Όσο η χρέωση δεν έχει ενεργοποιηθεί, η
-      // ειδοποίηση του τιμοκαταλόγου του NOT_LIVE (αξιολόγηση persona, 14/12/2026).
-      chargeNote: chargeNoteFor(w, BASE_ONLY_CHARGE),
+      // Η γραμμή της κάρτας πακέτου (PlanComparison) και της κάρτας συνδρομής,
+      // όπως στο /paketa: πότε χρεώνονται τα επιπλέον ακίνητα, ΜΟΝΟ με ανοιχτό
+      // ταμείο και ανοιχτή χρέωση ανά ακίνητο (`PER_PROPERTY_BILLING_LIVE`).
+      // Όσο η χρέωση δεν έχει ενεργοποιηθεί, η ειδοποίηση του τιμοκαταλόγου
+      // του NOT_LIVE (αξιολόγηση persona, 14/12/2026).
+      chargeNote: chargeNoteFor(w, PER_PROPERTY_CHARGE),
     },
     { headers: { 'Cache-Control': 'private, max-age=300' } },
   );
