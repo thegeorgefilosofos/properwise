@@ -87,7 +87,7 @@ try {
  * Οπου επιτρέπεται να δείχνει μια εκκρεμότητα: εκεί που θα δημοσιευτεί το
  * κείμενο. Ενα δημοσίευμα δεν είναι πηγή για να μη γίνεται κάτι κόκκινο.
  */
-const OFFICIAL = ['*.gov.gr', 'hellenicparliament.gr', 'et.gr', 'aade.gr', 'opengov.gr', 'elstat.gr', 'bankofgreece.gr']
+const OFFICIAL = ['*.gov.gr', 'hellenicparliament.gr', 'et.gr', 'aade.gr', 'opengov.gr', 'elstat.gr', 'statistics.gr', 'bankofgreece.gr']
 function officialHref(href) {
   let u
   try { u = new URL(href) } catch { return false }
