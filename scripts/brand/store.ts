@@ -9,12 +9,15 @@
 // αισθητικό θέμα.
 //
 // ΤΡΕΙΣ ΕΙΚΟΝΕΣ ΑΝΑ ΠΑΚΕΤΟ, ΤΡΕΙΣ ΔΙΑΦΟΡΕΤΙΚΕΣ ΕΡΩΤΗΣΕΙΣ:
-//   1. «Τι είναι» — τετράγωνη, για τη μικρογραφία του προϊόντος.
-//   2. «Τι περιλαμβάνει» — πλατιά, η λίστα καθαρή.
-//   3. «Τι κοστίζει» — πλατιά, μήνας και χρόνος δίπλα δίπλα.
+//   1. «Τι είναι» — τετράγωνη, η κάρτα του πακέτου όπως στην οθόνη Πακέτα.
+//   2. «Τι περιλαμβάνει» — πλατιά, όρια και δυνατότητες σε στοιχισμένες γραμμές.
+//   3. «Τι κοστίζει» — πλατιά, μηνιαία και ετήσια σε δύο κάρτες, γραμμή με γραμμή.
 //
-// ΤΟ ΣΥΣΤΗΜΑ ΕΙΝΑΙ ΤΟ ΙΔΙΟ ΜΕ ΤΙΣ ΑΝΑΡΤΗΣΕΙΣ: ίδιο έδαφος, ίδιο μελάνι, ίδια
-// γραμματοσειρά, ίδια υπογραφή κάτω αριστερά. Η σύνθεση αλλάζει ανά ερώτηση.
+// ΜΟΙΑΖΟΥΝ ΜΕ ΤΗΝ ΕΦΑΡΜΟΓΗ ΟΠΩΣ ΕΙΝΑΙ ΣΗΜΕΡΑ (ανάθεση ιδιοκτήτη 17/12/2026:
+// «τα θέλω τα γραφιστικά σχεδιαστικά όπως είναι τώρα το properwise»). Το παλιό
+// σκούρο ναυτικό της βιτρίνας έφυγε. Το φωτεινό θέμα, τα περιγράμματα, η γωνία,
+// τα διαστήματα και η σφαίρα της Νόας διαβάζονται από το app/globals.css και
+// το components/tokens.ts την ώρα της απόδοσης· κανένα χρώμα δεν γράφεται εδώ.
 //
 // ΧΡΗΣΗ:  npx tsx scripts/brand/store.ts
 //
@@ -27,11 +30,13 @@
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { PLANS, SOLD_PLANS, SOLD_PAID_PLANS, type PlanId } from '../../lib/billing/plans';
+import { PLANS, SOLD_PLANS, SOLD_PAID_PLANS, annualPerMonth, type PlanId } from '../../lib/billing/plans';
 import { aiLimitsFor } from '../../lib/billing/aiLimits';
-import { fe, grUpper } from '../../lib/core/format';
-import { ANNUAL_PAID_MONTHS } from '../../lib/billing/pricing';
-import { ANNUAL_PILL } from '../../lib/legal/billingWords';
+import { fe } from '../../lib/core/format';
+import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '../../lib/billing/pricing';
+import { ANNUAL_PILL, PRICES_VAT, CANCEL_ANYTIME } from '../../lib/legal/billingWords';
+import { T } from '../../components/tokens';
+import { COMPARED, distinctRows, type ComparedPlan } from '../../components/PlanMatrix';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright-core');
@@ -48,8 +53,9 @@ const shapeBlock = markSrc.slice(markSrc.indexOf('const SHAPE = ['), markSrc.ind
 const SHAPE = [...shapeBlock.matchAll(/'([^']+)'/g)].map(m => m[1]);
 const VIEWBOX = (markSrc.match(/BRAND_VIEWBOX = '([^']+)'/) || [])[1];
 if (SHAPE.length !== 11 || !VIEWBOX) throw new Error('Το σήμα δεν διαβάστηκε από το BrandMark.tsx');
-const mark = (px: number, color: string) =>
-  `<svg width="${px}" height="${px}" viewBox="${VIEWBOX}" fill="${color}" fill-rule="nonzero">`
+/** Το σήμα στο χρώμα του κειμένου, όπως το `BrandMark` (fill="currentColor"). */
+const mark = (px: number) =>
+  `<svg width="${px}" height="${px}" viewBox="${VIEWBOX}" fill="currentColor" fill-rule="nonzero" style="display:block;flex:none">`
   + SHAPE.map(d => `<path d="${d}"/>`).join('') + '</svg>';
 
 // Η ΓΡΑΜΜΑΤΟΣΕΙΡΑ ΜΠΑΙΝΕΙ ΜΕΣΑ ΣΤΟ ΑΡΧΕΙΟ. Με διεύθυνση `file://` ο περιηγητής
@@ -60,105 +66,174 @@ const FONT_DIR = join(ROOT, 'public/fonts');
 const font = (file: string) =>
   `url("data:font/woff2;base64,${readFileSync(join(FONT_DIR, file)).toString('base64')}") format("woff2")`;
 const FACES = `
-  @font-face{font-family:Inter;src:${font('inter-greek.woff2')};font-weight:100 900;font-display:block}
+  @font-face{font-family:Inter;src:${font('inter-greek.woff2')};font-weight:100 900;font-display:block;unicode-range:U+0370-03FF}
   @font-face{font-family:Inter;src:${font('inter-latin.woff2')};font-weight:100 900;font-display:block}`;
 
-// Τα χρώματα του σκοτεινού θέματος, όπως τα γράφει το app/globals.css.
-const GROUND = '#070b12', INK = '#eef2f7', MUTED = '#bcc6d3', ACCENT = '#8ab4f8', RULE = '#223044';
+// ═══════════════════════════════════════════════════════════════════════════
+// ΤΑ ΧΡΩΜΑΤΑ ΕΙΝΑΙ ΤΗΣ ΕΦΑΡΜΟΓΗΣ, ΔΙΑΒΑΣΜΕΝΑ ΑΠΟ ΤΟ globals.css
+// ─────────────────────────────────────────────────────────────────────────
+// Η πρώτη εκδοχή αντέγραφε πέντε hex του σκούρου θέματος. Οταν το φωτεινό θέμα
+// έγινε η όψη της εφαρμογής και της βιτρίνας, οι εικόνες έμειναν στο παλιό
+// ναυτικό, γιατί κανείς δεν θυμήθηκε ότι υπήρχε αντίγραφο. Εδώ δεν υπάρχει
+// αντίγραφο: κρατιούνται οι κανόνες του φύλλου που ορίζουν μεταβλητές στη ρίζα
+// (μόνο οι μεταβλητές τους), οι κανόνες της σφαίρας `.noa-orb` και τα
+// keyframes της. Η σελίδα στήνεται με `data-mode="light"`, το ίδιο με τον
+// διακόπτη θέματος της εφαρμογής.
+// ═══════════════════════════════════════════════════════════════════════════
+const SHEET = readFileSync(join(ROOT, 'app/globals.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+/** Οι κανόνες του ανώτατου επιπέδου, με απλό ταίριασμα αγκίστρων. */
+function topRules(css: string): { prelude: string; body: string }[] {
+  const out: { prelude: string; body: string }[] = [];
+  let start = 0;
+  for (let i = 0; i < css.length; i++) {
+    if (css[i] === ';' && !css.slice(start, i).includes('{')) { start = i + 1; continue; } // @import, @charset
+    if (css[i] !== '{') continue;
+    let depth = 1, j = i + 1;
+    for (; j < css.length && depth; j++) depth += css[j] === '{' ? 1 : css[j] === '}' ? -1 : 0;
+    out.push({ prelude: css.slice(start, i).trim(), body: css.slice(i + 1, j - 1) });
+    start = j; i = j - 1;
+  }
+  return out;
+}
+const RULES = topRules(SHEET);
+const THEME_CSS = RULES
+  .filter(r => !r.prelude.startsWith('@') && /:root|\[data-mode/.test(r.prelude))
+  .map(r => {
+    const vars = [...r.body.matchAll(/(--[\w-]+)\s*:\s*([^;{}]+);?/g)].map(m => `${m[1]}:${m[2].trim()};`);
+    return vars.length ? `${r.prelude}{${vars.join('')}}` : '';
+  }).join('\n');
+const ORB_CSS = RULES
+  .filter(r => /^@keyframes noa-/.test(r.prelude) || (!r.prelude.startsWith('@') && r.prelude.includes('.noa-orb')))
+  .map(r => `${r.prelude}{${r.body}}`).join('\n');
+if (!/--bg-base/.test(THEME_CSS) || !/--hm-grid/.test(THEME_CSS) || !/noa-orb__body/.test(ORB_CSS))
+  throw new Error('Τα tokens ή η σφαίρα δεν διαβάστηκαν από το app/globals.css');
+
+/** Η σφαίρα της Νόας, η ίδια σήμανση με το NoaOrb.tsx (κατάσταση αναμονής, ακίνητη). */
+const orb = (px: number) => `<span class="noa-orb noa-orb--idle${px <= 64 ? ' noa-orb--sm' : ''}" style="--s:${px}px"><span aria-hidden="true" class="noa-orb__layers">`
+  + '<i class="noa-orb__glow"></i><i class="noa-orb__shadow"></i><i class="noa-orb__ring"></i><i class="noa-orb__pulse"></i><i class="noa-orb__body"></i>'
+  + '<span class="noa-orb__fluid"><span class="noa-orb__flow"><i class="noa-orb__cloud noa-orb__cloud--a"></i><i class="noa-orb__cloud noa-orb__cloud--b"></i><i class="noa-orb__cloud noa-orb__cloud--c"></i><i class="noa-orb__cloud noa-orb__cloud--d"></i><i class="noa-orb__bloom"></i></span></span>'
+  + '<i class="noa-orb__core"></i><i class="noa-orb__rim"></i><i class="noa-orb__spec"></i><i class="noa-orb__spec2"></i></span></span>';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// ΤΟ «lang» ΔΕΝ ΕΙΝΑΙ ΤΥΠΙΚΟΤΗΤΑ ΕΔΩ, ΕΙΝΑΙ ΟΡΘΟΓΡΑΦΙΑ. Χωρίς αυτό ο Chromium
-// δεν εφαρμόζει τους ελληνικούς κανόνες κεφαλαιοποίησης και το
-// «Συνδρομή» βγαίνει «ΣΥΝΔΡΟΜΉ», με τόνο πάνω σε κεφαλαίο.
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΚΛΙΜΑΚΑ: Η ΕΦΑΡΜΟΓΗ ΕΠΙ ΔΥΟ
+// ─────────────────────────────────────────────────────────────────────────
+// Η μικρογραφία του καταστήματος δείχνει τον καμβά των 1200 σε μερικές
+// εκατοντάδες εικονοστοιχεία. Γωνία και διαστήματα της εφαρμογής (T.radius,
+// T.sp) μπαίνουν διπλά, ώστε η αναλογία κάρτας, γωνίας και κενού να είναι
+// αυτή που βλέπει ο χρήστης στην οθόνη Πακέτα.
+// ═══════════════════════════════════════════════════════════════════════════
+const K = 2;
+const R = T.radius.card * K;
+const SP = (k: keyof typeof T.sp) => T.sp[k] * K;
+/** Το περιθώριο του καμβά, ίδιο και στα δύο μεγέθη. */
+const PAD = 72;
+const HEAD_H = 56;
+const FOOT_H = 32;
+/** Η κλίμακα τύπου. Κανένα ενδιάμεσο αυθαίρετο. */
+const TS = { foot: 22, chip: 24, row: 28, sub: 30, h3: 34, nameW: 60, nameC: 76, amtCard: 76, amtC: 112 };
+
 // ═══════════════════════════════════════════════════════════════════════════
 // ΤΟ ΠΛΑΙΣΙΟ ΕΙΝΑΙ ΕΝΑ ΚΑΙ ΚΑΝΕΝΑ ΚΑΡΤΕΛΑΚΙ ΔΕΝ ΤΟ ΠΑΡΑΚΑΜΠΤΕΙ
 // ─────────────────────────────────────────────────────────────────────────
-// ΤΙ ΕΦΤΑΙΓΕ ΣΤΗΝ ΠΡΩΤΗ ΕΚΔΟΧΗ. Κάθε εικόνα στοίβαζε το περιεχόμενό της με
-// «margin-top:auto», δηλαδή το κόλλαγε στο κάτω μέρος. Οσο άλλαζε το πλήθος
-// των χαρακτηριστικών ανά πακέτο —πέντε στον Ιδιοκτήτη, δύο στον Ιδιοκτήτη+,
-// έξι στον Επαγγελματία— άλλαζε και το κενό στη μέση. Δώδεκα εικόνες που
-// κάθονται δίπλα δίπλα στο κατάστημα και καμία δεν ευθυγραμμιζόταν με την
-// άλλη. Και οι δύο στήλες της λίστας γέμιζαν κατά ΓΡΑΜΜΗ, οπότε η αριστερή
-// έβγαινε τέσσερα και η δεξιά τρία.
+//     ΚΕΦΑΛΙΔΑ     σταθερό ύψος   σήμα και λέξη αριστερά, επιλογέας χρέωσης δεξιά
+//     ΠΕΡΙΕΧΟΜΕΝΟ  τεντώνει       πάντα κεντραρισμένο
+//     ΥΠΟΣΕΛΙΔΟ    σταθερό ύψος   τομέας αριστερά, ΦΠΑ δεξιά
 //
-// Ο ΚΑΝΟΝΑΣ. Τρεις ζώνες με σταθερό ύψος και μία που τεντώνει:
+// Κεφαλίδα και υποσέλιδο πέφτουν στο ΙΔΙΟ εικονοστοιχείο σε κάθε εικόνα του
+// ίδιου μεγέθους. Μετριέται στο τέλος: αν κάποια ζώνη μετακινηθεί, το βήμα
+// κοκκινίζει.
 //
-//     ΚΕΦΑΛΙΔΑ   σταθερό ύψος 34   κατηγορία αριστερά, πακέτο δεξιά
-//     ΠΕΡΙΕΧΟΜΕΝΟ  τεντώνει        πάντα οπτικά κεντραρισμένο
-//     ΓΡΑΜΜΗ       1               στο ίδιο ύψος σε κάθε εικόνα
-//     ΥΠΟΓΡΑΦΗ     σταθερό ύψος 40 σήμα και τομέας
+// ΕΝΑ ΜΠΛΕ ΑΝΑ ΕΙΚΟΝΑ. Στην εφαρμογή το μπλε μένει στο ένα κύριο στοιχείο
+// (globals.css, «ΠΑΚΕΤΑ ΜΕΣΑ ΣΤΗΝ ΕΦΑΡΜΟΓΗ»). Εδώ είναι η επιλεγμένη χρέωση
+// στον επιλογέα πάνω δεξιά: αυτή ξεχωρίζει τη μηνιαία από την ετήσια
+// μικρογραφία. Τα τικ είναι πράσινα (--positive), όπως στη σύγκριση πακέτων.
+// Η σφαίρα της Νόας έχει τη δική της διαβάθμιση και μένει μικρή, ως σήμα.
 //
-// Ετσι η κεφαλίδα, η γραμμή και η υπογραφή πέφτουν στο ΙΔΙΟ εικονοστοιχείο σε
-// κάθε εικόνα του ίδιου μεγέθους, ό,τι κι αν γράφει από πάνω τους. Το
-// περιεχόμενο κεντράρεται, οπότε δύο γραμμές ή οκτώ δίνουν το ίδιο βάρος.
-// Μετριέται στο τέλος: αν κάποια ζώνη μετακινηθεί, το βήμα κοκκινίζει.
+// ΤΟ «lang» ΔΕΝ ΕΙΝΑΙ ΤΥΠΙΚΟΤΗΤΑ, ΕΙΝΑΙ ΟΡΘΟΓΡΑΦΙΑ: χωρίς αυτό ο Chromium δεν
+// εφαρμόζει τους ελληνικούς κανόνες κεφαλαιοποίησης.
 // ═══════════════════════════════════════════════════════════════════════════
-
-/** Το περιθώριο, το ίδιο και στα δύο μεγέθη: η ταυτότητα δεν αλλάζει με τον καμβά. */
-const PAD = 80;
-const HEAD_H = 34;
-const SIG_H = 40;
-
-/** Η κλίμακα τύπου. Πέντε μεγέθη, κανένα ενδιάμεσο αυθαίρετο. */
-const TS = { eyebrow: 22, micro: 24, body: 30, sub: 36, h2: 56, kpi: 92, hero: 104 };
-
-// ═══════════════════════════════════════════════════════════════════════════
-// ΔΥΟ ΠΡΟΪΟΝΤΑ ΑΝΑ ΠΑΚΕΤΟ, ΔΥΟ ΟΨΕΙΣ
-// ─────────────────────────────────────────────────────────────────────────
-// Το κατάστημα έχει ΞΕΧΩΡΙΣΤΟ προϊόν για τη μηνιαία και για την ετήσια χρέωση.
-// Με τις ίδιες εικόνες και στα δύο, ο αγοραστής έβλεπε δύο πανομοιότυπες
-// μικρογραφίες και έπρεπε να διαβάσει το όνομα για να καταλάβει ποια είναι
-// ποια. Η ετήσια παίρνει τρία σημάδια που η μηνιαία δεν έχει: γαλάζια λωρίδα
-// στην κορυφή, πιο ζεστό φως από πάνω και το «μήνες λιγότερο» σε καψούλα. Το
-// πλαίσιο (κεφαλίδα, γραμμή, υπογραφή) μένει το ίδιο: είναι η ίδια μάρκα.
-// ═══════════════════════════════════════════════════════════════════════════
-const shell = (w: number, h: number, body: string, yearly = false) => `<!doctype html><html lang="el"><meta charset="utf-8"><style>
+const shell = (w: number, h: number, body: string) => `<!doctype html><html lang="el" data-mode="light"><meta charset="utf-8"><style>
   ${FACES}
-  *{box-sizing:border-box;margin:0}
-  /* ΤΟ ΒΑΘΟΣ ΕΙΝΑΙ ΤΟ ΙΔΙΟ ΜΕ ΤΗΣ ΕΦΑΡΜΟΓΗΣ: μια πολύ ήπια ακτινική κλίση από
-     πάνω δίνει στην επιφάνεια κατεύθυνση φωτός, όπως στις κάρτες του πίνακα
-     ελέγχου. Στην ετήσια το φως είναι διπλάσιο. */
-  body{width:${w}px;height:${h}px;color:${INK};padding:${PAD}px;position:relative;
-       background:radial-gradient(120% 90% at 50% -12%, rgba(138,180,248,${yearly ? 0.15 : 0.07}) 0%, rgba(138,180,248,0) 62%), ${GROUND};
-       font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  ${THEME_CSS}
+  ${ORB_CSS}
+  .noa-orb, .noa-orb *{animation:none !important}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:${w}px;height:${h}px;padding:${PAD}px;position:relative;overflow:hidden;
+       background:var(--bg-base);color:var(--text-primary);
+       font-family:${T.font.sans};font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
        display:flex;flex-direction:column}
-  ${yearly ? `body::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(90deg, ${ACCENT}, #aecbfa)}` : ''}
-  .head{height:${HEAD_H}px;display:flex;align-items:center;justify-content:space-between;flex:0 0 auto}
-  .eyebrow{color:${ACCENT};font-size:${TS.eyebrow}px;font-weight:800;letter-spacing:0.16em;line-height:1}
-  .tag{color:${MUTED};font-size:${TS.eyebrow}px;font-weight:800;letter-spacing:0.16em;line-height:1}
-  .pill{color:${ACCENT};font-size:20px;font-weight:800;letter-spacing:0.14em;line-height:1;
-        padding:7px 16px;border-radius:100px;background:rgba(138,180,248,0.14);border:1px solid rgba(138,180,248,0.45)}
-  .zone{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;min-height:0}
-  .zone.spread{justify-content:space-between;padding:34px 0}
-  .rule{height:1px;background:${RULE};flex:0 0 auto}
-  .sig{height:${SIG_H}px;display:flex;align-items:center;gap:14px;color:${MUTED};
-       font-size:${TS.micro}px;letter-spacing:0.02em;flex:0 0 auto}
-  .sig b{color:${INK};font-weight:800;letter-spacing:0.05em}
-  .num{font-variant-numeric:tabular-nums;letter-spacing:-0.035em;font-weight:800}
-  .strike{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:rgba(188,198,211,0.7)}
-</style>${body}`;
+  /* Το χαρτί σχεδίου της εφαρμογής (.pf-paper): αχνό πλέγμα που σβήνει. */
+  .paper{position:absolute;inset:0;pointer-events:none;
+       background-image:linear-gradient(var(--hm-grid) 1px, transparent 1px), linear-gradient(90deg, var(--hm-grid) 1px, transparent 1px);
+       background-size:${24 * K}px ${24 * K}px;background-position:${PAD - 1}px ${PAD - 1}px;
+       -webkit-mask:radial-gradient(120% 95% at 50% 0%, black 35%, transparent 100%);mask:radial-gradient(120% 95% at 50% 0%, black 35%, transparent 100%)}
+  .head,.zone,.foot{position:relative}
+  .head{height:${HEAD_H}px;flex:none;display:flex;align-items:center;justify-content:space-between}
+  .word{display:inline-flex;align-items:center;gap:${Math.round(HEAD_H * 0.36)}px;color:var(--text-primary)}
+  .word b{font-size:${Math.round(HEAD_H * 0.5)}px;font-weight:700;letter-spacing:0.2em;line-height:1;white-space:nowrap}
+  .seg{display:inline-flex;gap:${2 * K}px;padding:${3 * K}px;background:var(--surface-sunken);
+       border:1px solid var(--border-subtle);border-radius:${T.radius.btn * K}px}
+  .seg span{font-size:${TS.chip}px;font-weight:600;line-height:1;padding:${SP('sm')}px ${SP('lg')}px;border-radius:${(T.radius.btn - 3) * K}px;color:var(--text-secondary);white-space:nowrap}
+  .seg span[aria-pressed="true"]{background:var(--bg-surface);box-shadow:var(--shadow-sm);color:var(--accent)}
+  .zone{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:${SP('section')}px 0}
+  .foot{height:${FOOT_H}px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:${SP('xxl')}px;
+       font-size:${TS.foot}px;color:var(--text-tertiary);line-height:1.2;white-space:nowrap}
+  /* Η κάρτα του πακέτου: .pk-col[data-pop] της εφαρμογής. */
+  .card{background:var(--surface-hero);border:1px solid var(--border-subtle);border-radius:${R}px;
+       padding:${SP('xxl') + SP('sm')}px ${SP('xxl') + SP('sm')}px ${SP('xl')}px}
+  .card[data-pop]{border-color:var(--border-strong);box-shadow:var(--highlight-inset), var(--elev-2)}
+  .card[data-quiet]{background:var(--bg-surface);box-shadow:none}
+  .name{display:flex;align-items:center;justify-content:space-between;gap:${SP('sm')}px;min-height:${Math.ceil(TS.chip * 1.4 + 6 * K + 2)}px}
+  .name h3{font-weight:700;letter-spacing:-0.02em;line-height:1.15;white-space:nowrap}
+  .chip{display:inline-flex;align-items:center;font-size:${TS.chip}px;font-weight:700;letter-spacing:0.01em;line-height:1.4;
+       padding:${3 * K}px ${9 * K}px;border-radius:${T.radius.pill}px;white-space:nowrap;
+       background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--text-secondary)}
+  .tagline{color:var(--text-tertiary);line-height:1.45;text-wrap:balance}
+  .price{display:flex;align-items:baseline;gap:${SP('md')}px;white-space:nowrap}
+  .amt{font-weight:700;letter-spacing:-0.02em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .unit{color:var(--text-tertiary)}
+  .sub{color:var(--text-tertiary);line-height:1.45;white-space:nowrap}
+  /* Οι γραμμές: .pk-row, με γραμμή από πάνω, ετικέτα αριστερά, τιμή δεξιά. */
+  .row{display:flex;align-items:center;justify-content:space-between;gap:${SP('md')}px;min-height:${TS.row * 2 + 4}px;
+       padding:${SP('sm') + 2}px 0;border-top:1px solid var(--border-subtle);font-size:${TS.row}px;line-height:1.4}
+  .row .l{color:var(--text-secondary);min-width:0}
+  .row .v{color:var(--text-primary);font-weight:600;text-align:right;white-space:nowrap;display:inline-flex;align-items:center;gap:${SP('sm') + 2}px}
+  .row.ck{justify-content:flex-start;gap:${SP('md')}px}
+  .row.ck svg{flex:none}
+  .group{font-size:${TS.foot}px;font-weight:600;color:var(--text-tertiary);padding:${SP('lg')}px 0 ${SP('xs') * 2}px;line-height:1.3;border-top:1px solid var(--border-subtle)}
+  .group + .row{border-top:none}
+  /* Η πυκνή κάρτα της λίστας: ως οκτώ γραμμές στα 900 του ύψους. */
+  .zone.tight{padding:${SP('lg')}px 0}
+  .card.dense .row{min-height:${TS.row * 2 - 8}px;padding:${SP('xs') + 4}px 0;font-size:${TS.row - 2}px}
+  .card.dense .group{padding:${SP('md')}px 0 ${SP('xs')}px}
+  .eyebrow{font-size:${TS.chip}px;font-weight:600;color:var(--text-secondary);line-height:1.3;padding-bottom:${SP('sm')}px;
+       border-bottom:1px solid var(--border-subtle);margin-bottom:${SP('xxl')}px}
+</style><body><div class="paper"></div>${body}</body>`;
+
+/** Ο επιλογέας χρέωσης της οθόνης Πακέτα: ετήσια πρώτη, όπως στην εφαρμογή. */
+const seg = (yearly: boolean) => `<div class="seg" role="group">`
+  + `<span aria-pressed="${yearly}">Ετήσια</span><span aria-pressed="${!yearly}">Μηνιαία</span></div>`;
 
 /**
  * Η μόνη πόρτα προς τον καμβά. Οποιος γράψει αύριο τέταρτη μορφή, θα πάρει
- * αναγκαστικά την ίδια κεφαλίδα, την ίδια γραμμή και την ίδια υπογραφή.
- * Η δεξιά ετικέτα της ετήσιας γίνεται καψούλα.
+ * αναγκαστικά την ίδια κεφαλίδα και το ίδιο υποσέλιδο.
  */
-const card = (w: number, h: number, left: string, right: string, zone: string, spread = false, yearly = false) =>
-  shell(w, h, `
-    <div class="head"><span class="eyebrow">${left}</span><span class="${yearly ? 'pill' : 'tag'}">${right}</span></div>
-    <div class="zone${spread ? ' spread' : ''}">${zone}</div>
-    <div class="rule foot" style="margin-bottom:26px"></div>
-    <div class="sig">${mark(30, INK)}<span><b>PROPERWISE</b> · properwise.gr</span></div>`, yearly);
+const frame = (w: number, h: number, yearly: boolean, zone: string, tight = false) => shell(w, h, `
+  <div class="head"><span class="word">${mark(Math.round(HEAD_H * 0.62))}<b>PROPERWISE</b></span>${seg(yearly)}</div>
+  <div class="zone${tight ? ' tight' : ''}">${zone}</div>
+  <div class="foot"><span>properwise.gr</span><span>${esc(PRICES_VAT)}</span></div>`);
 
-/** Η τιμή γράφεται μία φορά, από τη μία πηγή, με ελληνικό κόμμα. */
-// Το `fe` της εφαρμογής κολλά το € στον αριθμό (στοίχιση σε στήλες). Το κείμενο
-// του καταστήματος ακολουθεί τον κανόνα της γραφής: «4,99 €», με κενό.
+/** Το ποσό όπως το γράφει η εφαρμογή: `fe`, με το € κολλητά («4,99€»). */
+const amt = (n: number) => fe(n);
+// Το κείμενο του καταστήματος (README) ακολουθεί τον κανόνα της γραφής: «4,99 €».
 const price = (n: number) => fe(n).replace(/€$/, '\u00a0€');
 
-/** Το τσεκάκι, ίδιο σε κάθε γραμμή κάθε λίστας. */
-const tick = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${ACCENT}" stroke-width="3"
-  stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;margin-top:5px"><path d="M20 6 9 17l-5-5"/></svg>`;
+/** Το τικ της σύγκρισης πακέτων (PlanComparison.tsx, `Mark`), στο --positive. */
+const tick = (px: number) => `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="2.4"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
+const checkRow = (t: string) => `<div class="row ck">${tick(TS.row + 2)}<span class="l">${esc(t)}</span></div>`;
 
 type Shot = { file: string; w: number; h: number; html: string };
 
@@ -170,6 +245,15 @@ const prevOf = (id: PlanId) => { const i = SOLD_PLANS.indexOf(id); return i > 0 
 const capOf = (id: PlanId) => { const m = PLANS[id].maxProperties;
   return m === Infinity ? 'Ακίνητα χωρίς όριο' : `${m} ${m === 1 ? 'ακίνητο' : 'ακίνητα'}`; };
 /**
+ * ΓΡΑΜΜΗ ΠΟΥ ΞΑΝΑΛΕΕΙ ΤΟ ΟΡΙΟ ΑΚΙΝΗΤΩΝ. Το όριο μπαίνει μία φορά, από το
+ * `maxProperties` (capOf). Το φίλτρο ήξερε συγκεκριμένες διατυπώσεις και ο
+ * «Επαγγελματίας+» έγραφε «Χωρίς όριο ακινήτων»: η περιγραφή του έλεγε δύο
+ * φορές το ίδιο. Τώρα πιάνει κάθε γραμμή που μιλά για ακίνητα ΚΑΙ για όριο,
+ * σε όποια σειρά και με όποιον τόνο κι αν είναι γραμμένη.
+ */
+const bare = (f: string) => f.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const isCapLine = (f: string) => /ακινητ/.test(bare(f)) && /οριο|^εως \d|απεριοριστ/.test(bare(f));
+/**
  * Η ΛΙΣΤΑ ΕΙΝΑΙ ΜΙΑ, ΓΙΑ ΕΙΚΟΝΑ ΚΑΙ ΠΕΡΙΓΡΑΦΗ. Ο «Ιδιοκτήτης με Νόα» χτίζει
  * πάνω στον δωρεάν «Ιδιοκτήτη», οπότε παίρνει και τις γραμμές εκείνου (εκτός
  * από τη σάρωση, που εδώ έχει μεγαλύτερο όριο). Τα ακριβότερα λένε μόνο τι προσθέτουν
@@ -178,15 +262,32 @@ const capOf = (id: PlanId) => { const m = PLANS[id].maxProperties;
 const listFor = (id: PlanId): string[] => {
   const p = PLANS[id];
   const inherited = id === 'solo' ? PLANS.free.features.filter(f => !f.startsWith('Σάρωση')) : [];
-  return [capOf(id), ...inherited, ...p.features.filter(f => !/^Έως \d|^Ακίνητα χωρίς όριο|^Απεριόριστα ακίνητα/.test(f))];
+  return [capOf(id), ...inherited, ...p.features.filter(f => !isCapLine(f))];
 };
-/** Το ένα σημείο που ξεχωρίζει κάθε πακέτο, για το τετράγωνο. */
+/** Το ένα σημείο που ξεχωρίζει κάθε πακέτο, για το τετράγωνο. Πρέπει να είναι γραμμή του PLANS. */
 const HIGHLIGHT: Record<string, string> = {
   solo: 'Ε2 έτοιμο για τον λογιστή',
   owner: 'Σύγκριση απόδοσης ανά ακίνητο',
   agency: 'Ομάδα με ρόλους, χωρίς όριο',
   office: 'Πρώτο στη σειρά διάθεσης',
 };
+for (const id of SOLD_PAID_PLANS)
+  if (!listFor(id).includes(HIGHLIGHT[id])) throw new Error(`Το «${HIGHLIGHT[id]}» δεν είναι γραμμή του πακέτου ${id}`);
+
+/**
+ * ΟΙ ΓΡΑΜΜΕΣ ΜΕ ΤΙΜΗ ΕΙΝΑΙ ΤΗΣ ΣΥΓΚΡΙΣΗΣ ΠΑΚΕΤΩΝ. Ακίνητα, ερωτήσεις στη Νόα και
+ * σαρώσεις τον μήνα βγαίνουν από το `distinctRows` του PlanMatrix, το ίδιο που
+ * γεμίζει την κάρτα της οθόνης Πακέτα. Το ημερήσιο όριο της Νόας μένει στον
+ * πίνακα του /paketa, όπως και στην εφαρμογή.
+ */
+const VALUE_ROWS = distinctRows(COMPARED).filter(r => typeof r.values.owner === 'string');
+if (VALUE_ROWS.length !== 3) throw new Error(`Περίμενα 3 γραμμές με τιμή από το PlanMatrix, βρήκα ${VALUE_ROWS.length}`);
+const valueRows = (id: PlanId) => VALUE_ROWS.map(r => {
+  const v = String(r.values[id as ComparedPlan]).replace(/\s*\([^)]*\)$/, '');
+  const noa = /Νόα/.test(r.label);
+  return `<div class="row"><span class="l">${esc(r.label)}</span><span class="v">${noa ? orb(TS.row + 6) : ''}${esc(v)}</span></div>`;
+}).join('');
+
 const shots: Shot[] = [];
 
 /** Τα λεφτά της ετήσιας, από την ίδια πηγή με τις τιμές. */
@@ -204,7 +305,8 @@ const yearMath = (id: PlanId) => {
   return {
     exact,
     freeLabel: exact ? ANNUAL_PILL(12 - ANNUAL_PAID_MONTHS) : `κερδίζεις ${price(save)}`,
-    perMonth: round2(p.priceAnnual / 12),
+    chip: exact ? ANNUAL_PILL(12 - ANNUAL_PAID_MONTHS) : `κερδίζεις ${amt(save)}`,
+    perMonth: annualPerMonth(id),
     twelve: round2(p.priceMonthly * 12),
     save,
   };
@@ -213,116 +315,93 @@ const CYCLES = [
   { key: 'miniaio', yearly: false },
   { key: 'etisio', yearly: true },
 ] as const;
-const line = (t: string) => `<div style="display:flex;align-items:flex-start;gap:16px;font-size:${TS.body}px;line-height:1.35">${tick}<span>${esc(t)}</span></div>`;
+
+// ΤΙΜΗ ΑΝΑ ΑΚΙΝΗΤΟ ΜΟΝΟ ΟΤΑΝ ΧΡΕΩΝΕΤΑΙ (απόφαση ιδιοκτήτη 14/12/2026). Ιδιος
+// διακόπτης και ίδια διατύπωση με την κάρτα πακέτου της εφαρμογής.
+const perProperty = (id: PlanId) => PER_PROPERTY_BILLING_LIVE && PLANS[id].extraPropertyMonthly > 0
+  ? `+${amt(PLANS[id].extraPropertyMonthly)} ανά επιπλέον ακίνητο` : '';
 
 for (const id of PAID) for (const cyc of CYCLES) {
   const p = PLANS[id];
-  const ai = aiLimitsFor(id).perMonth;
-  const cap = capOf(id);
   const y = yearMath(id);
   const yearly = cyc.yearly;
-  // Κεφαλαία ΧΩΡΙΣ τόνους: το toUpperCase() κρατά τον τόνο («ΑΚΊΝΗΤΟ»).
-  const NAME = grUpper(p.name);
-  const KIND = yearly ? 'ΕΤΗΣΙΑ ΣΥΝΔΡΟΜΗ' : 'ΜΗΝΙΑΙΑ ΣΥΝΔΡΟΜΗ';
-  const FREE = grUpper(y.freeLabel);
   const f = (n: string) => `${id}-${cyc.key}-${n}.png`;
+  const charge = yearly ? p.priceAnnual : p.priceMonthly;
+  const unit = yearly ? 'τον χρόνο' : 'τον μήνα';
+  // Κάτω από το ποσό, ο άλλος κύκλος: ο αγοραστής βλέπει και τα δύο νούμερα.
+  const subLine = (yearly ? `${amt(y.perMonth)} τον μήνα` : `ή ${amt(p.priceAnnual)} τον χρόνο`)
+    + (perProperty(id) ? ` · ${perProperty(id)}` : '');
 
-  // ── 1. ΤΙ ΕΙΝΑΙ. Ονομα, τρία σημεία, τιμή: τρεις ζώνες, ίδιες σε κάθε πακέτο.
-  // Η ΜΕΣΗ ΗΤΑΝ ΑΔΕΙΑ. Ονομα πάνω και τιμή κάτω με σκέτο κενό ανάμεσα: σε
-  // μικρογραφία του καταστήματος διαβαζόταν ως μισοτελειωμένη εικόνα. Τώρα
-  // εκεί μπαίνουν τα τρία πράγματα που ξεχωρίζουν το πακέτο, πάντα τρία, ώστε
-  // οι τέσσερις μικρογραφίες να έχουν το ίδιο σχήμα η μία δίπλα στην άλλη.
-  const top3 = [cap, `${ai} ερωτήσεις στη Νόα τον μήνα`, HIGHLIGHT[id]];
+  // ── 1. ΤΙ ΕΙΝΑΙ. Η κάρτα του πακέτου, όπως στην οθόνη Πακέτα. ─────────────
+  // Ονομα, ταγκλάιν, ποσό, οι τρεις γραμμές με τιμή και η μία δυνατότητα που
+  // ξεχωρίζει το πακέτο. Ιδιο πλήθος γραμμών σε κάθε πακέτο, ώστε οι
+  // μικρογραφίες να έχουν το ίδιο σχήμα η μία δίπλα στην άλλη.
   shots.push({
     file: f('1-tetragono'), w: 1200, h: 1200,
-    html: card(1200, 1200, KIND, yearly ? FREE : grUpper(cap), `
-      <div>
-        <div data-k="bar" style="width:120px;height:4px;background:${ACCENT};margin-bottom:40px"></div>
-        <div data-k="onoma" style="font-size:${TS.hero}px;font-weight:800;letter-spacing:-0.035em;line-height:1.02">${esc(p.name)}</div>
-        <div data-k="ypotitlos" style="margin-top:20px;font-size:${TS.sub}px;color:${MUTED};line-height:1.35">${esc(p.tagline)}</div>
-      </div>
-      <div data-k="simeia" style="display:flex;flex-direction:column;gap:22px">${top3.map(line).join('')}</div>
-      <div>
-        <div class="rule" style="margin-bottom:40px"></div>
-        <div data-k="timi" style="display:flex;align-items:baseline;gap:16px">
-          <span class="num" style="font-size:${TS.kpi}px">${price(yearly ? p.priceAnnual : p.priceMonthly)}</span>
-          <span style="font-size:${TS.sub}px;color:${MUTED}">${yearly ? 'τον χρόνο' : 'τον μήνα'}</span>
+    html: frame(1200, 1200, yearly, `
+      <section class="card" data-pop data-k="karta">
+        <div class="name" data-k="onoma"><h3 style="font-size:${TS.nameC}px">${esc(p.name)}</h3>${yearly ? `<span class="chip">${esc(y.chip)}</span>` : ''}</div>
+        <div class="tagline" data-k="ypotitlos" style="font-size:${TS.sub}px;margin-top:${SP('xs')}px">${esc(p.tagline)}</div>
+        <div class="price" data-k="timi" style="padding-top:${SP('xxl')}px">
+          <span class="amt" style="font-size:${TS.amtC}px">${amt(charge)}</span><span class="unit" style="font-size:${TS.sub}px">${unit}</span>
         </div>
-        <div data-k="dokimi" style="margin-top:18px;font-size:${TS.body}px;color:${ACCENT};font-weight:700">${yearly
-          ? `${price(y.perMonth)} τον μήνα · κερδίζεις ${price(y.save)}`
-          : 'Ακυρώνεις όποτε θέλεις'}</div>
-      </div>`, true, yearly),
+        <div class="sub" data-k="ypo" style="font-size:${TS.sub}px;margin-top:${SP('xs')}px">${esc(subLine)}</div>
+        <div data-k="grammes" style="margin-top:${SP('section')}px">${valueRows(id)}${checkRow(HIGHLIGHT[id])}</div>
+      </section>`),
   });
 
-  // ── 2. ΤΙ ΠΕΡΙΛΑΜΒΑΝΕΙ. Αριστερά το πακέτο, δεξιά ΟΛΗ η λίστα. ─────────────
-  // Η λίστα είναι η ΙΔΙΑ με της περιγραφής (listFor) και η αριστερή στήλη λέει
-  // από πού ξεκινά το πακέτο και τι κοστίζει στη χρέωση αυτού του προϊόντος.
-  const items = [...listFor(id), `${ai} ερωτήσεις στη Νόα τον μήνα`];
+  // ── 2. ΤΙ ΠΕΡΙΛΑΜΒΑΝΕΙ. Αριστερά το πακέτο, δεξιά η κάρτα με τις γραμμές. ──
+  // Η λίστα είναι η ΙΔΙΑ με της περιγραφής (listFor), χωρίς το όριο ακινήτων
+  // που το λέει ήδη η γραμμή «Ακίνητα».
+  const extras = listFor(id).slice(1);
   const prev = prevOf(id);
-  // Η ΑΛΛΑΓΗ ΓΡΑΜΜΗΣ ΕΙΝΑΙ ΕΠΙΛΟΓΗ: αλλιώς το «και επιπλέον:» έσπαγε όπου τύχαινε.
-  const lead = prev ? `Ό,τι έχει ο «${esc(prev.name)}»<br>και επιπλέον:` : `Όλα όσα χρειάζεται ένα ακίνητο,<br>με τη Νόα δίπλα σου.`;
+  const lead = prev ? `Ό,τι έχει ο «${prev.name}» και επιπλέον` : 'Περιλαμβάνει';
   shots.push({
     file: f('2-perilamvanei'), w: 1600, h: 900,
-    html: card(1600, 900, 'ΤΙ ΠΕΡΙΛΑΜΒΑΝΕΙ', yearly ? `${NAME} · ΕΤΗΣΙΑ` : `${NAME} · ΜΗΝΙΑΙΑ`, `
-      <div style="display:grid;grid-template-columns:520px 1fr;gap:0 80px;align-items:center">
+    html: frame(1600, 900, yearly, `
+      <div style="display:grid;grid-template-columns:520px 1fr;gap:0 ${SP('section') * 2}px;align-items:center">
         <div data-k="aristera">
-          <div style="width:96px;height:4px;background:${ACCENT};margin-bottom:32px"></div>
-          <div style="font-size:${TS.h2}px;font-weight:800;letter-spacing:-0.03em;line-height:1.05">${esc(p.name)}</div>
-          <div style="margin-top:22px;font-size:${TS.body}px;color:${MUTED};line-height:1.45">${lead}</div>
-          <div style="margin-top:36px;display:flex;align-items:baseline;gap:12px">
-            <span class="num" style="font-size:${TS.h2}px;line-height:1">${price(yearly ? p.priceAnnual : p.priceMonthly)}</span>
-            <span style="font-size:${TS.body}px;color:${MUTED}">${yearly ? 'τον χρόνο' : 'τον μήνα'}</span>
+          <div class="eyebrow">Τι περιλαμβάνει</div>
+          <div class="name"><h3 style="font-size:${TS.nameW}px">${esc(p.name)}</h3></div>
+          <div class="tagline" style="font-size:${TS.sub}px;margin-top:${SP('xs')}px">${esc(p.tagline)}</div>
+          <div class="price" style="padding-top:${SP('section')}px">
+            <span class="amt" style="font-size:${TS.nameW}px">${amt(charge)}</span><span class="unit" style="font-size:${TS.sub}px">${unit}</span>
           </div>
+          <div class="sub" style="font-size:${TS.sub - 2}px;margin-top:${SP('xs')}px">${esc(subLine)}</div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:${items.length > 7 ? 16 : 22}px;padding-left:56px;border-left:1px solid ${RULE}">
-          ${items.map(line).join('')}
-        </div>
-      </div>`, false, yearly),
+        <section class="card dense" data-pop data-k="karta" style="padding-top:${SP('sm') + 4}px;padding-bottom:${SP('sm') + 4}px">
+          ${valueRows(id).replace('class="row"', 'class="row" style="border-top:none"')}
+          <div class="group">${esc(lead)}</div>
+          ${extras.map(checkRow).join('')}
+        </section>
+      </div>`, true),
   });
 
-  // ── 3. ΤΙ ΚΟΣΤΙΖΕΙ. Η μηνιαία δείχνει τον μήνα και δίπλα την ετήσια ως ──────
-  // επιλογή. Η ετήσια δείχνει τον χρόνο και δίπλα ΤΟΝ ΛΟΓΑΡΙΑΣΜΟ: δώδεκα
-  // μηνιαίες διαγραμμένες, η ετήσια από κάτω, η διαφορά σε ευρώ. Ο αριθμός που
-  // κερδίζεις πείθει περισσότερο από τη λέξη «έκπτωση».
-  const big = (label: string, value: number, unit: string, note: string) => `
-    <div data-k="kyrio" style="display:flex;flex-direction:column;align-items:flex-start">
-      <div style="font-size:${TS.micro}px;color:${MUTED};letter-spacing:0.14em;font-weight:700">${label}</div>
-      <div style="margin-top:14px;display:flex;align-items:baseline;gap:14px">
-        <span class="num" style="font-size:${TS.kpi}px;line-height:1">${price(value)}</span>
-        <span style="font-size:${TS.body}px;color:${MUTED}">${unit}</span>
-      </div>
-      <div style="margin-top:18px;font-size:${TS.body}px;color:${ACCENT};font-weight:700">${note}</div>
-    </div>`;
-  const side = yearly ? `
-    <div data-k="plai" style="display:flex;flex-direction:column;gap:18px;font-size:${TS.body}px">
-      <div style="font-size:${TS.micro}px;color:${MUTED};letter-spacing:0.14em;font-weight:700">Ο ΛΟΓΑΡΙΑΣΜΟΣ</div>
-      <div style="display:flex;justify-content:space-between;gap:24px;color:${MUTED}"><span>12 × ${price(p.priceMonthly)}</span><span class="num strike" style="font-weight:700">${price(y.twelve)}</span></div>
-      <div style="display:flex;justify-content:space-between;gap:24px"><span>Ετήσια</span><span class="num" style="font-weight:800">${price(p.priceAnnual)}</span></div>
-      <div style="height:1px;background:${RULE}"></div>
-      <div style="display:flex;justify-content:space-between;gap:24px;color:${ACCENT};font-weight:700"><span>Κερδίζεις</span><span class="num">${price(y.save)}</span></div>
-    </div>` : `
-    <div data-k="plai" style="display:flex;flex-direction:column;align-items:flex-start">
-      <div style="font-size:${TS.micro}px;color:${MUTED};letter-spacing:0.14em;font-weight:700">Ή ΕΤΗΣΙΑ</div>
-      <div style="margin-top:14px;display:flex;align-items:baseline;gap:12px">
-        <span class="num" style="font-size:${TS.h2}px;line-height:1">${price(p.priceAnnual)}</span>
-        <span style="font-size:${TS.body}px;color:${MUTED}">τον χρόνο</span>
-      </div>
-      <div style="margin-top:18px;font-size:${TS.body}px;color:${ACCENT};font-weight:700">${esc(y.freeLabel)}</div>
-    </div>`;
+  // ── 3. ΤΙ ΚΟΣΤΙΖΕΙ. Μηνιαία και ετήσια σε δύο κάρτες, με τις ίδιες γραμμές ──
+  // στο ίδιο ύψος: «Ανά μήνα» και «Σε 12 μήνες». Η σύγκριση διαβάζεται
+  // οριζόντια, χωρίς λέξη «έκπτωση». Η κάρτα του προϊόντος που αγοράζεις είναι
+  // η ανασηκωμένη· η άλλη μένει επίπεδη.
+  const cycleCard = (isYear: boolean) => `
+      <section class="card" ${isYear === yearly ? 'data-pop' : 'data-quiet'} data-k="${isYear ? 'etisia' : 'miniaia'}" style="padding-top:${SP('xl')}px">
+        <div class="name"><h3 style="font-size:${TS.h3}px">${isYear ? 'Ετήσια' : 'Μηνιαία'}</h3>${isYear ? `<span class="chip">${esc(y.chip)}</span>` : ''}</div>
+        <div class="price" style="padding-top:${SP('lg')}px">
+          <span class="amt" style="font-size:${TS.amtCard}px">${amt(isYear ? p.priceAnnual : p.priceMonthly)}</span><span class="unit" style="font-size:${TS.sub}px">${isYear ? 'τον χρόνο' : 'τον μήνα'}</span>
+        </div>
+        <div style="margin-top:${SP('lg')}px">
+          <div class="row"><span class="l">Ανά μήνα</span><span class="v">${amt(isYear ? y.perMonth : p.priceMonthly)}</span></div>
+          <div class="row"><span class="l">Σε 12 μήνες</span><span class="v">${amt(isYear ? p.priceAnnual : y.twelve)}</span></div>
+        </div>
+      </section>`;
   shots.push({
     file: f('3-timi'), w: 1600, h: 900,
-    html: card(1600, 900, 'ΤΙΜΗ', yearly ? FREE : NAME, `
-      <div style="display:grid;grid-template-columns:1fr 1px 1fr;align-items:center;gap:0 64px">
-        ${yearly
-          ? big('ΕΤΗΣΙΑ ΣΥΝΔΡΟΜΗ', p.priceAnnual, 'τον χρόνο', `${price(y.perMonth)} τον μήνα`)
-          : big('ΜΗΝΙΑΙΑ ΣΥΝΔΡΟΜΗ', p.priceMonthly, 'τον μήνα', 'Ακυρώνεις όποτε θέλεις')}
-        <div style="width:1px;height:220px;background:${RULE}"></div>
-        ${side}
+    html: frame(1600, 900, yearly, `
+      <div data-k="titlos" style="display:flex;align-items:baseline;justify-content:space-between;gap:${SP('xxl')}px;margin-bottom:${SP('section')}px">
+        <div class="name"><h3 style="font-size:${TS.nameW}px">${esc(p.name)}</h3></div>
+        <div class="tagline" style="font-size:${TS.sub}px;white-space:nowrap">${esc(CANCEL_ANYTIME)}</div>
       </div>
-      <div data-k="psila" style="margin-top:56px;padding-top:32px;border-top:1px solid ${RULE};font-size:${TS.micro}px;color:${MUTED};line-height:1.6">
-        ${yearly ? 'Χρέωση μία φορά τον χρόνο.' : 'Χρέωση κάθε μήνα.'} Ακυρώνεις όποτε θέλεις και η πρόσβαση μένει ως το τέλος της περιόδου που πλήρωσες.<br>
-        Οι τιμές αφορούν καταναλωτές στην Ελλάδα και περιλαμβάνουν ΦΠΑ.
-      </div>`, false, yearly),
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:${SP('xxl')}px">
+        ${cycleCard(false)}${cycleCard(true)}
+      </div>`, true),
   });
 }
 
@@ -341,7 +420,7 @@ const PITCH: Record<string, string> = {
   solo: 'Ένα ακίνητο με τα φορολογικά του σε τάξη και έναν βοηθό να ρωτάς. Το Ε2 βγαίνει έτοιμο για τον λογιστή, η δήλωση μίσθωσης ελέγχεται πριν τη στείλεις και βλέπεις τον ΕΝΦΙΑ μαζί με τις εκπτώσεις που δικαιούσαι. Ρωτάς τη Νόα με απλά λόγια και η απάντηση βγαίνει από τα δικά σου στοιχεία, όχι από γενικές συμβουλές.',
   owner: 'Από το δεύτερο ακίνητο η ερώτηση αλλάζει: ποιο σου αποδίδει και ποιο σου κοστίζει. Εδώ όλα τα ακίνητά σου μπαίνουν στην ίδια εικόνα και συγκρίνονται με νούμερα, ένα προς ένα. Οι νέες δυνατότητες ανοίγουν σε σένα πριν από τους υπόλοιπους.',
   agency: 'Για όσους διαχειρίζονται ακίνητα άλλων. Πελατολόγιο και χαρτοφυλάκιο σε ένα σημείο, ομάδα με ρόλους ώστε ο καθένας να βλέπει ό,τι του αναλογεί και αναφορές προς τους πελάτες σου με τη δική σου επωνυμία. Για κάθε επένδυση υπολογίζονται IRR, NPV και DSCR.',
-  office: 'Για το γραφείο που μεγαλώνει και δεν θέλει να μετρά ακίνητα. Βάζεις όσα διαχειρίζεσαι, χωρίς όριο και χωρίς χρέωση ανά ακίνητο. Οι νέες δυνατότητες φτάνουν πρώτα σε σένα και τα email σου στην υποστήριξη έχουν προτεραιότητα.',
+  office: 'Για το γραφείο που μεγαλώνει και δεν θέλει να μετρά ακίνητα. Βάζεις όσα διαχειρίζεσαι, χωρίς όριο. Οι νέες δυνατότητες φτάνουν πρώτα σε σένα και τα email σου στην υποστήριξη έχουν προτεραιότητα.',
 };
 
 /** Το σημείωμα παράδοσης, ίδιο σε κάθε προϊόν: η πρόσβαση ανοίγει στον λογαριασμό. */
@@ -451,7 +530,7 @@ function copyMarkdown(): string {
 // πελάτη. Εδώ οι θέσεις των τεσσάρων ζωνών διαβάζονται από τον περιηγητή, ανά
 // μέγεθος καμβά και πρέπει να ταυτίζονται στο εικονοστοιχείο.
 // ═══════════════════════════════════════════════════════════════════════════
-type Frame = { head: number; ruleY: number; sig: number; left: number } & Record<string, number>;
+type Frame = { head: number; foot: number; left: number } & Record<string, number>;
 const frames = new Map<string, { file: string; f: Frame }[]>();
 
 // ΤΙ ΣΥΓΚΡΙΝΕΤΑΙ ΜΕ ΤΙ ΚΑΙ ΓΙΑΤΙ ΟΧΙ ΤΑ ΠΑΝΤΑ ΜΕ ΟΛΑ.
@@ -470,10 +549,12 @@ const frames = new Map<string, { file: string; f: Frame }[]>();
 // μετριέται ονομαστικά.
 //
 // ΜΙΑ ΕΞΑΙΡΕΣΗ ΚΑΙ ΕΙΝΑΙ ΣΩΣΤΗ. Η λίστα έχει άλλο πλήθος γραμμών ανά πακέτο
-// (τέσσερις στον Ιδιοκτήτη+, οκτώ στον Επαγγελματία) και κεντράρεται, οπότε το
-// ύψος εκκίνησής της ΟΦΕΙΛΕΙ να διαφέρει. Εκεί συγκρίνεται μόνο το πλαίσιο
-// και ελέγχεται χωριστά αυτό που πρέπει να ισχύει μέσα στην ΙΔΙΑ εικόνα: οι
-// δύο στήλες ξεκινούν στο ίδιο ύψος.
+// (τρεις στον Ιδιοκτήτη+, πέντε στον Επαγγελματία) και κεντράρεται, οπότε το
+// ύψος εκκίνησής της ΟΦΕΙΛΕΙ να διαφέρει. Εκεί συγκρίνεται μόνο το πλαίσιο.
+//
+// ΚΑΙ ΤΙΠΟΤΑ ΔΕΝ ΒΓΑΙΝΕΙ ΕΞΩ. Μέσα σε κάθε εικόνα μετριέται ότι κανένα στοιχείο
+// του περιεχομένου δεν περνά το δεξί περιθώριο ή το υποσέλιδο και ότι κανένα
+// ποσό δεν σπάει σε δύο γραμμές.
 const FRAME_ONLY = /2-perilamvanei\.png$/;
 
 async function main(): Promise<void> {
@@ -490,10 +571,30 @@ async function main(): Promise<void> {
       var q = document.querySelector.bind(document);
       var out = {
         head: Math.round(q('.head').getBoundingClientRect().top),
-        ruleY: Math.round(q('.rule.foot').getBoundingClientRect().top),
-        sig: Math.round(q('.sig').getBoundingClientRect().top),
-        left: Math.round(q('.eyebrow').getBoundingClientRect().left)
+        foot: Math.round(q('.foot').getBoundingClientRect().top),
+        left: Math.round(q('.word').getBoundingClientRect().left)
       };
+      var right = window.innerWidth - ${PAD} + 1, floor = q('.foot').getBoundingClientRect().top + 1, bad = 0;
+      var all = document.querySelectorAll('.zone *');
+      for (var k = 0; k < all.length; k++) {
+        var r = all[k].getBoundingClientRect();
+        if (r.width && (r.right > right || r.bottom > floor)) { bad++; out['έξω:' + all[k].className + ':' + (all[k].textContent || '').trim().slice(0, 30)] = 1; }
+      }
+      var amts = document.querySelectorAll('.amt, .v, .sub, .unit, .chip, .name h3, .row .l, .tagline');
+      for (var m = 0; m < amts.length; m++) {
+        var tops = {}, tw = document.createTreeWalker(amts[m], NodeFilter.SHOW_TEXT), tn;
+        while ((tn = tw.nextNode())) {
+          var rg = document.createRange(); rg.selectNodeContents(tn);
+          var rs = rg.getClientRects();
+          for (var n = 0; n < rs.length; n++) if (rs[n].width > 1) tops[Math.round(rs[n].bottom / 8)] = 1;
+        }
+        if (Object.keys(tops).length > 1) { bad++; out['σπάει:' + amts[m].textContent.trim().slice(0, 40)] = 1; }
+      }
+      // Οι γραμμές των δύο καρτών της τιμής πέφτουν στο ίδιο ύψος.
+      var mo = document.querySelectorAll('[data-k="miniaia"] .row'), ye = document.querySelectorAll('[data-k="etisia"] .row');
+      for (var z = 0; z < Math.min(mo.length, ye.length); z++)
+        if (Math.round(mo[z].getBoundingClientRect().top) !== Math.round(ye[z].getBoundingClientRect().top)) { bad++; out['έξω:γραμμή τιμής ' + z] = 1; }
+      out.exo = bad;
       var marked = document.querySelectorAll('[data-k]');
       for (var i = 0; i < marked.length; i++) {
         var b = marked[i].getBoundingClientRect();
@@ -516,8 +617,8 @@ async function main(): Promise<void> {
   for (const [key, rows] of frames) {
     const base = rows[0];
     const keys = FRAME_ONLY.test(key)
-      ? ['head', 'ruleY', 'sig', 'left']
-      : Object.keys(base.f);
+      ? ['head', 'foot', 'left']
+      : Object.keys(base.f).filter(k => !/^(σπάει|έξω):/.test(k));
     for (const row of rows.slice(1)) {
       for (const k of keys) {
         if (row.f[k] !== base.f[k]) {
@@ -527,17 +628,12 @@ async function main(): Promise<void> {
       }
     }
     console.log(`  ${key}: ${keys.length} θέσεις ίδιες σε ${rows.length} πακέτα `
-      + `(κεφαλίδα ${base.f.head}, γραμμή ${base.f.ruleY}, υπογραφή ${base.f.sig})`);
+      + `(κεφαλίδα ${base.f.head}, υποσέλιδο ${base.f.foot})`);
   }
-  // Οι δύο στήλες της λίστας, μέσα στην ίδια εικόνα.
+  // Τίποτα έξω από το πλαίσιο, κανένα ποσό σε δύο γραμμές, μέσα στην ίδια εικόνα.
   for (const rows of frames.values())
-    for (const row of rows) {
-      const a = row.f['πάνω:stili-a'], b = row.f['πάνω:stili-b'];
-      if (a !== undefined && a !== b) {
-        console.error(`✗ ${row.file}: οι δύο στήλες ξεκινούν σε ${a} και ${b}`);
-        drift++;
-      }
-    }
+    for (const row of rows)
+      if (row.f.exo) { console.error(`✗ ${row.file}: ${row.f.exo} στοιχεία βγαίνουν έξω ή σπάνε: ${Object.keys(row.f).filter(k => /^(σπάει|έξω):/.test(k)).join(' | ')}`); drift++; }
   if (drift) { console.error(`\n✗ ${drift} αποκλίσεις πλαισίου.`); process.exit(1); }
   console.log(`✓ ${shots.length} εικόνες και τα λεκτικά στο docs/marketing/store/`);
 }
