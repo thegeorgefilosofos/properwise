@@ -15,7 +15,8 @@
 // ΔΕΝ ΕΙΝΑΙ ΣΤΟ scripts/lib/scenes.mjs: εκεί θα πρόσθετε στις καστάνιες της
 // Νόας νέα επιφάνεια και η βάση ανεβαίνει μόνο με απόφαση ανθρώπου.
 //
-// Παράμετροι: `paid=owner|agency|office` (πληρωμένο πακέτο), `trial=1`.
+// Παράμετροι: `paid=owner|agency|office` (πληρωμένο πακέτο), `cycle=monthly|annual`
+// (ο κύκλος της συνδρομής, προεπιλογή ετήσια), `trial=1`.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useState } from 'react';
 import { Paper } from '@/components/Paper';
@@ -44,26 +45,28 @@ function installBillingApi() {
 // ενεργή συνδρομή «agency»· χωρίς αυτό, η παραλλαγή χωρίς συνδρομή έδειχνε
 // στην κάρτα «Ενεργή» κάτω από σύγκριση που έλεγε το αντίθετο.
 let profiled = false;
-function installProfile(paid: string) {
+function installProfile(paid: string, cycle: 'monthly' | 'annual') {
   if (profiled) return;
   profiled = true;
   const w = window as unknown as { __respond?: (c: { table: string; op: string; single?: boolean }) => unknown };
   const base = w.__respond;
   const row = paid === 'free'
     ? { user_id: 'u1', plan: 'free', subscription_status: '', profile_type: 'individual', full_name: 'Λογαριασμός δοκιμών' }
-    : { user_id: 'u1', plan: paid, subscription_status: 'active', billing_cycle: 'annual', mor_subscription_id: 'sub_bench', mor_renews_at: '2027-03-01', profile_type: 'individual', full_name: 'Λογαριασμός δοκιμών' };
+    : { user_id: 'u1', plan: paid, subscription_status: 'active', billing_cycle: cycle, mor_subscription_id: 'sub_bench', mor_renews_at: '2027-03-01', profile_type: 'individual', full_name: 'Λογαριασμός δοκιμών' };
   w.__respond = c => (c.table === 'billing_profiles' && c.op === 'select' ? { data: c.single ? row : [row], error: null } : base?.(c));
 }
 
 export function PaketaScene({ params }: { params: URLSearchParams }) {
   useState(installBillingApi);
-  useState(() => installProfile(normalizePlan(params.get('paid') || 'free')));
+  const cycle = params.get('cycle') === 'monthly' ? 'monthly' : 'annual';
+  useState(() => installProfile(normalizePlan(params.get('paid') || 'free'), cycle));
   const paid = normalizePlan(params.get('paid') || 'free');
   const current = params.get('trial') === '1' ? 'owner' : paid;
   return (
     <Paper measure="form">
       <div>
-        <PlanComparison profileType="individual" currentPlan={current} paidPlan={paid} onUpgrade={() => {}} />
+        {/* Ο κύκλος όπως τον δίνει το TabSettings: μόνο με πληρωμένο πακέτο. */}
+        <PlanComparison profileType="individual" currentPlan={current} paidPlan={paid} paidCycle={paid !== 'free' ? cycle : null} onUpgrade={() => {}} />
         <Billing userId="u1" />
       </div>
     </Paper>

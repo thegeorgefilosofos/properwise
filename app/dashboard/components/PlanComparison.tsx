@@ -75,12 +75,17 @@ function Mark({ on }: { on: boolean }) {
     : <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ flexShrink: 0, alignSelf: 'center' }}><path d="M7 12h10" /></svg>;
 }
 
-export default function PlanComparison({ profileType, currentPlan, paidPlan = 'free', onUpgrade }: {
+export default function PlanComparison({ profileType, currentPlan, paidPlan = 'free', paidCycle = null, onUpgrade }: {
   profileType: 'individual' | 'professional';
   /** Το πακέτο που ανοίγει σήμερα: το πληρωμένο ή αυτό της δοκιμής. */
   currentPlan: PlanId;
   /** Το πακέτο που ΠΛΗΡΩΝΕΤΑΙ. `free` όταν δεν τρέχει συνδρομή. */
   paidPlan?: PlanId;
+  /**
+   * Ο κύκλος που ΠΛΗΡΩΝΕΙ (`billing_profiles.billing_cycle`), μόνο με ζωντανή
+   * συνδρομή (`planFieldsFromRow().paidCycle`). Ο διακόπτης ανοίγει σε αυτόν.
+   */
+  paidCycle?: 'monthly' | 'annual' | null;
   /** Ποιο πακέτο διάλεξε και σε ποιον κύκλο. Η χρέωση από κάτω αγοράζει ΑΥΤΟ. */
   onUpgrade?: (plan: PlanId, cycle: 'monthly' | 'annual') => void;
 }) {
@@ -92,12 +97,25 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
   // ΜΙΑ ΦΟΡΑ κάτω από τις στήλες και μόνο με ανοιχτό ταμείο: ήταν τυπωμένη σε
   // κάθε στήλη. Χωρίς απάντηση, σιωπή.
   const chargeNote = bw?.chargeNote ?? null;
-  const [cycle, setCycle] = useState<'monthly' | 'annual'>('annual');
-
   const rankOf = (id: PlanId) => PLAN_ORDER.indexOf(id);
   // ΤΟ «ΔΙΚΟ ΣΟΥ» ΕΙΝΑΙ ΑΥΤΟ ΠΟΥ ΠΛΗΡΩΝΕΙΣ, ΟΧΙ ΑΥΤΟ ΤΗΣ ΔΟΚΙΜΗΣ (28.09.2026).
   // Ο χρήστης σε δοκιμή αγοράζει και το πακέτο της δοκιμής του.
   const paid = paidPlan !== 'free';
+
+  // ── Ο ΚΥΚΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙΣ, ΟΧΙ Η ΠΡΟΕΠΙΛΟΓΗ ΤΗΣ ΑΓΟΡΑΣ (17/12/2026) ─────
+  // Η σύγκριση άνοιγε πάντα στην ετήσια και ο μηνιαίος συνδρομητής έβλεπε
+  // στο δικό του πακέτο τον μήνα της ετήσιας, τιμή που δεν πληρώνει. Με συνδρομή
+  // ανοίγει στον κύκλο της· χωρίς, η ετήσια μένει η προεπιλογή του προϊόντος.
+  // Ο κύκλος διαβάζεται ασύγχρονα στις Ρυθμίσεις, οπότε όταν φτάσει μετά το
+  // πρώτο άνοιγμα ρυθμίζεται κατά την απόδοση (όπως το `wantCycle` της κάρτας
+  // χρέωσης), όχι σε effect που θα ζωγράφιζε πρώτα την ετήσια.
+  const ownCycle = paid ? paidCycle : null;
+  const [cycle, setCycle] = useState<'monthly' | 'annual'>(ownCycle ?? 'annual');
+  const [seenCycle, setSeenCycle] = useState(ownCycle);
+  if (ownCycle !== seenCycle) {
+    setSeenCycle(ownCycle);
+    if (ownCycle) setCycle(ownCycle);
+  }
   const curRank = paid ? rankOf(paidPlan) : -1;
   const recommended: PlanId = profileType === 'professional' ? 'agency' : 'owner';
   // ΕΝΑ ΚΥΡΙΟ ΚΟΥΜΠΙ ΣΤΗΝ ΟΘΟΝΗ. Χωρίς συνδρομή, το προτεινόμενο· με συνδρομή,
