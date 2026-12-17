@@ -78,6 +78,19 @@ export interface SubscriptionState {
 }
 
 export interface CheckoutResult { url: string | null; error: string }
+
+/** Μία έκπτωση μίας χρήσης στην πρώτη πληρωμή ενός πακέτου. */
+export interface DiscountRequest {
+  plan: PlanId;
+  cycle: BillingCycle;
+  /** Ποσοστό, 1 έως 100. */
+  percent: number;
+  /** Ο λογαριασμός μας, για το όνομα της έκπτωσης στον πίνακα του εμπόρου. */
+  buyerId: string;
+  /** Πότε λήγει ο κωδικός, σε ISO. Τον ίδιο κωδικό τον ξαναδίνει η εφαρμογή ως τότε. */
+  expiresAt: string;
+}
+export interface DiscountResult { code: string | null; error: string }
 export interface PortalResult { url: string | null; error: string }
 export interface ChangeResult { after: SubscriptionState | null; error: string }
 
@@ -268,6 +281,13 @@ export interface MerchantPort {
    * επιτρέπεται να σταματήσει την ενέργεια του χρήστη που την προκάλεσε.
    */
   reportUsage(events: readonly UsageEvent[], env: BillingEnv, fetcher?: typeof fetch): Promise<UsageResult>;
+  /**
+   * Κωδικός έκπτωσης μίας χρήσης για την ΠΡΩΤΗ πληρωμή ενός πακέτου (η έκπτωση
+   * του φίλου της πρόσκλησης, lib/referral/friendDiscount.ts). Προαιρετικό:
+   * έμπορος χωρίς αυτό δεν δίνει έκπτωση και το ταμείο δεν ανοίγει χωρίς αυτήν
+   * για όποιον τη δικαιούται (app/api/billing/checkout/flow.ts).
+   */
+  oneTimeDiscount?(req: DiscountRequest, env: BillingEnv, fetcher?: typeof fetch): Promise<DiscountResult>;
   /** Ελέγχει κλειδί και μετρητή χωρίς να αποθηκεύσει τίποτα (προαιρετικό: όποιος πάροχος δεν το έχει, δεν ελέγχεται). */
   probeUsage?(env: BillingEnv, eventName: string, customerId: string | null, fetcher?: typeof fetch): Promise<UsageProbe>;
   /** Χρειάζεται ακύρωση μια συνδρομή σε αυτή την κατάσταση; */

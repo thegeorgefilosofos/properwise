@@ -9,7 +9,7 @@ import { IDENTITY, identityIsPublished, identityPendingSentence, POLICY_UPDATED,
 import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH, firstPlanWith } from '@/lib/billing/plans';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
-import { EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN } from '@/lib/billing/entitlements';
+import { EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN, effectivePlan } from '@/lib/billing/entitlements';
 import { fe } from '@/lib/core/format';
 import { TRIAL_OFFER } from '@/lib/billing/trialOffer';
 // ΤΑ ΛΟΓΙΑ ΓΙΑ ΤΑ ΧΡΗΜΑΤΑ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΗΝ ΙΔΙΑ ΣΥΝΘΗΚΗ ΜΕ ΤΟ ΚΟΥΜΠΙ ΤΟΥ ΤΑΜΕΙΟΥ.
@@ -32,9 +32,10 @@ import { publicMetadata } from '../publicMetadata';
 // Η οθόνη των συστάσεων τους υπόσχεται με αυτούς τους αριθμούς· οι Όροι δεν
 // τους ανέφεραν καθόλου, δηλαδή ό,τι έλεγε η οθόνη δεν το κάλυπτε κανένα κείμενο.
 import {
-  INDIV_VOLUME_TARGET, INDIV_VOLUME_BONUS_MONTHS, PRO_PAID_TARGET, PRO_PAID_BONUS_MONTHS,
-  STREAK_TARGET_MONTHS, PARTNER_WELCOME_MONTHS, PARTNER_MONTHLY_FREE_MONTHS,
-  REFERRER_SLOT_MONTHS, INDIV_VOLUME_TIER, PRO_PAID_TIER, individualReferrerReward, partnerWelcomeTier,
+  PRO_PAID_TARGET, PRO_PAID_BONUS_MONTHS, STREAK_TARGET_MONTHS, PARTNER_WELCOME_MONTHS,
+  REFERRER_SLOT_MONTHS, REFERRAL_ACTIVE_SLOT_CAP, FRIENDS_PER_BONUS_MONTH, BONUS_MONTHS_PER_MILESTONE,
+  PAID_FRIEND_MONTHS, PAID_FRIEND_HOLD_DAYS, REFERRAL_COMP_CAP_MONTHS, REFERRAL_COMP_WINDOW_DAYS,
+  REWARDS_MERGE_LINE, PRO_PAID_TIER, rewardMonthTier, partnerWelcomeTier,
 } from '@/lib/referral/referral';
 
 /** Τα ονόματα σε μια φράση, με «και» πριν από το τελευταίο. */
@@ -82,11 +83,15 @@ const monthsAcc = (n: number): string => (n === 1 ? 'έναν μήνα' : `${n}�
  * ιδιώτη είναι «owner», όχι «free» (απόφαση ιδιοκτήτη 14/12/2026).
  */
 const REWARD_PLAN = {
-  proOutcome: PLANS[individualReferrerReward(false, 'agency').tier].name,
-  indivVolume: PLANS[INDIV_VOLUME_TIER].name,
+  // Ο μήνας δώρου: το επόμενο πακέτο από αυτό που πληρώνεις (rewardMonthTier).
+  none: PLANS[rewardMonthTier(null)].name,
+  fromOwner: PLANS[rewardMonthTier('owner')].name,
+  fromAgency: PLANS[rewardMonthTier('agency')].name,
   proPaid: PLANS[PRO_PAID_TIER].name,
   partnerFromOwner: PLANS[partnerWelcomeTier('owner')].name,
   partnerElse: PLANS[partnerWelcomeTier('office')].name,
+  // Η πρόσβαση της ιδιότητας: ό,τι δίνει το effectivePlan στον συνεργάτη.
+  partnerAccess: PLANS[effectivePlan({ partner: true })].name,
 };
 
 export const metadata: Metadata = publicMetadata({
@@ -214,11 +219,13 @@ export default function TermsPage() {
           'Πέρα από τα δικαιώματα που σου δίνει ο νόμος (π.χ. την υπαναχώρηση ή τα δικαιώματα σε περίπτωση ελαττωματικής παροχής) και τη δέσμευση επιστροφής χρημάτων για τους επαγγελματίες της ενότητας «Δικαίωμα υπαναχώρησης», οι πληρωμένες περίοδοι δεν επιστρέφονται αναλογικά. Αν αντιμετωπίσεις πρόβλημα, επικοινώνησε μαζί μας και θα το αντιμετωπίσουμε καλόπιστα.',
         ] },
         { h: 'Πρόγραμμα πρόσκλησης και συνεργατών', id: 'systaseis', part: 'Γ. Προγράμματα και προνόμια', p: [
-          `Η Υπηρεσία προσφέρει πρόγραμμα πρόσκλησης: μοιράζεσαι τον προσωπικό σου σύνδεσμο και, όταν ένας νέος ιδιοκτήτης ξεκινήσει και ενεργοποιήσει τον λογαριασμό του (προσθέσει ακίνητο και σαρώσει ένα έγγραφο), κερδίζεις ένα επιπλέον ακίνητο για ${monthsAcc(REFERRER_SLOT_MONTHS)}, όποιο πακέτο κι αν έχεις. Αν ο νέος χρήστης γίνει συνδρομητής «${PLANS.agency.name}», κερδίζεις αντί γι’ αυτό ${monthsAcc(individualReferrerReward(false, 'agency').months)} «${REWARD_PLAN.proOutcome}». Ο νέος χρήστης ξεκινά με τη δοκιμή των ${TRIAL_DAYS} ημερών, όπως κάθε νέος λογαριασμός· ο σύνδεσμος δεν του δίνει επιπλέον παροχή.`,
-          `Μηνιαίοι στόχοι. Μετρούν οι λογαριασμοί που προσκάλεσες και ενεργοποιήθηκαν μέσα στον ίδιο ημερολογιακό μήνα. Ως ιδιώτης, αν ενεργοποιηθούν ${INDIV_VOLUME_TARGET} ιδιώτες μέσα στον μήνα, κερδίζεις επιπλέον ${monthsAcc(INDIV_VOLUME_BONUS_MONTHS)} «${REWARD_PLAN.indivVolume}». Ως επαγγελματίας, αν ενεργοποιηθούν ${PRO_PAID_TARGET} λογαριασμοί με συνδρομή σε οποιοδήποτε πακέτο μέσα στον μήνα, κερδίζεις ${monthsAcc(PRO_PAID_BONUS_MONTHS)} «${REWARD_PLAN.proPaid}». Η ανταμοιβή του στόχου πιστώνεται όταν τη ζητήσεις από την οθόνη του προγράμματος.`,
-          `Ιδιότητα συνεργάτη. Αν ως επαγγελματίας πιάσεις τον στόχο των ${PRO_PAID_TARGET} συνδρομητών ${STREAK_TARGET_MONTHS} συνεχόμενους ολοκληρωμένους μήνες, αποκτάς την ιδιότητα συνεργάτη. Με την απόκτησή της κερδίζεις ${monthsAcc(PARTNER_WELCOME_MONTHS)} «${REWARD_PLAN.partnerFromOwner}» αν έχεις «${PLANS.owner.name}», αλλιώς ${monthsAcc(PARTNER_WELCOME_MONTHS)} «${REWARD_PLAN.partnerElse}». Στη συνέχεια, κάθε μήνας που πιάνει τον στόχο σου δίνει ${monthsAcc(PARTNER_MONTHLY_FREE_MONTHS)} συνδρομής χωρίς χρέωση. Ο συνεργάτης έχει επίσης προτεραιότητα στη σειρά διάθεσης των νέων δυνατοτήτων, όπως περιγράφεται στην επόμενη ενότητα.`,
+          `Η Υπηρεσία προσφέρει πρόγραμμα πρόσκλησης σε κάθε λογαριασμό. Μοιράζεσαι τον προσωπικό σου σύνδεσμο. ${words.friendDiscount} Ο φίλος ξεκινά επίσης με τη δοκιμή των ${TRIAL_DAYS} ημερών, όπως κάθε νέος λογαριασμός.`,
+          `Τι κερδίζεις εσύ, αυτόματα και χωρίς να το ζητήσεις. Για κάθε φίλο που ενεργοποιεί τον λογαριασμό του (προσθέτει ακίνητο και σαρώνει ένα έγγραφο), ένα επιπλέον ακίνητο για τουλάχιστον ${monthsAcc(REFERRER_SLOT_MONTHS)} από την πίστωσή του, όποιο πακέτο κι αν έχεις· έως ${REFERRAL_ACTIVE_SLOT_CAP} τέτοια ακίνητα ισχύουν ταυτόχρονα και τα επόμενα πιστώνονται μόλις λήξει κάποιο. Κάθε ${FRIENDS_PER_BONUS_MONTH} φίλους που ενεργοποιούνται, ${monthsAcc(BONUS_MONTHS_PER_MILESTONE)} δώρο. Για κάθε φίλο που γίνεται συνδρομητής, ${monthsAcc(PAID_FRIEND_MONTHS)} δώρο, όταν περάσουν τουλάχιστον ${PAID_FRIEND_HOLD_DAYS} ημέρες από την πληρωμή του και εφόσον η συνδρομή του ισχύει ακόμη· αν πάρει πίσω τα χρήματά του, ο μήνας δεν δίνεται.`,
+          `Ο μήνας δώρου είναι στο επόμενο πακέτο από αυτό που πληρώνεις τη στιγμή που τον κερδίζεις: «${REWARD_PLAN.none}» αν δεν πληρώνεις συνδρομή ή πληρώνεις «${PLANS.solo.name}», «${REWARD_PLAN.fromOwner}» αν πληρώνεις «${PLANS.owner.name}» και «${REWARD_PLAN.fromAgency}» αν πληρώνεις «${PLANS.agency.name}» ή «${PLANS.office.name}». ${REWARDS_MERGE_LINE} Πιστώνονται έως ${REFERRAL_COMP_CAP_MONTHS} μήνες δώρου μέσα σε ${REFERRAL_COMP_WINDOW_DAYS} ημέρες· όσοι περισσεύουν μένουν σε αναμονή και πιστώνονται μόλις χωρέσουν.`,
+          `Πρόγραμμα συνεργατών. Ως επαγγελματίας, αν μέσα στον ίδιο ημερολογιακό μήνα ενεργοποιηθούν ${PRO_PAID_TARGET} λογαριασμοί που προσκάλεσες με συνδρομή σε οποιοδήποτε πακέτο, κερδίζεις επιπλέον ${monthsAcc(PRO_PAID_BONUS_MONTHS)} «${REWARD_PLAN.proPaid}». Τον ζητάς από την οθόνη του προγράμματος μέσα στον ίδιο μήνα.`,
+          `Ιδιότητα συνεργάτη. Αν πιάσεις αυτόν τον στόχο ${STREAK_TARGET_MONTHS} συνεχόμενους ολοκληρωμένους μήνες, αποκτάς την ιδιότητα συνεργάτη. Με την απόκτησή της κερδίζεις ${monthsAcc(PARTNER_WELCOME_MONTHS)} «${REWARD_PLAN.partnerFromOwner}» αν το πακέτο σου είναι «${PLANS.solo.name}» ή «${PLANS.owner.name}», αλλιώς ${monthsAcc(PARTNER_WELCOME_MONTHS)} «${REWARD_PLAN.partnerElse}». Όσο έχεις την ιδιότητα, ο λογαριασμός σου έχει πρόσβαση τουλάχιστον «${REWARD_PLAN.partnerAccess}» χωρίς χρέωση, με τα όρια ερωτήσεων και σαρώσεων που ορίζει η ενότητα για τη δοκιμή. Κάθε μήνας στον οποίο πιάνεις ξανά τον στόχο σου δίνει τον μήνα του στόχου, όπως πιο πάνω. Ο συνεργάτης έχει επίσης προτεραιότητα στη σειρά διάθεσης των νέων δυνατοτήτων, όπως περιγράφεται στην επόμενη ενότητα.`,
           words.compMonths,
-          'Το πρόγραμμα προορίζεται για γνήσιες συστάσεις. Απαγορεύεται η καταχρηστική χρήση (αυτο-συστάσεις, πλαστοί ή διπλότυποι λογαριασμοί, μαζική ανεπιθύμητη προώθηση). Διατηρούμε το δικαίωμα να ακυρώσουμε ανταμοιβές που προέκυψαν καταχρηστικά και να τροποποιήσουμε ή να τερματίσουμε το πρόγραμμα, με προηγούμενη ενημέρωση για ουσιώδεις αλλαγές.',
+          'Το πρόγραμμα προορίζεται για γνήσιες συστάσεις. Απαγορεύεται η καταχρηστική χρήση (αυτο-συστάσεις, πλαστοί ή διπλότυποι λογαριασμοί, μαζική ανεπιθύμητη προώθηση). Λογαριασμός με το ίδιο τηλέφωνο με τον δικό σου δεν δίνει ανταμοιβή ούτε έκπτωση. Διατηρούμε το δικαίωμα να ακυρώσουμε ανταμοιβές που προέκυψαν καταχρηστικά και να τροποποιήσουμε ή να τερματίσουμε το πρόγραμμα, με προηγούμενη ενημέρωση για ουσιώδεις αλλαγές.',
         ] },
         { h: 'Προτεραιότητα στις νέες δυνατότητες', p: [
           `Οι συνδρομητές «${PLANS.owner.name}», «${PLANS.agency.name}» και «${PLANS.office.name}» έχουν προτεραιότητα στη σειρά διάθεσης: κάθε νέα δυνατότητα ή βελτίωση ενσωματώνεται πρώτα στα πακέτα αυτά, με πρώτο το «${PLANS.office.name}». Η εφαρμογή κινητού δεν έχει κυκλοφορήσει ακόμη· όταν κυκλοφορήσει (App Store και Google Play), τα πακέτα αυτά θα αποκτήσουν πρόσβαση ${EARLY_ACCESS_DAYS} ημέρες νωρίτερα από τους υπόλοιπους. Η προτεραιότητα αφορά τη σειρά διάθεσης και όχι διαφορετικό περιεχόμενο υπηρεσίας. Οι διορθώσεις σφαλμάτων, οι ενημερώσεις ασφαλείας και όσες χρειάζονται για να παραμένει η Υπηρεσία σύμφωνη με τη σύμβαση διατίθενται ταυτόχρονα σε όλα τα πακέτα.`,

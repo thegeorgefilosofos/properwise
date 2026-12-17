@@ -217,6 +217,35 @@ async function main() {
     ok('πακέτο εκτός χάρτη δεν ανοίγει ταμείο', missing.url === null && missing.error.includes('agency'));
   }
 
+  // ── Η έκπτωση του φίλου: κωδικός μίας χρήσης, μόνο στην πρώτη πληρωμή ───
+  // docs.creem.io/features/discounts: POST /v1/discounts με type percentage,
+  // duration once («Applies only to the first payment»), max_redemptions και
+  // applies_to_products· ο κωδικός μπαίνει στο ταμείο ως `discount_code`.
+  {
+    let sent: { url: string; init: RequestInit } | null = null;
+    const fake: typeof fetch = async (url, init) => {
+      sent = { url: String(url), init: init || {} };
+      const b = JSON.parse(String(init?.body || '{}'));
+      return new Response(JSON.stringify({ id: 'disc_1', code: b.code, status: 'active' }), { status: 200 });
+    };
+    const expiresAt = '2026-12-18T10:00:00.000Z';
+    const r = await creemPort.oneTimeDiscount!({ plan: 'owner', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, fake);
+    const s = sent as unknown as { url: string; init: RequestInit } | null;
+    const body = JSON.parse(String(s?.init.body || '{}'));
+    ok('έκπτωση: χτυπά το /v1/discounts', !!s && s.url === 'https://api.creem.io/v1/discounts' && s.init.method === 'POST');
+    ok('έκπτωση: ποσοστό, μόνο στην πρώτη πληρωμή', body.type === 'percentage' && body.percentage === 20 && body.duration === 'once');
+    ok('έκπτωση: μία χρήση, μόνο στο προϊόν της αγοράς', body.max_redemptions === 1 && JSON.stringify(body.applies_to_products) === '["prod_c"]');
+    ok('έκπτωση: λήγει όταν λέει η εφαρμογή', body.expiry_date === expiresAt);
+    ok('έκπτωση: κωδικός που δεν μαντεύεται', /^PWF-[0-9A-Z]{16}$/.test(body.code) && r.code === body.code && r.error === '');
+    const r2 = await creemPort.oneTimeDiscount!({ plan: 'owner', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, fake);
+    ok('έκπτωση: νέος κωδικός κάθε φορά', r2.code !== r.code);
+    const missing = await creemPort.oneTimeDiscount!({ plan: 'agency', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, fake);
+    ok('έκπτωση: πακέτο εκτός χάρτη δεν φτιάχνει κωδικό', missing.code === null && missing.error.includes('agency'));
+    const refused: typeof fetch = async () => new Response(JSON.stringify({ message: 'forbidden' }), { status: 403 });
+    const bad = await creemPort.oneTimeDiscount!({ plan: 'owner', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, refused);
+    ok('έκπτωση: η άρνηση του εμπόρου γυρίζει ως σφάλμα', bad.code === null && bad.error === 'forbidden');
+  }
+
   // ── Οταν ο έμπορος απαντά άσχημα ─────────────────────────────────────────
   {
     // ΑΠΑΝΤΗΣΗ ΠΥΛΗΣ ΜΕ HTML. Ενα σκέτο `.json()` θα έσκαγε και ο χρήστης θα

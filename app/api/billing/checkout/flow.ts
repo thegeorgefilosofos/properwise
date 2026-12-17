@@ -35,6 +35,7 @@ import { checkoutState } from '@/lib/legal/checkout';
 import { IDENTITY } from '@/lib/legal/identity';
 import { SITE } from '@/lib/core/site';
 import type { RouteFailure } from '@/lib/observability/route';
+import { REFERRAL_FRIEND_DISCOUNT_PCT } from '@/lib/referral/friendDiscount';
 
 /** Ο σύνδεσμος πληρωμής δεν ζει για πάντα σε ένα ιστορικό περιηγητή. */
 export const LINK_MINUTES = 30;
@@ -68,7 +69,22 @@ export interface CheckoutDeps {
   now?: () => number;
   /** Η αναφορά αποτυχίας (Sentry). Παίρνει όνομα, ποτέ το κείμενο του εμπόρου. */
   report?: (route: string, what: string, f?: RouteFailure) => void;
+  /**
+   * Δικαιούται ο αγοραστής την έκπτωση του φίλου; (`my_friend_discount` της
+   * βάσης: ήρθε με σύνδεσμο, όχι αυτο-σύσταση, δεν αγόρασε ποτέ.) Χωρίς αυτό,
+   * καμία έκπτωση.
+   */
+  friendDiscount?: () => Promise<boolean>;
+  /**
+   * Ο κωδικός έκπτωσης που ισχύει ακόμη για τον αγοραστή και η φύλαξη του νέου
+   * (`my_friend_discount_code`, `keep_friend_discount_code`). Χωρίς αυτό, κάθε
+   * άνοιγμα του ταμείου θα έφτιαχνε νέο κωδικό στον έμπορο.
+   */
+  friendCode?: { get: () => Promise<string | null>; keep: (code: string, expiresAt: string) => Promise<boolean> };
 }
+
+/** Πόσο ζει ο κωδικός έκπτωσης του φίλου: τον ίδιο τον ξαναπαίρνει ως τότε. */
+export const FRIEND_CODE_HOURS = 24;
 
 export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Promise<NextResponse> {
   const { env, mor } = deps;
@@ -149,6 +165,28 @@ export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Pr
 
   if (probe) return NextResponse.json({ available: true, url: null, note: words().chargingToday });
 
+  // ── Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ (Όροι 2026-12-17.2) ──────────────────────────────
+  // Κωδικός μίας χρήσης, μόνο στην πρώτη πληρωμή, για όποιον ήρθε με σύνδεσμο
+  // και δεν αγόρασε ποτέ. Αν ο έμπορος δεν τον φτιάξει, το ταμείο ΔΕΝ ανοίγει
+  // χωρίς αυτόν: οι Όροι την υπόσχονται και μια χρέωση χωρίς την έκπτωση θα
+  // ήταν η υπόσχεση που δεν τηρήθηκε. Ο χρήστης ξαναδοκιμάζει.
+  let discountCode: string | undefined;
+  if (deps.friendDiscount && mor.oneTimeDiscount && await deps.friendDiscount()) {
+    const kept = deps.friendCode ? await deps.friendCode.get() : null;
+    if (kept) discountCode = kept;
+    else {
+      const expiresAt = new Date(now + FRIEND_CODE_HOURS * 3_600_000).toISOString();
+      const d = await mor.oneTimeDiscount({ plan: plan as PlanId, cycle: cycle as BillingCycle, percent: REFERRAL_FRIEND_DISCOUNT_PCT, buyerId: deps.user.id, expiresAt }, env);
+      if (!d.code) {
+        console.info(`[${mor.id}] η έκπτωση του φίλου δεν φτιάχτηκε:`, d.error);
+        deps.report?.('api/billing/checkout', `${mor.id} friend discount not created`, { status: 502 });
+        return NextResponse.json({ error: en ? EN.checkoutFailed : 'Το ταμείο δεν άνοιξε.' }, { status: 502 });
+      }
+      discountCode = d.code;
+      await deps.friendCode?.keep(d.code, expiresAt);
+    }
+  }
+
   // Η ΑΠΟΦΑΣΗ ΔΕΝ ΞΕΡΕΙ ΤΙ ΕΙΝΑΙ ΠΑΡΑΛΛΑΓΗ. Ζητά «Ιδιοκτήτης+, ετήσια» και
   // παίρνει διεύθυνση: η μετάφραση στη γλώσσα του παρόχου ζει στη θύρα.
   const { url, error } = await mor.openCheckout({
@@ -160,6 +198,7 @@ export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Pr
     // όταν δει την πρώτη συνδρομή σε δοκιμή, όχι εδώ.
     skipTrial: !!profile?.trial_used_at,
     expiresAt: new Date(now + LINK_MINUTES * 60_000).toISOString(),
+    ...(discountCode ? { discountCode } : {}),
   }, env);
 
   if (error) {

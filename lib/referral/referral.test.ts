@@ -1,9 +1,9 @@
 // npx tsx lib/referral/referral.test.ts
 import {
   referralCode, referralLink, isReferralCode, normalizePhone,
-  individualReferrerReward,
-  REFERRER_SLOT_MONTHS, INDIV_PRO_BONUS_MONTHS,
-  INDIV_VOLUME_TARGET, INDIV_VOLUME_BONUS_MONTHS, INDIV_VOLUME_TIER, PRO_PAID_TIER, REFERRAL_COMP_CAP_MONTHS,
+  REFERRER_SLOT_MONTHS, REFERRAL_ACTIVE_SLOT_CAP, FRIENDS_PER_BONUS_MONTH, BONUS_MONTHS_PER_MILESTONE,
+  PAID_FRIEND_MONTHS, PAID_FRIEND_HOLD_DAYS, REFERRAL_FRIEND_DISCOUNT_PCT, REFERRAL_COMP_WINDOW_DAYS,
+  rewardMonthTier, friendsProgress, grantedGiftMonths, PRO_PAID_TIER, REFERRAL_COMP_CAP_MONTHS,
   PRO_PAID_TARGET, PRO_PAID_BONUS_MONTHS, partnerWelcome, partnerWelcomeTier, PARTNER_WELCOME_MONTHS,
   progress, currentStreak, isPartner, streakProgress, partnerFreeMonths,
   STREAK_TARGET_MONTHS, PARTNER_MONTHLY_FREE_MONTHS,
@@ -39,20 +39,42 @@ ok(normalizePhone('0030-6971234567') === '6971234567', 'ίδιο τηλέφων�
 
 // ── Ενεργοποίηση ──
 
-// ── Πρόγραμμα Ιδιώτη: ανταμοιβή ανά σύσταση (συστήνων) ──
-// ΕΝΑΣ ΚΑΝΟΝΑΣ ΓΙΑ ΟΛΟΥΣ: ένα ακίνητο παραπάνω για έναν μήνα, ό,τι πλάνο κι αν
-// έχει ο συστήνων. Πριν έπαιρνε ακίνητο ο δωρεάν και μήνα ο συνδρομητής — δύο
-// κανόνες για την ίδια πράξη, που δεν εξηγούνταν σε μία πρόταση.
-const free2free = individualReferrerReward(false, 'free');
-ok(free2free.isSlot && free2free.months === REFERRER_SLOT_MONTHS && free2free.months === 1, 'δωρεάν συστήνων: +1 ακίνητο για 1 μήνα');
-const own2free = individualReferrerReward(true, 'free');
-ok(own2free.isSlot && own2free.months === 1, 'συνδρομητής συστήνων: ΤΟ ΙΔΙΟ, +1 ακίνητο για 1 μήνα');
-// Η μόνη εξαίρεση και έχει λόγο: η σύσταση Επαγγελματία αξίζει πολύ
-// περισσότερο από μία θέση ακινήτου.
-const any2pro = individualReferrerReward(false, 'agency');
-ok(!any2pro.isSlot && any2pro.months === INDIV_PRO_BONUS_MONTHS && any2pro.months === 1, 'νέος γίνεται Επαγγελματίας → εσύ +1 μήνας (owner)');
-ok(individualReferrerReward(true, 'agency').months === 1, 'ίδιο και για Ιδιώτη συστήνοντα');
-ok(INDIV_VOLUME_TARGET === 3 && INDIV_VOLUME_BONUS_MONTHS === 1, '3 νέοι ιδιώτες/μήνα → +1 μήνας');
+// ── Πρόσκληση v2: ένα πρόγραμμα για όλους (Όροι 2026-12-17.2) ──
+// Οι τιμές γράφονται εδώ κυριολεκτικά: είναι η απόφαση που περιγράφει το PR,
+// όχι υπολογισμός της ίδιας συνάρτησης που ελέγχεται.
+ok(REFERRER_SLOT_MONTHS === 1, 'κάθε φίλος που ενεργοποιείται: +1 ακίνητο για 1 μήνα');
+ok(REFERRAL_ACTIVE_SLOT_CAP === 10, 'το πολύ 10 θέσεις δώρου ταυτόχρονα');
+ok(FRIENDS_PER_BONUS_MONTH === 3 && BONUS_MONTHS_PER_MILESTONE === 1, 'κάθε 3 φίλοι → 1 μήνας, χωρίς προθεσμία μήνα');
+ok(PAID_FRIEND_MONTHS === 1, 'κάθε φίλος που πληρώνει → 1 μήνας');
+ok(PAID_FRIEND_HOLD_DAYS === 17, 'ο μήνας για φίλο που πληρώνει πιστώνεται μετά τις 14 ημέρες της υπαναχώρησης και 3 για να κλείσει μια επιστροφή');
+ok(REFERRAL_FRIEND_DISCOUNT_PCT === 20, 'ο φίλος: 20% στην πρώτη πληρωμή');
+ok(REFERRAL_COMP_CAP_MONTHS === 12 && REFERRAL_COMP_WINDOW_DAYS === 365, 'έως 12 μήνες δώρου μέσα σε 365 ημέρες');
+
+// Ο μήνας δώρου είναι στο ΕΠΟΜΕΝΟ πακέτο από αυτό που πληρώνεις: μήνας στο ίδιο
+// πακέτο που ήδη χρεώνεσαι δεν προσθέτει τίποτα.
+ok(rewardMonthTier(null) === 'owner' && rewardMonthTier(undefined) === 'owner', 'χωρίς συνδρομή → «Ιδιοκτήτης+»');
+ok(rewardMonthTier('free') === 'owner' && rewardMonthTier('solo') === 'owner', 'δωρεάν ή «Ιδιοκτήτης με Νόα» → «Ιδιοκτήτης+»');
+ok(rewardMonthTier('owner') === 'agency', '«Ιδιοκτήτης+» → «Επαγγελματίας»');
+ok(rewardMonthTier('agency') === 'office' && rewardMonthTier('office') === 'office', '«Επαγγελματίας» και πάνω → «Επαγγελματίας+»');
+ok(rewardMonthTier('άγνωστο') === 'owner', 'άγνωστο πακέτο → «Ιδιοκτήτης+»');
+
+// «2 από 3 για τον επόμενο μήνα»: η μπάρα μετρά μέσα στον τρέχοντα κύκλο.
+const fp0 = friendsProgress(0);
+ok(fp0.inCycle === 0 && fp0.target === 3 && fp0.remaining === 3 && fp0.earned === 0 && fp0.pct === 0, 'κανείς ακόμη: 0 από 3');
+const fp2 = friendsProgress(2);
+ok(fp2.inCycle === 2 && fp2.remaining === 1 && fp2.earned === 0, '2 φίλοι: 2 από 3, λείπει ένας');
+const fp3 = friendsProgress(3);
+ok(fp3.inCycle === 0 && fp3.remaining === 3 && fp3.earned === 1, '3 φίλοι: ένας μήνας κερδήθηκε, ο κύκλος ξαναρχίζει');
+const fp7 = friendsProgress(7);
+ok(fp7.inCycle === 1 && fp7.earned === 2 && Math.round(fp7.pct) === 33, '7 φίλοι: 2 μήνες και 1 από 3');
+ok(friendsProgress(-4).earned === 0 && friendsProgress(Number.NaN).inCycle === 0, 'αρνητικό ή NaN → μηδέν');
+// Οι μήνες δώρου που πιστώθηκαν: μόνο granted, μόνο μήνες, όχι θέσεις.
+ok(grantedGiftMonths([
+  { kind: 'months', status: 'granted', months: 1 }, { kind: 'months', status: 'granted', months: 2 },
+  { kind: 'months', status: 'pending', months: 1 }, { kind: 'slot', status: 'granted', months: 1 },
+  { kind: 'months', status: 'granted', months: null },
+]) === 3, 'μήνες δώρου: 1 + 2, όχι οι εκκρεμείς ούτε οι θέσεις');
+ok(grantedGiftMonths([]) === 0, 'κανένα δώρο → 0');
 
 // ── Ο ΣΥΣΤΗΝΟΜΕΝΟΣ ΔΕΝ ΠΑΙΡΝΕΙ ΑΝΤΑΜΟΙΒΗ ──
 // Εδώ δοκιμαζόταν η `refereeWelcome`: ένας μήνας δωρεάν στο πακέτο που διαλέγει
@@ -136,12 +158,7 @@ ok(!('partnerCommission' in referral) && !('PARTNER_COMMISSION_RATE' in referral
     const m = new RegExp(`p_kind = '${kind}'\\s*then\\s*v_target := (\\d+); v_months := (\\d+);`).exec(claim);
     return m ? { target: Number(m[1]), months: Number(m[2]) } : null;
   };
-  const indiv = rule('indiv_volume');
   const pro = rule('pro_paid');
-  ok(!!indiv && indiv.target === INDIV_VOLUME_TARGET,
-    `η βάση ζητά ${indiv?.target} συστάσεις για τον στόχο του Ιδιώτη, η εφαρμογή ${INDIV_VOLUME_TARGET}`);
-  ok(!!indiv && indiv.months === INDIV_VOLUME_BONUS_MONTHS,
-    `η βάση δίνει ${indiv?.months} μήνες στον στόχο του Ιδιώτη, η εφαρμογή ${INDIV_VOLUME_BONUS_MONTHS}`);
   ok(!!pro && pro.target === PRO_PAID_TARGET,
     `η βάση ζητά ${pro?.target} συνδρομητές για τον στόχο του Επαγγελματία, η εφαρμογή ${PRO_PAID_TARGET}`);
   ok(!!pro && pro.months === PRO_PAID_BONUS_MONTHS,
@@ -174,11 +191,17 @@ ok(!('partnerCommission' in referral) && !('PARTNER_COMMISSION_RATE' in referral
   };
   const claim = latest('create or replace function public.claim_referral_bonus');
   const tier = (kind: string) => new RegExp(`p_kind = '${kind}'\\s*then[^;]*;[^;]*;\\s*v_tier := '(\\w+)'`).exec(claim)?.[1];
-  ok(tier('indiv_volume') === INDIV_VOLUME_TIER, `η βάση δίνει «${tier('indiv_volume')}» στον στόχο όγκου, η οθόνη «${INDIV_VOLUME_TIER}»`);
+  // Ο ΣΤΟΧΟΣ ΟΓΚΟΥ ΤΟΥ ΜΗΝΑ ΕΦΥΓΕ (v2): η ανταμοιβή ανά τρεις φίλους δίνεται
+  // μόνη της, χωρίς κουμπί και χωρίς να χάνεται στο τέλος του μήνα.
+  ok(!/p_kind = 'indiv_volume'/.test(claim), 'η βάση δεν δέχεται πια διεκδίκηση indiv_volume');
   ok(tier('pro_paid') === PRO_PAID_TIER, `η βάση δίνει «${tier('pro_paid')}» στον στόχο συνδρομητών, η οθόνη «${PRO_PAID_TIER}»`);
-  const sync = latest('create or replace function public.sync_comp_from_referrals');
-  ok(Number(/v_cap\s+int := (\d+)/.exec(sync)?.[1]) === REFERRAL_COMP_CAP_MONTHS, 'ίδιο ταβάνι μηνών στη βάση και στην οθόνη');
-  ok(/order by public\.plan_rank\(t\.tier\) desc/.test(sync), 'τα δώρα ενώνονται στο καλύτερο πακέτο (έγκριση George 21/10/2026)');
+  // Στόχος και μήνες από τον ΤΕΛΕΥΤΑΙΟ ορισμό, όχι από το παλιό migration.
+  const proRule = /p_kind = 'pro_paid'\s*then\s*v_target := (\d+); v_months := (\d+);/.exec(claim);
+  ok(Number(proRule?.[1]) === PRO_PAID_TARGET && Number(proRule?.[2]) === PRO_PAID_BONUS_MONTHS,
+    `τελευταία claim_referral_bonus: στόχος ${proRule?.[1]}, μήνες ${proRule?.[2]}· η μηχανή ${PRO_PAID_TARGET}, ${PRO_PAID_BONUS_MONTHS}`);
+  ok(/coalesce\(v_ptype, 'individual'\) <> 'professional'/.test(claim), 'ο στόχος συνδρομητών μόνο για επαγγελματίες, όπως λένε οι Όροι');
+  const settle = latest('create or replace function private.referral_settle');
+  ok(Number(/v_cap\s+int := (\d+)/.exec(settle)?.[1]) === REFERRAL_COMP_CAP_MONTHS, 'ίδιο ταβάνι μηνών στη βάση και στην οθόνη');
 }
 
 // ── Το δώρο του Συνεργάτη το πιστώνει η βάση με τους ΙΔΙΟΥΣ αριθμούς ──

@@ -19,6 +19,7 @@ import Typesetter from '@/components/Typesetter';
 import JustifyPolish from '@/components/JustifyPolish';
 import type { Responder } from '../e2e-money/fakeDb';
 import { portfolio } from './data';
+import { REFERRAL_FRIEND_DISCOUNT_PCT } from '@/lib/referral/friendDiscount';
 import { writeStatus } from '@/lib/property/status';
 import PortfolioTab from '@/app/dashboard/components/PortfolioTab';
 import CashHero from '@/app/dashboard/components/CashHero';
@@ -50,7 +51,7 @@ import TabComparison from '@/app/dashboard/components/TabComparison';
 import TabLoan from '@/app/dashboard/components/TabLoan';
 import TabLoanCalculator from '@/app/dashboard/components/TabLoanCalculator';
 import { MARKET_FALLBACK, BANKS_NORM, BANKS_VERIFIED } from '@/app/dashboard/components/TabLoanData';
-import { grDate } from '@/lib/core/format';
+import { grDate, fpRate } from '@/lib/core/format';
 import TabPricing from '@/app/dashboard/components/TabPricing';
 // Η ΑΠΟΓΡΑΦΗ ΔΕΝ ΕΙΧΕ ΣΚΗΝΗ. Δεκατρείς κάρτες σε πλέγμα, φίλτρα, μενού και δύο
 // προβολές· καμία μέτρηση σε καμία συσκευή, ποτέ.
@@ -208,6 +209,12 @@ const respond: Responder = (call) => {
   if (call.table === 'inbound_messages') return { data: inboundRows, error: null };
   // Γ1: μία επαλήθευση, για να φανεί και η γραμμή «Επαληθεύτηκε».
   if (call.table === 'provider_verifications') return { data: [{ afm: '090000045', verified_at: '2026-11-29T10:00:00Z', kinds: ['electricity', 'gas'] }], error: null };
+  if (which.startsWith('referral') && call.table === 'referral_rewards') {
+    return { data: [
+      { kind: 'slot', months: 1, tier: 'owner', reason: 'per_referral', status: 'granted', created_at: '2026-12-11T10:00:00Z', granted_at: '2026-12-11T10:00:00Z' },
+      { kind: 'slot', months: 1, tier: 'owner', reason: 'per_referral', status: 'granted', created_at: '2026-11-29T10:00:00Z', granted_at: '2026-11-29T10:00:00Z' },
+    ], error: null };
+  }
   const firmRows = firmRespond(which, call.table);
   if (firmRows) return firmRows;
   const mydataRows = mydataRespond(which, call.table, call.filters);
@@ -237,7 +244,28 @@ window.__respond = params.get('lang') === 'en'
 // Τα στοιχεία του ίδιου του εγγράφου (διευθύνσεις, δήμοι, είδος): ελληνικά, όπως τα τυπώνει η ΑΑΔΕ.
 if (MYAADE_ACT.status === 'ok') collectText(MYAADE_ACT.doc);
 // Οι συναρτήσεις της βάσης: για τα γραφεία, οι απαντήσεις του scripts/perf-bench/firms.tsx.
-(window as unknown as { __rpc: (fn: string, args?: unknown) => unknown }).__rpc = (fn: string, args?: unknown) => mydataRpc(which, fn) ?? firmRpc(which, fn, args);
+// ΟΙ ΣΚΗΝΕΣ ΤΗΣ ΠΡΟΣΚΛΗΣΗΣ ΜΕ ΠΡΟΟΔΟ. Χωρίς απαντήσεις η καρτέλα έδειχνε μόνο
+// μηδενικά, δηλαδή ούτε την μπάρα «2 από 3» ούτε τη λίστα των δώρων.
+const referralRpc = (fn: string): { data: unknown; error: null } | undefined => {
+  if (!which.startsWith('referral')) return undefined;
+  const at = (d: number) => new Date(Date.UTC(2026, 11, 17 - d)).toISOString();
+  if (fn === 'get_referral_overview') return { data: { invites: 4, activated: 2, m_pro: 0, m_indiv: 2, m_paid: which === 'referralPro' ? 2 : 1, m_free: 1, streak: which === 'referralPro' ? 1 : 0, partner: false, paid_monthly_counts: [] }, error: null };
+  if (fn === 'get_referral_list') return { data: [{ created_at: at(20), activated_at: at(18) }, { created_at: at(9), activated_at: at(6) }, { created_at: at(3), activated_at: null }, { created_at: at(1), activated_at: null }], error: null };
+  if (fn === 'get_referral_social_proof') return { data: 128, error: null };
+  if (fn === 'get_referral_standing') return { data: 0, error: null };
+  return { data: null, error: null };
+};
+(window as unknown as { __rpc: (fn: string, args?: unknown) => unknown }).__rpc = (fn: string, args?: unknown) => referralRpc(fn) ?? mydataRpc(which, fn) ?? firmRpc(which, fn, args);
+// Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ ΣΤΙΣ ΣΚΗΝΕΣ ΤΗΣ ΠΡΟΣΚΛΗΣΗΣ. Ο πάγκος δεν έχει διακομιστή·
+// το /api/billing/words απαντά εδώ με το ταμείο ανοιχτό, όπως στην παραγωγή. Το
+// lib/legal/billingWords.ts δεν χτίζεται για τον περιηγητή (node:crypto), οπότε
+// ο τίτλος στήνεται από το ίδιο ποσοστό της μηχανής.
+if (which.startsWith('referral')) {
+  const orig = window.fetch.bind(window);
+  window.fetch = async (url, init) => (String(url).includes('/api/billing/words')
+    ? new Response(JSON.stringify({ live: true, afterTrialShort: '', partnerTarget: null, friend: { short: `−${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} στην πρώτη πληρωμή`, invite: null } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    : orig(url, init));
+}
 // Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΓΡΑΦΕΙΩΝ (ΑΠ-11). Ο ψεύτικος λογαριασμός δεν έχει ημερομηνία
 // δημιουργίας, οπότε η Επισκόπηση δείχνει τη γενική γραμμή. Εδώ είναι
 // ιδιοκτήτης από πριν από την έκδοση των γραφείων και βλέπει την κάρτα.

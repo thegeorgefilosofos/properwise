@@ -15,7 +15,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { checkoutResponse, LINK_MINUTES, type CheckoutProfile } from './flow';
 import { creemPort } from '@/lib/billing/merchant/creem';
-import type { CheckoutOrder, MerchantPort } from '@/lib/billing/merchant';
+import type { CheckoutOrder, DiscountRequest, MerchantPort } from '@/lib/billing/merchant';
+import { REFERRAL_FRIEND_DISCOUNT_PCT } from '@/lib/referral/friendDiscount';
 import { SITE } from '@/lib/core/site';
 import { billingWords, REVOKED_CHECKOUT_REFUSAL } from '@/lib/legal/billingWords';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
@@ -38,23 +39,29 @@ const blank: CheckoutProfile = {
   subscription_status: null, mor_ends_at: null, mor_revoked_at: null, mor_subscription_id: null,
 };
 
-/** Ενας έμπορος που θυμάται κάθε ταμείο που του ζητήθηκε. */
-function fakeMerchant(result: { url: string | null; error: string } = { url: 'https://pay.example/c/1', error: '' }) {
+/** Ενας έμπορος που θυμάται κάθε ταμείο και κάθε έκπτωση που του ζητήθηκε. */
+function fakeMerchant(
+  result: { url: string | null; error: string } = { url: 'https://pay.example/c/1', error: '' },
+  discount: { code: string | null; error: string } = { code: 'PWF-TEST', error: '' },
+) {
   const orders: CheckoutOrder[] = [];
+  const discounts: DiscountRequest[] = [];
   const mor: MerchantPort = {
     ...creemPort,
     async openCheckout(order) { orders.push(order); return result; },
+    async oneTimeDiscount(req) { discounts.push(req); return discount; },
   };
-  return { mor, orders };
+  return { mor, orders, discounts };
 }
 
 async function ask(
   q: { plan?: string; cycle?: string; probe?: boolean },
-  o: { env?: Record<string, string>; profile?: (Partial<CheckoutProfile> & Record<string, unknown>) | null; merchant?: ReturnType<typeof fakeMerchant> } = {},
+  o: { env?: Record<string, string>; profile?: (Partial<CheckoutProfile> & Record<string, unknown>) | null; merchant?: ReturnType<typeof fakeMerchant>; friend?: boolean; kept?: string | null } = {},
 ) {
   const m = o.merchant ?? fakeMerchant();
   let profileReads = 0;
   const reports: { route: string; what: string; status?: number }[] = [];
+  const keeps: { code: string; until: string }[] = [];
   const res = await checkoutResponse(
     { plan: q.plan ?? 'owner', cycle: q.cycle ?? 'monthly', probe: !!q.probe },
     {
@@ -64,9 +71,11 @@ async function ask(
       readProfile: async () => { profileReads++; return o.profile === null ? null : { ...blank, ...(o.profile ?? {}) }; },
       now: () => NOW,
       report: (route, what, f) => { reports.push({ route, what, status: f?.status }); },
+      ...(o.friend === undefined ? {} : { friendDiscount: async () => !!o.friend }),
+      friendCode: { get: async () => o.kept ?? null, keep: async (code, until) => { keeps.push({ code, until }); return true; } },
     },
   );
-  return { status: res.status, body: await res.json() as Record<string, unknown>, orders: m.orders, profileReads, reports };
+  return { status: res.status, body: await res.json() as Record<string, unknown>, orders: m.orders, discounts: m.discounts, keeps, profileReads, reports };
 }
 
 async function main() {
@@ -170,6 +179,38 @@ async function main() {
   {
     const r = await ask({}, { merchant: fakeMerchant({ url: null, error: '' }) });
     ok('χωρίς σύνδεσμο και χωρίς σφάλμα: available false', r.status === 200 && r.body.available === false);
+  }
+
+  // ── 8. Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ (πρόσκληση v2, Όροι 2026-12-17.2) ───────────────
+  // Όποιος ήρθε με σύνδεσμο και δεν αγόρασε ποτέ (my_friend_discount) παίρνει
+  // κωδικό μίας χρήσης στο ταμείο. Ταμείο χωρίς την έκπτωση που υποσχέθηκαν οι
+  // Όροι δεν ανοίγει: 502, να ξαναδοκιμάσει.
+  {
+    const r = await ask({ plan: 'agency', cycle: 'annual' }, { friend: true });
+    ok('φίλος: ζητείται έκπτωση με το ποσοστό της μηχανής', r.discounts.length === 1
+      && r.discounts[0].percent === REFERRAL_FRIEND_DISCOUNT_PCT && r.discounts[0].plan === 'agency' && r.discounts[0].cycle === 'annual' && r.discounts[0].buyerId === 'u1');
+    ok('φίλος: ο κωδικός φτάνει στο ταμείο', r.status === 200 && r.orders.length === 1 && r.orders[0].discountCode === 'PWF-TEST');
+    ok('φίλος: ο νέος κωδικός φυλάγεται για τα επόμενα ταμεία', r.keeps.length === 1 && r.keeps[0].code === 'PWF-TEST' && r.keeps[0].until === r.discounts[0].expiresAt);
+  }
+  {
+    // Ο ΙΔΙΟΣ ΚΩΔΙΚΟΣ ΩΣ ΤΗ ΛΗΞΗ ΤΟΥ: κάθε άνοιγμα του ταμείου δεν φτιάχνει νέο.
+    const r = await ask({}, { friend: true, kept: 'PWF-KEPT' });
+    ok('φίλος με κωδικό σε ισχύ: κανένας νέος στον έμπορο', r.discounts.length === 0 && r.keeps.length === 0 && r.orders[0].discountCode === 'PWF-KEPT');
+  }
+  {
+    const r = await ask({}, { friend: false });
+    ok('όχι φίλος: καμία έκπτωση', r.discounts.length === 0 && r.orders.length === 1 && !r.orders[0].discountCode);
+    const noDep = await ask({});
+    ok('χωρίς έλεγχο φίλου: καμία έκπτωση', noDep.discounts.length === 0 && !noDep.orders[0].discountCode);
+  }
+  {
+    const r = await ask({}, { friend: true, merchant: fakeMerchant(undefined, { code: null, error: 'forbidden' }) });
+    ok('η έκπτωση δεν φτιάχτηκε: 502 και κανένα ταμείο χωρίς αυτήν', r.status === 502 && r.orders.length === 0
+      && r.reports.length === 1 && !r.reports[0].what.includes('forbidden'));
+  }
+  {
+    const probe = await ask({ probe: true }, { friend: true });
+    ok('probe: καμία έκπτωση δεν φτιάχνεται', probe.discounts.length === 0);
   }
 }
 
