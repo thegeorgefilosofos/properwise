@@ -37,7 +37,7 @@ import OrgTeam from './OrgTeam';
 import { exportAllData, FILES_NOT_IN_EXPORT } from '@/lib/dataExport';
 import * as accountantLink from '@/lib/data/accountantLink';
 import { confirmDialog } from '@/components/confirmBus';
-import { PLANS, normalizePlan, type PlanId } from '@/lib/billing/plans';
+import { PLANS, normalizePlan, type PlanId, type BillingCycle } from '@/lib/billing/plans';
 import { hasVerifiedFactor } from '@/lib/auth/mfa';
 
 import { PLAN_COLUMNS, planFieldsFromRow, type PlanProfileRow } from '@/lib/billing/planRefresh';
@@ -613,6 +613,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   // Η πηγή της δοκιμής (`app_metadata.trial`): η έρευνα ιδιοκτητών δίνει μεγαλύτερη.
   const [trialSource, setTrialSource] = useState<unknown>(null);
   const [plan, setPlan] = useState('free');
+  // Ο κύκλος της ζωντανής συνδρομής: τα «Πακέτα» ανοίγουν σε αυτόν (planRefresh.ts).
+  const [paidCycle, setPaidCycle] = useState<BillingCycle | null>(null);
   const [partner, setPartner] = useState(false);
   const [compPlan, setCompPlan] = useState<string | null>(null);
   const [compUntil, setCompUntil] = useState<string | null>(null);
@@ -671,6 +673,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
         const f = planFieldsFromRow(data);
         setPlan(f.plan); setCompPlan(f.compPlan); setCompUntil(f.compUntil); setTrialUsedAt(f.trialUsedAt);
         setHoldPlan(f.holdPlan); setHoldUntil(f.holdUntil); setBonusProps(f.bonusProperties); setBonusUntil(f.bonusUntil);
+        setPaidCycle(f.paidCycle);
       });
   }, [supabase, userId]);
   useEffect(() => { loadPlan(); }, [loadPlan, planVersion]);
@@ -1009,7 +1012,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           έπειτα τα στοιχεία τιμολόγησης και η χρέωση (νηφάλια). Μία αποκάλυψη. */}
       {showManage && (
         <div ref={manageRef} style={{ scrollMarginTop: 16 }}>
-          <PlanComparison profileType={chosenType} currentPlan={effPlan} paidPlan={normalizePlan(plan)} propertyCount={propertyCount} onUpgrade={choosePlan} />
+          <PlanComparison profileType={chosenType} currentPlan={effPlan} paidPlan={normalizePlan(plan)} paidCycle={paidCycle} propertyCount={propertyCount} onUpgrade={choosePlan} />
           <div ref={billingRef} style={{ scrollMarginTop: 16 }}><Billing userId={userId} wantPlan={wantPlan} wantCycle={wantCycle} onPlanChanged={planChanged} refreshKey={planVersion} propertyCount={propertyCount} /></div>
         </div>
       )}

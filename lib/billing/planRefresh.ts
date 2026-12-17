@@ -18,6 +18,7 @@
 
 import { isEntitled, isMorStatus } from './subscription';
 import { livePlan } from './entitlements';
+import type { BillingCycle } from './plans';
 
 /** Η παράμετρος που βάζει η διαδρομή του ταμείου στη διεύθυνση επιστροφής. */
 export const CHECKOUT_PARAM = 'checkout';
@@ -58,7 +59,7 @@ export interface PlanRow {
 
 /** Οι στήλες του `billing_profiles` που κρίνουν το πακέτο. */
 export const PLAN_COLUMNS =
-  'plan, comp_plan, comp_until, trial_used_at, hold_plan, hold_until, bonus_properties, bonus_properties_until, subscription_status, mor_ends_at, mor_past_due_at';
+  'plan, comp_plan, comp_until, trial_used_at, hold_plan, hold_until, bonus_properties, bonus_properties_until, subscription_status, mor_ends_at, mor_past_due_at, billing_cycle';
 
 export interface PlanProfileRow extends PlanRow {
   comp_plan?: string | null;
@@ -68,6 +69,8 @@ export interface PlanProfileRow extends PlanRow {
   hold_until?: string | null;
   bonus_properties?: number | null;
   bonus_properties_until?: string | null;
+  /** Ο κύκλος της συνδρομής, όπως τον γράφει ο webhook. */
+  billing_cycle?: string | null;
 }
 
 /** Τα πεδία του πακέτου όπως τα κρατά η οθόνη (EntitlementInput, χωρίς τα δικά της). */
@@ -80,6 +83,12 @@ export interface PlanFields {
   holdUntil: string | null;
   bonusProperties: number | null;
   bonusUntil: string | null;
+  /**
+   * Ο κύκλος που ΠΛΗΡΩΝΕΙ, μόνο με ζωντανή συνδρομή· αλλιώς `null`. Τα «Πακέτα»
+   * ανοίγουν σε αυτόν: ο μηνιαίος συνδρομητής έβλεπε τον μήνα της ετήσιας ως
+   * τιμή του πακέτου του (17/12/2026).
+   */
+  paidCycle: BillingCycle | null;
 }
 
 /**
@@ -106,7 +115,15 @@ export function planFieldsFromRow(row: PlanProfileRow | null | undefined, now: n
     holdUntil: row?.hold_until || null,
     bonusProperties: typeof row?.bonus_properties === 'number' ? row.bonus_properties : null,
     bonusUntil: row?.bonus_properties_until || null,
+    paidCycle: paidCycleOf(row, now),
   };
+}
+
+/** Ο κύκλος της ζωντανής συνδρομής, ή `null` χωρίς συνδρομή ή με άγνωστη τιμή. */
+function paidCycleOf(row: PlanProfileRow | null | undefined, now: number): BillingCycle | null {
+  if (!subscriptionArrived(row, now)) return null;
+  const c = (row?.billing_cycle || '').trim();
+  return c === 'monthly' || c === 'annual' ? c : null;
 }
 
 /**
