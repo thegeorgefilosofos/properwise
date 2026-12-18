@@ -49,7 +49,7 @@ const T = {
   close: 27.6, c10: [27.8, 32.6], tapRow: 29.2, scroll: 29.9,
   exit: 32.6, c13: [32.9, 37.0], tsub: 33.5, chips: [34.0, 34.5, 35.0, 35.5],
   back: 37.0, c14: [37.2, 40.4],
-  end: 40.4, endStep: 0.32, dur: 44.7,
+  end: 40.4, endStep: 0.32, dur: 47.0,
 };
 window.FILM_DUR = T.dur;
 
