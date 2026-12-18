@@ -5,8 +5,8 @@
 // Ζώνη: ό,τι διαβάζεται μένει από y 270 ως 1540 (πάνω η μπάρα του story, κάτω η απάντηση και τα αυτοκόλλητα).
 (() => {
 const F = window.FILM, C = F.COPY, B = F.boxes, ST = C.stories;
-const FMT = new URLSearchParams(location.search).get('f') === '45' ? '45' : '916';
-const W = 1080, H = FMT === '45' ? 1350 : 1920, px = Math.round;
+const QF = new URLSearchParams(location.search).get('f'), FMT = QF === '45' || QF === '169' ? QF : '916';
+const WIDE = FMT === '169', W = WIDE ? 1920 : 1080, H = FMT === '45' ? 1350 : WIDE ? 1080 : 1920, px = Math.round;
 const stage = document.getElementById('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
 const add = (parent, tag, cls, style, text) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, style || {}); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
 const ICON = {
@@ -130,10 +130,22 @@ window.__ready = async () => {
   stack([t3, sub3, tc, lg3, end3, es3], 905 - h3 / 2, [32, 56, 110, 36, 18]);
   // 4: σελίδα → ετικέτα → ερώτηση → υπότιτλος → σήμα, στο κέντρο του κάδρου.
   centre(cnote);
-  const cn = cnote.offsetHeight, h4 = pgH + 28 + cn + 72 + t4.offsetHeight + 32 + sub4.offsetHeight + 96 + lg4.offsetHeight;
-  const y4 = px(H / 2 - h4 / 2);
-  cpg.style.top = y4 + 'px'; cnote.style.top = (y4 + pgH + 28) + 'px';
-  stack([t4, sub4, lg4], y4 + pgH + 28 + cn + 72, [32, 96]);
+  const cn = cnote.offsetHeight;
+  if (WIDE) {
+    // 16:9: η σελίδα αριστερά, ο τίτλος δεξιά στοιχισμένος αριστερά, όπως οι δύο στήλες της ταινίας.
+    const CX = 470, X = 840, TW = 800;
+    cpg.style.left = px(CX - pgW / 2) + 'px'; cpg.style.top = px(H / 2 - (pgH + 28 + cn) / 2) + 'px';
+    cnote.style.top = (cpg.offsetTop + pgH + 28) + 'px'; cnote.style.left = px(CX - cnote.offsetWidth / 2) + 'px';
+    for (const e of [t4, sub4]) Object.assign(e.style, { left: X + 'px', width: TW + 'px', textAlign: 'left' });
+    lg4.style.left = X + 'px';
+    const h = t4.offsetHeight + 32 + sub4.offsetHeight + 72 + lg4.offsetHeight;
+    stack([t4, sub4, lg4], H / 2 - h / 2, [32, 72]);
+  } else {
+    const h4 = pgH + 28 + cn + 72 + t4.offsetHeight + 32 + sub4.offsetHeight + 96 + lg4.offsetHeight;
+    const y4 = px(H / 2 - h4 / 2);
+    cpg.style.top = y4 + 'px'; cnote.style.top = (y4 + pgH + 28) + 'px';
+    stack([t4, sub4, lg4], y4 + pgH + 28 + cn + 72, [32, 96]);
+  }
 };
 window.render = async (n) => { for (const k of [1, 2, 3, 4]) views[k].style.display = k === Math.round(n) ? 'block' : 'none'; return String(n); };
 window.qaLayout = () => [1, 2, 3].map((n) => [...views[n].querySelectorAll('.cap, .tsub, .panel, .note, .endt, .ends, .demo')].map((e) => { const r = e.getBoundingClientRect(); return [n, e.className, Math.round(r.top), Math.round(r.bottom)]; }));

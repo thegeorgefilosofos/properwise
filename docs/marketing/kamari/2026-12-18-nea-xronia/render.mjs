@@ -29,7 +29,7 @@ if (mode === 'mux') {
   process.exit(r.status);
 }
 
-const W = 1080, H = fmt === '45' ? 1350 : 1920;
+const W = fmt === '169' ? 1920 : 1080, H = fmt === '45' ? 1350 : fmt === '169' ? 1080 : 1920;
 const TYPES = { '.svg': 'image/svg+xml', '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.js': 'text/javascript', '.json': 'application/json' };
 const server = createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
