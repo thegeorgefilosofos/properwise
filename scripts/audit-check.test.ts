@@ -97,7 +97,10 @@ eq('κακογραμμένη λίστα κοκκινίζει και στην α�
 // που το PR δεν άγγιξε. Τη λήξη την κρίνει ο ημερήσιος έλεγχος.
 eq('το scripts/audit-allowlist.json είναι καλογραμμένο', schemaProblems(real), []);
 ok('όλες οι εξαιρέσεις είναι μόνο ανάπτυξης', real.advisories.every((e: { scope: string }) => e.scope === 'dev'));
-eq('η εξαίρεση του braces καλύπτει τη σημερινή αναφορά', kinds(decide({ full, prod: clean, allowlist: real, today: '2026-10-07' })), []);
+// Η λίστα δεμένη με μια παλιά αναφορά (braces, 07/10/2026) θα έσπαγε μόλις
+// φύγει η αδυναμία. Ελέγχουμε το σχήμα: σε καθαρή αναφορά, κάθε εγγραφή της
+// λίστας βγαίνει «stale» και τίποτε άλλο. Αδεια λίστα: κανένα πρόβλημα.
+eq('σε καθαρή αναφορά η λίστα του αποθετηρίου δίνει μόνο «stale», μία ανά εγγραφή', kinds(decide({ full: clean, prod: clean, allowlist: real, today: '2026-10-07' })), real.advisories.map(() => 'stale'));
 
 console.log(`\naudit-check: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
