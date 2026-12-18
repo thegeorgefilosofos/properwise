@@ -36,6 +36,12 @@
       endTitle: 'Καλές γιορτές.',
       endSub: 'Σε σένα και στην οικογένειά σου.',
       cta: 'properwise.gr',
+      // Τα τρία stories που συνοδεύουν το reel (stories.html): ίδια κείμενα με την ταινία, μία ιδέα το καθένα.
+      stories: {
+        s1: { title: 'Όλα έτοιμα. Εκτός από *ένα*.', foot: 'Η ιστορία της Ελένης, στο νέο μας reel.' },
+        s2: { title: 'Τι ανακοινώθηκε και τι *όχι ακόμη*.', sub: 'Κάθε απάντηση της Νόας με την πηγή της.' },
+        s3: { title: 'Όχι ακόμη ένα *εργαλείο AI*.' },
+      },
     };
   };
   if (typeof module !== 'undefined') module.exports = COPY; else root.COPY = COPY;
