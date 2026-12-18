@@ -1,0 +1,58 @@
+/* «Νέα χρονιά, σε τάξη». Χρώματα μόνο από τα tokens του app/globals.css (φωτεινό θέμα), Inter. */
+*, *::before, *::after { transition: none !important; animation: none !important; box-sizing: border-box; }
+html, body { margin: 0; overflow: hidden; background: var(--bg-surface); }
+#stage { position: absolute; left: 0; top: 0; overflow: hidden; font-family: 'Inter', sans-serif; color: var(--text-primary);
+  -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; background: var(--bg-surface); }
+.abs { position: absolute; display: block; }
+.light { border-radius: 50%; background: var(--accent); }
+
+/* Υπότιτλος λέξη προς λέξη, με μία φράση τονισμένη. */
+.cap { text-align: center; font-weight: 760; letter-spacing: -0.03em; line-height: 1.16; text-wrap: balance; }
+.cap .w { display: inline-block; white-space: pre; }
+.cap .hl { color: var(--accent); background: var(--accent-soft); border-radius: 0.22em; padding: 0 0.12em; margin: 0 -0.02em;
+  box-shadow: inset 0 0 0 0.06em var(--accent-border); }
+
+/* Το ένα σχήμα: σελίδα ημερολογίου, λίστα, γραμμή, πάλι σελίδα. */
+.card { background: var(--bg-surface); overflow: hidden;
+  box-shadow: 0 0 0 1.5px var(--border-default), 0 2px 4px color-mix(in srgb, var(--shadow-ink) 6%, transparent),
+    0 30px 60px -24px color-mix(in srgb, var(--shadow-ink) 26%, transparent); }
+.layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.pg-head { position: absolute; left: 0; top: 0; width: 100%; background: var(--accent); color: var(--bg-surface); text-align: center;
+  font-weight: 760; letter-spacing: 0.08em; line-height: 1; }
+.pg-day { position: absolute; left: 0; width: 100%; text-align: center; font-weight: 820; letter-spacing: -0.05em; line-height: 1; color: var(--text-primary); }
+.pg-year { position: absolute; left: 0; width: 100%; text-align: center; font-weight: 600; color: var(--text-tertiary); letter-spacing: 0.02em; line-height: 1; }
+.note { white-space: nowrap; border-radius: 999px; background: var(--accent); color: var(--bg-surface); font-weight: 720; letter-spacing: -0.015em; line-height: 1; }
+.lt { font-weight: 650; color: var(--text-tertiary); letter-spacing: -0.005em; line-height: 1; }
+.li { display: flex; align-items: center; font-weight: 640; letter-spacing: -0.02em; line-height: 1.15; color: var(--text-primary); white-space: nowrap; }
+.li .box { flex: none; border-radius: 0.24em; border: 0.08em solid var(--border-default); background: var(--bg-surface); }
+.li.on { color: var(--accent); }
+.li.on .box { border-color: var(--accent); }
+.q { white-space: nowrap; border-radius: 999px; background: var(--bg-surface); color: var(--text-secondary); font-weight: 620; letter-spacing: -0.015em; line-height: 1;
+  box-shadow: 0 0 0 1.5px var(--border-default), 0 14px 28px -18px color-mix(in srgb, var(--shadow-ink) 30%, transparent); }
+
+/* Το κινητό (όπως η v4 του myDATA). */
+.phone { left: 0; top: 0; background: linear-gradient(150deg, color-mix(in srgb, var(--text-primary) 78%, var(--text-tertiary)) 0%, var(--text-primary) 38%, var(--text-primary) 72%, color-mix(in srgb, var(--text-primary) 86%, var(--text-tertiary)) 100%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bg-surface) 16%, transparent), inset 0 0 0 6px color-mix(in srgb, var(--text-primary) 70%, var(--text-secondary)),
+    0 2px 4px color-mix(in srgb, var(--shadow-ink) 10%, transparent), 0 26px 50px -14px color-mix(in srgb, var(--shadow-ink) 24%, transparent),
+    0 70px 130px -40px color-mix(in srgb, var(--shadow-ink) 30%, transparent); }
+.screen { overflow: hidden; background: var(--bg-base); }
+.shot { left: 0; top: 0; max-width: none; transform-origin: 0 0; }
+.touch { left: 0; top: 0; border-radius: 50%; background: transparent; border: 2px solid var(--accent); }
+.ripple { left: 0; top: 0; border-radius: 50%; border: 1.5px solid var(--accent); }
+.ring { left: 0; top: 0; border: 3px solid var(--accent); background: transparent; }
+.demo { text-align: center; color: var(--text-tertiary); font-weight: 560; letter-spacing: 0; line-height: 1; }
+
+/* Εμπιστοσύνη. */
+.tsub { text-align: center; font-weight: 600; color: var(--text-secondary); letter-spacing: -0.02em; line-height: 1.2; }
+.chip { display: flex; align-items: center; white-space: nowrap; border-radius: 999px; background: var(--bg-surface); color: var(--text-primary);
+  font-weight: 650; letter-spacing: -0.02em; line-height: 1; box-shadow: 0 0 0 1.5px var(--border-default), 0 14px 28px -18px color-mix(in srgb, var(--shadow-ink) 30%, transparent); }
+.chip svg { flex: none; display: block; stroke: var(--positive); fill: none; }
+
+/* Κλείσιμο. */
+.endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.02; text-align: center; color: var(--accent); }
+.ends { font-weight: 650; letter-spacing: -0.022em; line-height: 1.15; text-align: center; color: var(--text-primary); }
+.cta { white-space: nowrap; border-radius: 999px; background: var(--text-primary); color: var(--bg-surface); font-weight: 720; letter-spacing: -0.02em; line-height: 1; }
+.li .box { display: flex; align-items: center; justify-content: center; }
+.li .box svg { width: 72%; height: 72%; fill: none; stroke: var(--bg-surface); }
+.li.done .box { background: var(--positive); border-color: var(--positive); }
+.li.done .tx { color: var(--text-secondary); }

@@ -1,0 +1,285 @@
+// «Πριν από τη γιορτή» (18/12/2026). Η μηχανή της ταινίας, κατά τους κανόνες του kinisi:
+//   · ένα σχήμα (η «κάρτα») γίνεται σελίδα ημερολογίου → λίστα της γιορτής → μία γραμμή → ξανά η σελίδα της γιορτής·
+//   · κάθε αλλαγή περιεχομένου μέσα σε βύθιση 8 καρέ (4 κάτω, 4 πάνω), ποτέ δύο κείμενα μαζί·
+//   · ελατήρια κλειστής μορφής, χωρίς αναπήδηση· ακέραια px όταν φαίνεται κείμενο·
+//   · οι οθόνες του κινητού είναι λήψεις της εφαρμογής (capture.mjs), η κάμερα δεν κινείται ποτέ πάνω από κείμενο.
+// Ολα τα στυλ από το t μέσα στη window.render(t): καμία μετάβαση CSS, κανένας χρονομετρητής, κανένα Math.random/Date.now.
+(() => {
+const FILM = window.FILM, C = FILM.COPY, B = FILM.boxes;
+const Q = new URLSearchParams(location.search);
+const fmt = Q.get('f') === '45' ? '45' : '916';
+const W = 1080, H = fmt === '45' ? 1350 : 1920, FPS = 30, HALF = 4 / FPS;
+const px = Math.round, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ramp = (t, a, d) => clamp((t - a) / d, 0, 1);
+const ease = (u) => u * u * u * (u * (u * 6 - 15) + 10);
+const win = (t, a, b, d = HALF) => ease(ramp(t, a, d)) * (1 - ease(ramp(t, b - d, d)));
+const dipf = (t, T) => { const d = Math.abs(t - T); return d >= HALF ? 1 : d / HALF; };
+function stepR(tau, { w, z }) {
+  if (tau <= 0) return 0;
+  if (z >= 1) { const x = w * tau; return 1 - Math.exp(-x) * (1 + x); }
+  const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * tau) * (Math.cos(wd * tau) + (z * w / wd) * Math.sin(wd * tau));
+}
+class Track {
+  constructor(v0) { this.v0 = v0; this.cur = v0; this.ev = []; }
+  to(t, v, sp) { if (v !== this.cur) { this.ev.push([t, v - this.cur, sp]); this.cur = v; } return this; }
+  at(t) { let v = this.v0; for (const [ti, d, sp] of this.ev) v += d * stepR(t - ti, sp); return v; }
+}
+const SHAPE = { w: 24, z: 0.86 }, SOFT = { w: 7, z: 1 };
+const add = (parent, tag, cls, style, text) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, style || {}); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
+
+// ── Ο χρόνος (″). Μία ιδέα ανά χτύπο· οι υπότιτλοι δεν επικαλύπτονται ποτέ. ──
+const T = {
+  c1: [0.3, 2.6], d25: 2.9, c2: [2.6, 5.4],
+  list: 5.4, li: [5.75, 6.1, 6.45, 6.8], chk: [7.0, 7.45, 7.9], c3: [5.6, 8.4], hl4: 8.7, c3b: [8.4, 10.4],
+  strip: 10.4, qs: [10.8, 11.3, 11.8, 12.3], c4: [10.6, 14.6], c5: [14.6, 17.2],
+  rev: 17.2, c6: [17.45, 19.2],
+  rise: 19.2, c7: [19.5, 22.4], noaOpen: 19.9, send: 21.6, c8: [22.4, 25.2], c9: [25.2, 27.6],
+  prog: 27.6, c10: [27.7, 30.4],
+  exit: 30.4, c13: [30.7, 34.8], tsub: 31.3, chips: [31.8, 32.3, 32.8, 33.3],
+  back: 34.8, c14: [35.0, 38.2],
+  end: 38.2, endStep: 0.32, dur: 42.5,
+};
+window.FILM_DUR = T.dur;
+
+// ── Το πλέγμα των δύο κάδρων ──
+const L = fmt === '916'
+  ? { s: 1, cy: 760, stripCy: 520, qY: 690, qStep: 122, q: 42, capTop: 1280, capStory: 72, revCy: 720, revCap: 940, revLogo: 560,
+      base: 490, capPhone: 60, demoY: 512, demo: 22, phoneY: 556, scrW: 586, BEZ: 14,
+      trTop: 560, trT: 84, trSub: 42, chipY: 860, chipStep: 128, chip: 44, endLogoW: 520, endMid: 900, endT: 112, endS: 50, cta: 46 }
+  : { s: 0.8, cy: 500, stripCy: 300, qY: 420, qStep: 98, q: 36, capTop: 960, capStory: 58, revCy: 470, revCap: 660, revLogo: 480,
+      base: 236, capPhone: 46, demoY: 254, demo: 18, phoneY: 300, scrW: 436, BEZ: 12,
+      trTop: 250, trT: 68, trSub: 36, chipY: 520, chipStep: 108, chip: 38, endLogoW: 460, endMid: 640, endT: 96, endS: 44, cta: 42 };
+const S = (v) => px(v * L.s);
+const scrH = px(L.scrW * FILM.vh / FILM.vw), PW = L.scrW + 2 * L.BEZ, PH = scrH + 2 * L.BEZ, PX = (W - PW) / 2;
+if (PX !== Math.floor(PX)) throw new Error('το πλάτος του κινητού πρέπει να είναι ζυγό');
+
+const stage = document.getElementById('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
+add(stage, 'div', '', { position: 'absolute', inset: '0', background: 'linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-surface) 46%, var(--bg-base) 100%)' });
+
+// Φωτάκια γιορτής: σταθερές θέσεις από γεννήτρια με σπόρο, αργός παλμός. Οχι κείμενο, οπότε κινούνται ελεύθερα.
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const lights = Array.from({ length: 18 }, (_, i) => {
+  const side = i % 2 ? 1 : -1, x = side < 0 ? 40 + rnd() * 200 : W - 240 + rnd() * 200, y = 120 + rnd() * (H - 240);
+  const d = 8 + rnd() * 10;
+  return { el: add(stage, 'div', 'abs light', { width: px(d) + 'px', height: px(d) + 'px', left: px(x) + 'px', top: px(y) + 'px' }), a: 0.12 + rnd() * 0.22, ph: rnd() * 6.283, per: 2.6 + rnd() * 2 };
+});
+
+// ── Υπότιτλοι ──
+function caption(key, mode) {
+  const size = mode === 'phone' ? L.capPhone : mode === 'trust' ? L.trT : L.capStory;
+  const el = add(stage, 'div', 'abs cap', { left: '72px', width: (W - 144) + 'px', fontSize: size + 'px' });
+  const words = [];
+  for (const part of C.caps[key].split(/(\*[^*]+\*)/).filter(Boolean)) {
+    if (part.startsWith('*')) { const s = add(el, 'span', 'w hl', null, part.slice(1, -1)); words.push(s); }
+    else for (const w of part.split(/(\s+)/).filter(Boolean)) { if (/^\s+$/.test(w)) el.appendChild(document.createTextNode(' ')); else words.push(add(el, 'span', 'w', null, w)); }
+  }
+  return { key, mode, el, words, a: T[key][0], b: T[key][1] };
+}
+const caps = [
+  caption('c1', 'story'), caption('c2', 'story'), caption('c3', 'story'), caption('c3b', 'story'), caption('c4', 'story'), caption('c5', 'story'),
+  caption('c6', 'rev'), caption('c7', 'phone'), caption('c8', 'phone'), caption('c9', 'phone'), caption('c10', 'phone'),
+  caption('c13', 'trust'), caption('c14', 'story'),
+];
+
+// ── Η κάρτα ──
+const G = {
+  date: { w: S(520), h: S(600), r: S(52), cy: L.cy },
+  list: { w: S(940), h: S(610), r: S(36), cy: L.cy },
+  strip: { w: S(940), h: S(140), r: S(36), cy: L.stripCy },
+};
+const cw = new Track(G.date.w), ch = new Track(G.date.h), cr = new Track(G.date.r), ccy = new Track(G.date.cy);
+const go = (t, g) => { cw.to(t, g.w, SHAPE); ch.to(t, g.h, SHAPE); cr.to(t, g.r, SHAPE); ccy.to(t, g.cy, SHAPE); };
+go(T.list, G.list); go(T.strip, G.strip); go(T.rev + 0.4, G.date); // η επιστροφή στη σελίδα γίνεται κρυφά
+const card = add(stage, 'div', 'abs card');
+function datePage(parent) {
+  const l = add(parent, 'div', 'layer');
+  const head = add(l, 'div', 'pg-head', { height: S(136) + 'px', lineHeight: S(136) + 'px', fontSize: S(42) + 'px' });
+  const day = add(l, 'div', 'pg-day', { top: S(196) + 'px', fontSize: S(300) + 'px' });
+  const year = add(l, 'div', 'pg-year', { top: S(510) + 'px', fontSize: S(38) + 'px' });
+  return { l, set: (p) => { head.textContent = p.month; day.textContent = p.day; year.textContent = p.year; } };
+}
+const pg = datePage(card);
+// Η σελίδα του ημερολογίου: σήμερα → Χριστούγεννα · στο τέλος ξανά τα Χριστούγεννα.
+const PAGES = [[0, C.today], [T.d25, C.xmas], [T.back, C.xmas]];
+const FLIPS = [T.d25];
+const listL = add(card, 'div', 'layer');
+add(listL, 'div', 'abs lt', { left: S(60) + 'px', top: S(60) + 'px', fontSize: S(32) + 'px' }, C.listTitle);
+const items = C.list.map((s, i) => {
+  const r = add(listL, 'div', 'abs li', { left: S(60) + 'px', top: S(148 + i * 110) + 'px', fontSize: S(38) + 'px', gap: S(22) + 'px' });
+  const b = add(r, 'span', 'box', { width: S(40) + 'px', height: S(40) + 'px' }); add(r, 'span', 'tx', null, s);
+  b.innerHTML = '<svg viewBox="0 0 24 24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
+  return { r, chk: b.firstChild };
+});
+const stripL = add(card, 'div', 'layer');
+const strip = add(stripL, 'div', 'abs li on', { left: S(60) + 'px', top: S(48) + 'px', fontSize: S(38) + 'px', gap: S(22) + 'px' });
+add(strip, 'span', 'box', { width: S(40) + 'px', height: S(40) + 'px' }); add(strip, 'span', '', null, C.list[3]);
+const qs = C.questions.map((s) => add(stage, 'div', 'abs q', { fontSize: L.q + 'px', padding: `${px(L.q * 0.6)}px ${px(L.q * 0.95)}px` }, s));
+const note = add(stage, 'div', 'abs note', { fontSize: S(40) + 'px', padding: `${S(20)}px ${S(34)}px` });
+const revLogo = add(stage, 'img', 'abs', { width: L.revLogo + 'px', left: px((W - L.revLogo) / 2) + 'px' }); revLogo.src = '/brand/properwise-logotypo-skouro.svg';
+
+// ── Το κινητό ──
+const demo = add(stage, 'div', 'abs demo', { left: '0', width: W + 'px', top: L.demoY + 'px', fontSize: L.demo + 'px' }, C.demo);
+const phone = add(stage, 'div', 'abs phone', { left: PX + 'px', top: '0px', width: PW + 'px', height: PH + 'px', borderRadius: px(PW * 0.13) + 'px' });
+const screen = add(phone, 'div', 'abs screen', { left: L.BEZ + 'px', top: L.BEZ + 'px', width: L.scrW + 'px', height: scrH + 'px', borderRadius: px(PW * 0.13 - L.BEZ) + 'px' });
+const img = add(screen, 'img', 'abs shot', { width: L.scrW + 'px' });
+const ring = add(stage, 'div', 'abs ring');
+const touch = add(stage, 'div', 'abs touch', { width: '52px', height: '52px' });
+const ripple = add(stage, 'div', 'abs ripple', { width: '52px', height: '52px' });
+const K = L.scrW / FILM.vw;
+const toStage = (phoneY, ax, ay) => [PX + L.BEZ + ax * K, phoneY + L.BEZ + ay * K];
+const SHOTS = [
+  [0, 'file:' + B.seq.nOpen[0]], [T.noaOpen, 'seq:nOpen'], [T.send, 'seq:nAns'], [T.prog, 'still:p0', 'fade'],
+];
+const TAPS = [[T.send, 'nSend']];
+// Δαχτυλίδι γύρω από ό,τι λέει ο υπότιτλος: [από, ως, κουτί, ολόκληρη γραμμή]
+const RINGS = [[T.c9[0] + 0.3, T.prog, 'nChip', false], [T.prog + 0.5, T.exit, 'pLabel', false]];
+
+// ── Εμπιστοσύνη ──
+const tsub = add(stage, 'div', 'abs tsub', { left: '72px', width: (W - 144) + 'px', fontSize: L.trSub + 'px' }, C.trustSub);
+const chips = C.trust.map((s) => {
+  const e = add(stage, 'div', 'abs chip', { fontSize: L.chip + 'px', padding: `${px(L.chip * 0.56)}px ${px(L.chip * 0.9)}px ${px(L.chip * 0.56)}px ${px(L.chip * 0.7)}px`, gap: px(L.chip * 0.45) + 'px' });
+  e.innerHTML = `<svg width="${px(L.chip * 0.9)}" height="${px(L.chip * 0.9)}" viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>`;
+  add(e, 'span', '', null, s); return e;
+});
+
+// ── Κλείσιμο ──
+const endLogo = add(stage, 'img', 'abs', { width: L.endLogoW + 'px', left: px((W - L.endLogoW) / 2) + 'px' }); endLogo.src = '/brand/properwise-logotypo-skouro.svg';
+const endT = add(stage, 'div', 'abs endt', { left: '64px', width: (W - 128) + 'px', fontSize: L.endT + 'px' }, C.endTitle);
+const endS = add(stage, 'div', 'abs ends', { left: '64px', width: (W - 128) + 'px', fontSize: L.endS + 'px' }, C.endSub);
+const cta = add(stage, 'div', 'abs cta', { fontSize: L.cta + 'px', padding: `${px(L.cta * 0.5)}px ${px(L.cta * 0.9)}px` }, C.cta);
+
+let loaded = '';
+const setImg = async (name) => { const src = 'work/shots/' + name + '.png'; if (loaded !== src) { loaded = src; img.src = src; await img.decode(); } };
+const frameAt = (t) => {
+  let i = 0; for (let k = 0; k < SHOTS.length; k++) if (SHOTS[k][0] <= t + 1e-9) i = k;
+  const [t0, src] = SHOTS[i];
+  let name;
+  if (src.startsWith('seq:')) { const fr = B.seq[src.slice(4)]; name = fr[clamp(Math.floor((t - t0) * FPS + 1e-6), 0, fr.length - 1)]; }
+  else if (src.startsWith('file:')) name = src.slice(5);
+  else name = B.still[src.slice(6)];
+  // Βύθιση της οθόνης γύρω από κάθε «fade»: η παλιά λήψη ως το T, η νέα από το T.
+  let f = 1; for (const [tf, , kind] of SHOTS) if (kind === 'fade') f = Math.min(f, dipf(t, tf));
+  if (i + 1 < SHOTS.length && SHOTS[i + 1][2] === 'fade' && t > SHOTS[i + 1][0] - HALF) f = Math.min(f, dipf(t, SHOTS[i + 1][0]));
+  return { name, f };
+};
+
+window.__ready = async () => {
+  await document.fonts.ready; await Promise.all([revLogo.decode(), endLogo.decode()]);
+  for (const c of caps) {
+    if (c.mode === 'phone') c.el.style.top = (L.base - c.el.offsetHeight) + 'px';
+    else if (c.mode === 'rev') c.el.style.top = L.revCap + 'px';
+    else if (c.mode === 'trust') c.el.style.top = L.trTop + 'px';
+    else c.el.style.top = L.capTop + 'px';
+  }
+  const t13 = caps.find((c) => c.key === 'c13');
+  tsub.style.top = (L.trTop + t13.el.offsetHeight + px(L.trSub * 0.6)) + 'px';
+  chips.forEach((e, i) => { e.style.left = px((W - e.offsetWidth) / 2) + 'px'; e.style.top = (L.chipY + i * L.chipStep) + 'px'; });
+  qs.forEach((e, i) => { e.style.left = px((W - e.offsetWidth) / 2) + 'px'; e.style.top = (L.qY + i * L.qStep) + 'px'; });
+  revLogo.style.top = px(L.revCy - revLogo.offsetHeight / 2) + 'px';
+  const gap = px(L.endS * 0.8), lh = px(L.endLogoW * endLogo.naturalHeight / endLogo.naturalWidth);
+  const tot = lh + gap * 1.4 + endT.offsetHeight + px(gap * 0.5) + endS.offsetHeight + px(gap * 1.6) + cta.offsetHeight;
+  let y = px(L.endMid - tot / 2);
+  endLogo.style.top = y + 'px'; y += px(lh + gap * 1.4); endT.style.top = y + 'px'; y += endT.offsetHeight + px(gap * 0.5);
+  endS.style.top = y + 'px'; y += endS.offsetHeight + px(gap * 1.6); cta.style.top = y + 'px';
+  cta.style.left = px((W - cta.offsetWidth) / 2) + 'px';
+};
+
+window.render = async (t) => {
+  const sig = [];
+  const o = (el, v) => { v = clamp(v, 0, 1); el.style.opacity = v.toFixed(3); el.style.visibility = v <= 0.001 ? 'hidden' : 'visible'; sig.push(v.toFixed(3)); };
+  const tr = (el, x, y, s = 1) => { const v = `translate(${px(x)}px, ${px(y)}px)` + (s !== 1 ? ` scale(${s.toFixed(4)})` : ''); el.style.transform = v; sig.push(v); };
+
+  // Φωτάκια: στην ιστορία και στο κλείσιμο.
+  const lv = (1 - ease(ramp(t, T.rise - 0.4, 0.6))) + ease(ramp(t, T.back, 0.8));
+  for (const l of lights) o(l.el, lv * l.a * (0.55 + 0.45 * Math.sin(6.2832 * t / l.per + l.ph)));
+
+  // Υπότιτλοι, λέξη προς λέξη.
+  for (const c of caps) {
+    const out = 1 - ease(ramp(t, c.b - HALF, HALF));
+    const vis = t >= c.a - 0.01 && t < c.b + 0.01;
+    o(c.el, vis ? out : 0);
+    if (!vis) continue;
+    c.words.forEach((w, i) => { const u = ease(ramp(t, c.a + i * 0.075, 0.24)); w.style.opacity = u.toFixed(3); w.style.transform = `translateY(${px((1 - u) * 12)}px)`; sig.push(u.toFixed(3)); });
+  }
+
+  // Η κάρτα: γεωμετρία από ελατήρια, περιεχόμενο σε βυθίσεις.
+  const w = cw.at(t), h = ch.at(t), r = cr.at(t), cy = ccy.at(t);
+  const bump = 1 - 0.035 * FLIPS.reduce((a, tf) => a + Math.exp(-(((t - tf - 0.06) / 0.12) ** 2)), 0);
+  const cardV = 1 - ease(ramp(t, T.rev, 0.3));
+  const backV = ease(ramp(t, T.back, 0.4)) * (1 - ease(ramp(t, T.end, 0.3)));
+  o(card, t < T.back ? cardV : backV);
+  Object.assign(card.style, { width: px(w) + 'px', height: px(h) + 'px', borderRadius: px(r) + 'px' });
+  tr(card, (W - w) / 2, cy - h / 2, bump); card.style.transformOrigin = '50% 50%';
+  sig.push(px(w), px(h), px(r));
+  const IN = 0.16; // το νέο περιεχόμενο περιμένει να καθίσει το σχήμα
+  o(listL, win(t, T.list + IN, T.strip));
+  o(stripL, win(t, T.strip + IN, T.rev));
+  let fi = 0; PAGES.forEach(([tp], k) => { if (t >= tp) fi = k; });
+  const P = PAGES[fi][1];
+  pg.set(P);
+  let pf = Math.max(win(t, -1, T.list), t >= T.back ? backV : 0);
+  for (const tf of FLIPS) pf *= dipf(t, tf);
+  o(pg.l, pf);
+  items.forEach((e, i) => {
+    o(e.r, ease(ramp(t, T.li[i], 0.3)));
+    const done = i < T.chk.length && t >= T.chk[i];
+    e.r.classList.toggle('done', done); sig.push(done ? 1 : 0);
+    if (i < T.chk.length) o(e.chk, ease(ramp(t, T.chk[i], 0.18)));
+  });
+  items[3].r.classList.toggle('on', t >= T.hl4); sig.push(t >= T.hl4 ? 1 : 0);
+  // Η σημείωση κάτω από τη σελίδα: ο τίτλος της προθεσμίας, από τον κώδικα.
+  note.textContent = P.note || '';
+  note.style.left = px((W - note.offsetWidth) / 2) + 'px';
+  tr(note, 0, G.date.cy + G.date.h / 2 + S(40));
+  o(note, P.note ? pf * (t < T.list ? ease(ramp(t, T.d25 + 0.25, 0.3)) : 1) : 0); sig.push(fi);
+  qs.forEach((e, i) => o(e, ease(ramp(t, T.qs[i], 0.3)) * (1 - ease(ramp(t, T.rev - HALF, HALF)))));
+  o(revLogo, win(t, T.rev + 0.12, T.rise, 0.3));
+
+  // Το κινητό.
+  const up = stepR(t - T.rise, { w: 6, z: 1 }), down = ease(ramp(t, T.exit, 0.55));
+  const phoneY = L.phoneY + (H + 40 - L.phoneY) * (1 - up) + (H + 40 - L.phoneY) * down;
+  tr(phone, 0, phoneY);
+  o(phone, t < T.rise ? 0 : 1 - ease(ramp(t, T.exit + 0.3, 0.3)));
+  o(demo, win(t, T.rise + 0.5, T.exit, 0.3));
+  const fr = frameAt(t);
+  await setImg(fr.name); img.style.opacity = fr.f.toFixed(3); sig.push(fr.name, fr.f.toFixed(3));
+  // Δάχτυλο: ήσυχος δακτύλιος, φτάνει 0,7″ πριν, πατά, φεύγει.
+  let tv = 0, tx = 0, ty = 0, ts = 1, rv = 0, rs = 1;
+  for (const [tc, target, fx = 0.5, fy = 0.5] of TAPS) {
+    if (t < tc - 0.8 || t > tc + 0.8) continue;
+    const q = B[target]; const [sx, sy] = toStage(L.phoneY, q[0] + q[2] * fx, q[1] + q[3] * fy);
+    const u = stepR(t - (tc - 0.8), { w: 9, z: 1 }); tx = sx + 40 * (1 - u); ty = sy + 70 * (1 - u);
+    tv = ease(ramp(t, tc - 0.8, 0.3)) * (1 - ease(ramp(t, tc + 0.35, 0.3)));
+    ts = 1 - 0.14 * Math.exp(-(((t - tc) / 0.05) ** 2));
+    if (t >= tc) { const k = (t - tc) / 0.45; if (k < 1) { rv = (1 - k) * 0.7; rs = 1 + k * 0.9; } }
+  }
+  o(touch, tv); tr(touch, tx - 26, ty - 26, ts);
+  o(ripple, rv * tv); tr(ripple, tx - 26, ty - 26, rs);
+  let rgv = 0;
+  for (const [a, b, target, row] of RINGS) {
+    const v = win(t, a, b, 0.25); if (v <= 0) continue;
+    const q = B[target], pad = 6;
+    const x0 = row ? 8 : q[0] - pad, x1 = row ? FILM.vw - 8 : q[0] + q[2] + pad;
+    const [sx, sy] = toStage(L.phoneY, x0, q[1] - pad - (row ? 4 : 0));
+    const [ex, ey] = toStage(L.phoneY, x1, q[1] + q[3] + pad + (row ? 4 : 0));
+    Object.assign(ring.style, { width: px(ex - sx) + 'px', height: px(ey - sy) + 'px', borderRadius: px(row ? 14 : (ey - sy) / 2) + 'px' });
+    tr(ring, sx, sy); rgv = v; sig.push(target);
+  }
+  o(ring, rgv * (t < T.exit ? 1 : 0));
+
+  // Εμπιστοσύνη.
+  o(tsub, win(t, T.tsub, T.back, 0.3)); tr(tsub, 0, (1 - ease(ramp(t, T.tsub, 0.4))) * 12);
+  chips.forEach((e, i) => { o(e, win(t, T.chips[i], T.back, 0.3)); tr(e, 0, (1 - ease(ramp(t, T.chips[i], 0.45))) * 16); });
+
+  // Κλείσιμο.
+  const e0 = T.end + 0.15, st = T.endStep;
+  [endLogo, endT, endS, cta].forEach((e, i) => { o(e, ease(ramp(t, e0 + i * st, 0.45))); tr(e, 0, (1 - ease(ramp(t, e0 + i * st, 0.6))) * 14); });
+  return sig.join('|');
+};
+window.qaLayout = () => {
+  const r = (e) => { const q = e.getBoundingClientRect(); return { x: q.x, y: q.y, w: q.width, h: q.height }; };
+  const vis = (e) => e.style.visibility !== 'hidden' && +e.style.opacity > 0.5;
+  return { phone: vis(phone) ? r(phone) : null, caps: caps.filter((c) => vis(c.el)).map((c) => ({ key: c.key, ...r(c.el) })) };
+};
+})();
