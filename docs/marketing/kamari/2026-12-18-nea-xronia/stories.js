@@ -5,7 +5,8 @@
 // Ζώνη: ό,τι διαβάζεται μένει από y 270 ως 1540 (πάνω η μπάρα του story, κάτω η απάντηση και τα αυτοκόλλητα).
 (() => {
 const F = window.FILM, C = F.COPY, B = F.boxes, ST = C.stories;
-const W = 1080, H = 1920, px = Math.round;
+const FMT = new URLSearchParams(location.search).get('f') === '45' ? '45' : '916';
+const W = 1080, H = FMT === '45' ? 1350 : 1920, px = Math.round;
 const stage = document.getElementById('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
 const add = (parent, tag, cls, style, text) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, style || {}); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
 const ICON = {
@@ -18,11 +19,26 @@ const ICON = {
 const svg = (k, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 const TICK = '<svg viewBox="0 0 24 24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
 // Τίτλος με μία λέξη τονισμένη, ίδιο στυλ με τους υπότιτλους της ταινίας (χωρίς κίνηση).
+// Οι μικρές λέξεις πριν από την τονισμένη φράση κολλούν μαζί της, όπως στην ταινία: καμία πρόθεση ή άρθρο στο τέλος γραμμής.
+const SMALL = new Set(['για', 'το', 'τη', 'την', 'τον', 'τα', 'τι', 'από', 'με', 'σε', 'στο', 'στη', 'ένα', 'και']);
 const title = (parent, text, size, top) => {
   const el = add(parent, 'div', 'abs cap', { left: '80px', width: (W - 160) + 'px', top: top + 'px', fontSize: size + 'px' });
-  for (const part of text.split(/(\*[^*]+\*)/).filter(Boolean)) {
-    if (part.startsWith('*')) add(el, 'span', 'hl', { whiteSpace: 'nowrap' }, part.slice(1, -1)); else el.appendChild(document.createTextNode(part));
-  }
+  const parts = text.split(/(\*[^*]+\*)/).filter(Boolean);
+  parts.forEach((part, i) => {
+    if (part.startsWith('*')) return;
+    const next = parts[i + 1];
+    if (!next || !next.startsWith('*')) { el.appendChild(document.createTextNode(part)); return; }
+    const words = part.split(' '); const tail = [];
+    while (words.length > 1 && words[words.length - 1] === '') words.pop();
+    while (words.length && SMALL.has(words[words.length - 1].toLowerCase())) tail.unshift(words.pop());
+    if (words.length) el.appendChild(document.createTextNode(words.join(' ') + ' '));
+    const g = add(el, 'span', '', { whiteSpace: 'nowrap' });
+    if (tail.length) g.appendChild(document.createTextNode(tail.join(' ') + ' '));
+    add(g, 'span', 'hl', null, next.slice(1, -1));
+    // η στίξη αμέσως μετά (. ; ,) μένει με τη φράση
+    const after = parts[i + 2];
+    if (after && /^[.;,:]/.test(after)) { g.appendChild(document.createTextNode(after[0])); parts[i + 2] = after.slice(1); }
+  });
   return el;
 };
 const views = {};
@@ -54,10 +70,10 @@ const foot1 = add(v1, 'div', 'abs tsub', { left: '80px', width: (W - 160) + 'px'
 // ── 2 · Η απάντηση ──
 const v2 = view(2);
 paper(v2, 'radial-gradient(70% 40% at 50% 66%, black 25%, transparent 100%)');
-const t2 = title(v2, ST.s2.title, 80, 0);
+const t2 = title(v2, ST.s2.title, 84, 0);
 const sub2 = add(v2, 'div', 'abs tsub', { left: '80px', width: (W - 160) + 'px', fontSize: '40px' }, ST.s2.sub);
 const demo2 = add(v2, 'div', 'abs demo', { left: '0', width: W + 'px', fontSize: '24px' }, C.demo);
-const scrW = 640, BEZ = 16, scrH = px(scrW * F.vh / F.vw), PW = scrW + 2 * BEZ, PX = (W - PW) / 2;
+const scrW = 760, BEZ = 18, scrH = px(scrW * F.vh / F.vw), PW = scrW + 2 * BEZ, PX = (W - PW) / 2;
 const phone = add(v2, 'div', 'abs phone', { left: PX + 'px', width: PW + 'px', height: (scrH + 2 * BEZ) + 'px', borderRadius: px(PW * 0.13) + 'px' });
 const screen = add(phone, 'div', 'abs screen', { left: BEZ + 'px', top: BEZ + 'px', width: scrW + 'px', height: scrH + 'px', borderRadius: px(PW * 0.13 - BEZ) + 'px' });
 const shot = add(screen, 'img', 'abs shot', { width: scrW + 'px' }); shot.src = 'work/shots/' + B.still.n1 + '.png';
@@ -66,7 +82,7 @@ const ring = add(v2, 'div', 'abs ring');
 // ── 3 · Οι δεσμεύσεις και η ευχή ──
 const v3 = view(3);
 paper(v3, 'radial-gradient(70% 34% at 50% 46%, black 30%, transparent 100%)');
-const t3 = title(v3, ST.s3.title, 92, 0);
+const t3 = title(v3, ST.s3.title, 84, 0);
 const sub3 = add(v3, 'div', 'abs tsub', { left: '80px', width: (W - 160) + 'px', fontSize: '42px' }, C.trustSub);
 const TW = 900, TROW = 116, TIC = ['database', 'lock', 'ban', 'key'];
 const tc = add(v3, 'div', 'abs panel', { left: px((W - TW) / 2) + 'px', width: TW + 'px', height: (C.trust.length * TROW + 28) + 'px', borderRadius: '40px' });
@@ -78,12 +94,25 @@ const lg3 = logo(v3, 360);
 const end3 = add(v3, 'div', 'abs endt', { left: '64px', width: (W - 128) + 'px', fontSize: '84px' }, C.endTitle);
 const es3 = add(v3, 'div', 'abs ends', { left: '64px', width: (W - 128) + 'px', fontSize: '42px' }, C.endSub);
 
+// ── 4 · Εξώφυλλο του reel (9:16 και 4:5): η ερώτηση της ταινίας, μεγάλη, για το πλέγμα του προφίλ ──
+// Στο 9:16 όλο το περιεχόμενο μένει στο κεντρικό 1080×1350, ώστε να χωρά και στην περικοπή του πλέγματος.
+const v4 = view(4);
+paper(v4, 'radial-gradient(70% 38% at 50% 50%, black 30%, transparent 100%)');
+const cpg = add(v4, 'div', 'abs card', { left: px((W - pgW) / 2) + 'px', width: pgW + 'px', height: pgH + 'px', borderRadius: '32px' });
+add(cpg, 'div', 'pg-head', { height: '78px', lineHeight: '78px', fontSize: '24px' }, C.xmas.month);
+add(cpg, 'div', 'pg-day', { top: '112px', fontSize: '172px' }, C.xmas.day);
+add(cpg, 'div', 'pg-year', { top: '294px', fontSize: '22px' }, C.xmas.year);
+const cnote = add(v4, 'div', 'abs note', { fontSize: '30px', padding: '16px 28px' }, C.xmas.note);
+const t4 = title(v4, ST.cover.title, 88, 0);
+const sub4 = add(v4, 'div', 'abs tsub', { left: '80px', width: (W - 160) + 'px', fontSize: '44px' }, ST.cover.sub);
+const lg4 = logo(v4, 320);
+
 const stack = (els, top, gaps) => { let y = top; els.forEach((e, i) => { e.style.top = px(y) + 'px'; y += e.offsetHeight + (gaps[i] || 0); }); return y; };
 const centre = (e) => { e.style.left = px((W - e.offsetWidth) / 2) + 'px'; };
 window.__ready = async () => {
   await document.fonts.ready;
-  await Promise.all([shot.decode(), lg3.decode()]);
-  for (const n of [1, 2, 3]) views[n].style.display = 'block';
+  await Promise.all([shot.decode(), lg3.decode(), lg4.decode()]);
+  for (const n of [1, 2, 3, 4]) views[n].style.display = 'block';
   // 1: σελίδα → ετικέτα → τίτλος → λίστα → υποσημείωση, κεντραρισμένα στη ζώνη 270–1540.
   centre(note1);
   const nh = note1.offsetHeight, h1 = pgH + 28 + nh + 64 + t1.offsetHeight + 56 + list.offsetHeight + 56 + foot1.offsetHeight;
@@ -99,7 +128,13 @@ window.__ready = async () => {
   // 3: τίτλος, υπότιτλος, κάρτα, σήμα, ευχή.
   const h3 = t3.offsetHeight + 32 + sub3.offsetHeight + 56 + tc.offsetHeight + 110 + lg3.offsetHeight + 36 + end3.offsetHeight + 18 + es3.offsetHeight;
   stack([t3, sub3, tc, lg3, end3, es3], 905 - h3 / 2, [32, 56, 110, 36, 18]);
+  // 4: σελίδα → ετικέτα → ερώτηση → υπότιτλος → σήμα, στο κέντρο του κάδρου.
+  centre(cnote);
+  const cn = cnote.offsetHeight, h4 = pgH + 28 + cn + 72 + t4.offsetHeight + 32 + sub4.offsetHeight + 96 + lg4.offsetHeight;
+  const y4 = px(H / 2 - h4 / 2);
+  cpg.style.top = y4 + 'px'; cnote.style.top = (y4 + pgH + 28) + 'px';
+  stack([t4, sub4, lg4], y4 + pgH + 28 + cn + 72, [32, 96]);
 };
-window.render = async (n) => { for (const k of [1, 2, 3]) views[k].style.display = k === Math.round(n) ? 'block' : 'none'; return String(n); };
+window.render = async (n) => { for (const k of [1, 2, 3, 4]) views[k].style.display = k === Math.round(n) ? 'block' : 'none'; return String(n); };
 window.qaLayout = () => [1, 2, 3].map((n) => [...views[n].querySelectorAll('.cap, .tsub, .panel, .note, .endt, .ends, .demo')].map((e) => { const r = e.getBoundingClientRect(); return [n, e.className, Math.round(r.top), Math.round(r.bottom)]; }));
 })();
