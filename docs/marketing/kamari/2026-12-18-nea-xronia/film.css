@@ -4,7 +4,10 @@ html, body { margin: 0; overflow: hidden; background: var(--bg-surface); }
 #stage { position: absolute; left: 0; top: 0; overflow: hidden; font-family: 'Inter', sans-serif; color: var(--text-primary);
   -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; background: var(--bg-surface); }
 .abs { position: absolute; display: block; }
-.light { border-radius: 50%; background: var(--accent); }
+.paper { pointer-events: none;
+  background-image: linear-gradient(var(--hm-grid) 2px, transparent 2px), linear-gradient(90deg, var(--hm-grid) 2px, transparent 2px);
+  background-size: 54px 54px; background-position: -1px -1px; }
+.nw { white-space: nowrap; }
 
 /* Υπότιτλος λέξη προς λέξη, με μία φράση τονισμένη. */
 .cap { text-align: center; font-weight: 760; letter-spacing: -0.03em; line-height: 1.16; text-wrap: balance; }
@@ -50,7 +53,7 @@ html, body { margin: 0; overflow: hidden; background: var(--bg-surface); }
 
 /* Κλείσιμο. */
 .endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.02; text-align: center; color: var(--accent); }
-.ends { text-wrap: balance; font-weight: 650; letter-spacing: -0.022em; line-height: 1.15; text-align: center; color: var(--text-primary); }
+.ends { text-wrap: balance; font-weight: 600; letter-spacing: -0.02em; line-height: 1.28; text-align: center; color: var(--text-secondary); }
 .cta { white-space: nowrap; border-radius: 999px; background: var(--text-primary); color: var(--bg-surface); font-weight: 720; letter-spacing: -0.02em; line-height: 1; }
 .li .box { display: flex; align-items: center; justify-content: center; }
 .li .box svg { width: 72%; height: 72%; fill: none; stroke: var(--bg-surface); }

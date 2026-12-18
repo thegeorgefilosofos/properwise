@@ -54,7 +54,7 @@ window.FILM_DUR = T.dur;
 
 // ── Το πλέγμα των δύο κάδρων ──
 const L = fmt === '916'
-  ? { s: 1, cy: 760, stripCy: 520, qY: 690, qStep: 122, q: 42, capTop: 1280, capStory: 72, revCy: 720, revCap: 940, revLogo: 560,
+  ? { s: 1, cy: 760, stripCy: 520, qY: 690, qStep: 122, q: 42, capTop: 1280, capStory: 68, revCy: 720, revCap: 940, revLogo: 560,
       base: 490, capPhone: 60, demoY: 512, demo: 22, phoneY: 556, scrW: 586, BEZ: 14,
       trTop: 560, trT: 84, trSub: 42, chipY: 860, chipStep: 128, chip: 44, endLogoW: 520, endMid: 900, endT: 112, endS: 50, cta: 46 }
   : { s: 0.8, cy: 500, stripCy: 300, qY: 420, qStep: 98, q: 36, capTop: 960, capStory: 58, revCy: 470, revCap: 660, revLogo: 480,
@@ -67,23 +67,46 @@ if (PX !== Math.floor(PX)) throw new Error('το πλάτος του κινητ�
 const stage = document.getElementById('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
 add(stage, 'div', '', { position: 'absolute', inset: '0', background: 'linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-surface) 46%, var(--bg-base) 100%)' });
 
-// Φωτάκια γιορτής: σταθερές θέσεις από γεννήτρια με σπόρο, αργός παλμός. Οχι κείμενο, οπότε κινούνται ελεύθερα.
-let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const lights = Array.from({ length: 18 }, (_, i) => {
-  const side = i % 2 ? 1 : -1, x = side < 0 ? 40 + rnd() * 200 : W - 240 + rnd() * 200, y = 120 + rnd() * (H - 240);
-  const d = 8 + rnd() * 10;
-  return { el: add(stage, 'div', 'abs light', { width: px(d) + 'px', height: px(d) + 'px', left: px(x) + 'px', top: px(y) + 'px' }), a: 0.12 + rnd() * 0.22, ph: rnd() * 6.283, per: 2.6 + rnd() * 2 };
-});
+// Το χαρτί σχεδίου της αρχικής σελίδας (.hc-paper, --hm-grid): πλέγμα που σβήνει με μάσκα, ώστε να μη φτάνει κάτω
+// από κείμενο που διαβάζεται. Κελί 54 px (1080 / 20, γραμμή στο κέντρο), γραμμή 2 px: στην οθόνη του κινητού δίνει
+// περίπου τα 24 px και την 1 γραμμή της σελίδας. Δύο φύλλα: ένα πίσω από τις κάρτες, ένα πίσω από το κινητό.
+const paper = (mask) => add(stage, 'div', 'abs paper', { left: '0', top: '0', width: W + 'px', height: H + 'px', WebkitMaskImage: mask, maskImage: mask });
+const paperCard = paper(fmt === '916' ? 'radial-gradient(62% 30% at 50% 40%, black 30%, transparent 100%)' : 'radial-gradient(64% 44% at 50% 40%, black 30%, transparent 100%)');
+const paperPhone = paper(fmt === '916' ? 'radial-gradient(70% 36% at 50% 62%, black 25%, transparent 100%)' : 'radial-gradient(66% 46% at 50% 64%, black 25%, transparent 100%)');
 
 // ── Υπότιτλοι ──
+// Καμία μικρή λέξη στο τέλος γραμμής: άρθρα, προθέσεις και σύνδεσμοι κολλούν με την επόμενη λέξη, οι αδύναμοι τύποι
+// (της, μου, σου) με την προηγούμενη. Η στίξη δεν χωρίζεται ποτέ από τη λέξη της. Ποτέ κόλλημα πάνω από κόμμα ή τελεία.
+const GLUE = new Set(['ο', 'η', 'το', 'οι', 'τα', 'τη', 'την', 'τον', 'της', 'του', 'των', 'στο', 'στη', 'στην', 'στον', 'στα', 'στις', 'στους',
+  'με', 'σε', 'και', 'για', 'από', 'ότι', 'να', 'θα', 'δεν', 'τι', 'όλη', 'όλα', 'ένα', 'μια', 'μία']);
+const CLITIC = new Set(['της', 'του', 'μου', 'σου', 'τους']);
+const bare = (w) => w.toLowerCase().replace(/[.,;:«»]/g, '');
+// tokens: [{ s, hl, attach }] → λέξεις σε ομάδες χωρίς αλλαγή γραμμής μέσα τους. Επιστρέφει τα span των λέξεων.
+function glued(el, toks) {
+  const n = toks.length, words = [];
+  const join = (i) => i < n - 1 && (toks[i + 1].attach || (!/[.,;:]$/.test(toks[i].s) && ((!toks[i].hl && GLUE.has(bare(toks[i].s))) || (!toks[i + 1].hl && CLITIC.has(bare(toks[i + 1].s))))));
+  let grp = null;
+  toks.forEach((tk, i) => {
+    if (!grp) { if (i) el.appendChild(document.createTextNode(' ')); grp = add(el, 'span', 'nw'); }
+    else if (!tk.attach) grp.appendChild(document.createTextNode(' '));
+    words.push(add(grp, 'span', tk.hl ? 'w hl' : 'w', null, tk.s));
+    if (!join(i)) grp = null;
+  });
+  return words;
+}
+const tokens = (text) => {
+  const toks = [];
+  for (const part of text.split(/(\*[^*]+\*)/).filter(Boolean)) {
+    if (part.startsWith('*')) { toks.push({ s: part.slice(1, -1), hl: true, attach: false }); continue; }
+    const lead = !/^\s/.test(part) && toks.length > 0;
+    part.split(/\s+/).filter(Boolean).forEach((w, k) => toks.push({ s: w, hl: false, attach: lead && k === 0 }));
+  }
+  return toks;
+};
 function caption(key, mode) {
   const size = mode === 'phone' ? L.capPhone : mode === 'trust' ? L.trT : L.capStory;
   const el = add(stage, 'div', 'abs cap', { left: '72px', width: (W - 144) + 'px', fontSize: size + 'px' });
-  const words = [];
-  for (const part of C.caps[key].split(/(\*[^*]+\*)/).filter(Boolean)) {
-    if (part.startsWith('*')) { const s = add(el, 'span', 'w hl', null, part.slice(1, -1)); words.push(s); }
-    else for (const w of part.split(/(\s+)/).filter(Boolean)) { if (/^\s+$/.test(w)) el.appendChild(document.createTextNode(' ')); else words.push(add(el, 'span', 'w', null, w)); }
-  }
+  const words = glued(el, tokens(C.caps[key]));
   return { key, mode, el, words, a: T[key][0], b: T[key][1] };
 }
 const caps = [
@@ -168,7 +191,8 @@ const chips = C.trust.map((t, i) => {
 // ── Κλείσιμο ──
 const endLogo = add(stage, 'img', 'abs', { width: L.endLogoW + 'px', left: px((W - L.endLogoW) / 2) + 'px' }); endLogo.src = '/brand/properwise-logotypo-skouro.svg';
 const endT = add(stage, 'div', 'abs endt', { left: '64px', width: (W - 128) + 'px', fontSize: L.endT + 'px' }, C.endTitle);
-const endS = add(stage, 'div', 'abs ends', { left: '64px', width: (W - 128) + 'px', fontSize: L.endS + 'px' }, C.endSub);
+const endS = add(stage, 'div', 'abs ends', { left: '64px', width: (W - 128) + 'px', fontSize: L.endS + 'px' });
+glued(endS, tokens(C.endSub));
 const cta = add(stage, 'div', 'abs cta', { fontSize: L.cta + 'px', padding: `${px(L.cta * 0.5)}px ${px(L.cta * 0.9)}px` }, C.cta);
 
 let loaded = '';
@@ -200,10 +224,11 @@ window.__ready = async () => {
   qcard.style.top = px(G.strip.cy + G.strip.h / 2 + S(28)) + 'px';
   revLogo.style.top = px(L.revCy - revLogo.offsetHeight / 2) + 'px';
   const gap = px(L.endS * 0.8), lh = px(L.endLogoW * endLogo.naturalHeight / endLogo.naturalWidth);
-  const tot = lh + gap * 1.4 + endT.offsetHeight + px(gap * 0.5) + endS.offsetHeight + px(gap * 1.6) + cta.offsetHeight;
+  // Ρυθμός: σήμα → τίτλος (1,3), τίτλος → φράση (0,9), φράση → κουμπί (2,0), σε μονάδες του μεγέθους της φράσης.
+  const tot = lh + gap * 1.3 + endT.offsetHeight + px(gap * 0.9) + endS.offsetHeight + px(gap * 2.0) + cta.offsetHeight;
   let y = px(L.endMid - tot / 2);
-  endLogo.style.top = y + 'px'; y += px(lh + gap * 1.4); endT.style.top = y + 'px'; y += endT.offsetHeight + px(gap * 0.5);
-  endS.style.top = y + 'px'; y += endS.offsetHeight + px(gap * 1.6); cta.style.top = y + 'px';
+  endLogo.style.top = y + 'px'; y += px(lh + gap * 1.3); endT.style.top = y + 'px'; y += endT.offsetHeight + px(gap * 0.9);
+  endS.style.top = y + 'px'; y += endS.offsetHeight + px(gap * 2.0); cta.style.top = y + 'px';
   cta.style.left = px((W - cta.offsetWidth) / 2) + 'px';
 };
 
@@ -213,8 +238,9 @@ window.render = async (t) => {
   const tr = (el, x, y, s = 1) => { const v = `translate(${px(x)}px, ${px(y)}px)` + (s !== 1 ? ` scale(${s.toFixed(4)})` : ''); el.style.transform = v; sig.push(v); };
 
   // Φωτάκια: στην ιστορία και στο κλείσιμο.
-  const lv = (1 - ease(ramp(t, T.rise - 0.4, 0.6))) + ease(ramp(t, T.back, 0.8));
-  for (const l of lights) o(l.el, lv * l.a * (0.55 + 0.45 * Math.sin(6.2832 * t / l.per + l.ph)));
+  // Το χαρτί: πίσω από τις κάρτες στην ιστορία και στο κλείσιμο, πίσω από το κινητό όσο φαίνεται.
+  const onPhone = ease(ramp(t, T.rise - 0.3, 0.6)) * (1 - ease(ramp(t, T.exit, 0.5)));
+  o(paperCard, 1 - onPhone); o(paperPhone, onPhone);
 
   // Υπότιτλοι, λέξη προς λέξη.
   for (const c of caps) {
