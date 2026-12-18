@@ -26,6 +26,16 @@ class Track {
   at(t) { let v = this.v0; for (const [ti, d, sp] of this.ev) v += d * stepR(t - ti, sp); return v; }
 }
 const SHAPE = { w: 24, z: 0.86 }, SOFT = { w: 7, z: 1 };
+// Εικονίδια Lucide (ISC), αυτούσια τα σχήματά τους.
+const ICON = {
+  tv: '<path d="m17 2-5 5-5-5"/><rect width="20" height="15" x="2" y="7" rx="2"/>',
+  ask: '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/>',
+  database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  ban: '<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',
+  key: '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+};
+const svg = (k, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 const add = (parent, tag, cls, style, text) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, style || {}); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
 
 // ── Ο χρόνος (″). Μία ιδέα ανά χτύπο· οι υπότιτλοι δεν επικαλύπτονται ποτέ. ──
@@ -114,7 +124,16 @@ const items = C.list.map((s, i) => {
 const stripL = add(card, 'div', 'layer');
 const strip = add(stripL, 'div', 'abs li on', { left: S(60) + 'px', top: S(48) + 'px', fontSize: S(38) + 'px', gap: S(22) + 'px' });
 add(strip, 'span', 'box', { width: S(40) + 'px', height: S(40) + 'px' }); add(strip, 'span', '', null, C.list[3]);
-const qs = C.questions.map((s) => add(stage, 'div', 'abs q', { fontSize: L.q + 'px', padding: `${px(L.q * 0.6)}px ${px(L.q * 0.95)}px` }, s));
+// Οσα ακούει: μία κάρτα στο πλάτος της γραμμής, κάθε ερώτηση μία σειρά. Η τελευταία είναι αυτή που θα κάνει στη Νόα.
+const QROW = S(100), QHEAD = S(92);
+const qcard = add(stage, 'div', 'abs panel', { left: px((W - G.strip.w) / 2) + 'px', width: G.strip.w + 'px', height: (QHEAD + C.questions.length * QROW + S(14)) + 'px', borderRadius: S(36) + 'px' });
+const qhead = add(qcard, 'div', 'abs ph', { left: S(44) + 'px', top: S(34) + 'px', fontSize: S(30) + 'px', gap: S(14) + 'px' });
+qhead.innerHTML = svg('tv', S(34)); add(qhead, 'span', '', null, C.questionsTitle);
+const qs = C.questions.map((q, i) => {
+  const r = add(qcard, 'div', 'abs prow' + (i === C.questions.length - 1 ? ' key' : ''), { left: S(44) + 'px', right: S(44) + 'px', top: (QHEAD + i * QROW) + 'px', height: QROW + 'px', fontSize: S(38) + 'px', gap: S(22) + 'px' });
+  r.innerHTML = `<span class="pi" style="width:${S(56)}px;height:${S(56)}px;border-radius:${S(16)}px">${svg('ask', S(30))}</span>`; add(r, 'span', '', null, q);
+  return r;
+});
 const note = add(stage, 'div', 'abs note', { fontSize: S(40) + 'px', padding: `${S(20)}px ${S(34)}px` });
 const revLogo = add(stage, 'img', 'abs', { width: L.revLogo + 'px', left: px((W - L.revLogo) / 2) + 'px' }); revLogo.src = '/brand/properwise-logotypo-skouro.svg';
 
@@ -137,10 +156,13 @@ const RINGS = [[T.c9[0] + 0.3, T.prog, 'nChip', false], [T.prog + 0.5, T.exit, '
 
 // ── Εμπιστοσύνη ──
 const tsub = add(stage, 'div', 'abs tsub', { left: '72px', width: (W - 144) + 'px', fontSize: L.trSub + 'px' }, C.trustSub);
-const chips = C.trust.map((s) => {
-  const e = add(stage, 'div', 'abs chip', { fontSize: L.chip + 'px', padding: `${px(L.chip * 0.56)}px ${px(L.chip * 0.9)}px ${px(L.chip * 0.56)}px ${px(L.chip * 0.7)}px`, gap: px(L.chip * 0.45) + 'px' });
-  e.innerHTML = `<svg width="${px(L.chip * 0.9)}" height="${px(L.chip * 0.9)}" viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>`;
-  add(e, 'span', '', null, s); return e;
+// Οι τέσσερις δεσμεύσεις: μία κάρτα, μία σειρά η καθεμία, με εικονίδιο σε πλακίδιο.
+const TICONS = ['database', 'lock', 'ban', 'key'], TROW = S(116), TW = S(900);
+const tcard = add(stage, 'div', 'abs panel', { left: px((W - TW) / 2) + 'px', width: TW + 'px', height: (C.trust.length * TROW + S(28)) + 'px', borderRadius: S(40) + 'px' });
+const chips = C.trust.map((t, i) => {
+  const r = add(tcard, 'div', 'abs prow tr', { left: S(40) + 'px', right: S(40) + 'px', top: (S(14) + i * TROW) + 'px', height: TROW + 'px', fontSize: S(40) + 'px', gap: S(28) + 'px' });
+  r.innerHTML = `<span class="ti" style="width:${S(68)}px;height:${S(68)}px;border-radius:${S(20)}px">${svg(TICONS[i], S(34))}</span>`; add(r, 'span', '', null, t);
+  return r;
 });
 
 // ── Κλείσιμο ──
@@ -174,8 +196,8 @@ window.__ready = async () => {
   }
   const t13 = caps.find((c) => c.key === 'c13');
   tsub.style.top = (L.trTop + t13.el.offsetHeight + px(L.trSub * 0.6)) + 'px';
-  chips.forEach((e, i) => { e.style.left = px((W - e.offsetWidth) / 2) + 'px'; e.style.top = (L.chipY + i * L.chipStep) + 'px'; });
-  qs.forEach((e, i) => { e.style.left = px((W - e.offsetWidth) / 2) + 'px'; e.style.top = (L.qY + i * L.qStep) + 'px'; });
+  tcard.style.top = (tsub.offsetTop + tsub.offsetHeight + S(52)) + 'px';
+  qcard.style.top = px(G.strip.cy + G.strip.h / 2 + S(28)) + 'px';
   revLogo.style.top = px(L.revCy - revLogo.offsetHeight / 2) + 'px';
   const gap = px(L.endS * 0.8), lh = px(L.endLogoW * endLogo.naturalHeight / endLogo.naturalWidth);
   const tot = lh + gap * 1.4 + endT.offsetHeight + px(gap * 0.5) + endS.offsetHeight + px(gap * 1.6) + cta.offsetHeight;
@@ -233,7 +255,9 @@ window.render = async (t) => {
   note.style.left = px((W - note.offsetWidth) / 2) + 'px';
   tr(note, 0, G.date.cy + G.date.h / 2 + S(40));
   o(note, P.note ? pf * (t < T.list ? ease(ramp(t, T.d25 + 0.25, 0.3)) : 1) : 0); sig.push(fi);
-  qs.forEach((e, i) => o(e, ease(ramp(t, T.qs[i], 0.3)) * (1 - ease(ramp(t, T.rev - HALF, HALF)))));
+  const qv = ease(ramp(t, T.qs[0] - 0.3, 0.35)) * (1 - ease(ramp(t, T.rev - HALF, HALF)));
+  o(qcard, qv); tr(qcard, 0, (1 - ease(ramp(t, T.qs[0] - 0.3, 0.5))) * 18);
+  qs.forEach((e, i) => { const u = ease(ramp(t, T.qs[i], 0.35)); o(e, u); tr(e, 0, (1 - u) * 12); });
   o(revLogo, win(t, T.rev + 0.12, T.rise, 0.3));
 
   // Το κινητό.
@@ -270,7 +294,8 @@ window.render = async (t) => {
 
   // Εμπιστοσύνη.
   o(tsub, win(t, T.tsub, T.back, 0.3)); tr(tsub, 0, (1 - ease(ramp(t, T.tsub, 0.4))) * 12);
-  chips.forEach((e, i) => { o(e, win(t, T.chips[i], T.back, 0.3)); tr(e, 0, (1 - ease(ramp(t, T.chips[i], 0.45))) * 16); });
+  o(tcard, win(t, T.chips[0] - 0.3, T.back, 0.3)); tr(tcard, 0, (1 - ease(ramp(t, T.chips[0] - 0.3, 0.5))) * 18);
+  chips.forEach((e, i) => { const u = ease(ramp(t, T.chips[i], 0.35)); o(e, u); tr(e, 0, (1 - u) * 12); });
 
   // Κλείσιμο.
   const e0 = T.end + 0.15, st = T.endStep;

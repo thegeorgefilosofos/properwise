@@ -1,4 +1,4 @@
-/* «Νέα χρονιά, σε τάξη». Χρώματα μόνο από τα tokens του app/globals.css (φωτεινό θέμα), Inter. */
+/* «Πριν από τη γιορτή». Χρώματα μόνο από τα tokens του app/globals.css (φωτεινό θέμα), Inter. */
 *, *::before, *::after { transition: none !important; animation: none !important; box-sizing: border-box; }
 html, body { margin: 0; overflow: hidden; background: var(--bg-surface); }
 #stage { position: absolute; left: 0; top: 0; overflow: hidden; font-family: 'Inter', sans-serif; color: var(--text-primary);
@@ -50,9 +50,26 @@ html, body { margin: 0; overflow: hidden; background: var(--bg-surface); }
 
 /* Κλείσιμο. */
 .endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.02; text-align: center; color: var(--accent); }
-.ends { font-weight: 650; letter-spacing: -0.022em; line-height: 1.15; text-align: center; color: var(--text-primary); }
+.ends { text-wrap: balance; font-weight: 650; letter-spacing: -0.022em; line-height: 1.15; text-align: center; color: var(--text-primary); }
 .cta { white-space: nowrap; border-radius: 999px; background: var(--text-primary); color: var(--bg-surface); font-weight: 720; letter-spacing: -0.02em; line-height: 1; }
 .li .box { display: flex; align-items: center; justify-content: center; }
 .li .box svg { width: 72%; height: 72%; fill: none; stroke: var(--bg-surface); }
 .li.done .box { background: var(--positive); border-color: var(--positive); }
 .li.done .tx { color: var(--text-secondary); }
+
+/* Κάρτες με σειρές (ειδήσεις, δεσμεύσεις): σταθερό πλάτος, αριστερή στοίχιση, λεπτές γραμμές ανάμεσα. */
+.panel { background: var(--bg-surface);
+  box-shadow: 0 0 0 1.5px var(--border-default), 0 2px 4px color-mix(in srgb, var(--shadow-ink) 6%, transparent),
+    0 30px 60px -24px color-mix(in srgb, var(--shadow-ink) 22%, transparent); }
+.ph { display: flex; align-items: center; color: var(--text-tertiary); font-weight: 650; letter-spacing: -0.005em; line-height: 1; }
+.ph svg { flex: none; display: block; }
+.prow { display: flex; align-items: center; white-space: nowrap; font-weight: 620; letter-spacing: -0.02em; line-height: 1.1; color: var(--text-secondary);
+  box-shadow: inset 0 1.5px 0 var(--border-subtle); }
+.prow .pi { flex: none; display: flex; align-items: center; justify-content: center; background: var(--bg-elevated); color: var(--text-tertiary); }
+.prow.key { color: var(--accent); font-weight: 680; }
+.prow.key .pi { background: var(--accent-soft); color: var(--accent); }
+.prow.tr { color: var(--text-primary); font-weight: 650; }
+.prow.tr:first-child { box-shadow: none; }
+.prow .ti { flex: none; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent-border); }
+.prow svg { display: block; }
