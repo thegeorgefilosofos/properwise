@@ -59,6 +59,7 @@ html, body { margin: 0; overflow: hidden; background: var(--bg-surface); }
 .li .box svg { width: 72%; height: 72%; fill: none; stroke: var(--bg-surface); }
 .li.done .box { background: var(--positive); border-color: var(--positive); }
 .li.done .tx { color: var(--text-secondary); }
+.lrow { box-shadow: inset 0 1.5px 0 var(--border-subtle); }
 
 /* Κάρτες με σειρές (ειδήσεις, δεσμεύσεις): σταθερό πλάτος, αριστερή στοίχιση, λεπτές γραμμές ανάμεσα. */
 .panel { background: var(--bg-surface);

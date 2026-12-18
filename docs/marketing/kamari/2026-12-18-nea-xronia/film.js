@@ -33,6 +33,7 @@ const ICON = {
   database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   ban: '<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',
+  checks: '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>',
   key: '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
 };
 const svg = (k, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
@@ -44,11 +45,11 @@ const T = {
   list: 5.4, li: [5.75, 6.1, 6.45, 6.8], chk: [7.0, 7.45, 7.9], c3: [5.6, 8.4], hl4: 8.7, c3b: [8.4, 10.4],
   strip: 10.4, qs: [10.8, 11.3, 11.8, 12.3], c4: [10.6, 14.6], c5: [14.6, 17.2],
   rev: 17.2, c6: [17.45, 19.2],
-  rise: 19.2, c7: [19.5, 22.4], noaOpen: 19.9, send: 21.6, c8: [22.4, 25.2], c9: [25.2, 27.6],
-  prog: 27.6, c10: [27.7, 30.4],
-  exit: 30.4, c13: [30.7, 34.8], tsub: 31.3, chips: [31.8, 32.3, 32.8, 33.3],
-  back: 34.8, c14: [35.0, 38.2],
-  end: 38.2, endStep: 0.32, dur: 42.5,
+  rise: 19.0, c7: [19.3, 22.2], noaOpen: 19.9, send: 21.4, c8: [22.2, 25.0], c9: [25.0, 27.6],
+  close: 27.6, c10: [27.8, 32.6], tapRow: 29.2, scroll: 29.9,
+  exit: 32.6, c13: [32.9, 37.0], tsub: 33.5, chips: [34.0, 34.5, 35.0, 35.5],
+  back: 37.0, c14: [37.2, 40.4],
+  end: 40.4, endStep: 0.32, dur: 44.7,
 };
 window.FILM_DUR = T.dur;
 
@@ -118,7 +119,7 @@ const caps = [
 // ── Η κάρτα ──
 const G = {
   date: { w: S(520), h: S(600), r: S(52), cy: L.cy },
-  list: { w: S(940), h: S(610), r: S(36), cy: L.cy },
+  list: { w: S(940), h: S(92 + 4 * 100 + 14), r: S(36), cy: L.cy },
   strip: { w: S(940), h: S(140), r: S(36), cy: L.stripCy },
 };
 const cw = new Track(G.date.w), ch = new Track(G.date.h), cr = new Track(G.date.r), ccy = new Track(G.date.cy);
@@ -137,15 +138,17 @@ const pg = datePage(card);
 const PAGES = [[0, C.today], [T.d25, C.xmas], [T.back, C.xmas]];
 const FLIPS = [T.d25];
 const listL = add(card, 'div', 'layer');
-add(listL, 'div', 'abs lt', { left: S(60) + 'px', top: S(60) + 'px', fontSize: S(32) + 'px' }, C.listTitle);
+// Η λίστα: η ίδια κάρτα με σειρές όπως οι ειδήσεις και οι δεσμεύσεις (κεφαλίδα με εικονίδιο, λεπτές γραμμές).
+const lhead = add(listL, 'div', 'abs ph', { left: S(44) + 'px', top: S(34) + 'px', fontSize: S(30) + 'px', gap: S(14) + 'px' });
+lhead.innerHTML = svg('checks', S(34)); add(lhead, 'span', '', null, C.listTitle);
 const items = C.list.map((s, i) => {
-  const r = add(listL, 'div', 'abs li', { left: S(60) + 'px', top: S(148 + i * 110) + 'px', fontSize: S(38) + 'px', gap: S(22) + 'px' });
+  const r = add(listL, 'div', 'abs li lrow', { left: S(44) + 'px', right: S(44) + 'px', top: S(92 + i * 100) + 'px', height: S(100) + 'px', fontSize: S(38) + 'px', gap: S(22) + 'px' });
   const b = add(r, 'span', 'box', { width: S(40) + 'px', height: S(40) + 'px' }); add(r, 'span', 'tx', null, s);
   b.innerHTML = '<svg viewBox="0 0 24 24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
   return { r, chk: b.firstChild };
 });
 const stripL = add(card, 'div', 'layer');
-const strip = add(stripL, 'div', 'abs li on', { left: S(60) + 'px', top: S(48) + 'px', fontSize: S(38) + 'px', gap: S(22) + 'px' });
+const strip = add(stripL, 'div', 'abs li on', { left: S(44) + 'px', top: '0px', height: S(140) + 'px', fontSize: S(38) + 'px', gap: S(22) + 'px' });
 add(strip, 'span', 'box', { width: S(40) + 'px', height: S(40) + 'px' }); add(strip, 'span', '', null, C.list[3]);
 // Οσα ακούει: μία κάρτα στο πλάτος της γραμμής, κάθε ερώτηση μία σειρά. Η τελευταία είναι αυτή που θα κάνει στη Νόα.
 const QROW = S(100), QHEAD = S(92);
@@ -171,11 +174,14 @@ const ripple = add(stage, 'div', 'abs ripple', { width: '52px', height: '52px' }
 const K = L.scrW / FILM.vw;
 const toStage = (phoneY, ax, ay) => [PX + L.BEZ + ax * K, phoneY + L.BEZ + ay * K];
 const SHOTS = [
-  [0, 'file:' + B.seq.nOpen[0]], [T.noaOpen, 'seq:nOpen'], [T.send, 'seq:nAns'], [T.prog, 'still:p0', 'fade'],
+  // Το πρώτο καρέ του ανοίγματος είναι κενό στην εφαρμογή (οι σειρές φεύγουν πριν μπει η κάρτα): το ':2' τα παραλείπει.
+  // Μία συνεχής λήψη: η λίστα των προγραμμάτων, η Νόα από πάνω, ξανά η λίστα, η κάρτα του Σπίτι μου ΙΙΙ. Καμία βύθιση.
+  [0, 'still:pList'], [T.noaOpen, 'seq:nOpen'], [T.send, 'seq:nAns'], [T.close, 'seq:nClose'], [T.tapRow, 'seq:pOpen:2'], [T.scroll, 'seq:pScroll'],
 ];
-const TAPS = [[T.send, 'nSend']];
+// [χρόνος, κουτί, fx, fy, πόσο μένει μετά το πάτημα, σβήσιμο]: το κλείσιμο φεύγει νωρίς, πριν φανεί η λίστα κάτω από το δάχτυλο.
+const TAPS = [[T.send, 'nSend'], [T.close, 'nClose', 0.5, 0.5, 0.02, 0.12], [T.tapRow, 'pRowText']];
 // Δαχτυλίδι γύρω από ό,τι λέει ο υπότιτλος: [από, ως, κουτί, ολόκληρη γραμμή]
-const RINGS = [[T.c9[0] + 0.3, T.prog, 'nChip', false], [T.prog + 0.5, T.exit, 'pLabel', false]];
+const RINGS = [[T.c9[0] + 0.3, T.close - 0.2, 'nChip', false], [T.scroll + 1.0, T.exit, 'pLabel', false]];
 
 // ── Εμπιστοσύνη ──
 const tsub = add(stage, 'div', 'abs tsub', { left: '72px', width: (W - 144) + 'px', fontSize: L.trSub + 'px' }, C.trustSub);
@@ -201,7 +207,7 @@ const frameAt = (t) => {
   let i = 0; for (let k = 0; k < SHOTS.length; k++) if (SHOTS[k][0] <= t + 1e-9) i = k;
   const [t0, src] = SHOTS[i];
   let name;
-  if (src.startsWith('seq:')) { const fr = B.seq[src.slice(4)]; name = fr[clamp(Math.floor((t - t0) * FPS + 1e-6), 0, fr.length - 1)]; }
+  if (src.startsWith('seq:')) { const [, sk, skip = 0] = src.split(':'); const fr = B.seq[sk].slice(+skip); name = fr[clamp(Math.floor((t - t0) * FPS + 1e-6), 0, fr.length - 1)]; }
   else if (src.startsWith('file:')) name = src.slice(5);
   else name = B.still[src.slice(6)];
   // Βύθιση της οθόνης γύρω από κάθε «fade»: η παλιά λήψη ως το T, η νέα από το T.
@@ -296,11 +302,11 @@ window.render = async (t) => {
   await setImg(fr.name); img.style.opacity = fr.f.toFixed(3); sig.push(fr.name, fr.f.toFixed(3));
   // Δάχτυλο: ήσυχος δακτύλιος, φτάνει 0,7″ πριν, πατά, φεύγει.
   let tv = 0, tx = 0, ty = 0, ts = 1, rv = 0, rs = 1;
-  for (const [tc, target, fx = 0.5, fy = 0.5] of TAPS) {
+  for (const [tc, target, fx = 0.5, fy = 0.5, hold = 0.35, fade = 0.25] of TAPS) {
     if (t < tc - 0.8 || t > tc + 0.8) continue;
     const q = B[target]; const [sx, sy] = toStage(L.phoneY, q[0] + q[2] * fx, q[1] + q[3] * fy);
     const u = stepR(t - (tc - 0.8), { w: 9, z: 1 }); tx = sx + 40 * (1 - u); ty = sy + 70 * (1 - u);
-    tv = ease(ramp(t, tc - 0.8, 0.3)) * (1 - ease(ramp(t, tc + 0.35, 0.3)));
+    tv = ease(ramp(t, tc - 0.8, 0.3)) * (1 - ease(ramp(t, tc + hold, fade)));
     ts = 1 - 0.14 * Math.exp(-(((t - tc) / 0.05) ** 2));
     if (t >= tc) { const k = (t - tc) / 0.45; if (k < 1) { rv = (1 - k) * 0.7; rs = 1 + k * 0.9; } }
   }

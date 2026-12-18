@@ -4,11 +4,11 @@
 //   npx tsx docs/marketing/kamari/2026-12-18-nea-xronia/facts.ts
 //   CHROMIUM_PATH=… node docs/marketing/kamari/2026-12-18-nea-xronia/capture.mjs
 //
-// Δύο σκηνές του πάγκου (scripts/perf-bench/mobile.tsx):
-//   · `calendar&noa=1`: η Νόα (PropertyAssistant). Η απάντηση της επίδειξης είναι τα spitiMou3Line(),
+// Μία σκηνή του πάγκου (scripts/perf-bench/mobile.tsx), `loanAdvisor&noa=1`, χωρίς κοψίματα:
+//   · Δάνειο → Προγράμματα· από πάνω η Νόα (PropertyAssistant). Η απάντηση της επίδειξης είναι τα spitiMou3Line(),
 //     spitiMou3ReportedLines() και spitiMou3ReportedCaveat() με την πηγή του SPITI_MOU_3_REPORTED (lib/loans/recommend.ts),
 //     από το work/facts.json: καμία κλήση σε μοντέλο.
-//   · `loanAdvisor`: Δάνειο → Προγράμματα → Σπίτι μου ΙΙΙ, η κάρτα του TabLoanData όπως τη δείχνει η εφαρμογή.
+//   · η Νόα κλείνει, η ίδια λίστα φαίνεται → πάτημα στο Σπίτι μου ΙΙΙ → η κάρτα του TabLoanData ανοίγει → ομαλή κύλιση.
 // Τι αλλάζει στη λήψη (γράφεται και στο plan.md): το όνομα του ακινήτου του πάγκου γίνεται «Διαμέρισμα, Παγκράτι» και
 // τα ονόματα εταιρειών ουδέτερα (NEUTRAL).
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -43,9 +43,10 @@ async function names(p) {
 const named = (S) => { const shot = S.shot; S.shot = async (nm) => { await names(S.p); return shot(nm); }; return S; };
 const R = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; });
 
-// ── 1. Η Νόα ────────────────────────────────────────────────────────────────
+// ── Μία συνεχής σκηνή: Προγράμματα → η Νόα από πάνω → κλείσιμο → η ίδια λίστα → Σπίτι μου ΙΙΙ ──
+// Κανένα κόψιμο ανάμεσα: η Νόα ανοίγει και κλείνει πάνω από τη λίστα που φαίνεται πριν και μετά.
 {
-  const S = named(await scene(b, root, 'calendar', out, { q: '&noa=1' }));
+  const S = named(await scene(b, root, 'loanAdvisor', out, { q: '&noa=1' }));
   const { p } = S;
   await p.evaluate((noa) => {
     window.__fake.db.auth.getSession = async () => ({ data: { session: null }, error: null });
@@ -54,6 +55,12 @@ const R = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); 
       ? new Response(JSON.stringify({ content: [{ type: 'text', text: noa.a }], sources: noa.sources }), { status: 200, headers: { 'Content-Type': 'application/json' } })
       : f(u, o);
   }, facts.noa);
+  await p.getByText('Προγράμματα', { exact: true }).first().click(); for (let i = 0; i < 8; i++) await S.step(100);
+  const row = p.getByText('Σπίτι μου ΙΙΙ', { exact: true }).first();
+  await row.evaluate((t) => { const sc = document.querySelector('.app-content'); sc.scrollTop += t.getBoundingClientRect().top - 270; });
+  await S.step(200);
+  boxes.still.pList = await S.shot('p-list');
+  // Η Νόα ανοίγει με την ερώτηση συμπληρωμένη (pos:ask, ο δίαυλος του AssistantStrip).
   await p.evaluate((q) => window.dispatchEvent(new CustomEvent('pos:ask', { detail: { q } })), facts.noa.q);
   boxes.seq.nOpen = await S.seq('n-open', 800, async () => { await names(p); });
   await names(p);
@@ -64,22 +71,26 @@ const R = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); 
   boxes.still.n1 = await S.shot('n1');
   boxes.nAnswer = await R(p.getByText(/Ανακοινώθηκε στη ΔΕΘ/).last());
   boxes.nChip = await R(p.locator('a, button').filter({ hasText: facts.noa.sources[0].label }).last());
-  await S.close();
-}
-// ── 2. Τα προγράμματα στέγασης: η κάρτα του Σπίτι μου ΙΙΙ (TabLoanData, «Ανακοινώθηκε, χωρίς επίσημους όρους») ──
-{
-  const S = named(await scene(b, root, 'loanAdvisor', out));
-  const { p } = S;
-  await p.getByText('Προγράμματα', { exact: true }).first().click(); for (let i = 0; i < 8; i++) await S.step(100);
-  await p.getByText('Σπίτι μου ΙΙΙ', { exact: true }).first().click(); for (let i = 0; i < 8; i++) await S.step(100);
-  await p.evaluate(() => {
-    const t = [...document.querySelectorAll('body *')].filter((e) => e.children.length === 0 && e.textContent.trim() === 'Σπίτι μου ΙΙΙ').pop();
-    const sc = document.querySelector('.app-content') || document.scrollingElement; sc.scrollTop += t.getBoundingClientRect().top - 86;
-  });
-  await S.step(200);
+  const close = p.locator('button[aria-label="Κλείσιμο"]').last();
+  boxes.nClose = await R(close);
+  boxes.seq.nClose = await S.seq('n-close', 700, () => close.click());
+  await names(p);
+  boxes.pRow = await R(row.locator('xpath=ancestor::button[1]'));
+  boxes.pRowText = await R(row);
+  boxes.seq.pOpen = await S.seq('p-open', 600, () => row.click());
+  // Ομαλή κύλιση 0,8″ (ease in-out), καρέ προς καρέ, ως τον τίτλο της κάρτας κάτω από την κεφαλίδα.
+  const d = await row.evaluate((t) => t.getBoundingClientRect().top - 86);
+  const y0 = await p.evaluate(() => document.querySelector('.app-content').scrollTop);
+  const n = Math.round(0.8 * FPS), files = [];
+  for (let k = 0; k <= n; k++) {
+    const u = k / n, e = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
+    await p.evaluate((y) => { document.querySelector('.app-content').scrollTop = y; }, Math.round(y0 + d * e));
+    await S.step(1000 / FPS); files.push(await S.shot('p-scroll-' + String(k).padStart(3, '0')));
+  }
+  boxes.seq.pScroll = files;
   boxes.pLabel = await R(p.getByText('Ανακοινώθηκε, χωρίς επίσημους όρους', { exact: true }).first());
-  boxes.still.p0 = await S.shot('p0');
-  boxes.progText = await p.evaluate(() => document.body.innerText.slice(0, 600));
+  boxes.still.p0 = files[files.length - 1];
+  boxes.progText = await p.evaluate(() => document.body.innerText.slice(0, 900));
   await S.close();
 }
 writeFileSync(join(here, 'work/boxes.json'), JSON.stringify(boxes, null, 1));
