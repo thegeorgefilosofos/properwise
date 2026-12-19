@@ -70,7 +70,12 @@ const union = (a, z) => [a[0], a[1], Math.max(a[0] + a[2], z[0] + z[2]) - a[0], 
   if (!(await p.locator('.today-t').first().innerText()).startsWith('ΕΝΦΙΑ')) throw new Error('Η τρίτη γραμμή δεν είναι ο ΕΝΦΙΑ');
   boxes.enfia = await R(enfia);
   boxes.seq.enfia = await S.seq('enfia', 1500, () => enfia.click());
-  boxes.calm = await R(p.getByText('Όλα εντάξει για σήμερα.', { exact: true }));
+  // Το κουτί του ΙΔΙΟΥ του κειμένου (Range), όχι της παραγράφου που πιάνει όλο το πλάτος: το δαχτυλίδι
+  // κάθεται γύρω από τις λέξεις με ίσο περιθώριο δεξιά και αριστερά.
+  boxes.calm = await p.getByText('Όλα εντάξει για σήμερα.', { exact: true }).evaluate((el) => {
+    const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect();
+    const f = (v) => Math.round(v * 10) / 10; return [f(r.x), f(r.y), f(r.width), f(r.height)];
+  });
   await noToast(S);
   boxes.still.calm = await S.shot('calm');
   await S.close();

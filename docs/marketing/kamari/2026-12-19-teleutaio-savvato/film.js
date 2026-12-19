@@ -380,13 +380,16 @@ window.render = async (t) => {
   let rgv = 0;
   for (const [a, b, target, row] of RINGS) {
     const v = win(t, a, b, 0.25); if (v <= 0) continue;
-    const q = B[target], pad = row ? 4 : 6;
-    const x0 = row ? 8 : q[0] - pad - 4, x1 = row ? FILM.vw - 8 : q[0] + q[2] + pad + 4;
-    const [sx, sy] = toStage(x0, q[1] - pad);
-    const [ex, ey] = toStage(x1, q[1] + q[3] + pad);
-    Object.assign(ring.style, { width: px(ex - sx) + 'px', height: px(ey - sy) + 'px', borderRadius: px(row ? 16 : (ey - sy) / 2) + 'px' });
-    ring.style.borderWidth = (3 / zs).toFixed(2) + 'px';
-    tr(ring, sx, sy); rgv = v; sig.push(target);
+    // Γραμμές: όλο το πλάτος του περιεχομένου (16 pt από κάθε άκρη) με 8 pt αέρα. Φράση: χάπι γύρω από τις λέξεις,
+    // 11 pt δεξιά και αριστερά, 6 pt πάνω και κάτω: το χάπι αφήνει 5 pt ως την άκρη της οθόνης.
+    const q = B[target], padY = row ? 4 : 6, padX = 11;
+    // Οπτική διόρθωση: η τελεία του τέλους αφήνει κενό δεξιά της μέσα στο πλάτος του κειμένου (−3 pt).
+    const x0 = row ? 8 : q[0] - padX, x1 = row ? FILM.vw - 8 : q[0] + q[2] + padX - 3;
+    const [sx, sy] = toStage(x0, q[1] - padY);
+    const [ex, ey] = toStage(x1, q[1] + q[3] + padY);
+    Object.assign(ring.style, { width: (ex - sx).toFixed(2) + 'px', height: (ey - sy).toFixed(2) + 'px', borderRadius: (row ? 16 * K : (ey - sy) / 2).toFixed(2) + 'px' });
+    ring.style.borderWidth = (2.5 / zs).toFixed(2) + 'px';
+    ring.style.transform = `translate(${sx.toFixed(2)}px, ${sy.toFixed(2)}px)`; rgv = v; sig.push(target, sx.toFixed(2), sy.toFixed(2));
   }
   o(ring, rgv * phV);
 
