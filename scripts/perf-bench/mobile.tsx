@@ -118,6 +118,10 @@ import { navLabel } from '@/lib/nav/labels';
 import { T, TT, Modal, Btn, PageTitle, InfoBanner, fieldRow } from '@/components/Theme';
 import { ConfirmHost } from '@/components/ConfirmDialog';
 import { ToastHost } from '@/components/Toast';
+import { notify } from '@/components/toastBus';
+import { markDone } from '@/lib/home/markDone';
+import { payFromTap } from '@/app/dashboard/components/rentPaid';
+import type { AgendaItem } from '@/lib/home/agenda';
 import { createClient } from '@/lib/supabase/client';
 import MyaadeImport from '@/app/dashboard/components/MyaadeImport';
 import { wrongDoc } from '@/app/dashboard/components/myaadeRead';
@@ -196,7 +200,11 @@ const bulkDoc = (n: number) => {
   return r.status === 'ok' ? r.doc : undefined;
 };
 
+let insertSeq = 0;
 const respond: Responder = (call) => {
+  // Η βάση δίνει πίσω το id της νέας γραμμής (όπως ο πάγκος του klik.tsx): χωρίς
+  // αυτό το «Πληρώθηκε» της ατζέντας (markDone) αποτυγχάνει. Μόνο στη σκηνή todayFlow.
+  if (which === 'todayFlow' && call.op === 'insert' && call.single) return { data: { id: `${call.table}-${++insertSeq}` }, error: null };
   if (call.op !== 'select') return { data: null, error: null };
   if (which.startsWith('bulk') && (call.table === 'user_properties' || call.table === 'clients')) return { data: [], error: null };
   if (which.startsWith('myaade') && call.table === 'user_properties') return { data: MYAADE_KNOWN, error: null };
@@ -475,6 +483,43 @@ const TODAY_ACTIONS = todayActions({
 });
 const TODAY_NET = monthNet({ today: TODAY_ISO, lease: { monthlyRent: TODAY_RENT, start: null, end: null }, rentPeriods: TODAY_PERIODS });
 
+// ═══ «ΣΗΜΕΡΑ» ΠΟΥ ΑΔΕΙΑΖΕΙ, ΓΙΑ ΤΗΝ ΤΑΙΝΙΑ ΤΟΥ 19/12/2026 (`?c=todayFlow`) ══════
+// Ό,τι κάνει η Επισκόπηση (OverviewTab) με τα ίδια component και τις ίδιες
+// συναρτήσεις: το «Πληρώθηκε» της δόσης περνά από το payFromTap, η γραμμή της
+// ατζέντας από το markDone με το μήνυμα αναίρεσης της Επισκόπησης, τα
+// ανείσπρακτα ανοίγουν το RentReceived με τις δικές τους γραμμές. Η γραμμή
+// φεύγει όπως φεύγει εκεί. Για στιγμιότυπα, όχι στο scripts/lib/scenes.mjs.
+const TODAY_LATE = receivableLines(cashPosition({ rent: TODAY_PERIODS, payables: [], today: TODAY_ISO }).owedToMe.lines);
+function TodayFlowScene() {
+  const [gone, setGone] = useState<string[]>([]);
+  const [receiving, setReceiving] = useState(false);
+  const close = (k: string) => setGone(g => [...g, k]);
+  const acts = TODAY_ACTIONS.filter(a => !gone.includes(a.key));
+  const tap = TODAY_ACTIONS.find(a => a.kind === 'rent-tap');
+  const done = async (it: AgendaItem) => {
+    const label = doneLabel(it.key);
+    if (!label) return;
+    close(it.key);
+    const r = await markDone(supabase, { propertyId: 'p0', userId: 'u1' }, { source: it.key, title: it.title, date: it.due });
+    if (r.error) return;
+    notify(`${label}: ${it.title}`, { duration: 6000, action: r.undo ? { label: 'Αναίρεση', onClick: () => {} } : undefined });
+  };
+  return (
+    <>
+      <div className="ov-root ds-money ds-flow">
+        <TodayPanel net={TODAY_NET} month={Number(TODAY_ISO.slice(5, 7))} actions={acts} onNavigate={() => {}}
+          onRentPaid={() => { if (tap?.kind !== 'rent-tap') return; close(tap.key); void payFromTap(supabase, tap.tap, { propertyId: 'p0', viaBank: true, today: TODAY_ISO, onUndone: () => {} }); }}
+          onRentDetails={() => {}} onRentLate={() => setReceiving(true)} onDone={it => { void done(it); }} />
+      </div>
+      {receiving && (
+        <RentReceived onClose={() => setReceiving(false)} lines={TODAY_LATE} supabase={supabase} propertyId="p0" tenantId="t1"
+          leaseViaBank today={TODAY_ISO} onSaved={() => close('rent:late')} />
+      )}
+      <ToastHost />
+    </>
+  );
+}
+
 // ═══ ΤΟ ΒΗΜΑ ΕΛΕΓΧΟΥ ΤΗΣ ΣΑΡΩΣΗΣ ΔΕΝ ΤΟ ΕΙΧΕ ΔΕΙ ΚΑΝΕΝΑΣ ΣΑΡΩΤΗΣ ════════════
 // Η σκηνή «scan» αποδίδει μόνο τα πλακίδια: το βήμα ελέγχου εμφανίζεται ΑΦΟΥ
 // ανέβει αρχείο και απαντήσει η ανάγνωση, οπότε κανένας από τους σαρωτές
@@ -572,6 +617,7 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // «Σήμερα» (TodayPanel.tsx): με τις τρεις μορφές γραμμής και η ήρεμη γραμμή,
   // μέσα στο ίδιο «χαρτί» με την Επισκόπηση.
   todayActions: () => <div className="ov-root ds-money ds-flow"><TodayPanel net={TODAY_NET} month={Number(TODAY_ISO.slice(5, 7))} actions={TODAY_ACTIONS} onNavigate={() => {}} onRentPaid={() => {}} onRentDetails={() => {}} onRentLate={() => {}} onDone={() => {}} /></div>,
+  todayFlow: () => <TodayFlowScene />,
   todayCalm: () => <div className="ov-root ds-money ds-flow"><TodayPanel net={TODAY_NET} month={Number(TODAY_ISO.slice(5, 7))} actions={[]} onNavigate={() => {}} onRentPaid={() => {}} onRentDetails={() => {}} onRentLate={() => {}} onDone={() => {}} /></div>,
   overview: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewNews: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
@@ -731,7 +777,8 @@ const BENCH_PROPS = [
 ];
 
 function BenchTopbar() {
-  const [id, setId] = useState('p0');
+  // `?prop=p1`: το ακίνητο μακροχρόνιας μίσθωσης στην κεφαλίδα (ταινία «Σήμερα», `todayFlow`).
+  const [id, setId] = useState(params.get('prop') === 'p1' ? 'p1' : 'p0');
   return (
     <header className="app-topbar has-bnav">
       <button className="nav-toggle" aria-label="Μενού">

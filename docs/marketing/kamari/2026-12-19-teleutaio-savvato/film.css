@@ -1,0 +1,59 @@
+/* «Το τελευταίο Σάββατο». Σκούρο ναυτικό της αρχικής σελίδας (--mkt-*), κινητό σε φωτεινό θέμα. Χρώματα μόνο από τα
+   tokens του app/globals.css, Inter. Καμία μετάβαση ή κίνηση CSS: όλα από τη window.render(t). */
+*, *::before, *::after { transition: none !important; animation: none !important; box-sizing: border-box; }
+html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
+#stage { position: absolute; left: 0; top: 0; overflow: hidden; font-family: 'Inter', sans-serif; color: var(--mkt-text-primary);
+  -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, var(--mkt-space-top) 0%, var(--mkt-space-mid) 55%, var(--mkt-space-bottom) 100%); }
+.abs { position: absolute; display: block; }
+.nw { white-space: nowrap; }
+
+/* Το πλέγμα της αρχικής (.hc-paper), στο σκούρο: σβήνει με μάσκα πριν φτάσει κάτω από κείμενο. */
+.paper { pointer-events: none;
+  background-image: linear-gradient(color-mix(in srgb, var(--mkt-text-primary) 6%, transparent) 2px, transparent 2px),
+    linear-gradient(90deg, color-mix(in srgb, var(--mkt-text-primary) 6%, transparent) 2px, transparent 2px);
+  background-size: 54px 54px; background-position: -1px -1px; }
+/* Το φως πίσω από το σχήμα. */
+.glow { pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--mkt-accent) 16%, transparent), transparent); }
+
+/* Υπότιτλοι λέξη προς λέξη. */
+.cap { font-weight: 760; letter-spacing: -0.03em; line-height: 1.16; text-wrap: balance; text-align: center; color: var(--mkt-text-primary); }
+.cap .w { display: inline-block; white-space: pre; }
+.cap .hl { color: var(--mkt-accent); }
+
+/* Το ένα σχήμα: ρολόι → βαλίτσα → κινητό → ρολόι → βαλίτσα. */
+.tile { overflow: hidden; background: var(--mkt-bg-elevated);
+  box-shadow: inset 0 0 0 1.5px var(--mkt-border-default), inset 0 1.5px 0 var(--mkt-border-strong),
+    0 40px 90px -30px color-mix(in srgb, var(--mkt-bg-base) 90%, transparent); }
+.layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.clock { position: absolute; left: 0; width: 100%; text-align: center; font-weight: 800; letter-spacing: -0.045em; line-height: 1; color: var(--mkt-text-primary); }
+.clock { display: flex; justify-content: center; }
+.clock .fx { display: block; }
+/* Το ψηφίο που κυλά: κομμένο στο ύψος της γραμμής, με μαλακές άκρες πάνω και κάτω. */
+.clock .dg { display: block; overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent 0%, black 16%, black 84%, transparent 100%); mask-image: linear-gradient(transparent 0%, black 16%, black 84%, transparent 100%); }
+.clock .dg span { display: block; }
+.day { position: absolute; left: 0; width: 100%; text-align: center; font-weight: 600; letter-spacing: -0.01em; line-height: 1; color: var(--mkt-text-tertiary); }
+.lug { position: absolute; color: var(--mkt-accent); }
+.lug svg { display: block; overflow: visible; }
+.badge { position: absolute; border-radius: 50%; background: var(--mkt-positive); color: var(--mkt-bg-base);
+  box-shadow: 0 0 0 10px var(--mkt-bg-elevated); display: flex; align-items: center; justify-content: center; }
+.badge svg { display: block; }
+
+/* Το κινητό. */
+.phone { left: 0; top: 0;
+  background: linear-gradient(150deg, var(--mkt-border-strong) 0%, var(--mkt-bg-elevated) 30%, var(--mkt-bg-surface) 70%, var(--mkt-border-default) 100%);
+  box-shadow: inset 0 0 0 1.5px var(--mkt-border-strong), inset 0 0 0 7px var(--mkt-bg-base),
+    0 50px 110px -30px color-mix(in srgb, var(--mkt-bg-base) 95%, transparent); }
+.screen { overflow: hidden; background: var(--mkt-bg-elevated); }
+.shot { left: 0; top: 0; max-width: none; }
+.touch { left: 0; top: 0; border-radius: 50%; border: 2.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ripple { left: 0; top: 0; border-radius: 50%; border: 2px solid var(--accent); }
+.ring { left: 0; top: 0; border: 3px solid var(--accent); }
+.demo { text-align: center; color: var(--mkt-text-tertiary); font-weight: 560; letter-spacing: 0; line-height: 1; }
+
+/* Κλείσιμο. */
+.endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.02; text-align: center; color: var(--mkt-text-primary); }
+.ends { text-wrap: balance; font-weight: 600; letter-spacing: -0.02em; line-height: 1.28; text-align: center; color: var(--mkt-text-secondary); }
+.cta { white-space: nowrap; border-radius: 999px; background: var(--mkt-cta); color: var(--mkt-cta-text); font-weight: 720; letter-spacing: -0.02em; line-height: 1; }

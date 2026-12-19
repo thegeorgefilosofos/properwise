@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>Το τελευταίο Σάββατο</title>
+<!-- Η ταινία: μία window.render(t) στο film.js. Οθόνες από το capture.mjs (work/shots, work/boxes.json), δόση και λήξη
+     του ΕΝΦΙΑ από το facts.ts (work/facts.json). Κείμενα στο COPY: τα περνά το qa-copy.ts. -->
+<link rel="stylesheet" href="/globals.css">
+<link rel="stylesheet" href="film.css">
+</head>
+<body>
+<div id="stage"></div>
+<script id="timeline" type="application/json">{ "fps": 30 }</script>
+<script src="copy.js"></script>
+<script>
+window.__boot = Promise.all([fetch('work/boxes.json').then((r) => r.json()), fetch('work/facts.json').then((r) => r.json())])
+  .then(([boxes, facts]) => { window.FILM = { COPY: window.COPY(facts), boxes, facts, vw: boxes.vw, vh: boxes.vh };
+    return new Promise((ok) => { const s = document.createElement('script'); s.src = 'film.js'; s.onload = ok; document.body.appendChild(s); }); });
+window.ready = async () => { await window.__boot; await window.__ready(); };
+</script>
+</body>
+</html>
