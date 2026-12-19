@@ -46,16 +46,14 @@ html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
 .star { color: var(--warning); }
 
 /* Το κινητό. */
-.phone { left: 0; top: 0; background: var(--mkt-text-primary);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mkt-bg-surface) 22%, transparent),
-    0 3px 8px -3px color-mix(in srgb, var(--mkt-text-primary) 30%, transparent),
-    0 50px 100px -40px color-mix(in srgb, var(--mkt-text-primary) 45%, transparent); }
-.screen { overflow: hidden; background: var(--mkt-text-primary); }
+.phone { left: 0; top: 0; background: transparent; }
+.screen { overflow: hidden; background: var(--mkt-bg-surface); }
 .shot { left: 0; top: 0; max-width: none; }
 .touch { left: 0; top: 0; border-radius: 50%; border: 2.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .ripple { left: 0; top: 0; border-radius: 50%; border: 2px solid var(--accent); }
 .ring { left: 0; top: 0; border: 3px solid var(--accent); }
-.demo { text-align: center; color: var(--mkt-text-tertiary); font-weight: 600; letter-spacing: 0.01em; line-height: 1; }
+.demo { white-space: nowrap; border-radius: 999px; background: var(--mkt-bg-surface); box-shadow: inset 0 0 0 1.5px var(--mkt-border-default);
+  color: var(--mkt-text-secondary); font-weight: 600; letter-spacing: 0.01em; line-height: 1; }
 
 /* Κλείσιμο. */
 .endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.02; text-align: center; color: var(--mkt-text-primary); }
