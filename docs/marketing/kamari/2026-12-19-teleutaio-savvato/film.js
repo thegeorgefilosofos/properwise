@@ -62,8 +62,8 @@ if (Math.abs(FILM.vw - PT.w) > 0.5 || Math.abs(FILM.vh - (PT.h - PT.sb - PT.home
 const stage = document.getElementById('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
 const paper = (mask) => add(stage, 'div', 'abs paper', { left: '0', top: '0', width: W + 'px', height: H + 'px', WebkitMaskImage: mask, maskImage: mask });
 const CY = SY + SH / 2, CYP = (100 * CY / H).toFixed(1);
-const paperTile = paper(`radial-gradient(58% ${fmt === '916' ? 24 : 34}% at 50% ${CYP}%, black 20%, transparent 100%)`);
-const paperPhone = paper(`radial-gradient(66% ${fmt === '916' ? 36 : 46}% at 50% ${CYP}%, black 20%, transparent 100%)`);
+// Το πλέγμα της αρχικής σε όλο το κάδρο, σε κάθε πλάνο: σβήνει μόνο μαλακά προς τις γωνίες.
+const paperAll = paper('radial-gradient(115% 80% at 50% 52%, black 55%, transparent 100%)');
 const GLOW = S(1200);
 const glow = add(stage, 'div', 'abs glow', { left: '0', top: '0', width: GLOW + 'px', height: GLOW + 'px' });
 
@@ -149,6 +149,9 @@ gift.innerHTML = `<svg width="${GIFT}" height="${GIFT}" viewBox="0 0 24 24" fill
 const giftStrokes = [...gift.querySelectorAll('path, rect')];
 
 // ── Το κινητό ──
+// Το σήμα PROPERWISE πάνω από τη λεζάντα, σε όλη την ιστορία (το κλείσιμο έχει το μεγάλο σήμα).
+const BRAND_W = fmt === '916' ? 200 : 150, BRAND_CY = fmt === '916' ? 176 : 44;
+const brand = add(stage, 'img', 'abs', { width: BRAND_W + 'px', left: px((W - BRAND_W) / 2) + 'px' }); brand.src = '/brand/properwise-logotypo-skouro.svg';
 const demo = add(stage, 'div', 'abs demo', { fontSize: L.demo + 'px', padding: `${px(L.demo * 0.5)}px ${px(L.demo * 0.95)}px` }, C.demo);
 // Το iPhone: στεφάνη και μαύρο πλαίσιο πίσω από την οθόνη (μεγαλώνουν γύρω της στη μεταμόρφωση), πλαϊνά κουμπιά,
 // οθόνη με γραμμή κατάστασης (ώρα, σήμα, Wi-Fi, μπαταρία), Dynamic Island, την εφαρμογή και την ένδειξη αρχικής.
@@ -197,24 +200,28 @@ const TOUCH = px(44 * K);
 const touch = add(cam, 'div', 'abs touch', { width: TOUCH + 'px', height: TOUCH + 'px' });
 const ripple = add(cam, 'div', 'abs ripple', { width: TOUCH + 'px', height: TOUCH + 'px' });
 const toStage = (ax, ay) => [SX + ax * K, SY + (PT.sb + ay) * K];
-// Τα πλάνα της κάμερας: [από, μεγέθυνση, κέντρο σε pt της εφαρμογής (κάθετα)]. null = ολόκληρο το κινητό.
-// Πλησιάζει στη γραμμή πριν από το πάτημα, ανοίγει για το παράθυρο και για το μήνυμα, πλησιάζει στο «Όλα εντάξει».
+// Τα πλάνα της κάμερας: [από, μεγέθυνση 9:16, μεγέθυνση 4:5]. Η πάνω άκρη του κινητού μένει ΠΑΝΤΑ καρφωμένη κάτω
+// από το «Δεδομένα επίδειξης» και στο κέντρο: η κάμερα πλησιάζει προς τα κάτω, το κινητό δεν κόβεται ποτέ από πάνω
+// και ποτέ στα πλάγια, κόβεται μόνο στην κάτω άκρη του κάδρου, όπως σε πραγματική λήψη.
+// Κάθε μεγέθυνση είναι η μεγαλύτερη που χωρά ολόκληρο ό,τι δείχνει το πλάνο (μετρημένο στο work/shots):
+//   γραμμές του Σήμερα ως το Ταμείο · το παράθυρο ως το «Καταχώρηση» (745 pt) · τα μηνύματα της εφαρμογής ·
+//   το «Όλα εντάξει» με το πλαίσιο του κινητού μέσα στο πλάτος (1080 − 2 × 24).
 const SHOTS_CAM = [
-  [T.phoneIn + 0.55, 1.5, 205],                       // Σήμερα: οι γραμμές που εκκρεμούν
-  [T.tapOpen - 0.75, 1.62, 150],                      // η γραμμή «Ανείσπρακτα»
-  [T.tapOpen + 0.12, 1.3, 466],                       // το παράθυρο ολόκληρο
-  [T.tapSave + 0.12, 1.36, 345],                      // οι γραμμές και το μήνυμα
-  // το μήνυμα του ενοικίου έχει δύο γραμμές και «Αναίρεση»: κάθεται χαμηλότερα, το κάδρο κατεβαίνει μαζί του
-  [T.tapRent - 0.75, 1.62, 165], [T.tapRent + 0.12, 1.36, 400],
-  [T.tapEnfia - 0.75, 1.62, 165], [T.tapEnfia + 0.12, 1.36, 400],
-  [T.ringCalm[0] - 0.2, 1.8, 141],                    // «Όλα εντάξει»
-  [T.notifIn - 0.15, 1.55, 40],                       // η ειδοποίηση πάνω από το «Όλα εντάξει»
-  [T.back - 0.55, 1, null],
+  [T.phoneIn + 0.55, 1.5, 1.5],                        // Σήμερα: οι γραμμές που εκκρεμούν
+  [T.tapOpen - 0.75, 1.6, 1.6],                        // η γραμμή «Ανείσπρακτα»
+  [T.tapOpen + 0.12, 1.15, 1.08],                      // το παράθυρο ολόκληρο, ως το κουμπί
+  [T.tapSave + 0.12, 1.3, 1.25],                       // οι γραμμές και το μήνυμα
+  // το μήνυμα του ενοικίου έχει δύο γραμμές και «Αναίρεση»: κάθεται χαμηλότερα, η κάμερα ανοίγει περισσότερο
+  [T.tapRent - 0.75, 1.6, 1.6], [T.tapRent + 0.12, 1.2, 1.12],
+  [T.tapEnfia - 0.75, 1.6, 1.6], [T.tapEnfia + 0.12, 1.2, 1.12],
+  [T.ringCalm[0] - 0.2, 1.68, 1.68],                   // «Όλα εντάξει»
+  [T.notifIn - 0.15, 1.55, 1.55],                      // η ειδοποίηση
+  [T.back - 0.6, 1, 1],
 ];
-const CAM = { w: 7.5, z: 1 };
-const appY = (ay) => SY + (PT.sb + ay) * K;
-const cs = new Track(1), cf = new Track(VC);
-for (const [t0, sc, ay] of SHOTS_CAM) { cs.to(t0, sc, CAM); cf.to(t0, ay == null ? VC : appY(ay), CAM); }
+// Πιο αργό ελατήριο από πριν: λιγότερο θάμπωμα στη μετακίνηση, ήρεμη κίνηση κάμερας.
+const CAM = { w: 6, z: 1 };
+const cs = new Track(1);
+for (const [t0, a, b] of SHOTS_CAM) cs.to(t0, fmt === '45' ? b : a, CAM);
 // Η ώρα της γραμμής κατάστασης προχωρά με την ιστορία: 10:00 όταν ανάβει, 10:04 όταν όλα έχουν κλείσει.
 const MIN_AT = [12.2, 15.0, 17.9, 21.0];
 // Μία συνεχής λήψη. Τα «μετά» είναι η ίδια οθόνη όταν το μήνυμα της εφαρμογής έχει φύγει (χωρίς κίνηση, όπως εκεί).
@@ -267,7 +274,8 @@ const frameAt = (t) => {
 };
 
 window.__ready = async () => {
-  await document.fonts.ready; await endLogo.decode();
+  await document.fonts.ready; await endLogo.decode(); await brand.decode();
+  brand.style.top = px(BRAND_CY - BRAND_W * brand.naturalHeight / brand.naturalWidth / 2) + 'px';
   for (const c of caps) c.el.style.top = (L.capB - c.el.offsetHeight) + 'px';
   // Το ρολόι και η μέρα: κεντραρισμένα κάθετα στο πλακίδιο ως ομάδα.
   const g = S(40), hh = CLK + g + day.offsetHeight, y0 = px((G.tile.h - hh) / 2);
@@ -293,7 +301,8 @@ window.render = async (t) => {
   // Πλέγμα και φως: πίσω από το πλακίδιο στην ιστορία, πίσω από το κινητό όσο φαίνεται.
   const onPhone = ease(ramp(t, T.morph, 0.6)) * (1 - ease(ramp(t, T.back, 0.6)));
   const endV = ease(ramp(t, T.end, 0.4));
-  o(paperTile, (1 - onPhone) * (1 - endV * 0.5)); o(paperPhone, onPhone);
+  o(paperAll, 1);
+  o(brand, ease(ramp(t, 0.2, 0.4)) * (1 - ease(ramp(t, T.end - HALF, HALF))));
 
   // Υπότιτλοι, λέξη προς λέξη.
   for (const c of caps) {
@@ -359,10 +368,11 @@ window.render = async (t) => {
   // Η ειδοποίηση κατεβαίνει με ελατήριο, κάθεται, ανεβαίνει και φεύγει.
   const nIn = stepR(t - T.notifIn, { w: 13, z: 0.82 }), nOut = ease(ramp(t, T.notifOut, 0.35));
   const ny = (-NB.h - 12) * K + (NB.y + NB.h + 12) * K * nIn - (NB.y + NB.h + 12) * K * nOut;
-  o(notif, t >= T.notifIn && t < T.notifOut + 0.4 ? 1 : 0);
+  o(notif, t >= T.notifIn && t < T.notifOut + 0.4 ? 1 - ease(ramp(t, T.notifOut, 0.22)) : 0);
   notif.style.transform = `translateY(${ny.toFixed(2)}px) scale(${(0.97 + 0.03 * nIn).toFixed(4)})`; sig.push(ny.toFixed(2));
   await setImg(frameAt(t)); sig.push(loaded);
-  const zs = cs.at(t), zf = cf.at(t);
+  // Το σημείο που μένει ακίνητο: η πάνω άκρη του κινητού (VTOP). F = VTOP + (VC − VTOP) / s.
+  const zs = cs.at(t), zf = VTOP + (VC - VTOP) / zs;
   cam.style.transform = `translate(${(W / 2 - W / 2 * zs).toFixed(2)}px, ${(VC - zf * zs).toFixed(2)}px) scale(${zs.toFixed(4)})`;
   sig.push(zs.toFixed(4), zf.toFixed(2));
   // Δάχτυλο: φτάνει 0,8″ πριν, πατά, φεύγει.

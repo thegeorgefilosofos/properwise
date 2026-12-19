@@ -9,7 +9,7 @@ const add = (p, tag, cls, st, text) => { const e = document.createElement(tag); 
 const stage = document.getElementById('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
 
 const TW = S(600), TH = S(430);
-const mask = `radial-gradient(60% ${fmt === '45' ? 40 : 30}% at 50% 56%, black 20%, transparent 100%)`;
+const mask = 'radial-gradient(115% 80% at 50% 52%, black 55%, transparent 100%)';
 add(stage, 'div', 'abs paper', { left: '0', top: '0', width: W + 'px', height: H + 'px', WebkitMaskImage: mask, maskImage: mask });
 const GLOW = S(1100);
 const glow = add(stage, 'div', 'abs glow', { width: GLOW + 'px', height: GLOW + 'px', left: px((W - GLOW) / 2) + 'px' });
