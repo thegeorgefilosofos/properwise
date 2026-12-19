@@ -1,23 +1,26 @@
-// Οι πραγματικές οθόνες του καμαριού «Το τελευταίο Σάββατο» (19/12/2026), φωτεινό θέμα, δεδομένα επίδειξης του πάγκου.
+// Οι πραγματικές οθόνες του καμαριού «Η τελευταία Κυριακή» (20/12/2026), φωτεινό θέμα, δεδομένα επίδειξης του πάγκου.
 //
-//   BENCH_MODE=light BENCH_NOW=2026-12-19T10:00:00+02:00 node scripts/perf-bench/build-mobile.mjs
+//   BENCH_MODE=light BENCH_NOW=2026-12-20T10:00:00+02:00 node scripts/perf-bench/build-mobile.mjs
 //   npx tsx docs/marketing/kamari/2026-12-19-teleutaio-savvato/facts.ts
 //   CHROMIUM_PATH=/opt/pw-browsers/chromium node docs/marketing/kamari/2026-12-19-teleutaio-savvato/capture.mjs
 //
 // Μία σκηνή του πάγκου (scripts/perf-bench/mobile.tsx), `todayFlow&prop=p1`, χωρίς κοψίματα. Το «Σήμερα» της
-// Επισκόπησης (TodayPanel) με τις ενέργειες που υπολογίζει η εφαρμογή για τις 19/12/2026 (lib/home/today.ts):
+// Επισκόπησης (TodayPanel) με τις ενέργειες που υπολογίζει η εφαρμογή για τις 20/12/2026 (lib/home/today.ts):
 //   1. «Ανείσπρακτα ενοίκια» → το παράθυρο «Είσπραξη ενοικίων» (RentReceived) → «Επιλογή όλων (2)» → «Καταχώρηση».
 //   2. «Πληρώθηκε» στο ενοίκιο του Δεκεμβρίου (payFromTap).
 //   3. «Πληρώθηκε» στη δόση του ΕΝΦΙΑ (markDone).
 // Τα μηνύματα επιβεβαίωσης είναι της εφαρμογής (components/Toast.tsx) και φεύγουν χωρίς κίνηση όταν λήξει ο χρόνος
 // τους. Μετά από κάθε βήμα το ρολόι της σελίδας προχωρά ως ότου αδειάσει η περιοχή των μηνυμάτων και κρατιέται ένα
 // καρέ «μετά»: η ταινία δείχνει το μήνυμα όσο διαβάζεται ο υπότιτλος και την οθόνη χωρίς αυτό, όπως η εφαρμογή.
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch, scene, FPS, VW, VH } from './capkit.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
+// Οι ημέρες ως τη λήξη της δόσης, από το work/facts.json (facts.ts): η οθόνη πρέπει να γράφει ακριβώς αυτό.
+const FACTS = JSON.parse(readFileSync(join(here, 'work/facts.json'), 'utf8'));
+const DAYS = Math.round((Date.parse(FACTS.enfia.due) - Date.parse(FACTS.today)) / 864e5);
 const root = resolve(here, '../../../..');
 const out = join(here, 'work/shots');
 const b = await launch();
@@ -37,7 +40,7 @@ const union = (a, z) => [a[0], a[1], Math.max(a[0] + a[2], z[0] + z[2]) - a[0], 
   const S = await scene(b, root, 'todayFlow', out, { q: '&prop=p1' });
   const { p } = S;
   const text = await p.evaluate(() => document.body.innerText);
-  for (const need of ['Στούντιο στο κέντρο', 'Μακροχρόνια μίσθωση', 'Ανείσπρακτα ενοίκια', 'Ενοίκιο Δεκεμβρίου', 'ΕΝΦΙΑ, 10η δόση', 'Σε 12 ημέρες', '800,00€']) {
+  for (const need of ['Στούντιο στο κέντρο', 'Μακροχρόνια μίσθωση', 'Ανείσπρακτα ενοίκια', 'Ενοίκιο Δεκεμβρίου', 'ΕΝΦΙΑ, 10η δόση', `Σε ${DAYS} ημέρες`, '800,00€']) {
     if (!text.includes(need)) throw new Error('Η οθόνη δεν γράφει: ' + need);
   }
   // Οι 12 μήνες ανοιχτοί από πριν, όπως τους αφήνει ανοιχτούς ο χρήστης: όταν οι γραμμές του «Σήμερα» φύγουν,

@@ -1,4 +1,4 @@
-// Αντίγραφο του capkit.mjs του 2026-12-18-nea-xronia με ρολόι 19/12/2026, ίδιο με το BENCH_NOW του πάγκου.
+// Αντίγραφο του capkit.mjs του 2026-12-18-nea-xronia με ρολόι 20/12/2026, ίδιο με το BENCH_NOW του πάγκου.
 //
 // Οι οθόνες είναι ο πάγκος κινητού του κλαδιού (`.perf-bench/mobile.html`, scripts/perf-bench/build-mobile.mjs) σε
 // φωτεινό θέμα, με τα δεδομένα επίδειξης του πάγκου. Κάθε λήψη είναι η εφαρμογή στο ακριβές t από ένα πάτημα:
@@ -26,13 +26,13 @@ export async function launch() {
 export async function scene(b, root, name, out, { dsf = 4, q = '' } = {}) {
   mkdirSync(out, { recursive: true });
   const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: dsf, colorScheme: 'light', locale: 'el-GR', isMobile: true, hasTouch: true });
-  await ctx.clock.install({ time: new Date('2026-12-19T10:00:00+02:00') });
+  await ctx.clock.install({ time: new Date('2026-12-20T10:00:00+02:00') });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => console.error('pageerror', name, e.message));
   await p.goto(pathToFileURL(join(root, '.perf-bench/mobile.html')).href + `?c=${name}${q}`);
   for (let i = 0; i < 30; i++) { await ctx.clock.runFor(100); await p.waitForTimeout(40); }
   await p.evaluate(() => document.fonts.ready);
-  await ctx.clock.pauseAt(new Date('2026-12-19T10:05:00+02:00'));
+  await ctx.clock.pauseAt(new Date('2026-12-20T10:05:00+02:00'));
   await p.evaluate(() => { window.__vt = 0; window.__an = new Map(); });
   let vt = 0;
   const sync = () => p.evaluate(() => {

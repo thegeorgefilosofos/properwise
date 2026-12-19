@@ -1,4 +1,4 @@
-// Οι αριθμοί και οι ημερομηνίες της ταινίας «Το τελευταίο Σάββατο», από τον κώδικα και μόνο.
+// Οι αριθμοί και οι ημερομηνίες της ταινίας «Η τελευταία Κυριακή», από τον κώδικα και μόνο.
 //   npx tsx docs/marketing/kamari/2026-12-19-teleutaio-savvato/facts.ts  → work/facts.json
 //
 // Ό,τι γράφει η ταινία έξω από το κινητό βγαίνει από εδώ. Αν μια συνθήκη της ιστορίας πάψει να ισχύει (π.χ. η
@@ -6,7 +6,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { enfiaInstalments, instalmentStatus } from '../../../../app/odigos/enfia-2026-pliromi-doseis-pistopoiitiko/schedule';
 
-const TODAY = '2026-12-19';
+const TODAY = '2026-12-20';
 const WEEK = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
 const weekday = (iso: string) => WEEK[new Date(`${iso}T12:00:00Z`).getUTCDay()];
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -17,7 +17,7 @@ const { next } = instalmentStatus(D, TODAY);
 if (!next) throw new Error('Καμία δόση ΕΝΦΙΑ 2026 δεν λήγει μετά τις ' + TODAY);
 const k = D.indexOf(next) + 1;
 if (next.slice(0, 7) !== '2026-12') throw new Error(`Η επόμενη δόση (${next}) δεν είναι του Δεκεμβρίου: η ιστορία δεν ισχύει.`);
-if (weekday(TODAY) !== 'Σάββατο') throw new Error(`Η ${TODAY} δεν είναι Σάββατο.`);
+if (weekday(TODAY) !== 'Κυριακή') throw new Error(`Η ${TODAY} δεν είναι Κυριακή.`);
 
 const facts = {
   today: TODAY,
