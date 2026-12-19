@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>Το τελευταίο Σάββατο · εξώφυλλο</title>
+<!-- Το εξώφυλλο: καρέ 0 των δύο MP4 και cover.jpg. Ιδια tokens και ίδια σχέδια με την ταινία (film.css, Lucide).
+     PAGE=cover.html node render.mjs png <916|45> <out.png> 0 -->
+<link rel="stylesheet" href="/globals.css">
+<link rel="stylesheet" href="film.css">
+</head>
+<body>
+<div class="pub-root" style="display:none"></div>
+<div id="stage"></div>
+<script id="timeline" type="application/json">{ "fps": 30 }</script>
+<script src="copy.js"></script>
+<script>
+window.__boot = fetch('work/facts.json').then((r) => r.json()).then((facts) => { window.FILM = { COPY: window.COPY(facts) };
+  return new Promise((ok) => { const s = document.createElement('script'); s.src = 'cover.js'; s.onload = ok; document.body.appendChild(s); }); });
+window.ready = async () => { await window.__boot; await window.__ready(); };
+</script>
+</body>
+</html>

@@ -118,7 +118,9 @@ const clockL = add(tile, 'div', 'layer');
 const clock = add(clockL, 'div', 'clock', { top: S(104) + 'px', fontSize: CLK + 'px' });
 const fixed = C.clockFrom.slice(0, -1), d0 = +C.clockFrom.slice(-1), d1 = +C.clockTo.slice(-1);
 if (C.clockTo.slice(0, -1) !== fixed || d1 < d0) throw new Error('το ρολόι αλλάζει μόνο το τελευταίο ψηφίο');
-add(clock, 'span', 'fx', { height: CLK + 'px', lineHeight: CLK + 'px' }, fixed);
+// Κάθε χαρακτήρας χωριστά: ανεβαίνουν ένας ένας στο πρώτο καρέ· η άνω και κάτω τελεία αναπνέει όπως σε ρολόι.
+const clkCh = [...fixed].map((ch) => add(clock, 'span', 'fx', { height: CLK + 'px', lineHeight: CLK + 'px' }, ch));
+const colon = clkCh.find((e) => e.textContent === ':');
 const dg = add(clock, 'span', 'dg', { height: CLK + 'px' });
 const col = add(dg, 'span', '');
 const dOld = add(col, 'span', '', { height: CLK + 'px', lineHeight: CLK + 'px' }, String(d0));
@@ -150,7 +152,15 @@ const demo = add(stage, 'div', 'abs demo', { fontSize: L.demo + 'px', padding: `
 // Το iPhone: στεφάνη και μαύρο πλαίσιο πίσω από την οθόνη (μεγαλώνουν γύρω της στη μεταμόρφωση), πλαϊνά κουμπιά,
 // οθόνη με γραμμή κατάστασης (ώρα, σήμα, Wi-Fi, μπαταρία), Dynamic Island, την εφαρμογή και την ένδειξη αρχικής.
 // Χωρίς σήμα κατασκευαστή.
-const dev = add(stage, 'div', 'abs dev', { left: SX + 'px', top: SY + 'px', width: SW + 'px', height: SH + 'px' });
+// ── Η κάμερα ──
+// Κινητό, δάχτυλο και δαχτυλίδι ζουν μέσα στην «κάμερα»: πλησιάζει εκεί που γίνεται η κίνηση και ανοίγει όταν
+// μιλά η εφαρμογή. x' = P + (x − F)·s: το σημείο F της σκηνής πάει στο κέντρο P του κάδρου, μεγεθυσμένο s φορές.
+// Το κάδρο κόβεται μαλακά λίγο πάνω από το πλαίσιο, ώστε η λεζάντα και το «Δεδομένα επίδειξης» να μένουν καθαρά.
+const VTOP = L.devY, VC = (VTOP + H) / 2;
+const viewMask = `linear-gradient(to bottom, transparent ${VTOP - S(30)}px, black ${VTOP - S(6)}px)`;
+const view = add(stage, 'div', 'abs', { left: '0', top: '0', width: W + 'px', height: H + 'px', WebkitMaskImage: viewMask, maskImage: viewMask });
+const cam = add(view, 'div', 'abs', { left: '0', top: '0', width: W + 'px', height: H + 'px', transformOrigin: '0 0' });
+const dev = add(cam, 'div', 'abs dev', { left: SX + 'px', top: SY + 'px', width: SW + 'px', height: SH + 'px' });
 const frame = add(dev, 'div', 'abs frame');
 const bezel = add(dev, 'div', 'abs bezel');
 const BTN = [['l', 117, 33], ['l', 175, 63], ['l', 252, 63], ['r', 209, 99]].map(([side, y, h]) =>
@@ -169,11 +179,29 @@ sbIcons.innerHTML = `<svg width="${px(72 * K)}" height="${px(13 * K)}" viewBox="
 const island = add(screen, 'div', 'abs island', { left: px((PT.w - 125) / 2 * K) + 'px', top: px(11 * K) + 'px', width: px(125 * K) + 'px', height: px(37 * K) + 'px', borderRadius: px(18.5 * K) + 'px' });
 const homeI = add(screen, 'div', 'abs homei', { left: px((PT.w - 139) / 2 * K) + 'px', top: px((PT.h - 8 - 5) * K) + 'px', width: px(139 * K) + 'px', height: px(5 * K) + 'px', borderRadius: px(2.5 * K) + 'px' });
 const glass = add(screen, 'div', 'abs glass', { left: '0', top: '0', width: SW + 'px', height: SH + 'px' });
-const ring = add(stage, 'div', 'abs ring');
-const TOUCH = px(54 * K / 1.4);
-const touch = add(stage, 'div', 'abs touch', { width: TOUCH + 'px', height: TOUCH + 'px' });
-const ripple = add(stage, 'div', 'abs ripple', { width: TOUCH + 'px', height: TOUCH + 'px' });
+const ring = add(cam, 'div', 'abs ring');
+// Το άγγιγμα όπως το δείχνει το iOS στις εγγραφές οθόνης: γκρι ημιδιάφανος δίσκος 44 pt, μέσα στην κάμερα.
+const TOUCH = px(44 * K);
+const touch = add(cam, 'div', 'abs touch', { width: TOUCH + 'px', height: TOUCH + 'px' });
+const ripple = add(cam, 'div', 'abs ripple', { width: TOUCH + 'px', height: TOUCH + 'px' });
 const toStage = (ax, ay) => [SX + ax * K, SY + (PT.sb + ay) * K];
+// Τα πλάνα της κάμερας: [από, μεγέθυνση, κέντρο σε pt της εφαρμογής (κάθετα)]. null = ολόκληρο το κινητό.
+// Πλησιάζει στη γραμμή πριν από το πάτημα, ανοίγει για το παράθυρο και για το μήνυμα, πλησιάζει στο «Όλα εντάξει».
+const SHOTS_CAM = [
+  [T.phoneIn + 0.55, 1.5, 205],                       // Σήμερα: οι γραμμές που εκκρεμούν
+  [T.tapOpen - 0.75, 1.62, 150],                      // η γραμμή «Ανείσπρακτα»
+  [T.tapOpen + 0.12, 1.3, 466],                       // το παράθυρο ολόκληρο
+  [T.tapSave + 0.12, 1.36, 345],                      // οι γραμμές και το μήνυμα
+  // το μήνυμα του ενοικίου έχει δύο γραμμές και «Αναίρεση»: κάθεται χαμηλότερα, το κάδρο κατεβαίνει μαζί του
+  [T.tapRent - 0.75, 1.62, 165], [T.tapRent + 0.12, 1.36, 400],
+  [T.tapEnfia - 0.75, 1.62, 165], [T.tapEnfia + 0.12, 1.36, 400],
+  [T.ringCalm[0] - 0.2, 1.8, 141],                    // «Όλα εντάξει»
+  [T.back - 0.55, 1, null],
+];
+const CAM = { w: 7.5, z: 1 };
+const appY = (ay) => SY + (PT.sb + ay) * K;
+const cs = new Track(1), cf = new Track(VC);
+for (const [t0, sc, ay] of SHOTS_CAM) { cs.to(t0, sc, CAM); cf.to(t0, ay == null ? VC : appY(ay), CAM); }
 // Η ώρα της γραμμής κατάστασης προχωρά με την ιστορία: 10:00 όταν ανάβει, 10:04 όταν όλα έχουν κλείσει.
 const MIN_AT = [12.2, 15.0, 17.9, 21.0];
 // Μία συνεχής λήψη. Τα «μετά» είναι η ίδια οθόνη όταν το μήνυμα της εφαρμογής έχει φύγει (χωρίς κίνηση, όπως εκεί).
@@ -269,10 +297,12 @@ window.render = async (t) => {
   // Ορατό ως τη στιγμή που το κινητό το σκεπάζει· ξαναβγαίνει από κάτω του στην επιστροφή· σβήνει στο κλείσιμο.
   // Η αλλαγή πλακίδιο ↔ σώμα κινητού γίνεται όταν η οθόνη είναι σβηστή και τα δύο έχουν το ίδιο σχήμα: δεν φαίνεται.
   const SWAP_OUT = T.back + 0.4;
-  const tileV = t < T.phoneIn ? 1 : t < SWAP_OUT ? 0 : 1 - endV;
+  const tileV = t < T.phoneIn ? ease(ramp(t, 0, 0.45)) : t < SWAP_OUT ? 0 : 1 - endV;
+  // Η είσοδος: το πλακίδιο ανεβαίνει από 0,94 στο μέγεθός του με ελατήριο, από το πρώτο καρέ.
+  const enter = 0.94 + 0.06 * stepR(t, { w: 8, z: 0.85 });
   o(tile, tileV);
   Object.assign(tile.style, { width: px(w) + 'px', height: px(h) + 'px', borderRadius: px(r) + 'px' });
-  tile.style.transformOrigin = '50% 50%'; tr(tile, (W - w) / 2, cy - h / 2, bump);
+  tile.style.transformOrigin = '50% 50%'; tr(tile, (W - w) / 2, cy - h / 2, bump * enter);
   sig.push(px(w), px(h), px(r));
   o(glow, 0.55 + 0.45 * onPhone); tr(glow, (W - GLOW) / 2, cy - GLOW / 2);
   // Το περιεχόμενο φεύγει πριν αλλάξει σχήμα και γυρίζει αφού καθίσει.
@@ -281,6 +311,10 @@ window.render = async (t) => {
   o(clockL, clockV); o(lugL, lugV);
   // Το ρολόι δείχνει την ώρα της γραμμής κατάστασης: 10:00 πριν από το κινητό, 10:04 μετά.
   const ru = t >= T.back ? 1 : 0;
+  const chs = [...clkCh, dg];
+  chs.forEach((e, i) => { const u = ease(ramp(t, 0.12 + i * 0.06, 0.5)); e.style.transform = `translateY(${((1 - u) * CLK * 0.22).toFixed(1)}px)`; e.style.opacity = u.toFixed(3); sig.push(u.toFixed(3)); });
+  const dayU = ease(ramp(t, 0.5, 0.5)); day.style.opacity = dayU.toFixed(3); day.style.transform = `translateY(${((1 - dayU) * 16).toFixed(1)}px)`;
+  if (t > 0.6) { const cu = 0.42 + 0.58 * (0.5 + 0.5 * Math.cos(2 * Math.PI * (t - 0.6))); colon.style.opacity = cu.toFixed(3); sig.push(cu.toFixed(3)); }
   col.style.transform = `translateY(${-px(ru * CLK)}px)`; dOld.style.opacity = (1 - ru).toFixed(3); dNew.style.opacity = ru.toFixed(3); sig.push(ru.toFixed(3));
   // Η βαλίτσα ζωγραφίζεται την πρώτη φορά· τη δεύτερη είναι ήδη εκεί, με το ✓.
   const du = t < T.lug2 ? ease(ramp(t, T.lug + 0.05, 0.9)) : 1;
@@ -310,15 +344,18 @@ window.render = async (t) => {
   const hm = C.clockFrom.slice(0, -1) + String(Math.min(d0 + mi, d1)); if (sbTime.textContent !== hm) sbTime.textContent = hm; sig.push(hm);
   o(demo, win(t, T.phoneIn + 0.3, T.back, 0.3));
   await setImg(frameAt(t)); sig.push(loaded);
+  const zs = cs.at(t), zf = cf.at(t);
+  cam.style.transform = `translate(${(W / 2 - W / 2 * zs).toFixed(2)}px, ${(VC - zf * zs).toFixed(2)}px) scale(${zs.toFixed(4)})`;
+  sig.push(zs.toFixed(4), zf.toFixed(2));
   // Δάχτυλο: φτάνει 0,8″ πριν, πατά, φεύγει.
   let tv = 0, tx = 0, ty = 0, ts = 1, rv = 0, rs = 1;
   for (const [tc, target, fx = 0.5, fy = 0.5] of TAPS) {
     if (t < tc - 0.8 || t > tc + 0.8) continue;
     const q = B[target]; const [sx, sy] = toStage(q[0] + q[2] * fx, q[1] + q[3] * fy);
-    const u = stepR(t - (tc - 0.8), { w: 9, z: 1 }); tx = sx + 40 * (1 - u); ty = sy + 70 * (1 - u);
+    const u = stepR(t - (tc - 0.8), { w: 9, z: 1 }); tx = sx + 28 * K * (1 - u); ty = sy + 48 * K * (1 - u);
     tv = ease(ramp(t, tc - 0.8, 0.3)) * (1 - ease(ramp(t, tc + 0.3, 0.25)));
-    ts = 1 - 0.14 * Math.exp(-(((t - tc) / 0.05) ** 2));
-    if (t >= tc) { const k = (t - tc) / 0.45; if (k < 1) { rv = (1 - k) * 0.7; rs = 1 + k * 0.9; } }
+    ts = 1 - 0.12 * Math.exp(-(((t - tc) / 0.06) ** 2));
+    if (t >= tc) { const k = (t - tc) / 0.4; if (k < 1) { rv = (1 - k) * 0.6; rs = 1 + k * 0.7; } }
   }
   o(touch, tv * phV); tr(touch, tx - TOUCH / 2, ty - TOUCH / 2, ts);
   o(ripple, rv * tv * phV); tr(ripple, tx - TOUCH / 2, ty - TOUCH / 2, rs);
@@ -326,10 +363,11 @@ window.render = async (t) => {
   for (const [a, b, target, row] of RINGS) {
     const v = win(t, a, b, 0.25); if (v <= 0) continue;
     const q = B[target], pad = row ? 4 : 6;
-    const x0 = row ? 8 : q[0] - pad, x1 = row ? FILM.vw - 8 : q[0] + q[2] + pad;
+    const x0 = row ? 8 : q[0] - pad - 4, x1 = row ? FILM.vw - 8 : q[0] + q[2] + pad + 4;
     const [sx, sy] = toStage(x0, q[1] - pad);
     const [ex, ey] = toStage(x1, q[1] + q[3] + pad);
     Object.assign(ring.style, { width: px(ex - sx) + 'px', height: px(ey - sy) + 'px', borderRadius: px(row ? 16 : (ey - sy) / 2) + 'px' });
+    ring.style.borderWidth = (3 / zs).toFixed(2) + 'px';
     tr(ring, sx, sy); rgv = v; sig.push(target);
   }
   o(ring, rgv * phV);

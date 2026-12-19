@@ -124,7 +124,7 @@ console.log('\nΔιαδρομές που κοστίζουν χρήματα\n');
   // Το κουμπί λέει πλέον τι κάνει: «Επιλογή όλων (3)», όχι σκέτο «Όλες».
   await s.page.getByRole('button', { name: /^Επιλογή όλων/ }).click();
   const label = plain(await s.primary().innerText()).replace(/[\n\r\t]+/g, ' ').trim();
-  eq('3. το κουμπί λέει πλήθος και άθροισμα', label, 'Καταχώρηση 3 δόσεων · 1.350,00€');
+  eq('3. το κουμπί λέει πλήθος και άθροισμα', label, 'Καταχώρηση 3 ενοικίων · 1.350,00€');
   await s.primary().click();
   await settle(s.page);
   const w = await s.writes('rent_payments');
@@ -132,7 +132,7 @@ console.log('\nΔιαδρομές που κοστίζουν χρήματα\n');
   eq('3. με τη σειρά της πίεσης', w.map(x => x.filters[0][2]), ['r-07', 'r-08', 'r-09']);
   ok('3. καμία δεν έμεινε απλήρωτη', w.every(x => x.payload.paid === true));
   const t = await s.toasts();
-  ok('3. ο απολογισμός λέει τρεις', t.some(x => x.includes('Καταχωρήθηκαν 3 δόσεις')), JSON.stringify(t));
+  ok('3. ο απολογισμός λέει τρεις', t.some(x => x.includes('Καταχωρήθηκαν 3 ενοίκια')), JSON.stringify(t));
   await s.close();
 }
 
@@ -147,7 +147,7 @@ console.log('\nΔιαδρομές που κοστίζουν χρήματα\n');
   await settle(s.page);
   const t = await s.toasts();
   ok('4. λέει πόσες μπήκαν και πόσες όχι',
-    t.some(x => x.includes('Καταχωρήθηκαν 2 από 3 δόσεις')), JSON.stringify(t));
+    t.some(x => x.includes('Καταχωρήθηκαν 2 από 3 ενοίκια')), JSON.stringify(t));
   ok('4. δεν λέει πουθενά ότι μπήκαν όλες',
     !t.some(x => x.includes('Καταχωρήθηκαν 3')), JSON.stringify(t));
   ok('4. η μία αποτυχία δεν σταμάτησε τις υπόλοιπες',

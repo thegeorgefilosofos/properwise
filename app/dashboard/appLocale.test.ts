@@ -613,7 +613,7 @@ async function main() {
   ok('αγγλικό λεξικό ενοικιαστή χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(TENANTS_EN)));
   ok('τακτικό αριθμητικό της ημέρας πληρωμής', TENANTS_EN.form.dueDay(1) === '1st' && TENANTS_EN.form.dueDay(2) === '2nd' && TENANTS_EN.form.dueDay(11) === '11th' && TENANTS_EN.form.dueDay(23) === '23rd');
   ok('η γραμμή ενοικίου από τη δόση', TENANTS_EN.received.line(2026, 1) === 'Rent for January 2026');
-  ok('το κουμπί καταχώρησης με το ποσό όπως στα ελληνικά', TENANTS_EN.received.recordLabel(2, '1.234,50€') === 'Record 2 installments · 1.234,50€');
+  ok('το κουμπί καταχώρησης με το ποσό όπως στα ελληνικά', TENANTS_EN.received.recordLabel(2, '1.234,50€') === 'Record 2 rent payments · 1.234,50€');
   const tenantRow = {
     id: 't1', property_id: 'p1', user_id: 'u1', full_name: 'Μαρία Παπαδοπούλου', email: 'm@example.com', phone: '6900000000',
     profession: null, afm: null, id_doc_type: null, id_doc_number: null, iban: null, notes: null,

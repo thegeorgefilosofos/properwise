@@ -43,7 +43,7 @@ export const pickedLines = <T extends ReceiptLine>(lines: readonly T[], ids: Rea
 export function recordLabel(lines: readonly ReceiptLine[]): string {
   if (lines.length === 0) return 'Καταχώρηση';
   if (lines.length === 1) return `Καταχώρηση · ${fe(receiptTotal(lines))}`;
-  return `Καταχώρηση ${lines.length} δόσεων · ${fe(receiptTotal(lines))}`;
+  return `Καταχώρηση ${lines.length} ενοικίων · ${fe(receiptTotal(lines))}`;
 }
 
 /**
@@ -55,6 +55,8 @@ export function recordLabel(lines: readonly ReceiptLine[]): string {
  */
 export function receiptNote(done: number, asked: number): string {
   if (done === 0) return 'Η είσπραξη δεν καταχωρήθηκε';
-  if (done === asked) return asked === 1 ? 'Η είσπραξη καταχωρήθηκε' : `Καταχωρήθηκαν ${asked} δόσεις`;
-  return `Καταχωρήθηκαν ${done} από ${asked} δόσεις. Οι υπόλοιπες μένουν ανοιχτές.`;
+  // ΕΝΟΙΚΙΑ, ΟΧΙ ΔΟΣΕΙΣ (19/12/2026): στο ίδιο Σήμερα ζουν οι δόσεις του ΕΝΦΙΑ
+  // και το «Καταχωρήθηκαν 2 δόσεις» διαβαζόταν σαν φόρος που πληρώθηκε.
+  if (done === asked) return asked === 1 ? 'Η είσπραξη καταχωρήθηκε' : `Καταχωρήθηκαν ${asked} ενοίκια`;
+  return `Καταχωρήθηκαν ${done} από ${asked} ενοίκια. Τα υπόλοιπα μένουν ανοιχτά.`;
 }

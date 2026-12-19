@@ -25,6 +25,9 @@
       endSub: 'Σε εσένα και στους αγαπημένους σου.',
       ctaLine: 'Κάνε κι εσύ εγγραφή στο PROPERWISE πριν φύγεις για το *χωριό*.',
       cta: 'properwise.gr',
+      // Το εξώφυλλο (cover.html): καρέ 0 των δύο MP4 και cover.jpg.
+      coverKicker: 'Το τελευταίο Σάββατο πριν από τα Χριστούγεννα',
+      coverTitle: 'Πριν φύγεις για το χωριό, κλείσε τους *λογαριασμούς* της χρονιάς.',
     };
   };
   if (typeof module !== 'undefined') module.exports = COPY; else root.COPY = COPY;

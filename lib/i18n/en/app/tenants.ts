@@ -692,12 +692,12 @@ export const TENANTS_EN = {
     method: 'How it was paid',
     cashWarning: (from: string, rate: string) => `From ${from} (Law 5222/2025), the ${rate} standard deduction will require rent to be collected through a bank or electronic payment; with cash it will be lost. For rent collected before then, the deduction applies as usual.`,
     /** lib/home/rentReceipt.ts: recordLabel, receiptNote. */
-    recordLabel: (n: number, total: string) => (n === 0 ? 'Record' : n === 1 ? `Record · ${total}` : `Record ${n} installments · ${total}`),
+    recordLabel: (n: number, total: string) => (n === 0 ? 'Record' : n === 1 ? `Record · ${total}` : `Record ${n} rent payments · ${total}`),
     note: (done: number, asked: number) => (done === 0
       ? 'The payment wasn’t recorded'
       : done === asked
-        ? (asked === 1 ? 'The payment was recorded' : `Recorded ${asked} installments`)
-        : `Recorded ${done} of ${asked} installments. The rest stay open.`),
+        ? (asked === 1 ? 'The payment was recorded' : `Recorded ${asked} rent payments`)
+        : `Recorded ${done} of ${asked} rent payments. The rest stay open.`),
   },
 };
 
