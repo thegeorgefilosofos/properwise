@@ -34,10 +34,11 @@ const T = {
   morph: 7.4, phoneIn: 7.85, c3: [8.05, 10.8], ringRows: [8.8, 10.6],
   c4: [10.8, 15.4], tapOpen: 11.6, tapAll: 12.8, tapSave: 13.8, saveOut: 15.9,
   c5: [15.4, 18.4], tapRent: 16.3, rentOut: 18.7,
-  c6: [18.4, 22.6], tapEnfia: 19.9, calm: 22.2, ringCalm: [21.7, 23.3],
-  back: 23.4, c7: [24.45, 27.8],
-  lug2: 27.8, c8: [27.8, 29.9], gift: 28.25,
-  end: 29.9, endB: 32.7, endStep: 0.3, dur: 36.6,
+  c6: [18.4, 22.6], tapEnfia: 19.9, calm: 22.2, ringCalm: [21.7, 23.0],
+  notifIn: 22.75, notifOut: 24.85,
+  back: 25.4, c7: [26.45, 29.8],
+  lug2: 29.8, c8: [29.8, 31.9], gift: 30.25,
+  end: 31.9, endB: 34.7, endStep: 0.3, dur: 38.6,
 };
 window.FILM_DUR = T.dur;
 
@@ -178,6 +179,17 @@ sbIcons.innerHTML = `<svg width="${px(72 * K)}" height="${px(13 * K)}" viewBox="
   + '<rect x="45.5" y="0.5" width="23.5" height="12" rx="3.6" fill="none" stroke="currentColor" stroke-opacity="0.4"/><rect x="47.5" y="2.5" width="17" height="8" rx="2"/><rect x="70" y="4.5" width="1.6" height="4" rx="0.8" fill-opacity="0.4"/></svg>';
 const island = add(screen, 'div', 'abs island', { left: px((PT.w - 125) / 2 * K) + 'px', top: px(11 * K) + 'px', width: px(125 * K) + 'px', height: px(37 * K) + 'px', borderRadius: px(18.5 * K) + 'px' });
 const homeI = add(screen, 'div', 'abs homei', { left: px((PT.w - 139) / 2 * K) + 'px', top: px((PT.h - 8 - 5) * K) + 'px', width: px(139 * K) + 'px', height: px(5 * K) + 'px', borderRadius: px(2.5 * K) + 'px' });
+// Η ειδοποίηση: πανό του iOS κάτω από τη Dynamic Island, γενικό εικονίδιο μηνύματος (Lucide «message-circle»)
+// στο γαλάζιο του σήματος, χωρίς σήμα άλλης εφαρμογής.
+const NB = { x: 10, y: 54, w: PT.w - 20, h: 74, r: 24, ic: 38 };
+const notif = add(screen, 'div', 'abs notif', { left: px(NB.x * K) + 'px', top: '0', width: px(NB.w * K) + 'px', height: px(NB.h * K) + 'px', borderRadius: px(NB.r * K) + 'px' });
+const nIcon = add(notif, 'div', 'abs nicon', { left: px(14 * K) + 'px', top: px((NB.h - NB.ic) / 2 * K) + 'px', width: px(NB.ic * K) + 'px', height: px(NB.ic * K) + 'px', borderRadius: px(9 * K) + 'px' });
+const NI = px(22 * K);
+nIcon.innerHTML = `<svg width="${NI}" height="${NI}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>`;
+const nTx = px((14 + NB.ic + 11) * K), nW = px(NB.w * K) - nTx - px(16 * K);
+const nFrom = add(notif, 'div', 'abs nfrom', { left: nTx + 'px', top: px(16 * K) + 'px', width: nW + 'px', fontSize: (15 * K).toFixed(2) + 'px' }, C.notifFrom);
+const nWhen = add(notif, 'div', 'abs nwhen', { left: nTx + 'px', top: px(17 * K) + 'px', width: nW + 'px', fontSize: (13 * K).toFixed(2) + 'px' }, C.notifWhen);
+const nText = add(notif, 'div', 'abs ntext', { left: nTx + 'px', top: px(37 * K) + 'px', width: nW + 'px', fontSize: (15 * K).toFixed(2) + 'px' }, C.notifText);
 const glass = add(screen, 'div', 'abs glass', { left: '0', top: '0', width: SW + 'px', height: SH + 'px' });
 const ring = add(cam, 'div', 'abs ring');
 // Το άγγιγμα όπως το δείχνει το iOS στις εγγραφές οθόνης: γκρι ημιδιάφανος δίσκος 44 pt, μέσα στην κάμερα.
@@ -196,6 +208,7 @@ const SHOTS_CAM = [
   [T.tapRent - 0.75, 1.62, 165], [T.tapRent + 0.12, 1.36, 400],
   [T.tapEnfia - 0.75, 1.62, 165], [T.tapEnfia + 0.12, 1.36, 400],
   [T.ringCalm[0] - 0.2, 1.8, 141],                    // «Όλα εντάξει»
+  [T.notifIn - 0.15, 1.55, 40],                       // η ειδοποίηση πάνω από το «Όλα εντάξει»
   [T.back - 0.55, 1, null],
 ];
 const CAM = { w: 7.5, z: 1 };
@@ -343,6 +356,11 @@ window.render = async (t) => {
   let mi = 0; for (const m of MIN_AT) if (t >= m) mi++;
   const hm = C.clockFrom.slice(0, -1) + String(Math.min(d0 + mi, d1)); if (sbTime.textContent !== hm) sbTime.textContent = hm; sig.push(hm);
   o(demo, win(t, T.phoneIn + 0.3, T.back, 0.3));
+  // Η ειδοποίηση κατεβαίνει με ελατήριο, κάθεται, ανεβαίνει και φεύγει.
+  const nIn = stepR(t - T.notifIn, { w: 13, z: 0.82 }), nOut = ease(ramp(t, T.notifOut, 0.35));
+  const ny = (-NB.h - 12) * K + (NB.y + NB.h + 12) * K * nIn - (NB.y + NB.h + 12) * K * nOut;
+  o(notif, t >= T.notifIn && t < T.notifOut + 0.4 ? 1 : 0);
+  notif.style.transform = `translateY(${ny.toFixed(2)}px) scale(${(0.97 + 0.03 * nIn).toFixed(4)})`; sig.push(ny.toFixed(2));
   await setImg(frameAt(t)); sig.push(loaded);
   const zs = cs.at(t), zf = cf.at(t);
   cam.style.transform = `translate(${(W / 2 - W / 2 * zs).toFixed(2)}px, ${(VC - zf * zs).toFixed(2)}px) scale(${zs.toFixed(4)})`;

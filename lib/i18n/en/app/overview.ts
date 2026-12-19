@@ -324,7 +324,7 @@ export const OVERVIEW_EN = {
       paid: 'Paid',
       details: 'Details',
       late: (days: number) => `${days} ${days === 1 ? 'day' : 'days'} late`,
-      note: (month0: number) => `${MONTHS_EN[month0] ? `${MONTHS_EN[month0]} rent` : 'Rent'} recorded with today’s date.`,
+      note: (month0: number) => `${MONTHS_EN[month0] ? `${MONTHS_EN[month0]} rent` : 'Rent'} received today.`,
       undo: 'Undo',
       failed: 'The payment was not recorded. Please try again.',
       undoFailed: 'The undo did not go through. Please try again.',

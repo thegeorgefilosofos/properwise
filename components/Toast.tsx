@@ -108,7 +108,8 @@ export function ToastHost() {
           }}
         >
           <span aria-hidden style={{ width: 6, height: 6, borderRadius: '50%', background: DOT[t.tone ?? 'neutral'], flexShrink: 0 }} />
-          <span>{t.text}</span>
+          {/* Χωρίς ορφανή λέξη στη δεύτερη γραμμή όταν το μήνυμα σπάει δίπλα στην «Αναίρεση». */}
+          <span style={{ textWrap: 'pretty' }}>{t.text}</span>
           {t.action && (
             // LinkBtn αντί για Btn ghost: η ενέργεια κάθεται μέσα στην πρόταση του
             // μηνύματος. Το ghost θα της φόρτωνε κουτί 36/44 που ψηλώνει ολόκληρο
