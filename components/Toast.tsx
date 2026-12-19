@@ -61,6 +61,11 @@ export function ToastHost() {
     setItems(prev => prev.filter(x => x.id !== id));
   };
 
+  // ΤΟ ΜΗΝΥΜΑ ΣΤΟ ΚΙΝΗΤΟ ΕΣΠΑΓΕ ΣΕ ΠΕΝΤΕ ΓΡΑΜΜΕΣ (19/12/2026). Με `left: 50%`
+  // και χωρίς πλάτος, το δοχείο είχε διαθέσιμο μόνο το δεξί μισό της οθόνης:
+  // στα 390px το «Το ενοίκιο Δεκεμβρίου καταχωρήθηκε με σημερινή ημερομηνία.»
+  // στένευε στα 195px. Το `max-content` το αφήνει να πάρει ως το `maxWidth`.
+  //
   // ΤΟ ΔΟΧΕΙΟ ΓΕΝΝΙΟΤΑΝ ΜΑΖΙ ΜΕ ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΤΟΥ, ΑΡΑ ΔΕΝ ΑΚΟΥΓΟΤΑΝ ΠΟΤΕ.
   //
   // Το `if (!items.length) return null` καθόταν ΠΑΝΩ από το `aria-live`. Μια
@@ -87,7 +92,7 @@ export function ToastHost() {
       style={{
         position: 'fixed', left: '50%', bottom: 'var(--float-bottom)', transform: 'translateX(-50%)',
         zIndex: Z.toast, display: 'flex', flexDirection: 'column', alignItems: 'center',
-        gap: 8, pointerEvents: 'none', maxWidth: 'min(calc(92vw / var(--zoom, 1)), 460px)',
+        gap: 8, pointerEvents: 'none', width: 'max-content', maxWidth: 'min(calc(92vw / var(--zoom, 1)), 460px)',
       }}
     >
       {items.map(t => (

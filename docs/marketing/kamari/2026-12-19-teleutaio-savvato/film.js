@@ -1,5 +1,6 @@
 // «Το τελευταίο Σάββατο» (19/12/2026). Η μηχανή της ταινίας, κατά τους κανόνες του kinisi:
-//   · ένα σχήμα (το «πλακίδιο») γίνεται ρολόι 10:00 → βαλίτσα → κινητό → ρολόι 10:04 → βαλίτσα με ✓·
+//   · ένα σχήμα (το «πλακίδιο») γίνεται ρολόι 10:00 → βαλίτσα → κινητό → ρολόι 10:04 → βαλίτσα με το δώρο·
+//   · στο κλείσιμο ζωγραφίζεται ένα έλατο με το αστέρι του·
 //   · κάθε αλλαγή περιεχομένου μέσα σε βύθιση 8 καρέ (4 κάτω, 4 πάνω), ποτέ δύο κείμενα μαζί·
 //   · ελατήρια κλειστής μορφής, χωρίς αναπήδηση· ακέραια px όταν φαίνεται κείμενο·
 //   · οι οθόνες του κινητού είναι μία συνεχής λήψη της εφαρμογής (capture.mjs), χωρίς κανένα κόψιμο.
@@ -35,17 +36,17 @@ const T = {
   c5: [15.4, 18.4], tapRent: 16.3, rentOut: 18.7,
   c6: [18.4, 22.6], tapEnfia: 19.9, calm: 22.2, ringCalm: [21.7, 23.3],
   back: 23.4, roll: 24.45, c7: [25.25, 27.8],
-  lug2: 27.8, c8: [27.8, 29.9], badge: 28.3,
-  end: 29.9, endStep: 0.32, dur: 33.5,
+  lug2: 27.8, c8: [27.8, 29.9], gift: 28.25,
+  end: 29.9, endStep: 0.32, dur: 34,
 };
 window.FILM_DUR = T.dur;
 
 // ── Το πλέγμα των δύο κάδρων ──
 const L = fmt === '916'
-  ? { s: 1, cy: 760, capTop: 1130, capStory: 68, base: 452, capPhone: 56, demoY: 500, demo: 22, phoneY: 540, scrW: 560, BEZ: 14,
-      endLogoW: 520, endMid: 900, endT: 96, endS: 50, cta: 46 }
-  : { s: 0.8, cy: 500, capTop: 830, capStory: 56, base: 228, capPhone: 46, demoY: 262, demo: 18, phoneY: 300, scrW: 436, BEZ: 12,
-      endLogoW: 440, endMid: 640, endT: 84, endS: 44, cta: 42 };
+  ? { s: 1, cy: 760, capTop: 1130, capStory: 68, base: 452, capPhone: 56, demo: 22, phoneY: 540, scrW: 640, BEZ: 14,
+      tree: 210, endLogoW: 330, endMid: 900, endT: 92, endS: 48, cta: 44 }
+  : { s: 0.8, cy: 500, capTop: 830, capStory: 56, base: 228, capPhone: 46, demo: 18, phoneY: 300, scrW: 500, BEZ: 12,
+      tree: 170, endLogoW: 290, endMid: 650, endT: 84, endS: 44, cta: 40 };
 const S = (v) => px(v * L.s);
 const scrH = px(L.scrW * FILM.vh / FILM.vw), PW = L.scrW + 2 * L.BEZ, PH = scrH + 2 * L.BEZ, PX = (W - PW) / 2;
 if (PX !== Math.floor(PX)) throw new Error('το πλάτος του κινητού πρέπει να είναι ζυγό');
@@ -124,12 +125,20 @@ lug.innerHTML = `<svg width="${LUG}" height="${LUG}" viewBox="0 0 24 24" fill="n
   + '<path pathLength="1" d="M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"/><path pathLength="1" d="M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14"/>'
   + '<path pathLength="1" d="M10 20h4"/><circle pathLength="1" cx="16" cy="20" r="2"/><circle pathLength="1" cx="8" cy="20" r="2"/></svg>';
 const strokes = [...lug.querySelectorAll('path, circle')];
-const BADGE = S(96);
-const badge = add(lugL, 'div', 'badge', { width: BADGE + 'px', height: BADGE + 'px', left: px((G.tile.w + LUG) / 2 - BADGE * 0.62) + 'px', top: px((G.tile.h + LUG) / 2 - BADGE * 0.86) + 'px' });
-badge.innerHTML = `<svg width="${px(BADGE * 0.56)}" height="${px(BADGE * 0.56)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+// Τη δεύτερη φορά η βαλίτσα κάνει χώρο δεξιά της για το δώρο: Lucide «gift» (ISC), πάτος με πάτο με τη βαλίτσα.
+// Η ομάδα βαλίτσα + δώρο κεντράρεται στο πλακίδιο κατά το πραγματικό πλάτος των σχεδίων (βαλίτσα x 4–20, δώρο x 3–21).
+const GIFT = px(LUG * 0.64), GAP2 = S(36);
+const lugW = LUG * 16 / 24, giftW = GIFT * 18 / 24, grpX = (G.tile.w - (lugW + GAP2 + giftW)) / 2;
+const LUG_X1 = px((G.tile.w - LUG) / 2), LUG_X2 = px(grpX - LUG * 4 / 24);
+const gift = add(lugL, 'div', 'gift', { width: GIFT + 'px', height: GIFT + 'px', left: px(grpX + lugW + GAP2 - GIFT * 3 / 24) + 'px',
+  top: px((G.tile.h - LUG) / 2 + LUG * 22 / 24 - GIFT * 21 / 24) + 'px' });
+gift.innerHTML = `<svg width="${GIFT}" height="${GIFT}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${(1.5 * LUG / GIFT).toFixed(3)}" stroke-linecap="round" stroke-linejoin="round">`
+  + '<rect pathLength="1" x="3" y="8" width="18" height="4" rx="1"/><path pathLength="1" d="M12 8v13"/><path pathLength="1" d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>'
+  + '<path pathLength="1" d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>';
+const giftStrokes = [...gift.querySelectorAll('path, rect')];
 
 // ── Το κινητό ──
-const demo = add(stage, 'div', 'abs demo', { left: '0', width: W + 'px', top: L.demoY + 'px', fontSize: L.demo + 'px' }, C.demo);
+const demo = add(stage, 'div', 'abs demo', { left: '0', width: W + 'px', fontSize: L.demo + 'px' }, C.demo);
 const phone = add(stage, 'div', 'abs phone', { left: PX + 'px', top: '0px', width: PW + 'px', height: PH + 'px', borderRadius: PR + 'px' });
 const screen = add(phone, 'div', 'abs screen', { left: L.BEZ + 'px', top: L.BEZ + 'px', width: L.scrW + 'px', height: scrH + 'px', borderRadius: (PR - L.BEZ) + 'px' });
 const img = add(screen, 'img', 'abs shot', { width: L.scrW + 'px' });
@@ -149,7 +158,19 @@ const TAPS = [[T.tapOpen, 'late', 0.3], [T.tapAll, 'all'], [T.tapSave, 'save'], 
 const RINGS = [[T.ringRows[0], T.ringRows[1], 'rows', true], [T.ringCalm[0], T.ringCalm[1], 'calm', false]];
 
 // ── Κλείσιμο ──
-const endLogo = add(stage, 'img', 'abs', { width: L.endLogoW + 'px', left: px((W - L.endLogoW) / 2) + 'px' }); endLogo.src = '/brand/properwise-logotypo-lefko.svg';
+// Το έλατο: Lucide «tree-pine» (ISC), ζωγραφίζεται με την πινελιά· το αστέρι (Lucide «star») κάθεται στην κορυφή του.
+const TREE = L.tree, STAR = px(TREE * 0.3);
+const tree = add(stage, 'div', 'abs tree', { width: TREE + 'px', height: TREE + 'px', left: px((W - TREE) / 2) + 'px' });
+tree.innerHTML = `<svg width="${TREE}" height="${TREE}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">`
+  + '<path pathLength="1" d="m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7H17Z"/>'
+  + '<path pathLength="1" d="M12 22v-3"/></svg>';
+const treeStrokes = [...tree.querySelectorAll('path')];
+const star = add(stage, 'div', 'abs star', { width: STAR + 'px', height: STAR + 'px', left: px((W - STAR) / 2) + 'px' });
+// Το χρυσό του σκούρου θέματος (--warning στο [data-mode="dark"]): στο φωτεινό το ίδιο token είναι χάλκινο.
+star.dataset.mode = 'dark';
+star.innerHTML = `<svg width="${STAR}" height="${STAR}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">`
+  + '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>';
+const endLogo = add(stage, 'img', 'abs', { width: L.endLogoW + 'px', left: px((W - L.endLogoW) / 2) + 'px' }); endLogo.src = '/brand/properwise-logotypo-skouro.svg';
 const endT = add(stage, 'div', 'abs endt', { left: '64px', width: (W - 128) + 'px', fontSize: L.endT + 'px' }, C.endTitle);
 const endS = add(stage, 'div', 'abs ends', { left: '64px', width: (W - 128) + 'px', fontSize: L.endS + 'px' });
 glued(endS, tokens(C.endSub));
@@ -170,11 +191,17 @@ window.__ready = async () => {
   // Το ρολόι και η μέρα: κεντραρισμένα κάθετα στο πλακίδιο ως ομάδα.
   const g = S(44), hh = CLK + g + day.offsetHeight, y0 = px((G.tile.h - hh) / 2);
   clock.style.top = y0 + 'px'; day.style.top = (y0 + CLK + g) + 'px';
+  // «Δεδομένα επίδειξης»: στη μέση ακριβώς ανάμεσα στον υπότιτλο και στο κινητό.
+  demo.style.top = px((L.base + L.phoneY - demo.offsetHeight) / 2) + 'px';
+  // Κλείσιμο: έλατο → ευχή → υπότιτλος της ευχής· πιο κάτω η υπογραφή: λογότυπο → διεύθυνση.
   const gap = px(L.endS * 0.8), lh = px(L.endLogoW * endLogo.naturalHeight / endLogo.naturalWidth);
-  const tot = lh + gap * 1.3 + endT.offsetHeight + px(gap * 0.9) + endS.offsetHeight + px(gap * 2.0) + cta.offsetHeight;
+  const G1 = px(gap * 1.1), G2 = px(gap * 0.7), G3 = px(gap * 2.6), G4 = px(gap * 0.9);
+  const tot = TREE + G1 + endT.offsetHeight + G2 + endS.offsetHeight + G3 + lh + G4 + cta.offsetHeight;
   let y = px(L.endMid - tot / 2);
-  endLogo.style.top = y + 'px'; y += px(lh + gap * 1.3); endT.style.top = y + 'px'; y += endT.offsetHeight + px(gap * 0.9);
-  endS.style.top = y + 'px'; y += endS.offsetHeight + px(gap * 2.0); cta.style.top = y + 'px';
+  tree.style.top = y + 'px'; star.style.top = px(y + TREE * 3 / 24 - STAR * 0.56) + 'px'; y += TREE + G1;
+  endT.style.top = y + 'px'; y += endT.offsetHeight + G2;
+  endS.style.top = y + 'px'; y += endS.offsetHeight + G3;
+  endLogo.style.top = y + 'px'; y += lh + G4; cta.style.top = y + 'px';
   cta.style.left = px((W - cta.offsetWidth) / 2) + 'px';
 };
 
@@ -206,6 +233,9 @@ window.render = async (t) => {
   const tileV = t < T.phoneIn ? 1 : t < SWAP_OUT ? 0 : 1 - endV;
   o(tile, tileV);
   Object.assign(tile.style, { width: px(w) + 'px', height: px(h) + 'px', borderRadius: px(r) + 'px' });
+  // Λευκό πλακίδιο, σκούρο σώμα κινητού: το χρώμα ακολουθεί τη γεωμετρία, ώστε τη στιγμή της αλλαγής να είναι ίδια.
+  const mu = clamp((w - G.tile.w) / (G.phone.w - G.tile.w), 0, 1);
+  tile.style.background = `color-mix(in srgb, var(--mkt-text-primary) ${(mu * 100).toFixed(1)}%, var(--mkt-bg-surface))`; sig.push(mu.toFixed(3));
   tile.style.transformOrigin = '50% 50%'; tr(tile, (W - w) / 2, cy - h / 2, bump);
   sig.push(px(w), px(h), px(r));
   o(glow, 0.55 + 0.45 * onPhone); tr(glow, (W - GLOW) / 2, cy - GLOW / 2);
@@ -220,8 +250,11 @@ window.render = async (t) => {
   const du = t < T.lug2 ? ease(ramp(t, T.lug + 0.05, 0.9)) : 1;
   strokes.forEach((s, i) => { const u = clamp(du * 1.25 - i * 0.06, 0, 1); s.style.strokeDasharray = '1 1'; s.style.strokeDashoffset = (1 - u).toFixed(4); });
   sig.push(du.toFixed(3));
-  const bu = stepR(t - T.badge, { w: 16, z: 0.62 });
-  o(badge, t >= T.badge ? ease(ramp(t, T.badge, 0.12)) : 0); badge.style.transform = `scale(${(0.4 + 0.6 * bu).toFixed(4)})`; sig.push(bu.toFixed(3));
+  lug.style.left = (t < T.lug2 ? LUG_X1 : LUG_X2) + 'px';
+  const gu = ease(ramp(t, T.gift, 0.7));
+  o(gift, t >= T.gift ? ease(ramp(t, T.gift, 0.1)) : 0);
+  giftStrokes.forEach((s, i) => { const u = clamp(gu * 1.3 - i * 0.1, 0, 1); s.style.strokeDasharray = '1 1'; s.style.strokeDashoffset = (1 - u).toFixed(4); });
+  sig.push(gu.toFixed(3));
 
   // Το κινητό: ίδιο σχήμα με το πλακίδιο τη στιγμή που εμφανίζεται και τη στιγμή που φεύγει.
   const phOn = t >= T.phoneIn && t < SWAP_OUT;
@@ -255,7 +288,13 @@ window.render = async (t) => {
 
   // Κλείσιμο.
   const e0 = T.end + 0.2, st = T.endStep;
-  [endLogo, endT, endS, cta].forEach((e, i) => { o(e, ease(ramp(t, e0 + i * st, 0.45))); tr(e, 0, (1 - ease(ramp(t, e0 + i * st, 0.6))) * 14); });
+  // Το έλατο ζωγραφίζεται, το αστέρι ανάβει στην κορυφή του, μετά η ευχή και η υπογραφή.
+  const tu = ease(ramp(t, e0, 1.0));
+  o(tree, t >= e0 ? ease(ramp(t, e0, 0.12)) : 0);
+  treeStrokes.forEach((s, i) => { const u = clamp(tu * 1.15 - i * 0.15, 0, 1); s.style.strokeDasharray = '1 1'; s.style.strokeDashoffset = (1 - u).toFixed(4); });
+  const sa = e0 + 0.85, su = stepR(t - sa, { w: 15, z: 0.6 });
+  o(star, t >= sa ? ease(ramp(t, sa, 0.12)) : 0); star.style.transform = `scale(${(0.3 + 0.7 * su).toFixed(4)})`; sig.push(tu.toFixed(3), su.toFixed(3));
+  [endT, endS, endLogo, cta].forEach((e, i) => { const a = e0 + 0.55 + i * st; o(e, ease(ramp(t, a, 0.45))); tr(e, 0, (1 - ease(ramp(t, a, 0.6))) * 14); });
   return sig.join('|');
 };
 window.qaLayout = () => {

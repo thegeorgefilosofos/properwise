@@ -10,7 +10,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const VW = 390, VH = 844, FPS = 30;
+// Κινητό 375×667: η οθόνη «Σήμερα» γεμίζει το ύψος της χωρίς κενή μισή οθόνη και τα γράμματα βγαίνουν μεγαλύτερα στο κάδρο.
+export const VW = 375, VH = 667, FPS = 30;
 
 /** Ονόματα υπαρκτών εταιρειών στα δεδομένα του πάγκου: στην ταινία μπαίνουν ουδέτερα (κανένα σήμα τρίτου). */
 export const NEUTRAL = [
@@ -21,7 +22,7 @@ export async function launch() {
   return chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--disable-dev-shm-usage', '--disable-gpu', '--disable-partial-raster'] });
 }
 
-/** Μια σκηνή του πάγκου σε τηλέφωνο 390×844, με ψεύτικο ρολόι σταματημένο μετά τη φόρτωση. */
+/** Μια σκηνή του πάγκου σε τηλέφωνο VW×VH, με ψεύτικο ρολόι σταματημένο μετά τη φόρτωση. */
 export async function scene(b, root, name, out, { dsf = 4, q = '' } = {}) {
   mkdirSync(out, { recursive: true });
   const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: dsf, colorScheme: 'light', locale: 'el-GR', isMobile: true, hasTouch: true });

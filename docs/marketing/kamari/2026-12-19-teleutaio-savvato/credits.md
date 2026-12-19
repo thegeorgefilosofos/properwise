@@ -8,7 +8,7 @@
   παραγωγής (`capture.mjs`). Τα μηνύματα επιβεβαίωσης είναι της εφαρμογής.
 - Πλακίδιο, ρολόι, κινητό, δάχτυλο και το πλέγμα του φόντου (το ίδιο με την αρχική
   σελίδα): CSS στο `film.css`, χρώματα μόνο από το `app/globals.css`, χωρίς σήμα κατασκευαστή.
-- Εικονίδια: Lucide «luggage» και «check» (ISC License), όπως στο `lucide-react` της εφαρμογής.
-- Σήμα: `public/brand/properwise-logotypo-lefko.svg`, αυτούσιο.
+- Εικονίδια: Lucide «luggage», «gift», «tree-pine» και «star» (ISC License), όπως στο `lucide-react` της εφαρμογής.
+- Σήμα: `public/brand/properwise-logotypo-skouro.svg`, αυτούσιο.
 - Καμία εικόνα από υπηρεσία δημιουργίας εικόνων, κανένα πρόσωπο, κανένα σήμα τρίτου.
   Η Κατερίνα είναι πλασματικό πρόσωπο της ιστορίας.
