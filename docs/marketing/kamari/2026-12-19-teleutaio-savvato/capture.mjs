@@ -25,7 +25,8 @@ const boxes = { vw: VW, vh: VH, dsf: 4, fps: FPS, seq: {}, still: {} };
 const R = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; });
 const noToast = async (S) => {
   for (let i = 0; i < 120; i++) {
-    if (await S.p.evaluate(() => !document.querySelector('[aria-live=polite]')?.children.length)) return;
+    // Η περιοχή των μηνυμάτων (components/Toast.tsx) είναι η σταθερή (fixed): η κάρτα των 12 μηνών έχει δική της.
+    if (await S.p.evaluate(() => ![...document.querySelectorAll('[aria-live=polite]')].some((e) => getComputedStyle(e).position === 'fixed' && e.children.length))) return;
     await S.step(100);
   }
   throw new Error('Το μήνυμα δεν έφυγε');
@@ -39,6 +40,16 @@ const union = (a, z) => [a[0], a[1], Math.max(a[0] + a[2], z[0] + z[2]) - a[0], 
   for (const need of ['Στούντιο στο κέντρο', 'Μακροχρόνια μίσθωση', 'Ανείσπρακτα ενοίκια', 'Ενοίκιο Δεκεμβρίου', 'ΕΝΦΙΑ, 10η δόση', 'Σε 12 ημέρες', '800,00€']) {
     if (!text.includes(need)) throw new Error('Η οθόνη δεν γράφει: ' + need);
   }
+  // Οι 12 μήνες ανοιχτοί από πριν, όπως τους αφήνει ανοιχτούς ο χρήστης: όταν οι γραμμές του «Σήμερα» φύγουν,
+  // το γράφημα ανεβαίνει και η οθόνη δεν μένει άδεια κάτω από το Ταμείο.
+  // Η είσοδος των ενοτήτων της Επισκόπησης (ov-settle) παίζει μόνο στο άνοιγμα της οθόνης, που έχει ήδη γίνει.
+  // Οταν το Ταμείο μαζεύεται, αλλάζει η σειρά των παιδιών και ο φυλλομετρητής την ξαναπαίζει στην κάρτα των 12
+  // μηνών· με το παγωμένο ρολόι της λήψης η κάρτα έμενε αόρατη. Στην εφαρμογή διαρκεί 0,38″ και δεν φαίνεται.
+  await p.addStyleTag({ content: '.ov-root > :is(div, section) { animation: none !important; }' });
+  await p.getByText('Οι επόμενοι 12 μήνες', { exact: true }).click();
+  for (let i = 0; i < 10; i++) await S.step(100);
+  await p.evaluate(() => document.activeElement?.blur());
+  await S.sync();
   boxes.still.s0 = await S.shot('s0');
   const covers = p.locator('button.today-cover');
   boxes.rows = union(await R(covers.nth(0)), await R(covers.nth(2)));

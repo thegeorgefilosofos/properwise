@@ -22,6 +22,8 @@ import { portfolio } from './data';
 import { writeStatus } from '@/lib/property/status';
 import PortfolioTab from '@/app/dashboard/components/PortfolioTab';
 import CashHero from '@/app/dashboard/components/CashHero';
+import ForecastCard from '@/app/dashboard/components/ForecastCard';
+import { forecast12 } from '@/lib/home/forecast12';
 import TodayPanel from '@/app/dashboard/components/TodayPanel';
 import { todayActions, monthNet } from '@/lib/home/today';
 import { rentDueThisMonth } from '@/lib/home/rentTap';
@@ -516,6 +518,9 @@ function TodayFlowScene() {
         {/* Το «Ταμείο» κάτω από το «Σήμερα», όπως στην Επισκόπηση μακροχρόνιας μίσθωσης: το «Σου οφείλουν»
             βγαίνει από το cashPosition των ίδιων δόσεων και πέφτει καθώς καταχωρούνται. */}
         <CashHero cash={cashPosition({ rent: periods, payables: [], today: TODAY_ISO })} showIncome onNavigate={() => {}} onRecordRent={null} />
+        {/* Και οι 12 μήνες, όπως στην Επισκόπηση μετά το Ταμείο (ForecastCard με το forecast12 των ίδιων δόσεων). */}
+        <ForecastCard forecast={forecast12({ today: TODAY_ISO, lease: { monthlyRent: TODAY_RENT, start: null, end: null }, rentPeriods: periods })}
+          propertyId="p0" onNavigate={() => {}} tabVisible={() => true} supabase={supabase} notes={[]} />
       </div>
       {receiving && (
         <RentReceived onClose={() => setReceiving(false)} lines={TODAY_LATE} supabase={supabase} propertyId="p0" tenantId="t1"
