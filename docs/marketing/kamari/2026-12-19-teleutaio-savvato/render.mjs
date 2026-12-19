@@ -42,7 +42,7 @@ const server = createServer((req, res) => {
   res.end(readFileSync(f));
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/${FILMDIR}/${process.env.PAGE || 'film.html'}?f=${fmt}`;
+const url = `http://127.0.0.1:${server.address().port}/${FILMDIR}/${process.env.PAGE || 'film.html'}?f=${fmt}${process.env.QS || ''}`;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--disable-dev-shm-usage'] });
 async function openPage(dsf) {
   const pg = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: dsf });

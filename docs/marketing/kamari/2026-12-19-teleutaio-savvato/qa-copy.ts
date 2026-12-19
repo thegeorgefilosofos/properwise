@@ -8,7 +8,8 @@ const facts = JSON.parse(readFileSync(new URL('./work/facts.json', import.meta.u
 const C = COPY(facts);
 const all: string[] = [C.clockFrom, C.clockTo, C.day, ...Object.values(C.caps as Record<string, string>).map((s) => s.replace(/\*/g, '')),
   C.demo, C.endTitle, C.endSub, C.ctaLine.replace(/\*/g, ''), C.cta,
-  C.coverKicker, C.coverTitle.replace(/\*/g, ''), C.notifFrom, C.notifWhen, C.notifText];
+  C.coverKicker, C.coverTitle.replace(/\*/g, ''), C.notifFrom, C.notifWhen, C.notifText,
+  C.stories.s1.kicker, C.stories.s1.title, C.stories.s2.title, C.stories.s2.sub, C.stories.s3.title].map((s: string) => s.replace(/\*/g, ''));
 const fails = all.flatMap((s) => copyFails(s, 'ταινία'));
 for (const f of fails) console.log('✗', f);
 for (const s of all) console.log('·', s);

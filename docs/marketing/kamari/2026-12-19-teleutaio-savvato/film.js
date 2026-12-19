@@ -8,6 +8,8 @@
 (() => {
 const FILM = window.FILM, C = FILM.COPY, B = FILM.boxes;
 const fmt = new URLSearchParams(location.search).get('f') === '45' ? '45' : '916';
+// ?clean=1: καθαρό καρέ για τα stories (stories.js): χωρίς λεζάντα, σήμα και ετικέτα, το κινητό ολόκληρο (κάμερα ×1).
+const CLEAN = new URLSearchParams(location.search).get('clean') === '1';
 const W = 1080, H = fmt === '45' ? 1350 : 1920, FPS = 30, HALF = 4 / FPS;
 const px = Math.round, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ramp = (t, a, d) => clamp((t - a) / d, 0, 1);
@@ -372,7 +374,7 @@ window.render = async (t) => {
   notif.style.transform = `translateY(${ny.toFixed(2)}px) scale(${(0.97 + 0.03 * nIn).toFixed(4)})`; sig.push(ny.toFixed(2));
   await setImg(frameAt(t)); sig.push(loaded);
   // Το σημείο που μένει ακίνητο: η πάνω άκρη του κινητού (VTOP). F = VTOP + (VC − VTOP) / s.
-  const zs = cs.at(t), zf = VTOP + (VC - VTOP) / zs;
+  const zs = CLEAN ? 1 : cs.at(t), zf = VTOP + (VC - VTOP) / zs;
   cam.style.transform = `translate(${(W / 2 - W / 2 * zs).toFixed(2)}px, ${(VC - zf * zs).toFixed(2)}px) scale(${zs.toFixed(4)})`;
   sig.push(zs.toFixed(4), zf.toFixed(2));
   // Δάχτυλο: φτάνει 0,8″ πριν, πατά, φεύγει.
@@ -413,6 +415,7 @@ window.render = async (t) => {
   [endT, endS].forEach((e, i) => { const a = e0 + 0.55 + i * st; o(e, ease(ramp(t, a, 0.45)) * outA); tr(e, 0, (1 - ease(ramp(t, a, 0.6))) * 14); });
   // Δεύτερη κάρτα: λογότυπο, πρόσκληση, κουμπί.
   [endLogo, ctaL, cta].forEach((e, i) => { const a = T.endB + 0.05 + i * st; o(e, ease(ramp(t, a, 0.45))); tr(e, 0, (1 - ease(ramp(t, a, 0.6))) * 14); });
+  if (CLEAN) for (const e of [...caps.map((c) => c.el), brand, demo]) e.style.opacity = '0';
   return sig.join('|');
 };
 window.qaLayout = () => {
