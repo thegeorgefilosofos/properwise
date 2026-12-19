@@ -46,8 +46,25 @@ html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
 .star { color: var(--warning); }
 
 /* Το κινητό. */
-.phone { left: 0; top: 0; background: transparent; }
+/* Το iPhone. Στεφάνη σε σκούρο τιτάνιο: ναυτικό του σήματος ανακατεμένο με το γκρι του περιγράμματος, με φως στις
+   άκρες. Μαύρο πλαίσιο, Dynamic Island και ένδειξη αρχικής σε μαύρο, όπως στη συσκευή. */
+.dev { overflow: visible; }
+.frame { background: linear-gradient(100deg,
+    color-mix(in srgb, var(--mkt-text-primary) 55%, var(--mkt-border-strong)) 0%,
+    color-mix(in srgb, var(--mkt-text-primary) 82%, var(--mkt-border-strong)) 7%,
+    color-mix(in srgb, var(--mkt-text-primary) 70%, var(--mkt-border-strong)) 50%,
+    color-mix(in srgb, var(--mkt-text-primary) 84%, var(--mkt-border-strong)) 93%,
+    color-mix(in srgb, var(--mkt-text-primary) 52%, var(--mkt-border-strong)) 100%); }
+.bezel { background: black; }
+.hwbtn { background: linear-gradient(90deg, color-mix(in srgb, var(--mkt-text-primary) 60%, var(--mkt-border-strong)), color-mix(in srgb, var(--mkt-text-primary) 85%, var(--mkt-border-strong))); }
 .screen { overflow: hidden; background: var(--mkt-bg-surface); }
+.island { background: black; }
+.homei { background: color-mix(in srgb, var(--mkt-text-primary) 92%, black); }
+.sbtime { text-align: center; font-weight: 600; letter-spacing: -0.01em; color: var(--mkt-text-primary); font-variant-numeric: tabular-nums; }
+.sbicons { color: var(--mkt-text-primary); line-height: 0; }
+.sbicons svg { display: block; }
+/* Το τζάμι: μια πολύ απαλή ανταύγεια από πάνω αριστερά. */
+.glass { pointer-events: none; background: linear-gradient(125deg, color-mix(in srgb, var(--mkt-bg-surface) 14%, transparent) 0%, transparent 34%); mix-blend-mode: screen; }
 .shot { left: 0; top: 0; max-width: none; }
 .touch { left: 0; top: 0; border-radius: 50%; border: 2.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .ripple { left: 0; top: 0; border-radius: 50%; border: 2px solid var(--accent); }
@@ -58,4 +75,7 @@ html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
 /* Κλείσιμο. */
 .endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.02; text-align: center; color: var(--mkt-text-primary); }
 .ends { text-wrap: balance; font-weight: 600; letter-spacing: -0.02em; line-height: 1.28; text-align: center; color: var(--mkt-text-secondary); }
+.ctal { text-wrap: balance; font-weight: 720; letter-spacing: -0.03em; line-height: 1.2; text-align: center; color: var(--mkt-text-primary); }
+.ctal .w { display: inline-block; white-space: pre; }
 .cta { white-space: nowrap; border-radius: 999px; background: var(--mkt-cta); color: var(--mkt-cta-text); font-weight: 720; letter-spacing: -0.02em; line-height: 1; }
+.ctal .hl { color: var(--mkt-accent); }

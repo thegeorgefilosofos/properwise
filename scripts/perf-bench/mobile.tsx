@@ -496,6 +496,9 @@ function TodayFlowScene() {
   const close = (k: string) => setGone(g => [...g, k]);
   const acts = TODAY_ACTIONS.filter(a => !gone.includes(a.key));
   const tap = TODAY_ACTIONS.find(a => a.kind === 'rent-tap');
+  // Οι δόσεις όπως είναι τώρα: τα ανείσπρακτα πληρωμένα μετά την «Καταχώρηση», ο μήνας μετά το «Πληρώθηκε».
+  const lateIds = new Set(TODAY_LATE.map(l => l.rent?.id).filter(Boolean));
+  const periods = TODAY_PERIODS.map(r => ({ ...r, paid: (gone.includes('rent:late') && lateIds.has(r.id)) || (tap?.kind === 'rent-tap' && gone.includes(tap.key) && r.id === tap.tap.id) }));
   const done = async (it: AgendaItem) => {
     const label = doneLabel(it.key);
     if (!label) return;
@@ -510,6 +513,9 @@ function TodayFlowScene() {
         <TodayPanel net={TODAY_NET} month={Number(TODAY_ISO.slice(5, 7))} actions={acts} onNavigate={() => {}}
           onRentPaid={() => { if (tap?.kind !== 'rent-tap') return; close(tap.key); void payFromTap(supabase, tap.tap, { propertyId: 'p0', viaBank: true, today: TODAY_ISO, onUndone: () => {} }); }}
           onRentDetails={() => {}} onRentLate={() => setReceiving(true)} onDone={it => { void done(it); }} />
+        {/* Το «Ταμείο» κάτω από το «Σήμερα», όπως στην Επισκόπηση μακροχρόνιας μίσθωσης: το «Σου οφείλουν»
+            βγαίνει από το cashPosition των ίδιων δόσεων και πέφτει καθώς καταχωρούνται. */}
+        <CashHero cash={cashPosition({ rent: periods, payables: [], today: TODAY_ISO })} showIncome onNavigate={() => {}} onRecordRent={null} />
       </div>
       {receiving && (
         <RentReceived onClose={() => setReceiving(false)} lines={TODAY_LATE} supabase={supabase} propertyId="p0" tenantId="t1"
