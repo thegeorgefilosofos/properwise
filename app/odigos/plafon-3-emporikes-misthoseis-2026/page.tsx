@@ -47,6 +47,7 @@ import { COMMERCIAL_RENT_CAP_2026 as CAP, RENT_CAP_EXEMPT, computeRentAdjustment
 import { rentCapNewLease } from '@/lib/documents/rentCap';
 import { notYetPublished } from '@/lib/legal/nextYear';
 import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
+import { glue } from '../../glue';
 
 // Όριο, περίοδος και έτος βάσης από τη σταθερά που εφαρμόζει και η ειδοποίηση αναπροσαρμογής.
 const CAP_PCT = fpRate(CAP.pct);
@@ -141,7 +142,7 @@ export default function Page() {
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/anaprosarmogi-enoikiou', action: 'Υπολογισμός της αναπροσαρμογής' } }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          {H1}
+          {glue(H1, 'el')}
         </h1>
         <GuideUpdated guide={GUIDE} />
         {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό

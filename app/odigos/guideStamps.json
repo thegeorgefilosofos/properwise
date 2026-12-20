@@ -2,47 +2,47 @@
   "σημείωση": "Παράγεται από το npm run guides:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-guide-updated.mjs.",
   "guides": {
     "/odigos/airbnb-takk-2026": {
-      "hash": "0e1beaf6ff98f7d7",
+      "hash": "51a1568ec7f2a1ce",
       "updated": "2026-12-10"
     },
     "/odigos/ekptosi-forou-anakainisis": {
-      "hash": "359444b728c6d06d",
+      "hash": "4fd89004dea9134d",
       "updated": "2026-12-10"
     },
     "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko": {
-      "hash": "e9264a8ebe224725",
+      "hash": "347c6dcc5cd67ef1",
       "updated": "2026-11-13"
     },
     "/odigos/enoikio-meso-trapezas": {
-      "hash": "83264896bd9a87a4",
+      "hash": "9621c39ed1658780",
       "updated": "2026-10-20"
     },
     "/odigos/forologia-enoikion-2026": {
-      "hash": "6bff7be3838ca0e4",
+      "hash": "6d618bfc998a73eb",
       "updated": "2026-10-20"
     },
     "/odigos/forologikes-prothesmies-idioktiton": {
-      "hash": "d704b1823a0275e6",
+      "hash": "5c4d368423dd157a",
       "updated": "2026-12-10"
     },
     "/odigos/kathari-apodosi-akinitou": {
-      "hash": "b0a6c7f6aa3d2a03",
+      "hash": "9b78fb50a2d3f517",
       "updated": "2026-10-20"
     },
     "/odigos/plafon-3-emporikes-misthoseis-2026": {
-      "hash": "c10c8bf064f12026",
+      "hash": "2874f12a82ec6177",
       "updated": "2026-12-10"
     },
     "/odigos/pos-ypologizetai-o-enfia": {
-      "hash": "fcacbeb21abea329",
+      "hash": "26310a4e763d8b51",
       "updated": "2026-12-10"
     },
     "/odigos/spiti-mou-3-ti-allazei": {
-      "hash": "006ae2736b27d630",
+      "hash": "8dc2418aeb5350ed",
       "updated": "2026-12-17"
     },
     "/odigos/vraxyxronia-ama-prodiagrafes-2026": {
-      "hash": "434805c15636992b",
+      "hash": "bd4d4e1cf24d1dc6",
       "updated": "2026-12-10"
     }
   }

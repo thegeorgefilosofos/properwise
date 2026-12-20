@@ -10,6 +10,7 @@ import { BackLink } from '../../BackLink';
 import { LocaleLink } from '../../LangSwitcher';
 import { guideAt } from '../../odigos/guides';
 import { GuideH2 } from '../../odigos/GuideParts';
+import { glue } from '../../glue';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΚΟΙΝΗ ΣΕΛΙΔΑ ΤΩΝ ΑΓΓΛΙΚΩΝ ΟΔΗΓΩΝ
@@ -55,7 +56,7 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
           <BackLink locale="en" parent={{ href: '/en/guides', label: 'Guides' }} />
           <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
             lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-            {h1}
+            {glue(h1, 'en')}
           </h1>
           {/* Ήσυχη γραμμή, όπως η κεφαλίδα των ελληνικών οδηγών (`.gd-meta`). */}
           <div className="gd-meta">

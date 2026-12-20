@@ -53,6 +53,7 @@ import {
   EXAMPLE_SQM, APARTMENT, LARGE_HOUSE, SPLIT_STAY, SPLIT_APARTMENT, SPLIT_LARGE_HOUSE,
   YEAR_NIGHTS, yearLevy, INCOME_EXAMPLE,
 } from './examples';
+import { glue } from '../../glue';
 
 // Η ΦΡΑΣΗ ΠΟΥ ΓΡΑΦΕΙ Ο ΚΟΣΜΟΣ: «τέλος ανθεκτικότητας 2026», «airbnb», «ααδε»,
 // «mydata». Ο τίτλος της καρτέλας ανοίγει με το τέλος· η επικεφαλίδα κρατά
@@ -264,7 +265,7 @@ export default function Page() {
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/vraxyxronia-i-makroxronia', action: 'Σύγκριση των δύο μισθώσεων' } }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          {H1}
+          {glue(H1, 'el')}
         </h1>
         <GuideUpdated guide={GUIDE} />
         {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό

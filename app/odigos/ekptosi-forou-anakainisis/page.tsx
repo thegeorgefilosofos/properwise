@@ -49,6 +49,7 @@ import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
+import { glue } from '../../glue';
 
 // Ο σύνδεσμος του προγράμματος ζει σε ένα σημείο, στη βάση γνώσης. Αν η εγγραφή
 // χαθεί, το build σπάει εδώ αντί να βγει σελίδα με νεκρό σύνδεσμο.
@@ -145,7 +146,7 @@ export default function Page() {
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/kathari-apodosi', action: 'Υπολογισμός της καθαρής απόδοσης' } }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          {H1}
+          {glue(H1, 'el')}
         </h1>
         <GuideUpdated guide={GUIDE} />
         {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό

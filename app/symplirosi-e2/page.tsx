@@ -83,7 +83,7 @@ export default function Page() {
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
-        <ToolLede>{`Τι γράφεται σε κάθε στήλη του Ε2 για ένα ακίνητο και σε ποιον κωδικό του Ε1 πηγαίνει το ποσό, με τη μηχανή που γεμίζει το Ε2 του λογιστή.`}</ToolLede>
+        <ToolLede>{`Τι γράφεται σε κάθε στήλη του Ε2 για ένα ακίνητο και σε ποιον κωδικό του Ε1 πηγαίνει το ποσό, με τη μηχανή που ετοιμάζει το Ε2 του λογιστή.`}</ToolLede>
 
         <Suspense fallback={<div style={{ minHeight: 720 }} aria-hidden/>}>
           <E2Calculator today={today} cta={

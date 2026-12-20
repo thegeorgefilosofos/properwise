@@ -10,7 +10,7 @@
 // ΤΑ ΠΑΡΑΔΕΙΓΜΑΤΑ ΕΙΝΑΙ ΤΑ ΚΑΝΟΝΙΚΑ ΤΗΣ ΓΡΑΜΜΑΤΙΚΗΣ, γιατί εκεί κρίνεται ο
 // κανόνας: «λά-σπη» έναντι «θάρ-ρος» είναι όλη η διαφορά του δεύτερου κανόνα.
 // ═══════════════════════════════════════════════════════════════════════════
-import { syllables, hyphenateWord, hyphenate, bindRefs, bindShortWords, SHY } from './hyphenate';
+import { syllables, hyphenateWord, hyphenate, bindRefs, bindShortWords, unbindShortWords, SHY } from './hyphenate';
 
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean) => { if (cond) { pass++ } else { fail++; console.error('✗ ' + name) } };
@@ -226,6 +226,14 @@ eq('μετά από εισαγωγικά', bindShortWords('«στο εξής»')
 eq('στο τέλος της πρότασης: τίποτα να δέσει', bindShortWords('έρχεται το'), 'έρχεται το');
 eq('τα γράμματα μένουν ίδια', bindShortWords('γράψε στο email και θα απαντήσουμε').replace(/\u00a0/g, ' '), 'γράψε στο email και θα απαντήσουμε');
 eq('δεύτερο πέρασμα δεν αλλάζει τίποτα', bindShortWords(bindShortWords('με τον λογιστή')), bindShortWords('με τον λογιστή'));
+
+// ═══ ΣΤΗΝ ΠΛΗΡΗ ΣΤΟΙΧΙΣΗ ΤΟ ΔΕΣΙΜΟ ΛΥΝΕΤΑΙ (20/12/2026) ═══════════════════════
+// Ο συλλαβιστής του περιηγητή δεν κόβει λέξη δεμένη με αδιάσπαστο κενό («το φορολογικό»).
+eq('λύνει ό,τι έδεσε το bindShortWords', unbindShortWords(bindShortWords('δαπάνες και η Υπηρεσία')), 'δαπάνες και η Υπηρεσία');
+eq('ο αριθμός μένει δεμένος με το προηγούμενο', unbindShortWords(`άρθρου${NB}8 του${NB}ν.${NB}5246/2025`), `άρθρου${NB}8 του ν.${NB}5246/2025`);
+eq('η μικρή λέξη πριν από αριθμό μένει δεμένη', unbindShortWords(`το${NB}2027`), `το${NB}2027`);
+eq('μακριά λέξη με αδιάσπαστο δεν αγγίζεται', unbindShortWords(`Form${NB}E2 φόρος${NB}Χ`), `Form${NB}E2 φόρος${NB}Χ`);
+eq('μετά από παρένθεση', unbindShortWords(`(και${NB}δηλώνονται`), '(και δηλώνονται');
 
 console.log(fail === 0 ? `✓ hyphenate: ${pass} έλεγχοι πέρασαν` : `✗ hyphenate: ${fail} απέτυχαν από ${pass + fail}`);
 if (fail > 0) process.exit(1);

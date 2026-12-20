@@ -334,7 +334,7 @@ export function faqOf(locale: Locale): FaqItem[] {
   ];
 }
 
-const P = { fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: `0 0 ${T.sp.lg}px`, textWrap: 'pretty' } as const;
+const P = { fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: `0 0 ${T.sp.lg}px` } as const;
 const LINKS_ROW = { display: 'flex', flexWrap: 'wrap', gap: T.sp.lg, margin: `${T.sp.lg}px 0 0`, fontSize: 15 } as const;
 const TOC_PILL = {
   display: 'inline-flex', alignItems: 'center', gap: T.sp.sm, minHeight: 40, padding: `0 ${T.sp.lg}px`, borderRadius: T.radius.pill,
@@ -393,8 +393,8 @@ export function AbroadHub({ locale }: { locale: Locale }) {
             lineHeight: 1.1, margin: `0 0 ${T.sp.xl}px`, textWrap: 'balance' }}>
             {c.h1}
           </h1>
-          <p style={{ ...P, fontSize: 18, color: 'var(--text-primary)' }}>{c.answer}</p>
-          <p style={{ ...P, margin: 0 }}>{c.lede}</p>
+          <p className="pf-justify" style={{ ...P, fontSize: 18, color: 'var(--text-primary)' }}>{c.answer}</p>
+          <p className="pf-justify" style={{ ...P, margin: 0 }}>{c.lede}</p>
           {/* ΣΕ ΑΥΤΗ ΤΗ ΣΕΛΙΔΑ: οι άγκυρες των ενοτήτων, με τη σειρά τους. Γεμίζουν και
               τη στήλη του κειμένου δίπλα στη σύνοψη, που αλλιώς έμενε άδεια. */}
           <nav aria-label={c.toc} style={{ marginTop: T.sp.xl }}>
@@ -446,7 +446,7 @@ export function AbroadHub({ locale }: { locale: Locale }) {
 
         <div className="th-split">
           <Section id="country" over={c.country.over} title={c.country.title}>
-            {c.countryBody.map((t, i) => <p key={i} style={i === c.countryBody.length - 1 ? { ...P, margin: 0 } : P}>{t}</p>)}
+            {c.countryBody.map((t, i) => <p key={i} className="pf-justify" style={i === c.countryBody.length - 1 ? { ...P, margin: 0 } : P}>{t}</p>)}
             <p style={LINKS_ROW}>
               <a href={c.countryLink.href} className="lp-link po-tap-inline" style={LINK} rel="noopener">{c.countryLink.label}</a>
             </p>
@@ -456,7 +456,7 @@ export function AbroadHub({ locale }: { locale: Locale }) {
             <ul className="lg-ul" style={{ margin: `0 0 ${T.sp.lg}px` }}>
               {c.productList.map(t => <li key={t} style={{ ...P, margin: `0 0 ${T.sp.sm}px` }}>{t}</li>)}
             </ul>
-            <p style={{ ...P, margin: 0, fontSize: 14, color: 'var(--text-tertiary)' }}>{c.productNot}</p>
+            <p className="pf-justify" style={{ ...P, margin: 0, fontSize: 14, color: 'var(--text-tertiary)' }}>{c.productNot}</p>
           </Section>
         </div>
 

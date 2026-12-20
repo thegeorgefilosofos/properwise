@@ -37,6 +37,7 @@ import {
   RelatedGuides, guideJsonLd, LINK_STYLE,
 } from '../GuideParts';
 import { COMPARISON, NAME_2, PROGRAM_NAMES, checkedLine, faq, incomeChangeLine, nowSteps, outcomeLine, pendingLines, type Cell } from './content';
+import { glue } from '../../glue';
 
 const GUIDE = guideAt('/odigos/spiti-mou-3-ti-allazei');
 const H1 = `${SPITI_MOU_3.name}: τι ίσχυε στα προηγούμενα και τι αλλάζει`;
@@ -110,16 +111,19 @@ export default function Page() {
       <GuideMain rail={{ sections: Object.values(S), cta: CALC }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          {H1}
+          {glue(H1, 'el')}
         </h1>
         <GuideUpdated guide={GUIDE} />
         <GuideToc sections={Object.values(S)} />
 
-        <p className="lg-p">{spitiMou3Line()}</p>
-        {closed && <p className="lg-p">{closed}</p>}
+        {/* ΠΡΩΤΑ ΤΙ ΕΙΝΑΙ, ΜΕΤΑ ΠΟΥ ΒΡΙΣΚΕΤΑΙ (έλεγχος οδηγών, 20/12/2026): το κείμενο
+            άνοιγε με «Ανακοινώθηκε στη ΔΕΘ» χωρίς υποκείμενο και έλεγε τι είναι το
+            πρόγραμμα μόνο στην τρίτη παράγραφο. */}
         <p className="lg-p">
           {`Το «${SPITI_MOU_3.name}» (γράφεται και «Σπίτι μου 3») είναι ο τρίτος κύκλος των στεγαστικών με κρατική στήριξη. Ο οδηγός λέει τι έχει ανακοινωθεί, τι λείπει και τι γίνεται από σήμερα. Δεν κρίνει επιλεξιμότητα: αυτό θα γίνει μόνο με την ΚΥΑ.`}
         </p>
+        <p className="lg-p">{spitiMou3Line()}</p>
+        {closed && <p className="lg-p">{closed}</p>}
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{checkedLine()}</div>
 
         {/* 1. Σπίτι μου ΙΙΙ */}

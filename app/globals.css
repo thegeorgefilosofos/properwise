@@ -10382,6 +10382,24 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .pf-read .lg-p, .pf-read .lg-ul li { font-size: 17px; line-height: 1.7; }
 .pf-read .gd > .lg-p, .pf-read .gd > .lg-ul, .pf-read .gd > p, .pf-read .lg-body .lg-p, .pf-read .lg-body .lg-ul, .pf-read .lg-lede { max-width: var(--pf-measure); }
 .pf-read .gd > .lg-p, .pf-read .gd > .lg-ul li { text-wrap: pretty; }
+/* ═══ ΠΕΡΑ ΠΕΡΑ ΣΤΙΣ ΣΤΗΛΕΣ ΑΝΑΓΝΩΣΗΣ, ΑΠΟ ΤΑ 641 (απόφαση ιδιοκτήτη, 20/12/2026) ═══
+   Ο ιδιοκτήτης ζήτησε τα κείμενα των οδηγών, των υπολογιστών και των κόμβων
+   «πέρα πέρα, ζυγισμένα, στοιχισμένα». Η απόφαση της 06.10.2026 μένει για το
+   ΚΙΝΗΤΟ: κάτω από τα 641 η άκρη μένει ριγμένη, γιατί εκεί η στενή στήλη
+   έβγαζε ποτάμια και κοψίματα. Από τα 641 η στήλη είναι 560 ως 720, όπου η
+   πλήρης στοίχιση κλείνει χωρίς ποτάμια όταν ο συλλαβισμός είναι του
+   περιηγητή (`hyphens: auto`, με το λεξικό της γλώσσας του `lang`): κόβει στις
+   σωστές συλλαβές, όχι στα μαλακά ενωτικά. Ίδιος κανόνας με το `.gd.gd-wide`
+   του /logistes. Το `pretty` φεύγει μαζί, γιατί ακυρώνει τον συλλαβισμό (βλ.
+   «ΠΕΡΑ ΠΕΡΑ, ΜΕ ΑΛΗΘΙΝΟ ΣΥΛΛΑΒΙΣΜΟ»). */
+/* Στο κινητό ο κόμβος κρατά το `pretty` (ριγμένη άκρη χωρίς μοναχική λέξη). */
+.pf-justify { text-wrap: pretty; }
+@media (min-width: 641px) {
+  .pf-read .gd > .lg-p, .pf-read .gd > .lg-ul > li, .pf-read .gd .lg-note,
+  :is(.pf-read, main) .gd-quick-p, .po-tool-page .po-tool-lede, .pf-justify {
+    text-align: justify; hyphens: auto; -webkit-hyphens: auto; text-wrap: wrap;
+  }
+}
 .pf-read .lg-h { font-weight: 600 !important; letter-spacing: -0.025em !important; }
 .pf-read .lg-part { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); border-top-color: var(--hm-rule); }
 .pf-read .lg-toc-d { background: none; border: 0; border-top: 1px solid var(--text-primary); border-radius: 0; padding: 16px 0 0; }
@@ -10400,6 +10418,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (min-width: 1200px) {
   .pf-read .gd-rail .lg-toc-d { border-top: 1px solid var(--text-primary); }
   .pf-read .gd-rail-cta { border-radius: 8px; background: var(--text-primary); color: var(--bg-base); box-shadow: none; }
+  /* Στο `.pf-read` ο κατάλογος έχει γραμμή από πάνω, όχι αριστερά: το κουμπί ξεκινά
+     εκεί που ξεκινούν οι αριθμοί του (έλεγχος οδηγών, 20/12/2026). */
+  .pf-read .gd-rail-cta { margin-left: 0; }
 }
 
 /* ── ΣΥΝΔΕΣΗ, ΕΓΓΡΑΦΗ, ΕΠΑΝΑΦΟΡΑ: ΜΙΑ ΗΡΕΜΗ ΚΑΡΤΑ ───────────────────────────
@@ -10580,8 +10601,13 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .lg-grid > .lg-head .lg-lede, .lg-grid > .lg-head .lg-version { max-width: none; }
 }
 /* Χωρίς πλήρη στοίχιση και συλλαβισμό στο κείμενο: στο μέτρο της στήλης άφηνε
-   ποτάμια κενών και έσπαγε λέξεις. Στοίχιση αριστερά, όπως η αρχική. */
-.pf-read :is(.lg-p, .lg-ul li, .lg-just, .po-just, .lg-lede p, .lg-note) { text-align: left !important; hyphens: none !important; -webkit-hyphens: none !important; }
+   ποτάμια κενών και έσπαγε λέξεις. Στοίχιση αριστερά, όπως η αρχική.
+   20/12/2026: ισχύει πια μόνο στο κινητό. Από τα 641 ο ιδιοκτήτης ζήτησε ξανά
+   πέρα πέρα και τα ποτάμια τα κλείνει ο συλλαβισμός του περιηγητή (βλ. «ΠΕΡΑ
+   ΠΕΡΑ ΣΤΙΣ ΣΤΗΛΕΣ ΑΝΑΓΝΩΣΗΣ, ΑΠΟ ΤΑ 641»). */
+@media (max-width: 640px) {
+  .pf-read :is(.lg-p, .lg-ul li, .lg-just, .po-just, .lg-lede p, .lg-note) { text-align: left !important; hyphens: none !important; -webkit-hyphens: none !important; }
+}
 
 /* ── ΣΤΟΧΟΙ ΑΦΗΣ 44 (κριτική σχεδίασης, 10/12/2026) ──────────────────────────
    Ο σύνδεσμος επιστροφής, τα πεδία των υπολογισμών, τα κουμπιά αντιγραφής και

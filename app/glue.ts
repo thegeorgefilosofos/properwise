@@ -15,8 +15,10 @@ const LIGHT = {
   en: ['a', 'an', 'the', 'of', 'to', 'in', 'on', 'for', 'by', 'with'],
 } as const;
 const STRONG = {
-  el: [...LIGHT.el, 'κάθε', 'ένα', 'μία', 'μια', 'ή', 'και'],
-  en: [...LIGHT.en, 'and', 'or', 'your', 'every', 'each', 'no'],
+  // Οι ερωτηματικές λέξεις ανοίγουν πρόταση («Καθαρή απόδοση: τι μένει»): ούτε αυτές
+  // μένουν μόνες στο τέλος της γραμμής (έλεγχος των οδηγών, 20/12/2026).
+  el: [...LIGHT.el, 'κάθε', 'ένα', 'μία', 'μια', 'ή', 'και', 'τι', 'πώς', 'πού', 'πότε', 'πόσο', 'ποιον', 'ποια', 'ποιες', 'ποιοι'],
+  en: [...LIGHT.en, 'and', 'or', 'your', 'every', 'each', 'no', 'what', 'how', 'when', 'who'],
 } as const;
 const shortRe = (l: Locale, strong: boolean) => new RegExp(`(^|[\\s\u00A0(«“])(${(strong ? STRONG : LIGHT)[l].join('|')}) `, 'giu');
 /** Αδιάσπαστο κενό μετά από άρθρα, προθέσεις και αριθμούς. */

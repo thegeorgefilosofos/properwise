@@ -49,6 +49,7 @@ import {
   GuideQuickAnswer, RelatedGuides, guideJsonLd, LINK_STYLE, longDate, dayMonth, dateCells, type GuideFaqItem,
 } from '../GuideParts';
 import { enfiaInstalmentRule, enfiaInstalmentDates } from '../enfiaText';
+import { glue } from '../../glue';
 
 export const revalidate = 86400;
 
@@ -195,7 +196,7 @@ export default function Page() {
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-enfia', action: 'Έλεγχος του ποσού' } }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          {H1}
+          {glue(H1, 'el')}
         </h1>
         <GuideUpdated guide={GUIDE} />
         {/* Η ΑΠΑΝΤΗΣΗ ΠΡΙΝ ΑΠΟ ΤΟ ΕΥΡΕΤΗΡΙΟ (13/11/2026). 373 εμφανίσεις με CTR 0,3%
@@ -210,7 +211,7 @@ export default function Page() {
 
         <p className="lg-p">
           {ISSUED
-            ? `Τα εκκαθαριστικά του ΕΝΦΙΑ ${YEAR} έχουν αναρτηθεί στο ${PORTAL.portal}. Ο φόρος πληρώνεται εφάπαξ ή σε ${enfiaInstalmentRule(YEAR)} ${enfiaInstalmentDates(YEAR)}`
+            ? `Τα εκκαθαριστικά του ΕΝΦΙΑ ${YEAR} έχουν αναρτηθεί στο ${PORTAL.portal}. Οι δόσεις, στον πίνακα παρακάτω.`
             : `Το εκκαθαριστικό του ΕΝΦΙΑ ${YEAR} δεν έχει εκδοθεί ακόμη. Οι ημερομηνίες αυτής της σελίδας ακολουθούν το περσινό πρόγραμμα και θα επιβεβαιωθούν με την έκδοση.`}
         </p>
         <p className="lg-p">

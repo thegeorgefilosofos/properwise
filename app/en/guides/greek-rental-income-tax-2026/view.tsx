@@ -133,13 +133,13 @@ export default function Page() {
         <p className="lg-p">{`Assumptions: an individual, a long-term lease, the ${DEDUCTION} deduction, the ${FIRST_YEAR_NEW_BRACKETS} brackets.`}</p>
         <h3 style={h3}>{`Example 1: rent of ${f.feWhole(EX1_MONTHLY)} a month (${f.feWhole(EX1.gross)} a year)`}</h3>
         <p className="lg-p">{`All taxable income stays in the ${pct(NEW[0].rate)} bracket.`}</p>
-        <GuideTable caption="Example 1" head={['Step', 'Result']} min="260px" rows={rows(EX1)} />
+        <GuideTable caption="From gross rent to tax" head={['Step', 'Result']} min="260px" rows={rows(EX1)} />
         <h3 style={h3}>{`Example 2: rent of ${f.feWhole(EX2_MONTHLY)} a month (${f.feWhole(EX2.gross)} a year)`}</h3>
         <p className="lg-p">{`The first ${f.feWhole(EX2_LOW.width)} is taxed at ${pct(EX2_LOW.rate)} (${f.feWhole(EX2_LOW.tax)}) and the remaining ${f.feWhole(EX2_HIGH.width)} at ${pct(EX2_HIGH.rate)} (${f.feWhole(EX2_HIGH.tax)}).`}</p>
-        <GuideTable caption="Example 2" head={['Step', 'Result']} min="260px" rows={rows(EX2)} />
+        <GuideTable caption="From gross rent to tax" head={['Step', 'Result']} min="260px" rows={rows(EX2)} />
         <h3 style={h3}>{`Example 3: gross rent of ${f.feWhole(EX3_GROSS)}, with and without the deduction`}</h3>
         <GuideTable caption={`Example 3, with the ${DEDUCTION} deduction`} head={['Step', 'Result']} min="260px" rows={rows(EX3)} />
-        <GuideTable caption="Example 3, rent collected in cash (no deduction)" head={['Step', 'Result']} min="260px" rows={rows(EX3_CASH)} />
+        <GuideTable caption="Rent collected in cash, no deduction" head={['Step', 'Result']} min="260px" rows={rows(EX3_CASH)} />
         <p className="lg-p" style={{ marginTop: 16 }}>{`Difference: ${f.feWhole(EX3_CASH.tax - EX3.tax)}. The cash case shows the tax when a whole year’s rent is collected in cash, as from ${FIRST_YEAR_BANK_RECEIPT + 1}; in ${FIRST_YEAR_BANK_RECEIPT} the penalty covers only rent collected from 1 ${MONTHS[FIRST_MONTH_BANK_RECEIPT - 1]}.`}</p>
       </>,
     },

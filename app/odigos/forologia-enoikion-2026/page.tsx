@@ -38,6 +38,7 @@ import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
+import { glue } from '../../glue';
 
 // Η τεκμαρτή έκπτωση (άρθρο 39 παρ. 3 περ. α΄ ΚΦΕ) και η έναρξη της τραπεζικής
 // είσπραξης, από τις σταθερές που υπολογίζουν, όπως στον οδηγό Airbnb.
@@ -221,7 +222,7 @@ export default function Page() {
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-forou-enoikion', action: 'Υπολογισμός του φόρου ενοικίων' } }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          {H1}
+          {glue(H1, 'el')}
         </h1>
         <GuideUpdated guide={GUIDE} />
         {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό
@@ -252,7 +253,7 @@ export default function Page() {
           <li>{`Το φορολογητέο ποσό είναι συνήθως το ${TAXED_SHARE} των ακαθάριστων μισθωμάτων (βλ. την επόμενη ενότητα).`}</li>
         </ul>
         <p className="lg-p">
-          {`Έως και το φορολογικό έτος ${OLD_YEAR} ίσχυε η κλίμακα: ${scaleText(OLD_YEAR)}. Από το ${FIRST_YEAR_NEW_BRACKETS} ισχύει η κλίμακα: ${scaleText(FIRST_YEAR_NEW_BRACKETS)}.`}
+          {`Ως το ${OLD_YEAR} η κλίμακα ήταν: ${scaleText(OLD_YEAR)}.`}
         </p>
 
         {/* 2. Τεκμαρτή έκπτωση 5% */}
@@ -307,13 +308,13 @@ export default function Page() {
 
         <h3 style={eg}>Παράδειγμα 1: μηνιαίο ενοίκιο {feWhole(EX1_MONTHLY)} (ετήσιο {feWhole(EX1.gross)})</h3>
         <p className="lg-p">{`Όλο το φορολογητέο μένει στο κλιμάκιο ${ratePct(NEW[0].rate)}.`}</p>
-        <GuideTable caption="Παράδειγμα 1" head={['Υπολογισμός', 'Αποτέλεσμα']} min="260px" rows={exampleRows(EX1)} />
+        <GuideTable caption="Βήμα βήμα" head={['Υπολογισμός', 'Αποτέλεσμα']} min="260px" rows={exampleRows(EX1)} />
 
         <h3 style={eg}>Παράδειγμα 2: μηνιαίο ενοίκιο {feWhole(EX2_MONTHLY)} (ετήσιο {feWhole(EX2.gross)})</h3>
         <p className="lg-p">
           {`Τα πρώτα ${feWhole(EX2_LOW.width)} φορολογούνται με ${ratePct(EX2_LOW.rate)} (${feWhole(EX2_LOW.tax)}) και τα υπόλοιπα ${feWhole(EX2_HIGH.width)} με ${ratePct(EX2_HIGH.rate)} (${feWhole(EX2_HIGH.tax)}).`}
         </p>
-        <GuideTable caption="Παράδειγμα 2" head={['Υπολογισμός', 'Αποτέλεσμα']} min="260px" rows={exampleRows(EX2)} />
+        <GuideTable caption="Βήμα βήμα" head={['Υπολογισμός', 'Αποτέλεσμα']} min="260px" rows={exampleRows(EX2)} />
 
         <h3 style={eg}>Παράδειγμα 3: το όριο των {feWhole(THRESHOLD)}</h3>
         <p className="lg-p">
@@ -325,7 +326,7 @@ export default function Page() {
         <div className="po-table-box gd-table" style={{ marginTop: 14 }}>
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
             <table className="po-table po-stack" style={{ '--tbl-min': '320px' } as CSSProperties}>
-              <caption>Παράδειγμα 3</caption>
+              <caption>Σύγκριση</caption>
               <thead>
                 <tr>
                   <th scope="col">Υπολογισμός</th>

@@ -40,6 +40,7 @@ import {
 } from '../GuideParts';
 import { enfiaInstalmentRule, enfiaInstalmentDates } from '../enfiaText';
 import { EnfiaExamples } from '../../ypologismos-enfia/Examples';
+import { glue } from '../../glue';
 
 const GUIDE = guideAt('/odigos/pos-ypologizetai-o-enfia');
 // Η επικεφαλίδα είναι το όνομα του οδηγού στον κατάλογο: ίδιο στην κάρτα του
@@ -266,7 +267,7 @@ export default function Page() {
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-enfia', action: 'Υπολογισμός του ΕΝΦΙΑ' } }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          {H1}
+          {glue(H1, 'el')}
         </h1>
         <GuideUpdated guide={GUIDE} />
         {/* Η απάντηση στην ερώτηση της αναζήτησης, πριν από το ευρετήριο. Ο τύπος

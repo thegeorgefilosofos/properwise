@@ -1,6 +1,6 @@
 // Η λογική του components/JustifyPolish.tsx, σε δικό της κομμάτι: φορτώνεται
 // ΜΕΤΑ την πρώτη οθόνη, ώστε να μη βαραίνει το αρχικό JavaScript καμίας σελίδας.
-import { bindRefs } from '@/lib/core/hyphenate';
+import { bindRefs, bindShortWords, unbindShortWords } from '@/lib/core/hyphenate';
 
 // ΚΑΘΕ ΠΑΡΑΓΡΑΦΟΣ ΠΕΡΑ ΠΕΡΑ, ΑΠΟ ΟΠΟΥ ΚΙ ΑΝ ΗΡΘΕ Η ΣΤΟΙΧΙΣΗ. Οι κλάσεις
 // (`po-just`, `data-ts`) δεν αρκούν: οι οδηγοί στοιχίζουν από το δικό τους CSS
@@ -45,7 +45,22 @@ function worstGap(el: HTMLElement): number {
 export function polish(el: HTMLElement) {
   // Ζωντανές περιοχές: καμία αλλαγή κειμένου, ξαναδιαβάζονται (βλ. lib/ui/typeset.ts).
   if (el.closest('[role="alert"],[role="status"],[aria-live]')) return;
-  if (!el.getClientRects().length || getComputedStyle(el).textAlign !== 'justify') return;
+  if (!el.getClientRects().length) return;
+  const cs = getComputedStyle(el);
+  // ΤΟ ΔΕΣΙΜΟ ΤΩΝ ΜΙΚΡΩΝ ΛΕΞΕΩΝ ΛΥΝΕΤΑΙ ΜΟΝΟ ΣΤΗΝ ΠΛΗΡΗ ΣΤΟΙΧΙΣΗ (20/12/2026).
+  // Ο συλλαβισμός του περιηγητή δεν κόβει δεμένη λέξη (βλ. `unbindShortWords`).
+  // Οταν το πλάτος γυρίσει στο κινητό και η στήλη ξαναριχτεί αριστερά, το
+  // δέσιμο επιστρέφει.
+  const auto = cs.textAlign === 'justify' && cs.hyphens === 'auto';
+  if (auto || el.dataset.unb) {
+    const tw0 = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = tw0.nextNode(); n; n = tw0.nextNode()) {
+      const t = n as Text, next = auto ? unbindShortWords(t.data) : bindShortWords(t.data);
+      if (next !== t.data) t.data = next;
+    }
+    if (auto) el.dataset.unb = '1'; else delete el.dataset.unb;
+  }
+  if (cs.textAlign !== 'justify') return;
   const sig = `${Math.round(el.clientWidth)}:${(el.textContent || '').replace(SHY, '').length}`;
   if (el.dataset.jp === sig) return;
   el.dataset.jp = sig;
