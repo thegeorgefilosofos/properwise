@@ -75,6 +75,8 @@ export function enTools(): EnTool[] {
 
 /** Το αγγλικό όνομα ενός υπολογισμού από την ελληνική του διαδρομή. */
 export const enToolLabel = (elHref: string): string => TOOL_EN[elHref]?.label ?? '';
+/** Η αγγλική περιγραφή ενός εργαλείου, για τον κατάλογο και το /llms.txt. */
+export const enToolDesc = (elHref: string): string => TOOL_EN[elHref]?.desc ?? '';
 
 /** Οι ενότητες του κόμβου, στα αγγλικά. */
 export const TOPIC_EN: Record<TopicId, string> = {

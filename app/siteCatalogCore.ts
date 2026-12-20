@@ -19,7 +19,7 @@
 import { PUBLIC_TOOLS, TOOLS_HUB } from '@/lib/core/publicTools';
 import { PROTHESMIES_PATH, deadlinesOfMonth, monthLabel, monthPath, upcomingMonths } from '@/lib/seo/prothesmies';
 import { enPathFor } from '@/lib/i18n/paths';
-import { enToolLabel } from '@/lib/i18n/en/tools';
+import { enToolLabel, enToolDesc } from '@/lib/i18n/en/tools';
 import { enGuides } from '@/lib/i18n/en/guides';
 import { LISTED_GUIDES } from './odigos/guides';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from './thema/hubs';
@@ -50,7 +50,7 @@ export interface MapEntry {
   path: string;
   label: string;
   /** Η αγγλική σελίδα και το όνομά της, ή `null` όταν η σελίδα είναι μόνο ελληνική. */
-  en: { path: string; label: string } | null;
+  en: { path: string; label: string; desc?: string } | null;
   /** ISO· η ημερομηνία που δίνει και ο χάρτης (κενό όταν ο καλών δεν ζήτησε ημερομηνίες). */
   updated: string;
   /** Ο κόμβος της ομάδας («Όλα τα εργαλεία»). */
@@ -104,7 +104,7 @@ function contentGroups(today: string, dateOf: DateOf): MapGroup[] {
         named(TOOLS_HUB.href, dateOf, true),
         ...PUBLIC_TOOLS.map(t => {
           const en = enPathFor(t.href);
-          return { path: t.href, label: t.label, desc: t.desc, updated: dateOf(t.href), en: en ? { path: en, label: enToolLabel(t.href) } : null };
+          return { path: t.href, label: t.label, desc: t.desc, updated: dateOf(t.href), en: en ? { path: en, label: enToolLabel(t.href), desc: enToolDesc(t.href) || undefined } : null };
         }),
       ],
     },
@@ -118,7 +118,7 @@ function contentGroups(today: string, dateOf: DateOf): MapGroup[] {
         ...HUBS.map(h => ({ path: hubPath(h), label: h.label, desc: h.desc, updated: dateOf(hubPath(h)), en: null })),
         ...LISTED_GUIDES.map(g => {
           const en = EN_GUIDE.get(g.href);
-          return { path: g.href, label: g.title, desc: g.desc, updated: dateOf(g.href), en: en ? { path: en.href, label: en.title } : null };
+          return { path: g.href, label: g.title, desc: g.desc, updated: dateOf(g.href), en: en ? { path: en.href, label: en.title, desc: en.desc } : null };
         }),
       ],
     },

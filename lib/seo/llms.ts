@@ -30,7 +30,7 @@ import { billingWords, ANNUAL_AS_MONTHS, signupTrialLine } from '@/lib/legal/bil
 import { IDENTITY } from '@/lib/legal/identity';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { athensToday } from '@/lib/core/time';
-import { BRAND_ALT_NAMES } from '@/lib/seo/organization';
+import { BRAND_ALT_NAMES, BRAND_ABOUT } from '@/lib/seo/organization';
 import { buildCatalog, type MapEntry, type MapGroup, type MapGroupId } from '@/app/siteCatalogCore';
 
 const properties = (n: number) => !Number.isFinite(n) ? 'απεριόριστα ακίνητα' : n === 1 ? 'ένα ακίνητο' : `έως ${n} ακίνητα`;
@@ -44,8 +44,8 @@ function line(e: MapEntry): string {
   return `- [${e.label}](${abs(e.path)})${extra ? `: ${extra}` : ''}`;
 }
 
-/** Η ίδια γραμμή για την αγγλική σελίδα. */
-const lineEn = (e: MapEntry): string[] => e.en ? [`- [${e.en.label}](${abs(e.en.path)})`] : [];
+/** Η ίδια γραμμή για την αγγλική σελίδα, με την αγγλική περιγραφή όπου υπάρχει. */
+const lineEn = (e: MapEntry): string[] => e.en ? [`- [${e.en.label}](${abs(e.en.path)})${e.en.desc ? `: ${e.en.desc}` : ''}`] : [];
 
 export function llmsText(): string {
   const notice = billingWords().pricingNotice;
@@ -96,7 +96,15 @@ export function llmsText(): string {
     ...group('logariasmos').entries.map(line),
     '',
     ...section('nomika', [`- Επικοινωνία: ${IDENTITY.supportEmail}`]),
+    // ΓΙΑ ΟΣΟΥΣ ΕΧΟΥΝ ΑΚΙΝΗΤΟ ΣΤΗΝ ΕΛΛΑΔΑ ΚΑΙ ΡΩΤΟΥΝ ΣΤΑ ΑΓΓΛΙΚΑ (20/12/2026). Ηταν
+    // σκέτοι σύνδεσμοι: ένα μοντέλο που απαντά σε ερώτηση στα αγγλικά δεν είχε
+    // ούτε μία πρόταση για το τι είναι το PROPERWISE. Η περιγραφή είναι του σχήματος
+    // (BRAND_ABOUT.en) και οι γραμμές των σελίδων του αγγλικού καταλόγου.
     '## English',
+    '',
+    BRAND_ABOUT.en,
+    '',
+    'For Greeks abroad and international owners of property in Greece: the calculators and guides below are in English, explain each Greek tax term (ENFIA, form E2, myAADE) and cite the law or AADE decision behind every rate. No sign-up.',
     '',
     ...groups.flatMap(g => g.entries.flatMap(lineEn)),
     '',
