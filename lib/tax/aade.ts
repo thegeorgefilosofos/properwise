@@ -78,6 +78,12 @@ export const MYAADE = 'https://www.myaade.gov.gr';
  * για ιδιοκτήτες στο εξωτερικό (app/akinito-apo-to-exoteriko).
  */
 export const AADE_NON_RESIDENTS_ENFIA = 'https://www.aade.gr/en/greeks-abroad-non-residents/property-taxation/unified-tax-ownership-real-estate-e9-enfia';
+/**
+ * Η πύλη μεταβιβάσεων της ΑΑΔΕ. ΠΗΓΗ: ΑΑΔΕ, «Unified Tax on the Ownership of Real
+ * Estate (Ε9-ENFIA)» για κατοίκους εξωτερικού (AADE_NON_RESIDENTS_ENFIA): όταν η
+ * δήλωση φόρου μεταβίβασης υποβάλλεται ψηφιακά εδώ, το Ε9 συμπληρώνεται αυτόματα.
+ */
+export const MYPROPERTY = 'https://myproperty.aade.gov.gr/';
 /** Το φορολογικό ημερολόγιο της ΑΑΔΕ. */
 export const AADE_CALENDAR = 'https://www.aade.gr/eforologiko-imerologio';
 /** Η επίσημη εφαρμογή χάρτη για τιμή ζώνης και αντικειμενική αξία. */

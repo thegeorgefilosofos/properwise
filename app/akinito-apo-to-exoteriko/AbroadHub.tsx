@@ -37,7 +37,7 @@ import { RENTAL_TAX_BRACKETS_2026, FIRST_YEAR_NEW_BRACKETS, FIRST_YEAR_BANK_RECE
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { ENFIA_INSTALMENTS } from '@/lib/tools/enfiaSchedule';
 import { greekPropertyTaxObligations, type TaxObligation, type TaxObligationKind } from '@/lib/tax/greekTaxCalendar';
-import { AADE_DESTINATIONS, AADE_NON_RESIDENTS_ENFIA, MYAADE } from '@/lib/tax/aade';
+import { AADE_DESTINATIONS, AADE_NON_RESIDENTS_ENFIA, MYAADE, MYPROPERTY } from '@/lib/tax/aade';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { organizationNode, ORG_REF } from '@/lib/seo/organization';
@@ -286,6 +286,11 @@ export function faqOf(locale: Locale): FaqItem[] {
       link: { href: pathIn('/odigos/enfia-2026-pliromi-doseis-pistopoiitiko', 'en'), label: 'ENFIA payment, step by step' },
     },
     {
+      q: 'Do I file form E9 myself after buying?',
+      a: 'Usually not. When there is a notarial deed, the notary files the E9 within thirty days, unless you state that you will file it yourself. On myPROPERTY it is filled in automatically. Any other change is filed on myAADE by the end of January of the year after it (Property Tax Code, Law 5219/2025, Article 2).',
+      link: { href: MYPROPERTY, label: 'AADE: myPROPERTY' },
+    },
+    {
       q: 'Do I need a tax representative in Greece?',
       a: 'It depends on where you live and on your situation, so we don’t give a general answer. AADE’s pages for non-residents are the starting point, and a Greek accountant can confirm what applies to you.',
       link: { href: AADE_NON_RESIDENTS_ENFIA, label: 'AADE: non-residents' },
@@ -315,6 +320,11 @@ export function faqOf(locale: Locale): FaqItem[] {
       q: 'Πού βρίσκω και πού πληρώνω τον ΕΝΦΙΑ;',
       a: `Στο myAADE, στη διαδρομή ${ENFIA_PATH_TEXT}. Εκεί είναι το εκκαθαριστικό, οι δόσεις και η ταυτότητα οφειλής κάθε δόσης.`,
       link: { href: '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko', label: 'Η πληρωμή του ΕΝΦΙΑ βήμα βήμα' },
+    },
+    {
+      q: 'Το Ε9 το υποβάλλω εγώ μετά την αγορά;',
+      a: 'Συνήθως όχι. Όταν υπάρχει συμβόλαιο, το Ε9 το υποβάλλει ο συμβολαιογράφος μέσα σε τριάντα ημέρες, εκτός αν δηλώσεις ότι θα το υποβάλεις εσύ. Στο myPROPERTY συμπληρώνεται αυτόματα. Κάθε άλλη μεταβολή δηλώνεται στο myAADE έως το τέλος Ιανουαρίου του επόμενου έτους (Κώδικας Φορολογίας Περιουσίας, ν. 5219/2025, άρθρο 2).',
+      link: { href: MYPROPERTY, label: 'ΑΑΔΕ: myPROPERTY' },
     },
     {
       q: 'Χρειάζομαι φορολογικό εκπρόσωπο στην Ελλάδα;',
