@@ -64,6 +64,21 @@ const v3 = view(3, 'clean-23.4-z.png');
 const t3 = title(v3, 'cap', ST.s3.title, 66);
 const d3 = demo(v3);
 
+// ── 5 · Το thumbnail του reel στο Instagram ──
+// Το πλέγμα του προφίλ κόβει 3:4 στο κέντρο (y 240–1680): ετικέτα, τίτλος και ειδοποίηση μένουν εκεί.
+// Το καρέ της ταινίας κατεβαίνει SHIFT (τέσσερα κελιά του πλέγματος στο ×1,28) και σβήνει προς τα πάνω
+// μέσα σε χαρτί σχεδίου, ώστε ο τίτλος να έχει χώρο πάνω από το κινητό.
+const SHIFT = 276;
+const v5 = view(5);
+add(v5, 'div', 'abs paper', { left: '0', top: '0', width: W + 'px', height: H + 'px', backgroundSize: '69px 69px' });
+const fade = 'linear-gradient(180deg, transparent 0, black 340px)';
+const bg5 = add(v5, 'img', 'abs', { left: '0', top: SHIFT + 'px', width: W + 'px', height: H + 'px', WebkitMaskImage: fade, maskImage: fade });
+bg5.src = 'work/st/clean-23.4-z.png'; v5.bg = bg5;
+const k5 = add(v5, 'div', 'abs demo', { fontSize: '30px', padding: '16px 30px', color: 'var(--mkt-accent)' }, C.coverKicker);
+// Τρεις γραμμές νοήματος: «Πριν από το χωριό, / οι λογαριασμοί / της χρονιάς.»
+const t5 = title(v5, 'cap', ST.thumb.title.replace(', ', ',\n').replace('* της', '*\nτης'), 90, 70); t5.style.whiteSpace = 'pre-line';
+const d5 = demo(v5);
+
 // ── 4 · Η ευχή και η πρόσκληση ──
 const v4 = view(4);
 const mask = 'radial-gradient(115% 80% at 50% 52%, black 55%, transparent 100%)';
@@ -91,8 +106,8 @@ const b4 = add(v4, 'div', 'abs cta', { fontSize: '46px', padding: '24px 46px' },
 window.FILM_DUR = 1 / 30;
 window.__ready = async () => {
   await document.fonts.ready;
-  await Promise.all([v1.bg.decode(), v2.bg.decode(), v3.bg.decode(), logo.decode()]);
-  for (const n of [1, 2, 3, 4]) views[n].style.display = 'block';
+  await Promise.all([v1.bg.decode(), v2.bg.decode(), v3.bg.decode(), v5.bg.decode(), logo.decode()]);
+  for (const n of [1, 2, 3, 4, 5]) views[n].style.display = 'block';
   // 1: ετικέτα και τίτλος στο κέντρο του χώρου πάνω από το πλακίδιο (το πλακίδιο αρχίζει στο 808).
   centre(k1);
   const h1 = heightOf([k1, t1], [44]);
@@ -102,6 +117,9 @@ window.__ready = async () => {
     centre(d); d.style.top = px(496 - d.offsetHeight / 2) + 'px';
     stack(els, 496 - d.offsetHeight / 2 - 36 - heightOf(els, gaps), gaps);
   }
+  // 5: ετικέτα, τίτλος, «Δεδομένα επίδειξης», με την ειδοποίηση της ταινίας κάτω τους (κάθεται στο ~690 + SHIFT).
+  centre(k5); centre(d5);
+  stack([k5, t5, d5], 290, [40, 30]);
   // 4: σήμα, ευχή, πλακίδιο, πρόσκληση, κουμπί, κεντραρισμένα στη ζώνη 270–1540.
   centre(b4);
   const els4 = [logo, e4, es4, tile, c4, b4], g4 = [70, 22, 80, 72, 44];
@@ -111,5 +129,5 @@ window.__ready = async () => {
   window.__box = [1, 2, 3, 4].map((n) => [...views[n].querySelectorAll('.cap, .ends, .demo, .endt, .ctal, .cta, .tile, img:not(:first-child)')]
     .map((e) => [n, e.className || 'img', e.offsetTop, e.offsetTop + e.offsetHeight]));
 };
-window.render = async (n) => { for (const k of [1, 2, 3, 4]) views[k].style.display = k === Math.round(n) ? 'block' : 'none'; return String(n); };
+window.render = async (n) => { for (const k of [1, 2, 3, 4, 5]) views[k].style.display = k === Math.round(n) ? 'block' : 'none'; return String(n); };
 })();
