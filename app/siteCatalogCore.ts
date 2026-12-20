@@ -27,6 +27,7 @@ import { SYGKRISI_PATH, SYGKRISI_LABEL } from './sygkrisi-excel-myaade/path';
 
 // Η σύγκριση με το Excel και το myAADE ζει σε δικό της φύλλο (app/sygkrisi-excel-myaade/path.ts).
 export { SYGKRISI_PATH, SYGKRISI_INTERNAL, SYGKRISI_LABEL } from './sygkrisi-excel-myaade/path';
+import { ABROAD_PATH, ABROAD_LABEL, ABROAD_LABEL_EN } from './akinito-apo-to-exoteriko/path';
 
 /** Η διαδρομή της σελίδας του χάρτη και της αγγλικής της (lib/i18n/paths.ts). */
 export const XARTIS_PATH = '/xartis';
@@ -72,6 +73,7 @@ const NAMED = {
   [PROTHESMIES_PATH]: ['Όλες οι προθεσμίες', 'Tax deadlines'],
   '/logistes': ['Για λογιστές', 'For accountants'],
   [SYGKRISI_PATH]: [SYGKRISI_LABEL, 'Excel, myAADE or PROPERWISE'],
+  [ABROAD_PATH]: [ABROAD_LABEL, ABROAD_LABEL_EN],
   '/paketa': ['Πακέτα και τιμές', 'Plans and pricing'],
   '/signup': ['Εγγραφή', 'Sign up'],
   '/trust': ['Ποιοι είμαστε', 'About us'],
@@ -112,6 +114,8 @@ function contentGroups(today: string, dateOf: DateOf): MapGroup[] {
       id: 'odigoi', title: 'Οδηγοί', titleEn: 'Guides',
       entries: [
         named('/odigos', dateOf, true),
+        // Ο κόμβος για ιδιοκτήτες στο εξωτερικό (20/12/2026), σε δύο γλώσσες, πριν από τους θεματικούς.
+        named(ABROAD_PATH, dateOf),
         // ΟΙ ΚΟΜΒΟΙ ΘΕΜΑΤΟΣ (17/11/2026), αμέσως μετά τον κόμβο των οδηγών: κάθε
         // ένας μαζεύει οδηγούς και υπολογιστές ενός ερωτήματος (app/thema/hubs.ts).
         // Μόνο ελληνικοί, όπως οι μήνες των προθεσμιών.

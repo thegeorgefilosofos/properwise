@@ -73,6 +73,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Γιατί όχι απλώς Excel ή το myAADE (14/12/2026): η ερώτηση που κάνει ο
     // ιδιοκτήτης πριν από τα πακέτα, άρα ανοιχτή όπως αυτά.
     { ...at('/sygkrisi-excel-myaade'), changeFrequency: 'monthly', priority: 0.7 },
+    // Ο κόμβος για ιδιοκτήτες που ζουν στο εξωτερικό (20/12/2026): ενώνει οδηγούς και υπολογιστές.
+    { ...at('/akinito-apo-to-exoteriko'), changeFrequency: 'monthly', priority: 0.8 },
     // Για λογιστές: ο άλλος άνθρωπος του φακέλου. Απαντά σε αναζήτηση που κάνει
     // ο λογιστής, όχι ο ιδιοκτήτης, οπότε ζει ανοιχτή όπως τα πακέτα.
     { ...at('/logistes'), changeFrequency: 'monthly', priority: 0.7 },

@@ -58,6 +58,9 @@ export const EN_SHARE_CARDS: Record<string, ShareCard> = {
     chips: ['Spiti mou I', 'Spiti mou II', 'What is official', 'Payment limit'], path: '/en/guides/spiti-mou-3-greek-home-loan-program' },
   'en-for-accountants': { kind: 'page', over: 'For accountants', title: 'Your clients’ rent and form E2, in Excel',
     chips: ['One link', 'Form E2 in Excel', 'All clients', 'What is missing'], path: '/en/for-accountants' },
+  // Ο ΚΟΜΒΟΣ ΓΙΑ ΙΔΙΟΚΤΗΤΕΣ ΣΤΟ ΕΞΩΤΕΡΙΚΟ (20/12/2026). Χωρίς ποσά: η πλατφόρμα κρατά την εικόνα εβδομάδες.
+  'en-owning-property-in-greece-from-abroad': { kind: 'page', over: 'Guide for owners abroad', title: 'Owning property in Greece from abroad',
+    chips: ['ENFIA', 'Rent and income tax', 'Holiday lets', 'Official sources'], path: '/en/owning-property-in-greece-from-abroad' },
   'en-trust': { kind: 'page', over: 'Trust', title: 'Who we are and where your data goes',
     chips: ['EU servers', 'Providers', 'What we never do', 'Your rights'], path: '/en/trust' },
   'en-guides': { kind: 'page', over: 'Guides', title: 'Greek property tax and costs, in plain English',

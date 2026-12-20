@@ -23,6 +23,7 @@ import { TOPICS, topicAnchor } from '@/lib/core/topics';
 import { PUBLIC_TOOLS, TOOLS_HUB } from '@/lib/core/publicTools';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
 import { FEED_PATH } from '@/lib/seo/feed';
+import { ABROAD_PATH } from '../akinito-apo-to-exoteriko/path';
 
 // Ο ΚΟΜΒΟΣ ΔΕΝ ΕΙΝΑΙ ΜΟΝΟ ΦΟΡΟΙ (απόφαση ιδιοκτήτη 20/10/2026): έχει πια στεγαστικό,
 // μισθώσεις και βραχυχρόνια. 55 χαρακτήρες, ο τίτλος είναι απόλυτος (publicMetadata).
@@ -147,8 +148,9 @@ export default function Page() {
             (lib/ui/typeset.ts) δεν μπαίνει πια μέσα σε σύνδεσμο, οπότε δεν τις
             ξαναστοιχίζει («διανυκτέρευ-ση», «απαλλα-γές» στα 1440). */}
         <p className="po-just" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
-          Κάθε κανόνας με τη νομική του βάση, τις πηγές του και παράδειγμα σε ευρώ· οι υπολογισμοί είναι στα{' '}
-          <HubLink href={TOOLS_HUB.href}>εργαλεία</HubLink>.
+          Κάθε κανόνας με νομική βάση, πηγές και παράδειγμα σε ευρώ· υπολογισμοί στα{' '}
+          <HubLink href={TOOLS_HUB.href}>εργαλεία</HubLink>. Ζεις στο εξωτερικό;{' '}
+          <HubLink href={ABROAD_PATH}>Ξεκίνα εδώ</HubLink>.
         </p>
 
         {/* ΚΑΘΕ ΘΕΜΑ ΜΕ ΤΗΝ ΕΙΣΑΓΩΓΗ ΤΟΥ, ΜΕΤΑ ΟΙ ΚΑΡΤΕΣ ΤΟΥ (27.10.2026). Ο τίτλος

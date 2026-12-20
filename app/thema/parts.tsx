@@ -26,19 +26,27 @@ import { LINK_STYLE } from '../linkStyle';
 /** Η υπογραφή, η ίδια με των οδηγών και των υπολογιστών. Δεν λέει ότι έλεγξε δικηγόρος ή λογιστής. */
 export const AUTHOR = 'Ομάδα Properwise';
 
+const HOME_EL = { href: '/', label: 'Αρχική' } as const;
+
 const crumbLink = { color: 'var(--text-secondary)', textDecoration: 'none' } as const;
 
 /**
  * Η ΟΡΑΤΗ ΔΙΑΔΡΟΜΗ: Αρχική › … › τρέχουσα. Η ίδια με το `BreadcrumbList` του
  * σχήματος. Στο κινητό τυλίγεται σε δεύτερη γραμμή αντί να κόβεται.
  */
-export function Crumbs({ trail, current }: { trail: readonly { href: string; label: string }[]; current: string }) {
+export function Crumbs({ trail, current, home = HOME_EL, label = 'Διαδρομή' }: {
+  trail: readonly { href: string; label: string }[];
+  current: string;
+  /** Η αρχή της διαδρομής· οι αγγλικές σελίδες δίνουν «Home» προς το /en. */
+  home?: { href: string; label: string };
+  label?: string;
+}) {
   const sep = <li aria-hidden="true" style={{ color: 'var(--text-tertiary)' }}>›</li>;
   return (
-    <nav aria-label="Διαδρομή" style={{ marginBottom: T.sp.lg }}>
+    <nav aria-label={label} style={{ marginBottom: T.sp.lg }}>
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center',
         gap: T.sp.sm, fontSize: 13, color: 'var(--text-tertiary)' }}>
-        <li><Link href="/" className="lp-link po-tap-inline" style={crumbLink}>Αρχική</Link></li>
+        <li><Link href={home.href} className="lp-link po-tap-inline" style={crumbLink}>{home.label}</Link></li>
         {trail.map(c => (
           <Fragment key={c.href}>
             {sep}
@@ -240,10 +248,10 @@ const SUMMARY = {
  * προσβάσιμο χωρίς JavaScript και το κείμενο της απάντησης μένει στη σελίδα:
  * το `FAQPage` του σχήματος έχει ακριβώς αυτές τις ερωτήσεις.
  */
-export function FaqGrid({ id, title, faq }: { id: string; title: string; faq: readonly FaqItem[] }) {
+export function FaqGrid({ id, title, faq, over = 'Συχνές ερωτήσεις' }: { id: string; title: string; faq: readonly FaqItem[]; over?: string }) {
   return (
     <section aria-labelledby={`${id}-h`} id={id} style={{ marginTop: SECTION_GAP, scrollMarginTop: 80 }}>
-      <div id={`${id}-h`}><SectionHead over="Συχνές ερωτήσεις" title={title} /></div>
+      <div id={`${id}-h`}><SectionHead over={over} title={title} /></div>
       <div className="th-faq">
         {faq.map((f, i) => (
           <details key={f.q} className="lp-faq" open={i === 0}>

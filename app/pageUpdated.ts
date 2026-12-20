@@ -90,6 +90,7 @@ export const PAGE_UPDATED = {
   '/logistes': '2026-12-11',
   // Η σύγκριση με το Excel και το myAADE: η πρώτη έκδοση της σελίδας.
   '/sygkrisi-excel-myaade': '2026-12-14',
+  '/akinito-apo-to-exoteriko': '2026-12-20',
   // Τα έξοδα αγοράς: η ημέρα που ελέγχθηκαν οι πηγές τους στο κείμενο των ΦΕΚ,
   // από τη μηχανή τους. Ο φόρος μεταβίβασης έχει και δικό του μητρώο ισχύος
   // (`transfer-tax`, lib/legal/validity.ts), όχι κλειδί στο lib/facts/taxLimits.

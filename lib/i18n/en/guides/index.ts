@@ -84,6 +84,8 @@ export const GUIDES_HUB_EN = {
   more: 'More guides are available in Greek.',
   allInGreek: 'Every guide is also available in Greek.',
   greekHub: 'All guides (Greek)',
+  abroadOver: 'Start here if you live abroad',
+  abroadDesc: 'ENFIA, rent, holiday lets and the yearly deadlines in one order, with what depends on your country of residence.',
 };
 
 export const GUIDE_SHELL_EN = {

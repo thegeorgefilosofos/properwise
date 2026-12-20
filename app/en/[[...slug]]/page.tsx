@@ -38,6 +38,9 @@ import { XARTIS_INTERNAL, EREVNA_INTERNAL, SYGKRISI_INTERNAL } from '../../siteC
 import * as method from '../../methodologia/view';
 import * as erevna from '../../erevna/view';
 import * as sygkrisi from '../../sygkrisi-excel-myaade/view';
+import * as abroadEl from '../../akinito-apo-to-exoteriko/view';
+import * as abroad from '../owning-property-in-greece-from-abroad/view';
+import { ABROAD_INTERNAL } from '../../akinito-apo-to-exoteriko/path';
 import { hubView } from '../../thema/[thema]/view';
 import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
 import * as login from '../login/view';
@@ -105,6 +108,7 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   ['/en/form-e2-guide', { view: e2 }],
   ['/en/electricity-tariffs', { view: power }],
   ['/en/tax-deadlines', { view: deadlines }],
+  ['/en/owning-property-in-greece-from-abroad', { view: abroad }],
   ['/en/sitemap', { view: siteMap }],
   // Ο ΕΛΛΗΝΙΚΟΣ ΧΑΡΤΗΣ, ΞΑΝΑΓΡΑΜΜΕΝΟΣ ΕΔΩ (next.config.ts): μία συνάρτηση λιγότερη.
   [XARTIS_INTERNAL, { view: siteMapEl }],
@@ -115,6 +119,8 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   [EREVNA_INTERNAL, { view: erevna }],
   // Η ΣΥΓΚΡΙΣΗ ΜΕ ΤΟ EXCEL ΚΑΙ ΤΟ myAADE (14/12/2026), με τον ίδιο τρόπο: `SYGKRISI_INTERNAL`.
   [SYGKRISI_INTERNAL, { view: sygkrisi }],
+  // Ο ΚΟΜΒΟΣ ΓΙΑ ΙΔΙΟΚΤΗΤΕΣ ΣΤΟ ΕΞΩΤΕΡΙΚΟ (20/12/2026), η ελληνική του εκδοχή: `ABROAD_INTERNAL`.
+  [ABROAD_INTERNAL, { view: abroadEl }],
   ...HUBS.map(h => [hubInternal(h), { view: hubView(h) }] as const),
   ['/en/login', { view: login, frame: loginFrame }],
   ['/en/signup', { view: signup, frame: signupFrame }],

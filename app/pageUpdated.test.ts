@@ -34,6 +34,7 @@ import { GUIDES, LISTED_GUIDES, GUIDES_UPDATED } from './odigos/guides';
 import { TOOLS_UPDATED } from './pageUpdated';
 import { XARTIS_PATH, XARTIS_UPDATED } from './siteCatalog';
 import { SYGKRISI_PATH } from './siteCatalogCore';
+import { ABROAD_PATH } from './akinito-apo-to-exoteriko/path';
 import { SITE } from '@/lib/core/site';
 import { PROTHESMIES_PATH, PROTHESMIES_UPDATED } from '@/lib/seo/prothesmies';
 import { athensToday } from '@/lib/core/time';
@@ -82,7 +83,7 @@ const SOURCED: Partial<Record<DatedPage, { from: string; iso: string | null }>> 
   '/terms': { from: 'POLICY_DATE', iso: POLICY_DATE },
 };
 /** Οι γραμμές με το χέρι: μόνο σελίδες που δεν τυπώνουν ημερομηνία ενημέρωσης. */
-const MANUAL: readonly DatedPage[] = ['/', '/paketa', '/signup', '/logistes', '/sygkrisi-excel-myaade'];
+const MANUAL: readonly DatedPage[] = ['/', '/paketa', '/signup', '/logistes', '/sygkrisi-excel-myaade', '/akinito-apo-to-exoteriko'];
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
@@ -122,6 +123,7 @@ const HUB_BY_PATH = new Map(HUBS.map(h => [hubPath(h), h]));
 const pageOf = (path: string): string =>
   path === '/' ? 'app/page.tsx' : path === XARTIS_PATH ? 'app/xartis/view.tsx' : path === METHOD_PATH ? 'app/methodologia/view.tsx'
     : path === SYGKRISI_PATH ? 'app/sygkrisi-excel-myaade/view.tsx'
+    : path === ABROAD_PATH ? 'app/akinito-apo-to-exoteriko/view.tsx'
     : HUB_BY_PATH.has(path) ? 'app/thema/[thema]/view.tsx'
     : /^\/prothesmies\/\d{4}-\d{2}$/.test(path) ? 'app/prothesmies/[mina]/page.tsx' : `app${path}/page.tsx`;
 

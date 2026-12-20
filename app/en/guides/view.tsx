@@ -9,6 +9,8 @@ import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { LocaleLink } from '../../LangSwitcher';
 import { LISTED_GUIDES } from '../../odigos/guides';
+import { ABROAD_EN_PATH } from '../../akinito-apo-to-exoteriko/path';
+import { COPY as ABROAD } from '../../akinito-apo-to-exoteriko/AbroadHub';
 
 // Ο κόμβος των αγγλικών οδηγών: μόνο οδηγοί με αγγλική σελίδα, με το θέμα τους.
 const PATH = '/en/guides';
@@ -44,7 +46,14 @@ export default function Page() {
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>{D.h1}</h1>
         <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6, color: 'var(--text-secondary)', maxWidth: 640, textWrap: 'pretty' }}>{D.lede}</p>
-        <ul style={{ listStyle: 'none', margin: 'clamp(28px,4vw,40px) 0 0', padding: 0, display: 'grid', gap: T.sp.lg }}>
+        {/* Ο ΚΟΜΒΟΣ ΓΙΑ ΙΔΙΟΚΤΗΤΕΣ ΣΤΟ ΕΞΩΤΕΡΙΚΟ (20/12/2026): η αφετηρία για όποιον ζει εκτός Ελλάδας, πάνω από τους οδηγούς. */}
+        <a href={ABROAD_EN_PATH} className="lp-link" style={{ display: 'block', margin: 'clamp(28px,4vw,40px) 0 0', padding: 'clamp(16px,3vw,22px)', borderRadius: T.radius.card,
+          background: 'var(--surface-raised)', border: '1px solid var(--accent)', textDecoration: 'none' }}>
+          <span style={{ display: 'block', fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--accent)' }}>{D.abroadOver}</span>
+          <span style={{ display: 'block', marginTop: 6, fontSize: 18, fontWeight: T.weight.emphasis, color: 'var(--text-primary)' }}>{ABROAD.en.h1}</span>
+          <span style={{ display: 'block', marginTop: 6, fontSize: 15, lineHeight: 1.6, color: 'var(--text-secondary)' }}>{D.abroadDesc}</span>
+        </a>
+        <ul style={{ listStyle: 'none', margin: `${T.sp.lg}px 0 0`, padding: 0, display: 'grid', gap: T.sp.lg }}>
           {guides.map(g => (
             <li key={g.href} style={{ padding: 'clamp(16px,3vw,22px)', borderRadius: T.radius.card, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)' }}>
               <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)' }}>{TOPIC_EN[g.topic]}</div>

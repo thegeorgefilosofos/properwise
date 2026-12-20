@@ -28,7 +28,7 @@ import { join, dirname } from 'node:path'
 // Το `<HomeLanding` (app/HomeLanding.tsx) αποδίδει το `<h1>` της αρχικής, στο / και στο /en.
 // Το `<AccountantsView` (app/logistes/AccountantsView.tsx) αποδίδει το `<h1>` του /logistes και του /en/for-accountants.
 // Το `<PaperHead` (components/Paper.tsx) αποδίδει το `<h1>` των οθονών του συστήματος «Χαρτί».
-const SHELLS = ['<PageTitle', '<PaperHead', '<LegalShell', '<LegalLayout', '<AlreadySignedIn', '<PortalTitle', '<ToolPageEn', '<GuideShellEn', '<HomeLanding', '<AccountantsView']
+const SHELLS = ['<PageTitle', '<PaperHead', '<LegalShell', '<LegalLayout', '<AlreadySignedIn', '<PortalTitle', '<ToolPageEn', '<GuideShellEn', '<HomeLanding', '<AccountantsView', '<AbroadHub']
 
 /**
  * Οθόνες που ΔΕΝ είναι σελίδες με δικό τους όνομα και ο λόγος τους.

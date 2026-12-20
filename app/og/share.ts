@@ -26,6 +26,7 @@ import { TRANSFER_TAX_RATE } from '@/lib/accounting/transfer';
 import { EN_SHARE_CARDS } from './shareEn';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
 import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../sygkrisi-excel-myaade/path';
+import { ABROAD_PATH } from '../akinito-apo-to-exoteriko/path';
 
 export type ShareCard = {
   /** Οδηγός, υπολογιστής ή σελίδα που μιλά σε ένα κοινό (π.χ. /logistes). */
@@ -129,6 +130,9 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
   // η πλατφόρμα κρατά την εικόνα εβδομάδες και τα όρια ζουν στο PLANS.
   'sygkrisi-excel-myaade': { kind: 'page', over: 'Σύγκριση', title: SYGKRISI_LABEL,
     chips: ['Έλεγχος του προσυμπληρωμένου Ε2', 'ΕΝΦΙΑ και προθεσμίες', 'Αρχείο για τον λογιστή'], path: SYGKRISI_PATH },
+  // Ο ΚΟΜΒΟΣ ΓΙΑ ΙΔΙΟΚΤΗΤΕΣ ΣΤΟ ΕΞΩΤΕΡΙΚΟ (20/12/2026), χωρίς ποσά, όπως η σύγκριση.
+  'akinito-apo-to-exoteriko': { kind: 'page', over: 'Οδηγός', title: 'Ακίνητο στην Ελλάδα, ενώ ζεις στο εξωτερικό',
+    chips: ['ΕΝΦΙΑ', 'Ενοίκια και φόρος', 'Βραχυχρόνια μίσθωση', 'Επίσημες πηγές'], path: ABROAD_PATH },
   // ΚΑΙ ΟΙ ΑΓΓΛΙΚΕΣ (app/og/shareEn.ts), με κλειδί «en-…».
   ...EN_SHARE_CARDS,
   ...Object.fromEntries(GUIDES.map(g => [guideSlug(g), {
