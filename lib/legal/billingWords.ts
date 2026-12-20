@@ -71,6 +71,8 @@ import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { REFERRAL_FRIEND_DISCOUNT_PCT } from '@/lib/referral/friendDiscount';
 import { fe, fpRate } from '@/lib/core/format';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
+/** Η έκπτωση του φίλου, μορφοποιημένη μία φορά για όλες τις εκδοχές. */
+const FRIEND_PCT = fpRate(REFERRAL_FRIEND_DISCOUNT_PCT);
 
 /** Το όνομα ενός πακέτου στα αγγλικά, από το PLAN_COPY_EN, για τα αγγλικά δίδυμα πιο κάτω. */
 const planEn = (id: keyof typeof PLANS): string => PLAN_COPY_EN[id].name;
@@ -112,15 +114,12 @@ export interface BillingWords {
   /** Οι δωρεάν μήνες των προσκλήσεων. */
   compMonths: string;
   /**
-   * Η έκπτωση του φίλου στην πρώτη πληρωμή (πρόσκληση v2, Όροι 2026-12-17.2).
-   * Ζει εδώ επειδή είναι δήλωση για χρέωση: με κλειστό ταμείο δεν γίνεται
-   * πληρωμή, άρα ούτε έκπτωση. Η πρόταση το λέει.
+   * Η έκπτωση του φίλου στην πρώτη πληρωμή (πρόσκληση v2, Όροι 2026-12-17.2),
+   * σε μία φράση· `null` χωρίς ταμείο, γιατί τότε δεν γίνεται πληρωμή. Η πλήρης
+   * πρόταση των Όρων κρίνεται από το ίδιο `live` μέσα στη σελίδα τους.
    */
-  friendDiscount: string;
-  /** Η ίδια έκπτωση σε μία φράση, για τον τίτλο της κάρτας «Ο φίλος σου»· `null` χωρίς ταμείο. */
   friendDiscountShort: string | null;
   /** Η πρόταση της έκπτωσης μέσα στο μήνυμα που στέλνει ο χρήστης στον φίλο του· `null` χωρίς ταμείο. */
-  friendInvite: string | null;
   /**
    * Ο λογαριασμός λογιστικού ή φοροτεχνικού γραφείου και η χρέωση.
    *
@@ -457,11 +456,8 @@ const liveWords = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason' 
   cardData:
     `Τα στοιχεία της κάρτας τα χειρίζεται αποκλειστικά η ${mor} και δεν περνούν ποτέ από τους δικούς μας διακομιστές: η πληρωμή γίνεται στο δικό της περιβάλλον και εμείς λαμβάνουμε μόνο την επιβεβαίωση.`,
   compMonths:
-    'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες πρόσβασης σε πακέτο χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό και δεν εξαργυρώνονται σε μετρητά. Ο μήνας δώρου δεν σταματά ούτε μειώνει συνδρομή που ήδη πληρώνεις· τρέχει παράλληλα με αυτήν. Αν το πακέτο του δώρου δεν είναι ανώτερο από αυτό που πληρώνεις, ο μήνας μετρά μόνο αν η συνδρομή σου σταματήσει μέσα σε αυτόν.',
-  friendDiscount:
-    `Ο φίλος που ανοίγει λογαριασμό από τον σύνδεσμό σου παίρνει έκπτωση ${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} στην πρώτη πληρωμή συνδρομής, μία φορά, σε όποιο πακέτο και κύκλο διαλέξει. Την εφαρμόζει το ταμείο της ${mor} με κωδικό μίας χρήσης, μόνο αν ο λογαριασμός δεν έχει αγοράσει ποτέ συνδρομή.`,
-  friendDiscountShort: `−${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} στην πρώτη πληρωμή`,
-  friendInvite: `Με τον σύνδεσμό μου έχεις ${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} έκπτωση στην πρώτη πληρωμή συνδρομής.`,
+    'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες πρόσβασης σε πακέτο χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό και δεν εξαργυρώνονται σε μετρητά.',
+  friendDiscountShort: `−${FRIEND_PCT} στην πρώτη πληρωμή`,
   firmAccount:
     'Ο λογαριασμός γραφείου δεν χρεώνεται: το γραφείο και τα μέλη του δεν πληρώνουν συνδρομή για να βλέπουν ή να καταχωρούν στους λογαριασμούς των πελατών τους. Τη συνδρομή του λογαριασμού του την επιλέγει και την πληρώνει, αν θέλει, μόνο ο πελάτης.',
   // Η ΣΥΝΔΡΟΜΗ ΧΡΕΩΝΕΤΑΙ ΣΤΗΝ ΑΓΟΡΑ, ΑΡΑ ΟΙ 14 ΗΜΕΡΕΣ ΚΑΛΥΠΤΟΥΝ ΧΡΗΜΑΤΑ.
@@ -554,10 +550,7 @@ const NOT_LIVE: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = {
     'Η χρέωση με κάρτα δεν έχει ενεργοποιηθεί, οπότε σήμερα δεν υπάρχει καμία επεξεργασία στοιχείων κάρτας. Όταν ενεργοποιηθεί, τα στοιχεία της κάρτας θα τα χειρίζεται αποκλειστικά ο πάροχος πληρωμών και δεν θα περνούν ποτέ από τους δικούς μας διακομιστές.',
   compMonths:
     'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες πρόσβασης σε πακέτο χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό και δεν εξαργυρώνονται σε μετρητά. Όσο δεν έχει ενεργοποιηθεί η χρέωση συνδρομών, οι μήνες αυτοί δίνονται ως αντίστοιχη πρόσβαση χωρίς πληρωμή.',
-  friendDiscount:
-    `Όταν ενεργοποιηθεί η χρέωση συνδρομών, ο φίλος που άνοιξε λογαριασμό από τον σύνδεσμό σου θα παίρνει έκπτωση ${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} στην πρώτη πληρωμή συνδρομής, μία φορά, αν ο λογαριασμός του δεν έχει αγοράσει ποτέ συνδρομή. Σήμερα δεν γίνεται καμία πληρωμή.`,
   friendDiscountShort: null,
-  friendInvite: null,
   firmAccount:
     'Ο λογαριασμός γραφείου δεν χρεώνεται: το γραφείο και τα μέλη του δεν πληρώνουν για να βλέπουν ή να καταχωρούν στους λογαριασμούς των πελατών τους. Σήμερα άλλωστε καμία χρέωση δεν γίνεται μέσα από την Υπηρεσία.',
   withdrawal:
@@ -700,11 +693,8 @@ const liveWordsEn = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason
   cardData:
     `Card details are handled exclusively by ${mor} and never pass through our servers: payment takes place in its own environment and we receive only the confirmation.`,
   compMonths:
-    'Rewards are product value, meaning months of access to a plan without charge and extra property slots. They are credited to your account and cannot be exchanged for cash. A gift month does not stop or reduce a subscription you already pay for; it runs alongside it. If the gift plan is not above the one you pay for, the month only counts if your subscription stops during it.',
-  friendDiscount:
-    `A friend who opens an account from your link gets ${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} off their first subscription payment, once, on whichever plan and cycle they choose. ${mor}’s checkout applies it with a single-use code, only if the account has never bought a subscription.`,
-  friendDiscountShort: `−${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} on the first payment`,
-  friendInvite: `With my link you get ${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} off your first subscription payment.`,
+    'Rewards are product value, meaning months of access to a plan without charge and extra property slots. They are credited to your account and cannot be exchanged for cash.',
+  friendDiscountShort: `−${FRIEND_PCT} on the first payment`,
   firmAccount:
     'A firm account is not charged: the firm and its members do not pay a subscription to view or record in their clients’ accounts. Only the client chooses, and pays for if they wish, the subscription of their own account.',
   withdrawal:
@@ -754,10 +744,7 @@ const NOT_LIVE_EN: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = 
     'Card billing has not been switched on, so no card data is processed today. Once it is, card details will be handled exclusively by the payment provider and will never pass through our servers.',
   compMonths:
     'Rewards are product value, meaning months of access to a plan without charge and extra property slots. They are credited to your account and cannot be exchanged for cash. Until subscription billing is switched on, these months are given as equivalent access without payment.',
-  friendDiscount:
-    `Once subscription billing is switched on, a friend who opened an account from your link will get ${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} off their first subscription payment, once, if their account has never bought a subscription. No payment is made today.`,
   friendDiscountShort: null,
-  friendInvite: null,
   firmAccount:
     'A firm account is not charged: the firm and its members do not pay to view or record in their clients’ accounts. In any case, no charge is made through the Service today.',
   withdrawal:

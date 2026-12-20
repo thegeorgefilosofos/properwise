@@ -337,6 +337,9 @@ export function livePlan(
 
 /** Το ενεργό (effective) πλάνο: βασικό, ανυψωμένο από δωρεάν δοκιμή, δωρεάν
  *  μήνες ή ιδιότητα Συνεργάτη. */
+/** Η πρόσβαση της ιδιότητας συνεργάτη (referral_partners): τουλάχιστον αυτό το πακέτο. */
+export const PARTNER_MIN_PLAN: PlanId = 'agency';
+
 export function effectivePlan(input: EntitlementInput): PlanId {
   let best = normalizePlan(input.plan);
   // Δωρεάν δοκιμή → ΠΑΝΤΑ «Ιδιοκτήτης+», ανεξάρτητα από τον τύπο προφίλ.
@@ -361,7 +364,7 @@ export function effectivePlan(input: EntitlementInput): PlanId {
   // τέλος της, ακόμη κι αν ζήτησε υποβάθμιση την πρώτη ημέρα.
   const hold = activeHold(input);
   if (hold && rank(hold.plan) > rank(best)) best = hold.plan;
-  if (input.partner && rank('agency') > rank(best)) best = 'agency';
+  if (input.partner && rank(PARTNER_MIN_PLAN) > rank(best)) best = PARTNER_MIN_PLAN;
   return best;
 }
 

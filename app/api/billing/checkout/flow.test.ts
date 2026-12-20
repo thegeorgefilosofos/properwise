@@ -49,9 +49,9 @@ function fakeMerchant(
   const mor: MerchantPort = {
     ...creemPort,
     async openCheckout(order) { orders.push(order); return result; },
-    async oneTimeDiscount(req) { discounts.push(req); return discount; },
   };
-  return { mor, orders, discounts };
+  const createDiscount = async (req: DiscountRequest) => { discounts.push(req); return discount; };
+  return { mor, orders, discounts, createDiscount };
 }
 
 async function ask(
@@ -71,7 +71,7 @@ async function ask(
       readProfile: async () => { profileReads++; return o.profile === null ? null : { ...blank, ...(o.profile ?? {}) }; },
       now: () => NOW,
       report: (route, what, f) => { reports.push({ route, what, status: f?.status }); },
-      ...(o.friend === undefined ? {} : { friendDiscount: async () => !!o.friend }),
+      ...(o.friend === undefined ? {} : { friendDiscount: async () => !!o.friend, createDiscount: m.createDiscount }),
       friendCode: { get: async () => o.kept ?? null, keep: async (code, until) => { keeps.push({ code, until }); return true; } },
     },
   );

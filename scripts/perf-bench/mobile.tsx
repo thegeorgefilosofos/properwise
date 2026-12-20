@@ -263,7 +263,7 @@ const referralRpc = (fn: string): { data: unknown; error: null } | undefined => 
 if (which.startsWith('referral')) {
   const orig = window.fetch.bind(window);
   window.fetch = async (url, init) => (String(url).includes('/api/billing/words')
-    ? new Response(JSON.stringify({ live: true, afterTrialShort: '', partnerTarget: null, friend: { short: `−${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} στην πρώτη πληρωμή`, invite: null } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    ? new Response(JSON.stringify({ live: true, afterTrialShort: '', partnerTarget: null, friend: { short: `−${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} στην πρώτη πληρωμή` } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
     : orig(url, init));
 }
 // Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΓΡΑΦΕΙΩΝ (ΑΠ-11). Ο ψεύτικος λογαριασμός δεν έχει ημερομηνία

@@ -427,13 +427,12 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
   // κερδίζεις» την παρουσίαζε ως δώρο του συνδέσμου· τη δοκιμή την έχει όποιος
   // γραφτεί, με ή χωρίς σύνδεσμο. Λέγεται ως αυτό που είναι: η αρχή.
   const friendStart = `Ξεκινάς με δοκιμή ${TRIAL_DAYS} ημερών`;
-  // Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ ΜΠΑΙΝΕΙ ΣΤΟ ΜΗΝΥΜΑ ΜΟΝΟ ΜΕ ΑΝΟΙΧΤΟ ΤΑΜΕΙΟ (v2). Η πρόταση
-  // έρχεται από το billingWords (`friendInvite`), που ξέρει αν γίνεται πληρωμή·
-  // χωρίς ταμείο είναι `null` και το μήνυμα μένει όπως ήταν.
-  const friendOffer = billingW?.friend?.invite ?? null;
-  const offer = friendOffer ? ` ${friendOffer}` : '';
-  // Ο τίτλος της κάρτας «Ο φίλος σου»: η έκπτωση, ή `null` όσο το ταμείο είναι κλειστό.
+  // Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ ΜΠΑΙΝΕΙ ΣΤΟ ΜΗΝΥΜΑ ΜΟΝΟ ΜΕ ΑΝΟΙΧΤΟ ΤΑΜΕΙΟ (v2). Η φράση
+  // έρχεται από το billingWords (`friendDiscountShort`), που ξέρει αν γίνεται
+  // πληρωμή· χωρίς ταμείο είναι `null` και το μήνυμα μένει όπως ήταν. Ίδια
+  // φράση με τον τίτλο της κάρτας «Ο φίλος σου».
   const friendShort = billingW?.friend?.short ?? null;
+  const offer = friendShort ? (RW ? ` With my link: ${friendShort}.` : ` Με τον σύνδεσμό μου: ${friendShort}.`) : '';
   const invite = RW ? `${fillWords(isPro ? RW.invitePro : RW.inviteIndividual, { start: fillWords(RW.friendStart, { n: TRIAL_DAYS }), link })}${offer}` : isPro
     ? `Για το ακίνητό σου, σου προτείνω το PROPERWISE. Κρατάει τα οικονομικά σου σε τάξη και ετοιμάζει σωστά τα στοιχεία για τη φορολογική σου δήλωση, ώστε να μην τρέχεις εσύ. ${friendStart}: ${link}${offer}`
     : `Οργανώνω το ακίνητό μου με το PROPERWISE και μου έλυσε τα χέρια: σαρώνω λογαριασμούς, βλέπω φόρους και αποδόσεις. Ρίξε του μια ματιά. ${friendStart}: ${link}${offer}`;
@@ -572,7 +571,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
           title={isPro ? (RF ? RF.inviteYourClientsGet : 'Πρόσκληση πελατών: ο ίδιος φάκελος από όλους.') : (RF ? RF.knowAnotherOwner : 'Ξέρεις κι άλλον ιδιοκτήτη;')}
           lede={RW ? fillWords(isPro ? RW.ledePro : RW.ledeIndividual, { plan: nm('agency'), activates: activatesEn, months: moAccEn(REFERRER_SLOT_MONTHS), n: FRIENDS_PER_BONUS_MONTH }) : RF ? (isPro ? RF.ledePro : RF.ledeIndividual) : isPro
             ? `Κάθε ιδιοκτήτης που προσκαλείς φτάνει σε εσένα με τον ίδιο φάκελο, στην ίδια δομή, με ονόματα αρχείων που δεν αλλάζουν από χρόνο σε χρόνο. Εσύ σταματάς να κυνηγάς έγγραφα τον Ιούνιο και κερδίζεις μήνες ${planQ('agency')} χωρίς χρέωση.`
-            : `Δείξε του πώς να βάλει το ακίνητό του σε τάξη. Για κάθε φίλο που ${ACTIVATES} κερδίζεις ένα ακίνητο για ${moAcc(REFERRER_SLOT_MONTHS)} και κάθε ${FRIENDS_PER_BONUS_MONTH} φίλους έναν μήνα δώρο.`} />
+            : `Για κάθε φίλο που ${ACTIVATES} κερδίζεις ένα ακίνητο για ${moAcc(REFERRER_SLOT_MONTHS)} και κάθε ${FRIENDS_PER_BONUS_MONTH} φίλους έναν μήνα δώρο.`} />
         {(standing > 0 || social >= 8) && (
           <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
             {standing > 0 && (

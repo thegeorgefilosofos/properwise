@@ -22,7 +22,7 @@ export interface ClientBillingWords {
   afterTrialShort: string;
   partnerTarget: string | null;
   /** Η έκπτωση του φίλου στην πρόσκληση· `null` όσο το ταμείο είναι κλειστό. */
-  friend?: { short: string | null; invite: string | null };
+  friend?: { short: string | null };
   /** Πακέτο και όρια δοκιμής της πρόσκλησης πελατών (BulkInvite). */
   inviteAccess?: string;
   /** Η άρνηση `plan_required` της ίδιας πρόσκλησης. */

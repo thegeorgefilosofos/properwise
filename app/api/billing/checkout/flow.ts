@@ -28,7 +28,7 @@
 
 import { NextResponse } from 'next/server';
 import { PLANS, type PlanId, type BillingCycle } from '@/lib/billing/plans';
-import type { BillingEnv, MerchantPort } from '@/lib/billing/merchant';
+import type { BillingEnv, DiscountRequest, DiscountResult, MerchantPort } from '@/lib/billing/merchant';
 import { isEntitled, isMorStatus } from '@/lib/billing/subscription';
 import { billingWords, billingWordsEn, REVOKED_CHECKOUT_REFUSAL, REVOKED_CHECKOUT_REFUSAL_EN, BILLING_SCREENS_EN } from '@/lib/legal/billingWords';
 import { checkoutState } from '@/lib/legal/checkout';
@@ -75,6 +75,8 @@ export interface CheckoutDeps {
    * καμία έκπτωση.
    */
   friendDiscount?: () => Promise<boolean>;
+  /** Φτιάχνει τον κωδικό έκπτωσης στον έμπορο (lib/billing/merchant/creemDiscount.ts). */
+  createDiscount?: (req: DiscountRequest) => Promise<DiscountResult>;
   /**
    * Ο κωδικός έκπτωσης που ισχύει ακόμη για τον αγοραστή και η φύλαξη του νέου
    * (`my_friend_discount_code`, `keep_friend_discount_code`). Χωρίς αυτό, κάθε
@@ -171,12 +173,12 @@ export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Pr
   // χωρίς αυτόν: οι Όροι την υπόσχονται και μια χρέωση χωρίς την έκπτωση θα
   // ήταν η υπόσχεση που δεν τηρήθηκε. Ο χρήστης ξαναδοκιμάζει.
   let discountCode: string | undefined;
-  if (deps.friendDiscount && mor.oneTimeDiscount && await deps.friendDiscount()) {
+  if (deps.friendDiscount && deps.createDiscount && await deps.friendDiscount()) {
     const kept = deps.friendCode ? await deps.friendCode.get() : null;
     if (kept) discountCode = kept;
     else {
       const expiresAt = new Date(now + FRIEND_CODE_HOURS * 3_600_000).toISOString();
-      const d = await mor.oneTimeDiscount({ plan: plan as PlanId, cycle: cycle as BillingCycle, percent: REFERRAL_FRIEND_DISCOUNT_PCT, buyerId: deps.user.id, expiresAt }, env);
+      const d = await deps.createDiscount({ plan: plan as PlanId, cycle: cycle as BillingCycle, percent: REFERRAL_FRIEND_DISCOUNT_PCT, buyerId: deps.user.id, expiresAt });
       if (!d.code) {
         console.info(`[${mor.id}] η έκπτωση του φίλου δεν φτιάχτηκε:`, d.error);
         deps.report?.('api/billing/checkout', `${mor.id} friend discount not created`, { status: 502 });

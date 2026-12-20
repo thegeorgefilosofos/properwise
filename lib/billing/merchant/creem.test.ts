@@ -15,6 +15,7 @@
 // δίνει η επίσημη προδιαγραφή του: φάκελος «eventType» και «object», προϊόν
 // και πελάτης ως αντικείμενα με «id», ημερομηνία «current_period_end_date».
 import { createHmac } from 'node:crypto';
+import { createFriendDiscount } from './creemDiscount';
 import { creemPort, CREEM_KEY_ENV, CREEM_PRODUCTS_ENV, CREEM_SECRET_ENV, SIGNATURE_HEADER } from './creem';
 
 let pass = 0, fail = 0;
@@ -229,20 +230,20 @@ async function main() {
       return new Response(JSON.stringify({ id: 'disc_1', code: b.code, status: 'active' }), { status: 200 });
     };
     const expiresAt = '2026-12-18T10:00:00.000Z';
-    const r = await creemPort.oneTimeDiscount!({ plan: 'owner', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, fake);
+    const r = await createFriendDiscount({ plan: 'owner', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, fake);
     const s = sent as unknown as { url: string; init: RequestInit } | null;
     const body = JSON.parse(String(s?.init.body || '{}'));
     ok('έκπτωση: χτυπά το /v1/discounts', !!s && s.url === 'https://api.creem.io/v1/discounts' && s.init.method === 'POST');
     ok('έκπτωση: ποσοστό, μόνο στην πρώτη πληρωμή', body.type === 'percentage' && body.percentage === 20 && body.duration === 'once');
     ok('έκπτωση: μία χρήση, μόνο στο προϊόν της αγοράς', body.max_redemptions === 1 && JSON.stringify(body.applies_to_products) === '["prod_c"]');
     ok('έκπτωση: λήγει όταν λέει η εφαρμογή', body.expiry_date === expiresAt);
-    ok('έκπτωση: κωδικός που δεν μαντεύεται', /^PWF-[0-9A-Z]{16}$/.test(body.code) && r.code === body.code && r.error === '');
-    const r2 = await creemPort.oneTimeDiscount!({ plan: 'owner', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, fake);
+    ok('έκπτωση: κωδικός που δεν μαντεύεται', /^PWF-[0-9A-F]{16}$/.test(body.code) && r.code === body.code && r.error === '');
+    const r2 = await createFriendDiscount({ plan: 'owner', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, fake);
     ok('έκπτωση: νέος κωδικός κάθε φορά', r2.code !== r.code);
-    const missing = await creemPort.oneTimeDiscount!({ plan: 'agency', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, fake);
+    const missing = await createFriendDiscount({ plan: 'agency', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, fake);
     ok('έκπτωση: πακέτο εκτός χάρτη δεν φτιάχνει κωδικό', missing.code === null && missing.error.includes('agency'));
     const refused: typeof fetch = async () => new Response(JSON.stringify({ message: 'forbidden' }), { status: 403 });
-    const bad = await creemPort.oneTimeDiscount!({ plan: 'owner', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, refused);
+    const bad = await createFriendDiscount({ plan: 'owner', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, refused);
     ok('έκπτωση: η άρνηση του εμπόρου γυρίζει ως σφάλμα', bad.code === null && bad.error === 'forbidden');
   }
 

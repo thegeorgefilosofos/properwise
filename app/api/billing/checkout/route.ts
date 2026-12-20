@@ -17,6 +17,7 @@ import type { NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireSecondStep } from '@/lib/auth/secondStep';
 import { merchant } from '@/lib/billing/merchant';
+import { oneTimeDiscount } from '@/lib/billing/merchant/discount';
 import * as billing from '@/lib/data/billing';
 import { reportRoute } from '@/lib/observability/route';
 import { checkoutResponse, CHECKOUT_PROFILE_COLUMNS, type CheckoutProfile } from './flow';
@@ -40,6 +41,7 @@ export async function GET(request: NextRequest) {
       readProfile: () => billing.profile<CheckoutProfile>(supabase, user.id, CHECKOUT_PROFILE_COLUMNS),
       report: (route, what, f) => { void reportRoute(route, what, f); },
       // Η έκπτωση του φίλου: την κρίνει η βάση για τον χρήστη της συνεδρίας.
+      createDiscount: (req) => oneTimeDiscount(req, process.env),
       friendDiscount: async () => {
         const { data, error } = await supabase.rpc('my_friend_discount');
         return !error && data === true;

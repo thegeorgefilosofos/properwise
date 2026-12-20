@@ -9,8 +9,8 @@ import { IDENTITY, identityIsPublished, identityPendingSentence, POLICY_UPDATED,
 import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH, firstPlanWith } from '@/lib/billing/plans';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
-import { EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN, effectivePlan } from '@/lib/billing/entitlements';
-import { fe } from '@/lib/core/format';
+import { EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN, PARTNER_MIN_PLAN } from '@/lib/billing/entitlements';
+import { fe, fpRate } from '@/lib/core/format';
 import { TRIAL_OFFER } from '@/lib/billing/trialOffer';
 // ΤΑ ΛΟΓΙΑ ΓΙΑ ΤΑ ΧΡΗΜΑΤΑ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΗΝ ΙΔΙΑ ΣΥΝΘΗΚΗ ΜΕ ΤΟ ΚΟΥΜΠΙ ΤΟΥ ΤΑΜΕΙΟΥ.
 import { billingWords, PER_PROPERTY_CHARGE } from '@/lib/legal/billingWords';
@@ -35,7 +35,7 @@ import {
   PRO_PAID_TARGET, PRO_PAID_BONUS_MONTHS, STREAK_TARGET_MONTHS, PARTNER_WELCOME_MONTHS,
   REFERRER_SLOT_MONTHS, REFERRAL_ACTIVE_SLOT_CAP, FRIENDS_PER_BONUS_MONTH, BONUS_MONTHS_PER_MILESTONE,
   PAID_FRIEND_MONTHS, PAID_FRIEND_HOLD_DAYS, REFERRAL_COMP_CAP_MONTHS, REFERRAL_COMP_WINDOW_DAYS,
-  REWARDS_MERGE_LINE, PRO_PAID_TIER, rewardMonthTier, partnerWelcomeTier,
+  REWARDS_MERGE_LINE, PRO_PAID_TIER, rewardMonthTier, partnerWelcomeTier, REFERRAL_FRIEND_DISCOUNT_PCT,
 } from '@/lib/referral/referral';
 
 /** Τα ονόματα σε μια φράση, με «και» πριν από το τελευταίο. */
@@ -90,8 +90,8 @@ const REWARD_PLAN = {
   proPaid: PLANS[PRO_PAID_TIER].name,
   partnerFromOwner: PLANS[partnerWelcomeTier('owner')].name,
   partnerElse: PLANS[partnerWelcomeTier('office')].name,
-  // Η πρόσβαση της ιδιότητας: ό,τι δίνει το effectivePlan στον συνεργάτη.
-  partnerAccess: PLANS[effectivePlan({ partner: true })].name,
+  // Η πρόσβαση της ιδιότητας: ό,τι δίνει το effectivePlan στον συνεργάτη (PARTNER_MIN_PLAN).
+  partnerAccess: PLANS[PARTNER_MIN_PLAN].name,
 };
 
 export const metadata: Metadata = publicMetadata({
@@ -219,12 +219,12 @@ export default function TermsPage() {
           'Πέρα από τα δικαιώματα που σου δίνει ο νόμος (π.χ. την υπαναχώρηση ή τα δικαιώματα σε περίπτωση ελαττωματικής παροχής) και τη δέσμευση επιστροφής χρημάτων για τους επαγγελματίες της ενότητας «Δικαίωμα υπαναχώρησης», οι πληρωμένες περίοδοι δεν επιστρέφονται αναλογικά. Αν αντιμετωπίσεις πρόβλημα, επικοινώνησε μαζί μας και θα το αντιμετωπίσουμε καλόπιστα.',
         ] },
         { h: 'Πρόγραμμα πρόσκλησης και συνεργατών', id: 'systaseis', part: 'Γ. Προγράμματα και προνόμια', p: [
-          `Η Υπηρεσία προσφέρει πρόγραμμα πρόσκλησης σε κάθε λογαριασμό. Μοιράζεσαι τον προσωπικό σου σύνδεσμο. ${words.friendDiscount} Ο φίλος ξεκινά επίσης με τη δοκιμή των ${TRIAL_DAYS} ημερών, όπως κάθε νέος λογαριασμός.`,
+          `Η Υπηρεσία προσφέρει πρόγραμμα πρόσκλησης σε κάθε λογαριασμό. Μοιράζεσαι τον προσωπικό σου σύνδεσμο. ${words.live ? `Ο φίλος που ανοίγει λογαριασμό από τον σύνδεσμό σου και δεν έχει αγοράσει ποτέ συνδρομή παίρνει ${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} έκπτωση στην πρώτη πληρωμή, μία φορά. ` : ''}Ο φίλος ξεκινά επίσης με τη δοκιμή των ${TRIAL_DAYS} ημερών, όπως κάθε νέος λογαριασμός.`,
           `Τι κερδίζεις εσύ, αυτόματα και χωρίς να το ζητήσεις. Για κάθε φίλο που ενεργοποιεί τον λογαριασμό του (προσθέτει ακίνητο και σαρώνει ένα έγγραφο), ένα επιπλέον ακίνητο για τουλάχιστον ${monthsAcc(REFERRER_SLOT_MONTHS)} από την πίστωσή του, όποιο πακέτο κι αν έχεις· έως ${REFERRAL_ACTIVE_SLOT_CAP} τέτοια ακίνητα ισχύουν ταυτόχρονα και τα επόμενα πιστώνονται μόλις λήξει κάποιο. Κάθε ${FRIENDS_PER_BONUS_MONTH} φίλους που ενεργοποιούνται, ${monthsAcc(BONUS_MONTHS_PER_MILESTONE)} δώρο. Για κάθε φίλο που γίνεται συνδρομητής, ${monthsAcc(PAID_FRIEND_MONTHS)} δώρο, όταν περάσουν τουλάχιστον ${PAID_FRIEND_HOLD_DAYS} ημέρες από την πληρωμή του και εφόσον η συνδρομή του ισχύει ακόμη· αν πάρει πίσω τα χρήματά του, ο μήνας δεν δίνεται.`,
           `Ο μήνας δώρου είναι στο επόμενο πακέτο από αυτό που πληρώνεις τη στιγμή που τον κερδίζεις: «${REWARD_PLAN.none}» αν δεν πληρώνεις συνδρομή ή πληρώνεις «${PLANS.solo.name}», «${REWARD_PLAN.fromOwner}» αν πληρώνεις «${PLANS.owner.name}» και «${REWARD_PLAN.fromAgency}» αν πληρώνεις «${PLANS.agency.name}» ή «${PLANS.office.name}». ${REWARDS_MERGE_LINE} Πιστώνονται έως ${REFERRAL_COMP_CAP_MONTHS} μήνες δώρου μέσα σε ${REFERRAL_COMP_WINDOW_DAYS} ημέρες· όσοι περισσεύουν μένουν σε αναμονή και πιστώνονται μόλις χωρέσουν.`,
           `Πρόγραμμα συνεργατών. Ως επαγγελματίας, αν μέσα στον ίδιο ημερολογιακό μήνα ενεργοποιηθούν ${PRO_PAID_TARGET} λογαριασμοί που προσκάλεσες με συνδρομή σε οποιοδήποτε πακέτο, κερδίζεις επιπλέον ${monthsAcc(PRO_PAID_BONUS_MONTHS)} «${REWARD_PLAN.proPaid}». Τον ζητάς από την οθόνη του προγράμματος μέσα στον ίδιο μήνα.`,
           `Ιδιότητα συνεργάτη. Αν πιάσεις αυτόν τον στόχο ${STREAK_TARGET_MONTHS} συνεχόμενους ολοκληρωμένους μήνες, αποκτάς την ιδιότητα συνεργάτη. Με την απόκτησή της κερδίζεις ${monthsAcc(PARTNER_WELCOME_MONTHS)} «${REWARD_PLAN.partnerFromOwner}» αν το πακέτο σου είναι «${PLANS.solo.name}» ή «${PLANS.owner.name}», αλλιώς ${monthsAcc(PARTNER_WELCOME_MONTHS)} «${REWARD_PLAN.partnerElse}». Όσο έχεις την ιδιότητα, ο λογαριασμός σου έχει πρόσβαση τουλάχιστον «${REWARD_PLAN.partnerAccess}» χωρίς χρέωση, με τα όρια ερωτήσεων και σαρώσεων που ορίζει η ενότητα για τη δοκιμή. Κάθε μήνας στον οποίο πιάνεις ξανά τον στόχο σου δίνει τον μήνα του στόχου, όπως πιο πάνω. Ο συνεργάτης έχει επίσης προτεραιότητα στη σειρά διάθεσης των νέων δυνατοτήτων, όπως περιγράφεται στην επόμενη ενότητα.`,
-          words.compMonths,
+          `${words.compMonths} Ο μήνας δώρου τρέχει παράλληλα με συνδρομή που ήδη πληρώνεις και δεν τη σταματά.`,
           'Το πρόγραμμα προορίζεται για γνήσιες συστάσεις. Απαγορεύεται η καταχρηστική χρήση (αυτο-συστάσεις, πλαστοί ή διπλότυποι λογαριασμοί, μαζική ανεπιθύμητη προώθηση). Λογαριασμός με το ίδιο τηλέφωνο με τον δικό σου δεν δίνει ανταμοιβή ούτε έκπτωση. Διατηρούμε το δικαίωμα να ακυρώσουμε ανταμοιβές που προέκυψαν καταχρηστικά και να τροποποιήσουμε ή να τερματίσουμε το πρόγραμμα, με προηγούμενη ενημέρωση για ουσιώδεις αλλαγές.',
         ] },
         { h: 'Προτεραιότητα στις νέες δυνατότητες', p: [

@@ -17,7 +17,7 @@ import { IDENTITY, identityIsPublished } from '@/lib/legal/identity';
 import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH, firstPlanWith, type PlanId } from '@/lib/billing/plans';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
-import { TRIAL_PLAN, EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN, effectivePlan } from '@/lib/billing/entitlements';
+import { TRIAL_PLAN, EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN, PARTNER_MIN_PLAN } from '@/lib/billing/entitlements';
 import { fmtFor } from '@/lib/core/format';
 import { trialOfferEn } from '@/lib/billing/trialOffer';
 import { billingWordsEn, PER_PROPERTY_CHARGE_EN } from '@/lib/legal/billingWords';
@@ -36,12 +36,13 @@ import {
   PRO_PAID_TARGET, PRO_PAID_BONUS_MONTHS, STREAK_TARGET_MONTHS, PARTNER_WELCOME_MONTHS,
   REFERRER_SLOT_MONTHS, REFERRAL_ACTIVE_SLOT_CAP, FRIENDS_PER_BONUS_MONTH, BONUS_MONTHS_PER_MILESTONE,
   PAID_FRIEND_MONTHS, PAID_FRIEND_HOLD_DAYS, REFERRAL_COMP_CAP_MONTHS, REFERRAL_COMP_WINDOW_DAYS,
-  PRO_PAID_TIER, rewardMonthTier, partnerWelcomeTier,
+  PRO_PAID_TIER, rewardMonthTier, partnerWelcomeTier, REFERRAL_FRIEND_DISCOUNT_PCT,
 } from '@/lib/referral/referral';
 import { PLAN_COPY_EN } from '../plans';
 import { identityPendingEn, subprocessorNameEn } from './common';
 
 const fe = fmtFor('en').fe;
+const fpRate = fmtFor('en').fpRate;
 const name = (id: PlanId) => PLAN_COPY_EN[id].name;
 const namesOf = (list: readonly Subprocessor[]): string => {
   const n = list.map(subprocessorNameEn);
@@ -81,7 +82,7 @@ export function termsSectionsEn(): LegalSection[] {
     none: name(rewardMonthTier(null)),
     fromOwner: name(rewardMonthTier('owner')),
     fromAgency: name(rewardMonthTier('agency')),
-    partnerAccess: name(effectivePlan({ partner: true })),
+    partnerAccess: name(PARTNER_MIN_PLAN),
     proPaid: name(PRO_PAID_TIER),
     partnerFromOwner: name(partnerWelcomeTier('owner')),
     partnerElse: name(partnerWelcomeTier('office')),
@@ -153,12 +154,12 @@ export function termsSectionsEn(): LegalSection[] {
       'Beyond the rights the law gives you (e.g. withdrawal, or your rights in case of defective performance) and the refund commitment for businesses in the section “Right of withdrawal”, paid periods are not refunded pro rata. If you run into a problem, contact us and we will deal with it in good faith.',
     ] },
     { h: 'Invitation and partner program', id: 'systaseis', part: 'C. Programs and benefits', p: [
-      `The Service offers an invitation program on every account. You share your personal link. ${words.friendDiscount} The friend also starts with the ${TRIAL_DAYS}-day trial, like every new account.`,
+      `The Service offers an invitation program on every account. You share your personal link. ${words.live ? `A friend who opens an account from your link and has never bought a subscription gets ${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} off their first payment, once. ` : ''}The friend also starts with the ${TRIAL_DAYS}-day trial, like every new account.`,
       `What you earn, automatically and without asking. For every friend who activates their account (adds a property and scans a document), one extra property for at least ${months(REFERRER_SLOT_MONTHS)} from when it is credited, whatever plan you have; up to ${REFERRAL_ACTIVE_SLOT_CAP} such properties apply at the same time and further ones are credited as soon as one expires. For every ${FRIENDS_PER_BONUS_MONTH} friends who activate, ${months(BONUS_MONTHS_PER_MILESTONE)} as a gift. For every friend who becomes a subscriber, ${months(PAID_FRIEND_MONTHS)} as a gift, once at least ${PAID_FRIEND_HOLD_DAYS} days have passed since their payment and provided their subscription is still in force; if they get their money back, the month is not given.`,
       `The gift month is on the plan above the one you pay for at the moment you earn it: “${reward.none}” if you pay no subscription or pay for “${name('solo')}”, “${reward.fromOwner}” if you pay for “${name('owner')}” and “${reward.fromAgency}” if you pay for “${name('agency')}” or “${name('office')}”. Gift months are added to the highest plan you have earned. Up to ${REFERRAL_COMP_CAP_MONTHS} gift months are credited within ${REFERRAL_COMP_WINDOW_DAYS} days; any beyond that wait and are credited as soon as they fit.`,
       `Partner program. As a professional, if ${PRO_PAID_TARGET} accounts you invited with a subscription to any plan are activated within the same calendar month, you earn an extra ${months(PRO_PAID_BONUS_MONTHS)} of “${reward.proPaid}”. You claim it from the program screen within the same month.`,
       `Partner status. If you reach this target for ${STREAK_TARGET_MONTHS} consecutive completed months, you obtain partner status. On obtaining it you earn ${months(PARTNER_WELCOME_MONTHS)} of “${reward.partnerFromOwner}” if your plan is “${name('solo')}” or “${name('owner')}”, otherwise ${months(PARTNER_WELCOME_MONTHS)} of “${reward.partnerElse}”. While you hold the status, your account has at least “${reward.partnerAccess}” access without charge, with the question and scan limits set out for the trial. Every month in which you reach the target again gives you the target month, as above. Partners also have priority in the release order of new features, as described in the next section.`,
-      words.compMonths,
+      `${words.compMonths} A gift month runs alongside a subscription you already pay for and does not stop it.`,
       'The program is intended for genuine referrals. Abusive use (self-referrals, fake or duplicate accounts, mass unsolicited promotion) is prohibited. An account with the same phone number as yours gives no reward or discount. We reserve the right to cancel rewards obtained abusively and to amend or terminate the program, with prior notice of material changes.',
     ] },
     { h: 'Priority for new features', p: [

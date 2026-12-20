@@ -21,7 +21,7 @@
 //     ανάγνωση          GET  /v1/subscriptions?subscription_id=…
 //     αλλαγή πακέτου    POST /v1/subscriptions/{id}/upgrade
 //     ακύρωση           POST /v1/subscriptions/{id}/cancel
-//     έκπτωση           POST /v1/discounts             → { id, code, status }
+//     έκπτωση           POST /v1/discounts             → { id, code, status }  (creemDiscount.ts)
 //                       (docs.creem.io/features/discounts, 17/12/2026· στο ταμείο ως «discount_code»)
 //     γεγονότα χρήσης   POST /v1/events/ingest        → 202 { accepted, event_ids, warnings? }
 //                       (η προδιαγραφή μέσα από την επίσημη βιβλιοθήκη του, npm «creem» 2.4.0,
@@ -33,7 +33,7 @@
 // ξέρει ποιον αφορά χωρίς να ψάξει με ηλεκτρονικό ταχυδρομείο — που θα ήταν
 // λάθος, γιατί ο πελάτης μπορεί να πληρώσει με άλλο.
 // ═══════════════════════════════════════════════════════════════════════════
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { MERCHANT_NAMES, MOR_SELLERS } from '@/lib/legal/merchant';
 import { parseVariantMap, planOfVariant } from '../variantMap';
 import type { MorStatus, MorSubscription } from '../subscription';
@@ -41,7 +41,7 @@ import { isMorStatus } from '../subscription';
 import type {
   BillingEnv, MerchantPort, CheckoutOrder, ChangeOrder,
   CheckoutResult, PortalResult, ChangeResult, ReadEvent, SubscriptionState,
-  Revocation, ConfigDiagnosis, UsageEvent, UsageResult, UsageProbe, DiscountResult,
+  Revocation, ConfigDiagnosis, UsageEvent, UsageResult, UsageProbe,
 } from './port';
 import { PLANS, SOLD_PAID_PLANS, REPRICED_BY_A4, BILLING_CYCLES, type PlanId, type BillingCycle } from '../plans';
 import { CREEM_LOGO } from './creemLogo';
@@ -110,7 +110,7 @@ function missingPairs(env: BillingEnv): string[] {
   return out;
 }
 
-function productFor(env: BillingEnv, plan: PlanId, cycle: BillingCycle): string {
+export function productFor(env: BillingEnv, plan: PlanId, cycle: BillingCycle): string {
   const { map, amounts } = productMap(env);
   for (const [id, v] of map) if (v.plan === plan && v.cycle === cycle && sellable(id, v, amounts)) return id;
   return '';
@@ -155,7 +155,7 @@ const idOf = (v: unknown): string => {
   return '';
 };
 
-const str = (v: unknown): string | null => {
+export const str = (v: unknown): string | null => {
   const s = typeof v === 'string' ? v.trim() : '';
   return s ? s : null;
 };
@@ -165,7 +165,7 @@ const str = (v: unknown): string | null => {
 // με HTML: ένα σκέτο `.json()` θα έσκαγε και ο χρήστης θα διάβαζε «Εσωτερικό
 // σφάλμα» αντί για την αιτία. Το ίδιο λάθος βρέθηκε και διορθώθηκε στη
 // διαδρομή του βοηθού.
-async function call(
+export async function call(
   env: BillingEnv, method: 'GET' | 'POST', path: string,
   body: unknown, fetcher: typeof fetch = fetch,
 ): Promise<{ data: Record<string, unknown> | null; error: string }> {
@@ -386,31 +386,6 @@ export const creemPort: MerchantPort = {
     if (error) return { url: null, error };
     const url = str(data?.checkout_url);
     return url ? { url, error: '' } : { url: null, error: 'ο έμπορος δεν επέστρεψε διεύθυνση ταμείου' };
-  },
-
-  // Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ: ΕΝΑΣ ΚΩΔΙΚΟΣ ΓΙΑ ΕΝΑ ΤΑΜΕΙΟ. Πεδία από την
-  // προδιαγραφή του παρόχου (docs.creem.io/features/discounts, «Create a
-  // discount»): `duration: once` εφαρμόζεται μόνο στην πρώτη πληρωμή της
-  // συνδρομής, `max_redemptions: 1` και λήξη σε μία μέρα κλείνουν τον κωδικό
-  // μετά το ταμείο, `applies_to_products` τον δένει με το προϊόν της αγοράς.
-  // Ένας κοινός κωδικός θα δούλευε και για όποιον τον έβρισκε γραμμένο: το
-  // ταμείο του παρόχου δέχεται κωδικούς που πληκτρολογεί ο πελάτης.
-  async oneTimeDiscount(req, env, fetcher): Promise<DiscountResult> {
-    const productId = productFor(env, req.plan, req.cycle);
-    if (!productId) return { code: null, error: `κανένα προϊόν για «${req.plan}:${req.cycle}»` };
-    const code = `PWF-${randomBytes(10).toString('hex').toUpperCase().slice(0, 16)}`;
-    const { data, error } = await call(env, 'POST', '/v1/discounts', {
-      name: `Πρόσκληση φίλου ${req.buyerId}`,
-      code,
-      type: 'percentage',
-      percentage: req.percent,
-      duration: 'once',
-      applies_to_products: [productId],
-      expiry_date: req.expiresAt,
-      max_redemptions: 1,
-    }, fetcher);
-    if (error) return { code: null, error };
-    return str(data?.code) === code ? { code, error: '' } : { code: null, error: 'ο έμπορος δεν επιβεβαίωσε τον κωδικό έκπτωσης' };
   },
 
   // ΔΥΟ ΚΛΗΣΕΙΣ, ΓΙΑΤΙ Η ΠΥΛΗ ΑΝΟΙΓΕΙ ΓΙΑ ΠΕΛΑΤΗ ΚΑΙ ΟΧΙ ΓΙΑ ΣΥΝΔΡΟΜΗ. Η
