@@ -104,7 +104,7 @@ export const BUY_EN = {
   notary: 'Notary', notaryHint: 'The quoted amount before VAT. The calculator does not add an amount of its own.',
   lawyer: 'Lawyer', lawyerHint: 'Before VAT. Zero if you do not hire a lawyer.',
   other: 'Other costs', otherHint: 'Certificates, engineer, valuation, as you pay them.',
-  finance: 'Financing', loan: 'Loan', loanHint: 'Zero if you are buying with cash.',
+  purchase: 'The purchase', finance: 'Financing', loan: 'Loan', loanHint: 'Zero if you are buying with cash.',
   paper: 'Property buying costs',
   pBase: 'Tax base', pKind: 'Type', used: 'Resale', newSuspended: 'New build, VAT suspended', newVat: 'New build, with VAT',
   costs: 'Buying costs', needPrice: 'Enter the price to see the costs.',

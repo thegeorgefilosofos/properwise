@@ -23,7 +23,8 @@ export const SHORT_EN = {
     `Bookings fall first in the seven months of the high season, up to ${nights} nights, when the fee is ${levy} per night. This changes what guests pay, not what you keep.`,
   seasonEven: (high: string, low: string) =>
     `Bookings are spread evenly across the twelve months. The fee is ${high} per night from April to October and ${low} in the other months.`,
-  hint: 'The nightly rate excludes the climate crisis resilience fee, which guests pay and the host passes on to the state. Use the average achieved over the year, not the peak rate. Fixed costs are electricity, water and internet, which a long-term tenant pays.',
+  nightHint: 'The year’s average, not the peak. Excludes the resilience fee.',
+  fixedHint: 'Power, water, internet: a long-term tenant pays these.',
   clampOcc: 'Occupancy goes up to 100%; calculated with 100%.',
   clampFee: 'The platform fee goes up to 100%; calculated with 100%.',
   paper: 'Short-term vs long-term rental',

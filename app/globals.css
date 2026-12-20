@@ -6918,9 +6918,34 @@ details.lp-faq-more[open] > div > details.lp-faq:first-child { border-top: none;
   gap: 16px 14px; align-items: start;
 }
 .po-tool-fields > .po-tf-span2 { grid-column: span 2; }
+.po-tool-fields > .po-tf-span3 { grid-column: span 3; }
 .po-tool-fields > .po-tf-row { grid-column: 1 / -1; }
+/* ΚΑΜΙΑ ΣΕΙΡΑ ΜΙΣΟΑΔΕΙΑ (20/12/2026, `cols` του ToolFields). Ομάδα τριών πεδίων
+   σε τρεις στήλες, πέντε σε πέντε από τα 1100 (σε τρεις ως εκεί, όπου τα πέντε
+   κουτιά θα έπεφταν κάτω από τα 150). */
+@media (min-width: 821px) {
+  .po-tool-fields.po-tf-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Ως τα 1100 τα πέντε πάνε τρία και δύο: σε πλέγμα έξι στηλών τα τρία πάνω
+     παίρνουν από δύο, τα δύο κάτω από τρεις ώστε η κάτω σειρά να κλείνει κι αυτή
+     στη δεξιά άκρη. */
+  .po-tool-fields.po-tf-5 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .po-tool-fields.po-tf-5 > * { grid-column: span 2; }
+  .po-tool-fields.po-tf-5 > :nth-child(n+4) { grid-column: span 3; }
+}
+@media (min-width: 1100px) {
+  .po-tool-fields.po-tf-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .po-tool-fields.po-tf-5 > *, .po-tool-fields.po-tf-5 > :nth-child(n+4) { grid-column: auto; }
+}
+/* Η ΡΑΓΑ ΕΧΕΙ ΤΟ ΥΨΟΣ ΚΑΙ ΤΑ ΓΡΑΜΜΑΤΑ ΤΟΥ ΠΕΔΙΟΥ ΔΙΠΛΑ ΤΗΣ (20/12/2026).
+   Μετρημένο στα 1440: πεδίο 44 με γράμματα 16, ράγα 40 με γράμματα 11. Στην
+   ίδια σειρά διαβάζονταν ως δύο συστήματα. Τα 15 και όχι 16: το λεκτικό της
+   επιλογής είναι ετικέτα, όχι τιμή που πληκτρολογείται. */
+.po-tool-fields .po-segmented { min-height: 44px; }
+/* Το `!important` νικά το `--fs-xs` που γράφει inline το `ChipToggle`. */
+.po-tool-fields .po-segmented > .po-chip { font-size: 15px !important; }
 @media (max-width: 820px) {
   .po-tool-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .po-tool-fields > .po-tf-span3 { grid-column: 1 / -1; }
   /* Τρία πεδία σε δύο στήλες άφηναν το τρίτο μόνο του (σαρωτής διάταξης,
      /kathari-apodosi στα 768): ο τελευταίος μονός πιάνει όλη τη σειρά. Μόνο
      σε πλέγμα χωρίς πεδία που ζητούν χώρο, γιατί εκεί η μέτρηση των θέσεων
@@ -6930,6 +6955,7 @@ details.lp-faq-more[open] > div > details.lp-faq:first-child { border-top: none;
 @media (max-width: 480px) {
   .po-tool-fields:not(.po-tf-xs2) { grid-template-columns: minmax(0, 1fr); }
   .po-tool-fields:not(.po-tf-xs2) > .po-tf-span2 { grid-column: auto; }
+  .po-tool-fields:not(.po-tf-xs2) > .po-tf-span3 { grid-column: auto; }
 }
 @media (max-width: 340px) {
   .po-tool-fields.po-tf-xs2 { grid-template-columns: minmax(0, 1fr); }
@@ -10644,14 +10670,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .enfia-res { margin-top: 20px; }
 .enfia-res .po-tool-fig-primary .po-fig { font-size: clamp(40px, 11vw, 52px) !important; letter-spacing: -0.05em !important; }
 @media (max-width: 600px) { .enfia-res .po-tool-hero > * { grid-column: 1 / -1; } }
-@media (min-width: 1024px) {
-  .enfia-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 400px); gap: 0 40px; align-items: start; }
-  .enfia-split .po-tool-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .enfia-aside { position: sticky; top: 88px; }
-  .enfia-aside .enfia-res { margin-top: 0; }
-  .enfia-aside .po-tool-hero { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
-  .enfia-aside .po-tool-hero > * { grid-column: 1 / -1; }
-}
+/* 20/12/2026: Η ΔΙΑΤΑΞΗ ΔΙΠΛΑ ΔΙΠΛΑ ΕΦΥΓΕ. Ο ΕΝΦΙΑ ήταν ο μόνος από τους
+   υπολογιστές με φόρμα αριστερά και κάρτα δεξιά· οι άλλοι βάζουν την κάρτα
+   κάτω από τη φόρμα, γιατί οι πίνακές τους θέλουν όλο το πλάτος. Τώρα τα έξι
+   πεδία πιάνουν δύο σειρές των τριών και η κάρτα ακολουθεί, όπως παντού. */
 .enfia-dock { display: none; }
 @media screen and (max-width: 1023px) {
   .enfia-dock {

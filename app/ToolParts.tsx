@@ -126,12 +126,16 @@ export function ToolNumField({ id, label, value, onChange, unit, unitPad = 34, m
 // Η στοίχιση είναι στην ΑΡΧΗ: η βοήθεια ζει κάτω από κάθε πεδίο, οπότε το
 // κάτω άκρο δεν είναι το κουτί. Οι ετικέτες κρατιούνται σε μία γραμμή.
 // ═══════════════════════════════════════════════════════════════════════════
-export type ToolSpan = 1 | 2 | 'row';
+// ΚΑΜΙΑ ΣΕΙΡΑ ΜΙΣΟΑΔΕΙΑ (έλεγχος σχεδίασης, 20/12/2026). Τρία πεδία σε πλέγμα
+// τεσσάρων άφηναν άδειο το δεξί τέταρτο (καθαρή απόδοση) και πέντε άφηναν ένα
+// πεδίο μόνο του σε δική του σειρά (έξοδα αγοράς). Η ομάδα δηλώνει πόσες στήλες
+// γεμίζει (`cols`) και κάθε σειρά της κλείνει στη δεξιά άκρη της σελίδας.
+export type ToolSpan = 1 | 2 | 3 | 'row';
 export const spanClass = (span?: ToolSpan) =>
-  span === 2 ? 'po-tf-span2' : span === 'row' ? 'po-tf-row' : undefined;
+  span === 2 ? 'po-tf-span2' : span === 3 ? 'po-tf-span3' : span === 'row' ? 'po-tf-row' : undefined;
 
-export function ToolFields({ children, xs2, className }: { children: ReactNode; xs2?: boolean; className?: string }) {
-  const cls = ['po-tool-fields', 'po-tool-controls', xs2 && 'po-tf-xs2', className].filter(Boolean).join(' ');
+export function ToolFields({ children, xs2, cols, className }: { children: ReactNode; xs2?: boolean; cols?: 3 | 5; className?: string }) {
+  const cls = ['po-tool-fields', 'po-tool-controls', xs2 && 'po-tf-xs2', cols && `po-tf-${cols}`, className].filter(Boolean).join(' ');
   return <div className={cls}>{children}</div>;
 }
 

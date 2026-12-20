@@ -128,7 +128,7 @@ export function ApodosiCalculator({ year, today, cta }: {
       <Group title={en ? E.property : 'Το ακίνητο'} first>
         {/* ΣΤΟ ΚΟΙΝΟ ΠΛΕΓΜΑ ΤΩΝ ΤΕΣΣΑΡΩΝ (`ToolFields`): ίδια πλάτη πεδίων με τους
             άλλους τρεις υπολογιστές, όχι τρίτα της κάρτας. */}
-        <ToolFields>
+        <ToolFields cols={3}>
           <ToolNumField id={ids.axia} label={en ? E.value : 'Αξία ακινήτου'} value={v.axia} onChange={x => set('axia', x)} unit="€"/>
           <ToolNumField id={ids.enoikio} label={en ? E.monthly : 'Μηνιαίο ενοίκιο'} value={v.enoikio} onChange={x => set('enoikio', x)} unit="€"/>
           <ToolNumField id={ids.mines} label={en ? E.months : 'Μήνες ενοικίασης'} value={v.mines}
@@ -145,7 +145,7 @@ export function ApodosiCalculator({ year, today, cta }: {
           μηδέν δεν κρύβεται: το αποτέλεσμα λέει ρητά τι δεν περιλαμβάνει όσο
           μένουν άδεια. */}
       <Group title={en ? E.costs : 'Τι το βαραίνει'}>
-        <ToolFields>
+        <ToolFields cols={3}>
           {/* ΜΙΑ ΓΡΑΜΜΗ Η ΚΑΘΕ ΥΠΟΔΕΙΞΗ ΚΑΙ Η ΦΡΑΣΗ-ΣΥΝΔΕΣΜΟΣ ΔΕΝ ΣΠΑΕΙ. Το γεγονός
               που κουβαλά: ο ΕΝΦΙΑ πληρώνεται και σε άδειο ακίνητο. */}
           <ToolNumField id={ids.enfia} label={en ? E.enfia : 'ΕΝΦΙΑ τον χρόνο'} value={v.enfia} onChange={x => set('enfia', x)} unit="€"

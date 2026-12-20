@@ -17,7 +17,7 @@ import { fmtFor } from '@/lib/core/format';
 import { purchaseCosts } from '@/lib/tools/exodaAgoras';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
 import { EstimateNote } from '@/app/ToolNotes';
-import { ToolNumField, ToolFields, ToolSeg, ToolHero, ToolLedger } from '@/app/ToolParts';
+import { ToolNumField, ToolFields, ToolSeg, ToolHint, ToolHero, ToolLedger } from '@/app/ToolParts';
 import LiveResult from '@/components/LiveResult';
 import { SPEC, PATH, purchaseInputOf } from './spec';
 import { ledgerRows, missingSentence, VAT_PCT, SERVICES_VAT_PCT, CADASTRE_HOME } from './lines';
@@ -77,10 +77,14 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
   const missing = X ? X.missing(r) : missingSentence(r);
   const mortgageHref = `${localHref(locale, MORTGAGE)}?poso=${Math.round(r.loan)}`;
 
+  const exemptionHint = en ? E.exemptionHint : 'Έχει προϋποθέσεις, ανάμεσά τους να μην υπάρχει ήδη κατοικία που καλύπτει τις ανάγκες του αγοραστή και να κρατηθεί το ακίνητο πέντε χρόνια.';
   return (
     <div style={{ fontFamily: T.font.sans }}>
       {/* ── ΤΟ ΑΚΙΝΗΤΟ ───────────────────────────────────────────────────── */}
-      <Group title={en ? E.property : 'Το ακίνητο'} first>
+      {/* Η ΑΓΟΡΑ ΣΕ ΜΙΑ ΣΕΙΡΑ ΤΕΣΣΑΡΩΝ (20/12/2026): τίμημα, αντικειμενική,
+          νεόδμητο και δάνειο. Το δάνειο ήταν μόνο του στη «Χρηματοδότηση», ένα
+          πεδίο σε πλέγμα τεσσάρων. */}
+      <Group title={en ? E.purchase : 'Η αγορά'} first>
         <ToolFields>
           <ToolNumField id={ids.timi} label={en ? E.price : 'Τίμημα'} value={v.timi} onChange={x => set('timi', x)} unit="€"
             hint={en ? E.priceHint : 'Το ποσό του συμβολαίου.'}/>
@@ -88,7 +92,9 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
             onChange={x => set('antikeimeniki', x)} unit="€"
             hint={en ? E.objectiveHint : 'Αν είναι μεγαλύτερη από το τίμημα, ο φόρος βγαίνει σε αυτήν. Κενό: ίδια με το τίμημα.'}/>
           <ToolSeg label={en ? E.newBuild : 'Νεόδμητο από κατασκευαστή;'} value={v.neodmito} onChange={x => set('neodmito', x)}
-            options={yesNo}/>
+            options={yesNo} span={1}/>
+          <ToolNumField id={ids.daneio} label={en ? E.loan : 'Δάνειο'} value={v.daneio} onChange={x => set('daneio', x)} unit="€"
+            hint={en ? E.loanHint : 'Μηδέν σε αγορά με μετρητά.'}/>
         </ToolFields>
         {newBuild && (
           <div style={{ marginTop: T.sp.lg }}>
@@ -105,13 +111,16 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
           Μόνο όπου υπάρχει φόρος μεταβίβασης: ο ΦΠΑ δεν έχει αυτή την απαλλαγή. */}
       {r.transferTaxApplies && (
         <Group title={en ? E.firstHome : 'Πρώτη κατοικία'}>
-          <ToolFields>
+          {/* Με «Όχι» η εξήγηση κάθεται δίπλα στον επιλογέα και γεμίζει τη σειρά·
+              με «Ναι» τρία πεδία σε τρεις στήλες, η εξήγηση κάτω από τον επιλογέα. */}
+          <ToolFields cols={v.proti === 'nai' ? 3 : undefined}>
             <ToolSeg label={en ? E.exemption : 'Απαλλαγή πρώτης κατοικίας;'} value={v.proti} onChange={x => set('proti', x)}
-              options={yesNo}
-              hint={en ? E.exemptionHint : "Έχει προϋποθέσεις, ανάμεσά τους να μην υπάρχει ήδη κατοικία που καλύπτει τις ανάγκες του αγοραστή και να κρατηθεί το ακίνητο πέντε χρόνια."}/>
+              options={yesNo} span={1}
+              hint={v.proti === 'nai' ? exemptionHint : undefined}/>
+            {v.proti !== 'nai' && <ToolHint span={3} flush>{exemptionHint}</ToolHint>}
             {v.proti === 'nai' && (<>
               <ToolSeg label={en ? E.married : 'Έγγαμος ή σύμφωνο συμβίωσης;'} value={v.gamos} onChange={x => set('gamos', x)}
-                options={yesNo}/>
+                options={yesNo} span={1}/>
               <ToolNumField id={ids.paidia} label={en ? E.children : 'Τέκνα'} value={v.paidia} onChange={x => set('paidia', x)}
                 mode="numeric"/>
             </>)}
@@ -121,7 +130,7 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
 
       {/* ── ΟΣΑ ΣΥΜΦΩΝΕΙΣ ΕΣΥ ─────────────────────────────────────────────── */}
       <Group title={en ? E.fees : 'Τέλη και αμοιβές'}>
-        <ToolFields>
+        <ToolFields cols={5}>
           <ToolNumField id={ids.ktimatologio} label={en ? E.cadastre : 'Κτηματολόγιο'} value={v.ktimatologio}
             onChange={x => set('ktimatologio', x)} unit="€"
             hint={en ? <>{E.cadastreHint[0]}<a href={CADASTRE_HOME} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>{E.cadastreHint[1]}</a>{E.cadastreHint[2]}</> : <>Το ποσό που δίνει το{' '}
@@ -139,13 +148,6 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
         </ToolFields>
       </Group>
 
-      {/* ── ΧΡΗΜΑΤΟΔΟΤΗΣΗ ───────────────────────────────────────────────── */}
-      <Group title={en ? E.finance : 'Χρηματοδότηση'}>
-        <ToolFields>
-          <ToolNumField id={ids.daneio} label={en ? E.loan : 'Δάνειο'} value={v.daneio} onChange={x => set('daneio', x)} unit="€"
-            hint={en ? E.loanHint : 'Μηδέν σε αγορά με μετρητά.'}/>
-        </ToolFields>
-      </Group>
 
       <ToolPaper title={en ? E.paper : 'Έξοδα αγοράς ακινήτου'} on={today} inputs={en ? [
         { k: E.price, v: fe(r.price) },

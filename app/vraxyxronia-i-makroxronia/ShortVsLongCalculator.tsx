@@ -118,8 +118,8 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
   const levyRates = climateLevyRates(amount(v.tm), v.typos === 'house');
 
   /** Πεδίο με μονάδα μέσα του, όπως και στους αδελφούς υπολογιστές. */
-  const num = (id: string, key: keyof typeof SPEC, text: string, suffix: string, pad = 34) => (
-    <ToolNumField id={id} label={text} value={v[key]} onChange={x => set(key, x)} unit={suffix} unitPad={pad}/>
+  const num = (id: string, key: keyof typeof SPEC, text: string, suffix: string, pad = 34, hint?: string) => (
+    <ToolNumField id={id} label={text} value={v[key]} onChange={x => set(key, x)} unit={suffix} unitPad={pad} hint={hint}/>
   );
 
   // ΑΚΕΡΑΙΟ, ΠΡΟΣ ΤΑ ΠΑΝΩ. Το κατώφλι βγαίνει από μια πληρότητα που ο χρήστης
@@ -166,11 +166,13 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
           ακίνητο, τελευταία η παραδοχή της εποχής με τη δική της εξήγηση. */}
       <ToolFields xs2>
         {num(ids.rent, 'enoikio', en ? E.rent : 'Μηνιαίο ενοίκιο', '€')}
-        {num(ids.price, 'timi', en ? E.night : 'Τιμή νύχτας', '€')}
+        {num(ids.price, 'timi', en ? E.night : 'Τιμή νύχτας', '€', 34,
+          en ? E.nightHint : 'Μέσος όρος της χρονιάς, όχι της αιχμής. Χωρίς το τέλος ανθεκτικότητας.')}
         {num(ids.occ, 'plirotita', en ? E.occ : 'Πληρότητα', '%')}
         {num(ids.fee, 'promitheia', en ? E.fee : 'Προμήθεια', '%')}
         {num(ids.cost, 'kostos', en ? E.cleaning : 'Καθαριότητα', en ? E.perNight : '€/νύχτα', 72)}
-        {num(ids.fixed, 'pagia', en ? E.fixed : 'Πάγια', en ? E.perMonth : '€/μήνα', 66)}
+        {num(ids.fixed, 'pagia', en ? E.fixed : 'Πάγια', en ? E.perMonth : '€/μήνα', 66,
+          en ? E.fixedHint : 'Ρεύμα, νερό, ίντερνετ: στη μακροχρόνια τα πληρώνει ο ενοικιαστής.')}
         {num(ids.sqm, 'tm', en ? E.sqm : 'Τετραγωνικά', en ? E.sqmUnit : 'τ.μ.', 44)}
         <ToolSelect label={en ? E.type : 'Τύπος ακινήτου'} value={v.typos}
           onChange={x => set('typos', x)} options={types}/>
@@ -182,20 +184,16 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
             με την «Εισόδημα ποιας χρονιάς» του φόρου ενοικίων (`ToolSeg`). */}
         <ToolSeg label={en ? E.season : 'Πότε γεμίζει'} value={input.season} onChange={x => set('sezon', x)}
           options={en ? [{ value: 'even', label: E.even }, { value: 'high', label: E.high }]
-            : [{ value: 'even', label: 'Όλο τον χρόνο' }, { value: 'high', label: 'Κυρίως το καλοκαίρι' }]}
-          hint={en ? (input.season === 'high' ? E.seasonHigh(HIGH_SEASON_NIGHTS, feWhole(levyRates.high)) : E.seasonEven(feWhole(levyRates.high), feWhole(levyRates.low)))
+            : [{ value: 'even', label: 'Όλο τον χρόνο' }, { value: 'high', label: 'Κυρίως το καλοκαίρι' }]}/>
+        {/* ═══ Η ΕΞΗΓΗΣΗ ΤΗΣ ΕΠΟΧΗΣ ΚΑΘΕΤΑΙ ΔΙΠΛΑ ΣΤΟΝ ΕΠΙΛΟΓΕΑ (20/12/2026) ═══════
+            Ως τώρα εδώ ζούσε μια παράγραφος για την τιμή νύχτας και τα πάγια, που
+            δεν ανήκε σε κανένα πεδίο. Αυτά πήγαν κάτω από τα δικά τους πεδία· η
+            σειρά κλείνει με την εξήγηση της εποχής που μόλις διάλεξες. */}
+        <ToolHint span={2} flush>
+          {en ? (input.season === 'high' ? E.seasonHigh(HIGH_SEASON_NIGHTS, feWhole(levyRates.high)) : E.seasonEven(feWhole(levyRates.high), feWhole(levyRates.low)))
             : input.season === 'high'
             ? `Οι κρατήσεις πέφτουν πρώτα στους επτά μήνες της υψηλής περιόδου, δηλαδή έως ${HIGH_SEASON_NIGHTS} διανυκτερεύσεις, όπου το τέλος είναι ${feWhole(levyRates.high)} τη διανυκτέρευση. Αλλάζει τι πληρώνει ο επισκέπτης, όχι τι κρατά ο οικοδεσπότης.`
-            : `Οι κρατήσεις μοιράζονται ισομερώς στους δώδεκα μήνες. Το τέλος είναι ${feWhole(levyRates.high)} τη διανυκτέρευση από Απρίλιο ως Οκτώβριο και ${feWhole(levyRates.low)} τους υπόλοιπους.`}/>
-        {/* ═══ Η ΤΙΜΗ ΤΗΣ ΑΙΧΜΗΣ ΕΙΝΑΙ Η ΠΙΟ ΣΥΝΗΘΗΣ ΑΥΤΟΕΞΑΠΑΤΗΣΗ ═══════════════
-            Ο ιδιοκτήτης θυμάται την ΚΑΛΥΤΕΡΗ του βραδιά και τη γράφει εδώ. Το
-            εργαλείο ζητά ρητά τον μέσο όρο. Κάθεται δίπλα στην εποχή, στο
-            σημείο της φόρμας όπου διαβάζονται οι παραδοχές. */}
-        <ToolHint span={2} flush>
-          {en ? E.hint : <>Η τιμή νύχτας είναι του καταλύματος, χωρίς το τέλος ανθεκτικότητας που πληρώνει ο
-          επισκέπτης και αποδίδει ο οικοδεσπότης. Μετρά ο μέσος όρος μέσα στη χρονιά, όχι
-          την τιμή της αιχμής. Τα πάγια είναι ρεύμα, νερό και ίντερνετ, που στη μακροχρόνια τα
-          πληρώνει ο ενοικιαστής.</>}
+            : `Οι κρατήσεις μοιράζονται ισομερώς στους δώδεκα μήνες. Το τέλος είναι ${feWhole(levyRates.high)} τη διανυκτέρευση από Απρίλιο ως Οκτώβριο και ${feWhole(levyRates.low)} τους υπόλοιπους.`}
         </ToolHint>
       </ToolFields>
       <ToolClampNote notes={[
