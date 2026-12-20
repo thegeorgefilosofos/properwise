@@ -40,7 +40,7 @@ ok('ο τίτλος είναι απόλυτος, με το σήμα μία φο�
 ok('η κάρτα κοινοποίησης κρατά τον σύντομο τίτλο', (m.openGraph as { title?: string } | undefined)?.title === 'Τίτλος');
 const withBrand = publicMetadata({ title: 'Χάρτης: όλες οι σελίδες του PROPERWISE', description: 'Περιγραφή', url: `${SITE}/dokimi` });
 ok('τίτλος που λέει ήδη το όνομα δεν το παίρνει δεύτερη φορά', JSON.stringify(withBrand.title) === JSON.stringify({ absolute: 'Χάρτης: όλες οι σελίδες του PROPERWISE' }));
-ok('η εικόνα είναι η κάρτα «home» της κοινής διαδρομής', SHARE_IMAGE.url === '/og/home' && !!SHARE_CARDS['home'] && existsSync('app/og/[slug]/route.tsx'));
+ok('η εικόνα είναι η κάρτα «home» της κοινής διαδρομής', SHARE_IMAGE.url.split('?')[0] === '/og/home' && !!SHARE_CARDS['home'] && existsSync('app/og/[slug]/route.tsx'));
 
 // ── (β) ΚΑΝΕΝΑ `openGraph` ΜΕ ΤΟ ΧΕΡΙ ───────────────────────────────────────
 // Η αρχική εξαιρείται: παίρνει την εικόνα από το openGraph της ρίζας

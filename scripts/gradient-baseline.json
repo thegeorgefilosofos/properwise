@@ -11,7 +11,7 @@
     "app/dashboard/components/TabReferral.tsx": 1,
     "app/erevna/Survey.tsx": 1,
     "app/globals.css": 31,
-    "app/og/frame.tsx": 3
+    "app/og/frame.tsx": 1
   },
   "σημείωση": "Διαβαθμίσεις έξω από τα σημάδια των γραφημάτων (scripts/guard-gradients.mjs), ανά αρχείο. Πρώτη μέτρηση 14/12/2026 σε app/**, components/** και app/globals.css: 73 σε 17 αρχεία στο origin/main. Οι 8 των γραφημάτων (δάνειο: απόσβεση, επιτόκιο, ικανότητα, σενάρια, Euribor· απόδοση) πέρασαν στα charts/marks.ts και charts/fills.tsx, οπότε μένουν 65 σε 12. Μόνο προς τα κάτω· αρχείο εκτός λίστας έχει όριο μηδέν."
 }

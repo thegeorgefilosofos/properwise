@@ -11,7 +11,9 @@
 // μεταδεδομένα των σελίδων· αν ζούσε μαζί με τη σχεδίαση της κάρτας, κάθε
 // σελίδα θα κουβαλούσε τη μηχανή εικόνων στο ίχνος της.
 // ═══════════════════════════════════════════════════════════════════════════
-import { SHARE_IMAGE, HOME_TITLE_LINES } from '@/lib/core/site';
+import { SHARE_IMAGE, SHARE_VERSION, HOME_TITLE_LINES, HOME_HERO } from '@/lib/core/site';
+import { HOME_KICKER } from '../landingContent';
+import { startFreeCta } from '@/lib/billing/trialOffer';
 import { GUIDES, guideSlug } from '../odigos/guides';
 import { RENTAL_TAX_BRACKETS_2026, FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
 import { fpRate, grDate } from '@/lib/core/format';
@@ -32,6 +34,12 @@ export type ShareCard = {
   title: string;
   /** Συνέχεια του τίτλου στο μπλε της μάρκας (μόνο η αρχική). */
   accent?: string;
+  /** Ο υπότιτλος της σελίδας, όπως τον γράφει η ίδια (μόνο η αρχική). */
+  lede?: string;
+  /** Το κουμπί της σελίδας, με τις λέξεις της (μόνο η αρχική). */
+  cta?: string;
+  /** Το αξονομετρικό κτίριο του hero στα δεξιά (μόνο η αρχική). */
+  art?: 'axo';
   /** Σύντομα γεγονότα της σελίδας για την κάρτα (app/og/frame.tsx). */
   chips: readonly string[];
   /** Η διαδρομή της σελίδας, γραμμένη στο κάτω μέρος της κάρτας. */
@@ -48,10 +56,13 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
   // Ζούσε στο app/opengraph-image.tsx, που το Next βάζει στο τμήμα της ρίζας:
   // ό,τι διάβαζε από τον δίσκο ταξίδευε σε κάθε συνάρτηση της ανάπτυξης.
   // Ο τίτλος της αρχικής, ο ίδιος με την καρτέλα και τη σελίδα (lib/core/site.ts).
-  'home': { kind: 'calc', over: '', title: HOME_TITLE_LINES[0], accent: HOME_TITLE_LINES[1],
-    // Το πρώτο γεγονός είναι η τιμή εισόδου: ο «Ιδιοκτήτης» είναι χωρίς συνδρομή
-    // για ένα ακίνητο και αυτό το διαβάζει ο καθένας πριν πατήσει.
-    chips: ['Ένα ακίνητο χωρίς συνδρομή', 'Έσοδα και δαπάνες', 'Φόρος και ΕΝΦΙΑ', 'Προθεσμίες'], path: '' },
+  'home': { kind: 'calc', over: HOME_KICKER, title: HOME_TITLE_LINES[0], accent: HOME_TITLE_LINES[1],
+    // ΤΟ HERO ΤΗΣ ΑΡΧΙΚΗΣ, ΟΧΙ ΠΕΡΙΛΗΨΗ ΤΟΥ (20/12/2026). Ετικέτα, τίτλος,
+    // υπότιτλος, κουμπί και κτίριο, όλα από τις ίδιες πηγές με τη σελίδα: όποιος
+    // πατά τον σύνδεσμο βλέπει πρώτα ό,τι είδε στην προεπισκόπηση. Ο υπότιτλος
+    // κρατά τα δύο πρώτα κομμάτια του hero· το τρίτο («η πηγή του») το λέει η σελίδα.
+    lede: `${HOME_HERO.el.lede[0]} ${HOME_HERO.el.lede[1]}`, cta: startFreeCta(), art: 'axo',
+    chips: [], path: '' },
   'ypologismos-enfia': { kind: 'calc', over: 'Υπολογιστής', title: 'Υπολογισμός του ΕΝΦΙΑ ανά ακίνητο',
     chips: ['Τετραγωνικά', 'Τιμή ζώνης', 'Όροφος', 'Παλαιότητα'], path: '/ypologismos-enfia' },
   'ypologismos-forou-enoikion': { kind: 'calc', over: 'Υπολογιστής', title: 'Ο φόρος των ενοικίων, κλιμάκιο προς κλιμάκιο',
@@ -131,5 +142,5 @@ export type ShareSlug = keyof typeof SHARE_CARDS;
 /** Η εικόνα κοινοποίησης μιας σελίδας, για το `openGraph` και την κάρτα X. */
 export function shareImage(slug: ShareSlug) {
   const c = SHARE_CARDS[slug];
-  return { url: `/og/${slug}`, width: SHARE_IMAGE.width, height: SHARE_IMAGE.height, alt: c.title };
+  return { url: `/og/${slug}?v=${SHARE_VERSION}`, width: SHARE_IMAGE.width, height: SHARE_IMAGE.height, alt: c.title };
 }

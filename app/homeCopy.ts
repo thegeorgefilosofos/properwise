@@ -27,7 +27,7 @@ import type { Locale } from '@/lib/i18n/locale';
 import { HOW_ID } from './homeAnchors';
 import { TRUST_LINE } from './trustLine';
 import {
-  FAQ, FAQ_PRICE_Q, SECURITY, HOME_KICKER, HOME_STEPS, HOME_STEPS_OVER, HOME_STEPS_TITLE,
+  FAQ, FAQ_PRICE_Q, SECURITY, HOME_KICKER, HOME_KICKER_EN, HOME_STEPS, HOME_STEPS_OVER, HOME_STEPS_TITLE,
   HOME_PROOF, HOME_FAQ_TITLE, HOME_RECOMMENDED, HOME_CLOSE, HOME_ACCOUNTANT, TRUST_SHORT, freePlanLine,
 } from './landingContent';
 
@@ -166,7 +166,7 @@ const EL: HomeCopy = {
 const EN: HomeCopy = {
   locale: 'en',
   skip: 'Skip to content',
-  kicker: 'For property in Greece',
+  kicker: HOME_KICKER_EN,
   h1: HOME_HERO.en.h1,
   lede: HOME_HERO.en.lede,
   cta: signupCtaEn(),

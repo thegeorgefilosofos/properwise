@@ -52,6 +52,7 @@ const FRAMEWORK = new Set([
 const KEPT = new Set([
   'PROXIMITY_EFFECTS', 'SEASONALITY_ISLAND', 'SEASONALITY_CITY',  // πίνακες αγοράς
   'VAT_RATES_SNAPSHOT_DATE',                                       // σφραγίδα προέλευσης
+  'BRAND_MARK_ON_DARK',  // το λευκό σήμα των εξωφύλλων (scripts/marketing, scripts/brand), έξω από το glob
 ]);
 
 const files = globSync(['app/**/*.{ts,tsx}', 'lib/**/*.ts', 'components/**/*.{ts,tsx}'])

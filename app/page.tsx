@@ -1,4 +1,4 @@
-import { SITE, PRODUCT_NAME, SHARE_IMAGE, HOME_TAB_TITLE } from '@/lib/core/site';
+import { SITE, PRODUCT_NAME, SHARE_IMAGE, HOME_TAB_TITLE, HOME_SHARE_TITLE } from '@/lib/core/site';
 import { HOME_DESCRIPTION } from './homeDescription';
 import { languageAlternates } from '@/lib/i18n/paths'
 import HomeLanding from './HomeLanding'
@@ -20,9 +20,10 @@ import HomeLanding from './HomeLanding'
 // το βλέπουν μόνο όσοι έχουν εγκαταστήσει το PWA, ελάχιστοι έναντι όλων όσων
 // ψάχνουν στη Google. Η «διαχείριση ακινήτων» ΔΕΝ διπλασιάζεται πια (ζει μόνο
 // στον τίτλο, όχι στο manifest name), οπότε το παλιό «διπλό» έχει μαλακώσει.
-// Η κάρτα κοινοποίησης κρατά το ρητό `OG_TITLE` με το σήμα μπροστά.
+// Η κάρτα κοινοποίησης έχει δικό της τίτλο με το σήμα μπροστά (HOME_SHARE_TITLE,
+// 20/12/2026): η εικόνα γράφει ήδη τον μεγάλο τίτλο, ο τίτλος της κάρτας λέει τι κρατά.
 const TAB_TITLE = HOME_TAB_TITLE;
-const OG_TITLE = `${PRODUCT_NAME} · ${TAB_TITLE}`;
+const OG_TITLE = HOME_SHARE_TITLE;
 // ΕΝΑ ΣΥΝΘΗΜΑ, ΚΑΤΩ ΑΠΟ 155 ΧΑΡΑΚΤΗΡΕΣ. Ηταν ~220 (κοβόταν στη Google) και
 // υποσχόταν φωνή που δεν δουλεύει σε κάθε περιηγητή. Ξεκινά από το PRODUCT_TAGLINE
 // που λένε ήδη το manifest και η εικόνα κοινοποίησης (HOME_DESCRIPTION, app/homeDescription.ts).

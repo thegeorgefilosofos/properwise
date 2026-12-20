@@ -10,7 +10,7 @@
 // λέξεις αναζήτησης). Ο μεγάλος τίτλος και η εικόνα κοινοποίησης το HOME_TITLE.
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync } from 'node:fs';
-import { HOME_HERO, HOME_TITLE, HOME_TITLE_LINES, HOME_TAB_TITLE, SHARE_IMAGE, PRODUCT_NAME } from '@/lib/core/site';
+import { HOME_HERO, HOME_TITLE, HOME_TITLE_LINES, HOME_TAB_TITLE, HOME_SHARE_TITLE, SHARE_IMAGE, PRODUCT_NAME } from '@/lib/core/site';
 import { SHARE_CARDS } from './og/share';
 
 let passed = 0, failed = 0;
@@ -43,12 +43,17 @@ const landing = readFileSync('app/HomeLanding.tsx', 'utf8');
 const copy = readFileSync('app/homeCopy.ts', 'utf8');
 const layout = readFileSync('app/layout.tsx', 'utf8');
 ok('καρτέλα αρχικής από το HOME_TAB_TITLE', /const TAB_TITLE = HOME_TAB_TITLE;/.test(page));
-ok('og:title αρχικής από την καρτέλα', /const OG_TITLE = `\$\{PRODUCT_NAME\} · \$\{TAB_TITLE\}`;/.test(page));
+// v8 (20/12/2026): η κάρτα κοινοποίησης έχει δικό της τίτλο. Η εικόνα γράφει τον
+// μεγάλο τίτλο· το og:title δεν τον επαναλαμβάνει και κρατά το σήμα μπροστά.
+ok('og:title αρχικής από το HOME_SHARE_TITLE', /const OG_TITLE = HOME_SHARE_TITLE;/.test(page));
+ok('το og:title ξεκινά με το σήμα', HOME_SHARE_TITLE.startsWith(`${PRODUCT_NAME} · `));
+ok('το og:title δεν επαναλαμβάνει τον τίτλο της εικόνας', !HOME_SHARE_TITLE.includes(HOME_TITLE_LINES[0]));
+ok('το og:title χωρά στην κάρτα (≤ 60)', HOME_SHARE_TITLE.length <= 60);
 // Οι δύο γραμμές περνούν από την κόλλα (καμία γραμμή δεν τελειώνει σε «την»).
 const h1 = landing.slice(landing.indexOf('<h1'), landing.indexOf('</h1>'));
 ok('ο μεγάλος τίτλος γράφει τις δύο γραμμές', h1.includes('c.h1[0]') && h1.includes('c.h1[1]') && /h1: HOME_HERO\.el\.h1,/.test(copy) && /h1: HOME_HERO\.en\.h1,/.test(copy));
 ok('ο μεγάλος τίτλος δεν κρατά το παλιό κείμενο', !h1.includes('Φωτογραφίζεις') && !h1.includes('κάνει τα υπόλοιπα'));
-ok('og:title ρίζας από το HOME_TAB_TITLE', /const SHARE_TITLE = `\$\{PRODUCT_NAME\} · \$\{HOME_TAB_TITLE\}`;/.test(layout)
+ok('og:title ρίζας από το HOME_SHARE_TITLE', /const SHARE_TITLE = HOME_SHARE_TITLE;/.test(layout)
   && /openGraph: \{[^}]*title: SHARE_TITLE/.test(layout) && /twitter: \{[^}]*title: SHARE_TITLE/.test(layout));
 
 console.log(failed === 0 ? `✓ homeTitle: ${passed} έλεγχοι πέρασαν` : `✗ homeTitle: ${failed} απέτυχαν από ${passed + failed}`);
