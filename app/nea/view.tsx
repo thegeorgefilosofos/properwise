@@ -17,7 +17,7 @@
 //     στο χτίσιμο, κανένα ψηφίο με το χέρι.
 //   · Τα Εισερχόμενα: το παράδειγμα της εφαρμογής (lib/demo/sample.ts): το ακίνητο
 //     `DEMO_PROPERTY`, οι δαπάνες ρεύματος και ύδρευσης του `demoExpenses` με ποσό,
-//     περιγραφή και ημερομηνία, η κατηγορία από το `categoryLabel`. Ουδέτεροι εκδότες
+//     περιγραφή (χωρίς την ημερομηνία του δείγματος), η κατηγορία από το `categoryLabel`. Ουδέτεροι εκδότες
 //     («Πάροχος …») και κανένα ΑΦΜ, όπως ορίζει εκείνο το αρχείο. «Παράδειγμα» στην οθόνη.
 //     Το ποσό του υπολογιστή ρεύματος (lib/tools/revma.ts) δοκιμάστηκε και έφερνε τον
 //     κατάλογο τιμολογίων σε κοινό κομμάτι: +101 KB στο βάρος του διακομιστή (21/12/2026).
@@ -81,16 +81,15 @@ export const TRADEMARKS = `Τα Claude και ChatGPT είναι εμπορικ�
 
 /**
  * Τα Εισερχόμενα της επίδειξης, από το παράδειγμα της εφαρμογής (lib/demo/sample.ts),
- * τίποτα επινοημένο εδώ. Η μορφή του MydataInbox.tsx: εκδότης και ποσό, «περιγραφή ·
- * ημερομηνία», οι δύο επιλογές (Ακίνητο, Κατηγορία) και το κουμπί «Καταχώρηση». Χωρίς
- * ΑΦΜ και ΜΑΡΚ: το sample.ts δεν γράφει ΑΦΜ προμηθευτή, επίτηδες.
+ * τίποτα επινοημένο εδώ. Η μορφή του MydataInbox.tsx: εκδότης, ποσό και περιγραφή, οι δύο επιλογές (Ακίνητο, Κατηγορία) και το κουμπί «Καταχώρηση». Χωρίς
+ * ΑΦΜ και ΜΑΡΚ: το sample.ts δεν γράφει ΑΦΜ προμηθευτή, επίτηδες. Χωρίς ημερομηνία:
+ * οι ημερομηνίες του δείγματος (Απρίλιος, Μάιος) φαίνονταν παλιές σε σελίδα «Τι νέο».
  */
 const INBOX_ISSUER: Readonly<Record<string, string>> = { electricity: 'Πάροχος ενέργειας', water: 'Πάροχος ύδρευσης' };
-const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 function inboxExample() {
   const year = Number(NEA_UPDATED.slice(0, 4));
   return demoExpenses(year).filter(e => e.category in INBOX_ISSUER).map(e => ({
-    issuer: INBOX_ISSUER[e.category], what: `${e.description} · ${dm(e.date)}`, amount: e.amount, cat: categoryLabel(e.category),
+    issuer: INBOX_ISSUER[e.category], what: e.description, amount: e.amount, cat: categoryLabel(e.category),
   }));
 }
 
