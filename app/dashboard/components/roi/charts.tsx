@@ -8,7 +8,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { fe } from '@/components/Theme';
 import { HISTORY_ANCHORS } from '@/lib/market/greekMarket';
-import { feC, roiGrow, toolNote } from './Bits';
+import { roiGrow, toolNote } from './Bits';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { Line } from '../charts/Line';
 import { CHART_CSS, toneVar } from '../charts/marks';
@@ -71,6 +71,6 @@ export function AreaChart({ points }: { points: { year: number; value: number }[
       label={RO ? RO.historicalPathOfValue : 'Ιστορική διαδρομή αξίας'}
       name={RO ? RO.historicalPath : 'Ιστορικό τιμών'}
       points={points.map(p => ({ key: String(p.year), tick: String(p.year), name: `${RO ? RO.year : 'Έτος '}${p.year}`, value: p.value }))}
-      format={fe} tick={feC} marks={marks} />
+      format={fe} marks={marks} />
   );
 }

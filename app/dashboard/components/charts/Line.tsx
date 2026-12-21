@@ -24,7 +24,7 @@ import { T, HAIRLINE } from '@/components/tokens';
 import { useChartWidth } from '@/app/hooks/useChartWidth';
 import { AreaFill } from './fills';
 import { ChartEmpty } from './ChartEmpty';
-import { CHART_H, axisMoney, gridScale, type ChartSize } from './scale';
+import { CHART_H, axisMoneyFor, gridScale, type ChartSize } from './scale';
 
 export interface LinePoint {
   key: string;
@@ -42,7 +42,7 @@ export interface LinePoint {
 const LEGEND_H = 24, PAD_T = 20, PAD_B = 22, PAD_X = 4;
 
 export function Line({
-  points, label, name, compareName, format, tick = axisMoney, size = 'module', area = false,
+  points, label, name, compareName, format, tick, size = 'module', area = false,
   partialFrom, marks, zero = true, extra, xTicks, empty, chart = 'line',
 }: {
   points: readonly LinePoint[];
@@ -54,7 +54,7 @@ export function Line({
   compareName?: string;
   /** Ποσό σε κείμενο, πλήρες: υπόδειξη και αναγνώστης οθόνης. */
   format: (n: number) => string;
-  /** Ποσό του άξονα, συμπαγές. */
+  /** Ο αριθμός του άξονα. Προεπιλογή: ποσό, με μία γραφή για όλα τα σκαλιά. */
   tick?: (n: number) => string;
   size?: ChartSize;
   /** Αχνό πέπλο κάτω από την κύρια γραμμή. */
@@ -88,7 +88,14 @@ export function Line({
   const base = H - PAD_B;
   const timed = points.every(q => q.at != null && Number.isFinite(q.at));
   const t0 = timed ? points[0].at! : 0, tSpan = timed ? (points[n - 1].at! - t0) || 1 : n - 1;
-  const X = (i: number) => PAD_X + ((timed ? points[i].at! - t0 : i) / tSpan) * (W - PAD_X * 2);
+  // Η ΣΤΗΛΗ ΤΩΝ ΑΡΙΘΜΩΝ ΕΙΝΑΙ ΔΙΚΗ ΤΟΥΣ (21/12/2026). Οι αριθμοί κάθονταν πάνω
+  // στον οδηγό, μέσα στην περιοχή σχεδίου: η γραμμή περνούσε από πάνω τους
+  // («5.000€» κάτω από τις τελείες των τόκων). Τώρα η περιοχή σχεδίου αρχίζει
+  // δεξιά από το πλατύτερο σκαλί· καμία γραμμή δεν αγγίζει αριθμό.
+  const fmtTick = tick ?? axisMoneyFor(scale.ticks);
+  const tickText = scale.ticks.map(fmtTick);
+  const GUT = Math.ceil(Math.max(...tickText.map(t => t.length)) * 7.2) + 12;
+  const X = (i: number) => GUT + ((timed ? points[i].at! - t0 : i) / tSpan) * (W - GUT - PAD_X);
   const Y = (v: number) => PAD_T + (1 - (v - lo) / span) * (base - PAD_T);
   const seg = (from: number, to: number, pick: (p: LinePoint) => number | null | undefined) => {
     let d = '';
@@ -168,10 +175,10 @@ export function Line({
         onFocus={() => setHi(h => h ?? n - 1)} onBlur={() => setHi(null)} onKeyDown={onKey}>
         <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} aria-hidden="true" focusable="false" style={{ display: 'block' }}>
           {area && <defs><AreaFill id={`${uid}-a`} color="var(--chart-accent)" /></defs>}
-          {scale.ticks.map(v => (
+          {scale.ticks.map((v, k) => (
             <g key={v}>
-              <line x1={0} x2={W} y1={Y(v)} y2={Y(v)} stroke={v === 0 ? 'var(--chart-axis)' : HAIRLINE} strokeWidth="1" shapeRendering="crispEdges" />
-              <text x={0} y={Y(v) - 5} className="chl-tick">{tick(v)}</text>
+              <line x1={GUT - 4} x2={W} y1={Y(v)} y2={Y(v)} stroke={v === 0 ? 'var(--chart-axis)' : HAIRLINE} strokeWidth="1" shapeRendering="crispEdges" />
+              <text x={GUT - 8} y={Y(v) + 4} textAnchor="end" className="chl-tick">{tickText[k]}</text>
             </g>
           ))}
           {area && <path d={areaD} fill={`url(#${uid}-a)`} />}

@@ -10,11 +10,23 @@
 //     υπόδειξη γράφεται πάντα το πλήρες ποσό.
 //   · Η ΔΙΑΦΟΡΑ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ: «+4,2%», με τυπογραφικό μείον.
 // ═══════════════════════════════════════════════════════════════════════════
-import { feCompact, feWhole, fpRate } from '@/lib/core/format';
+import { feTick, feWhole, fpRate } from '@/lib/core/format';
 import { niceTicks } from '../LoanShared';
 
-/** Ποσό στον άξονα: ολόκληρο ως 9.999€, συμπαγές από εκεί και πάνω. */
-export const axisMoney = (n: number): string => (Math.abs(n) >= 1e4 ? feCompact(n) : feWhole(n));
+/**
+ * Ο μορφοποιητής ΕΝΟΣ άξονα ποσών: μία γραφή για όλα τα σκαλιά του.
+ * Ως 9.999€ ολόκληρα ευρώ («5.000€»). Από 10.000 και πάνω ΚΑΘΕ σκαλί συμπαγές,
+ * και το μηδέν («0€», «5\u00a0χιλ.€», «10\u00a0χιλ.€»), με δεκαδικό μόνο όταν
+ * κάποιο σκαλί το χρειάζεται («2,5\u00a0χιλ.€»). Στον ίδιο άξονα έστεκαν
+ * «10,0 χιλ.€» δίπλα σε «5.000€»: δύο γραφές για ένα μέγεθος.
+ */
+export function axisMoneyFor(ticks: readonly number[]): (n: number) => string {
+  const top = Math.max(0, ...ticks.map(Math.abs));
+  if (top < 1e4) return feWhole;
+  const unit: 1e3 | 1e6 = top >= 1e6 ? 1e6 : 1e3;
+  const dec: 0 | 1 = ticks.every(t => Number.isInteger(t / unit)) ? 0 : 1;
+  return (n: number) => (n === 0 ? feWhole(0) : feTick(n, unit, dec));
+}
 
 /** Η διαφορά σε ποσοστό, με πρόσημο: «+4,2%», «−1,5%», «0%». */
 export const deltaPct = (pct: number): string =>
