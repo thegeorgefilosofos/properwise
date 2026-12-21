@@ -351,7 +351,7 @@ function NeaStyles() {
 .nea-tool b{font-weight:600;letter-spacing:.04em;color:var(--text-primary)}
 .nea-tool-m{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--text-primary);color:var(--bg-base)}
 .nea-ans-l{margin:16px 0 0;font-size:16px;line-height:1.5;color:var(--text-primary)}
-.nea-ans-v{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:8px 0 0;font-size:clamp(44px,6.4vw,80px);font-weight:600;letter-spacing:-0.05em;line-height:1}
+.nea-ans-v{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:8px 0 0;font-size:clamp(44px,6.2vw,80px);font-weight:600;letter-spacing:-0.05em;line-height:1}
 .nea-ans-v span + span{font-size:clamp(16px,1.6vw,18px);font-weight:500;letter-spacing:-0.01em;color:var(--text-secondary)}
 .nea-ans-a{margin:8px 0 0;font-size:13px;color:var(--text-tertiary)}
 .nea-ans-f{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin:16px 0 0;padding-top:16px;border-top:1px solid var(--border-subtle);font-size:13px;line-height:1.4;color:var(--text-secondary)}
