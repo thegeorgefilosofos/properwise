@@ -54,7 +54,8 @@ export function StandaloneCard({ children, themed = false, aside }: {
   const shell: CSSProperties = { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'clamp(16px, 4vw, 24px)', fontFamily: T.font.sans, color: 'var(--text-primary)' };
   return (
     <main
-      className={themed ? 'auth-split po-standalone' : 'pub-root po-standalone'}
+      // Το χαρτί σχεδίου πίσω από την κάρτα, όπως στη σύνδεση (`.po-grid-stage`).
+      className={themed ? 'auth-split po-standalone po-grid po-grid-stage' : 'pub-root po-standalone po-grid po-grid-stage'}
       data-mode={themed ? undefined : 'dark'}
       style={themed ? { ...shell, background: 'var(--bg-base)', color: 'var(--text-primary)' } : shell}>
       <div className="po-standalone-card">

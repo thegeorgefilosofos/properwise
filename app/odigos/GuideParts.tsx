@@ -54,8 +54,7 @@ export function GuideMain({ children, rail }: { children: ReactNode; rail?: Guid
     // από το components/JustifyPolish.tsx), που αλλιώς τα ξανάβαζε στο DOM μετά
     // τη φόρτωση. Τον συλλαβισμό, όπου υπάρχει λεξικό, τον κάνει ο περιηγητής
     // (globals.css, «ΟΙ ΟΔΗΓΟΙ ΣΤΟΙΧΙΖΟΝΤΑΙ ΑΡΙΣΤΕΡΑ»).
-    <main className="pf-read" data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-      <div className="pf-paper" aria-hidden="true" />
+    <main className="pf-read po-grid" data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
       <div className="gd-layout">
         <div className="gd">
           <BackLink parent={HUB} />

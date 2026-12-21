@@ -53,8 +53,7 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
         ],
       }} />
       <PublicHeader locale="en" current="odigos" />
-      <main className="pf-read" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <div className="pf-paper" aria-hidden="true" />
+      <main className="pf-read po-grid" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         {/* ΙΔΙΑ ΣΤΗΛΗ ΜΕ ΤΟΥΣ ΕΛΛΗΝΙΚΟΥΣ ΟΔΗΓΟΥΣ (21/12/2026): από τα 1100 το κείμενο
             στο μέτρο του και δεξιά τα περιεχόμενα, το «At a glance» και ο υπολογισμός. */}
         <div className="gd-layout">

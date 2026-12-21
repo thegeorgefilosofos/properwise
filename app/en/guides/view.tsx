@@ -39,8 +39,7 @@ export default function Page() {
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
       <PublicHeader locale="en" current="odigos" />
-      <main className="pf-read" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <div className="pf-paper" aria-hidden="true" />
+      <main className="pf-read po-grid" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>{D.h1}</h1>
         <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6, color: 'var(--text-secondary)', maxWidth: 640, textWrap: 'pretty' }}>{D.lede}</p>

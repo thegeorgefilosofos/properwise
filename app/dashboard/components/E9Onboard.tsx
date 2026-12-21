@@ -30,8 +30,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Btn, IconBtn, Card, RuntimeImg, lockScroll } from '@/components/Theme';
-import { Building2, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDashed, FileText, Info, Lock, MapPin, Upload } from 'lucide-react';
+import { T, TT, Btn, IconBtn, RuntimeImg, lockScroll } from '@/components/Theme';
+import { Building2, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDashed, FileText, Lock, MapPin, Upload } from 'lucide-react';
 import { notifyError } from '@/components/Toast';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { MYAADE_ACCEPT, isPhotoFile } from '@/lib/myaade/accept';
@@ -242,12 +242,18 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
 
   // Το κέλυφος: πάνω μπάρα (πίσω · πρόοδος · «Αργότερα»), σώμα, κάτω ζώνη.
   const shell = (top: { left?: ReactNode; right?: ReactNode }, body: ReactNode, foot?: ReactNode) => (
-    <div className="e9o" data-full={full ? 'true' : 'false'} data-step={step}>
+    // Τα πρώτα βήματα πάνω στο χαρτί σχεδίου της σύνδεσης (`.po-grid`, app/globals.css
+    // «ΤΟ ΠΛΕΓΜΑ»): ο ιδιοκτήτης περνά από τη φόρμα στην πρώτη οθόνη χωρίς να
+    // αλλάξει υφή. Μόνο στην κορυφή· οι κάρτες με τα ποσά είναι αδιαφανείς.
+    <div className="e9o po-grid po-grid-band" data-full={full ? 'true' : 'false'} data-step={step}>
       <div className="e9o-canvas">
         {full && (
           <div className="e9o-top">
             <span className="e9o-top-l">{top.left}</span>
-            <span className="e9o-prog" aria-hidden>{[1, 2, 3].map(i => <i key={i} data-on={i <= n ? 'true' : 'false'} />)}</span>
+            {/* ΜΙΑ ΦΟΡΑ Η ΠΡΟΟΔΟΣ. Οι ράβδοι και το «Βήμα 1 από 3» από κάτω έλεγαν το
+                ίδιο δύο φορές. Μένουν οι ράβδοι, στη στήλη του τίτλου· το λεκτικό
+                τους το διαβάζει ο αναγνώστης οθόνης. */}
+            <span className="e9o-prog" role="img" aria-label={stepLabel}>{[1, 2, 3].map(i => <i key={i} data-on={i <= n ? 'true' : 'false'} />)}</span>
             <span className="e9o-top-r">{top.right}</span>
           </div>
         )}
@@ -260,7 +266,6 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   const laterLabel = W ? W.later : 'Αργότερα';
   const head = (title: string, lead?: ReactNode, focusable = false) => (
     <div className="e9o-head">
-      <p className="e9o-step">{stepLabel}</p>
       <h1 ref={focusable ? headRef : undefined} tabIndex={focusable ? -1 : undefined} className="e9o-title">{title}</h1>
       {lead && <p className="e9o-lead">{lead}</p>}
     </div>
@@ -434,37 +439,39 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   return shell({ right: full ? <Later label={laterLabel} onClick={() => setFocus(false)} /> : undefined }, (
     <div className="e9o-stack">
       {input}
-      {head(W ? W.startTitle : 'Ξεκίνα από ένα έγγραφο', W ? W.startLead : 'Από το Ε9 βρίσκουμε μόνοι μας όλα τα ακίνητα.')}
+      {/* ΕΝΑΣ ΤΙΤΛΟΣ ΓΙΑ ΜΙΑ ΠΡΑΞΗ. Ηταν «Ξεκίνα από ένα έγγραφο» και αμέσως από
+          κάτω, μέσα στη ζώνη, «Ανέβασε το Ε9»: δύο τίτλοι για το ίδιο κουμπί.
+          Τώρα ο τίτλος λέει την πράξη και η γραμμή από κάτω το κέρδος. */}
+      {head(W ? W.startTitle : 'Ανέβασε το Ε9', W ? W.startLead : 'Βρίσκουμε όλα σου τα ακίνητα.')}
+      {/* Η ΖΩΝΗ: εικονίδιο, μία ήσυχη γραμμή, το μόνο μπλε κουμπί της οθόνης, η
+          γραμμή απορρήτου και η βοήθεια. Το «ή σύρε το εδώ» φαίνεται μόνο με
+          ποντίκι (globals: `pointer: fine`), όπου το σύρσιμο υπάρχει. */}
       <div className="e9o-drop" data-drag={drag ? 'true' : undefined} data-tone={failure ? 'warn' : undefined}
         onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
         onDrop={e => { e.preventDefault(); setDrag(false); void readFile(e.dataTransfer.files?.[0]); }}>
-        <span className="e9o-drop-i" aria-hidden><Upload size={22} strokeWidth={1.75} /></span>
+        <Upload size={24} strokeWidth={1.75} aria-hidden className="e9o-drop-i" />
         {failure ? (
           <span className="e9o-drop-t">
             <strong>{W ? W.failTitle : failure.title}{!W && failure.info && <InfoDot text={failure.info} />}</strong>
             <span>{W ? W.failHint : failure.hint}</span>
           </span>
         ) : (
-          <span className="e9o-drop-t">
-            <strong>{W ? W.dropTitle : 'Ανέβασε το Ε9'}</strong>
-            <span>{W ? W.dropSub : 'Το PDF από το myAADE ή φωτογραφία του εντύπου.'}</span>
-          </span>
+          <p className="e9o-drop-s">{W ? W.dropSub : 'PDF από το myAADE ή φωτογραφία'}<span className="e9o-drop-d">{W ? W.dropHint : ' · ή σύρε το εδώ'}</span></p>
         )}
         <Btn variant="primary" field onClick={pickFile}>
           {failure ? (W ? W.retry : 'Δοκίμασε άλλο αρχείο') : (W ? W.pickFile : 'Διάλεξε αρχείο')}
         </Btn>
-        <span className="e9o-drop-f"><Lock size={14} strokeWidth={2} aria-hidden />{W ? W.onDevice : 'Το PDF διαβάζεται στη συσκευή.'}</span>
-      </div>
-      {/* «ΠΟΥ ΒΡΙΣΚΩ ΤΟ Ε9;» ΑΜΕΣΩΣ ΚΑΤΩ ΑΠΟ ΤΗ ΖΩΝΗ: τρία βήματα με σύνδεσμο στο myAADE. */}
-      <div className="e9o-where">
-        <Btn variant="ghost" onClick={() => setShowSteps(s => !s)} expanded={showSteps} controls={stepsId}>
-          <Info size={16} strokeWidth={2} aria-hidden />{W ? W.where : 'Πού βρίσκω το Ε9;'}
-        </Btn>
+        <div className="e9o-drop-m">
+          <span className="e9o-drop-f"><Lock size={14} strokeWidth={2} aria-hidden />{W ? W.onDevice : 'Το PDF διαβάζεται στη συσκευή.'}</span>
+          {/* «ΠΟΥ ΒΡΙΣΚΩ ΤΟ Ε9;» ΜΕΣΑ ΣΤΗ ΖΩΝΗ, όχι μόνο του ανάμεσα σε δύο ενότητες:
+              τρία βήματα με σύνδεσμο στο myAADE, εκεί όπου γεννιέται η απορία. */}
+          <Btn variant="ghost" className="e9o-where" onClick={() => setShowSteps(s => !s)} expanded={showSteps} controls={stepsId}>
+            {W ? W.where : 'Πού βρίσκω το Ε9;'}
+          </Btn>
+        </div>
         {showSteps && (
           <div id={stepsId} className="e9o-steps">
-            <Card gap={false}>
-              <MyaadeSteps en={W ? { label: W.stepsLabel, login: W.stepLogin, save: W.stepSave } : undefined} />
-            </Card>
+            <MyaadeSteps en={W ? { label: W.stepsLabel, login: W.stepLogin, save: W.stepSave } : undefined} />
           </div>
         )}
       </div>
@@ -500,15 +507,17 @@ const SHADOW = '0 1px 2px color-mix(in srgb,var(--shadow-ink) 6%,transparent)';
 const E9O_CSS = `
 .e9o{--btn-h:52px;--btn-radius:14px;--btn-fs:15px;--btn-pad:0 24px;width:100%;box-sizing:border-box;text-align:left;color:var(--text-primary);font-family:${T.font.sans};-webkit-font-smoothing:antialiased}
 .e9o *{box-sizing:border-box}
+.e9o.po-grid-band{--grid-h:420px}
 .e9o[data-full="true"]{position:fixed;inset:0;z-index:950;display:flex;overflow-y:auto;overscroll-behavior:contain;background:var(--bg-base)}
 .e9o-canvas{position:relative;display:flex;flex-direction:column;width:100%;max-width:420px;margin:0 auto}
 .e9o[data-full="true"] .e9o-canvas{min-height:100%;padding:0 16px}
 .e9o[data-full="false"] .e9o-canvas{padding:32px 0}
-.e9o-top{display:grid;grid-template-columns:72px 1fr 72px;align-items:center;gap:8px;min-height:64px;padding-top:env(safe-area-inset-top,0px)}
-.e9o-top-l{justify-self:start;display:flex}
-.e9o-top-r{justify-self:end;display:flex}
+.e9o-top{display:flex;align-items:center;gap:12px;min-height:64px;padding-top:env(safe-area-inset-top,0px)}
+.e9o-top-l{display:flex}
+.e9o-top-l:empty{display:none}
+.e9o-top-r{display:flex;margin-left:auto}
 .e9o-top .po-ico{color:var(--text-secondary)}
-.e9o-prog{display:flex;gap:6px;width:100%;max-width:200px;justify-self:center}
+.e9o-prog{display:flex;gap:6px;flex:0 1 120px}
 .e9o-prog>i{flex:1;height:4px;border-radius:999px;background:var(--border-subtle);transition:background-color 240ms ${OUT}}
 .e9o-prog>i[data-on="true"]{background:var(--accent)}
 .e9o-later{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-size:15px;font-weight:500;color:var(--text-secondary);cursor:pointer;border-radius:8px}
@@ -523,37 +532,40 @@ const E9O_CSS = `
 
 /* Κεφαλίδα: βήμα, τίτλος, μία πρόταση. */
 .e9o-head{display:flex;flex-direction:column;gap:8px}
-.e9o-step{margin:0;font-size:14px;font-weight:500;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
 .e9o-title{margin:0;font-size:30px;line-height:1.12;font-weight:700;letter-spacing:-.03em;color:var(--text-primary);text-wrap:balance}
 .e9o-title:focus{outline:none}
 .e9o-lead{margin:0;font-size:16px;line-height:1.5;color:var(--text-secondary);text-wrap:pretty}
 .e9o-h2{margin:0 0 12px;font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--text-primary)}
 
 /* 1. Ζώνη απόθεσης. */
-.e9o-drop{display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 20px 20px;text-align:center;border-radius:16px;border:1.5px dashed color-mix(in srgb,var(--accent) 45%,var(--border-default));background:color-mix(in srgb,var(--accent) 3%,var(--bg-surface));transition:border-color 160ms ${OUT},background-color 160ms ${OUT}}
+.e9o-drop{display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 20px;text-align:center;border-radius:14px;border:1.5px dashed var(--border-strong);background:var(--bg-surface);transition:border-color 160ms ${OUT},background-color 160ms ${OUT}}
 .e9o-drop[data-drag="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg-surface))}
 .e9o-drop[data-tone="warn"]{border-color:var(--warning-border,var(--border-strong))}
-.e9o-drop-i{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;color:var(--accent);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 20%,transparent)}
-.e9o-drop-t{display:flex;flex-direction:column;gap:6px}
-.e9o-drop-t strong{font-size:19px;font-weight:600;letter-spacing:-.015em;color:var(--text-primary)}
+.e9o-drop-i{color:var(--text-tertiary)}
+.e9o-drop-s{margin:0;font-size:15px;line-height:1.45;color:var(--text-secondary);text-wrap:balance}
+.e9o-drop-d{display:none}
+@media (hover:hover) and (pointer:fine){.e9o-drop-d{display:inline}}
+.e9o-drop-t{display:flex;flex-direction:column;gap:4px}
+.e9o-drop-t strong{font-size:16px;font-weight:600;letter-spacing:-.01em;color:var(--text-primary)}
 .e9o-drop-t span{font-size:15px;line-height:1.45;color:var(--text-secondary);text-wrap:pretty}
 .e9o-drop .po-btn{width:100%}
-.e9o-drop-f{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary)}
+.e9o-drop-m{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:-12px}
+.e9o-drop-f{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-tertiary)}
 .e9o-drop-f svg{color:var(--positive)}
+.e9o-drop .po-btn.e9o-where{width:auto;--btn-h:44px;--btn-fs:13px;--btn-pad:0 8px;color:var(--text-secondary) !important;font-weight:500 !important;text-decoration:underline;text-decoration-color:var(--border-strong);text-decoration-thickness:1px;text-underline-offset:4px}
+.e9o-drop .e9o-steps{text-align:left;padding-top:16px;border-top:1px solid var(--border-subtle)}
 .e9o-or{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500;color:var(--text-tertiary)}
 .e9o-or::before,.e9o-or::after{content:"";flex:1;height:1px;background:var(--border-subtle)}
 .e9o-steps,.e9o-extra{width:100%}
-.e9o-where{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:-8px}
-.e9o-where>.po-btn{color:var(--accent) !important;font-weight:600 !important;gap:8px}
 .e9o-addr-f{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW}}
 
 /* Γραμμές με βέλος: εναλλακτική του βήματος 1 και πρώτα βήματα του 3. */
 .e9o-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;width:100%;min-height:64px;padding:14px 16px;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;transition:background-color 160ms ${OUT}}
 .e9o-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:14px}
 @media (hover:hover){.e9o-row:hover{background:color-mix(in srgb,var(--text-primary) 3%,transparent)}}
-.e9o-row-card{border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW}}
-.e9o-row-ico{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border-radius:10px;color:var(--text-secondary);background:var(--bg-elevated)}
-.e9o-row-n{display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border-radius:8px;font-size:14px;font-weight:600;color:var(--accent);background:var(--accent-soft);font-variant-numeric:tabular-nums}
+.e9o-row-card{border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface)}
+.e9o-row-ico{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border-radius:10px;color:var(--text-secondary);background:var(--bg-elevated);border:1px solid var(--border-subtle)}
+.e9o-row-n{display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border-radius:8px;font-size:14px;font-weight:600;color:var(--text-secondary);background:var(--bg-elevated);border:1px solid var(--border-subtle);font-variant-numeric:tabular-nums}
 .e9o-row-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .e9o-row-h{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--text-primary)}
 .e9o-row-s{font-size:14px;line-height:1.4;color:var(--text-secondary);text-wrap:pretty}
@@ -565,7 +577,7 @@ const E9O_CSS = `
 .e9o-card{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW};animation:e9o-rise 280ms ${EXPO} both}
 .e9o-card+.e9o-card{animation-delay:40ms}
 .e9o-card-h{display:flex;align-items:flex-start;gap:14px}
-.e9o-ico{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:12px;color:var(--accent);background:var(--accent-soft)}
+.e9o-ico{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:12px;color:var(--text-secondary);background:var(--bg-elevated);border:1px solid var(--border-subtle)}
 .e9o-card-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .e9o-card-n{font-size:17px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 .e9o-addr{font-size:12px;font-weight:500;letter-spacing:.05em;color:var(--text-secondary);overflow-wrap:anywhere}
@@ -606,7 +618,7 @@ const E9O_CSS = `
 .e9o-scan{position:absolute;left:0;right:0;top:0;bottom:60%;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent) 18%,transparent) 85%,var(--accent) 100%);animation:e9o-scan 2s cubic-bezier(.45,0,.55,1) infinite alternate}
 @keyframes e9o-scan{from{transform:translateY(-100%)}to{transform:translateY(150%)}}
 .e9o-file{position:relative;display:flex;align-items:center;gap:16px;width:100%;max-width:320px;padding:16px;border-radius:14px;overflow:hidden;text-align:left;background:var(--bg-surface);border:1px solid var(--border-subtle);box-shadow:${SHADOW}}
-.e9o-file-i{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:10px;color:var(--accent);background:var(--accent-soft)}
+.e9o-file-i{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:10px;color:var(--text-secondary);background:var(--bg-elevated);border:1px solid var(--border-subtle)}
 .e9o-file-t{display:flex;flex-direction:column;gap:4px;min-width:0}
 .e9o-file-n{font-size:15px;font-weight:600;line-height:1.3;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .e9o-file-s{font-size:13px;line-height:1.3;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
