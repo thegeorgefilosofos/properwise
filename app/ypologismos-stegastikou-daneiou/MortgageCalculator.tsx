@@ -30,12 +30,11 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { Btn } from '@/components/Theme';
 import { fmtFor } from '@/lib/core/format';
-import { parseAmount } from '@/lib/core/greek';
 import { DSTI_LIMIT } from '@/lib/loans/affordability';
 import {
-  parseRate, loanRate, mortgagePlan, borrowingCapacity, rateField, freshFact, startRates, spreadHint, RATE_CAP, YEARS_CAP, RATE_SHOCK,
-  type MortgageMarket, type RateKind,
-  hasMortgageTerm,
+  parseRate, mortgagePlan, borrowingCapacity, rateField, freshFact, startRates, spreadHint, RATE_CAP, YEARS_CAP, RATE_SHOCK,
+  type MortgageMarket,
+  hasMortgageTerm, mortgageInputs,
 } from '@/lib/tools/stegastiko';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
 import { EstimateNote, ToolClampNote } from '@/app/ToolNotes';
@@ -43,22 +42,12 @@ import { ToolNumField, ToolFields, ToolSeg, ToolHero, ToolLedger, ToolStats } fr
 import LiveResult from '@/components/LiveResult';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
+import { SPEC } from './spec';
 
-/**
- * Τα πεδία όπως ταξιδεύουν στη διεύθυνση. Τα επιτόκια ξεκινούν κενά: τα
- * συμπληρώνει η τιμή αγοράς (`fill`), οπότε ένας κοινοποιημένος σύνδεσμος
- * κουβαλά πάντα το επιτόκιο με το οποίο βγήκε το αποτέλεσμα, όχι το αυριανό.
- */
-const SPEC = {
-  poso: '150000', eti: '25', typos: '', epitokio: '', euribor: '', perithorio: '',
-  eisodima: '2000', doseis: '0', proti: 'nai',
-} as const;
 const PATH = '/ypologismos-stegastikou-daneiou';
 
 /** Πόσα έτη φαίνονται πριν ανοίξει ο πίνακας. */
 const YEARS_SHOWN = 5;
-
-const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
 
 /** Ομάδα πεδίων με τίτλο, όπως στον υπολογιστή καθαρής απόδοσης. */
 function Group({ title, children, first }: { title: string; children: React.ReactNode; first?: boolean }) {
@@ -127,21 +116,14 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
   };
   const [allYears, setAllYears] = useState(false);
 
-  const kind: RateKind = v.typos === 'kymainomeno' ? 'floating' : 'fixed';
-  const loan = amount(v.poso);
-  const yearsTyped = amount(v.eti);
-  const years = Math.min(YEARS_CAP, yearsTyped);
-  const typedRate = loanRate({ kind, fixed: parseRate(v.epitokio), euribor: parseRate(v.euribor), spread: parseRate(v.perithorio) });
-  const rate = typedRate === null ? null : Math.min(RATE_CAP, typedRate);
+  // Η ανάγνωση των πεδίων ζει στο lib/tools/stegastiko.ts, κοινή με τον διακομιστή MCP.
+  const { kind, loan, yearsTyped, years, typedRate, rate, income, debts, firstTime } = mortgageInputs(v);
 
   const plan = useMemo(() => (rate === null ? null : mortgagePlan(loan, rate, years)), [loan, rate, years]);
   // ΤΟ ΚΥΜΑΙΝΟΜΕΝΟ ΜΕ ΜΙΑ ΜΟΝΑΔΑ ΠΑΡΑΠΑΝΩ: όχι πρόβλεψη, ένα «τι αν» με
   // στρογγυλό βήμα, ώστε η αβεβαιότητα να φαίνεται σε ευρώ και όχι σε επίθετα.
   const plus1 = useMemo(() => (kind === 'floating' && rate !== null ? mortgagePlan(loan, rate + RATE_SHOCK, years) : null), [kind, loan, rate, years]);
 
-  const income = amount(v.eisodima);
-  const debts = amount(v.doseis);
-  const firstTime = v.proti !== 'oxi';
   const cap = useMemo(() => (rate === null || years <= 0 ? null : borrowingCapacity({
     incomeMonthly: income, firstTimeBuyer: firstTime, existingMonthlyDebt: debts,
     desiredAmount: loan, ratePct: rate, years,

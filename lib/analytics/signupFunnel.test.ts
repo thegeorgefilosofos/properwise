@@ -104,9 +104,16 @@ const sql = files.map(f => readFileSync(`${dir}/${f}`, 'utf8')).join('\n')
 const last = <T,>(xs: T[]) => xs[xs.length - 1]
 ok('υπάρχει το migration του χωνιού', sql.includes('count_signup_step'))
 const quoted = (block: string) => new Set([...block.matchAll(/'([a-z_]+)'/g)].map(m => m[1]))
-const stepsInSql = quoted(/step\s+text\s+not null check \(step in \(([^)]*)\)/.exec(sql)?.[1] ?? '')
+// Ισχύει ο τελευταίος ορισμός: ο πίνακας γεννήθηκε με το check μέσα στη στήλη
+// και κάθε νέο βήμα το ξαναγράφει ως `signup_funnel_step_check`.
+const stepsInSql = quoted(last([...sql.matchAll(/check \(step in \(([^)]*)\)/g)])?.[1] ?? '')
 const sourcesInSql = quoted(last([...sql.matchAll(/check \(source in \(([^)]*)\)/g)])?.[1] ?? '')
 const steps = Object.values(SIGNUP_STEPS)
+// ΤΟ ΤΕΛΟΣ ΤΟΥ ΧΩΝΙΟΥ (21/12/2026). Ως τότε η μέτρηση σταματούσε στο «sent»:
+// κανείς δεν ήξερε πόσοι πάτησαν τον σύνδεσμο και πόσοι τον άνοιξαν σε άλλο
+// πρόγραμμα από εκείνο της εγγραφής, όπου η συνεδρία χάνεται.
+ok('μετρά η επιβεβαίωση, το «άνοιξε αλλού» και η συνέχεια στην καρτέλα της εγγραφής',
+  ['confirmed', 'elsewhere', 'continued'].every(s => (steps as string[]).includes(s)))
 ok('κάθε βήμα της εφαρμογής υπάρχει στη βάση', steps.every(s => stepsInSql.has(s)))
 ok('και η βάση δεν έχει βήμα που η εφαρμογή δεν στέλνει', stepsInSql.size === steps.length)
 ok('κάθε πηγή της εφαρμογής υπάρχει στη βάση', SIGNUP_SOURCES.every(s => sourcesInSql.has(s)))
@@ -116,6 +123,15 @@ const fn = sql.slice(sql.lastIndexOf('create or replace function public.count_si
 ok('η συνάρτηση ελέγχει κάθε βήμα', steps.every(s => fn.includes(`'${s}'`)))
 ok('η συνάρτηση ελέγχει κάθε πηγή', SIGNUP_SOURCES.every(s => fn.includes(`'${s}'`)))
 ok('και κλειδώνει το search_path', /set search_path = public, pg_temp/.test(fn))
+// ΙΣΟΤΗΤΑ, ΟΧΙ ΜΟΝΟ ΚΑΛΥΨΗ (21/12/2026). Η `create or replace` ξαναγράφει όλη
+// τη συνάρτηση· όταν δύο κλαδιά την αλλάζουν, όποια μετανάστευση τρέξει δεύτερη
+// σβήνει σιωπηλά ό,τι δεν ξαναγράψει. Η τελευταία πρέπει να έχει ΑΚΡΙΒΩΣ τα βήματα
+// και τις πηγές της εφαρμογής: ούτε λιγότερα (χάνονται μετρητές) ούτε περισσότερα.
+const fnSteps = quoted(/p_step not in \(([^)]*)\)/.exec(fn)?.[1] ?? '')
+const fnSources = quoted(/p_source not in \(([^)]*)\)/.exec(fn)?.[1] ?? '')
+const same = (a: Set<string>, b: readonly string[]) => a.size === b.length && b.every(x => a.has(x))
+ok('η τελευταία συνάρτηση έχει ακριβώς τα βήματα της εφαρμογής', same(fnSteps, steps))
+ok('η τελευταία συνάρτηση έχει ακριβώς τις πηγές της εφαρμογής', same(fnSources, SIGNUP_SOURCES))
 
 // ── ΤΟ ΣΗΜΕΙΟ ΕΙΣΟΔΟΥ (?from=) ─────────────────────────────────────────────
 ok('γνωστή είσοδος από το ?from=', signupEntry('?from=guide') === 'guide' && signupEntry('?plan=solo&from=pricing') === 'pricing')

@@ -24,7 +24,7 @@ import Link from 'next/link';
 import { T } from '@/components/tokens';
 import { grDateOf, fmtFor } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
-import { propertyYield } from '@/lib/tools/apodosi';
+import { propertyYield, yieldInput } from '@/lib/tools/apodosi';
 import { rentalBracketsForYear, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '@/lib/billing/greekTax';
 import { rateScale } from '@/app/odigos/taxText';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
@@ -35,11 +35,8 @@ import { ToolNumField, ToolFields, ToolHero, ToolLedger, ToolStats, TOOL_LABEL, 
 import LiveResult from '@/components/LiveResult';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
-/** Τα πεδία όπως ταξιδεύουν στη διεύθυνση, με τις προεπιλογές τους. */
-const SPEC = {
-  axia: '200000', enoikio: '700', mines: '12',
-  enfia: '0', dapanes: '0', alla: '0',
-} as const;
+import { SPEC } from './spec';
+
 const PATH = '/kathari-apodosi';
 // Η έναρξη της τραπεζικής είσπραξης, από τις σταθερές που υπολογίζουν.
 const BANK_FROM = grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT);
@@ -92,21 +89,11 @@ export function ApodosiCalculator({ year, today, cta }: {
   // που είναι πράγματι προσωπικό δεδομένο.
   const [name, setName] = useState('');
 
-  const r = useMemo(() => propertyYield({
-    value: amount(v.axia),
-    monthlyRent: amount(v.enoikio),
-    monthsRented: amount(v.mines),
-    enfia: amount(v.enfia),
-    expenses: amount(v.dapanes),
-    otherRentalIncome: amount(v.alla),
-    year,
-    // Η ΤΡΑΠΕΖΙΚΗ ΕΙΣΠΡΑΞΗ ΔΕΝ ΕΙΝΑΙ ΕΡΩΤΗΣΗ ΕΔΩ. Από 1.7.2027 τα μισθώματα
-    // κατοικίας θα εξοφλούνται με τραπεζικό ή ηλεκτρονικό μέσο (ν. 5222/2025).
-    // Ενας διακόπτης «μήπως εισπράττεις μετρητά;» θα ρωτούσε τον χρήστη αν θα
-    // παρανομήσει, για να του δείξει χειρότερο νούμερο. Η υπόθεση γράφεται στην
-    // επιφύλαξη, όπου ανήκει· και για 2025-2026 δεν αλλάζει τον φόρο.
-    viaBank: true,
-  }), [v.axia, v.enoikio, v.mines, v.enfia, v.dapanes, v.alla, year]);
+  // Η ανάγνωση των πεδίων ζει στο lib/tools/apodosi.ts, κοινή με τον διακομιστή MCP.
+  // Η τραπεζική είσπραξη δεν είναι ερώτηση εδώ: από 1.7.2027 τα μισθώματα
+  // κατοικίας εξοφλούνται με τραπεζικό ή ηλεκτρονικό μέσο (ν. 5222/2025)· η
+  // υπόθεση γράφεται στην επιφύλαξη, όπου ανήκει.
+  const r = useMemo(() => propertyYield(yieldInput(v, year)), [v, year]);
 
   const hasValue = amount(v.axia) > 0;
   const noCosts = r.enfia === 0 && r.expenses === 0;

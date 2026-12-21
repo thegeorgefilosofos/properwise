@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { athensToday } from '@/lib/core/time';
 import { ASSISTANT_DISCLAIMER } from '@/lib/legal/assistantDisclaimer';
-import { enfiaEstimate, rentTaxEstimate, shortTermEstimate } from './tools';
+import { enfiaEstimate, rentTaxEstimate, shortTermEstimate, mortgageEstimate, electricityTariffCompare } from './tools';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
@@ -78,10 +78,18 @@ async function main() {
   // ── tools/list ─────────────────────────────────────────────────────────
   const list = await rpc('tools/list', {});
   const tools = list.body?.result?.tools ?? [];
-  ok(`tools/list: τα πέντε εργαλεία (${tools.map(t => t.name).join(', ')})`,
-    ['enfia_estimate', 'rental_tax_estimate', 'short_term_rental_estimate', 'tax_deadlines', 'find_guide'].every(n => tools.some(t => t.name === n)) && tools.length === 5);
-  ok('tools/list: όνομα έως 64 χαρακτήρες, μόνο [a-z_]', tools.every(t => t.name.length <= 64 && /^[a-z_]+$/.test(t.name)));
-  ok('tools/list: τίτλος και περιγραφή σε κάθε εργαλείο', tools.every(t => !!t.title && !!t.description && t.description.length <= 300));
+  const NAMES = ['enfia_estimate', 'rental_tax_estimate', 'short_term_rental_estimate', 'rental_yield_estimate', 'mortgage_estimate',
+    'renovation_tax_credit', 'electricity_tariff_compare', 'spiti_mou_3_status', 'tax_deadlines', 'find_guide'];
+  ok(`tools/list: τα δέκα εργαλεία (${tools.map(t => t.name).join(', ')})`, NAMES.every(n => tools.some(t => t.name === n)) && tools.length === NAMES.length);
+  ok('tools/list: όνομα έως 64 χαρακτήρες, μόνο [a-z0-9_]', tools.every(t => t.name.length <= 64 && /^[a-z0-9_]+$/.test(t.name)));
+  ok('tools/list: τίτλος και περιγραφή σε κάθε εργαλείο', tools.every(t => !!t.title && !!t.description && t.description.length <= 400));
+  // Δύο παραδείγματα ερώτησης σε κάθε περιγραφή, ένα ελληνικό και ένα αγγλικό: έτσι το μοντέλο διαλέγει σωστά εργαλείο.
+  ok('tools/list: παράδειγμα ελληνικής και αγγλικής ερώτησης', tools.every(t => /E\.g\. «[^»]+» or "[^"]+"/.test(t.description ?? '')));
+  // Κάθε αριθμός με όρια και κάθε κείμενο με μέγιστο μήκος (και καμία μορφή url/ip/email: δες engine).
+  const props = tools.flatMap(t => Object.values(t.inputSchema.properties ?? {})) as { type?: string; maximum?: number; maxLength?: number; enum?: unknown[]; format?: string; items?: { maximum?: number } }[];
+  ok('tools/list: όρια σε κάθε αριθμό και κείμενο', props.every(p => (p.type === 'number' || p.type === 'integer') ? p.maximum !== undefined
+    : p.type === 'string' ? (p.enum !== undefined || p.maxLength !== undefined) : p.type === 'array' ? p.items?.maximum !== undefined : true));
+  ok('tools/list: καμία μορφή url, ip ή email', props.every(p => !p.format));
   ok('tools/list: μόνο ανάγνωση', tools.every(t => t.annotations?.readOnlyHint === true && t.annotations?.destructiveHint === false));
   // Οι κατάλογοι κόβουν περιγραφές που δίνουν εντολές στο μοντέλο.
   const words = JSON.stringify(tools).toLowerCase();
@@ -106,6 +114,14 @@ async function main() {
   const strOut = str.body?.result?.structuredContent as { short_term?: { net_eur?: number }; url?: string } | undefined;
   ok('tools/call βραχυχρόνια: ίδια καθαρά με το lib', strOut?.short_term?.net_eur === shortTermEstimate({ nightly_price: 80, occupancy_pct: 60, sqm: 75, monthly_rent: 700, cleaning_per_night: 12 }, today).short_term.net_eur
     && String(strOut?.url).includes('from=assistant'));
+
+  const loanArgs = { loan_amount: 150000, years: 25, rate_type: 'fixed', rate_pct: 3.4, monthly_income: 2000 } as const;
+  const loan = (await rpc('tools/call', { name: 'mortgage_estimate', arguments: loanArgs })).body?.result?.structuredContent;
+  ok('tools/call δάνειο: ίδια δόση με το lib', loan?.monthly_payment_eur === (mortgageEstimate(loanArgs) as { monthly_payment_eur: number }).monthly_payment_eur);
+  const power = (await rpc('tools/call', { name: 'electricity_tariff_compare', arguments: { kwh: 300 } })).body?.result?.structuredContent;
+  ok('tools/call ρεύμα: ίδιο φθηνότερο με το lib', JSON.stringify(power?.cheapest) === JSON.stringify(electricityTariffCompare({ kwh: 300 }, today).cheapest));
+  const spiti = (await rpc('tools/call', { name: 'spiti_mou_3_status', arguments: {} })).body?.result?.structuredContent;
+  ok('tools/call Σπίτι μου ΙΙΙ: κατάσταση και γραμμή «όχι συμβουλή»', !!spiti?.status && spiti?.disclaimer === ASSISTANT_DISCLAIMER);
 
   const rent = await rpc('tools/call', { name: 'rental_tax_estimate', arguments: { monthly_rent: 900, months: 12 } });
   ok('tools/call ενοίκια: ίδιος φόρος με το lib', rent.body?.result?.structuredContent?.tax_eur === (rentTaxEstimate({ monthly_rent: 900, months: 12 }, today) as { tax_eur: number }).tax_eur);

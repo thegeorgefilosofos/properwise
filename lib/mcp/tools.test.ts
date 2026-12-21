@@ -23,7 +23,21 @@ import { ASSISTANT_DISCLAIMER } from '@/lib/legal/assistantDisclaimer';
 import { regulated } from '@/lib/legal/validity';
 import { SPEC as SHORT_SPEC } from '@/app/vraxyxronia-i-makroxronia/spec';
 import { compareShortVsLong, shortVsLongInput } from '@/lib/tools/shortVsLong';
-import { enfiaEstimate, rentTaxEstimate, shortTermEstimate, taxDeadlines, findGuide, deadlineMonthOk, rentYears, type EnfiaArgs, type ShortArgs } from './tools';
+import { SPEC as LOAN_SPEC } from '@/app/ypologismos-stegastikou-daneiou/spec';
+import { SPEC as POWER_SPEC } from '@/app/sygkrisi-timologion-revmatos/spec';
+import { SPEC as YIELD_SPEC } from '@/app/kathari-apodosi/spec';
+import { SPEC as RENO_SPEC } from '@/app/ypologismos-ekptosis-anakainisis/spec';
+import { mortgageInputs, mortgagePlan, borrowingCapacity, RATE_SHOCK } from '@/lib/tools/stegastiko';
+import { comparePower, powerInput } from '@/lib/tools/revma';
+import { propertyYield, yieldInput } from '@/lib/tools/apodosi';
+import { renoFromFields } from '@/lib/tools/reno';
+import { TARIFFS_VERIFIED } from '@/lib/energy/catalogue';
+import { SPITI_MOU_3_REPORTED, spitiMou3Line, spitiMou3ReportedLines, SPITI_MOU_3_INTEREST } from '@/lib/loans/recommend';
+import {
+  enfiaEstimate, rentTaxEstimate, shortTermEstimate, taxDeadlines, findGuide, deadlineMonthOk, rentYears,
+  spitiMou3Status, electricityTariffCompare, mortgageEstimate, renovationTaxCredit, rentalYieldEstimate,
+  type EnfiaArgs, type ShortArgs, type MortgageArgs, type PowerArgs, type YieldArgs, type RenoArgs,
+} from './tools';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
@@ -153,7 +167,104 @@ ok('οδηγοί: τίποτα για άσχετο ερώτημα', findGuide('q
 ok('οδηγοί: περίληψη μίας γραμμής', enfiaGuides.guides.every(g => g.summary.length <= 201 && !g.summary.includes('\n')));
 ok('οδηγοί: «όχι συμβουλή»', enfiaGuides.disclaimer === ASSISTANT_DISCLAIMER);
 
-// ── 5. Η ΓΡΑΜΜΗ ΚΑΙ Ο,ΤΙ ΔΕΝ ΛΕΓΕΤΑΙ ─────────────────────────────────────
+// ── 6. ΣΠΙΤΙ ΜΟΥ ΙΙΙ ─────────────────────────────────────────────────────
+{
+  const out = spitiMou3Status(TODAY);
+  const r = SPITI_MOU_3_REPORTED;
+  ok('Σπίτι μου ΙΙΙ: η πρόταση κατάστασης της σελίδας', out.status === spitiMou3Line());
+  ok('Σπίτι μου ΙΙΙ: τα ανακοινωμένα όρια από τη σταθερά, ως ανακοίνωση', out.announced.max_loan_eur === r.maxAmount
+    && out.announced.max_property_value_eur === r.maxPropertyValue && out.announced.income_limit_couple_eur === r.incomeMarriedBase
+    && out.announced.income_per_child_eur === r.incomePerChild && out.announced.source_url === r.source.url && /όχι ακόμη ΦΕΚ/.test(out.announced.caveat));
+  ok('Σπίτι μου ΙΙΙ: οι γραμμές του οδηγού', JSON.stringify(out.announced.lines) === JSON.stringify(spitiMou3ReportedLines()));
+  ok('Σπίτι μου ΙΙΙ: οι τράπεζες της εκδήλωσης ενδιαφέροντος', out.banks.length === SPITI_MOU_3_INTEREST.banks.length && out.banks.every(b => b.url.startsWith('https://')));
+  ok('Σπίτι μου ΙΙΙ: πηγή, ημερομηνία και λήξη από το μητρώο ισχύος', out.as_of === regulated('spiti-mou-3').checkedAt
+    && out.source.url === regulated('spiti-mou-3').source && out.valid_to === regulated('spiti-mou-3').validTo);
+  ok('Σπίτι μου ΙΙΙ: σύνδεσμος στον οδηγό με from=assistant', fromAssistant(out.url) && new URL(out.url).pathname === '/odigos/spiti-mou-3-ti-allazei');
+  ok('Σπίτι μου ΙΙΙ: «όχι συμβουλή»', out.disclaimer === ASSISTANT_DISCLAIMER);
+}
+
+// ── 7. ΡΕΥΜΑ ─────────────────────────────────────────────────────────────
+const POWER_CASES: PowerArgs[] = [
+  { kwh: 300 },                                                       // οι προεπιλογές της σελίδας
+  { kwh: 4200, period: 'year', night_pct: 30, e_bill: false, kind: 'blue' },
+  { kwh: 180.5, kind: 'green' },
+  { kwh: 650, kind: 'fixed_monthly' },
+];
+for (const a of POWER_CASES) {
+  const out = electricityTariffCompare(a, TODAY);
+  const tag = JSON.stringify(a);
+  const v = readTool(POWER_SPEC, params(out.url));
+  const page = comparePower(powerInput(v), new Date(`${TODAY}T12:00:00`));
+  ok(`ρεύμα ${tag}: ίδια κατάταξη με τη σελίδα`, out.ranked === page.recommend && out.tariffs.length === Math.min(5, page.rows.length)
+    && out.tariffs.every((t, i) => t.tariff === page.rows[i].t.name && t.provider === page.rows[i].t.providerLabel
+      && t.monthly_eur === page.rows[i].monthly && t.rank === page.rows[i].rank));
+  ok(`ρεύμα ${tag}: το φθηνότερο της σελίδας`, (out.cheapest?.tariff ?? null) === (page.cheapest?.t.name ?? null));
+  ok(`ρεύμα ${tag}: κατανάλωση μήνα`, out.kwh_monthly === roundHalfUp(page.kwhMonthly, 2));
+  ok(`ρεύμα ${tag}: τιμές με ημερομηνία ελέγχου`, out.as_of === TARIFFS_VERIFIED && !!out.source.url && out.legal_basis.includes('ΡΑΑΕΥ'));
+  ok(`ρεύμα ${tag}: σύνδεσμος με from=assistant`, fromAssistant(out.url) && new URL(out.url).pathname === '/sygkrisi-timologion-revmatos' && out.disclaimer === ASSISTANT_DISCLAIMER);
+}
+
+// ── 8. ΣΤΕΓΑΣΤΙΚΟ ────────────────────────────────────────────────────────
+const LOAN_CASES: MortgageArgs[] = [
+  { loan_amount: 150000, years: 25, rate_type: 'fixed', rate_pct: 3.4, monthly_income: 2000 },
+  { loan_amount: 220000, years: 30, rate_type: 'floating', euribor_pct: 2.1, spread_pct: 1.9, monthly_income: 3100, existing_monthly_debt: 250, first_home: false },
+  { loan_amount: 90000.5, years: 45, rate_type: 'fixed', rate_pct: 4.25 },         // διάρκεια πάνω από το ταβάνι
+];
+for (const a of LOAN_CASES) {
+  const out = mortgageEstimate(a);
+  const tag = JSON.stringify(a);
+  if (!('monthly_payment_eur' in out)) { ok(`δάνειο ${tag}: αποτέλεσμα`, false); continue; }
+  const i = mortgageInputs(readTool(LOAN_SPEC, params(out.url)));
+  const plan = mortgagePlan(i.loan, i.rate as number, i.years);
+  ok(`δάνειο ${tag}: ίδια δόση με τη σελίδα (${out.monthly_payment_eur})`, out.monthly_payment_eur === roundHalfUp(plan.monthly, 2) && out.years === i.years);
+  ok(`δάνειο ${tag}: ίδιοι τόκοι`, out.total_interest_eur === roundHalfUp(plan.totalInterest, 2));
+  if (a.rate_type === 'floating') ok(`δάνειο ${tag}: +1 μονάδα όπως η σελίδα`, out.if_rate_up_1pt_monthly_eur === roundHalfUp(mortgagePlan(i.loan, (i.rate as number) + RATE_SHOCK, i.years).monthly, 2));
+  if (a.monthly_income !== undefined) {
+    const cap = borrowingCapacity({ incomeMonthly: i.income, firstTimeBuyer: i.firstTime, existingMonthlyDebt: i.debts, desiredAmount: i.loan, ratePct: i.rate as number, years: i.years });
+    ok(`δάνειο ${tag}: ίδια δανειοληπτική ικανότητα`, out.affordability?.max_loan_eur === roundHalfUp(cap.maxLoan, 2) && out.affordability?.max_monthly_eur === roundHalfUp(cap.maxMonthly, 2));
+  } else ok(`δάνειο ${tag}: χωρίς εισόδημα, καμία ικανότητα`, out.affordability === undefined);
+  ok(`δάνειο ${tag}: σύνδεσμος, βάση, «όχι συμβουλή»`, fromAssistant(out.url) && new URL(out.url).pathname === '/ypologismos-stegastikou-daneiou'
+    && out.legal_basis.includes('Τράπεζα της Ελλάδος') && out.disclaimer === ASSISTANT_DISCLAIMER);
+}
+ok('δάνειο: σταθερό χωρίς επιτόκιο = σφάλμα, όχι μαντεψιά', 'error' in mortgageEstimate({ loan_amount: 100000, years: 20, rate_type: 'fixed' }));
+ok('δάνειο: κυμαινόμενο χωρίς περιθώριο = σφάλμα', 'error' in mortgageEstimate({ loan_amount: 100000, years: 20, rate_type: 'floating', euribor_pct: 2 }));
+
+// ── 9. ΑΝΑΚΑΙΝΙΣΗ ────────────────────────────────────────────────────────
+const RENO_CASES: RenoArgs[] = [
+  { services_eur: 9000, materials_eur: 5000 },                       // οι προεπιλογές της σελίδας
+  { services_eur: 30000, materials_eur: 20000 },                     // πάνω από το ταβάνι
+  { services_eur: 12000, materials_eur: 3000, yearly_income_tax_eur: [800, 1200, 0, 3000] },
+];
+for (const a of RENO_CASES) {
+  const out = renovationTaxCredit(a);
+  const tag = JSON.stringify(a);
+  const page = renoFromFields(readTool(RENO_SPEC, params(out.url)));
+  ok(`ανακαίνιση ${tag}: ίδια μείωση με τη σελίδα (${out.total_reduction_eur})`, out.total_reduction_eur === page.r.total && out.per_year_eur === page.r.perYear
+    && out.materials_counted_eur === page.r.materialsCounted);
+  ok(`ανακαίνιση ${tag}: ίδια ανά έτος`, a.yearly_income_tax_eur ? out.applied_eur === page.r.applied && JSON.stringify(out.by_year_eur) === JSON.stringify(page.r.byYear) : out.applied_eur === undefined);
+  ok(`ανακαίνιση ${tag}: πηγή και ημερομηνία από το μητρώο ισχύος`, out.as_of === regulated('renovation-39b').checkedAt && out.source.url === regulated('renovation-39b').source && out.legal_basis.includes('39Β'));
+  ok(`ανακαίνιση ${tag}: σύνδεσμος με from=assistant`, fromAssistant(out.url) && new URL(out.url).pathname === '/ypologismos-ekptosis-anakainisis' && out.disclaimer === ASSISTANT_DISCLAIMER);
+}
+
+// ── 10. ΚΑΘΑΡΗ ΑΠΟΔΟΣΗ ───────────────────────────────────────────────────
+const YIELD_CASES: YieldArgs[] = [
+  { property_value: 200000, monthly_rent: 700 },                     // οι προεπιλογές της σελίδας
+  { property_value: 135000, monthly_rent: 620, months: 11, enfia_eur: 210, expenses_eur: 900, other_rental_income_eur: 9000 },
+  { property_value: 480000, monthly_rent: 1850.5, expenses_eur: 2400 },
+];
+for (const a of YIELD_CASES) {
+  const out = rentalYieldEstimate(a, TODAY);
+  const tag = JSON.stringify(a);
+  const year = Number(TODAY.slice(0, 4));
+  const page = propertyYield(yieldInput(readTool(YIELD_SPEC, params(out.url)), year));
+  ok(`απόδοση ${tag}: ίδια καθαρά με τη σελίδα (${out.net_eur})`, out.net_eur === roundHalfUp(page.net, 2) && out.tax_eur === roundHalfUp(page.tax, 2));
+  ok(`απόδοση ${tag}: ίδια απόδοση`, out.net_yield_pct === (page.netYield === null ? null : roundHalfUp(page.netYield * 100, 2))
+    && out.gross_yield_pct === (page.grossYield === null ? null : roundHalfUp(page.grossYield * 100, 2)));
+  ok(`απόδοση ${tag}: πηγή και ημερομηνία`, out.as_of === asOfOf(['rental-brackets', 'presumptive-deduction', 'enfia-coefficients']) && out.tax_year === year);
+  ok(`απόδοση ${tag}: σύνδεσμος με from=assistant`, fromAssistant(out.url) && new URL(out.url).pathname === '/kathari-apodosi' && out.disclaimer === ASSISTANT_DISCLAIMER);
+}
+
+// ── 11. Η ΓΡΑΜΜΗ ΚΑΙ Ο,ΤΙ ΔΕΝ ΛΕΓΕΤΑΙ ─────────────────────────────────────
 ok('η γραμμή λέει «όχι φορολογική συμβουλή» και «λογιστή»', /όχι φορολογική συμβουλή/.test(ASSISTANT_DISCLAIMER) && /λογιστή/.test(ASSISTANT_DISCLAIMER) && /not tax advice/.test(ASSISTANT_DISCLAIMER));
 ok('η γραμμή χωρίς κόμμα πριν από «και»', !/,\s*(και|κι)(?!\p{L})/u.test(ASSISTANT_DISCLAIMER));
 

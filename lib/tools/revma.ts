@@ -29,6 +29,7 @@ import {
 } from '@/lib/energy/catalogue'
 import { freshness, canRecommend, type Freshness } from '@/lib/energy/freshness'
 import { cents } from '@/lib/core/money'
+import { parseAmount } from '@/lib/core/greek'
 import { asOfDate } from '@/lib/facts/prices'
 
 /** Ενα τιμολόγιο του καταλόγου μαζί με τον πάροχό του. */
@@ -192,5 +193,24 @@ export function comparePower(input: PowerInput, today: Date): PowerResult {
     kwhMonthly, fresh, recommend, rankUntil: rankUntil(),
     rows: [...inLine, ...aside],
     cheapest: inLine[0] ?? null,
+  }
+}
+
+/** Τα πεδία της σύγκρισης όπως ταξιδεύουν στη διεύθυνση (app/sygkrisi-timologion-revmatos/spec.ts). */
+export type PowerFields = Record<'kwh' | 'periodos' | 'nychta' | 'ebill' | 'xroma', string>
+
+/**
+ * ΜΙΑ ΑΝΑΓΝΩΣΗ ΤΩΝ ΠΕΔΙΩΝ, ΚΟΙΝΗ ΜΕ ΤΟΝ ΔΙΑΚΟΜΙΣΤΗ MCP. Ζούσε στο
+ * PowerCompare.tsx· το lib/mcp/tools.ts τη χρειάζεται για να δίνει ο βοηθός AI
+ * την ίδια σειρά τιμολογίων με τη σελίδα για τα ίδια πεδία.
+ */
+export function powerInput(v: PowerFields): PowerInput {
+  const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0)
+  return {
+    kwh: amount(v.kwh),
+    period: v.periodos === 'xronos' ? 'year' : 'month',
+    nightPct: amount(v.nychta),
+    ebill: v.ebill !== 'oxi',
+    colour: (POWER_COLOURS.some(c => c.value === v.xroma) ? v.xroma : 'ola') as PowerColour,
   }
 }

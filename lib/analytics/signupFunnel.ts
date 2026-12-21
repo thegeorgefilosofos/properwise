@@ -43,6 +43,13 @@ export const SIGNUP_STEPS = {
   sent: 'sent',
   /** Η βάση απέρριψε την εγγραφή. */
   error: 'error',
+  // Ο σύνδεσμος του email (app/auth/callback): μετράται στον διακομιστή.
+  /** Ο σύνδεσμος άνοιξε στο ίδιο πρόγραμμα της εγγραφής: συνεδρία έτοιμη. */
+  confirmed: 'confirmed',
+  /** Ο σύνδεσμος άνοιξε σε άλλο πρόγραμμα: επιβεβαιωμένο email, χωρίς συνεδρία. */
+  elsewhere: 'elsewhere',
+  /** «Επιβεβαίωσα το email» στην καρτέλα της εγγραφής και η σύνδεση πέρασε. */
+  continued: 'continued',
 } as const;
 export type SignupStep = typeof SIGNUP_STEPS[keyof typeof SIGNUP_STEPS];
 

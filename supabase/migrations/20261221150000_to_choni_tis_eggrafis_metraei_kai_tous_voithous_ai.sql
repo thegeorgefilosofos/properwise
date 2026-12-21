@@ -19,9 +19,22 @@
 -- η συνάρτηση το απορρίπτει σιωπηλά (όπως κάθε άγνωστη πηγή): χάνεται ένας
 -- μετρητής, τίποτα δεν σπάει.
 --
+-- ΜΕΤΑ ΤΗΝ 20261221130000 (#837), ΜΕ ΟΛΑ ΤΑ ΒΗΜΑΤΑ ΤΗΣ. Η `create or replace`
+-- ξαναγράφει ΟΛΗ τη συνάρτηση: όποια τρέξει δεύτερη ορίζει τι μετρά. Η #837
+-- πρόσθεσε τα βήματα «confirmed», «elsewhere» και «continued»· αυτή τα κρατά
+-- όλα και προσθέτει την πηγή «ai». Το ίδιο και ο έλεγχος `step` του πίνακα,
+-- που ξαναγράφεται εδώ με την ίδια ένωση. Το
+-- lib/analytics/signupFunnel.test.ts κοκκινίζει όταν οι κατάλογοι της
+-- τελευταίας μετανάστευσης διαφέρουν από τους καταλόγους της εφαρμογής.
+--
 -- ΙΔΙΟΔΥΝΑΜΗ. `drop constraint if exists` πριν από την προσθήκη και
 -- `create or replace` για τη συνάρτηση.
 -- ═══════════════════════════════════════════════════════════════════════════
+
+alter table public.signup_funnel drop constraint if exists signup_funnel_step_check;
+alter table public.signup_funnel add constraint signup_funnel_step_check check (step in (
+            'view', 'google', 'app_note', 'chrome', 'invalid', 'submit', 'sent', 'error',
+            'confirmed', 'elsewhere', 'continued'));
 
 alter table public.signup_funnel drop constraint if exists signup_funnel_source_check;
 alter table public.signup_funnel add constraint signup_funnel_source_check check (source in (
@@ -39,7 +52,8 @@ declare
   v_minute timestamptz := date_trunc('minute', now());
   v_n integer;
 begin
-  if p_step not in ('view', 'google', 'app_note', 'chrome', 'invalid', 'submit', 'sent', 'error')
+  if p_step not in ('view', 'google', 'app_note', 'chrome', 'invalid', 'submit', 'sent', 'error',
+                    'confirmed', 'elsewhere', 'continued')
      or p_source not in ('instagram', 'facebook', 'linkedin', 'tiktok', 'youtube', 'x', 'google', 'search',
                          'ai', 'internal', 'direct', 'other')
      or p_entry is null

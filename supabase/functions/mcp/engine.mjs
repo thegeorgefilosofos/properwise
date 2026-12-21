@@ -18415,10 +18415,3063 @@ function cashReceiptTaxCost(gross, year, brackets) {
   return cash - bank;
 }
 
+// lib/energy/tariff.ts
+var ETMEAR = 0.017;
+var ELECTRICITY_VAT_PCT = 6;
+var FLAT_TOLERANCE = 1.05;
+var exceedsFlatAllowance = (t, kwhMonthly) => !!t.flat_annual_kwh && kwhMonthly * 12 > t.flat_annual_kwh * FLAT_TOLERANCE;
+var overageMonthly = (t, kwhMonthly) => {
+  if (!t.flat_overage_rate || !exceedsFlatAllowance(t, kwhMonthly)) return 0;
+  const projectedAnnual = kwhMonthly * 12;
+  const allowance = (t.flat_annual_kwh ?? 0) * FLAT_TOLERANCE;
+  return (projectedAnnual - allowance) * t.flat_overage_rate / 12;
+};
+function energyCharge(t, u) {
+  const kwh = Math.max(0, u.kwhMonthly);
+  if (kwh === 0) return 0;
+  const nightPct = Math.min(100, Math.max(0, u.nightPct));
+  const nightKwh = t.kwh_night ? kwh * (nightPct / 100) : 0;
+  const dayKwh = kwh - nightKwh;
+  const night = nightKwh * (t.kwh_night ?? t.kwh_day ?? 0);
+  const day = t.kwh_day ?? 0;
+  if (t.kwh_tier2 && t.tier2_threshold) {
+    if (t.tier2_scope === "all") return dayKwh * (dayKwh > t.tier2_threshold ? t.kwh_tier2 : day) + night;
+    const tier1 = Math.min(dayKwh, t.tier2_threshold);
+    const tier2 = Math.max(0, dayKwh - t.tier2_threshold);
+    return tier1 * day + tier2 * t.kwh_tier2 + night;
+  }
+  return dayKwh * day + night;
+}
+function monthlyCost(t, u) {
+  const vatRate = (t.vat ?? ELECTRICITY_VAT_PCT) / 100;
+  const zero = { supply: 0, regulated: 0, vat: 0, total: 0, overage: 0, manual: false };
+  if (t.type === "dynamic") {
+    const m = u.manualMonthly ?? 0;
+    return { ...zero, supply: m, total: m, manual: true };
+  }
+  if (t.priceStatus === "retro") {
+    const m = u.manualMonthly ?? 0;
+    return { ...zero, supply: m, total: m, manual: true };
+  }
+  if (t.kwh_day == null && t.type !== "fixed_monthly") {
+    const m = u.manualMonthly ?? 0;
+    return { ...zero, supply: m, total: m, manual: true };
+  }
+  if (t.type === "fixed_monthly") {
+    const over = overageMonthly(t, u.kwhMonthly);
+    const supply2 = (t.flat_monthly || 0) + over;
+    const vat2 = supply2 * vatRate;
+    return { supply: cents(supply2), regulated: 0, vat: cents(vat2), total: cents(supply2 + vat2), overage: cents(over), manual: false };
+  }
+  const base = u.ebill && t.fixed_ebill != null ? t.fixed_ebill : t.fixed;
+  const fixed = t.fixed_tier2 != null && t.fixed_tier2_threshold != null && u.kwhMonthly > t.fixed_tier2_threshold ? t.fixed_tier2 : base;
+  const supply = fixed + energyCharge(t, u);
+  const regulated2 = Math.max(0, u.kwhMonthly) * ETMEAR;
+  const vat = (supply + regulated2) * vatRate;
+  return {
+    supply: cents(supply),
+    regulated: cents(regulated2),
+    vat: cents(vat),
+    total: cents(supply + regulated2 + vat),
+    overage: 0,
+    manual: false
+  };
+}
+function compareTariffs(tariffs, u, currentId, currentCost) {
+  const rows = tariffs.filter((t) => t.type !== "dynamic").map((t) => {
+    const cost = monthlyCost(t, u);
+    const isCurrent = t.id === currentId;
+    const priced2 = !(cost.manual && cost.total <= 0);
+    return { tariff: t, cost, isCurrent, thisMonth: t.current !== false, diff: isCurrent ? 0 : cents(cost.total - currentCost), priced: priced2 };
+  });
+  const byCost = (a, b) => a.cost.total - b.cost.total;
+  const priced = rows.filter((r) => r.priced && r.thisMonth).sort(byCost);
+  const older = rows.filter((r) => r.priced && !r.thisMonth).sort(byCost);
+  const unpriced = rows.filter((r) => !r.priced).sort((a, b) => a.tariff.name.localeCompare(b.tariff.name, "el"));
+  return [...priced, ...older, ...unpriced];
+}
+function estimateUsage(history, billsKwh, manual) {
+  const clean2 = (arr) => (arr ?? []).map((v) => typeof v === "number" ? v : parseFloat(String(v ?? ""))).filter((n) => Number.isFinite(n) && n > 0);
+  const h = clean2(history);
+  if (h.length > 0) {
+    return {
+      kwhMonthly: Math.round(h.reduce((s, n) => s + n, 0) / h.length),
+      source: "history",
+      months: h.length,
+      reliable: h.length >= 3
+    };
+  }
+  const b = clean2(billsKwh);
+  if (b.length > 0) {
+    return {
+      kwhMonthly: Math.round(b.reduce((s, n) => s + n, 0) / b.length),
+      source: "bills",
+      months: b.length,
+      reliable: b.length >= 3
+    };
+  }
+  const m = typeof manual === "number" ? manual : parseFloat(String(manual ?? ""));
+  if (Number.isFinite(m) && m > 0) {
+    return { kwhMonthly: Math.round(m), source: "manual", months: 0, reliable: true };
+  }
+  return { kwhMonthly: 0, source: "unknown", months: 0, reliable: false };
+}
+
+// lib/accounting/renovation39b.ts
+var RENO_39B_CAP = 16e3;
+var RENO_39B_YEARS = 5;
+var RENO_39B_PER_YEAR = RENO_39B_CAP / RENO_39B_YEARS;
+var RENO_39B_MATERIALS_SHARE = 1 / 3;
+var RENO_39B_FROM = "01/01/2024";
+var RENO_39B_TO = "31/12/2027";
+var RENO_39B_LAW = "άρθρο 39Β ΚΦΕ (ν. 4172/2013), όπως αντικαταστάθηκε με τον ν. 5073/2023";
+var RENO_39B_KYA = "ΚΥΑ Α.1153/2025 (ΦΕΚ Β΄ 5933/05.11.2025)";
+var RENO_39B_EXTENSION = "άρθρο 18 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026)";
+var RENO_39B_KYA_TO = "31/12/2026";
+var RENO_39B_KYA_NOTE = `Την παράταση έως ${RENO_39B_TO} τη δίνει το ${RENO_39B_EXTENSION}. Η εφαρμοστική ${RENO_39B_KYA} γράφει ακόμη ${RENO_39B_KYA_TO}, ώσπου να τροποποιηθεί.`;
+var pos = (n) => Math.max(0, Number.isFinite(n) ? n : 0);
+function renovationCredit(i) {
+  const services = pos(i.services);
+  const materialsCounted = cents(Math.min(pos(i.materials), services * RENO_39B_MATERIALS_SHARE));
+  const eligible = cents(services + materialsCounted);
+  const total = Math.min(eligible, RENO_39B_CAP);
+  const perYear = cents(total / RENO_39B_YEARS);
+  const shares = Array.from({ length: RENO_39B_YEARS }, (_, k) => k < RENO_39B_YEARS - 1 ? perYear : cents(total - perYear * (RENO_39B_YEARS - 1)));
+  if (!i.yearTaxes) return { materialsCounted, eligible, total, perYear, shares };
+  const byYear = i.yearTaxes.slice(0, RENO_39B_YEARS).map((t, k) => renovationYearReduction(shares[k], t));
+  return { materialsCounted, eligible, total, perYear, shares, byYear, applied: cents(byYear.reduce((a, b) => a + b, 0)) };
+}
+function renovationYearReduction(perYear, yearTax) {
+  return cents(Math.min(pos(perYear), pos(yearTax)));
+}
+
 // lib/tools/legalBasis.ts
 var ENFIA_LEGAL_BASIS = "ΕΝΦΙΑ: άρθρο 4 ν. 4223/2013, όπως τροποποιήθηκε με τον ν. 4916/2022 και κωδικοποιήθηκε στον ν. 5219/2025 · αντικειμενικές αξίες ΑΑΔΕ";
 var RENT_LEGAL_BASIS = `Κλίμακα ενοικίων: άρθρο 40 ΚΦΕ (ν. 4172/2013), νέα κλιμάκια από ${grDateOf(FIRST_YEAR_NEW_BRACKETS, 1)} με τον ν. 5246/2025 · τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: άρθρο 39 §3 ΚΦΕ · είσπραξη μέσω τράπεζας: ν. 5222/2025 άρθρο 210 (κύρωση από ${grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)})`;
 var SHORT_LEGAL_BASIS = "Τέλος ανθεκτικότητας στην κλιματική κρίση: ν. 5162/2024 · φορολογία ενοικίων: άρθρα 39-40 ΚΦΕ, κλίμακα ν. 5246/2025 · μητρώο βραχυχρόνιας διαμονής (ΑΜΑ): ΑΑΔΕ";
+var YIELD_LEGAL_BASIS = `Κλίμακα ενοικίων ${FIRST_YEAR_NEW_BRACKETS}: ν. 5246/2025 · τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: άρθρο 39 §3 ΚΦΕ · ΕΝΦΙΑ: ν. 4223/2013, όπως ισχύει και κωδικοποιήθηκε στον ν. 5219/2025`;
+var LOAN_LEGAL_BASIS = "Όριο δόσης προς εισόδημα: Τράπεζα της Ελλάδος, ΠΕΕ 227/1/08.03.2024 (ισχύς από 01/01/2025) · μέσο επιτόκιο νέων στεγαστικών και Euribor: Ευρωπαϊκή Κεντρική Τράπεζα, με στοιχεία της Τράπεζας της Ελλάδος";
+var POWER_SOURCES = `Τιμές: τιμολόγια των παρόχων, διασταυρωμένα με το εργαλείο σύγκρισης της ΡΑΑΕΥ (energycost.gr) · ΕΤΜΕΑΡ: ν. 4001/2011 · ΦΠΑ ${fpRate(ELECTRICITY_VAT_PCT)} στην ηλεκτρική ενέργεια: Κώδικας ΦΠΑ (ν. 2859/2000)`;
+var RENO_LEGAL_BASIS = `${RENO_39B_LAW} · ${RENO_39B_KYA}`;
+
+// lib/loans/progress.ts
+function parseIso(s) {
+  const t = (s || "").trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return { y, m: mo, d };
+}
+var finite2 = (n) => typeof n === "number" && Number.isFinite(n) ? n : 0;
+function monthlyPayment(amount3, annualRatePct, years) {
+  const a = finite2(amount3), y = finite2(years), rate = finite2(annualRatePct);
+  if (a <= 0 || y <= 0) return 0;
+  const n = Math.round(y * 12);
+  if (rate === 0) return a / n;
+  const r = rate / 100 / 12;
+  return a * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+}
+function loanCalendarYear(input, year) {
+  const none = { payments: 0, paid: 0, interest: 0, principal: 0 };
+  const amount3 = finite2(input.amount);
+  const totalMonths = Math.round(finite2(input.years) * 12);
+  if (amount3 <= 0 || totalMonths <= 0 || !Number.isFinite(year)) return none;
+  const a = parseIso(input.startDate);
+  const start = a ? a.y * 12 + (a.m - 1) : (year - 1) * 12 + 11;
+  const first = Math.max(1, year * 12 - start);
+  const last = Math.min(totalMonths, year * 12 + 11 - start);
+  if (last < first) return none;
+  const monthly = monthlyPayment(amount3, input.annualRatePct, input.years);
+  const r = finite2(input.annualRatePct) / 100 / 12;
+  let balance = amount3, interest = 0, principal = 0;
+  for (let k = 1; k <= last && balance > 0; k++) {
+    const i = balance * r;
+    const p = Math.min(balance, monthly - i);
+    if (k >= first) {
+      interest += i;
+      principal += p;
+    }
+    balance = Math.max(0, balance - p);
+  }
+  return { payments: last - first + 1, paid: interest + principal, interest, principal };
+}
+
+// lib/loans/programStatus.ts
+var CLOSING_SOON_DAYS = 30;
+var DAY_MS = 864e5;
+function parseProgramDate(raw) {
+  const s = (raw || "").trim();
+  if (!s) return null;
+  let iso3 = null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) iso3 = s;
+  else {
+    const m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) iso3 = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  }
+  if (!iso3) return null;
+  const d = /* @__PURE__ */ new Date(`${iso3}T00:00:00`);
+  return isNaN(d.getTime()) ? null : d;
+}
+var daysBetweenDates = (from, to) => Math.round((to.getTime() - from.getTime()) / DAY_MS);
+function programDateLabel(raw) {
+  const d = parseProgramDate(raw);
+  if (!d) return (raw || "").trim();
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+}
+function programStatus(p, today) {
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const apply = parseProgramDate(p.applicationDeadline);
+  const sign = parseProgramDate(p.deadline);
+  if (p.status === "upcoming") {
+    return {
+      state: "upcoming",
+      badge: "Επερχόμενο",
+      acceptsApplications: false,
+      daysLeft: null,
+      note: "Δεν έχει ανοίξει ακόμη. Οι όροι ανακοινώνονται πριν την έναρξη."
+    };
+  }
+  const applyBy = apply ?? sign;
+  if (!applyBy) {
+    return { state: "open-ended", badge: "Ενεργό", acceptsApplications: true, daysLeft: null, note: "" };
+  }
+  const daysToApply = daysBetweenDates(t, applyBy);
+  if (daysToApply >= 0) {
+    const closing = daysToApply <= CLOSING_SOON_DAYS;
+    return {
+      state: closing ? "closing" : "open",
+      badge: closing ? "Λήγει σύντομα" : "Ενεργό",
+      acceptsApplications: true,
+      daysLeft: daysToApply,
+      // ΤΟ ΙΔΙΟ `??` ΠΟΥ ΔΙΟΡΘΩΘΗΚΕ ΠΙΟ ΚΑΤΩ, ΑΔΙΟΡΘΩΤΟ ΕΔΩ. Ο κανονικοποιητής
+      // γράφει `''` όταν λείπει η προθεσμία αίτησης και το `??` δεν πέφτει στην
+      // επόμενη τιμή για κενή συμβολοσειρά: η πρόταση έβγαινε «Οι αιτήσεις
+      // κλείνουν , σε λιγότερο από μία μέρα», με κόμμα να κρέμεται στο κενό.
+      // Μετρημένο στο «Σπίτι μου ΙΙ» στις 31/08/2026.
+      note: closing ? (() => {
+        const on = programDateLabel(p.applicationDeadline || p.deadline);
+        const inDays = daysToApply === 0 ? "λιγότερο από μία μέρα" : daysToApply === 1 ? "μία μέρα" : `${daysToApply} μέρες`;
+        return on ? `Οι αιτήσεις κλείνουν ${on}, σε ${inDays}.` : `Οι αιτήσεις κλείνουν σε ${inDays}.`;
+      })() : ""
+    };
+  }
+  if (sign && apply && sign.getTime() > apply.getTime()) {
+    const daysToSign = daysBetweenDates(t, sign);
+    if (daysToSign >= 0) {
+      return {
+        state: "applications-closed",
+        badge: "Έκλεισαν οι αιτήσεις",
+        acceptsApplications: false,
+        daysLeft: daysToSign,
+        note: `Οι αιτήσεις έκλεισαν ${programDateLabel(p.applicationDeadline)}. Όσοι έχουν ήδη έγκριση υπογράφουν έως ${programDateLabel(p.deadline)}.`
+      };
+    }
+  }
+  const closedOn = programDateLabel(p.applicationDeadline || p.deadline);
+  return {
+    state: "closed",
+    badge: "Έκλεισε",
+    acceptsApplications: false,
+    daysLeft: daysToApply,
+    note: closedOn ? `Έκλεισε ${closedOn}. Τυχόν νέος κύκλος ανακοινώνεται από τον φορέα.` : "Έκλεισε. Τυχόν νέος κύκλος ανακοινώνεται από τον φορέα."
+  };
+}
+
+// lib/loans/recommend.ts
+var SPITI_MOU = {
+  ageMin: 25,
+  ageMax: 50,
+  maxAmount: 19e4,
+  maxPropertyValue: 25e4,
+  maxLtv: 90,
+  maxSqm: 150,
+  maxYearBuilt: 2007,
+  minYears: 3,
+  maxYears: 30,
+  // Εισοδηματικά όρια της ΚΥΑ 200108 ΕΞ 2025 (ΦΕΚ Β΄ 6214/20.11.2025), που
+  // τροποποίησε την ΚΥΑ 189973 ΕΞ 2024 (ΦΕΚ Β΄ 6894/16.12.2024): άγαμος 25.000·
+  // έγγαμοι 35.000 +5.000/τέκνο· μονογονεϊκές 39.000 +5.000/τέκνο πέραν του
+  // πρώτου· ελάχιστο 10.000 για όλους. Ελέγχθηκε 19/10/2026 με την ανακοίνωση των
+  // υπουργείων (19/11/2025) και την Πύλη Στεγαστικής Πολιτικής: SPITI_MOU_LEGAL.
+  // Τα 20.000/28.000/31.000 των δημοσιευμάτων είναι τα όρια ΠΡΙΝ από αυτή την
+  // τροποποίηση (SPITI_MOU_INCOME_BEFORE_2025_11). Η «Α.1153/2025, ΦΕΚ Β΄
+  // 5933/05.11.2025» ΔΕΝ αφορά το πρόγραμμα: τροποποιεί προηγούμενη κοινή απόφαση
+  // για τις δαπάνες αναβάθμισης κτιρίων του άρθρου 39Β ΚΦΕ.
+  incomeSingle: 25e3,
+  incomeMarriedBase: 35e3,
+  incomePerChild: 5e3,
+  incomeSingleParentBase: 39e3,
+  incomeMin: 1e4,
+  // Προθεσμίες: αίτηση/υπαγωγή έως 31/05/2026 (έχει παρέλθει)· σύναψη σύμβασης έως 31/08/2026.
+  applicationDeadline: "2026-05-31",
+  contractDeadline: "2026-08-31"
+};
+function spitiMouStatus(today) {
+  const day = parseProgramDate(today) ?? /* @__PURE__ */ new Date(864e13);
+  return programStatus(
+    { applicationDeadline: SPITI_MOU.applicationDeadline, deadline: SPITI_MOU.contractDeadline },
+    day
+  );
+}
+function spitiMouClosedLine(today) {
+  const s = spitiMouStatus(today);
+  if (s.acceptsApplications) return "";
+  const apply = programDateLabel(SPITI_MOU.applicationDeadline);
+  const sign = programDateLabel(SPITI_MOU.contractDeadline);
+  return s.state === "applications-closed" ? `Η προθεσμία των αιτήσεων έληξε στις ${apply}. Όσοι έχουν ήδη έγκριση υπογράφουν έως ${sign}.` : `Η προθεσμία των αιτήσεων έληξε στις ${apply}. Όσοι είχαν έγκριση μπορούσαν να υπογράψουν έως ${sign}.`;
+}
+function spitiMouClosedSentence(today) {
+  const line = spitiMouClosedLine(today);
+  return line ? `Στο «Σπίτι μου ΙΙ» ${line.charAt(0).toLowerCase()}${line.slice(1)}` : "";
+}
+var SPITI_MOU_3 = {
+  name: "Σπίτι μου ΙΙΙ",
+  /** Ομιλία του πρωθυπουργού στην 90ή ΔΕΘ. */
+  announcedOn: "2026-09-05",
+  /** «ύψους 2 δισ. ευρώ» — δελτίο Τύπου της ΕΑΤ για τη ΔΕΘ. */
+  budgetEur: 2e9,
+  /** «με την υλοποίησή του να ξεκινά στις αρχές Ιανουαρίου 2027» — ίδιο δελτίο. Ετικέτα, όχι ημερομηνία αιτήσεων. */
+  startLabel: "αρχές Ιανουαρίου 2027",
+  /** Ανώτατη ηλικία, από 50 στο ΙΙ: «Αυξάνοντας το ανώτατο όριο ηλικίας από 50 στα 55 έτη» (ανακοίνωση ΕΑΤ, hdb.gr, 10/09/2026). */
+  ageMax: 55,
+  channel: "Ελληνική Αναπτυξιακή Τράπεζα",
+  /** Η γενική, για «της …»: η πρόταση έγραφε «της Ελληνική Αναπτυξιακή Τράπεζα» (16/12/2026). */
+  channelGen: "Ελληνικής Αναπτυξιακής Τράπεζας",
+  sources: {
+    announcement: "https://www.primeminister.gr/2026/09/06/39186",
+    pressConference: "https://www.primeminister.gr/2026/09/07/39190",
+    hdb: "https://hdb.gr/dynamiki-parousia-tis-ellinikis-anaptyxiakis-trapezas-stin-90i-deth-chrimatodotisi-ependyseis-kai-nea-ergaleia-gia-tin-pragmatiki-oikonomia/",
+    measures: "https://www.government.gov.gr/exidikefsi-ton-ikonomikon-metron-pou-anakinose-prothipourgos-stin-90i-deth/"
+  },
+  /** Ίδιο με το checkedAt της εγγραφής `spiti-mou-3` του lib/legal/validity.ts (το κρατά η δοκιμή της): το αλλάζει ο άνθρωπος που ξαναδιαβάζει τις πηγές. */
+  checkedAt: "2026-10-18"
+};
+function spitiMou3Line() {
+  const d = programDateLabel(SPITI_MOU_3.announcedOn);
+  return `Ανακοινώθηκε στη ΔΕΘ (${d}). Δεν έχει βγει ακόμη ΚΥΑ με τους όρους και δεν γίνονται αιτήσεις. Κατά την ανακοίνωση της ${SPITI_MOU_3.channelGen}, όχι ακόμη ΦΕΚ, ξεκινά στις ${SPITI_MOU_3.startLabel}.`;
+}
+var SPITI_MOU_3_REPORTED = {
+  /** Η ημερομηνία της ανακοίνωσης. */
+  asOf: "2026-09-10",
+  /** Ο τελευταίος έλεγχος για ΚΥΑ ή νεότερη ανακοίνωση. */
+  reviewedAt: "2026-12-17",
+  source: {
+    label: "ανακοίνωση της ΕΑΤ, 10/09/2026",
+    url: "https://hdb.gr/dynamiki-parousia-tis-ellinikis-anaptyxiakis-trapezas-stin-90i-deth-chrimatodotisi-ependyseis-kai-nea-ergaleia-gia-tin-pragmatiki-oikonomia/"
+  },
+  maxAmount: 23e4,
+  maxPropertyValue: 3e5,
+  incomeMarriedBase: 35e3,
+  incomePerChild: 7e3
+};
+function spitiMou3ReportedLines() {
+  const r = SPITI_MOU_3_REPORTED;
+  return [
+    `Δάνειο έως ${feWhole(r.maxAmount)} για κατοικία εμπορικής αξίας έως ${feWhole(r.maxPropertyValue)}.`,
+    `Εισόδημα έως ${feWhole(r.incomeMarriedBase)} για ζευγάρι, συν ${feWhole(r.incomePerChild)} για κάθε παιδί.`,
+    "Μεγαλύτερο όριο τετραγωνικών για πολύτεκνες οικογένειες· ο αριθμός δεν έχει ανακοινωθεί."
+  ];
+}
+function spitiMou3ReportedCaveat() {
+  return `Ανακοίνωση, όχι ακόμη ΦΕΚ (${SPITI_MOU_3_REPORTED.source.label}). Δεν είναι όροι του προγράμματος: θα ισχύσουν μόνο όπως γραφτούν στην ΚΥΑ.`;
+}
+var SPITI_MOU_3_INTEREST = {
+  checkedAt: "2026-12-17",
+  banks: [
+    { name: "Τράπεζα Πειραιώς", short: "Πειραιώς", nameGen: "Τράπεζας Πειραιώς", nameEn: "Piraeus Bank", url: "https://www.piraeusbank.gr/el/idiwtes/proionta-upiresies/stegastika-daneia/campaign-pages-mortgages/ekdilosi-endiaferontos-spiti-mou-3" },
+    { name: "Eurobank", short: "Eurobank", nameGen: "Eurobank", nameEn: "Eurobank", url: "https://www.eurobank.gr/el/retail/proionta-upiresies/proionta/daneia/stegastika/enimerosi-programma-spiti-mou-3" },
+    { name: "Εθνική Τράπεζα", short: "Εθνική", nameGen: "Εθνικής Τράπεζας", nameEn: "National Bank of Greece", url: "https://www.nbg.gr/el/idiwtes/daneia/stegastika-daneia/to-spiti-mou-iii-erxetai" }
+  ]
+};
+function banksList() {
+  const names = SPITI_MOU_3_INTEREST.banks.map((b) => `η ${b.short}`);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} και ${names[names.length - 1]}` : names[0];
+}
+function spitiMou3InterestLine() {
+  const list = banksList();
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)} δέχονται ήδη εκδήλωση ενδιαφέροντος στις σελίδες τους. Όπως γράφουν οι ίδιες, δεν είναι αίτηση δανείου ούτε προέγκριση· ένας εκπρόσωπος της τράπεζας επικοινωνεί για τα επόμενα βήματα.`;
+}
+
+// lib/loans/shape.ts
+var num = (v) => typeof v === "number" && isFinite(v) ? v : 0;
+function effectiveRate(row) {
+  const variable = num(row.euribor) + num(row.spread);
+  if (row.rate_type === "variable") return variable;
+  const fixed = num(row.fixed_rate);
+  return fixed > 0 ? fixed : variable;
+}
+
+// lib/loans/dstiLimit.ts
+var DSTI_LIMIT = { firstTimeBuyer: 0.5, other: 0.4 };
+
+// lib/loans/affordability.ts
+function r0(n) {
+  return Number.isFinite(n) ? Math.round(n) : 0;
+}
+function maxMonthlyPayment(incomeMonthly, firstTimeBuyer, existingMonthlyDebt = 0) {
+  const limit = firstTimeBuyer ? DSTI_LIMIT.firstTimeBuyer : DSTI_LIMIT.other;
+  return Math.max(0, incomeMonthly * limit - Math.max(0, existingMonthlyDebt));
+}
+function principalForPayment(monthlyPayment2, annualRatePct, years) {
+  const n = Math.round(years * 12);
+  if (monthlyPayment2 <= 0 || n <= 0) return 0;
+  const i = annualRatePct / 100 / 12;
+  if (i === 0) return r0(monthlyPayment2 * n);
+  return r0(monthlyPayment2 * (1 - Math.pow(1 + i, -n)) / i);
+}
+function affordability(opts) {
+  const { incomeMonthly, firstTimeBuyer, desiredAmount, ratePct, years } = opts;
+  const existing = Math.max(0, opts.existingMonthlyDebt ?? 0);
+  const limitPct = firstTimeBuyer ? DSTI_LIMIT.firstTimeBuyer : DSTI_LIMIT.other;
+  const maxMonthly = maxMonthlyPayment(incomeMonthly, firstTimeBuyer, existing);
+  const maxLoan = principalForPayment(maxMonthly, ratePct, years);
+  const requestedMonthly = r0(monthlyPayment(Math.max(0, desiredAmount), ratePct, years));
+  const dstiUsedPct = incomeMonthly > 0 ? (requestedMonthly + existing) / incomeMonthly * 100 : 0;
+  return {
+    maxMonthly,
+    maxLoan,
+    dstiUsedPct: Math.round(dstiUsedPct * 10) / 10,
+    requestedMonthly,
+    affordable: requestedMonthly <= maxMonthly + 0.5,
+    gapMonthly: r0(requestedMonthly - maxMonthly),
+    limitPct
+  };
+}
+
+// lib/market/ecb.ts
+var RATE_MIN = -5;
+var RATE_MAX = 25;
+var ECB = "Ευρωπαϊκή Κεντρική Τράπεζα";
+var MONTH_MEAN = "μέσος όρος μήνα";
+var ON_CHANGE = "ισχύει από την τελευταία μεταβολή";
+var euribor = (code) => [
+  { flow: "FM", series: `M.U2.EUR.RT.MM.${code}.HSTA`, basis: MONTH_MEAN }
+];
+var ECB_SERIES = [
+  { key: "euribor_1m", label: "Euribor μηνός", source: ECB, candidates: euribor("EURIBOR1MD_"), min: RATE_MIN, max: RATE_MAX },
+  { key: "euribor_3m", label: "Euribor τριμήνου", source: ECB, candidates: euribor("EURIBOR3MD_"), min: RATE_MIN, max: RATE_MAX },
+  { key: "euribor_6m", label: "Euribor εξαμήνου", source: ECB, candidates: euribor("EURIBOR6MD_"), min: RATE_MIN, max: RATE_MAX },
+  { key: "euribor_12m", label: "Euribor έτους", source: ECB, candidates: euribor("EURIBOR1YD_"), min: RATE_MIN, max: RATE_MAX },
+  // Τα δύο επιτόκια πολιτικής αλλάζουν ΜΟΝΟ όταν αποφασίσει το Διοικητικό
+  // Συμβούλιο. Η σειρά γράφει την ημέρα της μεταβολής, οπότε μια ημερομηνία
+  // μηνών πίσω εδώ ΔΕΝ σημαίνει παλιό στοιχείο: σημαίνει ότι δεν άλλαξε.
+  {
+    key: "ecb_rate",
+    label: "Επιτόκιο ΕΚΤ",
+    source: ECB,
+    min: RATE_MIN,
+    max: RATE_MAX,
+    candidates: [{ flow: "FM", series: "D.U2.EUR.4F.KR.MRR_FR.LEV", basis: ON_CHANGE }]
+  },
+  {
+    key: "ecb_dfl",
+    label: "Επιτόκιο αποδοχής καταθέσεων",
+    source: ECB,
+    min: RATE_MIN,
+    max: RATE_MAX,
+    candidates: [{ flow: "FM", series: "D.U2.EUR.4F.KR.DFR.LEV", basis: ON_CHANGE }]
+  },
+  // Τα ελληνικά στεγαστικά, όπως τα συγκεντρώνει η ΕΚΤ από την Τράπεζα της
+  // Ελλάδος. Δημοσιεύονται με καθυστέρηση περίπου έξι εβδομάδων· η ημερομηνία
+  // της παρατήρησης το δείχνει και δεν το κρύβει σφραγίδα «σήμερα».
+  //
+  // ── ΤΡΕΙΣ ΣΕΙΡΕΣ, ΤΡΙΑ ΔΙΑΦΟΡΕΤΙΚΑ ΝΟΥΜΕΡΑ ──────────────────────────────
+  // Κλειδί MIR: M.GR.B.A2C.<περίοδος>.R.A.2250.EUR.N: στεγαστικά (A2C) σε
+  // νοικοκυριά (2250), νέες χορηγήσεις (N). Το πέμπτο πεδίο είναι η αρχική
+  // περίοδος σταθερού επιτοκίου και ΑΥΤΟ αλλάζει το νούμερο:
+  //   A  σύνολο: ο μέσος όρος όλων των νέων στεγαστικών
+  //   F  κυμαινόμενο ή σταθερό έως 1 έτος
+  //   K  σταθερό πάνω από 1 έτος
+  //   I  σταθερό πάνω από 1 και έως 5 έτη
+  // Οι σημασίες είναι κατά τον κατάλογο CL_MATURITY_ORIG, ανεπιβεβαίωτες στο
+  // Data Portal. Η Κατευθυντήρια Γραμμή ΕΚΤ/2005/4 ορίζει στον κατάλογο τα A
+  // (σύνολο), F (έως ένα έτος) και K (πάνω από ένα έτος)· στο MIR η ίδια
+  // διάσταση διαβάζεται ως αρχική περίοδος σταθερού επιτοκίου. Οι τίτλοι των
+  // σειρών δεν διαβάστηκαν: το data-api.ecb.europa.eu δεν ανοίγει από το
+  // περιβάλλον ανάπτυξης (403). Οι F και I υπάρχουν για την Ελλάδα (γράφονται
+  // ήδη στον πίνακα market_rates)· οι A και K επιβεβαιώνονται με την πρώτη
+  // τροφοδοσία μετά την ανάπτυξη.
+  //
+  // ΤΟ ΛΑΘΟΣ ΠΟΥ ΔΙΟΡΘΩΘΗΚΕ ΣΤΙΣ 13/10/2026. Το «Μέσο νέο στεγαστικό» έδειχνε
+  // στη σειρά F και ο υπολογιστής στεγαστικού έβαζε αυτή την τιμή στο πεδίο
+  // «Σταθερό επιτόκιο»: το κυμαινόμενο, γραμμένο ως μέσος όρος και ως σταθερό.
+  // Κάθε κλειδί έχει τώρα ΜΙΑ υποψήφια και καμία εφεδρεία. Μια εφεδρεία σε
+  // άλλη περίοδο θα ξανάφερνε ακριβώς το ίδιο λάθος με σωστή μορφή. Ο έλεγχος
+  // lib/market/ecbSeries.test.ts δένει κάθε ετικέτα με το πεδίο της σειράς της.
+  //
+  // Η στήλη `bog_housing_new` του πίνακα γράφει από εδώ και πέρα τη σειρά A,
+  // δηλαδή αυτό που λέει το όνομά της. Οι δύο νέες τιμές ζουν μόνο στην
+  // ταυτότητα (`provenance`, jsonb), χωρίς νέα στήλη.
+  {
+    key: "bog_housing_new",
+    label: "Μέσο επιτόκιο νέων στεγαστικών",
+    source: "ΕΚΤ, στοιχεία Τράπεζας της Ελλάδος",
+    min: RATE_MIN,
+    max: RATE_MAX,
+    candidates: [{ flow: "MIR", series: "M.GR.B.A2C.A.R.A.2250.EUR.N", basis: "νέες χορηγήσεις" }]
+  },
+  {
+    key: "bog_housing_floating",
+    label: "Κυμαινόμενο ή σταθερό έως 1 έτος",
+    source: "ΕΚΤ, στοιχεία Τράπεζας της Ελλάδος",
+    min: RATE_MIN,
+    max: RATE_MAX,
+    candidates: [{ flow: "MIR", series: "M.GR.B.A2C.F.R.A.2250.EUR.N", basis: "νέες χορηγήσεις" }]
+  },
+  // TODO(19/10/2026): η A2C.K απαντά 500 από την ΕΚΤ σε κάθε πρωινή εκτέλεση
+  // (log της market-data-updater, 08:00:08 UTC) και δεν έχει γραφτεί ποτέ στο
+  // market_rates. Μένει ως έχει: η σειρά που την αντικαθιστά δεν επαληθεύτηκε,
+  // γιατί το data-api.ecb.europa.eu δεν ανοίγει από το περιβάλλον ανάπτυξης.
+  // Ως τότε ο υπολογιστής στεγαστικού ανοίγει στο «Κυμαινόμενο» (`startRates`).
+  {
+    key: "bog_housing_fixed",
+    label: "Σταθερό πάνω από 1 έτος",
+    source: "ΕΚΤ, στοιχεία Τράπεζας της Ελλάδος",
+    min: RATE_MIN,
+    max: RATE_MAX,
+    candidates: [{ flow: "MIR", series: "M.GR.B.A2C.K.R.A.2250.EUR.N", basis: "νέες χορηγήσεις" }]
+  },
+  // ΤΟ ΟΝΟΜΑ ΤΟΥ ΚΛΕΙΔΙΟΥ ΕΙΝΑΙ ΙΣΤΟΡΙΚΟ: είναι στήλη του πίνακα. Η σειρά I με
+  // N ΔΕΝ είναι υπόλοιπα δανείων· είναι νέες χορηγήσεις (N, δέκατο πεδίο) με
+  // σταθερό πάνω από 1 και έως 5 έτη (I, κατά τον κατάλογο CL_MATURITY_ORIG,
+  // ανεπιβεβαίωτο στο Data Portal). Εγραφε «Μέσο υφιστάμενο στεγαστικό» και
+  // «υπόλοιπα δανείων». Η ετικέτα και η βάση λένε πλέον τι μετρά· η σειρά των
+  // υπολοίπων για την Ελλάδα δεν επαληθεύτηκε και δεν μπαίνει χωρίς επαλήθευση.
+  {
+    key: "bog_housing_stock",
+    label: "Σταθερό πάνω από 1 και έως 5 έτη",
+    source: "ΕΚΤ, στοιχεία Τράπεζας της Ελλάδος",
+    min: RATE_MIN,
+    max: RATE_MAX,
+    candidates: [{ flow: "MIR", series: "M.GR.B.A2C.I.R.A.2250.EUR.N", basis: "νέες χορηγήσεις" }]
+  }
+];
+
+// lib/tools/stegastiko.ts
+var RATE_CAP = 20;
+var YEARS_CAP = 40;
+var RATE_SHOCK = 1;
+function parseRate(text) {
+  const t = String(text ?? "").trim().replace(/\s*%$/, "");
+  if (!/^\d{1,3}(?:[.,]\d{1,4})?$/.test(t)) return null;
+  const n = parseFloat(t.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+function loanRate(i) {
+  if (i.kind === "fixed") return i.fixed;
+  if (i.euribor === null || i.spread === null) return null;
+  return effectiveRate({ rate_type: "variable", euribor: i.euribor, spread: i.spread });
+}
+function mortgagePlan(amount3, ratePct, years) {
+  const a = Number.isFinite(amount3) && amount3 > 0 ? amount3 : 0;
+  const y = Number.isFinite(years) && years > 0 ? years : 0;
+  const months = Math.round(y * 12);
+  const monthly = monthlyPayment(a, ratePct, y);
+  const r = Number.isFinite(ratePct) ? ratePct / 100 / 12 : 0;
+  const schedule = [];
+  let balance = a;
+  for (let yr = 1; yr <= Math.ceil(months / 12) && a > 0; yr++) {
+    let interest = 0, principal = 0;
+    for (let m = (yr - 1) * 12 + 1; m <= Math.min(months, yr * 12); m++) {
+      const i = balance * r;
+      const p = Math.min(balance, monthly - i);
+      interest += i;
+      principal += p;
+      balance = Math.max(0, balance - p);
+    }
+    schedule.push({ year: yr, interest, principal, balance });
+  }
+  const first = loanCalendarYear({ amount: a, annualRatePct: ratePct, years: y, startDate: null }, 2e3);
+  const totalPaid = monthly * months;
+  return {
+    monthly,
+    months,
+    totalPaid,
+    totalInterest: Math.max(0, totalPaid - a),
+    firstYear: { interest: first.interest, principal: first.principal },
+    schedule
+  };
+}
+function borrowingCapacity(i) {
+  return affordability({
+    incomeMonthly: Math.max(0, i.incomeMonthly),
+    firstTimeBuyer: i.firstTimeBuyer,
+    desiredAmount: Math.max(0, i.desiredAmount),
+    ratePct: i.ratePct,
+    years: i.years,
+    existingMonthlyDebt: Math.max(0, i.existingMonthlyDebt)
+  });
+}
+var rateField = (n) => fn(n, 2);
+function mortgageInputs(v) {
+  const amount3 = (s) => Math.max(0, parseAmount(s) ?? 0);
+  const kind = v.typos === "kymainomeno" ? "floating" : "fixed";
+  const yearsTyped = amount3(v.eti);
+  const typedRate = loanRate({ kind, fixed: parseRate(v.epitokio), euribor: parseRate(v.euribor), spread: parseRate(v.perithorio) });
+  return {
+    kind,
+    loan: amount3(v.poso),
+    yearsTyped,
+    years: Math.min(YEARS_CAP, yearsTyped),
+    typedRate,
+    rate: typedRate === null ? null : Math.min(RATE_CAP, typedRate),
+    income: amount3(v.eisodima),
+    debts: amount3(v.doseis),
+    firstTime: v.proti !== "oxi"
+  };
+}
+
+// lib/energy/raaeyData.json
+var raaeyData_default = {
+  _source: "ΠΑΡΑΓΕΤΑΙ από το scripts/energy/raaey-import.mjs, από το data/raaey/energycost-2026-10.json. Μην το διορθώνεις με το χέρι.",
+  month: "2026-10",
+  readAt: "2026-10-05",
+  urls: { "power-residential": "https://energycost.gr/", "power-business": "https://energycost.gr/καταχωρημένα-τιμολόγια-προμήθειας-η-2/", "gas-residential": "https://energycost.gr/καταχωρημένα-τιμολόγια-προμήθειας_gas/", "gas-business": "https://energycost.gr/καταχωρημένα-τιμολόγια-προμήθειας-ε_gas/" },
+  columns: ["row", "provider", "name", "fixed", "price", "fixedDiscounted", "fixedCondition", "priceDiscounted", "priceCondition", "duration", "colour"],
+  gasNotes: { "gas-residential:2": "Αφορά Οικιακές Αυτόνομες Συνδέσεις. Η πάγια χρέωση αφορά στο μηνιαίο επιμερισμό ετήσιας συνδρομής 100€.", "gas-residential:3": "Αφορά Οικιακές Αυτόνομες Συνδέσεις. Περιλαμβάνει αναπροσαρμογή TTF. Εγγύηση 0€ με πάγια εντολή.", "gas-residential:4": "Αφορά Οικιακές Κοινόχρηστες Συνδέσεις. Περιλαμβάνει αναπροσαρμογή TTF. Εγγύηση 0€ με πάγια εντολή.", "gas-residential:5": "Αφορά Οικιακές Αυτόνομες Συνδέσεις. Εγγύηση 0€ με πάγια εντολή.", "gas-residential:6": "Αφορά Οικιακές Κοινόχρηστες Συνδέσεις. Εγγύηση 0€ με πάγια εντολή.", "gas-residential:7": "Αφορά Οικιακές Αυτόνομες Συνδέσεις. Εγγύηση 0€ με πάγια εντολή.", "gas-residential:8": "Αφορά Οικιακές Κοινόχρηστες Συνδέσεις. Εγγύηση 0€ με πάγια εντολή", "gas-residential:9": "Από 28/02 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-residential:10": "Μη εμπορικά διαθέσιμο από 04/12/2025. Δώρο τα πάγια του καλοκαιριού (Ιουνιος, Ιούλιος & Αύγουστος). Από 28/02 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-residential:11": "Από 28/02 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-residential:12": "Από 28/02 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-residential:13": "Σταθερή Χρέωση για τους πρώτους 12 μήνες: 0,055 €/kWh | Κυμαινόμενη Χρέωση μετά τους 12 μήνες: Μαρ-25 0,05905 €/kWh", "gas-residential:14": "Σταθερή Χρέωση για τους πρώτους 12 μήνες: 0,055 €/kWh | Κυμαινόμενη Χρέωση μετά τους 12 μήνες: Μαρ-25 0,05905 €/kWh", "gas-residential:15": "Από 04/12/2025 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-residential:16": "Το προϊόν καθίσταται μη εμπορικά διαθέσιμο από τις 19/03/2026.", "gas-residential:17": "Το προϊόν καθίσταται μη εμπορικά διαθέσιμο από τις 19/03/2026.", "gas-residential:18": "Το προϊόν είναι μη εμπορικά διαθέσιμο από τις 19/03/2026. Έκπτωση συνέπειας 0.015 €/kWh", "gas-residential:19": "Το προϊόν καθίσταται μη εμπορικά διαθέσιμο από τις 19/03/2026.. ΔΩΡΟ 50€ τον 7ο μήνα, για νέες εκπροσωπήσεις", "gas-residential:20": "Από 01/09/2026 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-residential:23": "H τιμή Οκτωβρίου 2026 θα ανακοινωθεί τον Νοέμβριο 2026", "gas-residential:24": "H τιμή Οκτωβρίου 2026 θα ανακοινωθεί τον Νοέμβριο 2026", "gas-residential:25": "H τιμή Οκτωβρίου 2026 θα ανακοινωθεί τον Νοέμβριο 2026", "gas-residential:29": "Εφόσον επί της οικιακής παροχής ηλεκτρικής ενέργειας έχει επιλεγεί ή επιλέγεται οποιοδήποτε πρόγραμμα ηλεκτρικής ενέργειας, πλην του «nrg fixed 4U», προσφέρει: ii) επί του προγράμματος «nrg fixed on time GAS» προσφέρει 5% έκπτωση στη σταθερή χρέωση ενέργειας", "gas-residential:35": "Μη εμπορικά διαθέσιμο.", "gas-residential:36": "Μη εμπορικά διαθέσιμο.", "gas-residential:37": "Μη εμπορικά διαθέσιμο", "gas-residential:38": "Δωρεάν το πάγιο για τους μήνες Ιούνιο, Ιούλιο και Αύγουστο", "gas-residential:39": "Μη εμπορικά διαθέσιμο.", "gas-residential:40": "Μη εμπορικά διαθέσιμο", "gas-residential:41": "Μη εμπορικά διαθέσιμο", "gas-residential:42": "Μη εμπορικά διαθέσιμο", "gas-residential:43": "Μη εμπορικά διαθέσιμο", "gas-residential:44": "Η τιμή Οκτωβρίου θα ανακοινωθεί τον Δεκέμβριο του 2026. Μη εμπορικά διαθέσιμο.", "gas-residential:45": "Η τιμή Οκτωβρίου θα ανακοινωθεί τον Δεκεμβρίο του 2026. Μη εμπορικά διαθέσιμο.", "gas-residential:46": "Μη εμπορικά διαθέσιμο", "gas-residential:47": "Μη εμπορικά διαθέσιμο", "gas-residential:48": "Μη εμπορικά διαθέσιμο", "gas-residential:49": "Η τιμή Οκτωβρίου θα ανακοινωθεί τον Δεκέμβριο του 2026. Μη εμπορικά διαθέσιμο.", "gas-residential:50": "Η τιμή Οκτωβρίου θα ανακοινωθεί τον Δεκέμβριο του 2026. Μη εμπορικά διαθέσιμο.", "gas-residential:55": "Έκπτωση Συνέπειας 30% στην Τιμή Προμήθειας σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "gas-residential:59": "Έκπτωση Συνέπειας 30% στην Τιμή Προμήθειας σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "gas-residential:64": "Από 22/05/2026 το προϊόν είναι μη εμπορικά διαθέσιμο. Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 120€ τον πρώτο χρόνο και 60€ κάθε επόμενο χρόνο.", "gas-residential:65": "Από 22/05/2026 το προϊόν είναι μη εμπορικά διαθέσιμο. Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 120€ τον πρώτο χρόνο και 60€ κάθε επόμενο χρόνο.", "gas-residential:66": "Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 100€ τον πρώτο χρόνο και 50€ κάθε επόμενο χρόνο. Eπιπλέον δώρο 50 € τον 1ο χρόνο και κάθε επόμενο επόμενο.στο λογαριασμό του φυσικού αερίου σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "gas-residential:67": "Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 150€ τον πρώτο χρόνο και 100€ κάθε επόμενο χρόνο. Eπιπλέον δώρο 100 € τον 1ο χρόνο και κάθε επόμενο επόμενο.στο λογαριασμό του φυσικού αερίου σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "gas-residential:68": "Έκπτωση Συνέπειας 45% στο περιθώριο εμπορίας.", "gas-residential:69": "Μηδενική εγγύηση για νέους πελάτες έως 30.11.2026", "gas-residential:70": "Τιμολόγιο Κοινοχρήστων. 60€ έκπτωση στον λογαριασμό για αιτήσεις έως 11.10.2026", "gas-residential:71": "Μηδενική εγγύηση για νέους πελάτες έως 30.11.2026", "gas-residential:79": "Συνδυαστικό Πρόγραμμά", "gas-residential:83": "Δώρο τα πάγια των πρώτων 3 μηνών για συμβάσεις από 14.03 - 31.03", "gas-residential:84": "Δώρο 3 πάγια για νέες συμβάσεις από 5/5/2025-31/05/2025", "gas-residential:85": "+ Δώρο 3 Πάγια (9,9 *3 = 29,7 σε ένα έτος)", "gas-residential:102": "18ΜΗΝΗ ΙΣΧΥΣ ΣΥΜΒΑΣΗΣ", "gas-residential:112": "μη εμπορικά διαθέσιμο από 04.03.2026", "gas-business:2": "Περιλαμβάνει αναπροσαρμογή TTF. Εγγύηση 0€ με πάγια εντολή.", "gas-business:3": "Αφορά επαγγελματικές παροχές. Εγγύηση 0€ με πάγια εντολή.", "gas-business:4": "Εγγύηση 0€ με πάγια εντολή.", "gas-business:5": "Από 28/02 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-business:6": "Σταθερή Χρέωση για τους πρώτους 12 μήνες: 0,055 €/kWh | Κυμαινόμενη Χρέωση μετά τους 12 μήνες: Μαρ-25 0,05905 €/kWh", "gas-business:7": "Το προϊόν καθίσταται μη εμπορικά διαθέσιμο από τις 19/03/2026.", "gas-business:9": "H τιμή Οκτωβρίου 2026 θα ανακοινωθεί τον Νοέμβριο 2026", "gas-business:10": "H τιμή Οκτωβρίου 2026 θα ανακοινωθεί τον Νοέμβριο 2026", "gas-business:19": "Μη εμπορικά διαθέσιμο.", "gas-business:20": "Δώρο τα 3 πρώτα πάγια. Μη εμπορικά διαθέσιμο.", "gas-business:21": "Δώρο τα 3 πρώτα πάγια. Μη εμπορικά διαθέσιμο.", "gas-business:22": "Δώρο τα 3 πρώτα πάγια. Μη εμπορικά διαθέσιμο", "gas-business:23": "Η τιμή Οκτωβρίου θα ανακοινωθεί τον Δεκέμβριο του 2026. Μη εμπορικά διαθέσιμο.", "gas-business:24": "Η τιμή Οκτωβρίου θα ανακοινωθεί τον Δεκέμβριο του 2026. Μη εμπορικά διαθέσιμο.", "gas-business:27": "Από 22/05/2026 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-business:28": "Από 22/05/2026 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-business:29": "Από 22/05/2026 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-business:30": "Από 22/05/2026 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-business:32": "Έκπτωση Συνέπειας 10% στην Τιμή Προμήθειας σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "gas-business:35": "Έκπτωση Συνέπειας 10% στην Τιμή Προμήθειας σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "gas-business:37": "Από 22/05/2026 το προϊόν είναι μη εμπορικά διαθέσιμο.Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 120€ τον πρώτο χρόνο και 60€ κάθε επόμενο χρόνο.", "gas-business:38": "Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 150€ τον πρώτο χρόνο και 100€ κάθε επόμενο χρόνο. Eπιπλέον δώρο 100 € τον 1ο χρόνο και κάθε επόμενο επόμενο.στο λογαριασμό του φυσικού αερίου σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "gas-business:39": "120€ έκπτωση στον λογαριασμό για αιτήσεις έως 01.11.2026" },
+  rows: {
+    "power-residential": [
+      [2, "ENERWAVE", "Ειδικό", "5.00", "0KWh - 100KWh / 0.179 101KWh + / 0.339", "5.00", "", "0KWh - 100KWh / 0.179 101KWh + / 0.339", "", "Αορίστου Διάρκειας", "green", 0],
+      [3, "ENERWAVE", "ELPEDISON Bright", "3.00", "0.169", "3.00", "", "0.169", "", "12", "blue", 1],
+      [4, "ENERWAVE", "Elpedison Bright Up", "9.90", "0.089", "9.90", "", "0.089", "", "6", "blue", 1],
+      [5, "ENERWAVE", "ELPEDISON Bright 12M", "7.90", "0.1049", "7.90", "", "0.1049", "", "12", "blue", 1],
+      [6, "ENERWAVE", "Bright Home", "12.90", "0.1299", "12.90", "", "0.1299", "", "12", "blue", 0],
+      [7, "ENERWAVE", "Reward Maximum", "12.90", "0.22", "12.90", "", "0.088", "Έκπτωση συνέπειας 0.132 €/KWh", "12", "blue", 1],
+      [8, "ENERWAVE", "Reward Zero fee", "0.00", "0.279", "0.00", "", "0.1395", "Έκπτωση συνέπειας 0.1395 €/KWh", "12", "blue", 1],
+      [9, "ENERWAVE", "Reward Ultra", "9.90", "0.24", "9.90", "", "0.098", "Έκπτωση συνέπειας 0.142 €/KWh", "12", "blue", 1],
+      [10, "ENERWAVE", "Student", "0.00", "0.279", "0.00", "", "0.1395", "Έκπτωση συνέπειας 0.1395 €/KWh", "12", "blue", 1],
+      [11, "ENERWAVE", "Reward Prime", "6.90", "0.26", "6.90", "", "0.121", "Έκπτωση συνέπειας 0.139 €/KWh", "12", "blue", 0],
+      [12, "ENERWAVE", "Reward Prime Plus", "13.90", "0.24", "13.90", "", "0.099", "Έκπτωση συνέπειας 0.141 €/KWh", "12", "blue", 0],
+      [13, "ENERWAVE", "Reward Fee Free", "0.00", "0.279", "0.00", "", "0.149", "Έκπτωση συνέπειας 0.130 €/KWh", "12", "blue", 0],
+      [14, "ENERWAVE", "Reward Stable 12M", "9.90", "0.26", "9.90", "", "0.159", "Έκπτωση συνέπειας 0.101 €/kWh", "12", "blue", 0],
+      [15, "ENERWAVE", "Reward Stable 18M", "9.90", "0.26", "9.90", "", "0.149", "Έκπτωση συνέπειας 0.111 €/kWh", "18", "blue", 0],
+      [16, "ENERWAVE", "Reward Stable Max 12M", "13.90", "0.26", "13.90", "", "0.139", "Έκπτωση συνέπειας 0.121 €/kWh", "12", "blue", 0],
+      [17, "ENERWAVE", "Reward Stable Zero 12M", "0.00", "0.26", "0.00", "", "0.189", "Έκπτωση συνέπειας 0.071 €/kWh", "12", "blue", 0],
+      [18, "ENERWAVE", "Reward Stable 12M 2.0", "9.90", "0.26", "9.90", "", "0.139", "Έκπτωση συνέπειας 0.121€/kWh", "12", "blue", 0],
+      [19, "ENERWAVE", "Reward Stable Max 12M 2.0", "15.90", "0.26", "15.90", "", "0.119", "Έκπτωση συνέπειας 0.141 €/kWh", "12", "blue", 0],
+      [20, "ENERWAVE", "SMART", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [21, "ENERWAVE", "ELPEDISON Smart Up", "4.00", "Η τιμή δεν είναι ακόμα γνωστή", "4.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [22, "ENERWAVE", "Smart Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [23, "ENERWAVE", "ELPEDISON Win", "5.90", "Η τιμή δεν είναι ακόμα γνωστή", "5.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [24, "ENERWAVE", "ELPEDISON Flex", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [25, "ENERWAVE", "ELPEDISON Win More", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [26, "ENERWAVE", "ELPEDISON Win More 2", "5.90", "Η τιμή δεν είναι ακόμα γνωστή", "5.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [27, "ENERWAVE", "ELPEDISON Win More 3", "7.90", "Η τιμή δεν είναι ακόμα γνωστή", "7.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [28, "ENERWAVE", "Reward Saver", "7.90", "0.289", "7.90", "", "0.219", "Εκπτωση Συνέπειας 0.070 €/kWh", "12", "yellow", 0],
+      [29, "ENERWAVE", "Reward Night Saver", "7.90", "0.319 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.209", "7.90", "0", "0.249 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.139", "Εκπτωση Συνέπειας 0.070 €/kWh", "12", "yellow", 0],
+      [30, "EUNICE", "Ειδικό", "5.00", "0.25652", "5.00", "", "0.25652", "256.53", "Αορίστου Διάρκειας", "green", 0],
+      [31, "EUNICE", "EUNICE Home Fair II", "4.00", "0.16", "4.00", "", "0.16", "", "12", "blue", 0],
+      [32, "EUNICE", "Eunice Home EDGE", "7.00", "0.15", "7.00", "", "0.098", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [33, "EUNICE", "EUNICE HOME CORE", "7.00", "0.199", "7.00", "", "0.098", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [34, "EUNICE", "EUNICE UNIQUE HOME", "11.00", "0.1599", "11.00", "", "0.1109", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [35, "EUNICE", "EUNICE HOME FIX", "0.00", "0.1599", "0.00", "", "0.1445", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [36, "EUNICE", "HOME SAFETY", "0.00", "0.1755", "0.00", "", "0.1515", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [37, "EUNICE", "Home Secure", "5.00", "0.19", "5.00", "", "0.159", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [38, "EUNICE", "Home Flex", "3.25", "Η τιμή δεν είναι ακόμα γνωστή Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0", "0.00", "0", "Η τιμή δεν είναι ακόμα γνωστή Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [39, "EUNICE", "Home Balance", "7.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "0", "Η τιμή δεν είναι ακόμα γνωστή", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [40, "EUNICE", "EUNICE Basic Home III", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "0", "Η τιμή δεν είναι ακόμα γνωστή", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [41, "NRG", "Ειδικό", "5.00", "0.299", "5.00", "", "0.259", "συνέπεια", "12", "green", 0],
+      [42, "NRG", "nrg fixed 4U 12M", "14.90", "0.115", "14.90", "", "0.115", "", "12", "blue", 0],
+      [43, "NRG", "nrg fixed on time", "9.90", "0.154", "9.90", "", "0.1078", "Έκπτωση Συνέπειας 30%", "12", "blue", 0],
+      [44, "NRG", "nrg fixed on time advanced 1.0", "9.90", "0.199", "9.90", "", "0.099", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [45, "NRG", "nrg fixed on time advanced promo", "9.90", "0.199", "9.90", "", "0.099", "Πληρωμή με Συνέπεια (Η έκπτωση συνέπειας αποδίδεται από τον 2ο λογαριασμό και έπειτα).", "12", "blue", 0],
+      [46, "NRG", "nrg fixed on time advanced 2.0", "9.90", "0.199", "9.90", "", "0.119", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [47, "NRG", "nrg fixed on time 18M", "9.90", "0.199", "9.90", "", "0.114", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "18", "blue", 0],
+      [48, "NRG", "nrg fixed on time 1.0 18M", "11.90", "0.268", "11.90", "", "0.144", "Εμπρόθεσμη Πληρωμή με Συνέπεια", "18", "blue", 0],
+      [49, "NRG", "nrg fixed on time advanced 3.0", "10.90", "0.268", "10.90", "", "0.153", "Εμπρόθεσμη Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [50, "NRG", "nrg fixed 12M", "15.90", "0.158", "15.90", "", "0.158", "", "12", "blue", 0],
+      [51, "NRG", "nrg adjust 1.0", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.268 151KWh + / 0.268", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "50% Έκπτωση Παγίου για καταναλώσεις έως 150kWh/μήνα", "0KWh - 150KWh / 0.138 151KWh + / 0.138", "Εμπρόθεσμη Πληρωμή με Συνέπεια Εμπρόθεσμη Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [52, "NRG", "nrg prime 4U", "2.50", "Η τιμή δεν είναι ακόμα γνωστή", "1.80", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [53, "NRG", "nrg on time 4U", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "3.50", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "συνέπεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [54, "NRG", "nrg @ cost+", "7.10", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [55, "NRG", "nrg hybrid", "5.00", "0KWh - 200KWh / 0.09719 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "0KWh - 200KWh / 0.09719 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [56, "NRG", "nrg hybrid 1.0", "5.00", "0KWh - 150KWh / 0.11152 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "0KWh - 150KWh / 0.11152 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [57, "NRG", "nrg hybrid 2.0", "5.00", "0KWh - 150KWh / 0.095 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "0KWh - 150KWh / 0.095 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [58, "NRG", "nrg hybrid 50-50", "6.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [59, "NRG", "nrg simple", "5.00", "0.256", "3.50", "ebill & πάγια εντολή", "0.256", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [60, "NRG", "nrg simple 1.0", "5.00", "0.256", "3.50", "ebill & πάγια εντολή", "0.256", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [61, "NRG", "nrg simple 2.0", "5.00", "0.256", "3.50", "ebill & πάγια εντολή", "0.256", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [62, "NRG", "nrg simple 3.0", "5.00", "0.256", "5.00", "", "0.256", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [63, "NRG", "nrg 100", "0.00", "0.18182", "0.00", "", "0.18182", "", "12", "yellow", 0],
+      [64, "NRG", "nrg 50", "5.00", "0.15909", "5.00", "", "0.15909", "", "12", "yellow", 0],
+      [65, "NRG", "nrg free", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [66, "NRG", "nrg smart start", "9.90", "0.119", "9.90", "", "0.119", "", "12", "yellow", 0],
+      [67, "NRG", "nrg free hybrid", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [68, "OTE ESTATE", "Ειδικό", "5.00", "0.2546", "5.00", "", "0.216", "", "Αορίστου Διάρκειας", "green", 0],
+      [69, "PROTERGIA", "Value Special", "5.00", "0.267", "5.00", "", "0.184", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [70, "PROTERGIA", "Value Safe More", "9.90", "0.125", "9.90", "", "0.125", "", "12", "blue", 0],
+      [71, "PROTERGIA", "Value Secure 12 Μήνες", "9.90", "0.169", "9.90", "", "0.099", "Συνέπεια", "12", "blue", 0],
+      [72, "PROTERGIA", "Value 4FAMILY", "9.90", "0.179 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.127", "9.90", "", "0.141 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.089", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [73, "PROTERGIA", "Value Sure", "6.90", "0.199", "6.90", "", "0.124", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [74, "PROTERGIA", "Value Sure 18M", "9.90", "0.199", "9.90", "", "0.119", "Πληρωμή με Συνέπεια", "18", "blue", 0],
+      [75, "PROTERGIA", "Value Sure 18M 2.0", "11.90", "0.259", "11.90", "", "0.145", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "18", "blue", 0],
+      [76, "PROTERGIA", "Value Sure 12M 2.0", "9.90", "0.269", "9.90", "", "0.154", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [77, "PROTERGIA", "Value Sure 12M 3.0", "9.90", "0.269", "9.90", "", "0.154", "Εμπρόθεσμη Πληρωμή.", "12", "blue", 0],
+      [78, "PROTERGIA", "Value Sure 18M 3.0", "11.90", "0.259", "11.90", "", "0.145", "Εμπρόθεσμη Πληρωμή.", "18", "blue", 0],
+      [79, "PROTERGIA", "Value Simple", "5.00", "0.20445", "5.00", "", "0.20445", "", "12", "yellow", 1],
+      [80, "PROTERGIA", "Helios Value", "0.00", "0.20737", "0.00", "", "0.20737", "", "12", "yellow", 0],
+      [81, "PROTERGIA", "Plus", "1.00", "0.20737", "1.00", "", "0.20737", "", "12", "yellow", 1],
+      [82, "PROTERGIA", "Value Student", "9.90", "0KWh - 115KWh / 0.001 116KWh + / 0.27445", "9.90", "", "0KWh - 115KWh / 0.001 116KWh + / 0.25445", "Έκπτωση συνέπειας", "12", "yellow", 1],
+      [83, "PROTERGIA", "Value Standard", "5.00", "0.2405", "5.00", "", "0.1985", "Συνέπεια", "12", "yellow", 0],
+      [84, "PROTERGIA", "Value Swift OnTime", "5.00", "0.21945", "5.00", "", "0.21445", "", "12", "yellow", 1],
+      [85, "PROTERGIA", "Value Lite", "0.00", "0.22945", "0.00", "", "0.22945", "", "12", "yellow", 1],
+      [86, "PROTERGIA", "Value Swift on Time Deal", "5.00", "0.22414", "5.00", "", "0.21914", "Συνέπεια", "12", "yellow", 1],
+      [87, "PROTERGIA", "Value Deal OnTime", "5.00", "0.22414", "5.00", "", "0.21914", "Συνέπεια", "12", "yellow", 1],
+      [88, "PROTERGIA", "Value Pulse", "5.00", "0.22414", "5.00", "", "0.21814", "Συνέπεια", "12", "yellow", 1],
+      [89, "PROTERGIA", "Value Flex", "5.00", "0.22414", "5.00", "", "0.21914", "Συνέπεια", "12", "yellow", 1],
+      [90, "PROTERGIA", "Value Flow", "5.00", "0.22914", "5.00", "", "0.21914", "Συνέπεια", "12", "yellow", 1],
+      [91, "PROTERGIA", "Value Bright", "5.00", "0.22914", "5.00", "", "0.21914", "", "12", "yellow", 1],
+      [92, "PROTERGIA", "Value Lite 2.0", "0.00", "0.24414", "0.00", "", "0.24414", "", "12", "yellow", 0],
+      [93, "PROTERGIA", "Value Student Plan", "19.90", "0KWh - 115KWh / 0.001 116KWh + / 0.23914", "9.90", "", "0KWh - 115KWh / 0.001 116KWh + / 0.23914", "", "12", "yellow", 0],
+      [94, "SOLAR ENERGY", "Ειδικό", "5.00", "0.27727", "5.00", "", "0.23458", "Έκπτωση συνέπειας 35%", "Αορίστου Διάρκειας", "green", 0],
+      [95, "SOLAR ENERGY", "Οικιακό FIXED", "10.00", "0.4", "10.00", "", "0.36", "", "12", "blue", 0],
+      [96, "SOLAR ENERGY", "Οικιακό S1", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [97, "SOLAR ENERGY", "Οικιακό S1+", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [98, "SOLAR ENERGY", "Οικιακό S1Ν", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [99, "VOLTON", "Ειδικό", "4.90", "0.29862", "4.90", "", "0.27369", "", "Αορίστου Διάρκειας", "green", 0],
+      [100, "VOLTON", "VOLTON BLUE FIXED", "5.90", "0.175", "5.90", "", "0.1575", "Συνέπεια", "12", "blue", 1],
+      [101, "VOLTON", "VOLTON BLUE FIXED 6M", "9.90", "0.11", "9.90", "", "0.088", "Συνέπεια", "6", "blue", 1],
+      [102, "VOLTON", "VOLTON BLUE FIXED 6M_JUNE24", "9.90", "0.133", "9.90", "", "0.0998", "Συνέπεια", "6", "blue", 1],
+      [103, "VOLTON", "VOLTON BLUE FIXED 6M_03", "9.90", "0.18", "9.90", "", "0.144", "Συνέπεια", "6", "blue", 1],
+      [104, "VOLTON", "VOLTON BLUE FIXED 6M_04", "11.90", "0.199", "11.90", "", "0.1592", "Συνέπεια", "6", "blue", 1],
+      [105, "VOLTON", "Volton Blue 6M", "18.00", "0.16", "9.90", "Έκπτωση συνέπειας 45%", "0.088", "Έκπτωση συνέπειας 45%", "6", "blue", 1],
+      [106, "VOLTON", "Volton Blue 12M", "18.00", "0.198", "9.90", "Έκπτωση συνέπειας 45%", "0.1089", "Έκπτωση συνέπειας 45%", "12", "blue", 1],
+      [107, "VOLTON", "Volton Blue Fixed Plus", "14.50", "0.23", "14.50", "", "0.115", "Έκπτωση συνέπειας 50%", "12", "blue", 0],
+      [108, "VOLTON", "Volton Blue Fixed Plus v2", "18.00", "0.23", "11.90", "Έκπτωση συνέπειας 33.89%", "0.115", "Έκπτωση συνέπειας 50%", "12", "blue", 1],
+      [109, "VOLTON", "Volton Blue Flat", "18.00", "0.23", "9.90", "Έκπτωση συνέπειας 45%", "0.099", "Έκπτωση συνέπειας 56.95%", "12", "blue", 1],
+      [110, "VOLTON", "Volton Blue Flat v3", "18.00", "0.26", "9.90", "Έκπτωση συνέπειας 45%", "0.15202", "Έκπτωση συνέπειας 41.53%", "12", "blue", 0],
+      [111, "VOLTON", "Volton Blue Flat v2", "18.00", "0.23", "9.90", "Έκπτωση συνέπειας 45%", "0.119", "Έκπτωση συνέπειας 48.26%", "12", "blue", 1],
+      [112, "VOLTON", "Volton Blue Flat 18M", "18.00", "0.23", "9.90", "Έκπτωση συνέπειας 45%", "0.14501", "Έκπτωση συνέπειας 36.95%", "12", "blue", 1],
+      [113, "VOLTON", "Volton Blue Flat 18M v2", "18.00", "0.26", "9.90", "Έκπτωση συνέπειας 45%", "0.13902", "Έκπτωση συνέπειας 46.53%", "18", "blue", 0],
+      [114, "VOLTON", "Volton Blue Student", "5.00", "0.26", "5.00", "", "0.129", "Έκπτωση συνέπειας 50.38%", "18", "blue", 0],
+      [115, "VOLTON", "Volton Yellow Standard", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [116, "VOLTON", "Volton Yellow Simple_v3", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [117, "VOLTON", "Volton Yellow Simple_v3", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [118, "VOLTON", "Volton Yellow Protect _6.9", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [119, "VOLTON", "VOLTON YELLOW SIMPLE", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [120, "VOLTON", "VOLTON YELLOW SIMPLE", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [121, "VOLTON", "Volton Yellow Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [122, "VOLTON", "Volton Stay & Win_v2", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [123, "VOLTON", "VOLTON YELLOW SIMPLE PROTECT", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [124, "VOLTON", "Volton Smart 350", "57.00", "Η τιμή δεν είναι ακόμα γνωστή", "57.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [125, "VOLTON", "Volton Smart 350", "57.00", "Η τιμή δεν είναι ακόμα γνωστή", "57.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [126, "VOLTON", "Volton Smart 250", "42.00", "Η τιμή δεν είναι ακόμα γνωστή", "42.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [127, "VOLTON", "Volton Smart 150", "26.50", "Η τιμή δεν είναι ακόμα γνωστή", "26.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [128, "VOLTON", "Volton Smart 150", "26.50", "Η τιμή δεν είναι ακόμα γνωστή", "26.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [129, "VOLTON", "Volton Stay & Win", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 1],
+      [130, "VOLTON", "Volton Yellow Protect_4.9", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [131, "VOLTON", "VOLTON YELLOW FLAT", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [132, "VOLTON", "Volton Yellow Flat v2", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [133, "VOLTON", "VOLTON YELLOW SIMPLE 50 €", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [134, "VOLTON", "Volton Smart 550", "88.00", "Η τιμή δεν είναι ακόμα γνωστή", "88.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [135, "VOLTON", "Volton Smart 450", "72.00", "Η τιμή δεν είναι ακόμα γνωστή", "72.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [136, "ΔΕΗ", "Ειδικό", "5.00", "0KWh - 200KWh / 0.17363 Εάν η κατανάλωση υπερβεί τις 200KWh η τιμή διαμορφώνεται σε 0.23717 από την 1η KWh Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.1688", "5.00", "", "0KWh - 200KWh / 0.15913 Εάν η κατανάλωση υπερβεί τις 200KWh η τιμή διαμορφώνεται σε 0.21997 από την 1η KWh Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.1559", "Εμπρόθεσμη Εξόφληση & myΔΕΗ", "Αορίστου Διάρκειας", "green", 0],
+      [137, "ΔΕΗ", "My Home Enter", "5.00", "0.145", "4.90", "Πάγια Εντολή", "0.1421", "2% έκπτωση για πληρωμή μέσω πάγιας εντολής", "12", "blue", 0],
+      [138, "ΔΕΗ", "My Home Online 06.26", "3.50", "0.142 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.132", "3.50", "", "0.142 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.132", "", "12", "blue", 0],
+      [139, "ΔΕΗ", "myHomeEnterTwo", "8.00", "0.145 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.095", "8.00", "", "0.145 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.095", "", "24", "blue", 0],
+      [140, "ΔΕΗ", "myHomePlan", "5.00", "0.145", "5.00", "", "0.145", "", "12", "blue", 0],
+      [141, "ΔΕΗ", "myHomeEnter 03.26", "5.00", "0.145", "5.00", "", "0.1421", "Πάγια Έντολή", "12", "blue", 0],
+      [142, "ΔΕΗ", "myHomeMaxima", "12.90", "0KWh - 600KWh / 0.132 601KWh + / 0.122", "12.90", "", "0KWh - 600KWh / 0.132 601KWh + / 0.122", "", "12", "blue", 0],
+      [143, "ΔΕΗ", "myHome EnterTwo 06.26", "9.00", "0.145 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.105", "8.82", "Πάγια εντολή πληρωμής", "0.1421 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.1029", "Πάγια εντολή πληρωμής", "24", "blue", 0],
+      [144, "ΔΕΗ", "myHome Enter 06.26", "7.50", "0.145", "7.35", "Πάγια εντολή πληρωμής", "0.1421", "Πάγια εντολή πληρωμής", "12", "blue", 0],
+      [145, "ΔΕΗ", "myHome Maxima 06.26", "13.50", "0KWh - 600KWh / 0.141 601KWh + / 0.129", "13.23", "Πάγια εντολή πληρωμής Πάγια εντολή πληρωμής", "0KWh - 600KWh / 0.13818 601KWh + / 0.12642", "Πάγια εντολή πληρωμής Πάγια εντολή πληρωμής", "18", "blue", 0],
+      [146, "ΔΕΗ", "myHome Plan 06.26", "7.50", "0.145", "7.35", "Πάγια Εντολή", "0.1421", "Πάγια Εντολή", "12", "blue", 0],
+      [147, "ΔΕΗ", "My Home Online 08.26", "3.50", "0.142 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.132", "3.50", "", "0.115 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.115", "", "12", "blue", 0],
+      [148, "ΔΕΗ", "myHome Enter 07.26", "7.50", "0.145", "7.35", "Πάγια Εντολή", "0.1421", "Πάγια Εντολή", "12", "blue", 0],
+      [149, "ΔΕΗ", "MyHome 4All", "5.00", "0KWh - 500KWh / 0.2461 501KWh + / 0.3021 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.2201", "4.90", "Πάγια Εντολή", "0KWh - 500KWh / 0.243 501KWh + / 0.29788 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.21752", "Πάγια Εντολή", "12", "yellow", 0],
+      [150, "ΔΕΗ", "myHome4Student", "3.00", "0KWh - 150KWh / 0.115 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "2.91", "Πάγια εντολή", "0KWh - 150KWh / 0.11155 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [151, "ΔΕΗ", "myHome4All OneRate", "7.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.86", "Πάγια Εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "Πάγια Εντολή", "12", "yellow", 0],
+      [152, "ΕΛΙΝΟΙΛ", "Ειδικό", "5.00", "0.25265", "5.00", "", "0.25265", "", "Αορίστου Διάρκειας", "green", 0],
+      [153, "ΕΛΙΝΟΙΛ", "Power on! Blue Day", "5.00", "0.149", "5.00", "", "0.149", "", "12", "blue", 0],
+      [154, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Οικιακό", "9.90", "0.1249", "9.90", "", "0.1249", "", "12", "blue", 0],
+      [155, "ΕΛΙΝΟΙΛ", "Power On! Blue 24M Οικιακό", "9.90", "0.1149", "9.90", "", "0.1149", "", "24", "blue", 0],
+      [156, "ΕΛΙΝΟΙΛ", "Power On! Blue Benefit Οικιακό", "7.50", "0.125", "7.50", "", "0.125", "", "12", "blue", 0],
+      [157, "ΕΛΙΝΟΙΛ", "Power On! Blue Day & Night", "5.00", "0.149 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.139", "5.00", "", "0.149 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.139", "", "12", "blue", 0],
+      [158, "ΕΛΙΝΟΙΛ", "Power On! Blue Now 12Μ Οικιακό", "9.90", "0.1139", "4.90", "Έκπτωση συνδυαστικής εκπροσώπησης παροχής ΗΕ και ΦΑ", "0.1139", "", "12", "blue", 0],
+      [159, "ΕΛΙΝΟΙΛ", "Power On! Blue Now 12Μ+ Οικιακό", "15.90", "0.0939", "9.90", "Έκπτωση συνδυαστικής εκπροσώπησης παροχής ΗΕ και ΦΑ", "0.0939", "", "12", "blue", 0],
+      [160, "ΕΛΙΝΟΙΛ", "Power On! Blue Now 18Μ Οικιακό", "9.90", "0.1119", "4.90", "Έκπτωση συνδυαστικής εκπροσώπησης παροχής ΗΕ και ΦΑ", "0.1119", "", "18", "blue", 0],
+      [161, "ΕΛΙΝΟΙΛ", "Power On! Blue Now 18Μ+ Οικιακό", "15.90", "0.0919", "9.90", "Έκπτωση συνδυαστικής εκπροσώπησης παροχής ΗΕ και ΦΑ", "0.0919", "", "18", "blue", 0],
+      [162, "ΕΛΙΝΟΙΛ", "Power On! Blue Now 24Μ", "9.90", "0.1099", "4.90", "Έκπτωση συνδυαστικής εκπροσώπησης παροχής ΗΕ και ΦΑ", "0.1099", "", "24", "blue", 0],
+      [163, "ΕΛΙΝΟΙΛ", "Power On! Blue Now 24Μ+", "15.90", "0.0899", "9.90", "Έκπτωση συνδυαστικής εκπροσώπησης παροχής ΗΕ και ΦΑ", "0.0899", "", "24", "blue", 0],
+      [164, "ΕΛΙΝΟΙΛ", "Power On! Blue Home 12M", "8.90", "0.1599", "8.90", "", "0.1599", "", "12", "blue", 0],
+      [165, "ΕΛΙΝΟΙΛ", "Power On! Home", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [166, "ΕΛΙΝΟΙΛ", "Power On! Home Easy", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [167, "ΕΛΙΝΟΙΛ", "Power On! Home Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [168, "ΕΛΙΝΟΙΛ", "Power On! Hybrid 100", "7.90", "0KWh - 100KWh / 0.0699 101KWh + / Η τιμή δεν είναι ακόμα γνωστή", "7.90", "", "0KWh - 100KWh / 0.0699 101KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [169, "ΕΛΙΝΟΙΛ", "Power On! Hybrid 150", "7.90", "0KWh - 150KWh / 0.0969 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "7.90", "", "0KWh - 150KWh / 0.0969 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [170, "ΕΛΙΝΟΙΛ", "Power On! Hybrid 200", "7.90", "0KWh - 200KWh / 0.1089 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "7.90", "", "0KWh - 200KWh / 0.1089 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [171, "ΖΕΝΙΘ", "Ειδικό", "5.00", "0KWh - 100KWh / 0.34701 101KWh + / 0.34701", "5.00", "", "0KWh - 100KWh / 0.22501 101KWh + / 0.34701", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [172, "ΖΕΝΙΘ", "Power Home Secure Plus", "9.90", "0.199", "9.90", "", "0.099", "", "12", "blue", 1],
+      [173, "ΖΕΝΙΘ", "Power Home Secure 2.0", "9.90", "0.188", "9.90", "", "0.09", "Έκπτωση Συνέπειας", "12", "blue", 1],
+      [174, "ΖΕΝΙΘ", "Power Home Secure 3.0", "9.90", "0.225", "9.90", "", "0.106", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [175, "ΖΕΝΙΘ", "Power Home Secure Night 2.0", "9.90", "0.23", "9.90", "", "0.139", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [176, "ΖΕΝΙΘ", "Power Home Secure 4.0", "9.90", "0.199", "9.90", "", "0.099", "Έκπτωση συνέπειας 50.25% (από 0.199 €/kWh)", "12", "blue", 0],
+      [177, "ΖΕΝΙΘ", "Power Home Secure Summer", "9.90", "0.235", "9.90", "", "0.09901", "έκπτωση συνέπειας", "12", "blue", 0],
+      [178, "ΖΕΝΙΘ", "Power Home Secure 5.0", "9.90", "0.199", "9.90", "", "0.088", "Έκπτωση Συνέπειας 55.78% επί της Αρχικής Τιμής", "12", "blue", 0],
+      [179, "ΖΕΝΙΘ", "Power Home Secure 6.0", "9.90", "0.228", "9.90", "", "0.098", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [180, "ΖΕΝΙΘ", "Power Home Control", "9.90", "0.228", "9.90", "", "0.09804", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [181, "ΖΕΝΙΘ", "Power Home Control Plus", "9.90", "0.225", "9.90", "", "0.115", "Έκπτωση Συνέπειας", "12", "blue", 1],
+      [182, "ΖΕΝΙΘ", "Power Home Stable 24", "9.90", "0.225", "9.90", "", "0.108", "", "12", "blue", 1],
+      [183, "ΖΕΝΙΘ", "Power Home Balance", "9.90", "0.129", "9.90", "", "0.129", "", "12", "blue", 0],
+      [184, "ΖΕΝΙΘ", "Power Home Click", "0.99", "0.25", "0.99", "", "0.139", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [185, "ΖΕΝΙΘ", "Power Home Trust", "11.90", "0.245", "11.90", "", "0.14502", "Έκπτωση Συνέπειας 0.100 €/kWh", "12", "blue", 0],
+      [186, "ΖΕΝΙΘ", "Power Home Sure", "11.90", "0.245", "11.90", "", "0.145", "Έκπτωση Συνέπειας", "12", "blue", 1],
+      [187, "ΖΕΝΙΘ", "Power Home Pair", "14.90", "0.238", "14.90", "", "0.138", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [188, "ΖΕΝΙΘ", "Power Home Special", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [189, "ΖΕΝΙΘ", "Power Home Now", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [190, "ΖΕΝΙΘ", "My Pet My Home", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [191, "ΖΕΝΙΘ", "Power Home More", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [192, "ΖΕΝΙΘ", "Power Home More", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [193, "ΖΕΝΙΘ", "Power Home More", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [194, "ΖΕΝΙΘ", "Power Home Smart Night", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [195, "ΖΕΝΙΘ", "Power Home Go Electric Plus", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "4.00", "Dual", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [196, "ΖΕΝΙΘ", "Power Home Student", "5.00", "0KWh - 200KWh / 0.095 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "0KWh - 200KWh / 0.095 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [197, "ΖΕΝΙΘ", "Power Home Select", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [198, "ΖΕΝΙΘ", "Power Home Comfort", "9.00", "0KWh - 150KWh / 0.099 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "9.00", "", "0KWh - 150KWh / 0.099 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [199, "ΖΕΝΙΘ", "Power Home Smart Night - Promo -40%", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [200, "ΖΕΝΙΘ", "Power Home Save", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [201, "ΖΕΝΙΘ", "Power Home Save 2.0", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [202, "ΖΕΝΙΘ", "Power Home Save 2.0", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [203, "ΖΕΝΙΘ", "Power Home Care", "10.90", "Η τιμή δεν είναι ακόμα γνωστή", "10.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [204, "ΖΕΝΙΘ", "Power Home Save 3.0", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [205, "ΖΕΝΙΘ", "Power Home Light", "0.99", "Η τιμή δεν είναι ακόμα γνωστή", "0.99", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [206, "ΖΕΝΙΘ", "Power Home Student Go", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [207, "ΗΡΩΝ", "BASIC HOME", "5.00", "0.27782", "5.00", "", "0.1476", "Συνέπεια", "12", "green", 0],
+      [208, "ΗΡΩΝ", "BLUE GENEROUS HOME", "9.50", "0.117", "9.50", "", "0.0936", "Συνέπεια", "6", "blue", 0],
+      [209, "ΗΡΩΝ", "BLUE GENEROUS HOME 3", "9.90", "0.147", "9.90", "", "0.11025", "Συνέπεια (-25%)", "12", "blue", 0],
+      [210, "ΗΡΩΝ", "BLUE GENEROUS MAX HOME", "9.90", "0.189", "9.90", "", "0.0945", "Πληρωμή με συνέπεια", "18", "blue", 0],
+      [211, "ΗΡΩΝ", "BLUE GENEROUS HOME 4", "9.90", "0.179", "9.90", "", "0.09845", "Πληρωμή με συνέπεια", "12", "blue", 0],
+      [212, "ΗΡΩΝ", "BLUE GENEROUS HOME 5", "9.90", "0.199", "9.90", "", "0.10945", "Συνέπεια", "12", "blue", 0],
+      [213, "ΗΡΩΝ", "BLUE GENEROUS HOME 6", "9.90", "0.199", "9.90", "", "0.10945", "Συνέπεια", "12", "blue", 0],
+      [214, "ΗΡΩΝ", "BLUE GENEROUS MAX HOME 2", "9.90", "0.189", "9.90", "", "0.0945", "Συνέπεια", "18", "blue", 0],
+      [215, "ΗΡΩΝ", "BLUE GENEROUS MAX HOME 3", "9.90", "0.192", "9.90", "", "0.1152", "Πληρωμή με Συνέπεια", "18", "blue", 0],
+      [216, "ΗΡΩΝ", "BLUE GENEROUS HOME 7", "9.90", "0.199", "9.90", "", "0.119", "Συνέπεια", "12", "blue", 0],
+      [217, "ΗΡΩΝ", "Blue Generous HOME 8", "10.90", "0.268", "10.90", "", "0.153", "Συνέπεια", "12", "blue", 0],
+      [218, "ΗΡΩΝ", "Blue Generous Max HOME 4", "11.90", "0.268", "11.90", "", "0.144", "Συνέπεια", "18", "blue", 0],
+      [219, "ΗΡΩΝ", "Blue Smart HOME 2", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.268 151KWh + / 0.268", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.138 151KWh + / 0.138", "Συνέπεια Συνέπεια", "12", "blue", 0],
+      [220, "ΗΡΩΝ", "Blue Simple HOME", "15.90", "0.158", "15.90", "", "0.158", "", "12", "blue", 0],
+      [221, "ΗΡΩΝ", "DOUBLE GENEROUS HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [222, "ΗΡΩΝ", "ECO GENEROUS HOME", "6.50", "Η τιμή δεν είναι ακόμα γνωστή", "6.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [223, "ΗΡΩΝ", "GENEROUS GUARANTEE HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [224, "ΗΡΩΝ", "SIMPLY GENEROUS HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [225, "ΗΡΩΝ", "SOLAR GENEROUS HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [226, "ΗΡΩΝ", "Yellow Free HOME", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [227, "ΗΡΩΝ", "YELLOW ONE HOME", "5.00", "0.26722", "5.00", "", "0.24382", "Συνέπεια", "12", "yellow", 0],
+      [228, "ΗΡΩΝ", "Yellow Free Student", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [229, "ΗΡΩΝ", "PROTECT 4 HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [230, "ΗΡΩΝ", "YELLOW BENEFIT HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [231, "ΗΡΩΝ", "YELLOW PLUS HOME", "9.50", "0KWh - 30KWh / Η τιμή δεν είναι ακόμα γνωστή 31KWh + / Η τιμή δεν είναι ακόμα γνωστή", "9.50", "", "0KWh - 30KWh / Η τιμή δεν είναι ακόμα γνωστή 31KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [232, "ΗΡΩΝ", "Yellow One Home 2", "5.00", "0.26722", "5.00", "", "0.24382", "Συνέπεια", "12", "yellow", 0],
+      [233, "ΗΡΩΝ", "HAPPY HOUR FOR ALL HOME", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [234, "ΗΡΩΝ", "Yellow free HOME 2", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [235, "ΗΡΩΝ", "Yellow Value HOME", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [236, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό", "5.00", "0.29", "5.00", "", "0.239", "Συνέπεια", "24", "green", 0],
+      [237, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Home Fixed", "9.90", "0.199", "9.90", "", "0.139", "Συνέπεια", "12", "blue", 0],
+      [238, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα Blue Friday", "9.90", "0.139", "9.90", "", "0.089", "Συνέπεια", "12", "blue", 0],
+      [239, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα Home Fixed Super Plus", "14.90", "0.188", "14.90", "", "0.094", "Συνέπεια 50%", "12", "blue", 0],
+      [240, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Energy Save", "10.90", "0.209", "10.90", "", "0.174", "Έκπτωση Συνέπειας: 0.035 €/kWh", "12", "blue", 0],
+      [241, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Energy Reward", "10.90", "0KWh - 100KWh / 0.119 Εάν η κατανάλωση υπερβεί τις 100KWh η τιμή διαμορφώνεται σε 0.139 από την 1η KWh 200KWh - 300KWh / 0.159 300KWh - 400KWh / 0.179 400KWh - 500KWh / 0.199 501KWh + / 0.209", "10.90", "", "0KWh - 100KWh / 0.099 Εάν η κατανάλωση υπερβεί τις 100KWh η τιμή διαμορφώνεται σε 0.119 από την 1η KWh 200KWh - 300KWh / 0.139 300KWh - 400KWh / 0.159 400KWh - 500KWh / 0.179 501KWh + / 0.189", "20€/MWh έκπτωση συνέπειας και 90 ή 70 ή 50 ή 30 ή 10 ή 0€/MWh έκπτωση ενεργειακής εξοικονόμησης", "12", "blue", 0],
+      [242, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Safe", "13.90", "0KWh - 700KWh / 0.259 Εάν η κατανάλωση υπερβεί τις 700KWh η τιμή διαμορφώνεται σε 0.299 από την 1η KWh", "13.90", "", "0KWh - 700KWh / 0.149 Εάν η κατανάλωση υπερβεί τις 700KWh η τιμή διαμορφώνεται σε 0.189 από την 1η KWh", "Συνέπεια", "12", "blue", 0],
+      [243, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [244, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Super", "6.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [245, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύµα MAXI Home 10", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [246, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Super+", "6.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [247, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Maxi Home Super Save", "6.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [248, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home Super Save+", "6.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [249, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home Super Save+ Oct", "6.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [250, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home Economy", "9.90", "0KWh - 150KWh / 0.115 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "0KWh - 150KWh / 0.085 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [251, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home Economy XL", "14.90", "0KWh - 300KWh / 0.115 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "14.90", "", "0KWh - 300KWh / 0.085 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [252, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Super Save 30", "9.00", "Η τιμή δεν είναι ακόμα γνωστή", "9.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [253, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home 150", "8.90", "0KWh - 150KWh / 0.129 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "8.90", "", "0KWh - 150KWh / 0.099 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [254, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home 200", "9.90", "0KWh - 200KWh / 0.179 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "0KWh - 200KWh / 0.139 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0]
+    ],
+    "power-business": [
+      [2, "ENERWAVE", "Ειδικό Γ21", "5.00", "0KWh - 100KWh / 0.179 101KWh + / 0.339", "5.00", "", "0KWh - 100KWh / 0.179 101KWh + / 0.339", "", "Αορίστου Διάρκειας", "green", 0],
+      [3, "ENERWAVE", "Ειδικό Γ23", "5.00", "0.339", "5.00", "", "0.339", "", "Αορίστου Διάρκειας", "green", 0],
+      [4, "ENERWAVE", "ELPEDISON Bright for business", "3.00", "0.169", "3.00", "", "0.169", "", "12", "blue", 1],
+      [5, "ENERWAVE", "ELPEDISON Bright Up for business", "9.90", "0.114", "9.90", "", "0.114", "", "6", "blue", 1],
+      [6, "ENERWAVE", "ELPEDISON Bright for business 12M", "0.00", "0.1499", "0.00", "", "0.1499", "", "12", "blue", 1],
+      [7, "ENERWAVE", "ELPEDISON Bright for business 6M", "9.90", "0.1149", "9.90", "", "0.1149", "", "6", "blue", 1],
+      [8, "ENERWAVE", "ELPEDISON Bright for business Γ22", "0.00", "0.1989", "0.00", "", "0.1989", "", "12", "blue", 1],
+      [9, "ENERWAVE", "ELPEDISON Bright Night for business Γ23", "0.00", "0.1999 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.0999", "0.00", "", "0.1999 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.0999", "", "12", "blue", 1],
+      [10, "ENERWAVE", "ELPEDISON Bright for business Γ21", "9.90", "0.1299", "9.90", "", "0.1299", "", "12", "blue", 1],
+      [11, "ENERWAVE", "ELPEDISON Bright Plus for business Γ21", "9.90", "0.1399", "9.90", "", "0.1399", "", "12", "blue", 1],
+      [12, "ENERWAVE", "Reward Maximum for Business Γ21", "12.90", "0.2298", "12.90", "", "0.1149", "Έκπτωση συνέπειας 0.1149 €/KWh", "12", "blue", 1],
+      [13, "ENERWAVE", "Bright Power for Business Γ22-Γ23", "0.00", "0.229", "0.00", "", "0.229", "", "12", "blue", 0],
+      [14, "ENERWAVE", "Reward Zero fee for Business Γ21", "0.00", "0.279", "0.00", "", "0.1395", "Έκπτωση συνέπειας 0.1395 €/KWh", "12", "blue", 1],
+      [15, "ENERWAVE", "Bright Power for Business Γ21", "12.90", "0.1449", "12.90", "", "0.1449", "", "12", "blue", 0],
+      [16, "ENERWAVE", "Reward Fee Free for Business Γ21", "0.00", "0.279", "0.00", "", "0.149", "Έκπτωση συνέπειας 0.130 €/KWh", "12", "blue", 0],
+      [17, "ENERWAVE", "Reward Prime for Business Γ21", "13.90", "0.2298", "13.90", "", "0.1149", "Έκπτωση συνέπειας 0.1149 €/KWh", "12", "blue", 0],
+      [18, "ENERWAVE", "Reward Stable for Business Γ21", "12.90", "0.26", "12.90", "", "0.169", "Έκπτωση συνέπειας 0.091 €/kWh", "12", "blue", 0],
+      [19, "ENERWAVE", "Reward Stable for Business Γ22-Γ23", "0.00", "0.26", "0.00", "", "0.195", "Έκπτωση συνέπειας 0.065 €/kWh", "12", "blue", 0],
+      [20, "ENERWAVE", "Reward Stable 2.0 for Business Γ21", "14.90", "0.26", "14.90", "", "0.149", "Έκπτωση συνέπειας 0.111€/kWh", "12", "blue", 0],
+      [21, "ENERWAVE", "Reward Stable Zero for Business Γ21", "0.00", "0.26", "0.00", "", "0.189", "Έκπτωση συνέπειας 0.071€/kWh", "12", "blue", 0],
+      [22, "ENERWAVE", "ELPEDISON Smart for Business Γ21", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [23, "ENERWAVE", "ELPEDISON Smart for Business Γ23", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [24, "ENERWAVE", "Smart Zero for Business Γ21", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [25, "ENERWAVE", "ELPEDISON Win for Business", "5.90", "Η τιμή δεν είναι ακόμα γνωστή", "5.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [26, "ENERWAVE", "ELPEDISON Flex for business", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [27, "ENERWAVE", "ELPEDISON Win More for business", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [28, "ENERWAVE", "ELPEDISON Win More 2 for business", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [29, "ENERWAVE", "Smart Zero for Business Γ23", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [30, "ENERWAVE", "Reward Saver for Business", "0.00", "0.329", "0.00", "0", "0.259", "Εκπτωση Συνέπειας 0.070 €/kWh", "12", "yellow", 0],
+      [31, "EUNICE", "Ειδικό", "5.00", "0.25652", "5.00", "", "0.25652", "", "Αορίστου Διάρκειας", "green", 0],
+      [32, "EUNICE", "Eunice Business Fair II (21,22,23)", "4.00", "0.16", "4.00", "", "0.16", "", "12", "blue", 0],
+      [33, "EUNICE", "EUNICE Business Fair III (21,22,23)", "4.00", "0.185", "4.00", "", "0.149", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [34, "EUNICE", "Eunice Business EDGE", "0.00", "0.15", "0.00", "", "0.125", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [35, "EUNICE", "EUNICE BUSINESS CORE", "9.90", "0.199", "9.90", "", "0.125", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [36, "EUNICE", "EUNICE FAIR IV", "5.00", "0.23", "5.00", "", "0.146", "", "12", "blue", 0],
+      [37, "EUNICE", "EUNICE BUSINESS FIX 21,22", "0.00", "0.1655", "0.00", "", "0.1455", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [38, "EUNICE", "BUSINESS SAFETY", "0.00", "0.1755", "0.00", "", "0.1555", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [39, "EUNICE", "Small Business Secure", "4.00", "0.19", "4.00", "", "0.165", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [40, "EUNICE", "Eunice Business Flex", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "0", "Η τιμή δεν είναι ακόμα γνωστή", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [41, "EUNICE", "Eunice Small Business Balance", "7.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "0", "Η τιμή δεν είναι ακόμα γνωστή", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [42, "EUNICE", "Eunice Large Business Balance", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "0", "Η τιμή δεν είναι ακόμα γνωστή", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [43, "EUNICE", "EUNICE Basic Business III", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "0", "Η τιμή δεν είναι ακόμα γνωστή", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [44, "NRG", "Ειδικό (≤ 25 kVA)", "5.00", "0.299", "5.00", "", "0.274", "συνέπεια", "12", "green", 0],
+      [45, "NRG", "Ειδικό (> 25 kVA)", "5.00", "0.299", "5.00", "", "0.279", "συνέπεια", "12", "green", 0],
+      [46, "NRG", "nrg fixed on time advanced BUSINESS 1.0 (≤25 kVA)", "9.90", "0.199", "9.90", "", "0.119", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [47, "NRG", "nrg fixed on time advanced 2.0 Business1", "9.90", "0.199", "9.90", "", "0.128", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [48, "NRG", "nrg fixed on time BUSINESS 18M", "9.90", "0.199", "9.90", "", "0.124", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "18", "blue", 0],
+      [49, "NRG", "nrg adjust 1.0 BUSINESS", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.288 151KWh + / 0.288", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "50% Έκπτωση Παγίου για καταναλώσεις έως 150kWh/μήνα", "0KWh - 150KWh / 0.158 151KWh + / 0.158", "Εμπρόθεσμη Πληρωμή με Συνέπεια Εμπρόθεσμη Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [50, "NRG", "nrg fixed on time advanced 3.0 BUSINESS", "13.90", "0.278", "13.90", "", "0.168", "Εμπρόθεσμη Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [51, "NRG", "nrg fixed on time 1.0 18M BUSINESS", "13.90", "0.278", "13.90", "", "0.165", "Εμπρόθεσμη Πληρωμή με Συνέπεια", "18", "blue", 0],
+      [52, "NRG", "nrg on time 4U Business1 (≤ 25 kVA)", "8.50", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "συνέπεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [53, "NRG", "nrg prime 4U Business1 (≤25 kVA)", "2.50", "Η τιμή δεν είναι ακόμα γνωστή", "1.80", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [54, "NRG", "nrg @ cost+ BUSINESS1 (≤ 25 kVA)", "12.10", "Η τιμή δεν είναι ακόμα γνωστή", "8.50", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [55, "NRG", "nrg simple BUSINESS1", "9.90", "0.256", "6.90", "ebill & πάγια εντολή", "0.256", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [56, "NRG", "nrg simple 1.0 BUSINESS1", "9.90", "0.256", "9.90", "", "0.256", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [57, "NRG", "nrg free BUSINESS1 (≤ 25 kVA)", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [58, "OTE ESTATE", "Ειδικό", "5.00", "0.2546", "5.00", "", "0.216", "", "Αορίστου Διάρκειας", "green", 0],
+      [59, "PROTERGIA", "Protergia Επαγγελματικό 1 Value Special", "5.00", "0.287", "5.00", "", "0.239", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [60, "PROTERGIA", "Protergia Επαγγελματικό 3 Value Special", "5.00", "0.287 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.287", "5.00", "", "0.239 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.237", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [61, "PROTERGIA", "Protergia Επαγγελματικό 1 Value Safe Business", "0.00", "0.159", "0.00", "", "0.159", "", "12", "blue", 0],
+      [62, "PROTERGIA", "Protergia Επαγγελματικό 2 Value Safe Business", "0.00", "0.159", "0.00", "", "0.159", "", "12", "blue", 0],
+      [63, "PROTERGIA", "Protergia Επαγγελματικό 3 Value Safe Business", "0.00", "0.159", "0.00", "", "0.159", "", "12", "blue", 0],
+      [64, "PROTERGIA", "Value Safe More Επαγγελματικό 1", "9.90", "0.1379", "9.90", "", "0.1379", "", "12", "blue", 0],
+      [65, "PROTERGIA", "Επαγγελματικό 1 Value Secure 12M", "9.90", "0.189", "9.90", "", "0.119", "Συνέπεια", "12", "blue", 0],
+      [66, "PROTERGIA", "Επαγγελματικό 2 Value Secure 12M", "0.00", "0.199", "0.00", "", "0.149", "Συνέπεια", "12", "blue", 0],
+      [67, "PROTERGIA", "Επαγγελματικό 3 Value Secure 12M", "9.90", "0.189", "9.90", "", "0.119", "Συνέπεια", "12", "blue", 0],
+      [68, "PROTERGIA", "Value Sure Επαγγελματικό 1 & 3", "9.90", "0.199", "9.90", "", "0.129", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [69, "PROTERGIA", "Value Sure Επαγγελματικό 2", "0.00", "0.199", "0.00", "", "0.159", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [70, "PROTERGIA", "Επαγγελματικό 2 & 3 Value Sure 12Μ 2.0", "0.00", "0.269", "0.00", "", "0.1999", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [71, "PROTERGIA", "Επαγγελματικό 1 Value Sure 12Μ 2.0", "13.90", "0.269", "13.90", "", "0.1699", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [72, "PROTERGIA", "Επαγγελματικό 1 Value Sure 12Μ 3.0", "13.90", "0.269", "13.90", "", "0.169", "Εμπρόθεσμη Πληρωμή.", "12", "blue", 0],
+      [73, "PROTERGIA", "Value Simple Επαγγελματικό 1", "5.00", "0.22645", "5.00", "", "0.22645", "", "12", "yellow", 1],
+      [74, "PROTERGIA", "Value Simple Επαγγελματικό 3", "5.00", "0.22645", "5.00", "", "0.22645", "", "12", "yellow", 1],
+      [75, "PROTERGIA", "Value Standard Επαγγελματικό 1", "5.00", "0.2785", "5.00", "", "0.2145", "Συνέπεια", "12", "yellow", 0],
+      [76, "PROTERGIA", "Value Standard Επαγγελματικό 3", "5.00", "0.2785 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.2785", "5.00", "", "0.2145 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.2095", "Συνέπεια", "12", "yellow", 0],
+      [77, "PROTERGIA", "Value Seasonal Επαγγελματικό 1", "0.00", "0.23914", "0.00", "", "0.23914", "", "12", "yellow", 1],
+      [78, "PROTERGIA", "Value Seasonal Επαγγελματικό 1 (2026)", "11.90", "0.1449", "11.90", "", "0.1449", "", "12", "yellow", 0],
+      [79, "PROTERGIA", "Επαγγελματικό 1 Value Simple 2.0", "5.00", "0.2191", "5.00", "", "0.2191", "", "12", "yellow", 0],
+      [80, "PROTERGIA", "Επαγγελματικό 3 Value Simple 2.0", "5.00", "0.2291", "5.00", "", "0.2291", "", "12", "yellow", 0],
+      [81, "SOLAR ENERGY", "Ειδικό", "5.00", "0.27727", "5.00", "", "0.24068", "Έκπτωση συνέπειας 30%", "Αορίστου Διάρκειας", "green", 0],
+      [82, "SOLAR ENERGY", "Επαγγελματικό FIXED", "10.00", "0.4", "10.00", "", "0.36", "", "12", "blue", 0],
+      [83, "SOLAR ENERGY", "Επαγγελματικό S21", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [84, "SOLAR ENERGY", "Επαγγελματικό S21+", "6.50", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [85, "SOLAR ENERGY", "Επαγγελματικό S23", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [86, "SOLAR ENERGY", "Επαγγελματικό S22", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [87, "VOLTON", "Ειδικό", "4.90", "0.29862", "4.90", "", "0.27369", "", "Αορίστου Διάρκειας", "green", 0],
+      [88, "VOLTON", "Volton Blue Business 21_12M", "14.00", "0.198", "10.50", "Έκπτωση συνέπειας 25%", "0.1485", "Συνέπεια", "12", "blue", 1],
+      [89, "VOLTON", "Volton Blue Fixed Plus Business 21", "19.50", "0.24", "19.50", "", "0.132", "Έκπτωση συνέπειας 45%", "12", "blue", 0],
+      [90, "VOLTON", "Volton Blue Fixed Plus Business 21 v2", "19.50", "0.24", "14.90", "Έκπτωση συνέπειας 23.59%", "0.132", "Έκπτωση συνέπειας 45%", "12", "blue", 1],
+      [91, "VOLTON", "Volton Blue Flat Business 21", "18.00", "0.24", "9.90", "Έκπτωση συνέπειας 45%", "0.129", "Έκπτωση συνέπειας 46..25%", "12", "blue", 1],
+      [92, "VOLTON", "Volton Blue Flat 18M Business 21", "18.00", "0.24", "9.90", "Έκπτωση συνέπειας 45%", "0.165", "Έκπτωση συνέπειας 31.25%", "18", "blue", 1],
+      [93, "VOLTON", "Volton Blue Flat Business 21 v2", "18.00", "0.26", "9.90", "Έκπτωση συνέπειας 45%", "0.169", "Έκπτωση συνέπειας 35%", "12", "blue", 0],
+      [94, "VOLTON", "Volton Blue Flat 18M Business 21 v2", "18.00", "0.26", "9.90", "Έκπτωση συνέπειας 45%", "0.15902", "Έκπτωση συνέπειας 38.84%", "18", "blue", 0],
+      [95, "VOLTON", "VOLTON YELLOW SIMPLE PROTECT BUSINESS 21 June-August", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [96, "VOLTON", "Volton Yellow Simple Business 21_v3", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [97, "VOLTON", "Volton Yellow Simple Business 23_v3", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [98, "VOLTON", "Volton Yellow Simple Business 21 v2", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [99, "VOLTON", "Volton Yellow Simple Business 23", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [100, "VOLTON", "Volton Stay & Win Business 21", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [101, "VOLTON", "Volton Yellow Simple Protect Business 21_6.9", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [102, "VOLTON", "Volton Yellow Simple Business 21_50€", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [103, "VOLTON", "Volton Yellow Protect Business 21_6.9", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [104, "VOLTON", "Volton Stay & Win Business 23_v2", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 1],
+      [105, "VOLTON", "Volton Stay & Win Business 23", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [106, "VOLTON", "Volton Stay & Win Business 21_v2", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [107, "VOLTON", "Volton Stay & Win Business 23_v2", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [108, "VOLTON", "Volton Yellow Flat Business 21 v3", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [109, "VOLTON", "VOLTON YELLOW FLAT BUSINESS 21", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [110, "VOLTON", "Volton Yellow Flat Business 21 v2", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [111, "VOLTON", "Volton Yellow Protect Business 21_8.9", "8.90", "Η τιμή δεν είναι ακόμα γνωστή", "8.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [112, "VOLTON", "Volton Yellow Standard Business 21", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [113, "VOLTON", "Volton Yellow Simple Business 21", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [114, "VOLTON", "Volton Yellow Zero Business 21", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [115, "ΔΕΗ", "Ειδικό - ΦΟΠ", "5.00", "0.27507", "5.00", "", "0.27507", "", "Αορίστου Διάρκειας", "green", 0],
+      [116, "ΔΕΗ", "Ειδικό - Αγροτικό", "5.00", "0.23437", "5.00", "", "0.23437", "", "Αορίστου Διάρκειας", "green", 0],
+      [117, "ΔΕΗ", "Ειδικό - Γ23", "5.00", "0.29137 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.21137", "5.00", "", "0.29137 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.21137", "", "Αορίστου Διάρκειας", "green", 0],
+      [118, "ΔΕΗ", "Ειδικό - Γ21", "5.00", "0.25437", "5.00", "", "0.25437", "", "Αορίστου Διάρκειας", "green", 0],
+      [119, "ΔΕΗ", "My Business Enter", "6.00", "0.149", "5.88", "Πάγια Εντολή", "0.14602", "Έκπτωση 2% επί της τελικής τιμής προμήθειας με πληρωμή μέσω πάγιας εντολής.", "12", "blue", 0],
+      [120, "ΔΕΗ", "myBusinessEnter 02.26", "6.00", "0.151", "5.88", "Πάγια Εντολή", "0.14798", "Πάγια Εντολή", "12", "blue", 0],
+      [121, "ΔΕΗ", "myBusinessEnter 06.26", "9.00", "0.165", "8.82", "Πάγια Εντολή", "0.1617", "Πάγια Εντολή", "12", "blue", 0],
+      [122, "ΔΕΗ", "MyBussiness4ALL", "5.00", "0.2581", "4.90", "Πάγια Εντολή", "0.25476", "Πάγια Εντολή", "12", "yellow", 0],
+      [123, "ΔΕΗ", "MyBusiness4All+", "5.00", "0.2471", "4.90", "Πάγια Εντολή", "0.24398", "Πά", "12", "yellow", 0],
+      [124, "ΕΛΙΝΟΙΛ", "Ειδικό", "0.00", "0.27565", "0.00", "0.00", "0.27565", "", "Αορίστου Διάρκειας", "green", 0],
+      [125, "ΕΛΙΝΟΙΛ", "Power on! Blue Bussiness 21", "5.00", "0.149", "5.00", "", "0.149", "", "12", "blue", 0],
+      [126, "ΕΛΙΝΟΙΛ", "Power on! Blue Bussiness 23", "0.00", "0.159", "0.00", "", "0.159", "", "12", "blue", 0],
+      [127, "ΕΛΙΝΟΙΛ", "Power on! Blue Business 22", "0.00", "0.159", "0.00", "", "0.159", "", "12", "blue", 0],
+      [128, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Επαγγελματικό 1", "12.90", "0.1299", "12.90", "", "0.1299", "", "12", "blue", 0],
+      [129, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Επαγγελματικό 2", "12.90", "0.1599", "12.90", "", "0.1599", "", "12", "blue", 0],
+      [130, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Επαγγελματικό 3", "12.90", "0.1299", "12.90", "", "0.1299", "", "12", "blue", 0],
+      [131, "ΕΛΙΝΟΙΛ", "Power On! Blue 24M Επαγγελματικό 1", "12.90", "0.1199", "12.90", "", "0.1199", "", "24", "blue", 0],
+      [132, "ΕΛΙΝΟΙΛ", "Power On! Blue Benefit Γ21", "9.50", "0.125", "9.50", "", "0.125", "", "12", "blue", 0],
+      [133, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Επαγγελματικό 1+", "9.90", "0.129", "9.90", "", "0.129", "", "12", "blue", 0],
+      [134, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Επαγγελματικό 2+", "9.90", "0.149", "9.90", "", "0.149", "", "12", "blue", 0],
+      [135, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Επαγγελματικό 3+", "9.90", "0.129", "9.90", "", "0.129", "", "12", "blue", 0],
+      [136, "ΕΛΙΝΟΙΛ", "Power On! Blue 24M Επαγγελματικό 1+", "9.90", "0.1199", "9.90", "", "0.1199", "", "24", "blue", 0],
+      [137, "ΕΛΙΝΟΙΛ", "Power On! Blue 12Μ Επαγγελματικό 22", "9.90", "0.165", "9.90", "", "0.165", "", "12", "blue", 0],
+      [138, "ΕΛΙΝΟΙΛ", "Power On! Blue Business 12M <35kVA", "10.90", "0.199", "10.90", "", "0.199", "", "12", "blue", 0],
+      [139, "ΕΛΙΝΟΙΛ", "Power On! Business Easy", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [140, "ΕΛΙΝΟΙΛ", "Power On! Business 21", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [141, "ΕΛΙΝΟΙΛ", "Power On! Business 23", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [142, "ΕΛΙΝΟΙΛ", "Power On! Business 1 Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [143, "ΕΛΙΝΟΙΛ", "Power On! Business 3 Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [144, "ΕΛΙΝΟΙΛ", "Power On! Business Hybrid 200", "10.90", "0KWh - 200KWh / 0.0989 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "10.90", "", "0KWh - 200KWh / 0.0989 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [145, "ΖΕΝΙΘ", "Ειδικό", "1.00", "0.366", "1.00", "", "0.299", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [146, "ΖΕΝΙΘ", "Power Business Direct", "1.00", "0.208", "1.00", "", "0.208", "", "12", "blue", 0],
+      [147, "ΖΕΝΙΘ", "Power Business Trust 4.0", "10.90", "0.235", "10.90", "", "0.121", "Έκπτωση Συνέπειας", "12", "blue", 1],
+      [148, "ΖΕΝΙΘ", "Power Business Basic 2.0", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [149, "ΖΕΝΙΘ", "Power Business Basic", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [150, "ΖΕΝΙΘ", "Power Business Basic 3.0", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [151, "ΖΕΝΙΘ", "Power Business Smart", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [152, "ΖΕΝΙΘ", "Power Business Smart", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [153, "ΖΕΝΙΘ", "Power Business More is Less", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [154, "ΗΡΩΝ", "BASIC BUSINESS S", "5.00", "0.28682", "5.00", "", "0.1778", "Συνέπεια", "12", "green", 0],
+      [155, "ΗΡΩΝ", "BASIC BUSINESS L", "5.00", "0.28882", "5.00", "", "0.17941", "Συνέπεια", "12", "green", 0],
+      [156, "ΗΡΩΝ", "BLUE GENEROUS BUSINESS", "9.50", "0.143", "9.50", "", "0.1144", "Συνέπεια", "6", "blue", 0],
+      [157, "ΗΡΩΝ", "BLUE GENEROUS BUSINESS 3", "9.90", "0.169", "9.90", "", "0.12675", "Συνέπεια (-25%)", "12", "blue", 0],
+      [158, "ΗΡΩΝ", "BLUE GENEROUS MAX BUSINESS", "12.90", "0.198", "12.90", "", "0.1188", "Πληρωμή με συνέπεια", "18", "blue", 0],
+      [159, "ΗΡΩΝ", "BLUE GENEROUS BUSINESS 4", "12.90", "0.179", "12.90", "", "0.11635", "Πληρωμή με συνέπεια", "12", "blue", 0],
+      [160, "ΗΡΩΝ", "BLUE GENEROUS BUSINESS 5", "9.90", "0.199", "9.90", "", "0.1393", "Πληρωμή με συνέπεια", "12", "blue", 0],
+      [161, "ΗΡΩΝ", "BLUE GENEROUS BUSINESS 6", "9.90", "0.199", "9.90", "", "0.1393", "Συνέπεια", "12", "blue", 0],
+      [162, "ΗΡΩΝ", "BLUE GENEROUS MAX BUSINESS 2", "12.90", "0.198", "12.90", "", "0.0792", "Συνέπεια", "18", "blue", 0],
+      [163, "ΗΡΩΝ", "BLUE GENEROUS MAX BUSINESS 3", "12.90", "0.198", "12.90", "", "0.1287", "Συνέπεια", "18", "blue", 0],
+      [164, "ΗΡΩΝ", "BLUE GENEROUS BUSINESS 7", "9.90", "0.199", "9.90", "", "0.128", "Συνέπεια", "12", "blue", 0],
+      [165, "ΗΡΩΝ", "Blue Generous BUSINESS 8", "13.90", "0.278", "13.90", "", "0.168", "Συνέπεια", "12", "blue", 0],
+      [166, "ΗΡΩΝ", "Blue Generous Max BUSINESS 4", "13.90", "0.278", "13.90", "", "0.165", "Συνέπεια", "18", "blue", 0],
+      [167, "ΗΡΩΝ", "Blue Smart BUSINESS 2", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.268 151KWh + / 0.268", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.158 151KWh + / 0.158", "Συνέπεια Συνέπεια", "12", "blue", 0],
+      [168, "ΗΡΩΝ", "DOUBLE GENEROUS BUSINESS S", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [169, "ΗΡΩΝ", "ECO GENEROUS BUSINESS S", "6.50", "Η τιμή δεν είναι ακόμα γνωστή", "6.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [170, "ΗΡΩΝ", "DOUBLE GENEROUS BUSINESS L", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [171, "ΗΡΩΝ", "ECO GENEROUS BUSINESS L", "9.50", "Η τιμή δεν είναι ακόμα γνωστή", "9.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [172, "ΗΡΩΝ", "GENEROUS GUARANTEE BUSINESS S", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [173, "ΗΡΩΝ", "SIMPLY GENEROUS BUSINESS S", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [174, "ΗΡΩΝ", "SIMPLY GENEROUS BUSINESS S", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [175, "ΗΡΩΝ", "Yellow Free BUSINESS", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [176, "ΗΡΩΝ", "YELLOW ONE BUSINESS S", "5.00", "0.26142", "5.00", "", "0.26142", "", "12", "yellow", 0],
+      [177, "ΗΡΩΝ", "PROTECT 4 BUSINESS S", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [178, "ΗΡΩΝ", "PROTECT 4 BUSINESS L", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [179, "ΗΡΩΝ", "YELLOW BENEFIT BUSINESS S", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [180, "ΗΡΩΝ", "YELLOW PLUS BUSINESS S", "9.50", "0KWh - 60KWh / Η τιμή δεν είναι ακόμα γνωστή 61KWh + / Η τιμή δεν είναι ακόμα γνωστή", "9.50", "", "0KWh - 60KWh / Η τιμή δεν είναι ακόμα γνωστή 61KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [181, "ΗΡΩΝ", "YELLOW PLUS BUSINESS L", "0.00", "0KWh - 300KWh / Η τιμή δεν είναι ακόμα γνωστή 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "0KWh - 300KWh / Η τιμή δεν είναι ακόμα γνωστή 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [182, "ΗΡΩΝ", "Yellow One Business S 2", "5.00", "0.28922", "5.00", "", "0.26142", "Συνέπεια", "12", "yellow", 0],
+      [183, "ΗΡΩΝ", "HAPPY HOUR FOR ALL BUSINESS", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [184, "ΗΡΩΝ", "Yellow Free BUSINESS 2", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [185, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - Επαγγελματικό 1", "5.00", "0.29271", "5.00", "", "0.23862", "Συνέπεια", "24", "green", 0],
+      [186, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - ΦΟΠ", "5.00", "0.29271", "5.00", "", "0.23862", "Συνέπεια", "24", "green", 0],
+      [187, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - Επαγγελματικό 2", "5.00", "0.29586", "5.00", "", "0.23817", "Συνέπεια", "24", "green", 0],
+      [188, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - Επαγγελματικό Νυχτερινό", "5.00", "0.29586", "5.00", "", "0.23817", "Συνέπεια", "24", "green", 0],
+      [189, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - Αγροτικό", "5.00", "0.29586", "5.00", "", "0.23817", "Συνέπεια", "24", "green", 0],
+      [190, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business 1 Secure", "12.90", "0.203", "12.90", "", "0.173", "Έκπτωση Συνέπειας. 30€/MWh", "12", "blue", 0],
+      [191, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business 24/7 Fixed", "0.00", "0.249", "0.00", "", "0.199", "Έκπτωση Συνέπειας 50€/MWh", "12", "blue", 0],
+      [192, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business 1", "7.00", "Η τιμή δεν είναι ακόμα γνωστή", "7.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [193, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business 2", "10.00", "Η τιμή δεν είναι ακόμα γνωστή", "10.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [194, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business Night", "10.00", "Η τιμή δεν είναι ακόμα γνωστή", "10.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [195, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Αγροτικό", "10.00", "Η τιμή δεν είναι ακόμα γνωστή", "10.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [196, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Φωτισμού", "7.00", "Η τιμή δεν είναι ακόμα γνωστή", "7.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [197, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Business 1 Economy", "14.90", "0KWh - 300KWh / 0.115 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "14.90", "", "0KWh - 300KWh / 0.085 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [198, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business 1 Save", "14.90", "0KWh - 300KWh / 0.159 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "14.90", "", "0KWh - 300KWh / 0.099 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0]
+    ],
+    "gas-residential": [
+      [2, "EFA ENERGY", "MY GAS HOME", "8.33", "0.0755", "8.33", "", "0.0755", "", "12", "yellow", 0],
+      [3, "EFA ENERGY", "PLUS GAS EXTRA HOME", "5.00", "0.11105", "5.00", "", "0.09185", "40% έκπτωση συνέπειας", "24", "yellow", 0],
+      [4, "EFA ENERGY", "PLUS GAS EXTRA CENTRAL", "0.00", "0.11905", "0.00", "", "0.09665", "40% έκπτωση συνέπειας", "24", "yellow", 0],
+      [5, "EFA ENERGY", "GO GAS EXTRA HOME", "4.80", "0.0827", "4.80", "", "0.0815", "10% έκπτωση σε νέες συνδέσεις για ένα χρόνο ή με την ετήσια συντήρηση ή με πάγια εντολή", "24", "yellow", 0],
+      [6, "EFA ENERGY", "GO GAS EXTRA CENTRAL", "0.00", "0.0839", "0.00", "", "0.0825", "10% έκπτωση σε νέες συνδέσεις για ένα χρόνο ή με την ετήσια συντήρηση ή με πάγια εντολή.", "24", "yellow", 0],
+      [7, "EFA ENERGY", "go GAS Home", "4.80", "0.0825", "4.80", "", "0.0815", "Σε νέες συνδέσεις για ένα χρόνο ή με την ετήσια συντήρηση ή με πάγια εντολή.", "24", "yellow", 0],
+      [8, "EFA ENERGY", "go GAS central", "0.00", "0.0853", "0.00", "", "0.0839", "Σε νέες συνδέσεις για ένα χρόνο ή με την ετήσια συντήρηση ή με πάγια εντολή.", "24", "yellow", 0],
+      [9, "ENERWAVE", "GasHome Bright 12M", "7.90", "0.042", "7.90", "", "0.0378", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [10, "ENERWAVE", "GasHome Bright", "5.00", "0.0469", "5.00", "", "0.0469", "", "12", "blue", 1],
+      [11, "ENERWAVE", "GasHome Bright 6M", "9.90", "0.04989", "9.90", "", "0.0449", "Έκπτωση Double Energy 10%", "6", "blue", 1],
+      [12, "ENERWAVE", "GasBuilding Bright 12M | Κεντρικές Παροχές", "4.90", "0.05267", "4.90", "", "0.0474", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [13, "ENERWAVE", "GasHome Fix", "5.00", "0.055", "5.00", "", "0.055", "", "24", "blue", 0],
+      [14, "ENERWAVE", "GasBuilding Fix | Κεντρικές Παροχές", "5.00", "0.055", "5.00", "", "0.055", "", "24", "blue", 0],
+      [15, "ENERWAVE", "GasHome Bright 12M Next", "9.90", "0.041", "9.90", "", "0.0369", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [16, "ENERWAVE", "GasBuilding Bright 12M Next | Κεντρικές Παροχές", "7.90", "0.052", "7.90", "", "0.0468", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [17, "ENERWAVE", "GasHome Bright new", "5.00", "0.044", "5.00", "", "0.0396", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [18, "ENERWAVE", "GasHome Reward", "9.90", "0.038", "9.90", "", "0.028", "Έκπτωση Double Energy 0.010€/kWh", "12", "blue", 1],
+      [19, "ENERWAVE", "GasHome Bright 12M Plus", "12.90", "0.038", "12.90", "", "0.0342", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [20, "ENERWAVE", "GasHome Bright Up", "9.90", "0.04989", "9.90", "", "0.0449", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [21, "ENERWAVE", "GasHome Win", "4.90", "0.0903", "4.90", "", "0.08127", "Έκπτωση Double Energy 10%", "24", "yellow", 0],
+      [22, "ENERWAVE", "GasBuilding Win | Κεντρικές Παροχές", "0.00", "0.0943", "0.00", "", "0.08487", "Έκπτωση Double Energy 10%", "24", "yellow", 0],
+      [23, "ENERWAVE", "GasHome | Αυτονομία", "4.00", "Η τιμή δεν είναι ακόμα γνωστή", "4.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [24, "ENERWAVE", "GasHome Smart", "3.00", "Η τιμή δεν είναι ακόμα γνωστή", "3.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [25, "ENERWAVE", "GasHome | Κεντρικές παροχές", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [26, "ENERWAVE", "GasHome Flex", "5.00", "0.0875", "5.00", "", "0.0875", "", "24", "yellow", 0],
+      [27, "ENERWAVE", "GasHome Flex 2021", "5.50", "0.1145", "5.50", "", "0.1145", "", "24", "yellow", 0],
+      [28, "NRG", "nrg fixed GAS", "5.00", "0.047", "3.50", "ebill & πάγια εντολή", "0.047", "", "12", "blue", 0],
+      [29, "NRG", "nrg fixed on time GAS", "9.99", "0.05", "9.99", "", "0.0375", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [30, "NRG", "nrg on time GAS", "4.80", "0.10377", "1.80", "ebill & πάγια εντολή", "0.09117", "Έκπτωση Συνέπειας & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [31, "NRG", "nrg prime GAS", "5.50", "0.09177", "2.50", "ebill & πάγια εντολή", "0.09177", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [32, "NRG", "nrg adapt GAS", "4.80", "0.10217", "1.80", "ebill & πάγια εντολή", "0.09247", "Οριζόντια Έκπτωση & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [33, "NRG", "GAS 4U (έως 02.2021)", "4.00", "0.145", "4.00", "", "0.11957", "Οριζόντια Έκπτωση & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [34, "NRG", "GAS 4U (από 03.2021)", "4.40", "0.14745", "4.40", "", "0.11693", "Οριζόντια Έκπτωση & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [35, "PROTERGIA", "Οικιακό Αυτόνομο Value Gas Safe", "9.90", "0.0399", "9.90", "Δώρο το πάγιο για τους μήνες Ιούνιο Ιούλιο και Αύγουστο", "0.0369", "Έκπτωση Power&Gas 0.003 €/KWh", "12", "blue", 1],
+      [36, "PROTERGIA", "Οικιακό Κοινόχρηστο Value Gas Safe", "9.90", "0.0429", "0.00", "Δώρο το πάγιο για τους μήνες Ιούνιο Ιούλιο και Αύγουστο.", "0.0399", "Έκπτωση Power&Gas 0.003 €/KWh", "12", "blue", 1],
+      [37, "PROTERGIA", "Οικιακό Αυτόνομο Value Gas Secure", "9.90", "0.0399", "9.90", "Δώρο το πάγιο για τους μήνες Ιούνιο Ιούλιο και Αύγουστο.", "0.0369", "Έκπτωση Power&Gas 0.003 €/KWh", "12", "blue", 1],
+      [38, "PROTERGIA", "Οικιακό Αυτόνομο Value Gas Sure", "9.90", "0.0419", "9.90", "", "0.0399", "Έκπτωση Power + Gas", "12", "blue", 0],
+      [39, "PROTERGIA", "Οικιακό Αυτόνομο Plus", "1.00", "0.08525", "1.00", "", "0.08525", "", "24", "yellow", 1],
+      [40, "PROTERGIA", "Οικιακό Αυτόνομο Double EXTRA Value", "1.00", "0.08525", "1.00", "", "0.07825", "Έκπτωση Value 0.007 €/kWh. Έκπτωση 120€ τμηματικά σε 12 μήνες", "24", "yellow", 1],
+      [41, "PROTERGIA", "Οικιακό Αυτόνομο Double Value", "5.00", "0.08525", "5.00", "", "0.07825", "Έκπτωση Value 0.007 €/kWh", "24", "yellow", 1],
+      [42, "PROTERGIA", "Οικιακό Αυτόνομο Single Plus", "5.00", "0.08525", "5.00", "", "0.08525", "Έκπτωση 70€ με συνέπεια/Έκπτωση 20€ χωρίς συνέπεια τμηματικά στους 24μήνες", "24", "yellow", 1],
+      [43, "PROTERGIA", "Οικιακό Αυτόνομο Single Value", "5.00", "0.08525", "5.00", "", "0.08025", "Έκπτωση Value 0.005 €/kWh", "24", "yellow", 1],
+      [44, "PROTERGIA", "Οικιακό Αυτόνομο zerO gas", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [45, "PROTERGIA", "Οικιακό Αυτόνομο Dual Power", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [46, "PROTERGIA", "Οικιακό Κοινόχρηστο Plus", "1.00", "0.08525", "1.00", "", "0.08525", "", "24", "yellow", 1],
+      [47, "PROTERGIA", "Οικιακό Κοινόχρηστο Double Value", "5.00", "0.08525", "5.00", "", "0.07825", "Έκπτωση Value 0.007 €/kWh", "24", "yellow", 1],
+      [48, "PROTERGIA", "Οικιακό Κοινόχρηστο Single Value", "5.00", "0.08525", "5.00", "", "0.08025", "Έκπτωση Value 0.005 €/kWh", "24", "yellow", 1],
+      [49, "PROTERGIA", "Οικιακό Κεντρικό zerO gas", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [50, "PROTERGIA", "Οικιακό Κεντρικό Dual Power", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [51, "PROTERGIA", "Οικιακό Αυτόνομο/Κοινόχρηστο Value Gas Flex", "7.00", "0.08225", "7.00", "", "0.08025", "Έκπτωση Power and Gas", "12", "yellow", 0],
+      [52, "PROTERGIA", "Οικιακό Αυτόνομο/Κοινόχρηστο Value Gas Standard", "5.00", "0.09025", "5.00", "", "0.09025", "", "12", "yellow", 0],
+      [53, "VOLTON", "Volton Gas Simple | Αυτόνομες Εγκαταστάσεις", "4.90", "0.11564", "4.90", "", "0.1003", "Έκπτωση Συνέπειας 45% στο περιθώριο εμπορίας.", "24", "yellow", 0],
+      [54, "VOLTON", "Volton Gas Home", "4.00", "0.07008", "4.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Έκπτωση Συνέπειας 20% στην Τιμή Προμήθειας", "24", "yellow", 0],
+      [55, "VOLTON", "Volton Gas Home Dual", "4.00", "0.0876", "4.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [56, "VOLTON", "Volton Gas Central", "4.00", "0.07248", "4.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Έκπτωση Συνέπειας 20% στην Τιμή Προμήθειας", "24", "yellow", 0],
+      [57, "VOLTON", "Volton Gas Home Free", "4.00", "0.08199", "4.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Έκπτωση Συνέπειας 5% στην Τιμή Προμήθειας", "Αορίστου Διάρκειας", "yellow", 0],
+      [58, "VOLTON", "Volton Gas Central Free", "4.00", "0.0906", "4.00", "", "0.08607", "Συνέπεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [59, "VOLTON", "KEN Gas Home Dual", "4.00", "0.0876", "4.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [60, "VOLTON", "KEN Gas Home Free", "4.00", "0.08199", "4.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια 5%", "Αορίστου Διάρκειας", "yellow", 0],
+      [61, "VOLTON", "KEN Gas Central", "4.00", "0.07248", "4.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Έκπτωση Συνέπειας 20% στην Τιμή Προμήθειας", "24", "yellow", 0],
+      [62, "VOLTON", "KEN Gas Central Dual", "4.00", "0.05285", "4.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Έκπτωση Συνέπειας 30% στην Τιμή Προμήθειας σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "24", "yellow", 0],
+      [63, "VOLTON", "KEN Gas Central Free", "4.00", "0.0906", "4.00", "", "0.08607", "Συνέπεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [64, "VOLTON", "Volton Stay & Win | Αυτόνομες Εγκαταστάσεις", "6.90", "0.11964", "6.90", "", "0.11044", "Συνέπεια", "24", "yellow", 1],
+      [65, "VOLTON", "Volton Stay & Win | Κοινόχρηστες Εγκαταστάσεις", "6.90", "0.11964", "6.90", "", "0.11044", "Συνέπεια", "24", "yellow", 1],
+      [66, "VOLTON", "Volton Stay & Win v2 | Αυτόνομες Εγκαταστάσεις", "6.90", "0.12464", "6.90", "", "0.11464", "Συνέπεια", "24", "yellow", 0],
+      [67, "VOLTON", "Volton Stay & Win v2 | Κοινόχρηστες Εγκαταστάσεις", "8.90", "0.12464", "8.90", "", "0.11464", "Συνέπεια", "24", "yellow", 0],
+      [68, "VOLTON", "Volton Stay & Win v2 | Κοινόχρηστες Εγκαταστάσεις", "5.50", "0.11564", "5.50", "", "0.1003", "", "24", "yellow", 0],
+      [69, "ΔΕΗ", "ΔΕΗ myHomeGasControl", "14.90", "0.052", "14.90", "", "0.052", "", "18", "blue", 0],
+      [70, "ΔΕΗ", "ΔΕΗ myΒuildingGasControl", "5.00", "0.049", "5.00", "", "0.049", "", "12", "blue", 0],
+      [71, "ΔΕΗ", "ΔΕΗ myHomeGasBenefit", "5.00", "0.08151", "5.00", "", "0.08151", "", "24", "yellow", 0],
+      [72, "ΔΕΗ", "ΔΕΗ myBuildingGasBenefit", "0.00", "0.08551", "0.00", "", "0.08551", "", "24", "yellow", 0],
+      [73, "ΕΛΙΝΟΙΛ", "Gas On! Fixed Now 24Μ Αυτόνομο", "7.90", "0.0359", "7.90", "", "0.0359", "", "24", "blue", 0],
+      [74, "ΕΛΙΝΟΙΛ", "Gas On! Fixed Now 18Μ Αυτόνομο", "7.90", "0.0359", "7.90", "", "0.0359", "", "18", "blue", 0],
+      [75, "ΕΛΙΝΟΙΛ", "Gas On! Fixed Now 12Μ Αυτόνομο", "7.90", "0.0359", "7.90", "", "0.0359", "", "12", "blue", 0],
+      [76, "ΕΛΙΝΟΙΛ", "Gas On! Zero Fixed Αυτόνομο", "0.00", "0.0449", "0.00", "", "0.0449", "", "12", "blue", 0],
+      [77, "ΕΛΙΝΟΙΛ", "Gas On! Zero Fixed Κοινόχρηστο", "0.00", "0.0449", "0.00", "", "0.0449", "", "12", "blue", 0],
+      [78, "ΕΛΙΝΟΙΛ", "Gas On! Fixed 12M Αυτόνομη Θέρμανση", "9.90", "0.0589", "9.90", "", "0.0589", "", "12", "blue", 0],
+      [79, "ΕΛΙΝΟΙΛ", "Gas On! Fixed 12M Αυτόνομη Θέρμανση Dual", "4.90", "0.0589", "4.90", "", "0.0589", "", "12", "blue", 0],
+      [80, "ΕΛΙΝΟΙΛ", "Gas On! Home Easy", "4.50", "0.07825", "4.50", "", "0.07825", "", "12", "yellow", 0],
+      [81, "ΕΛΙΝΟΙΛ", "Gas On! Relax", "6.00", "0.07925", "6.00", "", "0.07925", "", "12", "yellow", 0],
+      [82, "ΕΛΙΝΟΙΛ", "Gas On! Κοινόχρηστο Easy", "5.00", "0.07825", "5.00", "", "0.07825", "", "12", "yellow", 0],
+      [83, "ΖΕΝΙΘ", "Gas Home Secure", "9.90", "0.051", "9.90", "", "0.041", "έκπτωση 10 €/MWh για πελάτες παράλληλης σύμβασης ηλεκτρικής ενέργειας και φυσικού αερίου", "12", "blue", 0],
+      [84, "ΖΕΝΙΘ", "Gas Home Secure 2.0", "9.90", "0.041", "9.90", "", "0.031", "Έκπτωση Dual Energy", "12", "blue", 0],
+      [85, "ΖΕΝΙΘ", "Gas Home Pair", "9.90", "0.055", "9.90", "", "0.049", "Έκπτωση Dual Energy (Παράλληλη σύνδεση Ηλεκτρικής Ενέργειας)", "12", "blue", 0],
+      [86, "ΖΕΝΙΘ", "Gas Home Save", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [87, "ΖΕΝΙΘ", "Gas Home Now", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "4.00", "Dual", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [88, "ΖΕΝΙΘ", "Gas Home Now", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "4.00", "Dual", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [89, "ΖΕΝΙΘ", "Gas Home Plus", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [90, "ΖΕΝΙΘ", "Gas Home Plus", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [91, "ΖΕΝΙΘ", "Gas Central Easy", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [92, "ΖΕΝΙΘ", "Gas Central Save", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [93, "ΖΕΝΙΘ", "T2", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [94, "ΖΕΝΙΘ", "T3", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [95, "ΖΕΝΙΘ", "Gas Home Easy", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [96, "ΖΕΝΙΘ", "Gas Home Star", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [97, "ΖΕΝΙΘ", "Τ1", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [98, "ΖΕΝΙΘ", "Gas Home Now SE", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [99, "ΖΕΝΙΘ", "Gas Home Flex", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [100, "ΖΕΝΙΘ", "Gas Home Pulse", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [101, "ΗΡΩΝ", "GAS BLUE HOME", "9.50", "0.0369", "9.50", "ΔΩΡΟ ΤΟ ΠΑΓΙΟ ΤΟΥΣ ΚΑΛΟΚΑΙΡΙΝΟΥΣ ΜΗΝΕΣ", "0.0369", "", "12", "blue", 0],
+      [102, "ΗΡΩΝ", "GAS BLUE MAX HOME", "7.40", "0.0398", "7.40", "", "0.0398", "", "12", "blue", 0],
+      [103, "ΗΡΩΝ", "GAS MAX HOME", "3.40", "0.08973", "3.40", "", "0.08157", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [104, "ΗΡΩΝ", "GAS PASS", "3.40", "0.11333", "3.40", "", "0.10625", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [105, "ΗΡΩΝ", "GAS PASS", "3.40", "0.11333", "3.40", "", "0.10625", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [106, "ΗΡΩΝ", "GAS MAX SHARE", "0.00", "0.09128", "0.00", "", "0.08299", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [107, "ΗΡΩΝ", "GAS MAX HOME 2", "4.30", "0.07931", "4.30", "", "0.07137", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [108, "ΗΡΩΝ", "DOUBLE HOME FLEX", "3.40", "0.09591", "3.40", "", "0.09591", "ΧΩΡΙΣ ΕΠΙΠΛΕΟΝ ΕΚΠΤΩΣΗ", "Αορίστου Διάρκειας", "yellow", 0],
+      [109, "ΗΡΩΝ", "DOUBLE HOME FX", "3.40", "0.08047", "3.40", "", "0.08047", "ΧΩΡΙΣ ΕΠΙΠΛΕΟΝ ΕΚΠΤΩΣΗ", "Αορίστου Διάρκειας", "yellow", 0],
+      [110, "ΗΡΩΝ", "GAS SHARE FLEX", "0.00", "0.09811", "0.00", "", "0.09811", "ΧΩΡΙΣ ΕΠΙΠΛΕΟΝ ΕΚΠΤΩΣΗ", "Αορίστου Διάρκειας", "yellow", 0],
+      [111, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Gas Home Fixed", "9.90", "0.04", "9.90", "", "0.037", "Double Play = 0.003 €/kwh", "12", "blue", 0],
+      [112, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Gas Home Fixed Double", "9.90", "0.04", "9.90", "", "0.0295", "Τελική Τιμή με έκπτωση Double Play (-0.0105 €/kWh).0.0295 €/kWh", "12", "blue", 1],
+      [113, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Αέριο Οικιακό Πλήρες Extra", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [114, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Αέριο Οικιακό Πλήρες", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [115, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Αέριο Οικιακό Κουζίνα", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0]
+    ],
+    "gas-business": [
+      [2, "EFA ENERGY", "PLUS GAS EXTRA BUSINESS", "0.00", "0.01191", "0.00", "", "0.09665", "40% έκπτωση συνέπειας", "24", "yellow", 0],
+      [3, "EFA ENERGY", "GO GAS EXTRA BUSINESS", "0.00", "0.0827", "0.00", "", "0.0815", "10% έκπτωση σε νέες συνδέσεις για ένα χρόνο ή με την ετήσια συντήρηση ή με πάγια εντολή.", "24", "yellow", 0],
+      [4, "EFA ENERGY", "go GAS business", "0.00", "0.0839", "0.00", "", "0.0827", "Σε νέες συνδέσεις για ένα χρόνο ή με την ετήσια συντήρηση ή με πάγια εντολή.", "24", "yellow", 0],
+      [5, "ENERWAVE", "GasBusiness Bright 12M", "7.90", "0.052", "7.90", "", "0.0468", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [6, "ENERWAVE", "GasBusiness Fix", "5.00", "0.055", "5.00", "", "0.055", "", "24", "blue", 0],
+      [7, "ENERWAVE", "GasBusiness Bright 12M Next", "9.90", "0.05167", "9.90", "", "0.0465", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [8, "ENERWAVE", "GasBusiness Win", "0.00", "0.0943", "0.00", "", "0.08487", "Έκπτωση Double Energy 10%", "24", "yellow", 0],
+      [9, "ENERWAVE", "GasBusiness Smart", "3.00", "Η τιμή δεν είναι ακόμα γνωστή", "3.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [10, "ENERWAVE", "GasBusiness", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [11, "ENERWAVE", "GasBusiness Flex", "0.00", "0.1145", "0.00", "", "0.1145", "", "12", "yellow", 0],
+      [12, "ENERWAVE", "GasBusiness Pro1", "0.00", "0.09", "0.00", "", "0.09", "", "12", "yellow", 0],
+      [13, "ENERWAVE", "GasBusiness Pro2", "5.00", "0.092", "5.00", "", "0.092", "", "12", "yellow", 0],
+      [14, "NRG", "nrg on time GAS 4BUSINESS", "5.00", "0.09927", "0.00", "ebill & πάγια εντολή", "0.08937", "Έκπτωση Συνέπειας & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [15, "NRG", "nrg prime GAS 4BUSINESS", "9.00", "0.09177", "4.00", "ebill & πάγια εντολή", "0.09177", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [16, "NRG", "nrg adapt GAS 4BUSINESS", "5.00", "0.09777", "0.00", "ebill & πάγια εντολή", "0.09027", "Οριζόντια Έκπτωση & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [17, "NRG", "GAS 4BUSINESS (έως 02.2021)", "4.00", "0.1437", "4.00", "", "0.12701", "Οριζόντια Έκπτωση & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [18, "NRG", "GAS 4BUSINESS (από 03.2021)", "4.40", "0.1468", "4.40", "", "0.12516", "Οριζόντια Έκπτωση & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [19, "PROTERGIA", "Εμπορικό Value Gas Safe", "0.00", "0.0499", "0.00", "", "0.0469", "Έκπτωση Power&Gas 0.003 €/KWh", "12", "blue", 1],
+      [20, "PROTERGIA", "Εμπορικό Plus", "1.00", "0.08525", "1.00", "", "0.08525", "", "24", "yellow", 1],
+      [21, "PROTERGIA", "Εμπορικό Double Reward", "5.00", "0.08525", "5.00", "", "0.07825", "Έκπτωση Value 0.007 €/kWh", "24", "yellow", 1],
+      [22, "PROTERGIA", "Εμπορικό Single Reward", "5.00", "0.08525", "5.00", "", "0.08025", "Έκπτωση Value 0.005 €/kWh", "24", "yellow", 1],
+      [23, "PROTERGIA", "zerO gas Επιχειρηματικό", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [24, "PROTERGIA", "Dual Power Επιχειρηματικό", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "6", "yellow", 1],
+      [25, "PROTERGIA", "Επαγγελματικό Value Gas Standard", "5.00", "0.09025", "5.00", "", "0.09025", "", "12", "yellow", 0],
+      [26, "PROTERGIA", "Επαγγελματικό Value Gas Flex", "7.00", "0.08325", "7.00", "", "0.08125", "", "12", "yellow", 0],
+      [27, "VOLTON", "Volton Gas Simple", "5.50", "0.11564", "5.50", "", "0.1003", "Συνέπεια", "24", "yellow", 1],
+      [28, "VOLTON", "Volton Gas Simple", "5.50", "0.11564", "5.50", "", "0.1003", "Συνέπεια", "24", "yellow", 1],
+      [29, "VOLTON", "Volton Gas Simple", "5.50", "0.11564", "5.50", "", "0.1003", "Συνέπεια", "24", "yellow", 1],
+      [30, "VOLTON", "Volton Gas Simple", "5.50", "0.11564", "5.50", "", "0.1003", "Συνέπεια", "24", "yellow", 1],
+      [31, "VOLTON", "Volton Gas Business", "0.00", "0.08199", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Έκπτωση Συνέπειας 5% στην Τιμή Προμήθειας", "24", "yellow", 0],
+      [32, "VOLTON", "Volton Gas Business Dual", "0.00", "0.07767", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια 5%", "24", "yellow", 0],
+      [33, "VOLTON", "Volton Gas Business Free", "0.00", "0.0863", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [34, "VOLTON", "Ken Gas Business", "0.00", "0.08199", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Έκπτωση Συνέπειας 5% στην Τιμή Προμήθειας", "24", "yellow", 0],
+      [35, "VOLTON", "KEN Gas Business Dual", "0.00", "0.07767", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια 5%", "Αορίστου Διάρκειας", "yellow", 0],
+      [36, "VOLTON", "KEN Business Free", "0.00", "0.0863", "0.00", "", "0.0863", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [37, "VOLTON", "Volton Stay & Win", "6.90", "0.11964", "6.90", "", "0.11044", "", "24", "yellow", 1],
+      [38, "VOLTON", "Volton Stay & Win v2 | Επαγγελματικές Εγκαταστάσεις", "6.90", "0.12464", "6.90", "", "0.11464", "Συνέπεια", "24", "yellow", 0],
+      [39, "ΔΕΗ", "ΔΕΗ myBusinessGasBenefit", "5.00", "0.086", "5.00", "", "0.086", "", "24", "yellow", 0],
+      [40, "ΕΛΙΝΟΙΛ", "Gas On! Zero Fixed Business", "0.00", "0.0429", "0.00", "", "0.0429", "", "12", "blue", 0],
+      [41, "ΕΛΙΝΟΙΛ", "Gas On! Business Easy", "5.00", "0.07825", "5.00", "", "0.07825", "", "12", "yellow", 0],
+      [42, "ΖΕΝΙΘ", "Gas Business Easy 1", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [43, "ΖΕΝΙΘ", "Gas Business Easy 2", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [44, "ΖΕΝΙΘ", "Gas Business Save", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "0.009", "", "12", "yellow", 0],
+      [45, "ΖΕΝΙΘ", "Gas Business Save +", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [46, "ΗΡΩΝ", "GAS MAX BUSINESS", "0.00", "0.08908", "0.00", "", "0.08099", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [47, "ΗΡΩΝ", "GAS BUSINESS FLEX", "0.00", "0.09702", "0.00", "", "0.09702", "ΧΩΡΙΣ ΕΠΙΠΛΕΟΝ ΕΚΠΤΩΣΗ", "Αορίστου Διάρκειας", "yellow", 0],
+      [48, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Αέριο Επαγγελματικό", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0]
+    ]
+  }
+};
+
+// lib/energy/raaeyUpdate.json
+var raaeyUpdate_default = {
+  _source: "ΠΑΡΑΓΕΤΑΙ από το scripts/energy/raaey-calculator-import.mjs, από το data/raaey/energycost-2026-11.json. Μην το διορθώνεις με το χέρι.",
+  month: "2026-11",
+  readAt: "2026-11-09",
+  scope: "calculator",
+  columns: ["row", "provider", "name", "fixed", "price", "fixedDiscounted", "fixedCondition", "priceDiscounted", "priceCondition", "duration", "colour"],
+  gasNotes: { "gas-residential:6": "Μηδενική εγγύηση για νέους πελάτες έως 31.12.2026", "gas-residential:15": "Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 100€ τον πρώτο χρόνο και 50€ κάθε επόμενο χρόνο. Eπιπλέον δώρο 50 € τον 1ο χρόνο και κάθε επόμενο επόμενο.στο λογαριασμό του φυσικού αερίου σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "gas-residential:16": "Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 150€ τον πρώτο χρόνο και 100€ κάθε επόμενο χρόνο. Eπιπλέον δώρο 100 € τον 1ο χρόνο και κάθε επόμενο επόμενο.στο λογαριασμό του φυσικού αερίου σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "gas-business:10": "Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 150€ τον πρώτο χρόνο και 100€ κάθε επόμενο χρόνο. Eπιπλέον δώρο 100 € τον 1ο χρόνο και κάθε επόμενο επόμενο.στο λογαριασμό του φυσικού αερίου σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας." },
+  rows: {
+    "power-residential": [
+      [1, "VOLTON", "Volton Blue Student", "5.00", "0.26", "5.00", "", "0.129", "Έκπτωση συνέπειας 50.38%", "18", "blue", 0],
+      [2, "ΔΕΗ", "myHome Plan 06.26", "7.50", "0.145", "7.35", "Πάγια Εντολή", "0.1421", "Πάγια Εντολή", "12", "blue", 0],
+      [3, "ΔΕΗ", "myHome Enter 07.26", "7.50", "0.145", "7.35", "Πάγια Εντολή", "0.1421", "Πάγια Εντολή", "12", "blue", 0],
+      [4, "VOLTON", "Volton Blue Flat 18M v2", "18.00", "0.26", "9.90", "Έκπτωση συνέπειας 45%", "0.13902", "Έκπτωση συνέπειας 46.53%", "18", "blue", 0],
+      [5, "VOLTON", "Volton Yellow Protect Oct'26", "10.90", "0.14", "10.90", "", "0.14", "", "12", "yellow", 0],
+      [6, "VOLTON", "Volton Blue Flat v3", "18.00", "0.26", "9.90", "Έκπτωση συνέπειας 45%", "0.15202", "Έκπτωση συνέπειας 41.53%", "12", "blue", 0],
+      [7, "NRG", "nrg fixed on time 24M", "12.90", "0.286", "12.90", "", "0.145", "Εμπρόθεσμη Πληρωμή", "24", "blue", 0],
+      [8, "ΗΡΩΝ", "Blue More HOME", "12.90", "0.286", "12.90", "", "0.145", "Συνέπεια", "24", "blue", 0],
+      [9, "ΕΛΙΝΟΙΛ", "Power On! Blue Home 12M", "8.90", "0.1599", "8.90", "", "0.1599", "", "12", "blue", 0],
+      [10, "NRG", "nrg adjust 24M", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.286 151KWh + / 0.286", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.139 151KWh + / 0.139", "Εμπρόθεσμη Πληρωμή", "24", "blue", 0],
+      [11, "ΖΕΝΙΘ", "Power Home Prime 2Y", "15.90", "0.299", "15.90", "", "0.139", "Έκπτωση Συνέπειας", "24", "blue", 0],
+      [12, "ΗΡΩΝ", "Blue Smart More HOME", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.286 151KWh + / 0.286", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.139 151KWh + / 0.139", "Συνέπεια Συνέπεια", "24", "blue", 0],
+      [13, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Energy Reward", "10.90", "0KWh - 100KWh / 0.119 Εάν η κατανάλωση υπερβεί τις 100KWh η τιμή διαμορφώνεται σε 0.139 από την 1η KWh > 200KWh: 0.159 από την 1η KWh > 300KWh: 0.179 από την 1η KWh > 400KWh: 0.199 από την 1η KWh 501KWh + / 0.209", "10.90", "", "0KWh - 100KWh / 0.099 Εάν η κατανάλωση υπερβεί τις 100KWh η τιμή διαμορφώνεται σε 0.119 από την 1η KWh > 200KWh: 0.139 από την 1η KWh > 300KWh: 0.159 από την 1η KWh > 400KWh: 0.179 από την 1η KWh 501KWh + / 0.189", "Έκπτωση συνέπειας και έκπτωση ενεργειακής εξοικονόμησης.", "12", "blue", 0],
+      [14, "ΗΡΩΝ", "Blue Simple More HOME", "0.00", "0.199", "0.00", "", "0.199", "", "24", "blue", 0],
+      [15, "ΗΡΩΝ", "Blue Generous Max HOME 5", "11.90", "0.286", "11.90", "", "0.168", "Συνέπεια", "18", "blue", 0],
+      [16, "NRG", "nrg adjust 3.0", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.286 151KWh + / 0.286", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.158 151KWh + / 0.158", "Εμπρόθεσμη Πληρωμή", "12", "blue", 0],
+      [17, "ΗΡΩΝ", "Blue Smart HOME 3", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.286 151KWh + / 0.286", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.158 151KWh + / 0.158", "Συνέπεια Συνέπεια", "12", "blue", 0],
+      [18, "EUNICE", "Home Secure Start", "8.00", "0KWh - 150KWh / 0.15 151KWh + / 0.21", "8.00", "", "0KWh - 150KWh / 0.15 151KWh + / 0.21", "", "Αορίστου Διάρκειας", "blue", 0],
+      [19, "ΖΕΝΙΘ", "Power Home Fixed Safe 12M", "15.90", "0.299", "15.90", "", "0.159", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [20, "EUNICE", "Home Secure 2.0", "6.00", "0.19", "6.00", "", "0.19", "", "Αορίστου Διάρκειας", "blue", 0],
+      [21, "ΖΕΝΙΘ", "Power Home Fixed Protect 2.0", "12.90", "0.299", "12.90", "", "0.177", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [22, "ΖΕΝΙΘ", "Power Home Fixed Scale", "14.90", "0KWh - 100KWh / 0.219 101KWh + / 0.299", "14.90", "", "0KWh - 100KWh / 0.119 101KWh + / 0.199", "Έκπτωση Συνέπειας Έκπτωση Συνέπειας", "12", "blue", 0],
+      [23, "ΖΕΝΙΘ", "Power Home Fixed Plus", "14.50", "0.299", "14.50", "", "0.179", "Έκπτωση συνέπειας 0.120 €/kWh", "12", "blue", 0],
+      [24, "PROTERGIA", "Helios Value", "0.00", "0.24476", "0.00", "", "0.24476", "", "12", "yellow", 0],
+      [25, "PROTERGIA", "Student Plan", "19.90", "0KWh - 115KWh / 0.001 116KWh + / 0.28839", "19.90", "", "0KWh - 115KWh / 0.001 116KWh + / 0.28839", "", "12", "blue", 0],
+      [26, "ΗΡΩΝ", "BASIC HOME", "5.00", "0.35154", "5.00", "", "0.25954", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [27, "PROTERGIA", "Value Special", "5.00", "0.299", "5.00", "", "0.264", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [28, "PROTERGIA", "Value Standard 2.0", "5.00", "0.2995", "5.00", "", "0.2675", "Συνέπεια", "12", "yellow", 0],
+      [29, "PROTERGIA", "Value Lite 2.0", "0.00", "0.29339", "0.00", "", "0.29339", "", "12", "yellow", 0],
+      [30, "ΔΕΗ", "Ειδικό", "5.00", "0KWh - 200KWh / 0.18351 Εάν η κατανάλωση υπερβεί τις 200KWh η τιμή διαμορφώνεται σε 0.30164 από την 1η KWh Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.18003", "5.00", "", "0KWh - 200KWh / 0.16901 Εάν η κατανάλωση υπερβεί τις 200KWh η τιμή διαμορφώνεται σε 0.28444 από την 1η KWh Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.16713", "Εμπρόθεσμη Εξόφληση & myΔΕΗ", "Αορίστου Διάρκειας", "green", 0],
+      [31, "ENERWAVE", "Reward Saver", "7.90", "0.355", "7.90", "", "0.285", "Εκπτωση Συνέπειας 0.070 €/kWh", "12", "yellow", 0],
+      [32, "ΔΕΗ", "MyHome 4All", "5.00", "0KWh - 500KWh / 0.31339 501KWh + / 0.36939 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.28739", "4.90", "Πάγια Εντολή", "0KWh - 500KWh / 0.31029 501KWh + / 0.36517 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.28481", "Πάγια Εντολή", "12", "yellow", 0],
+      [33, "SOLAR ENERGY", "Ειδικό", "5.00", "0.35041", "5.00", "", "0.31381", "Έκπτωση συνέπειας 30%", "Αορίστου Διάρκειας", "green", 0],
+      [34, "ΗΡΩΝ", "Yellow One Home 2", "5.00", "0.34094", "5.00", "", "0.31754", "", "12", "yellow", 0],
+      [35, "OTE ESTATE", "Ειδικό", "5.00", "0.32135", "5.00", "", "0.32135", "", "12", "green", 0],
+      [36, "ΕΛΙΝΟΙΛ", "Ειδικό", "5.00", "0.32403", "5.00", "", "0.32403", "", "Αορίστου Διάρκειας", "green", 0],
+      [37, "ENERWAVE", "Core", "7.90", "0.319", "7.90", "", "0.319", "", "12", "yellow", 0],
+      [38, "EUNICE", "Ειδικό", "5.00", "0.32966 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.32966", "5.00", "0", "0.32966 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.32966", "", "Αορίστου Διάρκειας", "green", 0],
+      [39, "NRG", "Ειδικό", "5.00", "0.389", "5.00", "", "0.334", "συνέπεια", "12", "green", 0],
+      [40, "ENERWAVE", "Reward Night Saver", "7.90", "0.399 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.219", "7.90", "", "0.329 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.149", "Εκπτωση Συνέπειας 0.070 €/kWh", "12", "yellow", 0],
+      [41, "ENERWAVE", "Ειδικό", "5.00", "0KWh - 100KWh / 0.229 101KWh + / 0.399", "5.00", "", "0KWh - 100KWh / 0.229 101KWh + / 0.399", "", "Αορίστου Διάρκειας", "green", 0],
+      [42, "NRG", "nrg simple 3.0", "5.00", "0.36098", "5.00", "", "0.36098", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [43, "ΖΕΝΙΘ", "Ειδικό", "5.00", "0KWh - 100KWh / 0.399 101KWh + / 0.399", "5.00", "", "0KWh - 100KWh / 0.275 101KWh + / 0.399", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [44, "VOLTON", "Ειδικό", "4.90", "0.37737", "4.90", "", "0.36226", "", "Αορίστου Διάρκειας", "green", 0],
+      [45, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό", "5.00", "0.41", "5.00", "", "0.37", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [46, "ENERWAVE", "SMART", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [47, "ENERWAVE", "Smart Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [48, "EUNICE", "Home Flex", "3.25", "Η τιμή δεν είναι ακόμα γνωστή", "3.25", "0", "Η τιμή δεν είναι ακόμα γνωστή", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [49, "EUNICE", "EUNICE Basic Home III", "5.00", "Η τιμή δεν είναι ακόμα γνωστή Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0", "5.00", "0", "Η τιμή δεν είναι ακόμα γνωστή Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [50, "NRG", "nrg prime 4U", "2.50", "Η τιμή δεν είναι ακόμα γνωστή", "1.80", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [51, "NRG", "nrg on time 4U", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "3.50", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "συνέπεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [52, "NRG", "nrg @ cost+", "7.10", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [53, "NRG", "nrg free", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [54, "NRG", "nrg free hybrid", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [55, "SOLAR ENERGY", "Οικιακό S1", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [56, "SOLAR ENERGY", "Οικιακό S1+", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [57, "SOLAR ENERGY", "Οικιακό S1Ν", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [58, "VOLTON", "Volton Yellow Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [59, "VOLTON", "Volton Stay & Win_v2", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [60, "VOLTON", "Volton Yellow Standard", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [61, "VOLTON", "Volton Yellow Simple_v3", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [62, "ΔΕΗ", "myHome4All OneRate", "7.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.86", "Πάγια Εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "Πάγια Εντολή", "12", "yellow", 0],
+      [63, "ΔΕΗ", "myHome4Student 08.26", "3.00", "0KWh - 150KWh / 0.115 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "2.91", "Πάγια Εντολή", "0KWh - 150KWh / 0.11155 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Πάγια Εντολή", "12", "yellow", 0],
+      [64, "ΕΛΙΝΟΙΛ", "Power On! Home Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [65, "ΖΕΝΙΘ", "Power Home Go Electric Plus", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [66, "ΖΕΝΙΘ", "Power Home Save 3.0", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [67, "ΖΕΝΙΘ", "Power Home Light", "0.99", "Η τιμή δεν είναι ακόμα γνωστή", "0.99", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [68, "ΖΕΝΙΘ", "Power Home Student Go", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [69, "ΖΕΝΙΘ", "Power Home Flex", "11.90", "Η τιμή δεν είναι ακόμα γνωστή", "11.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [70, "ΖΕΝΙΘ", "Power Home Flex 5.0 Standard", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [71, "ΗΡΩΝ", "Yellow Free Student", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [72, "ΗΡΩΝ", "PROTECT 4 HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [73, "ΗΡΩΝ", "YELLOW BENEFIT HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [74, "ΗΡΩΝ", "HAPPY HOUR FOR ALL HOME", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [75, "ΗΡΩΝ", "Yellow free HOME 2", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [76, "ΗΡΩΝ", "YELLOW PLUS HOME", "9.50", "0KWh - 30KWh / Η τιμή δεν είναι ακόμα γνωστή 31KWh + / Η τιμή δεν είναι ακόμα γνωστή", "9.50", "", "0KWh - 30KWh / Η τιμή δεν είναι ακόμα γνωστή 31KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [77, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [78, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύµα MAXI Home 10", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [79, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home 200", "9.90", "0KWh - 200KWh / 0.179 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "0KWh - 200KWh / 0.139 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0]
+    ],
+    "power-business": [
+      [1, "VOLTON", "Volton Blue Flat 18M Business 21 v2", "18.00", "0.26", "9.90", "Έκπτωση συνέπειας 45%", "0.15902", "Έκπτωση συνέπειας 38.84%", "18", "blue", 0],
+      [2, "EUNICE", "Small Business Secure 2.0", "8.00", "0.2", "8.00", "", "0.17", "Συνέπεια", "Αορίστου Διάρκειας", "blue", 0],
+      [3, "VOLTON", "Volton Blue Flat Business 21 v2", "18.00", "0.26", "9.90", "Έκπτωση συνέπειας 45%", "0.169", "Έκπτωση συνέπειας 35%", "12", "blue", 0],
+      [4, "PROTERGIA", "Επαγγελματικό 3 Value Sure 12Μ 2.0", "0.00", "0.269", "0.00", "", "0.1999", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [5, "ΖΕΝΙΘ", "Power Business Prime Fixed 2Y >25 KVA", "14.90", "0.25", "14.90", "", "0.155", "Έκπτωση Συνέπειας (0.095 €/kWh)", "24", "blue", 0],
+      [6, "NRG", "nrg adjust 1.0 BUSINESS", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.288 151KWh + / 0.288", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "50% Έκπτωση Παγίου για καταναλώσεις έως 150kWh/μήνα", "0KWh - 150KWh / 0.158 151KWh + / 0.158", "Εμπρόθεσμη Πληρωμή με Συνέπεια Εμπρόθεσμη Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [7, "NRG", "nrg adjust BUSINESS 24M", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.288 151KWh + / 0.288", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.158 151KWh + / 0.158", "Εμπρόθεσμη Πληρωμή", "24", "blue", 0],
+      [8, "ΗΡΩΝ", "Blue Smart More BUSINESS", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.288 151KWh + / 0.288", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.158 151KWh + / 0.158", "Συνέπεια Συνέπεια", "24", "blue", 0],
+      [9, "ΖΕΝΙΘ", "Power Business Direct", "1.00", "0.208", "1.00", "", "0.208", "", "12", "blue", 0],
+      [10, "ΖΕΝΙΘ", "Power Business Prime Fixed 1Y >25 KVA", "14.90", "0.299", "14.90", "", "0.169", "Έκπτωση Συνέπειας (0.130 €/kWh)", "12", "blue", 0],
+      [11, "ΗΡΩΝ", "Blue Generous Max BUSINESS 5", "13.90", "0.288", "13.90", "", "0.179", "Συνέπεια", "18", "blue", 0],
+      [12, "ΕΛΙΝΟΙΛ", "Power On! Blue Business 12M <35kVA", "10.90", "0.199", "10.90", "", "0.199", "", "12", "blue", 0],
+      [13, "NRG", "nrg adjust 3.0 BUSINESS", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.288 151KWh + / 0.288", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.184 151KWh + / 0.184", "Εμπρόθεσμη Πληρωμή", "12", "blue", 0],
+      [14, "ΗΡΩΝ", "Blue Smart BUSINESS 3", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.288 151KWh + / 0.288", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.184 151KWh + / 0.184", "Συνέπεια Συνέπεια", "12", "blue", 0],
+      [15, "EUNICE", "Small Business Secure Night 2.0", "8.00", "0.21", "8.00", "", "0.21", "", "Αορίστου Διάρκειας", "blue", 0],
+      [16, "PROTERGIA", "Protergia Επαγγελματικό 1 Value Special", "5.00", "0.3302", "5.00", "", "0.2722", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [17, "ΗΡΩΝ", "BASIC BUSINESS S", "5.00", "0.36054", "5.00", "", "0.27374", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [18, "PROTERGIA", "Επαγγελματικό 1 Value Standard 2.0", "5.00", "0.3375", "5.00", "", "0.274", "Συνέπεια", "12", "yellow", 0],
+      [19, "ΗΡΩΝ", "BASIC BUSINESS L", "5.00", "0.36254", "5.00", "", "0.27434", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [20, "PROTERGIA", "Value Seasonal Επαγγελματικό 1 (2026)", "0.00", "0.29339", "0.00", "", "0.29339", "", "12", "yellow", 1],
+      [21, "PROTERGIA", "Επαγγελματικό 3 Value Simple 2.0", "0.00", "0.29339", "0.00", "", "0.29339", "", "12", "yellow", 0],
+      [22, "PROTERGIA", "Επαγγελματικό 1 Value Simple 2.0", "5.00", "0.28339", "5.00", "", "0.28339", "", "12", "yellow", 0],
+      [23, "PROTERGIA", "Protergia Επαγγελματικό 3 Value Special", "5.00", "0.33819 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.3382", "5.00", "", "0.28419 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.279", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [24, "PROTERGIA", "Επαγγελματικό 3 Value Standard 2.0", "5.00", "0.3375 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.3375", "5.00", "", "0.2875 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.2825", "Συνέπεια", "12", "yellow", 0],
+      [25, "ENERWAVE", "Reward Saver for Business", "0.00", "0.389", "0.00", "", "0.319", "Εκπτωση Συνέπειας 0.070 €/kWh", "12", "yellow", 0],
+      [26, "ΔΕΗ", "Ειδικό - Αγροτικό", "5.00", "0.304", "5.00", "", "0.304", "", "Αορίστου Διάρκειας", "green", 0],
+      [27, "ΔΕΗ", "MyBusiness4All+", "5.00", "0.31439", "4.90", "Πάγια Εντολή", "0.31127", "Πάγια Εντολή", "12", "yellow", 0],
+      [28, "SOLAR ENERGY", "Ειδικό", "5.00", "0.35041", "5.00", "", "0.31991", "Έκπτωση συνέπειας 25%", "Αορίστου Διάρκειας", "green", 0],
+      [29, "OTE ESTATE", "Ειδικό", "5.00", "0.32135", "5.00", "0", "0.32135", "", "Αορίστου Διάρκειας", "green", 0],
+      [30, "ΔΕΗ", "MyBussiness4ALL", "5.00", "0.32539", "4.90", "Πάγια Εντολή", "0.32205", "Πάγια Εντολή", "12", "yellow", 0],
+      [31, "ΔΕΗ", "Ειδικό - Γ21", "5.00", "0.324", "5.00", "", "0.324", "", "Αορίστου Διάρκειας", "green", 0],
+      [32, "EUNICE", "Ειδικό", "5.00", "0.32966 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.32966", "5.00", "0", "0.32966 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.32966", "", "Αορίστου Διάρκειας", "green", 0],
+      [33, "ΕΛΙΝΟΙΛ", "Ειδικό", "0.00", "0.34703", "0.00", "", "0.34703", "", "Αορίστου Διάρκειας", "green", 0],
+      [34, "ENERWAVE", "Core for Business", "0.00", "0.349", "0.00", "", "0.349", "", "12", "yellow", 0],
+      [35, "ΗΡΩΝ", "Yellow One Business S 2", "5.00", "0.36294", "5.00", "", "0.33514", "Συνέπεια", "12", "yellow", 0],
+      [36, "ΔΕΗ", "Ειδικό - ΦΟΠ", "5.00", "0.3447", "5.00", "", "0.3447", "", "Αορίστου Διάρκειας", "green", 0],
+      [37, "NRG", "Ειδικό (≤ 25 kVA)", "5.00", "0.389", "5.00", "", "0.345", "συνέπεια", "12", "green", 0],
+      [38, "ENERWAVE", "Ειδικό Γ21", "5.00", "0KWh - 100KWh / 0.229 101KWh + / 0.399", "5.00", "", "0KWh - 100KWh / 0.229 101KWh + / 0.399", "", "Αορίστου Διάρκειας", "green", 0],
+      [39, "NRG", "Ειδικό (> 25 kVA)", "5.00", "0.389", "5.00", "", "0.35", "συνέπεια", "12", "green", 0],
+      [40, "ΔΕΗ", "Ειδικό - Γ23", "5.00", "0.361 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.281", "5.00", "", "0.361 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.281", "", "Αορίστου Διάρκειας", "green", 0],
+      [41, "VOLTON", "Ειδικό", "4.90", "0.37737", "4.90", "", "0.36226", "", "Αορίστου Διάρκειας", "green", 0],
+      [42, "ΖΕΝΙΘ", "Ειδικό", "1.00", "0.45", "1.00", "", "0.383", "", "Αορίστου Διάρκειας", "green", 0],
+      [43, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - Επαγγελματικό 1", "5.00", "0.41501", "5.00", "", "0.37259", "Συνέπεια", "24", "green", 0],
+      [44, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - ΦΟΠ", "5.00", "0.41501", "5.00", "", "0.37259", "Συνέπεια", "24", "green", 0],
+      [45, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - Επαγγελματικό 2", "5.00", "0.42087", "5.00", "", "0.37562", "Συνέπεια", "24", "green", 0],
+      [46, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - Επαγγελματικό Νυχτερινό", "5.00", "0.42087", "5.00", "", "0.37562", "Συνέπεια", "24", "green", 0],
+      [47, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - Αγροτικό", "5.00", "0.42087", "5.00", "", "0.37562", "Συνέπεια", "24", "green", 0],
+      [48, "NRG", "nrg simple 1.0 BUSINESS1", "9.90", "0.36098", "9.90", "", "0.36098", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [49, "ENERWAVE", "Ειδικό Γ23", "5.00", "0.399", "5.00", "", "0.399", "", "Αορίστου Διάρκειας", "green", 0],
+      [50, "ENERWAVE", "Smart Zero for Business Γ21", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [51, "ENERWAVE", "Smart Zero for Business Γ23", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [52, "EUNICE", "Eunice Business Flex", "0.00", "Η τιμή δεν είναι ακόμα γνωστή Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0", "0.00", "0", "Η τιμή δεν είναι ακόμα γνωστή Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [53, "EUNICE", "EUNICE Basic Business III", "5.00", "Η τιμή δεν είναι ακόμα γνωστή Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0", "5.00", "0", "Η τιμή δεν είναι ακόμα γνωστή Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [54, "NRG", "nrg on time 4U Business1 (≤ 25 kVA)", "8.50", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "συνέπεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [55, "NRG", "nrg prime 4U Business1 (≤25 kVA)", "7.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.30", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [56, "NRG", "nrg @ cost+ BUSINESS1 (≤ 25 kVA)", "12.10", "Η τιμή δεν είναι ακόμα γνωστή", "8.50", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [57, "NRG", "nrg free BUSINESS1 (≤ 25 kVA)", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [58, "SOLAR ENERGY", "Επαγγελματικό S21", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [59, "SOLAR ENERGY", "Επαγγελματικό S21+", "6.50", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [60, "SOLAR ENERGY", "Επαγγελματικό S23", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [61, "SOLAR ENERGY", "Επαγγελματικό S22", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [62, "VOLTON", "Volton Yellow Zero Business 21", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [63, "VOLTON", "Volton Yellow Simple Business 21_v3", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [64, "VOLTON", "Volton Yellow Simple Business 23_v3", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [65, "VOLTON", "Volton Yellow Standard Business 21", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [66, "VOLTON", "Volton Stay & Win Business 21_v2", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [67, "VOLTON", "Volton Stay & Win Business 23_v2", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [68, "ΕΛΙΝΟΙΛ", "Power On! Business 1 Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [69, "ΕΛΙΝΟΙΛ", "Power On! Business 3 Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [70, "ΖΕΝΙΘ", "Power Business Basic", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [71, "ΖΕΝΙΘ", "Power Business Basic 3.0", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [72, "ΖΕΝΙΘ", "Power Business Smart", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [73, "ΖΕΝΙΘ", "Power Business More is Less", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [74, "ΖΕΝΙΘ", "Power Business Smart Plus", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [75, "ΗΡΩΝ", "PROTECT 4 BUSINESS S", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [76, "ΗΡΩΝ", "PROTECT 4 BUSINESS L", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [77, "ΗΡΩΝ", "HAPPY HOUR FOR ALL BUSINESS", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [78, "ΗΡΩΝ", "YELLOW BENEFIT BUSINESS S", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [79, "ΗΡΩΝ", "YELLOW PLUS BUSINESS L", "0.00", "0KWh - 300KWh / Η τιμή δεν είναι ακόμα γνωστή 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "0KWh - 300KWh / Η τιμή δεν είναι ακόμα γνωστή 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [80, "ΗΡΩΝ", "Yellow Free BUSINESS 2", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [81, "ΗΡΩΝ", "YELLOW PLUS BUSINESS S", "9.50", "0KWh - 60KWh / Η τιμή δεν είναι ακόμα γνωστή 61KWh + / Η τιμή δεν είναι ακόμα γνωστή", "9.50", "", "0KWh - 60KWh / Η τιμή δεν είναι ακόμα γνωστή 61KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [82, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business 1", "7.00", "Η τιμή δεν είναι ακόμα γνωστή", "7.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [83, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business 2", "10.00", "Η τιμή δεν είναι ακόμα γνωστή", "10.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [84, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business Night", "10.00", "Η τιμή δεν είναι ακόμα γνωστή", "10.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [85, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Αγροτικό", "10.00", "Η τιμή δεν είναι ακόμα γνωστή", "10.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [86, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Φωτισμού", "7.00", "Η τιμή δεν είναι ακόμα γνωστή", "7.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0]
+    ],
+    "gas-residential": [
+      [1, "ΔΕΗ", "ΔΕΗ myBuildingGasBenefit", "0.00", "0.09586", "0.00", "", "0.09586", "", "24", "yellow", 0],
+      [2, "ENERWAVE", "GasBuilding Win 2.0 | Κεντρικές Παροχές", "0.00", "0.10988", "0.00", "", "0.09889", "Έκπτωση Double Energy 10%", "12", "yellow", 0],
+      [3, "ΕΛΙΝΟΙΛ", "Gas On! Home Easy", "4.50", "0.08831", "4.50", "", "0.08831", "", "12", "yellow", 0],
+      [4, "ΕΛΙΝΟΙΛ", "Gas On! Κοινόχρηστο Easy", "5.00", "0.08831", "5.00", "", "0.08831", "", "12", "yellow", 0],
+      [5, "ΗΡΩΝ", "GAS MAX SHARE", "0.00", "0.11734", "0.00", "", "0.10667", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [6, "ΔΕΗ", "ΔΕΗ myHomeGasBenefit", "5.00", "0.09186", "5.00", "", "0.09186", "", "24", "yellow", 0],
+      [7, "ΕΛΙΝΟΙΛ", "Gas On! Relax", "6.00", "0.08931", "6.00", "", "0.08931", "", "12", "yellow", 0],
+      [8, "NRG", "nrg on time GAS", "4.80", "0.11484", "1.80", "ebill & πάγια εντολή", "0.10224", "Έκπτωση Συνέπειας & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια.", "Αορίστου Διάρκειας", "yellow", 0],
+      [9, "ΗΡΩΝ", "GAS MAX HOME 2", "4.30", "0.10594", "4.30", "", "0.09534", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [10, "NRG", "nrg adapt GAS", "4.80", "0.11324", "1.80", "ebill & πάγια εντολή", "0.10354", "Οριζόντια Έκπτωση & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια.", "Αορίστου Διάρκειας", "yellow", 0],
+      [11, "ENERWAVE", "GasHome Win 2.0", "4.90", "0.10488", "4.90", "", "0.09439", "Έκπτωση Double Energy 10%", "12", "yellow", 0],
+      [12, "NRG", "nrg prime GAS", "5.50", "0.10284", "2.50", "ebill & πάγια εντολή", "0.10284", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [13, "PROTERGIA", "Οικιακό Αυτόνομο/Κοινόχρηστο Value Gas Flex", "7.00", "0.09231", "7.00", "", "0.09031", "Έκπτωση Power&Gas 0.002 €/KWh", "12", "yellow", 0],
+      [14, "PROTERGIA", "Οικιακό Αυτόνομο/Κοινόχρηστο Value Gas Standard", "5.00", "0.10031", "5.00", "", "0.10031", "", "12", "yellow", 0],
+      [15, "VOLTON", "Volton Stay & Win v2 | Αυτόνομες Εγκαταστάσεις", "6.90", "0.13891", "6.90", "", "0.12891", "Συνέπεια", "24", "yellow", 0],
+      [16, "VOLTON", "Volton Stay & Win v2 | Κοινόχρηστες Εγκαταστάσεις", "8.90", "0.13891", "8.90", "", "0.12891", "Συνέπεια", "24", "yellow", 0],
+      [17, "ΗΡΩΝ", "GAS PASS", "3.40", "0.15644", "3.40", "", "0.14666", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [18, "ΖΕΝΙΘ", "Gas Home Save", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [19, "ΖΕΝΙΘ", "Gas Home Now", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [20, "ΖΕΝΙΘ", "Gas Central Easy", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [21, "ΖΕΝΙΘ", "Gas Central Save", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [22, "ΖΕΝΙΘ", "Gas Home Pulse", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [23, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Αέριο Οικιακό Πλήρες Extra", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [24, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Αέριο Οικιακό Πλήρες", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [25, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Αέριο Οικιακό Κουζίνα", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0]
+    ],
+    "gas-business": [
+      [1, "ENERWAVE", "GasBusiness Win 2.0", "0.00", "0.10988", "0.00", "", "0.09889", "Έκπτωση Double Energy 10%", "12", "yellow", 0],
+      [2, "NRG", "nrg on time GAS 4BUSINESS", "5.00", "0.11034", "0.00", "ebill & πάγια εντολή", "0.10044", "Έκπτωση Συνέπειας & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια.", "Αορίστου Διάρκειας", "yellow", 0],
+      [3, "NRG", "nrg adapt GAS 4BUSINESS", "5.00", "0.10884", "0.00", "ebill & πάγια εντολή", "0.10134", "Οριζόντια Έκπτωση & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια.", "Αορίστου Διάρκειας", "yellow", 0],
+      [4, "ΕΛΙΝΟΙΛ", "Gas On! Business Easy", "5.00", "0.08831", "5.00", "", "0.08831", "", "12", "yellow", 0],
+      [5, "PROTERGIA", "Επαγγελματικό Value Gas Flex", "5.00", "0.09331", "5.00", "", "0.09131", "Έκπτωση Power&Gas 0.002 €/KWh", "12", "yellow", 0],
+      [6, "ΗΡΩΝ", "GAS MAX BUSINESS", "0.00", "0.11711", "0.00", "", "0.10647", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [7, "ΔΕΗ", "ΔΕΗ myBusinessGasBenefit", "5.00", "0.09616", "5.00", "", "0.09616", "", "24", "yellow", 0],
+      [8, "NRG", "nrg prime GAS 4BUSINESS", "9.00", "0.10284", "4.00", "ebill & πάγια εντολή", "0.10284", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [9, "PROTERGIA", "Επαγγελματικό Value Gas Standard", "5.00", "0.10031", "5.00", "", "0.10031", "", "12", "yellow", 0],
+      [10, "VOLTON", "Volton Stay & Win v2 | Επαγγελματικές Εγκαταστάσεις", "6.90", "0.13891", "6.90", "", "0.12891", "Συνέπεια", "24", "yellow", 0],
+      [11, "ΖΕΝΙΘ", "Gas Business Easy 1", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [12, "ΖΕΝΙΘ", "Gas Business Easy 2", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [13, "ΖΕΝΙΘ", "Gas Business Save", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [14, "ΖΕΝΙΘ", "Gas Business Save +", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [15, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Αέριο Επαγγελματικό", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0]
+    ]
+  }
+};
+
+// lib/energy/raaeyLatest.json
+var raaeyLatest_default = {
+  _source: "ΠΑΡΑΓΕΤΑΙ από το scripts/energy/raaey-table-html-import.mjs, από το data/raaey/energycost-2026-12.json. Μην το διορθώνεις με το χέρι.",
+  month: "2026-12",
+  readAt: "2026-12-07",
+  scope: "table",
+  urls: { "power-residential": "https://energycost.gr/καταχωρημένα-τιμολόγια-προμήθειας-η-3/", "power-business": "https://energycost.gr/καταχωρημένα-τιμολόγια-προμήθειας-η-2/", "gas-residential": "https://energycost.gr/καταχωρημένα-τιμολόγια-προμήθειας_gas/", "gas-business": "https://energycost.gr/καταχωρημένα-τιμολόγια-προμήθειας-ε_gas/" },
+  columns: ["row", "provider", "name", "fixed", "price", "fixedDiscounted", "fixedCondition", "priceDiscounted", "priceCondition", "duration", "colour"],
+  gasNotes: { "gas-residential:1": "Μη εμπορικά διαθέσιμο", "gas-residential:2": "Μη εμπορικά διαθέσιμο", "gas-residential:3": "Μη εμπορικά διαθέσιμο", "gas-residential:4": "Από 28/02 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-residential:5": "Μη εμπορικά διαθέσιμο από 04/12/2025. Δώρο τα πάγια του καλοκαιριού (Ιουνιος, Ιούλιος & Αύγουστος). Από 28/02 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-residential:6": "Από 28/02 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-residential:7": "Από 28/02 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-residential:8": "Σταθερή Χρέωση για τους πρώτους 12 μήνες: 0,055 €/kWh | Κυμαινόμενη Χρέωση μετά τους 12 μήνες: Μαρ-25 0,05905 €/kWh", "gas-residential:9": "Σταθερή Χρέωση για τους πρώτους 12 μήνες: 0,055 €/kWh | Κυμαινόμενη Χρέωση μετά τους 12 μήνες: Μαρ-25 0,05905 €/kWh", "gas-residential:10": "Από 04/12/2025 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-residential:11": "Το προϊόν καθίσταται μη εμπορικά διαθέσιμο από τις 19/03/2026.", "gas-residential:12": "Το προϊόν καθίσταται μη εμπορικά διαθέσιμο από τις 19/03/2026.", "gas-residential:13": "Το προϊόν είναι μη εμπορικά διαθέσιμο από τις 19/03/2026. Έκπτωση συνέπειας 0.015 €/kWh", "gas-residential:14": "Το προϊόν καθίσταται μη εμπορικά διαθέσιμο από τις 19/03/2026.. ΔΩΡΟ 50€ τον 7ο μήνα, για νέες εκπροσωπήσεις", "gas-residential:15": "Από 01/09/2026 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-residential:18": "H τιμή Δεκεμβρίου 2026 θα ανακοινωθεί τον Ιανουάριο 2027", "gas-residential:19": "H τιμή Δεκεμβρίου 2026 θα ανακοινωθεί τον Ιανουάριο 2027", "gas-residential:20": "H τιμή Δεκεμβρίου 2026 θα ανακοινωθεί τον Ιανουάριο 2027", "gas-residential:26": "Εφόσον επί της οικιακής παροχής ηλεκτρικής ενέργειας έχει επιλεγεί ή επιλέγεται οποιοδήποτε πρόγραμμα ηλεκτρικής ενέργειας, πλην του «nrg fixed 4U», προσφέρει: ii) επί του προγράμματος «nrg fixed on time GAS» προσφέρει 5% έκπτωση στη σταθερή χρέωση ενέργειας", "gas-residential:27": "Η εφαρμογή της Ρήτρας Πρόωρης Αποχώρησης αναστέλλεται έως την ενσωμάτωση της Οδηγίας (ΕΕ) 2024/1788 στην ελληνική έννομη τάξη.", "gas-residential:31": "Μη εμπορικά διαθέσιμο.", "gas-residential:32": "Μη εμπορικά διαθέσιμο.", "gas-residential:33": "Μη εμπορικά διαθέσιμο", "gas-residential:34": "Δωρεάν το πάγιο για τους μήνες Ιούνιο, Ιούλιο και Αύγουστο", "gas-residential:35": "Η εφαρμογή της Ρήτρας Πρόωρης Αποχώρησης αναστέλλεται έως την ενσωμάτωση της Οδηγίας (ΕΕ) 2024/1788 στην ελληνική έννομη τάξη", "gas-residential:36": "Μη εμπορικά διαθέσιμο", "gas-residential:37": "Μη εμπορικά διαθέσιμο", "gas-residential:38": "Μη εμπορικά διαθέσιμο", "gas-residential:39": "Μη εμπορικά διαθέσιμο. η ανακοίνωση της τιμής θα γίνει τον Φεβρουάριο του 2027", "gas-residential:40": "Μη εμπορικά διαθέσιμο. η ανακοίνωση της τιμής θα γίνει τον Φεβρουάριο του 2027", "gas-residential:41": "Μη εμπορικά διαθέσιμο.", "gas-residential:42": "Μη εμπορικά διαθέσιμο.", "gas-residential:43": "Μη εμπορικά διαθέσιμο.", "gas-residential:44": "Μη εμπορικά διαθέσιμο. Η ανακοίνωση της τιμής θα γίνει τον Φεβρουάριο του 2027.", "gas-residential:45": "Μη εμπορικά διαθέσιμο. Η ανακοίνωση της τιμής θα γίνει τον Φεβρουάριο του 2027.", "gas-residential:60": "Από 22/05/2026 το προϊόν είναι μη εμπορικά διαθέσιμο. Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 120€ τον πρώτο χρόνο και 60€ κάθε επόμενο χρόνο.", "gas-residential:61": "Από 22/05/2026 το προϊόν είναι μη εμπορικά διαθέσιμο. Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 120€ τον πρώτο χρόνο και 60€ κάθε επόμενο χρόνο.", "gas-residential:62": "Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 100€ τον πρώτο χρόνο και 50€ κάθε επόμενο χρόνο. Eπιπλέον δώρο 50 € τον 1ο χρόνο και κάθε επόμενο επόμενο.στο λογαριασμό του φυσικού αερίου σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας. Για τους τρεις (3) πρώτους μήνες εκπροσώπησης, προσφέρονται δωρεάν πάγια. Ισχύει για νέους πελάτες.", "gas-residential:63": "Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 150€ τον πρώτο χρόνο και 100€ κάθε επόμενο χρόνο. Eπιπλέον δώρο 100 € τον 1ο χρόνο και κάθε επόμενο επόμενο.στο λογαριασμό του φυσικού αερίου σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας. Για τους τρεις (3) πρώτους μήνες εκπροσώπησης, προσφέρονται δωρεάν πάγια. Ισχύει για νέους πελάτες.", "gas-residential:65": "60€ έκπτωση στον λογαριασμό για νέους πελάτες έως 30.6.2026", "gas-residential:66": "Mηδενική εγγύηση για νέους πελάτες έως 31.12.2026", "gas-residential:68": "Μηδενική εγγύηση για νέους πελάτες έως 31.12.2026", "gas-residential:76": "Συνδυαστικό Πρόγραμμά", "gas-residential:80": "Δώρο τα πάγια των πρώτων 3 μηνών για συμβάσεις από 14.03 - 31.03", "gas-residential:81": "Δώρο 3 πάγια για νέες συμβάσεις από 5/5/2025-31/05/2025", "gas-residential:82": "+ Δώρο 3 Πάγια (9,9 *3 = 29,7 σε ένα έτος)", "gas-residential:97": "18ΜΗΝΗ ΙΣΧΥΣ ΣΥΜΒΑΣΗΣ", "gas-residential:98": "Η εφαρμογή της Ρήτρας Πρόωρης Αποχώρησης αναστέλλεται έως την ενσωμάτωση της Οδηγίας (ΕΕ) 2024/1788 στην ελληνική έννομη τάξη.", "gas-residential:100": "ΕΠΙΠΛΕΟΝ ΕΠΙΔΟΤΗΣΗ 50 ΕΥΡΩ ΤΟΥΣ ΧΕΙΜΕΡΙΝΟΥΣ ΜΗΝΕΣ", "gas-residential:108": "μη εμπορικά διαθέσιμο από 04.03.2026", "gas-business:1": "Μη εμπορικά διαθέσιμο.", "gas-business:2": "Από 28/02 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-business:3": "Σταθερή Χρέωση για τους πρώτους 12 μήνες: 0,055 €/kWh | Κυμαινόμενη Χρέωση μετά τους 12 μήνες: Μαρ-25 0,05905 €/kWh", "gas-business:4": "Το προϊόν καθίσταται μη εμπορικά διαθέσιμο από τις 19/03/2026.", "gas-business:6": "H τιμή Δεκεμβρίου 2026 θα ανακοινωθεί τον Ιανουάριο 2027", "gas-business:7": "H τιμή Δεκεμβρίου 2026 θα ανακοινωθεί τον Ιανουάριο 2027", "gas-business:15": "Μη εμπορικά διαθέσιμο.", "gas-business:16": "Μη εμπορικά διαθέσιμο.", "gas-business:17": "Μη εμπορικά διαθέσιμο.", "gas-business:18": "Μη εμπορικά διαθέσιμο.", "gas-business:19": "Μη εμπορικά διαθέσιμο. Η ανακοίνωση της τιμής θα γίνει τον Φεβρουάριο του 2027.", "gas-business:20": "Μη εμπορικά διαθέσιμο. Η ανακοίνωση της τιμής θα γίνει τον Φεβρουάριο του 2027", "gas-business:23": "Από 22/05/2026 το προϊόν είναι μη εμπορικά διαθέσιμο.", "gas-business:24": "Έκπτωση Συνέπειας 5% στην Τιμή Προμήθειας.", "gas-business:29": "Έκπτωση Συνέπειας 10% στην Τιμή Προμήθειας σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "gas-business:32": "Από 22/05/2026 το προϊόν είναι μη εμπορικά διαθέσιμο.Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 120€ τον πρώτο χρόνο και 60€ κάθε επόμενο χρόνο.", "gas-business:33": "Στο πλαίσιο προωθητικής ενέργειας πραγματοποιείται τμηματική πίστωση συνολικής αξίας 150€ τον πρώτο χρόνο και 100€ κάθε επόμενο χρόνο. Eπιπλέον δώρο 100 € τον 1ο χρόνο και κάθε επόμενο λογαριασμό του φυσικού αερίου σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας. Για τους τρεις (3) πρώτους μήνες εκπροσώπησης, προσφέρονται δωρεάν πάγια. Ισχύει για νέους πελάτες." },
+  rows: {
+    "power-residential": [
+      [1, "ENERWAVE", "Ειδικό", "5.00", "0KWh - 100KWh / 0.259 101KWh + / 0.399", "5.00", "", "0KWh - 100KWh / 0.259 101KWh + / 0.399", "", "Αορίστου Διάρκειας", "green", 0],
+      [2, "ENERWAVE", "ELPEDISON Bright", "3.00", "0.169", "3.00", "", "0.169", "", "12", "blue", 1],
+      [3, "ENERWAVE", "Elpedison Bright Up", "9.90", "0.089", "9.90", "", "0.089", "", "6", "blue", 1],
+      [4, "ENERWAVE", "ELPEDISON Bright 12M", "7.90", "0.1049", "7.90", "", "0.1049", "", "12", "blue", 1],
+      [5, "ENERWAVE", "Bright Home", "12.90", "0.1299", "12.90", "", "0.1299", "", "12", "blue", 0],
+      [6, "ENERWAVE", "Reward Maximum", "12.90", "0.22", "12.90", "", "0.088", "Έκπτωση συνέπειας 0.132 €/KWh", "12", "blue", 1],
+      [7, "ENERWAVE", "Reward Zero fee", "0.00", "0.279", "0.00", "", "0.1395", "Έκπτωση συνέπειας 0.1395 €/KWh", "12", "blue", 1],
+      [8, "ENERWAVE", "Reward Ultra", "9.90", "0.24", "9.90", "", "0.098", "Έκπτωση συνέπειας 0.142 €/KWh", "12", "blue", 1],
+      [9, "ENERWAVE", "Student", "0.00", "0.279", "0.00", "", "0.1395", "Έκπτωση συνέπειας 0.1395 €/KWh", "12", "blue", 1],
+      [10, "ENERWAVE", "Reward Prime", "6.90", "0.26", "6.90", "", "0.121", "Έκπτωση συνέπειας 0.139 €/KWh", "12", "blue", 0],
+      [11, "ENERWAVE", "Reward Prime Plus", "13.90", "0.24", "13.90", "", "0.099", "Έκπτωση συνέπειας 0.141 €/KWh", "12", "blue", 0],
+      [12, "ENERWAVE", "Reward Fee Free", "0.00", "0.279", "0.00", "", "0.149", "Έκπτωση συνέπειας 0.130 €/KWh", "12", "blue", 0],
+      [13, "ENERWAVE", "Reward Stable 12M", "9.90", "0.26", "9.90", "", "0.159", "Έκπτωση συνέπειας 0.101 €/kWh", "12", "blue", 0],
+      [14, "ENERWAVE", "Reward Stable 18M", "9.90", "0.26", "9.90", "", "0.149", "Έκπτωση συνέπειας 0.111 €/kWh", "18", "blue", 0],
+      [15, "ENERWAVE", "Reward Stable Max 12M", "13.90", "0.26", "13.90", "", "0.139", "Έκπτωση συνέπειας 0.121 €/kWh", "12", "blue", 0],
+      [16, "ENERWAVE", "Reward Stable Zero 12M", "0.00", "0.26", "0.00", "", "0.189", "Έκπτωση συνέπειας 0.071 €/kWh", "12", "blue", 0],
+      [17, "ENERWAVE", "Reward Stable 12M 2.0", "9.90", "0.26", "9.90", "", "0.139", "Έκπτωση συνέπειας 0.121€/kWh", "12", "blue", 0],
+      [18, "ENERWAVE", "Reward Stable Max 12M 2.0", "15.90", "0.26", "15.90", "", "0.119", "Έκπτωση συνέπειας 0.141 €/kWh", "12", "blue", 0],
+      [19, "ENERWAVE", "SMART", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [20, "ENERWAVE", "SMART UP", "4.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [21, "ENERWAVE", "Smart Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [22, "ENERWAVE", "ELPEDISON Win", "5.90", "Η τιμή δεν είναι ακόμα γνωστή", "5.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [23, "ENERWAVE", "ELPEDISON Flex", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [24, "ENERWAVE", "ELPEDISON Win More", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [25, "ENERWAVE", "ELPEDISON Win More 2", "5.90", "Η τιμή δεν είναι ακόμα γνωστή", "5.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [26, "ENERWAVE", "ELPEDISON Win More 3", "7.90", "Η τιμή δεν είναι ακόμα γνωστή", "7.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [27, "ENERWAVE", "Reward Saver", "7.90", "0.355", "7.90", "", "0.285", "Εκπτωση Συνέπειας 0.070 €/kWh", "12", "yellow", 0],
+      [28, "ENERWAVE", "Reward Night Saver", "7.90", "0.399 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.219", "7.90", "", "0.329 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.149", "Εκπτωση Συνέπειας 0.070 €/kWh", "12", "yellow", 0],
+      [29, "ENERWAVE", "Core", "7.90", "0.339", "7.90", "", "0.339", "", "12", "yellow", 0],
+      [30, "EUNICE", "Ειδικό", "5.00", "0.34925 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.34925", "5.00", "", "0.31425 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.31425", "314.25", "Αορίστου Διάρκειας", "green", 0],
+      [31, "EUNICE", "EUNICE Home Fair II", "4.00", "0.16", "4.00", "", "0.16", "", "12", "blue", 0],
+      [32, "EUNICE", "Eunice Home EDGE", "7.00", "0.15", "7.00", "", "0.098", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [33, "EUNICE", "EUNICE HOME CORE", "7.00", "0.199", "7.00", "", "0.098", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [34, "EUNICE", "EUNICE UNIQUE HOME", "11.00", "0.1599", "11.00", "", "0.1109", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [35, "EUNICE", "EUNICE HOME FIX", "0.00", "0.1599", "0.00", "", "0.1445", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [36, "EUNICE", "HOME SAFETY", "0.00", "0.1755", "0.00", "", "0.1515", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [37, "EUNICE", "Home Secure", "5.00", "0.19", "5.00", "", "0.159", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [38, "EUNICE", "Home Secure 2.0", "6.00", "0.19", "6.00", "", "0.19", "", "12", "blue", 0],
+      [39, "EUNICE", "Home Secure Start", "8.00", "0KWh - 150KWh / 0.15 151KWh + / 0.21", "8.00", "", "0KWh - 150KWh / 0.15 151KWh + / 0.21", "", "12", "blue", 0],
+      [40, "EUNICE", "Home Flex", "3.25", "Η τιμή δεν είναι ακόμα γνωστή Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0", "3.25", "", "Η τιμή δεν είναι ακόμα γνωστή Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [41, "EUNICE", "EUNICE Basic Home III", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "0", "Η τιμή δεν είναι ακόμα γνωστή", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [42, "NRG", "Ειδικό", "5.00", "0.389", "5.00", "", "0.345", "συνέπεια", "12", "green", 0],
+      [43, "NRG", "nrg fixed on time advanced 1.0", "9.90", "0.199", "9.90", "", "0.099", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [44, "NRG", "nrg fixed on time advanced 2.0", "9.90", "0.199", "9.90", "", "0.119", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [45, "NRG", "nrg fixed on time 18M", "9.90", "0.199", "9.90", "", "0.114", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "18", "blue", 0],
+      [46, "NRG", "nrg fixed on time 1.0 18M", "11.90", "0.268", "11.90", "", "0.144", "Εμπρόθεσμη Πληρωμή με Συνέπεια", "18", "blue", 0],
+      [47, "NRG", "nrg fixed on time advanced 3.0", "10.90", "0.268", "10.90", "", "0.153", "Εμπρόθεσμη Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [48, "NRG", "nrg fixed 12M", "15.90", "0.158", "15.90", "", "0.158", "", "12", "blue", 0],
+      [49, "NRG", "nrg adjust 1.0", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.268 151KWh + / 0.268", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "50% Έκπτωση Παγίου για καταναλώσεις έως 150kWh/μήνα", "0KWh - 150KWh / 0.138 151KWh + / 0.138", "Εμπρόθεσμη Πληρωμή με Συνέπεια Εμπρόθεσμη Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [50, "NRG", "nrg fixed on time 2.0 12M", "10.90", "0.287", "10.90", "", "0.169", "Εμπρόθεσμη Πληρωμή", "12", "blue", 0],
+      [51, "NRG", "nrg fixed on time 2.0 18M", "9.90", "0.287", "9.90", "", "0.166", "Εμπρόθεσμη Πληρωμή", "18", "blue", 0],
+      [52, "NRG", "nrg adjust 3.0", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.286 151KWh + / 0.286", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.158 151KWh + / 0.158", "Εμπρόθεσμη Πληρωμή", "12", "blue", 0],
+      [53, "NRG", "nrg adjust 1.0 24M", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.299 151KWh + / 0.299", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.169 151KWh + / 0.169", "Εμπρόθεσμη Πληρωμή", "24", "blue", 0],
+      [54, "NRG", "nrg fixed smart 24M", "12.90", "0KWh - 200KWh / 0.139 Εάν η κατανάλωση υπερβεί τις 200KWh η τιμή διαμορφώνεται σε 0.189 από την 1η KWh", "12.90", "", "0KWh - 200KWh / 0.139 Εάν η κατανάλωση υπερβεί τις 200KWh η τιμή διαμορφώνεται σε 0.189 από την 1η KWh", "", "24", "blue", 0],
+      [55, "NRG", "nrg prime 4U", "2.50", "Η τιμή δεν είναι ακόμα γνωστή", "1.80", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [56, "NRG", "nrg on time 4U", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "3.50", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "συνέπεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [57, "NRG", "nrg @ cost+", "7.10", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [58, "NRG", "nrg hybrid", "5.00", "0KWh - 200KWh / 0.09634 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "0KWh - 200KWh / 0.09634 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [59, "NRG", "nrg hybrid 2.0", "5.00", "0KWh - 150KWh / 0.095 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "0KWh - 150KWh / 0.095 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [60, "NRG", "nrg hybrid 50-50", "6.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [61, "NRG", "nrg simple 3.0", "5.00", "0.342", "5.00", "", "0.342", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [62, "NRG", "nrg free", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [63, "NRG", "nrg smart start", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [64, "NRG", "nrg free hybrid", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [65, "PROTERGIA", "Value Special", "5.00", "0.339", "5.00", "", "0.299", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [66, "PROTERGIA", "Value Safe More", "9.90", "0.125", "9.90", "", "0.125", "", "12", "blue", 0],
+      [67, "PROTERGIA", "Value Secure 12 Μήνες", "9.90", "0.169", "9.90", "", "0.099", "Συνέπεια", "12", "blue", 0],
+      [68, "PROTERGIA", "Value 4FAMILY", "9.90", "0.179 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.127", "9.90", "", "0.141 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.089", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [69, "PROTERGIA", "Value Sure", "6.90", "0.199", "6.90", "", "0.124", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [70, "PROTERGIA", "Value Sure 18M", "9.90", "0.199", "9.90", "", "0.119", "Πληρωμή με Συνέπεια", "18", "blue", 0],
+      [71, "PROTERGIA", "Value Sure 18M 2.0", "11.90", "0.259", "11.90", "", "0.145", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "18", "blue", 0],
+      [72, "PROTERGIA", "Value Sure 12M 2.0", "9.90", "0.269", "9.90", "", "0.154", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [73, "PROTERGIA", "Value Sure 12M 3.0", "9.90", "0.269", "9.90", "", "0.154", "Εμπρόθεσμη Πληρωμή.", "12", "blue", 0],
+      [74, "PROTERGIA", "Value Sure 18M 3.0", "11.90", "0.259", "11.90", "", "0.145", "Εμπρόθεσμη Πληρωμή.", "18", "blue", 0],
+      [75, "PROTERGIA", "Value Balance 12M", "10.90", "0KWh - 150KWh / 0.139 151KWh + / 0.219", "10.90", "", "0KWh - 150KWh / 0.139 151KWh + / 0.219", "", "12", "blue", 0],
+      [76, "PROTERGIA", "Value Sure 12M 4.0", "11.90", "0.247", "11.90", "", "0.177", "Συνέπεια", "12", "blue", 1],
+      [77, "PROTERGIA", "Value Balance 12M 2.0", "14.90", "0KWh - 150KWh / 0.154 151KWh + / 0.249", "14.90", "", "0KWh - 150KWh / 0.154 151KWh + / 0.249", "", "12", "blue", 0],
+      [78, "PROTERGIA", "Value Sure 12M 5.0", "16.90", "0.287", "16.90", "", "0.187", "Εμπρόθεσμη Πληρωμή", "12", "blue", 0],
+      [79, "PROTERGIA", "Helios Value", "0.00", "0.29389", "0.00", "", "0.29389", "", "12", "yellow", 0],
+      [80, "PROTERGIA", "Value Simple", "5.00", "0.28575", "5.00", "", "0.28575", "", "12", "yellow", 1],
+      [81, "PROTERGIA", "Value Plus", "1.00", "0.29389", "1.00", "", "0.29389", "", "12", "yellow", 1],
+      [82, "PROTERGIA", "Value Deal OnTime", "5.00", "0.3075", "5.00", "", "0.3025", "Συνέπεια", "12", "yellow", 1],
+      [83, "PROTERGIA", "Value Pulse", "5.00", "0.3075", "5.00", "", "0.3015", "Συνέπεια", "12", "yellow", 1],
+      [84, "PROTERGIA", "Value Student", "9.90", "0KWh - 115KWh / 0.001 116KWh + / 0.35575", "9.90", "", "0KWh - 115KWh / 0.001 116KWh + / 0.33575", "Συνέπεια", "12", "yellow", 1],
+      [85, "PROTERGIA", "Value Flex", "5.00", "0.3075", "5.00", "", "0.3025", "Συνέπεια", "12", "yellow", 1],
+      [86, "PROTERGIA", "Value Standard", "5.00", "0.339", "5.00", "", "0.299", "Συνέπεια", "12", "yellow", 0],
+      [87, "PROTERGIA", "Value Flow", "5.00", "0.3125", "5.00", "", "0.3025", "Συνέπεια", "12", "yellow", 1],
+      [88, "PROTERGIA", "Value Bright", "5.00", "0.3125", "5.00", "", "0.3025", "Συνέπεια", "12", "yellow", 1],
+      [89, "PROTERGIA", "Value Lite 2.0", "0.00", "0.3275", "0.00", "", "0.3275", "", "12", "yellow", 0],
+      [90, "PROTERGIA", "Value Swift OnTime", "5.00", "0.30075", "5.00", "", "0.29575", "Συνέπεια", "12", "yellow", 1],
+      [91, "PROTERGIA", "Student Plan", "19.90", "0KWh - 115KWh / 0.001 116KWh + / 0.3225", "19.90", "", "0KWh - 115KWh / 0.001 116KWh + / 0.3225", "", "12", "yellow", 0],
+      [92, "PROTERGIA", "Value Lite", "0.00", "0.31075", "0.00", "", "0.31075", "", "12", "yellow", 1],
+      [93, "PROTERGIA", "Value Bright 2.0", "5.00", "0.3145", "5.00", "", "0.3025", "Συνέπεια", "12", "yellow", 1],
+      [94, "PROTERGIA", "Value Swift on Time Deal", "5.00", "0.3075", "5.00", "", "0.3025", "Συνέπεια", "12", "yellow", 1],
+      [95, "PROTERGIA", "Value Standard 2.0", "5.00", "0.3106", "5.00", "", "0.2721", "Συνέπεια", "12", "yellow", 0],
+      [96, "SOLAR ENERGY", "Ειδικό", "5.00", "0.37", "5.00", "", "0.3456", "Έκπτωση συνέπειας 20%", "Αορίστου Διάρκειας", "green", 0],
+      [97, "SOLAR ENERGY", "Οικιακό S1", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [98, "SOLAR ENERGY", "Οικιακό S1+", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [99, "SOLAR ENERGY", "Οικιακό S1Ν", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [100, "TELEKOM ESTATE", "Ειδικό", "5.00", "0.28801", "5.00", "0", "0.28801", "", "Αορίστου Διάρκειας", "green", 0],
+      [101, "VOLTON", "Ειδικό", "4.90", "0.359", "4.90", "", "0.32877", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [102, "VOLTON", "VOLTON BLUE FIXED", "5.90", "0.175", "5.90", "", "0.1575", "Συνέπεια", "12", "blue", 1],
+      [103, "VOLTON", "VOLTON BLUE FIXED 6M", "9.90", "0.11", "9.90", "", "0.088", "Συνέπεια", "6", "blue", 1],
+      [104, "VOLTON", "VOLTON BLUE FIXED 6M_JUNE24", "9.90", "0.133", "9.90", "", "0.0998", "Συνέπεια", "6", "blue", 1],
+      [105, "VOLTON", "VOLTON BLUE FIXED 6M_03", "9.90", "0.18", "9.90", "", "0.144", "Συνέπεια", "6", "blue", 1],
+      [106, "VOLTON", "VOLTON BLUE FIXED 6M_04", "11.90", "0.199", "11.90", "", "0.1592", "Συνέπεια", "6", "blue", 1],
+      [107, "VOLTON", "Volton Blue 6M", "18.00", "0.16", "9.90", "Έκπτωση συνέπειας 45%", "0.088", "Έκπτωση συνέπειας 45%", "6", "blue", 1],
+      [108, "VOLTON", "Volton Blue 12M", "18.00", "0.198", "9.90", "Έκπτωση συνέπειας 45%", "0.1089", "Έκπτωση συνέπειας 45%", "12", "blue", 1],
+      [109, "VOLTON", "Volton Blue Fixed Plus", "14.50", "0.23", "14.50", "", "0.115", "Έκπτωση συνέπειας 50%", "12", "blue", 0],
+      [110, "VOLTON", "Volton Blue Fixed Plus v2", "18.00", "0.23", "11.90", "Έκπτωση συνέπειας 33.89%", "0.115", "Έκπτωση συνέπειας 50%", "12", "blue", 1],
+      [111, "VOLTON", "Volton Blue Flat", "18.00", "0.23", "9.90", "Έκπτωση συνέπειας 45%", "0.099", "Έκπτωση συνέπειας 56.95%", "12", "blue", 1],
+      [112, "VOLTON", "Volton Blue Flat v2", "18.00", "0.23", "9.90", "Έκπτωση συνέπειας 45%", "0.119", "Έκπτωση συνέπειας 48.26%", "12", "blue", 1],
+      [113, "VOLTON", "Volton Blue Flat v3", "18.00", "0.26", "9.90", "Έκπτωση συνέπειας 45%", "0.21847", "Έκπτωση συνέπειας 41.53%", "12", "blue", 0],
+      [114, "VOLTON", "Volton Blue Flat 18M", "18.00", "0.23", "9.90", "Έκπτωση συνέπειας 45%", "0.14501", "Έκπτωση συνέπειας 36.95%", "12", "blue", 1],
+      [115, "VOLTON", "Volton Blue Flat 18M v2", "18.00", "0.26", "9.90", "Έκπτωση συνέπειας 45%", "0.21347", "Έκπτωση συνέπειας 46.53%", "18", "blue", 0],
+      [116, "VOLTON", "Volton Blue Student", "5.00", "0.26", "5.00", "", "0.129", "Έκπτωση συνέπειας 50.38%", "18", "blue", 0],
+      [117, "VOLTON", "Volton Blue Flat v4", "14.90", "0.26", "14.90", "", "0.145", "Συνέπεια 44.23%", "12", "blue", 0],
+      [118, "VOLTON", "Volton Blue Fixed Plus 12M", "11.90", "0.28", "11.90", "", "0.165", "Συνέπεια 35.71%", "12", "blue", 1],
+      [119, "VOLTON", "Volton Blue Fixed Plus 18M", "10.90", "0.28", "10.90", "", "0.165", "Συνέπεια 35.71%", "18", "blue", 1],
+      [120, "VOLTON", "Volton Blue Fixed Plus 24M", "9.90", "0.28", "9.90", "", "0.165", "Συνέπεια 35.71%", "24", "blue", 1],
+      [121, "VOLTON", "Volton Blue Flat 12M", "14.90", "0.28", "14.90", "", "0.165", "Συνέπεια 41.07%", "12", "blue", 0],
+      [122, "VOLTON", "Volton Blue Flat 24M", "13.90", "0.28", "13.90", "", "0.14", "Συνέπεια 50%", "24", "blue", 0],
+      [123, "VOLTON", "Volton Blue Fixed Plus 18M v2", "12.90", "0.28", "12.90", "", "0.165", "Συνέπεια 41.07%", "18", "blue", 0],
+      [124, "VOLTON", "Volton Blue Flat 18M v3", "11.90", "0.26", "11.90", "", "0.135", "Συνέπεια 48.08%", "18", "blue", 0],
+      [125, "VOLTON", "Volton Blue Flat 12M v2", "14.90", "0.28", "14.90", "", "0.175", "Συνέπεια 37.5%", "12", "blue", 0],
+      [126, "VOLTON", "Volton Blue Fixed Plus 18M v3", "12.90", "0.28", "12.90", "", "0.18", "Συνέπεια 35.71%", "18", "blue", 0],
+      [127, "VOLTON", "Volton Blue Smart 18M - Small", "33.90", "0KWh - 150KWh / 0.001 151KWh + / 0.23", "33.90", "", "0KWh - 150KWh / 0.001 151KWh + / 0.23", "", "18", "blue", 0],
+      [128, "VOLTON", "Volton Blue Smart 18M - Medium", "66.90", "0KWh - 300KWh / 0.001 301KWh + / 0.23", "66.90", "", "0KWh - 300KWh / 0.001 301KWh + / 0.23", "", "18", "blue", 0],
+      [129, "VOLTON", "Volton Blue Smart 18M - Large", "98.90", "0KWh - 450KWh / 0.001 451KWh + / 0.23", "98.90", "", "0KWh - 450KWh / 0.001 451KWh + / 0.23", "", "18", "blue", 0],
+      [130, "VOLTON", "Volton Blue Smart 18M - XLarge", "129.90", "0KWh - 600KWh / 0.001 601KWh + / 0.23", "129.90", "", "0KWh - 600KWh / 0.001 601KWh + / 0.23", "", "18", "blue", 0],
+      [131, "VOLTON", "Volton Blue Flat 24M BF", "15.90", "0.28", "0.00", "", "0.13", "Συνέπεια 53.57%", "24", "blue", 0],
+      [132, "VOLTON", "VOLTON YELLOW SIMPLE 50 €", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [133, "VOLTON", "Volton Yellow Simple_v3", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [134, "VOLTON", "Volton Yellow Protect Oct'26", "10.90", "0.14", "10.90", "", "0.14", "", "12", "yellow", 0],
+      [135, "VOLTON", "Volton Stay & Win", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 1],
+      [136, "VOLTON", "Volton Yellow Standard", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [137, "VOLTON", "Volton Smart 150", "26.50", "Η τιμή δεν είναι ακόμα γνωστή", "26.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [138, "VOLTON", "Volton Smart 250", "42.00", "Η τιμή δεν είναι ακόμα γνωστή", "42.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [139, "VOLTON", "VOLTON YELLOW FLAT", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [140, "VOLTON", "Volton Yellow Flat v2", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [141, "VOLTON", "Volton Smart 550", "88.00", "Η τιμή δεν είναι ακόμα γνωστή", "88.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [142, "VOLTON", "Volton Smart 450", "72.00", "Η τιμή δεν είναι ακόμα γνωστή", "72.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [143, "VOLTON", "Volton Yellow Simple Protect _4.9", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [144, "VOLTON", "VOLTON YELLOW SIMPLE", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [145, "VOLTON", "Volton Yellow Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [146, "VOLTON", "Volton Yellow Flat v3", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [147, "VOLTON", "Volton Smart 350", "57.00", "Η τιμή δεν είναι ακόμα γνωστή", "57.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [148, "VOLTON", "Volton Stay & Win_v2", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [149, "VOLTON", "VOLTON YELLOW SIMPLE PROTECT", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [150, "VOLTON", "Volton Yellow Simple Protect _4.9", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [151, "ΔΕΗ", "Ειδικό", "5.00", "0KWh - 200KWh / 0.18351 Εάν η κατανάλωση υπερβεί τις 200KWh η τιμή διαμορφώνεται σε 0.30165 από την 1η KWh Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.18004", "5.00", "", "0KWh - 200KWh / 0.16901 Εάν η κατανάλωση υπερβεί τις 200KWh η τιμή διαμορφώνεται σε 0.28445 από την 1η KWh Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.16714", "Εμπρόθεσμη Εξόφληση & myΔΕΗ", "Αορίστου Διάρκειας", "green", 0],
+      [152, "ΔΕΗ", "My Home Enter", "5.00", "0.145", "4.90", "Πάγια Εντολή", "0.1421", "2% έκπτωση για πληρωμή μέσω πάγιας εντολής", "12", "blue", 0],
+      [153, "ΔΕΗ", "My Home Online 06.26", "3.50", "0.142 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.132", "3.50", "", "0.142 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.132", "", "12", "blue", 0],
+      [154, "ΔΕΗ", "myHomeEnterTwo", "8.00", "0.145 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.095", "8.00", "", "0.145 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.095", "", "24", "blue", 0],
+      [155, "ΔΕΗ", "myHomePlan", "5.00", "0.145", "5.00", "", "0.145", "", "12", "blue", 0],
+      [156, "ΔΕΗ", "myHomeEnter 03.26", "5.00", "0.145", "5.00", "", "0.1421", "Πάγια Έντολή", "12", "blue", 0],
+      [157, "ΔΕΗ", "myHomeMaxima", "12.90", "0KWh - 600KWh / 0.132 601KWh + / 0.122", "12.90", "", "0KWh - 600KWh / 0.132 601KWh + / 0.122", "", "12", "blue", 0],
+      [158, "ΔΕΗ", "myHome EnterTwo 06.26", "9.00", "0.145 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.105", "8.82", "Πάγια εντολή πληρωμής", "0.1421 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.1029", "Πάγια εντολή πληρωμής", "24", "blue", 0],
+      [159, "ΔΕΗ", "myHome Enter 06.26", "7.50", "0.145", "7.35", "Πάγια εντολή πληρωμής", "0.1421", "Πάγια εντολή πληρωμής", "12", "blue", 0],
+      [160, "ΔΕΗ", "myHome Maxima 06.26", "13.50", "0KWh - 600KWh / 0.141 601KWh + / 0.129", "13.23", "Πάγια εντολή πληρωμής Πάγια εντολή πληρωμής", "0KWh - 600KWh / 0.13818 601KWh + / 0.12642", "Πάγια εντολή πληρωμής Πάγια εντολή πληρωμής", "18", "blue", 0],
+      [161, "ΔΕΗ", "myHome Plan 06.26", "7.50", "0.145", "7.35", "Πάγια Εντολή", "0.1421", "Πάγια Εντολή", "12", "blue", 0],
+      [162, "ΔΕΗ", "My Home Online 08.26", "3.50", "0.142 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.132", "3.50", "", "0.115 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.115", "", "12", "blue", 0],
+      [163, "ΔΕΗ", "myHome Enter 07.26", "7.50", "0.145", "7.35", "Πάγια Εντολή", "0.1421", "Πάγια Εντολή", "12", "blue", 0],
+      [164, "ΔΕΗ", "My Home Online 11.26", "5.00", "0.175 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.165", "5.00", "", "0.13 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.13", "", "12", "blue", 0],
+      [165, "ΔΕΗ", "myHome Maxima 10.26", "13.50", "0KWh - 600KWh / 0.151 601KWh + / 0.139", "13.23", "Πάγια Εντολή Πάγια Εντολή", "0KWh - 600KWh / 0.14798 601KWh + / 0.13622", "Πάγια Εντολή Πάγια Εντολή", "18", "blue", 0],
+      [166, "ΔΕΗ", "myHomeEnterTwo 10.26", "9.00", "0.155 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.115", "8.82", "Πάγια Εντολή", "0.1519 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.1127", "Πάγια Εντολή", "24", "blue", 0],
+      [167, "ΔΕΗ", "myHome EnterTwo 11.26", "9.00", "0.179 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.139", "8.82", "Πάγια Εντολή", "0.17542 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.13622", "Πάγια Εντολή", "24", "blue", 0],
+      [168, "ΔΕΗ", "myHome Maxima 11.26", "13.50", "0KWh - 600KWh / 0.175 601KWh + / 0.163", "13.23", "Πάγια Εντολή", "0KWh - 600KWh / 0.1715 601KWh + / 0.15974", "Πάγια Εντολή", "18", "blue", 0],
+      [169, "ΔΕΗ", "myHome Plan 11.26", "7.50", "0.179", "7.35", "Πάγια Εντολή", "0.17542", "Πάγια Εντολή", "12", "blue", 0],
+      [170, "ΔΕΗ", "MyHome 4All", "5.00", "0KWh - 500KWh / 0.33141 501KWh + / 0.38741 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.30541", "4.90", "Πάγια Εντολή", "0KWh - 500KWh / 0.32831 501KWh + / 0.38319 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.30283", "Πάγια Εντολή", "12", "yellow", 0],
+      [171, "ΔΕΗ", "myHome4Student 11.26", "4.00", "0KWh - 150KWh / 0.167 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "3.88", "Πάγια Εντολή", "0KWh - 150KWh / 0.16199 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Πάγια Εντολή", "12", "yellow", 0],
+      [172, "ΔΕΗ", "myHome4All OneRate", "7.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.86", "Πάγια Εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "Πάγια Εντολή", "Αορίστου Διάρκειας", "yellow", 0],
+      [173, "ΕΛΙΝΟΙΛ", "Ειδικό", "5.00", "0.34315", "5.00", "", "0.34315", "", "Αορίστου Διάρκειας", "green", 0],
+      [174, "ΕΛΙΝΟΙΛ", "Power on! Blue Day", "5.00", "0.149", "5.00", "", "0.149", "", "12", "blue", 0],
+      [175, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Οικιακό", "9.90", "0.1249", "9.90", "", "0.1249", "", "12", "blue", 0],
+      [176, "ΕΛΙΝΟΙΛ", "Power On! Blue 24M Οικιακό", "9.90", "0.1149", "9.90", "", "0.1149", "", "24", "blue", 0],
+      [177, "ΕΛΙΝΟΙΛ", "Power On! Blue Benefit Οικιακό", "7.50", "0.125", "7.50", "", "0.125", "", "12", "blue", 0],
+      [178, "ΕΛΙΝΟΙΛ", "Power On! Blue Day & Night", "5.00", "0.149 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.139", "5.00", "", "0.149 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.139", "", "12", "blue", 0],
+      [179, "ΕΛΙΝΟΙΛ", "Power On! Blue Now 12Μ Οικιακό", "9.90", "0.1139", "4.90", "Έκπτωση συνδυαστικής εκπροσώπησης παροχής ΗΕ και ΦΑ", "0.1139", "", "12", "blue", 0],
+      [180, "ΕΛΙΝΟΙΛ", "Power On! Blue Now 12Μ+ Οικιακό", "15.90", "0.0939", "9.90", "Έκπτωση συνδυαστικής εκπροσώπησης παροχής ΗΕ και ΦΑ", "0.0939", "", "12", "blue", 0],
+      [181, "ΕΛΙΝΟΙΛ", "Power On! Blue Now 18Μ Οικιακό", "9.90", "0.1119", "4.90", "Έκπτωση συνδυαστικής εκπροσώπησης παροχής ΗΕ και ΦΑ", "0.1119", "", "18", "blue", 0],
+      [182, "ΕΛΙΝΟΙΛ", "Power On! Blue Now 18Μ+ Οικιακό", "15.90", "0.0919", "9.90", "Έκπτωση συνδυαστικής εκπροσώπησης παροχής ΗΕ και ΦΑ", "0.0919", "", "18", "blue", 0],
+      [183, "ΕΛΙΝΟΙΛ", "Power On! Blue Now 24Μ", "9.90", "0.1099", "4.90", "Έκπτωση συνδυαστικής εκπροσώπησης παροχής ΗΕ και ΦΑ", "0.1099", "", "24", "blue", 0],
+      [184, "ΕΛΙΝΟΙΛ", "Power On! Blue Now 24Μ+", "15.90", "0.0899", "9.90", "Έκπτωση συνδυαστικής εκπροσώπησης παροχής ΗΕ και ΦΑ", "0.0899", "", "24", "blue", 0],
+      [185, "ΕΛΙΝΟΙΛ", "Power On! Blue Home 12M", "8.90", "0.1599", "8.90", "", "0.1599", "", "12", "blue", 0],
+      [186, "ΕΛΙΝΟΙΛ", "Power On! Home", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [187, "ΕΛΙΝΟΙΛ", "Power On! Home Easy", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [188, "ΕΛΙΝΟΙΛ", "Power On! Home Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [189, "ΕΛΙΝΟΙΛ", "Power On! Hybrid 100", "7.90", "0KWh - 100KWh / 0.0699 101KWh + / Η τιμή δεν είναι ακόμα γνωστή", "7.90", "", "0KWh - 100KWh / 0.0699 101KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [190, "ΕΛΙΝΟΙΛ", "Power On! Hybrid 150", "7.90", "0KWh - 150KWh / 0.0969 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "7.90", "", "0KWh - 150KWh / 0.0969 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [191, "ΕΛΙΝΟΙΛ", "Power On! Hybrid 200", "7.90", "0KWh - 200KWh / 0.1089 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "7.90", "", "0KWh - 200KWh / 0.1089 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [192, "ΖΕΝΙΘ", "Ειδικό", "5.00", "0KWh - 100KWh / 0.399 101KWh + / 0.399", "5.00", "", "0KWh - 100KWh / 0.275 101KWh + / 0.399", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [193, "ΖΕΝΙΘ", "Power Home Secure Plus", "9.90", "0.199", "9.90", "", "0.099", "", "12", "blue", 1],
+      [194, "ΖΕΝΙΘ", "Power Home Secure 2.0", "9.90", "0.188", "9.90", "", "0.09", "Έκπτωση Συνέπειας", "12", "blue", 1],
+      [195, "ΖΕΝΙΘ", "Power Home Secure 3.0", "9.90", "0.225", "9.90", "", "0.106", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [196, "ΖΕΝΙΘ", "Power Home Secure Night 2.0", "9.90", "0.23", "9.90", "", "0.139", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [197, "ΖΕΝΙΘ", "Power Home Secure 4.0", "9.90", "0.199", "9.90", "", "0.099", "Έκπτωση συνέπειας 50.25% (από 0.199 €/kWh)", "12", "blue", 0],
+      [198, "ΖΕΝΙΘ", "Power Home Secure Summer", "9.90", "0.235", "9.90", "", "0.09901", "έκπτωση συνέπειας", "12", "blue", 0],
+      [199, "ΖΕΝΙΘ", "Power Home Secure 5.0", "9.90", "0.199", "9.90", "", "0.088", "Έκπτωση Συνέπειας 55.78% επί της Αρχικής Τιμής", "12", "blue", 0],
+      [200, "ΖΕΝΙΘ", "Power Home Secure 6.0", "9.90", "0.228", "9.90", "", "0.098", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [201, "ΖΕΝΙΘ", "Power Home Control", "9.90", "0.228", "9.90", "", "0.09804", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [202, "ΖΕΝΙΘ", "Power Home Control Plus", "9.90", "0.225", "9.90", "", "0.115", "Έκπτωση Συνέπειας", "12", "blue", 1],
+      [203, "ΖΕΝΙΘ", "Power Home Stable 24", "9.90", "0.225", "9.90", "", "0.108", "", "12", "blue", 1],
+      [204, "ΖΕΝΙΘ", "Power Home Balance", "9.90", "0.129", "9.90", "", "0.129", "", "12", "blue", 0],
+      [205, "ΖΕΝΙΘ", "Power Home Click", "0.99", "0.25", "0.99", "", "0.139", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [206, "ΖΕΝΙΘ", "Power Home Trust", "11.90", "0.245", "11.90", "", "0.14502", "Έκπτωση Συνέπειας 0.100 €/kWh", "12", "blue", 0],
+      [207, "ΖΕΝΙΘ", "Power Home Sure", "11.90", "0.245", "11.90", "", "0.145", "Έκπτωση Συνέπειας", "12", "blue", 1],
+      [208, "ΖΕΝΙΘ", "Power Home Pair", "14.90", "0.238", "14.90", "", "0.138", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [209, "ΖΕΝΙΘ", "Power Home Fixed Scale", "14.90", "0KWh - 100KWh / 0.219 101KWh + / 0.299", "14.90", "", "0KWh - 100KWh / 0.119 101KWh + / 0.199", "Έκπτωση Συνέπειας Έκπτωση Συνέπειας", "12", "blue", 0],
+      [210, "ΖΕΝΙΘ", "Power Home Prime 2Y", "15.90", "0.299", "15.90", "", "0.139", "Έκπτωση Συνέπειας", "24", "blue", 0],
+      [211, "ΖΕΝΙΘ", "Power Home Fixed Safe 12M", "15.90", "0.299", "15.90", "", "0.159", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [212, "ΖΕΝΙΘ", "Power Home Fixed Protect 2.0", "12.90", "0.299", "12.90", "", "0.177", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [213, "ΖΕΝΙΘ", "Power Home Fixed Plus", "14.50", "0.299", "14.50", "", "0.179", "Έκπτωση συνέπειας 0.120 €/kWh", "12", "blue", 0],
+      [214, "ΖΕΝΙΘ", "Power Home Special", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [215, "ΖΕΝΙΘ", "My Pet My Home", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [216, "ΖΕΝΙΘ", "Power Home More", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [217, "ΖΕΝΙΘ", "Power Home Smart Night", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [218, "ΖΕΝΙΘ", "Power Home Go Electric Plus", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [219, "ΖΕΝΙΘ", "Power Home Student", "5.00", "0KWh - 200KWh / 0.095 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "0KWh - 200KWh / 0.095 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [220, "ΖΕΝΙΘ", "Power Home Select", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [221, "ΖΕΝΙΘ", "Power Home Comfort", "9.00", "0KWh - 150KWh / 0.099 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "9.00", "", "0KWh - 150KWh / 0.099 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [222, "ΖΕΝΙΘ", "Power Home Smart Night - Promo -40%", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [223, "ΖΕΝΙΘ", "Power Home Save", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [224, "ΖΕΝΙΘ", "Power Home Save 2.0", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [225, "ΖΕΝΙΘ", "Power Home Care", "10.90", "Η τιμή δεν είναι ακόμα γνωστή", "10.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [226, "ΖΕΝΙΘ", "Power Home Save 3.0", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [227, "ΖΕΝΙΘ", "Power Home Light", "0.99", "Η τιμή δεν είναι ακόμα γνωστή", "0.99", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [228, "ΖΕΝΙΘ", "Power Home Student Go", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [229, "ΖΕΝΙΘ", "Power Home Flex", "11.90", "Η τιμή δεν είναι ακόμα γνωστή", "11.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [230, "ΖΕΝΙΘ", "Power Home Flex 5.0 Standard", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [231, "ΗΡΩΝ", "BASIC HOME", "5.00", "0.37128", "5.00", "", "0.29883", "Συνέπεια", "6", "green", 0],
+      [232, "ΗΡΩΝ", "BLUE GENEROUS HOME", "9.50", "0.117", "9.50", "", "0.0936", "Συνέπεια", "6", "blue", 0],
+      [233, "ΗΡΩΝ", "BLUE GENEROUS HOME 3", "9.90", "0.147", "9.90", "", "0.11025", "Συνέπεια (-25%)", "12", "blue", 0],
+      [234, "ΗΡΩΝ", "BLUE GENEROUS MAX HOME", "9.90", "0.189", "9.90", "", "0.0945", "Πληρωμή με συνέπεια", "18", "blue", 0],
+      [235, "ΗΡΩΝ", "BLUE GENEROUS HOME 4", "9.90", "0.179", "9.90", "", "0.09845", "Πληρωμή με συνέπεια", "12", "blue", 0],
+      [236, "ΗΡΩΝ", "BLUE GENEROUS HOME 5", "9.90", "0.199", "9.90", "", "0.10945", "Συνέπεια", "12", "blue", 0],
+      [237, "ΗΡΩΝ", "BLUE GENEROUS HOME 6", "9.90", "0.199", "9.90", "", "0.10945", "Συνέπεια", "12", "blue", 0],
+      [238, "ΗΡΩΝ", "BLUE GENEROUS MAX HOME 2", "9.90", "0.189", "9.90", "", "0.0945", "Συνέπεια", "18", "blue", 0],
+      [239, "ΗΡΩΝ", "BLUE GENEROUS MAX HOME 3", "9.90", "0.192", "9.90", "", "0.1152", "Πληρωμή με Συνέπεια", "18", "blue", 0],
+      [240, "ΗΡΩΝ", "BLUE GENEROUS HOME 7", "9.90", "0.199", "9.90", "", "0.119", "Συνέπεια", "12", "blue", 0],
+      [241, "ΗΡΩΝ", "Blue Generous HOME 8", "10.90", "0.268", "10.90", "", "0.153", "Συνέπεια", "12", "blue", 0],
+      [242, "ΗΡΩΝ", "Blue Generous Max HOME 4", "11.90", "0.268", "11.90", "", "0.144", "Συνέπεια", "18", "blue", 0],
+      [243, "ΗΡΩΝ", "Blue Smart HOME 2", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.268 151KWh + / 0.268", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.138 151KWh + / 0.138", "Συνέπεια Συνέπεια", "12", "blue", 0],
+      [244, "ΗΡΩΝ", "Blue Simple HOME", "15.90", "0.158", "15.90", "", "0.158", "", "12", "blue", 0],
+      [245, "ΗΡΩΝ", "Blue Comfort HOME", "10.90", "0.287", "10.90", "", "0.169", "Συνέπεια", "12", "blue", 0],
+      [246, "ΗΡΩΝ", "Blue Comfort Max HOME", "9.90", "0.287", "9.90", "", "0.166", "Συνέπεια", "18", "blue", 0],
+      [247, "ΗΡΩΝ", "Blue More HOME", "12.90", "0.286", "12.90", "", "0.145", "Συνέπεια", "24", "blue", 0],
+      [248, "ΗΡΩΝ", "Blue Smart HOME 3", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.286 151KWh + / 0.286", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.158 151KWh + / 0.158", "Συνέπεια Συνέπεια", "12", "blue", 0],
+      [249, "ΗΡΩΝ", "Blue Smart More HOME", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.286 151KWh + / 0.286", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.139 151KWh + / 0.139", "Συνέπεια Συνέπεια", "24", "blue", 0],
+      [250, "ΗΡΩΝ", "Blue Generous Max HOME 5", "11.90", "0.286", "11.90", "", "0.168", "Συνέπεια", "18", "blue", 0],
+      [251, "ΗΡΩΝ", "Blue Simple More HOME", "0.00", "0.199", "0.00", "", "0.199", "", "24", "blue", 0],
+      [252, "ΗΡΩΝ", "Blue Smart More HOME 2", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.299 151KWh + / 0.299", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.169 151KWh + / 0.169", "Συνέπεια Συνέπεια", "24", "blue", 0],
+      [253, "ΗΡΩΝ", "DOUBLE GENEROUS HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [254, "ΗΡΩΝ", "ECO GENEROUS HOME", "6.50", "Η τιμή δεν είναι ακόμα γνωστή", "6.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [255, "ΗΡΩΝ", "GENEROUS GUARANTEE HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [256, "ΗΡΩΝ", "SIMPLY GENEROUS HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [257, "ΗΡΩΝ", "SOLAR GENEROUS HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [258, "ΗΡΩΝ", "Yellow Free HOME", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [259, "ΗΡΩΝ", "YELLOW ONE HOME", "5.00", "0.36068", "5.00", "", "0.33728", "Συνέπεια", "12", "yellow", 0],
+      [260, "ΗΡΩΝ", "Yellow Free Student", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [261, "ΗΡΩΝ", "PROTECT 4 HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "6", "yellow", 0],
+      [262, "ΗΡΩΝ", "YELLOW BENEFIT HOME", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [263, "ΗΡΩΝ", "YELLOW PLUS HOME", "9.50", "0KWh - 30KWh / Η τιμή δεν είναι ακόμα γνωστή 31KWh + / Η τιμή δεν είναι ακόμα γνωστή", "9.50", "", "0KWh - 30KWh / Η τιμή δεν είναι ακόμα γνωστή 31KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [264, "ΗΡΩΝ", "Yellow One Home 2", "5.00", "0.36068", "5.00", "", "0.33728", "Συνέπεια", "12", "yellow", 0],
+      [265, "ΗΡΩΝ", "HAPPY HOUR FOR ALL HOME", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [266, "ΗΡΩΝ", "Yellow free HOME 2", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [267, "ΗΡΩΝ", "Yellow Value HOME", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [268, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό", "5.00", "0.41", "5.00", "", "0.37", "Συνέπεια", "24", "green", 0],
+      [269, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Home Fixed", "9.90", "0.199", "9.90", "", "0.139", "Συνέπεια", "12", "blue", 0],
+      [270, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα Blue Friday", "9.90", "0.139", "9.90", "", "0.089", "Συνέπεια", "12", "blue", 0],
+      [271, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα Home Fixed Super Plus", "14.90", "0.188", "14.90", "", "0.094", "Συνέπεια 50%", "12", "blue", 0],
+      [272, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Energy Save", "10.90", "0.209", "10.90", "", "0.174", "Έκπτωση Συνέπειας: 0.035 €/kWh", "12", "blue", 0],
+      [273, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Energy Reward", "10.90", "0KWh - 100KWh / 0.119 Εάν η κατανάλωση υπερβεί τις 100KWh η τιμή διαμορφώνεται σε 0.139 από την 1η KWh > 200KWh: 0.159 από την 1η KWh > 300KWh: 0.179 από την 1η KWh > 400KWh: 0.199 από την 1η KWh 501KWh + / 0.209", "10.90", "", "0KWh - 100KWh / 0.099 Εάν η κατανάλωση υπερβεί τις 100KWh η τιμή διαμορφώνεται σε 0.119 από την 1η KWh > 200KWh: 0.139 από την 1η KWh > 300KWh: 0.159 από την 1η KWh > 400KWh: 0.179 από την 1η KWh 501KWh + / 0.189", "Έκπτωση συνέπειας και έκπτωση ενεργειακής εξοικονόμησης.", "12", "blue", 0],
+      [274, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Safe", "13.90", "0KWh - 700KWh / 0.259 700KWh + / 0.299", "13.90", "", "0KWh - 700KWh / 0.149 700KWh + / 0.189", "Συνέπεια", "12", "blue", 0],
+      [275, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [276, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Super", "6.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [277, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύµα MAXI Home 10", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [278, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Super+", "6.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [279, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Maxi Home Super Save", "6.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [280, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home Super Save+", "6.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [281, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home Super Save+ Oct", "6.00", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [282, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home Economy", "9.90", "0KWh - 150KWh / 0.115 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "0KWh - 150KWh / 0.085 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [283, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home Economy XL", "14.90", "0KWh - 300KWh / 0.115 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "14.90", "", "0KWh - 300KWh / 0.085 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [284, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Home Super Save 30", "9.00", "Η τιμή δεν είναι ακόμα γνωστή", "9.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [285, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home 150", "8.90", "0KWh - 150KWh / 0.129 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "8.90", "", "0KWh - 150KWh / 0.099 151KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [286, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Home 200", "9.90", "0KWh - 200KWh / 0.179 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "0KWh - 200KWh / 0.139 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0]
+    ],
+    "power-business": [
+      [1, "ENERWAVE", "Ειδικό Γ21", "5.00", "0KWh - 100KWh / 0.259 101KWh + / 0.399", "5.00", "", "0KWh - 100KWh / 0.259 101KWh + / 0.399", "", "Αορίστου Διάρκειας", "green", 0],
+      [2, "ENERWAVE", "Ειδικό Γ23", "5.00", "0.399", "5.00", "", "0.399", "", "Αορίστου Διάρκειας", "green", 0],
+      [3, "ENERWAVE", "ELPEDISON Bright for business", "3.00", "0.169", "3.00", "", "0.169", "", "12", "blue", 1],
+      [4, "ENERWAVE", "ELPEDISON Bright Up for business", "9.90", "0.114", "9.90", "", "0.114", "", "6", "blue", 1],
+      [5, "ENERWAVE", "ELPEDISON Bright for business 12M", "0.00", "0.1499", "0.00", "", "0.1499", "", "12", "blue", 1],
+      [6, "ENERWAVE", "ELPEDISON Bright for business 6M", "9.90", "0.1149", "9.90", "", "0.1149", "", "6", "blue", 1],
+      [7, "ENERWAVE", "ELPEDISON Bright for business Γ22", "0.00", "0.1989", "0.00", "", "0.1989", "", "12", "blue", 1],
+      [8, "ENERWAVE", "ELPEDISON Bright Night for business Γ23", "0.00", "0.1999 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.0999", "0.00", "", "0.1999 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.0999", "", "12", "blue", 1],
+      [9, "ENERWAVE", "ELPEDISON Bright for business Γ21", "9.90", "0.1299", "9.90", "", "0.1299", "", "12", "blue", 1],
+      [10, "ENERWAVE", "ELPEDISON Bright Plus for business Γ21", "9.90", "0.1399", "9.90", "", "0.1399", "", "12", "blue", 1],
+      [11, "ENERWAVE", "Reward Maximum for Business Γ21", "12.90", "0.2298", "12.90", "", "0.1149", "Έκπτωση συνέπειας 0.1149 €/KWh", "12", "blue", 1],
+      [12, "ENERWAVE", "Bright Power for Business Γ22-Γ23", "0.00", "0.229", "0.00", "", "0.229", "", "12", "blue", 0],
+      [13, "ENERWAVE", "Reward Zero fee for Business Γ21", "0.00", "0.279", "0.00", "", "0.1395", "Έκπτωση συνέπειας 0.1395 €/KWh", "12", "blue", 1],
+      [14, "ENERWAVE", "Bright Power for Business Γ21", "12.90", "0.1449", "12.90", "", "0.1449", "", "12", "blue", 0],
+      [15, "ENERWAVE", "Reward Fee Free for Business Γ21", "0.00", "0.279", "0.00", "", "0.149", "Έκπτωση συνέπειας 0.130 €/KWh", "12", "blue", 0],
+      [16, "ENERWAVE", "Reward Prime for Business Γ21", "13.90", "0.2298", "13.90", "", "0.1149", "Έκπτωση συνέπειας 0.1149 €/KWh", "12", "blue", 0],
+      [17, "ENERWAVE", "Reward Stable for Business Γ21", "12.90", "0.26", "12.90", "", "0.169", "Έκπτωση συνέπειας 0.091 €/kWh", "12", "blue", 0],
+      [18, "ENERWAVE", "Reward Stable for Business Γ22-Γ23", "0.00", "0.26", "0.00", "", "0.195", "Έκπτωση συνέπειας 0.065 €/kWh", "12", "blue", 0],
+      [19, "ENERWAVE", "Reward Stable 2.0 for Business Γ21", "14.90", "0.26", "14.90", "", "0.149", "Έκπτωση συνέπειας 0.111€/kWh", "12", "blue", 0],
+      [20, "ENERWAVE", "Reward Stable Zero for Business Γ21", "0.00", "0.26", "0.00", "", "0.189", "Έκπτωση συνέπειας 0.071€/kWh", "12", "blue", 0],
+      [21, "ENERWAVE", "ELPEDISON Smart for Business Γ21", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [22, "ENERWAVE", "ELPEDISON Smart for Business Γ23", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [23, "ENERWAVE", "Smart Zero for Business Γ21", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [24, "ENERWAVE", "Smart Zero for Business Γ23", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [25, "ENERWAVE", "ELPEDISON Win for Business", "5.90", "Η τιμή δεν είναι ακόμα γνωστή", "5.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [26, "ENERWAVE", "ELPEDISON Flex for business", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [27, "ENERWAVE", "ELPEDISON Win More for business", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [28, "ENERWAVE", "ELPEDISON Win More 2 for business", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [29, "ENERWAVE", "Reward Saver for Business", "0.00", "0.389", "0.00", "", "0.319", "Εκπτωση Συνέπειας 0.070 €/kWh", "12", "yellow", 0],
+      [30, "ENERWAVE", "Core for Business", "0.00", "0.359", "0.00", "", "0.359", "", "12", "yellow", 0],
+      [31, "EUNICE", "Ειδικό", "5.00", "0.34925 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.34925", "5.00", "", "0.31425 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.31425", "", "Αορίστου Διάρκειας", "green", 0],
+      [32, "EUNICE", "Eunice Business Fair II (21,22,23)", "4.00", "0.16", "4.00", "", "0.16", "", "12", "blue", 0],
+      [33, "EUNICE", "EUNICE Business Fair III (21,22,23)", "4.00", "0.185", "4.00", "", "0.149", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [34, "EUNICE", "Eunice Business EDGE", "0.00", "0.15", "0.00", "", "0.125", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [35, "EUNICE", "EUNICE BUSINESS CORE", "9.90", "0.199", "9.90", "", "0.125", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [36, "EUNICE", "EUNICE FAIR IV", "5.00", "0.23", "5.00", "", "0.146", "", "12", "blue", 0],
+      [37, "EUNICE", "EUNICE BUSINESS FIX 21,22", "0.00", "0.1655", "0.00", "", "0.1455", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [38, "EUNICE", "BUSINESS SAFETY", "0.00", "0.1755", "0.00", "", "0.1555", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [39, "EUNICE", "Small Business Secure", "4.00", "0.19", "4.00", "", "0.165", "Έκπτωση Συνέπειας", "12", "blue", 0],
+      [40, "EUNICE", "Small Business Secure 2.0", "8.00", "0.2", "8.00", "", "0.17", "Συνέπεια", "12", "blue", 0],
+      [41, "EUNICE", "Small Business Secure Night 2.0", "8.00", "0.21", "8.00", "", "0.21", "", "12", "blue", 0],
+      [42, "EUNICE", "Eunice Business Flex", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "0", "Η τιμή δεν είναι ακόμα γνωστή", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [43, "EUNICE", "EUNICE Basic Business III", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "0", "Η τιμή δεν είναι ακόμα γνωστή", "0", "Αορίστου Διάρκειας", "yellow", 0],
+      [44, "NRG", "Ειδικό (≤ 25 kVA)", "5.00", "0.389", "5.00", "", "0.345", "συνέπεια", "12", "green", 0],
+      [45, "NRG", "Ειδικό (> 25 kVA)", "5.00", "0.389", "5.00", "", "0.35", "συνέπεια", "12", "green", 0],
+      [46, "NRG", "nrg fixed on time advanced BUSINESS 1.0 (≤25 kVA)", "9.90", "0.199", "9.90", "", "0.119", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [47, "NRG", "nrg fixed on time advanced 2.0 Business1", "9.90", "0.199", "9.90", "", "0.128", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [48, "NRG", "nrg fixed on time BUSINESS 18M", "9.90", "0.199", "9.90", "", "0.124", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "18", "blue", 0],
+      [49, "NRG", "nrg fixed smart BUSINESS 24M", "12.90", "0KWh - 200KWh / 0.149 Εάν η κατανάλωση υπερβεί τις 200KWh η τιμή διαμορφώνεται σε 0.209 από την 1η KWh", "12.90", "", "0KWh - 200KWh / 0.149 Εάν η κατανάλωση υπερβεί τις 200KWh η τιμή διαμορφώνεται σε 0.209 από την 1η KWh", "", "24", "blue", 0],
+      [50, "NRG", "nrg fixed on time advanced 3.0 BUSINESS", "13.90", "0.278", "13.90", "", "0.168", "Εμπρόθεσμη Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [51, "NRG", "nrg fixed on time 1.0 18M BUSINESS", "13.90", "0.278", "13.90", "", "0.165", "Εμπρόθεσμη Πληρωμή με Συνέπεια", "18", "blue", 0],
+      [52, "NRG", "nrg fixed on time 2.0 BUSINESS 12M", "13.90", "0.289", "13.90", "", "0.185", "Εμπρόθεσμη Πληρωμή", "12", "blue", 0],
+      [53, "NRG", "nrg fixed on time 2.0 BUSINESS 18M", "13.90", "0.289", "13.90", "", "0.176", "Εμπρόθεσμη Πληρωμή", "18", "blue", 0],
+      [54, "NRG", "nrg adjust BUSINESS 1.0 24M", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.299 151KWh + / 0.299", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.194 151KWh + / 0.194", "Εμπρόθεσμη Πληρωμή", "24", "blue", 0],
+      [55, "NRG", "nrg adjust 3.0 BUSINESS", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.288 151KWh + / 0.288", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.184 151KWh + / 0.184", "Εμπρόθεσμη Πληρωμή", "12", "blue", 0],
+      [56, "NRG", "nrg on time 4U Business1 (≤ 25 kVA)", "8.50", "Η τιμή δεν είναι ακόμα γνωστή", "6.00", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "συνέπεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [57, "NRG", "nrg prime 4U Business1 (≤25 kVA)", "7.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.30", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [58, "NRG", "nrg @ cost+ BUSINESS1 (≤ 25 kVA)", "12.10", "Η τιμή δεν είναι ακόμα γνωστή", "8.50", "ebill & πάγια εντολή", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [59, "NRG", "nrg simple BUSINESS1", "9.90", "0.342", "6.90", "ebill & πάγια εντολή", "0.342", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [60, "NRG", "nrg simple 1.0 BUSINESS1", "9.90", "0.342", "9.90", "", "0.342", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [61, "NRG", "nrg free BUSINESS1 (≤ 25 kVA)", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [62, "PROTERGIA", "Protergia Επαγγελματικό 1 Value Special", "5.00", "0.351", "5.00", "", "0.299", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [63, "PROTERGIA", "Protergia Επαγγελματικό 3 Value Special", "5.00", "0.338 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.338", "5.00", "", "0.284 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.279", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [64, "PROTERGIA", "Protergia Επαγγελματικό 1 Value Safe Business", "0.00", "0.159", "0.00", "", "0.159", "", "12", "blue", 0],
+      [65, "PROTERGIA", "Protergia Επαγγελματικό 2 Value Safe Business", "0.00", "0.159", "0.00", "", "0.159", "", "12", "blue", 0],
+      [66, "PROTERGIA", "Protergia Επαγγελματικό 3 Value Safe Business", "0.00", "0.159", "0.00", "", "0.159", "", "12", "blue", 0],
+      [67, "PROTERGIA", "Value Safe More Επαγγελματικό 1", "9.90", "0.1379", "9.90", "", "0.1379", "", "12", "blue", 0],
+      [68, "PROTERGIA", "Επαγγελματικό 1 Value Secure 12M", "9.90", "0.189", "9.90", "", "0.119", "Συνέπεια", "12", "blue", 0],
+      [69, "PROTERGIA", "Επαγγελματικό 2 Value Secure 12M", "0.00", "0.199", "0.00", "", "0.149", "Συνέπεια", "12", "blue", 0],
+      [70, "PROTERGIA", "Επαγγελματικό 3 Value Secure 12M", "9.90", "0.189", "9.90", "", "0.119", "Συνέπεια", "12", "blue", 0],
+      [71, "PROTERGIA", "Value Sure Επαγγελματικό 1 & 3", "9.90", "0.199", "9.90", "", "0.129", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [72, "PROTERGIA", "Value Sure Επαγγελματικό 2", "0.00", "0.199", "0.00", "", "0.159", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [73, "PROTERGIA", "Επαγγελματικό 3 Value Sure 12Μ 2.0", "0.00", "0.269", "0.00", "", "0.1999", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [74, "PROTERGIA", "Επαγγελματικό 1 Value Sure 12Μ 2.0", "13.90", "0.269", "13.90", "", "0.1699", "Εμπρόθεσμη Πληρωμή με Συνέπεια.", "12", "blue", 0],
+      [75, "PROTERGIA", "Επαγγελματικό 1 Value Sure 12Μ 3.0", "13.90", "0.269", "13.90", "", "0.169", "Εμπρόθεσμη Πληρωμή.", "12", "blue", 0],
+      [76, "PROTERGIA", "Επαγγελματικό 1 Value Balance 12M", "12.90", "0KWh - 250KWh / 0.159 251KWh + / 0.219", "12.90", "", "0KWh - 250KWh / 0.159 251KWh + / 0.219", "", "12", "blue", 0],
+      [77, "PROTERGIA", "Επαγγελματικό 1 Value Balance 12M 2.0", "15.90", "0KWh - 250KWh / 0.174 251KWh + / 0.249", "15.90", "", "0KWh - 250KWh / 0.174 251KWh + / 0.249", "", "12", "blue", 0],
+      [78, "PROTERGIA", "Επαγγελματικό 1 Value Sure 24M", "15.90", "0.279", "15.90", "", "0.179", "Εμπρόθεσμη Πληρωμή", "24", "blue", 0],
+      [79, "PROTERGIA", "Value Simple Επαγγελματικό 1", "5.00", "0.30775", "5.00", "", "0.30775", "", "12", "yellow", 1],
+      [80, "PROTERGIA", "Value Simple Επαγγελματικό 3", "5.00", "0.30775", "5.00", "", "0.30775", "", "12", "yellow", 1],
+      [81, "PROTERGIA", "Value Seasonal Επαγγελματικό 1 (2026)", "0.00", "0.3275", "0.00", "", "0.3275", "", "12", "yellow", 1],
+      [82, "PROTERGIA", "Value Standard Επαγγελματικό 1", "5.00", "0.351", "5.00", "", "0.299", "Συνέπεια", "12", "yellow", 1],
+      [83, "PROTERGIA", "Value Standard Επαγγελματικό 3", "5.00", "0.351 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.351", "5.00", "", "0.299 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.294", "Συνέπεια", "12", "yellow", 1],
+      [84, "PROTERGIA", "Επαγγελματικό 1 Value Simple 2.0", "5.00", "0.3175", "5.00", "", "0.3175", "", "12", "yellow", 0],
+      [85, "PROTERGIA", "Επαγγελματικό 3 Value Simple 2.0", "0.00", "0.3275", "0.00", "", "0.3275", "", "12", "yellow", 0],
+      [86, "PROTERGIA", "Value Seasonal Επαγγελματικό 1", "0.00", "0.3225", "0.00", "", "0.3225", "", "12", "yellow", 1],
+      [87, "PROTERGIA", "Επαγγελματικό 1 Value Standard 2.0", "5.00", "0.3375", "5.00", "", "0.2899", "Συνέπεια", "12", "yellow", 0],
+      [88, "PROTERGIA", "Επαγγελματικό 3 Value Standard 2.0", "5.00", "0.3375 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.3375", "5.00", "", "0.2899 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.2849", "Συνέπεια", "12", "yellow", 0],
+      [89, "SOLAR ENERGY", "Ειδικό", "5.00", "0.37", "5.00", "", "0.3517", "Έκπτωση συνέπειας 15%", "Αορίστου Διάρκειας", "green", 0],
+      [90, "SOLAR ENERGY", "Επαγγελματικό S21", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [91, "SOLAR ENERGY", "Επαγγελματικό S21+", "6.50", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [92, "SOLAR ENERGY", "Επαγγελματικό S23", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [93, "SOLAR ENERGY", "Επαγγελματικό S22", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [94, "TELEKOM ESTATE", "Ειδικό", "5.00", "0.28801", "5.00", "0", "0.28801", "", "Αορίστου Διάρκειας", "green", 0],
+      [95, "VOLTON", "Ειδικό", "4.90", "0.359", "4.90", "", "0.32877", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [96, "VOLTON", "Volton Blue Business 21_12M", "14.00", "0.198", "10.50", "Έκπτωση συνέπειας 25%", "0.1485", "Συνέπεια", "12", "blue", 1],
+      [97, "VOLTON", "Volton Blue Fixed Plus Business 21", "19.50", "0.24", "19.50", "", "0.132", "Έκπτωση συνέπειας 45%", "12", "blue", 0],
+      [98, "VOLTON", "Volton Blue Fixed Plus Business 21 v2", "19.50", "0.24", "14.90", "Έκπτωση συνέπειας 23.59%", "0.132", "Έκπτωση συνέπειας 45%", "12", "blue", 1],
+      [99, "VOLTON", "Volton Blue Flat Business 21", "18.00", "0.24", "9.90", "Έκπτωση συνέπειας 45%", "0.129", "Έκπτωση συνέπειας 46..25%", "12", "blue", 1],
+      [100, "VOLTON", "Volton Blue Flat 18M Business 21", "18.00", "0.24", "9.90", "Έκπτωση συνέπειας 45%", "0.165", "Έκπτωση συνέπειας 31.25%", "18", "blue", 1],
+      [101, "VOLTON", "Volton Blue Flat Business 21 v2", "18.00", "0.26", "-27.00", "Έκπτωση συνέπειας 45%", "0.225", "Έκπτωση συνέπειας 35%", "12", "blue", 0],
+      [102, "VOLTON", "Volton Blue Flat 18M Business 21 v2", "18.00", "0.26", "-27.00", "Έκπτωση συνέπειας 45%", "0.22116", "Έκπτωση συνέπειας 38.84%", "18", "blue", 0],
+      [103, "VOLTON", "Volton Blue Fixed Plus 12M Business 21", "13.90", "0.28", "13.90", "", "0.18", "Συνέπεια 41.07%", "12", "blue", 1],
+      [104, "VOLTON", "Volton Blue Fixed Plus 18M Business 21", "12.90", "0.28", "12.90", "", "0.18", "Συνέπεια 41.07%", "18", "blue", 1],
+      [105, "VOLTON", "Volton Blue Fixed Plus 24M Business 21", "11.90", "0.28", "11.90", "", "0.18", "Συνέπεια 41.07%", "24", "blue", 1],
+      [106, "VOLTON", "Volton Blue Flat Business 21 12M", "15.90", "0.28", "15.90", "", "0.18", "Συνέπεια 35.71%", "12", "blue", 0],
+      [107, "VOLTON", "Volton Blue Flat Business 21 24M", "14.90", "0.28", "14.90", "", "0.16", "Συνέπεια 42.86%", "24", "blue", 0],
+      [108, "VOLTON", "Volton Blue Fixed Plus 18M v2", "13.90", "0.28", "13.90", "", "0.18", "Συνέπεια 35.71%", "18", "blue", 0],
+      [109, "VOLTON", "Volton Blue Flat 18M v3", "11.90", "0.26", "11.90", "", "0.155", "Συνέπεια 40.38%", "18", "blue", 0],
+      [110, "VOLTON", "Volton Blue Flat 12M v2", "15.90", "0.28", "15.90", "", "0.195", "Συνέπεια 30.36%", "12", "blue", 0],
+      [111, "VOLTON", "Volton Blue Flat 24M v2", "14.90", "0.28", "14.90", "", "0.19", "Συνέπεια 32.14%", "24", "blue", 0],
+      [112, "VOLTON", "Volton Blue Fixed Plus 18M v3", "13.90", "0.28", "13.90", "", "0.195", "Συνέπεια 30.36%", "18", "blue", 0],
+      [113, "VOLTON", "Volton Stay & Win Business 21", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [114, "VOLTON", "Volton Yellow Simple Protect Business 21_6.9", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [115, "VOLTON", "Volton Yellow Simple Business 21_50€", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [116, "VOLTON", "Volton Yellow Protect Business 21_6.9", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [117, "VOLTON", "Volton Stay & Win Business 23", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [118, "VOLTON", "Volton Yellow Flat Business 21 v3", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [119, "VOLTON", "Volton Yellow Protect Business 21_8.9", "8.90", "Η τιμή δεν είναι ακόμα γνωστή", "8.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [120, "VOLTON", "VOLTON YELLOW FLAT BUSINESS 21", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [121, "VOLTON", "Volton Yellow Simple Business 21", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [122, "VOLTON", "Volton Yellow Simple Business 21_v3", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [123, "VOLTON", "Volton Yellow Flat Business 21 v2", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [124, "VOLTON", "Volton Yellow Simple Business 23_v3", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [125, "VOLTON", "Volton Yellow Standard Business 21", "9.90", "Η τιμή δεν είναι ακόμα γνωστή", "9.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [126, "VOLTON", "Volton Stay & Win Business 21_v2", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [127, "VOLTON", "Volton Yellow Zero Business 21", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [128, "VOLTON", "Volton Stay & Win Business 23_v2", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [129, "VOLTON", "VOLTON YELLOW SIMPLE PROTECT BUSINESS 21 June-August", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [130, "VOLTON", "VOLTON YELLOW SIMPLE PROTECT BUSINESS 21 June-August", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [131, "VOLTON", "VOLTON YELLOW SIMPLE PROTECT BUSINESS 21 June-August", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [132, "VOLTON", "Volton Yellow Simple Business 21 v2", "6.90", "Η τιμή δεν είναι ακόμα γνωστή", "6.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [133, "VOLTON", "Volton Yellow Simple Business 23", "4.90", "Η τιμή δεν είναι ακόμα γνωστή", "4.90", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 1],
+      [134, "ΔΕΗ", "Ειδικό - Γ21", "5.00", "0.34265", "5.00", "", "0.34265", "", "Αορίστου Διάρκειας", "green", 0],
+      [135, "ΔΕΗ", "Ειδικό - Γ23", "5.00", "0.37965 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.29965", "5.00", "", "0.37965 Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης / 0.29965", "", "Αορίστου Διάρκειας", "green", 0],
+      [136, "ΔΕΗ", "Ειδικό - Αγροτικό", "5.00", "0.32265", "5.00", "", "0.32265", "", "Αορίστου Διάρκειας", "green", 0],
+      [137, "ΔΕΗ", "Ειδικό - ΦΟΠ", "5.00", "0.36335", "5.00", "", "0.36335", "", "Αορίστου Διάρκειας", "green", 0],
+      [138, "ΔΕΗ", "My Business Enter", "6.00", "0.149", "5.88", "Πάγια Εντολή", "0.14602", "Έκπτωση 2% επί της τελικής τιμής προμήθειας με πληρωμή μέσω πάγιας εντολής.", "12", "blue", 0],
+      [139, "ΔΕΗ", "myBusinessEnter 02.26", "6.00", "0.151", "5.88", "Πάγια Εντολή", "0.14798", "Πάγια Εντολή", "12", "blue", 0],
+      [140, "ΔΕΗ", "myBusinessEnter 06.26", "9.00", "0.165", "8.82", "Πάγια Εντολή", "0.1617", "Πάγια Εντολή", "12", "blue", 0],
+      [141, "ΔΕΗ", "MyBusiness Horeca 09.26", "15.90", "0.169", "15.58", "Πάγια Εντολή", "0.16562", "Πάγια Εντολή", "12", "blue", 0],
+      [142, "ΔΕΗ", "MyBusinessEnter 10.26", "9.00", "0.175", "8.82", "Πάγια Εντολή", "0.1715", "Πάγια Εντολή", "12", "blue", 0],
+      [143, "ΔΕΗ", "myBusinessEnter 11.26", "9.00", "0.195", "8.82", "Πάγια Εντολή", "0.1911", "Πάγια Εντολή", "12", "blue", 0],
+      [144, "ΔΕΗ", "MyBussiness4ALL", "5.00", "0.34341", "4.90", "Πάγια Εντολή", "0.34007", "Πάγια Εντολή", "12", "yellow", 0],
+      [145, "ΔΕΗ", "MyBusiness4All+", "5.00", "0.33241", "4.90", "Πάγια Εντολή", "0.32929", "Πάγια Εντολή", "12", "yellow", 0],
+      [146, "ΕΛΙΝΟΙΛ", "Ειδικό", "0.00", "0.36615", "0.00", "", "0.36615", "", "Αορίστου Διάρκειας", "green", 0],
+      [147, "ΕΛΙΝΟΙΛ", "Power on! Blue Bussiness 21", "5.00", "0.149", "5.00", "", "0.149", "", "12", "blue", 0],
+      [148, "ΕΛΙΝΟΙΛ", "Power on! Blue Bussiness 23", "0.00", "0.159", "0.00", "", "0.159", "", "12", "blue", 0],
+      [149, "ΕΛΙΝΟΙΛ", "Power on! Blue Business 22", "0.00", "0.159", "0.00", "", "0.159", "", "12", "blue", 0],
+      [150, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Επαγγελματικό 1", "12.90", "0.1299", "12.90", "", "0.1299", "", "12", "blue", 0],
+      [151, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Επαγγελματικό 2", "12.90", "0.1599", "12.90", "", "0.1599", "", "12", "blue", 0],
+      [152, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Επαγγελματικό 3", "12.90", "0.1299", "12.90", "", "0.1299", "", "12", "blue", 0],
+      [153, "ΕΛΙΝΟΙΛ", "Power On! Blue 24M Επαγγελματικό 1", "12.90", "0.1199", "12.90", "", "0.1199", "", "24", "blue", 0],
+      [154, "ΕΛΙΝΟΙΛ", "Power On! Blue Benefit Γ21", "9.50", "0.125", "9.50", "", "0.125", "", "12", "blue", 0],
+      [155, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Επαγγελματικό 1+", "9.90", "0.129", "9.90", "", "0.129", "", "12", "blue", 0],
+      [156, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Επαγγελματικό 2+", "9.90", "0.149", "9.90", "", "0.149", "", "12", "blue", 0],
+      [157, "ΕΛΙΝΟΙΛ", "Power On! Blue 12M Επαγγελματικό 3+", "9.90", "0.129", "9.90", "", "0.129", "", "12", "blue", 0],
+      [158, "ΕΛΙΝΟΙΛ", "Power On! Blue 24M Επαγγελματικό 1+", "9.90", "0.1199", "9.90", "", "0.1199", "", "24", "blue", 0],
+      [159, "ΕΛΙΝΟΙΛ", "Power On! Blue 12Μ Επαγγελματικό 22", "9.90", "0.165", "9.90", "", "0.165", "", "12", "blue", 0],
+      [160, "ΕΛΙΝΟΙΛ", "Power On! Blue Business 12M <35kVA", "10.90", "0.199", "10.90", "", "0.199", "", "12", "blue", 0],
+      [161, "ΕΛΙΝΟΙΛ", "Power On! Business Hybrid 200", "10.90", "0KWh - 200KWh / 0.0989 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "10.90", "", "0KWh - 200KWh / 0.0989 201KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [162, "ΕΛΙΝΟΙΛ", "Power On! Business Easy", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [163, "ΕΛΙΝΟΙΛ", "Power On! Business 21", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [164, "ΕΛΙΝΟΙΛ", "Power On! Business 23", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [165, "ΕΛΙΝΟΙΛ", "Power On! Business 1 Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [166, "ΕΛΙΝΟΙΛ", "Power On! Business 3 Zero", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [167, "ΖΕΝΙΘ", "Ειδικό", "1.00", "0.462", "1.00", "", "0.395", "Συνέπεια", "Αορίστου Διάρκειας", "green", 0],
+      [168, "ΖΕΝΙΘ", "Power Business Direct", "1.00", "0.208", "1.00", "", "0.208", "", "12", "blue", 0],
+      [169, "ΖΕΝΙΘ", "Power Business Trust 4.0", "10.90", "0.235", "10.90", "", "0.121", "Έκπτωση Συνέπειας", "12", "blue", 1],
+      [170, "ΖΕΝΙΘ", "Power Business Prime Fixed 2Y >25 KVA", "14.90", "0.25", "14.90", "", "0.155", "Έκπτωση Συνέπειας (0.095 €/kWh)", "24", "blue", 0],
+      [171, "ΖΕΝΙΘ", "Power Business Prime Fixed 1Y >25 KVA", "14.90", "0.299", "14.90", "", "0.169", "Έκπτωση Συνέπειας (0.130 €/kWh)", "12", "blue", 0],
+      [172, "ΖΕΝΙΘ", "Power Business Basic", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [173, "ΖΕΝΙΘ", "Power Business Basic 2.0", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [174, "ΖΕΝΙΘ", "Power Business Basic 3.0", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [175, "ΖΕΝΙΘ", "Power Business Smart", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [176, "ΖΕΝΙΘ", "Power Business More is Less", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [177, "ΖΕΝΙΘ", "Power Business Smart Plus", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [178, "ΗΡΩΝ", "BASIC BUSINESS S", "5.00", "0.38028", "5.00", "", "0.31828", "Συνέπεια", "6", "green", 0],
+      [179, "ΗΡΩΝ", "BASIC BUSINESS L", "5.00", "0.38228", "5.00", "", "0.31928", "Συνέπεια", "6", "green", 0],
+      [180, "ΗΡΩΝ", "BLUE GENEROUS BUSINESS", "9.50", "0.143", "9.50", "", "0.1144", "Συνέπεια", "6", "blue", 0],
+      [181, "ΗΡΩΝ", "BLUE GENEROUS BUSINESS 3", "9.90", "0.169", "9.90", "", "0.12675", "Συνέπεια (-25%)", "12", "blue", 0],
+      [182, "ΗΡΩΝ", "BLUE GENEROUS MAX BUSINESS", "12.90", "0.198", "12.90", "", "0.1188", "Πληρωμή με συνέπεια", "18", "blue", 0],
+      [183, "ΗΡΩΝ", "BLUE GENEROUS BUSINESS 4", "12.90", "0.179", "12.90", "", "0.11635", "Πληρωμή με συνέπεια", "12", "blue", 0],
+      [184, "ΗΡΩΝ", "BLUE GENEROUS BUSINESS 5", "9.90", "0.199", "9.90", "", "0.1393", "Πληρωμή με συνέπεια", "12", "blue", 0],
+      [185, "ΗΡΩΝ", "BLUE GENEROUS BUSINESS 6", "9.90", "0.199", "9.90", "", "0.1393", "Συνέπεια", "12", "blue", 0],
+      [186, "ΗΡΩΝ", "BLUE GENEROUS MAX BUSINESS 2", "12.90", "0.198", "12.90", "", "0.0792", "Συνέπεια", "18", "blue", 0],
+      [187, "ΗΡΩΝ", "BLUE GENEROUS MAX BUSINESS 3", "12.90", "0.198", "12.90", "", "0.1287", "Συνέπεια", "18", "blue", 0],
+      [188, "ΗΡΩΝ", "BLUE GENEROUS BUSINESS 7", "9.90", "0.199", "9.90", "", "0.128", "Συνέπεια", "12", "blue", 0],
+      [189, "ΗΡΩΝ", "Blue Generous BUSINESS 8", "13.90", "0.278", "13.90", "", "0.168", "Συνέπεια", "12", "blue", 0],
+      [190, "ΗΡΩΝ", "Blue Generous Max BUSINESS 4", "13.90", "0.278", "13.90", "", "0.165", "Συνέπεια", "18", "blue", 0],
+      [191, "ΗΡΩΝ", "Blue Smart BUSINESS 2", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.268 151KWh + / 0.268", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.158 151KWh + / 0.158", "Συνέπεια Συνέπεια", "12", "blue", 0],
+      [192, "ΗΡΩΝ", "Blue Comfort BUSINESS", "13.90", "0.289", "13.90", "", "0.185", "Συνέπεια", "12", "blue", 0],
+      [193, "ΗΡΩΝ", "Blue Comfort Max BUSINESS", "13.90", "0.289", "13.90", "", "0.176", "Συνέπεια", "18", "blue", 0],
+      [194, "ΗΡΩΝ", "Blue Smart BUSINESS 3", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.288 151KWh + / 0.288", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.184 151KWh + / 0.184", "Συνέπεια Συνέπεια", "12", "blue", 0],
+      [195, "ΗΡΩΝ", "Blue Smart More BUSINESS", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.288 151KWh + / 0.288", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.158 151KWh + / 0.158", "Συνέπεια Συνέπεια", "24", "blue", 0],
+      [196, "ΗΡΩΝ", "Blue Generous Max BUSINESS 5", "13.90", "0.288", "13.90", "", "0.179", "Συνέπεια", "18", "blue", 0],
+      [197, "ΗΡΩΝ", "Blue Smart More BUSINESS 2", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "0KWh - 150KWh / 0.299 151KWh + / 0.299", "0KWh - 150KWh / 7.95 151KWh + / 15.90", "", "0KWh - 150KWh / 0.194 151KWh + / 0.194", "Εμπρόθεσμη Πληρωμή", "24", "blue", 0],
+      [198, "ΗΡΩΝ", "YELLOW ONE BUSINESS S", "5.00", "0.38268", "5.00", "", "0.35488", "Συνέπεια", "12", "yellow", 0],
+      [199, "ΗΡΩΝ", "Yellow One Business S 2", "5.00", "0.38268", "5.00", "", "0.35488", "Συνέπεια", "12", "yellow", 0],
+      [200, "ΗΡΩΝ", "DOUBLE GENEROUS BUSINESS S", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [201, "ΗΡΩΝ", "DOUBLE GENEROUS BUSINESS L", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [202, "ΗΡΩΝ", "ECO GENEROUS BUSINESS S", "6.50", "Η τιμή δεν είναι ακόμα γνωστή", "6.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [203, "ΗΡΩΝ", "ECO GENEROUS BUSINESS L", "9.50", "Η τιμή δεν είναι ακόμα γνωστή", "9.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [204, "ΗΡΩΝ", "GENEROUS GUARANTEE BUSINESS S", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [205, "ΗΡΩΝ", "SIMPLY GENEROUS BUSINESS S", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [206, "ΗΡΩΝ", "Yellow Free BUSINESS", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [207, "ΗΡΩΝ", "PROTECT 4 BUSINESS S", "5.50", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [208, "ΗΡΩΝ", "PROTECT 4 BUSINESS L", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [209, "ΗΡΩΝ", "YELLOW BENEFIT BUSINESS S", "9.50", "Η τιμή δεν είναι ακόμα γνωστή", "9.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [210, "ΗΡΩΝ", "YELLOW PLUS BUSINESS S", "0KWh - 60KWh / 9.50 61KWh + / 0.00", "0KWh - 60KWh / Η τιμή δεν είναι ακόμα γνωστή 61KWh + / Η τιμή δεν είναι ακόμα γνωστή", "0KWh - 60KWh / 9.50 61KWh + / 0.00", "", "0KWh - 60KWh / Η τιμή δεν είναι ακόμα γνωστή 61KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [211, "ΗΡΩΝ", "YELLOW PLUS BUSINESS L", "0.00", "0KWh - 300KWh / Η τιμή δεν είναι ακόμα γνωστή 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "0KWh - 300KWh / Η τιμή δεν είναι ακόμα γνωστή 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [212, "ΗΡΩΝ", "HAPPY HOUR FOR ALL BUSINESS", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [213, "ΗΡΩΝ", "Yellow Free BUSINESS 2", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [214, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - Επαγγελματικό 1", "5.00", "0.39", "5.00", "", "0.345", "Συνέπεια", "24", "green", 0],
+      [215, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - ΦΟΠ", "5.00", "0.39", "5.00", "", "0.345", "Συνέπεια", "24", "green", 0],
+      [216, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - Επαγγελματικό 2", "5.00", "0.39272", "5.00", "", "0.34472", "Συνέπεια", "24", "green", 0],
+      [217, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - Επαγγελματικό Νυχτερινό", "5.00", "0.39272", "5.00", "", "0.34472", "Συνέπεια", "24", "green", 0],
+      [218, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ειδικό - Αγροτικό", "5.00", "0.39272", "5.00", "", "0.34472", "Συνέπεια", "24", "green", 0],
+      [219, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business 1 Secure", "12.90", "0.203", "12.90", "", "0.173", "Έκπτωση Συνέπειας. 30€/MWh", "12", "blue", 0],
+      [220, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business 24/7 Fixed", "0.00", "0.249", "0.00", "", "0.199", "Έκπτωση Συνέπειας 50€/MWh", "12", "blue", 0],
+      [221, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business 1", "7.00", "Η τιμή δεν είναι ακόμα γνωστή", "7.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [222, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business 2", "10.00", "Η τιμή δεν είναι ακόμα γνωστή", "10.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [223, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Business Night", "10.00", "Η τιμή δεν είναι ακόμα γνωστή", "10.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [224, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Αγροτικό", "10.00", "Η τιμή δεν είναι ακόμα γνωστή", "10.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [225, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "MAXI Φωτισμού", "7.00", "Η τιμή δεν είναι ακόμα γνωστή", "7.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "24", "yellow", 0],
+      [226, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Business 1 Economy", "14.90", "0KWh - 300KWh / 0.115 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "14.90", "", "0KWh - 300KWh / 0.085 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0],
+      [227, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Ρεύμα MAXI Business 1 Save", "14.90", "0KWh - 300KWh / 0.159 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "14.90", "", "0KWh - 300KWh / 0.099 301KWh + / Η τιμή δεν είναι ακόμα γνωστή", "Συνέπεια", "12", "yellow", 0]
+    ],
+    "gas-residential": [
+      [1, "EFA ENERGY", "MY GAS HOME", "8.33", "0.08831", "8.33", "", "0.08831", "", "12", "yellow", 1],
+      [2, "EFA ENERGY", "GO GAS EXTRA HOME", "4.80", "0.09431", "4.80", "", "0.09431", "10% έκπτωση σε νέες συνδέσεις για ένα χρόνο ή με την ετήσια συντήρηση ή με πάγια εντολή", "24", "yellow", 1],
+      [3, "EFA ENERGY", "GO GAS EXTRA CENTRAL", "0.00", "0.09531", "0.00", "", "0.09531", "", "24", "yellow", 1],
+      [4, "ENERWAVE", "GasHome Bright 12M", "7.90", "0.042", "7.90", "", "0.0378", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [5, "ENERWAVE", "GasHome Bright", "5.00", "0.0469", "5.00", "", "0.0469", "", "12", "blue", 1],
+      [6, "ENERWAVE", "GasHome Bright 6M", "9.90", "0.04989", "9.90", "", "0.0449", "Έκπτωση Double Energy 10%", "6", "blue", 1],
+      [7, "ENERWAVE", "GasBuilding Bright 12M | Κεντρικές Παροχές", "4.90", "0.05267", "4.90", "", "0.0474", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [8, "ENERWAVE", "GasHome Fix", "5.00", "0.055", "5.00", "", "0.055", "", "24", "blue", 0],
+      [9, "ENERWAVE", "GasBuilding Fix | Κεντρικές Παροχές", "5.00", "0.055", "5.00", "", "0.055", "", "24", "blue", 0],
+      [10, "ENERWAVE", "GasHome Bright 12M Next", "9.90", "0.041", "9.90", "", "0.0369", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [11, "ENERWAVE", "GasBuilding Bright 12M Next | Κεντρικές Παροχές", "7.90", "0.052", "7.90", "", "0.0468", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [12, "ENERWAVE", "GasHome Bright new", "5.00", "0.044", "5.00", "", "0.0396", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [13, "ENERWAVE", "GasHome Reward", "9.90", "0.038", "9.90", "", "0.028", "Έκπτωση Double Energy 0.010€/kWh", "12", "blue", 1],
+      [14, "ENERWAVE", "GasHome Bright 12M Plus", "12.90", "0.038", "12.90", "", "0.0342", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [15, "ENERWAVE", "GasHome Bright Up", "9.90", "0.04989", "9.90", "", "0.0449", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [16, "ENERWAVE", "GasHome Win", "4.90", "0.10322", "4.90", "", "0.0929", "Έκπτωση Double Energy 10%", "24", "yellow", 0],
+      [17, "ENERWAVE", "GasBuilding Win | Κεντρικές Παροχές", "0.00", "0.10722", "0.00", "", "0.0965", "Έκπτωση Double Energy 10%", "24", "yellow", 0],
+      [18, "ENERWAVE", "GasHome | Αυτονομία", "4.00", "Η τιμή δεν είναι ακόμα γνωστή", "4.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [19, "ENERWAVE", "GasHome Smart", "3.00", "Η τιμή δεν είναι ακόμα γνωστή", "3.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [20, "ENERWAVE", "GasHome | Κεντρικές παροχές", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [21, "ENERWAVE", "GasHome Flex", "5.00", "0.09936", "5.00", "", "0.09936", "", "24", "yellow", 0],
+      [22, "ENERWAVE", "GasHome Flex 2021", "5.50", "0.12636", "5.50", "", "0.12636", "", "24", "yellow", 0],
+      [23, "ENERWAVE", "GasHome Win 2.0", "4.90", "0.10565", "4.90", "", "0.09509", "Έκπτωση Double Energy 10%", "12", "yellow", 0],
+      [24, "ENERWAVE", "GasBuilding Win 2.0 | Κεντρικές Παροχές", "0.00", "0.11065", "0.00", "", "0.09959", "Έκπτωση Double Energy 10%", "12", "yellow", 0],
+      [25, "NRG", "nrg fixed GAS", "5.00", "0.047", "3.50", "ebill & πάγια εντολή", "0.047", "", "12", "blue", 0],
+      [26, "NRG", "nrg fixed on time GAS", "9.99", "0.05", "9.99", "", "0.0375", "Πληρωμή με Συνέπεια", "12", "blue", 0],
+      [27, "NRG", "nrg fixed GAS 1.0 18M", "14.90", "0.0499", "14.90", "", "0.0499", "", "18", "blue", 0],
+      [28, "NRG", "nrg on time GAS", "4.80", "0.11814", "1.80", "ebill & πάγια εντολή", "0.10554", "Έκπτωση Συνέπειας & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια.", "Αορίστου Διάρκειας", "yellow", 0],
+      [29, "NRG", "nrg prime GAS", "5.50", "0.10614", "2.50", "ebill & πάγια εντολή", "0.10614", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [30, "NRG", "nrg adapt GAS", "4.80", "0.11654", "1.80", "ebill & πάγια εντολή", "0.10684", "Οριζόντια Έκπτωση & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια.", "Αορίστου Διάρκειας", "yellow", 0],
+      [31, "PROTERGIA", "Οικιακό Αυτόνομο Value Gas Safe", "9.90", "0.0399", "9.90", "Δώρο το πάγιο για τους μήνες Ιούνιο Ιούλιο και Αύγουστο", "0.0369", "Έκπτωση Power&Gas 0.003 €/KWh", "12", "blue", 1],
+      [32, "PROTERGIA", "Οικιακό Κοινόχρηστο Value Gas Safe", "9.90", "0.0429", "0.00", "Δώρο το πάγιο για τους μήνες Ιούνιο Ιούλιο και Αύγουστο.", "0.0399", "Έκπτωση Power&Gas 0.003 €/KWh", "12", "blue", 1],
+      [33, "PROTERGIA", "Οικιακό Αυτόνομο Value Gas Secure", "9.90", "0.0399", "9.90", "Δώρο το πάγιο για τους μήνες Ιούνιο Ιούλιο και Αύγουστο.", "0.0369", "Έκπτωση Power&Gas 0.003 €/KWh", "12", "blue", 1],
+      [34, "PROTERGIA", "Οικιακό Αυτόνομο Value Gas Sure", "9.90", "0.0419", "9.90", "", "0.0399", "Έκπτωση Power + Gas", "12", "blue", 0],
+      [35, "PROTERGIA", "Οκιακό Αυτόνομο Value Gas Sure 3.0", "14.90", "0.077", "14.90", "", "0.057", "Έκπτωση 0.020€/kWh εφόσον η παροχή ηλεκτρικής ενέργειας του Πελάτη εκπροσωπείται από τον Προμηθευτή.", "12", "blue", 0],
+      [36, "PROTERGIA", "Οικιακό Αυτόνομο Plus", "1.00", "0.09831", "1.00", "", "0.09831", "", "24", "yellow", 1],
+      [37, "PROTERGIA", "Οικιακό Αυτόνομο Double Value", "5.00", "0.09831", "5.00", "", "0.09131", "Έκπτωση Value 0.007 €/kWh", "24", "yellow", 1],
+      [38, "PROTERGIA", "Οικιακό Αυτόνομο Single Value", "5.00", "0.09831", "5.00", "", "0.09331", "Έκπτωση Value 0.005 €/kWh", "24", "yellow", 1],
+      [39, "PROTERGIA", "Οικιακό Αυτόνομο zerO gas", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [40, "PROTERGIA", "Οικιακό Αυτόνομο Dual Power", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [41, "PROTERGIA", "Οικιακό Κοινόχρηστο Plus", "1.00", "0.09831", "1.00", "", "0.09831", "", "24", "yellow", 1],
+      [42, "PROTERGIA", "Οικιακό Κοινόχρηστο Double Value", "1.00", "0.09831", "5.00", "", "0.09131", "Έκπτωση Value 0.007 €/kWh", "24", "yellow", 1],
+      [43, "PROTERGIA", "Οικιακό Κοινόχρηστο Single Value", "5.00", "0.09831", "5.00", "", "0.09331", "Έκπτωση Value 0.005 €/kWh", "24", "yellow", 1],
+      [44, "PROTERGIA", "Οικιακό Κεντρικό zerO gas", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [45, "PROTERGIA", "Οικιακό Κεντρικό Dual Power", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [46, "PROTERGIA", "Οικιακό Αυτόνομο/Κοινόχρηστο Value Gas Flex", "7.00", "0.09531", "7.00", "", "0.09331", "Έκπτωση Power&Gas 0.002 €/KWh", "12", "yellow", 0],
+      [47, "PROTERGIA", "Οικιακό Αυτόνομο/Κοινόχρηστο Value Gas Standard", "5.00", "0.10331", "5.00", "", "0.10331", "", "12", "yellow", 0],
+      [48, "VOLTON", "Volton Gas Simple | Αυτόνομες Εγκαταστάσεις", "4.90", "0.12295", "4.90", "", "0.1144", "Έκπτωση Συνέπειας 45% στο περιθώριο εμπορίας.", "24", "yellow", 0],
+      [49, "VOLTON", "Volton Gas Simple | Κοινόχρηστες Εγκαταστάσεις", "5.50", "0.12295", "5.50", "", "0.1144", "Έκπτωση Συνέπειας στο Περιθώριο Εμπορίας", "24", "yellow", 0],
+      [50, "VOLTON", "Volton Gas Home", "4.00", "0.07956", "4.00", "", "0.07956", "Έκπτωση Συνέπειας 20% στην Τιμή Προμήθειας", "24", "yellow", 0],
+      [51, "VOLTON", "Volton Gas Home Dual", "4.00", "0.06962", "4.00", "", "0.06962", "Έκπτωση Συνέπειας 30% στην Τιμή Προμήθειας σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "24", "yellow", 0],
+      [52, "VOLTON", "Volton Gas Central", "4.00", "0.08196", "4.00", "", "0.08196", "Έκπτωση Συνέπειας 20% στην Τιμή Προμήθειας", "24", "yellow", 0],
+      [53, "VOLTON", "Volton Gas Home Free", "4.00", "0.09946", "4.00", "", "0.09448", "Συνέπεια 5%", "Αορίστου Διάρκειας", "yellow", 0],
+      [54, "VOLTON", "Volton Gas Central Free", "4.00", "0.10246", "4.00", "", "0.09733", "Συνέπεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [55, "VOLTON", "KEN Gas Home", "4.00", "0.07956", "4.00", "", "0.07956", "Έκπτωση Συνέπειας 20% στην Τιμή Προμήθειας", "Αορίστου Διάρκειας", "yellow", 0],
+      [56, "VOLTON", "KEN Gas Home Dual", "4.00", "0.06962", "4.00", "", "0.06962", "Έκπτωση Συνέπειας 30% στην Τιμή Προμήθειας σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "24", "yellow", 0],
+      [57, "VOLTON", "KEN Gas Central", "4.00", "0.08196", "4.00", "", "0.08196", "Έκπτωση Συνέπειας 20% στην Τιμή Προμήθειας", "24", "yellow", 0],
+      [58, "VOLTON", "KEN Gas Central Dual", "4.00", "0.07172", "4.00", "", "0.07172", "Έκπτωση Συνέπειας 30% στην Τιμή Προμήθειας σε συνδυασμό με πρόγραμμα ηλεκτρικής ενέργειας.", "24", "yellow", 0],
+      [59, "VOLTON", "KEN Gas Central Free", "4.00", "0.10246", "4.00", "", "0.09733", "Συνέπεια", "Αορίστου Διάρκειας", "yellow", 0],
+      [60, "VOLTON", "Volton Stay & Win | Αυτόνομες Εγκαταστάσεις", "6.90", "0.13481", "6.90", "", "0.12561", "Συνέπεια", "24", "yellow", 1],
+      [61, "VOLTON", "Volton Stay & Win | Κοινόχρηστες Εγκαταστάσεις", "6.90", "0.13481", "6.90", "", "0.12561", "Συνέπεια", "24", "yellow", 1],
+      [62, "VOLTON", "Volton Stay & Win v2 | Αυτόνομες Εγκαταστάσεις", "6.90", "0.13981", "6.90", "", "0.12981", "Συνέπεια", "24", "yellow", 0],
+      [63, "VOLTON", "Volton Stay & Win v2 | Κοινόχρηστες Εγκαταστάσεις", "8.90", "0.13981", "8.90", "", "0.12981", "Συνέπεια", "24", "yellow", 0],
+      [64, "ΔΕΗ", "ΔΕΗ myHomeGasControl", "7.00", "0.042", "7.00", "", "0.042", "", "12", "blue", 0],
+      [65, "ΔΕΗ", "ΔΕΗ myΒuildingGasControl", "5.00", "0.049", "5.00", "", "0.049", "", "12", "blue", 0],
+      [66, "ΔΕΗ", "myHomeGasControl 11.26", "14.90", "0.0649", "14.90", "", "0.0649", "", "18", "blue", 0],
+      [67, "ΔΕΗ", "myΒuilding GasControl 11.26", "14.90", "0.0799", "14.90", "", "0.0799", "", "18", "blue", 0],
+      [68, "ΔΕΗ", "ΔΕΗ myHomeGasBenefit", "5.00", "0.09496", "5.00", "", "0.09496", "", "24", "yellow", 0],
+      [69, "ΔΕΗ", "ΔΕΗ myBuildingGasBenefit", "0.00", "0.09896", "0.00", "", "0.09896", "", "24", "yellow", 0],
+      [70, "ΕΛΙΝΟΙΛ", "Gas On! Fixed Now 24Μ Αυτόνομο", "7.90", "0.0359", "7.90", "", "0.0359", "", "24", "blue", 0],
+      [71, "ΕΛΙΝΟΙΛ", "Gas On! Fixed Now 18Μ Αυτόνομο", "7.90", "0.0359", "7.90", "", "0.0359", "", "18", "blue", 0],
+      [72, "ΕΛΙΝΟΙΛ", "Gas On! Fixed Now 12Μ Αυτόνομο", "7.90", "0.0359", "7.90", "", "0.0359", "", "12", "blue", 0],
+      [73, "ΕΛΙΝΟΙΛ", "Gas On! Zero Fixed Αυτόνομο", "0.00", "0.0449", "0.00", "", "0.0449", "", "12", "blue", 0],
+      [74, "ΕΛΙΝΟΙΛ", "Gas On! Zero Fixed Κοινόχρηστο", "0.00", "0.0449", "0.00", "", "0.0449", "", "12", "blue", 0],
+      [75, "ΕΛΙΝΟΙΛ", "Gas On! Fixed 12M Αυτόνομη Θέρμανση", "9.90", "0.0589", "9.90", "", "0.0589", "", "12", "blue", 0],
+      [76, "ΕΛΙΝΟΙΛ", "Gas On! Fixed 12M Αυτόνομη Θέρμανση Dual", "4.90", "0.0589", "4.90", "", "0.0589", "", "12", "blue", 0],
+      [77, "ΕΛΙΝΟΙΛ", "Gas On! Home Easy", "4.50", "0.09131", "4.50", "", "0.09131", "", "12", "yellow", 0],
+      [78, "ΕΛΙΝΟΙΛ", "Gas On! Relax", "6.00", "0.09231", "6.00", "", "0.09231", "", "12", "yellow", 0],
+      [79, "ΕΛΙΝΟΙΛ", "Gas On! Κοινόχρηστο Easy", "5.00", "0.09131", "5.00", "", "0.09131", "", "12", "yellow", 0],
+      [80, "ΖΕΝΙΘ", "Gas Home Secure", "9.90", "0.051", "9.90", "", "0.041", "έκπτωση 10 €/MWh για πελάτες παράλληλης σύμβασης ηλεκτρικής ενέργειας και φυσικού αερίου", "12", "blue", 0],
+      [81, "ΖΕΝΙΘ", "Gas Home Secure 2.0", "9.90", "0.041", "9.90", "", "0.031", "Έκπτωση Dual Energy", "12", "blue", 0],
+      [82, "ΖΕΝΙΘ", "Gas Home Pair", "9.90", "0.055", "9.90", "", "0.049", "Έκπτωση Dual Energy (Παράλληλη σύνδεση Ηλεκτρικής Ενέργειας)", "12", "blue", 0],
+      [83, "ΖΕΝΙΘ", "Gas Home Save", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [84, "ΖΕΝΙΘ", "Gas Home Now", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [85, "ΖΕΝΙΘ", "Gas Home Plus", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [86, "ΖΕΝΙΘ", "Gas Central Easy", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [87, "ΖΕΝΙΘ", "Gas Central Save", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [88, "ΖΕΝΙΘ", "T2", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [89, "ΖΕΝΙΘ", "T3", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [90, "ΖΕΝΙΘ", "Gas Home Easy", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [91, "ΖΕΝΙΘ", "Gas Home Star", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [92, "ΖΕΝΙΘ", "Τ1", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [93, "ΖΕΝΙΘ", "Gas Home Now SE", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [94, "ΖΕΝΙΘ", "Gas Home Flex", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [95, "ΖΕΝΙΘ", "Gas Home Pulse", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [96, "ΗΡΩΝ", "GAS BLUE HOME", "9.50", "0.0369", "9.50", "ΔΩΡΟ ΤΟ ΠΑΓΙΟ ΤΟΥΣ ΚΑΛΟΚΑΙΡΙΝΟΥΣ ΜΗΝΕΣ", "0.0369", "", "12", "blue", 0],
+      [97, "ΗΡΩΝ", "GAS BLUE MAX HOME", "7.40", "0.0398", "7.40", "", "0.0398", "", "12", "blue", 0],
+      [98, "ΗΡΩΝ", "GAS BLUE PLUS HOME", "14.90", "0.0499", "14.90", "", "0.0499", "", "18", "blue", 0],
+      [99, "ΗΡΩΝ", "GAS MAX HOME", "3.40", "0.12169", "3.40", "", "0.11063", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [100, "ΗΡΩΝ", "GAS PASS", "3.40", "0.15978", "3.40", "", "0.1498", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [101, "ΗΡΩΝ", "GAS MAX SHARE", "0.00", "0.12077", "0.00", "", "0.1098", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [102, "ΗΡΩΝ", "GAS MAX HOME 2", "4.30", "0.10927", "4.30", "", "0.09834", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [103, "ΗΡΩΝ", "DOUBLE HOME FLEX", "3.40", "0.13556", "3.40", "", "0.13556", "ΧΩΡΙΣ ΕΠΙΠΛΕΟΝ ΕΚΠΤΩΣΗ", "Αορίστου Διάρκειας", "yellow", 0],
+      [104, "ΗΡΩΝ", "DOUBLE HOME FX", "3.40", "0.09351", "3.40", "", "0.09351", "ΧΩΡΙΣ ΕΠΙΠΛΕΟΝ ΕΚΠΤΩΣΗ", "Αορίστου Διάρκειας", "yellow", 0],
+      [105, "ΗΡΩΝ", "GAS SHARE FLEX", "0.00", "0.13776", "0.00", "", "0.13776", "ΧΩΡΙΣ ΕΠΙΠΛΕΟΝ ΕΚΠΤΩΣΗ", "Αορίστου Διάρκειας", "yellow", 0],
+      [106, "ΗΡΩΝ", "GAS SHARE FLEX", "0.00", "0.13776", "0.00", "", "0.13776", "ΧΩΡΙΣ ΕΠΙΠΛΕΟΝ ΕΚΠΤΩΣΗ", "Αορίστου Διάρκειας", "yellow", 0],
+      [107, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Gas Home Fixed", "9.90", "0.04", "9.90", "", "0.037", "Double Play = 0.003 €/kwh", "12", "blue", 0],
+      [108, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Gas Home Fixed Double", "9.90", "0.04", "9.90", "", "0.0295", "Τελική Τιμή με έκπτωση Double Play (-0.0105 €/kWh).0.0295 €/kWh", "12", "blue", 1],
+      [109, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Αέριο Οικιακό Πλήρες Extra", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [110, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Αέριο Οικιακό Πλήρες", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [111, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Αέριο Οικιακό Κουζίνα", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0]
+    ],
+    "gas-business": [
+      [1, "EFA ENERGY", "GO GAS EXTRA BUSINESS", "0.00", "0.09431", "0.00", "", "0.09431", "", "24", "yellow", 1],
+      [2, "ENERWAVE", "GasBusiness Bright 12M", "7.90", "0.052", "7.90", "", "0.0468", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [3, "ENERWAVE", "GasBusiness Fix", "5.00", "0.055", "5.00", "", "0.055", "", "24", "blue", 0],
+      [4, "ENERWAVE", "GasBusiness Bright 12M Next", "9.90", "0.05167", "9.90", "", "0.0465", "Έκπτωση Double Energy 10%", "12", "blue", 1],
+      [5, "ENERWAVE", "GasBusiness Win", "0.00", "0.10722", "0.00", "", "0.0965", "Έκπτωση Double Energy 10%", "24", "yellow", 0],
+      [6, "ENERWAVE", "GasBusiness Smart", "3.00", "Η τιμή δεν είναι ακόμα γνωστή", "3.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [7, "ENERWAVE", "GasBusiness", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [8, "ENERWAVE", "GasBusiness Flex", "0.00", "0.12636", "0.00", "", "0.12636", "", "12", "yellow", 0],
+      [9, "ENERWAVE", "GasBusiness Pro1", "0.00", "0.10186", "0.00", "", "0.10186", "", "12", "yellow", 0],
+      [10, "ENERWAVE", "GasBusiness Pro2", "5.00", "0.10386", "5.00", "", "0.10386", "", "12", "yellow", 0],
+      [11, "ENERWAVE", "GasBusiness Win 2.0", "0.00", "0.11065", "0.00", "", "0.09959", "Έκπτωση Double Energy 10%", "12", "yellow", 0],
+      [12, "NRG", "nrg on time GAS 4BUSINESS", "5.00", "0.11364", "0.00", "ebill & πάγια εντολή", "0.10374", "Έκπτωση Συνέπειας & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια.", "Αορίστου Διάρκειας", "yellow", 0],
+      [13, "NRG", "nrg prime GAS 4BUSINESS", "9.00", "0.10614", "4.00", "ebill & πάγια εντολή", "0.10614", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [14, "NRG", "nrg adapt GAS 4BUSINESS", "5.00", "0.11214", "0.00", "ebill & πάγια εντολή", "0.10464", "Οριζόντια Έκπτωση & Έκπτωση Συνδυαστικής Προσφοράς με Ηλεκτρική Ενέργεια.", "Αορίστου Διάρκειας", "yellow", 0],
+      [15, "PROTERGIA", "Εμπορικό Value Gas Safe", "0.00", "0.0499", "0.00", "", "0.0469", "Έκπτωση Power&Gas 0.003 €/KWh", "12", "blue", 1],
+      [16, "PROTERGIA", "Εμπορικό Plus", "1.00", "0.09831", "1.00", "", "0.09831", "", "24", "yellow", 1],
+      [17, "PROTERGIA", "Εμπορικό Double Reward", "5.00", "0.09831", "5.00", "", "0.09131", "Έκπτωση Value 0.007 €/kWh", "24", "yellow", 1],
+      [18, "PROTERGIA", "Εμπορικό Single Reward", "5.00", "0.09831", "5.00", "", "0.09331", "Έκπτωση Power&Gas 0.005 €/KWh", "24", "yellow", 1],
+      [19, "PROTERGIA", "zerO gas Επιχειρηματικό", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [20, "PROTERGIA", "Dual Power Επιχειρηματικό", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "Αορίστου Διάρκειας", "yellow", 1],
+      [21, "PROTERGIA", "Επαγγελματικό Value Gas Standard", "5.00", "0.10331", "5.00", "", "0.10331", "", "12", "yellow", 0],
+      [22, "PROTERGIA", "Επαγγελματικό Value Gas Flex", "5.00", "0.09631", "5.00", "", "0.09431", "Έκπτωση Power&Gas 0.002 €/KWh", "12", "yellow", 0],
+      [23, "VOLTON", "Volton Gas Simple", "5.50", "0.12295", "5.50", "", "0.1144", "", "24", "yellow", 1],
+      [24, "VOLTON", "Volton Gas Business", "0.00", "0.09325", "0.00", "", "0.09325", "Συνέπεια 10%", "24", "yellow", 0],
+      [25, "VOLTON", "Volton Gas Business Dual", "6.90", "0.08834", "6.90", "", "0.08834", "Συνέπεια 10%", "24", "yellow", 0],
+      [26, "VOLTON", "Volton Gas Business Dual", "6.90", "0.08834", "6.90", "", "0.08834", "Συνέπεια 10%", "24", "yellow", 0],
+      [27, "VOLTON", "Volton Gas Business Free", "0.00", "0.09816", "0.00", "", "0.09816", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [28, "VOLTON", "Ken Gas Business", "0.00", "0.09325", "0.00", "", "0.09325", "Έκπτωση Συνέπειας 5% στην Τιμή Προμήθειας", "24", "yellow", 0],
+      [29, "VOLTON", "KEN Gas Business Dual", "0.00", "0.08834", "0.00", "", "0.08834", "Συνέπεια 10%", "24", "yellow", 0],
+      [30, "VOLTON", "KEN Business Free", "0.00", "0.09816", "0.00", "", "0.09816", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [31, "VOLTON", "KEN Business Free", "4.00", "0.09816", "4.00", "", "0.09816", "", "Αορίστου Διάρκειας", "yellow", 0],
+      [32, "VOLTON", "Volton Stay & Win", "6.90", "0.13481", "6.90", "", "0.12561", "", "24", "yellow", 1],
+      [33, "VOLTON", "Volton Stay & Win v2 | Επαγγελματικές Εγκαταστάσεις", "6.90", "0.13981", "6.90", "", "0.12981", "", "24", "yellow", 0],
+      [34, "ΔΕΗ", "ΔΕΗ myBusinessGasBenefit", "5.00", "0.09919", "5.00", "", "0.09919", "", "24", "yellow", 0],
+      [35, "ΕΛΙΝΟΙΛ", "Gas On! Zero Fixed Business", "0.00", "0.0429", "0.00", "", "0.0429", "", "12", "blue", 0],
+      [36, "ΕΛΙΝΟΙΛ", "Gas On! Business Easy", "5.00", "0.09131", "5.00", "", "0.09131", "", "12", "yellow", 0],
+      [37, "ΖΕΝΙΘ", "Gas Business Easy 1", "5.00", "Η τιμή δεν είναι ακόμα γνωστή", "5.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [38, "ΖΕΝΙΘ", "Gas Business Easy 2", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "24", "yellow", 0],
+      [39, "ΖΕΝΙΘ", "Gas Business Save", "4.50", "Η τιμή δεν είναι ακόμα γνωστή", "4.50", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [40, "ΖΕΝΙΘ", "Gas Business Save +", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0],
+      [41, "ΗΡΩΝ", "GAS MAX BUSINESS", "0.00", "0.12052", "0.00", "", "0.10957", "ΕΠΙΠΛΕΟΝ 5% ΔΩΡΟ ΠΑΡΑΜΟΝΗΣ", "Αορίστου Διάρκειας", "yellow", 0],
+      [42, "ΗΡΩΝ", "GAS BUSINESS FLEX", "0.00", "0.13666", "0.00", "", "0.13666", "ΧΩΡΙΣ ΕΠΙΠΛΕΟΝ ΕΚΠΤΩΣΗ", "Αορίστου Διάρκειας", "yellow", 0],
+      [43, "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ", "Αέριο Επαγγελματικό", "0.00", "Η τιμή δεν είναι ακόμα γνωστή", "0.00", "", "Η τιμή δεν είναι ακόμα γνωστή", "", "12", "yellow", 0]
+    ]
+  }
+};
+
+// lib/energy/raaey.ts
+var UNKNOWN = /^Η τιμή δεν είναι ακόμ[αη] γνωστή$/;
+var NIGHT = "Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης";
+var num2 = (s) => {
+  const t = s.trim();
+  if (UNKNOWN.test(t)) return null;
+  if (!/^\d+(\.\d+)?$/.test(t)) throw new Error(`Τιμή ΡΑΑΕΥ που δεν διαβάζεται: «${s}»`);
+  return Number(t);
+};
+function parseRaaeyPrice(text) {
+  let main = text.trim(), night = null, hasNight = false;
+  const n = main.indexOf(NIGHT);
+  if (n >= 0) {
+    const tail = main.slice(n + NIGHT.length).trim();
+    if (!tail.startsWith("/")) throw new Error(`Νυχτερινή τιμή χωρίς «/»: «${text}»`);
+    night = num2(tail.slice(1));
+    hasNight = true;
+    main = main.slice(0, n).trim();
+  }
+  const out = { day: null, tier2: null, night, hasNight, moreTiers: false, known: false };
+  const tier = /^0KWh - (\d+)KWh \/ (.+?)(?= Εάν | \d+KWh [+-]|$)(.*)$/.exec(main);
+  if (!tier) {
+    out.day = num2(main);
+  } else {
+    const threshold = Number(tier[1]);
+    out.day = num2(tier[2]);
+    const rest = tier[3].trim();
+    const above = /^(\d+)KWh \+ \/ (.+)$/.exec(rest);
+    const all = /^Εάν η κατανάλωση υπερβεί τις (\d+)KWh η τιμή διαμορφώνεται σε (\S+) από την 1η KWh(.*)$/.exec(rest);
+    if (above) {
+      if (Number(above[1]) !== threshold + 1) throw new Error(`Κλίμακες που δεν συνέχονται: «${text}»`);
+      out.tier2 = { price: num2(above[2]), threshold, scope: "above" };
+    } else if (all) {
+      if (Number(all[1]) !== threshold) throw new Error(`Όριο που δεν συμφωνεί: «${text}»`);
+      out.tier2 = { price: num2(all[2]), threshold, scope: "all" };
+      out.moreTiers = all[3].trim().length > 0;
+    } else if (rest) {
+      throw new Error(`Κλίμακες που δεν διαβάζονται: «${text}»`);
+    }
+  }
+  out.known = out.day != null && (out.tier2 == null || out.tier2.price != null) && (!out.hasNight || out.night != null);
+  return out;
+}
+function parseRaaeyFixed(text) {
+  const t = text.trim();
+  const tier = /^0KWh - (\d+)KWh \/ (\S+) (\d+)KWh \+ \/ (\S+)$/.exec(t);
+  if (tier) {
+    if (Number(tier[3]) !== Number(tier[1]) + 1) throw new Error(`Κλίμακες παγίου που δεν συνέχονται: «${text}»`);
+    const a = num2(tier[2]), b = num2(tier[4]);
+    if (a == null || b == null) throw new Error(`Πάγιο χωρίς τιμή: «${text}»`);
+    return { fixed: a, tier2: { fixed: b, threshold: Number(tier[1]) } };
+  }
+  const v = num2(t);
+  if (v == null) throw new Error(`Πάγιο χωρίς τιμή: «${text}»`);
+  return { fixed: v, tier2: null };
+}
+function parseRaaeyDuration(text) {
+  const t = text.trim();
+  if (/^Αορίστου/.test(t)) return 0;
+  if (/^\d+$/.test(t)) return Number(t);
+  throw new Error(`Διάρκεια που δεν διαβάζεται: «${text}»`);
+}
+var RAAEY_BADGE = {
+  blue: { badge: "ΜΠΛΕ", type: "fixed" },
+  green: { badge: "ΠΡΑΣΙΝΟ", type: "variable" },
+  yellow: { badge: "ΚΙΤΡΙΝΟ", type: "variable" }
+};
+function raaeyText(s) {
+  return s.replace(/\s*&\s*/g, " και ").replace(/(?<![\p{L}\p{N}])ακόμ[α](?![\p{L}\p{N}])/gu, "ακόμη").replace(/(\d)\s+€/g, "$1€").replace(/(?<![\p{L}\p{N}])Εκπτωση(?![\p{L}\p{N}])/gu, "Έκπτωση").replace(/(?<![\d.,])(\d+)\.(\d+)(?![\d.,]*\d)/g, (m, i, f, at2, all) => {
+    const unit = /^\s*[€%]/.test(all.slice(at2 + m.length));
+    return i === "0" || unit && f.length !== 3 ? `${i},${f}` : m;
+  }).replace(/(\d)\s*[Kk][Ww][Hh](?![\p{L}])/gu, "$1 kWh").replace(/(?<![\p{L}])[Kk][Ww][Hh](?![\p{L}])/gu, "kWh").replace(/(?<![\p{L}])([ABEHIKMNOPTXYZ])(?=[\u03AC-\u03CE]|\s[\u0370-\u03FF])/gu, (c) => LATIN_TO_GREEK[c] ?? c).replace(/(?<![\p{L}])Έντολή(?![\p{L}])/gu, "Εντολή").replace(/(?<![\p{L}])(\p{L}[\p{L} ]*?\p{L})\s+\1(?![\p{L}])/gu, "$1");
+}
+var LATIN_TO_GREEK = {
+  A: "Α",
+  B: "Β",
+  E: "Ε",
+  H: "Η",
+  I: "Ι",
+  K: "Κ",
+  M: "Μ",
+  N: "Ν",
+  O: "Ο",
+  P: "Ρ",
+  T: "Τ",
+  X: "Χ",
+  Y: "Υ",
+  Z: "Ζ"
+};
+function raaeyMonthGen(ym) {
+  const MONTHS = ["Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου", "Ιουλίου", "Αυγούστου", "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου"];
+  const [y, m] = ym.split("-").map(Number);
+  return `${MONTHS[m - 1]} ${y}`;
+}
+
+// lib/energy/raaeyCatalogue.ts
+var RAAEY_BASE_MONTH = raaeyData_default.month;
+var RAAEY_COLUMNS = raaeyData_default.columns;
+var RAAEY_GAS_NOTES = raaeyData_default.gasNotes;
+var RAAEY_ROWS = raaeyData_default.rows;
+var RAAEY_UPDATE_COLUMNS = raaeyUpdate_default.columns;
+var RAAEY_UPDATE_GAS_NOTES = raaeyUpdate_default.gasNotes;
+var RAAEY_UPDATE_ROWS = raaeyUpdate_default.rows;
+var RAAEY_UPDATE_MONTH = raaeyUpdate_default.month;
+var RAAEY_LATEST_COLUMNS = raaeyLatest_default.columns;
+var RAAEY_LATEST_GAS_NOTES = raaeyLatest_default.gasNotes;
+var RAAEY_LATEST_ROWS = raaeyLatest_default.rows;
+var RAAEY_MONTH = raaeyLatest_default.month;
+var RAAEY_READ_AT = raaeyLatest_default.readAt;
+var RAAEY_UPDATE_OFFSET = 1e3;
+var RAAEY_MONTH_GEN = raaeyMonthGen(RAAEY_MONTH);
+var cells = (sheet, columns, r, month) => {
+  const o = Object.fromEntries(columns.map((c, i) => [c, r[i]]));
+  return { ...o, sheet, row: Number(o.row), notAvailable: r[columns.length] === 1, month };
+};
+var raaeyBaseRows = (sheet) => (RAAEY_ROWS[sheet] ?? []).map((r) => cells(sheet, RAAEY_COLUMNS, r, RAAEY_BASE_MONTH));
+var raaeyUpdateRows = (sheet) => (RAAEY_UPDATE_ROWS[sheet] ?? []).map((r) => cells(sheet, RAAEY_UPDATE_COLUMNS, r, RAAEY_UPDATE_MONTH));
+var raaeyLatestRows = (sheet) => (RAAEY_LATEST_ROWS[sheet] ?? []).map((r) => cells(sheet, RAAEY_LATEST_COLUMNS, r, RAAEY_MONTH));
+var LATEST_CELLS = ["fixed", "price", "fixedDiscounted", "fixedCondition", "priceDiscounted", "priceCondition", "duration", "notAvailable"];
+function raaeyLatestMatch(r) {
+  const all = raaeyLatestRows(r.sheet).filter((l) => raaeyKey(l) === raaeyKey(r));
+  if (!all.length) return { hit: null, why: "missing" };
+  if (new Set(all.map((l) => JSON.stringify(LATEST_CELLS.map((c) => l[c])))).size > 1) return { hit: null, why: "ambiguous" };
+  if (all[0].notAvailable !== r.notAvailable) return { hit: null, why: "availability" };
+  let known;
+  try {
+    known = raaeyPrices(all[0]).known;
+    raaeyPrices(all[0], "base");
+    parseRaaeyDuration(all[0].duration);
+  } catch {
+    return { hit: null, why: "unreadable" };
+  }
+  if (!known && raaeyPrices(r).known) return { hit: null, why: "unknown" };
+  return { hit: all[0], why: null };
+}
+var raaeyKey = (r) => `${r.provider}|${r.name}`;
+var MERGED = /* @__PURE__ */ new Map();
+function raaeyRows(sheet) {
+  const hit = MERGED.get(sheet);
+  if (hit) return hit;
+  const upd = raaeyUpdateRows(sheet);
+  const byKey = new Map(upd.map((u) => [raaeyKey(u), u]));
+  const used = /* @__PURE__ */ new Set();
+  const out = raaeyBaseRows(sheet).map((b) => {
+    const u = byKey.get(raaeyKey(b));
+    if (!u) return b;
+    used.add(u.row);
+    return { ...u, row: b.row, colour: b.colour, update: u.row };
+  });
+  for (const u of upd) if (!used.has(u.row)) out.push({ ...u, row: RAAEY_UPDATE_OFFSET + u.row, update: u.row });
+  const withLatest = out.map((r) => {
+    const { hit: hit2 } = raaeyLatestMatch(r);
+    return hit2 ? { ...hit2, row: r.row, colour: r.colour, update: r.update, latest: hit2.row } : r;
+  });
+  MERGED.set(sheet, withLatest);
+  BEFORE_LATEST.set(sheet, out);
+  return withLatest;
+}
+var BEFORE_LATEST = /* @__PURE__ */ new Map();
+function raaeyRowsBeforeLatest(sheet) {
+  raaeyRows(sheet);
+  return BEFORE_LATEST.get(sheet);
+}
+var RAAEY_REJECTED = {
+  "gas-business:2": "EFA ENERGY «PLUS GAS EXTRA BUSINESS»: 0,01191 χωρίς έκπτωση και 0,09665 με έκπτωση, δηλαδή η τιμή χωρίς έκπτωση οκτώ φορές μικρότερη. Μοιάζει λάθος της πηγής (οδηγία ιδιοκτήτη 05.10.2026).",
+  "gas-business:44": "ΖΕΝΙΘ «Gas Business Save»: τιμή χωρίς έκπτωση άγνωστη και 0,009 με έκπτωση, δέκα φορές κάτω από κάθε τιμή αερίου του πίνακα. Μοιάζει λάθος της πηγής."
+};
+var RAAEY_PROVIDER = {
+  "ΔΕΗ": { value: "dei", label: "ΔΕΗ", url: "https://www.dei.gr" },
+  "ΗΡΩΝ": { value: "heron", label: "Ήρων", url: "https://www.heron.gr" },
+  "PROTERGIA": { value: "protergia", label: "Protergia", url: "https://www.protergia.gr" },
+  "NRG": { value: "nrg", label: "NRG", url: "https://www.nrg.gr" },
+  "ΖΕΝΙΘ": { value: "zenith", label: "Zenith", url: "https://www.zenith.gr" },
+  "ΕΛΙΝΟΙΛ": { value: "elin", label: "Elin", url: "https://energy.elin.gr" },
+  "VOLTON": { value: "volton", label: "Volton", url: "https://volton.gr" },
+  "ENERWAVE": { value: "enerwave", label: "Enerwave", url: "https://www.enerwave.gr" },
+  "EUNICE": { value: "eunice", label: "Eunice Power", url: "https://eunice-power.gr" },
+  "ΦΥΣΙΚΟ ΑΕΡΙΟ ΕΛΛΗΝΙΚΗ ΕΤΑΙΡΙΑ ΕΝΕΡΓΕΙΑΣ": { value: "fysiko_aerio", label: "Φυσικό αέριο Ελλάδος", url: "https://www.fysikoaerioellados.gr" },
+  "EFA ENERGY": { value: "efa", label: "EFA ENERGY", url: "https://www.efaenergy.gr" },
+  // Δύο πάροχοι υπάρχουν μόνο στον πίνακα της ΡΑΑΕΥ. Η ΡΑΑΕΥ δεν δίνει τη
+  // σελίδα τους και δεν τη μαντεύουμε: ο σύνδεσμος οδηγεί στον ίδιο τον πίνακα.
+  "OTE ESTATE": { value: "ote_estate", label: "OTE ESTATE", url: "https://energycost.gr/" },
+  "SOLAR ENERGY": { value: "solar_energy", label: "SOLAR ENERGY", url: "https://energycost.gr/" }
+};
+function raaeyPrices(r, use = "discounted") {
+  const base = parseRaaeyPrice(r.price), disc = parseRaaeyPrice(r.priceDiscounted);
+  const fb = parseRaaeyFixed(r.fixed), fd = parseRaaeyFixed(r.fixedDiscounted);
+  const p = use === "base" || !disc.known ? base : disc;
+  const f = use === "base" ? fb : fd;
+  const known = p.known && !p.moreTiers;
+  return {
+    kwh_day: known ? p.day : null,
+    kwh_night: known && p.hasNight ? p.night : null,
+    ...known && p.tier2 ? { kwh_tier2: p.tier2.price, tier2_threshold: p.tier2.threshold, ...p.tier2.scope === "all" ? { tier2_scope: "all" } : {} } : {},
+    fixed: f.fixed,
+    ...f.tier2 ? { fixed_tier2: f.tier2.fixed, fixed_tier2_threshold: f.tier2.threshold } : {},
+    /** Οι τιμές χωρίς τις προϋποθέσεις, για την οθόνη. */
+    undiscounted: base.known && !base.moreTiers ? { day: base.day, ...base.tier2 ? { tier2: base.tier2.price } : {}, ...base.hasNight ? { night: base.night } : {}, fixed: fb.fixed } : { day: null, fixed: fb.fixed },
+    /** Το κείμενο της ΡΑΑΕΥ, όταν η τιμή δεν γράφεται σε πεδία. */
+    priceText: known ? void 0 : raaeyText(use === "base" ? r.price : r.priceDiscounted),
+    conditions: {
+      ...r.priceCondition ? { price: raaeyText(r.priceCondition) } : {},
+      ...r.fixedCondition ? { fixed: raaeyText(r.fixedCondition) } : {},
+      ...!disc.known && base.known ? { price: "Η τιμή με έκπτωση δεν είναι ακόμη γνωστή. Μετρά η τιμή χωρίς έκπτωση." } : {}
+    },
+    known,
+    moreTiers: p.moreTiers
+  };
+}
+function raaeyDesc(r) {
+  const months = parseRaaeyDuration(r.duration);
+  const span = months ? `Σύμβαση ${months} μηνών.` : "Αορίστου διάρκειας.";
+  if (r.colour === "blue") return `Σταθερή τιμή. ${span}`;
+  if (r.colour === "green") return `Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. ${span}`;
+  return `Κυμαινόμενη τιμή. ${span}`;
+}
+var segmentOf = (sheet) => sheet.endsWith("business") ? "business" : "residential";
+var idOf = (r) => `rx_${r.sheet.replace("power-", "p").replace("gas-", "g").replace("residential", "r").replace("business", "b")}_${r.row}`;
+var same = (r) => JSON.stringify([r.provider, r.name, r.fixed, r.price, r.fixedDiscounted, r.fixedCondition, r.priceDiscounted, r.priceCondition, r.duration, r.colour]);
+function raaeyAdditions(sheet, linked) {
+  const seen = /* @__PURE__ */ new Set(), out = [];
+  const all = raaeyRowsBeforeLatest(sheet), now = raaeyRows(sheet);
+  for (const r of all) if (linked.has(`${sheet}:${r.row}`)) seen.add(same(r));
+  all.forEach((r, i) => {
+    const ref = `${sheet}:${r.row}`;
+    if (linked.has(ref) || r.notAvailable || RAAEY_REJECTED[ref] || seen.has(same(r))) return;
+    seen.add(same(r));
+    out.push(now[i]);
+  });
+  return out;
+}
+function addRaaeyPower(providers) {
+  const linked = new Set(providers.flatMap((p) => p.tariffs.map((t) => t.raaey).filter((x) => !!x)));
+  for (const sheet of ["power-residential", "power-business"]) {
+    for (const r of raaeyAdditions(sheet, linked)) {
+      const prov = RAAEY_PROVIDER[r.provider];
+      if (!prov) throw new Error(`Άγνωστος πάροχος ΡΑΑΕΥ: ${r.provider}`);
+      let g = providers.find((p3) => p3.value === prov.value);
+      if (!g) {
+        g = { ...prov, tariffs: [] };
+        providers.push(g);
+      }
+      const { badge, type } = RAAEY_BADGE[r.colour];
+      const p = raaeyPrices(r);
+      const t = {
+        id: idOf(r),
+        name: r.name,
+        badge,
+        type,
+        segment: segmentOf(sheet),
+        vat: 6,
+        kwh_day: p.kwh_day,
+        kwh_night: p.kwh_night,
+        ...p.kwh_tier2 != null ? { kwh_tier2: p.kwh_tier2, tier2_threshold: p.tier2_threshold, ...p.tier2_scope ? { tier2_scope: p.tier2_scope } : {} } : {},
+        fixed: p.fixed,
+        fixed_ebill: null,
+        ...p.fixed_tier2 != null ? { fixed_tier2: p.fixed_tier2, fixed_tier2_threshold: p.fixed_tier2_threshold } : {},
+        no_fixed: p.fixed === 0,
+        undiscounted: p.undiscounted,
+        ...p.priceText ? { priceText: p.priceText, priceUnsupported: p.moreTiers } : {},
+        ...Object.keys(p.conditions).length ? { conditions: p.conditions } : {},
+        contract_months: parseRaaeyDuration(r.duration),
+        ...p.known ? { priceStatus: "verified", priceMonth: raaeyMonthGen(r.month) } : {},
+        // «Student» στο όνομα: απαιτεί φοιτητική ιδιότητα, δεν προτείνεται σε όλους.
+        .../student/i.test(r.name) ? { studentOnly: true } : {},
+        raaey: `${sheet}:${r.row}`,
+        desc: raaeyDesc(r)
+      };
+      g.tariffs.push(t);
+    }
+  }
+  return providers;
+}
+
+// lib/facts/prices.ts
+var PRICE_FACTS = {
+  electricity: {
+    label: "Τιμολόγια ρεύματος",
+    checkedAt: "2026-12-07",
+    period: "Δεκέμβριος 2026",
+    maxAgeDays: 40,
+    source: "ΡΑΑΕΥ, energycost.gr",
+    sourceId: "raaey",
+    url: "https://energycost.gr/"
+  },
+  gas: {
+    label: "Τιμολόγια φυσικού αερίου",
+    checkedAt: "2026-12-07",
+    period: "Δεκέμβριος 2026",
+    maxAgeDays: 40,
+    source: "ΡΑΑΕΥ, energycost.gr",
+    sourceId: "raaey",
+    url: "https://energycost.gr/"
+  },
+  // Ενδεικτικά, όχι προσφορές: η πραγματική τιμή βγαίνει από την ασφαλιστική.
+  //
+  // ΤΟ «ΙΟΥΛΙΟΣ 2026» ΣΤΕΚΟΤΑΝ ΠΑΝΩ ΑΠΟ ΣΑΡΑΝΤΑ ΠΟΣΑ ΠΟΥ ΔΕΝ ΔΗΜΟΣΙΕΥΕ ΚΑΜΙΑ
+  // ΕΤΑΙΡΕΙΑ και η πηγή ήταν «ο κατάλογος της εφαρμογής», δηλαδή εμείς. Από
+  // την ανάγνωση της ομάδας στις 12/10/2026 ο κατάλογος κρατά μόνο τιμές που
+  // δημοσιεύει η εταιρεία, η καθεμιά με σενάριο, πηγή και δική της ημερομηνία
+  // (app/dashboard/components/insurance/catalog.ts). Η ημερομηνία εδώ είναι η
+  // παλαιότερη από αυτές και η πηγή λέει ότι αφορά μόνο όσα προγράμματα έχουν
+  // δική τους πηγή, όχι όλο τον κατάλογο.
+  insurance: {
+    label: "Δημοσιευμένες τιμές ασφάλισης κατοικίας",
+    checkedAt: "2026-10-12",
+    period: "Οκτώβριος 2026",
+    maxAgeDays: 120,
+    source: "σελίδες των ασφαλιστικών, μόνο για όσα προγράμματα γράφουν δίπλα τους πηγή",
+    sourceId: "insurers"
+  }
+};
+function asOfDate(iso3) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso3 ?? "");
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+}
+
+// lib/energy/catalogue.ts
+var TARIFFS_VERIFIED = PRICE_FACTS.electricity.checkedAt;
+var TARIFFS_LABEL = PRICE_FACTS.electricity.period;
+var TARIFFS_MAX_AGE_DAYS = PRICE_FACTS.electricity.maxAgeDays;
+var PRICES_SOURCE = PRICE_FACTS.electricity.source;
+var PRICES_UPDATED_LINE = `Τελευταία ενημέρωση: ${asOfDate(RAAEY_READ_AT)}`;
+var CATALOGUE_MONTH_GEN = RAAEY_MONTH_GEN;
+var FLAT_WITHOUT_ALLOWANCE = /* @__PURE__ */ new Set([
+  // Το «myHome Plan» έφυγε από εδώ: το θέμα του δεν είναι αδημοσίευτο όριο
+  // κιλοβατωρών αλλά εκκαθάριση δύο φορές τον χρόνο. Φέρει `settled` και δική
+  // του εξήγηση, γιατί μια προειδοποίηση για «υπέρβαση ορίου» θα έστελνε τον
+  // ιδιοκτήτη να ρωτήσει τον πάροχο λάθος ερώτηση.
+  "zen_zenergy_s",
+  // η ίδια η περιγραφή λέει «ακριβές όριο: δες zenith.gr»
+  "zen_zenergy_m",
+  "zen_zenergy_l"
+]);
+var ALL_TARIFFS = () => PROVIDERS.flatMap((p) => p.tariffs.map((t) => ({ ...t, current: t.priceMonth === CATALOGUE_MONTH_GEN, providerLabel: p.label, providerUrl: p.url })));
+var COMPARABLE_TARIFFS = () => ALL_TARIFFS().filter((t) => !t.studentOnly && !t.settled && !t.notAvailable);
+var PROVIDERS = [
+  {
+    value: "dei",
+    label: "ΔΕΗ",
+    url: "https://www.dei.gr",
+    tariffs: [
+      // ══ Η ΠΕΡΙΓΡΑΦΗ ΕΛΕΓΕ ΑΛΛΟ ΠΑΓΙΟ ΑΠΟ ΑΥΤΟ ΠΟΥ ΥΠΟΛΟΓΙΖΟΤΑΝ ════════════
+      // Το κείμενο έγραφε «Πάγιο 7,50€», το πεδίο κρατούσε 7,35 και η οθόνη
+      // τυπώνει το πεδίο. Ο ιδιοκτήτης διάβαζε δύο νούμερα για το ίδιο πράγμα,
+      // δύο γραμμές το ένα από το άλλο. Το 7,35 είναι η τιμή του Αυγούστου από
+      // τη ΡΑΑΕΥ, όπως και όλος ο υπόλοιπος κατάλογος· το 7,50 ήταν υπόλειμμα
+      // παλιότερης διόρθωσης που έμεινε μόνο μέσα στην πρόταση.
+      //
+      // ΚΑΙ Ο ΚΑΝΟΝΑΣ ΕΓΙΝΕ ΕΛΕΓΧΟΣ. Η περιγραφή δεν επαναλαμβάνει αριθμό που
+      // η οθόνη δείχνει ήδη από το πεδίο: το πάγιο τυπώνεται μόνο του, οι δύο
+      // κλίμακες επίσης. Το `tariff.test.ts` απαγορεύει πλέον σε περιγραφή να
+      // αναφέρει τιμή ή πάγιο που δεν υπάρχει ως πεδίο.
+      { id: "dei_enter", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:137", name: "myHome Enter", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.1421, kwh_night: null, fixed: 4.9, fixed_ebill: null, undiscounted: { day: 0.145, fixed: 5 }, conditions: { price: "2% έκπτωση για πληρωμή μέσω πάγιας εντολής", fixed: "Πάγια Εντολή" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
+      // FIX: πάγιο myHome EnterTwo αναπροσαρμόστηκε → 9,00€ (επιβεβαιωμένο, Ιούλιος 2026)
+      { id: "dei_entertwo", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:139", name: "myHome EnterTwo", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.145, kwh_night: 0.095, fixed: 8, fixed_ebill: null, undiscounted: { day: 0.145, night: 0.095, fixed: 8 }, contract_months: 24, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 24 μηνών." },
+      // ══ ΣΕΠΤΕΜΒΡΙΟΣ 2026, ΑΠΟ ΤΑ ΤΙΜΟΛΟΓΙΑ ΤΗΣ ΔΕΗ ══════════════════════════
+      // Πηγή: ops.handoffs a41bd5b2 (ομάδα Grok, P1-6, λήψη 28/09/2026), από τα
+      // PDF της ΔΕΗ. Ο υπόλοιπος κατάλογος μένει στον έλεγχο του Αυγούστου· γι'
+      // αυτό το data/price-sources.json γράφει τα τρία ξεχωριστά.
+      //   myHome Online  https://www.dei.gr/media/fbqfayfk/myhome-online-0826.pdf (08.26)
+      //     0,14200€ ανά kWh, αμετάβλητη· 0,11500 μετά την προωθητική έκπτωση
+      //     0,02700. Η λήξη της προσφοράς δεν επιβεβαιώθηκε στο PDF και δεν
+      //     γράφεται.
+      { id: "dei_online", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:147", name: "myHome Online", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.142, kwh_night: 0.132, fixed: 3.5, fixed_ebill: null, promo_kwh_day: 0.115, undiscounted: { day: 0.142, night: 0.132, fixed: 3.5 }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
+      // FIX: κλιμάκια myHome Maxima αναπροσαρμόστηκαν 0.132/0.122 → 0.141/0.129 (επιβεβαιωμένο, Ιούλιος 2026)
+      { id: "dei_maxima", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:142", name: "myHome Maxima", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.132, kwh_night: null, kwh_tier2: 0.122, tier2_threshold: 600, fixed: 12.9, fixed_ebill: null, undiscounted: { day: 0.132, tier2: 0.122, fixed: 12.9 }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
+      { id: "dei_plan", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:140", settled: true, name: "myHome Plan", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.145, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.145, fixed: 5 }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Πληρώνεις 60€ τον μήνα έναντι και η ΔΕΗ εκκαθαρίζει την πραγματική κατανάλωση δύο φορές τον χρόνο, στον έκτο και στον δωδέκατο μήνα. Το μηνιαίο ποσό δεν είναι το κόστος σου και το τιμολόγιο δεν μπαίνει στη σύγκριση." },
+      { id: "dei_4all", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:149", name: "myHome 4All", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.32831, kwh_night: 0.30283, kwh_tier2: 0.38319, tier2_threshold: 500, fixed: 4.9, fixed_ebill: null, undiscounted: { day: 0.33141, tier2: 0.38741, night: 0.30541, fixed: 5 }, conditions: { price: "Πάγια Εντολή", fixed: "Πάγια Εντολή" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Κυμαινόμενη τιμή. Σύμβαση 12 μηνών." },
+      { id: "dei_4students", priceMonth: "Αυγούστου 2026", raaey: "power-residential:150", raaeyUnknown: true, studentOnly: true, name: "myHome 4Students", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.11155, kwh_night: null, kwh_tier2: 0.185, tier2_threshold: 150, fixed: 2.91, fixed_ebill: 0, priceText: "0 kWh - 150 kWh / 0,11155 151 kWh + / Η τιμή δεν είναι ακόμη γνωστή", contract_months: 12, vat: 6, segment: "residential", desc: "Φοιτητικό κλιμακωτό, με όριο τις 150 kWh τον μήνα. Bonus καλοκαίρι. Απαιτείται φοιτητική ιδιότητα." },
+      // ══ Γ1 ΚΑΙ Γ1Ν: ΚΛΙΜΑΚΩΤΑ, ΟΧΙ ΜΙΑ ΤΙΜΗ ═════════════════════════════════
+      // Ο κατάλογος έγραφε μία τιμή για όλη την κατανάλωση: πάνω από τις 200
+      // κιλοβατώρες η ΔΕΗ χρεώνει κάθε επιπλέον κιλοβατώρα ακριβότερα απ' όσο
+      // υπολόγιζε ο κατάλογος.
+      //
+      // Πηγή: https://www.dei.gr/media/xjictous/g1_g1n_oct26.pdf (Οκτώβριος
+      // 2026). Στήλη «με εμπρόθεσμη εξόφληση και ενεργό myΔΕΗ», μαζί με τον
+      // μηχανισμό διακύμανσης. Πάγιο 5,00€ τον μήνα, αμετάβλητο.
+      // ΧΩΡΙΣ `fixed_ebill`: η στήλη της προϋπόθεσης γράφει πάγιο 5,00€. Το 3,50€
+      // είναι το πάγιο των myHome με e-bill και πάγια εντολή· εδώ η οθόνη
+      // έδειχνε 3,50€ σε τιμολόγιο που δεν το δίνει.
+      //   Γ1   0,14913 → 0,15913 έως 200 kWh, 0,18544 → 0,21997 πάνω
+      //   Γ1Ν  ίδια ημερήσια κλιμάκια· νυχτερινή 0,14605 → 0,15590
+      // Χωρίς τις δύο προϋποθέσεις: 0,17363 / 0,23717 / 0,16880, στο
+      // `undiscounted`. ΔΕΝ μπαίνουν στον υπολογισμό: η σύγκριση τρέχει με την
+      // τιμή που πληρώνει όποιος εξοφλεί εμπρόθεσμα, όπως σε κάθε άλλο τιμολόγιο
+      // του καταλόγου με «έκπτωση συνέπειας».
+      { id: "dei_prasino", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:136", name: "Γ1 Πράσινο", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.16901, kwh_night: null, kwh_tier2: 0.28445, tier2_threshold: 200, tier2_scope: "all", fixed: 5, fixed_ebill: null, undiscounted: { day: 0.18351, tier2: 0.30165, fixed: 5 }, conditions: { price: "Εμπρόθεσμη Εξόφληση και myΔΕΗ" }, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
+      { id: "dei_prasino_n", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:136", name: "Γ1Ν Πράσινο Νυχτερινό", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.16901, kwh_night: 0.16714, kwh_tier2: 0.28445, tier2_threshold: 200, tier2_scope: "all", fixed: 5, fixed_ebill: null, undiscounted: { day: 0.18351, tier2: 0.30165, night: 0.18004, fixed: 5 }, conditions: { price: "Εμπρόθεσμη Εξόφληση και myΔΕΗ" }, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
+      // ══ ΤΟ ΠΑΓΙΟ ΗΤΑΝ 5,00€ ΚΑΙ Η ΔΕΗ ΓΡΑΦΕΙ 9,00€ ═════════════════════════
+      // Ο κατάλογος κρατούσε το πάγιο του Αυγούστου και καμία τιμή: η περιγραφή
+      // έλεγε μόνο «βάσει χονδρεμπορικής». Η σελίδα της ΔΕΗ γράφει πάγιο 9,00€
+      // τον μήνα και ωριαία τιμή 1,19 × ΤΕΑ της ώρας + 0,04400€/kWh.
+      // Πηγή: https://www.dei.gr/el/gia-to-spiti/revma/myhome-dynamic/
+      // (αναλυτικό: https://www.dei.gr/media/emlhrymy/myhome-dynamic.pdf),
+      // ανάγνωση της ομάδας αγοράς στις 12/10/2026 (χάρτης αγοράς 12/10/2026).
+      //
+      // Ο ΜΗΝΑΣ ΤΟΥ ΠΙΝΑΚΑ ΔΕΝ ΤΟ ΦΕΡΝΕΙ ΣΤΗ ΣΕΙΡΑ. Το `compareTariffs` αφήνει
+      // έξω κάθε δυναμικό πριν την κατάταξη (lib/energy/tariff.ts), το
+      // `monthlyCost` μετρά μόνο ό,τι δηλώσει ο χρήστης από τον λογαριασμό του
+      // και τα reels φιλτράρουν `type !== 'dynamic'`. Η κάρτα του τιμολογίου
+      // δεν τυπώνει ούτε τιμή ούτε πάγιο ούτε μήνα για δυναμικό: γι' αυτό ο
+      // τύπος, το πάγιο και ο μήνας γράφονται στην περιγραφή και ο έλεγχος του
+      // καταλόγου τα βρίσκει στα πεδία `fixed` και `hourlyFormula`.
+      { id: "dei_dynamic", priceMonth: "Οκτωβρίου 2026", name: "myHome Dynamic", badge: "ΔΥΝΑΜΙΚΟ", type: "dynamic", kwh_day: 0, kwh_night: null, fixed: 9, hourlyFormula: { factor: 1.19, adder: 0.044 }, smart_meter: true, contract_months: 0, vat: 6, segment: "residential", desc: "Ωριαία τιμή 1,19 × ΤΕΑ της ώρας + 0,04400€/kWh (ΤΕΑ: Τιμή Εκκαθάρισης Αγοράς στο Χρηματιστήριο Ενέργειας). Πάγιο 9,00€ τον μήνα. Τύπος και πάγιο Οκτωβρίου 2026, όπως τα γράφει η ΔΕΗ. Απαιτεί έξυπνο μετρητή ΔΕΔΔΗΕ." },
+      // ── Επαγγελματικά (Γ21/Γ22) ────────────────────────────────────────
+      { id: "dei_biz_4all", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:122", name: "MyBussiness4ALL", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.34007, kwh_night: null, flat_monthly: null, fixed: 4.9, fixed_ebill: null, undiscounted: { day: 0.34341, fixed: 5 }, conditions: { price: "Πάγια Εντολή", fixed: "Πάγια Εντολή" }, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Κυμαινόμενη τιμή. Σύμβαση 12 μηνών." },
+      { id: "dei_biz_g21", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:118", name: "Ειδικό Γ21", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.34265, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.34265, fixed: 5 }, contract_months: 0, no_fixed: false, vat: 6, segment: "business", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." }
+    ]
+  },
+  {
+    value: "heron",
+    label: "Ήρων",
+    url: "https://www.heron.gr",
+    tariffs: [
+      // ── Σταθερά (Μπλε) ────────────────────────────────────────────────────
+      // ══ Η ΠΕΡΙΓΡΑΦΗ ΕΛΕΓΕ 15,90€ ΠΑΝΩ ΑΠΟ ΤΙΣ 150 kWh ΚΑΙ Ο ΥΠΟΛΟΓΙΣΜΟΣ ΕΤΡΕΧΕ 7,95€ ══
+      // Το δεύτερο πάγιο ζούσε μόνο μέσα στην πρόταση: όποιος το είχε ως τρέχον
+      // και καίει πάνω από 150 kWh έβλεπε κόστος μικρότερο κατά 7,95€ τον μήνα
+      // πριν τον ΦΠΑ. Το ίδιο όριο και τα ίδια δύο πάγια γράφει η ΡΑΑΕΥ για το
+      // «Blue Smart HOME 2» (https://energycost.gr/, ανάγνωση 05/10/2026, ίδια
+      // γραμμή στο lib/energy/raaeyData.json, power-residential:219), με την
+      // ίδια τιμή 0,138 και 12μηνη σύμβαση.
+      //
+      // ΓΙΑΤΙ ΔΕΝ ΣΥΝΔΕΕΤΑΙ ΜΕ ΤΗ ΓΡΑΜΜΗ 219. Με `raaey` εδώ, το addRaaeyPower
+      // παύει να προσθέτει τη γραμμή και το `rx_pr_219`, που υπάρχει από
+      // 05/10/2026 και μπορεί να είναι αποθηκευμένο στις ρυθμίσεις χρήστη, θα
+      // χανόταν. Μένει με τον μήνα του και εκτός σειράς ώσπου να αποφασιστεί
+      // πώς ενώνονται τα δύο `id` (έλεγχος 12/10/2026, χάρτης αγοράς σημείο 9).
+      { id: "heron_blue_smart", priceMonth: "Αυγούστου 2026", priceStatus: "verified", name: "Blue Smart Home", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.138, kwh_night: null, flat_monthly: null, fixed: 7.95, fixed_ebill: 7.95, fixed_tier2: 15.9, fixed_tier2_threshold: 150, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Πάγιο 7,95€ έως τις 150 kWh / 15,90€ πάνω από τις 150 kWh. Έκπτωση Συνέπειας. Τον Οκτώβριο 2026 η ΡΑΑΕΥ γράφει με τις ίδιες τιμές το «Blue Smart HOME 2», σε δική του γραμμή." },
+      { id: "heron_blue_gen_max", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:210", name: "Blue Generous Max Home", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.0945, kwh_night: null, flat_monthly: null, fixed: 9.9, fixed_ebill: null, undiscounted: { day: 0.189, fixed: 9.9 }, conditions: { price: "Πληρωμή με συνέπεια" }, contract_months: 18, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 18 μηνών." },
+      { id: "heron_blue_gen", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:208", name: "Blue Generous Home", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.0936, kwh_night: null, flat_monthly: null, fixed: 9.5, fixed_ebill: null, undiscounted: { day: 0.117, fixed: 9.5 }, conditions: { price: "Συνέπεια" }, contract_months: 6, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 6 μηνών." },
+      { id: "heron_blue_simple", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:220", name: "Blue Simple Home", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.158, kwh_night: null, flat_monthly: null, fixed: 15.9, fixed_ebill: null, undiscounted: { day: 0.158, fixed: 15.9 }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
+      // ── Κυμαινόμενα (Κίτρινα) ─────────────────────────────────────────────
+      { id: "heron_yellow_one", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:227", name: "Yellow One Home", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.33728, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.36068, fixed: 5 }, conditions: { price: "Συνέπεια" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Κυμαινόμενη τιμή. Σύμβαση 12 μηνών." },
+      { id: "heron_yellow_free", priceStatus: "retro", priceMonth: "Αυγούστου 2026", raaey: "power-residential:226", raaeyUnknown: true, name: "Yellow Free Home", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.084, kwh_night: null, flat_monthly: null, fixed: 0, fixed_ebill: null, priceText: "Η τιμή δεν είναι ακόμη γνωστή", contract_months: 12, no_fixed: true, vat: 6, segment: "residential", desc: "Χωρίς πάγιο. Τιμή συν ΜΔΚΑ. Απαιτείται πάγια εντολή." },
+      { id: "heron_yellow_student", priceStatus: "retro", priceMonth: "Αυγούστου 2026", raaey: "power-residential:228", raaeyUnknown: true, studentOnly: true, name: "Yellow Free Student", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.084, kwh_night: null, flat_monthly: null, fixed: 0, fixed_ebill: null, priceText: "Η τιμή δεν είναι ακόμη γνωστή", contract_months: 12, no_fixed: true, vat: 6, segment: "residential", desc: "Φοιτητικό. Χωρίς πάγιο. Δώρο 20€. Απαιτείται φοιτητική ταυτότητα ή ΑΜΚΑ." },
+      { id: "heron_protect", priceMonth: "Αυγούστου 2026", priceStatus: "retro", name: "Protect Home", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.0825, kwh_night: null, flat_monthly: null, fixed: 5.5, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Νέο τιμολόγιο. Τιμή 0,0825€ συν ΜΔΚΑ. Πάγιο 5,50€." },
+      { id: "heron_happy_hour", priceMonth: "Αυγούστου 2026", priceStatus: "retro", name: "Happy Hour Home", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.0825, kwh_night: null, flat_monthly: null, fixed: 5.5, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Νέο. 3 ώρες δωρεάν ρεύμα ημερησίως. Πάγιο 7€." },
+      // ── Πράσινο (Γ1 Ειδικό) ───────────────────────────────────────────────
+      // Πηγή: https://heron.gr/energy/electricity/gia-to-spiti/basic-home/ (Οκτώβριος
+      // 2026). Η τελική προμήθεια 0,14760 δεν άλλαξε· αλλάζει μόνο ο μήνας.
+      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
+      { id: "heron_basic", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:207", name: "Basic Home (Γ1 Πράσινο)", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.29883, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.37128, fixed: 5 }, conditions: { price: "Συνέπεια" }, contract_months: 6, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
+      { id: "heron_ena", priceMonth: "Αυγούστου 2026", name: "Ε.ΝΑ (Virtual Net Metering)", badge: "VNM", type: "vnm", kwh_day: 0.129, kwh_night: null, flat_monthly: null, fixed: 7, fixed_ebill: null, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Εικονική Καθαρή Μέτρηση. Συμμετοχή σε κοινό φωτοβολταϊκό. Χωρίς δέσμευση." },
+      // ── Επαγγελματικά ──────────────────────────────────────────────────
+      { id: "heron_blue_smart_biz", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:167", name: "Blue Smart BUSINESS 2", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.158, kwh_night: null, kwh_tier2: 0.158, tier2_threshold: 150, flat_monthly: null, fixed: 7.95, fixed_ebill: null, fixed_tier2: 15.9, fixed_tier2_threshold: 150, undiscounted: { day: 0.268, tier2: 0.268, fixed: 7.95 }, conditions: { price: "Συνέπεια" }, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
+      { id: "heron_blue_gen_max_biz", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:166", name: "Blue Generous Max BUSINESS 4", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.165, kwh_night: null, flat_monthly: null, fixed: 13.9, fixed_ebill: null, undiscounted: { day: 0.278, fixed: 13.9 }, conditions: { price: "Συνέπεια" }, contract_months: 18, no_fixed: false, vat: 6, segment: "business", desc: "Σταθερή τιμή. Σύμβαση 18 μηνών." },
+      { id: "heron_protect_biz_s", priceStatus: "retro", priceMonth: "Αυγούστου 2026", raaey: "power-business:177", raaeyUnknown: true, name: "PROTECT 4 BUSINESS S", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0, kwh_night: null, flat_monthly: null, fixed: 5.5, fixed_ebill: null, priceText: "Η τιμή δεν είναι ακόμη γνωστή", contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Η ΡΑΑΕΥ δεν έχει ακόμη την τιμή του μήνα. Γράψε τον λογαριασμό σου για να μπει στη σύγκριση." },
+      { id: "heron_yellow_one_biz", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:182", name: "Yellow One Business S 2", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.35488, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.38268, fixed: 5 }, conditions: { price: "Συνέπεια" }, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Κυμαινόμενη τιμή. Σύμβαση 12 μηνών." },
+      { id: "heron_basic_biz_s", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:154", name: "BASIC BUSINESS S", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.31828, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.38028, fixed: 5 }, conditions: { price: "Συνέπεια" }, contract_months: 6, no_fixed: false, vat: 6, segment: "business", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." }
+    ]
+  },
+  {
+    value: "protergia",
+    label: "Protergia",
+    url: "https://www.protergia.gr",
+    tariffs: [
+      { id: "prot_flow", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:90", notAvailable: true, name: "Value Flow", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.3025, kwh_night: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.3125, fixed: 5 }, conditions: { price: "Συνέπεια" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Κυμαινόμενη τιμή. Σύμβαση 12 μηνών." },
+      { id: "prot_sure_18", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:75", name: "Value Sure 18M 2.0", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.145, kwh_night: null, fixed: 11.9, fixed_ebill: null, undiscounted: { day: 0.259, fixed: 11.9 }, conditions: { price: "Εμπρόθεσμη Πληρωμή με Συνέπεια." }, contract_months: 18, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 18 μηνών." },
+      { id: "prot_sure_12", priceMonth: "Αυγούστου 2026", name: "Value Sure 12M", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.152, kwh_night: null, fixed: 5, contract_months: 12, vat: 6, segment: "residential", desc: "Σταθερό 12 μήνες." },
+      { id: "prot_standard", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:83", name: "Value Standard", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.299, kwh_night: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.339, fixed: 5 }, conditions: { price: "Συνέπεια" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Κυμαινόμενη τιμή. Σύμβαση 12 μηνών." },
+      // Πηγή: https://www.protergia.gr/spiti/oikiako-reuma-proionta/protergia-oikiako-value-special/
+      // γραμμή 2026/ΟΚΤΩΒΡΙΟΣ, χωρίς ΦΠΑ, όπως όλος ο κατάλογος (ο ΦΠΑ 6% μπαίνει
+      // από το `vat`). 0,184 μετά την έκπτωση συνέπειας, 0,267 πριν.
+      { id: "prot_value_special", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:69", name: "Value Special", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.299, kwh_night: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.339, fixed: 5 }, conditions: { price: "Συνέπεια" }, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
+      { id: "prot_lite2", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:92", name: "Value Lite 2.0", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.3275, kwh_night: null, fixed: 0, fixed_ebill: null, undiscounted: { day: 0.3275, fixed: 0 }, contract_months: 12, no_fixed: true, vat: 6, segment: "residential", desc: "Κυμαινόμενη τιμή. Σύμβαση 12 μηνών." },
+      { id: "prot_dynamic", priceMonth: "Αυγούστου 2026", name: "Dynamic One Home", badge: "ΔΥΝΑΜΙΚΟ", type: "dynamic", kwh_day: 0, kwh_night: null, fixed: 0, smart_meter: true, contract_months: 0, vat: 6, segment: "residential", desc: "Ωριαία δυναμική τιμολόγηση. Ενεργοποιήθηκε Ιούνιο 2026." },
+      // ── Picasso 2.0, ΟΛΑ τα 9 πακέτα + Φοιτητικό ────────────────────────
+      // FIX: πριν υπήρχαν μόνο 3/9 πακέτα, με λάθος segment:'business' (το Picasso
+      // είναι οικιακό προϊόν) και type:'flat' που δεν υπολογιζόταν καθόλου σωστά.
+      // Επιβεβαιωμένο: Protergia Picasso, Προϊόν Χρονιάς 2026, μπλε/σταθερό,
+      // 12μηνη σύμβαση, 5% δωρεάν ανοχή υπέρβασης, υπέρβαση 0,169€/kWh,
+      // ετήσια εκκαθάριση μέσω ΔΕΔΔΗΕ. (Πηγή: Selectra, protergia.gr, επιβεβαιωμένο screenshot)
+      { id: "prot_picasso_s1", priceMonth: "Αυγούστου 2026", name: "Picasso Small, 1.325 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 39.9, flat_annual_kwh: 1325, flat_overage_rate: 0.169, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Για ένα ή δύο άτομα, χαμηλές ανάγκες. Δώρο 5% επιπλέον kWh." },
+      { id: "prot_picasso_s2", priceMonth: "Αυγούστου 2026", name: "Picasso Small, 1.875 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 49.9, flat_annual_kwh: 1875, flat_overage_rate: 0.169, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Για ένα ή δύο άτομα, χαμηλές ανάγκες. Δώρο 5% επιπλέον kWh." },
+      { id: "prot_picasso_s3", priceMonth: "Αυγούστου 2026", name: "Picasso Small, 2.700 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 64.9, flat_annual_kwh: 2700, flat_overage_rate: 0.169, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Για ένα ή δύο άτομα, χαμηλές ανάγκες. Δώρο 5% επιπλέον kWh." },
+      { id: "prot_picasso_m1", priceMonth: "Αυγούστου 2026", name: "Picasso Medium, 3.550 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 82.9, flat_annual_kwh: 3550, flat_overage_rate: 0.169, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Για οικογένειες μέσου όρου κατανάλωσης. Δώρο 5% επιπλέον kWh." },
+      { id: "prot_picasso_m2", priceMonth: "Αυγούστου 2026", name: "Picasso Medium, 4.600 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 102.9, flat_annual_kwh: 4600, flat_overage_rate: 0.169, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Για οικογένειες μέσου όρου κατανάλωσης. Δώρο 5% επιπλέον kWh." },
+      { id: "prot_picasso_m3", priceMonth: "Αυγούστου 2026", name: "Picasso Medium, 6.000 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 134.9, flat_annual_kwh: 6e3, flat_overage_rate: 0.169, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Για οικογένειες μέσου όρου κατανάλωσης. Δώρο 5% επιπλέον kWh." },
+      { id: "prot_picasso_l1", priceMonth: "Αυγούστου 2026", name: "Picasso Large, 11.000 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 259.9, flat_annual_kwh: 11e3, flat_overage_rate: 0.169, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Για μεγάλες οικογένειες με αυξημένες ανάγκες. Δώρο 5% επιπλέον kWh." },
+      { id: "prot_picasso_l2", priceMonth: "Αυγούστου 2026", name: "Picasso Large, 15.300 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 359.9, flat_annual_kwh: 15300, flat_overage_rate: 0.169, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Για μεγάλες οικογένειες με αυξημένες ανάγκες. Δώρο 5% επιπλέον kWh." },
+      { id: "prot_picasso_l3", priceMonth: "Αυγούστου 2026", name: "Picasso Large, 20.200 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 479.9, flat_annual_kwh: 20200, flat_overage_rate: 0.169, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Για μεγάλες οικογένειες με αυξημένες ανάγκες. Δώρο 5% επιπλέον kWh." },
+      { id: "prot_picasso_student", priceMonth: "Αυγούστου 2026", studentOnly: true, name: "Picasso Student", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 39.9, flat_annual_kwh: 1325, flat_overage_rate: 0.169, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Ίδιο πακέτο με Picasso Small, αποκλειστικά για φοιτητές. Απαιτείται φοιτητική ταυτότητα." },
+      // ── Επαγγελματικά ──────────────────────────────────────────────────
+      { id: "prot_simple_biz1", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:79", name: "Επαγγελματικό 1 Value Simple 2.0", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.3175, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.3175, fixed: 5 }, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Κυμαινόμενη τιμή. Σύμβαση 12 μηνών." },
+      { id: "prot_sure_biz1", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:72", name: "Επαγγελματικό 1 Value Sure 12Μ 3.0", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.169, kwh_night: null, flat_monthly: null, fixed: 13.9, fixed_ebill: null, undiscounted: { day: 0.269, fixed: 13.9 }, conditions: { price: "Εμπρόθεσμη Πληρωμή." }, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
+      { id: "prot_sure_biz2", priceStatus: "verified", priceMonth: "Οκτωβρίου 2026", raaey: "power-business:70", name: "Επαγγελματικό 2 και 3 Value Sure 12Μ 2.0", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.1999, kwh_night: null, flat_monthly: null, fixed: 0, fixed_ebill: null, undiscounted: { day: 0.269, fixed: 0 }, conditions: { price: "Εμπρόθεσμη Πληρωμή με Συνέπεια." }, contract_months: 12, no_fixed: true, vat: 6, segment: "business", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." }
+    ]
+  },
+  {
+    value: "nrg",
+    label: "NRG",
+    url: "https://www.nrg.gr",
+    tariffs: [
+      { id: "nrg_now", priceMonth: "Αυγούστου 2026", name: "NRG Now Οικιακό", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.1595, kwh_night: null, fixed: 6.9, contract_months: 0, vat: 6, segment: "residential", desc: "Κυμαινόμενο. Χωρίς δέσμευση." },
+      // Πηγή: https://www.nrg.gr/el/idiotes/revma/eidiko-timologio-nrg
+      // (Οκτώβριος 2026). 0,259 με την έκπτωση συνέπειας, 0,299 χωρίς.
+      { id: "nrg_special", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:41", name: "Ειδικό Τιμολόγιο nrg", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.345, kwh_night: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.389, fixed: 5 }, conditions: { price: "συνέπεια" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Σύμβαση 12 μηνών." },
+      { id: "nrg_adjust", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:51", name: "NRG adjust 1.0", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.138, kwh_night: null, kwh_tier2: 0.138, tier2_threshold: 150, fixed: 7.95, fixed_ebill: null, fixed_tier2: 15.9, fixed_tier2_threshold: 150, undiscounted: { day: 0.268, tier2: 0.268, fixed: 7.95 }, conditions: { price: "Εμπρόθεσμη Πληρωμή με Συνέπεια", fixed: "50% Έκπτωση Παγίου για καταναλώσεις έως 150 kWh/μήνα" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
+      // ── Επαγγελματικά ──────────────────────────────────────────────────
+      { id: "nrg_adjust_biz", priceMonth: "Αυγούστου 2026", priceStatus: "verified", name: "nrg adjust 1.0 BUSINESS promo", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.149, kwh_night: null, flat_monthly: null, fixed: 7.95, fixed_ebill: null, fixed_tier2: 15.9, fixed_tier2_threshold: 150, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Πάγιο 7,95€ έως τις 150 kWh τον μήνα, 15,90€ πάνω από αυτές. Η τιμή ισχύει με εμπρόθεσμη πληρωμή." },
+      { id: "nrg_simple_biz", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:56", name: "nrg simple 1.0 BUSINESS1", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.342, kwh_night: null, flat_monthly: null, fixed: 9.9, fixed_ebill: null, undiscounted: { day: 0.342, fixed: 9.9 }, contract_months: 0, no_fixed: false, vat: 6, segment: "business", desc: "Κυμαινόμενη τιμή. Αορίστου διάρκειας." }
+    ]
+  },
+  {
+    value: "zenith",
+    label: "Zenith",
+    url: "https://www.zenith.gr",
+    tariffs: [
+      // ── Οικιακά ────────────────────────────────────────────────────────
+      { id: "zen_fixed_1y", priceMonth: "Αυγούστου 2026", name: "Power Home Fixed 1Y", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.129, kwh_night: null, flat_monthly: null, fixed: 11.9, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερό 12 μηνών. Έκπτωση Συνέπειας από τον 1ο λογαριασμό. Δώρο κάρτα υγείας Ευ Ζην 150€." },
+      { id: "zen_fixed_24", priceMonth: "Αυγούστου 2026", name: "Power Home Fixed 24", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.135, kwh_night: null, flat_monthly: null, fixed: 11.9, fixed_ebill: null, contract_months: 24, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερό 24 μηνών, κλειδωμένη τιμή 2 χρόνια. Δώρο κάρτα υγείας Ευ Ζην 150€." },
+      { id: "zen_pair", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:187", name: "Power Home Pair", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.138, kwh_night: null, flat_monthly: null, fixed: 14.9, fixed_ebill: null, undiscounted: { day: 0.238, fixed: 14.9 }, conditions: { price: "Έκπτωση Συνέπειας" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
+      { id: "zen_sure_plus", priceMonth: "Αυγούστου 2026", name: "Power Home Sure Plus", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.145, kwh_night: null, flat_monthly: null, fixed: 9.9, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερό πρόγραμμα ασφαλείας." },
+      { id: "zen_select", priceMonth: "Αυγούστου 2026", raaey: "power-residential:197", raaeyUnknown: true, name: "Power Home Select", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.149, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, priceText: "Η τιμή δεν είναι ακόμη γνωστή", contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Κίτρινο κυμαινόμενο. Χωρίς δέσμευση." },
+      { id: "zen_save30", priceMonth: "Αυγούστου 2026", raaey: "power-residential:204", raaeyUnknown: true, name: "Power Home Save 3.0", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.153, kwh_night: null, flat_monthly: null, fixed: 4, fixed_ebill: null, priceText: "Η τιμή δεν είναι ακόμη γνωστή", contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Κίτρινο κυμαινόμενο χαμηλό πάγιο." },
+      { id: "zen_light", priceMonth: "Αυγούστου 2026", raaey: "power-residential:205", raaeyUnknown: true, name: "Power Home Light", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.156, kwh_night: null, flat_monthly: null, fixed: 0, fixed_ebill: null, priceText: "Η τιμή δεν είναι ακόμη γνωστή", contract_months: 0, no_fixed: true, vat: 6, segment: "residential", desc: "Χαμηλό πάγιο. Ιδανικό χαμηλή κατανάλωση." },
+      // FIX: τιμή αναπροσαρμόστηκε 0.1450 → 0.095 (επιβεβαιωμένο, Ιούνιος 2026), ισχύει για τις πρώτες 200 kWh/μήνα
+      { id: "zen_student", priceMonth: "Αυγούστου 2026", raaey: "power-residential:196", raaeyUnknown: true, studentOnly: true, name: "Power Home Student", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.095, kwh_night: null, flat_monthly: null, fixed: 0, fixed_ebill: null, priceText: "0 kWh - 200 kWh / 0,095 201 kWh + / Η τιμή δεν είναι ακόμη γνωστή", contract_months: 0, no_fixed: true, vat: 6, segment: "residential", desc: "Φοιτητικό. Τιμή 0,095€ ανά kWh για τις πρώτες 200 kWh τον μήνα, πάνω από αυτό ισχύει διαφορετική τιμή, επιβεβαίωσε στο zenith.gr πριν την ένταξη. Απαιτείται φοιτητική ταυτότητα." },
+      // Πηγή: https://zenith.gr/el/for-the-home/electricity/power-home-start/
+      // (Οκτώβριος 2026). Πρώτες 100 kWh 0,225 (το 0,347 διαγραμμένο), από την
+      // 101η 0,347, πάγιο 5€. Πριν: 0,1988 ενιαία, πάγιο 6,80€ (Αύγουστος). Η
+      // σελίδα δεν γράφει αν η τιμή έχει ΦΠΑ· ο κατάλογος κρατά τον κοινό κανόνα.
+      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
+      { id: "zen_start", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:171", name: "Power Home Start (Ειδικό)", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.275, kwh_night: null, kwh_tier2: 0.399, tier2_threshold: 100, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.399, tier2: 0.399, fixed: 5 }, conditions: { price: "Συνέπεια" }, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
+      // ── ZeNergy, all-in πακέτα, ΟΛΑ τα 5 μεγέθη ─────────────────────────
+      // FIX: πριν υπήρχε μόνο 1 πακέτο (49€). Επιβεβαιωμένο 5μελές σύστημα.
+      // Ακριβή όρια kWh επιβεβαιωμένα μόνο για XS και XL, για S/M/L δες zenith.gr.
+      { id: "zen_zenergy_xs", priceMonth: "Αυγούστου 2026", name: "ZeNergy XS, έως 2.000 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 49, flat_annual_kwh: 2e3, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Μικρό μέγεθος κατανάλωσης." },
+      { id: "zen_zenergy_s", priceMonth: "Αυγούστου 2026", name: "ZeNergy S", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 69, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Ακριβές όριο κατανάλωσης: δες zenith.gr." },
+      { id: "zen_zenergy_m", priceMonth: "Αυγούστου 2026", name: "ZeNergy M", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 90, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Ακριβές όριο κατανάλωσης: δες zenith.gr." },
+      { id: "zen_zenergy_l", priceMonth: "Αυγούστου 2026", name: "ZeNergy L", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 137, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Ακριβές όριο κατανάλωσης: δες zenith.gr." },
+      { id: "zen_zenergy_xl", priceMonth: "Αυγούστου 2026", name: "ZeNergy XL, έως 12.000 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 262, flat_annual_kwh: 12e3, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "All-in σταθερό μηνιαίο. Μεγάλο μέγεθος κατανάλωσης." },
+      // ── Επαγγελματικά ──────────────────────────────────────────────────
+      { id: "zen_biz_start", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:146", name: "Power Business Direct", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.208, kwh_night: null, flat_monthly: null, fixed: 1, fixed_ebill: null, undiscounted: { day: 0.208, fixed: 1 }, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." }
+    ]
+  },
+  {
+    value: "elin",
+    label: "Elin",
+    url: "https://energy.elin.gr",
+    tariffs: [
+      // ── Οικιακά ────────────────────────────────────────────────────────
+      // Πηγή: https://energy.elin.gr/media/oo5iuudf/anartisi_timon_power_on-home_green.pdf
+      // Η γραμμή του Οκτωβρίου είναι κενή· τελευταίος γεμάτος μήνας ο Σεπτέμβριος
+      // 2026, τελική 0,22536 ημέρα και νύχτα, πάγιο 5€. Πριν: 0,1640, πάγιο 7,10€.
+      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
+      { id: "elin_power_green", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:152", name: "Power On! Home Green", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.34315, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.34315, fixed: 5 }, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
+      { id: "elin_blue", priceMonth: "Αυγούστου 2026", name: "Home Blue Fixed", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.148, kwh_night: null, flat_monthly: null, fixed: 9.9, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερό 12μηνο." }
+      // ── Επαγγελματικά ──────────────────────────────────────────────────
+    ]
+  },
+  {
+    value: "volton",
+    label: "Volton",
+    url: "https://volton.gr",
+    tariffs: [
+      // ── Οικιακά ────────────────────────────────────────────────────────
+      // Πηγή: https://volton.gr/gia-to-spiti/revma/volton-green-eidiko/ (Οκτώβριος
+      // 2026). Χρέωση προμήθειας: βάση 0,1550, με 33% 0,1039, με 33% και 24%
+      // συνέπεια 0,0789, πάγιο 4,90€. Οι «τελικές» 0,2986 και 0,2737 της σελίδας
+      // περιέχουν και ρυθμιζόμενες χρεώσεις: δεν μπαίνουν στο πεδίο προμήθειας.
+      // Η βάση 0,1550 δεν έχει πεδίο στον κατάλογο (δύο τιμές ανά τιμολόγιο).
+      // Πριν: 0,1861 χωρίς πάγιο (Αύγουστος).
+      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
+      { id: "volton_green", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:99", name: "Volton Green Ειδικό", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.32877, kwh_night: null, flat_monthly: null, fixed: 4.9, fixed_ebill: null, undiscounted: { day: 0.359, fixed: 4.9 }, conditions: { price: "Συνέπεια" }, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
+      { id: "volton_blue", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:112", notAvailable: true, name: "Volton Blue Flat 18M", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.14501, kwh_night: null, flat_monthly: null, fixed: 9.9, fixed_ebill: null, undiscounted: { day: 0.23, fixed: 18 }, conditions: { price: "Έκπτωση συνέπειας 36,95%", fixed: "Έκπτωση συνέπειας 45%" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
+      // ── Επαγγελματικά ──────────────────────────────────────────────────
+      { id: "volton_yellow_biz", priceStatus: "retro", priceMonth: "Αυγούστου 2026", raaey: "power-business:96", raaeyUnknown: true, name: "Volton Yellow Simple Business 21 v3", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0, kwh_night: null, flat_monthly: null, fixed: 6.9, fixed_ebill: null, priceText: "Η τιμή δεν είναι ακόμη γνωστή", contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Η ΡΑΑΕΥ δεν έχει ακόμη την τιμή του μήνα. Γράψε τον λογαριασμό σου για να μπει στη σύγκριση." },
+      { id: "volton_blue_biz", priceStatus: "verified", priceMonth: "Νοεμβρίου 2026", raaey: "power-business:94", name: "Volton Blue Flat 18M Business 21 v2", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.15902, kwh_night: null, flat_monthly: null, fixed: 9.9, fixed_ebill: null, undiscounted: { day: 0.26, fixed: 18 }, conditions: { price: "Έκπτωση συνέπειας 38,84%", fixed: "Έκπτωση συνέπειας 45%" }, contract_months: 18, no_fixed: false, vat: 6, segment: "business", desc: "Σταθερή τιμή. Σύμβαση 18 μηνών." },
+      { id: "volton_green_biz", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:87", name: "Ειδικό Business", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.32877, kwh_night: null, flat_monthly: null, fixed: 4.9, fixed_ebill: null, undiscounted: { day: 0.359, fixed: 4.9 }, conditions: { price: "Συνέπεια" }, contract_months: 0, no_fixed: false, vat: 6, segment: "business", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." }
+    ]
+  },
+  {
+    value: "enerwave",
+    label: "Enerwave",
+    url: "https://www.enerwave.gr",
+    tariffs: [
+      // ── Οικιακά ────────────────────────────────────────────────────────
+      { id: "enrw_saver", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:28", name: "Reward Saver", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.285, kwh_night: null, flat_monthly: null, fixed: 7.9, fixed_ebill: null, undiscounted: { day: 0.355, fixed: 7.9 }, conditions: { price: "Έκπτωση Συνέπειας 0,070€/kWh" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Κυμαινόμενη τιμή. Σύμβαση 12 μηνών." },
+      // ══ Η ΠΕΡΙΓΡΑΦΗ ΤΟ ΕΛΕΓΕ «ΦΘΗΝΟΤΕΡΟ» ΜΕ ΤΙΜΗ ΑΥΓΟΥΣΤΟΥ ══════════════════
+      // Τον Οκτώβριο η ΡΑΑΕΥ γράφει το «Reward Stable Max 12M» με πάγιο 13,90€
+      // και την ίδια τιμή 0,139 (https://energycost.gr/, ανάγνωση 05/10/2026,
+      // ίδια γραμμή στο lib/energy/raaeyData.json, power-residential:16· ο
+      // χάρτης τη γράφει 15). Ο χάρτης αγοράς της 12/10/2026 (σημείο 11) ζητά
+      // 12,90 → 13,90 εδώ. ΔΕΝ ΣΥΝΔΕΕΤΑΙ: με `raaey` σε αυτή τη γραμμή το
+      // addRaaeyPower παύει να προσθέτει τη 16 και το `rx_pr_16`, που υπάρχει
+      // από 05/10/2026 και μπορεί να είναι αποθηκευμένο στις ρυθμίσεις χρήστη,
+      // θα χανόταν. Νέο πάγιο χωρίς σύνδεση θα έβγαζε δύο ίδια τιμολόγια στη
+      // σειρά. Μένει με τον μήνα του, εκτός σειράς και η περιγραφή στέλνει
+      // στη γραμμή του Οκτωβρίου.
+      { id: "enrw_stable_max", priceMonth: "Αυγούστου 2026", name: "Reward Stable Max", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.139, kwh_night: null, flat_monthly: null, fixed: 12.9, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών. Τιμή μη επαληθευμένη στον έλεγχο της 12/10/2026: τον Οκτώβριο 2026 η ΡΑΑΕΥ γράφει το «Reward Stable Max 12M» με την ίδια τιμή ανά kWh και άλλο πάγιο, σε δική του γραμμή." },
+      { id: "enrw_stable", priceMonth: "Αυγούστου 2026", name: "Reward Stable", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.169, kwh_night: null, flat_monthly: null, fixed: 12.9, fixed_ebill: null, contract_months: 18, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερό 18 μηνών." },
+      { id: "enrw_stable_zero", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:17", name: "Reward Stable Zero 12M", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.189, kwh_night: null, flat_monthly: null, fixed: 0, fixed_ebill: null, undiscounted: { day: 0.26, fixed: 0 }, conditions: { price: "Έκπτωση συνέπειας 0,071€/kWh" }, contract_months: 12, no_fixed: true, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
+      { id: "enrw_smart", priceMonth: "Αυγούστου 2026", raaey: "power-residential:20", raaeyUnknown: true, name: "Smart", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.14504, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, priceText: "Η τιμή δεν είναι ακόμη γνωστή", contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Κυμαινόμενο smart πρόγραμμα." },
+      { id: "enrw_smart_zero", priceMonth: "Αυγούστου 2026", raaey: "power-residential:22", raaeyUnknown: true, name: "Smart Zero", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.15914, kwh_night: null, flat_monthly: null, fixed: 0, fixed_ebill: null, priceText: "Η τιμή δεν είναι ακόμη γνωστή", contract_months: 0, no_fixed: true, vat: 6, segment: "residential", desc: "Κυμαινόμενο χωρίς πάγιο." },
+      { id: "enrw_night", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:29", name: "Reward Night Saver", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.329, kwh_night: 0.149, flat_monthly: null, fixed: 7.9, fixed_ebill: null, undiscounted: { day: 0.399, night: 0.219, fixed: 7.9 }, conditions: { price: "Έκπτωση Συνέπειας 0,070€/kWh" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Κυμαινόμενη τιμή. Σύμβαση 12 μηνών." },
+      // Πηγή: https://www.enerwave.gr/el/gia-to-spiti/revma/eidiko-timologio-oikiako_133075/
+      // (Οκτώβριος 2026, χωρίς ΦΠΑ). 0,179 οι πρώτες 100 kWh, 0,339 από την 101η,
+      // πάγιο 5€. Υποσημείωση της σελίδας: έκπτωση βάσης 0,16697 στις πρώτες 100
+      // και 0,00697 στις υπόλοιπες, ήδη μέσα στις δύο τιμές. Πριν: 0,159 / 0,2155.
+      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
+      { id: "enrw_special", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:2", name: "Ειδικό Οικιακό", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.259, kwh_night: null, kwh_tier2: 0.399, tier2_threshold: 100, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.259, tier2: 0.399, fixed: 5 }, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
+      // ── Επαγγελματικά ──────────────────────────────────────────────────
+      { id: "enrw_saver_biz", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:30", name: "Reward Saver for Business", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.319, kwh_night: null, flat_monthly: null, fixed: 0, fixed_ebill: null, undiscounted: { day: 0.389, fixed: 0 }, conditions: { price: "Έκπτωση Συνέπειας 0,070€/kWh" }, contract_months: 12, no_fixed: true, vat: 6, segment: "business", desc: "Κυμαινόμενη τιμή. Σύμβαση 12 μηνών." },
+      { id: "enrw_stable_biz", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:20", name: "Reward Stable 2.0 for Business Γ21", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.149, kwh_night: null, flat_monthly: null, fixed: 14.9, fixed_ebill: null, undiscounted: { day: 0.26, fixed: 14.9 }, conditions: { price: "Έκπτωση συνέπειας 0,111€/kWh" }, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
+      { id: "enrw_special_biz", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:2", name: "Ειδικό Γ21", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.259, kwh_night: null, kwh_tier2: 0.399, tier2_threshold: 100, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.259, tier2: 0.399, fixed: 5 }, contract_months: 0, no_fixed: false, vat: 6, segment: "business", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
+      // ── My Wave Daily Business, ΟΛΑ τα 5 μεγέθη ─────────────────────────
+      // FIX: πριν υπήρχε μόνο 1 μη-ρεαλιστικό πακέτο (65€, καμία αντιστοιχία).
+      // Επιβεβαιωμένο πλήρες σύστημα 5 μεγεθών με ημερήσια χρέωση, ετήσιο όριο kWh
+      // και ακριβή τιμή υπέρβασης ανά μέγεθος. Μηνιαίο = ημερήσια τιμή × 30.
+      { id: "enrw_wave_1", priceMonth: "Αυγούστου 2026", name: "My Wave Daily 1€/ημέρα, έως 1.920 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 30, flat_annual_kwh: 1920, flat_overage_rate: 0.239, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Συνδρομητικό 1€ την ημέρα, περίπου 30€ τον μήνα. Υπέρβαση 0,239€ ανά kWh." },
+      { id: "enrw_wave_15", priceMonth: "Αυγούστου 2026", name: "My Wave Daily 1,5€/ημέρα, έως 3.000 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 45, flat_annual_kwh: 3e3, flat_overage_rate: 0.229, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Συνδρομητικό 1,5€ την ημέρα, περίπου 45€ τον μήνα. Υπέρβαση 0,229€ ανά kWh." },
+      { id: "enrw_wave_2", priceMonth: "Αυγούστου 2026", name: "My Wave Daily 2€/ημέρα, έως 4.200 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 60, flat_annual_kwh: 4200, flat_overage_rate: 0.219, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Συνδρομητικό 2€ την ημέρα, περίπου 60€ τον μήνα. Υπέρβαση 0,219€ ανά kWh." },
+      { id: "enrw_wave_25", priceMonth: "Αυγούστου 2026", name: "My Wave Daily 2,5€/ημέρα, έως 5.400 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 75, flat_annual_kwh: 5400, flat_overage_rate: 0.209, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Συνδρομητικό 2,5€ την ημέρα, περίπου 75€ τον μήνα. Υπέρβαση 0,209€ ανά kWh." },
+      { id: "enrw_wave_3", priceMonth: "Αυγούστου 2026", name: "My Wave Daily 3€/ημέρα, έως 6.600 kWh/έτος", badge: "FLAT", type: "fixed_monthly", kwh_day: 0, kwh_night: null, flat_monthly: 90, flat_annual_kwh: 6600, flat_overage_rate: 0.199, fixed: 0, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Συνδρομητικό 3€ την ημέρα, περίπου 90€ τον μήνα. Υπέρβαση 0,199€ ανά kWh." }
+    ]
+  },
+  {
+    value: "wattvolt",
+    label: "Watt+Volt (πλέον Protergia)",
+    url: "https://www.protergia.gr",
+    tariffs: [
+      // ── Οικιακά ────────────────────────────────────────────────────────
+      { id: "wv_home_standard", priceMonth: "Αυγούστου 2026", priceStatus: "retro", name: "Home Standard", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.148, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Κυμαινόμενο βασικό, συν ΜΔΚΑ. Χωρίς δέσμευση. Επιβεβαίωσε τρέχουσα τιμή στο watt-volt.gr." },
+      { id: "wv_home_blue", priceMonth: "Αυγούστου 2026", name: "Home Blue Σταθερό 12M", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.145, kwh_night: null, flat_monthly: null, fixed: 9.9, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερό 12μηνο. Τελευταία γνωστή ένδειξη, επιβεβαίωσε τρέχουσα τιμή/όρους." },
+      { id: "wv_home_special", priceMonth: "Αυγούστου 2026", name: "Home Ειδικό (Γ1)", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.165, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό Γ1. Ανακοινώνεται κάθε 1η του μήνα." }
+      // ── Επαγγελματικά ──────────────────────────────────────────────────
+    ]
+  },
+  {
+    value: "eunice",
+    label: "Eunice Power",
+    url: "https://eunice-power.gr",
+    tariffs: [
+      // ── Οικιακά (100% καθαρή ενέργεια από ΑΠΕ) ─────────────────────────
+      { id: "eun_home_core", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:33", name: "Home Core", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.098, kwh_night: null, flat_monthly: null, fixed: 7, fixed_ebill: null, undiscounted: { day: 0.199, fixed: 7 }, conditions: { price: "Έκπτωση Συνέπειας" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
+      { id: "eun_home_special", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:30", name: "Ειδικό Τιμολόγιο Home", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.31425, kwh_night: 0.31425, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.34925, night: 0.34925, fixed: 5 }, conditions: { price: "314.25" }, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
+      // ── Επαγγελματικά ──────────────────────────────────────────────────
+      { id: "eun_biz_secure", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:39", name: "Small Business Secure", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.165, kwh_night: null, flat_monthly: null, fixed: 4, fixed_ebill: null, undiscounted: { day: 0.19, fixed: 4 }, conditions: { price: "Έκπτωση Συνέπειας" }, contract_months: 12, no_fixed: false, vat: 6, segment: "business", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." }
+    ]
+  },
+  {
+    value: "fysiko_aerio",
+    label: "Φυσικό αέριο Ελλάδος",
+    url: "https://www.fysikoaerioellados.gr",
+    tariffs: [
+      // ══ ΤΟ «OIKIA GREEN» ΔΕΝ ΥΠΑΡΧΕΙ ΣΤΟΝ ΠΙΝΑΚΑ ΤΟΥ ΟΚΤΩΒΡΙΟΥ ══════════════
+      // Ο πίνακας της ΡΑΑΕΥ (lib/energy/raaeyData.json, ανάγνωση 05/10/2026) δεν
+      // έχει τιμολόγιο με αυτό το όνομα· το πράσινο της ΦΑΕ εκεί λέγεται
+      // «Ειδικό» (power-residential:236) και μπαίνει ήδη από το addRaaeyPower
+      // ως `rx_pr_236`. Η σελίδα ρεύματος του παρόχου γύρισε 404 στον έλεγχο
+      // (χάρτης αγοράς 12/10/2026, πίνακας ρεύματος, γραμμή «Φυσικό Αέριο
+      // Ελλάδος (ρεύμα)»)· σελίδα ειδικά για το «Oikia Green» δεν ελέγχθηκε.
+      // Το `id` μένει για όποιον το έχει αποθηκευμένο·
+      // η τιμή μένει του Αυγούστου, εκτός σειράς και η περιγραφή το λέει.
+      // ΔΕΝ ΣΥΝΔΕΕΤΑΙ με τη 236: δεν είναι βέβαιο ότι είναι το ίδιο προϊόν και
+      // η σύνδεση θα έσβηνε το `rx_pr_236`. ΟΥΤΕ `notAvailable`: εκείνο σημαίνει
+      // ότι η ΡΑΑΕΥ γράφει «μη εμπορικά διαθέσιμο», ενώ εδώ απλώς δεν το γράφει.
+      { id: "fa_oikia", priceMonth: "Αυγούστου 2026", name: "Oikia Green", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.14265, kwh_night: null, fixed: 5, contract_months: 0, vat: 6, segment: "residential", desc: "Κυμαινόμενο. Ανακοινώνεται κάθε 1η μήνα. Δεν υπάρχει στον πίνακα τιμολογίων της ΡΑΑΕΥ του Οκτωβρίου 2026 και η σελίδα ρεύματος του παρόχου δεν βρέθηκε: τιμή μη επαληθευμένη στον έλεγχο της 12/10/2026. Το ειδικό τιμολόγιο του παρόχου στον πίνακα του Οκτωβρίου λέγεται «Ειδικό»." }
+    ]
+  },
+  // Δύο πάροχοι που υπάρχουν μόνο στον πίνακα της ΡΑΑΕΥ (Οκτώβριος 2026). Τα
+  // τιμολόγιά τους μπαίνουν από το addRaaeyPower· η ΡΑΑΕΥ δεν δίνει τη σελίδα
+  // τους και δεν τη μαντεύουμε, οπότε ο σύνδεσμος οδηγεί στον ίδιο τον πίνακα.
+  {
+    value: "ote_estate",
+    label: "OTE ESTATE",
+    url: "https://energycost.gr/",
+    tariffs: []
+  },
+  {
+    value: "solar_energy",
+    label: "SOLAR ENERGY",
+    url: "https://energycost.gr/",
+    tariffs: []
+  }
+];
+addRaaeyPower(PROVIDERS);
+
+// lib/energy/freshness.ts
+var STALE_AFTER_DAYS = 45;
+var DAY_MS2 = 864e5;
+function parseDay(iso3) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test((iso3 || "").trim())) return null;
+  const d = /* @__PURE__ */ new Date(`${iso3.trim()}T00:00:00`);
+  return isNaN(d.getTime()) ? null : d;
+}
+function freshness(verifiedAt, today, maxAgeDays = STALE_AFTER_DAYS) {
+  const v = parseDay(verifiedAt);
+  if (!v) {
+    return {
+      ageDays: Infinity,
+      stale: true,
+      canRank: false,
+      note: "Οι τιμές δεν φέρουν ημερομηνία επαλήθευσης, οπότε δεν προτείνεται καλύτερη επιλογή."
+    };
+  }
+  const tU = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const vU = Date.UTC(v.getFullYear(), v.getMonth(), v.getDate());
+  const ageDays = Math.round((tU - vU) / DAY_MS2);
+  const stale = ageDays > maxAgeDays;
+  return {
+    ageDays,
+    stale,
+    canRank: !stale,
+    note: stale ? `Οι τιμές επαληθεύτηκαν πριν από ${ageDays} ημέρες. Δεν προτείνουμε καλύτερη επιλογή σε παλιά στοιχεία, γιατί η επιλογή δεσμεύει.` : ""
+  };
+}
+function canRecommend(f, usageReliable) {
+  return f.canRank && usageReliable;
+}
+
+// lib/tools/revma.ts
+var POWER_COLOURS = [
+  { value: "ola", label: "Όλα τα τιμολόγια", badge: null },
+  { value: "mple", label: "Σταθερά (μπλε)", badge: "ΜΠΛΕ" },
+  { value: "prasino", label: "Ειδικά (πράσινα)", badge: "ΠΡΑΣΙΝΟ" },
+  { value: "kitrino", label: "Κυμαινόμενα (κίτρινα)", badge: "ΚΙΤΡΙΝΟ" },
+  { value: "paketo", label: "Σταθερό ποσό τον μήνα", badge: "FLAT" }
+];
+var UNRANKED_WHY = {
+  "retro": "Η τελική τιμή ανακοινώνεται μετά τον μήνα, οπότε δεν υπολογίζεται εκ των προτέρων",
+  "unknown": `Η ΡΑΑΕΥ δεν έχει ακόμη τιμή ${CATALOGUE_MONTH_GEN} ή τη γράφει σε κλίμακες που δεν υπολογίζονται εδώ`,
+  // Ο νικητής βγαίνει μόνο από τιμές του ίδιου μήνα: μια τιμή Αυγούστου δίπλα
+  // σε τιμές Οκτωβρίου δεν είναι σύγκριση.
+  "other-month": `Η τιμή δεν είναι ${CATALOGUE_MONTH_GEN}, οπότε φαίνεται χωρίς θέση στη σειρά`,
+  "conditional": "Προϋποθέτει συμμετοχή σε φωτοβολταϊκό, οπότε δεν μπαίνει στη σειρά",
+  "no-allowance": "Το όριο κιλοβατωρών του πακέτου δεν δημοσιεύεται σε αριθμό",
+  "over-allowance": "Η κατανάλωσή σου ξεπερνά το όριο του πακέτου και η χρέωση υπέρβασης δεν είναι καταγεγραμμένη"
+};
+function rankUntil(verifiedAt = TARIFFS_VERIFIED, maxAgeDays = TARIFFS_MAX_AGE_DAYS) {
+  const [y, m, d] = verifiedAt.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + maxAgeDays)).toISOString().slice(0, 10);
+}
+function staleCatalogueNote(verifiedAt = TARIFFS_VERIFIED, maxAgeDays = TARIFFS_MAX_AGE_DAYS) {
+  return {
+    lead: `Οι τιμές μπορεί να έχουν αλλάξει: ελέγχθηκαν στις ${asOfDate(verifiedAt)} και αναμένεται ο νέος κατάλογος της ΡΑΑΕΥ.`,
+    body: `Η σειρά ίσχυε έως τις ${asOfDate(rankUntil(verifiedAt, maxAgeDays))}. Οι πάροχοι ανακοινώνουν νέες τιμές κάθε μήνα, γι’ αυτό ο πίνακας μένει ενδεικτικός: σε αλφαβητική σειρά, χωρίς κατάταξη και χωρίς φθηνότερο.`
+  };
+}
+function whyUnranked(t, kwhMonthly, priced) {
+  if (!priced) return t.priceStatus === "retro" ? "retro" : "unknown";
+  if (t.type === "vnm") return "conditional";
+  if (t.type === "fixed_monthly") {
+    if (FLAT_WITHOUT_ALLOWANCE.has(t.id)) return "no-allowance";
+    if (!t.flat_overage_rate && exceedsFlatAllowance(t, kwhMonthly)) return "over-allowance";
+  }
+  if (t.current === false) return "other-month";
+  return null;
+}
+var residential = () => COMPARABLE_TARIFFS().filter((t) => t.segment === "residential");
+function comparePower(input, today) {
+  const raw = Number.isFinite(input.kwh) ? Math.max(0, input.kwh) : 0;
+  const kwhMonthly = input.period === "year" ? raw / 12 : raw;
+  const nightPct = Math.min(100, Math.max(0, Number.isFinite(input.nightPct) ? input.nightPct : 0));
+  const usage = { kwhMonthly, nightPct, ebill: input.ebill };
+  const fresh = freshness(TARIFFS_VERIFIED, today, TARIFFS_MAX_AGE_DAYS);
+  const recommend = canRecommend(fresh, estimateUsage(void 0, void 0, kwhMonthly).reliable);
+  const badge = POWER_COLOURS.find((c) => c.value === input.colour)?.badge ?? null;
+  const pool = residential().filter((t) => badge === null ? true : t.badge === badge);
+  const all = compareTariffs(pool, usage, null, 0).map((r) => {
+    const unranked = whyUnranked(r.tariff, kwhMonthly, r.priced);
+    const known = unranked !== "retro" && unranked !== "unknown" && unranked !== "no-allowance" && unranked !== "over-allowance";
+    return {
+      t: r.tariff,
+      monthly: known ? r.cost.total : null,
+      annual: known ? cents(r.cost.total * 12) : null,
+      rank: null,
+      unranked
+    };
+  });
+  const byName = (a, b) => a.t.providerLabel.localeCompare(b.t.providerLabel, "el") || a.t.name.localeCompare(b.t.name, "el");
+  if (!recommend) {
+    return { kwhMonthly, fresh, recommend, rankUntil: rankUntil(), rows: [...all].sort(byName), cheapest: null };
+  }
+  const inLine = all.filter((r) => r.unranked === null);
+  inLine.forEach((r, i) => {
+    r.rank = i + 1;
+  });
+  const aside = all.filter((r) => r.unranked !== null).sort(byName);
+  return {
+    kwhMonthly,
+    fresh,
+    recommend,
+    rankUntil: rankUntil(),
+    rows: [...inLine, ...aside],
+    cheapest: inLine[0] ?? null
+  };
+}
+function powerInput(v) {
+  const amount3 = (s) => Math.max(0, parseAmount(s) ?? 0);
+  return {
+    kwh: amount3(v.kwh),
+    period: v.periodos === "xronos" ? "year" : "month",
+    nightPct: amount3(v.nychta),
+    ebill: v.ebill !== "oxi",
+    colour: POWER_COLOURS.some((c) => c.value === v.xroma) ? v.xroma : "ola"
+  };
+}
+
+// lib/tools/apodosi.ts
+var pos2 = (n) => isFinite(n) && n > 0 ? n : 0;
+function marginalTaxOn(taxable, otherTaxable, year) {
+  const brackets = rentalBracketsForYear(year);
+  return rentalIncomeTax(otherTaxable + pos2(taxable), brackets) - rentalIncomeTax(pos2(otherTaxable), brackets);
+}
+function propertyYield(input) {
+  const months = Math.min(12, Math.max(0, Math.round(input.monthsRented)));
+  const gross = pos2(input.monthlyRent) * months;
+  const value = pos2(input.value);
+  const enfia = pos2(input.enfia);
+  const expenses = pos2(input.expenses);
+  const other = pos2(input.otherRentalIncome);
+  const brackets = rentalBracketsForYear(input.year);
+  const rate = presumptiveDeductionRateForYear(input.year, input.viaBank);
+  const taxable = gross * (1 - rate);
+  const otherTaxable = other * (1 - rate);
+  const tax = marginalTaxOn(taxable, otherTaxable, input.year);
+  const net = gross - tax - enfia - expenses;
+  const grossYield = value > 0 ? gross / value : null;
+  const netYield = value > 0 ? net / value : null;
+  return {
+    gross,
+    deduction: gross - taxable,
+    taxable,
+    tax,
+    enfia,
+    expenses,
+    net,
+    netMonthly: months > 0 ? net / months : 0,
+    grossYield,
+    netYield,
+    yieldGap: grossYield !== null && netYield !== null ? grossYield - netYield : null,
+    marginal: marginalRate(otherTaxable + taxable, brackets),
+    // ΧΩΡΙΣ ΚΑΘΑΡΑ ΔΕΝ ΥΠΑΡΧΕΙ ΑΠΟΣΒΕΣΗ ΚΑΙ ΔΕΝ ΓΡΑΦΕΤΑΙ ΑΡΙΘΜΟΣ. Η διαίρεση
+    // με μηδέν δίνει Infinity και με αρνητικό δίνει αρνητικά χρόνια: και τα δύο
+    // θα τυπώνονταν ως νούμερο και θα διαβάζονταν ως απάντηση.
+    paybackYears: value > 0 && net > 0 ? value / net : null
+  };
+}
+function yieldInput(v, year) {
+  const amount3 = (s) => Math.max(0, parseAmount(s) ?? 0);
+  return {
+    value: amount3(v.axia),
+    monthlyRent: amount3(v.enoikio),
+    monthsRented: amount3(v.mines),
+    enfia: amount3(v.enfia),
+    expenses: amount3(v.dapanes),
+    otherRentalIncome: amount3(v.alla),
+    year,
+    viaBank: true
+  };
+}
+
+// app/ypologismos-ekptosis-anakainisis/spec.ts
+var SPEC2 = {
+  ypiresies: "9000",
+  ylika: "5000",
+  foros1: "",
+  foros2: "",
+  foros3: "",
+  foros4: "",
+  foros5: ""
+};
+var PATH = "/ypologismos-ekptosis-anakainisis";
+var TAX_KEYS = ["foros1", "foros2", "foros3", "foros4", "foros5"];
+
+// lib/tools/reno.ts
+var amount2 = (s) => Math.max(0, parseAmount(s) ?? 0);
+var typed = (s) => String(s ?? "").trim() === "" ? null : Math.max(0, parseAmount(s) ?? 0);
+function renoFromFields(v) {
+  const services = amount2(v.ypiresies);
+  const materials = amount2(v.ylika);
+  const taxes = TAX_KEYS.map((k) => typed(v[k]));
+  const anyTax = taxes.some((t) => t !== null);
+  const r = renovationCredit({ services, materials, yearTaxes: anyTax ? taxes.map((t) => t ?? 0) : void 0 });
+  return { services, materials, taxes, anyTax, r };
+}
+
+// app/ypologismos-stegastikou-daneiou/spec.ts
+var SPEC3 = {
+  poso: "150000",
+  eti: "25",
+  typos: "",
+  epitokio: "",
+  euribor: "",
+  perithorio: "",
+  eisodima: "2000",
+  doseis: "0",
+  proti: "nai"
+};
+
+// app/sygkrisi-timologion-revmatos/spec.ts
+var SPEC4 = { kwh: "300", periodos: "mina", nychta: "0", ebill: "nai", xroma: "ola" };
+
+// app/kathari-apodosi/spec.ts
+var SPEC5 = {
+  axia: "200000",
+  enoikio: "700",
+  mines: "12",
+  enfia: "0",
+  dapanes: "0",
+  alla: "0"
+};
 
 // lib/tools/rentTax.ts
 var RENT_FIRST_YEAR = FIRST_YEAR_NEW_BRACKETS - 1;
@@ -18458,13 +21511,13 @@ function rentTaxFigures(monthly, months, year, viaBank) {
 // lib/tools/shortVsLong.ts
 var NIGHTS_PER_YEAR = 365;
 var cents4 = (n) => roundHalfUp(Number.isFinite(n) ? n : 0, 2);
-var pos = (n) => Math.max(0, Number.isFinite(n) ? n : 0);
+var pos3 = (n) => Math.max(0, Number.isFinite(n) ? n : 0);
 var DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 var HIGH = [3, 4, 5, 6, 7, 8, 9];
 var LOW = [0, 1, 2, 10, 11];
 var HIGH_SEASON_NIGHTS = HIGH.reduce((s, m) => s + DAYS_IN_MONTH[m], 0);
 function spreadNights(nights, season = "even") {
-  const n = pos(nights);
+  const n = pos3(nights);
   if (season === "even") return new Array(12).fill(n / 12);
   const out = new Array(12).fill(0);
   const inHigh = Math.min(n, HIGH_SEASON_NIGHTS);
@@ -18474,21 +21527,21 @@ function spreadNights(nights, season = "even") {
   return out;
 }
 function longTermSide(monthlyRent) {
-  const gross = cents4(pos(monthlyRent) * 12);
+  const gross = cents4(pos3(monthlyRent) * 12);
   const taxable = gross * (1 - PRESUMPTIVE_DEDUCTION_RATE);
   const tax = cents4(rentalIncomeTax(taxable));
   return { gross, deduction: cents4(gross - taxable), taxable: cents4(taxable), tax, net: cents4(gross - tax) };
 }
 function shortTermSide(i, occupancyPct = i.occupancyPct) {
-  const nights = Math.min(100, pos(occupancyPct)) / 100 * NIGHTS_PER_YEAR;
-  const price = pos(i.nightlyPrice);
+  const nights = Math.min(100, pos3(occupancyPct)) / 100 * NIGHTS_PER_YEAR;
+  const price = pos3(i.nightlyPrice);
   const gross = cents4(nights * price);
   const levy = cents4(climateLevyForNights(spreadNights(nights, i.season), i.sqm, i.isHouse));
   const guestTotal = cents4(gross + levy);
   const taxable = gross * (1 - PRESUMPTIVE_DEDUCTION_RATE);
   const tax = cents4(rentalIncomeTax(taxable));
-  const platformFee = cents4(gross * (pos(i.platformFeePct) / 100));
-  const running = cents4(nights * pos(i.costPerNight) + 12 * pos(i.fixedPerMonth));
+  const platformFee = cents4(gross * (pos3(i.platformFeePct) / 100));
+  const running = cents4(nights * pos3(i.costPerNight) + 12 * pos3(i.fixedPerMonth));
   const municipalTax = municipalAccommodationTax(gross, { individual: true, propertyCount: 1 });
   return {
     nights: Math.round(nights),
@@ -18528,25 +21581,25 @@ function compareShortVsLong(i) {
   };
 }
 function shortVsLongInput(v) {
-  const amount2 = (s) => Math.max(0, parseAmount(s) ?? 0);
+  const amount3 = (s) => Math.max(0, parseAmount(s) ?? 0);
   return {
-    monthlyRent: amount2(v.enoikio),
-    nightlyPrice: amount2(v.timi),
-    occupancyPct: Math.min(100, amount2(v.plirotita)),
-    sqm: amount2(v.tm),
+    monthlyRent: amount3(v.enoikio),
+    nightlyPrice: amount3(v.timi),
+    occupancyPct: Math.min(100, amount3(v.plirotita)),
+    sqm: amount3(v.tm),
     isHouse: v.typos === "house",
-    platformFeePct: Math.min(100, amount2(v.promitheia)),
-    costPerNight: amount2(v.kostos),
-    fixedPerMonth: amount2(v.pagia),
+    platformFeePct: Math.min(100, amount3(v.promitheia)),
+    costPerNight: amount3(v.kostos),
+    fixedPerMonth: amount3(v.pagia),
     season: v.sezon === "high" ? "high" : "even"
   };
 }
 
 // app/ypologismos-forou-enoikion/spec.ts
-var SPEC2 = { enoikio: "600", mines: "12", trapeza: "1", etos: "" };
+var SPEC6 = { enoikio: "600", mines: "12", trapeza: "1", etos: "" };
 
 // app/vraxyxronia-i-makroxronia/spec.ts
-var SPEC3 = {
+var SPEC7 = {
   enoikio: "700",
   timi: "80",
   plirotita: "60",
@@ -19270,17 +22323,6 @@ function deadlinesOfMonth(key) {
 }
 var monthPath = (key) => `${PROTHESMIES_PATH}/${key}`;
 
-// lib/accounting/renovation39b.ts
-var RENO_39B_CAP = 16e3;
-var RENO_39B_YEARS = 5;
-var RENO_39B_PER_YEAR = RENO_39B_CAP / RENO_39B_YEARS;
-var RENO_39B_MATERIALS_SHARE = 1 / 3;
-var RENO_39B_TO = "31/12/2027";
-var RENO_39B_KYA = "ΚΥΑ Α.1153/2025 (ΦΕΚ Β΄ 5933/05.11.2025)";
-var RENO_39B_EXTENSION = "άρθρο 18 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026)";
-var RENO_39B_KYA_TO = "31/12/2026";
-var RENO_39B_KYA_NOTE = `Την παράταση έως ${RENO_39B_TO} τη δίνει το ${RENO_39B_EXTENSION}. Η εφαρμοστική ${RENO_39B_KYA} γράφει ακόμη ${RENO_39B_KYA_TO}, ώσπου να τροποποιηθεί.`;
-
 // lib/documents/rentCap.ts
 var COMMERCIAL_RENT_CAP_2026 = { pct: 3, from: "2026-01-01", to: "2026-12-31" };
 
@@ -19646,8 +22688,8 @@ function rentTaxEstimate(a, today) {
   const v = rentValues(a, today);
   const year = incomeYearFor(v.etos, today, RENT_FIRST_YEAR);
   const viaBank = v.trapeza !== "0";
-  const amount2 = (s) => Math.max(0, parseAmount(s) ?? 0);
-  const r = rentTaxFigures(amount2(v.enoikio), amount2(v.mines), year, viaBank);
+  const amount3 = (s) => Math.max(0, parseAmount(s) ?? 0);
+  const r = rentTaxFigures(amount3(v.enoikio), amount3(v.mines), year, viaBank);
   return {
     income_year: year,
     gross_rent_eur: eur(r.gross),
@@ -19661,7 +22703,7 @@ function rentTaxEstimate(a, today) {
     ...bankReceiptMatters(year) ? { via_bank: viaBank, extra_tax_if_cash_eur: eur(r.cashCost) } : {},
     legal_basis: RENT_LEGAL_BASIS,
     ...provenance("rent"),
-    url: permalink(RENT_PATH, SPEC2, v),
+    url: permalink(RENT_PATH, SPEC6, v),
     disclaimer: ASSISTANT_DISCLAIMER
   };
 }
@@ -19669,15 +22711,15 @@ var SHORT_PATH = "/vraxyxronia-i-makroxronia";
 function shortValues(a) {
   const or = (n, d) => n === void 0 ? d : field(n);
   return {
-    enoikio: or(a.monthly_rent, SPEC3.enoikio),
+    enoikio: or(a.monthly_rent, SPEC7.enoikio),
     timi: field(a.nightly_price),
     plirotita: field(a.occupancy_pct),
     tm: field(a.sqm),
     typos: a.property_type === "house" ? "house" : "flat",
-    promitheia: or(a.platform_fee_pct, SPEC3.promitheia),
-    kostos: or(a.cleaning_per_night, SPEC3.kostos),
-    pagia: or(a.fixed_per_month, SPEC3.pagia),
-    sezon: a.season ?? SPEC3.sezon
+    promitheia: or(a.platform_fee_pct, SPEC7.promitheia),
+    kostos: or(a.cleaning_per_night, SPEC7.kostos),
+    pagia: or(a.fixed_per_month, SPEC7.pagia),
+    sezon: a.season ?? SPEC7.sezon
   };
 }
 var SHORT_FILINGS_NEXT = 2;
@@ -19724,7 +22766,201 @@ function shortTermEstimate(a, today) {
     next_filings: filings.map((o) => ({ date: o.date, title: o.title, official_url: o.official_url })),
     legal_basis: SHORT_LEGAL_BASIS,
     ...provenance("short"),
-    url: permalink(SHORT_PATH, SPEC3, v),
+    url: permalink(SHORT_PATH, SPEC7, v),
+    disclaimer: ASSISTANT_DISCLAIMER
+  };
+}
+var SPITI_MOU_3_GUIDE = "/odigos/spiti-mou-3-ti-allazei";
+function spitiMou3Status(today) {
+  const v = regulated("spiti-mou-3");
+  const r = SPITI_MOU_3_REPORTED;
+  return {
+    program: SPITI_MOU_3.name,
+    status: spitiMou3Line(),
+    announced: {
+      max_loan_eur: r.maxAmount,
+      max_property_value_eur: r.maxPropertyValue,
+      income_limit_couple_eur: r.incomeMarriedBase,
+      income_per_child_eur: r.incomePerChild,
+      announced_on: r.asOf,
+      last_checked_for_official_terms: r.reviewedAt,
+      lines: spitiMou3ReportedLines(),
+      caveat: spitiMou3ReportedCaveat(),
+      source_url: r.source.url
+    },
+    banks_taking_interest: spitiMou3InterestLine(),
+    banks: SPITI_MOU_3_INTEREST.banks.map((b) => ({ name: b.nameEn, url: b.url })),
+    ...spitiMouClosedSentence(today) ? { spiti_mou_2: spitiMouClosedSentence(today) } : {},
+    source: { name: "Ελληνική Αναπτυξιακή Τράπεζα", url: v.source },
+    as_of: v.checkedAt,
+    valid_to: v.validTo,
+    url: assistantLink(SPITI_MOU_3_GUIDE),
+    disclaimer: ASSISTANT_DISCLAIMER
+  };
+}
+var POWER_PATH = "/sygkrisi-timologion-revmatos";
+var POWER_KIND = { all: "ola", blue: "mple", green: "prasino", yellow: "kitrino", fixed_monthly: "paketo" };
+var POWER_KINDS = Object.keys(POWER_KIND);
+var POWER_TOP = 5;
+function powerValues(a) {
+  return {
+    kwh: field(a.kwh),
+    periodos: a.period === "year" ? "xronos" : "mina",
+    nychta: a.night_pct === void 0 ? SPEC4.nychta : field(a.night_pct),
+    ebill: a.e_bill === false ? "oxi" : "nai",
+    xroma: POWER_KIND[a.kind ?? "all"]
+  };
+}
+var powerRow = (x) => ({
+  rank: x.rank,
+  provider: x.t.providerLabel,
+  tariff: x.t.name,
+  kind: x.t.badge,
+  monthly_eur: x.monthly,
+  annual_eur: x.annual,
+  contract_months: x.t.contract_months ?? null
+});
+function electricityTariffCompare(a, today) {
+  const v = powerValues(a);
+  const r = comparePower(powerInput(v), /* @__PURE__ */ new Date(`${today}T12:00:00`));
+  const stale = staleCatalogueNote();
+  return {
+    kwh_monthly: roundHalfUp(r.kwhMonthly, 2),
+    ranked: r.recommend,
+    ...r.recommend ? { ranking_valid_until: r.rankUntil } : { note: `${stale.lead} ${stale.body}` },
+    cheapest: r.cheapest ? powerRow(r.cheapest) : null,
+    tariffs: r.rows.slice(0, POWER_TOP).map(powerRow),
+    tariffs_compared: r.rows.length,
+    prices_month: TARIFFS_LABEL,
+    legal_basis: POWER_SOURCES,
+    source: { name: PRICE_FACTS.electricity.source, url: PRICE_FACTS.electricity.url },
+    as_of: TARIFFS_VERIFIED,
+    url: permalink(POWER_PATH, SPEC4, v),
+    disclaimer: ASSISTANT_DISCLAIMER
+  };
+}
+var LOAN_PATH = "/ypologismos-stegastikou-daneiou";
+function mortgageValues(a) {
+  const rate = (n) => n === void 0 ? "" : rateField(n);
+  return {
+    poso: field(a.loan_amount),
+    eti: field(a.years),
+    typos: a.rate_type === "floating" ? "kymainomeno" : "stathero",
+    epitokio: a.rate_type === "fixed" ? rate(a.rate_pct) : "",
+    euribor: a.rate_type === "floating" ? rate(a.euribor_pct) : "",
+    perithorio: a.rate_type === "floating" ? rate(a.spread_pct) : "",
+    eisodima: a.monthly_income === void 0 ? SPEC3.eisodima : field(a.monthly_income),
+    doseis: a.existing_monthly_debt === void 0 ? SPEC3.doseis : field(a.existing_monthly_debt),
+    proti: a.first_home === false ? "oxi" : "nai"
+  };
+}
+function mortgageEstimate(a) {
+  const v = mortgageValues(a);
+  const i = mortgageInputs(v);
+  if (i.rate === null) {
+    return failure2(a.rate_type === "fixed" ? "Χρειάζεται το επιτόκιο της προσφοράς. Needs rate_pct for a fixed rate." : "Χρειάζονται Euribor και περιθώριο. Needs euribor_pct and spread_pct for a floating rate.");
+  }
+  const plan = mortgagePlan(i.loan, i.rate, i.years);
+  const cap = a.monthly_income === void 0 ? null : borrowingCapacity({
+    incomeMonthly: i.income,
+    firstTimeBuyer: i.firstTime,
+    existingMonthlyDebt: i.debts,
+    desiredAmount: i.loan,
+    ratePct: i.rate,
+    years: i.years
+  });
+  const burden = plan.monthly + i.debts;
+  return {
+    loan_eur: eur(i.loan),
+    years: i.years,
+    rate_pct: roundHalfUp(i.rate, 3),
+    rate_type: i.kind,
+    monthly_payment_eur: eur(plan.monthly),
+    total_interest_eur: eur(plan.totalInterest),
+    total_paid_eur: eur(plan.totalPaid),
+    first_year: { interest_eur: eur(plan.firstYear.interest), principal_eur: eur(plan.firstYear.principal) },
+    ...i.kind === "floating" ? { if_rate_up_1pt_monthly_eur: eur(mortgagePlan(i.loan, i.rate + RATE_SHOCK, i.years).monthly) } : {},
+    ...cap ? {
+      affordability: {
+        max_monthly_eur: eur(cap.maxMonthly),
+        max_loan_eur: eur(cap.maxLoan),
+        limit_pct_of_income: pct(cap.limitPct),
+        payments_share_of_income_pct: i.income > 0 ? roundHalfUp(burden / i.income * 100, 2) : null,
+        fits_limit: burden - cap.maxMonthly <= 0
+      }
+    } : {},
+    rate_source: "Το επιτόκιο το έδωσε ο χρήστης. The rate was supplied by the user.",
+    legal_basis: LOAN_LEGAL_BASIS,
+    source: { name: "Τράπεζα της Ελλάδος (όριο δόσης προς εισόδημα)", url: void 0 },
+    // Όπως η σελίδα (`checked={null}`): το επιτόκιο δεν είναι δικός μας αριθμός.
+    as_of: null,
+    url: permalink(LOAN_PATH, SPEC3, v),
+    disclaimer: ASSISTANT_DISCLAIMER
+  };
+}
+function renoValues(a) {
+  const taxes = a.yearly_income_tax_eur ?? [];
+  const out = { ypiresies: field(a.services_eur), ylika: field(a.materials_eur) };
+  TAX_KEYS.forEach((k, n) => {
+    out[k] = taxes[n] === void 0 ? SPEC2[k] : field(taxes[n]);
+  });
+  return out;
+}
+function renovationTaxCredit(a) {
+  const v = renoValues(a);
+  const { r, anyTax } = renoFromFields(v);
+  const reg = regulated("renovation-39b");
+  return {
+    materials_counted_eur: r.materialsCounted,
+    eligible_eur: r.eligible,
+    total_reduction_eur: r.total,
+    per_year_eur: r.perYear,
+    years: RENO_39B_YEARS,
+    yearly_shares_eur: r.shares,
+    ...anyTax ? { by_year_eur: r.byYear, applied_eur: r.applied } : {},
+    cap_eur: RENO_39B_CAP,
+    spending_window: { from: RENO_39B_FROM, to: RENO_39B_TO, note: RENO_39B_KYA_NOTE },
+    legal_basis: RENO_LEGAL_BASIS,
+    source: { name: sourceName(reg.source), url: reg.source },
+    as_of: reg.checkedAt,
+    url: permalink(PATH, SPEC2, v),
+    disclaimer: ASSISTANT_DISCLAIMER
+  };
+}
+var YIELD_PATH = "/kathari-apodosi";
+function yieldValues(a) {
+  const or = (n, d) => n === void 0 ? d : field(n);
+  return {
+    axia: field(a.property_value),
+    enoikio: field(a.monthly_rent),
+    mines: or(a.months, SPEC5.mines),
+    enfia: or(a.enfia_eur, SPEC5.enfia),
+    dapanes: or(a.expenses_eur, SPEC5.dapanes),
+    alla: or(a.other_rental_income_eur, SPEC5.alla)
+  };
+}
+function rentalYieldEstimate(a, today) {
+  const v = yieldValues(a);
+  const year = Number(today.slice(0, 4));
+  const r = propertyYield(yieldInput(v, year));
+  const p = (x) => x === null ? null : pct(x);
+  return {
+    tax_year: year,
+    gross_rent_eur: eur(r.gross),
+    presumptive_deduction_eur: eur(r.deduction),
+    taxable_eur: eur(r.taxable),
+    tax_eur: eur(r.tax),
+    enfia_eur: eur(r.enfia),
+    expenses_eur: eur(r.expenses),
+    net_eur: eur(r.net),
+    net_per_month_eur: eur(r.netMonthly),
+    gross_yield_pct: p(r.grossYield),
+    net_yield_pct: p(r.netYield),
+    marginal_rate_pct: pct(r.marginal),
+    payback_years: r.paybackYears === null ? null : roundHalfUp(r.paybackYears, 1),
+    legal_basis: YIELD_LEGAL_BASIS,
+    ...provenance("yield"),
+    url: permalink(YIELD_PATH, SPEC5, v),
     disclaimer: ASSISTANT_DISCLAIMER
   };
 }
@@ -19822,13 +23058,13 @@ var FLOORS = Object.keys(ENFIA_FLOOR_COEF);
 var AGES = ENFIA_AGE_BANDS.map((b) => b.key);
 function createMcpServer(today = athensToday()) {
   const server = new McpServer(MCP_SERVER_INFO, {
-    instructions: "Greek property tax figures from PROPERWISE (properwise.gr): ENFIA, rental income tax, short-term rentals, owner deadlines and guides. Numbers come from the same code as the public calculators. Each result has a link that reproduces it on properwise.gr and a one-line disclaimer."
+    instructions: "Greek property figures from PROPERWISE (properwise.gr): ENFIA, rental income tax, short-term rentals, rental yield, mortgages, renovation tax credit, electricity tariffs, the «Σπίτι μου ΙΙΙ» programme, owner deadlines and guides. Numbers come from the same code as the public calculators. Each result has a link that reproduces it on properwise.gr and a one-line disclaimer."
   });
   const ageHint = enfiaAgeChoicesEn(Number(today.slice(0, 4))).map((a) => `${a.key} = ${a.label}`).join("; ");
   const floorHint = FLOORS.map((k) => `${k} = ${ENFIA_FLOOR_EN[k]}`).join("; ");
   server.registerTool("enfia_estimate", {
     title: "ENFIA property tax estimate",
-    description: "Estimate the annual ENFIA (Greek property tax) for one building, with the engine of the public calculator on properwise.gr. Returns the total, breakdown, instalments, legal basis, as_of date and a link that reproduces the result.",
+    description: 'Annual ENFIA (Greek property tax) for one home, from the engine of the properwise.gr calculator: total, breakdown, instalments, legal basis, as_of and a link. E.g. «Πόσο ΕΝΦΙΑ πληρώνω για 85 τ.μ. με τιμή ζώνης 1.400€;» or "What is the ENFIA on a 120 m² flat in Athens?"',
     inputSchema: object({
       sqm: number2().positive().max(1e5).describe("Main floor area in square metres."),
       zone_price: number2().positive().max(1e5).describe("Zone price (τιμή ζώνης) in EUR per square metre, from the contract, form E9 or the AADE zone map."),
@@ -19841,7 +23077,7 @@ function createMcpServer(today = athensToday()) {
   }, async (a) => result(enfiaEstimate(a, today)));
   server.registerTool("rental_tax_estimate", {
     title: "Greek rental income tax estimate",
-    description: "Estimate Greek income tax on residential rent for one income year, with the presumptive deduction, using the engine of the public calculator on properwise.gr. Returns tax, net income, rates, legal basis, as_of date and a link that reproduces the result.",
+    description: 'Greek income tax on residential rent for one income year, with the 5% presumptive deduction: tax, net, rates, legal basis, as_of and a link. E.g. «Πόσο φόρο πληρώνω για ενοίκιο 600€ τον μήνα;» or "How much tax on 900 EUR monthly rent in Greece?"',
     inputSchema: object({
       monthly_rent: number2().positive().max(1e6).describe("Monthly rent in EUR."),
       months: number2().int().min(1).max(12).optional().describe("Months rented in the year. Default 12."),
@@ -19852,7 +23088,7 @@ function createMcpServer(today = athensToday()) {
   }, async (a) => result(rentTaxEstimate(a, today)));
   server.registerTool("short_term_rental_estimate", {
     title: "Greek short-term rental (Airbnb) estimate",
-    description: "Estimate the yearly net income and tax of a Greek short-term rental (Airbnb, Booking) and compare it with a long-term lease, using the engine of the public calculator on properwise.gr. Includes the climate resilience fee, the registry (ΑΜΑ) basics and the next filings.",
+    description: 'Yearly net and tax of a Greek short-term rental (Airbnb, Booking) vs a long-term lease, with the climate resilience fee, the ΑΜΑ registry basics and the next filings. E.g. «Συμφέρει το Airbnb με 80€ τη νύχτα αντί για 700€ ενοίκιο;» or "Is Airbnb worth it for my 75 m² flat in Greece?"',
     inputSchema: object({
       nightly_price: number2().positive().max(1e5).describe("Your price per night in EUR, without the climate resilience fee."),
       occupancy_pct: number2().min(0).max(100).describe("Expected occupancy over the year, in percent."),
@@ -19870,17 +23106,74 @@ function createMcpServer(today = athensToday()) {
     cleaning_per_night: cleaning_per_night_eur,
     fixed_per_month: fixed_per_month_eur
   }, today)));
+  server.registerTool("rental_yield_estimate", {
+    title: "Greek rental yield (net, after tax)",
+    description: 'Gross and net rental yield of a Greek property after rental tax, ENFIA and expenses, with payback years. E.g. «Τι καθαρή απόδοση έχει διαμέρισμα 200.000€ με ενοίκιο 700€;» or "Net rental yield of a 150k flat rented at 650 EUR?"',
+    inputSchema: object({
+      property_value: number2().positive().max(1e8).describe("Property value or purchase price in EUR."),
+      monthly_rent: number2().min(0).max(1e6).describe("Monthly rent in EUR."),
+      months: number2().min(0).max(12).optional().describe("Months rented in the year. Default 12."),
+      enfia_eur: number2().min(0).max(1e6).optional().describe("ENFIA of this property per year in EUR. Default 0."),
+      expenses_eur: number2().min(0).max(1e7).optional().describe("Yearly running costs (maintenance, insurance, common charges) in EUR. Default 0."),
+      other_rental_income_eur: number2().min(0).max(1e8).optional().describe("Yearly gross rent from other properties, which raises the tax bracket. Default 0.")
+    }),
+    annotations: READ_ONLY
+  }, async (a) => result(rentalYieldEstimate(a, today)));
+  server.registerTool("mortgage_estimate", {
+    title: "Greek mortgage payment and borrowing capacity",
+    description: 'Monthly payment, total interest and, with income, the Bank of Greece payment-to-income limit and maximum loan. Needs the offered rate. E.g. «Πόση δόση για στεγαστικό 150.000€ σε 25 χρόνια με 3,4%;» or "How much can I borrow in Greece on 2,000 EUR a month?"',
+    inputSchema: object({
+      loan_amount: number2().positive().max(1e7).describe("Loan amount in EUR."),
+      years: number2().positive().max(50).describe("Term in years."),
+      rate_type: _enum(["fixed", "floating"]).describe("fixed rate, or floating (Euribor plus spread)."),
+      rate_pct: number2().min(0).max(30).optional().describe("Fixed annual rate in percent. Needed when rate_type is fixed."),
+      euribor_pct: number2().min(-5).max(30).optional().describe("Euribor in percent. Needed when rate_type is floating."),
+      spread_pct: number2().min(0).max(30).optional().describe("Bank spread in percent. Needed when rate_type is floating."),
+      monthly_income: number2().min(0).max(1e6).optional().describe("Net monthly household income in EUR, for the borrowing capacity."),
+      existing_monthly_debt: number2().min(0).max(1e6).optional().describe("Other loan payments per month in EUR. Default 0."),
+      first_home: boolean2().optional().describe("First home (higher payment limit). Default true.")
+    }),
+    annotations: READ_ONLY
+  }, async (a) => result(mortgageEstimate(a)));
+  server.registerTool("renovation_tax_credit", {
+    title: "Greek renovation tax credit (article 39B)",
+    description: 'Income tax reduction for home renovation spending in Greece (article 39B ΚΦΕ): eligible amount, credit per year over five years and the spending window. E.g. «Πόση έκπτωση φόρου παίρνω για ανακαίνιση 14.000€;» or "Greek tax credit for 9,000 EUR of renovation work?"',
+    inputSchema: object({
+      services_eur: number2().min(0).max(1e7).describe("Labour and services, paid electronically, in EUR."),
+      materials_eur: number2().min(0).max(1e7).describe("Materials in EUR."),
+      yearly_income_tax_eur: array(number2().min(0).max(1e7)).max(5).optional().describe("Your income tax for each of the five years, in order, to cap each year's credit. Optional.")
+    }),
+    annotations: READ_ONLY
+  }, async (a) => result(renovationTaxCredit(a)));
+  server.registerTool("electricity_tariff_compare", {
+    title: "Cheapest Greek electricity tariffs",
+    description: 'Ranks Greek residential electricity tariffs by monthly cost for a given consumption, from the RAAEY-checked price list with its date. E.g. «Ποιο είναι το φθηνότερο τιμολόγιο ρεύματος για 300 kWh;» or "Cheapest electricity plan in Greece for 4,000 kWh a year?"',
+    inputSchema: object({
+      kwh: number2().positive().max(1e6).describe("Consumption in kWh, per month or per year (see period)."),
+      period: _enum(["month", "year"]).optional().describe("Whether kwh is per month (default) or per year."),
+      night_pct: number2().min(0).max(100).optional().describe("Share used at the night rate, in percent. Default 0."),
+      e_bill: boolean2().optional().describe("Electronic bill and direct debit, which lowers some fixed charges. Default true."),
+      kind: _enum(POWER_KINDS).optional().describe("all (default), blue = fixed price, green = special, yellow = floating, fixed_monthly = flat monthly amount.")
+    }),
+    annotations: READ_ONLY
+  }, async (a) => result(electricityTariffCompare(a, today)));
+  server.registerTool("spiti_mou_3_status", {
+    title: "«Σπίτι μου ΙΙΙ» home-loan programme status",
+    description: 'Status of the Greek «Σπίτι μου ΙΙΙ» subsidised home-loan programme: what is officially announced (loan, value and income limits), what is not yet law, and the banks taking interest. E.g. «Πότε ξεκινά το Σπίτι μου 3;» or "What are the Spiti mou 3 income limits?"',
+    inputSchema: object({}),
+    annotations: READ_ONLY
+  }, async () => result(spitiMou3Status(today)));
   server.registerTool("tax_deadlines", {
     title: "Greek property tax deadlines",
-    description: "Official deadlines for Greek property owners (ENFIA instalments, E9, income tax return, short-term rental filings) with links to the official source. Without a month, returns the next deadlines from today.",
+    description: 'Official deadlines for Greek property owners (ENFIA instalments, income tax, short-term rental filings) with the official link; without a month, the next ones from today. E.g. «Πότε λήγει η επόμενη δόση ΕΝΦΙΑ;» or "What property tax deadlines are in January?"',
     inputSchema: object({
-      month: string2().regex(/^\d{4}-\d{2}$/).optional().describe("Month as YYYY-MM, from last year to next year.")
+      month: string2().max(7).regex(/^\d{4}-\d{2}$/).optional().describe("Month as YYYY-MM, from last year to next year.")
     }),
     annotations: READ_ONLY
   }, async ({ month }) => result(month && !deadlineMonthOk(month, today) ? { error: "Month must be YYYY-MM between last year and next year." } : taxDeadlines(month, today)));
   server.registerTool("find_guide", {
     title: "Find a PROPERWISE guide",
-    description: "Search the properwise.gr guides on Greek property tax, rent, ENFIA, short-term rentals and home buying. Returns up to 3 guides with a one-line summary and URL.",
+    description: 'Up to 3 properwise.gr guides on Greek property tax, rent, ENFIA, short-term rentals and home buying, each with a one-line summary and link. E.g. «Τι αλλάζει στη δήλωση μίσθωσης;» or "Guide to buying a home in Greece"',
     inputSchema: object({
       query: string2().trim().min(2).max(200).describe("What the user wants to know, in Greek or English."),
       lang: _enum(["el", "en"]).optional().describe("Language of the returned pages where an English page exists. Default el.")
