@@ -1373,7 +1373,9 @@ body {
 .inbound-row:hover { background: var(--bg-hover); }
 /* Οι σειρές κολλούν η μία στην άλλη· ό,τι άλλο ζει στη λίστα (ανοιχτό μήνυμα,
    κεφαλίδα) κρατά το κενό του. */
-:is(div, ul):has(> .inbound-row) { row-gap: 0 !important; }
+/* Λίστα σε ροή, όχι flex: χωρίς κενό δεν χρειάζεται `gap` και η κλίμακα των κενών
+   δεν παίρνει τιμή («0px 10px») μόνο γι' αυτήν. */
+:is(div, ul):has(> .inbound-row) { display: block !important; }
 .inbound-row:last-child { border-bottom: 0; }
 :is(div, ul):has(> .inbound-row) > :not(.inbound-row, style) { margin-block: 10px; }
 :is(div, ul):has(> .inbound-row) > :not(.inbound-row, style):first-child { margin-top: 0; }

@@ -885,7 +885,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                       {/* ΣΥΝΔΕΣΜΟΙ ΣΤΗΝ ΑΡΙΣΤΕΡΗ ΑΚΡΗ (αισθητική 95, 21/12/2026). Ως
                           ghost κουμπιά τα δύο λεκτικά αιωρούνταν 18 μέσα από την
                           άκρη της κάρτας, χωρίς ένδειξη ότι πατιούνται. */}
-                      <div style={{ display: 'flex', columnGap: 16, rowGap: 0, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', columnGap: 14, rowGap: 0, flexWrap: 'wrap' }}>
                         <LinkBtn onClick={() => { void copyOffer(g) }}>{R ? R.copyOffer : 'Αντιγραφή προσφοράς'}</LinkBtn>
                         <LinkBtn onClick={() => toggleGap(g)}>{gapTitles.has(gapTitle(g)) ? (R ? R.addedToTheCalendar : 'Προστέθηκε στο Ημερολόγιο') : (R ? R.reminder : 'Υπενθύμιση')}</LinkBtn>
                       </div>

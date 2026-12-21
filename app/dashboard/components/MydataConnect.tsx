@@ -435,7 +435,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
       {/* Ο ΤΙΤΛΟΣ ΣΤΗ ΔΙΚΗ ΤΟΥ ΣΕΙΡΑ (αισθητική 95, 21/12/2026). Δίπλα στη γραμμή
           κατάστασης, στο τηλέφωνο, το «myDATA» και το εικονίδιό της διαβάζονταν
           ως «myDATA ⊖» με την εξήγηση τυλιγμένη σε στενή στήλη δίπλα τους. */}
-      <div style={{ display: 'flex', alignItems: 'center', columnGap: T.sp.md, rowGap: T.sp.sm, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', columnGap: T.sp.md, rowGap: T.sp.xs, flexWrap: 'wrap' }}>
         <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 700, flex: '1 0 100%' }}>myDATA</span>
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
           <StateRow line={busy === 'fetch' ? FETCHING : status} />
