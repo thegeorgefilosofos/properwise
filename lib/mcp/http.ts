@@ -22,6 +22,8 @@
 //   · σώμα έως 16 KB και κάθε όρισμα με όρια (lib/mcp/server.ts).
 // Τα εργαλεία με λογαριασμό (OAuth) έρχονται σε επόμενο PR.
 // ═══════════════════════════════════════════════════════════════════════════
+// ΠΡΩΤΟ: χωρίς JIT στο zod πριν φτιάξει το SDK τα σχήματά του (lib/mcp/jitless.ts).
+import './jitless';
 import { createMcpHandler, type McpHttpHandler } from '@modelcontextprotocol/server';
 import { createLimiter, clientKey } from '@/lib/erevna/limiter';
 import { createMcpServer } from './server';

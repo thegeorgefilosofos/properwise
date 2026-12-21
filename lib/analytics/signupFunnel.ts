@@ -63,7 +63,7 @@ const APP_SOURCE: Record<string, SignupSource> = {
 // Perplexity, του Gemini και του Copilot φέρνουν επισκέπτες με referrer ή
 // `utm_source` από αυτούς. Όλα μετρούν ως «ai» και ΠΡΙΝ από τη Google, γιατί
 // το gemini.google.com θα μετρούσε «google». Η βάση δέχεται τη λέξη από τη
-// μετανάστευση 20261221120000.
+// μετανάστευση 20261221150000.
 const AI_SOURCE = /(^|\.)(chatgpt\.com|openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com)$|^(chatgpt|openai|claude|perplexity|gemini|copilot)$/;
 /**
  * Η κατηγορία της πηγής. Κρατά ΜΟΝΟ τη λέξη του καταλόγου, ποτέ τη διεύθυνση

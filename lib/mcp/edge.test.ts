@@ -48,6 +48,17 @@ async function main() {
   const fresh = await bundleEngine();
   ok(`${ENGINE} ενημερωμένο (αλλιώς: npm run mcp:edge)`, readFileSync(ENGINE, 'utf8') === fresh);
   ({ handleMcp } = await import(pathToFileURL(ENGINE).href) as { handleMcp: Handle });
+  // ── ό,τι ΔΕΝ ανεβαίνει (CodeQL στο #836) ─────────────────────────────
+  // (α) Ο επικυρωτής JSON Schema του SDK (@cfworker/json-schema) έφερνε τις
+  // κανονικές εκφράσεις των μορφών (`url`, ReDoS σε «ftp://0.000…»). Ο
+  // διακομιστής δεν τον καλεί ποτέ: μόνο το elicitation και το fromJsonSchema
+  // τον χρειάζονται. Στη θέση του μπαίνει το lib/mcp/edgeShims.ts.
+  // (β) Ο JIT του zod χτίζει κώδικα με `new Function` από τα κλειδιά του σχήματος.
+  // Με `jitless` δεν καλείται και το `Doc` αντικαθίσταται με κέλυφος που αρνείται.
+  const engine = readFileSync(ENGINE, 'utf8');
+  ok('engine: χωρίς τον επικυρωτή @cfworker και τις εκφράσεις μορφών του', !/cfWorker|@cfworker|var URL_ =/.test(engine));
+  ok('engine: χωρίς κατασκευή κώδικα από σχήμα (Doc.compile)', !/new F\(\.\.\.Object\.keys/.test(engine) && !/\bnew Function\(/.test(engine));
+  ok('engine: ο zod τρέχει χωρίς JIT', /jitless: true/.test(engine));
   const fn = readFileSync('supabase/functions/mcp/index.ts', 'utf8');
   ok('η συνάρτηση σερβίρει το engine', /from '\.\/engine\.mjs'/.test(fn) && /Deno\.serve\(/.test(fn));
   const cfg = readFileSync('supabase/config.toml', 'utf8');

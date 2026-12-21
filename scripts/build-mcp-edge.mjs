@@ -26,6 +26,22 @@ import { fileURLToPath } from 'node:url'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 export const ENGINE = 'supabase/functions/mcp/engine.mjs'
 
+// ── ΟΣΑ ΔΕΝ ΑΝΕΒΑΙΝΟΥΝ (CodeQL στο #836) ─────────────────────────────────
+// Δύο αντικαταστάσεις, η καθεμία με τον λόγο της στο αρχείο που μπαίνει:
+//   · lib/mcp/edgeShims.ts αντί για τα `_shims` του SDK: φεύγει ο επικυρωτής
+//     @cfworker/json-schema με την έκφραση `url` (ReDoS), που δεν καλείται·
+//   · lib/mcp/zodDocStub.ts αντί για το `Doc` του zod: φεύγει η κατασκευή
+//     κώδικα με `new Function`, που με `jitless` δεν καλείται.
+// Το lib/mcp/edge.test.ts ελέγχει ότι δεν ξαναμπαίνουν.
+const replace = {
+  name: 'mcp-edge-replace',
+  setup(b) {
+    b.onResolve({ filter: /^@modelcontextprotocol\/server\/_shims$/ }, () => ({ path: `${ROOT}lib/mcp/edgeShims.ts` }))
+    b.onResolve({ filter: /^\.\/doc\.js$/ }, a => (/[\\/]zod[\\/]v4[\\/]core$/.test(a.resolveDir)
+      ? { path: `${ROOT}lib/mcp/zodDocStub.ts` } : undefined))
+  },
+}
+
 const BANNER = `// ΠΑΡΑΓΟΜΕΝΟ ΑΡΧΕΙΟ, ΜΗΝ ΤΟ ΑΛΛΑΖΕΙΣ. Πηγή: lib/mcp/http.ts.
 // Ξαναγράφεται με: npm run mcp:edge (scripts/build-mcp-edge.mjs).`
 
@@ -51,6 +67,7 @@ export async function bundleEngine() {
     legalComments: 'eof',
     charset: 'utf8',
     logLevel: 'silent',
+    plugins: [replace],
   })
   return out.outputFiles[0].text
 }
