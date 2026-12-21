@@ -1359,14 +1359,24 @@ body {
    ακόμη κουμπί ζωγραφισμένο στο χέρι. */
 .inbound-row {
   display: flex; align-items: baseline; gap: 10px;
-  width: 100%; min-width: 0; text-align: left;
-  padding: 11px 14px; cursor: pointer;
-  border-radius: 14px;   /* T.radius.card */
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  transition: border-color .15s, background .15s;
+  min-width: 0; text-align: left;
+  /* ΓΡΑΜΜΗ ΛΙΣΤΑΣ, ΟΧΙ ΚΟΥΤΙ ΜΕΣΑ ΣΕ ΚΟΥΤΙ (αισθητική 95, 21/12/2026). Κάθε
+     μήνυμα ήταν γκρίζα κάρτα με γωνία 14 μέσα στη λευκή κάρτα των
+     Εισερχομένων: έξι κουτιά σε κουτί. Τώρα σειρές με λεπτή γραμμή από κάτω,
+     όπως κάθε άλλη λίστα· η αιώρηση φωτίζει τη σειρά. */
+  padding: 12px 8px; margin: 0 -8px; width: calc(100% + 16px); cursor: pointer;
+  border-radius: 0;
+  background: transparent;
+  border: 0; border-bottom: 1px solid var(--border-subtle);
+  transition: background .15s;
 }
-.inbound-row:hover { border-color: var(--border-default); }
+.inbound-row:hover { background: var(--bg-hover); }
+/* Οι σειρές κολλούν η μία στην άλλη· ό,τι άλλο ζει στη λίστα (ανοιχτό μήνυμα,
+   κεφαλίδα) κρατά το κενό του. */
+:is(div, ul):has(> .inbound-row) { row-gap: 0 !important; }
+.inbound-row:last-child { border-bottom: 0; }
+:is(div, ul):has(> .inbound-row) > :not(.inbound-row, style) { margin-block: 10px; }
+:is(div, ul):has(> .inbound-row) > :not(.inbound-row, style):first-child { margin-top: 0; }
 .inbound-row:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 /* ΤΟ ΠΟΣΟ ΔΕΝ ΣΠΑΕΙ ΠΟΤΕ· Ο ΑΠΟΣΤΟΛΕΑΣ ΚΑΙ ΤΟ ΘΕΜΑ ΑΠΟΣΙΩΠΩΝΤΑΙ.
    Και τα δύο φοράνε `.po-elide` στο σημείο κλήσης, που είναι Ο ΔΗΛΩΜΕΝΟΣ τρόπος
@@ -10078,15 +10088,15 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 
 /* ═══ .cash-btn · ΤΟ ΤΑΜΕΙΟ ΤΗΣ ΕΠΙΣΚΟΠΗΣΗΣ (CashHero) ═════════════════════════
-   Hover σε CSS αντί για χειριστές JS. Η ετικέτα παίρνει εικονίδιο στο απαλό
-   accent· η σημείωση τον τόνο προσοχής μόνο όταν κάτι έχει λήξει. */
+   Hover σε CSS αντί για χειριστές JS. Η ετικέτα παίρνει εικονίδιο χωρίς
+   πλακίδιο, όπως ήδη μέσα στην Επισκόπηση (αισθητική 95)· η σημείωση τον τόνο
+   προσοχής μόνο όταν κάτι έχει λήξει. */
 .cash-btn { transition: background .15s; }
 .cash-btn:hover { background: var(--bg-hover) !important; }
 .cash-label { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-base); font-weight: 600; line-height: 1.3; color: var(--text-secondary); }
 .cash-ico {
-  width: 24px; height: 24px; border-radius: 8px; flex-shrink: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: var(--bg-elevated); color: var(--text-secondary);
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-secondary);
 }
 .cash-note { color: var(--text-secondary); }
 .cash-note[data-tone="warning"] { color: var(--warning-on-container); font-weight: 500; }
@@ -11298,6 +11308,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (max-width: 560px) {
   .roi-sources { display: grid !important; grid-template-columns: repeat(2, max-content); justify-content: start; }
 }
+
+/* Η ΣΥΝΟΨΗ ΗΜΕΡΑΣ ΤΟΥ ΓΡΑΦΕΙΟΥ (FirmAccess.tsx): διαχωριστική γραμμή μόνο κάτω
+   από άλλο περιεχόμενο (αισθητική 95, 21/12/2026). */
+.firm-day:not(:first-child) { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
 
 /* Ο ΣΥΝΔΕΣΜΟΣ ΜΕ ΜΙΑ ΛΕΞΗ ΘΕΛΕΙ ΚΑΙ ΠΛΑΤΟΣ ΑΦΗΣ. Το `.tap-link` έδινε 44 ύψος·
    το «AirDNA» στις πηγές της Απόδοσης έβγαινε 42 πλάτος. */
