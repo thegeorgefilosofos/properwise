@@ -113,7 +113,11 @@ function CardSection({ label, action, children }: { label: string; action?: Reac
  * υπήρχαν κουμπιά με περίγραμμα, χωρίς περίγραμμα και ένα σβηστό «Ζητήθηκε»
  * που έμοιαζε χαλασμένο.
  */
-function ItemRow({ text, note, children }: { text: React.ReactNode; note?: string; children?: React.ReactNode }) {
+// `fill` (νοικοκύρεμα, 21/12/2026): όταν οι κινήσεις της γραμμής είναι μόνο
+// κουμπιά, στο τηλέφωνο γίνονται `.act-row` — το ένα πιάνει όλο το πλάτος, τα
+// δύο μοιράζονται τη σειρά ίσα — αντί να κρέμονται δεξιά κάτω από το κείμενο.
+// Με σήμα «Ζητήθηκε» και «⋯» μένουν όπως ήταν: το σήμα δεν τεντώνεται.
+function ItemRow({ text, note, children, fill }: { text: React.ReactNode; note?: string; children?: React.ReactNode; fill?: boolean }) {
   const acts = (Array.isArray(children) ? children : [children]).some(Boolean);
   return (
     <li style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: T.sp.lg, rowGap: T.sp.xs, minHeight: T.h.md }}>
@@ -122,7 +126,7 @@ function ItemRow({ text, note, children }: { text: React.ReactNode; note?: strin
         {note && <p style={{ ...metaLine, fontVariantNumeric: 'tabular-nums' }}>{note}</p>}
       </div>
       {acts && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: T.sp.sm, marginLeft: 'auto' }}>
+        <div className={fill ? 'act-row' : undefined} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: T.sp.sm, marginLeft: 'auto' }}>
           {children}
         </div>
       )}
@@ -919,7 +923,11 @@ export default function AccountantWorkspace() {
                       τακτοποιεί τη ΔΙΚΗ ΤΟΥ λίστα. ΛΕΞΗ ΚΑΙ ΟΧΙ ΕΙΚΟΝΙΔΙΟ: ενα «Χ»
                       δίπλα σε πελάτη διαβάζεται και ως «κόψε του την πρόσβαση». */}
                   {((kinds.length > 0 && act) || (firm ? manager : true)) && (
-                    <div className="po-noprint" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, minHeight: T.h.md }}>
+                    // `act-row` ΜΟΝΟ ΜΕ ΤΟ «ΝΕΑ ΕΓΓΡΑΦΗ» (νοικοκύρεμα, 21/12/2026): στο
+                    // τηλέφωνο η σειρά τυλίγεται κάτω από το όνομα και το κουμπί
+                    // γέμιζε μισή γραμμή αριστερά· τώρα πιάνει όσο αφήνει το «⋯».
+                    // Μόνο του το «⋯» μένει δεξιά του ονόματος, όπως ήταν.
+                    <div className={kinds.length > 0 && act ? 'po-noprint act-row' : 'po-noprint'} style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, minHeight: T.h.md }}>
                       {kinds.length > 0 && act && (
                         <ActionMenu label={A ? A.newEntry : 'Νέα εγγραφή'} title={A ? A.newEntryFor(c.name) : `Νέα εγγραφή για ${c.name}`}
                           items={kinds.map(k => ({ key: k, label: A ? A.entry[k] : ENTRY_LABEL[k], onClick: () => setEntry({ c, kind: k }) }))} />
@@ -981,7 +989,7 @@ export default function AccountantWorkspace() {
                         {gapRows.map(({ gap: g, requests: rq }) => (
                           <ItemRow key={g.key}
                             text={<span style={{ color: g.blocking ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: g.blocking ? 600 : 400 }}>{A ? A.gap(g.key, c, st) : g.item}</span>}
-                            note={rq[0]?.note ? `«${rq[0].note}»` : undefined}>
+                            note={rq[0]?.note ? `«${rq[0].note}»` : undefined} fill={rq.length === 0}>
                             {rq.length > 0 && asked(rq[0].createdAt)}
                             {act && rq.length > 0 && withdraw(rq.map(r => r.id))}
                             {act && rq.length === 0 && !together && (
@@ -1003,12 +1011,12 @@ export default function AccountantWorkspace() {
                     {(aadeLine || packs.length > 0) && (
                       <CardSection label={A ? A.e2Folder(year) : `Ε2 ${year} και φάκελος`}>
                         {aadeLine && (
-                          <ItemRow text={A ? A.aade(st) : aadeStateLabel(st)}>
+                          <ItemRow text={A ? A.aade(st) : aadeStateLabel(st)} fill>
                             {act && upload(A ? A.replaceIt : 'Αντικατάσταση')}
                           </ItemRow>
                         )}
                         {packs.map(p => (
-                          <ItemRow key={p.ownerAfm}
+                          <ItemRow key={p.ownerAfm} fill
                             text={A ? A.packLine(p.ownerAfm, p.missingCount) : `Φάκελος ΑΦΜ ${p.ownerAfm}${p.missingCount ? ` · λείπουν ${p.missingCount}` : ' · πλήρης'}`}
                             note={[p.sharedAt ? (A ? A.sentOn(fd(p.sharedAt)) : `στάλθηκε ${fd(p.sharedAt)}`) : '', p.sizeBytes ? fmtBytes(p.sizeBytes) : ''].filter(Boolean).join(' · ') || undefined}>
                             {/* ΤΟ ΦΥΛΛΟ ΠΟΥ ΑΝΟΙΓΕΙ ΔΙΠΛΑ ΣΤΟ TAXISNET. Οι κωδικοί του Ε1

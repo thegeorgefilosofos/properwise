@@ -167,10 +167,14 @@ export function ScanUploadRow({ title, description, note, action, icon, scanning
       </div>
       {/* size="lg" γιατί το ύψος ήταν καρφωμένο στο T.h.lg δίπλα στην περιγραφή. */}
       {/* Δευτερεύον: η σάρωση είναι εργαλείο δίπλα στην ανάλυση, όχι η ενέργεια της οθόνης. */}
-      <Btn variant="secondary" size="lg" onClick={() => inputRef.current?.click()} disabled={scanning}>
-        {icon}
-        {scanning ? (LN ? LN.analysing : 'Ανάλυση…') : action}
-      </Btn>
+      {/* `act-row`: όταν τυλίγεται κάτω από την περιγραφή, πιάνει όλο το πλάτος
+          αντί να κρέμεται αριστερά (νοικοκύρεμα, 21/12/2026). */}
+      <div className="act-row">
+        <Btn variant="secondary" size="lg" onClick={() => inputRef.current?.click()} disabled={scanning}>
+          {icon}
+          {scanning ? (LN ? LN.analysing : 'Ανάλυση…') : action}
+        </Btn>
+      </div>
     </div>
   )
 }

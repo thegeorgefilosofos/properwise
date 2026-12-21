@@ -116,6 +116,8 @@ export const SHELL_EN = {
   moreTitle: (menu: string) => menu.replace(/^Menu/, 'More'),
   /** Η κουκκίδα του επιλογέα: κάποιο ακίνητο έχει εκπρόθεσμη προθεσμία. */
   overdueDot: 'Overdue items',
+  /** Η μπάρα στο Χαρτοφυλάκιο, στη θέση του ονόματος του ακινήτου. */
+  allProperties: 'All properties',
   /** Η Σύγκριση ακινήτων (Χαρτοφυλάκιο χωρίς το πακέτο του, Απόδοση). */
   compare: {
     title: 'Property comparison',
@@ -130,7 +132,6 @@ export const SHELL_EN = {
   },
   /** Η γραμμή του Φακέλου προς τα Έπιπλα και τον εξοπλισμό. */
   inventoryLink: {
-    sub: 'Value, warranties, maintenance and handover',
     open: 'Open inventory',
     body: 'Everything inside the property, with its value, its warranty and the handover record.',
   },

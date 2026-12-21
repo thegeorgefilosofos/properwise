@@ -72,6 +72,8 @@ import { rentDueThisMonth, tapLine } from '@/lib/home/rentTap'
 import AgendaPanel from './AgendaPanel'
 import TodayPanel from './TodayPanel'
 import { todayActions, monthNet } from '@/lib/home/today'
+import { yoyChange, yoyDirection, yoyText, yoyTextEn } from '@/lib/home/yoy'
+import { NET_LABELS } from '@/lib/facts/labels'
 import { ActionMenu } from '@/components/ActionMenu'
 import ForecastCard from './ForecastCard'
 import { forecast12, FORECAST_SHORT_NOTE_EL, type IncomeTaxStatement } from '@/lib/home/forecast12'
@@ -250,6 +252,11 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // «Ιδιοκτήτης»: ο φόρος βγαίνει ανά φορολογούμενο, με τα έσοδα του κοινού
   // υπολογισμού (lib/accounting/taxpayerIncome.ts), όχι με το μηνιαίο × 12.
   const [portfolioIncome, setPortfolioIncome] = useState<{ rents: (IncomeRent & { property_id: string })[]; stays: (StayAmountLike & { property_id: string })[]; owners: Set<string> | null }>({ rents: [], stays: [], owners: null });
+  // ── ΠΕΡΥΣΙ, ΓΙΑ ΤΗ ΓΡΑΜΜΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΑΘΑΡΟ (benchmark αισθητικής #2) ──────
+  // Τρεις αναγνώσεις του προηγούμενου έτους, χωριστά από τη βασική φόρτωση: αν
+  // αποτύχουν, απλώς δεν γράφεται η σύγκριση· κανένα ποσό της οθόνης δεν
+  // κρέμεται από αυτές (lib/home/yoy.ts).
+  const [prevYearRows, setPrevYearRows] = useState<{ year: number; propertyId: string; expenses: Expense[]; rents: IncomeRent[]; allRents: (IncomeRent & { property_id: string })[] } | null>(null);
   // Ο ΔΕΙΚΤΗΣ ΦΟΡΤΩΣΗΣ ΔΕΝ ΕΙΝΑΙ ΞΕΧΩΡΙΣΤΗ ΚΑΤΑΣΤΑΣΗ, ΕΙΝΑΙ ΕΡΩΤΗΣΗ. Ηταν
   // `setLoading(true)` στην πρώτη γραμμή της φόρτωσης: σύγχρονη γραφή μέσα σε
   // effect, δηλαδή δεύτερη απόδοση πριν καν φύγει το αίτημα. Η ερώτηση που ΟΝΤΩΣ
@@ -445,6 +452,20 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // πιο πάνω. Το lib/expenses/ledger.ts γράφτηκε ακριβώς γι’ αυτό, με το σχόλιο
   // «τρεις οθόνες, τρία διαφορετικά σύνολα» — και η Επισκόπηση δεν το κάλεσε ποτέ.
   const ledger = useMemo(() => mergeLedger(bills, expenses), [bills, expenses]);
+  useEffect(() => {
+    let live = true;
+    const py = year - 1;
+    void Promise.all([
+      expenseStore.ledgerWithError(supabase, prop.id, { userId, from: `${py}-01-01`, to: `${py}-12-31`, columns: '*' }),
+      rentStore.ofPropertyWithError<IncomeRent>(supabase, prop.id, rentStore.INCOME_COLUMNS, userId, { year: py }),
+      rentStore.ofUserWithError<IncomeRent & { property_id: string }>(supabase, userId, `property_id,${rentStore.INCOME_COLUMNS}`, { year: py }),
+    ]).then(([pe, pr, pa]) => {
+      if (!live) return;
+      setPrevYearRows(pe.error || pr.error || pa.error ? null
+        : { year: py, propertyId: prop.id, expenses: (pe.rows || []) as Expense[], rents: pr.rows || [], allRents: pa.rows || [] });
+    });
+    return () => { live = false; };
+  }, [supabase, prop.id, userId, year]);
   // ΤΟ ΕΤΟΣ ΚΟΒΕΤΑΙ ΕΔΩ, ΓΙΑΤΙ ΤΟ ΕΡΩΤΗΜΑ ΤΩΝ ΛΟΓΑΡΙΑΣΜΩΝ ΔΕΝ ΤΟ ΚΟΒΕΙ.
   // Οι δαπάνες ζητούνται με `gte('date', 1η Ιανουαρίου)`· οι λογαριασμοί χωρίς
   // κανένα φίλτρο. Άρα το «ως σήμερα» του 2026 περιείχε και απλήρωτο λογαριασμό
@@ -663,6 +684,30 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     enfia: enfiaNotRecorded(enfiaNow.inUse.annual, yExp.entries) };
   const netYear = netAfterTax({ income: netParts.income, expenses: netParts.expenses, fees: netParts.fees, incomeTax: netParts.tax, propertyTaxes: netParts.enfia });
   const heroValue = heroIsNet ? netYear : projectedExpYear;
+  // ── ΤΟ ΠΕΡΣΙΝΟ ΚΑΘΑΡΟ, ΜΕ ΤΙΣ ΙΔΙΕΣ ΣΥΝΑΡΤΗΣΕΙΣ (21/12/2026) ──────────────
+  // Ιδια μέρη με το φετινό: έσοδα, δαπάνες, προμήθειες, φόρος ενοικίων του
+  // φορολογούμενου, ΕΝΦΙΑ. Το έτος είναι το προηγούμενο και «σήμερα» η 31/12
+  // του, οπότε τα έσοδα είναι όσα εισπράχθηκαν, όχι προβολή. Χωρίς καμία
+  // είσπραξη πέρυσι δεν υπάρχει σύγκριση (lib/home/yoy.ts).
+  const prevNet = (() => {
+    const pr = prevYearRows;
+    if (!heroIsNet || !pr || pr.propertyId !== prop.id || pr.year !== year - 1) return null;
+    const py = pr.year, end = `${py}-12-31`;
+    const pfi = rentIncome({ status: propertyStatus(prop), rents: pr.rents, stays: hostStays, year: py, today: end, value: propValue, estimateMonthly: null });
+    if (!(pfi.received > 0)) return null;
+    const pExp = yearExpensesOf(mergeLedger(bills, pr.expenses).entries, py, end);
+    const pFees = yieldPlatformFees(pfi, hostStays, { year: py, today: end, expenses: pExp.entries });
+    const pInputs = new Map(properties.map(p => {
+      const row = portfolioRents.find(r => r.property_id === p.id);
+      return [p.id, p.id === prop.id
+        ? { rents: pr.rents, stays: hostStays, viaBank: tenantFull?.e_payment !== false }
+        : { rents: pr.allRents.filter(r => r.property_id === p.id), stays: portfolioIncome.stays.filter(st => st.property_id === p.id), viaBank: row?.viaBank ?? true }];
+    }));
+    const pTax = propertyRentTax({ props: properties, propertyId: prop.id, ownerClientIds: taxpayerScope(profileType, portfolioIncome.owners), income: pInputs, year: py, today: end }).tax;
+    const pEnfia = enfiaNotRecorded(enfiaYear(enfiaSettings, py, enfiaFacts).inUse.annual, pExp.entries);
+    return netAfterTax({ income: pfi.received, expenses: pExp.total, fees: pFees.annual, incomeTax: pTax, propertyTaxes: pEnfia });
+  })();
+  const yoyPct = yoyChange(netYear, prevNet);
   // ── ΤΟ ΠΡΩΤΟ ΑΚΙΝΗΤΟ: Ο ΦΟΡΟΣ ΣΤΗΝ ΚΟΡΥΦΗ (κριτική σχεδίασης, 13/11/2026) ──
   // Ο νέος χρήστης μόλις είδε τον φόρο του στον οδηγό και η Επισκόπηση άνοιγε
   // με ένα «Καθαρό» που δεν είχε δει ποτέ. Οσο το ακίνητο είναι το μόνο του,
@@ -1046,9 +1091,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       <h1 className="sr-only" ref={headingRef} tabIndex={-1}>{ES ? ES.nav.overview : navLabel('overview')}</h1>
       <p role="status" className="sr-only">{EO && retryNote ? (retryNote === 'Φορτώθηκαν όλα.' ? EO.failed.allLoaded : EO.failed.notAll) : retryNote}</p>
 
-      <TodayPanel net={failedReads.length || moneyGap ? null : monthNet(forecastInput)} month={month} actions={today} incomplete={failedReads.length > 0}
-        onNavigate={onNavigate} onRentPaid={() => { void payTap(); }} onRentDetails={() => setReceivingRent('tap')}
-        onRentLate={() => setReceivingRent('cash')} onDone={markAgendaDone} />
 
       {/* ═══ Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ: ΜΙΑ ΛΕΠΤΗ ΓΡΑΜΜΗ ΣΤΗΝ ΚΟΡΥΦΗ (σχέδιο 9) ══════
           Καθόταν στη μέση της ροής, ανάμεσα στον αριθμό και στο Ταμείο, με
@@ -1106,6 +1148,17 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             : heroIsNet && <div className="ov-hero-num" style={{marginTop:4,fontFamily:T.font.num,fontSize:'clamp(28px,calc(7vw / var(--zoom, 1)),40px)',fontWeight:700,letterSpacing:'-0.02em',color:'var(--text-primary)',fontVariantNumeric:'tabular-nums',lineHeight:1.15}}>{moneyGap
             ? <span style={{fontFamily:T.font.sans,fontSize:'var(--fs-md)',fontWeight:600,color:'var(--text-secondary)',letterSpacing:0}}>{EO ? EO.hero.notLoaded : 'Δεν φορτώθηκε'}</span>
             : <span data-fact="net-year" data-fact-value={fmtEur(heroValue)}>{(EO ? EO.f.fe : fmtEur)(heroValue)}</span>}</div>}
+          {/* ΣΥΓΚΡΙΣΗ ΜΕ ΠΕΡΥΣΙ (benchmark αισθητικής #2): μόνο όταν υπάρχει περσινό
+              καθαρό. Το κείμενο μελάνι· πράσινο ή κόκκινο μόνο το βέλος της κατεύθυνσης. */}
+          {heroIsNet && !moneyGap && !rentMissing && yoyPct != null && (() => {
+            const dir = yoyDirection(yoyPct);
+            return (
+              <p className="ov-yoy" data-dir={dir}>
+                {dir !== 'flat' && <svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" className="ov-yoy-arrow">{dir === 'up' ? <path d="M12 19V5m-6 6 6-6 6 6"/> : <path d="M12 5v14m6-6-6 6-6-6"/>}</svg>}
+                <span>{EO ? yoyTextEn(yoyPct, EO.f.fpRate) : yoyText(yoyPct)}</span>
+              </p>
+            );
+          })()}
           {/* ΤΑ ΜΕΡΗ ΤΟΥ ΚΑΘΑΡΟΥ ΩΣ ΛΙΣΤΑ, ΟΧΙ ΩΣ ΠΡΑΞΗ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (οδηγία
               σχεδίασης 10/12/2026). Η «Έσοδα … − Φόρος …» τύλιγε στη μέση της
               αφαίρεσης στα 390. Τώρα: ετικέτα αριστερά, ποσό με πρόσημο δεξιά,
@@ -1158,6 +1211,24 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           {enfiaPaidOff && !moneyGap && (
             <div style={{fontFamily:T.font.sans,fontSize:'var(--fs-sm)',color:'var(--text-secondary)',marginTop:2,fontVariantNumeric:'tabular-nums'}}>{EO && enfiaNext!.next!.ob ? EO.enfiaRow(enfiaNext!.next!, { head: enfiaNext!.year + 1 }) : `${enfiaNext!.next!.title} · ${enfiaNext!.next!.date}`}</div>
           )}
+          {/* ═══ ΠΡΩΤΑ Η ΧΡΟΝΙΑ, ΜΕΤΑ Ο ΜΗΝΑΣ (benchmark αισθητικής, Ε, 21/12/2026) ═══
+              Η οθόνη άνοιγε με το «Σήμερα» και το καθαρό του μήνα (−798,66€) ακριβώς
+              πάνω από το θετικό καθαρό της χρονιάς (1.676,09€): δύο «καθαρά» με
+              αντίθετο πρόσημο στην πρώτη ματιά. Ο μήνας είναι ταμειακή ροή, με
+              δόσεις δανείου και φόρου, όχι κέρδος. Τώρα η χρονιά διαβάζεται πρώτη
+              και ο μήνας ακολουθεί ως δευτερεύουσα γραμμή με το σωστό όνομα. Ο
+              αριθμός είναι ο ίδιος `monthNet` (lib/home/today.ts). */}
+          {(() => {
+            const flow = failedReads.length || moneyGap ? null : monthNet(forecastInput);
+            if (flow == null) return null;
+            const f = EO ? EO.f.fe : fmtEur;
+            return (
+              <p className="ov-month-flow">
+                <span className="ov-month-flow-l">{EO ? EO.today.net(month) : NET_LABELS.el.month(month)}</span>
+                <span className="ov-month-flow-v">{flow < 0 ? `\u2212${f(-flow)}` : f(flow)}</span>
+              </p>
+            );
+          })()}
           {/* Η ΤΑΥΤΟΤΗΤΑ ΤΟΥ ΑΚΙΝΗΤΟΥ ΛΕΓΕΤΑΙ ΜΙΑ ΦΟΡΑ ΚΑΙ ΤΗ ΛΕΕΙ Η ΜΠΑΡΑ.
               Εδώ γραφόταν ξανά, εξήντα εικονοστοιχεία κάτω από την ίδια
               πρόταση: όνομα, τύπος, κατάσταση, διεύθυνση — τα ίδια τέσσερα
@@ -1222,6 +1293,12 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
         ]} />
         </div>
       </div>
+      {/* «ΣΗΜΕΡΑ» ΜΕΤΑ ΤΟΝ ΑΡΙΘΜΟ ΤΗΣ ΧΡΟΝΙΑΣ (21/12/2026): οι ενέργειες ως τρεις,
+          χωρίς το καθαρό του μήνα στην κεφαλίδα του· αυτό ζει πια κάτω από το
+          καθαρό της χρονιάς, ως ταμειακή ροή. */}
+      <TodayPanel net={null} month={month} actions={today} incomplete={failedReads.length > 0}
+        onNavigate={onNavigate} onRentPaid={() => { void payTap(); }} onRentDetails={() => setReceivingRent('tap')}
+        onRentLate={() => setReceivingRent('cash')} onDone={markAgendaDone} />
       {/* ═══ Η ΧΡΟΝΙΑ ΜΕΤΑ ΤΟΝ ΑΡΙΘΜΟ (σχέδιο 9) ═══════════════════════════════
           Ηταν η κορυφή της οθόνης, με τίτλο h1, γεμάτο κουμπί και συχνά
           ειδοποίηση για ΑΛΛΟ ακίνητο πάνω από τον αριθμό αυτού. Ο ίδιος

@@ -42,7 +42,9 @@ export default function RentTap({ tap, onPaid, onDetails, busy = false, late, pr
         <span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 'var(--fs-md)', color: 'var(--text-primary)', textAlign: 'right', whiteSpace: 'nowrap' }}>{fe(tap.amount)}</span>
         <span style={{ gridColumn: '1 / -1', fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--negative)' }}>{C ? C.late(late) : lateWords(late, fn)}</span>
       </div>
-      <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      {/* `act-row` (νοικοκύρεμα, 21/12/2026): στο τηλέφωνο δύο ίσα κελιά, όχι
+          κουμπί αριστερά και λέξη να αιωρείται δίπλα του. */}
+      <span className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <Btn variant={primary ? 'primary' : 'secondary'} onClick={busy ? undefined : onPaid} disabled={busy} className="rent-tap-paid">
           <Check size={14} aria-hidden="true" />{C ? C.paid : 'Πληρώθηκε'}
         </Btn>

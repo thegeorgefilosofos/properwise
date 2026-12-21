@@ -796,7 +796,9 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
                     <td style={{ padding: '13px 14px', textAlign: 'right' }}>
                       {r.tasks > 0
                         ? <span className="pf-pending" title={(PO ? PO.overdueOrUrgent(r.tasks, r.tasks === 1 ? 'to-do' : 'to-dos') : `${r.tasks} ${r.tasks === 1 ? 'εκκρεμότητα' : 'εκκρεμότητες'} με προθεσμία που πέρασε ή κρίσιμη`)}>{r.tasks}</span>
-                        : <span style={{ fontFamily: T.font.sans, fontSize: 12, color: 'var(--text-tertiary)' }}>{PO ? PO.none : 'Καμία'}</span>}
+                        // ΤΙΠΟΤΑ ΑΝΤΙ ΓΙΑ «ΚΑΜΙΑ» (benchmark αισθητικής #19, 21/12/2026): η στήλη
+                        // διαβάζεται ως πίνακας κατάστασης· μόνο ό,τι θέλει προσοχή γράφεται.
+                        : null}
                     </td>
                   )}
                   <td style={{ padding: '13px 14px', textAlign: 'right' }}>

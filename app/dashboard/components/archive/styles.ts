@@ -359,4 +359,15 @@ button.fb-crumb { display: inline-flex; align-items: center; }
   .af-wide { display: none; }
   .af-btn.af-narrow { display: inline-flex; }
 }
+/* ΔΥΟ ΙΣΑ ΚΕΛΙΑ ΚΑΤΩ ΑΠΟ ΤΗΝ ΑΝΑΖΗΤΗΣΗ (νοικοκύρεμα, 21/12/2026). Στο τηλέφωνο
+   το «Φίλτρα» και το «Μήνες · Φάκελοι» κάθονταν αριστερά με το πλάτος τους,
+   σε άλλο ύψος το καθένα· άφηναν κενό δεξιά κάτω από ένα πεδίο που
+   φτάνει πέρα πέρα. Τώρα μοιράζονται τη σειρά ίσα, ίδιο ύψος, λεκτικό στο
+   κέντρο — όπως η σειρά ενεργειών της κεφαλίδας («.act-row»). */
+@media (max-width: 560px) {
+  .ad-toolbar:has(> .af-narrow) > .ad-toggles:has(> .po-segmented) { flex: 1 1 0; min-width: 0; align-self: stretch; }
+  .ad-toolbar:has(> .af-narrow) > .ad-toggles > .po-segmented { display: flex; flex: 1 1 auto; }
+  .ad-toolbar:has(> .af-narrow) > .ad-toggles > .po-segmented > .po-chip { flex: 1 1 0; justify-content: center; }
+  .ad-toolbar:has(> .ad-toggles > .po-segmented) > .af-btn.af-narrow { flex: 1 1 0; justify-content: center; height: auto; align-self: stretch; max-width: none; }
+}
 `;

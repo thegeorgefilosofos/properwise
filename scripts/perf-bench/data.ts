@@ -140,12 +140,20 @@ export function portfolio(n: number): Bench {
     }
 
     // Λογαριασμοί: ρεύμα ανά δίμηνο και νερό ανά τρίμηνο.
+    // ═══ ΚΑΘΕ ΑΚΙΝΗΤΟ ΜΕ ΤΑ ΔΙΚΑ ΤΟΥ ΠΟΣΑ (21/12/2026) ═════════════════════
+    // Τα ποσά και οι απλήρωτοι εξαρτιόνταν μόνο από τον δείκτη του λογαριασμού,
+    // όχι από το ακίνητο: τα έξι ακίνητα του Χαρτοφυλακίου έγραφαν όλα «1.890,00€»
+    // δαπάνες και «342,00€» ανεξόφλητα. Ο επενδυτής που βλέπει την οθόνη το
+    // διαβάζει αμέσως ως ψεύτικο. Τώρα η μετατόπιση `i` αλλάζει ποσό και πλήθος
+    // απλήρωτων ανά ακίνητο. Στο p0 η μετατόπιση είναι μηδέν, οπότε το ακίνητο
+    // που βλέπει κάθε άλλη σκηνή μένει ίδιο ως το λεπτό.
+    const unpaidBills = (i * 2) % 3;
     for (let b = 0; b < 10; b++) {
       bills.push({
         id: `${id}-b${b}`, property_id: id, user_id: 'u1',
-        category: b % 2 ? 'electricity' : 'water', amount: 45 + (b % 7) * 12,
+        category: b % 2 ? 'electricity' : 'water', amount: 45 + ((b + i * 3) % 7) * 12,
         issue_date: `${YEAR}-${String((b % 12) + 1).padStart(2, '0')}-14`,
-        due_date: `${YEAR}-${String((b % 12) + 1).padStart(2, '0')}-28`, paid: b < 8,
+        due_date: `${YEAR}-${String((b % 12) + 1).padStart(2, '0')}-28`, paid: b < 8 - unpaidBills,
       });
     }
 
@@ -161,10 +169,11 @@ export function portfolio(n: number): Bench {
     for (let e = 0; e < 8; e++) {
       expenses.push({
         id: `${id}-e${e}`, property_id: id, user_id: 'u1',
-        amount: 60 + (e % 11) * 24, category: e % 3 ? 'maintenance' : 'insurance',
+        // Ιδια μετατόπιση με τους λογαριασμούς: ποσά και απλήρωτες ανά ακίνητο.
+        amount: 60 + ((e + i * 5) % 11) * 24, category: e % 3 ? 'maintenance' : 'insurance',
         description: EXP_TITLES[e % EXP_TITLES.length],
         date: `${YEAR}-${String((e % 12) + 1).padStart(2, '0')}-09`,
-        paid: e % 4 !== 0, paid_by: 'owner', deductible: true,
+        paid: e % (4 + (i % 3)) !== 0, paid_by: 'owner', deductible: true,
       });
     }
 

@@ -116,7 +116,7 @@ export function AccountingStart({ year, income, onIncome, onExpense }: {
             : income
             ? `Καταχώρησε ${income.noun} και δαπάνες. Από αυτά βγαίνουν ο φόρος, το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή.`
             : 'Καταχώρησε τις δαπάνες του ακινήτου. Από αυτά βγαίνουν το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή.'}</InfoHint></p>
-          <div style={{ display:'flex', alignItems:'center', gap:10, margin:'18px 0 0', flexWrap:'wrap' }}>
+          <div className="act-row" style={{ display:'flex', alignItems:'center', gap:10, margin:'18px 0 0', flexWrap:'wrap' }}>
             {/* ═══ ΤΟ ΚΟΥΜΠΙ ΠΗΓΑΙΝΕ ΣΕ ΚΑΡΤΕΛΑ ΠΟΥ ΔΕΝ ΥΠΑΡΧΕΙ ═══════════
                 Το κύριο κουμπί έλεγε πάντα «Καταχώρηση ενοικίου» και καλούσε
                 `onNavigate('tenant')`. Ομως ο Ενοικιαστής είναι ορατός ΜΟΝΟ

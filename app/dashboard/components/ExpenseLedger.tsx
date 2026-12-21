@@ -676,6 +676,18 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         .ledger-new { order: 3; margin-left: auto; }
         .ledger-search-row { order: 2; }
         @media (max-width: 620px) { .ledger-new { order: 1; } .ledger-search-row { order: 3; } }
+        /* ΔΥΟ ΙΣΑ ΚΕΛΙΑ ΣΤΟ ΤΗΛΕΦΩΝΟ (νοικοκύρεμα, 21/12/2026). Το «Ανοιχτές |
+           Όλες» και το «Νέα δαπάνη» κάθονταν στις δύο άκρες με το πλάτος τους,
+           σε άλλο ύψος, με τρύπα στη μέση. Τώρα μοιράζονται τη σειρά ίσα,
+           όπως οι ενέργειες της κεφαλίδας («.act-row»). */
+        @media (max-width: 560px) {
+          .ledger-tools:has(> .ledger-new) > div:has(> .po-segmented) { flex: 1 1 0; min-width: 0; align-self: stretch; display: flex; }
+          .ledger-tools:has(> .ledger-new) > div > .po-segmented { display: flex; flex: 1 1 auto; }
+          .ledger-tools:has(> .ledger-new) > div > .po-segmented > .po-chip { flex: 1 1 0; justify-content: center; }
+          .ledger-tools:has(> div > .po-segmented) > .ledger-new { flex: 1 1 0; min-width: 0; margin-left: 0; align-self: stretch; display: flex; }
+          .ledger-tools:has(> div > .po-segmented) > .ledger-new > * { flex: 1 1 auto; width: 100%; justify-content: center; }
+          .ledger-tools:has(> .ledger-new) > .ledger-search-row { flex-basis: 100%; }
+        }
         .ledger-search-row { display: flex; gap: var(--ds-s1); flex-wrap: wrap; align-items: center; flex: 1 1 320px; justify-content: flex-end; }
         .ledger-search-row > .ledger-search { flex: 0 1 360px; }
         .ledger-rail { width: fit-content; max-width: 100%; }

@@ -1013,7 +1013,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       {scopePrompt&&<ScopeModal title={C ? C.scopeEdit[0] : 'Επεξεργασία επαναλαμβανόμενου'} hint={C ? C.scopeEdit[1] : 'Σε ποιες εμφανίσεις να εφαρμοστούν οι αλλαγές;'} onPick={applyEditScope} onClose={()=>setScopePrompt(false)}/>}
       {deleteScope&&<ScopeModal title={C ? C.scopeDelete[0] : 'Διαγραφή επαναλαμβανόμενου'} hint={C ? C.scopeDelete[1] : 'Ποιες εμφανίσεις διαγράφονται;'} danger onPick={applyDeleteScope} onClose={()=>setDeleteScope(null)}/>}
       {drag.ghost&&createPortal(
-        <div style={{ position:'fixed', left:drag.ghost.x+14, top:drag.ghost.y+14, pointerEvents:'none', zIndex:3000, background:'var(--accent)', color:'var(--accent-text)', fontSize:12, fontWeight:600, padding:'5px 11px', borderRadius: T.radius.chip, boxShadow:'var(--elev-2)', maxWidth:220, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', fontFamily: T.font.sans }}>{drag.ghost.label}</div>,
+        <div style={{ position:'fixed', left:drag.ghost.x+14, top:drag.ghost.y+14, pointerEvents:'none', zIndex:3000, background:'var(--accent)', color:'var(--accent-text)', fontSize:12, fontWeight:600, padding:'5px 11px', borderRadius: T.radius.chip, boxShadow:'var(--elev-3)', maxWidth:220, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', fontFamily: T.font.sans }}>{drag.ghost.label}</div>,
         document.body
       )}
     </div>

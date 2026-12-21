@@ -129,7 +129,8 @@ function Side({ label, side, kind, onOpen, actionLabel, action, compact, solo }:
         fontFamily: T.font.sans, fontSize: compact ? 'var(--fs-md)' : 12, lineHeight: 1.45,
       }}>{note}</span>
     </button>
-    {action && <div style={{ padding: '0 20px 18px' }}>{action}</div>}
+    {/* `act-row`: στο τηλέφωνο η μόνη ενέργεια πιάνει όλο το πλάτος της πλευράς. */}
+    {action && <div className="act-row" style={{ padding: '0 20px 18px' }}>{action}</div>}
     </div>
   );
 }

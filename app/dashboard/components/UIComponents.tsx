@@ -1518,8 +1518,9 @@ export function ToggleTrack({ on }: { on: boolean }) {
     <span data-switch-track style={{
       display: 'flex', alignItems: 'center',
       width: w, height: h, borderRadius: h, padding: 2,
-      background: on ? 'var(--accent)' : 'transparent',
-      border: `2px solid ${on ? 'var(--accent)' : 'var(--border-control)'}`,
+      // Μελάνι, όχι μπλε: ο διακόπτης δεν είναι η κύρια ενέργεια (κύμα 1, 21/12/2026).
+      background: on ? 'var(--text-primary)' : 'transparent',
+      border: `2px solid ${on ? 'var(--text-primary)' : 'var(--border-control)'}`,
       boxSizing: 'border-box', flexShrink: 0,
       transition: 'background-color 0.2s, border-color 0.2s',
     }}>
@@ -1527,7 +1528,7 @@ export function ToggleTrack({ on }: { on: boolean }) {
         display: 'block', flex: 'none',
         width: thumb, height: thumb,
         borderRadius: T.radius.pill,
-        backgroundColor: on ? 'var(--accent-text)' : 'var(--text-secondary)',
+        backgroundColor: on ? 'var(--bg-surface)' : 'var(--text-secondary)',
         transform: `translateX(${on ? travel : 0}px)`,
         transition: 'background-color 0.2s cubic-bezier(0.2,0,0,1), transform 0.2s cubic-bezier(0.2,0,0,1)',
       }}/>

@@ -782,7 +782,11 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
           Στη νέα λίστα οι υποχρεώσεις μπαίνουν μόνες τους (autoAdd)· σε λίστα
           που έχει ήδη εργασίες, όσες λείπουν μπαίνουν με ένα πάτημα. */}
       {!loading && items.length > 0 && pendingObligations.length > 0 && (
-        <div style={{ marginBottom: T.sp.md }}>
+        // ΣΤΟ ΚΙΝΗΤΟ ΣΕ ΟΛΟ ΤΟ ΠΛΑΤΟΣ (21/12/2026). Κάτω από τα δύο κουμπιά της
+        // κεφαλίδας, που πιάνουν όλη τη σειρά, το κουμπί με το πλάτος του
+        // κειμένου του κρεμόταν αριστερά και έμοιαζε ξεχασμένο.
+        // Ο κανόνας ζει πια στην `.act-row` (globals.css), για κάθε μονό κουμπί.
+        <div className="act-row" style={{ marginBottom: T.sp.md }}>
           <Btn variant="secondary" onClick={loadObligations}>{K ? K.obligationsCta(pendingObligations.length) : obligationsCta(pendingObligations.length)}</Btn>
         </div>
       )}
