@@ -209,7 +209,7 @@ const EN: HomeCopy = {
     items: [
       { t: 'Add your properties', d: 'A few details for each one. With the E9 from myAADE they all go in at once, with no typing.' },
       { t: 'Calculate ENFIA', d: 'Per property, using the coefficients set by law. Every deadline goes into the calendar.' },
-      { t: 'Get an alert before every deadline', d: 'The alert arrives by email. The accountant’s file is shared through one link.' },
+      { t: 'Get an alert before every deadline', d: 'The alert arrives by email. For short-term rentals, your Airbnb or Booking file shows what to declare each month.' },
     ],
   },
   proof: {

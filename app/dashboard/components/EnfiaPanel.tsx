@@ -53,7 +53,7 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 // Οι ρυθμίσεις ανά ενότητα έχουν ένα σπίτι: lib/data/settings.
 import * as settings from '@/lib/data/settings';
-import { T, TT, fe, feWhole, fp, SecHdr, fixedCols, Btn, Skeleton } from '@/components/Theme';
+import { T, TT, fe, feWhole, fp, SecHdr, fixedCols, Btn, LinkBtn, Skeleton } from '@/components/Theme';
 import { openMyaadeImport } from './myaadeOpen';
 import { NumberInput, CustomSelect } from './UIComponents';
 import { aadeTitle } from '@/components/AadeLink';
@@ -70,6 +70,7 @@ import { ENFIA_UNKNOWN as UNKNOWN, type EnfiaState } from './useEnfia';
 import { ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT, enfiaInstalmentCount } from '@/lib/tools/enfiaSchedule';
 import { parseAmount } from '@/lib/core/greek';
 import { fpRate, fn } from '@/lib/core/format';
+import { enfiaBillMatch, enfiaMatchCopy } from '@/lib/facts/enfiaMatch';
 import type { ENFIA_EN } from '@/lib/i18n/en/app/enfia';
 
 // ΟΙ ΖΩΝΕΣ ΒΓΑΙΝΟΥΝ ΑΠΟ ΤΟΝ ΠΙΝΑΚΑ ΤΟΥ ΝΟΜΟΥ (κριτική εσωτερικού, 08/12/2026).
@@ -376,6 +377,20 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
     : SOURCE_NOTE[inUse.source];
   const sourceNoteShown = N ? (inUse.source === 'declared' && now.declaredFrom === 'property' ? N.propertyNote : inUse.source === 'estimate' && now.estimateFrom === 'facts' ? N.factsNote[now.estimateBasis ?? 'market'] : N.sourceNote[inUse.source] ?? '') : sourceNote
 
+  // ΤΑΙΡΙΑΖΕΙ ΜΕ ΤΟ ΕΚΚΑΘΑΡΙΣΤΙΚΟ; (21/12/2026) Μόνο όταν το φετινό ποσό γράφτηκε
+  // σε αυτόν τον πίνακα (ή ήρθε από την πράξη) ΚΑΙ η φόρμα βγάζει εκτίμηση. Το
+  // ποσό της καρτέλας του ακινήτου δεν είναι κατ' ανάγκη εκκαθαριστικό και η
+  // εκτίμηση από την αντικειμενική αξία δεν έχει τα στοιχεία της φόρμας, οπότε
+  // δεν κρίνονται. Το εκκαθαριστικό μένει το ποσό σε χρήση· η ετυμηγορία μόνο
+  // λέει αν τα στοιχεία της φόρμας το ξαναβγάζουν (lib/facts/enfiaMatch.ts).
+  const match = inUse.source === 'declared' && now.declaredFrom === 'form'
+    ? enfiaBillMatch(inUse.annual, est?.annual) : null;
+  const matchCopy = match && (N
+    ? match.kind === 'same'
+      ? { title: N.matchSame, note: N.matchSameNote(match.diffCents === 0 ? '' : fe(match.diffCents / 100)) }
+      : { title: N.matchDiffers(fe(match.diffCents / 100)), note: N.matchDiffersNote(fe(match.diffCents / 100), match.estimateHigher) }
+    : enfiaMatchCopy(match));
+
   const toggleReduction = (key: string) => {
     const cur = s.enfiaReductions || [];
     upd({ enfiaReductions: cur.includes(key) ? cur.filter(k => k !== key) : [...cur, key] });
@@ -450,6 +465,17 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
             <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
               {sourceNoteShown}
             </div>
+            {match && matchCopy && (
+              <div data-enfia-match={match.kind} style={{ marginTop: 12, padding: '10px 14px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
+                <div style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)' }}>{matchCopy.title}</div>
+                <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 4 }}>{matchCopy.note}</div>
+                {match.kind === 'differs' && activeRoute !== 'estimate' && (
+                  <div style={{ ...TT.bodySm, marginTop: 6 }}>
+                    <LinkBtn tone="quiet" onClick={() => setRoute('estimate')}>{N ? N.matchInputs : 'Δες τα στοιχεία της εκτίμησης'}</LinkBtn>
+                  </div>
+                )}
+              </div>
+            )}
             {/* ΤΟ ΠΛΗΘΟΣ ΤΩΝ ΔΟΣΕΩΝ ΔΕΝ ΓΡΑΦΕΤΑΙ ΩΣ ΒΕΒΑΙΟΤΗΤΑ. Άλλαξε τρεις
                 φορές την τελευταία δεκαετία και η ίδια η εφαρμογή το έλεγε με
                 τρία διαφορετικά νούμερα σε τρία σημεία. Οι ημερομηνίες ζουν στο

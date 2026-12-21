@@ -21,6 +21,7 @@ export const PLAN_COPY_EN: Record<PlanId, PlanCopy> = {
       'Lease declaration check',
       'ENFIA and legal reductions',
       'Tenants and rent received',
+      'Airbnb and Booking: monthly declarations and the AMA',
       `Scans: ${FREE_SCANS_PER_MONTH} a month`,
       `Noa: ${FREE_QUESTIONS_PER_MONTH} questions a month`,
     ],
