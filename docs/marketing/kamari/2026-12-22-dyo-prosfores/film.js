@@ -36,10 +36,10 @@ const T0 = {
   toRateB: 10.0, clickB: 10.35, typeB: [10.55, 11.05], calcB: 11.2, coB: [11.35, 12.45],
   c3: [12.75, 16.55], cmp: [12.8, 16.55],
   c4: [16.85, 19.9], cost: [16.9, 19.9],
-  lapOut: 19.95, end: 20.35,
+  lapOut: 19.95, end: 20.1, // η προτροπή μπαίνει όσο σβήνει ο φορητός: κανένα άδειο καρέ ανάμεσα
 };
 const T = Object.fromEntries(Object.entries(T0).map(([kk, v]) => [kk, Array.isArray(v) ? v.map((x) => x + D) : v + D]));
-Object.assign(T, { n: [-1, 3.3], nNum: -1, nB: -1, q: [3.5, 6.5], q2: 4.6, endStep: 0.3 });
+Object.assign(T, { n: [-1, 3.3], nNum: -1, nB: -1, q: [3.5, 6.5], q2: 4.6, endStep: 0.2 });
 // Η ευχή στο τέλος, σε δική της σελίδα, αφού κάτσει η προτροπή.
 Object.assign(T, { greet: [T.end + 2.9, T.end + 6.4] }); T.dur = T.greet[1] + 0.35;
 // Ολη η ταινία λίγο πιο αργή, για να προλαβαίνει ο θεατής την πληροφορία.
