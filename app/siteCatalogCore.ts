@@ -24,6 +24,7 @@ import { enGuides } from '@/lib/i18n/en/guides';
 import { LISTED_GUIDES } from './odigos/guides';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from './thema/hubs';
 import { SYGKRISI_PATH, SYGKRISI_LABEL } from './sygkrisi-excel-myaade/path';
+import { NEA_PATH, NEA_LABEL } from './nea/path';
 
 // Η σύγκριση με το Excel και το myAADE ζει σε δικό της φύλλο (app/sygkrisi-excel-myaade/path.ts).
 export { SYGKRISI_PATH, SYGKRISI_INTERNAL, SYGKRISI_LABEL } from './sygkrisi-excel-myaade/path';
@@ -79,6 +80,7 @@ const NAMED = {
   '/terms': ['Όροι χρήσης', 'Terms of use'],
   [XARTIS_PATH]: ['Χάρτης ιστότοπου', 'Site map'],
   [METHOD_PATH]: [METHOD_LABEL, 'How we calculate'],
+  [NEA_PATH]: [NEA_LABEL, "What's new"],
 } as const satisfies Record<string, readonly [string, string]>;
 type Named = keyof typeof NAMED;
 
@@ -138,7 +140,8 @@ function contentGroups(today: string, dateOf: DateOf): MapGroup[] {
     {
       id: 'nomika', title: 'Νομικά και εμπιστοσύνη', titleEn: 'Legal and trust',
       // Η μεθοδολογία δίπλα στο «Ποιοι είμαστε»: πώς βγαίνουν οι αριθμοί και από πού.
-      entries: [named('/trust', dateOf), named(METHOD_PATH, dateOf), named('/privacy', dateOf), named('/terms', dateOf)],
+      // Και το «Τι νέο» (21/12/2026): τι άλλαξε και πότε, το ίδιο είδος διαφάνειας.
+      entries: [named('/trust', dateOf), named(METHOD_PATH, dateOf), named(NEA_PATH, dateOf), named('/privacy', dateOf), named('/terms', dateOf)],
     },
   ];
 }
