@@ -456,8 +456,8 @@ export const PROSTASIA_ACCESS_EN = /*#__PURE__*/ (() => `Owner protection is inc
 export const MYDATA_ACCESS = /*#__PURE__*/ (() => `Η Σύνδεση myDATA με δικό σου κλειδί περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.mydata_sync].name}» και πάνω· μέσω του λογιστή σου δεν χρεώνεται.`)();
 export const MYDATA_ACCESS_EN = /*#__PURE__*/ (() => `The myDATA connection with your own key is included from the “${planEn(FEATURE_MIN_PLAN.mydata_sync)}” plan and above; through your accountant it is not charged.`)();
 /** Για τη σελίδα των λογιστών και τους Όρους: σύντομο, γιατί ταξιδεύει σε κάθε σελίδα. */
-export const MYDATA_VIA_FIRM = 'Το «Επιτρέπω» του πελάτη για το myDATA προς το γραφείο δεν χρεώνεται σε κανένα πακέτο.';
-export const MYDATA_VIA_FIRM_EN = 'A client’s myDATA “Allow” to the firm is not charged on any plan.';
+export const MYDATA_VIA_FIRM = 'myDATA πελάτη μέσω του γραφείου: δεν χρεώνεται σε κανένα πακέτο.';
+export const MYDATA_VIA_FIRM_EN = 'Client myDATA through the firm: no charge on any plan.';
 
 /**
  * Το δικαίωμα του νόμου για τον καταναλωτή, σε μία πρόταση για τα ψιλά του
@@ -858,15 +858,11 @@ export function billingWordsEn(
   };
 }
 
-/**
- * Η ΓΡΑΜΜΗ ΤΗΣ ΔΟΚΙΜΗΣ ΣΤΗ ΛΙΣΤΑ «ΑΠΟ ΠΟΥ ΞΕΚΙΝΑΣ» (13/11/2026): «Δοκιμή · 24
- * ημέρες». Ηταν ετικέτα «Δοκιμή» και ένας αριθμός των 28 εικονοστοιχείων, ο
- * μεγαλύτερος της οθόνης, δίπλα στα πρώτα βήματα του χρήστη. Τώρα μία ήσυχη
- * γραμμή, γραμμένη εδώ όπως κάθε λέξη για τη δοκιμή. Φτάνει στον πίνακα από
- * το /api/billing/words· το `{n}` είναι οι ημέρες του `trialState`, ποτέ
- * γραμμένες με το χέρι.
- */
-export const TRIAL_LINE = { one: 'Δοκιμή · {n} ημέρα', many: 'Δοκιμή · {n} ημέρες' } as const;
+// Η ΓΡΑΜΜΗ ΤΗΣ ΔΟΚΙΜΗΣ («Δοκιμή · {n} ημέρες») ζει δίπλα στις άλλες λέξεις της
+// δοκιμής (lib/billing/trialOffer.ts) και περνά από εδώ αυτούσια. ΓΙΑΤΙ (21/12/2026):
+// το PublicChrome τη ζητούσε από αυτό το αρχείο και έσερνε ΟΛΟ το billingWords σε
+// 51 συναρτήσεις του διακομιστή, ~0,8 MB ανά ανάπτυξη (scripts/server-weight.mjs).
+export { TRIAL_LINE, TRIAL_LINE_EN } from '@/lib/billing/trialOffer';
 /**
  * ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΤΗΣ ΣΕΛΙΔΑΣ «ΤΙ ΝΕΟ» (/nea, 21/12/2026). Το «δωρεάν» λέει τη
  * ΔΟΚΙΜΗ, που δεν ζητά κάρτα σε καμία από τις δύο καταστάσεις του ταμείου· από
@@ -875,8 +871,6 @@ export const TRIAL_LINE = { one: 'Δοκιμή · {n} ημέρα', many: 'Δοκ
  * `signupCta` (lib/billing/trialOffer.ts).
  */
 export const TRY_FREE_CTA = 'Δοκίμασε δωρεάν';
-/** Η ίδια γραμμή στα αγγλικά, για την εφαρμογή στα αγγλικά (lib/i18n/appEn.tsx). */
-export const TRIAL_LINE_EN = { one: 'Trial · {n} day', many: 'Trial · {n} days' } as const;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΟΙ ΟΘΟΝΕΣ ΤΗΣ ΧΡΕΩΣΗΣ ΣΤΑ ΑΓΓΛΙΚΑ (φάση 14)

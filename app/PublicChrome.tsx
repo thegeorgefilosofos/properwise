@@ -31,7 +31,9 @@ import type { ReactNode } from 'react';
 import { Fragment } from 'react';
 import { T } from '@/components/tokens';
 import { TRIAL_DAYS } from '@/lib/billing/plans';
-import { TRIAL_LINE, TRIAL_LINE_EN } from '@/lib/legal/billingWords';
+// Από το trialOffer και όχι από το billingWords: αλλιώς ΟΛΟ το billingWords
+// ανεβαίνει σε κάθε σελίδα με το PublicChrome (scripts/server-weight.mjs).
+import { TRIAL_LINE, TRIAL_LINE_EN } from '@/lib/billing/trialOffer';
 import { E1_4D2_SOURCE } from '@/lib/accounting/e1Codes';
 import { signupCta } from '@/lib/billing/trialOffer';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
@@ -441,9 +443,9 @@ export function SectionHead({ over, title, sub }: { over?: string; title: string
 // είναι πληροφορία.
 // ═══════════════════════════════════════════════════════════════════════════
 
-// Η ΦΡΑΣΗ ΤΗΣ ΔΟΚΙΜΗΣ ΕΡΧΕΤΑΙ ΑΠΟ ΤΟ billingWords (αξιολόγηση σχεδίασης 3). Ηταν
+// Η ΦΡΑΣΗ ΤΗΣ ΔΟΚΙΜΗΣ ΕΡΧΕΤΑΙ ΑΠΟ ΤΟ trialOffer (αξιολόγηση σχεδίασης 3). Ηταν
 // γραμμένη εδώ με το χέρι («Χωρίς συνδρομή για ένα ακίνητο, με τη Νόα…»), έξω
-// από το αρχείο όπου ζει κάθε λέξη για δοκιμή και χρέωση. Το «χωρίς συνδρομή»
+// από τα αρχεία όπου ζουν οι λέξεις για δοκιμή και χρέωση. Το «χωρίς συνδρομή»
 // το λέει ήδη το κουμπί δίπλα (`signupCta()`). Μένει η `TRIAL_LINE`, με τις
 // ημέρες από το `TRIAL_DAYS`.
 const trialLine = (en: boolean): string => (en ? TRIAL_LINE_EN : TRIAL_LINE).many.replace('{n}', String(TRIAL_DAYS));
