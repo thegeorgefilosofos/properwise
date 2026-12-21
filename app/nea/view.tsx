@@ -2,10 +2,13 @@
 // /nea: ΤΙ ΝΕΟ ΣΤΟ PROPERWISE (21/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
 // ΣΕΛΙΔΑ ΚΥΚΛΟΦΟΡΙΑΣ, ΛΙΓΑ ΛΟΓΙΑ (ιδιοκτήτης 21/12/2026: «προσεγμένα, λίγα λόγια, πιο
-// πολύ σχεδιαστικό»). Η κορυφή: διάγραμμα, τίτλος, μία γραμμή, ένα κουμπί και η
-// απάντηση σε μεγάλη κλίμακα. Μετά μία λωρίδα απόδειξης και δύο κάρτες: το MCP σε
-// Claude και ChatGPT και η απευθείας σύνδεση με το myDATA της ΑΑΔΕ. Το κείμενο και
-// οι πηγές του: app/nea/entries.ts.
+// πολύ σχεδιαστικό»). Η κορυφή: διάγραμμα (Claude, το σήμα μας, ChatGPT), τίτλος, μία
+// γραμμή χωρίς κόμμα, ένα κουμπί. Από κάτω ένα παράθυρο συνομιλίας: η ερώτηση του
+// ανθρώπου, η απάντηση με το εργαλείο που κλήθηκε, το ποσό, η υπόθεση του παραδείγματος,
+// η πηγή και ο σύνδεσμος. Αμέσως κάτω τρία γεγονότα (`PROOF`). Μετά δύο κάρτες με
+// subgrid, ώστε εικόνα, σήμα, τίτλος, κείμενο, σημάδια και σύνδεσμος να στοιχίζονται:
+// το MCP (η σύνδεση με τα εργαλεία της) και το myDATA (τα Εισερχόμενα όπως στην
+// εφαρμογή). Το κείμενο και οι πηγές του: app/nea/entries.ts.
 //
 // ΟΙ ΑΡΙΘΜΟΙ:
 //   · Η απάντηση: το παράδειγμα του δημόσιου υπολογιστή ΕΝΦΙΑ (lib/tools/enfiaSpec.ts),
@@ -29,6 +32,10 @@
 // πουθενά λέξη για συνεργασία ή έγκριση. TODO(ιδιοκτήτης): όταν εγκριθεί η καταχώρηση
 // στον κατάλογο κάθε εταιρείας, το πλακίδιο αλλάζει στο επίσημο σήμα «works with» της,
 // κατά τις οδηγίες ταυτότητάς της.
+//
+// ΚΑΝΕΝΑΣ ΔΙΑΚΟΠΤΗΣ Ή ΚΑΤΑΣΤΑΣΗ ΠΟΥ ΔΕΝ ΙΣΧΥΕΙ: το MCP είναι «Σύντομα», οπότε η
+// σύνδεσή του δεν ζωγραφίζεται «ενεργή». Ο σύντροφος της συνομιλίας είναι ουδέτερος
+// («AI») και όχι σήμα τρίτου. Κανένα μπλε εκτός από το κύριο κουμπί.
 //
 // ΚΙΝΗΣΗ. Μόνο οι γραμμές του διαγράμματος «χαράζονται» μία φορά στη φόρτωση και
 // μόνο χωρίς μειωμένη κίνηση. Σε ηρεμία η σελίδα είναι ολόκληρη.
@@ -103,9 +110,11 @@ function enfiaExample() {
   if (!r) return null;
   const src = taxLimitAsOf('enfia');
   const sqm = `${fn(Number(ENFIA_EXAMPLE.tm))}\u00a0τ.μ.`;
-  const zone = `${fe(Number(ENFIA_EXAMPLE.zoni))}/τ.μ.`;
   return {
-    question: `Πόσο ΕΝΦΙΑ πληρώνω για ${sqm} με τιμή ζώνης ${zone};`,
+    question: `Πόσο ΕΝΦΙΑ θα πληρώσω για διαμέρισμα ${sqm};`,
+    // Η υπόθεση του παραδείγματος, ήσυχα μέσα στην απάντηση: χωρίς τιμή ζώνης το ποσό
+    // δεν βγαίνει, άρα λέγεται ποια χρησιμοποιήθηκε.
+    assume: `Με τιμή ζώνης ${fe(Number(ENFIA_EXAMPLE.zoni))}/τ.μ.`,
     what: `ΕΝΦΙΑ · ${sqm}`,
     annual: fe(r.annual),
     source: src.checkedAt ? `Πηγή: ${src.source} · ελέγχθηκε ${grDate(src.checkedAt)}` : `Πηγή: ${src.source}`,
@@ -140,19 +149,17 @@ function Diagram() {
 
 /** Μία κάρτα: εικόνα πάνω, από κάτω σήμα, τίτλος, μία πρόταση και τρία σημάδια. */
 function Card({ l, visual }: { l: Launch; visual: ReactNode }) {
-  // Πέντε σειρές που στοιχίζονται με τη διπλανή κάρτα (subgrid): εικόνα, σήμα, τίτλος,
-  // πρόταση και σημάδια, σύνδεσμος. Η σειρά του συνδέσμου μένει και όταν λείπει.
+  // Έξι σειρές που στοιχίζονται με τη διπλανή κάρτα (subgrid): εικόνα, σήμα, τίτλος,
+  // πρόταση, σημάδια, σύνδεσμος. Η σειρά του συνδέσμου μένει και όταν λείπει.
   return (
     <article id={l.id} className="nea-card" aria-labelledby={`${l.id}-h`}>
       <div className="nea-card-v po-grid po-grid-stage">{visual}</div>
       <Tag tag={l.tag} when={l.when} />
       <h2 id={`${l.id}-h`} className="nea-h2">{l.title}</h2>
-      <div className="nea-card-t">
-        {l.text && <p className="nea-text">{l.text}</p>}
-        <ul className="nea-gains">
-          {l.gains.map(g => <li key={g}><Check />{g}</li>)}
-        </ul>
-      </div>
+      <p className="nea-text">{l.text}</p>
+      <ul className="nea-gains">
+        {l.gains.map(g => <li key={g}><Check />{g}</li>)}
+      </ul>
       <div className="nea-card-f">
         {l.link && <Link href={l.link.href} className="po-link po-tap nea-more">{l.link.label}<Arrow /></Link>}
       </div>
@@ -164,20 +171,21 @@ const Arrow = () => (
   <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
 );
 
-/**
- * Η σύνδεση όπως τη βλέπεις στις ρυθμίσεις του Claude ή του ChatGPT: το PROPERWISE
- * ενεργό και τα εργαλεία του με ανθρώπινα ονόματα. Ουδέτερο πλαίσιο, κανένα σήμα τρίτου.
- */
 /** Πόσα εργαλεία χωρούν στο κινητό· τα υπόλοιπα λέγονται ως «+N ακόμη». */
 const TOOLS_ON_PHONE = 5;
 
+/**
+ * Η σύνδεση όπως θα τη δεις στις ρυθμίσεις του Claude ή του ChatGPT: ο διακομιστής, τα
+ * εργαλεία του με ανθρώπινα ονόματα και ένα παράδειγμα απάντησης. Χωρίς διακόπτη
+ * «ενεργό»: κυκλοφορεί τον Ιανουάριο. Ουδέτερο πλαίσιο, κανένα σήμα τρίτου.
+ */
 function Connector({ call }: { call: { what: string; value: string } | null }) {
   return (
     <div className="nea-mock nea-conn">
       <p className="nea-mock-h">
         <span className="nea-conn-app"><span className="nea-conn-logo" aria-hidden="true"><BrandMark size={18} /></span>
-          <span><b>{PRODUCT_NAME}</b><small>{`MCP · ${MCP_TOOLS.length} εργαλεία`}</small></span></span>
-        <span className="nea-switch" role="img" aria-label="Ενεργή σύνδεση"><span /></span>
+          <span><b>{PRODUCT_NAME}</b><small>Διακομιστής MCP</small></span></span>
+        <span className="nea-ex">{`${MCP_TOOLS.length} εργαλεία`}</span>
       </p>
       <ul className="nea-tools" aria-label="Τα εργαλεία της σύνδεσης">
         {MCP_TOOLS.map(id => <li key={id}>{MCP_TOOL_LABEL[id]}</li>)}
@@ -214,6 +222,7 @@ function Inbox() {
         <p className="nea-doc-top"><b>{next.issuer}</b><b className="nea-num">{fe(next.amount)}</b></p>
         <p className="nea-doc-sub">{`${next.kind} · ${next.date}`}</p>
       </div>
+      <p className="nea-mock-f"><Check />Το πρωτότυπο μένει στο myDATA</p>
     </div>
   );
 }
@@ -258,19 +267,24 @@ export default function Page() {
 
             {ex && (
               <figure className="nea-chat" aria-label="Παράδειγμα συνομιλίας">
-                <p className="nea-q">{ex.question}</p>
-                <div className="nea-ans">
-                  <div className="nea-tool-row">
-                  <p className="nea-tool"><span className="nea-tool-m" aria-hidden="true"><BrandMark size={14} /></span><b>{PRODUCT_NAME}</b><span>Εκτίμηση ΕΝΦΙΑ</span></p>
-                  <span className="nea-ex">Παράδειγμα</span>
+                <p className="nea-chat-bar"><span>Συνομιλία</span><span className="nea-ex">Παράδειγμα</span></p>
+                <div className="nea-chat-body">
+                  <p className="nea-q">{ex.question}</p>
+                  <div className="nea-ans">
+                    <span className="nea-ai" aria-hidden="true">AI</span>
+                    <div className="nea-ans-b">
+                      <p className="nea-tool"><span className="nea-tool-m" aria-hidden="true"><BrandMark size={12} /></span><b>{PRODUCT_NAME}</b><span>Εκτίμηση ΕΝΦΙΑ</span></p>
+                      <p className="nea-ans-l">Ο ΕΝΦΙΑ σου βγαίνει:</p>
+                      <p className="nea-ans-v"><span className="nea-num">{ex.annual}</span><span>τον χρόνο</span></p>
+                      <p className="nea-ans-a">{ex.assume}</p>
+                      <p className="nea-ans-f">
+                        <span className="nea-src">{ex.checked && <Check />}{ex.source}</span>
+                        <Link href={ENFIA_PATH} className="nea-open"><span className="nea-mono">properwise.gr<wbr />{ENFIA_PATH}</span><Arrow /></Link>
+                      </p>
+                    </div>
                   </div>
-                  <p className="nea-ans-l">Ο ΕΝΦΙΑ για το διαμέρισμα:</p>
-                  <p className="nea-ans-v"><span className="nea-num">{ex.annual}</span><span>τον χρόνο</span></p>
-                  <p className="nea-ans-f">
-                    <span className="nea-src">{ex.checked && <Check />}{ex.source}</span>
-                    <Link href={ENFIA_PATH} className="nea-open"><span className="nea-mono">properwise.gr<wbr />{ENFIA_PATH}</span><Arrow /></Link>
-                  </p>
                 </div>
+                <p className="nea-compose" aria-hidden="true"><span>Γράψε μια ερώτηση</span><span className="nea-send"><Arrow /></span></p>
               </figure>
             )}
 
@@ -301,65 +315,74 @@ export default function Page() {
 function NeaStyles() {
   return (
     <style>{`
-.nea-hero{padding:clamp(28px,6vw,80px) 0 clamp(28px,4vw,56px);text-align:center}
+.nea-hero{padding:clamp(32px,6vw,80px) 0 clamp(32px,4vw,56px);text-align:center}
 .nea-dia{display:flex;align-items:center;margin:0 auto;max-width:520px}
 .nea-node,.nea-hub{display:inline-flex;align-items:center;justify-content:center;flex:none}
 .nea-node{gap:8px;width:148px;height:64px;border-radius:14px;border:1px solid var(--border-default);background:white}
 .nea-node-w{font-size:17px;font-weight:600;letter-spacing:-0.02em;color:black}
-.nea-hub{width:84px;height:84px;border-radius:22px;border:1px solid var(--text-primary);background:var(--bg-elevated);color:var(--text-primary)}
-.nea-wire{position:relative;flex:1;min-width:20px;height:1px;margin:0 6px;background:var(--text-primary);transform-origin:center}
+.nea-hub{width:84px;height:84px;border-radius:22px;background:var(--text-primary);color:var(--bg-base);box-shadow:0 0 0 6px var(--bg-base),0 0 0 7px var(--border-default)}
+.nea-wire{position:relative;flex:1;min-width:20px;height:1px;margin:0 12px;background:var(--text-primary);transform-origin:center}
 .nea-wire::before,.nea-wire::after{content:'';position:absolute;top:-2px;width:5px;height:5px;border-radius:50%;background:var(--text-primary)}
 .nea-wire::before{left:-3px}
 .nea-wire::after{right:-3px}
-.nea-h1{margin:clamp(22px,4vw,48px) auto 0;max-width:19ch;font-size:clamp(34px,5.6vw,76px);font-weight:600;letter-spacing:-0.05em;line-height:1.02;text-wrap:balance}
-.nea-sub{margin:clamp(14px,2vw,20px) auto 0;max-width:22em;font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:var(--text-secondary);text-wrap:balance}
-.nea-cta{display:flex;flex-direction:column;align-items:center;gap:10px;margin:clamp(20px,3vw,28px) 0 0}
-.nea-btn{display:inline-flex;align-items:center;justify-content:center;height:50px;padding:0 30px;border-radius:10px;font-size:16px;font-weight:600;text-decoration:none;white-space:nowrap}
-
+.nea-h1{margin:clamp(24px,4vw,48px) auto 0;max-width:19ch;font-size:clamp(34px,5.6vw,76px);font-weight:600;letter-spacing:-0.05em;line-height:1.02;text-wrap:balance}
+.nea-sub{margin:clamp(16px,2vw,24px) auto 0;max-width:22em;font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:var(--text-secondary);text-wrap:balance}
+.nea-cta{display:flex;justify-content:center;margin:clamp(24px,3vw,32px) 0 0}
+.nea-btn{display:inline-flex;align-items:center;justify-content:center;height:50px;padding:0 32px;border-radius:10px;font-size:16px;font-weight:600;text-decoration:none;white-space:nowrap}
 .nea-num{font-variant-numeric:tabular-nums;white-space:nowrap}
-.nea-ex{font-size:12px;font-weight:500;color:var(--text-tertiary)}
-.nea-chat{margin:clamp(32px,5vw,64px) auto 0;max-width:680px;padding:clamp(14px,3vw,24px);border:1px solid var(--border-default);border-radius:20px;background:var(--bg-elevated);text-align:left}
-.nea-tool-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px}
-.nea-q{margin:0 0 16px auto;width:fit-content;max-width:88%;padding:11px 16px;border-radius:18px 18px 4px 18px;background:var(--bg-surface);border:1px solid var(--border-subtle);font-size:clamp(15px,1.5vw,17px);line-height:1.45;text-wrap:pretty}
-.nea-ans{padding:0 4px}
-.nea-tool{display:inline-flex;white-space:nowrap;align-items:center;gap:8px;margin:0;height:30px;padding:0 12px 0 4px;border-radius:100px;border:1px solid var(--border-subtle);background:var(--bg-base);font-size:13px;color:var(--text-secondary)}
+.nea-ex{font-size:12px;font-weight:500;color:var(--text-tertiary);white-space:nowrap}
+.nea-chat{margin:clamp(40px,5vw,64px) auto 0;max-width:680px;border:1px solid var(--border-default);border-radius:16px;background:var(--bg-elevated);text-align:left;overflow:hidden}
+.nea-chat-bar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0;height:40px;padding:0 16px;border-bottom:1px solid var(--border-subtle);font-size:13px;font-weight:600;color:var(--text-secondary)}
+.nea-chat-body{padding:clamp(16px,3vw,24px)}
+.nea-q{margin:0 0 24px auto;width:fit-content;max-width:80%;padding:10px 16px;border-radius:16px 16px 4px 16px;background:var(--bg-surface);border:1px solid var(--border-subtle);font-size:clamp(15px,1.5vw,16px);line-height:1.45;text-wrap:pretty}
+.nea-ans{display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:12px;align-items:start}
+.nea-ai{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:1px solid var(--border-default);background:var(--bg-base);font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--text-secondary)}
+.nea-ans-b{min-width:0}
+.nea-tool{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;margin:2px 0 0;height:28px;padding:0 12px 0 4px;border-radius:100px;border:1px solid var(--border-subtle);background:var(--bg-base);font-size:12px;color:var(--text-secondary)}
 .nea-tool b{font-weight:600;letter-spacing:.04em;color:var(--text-primary)}
-.nea-tool-m{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--text-primary);color:var(--bg-base)}
-.nea-ans-l{margin:14px 0 0;font-size:16px;line-height:1.5;color:var(--text-primary)}
-.nea-ans-v{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:6px 0 0;font-size:clamp(46px,7vw,84px);font-weight:600;letter-spacing:-0.05em;line-height:1}
-.nea-ans-v span + span{font-size:clamp(16px,1.6vw,19px);font-weight:500;letter-spacing:-0.01em;color:var(--text-secondary)}
-.nea-ans-f{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin:18px 0 0;padding-top:14px;border-top:1px solid var(--border-subtle);font-size:13px;line-height:1.4;color:var(--text-secondary)}
+.nea-tool-m{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--text-primary);color:var(--bg-base)}
+.nea-ans-l{margin:16px 0 0;font-size:16px;line-height:1.5;color:var(--text-primary)}
+.nea-ans-v{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:8px 0 0;font-size:clamp(44px,6.4vw,80px);font-weight:600;letter-spacing:-0.05em;line-height:1}
+.nea-ans-v span + span{font-size:clamp(16px,1.6vw,18px);font-weight:500;letter-spacing:-0.01em;color:var(--text-secondary)}
+.nea-ans-a{margin:8px 0 0;font-size:13px;color:var(--text-tertiary)}
+.nea-ans-f{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin:16px 0 0;padding-top:16px;border-top:1px solid var(--border-subtle);font-size:13px;line-height:1.4;color:var(--text-secondary)}
 .nea-src{display:inline-flex;align-items:center;gap:6px}
-.nea-open{display:inline-flex;white-space:nowrap;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--border-default);color:var(--text-primary);text-decoration:none}
+.nea-open{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--border-default);color:var(--text-primary);text-decoration:none}
 .nea-mono{font-family:${T.font.mono};font-size:12px;letter-spacing:0}
-.nea-proof{list-style:none;margin:clamp(16px,2vw,22px) auto 0;padding:0;max-width:680px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;font-size:14px;font-weight:500;color:var(--text-primary)}
+.nea-compose{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 clamp(16px,3vw,24px) clamp(16px,3vw,24px);height:44px;padding:0 6px 0 16px;border-radius:12px;border:1px solid var(--border-default);background:var(--bg-base);font-size:14px;color:var(--text-tertiary)}
+.nea-send{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:var(--bg-surface);color:var(--text-tertiary)}
+.nea-proof{list-style:none;margin:24px auto 0;padding:0;max-width:680px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 24px;font-size:14px;font-weight:500;color:var(--text-primary)}
 .nea-proof li{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .nea-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:clamp(8px,2vw,24px)}
-.nea-card{display:flex;flex-direction:column;align-items:flex-start;border:1px solid var(--border-default);border-radius:18px;background:var(--bg-elevated);overflow:hidden;scroll-margin-top:80px;padding:0 clamp(20px,3vw,36px) clamp(22px,3vw,32px)}
-.nea-card-v{align-self:stretch;display:flex;align-items:center;justify-content:center;margin:0 calc(-1 * clamp(20px,3vw,36px)) clamp(20px,2.5vw,28px);padding:24px clamp(14px,3vw,28px);border-bottom:1px solid var(--border-subtle);background:var(--bg-base)}
-.nea-tagline{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:var(--text-tertiary)}
-.nea-tag{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:100px;font-size:12px;font-weight:600;border:1px dashed var(--border-strong);color:var(--text-primary);background:var(--bg-base)}
+.nea-card{display:flex;flex-direction:column;align-items:flex-start;border:1px solid var(--border-default);border-radius:16px;background:var(--bg-elevated);overflow:hidden;scroll-margin-top:80px;padding:0 clamp(20px,3vw,32px) clamp(24px,3vw,32px)}
+.nea-card-v{align-self:stretch;display:flex;align-items:center;justify-content:center;margin:0 calc(-1 * clamp(20px,3vw,32px)) clamp(24px,3vw,32px);padding:24px clamp(16px,3vw,32px);border-bottom:1px solid var(--border-subtle);background:var(--bg-base)}
+.nea-tagline{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-tertiary)}
+.nea-tag{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:100px;font-size:12px;font-weight:600;border:1px dashed var(--border-strong);color:var(--text-primary);background:var(--bg-base)}
 .nea-tag[data-tag="on"]{border:1px solid var(--text-primary);background:var(--text-primary);color:var(--bg-base)}
-.nea-h2{margin:14px 0 0;font-size:clamp(23px,2.4vw,30px);font-weight:600;letter-spacing:-0.035em;line-height:1.15;text-wrap:balance}
-.nea-text{margin:10px 0 0;font-size:16px;line-height:1.55;color:var(--text-secondary);text-wrap:pretty}
-.nea-gains{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
-.nea-gains li{display:flex;align-items:center;text-wrap:balance;gap:8px;font-size:15px;font-weight:500;color:var(--text-primary)}
+.nea-h2{margin:16px 0 0;font-size:clamp(24px,2.3vw,30px);font-weight:600;letter-spacing:-0.035em;line-height:1.15;text-wrap:balance}
+.nea-text{margin:8px 0 0;max-width:34em;font-size:16px;line-height:1.55;color:var(--text-secondary);text-wrap:pretty}
+.nea-gains{list-style:none;align-self:stretch;margin:24px 0 0;padding:0;display:flex;flex-direction:column;border-top:1px solid var(--border-subtle)}
+.nea-gains li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-subtle);font-size:15px;font-weight:500;line-height:1.35;color:var(--text-primary);text-wrap:balance}
 .nea-gains svg,.nea-src svg,.nea-proof svg{flex:none;color:var(--text-tertiary)}
 .nea-card-f:empty{display:none}
-.nea-more{display:inline-flex;align-items:center;gap:6px;margin-top:18px;font-size:15px}
+.nea-more{display:inline-flex;align-items:center;gap:6px;margin-top:24px;font-size:15px;font-weight:500}
 .nea-mock{display:flex;flex-direction:column;width:100%;max-width:400px;border:1px solid var(--border-default);border-radius:14px;background:var(--bg-elevated);text-align:left;overflow:hidden}
-.nea-mock-h{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:12px 14px;border-bottom:1px solid var(--border-subtle)}
+.nea-mock-h{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:12px 16px;border-bottom:1px solid var(--border-subtle)}
 .nea-mock-h b{display:block;font-size:14px;font-weight:600;line-height:1.3}
 .nea-mock-h small{display:block;font-size:12px;line-height:1.4;color:var(--text-tertiary)}
 .nea-conn-app{display:inline-flex;align-items:center;gap:10px}
-.nea-conn-logo{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:none;border-radius:9px;border:1px solid var(--border-default);background:var(--bg-base);color:var(--text-primary)}
-.nea-switch{position:relative;flex:none;width:34px;height:20px;border-radius:100px;background:var(--text-primary)}
-.nea-switch span{position:absolute;top:3px;right:3px;width:14px;height:14px;border-radius:50%;background:var(--bg-elevated)}
-.nea-tools{list-style:none;margin:0;padding:14px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;flex:1}
-.nea-tools li{display:inline-flex;align-items:center;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-base);font-size:13px;font-weight:500;white-space:nowrap}
-.nea-mock-f{display:flex;align-items:center;gap:6px;margin:0;padding:10px 14px;border-top:1px solid var(--border-subtle);font-size:12px;color:var(--text-secondary)}
+.nea-conn-logo{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:none;border-radius:8px;background:var(--text-primary);color:var(--bg-base)}
+.nea-tools{list-style:none;margin:0;padding:12px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1;align-content:start}
+.nea-tools li{display:flex;align-items:center;gap:8px;min-width:0;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-base);font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nea-tools li::before{content:'';flex:none;width:5px;height:5px;border-radius:50%;background:var(--text-tertiary)}
+.nea-tools .nea-tools-more{display:none;border-style:dashed;color:var(--text-secondary)}
+.nea-tools .nea-tools-more::before{display:none}
+.nea-call{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:0 16px 12px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-default);background:var(--bg-base);font-size:14px;font-weight:500}
+.nea-call small{display:block;font-size:11px;color:var(--text-tertiary)}
+.nea-call b{font-size:18px;font-weight:600;letter-spacing:-0.02em}
+.nea-mock-f{display:flex;align-items:center;gap:6px;margin:0;padding:10px 16px;border-top:1px solid var(--border-subtle);font-size:12px;color:var(--text-secondary)}
 .nea-mock-f svg{flex:none;width:13px;height:13px;color:var(--text-tertiary)}
-.nea-doc{display:grid;gap:4px;padding:12px 14px}
+.nea-doc{display:grid;gap:4px;padding:12px 16px}
 .nea-doc + .nea-doc{border-top:1px solid var(--border-subtle)}
 .nea-doc p{margin:0}
 .nea-doc-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;line-height:1.35}
@@ -369,42 +392,52 @@ function NeaStyles() {
 .nea-doc-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .nea-field{display:flex;flex-direction:column;min-width:0;padding:6px 10px;border-radius:8px;border:1px solid var(--border-default);background:var(--bg-base);font-size:13px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nea-field small{font-size:11px;font-weight:500;color:var(--text-tertiary)}
-.nea-doc-b{justify-self:start;display:inline-flex;align-items:center;height:32px;margin-top:8px;padding:0 14px;border-radius:9px;background:var(--text-primary);color:var(--bg-base);font-size:13px;font-weight:600}
+.nea-doc-b{justify-self:start;display:inline-flex;align-items:center;height:32px;margin-top:8px;padding:0 14px;border-radius:8px;background:var(--text-primary);color:var(--bg-base);font-size:13px;font-weight:600}
 .nea-doc-closed{flex:1;align-content:start;background:var(--bg-base)}
-.nea-call{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:0 14px 14px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-default);background:var(--bg-base);font-size:14px;font-weight:500}
-.nea-call small{display:block;font-size:11px;color:var(--text-tertiary)}
-.nea-call b{font-size:18px;font-weight:600;letter-spacing:-0.02em}
-.nea-tools .nea-tools-more{display:none;border-style:dashed;color:var(--text-secondary)}
-.nea-tm{margin:20px 0 clamp(40px,8vw,112px);font-size:12px;line-height:1.5;color:var(--text-tertiary);text-align:center;text-wrap:balance}
+.nea-mock-f{margin-top:auto}
+.nea-tm{margin:24px 0 clamp(40px,8vw,112px);font-size:12px;line-height:1.5;color:var(--text-tertiary);text-align:center;text-wrap:balance}
 @media (min-width:640px){.nea-sub{max-width:none;white-space:nowrap}
 }
-@media (min-width:900px){.nea-cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,auto);gap:0 24px}
-  .nea-card{display:grid;grid-row:span 5;grid-template-rows:subgrid;justify-items:start;align-content:start}
-  .nea-card-v{justify-self:stretch;align-items:stretch;padding:28px}
-  .nea-h2{align-self:start}
+@media (min-width:900px){.nea-cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(6,auto);gap:0 24px}
+  .nea-card{display:grid;grid-row:span 6;grid-template-rows:subgrid;justify-items:start;align-content:start}
+  .nea-card-v{justify-self:stretch;align-items:stretch;padding:32px}
+  .nea-h2,.nea-text{align-self:start}
+  .nea-gains{align-self:start;justify-self:stretch}
 }
 @media (max-width:480px){.nea-node{gap:6px;width:104px;height:52px;border-radius:12px}
   .nea-node-w{font-size:14px}
-  .nea-hub{width:64px;height:64px;border-radius:18px}
-  .nea-proof{gap:6px 16px;font-size:13px}
-  .nea-card-v{padding:14px 12px;margin-bottom:18px}
-  .nea-doc-f,.nea-doc-closed,.nea-call,.nea-conn .nea-mock-f{display:none}
-  .nea-tool{font-size:12px;gap:6px;padding-right:10px}
-  .nea-tool-row{flex-wrap:nowrap}
-  .nea-tool-row .nea-ex{white-space:nowrap}
-  .nea-tools li:nth-child(n+${TOOLS_ON_PHONE + 1}):not(.nea-tools-more){display:none}
-  .nea-tools .nea-tools-more{display:inline-flex}
-  .nea-gains{gap:6px}
+  .nea-hub{width:60px;height:60px;border-radius:16px;box-shadow:0 0 0 4px var(--bg-base),0 0 0 5px var(--border-default)}
+  .nea-wire{margin:0 8px}
+  .nea-proof{display:grid;width:fit-content;justify-items:start;gap:8px;margin-top:20px;font-size:14px;line-height:1.35}
+  .nea-card-v{padding:16px 12px;margin-bottom:20px}
+  .nea-doc-f,.nea-doc-closed,.nea-call,.nea-mock-f,.nea-compose{display:none}
+  .nea-hero{padding-top:24px}
+  .nea-h1{margin-top:20px}
+  .nea-chat{margin-top:32px}
+  .nea-chat-bar{height:36px;padding:0 14px}
+  .nea-chat-body{padding:14px}
+  .nea-ans-f{flex-wrap:nowrap;margin-top:12px;padding-top:12px}
+  .nea-open{flex:none;width:32px;padding:0;justify-content:center}
+  .nea-open .nea-mono{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .nea-tools{padding:12px}
+  .nea-tools li:nth-child(n+${TOOLS_ON_PHONE + 1}):not(.nea-tools-more){display:none}
+  .nea-tools .nea-tools-more{display:flex}
   .nea-tools li{height:28px;padding:0 8px;font-size:12px}
-  .nea-ans-f{margin-top:14px;padding-top:12px}
+  .nea-q{max-width:88%}
+  .nea-ans{grid-template-columns:minmax(0,1fr)}
+  .nea-ai{display:none}
+  .nea-gains{margin-top:16px;border-top:0;gap:6px}
+  .nea-gains li{padding:0;border-bottom:0}
+  .nea-more{margin-top:20px}
+  .nea-q{margin-bottom:16px}
+  .nea-tools li::before{display:none}
+
 }
 @media (max-width:360px){.nea-node{width:84px}
-  .nea-hub{width:56px;height:56px;border-radius:16px}
+  .nea-hub{width:52px;height:52px;border-radius:14px}
   .nea-node-w{font-size:13px}
-  .nea-tools li{font-size:12px;padding:0 6px}
-  .nea-tool-row{flex-wrap:wrap}
   .nea-mono{font-size:11px}
+  .nea-tools{display:flex;flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:no-preference){:root:not([data-motion="reduce"]) .nea-wire{animation:nea-draw .7s cubic-bezier(0,0,.2,1) .15s both}
 }

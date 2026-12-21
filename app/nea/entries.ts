@@ -42,7 +42,7 @@ export interface Launch {
   title: string;
   /** Το πολύ μία πρόταση. */
   text: string | null;
-  /** Τρεις φράσεις, 2 έως 5 λέξεις η καθεμία. */
+  /** Τρεις φράσεις, 2 έως 6 λέξεις η καθεμία. */
   gains: readonly string[];
   link?: { href: string; label: string };
 }
@@ -61,7 +61,7 @@ export const MCP_TOOL_LABEL: Readonly<Record<string, string>> = {
   renovation_tax_credit: 'Έκπτωση ανακαίνισης',
   electricity_tariff_compare: 'Τιμολόγια ρεύματος',
   spiti_mou_3_status: 'Σπίτι μου ΙΙΙ',
-  tax_deadlines: 'Φορολογικές προθεσμίες',
+  tax_deadlines: 'Προθεσμίες',
   find_guide: 'Οδηγοί',
 };
 
@@ -82,10 +82,10 @@ export const MCP: Launch = {
   tag: 'Σύντομα',
   when: 'Ιανουάριος 2027',
   title: 'Το πρώτο ελληνικό MCP για διαχείριση ακινήτων',
-  text: 'Οι υπολογιστές του PROPERWISE μέσα στο Claude και στο ChatGPT.',
+  text: `Οι ${MCP_TOOLS.length} υπολογισμοί του PROPERWISE για ακίνητα μέσα στις συνομιλίες σου στο Claude και στο ChatGPT.`,
   // Το τρίτο είναι ό,τι κάνει ο σύνδεσμος κάθε απάντησης (lib/mcp/tools.ts, `permalink`):
   // ανοίγει τον ίδιο υπολογισμό στον δημόσιο υπολογιστή, όχι λογαριασμό.
-  gains: ['Πηγή σε κάθε ποσό', 'Χωρίς νέα εφαρμογή', 'Σύνδεσμος στον ίδιο υπολογισμό'],
+  gains: ['Πηγή σε κάθε ποσό', 'Χωρίς νέα εφαρμογή', 'Σύνδεσμος για να το ελέγξεις'],
   link: { href: '/ergaleia', label: `Δες τους ${MCP_TOOLS.length} υπολογισμούς` },
 };
 
@@ -97,7 +97,7 @@ export const MYDATA: Launch = {
   text: 'Η πρώτη πλατφόρμα διαχείρισης ακινήτων με απευθείας σύνδεση στο myDATA.',
   // Το πρώτο: ο συγχρονισμός τα φέρνει στα Εισερχόμενα (MydataInbox.tsx). Το δεύτερο:
   // MydataConnect.tsx ή MydataConsent.tsx. Το τρίτο: το κουμπί «Καταχώρηση».
-  gains: ['Τα παραστατικά έρχονται μόνα τους', 'Σύνδεση με κλειδί ή λογιστή', 'Καταχώρηση με ένα πάτημα'],
+  gains: ['Τα παραστατικά έρχονται μόνα τους', 'Με κλειδί ή μέσω λογιστή', 'Καταχώρηση με ένα πάτημα'],
   // Η ενότητα §mydata της Πολιτικής απορρήτου υπάρχει μόνο με ανοιχτή σημαία.
   link: MYDATA_ON ? { href: '/privacy#mydata', label: 'Τι βλέπουμε και τι όχι' } : undefined,
 };

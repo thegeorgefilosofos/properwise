@@ -62,8 +62,8 @@ async function main() {
   const registered = [...server.matchAll(/registerTool\('([a-z0-9_]+)'/g)].map(m => m[1]);
   ok(`τα εργαλεία (${MCP_TOOLS.length}) είναι όσα δηλώνει το lib/mcp/server.ts (${registered.length}), με τη σειρά του`,
     registered.length === MCP_TOOLS.length && registered.every((id, i) => MCP_TOOLS[i] === id));
-  ok('δύο κάρτες, το πολύ μία πρόταση και ακριβώς τρεις φράσεις των 2 έως 5 λέξεων η καθεμία',
-    LAUNCHES.length === 2 && LAUNCHES.every(l => l.gains.length === 3 && l.gains.every(g => { const n = g.split(/\s+/).length; return n >= 2 && n <= 5; })
+  ok('δύο κάρτες, το πολύ μία πρόταση και ακριβώς τρεις φράσεις των 2 έως 6 λέξεων η καθεμία',
+    LAUNCHES.length === 2 && LAUNCHES.every(l => l.gains.length === 3 && l.gains.every(g => { const n = g.split(/\s+/).length; return n >= 2 && n <= 6; })
       && (!l.text || l.text.split(/[.;]\s/).length === 1)));
   ok('κάθε εργαλείο έχει ελληνικό όνομα για τη λίστα της σύνδεσης και τίποτα παραπάνω',
     MCP_TOOLS.every(id => !!MCP_TOOL_LABEL[id]) && Object.keys(MCP_TOOL_LABEL).length === MCP_TOOLS.length);
@@ -103,7 +103,9 @@ async function main() {
   ok('η γραμμή κάτω από τον τίτλο: μία πρόταση χωρίς κόμμα (ιδιοκτήτης 21/12/2026)',
     html.includes(`<p class="nea-sub">Ρωτάς και απαντά το PROPERWISE ${sourceWords(VERIFIED)}.</p>`));
   ok('η συνομιλία: η ερώτηση, το εργαλείο, το ποσό και ο σύνδεσμος στον υπολογιστή',
-    /class="nea-q">Πόσο ΕΝΦΙΑ/.test(html) && html.includes('Εκτίμηση ΕΝΦΙΑ') && html.includes('href="/ypologismos-enfia"') && html.includes('aria-label="Παράδειγμα συνομιλίας"') && /class="nea-tool-row">.*?<span class="nea-ex">Παράδειγμα</.test(html));
+    /class="nea-q">Πόσο ΕΝΦΙΑ/.test(html) && html.includes('Εκτίμηση ΕΝΦΙΑ') && html.includes('href="/ypologismos-enfia"') && html.includes('aria-label="Παράδειγμα συνομιλίας"') && /class="nea-chat-bar">.*?<span class="nea-ex">Παράδειγμα</.test(html)
+    && !/class="nea-q">[^<]*ζώνης/.test(html) && t.includes('Με τιμή ζώνης'));
+  ok('καμία ψεύτικη κατάσταση «ενεργό» στη σύνδεση του MCP (κυκλοφορεί Σύντομα)', !html.includes('nea-switch') && !/Ενεργή σύνδεση/.test(html));
   ok('χωρίς κόμμα πριν από «με»', !/,\s*με(?!\p{L})/u.test(t));
 
   // ── 5. ΤΟ myDATA ──────────────────────────────────────────────────────────
