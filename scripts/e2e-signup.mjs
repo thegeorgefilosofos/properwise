@@ -54,6 +54,25 @@ await submit().click();
 await page.waitForSelector('text=Ο σύνδεσμος είναι στο email');
 check('μετά την υποβολή εμφανίζεται η οθόνη επιβεβαίωσης', true);
 
+// ── «ΕΠΙΒΕΒΑΙΩΣΑ ΤΟ EMAIL» ΣΤΗΝ ΙΔΙΑ ΚΑΡΤΕΛΑ (21/12/2026) ─────────────────────
+// Ο σύνδεσμος του email ανοίγει συχνά σε άλλο πρόγραμμα (Instagram → Safari),
+// όπου συνεδρία δεν στήνεται. Η καρτέλα της εγγραφής συνεχίζει μόνη της.
+{
+  const cont = page.getByRole('button', { name: 'Επιβεβαίωσα το email' });
+  check('η συνέχεια είναι η κύρια ενέργεια της οθόνης', await cont.count() === 1
+    && await cont.evaluate(el => el.getAttribute('data-variant') === 'primary' || el.className.includes('primary')));
+  await page.evaluate(() => { window.__signIn = { code: 'email_not_confirmed' }; });
+  await cont.click();
+  const notYet = await page.getByText('δεν επιβεβαιώθηκε ακόμη', { exact: false }).first().waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
+  check('χωρίς επιβεβαίωση: λέγεται τι λείπει, όχι «σφάλμα»', notYet);
+  await page.evaluate(() => { window.__signIn = null; });
+  await cont.click();
+  await page.waitForTimeout(300);
+  const after = (await page.evaluate(() => window.__funnel ?? [])).map(c => c.p_step);
+  check('μετά την επιβεβαίωση: η σύνδεση γίνεται και μετριέται μία φορά', after.filter(x => x === 'continued').length === 1, after.join(','));
+  check('δύο προσπάθειες, δύο συνδέσεις', await page.evaluate(() => window.__signIns) === 2);
+}
+
 // ── ΚΑΙ ΠΙΣΩ, ΜΕ ΤΟ «ΓΡΑΨΕ ΑΛΛΗ» ──────────────────────────────────────────
 await page.getByRole('button', { name: 'Άλλη διεύθυνση' }).click();
 await page.waitForSelector('#su-email');
@@ -139,11 +158,23 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
   {
     const { ctx, p } = await anon(PAGE_LOGIN, '?confirm=failed');
     await p.waitForSelector('#root form, #root input', { timeout: 6000 });
-    const said = await p.getByText('άλλη συσκευή', { exact: false }).first().waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
+    const said = await p.getByText('δεν ισχύει πια', { exact: false }).first().waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
     check('ανώνυμος, ?confirm=failed: λέγεται τι πήγε στραβά', said);
     const resend = await p.getByRole('button', { name: 'Νέο email επιβεβαίωσης' }).count();
     check('ανώνυμος, ?confirm=failed: το κουμπί επαναποστολής εμφανίζεται', resend === 1, `κουμπιά=${resend}`);
     check('ανώνυμος, ?confirm=failed: ο πελάτης δεν ρωτήθηκε', await p.evaluate(() => window.__getUser ?? 0) === 0);
+    await ctx.close();
+  }
+  // Ο ΣΥΝΔΕΣΜΟΣ ΠΟΥ ΑΝΟΙΞΕ ΣΕ ΑΛΛΟ ΠΡΟΓΡΑΜΜΑ (21/12/2026): το email είναι
+  // επιβεβαιωμένο. Θετική γραμμή, όχι κόκκινο πλαίσιο, όχι επαναποστολή.
+  {
+    const { ctx, p } = await anon(PAGE_LOGIN, '?confirm=elsewhere');
+    await p.waitForSelector('#root input', { timeout: 6000 });
+    const said = await p.getByText('Το email επιβεβαιώθηκε', { exact: false }).first().waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
+    check('ανώνυμος, ?confirm=elsewhere: λέγεται ότι επιβεβαιώθηκε', said);
+    check('ανώνυμος, ?confirm=elsewhere: κανένα σφάλμα', await p.locator('[role="alert"]').count() === 0);
+    check('ανώνυμος, ?confirm=elsewhere: καμία επαναποστολή', await p.getByRole('button', { name: 'Νέο email επιβεβαίωσης' }).count() === 0);
+    check('ανώνυμος, ?confirm=elsewhere: ο πελάτης δεν ρωτήθηκε', await p.evaluate(() => window.__getUser ?? 0) === 0);
     await ctx.close();
   }
   // Η απλή σύνδεση χωρίς παράμετρο: καμία ειδοποίηση, καμία ερώτηση.

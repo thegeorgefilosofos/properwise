@@ -25,7 +25,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { ReactNode } from 'react';
 import { T } from '@/components/tokens';
-import { hy } from '@/components/Hyphen';
 
 const PARA = { fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)', margin: 0 } as const;
 
@@ -59,7 +58,10 @@ export default function MailSent({ title, email, body, action, footer }: {
         {email}
       </div>
 
-      <p className="po-just-c" style={{ ...PARA, marginTop: T.sp.lg }}>{hy(body)}</p>
+      {/* ΚΕΝΤΡΟ, ΧΩΡΙΣ ΣΥΛΛΑΒΙΣΜΟ (21/12/2026). Η
+          πλήρης στοίχιση με συλλαβισμό έκοβε το «επιβε-βαίωσης» σε κείμενο δύο
+          γραμμών: σε τόσο λίγες λέξεις η στοίχιση δεν κερδίζει τίποτα. */}
+      <p style={{ ...PARA, marginTop: T.sp.lg, textAlign: 'center', textWrap: 'pretty' }}>{body}</p>
 
       {action && <div style={{ marginTop: T.sp.xxl, display: 'grid' }}>{action}</div>}
 

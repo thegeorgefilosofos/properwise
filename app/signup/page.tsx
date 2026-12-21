@@ -23,6 +23,7 @@ import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 // Καθαρή λογική, χωρίς React/Supabase: ασφαλής σε 'use client'.
 import { planFromParam, cycleFromParam, planAtLeast, TRIAL_PLAN } from '@/lib/billing/entitlements';
 import { continuation, carried } from '@/lib/auth/continuation';
+import { continueOutcome } from '@/lib/auth/confirmLanding';
 import { secondStepPending } from '@/lib/auth/mfa';
 import { fe } from '@/lib/core/format';
 // Η μορφή του κωδικού πρόσκλησης ζει δίπλα στη γεννήτριά του, όχι εδώ.
@@ -161,6 +162,11 @@ async function newsNow(supabase: Awaited<ReturnType<typeof authClient>>, userId:
 const failedIn = (A: AuthEn | null, el: string, en: string | undefined, e?: unknown) =>
   A ? A.failed(en ?? el, e) : failedEl(el, e)
 
+// Τα «τι δεν έγινε» που λέγονται από πολλά σημεία, γραμμένα μία φορά.
+const SAY_NOT_SIGNED_UP = 'Η εγγραφή δεν ολοκληρώθηκε'
+const SAY_NOT_ACCEPTED = 'Η αποδοχή δεν καταχωρήθηκε'
+const SAY_NEWS_NOT_SAVED = 'Η επιλογή των ενημερωτικών δεν καταχωρήθηκε'
+
 function OrDivider({ word = 'ή' }: { word?: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0' }}>
@@ -266,6 +272,9 @@ export default function SignupPage() {
   const [resent, setResent] = useState(false)
   /** Γιατί δεν ξαναστάλθηκε. Κενό όσο δεν έχει αποτύχει. */
   const [resendErr, setResendErr] = useState('')
+  /** «Επιβεβαίωσα το email»: σε εξέλιξη και, αν δεν πέρασε, γιατί. */
+  const [continuing, setContinuing] = useState(false)
+  const [continueErr, setContinueErr] = useState('')
   const [leakedPw, setLeakedPw] = useState<string | null>(null)
   // ΤΟ ΕΥΡΗΜΑ ΔΙΑΡΡΟΗΣ ΦΤΑΝΕΙ ΩΣ ΤΗΝ ΥΠΟΒΟΛΗ. Πριν, ζούσε μόνο μέσα στο
   // PasswordStrength: η οθόνη προειδοποιούσε και μετά δεχόταν τον κωδικό.
@@ -338,7 +347,7 @@ export default function SignupPage() {
           // απόδειξη. Τώρα ο χρήστης μένει εδώ, βλέπει τι έγινε και ξαναδοκιμάζει.
           const { error } = await supabase.auth.updateUser({ data: patch })
           if (error) {
-            setError(failedIn(A, 'Η αποδοχή δεν καταχωρήθηκε', S?.acceptFailed, error))
+            setError(failedIn(A, SAY_NOT_ACCEPTED, S?.acceptFailed, error))
             setConsent(true)
             setFreshAccount(!!u.created_at && Date.now() - Date.parse(u.created_at) < FRESH_MS)
             setNeedsConsent(u.email ?? '')
@@ -347,7 +356,7 @@ export default function SignupPage() {
         }
         const newsError = await newsNow(supabase, u.id, { ...meta, ...patch })
         if (newsError) {
-          setError(failedIn(A, 'Η επιλογή των ενημερωτικών δεν καταχωρήθηκε', S?.newsFailed, newsError))
+          setError(failedIn(A, SAY_NEWS_NOT_SAVED, S?.newsFailed, newsError))
           setConsent(true)
           setNeedsConsent(u.email ?? '')
           return
@@ -379,13 +388,13 @@ export default function SignupPage() {
     // Το προφίλ διαβάζεται ώστε να συμπληρωθεί ΜΟΝΟ ό,τι λείπει. Αν δεν
     // διαβαστεί, δεν γράφουμε στα τυφλά πάνω σε ό,τι υπάρχει.
     const { data, error: readError } = await supabase.auth.getUser()
-    if (readError) { setError(failed('Η αποδοχή δεν καταχωρήθηκε', S?.acceptFailed, readError)); return }
+    if (readError) { setError(failed(SAY_NOT_ACCEPTED, S?.acceptFailed, readError)); return }
     const meta = (data.user?.user_metadata ?? {}) as Record<string, unknown>
     const patch = oauthPatch(meta, new URLSearchParams(window.location.search), news)
     const { error } = await supabase.auth.updateUser({ data: patch })
-    if (error) { setError(failed('Η αποδοχή δεν καταχωρήθηκε', S?.acceptFailed, error)); return }
+    if (error) { setError(failed(SAY_NOT_ACCEPTED, S?.acceptFailed, error)); return }
     const newsError = data.user ? await newsNow(supabase, data.user.id, { ...meta, ...patch }) : null
-    if (newsError) { setError(failed('Η επιλογή των ενημερωτικών δεν καταχωρήθηκε', S?.newsFailed, newsError)); return }
+    if (newsError) { setError(failed(SAY_NEWS_NOT_SAVED, S?.newsFailed, newsError)); return }
     // Από το created_at και όχι από το freshAccount: ο κλάδος του oauth=1 με
     // σφάλμα στα ενημερωτικά φέρνει εδώ νέο λογαριασμό χωρίς να το ορίσει.
     if (data.user?.created_at && Date.now() - Date.parse(data.user.created_at) < FRESH_MS) await countSignup(supabase)
@@ -468,7 +477,7 @@ export default function SignupPage() {
       provider: 'google',
       options: { redirectTo: `${window.location.origin}${localHref(locale, '/signup')}?${back.toString()}` },
     })
-    if (error) setError(failed('Η εγγραφή δεν ολοκληρώθηκε', S?.failed, error))
+    if (error) setError(failed(SAY_NOT_SIGNED_UP, S?.failed, error))
   }
 
   // ═══ Η ΕΠΑΝΑΠΟΣΤΟΛΗ ΠΟΥ ΔΕΝ ΕΓΙΝΕ ΚΑΙ ΚΛΕΙΔΩΣΕ ΤΟ ΚΟΥΜΠΙ ═══════════════════
@@ -497,6 +506,36 @@ export default function SignupPage() {
     captcha.reset()
     if (error) { setResendErr(failed('Το email δεν ξαναστάλθηκε', S?.notResent, error)); return }
     setResent(true)
+  }
+
+  // ═══ «ΕΠΙΒΕΒΑΙΩΣΑ ΤΟ EMAIL»: Η ΣΥΝΕΧΕΙΑ ΣΤΗΝ ΚΑΡΤΕΛΑ ΤΗΣ ΕΓΓΡΑΦΗΣ ═══════════
+  // ΤΙ ΕΣΠΑΓΕ (μέτρηση 21/12/2026). Το Instagram και το Facebook είναι το κύριο
+  // κανάλι και η εγγραφή εκεί γίνεται στον ενσωματωμένο περιηγητή τους. Ο
+  // σύνδεσμος του email όμως ανοίγει από την εφαρμογή του ταχυδρομείου, στο
+  // Safari ή στον Chrome, όπου η συνεδρία δεν στήνεται (PKCE,
+  // lib/auth/confirmLanding.ts). Ο άνθρωπος έπρεπε να ξαναγράψει email και
+  // κωδικό σε άλλο πρόγραμμα· ο κωδικός συχνά δεν είχε αποθηκευτεί πουθενά.
+  //
+  // ΤΩΡΑ. Αυτή η καρτέλα κρατά ήδη email και κωδικό στη μνήμη της (για το
+  // «Άλλη διεύθυνση»). Μετά τον σύνδεσμο, όπου κι αν άνοιξε, ένα πάτημα εδώ
+  // συνδέει με αυτά, χωρίς αποθήκευση πουθενά. Ό,τι θα έκανε ο σύνδεσμος με
+  // συνεδρία (ενημερωτικά, μέτρηση εγγραφής) το κάνει το lib/auth/finishSignup.ts.
+  async function continueAfterConfirm() {
+    if (continuing) return
+    setContinuing(true); setContinueErr('')
+    try {
+      const supabase = await authClient()
+      const captchaToken = await captcha.token()
+      if (captchaToken === null) { setContinueErr(captcha.failMessage()); return }
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password, options: captchaOptions(captchaToken) })
+      captcha.reset()
+      const outcome = continueOutcome(error)
+      if (outcome === 'not_yet') { setContinueErr(S ? S.notYet : 'Το email δεν επιβεβαιώθηκε ακόμη.'); return }
+      if (outcome === 'failed') { setContinueErr(failed('Η σύνδεση δεν έγινε', S?.continueFailed, error)); return }
+      countSignupStep('continued')
+      await import('@/lib/auth/finishSignup').then(m => m.finishSignup(supabase)).catch(() => {})
+      await land(supabase, firm ? firmQuery(query) : query)
+    } finally { setContinuing(false) }
   }
 
   // ΕΝΑ ΠΑΤΗΜΑ, ΜΙΑ ΕΓΓΡΑΦΗ. Το `loading` ανάβει μόνο μετά τους ασύγχρονους
@@ -588,7 +627,7 @@ export default function SignupPage() {
     captcha.reset()
     setLoading(false)
     countSignupStep(error ? 'error' : 'sent')
-    if (error) setError(failed('Η εγγραφή δεν ολοκληρώθηκε', S?.failed, error))
+    if (error) setError(failed(SAY_NOT_SIGNED_UP, S?.failed, error))
     else setDone(true)
   }
 
@@ -774,14 +813,29 @@ export default function SignupPage() {
               <MailSent
                 title={S ? S.mailTitle : 'Ο σύνδεσμος είναι στο email'}
                 email={email.trim()}
-                body={S ? <>{S.mailBody(!!chosenPlan && !planTerms)[0]}<Link href={`${localHref(locale, '/login')}${carried(query)}`} className="lp-link po-tap-inline" style={consentLink}>{S.mailBody(false)[1]}</Link>{S.mailBody(false)[2]}</> : <>Αν δεν υπάρχει ήδη λογαριασμός με αυτή τη διεύθυνση, στάλθηκε σύνδεσμος επιβεβαίωσης. Ο σύνδεσμος ανοίγει τον λογαριασμό{chosenPlan && !planTerms ? ' και ολοκληρώνει τη συνδρομή' : ''}. Αν υπάρχει ήδη, <Link href={`/login${carried(query)}`} className="lp-link po-tap-inline" style={consentLink}>σύνδεση</Link>. Μπορεί να βρίσκεται και στον φάκελο με <span style={{ whiteSpace: 'nowrap' }}>τα ανεπιθύμητα.</span></>}
+                // ΜΙΑ ΠΡΟΤΑΣΗ (21/12/2026). Ηταν τέσσερις, με δύο «αν» και ένα
+                // δεύτερο «σύνδεση» μέσα στο κείμενο, ενώ η σύνδεση υπάρχει ήδη
+                // από κάτω, δίπλα στο «Άλλη διεύθυνση». Το «αν είναι νέα» μένει:
+                // για διεύθυνση με λογαριασμό ο πάροχος δεν στέλνει τίποτα.
+                body={S ? S.mailBody(!!chosenPlan && !planTerms) : `Αν η διεύθυνση είναι νέα, σου στείλαμε σύνδεσμο επιβεβαίωσης${chosenPlan && !planTerms ? ' που ανοίγει τον λογαριασμό και ολοκληρώνει τη συνδρομή' : ''}. Δες και στα ανεπιθύμητα.`}
                 action={
                   /* Η σβηστή όψη μετά την αποστολή είναι το disabled του .po-btn. */
                   <>
                     {captcha.slot}
-                    <Btn variant="primary" field onClick={resend} disabled={resent}>
-                      {resent ? (S ? S.resent : 'Το ξαναστείλαμε') : (S ? S.resend : 'Νέα αποστολή')}
+                    {/* ΜΙΑ ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ: η συνέχεια μετά τον σύνδεσμο. Η νέα
+                        αποστολή είναι η εξαίρεση (δεν ήρθε το email) και γίνεται
+                        δευτερεύουσα, όπως η διόρθωση της διεύθυνσης από κάτω. */}
+                    <Btn variant="primary" field onClick={continueAfterConfirm} disabled={continuing}>
+                      {continuing ? (S ? S.continuing : 'Σύνδεση…') : (S ? S.confirmedIt : 'Επιβεβαίωσα το email')}
                     </Btn>
+                    {continueErr && (
+                      <p role="alert" style={{ margin: '12px 0 0', fontSize: 13, lineHeight: 1.6, color: 'var(--negative)', fontWeight: 600 }}>{continueErr}</p>
+                    )}
+                    <div style={{ marginTop: 10, display: 'grid' }}>
+                      <Btn variant="secondary" field onClick={resend} disabled={resent}>
+                        {resent ? (S ? S.resent : 'Το ξαναστείλαμε') : (S ? S.resend : 'Νέα αποστολή')}
+                      </Btn>
+                    </div>
                     {/* Η αποτυχία κάθεται ΚΑΤΩ από το κουμπί που την προκάλεσε, με
                         το κουμπί ακόμη πατήσιμο. */}
                     {resendErr && (

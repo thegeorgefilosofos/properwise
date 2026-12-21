@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { SUPABASE_URL } from "./lib/supabase/env";
 
 // ── Εκτός ευρετηρίου ─────────────────────────────────────────────────────────
 // Το robots.txt τις αφήνει ανοιχτές ώστε η μηχανή να ΔΕΙ αυτή την κεφαλίδα.
@@ -206,6 +207,11 @@ const nextConfig: NextConfig = {
       // Η ΕΠΙΒΕΒΑΙΩΣΗ ΤΗΣ ΝΟΑΣ (10/12/2026): η ίδια συνάρτηση με το /api/anthropic,
       // καμία νέα (app/api/anthropic/confirm.ts). Μία ακόμη θα ζύγιζε 1,95 MB.
       { source: "/api/noa/confirm", destination: "/api/anthropic?noa=confirm" },
+      // Ο ΔΙΑΚΟΜΙΣΤΗΣ MCP (21/12/2026): τρέχει ως Supabase Edge Function
+      // (supabase/functions/mcp) γιατί ως διαδρομή εδώ ζύγιζε 2,44 MB και το
+      // σύνολο θα περνούσε το όριο (lib/mcp/http.ts). Το Vercel απλώς προωθεί·
+      // η διεύθυνση που δίνεται στον Claude και στο ChatGPT μένει δική μας.
+      ...(SUPABASE_URL ? [{ source: "/api/mcp", destination: `${SUPABASE_URL}/functions/v1/mcp` }] : []),
     ];
   },
   async redirects() {

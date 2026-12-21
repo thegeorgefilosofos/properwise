@@ -24,7 +24,7 @@ import { useMemo, useId, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { fmtFor } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
-import { compareShortVsLong, netByOccupancy, headlineGap, HIGH_SEASON_NIGHTS, type SeasonSpread } from '@/lib/tools/shortVsLong';
+import { compareShortVsLong, netByOccupancy, headlineGap, shortVsLongInput, HIGH_SEASON_NIGHTS } from '@/lib/tools/shortVsLong';
 import { climateLevyRates, CLIMATE_LEVY_FROM_2025, FIRST_YEAR_CURRENT_LEVY } from '@/lib/billing/greekTax';
 import type { RegulatoryUpdate } from '@/lib/accounting/updates2026';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
@@ -97,17 +97,8 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
   // ΜΙΑ ΑΝΑΓΝΩΣΗ ΤΩΝ ΠΕΔΙΩΝ, ΤΡΕΙΣ ΧΡΗΣΕΙΣ. Η σύγκριση και ο πίνακας ευαισθησίας
   // πρέπει να τρέχουν πάνω στα ΙΔΙΑ δεδομένα· δύο αντίγραφα του ίδιου
   // αντικειμένου θα απέκλιναν με την πρώτη αλλαγή πεδίου.
-  const input = useMemo(() => ({
-    monthlyRent: amount(v.enoikio),
-    nightlyPrice: amount(v.timi),
-    occupancyPct: Math.min(100, amount(v.plirotita)),
-    sqm: amount(v.tm),
-    isHouse: v.typos === 'house',
-    platformFeePct: Math.min(100, amount(v.promitheia)),
-    costPerNight: amount(v.kostos),
-    fixedPerMonth: amount(v.pagia),
-    season: (v.sezon === 'high' ? 'high' : 'even') as SeasonSpread,
-  }), [v]);
+  // Η ανάγνωση ζει στο lib/tools/shortVsLong.ts, κοινή με τον διακομιστή MCP.
+  const input = useMemo(() => shortVsLongInput(v), [v]);
   const r = useMemo(() => compareShortVsLong(input), [input]);
   // Η ΔΙΚΗ ΣΟΥ ΠΛΗΡΟΤΗΤΑ ΜΠΑΙΝΕΙ ΣΤΟΝ ΠΙΝΑΚΑ. Ο αναγνώστης ψάχνει πρώτα τη
   // γραμμή του και μετά τις γειτονικές· όταν η πληρότητά του δεν είναι βήμα του
