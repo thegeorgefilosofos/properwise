@@ -270,7 +270,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
     setBusy(d.id);
     const r = await mydata.undoAuto(supabase, d.id);
     setBusy(null);
-    if (!r.ok) { notifyError('Η αναίρεση δεν έγινε'); return; }
+    if (!r.ok) { notifyError('Η αναίρεση δεν έγινε. Δοκίμασε ξανά.'); return; }
     setAuto(list => list.filter(x => x.id !== d.id));
     setRows(list => [{ ...d, tier: 'review' }, ...list]);
     setOpen(d.id);

@@ -58,7 +58,7 @@ const USE_EL: Record<OnboardChoice, string> = { rent_long: 'Νοικιάζετα
 /** Τα τρία σημεία της ανάγνωσης. Όχι «ΕΝΦΙΑ»: το Ε9 δεν έχει ποσό ΕΝΦΙΑ και το τσεκάρισμα θα έλεγε ψέματα. */
 const FOUND_EL = ['Ακίνητα', 'Τ.μ.', 'Όροφοι'] as const;
 const ACTION_EL: Record<FirstAction, [string, string]> = {
-  tenant: ['Πρόσθεσε τον ενοικιαστή', 'Για να ξέρουμε πότε μπαίνει το ενοίκιο'],
+  tenant: ['Πρόσθεσε τον ενοικιαστή', 'Για να φαίνεται πότε πρέπει να μπει το ενοίκιο'],
   enfia: ['Γράψε τον ΕΝΦΙΑ του εκκαθαριστικού', 'Για να βγουν οι δόσεις με τα ποσά τους'],
   mydata: ['Σύνδεσε το myDATA', 'Τα παραστατικά για τα ακίνητα έρχονται και ταιριάζουν μόνα τους'],
   scan: ['Σάρωσε έναν λογαριασμό', 'Ρεύμα, νερό ή κοινόχρηστα'],
@@ -214,7 +214,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     });
     if (!res.ok || !res.created.length) {
       setStep('choose');
-      notifyError(!res.ok && res.reason === 'daily_limit' ? (W ? W.dailyLimit : 'Πολλές εισαγωγές σήμερα. Δοκίμασε αργότερα.') : (W ? W.failed : 'Δεν αποθηκεύτηκε τίποτα. Δοκίμασε ξανά.'));
+      notifyError(!res.ok && res.reason === 'daily_limit' ? (W ? W.dailyLimit : 'Έφτασες το ημερήσιο όριο εισαγωγών. Δοκίμασε ξανά αργότερα.') : (W ? W.failed : 'Δεν αποθηκεύτηκε τίποτα. Δοκίμασε ξανά.'));
       return;
     }
     for (const f of res.failures) notifyError(f);
@@ -287,7 +287,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
           <span className="e9o-noa-dot" aria-hidden>{ASSISTANT_INITIAL}</span>
           <p className="e9o-noa-say" role="status">
             <span className="sr-only">{ASSISTANT_NAME}: </span>
-            <strong>{W ? W.noaSay(k) : `Βρήκα ${k}\u00a0${plural(k, 'πράγμα', 'πράγματα')} για σένα`}</strong>
+            <strong>{W ? W.noaSay(k) : `Βρήκα ${k}\u00a0${plural(k, 'βήμα', 'βήματα')} για να ξεκινήσεις`}</strong>
             <span>{source === 'address' ? (W ? W.noaSubAddr : 'Από το φορολογικό ημερολόγιο') : (W ? W.noaSub : 'Από το Ε9 και το φορολογικό ημερολόγιο')}</span>
           </p>
         </div>
@@ -442,6 +442,9 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
       {/* ΕΝΑΣ ΤΙΤΛΟΣ ΓΙΑ ΜΙΑ ΠΡΑΞΗ. Ηταν «Ξεκίνα από ένα έγγραφο» και αμέσως από
           κάτω, μέσα στη ζώνη, «Ανέβασε το Ε9»: δύο τίτλοι για το ίδιο κουμπί.
           Τώρα ο τίτλος λέει την πράξη και η γραμμή από κάτω το κέρδος. */}
+      {/* ΤΙΤΛΟΣ ΑΡΙΣΤΕΡΑ, ΖΩΝΗ ΣΤΟ ΚΕΝΤΡΟ, ΕΠΙΤΗΔΕΣ (21/12/2026): ο τίτλος ανήκει στην
+          αριστερή ακμή της ροής (πρόοδος, «Πίσω», τίτλοι των βημάτων 2 και 3)· η ζώνη
+          είναι ένα μοναδικό αντικείμενο-στόχος, οπότε το περιεχόμενό της κεντράρεται. */}
       {head(W ? W.startTitle : 'Ανέβασε το Ε9', W ? W.startLead : 'Βρίσκουμε όλα σου τα ακίνητα.')}
       {/* Η ΖΩΝΗ: εικονίδιο, μία ήσυχη γραμμή, το μόνο μπλε κουμπί της οθόνης, η
           γραμμή απορρήτου και η βοήθεια. Το «ή σύρε το εδώ» φαίνεται μόνο με
@@ -487,7 +490,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
           <TextInput label={W ? W.addrLabel : 'Διεύθυνση ακινήτου'} name="street-address" autoComplete="street-address" value={addr} onChange={setAddr}
             placeholder={W ? W.addrPlaceholder : 'π.χ. Ερμού 12, Αθήνα'} />
           <Btn variant="primary" type="submit" field disabled={addr.trim().length < 3}>{W ? W.go : 'Συνέχεια'}</Btn>
-          <Btn variant="ghost" onClick={onManual}>{W ? W.fullWizard : 'Ή άνοιξε τον πλήρη οδηγό'}</Btn>
+          <Btn variant="ghost" onClick={onManual}>{W ? W.fullWizard : 'Άνοιξε τον πλήρη οδηγό'}</Btn>
         </form>
       )}
       {extra && <div className="e9o-extra">{extra}</div>}

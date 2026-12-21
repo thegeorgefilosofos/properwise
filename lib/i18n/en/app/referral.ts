@@ -31,7 +31,7 @@ export const REFERRAL_EN = {
   actDocs: `${ACTIVATION_MIN_DOCUMENTS === 1 ? 'one document' : `${ACTIVATION_MIN_DOCUMENTS} documents`}`,
   // ── TabReferral.tsx ──
   referralProgress: 'Referral progress',
-  wellDoneYouMade: 'Well done, you made it.',
+  wellDoneYouMade: 'Goal reached.',
   inviteWithinTheSame: (p0: string | number) => `Invite ${p0} within the same month.`,
   justOneMoreTo: 'Just one more to go.',
   moreToGo: (p0: string | number) => `${p0} more to go.`,

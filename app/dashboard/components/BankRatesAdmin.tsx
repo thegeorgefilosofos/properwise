@@ -123,10 +123,10 @@ export default function BankRatesAdmin({ onSaved }:{
     try {
       const { error } = await supabase.functions.invoke('bank-rates-updater',{ body:{} })
       if (error) throw error
-      notify('Η αυτόματη επικαιροποίηση ξεκίνησε, ανανέωση σε λίγο', { tone: 'info' })
+      notify('Η ενημέρωση των επιτοκίων ξεκίνησε. Τα νέα ποσοστά φαίνονται σε λίγα δευτερόλεπτα.', { tone: 'info' })
       setTimeout(async()=>{ await load(); onSaved?.() }, 8000)
     } catch {
-      notify('Η αυτόματη επικαιροποίηση δεν είναι διαθέσιμη', { tone: 'warning' })
+      notify('Η αυτόματη ενημέρωση δεν απάντησε. Πέρασε τα επιτόκια με το χέρι ή δοκίμασε ξανά αργότερα.', { tone: 'warning' })
     }
     setRefreshing(false)
   }

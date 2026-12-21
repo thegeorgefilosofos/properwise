@@ -145,7 +145,7 @@ export default function GuestCheckin() {
             {sent ? (
               <div style={{ ...card, textAlign: 'center' }}>
                 <div style={{ background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', borderRadius: 10, padding: '16px', color: 'var(--positive)', fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em' }}>✓ {E ? E.sentTitle : 'Ευχαριστούμε! Τα στοιχεία στάλθηκαν στον οικοδεσπότη.'}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 12, lineHeight: 1.6 }}>{E ? E.sentSub : 'Καλό ταξίδι και καλή διαμονή!'}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 12, lineHeight: 1.6 }}>{E ? E.sentSub : 'Καλό ταξίδι και καλή διαμονή.'}</div>
               </div>
             ) : (
               <div style={card}>

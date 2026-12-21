@@ -126,7 +126,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       setShowMore(!!(has(d.afm) || has(d.iban) || has(d.website) || has(d.address) || has(d.specialty)))
       setError(null); setScanning(false); setShowModal(true)
       notify(has(d.full_name) ? (C ? C.checkTheDetailsAnd : 'Έλεγχος στοιχείων πριν από την αποθήκευση') : (C ? C.fillInTheMissing : 'Λείπουν στοιχεία προς συμπλήρωση'), { tone: 'info' })
-    } catch { setScanning(false); notifyError((C ? C.theScanDidnT : 'Η σάρωση δεν ολοκληρώθηκε. Η προσπάθεια μπορεί να επαναληφθεί.')) }
+    } catch { setScanning(false); notifyError((C ? C.theScanDidnT : 'Η σάρωση δεν ολοκληρώθηκε. Δοκίμασε ξανά.')) }
   }
   // ΕΔΩ ΗΤΑΝ ΔΥΟ ΔΙΑΔΡΟΜΕΣ ΕΙΣΑΓΩΓΗΣ (~60 γραμμές): αρχείο .vcf/.csv και Contacts
   // Picker του κινητού. Έφυγαν και οι δύο. Η πρώτη έσπαγε σε κάθε πραγματικό CSV

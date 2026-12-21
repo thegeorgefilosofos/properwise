@@ -150,7 +150,7 @@ export const SETTINGS_EN = {
     exportAllDesc: (files: string) => `All your records in one JSON file, to move to another service. ${files}`,
     exporting: 'Exporting…',
     exportAllBtn: 'Export all',
-    exportFailed: 'The export couldn’t run right now. Try again.',
+    exportFailed: 'The export didn’t finish. Try again.',
     exported: (rows: string, tables: string) => `${rows} records downloaded from ${tables} tables.`,
     sheet: 'Export property settings',
     sheetDesc: 'Owner, providers, manager and insurance, in Excel. The file is in Greek.',

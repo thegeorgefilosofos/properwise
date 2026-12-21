@@ -205,7 +205,7 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
     <Modal open={open} onClose={closeIfIdle} size="lg"
       ariaLabel={G ? G.composeMessage : 'Σύνταξη μηνύματος'}
       title={G ? G.composeEmail : 'Σύνταξη email'}
-      subtitle={G ? G.groupTargetedMessagesTo : 'Μαζική, στοχευμένη επικοινωνία με τους πελάτες σου'}
+      subtitle={G ? G.groupTargetedMessagesTo : 'Ένα μήνυμα σε όσους πελάτες διαλέξεις'}
       icon={<svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>}
       footer={footer} footerInfo={footerInfo}>
       <>

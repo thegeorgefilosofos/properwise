@@ -234,7 +234,7 @@ export default function BankImport({ propertyId, userId, year, onClose, onDone }
     <Modal open onClose={requestClose} size="md"
       icon={<Landmark size={19}/>}
       title="Εισαγωγή τραπεζικής κίνησης"
-      subtitle="Αντιστοίχισε αυτόματα τις κινήσεις σε ενοίκια και δαπάνες, με τη δική σου έγκριση"
+      subtitle="Οι κινήσεις ταιριάζουν με ενοίκια και δαπάνες. Καμία δεν καταχωρείται χωρίς την έγκρισή σου"
       footerInfo={step==='input' ? filePicker : undefined}
       footer={
         step==='input' ? (

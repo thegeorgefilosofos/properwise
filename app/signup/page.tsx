@@ -286,7 +286,7 @@ export default function SignupPage() {
     /already registered|already exists/i.test(m) ? (S ? S.exists : 'Υπάρχει ήδη λογαριασμός με αυτό το email.')
     : /weak|at least|6 char/i.test(m) ? (S ? S.weak : `Ο κωδικός είναι πολύ αδύναμος. Χρειάζονται ${PASSWORD_MIN_LABEL.toLowerCase()}.`)
     : /rate limit|too many/i.test(m) ? (S ? S.tooMany : SAY.tooManyTries)
-    : /valid email/i.test(m) ? (S ? S.invalidEmail : 'Το email δεν φαίνεται έγκυρο.')
+    : /valid email/i.test(m) ? (S ? S.invalidEmail : 'Το email δεν είναι έγκυρο.')
     : m
   // Η ΚΟΡΥΦΗ ΤΟΥ ΧΩΝΙΟΥ, ανώνυμα (lib/analytics/signupFunnel.ts). Οι επιστροφές
   // από την Google (`oauth=…`) δεν είναι νέα επίσκεψη και δεν μετρώνται.
@@ -728,7 +728,7 @@ export default function SignupPage() {
   const emailHint = emailTouched && !emailIssue ? suggestEmail(email) : null
   const why = loading ? ''
     : emailIssue ? emailMsg
-    : leaked ? (S ? S.whyLeaked : 'Ο κωδικός βρίσκεται σε γνωστή διαρροή. Χρειάζεται άλλος.')
+    : leaked ? (S ? S.whyLeaked : 'Ο κωδικός υπάρχει σε γνωστή διαρροή. Διάλεξε άλλον.')
     // Με άδειο πεδίο δεν λέγεται «δεν πληροί» (02.10.2026): ο αναγνώστης οθόνης
     // το ανακοίνωνε πριν γραφτεί ούτε ένας χαρακτήρας. Λέγεται τι λείπει.
     : !pw.ok ? (password ? (S ? S.whyWeak : 'Ο κωδικός δεν πληροί ακόμη τις προϋποθέσεις.') : (S ? S.whyEmpty : 'Χρειάζεται κωδικός.'))

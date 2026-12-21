@@ -298,7 +298,7 @@ export const ACCOUNT_EN = {
   less: 'Less',
   more: 'More',
   // ── Feedback.tsx ──
-  somethingWentWrongTry: 'Something went wrong. Try again shortly.',
+  somethingWentWrongTry: 'Your message wasn’t sent. Try again shortly.',
   writeAFewMore: 'Write a few more words, so we understand exactly what you mean.',
   reviewDraw: 'Review draw',
   iAmOver18: 'I am over 18',

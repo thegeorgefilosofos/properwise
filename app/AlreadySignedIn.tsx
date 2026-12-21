@@ -37,7 +37,9 @@ export default function AlreadySignedIn({
   const enBody = E?.body(home, mode === 'signup')
   return (
     <div>
-      <h1 style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 8px' }}>
+      {/* Ο ΤΙΤΛΟΣ ΣΤΟ ΚΕΝΤΡΟ, ΟΠΩΣ ΣΕ ΚΑΘΕ ΚΑΡΤΑ ΕΙΣΟΔΟΥ (`.af-c`): η Σύνδεση, η Εγγραφή
+          και η Επαναφορά κεντράρουν τον τίτλο· μόνο αυτή η κατάσταση τον άφηνε αριστερά. */}
+      <h1 className="af-c" style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 8px' }}>
         {E ? E.title : 'Ενεργή σύνδεση'}
       </h1>
       {/* ΤΡΕΙΣ ΓΡΑΜΜΕΣ ΜΕ ΡΙΓΜΕΝΗ ΔΕΞΙΑ ΑΚΡΗ, ΣΕ ΣΤΗΛΗ 400 — το `maxWidth: 400`

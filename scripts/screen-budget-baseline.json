@@ -51,11 +51,11 @@
     },
     "app/dashboard/components/TabContacts.tsx": {
       "primary": 3,
-      "words": 383
+      "words": 380
     },
     "app/dashboard/components/TabDocuments.tsx": {
       "primary": 7,
-      "words": 502
+      "words": 499
     },
     "app/dashboard/components/TabFinances.tsx": {
       "primary": 1,
@@ -95,7 +95,7 @@
     },
     "app/dashboard/components/TabSettings.tsx": {
       "primary": 1,
-      "words": 453
+      "words": 449
     },
     "app/dashboard/components/TabTenant.tsx": {
       "primary": 4,
@@ -103,7 +103,7 @@
     },
     "app/dashboard/components/TabTenantCare.tsx": {
       "primary": 4,
-      "words": 1108
+      "words": 1106
     },
     "app/dashboard/components/TabTenantHelpers.tsx": {
       "primary": 0,
@@ -115,7 +115,7 @@
     },
     "app/dashboard/components/TabTenantParts.tsx": {
       "primary": 0,
-      "words": 59
+      "words": 57
     },
     "app/dashboard/page.tsx": {
       "primary": 1,
@@ -235,7 +235,7 @@
     },
     "app/reset-password/page.tsx": {
       "primary": 3,
-      "words": 130
+      "words": 129
     },
     "app/signup/page.tsx": {
       "primary": 1,

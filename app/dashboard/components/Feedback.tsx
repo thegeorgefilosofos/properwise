@@ -80,12 +80,12 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
     try {
       const { data, error: e } = await supabase.rpc('submit_feedback', { p_body: body.trim(), p_target: target });
       const res = (data || {}) as { status?: string; in_pool?: boolean };
-      if (e || !res.status || res.status === 'error') { setError((AC ? AC.somethingWentWrongTry : 'Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.')); setBusy(false); return; }
+      if (e || !res.status || res.status === 'error') { setError((AC ? AC.somethingWentWrongTry : 'Το μήνυμα δεν στάλθηκε. Δοκίμασε ξανά σε λίγο.')); setBusy(false); return; }
       if (res.status === 'too_short') { setError((AC ? AC.writeAFewMore : 'Γράψε λίγες λέξεις ακόμη, για να καταλάβουμε σωστά τι εννοείς.')); setBusy(false); return; }
       if (res.status === 'already') { setStatus({ ...status, submitted_this_month: true }); setBusy(false); return; }
       setDone({ in_pool: !!res.in_pool });
     } catch {
-      setError((AC ? AC.somethingWentWrongTry : 'Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.'));
+      setError((AC ? AC.somethingWentWrongTry : 'Το μήνυμα δεν στάλθηκε. Δοκίμασε ξανά σε λίγο.'));
     } finally {
       setBusy(false);
     }

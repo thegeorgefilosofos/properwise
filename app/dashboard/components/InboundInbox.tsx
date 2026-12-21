@@ -218,7 +218,7 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
     setBusy(r.id);
     const { error } = await inbound.unfile(supabase, r.id, r.expense_id, true);
     setBusy(null);
-    if (error) { notifyError('Η αναίρεση δεν έγινε'); return; }
+    if (error) { notifyError('Η αναίρεση δεν έγινε. Δοκίμασε ξανά.'); return; }
     setAuto(list => list.filter(x => x.id !== r.id));
     setAnoixto(r.id);
     setReloadNonce(n => n + 1);

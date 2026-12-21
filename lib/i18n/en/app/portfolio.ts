@@ -15,7 +15,7 @@ const TYPES: Record<PropertyType, string> = {
 };
 
 export const PORTFOLIO_EN = {
-  sub: 'All your properties side by side: income, expenses and yield',
+  sub: 'Income, expenses and yield for each property, side by side',
   /** Η στήλη «Ανεξόφλητες» (UNPAID_LABEL του lib/facts). */
   unpaid: 'Unpaid',
   /** YIELD_LABELS.net_pre_tax. */

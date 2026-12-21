@@ -154,7 +154,7 @@ export const TENANTS_EN = {
   searchHint: 'Name, tax number or phone',
   segLabel: 'Which tenants are shown',
   segs: { all: 'All', current: 'Current', past: 'Past' } as Record<string, string>,
-  empty: ['No tenants yet', 'Add the tenant of this property to follow the lease, rent, deposit, damages and renewal in one place.'],
+  empty: ['No tenants yet', 'With a tenant added, you see the lease, rent, deposit, damages and renewal here.'],
   noMatch: ['No tenants found', 'Change the filter or the search.'],
   openCard: (name: string) => `Open file: ${name}`,
   period: (from: string, to: string) => `${from} to ${to}`,
@@ -206,7 +206,7 @@ export const TENANTS_EN = {
 
   // ── Μηνύματα της καρτέλας ───────────────────────────────────────────────
   toast: {
-    closeUnsaved: 'Close without saving? The details you entered will be lost.',
+    closeUnsaved: 'The details you entered will be lost.',
     docNeedsDpa: 'The document wasn’t uploaded: you need to accept the data processing agreement first.',
     docUploaded: 'Document uploaded',
     docFailed: 'The document wasn’t uploaded. Try again.',
@@ -229,7 +229,7 @@ export const TENANTS_EN = {
     filesLeft: 'The tenant was deleted, but the lease wasn’t removed from the files',
     pdfUploaded: 'PDF uploaded',
     pdfNotOpened: 'The PDF didn’t open. Try again.',
-    pdfDeleted: 'PDF deleted',
+    pdfDeleted: 'The PDF was deleted',
     purge: {
       tenant_not_found: 'The tenant wasn’t found. Maybe it was already deleted or you don’t have access to it. Nothing was deleted.',
       tenant_not_deletable: 'You don’t have permission to delete this tenant. Nothing was deleted.',
@@ -310,7 +310,7 @@ export const TENANTS_EN = {
   bars: {
     ontime: 'On time', late: 'Late', unpaid: 'Unpaid', paid: 'Paid',
     late_by: (n: number) => ` (late by ${days(n)})`,
-    empty: ['No payments yet', 'Once the first payment is recorded, the 12-month chart fills in by itself.'],
+    empty: ['No payments yet', 'The 12-month chart starts with the first payment.'],
   },
   alerts: {
     ended: 'The lease has ended: renew it or start the move-out',
@@ -478,7 +478,7 @@ export const TENANTS_EN = {
     save: 'Save',
     loading: 'Loading…',
     loadErrTail: ' Until it loads we can’t tell whether the history is empty: don’t record again a contact that may already be there.',
-    empty: ['No contact yet', 'Record calls, messages and visits to keep a full history with the tenant.'],
+    empty: ['No contact yet', 'Record calls, messages and visits. The history with the tenant stays in one place.'],
     delAsk: 'Delete this entry?',
     del: 'Delete',
   },
@@ -553,7 +553,7 @@ export const TENANTS_EN = {
     saving: 'Saving…',
     save: 'Save',
     record: 'Record',
-    empty: ['No damage or repairs yet', 'Record damage with photos and cost, as evidence when the deposit is returned.'],
+    empty: ['No damage or repairs yet', 'Record each damage with a photo and cost. It backs up whatever you keep from the deposit.'],
     repairedBadge: (date: string) => `Repaired${date ? ` ${date}` : ''}`,
     pending: 'Pending',
     edit: 'Edit',
@@ -571,7 +571,7 @@ export const TENANTS_EN = {
     title: 'Repair requests',
     intro: 'Requests the tenant sends through the tenant portal. Manage their status and, if it is damage, record it in the damage history.',
     photoErrTail: ' The requests show as usual; only their photos are missing, which are the main way to judge whether a technician is needed.',
-    empty: ['No repair requests yet', 'When the tenant sends a request from the tenant portal, it appears here.'],
+    empty: ['No repair requests yet', 'Requests from the tenant portal appear here.'],
     resolved: (date: string) => ` · resolved ${date}`,
     photoAlt: 'Photo of the fault',
     photosMissing: 'Some photos of this request were not found in storage.',

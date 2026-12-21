@@ -39,7 +39,7 @@ export default function ExportFormatCard({ db, userId }: { db: SupabaseClient; u
     setFormat(next); setSaving(true);
     const ok = await saveExportFormat(db, userId, next);
     setSaving(false);
-    if (!ok) { setFormat(before); notifyError(A ? A.formatNotSaved : 'Η επιλογή δεν αποθηκεύτηκε. Χρειάζεται νέα προσπάθεια.'); return; }
+    if (!ok) { setFormat(before); notifyError(A ? A.formatNotSaved : 'Η επιλογή δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
     setOpen(false);
     notify(A ? A.formatSaved : 'Αποθηκεύτηκε. Οι πελάτες θα παίρνουν αυτή τη μορφή.');
   }

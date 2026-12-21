@@ -101,7 +101,7 @@ export const AUTH_EN = {
     exists: 'An account with this email already exists.',
     weak: `The password is too weak. Use at least ${PASSWORD_MIN_LENGTH} characters.`,
     tooMany: 'Too many attempts. Try again in a moment.',
-    invalidEmail: 'That email doesn’t look valid.',
+    invalidEmail: 'That email isn’t valid.',
   },
   reset: {
     metaTitle: 'Reset password',

@@ -163,7 +163,7 @@ export function reportDisclaimer(text: string, branding?: ReportBranding | null)
 /** Ανοίγει παράθυρο εκτύπωσης με το πλήρες HTML (auto-print). */
 export function openReport(bodyHtml: string): void {
   const w = window.open('', '_blank');
-  if (!w) { notifyError('Επίτρεψε τα αναδυόμενα παράθυρα για να δημιουργηθεί η αναφορά.'); return; }
+  if (!w) { notifyError('Ο περιηγητής μπλόκαρε την αναφορά. Επίτρεψε τα αναδυόμενα παράθυρα και πάτα ξανά.'); return; }
   w.document.write(bodyHtml + `<script>window.onload=function(){setTimeout(function(){window.print()},350)}</script>`);
   w.document.close();
 }
@@ -176,7 +176,7 @@ export function openReport(bodyHtml: string): void {
  */
 export function openReportAsync(make: () => Promise<string>): void {
   const w = window.open('', '_blank');
-  if (!w) { notifyError('Επίτρεψε τα αναδυόμενα παράθυρα για να δημιουργηθεί η αναφορά.'); return; }
+  if (!w) { notifyError('Ο περιηγητής μπλόκαρε την αναφορά. Επίτρεψε τα αναδυόμενα παράθυρα και πάτα ξανά.'); return; }
   w.document.write('<p style="font-family:sans-serif;padding:24px">Ετοιμάζεται η αναφορά…</p>');
   make().then(html => {
     w.document.open();

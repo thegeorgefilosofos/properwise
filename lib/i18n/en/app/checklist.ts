@@ -89,7 +89,7 @@ export const CHECKLIST_EN = {
   delete: 'Delete',
   theToDoWasn4: 'The to-do wasn’t deleted',
   toDoDeleted: 'To-do deleted',
-  alreadyInTheCalendar: 'Already in the calendar',
+  alreadyInTheCalendar: 'Already in the Calendar',
   scheduledInTheCalendar: (p0: string | number) => `Scheduled in the Calendar: ${p0}`,
   addedToTheCalendar: 'Added to the Calendar',
   noObligationIsMissing: 'No obligation is missing',

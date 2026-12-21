@@ -105,7 +105,7 @@ export default function BudgetImport({ propertyId, userId = '', cats = CATS, onI
       const { error } = await expenses.insert(supabase, payload);
       if (error) { setErr('Η εισαγωγή δεν έγινε. Δοκίμασε ξανά.'); return; }
       setRows(null); setFileName('');
-      notify(valid.length === 1 ? 'Μπήκε 1 δαπάνη' : `Μπήκαν ${valid.length} δαπάνες`);
+      notify(valid.length === 1 ? 'Καταχωρήθηκε 1 δαπάνη' : `Καταχωρήθηκαν ${valid.length} δαπάνες`);
       onImported?.(valid.length);
     } finally { setBusy(false); }
   };

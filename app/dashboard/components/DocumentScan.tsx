@@ -694,8 +694,9 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
             options={(properties || []).map(p => ({ value: p.id, label: p.name, ...(p.address ? { description: p.address } : {}) }))} />
         )}
         {imported > 0 ? (
-          <div role="status" style={{ display: 'grid', gap: T.sp.md, justifyItems: 'start' }}>
-            <div style={{ ...TT.h2 }}>{imported === 1 ? 'Μπήκε 1 δαπάνη' : `Μπήκαν ${imported} δαπάνες`}</div>
+          // ΟΘΟΝΗ ΕΠΙΤΥΧΙΑΣ = ΚΕΝΤΡΟ, όπως η επιτυχία της σάρωσης λίγο πιο πάνω στο ίδιο αρχείο.
+          <div role="status" style={{ display: 'grid', gap: T.sp.md, justifyItems: 'center', textAlign: 'center' }}>
+            <div style={{ ...TT.h2 }}>{imported === 1 ? 'Καταχωρήθηκε 1 δαπάνη' : `Καταχωρήθηκαν ${imported} δαπάνες`}</div>
             <div style={{ ...TT.bodySm }}>Τις βλέπεις στις Δαπάνες και στον Προϋπολογισμό, στον μήνα της ημερομηνίας τους.</div>
             <Btn variant="secondary" onClick={() => setImported(0)}>Εισαγωγή άλλου αρχείου</Btn>
           </div>
@@ -871,7 +872,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
       const title = error === 'unreadable' ? 'Δεν διάβασα καθαρά το έγγραφο'
         : error === 'quota' ? 'Οι σαρώσεις του μήνα τελείωσαν'
         : error === 'key_missing' ? 'Η αυτόματη ανάγνωση δεν είναι ενεργή ακόμη'
-        : error === 'save' ? 'Κάτι πήγε στραβά στην αποθήκευση'
+        : error === 'save' ? 'Η αποθήκευση δεν ολοκληρώθηκε'
         : error === 'format' ? 'Αυτός ο τύπος αρχείου δεν διαβάζεται'
         : error === 'big' ? 'Το αρχείο είναι πολύ μεγάλο για ανάγνωση'
         : 'Η υπηρεσία ανάγνωσης δεν είναι διαθέσιμη τώρα';
