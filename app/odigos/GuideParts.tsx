@@ -20,6 +20,9 @@ import { SectionHead, WRAP, WRAP_PAD } from '../PublicChrome';
 import { LINK_STYLE } from '../linkStyle';
 import { BackLink } from '../BackLink';
 import { TocSpy } from '../TocSpy';
+import { Glance, type GlanceFact } from '../Glance';
+
+export type { GlanceFact };
 import { FaqPlus } from '../FaqPlus';
 import { refsOnly } from '@/components/Hyphen';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
@@ -41,8 +44,8 @@ export { LINK_STYLE };
  * Η ΣΤΗΛΗ ΤΟΥ ΟΔΗΓΟΥ ΕΧΕΙ ΜΕΤΡΟ ΑΝΑΓΝΩΣΗΣ. Στα 1440 το κείμενο έπιανε όλο το
  * 1044 του WRAP, περίπου 150 χαρακτήρες ανά γραμμή. Η σελίδα κρατά το WRAP,
  * ώστε η επιστροφή να στέκεται κάτω από το λογότυπο. Η στήλη `.gd` είναι το
- * μέτρο (720, ή ό,τι αφήνει η δεξιά στήλη) και ό,τι είναι μέσα της κλείνει
- * στην ίδια δεξιά άκρη (globals.css, «ΜΙΑ ΔΕΞΙΑ ΑΚΡΗ»).
+ * μέτρο (720, ή από τα 1100 το `--rd-col` δίπλα στη στήλη) και ό,τι είναι μέσα
+ * της κλείνει στην ίδια δεξιά άκρη (globals.css, «ΣΕΛΙΔΑ ΑΝΑΓΝΩΣΗΣ ΜΕ ΣΤΗΛΗ»).
  */
 export function GuideMain({ children, rail }: { children: ReactNode; rail?: GuideRailProps }) {
   return (
@@ -54,7 +57,6 @@ export function GuideMain({ children, rail }: { children: ReactNode; rail?: Guid
     <main className="pf-read" data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
       <div className="pf-paper" aria-hidden="true" />
       <div className="gd-layout">
-        {rail && <GuideRail {...rail} />}
         <div className="gd">
           <BackLink parent={HUB} />
           {/* ΟΛΟ ΤΟ ΣΩΜΑ ΠΕΡΝΑ ΑΠΟ ΤΟ `refsOnly()` ΕΔΩ, ΜΙΑ ΦΟΡΑ: κρατά τις
@@ -66,6 +68,10 @@ export function GuideMain({ children, rail }: { children: ReactNode; rail?: Guid
               (components/Hyphen.tsx, NO_HY). */}
           {refsOnly(children)}
         </div>
+        {/* Η ΣΤΗΛΗ ΜΕΤΑ ΤΟ ΚΕΙΜΕΝΟ ΣΤΟ DOM (21/12/2026): ο αναγνώστης οθόνης και η
+            μηχανή διαβάζουν πρώτα τον τίτλο και την απάντηση· το πλέγμα τη βάζει
+            δεξιά. */}
+        {rail && <GuideRail {...rail} />}
       </div>
     </main>
   );
@@ -75,27 +81,78 @@ type GuideRailProps = {
   sections: readonly GuideSection[];
   /** Ο υπολογισμός του οδηγού, ο ίδιος με το `GuideCta` πιο κάτω. */
   cta: { href: string; action: string };
+  /**
+   * «Με μια ματιά»: τα τρία ως πέντε νούμερα που ψάχνει όποιος ανοίγει τον
+   * οδηγό, ΑΠΟ ΤΟΝ ΚΩΔΙΚΑ (lib/tax/**, lib/billing/**), ποτέ γραμμένα στο χέρι.
+   */
+  glance?: readonly GlanceFact[];
+  /** Ο οδηγός: από τους κανόνες του (`rules`) βγαίνουν η πηγή και ο έλεγχος κάτω από το «Με μια ματιά». */
+  guide?: Guide;
 };
 
+/** Οι λέξεις της στήλης, ώστε η ίδια στήλη να υπηρετεί και τους αγγλικούς οδηγούς. */
+export type RailWords = { toc: string; glance: string; note: string; sources: string };
+/** Η φράση κάτω από κάθε δράση υπολογισμού των οδηγών, ουδέτερη (docs/org/fonitiko-yfos.md). */
+const CALC_NOTE = 'Στη συσκευή, χωρίς εγγραφή.';
+const RAIL_EL: RailWords = { toc: 'Σε αυτόν τον οδηγό', glance: 'Με μια ματιά', note: CALC_NOTE, sources: 'Πηγές και ημερομηνίες στο τέλος του οδηγού.' };
+
 /**
- * Η ΔΕΞΙΑ ΣΤΗΛΗ ΤΗΣ ΜΕΓΑΛΗΣ ΟΘΟΝΗΣ. Σε 24 ιντσών οθόνη (1920) η στήλη των 720
- * καθόταν αριστερά στο μέτρο των 1044 και άφηνε άδειο το δεξί της τρίτο, ενώ
- * η κεφαλίδα από πάνω έφτανε ως την άκρη. Εκεί μπαίνουν τα περιεχόμενα,
- * καρφωμένα όσο κυλάς και με την ενότητα που διαβάζεις σημειωμένη και ο
- * υπολογισμός του οδηγού. Το μέτρο του κειμένου δεν αλλάζει. Κάτω από τα 1200
- * η στήλη κρύβεται και μένει το ευρετήριο μέσα στο κείμενο (`GuideToc`).
+ * Η ΔΕΞΙΑ ΣΤΗΛΗ ΤΗΣ ΜΕΓΑΛΗΣ ΟΘΟΝΗΣ (από τα 1100, globals.css «ΣΕΛΙΔΑ ΑΝΑΓΝΩΣΗΣ
+ * ΜΕ ΣΤΗΛΗ»). Ως 21/12/2026 είχε μόνο τα περιεχόμενα και ένα κουμπί και
+ * ξεκινούσε 370 εικ. δεξιότερα από το τέλος των παραγράφων. Τώρα τελειώνει στη
+ * δεξιά άκρη της κεφαλίδας και κρατά: τα περιεχόμενα, καρφωμένα όσο κυλάς με
+ * την ενότητα που διαβάζεις σημειωμένη, το «Με μια ματιά» και τον υπολογισμό.
+ * Το μέτρο του κειμένου δεν αλλάζει. Κάτω από τα 1100 η στήλη κρύβεται και μένει
+ * το ευρετήριο μέσα στο κείμενο (`GuideToc`) και η κάρτα στο τέλος (`GuideCta`).
  */
-function GuideRail({ sections, cta }: GuideRailProps) {
+export function ReadingRail({ items, cta, glance, words, foot }: {
+  items: readonly { id: string; title: string }[];
+  cta: { href: string; action: string };
+  glance?: readonly GlanceFact[];
+  words: RailWords;
+  /** Η γραμμή κάτω από το «Με μια ματιά»· χωρίς αυτήν, η γενική των λέξεων. */
+  foot?: string;
+}) {
   return (
-    <nav aria-label="Σε αυτόν τον οδηγό" className="lg-toc gd-rail">
-      <div className="lg-toc-d">
-        <div className="lg-toc-h">Σε αυτόν τον οδηγό</div>
-        <TocList sections={sections} />
+    <aside className="gd-rail" aria-label={words.toc}>
+      <nav aria-label={words.toc} className="lg-toc">
+        <div className="lg-toc-d">
+          <div className="lg-toc-h">{words.toc}</div>
+          <ol className="lg-toc-list">
+            {items.map((s, i) => (
+              <li key={s.id}><a href={`#${s.id}`}><span className="lg-toc-n">{i + 1}</span>{s.title}</a></li>
+            ))}
+          </ol>
+        </div>
+        <TocSpy />
+      </nav>
+      {glance && glance.length > 0 && <Glance facts={glance} title={words.glance} foot={foot ?? words.sources} />}
+      <div className="rd-act">
+        <Link href={cta.href} className="lp-cta lp-primary lp-press gd-rail-cta">{cta.action}</Link>
+        <p className="rd-act-note">{words.note}</p>
       </div>
-      <Link href={cta.href} className="lp-cta lp-primary lp-press gd-rail-cta">{cta.action}</Link>
-      <TocSpy />
-    </nav>
+    </aside>
   );
+}
+
+function GuideRail({ sections, cta, glance, guide }: GuideRailProps) {
+  return <ReadingRail items={[...sections, SOURCES_SECTION]} cta={cta} glance={glance} words={RAIL_EL}
+    foot={guide ? glanceFoot(guide) : undefined} />;
+}
+
+/**
+ * Η ΓΡΑΜΜΗ ΚΑΤΩ ΑΠΟ ΤΟ «ΜΕ ΜΙΑ ΜΑΤΙΑ»: από πού και πότε. Οι πηγές και ο
+ * παλαιότερος ανθρώπινος έλεγχος των κανόνων του οδηγού, από το μητρώο ισχύος
+ * (lib/legal/validity.ts, μόνο ανάγνωση), όπως τα γράφει και η «Τεκμηρίωση».
+ */
+function glanceFoot(guide: Guide): string {
+  const rows = ruleRows(guide.rules);
+  const names = distinctSources(rows).map(x => x.source);
+  const checked = oldestCheck(rows);
+  return [
+    names.length > 0 && `${names.length > 1 ? 'Πηγές' : 'Πηγή'}: ${names.join(', ')}`,
+    checked && `έλεγχος κανόνων ${grDate(checked)}`,
+  ].filter(Boolean).join('\u00a0·\u00a0') || RAIL_EL.sources;
 }
 
 /**
@@ -119,7 +176,7 @@ export function GuideUpdated({ guide }: { guide: Guide }) {
     <div className="gd-meta">
       <p>
         {GUIDE_AUTHOR}{'\u00a0·\u00a0'}
-        Ενημέρωση <time dateTime={guide.updated}>{grDate(guide.updated)}</time>
+        Τελευταία ενημέρωση <time dateTime={guide.updated}>{grDate(guide.updated)}</time>
         {/* Η ημέρα ελέγχου των πηγών, μόνο όταν ο οδηγός τη δηλώνει. */}
         {guide.checkedAt && <>
           {'\u00a0·\u00a0'}
@@ -327,8 +384,6 @@ export function GuideTable({ caption, head, rows, min }: {
  * «Διάβασε ακόμη»· εδώ μένει ο υπολογισμός, με τη σταθερή φράση των δημόσιων
  * υπολογισμών κάτω από το κουμπί.
  */
-/** Η φράση κάτω από κάθε δράση υπολογισμού των οδηγών, ουδέτερη (docs/org/fonitiko-yfos.md). */
-const CALC_NOTE = 'Στη συσκευή, χωρίς εγγραφή.';
 
 export function GuideCta({ title, href, action, children }: {
   title: string; href: string; action: string; children: ReactNode;

@@ -99,4 +99,7 @@ export const GUIDE_SHELL_EN = {
   disclaimer: 'This guide, like every linked calculator, is indicative. It is not an official AADE assessment, tax advice or a substitute for an accountant.',
   translated: 'Adapted in English from our Greek guide.',
   readGreek: 'Read the Greek version',
+  glance: 'At a glance',
+  glanceFoot: 'Sources and dates at the end of the guide.',
+  quick: 'Short answer',
 };

@@ -9,7 +9,7 @@ import { PublicHeader, PublicFooter, JsonLd, SectionHead, WRAP, WRAP_PAD } from 
 import { BackLink } from '../../BackLink';
 import { LocaleLink } from '../../LangSwitcher';
 import { guideAt } from '../../odigos/guides';
-import { GuideH2 } from '../../odigos/GuideParts';
+import { GuideH2, ReadingRail, type GlanceFact } from '../../odigos/GuideParts';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΚΟΙΝΗ ΣΕΛΙΔΑ ΤΩΝ ΑΓΓΛΙΚΩΝ ΟΔΗΓΩΝ
@@ -22,11 +22,15 @@ export type EnFaq = { q: string; a: string };
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 
-export function GuideShellEn({ el, path, h1, description, about, intro, sections, sources, faq, faqTitle, cta }: {
+export function GuideShellEn({ el, path, h1, description, about, intro, sections, sources, faq, faqTitle, cta, quick, glance }: {
   el: string; path: string; h1: string; description: string; about: string;
   intro: ReactNode; sections: readonly EnSection[]; sources: readonly ReactNode[];
   faq: readonly EnFaq[]; faqTitle: string;
   cta: { title: string; href: string; action: string; body: ReactNode };
+  /** The answer-first summary (40 to 60 words), numbers from code, as in the Greek guides. */
+  quick?: string;
+  /** «At a glance» in the right rail from 1100px, numbers from code. */
+  glance?: readonly GlanceFact[];
 }) {
   const guide = guideAt(el);
   const f = fmtFor('en');
@@ -51,6 +55,9 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
       <PublicHeader locale="en" current="odigos" />
       <main className="pf-read" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <div className="pf-paper" aria-hidden="true" />
+        {/* ΙΔΙΑ ΣΤΗΛΗ ΜΕ ΤΟΥΣ ΕΛΛΗΝΙΚΟΥΣ ΟΔΗΓΟΥΣ (21/12/2026): από τα 1100 το κείμενο
+            στο μέτρο του και δεξιά τα περιεχόμενα, το «At a glance» και ο υπολογισμός. */}
+        <div className="gd-layout">
         <div className="gd">
           <BackLink locale="en" parent={{ href: '/en/guides', label: 'Guides' }} />
           <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
@@ -71,6 +78,12 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
               {toc.map((s, i) => <li key={s.id}><a href={`#${s.id}`}><span className="lg-toc-n">{i + 1}</span>{s.title}</a></li>)}
             </ol>
           </nav>
+          {quick && (
+            <section aria-label={S.quick} className="gd-quick">
+              <div className="gd-quick-k">{S.quick}</div>
+              <p className="gd-quick-p">{quick}</p>
+            </section>
+          )}
           {intro}
           {sections.map(s => (
             <section key={s.id}>
@@ -82,7 +95,8 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
           <div className="po-tool-sources" style={{ display: 'block' }}>
             <ul className="lg-ul">{sources.map((s, i) => <li key={i}>{s}</li>)}</ul>
           </div>
-          <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
+          {/* `gd-end-cta`: από τα 1100 το κουμπί της στήλης οδηγεί ήδη στον ίδιο υπολογισμό. */}
+          <section className="po-tool-more gd-end-cta" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
             <SectionHead over={S.calcOver} title={cta.title} />
             <p className="lg-p">{cta.body}</p>
             <a href={cta.href} className="lp-cta lp-primary lp-press" style={{ display: 'inline-flex', marginTop: 8 }}>{cta.action}</a>
@@ -113,6 +127,9 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
             </section>
           )}
           <div className="lg-note lg-note-fine" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>{S.disclaimer}</div>
+        </div>
+        <ReadingRail items={toc} cta={{ href: cta.href, action: cta.action }} glance={glance}
+          words={{ toc: S.toc, glance: S.glance, note: S.calcNote, sources: S.glanceFoot }} />
         </div>
       </main>
       <PublicFooter locale="en" />

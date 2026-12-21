@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
 import { athensParts, athensToday } from '@/lib/core/time';
 import { fmtFor } from '@/lib/core/format';
-import { ENFIA_AGE_BANDS, ENFIA_PRE_YEAR, ENFIA_CENTURY_YEARS, ENFIA_REDUCTIONS, ENFIA_SURCHARGE_THRESHOLD, enfiaOldBuildingYears } from '@/lib/billing/enfia';
+import { ENFIA_AGE_BANDS, ENFIA_PRE_YEAR, ENFIA_CENTURY_YEARS, ENFIA_REDUCTIONS, ENFIA_SURCHARGE_THRESHOLD, ENFIA_ZONE_TAX, ENFIA_WEALTH_REDUCTION, enfiaOldBuildingYears } from '@/lib/billing/enfia';
+import { ENFIA_INSTALMENTS } from '@/lib/tools/enfiaSchedule';
 import { enfiaSignupHref } from '@/lib/tools/enfiaCarry';
 import { ENFIA_PAGE_EN, enfiaFaqEn, smallSettlementReliefEn } from '@/lib/i18n/en/tools/enfia';
 import { enToolLabel } from '@/lib/i18n/en/tools';
@@ -44,8 +45,28 @@ export default function Page() {
     insuranceOver: { pct: f.fpRate(insurance.pctOver!.pct), above: f.feWhole(insurance.pctOver!.above) },
     small: smallSettlementReliefEn(year),
   });
+  // ANSWER FIRST AND «AT A GLANCE» (21/12/2026): the same numbers as the Greek
+  // calculator, from lib/billing/enfia.ts, with the legal basis.
+  const zones = Object.values(ENFIA_ZONE_TAX);
+  const zoneRange = `${f.feRate(Math.min(...zones))} to ${f.feRate(Math.max(...zones))}`;
+  const wealthMax = f.fpRate(ENFIA_WEALTH_REDUCTION[0].pct);
+  const quick = {
+    q: `How is ENFIA ${year} calculated?`,
+    a: `ENFIA ${year} on a building is its floor area times the zone’s base tax (${zoneRange} per m²), times the floor and age coefficients `
+     + `and your ownership share (Law 4223/2013, codified in Law 5219/2025). An automatic reduction of up to ${wealthMax} applies depending on `
+     + `the total value of your property, and the tax is paid in up to ${ENFIA_INSTALMENTS} installments.`,
+  };
+  const glance = [
+    { k: 'Base zone tax', v: `${zoneRange} per m²` },
+    { k: 'Automatic reduction', v: `up to ${wealthMax}` },
+    { k: 'Surcharge', v: `above ${f.feWhole(ENFIA_SURCHARGE_THRESHOLD)}` },
+    { k: 'Installments', v: `up to ${ENFIA_INSTALMENTS}` },
+    { k: 'Official amount', v: 'the AADE assessment notice' },
+  ];
   return (
-    <ToolPageEn path={PATH} name={D.title(year)} label={enToolLabel(EL)} description={D.description}
+    <ToolPageEn quick={quick} glance={glance} foot={`Source: Law 4223/2013 (Law 5219/2025)\u00a0·\u00a0limits checked ${f.date(limitsChecked(EL))}`}
+      guide={{ href: '/en/guides/how-enfia-is-calculated', label: 'The guide: how ENFIA is calculated' }}
+      path={PATH} name={D.title(year)} label={enToolLabel(EL)} description={D.description}
       h1={D.h1(year)} lede={D.lede} lawYear={year}
       sources={{ kind: 'enfia', checked: limitsChecked(EL), updated: PAGE_UPDATED[EL] }} faq={faq}>
       <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>
