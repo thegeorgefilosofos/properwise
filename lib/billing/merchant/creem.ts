@@ -62,7 +62,7 @@ export const SIGNATURE_HEADER = 'creem-signature';
 const PROD_API = 'https://api.creem.io';
 const TEST_API = 'https://test-api.creem.io';
 
-const key = (env: BillingEnv): string => (env[CREEM_KEY_ENV] || '').trim();
+export const key = (env: BillingEnv): string => (env[CREEM_KEY_ENV] || '').trim();
 // ── ΔΟΚΙΜΑΣΤΙΚΟ Ή ΖΩΝΤΑΝΟ: ΤΟ ΛΕΕΙ ΤΟ ΚΛΕΙΔΙ ────────────────────────────
 // ΤΟ ΣΦΑΛΜΑ ΠΟΥ ΔΙΟΡΘΩΝΕΙ (έλεγχος 27.09.2026, D4). Ο διακομιστής διαλεγόταν
 // από το `CREEM_TEST_MODE`: κάθε μη κενή τιμή σήμαινε δοκιμή, ακόμη και το
@@ -76,7 +76,7 @@ const key = (env: BillingEnv): string => (env[CREEM_KEY_ENV] || '').trim();
 // «δοκιμή» ενώ το κλειδί είναι ζωντανό, η ρύθμιση λογίζεται σπασμένη.
 const flagOn = (v: string | undefined): boolean => /^(1|true|yes|on)$/i.test((v || '').trim());
 const isTest = (env: BillingEnv): boolean => key(env).startsWith(CREEM_TEST_KEY_PREFIX);
-const base = (env: BillingEnv): string => (isTest(env) ? TEST_API : PROD_API);
+export const base = (env: BillingEnv): string => (isTest(env) ? TEST_API : PROD_API);
 /** Παραγωγή της Vercel: εκεί δεν πουλά ποτέ δοκιμαστικό κλειδί. */
 const isProduction = (env: BillingEnv): boolean => (env.VERCEL_ENV || '').trim() === 'production';
 

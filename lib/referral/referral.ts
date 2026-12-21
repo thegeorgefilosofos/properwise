@@ -2,13 +2,16 @@
 // Referral — ΜΙΑ πηγή αλήθειας για το πρόγραμμα παραπομπών: η πρόσκληση για
 // όλους και, για τους επαγγελματίες, το πρόγραμμα συνεργατών.
 //
-// ΠΡΟΣΚΛΗΣΗ (v2, Όροι 2026-12-17.2) — ΕΝΑ ΠΡΟΓΡΑΜΜΑ ΓΙΑ ΟΛΟΥΣ, ΔΥΟ ΠΛΕΥΡΕΣ:
-//   • Ο ΦΙΛΟΣ: REFERRAL_FRIEND_DISCOUNT_PCT% στην πρώτη πληρωμή, με εφάπαξ
-//     κωδικό του εμπόρου στο ταμείο (app/api/billing/checkout/flow.ts).
-//   • ΕΣΥ, για κάθε φίλο που ενεργοποιείται: +1 θέση ακινήτου για έναν μήνα.
-//   • ΕΣΥ, κάθε FRIENDS_PER_BONUS_MONTH φίλους: ένας μήνας δώρο, αυτόματα.
+// ΠΡΟΣΚΛΗΣΗ (v2, Όροι 2026-12-21) — ΕΝΑ ΠΡΟΓΡΑΜΜΑ ΓΙΑ ΟΛΟΥΣ, ΔΥΟ ΠΛΕΥΡΕΣ:
+//   • Ο ΦΙΛΟΣ: REFERRAL_FRIEND_DISCOUNT_PCT% στον πρώτο μήνα της μηνιαίας
+//     συνδρομής, με εφάπαξ κωδικό του εμπόρου στο ταμείο (flow.ts).
 //   • ΕΣΥ, για κάθε φίλο που πληρώνει και περνά τις PAID_FRIEND_HOLD_DAYS
-//     ημέρες: ένας μήνας δώρο.
+//     ημέρες: ένας μήνας δώρο. Τίποτε άλλο.
+//   ΜΙΑ ΠΡΟΤΑΣΗ ΓΙΑ ΤΟΝ ΙΔΙΟΚΤΗΤΗ (21/12/2026). Η v2 είχε ακόμη θέση ακινήτου ανά
+//   ενεργοποίηση και μήνα κάθε τρεις φίλους: τρεις κανόνες για μία κίνηση. Η
+//   θέση ενός μήνα δεν αλλάζει τίποτα σε ιδιοκτήτη με ένα ή δύο ακίνητα και η
+//   τριάδα αντάμειβε εγγραφές. Μένει ό,τι πληρώνεται από την ίδια τη σύσταση:
+//   ο μήνας ανταμοιβής βγαίνει μόνο από φίλο που έχει ήδη πληρώσει.
 //   • Ο μήνας δώρου είναι στο ΕΠΟΜΕΝΟ πακέτο από αυτό που πληρώνεις
 //     (`rewardMonthTier`), ώστε να προσθέτει κάτι και στον συνδρομητή.
 //   • Ταβάνι: REFERRAL_COMP_CAP_MONTHS μήνες μέσα σε REFERRAL_COMP_WINDOW_DAYS·
@@ -84,11 +87,11 @@ export { normalizePhone };
 // ο μήνας για φίλο που πληρώνει περιμένει να περάσει η επιστροφή και ο φίλος
 // έχει λόγο να πατήσει τον σύνδεσμο.
 // ═══════════════════════════════════════════════════════════════════════════
-export const REFERRER_SLOT_MONTHS = 1;        // κάθε φίλος που ενεργοποιείται: +1 ακίνητο, για τόσους μήνες
-/** Το πολύ τόσες θέσεις δώρου ισχύουν ταυτόχρονα (ψεύτικοι λογαριασμοί δεν δίνουν απεριόριστα ακίνητα). */
-export const REFERRAL_ACTIVE_SLOT_CAP = 10;
-export const FRIENDS_PER_BONUS_MONTH = 3;     // κάθε τόσοι φίλοι που ενεργοποιούνται → μήνας δώρο
-export const BONUS_MONTHS_PER_MILESTONE = 1;
+/**
+ * ΟΙ ΘΕΣΕΙΣ ΠΟΥ ΚΕΡΔΗΘΗΚΑΝ ΠΡΙΝ ΑΠΟ ΤΗΝ 2026-12-21. Καμία νέα δεν γράφεται· όσες
+ * δόθηκαν ισχύουν τόσους μήνες και η βάση τις λήγει με τους ίδιους αριθμούς.
+ */
+export const REFERRER_SLOT_MONTHS = 1;
 export const PAID_FRIEND_MONTHS = 1;          // κάθε φίλος που πληρώνει → τόσοι μήνες
 /**
  * Ο μήνας για φίλο που πληρώνει περιμένει όσο η προθεσμία υπαναχώρησης και
@@ -98,7 +101,7 @@ export const PAID_FRIEND_MONTHS = 1;          // κάθε φίλος που πλ
 export const REFUND_SETTLE_DAYS = 3;
 export const PAID_FRIEND_HOLD_DAYS = WITHDRAWAL_DAYS + REFUND_SETTLE_DAYS;
 /** Η έκπτωση του φίλου στην πρώτη του πληρωμή: lib/referral/friendDiscount.ts. */
-export { REFERRAL_FRIEND_DISCOUNT_PCT } from './friendDiscount';
+export { REFERRAL_FRIEND_DISCOUNT_PCT, REFERRAL_FRIEND_DISCOUNT_CYCLE } from './friendDiscount';
 
 export type RewardTier = 'owner' | 'agency' | 'office';
 /** Μία ανταμοιβή: μήνες σε πακέτο, ή θέση ακινήτου για τόσους μήνες. */
@@ -128,12 +131,23 @@ export function grantedGiftMonths(rows: readonly { kind: string; status: string 
   return n;
 }
 
-/** Η μπάρα «2 από 3 για τον επόμενο μήνα», από το πλήθος των φίλων που ενεργοποιήθηκαν. */
-export function friendsProgress(activated: number): { inCycle: number; target: number; remaining: number; earned: number; pct: number } {
-  const n = Math.max(0, Math.floor(Number.isFinite(activated) ? activated : 0));
-  const target = FRIENDS_PER_BONUS_MONTH;
-  const inCycle = n % target;
-  return { inCycle, target, remaining: target - inCycle, earned: Math.floor(n / target), pct: (inCycle / target) * 100 };
+/**
+ * Οι μήνες δώρου μέσα στο τρέχον παράθυρο του ταβανιού: «3 από 12 φέτος».
+ * Ίδιος υπολογισμός με την πίστωση της `private.referral_settle`: μετρά ό,τι
+ * πιστώθηκε (granted_at) τις τελευταίες REFERRAL_COMP_WINDOW_DAYS ημέρες.
+ */
+export function giftMonthsInWindow(
+  rows: readonly { kind: string; status: string | null; months: number | null; granted_at?: string | null }[],
+  now: Date = new Date(),
+): { used: number; cap: number; left: number } {
+  const since = now.getTime() - REFERRAL_COMP_WINDOW_DAYS * 86_400_000;
+  let used = 0;
+  for (const r of rows) {
+    if (r.kind !== 'months' || r.status !== 'granted' || !r.granted_at) continue;
+    const t = Date.parse(r.granted_at);
+    if (Number.isFinite(t) && t > since) used += Math.max(0, Math.floor(Number(r.months) || 0));
+  }
+  return { used, cap: REFERRAL_COMP_CAP_MONTHS, left: Math.max(0, REFERRAL_COMP_CAP_MONTHS - used) };
 }
 
 // ═══ Ο ΜΗΝΑΣ ΚΑΛΩΣΟΡΙΣΜΑΤΟΣ ΤΟΥ ΣΥΣΤΗΝΟΜΕΝΟΥ ΔΕΝ ΓΥΡΙΖΕΙ ═══════════════════

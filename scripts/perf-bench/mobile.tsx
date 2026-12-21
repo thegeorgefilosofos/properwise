@@ -211,8 +211,8 @@ const respond: Responder = (call) => {
   if (call.table === 'provider_verifications') return { data: [{ afm: '090000045', verified_at: '2026-11-29T10:00:00Z', kinds: ['electricity', 'gas'] }], error: null };
   if (which.startsWith('referral') && call.table === 'referral_rewards') {
     return { data: [
-      { kind: 'slot', months: 1, tier: 'owner', reason: 'per_referral', status: 'granted', created_at: '2026-12-11T10:00:00Z', granted_at: '2026-12-11T10:00:00Z' },
-      { kind: 'slot', months: 1, tier: 'owner', reason: 'per_referral', status: 'granted', created_at: '2026-11-29T10:00:00Z', granted_at: '2026-11-29T10:00:00Z' },
+      { kind: 'months', months: 1, tier: 'owner', reason: 'per_referral_paid', status: 'granted', created_at: '2026-12-11T10:00:00Z', granted_at: '2026-12-11T10:00:00Z' },
+      { kind: 'months', months: 1, tier: 'owner', reason: 'per_referral_paid', status: 'granted', created_at: '2026-11-29T10:00:00Z', granted_at: '2026-11-29T10:00:00Z' },
     ], error: null };
   }
   const firmRows = firmRespond(which, call.table);
@@ -263,7 +263,7 @@ const referralRpc = (fn: string): { data: unknown; error: null } | undefined => 
 if (which.startsWith('referral')) {
   const orig = window.fetch.bind(window);
   window.fetch = async (url, init) => (String(url).includes('/api/billing/words')
-    ? new Response(JSON.stringify({ live: true, afterTrialShort: '', partnerTarget: null, friend: { short: `−${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} στην πρώτη πληρωμή` } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    ? new Response(JSON.stringify({ live: true, afterTrialShort: '', partnerTarget: null, friend: { short: `−${fpRate(REFERRAL_FRIEND_DISCOUNT_PCT)} στον πρώτο μήνα` } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
     : orig(url, init));
 }
 // Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΓΡΑΦΕΙΩΝ (ΑΠ-11). Ο ψεύτικος λογαριασμός δεν έχει ημερομηνία

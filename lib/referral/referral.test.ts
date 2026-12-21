@@ -1,9 +1,9 @@
 // npx tsx lib/referral/referral.test.ts
 import {
   referralCode, referralLink, isReferralCode, normalizePhone,
-  REFERRER_SLOT_MONTHS, REFERRAL_ACTIVE_SLOT_CAP, FRIENDS_PER_BONUS_MONTH, BONUS_MONTHS_PER_MILESTONE,
+  REFERRER_SLOT_MONTHS, REFERRAL_FRIEND_DISCOUNT_CYCLE,
   PAID_FRIEND_MONTHS, PAID_FRIEND_HOLD_DAYS, REFERRAL_FRIEND_DISCOUNT_PCT, REFERRAL_COMP_WINDOW_DAYS,
-  rewardMonthTier, friendsProgress, grantedGiftMonths, PRO_PAID_TIER, REFERRAL_COMP_CAP_MONTHS,
+  rewardMonthTier, giftMonthsInWindow, grantedGiftMonths, PRO_PAID_TIER, REFERRAL_COMP_CAP_MONTHS,
   PRO_PAID_TARGET, PRO_PAID_BONUS_MONTHS, partnerWelcome, partnerWelcomeTier, PARTNER_WELCOME_MONTHS,
   progress, currentStreak, isPartner, streakProgress, partnerFreeMonths,
   STREAK_TARGET_MONTHS, PARTNER_MONTHLY_FREE_MONTHS,
@@ -39,15 +39,15 @@ ok(normalizePhone('0030-6971234567') === '6971234567', 'ίδιο τηλέφων�
 
 // ── Ενεργοποίηση ──
 
-// ── Πρόσκληση v2: ένα πρόγραμμα για όλους (Όροι 2026-12-17.2) ──
+// ── Πρόσκληση v2: ένα πρόγραμμα για όλους (Όροι 2026-12-21) ──
 // Οι τιμές γράφονται εδώ κυριολεκτικά: είναι η απόφαση που περιγράφει το PR,
 // όχι υπολογισμός της ίδιας συνάρτησης που ελέγχεται.
-ok(REFERRER_SLOT_MONTHS === 1, 'κάθε φίλος που ενεργοποιείται: +1 ακίνητο για 1 μήνα');
-ok(REFERRAL_ACTIVE_SLOT_CAP === 10, 'το πολύ 10 θέσεις δώρου ταυτόχρονα');
-ok(FRIENDS_PER_BONUS_MONTH === 3 && BONUS_MONTHS_PER_MILESTONE === 1, 'κάθε 3 φίλοι → 1 μήνας, χωρίς προθεσμία μήνα');
+ok(REFERRER_SLOT_MONTHS === 1, 'οι θέσεις που δόθηκαν ως την 2026-12-21 λήγουν όπως πριν: 1 μήνας');
+ok(!('FRIENDS_PER_BONUS_MONTH' in referral) && !('friendsProgress' in referral), 'καμία ανταμοιβή από εγγραφές: η τριάδα φίλων έφυγε');
+ok(REFERRAL_FRIEND_DISCOUNT_CYCLE === 'monthly', 'η έκπτωση του φίλου μόνο στη μηνιαία συνδρομή');
 ok(PAID_FRIEND_MONTHS === 1, 'κάθε φίλος που πληρώνει → 1 μήνας');
 ok(PAID_FRIEND_HOLD_DAYS === 17, 'ο μήνας για φίλο που πληρώνει πιστώνεται μετά τις 14 ημέρες της υπαναχώρησης και 3 για να κλείσει μια επιστροφή');
-ok(REFERRAL_FRIEND_DISCOUNT_PCT === 20, 'ο φίλος: 20% στην πρώτη πληρωμή');
+ok(REFERRAL_FRIEND_DISCOUNT_PCT === 20, 'ο φίλος: 20% στον πρώτο μήνα');
 ok(REFERRAL_COMP_CAP_MONTHS === 12 && REFERRAL_COMP_WINDOW_DAYS === 365, 'έως 12 μήνες δώρου μέσα σε 365 ημέρες');
 
 // Ο μήνας δώρου είναι στο ΕΠΟΜΕΝΟ πακέτο από αυτό που πληρώνεις: μήνας στο ίδιο
@@ -58,16 +58,20 @@ ok(rewardMonthTier('owner') === 'agency', '«Ιδιοκτήτης+» → «Επ�
 ok(rewardMonthTier('agency') === 'office' && rewardMonthTier('office') === 'office', '«Επαγγελματίας» και πάνω → «Επαγγελματίας+»');
 ok(rewardMonthTier('άγνωστο') === 'owner', 'άγνωστο πακέτο → «Ιδιοκτήτης+»');
 
-// «2 από 3 για τον επόμενο μήνα»: η μπάρα μετρά μέσα στον τρέχοντα κύκλο.
-const fp0 = friendsProgress(0);
-ok(fp0.inCycle === 0 && fp0.target === 3 && fp0.remaining === 3 && fp0.earned === 0 && fp0.pct === 0, 'κανείς ακόμη: 0 από 3');
-const fp2 = friendsProgress(2);
-ok(fp2.inCycle === 2 && fp2.remaining === 1 && fp2.earned === 0, '2 φίλοι: 2 από 3, λείπει ένας');
-const fp3 = friendsProgress(3);
-ok(fp3.inCycle === 0 && fp3.remaining === 3 && fp3.earned === 1, '3 φίλοι: ένας μήνας κερδήθηκε, ο κύκλος ξαναρχίζει');
-const fp7 = friendsProgress(7);
-ok(fp7.inCycle === 1 && fp7.earned === 2 && Math.round(fp7.pct) === 33, '7 φίλοι: 2 μήνες και 1 από 3');
-ok(friendsProgress(-4).earned === 0 && friendsProgress(Number.NaN).inCycle === 0, 'αρνητικό ή NaN → μηδέν');
+// «3 από 12 φέτος»: μόνο πιστωμένοι μήνες μέσα στις 365 ημέρες, όχι θέσεις.
+{
+  const now = new Date('2026-12-21T12:00:00Z');
+  const ago = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString();
+  const w = giftMonthsInWindow([
+    { kind: 'months', status: 'granted', months: 1, granted_at: ago(10) },
+    { kind: 'months', status: 'granted', months: 2, granted_at: ago(364) },
+    { kind: 'months', status: 'granted', months: 5, granted_at: ago(366) },
+    { kind: 'months', status: 'pending', months: 1, granted_at: null },
+    { kind: 'slot', status: 'granted', months: 1, granted_at: ago(3) },
+  ], now);
+  ok(w.used === 3 && w.cap === 12 && w.left === 9, `ταβάνι: 3 από 12 μέσα στο παράθυρο (${w.used})`);
+  ok(giftMonthsInWindow([{ kind: 'months', status: 'granted', months: 20, granted_at: ago(1) }], now).left === 0, 'πάνω από το ταβάνι: μένουν 0, όχι αρνητικό');
+}
 // Οι μήνες δώρου που πιστώθηκαν: μόνο granted, μόνο μήνες, όχι θέσεις.
 ok(grantedGiftMonths([
   { kind: 'months', status: 'granted', months: 1 }, { kind: 'months', status: 'granted', months: 2 },

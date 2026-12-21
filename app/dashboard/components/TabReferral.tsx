@@ -14,9 +14,8 @@ import { useBillingWords, fillWords } from './useBillingWords';
 import { UserPlus } from 'lucide-react';
 import { navLabel } from '@/lib/nav/labels';
 import {
-  referralCode, referralLink, progress, friendsProgress, rewardMonthTier, grantedGiftMonths,
-  REFERRER_SLOT_MONTHS, FRIENDS_PER_BONUS_MONTH, BONUS_MONTHS_PER_MILESTONE, PAID_FRIEND_MONTHS, PAID_FRIEND_HOLD_DAYS,
-  REWARDS_MERGE_LINE, REFERRAL_COMP_CAP_MONTHS, REFERRAL_COMP_WINDOW_DAYS, PRO_PAID_TIER,
+  referralCode, referralLink, progress, rewardMonthTier, grantedGiftMonths, giftMonthsInWindow,
+  PAID_FRIEND_MONTHS, PAID_FRIEND_HOLD_DAYS, REFERRAL_COMP_WINDOW_DAYS, PRO_PAID_TIER,
   PRO_PAID_TARGET, PRO_PAID_BONUS_MONTHS, PARTNER_WELCOME_MONTHS, partnerWelcomeTier,
   STREAK_TARGET_MONTHS, PARTNER_MONTHLY_FREE_MONTHS,
   ACTIVATION_MIN_PROPERTIES, ACTIVATION_MIN_DOCUMENTS,
@@ -65,14 +64,6 @@ const Ic = ({ d, s = 18, c = 'currentColor', sw = 1.8 }: { d: string; s?: number
 const moAcc = (n: number) => (n === 1 ? 'έναν μήνα' : `${n} μήνες`);
 const moNom = (n: number) => `${n} ${n === 1 ? 'μήνας' : 'μήνες'}`;
 
-// ΤΟ ΠΟΤΕ ΚΕΡΔΙΖΕΤΑΙ Η ΑΝΤΑΜΟΙΒΗ ΛΕΓΕΤΑΙ ΜΕ ΤΙΣ ΙΔΙΕΣ ΛΕΞΕΙΣ ΠΑΝΤΟΥ. Η οθόνη
-// είχε τρεις ορισμούς («ξεκινά», «ενεργοποιεί τον λογαριασμό του», «προσθέσει
-// ένα ακίνητο και σαρώσει ένα έγγραφο») για τον ΕΝΑΝ κανόνα της βάσης
-// (`mark_referral_activated`). Μένει ο τρίτος, που λέει τι πρέπει να γίνει.
-const ACT_PROPS = ACTIVATION_MIN_PROPERTIES === 1 ? 'ένα ακίνητο' : `${ACTIVATION_MIN_PROPERTIES} ακίνητα`;
-const ACT_DOCS = ACTIVATION_MIN_DOCUMENTS === 1 ? 'ένα έγγραφο' : `${ACTIVATION_MIN_DOCUMENTS} έγγραφα`;
-/** «προσθέτει ένα ακίνητο και σαρώνει ένα έγγραφο» */
-const ACTIVATES = `προσθέτει ${ACT_PROPS} και σαρώνει ${ACT_DOCS}`;
 /** Το όνομα πακέτου μέσα σε πρόταση: σε εισαγωγικά, στην ονομαστική. Η γενική
  *  («μήνας Ιδιοκτήτη») διαβαζόταν σαν «μήνας ενός ιδιοκτήτη». */
 const planQ = (id: PlanId) => `«${PLANS[id].name}»`;
@@ -146,7 +137,7 @@ type Overview = {
   m_pro: number; m_indiv: number; m_paid: number; m_free: number;
   streak: number; partner: boolean;
 };
-type Reward = { kind: string; months: number; tier: string; reason: string; status: string; created_at: string };
+type Reward = { kind: string; months: number; tier: string; reason: string; status: string; created_at: string; granted_at: string | null };
 type Referee = { created_at: string; activated_at: string | null };
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -165,7 +156,8 @@ type Referee = { created_at: string; activated_at: string | null };
 const REWARD_REASON: Record<string, string> = {
   per_referral: 'Σύσταση φίλου', per_referral_pro: 'Σύσταση επαγγελματία',
   // Οι ανταμοιβές της πρόσκλησης v2 (20261217120000).
-  friends_milestone: `${FRIENDS_PER_BONUS_MONTH} φίλοι`,
+  // Η τριάδα φίλων της v2 δεν γράφεται πια (21/12/2026)· το όνομα μένει για ό,τι γράφτηκε.
+  friends_milestone: 'Τρεις φίλοι',
   per_referral_paid: 'Φίλος συνδρομητής',
   // Το παλιό όνομα μένει για όσες γράφτηκαν πριν: ήταν ο στόχος όγκου του μήνα.
   indiv_volume: 'Στόχος του μήνα',
@@ -176,7 +168,7 @@ const REWARD_REASON: Record<string, string> = {
   partner_welcome: 'Ιδιότητα συνεργάτη',
 };
 /** Σε τι δίνεται η ανταμοιβή. Μένει ελληνικό και στα αγγλικά (λέξεις χρέωσης μόνο από το billingWords). */
-const NEVER_CASH = 'Πάντα σε μήνες συνδρομής ή θέσεις ακινήτων, ποτέ σε μετρητά.';
+const NEVER_CASH = 'Πάντα σε μήνες συνδρομής, ποτέ σε μετρητά.';
 const rewardReason = (reason: string) => REWARD_REASON[reason] || 'Ανταμοιβή';
 const rewardTitle = (r: Reward) => r.kind === 'slot'
   ? `1 ακίνητο χωρίς χρέωση για ${moAcc(r.months)}`
@@ -284,6 +276,18 @@ function Milestone({ title, icon, count, target, unit, kind, rewardTitle, reward
     );
   }
 
+// ═══ Η ΑΝΑΤΟΜΙΑ ΚΑΘΕ ΚΑΡΤΑΣ ΑΝΤΑΜΟΙΒΗΣ: ΕΤΙΚΕΤΑ, ΕΝΑ ΜΕΓΕΘΟΣ, ΜΙΑ ΠΡΟΤΑΣΗ ═══
+// Ίδιο ύψος ετικέτας και ίδιο μέγεθος σε κάθε κάρτα, ώστε οι τρεις να
+// διαβάζονται ως μία σειρά: τα μεγάλα νούμερα πέφτουν στην ίδια γραμμή βάσης.
+const Label = ({ icon, children }: { icon: string; children: ReactNode }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, minHeight: 20 }}>
+    <Ic d={icon} s={16} c="var(--text-secondary)" />
+    <span style={{ ...TT.label }}>{children}</span>
+  </div>
+);
+const big: React.CSSProperties = { ...TT.displaySm, marginBottom: 6, fontVariantNumeric: 'tabular-nums' };
+const line: React.CSSProperties = { ...TT.bodySm, lineHeight: 1.55, margin: 0, textWrap: 'pretty' as React.CSSProperties['textWrap'] };
+
 export default function TabReferral({ userId, plan = 'free', profileType }: {
   userId: string; plan?: string; profileType: 'individual' | 'professional';
 }) {
@@ -341,7 +345,6 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
   const nm = (id: PlanId) => (RF ? RF.planName(id) : PLANS[id].name);
   const moAccEn = (n: number) => (n === 1 ? 'one month' : `${n} months`);
   const moNomEn = (n: number) => `${n} ${n === 1 ? 'month' : 'months'}`;
-  const activatesEn = RW && RF ? fillWords(RW.activates, { props: RF.actProps, docs: RF.actDocs }) : '';
   // Η «Κοινοποίηση» του συστήματος υπάρχει μόνο όπου την προσφέρει ο
   // περιηγητής· αλλού ήταν κουμπί που δεν έκανε τίποτα όταν πατιόταν.
   // Διαβάζεται ως εξωτερική πηγή: στον διακομιστή δεν υπάρχει `navigator`.
@@ -368,7 +371,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
         // παράλληλες με το overview, οπότε προστίθεται μόνο μία ανάγνωση.
         // Promise.resolve: ο builder στέλνει νέο αίτημα σε κάθε `then`· έτσι τρέχει μία φορά.
         const ovP = Promise.resolve(supabase.rpc('get_referral_overview', { p_code: code }));
-        const rwP = ovP.then(() => supabase.from('referral_rewards').select('kind,months,tier,reason,status,created_at').order('created_at', { ascending: false }));
+        const rwP = ovP.then(() => supabase.from('referral_rewards').select('kind,months,tier,reason,status,created_at,granted_at').order('created_at', { ascending: false }));
         const [{ data }, { data: sp }, { data: rw }, { data: ls }, { data: st }] = await Promise.all([
           ovP,
           supabase.rpc('get_referral_social_proof'),
@@ -469,71 +472,57 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
   const emailHref = `mailto:?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(invite)}`;
 
   // ΤΟ «monthly / annual» ΔΕΝ ΕΙΝΑΙ ΠΑΚΕΤΟ, ΕΙΝΑΙ ΚΥΚΛΟΣ ΧΡΕΩΣΗΣ. Η στήλη
-  // billing_profiles.plan κρατά ΟΝΟΜΑ ΠΑΚΕΤΟΥ ('free', 'solo', 'owner',
-  // 'agency', 'office'), οπότε η σύγκριση με τις δύο αυτές τιμές ήταν πάντα
-  // false: κανένας συστήνων δεν μετρούσε ποτέ ως συνδρομητής. Η βάση είχε ήδη
-  // την ίδια διόρθωση (20260811090000, is_paying_plan) και ένα test τη φυλάει
-  // στο SQL· το αντίγραφο εδώ έμεινε πίσω. Η ίδια πηγή δίνει την απάντηση:
-  // πληρωμένο είναι το πακέτο με τιμή.
+  // billing_profiles.plan κρατά ΟΝΟΜΑ ΠΑΚΕΤΟΥ· πληρωμένο είναι το πακέτο με τιμή
+  // (ίδια διόρθωση με την `is_paying_plan` της βάσης, 20260811090000).
   const referrerPaying = (PLANS[plan as PlanId]?.priceMonthly ?? 0) > 0;
   // Ο ΜΗΝΑΣ ΔΩΡΟΥ ΕΙΝΑΙ ΣΤΟ ΕΠΟΜΕΝΟ ΠΑΚΕΤΟ από αυτό που πληρώνεις (rewardMonthTier,
   // ίδιος κανόνας με την `private.referral_month_tier`). Η βάση κρίνει από τη
   // ζωντανή συνδρομή· εδώ το πακέτο του προφίλ, για να το ονομάσει η οθόνη.
   const monthTier = rewardMonthTier(referrerPaying ? plan : null);
-  // «2 από 3 για τον επόμενο μήνα»: από τους φίλους που ενεργοποιήθηκαν.
-  // Μετρά τις θέσεις που έγραψε η βάση: εκείνη εξαιρεί την αυτο-σύσταση με το
-  // ίδιο τηλέφωνο, οπότε η μπάρα γεμίζει μόνο όταν γεμίζει και η τριάδα.
-  const fp = friendsProgress(rewards.filter(r => r.reason === 'per_referral').length);
-  // Οι μήνες δώρου που πιστώθηκαν ήδη, για τη μετρική της κορυφής.
+  // Οι μήνες δώρου που πιστώθηκαν (η μετρική της κορυφής) και το ταβάνι της
+  // χρονιάς: η μόνη «πρόοδος» που λέει αλήθεια. Δεν υπάρχει σκαλί να
+  // φτάσεις· υπάρχει όριο που δεν πρέπει να ξεπεράσεις χωρίς να το ξέρεις.
   const giftMonths = grantedGiftMonths(rewards);
-  // ═══ ΤΡΙΑ ΒΗΜΑΤΑ, ΤΡΕΙΣ ΙΣΕΣ ΓΡΑΜΜΕΣ ══════════════════════════════════════
-  // ΤΟ ΣΦΑΛΜΑ ΗΤΑΝ ΟΡΑΤΟ ΩΣ ΚΕΝΟ: το τρίτο βήμα κουβαλούσε τέσσερις σειρές με
-  // ολόκληρο τον μηχανισμό του στόχου, ενώ τα δύο πρώτα είχαν μία. Οι τρεις
-  // κάρτες παίρνουν το ύψος της ψηλότερης, οπότε η οθόνη έδειχνε δύο μισοάδεια
-  // κουτιά δίπλα σε ένα γεμάτο. Και ο μηχανισμός ήταν ΗΔΗ γραμμένος, δύο φορές,
-  // στις δύο κάρτες στόχου από πάνω: εδώ λεγόταν τρίτη.
-  //
-  // Ενα βήμα είναι μία πράξη και μία πρόταση. Ο,τι δεν χωρά σε μία πρόταση δεν
-  // είναι βήμα, είναι όρος — και οι όροι ζουν στον στόχο που τους μετρά.
-  const steps = isPro
-    ? [
-        { n: '1', t: (RF ? RF.youSendTheLink : 'Στέλνεις τον σύνδεσμο'), d: (RF ? RF.toTheOwnersYou : 'Στους ιδιοκτήτες που εξυπηρετείς.'), d2: 'M22 2 11 13|M22 2 15 22l-4-9-9-4z' },
-        { n: '2', t: (RF ? RF.theNewOwnerGets : 'Ο νέος ιδιοκτήτης ξεκινά'), d: (RF ? RF.onePropertyOneScanned : 'Ένα ακίνητο, ένα σαρωμένο έγγραφο.'), d2: 'M22 11.08V12a10 10 0 1 1-5.93-9.14|M22 4 12 14.01l-3-3' },
-        { n: '3', el: 2, t: RW ? RW.stepProTitle : 'Κερδίζεις μήνες συνδρομής', d: RW ? fillWords(RW.stepProText, { plan: nm('agency') }) : `Μήνες ${planQ('agency')} χωρίς χρέωση.`, d2: 'M23 6l-9.5 9.5-5-5L1 18|M17 6h6v6' },
-      ]
-    : [
-        { n: '1', t: (RF ? RF.youSendTheLink : 'Στέλνεις τον σύνδεσμο'), d: (RF ? RF.toAPropertyOwner : 'Σε έναν ιδιοκτήτη ακινήτου.'), d2: 'M22 2 11 13|M22 2 15 22l-4-9-9-4z' },
-        { n: '2', t: (RF ? RF.theNewOwnerGets : 'Ο νέος ιδιοκτήτης ξεκινά'), d: (RF ? RF.onePropertyOneScanned : 'Ένα ακίνητο, ένα σαρωμένο έγγραφο.'), d2: 'M22 11.08V12a10 10 0 1 1-5.93-9.14|M22 4 12 14.01l-3-3' },
-        { n: '3', el: 1, t: (RF ? RF.youGetYourReward : 'Παίρνεις την ανταμοιβή'), d: RW ? fillWords(RW.stepIndividualText, { months: moAccEn(REFERRER_SLOT_MONTHS), n: FRIENDS_PER_BONUS_MONTH }) : `Ένα ακίνητο για ${moAcc(REFERRER_SLOT_MONTHS)} και μήνας δώρο κάθε ${FRIENDS_PER_BONUS_MONTH} φίλους.`, d2: 'M20 12v9H4v-9|M2 7h20v5H2z|M12 22V7|M12 7S9 2 6.5 4.5 12 7 12 7z|M12 7s3-5 5.5-2.5S12 7 12 7z' },
-      ];
+  const year = giftMonthsInWindow(rewards);
+  // Οι φίλοι που έγιναν συνδρομητές: όσοι έγραψαν μήνα στη βάση. Εκείνη εξαιρεί
+  // την αυτο-σύσταση και όποιον πήρε πίσω τα χρήματά του.
+  const paidFriends = rewards.filter(r => r.reason === 'per_referral_paid' || r.reason === 'per_referral_pro').length;
+  // Το μεγάλο μέγεθος μένει σε μία γραμμή σε κάθε πακέτο: το όνομα του πακέτου
+  // («Επαγγελματίας+») το έσπαγε στα δύο και κατέβαζε την πρόταση της κάρτας
+  // πιο χαμηλά από των διπλανών. Πάει στην πρόταση.
+  const rewardLine = RW ? fillWords(RW.youGift, { months: moNomEn(PAID_FRIEND_MONTHS) }) : `+${moNom(PAID_FRIEND_MONTHS)} δώρο`;
 
   const partner = stats?.partner ?? false;
   const streak = Math.min(stats?.streak ?? 0, STREAK_TARGET_MONTHS);
-  const styleBlock = (
+  // ═══ ΜΙΑ ΠΡΟΤΑΣΗ, ΤΡΕΙΣ ΙΣΕΣ ΚΑΡΤΕΣ (21/12/2026) ══════════════════════════
+  // Η οθόνη έλεγε το ίδιο πράγμα τρεις φορές: «Τι κερδίζει ο καθένας», μετά τα
+  // τρία βήματα του «Πώς λειτουργεί» και στο τέλος δύο υποσημειώσεις. Τώρα το
+  // λέει μία: τρεις κάρτες ίδιας ανατομίας (τι είναι, ένα μεγάλο μέγεθος, μία
+  // πρόταση), στην ίδια σειρά στο κινητό και δίπλα δίπλα στον υπολογιστή.
+  const twoCols = (
     <style>{`
-      .ref-step { transition: transform .18s ${T.ease.standard}, box-shadow .18s, border-color .18s; }
-      .ref-step:hover { transform: translateY(-2px); box-shadow: var(--highlight-inset-strong), var(--elev-3); border-color: var(--accent-border); }
-      .ref-step:hover .ref-step-ic { color: var(--accent); }
-      .ref-step:hover .ref-step-n { background: var(--accent-dim); color: var(--accent); }
-      .ref-linkbox { transition: border-color .16s ${T.ease.standard}; }
-      .ref-linkbox:hover { border-color: var(--accent-border); }
       .ref-lift { transition: transform .18s ${T.ease.standard}, box-shadow .18s, border-color .18s; }
       .ref-lift:hover { transform: translateY(-2px); box-shadow: var(--highlight-inset-strong), var(--elev-3); border-color: var(--accent-border); }
       .ref-kpi-hover { color: var(--text-primary); transition: color .16s ${T.ease.standard}; }
       .ref-lift:hover .ref-kpi-hover { color: var(--accent); }
-      .ref-hover-accent:hover .ref-kpi-hover { color: var(--accent); }
+      .ref-linkbox { transition: border-color .16s ${T.ease.standard}; }
+      .ref-linkbox:hover { border-color: var(--accent-border); }
       @keyframes ref-rise { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
       .ref-rise { animation: ref-rise .5s ${T.ease.decel} both; }
       .ref-share > div > button[aria-haspopup] { width: 100%; height: 100%; justify-content: center; }
+      .ref-card { display: flex; flex-direction: column; }
+      .ref-card > .ref-foot { margin-top: auto; padding-top: 14px; }
+      .ref-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      @media (min-width: 700px) { .ref-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+      .ref-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: ${T.sp.xl}px; align-items: start; }
+      @media (min-width: 900px) { .ref-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
       @media (max-width: 560px) { .ref-share > * { flex-basis: calc(50% - 4px); } }
-      @media (prefers-reduced-motion: reduce) { .ref-step:hover, .ref-lift:hover { transform: none; } .ref-rise { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { .ref-lift:hover { transform: none; } .ref-rise { animation: none; } }
     `}</style>
   );
-
   return (
-    <div style={pageShell('form')}>
-      {styleBlock}
-
+    <div style={pageShell('wide')}>
+      {twoCols}
       {/* ── QR κωδικός συνδέσμου (για διά ζώσης πρόσκληση) ──
           Το παράθυρο ήταν χειρόγραφο, με ΔΙΚΟ ΤΟΥ scrim `rgba(6,12,24,0.55)`
           (τιμή εκτός tokens, ενώ το T.scrim λέει `rgba(0,0,0,0.55)`) και δικό
@@ -569,9 +558,13 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
         <PageTitle
           over={isPro ? (RF ? RF.properwisePartnerProgram : 'PROPERWISE · Πρόγραμμα συνεργατών') : `PROPERWISE · ${SH ? SH.nav.referral : navLabel('referral')}`}
           title={isPro ? (RF ? RF.inviteYourClientsGet : 'Πρόσκληση πελατών: ο ίδιος φάκελος από όλους.') : (RF ? RF.knowAnotherOwner : 'Ξέρεις κι άλλον ιδιοκτήτη;')}
-          lede={RW ? fillWords(isPro ? RW.ledePro : RW.ledeIndividual, { plan: nm('agency'), activates: activatesEn, months: moAccEn(REFERRER_SLOT_MONTHS), n: FRIENDS_PER_BONUS_MONTH }) : RF ? (isPro ? RF.ledePro : RF.ledeIndividual) : isPro
-            ? `Κάθε ιδιοκτήτης που προσκαλείς φτάνει σε εσένα με τον ίδιο φάκελο, στην ίδια δομή, με ονόματα αρχείων που δεν αλλάζουν από χρόνο σε χρόνο. Εσύ σταματάς να κυνηγάς έγγραφα τον Ιούνιο και κερδίζεις μήνες ${planQ('agency')} χωρίς χρέωση.`
-            : `Για κάθε φίλο που ${ACTIVATES} κερδίζεις ένα ακίνητο για ${moAcc(REFERRER_SLOT_MONTHS)} και κάθε ${FRIENDS_PER_BONUS_MONTH} φίλους έναν μήνα δώρο.`} />
+          lede={isPro
+            ? (RW ? fillWords(RW.ledePro, { plan: nm('agency') }) : RF ? RF.ledePro : `Κάθε ιδιοκτήτης που προσκαλείς φτάνει σε εσένα με τον ίδιο φάκελο, στην ίδια δομή, με ονόματα αρχείων που δεν αλλάζουν από χρόνο σε χρόνο. Εσύ σταματάς να κυνηγάς έγγραφα τον Ιούνιο και κερδίζεις μήνες ${planQ('agency')} χωρίς χρέωση.`)
+            : RW
+              ? (friendShort ? fillWords(RW.ledeIndividual, { friend: friendShort, months: moAccEn(PAID_FRIEND_MONTHS), plan: nm(monthTier) }) : fillWords(RW.ledeIndividualPlain, { months: moAccEn(PAID_FRIEND_MONTHS), plan: nm(monthTier) }))
+              : RF ? RF.ledeIndividual : friendShort
+                ? `Χάρισέ του ${friendShort} και πάρε ${moAcc(PAID_FRIEND_MONTHS)} ${planQ(monthTier)} δώρο μόλις γίνει συνδρομητής.`
+                : `Πάρε ${moAcc(PAID_FRIEND_MONTHS)} ${planQ(monthTier)} δώρο για κάθε φίλο που γίνεται συνδρομητής.`} />
         {(standing > 0 || social >= 8) && (
           <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
             {standing > 0 && (
@@ -655,98 +648,56 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
         </div>
       </div>
 
-      {/* ═══ Η ΠΡΟΤΡΟΠΗ ΠΟΥ ΕΠΑΝΕΛΑΒΕ ΤΑ ΚΟΥΜΠΙΑ ΑΠΟ ΠΑΝΩ ══════════════════
-          Εδώ ζούσε κάρτα «Κάνε την πρώτη σου πρόσκληση» με κουμπί «Μοιράσου
-          τώρα», σε έντονο πλαίσιο και βαμμένο φόντο. Δεκαπέντε εικονοστοιχεία
-          πιο πάνω, στην ίδια οθόνη, υπάρχουν ήδη επτά τρόποι να μοιραστεί ο
-          σύνδεσμος: WhatsApp, Viber, Telegram, μήνυμα, αντιγραφή, κωδικός QR
-          και κοινοποίηση. Η κάρτα δεν πρόσθετε δρόμο, πρόσθετε πλαίσιο — και
-          μάλιστα το πιο έντονο της σελίδας, γύρω από το λιγότερο νέο πράγμα.
+      {/* Όσο φορτώνει, ο σκελετός κρατά τη θέση των μετρικών. */}
+      {!loaded && <SkeletonKPIs n={4} />}
 
-          Ένα προϊόν που φωνάζει στον χρήστη να κάνει αυτό που μόλις του έδειξε
-          πώς να κάνει δεν είναι εργαλείο· είναι διαφήμιση του εαυτού του. */}
-
-      {/* Όσο το `stats` είναι null δεν αποδιδόταν ΤΙΠΟΤΑ εδώ: οι τρεις μετρικές
-          έπεφταν μέσα αργότερα και έσπρωχναν όλη τη σελίδα προς τα κάτω, τη στιγμή
-          που ο χρήστης διάβαζε ήδη τα παρακάτω. Ο σκελετός κρατά τη θέση τους. */}
-      {!loaded && <SkeletonKPIs n={3} />}
-
-      {/* ── Τα κέρδη σου με μια ματιά (μόλις υπάρχει δραστηριότητα) ── */}
+      {/* ── Με μια ματιά: τέσσερα μεγέθη, κανένα κουμπί ──
+          Είχε και δεύτερο μπλε κουμπί, «Στείλε άλλη πρόσκληση», που έκανε ό,τι
+          και τα κουμπιά της κάρτας από πάνω. Μία οθόνη, μία κύρια ενέργεια. */}
       {stats && stats.invites > 0 && (
-        <div className="ref-rise ref-hover-accent" style={{ ...card, boxShadow: 'var(--highlight-inset), var(--elev-2)', padding: PAD, marginBottom: T.sp.xl, display: 'flex', alignItems: 'center', gap: 'clamp(16px, calc(3vw / var(--zoom, 1)), 28px)', flexWrap: 'wrap' }}>
-          {([
-            [(RF ? RF.invitations : 'Προσκλήσεις'), stats.invites, false],
-            [(RF ? RF.activated : 'Ενεργοποιήθηκαν'), stats.activated, true],
-            [isPro ? (RF ? RF.subscribersThisMonth : 'Συνδρομητές τον μήνα') : (RF ? RF.giftMonths : 'Μήνες δώρου'), isPro ? stats.m_paid : giftMonths, false],
-          ] as [string, number, boolean][]).map(([l, v, hi], i) => (
-            <div key={i} style={{ minWidth: 88 }}>
-              <div className={hi ? 'ref-kpi-hover' : undefined} /* 26 δεν υπάρχει στην τυπογραφική κλίμακα (…22, 24, 28…): ήταν ένα μέγεθος
-                     φτιαγμένο στο μάτι, μόνο γι' αυτά τα τρία πλακίδια. Το 24 είναι το
-                     αμέσως επόμενο σκαλί και το ίδιο που χρησιμοποιεί το TT.displaySm. */
-                  style={{ ...TT.kpi, fontSize: 24, color: hi ? undefined : 'var(--text-primary)' }}><Num value={Number(v)} /></div>
-              <div style={{ ...TT.caption, marginTop: 4 }}>{l}</div>
-            </div>
-          ))}
-          {/* Ήταν «Κάρτα προόδου»: ένα PNG 1080×1350 με νόμισμα, ακτίνες και τέσσερα
-              καρφωμένα χρώματα εκτός του σχεδιαστικού συστήματος. Στη θέση του, η
-              ενέργεια που όντως φέρνει την επόμενη ανταμοιβή. */}
-          {/* Το `marginLeft: 'auto'` είναι θέση μέσα στη σειρά, όχι όψη του κουμπιού:
-              μένει στο περιτύλιγμα. */}
-          <div style={{ marginLeft: 'auto' }}>
-            <Btn variant="primary" size="lg" onClick={async () => { await nativeShare(); copy(); }}>
-              <Ic d="M4 12v8h16v-8|M12 16V4|M8 8l4-4 4 4" s={15} />{RF ? RF.sendAnotherInvitation : 'Στείλε άλλη πρόσκληση'}</Btn>
+        <div className="ref-rise" style={{ ...card, padding: PAD, marginBottom: T.sp.xl }}>
+          <div className="ref-kpis">
+            {([
+              [RF ? RF.invitations : 'Προσκλήσεις', stats.invites],
+              [RF ? RF.activated : 'Ενεργοποιήθηκαν', stats.activated],
+              [isPro ? (RF ? RF.subscribersThisMonth : 'Συνδρομητές τον μήνα') : (RF ? RF.subscribers : 'Συνδρομητές'), isPro ? stats.m_paid : paidFriends],
+              [RF ? RF.giftMonths : 'Μήνες δώρου', giftMonths],
+            ] as [string, number][]).map(([l, v]) => (
+              <div key={l}>
+                <div style={{ ...TT.kpi, fontSize: 24, color: 'var(--text-primary)' }}><Num value={v} /></div>
+                <div style={{ ...TT.caption, marginTop: 4 }}>{l}</div>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
       {RF && !RW && <p lang="en" style={{ ...TT.caption, margin: `0 0 ${T.sp.md}px` }}>{RF.rewardsGreek}</p>}
-      {/* ═══ Ο ΦΙΛΟΣ ΣΟΥ ΚΑΙ ΕΣΥ: ΔΥΟ ΚΑΡΤΕΣ, ΜΙΑ ΜΠΑΡΑ (πρόσκληση v2) ═════════
-          Ίδια για ιδιώτη και επαγγελματία: το πρόγραμμα πρόσκλησης είναι ένα για
-          όλους (Όροι 2026-12-17.2). Ο επαγγελματίας βλέπει από κάτω και το δικό
-          του πρόγραμμα συνεργατών. Ήταν δύο κάρτες «Επιπλέον μπόνους» με στόχο
-          που χανόταν στο τέλος του μήνα και κουμπί διεκδίκησης· τώρα ο μήνας
-          δώρου δίνεται μόνος του και η μπάρα λέει μόνο πόσο απέχει. */}
       <SectionLabel>{RF ? RF.whatYouBothGet : 'Τι κερδίζει ο καθένας'}</SectionLabel>
-      <div {...cardGrid(2)}>
-        <div className="ref-lift" style={{ ...card, padding: PAD }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-            <Ic d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" s={16} c="var(--text-secondary)" />
-            <span style={{ ...TT.label }}>{RF ? RF.yourFriend : 'Ο φίλος σου'}</span>
-          </div>
+      <div {...cardGrid(3)}>
+        <div className="ref-lift ref-card" style={{ ...card, padding: PAD }}>
+          <Label icon="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z">{RF ? RF.yourFriend : 'Ο φίλος σου'}</Label>
           {/* Η ΕΚΠΤΩΣΗ ΛΕΓΕΤΑΙ ΜΟΝΟ ΑΠΟ ΤΟ billingWords. Με κλειστό ταμείο δεν
               γίνεται πληρωμή, άρα ούτε έκπτωση: ο τίτλος μένει η δοκιμή. */}
-          <div style={{ ...TT.displaySm, marginBottom: 6 }}>{friendShort ?? (RW ? fillWords(RW.friendTrial, { n: TRIAL_DAYS }) : <span lang={RF ? 'el' : undefined}>{TRIAL_DAYS} ημέρες δοκιμή</span>)}</div>
-          <div lang={RF && !RW ? 'el' : undefined} style={{ ...TT.bodySm, lineHeight: 1.55 }}>{friendShort
-            ? (RW ? fillWords(RW.friendTrialToo, { n: TRIAL_DAYS }) : `Και δοκιμή ${TRIAL_DAYS} ημερών.`)
-            : (RW ? fillWords(RW.friendPlan, { plan: nm(TRIAL_PLAN) }) : `με τις δυνατότητες του ${planQ(TRIAL_PLAN)}, όπως κάθε νέος λογαριασμός.`)}</div>
+          <div style={big}>{friendShort ?? (RW ? fillWords(RW.friendTrial, { n: TRIAL_DAYS }) : <span lang={RF ? 'el' : undefined}>{TRIAL_DAYS} ημέρες δοκιμή</span>)}</div>
+          <p lang={RF && !RW ? 'el' : undefined} style={line}>{friendShort
+            ? (RW ? fillWords(RW.friendAfterTrial, { n: TRIAL_DAYS }) : `Μετά τη δοκιμή των ${TRIAL_DAYS} ημερών, στη μηνιαία συνδρομή.`)
+            : (RW ? fillWords(RW.friendPlan, { plan: nm(TRIAL_PLAN) }) : `Με τις δυνατότητες του ${planQ(TRIAL_PLAN)}, όπως κάθε νέος λογαριασμός.`)}</p>
         </div>
-        <div className="ref-lift" style={{ ...card, padding: PAD }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-            <Ic d="M12 2l2.4 7.4H22l-6 4.4 2.3 7.2L12 16.6 5.7 21l2.3-7.2-6-4.4h7.6z" s={16} c="var(--text-secondary)" />
-            <span style={{ ...TT.label }}>{RF ? RF.youEarn : 'Εσύ κερδίζεις'}</span>
+        <div className="ref-lift ref-card" style={{ ...card, padding: PAD }}>
+          <Label icon="M20 12v9H4v-9|M2 7h20v5H2z|M12 22V7|M12 7S9 2 6.5 4.5 12 7 12 7z|M12 7s3-5 5.5-2.5S12 7 12 7z">{RF ? RF.youEarn : 'Εσύ κερδίζεις'}</Label>
+          <div lang={RF && !RW ? 'el' : undefined} style={big}>{rewardLine}</div>
+          <p lang={RF && !RW ? 'el' : undefined} style={line}>{RW ? fillWords(RW.youPaidLine, { plan: nm(monthTier), days: PAID_FRIEND_HOLD_DAYS }) : `${planQ(monthTier)} για κάθε φίλο που γίνεται συνδρομητής, ${PAID_FRIEND_HOLD_DAYS} ημέρες μετά την πληρωμή του.`}</p>
+        </div>
+        <div className="ref-lift ref-card" style={{ ...card, padding: PAD }}>
+          <Label icon="M8 2v4|M16 2v4|M3 10h18|M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z">{RF ? RF.thisYear : 'Φέτος'}</Label>
+          <div lang={RF && !RW ? 'el' : undefined} style={big}>{RW ? fillWords(RW.yearOf, { used: year.used, cap: year.cap }) : `${year.used} από ${year.cap}`}</div>
+          <p lang={RF && !RW ? 'el' : undefined} style={line}>{RW ? fillWords(RW.yearLine, { days: REFERRAL_COMP_WINDOW_DAYS }) : `Μήνες δώρου μέσα σε ${REFERRAL_COMP_WINDOW_DAYS} ημέρες. Όσοι περισσεύουν περιμένουν σειρά.`}</p>
+          <div className="ref-foot">
+            <Bar pct={(year.used / year.cap) * 100} tone={year.left === 0 ? 'var(--warning)' : 'var(--accent)'} height={6} track="var(--ring-track)" grow label={RF ? RF.giftMonths : 'Μήνες δώρου'} />
           </div>
-          <div lang={RF && !RW ? 'el' : undefined} style={{ ...TT.displaySm, marginBottom: 6 }}>{RW ? RW.youSlot : '+1 ακίνητο'}</div>
-          <ul lang={RF && !RW ? 'el' : undefined} style={{ ...TT.bodySm, lineHeight: 1.55, margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 4 }}>
-            {[
-              RW ? fillWords(RW.youSlotText, { months: moAccEn(REFERRER_SLOT_MONTHS), activates: activatesEn }) : `για ${moAcc(REFERRER_SLOT_MONTHS)}, για κάθε φίλο που ${ACTIVATES}`,
-              RW ? fillWords(RW.youEveryLine, { months: moNomEn(BONUS_MONTHS_PER_MILESTONE), plan: nm(monthTier), n: FRIENDS_PER_BONUS_MONTH }) : `${moNom(BONUS_MONTHS_PER_MILESTONE)} ${planQ(monthTier)} κάθε ${FRIENDS_PER_BONUS_MONTH} φίλους`,
-              RW ? fillWords(RW.youPaidLine, { months: moNomEn(PAID_FRIEND_MONTHS), plan: nm(monthTier), days: PAID_FRIEND_HOLD_DAYS }) : `${moNom(PAID_FRIEND_MONTHS)} ${planQ(monthTier)} για κάθε φίλο συνδρομητή, μετά από ${PAID_FRIEND_HOLD_DAYS} ημέρες`,
-            ].map((t, i) => (
-              <li key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                <span style={{ color: 'var(--text-tertiary)', flexShrink: 0, marginTop: 4 }}><Ic d="M20 6 9 17l-5-5" s={14} /></span>{t}
-              </li>
-            ))}
-          </ul>
         </div>
       </div>
-      <div style={{ marginBottom: T.sp.md }}>
-        <Milestone title={RF ? RF.nextGiftMonth : 'Ο επόμενος μήνας δώρου'}
-          icon="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2|M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M23 21v-2a4 4 0 0 0-3-3.9|M16 3.1a4 4 0 0 1 0 7.8"
-          count={fp.inCycle} target={fp.target} deadline={false} rewardGreek={!RW}
-          rewardTitle={RW ? fillWords(RW.youMonths, { months: moNomEn(BONUS_MONTHS_PER_MILESTONE), plan: nm(monthTier) }) : `+${moNom(BONUS_MONTHS_PER_MILESTONE)} ${planQ(monthTier)}`}
-          note={RF ? RF.friendsTowardsNext(fp.inCycle, fp.target) : `${fp.inCycle} από ${fp.target} για τον επόμενο μήνα.`} />
-      </div>
-      <p lang={RF && !RW ? 'el' : undefined} style={{ ...TT.caption, margin: `0 0 ${T.sp.xl}px`, lineHeight: 1.6 }}>{RW ? fillWords(RW.capLine, { merge: RW.merge, months: moAccEn(REFERRAL_COMP_CAP_MONTHS), days: REFERRAL_COMP_WINDOW_DAYS }) : `${REWARDS_MERGE_LINE} Έως ${moAcc(REFERRAL_COMP_CAP_MONTHS)} δώρου μέσα σε ${REFERRAL_COMP_WINDOW_DAYS} ημέρες.`}</p>
       {isPro && (
         /* ═══ ΕΠΑΓΓΕΛΜΑΤΙΑΣ — ο φάκελος, μετά οι στόχοι, μετά ο Συνεργάτης ═══ */
         <>
@@ -856,107 +807,77 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
         </>
       )}
 
-      {/* ── Πώς λειτουργεί: τρία βήματα ── */}
-      <SectionLabel>{RF ? RF.howItWorks : 'Πώς λειτουργεί'}</SectionLabel>
-      <div {...cardGrid(3)}>
-        {steps.map((st, i) => (
-          <div key={i} className="ref-step" style={{ ...card, padding: T.sp.lg, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span className="ref-step-n" style={{ width: 26, height: 26, borderRadius: T.radius.pill, background: 'var(--bg-overlay)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, transition: 'background .18s, color .18s' }}>{st.n}</span>
-              <span className="ref-step-ic" style={{ color: 'var(--text-tertiary)', transition: 'color .18s' }}><Ic d={st.d2} s={20} /></span>
-            </div>
-            <div lang={RF && !RW && st.el === 2 ? 'el' : undefined} style={{ ...TT.h2, fontSize: 'var(--fs-base)' }}>{st.t}</div>
-            <div lang={RF && !RW && st.el ? 'el' : undefined} style={{ ...TT.bodySm, lineHeight: 1.55 }}>{st.d}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* ── Οι προσκλήσεις σου (χωνί ανά στάδιο, χωρίς στοιχεία ταυτότητας) ── */}
-      {list.length > 0 && (
-        <div style={{ marginBottom: T.sp.xl }}>
+      {/* ── Οι προσκλήσεις και τα δώρα, δίπλα δίπλα στον υπολογιστή ──
+          Δύο λίστες κάτω κάτω άφηναν άδειο το δεξί μισό της οθόνης και έσπρωχναν
+          τα δώρα έξω από το πρώτο βλέμμα. */}
+      <div className="ref-split" style={{ marginBottom: T.sp.xl }}>
+        <section>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
             <SectionLabel style={{ margin: 0 }}>{RF ? RF.yourInvitations : 'Οι προσκλήσεις'}</SectionLabel>
-            <div style={{ ...TT.caption }}>{list.filter(r => r.activated_at).length}{RF ? RF.of : ' από '}{list.length}{RF ? RF.activated2 : ' ενεργοποιήθηκαν'}</div>
+            {list.length > 0 && <div style={{ ...TT.caption }}>{list.filter(r => r.activated_at).length}{RF ? RF.of : ' από '}{list.length}{RF ? RF.activated2 : ' ενεργοποιήθηκαν'}</div>}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {list.map((rf, i) => {
-              const stage = rf.activated_at ? (RF ? RF.activated : 'Ενεργοποιήθηκε') : (RF ? RF.activationPending : 'Εκκρεμεί ενεργοποίηση');
-              const pending = !rf.activated_at;
-              const when = new Date(rf.created_at).toLocaleDateString('el-GR', { day: 'numeric', month: 'short' });
-              return (
-                <div key={i} className="ref-lift" style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px' }}>
-                  <div style={{ width: 38, height: 38, borderRadius: T.radius.inner, background: pending ? 'var(--surface-sunken)' : 'var(--accent-dim)', color: pending ? 'var(--text-tertiary)' : 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: pending ? 'var(--well-inset)' : undefined }}>
-                    <Ic d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" s={18} />
+          {list.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {list.map((rf, i) => {
+                const pending = !rf.activated_at;
+                const stage = pending ? (RF ? RF.activationPending : 'Δεν ξεκίνησε ακόμη') : (RF ? RF.activated : 'Ενεργοποιήθηκε');
+                const when = new Date(rf.created_at).toLocaleDateString('el-GR', { day: 'numeric', month: 'short' });
+                return (
+                  <div key={i} style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px' }}>
+                    <div style={{ width: 38, height: 38, borderRadius: T.radius.inner, background: pending ? 'var(--surface-sunken)' : 'var(--accent-dim)', color: pending ? 'var(--text-tertiary)' : 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: pending ? 'var(--well-inset)' : undefined }}>
+                      <Ic d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" s={18} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ ...TT.h2, fontSize: 'var(--fs-base)' }}>{stage}</div>
+                      {/* Τι λείπει, με τον κανόνα της βάσης (mark_referral_activated). */}
+                      <div style={{ ...TT.bodySm, marginTop: 2 }}>{pending
+                        ? (RF ? RF.missingAndRemindThem(`${ACTIVATION_MIN_PROPERTIES} ${ACTIVATION_MIN_PROPERTIES === 1 ? 'property' : 'properties'}`, `${ACTIVATION_MIN_DOCUMENTS} scanned ${ACTIVATION_MIN_DOCUMENTS === 1 ? 'document' : 'documents'}`) : `Λείπει ${ACTIVATION_MIN_PROPERTIES === 1 ? '1 ακίνητο' : `${ACTIVATION_MIN_PROPERTIES} ακίνητα`} και ${ACTIVATION_MIN_DOCUMENTS === 1 ? '1 σαρωμένο έγγραφο' : `${ACTIVATION_MIN_DOCUMENTS} σαρωμένα έγγραφα`}.`)
+                        : (RF ? RF.started(new Date(rf.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : `Ξεκίνησε ${when}`)}</div>
+                    </div>
                   </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ ...TT.h2, fontSize: 'var(--fs-base)' }}>{stage}</div>
-                    {/* Έλεγε «Εκκρεμεί ενεργοποίηση» χωρίς να λέει ΤΙ λείπει, ενώ ο
-                        κανόνας είναι γραμμένος στη βάση (mark_referral_activated: ακίνητο +
-                        σαρωμένο έγγραφο). Δύο λέξεις παραπάνω κλείνουν το χωνί. */}
-                    <div style={{ ...TT.bodySm, marginTop: 2 }}>{pending
-                      ? (RF ? RF.missingAndRemindThem(`${ACTIVATION_MIN_PROPERTIES} ${ACTIVATION_MIN_PROPERTIES === 1 ? 'property' : 'properties'}`, `${ACTIVATION_MIN_DOCUMENTS} scanned ${ACTIVATION_MIN_DOCUMENTS === 1 ? 'document' : 'documents'}`) : `Λείπει ${ACTIVATION_MIN_PROPERTIES === 1 ? '1 ακίνητο' : `${ACTIVATION_MIN_PROPERTIES} ακίνητα`} και ${ACTIVATION_MIN_DOCUMENTS === 1 ? '1 σαρωμένο έγγραφο' : `${ACTIVATION_MIN_DOCUMENTS} σαρωμένα έγγραφα`}. Θύμισέ του· με την ενεργοποίηση κερδίζεις τη θέση.`)
-                      : (RF ? RF.started(new Date(rf.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : `Ξεκίνησε ${when}`)}</div>
+                );
+              })}
+            </div>
+          ) : stats ? (
+            <EmptyState icon={<UserPlus size={20} />} title={RF ? RF.noInvitationsYet : 'Καμία πρόσκληση ακόμη'} hint={RF ? RF.shareYourLinkEvery : 'Κάθε φίλος που γράφεται από τον σύνδεσμό σου εμφανίζεται εδώ.'} />
+          ) : null}
+        </section>
+
+        {rewards.length > 0 && (
+          <section>
+            <SectionLabel>{RF ? RF.yourRewards : 'Τα δώρα'}</SectionLabel>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {rewards.map((r, i) => {
+                const granted = r.status === 'granted';
+                const title = RW ? (r.kind === 'slot' ? fillWords(RW.rewardSlot, { months: moAccEn(r.months) }) : fillWords(RW.rewardMonths, { months: moNomEn(r.months), plan: nm(tierPlan(r.tier)) })) : rewardTitle(r);
+                const reasonLabel = RF ? RF.reasons[r.reason] ?? RF.reasons.other : rewardReason(r.reason);
+                return (
+                  <div key={i} style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px' }}>
+                    <div style={{ width: 38, height: 38, borderRadius: T.radius.inner, background: 'var(--accent-dim)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Ic d="M20 12v9H4v-9|M2 7h20v5H2z|M12 22V7|M12 7S9 2 6.5 4.5 12 7 12 7z|M12 7s3-5 5.5-2.5S12 7 12 7z" s={19} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div lang={RF && !RW ? 'el' : undefined} style={{ ...TT.h2, fontSize: 'var(--fs-base)' }}>{title}</div>
+                      <div style={{ ...TT.bodySm, marginTop: 2 }}>{reasonLabel}</div>
+                    </div>
+                    <Badge tone={granted ? 'positive' : 'warning'}>{granted ? (RF ? RF.active : 'Ενεργό') : (RF ? RF.pending : 'Σε αναμονή')}</Badge>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+                );
+              })}
+            </div>
+          </section>
+        )}
+      </div>
 
-      {/* Χωρίς αυτόν τον κλάδο, η ενότητα «Οι προσκλήσεις σου» απλώς ΕΛΕΙΠΕ όταν δεν
-          υπήρχαν προσκλήσεις — ο χρήστης δεν είχε τρόπο να ξέρει αν δεν έχει ακόμη
-          καμία ή αν η λίστα δεν φόρτωσε. Το `stats &&` κρατά τον έλεγχο μετά τη φόρτωση. */}
-      {stats && list.length === 0 && (
-        <div style={{ marginBottom: T.sp.xl }}>
-          <SectionLabel>{RF ? RF.yourInvitations : 'Οι προσκλήσεις'}</SectionLabel>
-          <EmptyState icon={<UserPlus size={20} />} title={RF ? RF.noInvitationsYet : 'Καμία πρόσκληση ακόμη'} hint={RF ? RF.shareYourLinkEvery : 'Μοιράσου τον σύνδεσμο. Κάθε φίλος που ενεργοποιείται εμφανίζεται εδώ.'} />
-        </div>
-      )}
-
-      {/* ── Τα δώρα σου (ιστορικό ανταμοιβών) ── */}
-      {rewards.length > 0 && (
-        <div style={{ marginBottom: T.sp.xl }}>
-          <SectionLabel>{RF ? RF.yourRewards : 'Τα δώρα'}</SectionLabel>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {rewards.map((r, i) => {
-              const granted = r.status === 'granted';
-              const title = RW ? (r.kind === 'slot' ? fillWords(RW.rewardSlot, { months: moAccEn(r.months) }) : fillWords(RW.rewardMonths, { months: moNomEn(r.months), plan: nm(tierPlan(r.tier)) })) : rewardTitle(r);
-              const reasonLabel = RF ? RF.reasons[r.reason] ?? RF.reasons.other : rewardReason(r.reason);
-              return (
-                <div key={i} className="ref-lift" style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px' }}>
-                  <div style={{ width: 38, height: 38, borderRadius: T.radius.inner, background: 'var(--accent-dim)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <Ic d="M20 12v9H4v-9|M2 7h20v5H2z|M12 22V7|M12 7S9 2 6.5 4.5 12 7 12 7z|M12 7s3-5 5.5-2.5S12 7 12 7z" s={19} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div lang={RF && !RW ? 'el' : undefined} style={{ ...TT.h2, fontSize: 'var(--fs-base)' }}>{title}</div>
-                    <div style={{ ...TT.bodySm, marginTop: 2 }}>{reasonLabel}</div>
-                  </div>
-                  <Badge tone={granted ? 'positive' : 'warning'}>{granted ? (RF ? RF.active : 'Ενεργό') : (RF ? RF.pending : 'Σε εκκρεμότητα')}</Badge>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ═══ ΤΕΣΣΕΡΙΣ ΠΡΟΤΑΣΕΙΣ ΕΓΙΝΑΝ ΔΥΟ ═════════════════════════════════════
-          Ελεγε: πότε κατοχυρώνεται η ανταμοιβή, ΓΙΑΤΙ το κάνουμε έτσι, σε τι
-          δίνεται και ότι δεν δίνεται σε μετρητά. Το δεύτερο («έτσι επιβραβεύουμε
-          μόνο πραγματικές συστάσεις») είναι το προϊόν που χειροκροτεί τον εαυτό
-          του: ο χρήστης δεν ρώτησε γιατί, ρώτησε πότε. Το τρίτο και το τέταρτο
-          λένε το ίδιο πράγμα από δύο πλευρές. Μένουν οι δύο απαντήσεις: πότε
-          κλειδώνει και σε τι πληρώνεται. */}
-      <p style={{ ...TT.caption, lineHeight: 1.6 }}>{RF ? RF.theRewardLocksIn : 'Η ανταμοιβή κλειδώνει μόλις ο '}{isPro ? (RF ? RF.client : 'πελάτης') : (RF ? RF.friend : 'φίλος')}{RF ? RF.adds : ' προσθέσει '}{RF ? RF.actProps : ACT_PROPS}{RF ? RF.andScans : ' και σαρώσει '}{RF ? RF.actDocs : ACT_DOCS}.
-        {' '}{RW ? RW.neverCash : RF ? <span lang="el">{NEVER_CASH}</span> : NEVER_CASH}
-        {/* Οι στόχοι του μήνα και η ιδιότητα συνεργάτη έχουν όρια και ανταμοιβές
-            που δεσμεύουν: γράφονται στους Όρους και η οθόνη δείχνει πού. */}
-        {' '}<a href={RF ? '/en/terms#systaseis' : '/terms#systaseis'} target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>{RF ? RF.programTerms : 'Όροι προγράμματος'}</a>
-      </p>
-
-      {(list.length > 0 || rewards.length > 0) && (
-        <div style={{ marginTop: 14 }}><ExportButton onClick={exportMyData} label={RF ? RF.exportMyData : 'Εξαγωγή των δεδομένων'} /></div>
-      )}
+      {/* ΜΙΑ ΓΡΑΜΜΗ ΣΤΟ ΤΕΛΟΣ. Έλεγε ξανά πότε κλειδώνει η ανταμοιβή, που το λέει
+          ήδη η κάρτα «Εσύ κερδίζεις». Μένει σε τι δίνεται και πού είναι οι Όροι. */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <p style={{ ...TT.caption, lineHeight: 1.6, margin: 0 }}>
+          {RW ? RW.neverCash : RF ? <span lang="el">{NEVER_CASH}</span> : NEVER_CASH}
+          {' '}<a href={RF ? '/en/terms#systaseis' : '/terms#systaseis'} target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>{RF ? RF.programTerms : 'Όροι προγράμματος'}</a>
+        </p>
+        {(list.length > 0 || rewards.length > 0) && <ExportButton onClick={exportMyData} label={RF ? RF.exportMyData : 'Εξαγωγή των δεδομένων'} />}
+      </div>
     </div>
   );
 }

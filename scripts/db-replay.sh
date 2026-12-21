@@ -485,16 +485,16 @@ fi
 # Τα νούμερα του Προγράμματος Πρόσκλησης ζουν σε ΔΥΟ σημεία: στο
 # lib/referral/referral.ts και μέσα στην `claim_referral_bonus` και την
 # `private.referral_settle`. Έχουν ήδη αποκλίνει μία φορά — η οθόνη υποσχόταν
-# έναν μήνα και η βάση έδινε δύο. Ο στόχος όγκου του μήνα έφυγε (20261217120000):
-# στη θέση του ο μήνας κάθε FRIENDS_PER_BONUS_MONTH φίλους.
-TS_VOL=$(grep -oE 'FRIENDS_PER_BONUS_MONTH = [0-9]+' "$ROOT/lib/referral/referral.ts" | grep -oE '[0-9]+')
+# έναν μήνα και η βάση έδινε δύο. Ο στόχος όγκου του μήνα έφυγε (20261217120000)·
+# η ανταμοιβή του ιδιοκτήτη περιμένει PAID_FRIEND_HOLD_DAYS ημέρες από την πληρωμή.
+TS_VOL=$(node -e "const w=+require('fs').readFileSync('$ROOT/lib/legal/withdrawalLabels.ts','utf8').match(/WITHDRAWAL_DAYS\s*=\s*(\d+)/)[1];const r=+require('fs').readFileSync('$ROOT/lib/referral/referral.ts','utf8').match(/REFUND_SETTLE_DAYS = (\d+)/)[1];console.log(w+r)")
 TS_PRO=$(grep -oE 'PRO_PAID_TARGET = [0-9]+'     "$ROOT/lib/referral/referral.ts" | grep -oE '[0-9]+')
 SRC=$(psql -h "$WORK" -U postgres -d posdb -X -A -t \
   -c "select prosrc from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='claim_referral_bonus'" \
   | grep -vE "^\s*--")
 DB_VOL=$(psql -h "$WORK" -U postgres -d posdb -X -A -t \
   -c "select prosrc from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname='referral_settle'" \
-  | grep -oE "v_every +int := [0-9]+" | grep -oE '[0-9]+$' || true)
+  | grep -oE "v_hold_days +int := [0-9]+" | grep -oE '[0-9]+$' || true)
 DB_PRO=$(echo "$SRC" | grep -oE "'pro_paid'     then v_target := [0-9]+" | grep -oE '[0-9]+$' || true)
 
 # Το ίδιο για τις ημέρες της δοκιμής: ζούσαν χειρόγραφες ως `interval '30
@@ -549,7 +549,7 @@ DB_PRICES=$(psql -h "$WORK" -U postgres -d posdb -X -A -t -c \
   | sed 's/^ *//;s/ *$//')
 
 drift=0
-[ "$TS_VOL" = "$DB_VOL" ] || { echo "✗ φίλοι ανά μήνα δώρου: εφαρμογή $TS_VOL, βάση ${DB_VOL:-—}"; drift=1; }
+[ "$TS_VOL" = "$DB_VOL" ] || { echo "✗ ημέρες αναμονής του μήνα φίλου: εφαρμογή $TS_VOL, βάση ${DB_VOL:-—}"; drift=1; }
 [ "$TS_PRO" = "$DB_PRO" ] || { echo "✗ στόχος συνδρομητών: εφαρμογή $TS_PRO, βάση ${DB_PRO:-—}"; drift=1; }
 [ "$TS_TRIAL" = "$DB_TRIAL" ] || { echo "✗ ημέρες δοκιμής: εφαρμογή $TS_TRIAL, βάση ${DB_TRIAL:-—}"; drift=1; }
 [ "$TS_STRIAL" = "$DB_STRIAL" ] || { echo "✗ ημέρες δοκιμής της έρευνας: εφαρμογή ${TS_STRIAL:-—}, βάση ${DB_STRIAL:-—}"; drift=1; }

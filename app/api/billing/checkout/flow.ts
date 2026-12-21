@@ -35,7 +35,7 @@ import { checkoutState } from '@/lib/legal/checkout';
 import { IDENTITY } from '@/lib/legal/identity';
 import { SITE } from '@/lib/core/site';
 import type { RouteFailure } from '@/lib/observability/route';
-import { REFERRAL_FRIEND_DISCOUNT_PCT } from '@/lib/referral/friendDiscount';
+import { REFERRAL_FRIEND_DISCOUNT_PCT, REFERRAL_FRIEND_DISCOUNT_CYCLE } from '@/lib/referral/friendDiscount';
 
 /** Ο σύνδεσμος πληρωμής δεν ζει για πάντα σε ένα ιστορικό περιηγητή. */
 export const LINK_MINUTES = 30;
@@ -167,13 +167,14 @@ export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Pr
 
   if (probe) return NextResponse.json({ available: true, url: null, note: words().chargingToday });
 
-  // ── Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ (Όροι 2026-12-17.2) ──────────────────────────────
-  // Κωδικός μίας χρήσης, μόνο στην πρώτη πληρωμή, για όποιον ήρθε με σύνδεσμο
-  // και δεν αγόρασε ποτέ. Αν ο έμπορος δεν τον φτιάξει, το ταμείο ΔΕΝ ανοίγει
+  // ── Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ (Όροι 2026-12-21) ──────────────────────────────
+  // Κωδικός μίας χρήσης, μόνο στον πρώτο μήνα της ΜΗΝΙΑΙΑΣ συνδρομής, για όποιον
+  // ήρθε με σύνδεσμο και δεν αγόρασε ποτέ. Η ετήσια έχει ήδη τη δική της
+  // έκπτωση και δεν τη στοιβάζει (lib/referral/friendDiscount.ts). Αν ο έμπορος δεν τον φτιάξει, το ταμείο ΔΕΝ ανοίγει
   // χωρίς αυτόν: οι Όροι την υπόσχονται και μια χρέωση χωρίς την έκπτωση θα
   // ήταν η υπόσχεση που δεν τηρήθηκε. Ο χρήστης ξαναδοκιμάζει.
   let discountCode: string | undefined;
-  if (deps.friendDiscount && deps.createDiscount && await deps.friendDiscount()) {
+  if (cycle === REFERRAL_FRIEND_DISCOUNT_CYCLE && deps.friendDiscount && deps.createDiscount && await deps.friendDiscount()) {
     const kept = deps.friendCode ? await deps.friendCode.get() : null;
     if (kept) discountCode = kept;
     else {

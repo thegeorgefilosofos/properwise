@@ -7,12 +7,18 @@
 // (μετρημένο με το scripts/server-weight.mjs).
 // ═══════════════════════════════════════════════════════════════════════════
 import { merchantId, type MerchantId } from '@/lib/legal/merchant';
-import { createFriendDiscount as creem } from './creemDiscount';
-import type { BillingEnv, DiscountRequest, DiscountResult } from './port';
+import { createFriendDiscount as creem, probeFriendDiscounts as creemProbe } from './creemDiscount';
+import type { BillingEnv, DiscountProbe, DiscountRequest, DiscountResult } from './port';
 
 const DISCOUNTS: Record<MerchantId, (req: DiscountRequest, env: BillingEnv) => Promise<DiscountResult>> = { creem };
+const PROBES: Record<MerchantId, (env: BillingEnv) => Promise<DiscountProbe>> = { creem: (env) => creemProbe(env) };
 
 /** Ένας κωδικός μιας χρήσης για την πρώτη πληρωμή, στον έμπορο αυτής της εγκατάστασης. */
 export function oneTimeDiscount(req: DiscountRequest, env: BillingEnv = process.env): Promise<DiscountResult> {
   return DISCOUNTS[merchantId(env)](req, env);
+}
+
+/** Διαγνωστικά διαχειριστή: διαβάζει και γράφει εκπτώσεις το κλειδί; Δεν φτιάχνει κωδικό. */
+export function probeDiscounts(env: BillingEnv = process.env): Promise<DiscountProbe> {
+  return PROBES[merchantId(env)](env);
 }

@@ -7,8 +7,8 @@
 --   · πληρωμένο «Επαγγελματίας» (agency)            → κανένας: έδωσε ήδη τον παλιό per_referral_pro
 --   · πληρωμένο «Επαγγελματίας+» (office)           → 1 μήνας, μετά τις 17 ημέρες
 --  Ο συστήνων δεν πληρώνει, άρα ο μήνας είναι «Ιδιοκτήτης+» (owner).
---  Η θέση ακινήτου (per_referral) γράφεται για όλους· οι τέσσερις φίλοι
---  δίνουν και έναν μήνα τριών φίλων (friends_milestone).
+--  Η ενεργοποίηση μόνη της δεν γράφει τίποτα (21/12/2026): ούτε θέση
+--  (per_referral) ούτε μήνα τριών φίλων (friends_milestone).
 --  Τρέχει μετά το rls-probe: το `auth.uid()` διαβάζει το `probe.uid`.
 -- ═══════════════════════════════════════════════════════════════════════════
 reset role;
@@ -71,13 +71,10 @@ begin
   end if;
   raise notice 'probe: ο μήνας για φίλο που πληρώνει δίνεται μόνο για πληρωμένη συνδρομή, μετά τις 17 ημέρες';
 
-  if (select count(*) from public.referral_rewards where user_id = ref and reason = 'per_referral') <> 4 then
-    raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: η θέση ακινήτου (per_referral) δεν γράφτηκε για κάθε ενεργή σύσταση';
+  if exists (select 1 from public.referral_rewards where user_id = ref and reason in ('per_referral', 'friends_milestone')) then
+    raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: η ενεργοποίηση έγραψε θέση ή μήνα τριάδας, ενώ η ανταμοιβή κρέμεται μόνο από πληρωμή';
   end if;
-  if (select count(*) from public.referral_rewards where user_id = ref and reason = 'friends_milestone') <> 1 then
-    raise exception 'ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ: τέσσερις φίλοι δεν έδωσαν ακριβώς έναν μήνα τριών φίλων';
-  end if;
-  raise notice 'probe: η θέση ακινήτου γράφεται για κάθε ενεργή σύσταση και ο μήνας κάθε τρεις';
+  raise notice 'probe: η ενεργοποίηση μόνη της δεν γράφει ανταμοιβή';
 end
 $probe$;
 rollback;

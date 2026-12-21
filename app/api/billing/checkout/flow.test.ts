@@ -181,16 +181,21 @@ async function main() {
     ok('χωρίς σύνδεσμο και χωρίς σφάλμα: available false', r.status === 200 && r.body.available === false);
   }
 
-  // ── 8. Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ (πρόσκληση v2, Όροι 2026-12-17.2) ───────────────
+  // ── 8. Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ (πρόσκληση v2, Όροι 2026-12-21) ───────────────
   // Όποιος ήρθε με σύνδεσμο και δεν αγόρασε ποτέ (my_friend_discount) παίρνει
   // κωδικό μίας χρήσης στο ταμείο. Ταμείο χωρίς την έκπτωση που υποσχέθηκαν οι
   // Όροι δεν ανοίγει: 502, να ξαναδοκιμάσει.
   {
-    const r = await ask({ plan: 'agency', cycle: 'annual' }, { friend: true });
+    const r = await ask({ plan: 'agency', cycle: 'monthly' }, { friend: true });
     ok('φίλος: ζητείται έκπτωση με το ποσοστό της μηχανής', r.discounts.length === 1
-      && r.discounts[0].percent === REFERRAL_FRIEND_DISCOUNT_PCT && r.discounts[0].plan === 'agency' && r.discounts[0].cycle === 'annual' && r.discounts[0].buyerId === 'u1');
+      && r.discounts[0].percent === REFERRAL_FRIEND_DISCOUNT_PCT && r.discounts[0].plan === 'agency' && r.discounts[0].cycle === 'monthly' && r.discounts[0].buyerId === 'u1');
     ok('φίλος: ο κωδικός φτάνει στο ταμείο', r.status === 200 && r.orders.length === 1 && r.orders[0].discountCode === 'PWF-TEST');
     ok('φίλος: ο νέος κωδικός φυλάγεται για τα επόμενα ταμεία', r.keeps.length === 1 && r.keeps[0].code === 'PWF-TEST' && r.keeps[0].until === r.discounts[0].expiresAt);
+  }
+  {
+    // ΜΟΝΟ ΣΤΗ ΜΗΝΙΑΙΑ: η ετήσια έχει ήδη τη δική της έκπτωση και δεν τη στοιβάζει.
+    const r = await ask({ plan: 'agency', cycle: 'annual' }, { friend: true, kept: 'PWF-KEPT' });
+    ok('φίλος στην ετήσια: κανένας κωδικός, το ταμείο ανοίγει κανονικά', r.status === 200 && r.discounts.length === 0 && r.keeps.length === 0 && r.orders.length === 1 && !r.orders[0].discountCode);
   }
   {
     // Ο ΙΔΙΟΣ ΚΩΔΙΚΟΣ ΩΣ ΤΗ ΛΗΞΗ ΤΟΥ: κάθε άνοιγμα του ταμείου δεν φτιάχνει νέο.

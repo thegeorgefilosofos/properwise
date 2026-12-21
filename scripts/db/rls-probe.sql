@@ -4557,9 +4557,9 @@ begin
 end $probe$;
 
 -- ── Η πρόσκληση v2 (20261217120000): γράφει μία φορά, πιστώνει μία φορά ────
--- Ο συστήνων b0 έχει τρεις φίλους που ενεργοποιήθηκαν. Οι Όροι 2026-12-17.2:
--- θέση ανά φίλο για έναν μήνα, μήνας κάθε τρεις φίλους χωρίς κουμπί, μήνας για
--- φίλο που πληρώνει μετά τις 17 ημέρες, έως 12 μήνες μέσα σε 365 ημέρες. Το
+-- Ο συστήνων b0 έχει τρεις φίλους που ενεργοποιήθηκαν. Οι Όροι 2026-12-21:
+-- μήνας μόνο για φίλο που πληρώνει, μετά τις 17 ημέρες, έως 12 μήνες μέσα σε
+-- 365 ημέρες. Η ενεργοποίηση μόνη της δεν δίνει τίποτα. Το
 -- `profile_type` το αλλάζει ο ίδιος ο χρήστης και δεν αλλάζει τη βαθμίδα.
 reset role;
 set session "probe.uid" = '';
@@ -4611,14 +4611,13 @@ begin
   res := public.claim_referral_bonus('PROBEREF', 'indiv_volume');
   if res->>'reason' is distinct from 'bad_kind' then raise exception 'Ο στόχος indiv_volume δέχεται ακόμη διεκδίκηση: %', res; end if;
 
+  -- Η ενεργοποίηση δεν δίνει πια τίποτα (21/12/2026): ούτε θέση ούτε μήνα τριάδας.
   perform public.sync_comp_from_referrals();
-  select count(*) into n from public.referral_rewards where user_id = auth.uid() and kind = 'slot' and status = 'granted';
-  if n <> 3 then raise exception 'Θέσεις ανά φίλο: % αντί για 3 (η αυτο-σύσταση με ίδιο τηλέφωνο δεν μετρά)', n; end if;
-  select count(*), max(tier) into n, t from public.referral_rewards where user_id = auth.uid() and reason = 'friends_milestone' and status = 'granted';
-  if n <> 1 or t is distinct from 'owner' then raise exception 'Μήνας κάθε τριών φίλων: % γραμμές, βαθμίδα %', n, t; end if;
+  select count(*) into n from public.referral_rewards where user_id = auth.uid();
+  if n <> 0 then raise exception 'Η ενεργοποίηση έδωσε % ανταμοιβές: η ανταμοιβή κρέμεται μόνο από φίλο που πληρώνει', n; end if;
   select comp_plan, comp_until, bonus_properties into cp, cu, bp from public.billing_profiles where user_id = auth.uid();
-  if cp is distinct from 'owner' then raise exception 'ΔΙΑΡΡΟΗ ΠΑΚΕΤΟΥ: το «Επαγγελματίας» των Ρυθμίσεων έδωσε comp_plan = %', cp; end if;
-  if bp is distinct from 3 then raise exception 'Οι θέσεις που ισχύουν είναι %, όχι 3: μετρούσαν όλη τη ζωή', bp; end if;
+  if cp is not null then raise exception 'ΔΙΑΡΡΟΗ ΠΑΚΕΤΟΥ: χωρίς ανταμοιβή, comp_plan = %', cp; end if;
+  if bp is distinct from 0 then raise exception 'Οι θέσεις που ισχύουν είναι %, όχι 0: μετρούσαν όλη τη ζωή', bp; end if;
   begin
     perform public.accountant_invite_clients(array['inv-cli@probe.test']);
     raise exception 'ΔΙΑΡΡΟΗ: «Επαγγελματίας» στις Ρυθμίσεις και τρεις φίλοι άνοιξαν την πρόσκληση λογιστή';
@@ -4630,11 +4629,11 @@ begin
   perform public.sync_comp_from_referrals();
   select comp_until into cu2 from public.billing_profiles where user_id = auth.uid();
   select count(*) into n from public.referral_rewards where user_id = auth.uid();
-  if cu2 is distinct from cu or n <> 4 then raise exception 'Η δεύτερη εκτέλεση έδωσε ξανά: comp_until % → %, % γραμμές', cu, cu2, n; end if;
+  if cu2 is distinct from cu or n <> 0 then raise exception 'Η δεύτερη εκτέλεση έδωσε ξανά: comp_until % → %, % γραμμές', cu, cu2, n; end if;
 
   -- Ο φίλος b5 δεν έχει αγοράσει ποτέ: ο συστήνων δεν δικαιούται έκπτωση φίλου.
   if public.my_friend_discount() then raise exception 'Έκπτωση φίλου σε όποιον δεν ήρθε με σύνδεσμο'; end if;
-  raise notice 'probe: πρόσκληση v2, θέσεις και μήνας τριών φίλων μία φορά, βαθμίδα από την ανταμοιβή';
+  raise notice 'probe: πρόσκληση v2, η ενεργοποίηση μόνη της δεν δίνει ανταμοιβή';
 end $probe$;
 
 -- Ο φίλος που ήρθε με σύνδεσμο και δεν αγόρασε ποτέ δικαιούται έκπτωση· η αυτο-σύσταση όχι.
@@ -4661,7 +4660,7 @@ do $probe$
 begin
   update public.billing_profiles
      set plan = 'owner', subscription_status = 'active', mor_customer_id = 'cus_probe1', mor_subscription_id = 'sub_probe1'
-   where user_id in ('1a1a1a1a-0000-4000-8000-0000000000b1', '1a1a1a1a-0000-4000-8000-0000000000b2');
+   where user_id in ('1a1a1a1a-0000-4000-8000-0000000000b1', '1a1a1a1a-0000-4000-8000-0000000000b2', '1a1a1a1a-0000-4000-8000-0000000000b4');
 end $probe$;
 set role authenticated;
 set session "probe.uid" = '1a1a1a1a-0000-4000-8000-0000000000b0';
@@ -4681,7 +4680,7 @@ do $probe$
 declare n int;
 begin
   select count(*) into n from public.referrals where referrer_user_id = '1a1a1a1a-0000-4000-8000-0000000000b0' and paid_seen_at is not null;
-  if n <> 2 then raise exception 'Το ρολόι του φίλου που πληρώνει ξεκίνησε για % φίλους, όχι 2', n; end if;
+  if n <> 3 then raise exception 'Το ρολόι του φίλου που πληρώνει ξεκίνησε για % φίλους, όχι 3', n; end if;
   update public.referrals set paid_seen_at = now() - interval '18 days'
    where referrer_user_id = '1a1a1a1a-0000-4000-8000-0000000000b0' and paid_seen_at is not null;
   -- Ο b2 πήρε τα χρήματά του πίσω.
@@ -4696,7 +4695,7 @@ begin
   perform public.sync_comp_from_referrals();
   select count(*), max(tier) into n, t from public.referral_rewards
    where user_id = auth.uid() and reason = 'per_referral_paid' and status = 'granted';
-  if n <> 1 then raise exception 'Μήνες για φίλους που πληρώνουν: % αντί για 1 (η επιστροφή δεν δίνει μήνα)', n; end if;
+  if n <> 1 then raise exception 'Μήνες για φίλους που πληρώνουν: % αντί για 1 (η επιστροφή και η αυτο-σύσταση με ίδιο τηλέφωνο δεν δίνουν μήνα)', n; end if;
   if t is distinct from 'owner' then raise exception 'Ο συστήνων χωρίς συνδρομή πήρε μήνα «%», όχι «owner»', t; end if;
   raise notice 'probe: μήνας για φίλο που πληρώνει μετά τις 17 ημέρες, όχι μετά από επιστροφή';
 end $probe$;

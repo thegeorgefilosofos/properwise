@@ -1,8 +1,9 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 -- Η ΠΡΟΣΚΛΗΣΗ ΔΙΝΕΙ ΜΟΝΗ ΤΗΣ ΟΣΑ ΓΡΑΦΟΥΝ ΟΙ ΟΡΟΙ (v2)
 -- ─────────────────────────────────────────────────────────────────────────
--- ΠΗΓΗ: απόφαση ιδιοκτήτη 17/12/2026 («Κάν' τα να ταυτίζονται σε ό,τι μας φέρνει
--- παραπάνω λεφτά και εγγραφές… σχεδίασέ το σωστά») και οι Όροι 2026-12-17.2,
+-- ΠΗΓΗ: αποφάσεις ιδιοκτήτη 17/12/2026 («Κάν' τα να ταυτίζονται σε ό,τι μας
+-- φέρνει παραπάνω λεφτά και εγγραφές… σχεδίασέ το σωστά») και 21/12/2026 («ό,τι
+-- είναι πιο δελεαστικό… κερδοφόρο… βιώσιμο») και οι Όροι 2026-12-21,
 -- ενότητα «Πρόγραμμα πρόσκλησης και συνεργατών» (app/terms/page.tsx, #systaseis).
 -- Οι αριθμοί είναι του lib/referral/referral.ts· η lib/referral/rewardTier.test.ts
 -- τους διαβάζει από εδώ και κοκκινίζει αν αποκλίνουν.
@@ -28,8 +29,9 @@
 -- (pending) και πιστώνεται μία φορά (granted, με `granted_at`) από την
 -- `private.referral_settle`. Την καλούν η εφαρμογή (sync/reconcile), η
 -- διεκδίκηση του στόχου και ένα καθημερινό cron για όλους.
---   · Φίλος που ενεργοποιείται: +1 θέση για 1 μήνα. Ταυτόχρονα έως 10.
---   · Κάθε 3 φίλοι που ενεργοποιούνται: 1 μήνας, χωρίς κουμπί και χωρίς μήνα-προθεσμία.
+--   · Η ενεργοποίηση δεν δίνει πια θέση και η τριάδα φίλων πια μήνα (21/12): η
+--     ανταμοιβή κρέμεται μόνο από φίλο που πλήρωσε. Θέσεις που δόθηκαν ως τότε
+--     λήγουν κανονικά (έως 10 ταυτόχρονα, για 1 μήνα).
 --   · Φίλος που πληρώνει: 1 μήνας, όταν περάσουν 17 ημέρες από τότε που τον
 --     είδαμε να πληρώνει (14 της υπαναχώρησης και 3 για να ολοκληρωθεί μια
 --     επιστροφή που ζητήθηκε την τελευταία μέρα) και αν πληρώνει ακόμη.
@@ -38,7 +40,7 @@
 --   · Αυτο-σύσταση με το ίδιο πλήρες τηλέφωνο δεν δίνει τίποτα, ακόμη κι όταν
 --     το τηλέφωνο γράφτηκε μετά την εγγραφή.
 --   · Ο φίλος: `my_friend_discount()` λέει στο ταμείο αν δικαιούται την έκπτωση
---     της πρώτης πληρωμής (app/api/billing/checkout/flow.ts).
+--     στον πρώτο μήνα της μηνιαίας συνδρομής (app/api/billing/checkout/flow.ts).
 --
 -- ΜΕΤΑΒΑΣΗ. Η παλιά sync_comp_from_referrals πίστωνε μήνες ως το
 -- `comp_months_granted` (με ταβάνι 12 για όλη τη ζωή) και θέσεις χωρίς λήξη
@@ -61,7 +63,7 @@ alter table public.referrals add column if not exists paid_seen_at timestamptz;
 comment on column public.referral_rewards.granted_at is
   'Πότε πιστώθηκε η ανταμοιβή (private.referral_settle). Κενό όσο είναι pending.';
 comment on column public.referrals.paid_seen_at is
-  'Πότε είδαμε πρώτη φορά τον φίλο να πληρώνει. Ο μήνας per_referral_paid δίνεται 14 ημέρες μετά, αν πληρώνει ακόμη.';
+  'Πότε είδαμε πρώτη φορά τον φίλο να πληρώνει. Ο μήνας per_referral_paid δίνεται 17 ημέρες μετά, αν πληρώνει ακόμη.';
 
 update public.referral_rewards
    set status = 'granted', granted_at = coalesce(created_at, now())
@@ -184,9 +186,7 @@ create or replace function private.referral_settle(p_uid uuid)
 as $$
 declare
   v_slot_months  int := 1;    -- REFERRER_SLOT_MONTHS
-  v_slot_cap     int := 10;   -- REFERRAL_ACTIVE_SLOT_CAP
-  v_every        int := 3;    -- FRIENDS_PER_BONUS_MONTH
-  v_every_months int := 1;    -- BONUS_MONTHS_PER_MILESTONE
+  v_slot_cap     int := 10;   -- ταυτόχρονες θέσεις που δόθηκαν ως την 2026-12-21
   v_paid_months  int := 1;    -- PAID_FRIEND_MONTHS
   v_hold_days    int := 17;   -- PAID_FRIEND_HOLD_DAYS (WITHDRAWAL_DAYS + REFUND_SETTLE_DAYS)
   v_cap          int := 12;   -- REFERRAL_COMP_CAP_MONTHS
@@ -195,7 +195,6 @@ declare
   v_used   int;
   v_active int;
   v_last   timestamptz;
-  v_have   int;
   r        record;
 begin
   if p_uid is null then return; end if;
@@ -214,29 +213,10 @@ begin
      and not exists (select 1 from public.referral_rewards x
                       where x.user_id = p_uid and x.referral_id = rf.id and x.reason = 'per_referral_paid');
 
-  -- β. Θέση ακινήτου για κάθε φίλο που ενεργοποιήθηκε.
-  insert into public.referral_rewards (user_id, referral_id, kind, months, tier, reason, status)
-  select p_uid, rf.id, 'slot', v_slot_months, 'owner', 'per_referral', 'pending'
-    from public.referrals rf
-   where rf.referrer_user_id = p_uid and rf.activated_at is not null
-     and not private.referral_same_phone(p_uid, rf.referred_user_id)
-  on conflict (user_id, referral_id, reason) where referral_id is not null do nothing;
+  -- β. Η ενεργοποίηση δεν γράφει πια θέση και η τριάδα φίλων πια μήνα (21/12/2026).
+  --    Όσες γράφτηκαν ως τότε πιστώνονται και λήγουν από το δ και το ε.
 
-  -- γ. Μήνας κάθε v_every φίλους. Η γραμμή δένεται με τον φίλο που κλείνει την
-  --    τριάδα· το πλήθος των ήδη γραμμένων κόβει διπλή τριάδα αν σβηστεί φίλος.
-  -- Ο παλιός στόχος όγκου (indiv_volume) μετρά ως τριάδα που δόθηκε ήδη.
-  select count(*)::int into v_have from public.referral_rewards
-   where user_id = p_uid and reason in ('friends_milestone', 'indiv_volume');
-  insert into public.referral_rewards (user_id, referral_id, kind, months, tier, reason, status)
-  select p_uid, a.id, 'months', v_every_months, private.referral_month_tier(p_uid), 'friends_milestone', 'pending'
-    from (select rf.id, row_number() over (order by rf.activated_at, rf.id) as n
-            from public.referrals rf
-           where rf.referrer_user_id = p_uid and rf.activated_at is not null
-             and not private.referral_same_phone(p_uid, rf.referred_user_id)) a
-   where a.n % v_every = 0 and a.n / v_every > v_have
-  on conflict (user_id, referral_id, reason) where referral_id is not null do nothing;
-
-  -- δ. Μήνας για κάθε φίλο που πληρώνει, μετά τις ημέρες της επιστροφής.
+  -- γ. Μήνας για κάθε φίλο που πληρώνει, μετά τις ημέρες της επιστροφής.
   insert into public.referral_rewards (user_id, referral_id, kind, months, tier, reason, status)
   select p_uid, rf.id, 'months', v_paid_months, private.referral_month_tier(p_uid), 'per_referral_paid', 'pending'
     from public.referrals rf
@@ -250,7 +230,7 @@ begin
                       where x.user_id = p_uid and x.referral_id = rf.id and x.reason = 'per_referral_pro')
   on conflict (user_id, referral_id, reason) where referral_id is not null do nothing;
 
-  -- ε. Πίστωση, από την παλιότερη. Ό,τι δεν χωρά στο ταβάνι μένει pending.
+  -- δ. Πίστωση, από την παλιότερη. Ό,τι δεν χωρά στο ταβάνι μένει pending.
   for r in
     select id, kind, months, tier from public.referral_rewards
      where user_id = p_uid and status = 'pending'
@@ -290,7 +270,7 @@ begin
     end if;
   end loop;
 
-  -- ζ. Οι θέσεις που ισχύουν τώρα: όσες πιστώθηκαν τον τελευταίο μήνα. Λήγουν
+  -- ε. Οι θέσεις που ισχύουν τώρα: όσες πιστώθηκαν τον τελευταίο μήνα. Λήγουν
   --    όλες μαζί με την τελευταία (υπέρ του χρήστη· η επόμενη εκτέλεση διορθώνει).
   select count(*)::int, max(granted_at) into v_active, v_last from public.referral_rewards
    where user_id = p_uid and kind = 'slot' and status = 'granted'
@@ -341,8 +321,8 @@ end;
 $$;
 
 -- Ο στόχος συνδρομητών του προγράμματος συνεργατών: μόνο για επαγγελματίες,
--- όπως λένε οι Όροι. Ο στόχος όγκου (indiv_volume) έφυγε: τον αντικαθιστά ο
--- μήνας κάθε τριών φίλων, που δίνεται μόνος του.
+-- όπως λένε οι Όροι. Ο στόχος όγκου (indiv_volume) έφυγε: η ανταμοιβή του
+-- ιδιοκτήτη είναι πλέον ο μήνας για κάθε φίλο που πληρώνει, χωρίς κουμπί.
 create or replace function public.claim_referral_bonus(p_code text, p_kind text)
  returns json
  language plpgsql

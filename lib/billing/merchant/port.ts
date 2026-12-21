@@ -91,6 +91,15 @@ export interface DiscountRequest {
   expiresAt: string;
 }
 export interface DiscountResult { code: string | null; error: string }
+/**
+ * Ο έλεγχος των εκπτώσεων στα διαγνωστικά του διαχειριστή: μπορεί το κλειδί
+ * να διαβάσει και να φτιάξει κωδικό έκπτωσης; Χωρίς να φτιάξει κανέναν.
+ */
+export interface DiscountProbe {
+  verdict: 'ok' | 'unauthorized' | 'error';
+  /** Τι απάντησε ο έμπορος στο διάβασμα και στη γραφή, χωρίς μυστικά. */
+  detail: string;
+}
 export interface PortalResult { url: string | null; error: string }
 export interface ChangeResult { after: SubscriptionState | null; error: string }
 
