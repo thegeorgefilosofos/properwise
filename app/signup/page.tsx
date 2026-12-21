@@ -813,7 +813,11 @@ export default function SignupPage() {
               <MailSent
                 title={S ? S.mailTitle : 'Ο σύνδεσμος είναι στο email'}
                 email={email.trim()}
-                body={S ? <>{S.mailBody(!!chosenPlan && !planTerms)[0]}<Link href={`${localHref(locale, '/login')}${carried(query)}`} className="lp-link po-tap-inline" style={consentLink}>{S.mailBody(false)[1]}</Link>{S.mailBody(false)[2]}</> : <>Αν δεν υπάρχει ήδη λογαριασμός με αυτή τη διεύθυνση, στάλθηκε σύνδεσμος επιβεβαίωσης. Ο σύνδεσμος ανοίγει τον λογαριασμό{chosenPlan && !planTerms ? ' και ολοκληρώνει τη συνδρομή' : ''}. Αν υπάρχει ήδη, <Link href={`/login${carried(query)}`} className="lp-link po-tap-inline" style={consentLink}>σύνδεση</Link>. Μπορεί να βρίσκεται και στον φάκελο με <span style={{ whiteSpace: 'nowrap' }}>τα ανεπιθύμητα.</span></>}
+                // ΜΙΑ ΠΡΟΤΑΣΗ (21/12/2026). Ηταν τέσσερις, με δύο «αν» και ένα
+                // δεύτερο «σύνδεση» μέσα στο κείμενο, ενώ η σύνδεση υπάρχει ήδη
+                // από κάτω, δίπλα στο «Άλλη διεύθυνση». Το «αν είναι νέα» μένει:
+                // για διεύθυνση με λογαριασμό ο πάροχος δεν στέλνει τίποτα.
+                body={S ? S.mailBody(!!chosenPlan && !planTerms) : `Αν η διεύθυνση είναι νέα, σου στείλαμε σύνδεσμο επιβεβαίωσης${chosenPlan && !planTerms ? ' που ανοίγει τον λογαριασμό και ολοκληρώνει τη συνδρομή' : ''}. Δες και στα ανεπιθύμητα.`}
                 action={
                   /* Η σβηστή όψη μετά την αποστολή είναι το disabled του .po-btn. */
                   <>

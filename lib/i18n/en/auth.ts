@@ -81,11 +81,8 @@ export const AUTH_EN = {
     cancelling: 'Cancelling…', cancel: 'Cancel',
     freshDeleted: 'If you cancel, the account that was just created is deleted.',
     mailTitle: 'Check your email',
-    mailBody: (subscribe: boolean) => [
-      `If there isn’t already an account with this address, we sent you a confirmation link. Click it to sign in${subscribe ? ' and complete your subscription' : ''}. If there is one, `,
-      'log in',
-      '. Check your spam folder too.',
-    ] as const,
+    mailBody: (subscribe: boolean) =>
+      `If this address is new, we sent you a confirmation link${subscribe ? ' that opens your account and completes your subscription' : ''}. Check your spam folder too.`,
     resent: 'We sent it again', resend: 'Resend the email',
     confirmedIt: 'I’ve confirmed my email', continuing: 'Logging in…',
     notYet: 'This address isn’t confirmed yet. Open the link in the email first.',
