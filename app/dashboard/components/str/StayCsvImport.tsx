@@ -107,7 +107,7 @@ export default function StayCsvImport({ file, properties, userId, supabase, defa
     <Modal open onClose={onClose} title={title} subtitle="Το αρχείο διαβάζεται στη συσκευή. Ονόματα επισκεπτών δεν κρατάμε."
       footer={(
         <div style={{ display: 'flex', gap: T.sp.sm, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-          <Btn variant="ghost" onClick={onClose}>{parsed?.error ? 'Κλείσιμο' : 'Άκυρο'}</Btn>
+          <Btn variant="ghost" onClick={onClose}>{parsed?.error ? 'Κλείσιμο' : 'Ακύρωση'}</Btn>
           {!parsed?.error && <Btn variant="primary" onClick={save} disabled={!ready || busy}>{busy ? 'Καταχωρώ…' : 'Καταχώρηση'}</Btn>}
         </div>
       )}>

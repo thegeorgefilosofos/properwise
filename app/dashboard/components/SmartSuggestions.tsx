@@ -259,7 +259,9 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
       /* ΙΔΙΑ ΓΡΑΜΜΗ ΒΑΣΗΣ, ΙΔΙΟ ΜΕΓΕΘΟΣ. Η λεζάντα στα 12 και ο σύνδεσμος στα
          13 κεντραρισμένα κάθετα: τα γράμματα των δύο στέκονταν σε διαφορετικό
          ύψος (φωτογραφημένο, 25.09.2026). Μία πρόταση, ένα μέγεθος, μία βάση. */
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'flex-start', gap: 8, marginBottom: 16, flexWrap: 'wrap', fontSize: 'var(--fs-base)' }}>
+      /* ΑΠΟΣΤΑΣΗ ΑΠΟ ΤΗΝ ΤΕΛΕΥΤΑΙΑ ΚΑΡΤΑ (αισθητική 95, 21/12/2026): η πρόταση
+         ακουμπούσε στο κάτω χείλος της λίστας, έξι εικονοστοιχεία από την κάρτα. */
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'flex-start', gap: 8, marginTop: T.sp.lg, marginBottom: 16, flexWrap: 'wrap', fontSize: 'var(--fs-base)' }}>
         {/* Η συμπτυγμένη μορφή ΔΕΝ αποδίδει τον τίτλο «Νόα · Προτάσεις», οπότε ο
             υπότιτλος έμενε χωρίς υποκείμενο: «Διαβάζει τα δεδομένα σου» — ποιος;
             Εδώ μπαίνει η εκδοχή που κουβαλά το όνομα μαζί της. */}
@@ -275,7 +277,7 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
           {/* Το σήμα είναι το αρχικό του ονόματος: ίδιο με το πλωτό κουμπί, ώστε
               ο χρήστης να δει με μια ματιά ότι μιλάει στο ίδιο πρόσωπο. */}
-          <div aria-hidden style={{ width: 32, height: 32, flexShrink: 0, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}><AssistantMark size={16} /></div>
+          <div aria-hidden style={{ width: 32, height: 32, flexShrink: 0, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-primary)' }}><AssistantMark size={16} /></div>
           <div style={{ minWidth: 0 }}>
             <p style={{ ...TT.h2, fontSize: 'var(--fs-base)' }}>{K ? K.suggestionsTitle : suggestionsTitle()}</p>
             <p style={{ ...TT.caption, marginTop: 2 }}>{K ? `${K.suggestionsSub} ${K.suggestionsGreek}` : suggestionsSub()}</p>

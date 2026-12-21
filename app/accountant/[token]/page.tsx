@@ -575,7 +575,13 @@ ${/* Οι τρίχες ανάμεσα στα κελιά από δεξί και �
 ${/* ΣΤΟ ΤΗΛΕΦΩΝΟ Ο ΠΙΝΑΚΑΣ ΓΙΝΕΤΑΙ ΚΑΡΤΕΣ: κάθε ακίνητο μία ομάδα, ετικέτα
    αριστερά και ποσό δεξιά. Καμία οριζόντια κύλιση, κανένα κομμένο ποσό. */''}
 @media (max-width: 640px) {
-  .acp-amt { min-height: 44px; margin: 0 -8px; }
+  .acp-amt { min-height: 44px; margin: -${T.sp.xs}px -8px; }
+  /* ΙΣΑ ΔΙΑΣΤΗΜΑΤΑ ΣΤΙΣ ΣΕΙΡΕΣ ΤΟΥ ΑΚΙΝΗΤΟΥ (αισθητική 95, 21/12/2026). Το ποσό
+     είναι κουμπί αντιγραφής 44 ψηλό μέσα σε σειρά κειμένου 20: κάθε σειρά με
+     ποσό έπιανε 52 και η υποσημείωση από κάτω καθόταν μόνη της, με 24 αέρα
+     πάνω και κάτω. Το αρνητικό περιθώριο τρώει το γέμισμα της σειράς: ο
+     στόχος μένει 44, οι σειρές απέχουν 44 χωρίς να επικαλύπτονται και η
+     υποσημείωση ανεβαίνει κάτω από το ποσό της (−8). */
   .acp-tbl, .acp-tbl tbody, .acp-tbl tfoot, .acp-tbl tr { display: block; }
   .acp-tbl thead, .acp-tbl .acp-empty { display: none; }
   .acp-tbl tbody tr + tr > * { border-top: 0; }
@@ -584,7 +590,7 @@ ${/* ΣΤΟ ΤΗΛΕΦΩΝΟ Ο ΠΙΝΑΚΑΣ ΓΙΝΕΤΑΙ ΚΑΡΤΕΣ: κά
   .acp-tbl tbody th, .acp-tbl tfoot th { display: block; padding: 0 0 ${T.sp.xs}px; }
   .acp-tbl td { display: flex; align-items: baseline; justify-content: space-between; gap: ${T.sp.md}px; width: auto; padding: ${T.sp.xs}px 0; white-space: normal; flex-wrap: wrap; }
   .acp-tbl td::before { content: attr(data-l); font-size: var(--fs-note); color: var(--text-tertiary); }
-  .acp-tbl td .acp-sub { flex-basis: 100%; text-align: right; margin-top: 0; white-space: normal; }
+  .acp-tbl td .acp-sub { flex-basis: 100%; text-align: right; margin-top: -${T.sp.sm}px; white-space: normal; }
   .acp-tbl tfoot tr { border-top: 1px solid var(--text-primary); padding-top: ${T.sp.sm}px; }
   .acp-tbl tfoot > tr > * { border-top: 0; }
 }

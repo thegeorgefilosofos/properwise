@@ -36,7 +36,7 @@ import * as expenses from '@/lib/data/expenses'
 import * as calendar from '@/lib/data/calendar'
 import { AadePill } from '@/components/AadeLink';
 import { InfoHint } from './InfoHint';
-import { T, PageTitle, KPIGrid, InfoBanner, Btn, Segmented, SecHdr, EmptyState, Skeleton, SkeletonKPIs, fe, feWhole, fd, fp, fn, pressable, formGrid, fieldRow, Bar, ABSENT_SHORT } from '@/components/Theme';
+import { T, PageTitle, KPIGrid, InfoBanner, Btn, Segmented, SecHdr, EmptyState, Skeleton, SkeletonKPIs, LinkBtn, fe, feWhole, fd, fp, fn, pressable, formGrid, fieldRow, Bar, ABSENT_SHORT } from '@/components/Theme';
 import { navLabel } from '@/lib/nav/labels';
 import { isTabPurchasable } from '@/lib/billing/entitlements';
 import { shortTermYearSummary, isHouseType } from '@/lib/tax/shortTermTax';
@@ -869,7 +869,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                          {fd(g.start)} - {fd(g.end)}
+                          <span style={{ whiteSpace: 'nowrap' }}>{fd(g.start)}{'\u2013'}{fd(g.end)}</span>
                           {g.hard && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 500, color: 'var(--text-tertiary)' }}>{R ? R.hardGap : 'δύσκολο κενό'}</span>}
                           {g.soon && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 500, color: 'var(--text-tertiary)' }}>{R ? R.soon : 'άμεσα'}</span>}
                         </div>
@@ -882,9 +882,12 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                           έβγαινε έντεκα έξω από τη δεξιά της άκρη. Ο γονέας
                           τυλίγει ήδη, αλλά έριχνε ολόκληρο το ζευγάρι σε δική
                           του σειρά, όπου πάλι δεν χωρούσε. */}
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <Btn variant="ghost" onClick={() => { void copyOffer(g) }}>{R ? R.copyOffer : 'Αντιγραφή προσφοράς'}</Btn>
-                        <Btn variant="ghost" onClick={() => toggleGap(g)}>{gapTitles.has(gapTitle(g)) ? (R ? R.addedToTheCalendar : 'Προστέθηκε στο Ημερολόγιο') : (R ? R.reminder : 'Υπενθύμιση')}</Btn>
+                      {/* ΣΥΝΔΕΣΜΟΙ ΣΤΗΝ ΑΡΙΣΤΕΡΗ ΑΚΡΗ (αισθητική 95, 21/12/2026). Ως
+                          ghost κουμπιά τα δύο λεκτικά αιωρούνταν 18 μέσα από την
+                          άκρη της κάρτας, χωρίς ένδειξη ότι πατιούνται. */}
+                      <div style={{ display: 'flex', columnGap: 14, rowGap: 0, flexWrap: 'wrap' }}>
+                        <LinkBtn onClick={() => { void copyOffer(g) }}>{R ? R.copyOffer : 'Αντιγραφή προσφοράς'}</LinkBtn>
+                        <LinkBtn onClick={() => toggleGap(g)}>{gapTitles.has(gapTitle(g)) ? (R ? R.addedToTheCalendar : 'Προστέθηκε στο Ημερολόγιο') : (R ? R.reminder : 'Υπενθύμιση')}</LinkBtn>
                       </div>
                     </div>
                     {/* Και εδώ, όχι μόνο στη λεπτομέρεια ημέρας: η τιμή προσφοράς

@@ -65,7 +65,7 @@ const TONE_COLOR: Record<string, string> = {
   ok: 'var(--text-secondary)', wait: 'var(--text-secondary)', warn: 'var(--warning-on-container)', off: 'var(--text-tertiary)',
 };
 
-const LINK = { display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--accent)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 } as const;
+const LINK = { display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--text-primary)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 } as const;
 
 /** Ήσυχος δείκτης δίπλα στη γραμμή κατάστασης· ίδιο ύψος με το κείμενο, χωρίς μετατόπιση. */
 function Busy() {
@@ -230,7 +230,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
             Από τις εξουσιοδοτήσεις στο myAADE του γραφείου, όχι από το προφίλ του πελάτη.
           </p>
           <Btn variant="primary" onClick={() => void saveAfm(r.ownerId, r.name)} disabled={!afmVal.trim()}>Αποθήκευση</Btn>
-          <Btn variant="ghost" onClick={() => setAfmFor(null)}>Άκυρο</Btn>
+          <Btn variant="ghost" onClick={() => setAfmFor(null)}>Ακύρωση</Btn>
           {afmSay && <p role="alert" style={{ ...TT.bodySm, margin: 0, flexBasis: '100%', color: 'var(--warning-on-container)' }}>{afmSay}</p>}
         </div>
       )}
@@ -249,7 +249,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
     const label = mine ? 'Άντληση…' : left > 0 ? `Ξανά σε ${left}′` : 'Άντληση';
     return (
       <div style={{ marginTop: 6 }}>
-        <Btn variant="ghost" onClick={() => void fetchFor(r)} describedBy={nameId}
+        <Btn variant="secondary" onClick={() => void fetchFor(r)} describedBy={nameId}
           disabled={busy !== null || phase === 'syncing' || left > 0 || !canKey}
           title={left > 0 ? 'Μία άντληση ανά 5\u00a0λεπτά για κάθε πελάτη' : !canKey ? 'Χρειάζονται πρώτα όνομα χρήστη και κλειδί' : undefined}>
           <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
@@ -347,9 +347,9 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
 
       {/* Ε-5, Ε-9: ό,τι χρειάζεται το γραφείο ως από κοινού υπεύθυνος. */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: T.sp.sm, marginTop: T.sp.md }}>
-        <Btn variant="ghost" onClick={() => void exportLog()} disabled={busy !== null}>{busy === 'log' ? 'Ετοιμάζεται…' : 'Αρχείο πρόσβασης (CSV)'}</Btn>
+        <Btn variant="secondary" onClick={() => void exportLog()} disabled={busy !== null}>{busy === 'log' ? 'Ετοιμάζεται…' : 'Αρχείο πρόσβασης (CSV)'}</Btn>
         <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-tertiary)' }}>
-          Αίτημα πελάτη για τα δεδομένα της άντλησης: προωθείται μέσα σε {MYDATA_REQUEST_FORWARD_WORKDAYS}{'\u00a0'}εργάσιμες στο <a href={`mailto:${IDENTITY.privacyEmail}?subject=${encodeURIComponent('Αίτημα πελάτη για τα δεδομένα myDATA')}`} style={LINK}>{IDENTITY.privacyEmail}</a>
+          Αίτημα πελάτη για τα δεδομένα της άντλησης: προωθείται μέσα σε {MYDATA_REQUEST_FORWARD_WORKDAYS}{'\u00a0'}εργάσιμες στο <a className="po-tap-inline" href={`mailto:${IDENTITY.privacyEmail}?subject=${encodeURIComponent('Αίτημα πελάτη για τα δεδομένα myDATA')}`} style={{ ...LINK, display: 'inline', minHeight: 0 }}>{IDENTITY.privacyEmail}</a>
         </p>
       </div>
 
@@ -367,7 +367,14 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
             .md-table { width: 100%; }
             .md-groups { display: none; }
             .md-group + .md-group { margin-top: ${T.sp.md}px; padding-top: ${T.sp.md}px; border-top: 1px solid var(--border-subtle); }
-            .md-group ul { list-style: none; margin: ${T.sp.sm}px 0 0; padding: 0; display: grid; gap: 10px; }
+            .md-group ul { list-style: none; margin: ${T.sp.sm}px 0 0; padding: 0; display: grid; gap: 0; }
+            /* ΜΙΑ ΓΡΑΜΜΗ ΑΝΑ ΠΕΛΑΤΗ, Η ΑΝΤΛΗΣΗ ΔΕΞΙΑ (αισθητική 95, 21/12/2026). Το
+               κουμπί καθόταν σε δική του σειρά κάτω από κάθε όνομα, σβηστό και
+               χωρίς πλαίσιο: έξι πελάτες, δώδεκα σειρές, χωρίς διαχωριστικό. */
+            .md-group li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: ${T.sp.md}px; align-items: center; padding: ${T.sp.sm}px 0; border-top: 1px solid var(--border-subtle); }
+            .md-group li:first-child { border-top: 0; }
+            .md-group li > * { grid-column: 1; }
+            .md-group li > div:last-child:has(> .po-btn) { grid-column: 2; grid-row: 1 / span 2; margin-top: 0 !important; }
             @media (max-width: 560px) { .md-wide { display: none; } .md-groups { display: block; } }
           `}</style>
           {/* ΣΤΟ ΤΗΛΕΦΩΝΟ: ομάδες ανά κατάσταση, η εξήγηση μία φορά (Α2). */}

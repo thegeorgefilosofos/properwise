@@ -279,7 +279,10 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ ...body, color: 'var(--text-secondary)' }}>Ο ενοικιαστής βλέπει πού να πληρώσει όταν οριστεί ο λογαριασμός.</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {/* `act-row` (αισθητική 95, 21/12/2026): στο τηλέφωνο τα δύο κουμπιά
+              έπεφταν το ένα κάτω από το άλλο με το πλάτος του λεκτικού τους,
+              δύο άνισα κουτιά. Τώρα μοιράζονται τη σειρά ή την πιάνουν ολόκληρη. */}
+          <div className="act-row" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {/* Δευτερεύον (έλεγχος στοίχισης B4, 11/12/2026): η οθόνη των Ενοικιαστών
                 έχει ήδη ένα γεμάτο μπλε κουμπί, το «Νέος ενοικιαστής». */}
             <Btn variant="secondary" onClick={startEdit}>Όρισε λογαριασμό είσπραξης</Btn>
