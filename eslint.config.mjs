@@ -54,6 +54,9 @@ const eslintConfig = defineConfig([
     // δεν έχει νόημα πάνω σε μεταγλωττισμένο κώδικα και το ταβάνι του lint δεν
     // επιτρέπεται να μετράει γραμμές που δεν γράφτηκαν με το χέρι.
     ...generatedDirs,
+    // Ο διακομιστής MCP δεμένος σε ένα αρχείο από το scripts/build-mcp-edge.mjs:
+    // μεταγλωττισμένο SDK και zod, όχι πηγή. Η πηγή του (lib/mcp/**) ελέγχεται.
+    "supabase/functions/mcp/engine.mjs",
   ]),
 ]);
 

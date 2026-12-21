@@ -113,7 +113,7 @@ export function parseAdminMetrics(raw: unknown): AdminMetrics | null {
 // ── ΟΝΟΜΑΤΑ ────────────────────────────────────────────────────────────────
 export const SOURCE_LABEL: Record<SignupSource, string> = {
   instagram: 'Instagram', facebook: 'Facebook', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube',
-  x: 'X', google: 'Google', search: 'Άλλη μηχανή αναζήτησης', internal: 'Από τον ιστότοπο', direct: 'Απευθείας', other: 'Άλλη πηγή',
+  x: 'X', google: 'Google', search: 'Άλλη μηχανή αναζήτησης', ai: 'ChatGPT, Claude και άλλα μοντέλα', internal: 'Από τον ιστότοπο', direct: 'Απευθείας', other: 'Άλλη πηγή',
 };
 export const ENTRY_LABEL: Record<SignupEntry, string> = {
   home: 'Αρχική', guide: 'Οδηγός', calculator: 'Υπολογιστής', pricing: 'Πακέτα', other: 'Άλλη σελίδα',

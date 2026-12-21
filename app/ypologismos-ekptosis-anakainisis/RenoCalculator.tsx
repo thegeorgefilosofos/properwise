@@ -9,9 +9,8 @@
 import { useId, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { fn, fmtFor } from '@/lib/core/format';
-import { parseAmount } from '@/lib/core/greek';
 import {
-  renovationCredit, RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_MATERIALS_SHARE, RENO_39B_FROM, RENO_39B_TO, RENO_39B_KYA_NOTE,
+  RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_MATERIALS_SHARE, RENO_39B_FROM, RENO_39B_TO, RENO_39B_KYA_NOTE,
 } from '@/lib/accounting/renovation39b';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
 import { ToolNumField, ToolFields, ToolHero, ToolLedger } from '@/app/ToolParts';
@@ -19,10 +18,9 @@ import LiveResult from '@/components/LiveResult';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
 import { SPEC, PATH, TAX_KEYS } from './spec';
+import { renoFromFields } from '@/lib/tools/reno';
 import { costRowLabel } from './labels';
 
-const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
-const typed = (s: string): number | null => (String(s ?? '').trim() === '' ? null : Math.max(0, parseAmount(s) ?? 0));
 
 function Group({ title, children, first }: { title: string; children: ReactNode; first?: boolean }) {
   return (
@@ -47,11 +45,8 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
   const [v, set] = useToolState(SPEC, path);
   const ids = { ypiresies: useId(), ylika: useId(), f: [useId(), useId(), useId(), useId(), useId()] };
 
-  const services = amount(v.ypiresies);
-  const materials = amount(v.ylika);
-  const taxes = TAX_KEYS.map(k => typed(v[k]));
-  const anyTax = taxes.some(t => t !== null);
-  const r = renovationCredit({ services, materials, yearTaxes: anyTax ? taxes.map(t => t ?? 0) : undefined });
+  // Η ανάγνωση των πεδίων ζει στο lib/tools/reno.ts, κοινή με τον διακομιστή MCP.
+  const { services, materials, taxes, anyTax, r } = renoFromFields(v);
   const ready = services > 0;
   const capped = r.eligible > RENO_39B_CAP;
   const materialsCut = materials > r.materialsCounted;
