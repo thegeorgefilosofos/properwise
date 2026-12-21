@@ -23,9 +23,16 @@ export const INVITE_BATCH = 100;
 // λόγια της χρέωσης (lib/legal/billingWords.ts) χωρίς να σέρνουν αυτό το αρχείο.
 export { INVITE_LIMITS };
 
-/** Τι μπορεί να στείλει ακόμη ο συνδεδεμένος, από τη `my_accountant_invite_allowance`. */
+/**
+ * Τι μπορεί να στείλει ακόμη ο συνδεδεμένος, από τη `my_accountant_invite_allowance`.
+ *   paid   βαθμός «Επαγγελματίας»· μόνο όριο ημέρας·
+ *   firm   λογιστικό γραφείο χωρίς πακέτο (απόφαση ιδιοκτήτη 21/12/2026)· όριο
+ *          ημέρας και, ώσπου να αποδεχτεί ο πρώτος πελάτης, συνολικό όριο·
+ *   trial  δοκιμή· όριο ημέρας και συνολικό όριο.
+ * Το `total` έρχεται γεμάτο μόνο όταν ισχύει συνολικό όριο.
+ */
 export interface InviteAllowance {
-  mode: 'paid' | 'trial' | null;
+  mode: 'paid' | 'firm' | 'trial' | null;
   perDay: number | null;
   usedToday: number;
   total: number | null;
@@ -36,7 +43,7 @@ export interface InviteAllowance {
 export function invitesLeft(a: InviteAllowance): number {
   if (!a.mode || a.perDay == null) return 0;
   const day = Math.max(a.perDay - a.usedToday, 0);
-  if (a.mode !== 'trial' || a.total == null) return day;
+  if (a.mode === 'paid' || a.total == null) return day;
   return Math.min(day, Math.max(a.total - (a.usedTotal ?? 0), 0));
 }
 
@@ -48,6 +55,12 @@ export function allowanceLine(a: InviteAllowance): string {
     const total = Math.max((a.total ?? INVITE_LIMITS.trialTotal) - (a.usedTotal ?? 0), 0);
     return `Στη δοκιμή: έως ${a.perDay ?? INVITE_LIMITS.trialPerDay} προσκλήσεις τη μέρα και ${a.total ?? INVITE_LIMITS.trialTotal} συνολικά. Απομένουν ${today} σήμερα και ${total} συνολικά, άρα μπορείς να στείλεις ακόμη ${left}.`;
   }
+  if (a.mode === 'firm') {
+    const perDay = a.perDay ?? INVITE_LIMITS.freeFirmPerDay;
+    if (a.total == null) return `Λογαριασμός γραφείου: έως ${perDay} προσκλήσεις ανά 24 ώρες. Απομένουν ${left}.`;
+    const total = Math.max(a.total - (a.usedTotal ?? 0), 0);
+    return `Λογαριασμός γραφείου: έως ${perDay} προσκλήσεις ανά 24 ώρες και ${a.total} συνολικά ώσπου να αποδεχτεί ο πρώτος πελάτης. Απομένουν ${today} σήμερα και ${total} συνολικά, άρα μπορείς να στείλεις ακόμη ${left}.`;
+  }
   if (a.mode === 'paid') return `Έως ${a.perDay ?? INVITE_LIMITS.paidPerDay} προσκλήσεις ανά 24 ώρες. Απομένουν ${left}.`;
   return '';
 }
@@ -58,7 +71,7 @@ export async function myAllowance(db: Db): Promise<InviteAllowance | null> {
   if (error || !data || typeof data !== 'object') return null;
   const d = data as Partial<InviteAllowance>;
   return {
-    mode: d.mode === 'paid' || d.mode === 'trial' ? d.mode : null,
+    mode: d.mode === 'paid' || d.mode === 'firm' || d.mode === 'trial' ? d.mode : null,
     perDay: typeof d.perDay === 'number' ? d.perDay : null,
     usedToday: typeof d.usedToday === 'number' ? d.usedToday : 0,
     total: typeof d.total === 'number' ? d.total : null,
@@ -81,7 +94,8 @@ export const INVITE_STATUS_LABEL: Record<InviteStatus, string> = {
   duplicate: 'Διπλή στη λίστα',
   invalid: 'Δεν είναι διεύθυνση email',
   self: 'Είναι η δική σου διεύθυνση',
-  rate_limited: `Έφτασες το όριο (${INVITE_LIMITS.paidPerDay} ανά 24 ώρες· στη δοκιμή ${INVITE_LIMITS.trialPerDay} τη μέρα και ${INVITE_LIMITS.trialTotal} συνολικά)`,
+  // Τα όρια διαφέρουν ανά τρόπο αποστολής· τα λέει η γραμμή του `allowanceLine`.
+  rate_limited: 'Έφτασες το όριο αποστολής· δες τη γραμμή με τα όρια πιο πάνω',
   over_limit: `Πάνω από ${INVITE_BATCH} στη μία φορά· στείλ᾽ την σε δεύτερη λίστα`,
 };
 
@@ -111,8 +125,9 @@ export function uniqueCount(emails: readonly string[]): number {
 
 /**
  * Γιατί η βάση αρνήθηκε ολόκληρη τη λίστα.
- *   plan        η πρόσκληση με email ανοίγει στο πακέτο του επαγγελματία
- *               (20261021120000, ίδια πύλη με την πρόσκληση μέλους ομάδας)·
+ *   plan        η πρόσκληση με email ανοίγει στο πακέτο του επαγγελματία,
+ *               στο λογιστικό γραφείο που έχει αποδεχτεί τους όρους
+ *               (20261221170000) και στη δοκιμή·
  *   unverified  η διεύθυνση του αποστολέα δεν έχει επιβεβαιωθεί: αυτή είναι
  *               που βλέπει ο πελάτης, οπότε χωρίς αυτήν δεν φεύγει τίποτα·
  *   error       οτιδήποτε άλλο.

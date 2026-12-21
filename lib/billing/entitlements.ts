@@ -190,6 +190,11 @@ export interface EntitlementInput {
   profileType?: ProfileType;
   /** Ιδιότητα συνεργάτη (referral_partners). */
   partner?: boolean;
+  /**
+   * Μέλος λογιστικού γραφείου που έπιασε τον στόχο των συνδεδεμένων ενεργών
+   * πελατών (lib/billing/firmReward.ts· στη βάση `private.firm_reward_earned`).
+   */
+  firmReward?: boolean;
   /** Δωρεάν πρόσβαση: επίπεδο πλάνου που χαρίστηκε (π.χ. από referral). */
   /**
    * Πότε δόθηκε η δωρεάν δοκιμή από τον έμπορο. Γεμάτο σημαίνει ότι η τοπική
@@ -339,6 +344,14 @@ export function livePlan(
  *  μήνες ή ιδιότητα Συνεργάτη. */
 /** Η πρόσβαση της ιδιότητας συνεργάτη (referral_partners): τουλάχιστον αυτό το πακέτο. */
 export const PARTNER_MIN_PLAN: PlanId = 'agency';
+/**
+ * Η ανταμοιβή του λογιστικού γραφείου (απόφαση ιδιοκτήτη 21/12/2026): τα μέλη
+ * γραφείου με `FIRM_REWARD_CLIENTS` συνδεδεμένους ενεργούς πελάτες έχουν
+ * τουλάχιστον αυτό το πακέτο. Ο ίδιος κανόνας ζει στη `public.user_plan_rank`
+ * (20261221170000) και το firmReward.test.ts απαιτεί να είναι ίδιος. ΔΕΝ ανοίγει
+ * δεδομένα πελάτη: αυτά τα κρίνει το πακέτο του ίδιου του πελάτη.
+ */
+export const FIRM_REWARD_PLAN: PlanId = 'agency';
 
 export function effectivePlan(input: EntitlementInput): PlanId {
   let best = normalizePlan(input.plan);
@@ -365,6 +378,7 @@ export function effectivePlan(input: EntitlementInput): PlanId {
   const hold = activeHold(input);
   if (hold && rank(hold.plan) > rank(best)) best = hold.plan;
   if (input.partner && rank(PARTNER_MIN_PLAN) > rank(best)) best = PARTNER_MIN_PLAN;
+  if (input.firmReward && rank(FIRM_REWARD_PLAN) > rank(best)) best = FIRM_REWARD_PLAN;
   return best;
 }
 

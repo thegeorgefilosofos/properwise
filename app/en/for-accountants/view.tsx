@@ -6,7 +6,7 @@ import { organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { athensToday } from '@/lib/core/time';
 import { declarationYear } from '@/lib/core/declarationYear';
 import { IDENTITY } from '@/lib/legal/identity';
-import { billingWordsEn, freePlanPrice, priceFromEn } from '@/lib/legal/billingWords';
+import { billingWordsEn, freePlanPrice, priceFromEn, FIRM_FREE_LINE_EN, FIRM_REWARD_RULE_EN } from '@/lib/legal/billingWords';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 import { FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import {
@@ -201,6 +201,8 @@ export default function Page() {
       h: 'What it costs',
       lines: [
         words.firmAccount,
+        FIRM_FREE_LINE_EN,
+        FIRM_REWARD_RULE_EN,
         <>The owner’s link is available from the <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>“{LINK_PLAN}”</b> plan{noSub ? ` (${noSub.line.toLowerCase()})` : ` (${priceFromEn(PLANS[LINK_PLAN_ID].priceMonthly)})`}.</>,
       ],
       partner: {

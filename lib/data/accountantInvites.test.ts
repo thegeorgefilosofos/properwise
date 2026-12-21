@@ -46,12 +46,26 @@ eq('άλλο → σφάλμα', refusalOf({ message: 'timeout' }), 'error');
   eq('όριο επαγγελματία: ίδιο με τη βάση', rule('accountant_invite'), INVITE_LIMITS.paidPerDay);
   eq('όριο ημέρας στη δοκιμή: ίδιο με τη βάση', rule('accountant_invite_trial_day'), INVITE_LIMITS.trialPerDay);
   eq('όριο δοκιμής συνολικά: ίδιο με τη βάση', rule('accountant_invite_trial_total'), INVITE_LIMITS.trialTotal);
+  eq('όριο γραφείου χωρίς πακέτο: ίδιο με τη βάση', rule('accountant_invite_firm_day'), INVITE_LIMITS.freeFirmPerDay);
 }
 
 // ── ΠΟΣΑ ΕΜΕΙΝΑΝ ─────────────────────────────────────────────────────────────
 eq('δοκιμή: η μικρότερη από ημέρα και σύνολο', invitesLeft({ mode: 'trial', perDay: 10, usedToday: 3, total: 25, usedTotal: 20 }), 5);
 eq('δοκιμή: ημέρα γεμάτη', invitesLeft({ mode: 'trial', perDay: 10, usedToday: 10, total: 25, usedTotal: 10 }), 0);
 eq('επαγγελματίας: μόνο η ημέρα', invitesLeft({ mode: 'paid', perDay: 50, usedToday: 12, total: null, usedTotal: null }), 38);
+// ΤΟ ΓΡΑΦΕΙΟ ΧΩΡΙΣ ΠΑΚΕΤΟ (απόφαση ιδιοκτήτη 21/12/2026): όριο ημέρας και,
+// ώσπου να αποδεχτεί ο πρώτος πελάτης, το συνολικό όριο της δοκιμής.
+eq('γραφείο χωρίς πελάτη ακόμη: η μικρότερη από ημέρα και σύνολο', invitesLeft({ mode: 'firm', perDay: 10, usedToday: 2, total: 25, usedTotal: 22 }), 3);
+eq('γραφείο με πελάτη: μόνο η ημέρα', invitesLeft({ mode: 'firm', perDay: 10, usedToday: 4, total: null, usedTotal: null }), 6);
+eq('η γραμμή του γραφείου με πελάτη',
+  allowanceLine({ mode: 'firm', perDay: 10, usedToday: 4, total: null, usedTotal: null }),
+  'Λογαριασμός γραφείου: έως 10 προσκλήσεις ανά 24 ώρες. Απομένουν 6.');
+eq('η γραμμή του γραφείου πριν από τον πρώτο πελάτη',
+  allowanceLine({ mode: 'firm', perDay: 10, usedToday: 2, total: 25, usedTotal: 22 }),
+  'Λογαριασμός γραφείου: έως 10 προσκλήσεις ανά 24 ώρες και 25 συνολικά ώσπου να αποδεχτεί ο πρώτος πελάτης. Απομένουν 8 σήμερα και 3 συνολικά, άρα μπορείς να στείλεις ακόμη 3.');
+eq('η γραμμή του γραφείου: χωρίς κόμμα πριν από το «και»',
+  /,\s*και\s/.test(allowanceLine({ mode: 'firm', perDay: 10, usedToday: 2, total: 25, usedTotal: 22 })), false);
+eq('το όριο που έπιασε: χωρίς αριθμούς γραμμένους στο χέρι', INVITE_STATUS_LABEL.rate_limited.includes(String(INVITE_LIMITS.freeFirmPerDay)) || !/\d/.test(INVITE_STATUS_LABEL.rate_limited), true);
 eq('χωρίς τρόπο: τίποτα', invitesLeft({ mode: null, perDay: null, usedToday: 0, total: null, usedTotal: null }), 0);
 eq('η γραμμή της δοκιμής λέει όρια και υπόλοιπο',
   allowanceLine({ mode: 'trial', perDay: 10, usedToday: 3, total: 25, usedTotal: 20 }),

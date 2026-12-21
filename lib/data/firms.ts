@@ -14,6 +14,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { FIRM_TERMS_VERSION, FIRM_UNDO_DAYS } from '@/lib/legal/firms';
 import { athensToday } from '@/lib/core/time';
+import { readFirmReward, type FirmRewardRead } from '@/lib/billing/firmReward';
 
 type Db = SupabaseClient;
 
@@ -495,3 +496,14 @@ export const ACTION_LABEL: Record<string, string> = {
   upload: 'Ανέβασε παραστατικό',
   record: 'Καταχώρησε',
 };
+
+// ── Η ΑΝΤΑΜΟΙΒΗ ΤΟΥ ΓΡΑΦΕΙΟΥ (απόφαση ιδιοκτήτη 21/12/2026) ─────────────────
+/**
+ * Η πρόοδος του γραφείου μου προς την ανταμοιβή (`my_firm_reward`,
+ * 20261221170000). `null` όταν η ανάγνωση απέτυχε: η οθόνη τότε δεν λέει τίποτα.
+ */
+export async function myFirmReward(db: Db): Promise<FirmRewardRead | null> {
+  const { data, error } = await db.rpc('my_firm_reward');
+  if (error) return null;
+  return readFirmReward(data);
+}

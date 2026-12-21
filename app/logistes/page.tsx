@@ -14,8 +14,8 @@
 // και οι αριθμοί διαβάζονται από την πηγή τους. Η διάρκεια του συνδέσμου από
 // το lib/data/accountantLink.ts, τα ονόματα των αρχείων του φακέλου από το
 // lib/accounting/meetingPack.ts, οι εκκρεμότητες από το lib/data/accountant.ts,
-// οι στόχοι του προγράμματος από το lib/referral/referral.ts, η χρέωση από το
-// lib/legal/billingWords.ts. Ό,τι δεν υπάρχει ακόμη δεν γράφεται.
+// οι στόχοι του προγράμματος από το lib/referral/referral.ts, η χρέωση και η
+// ανταμοιβή του γραφείου από το lib/legal/billingWords.ts. Ό,τι δεν υπάρχει ακόμη δεν γράφεται.
 //
 // ΧΩΡΙΣ ΠΡΟΣΩΠΙΚΑ ΣΤΟΙΧΕΙΑ. Μόνο το όνομα του προϊόντος και η διεύθυνση της
 // υποστήριξης· το παράδειγμα δεν έχει όνομα πελάτη.
@@ -29,7 +29,7 @@ import { organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { athensToday } from '@/lib/core/time';
 import { declarationYear } from '@/lib/core/declarationYear';
 import { IDENTITY } from '@/lib/legal/identity';
-import { billingWords, freePlanPrice, priceFrom } from '@/lib/legal/billingWords';
+import { billingWords, freePlanPrice, priceFrom, FIRM_FREE_LINE, FIRM_REWARD_RULE } from '@/lib/legal/billingWords';
 import { ASSISTANT_NAME, ASSISTANT_ACC } from '@/lib/assistant/identity';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 import { FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
@@ -215,6 +215,8 @@ export default function Page() {
       h: 'Τι κοστίζει',
       lines: [
         words.firmAccount,
+        FIRM_FREE_LINE,
+        FIRM_REWARD_RULE,
         <>Ο σύνδεσμος του ιδιοκτήτη υπάρχει από το πακέτο <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>«{LINK_PLAN}»</b>{free ? ` (${free.line.toLocaleLowerCase('el')})` : ` (${priceFrom(PLANS[LINK_PLAN_ID].priceMonthly)})`}.</>,
       ],
       partner: {
