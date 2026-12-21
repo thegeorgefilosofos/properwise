@@ -691,8 +691,11 @@ export const balancedCols = (n: number, cap: number): number => {
 
 export function StatStrip({ items }: { items: StatCell[] }) {
   const n = items.length;
+  // ΛΕΞΗ ΠΟΥ ΔΕΝ ΤΥΛΙΓΕΙ (αισθητική 95, 21/12/2026): από 12 γράμματα («Ληξιπρόθεσμα»)
+  // η λωρίδα περιμένει τα 27em για τρεις στήλες (globals.css, `.stat-cells`).
+  const longWord = items.some(m => typeof m.label === 'string' && m.label.split(/\s+/).some(w => w.length >= 12));
   return (
-    <div className="stat-strip">
+    <div className="stat-strip" data-longword={longWord || undefined}>
       {/* Στο στενό σκαλί δύο στήλες ΧΩΡΙΣ διαιρέτη, όπως και στο `KPIGrid`: το
           ορφανό το απλώνει το CSS σε όλο το πλάτος (`:last-child:nth-child(odd)`). */}
       <div className="stat-cells" style={{

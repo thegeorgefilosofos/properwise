@@ -1258,12 +1258,18 @@ body {
    μέσα στο εσωτερικό περιθώριο της λωρίδας, γιατί τρεις στήλες με κενό 14 έδιναν
    92 η καθεμιά. Με κενό 8 οι τρεις χωρούν το «Ληξιπρόθεσμα» από τα 297 (27em,
    η λωρίδα στα 390)· κάτω από αυτό το τρίτο κελί παίρνει τη δική του σειρά,
-   όπως στα 320. */
-@container (min-width: 27em) {
-  .stat-cells { grid-template-columns: repeat(var(--sc-3, 3), minmax(0, 1fr)); column-gap: 8px; }
-  .stat-cells > :last-child:nth-child(odd) { grid-column: auto; }
+   όπως στα 320. ΜΟΝΟ ΓΙΑ ΛΩΡΙΔΑ ΜΕ ΜΑΚΡΙΑ ΛΕΞΗ (`data-longword`, StatStrip):
+   οι υπόλοιπες, με ετικέτες που τυλίγουν, κρατούν τις τρεις στήλες από τα
+   24em· αλλιώς το Χαρτοφυλάκιο στα 375 μάκραινε (e2e:vertical 2,7 → 3,1). */
+@container (min-width: 24em) {
+  .stat-strip:not([data-longword]) .stat-cells { grid-template-columns: repeat(var(--sc-3, 3), minmax(0, 1fr)); }
+  .stat-strip:not([data-longword]) .stat-cells > :last-child:nth-child(odd) { grid-column: auto; }
 }
-@container (min-width: 40.2em) { .stat-cells { grid-template-columns: repeat(var(--sc-4, 4), minmax(0, 1fr)); column-gap: 14px; } }
+@container (min-width: 27em) {
+  .stat-strip[data-longword] .stat-cells { grid-template-columns: repeat(var(--sc-3, 3), minmax(0, 1fr)); column-gap: 8px; }
+  .stat-strip[data-longword] .stat-cells > :last-child:nth-child(odd) { grid-column: auto; }
+}
+@container (min-width: 40.2em) { .stat-cells, .stat-strip[data-longword] .stat-cells { grid-template-columns: repeat(var(--sc-4, 4), minmax(0, 1fr)); column-gap: 14px; } }
 
 /* Ο αριθμός της λωρίδας είναι ο ΙΔΙΟΣ αριθμός με του πλακιδίου (`KpiValue`),
    με χαμηλότερο ταβάνι: μέσα σε κάρτα εγγραφής ένα ποσό στα 24 διαβάζεται ως
