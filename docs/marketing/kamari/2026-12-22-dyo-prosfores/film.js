@@ -67,15 +67,26 @@ const greet = add(stage, 'div', 'abs hook', { left: '0', top: '0', width: W + 'p
 const GSTAR = S(120);
 const gstar = add(greet, 'div', 'abs star', { left: px((W - GSTAR) / 2) + 'px', width: GSTAR + 'px', height: GSTAR + 'px' });
 gstar.innerHTML = `<svg width="${GSTAR}" height="${GSTAR}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path pathLength="1" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
-const greetT = add(greet, 'div', 'abs hookq', { left: '84px', width: (W - 168) + 'px', fontSize: S(118) + 'px' }, C.greetT);
-const greetS = add(greet, 'div', 'abs hooka', { left: '84px', width: (W - 168) + 'px', fontSize: S(56) + 'px' }, C.greetS);
+const greetT = add(greet, 'div', 'abs hookq', { left: '84px', width: (W - 168) + 'px', fontSize: S(124) + 'px' });
+const greetS = add(greet, 'div', 'abs hooka', { left: '84px', width: (W - 168) + 'px', fontSize: S(56) + 'px' });
 const qpg = add(stage, 'div', 'abs hook', { left: '0', top: '0', width: W + 'px' });
-const hookQ = add(qpg, 'div', 'abs hookq', { left: '84px', width: (W - 168) + 'px', fontSize: S(74) + 'px' }, C.hookQ);
-const hookQ2 = add(qpg, 'div', 'abs hookq acc', { left: '84px', width: (W - 168) + 'px', fontSize: S(96) + 'px' }, C.hookQ2);
+const hookQ = add(qpg, 'div', 'abs hookq', { left: '84px', width: (W - 168) + 'px', fontSize: S(74) + 'px' });
+const hookQ2 = add(qpg, 'div', 'abs hookq acc', { left: '84px', width: (W - 168) + 'px', fontSize: S(104) + 'px' });
 const hook = add(stage, 'div', 'abs hook', { left: '0', top: '0', width: W + 'px' });
-const hookA = add(hook, 'div', 'abs hooka', { left: '84px', width: (W - 168) + 'px', fontSize: S(58) + 'px' }, C.hookA);
+const hookA = add(hook, 'div', 'abs hooka', { left: '84px', width: (W - 168) + 'px', fontSize: S(58) + 'px' });
 const hookN = add(hook, 'div', 'abs hookn', { left: '0', width: W + 'px', fontSize: S(196) + 'px' }, C.hookN);
-const hookB = add(hook, 'div', 'abs hookq', { left: '84px', width: (W - 168) + 'px', fontSize: S(80) + 'px' }, C.hookB);
+const hookB = add(hook, 'div', 'abs hookq', { left: '84px', width: (W - 168) + 'px', fontSize: S(84) + 'px' });
+// Τα glued/tokens ορίζονται πιο κάτω (λεζάντες): οι λέξεις μπαίνουν στο __ready.
+const WORDS = {};
+// Φώτα γιορτής πίσω από τις δύο πρώτες σελίδες: ντετερμινιστικά (LCG με σταθερό σπόρο), καμία τυχαιότητα.
+let seed = 20261222; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const lights = add(stage, 'div', 'abs', { left: '0', top: '0', width: W + 'px', height: H + 'px' });
+const FL = Array.from({ length: 46 }, (_, i) => {
+  const sz = px(6 + rnd() * 26 * L.s), gold = i % 3 === 0;
+  const e = add(lights, 'div', gold ? 'abs flake g' : 'abs flake', { width: sz + 'px', height: sz + 'px' });
+  return { e, x: rnd() * W, y: rnd() * H, v: S(40 + rnd() * 70), a: S(10 + rnd() * 26), w: 0.6 + rnd() * 1.2, ph: rnd() * 6.28, o: 0.38 + rnd() * 0.45, sz };
+});
+const nglow = add(hook, 'div', 'abs nglow', { left: px(W / 2 - S(520)) + 'px', width: S(1040) + 'px', height: S(520) + 'px' });
 
 // ── Λεζάντες ──
 const GLUE = new Set(['ο', 'η', 'το', 'οι', 'τα', 'τη', 'την', 'τον', 'της', 'του', 'των', 'στο', 'στη', 'στην', 'στον', 'στα',
@@ -277,11 +288,13 @@ window.__ready = async () => {
   await document.fonts.ready;
   // Το αγκίστρι: ο αριθμός χωρά στο πλάτος, οι τρεις γραμμές κεντραρισμένες στο L.hookY.
   const nw = hookN.scrollWidth; if (nw > W - S(110)) hookN.style.fontSize = px(S(196) * (W - S(110)) / nw) + 'px';
+  for (const [nm, el, txt0] of [['gT', greetT, C.greetT], ['gS', greetS, C.greetS], ['q', hookQ, C.hookQ], ['q2', hookQ2, C.hookQ2], ['a', hookA, C.hookA], ['b', hookB, C.hookB]]) WORDS[nm] = glued(el, tokens(txt0));
   const hh = (e) => e.getBoundingClientRect().height;
   const stack = (items) => { const tot = items.reduce((a2, [e, g]) => a2 + hh(e) + g, 0); let y = px(L.hookY - tot / 2); for (const [e, g] of items) { e.style.top = y + 'px'; y += hh(e) + g; } };
   stack([[gstar, S(56)], [greetT, S(30)], [greetS, 0]]);
   stack([[hookQ, S(64)], [hookQ2, 0]]);
   stack([[hookA, S(40)], [hookN, S(40)], [hookB, 0]]);
+  nglow.style.top = px(parseFloat(hookN.style.top) + hh(hookN) / 2 - S(260)) + 'px';
   // Οι κάρτες: κέντρο στο μέσο της οθόνης του φορητού.
   for (const p of PANELS) { const h = p.el.getBoundingClientRect().height; p.el.style.top = px(SY + SHd * 0.55 - h / 2) + 'px'; }
   const lh = px(LOGO * endLogo.naturalHeight / endLogo.naturalWidth);
@@ -301,21 +314,28 @@ window.render = (t) => {
   // Οι τρεις σελίδες της αρχής. Το καρέ 0 είναι το εξώφυλλο: η σελίδα του αριθμού, ολόκληρη.
   const cover = t < 1 / 60; // όλα τα υποκαρέ του καρέ 0
   const page = (el, v, dy = 0) => { set(el, 'display', v > 0 ? 'block' : 'none'); if (v > 0) { set(el, 'opacity', v.toFixed(3)); set(el, 'transform', `translateY(${px(dy)}px)`); } };
+  const wordsIn = (ws, a, step = 0.05) => ws.forEach((w, i) => { const v = cover ? 1 : ease(ramp(t, a + i * step, 0.34)); set(w, 'opacity', v.toFixed(3)); set(w, 'transform', `translateY(${px((1 - v) * S(30))}px)`); });
   const rise1 = (el, a, v0 = 0) => { const v = cover ? 1 : Math.max(v0, ease(ramp(t, a, 0.45))); set(el, 'opacity', v.toFixed(3)); set(el, 'transform', `translateY(${px((1 - v) * S(28))}px)`); return v; };
   const gv = cover ? 0 : win(t, T.greet[0], T.greet[1], 0.3);
   page(greet, gv, -ease(ramp(t, T.greet[1] - 0.3, 0.3)) * S(30));
+  if (gv > 0) { wordsIn(WORDS.gT, 0.12, 0.12); wordsIn(WORDS.gS, 0.55); }
   if (gv > 0) { const dr = ease(ramp(t, 0.05, 1.1)); const sp = gstar.querySelector('path'); set(sp, 'strokeDasharray', '1'); set(sp, 'strokeDashoffset', (1 - dr).toFixed(4)); }
   const qv = cover ? 0 : win(t, T.q[0], T.q[1], 0.3);
+  const lv = cover ? 0 : win(t, -1, T.q[1], 0.4);
+  set(lights, 'display', lv > 0 ? 'block' : 'none');
+  if (lv > 0) { set(lights, 'opacity', lv.toFixed(3)); for (const f of FL) { const y = ((f.y + f.v * t) % (H + 60)) - 30, x = f.x + Math.sin(t * f.w + f.ph) * f.a; set(f.e, 'transform', `translate(${px(x)}px, ${px(y)}px)`); set(f.e, 'opacity', (f.o * (0.75 + 0.25 * Math.sin(t * 2.1 + f.ph))).toFixed(3)); } }
   page(qpg, qv, -ease(ramp(t, T.q[1] - 0.3, 0.3)) * S(30));
-  if (qv > 0) { rise1(hookQ, T.q[0]); rise1(hookQ2, T.q2); }
+  if (qv > 0) { wordsIn(WORDS.q, T.q[0] + 0.05); wordsIn(WORDS.q2, T.q2, 0.09); }
   const nv = cover ? 1 : win(t, T.n[0], T.n[1], 0.3);
   page(hook, nv, cover ? 0 : -ease(ramp(t, T.n[1] - 0.3, 0.3)) * S(30));
   if (nv > 0) {
-    rise1(hookA, T.n[0]);
+    wordsIn(WORDS.a, T.n[0] + 0.05, 0.04);
     const pv0 = cover ? 1 : stepR(t - T.nNum, POP);
     set(hookN, 'opacity', (cover ? 1 : clamp(ease(ramp(t, T.nNum, 0.25)), 0, 1)).toFixed(3));
     set(hookN, 'transform', `scale(${(0.86 + 0.14 * pv0 + (cover ? 0 : 0.025 * ease(ramp(t, T.nNum, T.n[1] - T.nNum)))).toFixed(4)})`);
-    rise1(hookB, T.nB);
+    wordsIn(WORDS.b, T.nB, 0.08);
+    const gl = cover ? 1 : ease(ramp(t, T.nNum, 0.5));
+    set(nglow, 'opacity', (0.9 * gl).toFixed(3)); set(nglow, 'transform', `scale(${(0.7 + 0.3 * gl).toFixed(4)})`);
   }
   for (const c of caps) {
     const vis = t > c.a - 0.01 && t < c.b + 0.01;

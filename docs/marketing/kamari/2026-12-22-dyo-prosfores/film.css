@@ -129,3 +129,12 @@ html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
 .prule { height: 1.5px; background: var(--mkt-border-default); }
 
 .wish { display: flex; align-items: center; white-space: nowrap; font-weight: 640; letter-spacing: -0.01em; color: var(--mkt-text-secondary); }
+
+/* Οι σελίδες της αρχής: λέξεις μία μία, φώτα γιορτής, λάμψη πίσω από τον αριθμό. */
+.hook .w { display: inline-block; white-space: pre; }
+.hook .hl { color: var(--mkt-accent); }
+.flake { left: 0; top: 0; border-radius: 50%; filter: blur(1.5px);
+  background: radial-gradient(circle at 40% 40%, color-mix(in srgb, var(--mkt-accent) 55%, white), color-mix(in srgb, var(--mkt-accent) 20%, transparent) 70%, transparent); }
+.flake.g { background: radial-gradient(circle at 40% 40%, color-mix(in srgb, var(--warning) 70%, white), color-mix(in srgb, var(--warning) 25%, transparent) 70%, transparent); }
+.nglow { pointer-events: none; border-radius: 50%; transform-origin: 50% 50%; z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--mkt-accent) 16%, transparent), transparent); }
