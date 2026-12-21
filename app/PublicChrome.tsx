@@ -28,6 +28,7 @@ import { jsonLdScript } from '@/lib/core/jsonLd';
 import { BrandLogo } from '@/components/BrandMark';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Fragment } from 'react';
 import { T } from '@/components/tokens';
 import { TRIAL_DAYS } from '@/lib/billing/plans';
 import { TRIAL_LINE, TRIAL_LINE_EN } from '@/lib/legal/billingWords';
@@ -359,10 +360,10 @@ export function PublicFooter({ locale = 'el', home = false }: { locale?: Locale;
             <Link href={f.privacy[0]} className="lp-link" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, whiteSpace: 'nowrap' }}>{f.privacy[1]}</Link>
             </>}
             {/* Ο χάρτης και, μόνο στα ελληνικά, το «Τι νέο» (app/nea): οι στήλες έχουν ήδη πέντε γραμμές. */}
-            {[f.siteMap, locale === 'en' ? null : ['/nea', 'Τι νέο']].map(l => l && <span key={l[0]}>
+            {[f.siteMap, locale === 'en' ? null : ['/nea', 'Τι νέο']].map(l => l && <Fragment key={l[0]}>
             <span className="po-foot-sep" aria-hidden="true"> · </span>
             <Link href={l[0]} className="lp-link" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, whiteSpace: 'nowrap' }}>{l[1]}</Link>
-            </span>)}
+            </Fragment>)}
           </span>
           {/* ΤΑ ΣΗΜΑΤΑ ΣΤΟ ΤΕΛΟΣ ΤΗΣ ΤΕΛΕΥΤΑΙΑΣ ΓΡΑΜΜΗΣ, ΟΠΟΥ ΤΑ ΨΑΧΝΕΙ ΤΟ ΜΑΤΙ. Εκεί
                 το βάζουν όσοι στήνουν υποσέλιδα με συνέπεια: μονόχρωμο, στο χρώμα
