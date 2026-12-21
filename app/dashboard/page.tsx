@@ -731,6 +731,11 @@ export default function Dashboard() {
                   </>
                 )} />
             </div>
+          ) : selected && navSafe === 'portfolio' ? (
+            // ΤΟ ΧΑΡΤΟΦΥΛΑΚΙΟ ΛΕΕΙ ΤΙ ΔΕΙΧΝΕΙ (benchmark αισθητικής #19, 21/12/2026).
+            // Είναι οθόνη όλων των ακινήτων· η μπάρα κρατά τη θέση του ονόματος με
+            // «Όλα τα ακίνητα», ώστε ο επιλογέας να μη μοιάζει ότι διαλέγει ένα.
+            <div className="topbar-main topbar-scope"><span className="topbar-switch-name">{E ? E.allProperties : 'Όλα τα ακίνητα'}</span></div>
           ) : (
             // ΧΩΡΙΣ «Κανένα ακίνητο ακόμη» (απόφαση ιδιοκτήτη 01/12/2026). Στις
             // καρτέλες του λογαριασμού το λογότυπο κρατά τη θέση του ονόματος
@@ -977,7 +982,8 @@ export default function Dashboard() {
                       επτά καταστάσεις. Ίδιος κανόνας με το μενού, ένα σημείο. */}
                   {navVisible('inventory') && (
                   <div style={{marginTop:T.sp.section}}>
-                    <SecHdr label={tabName('inventory')} sub={E ? E.inventoryLink.sub : 'Αξία, εγγυήσεις, συντήρηση και παράδοση'}/>
+                    {/* Χωρίς υπότιτλο (21/12/2026): έλεγε ό,τι λέει η γραμμή από κάτω. */}
+                    <SecHdr label={tabName('inventory')}/>
                     <button onClick={()=>setNav('inventory')}
                       style={{display:'flex',alignItems:'center',gap:12,width:'100%',textAlign:'left',padding:'14px 16px',borderRadius: T.radius.popup,border:'1px solid var(--border-subtle)',background:'var(--bg-elevated)',cursor:'pointer',fontFamily:'inherit'}}>
                       <div style={{minWidth:0,flex:1}}>

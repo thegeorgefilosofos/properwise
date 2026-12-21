@@ -159,7 +159,7 @@ export function SubTaskEditor({ subtasks, onChange }: { subtasks: SubTask[]; onC
             <button type="button" role="checkbox" aria-checked={st.done} aria-label={st.text}
               onClick={() => onChange(subtasks.map(s => s.id === st.id ? { ...s, done: !s.done } : s))}
               style={{ width: T.h.lg, height: T.h.lg, margin: `calc((18px - ${T.h.lg}) / 2)`, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <span aria-hidden="true" style={{ width: 18, height: 18, boxSizing: 'border-box', borderRadius: T.radius.xs, border: '2px solid ' + (st.done ? 'var(--accent)' : 'var(--border-default)'), background: st.done ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
+              <span aria-hidden="true" style={{ width: 18, height: 18, boxSizing: 'border-box', borderRadius: T.radius.xs, border: '2px solid ' + (st.done ? 'var(--text-primary)' : 'var(--border-default)'), background: st.done ? 'var(--text-primary)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
                 {st.done && <svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" fill="none" stroke="var(--text-inverse)" strokeWidth="2" strokeLinecap="round"/></svg>}
               </span>
             </button>

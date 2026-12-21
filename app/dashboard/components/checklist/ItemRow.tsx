@@ -85,9 +85,11 @@ export function ItemRow({ item, allItems, onToggle, onEdit, onDelete, onAddToCal
   // Ο κύκλος ολοκλήρωσης γέμιζε πράσινος. Σε λίστα με δεκαοκτώ εργασίες, τα
   // πράσινα κουμπάκια γίνονταν το πιο δυνατό χρώμα της οθόνης — και το χρώμα
   // του σήματος έμενε για τα δευτερεύοντα. Η ολοκλήρωση είναι ενέργεια του
-  // χρήστη, όχι ετυμηγορία: παίρνει το χρώμα των ενεργειών.
-  const cbColor = done ? 'var(--accent)' : overdue ? 'var(--negative)' : 'var(--border-default)'
-  const cbBg = done ? 'var(--accent)' : 'transparent'
+  // χρήστη, όχι ετυμηγορία. ΜΕΛΑΝΙ, ΟΧΙ ΜΠΛΕ ΚΑΙ ΟΧΙ ΚΟΚΚΙΝΟ (κύμα 1, 21/12/2026):
+  // το μπλε μένει στην κύρια ενέργεια και το κόκκινο σε οφειλή ή πρόστιμο που
+  // τρέχει. Μια εκπρόθεσμη εργασία συντήρησης λέγεται με μελάνι και βάρος.
+  const cbColor = done ? 'var(--text-primary)' : overdue ? 'var(--text-secondary)' : 'var(--border-default)'
+  const cbBg = done ? 'var(--text-primary)' : 'transparent'
   // Ένα και μόνο control ανά σειρά: όταν είναι ενεργή η «Επιλογή» (ή η σειρά είναι
   // επιλεγμένη) εμφανίζεται το τετράγωνο checkbox επιλογής· αλλιώς το στρογγυλό toggle
   // ολοκλήρωσης. Ποτέ και τα δύο μαζί — τέλος στο «διπλό checkbox».
@@ -101,8 +103,8 @@ export function ItemRow({ item, allItems, onToggle, onEdit, onDelete, onAddToCal
       {selecting ? (
         // Τετράγωνο checkbox επιλογής (μαζικές ενέργειες)
         <button type="button" aria-label={selected ? (K ? K.deselectTask : 'Αποεπιλογή εργασίας') : (K ? K.selectTask : 'Επιλογή εργασίας')} onClick={e => { e.stopPropagation(); onSelect?.() }}
-          style={{ width: 20, height: 20, borderRadius: T.radius.xs, flexShrink: 0, border: '2px solid ' + (selected ? 'var(--accent)' : 'var(--border-default)'), background: selected ? 'var(--accent)' : 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
-          {selected && <svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" fill="none" stroke="var(--accent-text)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+          style={{ width: 20, height: 20, borderRadius: T.radius.xs, flexShrink: 0, border: '2px solid ' + (selected ? 'var(--text-primary)' : 'var(--border-default)'), background: selected ? 'var(--text-primary)' : 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
+          {selected && <svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" fill="none" stroke="var(--bg-surface)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
         </button>
       ) : (
         // Στρογγυλό toggle ολοκλήρωσης (Gmail/Linear pattern).
@@ -111,10 +113,10 @@ export function ItemRow({ item, allItems, onToggle, onEdit, onDelete, onAddToCal
         // δίνει αόρατη ζώνη 44 επί 44 γύρω του, χωρίς να κουνηθεί η διάταξη.
         <button type="button" className="po-box" onClick={() => { if (!blocked) onToggle() }} aria-label={done ? (K ? K.undoCompletion : 'Αναίρεση ολοκλήρωσης') : (K ? K.complete2 : 'Ολοκλήρωση')}
           style={{ width: 20, height: 20, borderRadius: T.radius.pill, flexShrink: 0, border: '2px solid ' + cbColor, background: cbBg, cursor: blocked ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s', animation: pop ? 'taskCheckPop 0.44s cubic-bezier(.34,1.56,.64,1)' : undefined }}
-          onMouseEnter={e => { if (!done && !blocked) { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.background = 'var(--accent-soft)' } }}
-          onMouseLeave={e => { if (!done && !blocked) { e.currentTarget.style.borderColor = overdue ? 'var(--negative)' : 'var(--border-default)'; e.currentTarget.style.background = 'transparent' } }}>
+          onMouseEnter={e => { if (!done && !blocked) { e.currentTarget.style.borderColor = 'var(--text-primary)'; e.currentTarget.style.background = 'var(--bg-hover)' } }}
+          onMouseLeave={e => { if (!done && !blocked) { e.currentTarget.style.borderColor = overdue ? 'var(--text-secondary)' : 'var(--border-default)'; e.currentTarget.style.background = 'transparent' } }}>
           {done && (
-            <svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" fill="none" stroke="var(--text-inverse)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={pop ? { strokeDasharray: 16, animation: 'taskCheckDraw 0.32s ease 0.08s both' } : undefined}/></svg>
+            <svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" fill="none" stroke="var(--bg-surface)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={pop ? { strokeDasharray: 16, animation: 'taskCheckDraw 0.32s ease 0.08s both' } : undefined}/></svg>
           )}
         </button>
       )}
@@ -139,7 +141,7 @@ export function ItemRow({ item, allItems, onToggle, onEdit, onDelete, onAddToCal
           {item.description}
         </span>
         {item.due_date && (
-          <span style={{ flexShrink: 0, maxWidth: '100%', fontSize: 'var(--fs-sm)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: overdue && !done ? 'var(--negative)' : due !== null && due <= 3 && due >= 0 && !done ? 'var(--warning)' : 'var(--text-tertiary)', fontWeight: (overdue || (due !== null && due <= 3)) && !done ? 700 : 400 }}>
+          <span style={{ flexShrink: 0, maxWidth: '100%', fontSize: 'var(--fs-sm)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: overdue && !done ? 'var(--text-primary)' : due !== null && due <= 3 && due >= 0 && !done ? 'var(--warning)' : 'var(--text-tertiary)', fontWeight: overdue && !done ? 600 : due !== null && due <= 3 && !done ? 700 : 400 }}>
             {fmtDate(item.due_date)}{overdue && !done && due !== null ? (K ? K.overdue2(K.dueText(due) ?? '') : ` · έληξε ${dueText(due)}`) : ''}{!overdue && due !== null && due <= 3 && due >= 0 && !done ? ` · ${K ? K.dueText(due) : dueText(due)}` : ''}
           </span>
         )}

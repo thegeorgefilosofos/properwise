@@ -787,10 +787,13 @@ function BenchTopbar() {
       </button>
       {/* ΜΙΑ ΣΕΙΡΑ (10/12/2026): η κατάσταση είναι ο υπότιτλος του επιλογέα και
           το μενού της ζει στο πάνελ του, όπως στη σελίδα. */}
-      <div className="topbar-main">
-        <PropertySwitcher items={BENCH_PROPS} activeId={id} onSelect={setId} onAdd={() => {}} canAdd
-          subtitle={BENCH_PROPS.find(p => p.id === id)?.status} footer={() => null} />
-      </div>
+      {/* Στο Χαρτοφυλάκιο η μπάρα λέει «Όλα τα ακίνητα», όπως η σελίδα. */}
+      {which === 'portfolio'
+        ? <div className="topbar-main topbar-scope"><span className="topbar-switch-name">Όλα τα ακίνητα</span></div>
+        : <div className="topbar-main">
+            <PropertySwitcher items={BENCH_PROPS} activeId={id} onSelect={setId} onAdd={() => {}} canAdd
+              subtitle={BENCH_PROPS.find(p => p.id === id)?.status} footer={() => null} />
+          </div>}
       <NewsChip userId="u1" onNavigate={() => {}} />
       <button aria-label="Αναζήτηση" className="topbar-search" style={{ display: 'flex', alignItems: 'center', gap: 8, height: T.h.md, padding: '0 10px 0 12px', borderRadius: T.radius.modal, border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', flexShrink: 0 }}>
         <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>

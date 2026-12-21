@@ -296,17 +296,24 @@ body {
      Δύο κάρτες δίπλα δίπλα έριχναν σκιά σε άλλη απόχρωση. Ενα μελάνι, το
      ναυτικό του κειμένου, σε διαφορετικές πυκνότητες. */
   --shadow-ink: #0f1b2e;
-  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent), 0 1px 1px color-mix(in srgb, var(--shadow-ink) 4%, transparent);
-  --shadow-md: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent), 0 4px 10px -2px color-mix(in srgb, var(--shadow-ink) 8%, transparent);
+  --shadow-sm: 0 0 0 0 transparent;
+  --shadow-md: 0 0 0 0 transparent;
   --shadow-lg: 0 2px 4px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 10px 24px -6px color-mix(in srgb, var(--shadow-ink) 12%, transparent);
   --shadow-xl: 0 4px 8px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 20px 40px -10px color-mix(in srgb, var(--shadow-ink) 16%, transparent);
 
-  /* ── Βάθος & επιφάνειες (tactile depth, calm Material 3). ΝΕΑ tokens μόνο —
-     δεν αλλάζουν υπάρχοντα ονόματα. Κάνουν κάθε card/KPI ανάγλυφο ταυτόχρονα. ── */
-  --elev-1: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--shadow-ink) 10%, transparent);
-  --elev-2: 0 2px 5px -1px color-mix(in srgb, var(--shadow-ink) 8%, transparent), 0 12px 24px -8px color-mix(in srgb, var(--shadow-ink) 16%, transparent);
+  /* ── ΕΝΑΣ ΚΑΝΟΝΑΣ ΕΠΙΦΑΝΕΙΑΣ (benchmark αισθητικής #17, 21/12/2026) ──────
+     Σκιά ΜΟΝΟ σε ό,τι αιωρείται πάνω από τη σελίδα: μενού, παράθυρα, toast
+     (--elev-3, --shadow-lg, --shadow-xl). Ό,τι κάθεται στη σελίδα —κάρτα,
+     πλακίδιο, διακόπτης, αιώρηση— χωρίζεται με λεπτή γραμμή, όχι με σκιά. Ηταν
+     τρεις γλώσσες επιφάνειας στις οθόνες (κάρτες με σκιά, γραμμές, κάρτα σε
+     πλέγμα) και η ασυνέπεια διαβαζόταν ως προχειρότητα. Τα ονόματα μένουν, ώστε
+     κάθε χρήση να αλλάξει μαζί από εδώ: --elev-1, --elev-2, --shadow-sm,
+     --shadow-md και η λάμψη --highlight-inset* είναι πλέον μηδενική σκιά (όχι
+     `none`, γιατί συνδυάζονται σε λίστες σκιών). Ιδια τιμή και στο σκούρο. ── */
+  --elev-1: 0 0 0 0 transparent;
+  --elev-2: 0 0 0 0 transparent;
   --elev-3: 0 4px 10px -3px color-mix(in srgb, var(--shadow-ink) 8%, transparent), 0 24px 44px -14px color-mix(in srgb, var(--shadow-ink) 16%, transparent);
-  /* ΕΠΙΠΕΔΕΣ, ΟΧΙ ΚΛΙΣΕΙΣ: η κάρτα είναι λευκή και τη ξεχωρίζει το 1px και η σκιά. */
+  /* ΕΠΙΠΕΔΕΣ, ΟΧΙ ΚΛΙΣΕΙΣ: η κάρτα είναι λευκή και τη ξεχωρίζει μόνο το 1px. */
   --surface-raised:         #ffffff;
   --surface-sunken:         #eaeff5;
   --surface-hero:           #ffffff;
@@ -314,8 +321,8 @@ body {
   /* Το --border-raised και το --ring-track δεν ξαναγράφονται εδώ: η βάση τα
      δένει στο --border-subtle και στο --bg-overlay, που είναι πλέον ναυτικά
      και στο φωτεινό. Ηταν δύο ακόμη γκρι του Google (#e2e6ea, #e6e9ee). */
-  --highlight-inset:        inset 0 1px 0 rgba(255,255,255,.85);
-  --highlight-inset-strong: inset 0 1px 0 rgba(255,255,255,.95);
+  --highlight-inset:        0 0 0 0 transparent;
+  --highlight-inset-strong: 0 0 0 0 transparent;
   --well-inset:             inset 0 1px 2px color-mix(in srgb, var(--shadow-ink) 7%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--shadow-ink) 1.5%, transparent);
 }
 
@@ -522,8 +529,8 @@ body {
 
   /* Βλ. σχόλιο στο φωτεινό: ένα μελάνι σκιάς. Στο σκούρο είναι το μαύρο. */
   --shadow-ink: #03060b;
-  --shadow-sm: 0 1px 2px 0 color-mix(in srgb, var(--shadow-ink) 60%, transparent), 0 1px 3px 1px color-mix(in srgb, var(--shadow-ink) 45%, transparent);
-  --shadow-md: 0 1px 2px 0 color-mix(in srgb, var(--shadow-ink) 60%, transparent), 0 2px 6px 2px color-mix(in srgb, var(--shadow-ink) 45%, transparent);
+  --shadow-sm: 0 0 0 0 transparent;
+  --shadow-md: 0 0 0 0 transparent;
   --shadow-lg: 0 4px 8px 3px color-mix(in srgb, var(--shadow-ink) 45%, transparent), 0 1px 3px 0 color-mix(in srgb, var(--shadow-ink) 60%, transparent);
   --shadow-xl: 0 6px 10px 4px color-mix(in srgb, var(--shadow-ink) 45%, transparent), 0 2px 3px 0 color-mix(in srgb, var(--shadow-ink) 60%, transparent);
   /* ── ΤΑ ΠΕΠΛΑ ─────────────────────────────────────────────────────────────
@@ -536,17 +543,17 @@ body {
   --scrim:        rgba(4,8,15,0.56);
   --scrim-media:  rgba(0,0,0,0.6);
 
-  /* ── Βάθος & επιφάνειες — dark (σκιά + λεπτό top sheen κάνουν το «σήκωμα») ── */
-  --elev-1: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 50%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--shadow-ink) 55%, transparent);
-  --elev-2: 0 2px 5px -1px color-mix(in srgb, var(--shadow-ink) 50%, transparent), 0 12px 24px -8px color-mix(in srgb, var(--shadow-ink) 60%, transparent);
+  /* ── Βάθος & επιφάνειες — dark. Σκιά μόνο στα αιωρούμενα (βλ. φωτεινό). ── */
+  --elev-1: 0 0 0 0 transparent;
+  --elev-2: 0 0 0 0 transparent;
   --elev-3: 0 4px 10px -3px color-mix(in srgb, var(--shadow-ink) 50%, transparent), 0 24px 44px -14px color-mix(in srgb, var(--shadow-ink) 68%, transparent);
   --surface-raised:         #151f2d;
   --surface-sunken:         #0e1520;
   --surface-hero:           #172232;
   --surface-kpi:            #172232;
   --border-raised:          var(--border-subtle);
-  --highlight-inset:        inset 0 1px 0 rgba(255,255,255,.06);
-  --highlight-inset-strong: inset 0 1px 0 rgba(255,255,255,.10);
+  --highlight-inset:        0 0 0 0 transparent;
+  --highlight-inset-strong: 0 0 0 0 transparent;
   --well-inset:             inset 0 1px 2px color-mix(in srgb, var(--shadow-ink) 32%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--shadow-ink) 15%, transparent);
   --ring-track:             var(--bg-overlay);
 }
@@ -1158,6 +1165,19 @@ body {
 /* ΚΑΡΤΑ ΜΕΣΑ ΣΕ ΚΑΡΤΑ ΔΕΝ ΧΩΡΙΖΕΙ ΤΙΠΟΤΑ. Η εσωτερική χάνει πλαίσιο, σκιά και
    φόντο και μένει μόνο ως ομάδα· το ίδιο κάνει το <Card> με το SurfaceContext. */
 .card .card { background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+/* ═══ ΚΑΡΤΑ ΜΟΝΟ ΓΙΑ ΑΝΤΙΚΕΙΜΕΝΟ, ΕΝΟΤΗΤΑ ΣΕ ΛΕΠΤΗ ΓΡΑΜΜΗ (21/12/2026) ═════════
+   Κανόνας επιφάνειας του benchmark αισθητικής (#17): κουτί παίρνει ό,τι ανοίγει
+   ή λειτουργεί ως αντικείμενο (`.record-card`: ακίνητο, ενοικιαστής, εργασία).
+   Ενότητες, συνόψεις και πίνακες κάθονται στη σελίδα με μία λεπτή γραμμή από
+   πάνω, όπως οι οθόνες χρημάτων του «Χαρτιού» (`.ds-money`). Ηταν τρεις γλώσσες
+   επιφάνειας στην ίδια εφαρμογή· τώρα μία, από εδώ και όχι ανά οθόνη. Τα
+   !important νικούν τα ενσωματωμένα στυλ των παλιών καρτών· τα παράθυρα
+   κρατούν τη δική τους όψη.
+   Το Ταμείο (`.cash-hero`) μένει κουτί: κάθε γραμμή του πατιέται και εισπράττει. */
+.app-content :is(.card:not(.record-card, .cash-hero), .tn-sum, [data-rent-bank]):not([role="dialog"] *):not(.card .card) {
+  background: none !important; border: 0 !important; border-top: 1px solid var(--border-subtle) !important;
+  border-radius: 0 !important; box-shadow: none !important; padding-inline: 0 !important;
+}
 
 /* ΤΟ ΗΣΥΧΟ ΣΗΜΑ «N ΝΕΑ» (NewsChip). Πιλούλα στον τόνο, χωρίς περίγραμμα: δεν
    φωνάζει, απλώς υπάρχει. Ανοίγει τη λίστα με όσα ήρθαν μόνα τους. */
@@ -1209,9 +1229,9 @@ body {
 .record-card[data-tone="negative"] { border-color: var(--negative-border); }
 .record-card[data-tone="warning"]  { border-color: var(--warning-border); }
 .record-card:hover {
-  box-shadow: var(--highlight-inset-strong), var(--elev-2);
-  border-color: var(--border-default);
-  transform: translateY(-2px);
+  /* Χωρίς ανασήκωμα (κανόνας επιφάνειας, 21/12/2026): χωρίς σκιά, το πήδημα
+     των 2px διαβαζόταν ως τρέμουλο. Η αιώρηση λέγεται με το περίγραμμα. */
+  border-color: var(--border-strong);
 }
 /* ΜΕΝΟΥ ΑΝΟΙΧΤΟ ΜΕΣΑ ΣΤΗΝ ΚΑΡΤΑ: Η ΚΑΡΤΑ ΔΕΝ ΣΗΚΩΝΕΤΑΙ. Το `transform` του hover
    κάνει την κάρτα πλαίσιο των `position: fixed` παιδιών της: το μενού του σήματος
@@ -1771,8 +1791,7 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
   transition: transform 0.2s cubic-bezier(.2,0,0,1), box-shadow 0.2s cubic-bezier(.2,0,0,1), border-color 0.2s;
 }
 .kpi-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--highlight-inset-strong), var(--elev-3);
+  /* Πλακίδιο στη σελίδα: χωρίς σκιά και χωρίς ανασήκωμα (κανόνας επιφάνειας). */
   border-color: var(--border-default);
 }
 @media (prefers-reduced-motion: reduce) { .kpi-card:hover { transform: none; } }
@@ -6357,7 +6376,7 @@ body:has(.po-tool-page) .po-cookie {
    περίγραμμα, σκιά και δύο εικονοστοιχεία ανύψωσης — τίποτα που να μετακινεί
    γείτονα. Σέβεται το prefers-reduced-motion. */
 .og-card { transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
-.og-card:hover { border-color: var(--border-strong); box-shadow: var(--elev-2); transform: translateY(-2px); }
+.og-card:hover { border-color: var(--border-strong); }
 @media (prefers-reduced-motion: reduce) { .og-card { transition: none; } .og-card:hover { transform: none; } }
 
 /* ΤΕΣΣΕΡΙΣ ΟΔΗΓΟΙ ΣΕ ΠΛΕΓΜΑ 2×2, ΟΧΙ 3+1. Τέσσερις κάρτες σε τρεις στήλες
@@ -6659,9 +6678,9 @@ body:has(.po-tool-page) .po-cookie {
    χωρίς τρόπο να φτάσεις εκεί, γιατί η σελίδα κυλά από κάτω του. Το φύλλο
    ξεκινά 64 από την κορυφή και σταματά 26 πάνω από το κάτω άκρο, οπότε όσα
    δεν χωρούν κυλούν μέσα στο ίδιο το φύλλο. Η κύλιση ΣΥΝΕΧΙΖΕΙ στη σελίδα
-   όταν τελειώσει το φύλλο, επίτηδες: στην πρώτη επίσκεψη το πλαίσιο cookies
-   στέκεται πάνω από την κεφαλίδα και στα 568 ύψος το φύλλο ξεκινά 101 πιο
-   χαμηλά. Η σελίδα κυλά, η κεφαλίδα κολλά στην κορυφή και φαίνεται όλο. */
+   όταν τελειώσει το φύλλο, επίτηδες: μια γραμμή πάνω από την κεφαλίδα (π.χ. η
+   «View in English») το κατεβάζει. Η σελίδα κυλά, η κεφαλίδα κολλά στην κορυφή
+   και φαίνεται όλο. Το πλαίσιο cookies κάθεται πια στο τέλος (21/12/2026). */
 .pub-menu-sheet { max-height: calc(calc(100vh / var(--zoom, 1)) - 90px); overflow-y: auto; }
 @supports (height: 100dvh) { .pub-menu-sheet { max-height: calc(calc(100dvh / var(--zoom, 1)) - 90px); } }
 /* Η ΓΡΑΜΜΗ «View in English» (app/LangSuggest.tsx) στέκεται πάνω από την
@@ -8713,7 +8732,8 @@ tr.po-row-more { display: none; }
    στο κινητό γραφόταν 1,14:1 πάνω στο σκούρο φόντο (σαρωτής αντίθεσης). */
 /* Σύνδεση, εγγραφή και επαναφορά είναι πλέον πάντα σκούρες (`data-mode="dark"`
    στο περιτύλιγμα): το φωτεινό των Ρυθμίσεων ισχύει μέσα στην εφαρμογή. */
-.po-check { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+/* Μελάνι, όχι μπλε: το επιλεγμένο κουτάκι δεν είναι η κύρια ενέργεια (21/12/2026). */
+.po-check { width: 18px; height: 18px; margin: 0; accent-color: var(--text-primary); cursor: pointer; }
 
 /* ΤΟ «ΣΗΜΕΡΑ» ΤΟΥ ΗΜΕΡΟΛΟΓΙΟΥ ΚΟΒΟΤΑΝ ΣΤΑ 320 (01.10.2026). ‹ μήνας › Σήμερα
    ζητούσαν 344 σε στήλη 288: 24 εικονοστοιχεία έξω και πλευρική κύλιση. Κάτω
@@ -10062,7 +10082,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    διαλόγου: τρεις κάρτες που ξεχώριζαν σαν κουμπιά πάνω σε επίπεδη σελίδα. */
 .ct-tile[data-known] { background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow); }
 .ct-tile:hover { border-color: var(--border-strong); background: var(--bg-surface); }
-.ct-tile[data-known]:hover { box-shadow: var(--highlight-inset-strong), var(--elev-2); transform: translateY(-1px); }
+.ct-tile[data-known]:hover { border-color: var(--border-default); }
 .ct-tile[aria-pressed="true"] { border-style: solid; border-color: var(--text-primary); box-shadow: 0 0 0 1px var(--text-primary); }
 .ct-tile-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .ct-tile-ico {
@@ -10408,18 +10428,18 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .hub-card-out + .hub-card-go { padding-top: 10px; }
 .hub-card-go svg { transition: transform var(--hm-fast) var(--hm-ease); }
 @media (hover: hover) { .hub-card:hover .hub-card-go svg { transform: translateX(3px); } }
-.og-card.hub-card:hover { border-color: var(--border-default); box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 12px 28px -14px color-mix(in srgb, var(--shadow-ink) 22%, transparent); }
+.og-card.hub-card:hover { border-color: var(--border-default); }
 :is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .gd-related-k { color: var(--text-tertiary); font-size: 11px; line-height: 16px; letter-spacing: .12em; text-transform: uppercase; }
 
 /* ── ΤΟ ΑΠΟΤΕΛΕΣΜΑ ΤΟΥ ΥΠΟΛΟΓΙΣΜΟΥ, ΟΠΩΣ ΤΟ ΠΑΡΑΘΥΡΟ ΤΗΣ ΑΡΧΙΚΗΣ ──────────
-   Λευκό φύλλο με λεπτό δαχτυλίδι και μία σκιά από πάνω (`.hc-win`), χωρίς το
+   Λευκό φύλλο με λεπτό δαχτυλίδι, χωρίς σκιά (κανόνας επιφάνειας), χωρίς το
    βυθισμένο γκρι. Το ποσό που απαντά στα 600 με στοιχισμένα ψηφία, οι ετικέτες
    σε αραιά κεφαλαία (ToolParts). Η ανάλυση χωρίζεται με αχνές γραμμές αντί για
    διάστικτους οδηγούς· κάθε σειρά λέει ακόμη από πού βγαίνει το ποσό και η
    νομική βάση ακολουθεί αμέσως από κάτω (`ToolSources`). */
 :is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .po-tool-result {
   background: var(--bg-surface) !important; border: 0 !important; border-radius: 16px !important;
-  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 16px 32px -16px color-mix(in srgb, var(--shadow-ink) 16%, transparent) !important;
+  box-shadow: 0 0 0 1px var(--hm-hair) !important;
 }
 :root[data-pub="dark"] :is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .po-tool-result {
   background: var(--bg-elevated) !important;
@@ -10474,9 +10494,13 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .hn-link:hover { color: var(--text-primary); }
 .hn-grow { flex: 1; }
 .hn-login { color: var(--text-tertiary); margin-right: 6px; }
-.hn-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; background: var(--text-primary); color: var(--bg-base); transition: filter var(--hm-fast) var(--hm-ease); }
-.hn-btn:hover { filter: brightness(1.25); }
-:root[data-pub="dark"] .hn-btn:hover { filter: brightness(.9); }
+/* ΕΝΑ ΧΡΩΜΑ ΓΙΑ ΤΗΝ ΙΔΙΑ ΕΝΕΡΓΕΙΑ (benchmark αισθητικής, κύμα 1, 21/12/2026).
+   Το «Ξεκίνα» της κεφαλίδας ήταν μελανί και το ίδιο «Ξεκίνα» του hero μπλε: δύο
+   χρώματα για μία πράξη στην πρώτη ματιά. Τώρα και τα δύο παίρνουν το χρώμα της
+   κύριας ενέργειας (`.hm-cta`): μπλε στο φωτεινό, `--cta-strong` στο σκούρο. */
+.hn-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; background: var(--accent); color: var(--accent-text); transition: filter var(--hm-fast) var(--hm-ease); }
+:root[data-pub="dark"] .hn-btn { background: var(--cta-strong); color: var(--cta-strong-text); }
+.hn-btn:hover { filter: brightness(1.06); }
 .hn-btn:focus-visible, .hn-link:focus-visible, .hn-word:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 .hn .pw-lang-btn, .hn .pub-theme-head { color: var(--text-tertiary); font-weight: 500; }
 .hn-menu { display: none; }
@@ -11044,6 +11068,21 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   font-size: var(--fs-sm); line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
+/* Η ΣΥΓΚΡΙΣΗ ΜΕ ΠΕΡΥΣΙ κάτω από τον αριθμό (lib/home/yoy.ts): μελάνι και μόνο
+   το βέλος παίρνει πράσινο ή κόκκινο για την κατεύθυνση. */
+.ov-yoy { display: flex; align-items: center; gap: 4px; margin: 4px 0 0; font-size: var(--fs-sm); line-height: 20px; font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ov-yoy-arrow { flex: none; color: var(--text-tertiary); }
+.ov-yoy[data-dir="up"] .ov-yoy-arrow { color: var(--positive); }
+.ov-yoy[data-dir="down"] .ov-yoy-arrow { color: var(--negative); }
+/* Ο ΜΗΝΑΣ ΩΣ ΔΕΥΤΕΡΕΥΟΥΣΑ ΓΡΑΜΜΗ (21/12/2026): ετικέτα αριστερά, ποσό δεξιά, σε
+   λεπτή γραμμή κάτω από τα μέρη της χρονιάς. Δεν ανταγωνίζεται τον αριθμό. */
+.ov-month-flow {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--border-subtle);
+  font-size: var(--fs-sm); line-height: 20px; font-variant-numeric: tabular-nums;
+}
+.ov-month-flow-l { min-width: 0; color: var(--text-secondary); }
+.ov-month-flow-v { flex: none; white-space: nowrap; color: var(--text-primary); font-weight: 600; }
 .ov-net-parts dt { margin: 0; padding: 2px 0; color: var(--text-secondary); }
 .ov-net-parts dd { margin: 0; padding: 2px 0 2px 32px; text-align: right; white-space: nowrap; color: var(--text-primary); }
 /* ΣΤΟ ΠΛΑΤΥ, Η ΛΙΣΤΑ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ (αξιολόγηση #745): κάτω από αυτόν άφηνε
@@ -11074,6 +11113,8 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .ov-hero-col:has(> .ov-net-parts) { display: grid; grid-template-columns: max-content minmax(0, 320px); column-gap: 48px; align-items: start; }
   .ov-hero-col:has(> .ov-net-parts) > * { grid-column: 1; }
   .ov-hero-col > .ov-net-parts { grid-column: 2; grid-row: 1 / span 4; margin: 0; padding-left: 32px; border-left: 1px solid var(--border-subtle); }
+  /* Ο μήνας σε όλο το πλάτος της ζώνης, κάτω από αριθμό και μέρη. */
+  .ov-hero-col > .ov-month-flow { grid-column: 1 / -1; grid-row: 5; margin-top: 16px; }
 }
 @media (min-width: 1280px) {
   /* ΣΤΟ ΠΛΑΤΥ ΤΑ ΜΕΡΗ ΣΕ ΜΙΑ ΣΕΙΡΑ: ετικέτα πάνω, ποσό κάτω, μοιρασμένα ώς το

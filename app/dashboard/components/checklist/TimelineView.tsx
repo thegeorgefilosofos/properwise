@@ -29,9 +29,9 @@ export function TimelineView({ items, onEdit }: { items: ChecklistItem[]; onEdit
           const overdue = isOverdue(item.due_date, item.status); const done = item.status === 'done'; const due = daysUntil(item.due_date)
           return (
             <div key={item.id} style={{ marginBottom: 14, position: 'relative' }}>
-              <div style={{ position: 'absolute', left: -26, top: 8, width: 14, height: 14, borderRadius: T.radius.pill, background: done ? 'var(--accent)' : overdue ? 'var(--negative)' : 'var(--text-tertiary)', border: '2px solid var(--bg-base)', zIndex: 1 }} />
-              <div {...pressable(() => onEdit(item))} style={{ background: 'var(--bg-surface)', border: '1px solid ' + (overdue ? 'var(--negative-border)' : 'var(--border-subtle)'), borderRadius: T.radius.inner, padding: '10px 14px', cursor: 'pointer', transition: 'border-color 0.15s' }}
-                onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--accent)')} onMouseLeave={e => (e.currentTarget.style.borderColor = overdue ? 'var(--negative-border)' : 'var(--border-subtle)')}>
+              <div style={{ position: 'absolute', left: -26, top: 8, width: 14, height: 14, borderRadius: T.radius.pill, background: done || overdue ? 'var(--text-primary)' : 'var(--text-tertiary)', border: '2px solid var(--bg-base)', zIndex: 1 }} />
+              <div {...pressable(() => onEdit(item))} style={{ background: 'var(--bg-surface)', border: '1px solid ' + (overdue ? 'var(--border-strong)' : 'var(--border-subtle)'), borderRadius: T.radius.inner, padding: '10px 14px', cursor: 'pointer', transition: 'border-color 0.15s' }}
+                onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--accent)')} onMouseLeave={e => (e.currentTarget.style.borderColor = overdue ? 'var(--border-strong)' : 'var(--border-subtle)')}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
                     <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: done ? 'var(--text-secondary)' : 'var(--text-primary)', textDecoration: done ? 'line-through' : 'none', marginBottom: 4, fontFamily: T.font.sans }}>{item.description}</div>
@@ -42,8 +42,8 @@ export function TimelineView({ items, onEdit }: { items: ChecklistItem[]; onEdit
                     </div>
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: 12 }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: overdue ? 'var(--negative)' : due !== null && due <= 3 && due >= 0 ? 'var(--warning)' : 'var(--text-secondary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{fmtDate(item.due_date)}</div>
-                    {overdue && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--negative)' }}>{K ? K.dueText(due ?? 0) : dueText(due ?? 0)}</div>}
+                    <div style={{ fontSize: 12, fontWeight: 700, color: overdue ? 'var(--text-primary)' : due !== null && due <= 3 && due >= 0 ? 'var(--warning)' : 'var(--text-secondary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{fmtDate(item.due_date)}</div>
+                    {overdue && <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-primary)' }}>{K ? K.dueText(due ?? 0) : dueText(due ?? 0)}</div>}
                     {!overdue && due !== null && due <= 7 && due >= 0 && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--warning)' }}>{dueText(due)}</div>}
                   </div>
                 </div>

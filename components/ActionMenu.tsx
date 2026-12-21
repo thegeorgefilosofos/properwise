@@ -241,7 +241,7 @@ export function ActionMenu({
             width: pos.width, minWidth: Math.min(MENU_WIDTH, pos.width),
             maxHeight: pos.maxHeight, overflowY: 'auto', overscrollBehavior: 'contain',
             background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius)',
-            boxShadow: 'var(--shadow)', padding: 6, zIndex: 200,
+            boxShadow: 'var(--elev-3)', padding: 6, zIndex: 200,
             opacity: shown ? 1 : 0, transform: shown ? 'translateY(0)' : 'translateY(-4px)',
             transition: `opacity ${T.motion.css}, transform ${T.motion.css}`,
           }}

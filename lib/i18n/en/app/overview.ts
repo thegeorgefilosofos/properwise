@@ -347,7 +347,7 @@ export const OVERVIEW_EN = {
   today: {
     title: 'Today',
     /** Όπως το `NET_LABELS.el.month`: όλος ο μήνας, με τα αναμενόμενα. */
-    net: (month: number) => `Net for ${MONTHS_EN[month - 1] ?? ''}, incl. expected`,
+    net: (month: number) => `Cash flow for ${MONTHS_EN[month - 1] ?? ''}, incl. expected`,
     calm: 'All clear for today.',
     lateRent: (n: number) => (n === 1 ? 'Unpaid rent' : 'Unpaid rents'),
     instalments: (n: number) => `${n}\u00a0${n === 1 ? 'installment' : 'installments'}`,

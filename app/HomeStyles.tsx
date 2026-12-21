@@ -40,8 +40,7 @@ ${/* ── HERO: ΤΟ ΑΚΡΙΒΕΣ ΣΧΕΔΙΟ ─────────�
 .hm-cta {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 28px;
   border-radius: 999px; background: var(--accent); color: var(--accent-text); text-decoration: none; font-size: 17px; font-weight: 600; letter-spacing: -0.012em;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 16%, transparent), 0 8px 20px -10px color-mix(in srgb, var(--shadow-ink) 30%, transparent);
-  transition: transform var(--hm-fast) var(--hm-ease), box-shadow var(--hm-fast) var(--hm-ease), filter var(--hm-fast) var(--hm-ease);
+  transition: transform var(--hm-fast) var(--hm-ease), filter var(--hm-fast) var(--hm-ease);
 }
 .hm-cta svg { transition: transform var(--hm-fast) var(--hm-ease); }
 .hm-cta:active { transform: scale(.98); }

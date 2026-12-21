@@ -229,7 +229,7 @@ export function SideSheet({ open, onClose, ariaLabel, size = 'md', header, foote
     <div {...backdrop} role="dialog" aria-modal="true" aria-label={ariaLabel}
       style={{ position: 'fixed', inset: 0, background: T.scrim, display: 'flex', justifyContent: 'flex-end', zIndex: z, overscrollBehavior: 'contain' }}>
       <div ref={panelRef} tabIndex={-1} onClick={e => e.stopPropagation()}
-        style={{ width: `min(${MODAL_WIDTH[size]}px, 100%)`, height: '100%', background: 'var(--bg-surface)', borderLeft: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow)', display: 'flex', flexDirection: 'column', overflow: 'hidden', outline: 'none', overscrollBehavior: 'contain', animation: `sheetIn ${T.motion.css} both` }}>
+        style={{ width: `min(${MODAL_WIDTH[size]}px, 100%)`, height: '100%', background: 'var(--bg-surface)', borderLeft: '1px solid var(--border-subtle)', boxShadow: 'var(--elev-3)', display: 'flex', flexDirection: 'column', overflow: 'hidden', outline: 'none', overscrollBehavior: 'contain', animation: `sheetIn ${T.motion.css} both` }}>
         <style>{`@keyframes sheetIn{from{transform:translateX(28px);opacity:0}to{transform:none;opacity:1}}
           @media (prefers-reduced-motion: reduce){@keyframes sheetIn{from{opacity:1}to{opacity:1}}}`}</style>
 
@@ -1135,9 +1135,11 @@ export function SelectBox({ checked, indeterminate, onChange, label }: {
       <span style={{
         width: 18, height: 18, borderRadius: T.radius.xs,
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-        border: `1.5px solid ${on ? 'var(--accent)' : 'var(--border-control)'}`,
-        background: on ? 'var(--accent)' : 'var(--bg-elevated)',
-        color: 'var(--accent-text)',
+        // ΜΕΛΑΝΙ, ΟΧΙ ΜΠΛΕ (benchmark αισθητικής, κύμα 1, 21/12/2026): το μπλε μένει
+        // στην κύρια ενέργεια της οθόνης· ένα επιλεγμένο κουτάκι δεν είναι ενέργεια.
+        border: `1.5px solid ${on ? 'var(--text-primary)' : 'var(--border-control)'}`,
+        background: on ? 'var(--text-primary)' : 'var(--bg-elevated)',
+        color: 'var(--bg-surface)',
         transition: `background 0.14s ${T.ease.standard}, border-color 0.14s ${T.ease.standard}`,
       }}>
       {checked
