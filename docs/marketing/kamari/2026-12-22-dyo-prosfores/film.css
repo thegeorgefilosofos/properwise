@@ -21,8 +21,8 @@ html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
 .cap { font-weight: 740; letter-spacing: -0.032em; line-height: 1.15; text-wrap: balance; text-align: center; color: var(--mkt-text-primary); }
 .cap .w { display: inline-block; white-space: pre; }
 .cap .hl { color: var(--mkt-accent); }
-.demo { white-space: nowrap; border-radius: 999px; background: color-mix(in srgb, var(--mkt-bg-surface) 85%, transparent);
-  box-shadow: inset 0 0 0 1px var(--mkt-border-default); color: var(--mkt-text-secondary); font-weight: 600; letter-spacing: 0.01em; line-height: 1; }
+.demo { white-space: nowrap; color: var(--mkt-text-tertiary); font-weight: 500; letter-spacing: 0.02em; line-height: 1; opacity: 0.85; }
+.bug { pointer-events: none; }
 
 /* Το χαρτί: ζεστό λευκό, κόκκος ινών, σκιά επαφής σφιχτή και φως που πέφτει λοξά. */
 .paperdoc { overflow: hidden; transform-origin: 50% 50%; color: var(--mkt-text-primary); border-radius: 2px;
@@ -93,7 +93,7 @@ html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
     0 60px 100px -30px color-mix(in srgb, var(--mkt-text-primary) 42%, transparent); }
 
 /* Κλείσιμο. */
-.endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.02; text-align: center; color: var(--mkt-text-primary); white-space: nowrap; }
+.endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.06; text-align: center; color: var(--mkt-text-primary); text-wrap: balance; }
 .ends { text-wrap: balance; font-weight: 650; letter-spacing: -0.02em; line-height: 1.26; text-align: center; color: var(--mkt-text-secondary); }
 .ends .w { display: inline-block; white-space: pre; }
 .ends .hl { color: var(--mkt-accent); }
@@ -104,6 +104,8 @@ html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
 
 /* Το αγκίστρι: ο αριθμός μεγάλος, στο χρώμα της μάρκας, πριν από κάθε οθόνη. */
 .hook { pointer-events: none; }
+.hookq { font-weight: 780; letter-spacing: -0.035em; line-height: 1.12; text-align: center; text-wrap: balance; color: var(--mkt-text-primary); }
+.hookq.acc { color: var(--mkt-accent); }
 .hooka { font-weight: 680; letter-spacing: -0.025em; line-height: 1.2; text-align: center; text-wrap: balance; color: var(--mkt-text-secondary); }
 .hookn { font-weight: 840; letter-spacing: -0.055em; line-height: 1; text-align: center; white-space: nowrap; color: var(--mkt-accent); transform-origin: 50% 50%; }
 

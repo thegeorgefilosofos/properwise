@@ -29,22 +29,24 @@ const add = (parent, tag, cls, style, text) => { const e = document.createElemen
 
 
 // ── Ο χρόνος (″) ──
-const T = {
-  hook: [-1, 2.75],
+const D = 5.25; // τρεις σελίδες πριν από τα έγγραφα: ευχή, ερώτηση, ο αριθμός
+const T0 = {
   c1: [3.02, 6.5], docsIn: 2.6, hlA: 3.8, hlB: 4.35, pan: 6.3,
   c2: [6.8, 12.45], toRateA: 7.15, clickA: 7.6, typeA: [7.8, 8.3], calcA: 8.5, coA: [8.7, 10.0],
   toRateB: 10.0, clickB: 10.35, typeB: [10.55, 11.05], calcB: 11.2, coB: [11.35, 12.45],
   c3: [12.75, 16.55], cmp: [12.8, 16.55],
   c4: [16.85, 19.9], cost: [16.9, 19.9],
-  lapOut: 19.95, end: 20.35, endStep: 0.3, dur: 24.0,
+  lapOut: 19.95, end: 20.35,
 };
+const T = Object.fromEntries(Object.entries(T0).map(([kk, v]) => [kk, Array.isArray(v) ? v.map((x) => x + D) : v + D]));
+Object.assign(T, { greet: [-1, 1.9], q: [2.1, 4.9], q2: 3.2, n: [5.1, 8.0], nNum: 6.0, nB: 6.85, endStep: 0.3, dur: 28.0 });
 window.FILM_DUR = T.dur;
 
 // ── Το πλέγμα ──
 // Η οθόνη του φορητού: 1440×936 (η σελίδα 1440×866 κάτω από 70 της γραμμής καρτελών και διεύθυνσης) σε κλίμακα k.
 const L = fmt === '916'
-  ? { s: 1, capB: 600, cap: 58, DEVW: 1040, LY: 668, demoY: 286, demo: 21, docW: 468, docY: 752, PAN: 1550, hookY: 940 }
-  : { s: 0.8, capB: 296, cap: 46, DEVW: 880, LY: 336, demoY: 34, demo: 17, docW: 392, docY: 352, PAN: 1150, hookY: 690 };
+  ? { s: 1, capB: 600, cap: 58, DEVW: 1040, LY: 668, demoY: 330, demo: 19, docW: 468, docY: 752, PAN: 1550, hookY: 950, bugY: 258, bug: 330 }
+  : { s: 0.8, capB: 296, cap: 46, DEVW: 880, LY: 336, demoY: 98, demo: 16, docW: 392, docY: 352, PAN: 1150, hookY: 700, bugY: 34, bug: 250 };
 const S = (v) => px(v * L.s);
 const IW = 1440, IH = 936, CH = 70;
 const DF = L.DEVW / DV.w, DEVH = px(DV.h * DF);
@@ -59,10 +61,21 @@ const GLOW = S(1600);
 const glow = add(stage, 'div', 'abs glow', { left: px((W - GLOW) / 2) + 'px', top: px(LY + SHd * 0.45 - GLOW / 2) + 'px', width: GLOW + 'px', height: GLOW + 'px' });
 
 // ── Το αγκίστρι: ο αριθμός πρώτα. Καρέ 0 = εξώφυλλο. ──
+const bug = add(stage, 'img', 'abs bug', { width: L.bug + 'px', left: px((W - L.bug) / 2) + 'px', top: L.bugY + 'px' }); bug.src = '/brand/properwise-logotypo-skouro.svg';
+// Σελίδα 1: η ευχή. Σελίδα 2: η ερώτηση. Σελίδα 3: ο αριθμός (και εξώφυλλο, καρέ 0).
+const greet = add(stage, 'div', 'abs hook', { left: '0', top: '0', width: W + 'px' });
+const GSTAR = S(120);
+const gstar = add(greet, 'div', 'abs star', { left: px((W - GSTAR) / 2) + 'px', width: GSTAR + 'px', height: GSTAR + 'px' });
+gstar.innerHTML = `<svg width="${GSTAR}" height="${GSTAR}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path pathLength="1" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
+const greetT = add(greet, 'div', 'abs hookq', { left: '84px', width: (W - 168) + 'px', fontSize: S(118) + 'px' }, C.greetT);
+const greetS = add(greet, 'div', 'abs hooka', { left: '84px', width: (W - 168) + 'px', fontSize: S(56) + 'px' }, C.greetS);
+const qpg = add(stage, 'div', 'abs hook', { left: '0', top: '0', width: W + 'px' });
+const hookQ = add(qpg, 'div', 'abs hookq', { left: '84px', width: (W - 168) + 'px', fontSize: S(74) + 'px' }, C.hookQ);
+const hookQ2 = add(qpg, 'div', 'abs hookq acc', { left: '84px', width: (W - 168) + 'px', fontSize: S(96) + 'px' }, C.hookQ2);
 const hook = add(stage, 'div', 'abs hook', { left: '0', top: '0', width: W + 'px' });
-const hookA = add(hook, 'div', 'abs hooka', { left: S(90) + 'px', width: (W - S(180)) + 'px', fontSize: S(58) + 'px' }, C.hookA);
+const hookA = add(hook, 'div', 'abs hooka', { left: '84px', width: (W - 168) + 'px', fontSize: S(58) + 'px' }, C.hookA);
 const hookN = add(hook, 'div', 'abs hookn', { left: '0', width: W + 'px', fontSize: S(196) + 'px' }, C.hookN);
-const hookB = add(hook, 'div', 'abs hooka', { left: S(90) + 'px', width: (W - S(180)) + 'px', fontSize: S(58) + 'px' }, C.hookB);
+const hookB = add(hook, 'div', 'abs hookq', { left: '84px', width: (W - 168) + 'px', fontSize: S(80) + 'px' }, C.hookB);
 
 // ── Λεζάντες ──
 const GLUE = new Set(['ο', 'η', 'το', 'οι', 'τα', 'τη', 'την', 'τον', 'της', 'του', 'των', 'στο', 'στη', 'στην', 'στον', 'στα',
@@ -206,7 +219,7 @@ const CALLOUTS = [
   { a: T.coA[0], b: T.coA[1], src: 'calc-a' },
   { a: T.coB[0], b: T.coB[1], src: 'calc-b' },
 ];
-const CO_W = W - S(90), CO_MAXS = 1.75;
+const CO_W = W - 168, CO_MAXS = 1.75;
 const callouts = CALLOUTS.map((c) => {
   const sc = Math.min(CO_MAXS, CO_W / HERO[2]), w = px(HERO[2] * sc), h = px(HERO[3] * sc);
   const el = add(stage, 'div', 'abs callout', { left: px((W - w) / 2) + 'px', top: px(SY + SHd * 0.66 - h / 2) + 'px', width: w + 'px', height: h + 'px', borderRadius: S(20) + 'px' });
@@ -218,7 +231,7 @@ const callouts = CALLOUTS.map((c) => {
 });
 
 // ── Οι κάρτες της αποκάλυψης και του κόστους, πάνω από τον φορητό ──
-const PW = W - S(150), PX = px((W - PW) / 2);
+const PW = W - 168, PX = px((W - PW) / 2);
 const panel = () => add(stage, 'div', 'abs panel', { left: PX + 'px', width: PW + 'px', padding: `${S(48)}px ${S(56)}px`, borderRadius: S(28) + 'px' });
 const prow = (p, l, v, cls = '') => { const r = add(p, 'div', 'prow' + cls, { fontSize: S(36) + 'px', marginTop: S(22) + 'px' }); add(r, 'div', 'pl', null, l); add(r, 'div', 'pv', null, v); return r; };
 const cmpP = panel();
@@ -238,19 +251,19 @@ cr.lastChild.style.fontSize = S(64) + 'px';
 add(costP, 'div', 'pl psub', { fontSize: S(30) + 'px', marginTop: S(8) + 'px', textAlign: 'right' }, C.costLine);
 const PANELS = [{ el: cmpP, a: T.cmp[0], b: T.cmp[1] }, { el: costP, a: T.cost[0], b: T.cost[1] }];
 
-const demo = add(stage, 'div', 'abs demo', { fontSize: L.demo + 'px', padding: `${S(12)}px ${S(22)}px`, top: L.demoY + 'px' }, C.demoRates);
+const demo = add(stage, 'div', 'abs demo', { fontSize: L.demo + 'px', top: L.demoY + 'px' }, C.demoRates);
 
 // ── Κλείσιμο ──
 const veil = add(stage, 'div', 'abs veil', { left: '0', top: '0', width: W + 'px', height: H + 'px' });
-const LOGO = fmt === '916' ? 440 : 380;
+const LOGO = fmt === '916' ? 600 : 500;
 const endLogo = add(stage, 'img', 'abs', { width: LOGO + 'px', left: px((W - LOGO) / 2) + 'px' }); endLogo.src = '/brand/properwise-logotypo-skouro.svg';
-const ENDT = fmt === '916' ? 84 : 76, ENDS = fmt === '916' ? 46 : 40;
-const endT = add(stage, 'div', 'abs endt', { left: '0', width: W + 'px', fontSize: ENDT + 'px' }, C.endTitle);
-const endS = add(stage, 'div', 'abs ends', { left: '110px', width: (W - 220) + 'px', fontSize: ENDS + 'px' });
+const ENDT = fmt === '916' ? 92 : 80, ENDS = fmt === '916' ? 42 : 36;
+const endT = add(stage, 'div', 'abs endt', { left: '84px', width: (W - 168) + 'px', fontSize: ENDT + 'px' }, C.endTitle);
+const endS = add(stage, 'div', 'abs ends', { left: '84px', width: (W - 168) + 'px', fontSize: ENDS + 'px' });
 glued(endS, tokens(C.endSub));
 const cta = add(stage, 'div', 'abs cta', { fontSize: S(46) + 'px', padding: `${S(28)}px ${S(54)}px` }, C.cta);
-const STAR = S(40);
-const wish = add(stage, 'div', 'abs wish', { fontSize: S(32) + 'px', gap: S(14) + 'px' });
+const STAR = S(46);
+const wish = add(stage, 'div', 'abs wish', { fontSize: S(38) + 'px', gap: S(16) + 'px' });
 const star = add(wish, 'div', 'star', { width: STAR + 'px', height: STAR + 'px' });
 star.innerHTML = `<svg width="${STAR}" height="${STAR}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path pathLength="1" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
 add(wish, 'div', null, null, C.endWish);
@@ -264,18 +277,20 @@ window.__ready = async () => {
   await document.fonts.ready;
   // Το αγκίστρι: ο αριθμός χωρά στο πλάτος, οι τρεις γραμμές κεντραρισμένες στο L.hookY.
   const nw = hookN.scrollWidth; if (nw > W - S(110)) hookN.style.fontSize = px(S(196) * (W - S(110)) / nw) + 'px';
-  const ha = hookA.getBoundingClientRect().height, hn = hookN.getBoundingClientRect().height, hb = hookB.getBoundingClientRect().height;
-  const g = S(28), tot = ha + g + hn + g * 0.4 + hb;
-  let y = px(L.hookY - tot / 2);
-  hookA.style.top = y + 'px'; y += ha + g; hookN.style.top = y + 'px'; y += hn + g * 0.4; hookB.style.top = y + 'px';
+  const hh = (e) => e.getBoundingClientRect().height;
+  const stack = (items) => { const tot = items.reduce((a2, [e, g]) => a2 + hh(e) + g, 0); let y = px(L.hookY - tot / 2); for (const [e, g] of items) { e.style.top = y + 'px'; y += hh(e) + g; } };
+  stack([[gstar, S(56)], [greetT, S(30)], [greetS, 0]]);
+  stack([[hookQ, S(64)], [hookQ2, 0]]);
+  stack([[hookA, S(40)], [hookN, S(40)], [hookB, 0]]);
   // Οι κάρτες: κέντρο στο μέσο της οθόνης του φορητού.
   for (const p of PANELS) { const h = p.el.getBoundingClientRect().height; p.el.style.top = px(SY + SHd * 0.55 - h / 2) + 'px'; }
   const lh = px(LOGO * endLogo.naturalHeight / endLogo.naturalWidth);
-  const top = fmt === '916' ? 640 : 280;
-  const ys = { logo: top, title: top + lh + S(150) };
-  ys.sub = ys.title + ENDT + S(44);
+  const th = endT.getBoundingClientRect().height;
+  const top = fmt === '916' ? 560 : 230;
+  const ys = { logo: top, title: top + lh + S(130) };
+  ys.sub = ys.title + th + S(40);
   ys.cta = ys.sub + endS.getBoundingClientRect().height + S(70);
-  ys.wish = ys.cta + cta.getBoundingClientRect().height + S(90);
+  ys.wish = ys.cta + cta.getBoundingClientRect().height + S(110);
   endLogo.style.top = ys.logo + 'px'; endT.style.top = ys.title + 'px'; endS.style.top = ys.sub + 'px'; cta.style.top = ys.cta + 'px'; wish.style.top = ys.wish + 'px';
   for (const e of [cta, wish, demo]) { const w = e.getBoundingClientRect().width; e.style.left = px((W - w) / 2) + 'px'; }
 };
@@ -283,12 +298,24 @@ window.__ready = async () => {
 window.render = (t) => {
   sig = [];
   // Αγκίστρι.
-  const hv = win(t, T.hook[0], T.hook[1], 0.3);
-  set(hook, 'display', hv > 0 ? 'block' : 'none');
-  if (hv > 0) {
-    set(hook, 'opacity', hv.toFixed(3));
-    set(hookN, 'transform', `scale(${(1 + 0.035 * ease(ramp(t, 0, T.hook[1]))).toFixed(4)})`);
-    set(hook, 'transform', `translateY(${px(-ease(ramp(t, T.hook[1] - 0.3, 0.3)) * S(40))}px)`);
+  // Οι τρεις σελίδες της αρχής. Το καρέ 0 είναι το εξώφυλλο: η σελίδα του αριθμού, ολόκληρη.
+  const cover = t <= 0;
+  const page = (el, v, dy = 0) => { set(el, 'display', v > 0 ? 'block' : 'none'); if (v > 0) { set(el, 'opacity', v.toFixed(3)); set(el, 'transform', `translateY(${px(dy)}px)`); } };
+  const rise1 = (el, a, v0 = 0) => { const v = cover ? 1 : Math.max(v0, ease(ramp(t, a, 0.45))); set(el, 'opacity', v.toFixed(3)); set(el, 'transform', `translateY(${px((1 - v) * S(28))}px)`); return v; };
+  const gv = cover ? 0 : win(t, T.greet[0], T.greet[1], 0.3);
+  page(greet, gv, -ease(ramp(t, T.greet[1] - 0.3, 0.3)) * S(30));
+  if (gv > 0) { const dr = ease(ramp(t, 0.05, 1.1)); const sp = gstar.querySelector('path'); set(sp, 'strokeDasharray', '1'); set(sp, 'strokeDashoffset', (1 - dr).toFixed(4)); }
+  const qv = cover ? 0 : win(t, T.q[0], T.q[1], 0.3);
+  page(qpg, qv, -ease(ramp(t, T.q[1] - 0.3, 0.3)) * S(30));
+  if (qv > 0) { rise1(hookQ, T.q[0]); rise1(hookQ2, T.q2); }
+  const nv = cover ? 1 : win(t, T.n[0], T.n[1], 0.3);
+  page(hook, nv, cover ? 0 : -ease(ramp(t, T.n[1] - 0.3, 0.3)) * S(30));
+  if (nv > 0) {
+    rise1(hookA, T.n[0]);
+    const pv0 = cover ? 1 : stepR(t - T.nNum, POP);
+    set(hookN, 'opacity', (cover ? 1 : clamp(ease(ramp(t, T.nNum, 0.25)), 0, 1)).toFixed(3));
+    set(hookN, 'transform', `scale(${(0.86 + 0.14 * pv0 + (cover ? 0 : 0.025 * ease(ramp(t, T.nNum, T.n[1] - T.nNum)))).toFixed(4)})`);
+    rise1(hookB, T.nB);
   }
   for (const c of caps) {
     const vis = t > c.a - 0.01 && t < c.b + 0.01;
@@ -365,7 +392,8 @@ window.render = (t) => {
     set(p.el, 'opacity', v.toFixed(3));
     set(p.el, 'transform', `translateY(${px((1 - v) * S(46))}px) scale(${(0.95 + 0.05 * v).toFixed(4)})`);
   }
-  set(demo, 'opacity', win(t, -1, T.lapOut, 0.3).toFixed(3));
+  set(demo, 'opacity', (t <= 0 ? 1 : win(t, T.n[0], T.lapOut, 0.3)).toFixed(3));
+  set(bug, 'opacity', win(t, -1, T.lapOut, 0.3).toFixed(3));
   // Κλείσιμο.
   const e = T.end, st = T.endStep;
   set(veil, 'opacity', ease(ramp(t, T.lapOut + 0.1, 0.5)).toFixed(3));

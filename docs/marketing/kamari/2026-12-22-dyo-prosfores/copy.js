@@ -5,9 +5,14 @@
 (function (root) {
   const COPY = (f) => ({
     // Αγκίστρι: ο αριθμός πρώτα, πριν από κάθε οθόνη.
-    hookA: `Δύο προσφορές στεγαστικού με ${f.gap} μονάδες διαφορά.`,
+    // Πρώτη σελίδα: η ευχή μόνη της. Μετά η ερώτηση, μετά ο αριθμός.
+    greetT: 'Καλές Γιορτές',
+    greetS: 'σε εσένα και τους δικούς σου.',
+    hookQ: 'Σκέφτεσαι να κάνεις ένα μεγάλο δώρο στην οικογένειά σου;',
+    hookQ2: 'Μήπως ένα σπίτι;',
+    hookA: `Δες τι σου κοστίζει μια διαφορά ${f.gap}% στο επιτόκιο σε ${f.years} χρόνια…`,
     hookN: f.interestDiff,
-    hookB: `περισσότεροι τόκοι σε ${f.years} χρόνια.`,
+    hookB: 'Το περίμενες;',
     caps: {
       c1: `Η τράπεζα σου δείχνει τη δόση. Μόνο *${f.monthlyDiff}* τον μήνα;`,
       c2: 'Βάζεις το επιτόκιο *κάθε προσφοράς*.',
@@ -44,10 +49,10 @@
     costPrice: f.freePrice ? f.freePrice.price : '',
     costLine: f.freePrice ? f.freePrice.line : '',
     demoRates: 'Παράδειγμα, όχι τιμές αγοράς',
-    endTitle: 'Μέτρα πριν υπογράψεις.',
-    endSub: 'Υπολογισμός στεγαστικού στο *properwise.gr*',
+    endTitle: 'Σύγκρινε τις προσφορές σου πριν υπογράψεις.',
+    endSub: 'Ο υπολογιστής στεγαστικού του *PROPERWISE*, χωρίς εγγραφή.',
     cta: 'properwise.gr',
-    endWish: 'Καλές Γιορτές',
+    endWish: 'Καλές Γιορτές και Χρόνια Πολλά',
   });
   if (typeof module !== 'undefined') module.exports = COPY; else root.COPY = COPY;
 })(this);

@@ -6,7 +6,7 @@ import { copyFails } from '../../../../scripts/marketing/shorts/qa';
 const COPY = createRequire(import.meta.url)('./copy.js');
 const facts = JSON.parse(readFileSync(new URL('./work/facts.json', import.meta.url), 'utf8'));
 const C = COPY(facts);
-const all: string[] = [C.hookA, C.hookN, C.hookB, ...Object.values(C.caps as Record<string, string>), C.demoRates,
+const all: string[] = [C.greetT, C.greetS, C.hookQ, C.hookQ2, C.hookA, C.hookN, C.hookB, ...Object.values(C.caps as Record<string, string>), C.demoRates,
   C.docTitle, C.docBank, C.docDept, C.docIntro, C.docMonthly, C.docSign, C.docSignBank, C.docValid, C.docFoot, C.docFine,
   ...C.docRows(facts.rateA).flat().map(String), ...C.docRows(facts.rateB).flat().map(String), C.urlSite, C.tabSite,
   C.cmpTitle, C.cmpA, C.cmpB, C.cmpValA, C.cmpValB, C.cmpDiff, C.cmpDiffVal,
