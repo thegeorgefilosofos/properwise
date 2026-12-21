@@ -1229,7 +1229,8 @@ export function EmptyState({ title, hint, action, icon, page, points }: { title:
         <ul style={{ listStyle: 'none', margin: `${T.sp.xl}px 0 0`, padding: `${T.sp.lg}px 0 0`, borderTop: '1px solid var(--border-subtle)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: `${T.sp.md}px ${T.sp.xl}px` }}>
           {points.map(pt => (
             <li key={pt} style={{ display: 'flex', alignItems: 'baseline', gap: 10, fontSize: 'var(--fs-base)', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
-              <span aria-hidden style={{ width: 6, height: 6, flexShrink: 0, borderRadius: T.radius.pill, background: 'var(--accent)', transform: 'translateY(-2px)' }} />
+              {/* Κουκκίδα λίστας, όχι κατάσταση: ουδέτερη. Το μπλε της οθόνης ανήκει στην ενέργεια. */}
+              <span aria-hidden style={{ width: 6, height: 6, flexShrink: 0, borderRadius: T.radius.pill, background: 'var(--text-tertiary)', transform: 'translateY(-2px)' }} />
               {pt}
             </li>
           ))}
