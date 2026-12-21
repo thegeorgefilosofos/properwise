@@ -1014,16 +1014,31 @@ body {
      --chart-out      έξοδο, κόστος: ουδέτερος σχιστόλιθος
      --chart-ink      η εστίαση (ο τρέχων μήνας, η κύρια γραμμή): μελάνι
      --chart-soft     ό,τι πλαισιώνει: μελάνι στο 22%
-     --chart-grid     οδηγοί κλίμακας, αχνοί
+     --chart-accent   ο ΕΝΑΣ τόνος κάθε γραφήματος γραμμής: μελάνι. Το μπλε
+                      μένει στην κύρια ενέργεια, το πράσινο και το κόκκινο
+                      μόνο στο πρόσημο μιας τιμής (απόφαση 21/12/2026).
+     --chart-grid     οδηγοί κλίμακας: η γραμμή-χάρακας (--hairline)
      --chart-axis     η βάση, ≥3:1 και στα δύο θέματα (WCAG 1.4.11) */
 [data-chart] {
   --chart-pos:  var(--series-in);
   --chart-out:  var(--series-out);
   --chart-ink:  var(--text-primary);
+  --chart-accent: var(--text-primary);
   --chart-soft: color-mix(in srgb, var(--text-primary) 22%, transparent);
-  --chart-grid: color-mix(in srgb, var(--border-subtle) 70%, transparent);
+  --chart-grid: var(--hairline);
   --chart-axis: var(--series-axis);
 }
+
+/* ═══ Η ΓΡΑΜΜΗ-ΧΑΡΑΚΑΣ: ΜΙΑ ΤΑΥΤΟΤΗΤΑ ΜΕΣΑ ΚΑΙ ΕΞΩ (21/12/2026) ═══════════════
+   Ενα εικονοστοιχείο μελανιού στο 9%. Η ίδια γραμμή είναι ο οδηγός του
+   γραφήματος, ο κανόνας του πίνακα, το διαχωριστικό της κάρτας και της
+   ενότητας: ένα ήσυχο τετράδιο λογαριασμών, όχι πλέγμα από περιγράμματα.
+   Λύνεται σε κάθε θέμα (`[data-mode]`), άρα και μέσα σε περιτύλιγμα με δικό
+   του θέμα. Η δημόσια σελίδα το παίρνει από εδώ (`HAIRLINE` στο
+   components/tokens.ts)· η εφαρμογή και η πύλη του λογιστή το φορούν ως
+   --border-subtle. */
+:root, [data-mode] { --hairline: color-mix(in srgb, var(--text-primary) 9%, transparent); }
+.app-shell, .po-floor { --border-subtle: var(--hairline); }
 
 /* ═══ ΕΝΑ ΣΥΣΤΗΜΑ: ΜΙΑ ΓΩΝΙΑ, ΜΙΑ ΣΚΙΑ, ΜΙΑ ΚΙΝΗΣΗ («Πιο απλό, 3», 30/11/2026)
    Κάρτα, μενού, φύλλο και παράθυρο έχουν την ίδια γωνία (`--radius`, ίδια με
@@ -2301,7 +2316,7 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
   --ds-track-title: -0.02em;
   --ds-track-num: -0.03em;
   --ds-rule: var(--ds-rule-w) solid var(--text-primary);
-  --ds-hair: var(--ds-rule-w) solid var(--border-subtle);
+  --ds-hair: var(--ds-rule-w) solid var(--hairline);
 }
 @media (max-width: 768px) {
   :root {
@@ -3727,7 +3742,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: color-mix(in srgb, var(--text-primary) 26%, transparent);
   transition: width .35s cubic-bezier(0.2,0,0,1), background .15s;
 }
-.cl-ch:focus-within .cl-ch-fill { background: var(--accent); }
+.cl-ch:focus-within .cl-ch-fill { background: var(--text-primary); }
 
 /* ═══ ΤΑ ΣΤΟΙΧΕΙΑ ΤΟΥ ΑΚΙΝΗΤΟΥ: ΚΑΝΕΝΑ ΟΡΦΑΝΟ ΣΤΙΣ ΔΥΟ ΣΤΗΛΕΣ ═══════════════
    Ζευγάρια ετικέτας και τιμής, όσα έχει συμπληρώσει ο ιδιοκτήτης. Το πλήθος
@@ -3745,7 +3760,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .prop-facts > [data-wide], .prop-facts > [data-orphan] { grid-column: 1 / -1; }
 }
 @media (hover: hover) {
-  .cl-ch:hover .cl-ch-fill { background: var(--accent); }
+  .cl-ch:hover .cl-ch-fill { background: var(--text-primary); }
 }
 @media (max-width: 460px) {
   .cl-ch-head { grid-template-columns: minmax(0, 1fr) auto; }

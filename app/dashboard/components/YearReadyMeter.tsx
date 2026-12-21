@@ -23,6 +23,8 @@ import { MYDATA_ON } from '@/lib/mydata/flag'
 import { athensToday } from '@/lib/core/time'
 import { track, PRODUCT_EVENTS, yearReadyProps } from '@/lib/analytics/events'
 import { card } from './accounting/Bits'
+// Το δαχτυλίδι ζει στο κοινό σύστημα γραφημάτων (charts/Meter.tsx).
+import { Ring } from './charts/Meter'
 
 /**
  * Ο αριθμός μένει με το ουσιαστικό του («9 βήματα»). Στα 390 η επικεφαλίδα
@@ -33,20 +35,6 @@ import { useAppEn } from '@/lib/i18n/appEn'
 
 /** Ενα ακίνητο της χρήσης, όπως το δίνουν και οι δύο οθόνες. */
 export interface ReadyCardProperty { id?: string; name: string; status: string; yearStatuses?: readonly string[]; atak?: string | null }
-
-export function Ring({ ratio, ready, size = 40 }: { ratio: number; ready: boolean; size?: number }) {
-  const RING = size, STROKE = size >= 32 ? 4 : 2.5
-  const R = (RING - STROKE) / 2, C = 2 * Math.PI * R
-  return (
-    <svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`} aria-hidden="true" style={{ flexShrink: 0 }}>
-      <circle cx={RING / 2} cy={RING / 2} r={R} fill="none" stroke="var(--border-subtle)" strokeWidth={STROKE} />
-      <circle cx={RING / 2} cy={RING / 2} r={R} fill="none" stroke={ready ? 'var(--positive)' : 'var(--accent)'} strokeWidth={STROKE}
-        strokeLinecap="round" strokeDasharray={`${C * ratio} ${C}`} transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
-        style={{ transition: 'stroke-dasharray 0.4s ease' }} />
-      {ready && <path d="M14 20.5l4 4 8-8.5" transform={size === 40 ? undefined : `scale(${size / 40})`} fill="none" stroke="var(--positive)" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />}
-    </svg>
-  )
-}
 
 /**
  * Ο ΜΕΤΡΗΤΗΣ ΚΑΙ ΟΣΑ ΦΕΡΝΕΙ ΜΟΝΟΣ ΤΟΥ: δαπάνες της χρήσης και myDATA. Τον
