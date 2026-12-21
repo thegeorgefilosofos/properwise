@@ -901,7 +901,8 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
           {RW ? RW.neverCash : RF ? <span lang="el">{NEVER_CASH}</span> : NEVER_CASH}
           {' '}<a href={RF ? '/en/terms#systaseis' : '/terms#systaseis'} target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>{RF ? RF.programTerms : 'Όροι προγράμματος'}</a>
         </p>
-        {(list.length > 0 || rewards.length > 0) && <ExportButton onClick={exportMyData} label={RF ? RF.exportMyData : 'Εξαγωγή των δεδομένων'} />}
+        {/* `act-row`: όταν τυλίγεται κάτω από τη γραμμή, πιάνει όλο το πλάτος. */}
+        {(list.length > 0 || rewards.length > 0) && <span className="act-row"><ExportButton onClick={exportMyData} label={RF ? RF.exportMyData : 'Εξαγωγή των δεδομένων'} /></span>}
       </div>
     </div>
   );

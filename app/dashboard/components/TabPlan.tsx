@@ -916,7 +916,8 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           </div>
         }>
         {pushedFor === propertyId && toPush.length > 0 && (
-          <div style={{ marginBottom: T.sp.md }}>
+          // `act-row`: στο τηλέφωνο σε όλο το πλάτος της κάρτας (νοικοκύρεμα, 21/12/2026).
+          <div className="act-row" style={{ marginBottom: T.sp.md }}>
             <Btn onClick={() => pushAll(toPush)} disabled={pushing}>{(PL ? PL.addThemTo(SH ? SH.nav.checklist : navLabel('checklist'), toPush.length) : `Βάλ’ τα στις ${navLabel('checklist')} (${toPush.length})`)}</Btn>
           </div>
         )}

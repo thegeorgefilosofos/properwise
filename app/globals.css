@@ -4946,8 +4946,12 @@ body { hyphens: none; }
 @media (max-width: 560px) {
   .act-row { width: 100%; display: flex !important; flex-wrap: wrap; }
   .act-row > * { flex: 1 1 0; min-width: -webkit-fit-content; min-width: fit-content; }
+  /* ΚΑΙ ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΣΤΟ ΚΕΝΤΡΟ ΤΟΥ ΚΕΛΙΟΥ (νοικοκύρεμα, 21/12/2026). Το
+     `Btn` και το `ActionMenu` κεντράρουν μόνα τους· τα χειροποίητα κουμπιά
+     μενού (η «Εξαγωγή» των Εκκρεμοτήτων) άφηναν εικονίδιο και λέξη αριστερά
+     μέσα σε κελί μισής σειράς, δίπλα σε κουμπί με το λεκτικό στο κέντρο. */
   .act-row > button, .act-row > a,
-  .act-row > * > button, .act-row > * > a { width: 100%; }
+  .act-row > * > button, .act-row > * > a { width: 100%; justify-content: center; }
   /* ΤΟ ΛΕΚΤΙΚΟ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (αισθητική 95, 21/12/2026). Το `fit-content` ενός
      κουμπιού που επιτρέπει αναδίπλωση είναι η στενότερη μορφή του: με τρία
      κουμπιά στο υποσέλιδο της εισαγωγής myAADE το «Δες τις δόσεις» έσπαγε σε
@@ -4956,15 +4960,17 @@ body { hyphens: none; }
      Το δάπεδο αφής (`min-width: 44px`, πιο πάνω) νικούσε το `fit-content` με
      μεγαλύτερη ειδικότητα· εδώ το ξαναπαίρνει. */
   .act-row > .po-btn:not(.po-box):not(.po-tap-inline):is(button, a) { white-space: nowrap; min-width: -webkit-fit-content; min-width: fit-content; }
-  /* ΜΙΑ ΜΟΝΗ ΕΝΕΡΓΕΙΑ ΔΕΝ ΤΕΝΤΩΝΕΤΑΙ. Το πλέγμα λύνει το πρόβλημα των πολλών
-     κουμπιών με άνισα λεκτικά· ένα κουμπί δεν έχει τέτοιο πρόβλημα και σε
-     πλήρες πλάτος διαβάζεται ως κύρια ενέργεια της οθόνης, που συχνά δεν
-     είναι (π.χ. ένα «Περισσότερα»). Μένει στο φυσικό του πλάτος, αριστερά. */
-  .act-row > :only-child { flex: 0 1 auto; }
-  .act-row > :only-child,
-  .act-row > :only-child > button, .act-row > :only-child > a { width: auto; }
-  /* Εκτός όταν η μόνη ενέργεια ΕΙΝΑΙ η κύρια του φύλλου και το λέει ρητά
-     (`act-fill`), όπως το «Νέο γεγονός» στο φύλλο της ημέρας. */
+  /* ΜΙΑ ΜΟΝΗ ΕΝΕΡΓΕΙΑ ΣΤΗ ΣΕΙΡΑ ΤΗΣ ΠΙΑΝΕΙ ΟΛΟ ΤΟ ΠΛΑΤΟΣ (απόφαση ιδιοκτήτη,
+     νοικοκύρεμα 21/12/2026· αντικαθιστά το «μένει στο φυσικό του πλάτος,
+     αριστερά»). Στο τηλέφωνο το κουμπί με το πλάτος του λεκτικού του κρεμόταν
+     αριστερά κάτω από τίτλους, κάρτες και σειρές που φτάνουν πέρα πέρα·
+     έμοιαζε ξεχασμένο («Εξαγωγή Excel», «Καταχώρηση όλων», «Αποθήκευση»).
+     Ο φόβος του παλιού κανόνα ήταν το «Περισσότερα»: το «⋯» (`po-more`), η
+     λέξη-σύνδεσμος (`po-link`), το ήσυχο κουμπί (`ghost`) και τα μικρά της
+     κεφαλίδας (`cal-sync`, `roi-pdf`) κρατούν το φυσικό τους πλάτος. */
+  .act-row > :only-child { flex: 1 1 100%; width: 100%; }
+  .act-row > :only-child > button, .act-row > :only-child > a { width: 100%; }
+  .act-row > :only-child:is(.po-more, .po-link, .cal-sync, .roi-pdf, [data-variant="ghost"]) { flex: 0 1 auto; width: auto; }
   .act-row > .act-fill:only-child { flex: 1 1 100%; width: 100%; }
 }
 
@@ -8999,7 +9005,7 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
   .act-row > :only-child:has(> * + *) > * { flex: 1 1 0; min-width: -webkit-fit-content; min-width: fit-content; }
   .act-row > :only-child:has(> * + *) > button,
   .act-row > :only-child:has(> * + *) > a,
-  .act-row > :only-child:has(> * + *) > * > button { width: 100%; }
+  .act-row > :only-child:has(> * + *) > * > button { width: 100%; justify-content: center; }
 }
 
 /* ═══ .roi-hero · Η ΚΟΡΥΦΗ ΤΗΣ ΑΠΟΔΟΣΗΣ ═══════════════════════════════════════

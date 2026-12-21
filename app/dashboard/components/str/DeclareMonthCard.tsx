@@ -113,7 +113,9 @@ export default function DeclareMonthCard({ prop, properties, userId, shownAbove 
       {/* ΕΝΑ ΚΟΥΜΠΙ ΚΑΙ ΜΙΑ ΓΡΑΜΜΗ ΚΕΙΜΕΝΟΥ (αξιολόγηση PR 746): η εισαγωγή είναι η
           ενέργεια· η σήμανση και η πύλη ακολουθούν από κάτω, στην ίδια αριστερή άκρη. */}
       <div style={{ display: 'grid', gap: T.sp.sm, justifyItems: 'start' }}>
-        <Btn onClick={() => pickRef.current?.click()}><Upload size={14} aria-hidden="true" />Εισαγωγή CSV Airbnb</Btn>
+        {/* `act-row`: στο τηλέφωνο η ενέργεια πιάνει όλο το πλάτος της κάρτας
+            (νοικοκύρεμα, 21/12/2026)· οι δύο λέξεις από κάτω μένουν ήσυχες. */}
+        <div className="act-row"><Btn onClick={() => pickRef.current?.click()}><Upload size={14} aria-hidden="true" />Εισαγωγή CSV Airbnb</Btn></div>
         {(ids.length > 0 || m.levy) && (
           <div className="str-declare-links" style={{ display: 'flex', gap: T.sp.md, flexWrap: 'wrap' }}>
             {ids.length > 0 && <Btn variant="ghost" onClick={declared} disabled={busy}><Check size={14} aria-hidden="true" />Σήμανση ως υποβληθείσες</Btn>}

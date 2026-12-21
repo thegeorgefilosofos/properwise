@@ -233,7 +233,7 @@ export function PortalTitle({ over, title, info, meta, right }: {
       <style>{`.pb-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:${T.sp.xl}px;align-items:start;margin-top:${T.sp.xs + 2}px}
 .pb-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:${T.sp.sm}px;max-width:min(560px,60vw)}
 @media (max-width:960px){.pb-head{grid-template-columns:minmax(0,1fr)}.pb-acts{justify-content:flex-start;max-width:none}}
-@media (max-width:560px){.pb-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.pb-acts>*{white-space:nowrap}.pb-acts>:last-child:nth-child(odd){grid-column:1/-1}.pb-acts:has(>.po-more){display:flex}.pb-acts:has(>.po-more)>*{flex:1 1 0}.pb-acts>.po-more{flex:0 0 auto}}`}</style>
+@media (max-width:560px){.pb-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.pb-acts>*{white-space:nowrap}.pb-acts>:last-child:nth-child(odd){grid-column:1/-1}.pb-acts>*>:is(button,a){width:100%;justify-content:center}.pb-acts:has(>.po-more){display:flex}.pb-acts:has(>.po-more)>*{flex:1 1 0}.pb-acts>.po-more{flex:0 0 auto}}`}</style>
       {over && (
         <p style={{ ...TT.label, color: 'var(--text-tertiary)', margin: 0 }}>
           {over}
