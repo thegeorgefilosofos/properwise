@@ -92,6 +92,7 @@ import TabRentROI from '@/app/dashboard/components/TabRentROI';
 // μετρηθεί ΔΕΝ σήμαινε ότι ήταν εντάξει· σήμαινε ότι δεν το ξέραμε.
 import TabAccounting from '@/app/dashboard/components/TabAccounting';
 import { FIRM_VIEWS, FIRM_PORTAL_SCENES, firmRpc, firmRespond } from './firms';
+import { METRICS_VIEWS, metricsRpc } from './metriseis';
 import { MYDATA_VIEWS, mydataRpc, mydataRespond } from './mydata';
 import TabSettings from '@/app/dashboard/components/TabSettings';
 import TabCalendar from '@/app/dashboard/components/TabCalendar';
@@ -255,7 +256,7 @@ const referralRpc = (fn: string): { data: unknown; error: null } | undefined => 
   if (fn === 'get_referral_standing') return { data: 0, error: null };
   return { data: null, error: null };
 };
-(window as unknown as { __rpc: (fn: string, args?: unknown) => unknown }).__rpc = (fn: string, args?: unknown) => referralRpc(fn) ?? mydataRpc(which, fn) ?? firmRpc(which, fn, args);
+(window as unknown as { __rpc: (fn: string, args?: unknown) => unknown }).__rpc = (fn: string, args?: unknown) => metricsRpc(which, fn) ?? referralRpc(fn) ?? mydataRpc(which, fn) ?? firmRpc(which, fn, args);
 // Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ ΣΤΙΣ ΣΚΗΝΕΣ ΤΗΣ ΠΡΟΣΚΛΗΣΗΣ. Ο πάγκος δεν έχει διακομιστή·
 // το /api/billing/words απαντά εδώ με το ταμείο ανοιχτό, όπως στην παραγωγή. Το
 // lib/legal/billingWords.ts δεν χτίζεται για τον περιηγητή (node:crypto), οπότε
@@ -565,6 +566,8 @@ function ScanReviewScene() {
 const VIEWS: Record<string, () => React.ReactElement> = {
   // Τα λογιστικά γραφεία (scripts/perf-bench/firms.tsx).
   ...FIRM_VIEWS,
+  // Οι μετρήσεις του διαχειριστή (scripts/perf-bench/metriseis.tsx).
+  ...METRICS_VIEWS,
   ...MYDATA_VIEWS,
   // Η εισαγωγή από το myAADE, σε όλες τις καταστάσεις της. Το ίδιο το
   // παράθυρο για την επιλογή αρχείου και την προεπισκόπηση· για το «Έτοιμο» και

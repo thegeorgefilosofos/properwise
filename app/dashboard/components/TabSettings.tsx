@@ -46,7 +46,7 @@ import { athensToday } from '@/lib/core/time';
 import { notifyError } from '@/components/Toast';
 import { SAY, failed } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
-import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare, ChevronDown, Link2 } from 'lucide-react';
+import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare, ChevronDown, Link2, ChartColumn } from 'lucide-react';
 import { AccessibilitySettings } from './AccessibilitySettings';
 import { useBillingWords, fillWords } from './useBillingWords';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -60,6 +60,8 @@ import type { SettingsEn } from '@/lib/i18n/en/app/settings';
 // Φαίνεται μόνο σε όποιον έχει δώσει πρόσβαση σε γραφείο· φορτώνεται στον περιηγητή.
 const AccountantChoice = dynamic(() => import('./FirmAccess').then(m => m.AccountantChoice), { ssr: false });
 // Η άδεια myDATA προς τον λογιστή (σημαία ως την απόφαση πακέτου): μόνο με τη σημαία ανοιχτή.
+// Μόνο για διαχειριστή: η ενότητα «Μετρήσεις» (metrics/AdminMetricsGate.tsx).
+const AdminMetricsGate = dynamic(() => import('./metrics/AdminMetricsGate'), { ssr: false });
 const MydataConsent = MYDATA_ON ? dynamic(() => import('./MydataConsent'), { ssr: false }) : null;
 
 type ProfileType = 'individual' | 'professional';
@@ -1159,6 +1161,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           </Disclosure>
         </div>
       </SettingsSection>
+
+      <AdminMetricsGate render={(label, body) => <SettingsSection label={label} icon={<ChartColumn size={16} />}>{body}</SettingsSection>} />
 
       </Section>
 
