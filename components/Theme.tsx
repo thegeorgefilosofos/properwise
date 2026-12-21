@@ -381,11 +381,11 @@ export function PageTitle({ over, title, sub, lede, right, titleHint }: { over?:
     // σειρά, με ύψος αφής 44 και κενό 16 πάνω του: μια λέξη να αιωρείται
     // ανάμεσα σε δύο κενά. Οι κλάσεις αφήνουν το `.page-head` του globals.css
     // να το βάλει δεξιά του τίτλου, με τον υπότιτλο σε όλο το πλάτος από κάτω.
-    // ΤΟ ΧΑΡΤΙ ΣΧΕΔΙΟΥ ΠΙΣΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ (`.po-grid-head`, app/globals.css «ΤΟ
-    // ΠΛΕΓΜΑ»): η ίδια υφή με τον ιστότοπο, ως αχνή λωρίδα που σβήνει πριν από
-    // τον υπότιτλο και τις ενέργειες. Ψευδοστοιχείο, όχι στοιχείο: καμία
-    // προσθήκη στο DOM των καρτελών με πίνακες.
-    <div className="page-head po-grid po-grid-head" style={{ display: 'flex', alignItems: lede ? 'flex-start' : 'center', justifyContent: 'space-between', gap: 16, marginBottom: T.sp.xxl, flexWrap: 'wrap' as const }}>
+    // ΤΟ ΧΑΡΤΙ ΣΧΕΔΙΟΥ ΠΙΣΩ ΑΠΟ ΤΗΝ ΚΕΦΑΛΙΔΑ (`.po-grid-band`, app/globals.css «ΤΟ
+    // ΠΛΕΓΜΑ»): η ίδια υφή με τον ιστότοπο, ως λωρίδα σε όλο το πλάτος που
+    // σβήνει προς τα πλάγια και κάτω, πριν από τους αριθμούς της σελίδας.
+    // Ψευδοστοιχείο, όχι στοιχείο: καμία προσθήκη στο DOM των καρτελών με πίνακες.
+    <div className="page-head po-grid po-grid-band" style={{ display: 'flex', alignItems: lede ? 'flex-start' : 'center', justifyContent: 'space-between', gap: 16, marginBottom: T.sp.xxl, flexWrap: 'wrap' as const }}>
       <div className="page-head-main" style={{ minWidth: 0 }}>
         {over && <div className="page-over" style={{ ...TT.label, color: 'var(--text-tertiary)', marginBottom: 8 }}>{over}</div>}
         {/* Η ΚΛΑΣΗ ΥΠΑΡΧΕΙ ΓΙΑ ΝΑ ΜΙΚΡΑΙΝΕΙ Ο ΤΙΤΛΟΣ ΣΤΟ ΤΗΛΕΦΩΝΟ. Τα 28 είναι
@@ -1211,12 +1211,13 @@ export function ExportButton({ onClick, label = 'Εξαγωγή Excel', title = 
 export function EmptyState({ title, hint, action, icon, page, points }: { title: string; hint?: string; action?: ReactNode; icon?: ReactNode; page?: boolean; points?: readonly string[] }) {
   // ΤΟ ΠΛΕΓΜΑ ΠΙΣΩ ΑΠΟ ΕΙΚΟΝΙΔΙΟ ΚΑΙ ΤΙΤΛΟ, ΜΟΝΟ ΣΤΗΝ ΚΕΝΗ ΣΕΛΙΔΑ (21/12/2026).
   // Μια σελίδα χωρίς περιεχόμενο είναι η οθόνη που «αναπνέει»: εκεί το χαρτί
-  // σχεδίου του ιστοτόπου λέει «εδώ θα μπει κάτι». Μια λωρίδα 112 εικ. στην
-  // κορυφή της κάρτας, που σβήνει πριν από τα σημεία και τις ενέργειες. Η κενή
+  // σχεδίου του ιστοτόπου λέει «εδώ θα μπει κάτι». Η λωρίδα 128 εικ. στην
+  // κορυφή της κάρτας, μηδέν στις πλαϊνές ακμές (καμία γωνία δεν κόβεται) και
+  // σβηστή πριν από τα σημεία και τις ενέργειες. Η κενή
   // γραμμή ΜΕΣΑ σε κάρτα (παρακάτω) δεν το παίρνει: κάθεται δίπλα σε πίνακες
   // και λίστες, όπου θα ήταν θόρυβος.
   if (page) return (
-    <div className="po-grid" style={{ ['--grid-inset' as string]: '0 0 auto', ['--grid-h' as string]: '112px', padding: `${T.sp.xxl}px`, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, boxShadow: 'var(--highlight-inset), var(--elev-1)', fontFamily: T.font.sans }}>
+    <div className="po-grid po-grid-band" style={{ ['--grid-h' as string]: '128px', padding: `${T.sp.xxl}px`, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, boxShadow: 'var(--highlight-inset), var(--elev-1)', fontFamily: T.font.sans }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: T.sp.lg }}>
         {icon && <span aria-hidden style={{ width: T.h.lg, height: T.h.lg, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: T.radius.inner, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>{icon}</span>}
         <div style={{ minWidth: 0, flex: 1 }}>

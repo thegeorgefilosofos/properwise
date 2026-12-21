@@ -245,7 +245,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     // Τα πρώτα βήματα πάνω στο χαρτί σχεδίου της σύνδεσης (`.po-grid`, app/globals.css
     // «ΤΟ ΠΛΕΓΜΑ»): ο ιδιοκτήτης περνά από τη φόρμα στην πρώτη οθόνη χωρίς να
     // αλλάξει υφή. Μόνο στην κορυφή· οι κάρτες με τα ποσά είναι αδιαφανείς.
-    <div className="e9o po-grid" data-full={full ? 'true' : 'false'} data-step={step}>
+    <div className="e9o po-grid po-grid-band" data-full={full ? 'true' : 'false'} data-step={step}>
       <div className="e9o-canvas">
         {full && (
           <div className="e9o-top">
@@ -503,7 +503,7 @@ const SHADOW = '0 1px 2px color-mix(in srgb,var(--shadow-ink) 6%,transparent)';
 const E9O_CSS = `
 .e9o{--btn-h:52px;--btn-radius:14px;--btn-fs:15px;--btn-pad:0 24px;width:100%;box-sizing:border-box;text-align:left;color:var(--text-primary);font-family:${T.font.sans};-webkit-font-smoothing:antialiased}
 .e9o *{box-sizing:border-box}
-.e9o.po-grid{--grid-inset:0 0 auto;--grid-h:420px;--grid-fade:80% 100% at 50% 0%;--grid-solid:15%}
+.e9o.po-grid-band{--grid-h:420px}
 .e9o[data-full="true"]{position:fixed;inset:0;z-index:950;display:flex;overflow-y:auto;overscroll-behavior:contain;background:var(--bg-base)}
 .e9o-canvas{position:relative;display:flex;flex-direction:column;width:100%;max-width:420px;margin:0 auto}
 .e9o[data-full="true"] .e9o-canvas{min-height:100%;padding:0 16px}
@@ -534,10 +534,10 @@ const E9O_CSS = `
 .e9o-h2{margin:0 0 12px;font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--text-primary)}
 
 /* 1. Ζώνη απόθεσης. */
-.e9o-drop{display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 20px 20px;text-align:center;border-radius:16px;border:1.5px dashed color-mix(in srgb,var(--accent) 45%,var(--border-default));background:color-mix(in srgb,var(--accent) 3%,var(--bg-surface));transition:border-color 160ms ${OUT},background-color 160ms ${OUT}}
+.e9o-drop{display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 20px 20px;text-align:center;border-radius:16px;border:1.5px dashed var(--border-strong);background:var(--bg-surface);transition:border-color 160ms ${OUT},background-color 160ms ${OUT}}
 .e9o-drop[data-drag="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg-surface))}
 .e9o-drop[data-tone="warn"]{border-color:var(--warning-border,var(--border-strong))}
-.e9o-drop-i{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;color:var(--accent);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 20%,transparent)}
+.e9o-drop-i{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;color:var(--text-secondary);background:var(--bg-elevated);border:1px solid var(--border-subtle)}
 .e9o-drop-t{display:flex;flex-direction:column;gap:6px}
 .e9o-drop-t strong{font-size:19px;font-weight:600;letter-spacing:-.015em;color:var(--text-primary)}
 .e9o-drop-t span{font-size:15px;line-height:1.45;color:var(--text-secondary);text-wrap:pretty}
@@ -548,7 +548,8 @@ const E9O_CSS = `
 .e9o-or::before,.e9o-or::after{content:"";flex:1;height:1px;background:var(--border-subtle)}
 .e9o-steps,.e9o-extra{width:100%}
 .e9o-where{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:-8px}
-.e9o-where>.po-btn{color:var(--accent) !important;font-weight:600 !important;gap:8px}
+.e9o-where>.po-btn{color:var(--text-primary) !important;font-weight:500 !important;gap:8px;text-decoration:underline;text-decoration-color:var(--border-strong);text-decoration-thickness:1px;text-underline-offset:4px}
+.e9o-where>.po-btn svg{color:var(--text-tertiary)}
 .e9o-addr-f{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW}}
 
 /* Γραμμές με βέλος: εναλλακτική του βήματος 1 και πρώτα βήματα του 3. */
@@ -557,7 +558,7 @@ const E9O_CSS = `
 @media (hover:hover){.e9o-row:hover{background:color-mix(in srgb,var(--text-primary) 3%,transparent)}}
 .e9o-row-card{border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW}}
 .e9o-row-ico{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border-radius:10px;color:var(--text-secondary);background:var(--bg-elevated)}
-.e9o-row-n{display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border-radius:8px;font-size:14px;font-weight:600;color:var(--accent);background:var(--accent-soft);font-variant-numeric:tabular-nums}
+.e9o-row-n{display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border-radius:8px;font-size:14px;font-weight:600;color:var(--text-secondary);background:var(--bg-elevated);border:1px solid var(--border-subtle);font-variant-numeric:tabular-nums}
 .e9o-row-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .e9o-row-h{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--text-primary)}
 .e9o-row-s{font-size:14px;line-height:1.4;color:var(--text-secondary);text-wrap:pretty}
@@ -569,7 +570,7 @@ const E9O_CSS = `
 .e9o-card{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW};animation:e9o-rise 280ms ${EXPO} both}
 .e9o-card+.e9o-card{animation-delay:40ms}
 .e9o-card-h{display:flex;align-items:flex-start;gap:14px}
-.e9o-ico{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:12px;color:var(--accent);background:var(--accent-soft)}
+.e9o-ico{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:12px;color:var(--text-secondary);background:var(--bg-elevated);border:1px solid var(--border-subtle)}
 .e9o-card-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .e9o-card-n{font-size:17px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 .e9o-addr{font-size:12px;font-weight:500;letter-spacing:.05em;color:var(--text-secondary);overflow-wrap:anywhere}
@@ -610,7 +611,7 @@ const E9O_CSS = `
 .e9o-scan{position:absolute;left:0;right:0;top:0;bottom:60%;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent) 18%,transparent) 85%,var(--accent) 100%);animation:e9o-scan 2s cubic-bezier(.45,0,.55,1) infinite alternate}
 @keyframes e9o-scan{from{transform:translateY(-100%)}to{transform:translateY(150%)}}
 .e9o-file{position:relative;display:flex;align-items:center;gap:16px;width:100%;max-width:320px;padding:16px;border-radius:14px;overflow:hidden;text-align:left;background:var(--bg-surface);border:1px solid var(--border-subtle);box-shadow:${SHADOW}}
-.e9o-file-i{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:10px;color:var(--accent);background:var(--accent-soft)}
+.e9o-file-i{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:10px;color:var(--text-secondary);background:var(--bg-elevated);border:1px solid var(--border-subtle)}
 .e9o-file-t{display:flex;flex-direction:column;gap:4px;min-width:0}
 .e9o-file-n{font-size:15px;font-weight:600;line-height:1.3;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .e9o-file-s{font-size:13px;line-height:1.3;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
