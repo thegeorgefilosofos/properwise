@@ -904,6 +904,11 @@ export function KPIGrid({ items, columns, nested }: { items: KPIItem[]; columns?
 //  · ΤΟ ΠΟΣΟΣΤΟ ΔΕΝ ΕΦΤΑΝΕ ΠΟΤΕ ΣΕ ΑΝΑΓΝΩΣΤΗ ΟΘΟΝΗΣ. Μια χρωματιστή λωρίδα
 //    χωρίς κείμενο είναι, για όποιον δεν τη βλέπει, τίποτα.
 //
+// ΜΕΛΑΝΙ, ΟΧΙ ΜΠΛΕ (21/12/2026). Το γέμισμα ήταν στο --accent, το χρώμα της
+// κύριας ενέργειας: δίπλα σε κουμπί, μια μπάρα προόδου έμοιαζε κι αυτή κουμπί.
+// Τώρα μελάνι πάνω στη γραμμή-χάρακα, όπως κάθε μετρητής του συστήματος
+// γραφημάτων (app/dashboard/components/charts).
+//
 // Εδώ γράφεται μία φορά, με συγκράτηση στο μηδέν και στο εκατό και με ρόλο
 // `meter` όταν υπάρχει ένα γέμισμα. Πολλά κομμάτια δίπλα δίπλα (σύνθεση δόσης,
 // άτοκο σκέλος, έσοδα και έξοδα) είναι το ΙΔΙΟ συστατικό με πολλά μέρη, όχι
@@ -929,7 +934,7 @@ export interface BarPart {
  *   δίπλα της υπάρχει ήδη γραμμένος ο αριθμός σε κάθε οθόνη που τη δείχνει.
  */
 export function Bar({
-  pct, parts, height = 6, tone = 'var(--accent)', track = 'var(--border-subtle)',
+  pct, parts, height = 6, tone = 'var(--text-primary)', track = 'var(--hairline)',
   label, title, animate = true, grow = false, style,
 }: {
   pct?: number; parts?: readonly BarPart[]; height?: number;

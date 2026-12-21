@@ -157,18 +157,18 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
+    "@anthropic-ai/sdk": "^1.20.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.1",
     "jsqr": "1.4.0",
-    "playwright-core": "^1.65.1",
+    "playwright-core": "^1.66.0",
     "three": "0.187.0",
-    "three-gpu-pathtracer": "0.0.28",
-    "three-mesh-bvh": "0.9.18",
+    "three-gpu-pathtracer": "0.0.31",
+    "three-mesh-bvh": "0.10.1",
     "tsx": "4.23.15",
     "typescript": "^5"
   }

@@ -185,6 +185,14 @@ export const feCompact = (n: number): string => {
 };
 
 /**
+ * ΣΚΑΛΙ ΑΞΟΝΑ ΓΡΑΦΗΜΑΤΟΣ σε χιλιάδες ή εκατομμύρια, με τα δεκαδικά που ζητά ο
+ * άξονας (charts/scale.ts: όλα τα σκαλιά ενός άξονα με την ίδια γραφή).
+ * `feTick(5000, 1e3, 0)` → «5 χιλ.€», `feTick(2500, 1e3, 1)` → «2,5 χιλ.€».
+ */
+export const feTick = (n: number, unit: 1e3 | 1e6, dec: 0 | 1): string =>
+  `${nf(LOCALE, { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(finite(n) / unit)}\u00A0${unit === 1e6 ? 'εκατ.' : 'χιλ.'}€`;
+
+/**
  * ΑΚΕΡΑΙΟ ΠΟΣΟ ΓΙΑ ΚΕΛΙ ΠΛΕΓΜΑΤΟΣ — τιμή νύχτας στο ημερολόγιο τιμολόγησης.
  *
  * ΓΙΑΤΙ ΟΧΙ ΤΟ `fe`. Ο κανόνας των δύο δεκαδικών υπάρχει για να στοιχίζονται οι

@@ -168,7 +168,7 @@ export function ReadProgress({ page, pages, label }: { page: number; pages: numb
       <span style={{ ...TT.bodySm, color: 'var(--text-primary)' }}>{label}</span>
       <div role="progressbar" aria-label={M ? M.readingPdf : 'Ανάγνωση του PDF'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
         style={{ width: 'min(280px, 100%)', height: 6, borderRadius: T.radius.pill, background: 'var(--border-subtle)', overflow: 'hidden' }}>
-        <div style={{ width: `${pages ? pct : 20}%`, height: '100%', background: 'var(--accent)', transition: 'width .2s' }} />
+        <div style={{ width: `${pages ? pct : 20}%`, height: '100%', background: 'var(--text-primary)', transition: 'width .2s' }} />
       </div>
     </div>
   );

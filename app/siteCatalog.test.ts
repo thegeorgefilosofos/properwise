@@ -27,6 +27,7 @@ import { IDENTITY } from '@/lib/legal/identity';
 import { llmsText } from '@/lib/seo/llms';
 import { humansText } from '@/lib/seo/humans';
 import { guidesFeed, rfc822 } from '@/lib/seo/feed';
+import { llmsFullText } from '@/lib/seo/llmsFull';
 import { LISTED_GUIDES, GUIDES } from './odigos/guides';
 import { siteCatalog, catalogEntries, catalogCounts, XARTIS_PATH, XARTIS_UPDATED } from './siteCatalog';
 import { SiteMapView } from './xartis/SiteMapView';
@@ -112,14 +113,18 @@ ok('security.txt: Canonical', /^Canonical: https:\/\/\S+\/\.well-known\/security
 
 // ── 6. ΤΑ ΣΤΑΤΙΚΑ ΑΡΧΕΙΑ ΔΕΝ ΜΕΝΟΥΝ ΠΙΣΩ ΑΠΟ ΤΟΝ ΚΩΔΙΚΑ ─────────────────────────
 // Στατικά στο public/ για να μην ανεβαίνει δική τους συνάρτηση (docs/perf/server.json).
-for (const [file, made] of [['public/humans.txt', humans], ['public/odigos/feed.xml', feed]] as const) {
+const llmsFull = llmsFullText();
+for (const [file, made] of [['public/humans.txt', humans], ['public/odigos/feed.xml', feed], ['public/llms-full.txt', llmsFull]] as const) {
   const onDisk = (() => { try { return readFileSync(file, 'utf8'); } catch { return ''; } })();
   ok(`${file}: ίδιο με τον κώδικα (αν όχι: npx tsx scripts/machine-files.ts)`, onDisk === made);
 }
 
 // Κανένα από τα νέα αρχεία δεν κλείνεται από το robots.
 const disallow = ([] as string[]).concat((robots().rules as { disallow?: string | string[] }).disallow ?? []);
-for (const p of [XARTIS_PATH, '/humans.txt', '/odigos/feed.xml']) ok(`${p}: δεν το κλείνει το robots.txt`, !disallow.some(d => p.startsWith(d)));
+// Το /llms-full.txt λέει κάθε οδηγό του καταλόγου και κανέναν εκτός καταλόγου.
+for (const g of GUIDES) ok(`/llms-full.txt: ${g.href} ${g.unlisted ? 'εκτός' : 'μέσα'}`, llmsFull.includes(`- ${SITE}${g.href}\n`) === !g.unlisted);
+ok('/llms-full.txt: χωρίς κόμμα πριν από «και»', !/,\s*(και|κι)(?!\p{L})/u.test(llmsFull));
+for (const p of [XARTIS_PATH, '/humans.txt', '/odigos/feed.xml', '/llms-full.txt']) ok(`${p}: δεν το κλείνει το robots.txt`, !disallow.some(d => p.startsWith(d)));
 
 console.log(fail ? `✗ siteCatalog: ${fail} απέτυχαν από ${pass + fail}` : `✓ siteCatalog: ${pass} έλεγχοι πέρασαν`);
 if (fail) process.exit(1);

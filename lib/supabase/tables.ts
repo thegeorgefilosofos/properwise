@@ -71,6 +71,15 @@ export interface AccountantInvitesRow {
   answered_at: string | null;
 }
 
+export interface AccountantLinkOpensRow {
+  id: number | null;
+  link_id: string;
+  owner_id: string;
+  opened_at: string;
+  tax_year: number | null;
+  client_hint: string;
+}
+
 export interface AccountantLinksRow {
   id: string;
   token: string;
@@ -80,6 +89,7 @@ export interface AccountantLinksRow {
   expires_at: string | null;
   rotated_at: string | null;
   rotated_reason: string | null;
+  token_since: string | null;
 }
 
 export interface AccountantPacksRow {
@@ -1235,6 +1245,8 @@ export interface MydataConsentsRow {
   health_consent: boolean | null;
   last_manual_at: string | null;
   self: boolean | null;
+  last_auto_at: string | null;
+  last_sync_kind: string | null;
 }
 
 export interface MydataDocsRow {
@@ -1524,6 +1536,7 @@ export interface ReferralRewardsRow {
   reason: string | null;
   status: string | null;
   created_at: string | null;
+  granted_at: string | null;
 }
 
 export interface ReferralsRow {
@@ -1533,6 +1546,7 @@ export interface ReferralsRow {
   created_at: string | null;
   referrer_user_id: string | null;
   activated_at: string | null;
+  paid_seen_at: string | null;
 }
 
 export interface ReleaseWavesRow {
@@ -1939,6 +1953,7 @@ export interface Tables {
   accountant_export_prefs: AccountantExportPrefsRow;
   accountant_invite_optouts: AccountantInviteOptoutsRow;
   accountant_invites: AccountantInvitesRow;
+  accountant_link_opens: AccountantLinkOpensRow;
   accountant_links: AccountantLinksRow;
   accountant_packs: AccountantPacksRow;
   accountant_requests: AccountantRequestsRow;
