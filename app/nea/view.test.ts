@@ -33,6 +33,7 @@ import { NEA_PATH, NEA_INTERNAL, NEA_UPDATED } from './path';
 import { LAUNCHES, MCP, MYDATA, MCP_TOOLS, MCP_TOOL_LABEL, PROOF, sourceWords } from './entries';
 import { TRADEMARKS, VERIFIED } from './view';
 import { taxLimitAsOf } from '@/lib/facts/taxLimits';
+import { DEMO_PROPERTY, demoExpenses } from '@/lib/demo/sample';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
@@ -113,6 +114,9 @@ async function main() {
   ok('myDATA: ποτέ myAADE ή είσοδος με TAXISnet', !/myAADE/i.test(t) && !/(σύνδεση|είσοδο|μπαίνεις) με (τους κωδικούς )?TAXISnet/i.test(t));
   ok('«Κωδικούς TAXISnet δεν ζητάμε» ως σημείο εμπιστοσύνης', t.includes('Κωδικούς TAXISnet δεν ζητάμε'));
   ok('τα Εισερχόμενα: με την ένδειξη «Παράδειγμα» στην κεφαλίδα τους', /class="nea-mock-h nea-inbox-h">.*?<span class="nea-ex">Παράδειγμα</.test(html));
+  ok('τα Εισερχόμενα: το ακίνητο και τα ποσά από το παράδειγμα της εφαρμογής (lib/demo/sample.ts), χωρίς ΑΦΜ',
+    t.includes(DEMO_PROPERTY.name) && demoExpenses(Number(NEA_UPDATED.slice(0, 4))).filter(e => e.category === 'electricity' || e.category === 'water').every(e => t.includes(fe(e.amount)))
+    && !/ΑΦΜ\s*\d/.test(t));
   ok('η Νόα δεν λέγεται «βοηθός» και δεν εμφανίζεται', !/βοηθ/i.test(t) && !/Νόα/.test(t));
   ok(`myDATA: «${MYDATA_ON ? 'Διαθέσιμο' : 'Σύντομα'}» με τη σημαία ${MYDATA_ON ? 'ανοιχτή' : 'κλειστή'}`, MYDATA.tag === (MYDATA_ON ? 'Διαθέσιμο' : 'Σύντομα'));
   ok('το «απ’ όσο γνωρίζουμε» αφαιρέθηκε (απόφαση ιδιοκτήτη)', !/γνωρίζουμε/.test(t));

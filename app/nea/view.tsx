@@ -15,8 +15,10 @@
 //     από την ίδια μηχανή που καλεί το `enfia_estimate` (lib/tools/enfiaCarry.ts), με
 //     την πηγή και την ημερομηνία ελέγχου του μητρώου (lib/facts/taxLimits.ts). Υπολογίζεται
 //     στο χτίσιμο, κανένα ψηφίο με το χέρι.
-//   · Τα Εισερχόμενα: σταθερά δεδομένα επίδειξης (`INBOX_EXAMPLE`), με ουδέτερους
-//     εκδότες όπως στην ταινία του myDATA και την ένδειξη «Παράδειγμα» στην οθόνη.
+//   · Τα Εισερχόμενα: το παράδειγμα της εφαρμογής (lib/demo/sample.ts): το ακίνητο
+//     `DEMO_PROPERTY`, οι δαπάνες ρεύματος και ύδρευσης του `demoExpenses` με ποσό,
+//     περιγραφή και ημερομηνία, η κατηγορία από το `categoryLabel`. Ουδέτεροι εκδότες
+//     («Πάροχος …») και κανένα ΑΦΜ, όπως ορίζει εκείνο το αρχείο. «Παράδειγμα» στην οθόνη.
 //     Το ποσό του υπολογιστή ρεύματος (lib/tools/revma.ts) δοκιμάστηκε και έφερνε τον
 //     κατάλογο τιμολογίων σε κοινό κομμάτι: +101 KB στο βάρος του διακομιστή (21/12/2026).
 //
@@ -56,6 +58,8 @@ import { TRY_FREE_CTA } from '@/lib/legal/billingWords';
 import { SPEC as ENFIA_EXAMPLE } from '@/lib/tools/enfiaSpec';
 import { enfiaInputs, enfiaPublicEstimate } from '@/lib/tools/enfiaCarry';
 import { taxLimitAsOf } from '@/lib/facts/taxLimits';
+import { DEMO_PROPERTY, demoExpenses } from '@/lib/demo/sample';
+import { categoryLabel } from '@/lib/expenses/taxonomy';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
 import { organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
@@ -76,16 +80,19 @@ export const VERIFIED = (['enfia', 'rent', 'short', 'yield'] as const).every(g =
 export const TRADEMARKS = `Τα Claude και ChatGPT είναι εμπορικά σήματα των Anthropic και OpenAI αντίστοιχα. Η σύνδεση δημιουργείται από το ${PRODUCT_NAME}.`;
 
 /**
- * Τα Εισερχόμενα της επίδειξης: σταθερά, με την ένδειξη «Παράδειγμα» στην οθόνη. Η
- * μορφή του MydataInbox.tsx: όνομα και ποσό, «τίτλος · ημερομηνία», ΑΦΜ και ΜΑΡΚ, οι
- * δύο επιλογές (Ακίνητο, Κατηγορία) και το κουμπί «Καταχώρηση». Το ΑΦΜ και το ΜΑΡΚ
- * κρυμμένα, ώστε να μη μοιάζουν με πραγματικό παραστατικό. Η κατηγορία με τη λέξη
- * του lib/expenses/taxonomy.ts (δεν εισάγεται: 25 KB στον διακομιστή για δύο λέξεις).
+ * Τα Εισερχόμενα της επίδειξης, από το παράδειγμα της εφαρμογής (lib/demo/sample.ts),
+ * τίποτα επινοημένο εδώ. Η μορφή του MydataInbox.tsx: εκδότης και ποσό, «περιγραφή ·
+ * ημερομηνία», οι δύο επιλογές (Ακίνητο, Κατηγορία) και το κουμπί «Καταχώρηση». Χωρίς
+ * ΑΦΜ και ΜΑΡΚ: το sample.ts δεν γράφει ΑΦΜ προμηθευτή, επίτηδες.
  */
-const INBOX_EXAMPLE = [
-  { issuer: 'Πάροχος ενέργειας', kind: 'Τιμολόγιο', date: '12 Δεκ', afm: '09••••••3', mark: '4000••••••12', amount: 124, place: 'Κυψέλη, 2ος', cat: 'Ρεύμα' },
-  { issuer: 'Πάροχος ύδρευσης', kind: 'Λογαριασμός', date: '5 Δεκ', afm: '', mark: '', amount: 38.4, place: '', cat: '' },
-] as const;
+const INBOX_ISSUER: Readonly<Record<string, string>> = { electricity: 'Πάροχος ενέργειας', water: 'Πάροχος ύδρευσης' };
+const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+function inboxExample() {
+  const year = Number(NEA_UPDATED.slice(0, 4));
+  return demoExpenses(year).filter(e => e.category in INBOX_ISSUER).map(e => ({
+    issuer: INBOX_ISSUER[e.category], what: `${e.description} · ${dm(e.date)}`, amount: e.amount, cat: categoryLabel(e.category),
+  }));
+}
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL });
 
@@ -172,7 +179,7 @@ const Arrow = () => (
 );
 
 /** Πόσα εργαλεία χωρούν στο κινητό· τα υπόλοιπα λέγονται ως «+N ακόμη». */
-const TOOLS_ON_PHONE = 5;
+const TOOLS_ON_PHONE = 3;
 
 /**
  * Η σύνδεση όπως θα τη δεις στις ρυθμίσεις του Claude ή του ChatGPT: ο διακομιστής, τα
@@ -204,24 +211,27 @@ function Connector({ call }: { call: { what: string; value: string } | null }) {
 
 /** Τα Εισερχόμενα: δύο πλήρεις γραμμές, όπως στο MydataInbox, με την ένδειξη «Παράδειγμα». */
 function Inbox() {
-  const [open, next] = INBOX_EXAMPLE;
+  const docs = inboxExample();
+  const [open, next] = docs;
+  if (!open) return null;
   return (
     <div className="nea-mock nea-inbox">
-      <p className="nea-mock-h nea-inbox-h"><span><b>Από το myDATA</b><small>{`${INBOX_EXAMPLE.length} για έλεγχο`}</small></span><span className="nea-ex">Παράδειγμα</span></p>
+      <p className="nea-mock-h nea-inbox-h"><span><b>Από το myDATA</b><small>{`${docs.length} για έλεγχο`}</small></span><span className="nea-ex">Παράδειγμα</span></p>
       <div className="nea-doc">
         <p className="nea-doc-top"><b>{open.issuer}</b><b className="nea-num">{fe(open.amount)}</b></p>
-        <p className="nea-doc-sub">{`${open.kind} · ${open.date}`}</p>
-        <p className="nea-doc-meta">{`ΑΦΜ ${open.afm} · ΜΑΡΚ ${open.mark}`}</p>
+        <p className="nea-doc-sub">{open.what}</p>
         <div className="nea-doc-f">
-          <span className="nea-field"><small>Ακίνητο</small>{open.place}</span>
+          <span className="nea-field"><small>Ακίνητο</small>{DEMO_PROPERTY.name}</span>
           <span className="nea-field"><small>Κατηγορία</small>{open.cat}</span>
         </div>
         <span className="nea-doc-b" aria-hidden="true">Καταχώρηση</span>
       </div>
-      <div className="nea-doc nea-doc-closed">
-        <p className="nea-doc-top"><b>{next.issuer}</b><b className="nea-num">{fe(next.amount)}</b></p>
-        <p className="nea-doc-sub">{`${next.kind} · ${next.date}`}</p>
-      </div>
+      {next && (
+        <div className="nea-doc nea-doc-closed">
+          <p className="nea-doc-top"><b>{next.issuer}</b><b className="nea-num">{fe(next.amount)}</b></p>
+          <p className="nea-doc-sub">{next.what}</p>
+        </div>
+      )}
       <p className="nea-mock-f"><Check />Το πρωτότυπο μένει στο myDATA</p>
     </div>
   );
@@ -388,7 +398,6 @@ function NeaStyles() {
 .nea-doc-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;line-height:1.35}
 .nea-doc-top b{font-weight:600}
 .nea-doc-sub{font-size:13px;color:var(--text-secondary)}
-.nea-doc-meta{font-size:12px;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
 .nea-doc-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .nea-field{display:flex;flex-direction:column;min-width:0;padding:6px 10px;border-radius:8px;border:1px solid var(--border-default);background:var(--bg-base);font-size:13px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nea-field small{font-size:11px;font-weight:500;color:var(--text-tertiary)}
@@ -408,10 +417,16 @@ function NeaStyles() {
   .nea-node-w{font-size:14px}
   .nea-hub{width:60px;height:60px;border-radius:16px;box-shadow:0 0 0 4px var(--bg-base),0 0 0 5px var(--border-default)}
   .nea-wire{margin:0 8px}
-  .nea-proof{display:grid;width:fit-content;justify-items:start;gap:8px;margin-top:20px;font-size:14px;line-height:1.35}
-  .nea-card-v{padding:16px 12px;margin-bottom:20px}
+  .nea-proof{display:grid;width:fit-content;justify-items:start;gap:8px;margin-top:16px;font-size:14px;line-height:1.35}
+  .nea-card-v{padding:12px;margin-bottom:20px}
   .nea-doc-f,.nea-doc-closed,.nea-call,.nea-mock-f,.nea-compose{display:none}
-  .nea-hero{padding-top:24px}
+  .nea-hero{padding:24px 0}
+
+  .nea-cards{gap:12px}
+  .nea-card{padding-bottom:20px}
+  .nea-h2{margin-top:12px}
+  .nea-tm{margin:16px 0 32px}
+  .nea-ans-l{margin-top:12px}
   .nea-h1{margin-top:20px}
   .nea-chat{margin-top:32px}
   .nea-chat-bar{height:36px;padding:0 14px}
@@ -426,7 +441,7 @@ function NeaStyles() {
   .nea-q{max-width:88%}
   .nea-ans{grid-template-columns:minmax(0,1fr)}
   .nea-ai{display:none}
-  .nea-gains{margin-top:16px;border-top:0;gap:6px}
+  .nea-gains{margin-top:12px;border-top:0;gap:6px}
   .nea-gains li{padding:0;border-bottom:0}
   .nea-more{margin-top:20px}
   .nea-q{margin-bottom:16px}
