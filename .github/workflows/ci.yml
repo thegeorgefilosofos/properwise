@@ -39,7 +39,13 @@ env:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 20 -> 30 (21/12/2026). Measured: the green verify of #833 (078e509) took
+    # about 19 minutes in steps alone (mutations 317s, tests 320s, lint 91s). With
+    # concurrent runs the same steps were about 1.3x slower (cdbf14c, b6de1c7:
+    # tests 411-416s, mutations 380-384s), and the job was cancelled at 20 during
+    # the build, with every completed step green. The limit catches a hang; it
+    # should not catch the load on GitHub's runners.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
