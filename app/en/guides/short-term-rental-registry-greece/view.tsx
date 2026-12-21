@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { siteUrl } from '@/lib/core/site';
 import { fmtFor } from '@/lib/core/format';
 import { GOV_SHORT_TERM } from '@/lib/tax/aade';
@@ -53,7 +54,7 @@ const FAQ: EnFaq[] = [
 
 const P = { color: 'var(--text-primary)' } as const;
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
-const taxGuide = <a href={TAX_GUIDE} className="lp-link" style={LINK}>Airbnb tax in Greece</a>;
+const taxGuide = <Link href={TAX_GUIDE} className="lp-link" style={LINK}>Airbnb tax in Greece</Link>;
 
 export default function Page() {
   const sections = [
