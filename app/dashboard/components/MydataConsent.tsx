@@ -157,7 +157,7 @@ export default function MydataConsent({ userId, allowed = false }: { userId: str
       </ul>
       {/* Στόχος αφής 44, όπως το «Ιστορικό πρόσβασης» πιο κάτω. */}
       <p style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px` }}>
-        <a href={MYDATA_PRIVACY_HREF} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--accent)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 }}>Τι κρατάμε, για πόσο και ποιος είναι υπεύθυνος</a>
+        <a href={MYDATA_PRIVACY_HREF} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--text-primary)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 }}>Τι κρατάμε, για πόσο και ποιος είναι υπεύθυνος</a>
       </p>
       {choices.length > 1 && (
         <div style={{ maxWidth: 360, marginBottom: T.sp.sm }}>

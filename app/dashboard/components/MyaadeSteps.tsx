@@ -92,7 +92,7 @@ export function Note({ tone, children, info, action, id }: {
 // ── Πρώτη οθόνη ──────────────────────────────────────────────────────────
 const stepNo: React.CSSProperties = {
   width: 22, height: 22, borderRadius: T.radius.pill, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-  background: 'var(--accent-soft)', color: 'var(--accent)', fontFamily: T.font.num, fontSize: 'var(--fs-xs)', fontWeight: 600,
+  background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontFamily: T.font.num, fontSize: 'var(--fs-xs)', fontWeight: 600,
 };
 
 /**
@@ -112,7 +112,7 @@ export function MyaadeSteps({ en }: {
   const d = AADE_DESTINATIONS.enfia;
   const crumbs = d.steps.slice(0, 3);
   const items: ReactNode[] = [
-    <a key="login" href={d.url} target="_blank" rel="noopener noreferrer" className="po-tap-inline" style={{ color: 'var(--accent)', fontWeight: 600 }}>{en ? en.login : 'Συνδέσου στο myAADE'}</a>,
+    <a key="login" href={d.url} target="_blank" rel="noopener noreferrer" className="po-tap-inline" style={{ color: 'var(--text-primary)', fontWeight: 600, textDecorationLine: 'underline', textUnderlineOffset: 3, textDecorationThickness: 1 }}>{en ? en.login : 'Συνδέσου στο myAADE'}</a>,
     <span key="path" lang={en ? 'el' : undefined} style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', columnGap: T.sp.xs }}>
       {crumbs.map((c, i) => (
         <Fragment key={c}>

@@ -65,7 +65,7 @@ const TONE_COLOR: Record<string, string> = {
   ok: 'var(--text-secondary)', wait: 'var(--text-secondary)', warn: 'var(--warning-on-container)', off: 'var(--text-tertiary)',
 };
 
-const LINK = { display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--accent)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 } as const;
+const LINK = { display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--text-primary)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 } as const;
 
 /** Ήσυχος δείκτης δίπλα στη γραμμή κατάστασης· ίδιο ύψος με το κείμενο, χωρίς μετατόπιση. */
 function Busy() {

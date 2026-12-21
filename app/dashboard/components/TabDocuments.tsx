@@ -1347,7 +1347,7 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
       {(!compact || sel) && <div style={{ width: 18, display: 'flex', flexShrink: 0 }}>{selectable && (shown || sel) && <SelectBox checked={sel} onChange={() => a.onToggleSel(i.id)} label={(AR ? AR.select2(i.title) : `Επιλογή ${i.title}`)}/>}</div>}
       {i.isImage && i.url
         ? <RuntimeImg src={i.url} alt="" onClick={() => a.onOpenLightbox(i)} style={{ width: 44, height: 44, borderRadius: T.radius.badge, objectFit: 'cover', flexShrink: 0, cursor: 'pointer', border: '1px solid var(--border-subtle)' }}/>
-        : <div {...pressable(() => { if (canPreview(i)) a.onOpenLightbox(i); })} style={{ width: 44, height: 44, borderRadius: T.radius.badge, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--accent)', cursor: canPreview(i) ? 'pointer' : 'default' }}>
+        : <div {...pressable(() => { if (canPreview(i)) a.onOpenLightbox(i); })} style={{ width: 44, height: 44, borderRadius: T.radius.badge, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--text-secondary)', cursor: canPreview(i) ? 'pointer' : 'default' }}>
             <svg aria-hidden="true" {...S} width={17} height={17}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
           </div>}
       <div style={{ flex: 1, minWidth: 0 }}>

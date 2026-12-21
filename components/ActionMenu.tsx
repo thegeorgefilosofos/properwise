@@ -214,7 +214,7 @@ export function ActionMenu({
           // `Btn` δίπλα του είναι 36: μετρημένο στις Επαφές, «Περισσότερα» και
           // «Σάρωση κάρτας» στην ίδια σειρά με τέσσερα εικονοστοιχεία διαφορά.
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: size === 'lg' ? T.h.lg : T.h.md,
-          ...(iconOnly ? { width: size === 'lg' ? T.h.lg : T.h.md, padding: 0, borderRadius: T.radius.pill } : { padding: '0 13px', borderRadius: T.radius.pill }),
+          ...(iconOnly ? { width: size === 'lg' ? T.h.lg : T.h.md, padding: 0, borderRadius: T.radius.pill } : { padding: '0 13px', borderRadius: T.radius.btn }),
           // ΤΟ ΧΡΩΜΑ ΤΟΥ ΠΕΡΙΓΡΑΜΜΑΤΟΣ ΚΑΙ ΤΟΥ ΚΕΙΜΕΝΟΥ ΤΑ ΔΙΝΕΙ Η ΚΛΑΣΗ. Ηταν
           // γραμμένα εδώ ως τριαδικοί πάνω στο `open`· επειδή το ενσωματωμένο
           // στυλ νικά κάθε κανόνα κλάσης, η `po-hov-accent` ΔΕΝ ίσχυε ποτέ: ούτε

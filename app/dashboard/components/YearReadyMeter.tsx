@@ -40,7 +40,7 @@ export function Ring({ ratio, ready, size = 40 }: { ratio: number; ready: boolea
   return (
     <svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`} aria-hidden="true" style={{ flexShrink: 0 }}>
       <circle cx={RING / 2} cy={RING / 2} r={R} fill="none" stroke="var(--border-subtle)" strokeWidth={STROKE} />
-      <circle cx={RING / 2} cy={RING / 2} r={R} fill="none" stroke={ready ? 'var(--positive)' : 'var(--accent)'} strokeWidth={STROKE}
+      <circle cx={RING / 2} cy={RING / 2} r={R} fill="none" stroke={ready ? 'var(--positive)' : 'var(--text-primary)'} strokeWidth={STROKE}
         strokeLinecap="round" strokeDasharray={`${C * ratio} ${C}`} transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
         style={{ transition: 'stroke-dasharray 0.4s ease' }} />
       {ready && <path d="M14 20.5l4 4 8-8.5" transform={size === 40 ? undefined : `scale(${size / 40})`} fill="none" stroke="var(--positive)" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />}

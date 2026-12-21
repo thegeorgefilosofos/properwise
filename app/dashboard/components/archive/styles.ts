@@ -254,7 +254,7 @@ button.fb-crumb { display: inline-flex; align-items: center; }
 .ad-search { position: relative; flex: 1 1 260px; min-width: 200px; }
 .ad-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); pointer-events: none; }
 .ad-search-input {
-  width: 100%; height: 40px; box-sizing: border-box; padding: 0 36px; border-radius: 100px;
+  width: 100%; height: 40px; box-sizing: border-box; padding: 0 36px; border-radius: 10px;
   border: 1px solid var(--border-control); background: var(--bg-elevated); color: var(--text-primary);
   font-family: inherit; font-size: var(--fs-xs);
 }
@@ -272,7 +272,7 @@ button.fb-crumb { display: inline-flex; align-items: center; }
 }
 .af-btn:hover { background: var(--bg-overlay); }
 .af-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.af-btn[data-active] { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.af-btn[data-active] { border-color: var(--border-strong); background: var(--bg-hover); color: var(--text-primary); }
 .af-btn-label { overflow: hidden; text-overflow: ellipsis; }
 .af-btn:disabled { opacity: .5; cursor: default; }
 /* Μετά το .af-btn, ώστε το display του να μη νικά. */
@@ -315,7 +315,7 @@ button.fb-crumb { display: inline-flex; align-items: center; }
 .af-tags::-webkit-scrollbar { display: none; }
 .af-tag {
   display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; height: 28px; padding: 0 2px 0 10px; border-radius: 100px;
-  background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xs); font-weight: 600;
+  background: var(--bg-elevated); color: var(--text-primary); font-size: var(--fs-xs); font-weight: 600;
 }
 .af-tag-x {
   width: 24px; height: 24px; border: none; background: none; border-radius: 50%; color: inherit; cursor: pointer;
@@ -343,7 +343,7 @@ button.fb-crumb { display: inline-flex; align-items: center; }
   font-family: inherit; font-size: var(--fs-base); font-weight: 600; color: var(--text-primary); cursor: pointer; text-align: left;
 }
 .af-acc-label { flex: 1; }
-.af-acc-on { min-width: 22px; padding: 1px 7px; border-radius: 100px; background: var(--accent); color: var(--accent-text); font-size: 11px; text-align: center; }
+.af-acc-on { min-width: 22px; padding: 1px 7px; border-radius: 100px; background: var(--text-primary); color: var(--bg-surface); font-size: 11px; text-align: center; }
 .af-acc-chev { color: var(--text-secondary); transition: transform .15s; display: inline-flex; }
 .af-acc-head[aria-expanded="true"] .af-acc-chev { transform: rotate(180deg); }
 .af-acc .af-list { padding: 0 0 8px; }

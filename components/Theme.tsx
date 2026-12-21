@@ -126,7 +126,7 @@ export function SkeletonKPIs({ n = 4 }: { n?: number }) {
 export function Spinner({ size = 22, label }: { size?: number; label?: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: 40 }}>
-      <div style={{ width: size, height: size, borderRadius: T.radius.pill, border: `${Math.max(2, size / 12)}px solid var(--border-subtle)`, borderTopColor: 'var(--accent)', animation: 'spin 0.7s linear infinite' }} />
+      <div style={{ width: size, height: size, borderRadius: T.radius.pill, border: `${Math.max(2, size / 12)}px solid var(--border-subtle)`, borderTopColor: 'var(--text-secondary)', animation: 'spin 0.7s linear infinite' }} />
       {label && <span style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>{label}</span>}
     </div>
   );
@@ -136,6 +136,12 @@ export function Spinner({ size = 22, label }: { size?: number; label?: string })
 const toneVars = (tone: Tone) => {
   if (tone === 'neutral')
     return { color: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-subtle)' };
+  // ΤΟ «accent» ΣΕ ΣΗΜΑ ΕΙΝΑΙ ΕΜΦΑΣΗ, ΟΧΙ ΜΠΛΕ (αισθητική 95, 21/12/2026). Το
+  // μπλε ανήκει μόνο στην κύρια ενέργεια της οθόνης· ένα μπλε σήμα δίπλα της
+  // διεκδικούσε το ίδιο βλέμμα. Μένει ξεχωριστό από το ουδέτερο με το μελάνι
+  // του κειμένου και ένα σκαλί πιο ορατό περίγραμμα.
+  if (tone === 'accent')
+    return { color: 'var(--text-primary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' };
   // Το μελάνι ΔΕΝ είναι ο τόνος. Το χαρτί του σήματος είναι tint του ίδιου
   // τόνου, οπότε μελάνι και χαρτί έλκονταν μεταξύ τους και η αντίθεση έπεφτε
   // κάτω από το όριο σε κάθε τόνο. Το `-on-container` είναι ο ίδιος τόνος
@@ -914,7 +920,7 @@ export function KPIGrid({ items, columns, nested }: { items: KPIItem[]; columns?
 export interface BarPart {
   /** Ποσοστό του πλάτους, 0 ως 100. Συγκρατείται. */
   pct: number;
-  /** Χρώμα γεμίσματος. Προεπιλογή ο τόνος της εφαρμογής. */
+  /** Χρώμα γεμίσματος. Προεπιλογή το μελάνι του κειμένου (όχι το μπλε). */
   tone?: string;
   /** Τι είναι αυτό το κομμάτι, για το ποντίκι και για τον αναγνώστη οθόνης. */
   title?: string;
@@ -928,8 +934,11 @@ export interface BarPart {
  * @param label τι μετρά η μπάρα. Φτάνει σε αναγνώστη οθόνης, όχι στο μάτι:
  *   δίπλα της υπάρχει ήδη γραμμένος ο αριθμός σε κάθε οθόνη που τη δείχνει.
  */
+// ΜΕΛΑΝΙ, ΟΧΙ ΜΠΛΕ (αισθητική 95, 21/12/2026). Το μπλε ανήκει μόνο στην κύρια
+// ενέργεια της οθόνης· μια μπάρα προόδου σε μπλε δίπλα της διεκδικούσε το ίδιο
+// βλέμμα. Οποιος θέλει κατάσταση (θετικό, αρνητικό) το δίνει ρητά με `tone`.
 export function Bar({
-  pct, parts, height = 6, tone = 'var(--accent)', track = 'var(--border-subtle)',
+  pct, parts, height = 6, tone = 'var(--text-primary)', track = 'var(--border-subtle)',
   label, title, animate = true, grow = false, style,
 }: {
   pct?: number; parts?: readonly BarPart[]; height?: number;
@@ -1194,7 +1203,7 @@ export function EmptyState({ title, hint, action, icon, page, points }: { title:
   if (page) return (
     <div style={{ padding: `${T.sp.xxl}px`, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, boxShadow: 'var(--highlight-inset), var(--elev-1)', fontFamily: T.font.sans }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: T.sp.lg }}>
-        {icon && <span aria-hidden style={{ width: T.h.lg, height: T.h.lg, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: T.radius.inner, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', color: 'var(--accent)' }}>{icon}</span>}
+        {icon && <span aria-hidden style={{ width: T.h.lg, height: T.h.lg, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: T.radius.inner, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>{icon}</span>}
         <div style={{ minWidth: 0, flex: 1 }}>
           <h2 style={{ ...TT.h2, fontSize: 18, margin: 0, color: 'var(--text-primary)', textWrap: 'balance' as const }}>{title}</h2>
           {hint && <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' as const }}>{hint}</p>}

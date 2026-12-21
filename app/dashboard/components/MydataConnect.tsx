@@ -84,7 +84,7 @@ const CONNECT_FAIL: Record<string, string> = {
 const SELF_LEAD = 'Χρειάζονται όνομα χρήστη και κλειδί ΑΑΔΕ, μία φορά.';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString('el-GR')} ${many}`);
-const LINK = { ...TT.bodySm, display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--accent)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 } as const;
+const LINK = { ...TT.bodySm, display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--text-primary)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 } as const;
 const MUTED = { ...TT.bodySm, margin: 0, color: 'var(--text-secondary)', maxWidth: 'min(60ch, calc(100% - 24px))' } as const;
 const row = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' } as const;
 
@@ -156,7 +156,7 @@ function Terms({ title, items }: { title?: string; items: readonly string[] }) {
             μόνο ο αριθμός δένεται με τη μονάδα του (οι ημέρες διατήρησης). */}
         {items.map(t => <li key={t}>{bindRefs(t)}</li>)}
       </ul>
-      <a href={MYDATA_PRIVACY_HREF} target="_blank" rel="noreferrer" style={{ ...LINK, ...TT.caption, color: 'var(--accent)', fontWeight: 600, width: 'fit-content' }}>Πολιτική απορρήτου</a>
+      <a href={MYDATA_PRIVACY_HREF} target="_blank" rel="noreferrer" style={{ ...LINK, ...TT.caption, color: 'var(--text-primary)', fontWeight: 600, width: 'fit-content' }}>Πολιτική απορρήτου</a>
     </section>
   );
 }

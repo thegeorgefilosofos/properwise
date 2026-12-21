@@ -77,7 +77,7 @@ export default function DpaModal() {
           Η σύμβαση ζητείται πριν από την πρώτη αποθήκευση και ξανά όταν αλλάξει.
         </p>
         <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.6, fontFamily: T.font.sans }}>
-          <a href={DPA_HREF} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 }}>Διάβασε τη σύμβαση στους Όρους</a>
+          <a href={DPA_HREF} target="_blank" rel="noreferrer" style={{ color: 'var(--text-primary)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 }}>Διάβασε τη σύμβαση στους Όρους</a>
         </p>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minHeight: 44 }}>
           <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)}

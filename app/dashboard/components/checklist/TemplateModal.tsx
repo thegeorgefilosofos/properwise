@@ -62,7 +62,7 @@ export function TemplateModal({ onSelect, onLoadObligations, onClose, ctx, pendi
                     <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>{t ? L.tpl(s.templateKey, t) : s.title}</div>
                     <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{K ? K.smartReason[s.templateKey] ?? s.reason : s.reason}{t ? (K ? K.tasks(t.items.length) : ` · ${t.items.length} εργασίες`) : ''}</div>
                   </div>
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M9 18l6-6-6-6"/></svg>
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M9 18l6-6-6-6"/></svg>
                 </button>
               )
             })}
@@ -95,7 +95,7 @@ export function TemplateModal({ onSelect, onLoadObligations, onClose, ctx, pendi
                 : firstDue ? (K ? K.firstDueLine(firstDue.description, fmtDate(firstDue.due_date ?? '')) : firstDueLine(firstDue)) : (K ? K.changesInLegislationThat : 'Αλλαγές νομοθεσίας που αφορούν αυτό το ακίνητο')}
             </div>
           </div>
-          {pending.length > 0 && <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M9 18l6-6-6-6"/></svg>}
+          {pending.length > 0 && <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M9 18l6-6-6-6"/></svg>}
         </button>
       </div>
       <div>

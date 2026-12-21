@@ -115,7 +115,7 @@ export default function PolicyNotice() {
     <div style={{ margin: `${T.sp.sm}px 0 0`, maxWidth: '72ch' }}>
       <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.6, margin: 0 }}>
         {P ? P.firmBody : FIRM_NOTICE_BODY}{' '}
-        <a href={P ? localHref('en', FIRM_NOTICE_HREF) : FIRM_NOTICE_HREF} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', textDecorationLine: 'underline', textUnderlineOffset: 3, textDecorationThickness: 1 }}>{P ? P.whatChanged : 'Δες τι άλλαξε'}</a>
+        <a href={P ? localHref('en', FIRM_NOTICE_HREF) : FIRM_NOTICE_HREF} target="_blank" rel="noreferrer" style={{ color: 'var(--text-primary)', textDecorationLine: 'underline', textUnderlineOffset: 3, textDecorationThickness: 1 }}>{P ? P.whatChanged : 'Δες τι άλλαξε'}</a>
       </p>
       {/* Η ενέργεια μένει, δευτερεύουσα: οδηγεί εκεί όπου δίνεται η πρόσβαση (17/11/2026). */}
       <div style={{ marginTop: T.sp.sm }}>
@@ -128,7 +128,7 @@ export default function PolicyNotice() {
     <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.6, margin: `${T.sp.sm}px 0 0`, maxWidth: '78ch' }}>
       {P && <span lang="en" style={{ display: 'block', marginBottom: 4 }}>{P.greekNote}</span>}
       <span lang="el">{copy.headline} {POLICY_NOTICE_LEDE} {copy.summary}</span>{' '}
-      <a href={P ? localHref('en', copy.href) : copy.href} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', textDecorationLine: 'underline', textUnderlineOffset: 3, textDecorationThickness: 1 }}>{P ? (copy.href === '/terms' ? P.termsLink : P.privacyLink) : copy.hrefLabel}</a>
+      <a href={P ? localHref('en', copy.href) : copy.href} target="_blank" rel="noreferrer" style={{ color: 'var(--text-primary)', textDecorationLine: 'underline', textUnderlineOffset: 3, textDecorationThickness: 1 }}>{P ? (copy.href === '/terms' ? P.termsLink : P.privacyLink) : copy.hrefLabel}</a>
     </p>
   ));
 }

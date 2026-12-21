@@ -859,11 +859,15 @@ body {
    ΤΟ ΥΠΟΓΡΑΜΜΙΣΜΕΝΟ ΕΙΝΑΙ Η ΜΟΝΗ ΤΟΥ ΕΝΔΕΙΞΗ. Χρώμα και μόνο δεν αρκεί: ο
    αναγνώστης με αχρωματοψία δεν βλέπει «πατιέται». Το `underline-offset`
    κρατά τη γραμμή μακριά από τους ουρές των γραμμάτων (γ, ρ, φ, χ, ψ), που
-   στα ελληνικά είναι πέντε από τα είκοσι τέσσερα. */
+   στα ελληνικά είναι πέντε από τα είκοσι τέσσερα.
+
+   ΜΕΛΑΝΙ, ΟΧΙ ΜΠΛΕ (αισθητική 95, 21/12/2026). Αφού η υπογράμμιση είναι η
+   ένδειξη, το μπλε περίσσευε και διεκδικούσε το βλέμμα της κύριας ενέργειας.
+   Ιδιο με την Επισκόπηση, που το έκανε ήδη (#746). Αιώρηση: πιο χοντρή γραμμή. */
 .po-link {
   -webkit-tap-highlight-color: transparent;
   background: none; border: none; padding: 0;
-  color: var(--accent); font: inherit; cursor: pointer;
+  color: var(--text-primary); font: inherit; cursor: pointer;
   text-decoration: underline; text-underline-offset: 3px;
   text-decoration-thickness: 1px;
   transition: color .12s, text-decoration-color .12s;
@@ -871,7 +875,7 @@ body {
 .po-link[data-tone="quiet"]  { color: var(--text-tertiary); }
 .po-link[data-tone="danger"] { color: var(--negative); }
 @media (hover: hover) {
-  .po-link:hover:not(:disabled) { color: var(--accent-hover); }
+  .po-link:hover:not(:disabled) { text-decoration-thickness: 2px; }
   .po-link[data-tone="quiet"]:hover:not(:disabled)  { color: var(--text-secondary); }
   .po-link[data-tone="danger"]:hover:not(:disabled) { color: var(--negative); text-decoration-thickness: 2px; }
 }
@@ -928,11 +932,15 @@ body {
 }
 /* Οσο το μενού είναι ανοιχτό, το κουμπί μένει τονισμένο: το άνοιγμα είναι
    κατάσταση, όχι αιώρηση. Ηταν γραμμένο ως τριαδικός στο ενσωματωμένο στυλ. */
-.po-hov-accent[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+/* ΜΕΛΑΝΙ, ΟΧΙ ΜΠΛΕ (αισθητική 95, 21/12/2026): αιώρηση και άνοιγμα με το
+   δυνατό περίγραμμα και το κύριο κείμενο· το μπλε μένει στην κύρια ενέργεια
+   και στο δαχτυλίδι εστίασης. Το όνομα της κλάσης μένει για να μην αλλάξουν
+   τα σημεία που τη φορούν. */
+.po-hov-accent[aria-expanded="true"] { border-color: var(--border-strong); color: var(--text-primary); background-color: var(--bg-hover); }
 .po-hov-row { background: var(--hov-row-rest, transparent); transition: background .12s; }
 @media (hover: hover) {
   .po-hov-accent:hover:not(:disabled):not([aria-expanded="true"]) {
-    border-color: var(--accent); color: var(--accent);
+    border-color: var(--border-strong); color: var(--text-primary);
   }
   .po-hov-row:hover:not(:disabled) { background: var(--bg-elevated); }
 }
@@ -2300,7 +2308,13 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
   --ds-track-label: 0.14em;
   --ds-track-title: -0.02em;
   --ds-track-num: -0.03em;
-  --ds-rule: var(--ds-rule-w) solid var(--text-primary);
+  /* ΓΡΑΜΜΗ, ΟΧΙ ΜΕΛΑΝΙ (αισθητική 95, 21/12/2026). Ο κανόνας της ενότητας ήταν
+     στο χρώμα του κειμένου: πάνω από κάθε ενότητα μια σκούρα γραμμή, δίπλα σε
+     λεπτές γραμμές μέσα στις ίδιες ενότητες. Δύο βάρη για το ίδιο πράγμα. Τώρα
+     μία λεπτή γραμμή, ένα σκαλί πάνω από τη γραμμή της σειράς· την ιεραρχία
+     τη λέει το κενό της ενότητας. Ενα χρώμα σε ένα σημείο: --ds-rule-c. */
+  --ds-rule-c: var(--border-default);
+  --ds-rule: var(--ds-rule-w) solid var(--ds-rule-c);
   --ds-hair: var(--ds-rule-w) solid var(--border-subtle);
 }
 @media (max-width: 768px) {
@@ -2373,7 +2387,7 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
 .ds-sec { position: relative; padding-top: var(--ds-s2); border-radius: var(--ds-r-section); min-width: 0; }
 .ds-sec::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ds-rule-w);
-  background: var(--text-primary); transform-origin: left center;
+  background: var(--ds-rule-c); transform-origin: left center;
   animation: ds-draw var(--ds-draw) var(--ease-out) both;
 }
 .ds-sec[data-quiet]::before { background: var(--border-default); }
@@ -2482,7 +2496,7 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
 .ds-money .ds-flat:not([role="dialog"] *)::before, .ds-money .po-disc-block:not([role="dialog"] *)::before, .ds-money .po-fig-card:not([role="dialog"] *)::before, .ds-money .acd-head:not([role="dialog"] *)::before, .ds-money [style*="var(--elev-1)"]:not([role="dialog"] *)::before, .ds-money .loan-sum:not([role="dialog"] *)::before,
 .ds-money [style*="border: 1px solid var(--border-subtle)"][style*="border-radius: 14px"]:not([role="dialog"] *)::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ds-rule-w);
-  background: var(--text-primary); transform-origin: left center;
+  background: var(--ds-rule-c); transform-origin: left center;
   animation: ds-draw var(--ds-draw) var(--ease-out) both;
 }
 .ds-money .ds-flat .ds-flat:not([role="dialog"] *)::before, .ds-money .ds-flat .po-disc-block:not([role="dialog"] *)::before, .ds-money .po-disc-block .po-disc-block:not([role="dialog"] *)::before,
@@ -3556,7 +3570,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .po-disc[data-open] > .po-disclosure-body { animation: po-open var(--motion) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .po-disclosure-chev { transition: none; } }
 /* «N νέα» της γραμμής «Εισερχόμενα»: το ένα σήμα για ό,τι ήρθε μόνο του. */
-.exp-inbox-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 100px; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xs); font-weight: 600; }
+.exp-inbox-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 100px; background: var(--bg-elevated); color: var(--text-primary); font-size: var(--fs-xs); font-weight: 600; }
 
 /* ═══ Η ΓΡΑΜΜΗ ΤΗΣ ΑΞΙΟΠΟΙΗΣΗΣ: ΤΙΤΛΟΣ, ΙΔΙΟΤΗΤΑ, ΒΕΛΑΚΙ ══════════════════
    Τρεις στήλες σε οθόνη γραφείου: ο τίτλος απλώνεται, η ιδιότητα («Εσύ»,
@@ -4800,6 +4814,14 @@ body { hyphens: none; }
   .act-row > * { flex: 1 1 0; min-width: -webkit-fit-content; min-width: fit-content; }
   .act-row > button, .act-row > a,
   .act-row > * > button, .act-row > * > a { width: 100%; }
+  /* ΤΟ ΛΕΚΤΙΚΟ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (αισθητική 95, 21/12/2026). Το `fit-content` ενός
+     κουμπιού που επιτρέπει αναδίπλωση είναι η στενότερη μορφή του: με τρία
+     κουμπιά στο υποσέλιδο της εισαγωγής myAADE το «Δες τις δόσεις» έσπαγε σε
+     δύο γραμμές δίπλα σε δύο μονές. Χωρίς αναδίπλωση το ελάχιστο είναι όλο το
+     λεκτικό και ό,τι δεν χωρά πέφτει στην επόμενη σειρά, όπως λέει το σχόλιο.
+     Το δάπεδο αφής (`min-width: 44px`, πιο πάνω) νικούσε το `fit-content` με
+     μεγαλύτερη ειδικότητα· εδώ το ξαναπαίρνει. */
+  .act-row > .po-btn:not(.po-box):not(.po-tap-inline):is(button, a) { white-space: nowrap; min-width: -webkit-fit-content; min-width: fit-content; }
   /* ΜΙΑ ΜΟΝΗ ΕΝΕΡΓΕΙΑ ΔΕΝ ΤΕΝΤΩΝΕΤΑΙ. Το πλέγμα λύνει το πρόβλημα των πολλών
      κουμπιών με άνισα λεκτικά· ένα κουμπί δεν έχει τέτοιο πρόβλημα και σε
      πλήρες πλάτος διαβάζεται ως κύρια ενέργεια της οθόνης, που συχνά δεν
@@ -5030,7 +5052,7 @@ body { hyphens: none; }
   .cal-count {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 22px; height: 18px; padding: 0 5px; border-radius: 100px;
-    background: var(--accent-soft); color: var(--accent);
+    background: var(--bg-elevated); color: var(--text-primary);
     font-size: var(--fs-xs); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
   }
 }
@@ -9749,7 +9771,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .po-search { position: relative; flex: 1 1 260px; min-width: 200px; max-width: 420px; }
 .po-search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); pointer-events: none; }
 .po-search-input {
-  width: 100%; height: 40px; box-sizing: border-box; padding: 0 14px 0 36px; border-radius: 100px;
+  /* Γωνία 10 όπως κάθε πεδίο και η ράγα δίπλα του (αισθητική 95): το χάπι
+     ήταν το μόνο στρογγυλό πεδίο της εφαρμογής. */
+  width: 100%; height: 40px; box-sizing: border-box; padding: 0 14px 0 36px; border-radius: var(--radius-inner, 10px);
   border: 1px solid var(--border-control); background: var(--bg-elevated); color: var(--text-primary);
   font-family: inherit; font-size: var(--fs-xs); outline: none;
 }
@@ -9822,7 +9846,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .tn-sum-ico {
   width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  background: var(--accent-soft); color: var(--accent);
+  background: var(--bg-elevated); color: var(--text-secondary);
 }
 .tn-sum-name { display: flex; flex-direction: column; min-width: 0; font-size: var(--fs-md); font-weight: 500; color: var(--text-primary); }
 .tn-sum-name small { margin-top: 2px; font-size: var(--fs-sm); font-weight: 400; color: var(--text-tertiary); }
@@ -9893,9 +9917,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 
 /* Το επιλεγμένο κομμάτι ΚΑΘΕ τμηματικού επιλογέα (Ενοικιαστές, Αρχείο,
    Ημερολόγιο) και η εστίαση της αναζήτησης παίρνουν το accent: ήταν γκρι
-   επιφάνεια με μπλε γράμματα, σχεδόν αόρατη στο σκούρο θέμα. */
+   επιφάνεια με μπλε γράμματα, σχεδόν αόρατη στο σκούρο θέμα.
+   ΜΕΛΑΝΙ ΑΝΤΙ ΓΙΑ ΜΠΛΕ (αισθητική 95, 21/12/2026): το μπλε μένει μόνο στην
+   κύρια ενέργεια. Το επιλεγμένο ανασηκώνεται όπως στο `Segmented`, με
+   επιφάνεια, μελάνι και περίγραμμα· διαβάζεται και στο σκούρο θέμα. */
 .po-chip[data-shape="seg"][aria-pressed="true"] {
-  background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-border);
+  background: var(--bg-surface); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border-strong), var(--elev-1);
 }
 .po-search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
@@ -9923,19 +9950,19 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* Η ΙΔΙΑ ΣΚΙΑ ΜΕ ΚΑΘΕ ΑΛΛΗ ΚΑΡΤΑ (`--shadow`). Εδώ έμενε η πυκνή `--shadow-sm` των πλαισίων
    διαλόγου: τρεις κάρτες που ξεχώριζαν σαν κουμπιά πάνω σε επίπεδη σελίδα. */
 .ct-tile[data-known] { background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow); }
-.ct-tile:hover { border-color: var(--accent-border); background: var(--bg-surface); }
+.ct-tile:hover { border-color: var(--border-strong); background: var(--bg-surface); }
 .ct-tile[data-known]:hover { box-shadow: var(--highlight-inset-strong), var(--elev-2); transform: translateY(-1px); }
-.ct-tile[aria-pressed="true"] { border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ct-tile[aria-pressed="true"] { border-style: solid; border-color: var(--text-primary); box-shadow: 0 0 0 1px var(--text-primary); }
 .ct-tile-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .ct-tile-ico {
   width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   background: var(--bg-elevated); color: var(--text-tertiary);
 }
-.ct-tile[data-known] .ct-tile-ico { background: var(--accent-soft); color: var(--accent); }
+.ct-tile[data-known] .ct-tile-ico { background: var(--bg-elevated); color: var(--text-secondary); }
 .ct-tile-label { flex: 1; min-width: 0; font-size: var(--fs-base); font-weight: 600; line-height: 1.3; color: var(--text-primary); }
 .ct-tile:not([data-known]) .ct-tile-label { color: var(--text-secondary); }
-.ct-tile-add { flex-shrink: 0; color: var(--accent); }
+.ct-tile-add { flex-shrink: 0; color: var(--text-tertiary); }
 .ct-tile-amount { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
 .ct-tile-num { font-size: 20px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text-primary); }
 .ct-tile-unit { font-size: var(--fs-xs); color: var(--text-tertiary); }
@@ -10012,6 +10039,17 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .ov-year[data-flat] .tn-sum-rows { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ov-year[data-flat] .tn-sum-rows:is([data-n="3"], [data-n="5"], [data-n="6"], [data-n="9"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* ΜΙΑ ΣΕΙΡΑ ΜΟΝΗ ΤΗΣ ΕΙΝΑΙ ΓΡΑΜΜΗ ΛΙΣΤΑΣ ΣΕ ΚΑΘΕ ΠΛΑΤΟΣ (αισθητική 95, 21/12/2026).
+   Με την καθαρή στην κεφαλίδα μένει μόνο η «Δόση δανείου»: στον υπολογιστή
+   καθόταν ως κελί πλέγματος, με το ποσό κάτω από το όνομα, ενώ η γειτονική
+   ενότητα «Ανεξόφλητες» και το ίδιο κελί στο τηλέφωνο έχουν το ποσό δεξιά. */
+@media (min-width: 600px) {
+  .ov-year .tn-sum-rows[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+  .ov-year .tn-sum-rows[data-n="1"] .tn-sum-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto; align-items: center; }
+  .ov-year .tn-sum-rows[data-n="1"] .tn-sum-ico { grid-row: 1; }
+  .ov-year .tn-sum-rows[data-n="1"] .tn-sum-name { font-size: var(--fs-md); color: var(--text-primary); }
+  .ov-year .tn-sum-rows[data-n="1"] .tn-sum-val { grid-column: 3; grid-row: 1; text-align: right; }
+}
 
 /* ═══ .cash-btn · ΤΟ ΤΑΜΕΙΟ ΤΗΣ ΕΠΙΣΚΟΠΗΣΗΣ (CashHero) ═════════════════════════
    Hover σε CSS αντί για χειριστές JS. Η ετικέτα παίρνει εικονίδιο στο απαλό
@@ -10022,7 +10060,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .cash-ico {
   width: 24px; height: 24px; border-radius: 8px; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--accent-soft); color: var(--accent);
+  background: var(--bg-elevated); color: var(--text-secondary);
 }
 .cash-note { color: var(--text-secondary); }
 .cash-note[data-tone="warning"] { color: var(--warning-on-container); font-weight: 500; }
@@ -10042,7 +10080,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .set-item-ico {
   width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  background: var(--accent-soft); color: var(--accent);
+  background: var(--bg-elevated); color: var(--text-secondary);
 }
 .set-item-title { font-size: var(--fs-md); font-weight: 600; line-height: 1.3; color: var(--text-primary); min-width: 0; }
 .set-item[data-open] > .po-row-btn { border-bottom: 1px solid var(--border-subtle); }
@@ -11159,6 +11197,13 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }
 }
 
+/* ΟΙ ΤΕΣΣΕΡΙΣ ΠΗΓΕΣ ΤΗΣ ΑΠΟΔΟΣΗΣ ΣΕ ΔΥΟ ΙΣΕΣ ΣΕΙΡΕΣ ΣΤΟ ΤΗΛΕΦΩΝΟ (αισθητική 95,
+   21/12/2026). Δεν χωρούν σε μία: η ροή άφηνε το «AirDNA» μόνο του σε δεύτερη
+   σειρά. Δύο ανά σειρά, στοιχισμένες σε στήλες. */
+@media (max-width: 560px) {
+  .roi-sources { display: grid !important; grid-template-columns: repeat(2, max-content); justify-content: start; }
+}
+
 /* Ο ΣΥΝΔΕΣΜΟΣ ΜΕ ΜΙΑ ΛΕΞΗ ΘΕΛΕΙ ΚΑΙ ΠΛΑΤΟΣ ΑΦΗΣ. Το `.tap-link` έδινε 44 ύψος·
    το «AirDNA» στις πηγές της Απόδοσης έβγαινε 42 πλάτος. */
 @media (pointer: coarse) {
@@ -11191,7 +11236,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .ov-root.ds-money :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum):not([role="dialog"] *)::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ds-rule-w);
-  background: var(--text-primary); transform-origin: left center;
+  background: var(--ds-rule-c); transform-origin: left center;
   animation: ds-draw var(--ds-draw) var(--ease-out) both;
 }
 .ov-root.ds-money :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum) :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum):not([role="dialog"] *)::before { background: var(--border-subtle); }
