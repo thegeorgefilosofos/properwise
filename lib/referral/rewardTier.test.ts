@@ -1,14 +1,19 @@
 // npx tsx lib/referral/rewardTier.test.ts
 //
-// ΟΙ ΜΗΝΕΣ ΤΟΥ ΠΡΟΓΡΑΜΜΑΤΟΣ ΠΡΟΣΚΛΗΣΗΣ ΕΙΝΑΙ ΜΗΝΕΣ «ΙΔΙΟΚΤΗΤΗΣ+» (`owner`).
-// Απόφαση ιδιοκτήτη 14/12/2026: το `free` («Ιδιοκτήτης») είναι δωρεάν από τις
-// 25.09.2026, άρα «ένας μήνας Ιδιοκτήτη» δεν έχει αξία. Τρία πράγματα πρέπει να
-// λένε το ίδιο: η μηχανή (lib/referral/referral.ts), η βάση (η τελευταία
-// μετάβαση που ορίζει κάθε συνάρτηση) και κάθε κείμενο προς τον χρήστη, που
-// διαβάζει το όνομα του πακέτου από τη βαθμίδα της ανταμοιβής και όχι από το χέρι.
+// Η ΜΗΧΑΝΗ, Η ΒΑΣΗ ΚΑΙ ΤΑ ΚΕΙΜΕΝΑ ΛΕΝΕ ΤΟ ΙΔΙΟ (πρόσκληση v2, Όροι 2026-12-21).
+// Τρία πράγματα πρέπει να συμφωνούν: η μηχανή (lib/referral/referral.ts), η
+// βάση (η τελευταία μετάβαση που ορίζει κάθε συνάρτηση) και κάθε κείμενο προς
+// τον χρήστη, που διαβάζει αριθμούς και ονόματα πακέτων από τη μηχανή.
+//
+// ΓΙΑΤΙ ΔΙΑΒΑΖΕΙ SQL. Οι αριθμοί ζουν δύο φορές: στις σταθερές και κυριολεκτικά
+// μέσα στην `private.referral_settle`. Έχουν ήδη αποκλίνει (η οθόνη έλεγε έναν
+// μήνα, η βάση έδινε δύο· η οθόνη έλεγε «Ιδιοκτήτης με Νόα», η βάση έδινε
+// «Ιδιοκτήτης+»). Η συμπεριφορά σε πραγματική βάση ελέγχεται στο
+// scripts/db/rls-probe.sql και στο scripts/db/referral-pro-probe.sql.
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  individualReferrerReward, INDIV_VOLUME_TIER, INDIV_PRO_BONUS_MONTHS, INDIV_VOLUME_BONUS_MONTHS,
+  rewardMonthTier, REFERRER_SLOT_MONTHS, PAID_FRIEND_MONTHS, PAID_FRIEND_HOLD_DAYS, REFERRAL_COMP_CAP_MONTHS,
+  REFERRAL_COMP_WINDOW_DAYS,
 } from './referral';
 import { PLANS, PLAN_ORDER } from '@/lib/billing/plans';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
@@ -18,80 +23,74 @@ import { termsSectionsEn } from '@/lib/i18n/en/legal/terms';
 let p = 0, f = 0;
 const ok = (c: boolean, m: string) => { if (c) p++; else { f++; console.error('✗', m); } };
 
-const PRO_OUTCOME_TIER = individualReferrerReward(false, 'agency').tier;
+const PLANS_TO_TRY = ['free', 'solo', 'owner', 'agency', 'office', null, 'άγνωστο'] as const;
 
-// ── 1. Η μηχανή ────────────────────────────────────────────────────────────
-// Η τιμή είναι γραμμένη εδώ κυριολεκτικά: είναι η απόφαση της 14/12/2026, όχι
-// υπολογισμός της ίδιας συνάρτησης που ελέγχεται.
-ok(PRO_OUTCOME_TIER === 'owner', `ο νέος γίνεται Επαγγελματίας: μήνας «${PRO_OUTCOME_TIER}», όχι «owner»`);
-ok(INDIV_VOLUME_TIER === 'owner', `στόχος όγκου: μήνας «${INDIV_VOLUME_TIER}», όχι «owner»`);
-ok(PLAN_ORDER.indexOf(PRO_OUTCOME_TIER) > PLAN_ORDER.indexOf('free')
-  && PLAN_ORDER.indexOf(INDIV_VOLUME_TIER) > PLAN_ORDER.indexOf('free'),
-  'καμία ανταμοιβή σε μήνες δεν δίνει το δωρεάν πακέτο');
+// ── 1. Η μηχανή: κανένας μήνας δώρου στο δωρεάν πακέτο ─────────────────────
+for (const plan of PLANS_TO_TRY) {
+  const t = rewardMonthTier(plan);
+  ok(PLAN_ORDER.indexOf(t) > PLAN_ORDER.indexOf('free'), `μήνας δώρου για «${plan}»: «${t}», όχι δωρεάν πακέτο`);
+}
 
 // ── 2. Η βάση: η τελευταία μετάβαση που ορίζει κάθε συνάρτηση ────────────────
-{
-  const dir = new URL('../../supabase/migrations/', import.meta.url);
-  const files = readdirSync(dir).filter(n => n.endsWith('.sql')).sort().reverse();
-  const latest = (head: string) => {
-    for (const n of files) {
-      const sql = readFileSync(new URL(n, dir), 'utf8');
-      const from = sql.indexOf(head);
-      if (from >= 0) return sql.slice(from, sql.indexOf('$$;', from) >= 0 ? sql.indexOf('$$;', from) : undefined);
+const dir = new URL('../../supabase/migrations/', import.meta.url);
+const files = readdirSync(dir).filter(n => n.endsWith('.sql')).sort().reverse();
+const latest = (head: string) => {
+  for (const n of files) {
+    const sql = readFileSync(new URL(n, dir), 'utf8');
+    const from = sql.indexOf(head);
+    if (from >= 0) {
+      const end = sql.indexOf('$$;', from);
+      return sql.slice(from, end >= 0 ? end : undefined);
     }
-    return '';
-  };
+  }
+  return '';
+};
+{
+  // Η βαθμίδα: ίδια αντιστοίχιση με τη rewardMonthTier.
+  const tier = latest('create or replace function private.referral_month_tier');
+  const toAgency = /when b\.plan = '(\w+)' then 'agency'/.exec(tier)?.[1];
+  const toOffice = /when b\.plan in \(([^)]*)\) then 'office'/.exec(tier)?.[1]?.split(',').map(x => x.trim().replace(/'/g, ''));
+  const fallback = /else '(\w+)'/.exec(tier)?.[1];
+  ok(!!toAgency && !!toOffice && !!fallback, 'βρέθηκε η αντιστοίχιση πακέτου στη referral_month_tier');
+  for (const plan of PLANS_TO_TRY) {
+    const sql = plan === toAgency ? 'agency' : toOffice?.includes(plan ?? '') ? 'office' : fallback;
+    ok(sql === rewardMonthTier(plan), `μήνας δώρου για «${plan}»: βάση «${sql}», μηχανή «${rewardMonthTier(plan)}»`);
+  }
+  ok(/private\.referral_paying\(p_uid\)/.test(tier), 'η βαθμίδα κρίνεται από ό,τι ΠΛΗΡΩΝΕΙ, όχι από το πακέτο που γράφει το προφίλ');
 
-  // Η ανταμοιβή «ο νέος έγινε επαγγελματίας» (per_referral_pro).
-  const reconcile = latest('create or replace function public.reconcile_referral_rewards');
-  const pro = /'months',\s*(\d+),\s*'(\w+)',\s*'per_referral_pro'/.exec(reconcile);
-  ok(!!pro, 'η βάση γράφει την ανταμοιβή per_referral_pro');
-  ok(pro?.[2] === PRO_OUTCOME_TIER, `per_referral_pro: η βάση γράφει «${pro?.[2]}», η μηχανή «${PRO_OUTCOME_TIER}»`);
-  ok(Number(pro?.[1]) === INDIV_PRO_BONUS_MONTHS, `per_referral_pro: η βάση δίνει ${pro?.[1]} μήνες, η μηχανή ${INDIV_PRO_BONUS_MONTHS}`);
+  // Οι αριθμοί της πίστωσης.
+  const settle = latest('create or replace function private.referral_settle');
+  const num = (name: string) => Number(new RegExp(`${name}\\s+int := (\\d+);`).exec(settle)?.[1]);
+  ok(num('v_slot_months') === REFERRER_SLOT_MONTHS, `θέση ανά φίλο: βάση ${num('v_slot_months')} μήνες, μηχανή ${REFERRER_SLOT_MONTHS}`);
+  ok(!/v_every|'friends_milestone'|'slot', v_slot_months/.test(settle), 'η ενεργοποίηση δεν γράφει πια θέση ούτε μήνα τριάδας');
+  ok(num('v_paid_months') === PAID_FRIEND_MONTHS, `μήνες για φίλο που πληρώνει: βάση ${num('v_paid_months')}, μηχανή ${PAID_FRIEND_MONTHS}`);
+  ok(num('v_hold_days') === PAID_FRIEND_HOLD_DAYS, `ημέρες αναμονής: βάση ${num('v_hold_days')}, μηχανή ${PAID_FRIEND_HOLD_DAYS}`);
+  ok(num('v_cap') === REFERRAL_COMP_CAP_MONTHS, `ταβάνι μηνών: βάση ${num('v_cap')}, μηχανή ${REFERRAL_COMP_CAP_MONTHS}`);
+  ok(num('v_window_days') === REFERRAL_COMP_WINDOW_DAYS, `παράθυρο ταβανιού: βάση ${num('v_window_days')} ημέρες, μηχανή ${REFERRAL_COMP_WINDOW_DAYS}`);
+  // Ο μήνας φίλου που πληρώνει παίρνει τη βαθμίδα της μηχανής.
+  ok((settle.match(/private\.referral_month_tier\(p_uid\)/g) ?? []).length === 1, 'ο μήνας δώρου παίρνει τη βαθμίδα της referral_month_tier');
+  // Η θέση δεν ζει πια όλη τη ζωή: μετρά όσες πιστώθηκαν τον τελευταίο μήνα.
+  ok(/bonus_properties\s+= v_active/.test(settle), 'οι θέσεις που ισχύουν ξαναϋπολογίζονται από τον τελευταίο μήνα');
 
-  // ΠΟΤΕ ΔΙΝΕΤΑΙ (απόφαση ιδιοκτήτη 14/12/2026). Η καρτέλα και οι Όροι λένε «αν
-  // γίνει συνδρομητής «Επαγγελματίας»». Η βάση έκρινε από το `profile_type`,
-  // δηλαδή από έναν διακόπτη των Ρυθμίσεων χωρίς πληρωμή. Το σκέλος του
-  // per_referral_pro πρέπει να ρωτά το ΠΛΗΡΩΜΕΝΟ πακέτο, όπως ο στόχος
-  // συνδρομητών (`is_paying_plan`) και την κατάταξή του από το `agency` και πάνω.
-  const proLeg = reconcile.slice(reconcile.lastIndexOf('insert into referral_rewards'));
-  ok(proLeg.includes("'per_referral_pro'"), 'per_referral_pro: βρέθηκε το σκέλος της ανταμοιβής');
-  ok(!/profile_type/.test(proLeg), 'per_referral_pro: η συνθήκη δεν κρίνεται από το profile_type');
-  ok(/is_paying_plan\(bp\.plan\)/.test(proLeg), 'per_referral_pro: δίνεται μόνο σε πληρωμένο πακέτο (is_paying_plan)');
-  const minPlan = /plan_rank\(bp\.plan\)\s*>=\s*(?:public\.)?plan_rank\('(\w+)'\)/.exec(proLeg)?.[1];
-  ok(minPlan === 'agency', `per_referral_pro: ελάχιστο πακέτο «${minPlan}», όχι «agency» (το outcome της μηχανής)`);
-
-  // Ο στόχος όγκου (indiv_volume): ίδιο μοτίβο με το referral.test.ts.
-  const claim = latest('create or replace function public.claim_referral_bonus');
-  const vol = /p_kind = 'indiv_volume'\s*then[^;]*;\s*v_months := (\d+);\s*v_tier := '(\w+)'/.exec(claim);
-  ok(vol?.[2] === INDIV_VOLUME_TIER, `indiv_volume: η βάση γράφει «${vol?.[2]}», η μηχανή «${INDIV_VOLUME_TIER}»`);
-  ok(Number(vol?.[1]) === INDIV_VOLUME_BONUS_MONTHS, `indiv_volume: η βάση δίνει ${vol?.[1]} μήνες, η μηχανή ${INDIV_VOLUME_BONUS_MONTHS}`);
-
-  // Η εφαρμογή στο billing_profiles: ανταμοιβή χωρίς βαθμίδα πέφτει σε `owner`,
-  // ποτέ σε πακέτο rank 0.
-  const sync = latest('create or replace function public.sync_comp_from_referrals');
-  const fallbacks = [...sync.matchAll(/coalesce\([^;]*?,\s*'(\w+)'\)\s*(?:as tier|;)/g)].map(m => m[1]);
-  ok(fallbacks.length >= 2 && fallbacks.every(t => t === 'owner'),
-    `sync_comp_from_referrals: η βαθμίδα χωρίς τιμή πέφτει σε «${fallbacks.join(', ')}», όχι «owner»`);
+  // Οι πόρτες της εφαρμογής περνούν όλες από την ίδια συνάρτηση.
+  for (const head of ['create or replace function public.sync_comp_from_referrals', 'create or replace function public.reconcile_referral_rewards', 'create or replace function public.claim_referral_bonus']) {
+    ok(/private\.referral_settle\(/.test(latest(head)), `${head.split('.').pop()}: πιστώνει μέσω private.referral_settle`);
+  }
 }
 
 // ── 3. Τα κείμενα λένε το πακέτο της ΒΑΘΜΙΔΑΣ ────────────────────────────────
-// Αν αλλάξει η βαθμίδα, το κείμενο ακολουθεί· αν το κείμενο γράφει όνομα με το
-// χέρι, αυτή η ενότητα κοκκινίζει τη μέρα που η βαθμίδα αλλάζει.
 {
   const pack = KNOWLEDGE_PACKS.referral;
-  const persPro = /γίνει ΕΠΑΓΓΕΛΜΑΤΙΑΣ: εσύ [^«]*«([^»]+)»/.exec(pack)?.[1];
-  const persVol = /ΟΓΚΟΣ: [^«]*«([^»]+)»/.exec(pack)?.[1];
-  ok(persPro === PLANS[PRO_OUTCOME_TIER].name, `Νόα: ο νέος Επαγγελματίας δίνει «${persPro}», η βαθμίδα «${PLANS[PRO_OUTCOME_TIER].name}»`);
-  ok(persVol === PLANS[INDIV_VOLUME_TIER].name, `Νόα: ο στόχος όγκου δίνει «${persVol}», η βαθμίδα «${PLANS[INDIV_VOLUME_TIER].name}»`);
+  for (const id of ['owner', 'agency', 'office'] as const) {
+    ok(pack.includes(`«${PLANS[id].name}»`), `Νόα: η γνώση της πρόσκλησης ονομάζει το «${PLANS[id].name}»`);
+  }
+  ok(!/ΟΓΚΟΣ:|3 νέοι μέσα στον μήνα/.test(pack), 'Νόα: ο στόχος όγκου του μήνα δεν υπάρχει πια');
 
   const terms = termsSectionsEn().flatMap(s => [...(s.p ?? []), ...(s.list ?? [])]).filter(x => typeof x === 'string') as string[];
-  const invite = terms.find(t => t.startsWith('The Service offers an invitation program')) ?? '';
-  const targets = terms.find(t => t.startsWith('Monthly targets.')) ?? '';
-  const enPro = /you earn instead [^“]*“([^”]+)”/.exec(invite)?.[1];
-  const enVol = /you earn an extra [^“]*“([^”]+)”/.exec(targets)?.[1];
-  ok(enPro === PLAN_COPY_EN[PRO_OUTCOME_TIER].name, `Όροι (en): ο νέος Επαγγελματίας δίνει “${enPro}”, η βαθμίδα “${PLAN_COPY_EN[PRO_OUTCOME_TIER].name}”`);
-  ok(enVol === PLAN_COPY_EN[INDIV_VOLUME_TIER].name, `Όροι (en): ο στόχος όγκου δίνει “${enVol}”, η βαθμίδα “${PLAN_COPY_EN[INDIV_VOLUME_TIER].name}”`);
+  const invite = terms.find(t => t.startsWith('The gift month is on the plan above')) ?? '';
+  ok(invite.includes(`“${PLAN_COPY_EN.owner.name}”`) && invite.includes(`“${PLAN_COPY_EN.agency.name}”`) && invite.includes(`“${PLAN_COPY_EN.office.name}”`),
+    'Όροι (en): η πρόσκληση ονομάζει τα πακέτα του μήνα δώρου από τη μηχανή');
+  ok(!terms.some(t => t.startsWith('Monthly targets.')), 'Όροι (en): ο στόχος όγκου του μήνα δεν υπάρχει πια');
 }
 
 console.log(`\nreferral/rewardTier — ${p} passed, ${f} failed`);

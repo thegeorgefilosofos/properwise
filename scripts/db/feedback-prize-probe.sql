@@ -172,17 +172,19 @@ begin
   raise notice 'probe: η πίστωση προστίθεται στο comp, κρατά το ανώτερο πακέτο και δεν αγγίζει τον μετρητή της πρόσκλησης';
 
   -- ── 5β. Η sync της πρόσκλησης δεν χαμηλώνει το δώρο της κλήρωσης ─────────────
-  -- Ο ua έχει «Επαγγελματίας» ως +14 μήνες· παίρνει 4 μήνες «Ιδιοκτήτης+» (3 είχε ήδη).
+  -- Ο ua έχει «Επαγγελματίας» ως +14 μήνες· κερδίζει έναν νέο μήνα «Ιδιοκτήτης+».
+  -- Από τη 20261217120000 κάθε γραμμή του ledger πιστώνεται ολόκληρη και μία
+  -- φορά· ο μετρητής comp_months_granted δεν αγγίζεται πια από την πρόσκληση.
   select comp_until into before from public.billing_profiles where user_id = ua;
   insert into public.referral_rewards (user_id, kind, months, tier, reason, status) values
-    (ua, 'months', 4, 'owner', 'pro_paid', 'pending');
+    (ua, 'months', 1, 'owner', 'pro_paid', 'pending');
   perform set_config('probe.uid', ua::text, true);
   perform public.sync_comp_from_referrals();
   perform set_config('probe.uid', '', true);
   select * into bp from public.billing_profiles where user_id = ua;
   if bp.comp_plan <> 'agency' then raise exception 'ΚΛΗΡΩΣΗ: η sync χαμήλωσε το δώρο της κλήρωσης σε %', bp.comp_plan; end if;
   if bp.comp_until < before then raise exception 'ΚΛΗΡΩΣΗ: η sync μίκρυνε το comp_until (%, ήταν %)', bp.comp_until, before; end if;
-  if bp.comp_until <> before + interval '1 month' or bp.comp_months_granted <> 4 then
+  if bp.comp_until <> before + interval '1 month' or bp.comp_months_granted <> 3 then
     raise exception 'ΚΛΗΡΩΣΗ: ο νέος μήνας πρόσκλησης δεν προστέθηκε μετά το δώρο: % %', bp.comp_until, bp.comp_months_granted;
   end if;
   raise notice 'probe: η sync της πρόσκλησης προσθέτει χωρίς να χαμηλώνει ή να μικραίνει το δώρο της κλήρωσης';

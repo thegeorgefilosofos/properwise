@@ -78,6 +78,28 @@ export interface SubscriptionState {
 }
 
 export interface CheckoutResult { url: string | null; error: string }
+
+/** Μία έκπτωση μίας χρήσης στην πρώτη πληρωμή ενός πακέτου. */
+export interface DiscountRequest {
+  plan: PlanId;
+  cycle: BillingCycle;
+  /** Ποσοστό, 1 έως 100. */
+  percent: number;
+  /** Ο λογαριασμός μας, για το όνομα της έκπτωσης στον πίνακα του εμπόρου. */
+  buyerId: string;
+  /** Πότε λήγει ο κωδικός, σε ISO. Τον ίδιο κωδικό τον ξαναδίνει η εφαρμογή ως τότε. */
+  expiresAt: string;
+}
+export interface DiscountResult { code: string | null; error: string }
+/**
+ * Ο έλεγχος των εκπτώσεων στα διαγνωστικά του διαχειριστή: μπορεί το κλειδί
+ * να διαβάσει και να φτιάξει κωδικό έκπτωσης; Χωρίς να φτιάξει κανέναν.
+ */
+export interface DiscountProbe {
+  verdict: 'ok' | 'unauthorized' | 'error';
+  /** Τι απάντησε ο έμπορος στο διάβασμα και στη γραφή, χωρίς μυστικά. */
+  detail: string;
+}
 export interface PortalResult { url: string | null; error: string }
 export interface ChangeResult { after: SubscriptionState | null; error: string }
 
