@@ -151,7 +151,7 @@
     },
     "app/login/page.tsx": {
       "primary": 1,
-      "words": 99
+      "words": 96
     },
     "app/logistes/page.tsx": {
       "primary": 0,
@@ -239,7 +239,7 @@
     },
     "app/signup/page.tsx": {
       "primary": 1,
-      "words": 262
+      "words": 255
     },
     "app/sygkrisi-timologion-revmatos/page.tsx": {
       "primary": 0,
@@ -283,7 +283,7 @@
     },
     "app/ypologismos-enfia/page.tsx": {
       "primary": 0,
-      "words": 472
+      "words": 466
     },
     "app/ypologismos-forou-enoikion/page.tsx": {
       "primary": 0,

@@ -154,6 +154,11 @@ export function signupFunnelLines(t: StepCounts): FunnelLine[] {
     line('google', 'Συνέχεια με Google', 'view', 'των ανοιγμάτων'),
     line('submit', 'Έστειλαν τη φόρμα', 'view', 'των ανοιγμάτων'),
     line('sent', 'Στάλθηκε email επιβεβαίωσης', 'submit', 'των φορμών'),
+    // Ο σύνδεσμος του email (από 21/12/2026): στο ίδιο πρόγραμμα, σε άλλο
+    // (Instagram → Safari, χωρίς συνεδρία) και η συνέχεια από την καρτέλα της εγγραφής.
+    line('confirmed', 'Άνοιξαν τον σύνδεσμο στο ίδιο πρόγραμμα', 'sent', 'των email'),
+    line('elsewhere', 'Άνοιξαν τον σύνδεσμο σε άλλο πρόγραμμα', 'sent', 'των email'),
+    line('continued', 'Συνέχισαν από την καρτέλα της εγγραφής', 'sent', 'των email'),
     line('app_note', 'Είδαν την οδηγία εφαρμογής', 'view', 'των ανοιγμάτων'),
     line('chrome', 'Άνοιξαν στον Chrome', 'app_note', 'όσων είδαν την οδηγία'),
     line('invalid', 'Η φόρμα τους σταμάτησε', 'view', 'των ανοιγμάτων'),

@@ -81,7 +81,7 @@ async function run() {
   ok(`κλήσεις Auth χωρίς captchaOptions: ${offenders.join(' · ') || 'καμία'}`, offenders.length === 0)
   // signUp, signInWithPassword, resetPasswordForEmail και δύο resend.
   ok(`βρέθηκαν όλες οι κλήσεις (${calls})`, calls >= 5)
-  for (const [f, n] of [['app/login/page.tsx', 2], ['app/signup/page.tsx', 2], ['app/reset-password/page.tsx', 1]] as const) {
+  for (const [f, n] of [['app/login/page.tsx', 2], ['app/signup/page.tsx', 3], ['app/reset-password/page.tsx', 1]] as const) {
     const src = readFileSync(f, 'utf8')
     ok(`${f}: ${n} κλήσεις με διακριτικό`, [...src.matchAll(GUARDED)].length === n && callsWithoutToken(src).length === 0)
     ok(`${f}: χωρίς διακριτικό σταματά, όσες φορές καλεί`, (src.match(/captchaToken === null/g) ?? []).length === n)

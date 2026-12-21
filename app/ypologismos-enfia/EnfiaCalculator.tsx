@@ -339,6 +339,16 @@ export function EnfiaCalculator({ year, today, cta }: {
 
       {r && <Instalments annual={r.annual} year={year} today={today} en={en}/>}
 
+      {/* ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΗΝ ΕΚΤΙΜΗΣΗ. Ηταν σκέτο «/signup»: ο επισκέπτης
+          έγραφε πέντε πεδία, έφτιαχνε λογαριασμό και ο οδηγός τα ρωτούσε από
+          την αρχή. Τώρα ο σύνδεσμος γράφει τα πεδία όπως είναι στη διεύθυνση
+          (lib/tools/enfiaCarry.ts) και το πρώτο ακίνητο ανοίγει με αυτά.
+          ΚΑΙ ΚΑΘΕΤΑΙ ΚΑΤΩ ΑΠΟ ΤΙΣ ΔΟΣΕΙΣ (21/12/2026). Ήταν το τελευταίο στοιχείο,
+          900 εικονοστοιχεία κάτω από τον αριθμό στα 390, πίσω από το «Τι δεν
+          περιλαμβάνει». Η υπενθύμιση πριν από κάθε δόση έχει νόημα ακριβώς
+          κάτω από τον πίνακα των δόσεων (app/ypologismos-enfia/nextStep.test.ts). */}
+      <ToolCtaHref.Provider value={localHref(locale, enfiaSignupHref(v))}>{cta}</ToolCtaHref.Provider>
+
       {/* ── Τι ΔΕΝ περιλαμβάνει, ως λίστα που ανοίγει (κριτική σχεδίασης,
           10/12/2026). Ήταν παράγραφος οκτώ γραμμών με την επιφύλαξη στο τέλος· η
           επιφύλαξη ζει πλέον μία φορά, δίπλα στο αποτέλεσμα. */}
@@ -357,11 +367,6 @@ export function EnfiaCalculator({ year, today, cta }: {
 
       <ToolPaperFoot path={path} spec={SPEC} values={v}/>
 
-      {/* ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΗΝ ΕΚΤΙΜΗΣΗ. Ηταν σκέτο «/signup»: ο επισκέπτης
-          έγραφε πέντε πεδία, έφτιαχνε λογαριασμό και ο οδηγός τα ρωτούσε από
-          την αρχή. Τώρα ο σύνδεσμος γράφει τα πεδία όπως είναι στη διεύθυνση
-          (lib/tools/enfiaCarry.ts) και το πρώτο ακίνητο ανοίγει με αυτά. */}
-      <ToolCtaHref.Provider value={localHref(locale, enfiaSignupHref(v))}>{cta}</ToolCtaHref.Provider>
     </div>
   );
 }
