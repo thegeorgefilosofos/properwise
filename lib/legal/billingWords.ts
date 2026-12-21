@@ -68,8 +68,11 @@ import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitleme
 import { ANNUAL_PAID_MONTHS, ANNUAL_EXACT_PLANS } from '@/lib/billing/pricing';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
-import { fe } from '@/lib/core/format';
+import { REFERRAL_FRIEND_DISCOUNT_PCT } from '@/lib/referral/friendDiscount';
+import { fe, fpRate } from '@/lib/core/format';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
+/** Η έκπτωση του φίλου, μορφοποιημένη μία φορά για όλες τις εκδοχές. */
+const FRIEND_PCT = fpRate(REFERRAL_FRIEND_DISCOUNT_PCT);
 
 /** Το όνομα ενός πακέτου στα αγγλικά, από το PLAN_COPY_EN, για τα αγγλικά δίδυμα πιο κάτω. */
 const planEn = (id: keyof typeof PLANS): string => PLAN_COPY_EN[id].name;
@@ -110,6 +113,12 @@ export interface BillingWords {
   cardData: string;
   /** Οι δωρεάν μήνες των προσκλήσεων. */
   compMonths: string;
+  /**
+   * Η έκπτωση του φίλου στην πρώτη πληρωμή (πρόσκληση v2, Όροι 2026-12-21),
+   * σε μία φράση· `null` χωρίς ταμείο, γιατί τότε δεν γίνεται πληρωμή. Η πλήρης
+   * πρόταση των Όρων κρίνεται από το ίδιο `live` μέσα στη σελίδα τους.
+   */
+  friendDiscountShort: string | null;
   /**
    * Ο λογαριασμός λογιστικού ή φοροτεχνικού γραφείου και η χρέωση.
    *
@@ -446,7 +455,8 @@ const liveWords = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason' 
   cardData:
     `Τα στοιχεία της κάρτας τα χειρίζεται αποκλειστικά η ${mor} και δεν περνούν ποτέ από τους δικούς μας διακομιστές: η πληρωμή γίνεται στο δικό της περιβάλλον και εμείς λαμβάνουμε μόνο την επιβεβαίωση.`,
   compMonths:
-    'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες συνδρομής χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό και δεν εξαργυρώνονται σε μετρητά.',
+    'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες πρόσβασης σε πακέτο χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό και δεν εξαργυρώνονται σε μετρητά.',
+  friendDiscountShort: `−${FRIEND_PCT} στον πρώτο μήνα`,
   firmAccount:
     'Ο λογαριασμός γραφείου δεν χρεώνεται: το γραφείο και τα μέλη του δεν πληρώνουν συνδρομή για να βλέπουν ή να καταχωρούν στους λογαριασμούς των πελατών τους. Τη συνδρομή του λογαριασμού του την επιλέγει και την πληρώνει, αν θέλει, μόνο ο πελάτης.',
   // Η ΣΥΝΔΡΟΜΗ ΧΡΕΩΝΕΤΑΙ ΣΤΗΝ ΑΓΟΡΑ, ΑΡΑ ΟΙ 14 ΗΜΕΡΕΣ ΚΑΛΥΠΤΟΥΝ ΧΡΗΜΑΤΑ.
@@ -538,7 +548,8 @@ const NOT_LIVE: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = {
   cardData:
     'Η χρέωση με κάρτα δεν έχει ενεργοποιηθεί, οπότε σήμερα δεν υπάρχει καμία επεξεργασία στοιχείων κάρτας. Όταν ενεργοποιηθεί, τα στοιχεία της κάρτας θα τα χειρίζεται αποκλειστικά ο πάροχος πληρωμών και δεν θα περνούν ποτέ από τους δικούς μας διακομιστές.',
   compMonths:
-    'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες συνδρομής χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό και δεν εξαργυρώνονται σε μετρητά. Όσο δεν έχει ενεργοποιηθεί η χρέωση συνδρομών, οι μήνες αυτοί δίνονται ως αντίστοιχη πρόσβαση χωρίς πληρωμή.',
+    'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες πρόσβασης σε πακέτο χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό και δεν εξαργυρώνονται σε μετρητά. Όσο δεν έχει ενεργοποιηθεί η χρέωση συνδρομών, οι μήνες αυτοί δίνονται ως αντίστοιχη πρόσβαση χωρίς πληρωμή.',
+  friendDiscountShort: null,
   firmAccount:
     'Ο λογαριασμός γραφείου δεν χρεώνεται: το γραφείο και τα μέλη του δεν πληρώνουν για να βλέπουν ή να καταχωρούν στους λογαριασμούς των πελατών τους. Σήμερα άλλωστε καμία χρέωση δεν γίνεται μέσα από την Υπηρεσία.',
   withdrawal:
@@ -681,7 +692,8 @@ const liveWordsEn = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason
   cardData:
     `Card details are handled exclusively by ${mor} and never pass through our servers: payment takes place in its own environment and we receive only the confirmation.`,
   compMonths:
-    'Rewards are product value, meaning subscription months without charge and extra property slots. They are credited to your account and cannot be exchanged for cash.',
+    'Rewards are product value, meaning months of access to a plan without charge and extra property slots. They are credited to your account and cannot be exchanged for cash.',
+  friendDiscountShort: `−${FRIEND_PCT} on the first month`,
   firmAccount:
     'A firm account is not charged: the firm and its members do not pay a subscription to view or record in their clients’ accounts. Only the client chooses, and pays for if they wish, the subscription of their own account.',
   withdrawal:
@@ -730,7 +742,8 @@ const NOT_LIVE_EN: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = 
   cardData:
     'Card billing has not been switched on, so no card data is processed today. Once it is, card details will be handled exclusively by the payment provider and will never pass through our servers.',
   compMonths:
-    'Rewards are product value, meaning subscription months without charge and extra property slots. They are credited to your account and cannot be exchanged for cash. Until subscription billing is switched on, these months are given as equivalent access without payment.',
+    'Rewards are product value, meaning months of access to a plan without charge and extra property slots. They are credited to your account and cannot be exchanged for cash. Until subscription billing is switched on, these months are given as equivalent access without payment.',
+  friendDiscountShort: null,
   firmAccount:
     'A firm account is not charged: the firm and its members do not pay to view or record in their clients’ accounts. In any case, no charge is made through the Service today.',
   withdrawal:
@@ -902,14 +915,9 @@ export const BILLING_SCREENS_EN = {
     rewardSlot: 'One property without charge for {months}',
     rewardMonths: '{months} “{plan}” without charge',
     ledePro: 'Every owner you invite reaches you with the same file, in the same structure, with file names that don’t change from year to year. You stop chasing documents in June and earn months of “{plan}” without charge.',
-    ledeIndividual: 'Show them how to put their property in order. For every friend who {activates}, you earn one property slot for {months}.',
-    activates: 'adds {props} and scans {docs}',
-    stepProTitle: 'You earn subscription months',
-    stepProText: 'Months of “{plan}” without charge.',
-    stepIndividualText: 'One extra property for {months}.',
+    ledeIndividual: 'Give them {friend} and get {months} of “{plan}” once they subscribe.',
+    ledeIndividualPlain: 'Get {months} of “{plan}” for every friend who subscribes.',
     targetHold: '{hold} From then on, {target} subscribers in one month give +{months} of subscription without charge, and {streak} such months in a row give partner status.',
-    capLine: '{merge} Up to {months} in total.',
-    merge: 'Your rewards merge into the best plan you have earned.',
     proPaidReward: '+{months} “{plan}” without charge',
     partnerGift: '{months} “{plan}” as a gift, once you get it',
     partnerMonthly: 'Each month that hits the target gives {months} of subscription without charge',
@@ -919,15 +927,14 @@ export const BILLING_SCREENS_EN = {
     shortMany: 'You are {n} subscribers short',
     toSecure: 'to secure the month without charge.',
     toKeep: 'to keep your consecutive months.',
-    youSlot: 'One extra property',
-    youMonths: '+{months} “{plan}”',
-    youSlotText: 'for {months}, on your plan, for every friend who {activates}.',
-    youMonthsText: 'on your subscription, for every friend who {activates}.',
+    youGift: '+{months} as a gift',
+    youPaidLine: '“{plan}”, for every friend who subscribes, {days} days after their payment.',
+    yearOf: '{used} of {cap}',
+    yearLine: 'Gift months within {days} days. Any beyond that wait their turn.',
     friendTrial: '{n} days of trial',
-    friendPlan: 'with the features of “{plan}”, like every new account.',
-    proBonus: '+{months} “{plan}”',
-    proBonusText: 'as soon as someone you invited subscribes to “{plan}”. A whole month, not one property.',
-    neverCash: 'Always in subscription months or property slots, never in cash.',
+    friendPlan: 'With the features of “{plan}”, like every new account.',
+    friendAfterTrial: 'After the {n}-day trial, on a monthly subscription.',
+    neverCash: 'Always in subscription months, never in cash.',
     friendStart: 'You start with a {n}-day trial',
     invitePro: 'For your property, I recommend PROPERWISE. It keeps your finances in order and prepares the details for your tax return correctly, so you don’t have to run around. {start}: {link}',
     inviteIndividual: 'I organise my property with PROPERWISE and it has made life much easier: I scan bills and see taxes and returns. Take a look. {start}: {link}',

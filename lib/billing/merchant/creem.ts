@@ -21,6 +21,8 @@
 //     ανάγνωση          GET  /v1/subscriptions?subscription_id=…
 //     αλλαγή πακέτου    POST /v1/subscriptions/{id}/upgrade
 //     ακύρωση           POST /v1/subscriptions/{id}/cancel
+//     έκπτωση           POST /v1/discounts             → { id, code, status }  (creemDiscount.ts)
+//                       (docs.creem.io/features/discounts, 17/12/2026· στο ταμείο ως «discount_code»)
 //     γεγονότα χρήσης   POST /v1/events/ingest        → 202 { accepted, event_ids, warnings? }
 //                       (η προδιαγραφή μέσα από την επίσημη βιβλιοθήκη του, npm «creem» 2.4.0,
 //                       που παράγεται από το ίδιο openapi.json· 1–100 γεγονότα ανά κλήση)
@@ -60,7 +62,7 @@ export const SIGNATURE_HEADER = 'creem-signature';
 const PROD_API = 'https://api.creem.io';
 const TEST_API = 'https://test-api.creem.io';
 
-const key = (env: BillingEnv): string => (env[CREEM_KEY_ENV] || '').trim();
+export const key = (env: BillingEnv): string => (env[CREEM_KEY_ENV] || '').trim();
 // ── ΔΟΚΙΜΑΣΤΙΚΟ Ή ΖΩΝΤΑΝΟ: ΤΟ ΛΕΕΙ ΤΟ ΚΛΕΙΔΙ ────────────────────────────
 // ΤΟ ΣΦΑΛΜΑ ΠΟΥ ΔΙΟΡΘΩΝΕΙ (έλεγχος 27.09.2026, D4). Ο διακομιστής διαλεγόταν
 // από το `CREEM_TEST_MODE`: κάθε μη κενή τιμή σήμαινε δοκιμή, ακόμη και το
@@ -74,7 +76,7 @@ const key = (env: BillingEnv): string => (env[CREEM_KEY_ENV] || '').trim();
 // «δοκιμή» ενώ το κλειδί είναι ζωντανό, η ρύθμιση λογίζεται σπασμένη.
 const flagOn = (v: string | undefined): boolean => /^(1|true|yes|on)$/i.test((v || '').trim());
 const isTest = (env: BillingEnv): boolean => key(env).startsWith(CREEM_TEST_KEY_PREFIX);
-const base = (env: BillingEnv): string => (isTest(env) ? TEST_API : PROD_API);
+export const base = (env: BillingEnv): string => (isTest(env) ? TEST_API : PROD_API);
 /** Παραγωγή της Vercel: εκεί δεν πουλά ποτέ δοκιμαστικό κλειδί. */
 const isProduction = (env: BillingEnv): boolean => (env.VERCEL_ENV || '').trim() === 'production';
 
@@ -108,7 +110,7 @@ function missingPairs(env: BillingEnv): string[] {
   return out;
 }
 
-function productFor(env: BillingEnv, plan: PlanId, cycle: BillingCycle): string {
+export function productFor(env: BillingEnv, plan: PlanId, cycle: BillingCycle): string {
   const { map, amounts } = productMap(env);
   for (const [id, v] of map) if (v.plan === plan && v.cycle === cycle && sellable(id, v, amounts)) return id;
   return '';
@@ -153,7 +155,7 @@ const idOf = (v: unknown): string => {
   return '';
 };
 
-const str = (v: unknown): string | null => {
+export const str = (v: unknown): string | null => {
   const s = typeof v === 'string' ? v.trim() : '';
   return s ? s : null;
 };
@@ -163,7 +165,7 @@ const str = (v: unknown): string | null => {
 // με HTML: ένα σκέτο `.json()` θα έσκαγε και ο χρήστης θα διάβαζε «Εσωτερικό
 // σφάλμα» αντί για την αιτία. Το ίδιο λάθος βρέθηκε και διορθώθηκε στη
 // διαδρομή του βοηθού.
-async function call(
+export async function call(
   env: BillingEnv, method: 'GET' | 'POST', path: string,
   body: unknown, fetcher: typeof fetch = fetch,
 ): Promise<{ data: Record<string, unknown> | null; error: string }> {

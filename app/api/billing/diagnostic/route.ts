@@ -20,6 +20,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireSecondStep } from '@/lib/auth/secondStep';
 import { checkoutDiagnosis } from '@/lib/billing/checkoutDiagnosis';
 import { merchant } from '@/lib/billing/merchant';
+import { probeDiscounts } from '@/lib/billing/merchant/discount';
 import { PROPERTIES_EVENT } from '@/lib/billing/usage';
 import { profileOutcome } from '@/lib/data/billing';
 import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
@@ -56,5 +57,9 @@ export async function GET() {
     ? await port.probeUsage(process.env, PROPERTIES_EVENT, own?.mor_customer_id || null)
     : { verdict: 'error' as const, meters: 0, detail: 'ο πάροχος δεν έχει έλεγχο μετρητή' };
   const usage = { live: PER_PROPERTY_BILLING_LIVE, ...(ownError ? { ...probe, detail: `${probe.detail} (η γραμμή χρέωσης δεν διαβάστηκε)`.trim() } : probe) };
-  return NextResponse.json({ ...checkoutDiagnosis(process.env), usage }, { headers: NO_STORE });
+  // Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ: διαβάζει και φτιάχνει εκπτώσεις το κλειδί; Χωρίς να
+  // φτιάξει κωδικό (lib/billing/merchant/creemDiscount.ts). Αν όχι, ο φίλος με
+  // σύνδεσμο δεν μπορεί να αγοράσει μηνιαία (το ταμείο του αποτυγχάνει κλειστά).
+  const discounts = await probeDiscounts(process.env);
+  return NextResponse.json({ ...checkoutDiagnosis(process.env), usage, discounts }, { headers: NO_STORE });
 }
