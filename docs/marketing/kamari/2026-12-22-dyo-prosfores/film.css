@@ -1,5 +1,5 @@
-/* «Δύο προσφορές», δεύτερη γραφή. Στούντιο: τοίχος με μαλακό φως, γραφείο ματ, φορητός 13″ σε αλουμίνιο χωρίς σήμα,
-   έγγραφα σε χαρτί. Χρώματα μόνο από tokens (τιμές --mkt-* της βιτρίνας στο φωτεινό, από το κρυφό .pub-root), μαύρο και
+/* «Δύο προσφορές», τρίτη γραφή. Συνεχής ματ επιφάνεια με μαλακό φως, φορητός 13″ αποδοσμένος σε τρεις διαστάσεις
+   (device.mjs) χωρίς σήμα, έγγραφα σε χαρτί. Χρώματα μόνο από tokens (τιμές --mkt-* της βιτρίνας στο φωτεινό, από το κρυφό .pub-root), μαύρο και
    λευκό για γυαλί και φως. Inter. Καμία μετάβαση ή κίνηση CSS: όλα από τη window.render(t). */
 *, *::before, *::after { transition: none !important; animation: none !important; box-sizing: border-box; }
 html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
@@ -8,14 +8,13 @@ html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
 .abs { position: absolute; display: block; }
 .nw { white-space: nowrap; }
 
-/* Ο χώρος. */
-.wall { background: linear-gradient(180deg, var(--mkt-space-top) 0%, var(--mkt-space-mid) 70%, color-mix(in srgb, var(--mkt-space-bottom) 80%, var(--mkt-border-subtle)) 100%); }
-.glow { pointer-events: none; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, white 70%, var(--mkt-accent) 4%), transparent); opacity: 0.9; }
-.desk { background:
-    radial-gradient(70% 40% at 50% 0%, color-mix(in srgb, white 55%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--mkt-border-subtle) 70%, var(--mkt-bg-surface)) 0%,
-      color-mix(in srgb, var(--mkt-border-default) 55%, var(--mkt-bg-surface)) 100%); }
-.deskEdge { background: color-mix(in srgb, var(--mkt-border-strong) 35%, transparent); filter: blur(1px); }
+/* Ο χώρος: συνεχής ματ επιφάνεια, φως από πάνω αριστερά, λεπτός κόκκος για να μη μοιάζει με επίπεδο χρώμα. */
+.surface { background:
+    radial-gradient(120% 80% at 18% 0%, color-mix(in srgb, white 70%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--mkt-space-top) 0%, var(--mkt-space-mid) 55%, color-mix(in srgb, var(--mkt-space-bottom) 85%, var(--mkt-border-subtle)) 100%); }
+.surface::after { content: ''; position: absolute; inset: 0; opacity: 0.5; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.glow { pointer-events: none; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, white 75%, transparent), transparent); opacity: 0.85; }
 .veil { pointer-events: none; background: linear-gradient(180deg, var(--mkt-space-top), var(--mkt-space-mid) 60%, var(--mkt-space-bottom)); }
 
 /* Λεζάντες. */
@@ -25,48 +24,42 @@ html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
 .demo { white-space: nowrap; border-radius: 999px; background: color-mix(in srgb, var(--mkt-bg-surface) 85%, transparent);
   box-shadow: inset 0 0 0 1px var(--mkt-border-default); color: var(--mkt-text-secondary); font-weight: 600; letter-spacing: 0.01em; line-height: 1; }
 
-/* Το χαρτί. */
-.paperdoc { overflow: hidden; transform-origin: 50% 100%; color: var(--mkt-text-primary);
-  background:
-    repeating-linear-gradient(0deg, color-mix(in srgb, var(--mkt-text-primary) 1.2%, transparent) 0 1px, transparent 1px 3px),
-    linear-gradient(160deg, var(--mkt-bg-surface) 0%, color-mix(in srgb, var(--mkt-bg-surface) 94%, var(--mkt-border-subtle)) 100%);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mkt-text-primary) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--mkt-text-primary) 12%, transparent),
-    0 18px 30px -12px color-mix(in srgb, var(--mkt-text-primary) 22%, transparent), 0 50px 80px -40px color-mix(in srgb, var(--mkt-text-primary) 30%, transparent); }
+/* Το χαρτί: ζεστό λευκό, κόκκος ινών, σκιά επαφής σφιχτή και φως που πέφτει λοξά. */
+.paperdoc { overflow: hidden; transform-origin: 50% 50%; color: var(--mkt-text-primary); border-radius: 2px;
+  background: linear-gradient(165deg, var(--mkt-bg-surface) 0%, color-mix(in srgb, var(--mkt-bg-surface) 96%, var(--warning)) 60%, color-mix(in srgb, var(--mkt-bg-surface) 93%, var(--mkt-border-subtle)) 100%);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--mkt-text-primary) 10%, transparent),
+    0 1px 1px color-mix(in srgb, var(--mkt-text-primary) 14%, transparent),
+    0 3px 6px -1px color-mix(in srgb, var(--mkt-text-primary) 10%, transparent),
+    10px 24px 40px -18px color-mix(in srgb, var(--mkt-text-primary) 26%, transparent); }
+.grain { pointer-events: none; opacity: 0.9; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.42  0 0 0 0 0.38  0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>"),
+    linear-gradient(105deg, transparent 55%, color-mix(in srgb, var(--mkt-text-primary) 3%, transparent) 100%); }
 .dhead { display: flex; align-items: center; }
 .mono { display: flex; align-items: center; justify-content: center; background: var(--mkt-text-primary); color: var(--mkt-bg-surface); font-weight: 800; }
-.bank { font-weight: 700; letter-spacing: 0.02em; color: var(--mkt-text-primary); }
-.drule { height: 2px; background: var(--mkt-text-primary); }
+.bank { font-weight: 750; letter-spacing: 0.01em; color: var(--mkt-text-primary); line-height: 1.1; }
+.drule { height: 1.5px; background: var(--mkt-text-primary); }
 .dtitle { font-weight: 750; letter-spacing: -0.02em; white-space: nowrap; }
+.dbody { color: var(--mkt-text-secondary); line-height: 1.5; text-align: justify; hyphens: auto; }
 .dk { color: var(--mkt-text-tertiary); font-weight: 500; white-space: nowrap; }
 .dv { color: var(--mkt-text-primary); font-weight: 650; white-space: nowrap; }
-.dline { height: 1px; background: var(--mkt-border-subtle); }
+.dline { height: 1px; background: color-mix(in srgb, var(--mkt-border-default) 80%, transparent); }
 .dline.sig { background: var(--mkt-text-tertiary); }
+.dratebox { box-shadow: inset 0 0 0 1px var(--mkt-border-default); background: color-mix(in srgb, var(--mkt-border-subtle) 25%, transparent); }
 .drate { font-weight: 800; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
-.hlmark { background: color-mix(in srgb, var(--warning) 34%, transparent); mix-blend-mode: multiply; }
-.dfine { color: var(--mkt-text-tertiary); line-height: 1.45; }
-.dtext { border-radius: 2px; background: color-mix(in srgb, var(--mkt-text-primary) 9%, transparent); }
+.hlmark { color: color-mix(in srgb, var(--warning) 62%, white); opacity: 0.9; mix-blend-mode: multiply; line-height: 0; }
+.hlmark svg { display: block; }
+.dsig { color: color-mix(in srgb, var(--mkt-accent) 55%, var(--mkt-text-primary)); line-height: 0; }
+.dsig svg { display: block; overflow: visible; }
+.dfoot { color: var(--mkt-text-tertiary); border-top: 1px solid var(--mkt-border-subtle); padding-top: 0.6em; line-height: 1.3; }
 
-/* Ο φορητός. Αλουμίνιο από τα γκρι των tokens με φως από πάνω· γυαλί μαύρο. */
-.lidedge { background: linear-gradient(180deg, color-mix(in srgb, var(--mkt-border-strong) 60%, white), color-mix(in srgb, var(--mkt-border-strong) 92%, var(--mkt-text-tertiary)));
-  box-shadow: 0 2px 4px color-mix(in srgb, var(--mkt-text-primary) 18%, transparent), 0 40px 70px -30px color-mix(in srgb, var(--mkt-text-primary) 45%, transparent); }
-.lidglass { background: black; }
+/* Ο φορητός: εικόνα από το device.mjs. Εδώ μόνο η οθόνη, η εγκοπή και η αντανάκλαση του γυαλιού. */
+.ao { border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--mkt-text-primary) 30%, transparent), transparent); filter: blur(8px); }
 .notch { background: black; z-index: 3; }
-.cam { border-radius: 50%; background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--mkt-accent) 50%, black), black 70%); }
-.screen { overflow: hidden; background: var(--mkt-bg-surface); }
+.cam { border-radius: 50%; background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--mkt-accent) 45%, black), black 70%); }
+.screen { overflow: hidden; background: black; }
 .inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: white; }
 .glass { pointer-events: none; z-index: 5;
-  background: linear-gradient(118deg, color-mix(in srgb, white 16%, transparent) 0%, color-mix(in srgb, white 4%, transparent) 28%, transparent 46%); }
-.hinge { background: linear-gradient(180deg, color-mix(in srgb, var(--mkt-text-primary) 70%, var(--mkt-border-strong)), color-mix(in srgb, var(--mkt-text-primary) 40%, var(--mkt-border-strong))); }
-.deck { background: linear-gradient(180deg, color-mix(in srgb, var(--mkt-border-strong) 50%, white) 0%, color-mix(in srgb, var(--mkt-border-strong) 75%, var(--mkt-bg-surface)) 100%);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, white 40%, transparent); }
-.key { background: linear-gradient(180deg, color-mix(in srgb, var(--mkt-text-primary) 80%, black), color-mix(in srgb, var(--mkt-text-primary) 92%, black));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mkt-border-strong) 60%, transparent), inset 0 1px 0 color-mix(in srgb, white 14%, transparent); }
-.grille { border-radius: 4px; background-image: radial-gradient(color-mix(in srgb, var(--mkt-text-primary) 40%, transparent) 1.2px, transparent 1.6px); background-size: 6px 6px; }
-.trackpad { background: linear-gradient(180deg, color-mix(in srgb, var(--mkt-border-strong) 58%, white), color-mix(in srgb, var(--mkt-border-strong) 70%, white));
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mkt-border-strong) 90%, var(--mkt-text-tertiary)); }
-.lip { background: linear-gradient(180deg, color-mix(in srgb, var(--mkt-border-strong) 70%, white), color-mix(in srgb, var(--mkt-border-strong) 95%, var(--mkt-text-tertiary)) 70%, color-mix(in srgb, var(--mkt-text-tertiary) 80%, var(--mkt-text-primary))); }
-.lipnotch { border-radius: 0 0 6px 6px; background: color-mix(in srgb, var(--mkt-text-tertiary) 70%, var(--mkt-border-strong)); }
-.lapshadow { border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--mkt-text-primary) 38%, transparent), transparent); filter: blur(6px); }
+  background: linear-gradient(122deg, color-mix(in srgb, white 10%, transparent) 0%, color-mix(in srgb, white 3%, transparent) 26%, transparent 42%); }
 
 /* Ο φυλλομετρητής: γενικός, χωρίς σήμα. */
 .bchrome { background: var(--bg-elevated, white); }

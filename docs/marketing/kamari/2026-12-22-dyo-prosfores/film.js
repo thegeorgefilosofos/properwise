@@ -1,12 +1,12 @@
 // «Δύο προσφορές» (22/12/2026), δεύτερη γραφή. Η μηχανή της ταινίας, κατά τους κανόνες του kinisi:
-//   · αγκίστρι: δύο έγγραφα προσφορών στεγαστικού· πέφτουν στο γραφείο, μπροστά από έναν φορητό 13″·
+//   · αγκίστρι: δύο έγγραφα προσφορών στεγαστικού στο γραφείο· η κάμερα κατεβαίνει στον φορητό 13″ (device.mjs)·
 //   · στην οθόνη ένα παράθυρο φυλλομετρητή: αναζήτηση από τη γραμμή διεύθυνσης → η σελίδα του PROPERWISE →
-//     «Σύνδεση» → «Συνέχεια με Google» → υπολογιστής δανείου → σύγκριση → προσκλήσεις (capture.mjs, 1440×830)·
+//     «Σύνδεση» → «Συνέχεια με Google» → υπολογιστής δανείου → σύγκριση → προσκλήσεις (capture.mjs, 1440×866)·
 //   · ο φορητός μένει ολόκληρος στο κάδρο· οι λεπτομέρειες βγαίνουν μπροστά του ως μεγεθυμένη κάρτα·
 //   · κάθε αλλαγή λεζάντας σε βύθιση 8 καρέ, ποτέ δύο μαζί· ελατήρια χωρίς αναπήδηση·
 //   · καμία μετάβαση CSS, κανένας χρονομετρητής, κανένα Math.random/Date.now.
 (() => {
-const FILM = window.FILM, C = FILM.COPY, B = FILM.boxes, F = FILM.facts;
+const FILM = window.FILM, C = FILM.COPY, B = FILM.boxes, F = FILM.facts, DV = FILM.device;
 const fmt = new URLSearchParams(location.search).get('f') === '45' ? '45' : '916';
 const W = 1080, H = fmt === '45' ? 1350 : 1920, HALF = 4 / 30;
 const px = Math.round, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -29,7 +29,7 @@ const add = (parent, tag, cls, style, text) => { const e = document.createElemen
 
 // ── Ο χρόνος (″) ──
 const T = {
-  c1: [-0.6, 3.4], hlA: 1.05, hlB: 1.7, docsDown: 3.15, lapIn: 3.7,
+  c1: [-0.6, 3.4], hlA: 1.05, hlB: 1.7, pan: 3.25,
   c2: [3.7, 8.2], toBar: 4.45, clickBar: 4.75, typeA: 4.9, typeB: 5.9, suggest: 5.0, toSug: 6.05, clickSug: 6.5, site: 6.85,
   c2b: [8.3, 11.5], toLogin: 7.45, clickLogin: 7.85, login: 8.15, toGoogle: 8.85, clickGoogle: 9.4, loanA: 10.35,
   c4: [11.6, 16.1], coKpi: [11.85, 15.7], toRate: 13.0, clickRate: 13.4, loanB: 13.65, toAdd: 15.15, clickAdd: 15.6, scen: 15.95,
@@ -40,28 +40,24 @@ const T = {
 window.FILM_DUR = T.dur;
 
 // ── Το πλέγμα ──
-// Η οθόνη του φορητού: 1440×900 (η σελίδα 1440×830 κάτω από 70 της γραμμής καρτελών και διεύθυνσης) σε κλίμακα k.
+// Η οθόνη του φορητού: 1440×936 (η σελίδα 1440×866 κάτω από 70 της γραμμής καρτελών και διεύθυνσης) σε κλίμακα k.
+// Ο φορητός είναι η εικόνα του device.mjs· η οθόνη του πέφτει στο ορθογώνιο που δίνει το device.json.
 const L = fmt === '916'
-  ? { s: 1, capB: 610, cap: 58, SWd: 960, LY: 676, demoY: 286, demo: 21, docW: 410, docY: 760, deskDocY: 1095 }
-  : { s: 0.8, capB: 300, cap: 46, SWd: 768, LY: 350, demoY: 34, demo: 17, docW: 330, docY: 380, deskDocY: 682 };
+  ? { s: 1, capB: 600, cap: 58, DEVW: 1040, LY: 668, demoY: 286, demo: 21, docW: 468, docY: 752, PAN: 1550 }
+  : { s: 0.8, capB: 296, cap: 46, DEVW: 880, LY: 336, demoY: 34, demo: 17, docW: 392, docY: 352, PAN: 1150 };
 const S = (v) => px(v * L.s);
-const IW = 1440, IH = 900, CH = 70;
-const k = L.SWd / IW, SWd = L.SWd, SHd = px(IH * k);
-const EDGE = S(4), BEZ = S(12), CHIN = S(14);
-const LIDW = SWd + 2 * (BEZ + EDGE), LIDH = SHd + 2 * (BEZ + EDGE) + CHIN;
-const LX = px((W - LIDW) / 2), LY = L.LY, SX = LX + EDGE + BEZ, SY = LY + EDGE + BEZ;
-const BY = LY + LIDH;
-const DECKW = px(LIDW * 1.0), DECKH = px(DECKW * 0.66);
-const HORIZON = LY + px(LIDH * 0.72);
-if (B.vw !== 1440 || B.vh !== 830) throw new Error('η λήψη δεν είναι 1440×830');
+const IW = 1440, IH = 936, CH = 70;
+const DF = L.DEVW / DV.w, DEVH = px(DV.h * DF);
+const LX = px((W - L.DEVW) / 2), LY = L.LY;
+const SX = LX + px(DV.screen.x * DF), SY = LY + px(DV.screen.y * DF), SWd = px(DV.screen.w * DF), k = SWd / IW, SHd = px(IH * k);
+const MM = 1 / (DV.mmPerPx * (1 / DF));
+if (B.vw !== 1440 || B.vh !== 866) throw new Error('η λήψη δεν είναι 1440×866');
 
 const stage = document.getElementById('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
-// Ο χώρος: τοίχος με μαλακό φως, γραφείο από τον ορίζοντα και κάτω.
-add(stage, 'div', 'abs wall', { left: '0', top: '0', width: W + 'px', height: HORIZON + 'px' });
-const GLOW = S(1500);
-add(stage, 'div', 'abs glow', { left: px((W - GLOW) / 2) + 'px', top: px(LY + SHd * 0.4 - GLOW / 2) + 'px', width: GLOW + 'px', height: GLOW + 'px' });
-const desk = add(stage, 'div', 'abs desk', { left: '0', top: HORIZON + 'px', width: W + 'px', height: (H - HORIZON) + 'px' });
-add(desk, 'div', 'abs deskEdge', { left: '0', top: '0', width: W + 'px', height: S(2) + 'px' });
+// Ο χώρος: μία συνεχής ματ επιφάνεια με μαλακό φως από πάνω αριστερά· τα έγγραφα και ο φορητός πατούν στην ίδια.
+add(stage, 'div', 'abs surface', { left: '0', top: '0', width: W + 'px', height: H + 'px' });
+const GLOW = S(1600);
+const glow = add(stage, 'div', 'abs glow', { left: px((W - GLOW) / 2) + 'px', top: px(LY + SHd * 0.45 - GLOW / 2) + 'px', width: GLOW + 'px', height: GLOW + 'px' });
 
 // ── Λεζάντες ──
 const GLUE = new Set(['ο', 'η', 'το', 'οι', 'τα', 'τη', 'την', 'τον', 'της', 'του', 'των', 'στο', 'στη', 'στην', 'στον', 'στα',
@@ -95,77 +91,67 @@ const caps = ['c1', 'c2', 'c2b', 'c4', 'c5', 'c6'].map((key) => {
 });
 
 // ── Τα δύο έγγραφα ──
-// Α4 (1:1,414), χαρτί με λεπτή υφή, κεφαλίδα ουδέτερης τράπεζας, πίνακας όρων, επιτόκιο με μαρκαδόρο, ψιλά γράμματα.
+// Α4 (1:1,414) σε χαρτί με υφή, ξαπλωμένα στο γραφείο, όπως τα φέρνει η τράπεζα: κεφαλίδα, τίτλος, πίνακας όρων,
+// το επιτόκιο σε πλαίσιο με μαρκαδόρο, κείμενο, υπογραφή. Κανένα γέμισμα με γκρι μπάρες: όλο το κείμενο είναι αληθινό.
 const DW = L.docW, DH = px(DW * 1.414), U = DW / 410;
 const u = (v) => px(v * U);
+const SIG = 'M2 30c6-10 12-24 18-22 5 2-6 20-1 21 6 1 10-17 15-16 4 1-3 13 2 13 5 0 8-9 12-9 3 0 1 7 5 7 6 0 14-6 24-8 7-1 14 0 22 1';
 function doc(letter, rate, hlAt) {
-  const el = add(stage, 'div', 'abs paperdoc', { width: DW + 'px', height: DH + 'px', borderRadius: u(4) + 'px' });
-  const head = add(el, 'div', 'abs dhead', { left: u(30) + 'px', top: u(28) + 'px', gap: u(10) + 'px' });
-  add(head, 'div', 'mono', { width: u(26) + 'px', height: u(26) + 'px', borderRadius: u(6) + 'px', fontSize: u(15) + 'px' }, letter);
-  add(head, 'div', 'bank', { fontSize: u(14) + 'px' }, `${C.docBank} ${letter}`);
-  add(el, 'div', 'abs drule', { left: u(30) + 'px', top: u(70) + 'px', width: (DW - u(60)) + 'px' });
-  add(el, 'div', 'abs dtitle', { left: u(30) + 'px', top: u(88) + 'px', fontSize: u(19) + 'px' }, C.docTitle);
+  const el = add(stage, 'div', 'abs paperdoc', { width: DW + 'px', height: DH + 'px' });
+  add(el, 'div', 'abs grain', { left: '0', top: '0', width: DW + 'px', height: DH + 'px' });
+  const head = add(el, 'div', 'abs dhead', { left: u(34) + 'px', top: u(30) + 'px', gap: u(10) + 'px' });
+  add(head, 'div', 'mono', { width: u(28) + 'px', height: u(28) + 'px', borderRadius: u(7) + 'px', fontSize: u(15) + 'px' }, letter);
+  const hb = add(head, 'div', null);
+  add(hb, 'div', 'bank', { fontSize: u(14) + 'px' }, `${C.docBank} ${letter}`);
+  add(hb, 'div', 'dk', { fontSize: u(8.5) + 'px', marginTop: u(2) + 'px' }, C.docDept);
+  add(el, 'div', 'abs drule', { left: u(34) + 'px', top: u(76) + 'px', width: (DW - u(68)) + 'px' });
+  add(el, 'div', 'abs dtitle', { left: u(34) + 'px', top: u(94) + 'px', fontSize: u(18) + 'px' }, C.docTitle);
+  add(el, 'div', 'abs dbody', { left: u(34) + 'px', top: u(124) + 'px', width: (DW - u(68)) + 'px', fontSize: u(9.5) + 'px' }, C.docIntro);
   C.docRows.forEach(([kk, v], i) => {
-    const y = u(138 + i * 34);
-    add(el, 'div', 'abs dk', { left: u(30) + 'px', top: y + 'px', fontSize: u(12.5) + 'px' }, kk);
-    add(el, 'div', 'abs dv', { right: u(30) + 'px', top: y + 'px', fontSize: u(12.5) + 'px' }, v);
-    add(el, 'div', 'abs dline', { left: u(30) + 'px', top: (y + u(24)) + 'px', width: (DW - u(60)) + 'px' });
+    const y = u(168 + i * 27);
+    add(el, 'div', 'abs dk', { left: u(34) + 'px', top: y + 'px', fontSize: u(11) + 'px' }, kk);
+    add(el, 'div', 'abs dv', { right: u(34) + 'px', top: y + 'px', fontSize: u(11) + 'px' }, v);
+    add(el, 'div', 'abs dline', { left: u(34) + 'px', top: (y + u(19)) + 'px', width: (DW - u(68)) + 'px' });
   });
-  const ry = u(250);
-  add(el, 'div', 'abs dk', { left: u(30) + 'px', top: (ry + u(10)) + 'px', fontSize: u(12.5) + 'px' }, C.docRate);
-  const hl = add(el, 'div', 'abs hlmark', { right: u(22) + 'px', top: (ry - u(4)) + 'px', height: u(50) + 'px', width: u(178) + 'px', borderRadius: u(4) + 'px', transformOrigin: '0 50%' });
-  add(el, 'div', 'abs drate', { right: u(30) + 'px', top: ry + 'px', fontSize: u(40) + 'px' }, rate);
-  add(el, 'div', 'abs dline', { left: u(30) + 'px', top: (ry + u(58)) + 'px', width: (DW - u(60)) + 'px' });
-  add(el, 'div', 'abs dfine', { left: u(30) + 'px', top: u(334) + 'px', width: (DW - u(60)) + 'px', fontSize: u(9.5) + 'px' }, C.docFine);
-  for (let j = 0; j < 5; j++) add(el, 'div', 'abs dtext', { left: u(30) + 'px', top: u(392 + j * 13) + 'px', height: u(4) + 'px', width: px((DW - u(60)) * [1, 0.96, 0.99, 0.93, 0.58][j]) + 'px' });
-  add(el, 'div', 'abs dline sig', { left: u(30) + 'px', top: u(520) + 'px', width: u(150) + 'px' });
-  add(el, 'div', 'abs dk', { left: u(30) + 'px', top: u(528) + 'px', fontSize: u(10) + 'px' }, C.docSign);
+  const ry = u(300);
+  add(el, 'div', 'abs dratebox', { left: u(34) + 'px', top: (ry - u(12)) + 'px', width: (DW - u(68)) + 'px', height: u(68) + 'px', borderRadius: u(6) + 'px' });
+  add(el, 'div', 'abs dk', { left: u(48) + 'px', top: (ry + u(14)) + 'px', fontSize: u(11) + 'px' }, C.docRate);
+  const hl = add(el, 'div', 'abs hlmark', { right: u(36) + 'px', top: (ry - u(3)) + 'px', height: u(50) + 'px', width: u(176) + 'px', transformOrigin: '0 50%' });
+  hl.dataset.mode = 'dark'; // ο χρυσός του σκούρου θέματος: ο μαρκαδόρος είναι κίτρινος, όχι μπρούντζινος
+  hl.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 176 50" preserveAspectRatio="none"><path d="M3 9 Q40 4 88 6 T173 5 L175 44 Q130 47 88 45 T2 46 Z" fill="currentColor"/></svg>`;
+  add(el, 'div', 'abs drate', { right: u(48) + 'px', top: ry + 'px', fontSize: u(40) + 'px' }, rate);
+  add(el, 'div', 'abs dbody', { left: u(34) + 'px', top: u(380) + 'px', width: (DW - u(68)) + 'px', fontSize: u(9.5) + 'px' }, C.docFine);
+  add(el, 'div', 'abs dbody', { left: u(34) + 'px', top: u(430) + 'px', width: (DW - u(68)) + 'px', fontSize: u(9.5) + 'px' }, C.docValid);
+  const sg = add(el, 'div', 'abs dsig', { left: u(34) + 'px', top: u(464) + 'px', width: u(110) + 'px', height: u(40) + 'px' });
+  sg.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 110 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${SIG}"/></svg>`;
+  add(el, 'div', 'abs dline sig', { left: u(34) + 'px', top: u(506) + 'px', width: u(150) + 'px' });
+  add(el, 'div', 'abs dk', { left: u(34) + 'px', top: u(512) + 'px', fontSize: u(9) + 'px' }, C.docSignBank);
+  add(el, 'div', 'abs dline sig', { right: u(34) + 'px', top: u(506) + 'px', width: u(150) + 'px' });
+  add(el, 'div', 'abs dk', { right: u(34) + 'px', top: u(512) + 'px', fontSize: u(9) + 'px', textAlign: 'right' }, C.docSign);
+  add(el, 'div', 'abs dfoot', { left: u(34) + 'px', bottom: u(20) + 'px', width: (DW - u(68)) + 'px', fontSize: u(7.5) + 'px' }, C.docFoot);
   return { el, hl, hlAt };
 }
 const docs = [doc(C.offerA, F.rateA, T.hlA), doc(C.offerB, F.rateB, T.hlB)];
-// Αγκίστρι: τα δύο φύλλα σε βεντάλια. Μετά πέφτουν ξαπλωμένα στο γραφείο, μπροστά από τον φορητό.
+// Αγκίστρι: τα δύο φύλλα δίπλα δίπλα, ελαφρά στραβά, όπως τα αφήνει κάποιος στο γραφείο. Μπαίνουν με μία κίνηση
+// από κάτω και κάθονται. Στη μετάβαση η κάμερα κατεβαίνει: έγγραφα και φορητός κινούνται μαζί, ποτέ το ένα πάνω στο άλλο.
+const GAP = S(22);
 const DOCPOS = [
-  { x: W / 2 - DW * 0.98, y: L.docY + S(10), r: -4.5, dx: W / 2 - DW * 1.18, dy: L.deskDocY, dr: -9 },
-  { x: W / 2 - DW * 0.02, y: L.docY, r: 3.2, dx: W / 2 + DW * 0.16, dy: L.deskDocY + S(20), dr: 7 },
+  { x: W / 2 - DW - GAP / 2, y: L.docY, r: -1.6 },
+  { x: W / 2 + GAP / 2, y: L.docY + S(26), r: 1.2 },
 ];
-const docFall = new Track(0); docFall.to(T.docsDown, 1, SOFT);
+const docIn = [new Track(S(120)), new Track(S(150))]; docIn[0].to(-0.95, 0, SOFT); docIn[1].to(-0.85, 0, SOFT); // στο καρέ 0 κάθονται ήδη: είναι το εξώφυλλο
+const pan = new Track(0); pan.to(T.pan, 1, { w: 6.2, z: 1 }); pan.to(T.lapOut, 1.04, SOFT);
 
 // ── Ο φορητός ──
+// Η εικόνα του device.mjs (αλουμίνιο, γυαλί, πλήκτρα, σκιά), η οθόνη από πάνω στο ορθογώνιό της, η εγκοπή με την κάμερα.
 const rig = add(stage, 'div', 'abs', { left: '0', top: '0', width: W + 'px', height: H + 'px', zIndex: '5' });
-const shadow = add(rig, 'div', 'abs lapshadow', { left: px(W / 2 - DECKW * 0.62) + 'px', width: px(DECKW * 1.24) + 'px', height: S(90) + 'px' });
-// Η βάση με το πληκτρολόγιο, ξαπλωμένη σε προοπτική.
-const deckWrap = add(rig, 'div', 'abs', { left: '0', top: BY + 'px', width: W + 'px', height: px(DECKH) + 'px', });
-const deck = add(deckWrap, 'div', 'abs deck', { left: px((W - DECKW) / 2) + 'px', top: '0', width: DECKW + 'px', height: DECKH + 'px', transformOrigin: '50% 0', transform: 'scaleY(0.25)', clipPath: 'polygon(2.2% 0, 97.8% 0, 100% 100%, 0 100%)', borderRadius: `${S(10)}px ${S(10)}px ${S(28)}px ${S(28)}px` });
-{
-  const kbW = DECKW * 0.86, kbX = (DECKW - kbW) / 2, kbY = DECKH * 0.07, gap = DECKW * 0.0055;
-  const rows = [[16, 0.55], [14, 1], [14, 1], [13, 1], [12, 1], [9, 1]];
-  const rowH = DECKH * 0.062;
-  let y = kbY;
-  add(deck, 'div', 'abs grille', { left: px(DECKW * 0.025) + 'px', top: px(kbY) + 'px', width: px(DECKW * 0.035) + 'px', height: px(rowH * 5.6) + 'px' });
-  add(deck, 'div', 'abs grille', { right: px(DECKW * 0.025) + 'px', top: px(kbY) + 'px', width: px(DECKW * 0.035) + 'px', height: px(rowH * 5.6) + 'px' });
-  rows.forEach(([n, hf], ri) => {
-    const h = rowH * hf;
-    const widths = Array(n).fill(1);
-    if (ri === 1) widths[n - 1] = 1.5; if (ri === 2) widths[0] = 1.5; if (ri === 3) { widths[0] = 1.8; widths[n - 1] = 1.8; }
-    if (ri === 4) { widths[0] = 2.3; widths[n - 1] = 2.3; } if (ri === 5) widths[4] = 5.2;
-    const tot = widths.reduce((a, b) => a + b, 0), unit = (kbW - gap * (n - 1)) / tot;
-    let x = kbX;
-    widths.forEach((wf) => { const w = unit * wf; add(deck, 'div', 'abs key', { left: x.toFixed(1) + 'px', top: y.toFixed(1) + 'px', width: w.toFixed(1) + 'px', height: h.toFixed(1) + 'px', borderRadius: (h * 0.16).toFixed(1) + 'px' }); x += w + gap; });
-    y += h + gap * 1.4;
-  });
-  const tpW = DECKW * 0.42, tpH = DECKH * 0.33;
-  add(deck, 'div', 'abs trackpad', { left: px((DECKW - tpW) / 2) + 'px', top: px(y + DECKH * 0.04) + 'px', width: px(tpW) + 'px', height: px(tpH) + 'px', borderRadius: S(12) + 'px' });
-}
-const lip = add(rig, 'div', 'abs lip', { height: S(12) + 'px' });
-add(lip, 'div', 'abs lipnotch', { width: S(120) + 'px', height: S(5) + 'px', top: '0' });
-// Ο μεντεσές και το καπάκι.
-add(rig, 'div', 'abs hinge', { left: px(LX + LIDW * 0.04) + 'px', top: (BY - S(3)) + 'px', width: px(LIDW * 0.92) + 'px', height: S(8) + 'px', borderRadius: S(4) + 'px' });
-add(rig, 'div', 'abs lidedge', { left: LX + 'px', top: LY + 'px', width: LIDW + 'px', height: LIDH + 'px', borderRadius: `${S(22)}px ${S(22)}px ${S(8)}px ${S(8)}px` });
-add(rig, 'div', 'abs lidglass', { left: (LX + EDGE) + 'px', top: (LY + EDGE) + 'px', width: (LIDW - 2 * EDGE) + 'px', height: (LIDH - 2 * EDGE) + 'px', borderRadius: `${S(19)}px ${S(19)}px ${S(5)}px ${S(5)}px` });
-const screen = add(rig, 'div', 'abs screen', { left: SX + 'px', top: SY + 'px', width: SWd + 'px', height: SHd + 'px', borderRadius: `${S(9)}px ${S(9)}px 0 0` });
-const NW = S(118), NH = S(17);
-const notch = add(rig, 'div', 'abs notch', { left: px(W / 2 - NW / 2) + 'px', top: (LY + EDGE) + 'px', width: NW + 'px', height: (BEZ + NH - EDGE) + 'px', borderRadius: `0 0 ${S(9)}px ${S(9)}px` });
-add(notch, 'div', 'abs cam', { left: px(NW / 2 - S(3)) + 'px', top: px(S(5)) + 'px', width: S(6) + 'px', height: S(6) + 'px' });
+add(rig, 'div', 'abs ao', { left: px(W / 2 - L.DEVW * 0.56) + 'px', top: px(LY + DEVH - S(70)) + 'px', width: px(L.DEVW * 1.12) + 'px', height: S(90) + 'px' });
+const devImg = add(rig, 'img', 'abs', { left: LX + 'px', top: LY + 'px', width: L.DEVW + 'px', height: DEVH + 'px' }); devImg.src = 'work/device.png';
+const RAD = px(DV.radius * MM);
+const screen = add(rig, 'div', 'abs screen', { left: SX + 'px', top: SY + 'px', width: SWd + 'px', height: SHd + 'px', borderRadius: `${RAD}px ${RAD}px 0 0` });
+const NW = px(DV.notch.w * MM), NH = px(DV.notch.h * MM);
+const notch = add(rig, 'div', 'abs notch', { left: px(SX + SWd / 2 - NW / 2) + 'px', top: (SY - 1) + 'px', width: NW + 'px', height: (NH + 1) + 'px', borderRadius: `0 0 ${px(NH * 0.45)}px ${px(NH * 0.45)}px` });
+add(notch, 'div', 'abs cam', { left: px(NW / 2 - NH * 0.2) + 'px', top: px(NH * 0.3) + 'px', width: px(NH * 0.4) + 'px', height: px(NH * 0.4) + 'px' });
 const inner = add(screen, 'div', 'inner', { width: IW + 'px', height: IH + 'px', transform: `scale(${k})` });
 add(screen, 'div', 'abs glass', { left: '0', top: '0', width: SWd + 'px', height: SHd + 'px' });
 
@@ -236,7 +222,7 @@ const callouts = CALLOUTS.map((c) => {
   const el = add(stage, 'div', 'abs callout', { left: px((W - w) / 2) + 'px', top: px(SY + SHd * 0.62 - h / 2) + 'px', width: w + 'px', height: h + 'px', borderRadius: S(20) + 'px' });
   const imgs = {};
   for (const nm of new Set([c.src(0), c.src(99)])) {
-    const im = add(el, 'img', 'abs', { left: px(-c.crop[0] * sc) + 'px', top: px(-c.crop[1] * sc) + 'px', width: px(1440 * sc) + 'px', height: px(830 * sc) + 'px', maxWidth: 'none' });
+    const im = add(el, 'img', 'abs', { left: px(-c.crop[0] * sc) + 'px', top: px(-c.crop[1] * sc) + 'px', width: px(1440 * sc) + 'px', height: px(866 * sc) + 'px', maxWidth: 'none' });
     im.src = `work/shots/${nm}.png`; imgs[nm] = im;
   }
   const rg = c.ring ? add(el, 'div', 'abs ring', { left: px((c.ring[0] - c.crop[0]) * sc - 8) + 'px', top: px((c.ring[1] - c.crop[1]) * sc - 8) + 'px',
@@ -244,7 +230,6 @@ const callouts = CALLOUTS.map((c) => {
   return { ...c, el, imgs, rg };
 });
 
-const lapY = new Track(px(H * 0.5)); lapY.to(T.lapIn, 0, { w: 8.5, z: 1 }); lapY.to(T.lapOut, S(40), SOFT);
 const demo = add(stage, 'div', 'abs demo', { fontSize: L.demo + 'px', padding: `${S(12)}px ${S(22)}px`, top: L.demoY + 'px' }, C.demoRates);
 const demoR = add(stage, 'div', 'abs demo', { fontSize: L.demo + 'px', padding: `${S(12)}px ${S(22)}px`, top: L.demoY + 'px' }, C.demo);
 
@@ -274,11 +259,6 @@ const txt = (el, v) => { if (el.textContent !== v) el.textContent = v; sig.push(
 window.__ready = async () => {
   await Promise.all([...document.images].map((im) => im.decode().catch(() => {})));
   await document.fonts.ready;
-  // Το μπροστινό χείλος της βάσης κάθεται στο προβαλλόμενο κάτω άκρο του πληκτρολογίου.
-  const r = deck.getBoundingClientRect();
-  Object.assign(lip.style, { left: px(r.left - S(6)) + 'px', top: px(r.bottom - S(2)) + 'px', width: px(r.width + S(12)) + 'px', borderRadius: `0 0 ${S(14)}px ${S(14)}px` });
-  lip.firstChild.style.left = px((r.width + S(12)) / 2 - S(60)) + 'px';
-  Object.assign(shadow.style, { top: px(r.bottom - S(30)) + 'px' });
   const lh = px(LOGO * endLogo.naturalHeight / endLogo.naturalWidth);
   const top = fmt === '916' ? 600 : 250;
   const ys = { logo: top, star: top + lh + S(130), title: top + lh + S(130) + STAR + S(56) };
@@ -307,21 +287,24 @@ window.render = (t) => {
       set(w, 'transform', `translateY(${px((1 - v) * S(24))}px)`);
     });
   }
-  // Τα έγγραφα: μαρκαδόρος στο επιτόκιο, μετά πέφτουν στο γραφείο σε προοπτική.
-  const f = docFall.at(t), endFade = 1 - ease(ramp(t, T.lapOut, 0.4));
+  // Τα έγγραφα: μπαίνουν, μαρκαδόρος στο επιτόκιο, μετά η κάμερα κατεβαίνει στον φορητό.
+  const pv = pan.at(t), shift = -pv * L.PAN, endFade = 1 - ease(ramp(t, T.lapOut, 0.4));
+  const docOn = pv < 0.999;
   docs.forEach((d, i) => {
-    const p = DOCPOS[i], sc = 1 - 0.56 * f;
-    const x = p.x + (p.dx - p.x) * f, y = p.y + (p.dy - p.y) * f;
-    set(d.el, 'left', px(x) + 'px'); set(d.el, 'top', px(y) + 'px');
-    set(d.el, 'transform', `perspective(${S(1400)}px) rotateX(${(58 * f).toFixed(2)}deg) rotate(${(p.r + (p.dr - p.r) * f).toFixed(2)}deg) scale(${sc.toFixed(4)})`);
-    set(d.el, 'opacity', endFade.toFixed(3));
-    set(d.el, 'zIndex', f > 0.5 ? '3' : '1');
-    set(d.hl, 'transform', `scaleX(${ease(ramp(t, d.hlAt, 0.45)).toFixed(4)})`);
+    const p = DOCPOS[i], fin = clamp(1 - docIn[i].at(t) / S(150), 0, 1);
+    set(d.el, 'display', docOn ? 'block' : 'none');
+    if (!docOn) return;
+    set(d.el, 'left', px(p.x) + 'px'); set(d.el, 'top', px(p.y + docIn[i].at(t) + shift) + 'px');
+    set(d.el, 'transform', `rotate(${p.r.toFixed(2)}deg)`);
+    set(d.el, 'opacity', ease(clamp(fin * 1.6, 0, 1)).toFixed(3));
+    set(d.hl, 'transform', `scaleX(${ease(ramp(t, d.hlAt, 0.5)).toFixed(4)})`);
   });
-  // Ο φορητός.
-  const lapOn = t >= T.lapIn - 0.01;
+  // Ο φορητός: έρχεται από κάτω με την ίδια κίνηση της κάμερας.
+  const lapOff = (1 - pv) * L.PAN;
+  const lapOn = lapOff < H - LY;
   set(rig, 'display', lapOn ? 'block' : 'none');
-  if (lapOn) { set(rig, 'transform', `translateY(${px(lapY.at(t))}px)`); set(rig, 'opacity', endFade.toFixed(3)); }
+  if (lapOn) { set(rig, 'transform', `translateY(${px(lapOff)}px)`); set(rig, 'opacity', endFade.toFixed(3)); }
+  set(glow, 'transform', `translateY(${px(lapOff)}px)`);
   // Η σελίδα που φαίνεται.
   let ci = 0; PAGES.forEach(([, a], i) => { if (t >= a) ci = i; });
   PAGES.forEach(([nm, a], i) => {
