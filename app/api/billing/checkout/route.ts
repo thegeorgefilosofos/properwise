@@ -20,6 +20,7 @@ import { merchant } from '@/lib/billing/merchant';
 import { oneTimeDiscount } from '@/lib/billing/merchant/discount';
 import * as billing from '@/lib/data/billing';
 import { reportRoute } from '@/lib/observability/route';
+import { PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { checkoutResponse, CHECKOUT_PROFILE_COLUMNS, type CheckoutProfile } from './flow';
 
 export async function GET(request: NextRequest) {
@@ -55,6 +56,11 @@ export async function GET(request: NextRequest) {
           const { data, error } = await supabase.rpc('keep_friend_discount_code', { p_code: code, p_expires: expiresAt });
           return !error && data === true;
         },
+      },
+      // Η μέτρηση γράφεται στον χρήστη της συνεδρίας (log_event, auth.uid()).
+      checkoutStarted: async (props) => {
+        const { error } = await supabase.rpc('log_event', { p_event: PRODUCT_EVENTS.checkout_started, p_props: props });
+        if (error) console.info('[billing/checkout] η μέτρηση δεν γράφτηκε:', error.message);
       },
     },
   );
