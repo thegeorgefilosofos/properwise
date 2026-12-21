@@ -299,7 +299,7 @@ window.render = (t) => {
   sig = [];
   // Αγκίστρι.
   // Οι τρεις σελίδες της αρχής. Το καρέ 0 είναι το εξώφυλλο: η σελίδα του αριθμού, ολόκληρη.
-  const cover = t <= 0;
+  const cover = t < 1 / 60; // όλα τα υποκαρέ του καρέ 0
   const page = (el, v, dy = 0) => { set(el, 'display', v > 0 ? 'block' : 'none'); if (v > 0) { set(el, 'opacity', v.toFixed(3)); set(el, 'transform', `translateY(${px(dy)}px)`); } };
   const rise1 = (el, a, v0 = 0) => { const v = cover ? 1 : Math.max(v0, ease(ramp(t, a, 0.45))); set(el, 'opacity', v.toFixed(3)); set(el, 'transform', `translateY(${px((1 - v) * S(28))}px)`); return v; };
   const gv = cover ? 0 : win(t, T.greet[0], T.greet[1], 0.3);
@@ -392,7 +392,7 @@ window.render = (t) => {
     set(p.el, 'opacity', v.toFixed(3));
     set(p.el, 'transform', `translateY(${px((1 - v) * S(46))}px) scale(${(0.95 + 0.05 * v).toFixed(4)})`);
   }
-  set(demo, 'opacity', (t <= 0 ? 1 : win(t, T.n[0], T.lapOut, 0.3)).toFixed(3));
+  set(demo, 'opacity', (t < 1 / 60 ? 1 : win(t, T.n[0], T.lapOut, 0.3)).toFixed(3));
   set(bug, 'opacity', win(t, -1, T.lapOut, 0.3).toFixed(3));
   // Κλείσιμο.
   const e = T.end, st = T.endStep;
