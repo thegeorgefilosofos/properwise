@@ -8,7 +8,7 @@
 // διαλέγεις εδώ να είναι ο ίδιος που διαβάζουν η αναφορά και η επενδυτική
 // ανάλυση.
 // ═══════════════════════════════════════════════════════════════════════════
-import { T, fe, fp, ABSENT_SHORT, Stat, Btn } from '@/components/Theme';
+import { fe, fp, ABSENT_SHORT, Stat, Btn } from '@/components/Theme';
 import { NumberInput, fieldLabelStyle, SegmentControl, FIELD_HEIGHT, FIELD_RADIUS } from '../UIComponents';
 import { fpRate } from '@/lib/core/format';
 import type { ComparisonRow, YieldBreakdown } from '@/lib/market/returns';
@@ -21,7 +21,6 @@ import { useGlossary } from './useGlossary';
 import { InfoHint } from '../InfoHint';
 import { SANS, feC, Section, BarRow, TermInfo, yearOpts, SOURCE_LINK, type SetState } from './Bits';
 import { AreaChart } from './charts';
-import { INK } from '../charts/fills';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { GlueTail } from '@/components/TextGlue';
 
@@ -131,21 +130,9 @@ export function HistorySection({ histYears, setHistYears, hist, histStart, histE
         <span style={fieldLabelStyle}>{RO ? RO.last : 'Τελευταία'}</span>
         <SegmentControl ariaLabel={RO ? RO.historicalHorizon : 'Ορίζοντας ιστορικής διαδρομής'} value={histYears} onChange={v => setHistYears(v as typeof histYears)} options={RO ? yearOpts(10, 20).map(o => ({ ...o, label: RO.yearsN(Number(o.value)) })) : yearOpts(10, 20)} />
       </div>
-      <AreaChart points={hist} />
-      {/* ═══ ΛΕΖΑΝΤΑ ΜΟΝΟ ΓΙΑ ΣΗΜΑΔΙΑ ΠΟΥ ΥΠΑΡΧΟΥΝ ═══════════════════════
-          Ηταν σταθερή τριάδα «Σήμερα · Κορυφή 2008 · Πυθμένας 2017». Στην
-          προβολή δεκαετίας η καμπύλη ξεκινά το 2016, οπότε το `marks` του
-          γραφήματος δεν βρίσκει το 2008 και δεν ζωγραφίζει κουκκίδα: η
-          λεζάντα εξηγούσε σημάδι που δεν υπήρχε. Οι χρονιές έρχονται τώρα
-          από τα HISTORY_ANCHORS, όχι γραμμένες στο χέρι δίπλα τους. */}
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 4 }}>
-        {([[(RO ? RO.today : 'Σήμερα'), INK] as [string, string]]
-          .concat(hist.some(p => p.year === HISTORY_ANCHORS.peakYear) ? [[(RO ? RO.peak(HISTORY_ANCHORS.peakYear) : `Κορυφή ${HISTORY_ANCHORS.peakYear}`), 'var(--text-tertiary)']] : [])
-          .concat(hist.some(p => p.year === HISTORY_ANCHORS.troughYear) ? [[(RO ? RO.low(HISTORY_ANCHORS.troughYear) : `Πυθμένας ${HISTORY_ANCHORS.troughYear}`), 'var(--text-tertiary)']] : [])
-        ).map(([l, c]) => (
-          <span key={l} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: SANS }}><span style={{ width: 7, height: 7, borderRadius: T.radius.pill, background: c }} />{l}</span>
-        ))}
-      </div>
+      {/* Ο ΑΡΙΘΜΟΣ ΠΡΙΝ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ (21/12/2026): η μεταβολή διαβάζεται
+          πρώτα, η γραμμή δείχνει μετά πώς έγινε. Η λεζάντα των σημαδιών φεύγει:
+          η κορυφή και ο πυθμένας γράφουν τη λέξη τους πάνω στη γραμμή. */}
       {/* ΤΡΙΤΗ ΓΡΑΦΗ ΤΗΣ ΙΔΙΑΣ ΓΡΑΜΜΗΣ, ΜΕ ΤΕΤΑΡΤΟ ΜΕΓΕΘΟΣ. Ετικέτα 11 με
           0,4px γράμμα και νούμερο σταθερά 15, ενώ δύο ενότητες πιο κάτω η
           ίδια πληροφορία γράφεται στα 16 και αλλού στα 24. Το `Stat` δίνει
@@ -158,10 +145,11 @@ export function HistorySection({ histYears, setHistYears, hist, histStart, histE
       {(() => { const chg = histStart > 0 ? `${histEnd >= histStart ? '+' : ''}${fp(((histEnd - histStart) / histStart) * 100)}` : (RO ? RO.pending : ABSENT_SHORT)
         const span = hist.length > 1 ? `${hist[0].year}–${hist[hist.length - 1].year}` : ''
         return (
-          <div style={{ marginTop: 12 }}>
+          <div style={{ marginBottom: 12 }}>
             <Stat label={`${RO ? RO.change : 'Μεταβολή'} ${span}`.trim()} value={chg} />
           </div>
         ) })()}
+      <AreaChart points={hist} />
       {/* Η μακρά ιστορία λέγεται μόνο όταν φαίνεται. Κάτω από γράφημα που
           ξεκινά το 2016, μια πρόταση για την κορυφή του 2008 ζητά από τον
           αναγνώστη να πιστέψει κάτι που δεν μπορεί να δει. */}

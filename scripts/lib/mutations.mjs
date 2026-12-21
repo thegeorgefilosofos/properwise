@@ -1130,11 +1130,19 @@ export const MUTATIONS = {
   // να κοκκινίσουν: κουμπί με διαβάθμιση μέσα στον φάκελο charts/, νέο component
   // με διαβαθμισμένο κουμπί, γράφημα που ξαναγράφει δική του <linearGradient>
   // αντί για το charts/fills, και κανόνας στο globals.css.
+  'chart-svg': { every: [
+    // Νέο γράφημα γραμμής, ζωγραφισμένο στο χέρι μέσα σε οθόνη.
+    { add: 'app/dashboard/components/__mut_chart__.tsx', content: tsx("    <svg viewBox={`0 0 ${320} ${180}`}><path d={`M0 ${10} L320 ${90}`} /></svg>") },
+    // Στοιχείο που απλώνεται σε δύο γραμμές, με συντεταγμένη από έκφραση.
+    { add: 'components/__mut_chart__.tsx', content: tsx("    <svg width=\"10\" height=\"10\"><circle\n      cx={4 * 2} cy={5} r=\"2\" /></svg>") },
+    // Διαδρομή από συνάρτηση, σε δημόσια σελίδα.
+    { add: 'app/__mut_chart__.tsx', content: tsx("    <svg width=\"10\" height=\"10\"><path d={line([1, 2, 3])} /></svg>") },
+  ] },
   'gradients': { every: [
     // Μέσα στον φάκελο των γραφημάτων, αλλά όχι σημάδι: η εξαίρεση είναι δύο αρχεία, όχι φάκελος.
     { add: 'app/dashboard/components/charts/__mut_gradient__.tsx', content: tsx("    <button style={{ background: 'linear-gradient(180deg, var(--accent), var(--bg-surface))' }}>Δες τον μήνα</button>") },
     { add: 'components/__mut_gradient__.tsx', content: tsx("    <button style={{ background: 'linear-gradient(180deg, var(--accent), var(--bg-surface))' }}>Συνέχεια</button>") },
-    { file: 'app/dashboard/components/roi/charts.tsx', from: '        <AreaFill id="roiArea" color={INK} />', to: '        <linearGradient id="roiArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" /></linearGradient>' },
+    { file: 'app/dashboard/components/charts/Line.tsx', from: '<AreaFill id={`${uid}-a`} color="var(--chart-accent)" />', to: '<linearGradient id={`${uid}-a`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" /></linearGradient>' },
     { file: 'app/globals.css', from: '[data-chart] {\n', to: '.po-mut-glow { background: radial-gradient(circle, var(--accent), transparent); }\n[data-chart] {\n' },
   ] },
 }

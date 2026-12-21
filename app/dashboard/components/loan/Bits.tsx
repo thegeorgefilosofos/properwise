@@ -3,15 +3,14 @@
 // ΤΑ ΜΙΚΡΑ ΚΟΜΜΑΤΙΑ ΤΗΣ ΚΑΡΤΕΛΑΣ ΔΑΝΕΙΟΥ: ΠΑΝΕΛ, ΕΝΟΤΗΤΕΣ, ΓΡΑΜΜΕΣ, ΣΥΝΔΕΣΜΟΙ,
 // ΤΟ ΔΙΑΓΡΑΜΜΑ ΤΟΥ EURIBOR
 // ═══════════════════════════════════════════════════════════════════════════
-import { useState, useRef } from 'react'
-import { fp } from '@/lib/core/format'
+import { useState } from 'react'
+import { fp, fpRate } from '@/lib/core/format'
 import { T, Disclosure } from '@/components/Theme'
 import { hy } from '@/components/Hyphen'
 import { panelStyle } from '../LoanShared'
 import { MONTHS_SHORT } from '@/lib/core/months'
-import { useChartWidth } from '@/app/hooks/useChartWidth'
 import { useAppEn } from '@/lib/i18n/appEn'
-import { AreaFill, INK } from '../charts/fills'
+import { Line } from '../charts/Line'
 
 // Επικεφαλίδα ενεργού φακού — ο τίτλος τον οποίο το LensBar έχει επιλέξει.
 // ══ Ο ΤΙΤΛΟΣ ΤΟΥ ΦΑΚΟΥ ΓΡΑΦΟΤΑΝ ΔΥΟ ΦΟΡΕΣ, ΣΕ ΑΠΟΣΤΑΣΗ ΔΕΚΑ ΕΙΚΟΝΟΣΤΟΙΧΕΙΩΝ
@@ -176,65 +175,23 @@ export function LinkCard({href,label,sub}:{href:string;label:string;sub?:string}
   )
 }
 
-// Bespoke minimal γράφημα Euribor — καθαρή περιοχή/γραμμή, σημεία υψηλού/χαμηλού
-// και τρέχοντος, χωρίς βιβλιοθήκη. Επαγγελματικό, ήσυχο, χωρίς θόρυβο.
+// ── Euribor τριμήνου, 2020 ως σήμερα ──────────────────────────────────────
+// Στο κοινό σύστημα (charts/Line): μία γραμμή με αχνό πέπλο, οδηγοί-χάρακες,
+// το υψηλό και το χαμηλό με τη λέξη τους, το «τώρα» στο τέλος. Η υπόδειξη
+// λέει μήνα και τιμή· ανοίγει και με το πληκτρολόγιο.
 const euFmtDate=(d:string)=>{ const [y,m]=d.split('-'); return `${MONTHS_SHORT[(Number(m)||1)-1]} ${y}` }
 export function EuriborArea({data}:{data:{date:string;val:number}[]}) {
   const LN = useAppEn('loan');
-  const [hi,setHi]=useState<number|null>(null)
-  const wrapRef=useRef<HTMLDivElement>(null)
-  const [svgRef,W]=useChartWidth(620)
-  const H=160,padL=6,padR=10,padT=18,padB=22
-  const n=data.length
-  if(n<2) return null
   const vals=data.map(d=>d.val)
-  const maxV=Math.max(...vals), minRaw=Math.min(...vals), minV=Math.min(minRaw,0)
-  const range=(maxV-minV)||1
-  const X=(i:number)=> padL+(i/(n-1))*(W-padL-padR)
-  const Y=(v:number)=> padT+(1-(v-minV)/range)*(H-padT-padB)
-  const line=data.map((d,i)=>`${i===0?'M':'L'} ${X(i).toFixed(1)} ${Y(d.val).toFixed(1)}`).join(' ')
-  const area=`M ${X(0).toFixed(1)} ${Y(minV).toFixed(1)} `+data.map((d,i)=>`L ${X(i).toFixed(1)} ${Y(d.val).toFixed(1)}`).join(' ')+` L ${X(n-1).toFixed(1)} ${Y(minV).toFixed(1)} Z`
-  const maxI=vals.indexOf(maxV), minI=vals.indexOf(minRaw)
-  const seen=new Set<string>(); const yearTicks:{i:number;yr:string}[]=[]
-  data.forEach((d,i)=>{ const yr=d.date.slice(0,4); if(!seen.has(yr)){seen.add(yr); yearTicks.push({i,yr})} })
-  const locate=(clientX:number)=>{
-    const el=wrapRef.current; if(!el)return
-    const r=el.getBoundingClientRect()
-    const xv=((clientX-r.left)/r.width)*W
-    setHi(Math.max(0,Math.min(n-1,Math.round((xv-padL)/((W-padL-padR)/(n-1))))))
-  }
-  const leftPct=hi!=null?Math.max(12,Math.min(88,(X(hi)/W)*100)):0
+  const maxI=vals.indexOf(Math.max(...vals)), minI=vals.indexOf(Math.min(...vals))
+  const firstOfYear=data.map((d,i)=>i===0||d.date.slice(0,4)!==data[i-1].date.slice(0,4)?i:-1).filter(i=>i>=0)
   return (
-    <div ref={wrapRef} style={{position:'relative',width:'100%',touchAction:'pan-y',cursor:'crosshair'}}
-      onMouseMove={e=>locate(e.clientX)} onMouseLeave={()=>setHi(null)}
-      onTouchStart={e=>locate(e.touches[0].clientX)} onTouchMove={e=>locate(e.touches[0].clientX)} onTouchEnd={()=>setHi(null)}>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{display:'block'}} role="img" aria-label={LN ? LN.n3MonthEuriborHistory : 'Ιστορική πορεία Euribor τριμήνου, διαδραστικό'}>
-        <defs>
-          <AreaFill id="euriborFill" color={INK}/>
-        </defs>
-        {minV<0&&<line x1={padL} y1={Y(0)} x2={W-padR} y2={Y(0)} stroke="var(--border-default)" strokeWidth="1" strokeDasharray="3 3"/>}
-        <path d={area} fill="url(#euriborFill)"/>
-        <path d={line} fill="none" stroke={INK} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>
-        {hi==null&&(<>
-          <circle cx={X(maxI)} cy={Y(maxV)} r="3" fill={INK} stroke="var(--bg-elevated)" strokeWidth="1.5"/>
-          <text x={X(maxI)} y={Y(maxV)-7} textAnchor="middle" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:'var(--text-secondary)',fontWeight:600}}>{fp(maxV)}</text>
-          <circle cx={X(minI)} cy={Y(minRaw)} r="3" fill="var(--text-tertiary)" stroke="var(--bg-elevated)" strokeWidth="1.5"/>
-          <text x={X(minI)} y={Y(minRaw)+13} textAnchor="middle" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:'var(--text-tertiary)'}}>{fp(minRaw)}</text>
-        </>)}
-        {/* Τρέχον σημείο (ζωντανό) */}
-        <circle cx={X(n-1)} cy={Y(vals[n-1])} r="4" fill={INK} stroke="var(--bg-elevated)" strokeWidth="2"/>
-        {hi!=null&&(<g>
-          <line x1={X(hi)} y1={padT-6} x2={X(hi)} y2={Y(minV)} stroke={INK} strokeWidth="1" strokeOpacity="0.5"/>
-          <circle cx={X(hi)} cy={Y(vals[hi])} r="4.5" fill={INK} stroke="var(--bg-elevated)" strokeWidth="2"/>
-        </g>)}
-        {yearTicks.map(t=>(<text key={t.yr} x={X(t.i)} y={H-6} textAnchor={t.i===0?'start':'middle'} style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:hi!=null&&data[hi].date.slice(0,4)===t.yr?INK:'var(--text-tertiary)',fontWeight:hi!=null&&data[hi].date.slice(0,4)===t.yr?700:400}}>{t.yr}</text>))}
-      </svg>
-      {hi!=null&&(
-        <div style={{position:'absolute',top:0,left:`${leftPct}%`,transform:'translateX(-50%)',pointerEvents:'none',background:'var(--bg-surface)',border:'1px solid var(--border-default)',borderRadius:10,padding:'7px 12px',boxShadow:'var(--shadow-lg)',whiteSpace:'nowrap' as const,textAlign:'center' as const}}>
-          <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginBottom: 4,fontFamily: T.font.sans}}>{euFmtDate(data[hi].date)}</p>
-          <p style={{fontSize:15,color:'var(--text-primary)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',fontWeight:700,lineHeight:1}}>{fp(vals[hi])}</p>
-        </div>
-      )}
-    </div>
+    <Line chart="euribor" area
+      label={LN ? LN.n3MonthEuriborHistory : 'Ιστορική πορεία Euribor τριμήνου, διαδραστικό'}
+      name="Euribor"
+      points={data.map(d=>({ key:d.date, tick:d.date.slice(0,4), name:euFmtDate(d.date), value:d.val }))}
+      format={fp} tick={fpRate}
+      xTicks={firstOfYear}
+      marks={data.length>1?[{index:maxI,text:fp(vals[maxI])},{index:minI,text:fp(vals[minI])}]:undefined}/>
   )
 }

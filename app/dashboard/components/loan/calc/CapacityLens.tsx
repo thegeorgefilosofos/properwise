@@ -131,10 +131,6 @@ export function CapacityLens({
           <Tile label={buys?(LN ? LN.buyingComesOutAhead : 'Πλεονέκτημα αγοράς'):(LN ? LN.rentingComesOutAhead : 'Πλεονέκτημα ενοικίασης')} value={fmtEur(Math.abs(rvb.advantageAtHorizon))} chars={w} sub={rvb.breakEvenYear?(LN ? LN.breakEvenInYear(rvb.breakEvenYear) : `ισοσκελισμός στο έτος ${rvb.breakEvenYear}`):(LN ? LN.noBreakEvenWithin : 'χωρίς ισοσκελισμό στον ορίζοντα')}/>
         </div>) })()}
         <RentBuyChart buy={rvb.buyNetCostByYear} rent={rvb.rentCostByYear} horizon={horizon} breakEvenYear={rvb.breakEvenYear} fmt={fmtEur}/>
-        <div style={{display:'flex',gap:16,marginTop:8}}>
-          <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:14,height:2.4,background:'var(--accent)',display:'inline-block'}}/>{LN ? LN.buyNet : 'Αγορά (καθαρό)'}</span>
-          <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:14,height:2,borderTop:'2px dashed var(--text-tertiary)',display:'inline-block'}}/>{LN ? LN.rent : 'Ενοικίαση'}</span>
-        </div>
         <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:10,lineHeight:1.6,fontFamily: T.font.sans}}>{LN ? LN.netCostOfBuying2 : '«Καθαρό κόστος αγοράς» = κόστος μείον περιουσία (αξία μείον υπόλοιπο δανείου). Από αυτό, '}<strong style={{color:'var(--text-secondary)',fontFamily:T.font.num}}>{fmtEur(rvb.interestAtHorizon)}</strong>{LN ? LN.isInterestThePart : ' είναι τόκοι: το μέρος που πληρώνεις χωρίς να γίνεται περιουσία, δηλαδή το αντίστοιχο του ενοικίου. Υποθέτει ήπια ανατίμηση ~2% · αύξηση ενοικίου ~2% τον χρόνο. Ενδεικτικό.'}</p>
       </Section>
         )

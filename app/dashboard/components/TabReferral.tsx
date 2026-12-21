@@ -252,7 +252,7 @@ function Milestone({ title, icon, count, target, unit, kind, rewardTitle, reward
           <span className={pr.reached ? undefined : 'ref-kpi-hover'} style={{ ...TT.kpi, flexShrink: 0, color: pr.reached ? 'var(--positive)' : undefined }}><Num value={pr.count} /><span style={{ ...TT.caption, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>/{target}{unit ? ` ${unit}` : ''}</span></span>
         </div>
         <div style={{ ...TT.displaySm, marginBottom: 10 }} lang={RF && rewardGreek ? 'el' : undefined}>{rewardTitle}</div>
-        <Bar pct={pr.pct} tone={pr.reached ? 'var(--positive)' : 'var(--accent)'} height={8} track="var(--ring-track)" grow label={RF ? RF.referralProgress : 'Πρόοδος συστάσεων'} />
+        <Bar pct={pr.pct} tone={pr.reached ? 'var(--positive)' : 'var(--text-primary)'} height={8} track="var(--ring-track)" grow label={RF ? RF.referralProgress : 'Πρόοδος συστάσεων'} />
         <p style={{ ...TT.bodySm, marginTop: 12, lineHeight: 1.55 }}>
           {note ?? (pr.reached
             ? (RF ? RF.wellDoneYouMade : 'Μπράβο, το πέτυχες.')
