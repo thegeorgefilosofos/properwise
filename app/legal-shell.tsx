@@ -308,8 +308,7 @@ export function LegalLayout({ title, intro, meta, version, versionId, blocks, cl
     return (
       <div className="pub-root min-h-dvh" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', fontFamily: T.font.sans }}>
         <PublicHeader locale={locale} />
-        <main className="pf-read" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
-          <div className="pf-paper" aria-hidden="true" />
+        <main className="pf-read po-grid" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
           <div className="gd-layout">
             <nav aria-label={contents} className="lg-toc gd-rail">
               <div className="lg-toc-d"><div className="lg-toc-h">{contents}</div>{toc}</div>
@@ -355,8 +354,7 @@ export function LegalLayout({ title, intro, meta, version, versionId, blocks, cl
     <div className="pub-root min-h-dvh" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', fontFamily: T.font.sans }}>
       <PublicHeader locale={locale} />
 
-      <main className="pf-read" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
-        <div className="pf-paper" aria-hidden="true" />
+      <main className="pf-read po-grid" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
 
         {/* ΜΙΑ ΚΕΝΤΡΑΡΙΣΜΕΝΗ ΣΤΗΛΗ. Το πλαϊνό ευρετήριο αφαιρέθηκε: σε στήλη
             260 εικονοστοιχείων κάθε γραμμή είχε τρία με τέσσερα κενά για να

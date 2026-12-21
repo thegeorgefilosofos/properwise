@@ -62,7 +62,8 @@ export default function ConfirmReminderEmail() {
   const card: React.CSSProperties = { width: '100%', maxWidth: 440, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '30px 28px', boxShadow: 'var(--elev-1)' };
 
   return (
-    <div style={wrap}>
+    // Το χαρτί σχεδίου της σύνδεσης και πίσω από αυτή την κάρτα (`.po-grid-stage`).
+    <div className="po-grid po-grid-stage" style={wrap}>
       <div style={card}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: T.sp.xl, borderBottom: '1px solid var(--border-subtle)' }}>
           <BrandMark size={34} />
