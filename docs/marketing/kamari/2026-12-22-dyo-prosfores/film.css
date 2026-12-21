@@ -93,8 +93,8 @@ html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
     0 60px 100px -30px color-mix(in srgb, var(--mkt-text-primary) 42%, transparent); }
 
 /* Κλείσιμο. */
-.endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.06; text-align: center; color: var(--mkt-text-primary); text-wrap: balance; }
-.ends { text-wrap: balance; font-weight: 650; letter-spacing: -0.02em; line-height: 1.26; text-align: center; color: var(--mkt-text-secondary); }
+.endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.06; text-align: center; color: var(--mkt-text-primary); white-space: pre; }
+.ends { white-space: nowrap; font-weight: 650; letter-spacing: -0.02em; line-height: 1.26; text-align: center; color: var(--mkt-text-secondary); }
 .ends .w { display: inline-block; white-space: pre; }
 .ends .hl { color: var(--mkt-accent); }
 .cta { white-space: nowrap; border-radius: 999px; background: var(--mkt-cta); color: var(--mkt-cta-text); font-weight: 720; letter-spacing: -0.02em; line-height: 1; }
@@ -138,3 +138,10 @@ html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
 .flake.g { background: radial-gradient(circle at 40% 40%, color-mix(in srgb, var(--warning) 70%, white), color-mix(in srgb, var(--warning) 25%, transparent) 70%, transparent); }
 .nglow { pointer-events: none; border-radius: 50%; transform-origin: 50% 50%; z-index: -1;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--mkt-accent) 16%, transparent), transparent); }
+
+/* Το χαρτί σχεδίου της αρχικής (.pf-paper): ίδιο χρώμα --hm-grid (5% του κειμένου), κελί 48 = 24 εικ. στο 2x.
+   Σβήνει προς τις άκρες με μάσκα, όπως στο hero. */
+.paper { pointer-events: none;
+  background-image: linear-gradient(color-mix(in srgb, var(--text-primary) 5%, transparent) 2px, transparent 2px), linear-gradient(90deg, color-mix(in srgb, var(--text-primary) 5%, transparent) 2px, transparent 2px);
+  background-size: 48px 48px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(120% 80% at 50% 40%, black 30%, transparent 85%); mask-image: radial-gradient(120% 80% at 50% 40%, black 30%, transparent 85%); }

@@ -49,10 +49,10 @@
     costPrice: f.freePrice ? f.freePrice.price : '',
     costLine: f.freePrice ? f.freePrice.line : '',
     demoRates: 'Παράδειγμα, όχι τιμές αγοράς',
-    endTitle: 'Σύγκρινε τις προσφορές σου πριν υπογράψεις.',
-    endSub: 'Ο υπολογιστής στεγαστικού του *PROPERWISE*, χωρίς εγγραφή.',
+    endTitle: 'Σύγκρινε τις προσφορές σου\nπριν υπογράψεις.',
+    endSub: 'Ο υπολογιστής στεγαστικού του *PROPERWISE*.',
     cta: 'properwise.gr',
-    endWish: 'Καλές Γιορτές και Χρόνια Πολλά',
+    endWish: 'Χρόνια Πολλά',
   });
   if (typeof module !== 'undefined') module.exports = COPY; else root.COPY = COPY;
 })(this);

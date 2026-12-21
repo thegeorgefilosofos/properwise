@@ -29,7 +29,7 @@ const add = (parent, tag, cls, style, text) => { const e = document.createElemen
 
 
 // ── Ο χρόνος (″) ──
-const D = 5.25; // τρεις σελίδες πριν από τα έγγραφα: ευχή, ερώτηση, ο αριθμός
+const D = 3.25; // δύο σελίδες πριν από τα έγγραφα: η ερώτηση και ο αριθμός (το πρόβλημα)
 const T0 = {
   c1: [3.02, 6.5], docsIn: 2.6, hlA: 3.8, hlB: 4.35, pan: 6.3,
   c2: [6.8, 12.45], toRateA: 7.15, clickA: 7.6, typeA: [7.8, 8.3], calcA: 8.5, coA: [8.7, 10.0],
@@ -39,8 +39,12 @@ const T0 = {
   lapOut: 19.95, end: 20.35,
 };
 const T = Object.fromEntries(Object.entries(T0).map(([kk, v]) => [kk, Array.isArray(v) ? v.map((x) => x + D) : v + D]));
-Object.assign(T, { greet: [-1, 1.9], q: [2.1, 4.9], q2: 3.2, n: [5.1, 8.0], nNum: 6.0, nB: 6.85, endStep: 0.3, dur: 28.0 });
-window.FILM_DUR = T.dur;
+Object.assign(T, { q: [-1, 2.9], q2: 1.1, n: [3.1, 6.0], nNum: 4.0, nB: 4.85, endStep: 0.3 });
+// Η ευχή στο τέλος, σε δική της σελίδα, αφού κάτσει η προτροπή.
+Object.assign(T, { greet: [T.end + 2.9, T.end + 6.4] }); T.dur = T.greet[1] + 0.35;
+// Ολη η ταινία λίγο πιο αργή, για να προλαβαίνει ο θεατής την πληροφορία.
+const SLOW = 1.12;
+window.FILM_DUR = T.dur * SLOW;
 
 // ── Το πλέγμα ──
 // Η οθόνη του φορητού: 1440×936 (η σελίδα 1440×866 κάτω από 70 της γραμμής καρτελών και διεύθυνσης) σε κλίμακα k.
@@ -57,18 +61,25 @@ if (B.vw !== 1440 || B.vh !== 866) throw new Error('η λήψη δεν είνα�
 
 const stage = document.getElementById('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
 add(stage, 'div', 'abs surface', { left: '0', top: '0', width: W + 'px', height: H + 'px' });
+// Το χαρτί σχεδίου της αρχικής σελίδας (.pf-paper, --hm-grid): πλέγμα 24 εικ. της οθόνης, εδώ 48 στην πυκνότητα του βίντεο.
+add(stage, 'div', 'abs paper', { left: '0', top: '0', width: W + 'px', height: H + 'px' });
 const GLOW = S(1600);
 const glow = add(stage, 'div', 'abs glow', { left: px((W - GLOW) / 2) + 'px', top: px(LY + SHd * 0.45 - GLOW / 2) + 'px', width: GLOW + 'px', height: GLOW + 'px' });
 
 // ── Το αγκίστρι: ο αριθμός πρώτα. Καρέ 0 = εξώφυλλο. ──
 const bug = add(stage, 'img', 'abs bug', { width: L.bug + 'px', left: px((W - L.bug) / 2) + 'px', top: L.bugY + 'px' }); bug.src = '/brand/properwise-logotypo-skouro.svg';
 // Σελίδα 1: η ευχή. Σελίδα 2: η ερώτηση. Σελίδα 3: ο αριθμός (και εξώφυλλο, καρέ 0).
-const greet = add(stage, 'div', 'abs hook', { left: '0', top: '0', width: W + 'px' });
+const greetBg = add(stage, 'div', 'abs veil', { left: '0', top: '0', width: W + 'px', height: H + 'px', zIndex: '28' });
+add(greetBg, 'div', 'abs paper', { left: '0', top: '0', width: W + 'px', height: H + 'px' });
+const greet = add(stage, 'div', 'abs hook', { left: '0', top: '0', width: W + 'px', zIndex: '30' });
 const GSTAR = S(120);
 const gstar = add(greet, 'div', 'abs star', { left: px((W - GSTAR) / 2) + 'px', width: GSTAR + 'px', height: GSTAR + 'px' });
 gstar.innerHTML = `<svg width="${GSTAR}" height="${GSTAR}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path pathLength="1" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
 const greetT = add(greet, 'div', 'abs hookq', { left: '84px', width: (W - 168) + 'px', fontSize: S(124) + 'px' });
 const greetS = add(greet, 'div', 'abs hooka', { left: '84px', width: (W - 168) + 'px', fontSize: S(56) + 'px' });
+const greetW = add(greet, 'div', 'abs hookq acc', { left: '84px', width: (W - 168) + 'px', fontSize: S(64) + 'px' });
+const GLOGO = S(300);
+const greetL = add(greet, 'img', 'abs', { width: GLOGO + 'px', left: px((W - GLOGO) / 2) + 'px' }); greetL.src = '/brand/properwise-logotypo-skouro.svg';
 const qpg = add(stage, 'div', 'abs hook', { left: '0', top: '0', width: W + 'px' });
 const hookQ = add(qpg, 'div', 'abs hookq', { left: '84px', width: (W - 168) + 'px', fontSize: S(74) + 'px' });
 const hookQ2 = add(qpg, 'div', 'abs hookq acc', { left: '84px', width: (W - 168) + 'px', fontSize: S(104) + 'px' });
@@ -80,7 +91,7 @@ const hookB = add(hook, 'div', 'abs hookq', { left: '84px', width: (W - 168) + '
 const WORDS = {};
 // Φώτα γιορτής πίσω από τις δύο πρώτες σελίδες: ντετερμινιστικά (LCG με σταθερό σπόρο), καμία τυχαιότητα.
 let seed = 20261222; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-const lights = add(stage, 'div', 'abs', { left: '0', top: '0', width: W + 'px', height: H + 'px' });
+const lights = add(stage, 'div', 'abs', { left: '0', top: '0', width: W + 'px', height: H + 'px', zIndex: '29' });
 const FL = Array.from({ length: 46 }, (_, i) => {
   const sz = px(6 + rnd() * 26 * L.s), gold = i % 3 === 0;
   const e = add(lights, 'div', gold ? 'abs flake g' : 'abs flake', { width: sz + 'px', height: sz + 'px' });
@@ -288,16 +299,18 @@ window.__ready = async () => {
   await document.fonts.ready;
   // Το αγκίστρι: ο αριθμός χωρά στο πλάτος, οι τρεις γραμμές κεντραρισμένες στο L.hookY.
   const nw = hookN.scrollWidth; if (nw > W - S(110)) hookN.style.fontSize = px(S(196) * (W - S(110)) / nw) + 'px';
-  for (const [nm, el, txt0] of [['gT', greetT, C.greetT], ['gS', greetS, C.greetS], ['q', hookQ, C.hookQ], ['q2', hookQ2, C.hookQ2], ['a', hookA, C.hookA], ['b', hookB, C.hookB]]) WORDS[nm] = glued(el, tokens(txt0));
+  for (const [nm, el, txt0] of [['gT', greetT, C.greetT], ['gS', greetS, C.greetS], ['q', hookQ, C.hookQ], ['q2', hookQ2, C.hookQ2], ['a', hookA, C.hookA], ['b', hookB, C.hookB], ['gW', greetW, C.endWish]]) WORDS[nm] = glued(el, tokens(txt0));
   const hh = (e) => e.getBoundingClientRect().height;
   const stack = (items) => { const tot = items.reduce((a2, [e, g]) => a2 + hh(e) + g, 0); let y = px(L.hookY - tot / 2); for (const [e, g] of items) { e.style.top = y + 'px'; y += hh(e) + g; } };
-  stack([[gstar, S(56)], [greetT, S(30)], [greetS, 0]]);
+  stack([[gstar, S(56)], [greetT, S(30)], [greetS, S(44)], [greetW, 0]]);
+  greetL.style.top = (fmt === '916' ? 1420 : 1130) + 'px';
   stack([[hookQ, S(64)], [hookQ2, 0]]);
   stack([[hookA, S(40)], [hookN, S(40)], [hookB, 0]]);
   nglow.style.top = px(parseFloat(hookN.style.top) + hh(hookN) / 2 - S(260)) + 'px';
   // Οι κάρτες: κέντρο στο μέσο της οθόνης του φορητού.
   for (const p of PANELS) { const h = p.el.getBoundingClientRect().height; p.el.style.top = px(SY + SHd * 0.55 - h / 2) + 'px'; }
   const lh = px(LOGO * endLogo.naturalHeight / endLogo.naturalWidth);
+  for (const [el, base] of [[endT, ENDT], [endS, ENDS]]) { const w0 = el.scrollWidth; if (w0 > W - 120) el.style.fontSize = Math.floor(base * (W - 120) / w0) + 'px'; }
   const th = endT.getBoundingClientRect().height;
   const top = fmt === '916' ? 560 : 230;
   const ys = { logo: top, title: top + lh + S(130) };
@@ -308,8 +321,9 @@ window.__ready = async () => {
   for (const e of [cta, wish, demo]) { const w = e.getBoundingClientRect().width; e.style.left = px((W - w) / 2) + 'px'; }
 };
 
-window.render = (t) => {
+window.render = (t0) => {
   sig = [];
+  const t = t0 / SLOW;
   // Αγκίστρι.
   // Οι τρεις σελίδες της αρχής. Το καρέ 0 είναι το εξώφυλλο: η σελίδα του αριθμού, ολόκληρη.
   const cover = t < 1 / 60; // όλα τα υποκαρέ του καρέ 0
@@ -317,11 +331,12 @@ window.render = (t) => {
   const wordsIn = (ws, a, step = 0.05) => ws.forEach((w, i) => { const v = cover ? 1 : ease(ramp(t, a + i * step, 0.34)); set(w, 'opacity', v.toFixed(3)); set(w, 'transform', `translateY(${px((1 - v) * S(30))}px)`); });
   const rise1 = (el, a, v0 = 0) => { const v = cover ? 1 : Math.max(v0, ease(ramp(t, a, 0.45))); set(el, 'opacity', v.toFixed(3)); set(el, 'transform', `translateY(${px((1 - v) * S(28))}px)`); return v; };
   const gv = cover ? 0 : win(t, T.greet[0], T.greet[1], 0.3);
-  page(greet, gv, -ease(ramp(t, T.greet[1] - 0.3, 0.3)) * S(30));
-  if (gv > 0) { wordsIn(WORDS.gT, 0.12, 0.12); wordsIn(WORDS.gS, 0.55); }
-  if (gv > 0) { const dr = ease(ramp(t, 0.05, 1.1)); const sp = gstar.querySelector('path'); set(sp, 'strokeDasharray', '1'); set(sp, 'strokeDashoffset', (1 - dr).toFixed(4)); }
+  page(greet, gv, 0);
+  set(greetBg, 'opacity', (cover ? 0 : ease(ramp(t, T.greet[0] - 0.1, 0.45))).toFixed(3));
+  if (gv > 0) { const g0 = T.greet[0]; wordsIn(WORDS.gT, g0 + 0.5, 0.12); wordsIn(WORDS.gS, g0 + 0.95); wordsIn(WORDS.gW, g0 + 1.7, 0.1); rise1(greetL, g0 + 2.2); }
+  if (gv > 0) { const dr = ease(ramp(t, T.greet[0] + 0.3, 1.1)); const sp = gstar.querySelector('path'); set(sp, 'strokeDasharray', '1'); set(sp, 'strokeDashoffset', (1 - dr).toFixed(4)); }
   const qv = cover ? 0 : win(t, T.q[0], T.q[1], 0.3);
-  const lv = cover ? 0 : win(t, -1, T.q[1], 0.4);
+  const lv = cover ? 0 : Math.max(win(t, -1, T.q[1], 0.4), win(t, T.greet[0], T.greet[1] + 1, 0.5));
   set(lights, 'display', lv > 0 ? 'block' : 'none');
   if (lv > 0) { set(lights, 'opacity', lv.toFixed(3)); for (const f of FL) { const y = ((f.y + f.v * t) % (H + 60)) - 30, x = f.x + Math.sin(t * f.w + f.ph) * f.a; set(f.e, 'transform', `translate(${px(x)}px, ${px(y)}px)`); set(f.e, 'opacity', (f.o * (0.75 + 0.25 * Math.sin(t * 2.1 + f.ph))).toFixed(3)); } }
   page(qpg, qv, -ease(ramp(t, T.q[1] - 0.3, 0.3)) * S(30));
@@ -418,7 +433,7 @@ window.render = (t) => {
   const e = T.end, st = T.endStep;
   set(veil, 'opacity', ease(ramp(t, T.lapOut + 0.1, 0.5)).toFixed(3));
   const rise = (el, a, dy = S(30)) => { const v = ease(ramp(t, a, 0.5)); set(el, 'opacity', v.toFixed(3)); set(el, 'transform', `translateY(${px((1 - v) * dy)}px)`); };
-  rise(endLogo, e); rise(endT, e + st); rise(endS, e + 2 * st); rise(cta, e + 3.4 * st); rise(wish, e + 5 * st);
+  rise(endLogo, e); rise(endT, e + st); rise(endS, e + 2 * st); rise(cta, e + 3.4 * st); set(wish, 'display', 'none');
   const sp = star.querySelector('path'); const dr = ease(ramp(t, e + 5 * st, 0.9));
   set(sp, 'strokeDasharray', '1'); set(sp, 'strokeDashoffset', (1 - dr).toFixed(4));
   return sig.join('|');
