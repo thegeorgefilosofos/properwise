@@ -9,7 +9,7 @@
 // Η συμπεριφορά στη βάση ελέγχεται στο scripts/db/firm-free-probe.sql.
 import { readFileSync, readdirSync } from 'node:fs';
 import { FIRM_REWARD_CLIENTS, FIRM_ACTIVE_CLIENT_DAYS, firmRewardState, readFirmReward } from './firmReward';
-import { effectivePlan, FIRM_REWARD_PLAN, PROFESSIONAL_MIN_PLAN } from './entitlements';
+import { effectivePlan, FIRM_REWARD_PLAN, PROFESSIONAL_MIN_PLAN, hasFeature, mydataViaAccountant } from './entitlements';
 import { INVITE_LIMITS } from './inviteLimits';
 
 let pass = 0, fail = 0;
@@ -79,6 +79,35 @@ eq('πρόοδος: κάτω από τον στόχο', firmRewardState(3), { li
 eq('πρόοδος: στον στόχο', firmRewardState(FIRM_REWARD_CLIENTS).earned, true);
 eq('πρόοδος: πάνω από τον στόχο δεν μένει αρνητικό', firmRewardState(FIRM_REWARD_CLIENTS + 4).left, 0);
 eq('πρόοδος: σκουπίδι ως μηδέν', firmRewardState(Number.NaN).linked, 0);
+
+// ── myDATA ΜΕΣΩ ΤΟΥ ΛΟΓΙΣΤΗ ΣΕ ΚΑΘΕ ΠΑΚΕΤΟ (απόφαση ιδιοκτήτη 21/12/2026) ──────
+// Το «Επιτρέπω» προς λογιστή με ζωντανή σύνδεση δεν θέλει πακέτο· το δικό του
+// κλειδί του ιδιοκτήτη μένει στο «Ιδιοκτήτης+».
+eq('myDATA: δωρεάν πελάτης συνδεδεμένος με λογιστή', mydataViaAccountant({ plan: 'free' }, true), true);
+eq('myDATA: δωρεάν πελάτης χωρίς σύνδεση', mydataViaAccountant({ plan: 'free' }, false), false);
+eq('myDATA: με το πακέτο ακόμη και χωρίς σύνδεση', mydataViaAccountant({ plan: 'owner' }, false), true);
+eq('myDATA: το δικό κλειδί μένει στο πακέτο', hasFeature({ plan: 'free' }, 'mydata_sync'), false);
+{
+  const ok = latest('create or replace function private.mydata_client_ok(');
+  eq('mydata_client_ok: πακέτο ή ζωντανή σύνδεση με ΑΥΤΟΝ τον λογιστή',
+    ok.includes('private.mydata_plan_ok(p_client)') && ok.includes('public.accountant_link_live(p_accountant, p_client)') && ok.includes('p_accountant <> p_client'), true);
+  for (const [fn, call] of [
+    ['public.mydata_consent_grant(', 'private.mydata_client_ok(v_me, p_accountant)'],
+    ['public.mydata_sync_begin(', 'private.mydata_client_ok(p_client, p_accountant)'],
+    ['public.mydata_sync_targets(', 'private.mydata_client_ok(c.client_id, c.accountant_id)'],
+    ['private.mydata_consent_ok(', 'private.mydata_client_ok(c.client_id, c.accountant_id)'],
+    ['public.mydata_clients_status(', 'private.mydata_client_ok(ac.owner_id, v_me)'],
+    ['public.mydata_doc_link(', 'private.mydata_client_ok(v_me,'],
+    ['public.mydata_doc_filed(', 'private.mydata_client_ok(v_me,'],
+  ] as const) {
+    const body = latest(`create or replace function ${fn}`);
+    eq(`${fn.replace('(', '')}: ο έλεγχος του λογιστή`, body.includes(call), true);
+    eq(`${fn.replace('(', '')}: όχι μόνο το πακέτο`, /mydata_plan_ok\(|user_plan_rank\(v_me\)/.test(body), false);
+  }
+  for (const fn of ['public.mydata_self_connect(', 'public.mydata_self_begin(', 'public.mydata_auto_pick(']) {
+    eq(`${fn.replace('(', '')}: το δικό κλειδί θέλει το πακέτο`, latest(`create or replace function ${fn}`).includes('private.mydata_plan_ok('), true);
+  }
+}
 
 // ── Η ΑΠΑΝΤΗΣΗ ΤΗΣ `my_firm_reward` ─────────────────────────────────────────
 eq('όχι μέλος: τίποτα', readFirmReward({ earned: false, member: false }), { member: false, earned: false, linked: null });

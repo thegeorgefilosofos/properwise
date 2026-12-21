@@ -1757,72 +1757,81 @@ begin
 end $probe$;
 reset role;
 
--- ── 12ι. ΠΑΚΕΤΟ: Η ΣΥΝΔΕΣΗ myDATA ΑΠΟ ΤΟ «ΙΔΙΟΚΤΗΤΗΣ+» (απόφαση 24/11/2026) ──
--- Ο Π8 έχει άδεια στον Λ9. Χωρίς το πακέτο (εδώ: «solo», δοκιμή που έληξε) η
--- άντληση δεν τον ζητά, καμία σελίδα δεν γράφεται και νέα άδεια δεν δίνεται.
+-- ── 12ι. ΠΑΚΕΤΟ: myDATA ΜΕΣΩ ΤΟΥ ΛΟΓΙΣΤΗ ΣΕ ΚΑΘΕ ΠΑΚΕΤΟ ─────────────────────
+-- Απόφαση ιδιοκτήτη 24/11/2026 (από «Ιδιοκτήτης+») όπως την άλλαξε η απόφαση
+-- ιδιοκτήτη 21/12/2026 (20261221180000): το «Επιτρέπω» προς λογιστή με ζωντανή
+-- σύνδεση δεν θέλει πακέτο· το δικό κλειδί θέλει. Ο Π8 έχει άδεια στον Λ9 και
+-- εδώ πέφτει σε «solo» με δοκιμή που έληξε.
+--   · συνδεδεμένος: η άντληση τον ζητά, η σελίδα γράφεται, η άδεια δίνεται·
+--   · προς λογιστή χωρίς σύνδεση: plan_required· το δικό κλειδί: όχι·
+--   · ο λογιστής βλέπει planOk χωρίς να μάθει ποιο πακέτο·
+--   · ανάκληση του συνδέσμου: τέλος η άντληση.
 update public.billing_profiles set plan = 'solo', trial_used_at = now() - interval '1 day'
  where user_id = 'ad000000-0000-4000-8000-0000000000a8';
 do $probe$
 declare
+  p8 uuid := 'ad000000-0000-4000-8000-0000000000a8';
   l9 uuid := 'ad000000-0000-4000-8000-0000000000c9';
   k  uuid := (select id from public.mydata_consents where client_id = 'ad000000-0000-4000-8000-0000000000a8' and revoked_at is null);
   r json; lease uuid;
 begin
-  if private.mydata_min_plan() <> 'owner' then raise exception 'ΠΑΚΕΤΟ: η βάση δεν ζητά «owner»'; end if;
+  if private.mydata_min_plan() <> 'owner' then raise exception 'ΠΑΚΕΤΟ: η βάση δεν ζητά «owner» για το δικό κλειδί'; end if;
+  if private.mydata_plan_ok(p8) then raise exception 'ΠΑΚΕΤΟ: ο Π8 έχει ακόμη το πακέτο· το σενάριο δεν ελέγχει τίποτα'; end if;
+  if private.mydata_client_ok(p8, p8) then raise exception 'ΠΑΚΕΤΟ: το δικό κλειδί ανοίγει χωρίς «Ιδιοκτήτης+»'; end if;
+  if private.mydata_client_ok(p8, gen_random_uuid()) then raise exception 'ΠΑΚΕΤΟ: ανοίγει προς λογιστή χωρίς σύνδεση'; end if;
   update public.mydata_connections set lease_id = null where accountant_id = l9;
   update public.mydata_consents set last_manual_at = null where accountant_id = l9;
-  r := public.mydata_sync_begin(l9, 'manual', l9, 'ad000000-0000-4000-8000-0000000000a8');
-  if (r->>'ok')::boolean or r->>'reason' <> 'no_consent' then raise exception 'ΠΑΚΕΤΟ: άντληση για πελάτη χωρίς «Ιδιοκτήτης+»: %', r; end if;
-  -- Και αν το πακέτο πέσει στη μέση της άντλησης: καμία σελίδα.
-  update public.billing_profiles set plan = 'owner' where user_id = 'ad000000-0000-4000-8000-0000000000a8';
-  r := public.mydata_sync_begin(l9, 'manual', l9, 'ad000000-0000-4000-8000-0000000000a8');
+  r := public.mydata_sync_begin(l9, 'manual', l9, p8);
+  if not coalesce((r->>'ok')::boolean, false) then raise exception 'ΠΑΚΕΤΟ: ο λογιστής δεν αντλεί για συνδεδεμένο πελάτη χωρίς πακέτο: %', r; end if;
   lease := (r->>'lease')::uuid;
-  update public.billing_profiles set plan = 'solo' where user_id = 'ad000000-0000-4000-8000-0000000000a8';
-  if exists (select 1 from public.mydata_sync_targets(l9, lease, 'manual') t where t.consent_id = k) then
-    raise exception 'ΠΑΚΕΤΟ: η άντληση ζητά πελάτη χωρίς «Ιδιοκτήτης+»';
+  if not exists (select 1 from public.mydata_sync_targets(l9, lease, 'manual') t where t.consent_id = k) then
+    raise exception 'ΠΑΚΕΤΟ: η άντληση δεν ζητά τον συνδεδεμένο πελάτη χωρίς πακέτο';
   end if;
-  if public.mydata_consent_live(k, lease) then raise exception 'ΠΑΚΕΤΟ: σελίδα για πελάτη χωρίς «Ιδιοκτήτης+»'; end if;
+  if not public.mydata_consent_live(k, lease) then raise exception 'ΠΑΚΕΤΟ: καμία σελίδα για τον συνδεδεμένο πελάτη χωρίς πακέτο'; end if;
   perform public.mydata_sync_end(l9, lease, null, 0);
 end $probe$;
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a8', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c8', extract(year from (now() at time zone 'Europe/Athens'))::int,
+  -- Ίδιο κείμενο, ίδια έκδοση και αποτύπωμα της συγκατάθεσης: τίποτα δεν αλλάζει στον ΓΚΠΔ.
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c9', extract(year from (now() at time zone 'Europe/Athens'))::int,
          '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true, true);
-  if (r->>'ok')::boolean or r->>'reason' <> 'plan_required' then raise exception 'ΠΑΚΕΤΟ: άδεια χωρίς «Ιδιοκτήτης+»: %', r; end if;
-  -- Πακέτο του ΠΕΛΑΤΗ (29/11/2026): η καταχώρηση από τα Εισερχόμενα myDATA δεν
-  -- δένει και δεν συνδέει, όποιο κι αν είναι το παραστατικό.
+  if not coalesce((r->>'ok')::boolean, false) then raise exception 'ΠΑΚΕΤΟ: ο συνδεδεμένος πελάτης χωρίς πακέτο δεν δίνει άδεια: %', r; end if;
+  r := public.mydata_consent_grant(gen_random_uuid(), extract(year from (now() at time zone 'Europe/Athens'))::int,
+         '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true, true);
+  if (r->>'ok')::boolean or r->>'reason' <> 'plan_required' then raise exception 'ΠΑΚΕΤΟ: άδεια χωρίς πακέτο προς λογιστή χωρίς σύνδεση: %', r; end if;
   r := public.mydata_doc_filed(gen_random_uuid(), gen_random_uuid(), null);
-  if (r->>'ok')::boolean or r->>'reason' is distinct from 'plan_required' then raise exception 'ΠΑΚΕΤΟ: καταχώρηση από myDATA χωρίς «Ιδιοκτήτης+»: %', r; end if;
+  if (r->>'ok')::boolean or r->>'reason' is distinct from 'not_found' then raise exception 'ΠΑΚΕΤΟ: καταχώρηση ξένου παραστατικού: %', r; end if;
   r := public.mydata_doc_link(gen_random_uuid(), gen_random_uuid(), null, 'Ρεύμα');
-  if (r->>'ok')::boolean or r->>'reason' is distinct from 'plan_required' then raise exception 'ΠΑΚΕΤΟ: σύνδεση παραστατικού χωρίς «Ιδιοκτήτης+»: %', r; end if;
+  if (r->>'ok')::boolean or r->>'reason' is distinct from 'not_found' then raise exception 'ΠΑΚΕΤΟ: σύνδεση ξένου παραστατικού: %', r; end if;
 end $probe$;
 reset role;
--- Ο λογιστής βλέπει ότι ο πελάτης δεν έχει το πακέτο (για την ήσυχη γραμμή
--- «Από Ιδιοκτήτης+»), χωρίς να μάθει ποιο πακέτο έχει.
+-- Ο λογιστής βλέπει ότι μπορεί να αντλήσει, χωρίς να μάθει ποιο πακέτο έχει ο πελάτης.
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000c9', true);
 select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
 set local role authenticated;
 do $probe$ declare r json; begin
   r := public.mydata_clients_status();
-  if not exists (select 1 from json_array_elements(r) e where e->>'ownerId' = 'ad000000-0000-4000-8000-0000000000a8' and e->>'planOk' = 'false') then
-    raise exception 'ΠΑΚΕΤΟ: ο λογιστής δεν βλέπει ότι ο πελάτης είναι κάτω από «Ιδιοκτήτης+»: %', r;
+  if not exists (select 1 from json_array_elements(r) e where e->>'ownerId' = 'ad000000-0000-4000-8000-0000000000a8' and e->>'planOk' = 'true') then
+    raise exception 'ΠΑΚΕΤΟ: ο λογιστής βλέπει κλειδωμένο τον συνδεδεμένο πελάτη χωρίς πακέτο: %', r;
   end if;
   if r::text like '%solo%' then raise exception 'ΠΑΚΕΤΟ: ο λογιστής βλέπει το πακέτο του πελάτη'; end if;
 end $probe$;
 reset role;
-update public.billing_profiles set plan = 'owner' where user_id = 'ad000000-0000-4000-8000-0000000000a8';
-do $probe$ declare l9 uuid := 'ad000000-0000-4000-8000-0000000000c9'; r json; lease uuid; begin
+-- Η ανάκληση του συνδέσμου κόβει την άντληση, όποιο κι αν είναι το πακέτο.
+do $probe$
+declare
+  p8 uuid := 'ad000000-0000-4000-8000-0000000000a8';
+  l9 uuid := 'ad000000-0000-4000-8000-0000000000c9';
+  r json;
+begin
+  update public.accountant_links set active = false where user_id = p8;
+  if private.mydata_client_ok(p8, l9) then raise exception 'ΠΑΚΕΤΟ: μετά την ανάκληση ο πελάτης χωρίς πακέτο μένει ανοιχτός'; end if;
   update public.mydata_connections set lease_id = null where accountant_id = l9;
   update public.mydata_consents set last_manual_at = null where accountant_id = l9;
-  r := public.mydata_sync_begin(l9, 'manual', l9, 'ad000000-0000-4000-8000-0000000000a8');
-  lease := (r->>'lease')::uuid;
-  if not exists (select 1 from public.mydata_sync_targets(l9, lease, 'manual') t
-                  where t.consent_id = (select id from public.mydata_consents where client_id = 'ad000000-0000-4000-8000-0000000000a8' and revoked_at is null)) then
-    raise exception 'ΠΑΚΕΤΟ: με «Ιδιοκτήτης+» ο πελάτης δεν ζητείται';
-  end if;
-  perform public.mydata_sync_end(l9, lease, null, 0);
-  raise notice 'probe: ΠΑΚΕΤΟ: η Σύνδεση myDATA θέλει «Ιδιοκτήτης+» για άδεια και για κάθε σελίδα';
+  r := public.mydata_sync_begin(l9, 'manual', l9, p8);
+  if (r->>'ok')::boolean then raise exception 'ΠΑΚΕΤΟ: άντληση μετά την ανάκληση του συνδέσμου: %', r; end if;
+  raise notice 'probe: ΠΑΚΕΤΟ: myDATA μέσω του λογιστή σε κάθε πακέτο με ζωντανή σύνδεση· όχι χωρίς σύνδεση, όχι με δικό κλειδί, όχι μετά την ανάκληση';
 end $probe$;
 
 -- ── 14. ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026) ─────────────────────────────────

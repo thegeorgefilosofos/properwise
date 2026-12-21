@@ -29,7 +29,7 @@ import { organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { athensToday } from '@/lib/core/time';
 import { declarationYear } from '@/lib/core/declarationYear';
 import { IDENTITY } from '@/lib/legal/identity';
-import { billingWords, freePlanPrice, priceFrom, FIRM_REWARD_RULE } from '@/lib/legal/billingWords';
+import { billingWords, freePlanPrice, priceFrom, FIRM_REWARD_RULE, MYDATA_VIA_FIRM } from '@/lib/legal/billingWords';
 import { ASSISTANT_NAME, ASSISTANT_ACC } from '@/lib/assistant/identity';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 import { FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
@@ -41,6 +41,7 @@ import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
 import { PACK_FILES } from '@/lib/accounting/meetingPack';
 import { FIRM_KIND_PARAM } from '@/lib/auth/accountKind';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
+import { MYDATA_ON } from '@/lib/mydata/flag';
 import { PublicHeader, PublicFooter, JsonLd } from '../PublicChrome';
 import { TRUST_LINE } from '../trustLine';
 import { shareImage } from '../og/share';
@@ -216,6 +217,8 @@ export default function Page() {
       lines: [
         words.firmAccount,
         FIRM_REWARD_RULE,
+        // Απόφαση ιδιοκτήτη 21/12/2026: myDATA μέσω του γραφείου σε κάθε πακέτο.
+        ...(MYDATA_ON ? [MYDATA_VIA_FIRM] : []),
         <>Ο σύνδεσμος του ιδιοκτήτη υπάρχει από το πακέτο <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>«{LINK_PLAN}»</b>{free ? ` (${free.line.toLocaleLowerCase('el')})` : ` (${priceFrom(PLANS[LINK_PLAN_ID].priceMonthly)})`}.</>,
       ],
       partner: {

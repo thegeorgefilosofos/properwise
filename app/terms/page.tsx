@@ -13,7 +13,7 @@ import { EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN, PARTNER_MIN_PLAN } from '@/li
 import { fe, fpRate } from '@/lib/core/format';
 import { TRIAL_OFFER } from '@/lib/billing/trialOffer';
 // ΤΑ ΛΟΓΙΑ ΓΙΑ ΤΑ ΧΡΗΜΑΤΑ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΗΝ ΙΔΙΑ ΣΥΝΘΗΚΗ ΜΕ ΤΟ ΚΟΥΜΠΙ ΤΟΥ ΤΑΜΕΙΟΥ.
-import { billingWords, PER_PROPERTY_CHARGE, FIRM_REWARD_RULE } from '@/lib/legal/billingWords';
+import { billingWords, PER_PROPERTY_CHARGE, FIRM_REWARD_RULE, MYDATA_VIA_FIRM } from '@/lib/legal/billingWords';
 import { FIRM_ACTIVE_CLIENT_DAYS } from '@/lib/billing/firmReward';
 import { PAID_SCAN_TERMS, scanAllowance } from '@/lib/legal/limitWords';
 import { WITHDRAWAL_LABEL, WITHDRAWAL_CONFIRM_LABEL, WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
@@ -227,7 +227,7 @@ export default function TermsPage() {
           // ΤΟ ΛΟΓΙΣΤΙΚΟ ΓΡΑΦΕΙΟ (απόφαση ιδιοκτήτη 21/12/2026). Οι λέξεις και οι
           // αριθμοί από το billingWords και το lib/billing/firmReward.ts· η βάση
           // τα επιβάλλει στη `user_plan_rank` (20261221170000).
-          `Λογιστικά γραφεία. ${FIRM_REWARD_RULE} Ενεργός είναι ο πελάτης με ζωντανή σύνδεση στο γραφείο, τουλάχιστον ένα ακίνητο και είσοδο στην εφαρμογή τις τελευταίες ${FIRM_ACTIVE_CLIENT_DAYS}\u00A0ημέρες. Η ανταμοιβή ισχύει όσο πιάνεται ο στόχος, αφορά μόνο τον λογαριασμό κάθε μέλους, δεν εξαργυρώνεται σε μετρητά και δεν ανοίγει δεδομένα πελάτη πέρα από όσα επιτρέπει το πακέτο του ίδιου του πελάτη.`,
+          `Λογιστικά γραφεία. ${FIRM_REWARD_RULE}${MYDATA_ON ? ` ${MYDATA_VIA_FIRM}` : ''} Ενεργός είναι ο πελάτης με ζωντανή σύνδεση στο γραφείο, τουλάχιστον ένα ακίνητο και είσοδο στην εφαρμογή τις τελευταίες ${FIRM_ACTIVE_CLIENT_DAYS}\u00A0ημέρες. Η ανταμοιβή ισχύει όσο πιάνεται ο στόχος, αφορά μόνο τον λογαριασμό κάθε μέλους, δεν εξαργυρώνεται σε μετρητά και δεν ανοίγει δεδομένα πελάτη πέρα από όσα επιτρέπει το πακέτο του ίδιου του πελάτη.`,
           `${words.compMonths} Ο μήνας δώρου τρέχει παράλληλα με συνδρομή που ήδη πληρώνεις και δεν τη σταματά.`,
           'Το πρόγραμμα προορίζεται για γνήσιες συστάσεις. Απαγορεύεται η καταχρηστική χρήση (αυτο-συστάσεις, πλαστοί ή διπλότυποι λογαριασμοί, μαζική ανεπιθύμητη προώθηση). Λογαριασμός με το ίδιο τηλέφωνο με τον δικό σου δεν δίνει ανταμοιβή ούτε έκπτωση. Διατηρούμε το δικαίωμα να ακυρώσουμε ανταμοιβές που προέκυψαν καταχρηστικά και να τροποποιήσουμε ή να τερματίσουμε το πρόγραμμα, με προηγούμενη ενημέρωση για ουσιώδεις αλλαγές.',
         ] },

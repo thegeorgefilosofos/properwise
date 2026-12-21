@@ -390,7 +390,12 @@ export const REVOKED_CHECKOUT_REFUSAL_EN =
  * έμπορο και το `node:crypto` στον πελάτη): τα παίρνει από το
  * /api/billing/words, όπως κάθε άλλη οθόνη του πίνακα.
  */
-const INVITE_TRIAL = `στη δοκιμή έως ${INVITE_LIMITS.trialPerDay} τη μέρα και ${INVITE_LIMITS.trialTotal} συνολικά`;
+// ΧΩΡΙΣ ΑΠΟΜΕΙΝΑΡΙΑ ΣΤΙΣ ΣΕΛΙΔΕΣ ΠΟΥ ΔΕΝ ΤΑ ΔΙΑΒΑΖΟΥΝ (21/12/2026). Οι φράσεις
+// που διαβάζει μόνο το /api/billing/words χτίζονται σε `/*#__PURE__*/` κλήση: ο
+// συμπιεστής τις πετά ολόκληρες από κάθε άλλη συνάρτηση του διακομιστή, αντί να
+// αφήνει τις αναγνώσεις `INVITE_LIMITS.x` και `PLANS[x].name` (scripts/server-weight.mjs).
+const INVITE_TRIAL = () => `στη δοκιμή έως ${INVITE_LIMITS.trialPerDay} τη μέρα και ${INVITE_LIMITS.trialTotal} συνολικά`;
+const INVITE_TRIAL_EN = () => `in the trial up to ${INVITE_LIMITS.trialPerDay} a day and ${INVITE_LIMITS.trialTotal} in total`;
 /**
  * ΔΩΡΕΑΝ ΓΙΑ ΤΟ ΓΡΑΦΕΙΟ (απόφαση ιδιοκτήτη 21/12/2026). Η βάση ανοίγει την
  * πρόσκληση στο λογιστικό γραφείο με αποδεκτούς όρους, επιβεβαιωμένη διεύθυνση
@@ -400,15 +405,12 @@ const INVITE_TRIAL = `στη δοκιμή έως ${INVITE_LIMITS.trialPerDay} τ
  * ΣΥΝΤΟΜΑ, ΓΙΑΤΙ ΤΟ ΑΡΧΕΙΟ ΤΑΞΙΔΕΥΕΙ ΣΕ ΚΑΘΕ ΣΥΝΑΡΤΗΣΗ ΤΟΥ ΔΙΑΚΟΜΙΣΤΗ
  * (scripts/server-weight.mjs). Οι Όροι προσθέτουν μόνοι τους τα νομικά.
  */
-const AGENCY = PLANS[PROFESSIONAL_MIN_PLAN].name;
-const AGENCY_EN = planEn(PROFESSIONAL_MIN_PLAN);
-export const INVITE_ACCESS = `Χωρίς χρέωση για λογιστικό γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ: έως ${INVITE_LIMITS.freeFirmPerDay} τη μέρα και ${INVITE_LIMITS.trialTotal} συνολικά ώσπου να δεχτεί ο πρώτος πελάτης. Με «${AGENCY}» έως ${INVITE_LIMITS.paidPerDay} τη μέρα· ${INVITE_TRIAL}.`;
+export const INVITE_ACCESS = /*#__PURE__*/ (() => `Χωρίς χρέωση για λογιστικό γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ: έως ${INVITE_LIMITS.freeFirmPerDay} τη μέρα και ${INVITE_LIMITS.trialTotal} συνολικά ώσπου να δεχτεί ο πρώτος πελάτης. Με «${PLANS[PROFESSIONAL_MIN_PLAN].name}» έως ${INVITE_LIMITS.paidPerDay} τη μέρα· ${INVITE_TRIAL()}.`)();
 /** Η άρνηση της βάσης (`plan_required`), με τα ίδια όρια. */
-export const INVITE_PLAN_REFUSAL = `Η πρόσκληση με email ανοίγει χωρίς χρέωση στο γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ στη σελίδα «Το γραφείο» ή με «${AGENCY}»· ${INVITE_TRIAL}.`;
-const INVITE_TRIAL_EN = `in the trial up to ${INVITE_LIMITS.trialPerDay} a day and ${INVITE_LIMITS.trialTotal} in total`;
+export const INVITE_PLAN_REFUSAL = /*#__PURE__*/ (() => `Η πρόσκληση με email ανοίγει χωρίς χρέωση στο γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ στη σελίδα «Το γραφείο» ή με «${PLANS[PROFESSIONAL_MIN_PLAN].name}»· ${INVITE_TRIAL()}.`)();
 /** Τα ίδια στα αγγλικά, με τα ίδια όρια. */
-export const INVITE_ACCESS_EN = `Without charge for an accounting firm with accepted terms and a valid tax number: up to ${INVITE_LIMITS.freeFirmPerDay} a day and ${INVITE_LIMITS.trialTotal} in total until the first client accepts. On “${AGENCY_EN}” up to ${INVITE_LIMITS.paidPerDay} a day; ${INVITE_TRIAL_EN}.`;
-export const INVITE_PLAN_REFUSAL_EN = `Email invitations open without charge for a firm with accepted terms and a valid tax number on the “Firm” page, or on “${AGENCY_EN}”; ${INVITE_TRIAL_EN}.`;
+export const INVITE_ACCESS_EN = /*#__PURE__*/ (() => `Without charge for an accounting firm with accepted terms and a valid tax number: up to ${INVITE_LIMITS.freeFirmPerDay} a day and ${INVITE_LIMITS.trialTotal} in total until the first client accepts. On “${planEn(PROFESSIONAL_MIN_PLAN)}” up to ${INVITE_LIMITS.paidPerDay} a day; ${INVITE_TRIAL_EN()}.`)();
+export const INVITE_PLAN_REFUSAL_EN = /*#__PURE__*/ (() => `Email invitations open without charge for a firm with accepted terms and a valid tax number on the “Firm” page, or on “${planEn(PROFESSIONAL_MIN_PLAN)}”; ${INVITE_TRIAL_EN()}.`)();
 
 /**
  * Η ΑΝΤΑΜΟΙΒΗ ΤΟΥ ΓΡΑΦΕΙΟΥ (απόφαση ιδιοκτήτη 21/12/2026). Ο κανόνας από το
@@ -443,16 +445,19 @@ export const FIRM_REWARD_PROGRESS_EN: { [K in keyof typeof FIRM_REWARD_PROGRESS]
  * Το πακέτο βγαίνει από το FEATURE_MIN_PLAN, που κρίνει και την πρόσβαση· η
  * οθόνη (ProstasiaEntry) το διαβάζει από το /api/billing/words.
  */
-export const PROSTASIA_ACCESS = `Η Προστασία ιδιοκτήτη περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.foreclosure_protection].name}» και πάνω.`;
-export const PROSTASIA_ACCESS_EN = `Owner protection is included from the “${planEn(FEATURE_MIN_PLAN.foreclosure_protection)}” plan and above.`;
+export const PROSTASIA_ACCESS = /*#__PURE__*/ (() => `Η Προστασία ιδιοκτήτη περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.foreclosure_protection].name}» και πάνω.`)();
+export const PROSTASIA_ACCESS_EN = /*#__PURE__*/ (() => `Owner protection is included from the “${planEn(FEATURE_MIN_PLAN.foreclosure_protection)}” plan and above.`)();
 
 /**
- * Από ποιο πακέτο ανοίγει η Σύνδεση myDATA (απόφαση ιδιοκτήτη 24/11/2026). Ιδιος
- * κανόνας με το PROSTASIA_ACCESS· η οθόνη (MydataConsent) το διαβάζει από το
- * /api/billing/words.
+ * Από ποιο πακέτο ανοίγει η Σύνδεση myDATA με δικό του κλειδί (απόφαση ιδιοκτήτη
+ * 24/11/2026) και ότι μέσω του λογιστή δεν θέλει πακέτο (απόφαση ιδιοκτήτη
+ * 21/12/2026, `private.mydata_client_ok`, `mydataViaAccountant`).
  */
-export const MYDATA_ACCESS = `Η Σύνδεση myDATA περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.mydata_sync].name}» και πάνω.`;
-export const MYDATA_ACCESS_EN = `The myDATA connection is included from the “${planEn(FEATURE_MIN_PLAN.mydata_sync)}” plan and above.`;
+export const MYDATA_ACCESS = /*#__PURE__*/ (() => `Η Σύνδεση myDATA με δικό σου κλειδί περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.mydata_sync].name}» και πάνω· μέσω του λογιστή σου δεν χρεώνεται.`)();
+export const MYDATA_ACCESS_EN = /*#__PURE__*/ (() => `The myDATA connection with your own key is included from the “${planEn(FEATURE_MIN_PLAN.mydata_sync)}” plan and above; through your accountant it is not charged.`)();
+/** Για τη σελίδα των λογιστών και τους Όρους: σύντομο, γιατί ταξιδεύει σε κάθε σελίδα. */
+export const MYDATA_VIA_FIRM = 'Το «Επιτρέπω» του πελάτη για το myDATA προς το γραφείο δεν χρεώνεται σε κανένα πακέτο.';
+export const MYDATA_VIA_FIRM_EN = 'A client’s myDATA “Allow” to the firm is not charged on any plan.';
 
 /**
  * Το δικαίωμα του νόμου για τον καταναλωτή, σε μία πρόταση για τα ψιλά του
