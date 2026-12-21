@@ -84,6 +84,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { ...at('/trust'), changeFrequency: 'monthly', priority: 0.6 },
     // Πώς βγαίνουν οι αριθμοί: η μηχανή, το μητρώο ισχύος και οι πηγές του.
     { url: base + METHOD_PATH, lastModified: METHOD_UPDATED, changeFrequency: 'monthly', priority: 0.5 },
+    // Τι νέο (21/12/2026): οι αλλαγές του προϊόντος, με την ημερομηνία της νεότερης.
+    { ...at('/nea'), changeFrequency: 'weekly', priority: 0.5 },
     { ...at('/privacy'), changeFrequency: 'yearly', priority: 0.3 },
     { ...at('/terms'), changeFrequency: 'yearly', priority: 0.3 },
     // Ο χάρτης για τον άνθρωπο (16/11/2026): οι ίδιες σελίδες σε ομάδες, από

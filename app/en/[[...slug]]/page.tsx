@@ -38,6 +38,8 @@ import { XARTIS_INTERNAL, EREVNA_INTERNAL, SYGKRISI_INTERNAL } from '../../siteC
 import * as method from '../../methodologia/view';
 import * as erevna from '../../erevna/view';
 import * as sygkrisi from '../../sygkrisi-excel-myaade/view';
+import * as nea from '../../nea/view';
+import { NEA_INTERNAL } from '../../nea/path';
 import { hubView } from '../../thema/[thema]/view';
 import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
 import * as login from '../login/view';
@@ -115,6 +117,8 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   [EREVNA_INTERNAL, { view: erevna }],
   // Η ΣΥΓΚΡΙΣΗ ΜΕ ΤΟ EXCEL ΚΑΙ ΤΟ myAADE (14/12/2026), με τον ίδιο τρόπο: `SYGKRISI_INTERNAL`.
   [SYGKRISI_INTERNAL, { view: sygkrisi }],
+  // ΤΟ «ΤΙ ΝΕΟ» (21/12/2026), με τον ίδιο τρόπο: `NEA_INTERNAL` στο app/nea/path.ts.
+  [NEA_INTERNAL, { view: nea }],
   ...HUBS.map(h => [hubInternal(h), { view: hubView(h) }] as const),
   ['/en/login', { view: login, frame: loginFrame }],
   ['/en/signup', { view: signup, frame: signupFrame }],

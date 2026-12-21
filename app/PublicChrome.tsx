@@ -358,10 +358,11 @@ export function PublicFooter({ locale = 'el', home = false }: { locale?: Locale;
             {f.privacy && <>
             <Link href={f.privacy[0]} className="lp-link" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, whiteSpace: 'nowrap' }}>{f.privacy[1]}</Link>
             </>}
-            {f.siteMap && <>
+            {/* Ο χάρτης και, μόνο στα ελληνικά, το «Τι νέο» (app/nea): οι στήλες έχουν ήδη πέντε γραμμές. */}
+            {[f.siteMap, locale === 'en' ? null : ['/nea', 'Τι νέο']].map(l => l && <span key={l[0]}>
             <span className="po-foot-sep" aria-hidden="true"> · </span>
-            <Link href={f.siteMap[0]} className="lp-link" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, whiteSpace: 'nowrap' }}>{f.siteMap[1]}</Link>
-            </>}
+            <Link href={l[0]} className="lp-link" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, whiteSpace: 'nowrap' }}>{l[1]}</Link>
+            </span>)}
           </span>
           {/* ΤΑ ΣΗΜΑΤΑ ΣΤΟ ΤΕΛΟΣ ΤΗΣ ΤΕΛΕΥΤΑΙΑΣ ΓΡΑΜΜΗΣ, ΟΠΟΥ ΤΑ ΨΑΧΝΕΙ ΤΟ ΜΑΤΙ. Εκεί
                 το βάζουν όσοι στήνουν υποσέλιδα με συνέπεια: μονόχρωμο, στο χρώμα
