@@ -302,6 +302,15 @@ if ! rpout=$($PSQL -d posdb -f "$ROOT/scripts/db/referral-pro-probe.sql" 2>&1); 
   exit 1
 fi
 probes=$((probes + $(echo "$rpout" | grep -c 'probe:' || true)))
+# Οι μετρήσεις του διαχειριστή μέσα στην εφαρμογή: μόνο app_admins με δεύτερο
+# βήμα, μόνο πλήθη (20261221120000). Μετά το rls-probe (διαβάζει το `probe.uid`
+# και το `request.jwt.claims`), σε συναλλαγή που αναιρείται.
+if ! maout=$($PSQL -d posdb -f "$ROOT/scripts/db/metrics-admin-probe.sql" 2>&1); then
+  echo "🔴 Οι μετρήσεις του διαχειριστή δεν κρατούν την πόρτα ή τα πλήθη:"
+  echo "$maout" | grep -m3 -E 'ERROR|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΕΛΛΕΙΨΗ|ΕΒΔΟΜΑΔΕΣ|ΧΩΝΙ|ΠΡΟΣΚΛΗΣΕΙΣ|ΠΑΚΕΤΑ|ΔΙΑΡΡΟΗ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$maout" | grep -c 'probe:' || true)))
 if ! dlout=$($PSQL -d posdb -f "$ROOT/scripts/db/demo-logistis-probe.sql" 2>&1); then
   echo "🔴 Το scripts/db/demo-logistis.sql δεν τρέχει πάνω στο σχήμα:"
   echo "$dlout" | grep -m3 -E 'ERROR|DEMO' | sed 's/^/    /'
