@@ -177,7 +177,7 @@ export function SourcesCard() {
           {/* Μία σειρά. Το `flexWrap` μένει ως δίχτυ για πολύ στενή οθόνη ή
               για τη ρύθμιση «μεγαλύτερο κείμενο» — δεν είναι η κανονική
               κατάσταση, είναι η υποχώρηση. */}
-          <div style={{ display: 'flex', columnGap: 14, rowGap: 0, flexWrap: 'wrap', marginTop: 8, alignItems: 'center' }}>
+          <div className="roi-sources" style={{ display: 'flex', columnGap: 14, rowGap: 0, flexWrap: 'wrap', marginTop: 8, alignItems: 'center' }}>
             {/* ΜΕΤΡΗΜΕΝΟΙ ΣΤΑ 17. Τέσσερις σύνδεσμοι σε γραμμή 11 στιγμών,
                 δηλαδή τέσσερις στόχοι αφής στο 39% του ορίου των 44. Η
                 κλάση δίνει το ύψος ΜΟΝΟ στο δάχτυλο· στο ποντίκι η γραμμή

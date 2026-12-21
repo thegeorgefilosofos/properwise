@@ -645,7 +645,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         .exp-paid-done { animation: ds-pop var(--ds-draw) cubic-bezier(0.34, 1.56, 0.64, 1) both; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 100px; background: var(--positive-soft); font-size: var(--fs-xs); font-weight: 600; color: var(--positive-on-container); white-space: nowrap; }
         .exp-pay-btn {
           display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; box-sizing: border-box;
-          border-radius: 100px; border: 1px solid var(--border-default); background: transparent; color: var(--text-primary);
+          border-radius: ${T.radius.btn}px; border: 1px solid var(--border-default); background: transparent; color: var(--text-primary);
           font-family: inherit; font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; cursor: pointer;
           transition: background .15s, border-color .15s;
         }
@@ -1037,7 +1037,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
                 background: 'var(--bg-elevated)', transition: 'border-color 0.15s, background 0.15s' }}
               onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.background = 'var(--bg-hover)'; }}
               onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-default)'; e.currentTarget.style.background = 'var(--bg-elevated)'; }}>
-              <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+              <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
                 <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.2"/>
               </svg>
               <span style={{ minWidth: 0 }}>

@@ -18,12 +18,13 @@ const initialsOf = (name: string) =>
   (name.trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('') || '?').toUpperCase();
 
 // Avatar αρχικών ως απλή συνάρτηση που επιστρέφει JSX (όχι component, ώστε να μη
-// γίνεται remount). Στρογγυλεμένο τετράγωνο σε accent-soft με τα αρχικά.
+// γίνεται remount). Στρογγυλεμένο τετράγωνο σε ουδέτερη επιφάνεια με τα αρχικά:
+// το μπλε μένει μόνο στην κύρια ενέργεια (αισθητική 95, 21/12/2026).
 export const avatar = (name: string, size: number) => (
   <div style={{
     width: size, height: size, borderRadius: Math.round(size * 0.28), flexShrink: 0,
-    background: 'var(--accent-soft)', border: '1px solid var(--accent-border)',
-    color: 'var(--accent)', fontWeight: 700, fontFamily: T.font.sans,
+    background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
+    color: 'var(--text-primary)', fontWeight: 700, fontFamily: T.font.sans,
     fontSize: Math.round(size * 0.36), letterSpacing: '0.02em',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   }}>{initialsOf(name)}</div>

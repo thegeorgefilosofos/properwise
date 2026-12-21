@@ -220,6 +220,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
           {/* ΕΝΑ ΛΕΚΤΙΚΟ, ΓΙΑΤΙ ΠΑΕΙ ΣΤΟ ΙΔΙΟ ΜΕΡΟΣ (06/12/2026). Το «Δες λοιπές
               εκκρεμότητες» ήταν γλώσσα εγγράφου και άνοιγε την ίδια καρτέλα. */}
           {A ? A.all : 'Όλες οι εκκρεμότητες'}
+          <svg aria-hidden="true" className="agenda-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
         </button>
       </div>
 
@@ -279,14 +280,16 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
            κρατά τον άξονα των υπολοίπων. */
         .agenda--undated .agenda-row { grid-template-columns: minmax(0, 1fr) auto; }
         /* Το εκπρόθεσμο δηλώνεται με ΓΡΑΜΜΗ, όχι με κόκκινο φόντο. Μαζί της
-           μια πολύ ήπια απόχρωση του ίδιου γαλάζιου: η γραμμή μόνη της
+           μια πολύ ήπια απόχρωση του ίδιου χρώματος: η γραμμή μόνη της
            φαινόταν μόνο αν την έψαχνες, ενώ ο λόγος να υπάρχει είναι να τη
-           βρίσκει το μάτι χωρίς να ψάχνει. Ενα χρώμα, δύο εντάσεις. */
+           βρίσκει το μάτι χωρίς να ψάχνει. Ενα χρώμα, δύο εντάσεις.
+           ΚΟΚΚΙΝΟ, ΟΧΙ ΜΠΛΕ (αισθητική 95, 21/12/2026): το μπλε ανήκει μόνο στην
+           κύρια ενέργεια· το εκπρόθεσμο είναι κατάσταση, ίδιο με την ετικέτα του. */
         .agenda-row.is-late::before {
           content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-          background: var(--accent);
+          background: var(--negative);
         }
-        .agenda-row.is-late { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+        .agenda-row.is-late { background: color-mix(in srgb, var(--negative) 4%, transparent); }
         .agenda-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
         /* Η ετικέτα «Έληξε …» ζει στο globals.css (.agenda-late-tag): ίδια και στο «Σήμερα» (TodayPanel). */
         .agenda-late-tag { align-self: flex-start; }
@@ -308,14 +311,14 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         }
         .agenda-go {
           align-self: center; flex-shrink: 0;
-          height: 32px; padding: 0 14px; border-radius: 100px;
+          height: 32px; padding: 0 14px; border-radius: ${T.radius.btn}px;
           border: 1px solid var(--border-default); background: var(--bg-elevated);
           color: var(--text-secondary);
           font-family: ${T.font.sans}; font-size: 12px; font-weight: 700;
           white-space: nowrap; cursor: pointer;
           transition: border-color .16s ${T.ease.standard}, color .16s ${T.ease.standard};
         }
-        .agenda-go:hover { border-color: var(--accent); color: var(--accent); }
+        .agenda-go:hover { border-color: var(--border-strong); color: var(--text-primary); }
         /* «Ποσό από το εκκαθαριστικό»: ήσυχος σύνδεσμος στη θέση του ποσού, όχι
            βαρύ κουμπί (αξιολόγηση PR 747). */
         /* ΣΤΗ ΓΡΑΜΜΗ ΤΟΥ ΤΙΤΛΟΥ (επαναξιολόγηση PR 747): στο κέντρο της γραμμής
@@ -326,8 +329,8 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         .agenda-link {
           align-self: flex-end; min-height: 44px; margin: -12px 0; padding: 0; border: 0; background: transparent;
           display: inline-flex; align-items: center; line-height: 1.4;
-          font-family: ${T.font.sans}; font-size: 12px; font-weight: 600; color: var(--accent);
-          text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer;
+          font-family: ${T.font.sans}; font-size: 12px; font-weight: 600; color: var(--text-primary);
+          text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; white-space: nowrap; cursor: pointer;
         }
         .agenda-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .agenda-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -349,8 +352,8 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
           display: inline-flex; align-items: center; justify-content: center;
           transition: border-color .16s ${T.ease.standard}, color .16s ${T.ease.standard};
         }
-        .agenda-check:hover { color: var(--accent); }
-        .agenda-check:hover .agenda-ring { border-color: var(--accent); }
+        .agenda-check:hover { color: var(--text-primary); }
+        .agenda-check:hover .agenda-ring { border-color: var(--text-primary); }
         .agenda-check:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
         .agenda-row:has(.agenda-check) { grid-template-columns: 22px 72px minmax(0, 1fr) auto; }
         .agenda--undated .agenda-row:has(.agenda-check) { grid-template-columns: 22px minmax(0, 1fr) auto; }
@@ -371,10 +374,14 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
            άκρη (βέλος 16 + κενό 8)· ο σύνδεσμος «Ποσό από το εκκαθαριστικό», σε
            γραμμή χωρίς βέλος, τελείωνε στην άκρη. Μετρημένο στα 1024: 957 έναντι
            981. Οταν η λίστα έχει βέλη, οι γραμμές χωρίς βέλος κρατούν τη θέση του. */
-        .agenda:has(.agenda-chev) .agenda-row:not(.agenda-row--link) :is(.agenda-amt, .agenda-link, .agenda-go) { margin-right: calc(16px + 8px); }
+        .agenda:has(.agenda-chev) .agenda-row:not(.agenda-row--link) :is(.agenda-amt, .agenda-link) { margin-right: calc(16px + 8px); }
+        /* ΤΟ ΚΟΥΜΠΙ ΟΜΩΣ ΣΤΗΝ ΑΚΡΗ (αισθητική 95, 21/12/2026). Τα ποσά στοιχίζονται
+           με ποσά, οι ενέργειες με ενέργειες: τα κουμπιά του «Σήμερα» από
+           πάνω τελειώνουν στην άκρη, το «Εκκρεμότητες» 24 πιο μέσα (1236 έναντι
+           1260 στα 1440). Ένα κουτί δεν χρειάζεται τη στήλη του βέλους. */
         .agenda-foot { border-top: 1px solid var(--border-subtle); }
         .agenda-more {
-          display: inline-flex; align-items: center; min-height: 44px; text-align: left;
+          display: inline-flex; align-items: center; gap: 4px; min-height: 44px; text-align: left;
           padding: 0 16px; border: none;
           background: transparent; cursor: pointer;
           font-family: ${T.font.sans}; font-size: 12px; font-weight: 600;
@@ -382,6 +389,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
           transition: color .16s ${T.ease.standard}, background .16s ${T.ease.standard};
         }
         .agenda-more:hover { color: var(--text-primary); background: var(--bg-hover); }
+        .agenda-more:hover .agenda-chev { color: var(--text-primary); }
 
         /* Η ΓΡΑΜΜΗ ΑΠΑΝΤΑ ΣΤΟΝ ΔΕΙΚΤΗ. Μόνο το κουμπί «πήγαινε» άλλαζε όψη,
            οπότε ολόκληρη η λίστα διαβαζόταν ως τυπωμένο χαρτί. Μία απόχρωση
