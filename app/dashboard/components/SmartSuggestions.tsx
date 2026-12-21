@@ -261,11 +261,14 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
          ύψος (φωτογραφημένο, 25.09.2026). Μία πρόταση, ένα μέγεθος, μία βάση. */
       /* ΑΠΟΣΤΑΣΗ ΑΠΟ ΤΗΝ ΤΕΛΕΥΤΑΙΑ ΚΑΡΤΑ (αισθητική 95, 21/12/2026): η πρόταση
          ακουμπούσε στο κάτω χείλος της λίστας, έξι εικονοστοιχεία από την κάρτα. */
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'flex-start', gap: 8, marginTop: T.sp.lg, marginBottom: 16, flexWrap: 'wrap', fontSize: 'var(--fs-base)' }}>
+      /* ΣΤΟ ΚΕΝΤΡΟ (απόφαση ιδιοκτήτη, 21/12/2026). Είναι η κατακλείδα της λίστας,
+         ένα μόνο αντικείμενο κάτω από τις κάρτες· στοιχίζεται όπως οι κενές
+         καταστάσεις και οι επιβεβαιώσεις. Αντικαθιστά την αριστερή στοίχιση πιο πάνω. */
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', textAlign: 'center', gap: 8, marginTop: T.sp.lg, marginBottom: 16, flexWrap: 'wrap', fontSize: 'var(--fs-base)' }}>
         {/* Η συμπτυγμένη μορφή ΔΕΝ αποδίδει τον τίτλο «Νόα · Προτάσεις», οπότε ο
             υπότιτλος έμενε χωρίς υποκείμενο: «Διαβάζει τα δεδομένα σου» — ποιος;
             Εδώ μπαίνει η εκδοχή που κουβαλά το όνομα μαζί της. */}
-        <span style={{ ...TT.caption, fontSize: 'var(--fs-base)', color: 'var(--text-secondary)' }}>{K ? K.suggestionsTeaser : suggestionsTeaser()}</span>
+        <span style={{ ...TT.caption, fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', textWrap: 'pretty', maxWidth: '34ch' }}>{K ? K.suggestionsTeaser : suggestionsTeaser()}</span>
         <LinkBtn onClick={() => { setCollapsed(false); generateSuggestions(); }}>{collapsed && visibleSuggestions.length > 0 ? (K ? K.seeTheSuggestions(visibleSuggestions.length) : `Δες τις προτάσεις (${visibleSuggestions.length})`) : (K ? K.seeWhatSComing : 'Δες τι έρχεται')}</LinkBtn>
       </div>
     );
