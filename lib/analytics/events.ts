@@ -108,6 +108,13 @@ export const PRODUCT_EVENTS = {
    * αξίας (metrics_value_funnel, 20261214120000). Φορτίο: `e2ExportedProps`.
    */
   e2_exported: 'e2_exported',
+  /**
+   * Ανοιξε το ταμείο: ο έμπορος έδωσε διεύθυνση πληρωμής
+   * (app/api/billing/checkout). Το γράφει ο διακομιστής, όχι ο περιηγητής.
+   * Φορτίο: πακέτο και κύκλος. Το σκαλί πριν από τη δοκιμή και την πληρωμή,
+   * που τα γράφει ο webhook (metrics_admin, 20261221120000).
+   */
+  checkout_started: 'checkout_started',
   /** Ξεκίνησε δοκιμή. */
   trial_started: 'trial_started',
   /** Πλήρωσε. Το μόνο γεγονός που μετρά στο τέλος. */
