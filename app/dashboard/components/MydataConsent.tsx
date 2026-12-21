@@ -176,7 +176,7 @@ export default function MydataConsent({ userId, allowed = false }: { userId: str
       </label>
       <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: T.sp.md }}>
         <Btn variant="primary" onClick={() => void allow()} disabled={busy || !health || !chosen}>{busy ? 'Επιτρέπω…' : 'Επιτρέπω'}</Btn>
-        {switching && <Btn variant="ghost" onClick={() => { setSwitching(false); setHealth(false); }} disabled={busy}>Άκυρο</Btn>}
+        {switching && <Btn variant="ghost" onClick={() => { setSwitching(false); setHealth(false); }} disabled={busy}>Ακύρωση</Btn>}
       </div>
     </>
   );

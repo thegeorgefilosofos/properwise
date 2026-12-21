@@ -374,7 +374,11 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
            άκρη (βέλος 16 + κενό 8)· ο σύνδεσμος «Ποσό από το εκκαθαριστικό», σε
            γραμμή χωρίς βέλος, τελείωνε στην άκρη. Μετρημένο στα 1024: 957 έναντι
            981. Οταν η λίστα έχει βέλη, οι γραμμές χωρίς βέλος κρατούν τη θέση του. */
-        .agenda:has(.agenda-chev) .agenda-row:not(.agenda-row--link) :is(.agenda-amt, .agenda-link, .agenda-go) { margin-right: calc(16px + 8px); }
+        .agenda:has(.agenda-chev) .agenda-row:not(.agenda-row--link) :is(.agenda-amt, .agenda-link) { margin-right: calc(16px + 8px); }
+        /* ΤΟ ΚΟΥΜΠΙ ΟΜΩΣ ΣΤΗΝ ΑΚΡΗ (αισθητική 95, 21/12/2026). Τα ποσά στοιχίζονται
+           με ποσά, οι ενέργειες με ενέργειες: τα κουμπιά του «Σήμερα» από
+           πάνω τελειώνουν στην άκρη, το «Εκκρεμότητες» 24 πιο μέσα (1236 έναντι
+           1260 στα 1440). Ένα κουτί δεν χρειάζεται τη στήλη του βέλους. */
         .agenda-foot { border-top: 1px solid var(--border-subtle); }
         .agenda-more {
           display: inline-flex; align-items: center; gap: 4px; min-height: 44px; text-align: left;

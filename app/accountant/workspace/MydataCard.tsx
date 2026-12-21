@@ -230,7 +230,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
             Από τις εξουσιοδοτήσεις στο myAADE του γραφείου, όχι από το προφίλ του πελάτη.
           </p>
           <Btn variant="primary" onClick={() => void saveAfm(r.ownerId, r.name)} disabled={!afmVal.trim()}>Αποθήκευση</Btn>
-          <Btn variant="ghost" onClick={() => setAfmFor(null)}>Άκυρο</Btn>
+          <Btn variant="ghost" onClick={() => setAfmFor(null)}>Ακύρωση</Btn>
           {afmSay && <p role="alert" style={{ ...TT.bodySm, margin: 0, flexBasis: '100%', color: 'var(--warning-on-container)' }}>{afmSay}</p>}
         </div>
       )}

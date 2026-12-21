@@ -679,7 +679,10 @@ body {
 /* Η ΟΨΗ ΑΝΑ ΡΟΛΟ. Ζούσε σε `style` μέσα στο component, δηλαδή νικούσε κάθε
    κανόνα κλάσης — γι' αυτό η αιώρηση δεν ίσχυε ποτέ. */
 .po-btn[data-variant="primary"]   { background: var(--accent); color: var(--accent-text); }
-.po-btn[data-variant="secondary"] { background: transparent; border-color: var(--border-default); color: var(--text-secondary); }
+/* ΤΟ ΔΕΥΤΕΡΕΥΟΝ ΜΕ ΤΟ ΚΥΡΙΟ ΚΕΙΜΕΝΟ (αισθητική 95, 21/12/2026), όπως ήδη στη
+   δημόσια πλευρά: με τον δεύτερο τόνο, πάνω στο γκρίζο της σελίδας, το «Νέος
+   ενοικιαστής» και κάθε περίγραμμα διαβαζόταν ως ανενεργό κουμπί. */
+.po-btn[data-variant="secondary"] { background: transparent; border-color: var(--border-default); color: var(--text-primary); }
 .po-btn[data-variant="ghost"]     { background: transparent; color: var(--text-secondary); }
 /* Κουμπί δίπλα σε κείμενο που μακραίνει: το λεκτικό του μένει σε μία γραμμή
    και το κουμπί δεν στριμώχνεται. Το κείμενο δίπλα παίρνει ό,τι μένει. */
@@ -1235,11 +1238,17 @@ body {
      στοιχισμένο αριστερά, ώστε να μη μένει τρύπα δίπλα του. */
   .stat-cells > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
-@container (min-width: 24em) {
-  .stat-cells { grid-template-columns: repeat(var(--sc-3, 3), minmax(0, 1fr)); }
+/* ΑΠΟ ΤΑ 27em, ΟΧΙ ΤΑ 24em, ΜΕ ΚΕΝΟ 8 (αισθητική 95, 21/12/2026). Μετρημένο στους
+   Ενοικιαστές στα 390: το «Ληξιπρόθεσμα» (93, μία λέξη, δεν τυλίγει) έβγαινε 2,6
+   μέσα στο εσωτερικό περιθώριο της λωρίδας, γιατί τρεις στήλες με κενό 14 έδιναν
+   92 η καθεμιά. Με κενό 8 οι τρεις χωρούν το «Ληξιπρόθεσμα» από τα 297 (27em,
+   η λωρίδα στα 390)· κάτω από αυτό το τρίτο κελί παίρνει τη δική του σειρά,
+   όπως στα 320. */
+@container (min-width: 27em) {
+  .stat-cells { grid-template-columns: repeat(var(--sc-3, 3), minmax(0, 1fr)); column-gap: 8px; }
   .stat-cells > :last-child:nth-child(odd) { grid-column: auto; }
 }
-@container (min-width: 40.2em) { .stat-cells { grid-template-columns: repeat(var(--sc-4, 4), minmax(0, 1fr)); } }
+@container (min-width: 40.2em) { .stat-cells { grid-template-columns: repeat(var(--sc-4, 4), minmax(0, 1fr)); column-gap: 14px; } }
 
 /* Ο αριθμός της λωρίδας είναι ο ΙΔΙΟΣ αριθμός με του πλακιδίου (`KpiValue`),
    με χαμηλότερο ταβάνι: μέσα σε κάρτα εγγραφής ένα ποσό στα 24 διαβάζεται ως
@@ -10917,6 +10926,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
     width: 100%; grid-template-columns: none; grid-template-rows: auto auto;
     grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); column-gap: 24px; align-self: center;
   }
+  /* ΟΙ ΕΝΕΡΓΕΙΕΣ ΣΤΟ ΚΕΝΤΡΟ ΤΗΣ ΖΩΝΗΣ (αισθητική 95, 21/12/2026). Εδώ τα μέρη
+     είναι μία σειρά δίπλα στον αριθμό, κεντραρισμένη· τα «Σάρωση» και «⋯»
+     έμεναν κολλημένα στην κορυφή, 16 πιο ψηλά από τη σειρά των ποσών. */
+  .ov-hero-row:has(.ov-net-parts) > .ov-head-actions { align-self: center; }
   /* ΚΑΘΕ ΕΤΙΚΕΤΑ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (αξιολόγηση #775): με ίσες στήλες `minmax(0, 1fr)`
      το «Φόρος ακινήτου» έσπαγε σε δύο γραμμές δίπλα στο «Έσοδα» της μίας. Η
      στήλη δεν στενεύει κάτω από το πλάτος της ετικέτας της· ό,τι περισσεύει
@@ -11271,6 +11284,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .ov-root.ds-money :is(.fc-head, .fc-how, .fc-body):not([role="dialog"] *) { padding-left: 0; padding-right: 0; }
 .ov-root.ds-money .cash-btn:not([role="dialog"] *) { padding-left: 0 !important; padding-right: 0 !important; }
 .ov-root.ds-money .agenda:not([role="dialog"] *) { overflow: visible !important; }
+/* ΤΟ ΚΕΝΟ ΜΕΤΡΑ ΑΠΟ ΤΟ ΚΕΙΜΕΝΟ (αισθητική 95, 21/12/2026). Το «Όλες οι
+   εκκρεμότητες» έχει στόχο αφής 44 για λεκτικό 17: κάτω του έμεναν 13 αόρατα
+   εικονοστοιχεία πάνω από το κενό ενότητας, 53 αντί για 40 ως την επόμενη
+   γραμμή. Μόνο εδώ, όπου η ατζέντα δεν είναι κουτί και δεν κόβει. */
+.ov-root.ds-money .agenda-foot:not([role="dialog"] *) { margin-bottom: calc(var(--ds-xs) - var(--ds-s2)); }
 
 /* ══ ΜΕΤΡΗΜΕΝΟ ΚΑΙ ΣΤΟΙΧΙΣΜΕΝΟ (#746, 13/12/2026) ════════════════════════════
    Μέτρηση με getBoundingClientRect στα 390, 1024 και 1440, φωτεινό και σκοτεινό

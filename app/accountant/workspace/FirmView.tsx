@@ -42,6 +42,11 @@ const label: React.CSSProperties = { ...TT.label, color: 'var(--text-tertiary)',
 const note: React.CSSProperties = { fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', margin: 0, fontFamily: T.font.sans, lineHeight: 1.6 };
 const num: React.CSSProperties = { fontVariantNumeric: 'tabular-nums' };
 const HISTORY_SHOWN = 20;
+// ΤΟ EMAIL ΣΠΑΕΙ ΜΟΝΟ ΣΤΟ «@» ΚΑΙ ΣΤΗΝ ΤΕΛΕΙΑ (αισθητική 95, 21/12/2026). Με
+// `overflow-wrap: anywhere` το «maria.ypodeigmatos@example.com» έσπαγε στα 390
+// σε «…example.c / om». Το `<wbr>` δίνει τα σωστά σημεία· το `break-word`
+// μένει μόνο για διεύθυνση που δεν χωρά ούτε έτσι.
+const mailBreak = (s: string) => s.split(/(?<=[@.])/).flatMap((p, i) => (i ? [<wbr key={i} />, p] : [p]));
 /**
  * Η στήλη των ρόλων: χωρά το «Υπεύθυνος γραφείου» με το βέλος του και τίποτα
  * παραπάνω. Ηταν 236 και στον υπολογιστή το dropdown έμοιαζε με πεδίο φόρμας
@@ -237,7 +242,7 @@ export default function FirmView() {
                         borderTop: i === 0 ? 'none' : '1px solid var(--border-subtle)',
                       }}>
                         <div style={{ minWidth: 0, flex: '1 1 240px' }}>
-                          <p style={{ fontSize: 'var(--fs-md)', fontWeight: 600, margin: 0, color: 'var(--text-primary)', fontFamily: T.font.sans, overflowWrap: 'anywhere' }}>{who}</p>
+                          <p style={{ fontSize: 'var(--fs-md)', fontWeight: 600, margin: 0, color: 'var(--text-primary)', fontFamily: T.font.sans, overflowWrap: 'break-word' }}>{mailBreak(who)}</p>
                           <p style={{ ...note, marginTop: 2 }}>
                             {name ? `${m.email} · ` : ''}
                             {invited
@@ -308,8 +313,8 @@ export default function FirmView() {
                             fontSize: 'var(--fs-base)', fontFamily: T.font.sans, color: 'var(--text-secondary)', lineHeight: 1.5,
                           }}>
                             <span style={{ ...num, color: 'var(--text-tertiary)' }}>{fd(h.at)}</span>
-                            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                              <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{h.member}</strong>
+                            <span style={{ minWidth: 0, overflowWrap: 'break-word' }}>
+                              <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{mailBreak(h.member)}</strong>
                               {` · ${(A ? A.accessAction[h.action] : ACTION_LABEL[h.action]) ?? h.action} · ${h.owner}`}
                             </span>
                           </li>

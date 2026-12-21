@@ -432,8 +432,11 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
 
   return (
     <section aria-label="Σύνδεση myDATA" style={{ marginBottom: T.sp.lg, padding: '14px 16px', borderRadius: T.radius.card, border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)', display: 'grid', gap: T.sp.md, minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md, flexWrap: 'wrap' }}>
-        <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 700, flexShrink: 0 }}>myDATA</span>
+      {/* Ο ΤΙΤΛΟΣ ΣΤΗ ΔΙΚΗ ΤΟΥ ΣΕΙΡΑ (αισθητική 95, 21/12/2026). Δίπλα στη γραμμή
+          κατάστασης, στο τηλέφωνο, το «myDATA» και το εικονίδιό της διαβάζονταν
+          ως «myDATA ⊖» με την εξήγηση τυλιγμένη σε στενή στήλη δίπλα τους. */}
+      <div style={{ display: 'flex', alignItems: 'center', columnGap: T.sp.md, rowGap: T.sp.sm, flexWrap: 'wrap' }}>
+        <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 700, flex: '1 0 100%' }}>myDATA</span>
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
           <StateRow line={busy === 'fetch' ? FETCHING : status} />
         </div>
@@ -457,7 +460,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
           <Health text={MYDATA_SELF_HEALTH} on={health} set={setHealth} />
           <div style={row}>
             <Btn variant="primary" onClick={() => void enableAuto()} disabled={busy !== null || !health}>{busy === 'auto' ? 'Ενεργοποίηση…' : 'Ενεργοποίηση'}</Btn>
-            <Btn variant="ghost" onClick={() => { setAutoOpen(false); setHealth(false); }} disabled={busy !== null}>Άκυρο</Btn>
+            <Btn variant="ghost" onClick={() => { setAutoOpen(false); setHealth(false); }} disabled={busy !== null}>Ακύρωση</Btn>
           </div>
         </>
       )}
@@ -480,7 +483,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
             <Btn variant="primary" onClick={() => void connect()} disabled={working || !credsOk || !health}>
               {check.state === 'busy' ? 'Έλεγχος…' : busy ? 'Σύνδεση…' : 'Σύνδεση'}
             </Btn>
-            {!quick && <Btn variant="ghost" onClick={close} disabled={working}>Άκυρο</Btn>}
+            {!quick && <Btn variant="ghost" onClick={close} disabled={working}>Ακύρωση</Btn>}
           </div>
           {/* Ο ΔΕΥΤΕΡΟΣ ΔΡΟΜΟΣ, ΗΣΥΧΑ. Ηταν ράγα δύο κουμπιών πάνω από όλα. */}
           <p style={MUTED}>
@@ -505,7 +508,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
             </p>
             <div className="act-row" style={row}>
               <Btn variant="primary" onClick={() => void sendLink()} disabled={busy !== null}>{busy === 'link' ? 'Προετοιμασία…' : 'Κοινοποίηση συνδέσμου'}</Btn>
-              <Btn variant="ghost" onClick={close} disabled={busy !== null}>Άκυρο</Btn>
+              <Btn variant="ghost" onClick={close} disabled={busy !== null}>Ακύρωση</Btn>
             </div>
           </>
         ) : (
@@ -521,7 +524,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
             <Health text={MYDATA_HEALTH_CONSENT} on={health} set={setHealth} />
             <div className="act-row" style={row}>
               <Btn variant="primary" onClick={() => void allow()} disabled={busy !== null || !health || !chosen}>{busy === 'grant' ? 'Επιτρέπω…' : 'Επιτρέπω'}</Btn>
-              <Btn variant="ghost" onClick={close} disabled={busy !== null}>Άκυρο</Btn>
+              <Btn variant="ghost" onClick={close} disabled={busy !== null}>Ακύρωση</Btn>
             </div>
           </>
         )

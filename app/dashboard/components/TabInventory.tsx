@@ -489,14 +489,16 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
                     )}
                   </div>
                   <DepBar pct={depPct} left={left} hasData={hasDate} hasValue={hasValue} compact/>
-                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,minHeight:15}}>
+                  {/* Η ΣΕΙΡΑ ΜΟΝΟ ΟΤΑΝ ΕΧΕΙ ΚΑΤΙ (αισθητική 95, 21/12/2026): άδεια κρατούσε
+                      23 εικονοστοιχεία αέρα στο κάτω μέρος κάθε κάρτας χωρίς εγγύηση. */}
+                  {(repl.suggested||ws||mc>0)&&<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,minHeight:15}}>
                     <div style={{minWidth:0,overflow:'hidden'}}>
                       {repl.suggested
                         ?<ReplacementHint item={item} compact/>
                         :ws&&<span style={{fontSize: 'var(--fs-xs)',color:ws.color,fontFamily:T.font.sans}}>{IV ? IV.warranty : 'Εγγύηση '}{ws.label}</span>}
                     </div>
                     {mc>0&&<span title={IV ? IV.estimatedElectricityCostPer : 'Εκτιμώμενο κόστος ρεύματος ανά μήνα'} style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums',whiteSpace:'nowrap',flexShrink:0}}>{fe(mc)}{IV ? IV.month : '/μήνα'}</span>}
-                  </div>
+                  </div>}
                 </div>
               </div>
             )
