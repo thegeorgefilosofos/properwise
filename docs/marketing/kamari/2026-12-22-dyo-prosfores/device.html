@@ -4,34 +4,69 @@
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 </head><body>
 <script type="module">
-// Ο φορητός της ταινίας, μία φορά σε τρεις διαστάσεις: αναλογίες φορητού 13″ (304×215 mm, οθόνη 16:10,4),
-// αλουμίνιο με αντανακλάσεις στούντιο, μαύρο γυαλί, πλήκτρα, επιφάνεια αφής, σκιά επαφής. Κανένα σήμα.
-// Η κάμερα κοιτά κάθετα στο καπάκι: η οθόνη βγαίνει ορθογώνιο και η σελίδα μπαίνει από πάνω της στο film.js.
+// Ο φορητός της ταινίας σε τρεις διαστάσεις, όπως σε φωτογραφία προϊόντος:
+//   · αναλογίες φορητού 13″: βάση 304×215×7,5 mm, καπάκι 3,8 mm, οθόνη 16:10,4 με εγκοπή·
+//   · στούντιο: ένα μεγάλο softbox από πάνω, δύο λωρίδες στα πλάγια, χαμηλό γέμισμα μπροστά· από αυτά οι
+//     διαβαθμίσεις στο αλουμίνιο·
+//   · αλουμίνιο αμμοβολής (υφή τραχύτητας από θόρυβο), λοξοτομή στις ακμές, πλήκτρα με στρογγυλεμένες γωνίες,
+//     γυάλινη επιφάνεια αφής, σκιά επαφής και απαλή σκιά από το φως·
+//   · κανένα σήμα. Η κάμερα κοιτά κάθετα στο καπάκι: η οθόνη βγαίνει ορθογώνιο και η σελίδα μπαίνει στο film.js.
+// Τυχαιότητα μόνο από σταθερό σπόρο: κάθε απόδοση βγαίνει ίδια.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const Q = new URLSearchParams(location.search);
-const RW = +(Q.get('w') || 3000), RH = +(Q.get('h') || 2600), ELEV = +(Q.get('e') || 12) * Math.PI / 180;
+const RW = +(Q.get('w') || 4200), RH = +(Q.get('h') || 3600), ELEV = +(Q.get('e') || 12) * Math.PI / 180;
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(RW, RH);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = +(Q.get('x') || 1.05);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = +(Q.get('x') || 1.0);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
 document.body.appendChild(renderer.domElement);
 
-const scene = new THREE.Scene();
-const pm = new THREE.PMREMGenerator(renderer);
-scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture;
-
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const grey = (v) => new THREE.Color().setRGB(v, v, v, THREE.SRGBColorSpace);
 const tint = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
-const ALU = new THREE.MeshPhysicalMaterial({ color: tint(0.84, 0.85, 0.87), metalness: 1, roughness: 0.34, envMapIntensity: 1.15 });
-const ALU_PAD = new THREE.MeshPhysicalMaterial({ color: tint(0.86, 0.87, 0.89), metalness: 0.85, roughness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.25 });
-const KEY = new THREE.MeshPhysicalMaterial({ color: grey(0.02), metalness: 0, roughness: 0.6, envMapIntensity: 0.3 });
-const WELL = new THREE.MeshStandardMaterial({ color: grey(0.05), metalness: 0.2, roughness: 0.8, envMapIntensity: 0.3 });
-const GLASS = new THREE.MeshBasicMaterial({ color: grey(0.018) });
-const RUBBER = new THREE.MeshBasicMaterial({ color: grey(0.045) });
-const HINGE = new THREE.MeshPhysicalMaterial({ color: grey(0.12), metalness: 0.8, roughness: 0.35 });
+const hdr = (v) => new THREE.Color().setScalar(v);
+
+// ── Το στούντιο, μόνο για τις αντανακλάσεις ──
+const studio = new THREE.Scene();
+const room = new THREE.Mesh(new THREE.SphereGeometry(5000, 48, 24), new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true }));
+{ // Ουρανός λίγο φωτεινότερος από το πάτωμα, όπως ένας λευκός χώρος φωτογράφισης.
+  const g = room.geometry, pos = g.attributes.position, col = [];
+  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 5000; const v = 0.40 + 0.20 * Math.max(0, y) - 0.25 * Math.max(0, -y); col.push(v, v, v); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+}
+studio.add(room);
+const panel = (w, h, v, pos, look) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: hdr(v), side: THREE.DoubleSide })); m.position.set(...pos); m.lookAt(...look); studio.add(m); };
+panel(3200, 2200, 3.2, [0, 2600, 400], [0, 0, 0]);          // softbox από πάνω
+panel(700, 3400, 2.0, [-3000, 900, 900], [0, 200, 0]);      // λωρίδα αριστερά
+panel(700, 3400, 1.6, [3000, 900, 900], [0, 200, 0]);       // λωρίδα δεξιά
+panel(4200, 900, 0.9, [0, 500, 3600], [0, 200, 0]);         // γέμισμα μπροστά, πίσω από την κάμερα
+panel(6000, 1300, 0.95, [0, 500, -3400], [0, 200, 0]);      // λευκός τοίχος πίσω: εκεί κοιτά η πάνω επιφάνεια της βάσης
+const pm = new THREE.PMREMGenerator(renderer);
+const envTex = pm.fromScene(studio, 0.02, 1, 12000).texture; // το στούντιο είναι σε χιλιοστά: μακρινό επίπεδο 12 μ.
+const scene = new THREE.Scene(); scene.environment = envTex;
+
+// Υφή αμμοβολής: λεπτός θόρυβος στην τραχύτητα.
+function noiseTex(size, lo, hi) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), im = g.createImageData(size, size);
+  for (let i = 0; i < size * size; i++) { const v = Math.round(255 * (lo + (hi - lo) * rnd())); im.data.set([v, v, v, 255], i * 4); }
+  g.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24, 24); return t;
+}
+const blast = noiseTex(256, 0.72, 1.0);
+
+const ALU = new THREE.MeshPhysicalMaterial({ color: tint(0.88, 0.885, 0.9), metalness: 1, roughness: 0.42, roughnessMap: blast, envMapIntensity: 1.0 });
+const ALU_EDGE = new THREE.MeshPhysicalMaterial({ color: tint(0.93, 0.935, 0.95), metalness: 1, roughness: 0.16, envMapIntensity: 1.1 });
+const PAD = new THREE.MeshPhysicalMaterial({ color: tint(0.76, 0.765, 0.78), metalness: 0.9, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.9 });
+const KEY = new THREE.MeshPhysicalMaterial({ color: grey(0.03), metalness: 0, roughness: 0.55, envMapIntensity: 0.28 });
+const WELL = new THREE.MeshStandardMaterial({ color: grey(0.035), metalness: 0.3, roughness: 0.85, envMapIntensity: 0.25 });
+const GLASS = new THREE.MeshPhysicalMaterial({ color: grey(0.008), metalness: 0, roughness: 0.04, envMapIntensity: 0.18 });
+const RUBBER = new THREE.MeshStandardMaterial({ color: grey(0.03), roughness: 0.95, envMapIntensity: 0.1 });
+const HINGE = new THREE.MeshPhysicalMaterial({ color: grey(0.16), metalness: 0.9, roughness: 0.3 });
 const DISPLAY = new THREE.MeshBasicMaterial({ color: grey(0) });
 
 function rrect(w, h, r, rb = r) {
@@ -42,121 +77,119 @@ function rrect(w, h, r, rb = r) {
   s.lineTo(x, y + rb); s.quadraticCurveTo(x, y, x + rb, y);
   return s;
 }
-const slab = (shape, depth, bev, mat) => {
-  const g = new THREE.ExtrudeGeometry(shape, { depth: depth - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 6, curveSegments: 24 });
-  g.translate(0, 0, bev);
-  const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; return m;
+// Πλάκα με λοξοτομή: οι πλευρές παίρνουν το γυαλιστερό υλικό (ομάδα 1 της ExtrudeGeometry).
+const slab = (shape, depth, bev) => {
+  const g = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.01, depth - 2 * bev), bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 10, curveSegments: 40 });
+  g.computeBoundingBox(); g.translate(0, 0, -g.boundingBox.min.z);
+  const m = new THREE.Mesh(g, [ALU, ALU_EDGE]); m.castShadow = true; m.receiveShadow = true; return m;
 };
 
-// ── Η βάση: 304×215, πάχος 7,5 mm. Επίπεδο: x πλάτος, z βάθος (πίσω −107,5 · μπρος +107,5), πάνω επιφάνεια y = 0.
+// ── Η βάση: πάνω επιφάνεια στο y = 0, πίσω άκρη (μεντεσές) z = −107,5, μπροστινή z = +107,5.
 const BW = 304, BD = 215, BT = 7.5;
-const base = slab(rrect(BW - 2.4, BD - 2.4, 9), BT, 1.2, ALU);
-base.rotation.x = -Math.PI / 2; base.position.set(0, -BT, BD / 2 - 1.2);
-// Μετά την περιστροφή η μορφή κοιτά προς −z· τη ρίχνουμε στο σωστό εύρος.
-base.position.z = BD / 2 - 1.2; base.rotation.x = -Math.PI / 2;
-const baseG = new THREE.Group(); baseG.add(base); scene.add(baseG);
+const base = slab(rrect(BW - 3, BD - 3, 10), BT, 1.5);
+base.rotation.x = -Math.PI / 2; scene.add(base);
 { const bb = new THREE.Box3().setFromObject(base); base.position.z -= (bb.max.z + bb.min.z) / 2; base.position.y -= bb.max.y; }
 
-// Το πληκτρολόγιο: σχάρα στο αλουμίνιο, μαύρα πλήκτρα.
-const KP = 18.6, KS = 16.4, KH = 0.7;
+// Το πληκτρολόγιο: μαύρη σχάρα και πλήκτρα με στρογγυλεμένες γωνίες.
+const KP = 18.7, GAPK = 2.0, KH = 0.9;
 const rowsDef = [
-  { n: 14, h: 9.2, w: (i) => (i === 0 ? 1.45 : 1) },
-  { n: 14, h: KS, w: (i) => (i === 13 ? 1.5 : 1) },
-  { n: 14, h: KS, w: (i) => (i === 0 ? 1.5 : 1) },
-  { n: 13, h: KS, w: (i) => (i === 0 ? 1.8 : i === 12 ? 1.95 : 1) },
-  { n: 12, h: KS, w: (i) => (i === 0 ? 2.35 : i === 11 ? 2.35 : 1) },
-  { n: 10, h: KS, w: (i) => (i === 4 ? 4.95 : i === 0 || i === 9 ? 1 : 1) },
+  { n: 14, h: 9.4, w: (i) => (i === 0 ? 1.45 : 1) },
+  { n: 14, h: 16.6, w: (i) => (i === 13 ? 1.5 : 1) },
+  { n: 14, h: 16.6, w: (i) => (i === 0 ? 1.5 : 1) },
+  { n: 13, h: 16.6, w: (i) => (i === 0 ? 1.8 : i === 12 ? 1.95 : 1) },
+  { n: 12, h: 16.6, w: (i) => (i === 0 || i === 11 ? 2.35 : 1) },
+  { n: 10, h: 16.6, w: (i) => (i === 4 ? 4.95 : 1) },
 ];
-const KBW = 14 * KP + 0.5 * KP - (KP - KS);
-let kz = -BD / 2 + 17;
-const KB0 = kz;
+const KBW = 14.5 * KP - GAPK;
+const KB0 = -BD / 2 + 17;
+let kz = KB0;
 const kb = new THREE.Group();
-rowsDef.forEach((row, ri) => {
+const keyGeo = new Map();
+rowsDef.forEach((row) => {
   const units = Array.from({ length: row.n }, (_, i) => row.w(i));
-  const tot = units.reduce((a, b) => a + b, 0);
-  const unit = (KBW + (KP - KS)) / tot;
+  const tot = units.reduce((a, b) => a + b, 0), unit = (KBW + GAPK) / tot;
   let x = -KBW / 2;
   units.forEach((u) => {
-    const w = u * unit - (KP - KS);
-    // Τα βέλη της κάτω γραμμής: μισά πλήκτρα, όπως στο κανονικό πληκτρολόγιο.
-    const g = new THREE.BoxGeometry(w, KH, row.h);
-    const m = new THREE.Mesh(g, KEY); m.position.set(x + w / 2, KH / 2 - 0.15, kz + row.h / 2); m.castShadow = false; m.receiveShadow = true;
-    kb.add(m);
-    x += w + (KP - KS);
+    const w = u * unit - GAPK, kk = `${w.toFixed(2)}x${row.h}`;
+    if (!keyGeo.has(kk)) keyGeo.set(kk, new RoundedBoxGeometry(w, KH, row.h, 3, 1.1));
+    const m = new THREE.Mesh(keyGeo.get(kk), KEY); m.position.set(x + w / 2, KH / 2 - 0.2, kz + row.h / 2); m.castShadow = true; m.receiveShadow = true;
+    kb.add(m); x += w + GAPK;
   });
-  kz += row.h + (KP - KS);
+  kz += row.h + GAPK;
 });
-{ const d = kz - KB0 - (KP - KS) + 2.4; const plate = new THREE.Mesh(new THREE.ShapeGeometry(rrect(KBW + 2.4, d, 1.6), 12), WELL);
-  plate.rotation.x = -Math.PI / 2; plate.position.set(0, 0.05, KB0 - 1.2 + d); kb.add(plate); }
+{ const d = kz - KB0 - GAPK + 2.6; const plate = new THREE.Mesh(new THREE.ShapeGeometry(rrect(KBW + 2.6, d, 2), 16), WELL);
+  plate.rotation.x = -Math.PI / 2; plate.position.set(0, 0.04, KB0 - 1.3 + d); plate.receiveShadow = true; kb.add(plate); }
 scene.add(kb);
-// Η επιφάνεια αφής.
+// Η επιφάνεια αφής: γυαλί σε πλαίσιο με λεπτή λοξοτομή.
 const TPW = 128, TPD = 80, tpZ = BD / 2 - 12 - TPD;
-const tpRim = new THREE.Mesh(new THREE.ShapeGeometry(rrect(TPW + 0.8, TPD + 0.8, 5.4), 24), WELL);
-tpRim.rotation.x = -Math.PI / 2; tpRim.position.set(0, 0.08, tpZ + TPD + 0.4); scene.add(tpRim);
-const tp = new THREE.Mesh(new THREE.ShapeGeometry(rrect(TPW, TPD, 5), 24), ALU_PAD);
-tp.rotation.x = -Math.PI / 2; tp.position.set(0, 0.16, tpZ + TPD); scene.add(tp);
+const tpRim = new THREE.Mesh(new THREE.ShapeGeometry(rrect(TPW + 1.0, TPD + 1.0, 6), 32), ALU_EDGE);
+tpRim.rotation.x = -Math.PI / 2; tpRim.position.set(0, 0.05, tpZ + TPD + 0.5); scene.add(tpRim);
+const tp = new THREE.Mesh(new THREE.ShapeGeometry(rrect(TPW, TPD, 5.6), 32), PAD);
+tp.rotation.x = -Math.PI / 2; tp.position.set(0, 0.12, tpZ + TPD); scene.add(tp);
 // Η εσοχή για τον αντίχειρα στο μπροστινό χείλος.
-const thumb = new THREE.Mesh(new THREE.ShapeGeometry(rrect(56, 3.2, 1.6), 16), WELL);
-thumb.rotation.x = -Math.PI / 2; thumb.position.set(0, 0.1, BD / 2 - 0.6); scene.add(thumb);
+const thumb = new THREE.Mesh(new THREE.ShapeGeometry(rrect(58, 3.4, 1.7), 16), new THREE.MeshPhysicalMaterial({ color: grey(0.55), metalness: 1, roughness: 0.35 }));
+thumb.rotation.x = -Math.PI / 2; thumb.position.set(0, 0.08, BD / 2 - 0.4); scene.add(thumb);
 
 // ── Ο μεντεσές.
-const hinge = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 252, 32), HINGE);
-hinge.rotation.z = Math.PI / 2; hinge.position.set(0, -0.6, -BD / 2 + 2.6); scene.add(hinge);
+const hinge = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 256, 40), HINGE);
+hinge.rotation.z = Math.PI / 2; hinge.position.set(0, -0.4, -BD / 2 + 2.8); hinge.castShadow = true; scene.add(hinge);
 
-// ── Το καπάκι: 304×212, πάχος 3,8. Περιστρέφεται γύρω από τον μεντεσέ, γερμένο πίσω κατά ELEV από την κατακόρυφο.
+// ── Το καπάκι: γερμένο πίσω κατά ELEV από την κατακόρυφο, εσωτερική όψη στο z = 0 του τοπικού.
 const LW = 304, LH = 212, LT = 3.8;
-const lid = new THREE.Group(); lid.position.set(0, 0.6, -BD / 2 + 1.0); lid.rotation.x = -ELEV; scene.add(lid);
-const shell = slab(rrect(LW - 2, LH - 2, 9, 3), LT, 1.0, ALU);
-shell.geometry.computeBoundingBox(); shell.position.set(0, 1, -shell.geometry.boundingBox.max.z); lid.add(shell);
-const gasket = new THREE.Mesh(new THREE.ShapeGeometry(rrect(LW - 1.6, LH - 1.6, 8.4, 2.6), 24), RUBBER);
-gasket.position.set(0, 0.8, 0.02); lid.add(gasket);
-const glass = new THREE.Mesh(new THREE.ShapeGeometry(rrect(LW - 4.2, LH - 4.2, 7.2, 1.6), 24), GLASS);
-glass.position.set(0, 2.1, 0.06); lid.add(glass);
-// Η ενεργή οθόνη: 290×188,55 (1440×936 σε 16:10,4), πλαίσιο 7 στα πλάγια και πάνω, πηγούνι από κάτω.
-const DW = 290, DH = DW * 936 / 1440, DTOP = LH - 7, DBOT = DTOP - DH;
+const lid = new THREE.Group(); lid.position.set(0, 0.9, -BD / 2 + 1.2); lid.rotation.x = -ELEV; scene.add(lid);
+const shell = slab(rrect(LW - 2.4, LH - 2.4, 10, 3.5), LT, 1.2);
+shell.position.set(0, 1.2, -LT); lid.add(shell);
+const gasket = new THREE.Mesh(new THREE.ShapeGeometry(rrect(LW - 1.4, LH - 1.4, 9.5, 3), 40), RUBBER);
+gasket.position.set(0, 0.7, 0.02); lid.add(gasket);
+const glass = new THREE.Mesh(new THREE.ShapeGeometry(rrect(LW - 3.4, LH - 3.4, 8.5, 2), 40), GLASS);
+glass.position.set(0, 1.7, 0.05); lid.add(glass);
+// Η ενεργή οθόνη: 290 πλάτος, 1440×936, πλαίσιο 6,5 στα πλάγια και πάνω.
+const DW = 290, DH = DW * 936 / 1440, DTOP = LH - 6.5, DBOT = DTOP - DH;
 const disp = new THREE.Mesh(new THREE.ShapeGeometry(rrect(DW, DH, 4.6, 0.01), 24), DISPLAY);
 disp.position.set(0, DBOT, 0.08); lid.add(disp);
 
-// ── Φως: περιβάλλον στούντιο, ένα κλειδί από πάνω-μπροστά για τη σκιά, έδαφος που δέχεται μόνο σκιά.
-const key = new THREE.DirectionalLight(grey(1), 1.4);
-key.position.set(0, 700, 520); key.target.position.set(0, 0, 0); scene.add(key, key.target);
-key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.radius = 14; key.shadow.blurSamples = 25;
-Object.assign(key.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 50, far: 1200 }); key.shadow.bias = -0.0004;
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.ShadowMaterial({ opacity: 0.22 }));
-ground.rotation.x = -Math.PI / 2; ground.position.y = -BT - 0.01; ground.receiveShadow = true; scene.add(ground);
+// ── Φως για τη σκιά: απαλό κλειδί από πάνω-μπροστά, λίγο από αριστερά.
+const key = new THREE.DirectionalLight(grey(1), 1.1);
+key.position.set(0, 1000, 760); key.target.position.set(0, 0, 0); scene.add(key, key.target);
+key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.radius = 18; key.shadow.blurSamples = 24;
+Object.assign(key.shadow.camera, { left: -280, right: 280, top: 280, bottom: -280, near: 100, far: 2000 }); key.shadow.bias = -0.0002;
+scene.add(new THREE.HemisphereLight(grey(1), grey(0.6), 0.25));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.ShadowMaterial({ opacity: 0.16 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -BT - 0.02; ground.receiveShadow = true; scene.add(ground);
+// Σκιά επαφής: σκοτείνιασμα ακριβώς κάτω από τη βάση.
+{
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(256, 256, 60, 256, 256, 256); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  const ao = new THREE.Mesh(new THREE.PlaneGeometry(BW * 1.18, BD * 1.25), new THREE.MeshBasicMaterial({ color: grey(0), alphaMap: new THREE.CanvasTexture(c), transparent: true, opacity: 0.55, depthWrite: false }));
+  ao.rotation.x = -Math.PI / 2; ao.position.set(0, -BT - 0.01, 6); scene.add(ao);
+}
 
 // ── Η κάμερα: στον άξονα της οθόνης, κάθετα στο καπάκι.
 scene.updateMatrixWorld(true);
-const cLocal = new THREE.Vector3(0, DBOT + DH / 2, 0.08), center = lid.localToWorld(cLocal.clone());
+const center = lid.localToWorld(new THREE.Vector3(0, DBOT + DH / 2, 0.08));
 const nrm = new THREE.Vector3(0, 0, 1).applyQuaternion(lid.quaternion).normalize();
 const up = new THREE.Vector3(0, 1, 0).applyQuaternion(lid.quaternion).normalize();
 const FOV = +(Q.get('fov') || 8), DIST = +(Q.get('d') || 3200);
-const cam = new THREE.PerspectiveCamera(FOV, RW / RH, 10, 6000);
+const cam = new THREE.PerspectiveCamera(FOV, RW / RH, 10, 9000);
 cam.position.copy(center).addScaledVector(nrm, DIST); cam.up.copy(up); cam.lookAt(center);
-// Μετατόπιση του κάδρου ώστε να χωρά και η βάση: κοιτάμε λίγο κάτω από το κέντρο της οθόνης με setViewOffset.
-const shiftY = +(Q.get('sy') || 0.13);
-cam.setViewOffset(RW, RH, 0, px(RH * shiftY), RW, RH);
-function px(v) { return Math.round(v); }
+cam.setViewOffset(RW, RH, 0, Math.round(RH * +(Q.get('sy') || 0.12)), RW, RH);
 renderer.render(scene, cam);
 
-// Η θέση της οθόνης σε εικονοστοιχεία: οι τέσσερις γωνίες προβάλλονται σε ορθογώνιο.
 const proj = (x, y) => { const v = lid.localToWorld(new THREE.Vector3(x, y, 0.08)).project(cam); return [(v.x + 1) / 2 * RW, (1 - v.y) / 2 * RH]; };
-const tl = proj(-DW / 2, DTOP), br = proj(DW / 2, DBOT), tr = proj(DW / 2, DTOP), bl = proj(-DW / 2, DBOT);
-// Περικοπή στα όρια της αδιαφάνειας.
+const tl = proj(-DW / 2, DTOP), tr = proj(DW / 2, DTOP), bl = proj(-DW / 2, DBOT), br = proj(DW / 2, DBOT);
 const c2 = document.createElement('canvas'); c2.width = RW; c2.height = RH;
 const g2 = c2.getContext('2d'); g2.drawImage(renderer.domElement, 0, 0);
 const data = g2.getImageData(0, 0, RW, RH).data;
 let x0 = RW, y0 = RH, x1 = 0, y1 = 0;
-for (let y = 0; y < RH; y += 1) for (let x = 0; x < RW; x += 1) if (data[(y * RW + x) * 4 + 3] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-const PAD = 4; x0 = Math.max(0, x0 - PAD); y0 = Math.max(0, y0 - PAD); x1 = Math.min(RW - 1, x1 + PAD); y1 = Math.min(RH - 1, y1 + PAD);
+for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) if (data[(y * RW + x) * 4 + 3] > 3) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+const PAD_ = 4; x0 = Math.max(0, x0 - PAD_); y0 = Math.max(0, y0 - PAD_); x1 = Math.min(RW - 1, x1 + PAD_); y1 = Math.min(RH - 1, y1 + PAD_);
 const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
 const c3 = document.createElement('canvas'); c3.width = cw; c3.height = ch; c3.getContext('2d').drawImage(c2, x0, y0, cw, ch, 0, 0, cw, ch);
-// Το σώμα χωρίς τη σκιά: η κάτω άκρη του αλουμινίου, για να ξέρει η ταινία πού «πατά».
-const footY = proj(0, 0)[1];
 window.__out = {
   png: c3.toDataURL('image/png'),
-  meta: { w: cw, h: ch, screen: { x: tl[0] - x0, y: tl[1] - y0, w: tr[0] - tl[0], h: bl[1] - tl[1], skew: [tl, tr, bl, br].map(([a, b]) => [+(a - x0).toFixed(2), +(b - y0).toFixed(2)]) },
-    mmPerPx: DW / (tr[0] - tl[0]), notch: { w: 32, h: 5.4 }, radius: 4.6, hinge: footY - y0 },
+  meta: { w: cw, h: ch, screen: { x: tl[0] - x0, y: tl[1] - y0, w: tr[0] - tl[0], h: bl[1] - tl[1], corners: [tl, tr, bl, br].map(([a, b]) => [+(a - x0).toFixed(2), +(b - y0).toFixed(2)]) },
+    mmPerPx: DW / (tr[0] - tl[0]), notch: { w: 32, h: 5.4 }, radius: 4.6 },
 };
 </script>
 </body></html>
