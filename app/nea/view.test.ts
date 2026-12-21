@@ -30,7 +30,7 @@ import { siteCatalog, catalogEntries } from '../siteCatalog';
 import { PublicFooter } from '../PublicChrome';
 import { PAGE_UPDATED } from '../pageUpdated';
 import { NEA_PATH, NEA_INTERNAL, NEA_UPDATED } from './path';
-import { LAUNCHES, MCP, MYDATA, MCP_TOOLS, PROOF, mcpChain } from './entries';
+import { LAUNCHES, MCP, MYDATA, MCP_TOOLS, MCP_TOOL_LABEL, PROOF, sourceWords } from './entries';
 import { TRADEMARKS, VERIFIED } from './view';
 import { taxLimitAsOf } from '@/lib/facts/taxLimits';
 
@@ -65,12 +65,12 @@ async function main() {
   ok('δύο κάρτες, το πολύ μία πρόταση και ακριβώς τρεις φράσεις των 2 έως 5 λέξεων η καθεμία',
     LAUNCHES.length === 2 && LAUNCHES.every(l => l.gains.length === 3 && l.gains.every(g => { const n = g.split(/\s+/).length; return n >= 2 && n <= 5; })
       && (!l.text || l.text.split(/[.;]\s/).length === 1)));
-  const chain = mcpChain(VERIFIED);
-  ok('η αλυσίδα: τρία βήματα των 3 έως 6 λέξεων', chain.length === 3 && chain.every(c => { const n = c.split(/\s+/).length; return n >= 3 && n <= 6; }));
+  ok('κάθε εργαλείο έχει ελληνικό όνομα για τη λίστα της σύνδεσης και τίποτα παραπάνω',
+    MCP_TOOLS.every(id => !!MCP_TOOL_LABEL[id]) && Object.keys(MCP_TOOL_LABEL).length === MCP_TOOLS.length);
   ok('«επιβεβαιωμένη» μόνο με ανθρώπινο έλεγχο σε κάθε ομάδα του MCP',
     VERIFIED === (['enfia', 'rent', 'short', 'yield'] as const).every(g => taxLimitAsOf(g).checkedAt !== null)
-    && !mcpChain(false).join(' ').includes('επιβεβαιωμένη') && mcpChain(true).join(' ').includes('επιβεβαιωμένη'));
-  ok(`η λωρίδα απόδειξης: «${MCP_TOOLS.length} υπολογισμοί» από τον κατάλογο`, PROOF[0] === `${MCP_TOOLS.length} υπολογισμοί`);
+    && !sourceWords(false).includes('επιβεβαιωμένη') && sourceWords(true).includes('επιβεβαιωμένη'));
+  ok(`η λωρίδα απόδειξης: «${MCP_TOOLS.length} υπολογισμοί» από τον κατάλογο`, PROOF[0].startsWith(`${MCP_TOOLS.length} υπολογισμοί`));
 
   // ── 3. Η ΣΕΛΙΔΑ ───────────────────────────────────────────────────────────
   type View = { default: ComponentType; metadata: Metadata };
@@ -100,12 +100,17 @@ async function main() {
     html.includes('aria-label="Claude"') && html.includes('aria-label="ChatGPT"') && t.includes(TRADEMARKS)
     && ['public/brand/partners/claude.png', 'public/brand/partners/chatgpt.png'].every(f => readFileSync(f).length > 0));
   ok('χωρίς αναγνωριστικά εργαλείων στην οθόνη', MCP_TOOLS.every(id => !t.includes(id)));
+  ok('η γραμμή κάτω από τον τίτλο: μία πρόταση χωρίς κόμμα (ιδιοκτήτης 21/12/2026)',
+    html.includes(`<p class="nea-sub">Ρωτάς και απαντά το PROPERWISE ${sourceWords(VERIFIED)}.</p>`));
+  ok('η συνομιλία: η ερώτηση, το εργαλείο, το ποσό και ο σύνδεσμος στον υπολογιστή',
+    /class="nea-q">Πόσο ΕΝΦΙΑ/.test(html) && html.includes('Εκτίμηση ΕΝΦΙΑ') && html.includes('href="/ypologismos-enfia"') && html.includes('aria-label="Παράδειγμα συνομιλίας"') && /class="nea-tool-row">.*?<span class="nea-ex">Παράδειγμα</.test(html));
+  ok('χωρίς κόμμα πριν από «με»', !/,\s*με(?!\p{L})/u.test(t));
 
   // ── 5. ΤΟ myDATA ──────────────────────────────────────────────────────────
   ok('myDATA: «myDATA» και «ΑΑΔΕ» στην οθόνη', t.includes('myDATA της ΑΑΔΕ'));
   ok('myDATA: ποτέ myAADE ή είσοδος με TAXISnet', !/myAADE/i.test(t) && !/(σύνδεση|είσοδο|μπαίνεις) με (τους κωδικούς )?TAXISnet/i.test(t));
   ok('«Κωδικούς TAXISnet δεν ζητάμε» ως σημείο εμπιστοσύνης', t.includes('Κωδικούς TAXISnet δεν ζητάμε'));
-  ok('τα Εισερχόμενα: με την ένδειξη «Παράδειγμα»', /class="nea-inbox-h"><span>[^<]*<\/span><span class="nea-ex">Παράδειγμα</.test(html));
+  ok('τα Εισερχόμενα: με την ένδειξη «Παράδειγμα» στην κεφαλίδα τους', /class="nea-mock-h nea-inbox-h">.*?<span class="nea-ex">Παράδειγμα</.test(html));
   ok('η Νόα δεν λέγεται «βοηθός» και δεν εμφανίζεται', !/βοηθ/i.test(t) && !/Νόα/.test(t));
   ok(`myDATA: «${MYDATA_ON ? 'Διαθέσιμο' : 'Σύντομα'}» με τη σημαία ${MYDATA_ON ? 'ανοιχτή' : 'κλειστή'}`, MYDATA.tag === (MYDATA_ON ? 'Διαθέσιμο' : 'Σύντομα'));
   ok('το «απ’ όσο γνωρίζουμε» αφαιρέθηκε (απόφαση ιδιοκτήτη)', !/γνωρίζουμε/.test(t));
