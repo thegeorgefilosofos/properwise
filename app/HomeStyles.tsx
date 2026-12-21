@@ -27,12 +27,10 @@ export function HomeStyles() {
 ${/* ── HERO: ΤΟ ΑΚΡΙΒΕΣ ΣΧΕΔΙΟ ───────────────────────────────────────────
    Δύο στήλες: το κείμενο (~540) και το φύλλο σχεδίου, που ξεχειλώνει προς
    τη δεξιά άκρη της οθόνης ως 120 εικ. Το χαρτί σχεδίου είναι αχνό πλέγμα 24
-   εικ. που σβήνει με μάσκα γύρω από το κτίριο. Κάτω από τα 960 μία στήλη. */''}
-.hc-hero { position: relative; overflow: clip; padding: clamp(40px, 5vw, 72px) 0 clamp(48px, 5vw, 72px); }
-.hc-paper { position: absolute; inset: 0; pointer-events: none;
-  background-image: linear-gradient(var(--hm-grid) 1px, transparent 1px), linear-gradient(90deg, var(--hm-grid) 1px, transparent 1px);
-  background-size: 24px 24px; background-position: -1px -1px;
-  -webkit-mask-image: radial-gradient(56% 78% at 74% 48%, black 30%, transparent 100%); mask-image: radial-gradient(56% 78% at 74% 48%, black 30%, transparent 100%); }
+   εικ. που σβήνει με μάσκα γύρω από το κτίριο. Κάτω από τα 960 μία στήλη.
+   Το πλέγμα είναι το κοινό «.po-grid» (app/globals.css, «ΤΟ ΠΛΕΓΜΑ»)· εδώ
+   λέγεται μόνο πού κάθεται η μάσκα. */''}
+.hc-hero { position: relative; overflow: clip; padding: clamp(40px, 5vw, 72px) 0 clamp(48px, 5vw, 72px); --grid-fade: 56% 78% at 74% 48%; --grid-solid: 30%; }
 .hc-hero-in { position: relative; display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 0 clamp(24px, 3vw, 48px); align-items: center; }
 .hc-copy { position: relative; z-index: 1; }
 .hc-kicker { display: flex; align-items: center; gap: 12px; margin: 0 0 28px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
@@ -227,7 +225,7 @@ ${/* ── Ο ΛΟΓΙΣΤΗΣ: κείμενο και τηλέφωνο πάνω
 .hm-feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
 .hm-plate { position: relative; display: grid; justify-items: center; align-items: start; height: calc(clamp(28px, 2.6vw, 36px) + var(--hm-w) * var(--hm-crop)); padding-top: clamp(28px, 2.6vw, 36px); border-radius: 24px; overflow: clip;
   background-color: color-mix(in srgb, var(--text-primary) 2%, transparent);
-  background-image: linear-gradient(var(--hm-grid) 1px, transparent 1px), linear-gradient(90deg, var(--hm-grid) 1px, transparent 1px); background-size: 24px 24px; background-position: -1px -1px;
+  background-image: var(--grid-paper); background-size: var(--grid-cell) var(--grid-cell); background-position: -1px -1px;
   box-shadow: inset 0 0 0 1px var(--hm-hair);
   -webkit-mask-image: linear-gradient(180deg, black calc(100% - 20px), transparent); mask-image: linear-gradient(180deg, black calc(100% - 20px), transparent); }
 .hm-plate::before { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 40%, transparent 40%, var(--bg-base) 100%); pointer-events: none; }
@@ -357,7 +355,7 @@ ${/* ΩΣ ΤΑ 1100 ΤΟ HERO ΣΤΟΙΒΑΖΕΤΑΙ ΚΑΙ ΤΟ ΠΑΝΕΛ ΧΑ
   .hc-tabs span:nth-child(n+3) { display: none; }
   .hc-hero-in { grid-template-columns: minmax(0, 1fr); }
   .hc-sheet { margin-top: 40px; }
-  .hc-paper { -webkit-mask-image: radial-gradient(80% 40% at 50% 70%, black 30%, transparent 100%); mask-image: radial-gradient(80% 40% at 50% 70%, black 30%, transparent 100%); }
+  .hc-hero { --grid-fade: 80% 40% at 50% 70%; }
   .hc-wbody { grid-template-columns: minmax(0, 1fr); }
   .hc-wside { display: none; }
   .hc-kgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

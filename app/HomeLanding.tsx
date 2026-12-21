@@ -94,8 +94,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
           Αριστερά ο τίτλος, το κουμπί και η εμπιστοσύνη. Δεξιά ένα μονόχρωμο
           αξονομετρικό πάνω σε αχνό χαρτί σχεδίου και το υπόμνημά του. Το
           ποσό και η ημερομηνία είναι HTML, από τον κώδικα. */}
-      <section className="hc-hero">
-        <div className="hc-paper" aria-hidden="true" />
+      <section className="hc-hero po-grid">
         <div className="hc-hero-in" style={hw}>
           <div className="hc-copy">
             <p className="hc-kicker">{c.kicker}</p>

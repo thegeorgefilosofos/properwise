@@ -105,7 +105,7 @@ const THEME_CSS = RULES
 const ORB_CSS = RULES
   .filter(r => /^@keyframes noa-/.test(r.prelude) || (!r.prelude.startsWith('@') && r.prelude.includes('.noa-orb')))
   .map(r => `${r.prelude}{${r.body}}`).join('\n');
-if (!/--bg-base/.test(THEME_CSS) || !/--hm-grid/.test(THEME_CSS) || !/noa-orb__body/.test(ORB_CSS))
+if (!/--bg-base/.test(THEME_CSS) || !/--grid-paper/.test(THEME_CSS) || !/noa-orb__body/.test(ORB_CSS))
   throw new Error('Τα tokens ή η σφαίρα δεν διαβάστηκαν από το app/globals.css');
 
 /** Η σφαίρα της Νόας, η ίδια σήμανση με το NoaOrb.tsx (κατάσταση αναμονής, ακίνητη). */
@@ -164,9 +164,9 @@ const shell = (w: number, h: number, body: string) => `<!doctype html><html lang
        background:var(--bg-base);color:var(--text-primary);
        font-family:${T.font.sans};font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
        display:flex;flex-direction:column}
-  /* Το χαρτί σχεδίου της εφαρμογής (.pf-paper): αχνό πλέγμα που σβήνει. */
+  /* Το χαρτί σχεδίου της εφαρμογής (.po-grid, «ΤΟ ΠΛΕΓΜΑ» στο globals.css): αχνό πλέγμα που σβήνει. */
   .paper{position:absolute;inset:0;pointer-events:none;
-       background-image:linear-gradient(var(--hm-grid) 1px, transparent 1px), linear-gradient(90deg, var(--hm-grid) 1px, transparent 1px);
+       background-image:var(--grid-paper);
        background-size:${24 * K}px ${24 * K}px;background-position:${PAD - 1}px ${PAD - 1}px;
        -webkit-mask:radial-gradient(120% 95% at 50% 0%, black 35%, transparent 100%);mask:radial-gradient(120% 95% at 50% 0%, black 35%, transparent 100%)}
   .head,.zone,.foot{position:relative}
