@@ -83,6 +83,12 @@ export interface CheckoutDeps {
    * άνοιγμα του ταμείου θα έφτιαχνε νέο κωδικό στον έμπορο.
    */
   friendCode?: { get: () => Promise<string | null>; keep: (code: string, expiresAt: string) => Promise<boolean> };
+  /**
+   * Η μέτρηση «άνοιξε το ταμείο» (`checkout_started`, metrics_admin). Μόνο
+   * όταν ο έμπορος έδωσε διεύθυνση. Φορτίο: πακέτο και κύκλος, κανένα
+   * στοιχείο του αγοραστή. Ποτέ δεν μπλοκάρει την αγορά.
+   */
+  checkoutStarted?: (props: { plan: string; cycle: string }) => Promise<void>;
 }
 
 /** Πόσο ζει ο κωδικός έκπτωσης του φίλου: τον ίδιο τον ξαναπαίρνει ως τότε. */
@@ -210,5 +216,6 @@ export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Pr
     deps.report?.('api/billing/checkout', `${mor.id} checkout not opened`, { status: 502 });
     return NextResponse.json({ error: en ? EN.checkoutFailed : 'Το ταμείο δεν άνοιξε.' }, { status: 502 });
   }
+  if (url && deps.checkoutStarted) await deps.checkoutStarted({ plan, cycle }).catch(() => {});
   return NextResponse.json({ available: !!url, url, note: words().chargingToday });
 }

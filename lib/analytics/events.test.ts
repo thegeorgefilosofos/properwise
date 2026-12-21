@@ -23,7 +23,7 @@ const NAME_RULE = /^[a-z][a-z0-9_]{2,47}$/;
   ok('κάθε όνομα περνά τον έλεγχο της βάσης', names.every(n => NAME_RULE.test(n)));
   ok('το κλειδί είναι ίδιο με την τιμή', Object.entries(PRODUCT_EVENTS).every(([k, v]) => k === v));
   ok('κανένα διπλότυπο', new Set(names).size === names.length);
-  ok('έντεκα σκαλιά της αξίας (με το «Πλήρωσα» και το Ε2), έξι της υποδοχής, η πρόβλεψη και τα δύο του λογιστή', names.length === 20);
+  ok('δώδεκα σκαλιά της αξίας (με το «Πλήρωσα», το Ε2 και το ταμείο), έξι της υποδοχής, η πρόβλεψη και τα δύο του λογιστή', names.length === 21);
 }
 
 // ── Η ΠΡΩΤΗ ΕΙΣΟΔΟΣ ΣΕ ΤΡΕΙΣ ΟΘΟΝΕΣ (10/12/2026) ────────────────────────────
@@ -51,6 +51,8 @@ const NAME_RULE = /^[a-z][a-z0-9_]{2,47}$/;
   ok('η πληρωμή είναι τελευταία', idx(PRODUCT_EVENTS.subscription_started) === order.length - 1);
   ok('το δεύτερο ακίνητο έρχεται μετά το πρώτο',
     idx(PRODUCT_EVENTS.second_property_added) > idx(PRODUCT_EVENTS.property_added));
+  ok('το ταμείο ανοίγει πριν από τη δοκιμή',
+    idx(PRODUCT_EVENTS.checkout_started) < idx(PRODUCT_EVENTS.trial_started));
   ok('η δοκιμή έρχεται πριν από τη συνδρομή',
     idx(PRODUCT_EVENTS.trial_started) < idx(PRODUCT_EVENTS.subscription_started));
   ok('τα σκαλιά της υποδοχής είναι ανάμεσα στην εγγραφή και στο πρώτο ακίνητο',

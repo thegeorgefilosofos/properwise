@@ -62,6 +62,7 @@ async function ask(
   let profileReads = 0;
   const reports: { route: string; what: string; status?: number }[] = [];
   const keeps: { code: string; until: string }[] = [];
+  const measured: { plan: string; cycle: string }[] = [];
   const res = await checkoutResponse(
     { plan: q.plan ?? 'owner', cycle: q.cycle ?? 'monthly', probe: !!q.probe },
     {
@@ -73,9 +74,10 @@ async function ask(
       report: (route, what, f) => { reports.push({ route, what, status: f?.status }); },
       ...(o.friend === undefined ? {} : { friendDiscount: async () => !!o.friend, createDiscount: m.createDiscount }),
       friendCode: { get: async () => o.kept ?? null, keep: async (code, until) => { keeps.push({ code, until }); return true; } },
+      checkoutStarted: async (props) => { measured.push(props); },
     },
   );
-  return { status: res.status, body: await res.json() as Record<string, unknown>, orders: m.orders, discounts: m.discounts, keeps, profileReads, reports };
+  return { status: res.status, body: await res.json() as Record<string, unknown>, orders: m.orders, discounts: m.discounts, keeps, profileReads, reports, measured };
 }
 
 async function main() {
@@ -219,7 +221,22 @@ async function main() {
   }
 }
 
-main().then(() => {
+// ── ΤΟ ΑΝΟΙΓΜΑ ΤΟΥ ΤΑΜΕΙΟΥ ΜΕΤΡΙΕΤΑΙ, ΜΟΝΟ ΟΤΑΝ ΑΝΟΙΞΕ (μετρήσεις 21/12/2026) ──
+// Το χωνί της πληρωμής είχε το «ξεκίνησε δοκιμή» και το «πλήρωσε» (webhook),
+// όχι το «άνοιξε το ταμείο». Χωρίς αυτό, όποιος έφυγε στη σελίδα της κάρτας
+// δεν φαίνεται πουθενά. Μετρά μόνο διεύθυνση που δόθηκε: όχι probe, όχι
+// κλειστό, όχι σφάλμα εμπόρου. Φορτίο: πακέτο και κύκλος, κανένα στοιχείο.
+async function measuring() {
+  const r = await ask({ plan: 'owner', cycle: 'annual' });
+  ok('ταμείο: μετρά μία φορά με πακέτο και κύκλο', r.measured.length === 1
+    && r.measured[0].plan === 'owner' && r.measured[0].cycle === 'annual' && Object.keys(r.measured[0]).length === 2);
+  ok('probe: δεν μετρά', (await ask({ probe: true })).measured.length === 0);
+  ok('κλειστό: δεν μετρά', (await ask({}, { env: CLOSED })).measured.length === 0);
+  ok('δοκιμαστής: δεν μετρά', (await ask({}, { profile: { tester_since: '2026-09-01T00:00:00Z' } })).measured.length === 0);
+  ok('σφάλμα εμπόρου: δεν μετρά', (await ask({}, { merchant: fakeMerchant({ url: null, error: 'x' }) })).measured.length === 0);
+}
+
+main().then(measuring).then(() => {
   console.log(fail === 0 ? `✓ checkout (ροή): ${pass} έλεγχοι πέρασαν` : `✗ checkout (ροή): ${fail} απέτυχαν από ${pass + fail}`);
   if (fail > 0) process.exit(1);
 });
