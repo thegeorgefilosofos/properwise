@@ -124,6 +124,40 @@ const DEV = process.env.DEV || 'http://localhost:3100';
   await S.shot('ref');
   await S.close();
 }
+// ── 4. Ο δημόσιος υπολογιστής, χωρίς εγγραφή (v5): ποσό και διάρκεια, μετά το επιτόκιο Α, μετά το Β ──
+{
+  const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, colorScheme: 'light', locale: 'el-GR' });
+  const p = await ctx.newPage();
+  await p.goto(DEV + '/ypologismos-stegastikou-daneiou', { waitUntil: 'networkidle' });
+  await p.waitForTimeout(800);
+  const ok = p.getByRole('button', { name: 'Το κατάλαβα' });
+  if (await ok.count()) await ok.first().click();
+  await p.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; } nextjs-portal { display: none !important; }' });
+  const poso = p.getByLabel('Ποσό δανείου', { exact: true }), eti = p.getByLabel('Διάρκεια', { exact: true });
+  await poso.fill(F.amountField); await eti.fill(String(F.years));
+  const fixed = p.getByRole('radio', { name: 'Σταθερό' });
+  if (await fixed.count()) await fixed.first().click();
+  const rate = p.getByLabel('Σταθερό επιτόκιο', { exact: true });
+  await rate.fill('');
+  // Το κάδρο: το πεδίο του ποσού λίγο κάτω από την κορυφή, ώστε να χωρά και η κάρτα της δόσης.
+  await poso.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 120));
+  await p.evaluate(() => document.activeElement?.blur());
+  await p.waitForTimeout(400);
+  boxes.calcRate = await R(rate);
+  await p.screenshot({ path: join(out, 'calc-0.png') });
+  for (const [nm, v, mon, int] of [['calc-a', F.rateAField, F.monthlyA, F.interestA], ['calc-b', F.rateBField, F.monthlyB, F.interestB]]) {
+    await rate.fill(v); await p.evaluate(() => document.activeElement?.blur()); await p.waitForTimeout(500);
+    await need(p, [mon, int]);
+    await p.screenshot({ path: join(out, nm + '.png') });
+  }
+  boxes.calcMonthly = await cardOf(p.getByText('Μηνιαία δόση', { exact: true }).first());
+  boxes.calcInterest = await RT(p.getByText(F.interestB, { exact: true }).first());
+  boxes.calcInterestLabel = await RT(p.getByText('Σύνολο τόκων', { exact: true }).first());
+  boxes.calcMonthlyVal = await RT(p.getByText(F.monthlyB, { exact: true }).first());
+  boxes.calcText = (await p.evaluate(() => document.body.innerText)).slice(0, 600);
+  await ctx.close();
+}
+
 writeFileSync(join(here, 'work/boxes.json'), JSON.stringify(boxes, null, 1));
 console.log('✓ λήψεις');
 await b.close();

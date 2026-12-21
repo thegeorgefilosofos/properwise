@@ -1,4 +1,4 @@
-/* «Δύο προσφορές», τρίτη γραφή. Συνεχής ματ επιφάνεια με μαλακό φως, φορητός 13″ αποδοσμένος σε τρεις διαστάσεις
+/* «Δύο προσφορές», πέμπτη γραφή. Συνεχής ματ επιφάνεια με μαλακό φως, φορητός 13″ αποδοσμένος σε τρεις διαστάσεις
    (device.mjs) χωρίς σήμα, έγγραφα σε χαρτί. Χρώματα μόνο από tokens (τιμές --mkt-* της βιτρίνας στο φωτεινό, από το κρυφό .pub-root), μαύρο και
    λευκό για γυαλί και φως. Inter. Καμία μετάβαση ή κίνηση CSS: όλα από τη window.render(t). */
 *, *::before, *::after { transition: none !important; animation: none !important; box-sizing: border-box; }
@@ -101,3 +101,29 @@ html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
 .star { color: var(--warning); }
 .star svg, .orn svg { display: block; overflow: visible; }
 .orn.r { color: var(--negative); } .orn.g { color: var(--positive); }
+
+/* Το αγκίστρι: ο αριθμός μεγάλος, στο χρώμα της μάρκας, πριν από κάθε οθόνη. */
+.hook { pointer-events: none; }
+.hooka { font-weight: 680; letter-spacing: -0.025em; line-height: 1.2; text-align: center; text-wrap: balance; color: var(--mkt-text-secondary); }
+.hookn { font-weight: 840; letter-spacing: -0.055em; line-height: 1; text-align: center; white-space: nowrap; color: var(--mkt-accent); transform-origin: 50% 50%; }
+
+/* Το πεδίο του επιτοκίου την ώρα που γράφεται, πάνω από τη λήψη. */
+.rfield { background: white; border-radius: 9px 0 0 9px; }
+.rftext { font-size: 17px; line-height: 22px; color: var(--text-primary); white-space: pre; }
+.rftext.sel { background: color-mix(in srgb, var(--accent) 26%, white); }
+.rfcaret { width: 1.5px; background: var(--text-primary); }
+.rfocus { border-radius: 11px; box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent); }
+
+/* Οι κάρτες της σύγκρισης και του κόστους. */
+.panel { z-index: 12; transform-origin: 50% 50%; background: var(--mkt-bg-surface);
+  box-shadow: inset 0 0 0 1px var(--mkt-border-subtle), 0 3px 8px -2px color-mix(in srgb, var(--mkt-text-primary) 14%, transparent),
+    0 60px 100px -30px color-mix(in srgb, var(--mkt-text-primary) 42%, transparent); }
+.pk { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mkt-text-tertiary); }
+.prow, .pdiff { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6em; }
+.pl { color: var(--mkt-text-secondary); font-weight: 560; white-space: nowrap; }
+.pv { color: var(--mkt-text-primary); font-weight: 720; letter-spacing: -0.02em; white-space: nowrap; }
+.pacc .pl { color: var(--mkt-text-primary); font-weight: 680; }
+.pacc .pv, .pdiff .pv { color: var(--mkt-accent); font-weight: 840; letter-spacing: -0.045em; line-height: 1; }
+.prule { height: 1.5px; background: var(--mkt-border-default); }
+
+.wish { display: flex; align-items: center; white-space: nowrap; font-weight: 640; letter-spacing: -0.01em; color: var(--mkt-text-secondary); }

@@ -1,50 +1,53 @@
-// Ολα τα ορατά κείμενα της ταινίας «Δύο προσφορές». Ποσά από το work/facts.json (facts.ts → mortgagePlan του
-// lib/tools/stegastiko.ts). Η λέξη ανάμεσα σε * τονίζεται. Ο έλεγχος: qa-copy.ts (copyFails).
+// Ολα τα ορατά κείμενα της ταινίας «Δύο προσφορές» (v5). Ποσά από το work/facts.json (facts.ts → mortgagePlan του
+// lib/tools/stegastiko.ts)· η τιμή του πακέτου χωρίς συνδρομή από το freePlanPrice του lib/legal/billingWords.ts.
+// Η λέξη ανάμεσα σε * τονίζεται. Ο έλεγχος: qa-copy.ts (copyFails).
 // Κοινό για τον περιηγητή (window.COPY) και για το Node (module.exports).
 (function (root) {
   const COPY = (f) => ({
+    // Αγκίστρι: ο αριθμός πρώτα, πριν από κάθε οθόνη.
+    hookA: `Δύο προσφορές στεγαστικού με ${f.gap} μονάδες διαφορά.`,
+    hookN: f.interestDiff,
+    hookB: `περισσότεροι τόκοι σε ${f.years} χρόνια.`,
     caps: {
-      c1: 'Δύο προσφορές στεγαστικού. *Σχεδόν* ίδιες;',
-      c2: 'Ψάχνεις τι θα πληρώσεις *στην πράξη*.',
-      c2b: 'Συνδέεσαι με τον λογαριασμό σου *Google*.',
-      c4: `Η δόση διαφέρει μόνο *${f.monthlyDiff}* τον μήνα.`,
-      c5: `Σε ${f.years} χρόνια όμως πληρώνεις *${f.interestDiff}* περισσότερους τόκους.`,
-      c6: 'Δείξ’ το σε έναν φίλο. Κερδίζεις *μία θέση ακινήτου* για έναν μήνα.',
+      c1: `Η τράπεζα σου δείχνει τη δόση. Μόνο *${f.monthlyDiff}* τον μήνα;`,
+      c2: 'Βάζεις το επιτόκιο *κάθε προσφοράς*.',
+      c3: `Σε ${f.years} χρόνια: *${f.interestDiff}* περισσότεροι τόκοι.`,
+      c4: 'Ο υπολογιστής ανοίγει *χωρίς εγγραφή*.',
     },
-    offer: 'Προσφορά',
     offerA: 'Α', offerB: 'Β',
-    offerSub: `${f.amount} · ${f.years} χρόνια`,
+    offer: 'Προσφορά',
     // Τα έγγραφα των προσφορών: ουδέτερη τράπεζα, μόνο οι αριθμοί του facts.json.
     docTitle: 'Προσφορά στεγαστικού δανείου',
     docBank: 'Τράπεζα',
     docDept: 'Στεγαστική πίστη',
     docIntro: 'Σε συνέχεια της αίτησής σου σού στέλνουμε την ενδεικτική προσφορά για τη χρηματοδότηση της κατοικίας.',
-    docRows: [['Ποσό δανείου', f.amount], ['Διάρκεια', `${f.years} έτη`], ['Τύπος επιτοκίου', 'Σταθερό'], ['Δόσεις', 'Μηνιαίες, χρεολυτικές']],
-    docRate: 'Ονομαστικό επιτόκιο',
+    docRows: (rate) => [['Ποσό δανείου', f.amount], ['Διάρκεια', `${f.years} έτη`], ['Σταθερό επιτόκιο', rate], ['Δόσεις', 'Μηνιαίες, χρεολυτικές']],
+    docMonthly: 'Μηνιαία δόση',
     docSign: 'Υπογραφή πελάτη',
     docSignBank: 'Για την τράπεζα',
     docValid: 'Η προσφορά ισχύει για περιορισμένο διάστημα. Για απορίες επικοινώνησε με το κατάστημά σου.',
     docFoot: 'Ενδεικτική προσφορά επίδειξης. Οχι πραγματική τράπεζα.',
     docFine: 'Η παρούσα προσφορά δεν αποτελεί έγκριση δανείου. Οι όροι οριστικοποιούνται με την υπογραφή της σύμβασης και την αξιολόγηση του φακέλου.',
-    tabSearch: 'Νέα καρτέλα',
+    // Ο φυλλομετρητής: η δημόσια σελίδα, ο τίτλος της όπως τον δίνει η ίδια.
     urlSite: 'properwise.gr/ypologismos-stegastikou-daneiou',
-    urlLogin: 'properwise.gr/login',
-    urlApp: 'properwise.gr/dashboard',
     tabSite: 'Υπολογισμός στεγαστικού δανείου',
-    tabLogin: 'Σύνδεση · PROPERWISE',
-    tabApp: 'Δάνειο · PROPERWISE',
-    suggest: 'Αναζήτηση',
+    // Η κάρτα της σύγκρισης.
+    cmpTitle: `Σύνολο τόκων σε ${f.years} χρόνια`,
+    cmpA: `Προσφορά Α · ${f.rateA}`, cmpB: `Προσφορά Β · ${f.rateB}`,
+    cmpValA: f.interestA, cmpValB: f.interestB,
+    cmpDiff: 'Διαφορά', cmpDiffVal: f.interestDiff,
+    // Η κάρτα του κόστους: όνομα και τιμή του πακέτου από τον κώδικα χρέωσης.
+    costTool: 'Υπολογιστής στεγαστικού',
+    costToolLine: 'Χωρίς εγγραφή',
+    costPlanLead: 'Για να κρατάς τις προσφορές σου',
+    costPlan: f.freePlan ? `Πακέτο «${f.freePlan}»` : '',
+    costPrice: f.freePrice ? f.freePrice.price : '',
+    costLine: f.freePrice ? f.freePrice.line : '',
     demoRates: 'Παράδειγμα, όχι τιμές αγοράς',
-    demo: 'Δεδομένα επίδειξης',
-    query: 'σύγκριση στεγαστικών δανείων',
-    // Το αποτέλεσμα της αναζήτησης: ο τίτλος και η περιγραφή της ίδιας της σελίδας (publicMetadata του
-    // /ypologismos-stegastikou-daneiou). Η μηχανή αναζήτησης είναι ουδέτερη, χωρίς σήμα.
-    resUrl: 'properwise.gr › ypologismos-stegastikou-daneiou',
-    resTitle: 'Υπολογισμός στεγαστικού δανείου 2026: δόση και τόκοι · PROPERWISE',
-    resDesc: 'Δες αμέσως τη μηνιαία δόση με σταθερό ή κυμαινόμενο επιτόκιο, τους τόκους ανά έτος και πόσο δάνειο μπορείς να πάρεις με το εισόδημά σου. Χωρίς εγγραφή.',
-    endTitle: 'Καλές Γιορτές.',
-    endSub: 'Ανακάλυψε όλα όσα κάνει το PROPERWISE για το *ακίνητό* σου.',
+    endTitle: 'Μέτρα πριν υπογράψεις.',
+    endSub: 'Υπολογισμός στεγαστικού στο *properwise.gr*',
     cta: 'properwise.gr',
+    endWish: 'Καλές Γιορτές',
   });
   if (typeof module !== 'undefined') module.exports = COPY; else root.COPY = COPY;
 })(this);
