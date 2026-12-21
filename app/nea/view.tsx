@@ -45,8 +45,7 @@ import { T } from '@/components/tokens';
 import BrandMark from '@/components/BrandMark';
 import { siteUrl, SITE, PRODUCT_NAME } from '@/lib/core/site';
 import { fe, fn, grDate } from '@/lib/core/format';
-import { TRIAL_DAYS } from '@/lib/billing/plans';
-import { TRIAL_LINE, TRY_FREE_CTA } from '@/lib/legal/billingWords';
+import { TRY_FREE_CTA } from '@/lib/legal/billingWords';
 import { SPEC as ENFIA_EXAMPLE } from '@/lib/tools/enfiaSpec';
 import { enfiaInputs, enfiaPublicEstimate } from '@/lib/tools/enfiaCarry';
 import { taxLimitAsOf } from '@/lib/facts/taxLimits';
@@ -63,7 +62,7 @@ const ENFIA_PATH = '/ypologismos-enfia';
 const TITLE = `Τι νέο στο ${PRODUCT_NAME}: MCP και σύνδεση με το myDATA`;
 const DESC = `Οι υπολογισμοί για ακίνητα σε Claude και ChatGPT, με ${MCP_TOOLS.length} εργαλεία και πηγή σε κάθε απάντηση. `
   + 'Και απευθείας σύνδεση με το myDATA της ΑΑΔΕ για τα παραστατικά.';
-const H1 = 'Τα ακίνητά σου, μέσα στο ChatGPT και στο Claude.';
+const H1 = 'Τα ακίνητά σου μέσα στο ChatGPT και στο Claude.';
 /** Οι ομάδες κανόνων που απαντά το MCP με πηγή από το μητρώο ισχύος (lib/mcp/tools.ts, `provenance`). */
 export const VERIFIED = (['enfia', 'rent', 'short', 'yield'] as const).every(g => taxLimitAsOf(g).checkedAt !== null);
 /** Η γραμμή των εμπορικών σημάτων (απόφαση ιδιοκτήτη 21/12/2026). */
@@ -220,7 +219,6 @@ function Inbox() {
 }
 
 export default function Page() {
-  const trialLine = TRIAL_LINE.many.replace('{n}', String(TRIAL_DAYS));
   const ex = enfiaExample();
 
   const jsonLd = {
@@ -256,7 +254,6 @@ export default function Page() {
             <p className="nea-sub">{`Ρωτάς και απαντά το ${PRODUCT_NAME} ${sourceWords(VERIFIED)}.`}</p>
             <div className="nea-cta">
               <Link href="/signup?from=nea" className="lp-cta lp-primary nea-btn">{TRY_FREE_CTA}</Link>
-              <span className="nea-trial">{trialLine}</span>
             </div>
 
             {ex && (
@@ -318,7 +315,7 @@ function NeaStyles() {
 .nea-sub{margin:clamp(14px,2vw,20px) auto 0;max-width:22em;font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:var(--text-secondary);text-wrap:balance}
 .nea-cta{display:flex;flex-direction:column;align-items:center;gap:10px;margin:clamp(20px,3vw,28px) 0 0}
 .nea-btn{display:inline-flex;align-items:center;justify-content:center;height:50px;padding:0 30px;border-radius:10px;font-size:16px;font-weight:600;text-decoration:none;white-space:nowrap}
-.nea-trial{font-size:13px;color:var(--text-tertiary)}
+
 .nea-num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .nea-ex{font-size:12px;font-weight:500;color:var(--text-tertiary)}
 .nea-chat{margin:clamp(32px,5vw,64px) auto 0;max-width:680px;padding:clamp(14px,3vw,24px);border:1px solid var(--border-default);border-radius:20px;background:var(--bg-elevated);text-align:left}
