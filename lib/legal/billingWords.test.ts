@@ -368,7 +368,7 @@ ok('χάρτης με ζεύγος που λείπει δεν μετράει',
   ok('πρόσκληση (κάρτα, αγγλικά): τα ίδια όρια', JSON.stringify(nums(INVITE_ACCESS_EN)) === JSON.stringify(card))
   ok('πρόσκληση (άρνηση): λέει τα όρια της βάσης',
     JSON.stringify(nums(INVITE_PLAN_REFUSAL)) === JSON.stringify([INVITE_LIMITS.trialPerDay, INVITE_LIMITS.trialTotal]))
-  ok('πρόσκληση: το γραφείο ανοίγει χωρίς χρέωση', /Χωρίς χρέωση για λογιστικό γραφείο/.test(INVITE_ACCESS) && /χωρίς χρέωση στο λογιστικό γραφείο/.test(INVITE_PLAN_REFUSAL))
+  ok('πρόσκληση: το γραφείο ανοίγει χωρίς χρέωση', /Χωρίς χρέωση για λογιστικό γραφείο/.test(INVITE_ACCESS) && /χωρίς χρέωση στο γραφείο/.test(INVITE_PLAN_REFUSAL))
   for (const [name, line] of [['κάρτα', INVITE_ACCESS], ['άρνηση', INVITE_PLAN_REFUSAL], ['κανόνας ανταμοιβής', FIRM_REWARD_RULE], ['γραφείο', FIRM_FREE_LINE], ...Object.entries(FIRM_REWARD_PROGRESS)] as const) {
     ok(`πρόσκληση (${name}): χωρίς κόμμα πριν από το «και»`, !/,\s*και\s/.test(line))
   }

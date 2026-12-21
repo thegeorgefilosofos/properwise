@@ -396,47 +396,47 @@ const INVITE_TRIAL = `στη δοκιμή έως ${INVITE_LIMITS.trialPerDay} τ
  * πρόσκληση στο λογιστικό γραφείο με αποδεκτούς όρους, επιβεβαιωμένη διεύθυνση
  * και έγκυρο ΑΦΜ (`private.firm_invites_free`, 20261221170000), με όριο ημέρας
  * και, ώσπου να αποδεχτεί ο πρώτος πελάτης, το συνολικό όριο της δοκιμής.
+ *
+ * ΣΥΝΤΟΜΑ, ΓΙΑΤΙ ΤΟ ΑΡΧΕΙΟ ΤΑΞΙΔΕΥΕΙ ΣΕ ΚΑΘΕ ΣΥΝΑΡΤΗΣΗ ΤΟΥ ΔΙΑΚΟΜΙΣΤΗ
+ * (scripts/server-weight.mjs). Οι Όροι προσθέτουν μόνοι τους τα νομικά.
  */
-const INVITE_FIRM = `Χωρίς χρέωση για λογιστικό γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ: έως ${INVITE_LIMITS.freeFirmPerDay} τη μέρα και έως ${INVITE_LIMITS.trialTotal} συνολικά ώσπου να αποδεχτεί ο πρώτος πελάτης`;
-export const INVITE_ACCESS = `${INVITE_FIRM}. Με πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω έως ${INVITE_LIMITS.paidPerDay} τη μέρα· ${INVITE_TRIAL}.`;
+const AGENCY = PLANS[PROFESSIONAL_MIN_PLAN].name;
+const AGENCY_EN = planEn(PROFESSIONAL_MIN_PLAN);
+export const INVITE_ACCESS = `Χωρίς χρέωση για λογιστικό γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ: έως ${INVITE_LIMITS.freeFirmPerDay} τη μέρα και ${INVITE_LIMITS.trialTotal} συνολικά ώσπου να δεχτεί ο πρώτος πελάτης. Με «${AGENCY}» έως ${INVITE_LIMITS.paidPerDay} τη μέρα· ${INVITE_TRIAL}.`;
 /** Η άρνηση της βάσης (`plan_required`), με τα ίδια όρια. */
-export const INVITE_PLAN_REFUSAL = `Η πρόσκληση με email ανοίγει χωρίς χρέωση στο λογιστικό γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ στη σελίδα «Το γραφείο». Ανοίγει επίσης στο πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω· ${INVITE_TRIAL}.`;
+export const INVITE_PLAN_REFUSAL = `Η πρόσκληση με email ανοίγει χωρίς χρέωση στο γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ στη σελίδα «Το γραφείο» ή με «${AGENCY}»· ${INVITE_TRIAL}.`;
 const INVITE_TRIAL_EN = `in the trial up to ${INVITE_LIMITS.trialPerDay} a day and ${INVITE_LIMITS.trialTotal} in total`;
-const INVITE_FIRM_EN = `Without charge for an accounting firm with accepted terms and a valid tax number: up to ${INVITE_LIMITS.freeFirmPerDay} a day and up to ${INVITE_LIMITS.trialTotal} in total until the first client accepts`;
 /** Τα ίδια στα αγγλικά, με τα ίδια όρια. */
-export const INVITE_ACCESS_EN = `${INVITE_FIRM_EN}. On the “${planEn(PROFESSIONAL_MIN_PLAN)}” plan and above up to ${INVITE_LIMITS.paidPerDay} a day; ${INVITE_TRIAL_EN}.`;
-export const INVITE_PLAN_REFUSAL_EN = `Email invitations open without charge for an accounting firm with accepted terms and a valid tax number on the “Firm” page. They also open on the “${planEn(PROFESSIONAL_MIN_PLAN)}” plan and above; ${INVITE_TRIAL_EN}.`;
+export const INVITE_ACCESS_EN = `Without charge for an accounting firm with accepted terms and a valid tax number: up to ${INVITE_LIMITS.freeFirmPerDay} a day and ${INVITE_LIMITS.trialTotal} in total until the first client accepts. On “${AGENCY_EN}” up to ${INVITE_LIMITS.paidPerDay} a day; ${INVITE_TRIAL_EN}.`;
+export const INVITE_PLAN_REFUSAL_EN = `Email invitations open without charge for a firm with accepted terms and a valid tax number on the “Firm” page, or on “${AGENCY_EN}”; ${INVITE_TRIAL_EN}.`;
 
 /**
  * Η ΑΝΤΑΜΟΙΒΗ ΤΟΥ ΓΡΑΦΕΙΟΥ (απόφαση ιδιοκτήτη 21/12/2026). Ο κανόνας από το
  * lib/billing/firmReward.ts και το πακέτο από το `FIRM_REWARD_PLAN`, που η
  * βάση επιβάλλει στη `user_plan_rank` (20261221170000).
  */
-export const FIRM_FREE_LINE =
-  'Ο χώρος του γραφείου και οι προσκλήσεις πελατών με email δεν χρεώνονται στο λογιστικό γραφείο.';
-export const FIRM_FREE_LINE_EN =
-  'The firm workspace and email invitations to clients are not charged to the accounting firm.';
-export const FIRM_REWARD_RULE =
-  `Με ${FIRM_REWARD_CLIENTS} συνδεδεμένους ενεργούς πελάτες τα μέλη του γραφείου έχουν χωρίς χρέωση τις δυνατότητες του «${PLANS[FIRM_REWARD_PLAN].name}» για τον δικό τους λογαριασμό. Ενεργός είναι ο πελάτης με ζωντανή σύνδεση στο γραφείο, τουλάχιστον ένα ακίνητο και είσοδο στην εφαρμογή τις τελευταίες ${FIRM_ACTIVE_CLIENT_DAYS} ημέρες. Η ανταμοιβή ισχύει όσο ισχύει ο στόχος και δεν ανοίγει δεδομένα πελάτη πέρα από όσα επιτρέπει το πακέτο του ίδιου του πελάτη.`;
-export const FIRM_REWARD_RULE_EN =
-  `With ${FIRM_REWARD_CLIENTS} linked active clients, the firm’s members get the “${planEn(FIRM_REWARD_PLAN)}” features for their own account without charge. An active client has a live link to the firm, at least one property and has signed in within the last ${FIRM_ACTIVE_CLIENT_DAYS} days. The reward lasts as long as the target is met and does not open any client data beyond what the client’s own plan allows.`;
-/**
- * Η πρόοδος στην οθόνη του γραφείου. Τα `{n}` (συνδεδεμένοι ενεργοί πελάτες)
- * και `{left}` τα συμπληρώνει η οθόνη με το `fillWords`.
- */
+const REWARD = PLANS[FIRM_REWARD_PLAN].name;
+const REWARD_EN = planEn(FIRM_REWARD_PLAN);
+export const FIRM_FREE_LINE = 'Ο χώρος του γραφείου και οι προσκλήσεις πελατών δεν χρεώνονται στο λογιστικό γραφείο.';
+export const FIRM_FREE_LINE_EN = 'The firm workspace and client invitations are not charged to the accounting firm.';
+const ACTIVE = `Ενεργός πελάτης: ζωντανή σύνδεση, τουλάχιστον ένα ακίνητο και είσοδος τις τελευταίες ${FIRM_ACTIVE_CLIENT_DAYS} ημέρες.`;
+const ACTIVE_EN = `Active client: a live link, at least one property and a sign-in within ${FIRM_ACTIVE_CLIENT_DAYS} days.`;
+export const FIRM_REWARD_RULE = `Με ${FIRM_REWARD_CLIENTS} συνδεδεμένους ενεργούς πελάτες τα μέλη του γραφείου έχουν χωρίς χρέωση τις δυνατότητες του «${REWARD}». ${ACTIVE}`;
+export const FIRM_REWARD_RULE_EN = `With ${FIRM_REWARD_CLIENTS} linked active clients, the firm’s members get the “${REWARD_EN}” features without charge. ${ACTIVE_EN}`;
+/** Η πρόοδος στην οθόνη του γραφείου· τα `{n}` και `{left}` τα συμπληρώνει η οθόνη (`fillWords`). */
 export const FIRM_REWARD_PROGRESS = {
   title: 'Ανταμοιβή γραφείου',
-  count: `{n} από ${FIRM_REWARD_CLIENTS} συνδεδεμένους ενεργούς πελάτες`,
-  toGo: `Με {left} ακόμη τα μέλη του γραφείου έχουν χωρίς χρέωση τις δυνατότητες του «${PLANS[FIRM_REWARD_PLAN].name}».`,
-  earned: `Ο στόχος πιάστηκε: τα μέλη του γραφείου έχουν χωρίς χρέωση τις δυνατότητες του «${PLANS[FIRM_REWARD_PLAN].name}» όσο ισχύει.`,
-  rule: `Ενεργός πελάτης: ζωντανή σύνδεση, τουλάχιστον ένα ακίνητο και είσοδος στην εφαρμογή τις τελευταίες ${FIRM_ACTIVE_CLIENT_DAYS} ημέρες.`,
+  count: `{n} από ${FIRM_REWARD_CLIENTS} ενεργούς πελάτες`,
+  toGo: `Με {left} ακόμη: «${REWARD}» χωρίς χρέωση για τα μέλη.`,
+  earned: `«${REWARD}» χωρίς χρέωση για τα μέλη, όσο ισχύει ο στόχος.`,
+  rule: ACTIVE,
 } as const;
 export const FIRM_REWARD_PROGRESS_EN: { [K in keyof typeof FIRM_REWARD_PROGRESS]: string } = {
   title: 'Firm reward',
-  count: `{n} of ${FIRM_REWARD_CLIENTS} linked active clients`,
-  toGo: `With {left} more, the firm’s members get the “${planEn(FIRM_REWARD_PLAN)}” features without charge.`,
-  earned: `Target met: the firm’s members have the “${planEn(FIRM_REWARD_PLAN)}” features without charge while it lasts.`,
-  rule: `Active client: a live link, at least one property and a sign-in within the last ${FIRM_ACTIVE_CLIENT_DAYS} days.`,
+  count: `{n} of ${FIRM_REWARD_CLIENTS} active clients`,
+  toGo: `{left} more: “${REWARD_EN}” without charge for members.`,
+  earned: `“${REWARD_EN}” without charge for members, while the target holds.`,
+  rule: ACTIVE_EN,
 };
 
 /**
