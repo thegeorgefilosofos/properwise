@@ -106,9 +106,9 @@ function SectionLabel({ children, style }: { children: React.ReactNode; style?: 
 // κύριο χρώμα κειμένου ώστε να περνά άνετα την αντίθεση AA και στα δύο θέματα.
 const PILL: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 12px',
-  borderRadius: T.radius.pill, background: 'var(--accent-dim)', border: '1px solid var(--accent-border)',
+  borderRadius: T.radius.pill, background: 'var(--surface-raised)', border: '1px solid var(--border-default)',
 };
-const PILL_TEXT = 'color-mix(in srgb, var(--accent) 68%, var(--text-primary))';
+const PILL_TEXT = 'var(--text-secondary)';
 
 // Πόσες ημέρες απομένουν ως το τέλος του τρέχοντος μήνα (για επείγουσα ώθηση).
 const daysLeftInMonth = () => {
@@ -247,7 +247,7 @@ function Milestone({ title, icon, count, target, unit, kind, rewardTitle, reward
           <span className={pr.reached ? undefined : 'ref-kpi-hover'} style={{ ...TT.kpi, flexShrink: 0, color: pr.reached ? 'var(--positive)' : undefined }}><Num value={pr.count} /><span style={{ ...TT.caption, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>/{target}{unit ? ` ${unit}` : ''}</span></span>
         </div>
         <div style={{ ...TT.displaySm, marginBottom: 10 }} lang={RF && rewardGreek ? 'el' : undefined}>{rewardTitle}</div>
-        <Bar pct={pr.pct} tone={pr.reached ? 'var(--positive)' : 'var(--accent)'} height={8} track="var(--ring-track)" grow label={RF ? RF.referralProgress : 'Πρόοδος συστάσεων'} />
+        <Bar pct={pr.pct} tone={pr.reached ? 'var(--positive)' : 'var(--text-primary)'} height={8} track="var(--ring-track)" grow label={RF ? RF.referralProgress : 'Πρόοδος συστάσεων'} />
         <p style={{ ...TT.bodySm, marginTop: 12, lineHeight: 1.55 }}>
           {note ?? (pr.reached
             ? (RF ? RF.wellDoneYouMade : 'Μπράβο, το πέτυχες.')
@@ -502,21 +502,43 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
   const twoCols = (
     <style>{`
       .ref-lift { transition: transform .18s ${T.ease.standard}, box-shadow .18s, border-color .18s; }
-      .ref-lift:hover { transform: translateY(-2px); box-shadow: var(--highlight-inset-strong), var(--elev-3); border-color: var(--accent-border); }
+      .ref-lift:hover { transform: translateY(-2px); box-shadow: var(--highlight-inset-strong), var(--elev-3); border-color: var(--border-strong); }
       .ref-kpi-hover { color: var(--text-primary); transition: color .16s ${T.ease.standard}; }
-      .ref-lift:hover .ref-kpi-hover { color: var(--accent); }
       .ref-linkbox { transition: border-color .16s ${T.ease.standard}; }
-      .ref-linkbox:hover { border-color: var(--accent-border); }
+      .ref-linkbox:hover { border-color: var(--border-strong); }
       @keyframes ref-rise { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
       .ref-rise { animation: ref-rise .5s ${T.ease.decel} both; }
-      .ref-share > div > button[aria-haspopup] { width: 100%; height: 100%; justify-content: center; }
+      .ref-linkrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+      .ref-linkrow > :last-child { justify-content: center; }
+      @media (max-width: 560px) { .ref-linkrow { grid-template-columns: minmax(0, 1fr); } .ref-linkrow > :last-child { width: 100%; } }
+      .ref-share > :not(:last-child) { flex: 1 1 0; }
+      .ref-share > :last-child { flex: none; }
+      @media (max-width: 560px) {
+        .ref-share > :last-child { flex: 1 1 calc(50% - 4px); }
+        .ref-share > :last-child:nth-child(odd) { flex-basis: 100%; }
+        /* Το ActionMenu δίνει πλάτος και ακτίνα με εσωτερικό style, που κερδίζει
+           κάθε κλάση. Χωρίς !important ο κύκλος έμενε 44 μέσα σε κελί 320. */
+        .ref-share > div > button[aria-haspopup] { width: 100% !important; height: 100% !important; justify-content: center; border-radius: ${T.radius.btn}px !important; }
+      }
       .ref-card { display: flex; flex-direction: column; }
       .ref-card > .ref-foot { margin-top: auto; padding-top: 14px; }
-      .ref-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-      @media (min-width: 700px) { .ref-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+      /* ΤΕΣΣΕΡΑ ΚΕΛΙΑ ΙΣΟΥ ΒΑΡΟΥΣ, ΟΧΙ ΤΕΣΣΕΡΑ ΚΕΙΜΕΝΑ ΣΤΑ ΑΡΙΣΤΕΡΑ. Στοιχισμένα
+         αριστερά, στα 1.440 κάθε αριθμός κρεμόταν στην αρχή ενός κελιού 260 και
+         το «2» του τελευταίου έμοιαζε να ανήκει στο κενό. Κέντρο και μία λεπτή
+         γραμμή ανάμεσα: διαβάζονται ως μία σειρά μετρήσεων. */
+      .ref-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ref-kpis > div { text-align: center; padding: 6px 8px; }
+      .ref-kpis > div:nth-child(even) { border-left: 1px solid var(--border-subtle); }
+      .ref-kpis > div:nth-child(-n+2) { padding-bottom: 14px; }
+      .ref-kpis > div:nth-child(n+3) { border-top: 1px solid var(--border-subtle); padding-top: 14px; }
+      @media (min-width: 700px) {
+        .ref-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .ref-kpis > div + div { border-left: 1px solid var(--border-subtle); }
+        .ref-kpis > div:nth-child(n) { border-top: 0; padding: 6px 8px; }
+      }
       .ref-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: ${T.sp.xl}px; align-items: start; }
       @media (min-width: 900px) { .ref-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-      @media (max-width: 560px) { .ref-share > * { flex-basis: calc(50% - 4px); } }
+      @media (max-width: 560px) { .ref-share > :not(:last-child) { flex: 1 1 calc(50% - 4px); } }
       @media (prefers-reduced-motion: reduce) { .ref-lift:hover { transform: none; } .ref-rise { animation: none; } }
     `}</style>
   );
@@ -569,14 +591,14 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
           <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
             {standing > 0 && (
               <div className="ref-rise" style={PILL}>
-                <span style={{ color: 'var(--accent)', display: 'inline-flex' }}><Ic d="M23 6l-9.5 9.5-5-5L1 18|M17 6h6v6" s={15} /></span>
-                <span style={{ ...TT.bodySm, color: PILL_TEXT, fontWeight: 600 }}>{RF ? RF.youAreInThe : 'Είσαι μέσα στο '}{fpRate(standing)}{RF ? RF.byInvitationsThisMonth : ' με τις περισσότερες προσκλήσεις αυτόν τον μήνα'}</span>
+                <span style={{ color: 'var(--text-tertiary)', display: 'inline-flex' }}><Ic d="M23 6l-9.5 9.5-5-5L1 18|M17 6h6v6" s={15} /></span>
+                <span style={{ ...TT.bodySm, color: PILL_TEXT, fontWeight: 600, textWrap: 'balance' }}>{RF ? RF.youAreInThe : 'Είσαι μέσα στο '}{fpRate(standing)}{RF ? RF.byInvitationsThisMonth : ' με τις περισσότερες προσκλήσεις αυτόν τον μήνα'}</span>
               </div>
             )}
             {social >= 8 && (
               <div className="ref-rise" style={PILL}>
-                <span style={{ color: 'var(--accent)', display: 'inline-flex' }}><Ic d="M20 21v-2a4 4 0 0 0-3-3.87|M4 21v-2a4 4 0 0 1 3-3.87|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M16 3.13a4 4 0 0 1 0 7.75" s={15} /></span>
-                <span style={{ ...TT.bodySm, color: PILL_TEXT, fontWeight: 600 }}>{fn(social)}{RF ? RF.ownersInvitedAFriend : ' ιδιοκτήτες κάλεσαν φίλο αυτόν τον μήνα'}</span>
+                <span style={{ color: 'var(--text-tertiary)', display: 'inline-flex' }}><Ic d="M20 21v-2a4 4 0 0 0-3-3.87|M4 21v-2a4 4 0 0 1 3-3.87|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M16 3.13a4 4 0 0 1 0 7.75" s={15} /></span>
+                <span style={{ ...TT.bodySm, color: PILL_TEXT, fontWeight: 600, textWrap: 'balance' }}>{fn(social)}{RF ? RF.ownersInvitedAFriend : ' ιδιοκτήτες κάλεσαν φίλο αυτόν τον μήνα'}</span>
               </div>
             )}
           </div>
@@ -591,12 +613,16 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
             που πατιούνται. Το άθροισμα ξεπερνούσε τη γραμμή και έσπαγε το τελευταίο
             κουμπί μόνο του σε δεύτερη σειρά. Ο κωδικός είναι ΤΑΥΤΟΤΗΤΑ, όχι
             ενέργεια: πάει στην επικεφαλίδα, δίπλα στον σύνδεσμο που τον περιέχει. */}
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <SectionLabel>{RF ? RF.yourPersonalLink : 'Ο προσωπικός σύνδεσμος'}</SectionLabel>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12, rowGap: 4, flexWrap: 'wrap', marginBottom: 12 }}>
+          <SectionLabel style={{ margin: 0 }}>{RF ? RF.yourPersonalLink : 'Ο προσωπικός σύνδεσμος'}</SectionLabel>
           <span style={{ ...TT.caption }}>{RF ? RF.code : 'Κωδικός '}<strong style={{ color: 'var(--text-secondary)', fontFamily: T.font.num, letterSpacing: '0.04em' }}>{code}</strong></span>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div className="ref-linkbox" style={{ flex: 1, minWidth: 240, display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface-sunken)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: '0 14px', height: T.h.lg, boxSizing: 'border-box', boxShadow: 'var(--well-inset)' }}>
+        {/* ΤΟ ΚΟΥΜΠΙ ΚΡΕΜΟΤΑΝ ΑΡΙΣΤΕΡΑ, ΜΙΣΟ ΣΕ ΠΛΑΤΟΣ. Με `flex-wrap` στο κινητό
+            έπεφτε κάτω από τον σύνδεσμο με το πλάτος του κειμένου του και άφηνε
+            κενό δεξιά. Τώρα πλέγμα: δίπλα δίπλα στον υπολογιστή, ενώ στο κινητό
+            το κουμπί πιάνει όλο το πλάτος με το περιεχόμενο στο κέντρο. */}
+        <div className="ref-linkrow">
+          <div className="ref-linkbox" style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface-sunken)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: '0 14px', minHeight: T.h.lg, boxSizing: 'border-box', boxShadow: 'var(--well-inset)' }}>
             <Ic d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1|M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" s={15} c="var(--text-tertiary)" />
             {/* Ο ΣΥΝΔΕΣΜΟΣ ΣΠΑΕΙ, ΔΕΝ ΚΟΒΕΤΑΙ. Με την κανονική διεύθυνση του ιστότοπου
                 δεν χωρά σε μία γραμμή τηλεφώνου και τα αποσιωπητικά έκρυβαν
@@ -612,10 +638,9 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
               δάχτυλο, όπου η ίδια μεταβλητή ανεβαίνει μόνη της. Η ακτίνα
               T.radius.inner και T.radius.btn είναι ήδη η ίδια τιμή.
 
-              ΚΑΙ ΤΟ ΥΨΟΣ ΕΙΝΑΙ `height`, ΟΧΙ `minHeight`. Με ελάχιστο ύψος το
-              κάθετο γέμισμα των 11 συν η γραμμή του κειμένου έβγαζαν 44 και το
-              ελάχιστο δεν είχε ποτέ λόγο — μετρήθηκε ξανά 44/40. Το γέμισμα
-              μένει μόνο οριζόντιο· το ύψος το λέει η κλίμακα. */}
+              ΤΟ ΥΨΟΣ ΕΙΝΑΙ ΕΛΑΧΙΣΤΟ ΧΩΡΙΣ ΚΑΘΕΤΟ ΓΕΜΙΣΜΑ. Ετσι μένει ακριβώς `T.h.lg`
+              όσο ο σύνδεσμος χωρά σε μία γραμμή και μεγαλώνει, αντί να ξεχειλίζει,
+              όταν σπάει σε δύο στα 320. */}
           <Btn variant="primary" size="lg" onClick={copy}>
             <Ic d={copied ? 'M20 6 9 17l-5-5' : 'M8 4h10a2 2 0 0 1 2 2v10|M4 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z'} s={15} />
             {copied ? (RF ? RF.copied : 'Αντιγράφηκε') : (RF ? RF.copy : 'Αντιγραφή')}
@@ -694,7 +719,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
           <div lang={RF && !RW ? 'el' : undefined} style={big}>{RW ? fillWords(RW.yearOf, { used: year.used, cap: year.cap }) : `${year.used} από ${year.cap}`}</div>
           <p lang={RF && !RW ? 'el' : undefined} style={line}>{RW ? fillWords(RW.yearLine, { days: REFERRAL_COMP_WINDOW_DAYS }) : `Μήνες δώρου μέσα σε ${REFERRAL_COMP_WINDOW_DAYS} ημέρες. Όσοι περισσεύουν περιμένουν σειρά.`}</p>
           <div className="ref-foot">
-            <Bar pct={(year.used / year.cap) * 100} tone={year.left === 0 ? 'var(--warning)' : 'var(--accent)'} height={6} track="var(--ring-track)" grow label={RF ? RF.giftMonths : 'Μήνες δώρου'} />
+            <Bar pct={(year.used / year.cap) * 100} tone={year.left === 0 ? 'var(--warning)' : 'var(--text-primary)'} height={6} track="var(--ring-track)" grow label={RF ? RF.giftMonths : 'Μήνες δώρου'} />
           </div>
         </div>
       </div>
@@ -726,7 +751,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
                 (RF ? RF.yourOwnLinkPer : 'Ξεχωριστός σύνδεσμος ανά πελάτη, μόνο για ανάγνωση. Χωρίς πελατολόγιο ή στοιχεία τρίτων.'),
               ].map((t, i) => (
                 <li key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                  <span style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 4 }}><Ic d="M20 6 9 17l-5-5" s={14} /></span>{t}
+                  <span style={{ color: 'var(--text-tertiary)', flexShrink: 0, marginTop: 4 }}><Ic d="M20 6 9 17l-5-5" s={14} /></span>{t}
                 </li>
               ))}
             </ul>
@@ -782,7 +807,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
                   (RF ? RF.priorityAccessToNew : 'Προτεραιότητα σε νέες κυκλοφορίες και αναβαθμίσεις'),
                 ].map((t, i) => (
                   <li key={i} lang={RF && !RW && i < 2 ? 'el' : undefined} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                    <span style={{ color: partner ? 'var(--accent)' : 'var(--text-tertiary)', flexShrink: 0, marginTop: 4 }}><Ic d="M20 6 9 17l-5-5" s={14} /></span>{t}
+                    <span style={{ color: partner ? 'var(--positive)' : 'var(--text-tertiary)', flexShrink: 0, marginTop: 4 }}><Ic d="M20 6 9 17l-5-5" s={14} /></span>{t}
                   </li>
                 ))}
               </ul>
@@ -824,7 +849,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
                 const when = new Date(rf.created_at).toLocaleDateString('el-GR', { day: 'numeric', month: 'short' });
                 return (
                   <div key={i} style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px' }}>
-                    <div style={{ width: 38, height: 38, borderRadius: T.radius.inner, background: pending ? 'var(--surface-sunken)' : 'var(--accent-dim)', color: pending ? 'var(--text-tertiary)' : 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: pending ? 'var(--well-inset)' : undefined }}>
+                    <div style={{ width: 38, height: 38, borderRadius: T.radius.inner, background: pending ? 'var(--surface-sunken)' : 'color-mix(in srgb, var(--positive) 10%, transparent)', color: pending ? 'var(--text-tertiary)' : 'var(--positive)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: pending ? 'var(--well-inset)' : undefined }}>
                       <Ic d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" s={18} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -853,7 +878,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
                 const reasonLabel = RF ? RF.reasons[r.reason] ?? RF.reasons.other : rewardReason(r.reason);
                 return (
                   <div key={i} style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px' }}>
-                    <div style={{ width: 38, height: 38, borderRadius: T.radius.inner, background: 'var(--accent-dim)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <div style={{ width: 38, height: 38, borderRadius: T.radius.inner, background: 'var(--surface-sunken)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: 'var(--well-inset)' }}>
                       <Ic d="M20 12v9H4v-9|M2 7h20v5H2z|M12 22V7|M12 7S9 2 6.5 4.5 12 7 12 7z|M12 7s3-5 5.5-2.5S12 7 12 7z" s={19} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
