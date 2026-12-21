@@ -57,6 +57,20 @@ const APP_SOURCE: Record<string, SignupSource> = {
   LinkedIn: 'linkedin', TikTok: 'tiktok', X: 'x',
 };
 
+// ── ΟΙ ΒΟΗΘΟΙ AI ΩΣ ΠΗΓΗ (21/12/2026) ──────────────────────────────────────
+// Ο διακομιστής MCP (app/api/mcp/route.ts) και οι αναφορές του ChatGPT, του
+// Claude, του Perplexity, του Gemini και του Copilot φέρνουν επισκέπτες με
+// referrer ή `utm_source` από αυτούς. Αναγνωρίζονται ΡΗΤΑ ως κατηγορία «ai» και
+// ΠΡΙΝ από τη Google, γιατί το gemini.google.com θα μετρούσε «google».
+//
+// Η ΒΑΣΗ ΔΕΝ ΕΧΕΙ ΑΚΟΜΗ ΤΗ ΛΕΞΗ. Η `count_signup_step` απορρίπτει σιωπηλά ό,τι
+// δεν είναι στον κατάλογό της και η αλλαγή της θέλει μετανάστευση. Ως τότε η
+// κατηγορία «ai» γράφεται ως «search»: οι μηχανές απαντήσεων είναι αναζήτηση
+// και έτσι ο επισκέπτης μετριέται αντί να χαθεί. ΕΚΚΡΕΜΕΙ: μετανάστευση που
+// προσθέτει «ai» στο `source`, και μετά το `AI_STORED_AS` γίνεται «ai».
+const AI_SOURCE = /(^|\.)(chatgpt\.com|openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com)$|^(chatgpt|openai|claude|perplexity|gemini|copilot)$/;
+const AI_STORED_AS: SignupSource = 'search';
+
 /**
  * Η κατηγορία της πηγής. Κρατά ΜΟΝΟ τη λέξη του καταλόγου, ποτέ τη διεύθυνση
  * από την οποία ήρθε ο επισκέπτης. Σειρά: η εφαρμογή (το πιο αξιόπιστο), το
@@ -69,7 +83,8 @@ export function signupSource(ua: string, search: string, referrer: string, host:
   const utm = (new URLSearchParams(search).get('utm_source')
     || new URLSearchParams(landingSearch).get('utm_source') || '').toLowerCase();
   const byName = (s: string): SignupSource | null =>
-    /instagram|^ig$/.test(s) ? 'instagram'
+    AI_SOURCE.test(s) ? AI_STORED_AS
+    : /instagram|^ig$/.test(s) ? 'instagram'
     : /facebook|^fb$|messenger/.test(s) ? 'facebook'
     : /linkedin|lnkd/.test(s) ? 'linkedin'
     : /tiktok/.test(s) ? 'tiktok'

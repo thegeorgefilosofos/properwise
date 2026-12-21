@@ -39,10 +39,11 @@ import { hy } from '@/components/Hyphen';
 import type { MenuGroup } from './PublicMenu';
 import { ToolCtaLink } from './ToolCtaLink';
 import { asOfDate } from '@/lib/facts/prices';
-import { FIRST_YEAR_NEW_BRACKETS, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '@/lib/billing/greekTax';
+import { FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { ELECTRICITY_VAT_PCT } from '@/lib/energy/tariff';
-import { fpRate, grDate, grDateOf, fmtFor } from '@/lib/core/format';
+import { fpRate, grDate, fmtFor } from '@/lib/core/format';
+import { ENFIA_LEGAL_BASIS, RENT_LEGAL_BASIS } from '@/lib/tools/legalBasis';
 import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
 import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
 import { TRANSFER_TAX_MAIN_RATE, MUNICIPAL_SURCHARGE_RATE, NEW_BUILD_VAT_RATE, NEW_BUILD_VAT_SUSPENDED_UNTIL } from '@/lib/accounting/transfer';
@@ -557,12 +558,12 @@ const TOOL_SOURCES = {
   reno: `${RENO_39B_LAW} · ${RENO_39B_KYA}`,
   // Ο οδηγός του Ε2: το έντυπο και ο πίνακας κωδικών, από το lib/accounting/e1Codes.ts.
   e2: `Ε2 και ${E1_4D2_SOURCE}, όπως τα εφαρμόζει η μηχανή του Ε2 της εφαρμογής`,
-  enfia: 'ΕΝΦΙΑ: άρθρο 4 ν. 4223/2013, όπως τροποποιήθηκε με τον ν. 4916/2022 και κωδικοποιήθηκε στον ν. 5219/2025 · αντικειμενικές αξίες ΑΑΔΕ',
+  // ΕΝΦΙΑ και ενοίκια: από το lib/tools/legalBasis.ts, κοινά με τον διακομιστή MCP.
+  enfia: ENFIA_LEGAL_BASIS,
   // Κάθε κανόνας που εφαρμόζει η σελίδα για τις δύο χρονιές του επιλογέα:
   // η κλίμακα (άρθρο 40, με τα νέα κλιμάκια από 2026), το 5% και η τράπεζα.
   // Έτη, ποσοστό και ημερομηνία από τις σταθερές του υπολογισμού (20.10.2026).
-  rent: `Κλίμακα ενοικίων: άρθρο 40 ΚΦΕ (ν. 4172/2013), νέα κλιμάκια από ${grDateOf(FIRST_YEAR_NEW_BRACKETS, 1)} με τον ν. 5246/2025 · `
-    + `τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: άρθρο 39 §3 ΚΦΕ · είσπραξη μέσω τράπεζας: ν. 5222/2025 άρθρο 210 (κύρωση από ${grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)})`,
+  rent: RENT_LEGAL_BASIS,
   short: 'Τέλος ανθεκτικότητας στην κλιματική κρίση: ν. 5162/2024 · φορολογία ενοικίων: άρθρα 39-40 ΚΦΕ, '
     + 'κλίμακα ν. 5246/2025 · μητρώο βραχυχρόνιας διαμονής (ΑΜΑ): ΑΑΔΕ',
   yield: `Κλίμακα ενοικίων ${FIRST_YEAR_NEW_BRACKETS}: ν. 5246/2025 · τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: άρθρο 39 §3 ΚΦΕ · ΕΝΦΙΑ: ν. 4223/2013, όπως ισχύει και κωδικοποιήθηκε στον ν. 5219/2025`,
