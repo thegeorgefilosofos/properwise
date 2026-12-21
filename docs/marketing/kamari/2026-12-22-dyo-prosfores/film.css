@@ -1,0 +1,75 @@
+/* «Δύο προσφορές». Το φωτεινό θέμα της βιτρίνας (τιμές --mkt-* που ενεργοποιεί το κρυφό .pub-root του film.html).
+   Ο φορητός σε ασημί από τα γκρι των tokens, χωρίς σήμα. Χρώματα μόνο από tokens, Inter. Καμία μετάβαση ή κίνηση
+   CSS: όλα από τη window.render(t). */
+*, *::before, *::after { transition: none !important; animation: none !important; box-sizing: border-box; }
+html, body { margin: 0; overflow: hidden; background: var(--mkt-bg-base); }
+#stage { position: absolute; left: 0; top: 0; overflow: hidden; font-family: 'Inter', sans-serif; color: var(--mkt-text-primary);
+  -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, var(--mkt-space-top) 0%, var(--mkt-space-mid) 55%, var(--mkt-space-bottom) 100%); }
+.abs { position: absolute; display: block; }
+.nw { white-space: nowrap; }
+.paper { pointer-events: none;
+  background-image: linear-gradient(color-mix(in srgb, var(--mkt-text-primary) 5%, transparent) 2px, transparent 2px),
+    linear-gradient(90deg, color-mix(in srgb, var(--mkt-text-primary) 5%, transparent) 2px, transparent 2px);
+  background-size: 54px 54px; background-position: -1px -1px; }
+.glow { pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--mkt-accent) 10%, transparent), transparent); }
+
+.cap { font-weight: 760; letter-spacing: -0.03em; line-height: 1.16; text-wrap: balance; text-align: center; color: var(--mkt-text-primary); }
+.cap .w { display: inline-block; white-space: pre; }
+.cap .hl { color: var(--mkt-accent); }
+
+/* Οι δύο προσφορές του αγκιστριού: φύλλα χαρτιού. */
+.offer { background: var(--mkt-bg-surface); overflow: hidden;
+  box-shadow: inset 0 0 0 1.5px var(--mkt-border-subtle), 0 2px 6px -2px color-mix(in srgb, var(--mkt-text-primary) 10%, transparent),
+    0 40px 80px -36px color-mix(in srgb, var(--mkt-text-primary) 30%, transparent); }
+.offer .k { font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mkt-text-tertiary); }
+.offer .r { font-weight: 800; letter-spacing: -0.045em; line-height: 1; color: var(--mkt-text-primary); }
+.offer .s { font-weight: 550; color: var(--mkt-text-secondary); white-space: nowrap; }
+.offer .bar { border-radius: 99px; background: var(--mkt-border-subtle); }
+
+/* Ο φορητός: καπάκι σε σκούρο ναυτικό με φως στις άκρες, βάση σε ασημί, καμία επιγραφή. */
+.lid { background: linear-gradient(180deg, color-mix(in srgb, var(--mkt-text-primary) 78%, var(--mkt-border-strong)),
+  color-mix(in srgb, var(--mkt-text-primary) 92%, var(--mkt-border-strong))); }
+.base { background: linear-gradient(180deg, color-mix(in srgb, var(--mkt-border-strong) 55%, var(--mkt-bg-surface)) 0%,
+  color-mix(in srgb, var(--mkt-border-strong) 85%, var(--mkt-text-tertiary)) 100%);
+  box-shadow: 0 30px 60px -24px color-mix(in srgb, var(--mkt-text-primary) 40%, transparent); }
+.notch { background: color-mix(in srgb, var(--mkt-border-strong) 70%, var(--mkt-text-tertiary)); }
+.screen { overflow: hidden; background: var(--mkt-bg-surface); }
+.inner { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: 0 0; overflow: hidden; background: var(--bg-surface, white); }
+.glass { pointer-events: none; background: linear-gradient(125deg, color-mix(in srgb, var(--mkt-bg-surface) 12%, transparent) 0%, transparent 30%); mix-blend-mode: screen; }
+.shot { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; }
+
+/* Η ουδέτερη μηχανή αναζήτησης: λευκή σελίδα, ένα πεδίο, καμία μάρκα. */
+.srch { position: absolute; inset: 0; background: var(--mkt-bg-surface); }
+.field { position: absolute; border-radius: 999px; background: var(--mkt-bg-surface);
+  box-shadow: inset 0 0 0 1.5px var(--mkt-border-default), 0 4px 14px -6px color-mix(in srgb, var(--mkt-text-primary) 18%, transparent);
+  display: flex; align-items: center; color: var(--mkt-text-primary); font-weight: 450; white-space: nowrap; }
+.field svg { flex: none; color: var(--mkt-text-tertiary); }
+.caret { display: inline-block; width: 2px; background: var(--mkt-text-primary); }
+.res { position: absolute; }
+.res .u { font-size: 14px; color: var(--mkt-text-secondary); display: flex; align-items: center; gap: 10px; }
+.res .u img { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--mkt-border-subtle); }
+.res .t { font-size: 22px; font-weight: 500; color: var(--accent); margin-top: 6px; letter-spacing: -0.01em; }
+.res .d { font-size: 15px; line-height: 1.5; color: var(--mkt-text-secondary); margin-top: 4px; }
+.sk { position: absolute; border-radius: 6px; background: var(--mkt-border-subtle); }
+.hair { position: absolute; height: 1px; background: var(--mkt-border-subtle); }
+
+.cursor { left: 0; top: 0; transform-origin: 0 0; filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--mkt-text-primary) 35%, transparent)); }
+.ripple { left: 0; top: 0; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+.ring { left: 0; top: 0; border: 3px solid var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent); }
+.demo { white-space: nowrap; border-radius: 999px; background: var(--mkt-bg-surface); box-shadow: inset 0 0 0 1.5px var(--mkt-border-default);
+  color: var(--mkt-text-secondary); font-weight: 600; letter-spacing: 0.01em; line-height: 1; }
+
+.endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.02; text-align: center; color: var(--mkt-text-primary); white-space: nowrap; }
+.ends { text-wrap: balance; font-weight: 650; letter-spacing: -0.02em; line-height: 1.26; text-align: center; color: var(--mkt-text-secondary); }
+.ends .w { display: inline-block; white-space: pre; }
+.ends .hl { color: var(--mkt-accent); }
+.cta { white-space: nowrap; border-radius: 999px; background: var(--mkt-cta); color: var(--mkt-cta-text); font-weight: 720; letter-spacing: -0.02em; line-height: 1; }
+.star { color: var(--warning); }
+.star svg, .orn svg { display: block; overflow: visible; }
+.orn.r { color: var(--negative); } .orn.g { color: var(--positive); }
+/* Η μεγεθυμένη κάρτα μπροστά από τον φορητό. */
+.callout { overflow: hidden; background: var(--mkt-bg-surface); transform-origin: 50% 50%;
+  box-shadow: inset 0 0 0 1.5px var(--mkt-border-subtle), 0 3px 8px -2px color-mix(in srgb, var(--mkt-text-primary) 14%, transparent),
+    0 50px 90px -30px color-mix(in srgb, var(--mkt-text-primary) 38%, transparent); }
