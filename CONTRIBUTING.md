@@ -299,4 +299,7 @@ measurement described in the PR.
 - Commit subject and PR title in English, imperative mood.
 - Keep a PR to one concern. Describe what changed and why, and cite sources
   for protected paths.
+- Tests first: a bug fix or new logic in `lib/`, `app/` or
+  `supabase/functions/` starts from a test that is red on the old code
+  (`.claude/skills/kokkini-dokimi/SKILL.md`).
 - Do not merge your own PR.

@@ -7,6 +7,9 @@
 // carries its own light canvas with rounded corners, so it reads the same on
 // GitHub's light and dark themes.
 //
+// The hero and the tax panel also come in the app's dark theme
+// (`*-dark.png`); the README picks one with prefers-color-scheme.
+//
 // GitHub shows README images at about 880 px. Panels are laid out at 880 and
 // rendered at 2x; every screen is captured at the exact pixel size it lands
 // on, so nothing is resampled. Output goes through sharp as a palette PNG.
@@ -15,14 +18,21 @@
 // (invented too), tax numbers and test addresses are removed, focus rings are
 // cleared. If a bench placeholder survives, the script stops.
 //
+// One more panel, `calculator.png`, is the public ΕΝΦΙΑ calculator from a
+// production server, with the defaults the page itself fills in. It is drawn
+// only when README_SITE points at that server; otherwise it is left as is.
+//
 // Run:  node scripts/perf-bench/build-mobile.mjs
 //       node scripts/readme/screens.mjs [out]
+//       npm run build && npx next start -p 3111 &
+//       README_SITE=http://localhost:3111 node scripts/readme/screens.mjs [out]
 // ═══════════════════════════════════════════════════════════════════════════
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
 import { chromePath } from '../lib/chrome.mjs';
+import { SEED_CONSENT } from '../lib/consent.mjs';
 
 const ROOT = process.cwd();
 const BENCH = join(ROOT, '.perf-bench/mobile.html');
@@ -193,12 +203,12 @@ const PHONE_VH = Math.round(PHONE_VW * 852 / 393) - PHONE_SB;
 const LAPTOP_VW = 1040;
 
 /** One bench screen, captured at its final width (CSS px of the panel) at 2x. */
-async function screen(scene, { device, width, prep, vw = LAPTOP_VW }) {
+async function screen(scene, { device, width, prep, vw = LAPTOP_VW, mode = 'light' }) {
   const vp = device === 'phone' ? { width: PHONE_VW, height: PHONE_VH } : { width: vw, height: Math.round(vw * 10 / 16) };
-  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 * width / vp.width, locale: 'el-GR', colorScheme: 'light' });
+  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 * width / vp.width, locale: 'el-GR', colorScheme: mode });
   const p = await ctx.newPage();
   await p.goto(`file://${BENCH}?c=${scene}&n=${N_PROPS}`, { waitUntil: 'networkidle' });
-  await p.evaluate(() => document.documentElement.setAttribute('data-mode', 'light'));
+  await p.evaluate(m => document.documentElement.setAttribute('data-mode', m), mode);
   await p.waitForTimeout(1200);
   if (prep) await prep(p);
   const res = await p.evaluate(clean, [NAMES, INITIALS, AREAS]);
@@ -211,6 +221,29 @@ async function screen(scene, { device, width, prep, vw = LAPTOP_VW }) {
   await ctx.close();
   const { w, h } = pngSize(buf);
   return { src: `data:image/png;base64,${buf.toString('base64')}`, w: w / 2, h: h / 2, top: res.top };
+}
+
+/** A public page from a running production server, cookie notice already seen. */
+const SITE = process.env.README_SITE?.replace(/\/$/, '');
+async function sitePage(path, { device, width, vw = LAPTOP_VW, mode = 'light' }) {
+  const vp = device === 'phone' ? { width: PHONE_VW, height: PHONE_VH } : { width: vw, height: Math.round(vw * 10 / 16) };
+  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 * width / vp.width, locale: 'el-GR', colorScheme: mode });
+  await ctx.addInitScript(SEED_CONSENT);
+  const p = await ctx.newPage();
+  await p.goto(`${SITE}${path}`, { waitUntil: 'networkidle' });
+  await p.waitForTimeout(800);
+  const top = await p.evaluate(() => {
+    for (const el of document.elementsFromPoint(innerWidth / 2, 2)) {
+      const c = getComputedStyle(el).backgroundColor;
+      if (!/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c;
+    }
+    return '#fff';
+  });
+  const cut = device === 'laptop' ? await p.evaluate(sectionEnd) : vp.height;
+  const buf = await p.screenshot({ clip: { x: 0, y: 0, width: vp.width, height: cut } });
+  await ctx.close();
+  const { w, h } = pngSize(buf);
+  return { src: `data:image/png;base64,${buf.toString('base64')}`, w: w / 2, h: h / 2, top };
 }
 
 // ── Devices ──────────────────────────────────────────────────────────────
@@ -284,19 +317,25 @@ const macbook = (shot, { x, y }) => {
 };
 
 // ── The panel ────────────────────────────────────────────────────────────
-// The app's light tokens (app/globals.css): canvas --bg-base, ink --text-primary.
-const C = { canvas: '#eef1f5', ink: '#0f1b2e' };
+// The app's tokens (app/globals.css): canvas near --bg-base, ink --text-primary.
+// The dark canvas sits a step above the app's dark --bg-base, so the device
+// frames still read against it on GitHub's dark page.
+const THEMES = {
+  light: { canvas: '#eef1f5', ink: '#0f1b2e', shade: '15,27,46', inkRgb: '15,27,46', scr: '#fff' },
+  dark: { canvas: '#151d2a', ink: '#e4eaf2', shade: '0,0,0', inkRgb: '228,234,242', scr: '#0b111a' },
+};
+let C = THEMES.light;
 const PW = 880;
-const css = `
+const css = () => `
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{background:transparent}
 .panel{position:relative;width:${PW}px;overflow:hidden;border-radius:20px;background:${C.canvas}}
-.floor{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(15,27,46,.20),rgba(15,27,46,.07) 55%,rgba(15,27,46,0))}
+.floor{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(${C.shade},.20),rgba(${C.shade},.07) 55%,rgba(${C.shade},0))}
 .phone{position:absolute;padding:3px;background:linear-gradient(145deg,#4a4d54,#1d1e22 22%,#0d0e10 60%,#2c2e33);
- box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 2px 4px rgba(15,27,46,.10),0 14px 28px -6px rgba(15,27,46,.20),0 30px 48px -18px rgba(15,27,46,.28)}
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 2px 4px rgba(${C.shade},.10),0 14px 28px -6px rgba(${C.shade},.20),0 30px 48px -18px rgba(${C.shade},.28)}
 .phone .btn{position:absolute;width:3px;border-radius:2px;background:linear-gradient(90deg,#1d1e22,#4a4d54)}
 .phone .bez{background:#000;height:100%}
-.phone .scr{position:relative;overflow:hidden;height:100%;background:#fff}
+.phone .scr{position:relative;overflow:hidden;height:100%;background:${C.scr}}
 .phone img,.mac img{display:block}
 .phone .island{position:absolute;left:50%;border-radius:99px;background:#000;z-index:3}
 .sb{display:flex;align-items:center;justify-content:space-between;font-family:-apple-system,'Inter',sans-serif;font-weight:600;letter-spacing:-.01em;color:${C.ink}}
@@ -305,17 +344,17 @@ html,body{background:transparent}
 .sig{display:flex!important;align-items:flex-end}.sig b{display:block;background:${C.ink}}
 .wifi{overflow:hidden}.wifi b{position:absolute;border-radius:50%;border-style:solid;border-color:${C.ink} transparent transparent transparent}
 .wifi b:last-child{border-color:${C.ink};background:${C.ink}}
-.bat{box-shadow:inset 0 0 0 1px rgba(15,27,46,.45)}.bat b{display:block;width:80%;height:100%;background:${C.ink}}.bat s{position:absolute;top:50%;transform:translateY(-50%);border-radius:0 2px 2px 0;background:rgba(15,27,46,.45)}
+.bat{box-shadow:inset 0 0 0 1px rgba(${C.inkRgb},.45)}.bat b{display:block;width:80%;height:100%;background:${C.ink}}.bat s{position:absolute;top:50%;transform:translateY(-50%);border-radius:0 2px 2px 0;background:rgba(${C.inkRgb},.45)}
 .mac{position:absolute;z-index:1}
-.lid{padding:2px;background:linear-gradient(180deg,#d4d7dc,#a9adb4 40%,#8f939a);box-shadow:0 2px 4px rgba(15,27,46,.08),0 22px 44px -16px rgba(15,27,46,.24)}
+.lid{padding:2px;background:linear-gradient(180deg,#d4d7dc,#a9adb4 40%,#8f939a);box-shadow:0 2px 4px rgba(${C.shade},.08),0 22px 44px -16px rgba(${C.shade},.24)}
 .lbez{background:#0a0a0b;height:100%}
-.lscr{position:relative;overflow:hidden;background:#fff}
+.lscr{position:relative;overflow:hidden;background:${C.scr}}
 .notch{position:absolute;left:50%;top:0;background:#0a0a0b;z-index:3}
 .hinge{margin:0 auto;background:linear-gradient(180deg,#5d6168,#9a9ea5 70%,#c4c7cc);border-radius:0 0 3px 3px}
-.base{position:relative;background:linear-gradient(180deg,#f3f4f6 0%,#dcdfe3 22%,#c3c7cd 62%,#9599a1 100%);box-shadow:0 22px 36px -12px rgba(15,27,46,.32)}
+.base{position:relative;background:linear-gradient(180deg,#f3f4f6 0%,#dcdfe3 22%,#c3c7cd 62%,#9599a1 100%);box-shadow:0 22px 36px -12px rgba(${C.shade},.32)}
 .base .lip{position:absolute;left:50%;top:0;border-radius:0 0 10px 10px;background:linear-gradient(180deg,#a6aab1,#d2d5da)}
 `;
-const panel = (h, inner) => `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head>
+const panel = (h, inner) => `<!doctype html><html><head><meta charset="utf-8"><style>${css()}</style></head>
 <body><div class="panel" style="height:${h}px">${inner}</div></body></html>`;
 
 // Layouts: everything centred in the panel with even margins.
@@ -380,7 +419,15 @@ const shots = {
   aade: await screen('myaadeReview', { device: 'laptop', width: MAC_W, prep: sheet }),
   firmLap: await screen('firmWorkspace', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW, prep: noExportCard }),
   firmPh: await screen('firmOwner', { device: 'phone', width: 210 }),
+  heroLapDark: await screen('overview', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW, mode: 'dark' }),
+  heroPhDark: await screen('scanReview', { device: 'phone', width: 210, prep: sheet, mode: 'dark' }),
+  todayDark: await screen('overview', { device: 'phone', width: PHONE_W, mode: 'dark' }),
+  booksDark: await screen('accounting', { device: 'phone', width: PHONE_W, mode: 'dark' }),
 };
+if (SITE) {
+  shots.calcLap = await sitePage('/ypologismos-enfia', { device: 'laptop', width: MAC_W_PAIR, vw: 1180 });
+  shots.calcPh = await sitePage('/ypologismos-enfia', { device: 'phone', width: 210 });
+}
 
 const panels = {
   hero: macAndPhone(shots.heroLap, shots.heroPh),
@@ -389,13 +436,17 @@ const panels = {
   rent: twoPhones(shots.tenant, shots.rent),
   myaade: macOnly(shots.aade),
   accountants: macAndPhone(shots.firmLap, shots.firmPh),
+  'hero-dark': { ...macAndPhone(shots.heroLapDark, shots.heroPhDark), theme: 'dark' },
+  'tax-dark': { ...twoPhones(shots.todayDark, shots.booksDark), theme: 'dark' },
+  ...(SITE ? { calculator: macAndPhone(shots.calcLap, shots.calcPh) } : {}),
 };
 
 // ── Render ───────────────────────────────────────────────────────────────
 const tmp = join(OUT, '.tmp.html');
 const page = await browser.newPage({ viewport: { width: PW, height: 600 }, deviceScaleFactor: 2 });
 const problems = [];
-for (const [name, { h, html }] of Object.entries(panels)) {
+for (const [name, { h, html, theme = 'light' }] of Object.entries(panels)) {
+  C = THEMES[theme];
   fs.writeFileSync(tmp, panel(h, html));
   await page.setViewportSize({ width: PW, height: h });
   await page.goto(`file://${tmp}`, { waitUntil: 'load' });
