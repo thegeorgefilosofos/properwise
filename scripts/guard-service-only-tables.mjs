@@ -56,6 +56,9 @@ const SERVICE_ONLY = [
   // Μέτρηση προϊόντος. Γράφεται ΜΟΝΟ μέσω της RPC log_event, που ορίζει τον
   // χρήστη από το auth.uid(). Ο περιηγητής δεν το αγγίζει ποτέ απευθείας.
   'product_events',
+  // Ο εφάπαξ κωδικός έκπτωσης του φίλου (20261217120000): μόνο οι
+  // my_friend_discount_code και keep_friend_discount_code.
+  'referral_friend_codes',
   'referrals',
   // Μετρητής σαρώσεων ανά μήνα. Γράφεται ΜΟΝΟ μέσω των RPC bump_scan_usage
   // και refund_scan_usage, από τη διαδρομή /api/anthropic.

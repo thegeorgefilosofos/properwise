@@ -15,6 +15,7 @@
 // δίνει η επίσημη προδιαγραφή του: φάκελος «eventType» και «object», προϊόν
 // και πελάτης ως αντικείμενα με «id», ημερομηνία «current_period_end_date».
 import { createHmac } from 'node:crypto';
+import { createFriendDiscount, probeFriendDiscounts } from './creemDiscount';
 import { creemPort, CREEM_KEY_ENV, CREEM_PRODUCTS_ENV, CREEM_SECRET_ENV, SIGNATURE_HEADER } from './creem';
 
 let pass = 0, fail = 0;
@@ -217,6 +218,35 @@ async function main() {
     ok('πακέτο εκτός χάρτη δεν ανοίγει ταμείο', missing.url === null && missing.error.includes('agency'));
   }
 
+  // ── Η έκπτωση του φίλου: κωδικός μίας χρήσης, μόνο στην πρώτη πληρωμή ───
+  // docs.creem.io/features/discounts: POST /v1/discounts με type percentage,
+  // duration once («Applies only to the first payment»), max_redemptions και
+  // applies_to_products· ο κωδικός μπαίνει στο ταμείο ως `discount_code`.
+  {
+    let sent: { url: string; init: RequestInit } | null = null;
+    const fake: typeof fetch = async (url, init) => {
+      sent = { url: String(url), init: init || {} };
+      const b = JSON.parse(String(init?.body || '{}'));
+      return new Response(JSON.stringify({ id: 'disc_1', code: b.code, status: 'active' }), { status: 200 });
+    };
+    const expiresAt = '2026-12-18T10:00:00.000Z';
+    const r = await createFriendDiscount({ plan: 'owner', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, fake);
+    const s = sent as unknown as { url: string; init: RequestInit } | null;
+    const body = JSON.parse(String(s?.init.body || '{}'));
+    ok('έκπτωση: χτυπά το /v1/discounts', !!s && s.url === 'https://api.creem.io/v1/discounts' && s.init.method === 'POST');
+    ok('έκπτωση: ποσοστό, μόνο στην πρώτη πληρωμή', body.type === 'percentage' && body.percentage === 20 && body.duration === 'once');
+    ok('έκπτωση: μία χρήση, μόνο στο προϊόν της αγοράς', body.max_redemptions === 1 && JSON.stringify(body.applies_to_products) === '["prod_c"]');
+    ok('έκπτωση: λήγει όταν λέει η εφαρμογή', body.expiry_date === expiresAt);
+    ok('έκπτωση: κωδικός που δεν μαντεύεται', /^PWF-[0-9A-F]{16}$/.test(body.code) && r.code === body.code && r.error === '');
+    const r2 = await createFriendDiscount({ plan: 'owner', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, fake);
+    ok('έκπτωση: νέος κωδικός κάθε φορά', r2.code !== r.code);
+    const missing = await createFriendDiscount({ plan: 'agency', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, fake);
+    ok('έκπτωση: πακέτο εκτός χάρτη δεν φτιάχνει κωδικό', missing.code === null && missing.error.includes('agency'));
+    const refused: typeof fetch = async () => new Response(JSON.stringify({ message: 'forbidden' }), { status: 403 });
+    const bad = await createFriendDiscount({ plan: 'owner', cycle: 'monthly', percent: 20, buyerId: 'u1', expiresAt }, env, refused);
+    ok('έκπτωση: η άρνηση του εμπόρου γυρίζει ως σφάλμα', bad.code === null && bad.error === 'forbidden');
+  }
+
   // ── Οταν ο έμπορος απαντά άσχημα ─────────────────────────────────────────
   {
     // ΑΠΑΝΤΗΣΗ ΠΥΛΗΣ ΜΕ HTML. Ενα σκέτο `.json()` θα έσκαγε και ο χρήστης θα
@@ -268,6 +298,25 @@ async function main() {
     ok('η υποβάθμιση δεν χρεώνει ούτε πιστώνει', body.update_behavior === 'proration-none');
     const after = await creemPort.changePlan({ ...base, kind: 'upgrade', onTrial: false }, env, fake);
     ok('η νέα κατάσταση επιστρέφεται', after.after?.variantId === 'prod_c' && after.after?.status === 'active');
+  }
+
+  // ── Ο ΕΛΕΓΧΟΣ ΤΩΝ ΕΚΠΤΩΣΕΩΝ ΣΤΑ ΔΙΑΓΝΩΣΤΙΚΑ: ΚΑΝΕΝΑΣ ΚΩΔΙΚΟΣ ΔΕΝ ΦΤΙΑΧΝΕΤΑΙ ──
+  {
+    const calls: { method: string; url: string; body: string; key: string }[] = [];
+    const fakeBy = (get: number, post: number): typeof fetch => async (url, init) => {
+      const method = String(init?.method || 'GET');
+      calls.push({ method, url: String(url), body: String(init?.body ?? ''), key: String((init?.headers as Record<string, string>)?.['x-api-key'] ?? '') });
+      return new Response('{}', { status: method === 'GET' ? get : post });
+    };
+    const good = await probeFriendDiscounts(env, fakeBy(404, 400));
+    ok('εκπτώσεις: 404 στο διάβασμα και 400 στη γραφή σημαίνουν «εντάξει»', good.verdict === 'ok');
+    ok('εκπτώσεις: η γραφή στέλνει κενό σώμα, άρα δεν φτιάχνει κωδικό', calls.some(c => c.method === 'POST' && c.url.endsWith('/v1/discounts') && c.body === '{}'));
+    ok('εκπτώσεις: το διάβασμα ψάχνει κωδικό που δεν υπάρχει', calls.some(c => c.method === 'GET' && c.url.includes('/v1/discounts?discount_code=')));
+    ok('εκπτώσεις: το κλειδί δεν μπαίνει στην απάντηση', !good.detail.includes('k') || !good.detail.includes(String(env[CREEM_KEY_ENV]) + ' '));
+    ok('εκπτώσεις: 403 στο διάβασμα → χωρίς δικαίωμα', (await probeFriendDiscounts(env, fakeBy(403, 400))).verdict === 'unauthorized');
+    ok('εκπτώσεις: διαβάζει αλλά 403 στη γραφή → χωρίς δικαίωμα', (await probeFriendDiscounts(env, fakeBy(404, 403))).verdict === 'unauthorized');
+    ok('εκπτώσεις: 201 στη γραφή κενού σώματος δεν λέγεται «εντάξει»', (await probeFriendDiscounts(env, fakeBy(404, 201))).verdict === 'error');
+    ok('εκπτώσεις: χωρίς κλειδί, σφάλμα χωρίς κλήση', (await probeFriendDiscounts({ ...env, [CREEM_KEY_ENV]: '' }, async () => { throw new Error('κλήθηκε'); })).verdict === 'error');
   }
 }
 
@@ -360,6 +409,7 @@ async function main() {
     { ...live, [CREEM_SECRET_ENV]: '' }]) {
     ok(`διάγνωση και configError συμφωνούν (${creemPort.configError(e) || 'εντάξει'})`, creemPort.diagnose(e).ok === (creemPort.configError(e) === ''));
   }
+
 }
 
 main().then(() => {

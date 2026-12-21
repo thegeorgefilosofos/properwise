@@ -5,6 +5,8 @@ import { organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { TOOL_SHELL_EN } from '@/lib/i18n/en/tools/shell';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, WRAP, WRAP_PAD } from '../PublicChrome';
+import { ToolRead } from '../ToolRead';
+import type { GlanceFact } from '../Glance';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΚΟΙΝΗ ΣΕΛΙΔΑ ΤΩΝ ΑΓΓΛΙΚΩΝ ΥΠΟΛΟΓΙΣΤΩΝ
@@ -15,13 +17,20 @@ import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources,
 // ═══════════════════════════════════════════════════════════════════════════
 type SourcesKind = Parameters<typeof ToolSources>[0]['kind'];
 
-export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, sources, faq, children, after }: {
+export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, sources, faq, children, after, quick, glance, foot, guide }: {
   path: string; name: string; label: string; description: string; h1: string; lede: ReactNode;
   lawYear?: number;
   sources: { kind: SourcesKind; checked: string | null; updated?: string | null };
   faq: readonly { q: string; a: string }[];
   children: ReactNode;
   after?: ReactNode;
+  /** The page's question and a 40 to 60 word answer, numbers from code (app/ToolRead.tsx). */
+  quick?: { q: string; a: string };
+  /** «At a glance» in the right rail from 1100px. */
+  glance?: readonly GlanceFact[];
+  foot?: string;
+  /** The guide for this calculator, a secondary link in the rail. */
+  guide?: { href: string; label: string };
 }) {
   const url = siteUrl(path);
   const allFaq = [...faq, TOOL_SHELL_EN.privacy];
@@ -49,6 +58,7 @@ export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, 
         <ToolLede locale="en" lawYear={lawYear}>{lede}</ToolLede>
         {children}
         <ToolSources locale="en" {...sources} />
+        <ToolRead quick={quick} glance={glance} foot={foot} link={guide} words={{ glance: 'At a glance' }}>
         {after}
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over={TOOL_SHELL_EN.faqOver} title={TOOL_SHELL_EN.faqTitle} />
@@ -67,6 +77,7 @@ export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, 
           </div>
         </section>
         <p style={{ margin: 'clamp(28px,4vw,40px) 0 0', fontSize: 13, lineHeight: 1.6, color: 'var(--text-tertiary)' }}>{TOOL_SHELL_EN.byline}</p>
+        </ToolRead>
       </main>
       <PublicFooter locale="en" />
     </div>

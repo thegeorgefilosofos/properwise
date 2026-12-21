@@ -37,6 +37,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         live: e.live, afterTrialShort: e.afterTrialShort, partnerTarget: e.partnerTarget,
+        friend: { short: e.friendDiscountShort },
         inviteAccess: INVITE_ACCESS_EN, invitePlanRefusal: INVITE_PLAN_REFUSAL_EN,
         subscriptionNotices: SUBSCRIPTION_NOTICES_EN,
         prostasiaAccess: PROSTASIA_ACCESS_EN,
@@ -52,6 +53,8 @@ export async function GET(request: Request) {
   return NextResponse.json(
     {
       live: w.live, afterTrialShort: w.afterTrialShort, partnerTarget: w.partnerTarget,
+      // Η έκπτωση του φίλου στην πρόσκληση (TabReferral): τίτλος και πρόταση μηνύματος.
+      friend: { short: w.friendDiscountShort },
       // Η πρόσκληση πελατών του λογιστή (BulkInvite): πακέτο και όρια δοκιμής.
       inviteAccess: INVITE_ACCESS, invitePlanRefusal: INVITE_PLAN_REFUSAL,
       // Η κάρτα της συνδρομής: αποτυχημένη πληρωμή και επιστροφή χρημάτων (Billing).

@@ -33,8 +33,8 @@ import { projectFiles } from './lib/git-files.mjs';
 /** Μια εισαγωγή αρθρώματος μέσα στον φάκελο της θύρας, απόλυτη ή σχετική. */
 const INTO_SEAM = /from\s+['"](?:@\/lib\/billing\/merchant\/|(?:\.\.?\/)+(?:billing\/)?merchant\/)([A-Za-z]+)['"]/g;
 
-/** Τα δύο αρθρώματα της θύρας που ΔΕΝ ξέρουν πάροχο. */
-const PUBLIC = new Set(['index', 'port']);
+/** Τα αρθρώματα της θύρας που ΔΕΝ ξέρουν πάροχο (το discount: μόνο για το ταμείο). */
+const PUBLIC = new Set(['index', 'port', 'discount']);
 
 /** Ποιος επιτρέπεται να βλέπει τους παρόχους. */
 const ALLOWED = (f) =>

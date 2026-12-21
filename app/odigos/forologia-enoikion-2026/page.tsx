@@ -35,8 +35,8 @@ import { guideAt } from '../guides';
 import { LAW_5246_PDF } from '../fek';
 import { STR_MAX_PROPERTIES, STR_BUSINESS_PROPERTIES } from '../strText';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq,
-  RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem, type GlanceFact,
 } from '../GuideParts';
 
 // Η τεκμαρτή έκπτωση (άρθρο 39 παρ. 3 περ. α΄ ΚΦΕ) και η έναρξη της τραπεζικής
@@ -200,12 +200,30 @@ const EX3_WITHOUT = example(EX3_GROSS, false);
 const [EX2_LOW, EX2_HIGH] = bracketSlices(EX2.taxable, NEW);
 
 // Οι ενότητες τροφοδοτούν ΚΑΙ τις κεφαλίδες ΚΑΙ τα περιεχόμενα — μία πηγή.
+// ΕΠΙΚΕΦΑΛΙΔΕΣ ΣΕ ΜΟΡΦΗ ΕΡΩΤΗΣΗΣ (21/12/2026), όπως τις πληκτρολογεί ο
+// ιδιοκτήτης· η ενότητα είναι η απάντηση. Τα id μένουν ίδια.
 const S = {
-  scale: { id: 'klimaka', over: '1. Η κλίμακα', title: `${NEW_SCALE} (όριο ${feWhole(THRESHOLD)})` },
-  deduction: { id: 'ekptosi', over: '2. Δαπάνες', title: `Τεκμαρτή έκπτωση ${DEDUCTION}` },
-  bank: { id: 'trapeziki-eispraxi', over: '3. Τρόπος πληρωμής', title: 'Η προϋπόθεση της τραπεζικής είσπραξης' },
-  examples: { id: 'paradeigmata', over: '4. Στην πράξη', title: 'Τρία παραδείγματα σε ευρώ' },
+  scale: { id: 'klimaka', over: '1. Η κλίμακα', title: 'Ποια είναι η κλίμακα φορολογίας ενοικίων;' },
+  deduction: { id: 'ekptosi', over: '2. Δαπάνες', title: 'Πόση είναι η τεκμαρτή έκπτωση;' },
+  bank: { id: 'trapeziki-eispraxi', over: '3. Τρόπος πληρωμής', title: 'Πρέπει το ενοίκιο να πληρώνεται μέσω τράπεζας;' },
+  examples: { id: 'paradeigmata', over: '4. Στην πράξη', title: 'Πόσος φόρος βγαίνει στην πράξη;' },
 } as const;
+
+/** «Με μια ματιά»: η κλίμακα, το όριο, η έκπτωση και η τράπεζα, από το greekTax και το presumptive. */
+const GLANCE: readonly GlanceFact[] = [
+  { k: `Κλίμακα ${FIRST_YEAR_NEW_BRACKETS}`, v: NEW_SCALE },
+  { k: `Ο ${TOP_RATE}`, v: `πάνω από ${feWhole(THRESHOLD)}` },
+  { k: 'Τεκμαρτή έκπτωση', v: DEDUCTION },
+  { k: 'Μέσω τράπεζας', v: `από ${BANK_FROM}` },
+];
+
+/**
+ * Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (21/12/2026): 40 με 60 λέξεις με το έτος, τη νομική βάση
+ * και την κλίμακα από τον πίνακα που υπολογίζει.
+ */
+const QUICK = `Για εισοδήματα του φορολογικού έτους ${FIRST_YEAR_NEW_BRACKETS}, τα ενοίκια φορολογούνται χωριστά από τον μισθό, `
+  + `με κλίμακα ${rateSeries(NEW)} (${TOP_RATE} πάνω από ${feWhole(THRESHOLD)}· άρθρο 40 παρ. 4 ΚΦΕ, όπως άλλαξε με τον ν. 5246/2025). `
+  + `Φορολογείται από το πρώτο ευρώ το ${TAXED_SHARE} των ακαθάριστων μισθωμάτων, μετά την τεκμαρτή έκπτωση ${DEDUCTION}.`;
 
 export default function Page() {
   const jsonLd = guideJsonLd({
@@ -218,7 +236,7 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-forou-enoikion', action: 'Υπολογισμός του φόρου ενοικίων' } }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-forou-enoikion', action: 'Υπολογισμός του φόρου ενοικίων' }, glance: GLANCE, guide: GUIDE }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -228,15 +246,12 @@ export default function Page() {
             ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
         <GuideToc sections={Object.values(S)} />
 
-        {/* Εισαγωγή */}
-        <p className="lg-p">
-          {'Για ακίνητο που εκμισθώνεται στην Ελλάδα, το εισόδημα από ενοίκια δεν μπαίνει στην ίδια κλίμακα με τον μισθό ή τη σύνταξη. Φορολογείται χωριστά, με δική του προοδευτική κλίμακα, από το πρώτο ευρώ.'}
-        </p>
+        <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+
+        {/* Εισαγωγή. Το «φορολογείται χωριστά από τον μισθό» και ο στόχος του
+            οδηγού τα λέει πια η σύντομη απάντηση (21/12/2026). */}
         <p className="lg-p">
           {`Για τα εισοδήματα που αποκτώνται το φορολογικό έτος ${FIRST_YEAR_NEW_BRACKETS} (και δηλώνονται το ${FIRST_YEAR_NEW_BRACKETS + 1}) ισχύει η αναμορφωμένη κλίμακα του άρθρου 8 του ν. 5246/2025: ${rateSeries(NEW)}. Το ${ratePct(BELOW_TOP.rate)} καλύπτει πλέον έως και τις ${feWhole(BELOW_TOP.to)} φορολογητέου εισοδήματος (έως το ${OLD_YEAR} σταματούσε στις ${feWhole(BELOW_TOP_OLD.to)}).`}
-        </p>
-        <p className="lg-p">
-          {'Στόχος του οδηγού είναι η τάξη μεγέθους πριν από τη συζήτηση με τον λογιστή.'}
         </p>
 
         {/* 1. Η κλίμακα 2026 */}

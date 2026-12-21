@@ -21,6 +21,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { ORG_ID, SITE, SITE_HOST, SOCIAL_PROFILES, siteUrl } from '@/lib/core/site';
 import { IDENTITY } from '@/lib/legal/identity';
+import { METHOD_PATH } from '@/app/thema/hubs';
 
 /** Η αναφορά στον οργανισμό, για `author`, `publisher` και `about`. */
 export const ORG_REF = { '@id': ORG_ID } as const;
@@ -70,6 +71,10 @@ export function organizationNode() {
     logo: { '@type': 'ImageObject', url: siteUrl('/icons/icon-512.png'), width: 512, height: 512 },
     areaServed: 'GR',
     sameAs: [...SOCIAL_PROFILES],
+    // ΠΩΣ ΒΓΑΙΝΟΥΝ ΟΙ ΑΡΙΘΜΟΙ (21/12/2026): η μεθοδολογία με το μητρώο ισχύος,
+    // όπου κάθε κανόνας έχει πηγή (ΦΕΚ, νόμος, ΑΑΔΕ) και ημέρα ελέγχου. Σήμα που
+    // ελέγχεται με ένα κλικ· κανένα πλήθος χρηστών, καμία βαθμολογία.
+    publishingPrinciples: siteUrl(METHOD_PATH),
   } as const;
 }
 

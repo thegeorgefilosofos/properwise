@@ -46,8 +46,8 @@ import { guideAt } from '../guides';
 import { LAW_5222_PDF } from '../fek';
 import { notYetPublished } from '@/lib/legal/nextYear';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq,
-  RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem, type GlanceFact,
 } from '../GuideParts';
 import {
   EXAMPLE_SQM, APARTMENT, LARGE_HOUSE, SPLIT_STAY, SPLIT_APARTMENT, SPLIT_LARGE_HOUSE,
@@ -112,7 +112,6 @@ const TOURIST_LARGE = rates('tourist-large');
 
 // Η κλίμακα του έτους που ξεκινά η νέα, από τον ίδιο πίνακα που υπολογίζει.
 const BRACKETS = rentalBracketsForYear(FIRST_YEAR_NEW_BRACKETS);
-const TOP = BRACKETS[BRACKETS.length - 1];
 const SCALE_SHORT = `${BRACKETS.map(b => fn(b.rate * 100)).join(' / ')}%`;
 const SCALE_LONG = BRACKETS
   .map(b => (b.to === Infinity ? `${pct(b.rate)} πάνω από ${eur(b.from)}` : `${pct(b.rate)} έως ${eur(b.to)}`))
@@ -231,18 +230,38 @@ const SOURCES: ReactNode[] = [
 ];
 
 // Οι ενότητες τροφοδοτούν ΚΑΙ τις κεφαλίδες ΚΑΙ τα περιεχόμενα — μία πηγή.
+// ΕΠΙΚΕΦΑΛΙΔΕΣ ΣΕ ΜΟΡΦΗ ΕΡΩΤΗΣΗΣ (21/12/2026), όπως τις πληκτρολογεί ο
+// οικοδεσπότης· η ενότητα που ακολουθεί είναι η απάντηση. Τα id μένουν ίδια.
 const S = {
-  levy: { id: 'takk', over: '1. Τα ποσά', title: 'Τέλος ανθεκτικότητας 2026: πόσο είναι ανά διανυκτέρευση' },
-  november: { id: 'noemvrios', over: '2. Από 1η Νοεμβρίου', title: 'Τι αλλάζει από 1η Νοεμβρίου: κρατήσεις που περνούν από Οκτώβριο σε Νοέμβριο' },
-  who: { id: 'poios-plironei', over: '3. Ποιος πληρώνει', title: 'Ποιος πληρώνει και ποιος αποδίδει το τέλος ανθεκτικότητας' },
-  filing: { id: 'dilosi', over: '4. Η δήλωση', title: 'Πώς γίνεται η δήλωση τέλους ανθεκτικότητας στο myAADE (βήμα-βήμα)' },
-  receipt: { id: 'apodeixi', over: '5. Η απόδειξη', title: 'Η ειδική απόδειξη τέλους ανθεκτικότητας και το myDATA' },
-  example: { id: 'paradeigma', over: '6. Παράδειγμα', title: 'Πόσο βγαίνει το τέλος ανθεκτικότητας σε μια χρονιά' },
-  municipal: { id: 'parepidimounton', over: '7. Το δημοτικό τέλος', title: `Τέλος παρεπιδημούντων ${RESIDENT_FEE}` },
-  income: { id: 'foros-eisodimatos', over: '8. Ο φόρος', title: `Φόρος εισοδήματος από Airbnb ${FIRST_YEAR_NEW_BRACKETS} και ΦΠΑ` },
-  compare: { id: 'sygkrisi', over: '9. Σύγκριση', title: 'Βραχυχρόνια ή μακροχρόνια: τα καθαρά με το τέλος μέσα' },
-  ama: { id: 'ama', over: '10. Μητρώο', title: 'ΑΜΑ: πριν από την αγγελία' },
+  levy: { id: 'takk', over: '1. Τα ποσά', title: 'Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση;' },
+  november: { id: 'noemvrios', over: '2. Από 1η Νοεμβρίου', title: 'Τι αλλάζει για κρατήσεις από Οκτώβριο σε Νοέμβριο;' },
+  who: { id: 'poios-plironei', over: '3. Ποιος πληρώνει', title: 'Ποιος πληρώνει και ποιος αποδίδει το τέλος;' },
+  filing: { id: 'dilosi', over: '4. Η δήλωση', title: 'Πώς δηλώνεται το τέλος ανθεκτικότητας στο myAADE;' },
+  receipt: { id: 'apodeixi', over: '5. Η απόδειξη', title: 'Ποια απόδειξη εκδίδεται και τι γίνεται στο myDATA;' },
+  example: { id: 'paradeigma', over: '6. Παράδειγμα', title: 'Πόσο βγαίνει το τέλος ανθεκτικότητας σε μια χρονιά;' },
+  municipal: { id: 'parepidimounton', over: '7. Το δημοτικό τέλος', title: `Πότε οφείλεται το τέλος παρεπιδημούντων ${RESIDENT_FEE};` },
+  income: { id: 'foros-eisodimatos', over: '8. Ο φόρος', title: 'Πώς φορολογείται το εισόδημα από Airbnb και πότε θέλει ΦΠΑ;' },
+  compare: { id: 'sygkrisi', over: '9. Σύγκριση', title: 'Βραχυχρόνια ή μακροχρόνια: τι αφήνει περισσότερα;' },
+  ama: { id: 'ama', over: '10. Μητρώο', title: 'Χρειάζεται ΑΜΑ πριν από την αγγελία;' },
 } as const;
+
+/** «Με μια ματιά» στη στήλη: τα ποσά από το CLIMATE_LEVY_FROM_2025, η κλίμακα από το greekTax. */
+const GLANCE: readonly GlanceFact[] = [
+  { k: 'Διαμέρισμα, Απρίλιος έως Οκτώβριος', v: `${eur(SMALL.high)} τη βραδιά` },
+  { k: 'Διαμέρισμα, Νοέμβριος έως Μάρτιος', v: `${eur(SMALL.low)} τη βραδιά` },
+  { k: `Μονοκατοικία άνω των ${SQM}\u00a0τ.μ.`, v: `${eur(LARGE.high)} / ${eur(LARGE.low)}` },
+  { k: 'Ποιος το πληρώνει', v: 'ο επισκέπτης' },
+  { k: 'Απόδοση στην ΑΑΔΕ', v: 'κάθε μήνα' },
+  { k: `Φόρος εισοδήματος από ${FIRST_YEAR_NEW_BRACKETS}`, v: SCALE_SHORT },
+];
+
+/**
+ * Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (21/12/2026): η ερώτηση του τίτλου σε 40 με 60 λέξεις,
+ * με τη νομική βάση και τα ποσά από τον ίδιο πίνακα με το σώμα.
+ */
+const QUICK = `Από ${LEVY_FROM}, το τέλος ανθεκτικότητας για διαμέρισμα βραχυχρόνιας μίσθωσης είναι ${eur(SMALL.high)} τη διανυκτέρευση `
+  + `από Απρίλιο έως Οκτώβριο και ${eur(SMALL.low)} από Νοέμβριο έως Μάρτιο (άρθρο 44 ν. 5177/2025). Μονοκατοικία άνω των ${SQM}\u00a0τ.μ. `
+  + `πληρώνει ${eur(LARGE.high)} και ${eur(LARGE.low)}. Το πληρώνει ο επισκέπτης· ο οικοδεσπότης το εισπράττει και το αποδίδει κάθε μήνα στην ΑΑΔΕ.`;
 
 /** Υπότιτλος μέσα σε ενότητα, όπως στον οδηγό ενοικίων. */
 const eg: CSSProperties = {
@@ -261,7 +280,7 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/vraxyxronia-i-makroxronia', action: 'Σύγκριση των δύο μισθώσεων' } }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/vraxyxronia-i-makroxronia', action: 'Σύγκριση των δύο μισθώσεων' }, glance: GLANCE, guide: GUIDE }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -271,22 +290,17 @@ export default function Page() {
             ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
         <GuideToc sections={Object.values(S)} />
 
+        <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+
         {/* Εισαγωγή */}
         <p className="lg-p">
           {'Η βραχυχρόνια μίσθωση (Airbnb, Booking) δεν φορολογείται ακριβώς όπως η κλασική ενοικίαση. Το εισόδημα, όταν δεν παρέχονται υπηρεσίες, εντάσσεται στην ίδια κλίμακα με τα ενοίκια· πάνω από αυτό προστίθενται το τέλος ανθεκτικότητας στην κλιματική κρίση (ΤΑΚΚ) και, για ορισμένους, το τέλος παρεπιδημούντων.'}
         </p>
 
-        {/* Με μια ματιά */}
-        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>
-          <strong style={{ color: 'var(--text-primary)' }}>{'Με μια ματιά'}</strong>
-          <ul className="lg-ul" style={{ marginTop: 8 }}>
-            <li>{`Ποσά βραχυχρόνιας από ${LEVY_FROM}: ${eur(SMALL.high)} (Απρ–Οκτ) και ${eur(SMALL.low)} (Νοε–Μαρ) για διαμέρισμα οποιουδήποτε εμβαδού ή μονοκατοικία έως ${SQM} τ.μ.· ${eur(LARGE.high)} και ${eur(LARGE.low)} μόνο για μονοκατοικία άνω των ${SQM} τ.μ.`}</li>
-            <li>{'Ποιος πληρώνει: ο επισκέπτης (διαμένων)· ο οικοδεσπότης το εισπράττει και το αποδίδει.'}</li>
-            <li>{'Δήλωση στο myAADE: έως την τελευταία ημέρα του μήνα που ακολουθεί τον μήνα έκδοσης του ειδικού στοιχείου.'}</li>
-            <li>{`Από 1η Νοεμβρίου: το ποσό πέφτει στα ${eur(SMALL.low)} (ή στα ${eur(LARGE.low)} σε μονοκατοικία άνω των ${SQM} τ.μ.)· διαμονή που «σπάει» μήνες θέλει ξεχωριστό στοιχείο ανά μήνα.`}</li>
-            <li>{`Φόρος εισοδήματος (φυσικό πρόσωπο, ${STR_MAX_PROPERTIES}, χωρίς υπηρεσίες): από το φορολογικό έτος ${FIRST_YEAR_NEW_BRACKETS} κλίμακα ενοικίων ${SCALE_SHORT} (${pct(TOP.rate)} πάνω από ${eur(TOP.from)}) μετά την τεκμαρτή έκπτωση ${DEDUCTION}.`}</li>
-          </ul>
-        </div>
+        {/* ΤΟ ΚΟΥΤΙ «ΜΕ ΜΙΑ ΜΑΤΙΑ» ΕΦΥΓΕ ΑΠΟ ΤΟ ΚΕΙΜΕΝΟ (21/12/2026): τα ποσά και το
+            ποιος πληρώνει τα λέει πια η σύντομη απάντηση στην αρχή, η προθεσμία η
+            ενότητα 4, ο Νοέμβριος η 2 και ο φόρος η 8. Στην οθόνη με στήλη τα
+            βασικά νούμερα είναι στο «Με μια ματιά» της στήλης. */}
 
         {/* 1. ΤΑΚΚ */}
         <H2 {...S.levy} />

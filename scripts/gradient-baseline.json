@@ -8,7 +8,7 @@
     "app/dashboard/components/TabCalendar.tsx": 0,
     "app/dashboard/components/TabChecklist.tsx": 1,
     "app/dashboard/components/TabPricing.tsx": 3,
-    "app/dashboard/components/TabReferral.tsx": 1,
+    "app/dashboard/components/TabReferral.tsx": 0,
     "app/erevna/Survey.tsx": 1,
     "app/globals.css": 31,
     "app/og/frame.tsx": 3

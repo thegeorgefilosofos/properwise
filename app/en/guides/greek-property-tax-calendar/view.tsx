@@ -111,7 +111,7 @@ export default function Page() {
 
   const sections: { id: string; over: string; title: string; body: ReactNode }[] = [
     {
-      id: 'next-12-months', over: '1. Calendar', title: 'The next twelve months',
+      id: 'next-12-months', over: '1. Calendar', title: 'Which deadlines fall in the next twelve months?',
       body: <>
         <div className="po-table-box gd-table gd-table-wide" style={{ marginTop: 14 }}>
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
@@ -137,7 +137,7 @@ export default function Page() {
       </>,
     },
     {
-      id: 'enfia', over: '2. ENFIA', title: 'Assessment notice and installments',
+      id: 'enfia', over: '2. ENFIA', title: 'When is ENFIA issued and paid?',
       body: <>
         {running && runningId && runningLast && (
           <p className="lg-p">{`The ${runningId[1]} assessment is still being paid: the ${ordinal(Number(runningId[2]))} installment is due on ${longDateEn(running.date)} and the last on ${longDateEn(runningLast.date)}. Each installment is due on the last working day of its month.`}</p>
@@ -147,13 +147,13 @@ export default function Page() {
       </>,
     },
     {
-      id: 'e9', over: '3. Form E9', title: 'Only when something changes',
+      id: 'e9', over: '3. Form E9', title: 'When do you file form E9?',
       body: <>
         <p className="lg-p">{`Form E9, the property register at AADE, isn’t filed every year. It is filed for any change (a purchase, a sale, a parental gift, a donation, an inheritance or a legalization) by the end of January of the following year; when there is a notarial deed, the notary files it within thirty days, unless the parties state that they will file it themselves. The calendar adds one reminder to check it on the last working day of the month before ENFIA is issued (next: ${longDateEn(at.e9.date)}), so that a forgotten change is fixed before it reaches the assessment.`}</p>
       </>,
     },
     {
-      id: 'tax-return', over: '4. Income tax return', title: `${monthNameEn(month1(at.autofile.date))} and ${monthNameEn(month1(at.decl.date))}`,
+      id: 'tax-return', over: '4. Income tax return', title: 'When is the income tax return due?',
       body: <>
         <ul className="lg-ul">
           <li><strong style={STRONG}>{`${dayMonthEn(at.autofile.date)}:`}</strong>{' the last day to correct a pre-filled return by filing it yourself. Returns left unchanged are filed automatically by AADE the next day. This mostly affects employees and pensioners with pre-filled income only.'}</li>
@@ -164,7 +164,7 @@ export default function Page() {
       </>,
     },
     {
-      id: 'short-term', over: '5. Short-term rentals', title: 'Two obligations every month',
+      id: 'short-term', over: '5. Short-term rentals', title: 'What do short-term rentals file every month?',
       body: <>
         <ul className="lg-ul">
           <li><strong style={STRONG}>Short-term stay declaration:</strong>{' for each month’s departures, by the 20th of the next month, in AADE’s Short-Term Rental Property Registry.'}</li>
@@ -174,15 +174,29 @@ export default function Page() {
       </>,
     },
     {
-      id: 'certainty', over: '6. Certainty', title: 'A date set by law, or last year’s',
+      id: 'certainty', over: '6. Certainty', title: 'How certain is each date?',
       body: <>
         <p className="lg-p">{`Every row in the table says how certain its date is. “${DEADLINES_EN.confidence.statutory}” means a fixed deadline in the law. “${DEADLINES_EN.confidence.announced}” means AADE announces the exact date each year and the table shows where it fell last year. Confirm those on AADE’s tax calendar before you act.`}</p>
       </>,
     },
   ];
 
+  // ANSWER FIRST (21/12/2026): the four fixed points with their dates, from the
+  // same calendar as the table, and the legal basis of ENFIA. 40 to 60 words.
+  const quick = `A property owner in Greece has four fixed dates: the ENFIA assessment around ${longDateEn(at.issue.date)}, `
+    + `paid in up to ${ENFIA_INSTALMENTS} monthly installments (Law 4223/2013, codified in Law 5219/2025); a check of form E9 before it; `
+    + `the pre-filled tax return check by ${longDateEn(at.autofile.date)}; and the income tax return by ${longDateEn(at.decl.date)}.`;
+  const glance = [
+    { k: 'Next ENFIA notice', v: `around ${longDateEn(at.issue.date)}` },
+    { k: 'ENFIA installments', v: `up to ${ENFIA_INSTALMENTS}, each at least ${f.feWhole(ENFIA_MIN_INSTALMENT)}` },
+    { k: 'Form E9', v: 'only after a change' },
+    { k: 'Pre-filled return check', v: longDateEn(at.autofile.date) },
+    { k: 'Income tax return', v: longDateEn(at.decl.date) },
+    { k: 'Short-term rentals', v: 'two filings a month' },
+  ];
+
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about="Tax deadlines for property owners in Greece: ENFIA, form E9, income tax return, short-term rentals"
+    <GuideShellEn quick={quick} glance={glance} el={EL} path={PATH} h1={H1} description={DESC} about="Tax deadlines for property owners in Greece: ENFIA, form E9, income tax return, short-term rentals"
       intro={<>
         <p className="lg-p">{`A property owner in Greece has four fixed points in the year: the ENFIA assessment notice and its installments, the check of form E9, the check of the pre-filled tax return in ${monthNameEn(month1(at.autofile.date))} and the filing of the income tax return in ${monthNameEn(month1(at.decl.date))}. If you rent out short-term, add two obligations every month.`}</p>
         <p className="lg-p">{`The table shows the next twelve months as the ${PRODUCT_NAME} calendar sees them: moved to a working day where needed, with who acts and whether the date is set by law or last year’s. Of the ENFIA installments in between, only the next one is shown. The two short-term rental obligations aren’t in the table because they repeat every month; section 5 explains them.`}</p>
