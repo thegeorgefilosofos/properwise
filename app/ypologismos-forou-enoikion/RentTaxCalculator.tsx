@@ -19,7 +19,7 @@
 // ελέγχου. Αν διαφωνούσε, ο επισκέπτης θα έβλεπε άλλο νούμερο εδώ και άλλο μετά
 // την εγγραφή — που είναι ο γρηγορότερος τρόπος να χάσεις την εμπιστοσύνη του.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useMemo, useId, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { grDateOf, fmtFor } from '@/lib/core/format';
 import {
@@ -139,7 +139,8 @@ export function RentTaxCalculator({ today, cta }: {
 
   // Ο ΥΠΟΛΟΓΙΣΜΟΣ ΖΕΙ ΣΤΟ lib/tools/rentTax.ts, κοινός με τον διακομιστή MCP:
   // ο βοηθός AI δίνει τον ίδιο αριθμό με τη σελίδα για τα ίδια στοιχεία.
-  const r = useMemo(() => rentTaxFigures(amount(monthly), amount(months), year, viaBank), [monthly, months, viaBank, year]);
+  // Χωρίς `useMemo`: λίγες πράξεις ανά απόδοση (το `useMemo` με κλήση συνάρτησης το απέρριπτε ο κανόνας των hooks).
+  const r = rentTaxFigures(amount(monthly), amount(months), year, viaBank);
 
   return (
     <div style={{ fontFamily: T.font.sans }}>

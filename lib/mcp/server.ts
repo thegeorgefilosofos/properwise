@@ -3,11 +3,11 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Ενας νέος `McpServer` ανά αίτημα (χωρίς συνεδρία): το `createMcpHandler` του
 // επίσημου SDK τον ζητά από το εργοστάσιο και τον πετά μετά την απάντηση.
-// Το φορτώνει μόνο το app/api/mcp/route.ts, με `import()`, ώστε ο υπολογισμός
-// και το SDK να μη βαραίνουν άλλη συνάρτηση.
+// Το δένει στο HTTP το lib/mcp/http.ts· τρέχει ως Supabase Edge Function
+// (supabase/functions/mcp), όχι στο Vercel: εκεί δεν χωρά (δες το http.ts).
 //
 // ΟΙ ΠΕΡΙΓΡΑΦΕΣ ΕΙΝΑΙ ΑΓΓΛΙΚΑ ΚΑΙ ΣΥΝΤΟΜΕΣ: τις διαβάζει το μοντέλο του
-// βοηθού, όχι ο άνθρωπος, και οι κατάλογοι του Claude και του ChatGPT ζητούν
+// βοηθού και όχι ο άνθρωπος. Οι κατάλογοι του Claude και του ChatGPT ζητούν
 // καθαρή περιγραφή χωρίς οδηγίες προς το μοντέλο. Ο όροφος και η παλαιότητα
 // γράφονται από τους πίνακες της μηχανής, όχι με το χέρι.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -17,7 +17,7 @@ import { ENFIA_FLOOR_COEF, ENFIA_AGE_BANDS } from '@/lib/billing/enfia';
 import { ENFIA_FLOOR_EN, enfiaAgeChoicesEn } from '@/lib/i18n/en/tools/enfia';
 import { athensToday } from '@/lib/core/time';
 import { ASSISTANT_DISCLAIMER } from '@/lib/legal/assistantDisclaimer';
-import { enfiaEstimate, rentTaxEstimate, taxDeadlines, findGuide, deadlineMonthOk } from './tools';
+import { enfiaEstimate, rentTaxEstimate, shortTermEstimate, taxDeadlines, findGuide, deadlineMonthOk } from './tools';
 
 /** Ονομα και έκδοση στον κατάλογο των βοηθών. Η έκδοση αλλάζει όταν αλλάζουν τα εργαλεία. */
 export const MCP_SERVER_INFO = { name: 'properwise', title: 'PROPERWISE', version: '1.0.0' } as const;
@@ -25,7 +25,7 @@ export const MCP_SERVER_INFO = { name: 'properwise', title: 'PROPERWISE', versio
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
 type Out = Record<string, unknown>;
-/** Κάθε αποτέλεσμα, και το σφάλμα, φέρει τη γραμμή του lib/legal/assistantDisclaimer.ts. */
+/** Κάθε αποτέλεσμα (μαζί με το σφάλμα) φέρει τη γραμμή του lib/legal/assistantDisclaimer.ts. */
 const result = (raw: Out) => {
   const out = { ...raw, disclaimer: ASSISTANT_DISCLAIMER };
   return {
@@ -40,7 +40,7 @@ const AGES = ENFIA_AGE_BANDS.map(b => b.key) as [string, ...string[]];
 
 export function createMcpServer(today: string = athensToday()): McpServer {
   const server = new McpServer(MCP_SERVER_INFO, {
-    instructions: 'Greek property tax figures from PROPERWISE (properwise.gr): ENFIA, rental income tax, owner deadlines and guides. '
+    instructions: 'Greek property tax figures from PROPERWISE (properwise.gr): ENFIA, rental income tax, short-term rentals, owner deadlines and guides. '
       + 'Numbers come from the same code as the public calculators. Each result has a link that reproduces it on properwise.gr and a one-line disclaimer.',
   });
   const ageHint = enfiaAgeChoicesEn(Number(today.slice(0, 4))).map(a => `${a.key} = ${a.label}`).join('; ');
@@ -73,6 +73,26 @@ export function createMcpServer(today: string = athensToday()): McpServer {
     }),
     annotations: READ_ONLY,
   }, async a => result(rentTaxEstimate(a, today)));
+
+  server.registerTool('short_term_rental_estimate', {
+    title: 'Greek short-term rental (Airbnb) estimate',
+    description: 'Estimate the yearly net income and tax of a Greek short-term rental (Airbnb, Booking) and compare it with a long-term lease, '
+      + 'using the engine of the public calculator on properwise.gr. Includes the climate resilience fee, the registry (ΑΜΑ) basics and the next filings.',
+    inputSchema: z.object({
+      nightly_price: z.number().positive().max(100_000).describe('Your price per night in EUR, without the climate resilience fee.'),
+      occupancy_pct: z.number().min(0).max(100).describe('Expected occupancy over the year, in percent.'),
+      sqm: z.number().positive().max(100_000).describe('Floor area in square metres (sets the climate resilience fee).'),
+      property_type: z.enum(['apartment', 'house']).optional().describe('apartment (default) or house.'),
+      monthly_rent: z.number().min(0).max(1_000_000).optional().describe('Monthly rent of a long-term lease to compare with, in EUR.'),
+      platform_fee_pct: z.number().min(0).max(100).optional().describe('Platform commission in percent. Default: the calculator default.'),
+      cleaning_per_night_eur: z.number().min(0).max(10_000).optional().describe('Cleaning and supplies per night in EUR. Default: the calculator default.'),
+      fixed_per_month_eur: z.number().min(0).max(100_000).optional().describe('Electricity, water and internet per month in EUR. Default: the calculator default.'),
+      season: z.enum(['even', 'high']).optional().describe('even = booked all year (default); high = mostly April to October.'),
+    }),
+    annotations: READ_ONLY,
+  }, async ({ cleaning_per_night_eur, fixed_per_month_eur, ...a }) => result(shortTermEstimate({
+    ...a, cleaning_per_night: cleaning_per_night_eur, fixed_per_month: fixed_per_month_eur,
+  }, today)));
 
   server.registerTool('tax_deadlines', {
     title: 'Greek property tax deadlines',

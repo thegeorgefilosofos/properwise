@@ -12,6 +12,7 @@ import { SPEC as ENFIA_SPEC } from '@/lib/tools/enfiaSpec';
 import { SPEC as RENT_SPEC } from '@/app/ypologismos-forou-enoikion/spec';
 import { enfiaInputs, enfiaPublicEstimate } from '@/lib/tools/enfiaCarry';
 import { enfiaLedger } from '@/lib/tools/enfiaLedger';
+import { enfiaInstalments } from '@/lib/tools/enfiaSchedule';
 import { rentTaxFigures, RENT_FIRST_YEAR } from '@/lib/tools/rentTax';
 import { incomeYearFor } from '@/lib/core/declarationYear';
 import { parseAmount } from '@/lib/core/greek';
@@ -19,13 +20,21 @@ import { roundHalfUp } from '@/lib/core/money';
 import { deadlinesOfMonth } from '@/lib/seo/prothesmies';
 import { LISTED_GUIDES } from '@/app/odigos/guides';
 import { ASSISTANT_DISCLAIMER } from '@/lib/legal/assistantDisclaimer';
-import { enfiaEstimate, rentTaxEstimate, taxDeadlines, findGuide, deadlineMonthOk, rentYears, type EnfiaArgs } from './tools';
+import { regulated } from '@/lib/legal/validity';
+import { SPEC as SHORT_SPEC } from '@/app/vraxyxronia-i-makroxronia/spec';
+import { compareShortVsLong, shortVsLongInput } from '@/lib/tools/shortVsLong';
+import { enfiaEstimate, rentTaxEstimate, shortTermEstimate, taxDeadlines, findGuide, deadlineMonthOk, rentYears, type EnfiaArgs, type ShortArgs } from './tools';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
 const TODAY = '2026-12-21';
 const params = (url: string) => new URL(url).searchParams;
 const fromAssistant = (url: string) => params(url).get('from') === 'assistant' && url.startsWith('https://');
+// Η πηγή και η ημερομηνία ελέγχου βγαίνουν από το μητρώο ισχύος (lib/legal/validity.ts):
+// η παλαιότερη ανθρώπινη ημερομηνία των εγγραφών της ομάδας, η επίσημη σελίδα της πρώτης.
+const asOfOf = (ids: string[]) => ids.some(id => regulated(id).checkedAt === null) ? null
+  : ids.map(id => regulated(id).checkedAt as string).sort()[0];
+const sourceOk = (s: { name: string; url?: string }, id: string) => !!s.name && s.url === regulated(id).source;
 
 // ── 1. ΕΝΦΙΑ ─────────────────────────────────────────────────────────────
 const ENFIA_CASES: EnfiaArgs[] = [
@@ -52,11 +61,15 @@ for (const a of ENFIA_CASES) {
   ok(`ΕΝΦΙΑ ${tag}: ο σύνδεσμος ξαναβγάζει το ίδιο ποσό`, viaLink.annual === out.annual_eur);
   ok(`ΕΝΦΙΑ ${tag}: σύνδεσμος στον υπολογιστή με from=assistant`, fromAssistant(out.url) && new URL(out.url).pathname === '/ypologismos-enfia');
   ok(`ΕΝΦΙΑ ${tag}: νομική βάση και ημερομηνία`, out.legal_basis.includes('ν. 4223/2013') && /^\d{4}-\d{2}-\d{2}$/.test(String(out.as_of)));
+  const plan = enfiaInstalments(page.annual, Number(TODAY.slice(0, 4)));
+  ok(`ΕΝΦΙΑ ${tag}: δόσεις του ίδιου προγράμματος, με την επόμενη από σήμερα`, out.instalments?.count === plan.length
+    && out.instalments.next_due === (plan.find(p => p.date >= TODAY)?.date ?? null));
+  ok(`ΕΝΦΙΑ ${tag}: πηγή και ημερομηνία από το μητρώο ισχύος`, out.as_of === asOfOf(['enfia-coefficients', 'enfia-thresholds']) && sourceOk(out.source, 'enfia-coefficients'));
   ok(`ΕΝΦΙΑ ${tag}: η γραμμή «όχι συμβουλή»`, out.disclaimer === ASSISTANT_DISCLAIMER);
 }
 
 // ── 2. ΦΟΡΟΣ ΕΝΟΙΚΙΩΝ ────────────────────────────────────────────────────
-const RENT_CASES = [
+const RENT_CASES: { monthly_rent: number; months?: number; year?: number; via_bank?: boolean }[] = [
   { monthly_rent: 600 },
   { monthly_rent: 650.5, months: 10 },
   { monthly_rent: 1700, year: 2025 },
@@ -77,9 +90,44 @@ for (const a of RENT_CASES) {
   ok(`ενοίκια ${tag}: ο σύνδεσμος ξαναβγάζει τον ίδιο φόρο`, roundHalfUp(viaLink.tax, 2) === out.tax_eur);
   ok(`ενοίκια ${tag}: σύνδεσμος με from=assistant`, fromAssistant(out.url) && new URL(out.url).pathname === '/ypologismos-forou-enoikion');
   ok(`ενοίκια ${tag}: νομική βάση, ημερομηνία, «όχι συμβουλή»`, out.legal_basis.includes('ΚΦΕ') && !!out.as_of && out.disclaimer === ASSISTANT_DISCLAIMER);
+  ok(`ενοίκια ${tag}: πηγή και ημερομηνία από το μητρώο ισχύος`, out.as_of === asOfOf(['rental-brackets', 'presumptive-deduction']) && sourceOk(out.source, 'rental-brackets'));
 }
 ok('ενοίκια: χρονιά εκτός επιλογέα λέγεται, δεν αλλάζει σιωπηλά', 'error' in rentTaxEstimate({ monthly_rent: 600, year: 2019 }, TODAY));
 ok('ενοίκια: οι χρονιές της σελίδας', rentYears(TODAY).length > 0 && rentYears(TODAY).every(y => y >= RENT_FIRST_YEAR));
+
+// ── 2β. ΒΡΑΧΥΧΡΟΝΙΑ ─────────────────────────────────────────────────────
+const SHORT_CASES: ShortArgs[] = [
+  { nightly_price: 80, occupancy_pct: 60, sqm: 75, monthly_rent: 700 },                         // οι προεπιλογές της σελίδας
+  { nightly_price: 120, occupancy_pct: 45, sqm: 95, property_type: 'house', season: 'high' },     // χωρίς μακροχρόνια
+  { nightly_price: 65.5, occupancy_pct: 72.5, sqm: 40, monthly_rent: 520, platform_fee_pct: 3, cleaning_per_night: 8.5, fixed_per_month: 60 },
+  { nightly_price: 300, occupancy_pct: 100, sqm: 160, property_type: 'house', monthly_rent: 2500, platform_fee_pct: 18 },
+];
+for (const a of SHORT_CASES) {
+  const out = shortTermEstimate(a, TODAY);
+  const tag = JSON.stringify(a);
+  // Η σελίδα με τα ίδια πεδία: ό,τι δεν δίνεται παίρνει την προεπιλογή της φόρμας.
+  const f = (n: number | undefined, d: string) => n === undefined ? d : String(n).replace('.', ',');
+  const page = compareShortVsLong(shortVsLongInput({
+    enoikio: f(a.monthly_rent, SHORT_SPEC.enoikio), timi: f(a.nightly_price, ''), plirotita: f(a.occupancy_pct, ''), tm: f(a.sqm, ''),
+    typos: a.property_type === 'house' ? 'house' : 'flat', promitheia: f(a.platform_fee_pct, SHORT_SPEC.promitheia),
+    kostos: f(a.cleaning_per_night, SHORT_SPEC.kostos), pagia: f(a.fixed_per_month, SHORT_SPEC.pagia), sezon: a.season ?? SHORT_SPEC.sezon,
+  }));
+  ok(`βραχυχρόνια ${tag}: ίδια καθαρά με τη σελίδα (${out.short_term.net_eur})`, out.short_term.net_eur === roundHalfUp(page.short.net, 2));
+  ok(`βραχυχρόνια ${tag}: ίδιος φόρος και τέλος`, out.short_term.tax_eur === roundHalfUp(page.short.tax, 2) && out.short_term.climate_levy_eur === roundHalfUp(page.short.levy, 2));
+  const v = readTool(SHORT_SPEC, params(out.url));
+  const viaLink = compareShortVsLong(shortVsLongInput(v));
+  ok(`βραχυχρόνια ${tag}: ο σύνδεσμος ξαναβγάζει τα ίδια καθαρά`, roundHalfUp(viaLink.short.net, 2) === out.short_term.net_eur);
+  ok(`βραχυχρόνια ${tag}: σύνδεσμος με from=assistant`, fromAssistant(out.url) && new URL(out.url).pathname === '/vraxyxronia-i-makroxronia');
+  if (a.monthly_rent !== undefined) {
+    ok(`βραχυχρόνια ${tag}: ίδια σύγκριση και κατώφλι`, out.long_term?.net_eur === roundHalfUp(page.long.net, 2) && out.break_even_nights === page.breakEvenNights);
+  } else {
+    ok(`βραχυχρόνια ${tag}: χωρίς μακροχρόνιο ενοίκιο, καμία σύγκριση`, out.long_term === undefined && out.break_even_nights === undefined);
+  }
+  ok(`βραχυχρόνια ${tag}: μητρώο ΑΜΑ από το μητρώο ισχύος`, out.registry.official_url === regulated('str-registry').source);
+  ok(`βραχυχρόνια ${tag}: οι επόμενες δηλώσεις, από σήμερα`, out.next_filings.length > 0 && out.next_filings.every(d => d.date >= TODAY && d.official_url.startsWith('https://')));
+  ok(`βραχυχρόνια ${tag}: πηγή, ημερομηνία, «όχι συμβουλή»`, out.as_of === asOfOf(['climate-levy', 'rental-brackets', 'str-registry'])
+    && sourceOk(out.source, 'climate-levy') && out.legal_basis.includes('ν. 5162/2024') && out.disclaimer === ASSISTANT_DISCLAIMER);
+}
 
 // ── 3. ΠΡΟΘΕΣΜΙΕΣ ────────────────────────────────────────────────────────
 const jan = taxDeadlines('2027-01', TODAY);

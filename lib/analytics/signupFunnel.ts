@@ -24,7 +24,7 @@
 // του καταλόγου ή «other», ποτέ άλλο κείμενο.
 // ═══════════════════════════════════════════════════════════════════════════
 import { inAppBrowser } from '@/lib/core/inAppBrowser';
-import { signupEntry } from './signupEntry';
+import { signupEntry, ASSISTANT_FROM } from './signupEntry';
 
 export const SIGNUP_STEPS = {
   /** Άνοιξε η σελίδα εγγραφής. */
@@ -47,7 +47,7 @@ export const SIGNUP_STEPS = {
 export type SignupStep = typeof SIGNUP_STEPS[keyof typeof SIGNUP_STEPS];
 
 export const SIGNUP_SOURCES = [
-  'instagram', 'facebook', 'linkedin', 'tiktok', 'youtube', 'x', 'google', 'search', 'internal', 'direct', 'other',
+  'instagram', 'facebook', 'linkedin', 'tiktok', 'youtube', 'x', 'google', 'search', 'ai', 'internal', 'direct', 'other',
 ] as const;
 export type SignupSource = typeof SIGNUP_SOURCES[number];
 
@@ -58,32 +58,29 @@ const APP_SOURCE: Record<string, SignupSource> = {
 };
 
 // ── ΟΙ ΒΟΗΘΟΙ AI ΩΣ ΠΗΓΗ (21/12/2026) ──────────────────────────────────────
-// Ο διακομιστής MCP (app/api/mcp/route.ts) και οι αναφορές του ChatGPT, του
-// Claude, του Perplexity, του Gemini και του Copilot φέρνουν επισκέπτες με
-// referrer ή `utm_source` από αυτούς. Αναγνωρίζονται ΡΗΤΑ ως κατηγορία «ai» και
-// ΠΡΙΝ από τη Google, γιατί το gemini.google.com θα μετρούσε «google».
-//
-// Η ΒΑΣΗ ΔΕΝ ΕΧΕΙ ΑΚΟΜΗ ΤΗ ΛΕΞΗ. Η `count_signup_step` απορρίπτει σιωπηλά ό,τι
-// δεν είναι στον κατάλογό της και η αλλαγή της θέλει μετανάστευση. Ως τότε η
-// κατηγορία «ai» γράφεται ως «search»: οι μηχανές απαντήσεων είναι αναζήτηση
-// και έτσι ο επισκέπτης μετριέται αντί να χαθεί. ΕΚΚΡΕΜΕΙ: μετανάστευση που
-// προσθέτει «ai» στο `source`, και μετά το `AI_STORED_AS` γίνεται «ai».
+// Ο διακομιστής MCP (lib/mcp/tools.ts) δίνει συνδέσμους με `?from=assistant`
+// προς τη σελίδα του υπολογιστή. Οι αναφορές του ChatGPT, του Claude, του
+// Perplexity, του Gemini και του Copilot φέρνουν επισκέπτες με referrer ή
+// `utm_source` από αυτούς. Όλα μετρούν ως «ai» και ΠΡΙΝ από τη Google, γιατί
+// το gemini.google.com θα μετρούσε «google». Η βάση δέχεται τη λέξη από τη
+// μετανάστευση 20261221120000.
 const AI_SOURCE = /(^|\.)(chatgpt\.com|openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com)$|^(chatgpt|openai|claude|perplexity|gemini|copilot)$/;
-const AI_STORED_AS: SignupSource = 'search';
-
 /**
  * Η κατηγορία της πηγής. Κρατά ΜΟΝΟ τη λέξη του καταλόγου, ποτέ τη διεύθυνση
- * από την οποία ήρθε ο επισκέπτης. Σειρά: η εφαρμογή (το πιο αξιόπιστο), το
- * `utm_source` των συνδέσμων μας (της τρέχουσας διεύθυνσης, αλλιώς της
+ * από την οποία ήρθε ο επισκέπτης. Σειρά: η εφαρμογή (το πιο αξιόπιστο), ο
+ * σύνδεσμος του MCP (`?from=assistant`), το `utm_source` των συνδέσμων μας (της τρέχουσας διεύθυνσης, αλλιώς της
  * διεύθυνσης άφιξης `landingSearch`), μετά ο referrer.
  */
 export function signupSource(ua: string, search: string, referrer: string, host: string, landingSearch = ''): SignupSource {
   const app = inAppBrowser(ua)?.app;
   if (app && APP_SOURCE[app]) return APP_SOURCE[app];
+  // Ο σύνδεσμος του MCP: ρητή λέξη ΜΑΣ, πιο αξιόπιστη από referrer που κόβεται.
+  const from = (q: string) => { try { return new URLSearchParams(q).get('from'); } catch { return null; } };
+  if (from(search) === ASSISTANT_FROM || from(landingSearch) === ASSISTANT_FROM) return 'ai';
   const utm = (new URLSearchParams(search).get('utm_source')
     || new URLSearchParams(landingSearch).get('utm_source') || '').toLowerCase();
   const byName = (s: string): SignupSource | null =>
-    AI_SOURCE.test(s) ? AI_STORED_AS
+    AI_SOURCE.test(s) ? 'ai'
     : /instagram|^ig$/.test(s) ? 'instagram'
     : /facebook|^fb$|messenger/.test(s) ? 'facebook'
     : /linkedin|lnkd/.test(s) ? 'linkedin'

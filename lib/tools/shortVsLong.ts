@@ -33,6 +33,7 @@ import {
 } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { roundHalfUp } from '../core/money';
+import { parseAmount } from '@/lib/core/greek';
 
 /** Οι νύχτες του χρόνου. Δίσεκτα έτη δεν αλλάζουν συμπέρασμα σε εκτίμηση. */
 export const NIGHTS_PER_YEAR = 365;
@@ -252,4 +253,28 @@ export function compareShortVsLong(i: ShortVsLongInput): ShortVsLong {
 export function headlineGap(longNet: number, shortNet: number): number {
   const cents = (x: number) => Math.round(x * 100)
   return (cents(shortNet) - cents(longNet)) / 100
+}
+
+/** Τα πεδία της φόρμας όπως ταξιδεύουν στη διεύθυνση (app/vraxyxronia-i-makroxronia/spec.ts). */
+export type ShortVsLongFields = Record<'enoikio' | 'timi' | 'plirotita' | 'tm' | 'typos' | 'promitheia' | 'kostos' | 'pagia' | 'sezon', string>;
+
+/**
+ * ΜΙΑ ΑΝΑΓΝΩΣΗ ΤΩΝ ΠΕΔΙΩΝ, ΚΟΙΝΗ ΜΕ ΤΟΝ ΔΙΑΚΟΜΙΣΤΗ MCP. Ζούσε μέσα στο `useMemo`
+ * του ShortVsLongCalculator.tsx. Το lib/mcp/tools.ts τη χρειάζεται για να δίνει
+ * ο βοηθός AI τον αριθμό της σελίδας για τα ίδια πεδία: ίδιο `parseAmount`,
+ * ίδιο ταβάνι 100% σε πληρότητα και προμήθεια.
+ */
+export function shortVsLongInput(v: ShortVsLongFields): ShortVsLongInput {
+  const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
+  return {
+    monthlyRent: amount(v.enoikio),
+    nightlyPrice: amount(v.timi),
+    occupancyPct: Math.min(100, amount(v.plirotita)),
+    sqm: amount(v.tm),
+    isHouse: v.typos === 'house',
+    platformFeePct: Math.min(100, amount(v.promitheia)),
+    costPerNight: amount(v.kostos),
+    fixedPerMonth: amount(v.pagia),
+    season: v.sezon === 'high' ? 'high' : 'even',
+  };
 }

@@ -1,17 +1,19 @@
-// npx tsx lib/mcp/mcpRoute.test.ts
+// npx tsx lib/mcp/edge.test.ts
 // ═══════════════════════════════════════════════════════════════════════════
-// Ο ΔΙΑΚΟΜΙΣΤΗΣ MCP ΑΠΟ ΤΗΝ ΠΟΡΤΑ ΤΟΥ (app/api/mcp/route.ts)
+// Ο ΔΙΑΚΟΜΙΣΤΗΣ MCP ΑΠΟ ΤΗΝ ΠΟΡΤΑ ΤΟΥ, ΟΠΩΣ ΑΝΕΒΑΙΝΕΙ (supabase/functions/mcp)
 // ─────────────────────────────────────────────────────────────────────────
-// Ενας πλήρης κύκλος όπως τον κάνει ο Claude ή το ChatGPT: `initialize`,
-// `tools/list`, `tools/call`, πάνω στον χειριστή της διαδρομής, χωρίς δίκτυο.
-// Και όσα η διαδρομή υπόσχεται για τον εαυτό της: όριο ρυθμού, CORS χωρίς
+// Πρώτα: το engine.mjs που ανεβαίνει είναι ο ΣΗΜΕΡΙΝΟΣ κώδικας. Μια αλλαγή
+// στον ΕΝΦΙΑ χωρίς `npm run mcp:edge` θα άφηνε τον βοηθό με τον παλιό αριθμό.
+// Μετά: ένας πλήρης κύκλος όπως τον κάνει ο Claude ή το ChatGPT (`initialize`,
+// `tools/list`, `tools/call`) πάνω ΣΤΟ ΙΔΙΟ ΤΟ ΑΡΧΕΙΟ που ανεβαίνει, χωρίς
+// δίκτυο. Και όσα υπόσχεται για τον εαυτό του: όριο ρυθμού, CORS χωρίς
 // διαπιστευτήρια, καμία ανάγνωση cookie, βάσης ή μυστικού.
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync } from 'node:fs';
-import { POST, OPTIONS } from '@/app/api/mcp/route';
+import { pathToFileURL } from 'node:url';
 import { athensToday } from '@/lib/core/time';
 import { ASSISTANT_DISCLAIMER } from '@/lib/legal/assistantDisclaimer';
-import { enfiaEstimate, rentTaxEstimate } from './tools';
+import { enfiaEstimate, rentTaxEstimate, shortTermEstimate } from './tools';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
@@ -21,8 +23,11 @@ let id = 0;
 type Rpc = { result?: Record<string, unknown> & { tools?: Tool[]; structuredContent?: Record<string, unknown>; isError?: boolean }; error?: { code: number } };
 type Tool = { name: string; title?: string; description?: string; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean }; inputSchema: { properties?: Record<string, unknown> } };
 
+type Handle = (req: Request) => Promise<Response>;
+let handleMcp: Handle;
+
 async function rpc(method: string, params: unknown, ip = '203.0.113.1'): Promise<{ status: number; body: Rpc | null; res: Response }> {
-  const res = await POST(new Request('https://properwise.gr/api/mcp', {
+  const res = await handleMcp(new Request('https://properwise.gr/api/mcp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': VERSION, 'x-forwarded-for': ip },
     body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
@@ -36,6 +41,20 @@ async function rpc(method: string, params: unknown, ip = '203.0.113.1'): Promise
 }
 
 async function main() {
+  // ── το αρχείο που ανεβαίνει είναι ο σημερινός κώδικας ──────────────────
+  // Μεταβλητή διαδρομή: το .mjs δεν έχει τύπους και ο tsc δεν το ψάχνει.
+  const script = '../../scripts/build-mcp-edge.mjs';
+  const { bundleEngine, ENGINE } = await import(script) as { bundleEngine: () => Promise<string>; ENGINE: string };
+  const fresh = await bundleEngine();
+  ok(`${ENGINE} ενημερωμένο (αλλιώς: npm run mcp:edge)`, readFileSync(ENGINE, 'utf8') === fresh);
+  ({ handleMcp } = await import(pathToFileURL(ENGINE).href) as { handleMcp: Handle });
+  const fn = readFileSync('supabase/functions/mcp/index.ts', 'utf8');
+  ok('η συνάρτηση σερβίρει το engine', /from '\.\/engine\.mjs'/.test(fn) && /Deno\.serve\(/.test(fn));
+  const cfg = readFileSync('supabase/config.toml', 'utf8');
+  ok('config.toml: δημόσια συνάρτηση χωρίς JWT', /\[functions\.mcp\]\s*\nenabled = true\s*\nverify_jwt = false/.test(cfg));
+  const next = readFileSync('next.config.ts', 'utf8');
+  ok('next.config.ts: το /api/mcp προωθείται στη συνάρτηση', /source: "\/api\/mcp"/.test(next) && next.includes('/functions/v1/mcp'));
+
   // ── initialize ─────────────────────────────────────────────────────────
   const init = await rpc('initialize', { protocolVersion: VERSION, capabilities: {}, clientInfo: { name: 'test', version: '1' } });
   ok(`initialize: 200 (${init.status})`, init.status === 200);
@@ -48,8 +67,8 @@ async function main() {
   // ── tools/list ─────────────────────────────────────────────────────────
   const list = await rpc('tools/list', {});
   const tools = list.body?.result?.tools ?? [];
-  ok(`tools/list: τα τέσσερα εργαλεία (${tools.map(t => t.name).join(', ')})`,
-    ['enfia_estimate', 'rental_tax_estimate', 'tax_deadlines', 'find_guide'].every(n => tools.some(t => t.name === n)) && tools.length === 4);
+  ok(`tools/list: τα πέντε εργαλεία (${tools.map(t => t.name).join(', ')})`,
+    ['enfia_estimate', 'rental_tax_estimate', 'short_term_rental_estimate', 'tax_deadlines', 'find_guide'].every(n => tools.some(t => t.name === n)) && tools.length === 5);
   ok('tools/list: όνομα έως 64 χαρακτήρες, μόνο [a-z_]', tools.every(t => t.name.length <= 64 && /^[a-z_]+$/.test(t.name)));
   ok('tools/list: τίτλος και περιγραφή σε κάθε εργαλείο', tools.every(t => !!t.title && !!t.description && t.description.length <= 300));
   ok('tools/list: μόνο ανάγνωση', tools.every(t => t.annotations?.readOnlyHint === true && t.annotations?.destructiveHint === false));
@@ -72,6 +91,11 @@ async function main() {
   const text = (call.body?.result?.content as { type: string; text: string }[] | undefined)?.[0];
   ok('tools/call ΕΝΦΙΑ: και ως κείμενο JSON', text?.type === 'text' && JSON.parse(text.text).annual_eur === sc?.annual_eur);
 
+  const str = await rpc('tools/call', { name: 'short_term_rental_estimate', arguments: { nightly_price: 80, occupancy_pct: 60, sqm: 75, monthly_rent: 700, cleaning_per_night_eur: 12 } });
+  const strOut = str.body?.result?.structuredContent as { short_term?: { net_eur?: number }; url?: string } | undefined;
+  ok('tools/call βραχυχρόνια: ίδια καθαρά με το lib', strOut?.short_term?.net_eur === shortTermEstimate({ nightly_price: 80, occupancy_pct: 60, sqm: 75, monthly_rent: 700, cleaning_per_night: 12 }, today).short_term.net_eur
+    && String(strOut?.url).includes('from=assistant'));
+
   const rent = await rpc('tools/call', { name: 'rental_tax_estimate', arguments: { monthly_rent: 900, months: 12 } });
   ok('tools/call ενοίκια: ίδιος φόρος με το lib', rent.body?.result?.structuredContent?.tax_eur === (rentTaxEstimate({ monthly_rent: 900, months: 12 }, today) as { tax_eur: number }).tax_eur);
 
@@ -92,17 +116,17 @@ async function main() {
   ok('όριο ρυθμού: άλλη διεύθυνση περνά', (await rpc('tools/list', {}, '198.51.100.8')).status === 200);
 
   // ── preflight ──────────────────────────────────────────────────────────
-  const pre = OPTIONS();
+  const pre = await handleMcp(new Request('https://properwise.gr/api/mcp', { method: 'OPTIONS' }));
   ok('OPTIONS: 204 με CORS', pre.status === 204 && pre.headers.get('access-control-allow-methods')?.includes('POST') === true);
 
   // ── η διαδρομή δεν αγγίζει τίποτα ιδιωτικό ─────────────────────────────
-  const src = ['app/api/mcp/route.ts', 'lib/mcp/server.ts', 'lib/mcp/tools.ts'].map(f => readFileSync(f, 'utf8')).join('\n');
-  ok('χωρίς cookie, βάση, συνεδρία ή μυστικό', !/cookies\(|createClient|createServiceClient|auth\.getUser|process\.env|supabase/.test(src));
+  const src = ['lib/mcp/http.ts', 'lib/mcp/server.ts', 'lib/mcp/tools.ts', 'supabase/functions/mcp/index.ts'].map(f => readFileSync(f, 'utf8')).join('\n');
+  ok('χωρίς cookie, βάση, συνεδρία ή μυστικό', !/cookies\(|createClient|createServiceClient|auth\.getUser|process\.env|Deno\.env|@supabase\//.test(src));
   // Η Νόα δεν λέγεται «βοηθός» και δεν διαβάζει το myDATA.
   ok('χωρίς υπόσχεση για myDATA', !/myDATA/i.test(src));
 
-  if (fail) { console.error(`✗ mcp/route: ${fail} απέτυχαν από ${pass + fail}`); process.exit(1); }
-  console.log(`✓ mcp/route: ${pass} έλεγχοι πέρασαν`);
+  if (fail) { console.error(`✗ mcp/edge: ${fail} απέτυχαν από ${pass + fail}`); process.exit(1); }
+  console.log(`✓ mcp/edge: ${pass} έλεγχοι πέρασαν`);
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

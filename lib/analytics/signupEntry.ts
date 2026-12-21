@@ -11,6 +11,13 @@
 // μην τραβούν τον κώδικα της μέτρησης.
 // ═══════════════════════════════════════════════════════════════════════════
 
+/**
+ * Η λέξη που γράφει ο διακομιστής MCP στο `?from=` των συνδέσμων του προς τους
+ * υπολογιστές (lib/mcp/tools.ts). Δεν είναι σημείο εισόδου της εγγραφής αλλά
+ * ΠΗΓΗ: το χωνί τη μετρά ως «ai» (signupFunnel.ts).
+ */
+export const ASSISTANT_FROM = 'assistant';
+
 export const SIGNUP_ENTRIES = ['home', 'guide', 'calculator', 'pricing', 'other'] as const;
 export type SignupEntry = typeof SIGNUP_ENTRIES[number];
 

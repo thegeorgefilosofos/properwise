@@ -29,11 +29,16 @@ ok('referrer Bing: αναζήτηση', signupSource(DESKTOP, '', 'https://www.b
 ok('από την αρχική μας: internal', signupSource(DESKTOP, '', 'https://properwise.gr/paketa', HOST) === 'internal')
 ok('και με www μπροστά', signupSource(DESKTOP, '', 'https://www.properwise.gr/', HOST) === 'internal')
 ok('χωρίς referrer: direct', signupSource(DESKTOP, '', '', HOST) === 'direct')
-// Οι βοηθοί AI: κατηγορία «ai», που ως τη μετανάστευση γράφεται «search» (signupFunnel.ts, AI_STORED_AS).
-ok('βοηθοί AI από referrer: search ως τη μετανάστευση', ['https://chatgpt.com/', 'https://claude.ai/chat/x', 'https://www.perplexity.ai/search',
-  'https://gemini.google.com/app', 'https://copilot.microsoft.com/'].every(r => signupSource(DESKTOP, '', r, HOST) === 'search'))
+// Οι βοηθοί AI: κατηγορία «ai», από referrer, από `utm_source` ή από τον σύνδεσμο του MCP (`?from=assistant`).
+ok('βοηθοί AI από referrer: ai', ['https://chatgpt.com/', 'https://claude.ai/chat/x', 'https://www.perplexity.ai/search',
+  'https://gemini.google.com/app', 'https://copilot.microsoft.com/'].every(r => signupSource(DESKTOP, '', r, HOST) === 'ai'))
 ok('το Gemini δεν μετρά ως Google', signupSource(DESKTOP, '', 'https://gemini.google.com/app', HOST) !== 'google')
-ok('utm_source=chatgpt.com (το βάζει μόνο του το ChatGPT)', signupSource(SAFARI, '?utm_source=chatgpt.com', '', HOST) === 'search')
+ok('utm_source=chatgpt.com (το βάζει μόνο του το ChatGPT)', signupSource(SAFARI, '?utm_source=chatgpt.com', '', HOST) === 'ai')
+// Ο σύνδεσμος του MCP φτάνει στη σελίδα του υπολογιστή· στο /signup η διεύθυνση έχει ήδη `from=calculator`.
+ok('σύνδεσμος του MCP στη διεύθυνση άφιξης: ai', signupSource(DESKTOP, '?from=calculator', '', HOST, '?tm=85&from=assistant') === 'ai')
+ok('σύνδεσμος του MCP και referrer δικός μας: ai', signupSource(DESKTOP, '?from=calculator', 'https://properwise.gr/ypologismos-enfia', HOST, '?from=assistant') === 'ai')
+ok('σύνδεσμος του MCP στην ίδια τη διεύθυνση: ai', signupSource(DESKTOP, '?from=assistant', '', HOST) === 'ai')
+ok('άλλο from δεν είναι ai', signupSource(DESKTOP, '?from=guide', '', HOST, '?from=assistantx') === 'direct')
 ok('τομέας που απλώς μοιάζει: other', signupSource(DESKTOP, '', 'https://notclaude.ai.example.com/', HOST) === 'other')
 ok('χαλασμένος referrer: other', signupSource(DESKTOP, '', 'όχι διεύθυνση', HOST) === 'other')
 ok('άγνωστος τομέας: other', signupSource(DESKTOP, '', 'https://example.com/a', HOST) === 'other')

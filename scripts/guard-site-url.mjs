@@ -23,6 +23,13 @@ import { projectFiles } from './lib/git-files.mjs';
 /** Τα δύο σημεία που ΕΠΙΤΡΕΠΕΤΑΙ να ξέρουν τη διεύθυνση. */
 const OWNERS = new Set(['lib/core/site.ts', 'supabase/functions/_shared/site.ts']);
 
+/**
+ * Το δεμένο αρχείο του διακομιστή MCP ΠΕΡΙΕΧΕΙ αυτούσιο το lib/core/site.ts:
+ * το γράφει το scripts/build-mcp-edge.mjs από αυτό και το lib/mcp/edge.test.ts
+ * κοκκινίζει όταν διαφέρει. Δεν είναι δεύτερη πηγή, είναι αντίγραφο της μίας.
+ */
+const GENERATED = new Set(['supabase/functions/mcp/engine.mjs']);
+
 /** Διευθύνσεις που ανήκουν σε ΕΜΑΣ. Ξένες (aade.gr, resend.dev) δεν αφορούν. */
 const OURS = /https:\/\/(?:[a-z0-9-]+\.)*(?:properwise\.gr|property-tan-gamma\.vercel\.app)/;
 
@@ -59,7 +66,7 @@ const FROM_BROWSER = /(?:window\.)?location\.origin/;
 
 const problems = [];
 for (const file of projectFiles("'app/**' 'lib/**' 'components/**' 'supabase/functions/**'")) {
-  if (OWNERS.has(file)) continue;
+  if (OWNERS.has(file) || GENERATED.has(file)) continue;
   // Τα σενάρια επαλήθευσης και οι σουίτες γράφουν διευθύνσεις ως δεδομένα
   // ελέγχου — εκεί η κυριολεξία είναι το νόημα.
   if (file.includes('.test.') || file.includes('/verify-')) continue;
