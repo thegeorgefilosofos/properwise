@@ -294,11 +294,11 @@ if ! alout=$($PSQL -d posdb -f "$ROOT/scripts/db/accountant-link-log-probe.sql" 
   exit 1
 fi
 probes=$((probes + $(echo "$alout" | grep -c 'probe:' || true)))
-# Η σύσταση επαγγελματία μετρά πληρωμένη συνδρομή, όχι διακόπτη (20261214140000).
+# Ο μήνας για φίλο που πληρώνει μετρά πληρωμένη συνδρομή, όχι διακόπτη (20261217120000).
 # Μετά το rls-probe (διαβάζει το `probe.uid`), σε συναλλαγή που αναιρείται.
 if ! rpout=$($PSQL -d posdb -f "$ROOT/scripts/db/referral-pro-probe.sql" 2>&1); then
-  echo "🔴 Η ανταμοιβή «ο νέος έγινε Επαγγελματίας» δεν μετρά τη συνδρομή:"
-  echo "$rpout" | grep -m3 -E 'ERROR|ΣΥΣΤΑΣΗ ΕΠΑΓΓΕΛΜΑΤΙΑ' | sed 's/^/    /'
+  echo "🔴 Ο μήνας «φίλος που πληρώνει» δεν μετρά τη συνδρομή:"
+  echo "$rpout" | grep -m3 -E 'ERROR|ΦΙΛΟΣ ΠΟΥ ΠΛΗΡΩΝΕΙ' | sed 's/^/    /'
   exit 1
 fi
 probes=$((probes + $(echo "$rpout" | grep -c 'probe:' || true)))
@@ -483,14 +483,18 @@ fi
 
 # ── ΣΥΜΦΩΝΕΙ Η ΒΑΣΗ ΜΕ ΤΗΝ ΕΦΑΡΜΟΓΗ; ────────────────────────────────────────
 # Τα νούμερα του Προγράμματος Πρόσκλησης ζουν σε ΔΥΟ σημεία: στο
-# lib/referral/referral.ts και μέσα στην `claim_referral_bonus`. Έχουν ήδη
-# αποκλίνει μία φορά — η οθόνη υποσχόταν έναν μήνα και η βάση έδινε δύο.
-TS_VOL=$(grep -oE 'INDIV_VOLUME_TARGET = [0-9]+' "$ROOT/lib/referral/referral.ts" | grep -oE '[0-9]+')
+# lib/referral/referral.ts και μέσα στην `claim_referral_bonus` και την
+# `private.referral_settle`. Έχουν ήδη αποκλίνει μία φορά — η οθόνη υποσχόταν
+# έναν μήνα και η βάση έδινε δύο. Ο στόχος όγκου του μήνα έφυγε (20261217120000)·
+# η ανταμοιβή του ιδιοκτήτη περιμένει PAID_FRIEND_HOLD_DAYS ημέρες από την πληρωμή.
+TS_VOL=$(node -e "const w=+require('fs').readFileSync('$ROOT/lib/legal/withdrawalLabels.ts','utf8').match(/WITHDRAWAL_DAYS\s*=\s*(\d+)/)[1];const r=+require('fs').readFileSync('$ROOT/lib/referral/referral.ts','utf8').match(/REFUND_SETTLE_DAYS = (\d+)/)[1];console.log(w+r)")
 TS_PRO=$(grep -oE 'PRO_PAID_TARGET = [0-9]+'     "$ROOT/lib/referral/referral.ts" | grep -oE '[0-9]+')
 SRC=$(psql -h "$WORK" -U postgres -d posdb -X -A -t \
   -c "select prosrc from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='claim_referral_bonus'" \
   | grep -vE "^\s*--")
-DB_VOL=$(echo "$SRC" | grep -oE "'indiv_volume' then v_target := [0-9]+" | grep -oE '[0-9]+$' || true)
+DB_VOL=$(psql -h "$WORK" -U postgres -d posdb -X -A -t \
+  -c "select prosrc from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname='referral_settle'" \
+  | grep -oE "v_hold_days +int := [0-9]+" | grep -oE '[0-9]+$' || true)
 DB_PRO=$(echo "$SRC" | grep -oE "'pro_paid'     then v_target := [0-9]+" | grep -oE '[0-9]+$' || true)
 
 # Το ίδιο για τις ημέρες της δοκιμής: ζούσαν χειρόγραφες ως `interval '30
@@ -545,7 +549,7 @@ DB_PRICES=$(psql -h "$WORK" -U postgres -d posdb -X -A -t -c \
   | sed 's/^ *//;s/ *$//')
 
 drift=0
-[ "$TS_VOL" = "$DB_VOL" ] || { echo "✗ στόχος όγκου: εφαρμογή $TS_VOL, βάση ${DB_VOL:-—}"; drift=1; }
+[ "$TS_VOL" = "$DB_VOL" ] || { echo "✗ ημέρες αναμονής του μήνα φίλου: εφαρμογή $TS_VOL, βάση ${DB_VOL:-—}"; drift=1; }
 [ "$TS_PRO" = "$DB_PRO" ] || { echo "✗ στόχος συνδρομητών: εφαρμογή $TS_PRO, βάση ${DB_PRO:-—}"; drift=1; }
 [ "$TS_TRIAL" = "$DB_TRIAL" ] || { echo "✗ ημέρες δοκιμής: εφαρμογή $TS_TRIAL, βάση ${DB_TRIAL:-—}"; drift=1; }
 [ "$TS_STRIAL" = "$DB_STRIAL" ] || { echo "✗ ημέρες δοκιμής της έρευνας: εφαρμογή ${TS_STRIAL:-—}, βάση ${DB_STRIAL:-—}"; drift=1; }

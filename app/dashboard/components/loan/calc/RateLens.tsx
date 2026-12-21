@@ -10,8 +10,9 @@ import { panelStyle } from '../../LoanShared'
 import { T, fixedCols, widestOf, Stat } from '@/components/Theme'
 import { fmtEur, fmtPct, type LoanType, type RateType, type MarketRates } from '../../TabLoanData'
 import { SPITI_MOU } from '@/lib/loans/recommend'
-import { Section, labelStyle } from './Bits'
+import { Section } from './Bits'
 import { DualLine, type SeriesPoint } from './charts'
+import { StatTile } from '../../charts/StatTile'
 import { useAppEn } from '@/lib/i18n/appEn'
 
 export function RateLens({
@@ -79,12 +80,13 @@ export function RateLens({
             ? <>{LN ? LN.theVariableRateIs : 'Επιλεγμένο: κυμαινόμενο, Euribor 3 μηνών '}{fmtPct(market.euribor_3m)}{LN ? LN.plusAMarginOf : ' συν περιθώριο '}{fmtPct(R)}{LN ? LN.theReferenceFixedRate : '. Το σταθερό αναφοράς είναι το χαμηλότερο καταχωρημένο σταθερό επιτόκιο '}{bankFixedMins.length}{LN ? LN.banks2 : ' τραπεζών ('}{fmtPct(fixedRefRate)}{LN ? LN.confirmed2 : ', επιβεβαιωμένα '}{banksVerified}).</>
             : <>{LN ? LN.theFixedRateIs : 'Επιλεγμένο: σταθερό ('}{fmtPct(effRate)}{LN ? LN.referenceVariableRate3 : '). Κυμαινόμενο αναφοράς: Euribor 3 μηνών '}{fmtPct(market.euribor_3m)}{LN ? LN.plus : ' συν '}<strong style={{color:'var(--text-secondary)'}}>{LN ? LN.medianMargin : 'διάμεσο περιθώριο '}{fmtPct(refVarSpread.pct)}</strong>{LN ? LN.theMedianOfThe : ': ο διάμεσος των ελάχιστων περιθωρίων '}{refVarSpread.count}{LN ? LN.banksFromTheSame : ' τραπεζών, από τα ίδια καταχωρημένα επιτόκια της σύγκρισης τραπεζών (επιβεβαιωμένα '}{banksVerified}{LN ? LN.notARoundGuess : '), όχι στρογγυλή υπόθεση. Το τελικό περιθώριο εξαρτάται από το προφίλ και μπορεί να είναι υψηλότερο.'}</>}
         </p>
-        <p style={{...labelStyle,marginBottom:10}}>{LN ? LN.cumulativeInterestOverThe : 'Σωρευτικοί τόκοι στη διάρκεια'}</p>
+        {/* Ο ΑΡΙΘΜΟΣ ΠΡΙΝ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ (21/12/2026): οι τόκοι ως το τέλος του
+            δανείου, σταθερό και κυμαινόμενο. Μετά η γραμμή που δείχνει πώς
+            μαζεύονται. Τα δύο ποσά είναι το τελευταίο σημείο της ίδιας σειράς. */}
+        {fvChartData.length>0&&(()=>{ const end=fvChartData[fvChartData.length-1], kA=LN ? LN.fixed : 'Σταθερό', kB=LN ? LN.variable : 'Κυμαινόμενο'
+          return <StatTile label={`${LN ? LN.cumulativeInterestOverThe : 'Σωρευτικοί τόκοι στη διάρκεια'}\u00a0·\u00a0${kA}`} value={fmtEur(Number(end[kA])||0)}
+            note={`${kB}: ${fmtEur(Number(end[kB])||0)}`}/> })()}
         <DualLine data={fvChartData} keyA={LN ? LN.fixed : 'Σταθερό'} keyB={LN ? LN.variable : 'Κυμαινόμενο'} fmt={fmtEur}/>
-        <div style={{display:'flex',gap:16,marginTop:8}}>
-          <span style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:14,height:2.4,borderRadius:3,background:'var(--accent)',display:'inline-block'}}/>{LN ? LN.fixed : 'Σταθερό'}</span>
-          <span style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:14,height:0,borderTop:'2px dashed var(--text-tertiary)',display:'inline-block'}}/>{LN ? LN.variable : 'Κυμαινόμενο'}</span>
-        </div>
       </Section>
 
       {/* Όσο το πρόγραμμα δεν δέχεται αιτήσεις, μία γραμμή: ούτε δόση ούτε

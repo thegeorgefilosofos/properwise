@@ -157,12 +157,13 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
                   κινητό γίνεται 44 από μόνη της· το κείμενο δεν μετακινείται,
                   γιατί η κεφαλίδα είναι ήδη ψηλότερη. */
                 <a href="https://data.ecb.europa.eu" target="_blank" rel="noreferrer" style={{display:'inline-flex',alignItems:'center',minHeight:T.h.md,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',textDecoration:'underline',textUnderlineOffset:3,textDecorationColor:'var(--border-default)',fontFamily: T.font.sans,fontWeight:500}}>{LN ? LN.sourceEuropeanCentralBank : 'Πηγή: Ευρωπαϊκή Κεντρική Τράπεζα'}</a>}>
-          <EuriborArea data={EURIBOR_HISTORY}/>
-          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',gap:10,marginTop:14}}>
+          {/* Ο ΑΡΙΘΜΟΣ ΠΡΙΝ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ (21/12/2026): το τρέχον, το υψηλό και το χαμηλό
+              διαβάζονται πρώτα· η γραμμή δείχνει μετά πώς φτάσαμε εδώ. */}
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',gap:10,marginBottom:14}}>
             {[
+              {l:(LN ? LN.current : 'Τρέχον'),v:fmtPct(market.euribor_3m),s:market.provenance.euribor_3m?greekWhen(market.provenance.euribor_3m.asOf,market.provenance.euribor_3m.basis):(LN ? LN.noDate : 'χωρίς ημερομηνία')},
               {l:(LN ? LN.historicLow : 'Ιστορικό χαμηλό'),v:fmtPct(Math.min(...EURIBOR_HISTORY.map(p=>p.val))),s:'2021'},
               {l:(LN ? LN.historicHigh : 'Ιστορικό υψηλό'),v:fmtPct(Math.max(...EURIBOR_HISTORY.map(p=>p.val))),s:(LN ? LN.october2023 : 'Οκτώβριος 2023')},
-              {l:(LN ? LN.current : 'Τρέχον'),v:fmtPct(market.euribor_3m),s:market.provenance.euribor_3m?greekWhen(market.provenance.euribor_3m.asOf,market.provenance.euribor_3m.basis):(LN ? LN.noDate : 'χωρίς ημερομηνία')},
               {l:(LN ? LN.fallFromThePeak : 'Μείωση από το ανώτατο'),v:`-${fmtPct(Math.max(...EURIBOR_HISTORY.map(p=>p.val))-market.euribor_3m)}`,s:(LN ? LN.since2023 : 'από το 2023')},
             ].map(item=>(
               <div key={item.l} style={{background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:10,padding:'11px 13px'}}>
@@ -172,6 +173,7 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
               </div>
             ))}
           </div>
+          <EuriborArea data={EURIBOR_HISTORY}/>
           <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',lineHeight:1.6,fontFamily: T.font.sans,marginTop:14}}>
             {LN ? LN.loansTakenIn2021 : 'Δάνεια που δόθηκαν το 2021 με Euribor −0,55% έχουν σήμερα πραγματικό επιτόκιο περίπου '}{fmtPct(market.euribor_3m+1.5)}{LN ? LN.theEuropeanCentralBank : '. Η Ευρωπαϊκή Κεντρική Τράπεζα μείωσε το επιτόκιο 8 φορές από τον Ιούνιο 2024.'}</p>
         </MiniSection>

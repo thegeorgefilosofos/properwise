@@ -43,6 +43,8 @@ import { publicMetadata } from '../publicMetadata';
 import { PAGE_UPDATED } from '../pageUpdated';
 import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
 import { AdjustCalculator } from './AdjustCalculator';
+import { ToolRead } from '../ToolRead';
+import type { GlanceFact } from '../Glance';
 
 const PATH = '/anaprosarmogi-enoikiou';
 const URL = siteUrl(PATH);
@@ -80,12 +82,8 @@ type FaqItem = { q: string; a: string; link?: { href: string; label: string } };
 const PLAFON = guideAt('/odigos/plafon-3-emporikes-misthoseis-2026');
 
 const FAQ: FaqItem[] = [
-  {
-    q: 'Πόσο μπορεί να αυξηθεί το ενοίκιο κατοικίας;',
-    a: `Για το ${CAP_YEAR} δεν υπάρχει γενικό κρατικό πλαφόν στα ενοίκια κατοικίας. Το ενοίκιο αυξάνεται μόνο `
-     + 'με ρητό όρο αναπροσαρμογής στη σύμβαση ή με νέα συμφωνία που αποδέχεται ο μισθωτής. Ο υπολογιστής '
-     + 'εφαρμόζει τον όρο όπως είναι γραμμένος: σταθερό ποσοστό ή τον Δείκτη Τιμών Καταναλωτή της ΕΛΣΤΑΤ.',
-  },
+  // Το «Πόσο μπορεί να αυξηθεί το ενοίκιο κατοικίας;» το λέει πια η σύντομη
+  // απάντηση στην αρχή του κειμένου (`quickFor`, 21/12/2026).
   {
     q: `Τι ισχύει στην επαγγελματική μίσθωση το ${CAP_YEAR};`,
     a: `Στις υφιστάμενες επαγγελματικές μισθώσεις του ΠΔ 34/1995 η αναπροσαρμογή από ${grDate(CAP.from)} έως `
@@ -137,8 +135,32 @@ function IndexNote() {
   );
 }
 
+/**
+ * Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (21/12/2026), με τον δείκτη της ΕΛΣΤΑΤ και το όριο των
+ * επαγγελματικών από τις σταθερές. Το όριο λήγει στις CAP.to: από την επομένη η
+ * πρόταση μιλά σε αόριστο και λέει τι ισχύει για το επόμενο έτος.
+ */
+function quickFor(today: string) {
+  const live = today <= CAP.to;
+  return {
+    q: 'Πόσο αυξάνεται το ενοίκιο με την αναπροσαρμογή;',
+    a: `Όσο ορίζει η σύμβαση: σταθερό ποσοστό ή τον ΔΤΚ της ΕΛΣΤΑΤ, που για αναπροσαρμογή τον ${indexMonthAcc(RENT_INDEX_LATEST)} `
+     + `είναι ${fpRate(LATEST)}. Για κατοικία δεν υπάρχει γενικό πλαφόν. Στις υφιστάμενες επαγγελματικές μισθώσεις η αύξηση από ${grDate(CAP.from)} `
+     + `έως ${grDate(CAP.to)} ${live ? 'είναι' : 'ήταν'} το πολύ ${CAP_PCT} (άρθρο 59 ν. 5255/2025).`
+     + (live ? '' : ` ${notYetPublished(CAP_YEAR + 1)}`),
+  };
+}
+
+// Ο ΔΤΚ και το 75% του τα λέει ήδη η γραμμή πάνω από τη φόρμα (IndexNote).
+const GLANCE: readonly GlanceFact[] = [
+  { k: 'ΔΤΚ', v: fpRate(LATEST) },
+  { k: `Πλαφόν επαγγελματικών ${CAP_YEAR}`, v: CAP_PCT },
+  { k: 'Ισχύει', v: `έως ${grDate(CAP.to)}` },
+];
+
 export default function Page() {
   const today = athensToday();
+  const QUICK = quickFor(today);
   const yieldGuide = guideAt('/odigos/kathari-apodosi-akinitou');
   const jsonLd = toolJsonLd({ name: 'Υπολογισμός αναπροσαρμογής ενοικίου', url: URL, description: DESC, faq: FAQ });
 
@@ -169,6 +191,10 @@ export default function Page() {
         </Suspense>
 
         <ToolSources kind="adjust" checked={CPI_CONFIRMED_AT} updated={PAGE_UPDATED[PATH]} />
+
+        <ToolRead quick={QUICK} glance={GLANCE}
+          foot={`ΕΛΣΤΑΤ ${grDate(CPI_CONFIRMED_AT)}\u00a0·\u00a0ν. 5255/2025`}
+          link={{ href: PLAFON.href, label: `Ο οδηγός: ${PLAFON.title}` }}>
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν πριν αυξήσουν το ενοίκιο" />
@@ -211,6 +237,7 @@ export default function Page() {
         </section>
         <ToolByline />
         <ToolGuides tool="/anaprosarmogi-enoikiou" />
+        </ToolRead>
       </main>
 
       <PublicFooter />

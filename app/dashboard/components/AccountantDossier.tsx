@@ -46,7 +46,8 @@ import { aadeTitle } from '@/components/AadeLink';
 import { aadePath, AADE_DESTINATIONS } from '@/lib/tax/aade';
 import MeetingPackCard, { PACK_CONTENTS } from './MeetingPackCard';
 import AccountantInvites from './AccountantInvites';
-import { Ring, ReadyList } from './YearReadyMeter';
+import { ReadyList } from './YearReadyMeter';
+import { Ring } from './charts/Meter';
 import { groupRentGaps, type ReadyItem, type ReadyFix, type YearReady } from '@/lib/accounting/yearReady';
 import { useAppEn } from '@/lib/i18n/appEn';
 

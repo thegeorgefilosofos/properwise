@@ -19,7 +19,7 @@ import type { LoanPurchaseCosts } from './model'
 import { CADASTRE_RATE, CADASTRE_FIXED } from '@/lib/accounting/transfer'
 import { loanInsuranceYearly } from '@/lib/loans/mortgageCosts'
 import { Section, SectionLabel, labelStyle, type SetState } from './Bits'
-import { AmortArea, INTEREST_OPACITY } from './charts'
+import { AmortArea } from './charts'
 import { useAppEn } from '@/lib/i18n/appEn'
 
 export function AmortLens({ amortChart }: {
@@ -34,11 +34,9 @@ export function AmortLens({ amortChart }: {
     // του υπομνήματος δεν αντιστοιχούσε σε κανένα χρώμα του γραφήματος. Φεύγει
     // και η παράγραφος «Κάθε στήλη είναι…»: το υπόμνημα λέει τι είναι κάθε
     // χρώμα και η διακεκομμένη γράφει πάνω της το «έτος N».
+    // Από 21/12/2026 το υπόμνημα το γράφει το ίδιο το γράφημα (charts/Line):
+    // κεφάλαιο σε γραμμή, τόκοι σε τελείες, στον ίδιο τόνο.
     <Section title={LN ? LN.repaymentChart : 'Γράφημα αποπληρωμής'} defaultOpen>
-      <div style={{display:'flex',gap:T.sp.lg,marginBottom:T.sp.sm}} aria-hidden="true">
-        <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:8,height:8,borderRadius:2,background:'var(--text-primary)'}}/>{LN ? LN.principal3 : 'Κεφάλαιο'}</span>
-        <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:8,height:8,borderRadius:2,background:'var(--text-tertiary)',opacity:INTEREST_OPACITY}}/>{LN ? LN.interest3 : 'Τόκοι'}</span>
-      </div>
       <AmortArea data={amortChart.map(d=>({year:d.year,cap:d.Κεφάλαιο,int:d.Τόκοι}))} fmt={fmtEur}/>
     </Section>
   );

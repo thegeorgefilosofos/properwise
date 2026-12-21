@@ -27,6 +27,7 @@ ok('χωρίς το κύριο όνομα ανάμεσα στα εναλλακτ
 
 // (β)
 const org = organizationNode()
+ok('οι αρχές δημοσίευσης είναι η μεθοδολογία', org.publishingPrinciples === `${SITE}/methodologia`)
 const site = websiteNode()
 ok('ο οργανισμός δηλώνει όλες τις γραφές', JSON.stringify(org.alternateName) === JSON.stringify(BRAND_ALT_NAMES))
 ok('ο ιστότοπος δηλώνει τις ίδιες', JSON.stringify(site.alternateName) === JSON.stringify(BRAND_ALT_NAMES))
