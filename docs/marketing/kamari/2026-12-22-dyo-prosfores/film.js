@@ -29,7 +29,7 @@ const add = (parent, tag, cls, style, text) => { const e = document.createElemen
 
 
 // ── Ο χρόνος (″) ──
-const D = 3.25; // δύο σελίδες πριν από τα έγγραφα: η ερώτηση και ο αριθμός (το πρόβλημα)
+const D = 3.8; // δύο σελίδες πριν από τα έγγραφα: ο αριθμός (από το καρέ 0) και η ερώτηση
 const T0 = {
   c1: [3.02, 6.5], docsIn: 2.6, hlA: 3.8, hlB: 4.35, pan: 6.3,
   c2: [6.8, 12.45], toRateA: 7.15, clickA: 7.6, typeA: [7.8, 8.3], calcA: 8.5, coA: [8.7, 10.0],
@@ -39,7 +39,7 @@ const T0 = {
   lapOut: 19.95, end: 20.35,
 };
 const T = Object.fromEntries(Object.entries(T0).map(([kk, v]) => [kk, Array.isArray(v) ? v.map((x) => x + D) : v + D]));
-Object.assign(T, { q: [-1, 2.9], q2: 1.1, n: [3.1, 6.0], nNum: 4.0, nB: 4.85, endStep: 0.3 });
+Object.assign(T, { n: [-1, 3.3], nNum: -1, nB: -1, q: [3.5, 6.5], q2: 4.6, endStep: 0.3 });
 // Η ευχή στο τέλος, σε δική της σελίδα, αφού κάτσει η προτροπή.
 Object.assign(T, { greet: [T.end + 2.9, T.end + 6.4] }); T.dur = T.greet[1] + 0.35;
 // Ολη η ταινία λίγο πιο αργή, για να προλαβαίνει ο θεατής την πληροφορία.
@@ -336,7 +336,7 @@ window.render = (t0) => {
   if (gv > 0) { const g0 = T.greet[0]; wordsIn(WORDS.gT, g0 + 0.5, 0.12); wordsIn(WORDS.gS, g0 + 0.95); wordsIn(WORDS.gW, g0 + 1.7, 0.1); rise1(greetL, g0 + 2.2); }
   if (gv > 0) { const dr = ease(ramp(t, T.greet[0] + 0.3, 1.1)); const sp = gstar.querySelector('path'); set(sp, 'strokeDasharray', '1'); set(sp, 'strokeDashoffset', (1 - dr).toFixed(4)); }
   const qv = cover ? 0 : win(t, T.q[0], T.q[1], 0.3);
-  const lv = cover ? 0 : Math.max(win(t, -1, T.q[1], 0.4), win(t, T.greet[0], T.greet[1] + 1, 0.5));
+  const lv = Math.max(win(t, -1, T.q[1], 0.4), win(t, T.greet[0], T.greet[1] + 1, 0.5));
   set(lights, 'display', lv > 0 ? 'block' : 'none');
   if (lv > 0) { set(lights, 'opacity', lv.toFixed(3)); for (const f of FL) { const y = ((f.y + f.v * t) % (H + 60)) - 30, x = f.x + Math.sin(t * f.w + f.ph) * f.a; set(f.e, 'transform', `translate(${px(x)}px, ${px(y)}px)`); set(f.e, 'opacity', (f.o * (0.75 + 0.25 * Math.sin(t * 2.1 + f.ph))).toFixed(3)); } }
   page(qpg, qv, -ease(ramp(t, T.q[1] - 0.3, 0.3)) * S(30));
@@ -344,12 +344,12 @@ window.render = (t0) => {
   const nv = cover ? 1 : win(t, T.n[0], T.n[1], 0.3);
   page(hook, nv, cover ? 0 : -ease(ramp(t, T.n[1] - 0.3, 0.3)) * S(30));
   if (nv > 0) {
-    wordsIn(WORDS.a, T.n[0] + 0.05, 0.04);
+    wordsIn(WORDS.a, T.n[0], 0.04);
     const pv0 = cover ? 1 : stepR(t - T.nNum, POP);
     set(hookN, 'opacity', (cover ? 1 : clamp(ease(ramp(t, T.nNum, 0.25)), 0, 1)).toFixed(3));
-    set(hookN, 'transform', `scale(${(0.86 + 0.14 * pv0 + (cover ? 0 : 0.025 * ease(ramp(t, T.nNum, T.n[1] - T.nNum)))).toFixed(4)})`);
+    set(hookN, 'transform', `scale(${(0.86 + 0.14 * pv0 + 0.06 * ease(ramp(Math.max(t, 0), 0, T.n[1]))).toFixed(4)})`);
     wordsIn(WORDS.b, T.nB, 0.08);
-    const gl = cover ? 1 : ease(ramp(t, T.nNum, 0.5));
+    const gl = 0.85 + 0.15 * Math.sin(Math.max(t, 0) * 3.2);
     set(nglow, 'opacity', (0.9 * gl).toFixed(3)); set(nglow, 'transform', `scale(${(0.7 + 0.3 * gl).toFixed(4)})`);
   }
   for (const c of caps) {
@@ -427,7 +427,7 @@ window.render = (t0) => {
     set(p.el, 'opacity', v.toFixed(3));
     set(p.el, 'transform', `translateY(${px((1 - v) * S(46))}px) scale(${(0.95 + 0.05 * v).toFixed(4)})`);
   }
-  set(demo, 'opacity', (t < 1 / 60 ? 1 : win(t, T.n[0], T.lapOut, 0.3)).toFixed(3));
+  set(demo, 'opacity', win(t, -1, T.lapOut, 0.3).toFixed(3));
   set(bug, 'opacity', win(t, -1, T.lapOut, 0.3).toFixed(3));
   // Κλείσιμο.
   const e = T.end, st = T.endStep;
