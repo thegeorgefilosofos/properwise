@@ -9,10 +9,10 @@
 
 ### The paperwork of owning property in Greece, kept by one app.
 
-Photograph a bill, a lease or a receipt. Income, expenses, tenants, tax and deadlines follow,<br/>
-and the accountant gets a year that is ready to file.
-
 [**properwise.gr**](https://properwise.gr) · [English](https://properwise.gr/en) · [For accountants](https://properwise.gr/en/for-accountants) · [Calculators](https://properwise.gr/en/tools) · [Pricing](https://properwise.gr/en/pricing) · [Trust](https://properwise.gr/en/trust)
+
+[![Production health after the latest release](https://github.com/thegeorgefilosofos/properwise/actions/workflows/health.yml/badge.svg?branch=main&event=push)](.github/workflows/health.yml)
+[![Source-available, all rights reserved](https://img.shields.io/badge/licence-source--available-555)](#license)
 
 <br/>
 
@@ -36,7 +36,7 @@ and the accountant gets a year that is ready to file.
 [Architecture](#architecture) · [Correct numbers](#tax-and-legal-correctness) ·
 [Security](#security) · [How quality is held](#how-quality-is-held) ·
 [Local development](#local-development) · [CI/CD](#cicd) ·
-[Layout](#repository-layout) · [Docs](#documentation) · [Contributing](#contributing)
+[Layout](#repository-layout) · [Docs](#documentation) · [Contributing](#contributing) · [License](#license)
 
 ## The problem
 
@@ -51,13 +51,26 @@ When tax season opens, the accountant asks for all of it, sorted, and works out
 the tax from whatever turns up.
 
 PROPERWISE turns each document into a record the moment it arrives, keeps every
-deadline in one calendar and gives the accountant a direct view of the year.
+deadline in one calendar and gives the accountant a direct view of the year:
+photograph a bill, a lease or a receipt, and income, expenses, tenants, tax and
+deadlines follow, until the accountant gets a year that is ready to file.
 
 ## What it does
 
 ### One photo, filed in four places
 
-<img src="docs/readme/scan.png" alt="Left: a scanned electricity bill with property, document type and folder already chosen. Right: the expenses screen it feeds" width="880">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/scan-dark.png">
+  <img src="docs/readme/scan.png" alt="Left: a scanned electricity bill with property, document type and folder already chosen. Right: the expenses screen it feeds" width="880">
+</picture>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/scan-flow-dark.webp">
+  <img src="docs/readme/scan-flow.webp" alt="A loop of four real screens: the overview, the scan sheet, the draft filled in from an electricity bill, and the expenses it lands in" width="400">
+</picture>
+<br/><sub>The flow, screen by screen: overview, scan, check the draft, filed. The reading step returns the bench's fixed sample.</sub>
+</p>
 
 A photo or PDF of a bill, receipt, lease or tax document is read by the model
 and turned into a draft: provider, period, amount, due date, property and
@@ -81,7 +94,10 @@ from the same calculators as the public tools (`lib/tax/`, `lib/facts/`).
 
 ### Rent and tenants
 
-<img src="docs/readme/rent.png" alt="Left: a tenant with current rent, overdue balance and deposit. Right: recording January rent across several properties in one step" width="880">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/rent-dark.png">
+  <img src="docs/readme/rent.png" alt="Left: a tenant with current rent, overdue balance and deposit. Right: recording January rent across several properties in one step" width="880">
+</picture>
 
 A ledger per lease, overdue balances, deposits, receipts and a tenant portal.
 Rent for many properties is recorded in one step. Rent adjustment follows a
@@ -91,7 +107,10 @@ where it applies, and produces a signed notice for the tenant
 
 ### Straight from myAADE
 
-<img src="docs/readme/myaade.png" alt="Importing the ΕΝΦΙΑ act from myAADE: properties found, the yearly total and instalments, and which ones are new" width="880">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/myaade-dark.png">
+  <img src="docs/readme/myaade.png" alt="Importing the ΕΝΦΙΑ act from myAADE: properties found, the yearly total and instalments, and which ones are new" width="880">
+</picture>
 
 The ΕΝΦΙΑ act downloaded from myAADE is read in the browser, in a web worker,
 by rule-based parsers written against the real forms. No model is involved.
@@ -101,7 +120,10 @@ instalments in the calendar, and nothing is saved until the owner confirms
 
 ### A portal for accounting firms
 
-<img src="docs/readme/accountants.png" alt="Left: an accounting firm's client list with what is missing per client. Right: the owner's view of the firm, its access level and a revoke link" width="880">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/accountants-dark.png">
+  <img src="docs/readme/accountants.png" alt="Left: an accounting firm's client list with what is missing per client. Right: the owner's view of the firm, its access level and a revoke link" width="880">
+</picture>
 
 Owners give their accounting firm access and choose how far it goes:
 read only, upload documents, or keep the books on their behalf. Firm members
@@ -113,7 +135,10 @@ yesterday, and can revoke access at any time
 
 ### Public calculators, and the same engine for Claude and ChatGPT
 
-<img src="docs/readme/calculator.png" alt="The public ΕΝΦΙΑ calculator on a laptop and a phone: square metres, zone price, floor and age in, the yearly tax, the next instalment and every coefficient out" width="880">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/calculator-dark.png">
+  <img src="docs/readme/calculator.png" alt="The public ΕΝΦΙΑ calculator on a laptop and a phone: square metres, zone price, floor and age in, the yearly tax, the next instalment and every coefficient out" width="880">
+</picture>
 
 The public calculators for ΕΝΦΙΑ, rental tax, short-term against long-term
 letting, rent adjustment, purchase costs, mortgages and yield run the same code
@@ -138,7 +163,7 @@ checked, mortgage tracking, iCal sync with short-stay platforms, a portfolio
 view for managers, co-owner splits and Excel export. The public site is
 bilingual, Greek first and English under `/en`; the app itself is Greek.
 
-<sub>The app screens above are the app's own components rendered from the bench in `scripts/perf-bench/`, with sample data; the calculator is the production build of the public page. Regenerate all of them with `node scripts/perf-bench/build-mobile.mjs && node scripts/readme/screens.mjs` (the header of that script shows how to include the calculator).</sub>
+<sub>Every image here comes in light and dark and follows your GitHub theme. The app screens are the app's own components rendered from the bench in `scripts/perf-bench/`, with sample data; the calculator is the production build of the public page. Regenerate all of them with `node scripts/perf-bench/build-mobile.mjs && node scripts/readme/screens.mjs` (the header of that script shows how to include the calculator).</sub>
 
 ## Architecture
 
@@ -377,6 +402,12 @@ language policy. In short:
   with `bash scripts/rebranch.sh`.
 - A rule that matters becomes a guard with a mutation that proves it fails;
   baselines and budgets are never raised to make CI green.
+
+## License
+
+No open-source licence. The code is published for reading; all rights are
+reserved, as the notice at the top says. There is no `LICENSE` file on
+purpose.
 
 ---
 

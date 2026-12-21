@@ -7,8 +7,8 @@
 // carries its own light canvas with rounded corners, so it reads the same on
 // GitHub's light and dark themes.
 //
-// The hero and the tax panel also come in the app's dark theme
-// (`*-dark.png`); the README picks one with prefers-color-scheme.
+// Every panel also comes in the app's dark theme (`*-dark.png`); the README
+// picks one with prefers-color-scheme.
 //
 // GitHub shows README images at about 880 px. Panels are laid out at 880 and
 // rendered at 2x; every screen is captured at the exact pixel size it lands
@@ -31,6 +31,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
+import { spawnSync } from 'node:child_process';
 import { chromePath } from '../lib/chrome.mjs';
 import { SEED_CONSENT } from '../lib/consent.mjs';
 
@@ -203,7 +204,7 @@ const PHONE_VH = Math.round(PHONE_VW * 852 / 393) - PHONE_SB;
 const LAPTOP_VW = 1040;
 
 /** One bench screen, captured at its final width (CSS px of the panel) at 2x. */
-async function screen(scene, { device, width, prep, vw = LAPTOP_VW, mode = 'light' }) {
+async function screen(scene, { device, width, prep, vw = LAPTOP_VW, mode = 'light', tap }) {
   const vp = device === 'phone' ? { width: PHONE_VW, height: PHONE_VH } : { width: vw, height: Math.round(vw * 10 / 16) };
   const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 * width / vp.width, locale: 'el-GR', colorScheme: mode });
   const p = await ctx.newPage();
@@ -218,10 +219,33 @@ async function screen(scene, { device, width, prep, vw = LAPTOP_VW, mode = 'ligh
   // A laptop screen ends between sections, never through a line of text.
   const cut = device === 'laptop' ? await p.evaluate(sectionEnd) : vp.height;
   const buf = await p.screenshot({ clip: { x: 0, y: 0, width: vp.width, height: cut } });
+  // The same screen with a finger on the control the next step starts from.
+  let tapBuf;
+  if (tap) {
+    const found = await p.evaluate(showTap, tap);
+    if (!found) throw new Error(`Scene ${scene}: no visible «${tap}» to tap.`);
+    tapBuf = await p.screenshot({ clip: { x: 0, y: 0, width: vp.width, height: cut } });
+  }
   await ctx.close();
   const { w, h } = pngSize(buf);
-  return { src: `data:image/png;base64,${buf.toString('base64')}`, w: w / 2, h: h / 2, top: res.top };
+  const url = b => `data:image/png;base64,${b.toString('base64')}`;
+  return { src: url(buf), tapSrc: tapBuf && url(tapBuf), w: w / 2, h: h / 2, top: res.top };
 }
+
+/** A touch mark on the lowest visible control whose text starts with `text`. */
+const showTap = text => {
+  const hits = [...document.querySelectorAll('button, a, [role="button"], label')]
+    .filter(el => el.textContent.trim().startsWith(text))
+    .map(el => el.getBoundingClientRect())
+    .filter(r => r.width > 0 && r.height > 0 && r.bottom <= innerHeight && r.top >= 0);
+  if (!hits.length) return false;
+  const r = hits.sort((a, b) => b.bottom - a.bottom)[0];
+  const d = 46;
+  const dot = document.createElement('div');
+  dot.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;width:${d}px;height:${d}px;border-radius:50%;left:${r.left + r.width / 2 - d / 2}px;top:${r.top + r.height / 2 - d / 2}px;background:rgba(120,130,150,.32);box-shadow:0 0 0 2px rgba(255,255,255,.75),0 2px 10px rgba(0,0,0,.18)`;
+  document.body.append(dot);
+  return true;
+};
 
 /** A public page from a running production server, cookie notice already seen. */
 const SITE = process.env.README_SITE?.replace(/\/$/, '');
@@ -229,6 +253,9 @@ async function sitePage(path, { device, width, vw = LAPTOP_VW, mode = 'light' })
   const vp = device === 'phone' ? { width: PHONE_VW, height: PHONE_VH } : { width: vw, height: Math.round(vw * 10 / 16) };
   const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 * width / vp.width, locale: 'el-GR', colorScheme: mode });
   await ctx.addInitScript(SEED_CONSENT);
+  // The public site opens light whatever the system says (lib/core/pubMode.ts);
+  // dark is the visitor's own choice, stored under this key.
+  await ctx.addInitScript(m => { try { localStorage.setItem('pw_pub_mode', m); } catch { /* none */ } }, mode);
   const p = await ctx.newPage();
   await p.goto(`${SITE}${path}`, { waitUntil: 'networkidle' });
   await p.waitForTimeout(800);
@@ -354,8 +381,8 @@ html,body{background:transparent}
 .base{position:relative;background:linear-gradient(180deg,#f3f4f6 0%,#dcdfe3 22%,#c3c7cd 62%,#9599a1 100%);box-shadow:0 22px 36px -12px rgba(${C.shade},.32)}
 .base .lip{position:absolute;left:50%;top:0;border-radius:0 0 10px 10px;background:linear-gradient(180deg,#a6aab1,#d2d5da)}
 `;
-const panel = (h, inner) => `<!doctype html><html><head><meta charset="utf-8"><style>${css()}</style></head>
-<body><div class="panel" style="height:${h}px">${inner}</div></body></html>`;
+const panel = (h, inner, w = PW) => `<!doctype html><html><head><meta charset="utf-8"><style>${css()}</style></head>
+<body><div class="panel" style="height:${h}px;width:${w}px">${inner}</div></body></html>`;
 
 // Layouts: everything centred in the panel with even margins.
 const PAD = 40;
@@ -407,39 +434,39 @@ const noExportCard = async p => {
     if (box && box !== document.body) box.style.display = 'none';
   });
 };
-const shots = {
-  heroLap: await screen('overview', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW }),
-  heroPh: await screen('scanReview', { device: 'phone', width: 210, prep: sheet }),
-  scan: await screen('scanReview', { device: 'phone', width: PHONE_W, prep: sheet }),
-  ledger: await screen('finances', { device: 'phone', width: PHONE_W }),
-  today: await screen('overview', { device: 'phone', width: PHONE_W }),
-  books: await screen('accounting', { device: 'phone', width: PHONE_W }),
-  tenant: await screen('tenant', { device: 'phone', width: PHONE_W, prep: longTerm }),
-  rent: await screen('rent', { device: 'phone', width: PHONE_W, prep: async p => { await longTerm(p); await sheet(p); } }),
-  aade: await screen('myaadeReview', { device: 'laptop', width: MAC_W, prep: sheet }),
-  firmLap: await screen('firmWorkspace', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW, prep: noExportCard }),
-  firmPh: await screen('firmOwner', { device: 'phone', width: 210 }),
-  heroLapDark: await screen('overview', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW, mode: 'dark' }),
-  heroPhDark: await screen('scanReview', { device: 'phone', width: 210, prep: sheet, mode: 'dark' }),
-  todayDark: await screen('overview', { device: 'phone', width: PHONE_W, mode: 'dark' }),
-  booksDark: await screen('accounting', { device: 'phone', width: PHONE_W, mode: 'dark' }),
-};
-if (SITE) {
-  shots.calcLap = await sitePage('/ypologismos-enfia', { device: 'laptop', width: MAC_W_PAIR, vw: 1180 });
-  shots.calcPh = await sitePage('/ypologismos-enfia', { device: 'phone', width: 210 });
+/** Every panel in one theme. The file name carries `-dark` for the dark one. */
+async function panelsIn(mode) {
+  const o = { mode };
+  const shots = {
+    heroLap: await screen('overview', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW, ...o }),
+    heroPh: await screen('scanReview', { device: 'phone', width: 210, prep: sheet, ...o }),
+    scan: await screen('scanReview', { device: 'phone', width: PHONE_W, prep: sheet, ...o }),
+    ledger: await screen('finances', { device: 'phone', width: PHONE_W, ...o }),
+    today: await screen('overview', { device: 'phone', width: PHONE_W, ...o }),
+    books: await screen('accounting', { device: 'phone', width: PHONE_W, ...o }),
+    tenant: await screen('tenant', { device: 'phone', width: PHONE_W, prep: longTerm, ...o }),
+    rent: await screen('rent', { device: 'phone', width: PHONE_W, prep: async p => { await longTerm(p); await sheet(p); }, ...o }),
+    aade: await screen('myaadeReview', { device: 'laptop', width: MAC_W, prep: sheet, ...o }),
+    firmLap: await screen('firmWorkspace', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW, prep: noExportCard, ...o }),
+    firmPh: await screen('firmOwner', { device: 'phone', width: 210, ...o }),
+  };
+  if (SITE) {
+    shots.calcLap = await sitePage('/ypologismos-enfia', { device: 'laptop', width: MAC_W_PAIR, vw: 1180, ...o });
+    shots.calcPh = await sitePage('/ypologismos-enfia', { device: 'phone', width: 210, ...o });
+  }
+  const list = {
+    hero: macAndPhone(shots.heroLap, shots.heroPh),
+    scan: twoPhones(shots.scan, shots.ledger),
+    tax: twoPhones(shots.today, shots.books),
+    rent: twoPhones(shots.tenant, shots.rent),
+    myaade: macOnly(shots.aade),
+    accountants: macAndPhone(shots.firmLap, shots.firmPh),
+    ...(SITE ? { calculator: macAndPhone(shots.calcLap, shots.calcPh) } : {}),
+  };
+  const sfx = mode === 'dark' ? '-dark' : '';
+  return Object.fromEntries(Object.entries(list).map(([k, v]) => [`${k}${sfx}`, { ...v, theme: mode }]));
 }
-
-const panels = {
-  hero: macAndPhone(shots.heroLap, shots.heroPh),
-  scan: twoPhones(shots.scan, shots.ledger),
-  tax: twoPhones(shots.today, shots.books),
-  rent: twoPhones(shots.tenant, shots.rent),
-  myaade: macOnly(shots.aade),
-  accountants: macAndPhone(shots.firmLap, shots.firmPh),
-  'hero-dark': { ...macAndPhone(shots.heroLapDark, shots.heroPhDark), theme: 'dark' },
-  'tax-dark': { ...twoPhones(shots.todayDark, shots.booksDark), theme: 'dark' },
-  ...(SITE ? { calculator: macAndPhone(shots.calcLap, shots.calcPh) } : {}),
-};
+const panels = { ...await panelsIn('light'), ...await panelsIn('dark') };
 
 // ── Render ───────────────────────────────────────────────────────────────
 const tmp = join(OUT, '.tmp.html');
@@ -469,6 +496,64 @@ for (const [name, { h, html, theme = 'light' }] of Object.entries(panels)) {
   await sharp(buf).png({ palette: true, quality: 92, effort: 10, compressionLevel: 9 }).toFile(file);
   console.log(`${name}.png  ${PW * 2}x${h * 2}  ${Math.round(fs.statSync(file).size / 1024)} KB`);
 }
+
+// ── The scan flow, as a short loop · docs/readme/scan-flow(-dark).webp ────
+// Four real screens in the order the owner meets them: the overview, the scan
+// sheet, the draft the reader filled in, the expenses it lands in. Before each
+// cut a touch mark sits on the control that leads to the next screen. The
+// model's answer is the bench's fixed sample; nothing is drawn by hand.
+const FLOW_W = 400;
+const FLOW_PHONE = 280;
+const FLOW = [
+  { scene: 'overview', tap: 'Σάρωση', hold: 1.3 },
+  { scene: 'scan', prep: sheet, tap: 'Ανέβασε αρχείο', hold: 1.4 },
+  { scene: 'scanReview', prep: sheet, tap: 'Καταχώρηση', hold: 2.4 },
+  { scene: 'finances', hold: 2.2 },
+];
+const TAP = 0.45;
+const FADE = 0.35;
+const FPS = 15;
+for (const mode of ['light', 'dark']) {
+  C = THEMES[mode];
+  const dir = fs.mkdtempSync(join(OUT, '.flow-'));
+  const stills = [];
+  for (const [i, step] of FLOW.entries()) {
+    const shot = await screen(step.scene, { device: 'phone', width: FLOW_PHONE, prep: step.prep, tap: step.tap, mode });
+    const box = phoneBox(shot);
+    const h = Math.ceil(box.H + 2 * PAD - 10);
+    const x = Math.round((FLOW_W - box.W) / 2);
+    for (const [k, src, dur] of [['a', shot.src, step.hold], ...(shot.tapSrc ? [['b', shot.tapSrc, TAP]] : [])]) {
+      fs.writeFileSync(tmp, panel(h, iphone({ ...shot, src }, { x, y: PAD - 6 }), FLOW_W));
+      await page.setViewportSize({ width: FLOW_W, height: h });
+      await page.goto(`file://${tmp}`, { waitUntil: 'load' });
+      const f = join(dir, `${i}${k}.png`);
+      await page.screenshot({ path: f, omitBackground: true, clip: { x: 0, y: 0, width: FLOW_W, height: h } });
+      stills.push({ f, dur, cut: k === 'b' });
+    }
+  }
+  // Each still is a looped input; consecutive ones join with a fade, except a
+  // touch mark, which appears at once. The last screen fades back to the first.
+  const seq = [...stills, { ...stills[0], dur: FADE }];
+  const inputs = seq.flatMap(s => ['-loop', '1', '-t', String(s.dur + FADE), '-i', s.f]);
+  // Transition i starts where the stills before it add up to (xfade offsets
+  // count from the start of the joined stream).
+  let chain = '', prev = '[0]', t = 0;
+  for (let i = 1; i < seq.length; i++) {
+    t += seq[i - 1].dur;
+    const d = seq[i].cut ? 1 / FPS : FADE;
+    chain += `${prev}[${i}]xfade=transition=fade:duration=${d.toFixed(3)}:offset=${t.toFixed(3)}[v${i}];`;
+    prev = `[v${i}]`;
+  }
+  const total = t + FADE;
+  const file = join(OUT, `scan-flow${mode === 'dark' ? '-dark' : ''}.webp`);
+  const args = ['-y', '-v', 'error', ...inputs, '-filter_complex', `${chain}${prev}fps=${FPS},format=yuva420p[out]`, '-map', '[out]', '-t', total.toFixed(3),
+    '-c:v', 'libwebp_anim', '-lossless', '0', '-quality', '70', '-compression_level', '6', '-loop', '0', file];
+  const r = spawnSync('ffmpeg', args, { stdio: 'inherit' });
+  if (r.status !== 0) problems.push(`scan-flow ${mode}: ffmpeg exited ${r.status}`);
+  else console.log(`${file.split('/').pop()}  ${FLOW_W * 2}px  ${total.toFixed(1)} s  ${Math.round(fs.statSync(file).size / 1024)} KB`);
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
 fs.rmSync(tmp, { force: true });
 await browser.close();
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }

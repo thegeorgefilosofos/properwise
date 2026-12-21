@@ -87,8 +87,8 @@ under `.claude/skills/`.
 ## CI job names
 
 The jobs in `.github/workflows/ci.yml`. The job ID is what `needs:` refers
-to; the display name is what GitHub shows on a pull request. Renaming them
-to English is proposed separately (see `CONTRIBUTING.md`, Language policy).
+to; the display name is what GitHub shows on a pull request. They stay as
+they are: the gate job is a required status check on `main`.
 
 | Job ID | Display name | English meaning |
 |---|---|---|
