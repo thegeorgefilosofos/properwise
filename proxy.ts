@@ -92,6 +92,12 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/sygkrisi-excel-myaade";
     return NextResponse.redirect(url, 308);
   }
+  // Και το «Τι νέο» (app/nea/view.tsx).
+  if (pagePath === "/en/_nea") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/nea";
+    return NextResponse.redirect(url, 308);
+  }
   if (pagePath === "/en/_methodologia" || pagePath.startsWith("/en/_thema/")) {
     const url = request.nextUrl.clone();
     url.pathname = pagePath === "/en/_methodologia" ? "/methodologia" : pagePath.replace("/en/_thema/", "/thema/");
@@ -241,6 +247,8 @@ export async function proxy(request: NextRequest) {
     // Η σύγκριση με το Excel και το myAADE (14/12/2026): σελίδα για αναζήτηση,
     // από τον διανομέα του /en όπως η μεθοδολογία (next.config.ts).
     "/sygkrisi-excel-myaade",
+    // «Τι νέο» (21/12/2026): οι αλλαγές του προϊόντος, από τον διανομέα του /en.
+    "/nea",
     // ΟΔΗΓΟΣ-ΠΥΛΩΝΑΣ. Δωρεάν περιεχόμενο που εξηγεί τη φορολογία ενοικίων 2026
     // και δένει με τον υπολογιστή· απαντά ΠΡΙΝ την εγγραφή, όπως τα εργαλεία.
     // Οι ίδιοι οι οδηγοί περνούν με πρόθεμα, πιο κάτω.

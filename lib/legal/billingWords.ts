@@ -822,6 +822,14 @@ export function billingWordsEn(
  * γραμμένες με το χέρι.
  */
 export const TRIAL_LINE = { one: 'Δοκιμή · {n} ημέρα', many: 'Δοκιμή · {n} ημέρες' } as const;
+/**
+ * ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΤΗΣ ΣΕΛΙΔΑΣ «ΤΙ ΝΕΟ» (/nea, 21/12/2026). Το «δωρεάν» λέει τη
+ * ΔΟΚΙΜΗ, που δεν ζητά κάρτα σε καμία από τις δύο καταστάσεις του ταμείου· από
+ * κάτω η σελίδα γράφει το `TRIAL_LINE` και το `firstCharge`, ώστε η λέξη να μη
+ * μείνει ποτέ μόνη της. Τα κουμπιά εγγραφής των άλλων επιφανειών κρατούν το
+ * `signupCta` (lib/billing/trialOffer.ts).
+ */
+export const TRY_FREE_CTA = 'Δοκίμασε δωρεάν';
 /** Η ίδια γραμμή στα αγγλικά, για την εφαρμογή στα αγγλικά (lib/i18n/appEn.tsx). */
 export const TRIAL_LINE_EN = { one: 'Trial · {n} day', many: 'Trial · {n} days' } as const;
 
