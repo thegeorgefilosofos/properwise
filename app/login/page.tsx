@@ -12,6 +12,7 @@ import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
 import { IDENTITY } from '@/lib/legal/identity';
 import { continuation, carried } from '@/lib/auth/continuation';
+import { confirmFromQuery } from '@/lib/auth/confirmLanding';
 import type { Locale } from '@/lib/i18n/locale';
 import { localHref } from '@/lib/i18n/paths';
 import { useAuthEn } from '@/lib/i18n/authEn';
@@ -64,10 +65,12 @@ async function failed(what: string, e: unknown): Promise<string> {
 // επιβεβαίωσης («Ξαναστείλε το email επιβεβαίωσης»), άρα ζει σε μία σταθερά.
 const RESEND_LABEL = 'Νέο email επιβεβαίωσης'
 
-const failedConfirm = () => {
-  try { return new URLSearchParams(window.location.search).get('confirm') === 'failed' }
-  catch { return false }
-}
+const failedConfirm = () => confirmFromQuery(window.location.search) === 'failed'
+/**
+ * Ο σύνδεσμος επιβεβαίωσης άνοιξε σε άλλο πρόγραμμα από εκείνο της εγγραφής
+ * (lib/auth/confirmLanding.ts): το email είναι επιβεβαιωμένο, λείπει η συνεδρία.
+ */
+const elsewhereConfirm = () => confirmFromQuery(window.location.search) === 'elsewhere'
 
 function OrDivider({ word = 'ή' }: { word?: string }) {
   return (
@@ -121,6 +124,12 @@ export default function LoginPage() {
   // κωδικό και συγκατάθεση από την αρχή. Εδώ το email είναι ήδη γραμμένο.
   const [unconfirmed, setUnconfirmed] = useState(false)
   const [resent, setResent] = useState(false)
+  // ── ΕΠΙΒΕΒΑΙΩΘΗΚΕ ΑΛΛΟΥ: ΘΕΤΙΚΟ, ΟΧΙ ΣΦΑΛΜΑ (21/12/2026) ───────────────────
+  // Όποιος γράφτηκε μέσα στο Instagram ανοίγει το email στο Safari και έφτανε
+  // εδώ με κόκκινο πλαίσιο «αν… συνήθως…» και κουμπί επαναποστολής, για ένα
+  // email που ΕΙΧΕ επιβεβαιωθεί. Τώρα η οθόνη λέει ότι έγινε και ότι μένει
+  // μόνο η σύνδεση.
+  const [confirmedElsewhere, setConfirmedElsewhere] = useState(false)
 
   /**
    * Ζητά τον εξαψήφιο κωδικό της δηλωμένης συσκευής.
@@ -188,8 +197,12 @@ export default function LoginPage() {
       // εγγραφής: ο πάροχος έχει ήδη επιβεβαιώσει τη διεύθυνση, μόνο η ανταλλαγή
       // κωδικού (PKCE) θέλει το ίδιο πρόγραμμα. Το μήνυμα έλεγε «δεν ισχύει πια»
       // και έστελνε σε επαναποστολή άνθρωπο που μπορούσε απλώς να συνδεθεί.
+      // ΑΠΟ 21/12/2026 Η ΠΕΡΙΠΤΩΣΗ ΑΥΤΗ ΕΧΕΙ ΔΙΚΗ ΤΗΣ ΔΙΕΥΘΥΝΣΗ (`confirm=elsewhere`,
+      // lib/auth/confirmLanding.ts). Στο «failed» μένει ο σύνδεσμος που έληξε ή
+      // πατήθηκε δεύτερη φορά: εκεί το email μπορεί να είναι ήδη επιβεβαιωμένο.
+      if (elsewhereConfirm()) setConfirmedElsewhere(true)
       if (failedConfirm()) {
-        setError(L ? L.confirmFailed : 'Αν ο σύνδεσμος άνοιξε σε άλλη συσκευή ή άλλο πρόγραμμα περιήγησης, το email είναι συνήθως ήδη επιβεβαιωμένο και αρκεί η σύνδεση. Αλλιώς χρειάζεται το email του λογαριασμού και το «Νέο email επιβεβαίωσης».')
+        setError(L ? L.confirmFailed : 'Ο σύνδεσμος δεν ισχύει πια. Αν το email έχει ήδη επιβεβαιωθεί, αρκεί η σύνδεση· αλλιώς, «Νέο email επιβεβαίωσης».')
         setUnconfirmed(true)
       }
     }
@@ -259,7 +272,14 @@ export default function LoginPage() {
       await supabase.auth.signOut()
       setError(MFA_SAY.stuck); setLoading(false); return
     }
-    if (!secondStepPending(levels)) { router.push(afterSignIn()); return }
+    // Η ΠΡΩΤΗ ΣΥΝΔΕΣΗ ΜΕΤΑ ΤΟ «ΕΠΙΒΕΒΑΙΩΘΗΚΕ ΑΛΛΟΥ» κάνει ό,τι θα έκανε ο
+    // σύνδεσμος με συνεδρία: γράφει την επιλογή των ενημερωτικών της εγγραφής
+    // και μετρά την εγγραφή (lib/auth/finishSignup.ts). Αν τα ενημερωτικά δεν
+    // γραφτούν, μένει η ασφαλής βάση του trigger, όπως στο app/auth/callback.
+    if (!secondStepPending(levels)) {
+      if (elsewhereConfirm()) await import('@/lib/auth/finishSignup').then(m => m.finishSignup(supabase)).catch(() => {})
+      router.push(afterSignIn()); return
+    }
     await askSecondStep(supabase, MFA_SAY.stuck)
     setLoading(false)
   }
@@ -362,10 +382,19 @@ export default function LoginPage() {
           </>)}
         </p>
 
+        {/* ΕΠΙΒΕΒΑΙΩΘΗΚΕ ΑΛΛΟΥ: μία θετική γραμμή και μία ενέργεια, η σύνδεση με
+            τον κωδικό της εγγραφής. Χωρίς Google: ο λογαριασμός έγινε με email. */}
+        {!factorId && confirmedElsewhere && (
+          <p role="status" style={{ margin: '0 0 20px', padding: '12px 14px', borderRadius: T.radius.inner, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', fontSize: 13, lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+            <strong style={{ color: 'var(--positive-on-container)', fontWeight: 600 }}>{L ? L.confirmedElsewhere[0] : 'Το email επιβεβαιώθηκε.'}</strong>{' '}
+            {L ? L.confirmedElsewhere[1] : 'Σύνδεση με το email και τον κωδικό της εγγραφής.'}
+          </p>
+        )}
+
         {/* Ο πάροχος ταυτότητας ΞΕΚΙΝΑΕΙ σύνδεση. Στο δεύτερο βήμα η σύνδεση
             έχει ήδη ξεκινήσει: ένα κουμπί που την ξαναρχίζει θα ήταν δρόμος
             γύρω από την πρόκληση, όχι επιλογή. */}
-        {!factorId && !emailFirst && (<>
+        {!factorId && !emailFirst && !confirmedElsewhere && (<>
         {/* `field` γιατί ο πάροχος κρατά όλο το πλάτος της στήλης, όπως πριν.
             Το `.auth-hov` έφυγε μαζί με το στυλ: την αιώρηση τη δίνει πλέον το
             `.po-btn[data-variant=secondary]`, που ξέρει και εστίαση με πληκτρολόγιο. */}
@@ -434,7 +463,7 @@ export default function LoginPage() {
           </Btn>
         </form>
 
-        {!factorId && emailFirst && (<>
+        {!factorId && emailFirst && !confirmedElsewhere && (<>
           <OrDivider word={A ? A.or : undefined} />
           <GoogleButton onClick={signInWithGoogle} />
         </>)}
