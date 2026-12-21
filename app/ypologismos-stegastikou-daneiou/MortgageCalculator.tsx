@@ -181,18 +181,18 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
           <ToolFields>
             {kind === 'fixed' ? (
               <ToolNumField id={ids.epitokio} label={en ? E.fixedRate : 'Σταθερό επιτόκιο'} value={v.epitokio}
-                onChange={x => set('epitokio', x)} unit="%" span={2}
+                onChange={x => set('epitokio', x)} unit="%" hintBeside={3}
                 hint={rateHint(v.epitokio, fixed, `${fixed?.label ?? ''}, μέσος όρος νέων στεγαστικών`, E.fixedMarket)
                   ?? (exampleField && v.epitokio === exampleField
                     ? 'Επιτόκιο του παραδείγματος, όχι τιμή αγοράς. Ισχύει αυτό της προσφοράς.'
                     : en ? E.fixedHint : 'Το ονομαστικό επιτόκιο που γράφει η προσφορά της τράπεζας.')}/>
             ) : (<>
               <ToolNumField id={ids.euribor} label="Euribor" value={v.euribor}
-                onChange={x => set('euribor', x)} unit="%"
+                onChange={x => set('euribor', x)} unit="%" span={2}
                 hint={rateHint(v.euribor, euribor, 'Euribor τριμήνου, μέσος όρος', E.euriborMarket)
                   ?? (en ? E.euriborHint : 'Ο δείκτης της σύμβασης, συνήθως τριμήνου.')}/>
               <ToolNumField id={ids.perithorio} label={en ? E.margin : 'Περιθώριο τράπεζας'} value={v.perithorio}
-                onChange={x => set('perithorio', x)} unit="%"
+                onChange={x => set('perithorio', x)} unit="%" span={2}
                 hint={(marketSpreadHint && v.perithorio === start.spread ? marketSpreadHint : null)
                   ?? (en ? E.marginHint : 'Το περιθώριο που γράφει η προσφορά, πάνω από το Euribor.')}/>
             </>)}

@@ -82,7 +82,7 @@ export function E2Calculator({ today, cta }: { today: string; cta: ReactNode }) 
           {use === 'lease' && <>
             <ToolSeg label={en ? E.lease : 'Μίσθωση'} value={v.misthosi === 'commercial' ? 'commercial' : 'residential'} onChange={x => set('misthosi', x)}
               options={[{ value: 'residential', label: en ? E.residential : 'Κατοικίας' }, { value: 'commercial', label: en ? E.commercial : 'Επαγγελματική' }]}/>
-            <ToolNumField id={ids.enoikio} label={en ? E.rent : 'Μηνιαίο μίσθωμα'} value={v.enoikio} onChange={x => set('enoikio', x)} unit="€"
+            <ToolNumField id={ids.enoikio} label={en ? E.rent : 'Μηνιαίο μίσθωμα'} value={v.enoikio} onChange={x => set('enoikio', x)} unit="€" span={2}
               hint={en ? E.rentHint : 'Όλο το μίσθωμα του ακινήτου, όχι μόνο το μερίδιο.'}/>
             <ToolSelect label={en ? E.from : 'Από'} value={String(a)} onChange={x => set('apo', x)} options={months}/>
             <ToolSelect label={en ? E.to : 'Έως'} value={String(b)} onChange={x => set('eos', x)} options={months.filter(o => Number(o.value) >= a)}/>
@@ -108,7 +108,7 @@ export function E2Calculator({ today, cta }: { today: string; cta: ReactNode }) 
         <ToolHero primary={{ label: en ? E.gross : 'Ακαθάριστο στο Ε2', value: fe(g.gross) }}
           secondary={[{ label: en ? E.monthsLabel : 'Μήνες', value: fn(g.months) }, { label: en ? E.code : 'Κωδικός Ε1', value: code ? `${code.code} / ${code.spouseCode}` : (en ? E.none : 'κανένας') }]}/>
         <LiveResult say={en ? E.say(fe(g.gross), fn(g.months), code?.code) : `Ακαθάριστο ${fe(g.gross)}, ${fn(g.months)} μήνες${code ? `, κωδικός Ε1 ${code.code}` : ''}.`}/>
-        <div className="po-table-box gd-table" style={{ marginTop: 20 }}>
+        <div className="po-table-box gd-table gd-table-wide" style={{ marginTop: 20 }}>
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
             <table className="po-table po-stack" style={{ ['--tbl-min' as string]: '420px' }}>
               <caption>{en ? E.caption : 'Οι στήλες του Ε2, με τη σειρά του εντύπου'}</caption>

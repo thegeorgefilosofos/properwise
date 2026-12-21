@@ -32,7 +32,7 @@ import { parseRate } from '@/lib/tools/stegastiko';
 import { toolQuery } from '@/lib/tools/permalink';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
 import { ToolClampNote } from '@/app/ToolNotes';
-import { ToolNumField, ToolFields, ToolSeg, ToolHero, ToolLedger, ToolStats } from '@/app/ToolParts';
+import { ToolNumField, ToolFields, ToolSeg, ToolHint, ToolHero, ToolLedger, ToolStats } from '@/app/ToolParts';
 import { ToolSelect } from '@/app/ToolSelect';
 import { SPEC as RENT_SPEC } from '@/app/ypologismos-forou-enoikion/spec';
 import LiveResult from '@/components/LiveResult';
@@ -177,6 +177,8 @@ export function AdjustCalculator({ today, cta }: {
           <ToolNumField id={ids.enoikio} label={en ? E.rent : 'Τρέχον μίσθωμα'} value={v.enoikio}
             onChange={x => set('enoikio', x)} unit="€"
             hint={en ? E.rentHint : 'Το μηνιαίο μίσθωμα πριν από την αναπροσαρμογή.'}/>
+          <ToolSelect label={en ? E.monthField : 'Μήνας αναπροσαρμογής'} value={v.apo} onChange={x => set('apo', x)} options={months}
+            hint={en ? E.monthHint : 'Ο μήνας από τον οποίο ισχύει το νέο μίσθωμα. Τα επόμενα έτη, τον ίδιο μήνα.'}/>
           <ToolSeg label={en ? E.type : 'Τύπος μίσθωσης'} value={v.misthosi} onChange={x => set('misthosi', x)}
             options={[{ value: 'katoikia', label: en ? E.residential : 'Κατοικία' }, { value: 'epaggelmatiki', label: en ? E.commercial : 'Επαγγελματική' }]}
             hint={commercial
@@ -184,8 +186,10 @@ export function AdjustCalculator({ today, cta }: {
               : (en ? E.typeHintResidential : 'Η κατοικία δεν έχει κρατικό όριο αναπροσαρμογής: εφαρμόζεται ο όρος της σύμβασης.')}/>
           {commercial && (
             <ToolSeg label={en ? E.signedBefore(grDate(CAP.from)) : `Υπογράφηκε πριν από ${grDate(CAP.from)};`} value={v.yfistameni} onChange={x => set('yfistameni', x)}
-              options={[{ value: 'nai', label: en ? E.yes : 'Ναι' }, { value: 'oxi', label: en ? E.no : 'Όχι' }]}
-              hint={en ? E.signedHint(CAP_YEAR) : `Σε μίσθωση που υπογράφηκε μέσα στο ${CAP_YEAR} το μίσθωμα διαμορφώνεται ελεύθερα.`}/>
+              options={[{ value: 'nai', label: en ? E.yes : 'Ναι' }, { value: 'oxi', label: en ? E.no : 'Όχι' }]}/>
+          )}
+          {commercial && (
+            <ToolHint span={2} flush>{en ? E.signedHint(CAP_YEAR) : `Σε μίσθωση που υπογράφηκε μέσα στο ${CAP_YEAR} το μίσθωμα διαμορφώνεται ελεύθερα.`}</ToolHint>
           )}
         </ToolFields>
       </Group>
@@ -201,31 +205,25 @@ export function AdjustCalculator({ today, cta }: {
               hint={en ? E.shareHint : 'Η ΕΛΣΤΑΤ δημοσιεύει και τα δύο κάθε μήνα. Ισχύει ό,τι γράφει η σύμβαση.'}/>
           ) : (
             <ToolNumField id={ids.pososto} label={en ? E.rate : 'Ποσοστό ανά έτος'} value={v.pososto}
-              onChange={x => set('pososto', x)} unit="%" span={2}
+              onChange={x => set('pososto', x)} unit="%"
               hint={en ? E.rateHint : 'Όπως το γράφει ο όρος της σύμβασης.'}/>
           )}
+          <ToolNumField id={ids.eti} label={en ? E.years : 'Έτη'} value={v.eti} onChange={x => set('eti', x)}
+            mode="numeric" unit={en ? E.yearsUnit : (yearsTyped === 1 ? 'έτος' : 'έτη')} unitPad={48}/>
+          {cpi && (
+            <ToolNumField id={ids.dtk} label={en ? E.cpiAssumed : 'Υπόθεση ΔΤΚ, όπου λείπει δείκτης'} value={v.dtk}
+              onChange={x => set('dtk', x)} unit="%" span={3}
+              hint={en ? <>
+                {startIndex !== null ? E.cpiHintKnown(startLabel, fpRate(startIndex)) : E.cpiHintUnknown(startLabel)}
+                {E.cpiHintRest(monthLabel(RENT_INDEX_LATEST), fpRate(RENT_INDEX[RENT_INDEX_LATEST]))}
+              </> : <>
+                {startIndex !== null
+                  ? `Για τον ${indexMonthAcc(v.apo)} η ΕΛΣΤΑΤ ανακοίνωσε ${fpRate(startIndex)} και εφαρμόζεται αυτό. `
+                  : `Για τον ${indexMonthAcc(v.apo)} η ΕΛΣΤΑΤ δεν έχει ανακοινώσει ακόμη δείκτη. `}
+                {`Για όποιο έτος δεν έχει ανακοινωθεί, ο υπολογισμός παίρνει αυτό το ποσοστό ως υπόθεση. Τελευταίος δημοσιευμένος: ${indexMonthLabel(RENT_INDEX_LATEST)}, ${fpRate(RENT_INDEX[RENT_INDEX_LATEST])}.`}
+              </>}/>
+          )}
         </ToolFields>
-        <div style={{ marginTop: T.sp.lg }}>
-          <ToolFields>
-            <ToolSelect label={en ? E.monthField : 'Μήνας αναπροσαρμογής'} value={v.apo} onChange={x => set('apo', x)} options={months}
-              hint={en ? E.monthHint : 'Ο μήνας από τον οποίο ισχύει το νέο μίσθωμα. Τα επόμενα έτη, τον ίδιο μήνα.'}/>
-            <ToolNumField id={ids.eti} label={en ? E.years : 'Έτη'} value={v.eti} onChange={x => set('eti', x)}
-              mode="numeric" unit={en ? E.yearsUnit : (yearsTyped === 1 ? 'έτος' : 'έτη')} unitPad={48}/>
-            {cpi && (
-              <ToolNumField id={ids.dtk} label={en ? E.cpiAssumed : 'Υπόθεση ΔΤΚ, όπου λείπει δείκτης'} value={v.dtk}
-                onChange={x => set('dtk', x)} unit="%" span={2}
-                hint={en ? <>
-                  {startIndex !== null ? E.cpiHintKnown(startLabel, fpRate(startIndex)) : E.cpiHintUnknown(startLabel)}
-                  {E.cpiHintRest(monthLabel(RENT_INDEX_LATEST), fpRate(RENT_INDEX[RENT_INDEX_LATEST]))}
-                </> : <>
-                  {startIndex !== null
-                    ? `Για τον ${indexMonthAcc(v.apo)} η ΕΛΣΤΑΤ ανακοίνωσε ${fpRate(startIndex)} και εφαρμόζεται αυτό. `
-                    : `Για τον ${indexMonthAcc(v.apo)} η ΕΛΣΤΑΤ δεν έχει ανακοινώσει ακόμη δείκτη. `}
-                  {`Για όποιο έτος δεν έχει ανακοινωθεί, ο υπολογισμός παίρνει αυτό το ποσοστό ως υπόθεση. Τελευταίος δημοσιευμένος: ${indexMonthLabel(RENT_INDEX_LATEST)}, ${fpRate(RENT_INDEX[RENT_INDEX_LATEST])}.`}
-                </>}/>
-            )}
-          </ToolFields>
-        </div>
         <ToolClampNote notes={[
           yearsTyped > YEARS_MAX && (en ? E.clampYears(YEARS_MAX) : `Μέχρι ${YEARS_MAX} έτη· υπολογίστηκε με ${YEARS_MAX}.`),
         ]}/>

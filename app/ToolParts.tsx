@@ -78,13 +78,17 @@ function grouped(raw: string, num: (n: number, d?: number) => string = fn): stri
  * Όσο έχει εστίαση δείχνει ό,τι πληκτρολογείται, χωρίς διαχωριστικά: μια τελεία
  * που εμφανίζεται μόνη της κάτω από τον δρομέα μετακινεί τον δρομέα.
  */
-export function ToolNumField({ id, label, value, onChange, unit, unitPad = 34, mode = 'decimal', hint, span }: {
+export function ToolNumField({ id, label, value, onChange, unit, unitPad = 34, mode = 'decimal', hint, span, hintBeside }: {
   id: string; label: string; value: string; onChange: (v: string) => void;
   unit?: string; unitPad?: number; mode?: 'decimal' | 'numeric';
-  /** Η βοήθεια του πεδίου, ΠΑΝΤΑ κάτω από το κουτί του (`ToolHint`). */
+  /** Η βοήθεια του πεδίου, κάτω από το κουτί του (`ToolHint`). */
   hint?: ReactNode;
   /** Πόσες στήλες του `ToolFields` πιάνει: 1 (προεπιλογή), 2 ή όλη τη σειρά. */
   span?: ToolSpan;
+  /** Η βοήθεια ως δικό της κελί ΔΙΠΛΑ στο πεδίο, σε τόσες στήλες: για πεδίο
+   *  που μένει μόνο του στη σειρά (σταθερό επιτόκιο), ώστε η σειρά να γεμίζει.
+   *  Στο τηλέφωνο πέφτει κάτω από το πεδίο, όπως κάθε κελί. */
+  hintBeside?: ToolSpan;
 }) {
   // ΟΣΟ ΓΡΑΦΕΙΣ, ΤΟ ΠΕΔΙΟ ΚΡΑΤΑ ΟΤΙ ΒΛΕΠΕΙΣ. Ηταν «1.400» εκτός εστίασης και
   // «1400» μέσα, δηλαδή με την εστίαση άλλαζε το κείμενο και ο περιηγητής έριχνε
@@ -95,7 +99,7 @@ export function ToolNumField({ id, label, value, onChange, unit, unitPad = 34, m
   const [draft, setDraft] = useState<string | null>(null);
   const num = fmtFor(useLocale()).fn;
   const described = [unit && `${id}-unit`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined;
-  return (
+  const field = (
     <div className={spanClass(span)}>
       <label htmlFor={id} style={TOOL_LABEL}>{label}</label>
       <div style={{ position: 'relative' }}>
@@ -107,9 +111,12 @@ export function ToolNumField({ id, label, value, onChange, unit, unitPad = 34, m
           aria-describedby={described}/>
         {unit && <span id={`${id}-unit`} aria-hidden style={UNIT}>{unit}</span>}
       </div>
-      {hint && <ToolHint id={`${id}-hint`}>{hint}</ToolHint>}
+      {hintBeside == null && hint && <ToolHint id={`${id}-hint`}>{hint}</ToolHint>}
     </div>
   );
+  return hint && hintBeside != null
+    ? <>{field}<ToolHint id={`${id}-hint`} span={hintBeside} flush>{hint}</ToolHint></>
+    : field;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

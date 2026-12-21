@@ -60,15 +60,15 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
     <div style={{ fontFamily: T.font.sans }}>
       <Group title={en ? E.costs : 'Οι δαπάνες'} first>
         <ToolFields>
-          <ToolNumField id={ids.ypiresies} label={en ? E.services : 'Υπηρεσίες (εργασία)'} value={v.ypiresies} onChange={x => set('ypiresies', x)} unit="€"
+          <ToolNumField id={ids.ypiresies} label={en ? E.services : 'Υπηρεσίες (εργασία)'} value={v.ypiresies} onChange={x => set('ypiresies', x)} unit="€" span={2}
             hint={en ? E.servicesHint : 'Αμοιβές τεχνιτών και συνεργείων, με τιμολόγιο στο ΑΦΜ του ιδιοκτήτη και ηλεκτρονική πληρωμή.'}/>
-          <ToolNumField id={ids.ylika} label={en ? E.materials : 'Υλικά'} value={v.ylika} onChange={x => set('ylika', x)} unit="€"
+          <ToolNumField id={ids.ylika} label={en ? E.materials : 'Υλικά'} value={v.ylika} onChange={x => set('ylika', x)} unit="€" span={2}
             hint={en ? E.materialsHint : `Μετρούν έως ${SHARE_TEXT} της αξίας των υπηρεσιών.`}/>
         </ToolFields>
       </Group>
 
       <Group title={en ? E.taxes : `Ο φόρος εισοδήματος στα ${fn(RENO_39B_YEARS)} έτη (προαιρετικό)`}>
-        <ToolFields xs2>
+        <ToolFields xs2 cols={5}>
           {TAX_KEYS.map((k, i) => (
             <ToolNumField key={k} id={ids.f[i]} label={en ? E.taxYear(i + 1) : `Φόρος έτους ${i + 1}`} value={v[k]} onChange={x => set(k, x)} unit="€"/>
           ))}
@@ -113,7 +113,7 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
               ]}/>
             </div>
             {anyTax && r.byYear && (
-              <div className="po-table-box gd-table" style={{ marginTop: 20 }}>
+              <div className="po-table-box gd-table gd-table-wide" style={{ marginTop: 20 }}>
                 <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
                   <table className="po-table po-stack" style={{ ['--tbl-min' as string]: '320px' }}>
                     <caption>{en ? E.byYear : 'Η μείωση κάθε έτους'}</caption>
