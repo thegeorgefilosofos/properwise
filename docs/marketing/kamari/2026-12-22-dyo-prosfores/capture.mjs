@@ -5,8 +5,8 @@
 //   npx tsx docs/marketing/kamari/2026-12-22-dyo-prosfores/facts.ts
 //   CHROMIUM_PATH=/opt/pw-browsers/chromium node docs/marketing/kamari/2026-12-22-dyo-prosfores/capture.mjs
 //
-// 1. Η σελίδα σύνδεσης (/login): άδεια, με email επίδειξης, με κωδικό. Το κουμπί της Google κρύβεται: κανένα ξένο
-//    σήμα στο κάδρο.
+// 0. Η δημόσια σελίδα του υπολογιστή στεγαστικού (εκεί φτάνει η αναζήτηση) και το «Σύνδεση» της κεφαλίδας.
+// 1. Η σελίδα σύνδεσης (/login) όπως είναι, με το «Συνέχεια με Google» της εφαρμογής.
 // 2. Ο υπολογιστής δανείου της εφαρμογής (σκηνή `loan` του πάγκου, TabLoanCalculator): επιτόκιο Α, «+ Σενάριο»,
 //    επιτόκιο Β, «+ Σενάριο», η «Σύγκριση σεναρίων». Τα σενάρια λέγονται «Προσφορά Α» και «Προσφορά Β».
 // 3. Οι προσκλήσεις (σκηνή `referral`, TabReferral).
@@ -31,6 +31,21 @@ const cardOf = (loc) => loc.evaluate((el) => {
 });
 const DEV = process.env.DEV || 'http://localhost:3100';
 
+// ── 0. Η δημόσια σελίδα ──
+{
+  const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, colorScheme: 'light', locale: 'el-GR' });
+  const p = await ctx.newPage();
+  await p.goto(DEV + '/ypologismos-stegastikou-daneiou', { waitUntil: 'networkidle' });
+  await p.waitForTimeout(800);
+  const ok = p.getByRole('button', { name: 'Το κατάλαβα' });
+  if (await ok.count()) await ok.first().click();
+  await p.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; } nextjs-portal { display: none !important; }' });
+  await p.waitForTimeout(300);
+  boxes.siteLogin = await R(p.locator('header a', { hasText: 'Σύνδεση' }).first());
+  await p.screenshot({ path: join(out, 'site.png') });
+  await ctx.close();
+}
+
 // ── 1. Σύνδεση ──────────────────────────────────────────────────────────
 {
   const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, colorScheme: 'light', locale: 'el-GR' });
@@ -39,19 +54,12 @@ const DEV = process.env.DEV || 'http://localhost:3100';
   await p.waitForTimeout(800);
   const ok = p.getByRole('button', { name: 'Το κατάλαβα' });
   if (await ok.count()) await ok.first().click();
-  // Το κουμπί της Google και η διαχωριστική γραμμή του: έξω από το κάδρο (κανένα ξένο σήμα).
-  await p.evaluate(() => {
-    const lift = (el) => { let e = el; while (e.parentElement && e.parentElement.children.length === 1) e = e.parentElement; e.style.display = 'none'; };
-    for (const el of document.querySelectorAll('button, a')) if (/Google/.test(el.textContent || '')) lift(el);
-    // Η γραμμή «ή» ανάμεσα στο κουμπί και στη φόρμα: χωρίς κουμπί δεν χωρίζει τίποτα.
-    const or = [...document.querySelectorAll('body *')].find((e) => e.children.length === 0 && e.textContent.trim() === 'ή');
-    if (or) lift(or.parentElement.children.length > 1 ? or.parentElement : or);
-  });
   await p.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; } nextjs-portal { display: none !important; }' });
   await p.evaluate(() => document.activeElement?.blur());
   await p.waitForTimeout(300);
   const email = p.locator('input[type=email]').first();
   const pass = p.locator('input[type=password]').first();
+  boxes.google = await R(p.locator('button', { hasText: 'Google' }).first());
   boxes.email = await R(email);
   boxes.pass = await R(pass);
   const submit = p.locator('form button[type=submit]').first();

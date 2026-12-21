@@ -7,7 +7,7 @@ const COPY = createRequire(import.meta.url)('./copy.js');
 const facts = JSON.parse(readFileSync(new URL('./work/facts.json', import.meta.url), 'utf8'));
 const C = COPY(facts);
 const all: string[] = [...Object.values(C.caps as Record<string, string>), `${C.offer} ${C.offerA}`, C.offerSub, C.demoRates, C.demo,
-  C.query, C.resTitle, C.resDesc, C.endTitle, C.endSub, C.cta].map((s: string) => s.replace(/\*/g, ''));
+  C.query, C.resTitle, C.resDesc, C.endTitle, C.endSub, C.cta, C.docTitle, C.docRate, C.docSign, C.docFine, C.tabSite, C.tabLogin, C.tabApp, ...C.docRows.flat()].map((s: string) => s.replace(/\*/g, ''));
 const fails = all.flatMap((s) => copyFails(s, 'ταινία'));
 for (const f of fails) console.log('✗', f);
 console.log(fails.length ? `✗ ${fails.length} προβλήματα` : `✓ ${all.length} κείμενα χωρίς πρόβλημα`);
