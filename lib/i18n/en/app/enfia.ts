@@ -97,10 +97,11 @@ export const ENFIA_EN = {
   /** «Ταιριάζει με το εκκαθαριστικό» (lib/facts/enfiaMatch.ts): οι ίδιες αιτίες, με τη σειρά της φόρμας. */
   matchSame: 'Same amount as the assessment notice',
   matchSameNote: (diff: string) => diff
-    ? `The estimate from your details is ${diff} away, which is rounding.`
-    : 'The estimate from your details gives exactly the AADE amount.',
-  matchDiffers: (diff: string) => `Differs by ${diff}`,
-  matchDiffersNote: (diff: string, higher: boolean) => `The estimate from your details comes out ${diff} ${higher ? 'higher' : 'lower'}. Usually one detail differs: floor area, ownership share, zone, floor, building age or reductions. The amount on the assessment notice is the one that applies.`,
+    ? `The estimate is ${diff} away, which is rounding.`
+    : 'The estimate from your details gives exactly this.',
+  matchDiffers: (diff: string) => `Differs by ${diff} from the estimate`,
+  matchDiffersNote: 'Usually one detail differs: floor area, zone, floor, building age, ownership share or reductions. The assessment notice applies.',
+  matchTotal: (ratio: string) => `It is at least ${ratio} times the estimate. If it is the total for all properties under the tax number, enter only this property’s line here.`,
   matchInputs: 'See the estimate’s details',
   noTotal: (max: number) => `Without a total we keep all ${inst(max)} in your reminders, so you don’t miss one.`,
 };

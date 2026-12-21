@@ -6,10 +6,10 @@
 // συνάρτηση: ίδιο ποσό μέσα σε ανοχή στρογγυλοποίησης, αλλιώς η διαφορά σε
 // ευρώ. Το εκκαθαριστικό δεν «διορθώνεται» ποτέ από τη μηχανή.
 import {
-  ENFIA_MATCH_TOLERANCE_CENTS, ENFIA_MATCH_CAUSES, enfiaBillMatch, enfiaMatchCopy,
+  ENFIA_MATCH_TOLERANCE_CENTS, ENFIA_MATCH_CAUSES, ENFIA_MATCH_TOTAL_RATIO, enfiaBillMatch, enfiaMatchCopy,
 } from './enfiaMatch';
-import { ENFIA_ZONE_TAX, ENFIA_FLOOR_COEF } from '@/lib/billing/enfia';
-import { fe } from '@/lib/core/format';
+import { ENFIA_ZONE_TAX, ENFIA_FLOOR_COEF, ENFIA_AGE_BANDS } from '@/lib/billing/enfia';
+import { fe, fn } from '@/lib/core/format';
 
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean, extra = '') => {
@@ -55,13 +55,30 @@ const nearCopy = enfiaMatchCopy(enfiaBillMatch(252, 252.03)!);
 ok('same με λεπτά: λέει τη διαφορά και τη στρογγυλοποίηση', nearCopy.note.includes(fe(0.03)) && nearCopy.note.includes('στρογγυλοποίηση'), nearCopy.note);
 
 const diffCopy = enfiaMatchCopy(lower!);
-ok('differs: τίτλος «Διαφέρει κατά 12,40€» με το fe()', diffCopy.title === `Διαφέρει κατά ${fe(12.4)}`, diffCopy.title);
-ok('differs: λέει προς τα πού', diffCopy.note.includes('λιγότερο'), diffCopy.note);
-ok('differs πάνω: «περισσότερο»', enfiaMatchCopy(higher!).note.includes('περισσότερο'));
-ok('differs: λέει ότι ισχύει το εκκαθαριστικό', diffCopy.note.includes('Ισχύει το ποσό του εκκαθαριστικού'), diffCopy.note);
+ok('differs: τίτλος «Διαφέρει κατά 12,40€ από την εκτίμηση» με το fe()', diffCopy.title === `Διαφέρει κατά ${fe(12.4)} από την εκτίμηση`, diffCopy.title);
+ok('differs: το ποσό γράφεται ΜΙΑ φορά', (diffCopy.title + ' ' + diffCopy.note).split(fe(12.4)).length === 2, diffCopy.note);
+ok('differs: μία πρόταση αιτιών και «Ισχύει το εκκαθαριστικό»', diffCopy.note.endsWith('Ισχύει το εκκαθαριστικό.') && diffCopy.note.split('. ').length === 2, diffCopy.note);
 ok('differs: απαριθμεί ΜΟΝΟ τις αιτίες της μηχανής', ENFIA_MATCH_CAUSES.every(c => diffCopy.note.includes(c)), diffCopy.note);
 ok('differs: δεν ισχυρίζεται ότι λάθος είναι το εκκαθαριστικό', !/λάθος|λανθασμένο|σωστό ποσό/.test(diffCopy.note + diffCopy.title));
-ok('κανένα κόμμα πριν από «και»', ![sameCopy, nearCopy, diffCopy].some(c => /,\s*και(?![\p{L}\p{N}])/u.test(c.title + ' ' + c.note)));
+
+// ── Σύνολο του ΑΦΜ αντί για το ακίνητο: ούτε «Ίδιο» ούτε «Διαφέρει» ────────
+// Όποιος γράψει το σύνολο του εκκαθαριστικού (όλα τα ακίνητα) στο πεδίο του
+// ενός ακινήτου θα έβλεπε «Διαφέρει κατά» ένα ολόκληρο δεύτερο ακίνητο, με
+// αιτίες που δεν ισχύουν. Πάνω από το όριο η οθόνη δεν διαλέγει εξήγηση.
+const total = enfiaBillMatch(252 * ENFIA_MATCH_TOTAL_RATIO, 252);
+ok('εκκαθαριστικό στο όριο του λόγου: unclear', total?.kind === 'unclear', JSON.stringify(total));
+ok('δύο ίσα ακίνητα (διπλάσιο): unclear', enfiaBillMatch(504, 252)?.kind === 'unclear');
+ok('λίγο κάτω από το όριο: differs', enfiaBillMatch(252 * ENFIA_MATCH_TOTAL_RATIO - 0.5, 252)?.kind === 'differs');
+ok('εκτίμηση πολύ ΠΑΝΩ από το ποσό: differs, όχι unclear (δεν είναι σύνολο)', enfiaBillMatch(100, 300)?.kind === 'differs');
+// Ό,τι αφήνει η φόρμα άγνωστο μετρά 1,00. Όροφος και παλαιότητα που λείπουν
+// εξηγούν το πολύ τον μεγαλύτερο συντελεστή τους: αυτό δεν πρέπει να φτάνει το όριο.
+const unknownSpread = Math.max(...Object.values(ENFIA_FLOOR_COEF)) * Math.max(...ENFIA_AGE_BANDS.map(b => b.coef));
+ok('όροφος και παλαιότητα που λείπουν μένουν κάτω από το όριο', unknownSpread < ENFIA_MATCH_TOTAL_RATIO, `${unknownSpread} ≥ ${ENFIA_MATCH_TOTAL_RATIO}`);
+const totalCopy = enfiaMatchCopy(total!);
+ok('unclear: χωρίς «Διαφέρει» και χωρίς «Ίδιο»', !/Διαφέρει|Ίδιο/.test(totalCopy.title + totalCopy.note), totalCopy.title + totalCopy.note);
+ok('unclear: λέει το ΑΦΜ και τον λόγο από τη σταθερά', totalCopy.note.includes('ΑΦΜ') && totalCopy.note.includes(fn(ENFIA_MATCH_TOTAL_RATIO)), totalCopy.note);
+
+ok('κανένα κόμμα πριν από «και»', ![sameCopy, nearCopy, diffCopy, totalCopy].some(c => /,\s*και(?![\p{L}\p{N}])/u.test(c.title + ' ' + c.note)));
 
 console.log(`enfiaMatch: ✓ ${pass} · ✗ ${fail}`);
 if (fail) process.exit(1);

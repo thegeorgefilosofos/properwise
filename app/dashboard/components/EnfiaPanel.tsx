@@ -70,7 +70,7 @@ import { ENFIA_UNKNOWN as UNKNOWN, type EnfiaState } from './useEnfia';
 import { ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT, enfiaInstalmentCount } from '@/lib/tools/enfiaSchedule';
 import { parseAmount } from '@/lib/core/greek';
 import { fpRate, fn } from '@/lib/core/format';
-import { enfiaBillMatch, enfiaMatchCopy } from '@/lib/facts/enfiaMatch';
+import { enfiaBillMatch, enfiaMatchCopy, ENFIA_MATCH_TOTAL_RATIO } from '@/lib/facts/enfiaMatch';
 import type { ENFIA_EN } from '@/lib/i18n/en/app/enfia';
 
 // ΟΙ ΖΩΝΕΣ ΒΓΑΙΝΟΥΝ ΑΠΟ ΤΟΝ ΠΙΝΑΚΑ ΤΟΥ ΝΟΜΟΥ (κριτική εσωτερικού, 08/12/2026).
@@ -386,9 +386,11 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
   const match = inUse.source === 'declared' && now.declaredFrom === 'form'
     ? enfiaBillMatch(inUse.annual, est?.annual) : null;
   const matchCopy = match && (N
-    ? match.kind === 'same'
-      ? { title: N.matchSame, note: N.matchSameNote(match.diffCents === 0 ? '' : fe(match.diffCents / 100)) }
-      : { title: N.matchDiffers(fe(match.diffCents / 100)), note: N.matchDiffersNote(fe(match.diffCents / 100), match.estimateHigher) }
+    ? match.kind === 'unclear'
+      ? { title: '', note: N.matchTotal(fn(ENFIA_MATCH_TOTAL_RATIO)) }
+      : match.kind === 'same'
+        ? { title: N.matchSame, note: N.matchSameNote(match.diffCents === 0 ? '' : fe(match.diffCents / 100)) }
+        : { title: N.matchDiffers(fe(match.diffCents / 100)), note: N.matchDiffersNote }
     : enfiaMatchCopy(match));
 
   const toggleReduction = (key: string) => {
@@ -465,16 +467,33 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
             <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
               {sourceNoteShown}
             </div>
-            {match && matchCopy && (
-              <div data-enfia-match={match.kind} style={{ marginTop: 12, padding: '10px 14px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
+            {/* Η ΣΥΜΦΩΝΙΑ ΕΙΝΑΙ ΗΣΥΧΗ, Η ΔΙΑΦΟΡΑ ΕΧΕΙ ΠΛΑΙΣΙΟ. «Ίδιο ποσό» είναι
+                επιβεβαίωση: μία γραμμή με ✓ στο χρώμα του κειμένου, όχι πράσινο
+                ή μπλε. «Διαφέρει» θέλει ενέργεια και παίρνει πλαίσιο με τον
+                σύνδεσμο στα στοιχεία. Το πιθανό σύνολο του ΑΦΜ λέγεται ουδέτερα,
+                σε μία πρόταση, χωρίς ετυμηγορία. */}
+            {match && matchCopy && match.kind === 'same' && (
+              <div data-enfia-match="same" style={{ marginTop: 12 }}>
+                <div style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><polyline points="20 6 9 17 4 12"/></svg>
+                  {matchCopy.title}
+                </div>
+                <div style={{ ...TT.caption, marginTop: 2, paddingLeft: 20 }}>{matchCopy.note}</div>
+              </div>
+            )}
+            {match && matchCopy && match.kind === 'differs' && (
+              <div data-enfia-match="differs" style={{ marginTop: 12, padding: '10px 14px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
                 <div style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)' }}>{matchCopy.title}</div>
-                <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 4 }}>{matchCopy.note}</div>
-                {match.kind === 'differs' && activeRoute !== 'estimate' && (
-                  <div style={{ ...TT.bodySm, marginTop: 6 }}>
+                <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 2 }}>{matchCopy.note}</div>
+                {activeRoute !== 'estimate' && (
+                  <div style={{ ...TT.bodySm, marginTop: 4 }}>
                     <LinkBtn tone="quiet" onClick={() => setRoute('estimate')}>{N ? N.matchInputs : 'Δες τα στοιχεία της εκτίμησης'}</LinkBtn>
                   </div>
                 )}
               </div>
+            )}
+            {match && matchCopy && match.kind === 'unclear' && (
+              <div data-enfia-match="unclear" style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 10 }}>{matchCopy.note}</div>
             )}
             {/* ΤΟ ΠΛΗΘΟΣ ΤΩΝ ΔΟΣΕΩΝ ΔΕΝ ΓΡΑΦΕΤΑΙ ΩΣ ΒΕΒΑΙΟΤΗΤΑ. Άλλαξε τρεις
                 φορές την τελευταία δεκαετία και η ίδια η εφαρμογή το έλεγε με

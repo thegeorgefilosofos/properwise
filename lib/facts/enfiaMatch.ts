@@ -10,7 +10,7 @@
 // από τα στοιχεία του ιδιοκτήτη το ξαναβγάζει. Όταν διαφέρει, λέει πόσο και
 // ποια στοιχεία της φόρμας συνήθως φταίνε: ποτέ ότι λάθος είναι η ΑΑΔΕ.
 // ═══════════════════════════════════════════════════════════════════════════
-import { fe } from '@/lib/core/format';
+import { fe, fn } from '@/lib/core/format';
 
 /**
  * Πόσα λεπτά διαφοράς μετρούν ακόμη ως «ίδιο ποσό».
@@ -28,16 +28,33 @@ import { fe } from '@/lib/core/format';
 export const ENFIA_MATCH_TOLERANCE_CENTS = 10;
 
 /**
- * Τα στοιχεία που παίρνει η μηχανή από τη φόρμα, με τη σειρά της φόρμας. ΜΟΝΟ
- * αυτά λέγονται ως αιτίες: ό,τι δεν μοντελοποιεί η μηχανή δεν το εικάζουμε.
+ * Από πόσες φορές την εκτίμηση και πάνω το ποσό μοιάζει με ΣΥΝΟΛΟ του ΑΦΜ.
+ *
+ * ΓΙΑΤΙ 2. Το πεδίο ζητά τον ΕΝΦΙΑ ΑΥΤΟΥ του ακινήτου, αλλά το εκκαθαριστικό
+ * τυπώνει μεγάλο το σύνολο όλων των ακινήτων του ΑΦΜ. Όποιος γράψει εκείνο θα
+ * διάβαζε «Διαφέρει κατά» ένα ολόκληρο δεύτερο ακίνητο, με αιτίες της φόρμας
+ * που δεν ισχύουν. Ό,τι αφήνει η φόρμα άγνωστο μετρά 1,00, οπότε όροφος και
+ * παλαιότητα που λείπουν εξηγούν το πολύ 1,03 × 1,25 ≈ 1,29 (το φυλάει το
+ * enfiaMatch.test.ts). Στο διπλάσιο το ποσό έχει το μέγεθος δεύτερου ίσου
+ * ακινήτου, η συχνότερη περίπτωση συνόλου. Από εκεί και πάνω μπορεί να είναι
+ * σύνολο ή λάθος ζώνη ή ποσοστό· η οθόνη δεν βγάζει ετυμηγορία.
+ * Η πράξη από το myAADE δεν περνά από εδώ: γράφει τη γραμμή του ακινήτου στην
+ * καρτέλα του και το σύνολο χωριστά (`enfiaStatementTotal`).
+ */
+export const ENFIA_MATCH_TOTAL_RATIO = 2;
+
+/**
+ * Τα στοιχεία που παίρνει η μηχανή από τη φόρμα. ΜΟΝΟ αυτά λέγονται ως αιτίες:
+ * ό,τι δεν μοντελοποιεί η μηχανή δεν το εικάζουμε.
  */
 export const ENFIA_MATCH_CAUSES = [
-  'εμβαδόν', 'ποσοστό ιδιοκτησίας', 'ζώνη', 'όροφος', 'παλαιότητα', 'μειώσεις',
+  'εμβαδόν', 'ζώνη', 'όροφος', 'παλαιότητα', 'ποσοστό ιδιοκτησίας', 'μειώσεις',
 ] as const;
 
 export type EnfiaMatch =
   | { kind: 'same'; diffCents: number }
-  | { kind: 'differs'; diffCents: number; estimateHigher: boolean };
+  | { kind: 'differs'; diffCents: number; estimateHigher: boolean }
+  | { kind: 'unclear' };
 
 const toCents = (n: number) => Math.round(n * 100);
 
@@ -51,28 +68,38 @@ export function enfiaBillMatch(bill: number, estimate: number | null | undefined
   if (estimate == null || !Number.isFinite(estimate) || estimate <= 0) return null;
   const b = toCents(bill), e = toCents(estimate);
   const diffCents = Math.abs(e - b);
-  return diffCents <= ENFIA_MATCH_TOLERANCE_CENTS
-    ? { kind: 'same', diffCents }
-    : { kind: 'differs', diffCents, estimateHigher: e > b };
+  if (diffCents <= ENFIA_MATCH_TOLERANCE_CENTS) return { kind: 'same', diffCents };
+  if (b >= e * ENFIA_MATCH_TOTAL_RATIO) return { kind: 'unclear' };
+  return { kind: 'differs', diffCents, estimateHigher: e > b };
 }
 
 const listEl = (xs: readonly string[]) =>
   xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ή ${xs[xs.length - 1]}`;
 
-/** Ο τίτλος και η μία πρόταση της ετυμηγορίας, στα ελληνικά. */
+/**
+ * Ο τίτλος και η μία πρόταση της ετυμηγορίας, στα ελληνικά. Το ποσό γράφεται
+ * μία φορά: στον τίτλο. Η κατεύθυνση δεν ξαναλέγεται, γιατί η εκτίμηση με το
+ * ποσό της φαίνεται στον επιλογέα ακριβώς από κάτω.
+ */
 export function enfiaMatchCopy(m: EnfiaMatch): { title: string; note: string } {
+  if (m.kind === 'unclear') {
+    return {
+      title: '',
+      note: `Φτάνει τουλάχιστον ${fn(ENFIA_MATCH_TOTAL_RATIO)} φορές την εκτίμηση. `
+        + 'Αν είναι το σύνολο όλων των ακινήτων του ΑΦΜ, γράψε εδώ μόνο τη γραμμή αυτού του ακινήτου.',
+    };
+  }
   const diff = fe(m.diffCents / 100);
   if (m.kind === 'same') {
     return {
       title: 'Ίδιο ποσό με το εκκαθαριστικό',
       note: m.diffCents === 0
-        ? 'Η εκτίμηση από τα στοιχεία σου βγάζει ακριβώς το ποσό της ΑΑΔΕ.'
-        : `Η εκτίμηση από τα στοιχεία σου απέχει ${diff}, όσο φέρνει η στρογγυλοποίηση.`,
+        ? 'Η εκτίμηση από τα στοιχεία σου βγάζει ακριβώς αυτό.'
+        : `Η εκτίμηση απέχει ${diff}, όσο φέρνει η στρογγυλοποίηση.`,
     };
   }
   return {
-    title: `Διαφέρει κατά ${diff}`,
-    note: `Η εκτίμηση από τα στοιχεία σου βγαίνει ${diff} ${m.estimateHigher ? 'περισσότερο' : 'λιγότερο'}. `
-      + `Συνήθως διαφέρει κάποιο στοιχείο: ${listEl(ENFIA_MATCH_CAUSES)}. Ισχύει το ποσό του εκκαθαριστικού.`,
+    title: `Διαφέρει κατά ${diff} από την εκτίμηση`,
+    note: `Συνήθως διαφέρει ένα στοιχείο: ${listEl(ENFIA_MATCH_CAUSES)}. Ισχύει το εκκαθαριστικό.`,
   };
 }

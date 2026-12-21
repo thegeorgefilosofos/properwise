@@ -653,6 +653,8 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // έχει άλλο ποσό εκκαθαριστικού. Για στιγμιότυπα, όχι στο scripts/lib/scenes.mjs.
   enfiaSame: () => <EnfiaBench bill="same" />,
   enfiaDiffer: () => <EnfiaBench bill="264.4" />,
+  // Το σύνολο του ΑΦΜ γραμμένο στο πεδίο του ακινήτου: ουδέτερη πρόταση, όχι «Διαφέρει».
+  enfiaTotal: () => <EnfiaBench bill="612.9" />,
   budget: () => <BillsBudget propertyId="p0" userId="u1" />,
   budgetPro: () => <BillsBudget propertyId="p0" userId="u1" profileType="professional" />,
   contacts: () => <TabContacts propertyId="p0" userId="u1" />,
@@ -885,7 +887,7 @@ const scene = withNoa
 // παράμετρο ο πάγκος αποδίδει ό,τι απέδιδε, ίδιο ως το byte.
 if (params.get('lang') === 'en') {
   document.documentElement.lang = 'en';
-  const keys: AppEnKey[] = ['shell', 'settings', 'overview', 'expenses', 'tenants', 'errors', 'contracts', 'budget', 'myaade', 'wizard'];
+  const keys: AppEnKey[] = ['shell', 'settings', 'overview', 'expenses', 'tenants', 'errors', 'contracts', 'budget', 'myaade', 'wizard', 'enfia'];
   void Promise.all(keys.map(loadAppEn)).then(() =>
     createRoot(host).render(<AppLocaleProvider locale="en">{scene}</AppLocaleProvider>));
 } else {
