@@ -11,7 +11,7 @@ import { subprocessors, subprocessors as subprocessors0, activeSubprocessors, pl
 import { MERCHANT_NAMES, KNOWN_MERCHANTS, merchantId, PROVIDER_ENV } from './merchant'
 import { TRIAL_DAYS, PLANS } from '../billing/plans'
 import { checkoutIsLive as gateIsLive, checkoutIsLive as gateIsLive0, checkoutState as checkoutState0 } from './checkout'
-import { billingWords, billingWords as billingWords0, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, INVITE_ACCESS_EN, SUBSCRIPTION_NOTICES, REVOKED_CHECKOUT_REFUSAL, FIRM_REWARD_RULE, FIRM_REWARD_RULE_EN, FIRM_REWARD_PROGRESS, FIRM_FREE_LINE } from './billingWords'
+import { billingWords, billingWords as billingWords0, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, INVITE_ACCESS_EN, SUBSCRIPTION_NOTICES, REVOKED_CHECKOUT_REFUSAL, FIRM_REWARD_RULE, FIRM_REWARD_RULE_EN, FIRM_REWARD_PROGRESS } from './billingWords'
 import { FIRM_REWARD_CLIENTS, FIRM_ACTIVE_CLIENT_DAYS } from '../billing/firmReward'
 import { PAST_DUE_GRACE_DAYS } from '../billing/subscription'
 import { INVITE_LIMITS } from '../billing/inviteLimits'
@@ -369,7 +369,7 @@ ok('χάρτης με ζεύγος που λείπει δεν μετράει',
   ok('πρόσκληση (άρνηση): λέει τα όρια της βάσης',
     JSON.stringify(nums(INVITE_PLAN_REFUSAL)) === JSON.stringify([INVITE_LIMITS.trialPerDay, INVITE_LIMITS.trialTotal]))
   ok('πρόσκληση: το γραφείο ανοίγει χωρίς χρέωση', /Χωρίς χρέωση για λογιστικό γραφείο/.test(INVITE_ACCESS) && /χωρίς χρέωση στο γραφείο/.test(INVITE_PLAN_REFUSAL))
-  for (const [name, line] of [['κάρτα', INVITE_ACCESS], ['άρνηση', INVITE_PLAN_REFUSAL], ['κανόνας ανταμοιβής', FIRM_REWARD_RULE], ['γραφείο', FIRM_FREE_LINE], ...Object.entries(FIRM_REWARD_PROGRESS)] as const) {
+  for (const [name, line] of [['κάρτα', INVITE_ACCESS], ['άρνηση', INVITE_PLAN_REFUSAL], ['κανόνας ανταμοιβής', FIRM_REWARD_RULE], ...Object.entries(FIRM_REWARD_PROGRESS)] as const) {
     ok(`πρόσκληση (${name}): χωρίς κόμμα πριν από το «και»`, !/,\s*και\s/.test(line))
   }
 }
@@ -377,9 +377,11 @@ ok('χάρτης με ζεύγος που λείπει δεν μετράει',
 // ── Η ΑΝΤΑΜΟΙΒΗ ΤΟΥ ΓΡΑΦΕΙΟΥ: ΟΙ ΑΡΙΘΜΟΙ ΤΟΥ firmReward.ts (απόφαση 21/12/2026) ──
 {
   const nums = (t: string) => (t.match(/\d+/g) ?? []).map(Number)
-  const want = JSON.stringify([FIRM_REWARD_CLIENTS, FIRM_ACTIVE_CLIENT_DAYS])
-  ok('ανταμοιβή γραφείου: στόχος και ημέρες από τον κώδικα', JSON.stringify(nums(FIRM_REWARD_RULE)) === want)
-  ok('ανταμοιβή γραφείου (αγγλικά): οι ίδιοι αριθμοί', JSON.stringify(nums(FIRM_REWARD_RULE_EN)) === want)
+  const want = JSON.stringify([FIRM_REWARD_CLIENTS])
+  ok('ανταμοιβή γραφείου: ο στόχος από τον κώδικα', JSON.stringify(nums(FIRM_REWARD_RULE)) === want)
+  ok('ανταμοιβή γραφείου (αγγλικά): ο ίδιος αριθμός', JSON.stringify(nums(FIRM_REWARD_RULE_EN)) === want)
+  ok('ανταμοιβή γραφείου: λέει ότι οι προσκλήσεις δεν χρεώνονται', /προσκλήσεις χωρίς χρέωση/.test(FIRM_REWARD_RULE) && /invitations: no charge/.test(FIRM_REWARD_RULE_EN))
+  ok('πρόοδος: οι ημέρες του ενεργού πελάτη από τον κώδικα', FIRM_REWARD_PROGRESS.rule.includes(String(FIRM_ACTIVE_CLIENT_DAYS)))
   ok('ανταμοιβή γραφείου: όχι μετρητά', !/μετρητ|€|ευρώ/i.test(FIRM_REWARD_RULE))
   ok('πρόοδος: ο στόχος από τον κώδικα', FIRM_REWARD_PROGRESS.count.includes(String(FIRM_REWARD_CLIENTS)))
 }

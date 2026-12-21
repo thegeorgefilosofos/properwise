@@ -417,26 +417,25 @@ export const INVITE_PLAN_REFUSAL_EN = `Email invitations open without charge for
  */
 const REWARD = PLANS[FIRM_REWARD_PLAN].name;
 const REWARD_EN = planEn(FIRM_REWARD_PLAN);
-export const FIRM_FREE_LINE = 'Ο χώρος του γραφείου και οι προσκλήσεις πελατών δεν χρεώνονται στο λογιστικό γραφείο.';
-export const FIRM_FREE_LINE_EN = 'The firm workspace and client invitations are not charged to the accounting firm.';
-const ACTIVE = `Ενεργός πελάτης: ζωντανή σύνδεση, τουλάχιστον ένα ακίνητο και είσοδος τις τελευταίες ${FIRM_ACTIVE_CLIENT_DAYS} ημέρες.`;
-const ACTIVE_EN = `Active client: a live link, at least one property and a sign-in within ${FIRM_ACTIVE_CLIENT_DAYS} days.`;
-export const FIRM_REWARD_RULE = `Με ${FIRM_REWARD_CLIENTS} συνδεδεμένους ενεργούς πελάτες τα μέλη του γραφείου έχουν χωρίς χρέωση τις δυνατότητες του «${REWARD}». ${ACTIVE}`;
-export const FIRM_REWARD_RULE_EN = `With ${FIRM_REWARD_CLIENTS} linked active clients, the firm’s members get the “${REWARD_EN}” features without charge. ${ACTIVE_EN}`;
+// ΜΙΚΡΟ ΣΚΟΠΙΜΑ: το κομμάτι αυτό ταξιδεύει σε πάνω από 50 σελίδες του διακομιστή
+// (scripts/server-weight.mjs). Τον ορισμό του ενεργού πελάτη τον γράφουν οι Όροι
+// με το `FIRM_ACTIVE_CLIENT_DAYS`.
+export const FIRM_REWARD_RULE = `Χώρος γραφείου και προσκλήσεις χωρίς χρέωση· με ${FIRM_REWARD_CLIENTS} ενεργούς πελάτες τα μέλη έχουν και το «${REWARD}».`;
+export const FIRM_REWARD_RULE_EN = `Firm workspace and invitations: no charge. With ${FIRM_REWARD_CLIENTS} active clients, members also get “${REWARD_EN}”.`;
 /** Η πρόοδος στην οθόνη του γραφείου· τα `{n}` και `{left}` τα συμπληρώνει η οθόνη (`fillWords`). */
 export const FIRM_REWARD_PROGRESS = {
   title: 'Ανταμοιβή γραφείου',
   count: `{n} από ${FIRM_REWARD_CLIENTS} ενεργούς πελάτες`,
   toGo: `Με {left} ακόμη: «${REWARD}» χωρίς χρέωση για τα μέλη.`,
   earned: `«${REWARD}» χωρίς χρέωση για τα μέλη, όσο ισχύει ο στόχος.`,
-  rule: ACTIVE,
+  rule: `Ενεργός πελάτης: ζωντανή σύνδεση, ακίνητο και είσοδος μέσα σε ${FIRM_ACTIVE_CLIENT_DAYS} ημέρες.`,
 } as const;
 export const FIRM_REWARD_PROGRESS_EN: { [K in keyof typeof FIRM_REWARD_PROGRESS]: string } = {
   title: 'Firm reward',
   count: `{n} of ${FIRM_REWARD_CLIENTS} active clients`,
   toGo: `{left} more: “${REWARD_EN}” without charge for members.`,
   earned: `“${REWARD_EN}” without charge for members, while the target holds.`,
-  rule: ACTIVE_EN,
+  rule: `Active client: a live link, a property and a sign-in within ${FIRM_ACTIVE_CLIENT_DAYS} days.`,
 };
 
 /**
