@@ -122,7 +122,7 @@ export function MaintenanceTab({items,schedules,propertyId,userId,onSaved}:{item
         <span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',whiteSpace:'nowrap',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>{fmtDate(s.next_due)}</span>
         <Btn variant="secondary" onClick={()=>markDone(s)} disabled={doneBusy===s.id} title={IV ? IV.recordsThatItWas : 'Καταγράφει την εκτέλεση, μεταφέρει την εργασία στην επόμενη ημερομηνία και ενημερώνει δαπάνες και ημερολόγιο'}>{doneBusy===s.id?'…':(IV ? IV.done : 'Έγινε')}</Btn>
         <OverflowMenu actions={[
-          {label:(IV ? IV.delete3 : 'Διαγραφή'),icon:IconTrash,danger:true,onClick:async()=>{ if(await confirmDialog((IV ? IV.deleteTheScheduledReminder : 'Διαγραφή; Θα αφαιρεθεί και η προγραμματισμένη υπενθύμιση/δαπάνη.'),{tone:'negative'})) await deleteSched(s) }},
+          {label:(IV ? IV.delete3 : 'Διαγραφή'),icon:IconTrash,danger:true,onClick:async()=>{ if(await confirmDialog((IV ? IV.deleteTheScheduledReminder : 'Διαγραφή της εργασίας; Μαζί φεύγουν η υπενθύμιση και η προγραμματισμένη δαπάνη της.'),{tone:'negative',confirmLabel:IV ? IV.delete3 : 'Διαγραφή'})) await deleteSched(s) }},
         ]}/>
       </div>
     )

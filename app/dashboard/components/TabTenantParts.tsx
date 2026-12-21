@@ -351,7 +351,7 @@ export function PaymentBars({ payments }:{payments:RentPayment[]}) {
   const W=B?.bars;
   const mon=(m:number)=>B?B.monthShort(m-1):MONTHS_SHORT[m-1];
   if(!payments.length) return (
-    <EmptyState icon={<BarChart3 size={20}/>} title={W?W.empty[0]:'Καμία πληρωμή ακόμη'} hint={W?W.empty[1]:'Μόλις καταγραφεί η πρώτη είσπραξη, το γράφημα 12 μηνών γεμίζει αυτόματα.'} />
+    <EmptyState icon={<BarChart3 size={20}/>} title={W?W.empty[0]:'Καμία πληρωμή ακόμη'} hint={W?W.empty[1]:'Το γράφημα 12 μηνών ξεκινά με την πρώτη είσπραξη.'} />
   );
   const last12=[...payments].sort((a,b)=>b.period_year-a.period_year||b.period_month-a.period_month).slice(0,12).reverse();
   return (

@@ -51,7 +51,7 @@ export default function ProvidersAdmin() {
     setBusy(afm);
     const { error } = await pv.unverify(supabase, afm);
     setBusy(null);
-    if (error) { notifyError('Η αναίρεση δεν έγινε'); return; }
+    if (error) { notifyError('Η αναίρεση δεν έγινε. Δοκίμασε ξανά.'); return; }
     setDone(x => { const { [afm]: _gone, ...rest } = x; return rest; });
   };
 

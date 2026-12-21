@@ -308,7 +308,7 @@ export const GUESTS_EN = {
   send: (p0: string | number) => `Send${p0}`,
   composeMessage: 'Compose message',
   composeEmail: 'Compose email',
-  groupTargetedMessagesTo: 'Group, targeted messages to your guests',
+  groupTargetedMessagesTo: 'One message to the guests you choose',
   sent: 'Sent',
   sent2: ' sent',
   failed: (p0: string | number) => ` · ${p0} failed`,
@@ -339,7 +339,7 @@ export const GUESTS_EN = {
   // ── clients/ImportModals.tsx ──
   importFromEmail2: 'Import from email',
   importABookingFrom: 'Import a booking from a message',
-  pasteTheBookingEmail2: 'Paste the booking email (Airbnb or Booking) and the AI finds the name, dates and amount',
+  pasteTheBookingEmail2: 'Paste the booking email from Airbnb or Booking. The name, dates and amount fill in by themselves',
   cancel3: 'Cancel',
   analysing: 'Analysing…',
   analyse: 'Analyse',

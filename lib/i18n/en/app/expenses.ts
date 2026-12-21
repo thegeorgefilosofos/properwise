@@ -166,7 +166,7 @@ export const EXPENSES_EN = {
     confirmTitle: 'Confirm',
   },
   deleted: 'Expense deleted',
-  markedPaid: 'Marked as paid',
+  markedPaid: 'Recorded as paid',
   undo: 'Undo',
   undoFailed: 'It wasn’t undone. Try again.',
   notSaved: 'It wasn’t saved. Try again.',

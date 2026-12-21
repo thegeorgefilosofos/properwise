@@ -250,7 +250,7 @@ function Milestone({ title, icon, count, target, unit, kind, rewardTitle, reward
         <Bar pct={pr.pct} tone={pr.reached ? 'var(--positive)' : 'var(--text-primary)'} height={8} track="var(--ring-track)" grow label={RF ? RF.referralProgress : 'Πρόοδος συστάσεων'} />
         <p style={{ ...TT.bodySm, marginTop: 12, lineHeight: 1.55 }}>
           {note ?? (pr.reached
-            ? (RF ? RF.wellDoneYouMade : 'Μπράβο, το πέτυχες.')
+            ? (RF ? RF.wellDoneYouMade : 'Ο στόχος συμπληρώθηκε.')
             : pr.count === 0
               ? (RF ? RF.inviteWithinTheSame(target) : `Προσκάλεσε ${target} μέσα στον ίδιο μήνα.`)
               : pr.remaining === 1

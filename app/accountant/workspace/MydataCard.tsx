@@ -167,7 +167,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
     setBusy(null);
     if (!r.ok) { setSay(runReason(r.reason)); return; }
     setAgreed(false); setSay('');
-    notify('Η ρύθμιση έγινε δεκτή');
+    notify('Η κοινή ρύθμιση αποθηκεύτηκε');
     await load();
   };
 
@@ -187,7 +187,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
     if (!r.ok) {
       setAfmSay(r.reason === 'bad_afm' ? 'Το ΑΦΜ δεν είναι σωστό: χρειάζονται 9 ψηφία.'
         : r.reason === 'afm_taken' ? 'Αυτό το ΑΦΜ είναι ήδη επιβεβαιωμένο για άλλον πελάτη. Χρειάζεται έλεγχος στο myAADE του γραφείου.'
-        : 'Δεν αποθηκεύτηκε. Χρειάζεται νέα προσπάθεια.');
+        : 'Το ΑΦΜ δεν αποθηκεύτηκε. Δοκίμασε ξανά.');
       return;
     }
     setAfmFor(null); setAfmVal(''); setAfmSay('');

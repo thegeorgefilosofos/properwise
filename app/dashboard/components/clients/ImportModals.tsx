@@ -22,7 +22,7 @@ export function EmailStayModal({
   return (
     <Modal open={emailOpen} onClose={() => setEmailOpen(false)} size="md"
       title={G ? G.importFromEmail2 : 'Εισαγωγή από email'} ariaLabel={G ? G.importABookingFrom : 'Εισαγωγή κράτησης από μήνυμα'}
-      subtitle={G ? G.pasteTheBookingEmail2 : 'Επικόλλησε το email κράτησης (Airbnb/Booking) και το AI βρίσκει όνομα, ημερομηνίες και ποσό'}
+      subtitle={G ? G.pasteTheBookingEmail2 : 'Επικόλλησε το email κράτησης από Airbnb ή Booking. Όνομα, ημερομηνίες και ποσό συμπληρώνονται μόνα τους'}
       footer={!emailDraft ? (
         <>
           <Btn variant="ghost" onClick={() => setEmailOpen(false)}>{G ? G.cancel3 : 'Ακύρωση'}</Btn>

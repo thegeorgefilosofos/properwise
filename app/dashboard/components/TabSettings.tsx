@@ -847,7 +847,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
     setExporting(true); setExportErr(''); setExportOk('');
     const res = await exportAllData();
     setExporting(false);
-    if (!res.ok) { setExportErr(E ? E.data.exportFailed : 'Η εξαγωγή δεν ήταν δυνατή. Η προσπάθεια μπορεί να επαναληφθεί.'); return; }
+    if (!res.ok) { setExportErr(E ? E.data.exportFailed : 'Η εξαγωγή δεν ολοκληρώθηκε. Δοκίμασε ξανά.'); return; }
     // ΤΙ ΚΑΤΕΒΗΚΕ, ΜΕ ΑΡΙΘΜΟΥΣ. Ένα αρχείο που εμφανίζεται στις λήψεις χωρίς
     // καμία ένδειξη δεν επιβεβαιώνει τίποτα — και σε αίτημα φορητότητας
     // δεδομένων ο χρήστης έχει κάθε λόγο να θέλει να ξέρει ότι πήρε τα πάντα.
