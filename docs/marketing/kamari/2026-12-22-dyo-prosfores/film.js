@@ -297,9 +297,15 @@ const txt = (el, v) => { if (el.textContent !== v) el.textContent = v; sig.push(
 window.__ready = async () => {
   await Promise.all([...document.images].map((im) => im.decode().catch(() => {})));
   await document.fonts.ready;
+  // Κανένας τίτλος πάνω από δύο γραμμές (η αφιέρωση της ευχής σε μία): η γραμματοσειρά μικραίνει μόνο όσο χρειάζεται.
+  const lines = (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight);
+  const fit = (el, max) => { let fs = parseFloat(el.style.fontSize); while (lines(el) > max + 0.2 && fs > 20) { fs *= 0.97; el.style.fontSize = fs.toFixed(1) + 'px'; } };
+  for (const c of caps) fit(c.el, 2);
   // Το αγκίστρι: ο αριθμός χωρά στο πλάτος, οι τρεις γραμμές κεντραρισμένες στο L.hookY.
   const nw = hookN.scrollWidth; if (nw > W - S(110)) hookN.style.fontSize = px(S(196) * (W - S(110)) / nw) + 'px';
   for (const [nm, el, txt0] of [['gT', greetT, C.greetT], ['gS', greetS, C.greetS], ['q', hookQ, C.hookQ], ['q2', hookQ2, C.hookQ2], ['a', hookA, C.hookA], ['b', hookB, C.hookB], ['gW', greetW, C.endWish]]) WORDS[nm] = glued(el, tokens(txt0));
+  for (const el of [hookQ, hookQ2, hookA, hookB, greetT, greetW]) fit(el, 2);
+  fit(greetS, 1);
   const hh = (e) => e.getBoundingClientRect().height;
   const stack = (items) => { const tot = items.reduce((a2, [e, g]) => a2 + hh(e) + g, 0); let y = px(L.hookY - tot / 2); for (const [e, g] of items) { e.style.top = y + 'px'; y += hh(e) + g; } };
   stack([[gstar, S(56)], [greetT, S(30)], [greetS, S(44)], [greetW, 0]]);

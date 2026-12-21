@@ -48,7 +48,7 @@
     costPlan: f.freePlan ? `Πακέτο «${f.freePlan}»` : '',
     costPrice: f.freePrice ? f.freePrice.price : '',
     costLine: f.freePrice ? f.freePrice.line : '',
-    demoRates: 'Παράδειγμα, όχι τιμές αγοράς',
+    demoRates: 'Δεδομένα επίδειξης',
     endTitle: 'Σύγκρινε τις προσφορές σου\nπριν υπογράψεις.',
     endSub: 'Ο υπολογιστής στεγαστικού του *PROPERWISE*.',
     cta: 'properwise.gr',
