@@ -22,6 +22,8 @@ const root = resolve(here, '../../../..');
 const out = join(here, 'work/shots');
 const b = await launch();
 const boxes = { vw: VW, vh: VH, still: {} };
+// Το κουτί του ίδιου του κειμένου (όχι του κελιού): για δαχτυλίδι που κάθεται ίσια γύρω από έναν αριθμό.
+const RT = (loc) => loc.evaluate((el) => { const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; });
 const R = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; });
 const need = async (p, list) => { const t = (await p.evaluate(() => document.body.innerText)).replace(/\u00ad/g, '').replace(/[\u00a0\u202f]/g, ' '); for (const n of list) if (!t.includes(n)) throw new Error('Η οθόνη δεν γράφει: ' + n); };
 // Το κουτί της κάρτας που κρατά ένα κείμενο: ο πρώτος πρόγονος με πλαίσιο ή σκιά.
@@ -105,7 +107,7 @@ const DEV = process.env.DEV || 'http://localhost:3100';
   await need(p, ['Προσφορά Α', 'Προσφορά Β', F.monthlyA, F.monthlyB]);
   boxes.scenText = await p.evaluate(() => document.body.innerText);
   boxes.best = await R(p.getByText('Βέλτιστο', { exact: true }).first());
-  boxes.diff = await R(p.locator('td', { hasText: F.interestDiff.replace(/[−-]/, '') }).first());
+  boxes.diff = await RT(p.locator('td', { hasText: F.interestDiff.replace(/[−-]/, '') }).first());
   boxes.scenTable = await cardOf(p.getByText('Σύγκριση σεναρίων', { exact: true }).first());
   await S.shot('scen');
   await S.close();

@@ -213,7 +213,7 @@ const CLICKS = [T.clickBar, T.clickSug, T.clickLogin, T.clickGoogle, T.clickRate
 const tb = B.scenTable;
 const CALLOUTS = [
   { a: T.coKpi[0], b: T.coKpi[1], src: (t) => (t < T.loanB ? 'loan-a' : 'loan-b'), crop: [B.kpi[0] - 12, B.kpi[1] - 12, 1080 + 24, B.kpi[3] + 24], ring: B.kpi, ringFrom: T.coKpi[0] },
-  { a: T.coScen[0], b: T.coScen[1], src: () => 'scen', crop: [tb[0], tb[1], tb[2], 178], ring: [B.diff[0] + 8, B.diff[1] + 8, B.diff[2] - 6, B.diff[3] - 16], ringFrom: T.coScen[0] + 0.5 },
+  { a: T.coScen[0], b: T.coScen[1], src: () => 'scen', crop: [tb[0], tb[1], tb[2], 178], ring: [B.diff[0] - 12, B.diff[1] - 7, B.diff[2] + 24, B.diff[3] + 14], ringFrom: T.coScen[0] + 0.5 },
   { a: T.coRef[0], b: T.coRef[1], src: () => 'ref', crop: [B.refYou[0] - 10, B.refYou[1] - 10, B.refYou[2] + 20, B.refYou[3] + 20], ring: null },
 ];
 const CO_W = W - S(90), CO_MAXS = 1.75;
