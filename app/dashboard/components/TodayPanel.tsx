@@ -192,7 +192,7 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
         .today-do {
           position: relative; z-index: 2; flex-shrink: 0;
           display: inline-flex; align-items: center; gap: 6px;
-          height: 32px; padding: 0 12px; border-radius: var(--ds-r-pill);
+          height: 32px; padding: 0 12px; border-radius: var(--ds-r-object);
           border: 1px solid var(--border-default); background: transparent;
           color: var(--text-primary); font-family: ${T.font.sans};
           font-size: var(--ds-fs-meta); font-weight: 600; white-space: nowrap; cursor: pointer;

@@ -222,7 +222,7 @@ export default function BillsGas({ propertyId, userId = '' }: Props) {
           return (
             <span key={`${src.url}|${src.readAt}`}>
               {one ? 'Το τιμολόγιο' : `Τα ${src.names.length} τιμολόγια`} {joinGreek(src.names.map(n => `«${n}»`))} του παρόχου «{src.provider}» δεν {one ? 'έχει' : 'έχουν'} ακόμη τιμή {GAS_MONTH_GEN} στη <span title={RAAEY_NAME}>ΡΑΑΕΥ</span>: η τιμή {one ? 'του' : 'τους'} είναι από τον{' '}
-              <a href={src.url} target="_blank" rel="noopener noreferrer" className="tap-link" style={{ color: 'var(--accent)' }}>τιμοκατάλογο του παρόχου</a>, ανάγνωση {asOfDate(src.readAt)}· το γράφει και η γραμμή {one ? 'του' : 'τους'}.{' '}
+              <a href={src.url} target="_blank" rel="noopener noreferrer" className="tap-link" style={{ color: 'var(--text-primary)', textDecorationLine: 'underline', textUnderlineOffset: 3 }}>τιμοκατάλογο του παρόχου</a>, ανάγνωση {asOfDate(src.readAt)}· το γράφει και η γραμμή {one ? 'του' : 'τους'}.{' '}
             </span>
           );
         })}

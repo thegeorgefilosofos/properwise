@@ -128,8 +128,11 @@ export const CONDITIONS = ['Άριστη','Καλή','Μέτρια','Κακή','
 const CONDITION_LABEL: Record<string,string> = { 'Εκτός Λειτουργίας':'Εκτός λειτουργίας' }
 export const conditionLabel = (c?: string | null): string => (c ? CONDITION_LABEL[c] ?? c : '')
 export const ENERGY_CLASSES = ['A+++','A++','A+','A','B','C','D','E','F','G']
+// «Καλή» ΕΙΝΑΙ Η ΣΥΝΗΘΗΣ ΚΑΤΑΣΤΑΣΗ, ΟΧΙ ΕΙΔΗΣΗ (αισθητική 95, 21/12/2026): σε
+// --info έβγαινε μπλε σήμα σε κάθε κάρτα της Απογραφής. Ουδέτερο· χρώμα παίρνουν
+// μόνο όσα λένε κάτι (άριστη, μέτρια, κακή).
 export const CONDITION_COLOR: Record<string,string> = {
-  'Άριστη':'var(--positive)','Καλή':'var(--info)','Μέτρια':'var(--warning)',
+  'Άριστη':'var(--positive)','Καλή':'var(--text-secondary)','Μέτρια':'var(--warning)',
   'Κακή':'var(--negative)','Εκτός Λειτουργίας':'var(--text-tertiary)',
 }
 // Η ενεργειακή κλάση ΣΗΜΑΙΝΕΙ καλό/προσοχή/κακό — άρα χαρτογραφείται στα σημασιολογικά

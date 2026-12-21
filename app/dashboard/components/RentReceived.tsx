@@ -301,8 +301,14 @@ export default function RentReceived({
           τα δύο κουμπιά έμεναν δίπλα δίπλα στα 135 εικονοστοιχεία και το
           «Καταχώρηση · 400,00€» (με nowrap) έβγαινε έξω από το κουμπί του,
           κολλητά στις άκρες· το «Καταχώρηση 6 δόσεων · 3.150,00€» ούτε στα 390.
-          Τώρα κάθε κουμπί παίρνει όλη τη σειρά με `flex-basis`. */}
-      <style>{`@media (max-width: 480px) { .act-row:has(.rr-cta) > * { flex: 1 1 100%; } } .rr-cta, .rr-nowrap { white-space: nowrap; }`}</style>
+          Τώρα κάθε κουμπί παίρνει όλη τη σειρά με `flex-basis`.
+
+          21/12/2026 (αισθητική 95): Ο ΚΟΙΝΟΣ ΚΑΝΟΝΑΣ ΤΟ ΚΑΝΕΙ ΠΙΑ ΜΟΝΟΣ ΤΟΥ. Η
+          `.act-row` κρατά κάθε κουμπί στο πλάτος του λεκτικού του χωρίς
+          αναδίπλωση (globals.css)· όσα χωρούν μοιράζονται τη σειρά, όποιο δεν
+          χωρά πέφτει στην επόμενη. Το «Ακύρωση» στεκόταν μόνο του σε δική του
+          σειρά πάνω από το κύριο, ενώ χωρούσαν δίπλα δίπλα. */}
+      <style>{`.rr-cta, .rr-nowrap { white-space: nowrap; }`}</style>
       <div {...fieldRow(200)}>
         <DatePicker label={W ? W.date : 'Ημερομηνία είσπραξης'} placeholder={E ? E.choose : undefined} value={paidDate} onChange={setPaidDate} />
         <CustomSelect label={W ? W.method : 'Τρόπος είσπραξης'} value={method} onChange={v => setMethod(v as PayMethod)}

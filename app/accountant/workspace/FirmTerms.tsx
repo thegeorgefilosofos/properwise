@@ -26,7 +26,7 @@ export default function FirmTermsCheck({ id, checked, onChange }: { id: string; 
       <label htmlFor={id} style={{ display: 'block', padding: '4px 0', fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.5, cursor: 'pointer' }}>
         {A ? A.termsAccept : 'Αποδέχομαι τους'}{' '}
         <Link href={A ? A.termsHref : '/terms#grafeia'} className="lp-link po-tap-inline" target="_blank"
-          style={{ color: 'var(--accent)', textDecorationLine: 'underline', textUnderlineOffset: 3, fontWeight: 600 }}>
+          style={{ color: 'var(--text-primary)', textDecorationLine: 'underline', textUnderlineOffset: 3, fontWeight: 600 }}>
           {A ? A.termsLink : 'όρους επεξεργασίας'}
         </Link>{' '}
         {A ? `${A.termsTail} ${A.termsGreek}` : 'για λογαριασμό των πελατών του γραφείου.'}

@@ -279,7 +279,9 @@ export function FirmDaySummary() {
   if (shown.length === 0) return null;
 
   return (
-    <div style={{ margin: '16px 0 0', paddingTop: 14, borderTop: '1px solid var(--border-subtle)', display: 'grid', gap: T.sp.lg }}>
+    /* Η γραμμή από πάνω μόνο όταν κάτι προηγείται (`.firm-day`, globals.css):
+       πρώτη μέσα σε κάρτα άφηνε κενό 30 και μια γραμμή πάνω από το τίποτα. */
+    <div className="firm-day" style={{ display: 'grid', gap: T.sp.lg }}>
       {shown.map(g => (
         <section key={g.day} aria-label={`${dayEn(g)[0]}, ${fd(g.day)}`} style={{ display: 'grid', gap: T.sp.md }}>
           <h3 style={{ ...TT.label, margin: 0, fontVariantNumeric: 'tabular-nums' }}>

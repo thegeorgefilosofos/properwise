@@ -126,7 +126,7 @@ export function SkeletonKPIs({ n = 4 }: { n?: number }) {
 export function Spinner({ size = 22, label }: { size?: number; label?: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: 40 }}>
-      <div style={{ width: size, height: size, borderRadius: T.radius.pill, border: `${Math.max(2, size / 12)}px solid var(--border-subtle)`, borderTopColor: 'var(--accent)', animation: 'spin 0.7s linear infinite' }} />
+      <div style={{ width: size, height: size, borderRadius: T.radius.pill, border: `${Math.max(2, size / 12)}px solid var(--border-subtle)`, borderTopColor: 'var(--text-secondary)', animation: 'spin 0.7s linear infinite' }} />
       {label && <span style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>{label}</span>}
     </div>
   );
@@ -136,6 +136,12 @@ export function Spinner({ size = 22, label }: { size?: number; label?: string })
 const toneVars = (tone: Tone) => {
   if (tone === 'neutral')
     return { color: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-subtle)' };
+  // ΤΟ «accent» ΣΕ ΣΗΜΑ ΕΙΝΑΙ ΕΜΦΑΣΗ, ΟΧΙ ΜΠΛΕ (αισθητική 95, 21/12/2026). Το
+  // μπλε ανήκει μόνο στην κύρια ενέργεια της οθόνης· ένα μπλε σήμα δίπλα της
+  // διεκδικούσε το ίδιο βλέμμα. Μένει ξεχωριστό από το ουδέτερο με το μελάνι
+  // του κειμένου και ένα σκαλί πιο ορατό περίγραμμα.
+  if (tone === 'accent')
+    return { color: 'var(--text-primary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' };
   // Το μελάνι ΔΕΝ είναι ο τόνος. Το χαρτί του σήματος είναι tint του ίδιου
   // τόνου, οπότε μελάνι και χαρτί έλκονταν μεταξύ τους και η αντίθεση έπεφτε
   // κάτω από το όριο σε κάθε τόνο. Το `-on-container` είναι ο ίδιος τόνος
@@ -685,8 +691,11 @@ export const balancedCols = (n: number, cap: number): number => {
 
 export function StatStrip({ items }: { items: StatCell[] }) {
   const n = items.length;
+  // ΛΕΞΗ ΠΟΥ ΔΕΝ ΤΥΛΙΓΕΙ (αισθητική 95, 21/12/2026): από 12 γράμματα («Ληξιπρόθεσμα»)
+  // η λωρίδα περιμένει τα 27em για τρεις στήλες (globals.css, `.stat-cells`).
+  const longWord = items.some(m => typeof m.label === 'string' && m.label.split(/\s+/).some(w => w.length >= 12));
   return (
-    <div className="stat-strip">
+    <div className="stat-strip" data-longword={longWord || undefined}>
       {/* Στο στενό σκαλί δύο στήλες ΧΩΡΙΣ διαιρέτη, όπως και στο `KPIGrid`: το
           ορφανό το απλώνει το CSS σε όλο το πλάτος (`:last-child:nth-child(odd)`). */}
       <div className="stat-cells" style={{
@@ -1199,7 +1208,7 @@ export function EmptyState({ title, hint, action, icon, page, points }: { title:
   if (page) return (
     <div style={{ padding: `${T.sp.xxl}px`, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, boxShadow: 'var(--highlight-inset), var(--elev-1)', fontFamily: T.font.sans }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: T.sp.lg }}>
-        {icon && <span aria-hidden style={{ width: T.h.lg, height: T.h.lg, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: T.radius.inner, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', color: 'var(--accent)' }}>{icon}</span>}
+        {icon && <span aria-hidden style={{ width: T.h.lg, height: T.h.lg, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: T.radius.inner, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>{icon}</span>}
         <div style={{ minWidth: 0, flex: 1 }}>
           <h2 style={{ ...TT.h2, fontSize: 18, margin: 0, color: 'var(--text-primary)', textWrap: 'balance' as const }}>{title}</h2>
           {hint && <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-md)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' as const }}>{hint}</p>}

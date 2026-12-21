@@ -106,7 +106,7 @@ export function FilterSelect({ value, onChange, options, minWidth = 168, idle }:
           ελάχιστο πλάτος 168 ώστε τα δύο φίλτρα να ισοφαρίζουν και το λεκτικό
           `--fs-base` αριστερά με το βελάκι δεξιά. */}
       <button ref={btnRef} type="button" onClick={() => setOpen(o => !o)}
-        style={{ display: 'flex', alignItems: 'center', gap: 8, height: T.h.lg, padding: '0 12px 0 14px', minWidth, borderRadius: T.radius.pill, border: '1px solid ' + (open || active ? 'var(--accent)' : 'var(--border-subtle)'), background: active ? 'var(--accent-soft)' : 'var(--bg-surface)', color: active ? 'var(--accent)' : 'var(--text-secondary)', fontSize: 'var(--fs-base)', fontWeight: active ? 600 : 500, cursor: 'pointer', fontFamily: T.font.sans, transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s', whiteSpace: 'nowrap' }}>
+        style={{ display: 'flex', alignItems: 'center', gap: 8, height: T.h.lg, padding: '0 12px 0 14px', minWidth, borderRadius: T.radius.pill, border: '1px solid ' + (open || active ? 'var(--border-strong)' : 'var(--border-subtle)'), background: active ? 'var(--bg-hover)' : 'var(--bg-surface)', color: active ? 'var(--text-primary)' : 'var(--text-secondary)', fontSize: 'var(--fs-base)', fontWeight: active ? 600 : 500, cursor: 'pointer', fontFamily: T.font.sans, transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s', whiteSpace: 'nowrap' }}>
         <span style={{ flex: 1, textAlign: 'left', whiteSpace: 'nowrap' }}>{!active && idle ? idle : current.label}</span>
         <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s', flexShrink: 0, opacity: 0.7 }}><path d="M6 9l6 6 6-6"/></svg>
       </button>
@@ -116,7 +116,7 @@ export function FilterSelect({ value, onChange, options, minWidth = 168, idle }:
             const sel = o.value === value
             return (
               <button key={o.value} type="button" onClick={() => { onChange(o.value); setOpen(false) }}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 12px', borderRadius: T.radius.inner, border: 'none', background: sel ? 'var(--accent-soft)' : 'transparent', color: sel ? 'var(--accent)' : 'var(--text-primary)', fontSize: 'var(--fs-base)', fontWeight: sel ? 600 : 400, cursor: 'pointer', textAlign: 'left', fontFamily: T.font.sans, transition: 'background 0.12s', whiteSpace: 'nowrap' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 12px', borderRadius: T.radius.inner, border: 'none', background: sel ? 'var(--bg-hover)' : 'transparent', color: 'var(--text-primary)', fontSize: 'var(--fs-base)', fontWeight: sel ? 600 : 400, cursor: 'pointer', textAlign: 'left', fontFamily: T.font.sans, transition: 'background 0.12s', whiteSpace: 'nowrap' }}
                 onMouseEnter={e => { if (!sel) e.currentTarget.style.background = 'var(--bg-hover)' }}
                 onMouseLeave={e => { if (!sel) e.currentTarget.style.background = 'transparent' }}>
                 <span style={{ flex: 1 }}>{o.label}</span>
@@ -228,10 +228,11 @@ export function ExportMenu({ onExcel, onPdf, onHandover }: { onExcel: () => void
           `title` το παίρνει πλέον, οπότε η επεξήγηση «Εξαγωγή δεδομένων» δεν
           κινδυνεύει· το `aria-expanded` όχι, δηλαδή ο αναγνώστης οθόνης δεν
           μαθαίνει ποτέ ότι το μενού άνοιξε. Μαζί του θα έφευγε κι ο τόνος
-          «ανοιχτό» (περίγραμμα και φόντο accent) που δεν τον έχει καμία από τις
-          τρεις παραλλαγές, με την ακτίνα χαπιού να πέφτει στα 10. */}
+          «ανοιχτό», που δεν τον έχει καμία από τις τρεις παραλλαγές. Ακτίνα
+          και «ανοιχτό» είναι ήδη του συστήματος (αισθητική 95, 21/12/2026):
+          γωνία 10 όπως το «Νέα εκκρεμότητα» δίπλα, ουδέτερο αντί για μπλε. */}
       <button type="button" onClick={() => setOpen(o => !o)} title={K ? K.exportData : 'Εξαγωγή δεδομένων'}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: T.h.md, padding: '0 14px', borderRadius: T.radius.pill, border: '1px solid ' + (open ? 'var(--accent)' : 'var(--border-default)'), background: open ? 'var(--accent-soft)' : 'transparent', color: open ? 'var(--accent)' : 'var(--text-secondary)', fontFamily: T.font.sans, fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: T.h.md, padding: '0 14px', borderRadius: T.radius.btn, border: '1px solid ' + (open ? 'var(--border-strong)' : 'var(--border-default)'), background: open ? 'var(--bg-hover)' : 'transparent', color: open ? 'var(--text-primary)' : 'var(--text-secondary)', fontFamily: T.font.sans, fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
         <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>{K ? K.export : 'Εξαγωγή'}<svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}><path d="m6 9 6 6 6-6"/></svg>
       </button>
       {open && (
