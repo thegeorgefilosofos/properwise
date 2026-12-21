@@ -330,7 +330,7 @@ window.render = (t0) => {
   const page = (el, v, dy = 0) => { set(el, 'display', v > 0 ? 'block' : 'none'); if (v > 0) { set(el, 'opacity', v.toFixed(3)); set(el, 'transform', `translateY(${px(dy)}px)`); } };
   const wordsIn = (ws, a, step = 0.05) => ws.forEach((w, i) => { const v = cover ? 1 : ease(ramp(t, a + i * step, 0.34)); set(w, 'opacity', v.toFixed(3)); set(w, 'transform', `translateY(${px((1 - v) * S(30))}px)`); });
   const rise1 = (el, a, v0 = 0) => { const v = cover ? 1 : Math.max(v0, ease(ramp(t, a, 0.45))); set(el, 'opacity', v.toFixed(3)); set(el, 'transform', `translateY(${px((1 - v) * S(28))}px)`); return v; };
-  const gv = cover ? 0 : win(t, T.greet[0], T.greet[1], 0.3);
+  const gv = cover ? 0 : win(t, T.greet[0], T.greet[1] + 9, 0.3); // μένει ως το τελευταίο καρέ
   page(greet, gv, 0);
   set(greetBg, 'opacity', (cover ? 0 : ease(ramp(t, T.greet[0] - 0.1, 0.45))).toFixed(3));
   if (gv > 0) { const g0 = T.greet[0]; wordsIn(WORDS.gT, g0 + 0.5, 0.12); wordsIn(WORDS.gS, g0 + 0.95); wordsIn(WORDS.gW, g0 + 1.7, 0.1); rise1(greetL, g0 + 2.2); }
