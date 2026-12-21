@@ -26,6 +26,14 @@ export async function authClient() {
         return { error: null }
       },
       resend: async (): Promise<Ok> => ({ error: null }),
+      // «Επιβεβαίωσα το email»: ο πάγκος ορίζει την απάντηση (`__signIn`).
+      signInWithPassword: async () => {
+        const w = window as { __signIn?: { code?: string } | null; __signIns?: number }
+        w.__signIns = (w.__signIns ?? 0) + 1
+        return { data: {}, error: w.__signIn ?? null }
+      },
+      // Δεν απαντά ποτέ: η σελίδα μένει εκεί για να διαβαστεί το χωνί.
+      mfa: { getAuthenticatorAssuranceLevel: () => new Promise(() => {}) },
       updateUser: async (): Promise<Ok> => ({ error: null }),
       signInWithOAuth: async (): Promise<Ok> => ({ error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),

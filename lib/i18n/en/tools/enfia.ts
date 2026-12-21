@@ -120,8 +120,8 @@ export const ENFIA_PAGE_EN = {
   h1: (year: number) => `ENFIA ${year}: Greek property tax, estimated per property`,
   description: 'Estimate ENFIA, Greece’s annual property tax, from floor area, zone price, floor and building age, with every step of the calculation. No sign-up.',
   lede: 'ENFIA is Greece’s annual tax on real estate. It depends on the floor area, the zone price, the floor and the age of the building.',
-  ctaTitle: 'Own more than one property?',
-  ctaBody: 'PROPERWISE estimates ENFIA across the whole portfolio, with the reduction that matches total real estate, and sends a reminder before every installment falls due.',
+  ctaTitle: 'A reminder before every installment',
+  ctaBody: 'What you entered here carries over to the first property in your account, and every installment comes as a reminder before it falls due.',
   official: ['The official amount is on the AADE assessment. On ', ', with TAXISnet credentials: '] as const,
 };
 

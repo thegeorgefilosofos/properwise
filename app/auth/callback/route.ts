@@ -31,6 +31,9 @@ import { createClient } from '@/lib/supabase/server';
 import { continuation } from '@/lib/auth/continuation';
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { applyNews, pendingNews } from '@/lib/auth/signupNews';
+import { confirmOutcome, confirmLanding } from '@/lib/auth/confirmLanding';
+import { inAppBrowser } from '@/lib/core/inAppBrowser';
+import { isMobileUa, type SignupStep } from '@/lib/analytics/signupFunnel';
 
 /** Οι μορφές διακριτικού που στέλνει το ταχυδρομείο του παρόχου. */
 const OTP_TYPES = ['signup', 'email', 'invite', 'magiclink', 'recovery', 'email_change'] as const;
@@ -45,15 +48,24 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
 
   let problem = '';
+  let failure: { code?: string } | null = null;
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     problem = error?.message || '';
+    failure = error;
   } else if (tokenHash && (OTP_TYPES as readonly string[]).includes(type)) {
     const { error } = await supabase.auth.verifyOtp({ type: type as EmailOtpType, token_hash: tokenHash });
     problem = error?.message || '';
+    failure = error;
   } else {
     problem = 'ο σύνδεσμος δεν κουβαλά διακριτικό';
+    failure = {};
   }
+  // ΑΛΛΟ ΠΡΟΓΡΑΜΜΑ ΔΕΝ ΣΗΜΑΙΝΕΙ ΑΠΟΤΥΧΙΑ (lib/auth/confirmLanding.ts). Το
+  // `?code=` έρχεται μόνο αφού ο πάροχος επιβεβαιώσει τη διεύθυνση· όταν λείπει
+  // μόνο το κλειδί PKCE, ο σύνδεσμος άνοιξε αλλού από την εγγραφή (το email
+  // από το Instagram ανοίγει στο Safari) και αρκεί η σύνδεση.
+  const outcome = confirmOutcome(failure);
 
   // ── Ο ΠΑΡΟΝΟΜΑΣΤΗΣ ΤΟΥ ΧΩΝΙΟΥ ─────────────────────────────────────────────
   // Η στιγμή της εγγραφής δεν έχει συνεδρία, γιατί το email θέλει επιβεβαίωση.
@@ -78,13 +90,28 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // ── ΤΟ ΤΕΛΟΣ ΤΟΥ ΧΩΝΙΟΥ, ΑΝΩΝΥΜΑ ─────────────────────────────────────────
+  // Μόνο η λέξη του βήματος και αν η συσκευή είναι κινητό ή εφαρμογή, όπως
+  // στη σελίδα εγγραφής (lib/analytics/signupFunnel.ts). Πηγή και είσοδος δεν
+  // ξέρουμε εδώ: «other». Με όριο, ώστε η μέτρηση να μην καθυστερεί ποτέ την άφιξη.
+  if (outcome !== 'failed') {
+    const ua = request.headers.get('user-agent') || '';
+    const step: SignupStep = outcome === 'ok' ? 'confirmed' : 'elsewhere';
+    await Promise.race([
+      Promise.resolve(supabase.rpc('count_signup_step', {
+        p_step: step, p_source: 'other', p_in_app: inAppBrowser(ua) !== null, p_mobile: isMobileUa(ua), p_entry: 'other',
+      })).then(undefined, () => {}),
+      new Promise<void>(r => setTimeout(r, 1000)),
+    ]);
+  }
+
   if (problem) {
     // ΤΟ «ΓΙΑΤΙ» ΜΕΝΕΙ ΜΕΣΑ, Η ΑΠΑΝΤΗΣΗ ΛΕΕΙ ΜΟΝΟ ΟΤΙ ΔΕΝ ΕΓΙΝΕ. Ενας
     // σύνδεσμος που έληξε και ένας σύνδεσμος που δεν υπήρξε ποτέ δεν
-    // επιτρέπεται να ξεχωρίζουν από έξω.
+    // επιτρέπεται να ξεχωρίζουν από έξω. Το «άνοιξε αλλού» δεν είναι αποτυχία
+    // και λέγεται: η σύνδεση το δείχνει θετικά και κρατά τη συνέχεια.
     console.info('[auth] η επιβεβαίωση δεν ολοκληρώθηκε:', problem);
-    return NextResponse.redirect(new URL('/login?confirm=failed', url.origin));
   }
 
-  return NextResponse.redirect(new URL(next, url.origin));
+  return NextResponse.redirect(new URL(confirmLanding(outcome, next), url.origin));
 }

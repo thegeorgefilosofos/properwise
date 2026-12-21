@@ -579,7 +579,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
       setJustPaid(prev => new Set([...prev, ...(e.billId ? [`b:${e.billId}`] : []), ...(e.expenseId ? [`x:${e.expenseId}`] : [])]));
       // ΜΕ «ΑΝΑΙΡΕΣΗ», ΟΠΩΣ ΤΟ «ΠΛΗΡΩΘΗΚΕ» ΤΗΣ ΕΠΙΣΚΟΠΗΣΗΣ (rentPaid.ts): το ✓
       // είναι ένα πάτημα χωρίς ερώτηση, οπότε το λάθος πάτημα γυρίζει με ένα.
-      notify(E ? E.markedPaid : 'Μπήκε ως πληρωμένο', {
+      notify(E ? E.markedPaid : 'Καταχωρήθηκε ως πληρωμένο', {
         duration: TAP_UNDO_MS,
         action: { label: E ? E.undo : 'Αναίρεση', onClick: () => { void undoPaid(record); } },
       });

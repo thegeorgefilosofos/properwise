@@ -395,7 +395,7 @@ export const INVENTORY_EN = {
   recordsThatItWas: 'Records that it was done, moves the task to its next date and updates expenses and the calendar',
   done: 'Done',
   delete3: 'Delete',
-  deleteTheScheduledReminder: 'Delete? The scheduled reminder and expense will be removed too.',
+  deleteTheScheduledReminder: 'Delete the task? Its reminder and scheduled expense go with it.',
   maintenance: 'Maintenance',
   task: 'task',
   tasks: 'tasks',

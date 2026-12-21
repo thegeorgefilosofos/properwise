@@ -19,16 +19,16 @@
 // ελέγχου. Αν διαφωνούσε, ο επισκέπτης θα έβλεπε άλλο νούμερο εδώ και άλλο μετά
 // την εγγραφή — που είναι ο γρηγορότερος τρόπος να χάσεις την εμπιστοσύνη του.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useMemo, useId, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { grDateOf, fmtFor } from '@/lib/core/format';
 import {
-  rentalIncomeTax, marginalRate,
   rentalBracketsForYear, FIRST_YEAR_NEW_BRACKETS, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT,
 } from '@/lib/billing/greekTax';
 import { parseAmount } from '@/lib/core/greek';
 import { amountNote } from '@/lib/tools/inputCheck';
-import { bankReceiptMatters, presumptiveDeductionRateForYear, cashReceiptTaxCost, PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
+import { bankReceiptMatters, PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
+import { rentTaxFigures, RENT_FIRST_YEAR, RENT_MAX_MONTHS } from '@/lib/tools/rentTax';
 import { Toggle } from '@/app/dashboard/components/UIComponents';
 import { EstimateNote, ToolClampNote } from '@/app/ToolNotes';
 import { ToolNumField, ToolFields, ToolSeg, ToolHero, ToolLedger, ToolStats } from '@/app/ToolParts';
@@ -78,7 +78,7 @@ const PATH = '/ypologismos-forou-enoikion';
 // και τρέχουσα, όχι πριν από την πρώτη τεκμηριωμένη κλίμακα) και το `etos`
 // κλειδώνεται μέσα σε αυτά. Ο κανόνας του Αυγούστου ζει στο
 // lib/core/declarationYear.ts, κοινός με τη Λογιστική.
-const FIRST_DOCUMENTED_YEAR = FIRST_YEAR_NEW_BRACKETS - 1;
+const FIRST_DOCUMENTED_YEAR = RENT_FIRST_YEAR;
 // Οι σύνδεσμοι που μοιράστηκαν πριν γραφτεί πάντα το έτος δεν το έγραφαν όταν
 // ήταν 2025, γιατί τότε ήταν η προεπιλογή. Με άλλα πεδία και χωρίς έτος, ένας
 // σύνδεσμος εννοεί 2025.
@@ -105,7 +105,7 @@ function filingNote(year: number, today: string): string {
 // σωστά: ακριβώς αυτή η διπλή υλοποίηση έκανε κάποτε το «1.234» να διαβάζεται
 // άλλοτε ως 1,234 και άλλοτε ως 1234, ανάλογα με την οθόνη.
 const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
-const MAX_MONTHS = 12;
+const MAX_MONTHS = RENT_MAX_MONTHS;
 
 export function RentTaxCalculator({ today, cta }: {
   today: string;
@@ -137,37 +137,10 @@ export function RentTaxCalculator({ today, cta }: {
   const bankMatters = bankReceiptMatters(year);
   const monthlyId = useId(), monthsId = useId();
 
-  const r = useMemo(() => {
-    const m = amount(monthly);
-    const n = Math.min(MAX_MONTHS, Math.max(0, Math.round(amount(months))));
-    const gross = m * n;
-    // Τεκμαρτή έκπτωση: ο νόμος τη δίνει χωρίς αποδείξεις, οπότε είναι το
-    // ρεαλιστικό ελάχιστο για κάθε ιδιοκτήτη — και ο φόρος υπολογίζεται πάνω σε
-    // αυτό, όχι στο μεικτό. Από 1.7.2027 προϋποθέτει τραπεζική είσπραξη
-    // (ν. 5222/2025)· τότε ο συντελεστής μηδενίζει όταν ο χρήστης πει «μετρητά».
-    const rate = presumptiveDeductionRateForYear(year, viaBank);
-    const taxable = gross * (1 - rate);
-    const tax = rentalIncomeTax(taxable, brackets);
-    return {
-      gross, taxable, tax, months: n,
-      deduction: gross - taxable,
-      net: gross - tax,
-      marginal: marginalRate(taxable, brackets),
-      // ΤΟ ΠΟΣΟΣΤΟ ΜΕΤΡΙΕΤΑΙ ΣΤΟ ΕΝΟΙΚΙΟ, ΟΧΙ ΣΤΟ ΦΟΡΟΛΟΓΗΤΕΟ. Ο «πραγματικός
-      // συντελεστής» ήταν φόρος διά φορολογητέο (15,00% στα 7.200€) και καθόταν
-      // δίπλα στο ετήσιο ενοίκιο: ο αναγνώστης τον διάβαζε ως το μερίδιο του
-      // ενοικίου που πάει στον φόρο, που είναι 1.026 / 7.200 = 14,25%.
-      rentShare: gross > 0 ? tax / gross : 0,
-      monthlyNet: n > 0 ? (gross - tax) / n : 0,
-      // ΤΙ ΚΟΣΤΙΖΟΥΝ ΤΑ ΜΕΤΡΗΤΑ, ΣΕ ΕΥΡΩ. Η διαφορά των δύο φόρων, όχι το 5%
-      // του ενοικίου: η έκπτωση μειώνει τη ΒΑΣΗ, οπότε το κόστος εξαρτάται από
-      // το κλιμάκιο. Στα 7.200€ είναι 54,00€ (15%), στα 48.000€ είναι 108,00€
-      // (45%) — ένα ποσοστό στη θέση αυτού του αριθμού θα ήταν λάθος. Το 2027
-      // η κύρωση πιάνει μόνο το δεύτερο εξάμηνο, άρα 27,00€ στα 7.200€: ο ίδιος
-      // συντελεστής με τον φόρο της κάρτας (lib/billing/presumptive.ts).
-      cashCost: cashReceiptTaxCost(gross, year, brackets),
-    };
-  }, [monthly, months, viaBank, brackets, year]);
+  // Ο ΥΠΟΛΟΓΙΣΜΟΣ ΖΕΙ ΣΤΟ lib/tools/rentTax.ts, κοινός με τον διακομιστή MCP:
+  // ο βοηθός AI δίνει τον ίδιο αριθμό με τη σελίδα για τα ίδια στοιχεία.
+  // Χωρίς `useMemo`: λίγες πράξεις ανά απόδοση (το `useMemo` με κλήση συνάρτησης το απέρριπτε ο κανόνας των hooks).
+  const r = rentTaxFigures(amount(monthly), amount(months), year, viaBank);
 
   return (
     <div style={{ fontFamily: T.font.sans }}>

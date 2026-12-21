@@ -68,7 +68,7 @@ const MISMATCH_MS = 8000;
 
 /** Ουδέτερη φωνή (απόφαση ιδιοκτήτη 11/12/2026): η αποτυχία λέει ότι η πράξη
  *  επαναλαμβάνεται, χωρίς προστακτική και χωρίς να υπονοεί αυτόματη επανάληψη. */
-const RETRY = 'Η προσπάθεια μπορεί να επαναληφθεί.';
+const RETRY = 'Δοκίμασε ξανά.';
 
 /* ════════════════════════════════════════════════════════════════════════
    ΑΡΧΕΙΟ — μία επίπεδη λίστα με όψεις, ΧΩΡΙΣ φακέλους.
@@ -730,7 +730,7 @@ export default function TabDocuments({
     // Και το αντικείμενο φεύγει τώρα. Αν αποτύχει ΑΥΤΟ, μένει ορφανό στην
     // αποθήκευση: ο χρήστης δεν το βλέπει πουθενά και δεν του λέμε ψέματα.
     const { error: gone } = await supabase.storage.from('property-files').remove([it.raw.file_path]);
-    if (gone) notifyError((AR ? AR.theRowIsGone : 'Η γραμμή έφυγε αλλά το αρχείο δεν σβήστηκε'));
+    if (gone) notifyError((AR ? AR.theRowIsGone : 'Η γραμμή αφαιρέθηκε. Το αρχείο της δεν σβήστηκε.'));
     if (lightbox?.id === it.id) setLightbox(null);
     fetchAll();
   };
@@ -772,7 +772,7 @@ export default function TabDocuments({
     if (!await saved('Τα αρχεία δεν διαγράφηκαν',
       documents.removeMany(supabase, selRaw.map(i => i.raw!.id)), onFail(AR?.theFilesWerenT))) return;
     const { error: gone } = await supabase.storage.from('property-files').remove(selRaw.map(i => i.raw!.file_path));
-    if (gone) notifyError((AR ? AR.theRowsAreGone : 'Οι γραμμές έφυγαν αλλά κάποια αρχεία δεν σβήστηκαν'));
+    if (gone) notifyError((AR ? AR.theRowsAreGone : 'Οι γραμμές αφαιρέθηκαν. Κάποια αρχεία τους δεν σβήστηκαν.'));
     setSelected(new Set()); fetchAll();
   };
   // ΕΝΑ ΕΝΑ, ΟΧΙ ΠΑΡΑΘΥΡΟ ΑΝΑ ΑΡΧΕΙΟ. Το `window.open` ανά αρχείο περνούσε

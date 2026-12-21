@@ -25,6 +25,7 @@ import { affordability, type AffordabilityResult } from '@/lib/loans/affordabili
 import { ECB_SERIES, isStale, catalogEntry, type MarketKey, type Provenance } from '@/lib/market/ecb'
 import { monthGen, monthNom } from '@/lib/core/months'
 import { fn, fp } from '@/lib/core/format'
+import { parseAmount } from '@/lib/core/greek'
 
 /** Πάνω από αυτό δεν είναι στεγαστικό επιτόκιο, είναι λάθος πληκτρολόγησης. */
 export const RATE_CAP = 20
@@ -386,3 +387,30 @@ export const MORTGAGE_DESC_TAIL =
  * θα το διάβαζε ως χιλιάδες όποιο πεδίο ποσού το συναντούσε.
  */
 export const rateField = (n: number): string => fn(n, 2)
+
+/** Τα πεδία του υπολογιστή όπως ταξιδεύουν στη διεύθυνση (app/ypologismos-stegastikou-daneiou/spec.ts). */
+export type MortgageFields = Record<'poso' | 'eti' | 'typos' | 'epitokio' | 'euribor' | 'perithorio' | 'eisodima' | 'doseis' | 'proti', string>
+
+/**
+ * ΜΙΑ ΑΝΑΓΝΩΣΗ ΤΩΝ ΠΕΔΙΩΝ, ΚΟΙΝΗ ΜΕ ΤΟΝ ΔΙΑΚΟΜΙΣΤΗ MCP. Ζούσε στο
+ * MortgageCalculator.tsx· το lib/mcp/tools.ts τη χρειάζεται για να δίνει ο
+ * βοηθός AI τη δόση της σελίδας για τα ίδια πεδία: ίδιο `parseAmount`, ίδια
+ * ταβάνια σε διάρκεια (`YEARS_CAP`) και επιτόκιο (`RATE_CAP`).
+ */
+export function mortgageInputs(v: MortgageFields) {
+  const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0)
+  const kind: RateKind = v.typos === 'kymainomeno' ? 'floating' : 'fixed'
+  const yearsTyped = amount(v.eti)
+  const typedRate = loanRate({ kind, fixed: parseRate(v.epitokio), euribor: parseRate(v.euribor), spread: parseRate(v.perithorio) })
+  return {
+    kind,
+    loan: amount(v.poso),
+    yearsTyped,
+    years: Math.min(YEARS_CAP, yearsTyped),
+    typedRate,
+    rate: typedRate === null ? null : Math.min(RATE_CAP, typedRate),
+    income: amount(v.eisodima),
+    debts: amount(v.doseis),
+    firstTime: v.proti !== 'oxi',
+  }
+}

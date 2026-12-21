@@ -490,7 +490,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const closeForm=async()=>{
     if(saving) return;
     const dirty = !!(form.full_name.trim()||form.afm||form.phone||form.email||form.monthly_rent);
-    if(dirty && !(await (E?confirmDialog(E.ask(E.toast.closeUnsaved)):confirmDialog('Κλείσιμο χωρίς αποθήκευση; Τα στοιχεία που συμπλήρωσες θα χαθούν.')))) return;
+    if(dirty && !(await (E?confirmDialog(E.ask(E.toast.closeUnsaved,'Close without saving')):confirmDialog('Τα στοιχεία που συμπλήρωσες θα χαθούν.',{confirmLabel:'Κλείσιμο χωρίς αποθήκευση'})))) return;
     setError(null); setFieldErr(null); setIsForm(false);
   };
 
@@ -644,7 +644,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   };
 
   const markMovedOut=async(t:Tenant)=>{
-    if(!(await (E?confirmDialog(E.ask(E.toast.moveOut(t.full_name))):confirmDialog(`Σήμανση αποχώρησης για «${t.full_name}»; Θα μεταφερθεί στους προηγούμενους ενοικιαστές.`)))) return;
+    if(!(await (E?confirmDialog(E.ask(E.toast.moveOut(t.full_name),'Mark as moved out')):confirmDialog(`Σήμανση αποχώρησης για «${t.full_name}»; Θα μεταφερθεί στους προηγούμενους ενοικιαστές.`,{confirmLabel:'Σήμανση αποχώρησης'})))) return;
     if(!await sv('Η αποχώρηση δεν καταχωρήθηκε','moveOutNotRecorded', tenantStore.markPast(supabase,t.id,todayISO()))) return;
     notify(E?E.toast.movedOut:'Ο ενοικιαστής μεταφέρθηκε στο ιστορικό'); void refresh();
   };
@@ -809,8 +809,10 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
           options={(['all','current','past'] as const).map(v=>({value:v,label:E?E.segs[v]:{all:'Όλοι',current:'Τρέχοντες',past:'Προηγούμενοι'}[v]}))}/>
       </div>}
 
+      {/* Η κενή κατάσταση στοιχίζεται αριστερά (components/Theme.tsx)· τα κουμπιά της
+          ακολουθούν την ίδια ακμή αντί να κάθονται κεντραρισμένα κάτω από αριστερό κείμενο. */}
       {tenants.length===0?(
-        <EmptyState icon={<Users size={20}/>} title={E?E.empty[0]:'Κανένας ενοικιαστής ακόμη'} hint={E?E.empty[1]:'Πρόσθεσε τον ενοικιαστή του ακινήτου για πλήρη παρακολούθηση μίσθωσης, ενοικίων, εγγύησης, φθορών και ανανέωσης.'} action={<div className="act-center" style={{ display:'flex', gap:8, flexWrap:'wrap' as const, justifyContent:'center' }}><Btn variant="primary" onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn><Btn variant="secondary" onClick={()=>setLeaseOpen(true)}>{E?E.menu.lease[0]:'Σύνταξη μισθωτηρίου'}</Btn></div>}/>
+        <EmptyState icon={<Users size={20}/>} title={E?E.empty[0]:'Κανένας ενοικιαστής ακόμη'} hint={E?E.empty[1]:'Με τον ενοικιαστή εδώ βλέπεις μίσθωση, ενοίκια, εγγύηση, φθορές και ανανέωση.'} action={<div style={{ display:'flex', gap:8, flexWrap:'wrap' as const }}><Btn variant="primary" onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn><Btn variant="secondary" onClick={()=>setLeaseOpen(true)}>{E?E.menu.lease[0]:'Σύνταξη μισθωτηρίου'}</Btn></div>}/>
       ):(
         <>
           {filtered.length===0?(
@@ -1016,7 +1018,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                         <div style={{ fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', fontFamily:T.font.sans, overflow:'hidden', textOverflow:'ellipsis' }}>{dc.lease_doc_name}</div>
                         <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans }}>{E?E.dossier.uploaded:'Ανεβασμένο συμβόλαιο'}</div>
                       </div>
-                      <button style={s.btnDng} onClick={async()=>{const docPath=leaseDocPath(userId,dc);if(!docPath)return;await supabase.storage.from('lease-documents').remove([docPath]);if(!await sv('Το συμβόλαιο δεν αποσυνδέθηκε','leaseNotUnlinked',tenantStore.update(supabase,dc.id,{lease_doc_url:null,lease_doc_name:null})))return;notify(E?E.toast.pdfDeleted:'PDF διαγράφηκε');void refresh();}}>{E?E.dossier.remove:'Διαγραφή'}</button>
+                      <button style={s.btnDng} onClick={async()=>{const docPath=leaseDocPath(userId,dc);if(!docPath)return;await supabase.storage.from('lease-documents').remove([docPath]);if(!await sv('Το συμβόλαιο δεν αποσυνδέθηκε','leaseNotUnlinked',tenantStore.update(supabase,dc.id,{lease_doc_url:null,lease_doc_name:null})))return;notify(E?E.toast.pdfDeleted:'Το PDF διαγράφηκε');void refresh();}}>{E?E.dossier.remove:'Διαγραφή'}</button>
                     </div>
                     {/* Το κάτω περιθώριο είναι θέση μέσα στη στήλη, όχι όψη του κουμπιού. */}
                     <div style={{ marginBottom:10 }}><Btn variant="primary" onClick={()=>openLeaseDoc(dc)}>{E?E.dossier.openPdf:'Άνοιγμα PDF'}</Btn></div>

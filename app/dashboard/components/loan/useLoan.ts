@@ -219,7 +219,7 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
     return true
   }
   async function deleteLoan(id:string){
-    if(!(await confirmDialog(LN ? LN.deleteLoanQ : 'Διαγραφή δανείου;',{tone:'negative'})))return
+    if(!(await confirmDialog(LN ? LN.deleteLoanQ : 'Διαγραφή δανείου;',{tone:'negative',confirmLabel:LN ? LN.deleteLoan : 'Διαγραφή δανείου'})))return
     if(!await saved('Το δάνειο δεν διαγράφηκε',loanStore.remove(supabase,id),onFail(LN?.loanNotDeleted))) return
     await loadSaved()
   }

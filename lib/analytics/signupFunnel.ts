@@ -24,7 +24,7 @@
 // του καταλόγου ή «other», ποτέ άλλο κείμενο.
 // ═══════════════════════════════════════════════════════════════════════════
 import { inAppBrowser } from '@/lib/core/inAppBrowser';
-import { signupEntry } from './signupEntry';
+import { signupEntry, ASSISTANT_FROM } from './signupEntry';
 
 export const SIGNUP_STEPS = {
   /** Άνοιξε η σελίδα εγγραφής. */
@@ -43,11 +43,18 @@ export const SIGNUP_STEPS = {
   sent: 'sent',
   /** Η βάση απέρριψε την εγγραφή. */
   error: 'error',
+  // Ο σύνδεσμος του email (app/auth/callback): μετράται στον διακομιστή.
+  /** Ο σύνδεσμος άνοιξε στο ίδιο πρόγραμμα της εγγραφής: συνεδρία έτοιμη. */
+  confirmed: 'confirmed',
+  /** Ο σύνδεσμος άνοιξε σε άλλο πρόγραμμα: επιβεβαιωμένο email, χωρίς συνεδρία. */
+  elsewhere: 'elsewhere',
+  /** «Επιβεβαίωσα το email» στην καρτέλα της εγγραφής και η σύνδεση πέρασε. */
+  continued: 'continued',
 } as const;
 export type SignupStep = typeof SIGNUP_STEPS[keyof typeof SIGNUP_STEPS];
 
 export const SIGNUP_SOURCES = [
-  'instagram', 'facebook', 'linkedin', 'tiktok', 'youtube', 'x', 'google', 'search', 'internal', 'direct', 'other',
+  'instagram', 'facebook', 'linkedin', 'tiktok', 'youtube', 'x', 'google', 'search', 'ai', 'internal', 'direct', 'other',
 ] as const;
 export type SignupSource = typeof SIGNUP_SOURCES[number];
 
@@ -57,19 +64,31 @@ const APP_SOURCE: Record<string, SignupSource> = {
   LinkedIn: 'linkedin', TikTok: 'tiktok', X: 'x',
 };
 
+// ── ΟΙ ΒΟΗΘΟΙ AI ΩΣ ΠΗΓΗ (21/12/2026) ──────────────────────────────────────
+// Ο διακομιστής MCP (lib/mcp/tools.ts) δίνει συνδέσμους με `?from=assistant`
+// προς τη σελίδα του υπολογιστή. Οι αναφορές του ChatGPT, του Claude, του
+// Perplexity, του Gemini και του Copilot φέρνουν επισκέπτες με referrer ή
+// `utm_source` από αυτούς. Όλα μετρούν ως «ai» και ΠΡΙΝ από τη Google, γιατί
+// το gemini.google.com θα μετρούσε «google». Η βάση δέχεται τη λέξη από τη
+// μετανάστευση 20261221150000.
+const AI_SOURCE = /(^|\.)(chatgpt\.com|openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com)$|^(chatgpt|openai|claude|perplexity|gemini|copilot)$/;
 /**
  * Η κατηγορία της πηγής. Κρατά ΜΟΝΟ τη λέξη του καταλόγου, ποτέ τη διεύθυνση
- * από την οποία ήρθε ο επισκέπτης. Σειρά: η εφαρμογή (το πιο αξιόπιστο), το
- * `utm_source` των συνδέσμων μας (της τρέχουσας διεύθυνσης, αλλιώς της
+ * από την οποία ήρθε ο επισκέπτης. Σειρά: η εφαρμογή (το πιο αξιόπιστο), ο
+ * σύνδεσμος του MCP (`?from=assistant`), το `utm_source` των συνδέσμων μας (της τρέχουσας διεύθυνσης, αλλιώς της
  * διεύθυνσης άφιξης `landingSearch`), μετά ο referrer.
  */
 export function signupSource(ua: string, search: string, referrer: string, host: string, landingSearch = ''): SignupSource {
   const app = inAppBrowser(ua)?.app;
   if (app && APP_SOURCE[app]) return APP_SOURCE[app];
+  // Ο σύνδεσμος του MCP: ρητή λέξη ΜΑΣ, πιο αξιόπιστη από referrer που κόβεται.
+  const from = (q: string) => { try { return new URLSearchParams(q).get('from'); } catch { return null; } };
+  if (from(search) === ASSISTANT_FROM || from(landingSearch) === ASSISTANT_FROM) return 'ai';
   const utm = (new URLSearchParams(search).get('utm_source')
     || new URLSearchParams(landingSearch).get('utm_source') || '').toLowerCase();
   const byName = (s: string): SignupSource | null =>
-    /instagram|^ig$/.test(s) ? 'instagram'
+    AI_SOURCE.test(s) ? 'ai'
+    : /instagram|^ig$/.test(s) ? 'instagram'
     : /facebook|^fb$|messenger/.test(s) ? 'facebook'
     : /linkedin|lnkd/.test(s) ? 'linkedin'
     : /tiktok/.test(s) ? 'tiktok'

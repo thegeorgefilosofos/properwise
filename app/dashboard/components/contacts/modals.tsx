@@ -64,7 +64,7 @@ export function FileUploader({ files, onChange, contactId }: { files: ContactFil
     const gone = files[i]
     onChange(files.filter((_, j) => j !== i))
     const failed = await removeFiles(supabase, [gone])
-    if (failed) notifyError((C ? C.theRowWasRemoved : 'Η γραμμή αφαιρέθηκε αλλά το αρχείο δεν σβήστηκε'))
+    if (failed) notifyError((C ? C.theRowWasRemoved : 'Η γραμμή αφαιρέθηκε. Το αρχείο της δεν σβήστηκε.'))
   }
 
   // Ο σύνδεσμος υπογράφεται τη στιγμή που τον ζητά ο χρήστης και ζει μία ώρα.

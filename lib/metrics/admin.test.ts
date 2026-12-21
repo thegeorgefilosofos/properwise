@@ -10,7 +10,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync, readdirSync } from 'node:fs';
 import { parseAdminMetrics, valueFunnelLines, activeWeeks, stepTotals, signupFunnelLines, breakdownLines, recentSum, adminMetricsCsv, SOURCE_LABEL, ENTRY_LABEL } from './admin';
-import { SIGNUP_SOURCES } from '../analytics/signupFunnel';
+import { SIGNUP_SOURCES, SIGNUP_STEPS } from '../analytics/signupFunnel';
 import { SIGNUP_ENTRIES } from '../analytics/signupEntry';
 
 let pass = 0, fail = 0;
@@ -86,6 +86,9 @@ const RAW = {
   ok('χωνί: email από τις φόρμες', at('sent').rate === '75%');
   ok('χωνί: Chrome από την οδηγία, μηδέν', at('chrome').rate === '0%');
   ok('χωνί: η βάση απέρριψε από τις φόρμες', at('error').rate === '0%');
+  // Κάθε βήμα του καταλόγου έχει γραμμή: βήμα που μετριέται χωρίς γραμμή δεν το βλέπει κανείς.
+  ok('χωνί: κάθε βήμα του καταλόγου στον πίνακα, μία φορά', Object.values(SIGNUP_STEPS).every(k => lines.filter(l => l.key === k).length === 1));
+  ok('χωνί: ο σύνδεσμος του email μετρά από τα email που στάλθηκαν', ['confirmed', 'elsewhere', 'continued'].every(k => at(k).of === 'των email'));
   ok('χωνί: μηδενική βάση, κενό ποσοστό (όχι παύλα)', signupFunnelLines({ ...t, view: 0, google: 0 }).find(l => l.key === 'google')!.rate === '');
   const src = breakdownLines(m.signup.bySource, SIGNUP_SOURCES, SOURCE_LABEL);
   ok('πηγές: μόνο όσες έχουν κάτι, οι περισσότερες πρώτες', src.map(s => s.key).join() === 'instagram,direct,google');

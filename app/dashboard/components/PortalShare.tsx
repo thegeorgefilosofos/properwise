@@ -354,7 +354,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
   // Cross-tab: ολοκληρωμένο αίτημα ως Δαπάνη (κόστος επισκευής)
   const toExpense = async (r: Req) => {
     const amt = parseAmount(cost);
-    if (!amt || amt <= 0) { notify('Βάλε έγκυρο ποσό', { tone: 'warning' }); return; }
+    if (!amt || amt <= 0) { notify('Γράψε ποσό μεγαλύτερο από μηδέν.', { tone: 'warning' }); return; }
     const { error } = await expenses.insert(supabase, [expenses.row({ propertyId, userId }, {
       description: `Επισκευή: ${r.title}`, amount: amt,
       category: 'Συντήρηση & Επισκευές',
@@ -539,7 +539,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
               {reqsErr ? (
                 <InfoBanner tone="negative">{reqsErr} Ανανέωσε τη σελίδα· ώσπου να διαβαστούν, δεν ξέρουμε αν σε περιμένει αίτημα βλάβης.</InfoBanner>
               ) : reqs.length === 0 ? (
-                <EmptyState icon={<Inbox size={20} />} title="Κανένα αίτημα ακόμη" hint="Όταν ο ενοικιαστής στείλει αίτημα βλάβης από την πύλη, θα εμφανιστεί εδώ." />
+                <EmptyState icon={<Inbox size={20} />} title="Κανένα αίτημα ακόμη" hint="Τα αιτήματα βλάβης από την πύλη του ενοικιαστή εμφανίζονται εδώ." />
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {reqs.slice(0, 8).map(r => {

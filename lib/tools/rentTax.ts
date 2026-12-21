@@ -1,0 +1,55 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// Ο ΦΟΡΟΣ ΤΩΝ ΕΝΟΙΚΙΩΝ ΤΟΥ ΔΗΜΟΣΙΟΥ ΥΠΟΛΟΓΙΣΤΗ, ΕΞΩ ΑΠΟ ΤΗ ΣΕΛΙΔΑ
+// ─────────────────────────────────────────────────────────────────────────
+// Ο υπολογισμός ζούσε μέσα στο `useMemo` του
+// app/ypologismos-forou-enoikion/RentTaxCalculator.tsx. Τον χρειάζεται πια και
+// ο διακομιστής MCP (lib/mcp/tools.ts): ο αριθμός που δίνει ένας βοηθός AI
+// πρέπει να είναι ΑΚΡΙΒΩΣ αυτός που δείχνει η σελίδα για τα ίδια στοιχεία.
+// Δύο αντίγραφα θα διαφωνούσαν στην πρώτη αλλαγή του νόμου. Οι εξηγήσεις κάθε
+// γραμμής μένουν εδώ, όπως ήταν στη σελίδα.
+// ═══════════════════════════════════════════════════════════════════════════
+import { rentalIncomeTax, marginalRate, rentalBracketsForYear, FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
+import { presumptiveDeductionRateForYear, cashReceiptTaxCost } from '@/lib/billing/presumptive';
+
+/**
+ * Η πρώτη χρονιά εισοδήματος που προσφέρει ο υπολογιστής: η τελευταία με την
+ * παλιά κλίμακα (lib/core/declarationYear.ts κλειδώνει το `etos` μέσα σε αυτές).
+ */
+export const RENT_FIRST_YEAR = FIRST_YEAR_NEW_BRACKETS - 1;
+
+/** Οι μήνες μίας χρονιάς: περισσότεροι κόβονται εδώ. */
+export const RENT_MAX_MONTHS = 12;
+
+/** Ο,τι δείχνει ο υπολογιστής για ένα μηνιαίο ενοίκιο, μήνες, χρονιά και τρόπο είσπραξης. */
+export function rentTaxFigures(monthly: number, months: number, year: number, viaBank: boolean) {
+  const m = Math.max(0, monthly);
+  const n = Math.min(RENT_MAX_MONTHS, Math.max(0, Math.round(months)));
+  const brackets = rentalBracketsForYear(year);
+  const gross = m * n;
+  // Τεκμαρτή έκπτωση: ο νόμος τη δίνει χωρίς αποδείξεις, οπότε είναι το
+  // ρεαλιστικό ελάχιστο για κάθε ιδιοκτήτη — και ο φόρος υπολογίζεται πάνω σε
+  // αυτό, όχι στο μεικτό. Από 1.7.2027 προϋποθέτει τραπεζική είσπραξη
+  // (ν. 5222/2025)· τότε ο συντελεστής μηδενίζει όταν ο χρήστης πει «μετρητά».
+  const rate = presumptiveDeductionRateForYear(year, viaBank);
+  const taxable = gross * (1 - rate);
+  const tax = rentalIncomeTax(taxable, brackets);
+  return {
+    gross, taxable, tax, months: n,
+    deduction: gross - taxable,
+    net: gross - tax,
+    marginal: marginalRate(taxable, brackets),
+    // ΤΟ ΠΟΣΟΣΤΟ ΜΕΤΡΙΕΤΑΙ ΣΤΟ ΕΝΟΙΚΙΟ, ΟΧΙ ΣΤΟ ΦΟΡΟΛΟΓΗΤΕΟ. Ο «πραγματικός
+    // συντελεστής» ήταν φόρος διά φορολογητέο (15,00% στα 7.200€) και καθόταν
+    // δίπλα στο ετήσιο ενοίκιο: ο αναγνώστης τον διάβαζε ως το μερίδιο του
+    // ενοικίου που πάει στον φόρο, που είναι 1.026 / 7.200 = 14,25%.
+    rentShare: gross > 0 ? tax / gross : 0,
+    monthlyNet: n > 0 ? (gross - tax) / n : 0,
+    // ΤΙ ΚΟΣΤΙΖΟΥΝ ΤΑ ΜΕΤΡΗΤΑ, ΣΕ ΕΥΡΩ. Η διαφορά των δύο φόρων, όχι το 5%
+    // του ενοικίου: η έκπτωση μειώνει τη ΒΑΣΗ, οπότε το κόστος εξαρτάται από
+    // το κλιμάκιο. Στα 7.200€ είναι 54,00€ (15%), στα 48.000€ είναι 108,00€
+    // (45%) — ένα ποσοστό στη θέση αυτού του αριθμού θα ήταν λάθος. Το 2027
+    // η κύρωση πιάνει μόνο το δεύτερο εξάμηνο, άρα 27,00€ στα 7.200€: ο ίδιος
+    // συντελεστής με τον φόρο της κάρτας (lib/billing/presumptive.ts).
+    cashCost: cashReceiptTaxCost(gross, year, brackets),
+  };
+}

@@ -225,7 +225,7 @@ export const CONTACTS_EN = {
   // ── contacts/modals.tsx ──
   theFileWasnT: 'The file wasn’t uploaded: the data processing agreement needs to be accepted.',
   theFileWasnT2: 'The file wasn’t uploaded',
-  theRowWasRemoved: 'The row was removed but the file wasn’t deleted',
+  theRowWasRemoved: 'The row was removed. Its file wasn’t deleted.',
   theFileDidnT: 'The file didn’t open',
   open: 'Open',
   removeFile: (p0: string | number) => `Remove file: ${p0}`,

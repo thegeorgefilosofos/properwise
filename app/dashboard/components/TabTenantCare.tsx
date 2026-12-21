@@ -353,7 +353,7 @@ export function CommView({ tenant, propertyId, userId }:{ tenant:Tenant; propert
         {loading&&<Skeleton rows={3} h={56} r={T.radius.inner} label={W?W.loading:'Φόρτωση'} />}
         {!loading&&logsErr&&W&&<InfoBanner tone="negative">{logsErr}{W.loadErrTail}</InfoBanner>}
         {!loading&&logsErr&&!W&&<InfoBanner tone="negative">{logsErr} Ώσπου να διαβαστεί δεν ξέρουμε αν το ιστορικό είναι κενό: μην καταγράψεις ξανά επικοινωνία που ίσως υπάρχει ήδη.</InfoBanner>}
-        {!loading&&!logsErr&&logs.length===0&&<EmptyState icon={<MessageSquare size={20}/>} title={W?W.empty[0]:'Καμία επικοινωνία ακόμη'} hint={W?W.empty[1]:'Κατέγραψε κλήσεις, μηνύματα και επισκέψεις για να έχεις πλήρες ιστορικό με τον ενοικιαστή.'} />}
+        {!loading&&!logsErr&&logs.length===0&&<EmptyState icon={<MessageSquare size={20}/>} title={W?W.empty[0]:'Καμία επικοινωνία ακόμη'} hint={W?W.empty[1]:'Κατέγραψε κλήσεις, μηνύματα και επισκέψεις. Το ιστορικό με τον ενοικιαστή μένει σε ένα σημείο.'} />}
         {!loading&&logs.map(log=>(
           <div key={log.id} style={{ display:'flex', gap:14, alignItems:'flex-start', padding:'14px 0', borderBottom:'1px solid var(--border-subtle)' }}>
             <div style={{ width:38, height:38, borderRadius: T.radius.pill, background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontSize:16 }}>
@@ -710,7 +710,7 @@ export function DamagesView({ tenant, propertyId, userId, damages, onRefresh }:{
         )}
 
         {damages.length===0?(
-          <EmptyState icon={<Hammer size={20}/>} title={W?W.empty[0]:'Καμία φθορά ή επισκευή ακόμη'} hint={W?W.empty[1]:'Κατέγραψε φθορές με φωτογραφίες και κόστος, για τεκμηρίωση στην απόδοση της εγγύησης.'} />
+          <EmptyState icon={<Hammer size={20}/>} title={W?W.empty[0]:'Καμία φθορά ή επισκευή ακόμη'} hint={W?W.empty[1]:'Κατέγραψε κάθε φθορά με φωτογραφία και κόστος. Τεκμηριώνει ό,τι κρατάς από την εγγύηση.'} />
         ):groups.map(g=>(
           <div key={g.label} style={{ marginBottom:T.sp.lg }}>
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
@@ -868,7 +868,7 @@ export function MaintenanceView({ tenant, propertyId, userId, requests, others, 
         {photoErr&&W&&<InfoBanner tone="negative">{photoErr}{W.photoErrTail}</InfoBanner>}
         {photoErr&&!W&&<InfoBanner tone="negative">{photoErr} Τα αιτήματα φαίνονται κανονικά· λείπουν μόνο οι εικόνες τους, που είναι και το βασικό στοιχείο για να κριθεί αν χρειάζεται τεχνίτης.</InfoBanner>}
         {list.length===0?(
-          <EmptyState icon={<Wrench size={20}/>} title={W?W.empty[0]:'Κανένα αίτημα βλάβης ακόμη'} hint={W?W.empty[1]:'Όταν ο ενοικιαστής στείλει αίτημα από την πύλη, θα εμφανιστεί εδώ για διαχείριση.'} />
+          <EmptyState icon={<Wrench size={20}/>} title={W?W.empty[0]:'Κανένα αίτημα βλάβης ακόμη'} hint={W?W.empty[1]:'Τα αιτήματα από την πύλη του ενοικιαστή εμφανίζονται εδώ.'} />
         ):(
           <div style={{ display:'flex', flexDirection:'column' as const, gap:12 }}>
             {list.map(m=>{

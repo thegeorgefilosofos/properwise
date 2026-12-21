@@ -29,6 +29,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { rentalIncomeTax, marginalRate, rentalBracketsForYear } from '@/lib/billing/greekTax'
 import { presumptiveDeductionRateForYear } from '@/lib/billing/presumptive'
+import { parseAmount } from '@/lib/core/greek'
 
 export interface YieldInput {
   /** Αξία του ακινήτου σήμερα, ή το τίμημα που θα δώσεις. */
@@ -131,5 +132,22 @@ export function propertyYield(input: YieldInput): YieldResult {
     // με μηδέν δίνει Infinity και με αρνητικό δίνει αρνητικά χρόνια: και τα δύο
     // θα τυπώνονταν ως νούμερο και θα διαβάζονταν ως απάντηση.
     paybackYears: value > 0 && net > 0 ? value / net : null,
+  }
+}
+
+/** Τα πεδία του υπολογιστή όπως ταξιδεύουν στη διεύθυνση (app/kathari-apodosi/spec.ts). */
+export type YieldFields = Record<'axia' | 'enoikio' | 'mines' | 'enfia' | 'dapanes' | 'alla', string>
+
+/**
+ * ΜΙΑ ΑΝΑΓΝΩΣΗ ΤΩΝ ΠΕΔΙΩΝ, ΚΟΙΝΗ ΜΕ ΤΟΝ ΔΙΑΚΟΜΙΣΤΗ MCP. Ζούσε στο
+ * ApodosiCalculator.tsx. Η τραπεζική είσπραξη δεν ρωτιέται στη σελίδα
+ * (εξήγηση εκεί), άρα και εδώ είναι πάντα `true`.
+ */
+export function yieldInput(v: YieldFields, year: number): YieldInput {
+  const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0)
+  return {
+    value: amount(v.axia), monthlyRent: amount(v.enoikio), monthsRented: amount(v.mines),
+    enfia: amount(v.enfia), expenses: amount(v.dapanes), otherRentalIncome: amount(v.alla),
+    year, viaBank: true,
   }
 }

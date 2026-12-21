@@ -201,7 +201,7 @@ export default function ResetPasswordPage() {
             <h1 className="af-c" style={h2s}>{R ? R.title : 'Επαναφορά κωδικού'}</h1>
             {linkFailed && (
               <div role="alert" style={{ background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: T.radius.inner, padding: '12px 14px', fontSize: 13, lineHeight: 1.6, color: 'var(--text-primary)', marginBottom: 16 }}>
-                {R ? R.linkFailed : 'Ο σύνδεσμος έληξε ή άνοιξε σε άλλη συσκευή. Ο νέος σύνδεσμος ζητείται εδώ και ανοίγει στην ίδια συσκευή.'}
+                {R ? R.linkFailed : 'Ο σύνδεσμος έληξε ή άνοιξε σε άλλη συσκευή. Ζήτησε νέο εδώ και άνοιξέ τον στην ίδια συσκευή.'}
               </div>
             )}
             <p className="af-c" style={subs}>{R ? R.intro : 'Στο email του λογαριασμού στέλνουμε σύνδεσμο για νέο κωδικό.'}</p>

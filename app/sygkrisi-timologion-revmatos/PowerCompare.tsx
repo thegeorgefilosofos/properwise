@@ -23,7 +23,7 @@ import { parseAmount } from '@/lib/core/greek';
 import { amountNote, percentNote } from '@/lib/tools/inputCheck';
 import { ToolClampNote } from '@/app/ToolNotes';
 import { athensToday } from '@/lib/core/time';
-import { comparePower, staleCatalogueNote, POWER_COLOURS, UNRANKED_WHY, type PowerColour, type PowerRow } from '@/lib/tools/revma';
+import { comparePower, powerInput, staleCatalogueNote, POWER_COLOURS, UNRANKED_WHY, type PowerRow } from '@/lib/tools/revma';
 import { PROVIDERS, TARIFFS_VERIFIED, CATALOGUE_MONTH_GEN, BADGE_MEANING, PRICES_SOURCE, PRICES_UPDATED_LINE, priceMonthNote, conditionNote } from '@/lib/energy/catalogue';
 import { ETMEAR, ELECTRICITY_VAT_PCT } from '@/lib/energy/tariff';
 import { fixedChargeText } from '@/lib/energy/fixedCharge';
@@ -34,11 +34,11 @@ import { ToolSelect } from '@/app/ToolSelect';
 import LiveResult from '@/components/LiveResult';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
+import { SPEC } from './spec';
 
 type PowerEn = NonNullable<ToolEn['power']>['E'];
 
-/** Τα πεδία όπως ταξιδεύουν στη διεύθυνση, με τις προεπιλογές τους. */
-const SPEC = { kwh: '300', periodos: 'mina', nychta: '0', ebill: 'nai', xroma: 'ola' } as const;
+
 const PATH = '/sygkrisi-timologion-revmatos';
 
 /** Πόσα τιμολόγια φαίνονται πριν ζητηθούν τα υπόλοιπα, όπως στον πίνακα ελέγχου. */
@@ -90,14 +90,10 @@ export function PowerCompare({ serverToday, cta }: {
   // Η μέρα του διακομιστή στην πρώτη απόδοση, η σημερινή μόλις φορτώσει η σελίδα.
   const today = useSyncExternalStore(noSubscribe, athensToday, () => serverToday);
 
-  const period = v.periodos === 'xronos' ? 'year' : 'month';
-  const colour = (POWER_COLOURS.some(c => c.value === v.xroma) ? v.xroma : 'ola') as PowerColour;
-  const ebill = v.ebill !== 'oxi';
-  const nightIn = amount(v.nychta);
-  const r = useMemo(() => comparePower(
-    { kwh: amount(v.kwh), period, nightPct: nightIn, ebill, colour },
-    new Date(`${today}T12:00:00`),
-  ), [v.kwh, period, nightIn, ebill, colour, today]);
+  // Η ανάγνωση των πεδίων ζει στο lib/tools/revma.ts, κοινή με τον διακομιστή MCP.
+  const input = useMemo(() => powerInput(v), [v]);
+  const { period, colour, ebill, nightPct: nightIn } = input;
+  const r = useMemo(() => comparePower(input, new Date(`${today}T12:00:00`)), [input, today]);
 
   const hasUsage = r.kwhMonthly > 0;
   const kwhLine = en ? E.kwhLine(fn(r.kwhMonthly), period === 'year' ? fn(amount(v.kwh)) : undefined) : period === 'year'

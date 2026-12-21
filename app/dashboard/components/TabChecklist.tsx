@@ -491,7 +491,7 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
     // Το Ημερολόγιο δέχεται low|medium|high|critical — το checklist έχει και «normal».
     // Χαρτογράφηση normal → medium, αλλιώς το Ημερολόγιο κρασάρει σε άγνωστη προτεραιότητα.
     // Ιδempotent: αν υπάρχει ήδη συνδεδεμένο event, μην δημιουργείς διπλότυπο.
-    if (item.calendar_event_id) { notify((K ? K.alreadyInTheCalendar : 'Ήδη στο ημερολόγιο'), { tone: 'info' }); return }
+    if (item.calendar_event_id) { notify((K ? K.alreadyInTheCalendar : 'Ήδη στο Ημερολόγιο'), { tone: 'info' }); return }
     const calPriority = item.priority === 'normal' ? 'medium' : item.priority
     const data = await savedData<{ id?: string }>((K ? K.theToDoWasn : 'Η εκκρεμότητα δεν μπήκε στο ημερολόγιο'),
       calendar.add(supabase, { propertyId, userId }, 'checklist', { title, event_date: item.due_date || athensToday(), category: 'maintenance', priority: calPriority, recurring: item.recurring !== 'none' }))
