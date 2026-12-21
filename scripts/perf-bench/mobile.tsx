@@ -23,6 +23,7 @@ import { REFERRAL_FRIEND_DISCOUNT_PCT } from '@/lib/referral/friendDiscount';
 import { writeStatus } from '@/lib/property/status';
 import PortfolioTab from '@/app/dashboard/components/PortfolioTab';
 import CashHero from '@/app/dashboard/components/CashHero';
+import E9Onboard from '@/app/dashboard/components/E9Onboard';
 import TodayPanel from '@/app/dashboard/components/TodayPanel';
 import { todayActions, monthNet } from '@/lib/home/today';
 import { rentDueThisMonth } from '@/lib/home/rentTap';
@@ -116,7 +117,7 @@ import PropertySwitcher from '@/app/dashboard/components/PropertySwitcher';
 import { BOTTOM_FIXED } from '@/app/dashboard/components/shell/nav';
 import { BottomNav } from '@/app/dashboard/components/shell/BottomNav';
 import { navLabel } from '@/lib/nav/labels';
-import { T, TT, Modal, Btn, PageTitle, InfoBanner, fieldRow } from '@/components/Theme';
+import { T, TT, Modal, Btn, PageTitle, InfoBanner, fieldRow, EmptyState } from '@/components/Theme';
 import { ConfirmHost } from '@/components/ConfirmDialog';
 import { ToastHost } from '@/components/Toast';
 import { createClient } from '@/lib/supabase/client';
@@ -634,6 +635,22 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   budget: () => <BillsBudget propertyId="p0" userId="u1" />,
   budgetPro: () => <BillsBudget propertyId="p0" userId="u1" profileType="professional" />,
   contacts: () => <TabContacts propertyId="p0" userId="u1" />,
+  // Η ΠΡΩΤΗ ΕΙΣΟΔΟΣ (Ε9): η οθόνη χωρίς ακίνητο, πάνω στο χαρτί σχεδίου. Για
+  // στιγμιότυπα (`?c=e9onboard`)· όχι στο scripts/lib/scenes.mjs.
+  e9onboard: () => <E9Onboard userId="u1" limit={3} onManual={() => {}} onUpgrade={() => {}} onDone={() => {}} />,
+  // ΚΕΦΑΛΙΔΑ ΚΑΙ ΚΕΝΗ ΣΕΛΙΔΑ (`?c=emptyPage`): το PageTitle και το EmptyState
+  // `page`, όπως τα δείχνει η Απόδοση σε ακίνητο χωρίς μίσθωση. Για στιγμιότυπα
+  // του πλέγματος· όχι στο scripts/lib/scenes.mjs.
+  emptyPage: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <PageTitle title="Απόδοση" sub="Κενό · χωρίς μίσθωση δεν υπολογίζεται απόδοση" />
+      <EmptyState page title="Γιατί δεν υπάρχει απόδοση"
+        icon={<svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 5-6" /></svg>}
+        hint="Η απόδοση μετρά ό,τι αποδίδει το ακίνητο από μίσθωση. Όταν δηλώσεις μίσθωση, η καρτέλα υπολογίζει με τα πραγματικά έσοδα και τις δαπάνες του έτους."
+        points={['Καθαρή απόδοση του έτους', 'Έσοδα και δαπάνες ανά μήνα', 'Σύγκριση με το προηγούμενο έτος']}
+        action={<Btn variant="secondary">Δήλωση μίσθωσης</Btn>} />
+    </div>
+  ),
   wizard: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} />,
   // Η ΟΘΟΝΗ ΤΟΥ ΑΚΙΝΗΤΟΥ: τα στοιχεία του, όπως ανοίγουν από το «Επεξεργασία
   // στοιχείων» της μπάρας, στις τρεις καρτέλες τους.

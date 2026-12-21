@@ -242,7 +242,10 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
 
   // Το κέλυφος: πάνω μπάρα (πίσω · πρόοδος · «Αργότερα»), σώμα, κάτω ζώνη.
   const shell = (top: { left?: ReactNode; right?: ReactNode }, body: ReactNode, foot?: ReactNode) => (
-    <div className="e9o" data-full={full ? 'true' : 'false'} data-step={step}>
+    // Τα πρώτα βήματα πάνω στο χαρτί σχεδίου της σύνδεσης (`.po-grid`, app/globals.css
+    // «ΤΟ ΠΛΕΓΜΑ»): ο ιδιοκτήτης περνά από τη φόρμα στην πρώτη οθόνη χωρίς να
+    // αλλάξει υφή. Μόνο στην κορυφή· οι κάρτες με τα ποσά είναι αδιαφανείς.
+    <div className="e9o po-grid" data-full={full ? 'true' : 'false'} data-step={step}>
       <div className="e9o-canvas">
         {full && (
           <div className="e9o-top">
@@ -500,6 +503,7 @@ const SHADOW = '0 1px 2px color-mix(in srgb,var(--shadow-ink) 6%,transparent)';
 const E9O_CSS = `
 .e9o{--btn-h:52px;--btn-radius:14px;--btn-fs:15px;--btn-pad:0 24px;width:100%;box-sizing:border-box;text-align:left;color:var(--text-primary);font-family:${T.font.sans};-webkit-font-smoothing:antialiased}
 .e9o *{box-sizing:border-box}
+.e9o.po-grid{--grid-inset:0 0 auto;--grid-h:420px;--grid-fade:80% 100% at 50% 0%;--grid-solid:15%}
 .e9o[data-full="true"]{position:fixed;inset:0;z-index:950;display:flex;overflow-y:auto;overscroll-behavior:contain;background:var(--bg-base)}
 .e9o-canvas{position:relative;display:flex;flex-direction:column;width:100%;max-width:420px;margin:0 auto}
 .e9o[data-full="true"] .e9o-canvas{min-height:100%;padding:0 16px}

@@ -39,8 +39,7 @@ export default function AuthFrame({ locale, note, children }: {
     <div data-mode="dark" className="auth-split auth-pub af" style={{ fontFamily: T.font.sans }}>
       <a href="#main" className="skip-link">{SKIP[locale]}</a>
       <AuthNav locale={locale} />
-      <div className="af-body">
-        <div className="pf-paper" aria-hidden="true" />
+      <div className="af-body po-grid po-grid-stage">
         {children}
         {note && <p className="af-note">{glue(note, locale)}</p>}
         <p className="af-trust">{glue(TRUST_LINE[locale].join(' '), locale)}</p>

@@ -128,8 +128,7 @@ export default function Page() {
 
       {/* `data-nohy`: κανένα μαλακό ενωτικό ούτε από τον στοιχειοθέτη της σελίδας
           (lib/ui/typeset.ts), όπως στους οδηγούς (GuideParts, `GuideMain`). */}
-      <main className="pf-read" data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <div className="pf-paper" aria-hidden="true" />
+      <main className="pf-read po-grid" data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         {/* Χωρίς ετικέτα «Οδηγοί» από πάνω: ο τίτλος ξεκινά με την ίδια λέξη και
             η εισαγωγή την έλεγε τρίτη φορά. */}
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',

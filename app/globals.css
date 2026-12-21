@@ -1051,6 +1051,68 @@ body {
 :root, [data-mode] { --hairline: color-mix(in srgb, var(--text-primary) 9%, transparent); }
 .app-shell, .po-floor { --border-subtle: var(--hairline); }
 
+/* ═══ ΤΟ ΠΛΕΓΜΑ: ΤΟ ΧΑΡΤΙ ΣΧΕΔΙΟΥ ΤΟΥ ΙΣΤΟΤΟΠΟΥ ΚΑΙ ΜΕΣΑ ΣΤΗΝ ΕΦΑΡΜΟΓΗ (21/12/2026)
+   Το αχνό πλέγμα 24 εικ. του hero ζούσε τρεις φορές γραμμένο (δύο στο
+   app/HomeStyles.tsx, μία εδώ ως `.pf-paper`) και μόνο στη δημόσια πλευρά·
+   η εφαρμογή δεν το είχε πουθενά, οπότε ο ιδιοκτήτης περνούσε από τη σύνδεση
+   με πλέγμα σε πίνακα ελέγχου χωρίς καμία κοινή υφή. Τώρα ΕΝΑ token και ΕΝΑ
+   primitive, για τον ιστότοπο και την εφαρμογή.
+
+   ΤΟ TOKEN. `--grid-line` είναι μελάνι στο 5% στο φωτεινό, 7% στο σκούρο (το
+   ίδιο πλέγμα θέλει λίγο περισσότερο μελάνι για να φανεί το ίδιο αχνό).
+   `--grid-paper` είναι οι δύο γραμμές του κελιού. Δηλώνονται σε κάθε ρίζα που
+   ξαναορίζει το `--text-primary`: μια μεταβλητή που διαβάζει άλλη λύνεται
+   εκεί όπου δηλώνεται.
+
+   ΤΟ PRIMITIVE. Η κλάση `.po-grid` στο ίδιο το στοιχείο· το πλέγμα είναι το
+   `::before` του, οπότε κανένα επιπλέον στοιχείο στο DOM, τίποτα για τον
+   αναγνώστη οθόνης, κανένα συμβάν δείκτη και καμία μετατόπιση διάταξης. Σβήνει
+   πάντα με ακτινική μάσκα, ώστε να μη φτάνει σκληρά σε άκρη. Ρυθμίζεται μόνο με
+   μεταβλητές στο ίδιο στοιχείο: `--grid-fade` (σχήμα και κέντρο της μάσκας),
+   `--grid-solid` (ως πού μένει ολόκληρο), `--grid-inset`, `--grid-h`.
+
+   ΠΟΥ ΜΠΑΙΝΕΙ (απόφαση ιδιοκτήτη, 21/12/2026): «με μέτρο, στο φόντο μόνο εκεί
+   όπου η οθόνη αναπνέει: σύνδεση, πρώτα βήματα, άδειες οθόνες, κεφαλίδες
+   ενοτήτων και κάρτες αποτελέσματος. Όχι πίσω από πίνακες και αριθμούς.»
+   Δηλαδή ΟΧΙ σε πίνακα, βιβλίο εσόδων-εξόδων, σειρά δεικτών, γράφημα, φόρμα με
+   πολλά πεδία ή στις οθόνες δεδομένων της πύλης του λογιστή.
+
+   ΓΙΑΤΙ ΔΙΑΒΑΘΜΙΣΗ. Η αρχή 5 λέει «χωρίς διαβαθμίσεις». Το `linear-gradient`
+   εδώ δεν είναι διαβάθμιση: είναι ο μόνος τρόπος του CSS να ζωγραφίσει γραμμή
+   ενός εικονοστοιχείου σε επανάληψη (από `--grid-line` σε `transparent` στο
+   ίδιο σημείο, χωρίς ενδιάμεσο τόνο). Γράφεται ΜΙΑ φορά εδώ και μετρά στη
+   βάση του scripts/guard-gradients.mjs όπως κάθε άλλη· με την ενοποίηση οι
+   διαβαθμίσεις του globals.css και του HomeStyles.tsx λιγόστεψαν. */
+:root, [data-mode], :is(.hm-root, .lp-root, .pub-root, .po-tool-page, .auth-pub) {
+  --grid-line: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  --grid-paper: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  --grid-cell: 24px;
+}
+:root[data-mode="light"], [data-mode="light"], :root:not([data-pub="dark"]) :is(.hm-root, .lp-root, .pub-root, .po-tool-page, .auth-pub) {
+  --grid-line: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+:where(.po-grid) { position: relative; }
+/* Το περιεχόμενο πάνω από το χαρτί. Χωρίς ειδικότητα: ό,τι έχει δική του θέση
+   (κολλητή στήλη, απόλυτο κουμπί) την κρατά. Χωρίς `z-index`, άρα χωρίς νέο
+   πλαίσιο στοίβαξης: τα μενού μιας κεφαλίδας ανοίγουν πάνω από τη σελίδα. */
+:where(.po-grid > *) { position: relative; }
+.po-grid::before {
+  content: ''; position: absolute; inset: var(--grid-inset, 0); height: var(--grid-h, auto);
+  pointer-events: none; border-radius: inherit;
+  background-image: var(--grid-paper); background-size: var(--grid-cell) var(--grid-cell); background-position: -1px -1px;
+  --grid-mask: radial-gradient(var(--grid-fade, 75% 100% at 0% 0%), #000 var(--grid-solid, 25%), transparent 100%);
+  -webkit-mask-image: var(--grid-mask); mask-image: var(--grid-mask);
+}
+/* Η ΣΚΗΝΗ: μία κάρτα ή μία φόρμα στο κέντρο της οθόνης (σύνδεση, επιβεβαίωση,
+   ταμείο, πρώτα βήματα). Το πλέγμα στέκεται πίσω από το πάνω μέρος της. */
+.po-grid-stage { --grid-fade: 60% 55% at 50% 30%; --grid-solid: 20%; }
+/* Η ΚΕΦΑΛΙΔΑ: ένα οβάλ χαρτί στον αέρα της κεφαλίδας, που αγγίζει με μηδέν
+   και τις τέσσερις άκρες του (κέντρο και ακτίνες ίσα), άρα καμία σκληρή ακμή
+   στη μέση της σελίδας. Ανεβαίνει στο κενό πάνω από τον τίτλο, σβήνει πριν από
+   τις ενέργειες δεξιά και δεν κατεβαίνει ποτέ κάτω από την κεφαλίδα, εκεί όπου
+   αρχίζουν οι αριθμοί. */
+.po-grid-head { --grid-inset: calc(-1 * var(--grid-cell)) 0 0 calc(-1 * var(--grid-cell)); --grid-fade: 34% 50% at 34% 50%; --grid-solid: 0%; }
+
 /* ═══ ΕΝΑ ΣΥΣΤΗΜΑ: ΜΙΑ ΓΩΝΙΑ, ΜΙΑ ΣΚΙΑ, ΜΙΑ ΚΙΝΗΣΗ («Πιο απλό, 3», 30/11/2026)
    Κάρτα, μενού, φύλλο και παράθυρο έχουν την ίδια γωνία (`--radius`, ίδια με
    το T.radius.surface) και την ίδια σκιά (`--shadow`). Ανοίγουν και κλείνουν
@@ -10384,10 +10446,8 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    ρίζες ξαναορίζουν το `--text-primary` (βιτρίνα, φωτεινό ή σκούρο) και οι
    γραμμές και το πλέγμα πρέπει να πατούν στο δικό τους. */
 :root, :is(.hm-root, .lp-root, .pub-root, .po-tool-page, .auth-pub) { --hm-ease: cubic-bezier(.16, 1, .3, 1); --hm-fast: 150ms; --hm-mid: 240ms; --hm-slow: 400ms; --hm-gut: clamp(20px, 4vw, 40px); --hm-w: 276px; --hm-crop: 1.14; --hc-max: calc(1240px + 2 * var(--pub-gutter)); --hm-sec: clamp(56px, 6vw, 96px);
-  --hm-rule: color-mix(in srgb, var(--text-primary) 12%, transparent); --hm-hair: color-mix(in srgb, var(--text-primary) 8%, transparent); --hm-grid: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  --hm-rule: color-mix(in srgb, var(--text-primary) 12%, transparent); --hm-hair: color-mix(in srgb, var(--text-primary) 8%, transparent);
   --pf-measure: 35em; }
-/* Στο σκούρο το ίδιο πλέγμα θέλει λίγο περισσότερο μελάνι για να φανεί το ίδιο αχνό. */
-:root[data-pub="dark"], :root[data-pub="dark"] :is(.hm-root, .lp-root, .pub-root, .po-tool-page, .auth-pub) { --hm-grid: color-mix(in srgb, var(--text-primary) 7%, transparent); }
 .hm-root a { -webkit-tap-highlight-color: transparent; }
 
 /* ── Η ΚΕΦΑΛΙΔΑ (app/HomeNav.tsx), ΕΚΔΟΧΗ B ─────────────────────────────
@@ -10429,14 +10489,6 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 
 .hn-link[aria-current="page"] { color: var(--text-primary); }
 
-/* ── ΤΟ ΧΑΡΤΙ ΣΧΕΔΙΟΥ ─────────────────────────────────────────────────────
-   Το αχνό πλέγμα 24 εικ. του hero, κάτω από την κεφαλή κάθε σελίδας
-   ανάγνωσης και πίσω από τη φόρμα της σύνδεσης. Σβήνει με μάσκα, ώστε να
-   μη φτάνει ποτέ κάτω από το κείμενο που διαβάζεται. */
-.pf-paper { position: absolute; inset: 0; pointer-events: none;
-  background-image: linear-gradient(var(--hm-grid) 1px, transparent 1px), linear-gradient(90deg, var(--hm-grid) 1px, transparent 1px);
-  background-size: 24px 24px; background-position: -1px -1px; }
-
 /* ── ΔΙΑΒΑΣΜΑ: ΟΔΗΓΟΙ, ΑΠΟΡΡΗΤΟ, ΟΡΟΙ ────────────────────────────────────
    Ένα μέτρο (~65 χαρακτήρες: 35em στα 17), μία κλίμακα όπως της αρχικής:
    τίτλος σελίδας 36–52 στο 600, τίτλοι ενοτήτων 26–32, σώμα 17, ψιλά 13–14.
@@ -10446,9 +10498,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    δεν αλλάζει. Οι τίτλοι των σελίδων έχουν ενσωματωμένο στυλ σε δεκαπέντε
    αρχεία, γι' αυτό η κλίμακά τους δηλώνεται εδώ με !important. */
 .pf-read { position: relative; }
-.pf-read > .pf-paper { inset: 0 0 auto; height: 440px;
-  -webkit-mask-image: radial-gradient(90% 100% at 30% 0%, black 25%, transparent 100%); mask-image: radial-gradient(90% 100% at 30% 0%, black 25%, transparent 100%); }
-.pf-read > :not(.pf-paper) { position: relative; }
+/* Το χαρτί σχεδίου (`.po-grid`, «ΤΟ ΠΛΕΓΜΑ») κάτω από την κεφαλή της σελίδας:
+   440 ψηλό, σβήνει πριν φτάσει στο κείμενο που διαβάζεται. */
+.pf-read.po-grid { --grid-inset: 0 0 auto; --grid-h: 440px; --grid-fade: 90% 100% at 30% 0%; --grid-solid: 25%; }
+.pf-read > * { position: relative; }
 .pf-read h1 { font-size: clamp(34px, 4.2vw, 52px) !important; font-weight: 600 !important; letter-spacing: -0.045em !important; line-height: 1.06 !important; margin-bottom: 20px !important; text-wrap: balance; }
 .pf-read h2:not(.lg-part) { font-weight: 600 !important; letter-spacing: -0.035em !important; text-wrap: balance; }
 .pf-read .lp-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 14px; }
@@ -10486,7 +10539,6 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .af .pub-theme-aside { display: inline-flex; color: var(--text-tertiary); }
 .af .pw-lang-bar { margin-left: 0; }
 .af-body { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; padding: clamp(32px, 7vh, 88px) var(--pub-gutter) 48px; }
-.af-body > .pf-paper { -webkit-mask-image: radial-gradient(60% 55% at 50% 30%, black 20%, transparent 100%); mask-image: radial-gradient(60% 55% at 50% 30%, black 20%, transparent 100%); }
 .af .auth-main { position: relative; flex: 0 0 auto !important; width: 100%; display: flex; justify-content: center; align-items: flex-start; padding: 0 !important; background: none; }
 .af-trust { position: relative; margin: 28px 0 0; max-width: 460px; font-size: 13px; line-height: 1.6; color: var(--text-tertiary); text-align: center; text-wrap: balance; }
 .af-note { position: relative; margin: 20px 0 0; max-width: 460px; font-size: 13px; line-height: 1.6; color: var(--text-secondary); text-align: center; text-wrap: pretty; }
