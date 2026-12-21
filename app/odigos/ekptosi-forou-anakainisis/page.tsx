@@ -32,7 +32,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
-import { siteUrl, PRODUCT_NAME } from '@/lib/core/site';
+import { siteUrl } from '@/lib/core/site';
 import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 import { feWhole, fn, fpRate } from '@/lib/core/format';
 import { ANAK_NAME, ANAK_KYA, ANAK_KYA_AMEND, ANAK_KYA_AMEND2, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_OTHER_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT } from '@/lib/accounting/anakainisi2026';
@@ -46,8 +46,8 @@ import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
-  RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem, type GlanceFact,
 } from '../GuideParts';
 
 // Ο σύνδεσμος του προγράμματος ζει σε ένα σημείο, στη βάση γνώσης. Αν η εγγραφή
@@ -74,7 +74,10 @@ const OLD_PCT = fpRate(OLD_RATE * 100); // «40%»
 const OLD_TIMES = fn(1 / OLD_RATE, 1); // «2,5»
 
 const H1 = `Έκπτωση φόρου για ανακαίνιση: έως ${CAP} σε ${RENO_39B_YEARS} έτη`;
-const TITLE = H1;
+// Ο ΤΙΤΛΟΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΕΧΕΙ ΧΡΟΝΙΑ (21/12/2026): το έτος που κλείνει το
+// παράθυρο δαπανών, από τη σταθερά, όπως ψάχνει ο κόσμος («έκπτωση ανακαίνισης 2027»).
+const WINDOW_YEAR = RENO_39B_TO.slice(-4);
+const TITLE = `Έκπτωση φόρου ανακαίνισης έως ${WINDOW_YEAR}: ${CAP} σε ${RENO_39B_YEARS}\u00a0έτη`;
 // Κάτω από 160 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει.
 const DESC =
   `Η μείωση φόρου για ανακαίνιση ισούται με τη δαπάνη, έως ${CAP} σε ${RENO_39B_YEARS} έτη, `
@@ -122,14 +125,37 @@ const SOURCES: string[] = [
 ];
 
 // Οι ενότητες τροφοδοτούν ΚΑΙ τις κεφαλίδες ΚΑΙ τα περιεχόμενα: μία πηγή.
+// ΕΠΙΚΕΦΑΛΙΔΕΣ ΣΕ ΜΟΡΦΗ ΕΡΩΤΗΣΗΣ (21/12/2026): όπως τις πληκτρολογεί ο
+// ιδιοκτήτης στην αναζήτηση ή σε ένα μοντέλο, ώστε η ενότητα που ακολουθεί να
+// είναι η απάντηση. Τα id μένουν ίδια: οι σύνδεσμοι προς #orio κ.λπ. δεν σπάνε.
 const S = {
-  what: { id: 'ti-einai', over: '1. Η έκπτωση', title: 'Τι μειώνει το άρθρο 39Β' },
-  limit: { id: 'orio', over: '2. Το όριο', title: 'Ένα όριο για δαπάνη και μείωση' },
-  terms: { id: 'proypotheseis', over: '3. Προϋποθέσεις', title: 'Πληρωμή, τιμολόγια, υλικά' },
-  example: { id: 'paradeigma', over: '4. Παράδειγμα', title: 'Δύο ανακαινίσεις, βήμα βήμα' },
-  confirm: { id: 'ti-allazei', over: '5. Τι επιβεβαιώνεται', title: 'Προθεσμία δαπανών και επάρκεια φόρου' },
-  grant: { id: 'anakainizo', over: '6. Άλλο πρόγραμμα', title: 'Η διαφορά από το «Ανακαινίζω»' },
+  what: { id: 'ti-einai', over: '1. Η έκπτωση', title: 'Τι μειώνει το άρθρο 39Β;' },
+  limit: { id: 'orio', over: '2. Το όριο', title: 'Πόση είναι η μείωση φόρου το πολύ;' },
+  terms: { id: 'proypotheseis', over: '3. Προϋποθέσεις', title: 'Ποιες δαπάνες μετρούν;' },
+  example: { id: 'paradeigma', over: '4. Παράδειγμα', title: 'Πώς υπολογίζεται σε δύο ανακαινίσεις;' },
+  confirm: { id: 'ti-allazei', over: '5. Τι επιβεβαιώνεται', title: 'Ως πότε ισχύει η έκπτωση;' },
+  grant: { id: 'anakainizo', over: '6. Άλλο πρόγραμμα', title: 'Σε τι διαφέρει από το «Ανακαινίζω»;' },
 } as const;
+
+/** Ο υπολογισμός του οδηγού: ο υπολογιστής της ίδιας έκπτωσης (ως 21/12/2026 έδειχνε την καθαρή απόδοση). */
+const CALC = { href: '/ypologismos-ekptosis-anakainisis', action: 'Υπολογισμός της έκπτωσης ανακαίνισης' } as const;
+
+/** «Με μια ματιά»: τα νούμερα του κανόνα, από τις σταθερές του renovation39b.ts. */
+const GLANCE: readonly GlanceFact[] = [
+  { k: 'Ανώτατο όριο', v: CAP },
+  { k: 'Το πολύ τον χρόνο', v: PER_YEAR },
+  { k: 'Υλικά', v: `έως 1/${MAT_DIV} της εργασίας` },
+  { k: 'Δαπάνες', v: `έως ${RENO_39B_TO}` },
+];
+
+/**
+ * Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (21/12/2026): 40 με 60 λέξεις που στέκονται μόνες τους,
+ * με το παράθυρο, τη νομική βάση και τα όρια από τις σταθερές. Αυτό παραθέτει
+ * αυτούσιο ένα μοντέλο ή μια AI Overview· γι' αυτό κανένα ψηφίο στο χέρι.
+ */
+const QUICK = `Για δαπάνες ανακαίνισης από ${RENO_39B_FROM} έως ${RENO_39B_TO}, το άρθρο 39Β ΚΦΕ (ν. 4172/2013, όπως ισχύει μετά τον ν. 5073/2023) `
+  + `μειώνει τον φόρο εισοδήματος κατά ποσό ίσο με την επιλέξιμη δαπάνη, έως ${CAP} συνολικά, ισόποσα σε ${RENO_39B_YEARS}\u00a0έτη `
+  + `(το πολύ ${PER_YEAR} τον χρόνο). Προϋπόθεση: ηλεκτρονική πληρωμή και τιμολόγιο στο ΑΦΜ.`;
 
 export default function Page() {
   const jsonLd = guideJsonLd({
@@ -142,7 +168,7 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/kathari-apodosi', action: 'Υπολογισμός της καθαρής απόδοσης' } }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: CALC, glance: GLANCE, guide: GUIDE }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -152,18 +178,17 @@ export default function Page() {
             ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
         <GuideToc sections={Object.values(S)} />
 
+        <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+
         {/* Εισαγωγή */}
         <p className="lg-p">
-          {`Το άρθρο 39Β του Κώδικα Φορολογίας Εισοδήματος (ν. 4172/2013) μειώνει τον φόρο κατά ποσό ίσο με την επιλέξιμη δαπάνη για ανακαίνιση, έως ${CAP} συνολικά. Κυκλοφορεί ακόμη το «${OLD_PCT}»: ήταν ο κανόνας για δαπάνες 2020 έως 2022 και με αυτόν το όφελος βγαίνει ${OLD_TIMES} φορές μικρότερο από το σημερινό.`}
-        </p>
-        <p className="lg-p">
-          {`Ο οδηγός δείχνει πώς υπολογίζεται η μείωση, ποιες προϋποθέσεις τηρούνται πριν από την πληρωμή του πρώτου τιμολογίου και τι επιβεβαιώνεται πριν από τις ${RENO_39B_TO}.`}
+          {`Κυκλοφορεί ακόμη το «${OLD_PCT}»: ήταν ο κανόνας για δαπάνες 2020 έως 2022 και με αυτόν το όφελος βγαίνει ${OLD_TIMES} φορές μικρότερο από το σημερινό.`}
         </p>
 
         {/* 1. Τι είναι */}
         <H2 {...S.what} />
         <p className="lg-p">
-          {`Η διάταξη αφορά δαπάνες ενεργειακής, λειτουργικής και αισθητικής αναβάθμισης κτιρίων που γίνονται από ${RENO_39B_FROM} έως ${RENO_39B_TO}. Δεν αφαιρεί τη δαπάνη από το εισόδημα: μειώνει τον ίδιο τον φόρο κατά ποσό ίσο με την επιλέξιμη δαπάνη. Η μείωση δεν δίνεται μονομιάς· κατανέμεται ισόποσα σε ${RENO_39B_YEARS} έτη και σε κάθε έτος δεν ξεπερνά τον φόρο που αναλογεί.`}
+          {'Η διάταξη αφορά δαπάνες ενεργειακής, λειτουργικής και αισθητικής αναβάθμισης κτιρίων. Δεν αφαιρεί τη δαπάνη από το εισόδημα: μειώνει τον ίδιο τον φόρο. Σε κάθε έτος η μείωση δεν ξεπερνά τον φόρο που αναλογεί.'}
         </p>
 
         {/* 2. Το όριο */}
@@ -238,8 +263,8 @@ export default function Page() {
         {/* 7. Πηγές / νομική βάση */}
         <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
-        <GuideCta title="Η ανακαίνιση μέσα στην απόδοση" href="/kathari-apodosi" action="Υπολογισμός της καθαρής απόδοσης">
-          {`Ο υπολογισμός καθαρής απόδοσης δέχεται ενοίκιο, ΕΝΦΙΑ και δαπάνες ενός ακινήτου και δείχνει τι μένει μετά τον φόρο, όπως στον πίνακα ελέγχου του ${PRODUCT_NAME}.`}
+        <GuideCta title="Η μείωση για τη δική σου ανακαίνιση" href={CALC.href} action={CALC.action}>
+          {'Με την εργασία, τα υλικά και τον φόρο κάθε έτους, ο υπολογιστής δείχνει την επιλέξιμη δαπάνη και τη μείωση κάθε έτους.'}
         </GuideCta>
 
         {/* Συχνές ερωτήσεις */}

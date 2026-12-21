@@ -173,7 +173,9 @@ export default function Page() {
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
             {/* Τέσσερις στήλες με κείμενο δεν χωρούν στα 390: ο πίνακας κυλά
                 οριζόντια, με καρφωμένη την πρώτη στήλη όπως κάθε .po-table. */}
-            <table className="po-table tbl-fixed" style={{ '--tbl-min': '680px' } as CSSProperties}>
+            {/* 620, ΟΧΙ 680 (21/12/2026): η στήλη του οδηγού στην οθόνη με τη δεξιά
+                στήλη είναι 640· με 680 ο πίνακας κυλούσε μέσα της και έκοβε το ΙΙΙ. */}
+            <table className="po-table tbl-fixed" style={{ '--tbl-min': '620px' } as CSSProperties}>
               <caption>{`${PROGRAM_NAMES.join(', ')}: τα κριτήρια ένα προς ένα`}</caption>
               {/* Ίσες στήλες για τα τρία προγράμματα: με αυτόματο πλάτος το ΙΙΙ, με
                   τα πιο σύντομα κελιά, στένευε και έσπαγε κάθε δεύτερη λέξη. */}

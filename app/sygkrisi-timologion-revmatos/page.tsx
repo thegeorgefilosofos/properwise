@@ -20,7 +20,9 @@ import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { feRate, fpRate } from '@/lib/core/format';
-import { TARIFFS_VERIFIED, TARIFFS_MAX_AGE_DAYS, CATALOGUE_MONTH_GEN } from '@/lib/energy/catalogue';
+import { TARIFFS_VERIFIED, TARIFFS_MAX_AGE_DAYS, TARIFFS_LABEL, CATALOGUE_MONTH_GEN, PRICES_SOURCE } from '@/lib/energy/catalogue';
+import { ToolRead } from '../ToolRead';
+import type { GlanceFact } from '../Glance';
 import { ETMEAR, ELECTRICITY_VAT_PCT } from '@/lib/energy/tariff';
 import { asOfDate } from '@/lib/facts/prices';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
@@ -59,13 +61,8 @@ const FAQ: { q: string; a: string; link?: { text: string; href: string } }[] = [
      + 'από πού προέρχεται η ενέργεια. Τα δυναμικά τιμολόγια, με ωριαία τιμή και έξυπνο '
      + 'μετρητή, δεν μπαίνουν στη σύγκριση, γιατί η τιμή τους δεν βγαίνει από τύπο.',
   },
-  {
-    q: 'Τι περιλαμβάνει το ποσό;',
-    a: 'Τη χρέωση του προμηθευτή, δηλαδή πάγιο και ενέργεια, μαζί με το ΕΤΜΕΑΡ '
-     + `(${feRate(ETMEAR)} ανά κιλοβατώρα) και ΦΠΑ ${fpRate(ELECTRICITY_VAT_PCT)}. Δεν περιλαμβάνει χρεώσεις δικτύου, ΥΚΩ, `
-     + 'ΕΦΚ, δημοτικά τέλη ούτε τέλος ΕΡΤ. Αυτά είναι ίδια σε κάθε πάροχο, οπότε δεν αλλάζουν τη '
-     + 'σειρά, αλλά ο λογαριασμός θα βγει μεγαλύτερος από το ποσό της σύγκρισης.',
-  },
+  // Το «Τι περιλαμβάνει το ποσό;» το λέει πια η σύντομη απάντηση στην αρχή του
+  // κειμένου (QUICK, 21/12/2026).
   {
     q: 'Πόσο πρόσφατες είναι οι τιμές;',
     a: `Τελευταία ενημέρωση τιμών: ${asOfDate(TARIFFS_VERIFIED)}, από τον πίνακα της ΡΑΑΕΥ στο energycost.gr. `
@@ -82,6 +79,22 @@ const FAQ: { q: string; a: string; link?: { text: string; href: string } }[] = [
      + '«Τον χρόνο» μοιράζεται ισόποσα στους δώδεκα μήνες.',
   },
   TOOL_PRIVACY_FAQ,
+];
+
+// ── ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ ΚΑΙ «ΜΕ ΜΙΑ ΜΑΤΙΑ» (21/12/2026) ─────────────────────────
+// Η ερώτηση της σελίδας και τι μετρά η σύγκριση, με τον μήνα των τιμών, την
+// ημέρα ελέγχου, το ΕΤΜΕΑΡ και τον ΦΠΑ από τον κατάλογο και το tariff.ts.
+const QUICK = {
+  q: 'Ποιο τιμολόγιο ρεύματος βγαίνει φθηνότερο;',
+  a: `Εξαρτάται από τις κιλοβατώρες σου. Η σύγκριση βάζει κάθε τιμολόγιο του πίνακα της ΡΑΑΕΥ (τιμές ${CATALOGUE_MONTH_GEN}, `
+   + `έλεγχος ${asOfDate(TARIFFS_VERIFIED)}) στην ίδια κατανάλωση, με πάγιο, ενέργεια, ΕΤΜΕΑΡ ${feRate(ETMEAR)} ανά κιλοβατώρα `
+   + `και ΦΠΑ ${fpRate(ELECTRICITY_VAT_PCT)}. Χρεώσεις δικτύου, ΥΚΩ και δημοτικά τέλη είναι ίδια σε κάθε πάροχο και μένουν εκτός.`,
+};
+const GLANCE: readonly GlanceFact[] = [
+  { k: 'Μήνας τιμών', v: TARIFFS_LABEL },
+  { k: 'Έλεγχος τιμών', v: asOfDate(TARIFFS_VERIFIED) },
+  { k: 'ΕΤΜΕΑΡ', v: `${feRate(ETMEAR)}/kWh` },
+  { k: 'ΦΠΑ', v: fpRate(ELECTRICITY_VAT_PCT) },
 ];
 
 export default function Page() {
@@ -143,6 +156,8 @@ export default function Page() {
 
         <ToolSources kind="power" checked={PAGE_UPDATED['/sygkrisi-timologion-revmatos']} />
 
+        <ToolRead quick={QUICK} glance={GLANCE} foot={`Πηγή: ${PRICES_SOURCE}`}>
+
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν πριν αλλάξουν πάροχο" />
           <div style={{ borderBottom: '1px solid var(--border-subtle)' }}>
@@ -179,6 +194,7 @@ export default function Page() {
           </>)}</p>
         </section>
         <ToolGuides tool="/sygkrisi-timologion-revmatos" />
+        </ToolRead>
       </main>
 
       <PublicFooter />

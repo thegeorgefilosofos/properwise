@@ -93,7 +93,7 @@ export const GUIDES: readonly Guide[] = [
     desc: `Η κλίμακα ${RENT_SCALE} (όριο ${feWhole(RENT_TOP_FROM)}), η τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} και η `
         + 'προϋπόθεση της τραπεζικής είσπραξης, με παραδείγματα σε ευρώ.',
     published: '2026-09-21',
-    updated: '2026-10-20',
+    updated: '2026-12-21',
     tools: ['/ypologismos-forou-enoikion', '/symplirosi-e2', '/kathari-apodosi'],
     topic: 'enoikia',
     rules: ['rental-brackets', 'presumptive-deduction', 'vacant-rental-exemption'],
@@ -107,7 +107,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση το 2026, τι αλλάζει από 1η Νοεμβρίου, '
         + 'πώς δηλώνεται στο myAADE και πώς φορολογείται το εισόδημα από Airbnb.',
     published: '2026-09-21',
-    updated: '2026-12-10',
+    updated: '2026-12-21',
     tools: ['/vraxyxronia-i-makroxronia'],
     topic: 'enoikia',
     rules: ['climate-levy', 'municipal-accommodation-tax', 'str-registry', 'rental-brackets'],
@@ -146,7 +146,7 @@ export const GUIDES: readonly Guide[] = [
     // 13.11.2026: σύντομη απάντηση, δύο ακόμη παραδείγματα, νόμοι με σύνδεσμο.
     // 07.12.2026: τα όρια πληθυσμού της απαλλαγής από τον ΕΝΦΙΑ 2027 (2.000 και
     // 2.200, άρθρο 15 ν. 5355/2026).
-    updated: '2026-12-10',
+    updated: '2026-12-21',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
     rules: ['enfia-coefficients', 'enfia-thresholds', 'enfia-relief-criteria'],
@@ -213,7 +213,7 @@ export const GUIDES: readonly Guide[] = [
     desc: `Η μείωση φόρου ισούται με τη δαπάνη, έως ${feWhole(RENO_39B_CAP)} σε ${RENO_39B_YEARS} έτη, `
         + `για δαπάνες έως ${RENO_39B_TO}. Προϋποθέσεις, πληρωμή, υλικά και παράδειγμα.`,
     published: '2026-09-27',
-    updated: '2026-12-10',
+    updated: '2026-12-21',
     tools: ['/ypologismos-ekptosis-anakainisis', '/ypologismos-forou-enoikion', '/kathari-apodosi'],
     topic: 'enfia',
     rules: ['renovation-39b'],

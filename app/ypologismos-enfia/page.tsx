@@ -26,8 +26,11 @@ import { publicMetadata } from '../publicMetadata';
 import { EnfiaCalculator } from './EnfiaCalculator';
 import { smallSettlementRelief } from '@/lib/tools/enfiaRelief';
 import { PAGE_UPDATED, limitsChecked } from '../pageUpdated';
-import { ENFIA_AGE_BANDS, ENFIA_PRE_YEAR, ENFIA_CENTURY_YEARS, ENFIA_REDUCTIONS, ENFIA_SURCHARGE_THRESHOLD, enfiaOldBuildingYears } from '@/lib/billing/enfia';
-import { fn, fpRate, feWhole } from '@/lib/core/format';
+import { ENFIA_AGE_BANDS, ENFIA_PRE_YEAR, ENFIA_CENTURY_YEARS, ENFIA_REDUCTIONS, ENFIA_SURCHARGE_THRESHOLD, ENFIA_ZONE_TAX, ENFIA_WEALTH_REDUCTION, enfiaOldBuildingYears } from '@/lib/billing/enfia';
+import { ENFIA_INSTALMENTS } from '@/lib/tools/enfiaSchedule';
+import { ToolRead } from '../ToolRead';
+import type { GlanceFact } from '../Glance';
+import { fn, fpRate, feWhole, feRate, grDate } from '@/lib/core/format';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
 import { enfiaH1 } from './seo';
@@ -82,13 +85,8 @@ const INSURANCE_OVER = INSURANCE.pctOver!;
 function faqFor(year: number): { q: string; a: string }[] {
   const small = smallSettlementRelief(year);
   return [
-    {
-      q: 'Πώς υπολογίζεται ο ΕΝΦΙΑ;',
-      a: 'Ο κύριος φόρος κτίσματος προκύπτει από τα τετραγωνικά επί τον βασικό φόρο της ζώνης, '
-       + 'επί τον συντελεστή ορόφου, επί τον συντελεστή παλαιότητας και επί το ποσοστό ιδιοκτησίας. '
-       + 'Πάνω σε αυτό εφαρμόζονται η αυτόματη μείωση ανάλογα με τη συνολική αξία της ακίνητης '
-       + `περιουσίας και η προσαύξηση, αν αυτή ξεπερνά τις ${feWhole(ENFIA_SURCHARGE_THRESHOLD)}.`,
-    },
+    // Η «Πώς υπολογίζεται ο ΕΝΦΙΑ;» έγινε η σύντομη απάντηση στην αρχή του
+    // κειμένου (`quickFor`, 21/12/2026): ερώτηση ως επικεφαλίδα και η απάντηση.
     {
       q: 'Πού αναγράφεται η τιμή ζώνης;',
       a: 'Στο συμβόλαιο του ακινήτου, στη δήλωση Ε9 ή στον χάρτη αντικειμενικών αξιών της ΑΑΔΕ. '
@@ -132,6 +130,27 @@ function faqFor(year: number): { q: string; a: string }[] {
   ];
 }
 
+// ── ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ ΚΑΙ «ΜΕ ΜΙΑ ΜΑΤΙΑ» (21/12/2026) ─────────────────────────
+// Η ερώτηση της σελίδας με το έτος και 40 με 60 λέξεις με νομική βάση· δίπλα τα
+// νούμερα που ψάχνει όποιος ήρθε για τον ΕΝΦΙΑ. Όλα από το lib/billing/enfia.ts.
+const ZONES = Object.values(ENFIA_ZONE_TAX);
+const ZONE_RANGE = `${feRate(Math.min(...ZONES))} έως ${feRate(Math.max(...ZONES))}`;
+const WEALTH_MAX = fpRate(ENFIA_WEALTH_REDUCTION[0].pct);
+function quickFor(year: number) {
+  return {
+    q: `Πώς υπολογίζεται ο ΕΝΦΙΑ ${year};`,
+    a: `Ο ΕΝΦΙΑ ${year} ενός κτίσματος είναι τα τετραγωνικά επί τον βασικό φόρο της ζώνης (${ZONE_RANGE} ανά τ.μ.), `
+     + `επί τους συντελεστές ορόφου και παλαιότητας και το ποσοστό ιδιοκτησίας (ν. 4223/2013, όπως κωδικοποιήθηκε στον ν. 5219/2025). `
+     + `Αφαιρείται αυτόματη μείωση έως ${WEALTH_MAX} ανάλογα με την περιουσία και πληρώνεται σε έως ${ENFIA_INSTALMENTS}\u00a0δόσεις.`,
+  };
+}
+const GLANCE: readonly GlanceFact[] = [
+  { k: 'Φόρος ζώνης', v: `${ZONE_RANGE}/τ.μ.` },
+  { k: 'Αυτόματη μείωση', v: `έως ${WEALTH_MAX}` },
+  { k: 'Προσαύξηση', v: `πάνω από ${feWhole(ENFIA_SURCHARGE_THRESHOLD)}` },
+  { k: 'Δόσεις', v: `έως ${ENFIA_INSTALMENTS}` },
+];
+
 // Ο ΕΝΦΙΑ ΣΤΟ myAADE, ΑΠΟ ΤΟ ΜΗΤΡΩΟ (lib/tax/aade.ts): πύλη και διαδρομή σε λέξεις.
 const ENFIA_AADE = AADE_DESTINATIONS.enfia;
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
@@ -140,6 +159,7 @@ const PROSE = { fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', m
 export default function Page() {
   const { year } = athensParts();
   const FAQ = faqFor(year);
+  const QUICK = quickFor(year);
   // Μία πηγή για σελίδα και σχήμα: το `FAQPage` είναι ο ίδιος πίνακας που
   // αποδίδουν οι «Συχνές ερωτήσεις» από κάτω (app/toolSeo.tsx).
   const jsonLd = toolJsonLd({ name: `Υπολογισμός ΕΝΦΙΑ ${year}`, url: URL, description: descFor(year), faq: FAQ });
@@ -186,6 +206,10 @@ export default function Page() {
 
         <ToolSources kind="enfia" checked={limitsChecked('/ypologismos-enfia')} updated={PAGE_UPDATED['/ypologismos-enfia']} />
 
+        <ToolRead quick={QUICK} glance={GLANCE}
+          foot={`Πηγή: ν. 4223/2013 (ν. 5219/2025)\u00a0·\u00a0έλεγχος ορίων ${grDate(limitsChecked('/ypologismos-enfia'))}`}
+          link={{ href: '/odigos/pos-ypologizetai-o-enfia', label: 'Ο οδηγός του ΕΝΦΙΑ' }}>
+
         {/* ΤΑ ΔΥΟ ΠΑΡΑΔΕΙΓΜΑΤΑ ΜΕΤΑΚΟΜΙΣΑΝ ΣΤΟΝ ΟΔΗΓΟ (10/12/2026, κριτική
             σχεδίασης): ο υπολογιστής κρατά τη φόρμα και το αποτέλεσμα. Ζουν στο
             ./Examples.tsx και τα αποδίδει το /odigos/pos-ypologizetai-o-enfia. */}
@@ -227,14 +251,13 @@ export default function Page() {
         <section className="po-tool-more" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
           <SectionHead over="Ο αναλυτικός οδηγός" title="Από πού βγαίνει κάθε συντελεστής" />
           <p className="po-just" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>{hy(<>
-            Ο υπολογιστής δίνει το ποσό· ο οδηγός{' '}
+            Ο οδηγός{' '}
             <Link href="/odigos/pos-ypologizetai-o-enfia" className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
               πώς υπολογίζεται ο ΕΝΦΙΑ
-            </Link>{' '}εξηγεί τον τύπο, τους συντελεστές (ζώνη, παλαιότητα, όροφος) και τις αυτόματες μειώσεις, με παράδειγμα σε ευρώ.
-            Ποια δόση λήγει αυτόν τον μήνα το δείχνουν οι{' '}
+            </Link>{' '}εξηγεί κάθε συντελεστή με παράδειγμα σε ευρώ· οι{' '}
             <Link href="/prothesmies" className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
               προθεσμίες του ιδιοκτήτη
-            </Link>.
+            </Link>{' '}δείχνουν ποια δόση λήγει αυτόν τον μήνα.
           </>)}</p>
         </section>
 
@@ -261,6 +284,7 @@ export default function Page() {
         </section>
         <ToolByline />
         <ToolGuides tool="/ypologismos-enfia" />
+        </ToolRead>
       </main>
 
       <PublicFooter />

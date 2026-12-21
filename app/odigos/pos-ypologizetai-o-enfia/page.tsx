@@ -36,7 +36,7 @@ import { guideAt } from '../guides';
 import { LAW_5219_PDF, LAW_5246_PDF, ENFIA_CODIFIED } from '../fek';
 import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq,
-  GuideQuickAnswer, RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
+  GuideQuickAnswer, RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem, type GlanceFact,
 } from '../GuideParts';
 import { enfiaInstalmentRule, enfiaInstalmentDates } from '../enfiaText';
 import { EnfiaExamples } from '../../ypologismos-enfia/Examples';
@@ -240,13 +240,24 @@ const eg: CSSProperties = {
   margin: `${T.sp.xxl}px 0 ${T.sp.xs}px`,
 };
 
+// ΕΠΙΚΕΦΑΛΙΔΕΣ ΣΕ ΜΟΡΦΗ ΕΡΩΤΗΣΗΣ (21/12/2026), όπως τις πληκτρολογεί ο
+// ιδιοκτήτης· η ενότητα είναι η απάντηση. Τα id μένουν ίδια.
 const S = {
-  core: { id: 'kyrios-foros', over: '1. Ο πυρήνας', title: 'Ο κύριος φόρος του κτίσματος' },
-  example: { id: 'paradeigma', over: '2. Παραδείγματα', title: 'Τρία διαμερίσματα, βήμα βήμα' },
-  wealth: { id: 'aftomati-meiosi', over: '3. Αυτόματα', title: 'Αυτόματη μείωση ανά συνολική αξία' },
-  relief: { id: 'apallages', over: '4. Με κριτήρια', title: 'Απαλλαγές και ειδικές μειώσεις' },
-  large: { id: 'megali-periousia', over: '5. Μεγάλη περιουσία', title: 'Προσαύξηση και πρόσθετος φόρος' },
+  core: { id: 'kyrios-foros', over: '1. Ο πυρήνας', title: 'Πώς βγαίνει ο κύριος φόρος;' },
+  example: { id: 'paradeigma', over: '2. Παραδείγματα', title: 'Πόσος βγαίνει σε τρία διαμερίσματα;' },
+  wealth: { id: 'aftomati-meiosi', over: '3. Αυτόματα', title: 'Πόση είναι η αυτόματη μείωση;' },
+  relief: { id: 'apallages', over: '4. Με κριτήρια', title: 'Ποιος έχει απαλλαγή ή μείωση;' },
+  large: { id: 'megali-periousia', over: '5. Μεγάλη περιουσία', title: 'Πότε μπαίνει προσαύξηση και πρόσθετος φόρος;' },
 } as const;
+
+const ZONE_MIN = Math.min(...ZONE_TAXES), ZONE_MAX = Math.max(...ZONE_TAXES);
+
+/** «Με μια ματιά»: οι συντελεστές και τα όρια από το lib/billing/enfia.ts. */
+const GLANCE: readonly GlanceFact[] = [
+  { k: 'Φόρος ζώνης', v: `${feRate(ZONE_MIN)} έως ${feRate(ZONE_MAX)}/τ.μ.` },
+  { k: 'Αυτόματη μείωση', v: `έως ${pct(WEALTH_MAX)}` },
+  { k: 'Προσαύξηση', v: `πάνω από ${feWhole(ENFIA_SURCHARGE_THRESHOLD)}` },
+];
 
 export default function Page() {
   // Τα έτη ανέγερσης κάθε κανόνα των παλιών κτιρίων αλλάζουν κάθε χρόνο.
@@ -263,7 +274,7 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-enfia', action: 'Υπολογισμός του ΕΝΦΙΑ' } }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-enfia', action: 'Υπολογισμός του ΕΝΦΙΑ' }, glance: GLANCE, guide: GUIDE }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -273,14 +284,16 @@ export default function Page() {
             είναι ο ίδιος πίνακας όρων με το κουτί της ενότητας 1, τα ποσά του
             πρώτου παραδείγματος από την `estimateENFIA`. */}
         <GuideQuickAnswer>
-          {`Ο ΕΝΦΙΑ ενός κτίσματος ξεκινά από τον κύριο φόρο: ${FORMULA.map(t => t.toLowerCase()).join(' × ')}. Από τον κύριο φόρο αφαιρείται αυτόματα μείωση έως ${pct(WEALTH_MAX)} ανάλογα με τη συνολική αξία της περιουσίας, μαζί με τις απαλλαγές που ισχύουν.`}
+          {/* ΜΕ ΧΡΟΝΙΑ ΚΑΙ ΝΟΜΙΚΗ ΒΑΣΗ (21/12/2026): η πρόταση που παραθέτει αυτούσια
+              ένα μοντέλο λέει για ποιο έτος ισχύει και από ποιον νόμο βγαίνει. */}
+          {`Ο ΕΝΦΙΑ ${year} ενός κτίσματος ξεκινά από τον κύριο φόρο: ${FORMULA.map(t => t.toLowerCase()).join(' × ')} (ν. 4223/2013, όπως κωδικοποιήθηκε στον ν. 5219/2025). Από τον κύριο φόρο αφαιρούνται οι απαλλαγές που ισχύουν και αυτόματη μείωση έως ${pct(WEALTH_MAX)} ανάλογα με τη συνολική αξία.`}
         </GuideQuickAnswer>
         {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό
             ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
         <GuideToc sections={Object.values(S)} />
 
         <p className="lg-p">
-          {'Ο ΕΝΦΙΑ (Ενιαίος Φόρος Ιδιοκτησίας Ακινήτων) είναι φόρος κατοχής: οφείλεται κάθε χρόνο για όσο υπάρχει το ακίνητο στην περιουσία, ανεξάρτητα από το αν νοικιάζεται ή μένει κενό. Υπολογίζεται από τα χαρακτηριστικά του ακινήτου και τη συνολική αξία της περιουσίας.'}
+          {'Ο ΕΝΦΙΑ (Ενιαίος Φόρος Ιδιοκτησίας Ακινήτων) είναι φόρος κατοχής: οφείλεται κάθε χρόνο για όσο υπάρχει το ακίνητο στην περιουσία, ανεξάρτητα από το αν νοικιάζεται ή μένει κενό.'}
         </p>
         <p className="lg-p">
           {'Ο οδηγός δείχνει τον τύπο, τους συντελεστές και τρία παραδείγματα σε ευρώ. Επειδή ο πλήρης τύπος περιλαμβάνει και άλλους συντελεστές (πρόσοψης, επιφάνειας), το αποτέλεσμα είναι ενδεικτική εκτίμηση, όχι το επίσημο εκκαθαριστικό.'}
