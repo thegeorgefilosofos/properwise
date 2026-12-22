@@ -41,7 +41,8 @@ import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39
 import { VACANT_WINDOW, VACANT_TERMS } from '@/lib/accounting/updates2026';
 import { ANAK_NAME, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT } from '@/lib/accounting/anakainisi2026';
 import { STR_SPECS_TEXT } from '@/lib/accounting/strSpecs';
-import { SPITI_MOU, SPITI_MOU_3, spitiMouOpen, spitiMouClosedLine, spitiMouClosedSentence, spitiMou3Line, spitiMou3ReportedLines, spitiMou3ReportedCaveat } from '@/lib/loans/recommend';
+import { SPITI_MOU, SPITI_MOU_3, spitiMouOpen, spitiMouClosedLine, spitiMouClosedSentence, spitiMou3Line } from '@/lib/loans/recommend'
+import { SPITI_MOU_3_KYA, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
 import { programDateLabel } from '@/lib/loans/programStatus';
 import { energyProgramStates } from '@/lib/loans/energyPrograms';
 import { roundHalfUp } from '@/lib/core/money';
@@ -554,17 +555,17 @@ function buildPacks(day: string): { packs: Record<KnowledgePackId, string>; stab
 const SPITI_LOANS = spitiMouOpen(day)
   ? `Σπίτι μου ΙΙ (κρατικό, το πιο σημαντικό για νέους αγοραστές πρώτης κατοικίας): δάνειο έως 190.000€, το 50% ΑΤΟΚΟ από το Ταμείο Ανάκαμψης για ΟΛΟΥΣ και το υπόλοιπο 50% με επιτόκιο τράπεζας. ΠΡΟΣΟΧΗ: για τρίτεκνους/πολύτεκνους ΔΕΝ γίνεται άτοκο το 75% του κεφαλαίου· παραμένει άτοκο το 50%, αλλά επιδοτείται επιπλέον κατά 50% το επιτόκιο στο τραπεζικό μισό (μικρότερη δόση, όχι μεγαλύτερο άτοκο κεφάλαιο). Ηλικία 25 έως 50, πρώτη και κύρια κατοικία, αξία ακινήτου έως 250.000€, έως 150 τετραγωνικά, έτος κατασκευής έως και το 2007, διάρκεια 3 έως 30 έτη. Εισοδηματικά όρια ανά οικογενειακή κατάσταση (ενδεικτικά, ζήτα επιβεβαίωση). Προθεσμία αίτησης ${programDateLabel(SPITI_MOU.applicationDeadline)} και σύναψης σύμβασης ${programDateLabel(SPITI_MOU.contractDeadline)}. Το άτοκο 50% μειώνει δραστικά το πραγματικό μέσο επιτόκιο, γι’ αυτό σχεδόν πάντα συμφέρει αν κάποιος είναι επιλέξιμος.`
   : `Σπίτι μου ΙΙ: ${spitiMouClosedLine(day)} ΔΕΝ το προτείνεις σε κανέναν ως διαθέσιμο, ΔΕΝ υπολογίζεις από αυτό δόση, επιτόκιο ή εξοικονόμηση και δεν το παρουσιάζεις ως επιλογή για αγοραστές πρώτης κατοικίας. Αν κάποιος έχει ΗΔΗ δάνειο του προγράμματος, οι όροι του είναι αυτοί της σύμβασής του. Για νέο κύκλο λες μόνο ό,τι έχει ανακοινώσει επίσημα ο φορέας.`;
-// ══ «ΣΠΙΤΙ ΜΟΥ ΙΙΙ»: ΤΑ ΕΠΙΣΗΜΑ ΓΕΓΟΝΟΤΑ ΚΑΙ ΤΙΠΟΤΑ ΑΛΛΟ ══════════════════════
-// Η οδηγία έλεγε «για νέο κύκλο λες μόνο ό,τι έχει ανακοινώσει επίσημα ο
-// φορέας» χωρίς να δίνει κανένα επίσημο στοιχείο: η απάντηση ή σώπαινε ή
-// έπαιρνε νούμερα του Τύπου (όρια δανείου, αξίας, εισοδήματος). Τώρα τα
-// γεγονότα έρχονται από το `SPITI_MOU_3`, με την ίδια πρόταση που γράφουν ο
-// κατάλογος και το δημόσιο FAQ. Η εντολή λέει ρητά τι ΔΕΝ λέγεται.
-const SPITI_3 = `${SPITI_MOU_3.name}: ${spitiMou3Line()} Το ύψος του, κατά την ίδια τράπεζα, είναι ${fn(SPITI_MOU_3.budgetEur / 1e9)} δισ. ευρώ. `
-  + `Κατά την ίδια ανακοίνωση, η ανώτατη ηλικία είναι ${SPITI_MOU_3.ageMax}. Όλα αυτά είναι ανακοίνωση, όχι ακόμη ΦΕΚ. `
-  + `Αν σε ρωτήσουν για όρια, λες ΜΟΝΟ ως «ανακοίνωση, όχι ακόμη ΦΕΚ»: ${spitiMou3ReportedLines().join(' ')} ${spitiMou3ReportedCaveat()} `
-  + 'ΔΕΝ κρίνεις επιλεξιμότητα με αυτά, ΔΕΝ υπολογίζεις δόση ή όφελος από το πρόγραμμα και ΔΕΝ τα παρουσιάζεις ως όρους. '
-  + `Για τους όρους παραπέμπεις στην ${SPITI_MOU_3.channel} (${new URL(SPITI_MOU_3.sources.hdb).hostname}).`;
+// ══ «ΣΠΙΤΙ ΜΟΥ ΙΙΙ»: ΟΙ ΟΡΟΙ ΤΗΣ ΚΥΑ, ΜΕ ΤΟ ΑΡΘΡΟ ΤΟΥΣ ══════════════════════
+// Ως τις 22/12/2026 η Νόα είχε μόνο την ανακοίνωση της ΕΑΤ, με την εντολή να
+// λέει τα όρια «ανακοίνωση, όχι ακόμη ΦΕΚ» και να μην κρίνει επιλεξιμότητα. Η
+// ΚΥΑ 214590 ΕΞ 2026 δημοσιεύτηκε: οι όροι έρχονται από το `spitiMou3TermLines`,
+// οι ίδιοι με τον οδηγό και το MCP, με το άρθρο δίπλα. Μένει ρητό τι δεν
+// υπάρχει ακόμη: έναρξη αιτήσεων και επιτόκια τραπεζών, άρα καμία δόση.
+const SPITI_3 = `${SPITI_MOU_3.name}: ${spitiMou3Line()} `
+  + `Οι όροι της ${SPITI_MOU_3_KYA.label}: ${spitiMou3TermLines().map(l => `${l.label}: ${l.text} (${l.ref})`).join(' ')} `
+  + 'Ελέγχεις κριτήρια ΜΟΝΟ με αυτούς τους όρους και λες ότι την τελική κρίση την κάνει η τράπεζα, με τη βεβαίωση επιλεξιμότητας του gov.gr. '
+  + 'ΔΕΝ υπολογίζεις δόση ή όφελος από το πρόγραμμα: τα επιτόκια των τραπεζών του προγράμματος δεν έχουν δημοσιευτεί. ΔΕΝ λες ότι δέχεται αιτήσεις. '
+  + `Για την έναρξη παραπέμπεις στην ${SPITI_MOU_3.channel} (${new URL(SPITI_MOU_3.sources.hdb).hostname}).`;
 // ══ ΤΑ ΕΝΕΡΓΕΙΑΚΑ ΠΡΟΓΡΑΜΜΑΤΑ, ΜΕ ΤΟΝ ΙΔΙΟ ΤΡΟΠΟ ══════════════════════════
 // Το prompt πρότεινε «Εξοικονομώ» και «Αναβαθμίζω» ως διαθέσιμα σε τέσσερα
 // σημεία και έγραφε «Εξοικονομώ 2025 (ολοκλήρωση 31/5/2026)», ημερομηνία που

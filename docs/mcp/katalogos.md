@@ -57,7 +57,7 @@ TAXISnet or bank credentials. General information, not tax advice.
 English:
 1. "Is Airbnb worth it for my 75 m² flat in Greece at 80 EUR a night instead of 700 EUR monthly rent?"
 2. "What would the monthly payment be on a 150,000 EUR mortgage over 25 years at 3.4%, and can I afford it on 2,000 EUR a month?"
-3. "What has been announced so far about the Greek «Σπίτι μου ΙΙΙ» home-loan programme?"
+3. "What are the eligibility terms of the Greek «Σπίτι μου ΙΙΙ» home-loan programme?"
 
 ## Σύνδεσμοι και επικοινωνία
 

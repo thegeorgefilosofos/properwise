@@ -4,14 +4,16 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Έγραφε μία γραμμή, «η προθεσμία έληξε». Για το ΙΙΙ τίποτα, ενώ οι
 // τράπεζες δέχονταν ήδη εκδήλωση ενδιαφέροντος. Τώρα κάτω από τη γραμμή
-// μπαίνει μια κάρτα ΙΙΙ: η πρόταση της σταθεράς, τα ανακοινωμένα με το σήμα
-// «ανακοίνωση, όχι ΦΕΚ», η εκδήλωση ενδιαφέροντος και μία ενέργεια, ο οδηγός.
-// Καμία δόση, κανένα όφελος (scripts/guard-spiti-closed.mjs).
+// μπαίνει μια κάρτα ΙΙΙ: η πρόταση της σταθεράς, η εκδήλωση ενδιαφέροντος και
+// μία ενέργεια, ο οδηγός. Από 22/12/2026 (ΚΥΑ 214590 ΕΞ 2026) η κάρτα ελέγχει
+// τα κριτήρια της ΚΥΑ με τα στοιχεία του υπολογιστή, με το άρθρο τους, στη θέση
+// των τριών ορίων «ανακοίνωση, όχι ΦΕΚ». Καμία δόση, κανένα όφελος.
 // ═══════════════════════════════════════════════════════════════════════════
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { athensToday } from '@/lib/core/time';
-import { spitiMouOpen, spitiMouClosedLine, spitiMou3Line, spitiMou3ReportedLines, spitiMou3InterestLine } from '@/lib/loans/recommend';
+import { spitiMouOpen, spitiMouClosedLine, spitiMou3Line, spitiMou3InterestLine } from '@/lib/loans/recommend';
+import { SPITI_MOU_3_KYA, spitiMou3Check } from '@/lib/loans/spitiMou3';
 import SpitiMouPanel from './SpitiMouPanel';
 
 let pass = 0; const fail: string[] = [];
@@ -34,8 +36,14 @@ const body = html.replace(/<[^>]+>/g, ' ');
 ok('η γραμμή του κλειστού ΙΙ μένει', html.includes(spitiMouClosedLine(today)));
 ok('κάρτα ΙΙΙ με την πρόταση της σταθεράς', html.includes(spitiMou3Line()));
 ok('η πρόταση στη γενική: «της Ελληνικής Αναπτυξιακής Τράπεζας»', !html.includes('της Ελληνική Αναπτυξιακή'));
-for (const l of spitiMou3ReportedLines()) ok(`κάρτα ΙΙΙ: ${l.slice(0, 40)}…`, html.includes(l));
-ok('σήμα «ανακοίνωση, όχι ΦΕΚ»', html.includes('ανακοίνωση, όχι ΦΕΚ'));
+ok('σήμα με το ΦΕΚ, όχι «ανακοίνωση, όχι ΦΕΚ»', html.includes(`ΦΕΚ ${SPITI_MOU_3_KYA.fek}`) && !html.includes('ανακοίνωση, όχι ΦΕΚ'));
+{
+  // Ίδια στοιχεία με το πάνελ από πάνω: τα κριτήρια της ΚΥΑ, ένα-ένα, με το άρθρο.
+  const r = spitiMou3Check({ household: 'single', children: 0, propertyValue: 200_000, amount: 150_000, years: 25, firstHome: true }, today);
+  for (const c of r.checks) ok(`κριτήριο ΚΥΑ: ${c.label}`, html.includes(c.label) && html.includes(c.ref));
+  ok('αξία 200.000: περνά', r.checks.find(c => c.id === 'value')?.state === 'pass');
+  ok('με άγνωστη ηλικία δεν λέει «πληρούνται τα κριτήρια»', !html.includes('πληρούνται τα κριτήρια της ΚΥΑ'));
+}
 ok('η εκδήλωση ενδιαφέροντος', html.includes(spitiMou3InterestLine()));
 const links = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map(m => m[1]);
 ok(`μία ενέργεια, ο οδηγός (${links.join(', ') || 'κανένας σύνδεσμος'})`, links.length === 1 && links[0] === '/odigos/spiti-mou-3-ti-allazei');

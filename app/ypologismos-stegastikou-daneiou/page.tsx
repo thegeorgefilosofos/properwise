@@ -32,6 +32,7 @@ import { athensParts, athensToday } from '@/lib/core/time';
 import { fe, feWhole, fn, fp, fpRate } from '@/lib/core/format';
 import { DSTI_LIMIT } from '@/lib/loans/affordability';
 import { spitiMouOpen, spitiMouClosedSentence, SPITI_MOU, SPITI_MOU_3, spitiMou3Line } from '@/lib/loans/recommend';
+import { SPITI_MOU_3_TERMS } from '@/lib/loans/spitiMou3';
 import { programDateLabel } from '@/lib/loans/programStatus';
 import {
   mortgagePlan, borrowingCapacity, housingNote, marketDescription, rateField, RATE_SHOCK, type MarketFact, type MortgageMarket,
@@ -147,14 +148,14 @@ function faq(today: string): FaqItem[] {
         : `${spitiMouClosedSentence(today)} Ο υπολογιστής λογαριάζει το δάνειο της τράπεζας όπως είναι, `
           + 'χωρίς κρατικό πρόγραμμα.',
     },
-    // Ο ΚΟΣΜΟΣ ΨΑΧΝΕΙ «ΣΠΙΤΙ ΜΟΥ 3». Η σελίδα απαντούσε μόνο για το ΙΙ, οπότε η
-    // απάντηση ερχόταν από τον Τύπο, με όρια σαν να ήταν κλειδωμένα. Η πρόταση
-    // είναι η ίδια με του καταλόγου και της Νόας (`spitiMou3Line`) και περνά και
-    // στο FAQPage από κάτω.
+    // Ο ΚΟΣΜΟΣ ΨΑΧΝΕΙ «ΣΠΙΤΙ ΜΟΥ 3». Η πρόταση είναι η ίδια με του καταλόγου και
+    // της Νόας (`spitiMou3Line`) και περνά και στο FAQPage από κάτω. Από τις
+    // 22/12/2026 λέει την ΚΥΑ 214590 ΕΞ 2026 και τα όριά της, από το spitiMou3.ts.
     {
       q: `Πότε ανοίγει το «${SPITI_MOU_3.name}»;`,
-      a: `${spitiMou3Line()} Όρια εισοδήματος, αξίας ή δανείου που κυκλοφορούν σε δημοσιεύματα `
-        + 'δεν είναι όροι του προγράμματος. Ο υπολογιστής λογαριάζει το δάνειο της τράπεζας όπως είναι.',
+      a: `${spitiMou3Line()} Δάνειο έως ${fpRate(SPITI_MOU_3_TERMS.maxLtvPct.value)} της αξίας και ${feWhole(SPITI_MOU_3_TERMS.maxAmount.value)}, `
+        + `για κατοικία έως ${feWhole(SPITI_MOU_3_TERMS.maxPropertyValue.value)} (${SPITI_MOU_3_TERMS.maxAmount.ref}). `
+        + 'Ο υπολογιστής δείχνει τη δόση χωρίς το πρόγραμμα.',
       // Ο οδηγός βάζει δίπλα δίπλα τα όρια του Ι και του ΙΙ και τα επίσημα του ΙΙΙ.
       link: { href: SPITI_GUIDE.href, label: `Οδηγός: ${SPITI_GUIDE.title}` },
     },

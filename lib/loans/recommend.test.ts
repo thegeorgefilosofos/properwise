@@ -3,7 +3,7 @@ import {
   annuityMonthly, totalInterest, interestForYear, spitiMouIncomeLimit, spitiMouEligibility,
   spitiMouPayment, rankLoans, fixedRateForTerm, type UserLoanNeeds, type BankInput,
   spitiMouStatus, spitiMouOpen, spitiMouClosedLine, spitiMouEstimate,
-  SPITI_MOU_3, spitiMou3Line, SPITI_MOU_3_REPORTED, spitiMou3ReportedLines, spitiMou3ReportedCaveat,
+  SPITI_MOU_3, spitiMou3Line,
 } from './recommend'
 
 let passed = 0, failed = 0
@@ -171,32 +171,16 @@ ok('green class lowers Cheap nominal rate', greenRanked.find(r => r.bankId === '
   ok('...και καμία εξήγηση με «άτοκο»', today.every(r => !/άτοκ/.test(r.why)))
 }
 
-// ── «Σπίτι μου ΙΙΙ»: μόνο τα επίσημα, κανένα όριο από τον Τύπο ──
+// ── «Σπίτι μου ΙΙΙ»: η πρόταση λέει την ΚΥΑ· τα όρια ζουν στο spitiMou3.ts ──
 {
   const line = spitiMou3Line()
-  ok('ΙΙΙ: η γραμμή λέει πότε ανακοινώθηκε', line.includes('05/09/2026'))
-  ok('ΙΙΙ: ...ότι δεν γίνονται αιτήσεις', /δεν γίνονται αιτήσεις/.test(line))
-  ok('ΙΙΙ: ...και την έναρξη όπως τη λέει η ΕΑΤ', line.includes(SPITI_MOU_3.startLabel))
-  ok('ΙΙΙ: χωρίς ποσό, ποσοστό ή όφελος', !/€|%|άτοκ|επιδότ|\d{3}\.\d{3}/.test(line))
-  // Όρια δανείου, αξίας ή εισοδήματος δεν υπάρχουν πριν από επίσημο κείμενο.
+  ok('ΙΙΙ: η γραμμή ονομάζει την ΚΥΑ', line.includes('ΚΥΑ 214590 ΕΞ 2026') && line.includes('ΦΕΚ Β΄ 7749/21.12.2026'))
+  ok('ΙΙΙ: ...και δεν λέει πια «Αναμένεται ΚΥΑ»', !/Αναμένεται ΚΥΑ/.test(line))
+  ok('ΙΙΙ: ...χωρίς όφελος, ποσό ή ποσοστό', !/€|%|άτοκ|επιδότ/.test(line))
+  // Το SPITI_MOU_3 είναι το ιστορικό της ανακοίνωσης: κανένα όριο δεν ζει εκεί.
   const keys = Object.keys(SPITI_MOU_3)
-  ok('ΙΙΙ: κανένα όριο δανείου/αξίας/εισοδήματος', !keys.some(k => /amount|value|income|ltv|sqm|year/i.test(k)))
+  ok('ΙΙΙ: κανένα όριο δανείου/αξίας/εισοδήματος στην ανακοίνωση', !keys.some(k => /amount|value|income|ltv|sqm|year/i.test(k)))
   ok('ΙΙΙ: κάθε πηγή είναι επίσημος τομέας', Object.values(SPITI_MOU_3.sources).every(u => /^https:\/\/(www\.)?(primeminister\.gr|hdb\.gr|government\.gov\.gr)\//.test(u)))
-}
-
-// ── «Σπίτι μου ΙΙΙ»: όσα έχουν ειπωθεί μένουν χωριστά και με την πηγή τους ──
-{
-  const lines = spitiMou3ReportedLines().join(' ')
-  ok('ΙΙΙ-τύπος: τα όρια λέγονται', lines.includes('230.000€') && lines.includes('300.000€'))
-  ok('ΙΙΙ-τύπος: η επιφύλαξη λέει ότι δεν είναι όροι και ποια η πηγή',
-    /Δεν είναι όροι του προγράμματος/.test(spitiMou3ReportedCaveat()) && spitiMou3ReportedCaveat().includes(SPITI_MOU_3_REPORTED.source.label))
-  ok('ΙΙΙ-τύπος: κανένα όριο δεν πέρασε στα επίσημα του SPITI_MOU_3',
-    !Object.keys(SPITI_MOU_3).some(k => /amount|value|income|ltv|sqm|benefic/i.test(k)))
-  ok('ΙΙΙ-τύπος: η πηγή έχει διεύθυνση', /^https:\/\//.test(SPITI_MOU_3_REPORTED.source.url))
-  // 10/12/2026: μόνο ό,τι λέει επίσημη ανακοίνωση· τα στοιχεία του Τύπου έφυγαν.
-  ok('ΙΙΙ-ανακοίνωση: η πηγή είναι επίσημος τομέας', /^https:\/\/(www\.)?hdb\.gr\//.test(SPITI_MOU_3_REPORTED.source.url))
-  ok('ΙΙΙ-ανακοίνωση: κανένα στοιχείο χωρίς επίσημη πηγή (χρηματοδότηση, ωφελούμενοι, άγαμος, μονογονεϊκή, LTV)',
-    !Object.keys(SPITI_MOU_3_REPORTED).some(k => /funding|benefic|incomeSingle|ltv|sqmPer/i.test(k)))
 }
 
 console.log(`\nrecommend.test: ${passed} passed, ${failed} failed`)

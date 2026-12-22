@@ -46,13 +46,16 @@
 //   lib/loans/recommend.ts      ΕΙΝΑΙ η πηγή: οι προθεσμίες, η κρίση και το
 //                               ίδιο το όφελος, πίσω από την επιλεξιμότητα
 //   lib/loans/programStatus.ts  η κρίση της κατάστασης για κάθε πρόγραμμα
+//   lib/loans/spitiMou3.ts      ΕΙΝΑΙ η πηγή του ΙΙΙ (22/12/2026): οι όροι της
+//                               ΚΥΑ 214590 ΕΞ 2026 με το άρθρο τους, μαζί με
+//                               την κρίση κατάστασης (`spitiMou3ProgramStatus`)
 //   *.test.ts                   οι δοκιμές περιγράφουν το όφελος για να το
 //                               ελέγξουν, με δική τους ημερομηνία
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync } from 'node:fs'
 import { projectFiles } from './lib/git-files.mjs'
 
-const ALLOWED = new Set(['lib/loans/recommend.ts', 'lib/loans/programStatus.ts'])
+const ALLOWED = new Set(['lib/loans/recommend.ts', 'lib/loans/programStatus.ts', 'lib/loans/spitiMou3.ts'])
 const isTest = (f) => /\.test\.tsx?$/.test(f)
 
 // Χωρίς τόνους και πεζά: «ΑΤΟΚΟ», «άτοκο» και «Άτοκο μέρος» είναι η ίδια λέξη.
@@ -115,8 +118,8 @@ if (provlimata.length) {
   console.error(`  την \`spitiMouClosedLine(today)\` από το lib/loans/recommend.ts: μία γραμμή, χωρίς`)
   console.error(`  ποσοστά, δόση ή εξοικονόμηση. Αν το κείμενο απλώς εξηγεί πώς λειτουργούσε, πάρε`)
   console.error(`  την ημερομηνία κλεισίματος από το \`SPITI_MOU.applicationDeadline\`.`)
-  console.error(`  Για το «Σπίτι μου ΙΙΙ» δεν υπάρχουν ακόμη όροι: γράψε την \`spitiMou3Line()\` και`)
-  console.error(`  κανένα όφελος, ώσπου το \`SPITI_MOU_3\` να αποκτήσει προθεσμίες με επίσημη πηγή.\n`)
+  console.error(`  Για το «Σπίτι μου ΙΙΙ» οι όροι είναι της ΚΥΑ (lib/loans/spitiMou3.ts), αλλά οι αιτήσεις`)
+  console.error(`  δεν έχουν ανοίξει: όφελος μόνο πίσω από \`spitiMou3ProgramStatus(today).acceptsApplications\`.\n`)
   process.exit(1)
 }
 console.log(`✓ κάθε όφελος «Σπίτι μου ΙΙ» και «ΙΙΙ» περνά από έλεγχο κατάστασης (${files.length} αρχεία)`)

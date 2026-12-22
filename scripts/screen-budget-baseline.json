@@ -75,7 +75,7 @@
     },
     "app/dashboard/components/TabLoanData.tsx": {
       "primary": 0,
-      "words": 2069
+      "words": 2032
     },
     "app/dashboard/components/TabPlan.tsx": {
       "primary": 0,
@@ -199,7 +199,7 @@
     },
     "app/odigos/spiti-mou-3-ti-allazei/page.tsx": {
       "primary": 0,
-      "words": 416
+      "words": 405
     },
     "app/odigos/vraxyxronia-ama-prodiagrafes-2026/page.tsx": {
       "primary": 0,
@@ -291,7 +291,7 @@
     },
     "app/ypologismos-stegastikou-daneiou/page.tsx": {
       "primary": 0,
-      "words": 867
+      "words": 860
     }
   }
 }

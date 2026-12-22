@@ -2,8 +2,9 @@
 import { useState } from 'react'
 import {
   SPITI_MOU, SPITI_MOU_3, spitiMouEligibility, spitiMouPayment, spitiMouIncomeLimit, spitiMouStatus, spitiMouClosedLine,
-  spitiMou3Line, spitiMou3ReportedLines, spitiMou3InterestLine, annuityMonthly, rankLoans, type UserLoanNeeds, type BankInput,
+  spitiMou3Line, spitiMou3InterestLine, annuityMonthly, rankLoans, type UserLoanNeeds, type BankInput,
 } from '@/lib/loans/recommend'
+import { SPITI_MOU_3_KYA, spitiMou3Check, spitiMou3ProgramStatus } from '@/lib/loans/spitiMou3'
 import { T } from '@/components/tokens'
 import { Bar, LinkBtn, fixedCols, fd } from '@/components/Theme'
 import { athensToday } from '@/lib/core/time'
@@ -17,7 +18,30 @@ const FONT = "'Inter',sans-serif"
 /** Ο οδηγός του ΙΙΙ: η μία ενέργεια της κάρτας όσο το ΙΙ είναι κλειστό. */
 const SPITI_3_GUIDE = '/odigos/spiti-mou-3-ti-allazei'
 
-type Crit = { label: string; status: 'pass' | 'fail' | 'unknown'; detail: string }
+type Crit = { label: string; status: 'pass' | 'fail' | 'unknown'; detail: string; ref?: string }
+
+/** Τα κριτήρια ένα-ένα, ίδια όψη για το ΙΙ και το ΙΙΙ. Το ΙΙΙ γράφει και το άρθρο της ΚΥΑ. */
+function CritGrid({ crit }: { crit: Crit[] }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 8 }}>
+      {crit.map(c => (
+        <div key={c.label} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 10 }}>
+          <span style={{ width: 18, height: 18, flexShrink: 0, borderRadius: T.radius.pill, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: c.status === 'pass' ? 'var(--accent-dim)' : 'var(--bg-elevated)', border: c.status === 'pass' ? 'none' : '1px solid var(--border-subtle)' }}>
+            {c.status === 'pass'
+              ? <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
+              : c.status === 'fail'
+              ? <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--negative)" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+              : <span style={{ width: 5, height: 5, borderRadius: T.radius.pill, background: 'var(--text-tertiary)' }} />}
+          </span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', fontSize: 'var(--fs-base)', color: c.status === 'fail' ? 'var(--negative)' : 'var(--text-primary)', fontFamily: FONT, fontWeight: 500 }}>{c.label}</span>
+            <span className="po-subline" style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: FONT }}>{c.ref ? `${c.detail} · ${c.ref}` : c.detail}</span>
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export default function SpitiMouPanel({
   amount, propertyValue, years, bankRatePct, incomeMonthly, marital, childCount,
@@ -98,11 +122,27 @@ export default function SpitiMouPanel({
   // σήμα έλεγε ένα πράγμα και τα τρία μεγαλύτερα νούμερα της κάρτας το αντίθετο.
   // Όσο δεν δέχεται αιτήσεις, δεν δείχνεται κανένα όφελος.
   //
-  // ΚΑΙ ΤΟ ΙΙΙ ΑΠΟ ΚΑΤΩ (16/12/2026). Η μία γραμμή «έληξε» άφηνε τον χρήστη χωρίς
-  // επόμενο βήμα, ενώ οι τράπεζες δέχονταν ήδη εκδήλωση ενδιαφέροντος για το ΙΙΙ.
-  // Η κάρτα λέει μόνο ό,τι λέει ο οδηγός, από τις ίδιες συναρτήσεις, με σήμα
-  // «ανακοίνωση, όχι ΦΕΚ» και μία ενέργεια. Καμία δόση: χωρίς ΚΥΑ δεν υπάρχει
-  // ποσοστό ή επιτόκιο να μπει σε υπολογισμό.
+  // ΚΑΙ ΤΟ ΙΙΙ ΑΠΟ ΚΑΤΩ. Ως τις 22/12/2026 η κάρτα έγραφε «ανακοίνωση, όχι ΦΕΚ»
+  // και τρία όρια της ανακοίνωσης της ΕΑΤ. Με την ΚΥΑ 214590 ΕΞ 2026 τα κριτήρια
+  // ελέγχονται με τα στοιχεία του υπολογιστή, ένα-ένα, με το άρθρο τους, από την
+  // `spitiMou3Check`. Καμία δόση ακόμη: τα επιτόκια των τραπεζών του
+  // προγράμματος δεν έχουν δημοσιευτεί και οι αιτήσεις δεν έχουν ανοίξει.
+  // Το εισόδημα του υπολογιστή είναι μηνιαίο επί δώδεκα, όχι το φορολογητέο
+  // της δήλωσης: γράφεται «ενδεικτικά».
+  const s3 = spitiMou3Check({
+    household: marital ?? 'single', children: childCount ?? 0, income: incomeAnnual,
+    propertyValue: propertyValue > 0 ? propertyValue : undefined, amount: amount > 0 ? amount : undefined,
+    sqm: sqm && sqm > 0 ? sqm : undefined, builtYear: yearBuilt && yearBuilt > 0 ? yearBuilt : undefined,
+    years: years > 0 ? years : undefined, firstHome: true,
+  }, today)
+  const s3Status = spitiMou3ProgramStatus(today)
+  const s3Crit: Crit[] = s3.checks.map(c => ({ label: c.label, status: c.state, ref: c.ref,
+    detail: c.id === 'income' && c.state !== 'unknown' ? `${c.detail}, ενδεικτικά` : c.detail }))
+  const s3Verdict = s3.criteriaMet === false
+    ? 'Με αυτά τα στοιχεία κάποιο κριτήριο δεν πληρούται.'
+    : s3.criteriaMet === true
+    ? 'Με αυτά τα στοιχεία πληρούνται τα κριτήρια της ΚΥΑ.'
+    : 'Όσα συμπληρώθηκαν πληρούν τα κριτήρια· τα υπόλοιπα τα ελέγχει η τράπεζα.'
   if (closedLine) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontFamily: FONT }}>
@@ -110,15 +150,15 @@ export default function SpitiMouPanel({
         <section aria-labelledby="spiti3-card-title" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10, boxShadow: 'var(--elev-1)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <p id="spiti3-card-title" style={{ fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em', margin: 0 }}>{SPITI_MOU_3.name}</p>
-            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '2px 8px', borderRadius: T.radius.chip, color: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)' }}>ανακοίνωση, όχι ΦΕΚ</span>
+            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '2px 8px', borderRadius: T.radius.chip, color: 'var(--accent)', background: 'color-mix(in srgb, var(--accent) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)' }}>{`ΦΕΚ ${SPITI_MOU_3_KYA.fek}`}</span>
+            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-tertiary)' }}>{s3Status.badge}</span>
           </div>
           <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0, textWrap: 'pretty' }}>{spitiMou3Line()}</p>
-          <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            {spitiMou3ReportedLines().map(l => <li key={l} style={{ textWrap: 'pretty' }}>{l}</li>)}
-          </ul>
+          <p style={{ fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--text-primary)', margin: '4px 0 0' }}>{s3Verdict}</p>
+          <CritGrid crit={s3Crit} />
           <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-primary)', lineHeight: 1.55, margin: 0, paddingTop: 10, borderTop: '1px solid var(--border-subtle)', textWrap: 'pretty' }}>{spitiMou3InterestLine()}</p>
           <a href={SPITI_3_GUIDE} style={{ alignSelf: 'flex-start', fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>
-            Τι ίσχυε και τι αλλάζει στο {SPITI_MOU_3.name}
+            Οι όροι του {SPITI_MOU_3.name}, άρθρο προς άρθρο
           </a>
         </section>
       </div>
@@ -182,23 +222,7 @@ export default function SpitiMouPanel({
       {/* Κριτήρια ένα-ένα */}
       <div>
         <p style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: FONT, marginBottom: 8 }}>Κριτήρια ένταξης</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 8 }}>
-          {crit.map(c => (
-            <div key={c.label} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 10 }}>
-              <span style={{ width: 18, height: 18, flexShrink: 0, borderRadius: T.radius.pill, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: c.status === 'pass' ? 'var(--accent-dim)' : 'var(--bg-elevated)', border: c.status === 'pass' ? 'none' : '1px solid var(--border-subtle)' }}>
-                {c.status === 'pass'
-                  ? <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
-                  : c.status === 'fail'
-                  ? <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--negative)" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-                  : <span style={{ width: 5, height: 5, borderRadius: T.radius.pill, background: 'var(--text-tertiary)' }} />}
-              </span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 'var(--fs-base)', color: c.status === 'fail' ? 'var(--negative)' : 'var(--text-primary)', fontFamily: FONT, fontWeight: 500 }}>{c.label}</span>
-                <span className="po-subline" style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: FONT }}>{c.detail}</span>
-              </span>
-            </div>
-          ))}
-        </div>
+        <CritGrid crit={crit} />
       </div>
 
       {/* Συμμετέχουσες τράπεζες */}

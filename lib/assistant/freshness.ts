@@ -18,6 +18,7 @@ import { taxObligationsHorizon, CONFIDENCE_LABEL, type PropertyTaxProfile, type 
 import { REGULATED } from '@/lib/legal/validity'
 import { energyProgramStates } from '@/lib/loans/energyPrograms'
 import { spitiMouStatus, SPITI_MOU_3 } from '@/lib/loans/recommend'
+import { SPITI_MOU_3_KYA, spitiMou3ProgramStatus } from '@/lib/loans/spitiMou3'
 import { grDate } from '@/lib/core/format'
 import { athensToday } from '@/lib/core/time'
 
@@ -47,7 +48,8 @@ function deadlines(today: string): string[] {
 function programmes(today: string): string[] {
   return [
     `Σπίτι μου ΙΙ: ${spitiMouStatus(today).badge}`,
-    `${SPITI_MOU_3.name}: ανακοίνωση, όχι ακόμη ΦΕΚ`,
+    // Από 22/12/2026 με την ΚΥΑ 214590 ΕΞ 2026· οι αιτήσεις όμως δεν έχουν ανοίξει, οπότε το σήμα είναι της κατάστασης.
+    `${SPITI_MOU_3.name}: ${spitiMou3ProgramStatus(today).badge}, ΚΥΑ ${SPITI_MOU_3_KYA.number}`,
     ...energyProgramStates(today).map(p => `${p.name}: ${p.badge}`),
   ]
 }

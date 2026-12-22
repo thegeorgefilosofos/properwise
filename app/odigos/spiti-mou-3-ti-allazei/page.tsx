@@ -7,12 +7,13 @@
 // μόνο ειπωθεί, σε χωριστό πλαίσιο με την πηγή του.
 //
 // ΚΑΘΕ ΑΡΙΘΜΟΣ ΑΠΟ ΣΤΑΘΕΡΑ. Ο πίνακας, οι ερωτήσεις και οι γραμμές ζουν στο
-// ./content.ts και διαβάζουν το lib/loans/recommend.ts. Όταν βγει η ΚΥΑ του ΙΙΙ,
-// αλλάζει το SPITI_MOU_3 και ο οδηγός ακολουθεί· εδώ αλλάζει μόνο το `updated`
-// στο guides.ts.
+// ./content.ts. Το Ι και το ΙΙ διαβάζονται από το lib/loans/recommend.ts, το ΙΙΙ
+// από το lib/loans/spitiMou3.ts: οι όροι της ΚΥΑ 214590 ΕΞ 2026 (ΦΕΚ Β΄
+// 7749/21.12.2026), ο καθένας με το άρθρο του. Ως τις 22/12/2026 η ενότητα του
+// ΙΙΙ έγραφε «Αναμένεται ΚΥΑ» και ένα πλαίσιο «ανακοίνωση, όχι ακόμη ΦΕΚ».
 //
 // ΣΤΑΤΙΚΗ ΣΕΛΙΔΑ, ΧΩΡΙΣ `revalidate`. Το ΙΙ έχει κλείσει οριστικά (υπογραφές ως
-// 31/08/2026) και η κατάσταση του ΙΙΙ αλλάζει μόνο με αλλαγή στο SPITI_MOU_3, που
+// 31/08/2026) και η κατάσταση του ΙΙΙ αλλάζει μόνο με αλλαγή στο spitiMou3.ts, που
 // ξαναχτίζει τη σελίδα. Με `revalidate` θα γινόταν μία ακόμη συνάρτηση διακομιστή
 // και το βάρος ανά ανάπτυξη θα περνούσε το όριο του docs/perf/server.json.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -22,11 +23,11 @@ import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
-import { feWhole, fn, fpRate, grDate } from '@/lib/core/format';
+import { feWhole, fpRate, grDate } from '@/lib/core/format';
 import {
-  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_2_OUTCOME, SPITI_MOU_3, SPITI_MOU_3_INTEREST, SPITI_MOU_3_REPORTED, SPITI_MOU_LEGAL,
-  spitiMou3Line, spitiMou3ReportedLines, spitiMou3ReportedCaveat, spitiMouClosedSentence,
+  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_2_OUTCOME, SPITI_MOU_3, SPITI_MOU_3_INTEREST, SPITI_MOU_LEGAL, spitiMouClosedSentence,
 } from '@/lib/loans/recommend';
+import { SPITI_MOU_3_KYA, spitiMou3Line, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
 import { programDateLabel } from '@/lib/loans/programStatus';
 import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
 import { shareImage } from '../../og/share';
@@ -42,8 +43,8 @@ const GUIDE = guideAt('/odigos/spiti-mou-3-ti-allazei');
 const H1 = `${SPITI_MOU_3.name}: τι ίσχυε στα προηγούμενα και τι αλλάζει`;
 const TITLE = H1;
 // Κάτω από 160 χαρακτήρες.
-const DESC = `${SPITI_MOU_1.name} και ${NAME_2}: τα όρια δίπλα σε ό,τι έχει ανακοινωθεί για το ${SPITI_MOU_3.name} `
-  + 'χωρίς ακόμη ΦΕΚ και τι γίνεται μέχρι να βγει η ΚΥΑ.';
+const DESC = `${SPITI_MOU_3.name}: οι όροι της ΚΥΑ ${SPITI_MOU_3_KYA.number}, άρθρο προς άρθρο, `
+  + `δίπλα σε ό,τι ίσχυε στο ${SPITI_MOU_1.name} και στο ${NAME_2}.`;
 const URL = siteUrl(GUIDE.href);
 const CALC = { href: '/ypologismos-stegastikou-daneiou', action: 'Υπολογισμός της δόσης του στεγαστικού' } as const;
 
@@ -55,8 +56,8 @@ export const metadata: Metadata = publicMetadata({
 // τέλος, για όποιον συγκρίνει (17/12/2026). Τα id μένουν ίδια: σύνδεσμοι προς
 // #spiti-mou-1 κ.λπ. δεν σπάνε.
 const S = {
-  three: { id: 'spiti-mou-3', over: '1. Το νέο', title: `${SPITI_MOU_3.name}: τι έχει ανακοινωθεί` },
-  pending: { id: 'ti-ekkremei', over: '2. Εκκρεμότητες', title: 'Τι λείπει ακόμη' },
+  three: { id: 'spiti-mou-3', over: '1. Το νέο', title: `${SPITI_MOU_3.name}: οι όροι της ΚΥΑ` },
+  pending: { id: 'ti-ekkremei', over: '2. Εκκρεμότητες', title: 'Τι μένει ως την έναρξη' },
   now: { id: 'apo-simera', over: '3. Από σήμερα', title: 'Τι μπορείς να κάνεις τώρα' },
   compare: { id: 'sygkrisi', over: '4. Σύγκριση', title: 'Ι, ΙΙ και ΙΙΙ ανά κριτήριο' },
   one: { id: 'spiti-mou-1', over: '5. Το πρώτο', title: `${SPITI_MOU_1.name}: τι ίσχυε` },
@@ -64,17 +65,25 @@ const S = {
 } as const;
 
 const STRONG = { color: 'var(--text-primary)' } as const;
-const MARK_STYLE: CSSProperties = {
-  display: 'block', marginTop: 4, fontSize: 11, fontWeight: 650, letterSpacing: '0.02em',
-  color: 'var(--warning)', textTransform: 'none',
+/** Η παραπομπή κάτω από την τιμή: μικρή, αχνή, χωρίς να ανταγωνίζεται τον αριθμό. */
+const REF_STYLE: CSSProperties = {
+  display: 'block', marginTop: 4, fontSize: 12, fontWeight: 500, letterSpacing: '0.01em',
+  color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums',
 };
 
-/** Ένα κελί του πίνακα: τα «όχι ακόμη επίσημο» με σήμα, τα κενά αχνά. */
+/** Ένα κελί του πίνακα: τα επίσημα του ΙΙΙ με το άρθρο τους, τα κενά αχνά. */
 function CellView({ c }: { c: Cell }) {
-  if (c.kind === 'reported') return <td>{c.text}<span style={MARK_STYLE}>ανακοίνωση, όχι ακόμη ΦΕΚ</span></td>;
   if (c.kind === 'none' || c.kind === 'notfound') return <td style={{ color: 'var(--text-tertiary)' }}>{c.text}</td>;
-  return <td>{c.text}</td>;
+  return <td>{c.text}{c.ref && <span style={REF_STYLE}>{c.ref}</span>}</td>;
 }
+
+/** Ο ορισμός ενός όρου: ετικέτα, τιμή και άρθρο σε μία γραμμή του καταλόγου. */
+// Δύο στήλες στο πλατύ, μία στο κινητό: το flex-wrap ρίχνει την τιμή κάτω από
+// την ετικέτα όταν δεν χωρούν δίπλα δίπλα, χωρίς media query.
+const TERM_ROW: CSSProperties = {
+  display: 'flex', flexWrap: 'wrap', columnGap: 24, rowGap: 4,
+  padding: '13px 0', borderTop: '1px solid var(--border-subtle)',
+};
 
 function ExtLink({ href, children }: { href: string; children: string }) {
   return <a href={href} rel="noopener noreferrer" className="lp-link" style={LINK_STYLE}>{children}</a>;
@@ -90,13 +99,13 @@ export default function Page() {
   });
   const P1 = SPITI_MOU_1;
   const P3 = SPITI_MOU_3;
-  const R = SPITI_MOU_3_REPORTED;
+  const KYA = SPITI_MOU_3_KYA;
 
   const SOURCES = [
     <>{`${P1.name}: ${P1.legalBasis}. `}<ExtLink href={P1.sources.portal}>stegasi.gov.gr</ExtLink>{' · '}<ExtLink href={P1.sources.qa}>ερωτήσεις και απαντήσεις της ΕΑΤ</ExtLink>{' · '}<ExtLink href={P1.sources.terms}>ανακοίνωση της ΔΥΠΑ για τους όρους</ExtLink>{' · '}<ExtLink href={P1.sources.opening}>έναρξη αιτήσεων</ExtLink>{' · '}<ExtLink href={P1.sources.closing}>λήξη αιτήσεων</ExtLink>.</>,
     <>{`${NAME_2}: ${SPITI_MOU_LEGAL.kya}, όπως τροποποιήθηκε, τελευταία για το εισόδημα και τις προθεσμίες με την ${SPITI_MOU_LEGAL.incomeAmendment}. `}<ExtLink href={SPITI_MOU_LEGAL.sources.kya}>ΚΥΑ στην ΕΑΤ</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.incomeAmendment}>ανακοίνωση των υπουργείων για τη διεύρυνση</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.portal}>stegasi.gov.gr</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.certificate}>βεβαίωση επιλεξιμότητας στο gov.gr</ExtLink>.</>,
-    <>{`${P3.name}: `}<ExtLink href={P3.sources.announcement}>ομιλία του πρωθυπουργού στη ΔΕΘ</ExtLink>{' · '}<ExtLink href={P3.sources.pressConference}>συνέντευξη Τύπου</ExtLink>{' · '}<ExtLink href={P3.sources.hdb}>δελτίο Τύπου της ΕΑΤ</ExtLink>{' · '}<ExtLink href={P3.sources.measures}>εξειδίκευση των μέτρων</ExtLink>.</>,
-    <>{'Ανακοίνωση, όχι ακόμη ΦΕΚ: '}<ExtLink href={R.source.url}>{R.source.label}</ExtLink>{` · έλεγχος για ΚΥΑ στις ${grDate(R.reviewedAt)}: δεν βρέθηκε.`}</>,
+    <>{`${P3.name}, ανακοίνωση: `}<ExtLink href={P3.sources.announcement}>ομιλία του πρωθυπουργού στη ΔΕΘ</ExtLink>{' · '}<ExtLink href={P3.sources.pressConference}>συνέντευξη Τύπου</ExtLink>{' · '}<ExtLink href={P3.sources.hdb}>δελτίο Τύπου της ΕΑΤ</ExtLink>{' · '}<ExtLink href={P3.sources.measures}>εξειδίκευση των μέτρων</ExtLink>.</>,
+    <>{`${P3.name}, όροι: ${KYA.label}, «${KYA.title}». `}<ExtLink href={KYA.url}>ΦΕΚ στο Εθνικό Τυπογραφείο</ExtLink>{` · ανάγνωση στις ${grDate(KYA.toolReadAt)}.`}</>,
     <>{`${NAME_2}, απολογισμός: `}<ExtLink href={SPITI_MOU_2_OUTCOME.source.url}>{SPITI_MOU_2_OUTCOME.source.label}</ExtLink>{` · έλεγχος στις ${grDate(SPITI_MOU_2_OUTCOME.checkedAt)}.`}</>,
     <>{'Εκδήλωση ενδιαφέροντος: '}{SPITI_MOU_3_INTEREST.banks.map((b, i) => <span key={b.url}>{i > 0 && ' · '}<ExtLink href={b.url}>{`σελίδα της ${b.nameGen}`}</ExtLink></span>)}{` · έλεγχος στις ${grDate(SPITI_MOU_3_INTEREST.checkedAt)}.`}</>,
     'Όριο δόσης: ΠΕΕ 227/1/08.03.2024 της Τράπεζας της Ελλάδος, ισχύει από 01/01/2025.',
@@ -118,36 +127,31 @@ export default function Page() {
         <p className="lg-p">{spitiMou3Line()}</p>
         {closed && <p className="lg-p">{closed}</p>}
         <p className="lg-p">
-          {`Το «${SPITI_MOU_3.name}» (γράφεται και «Σπίτι μου 3») είναι ο τρίτος κύκλος των στεγαστικών με κρατική στήριξη. Ο οδηγός λέει τι έχει ανακοινωθεί, τι λείπει και τι γίνεται από σήμερα. Δεν κρίνει επιλεξιμότητα: αυτό θα γίνει μόνο με την ΚΥΑ.`}
+          {`Το «${SPITI_MOU_3.name}» (γράφεται και «Σπίτι μου 3») είναι ο τρίτος κύκλος των στεγαστικών με κρατική στήριξη. Ο οδηγός γράφει τους όρους όπως τους ορίζει η ΚΥΑ, με το άρθρο δίπλα σε καθέναν, τι μένει ως την έναρξη και πώς συγκρίνονται με το Ι και το ΙΙ.`}
         </p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{checkedLine()}</div>
 
-        {/* 1. Σπίτι μου ΙΙΙ */}
+        {/* 1. Σπίτι μου ΙΙΙ: οι όροι, ένας ανά γραμμή, από το spitiMou3.ts */}
         <H2 {...S.three} />
-        <ul className="lg-ul">
-          <li><strong style={STRONG}>{'Ανακοίνωση:'}</strong>{` στη ΔΕΘ, ${grDate(P3.announcedOn)}.`}</li>
-          <li><strong style={STRONG}>{'Φορέας:'}</strong>{` ${P3.channel} (ΕΑΤ).`}</li>
-          <li><strong style={STRONG}>{'Προϋπολογισμός:'}</strong>{` ${fn(P3.budgetEur / 1e9)} δισ. ευρώ, κατά την ΕΑΤ.`}</li>
-          <li><strong style={STRONG}>{'Έναρξη:'}</strong>{` ${P3.startLabel}, κατά την ΕΑΤ. Δεν είναι ημερομηνία αιτήσεων.`}</li>
-          <li><strong style={STRONG}>{'Ηλικία:'}</strong>{` έως ${P3.ageMax} ετών, κατά την ανακοίνωση της ΕΑΤ.`}</li>
-        </ul>
         <p className="lg-p">
-          {`Όλα είναι ανακοίνωση, όχι ακόμη ΦΕΚ. Στις ${grDate(R.reviewedAt)} δεν βρέθηκε ΚΥΑ ούτε πρόσκληση της ΕΑΤ προς τις τράπεζες.`}
+          {`Η ${KYA.label} ισχύει από τη δημοσίευσή της (άρθρο 15). Οι όροι είναι οι ίδιοι σε όλες τις τράπεζες που θα συμμετέχουν· η τράπεζα κρίνει επιπλέον την πιστοληπτική ικανότητα και την εκτίμηση του ακινήτου.`}
+        </p>
+        <dl aria-label={`Οι όροι της ΚΥΑ για το ${P3.name}`} style={{ margin: '18px 0 0', borderBottom: '1px solid var(--border-subtle)' }}>
+          {spitiMou3TermLines().map(l => (
+            <div key={l.label} style={TERM_ROW}>
+              <dt style={{ flex: '0 0 10.5rem', fontWeight: 600, color: 'var(--text-primary)', fontSize: 'var(--fs-base)', lineHeight: 1.5 }}>{l.label}</dt>
+              <dd style={{ flex: '1 1 18rem', minWidth: 0, margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--fs-base)', lineHeight: 1.55, textWrap: 'pretty' }}>
+                {l.text}
+                <span style={REF_STYLE}>{l.ref}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="lg-p" style={{ marginTop: 14, fontSize: 'var(--fs-sm)', color: 'var(--text-tertiary)' }}>
+          {'Πηγή: '}<ExtLink href={KYA.url}>{`${KYA.label}`}</ExtLink>{`, Εθνικό Τυπογραφείο.`}
         </p>
 
-        {/* ΤΟ ΠΛΑΙΣΙΟ «ΟΧΙ ΑΚΟΜΗ ΕΠΙΣΗΜΟ». Μόνο από τις δύο συναρτήσεις του
-            recommend.ts, με την πηγή τους από κάτω (απόφαση 19/10/2026). */}
-        <aside aria-label="Τι έχει ανακοινωθεί: ανακοίνωση, όχι ακόμη ΦΕΚ" className="lg-note lg-note-tip" style={{ marginTop: 16, borderLeftColor: 'var(--warning)',
-          background: 'color-mix(in srgb, var(--warning) 7%, var(--bg-elevated))' }}>
-          <strong style={{ ...STRONG, display: 'block', marginBottom: 8 }}>{'Τι έχει ανακοινωθεί: ανακοίνωση, όχι ακόμη ΦΕΚ'}</strong>
-          <ul className="lg-ul" style={{ marginBottom: 10 }}>
-            {spitiMou3ReportedLines().map(l => <li key={l}>{l}</li>)}
-          </ul>
-          <span>{`${spitiMou3ReportedCaveat()} `}</span>
-          <span>{'Πηγή: '}<ExtLink href={R.source.url}>{R.source.label}</ExtLink>.</span>
-        </aside>
-
-        {/* 2. Τι λείπει ακόμη */}
+        {/* 2. Τι μένει ως την έναρξη */}
         <H2 {...S.pending} />
         <ul className="lg-ul">
           {pendingLines().map(l => <li key={l}>{l}</li>)}
@@ -161,13 +165,13 @@ export default function Page() {
         <p className="lg-p">
           {'Ο '}
           <Link href={CALC.href} className="lp-link" style={LINK_STYLE}>υπολογιστής στεγαστικού</Link>
-          {' δείχνει τη δόση με τα σημερινά επιτόκια των τραπεζών, χωρίς κρατικό πρόγραμμα.'}
+          {' δείχνει τη δόση με τα σημερινά επιτόκια των τραπεζών. Δόση με το πρόγραμμα θα βγει όταν δημοσιευτούν τα επιτόκια των τραπεζών που συμμετέχουν.'}
         </p>
 
         {/* 4. Σύγκριση */}
         <H2 {...S.compare} />
         <p className="lg-p">
-          {'Στη στήλη του ΙΙΙ κανένα στοιχείο δεν έχει ακόμη ΦΕΚ: ό,τι γράφεται είναι ανακοίνωση, με σήμα «ανακοίνωση, όχι ακόμη ΦΕΚ».'}
+          {`Η στήλη του ΙΙΙ είναι από την ${KYA.label}· κάτω από κάθε τιμή γράφεται το άρθρο.`}
         </p>
         <div className="po-table-box" style={{ marginTop: 14 }}>
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
@@ -229,7 +233,7 @@ export default function Page() {
         <RelatedGuides current={GUIDE} />
 
         <div className="lg-note lg-note-fine" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
-          {'Ο οδηγός είναι ενημερωτικός. Δεν κρίνει επιλεξιμότητα και δεν αντικαθιστά τους όρους της ΚΥΑ ή της τράπεζας. Ομάδα PROPERWISE.'}
+          {'Ο οδηγός είναι ενημερωτικός. Την επιλεξιμότητα την ελέγχει η τράπεζα και τη βεβαιώνει το gov.gr· ο οδηγός δεν αντικαθιστά την ΚΥΑ ή τους όρους της τράπεζας. Ομάδα PROPERWISE.'}
         </div>
       </GuideMain>
 
