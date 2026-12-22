@@ -148,6 +148,14 @@ for (const a of SHORT_CASES) {
 const jan = taxDeadlines('2027-01', TODAY);
 ok('προθεσμίες μήνα: ό,τι δείχνει η σελίδα του μήνα', jan.deadlines.length === deadlinesOfMonth('2027-01').length && jan.deadlines.length > 0);
 ok('προθεσμίες μήνα: σύνδεσμος στη σελίδα του μήνα', new URL(jan.url).pathname === '/prothesmies/2027-01' && fromAssistant(jan.url));
+// Ο βοηθός δέχεται μήνες από πέρσι ως του χρόνου, αλλά σελίδα έχουν μόνο οι
+// δώδεκα πριν και οι έντεκα μετά τον τρέχοντα (hasMonthPage). Για μήνα χωρίς
+// σελίδα ο σύνδεσμος πηγαίνει στον κόμβο, όχι σε 404 (έλεγχος SEO 22/12/2026).
+for (const m of ['2025-01', '2025-11', '2027-12']) {
+  const r = taxDeadlines(m, TODAY);
+  ok(`προθεσμίες ${m}: χωρίς σελίδα μήνα, σύνδεσμος στον κόμβο`, deadlineMonthOk(m, TODAY) && new URL(r.url).pathname === '/prothesmies' && r.deadlines.length > 0);
+}
+ok('προθεσμίες 2025-12: ο πρώτος μήνας με σελίδα κρατά τη δική του', new URL(taxDeadlines('2025-12', TODAY).url).pathname === '/prothesmies/2025-12');
 ok('προθεσμίες: επίσημη πηγή σε κάθε γραμμή', jan.deadlines.every(d => d.official_url.startsWith('https://')));
 const next = taxDeadlines(undefined, TODAY);
 ok('χωρίς μήνα: οι επόμενες, από σήμερα', next.deadlines.length > 0 && next.deadlines.every(d => d.date >= TODAY));

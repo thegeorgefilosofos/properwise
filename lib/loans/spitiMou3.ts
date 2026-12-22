@@ -232,7 +232,7 @@ export function spitiMou3Check(i: SpitiMou3Input, today = '2026-12-22'): SpitiMo
     const ages = [i.age, household === 'married' ? i.partnerAge : undefined].filter(has)
     const label = `Ηλικία ${K.ageMin.value} έως ${K.ageMax.value} ετών${household === 'married' ? ', ο ένας από τους δύο' : ''}`
     row('age', label, K.ageMin.ref, !ages.length ? 'unknown' : ages.some(inRange) ? 'pass' : 'fail',
-      ages.length ? ages.map(a => `${fn(a)} ετών`).join(' και ') : pending)
+      ages.length ? `${ages.map(a => fn(a)).join(' και ')} ετών` : pending)
   }
   // Εισόδημα.
   {

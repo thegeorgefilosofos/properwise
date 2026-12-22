@@ -51,6 +51,47 @@ const link = (href: string, text: ReactNode) => (
   <Link href={href} className="lp-link po-tap-inline" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{text}</Link>
 );
 
+/**
+ * ΠΡΟΗΓΟΥΜΕΝΟΣ ΚΑΙ ΕΠΟΜΕΝΟΣ ΜΗΝΑΣ, ΜΟΝΟ ΜΕΣΑ ΣΤΟ ΠΑΡΑΘΥΡΟ (έλεγχος SEO 22/12/2026).
+ * Σύνδεσμος μόνο προς μήνα που ανοίγει (`hasMonthPage`): ο πρώτος μήνας του
+ * παραθύρου δεν δείχνει «Προηγούμενος» και ο τελευταίος δεν δείχνει «Επόμενος».
+ *
+ * Δύο ίσες στήλες, η καθεμία κάρτα με ετικέτα και μήνα (`.pth-step`, app/globals.css).
+ * Στην άκρη μένει μία κάρτα, στο ίδιο πλάτος και ύψος, στο κέντρο: ούτε κενό
+ * στοιχείο που κρατά τη θέση της άλλης, ούτε κάρτα κολλημένη στη μία πλευρά,
+ * ούτε αλλαγή ύψους από μήνα σε μήνα.
+ */
+/** Η κατεύθυνση ως σχήμα, όχι ως χαρακτήρας βέλους μέσα στο κείμενο (guard-no-arrows). */
+const Chevron = ({ dir }: { dir: 'prev' | 'next' }) => (
+  <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"
+    strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="pth-chev">
+    <path d={dir === 'prev' ? 'M7.5 2.5 4 6l3.5 3.5' : 'M4.5 2.5 8 6l-3.5 3.5'} />
+  </svg>
+);
+
+function MonthNav({ month, today }: { month: string; today: string }) {
+  const sides = [
+    { key: shiftMonth(month, -1), dir: 'prev' as const, label: 'Προηγούμενος' },
+    { key: shiftMonth(month, 1), dir: 'next' as const, label: 'Επόμενος' },
+  ].filter(s => hasMonthPage(s.key, today));
+  if (!sides.length) return null;
+  const single = sides.length === 1;
+  return (
+    <nav aria-label="Άλλοι μήνες" className="pth-nav">
+      {sides.map(s => (
+        <Link key={s.dir} href={monthPath(s.key)} rel={s.dir} className="lp-link pth-step" data-dir={s.dir} data-single={single ? '' : undefined}>
+          {/* Ο αναγνώστης οθόνης ακούει «Προηγούμενος μήνας: Μάιος 2026»· η κατεύθυνση είναι σχήμα, δεν διαβάζεται. */}
+          <span className="pth-step-label">
+            {s.dir === 'prev' && <Chevron dir="prev" />}{s.label}<span className="sr-only"> μήνας:</span>
+            {s.dir === 'next' && <Chevron dir="next" />}
+          </span>
+          <span className="pth-step-month">{monthLabel(s.key)}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 /** Ο σκελετός: τίτλος, εισαγωγή, μήνες, πλοήγηση, υπενθυμίσεις. */
 /** Το ύφος του τίτλου της σελίδας· ο ίδιος ο `<h1>` γράφεται στη σελίδα. */
 export const H1_STYLE = { fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' } as const;
@@ -75,16 +116,7 @@ export function ProthesmiesPage({ heading, intro, months, today, nav, jsonLd }: 
           <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--text-tertiary)' }}>{ENFIA_FEWER_HINT}</p>
         )}
 
-        {nav && (
-          <nav aria-label="Άλλοι μήνες" style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginTop: 24 }}>
-            {/* Μόνο μήνας που ανοίγει (`hasMonthPage`): ο «Επόμενος» του τελευταίου μήνα
-                του χάρτη δεν οδηγεί έξω από αυτόν (έλεγχος SEO 22/12/2026). */}
-            {hasMonthPage(shiftMonth(nav, -1), today)
-              ? link(monthPath(shiftMonth(nav, -1)), `Προηγούμενος μήνας: ${monthLabel(shiftMonth(nav, -1))}`) : <span />}
-            {hasMonthPage(shiftMonth(nav, 1), today)
-              ? link(monthPath(shiftMonth(nav, 1)), `Επόμενος μήνας: ${monthLabel(shiftMonth(nav, 1))}`) : <span />}
-          </nav>
-        )}
+        {nav && <MonthNav month={nav} today={today} />}
 
         <ToolCta
           title="Οι υπενθυμίσεις έρχονται μόνες τους"

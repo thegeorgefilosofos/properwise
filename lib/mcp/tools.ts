@@ -67,7 +67,7 @@ import { regulated } from '@/lib/legal/validity';
 import { incomeYearFor, offeredIncomeYears } from '@/lib/core/declarationYear';
 import { bankReceiptMatters } from '@/lib/billing/presumptive';
 import { taxLimitAsOf, sourceName, type TaxLimitGroup } from '@/lib/facts/taxLimits';
-import { deadlinesOfMonth, monthKeyOf, monthPath, parseMonthKey, shiftMonth, PROTHESMIES_PATH } from '@/lib/seo/prothesmies';
+import { deadlinesOfMonth, hasMonthPage, monthKeyOf, monthPath, parseMonthKey, shiftMonth, PROTHESMIES_PATH } from '@/lib/seo/prothesmies';
 import { LISTED_GUIDES } from '@/app/odigos/guides';
 import { enGuides } from '@/lib/i18n/en/guides';
 import { ASSISTANT_DISCLAIMER } from '@/lib/legal/assistantDisclaimer';
@@ -550,7 +550,9 @@ export function taxDeadlines(month: string | undefined, today: string) {
       confidence: d.obligation.confidence,
       official_url: d.obligation.official_url,
     })),
-    url: assistantLink(month ? monthPath(month) : PROTHESMIES_PATH),
+    // Σελίδα έχουν μόνο οι μήνες του παραθύρου (hasMonthPage)· για τους άλλους ο
+    // κόμβος, όχι σύνδεσμος σε 404.
+    url: assistantLink(month && hasMonthPage(month, today) ? monthPath(month) : PROTHESMIES_PATH),
     disclaimer: ASSISTANT_DISCLAIMER,
   };
 }
