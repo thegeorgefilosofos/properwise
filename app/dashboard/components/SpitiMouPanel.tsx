@@ -147,9 +147,9 @@ export default function SpitiMouPanel({
   const s3Crit: Crit[] = s3.checks.map(c => ({ label: c.label, status: c.state, ref: c.ref,
     detail: c.id === 'income' && c.state !== 'unknown' && s3Indicative ? `${c.detail}, ενδεικτικά` : c.detail }))
   const s3Verdict = s3.criteriaMet === false
-    ? 'Με αυτά τα στοιχεία κάποιο κριτήριο δεν πληρούται.'
+    ? 'Με αυτά τα στοιχεία κάποιο κριτήριο δεν καλύπτεται.'
     : s3.criteriaMet === true
-    ? 'Με αυτά τα στοιχεία πληρούνται τα κριτήρια της ΚΥΑ.'
+    ? 'Καλύπτονται όλα τα κριτήρια της ΚΥΑ.'
     : 'Όσα συμπληρώθηκαν πληρούν τα κριτήρια· τα υπόλοιπα τα ελέγχει η τράπεζα.'
   if (closedLine) {
     return (

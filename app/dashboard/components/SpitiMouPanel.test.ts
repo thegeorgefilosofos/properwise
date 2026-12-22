@@ -42,7 +42,7 @@ ok('σήμα με το ΦΕΚ, όχι «ανακοίνωση, όχι ΦΕΚ»', 
   const r = spitiMou3Check({ household: 'single', children: 0, propertyValue: 200_000, amount: 150_000, years: 25, firstHome: true }, today);
   for (const c of r.checks) ok(`κριτήριο ΚΥΑ: ${c.label}`, html.includes(c.label) && html.includes(c.ref));
   ok('αξία 200.000: περνά', r.checks.find(c => c.id === 'value')?.state === 'pass');
-  ok('με άγνωστη ηλικία δεν λέει «πληρούνται τα κριτήρια»', !html.includes('πληρούνται τα κριτήρια της ΚΥΑ'));
+  ok('με άγνωστη ηλικία δεν λέει «καλύπτονται όλα τα κριτήρια»', !html.includes('Καλύπτονται όλα τα κριτήρια της ΚΥΑ'));
   ok('πεδίο για το φορολογητέο της δήλωσης, με ετικέτα', /<label for="([^"]+)"[^>]*>Φορολογητέο εισόδημα της δήλωσης/.test(html) && /inputMode="decimal"|inputmode="decimal"/.test(html));
   ok('...και λέει ότι ως τότε το εισόδημα είναι ενδεικτικό', html.includes('μηνιαίο επί δώδεκα, ενδεικτικά'));
 }

@@ -60,7 +60,7 @@ export function spiti3Input(f: Spiti3Fields): SpitiMou3Input {
   };
 }
 
-const STATE_WORD: Record<CheckState, string> = { pass: 'Πληρούται', fail: 'Δεν πληρούται', unknown: 'Θέλει επιβεβαίωση' };
+const STATE_WORD: Record<CheckState, string> = { pass: 'Καλύπτεται', fail: 'Δεν καλύπτεται', unknown: 'Θέλει επιβεβαίωση' };
 const STATE_COLOR: Record<CheckState, string> = { pass: 'var(--positive)', fail: 'var(--negative)', unknown: 'var(--text-tertiary)' };
 
 function Mark({ state }: { state: CheckState }) {
@@ -98,10 +98,10 @@ export function Spiti3Check({ today }: { today: string }) {
   const homeLim = spitiMou3SuitableHomeSqm({ married: f.household === 'married', children: input.children ?? 0, disability67: input.disability67 });
 
   const headline = verdict === 'fail'
-    ? `Δεν πληρούνται ${failed.length === 1 ? 'ένα κριτήριο' : `${fn(failed.length)} κριτήρια`} της ΚΥΑ.`
+    ? (failed.length === 1 ? 'Δεν καλύπτεται ένα κριτήριο της ΚΥΑ.' : `Δεν καλύπτονται ${fn(failed.length)} κριτήρια της ΚΥΑ.`)
     : verdict === 'unknown'
     ? `${open.length === 1 ? 'Ένα κριτήριο θέλει' : `${fn(open.length)} κριτήρια θέλουν`} ακόμη στοιχεία.`
-    : 'Με αυτά τα στοιχεία πληρούνται τα κριτήρια της ΚΥΑ.';
+    : 'Καλύπτονται όλα τα κριτήρια της ΚΥΑ.';
   const say = verdict === 'fail' ? `${headline} ${failed.map(c => c.label).join('. ')}.` : headline;
 
   return (
@@ -170,10 +170,10 @@ export function Spiti3Check({ today }: { today: string }) {
             <li key={c.id} style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: '1px solid var(--border-subtle)' }}>
               <Mark state={c.state} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10, rowGap: 2 }}>
-                  <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.45, textWrap: 'pretty' }}>{c.label}</span>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: STATE_COLOR[c.state], whiteSpace: 'nowrap' }}>{STATE_WORD[c.state]}</span>
-                </div>
+                {/* Η κατάσταση πάντα στη δική της γραμμή κάτω από τον τίτλο: δίπλα του
+                    έπεφτε άλλοτε στην ίδια γραμμή κι άλλοτε στην επόμενη. */}
+                <span style={{ display: 'block', fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.45, textWrap: 'pretty' }}>{c.label}</span>
+                <span style={{ display: 'block', marginTop: 2, fontSize: 12, fontWeight: 600, lineHeight: 1.5, color: STATE_COLOR[c.state] }}>{STATE_WORD[c.state]}</span>
                 <div style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
                   {c.state === 'unknown' ? c.ref : `${c.detail} · ${c.ref}`}
                 </div>
