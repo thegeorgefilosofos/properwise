@@ -201,7 +201,7 @@ export default function Page() {
         <p className="lg-p">{`The III column is from ${KYA_EN}; the article is under each value.`}</p>
         <div className="po-table-box" style={{ marginTop: 14 }}>
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
-            <table className="po-table tbl-fixed" style={{ ['--tbl-min' as string]: '680px' }}>
+            <table className="po-table tbl-fixed" style={{ ['--tbl-min' as string]: '620px' }}>
               <caption>{`${NAMES.join(', ')}: the criteria one by one`}</caption>
               <colgroup><col style={{ width: '19%' }} />{NAMES.map(n => <col key={n} style={{ width: '27%' }} />)}</colgroup>
               <thead><tr><th scope="col">Criterion</th>{NAMES.map(n => <th key={n} scope="col">{n}</th>)}</tr></thead>

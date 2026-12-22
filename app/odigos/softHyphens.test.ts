@@ -23,7 +23,7 @@
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { existsSync, readFileSync } from 'node:fs';
-import { hy } from '@/components/Hyphen';
+import { hy, refsOnly } from '@/components/Hyphen';
 import { GUIDES } from './guides';
 
 const SHY = '\u00AD';
@@ -43,6 +43,19 @@ async function main() {
   // περνούσε κάθε σελίδα ως «καθαρή».
   ok('το `hy()` βάζει ακόμη μαλακά ενωτικά (ο έλεγχος δεν είναι κενός)',
     renderToStaticMarkup(createElement('p', null, hy('Το τέλος ανθεκτικότητας στην κλιματική κρίση.'))).includes(SHY));
+
+  // ── ΚΑΙ ΣΤΟΝ ΠΙΝΑΚΑ ΟΙ ΠΑΡΑΠΟΜΠΕΣ ΔΕΝ ΣΠΑΝΕ (22/12/2026) ───────────────────
+  // Το `table` περνούσε άθικτο: «·» στην άκρη γραμμής στις κεφαλίδες γραμμών
+  // και εύρη ημερομηνιών χωρισμένα μετά την παύλα. Μόνο `bindRefs`, χωρίς
+  // ενωτικά ούτε δέσιμο μικρών λέξεων.
+  const tbl = renderToStaticMarkup(createElement('div', null, refsOnly(
+    createElement('table', null, createElement('tbody', null, createElement('tr', null,
+      createElement('th', null, 'Ιδιοκτήτης · Ημερομηνία του νόμου'),
+      createElement('td', null, '01/07/2026–31/12/2026 και η δόση')))))));
+  ok('πίνακας: η «·» δεμένη και από τις δύο πλευρές', tbl.includes('Ιδιοκτήτης\u00a0·\u00a0Ημερομηνία'));
+  ok('πίνακας: το εύρος δεν σπάει μετά την παύλα', tbl.includes('–\u206031/12/2026'));
+  ok('πίνακας: καμία μικρή λέξη δεμένη (η στήλη τυλίγεται στα κενά της)', tbl.includes('και η δόση'));
+  ok('πίνακας: κανένα μαλακό ενωτικό', !tbl.includes(SHY));
 
   // Και ο κόμβος των εργαλείων (27.10.2026): ίδια σύνθεση (app/HubParts.tsx), ίδιος κανόνας.
   const routes = [{ href: '/odigos', file: './page' }, { href: '/ergaleia', file: '../ergaleia/page' },
@@ -90,7 +103,11 @@ async function main() {
   const prose = /\.gd \.lg-p, \.gd \.lg-ul li \{([^}]*hyphens[^}]*)\}/.exec(css)?.[1] ?? '';
   ok('η στήλη του οδηγού συλλαβίζεται από τον περιηγητή (hyphens: auto)', /hyphens\s*:\s*auto/.test(prose));
   // Πέρα πέρα χωρίς ελληνικό λεξικό (Firefox, Safari) ανοίγει ποτάμια λευκού.
-  ok('και στοιχίζεται αριστερά, όχι πέρα πέρα', /text-align\s*:\s*start/.test(prose) && !/justify/.test(prose));
+  ok('στο κινητό στοιχίζεται αριστερά', /text-align\s*:\s*start/.test(prose) && !/justify/.test(prose));
+  // ΠΕΡΑ ΠΕΡΑ ΑΠΟ ΤΗΝ ΤΑΜΠΛΕΤΑ (απόφαση ιδιοκτήτη, 22/12/2026), με συλλαβισμό του
+  // περιηγητή: χωρίς `hyphens: auto` η πλήρης στοίχιση ανοίγει ποτάμια λευκού.
+  const wide = /@media \(min-width: 641px\) \{\s*\.pf-read \.gd :is\(\.lg-p, \.lg-ul > li, \.lg-note\), \.pf-read \.gd \.gd-quick-p \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  ok('από τα 641 πέρα πέρα, με συλλαβισμό του περιηγητή', /text-align\s*:\s*justify/.test(wide) && /hyphens\s*:\s*auto/.test(wide));
 
   console.log(fail ? `✗ softHyphens: ${fail} απέτυχαν, ${pass} πέρασαν` : `✓ softHyphens: ${pass} έλεγχοι πέρασαν`);
   if (fail) process.exit(1);
