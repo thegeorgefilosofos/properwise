@@ -95,7 +95,9 @@ const src = new Map(files.map(f => [f, noComments(readFileSync(f, 'utf8'))]));
 // ΚΑΙ ΤΟ proxy.ts ΣΤΗ ΡΙΖΑ (17.11.2026). Είναι ο διαμεσολαβητής του Next και
 // καλεί τους κανόνες γλώσσας του lib/i18n/locale.ts (recipientLocale,
 // isAppPath, appLocale)· έξω από το glob, ο φύλακας τους έβλεπε «μόνο με τεστ».
-const edge = globSync(['supabase/functions/**/*.ts', 'proxy.ts'])
+// ΚΑΙ ΤΟ next.config.ts (22.12.2026), για τον ίδιο λόγο: τρέχει στο χτίσιμο και
+// καλεί το ogFrameHash (lib/core/ogFrameHash.ts), την έκδοση των εικόνων κοινοποίησης.
+const edge = globSync(['supabase/functions/**/*.ts', 'proxy.ts', 'next.config.ts'])
   .filter(f => !f.includes('node_modules'))
   .map(f => noComments(readFileSync(f, 'utf8')))
   .join('\n');

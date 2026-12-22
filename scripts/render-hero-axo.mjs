@@ -22,6 +22,7 @@
 //   node scripts/render-hero-axo.mjs
 // ═══════════════════════════════════════════════════════════════════════════
 import { writeFileSync } from 'node:fs'
+import { brotliCompressSync, constants as zc } from 'node:zlib'
 
 const OUT = new URL('../app/HomeAxoSvg.ts', import.meta.url).pathname
 
@@ -172,3 +173,15 @@ export const AXO_VIEWBOX = '${vb}';
 export const AXO_BODY = '${defs}${s}';
 `)
 console.log(`✓ app/HomeAxoSvg.ts: ${(defs + s).length} χαρακτήρες, viewBox ${vb}`)
+
+// ΚΑΙ ΣΥΜΠΙΕΣΜΕΝΟ, ΓΙΑ ΤΗΝ ΚΑΡΤΑ ΚΟΙΝΟΠΟΙΗΣΗΣ (app/og/axo.ts). Τα 32 KB του
+// κειμένου ανέβαιναν αυτούσια με τη συνάρτηση /og/[slug]· σε Brotli είναι ~7 KB
+// και ο Node τα ανοίγει χωρίς πακέτο. Το app/og/version.test.ts ελέγχει ότι
+// ανοίγουν στο ίδιο ακριβώς σχέδιο με το app/HomeAxoSvg.ts.
+const packed = brotliCompressSync(defs + s, { params: { [zc.BROTLI_PARAM_QUALITY]: 11 } }).toString('base64')
+writeFileSync(new URL('../app/og/axoPacked.ts', import.meta.url).pathname, `// ΠΑΡΑΓΕΤΑΙ ΑΠΟ ΤΟ scripts/render-hero-axo.mjs. Μην το διορθώνεις με το χέρι.
+// Το AXO_BODY του app/HomeAxoSvg.ts σε Brotli και base64, για την κάρτα κοινοποίησης.
+export const AXO_PACKED_VIEWBOX = '${vb}';
+export const AXO_PACKED = '${packed}';
+`)
+console.log(`✓ app/og/axoPacked.ts: ${packed.length} χαρακτήρες`)

@@ -32,7 +32,7 @@ import { grUpper } from '@/lib/core/format';
 import { T } from '@/components/tokens';
 import { OG_COLORS } from '@/lib/core/ogColors';
 
-const SIZE = { width: SHARE_IMAGE.width, height: SHARE_IMAGE.height };
+export const SIZE = { width: SHARE_IMAGE.width, height: SHARE_IMAGE.height };
 
 type Weight = 500 | 700 | 800;
 type Loaded = {
@@ -42,7 +42,8 @@ type Loaded = {
 
 let loaded: Loaded | null = null;
 
-function assets(): Loaded {
+/** Οι γραμματοσειρές και η παλέτα, φορτωμένες μία φορά (και για το app/og/homeFrame.tsx). */
+export function assets(): Loaded {
   if (loaded) return loaded;
   const root = process.cwd();
   // ΕΝΑ ΑΡΧΕΙΟ ΑΝΑ ΠΑΧΟΣ, ΜΕ ΕΛΛΗΝΙΚΑ ΚΑΙ ΛΑΤΙΝΙΚΑ ΜΑΖΙ. Με δύο αρχεία ανά πάχος
@@ -68,8 +69,6 @@ export type OgFrame = {
   /** Η μικρή ετικέτα πάνω δεξιά: «Υπολογιστής», «Οδηγός». */
   kicker?: string;
   title: string;
-  /** Συνέχεια του τίτλου σε δεύτερη γραμμή, στο μπλε της μάρκας (όπως στο AuthAside). */
-  accent?: string;
   /** Σύντομα γεγονότα της σελίδας, ως τέσσερα. */
   chips?: readonly string[];
   /** Η διαδρομή της σελίδας, για τη γραμμή της διεύθυνσης. */
@@ -82,7 +81,7 @@ const mark = (size: number, fill: string) => (
   </svg>
 );
 
-export function ogFrame({ kicker, title, accent, chips = [], path = '' }: OgFrame) {
+export function ogFrame({ kicker, title, chips = [], path = '' }: OgFrame) {
   const { fonts, c } = assets();
   const host = SITE.replace(/^https?:\/\//, '').replace(/\/$/, '');
   // Η διαφάνεια γράφεται ως κατάληξη στο δεκαεξαδικό του token: κανένα νέο
@@ -127,7 +126,6 @@ export function ogFrame({ kicker, title, accent, chips = [], path = '' }: OgFram
             fontSize: long ? 58 : 68, fontWeight: 800, lineHeight: 1.08, letterSpacing: '-0.025em', maxWidth: 1000,
           }}>
             <div style={{ display: 'flex' }}>{title}</div>
-            {accent && <div style={{ display: 'flex', color: c.accent }}>{accent}</div>}
           </div>
           {chips.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: T.sp.md, marginTop: T.sp.section }}>

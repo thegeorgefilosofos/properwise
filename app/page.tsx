@@ -1,4 +1,5 @@
-import { SITE, PRODUCT_NAME, SHARE_IMAGE, HOME_TAB_TITLE } from '@/lib/core/site';
+import { SITE, PRODUCT_NAME, HOME_TAB_TITLE } from '@/lib/core/site';
+import { HOME_SHARE_IMAGE } from './og/homeShare';
 import { HOME_DESCRIPTION } from './homeDescription';
 import { languageAlternates } from '@/lib/i18n/paths'
 import HomeLanding from './HomeLanding'
@@ -41,8 +42,8 @@ export const metadata = {
   // το αντίστοιχο της ρίζας, δεν το συμπληρώνει: χωρίς `images` η αρχική ήταν
   // η μόνη σελίδα χωρίς og:image και κάθε κοινοποίηση του properwise.gr έβγαινε
   // χωρίς εικόνα (28.09.2026, το βράδυ πριν την πρώτη ανάρτηση).
-  openGraph: { title: OG_TITLE, description: OG_DESC, url: SITE, type: 'website', locale: 'el_GR', alternateLocale: ['en_US'], siteName: 'PROPERWISE', images: [SHARE_IMAGE] },
-  twitter: { card: 'summary_large_image', title: OG_TITLE, description: OG_DESC, images: [SHARE_IMAGE] },
+  openGraph: { title: OG_TITLE, description: OG_DESC, url: SITE, type: 'website', locale: 'el_GR', alternateLocale: ['en_US'], siteName: 'PROPERWISE', images: [HOME_SHARE_IMAGE] },
+  twitter: { card: 'summary_large_image', title: OG_TITLE, description: OG_DESC, images: [HOME_SHARE_IMAGE] },
 };
 
 export default function Landing() {

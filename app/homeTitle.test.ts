@@ -30,9 +30,11 @@ ok('η καρτέλα έχει δικό της τίτλο', HOME_TAB_TITLE === '
 ok('ο τίτλος', HOME_TITLE === WANT);
 ok('οι δύο γραμμές του κάνουν τον τίτλο', HOME_TITLE_LINES.join(' ') === WANT);
 
-// Η εικόνα κοινοποίησης: τίτλος + συνέχεια στο μπλε της μάρκας.
+// Η εικόνα κοινοποίησης: ο τίτλος ολόκληρος, στο μελάνι, στις δύο γραμμές
+// του hero (app/og/homeFrame.tsx). Το μπλε μένει για το κουμπί.
 const home = SHARE_CARDS['home'];
-ok('η κάρτα «home» γράφει τον τίτλο', `${home.title} ${home.accent ?? ''}`.trim() === WANT);
+ok('η κάρτα «home» γράφει τον τίτλο', home.title === WANT && home.home === 'el');
+ok('η αγγλική κάρτα γράφει τον αγγλικό τίτλο', SHARE_CARDS['en-home'].title === HOME_HERO.en.h1.join(' ') && SHARE_CARDS['en-home'].home === 'en');
 ok('το alt της εικόνας λέει ό,τι η εικόνα', SHARE_IMAGE.alt === `${PRODUCT_NAME}: ${WANT}`);
 
 // Η σελίδα και η ρίζα διαβάζουν το ίδιο σύμβολο, δεν το ξαναγράφουν.
