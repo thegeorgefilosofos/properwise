@@ -10,7 +10,9 @@ import { ToastHost } from "@/components/Toast";
 import ErrorListener from "@/components/ErrorListener";
 import JustifyPolish from "@/components/JustifyPolish";
 import { ConfirmHost } from "@/components/ConfirmDialog";
-import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, SHARE_IMAGE, HOME_TAB_TITLE } from "@/lib/core/site";
+import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, HOME_TAB_TITLE } from "@/lib/core/site";
+// Η εικόνα με την έκδοσή της (`?v=`, app/og/version.ts): νέο σχέδιο, νέα διεύθυνση.
+import { HOME_SHARE_IMAGE } from "./og/homeShare";
 import { PUB_MODE_KEY } from '@/lib/core/pubMode';
 import { THEME_COLOR } from "@/lib/core/themeColor";
 import { A11Y_INIT_SCRIPT } from "@/lib/core/a11yPrefs";
@@ -51,9 +53,9 @@ export const metadata: Metadata = {
     url: SITE,
     title: SHARE_TITLE,
     description: DESCRIPTION,
-    images: [SHARE_IMAGE],
+    images: [HOME_SHARE_IMAGE],
   },
-  twitter: { card: "summary_large_image", title: SHARE_TITLE, description: DESCRIPTION, images: [SHARE_IMAGE] },
+  twitter: { card: "summary_large_image", title: SHARE_TITLE, description: DESCRIPTION, images: [HOME_SHARE_IMAGE] },
   applicationName: "PROPERWISE",
   // Εγκαταστάσιμη εφαρμογή: το manifest παράγεται από το app/manifest.ts.
   manifest: "/manifest.webmanifest",

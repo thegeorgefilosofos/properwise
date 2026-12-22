@@ -28,6 +28,20 @@ for (const [k, name] of Object.entries(WANT)) {
   ok(`${k}: το ${name} υπάρχει στο app/globals.css`, !!src)
   ok(`${k}: ίδιο με το ${name} (${src})`, OG?.[k] === src, OG?.[k])
 }
+// Το φωτεινό χαρτί της αρχικής (OG_LIGHT): τα tokens του φωτεινού θέματος. Το
+// όνομα ταιριάζει ολόκληρο, ώστε το «--accent» να μη βρει το «--mkt-accent».
+const light = (name: string) => css.match(new RegExp(`(?<![\\w-])${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1]
+const LIGHT = (og as unknown as { OG_LIGHT?: Record<string, string> }).OG_LIGHT
+const WANT_LIGHT: Record<string, string> = {
+  paper: '--bg-base', surface: '--bg-surface', ink: '--text-primary', muted: '--text-secondary',
+  faint: '--text-tertiary', border: '--border-default', accent: '--accent', onAccent: '--on-tone',
+}
+ok('υπάρχει το φωτεινό χαρτί της αρχικής', !!LIGHT)
+for (const [k, name] of Object.entries(WANT_LIGHT)) {
+  const src = light(name)
+  ok(`${k}: το ${name} υπάρχει στο app/globals.css`, !!src)
+  ok(`${k}: ίδιο με το ${name} (${src})`, LIGHT?.[k] === src, LIGHT?.[k])
+}
 const FRAME = readFileSync('app/og/frame.tsx', 'utf8')
 ok('η κάρτα δεν διαβάζει το app/globals.css', !/globals\.css/.test(FRAME.split('\n').filter(l => !l.trim().startsWith('//')).join('\n')))
 

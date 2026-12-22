@@ -14,7 +14,8 @@
 // σελίδα γράψει `openGraph` με το χέρι.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { Metadata } from 'next';
-import { PRODUCT_NAME, SHARE_IMAGE, SITE } from '@/lib/core/site';
+import { PRODUCT_NAME, SITE } from '@/lib/core/site';
+import { HOME_SHARE_IMAGE } from './og/homeShare';
 import { isHiddenGuide } from './odigos/guides';
 import { OG_LOCALE, isEnPath, type Locale } from '@/lib/i18n/locale';
 import { elPathFor, languageAlternates } from '@/lib/i18n/paths';
@@ -36,7 +37,7 @@ export function publicMetadata({ title, description, url, type = 'website', imag
    */
   image?: { url: string; width: number; height: number; alt: string };
 }): Metadata {
-  const images = [image ?? SHARE_IMAGE];
+  const images = [image ?? HOME_SHARE_IMAGE];
   // ΟΔΗΓΟΣ ΕΚΤΟΣ ΚΑΤΑΛΟΓΟΥ, ΕΚΤΟΣ ΕΥΡΕΤΗΡΙΟΥ (27.10.2026). Η ίδια συνθήκη με τον
   // κόμβο και τον χάρτη (`isHiddenGuide`, app/odigos/guides.ts): όσο ο οδηγός
   // περιμένει υπογραφή, η σελίδα του απαντά αλλά δεν ευρετηριάζεται.

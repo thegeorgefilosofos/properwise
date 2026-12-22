@@ -1,0 +1,80 @@
+// npx tsx app/og/version.test.ts
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΚΑΡΤΑ ΤΗΣ ΑΡΧΙΚΗΣ ΚΑΙ Η ΕΚΔΟΣΗ ΣΤΗ ΔΙΕΥΘΥΝΣΗ ΚΑΘΕ ΚΑΡΤΑΣ (22/12/2026)
+// ─────────────────────────────────────────────────────────────────────────
+// Ο σύνδεσμος του properwise.gr στο WhatsApp έδειχνε την παλιά κάρτα, γιατί η
+// πλατφόρμα κρατά την εικόνα ανά διεύθυνση και η διεύθυνση δεν άλλαζε ποτέ
+// (/og/home). Εδώ: κάθε κάρτα έχει `?v=` από το σχέδιο και το περιεχόμενό της,
+// το σχέδιο μετριέται από τα ίδια τα αρχεία και το ποσό της αρχικής βγαίνει
+// από τον ζωντανό υπολογισμό της, όχι με το χέρι.
+// ═══════════════════════════════════════════════════════════════════════════
+import { readFileSync } from 'node:fs';
+import { SHARE_CARDS, shareImage } from './share';
+import { HOME_CARD, HOME_SHARE_IMAGE, homeYear } from './homeShare';
+import { ogVersion, ogUrl } from './version';
+import { homeWords, homeProof } from './homeFrame';
+import { axoSvg } from './axo';
+import { ogFrameFiles, ogFrameHash } from '@/lib/core/ogFrameHash';
+import { homeDemo, HOME_DEMO_SPEC } from '@/lib/tools/homeDemo';
+import { fmtFor } from '@/lib/core/format';
+import { HOME_HERO } from '@/lib/core/site';
+import { OG_LIGHT } from '@/lib/core/ogColors';
+
+let passed = 0, failed = 0;
+const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed++; console.error('✗ ' + name); } };
+const code = (f: string) => readFileSync(f, 'utf8').split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+
+// ── (α) Η ΕΚΔΟΣΗ ────────────────────────────────────────────────────────────
+const slugs = Object.keys(SHARE_CARDS);
+ok('κάθε κάρτα έχει `?v=` στη διεύθυνσή της', slugs.every(s => new RegExp(`^/og/${s}\\?v=[0-9a-z]{7}$`).test(shareImage(s).url)));
+ok('η έκδοση είναι σταθερή για το ίδιο περιεχόμενο', ogVersion({ a: 1 }) === ogVersion({ a: 1 }));
+ok('αλλάζει όταν αλλάζει το περιεχόμενο', ogVersion({ a: 1 }) !== ogVersion({ a: 2 }));
+const before = ogVersion({ a: 1 });
+process.env.OG_FRAME_HASH = 'allo-sxedio';
+ok('αλλάζει όταν αλλάζει το σχέδιο', ogVersion({ a: 1 }) !== before);
+delete process.env.OG_FRAME_HASH;
+ok('η αρχική έχει την ίδια διεύθυνση από τη ρίζα και από τον κατάλογο', shareImage('home').url === HOME_SHARE_IMAGE.url && HOME_SHARE_IMAGE.url === ogUrl('home', SHARE_CARDS['home']));
+ok('η αρχική κρατά διαστάσεις 1200×630', HOME_SHARE_IMAGE.width === 1200 && HOME_SHARE_IMAGE.height === 630);
+ok('η αγγλική αρχική έχει δικό της alt', shareImage('en-home').alt === `PROPERWISE: ${HOME_HERO.en.h1.join(' ')}`);
+
+// ── (β) ΤΟ ΣΧΕΔΙΟ ΜΕΤΡΙΕΤΑΙ ΑΠΟ ΤΑ ΑΡΧΕΙΑ ΤΟΥ ──────────────────────────────
+const files = ogFrameFiles();
+for (const f of ['app/og/frame.tsx', 'app/og/homeFrame.tsx', 'app/og/axo.ts', 'app/HomeAxoSvg.ts', 'lib/core/ogColors.ts',
+  'components/BrandMark.tsx', 'app/homeCopy.ts', 'lib/tools/homeDemo.ts', 'app/og/fonts/inter-700.ttf']) {
+  ok(`το αποτύπωμα του σχεδίου μετρά το ${f}`, files.includes(f));
+}
+ok('το αποτύπωμα είναι δέκα δεκαεξαδικά και σταθερό', /^[0-9a-f]{10}$/.test(ogFrameHash()) && ogFrameHash() === ogFrameHash());
+ok('το next.config.ts το περνά στον κώδικα', /OG_FRAME_HASH:\s*ogFrameHash\(\)/.test(code('next.config.ts')));
+ok('η διαδρομή αγνοεί την παράμετρο και μένει στατική', /dynamic = 'force-static'/.test(code('app/og/[slug]/route.tsx')) && !/searchParams|\.url\b/.test(code('app/og/[slug]/route.tsx')));
+
+// ── (γ) Η ΚΑΡΤΑ ΤΗΣ ΑΡΧΙΚΗΣ ─────────────────────────────────────────────────
+ok('η χρονιά της κάρτας είναι της Αθήνας', HOME_CARD.year === homeYear() && homeYear('2027-01-01') === 2027);
+ok('η αγγλική κάρτα έχει την ίδια χρονιά', SHARE_CARDS['en-home'].year === HOME_CARD.year);
+const p = homeProof(HOME_CARD.year!);
+const want = homeDemo({ ...HOME_DEMO_SPEC }, p.year).enfia;
+ok('ο ΕΝΦΙΑ της κάρτας είναι του ζωντανού υπολογισμού', p.enfia !== null && p.enfia === want);
+// Το ποσό δεν μπαίνει στο περιεχόμενο της κάρτας· μετρά μέσω των αρχείων του σχεδίου.
+ok('ο υπολογισμός του ΕΝΦΙΑ μετρά στο αποτύπωμα', ['lib/tools/homeDemo.ts', 'lib/tools/enfiaCarry.ts', 'lib/billing/enfia.ts'].every(f => files.includes(f)));
+ok('η ρίζα δεν φορτώνει τον υπολογισμό', !/homeDemo/.test(code('app/og/homeShare.ts')));
+ok('καμία γενική ετικέτα στην αρχική', SHARE_CARDS['home'].chips.length === 0 && SHARE_CARDS['en-home'].chips.length === 0);
+const el = homeWords('el', p), en = homeWords('en', p);
+ok('το ποσό γράφεται όπως στη σελίδα', el.amount === fmtFor('el').fe(want!) && en.amount === fmtFor('en').fe(want!));
+ok('η πηγή είναι ο ν. 5219/2025', el.source.replace(/\u00A0/g, ' ').startsWith('ν. 5219/2025 · ') && en.source.replace(/\u00A0/g, ' ').startsWith('Law 5219/2025 · '));
+ok('η ετικέτα γράφει ΕΝΦΙΑ και τη χρονιά', el.label === `ΕΝΦΙΑ ${p.year}` && en.label === `ENFIA ${p.year}`);
+ok('ο τίτλος στις δύο γραμμές του hero', el.lines.join(' ') === HOME_HERO.el.h1.join(' ') && en.lines.join(' ') === HOME_HERO.en.h1.join(' '));
+ok('κανένα κόμμα πριν από το «και»', ![el.source, el.inputs, el.cta, ...el.lines].some(s => /,\s*και(?=\s|$)/.test(s)));
+// Κανένα ψηφίο ποσού γραμμένο με το χέρι μέσα στο κείμενο της κάρτας.
+const jsxText = code('app/og/homeFrame.tsx').match(/>[^<>{}]+</g) ?? [];
+ok('κανένας αριθμός με το χέρι στην κάρτα', jsxText.every(t => !/\d/.test(t)));
+// Το μπλε μόνο στο κουμπί: μία χρήση του accent στο σχέδιο.
+ok('το μπλε μόνο στο κουμπί', (code('app/og/homeFrame.tsx').match(/c\.accent\b/g) ?? []).length === 1);
+ok('καμία διαβάθμιση στην κάρτα', !/gradient/i.test(code('app/og/homeFrame.tsx')));
+
+// ── (δ) ΤΟ ΣΧΕΔΙΟ ΤΟΥ HERO, ΧΩΡΙΣ CSS ───────────────────────────────────────
+const svg = axoSvg({ ink: OG_LIGHT.ink, surface: OG_LIGHT.surface, width: 560 });
+ok('καμία κλάση δεν μένει (ο Resvg δεν ξέρει το .hc-axo)', !/class=/.test(svg));
+ok('καμία μεταβλητή CSS ή color-mix', !/var\(|color-mix/.test(svg));
+ok('το σχέδιο κρατά τη διαγράμμιση της σκιάς', svg.includes('url(#hcax-hatch)') && svg.includes('<pattern'));
+
+console.log(failed === 0 ? `✓ og/version: ${passed} έλεγχοι πέρασαν` : `✗ og/version: ${failed} απέτυχαν από ${passed + failed}`);
+if (failed > 0) process.exit(1);

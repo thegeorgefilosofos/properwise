@@ -17,3 +17,20 @@ export const OG_COLORS = {
   faint: '#9aa6b7',     // --mkt-text-tertiary
   accent: '#8ab4f8',    // --mkt-accent
 } as const;
+
+/**
+ * ΤΟ ΦΩΤΕΙΝΟ ΧΑΡΤΙ ΤΗΣ ΑΡΧΙΚΗΣ, ΓΙΑ ΤΗΝ ΚΑΡΤΑ ΤΗΣ (/og/home, /og/en-home).
+ * Το hero της αρχικής είναι μελάνι σε φωτεινό χαρτί με αξονομετρικό σχέδιο
+ * (app/HomeStyles.tsx)· η κάρτα κοινοποίησής του φοράει τα ίδια tokens του
+ * φωτεινού θέματος του app/globals.css. Το ogColors.test.ts τα κρατά ίδια.
+ */
+export const OG_LIGHT = {
+  paper: '#f1f4f9',    // --bg-base
+  surface: '#ffffff',  // --bg-surface
+  ink: '#0f1b2e',      // --text-primary
+  muted: '#3f4b60',    // --text-secondary
+  faint: '#536075',    // --text-tertiary
+  border: '#d3dae3',   // --border-default
+  accent: '#1356c2',   // --accent
+  onAccent: '#ffffff', // --on-tone
+} as const;

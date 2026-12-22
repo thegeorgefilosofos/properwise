@@ -16,7 +16,7 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { publicMetadata } from './publicMetadata';
-import { SHARE_IMAGE } from '@/lib/core/site';
+import { HOME_SHARE_IMAGE } from './og/homeShare';
 import { GUIDES, LISTED_GUIDES, guideSlug } from './odigos/guides';
 import { SHARE_CARDS, shareImage } from './og/share';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
@@ -33,18 +33,18 @@ const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed+
 const m = publicMetadata({ title: 'Τίτλος', description: 'Περιγραφή', url: `${SITE}/dokimi`, type: 'article' });
 const og = m.openGraph as { images?: unknown[]; type?: string } | undefined;
 const tw = m.twitter as { images?: unknown[] } | undefined;
-ok('το openGraph έχει την εικόνα κοινοποίησης', !!og?.images?.includes(SHARE_IMAGE));
-ok('η κάρτα X έχει την ίδια εικόνα', !!tw?.images?.includes(SHARE_IMAGE));
+ok('το openGraph έχει την εικόνα κοινοποίησης', !!og?.images?.includes(HOME_SHARE_IMAGE));
+ok('η κάρτα X έχει την ίδια εικόνα', !!tw?.images?.includes(HOME_SHARE_IMAGE));
 ok('ο τύπος περνά όπως δόθηκε', og?.type === 'article');
 ok('ο τίτλος είναι απόλυτος, με το σήμα μία φορά στο τέλος', JSON.stringify(m.title) === JSON.stringify({ absolute: 'Τίτλος · PROPERWISE' }));
 ok('η κάρτα κοινοποίησης κρατά τον σύντομο τίτλο', (m.openGraph as { title?: string } | undefined)?.title === 'Τίτλος');
 const withBrand = publicMetadata({ title: 'Χάρτης: όλες οι σελίδες του PROPERWISE', description: 'Περιγραφή', url: `${SITE}/dokimi` });
 ok('τίτλος που λέει ήδη το όνομα δεν το παίρνει δεύτερη φορά', JSON.stringify(withBrand.title) === JSON.stringify({ absolute: 'Χάρτης: όλες οι σελίδες του PROPERWISE' }));
-ok('η εικόνα είναι η κάρτα «home» της κοινής διαδρομής', SHARE_IMAGE.url === '/og/home' && !!SHARE_CARDS['home'] && existsSync('app/og/[slug]/route.tsx'));
+ok('η εικόνα είναι η κάρτα «home» της κοινής διαδρομής', /^\/og\/home\?v=[0-9a-z]{7}$/.test(HOME_SHARE_IMAGE.url) && !!SHARE_CARDS['home'] && existsSync('app/og/[slug]/route.tsx'));
 
 // ── (β) ΚΑΝΕΝΑ `openGraph` ΜΕ ΤΟ ΧΕΡΙ ───────────────────────────────────────
 // Η αρχική εξαιρείται: παίρνει την εικόνα από το openGraph της ρίζας
-// (app/layout.tsx, SHARE_IMAGE).
+// (app/layout.tsx, HOME_SHARE_IMAGE).
 const ROOT_SEGMENT = new Set(['app/page.tsx', 'app/layout.tsx']);
 function pages(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(e => {

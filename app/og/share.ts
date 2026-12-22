@@ -11,7 +11,7 @@
 // μεταδεδομένα των σελίδων· αν ζούσε μαζί με τη σχεδίαση της κάρτας, κάθε
 // σελίδα θα κουβαλούσε τη μηχανή εικόνων στο ίχνος της.
 // ═══════════════════════════════════════════════════════════════════════════
-import { SHARE_IMAGE, HOME_TITLE_LINES } from '@/lib/core/site';
+import { PRODUCT_NAME, SHARE_IMAGE } from '@/lib/core/site';
 import { GUIDES, guideSlug } from '../odigos/guides';
 import { RENTAL_TAX_BRACKETS_2026, FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
 import { fpRate, grDate } from '@/lib/core/format';
@@ -24,18 +24,22 @@ import { TRANSFER_TAX_RATE } from '@/lib/accounting/transfer';
 import { EN_SHARE_CARDS } from './shareEn';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
 import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../sygkrisi-excel-myaade/path';
+import { HOME_CARD, HOME_SHARE_IMAGE } from './homeShare';
+import { ogUrl } from './version';
 
 export type ShareCard = {
   /** Οδηγός, υπολογιστής ή σελίδα που μιλά σε ένα κοινό (π.χ. /logistes). */
   kind: 'guide' | 'calc' | 'page';
   over: string;
   title: string;
-  /** Συνέχεια του τίτλου στο μπλε της μάρκας (μόνο η αρχική). */
-  accent?: string;
   /** Σύντομα γεγονότα της σελίδας για την κάρτα (app/og/frame.tsx). */
   chips: readonly string[];
   /** Η διαδρομή της σελίδας, γραμμένη στο κάτω μέρος της κάρτας. */
   path: string;
+  /** Μόνο η αρχική (/ και /en): το σχέδιο του hero (app/og/homeFrame.tsx), στη γλώσσα του. */
+  home?: 'el' | 'en';
+  /** Η χρονιά του ΕΝΦΙΑ της κάρτας της αρχικής (app/og/homeShare.ts). */
+  year?: number;
 };
 
 // ΤΑ ΓΕΓΟΝΟΤΑ ΤΗΣ ΚΑΡΤΑΣ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΙΣ ΠΗΓΕΣ ΤΟΥΣ. Οι συντελεστές από την
@@ -44,14 +48,12 @@ export type ShareCard = {
 const RENT_RATES = RENTAL_TAX_BRACKETS_2026.map(b => fpRate(b.rate * 100)).join(' · ');
 
 export const SHARE_CARDS: Record<string, ShareCard> = {
-  // Η αρχική και κάθε σελίδα χωρίς δική της κάρτα (SHARE_IMAGE, lib/core/site.ts).
-  // Ζούσε στο app/opengraph-image.tsx, που το Next βάζει στο τμήμα της ρίζας:
-  // ό,τι διάβαζε από τον δίσκο ταξίδευε σε κάθε συνάρτηση της ανάπτυξης.
-  // Ο τίτλος της αρχικής, ο ίδιος με την καρτέλα και τη σελίδα (lib/core/site.ts).
-  'home': { kind: 'calc', over: '', title: HOME_TITLE_LINES[0], accent: HOME_TITLE_LINES[1],
-    // Το πρώτο γεγονός είναι η τιμή εισόδου: ο «Ιδιοκτήτης» είναι χωρίς συνδρομή
-    // για ένα ακίνητο και αυτό το διαβάζει ο καθένας πριν πατήσει.
-    chips: ['Ένα ακίνητο χωρίς συνδρομή', 'Έσοδα και δαπάνες', 'Φόρος και ΕΝΦΙΑ', 'Προθεσμίες'], path: '' },
+  // Η αρχική και κάθε σελίδα χωρίς δική της κάρτα (HOME_SHARE_IMAGE). Ζούσε στο
+  // app/opengraph-image.tsx, που το Next βάζει στο τμήμα της ρίζας: ό,τι διάβαζε
+  // από τον δίσκο ταξίδευε σε κάθε συνάρτηση της ανάπτυξης. Από 22/12/2026 έχει
+  // δικό της σχέδιο, του hero (app/og/homeFrame.tsx) και δικό της αρχείο
+  // (app/og/homeShare.ts), ώστε η ρίζα να τη διαβάζει χωρίς αυτόν τον κατάλογο.
+  'home': HOME_CARD,
   'ypologismos-enfia': { kind: 'calc', over: 'Υπολογιστής', title: 'Υπολογισμός του ΕΝΦΙΑ ανά ακίνητο',
     chips: ['Τετραγωνικά', 'Τιμή ζώνης', 'Όροφος', 'Παλαιότητα'], path: '/ypologismos-enfia' },
   'ypologismos-forou-enoikion': { kind: 'calc', over: 'Υπολογιστής', title: 'Ο φόρος των ενοικίων, κλιμάκιο προς κλιμάκιο',
@@ -128,8 +130,13 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
 
 export type ShareSlug = keyof typeof SHARE_CARDS;
 
-/** Η εικόνα κοινοποίησης μιας σελίδας, για το `openGraph` και την κάρτα X. */
+/**
+ * Η εικόνα κοινοποίησης μιας σελίδας, για το `openGraph` και την κάρτα X. Η
+ * διεύθυνση έχει την έκδοση της κάρτας (`?v=`, app/og/version.ts): νέο σχέδιο
+ * ή νέο περιεχόμενο σημαίνει νέα διεύθυνση και η πλατφόρμα ξαναφέρνει την εικόνα.
+ */
 export function shareImage(slug: ShareSlug) {
+  if (slug === 'home') return HOME_SHARE_IMAGE;
   const c = SHARE_CARDS[slug];
-  return { url: `/og/${slug}`, width: SHARE_IMAGE.width, height: SHARE_IMAGE.height, alt: c.title };
+  return { url: ogUrl(slug, c), width: SHARE_IMAGE.width, height: SHARE_IMAGE.height, alt: c.home ? `${PRODUCT_NAME}: ${c.title}` : c.title };
 }

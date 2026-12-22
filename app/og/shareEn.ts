@@ -8,10 +8,12 @@
 import type { ShareCard } from './share';
 import { LANDING_EN } from '@/lib/i18n/en/landing';
 import { enTools } from '@/lib/i18n/en/tools';
+import { HOME_CARD } from './homeShare';
 
 export const EN_SHARE_CARDS: Record<string, ShareCard> = {
-  'en-home': { kind: 'calc', over: '', title: LANDING_EN.titleLines[0], accent: LANDING_EN.titleLines[1],
-    chips: ['One property, no subscription', 'Income and expenses', 'Tax and ENFIA', 'Deadlines'], path: '/en' },
+  // Το σχέδιο του hero, όπως η ελληνική αρχική (app/og/homeFrame.tsx), με το
+  // ίδιο αποδεικτικό ποσό.
+  'en-home': { kind: 'page', over: '', title: LANDING_EN.titleLines.join(' '), chips: [], path: '/en', home: 'en', year: HOME_CARD.year },
   'en-pricing': { kind: 'page', over: 'Pricing', title: 'What each plan includes',
     chips: ['Line by line', 'Questions to Noa', 'Document scanning', 'Form E2 export'], path: '/en/pricing' },
   'en-enfia-calculator': { kind: 'calc', over: 'Calculator', title: 'Estimate ENFIA on your Greek property',
