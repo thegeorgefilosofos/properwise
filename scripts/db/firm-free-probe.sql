@@ -11,6 +11,9 @@
 --   · 9 ενεργοί πελάτες: όχι ανταμοιβή· ανενεργός ή χωρίς ακίνητο δεν μετρά·
 --   · 10: βαθμός «Επαγγελματίας» για το μέλος, τρόπος «paid»· ο βαθμός των
 --     πελατών δεν αλλάζει.
+--   · η εβδομαδιαία σύνοψη (20261222100000, απόφαση ιδιοκτήτη 22/12/2026): ο
+--     ρόλος υπηρεσίας διαβάζει την ανταμοιβή του μέλους με τη
+--     `firm_reward_for`· anon και authenticated δεν την καλούν.
 -- ═══════════════════════════════════════════════════════════════════════════
 reset role;
 begin;
@@ -142,6 +145,38 @@ begin
     raise exception 'ΔΙΑΡΡΟΗ: ο πελάτης βλέπει την ανταμοιβή του γραφείου: %', res;
   end if;
   raise notice 'probe: ο πελάτης δεν βλέπει τίποτα του γραφείου';
+
+  -- ── 8. Η εβδομαδιαία σύνοψη, με τον ρόλο υπηρεσίας ─────────────────────
+  update public.accountant_links set active = true where token = 'free-probe-10';
+  if has_function_privilege('anon', 'public.firm_reward_for(uuid)', 'execute')
+     or has_function_privilege('authenticated', 'public.firm_reward_for(uuid)', 'execute') then
+    raise exception 'ΔΙΑΡΡΟΗ: η firm_reward_for καλείται από ρόλο πελάτη';
+  end if;
+  execute 'set local role service_role';
+  if public.firm_reward_for(m) is not true or public.firm_reward_for(s) is not true then
+    raise exception 'ΑΝΤΑΜΟΙΒΗ: ο ρόλος υπηρεσίας δεν βλέπει την ανταμοιβή των μελών';
+  end if;
+  if public.firm_reward_for('fe000000-0000-4000-8000-000000000101') is not false or public.firm_reward_for(null) is not false then
+    raise exception 'ΔΙΑΡΡΟΗ: η firm_reward_for δίνει ανταμοιβή σε πελάτη ή σε κανέναν';
+  end if;
+  execute 'reset role';
+  begin
+    execute 'set local role authenticated';
+    perform public.firm_reward_for(m);
+    refused := false;
+  exception when insufficient_privilege then refused := true;
+  end;
+  execute 'reset role';
+  if not refused then raise exception 'ΔΙΑΡΡΟΗ: ο συνδεδεμένος ρωτά την ανταμοιβή άλλου'; end if;
+  begin
+    execute 'set local role anon';
+    perform public.firm_reward_for(m);
+    refused := false;
+  exception when insufficient_privilege then refused := true;
+  end;
+  execute 'reset role';
+  if not refused then raise exception 'ΔΙΑΡΡΟΗ: ο ανώνυμος ρωτά την ανταμοιβή μέλους'; end if;
+  raise notice 'probe: η σύνοψη (ρόλος υπηρεσίας) βλέπει την ανταμοιβή· anon και authenticated όχι';
 end
 $probe$;
 rollback;

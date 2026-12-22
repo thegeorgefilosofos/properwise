@@ -103,6 +103,8 @@ begin
     'public.drain_email_outbox(integer)',
     'public.enqueue_email(text,text,text,jsonb,text,text,interval)',
     'public.accountant_link_live(uuid,uuid)',
+    -- 20261222100000: η ανταμοιβή του γραφείου για ρητό χρήστη (εβδομαδιαία σύνοψη).
+    'public.firm_reward_for(uuid)',
     'public.set_org_member_role(text,text)',
     'public.bump_ai_usage(integer,integer[],integer[],integer)',
     'public.bump_ai_usage(integer,integer[],integer[],integer,integer,integer)'

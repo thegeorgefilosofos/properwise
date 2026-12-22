@@ -1,7 +1,7 @@
 {
   "files": {
     "app/HomeStyles.tsx": 3,
-    "app/LandingStyles.tsx": 7,
+    "app/LandingStyles.tsx": 6,
     "app/ShowcasePanels.tsx": 1,
     "app/dashboard/components/E9Onboard.tsx": 3,
     "app/dashboard/components/PropertyAssistant.tsx": 1,
