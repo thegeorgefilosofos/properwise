@@ -40,10 +40,20 @@ const ok = (name: string, cond: boolean, extra = '') => {
 
 const params = (mina: string) => ({ params: Promise.resolve({ mina }) });
 
-/** Οι σύνδεσμοι σε σελίδα μήνα, με το κείμενο που διαβάζεται (ορατό και για αναγνώστη οθόνης). */
-const monthLinks = (html: string) => [...html.matchAll(/<a\b[^>]*href="\/prothesmies\/(\d{4}-\d{2})"[^>]*>([\s\S]*?)<\/a>/g)]
-  .map(x => ({ month: x[1], text: x[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() }));
-const linkTo = (html: string, label: string) => monthLinks(html).find(l => l.text.includes(label))?.month;
+/**
+ * Οι σύνδεσμοι σε σελίδα μήνα, από τα χαρακτηριστικά της ετικέτας `<a>`: ο μήνας
+ * από το `href`, η κατεύθυνση από το `rel` (`prev` ή `next`). Κανένα σβήσιμο
+ * ετικετών: ο έλεγχος κοιτά ακριβώς τα χαρακτηριστικά που ισχυρίζεται.
+ */
+const monthLinks = (html: string) => [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].flatMap(x => {
+  const month = /\bhref="\/prothesmies\/(\d{4}-\d{2})"/.exec(x[1])?.[1];
+  return month ? [{ month, rel: /\brel="([^"]*)"/.exec(x[1])?.[1] ?? '', inner: x[2] }] : [];
+});
+/** Ο μήνας του «Προηγούμενος» (`prev`) ή του «Επόμενος» (`next`), αν υπάρχει. */
+const linkTo = (html: string, rel: 'prev' | 'next') => monthLinks(html).find(l => l.rel === rel)?.month;
+/** Η ετικέτα που ακούει ο αναγνώστης οθόνης: «Προηγούμενος μήνας:» ή «Επόμενος μήνας:». */
+const SPOKEN = { prev: 'Προηγούμενος<span class="sr-only"> μήνας:</span>', next: 'Επόμενος<span class="sr-only"> μήνας:</span>' } as const;
+const spoken = (html: string, rel: 'prev' | 'next') => monthLinks(html).filter(l => l.rel === rel).every(l => l.inner.includes(SPOKEN[rel]));
 
 /** `notFound()` του Next ρίχνει σφάλμα με digest «NEXT_HTTP_ERROR_FALLBACK;404». */
 async function is404(mina: string): Promise<boolean> {
@@ -77,8 +87,8 @@ async function main() {
   const linked = [...html.matchAll(/href="\/prothesmies\/(\d{4}-\d{2})"/g)].map(x => x[1]);
   const beyond = linked.filter(m => m > windowEnd);
   ok(`${last}: κανένας σύνδεσμος σε μήνα μετά το ${windowEnd}`, beyond.length === 0, beyond.join(', '));
-  ok(`${last}: χωρίς «Επόμενος μήνας»`, linkTo(html, 'Επόμενος μήνας') === undefined);
-  ok(`${last}: με «Προηγούμενος μήνας» τον ${shiftMonth(last, -1)}`, linkTo(html, 'Προηγούμενος μήνας') === shiftMonth(last, -1));
+  ok(`${last}: χωρίς «Επόμενος μήνας»`, linkTo(html, 'next') === undefined);
+  ok(`${last}: με «Προηγούμενος μήνας» τον ${shiftMonth(last, -1)}`, linkTo(html, 'prev') === shiftMonth(last, -1));
 
   // ── 3. Κάθε μήνας του χάρτη ανοίγει και ευρετηριάζεται ────────────────────────
   for (const m of sitemapMonths) {
@@ -90,7 +100,8 @@ async function main() {
   // Και μέσα στο παράθυρο ο «Επόμενος» δείχνει μόνο μήνες που ανοίγουν.
   for (const m of sitemapMonths) {
     const h = renderToStaticMarkup(await monthPage.default(params(m)));
-    const next = linkTo(h, 'Επόμενος μήνας');
+    const next = linkTo(h, 'next');
+    ok(`${m}: οι κάρτες λένε «Προηγούμενος μήνας:» και «Επόμενος μήνας:» στον αναγνώστη οθόνης`, spoken(h, 'prev') && spoken(h, 'next'));
     if (next) ok(`${m}: ο «Επόμενος» (${next}) είναι ο επόμενος μήνας του χάρτη`, next === shiftMonth(m, 1) && sitemapMonths.includes(next));
     else ok(`${m}: χωρίς «Επόμενος» μόνο ο τελευταίος μήνας του χάρτη`, m === last);
   }
@@ -115,10 +126,10 @@ async function main() {
   // ── 6. Ο πρώτος μήνας του παραθύρου: κανένα «Προηγούμενος» ───────────────────
   ok(`ο πρώτος μήνας του παραθύρου (${windowStart}) ανοίγει`, !(await is404(windowStart)));
   const first = renderToStaticMarkup(await monthPage.default(params(windowStart)));
-  ok(`${windowStart}: χωρίς «Προηγούμενος μήνας»`, linkTo(first, 'Προηγούμενος μήνας') === undefined);
+  ok(`${windowStart}: χωρίς «Προηγούμενος μήνας»`, linkTo(first, 'prev') === undefined);
   const before = [...first.matchAll(/href="\/prothesmies\/(\d{4}-\d{2})"/g)].map(x => x[1]).filter(m => m < windowStart);
   ok(`${windowStart}: κανένας σύνδεσμος σε μήνα πριν από αυτόν`, before.length === 0, before.join(', '));
-  ok(`${windowStart}: με «Επόμενος μήνας» τον ${shiftMonth(windowStart, 1)}`, linkTo(first, 'Επόμενος μήνας') === shiftMonth(windowStart, 1));
+  ok(`${windowStart}: με «Επόμενος μήνας» τον ${shiftMonth(windowStart, 1)}`, linkTo(first, 'next') === shiftMonth(windowStart, 1));
 
   // ── 7. Ολο το παράθυρο: ευρετήριο όσο ο χάρτης, σύνδεσμοι μόνο μέσα ──────────
   const opened: string[] = [];

@@ -3589,8 +3589,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
    κάρτες· στην άκρη του παραθύρου μένει μία, στο ίδιο πλάτος, στο κέντρο. Το
    ύψος είναι σταθερό ανά πλάτος οθόνης, ώστε η σελίδα να μην αλλάζει μορφή από
    μήνα σε μήνα: στο κινητό χωρά και ο μήνας που σπάει σε δύο γραμμές
-   («Φεβρουάριος» και από κάτω «2027»), στον υπολογιστή δεν σπάει ποτέ. */
-.pth-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+   («Φεβρουάριος» και από κάτω «2027»), στον υπολογιστή δεν σπάει ποτέ. Στον
+   υπολογιστή η κάρτα δεν ξεπερνά τα 400px και το ζεύγος στέκεται στο κέντρο:
+   μια κάρτα 614px με δύο σύντομες γραμμές έμοιαζε άδεια. */
+.pth-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 400px)); justify-content: center; gap: 12px; margin-top: 28px; }
 .pth-step {
   position: relative; box-sizing: border-box; min-height: 74px;
   display: flex; flex-direction: column; justify-content: center; gap: 4px;
