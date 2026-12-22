@@ -113,6 +113,21 @@ export const GUIDES: readonly Guide[] = [
     topic: 'enoikia',
     rules: ['climate-levy', 'municipal-accommodation-tax', 'str-registry', 'rental-brackets'],
   },
+  // Η ΔΗΛΩΣΗ ΜΙΣΘΩΣΗΣ (22/12/2026, πέμπτο κύμα, πιο κάτω) μπαίνει εδώ, πριν από
+  // τον οδηγό ΑΜΑ: στη σειρά του κύκλου των «Σχετικών οδηγών» ο ΑΜΑ έπεφτε στους
+  // δύο συνδέσμους από άλλους οδηγούς, κάτω από το ελάχιστο του guides.test.ts.
+  {
+    href: '/odigos/dilosi-misthosis-taxisnet',
+    kicker: 'Ενοίκια',
+    title: 'Δήλωση μίσθωσης στο Taxisnet: νέα, τροποποίηση και λύση',
+    desc: 'Η δήλωση πληροφοριακών στοιχείων μίσθωσης βήμα βήμα: ποιος την κάνει, '
+        + 'τι χρειάζεται, η προθεσμία, η τροποποίηση, η λύση και η αποδοχή από τον ενοικιαστή.',
+    published: '2026-12-22',
+    updated: '2026-12-22',
+    tools: ['/symplirosi-e2', '/ypologismos-forou-enoikion'],
+    topic: 'enoikia',
+    rules: ['guide-lease-pol1162', 'lease-declaration', 'info-declaration-fine'],
+  },
   {
     href: '/odigos/vraxyxronia-ama-prodiagrafes-2026',
     kicker: 'Βραχυχρόνια',
@@ -250,8 +265,75 @@ export const GUIDES: readonly Guide[] = [
     topic: 'agora',
     rules: ['loan-program-income-limits', 'spiti-mou-3'],
   },
-  // ── Αγοραστές και ιδιοκτήτες εκτός Ελλάδας (22.12.2026). Χωρίς δικό τους
-  // `page.tsx`: ξαναγράφονται στον διανομέα του /en (app/odigos/exoteriko.ts).
+  // ── Πέμπτο κύμα (22/12/2026). Τα έξι θέματα (η δήλωση μίσθωσης πιο πάνω, πριν από τον ΑΜΑ) που ψάχνει συχνότερα ο ιδιοκτήτης
+  // και δεν είχαν οδηγό. Οι αριθμοί ζουν στο lib/guides/**, με το άρθρο δίπλα σε
+  // κάθε τιμή· οι πηγές στο lib/guides/sources.ts. Χωρίς `page.tsx`: τους
+  // αποδίδει ο διανομέας του /en (app/odigos/GuideDoc.tsx, `GUIDE_INTERNAL`).
+  // Οι περιγραφές μένουν χωρίς αριθμούς επίτηδες: ο κατάλογος φορτώνεται σε
+  // κάθε εργαλείο και στο /llms.txt. Μια εισαγωγή από το lib/guides θα τον
+  // βάραινε σε όλα.
+  {
+    href: '/odigos/epistrofi-enoikiou',
+    kicker: 'Ενοίκια',
+    title: 'Επιστροφή ενοικίου: ποιος τη δικαιούται, πότε και πόση',
+    desc: 'Ποιος παίρνει την επιστροφή ενοικίου, με ποια όρια εισοδήματος και περιουσίας, '
+        + 'πόση είναι και πότε πληρώνεται.',
+    published: '2026-12-22',
+    updated: '2026-12-22',
+    tools: ['/anaprosarmogi-enoikiou', '/ypologismos-forou-enoikion'],
+    topic: 'enoikia',
+    rules: ['rent-rebate', 'guide-lease-pol1162'],
+  },
+  {
+    href: '/odigos/timi-zonis-antikeimeniki-axia',
+    kicker: 'ΕΝΦΙΑ',
+    title: 'Τιμή ζώνης και αντικειμενική αξία: πώς τη βρίσκω',
+    desc: 'Τι είναι η τιμή ζώνης και η αντικειμενική αξία, πώς τη βρίσκεις στον επίσημο χάρτη, '
+        + 'πού μετρά και πώς αμφισβητείται.',
+    published: '2026-12-22',
+    updated: '2026-12-22',
+    tools: ['/ypologismos-enfia', '/exoda-agoras-akinitou'],
+    topic: 'enfia',
+    rules: ['property-register-e9', 'enfia-coefficients'],
+  },
+  {
+    href: '/odigos/e9-dilosi-stoixeion-akiniton',
+    kicker: 'ΕΝΦΙΑ',
+    title: 'Ε9: τι είναι, πότε υποβάλλεται και πώς διορθώνεται',
+    desc: 'Η δήλωση στοιχείων ακινήτων: τι δηλώνεται, η προθεσμία μετά από αγορά '
+        + 'ή κληρονομιά, πώς διορθώνεται ένα λάθος και τι αλλάζει στον ΕΝΦΙΑ.',
+    published: '2026-12-22',
+    updated: '2026-12-22',
+    tools: ['/ypologismos-enfia'],
+    topic: 'enfia',
+    rules: ['property-register-e9', 'info-declaration-fine', 'enfia-coefficients'],
+  },
+  {
+    href: '/odigos/goniki-paroxi-akinitou',
+    kicker: 'Μεταβίβαση',
+    title: 'Γονική παροχή ακινήτου: φόρος και διαδικασία',
+    desc: 'Πόσος φόρος βγαίνει σε γονική παροχή και δωρεά ακινήτου, το εφάπαξ αφορολόγητο, '
+        + 'η απαλλαγή πρώτης κατοικίας και τα βήματα ως το συμβόλαιο, με παράδειγμα.',
+    published: '2026-12-22',
+    updated: '2026-12-22',
+    tools: ['/exoda-agoras-akinitou', '/ypologismos-enfia'],
+    topic: 'agora',
+    rules: ['inheritance-gift-tax', 'property-register-e9'],
+  },
+  {
+    href: '/odigos/klironomia-akinitou',
+    kicker: 'Μεταβίβαση',
+    title: 'Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες',
+    desc: 'Ο φόρος κληρονομιάς ανά κατηγορία συγγένειας, η απαλλαγή πρώτης κατοικίας, '
+        + 'η αποδοχή ή αποποίηση και οι προθεσμίες για δήλωση, Ε9 και πληρωμή.',
+    published: '2026-12-22',
+    updated: '2026-12-22',
+    tools: ['/ypologismos-enfia', '/exoda-agoras-akinitou'],
+    topic: 'agora',
+    rules: ['inheritance-gift-tax', 'inheritance-renunciation', 'property-register-e9'],
+  },
+  // ── Αγοραστές και ιδιοκτήτες εκτός Ελλάδας (22.12.2026), από τον ίδιο
+  // διανομέα με τους υπόλοιπους (app/odigos/GuideDoc.tsx).
   {
     href: '/odigos/akinito-stin-ellada-apo-to-exoteriko',
     kicker: 'Εξωτερικό',

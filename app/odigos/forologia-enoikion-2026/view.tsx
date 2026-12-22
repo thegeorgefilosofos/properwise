@@ -222,7 +222,7 @@ const GLANCE: readonly GlanceFact[] = [
  * και την κλίμακα από τον πίνακα που υπολογίζει.
  */
 const QUICK = `Για εισοδήματα του φορολογικού έτους ${FIRST_YEAR_NEW_BRACKETS}, τα ενοίκια φορολογούνται χωριστά από τον μισθό, `
-  + `με κλίμακα ${rateSeries(NEW)} (${TOP_RATE} πάνω από ${feWhole(THRESHOLD)}· άρθρο 40 παρ. 4 ΚΦΕ, όπως άλλαξε με τον ν. 5246/2025). `
+  + `με κλίμακα ${rateSeries(NEW)} (${TOP_RATE} πάνω από ${feWhole(THRESHOLD)}· άρθρο 40 παρ. 4 ΚΦΕ, όπως άλλαξε με τον νόμο 5246/2025). `
   + `Φορολογείται από το πρώτο ευρώ το ${TAXED_SHARE} των ακαθάριστων μισθωμάτων, μετά την τεκμαρτή έκπτωση ${DEDUCTION}.`;
 
 export default function Page() {

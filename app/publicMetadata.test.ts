@@ -51,21 +51,23 @@ function pages(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(e => {
     const p = join(dir, e.name);
     if (e.isDirectory()) return pages(p);
-    return /^(page|layout)\.tsx$/.test(e.name) ? [p] : [];
+    // Και τα `view.tsx` των οδηγών που αποδίδει ο διανομέας (app/odigos/GuideDoc.tsx).
+    return /^(page|layout)\.tsx$/.test(e.name) || (e.name === 'view.tsx' && dir.startsWith(join('app', 'odigos'))) ? [p] : [];
   });
 }
 const all = pages('app');
 const byHand = all.filter(p => !ROOT_SEGMENT.has(p) && /\bopenGraph\s*:/.test(readFileSync(p, 'utf8')));
 ok(`καμία σελίδα δεν γράφει openGraph με το χέρι (βρέθηκαν: ${byHand.join(', ') || 'καμία'})`, byHand.length === 0);
 // Αν ο σαρωτής δεν βλέπει σελίδες, το (β) δεν ελέγχει τίποτα.
-ok('ο σαρωτής βλέπει τις σελίδες των οδηγών', GUIDES.every(g => all.includes(join('app', g.href, 'page.tsx')) || existsSync(join('app', g.href, 'view.tsx'))));
+/** Το αρχείο του οδηγού: δικό του page.tsx ή view.tsx για τον διανομέα του /en. */
+const guideFile = (href: string) => existsSync(join('app', href, 'page.tsx')) ? join('app', href, 'page.tsx') : join('app', href, 'view.tsx');
+ok('ο σαρωτής βλέπει τις σελίδες των οδηγών', GUIDES.every(g => all.includes(guideFile(g.href))));
 
 // ── (γ) ΟΙ ΟΔΗΓΟΙ ───────────────────────────────────────────────────────────
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const map = sitemap();
 for (const g of GUIDES) {
-  // Ο οδηγός του διανομέα του /en (app/odigos/exoteriko.ts) έχει `view.tsx`.
-  ok(`${g.href}: η σελίδα υπάρχει`, existsSync(join('app', g.href, 'page.tsx')) || existsSync(join('app', g.href, 'view.tsx')));
+  ok(`${g.href}: η σελίδα υπάρχει`, existsSync(guideFile(g.href)));
   ok(`${g.href}: ημερομηνίες ISO`, ISO.test(g.published) && ISO.test(g.updated));
   ok(`${g.href}: η ενημέρωση δεν προηγείται της δημοσίευσης`, g.updated >= g.published);
   const row = map.find(r => r.url === SITE + g.href);

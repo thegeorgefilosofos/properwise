@@ -126,7 +126,10 @@ const pageOf = (path: string): string =>
     : path.startsWith('/odigos/') && existsSync(`app${path}/view.tsx`) ? `app${path}/view.tsx`
     : path === '/typos' ? 'app/typos/view.tsx'
     : HUB_BY_PATH.has(path) ? 'app/thema/[thema]/view.tsx'
-    : /^\/prothesmies\/\d{4}-\d{2}$/.test(path) ? 'app/prothesmies/[mina]/page.tsx' : `app${path}/page.tsx`;
+    : /^\/prothesmies\/\d{4}-\d{2}$/.test(path) ? 'app/prothesmies/[mina]/page.tsx'
+    // Οδηγός χωρίς page.tsx: τον αποδίδει ο διανομέας (app/odigos/GuideDoc.tsx).
+    : path.startsWith('/odigos/') && !existsSync(`app${path}/page.tsx`) ? `app${path}/view.tsx`
+    : `app${path}/page.tsx`;
 
 async function render(path: string): Promise<string | null> {
   const hub = HUB_BY_PATH.get(path);

@@ -155,7 +155,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Από πού βγαίνει κάθε αριθμός του PROPERWISE"
   },
   "odigos": {
-    "d": "1kimazq",
+    "d": "16bblwe",
     "alt": "Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση"
   },
   "odigos-airbnb-takk-2026": {
@@ -165,6 +165,14 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "odigos-akinito-stin-ellada-apo-to-exoteriko": {
     "d": "0wmyb97",
     "alt": "Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό"
+  },
+  "odigos-dilosi-misthosis-taxisnet": {
+    "d": "1cxf4ju",
+    "alt": "Δήλωση μίσθωσης στο Taxisnet: νέα, τροποποίηση και λύση"
+  },
+  "odigos-e9-dilosi-stoixeion-akiniton": {
+    "d": "1l6m0te",
+    "alt": "Ε9: τι είναι, πότε υποβάλλεται και πώς διορθώνεται"
   },
   "odigos-ekptosi-forou-anakainisis": {
     "d": "0wiqmve",
@@ -178,6 +186,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "1t5chsn",
     "alt": "Ενοίκιο μέσω τράπεζας"
   },
+  "odigos-epistrofi-enoikiou": {
+    "d": "1gs79ko",
+    "alt": "Επιστροφή ενοικίου: ποιος τη δικαιούται, πότε και πόση"
+  },
   "odigos-forologia-enoikion-2026": {
     "d": "0vjr733",
     "alt": "Φορολογία ενοικίων 2026"
@@ -190,9 +202,17 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "1lzafx2",
     "alt": "Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ"
   },
+  "odigos-goniki-paroxi-akinitou": {
+    "d": "0rhvyod",
+    "alt": "Γονική παροχή ακινήτου: φόρος και διαδικασία"
+  },
   "odigos-kathari-apodosi-akinitou": {
     "d": "1kdpjj4",
     "alt": "Καθαρή απόδοση ακινήτου"
+  },
+  "odigos-klironomia-akinitou": {
+    "d": "1h1s0lv",
+    "alt": "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες"
   },
   "odigos-plafon-3-emporikes-misthoseis-2026": {
     "d": "0d6t8hx",
@@ -205,6 +225,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "odigos-spiti-mou-3-ti-allazei": {
     "d": "05ntbix",
     "alt": "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει"
+  },
+  "odigos-timi-zonis-antikeimeniki-axia": {
+    "d": "0p0jtw6",
+    "alt": "Τιμή ζώνης και αντικειμενική αξία: πώς τη βρίσκω"
   },
   "odigos-vraxyxronia-ama-prodiagrafes-2026": {
     "d": "0e6xjko",
@@ -231,11 +255,11 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ε2: τι γράφεται σε κάθε στήλη"
   },
   "thema-enfia": {
-    "d": "1wmf3kx",
+    "d": "0pgs3cb",
     "alt": "ΕΝΦΙΑ 2026: υπολογισμός, δόσεις και προθεσμίες"
   },
   "thema-forologia-enoikion": {
-    "d": "1kzcbn6",
+    "d": "1albqhg",
     "alt": "Φορολογία ενοικίων 2026: κλίμακα, έκπτωση και Ε2"
   },
   "thema-vraxyxronia-misthosi": {
