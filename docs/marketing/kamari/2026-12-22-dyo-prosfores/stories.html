@@ -3,90 +3,201 @@
 <head>
 <meta charset="utf-8">
 <title>Δύο προσφορές: stories</title>
-<!-- Τέσσερα stories 1080×1920. window.render(i) δείχνει το story i (0 ως 3). Απόδοση:
-     PAGE=stories.html CHROMIUM_PATH=… node render.mjs png 916 story-1.png 0
-     Οτι διαβάζεται μένει από y 250 ως 1580: πάνω η γραμμή του Instagram, κάτω η απάντηση και τα αυτοκόλλητα. -->
+<!-- Τέσσερα stories 1080×1920, 7″ το καθένα. ?s=0…3 διαλέγει story· window.render(t) σε δευτερόλεπτα.
+     QS='&s=1' PAGE=stories.html CHROMIUM_PATH=… node render.mjs full 916 story-2.mp4
+     Ο,τι διαβάζεται μένει από y 250 ως 1580: πάνω οι μπάρες και το όνομα του Instagram, κάτω η απάντηση.
+     Καμία μετάβαση CSS· όλα από τη render(t). Τα φώτα από LCG με σταθερό σπόρο. -->
 <link rel="stylesheet" href="/globals.css">
 <link rel="stylesheet" href="film.css">
 <style>
-  .st { position: absolute; inset: 0; display: none; }
   .col { position: absolute; left: 96px; right: 96px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .logo { width: 300px; }
+  .logo { width: 280px; display: block; }
+  .dots { display: flex; gap: 10px; }
+  .dot { width: 10px; height: 10px; border-radius: 5px; background: var(--mkt-border-default); }
+  .dot.on { width: 34px; background: var(--mkt-accent); }
   .kick { font-weight: 700; font-size: 30px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mkt-text-tertiary); }
-  .t1 { font-weight: 820; font-size: 88px; letter-spacing: -0.045em; line-height: 1.06; color: var(--mkt-text-primary); white-space: pre-line; }
-  .t2 { font-weight: 760; font-size: 64px; letter-spacing: -0.035em; line-height: 1.12; color: var(--mkt-text-primary); white-space: pre-line; }
+  .t1 { font-weight: 820; font-size: 78px; letter-spacing: -0.045em; line-height: 1.06; color: var(--mkt-text-primary); white-space: pre-line; }
+  .t2 { font-weight: 760; font-size: 62px; letter-spacing: -0.035em; line-height: 1.12; color: var(--mkt-text-primary); white-space: pre-line; }
   .hl { color: var(--mkt-accent); }
   .sub { font-weight: 600; font-size: 38px; letter-spacing: -0.015em; line-height: 1.3; color: var(--mkt-text-secondary); white-space: pre-line; }
   .demo2 { font-weight: 500; font-size: 24px; letter-spacing: 0.02em; color: var(--mkt-text-tertiary); }
   .card { background: var(--mkt-bg-surface); border-radius: 36px; box-shadow: inset 0 0 0 1px var(--mkt-border-subtle),
     0 3px 8px -2px color-mix(in srgb, var(--mkt-text-primary) 12%, transparent), 0 50px 90px -40px color-mix(in srgb, var(--mkt-text-primary) 40%, transparent); }
   .offers { display: flex; gap: 32px; width: 100%; }
-  .offer { flex: 1; padding: 40px 0 44px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .offer { flex: 1; padding: 38px 0 42px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .offer .k { font-weight: 650; font-size: 32px; color: var(--mkt-text-secondary); }
   .offer .v { font-weight: 840; font-size: 92px; letter-spacing: -0.05em; line-height: 1; color: var(--mkt-text-primary); }
-  .big { font-weight: 860; font-size: 190px; letter-spacing: -0.06em; line-height: 1; color: var(--mkt-accent); white-space: nowrap; }
-  .rows { width: 100%; padding: 22px 52px; }
-  .row { display: flex; justify-content: space-between; align-items: baseline; padding: 22px 0; font-size: 36px; }
-  .row + .row { border-top: 1.5px solid var(--mkt-border-subtle); }
-  .row .k { font-weight: 560; color: var(--mkt-text-secondary); }
-  .row .v { font-weight: 760; letter-spacing: -0.02em; color: var(--mkt-text-primary); }
-  .steps { width: 100%; padding: 18px 52px; text-align: left; }
-  .step { display: flex; align-items: center; gap: 34px; padding: 34px 0; font-weight: 700; font-size: 44px; letter-spacing: -0.025em; line-height: 1.2; color: var(--mkt-text-primary); }
+  .offer.b .v { color: var(--mkt-accent); }
+  .qmark { width: 220px; height: 220px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--mkt-accent) 10%, var(--mkt-bg-surface)); color: var(--mkt-accent); font-weight: 860; font-size: 150px; line-height: 1;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--mkt-accent) 25%, transparent), 0 0 0 26px color-mix(in srgb, var(--mkt-accent) 6%, transparent); }
+  .big { font-weight: 860; font-size: 186px; letter-spacing: -0.06em; line-height: 1; color: var(--mkt-accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .halo { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--mkt-accent) 16%, transparent), transparent); }
+  .bars { width: 100%; padding: 40px 48px 44px; text-align: left; }
+  .bk { font-weight: 700; font-size: 26px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mkt-text-tertiary); }
+  .brow { margin-top: 34px; }
+  .bl { display: flex; justify-content: space-between; align-items: baseline; font-size: 34px; }
+  .bl .k { font-weight: 600; color: var(--mkt-text-secondary); } .bl .v { font-weight: 780; letter-spacing: -0.02em; color: var(--mkt-text-primary); }
+  .track { position: relative; height: 34px; margin-top: 16px; border-radius: 17px; background: color-mix(in srgb, var(--mkt-text-primary) 5%, transparent); overflow: hidden; }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 17px; background: var(--mkt-text-tertiary); }
+  .ext { position: absolute; top: 0; bottom: 0; border-radius: 0 17px 17px 0; background: var(--mkt-accent); }
+  .extl { margin-top: 14px; text-align: right; font-weight: 820; font-size: 40px; letter-spacing: -0.03em; color: var(--mkt-accent); }
+  .browser { width: 100%; overflow: hidden; padding: 0; }
+  .bar { display: flex; align-items: center; gap: 18px; padding: 18px 26px; border-bottom: 1px solid var(--mkt-border-subtle); }
+  .bdots { display: flex; gap: 9px; } .bdots i { width: 13px; height: 13px; border-radius: 50%; background: var(--mkt-border-default); display: block; }
+  .url { flex: 1; text-align: left; font-weight: 560; font-size: 22px; color: var(--mkt-text-secondary); background: color-mix(in srgb, var(--mkt-text-primary) 4%, transparent);
+    border-radius: 12px; padding: 9px 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shot { display: block; background-size: 2880px 1732px; background-position: -150px -190px; transform-origin: 0 0; }
+  .shotw { width: 888px; height: 392px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, black 78%, transparent 99%), linear-gradient(0deg, black, black); -webkit-mask-composite: source-over; mask-image: linear-gradient(90deg, black 78%, transparent 99%); }
+  .steps { width: 100%; padding: 10px 44px; text-align: left; }
+  .step { display: flex; align-items: center; gap: 30px; padding: 22px 0; font-weight: 700; font-size: 40px; letter-spacing: -0.025em; line-height: 1.2; color: var(--mkt-text-primary); }
   .step + .step { border-top: 1.5px solid var(--mkt-border-subtle); }
-  .num { flex: none; width: 84px; height: 84px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    background: color-mix(in srgb, var(--mkt-accent) 12%, var(--mkt-bg-surface)); color: var(--mkt-accent); font-weight: 820; font-size: 42px; }
-  .pill { border-radius: 999px; background: var(--mkt-cta); color: var(--mkt-cta-text); font-weight: 740; font-size: 44px; letter-spacing: -0.02em; padding: 30px 64px; white-space: nowrap; }
-  .arrow { color: var(--mkt-accent); }
+  .num { flex: none; width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 820; font-size: 38px; }
+  .pill { border-radius: 999px; background: var(--mkt-cta); color: var(--mkt-cta-text); font-weight: 760; font-size: 54px; letter-spacing: -0.025em; padding: 34px 76px; white-space: nowrap; position: relative; overflow: hidden; }
+  .shine { position: absolute; top: 0; bottom: 0; width: 160px; background: linear-gradient(100deg, transparent, color-mix(in srgb, white 35%, transparent), transparent); }
   .rule { width: 120px; height: 2px; background: var(--mkt-border-default); }
-  .wt { font-weight: 820; font-size: 96px; letter-spacing: -0.045em; line-height: 1; color: var(--mkt-text-primary); }
-  .ws { font-weight: 600; font-size: 38px; color: var(--mkt-text-secondary); }
-  .gap8 { height: 8px; } .gap24 { height: 24px; } .gap40 { height: 40px; } .gap64 { height: 64px; } .gap96 { height: 96px; }
+  .wt { font-weight: 820; font-size: 100px; letter-spacing: -0.045em; line-height: 1; color: var(--mkt-text-primary); white-space: nowrap; }
+  .ws { font-weight: 600; font-size: 38px; color: var(--mkt-text-secondary); white-space: nowrap; }
+  .ww { font-weight: 780; font-size: 50px; letter-spacing: -0.03em; color: var(--mkt-accent); white-space: nowrap; }
 </style>
 </head>
 <body>
 <div class="pub-root" style="display:none"></div>
 <div id="stage" style="width:1080px;height:1920px"></div>
-<script id="timeline" type="application/json">{ "fps": 30, "dur": 4 }</script>
+<script id="timeline" type="application/json">{ "fps": 30, "dur": 7 }</script>
 <script src="stories-copy.js"></script>
 <script>
+const W = 1080, H = 1920, DUR = 7;
+window.FILM_DUR = DUR;
+const SI = Number(new URLSearchParams(location.search).get('s') || 0);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const ramp = (t, a, d) => clamp((t - a) / d, 0, 1);
+const ease = (x) => 1 - Math.pow(1 - x, 3);
+const back = (x) => { const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const em = (s) => s.replace(/\*([^*]+)\*/g, '<span class="hl">$1</span>');
+// Ποσό σε ελληνική μορφή, με το χέρι για να μην εξαρτάται από τον περιηγητή: 8332.72 → «8.332,72€».
+const eur = (n) => { const [i, d] = n.toFixed(2).split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + d + '€'; };
 const stage = document.getElementById('stage');
+const el = (parent, tag, cls, html, style) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (style) Object.assign(e.style, style); parent.appendChild(e); return e; };
 const LOGO = '<img class="logo" src="/brand/properwise-logotypo-skouro.svg">';
-const STAR = '<svg width="64" height="64" viewBox="0 0 24 24" class="star"><path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
-const ARROW = '<svg width="56" height="56" viewBox="0 0 24 24" class="arrow"><path d="M12 4v15m0 0l-6-6m6 6l6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const STAR = '<svg width="70" height="70" viewBox="0 0 24 24" class="star"><path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" pathLength="1"/></svg>';
+const R = []; // ό,τι κινείται: { e, a, d, kind }
+const rise = (e, a, d = 0.55, dy = 34) => { R.push({ e, a, d, dy }); return e; };
+const gap = (p, h) => el(p, 'div', null, null, { height: h + 'px', flex: 'none' });
+let anim = () => {};
+
 window.ready = async () => {
   const f = await (await fetch('work/facts.json')).json();
-  const S = window.STORIES(f), demo = `<div class="demo2">${window.STORIES.demo}</div>`;
-  const bg = '<div class="abs surface" style="inset:0"></div><div class="abs paper" style="inset:0"></div>';
-  const page = (inner) => { const d = document.createElement('div'); d.className = 'st'; d.innerHTML = bg + inner; stage.appendChild(d); };
-  const top = `<div class="col" style="top:270px">${LOGO}</div>`;
-  const [a, b, c, d] = S;
-  page(`${top}<div class="col" style="top:470px">
-    <div class="kick">${a.kicker}</div><div class="gap40"></div>
-    <div class="t1" style="font-size:78px">${em(a.title)}</div><div class="gap64"></div>
-    <div class="offers">${a.offers.map(([k, v]) => `<div class="card offer"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
-    <div class="gap64"></div><div class="t2">${a.ask}</div><div class="gap24"></div>
-    <div class="sub" style="font-size:32px">${a.hint}</div><div class="gap24"></div>${demo}</div>`);
-  page(`${top}<div class="col" style="top:470px">
-    <div class="kick">${b.kicker}</div><div class="gap24"></div>
-    <div class="big">${b.number}</div><div class="gap8"></div>
-    <div class="t2">${b.numberLine}</div><div class="gap64"></div>
-    <div class="card rows">${b.rows.map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}</div>
-    <div class="gap64"></div><div class="sub">${em(b.foot)}</div><div class="gap24"></div>${demo}</div>`);
-  page(`${top}<div class="col" style="top:470px">
-    <div class="kick">${c.kicker}</div><div class="gap40"></div>
-    <div class="t1">${c.title}</div><div class="gap64"></div>
-    <div class="card steps">${c.steps.map((s, i) => `<div class="step"><div class="num">${i + 1}</div><div>${em(s)}</div></div>`).join('')}</div>
-    <div class="gap64"></div><div class="sub">${em(c.foot)}</div></div>`);
-  page(`<div class="col" style="top:330px">${LOGO}<div class="gap96"></div>
-    <div class="t1" style="font-size:62px">${d.title}</div><div class="gap40"></div>
-    <div class="sub">${em(d.sub)}</div><div class="gap64"></div>
-    <div class="sub" style="font-size:34px;color:var(--mkt-text-primary);font-weight:700">${d.link}</div><div class="gap24"></div>${ARROW}
-    <div style="height:300px"></div><div class="rule"></div><div class="gap64"></div>${STAR}<div class="gap24"></div>
-    <div class="wt">${d.wishT}</div><div class="gap24"></div><div class="ws">${d.wishS}</div></div>`);
+  const S = window.STORIES(f)[SI];
+  el(stage, 'div', 'abs surface', null, { inset: '0' });
+  el(stage, 'div', 'abs paper', null, { inset: '0' });
+  // Φώτα γιορτής.
+  let seed = 20261222 + SI * 97; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const lights = el(stage, 'div', 'abs', null, { inset: '0' });
+  const FL = Array.from({ length: SI === 3 ? 44 : 30 }, (_, i) => {
+    const sz = 6 + rnd() * 24, e = el(lights, 'div', i % 3 === 0 || SI === 3 && i % 2 ? 'abs flake g' : 'abs flake', null, { width: sz + 'px', height: sz + 'px' });
+    return { e, x: rnd() * W, y: rnd() * H, v: 30 + rnd() * 60, a: 10 + rnd() * 24, w: 0.6 + rnd() * 1.2, ph: rnd() * 6.28, o: 0.3 + rnd() * 0.4 };
+  });
+  // Κεφαλίδα: λογότυπο και πού βρίσκεσαι (1 από 4).
+  const head = el(stage, 'div', 'col', null, { top: '262px' });
+  el(head, 'div', null, LOGO); gap(head, 22);
+  const dots = el(head, 'div', 'dots', [0, 1, 2, 3].map((i) => `<div class="dot${i === SI ? ' on' : ''}"></div>`).join(''));
+  rise(head, 0, 0.5, 0);
+  const demo = `<div class="demo2">${window.STORIES.demo}</div>`;
+  const c = el(stage, 'div', 'col', null, { top: '450px' });
+
+  if (SI === 0) {
+    rise(el(c, 'div', 'kick', S.kicker), 0.15); gap(c, 30);
+    rise(el(c, 'div', 't1', em(S.title)), 0.3); gap(c, 56);
+    const o = el(c, 'div', 'offers');
+    S.offers.forEach(([k, v], i) => rise(el(o, 'div', 'card offer' + (i ? ' b' : ''), `<div class="k">${k}</div><div class="v">${v}</div>`), 0.85 + i * 0.3, 0.6, 60));
+    gap(c, 60);
+    rise(el(c, 'div', 't2', S.ask), 1.7); gap(c, 54);
+    const q = el(c, 'div', 'qmark', '?'); R.push({ e: q, a: 2.3, d: 0.6, pop: true });
+    gap(c, 54);
+    rise(el(c, 'div', 'sub', S.hint, { fontSize: '36px' }), 2.9); gap(c, 18);
+    rise(el(c, 'div', null, demo), 3.1);
+    anim = (t) => { if (t > 2.9) q.style.transform = `scale(${(1 + 0.035 * Math.sin((t - 2.9) * 3.4)).toFixed(4)})`; };
+  }
+  if (SI === 1) {
+    rise(el(c, 'div', 'kick', S.kicker), 0.15); gap(c, 26);
+    const nb = el(c, 'div', null, null, { position: 'relative' });
+    const halo = el(nb, 'div', 'halo', null, { left: '-170px', right: '-170px', top: '-150px', bottom: '-150px' });
+    const big = el(nb, 'div', 'big', eur(0), { position: 'relative' });
+    rise(nb, 0.3, 0.4, 0);
+    gap(c, 6); rise(el(c, 'div', 't2', S.numberLine), 2.0); gap(c, 50);
+    const card = rise(el(c, 'div', 'card bars'), 2.3, 0.6, 50);
+    el(card, 'div', 'bk', S.barsTitle);
+    const fills = S.bars.map(([k, v], i) => {
+      const row = el(card, 'div', 'brow', `<div class="bl"><span class="k">${k}</span><span class="v">${v}</span></div>`);
+      const tr = el(row, 'div', 'track'); return { fill: el(tr, 'div', 'fill'), tr };
+    });
+    const ext = el(fills[1].tr, 'div', 'ext');
+    const extl = el(card, 'div', 'extl', S.extra);
+    gap(c, 50); rise(el(c, 'div', 'sub', em(S.foot)), 4.1); gap(c, 18); rise(el(c, 'div', null, demo), 4.3);
+    const A = f.interestAN / f.interestBN;
+    anim = (t) => {
+      const k = ease(ramp(t, 0.45, 1.5));
+      big.textContent = k >= 1 ? f.interestDiff : eur(Math.floor(f.interestDiffN * k * 100) / 100);
+      big.style.transform = `scale(${(0.92 + 0.08 * ease(ramp(t, 0.45, 1.5)) + 0.025 * back(ramp(t, 1.95, 0.5)) - 0.025 * ramp(t, 1.95, 0.5)).toFixed(4)})`;
+      halo.style.opacity = (ease(ramp(t, 1.7, 0.6)) * (0.85 + 0.15 * Math.sin(t * 3))).toFixed(3);
+      fills[0].fill.style.width = (100 * A * ease(ramp(t, 2.7, 0.8))).toFixed(2) + '%';
+      fills[1].fill.style.width = (100 * A * ease(ramp(t, 2.9, 0.8))).toFixed(2) + '%';
+      const e = ease(ramp(t, 3.7, 0.5));
+      ext.style.left = (100 * A).toFixed(2) + '%'; ext.style.width = (100 * (1 - A) * e).toFixed(2) + '%'; ext.style.opacity = e > 0 ? 1 : 0;
+      extl.style.opacity = ease(ramp(t, 3.95, 0.4)).toFixed(3); extl.style.transform = `translateY(${((1 - ease(ramp(t, 3.95, 0.4))) * 16).toFixed(1)}px)`;
+    };
+  }
+  if (SI === 2) {
+    rise(el(c, 'div', 'kick', S.kicker), 0.15); gap(c, 30);
+    rise(el(c, 'div', 't1', S.title), 0.3); gap(c, 50);
+    const br = rise(el(c, 'div', 'card browser', `<div class="bar"><div class="bdots"><i></i><i></i><i></i></div><div class="url">${S.url}</div></div>`), 0.8, 0.6, 50);
+    const sw = el(br, 'div', 'shotw'); const shot = el(sw, 'div', 'shot');
+    shot.style.backgroundImage = "url('work/shots/calc-b.png')"; shot.style.width = '1290px'; shot.style.height = '570px'; shot.style.transform = `scale(${888 / 1290})`;
+    gap(c, 40);
+    const st = rise(el(c, 'div', 'card steps'), 1.3, 0.6, 50);
+    const nums = S.steps.map((s, i) => { const r = el(st, 'div', 'step', `<div class="num">${i + 1}</div><div>${em(s)}</div>`); return { r, n: r.firstChild }; });
+    gap(c, 40); rise(el(c, 'div', 'sub', em(S.foot)), 3.9);
+    anim = (t) => nums.forEach(({ r, n }, i) => {
+      const v = ease(ramp(t, 1.9 + i * 0.6, 0.35));
+      n.style.background = `color-mix(in srgb, var(--mkt-accent) ${(12 + 88 * v).toFixed(1)}%, var(--mkt-bg-surface))`;
+      n.style.color = v > 0.5 ? 'var(--mkt-bg-surface)' : 'var(--mkt-accent)';
+      n.style.transform = `scale(${(1 + 0.12 * Math.sin(Math.PI * v)).toFixed(4)})`;
+      r.style.opacity = (0.4 + 0.6 * v).toFixed(3);
+    });
+  }
+  if (SI === 3) {
+    rise(el(c, 'div', 't1', S.title, { fontSize: '64px' }), 0.2); gap(c, 30);
+    rise(el(c, 'div', 'sub', em(S.sub)), 0.6); gap(c, 50);
+    const pill = el(c, 'div', 'pill', S.cta); const shine = el(pill, 'div', 'shine'); R.push({ e: pill, a: 1.0, d: 0.6, pop: true });
+    gap(c, 22); rise(el(c, 'div', 'sub', S.ctaLine, { fontSize: '32px' }), 1.3);
+    gap(c, 90); const rl = rise(el(c, 'div', 'rule'), 2.0, 0.5, 0); gap(c, 70);
+    const star = el(c, 'div', null, STAR); rise(star, 2.3, 0.5, 0); gap(c, 26);
+    rise(el(c, 'div', 'wt', S.wishT), 2.5, 0.6, 40); gap(c, 26);
+    rise(el(c, 'div', 'ws', S.wishS), 2.9); gap(c, 26);
+    rise(el(c, 'div', 'ww', S.wishW), 3.3);
+    const sp = star.querySelector('path');
+    anim = (t) => {
+      shine.style.left = (-200 + 1100 * ramp((t - 1.6) % 2.4, 0, 0.9)).toFixed(1) + 'px'; shine.style.opacity = t > 1.6 ? 1 : 0;
+      sp.style.strokeDasharray = '1'; sp.style.strokeDashoffset = (1 - ease(ramp(t, 2.3, 0.9))).toFixed(4);
+    };
+  }
+  window.__draw = (t) => {
+    for (const r of R) {
+      const v = ease(ramp(t, r.a, r.d));
+      r.e.style.opacity = v.toFixed(3);
+      r.e.style.transform = r.pop ? `scale(${(0.6 + 0.4 * back(ramp(t, r.a, r.d))).toFixed(4)})` : `translateY(${((1 - v) * (r.dy ?? 34)).toFixed(1)}px)`;
+    }
+    for (const q of FL) { const y = ((q.y + q.v * t) % (H + 60)) - 30, x = q.x + Math.sin(t * q.w + q.ph) * q.a; q.e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; q.e.style.opacity = (q.o * (0.75 + 0.25 * Math.sin(t * 2.1 + q.ph))).toFixed(3); }
+    anim(t);
+  };
   await document.fonts.ready;
+  await new Promise((ok) => { const i = new Image(); i.onload = ok; i.onerror = ok; i.src = 'work/shots/calc-b.png'; });
+  // Κάθετο κέντρο στην ασφαλή ζώνη, κάτω από την κεφαλίδα (400 ως 1560).
+  const h = c.getBoundingClientRect().height; c.style.top = Math.max(400, 400 + (1160 - h) / 2).toFixed(0) + 'px';
+  window.__draw(0);
 };
-window.render = (t) => { [...stage.querySelectorAll('.st')].forEach((el, i) => { el.style.display = i === Math.round(t) ? 'block' : 'none'; }); };
+window.render = (t) => { window.__draw(t); return String(t); };
 </script>
 </body>
 </html>
