@@ -89,17 +89,13 @@ export const SourceChips = ({ c }: { c: HomeCopy }) => (
 // έφυγε: τα ίδια ποσά έδειχνε το πάνελ μία οθόνη πιο κάτω. Ούτε ετικέτα
 // «Αξονομετρικό · οδός»: το σχέδιο εξηγεί τον εαυτό του.
 // ═══════════════════════════════════════════════════════════════════════════
-// ΚΑΙ ΜΠΡΟΣΤΑ ΤΟΥ Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ (κύμα 2, 22/12/2026). Το σχέδιο γίνεται
-// το φόντο της κάρτας (app/HomeDemo.tsx): η πολυκατοικία πίσω, οι αριθμοί ενός
-// διαμερίσματός της μπροστά. Το σχέδιο μένει διακοσμητικό (`aria-hidden`).
-export function HeroSheet({ c, children }: { c: HomeCopy; children?: ReactNode }) {
+export function HeroSheet({ c }: { c: HomeCopy }) {
   return (
-    <div className="hc-sheet">
-      <figure className="hc-draw" aria-label={c.drawing.figure}>
-        <svg className="hc-axo" viewBox={AXO_VIEWBOX} preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true" dangerouslySetInnerHTML={{ __html: AXO_BODY }} />
-      </figure>
-      {children}
-    </div>
+    <figure className="hc-sheet" aria-label={c.drawing.figure}>
+      <div className="hc-draw" aria-hidden="true">
+        <svg className="hc-axo" viewBox={AXO_VIEWBOX} preserveAspectRatio="xMidYMid meet" focusable="false" dangerouslySetInnerHTML={{ __html: AXO_BODY }} />
+      </div>
+    </figure>
   );
 }
 

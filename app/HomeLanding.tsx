@@ -86,7 +86,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
   const faq = c.faq.list();
   const how = methodHref(c);
   const free = freePlanPrice(locale);
-  // ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ ΤΟΥ HERO ─────────────────────────────────────
+  // ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ, ΚΑΤΩ ΑΠΟ ΤΟ ΠΑΝΕΛ ──────────────────────────────
   // Η χρονιά εισοδήματος είναι αυτή που ανοίγει ο υπολογιστής φόρου ενοικίων
   // σήμερα (lib/core/declarationYear.ts). Ο όροφος και η παλαιότητα είναι του
   // παραδείγματος ΕΝΦΙΑ (lib/tools/enfiaSpec.ts) και λέγονται στη γραμμή της
@@ -96,7 +96,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
   const ageLabel = (en ? enfiaAgeChoicesEn(f.year) : enfiaAgeChoices(f.year)).find(a => a.key === ENFIA_SPEC.palaiotita)?.label ?? '';
   const dw = c.demo;
   const demoWords: HomeDemoWords = {
-    title: dw.title, example: dw.example, reset: dw.reset, fields: dw.fields,
+    title: dw.card, example: dw.example, reset: dw.reset, fields: dw.fields,
     enfia: dw.enfia(f.year), enfiaSrc: dw.enfiaSrc(en ? ENFIA_FLOOR_SHORT_EN[floorKey] : ENFIA_FLOOR_SHORT[floorKey], ageLabel),
     tax: dw.tax(demoYear), taxSrc: dw.taxSrc(rateScale(rentalBracketsForYear(demoYear)), ratePct(PRESUMPTIVE_DEDUCTION_RATE)),
     net: dw.net, netSrc: dw.netSrc, empty: dw.empty, note: dw.note, live: dw.live,
@@ -131,15 +131,14 @@ export default async function HomeLanding({ locale, description, pageName }: { l
                 γραμμή, στο κινητό και πριν από το «και» της πρώτης. */}
             <p className="hc-lede" data-nohy="">{g(c.lede[0])}{' '}<br className="hc-br-m" />{g(c.lede[1])}{' '}<br className="hc-br-l" />{g(c.lede[2])}</p>
             <div className="hm-ctas">
-              {loggedIn ? dash('hm-cta hm-cta-hero') : <DemoCta href={signupHref} className="hm-cta hm-cta-hero">{c.cta}{arrow}</DemoCta>}
+              {loggedIn ? dash('hm-cta hm-cta-hero') : <Link href={signupHref} className="hm-cta hm-cta-hero">{c.cta}{arrow}</Link>}
             </div>
             {/* ΕΜΠΙΣΤΟΣΥΝΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ: οι κωδικοί και η βάση στην ΕΕ. Η δοκιμή
                 λέγεται μόνο στην ενότητα των τιμών (απόφαση ιδιοκτήτη, 10/12/2026).
                 Στον υπολογιστή μία γραμμή· στο κινητό δύο, μία ανά πρόταση. */}
             <TrustLine c={c} />
           </div>
-          {/* Το σχέδιο μένει ως φόντο· μπροστά του ο ζωντανός υπολογισμός. */}
-          <HeroSheet c={c}><HomeDemo words={demoWords} year={demoYear} locale={locale} carry={!en && !loggedIn} /></HeroSheet>
+          <HeroSheet c={c} />
         </div>
       </section>
 
@@ -154,6 +153,25 @@ export default async function HomeLanding({ locale, description, pageName }: { l
             <h2 id="hc-panel-h" className="hm-h2">{g(c.panel.title)}</h2>
           </div>
           <AppPanel c={c} f={f} howHref={how} />
+        </div>
+      </section>
+
+      {/* ── ΔΟΚΙΜΑΣΕ ΜΕ ΤΟ ΔΙΚΟ ΣΟΥ ΑΚΙΝΗΤΟ (κύμα 2, 22/12/2026) ─────────────
+          Το πάνελ από πάνω δείχνει το ακίνητο του παραδείγματος· εδώ ο επισκέπτης
+          βάζει το δικό του. Απόφαση ιδιοκτήτη: όχι στο hero, ούτε στις σελίδες
+          των υπολογιστών (έχουν ήδη τον πλήρη). Οι αριθμοί από τις συναρτήσεις
+          των τριών υπολογιστών (lib/tools/homeDemo.ts). Ένα κουμπί, με τη λέξη
+          της κεφαλίδας· μετά από αλλαγή κουβαλά τα πεδία του ΕΝΦΙΑ στην εγγραφή. */}
+      <section className="hm-sec hd-sec" aria-labelledby="hd-sec-h">
+        <div className="hd-grid" style={hw}>
+          <div className="hd-text">
+            <p className="hm-over">{dw.over}</p>
+            <h2 id="hd-sec-h" className="hm-h2">{g(dw.h)}</h2>
+            <p className="hm-p">{gl(dw.p)}</p>
+          </div>
+          <HomeDemo words={demoWords} year={demoYear} locale={locale} carry={!en && !loggedIn} />
+          {/* Στο κινητό το κουμπί έρχεται μετά την κάρτα: πρώτα δοκιμάζεις, μετά γράφεσαι. */}
+          {loggedIn ? null : <div className="hm-ctas hd-cta"><DemoCta href={signupHref} className="hm-cta">{c.cta}{arrow}</DemoCta></div>}
         </div>
       </section>
 
@@ -293,7 +311,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
 
       {/* ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ: εμφανίζεται όταν το σχέδιο βγει από την
           οθόνη, με χρονολόγιο προβολής στο CSS (HomeStyles), χωρίς JavaScript. */}
-      {loggedIn ? null : <div className="hm-sticky"><DemoCta href={signupHref} className="hm-cta">{c.cta}{arrow}</DemoCta></div>}
+      {loggedIn ? null : <div className="hm-sticky"><Link href={signupHref} className="hm-cta">{c.cta}{arrow}</Link></div>}
 
       {/* Οργανισμός, ιστότοπος, εφαρμογή και συχνές ερωτήσεις σε ένα γράφημα.
           ΤΙ ΔΕΝ ΔΗΛΩΝΕΤΑΙ, ΕΠΙΤΗΔΕΣ: `aggregateRating`, `offers` με τιμή,

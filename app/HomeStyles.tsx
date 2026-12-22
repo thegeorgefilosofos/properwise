@@ -388,19 +388,21 @@ ${/* Στοιβαγμένο, το σχέδιο θα έπιανε όλο το π�
   .hm-plate { --hm-w: 256px; --hm-crop: 1.26; border-radius: 20px; }
   .hm-screen { zoom: .86; }
 }
-${/* ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ ΜΠΡΟΣΤΑ ΣΤΟ ΣΧΕΔΙΟ (κύμα 2, 22/12/2026) ──────────
-   Σχέδιο και κάρτα μοιράζονται ένα κελί πλέγματος: το σχέδιο πάνω δεξιά, η
-   κάρτα κάτω αριστερά, πατώντας στη βάση της πολυκατοικίας. Η κάρτα έχει το
-   σχήμα του πάνελ (.hc-win) και μόνο μεγέθη που ήδη έχει η σελίδα (12 · 13 ·
-   14 · 16 · 17 · 34). Μπλε μόνο το κουμπί του hero: η εστίαση και οι γραμμές
-   εδώ είναι στο χρώμα του κειμένου. Στο στενό οι τρεις τιμές γίνονται
-   γραμμές (ερώτημα δοχείου πλάτους, όχι «size»: βλ. scripts/e2e-landing.mjs). */''}
-.hc-sheet { position: relative; display: grid; min-width: 0; margin: 0; }
-.hc-sheet > * { grid-area: 1 / 1; min-width: 0; }
-.hc-sheet .hc-draw { margin: 0; width: 88%; justify-self: end; align-self: start; }
-.hd-card { position: relative; z-index: 1; align-self: start; justify-self: start; width: min(100%, 456px); margin-top: 40%; padding: 16px 20px 18px; border-radius: 16px; background: var(--bg-surface); container-type: inline-size;
+${/* ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ: ΔΙΚΗ ΤΟΥ ΕΝΟΤΗΤΑ, ΚΑΤΩ ΑΠΟ ΤΟ ΠΑΝΕΛ (κύμα 2) ─────
+   Δύο στήλες: ο τίτλος με μία γραμμή και το κουμπί, δίπλα η κάρτα. Κάτω από
+   τα 960 μία στήλη. Η κάρτα έχει το σχήμα του πάνελ (.hc-win) και μόνο μεγέθη
+   που ήδη έχει η σελίδα (12 · 14 · 16 · 17 · 30 · 34). Η εστίαση και οι
+   γραμμές είναι στο χρώμα του κειμένου· μπλε μόνο το κουμπί. Στο στενό οι
+   τρεις τιμές γίνονται γραμμές (ερώτημα δοχείου πλάτους, όχι «size»: βλ.
+   scripts/e2e-landing.mjs). */''}
+.hd-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); grid-template-rows: 1fr auto auto 1fr; grid-template-areas: ". card" "text card" "cta card" ". card"; gap: 0 clamp(32px, 6vw, 96px); align-items: start; }
+.hd-text { grid-area: text; } .hd-card { grid-area: card; } .hd-cta { grid-area: cta; align-self: start; }
+.hd-text .hm-p { margin-bottom: 16px; }
+.hd-card { position: relative; min-width: 0; padding: 16px 20px 18px; border-radius: 16px; background: var(--bg-surface); container-type: inline-size;
   box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 16px 32px -12px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 48px 96px -32px color-mix(in srgb, var(--shadow-ink) 20%, transparent); }
 :root[data-pub="dark"] .hd-card { background: var(--bg-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent), 0 32px 80px -24px color-mix(in srgb, var(--shadow-ink) 70%, transparent); }
+@media (max-width: 960px) { .hd-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "text" "card" "cta"; row-gap: 24px; } .hd-card { width: 100%; max-width: 560px; } }
+@media (max-width: 640px) { .hd-card { padding: 14px 16px 16px; } }
 .hd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-bottom: 8px; }
 .hd-title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-primary); }
 .hd-badge, .hd-reset { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 7px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
@@ -433,15 +435,6 @@ ${/* ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ ΜΠΡΟΣΤΑ ΣΤΟ Σ�
   .hd-field { grid-template-columns: minmax(0, 1fr) 156px; align-items: center; gap: 12px; }
   .hd-label { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
   .hd-net .hd-n { font-size: 30px; line-height: 34px; }
-}
-@media (max-width: 1100px) {
-  .hc-sheet .hc-draw { width: 100%; justify-self: center; }
-  .hd-card { justify-self: center; width: min(100%, 560px); margin-top: 270px; }
-}
-@media (max-width: 640px) {
-  .hc-sheet { margin-top: 24px; }
-  .hc-sheet .hc-draw { width: 82%; margin: 0; }
-  .hd-card { margin-top: 46vw; padding: 14px 16px 16px; }
 }
 `}</style>
   );

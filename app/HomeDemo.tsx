@@ -1,6 +1,6 @@
 'use client';
 // ═══════════════════════════════════════════════════════════════════════════
-// Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ ΤΟΥ HERO (αισθητική, κύμα 2, 22/12/2026)
+// Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ ΤΗΣ ΑΡΧΙΚΗΣ (αισθητική, κύμα 2, 22/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
 // Ο επισκέπτης γράφει τρία πεδία και βλέπει αμέσως ΕΝΦΙΑ, φόρο ενοικίων και
 // καθαρά τον χρόνο, ο καθένας με τη γραμμή της πηγής του. Οι αριθμοί έρχονται
@@ -12,7 +12,7 @@
 // billingWords. Η πρώτη απόδοση γίνεται στον διακομιστή με το παράδειγμα:
 // οι αριθμοί είναι εκεί από το πρώτο paint, χωρίς μετατόπιση.
 //
-// ΤΟ ΚΟΥΜΠΙ ΤΟΥ HERO ΠΑΙΡΝΕΙ ΤΑ ΠΕΔΙΑ. Όταν ο επισκέπτης αλλάξει τετραγωνικά
+// ΤΟ ΚΟΥΜΠΙ ΤΗΣ ΕΝΟΤΗΤΑΣ ΠΑΙΡΝΕΙ ΤΑ ΠΕΔΙΑ. Όταν ο επισκέπτης αλλάξει τετραγωνικά
 // ή ζώνη, το κουμπί εγγραφής οδηγεί στην εγγραφή με τη συνέχεια του
 // υπολογιστή ΕΝΦΙΑ (lib/tools/enfiaCarry.ts): το πρώτο ακίνητο ανοίγει με
 // αυτά που μόλις έγραψε. Χωρίς αλλαγή μένει η σκέτη εγγραφή, ώστε το
@@ -52,7 +52,7 @@ const subs = new Set<() => void>();
 const setCarried = (h: string | null) => { if (h !== carried) { carried = h; subs.forEach(f => f()); } };
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 
-/** Το κύριο κουμπί του hero: η σκέτη εγγραφή ή, μετά από αλλαγή, η εγγραφή με τα πεδία. */
+/** Το κουμπί της ενότητας: η σκέτη εγγραφή ή, μετά από αλλαγή, η εγγραφή με τα πεδία. */
 export function DemoCta({ href, className, children }: { href: string; className: string; children: ReactNode }) {
   const h = useSyncExternalStore(subscribe, () => carried, () => null);
   return <Link href={h ?? href} className={className}>{children}</Link>;
@@ -120,9 +120,9 @@ export function HomeDemo({ words: w, year, locale, carry }: { words: HomeDemoWor
   const arrow = <svg className="hd-go" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>;
 
   return (
-    <section className="hd-card" aria-labelledby={`${id}-t`} data-nohy="">
+    <div className="hd-card" role="group" aria-labelledby={`${id}-t`} data-nohy="">
       <div className="hd-head">
-        <h2 id={`${id}-t`} className="hd-title">{w.title}</h2>
+        <p id={`${id}-t`} className="hd-title">{w.title}</p>
         {edited
           ? <button type="button" className="hd-reset" onClick={() => setV(example())}>{w.reset}</button>
           : <span className="hd-badge">{w.example}</span>}
@@ -157,6 +157,6 @@ export function HomeDemo({ words: w, year, locale, carry }: { words: HomeDemoWor
       </div>
       <p className="hd-note">{w.note}</p>
       <p className="sr-only" aria-live="polite" aria-atomic="true">{said}</p>
-    </section>
+    </div>
   );
 }

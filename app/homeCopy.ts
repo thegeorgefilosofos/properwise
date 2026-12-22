@@ -100,7 +100,10 @@ export interface HomeCopy {
   /** Ο ζωντανός υπολογισμός του hero (app/HomeDemo.tsx). Τα ποσά και οι συντελεστές
    *  μπαίνουν ως ορίσματα από τον κώδικα· εδώ μόνο λέξεις και παραπομπές νόμου. */
   demo: {
-    title: string; example: string; reset: string;
+    /** Η ενότητα: ετικέτα, τίτλος και μία γραμμή. */
+    over: string; h: string; p: string;
+    /** Η ετικέτα της κάρτας, δίπλα στο «Παράδειγμα». */
+    card: string; example: string; reset: string;
     fields: { tm: readonly [string, string]; zoni: readonly [string, string]; enoikio: readonly [string, string] };
     enfia: (year: number) => string; enfiaSrc: (floor: string, age: string) => string;
     tax: (year: number) => string; taxSrc: (scale: string, deduction: string) => string;
@@ -178,7 +181,10 @@ const EL: HomeCopy = {
   faq: { title: HOME_FAQ_TITLE, more: 'Περισσότερες ερωτήσεις', less: 'Λιγότερες ερωτήσεις', list: () => FAQ, priceQ: FAQ_PRICE_Q },
   close: HOME_CLOSE,
   demo: {
-    title: 'Βάλε το δικό σου ακίνητο',
+    over: 'Χωρίς λογαριασμό',
+    h: 'Δοκίμασε με το δικό\u00A0σου ακίνητο',
+    p: 'Γράψε τρία στοιχεία και δες ΕΝΦΙΑ, φόρο ενοικίων και καθαρά, το καθένα με την πηγή του.',
+    card: 'Το ακίνητό σου',
     example: 'Παράδειγμα',
     reset: 'Επαναφορά',
     fields: { tm: ['Τετραγωνικά', 'τ.μ.'], zoni: ['Τιμή ζώνης', '€/τ.μ.'], enoikio: ['Ενοίκιο', '€/μήνα'] },
@@ -278,7 +284,10 @@ const EN: HomeCopy = {
   faq: { title: 'Frequently asked questions', more: 'More questions', less: 'Fewer questions', list: faqEn, priceQ: FAQ_PRICE_Q_EN },
   close: { h: 'Calculators, no account needed', p: n => `${n} calculators that use the app’s own rules, with no sign-up.`, link: ['/en/tools', 'All calculators'] },
   demo: {
-    title: 'Try your own property',
+    over: 'No account needed',
+    h: 'Try it on your own property',
+    p: 'Enter three figures and see ENFIA, rental income tax and net income, each with its source.',
+    card: 'Your property',
     example: 'Example',
     reset: 'Reset',
     fields: { tm: ['Size', 'm²'], zoni: ['Zone price', '€/m²'], enoikio: ['Rent', '€/month'] },
