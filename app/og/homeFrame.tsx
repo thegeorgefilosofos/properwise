@@ -1,45 +1,38 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// Η ΚΑΡΤΑ ΚΟΙΝΟΠΟΙΗΣΗΣ ΤΗΣ ΑΡΧΙΚΗΣ, ΣΤΗ ΓΛΩΣΣΑ ΤΟΥ HERO (22/12/2026)
+// Η ΚΑΡΤΑ ΚΟΙΝΟΠΟΙΗΣΗΣ ΤΗΣ ΑΡΧΙΚΗΣ (22/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
 // Η κάρτα του properwise.gr έδειχνε το πρώτο σχέδιο: ναυτικό φόντο, μισός
-// τίτλος στο μπλε και τέσσερις γενικές ετικέτες. Το hero είναι πια μελάνι σε
-// φωτεινό χαρτί σχεδίου, ο τίτλος ολόκληρος στο μελάνι, ένα αξονομετρικό
-// κτίριο και ένα κουμπί, το μόνο μπλε της σελίδας. Η κάρτα κάνει το ίδιο:
+// τίτλος στο μπλε και τέσσερις γενικές ετικέτες. Τώρα φορά τη γλώσσα του hero:
+// φωτεινό χαρτί σχεδίου, ο τίτλος ολόκληρος στο μελάνι, το αξονομετρικό
+// κτίριο (app/og/axo.ts) και ένα αποδεικτικό ποσό από τον κώδικα: ο ΕΝΦΙΑ του
+// παραδείγματος του ζωντανού υπολογισμού (lib/tools/homeDemo.ts).
 //
-//   · ΤΟ ΙΔΙΟ ΣΧΕΔΙΟ, από τα μονοπάτια του hero (app/og/axo.ts).
-//   · Ο ΙΔΙΟΣ ΤΙΤΛΟΣ, στις δύο γραμμές του (HOME_HERO, lib/core/site.ts).
-//   · ΕΝΑ ΑΠΟΔΕΙΚΤΙΚΟ ΠΟΣΟ ΑΝΤΙ ΓΙΑ ΕΤΙΚΕΤΕΣ: ο ΕΝΦΙΑ του παραδείγματος του
-//     ζωντανού υπολογισμού με τη γραμμή της πηγής του, όπως στην κάρτα της
-//     αρχικής (app/HomeDemo.tsx). Ποσό και πηγή από τον κώδικα.
-//   · ΤΟ ΜΠΛΕ ΜΟΝΟ ΣΤΟ ΚΟΥΜΠΙ, με τις λέξεις του κουμπιού του hero.
-//
-// ΦΩΤΕΙΝΟ ΧΑΡΤΙ ΚΑΙ ΣΤΗ ΜΙΚΡΟΓΡΑΦΙΑ. Μέσα στη σκούρη συνομιλία του WhatsApp ή
-// του iMessage το φωτεινό ορθογώνιο ξεχωρίζει· το σκούρο χανόταν στο φόντο. Οι
-// γραμμές του σχεδίου είναι πιο παχιές από της σελίδας, ώστε να μένουν ορατές
-// όταν η εικόνα μικραίνει στα 400 px.
-//
-// ΑΣΦΑΛΗ ΠΕΡΙΘΩΡΙΑ. Κείμενο και κουμπί μένουν μέσα σε 64 px από κάθε άκρη·
-// μόνο το σχέδιο βγαίνει, όπως στο hero, από τη δεξιά και την κάτω πλευρά.
+// ΟΛΑ ΣΤΟ ΚΕΝΤΡΙΚΟ ΤΕΤΡΑΓΩΝΟ (απόφαση ιδιοκτήτη, 22/12/2026). Η συμπαγής
+// προεπισκόπηση του WhatsApp κόβει το κέντρο της εικόνας σε τετράγωνο
+// (x 285–915) και το δείχνει στα ~100 px. Η πρώτη εκδοχή, αριστερά στοιχισμένη
+// όπως το hero, έχανε εκεί την αρχή του τίτλου. Σήμα, τίτλος, ποσό και
+// διεύθυνση μένουν κεντραρισμένα μέσα σε 560 px· τα κτίρια ζουν στα πλάγια
+// περιθώρια, ήσυχα· το τετράγωνο δεν τα χρειάζεται. Κανένα κουμπί: στη
+// συνομιλία ο ίδιος ο σύνδεσμος είναι η ενέργεια· το μπλε δεν μπαίνει.
 // ═══════════════════════════════════════════════════════════════════════════
 import { ImageResponse } from 'next/og';
 import { BRAND_PATHS, BRAND_VIEWBOX } from '@/components/BrandMark';
 import { HOME_HERO, PRODUCT_NAME, SITE } from '@/lib/core/site';
 import { fmtFor } from '@/lib/core/format';
 import { OG_LIGHT } from '@/lib/core/ogColors';
-import { ENFIA_FLOOR_SHORT } from '@/lib/billing/enfiaFloors';
-import { enfiaAgeChoices } from '@/lib/billing/enfia';
-import { ENFIA_FLOOR_SHORT_EN, enfiaAgeChoicesEn } from '@/lib/i18n/en/tools/enfia';
-import { SPEC as ENFIA_SPEC } from '@/lib/tools/enfiaSpec';
 import { homeDemo, HOME_DEMO_SPEC } from '@/lib/tools/homeDemo';
-import { HOME_DEMO_WORDS } from '../homeDemoWords';
-import { startFreeCta, signupCtaEn } from '@/lib/billing/trialOffer';
+import { ENFIA_LAW, HOME_DEMO_WORDS, nb } from '../homeDemoWords';
 import { T } from '@/components/tokens';
 import { assets, SIZE } from './frame';
 import { axoSvg, AXO_RATIO } from './axo';
 
 const c = OG_LIGHT;
 /** Το ασφαλές περιθώριο κάθε κειμένου. */
-const M = 64;
+const M = 56;
+/** Το κεντρικό τετράγωνο (x 285–915): ό,τι κρατά η συμπαγής μικρογραφία του WhatsApp. */
+const SQ = 630;
+/** Το πλάτος που επιτρέπεται στο κείμενο μέσα στο τετράγωνο. */
+const TEXT_W = 560;
 /** Το κελί του χαρτιού σχεδίου (το --grid-cell του hero είναι 24 στη σελίδα). */
 const CELL = 30;
 
@@ -47,24 +40,16 @@ const CELL = 30;
 export type HomeProof = { year: number; enfia: number | null };
 export const homeProof = (year: number): HomeProof => ({ year, enfia: homeDemo({ ...HOME_DEMO_SPEC }, year).enfia });
 
-/** Οι λέξεις της κάρτας, από τα ίδια σημεία με την κάρτα της αρχικής (app/HomeLanding.tsx). */
+/** Οι λέξεις της κάρτας, από τις ίδιες πηγές με την κάρτα της αρχικής (app/homeDemoWords.ts). */
 export function homeWords(locale: 'el' | 'en', proof: HomeProof) {
-  const en = locale === 'en';
   const words = HOME_DEMO_WORDS[locale];
   const { fe, fn } = fmtFor(locale);
-  const floorKey = ENFIA_SPEC.orofos as keyof typeof ENFIA_FLOOR_SHORT;
-  const age = (en ? enfiaAgeChoicesEn(proof.year) : enfiaAgeChoices(proof.year)).find(a => a.key === ENFIA_SPEC.palaiotita)?.label ?? '';
-  const [tmUnit, zoniUnit] = [words.fields.tm[1], words.fields.zoni[1]];
   return {
     lines: HOME_HERO[locale].h1,
     label: words.enfia(proof.year),
     amount: proof.enfia === null ? '' : fe(proof.enfia),
-    // Τα δύο πεδία του παραδείγματος, όπως τα δείχνει η κάρτα της αρχικής.
-    inputs: `${fn(Number(HOME_DEMO_SPEC.tm), 0)} ${tmUnit} · ${fn(Number(HOME_DEMO_SPEC.zoni), 0)} ${zoniUnit}`,
-    source: words.enfiaSrc(en ? ENFIA_FLOOR_SHORT_EN[floorKey] : ENFIA_FLOOR_SHORT[floorKey], age),
-    example: words.example,
-    // Οι λέξεις του κουμπιού του hero, από την ίδια πηγή με το app/homeCopy.ts.
-    cta: en ? signupCtaEn() : startFreeCta(),
+    // Μία σύντομη γραμμή: ότι είναι παράδειγμα, τα τετραγωνικά του και ο νόμος.
+    source: `${words.example} ${fn(Number(HOME_DEMO_SPEC.tm), 0)}\u00A0${words.fields.tm[1]} · ${nb(ENFIA_LAW[locale])}`,
   };
 }
 
@@ -80,68 +65,58 @@ export function ogHome(locale: 'el' | 'en', proof: HomeProof) {
   const { fonts } = assets();
   const w = homeWords(locale, proof);
   const { width: W, height: H } = SIZE;
-  // Το σχέδιο δεξιά, λίγο έξω από την άκρη όπως στο hero. Η αριστερή του
-  // πτέρυγα αρχίζει μετά την πρώτη γραμμή του τίτλου.
-  const drawW = 560;
+  // Τα δύο κτίρια, ίδιο σχέδιο και καθρέφτης, έξω από το κεντρικό τετράγωνο.
+  const drawW = 400;
   const drawH = Math.round(drawW / AXO_RATIO);
-  const svg = axoSvg({ ink: c.ink, surface: c.surface, width: drawW, weight: 1.7 });
+  const svg = axoSvg({ ink: c.ink, surface: c.surface, width: drawW, weight: 1.5 });
   const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+  const side = (W - SQ) / 2;
+  const building = (left: boolean) => (
+    <div style={{
+      position: 'absolute', bottom: -24, [left ? 'left' : 'right']: side - drawW + 6, width: drawW, height: drawH, display: 'flex', opacity: 0.45,
+      ...(left ? { transform: 'scaleX(-1)' } : {}),
+      backgroundImage: `url(${src})`, backgroundSize: `${drawW}px ${drawH}px`, backgroundRepeat: 'no-repeat',
+    }} />
+  );
   const a = (hex: string, alpha: string) => `${hex}${alpha}`;
 
   return new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', position: 'relative', display: 'flex', fontFamily: 'Inter', color: c.ink, backgroundColor: c.paper }}>
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute', left: 0, top: 0 }}>
-          <path d={gridPath(W, H)} stroke={c.ink} strokeOpacity={0.045} strokeWidth={1} />
+          <path d={gridPath(W, H)} stroke={c.ink} strokeOpacity={0.04} strokeWidth={1} />
         </svg>
+        {building(true)}
+        {building(false)}
 
         <div style={{
-          position: 'absolute', right: -30, top: (H - drawH) / 2 + 10, width: drawW, height: drawH, display: 'flex',
-          backgroundImage: `url(${src})`, backgroundSize: `${drawW}px ${drawH}px`, backgroundRepeat: 'no-repeat',
-        }} />
-
-        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: `${M}px ${M + 8}px ${M}px`, width: '100%', height: '100%' }}>
+          position: 'absolute', left: side, top: 0, width: SQ, height: H, display: 'flex', flexDirection: 'column',
+          alignItems: 'center', justifyContent: 'space-between', padding: `${M}px 0 ${M}px`,
+        }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <svg aria-hidden="true" width={26} height={26} viewBox={BRAND_VIEWBOX} fill={c.ink} fillRule="nonzero">
+            <svg aria-hidden="true" width={30} height={30} viewBox={BRAND_VIEWBOX} fill={c.ink} fillRule="nonzero">
               {BRAND_PATHS.shape.map((d: string) => <path key={d} d={d} />)}
             </svg>
-            <div style={{ display: 'flex', fontSize: 19, fontWeight: 700, letterSpacing: '0.2em' }}>{PRODUCT_NAME}</div>
+            <div style={{ display: 'flex', fontSize: 22, fontWeight: 700, letterSpacing: '0.2em' }}>{PRODUCT_NAME}</div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', fontSize: 62, fontWeight: 700, lineHeight: 1.06, letterSpacing: '-0.045em' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: TEXT_W }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: 52, fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.04em', textAlign: 'center', whiteSpace: 'nowrap' }}>
               {w.lines.map(l => <div key={l} style={{ display: 'flex' }}>{l}</div>)}
             </div>
 
             <div style={{
-              display: 'flex', flexDirection: 'column', marginTop: 36, width: 440, padding: '20px 24px 20px',
+              display: 'flex', alignItems: 'center', gap: 20, marginTop: 40, padding: '16px 28px',
               backgroundColor: c.surface, border: `1px solid ${c.border}`, borderRadius: T.radius.card,
-              boxShadow: `0 1px 2px ${a(c.ink, '0f')}, 0 12px 32px ${a(c.ink, '14')}`,
+              boxShadow: `0 1px 2px ${a(c.ink, '0f')}, 0 10px 28px ${a(c.ink, '12')}`,
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                <div style={{ display: 'flex', fontSize: 16, fontWeight: 500, color: c.faint }}>{w.inputs}</div>
-                <div style={{ display: 'flex', padding: '4px 10px', borderRadius: T.radius.chip, backgroundColor: c.paper, color: c.muted, fontSize: 14, fontWeight: 500 }}>{w.example}</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em' }}>{w.label}</div>
-                <div style={{ display: 'flex', fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em' }}>{w.amount}</div>
-              </div>
-              <div style={{ display: 'flex', marginTop: 6, fontSize: 17, fontWeight: 500, color: c.faint }}>{w.source}</div>
+              <div style={{ display: 'flex', fontSize: 26, fontWeight: 700, color: c.muted }}>{w.label}</div>
+              <div style={{ display: 'flex', paddingLeft: 20, borderLeft: `1px solid ${c.border}`, fontSize: 40, fontWeight: 700, letterSpacing: '-0.03em' }}>{w.amount}</div>
             </div>
+            <div style={{ display: 'flex', marginTop: 14, fontSize: 19, fontWeight: 500, color: c.faint }}>{w.source}</div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 12, padding: '14px 26px', borderRadius: T.radius.pill,
-              backgroundColor: c.accent, color: c.onAccent, fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em',
-            }}>
-              {w.cta}
-              <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={c.onAccent} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </div>
-            <div style={{ display: 'flex', fontSize: 20, fontWeight: 500, color: c.faint }}>{SITE.replace(/^https?:\/\//, '').replace(/\/$/, '')}</div>
-          </div>
+          <div style={{ display: 'flex', fontSize: 20, fontWeight: 500, color: c.faint }}>{SITE.replace(/^https?:\/\//, '').replace(/\/$/, '')}</div>
         </div>
       </div>
     ),

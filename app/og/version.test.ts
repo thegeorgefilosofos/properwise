@@ -23,7 +23,7 @@ import { fmtFor } from '@/lib/core/format';
 import { HOME_HERO } from '@/lib/core/site';
 import { OG_LIGHT } from '@/lib/core/ogColors';
 import { homeCopy } from '../homeCopy';
-import { HOME_DEMO_WORDS } from '../homeDemoWords';
+import { ENFIA_LAW, nb } from '../homeDemoWords';
 
 let passed = 0, failed = 0;
 const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed++; console.error('✗ ' + name); } };
@@ -64,22 +64,23 @@ ok('η ρίζα δεν φορτώνει τον υπολογισμό', !/homeDemo
 ok('καμία γενική ετικέτα στην αρχική', SHARE_CARDS['home'].chips.length === 0 && SHARE_CARDS['en-home'].chips.length === 0);
 const el = homeWords('el', p), en = homeWords('en', p);
 ok('το ποσό γράφεται όπως στη σελίδα', el.amount === fmtFor('el').fe(want!) && en.amount === fmtFor('en').fe(want!));
-ok('η πηγή είναι ο ν. 5219/2025', el.source.replace(/\u00A0/g, ' ').startsWith('ν. 5219/2025 · ') && en.source.replace(/\u00A0/g, ' ').startsWith('Law 5219/2025 · '));
+ok('η πηγή είναι ο ν. 5219/2025', el.source.replace(/\u00A0/g, ' ').endsWith(' · ν. 5219/2025') && en.source.replace(/\u00A0/g, ' ').endsWith(' · Law 5219/2025'));
 ok('η ετικέτα γράφει ΕΝΦΙΑ και τη χρονιά', el.label === `ΕΝΦΙΑ ${p.year}` && en.label === `ENFIA ${p.year}`);
 ok('ο τίτλος στις δύο γραμμές του hero', el.lines.join(' ') === HOME_HERO.el.h1.join(' ') && en.lines.join(' ') === HOME_HERO.en.h1.join(' '));
-ok('κανένα κόμμα πριν από το «και»', ![el.source, el.inputs, el.cta, ...el.lines].some(s => /,\s*και(?=\s|$)/.test(s)));
+ok('κανένα κόμμα πριν από το «και»', ![el.source, ...el.lines].some(s => /,\s*και(?=\s|$)/.test(s)));
 // Οι λέξεις από μία πηγή με την αρχική, χωρίς το βαρύ λεξικό της στη διαδρομή.
 for (const [loc, w] of [['el', el], ['en', en]] as const) {
   const d = homeCopy(loc).demo;
-  ok(`${loc}: ίδιο κουμπί με το hero`, w.cta === homeCopy(loc).cta);
-  ok(`${loc}: ίδια ετικέτα και πηγή με την κάρτα της αρχικής`, w.label === d.enfia(p.year) && w.example === d.example && d.enfiaSrc === HOME_DEMO_WORDS[loc].enfiaSrc);
+  ok(`${loc}: ίδια ετικέτα και πηγή με την κάρτα της αρχικής`, w.label === d.enfia(p.year) && w.source.startsWith(`${d.example} `) && w.source.endsWith(nb(ENFIA_LAW[loc])));
 }
 ok('η κάρτα δεν εισάγει το app/homeCopy.ts (+124 KB στη συνάρτηση)', !files.includes('app/homeCopy.ts'));
 // Κανένα ψηφίο ποσού γραμμένο με το χέρι μέσα στο κείμενο της κάρτας.
 const jsxText = code('app/og/homeFrame.tsx').match(/>[^<>{}]+</g) ?? [];
 ok('κανένας αριθμός με το χέρι στην κάρτα', jsxText.every(t => !/\d/.test(t)));
-// Το μπλε μόνο στο κουμπί: μία χρήση του accent στο σχέδιο.
-ok('το μπλε μόνο στο κουμπί', (code('app/og/homeFrame.tsx').match(/c\.accent\b/g) ?? []).length === 1);
+// Κανένα μπλε: είναι του κουμπιού της σελίδας και η κάρτα δεν έχει κουμπί.
+ok('κανένα μπλε στην κάρτα', !/c\.accent\b/.test(code('app/og/homeFrame.tsx')));
+// Όλα μέσα στο κεντρικό τετράγωνο (απόφαση ιδιοκτήτη 22/12/2026).
+ok('το κείμενο μένει στα 560 px του κεντρικού τετραγώνου', /const SQ = 630;/.test(code('app/og/homeFrame.tsx')) && /const TEXT_W = 560;/.test(code('app/og/homeFrame.tsx')));
 ok('καμία διαβάθμιση στην κάρτα', !/gradient/i.test(code('app/og/homeFrame.tsx')));
 
 // ── (δ) ΤΟ ΣΧΕΔΙΟ ΤΟΥ HERO, ΧΩΡΙΣ CSS ───────────────────────────────────────
