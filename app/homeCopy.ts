@@ -41,6 +41,13 @@ import {
  */
 const ENFIA_LAW = { el: 'ν. 5219/2025', en: 'Law 5219/2025' } as const;
 
+/** Ο νόμος της κλίμακας των ενοικίων, ως παραπομπή: ο ίδιος με τη γραμμή «Κλίμακα …»
+ *  του /ypologismos-forou-enoikion. Οι συντελεστές ζουν στο lib/billing/greekTax.ts. */
+const RENT_SCALE_LAW = { el: 'ν. 5246/2025', en: 'Law 5246/2025' } as const;
+
+/** Η παραπομπή νόμου δεν σπάει: κανένα «ν.» μόνο του στο τέλος γραμμής. */
+const nb = (s: string) => s.replace(/ /g, '\u00A0');
+
 const ordEn = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
 
 export interface HomeCopy {
@@ -90,6 +97,16 @@ export interface HomeCopy {
   };
   faq: { title: string; more: string; less: string; list: () => readonly { q: string; a: string }[]; priceQ: string };
   close: { h: string; p: (n: number) => string; link: readonly [string, string] };
+  /** Ο ζωντανός υπολογισμός του hero (app/HomeDemo.tsx). Τα ποσά και οι συντελεστές
+   *  μπαίνουν ως ορίσματα από τον κώδικα· εδώ μόνο λέξεις και παραπομπές νόμου. */
+  demo: {
+    title: string; example: string; reset: string;
+    fields: { tm: readonly [string, string]; zoni: readonly [string, string]; enoikio: readonly [string, string] };
+    enfia: (year: number) => string; enfiaSrc: (floor: string, age: string) => string;
+    tax: (year: number) => string; taxSrc: (scale: string, deduction: string) => string;
+    net: string; netSrc: readonly [string, string]; empty: string; note: string;
+    live: readonly [string, string, string];
+  };
 }
 
 const EL: HomeCopy = {
@@ -160,6 +177,21 @@ const EL: HomeCopy = {
   },
   faq: { title: HOME_FAQ_TITLE, more: 'Περισσότερες ερωτήσεις', less: 'Λιγότερες ερωτήσεις', list: () => FAQ, priceQ: FAQ_PRICE_Q },
   close: HOME_CLOSE,
+  demo: {
+    title: 'Βάλε το δικό σου ακίνητο',
+    example: 'Παράδειγμα',
+    reset: 'Επαναφορά',
+    fields: { tm: ['Τετραγωνικά', 'τ.μ.'], zoni: ['Τιμή ζώνης', '€/τ.μ.'], enoikio: ['Ενοίκιο', '€/μήνα'] },
+    enfia: y => `ΕΝΦΙΑ ${y}`,
+    enfiaSrc: (floor, age) => `${nb(ENFIA_LAW.el)} · ${floor}\u00A0όροφος, ${age}`,
+    tax: y => `Φόρος ενοικίων ${y}`,
+    taxSrc: (scale, ded) => `Κλίμακα ${scale}, έκπτωση\u00A0${ded} ·\u00A0${nb(RENT_SCALE_LAW.el)}`,
+    net: 'Καθαρά τον χρόνο',
+    netSrc: ['Ενοίκια ', ' πλην φόρου και ΕΝΦΙΑ'],
+    empty: 'Γράψε τετραγωνικά και τιμή ζώνης',
+    note: 'Κάθε ποσό είναι εκτίμηση με την πηγή του. Ισχύει πάντα το εκκαθαριστικό της ΑΑΔΕ.',
+    live: ['ΕΝΦΙΑ', 'φόρος ενοικίων', 'καθαρά'],
+  },
 };
 
 
@@ -245,6 +277,21 @@ const EN: HomeCopy = {
   },
   faq: { title: 'Frequently asked questions', more: 'More questions', less: 'Fewer questions', list: faqEn, priceQ: FAQ_PRICE_Q_EN },
   close: { h: 'Calculators, no account needed', p: n => `${n} calculators that use the app’s own rules, with no sign-up.`, link: ['/en/tools', 'All calculators'] },
+  demo: {
+    title: 'Try your own property',
+    example: 'Example',
+    reset: 'Reset',
+    fields: { tm: ['Size', 'm²'], zoni: ['Zone price', '€/m²'], enoikio: ['Rent', '€/month'] },
+    enfia: y => `ENFIA ${y}`,
+    enfiaSrc: (floor, age) => `${nb(ENFIA_LAW.en)} · ${floor}\u00A0floor, ${age.toLowerCase()}`,
+    tax: y => `Rental income tax ${y}`,
+    taxSrc: (scale, ded) => `Scale ${scale}, ${ded}\u00A0deduction ·\u00A0${nb(RENT_SCALE_LAW.en)}`,
+    net: 'Net per year',
+    netSrc: ['Rent ', ' less tax and ENFIA'],
+    empty: 'Enter size and zone price',
+    note: 'Every amount is an estimate with its source. The AADE tax notice always prevails.',
+    live: ['ENFIA', 'rental income tax', 'net'],
+  },
 };
 
 // Οι αλλαγές γραμμής στο νόημα ζουν στο app/glue.ts, κοινές για κάθε δημόσια σελίδα.

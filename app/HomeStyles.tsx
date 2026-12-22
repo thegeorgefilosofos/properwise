@@ -388,6 +388,61 @@ ${/* Στοιβαγμένο, το σχέδιο θα έπιανε όλο το π�
   .hm-plate { --hm-w: 256px; --hm-crop: 1.26; border-radius: 20px; }
   .hm-screen { zoom: .86; }
 }
+${/* ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ ΜΠΡΟΣΤΑ ΣΤΟ ΣΧΕΔΙΟ (κύμα 2, 22/12/2026) ──────────
+   Σχέδιο και κάρτα μοιράζονται ένα κελί πλέγματος: το σχέδιο πάνω δεξιά, η
+   κάρτα κάτω αριστερά, πατώντας στη βάση της πολυκατοικίας. Η κάρτα έχει το
+   σχήμα του πάνελ (.hc-win) και μόνο μεγέθη που ήδη έχει η σελίδα (12 · 13 ·
+   14 · 16 · 17 · 34). Μπλε μόνο το κουμπί του hero: η εστίαση και οι γραμμές
+   εδώ είναι στο χρώμα του κειμένου. Στο στενό οι τρεις τιμές γίνονται
+   γραμμές (ερώτημα δοχείου πλάτους, όχι «size»: βλ. scripts/e2e-landing.mjs). */''}
+.hc-sheet { position: relative; display: grid; min-width: 0; margin: 0; }
+.hc-sheet > * { grid-area: 1 / 1; min-width: 0; }
+.hc-sheet .hc-draw { margin: 0; width: 88%; justify-self: end; align-self: start; }
+.hd-card { position: relative; z-index: 1; align-self: start; justify-self: start; width: min(100%, 456px); margin-top: 40%; padding: 16px 20px 18px; border-radius: 16px; background: var(--bg-surface); container-type: inline-size;
+  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 16px 32px -12px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 48px 96px -32px color-mix(in srgb, var(--shadow-ink) 20%, transparent); }
+:root[data-pub="dark"] .hd-card { background: var(--bg-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent), 0 32px 80px -24px color-mix(in srgb, var(--shadow-ink) 70%, transparent); }
+.hd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-bottom: 8px; }
+.hd-title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-primary); }
+.hd-badge, .hd-reset { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 7px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+.hd-reset { position: relative; border: 0; font-family: inherit; cursor: pointer; }
+.hd-reset::after { content: ''; position: absolute; inset: -10px -4px; }
+@media (hover: hover) { .hd-reset:hover { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 9%, transparent); } }
+.hd-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.hd-field { display: grid; gap: 6px; min-width: 0; }
+.hd-label { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-tertiary); white-space: nowrap; }
+.hd-box { display: flex; align-items: center; height: 48px; border-radius: 10px; background: var(--bg-base); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 16%, transparent); transition: box-shadow var(--hm-fast) var(--hm-ease); }
+:root[data-pub="dark"] .hd-box { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+.hd-box:focus-within { box-shadow: inset 0 0 0 2px var(--text-primary); }
+.hd-input { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0 4px 0 12px; border: 0; background: transparent; font-family: inherit; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--text-primary); outline: none; }
+.hd-unit { flex: none; padding-right: 10px; font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
+.hd-rows { margin-top: 14px; border-top: 1px solid var(--hm-hair); }
+.hd-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; align-items: baseline; column-gap: 12px; min-height: 60px; padding: 10px 0; border-bottom: 1px solid var(--hm-hair); color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.hd-row:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; border-radius: 6px; }
+.hd-k { grid-column: 1; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); }
+.hd-src { grid-column: 1 / 3; margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--text-tertiary); text-wrap: pretty; }
+.hd-nb, .hd-n { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hd-n { grid-column: 2; font-size: 17px; line-height: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-primary); }
+.hd-go { grid-column: 3; grid-row: 1 / 3; align-self: center; color: var(--text-tertiary); transition: transform var(--hm-fast) var(--hm-ease); }
+@media (hover: hover) { .hd-row:hover .hd-k { text-decoration: underline; text-underline-offset: 3px; } .hd-row:hover .hd-go { transform: translateX(2px); color: var(--text-primary); } }
+.hd-net { border-bottom: 0; padding-bottom: 0; }
+.hd-net .hd-n { grid-column: 1 / 3; grid-row: 3; min-height: 40px; margin-top: 6px; font-size: 34px; line-height: 40px; letter-spacing: -0.04em; }
+.hd-net .hd-go { grid-row: 1 / 4; }
+.hd-note { margin: 10px 0 0; font-size: 12px; line-height: 16px; color: var(--text-tertiary); text-wrap: pretty; }
+@container (max-width: 400px) {
+  .hd-fields { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .hd-field { grid-template-columns: minmax(0, 1fr) 156px; align-items: center; gap: 12px; }
+  .hd-label { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+  .hd-net .hd-n { font-size: 30px; line-height: 34px; }
+}
+@media (max-width: 1100px) {
+  .hc-sheet .hc-draw { width: 100%; justify-self: center; }
+  .hd-card { justify-self: center; width: min(100%, 560px); margin-top: 270px; }
+}
+@media (max-width: 640px) {
+  .hc-sheet { margin-top: 24px; }
+  .hc-sheet .hc-draw { width: 82%; margin: 0; }
+  .hd-card { margin-top: 46vw; padding: 14px 16px 16px; }
+}
 `}</style>
   );
 }

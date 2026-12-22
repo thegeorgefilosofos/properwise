@@ -5,7 +5,17 @@ import { fe } from '@/lib/core/format';
 import { siteUrl } from '@/lib/core/site';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { appNode, organizationNode, websiteNode, WEBSITE_ID } from '@/lib/seo/organization';
-import { billingWords, billingWordsEn, freePlanPrice, PRICES_VAT, PRICES_VAT_EN, NO_COMMITMENT, NO_COMMITMENT_EN } from '@/lib/legal/billingWords';
+import { billingWords, billingWordsEn, freePlanPrice, PRICES_VAT, PRICES_VAT_EN, NO_COMMITMENT, NO_COMMITMENT_EN, TRY_FREE_CTA } from '@/lib/legal/billingWords';
+import { ENFIA_FLOOR_SHORT } from '@/lib/billing/enfiaFloors';
+import { enfiaAgeChoices } from '@/lib/billing/enfia';
+import { rentalBracketsForYear } from '@/lib/billing/greekTax';
+import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
+import { incomeYearFor } from '@/lib/core/declarationYear';
+import { athensToday } from '@/lib/core/time';
+import { RENT_FIRST_YEAR } from '@/lib/tools/rentTax';
+import { SPEC as ENFIA_SPEC } from '@/lib/tools/enfiaSpec';
+import { ENFIA_FLOOR_SHORT_EN, enfiaAgeChoicesEn } from '@/lib/i18n/en/tools/enfia';
+import { rateScale, ratePct } from '@/app/odigos/taxText';
 import { allRuleRows } from '@/app/thema/rules';
 import { createClient } from '@/lib/supabase/server';
 import { localHref } from '@/lib/i18n/paths';
@@ -23,6 +33,7 @@ import { LandingStyles } from './LandingStyles';
 import { HomeStyles } from './HomeStyles';
 import { homeCopy, glue } from './homeCopy';
 import { AppPanel, AccountantScreen, HeroSheet, Phone, homeFigures, methodHref } from './HomeScreens';
+import { HomeDemo, DemoCta, type HomeDemoWords } from './HomeDemo';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΑΡΧΙΚΗ, ΜΙΑ ΦΟΡΑ ΓΙΑ ΔΥΟ ΓΛΩΣΣΕΣ (αρχική C, 10/12/2026)
@@ -75,6 +86,24 @@ export default async function HomeLanding({ locale, description, pageName }: { l
   const faq = c.faq.list();
   const how = methodHref(c);
   const free = freePlanPrice(locale);
+  // ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ ΤΟΥ HERO ─────────────────────────────────────
+  // Η χρονιά εισοδήματος είναι αυτή που ανοίγει ο υπολογιστής φόρου ενοικίων
+  // σήμερα (lib/core/declarationYear.ts). Ο όροφος και η παλαιότητα είναι του
+  // παραδείγματος ΕΝΦΙΑ (lib/tools/enfiaSpec.ts) και λέγονται στη γραμμή της
+  // πηγής· η κλίμακα και η έκπτωση από τις σταθερές που υπολογίζουν.
+  const demoYear = incomeYearFor('', athensToday(), RENT_FIRST_YEAR);
+  const floorKey = ENFIA_SPEC.orofos as keyof typeof ENFIA_FLOOR_SHORT;
+  const ageLabel = (en ? enfiaAgeChoicesEn(f.year) : enfiaAgeChoices(f.year)).find(a => a.key === ENFIA_SPEC.palaiotita)?.label ?? '';
+  const dw = c.demo;
+  const demoWords: HomeDemoWords = {
+    title: dw.title, example: dw.example, reset: dw.reset, fields: dw.fields,
+    enfia: dw.enfia(f.year), enfiaSrc: dw.enfiaSrc(en ? ENFIA_FLOOR_SHORT_EN[floorKey] : ENFIA_FLOOR_SHORT[floorKey], ageLabel),
+    tax: dw.tax(demoYear), taxSrc: dw.taxSrc(rateScale(rentalBracketsForYear(demoYear)), ratePct(PRESUMPTIVE_DEDUCTION_RATE)),
+    net: dw.net, netSrc: dw.netSrc, empty: dw.empty, note: dw.note, live: dw.live,
+  };
+  // ΕΝΑ ΚΥΡΙΟ ΚΟΥΜΠΙ: «Δοκίμασε δωρεάν» (lib/legal/billingWords.ts, απόφαση
+  // ιδιοκτήτη 22/12/2026). Το ίδιο κουμπί στο hero και στο κολλημένο του κινητού.
+  const tryCta = en ? c.cta : TRY_FREE_CTA;
   // Το ελληνικό κείμενο συλλαβίζεται (hy)· το αγγλικό μένει όπως γράφτηκε.
   const body = (x: React.ReactNode) => (en ? x : hy(x));
 
@@ -105,14 +134,15 @@ export default async function HomeLanding({ locale, description, pageName }: { l
                 γραμμή, στο κινητό και πριν από το «και» της πρώτης. */}
             <p className="hc-lede" data-nohy="">{g(c.lede[0])}{' '}<br className="hc-br-m" />{g(c.lede[1])}{' '}<br className="hc-br-l" />{g(c.lede[2])}</p>
             <div className="hm-ctas">
-              {loggedIn ? dash('hm-cta hm-cta-hero') : <Link href={signupHref} className="hm-cta hm-cta-hero">{c.cta}{arrow}</Link>}
+              {loggedIn ? dash('hm-cta hm-cta-hero') : <DemoCta href={signupHref} className="hm-cta hm-cta-hero">{tryCta}{arrow}</DemoCta>}
             </div>
             {/* ΕΜΠΙΣΤΟΣΥΝΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ: οι κωδικοί και η βάση στην ΕΕ. Η δοκιμή
                 λέγεται μόνο στην ενότητα των τιμών (απόφαση ιδιοκτήτη, 10/12/2026).
                 Στον υπολογιστή μία γραμμή· στο κινητό δύο, μία ανά πρόταση. */}
             <TrustLine c={c} />
           </div>
-          <HeroSheet c={c} />
+          {/* Το σχέδιο μένει ως φόντο· μπροστά του ο ζωντανός υπολογισμός. */}
+          <HeroSheet c={c}><HomeDemo words={demoWords} year={demoYear} locale={locale} carry={!en && !loggedIn} /></HeroSheet>
         </div>
       </section>
 
@@ -266,7 +296,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
 
       {/* ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ: εμφανίζεται όταν το σχέδιο βγει από την
           οθόνη, με χρονολόγιο προβολής στο CSS (HomeStyles), χωρίς JavaScript. */}
-      {loggedIn ? null : <div className="hm-sticky"><Link href={signupHref} className="hm-cta">{c.cta}{arrow}</Link></div>}
+      {loggedIn ? null : <div className="hm-sticky"><DemoCta href={signupHref} className="hm-cta">{tryCta}{arrow}</DemoCta></div>}
 
       {/* Οργανισμός, ιστότοπος, εφαρμογή και συχνές ερωτήσεις σε ένα γράφημα.
           ΤΙ ΔΕΝ ΔΗΛΩΝΕΤΑΙ, ΕΠΙΤΗΔΕΣ: `aggregateRating`, `offers` με τιμή,
