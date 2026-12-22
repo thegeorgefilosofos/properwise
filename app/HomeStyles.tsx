@@ -205,7 +205,7 @@ ${/* ── ΤΑ ΤΡΙΑ ΒΗΜΑΤΑ: ΜΙΑ ΛΩΡΙΔΑ ΧΑΡΤΙΟΥ ΣΧ�
    και διαβαζόταν διπλή.
    ΜΙΑ ΣΤΗΛΗ ΣΤΟΙΧΙΣΗΣ ΑΝΑ ΚΑΔΡΟ. Αριθμός, μικρογραφία, τίτλος και λεζάντα
    ξεκινούν στο ίδιο x: ένα κελί μέσα από την άκρη του κάδρου. Στον υπολογιστή
-   οι τρεις μικρογραφίες έχουν ΙΔΙΟ πάνω και κάτω όριο (ύψος δέκα κελιά) και
+   οι τρεις μικρογραφίες έχουν ΙΔΙΟ πάνω και κάτω όριο (ύψος έντεκα κελιά) και
    ίσο κενό από πάνω και από κάτω (δύο κελιά): το Ε9 απλώνεται από άκρη σε
    άκρη, ο ΕΝΦΙΑ και το email έχουν το σύνολο και το κουμπί στη βάση. Κάτω από
    τα 1100 κάθε βήμα παίρνει δικό του κάδρο, που αγκαλιάζει τη μικρογραφία
@@ -214,7 +214,7 @@ ${/* ── ΤΑ ΤΡΙΑ ΒΗΜΑΤΑ: ΜΙΑ ΛΩΡΙΔΑ ΧΑΡΤΙΟΥ ΣΧ�
 .hm-step-t { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); text-wrap: balance; }
 .hm-step-d { margin: 0; font-size: 16px; line-height: 1.55; color: var(--text-secondary); max-width: 30em; text-wrap: pretty; }
 .hs-flow { position: relative; gap: 0; }
-.hs-flow::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 336px; border-radius: 20px; pointer-events: none;
+.hs-flow::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 360px; border-radius: 20px; pointer-events: none;
   background-color: color-mix(in srgb, var(--text-primary) 2%, transparent);
   background-image: var(--grid-paper); background-size: var(--grid-cell) var(--grid-cell); background-position: -1px -1px;
   box-shadow: inset 0 0 0 1px var(--hm-hair); }
@@ -224,7 +224,7 @@ ${/* Ο τίτλος ξεκινά στο x της μικρογραφίας κα�
    κάδρου: στα 1280 ο τρίτος χρειάζεται τα 24 της δεξιάς εσοχής για μία γραμμή. */''}
 .hs-flow .hm-step-t { margin-top: 24px; padding-right: 0; }
 .hs-flow .hm-step-d { margin-top: 8px; }
-.hs-stage { position: relative; height: 336px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 24px minmax(0, 1fr); padding: 24px 24px 48px; min-width: 0; }
+.hs-stage { position: relative; height: 360px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 24px minmax(0, 1fr); padding: 24px 24px 48px; min-width: 0; }
 .hs-fig { align-self: start; font-size: 11px; line-height: 16px; letter-spacing: .08em; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .hs-stage > :not(.hs-fig) { width: 100%; height: 100%; min-width: 0; }
 .hs-card { position: relative; border-radius: 12px; background: var(--bg-surface); text-align: left;
@@ -266,7 +266,9 @@ ${/* 3. Το email: αποστολέας, θέμα, ετικέτα, μία γρ�
 .hs-from b { font-weight: 600; letter-spacing: .02em; color: var(--text-primary); }
 .hs-mark { display: flex; color: var(--text-primary); }
 .hs-subj { padding: 12px 16px 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); }
-.hs-body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 8px 16px 16px; }
+.hs-body { display: flex; flex-direction: column; align-items: flex-start; padding: 8px 16px 16px; }
+${/* Η υποσημείωση του πραγματικού email κάθεται στην κοινή κάτω ακμή. */''}
+.hs-foot { margin-top: auto; padding: 12px 16px; border-top: 1px solid var(--hm-hair); font-size: 11px; line-height: 16px; color: var(--text-tertiary); }
 .hs-eyebrow { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--text-tertiary); }
 .hs-line { align-self: stretch; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin: 8px 0 16px; padding: 8px 0; border-top: 1px solid var(--hm-hair); border-bottom: 1px solid var(--hm-hair); }
 .hs-line-t, .hs-line-a { display: grid; gap: 2px; min-width: 0; }
@@ -275,7 +277,7 @@ ${/* 3. Το email: αποστολέας, θέμα, ετικέτα, μία γρ�
 .hs-line-t span { font-size: 12px; line-height: 16px; color: var(--text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hs-line-a { text-align: right; flex: none; }
 .hs-line-a u { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-primary); text-underline-offset: 2px; }
-.hs-btn { margin-top: auto; display: inline-flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--text-primary); color: var(--bg-base); }
+.hs-btn { display: inline-flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--text-primary); color: var(--bg-base); }
 ${/* ΩΣ ΤΑ 1100: κάθε βήμα σε δική του γραμμή, κάδρο αριστερά και κείμενο δεξιά.
    Το κάδρο αγκαλιάζει τη μικρογραφία: ένα κελί γύρω της, ο αριθμός στο πρώτο. */''}
 @media (max-width: 1100px) {
@@ -293,7 +295,6 @@ ${/* ΩΣ ΤΑ 1100: κάθε βήμα σε δική του γραμμή, κάδ
   .hs-stage > :not(.hs-fig) { height: auto; }
   .hs-down { flex: none; min-height: 40px; }
   .hs-n { margin-top: 12px; }
-  .hs-btn { margin-top: 0; }
 }
 @media (max-width: 760px) {
   .hs-flow { row-gap: 40px; }
@@ -317,18 +318,18 @@ ${/* ── ΚΑΝΟΝΕΣ ΚΑΙ ΑΣΦΑΛΕΙΑ: κείμενο αριστε�
    λεπτή γραμμή ανάμεσα, μελάνι πάνω από την πρώτη. Χωρίς εικονίδια, χωρίς κάρτες.
    ΚΟΙΝΗ ΓΡΑΜΜΗ ΠΑΝΩ: η γραμμή μελανιού κατεβαίνει όσο απέχει η κορυφή των
    κεφαλαίων του τίτλου από το κουτί του (0,187 του μεγέθους του, Inter με
-   διάστιχο 1,1). Οι δύο σύνδεσμοι σε δική τους σειρά, στην ίδια γραμμή βάσης. */''}
-.hm-proof { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "text spec" "more1 more2"; gap: 0 clamp(48px, 6vw, 96px); align-items: start; padding-top: 28px; border-top: 1px solid var(--hm-rule); }
+   διάστιχο 1,1). Κάθε σύνδεσμος κάτω από το μπλοκ του. */''}
+.hm-proof { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "text spec" ". more2"; gap: 0 clamp(48px, 6vw, 96px); align-items: start; padding-top: 28px; border-top: 1px solid var(--hm-rule); }
 .hm-proof-text { grid-area: text; }
 .hm-proof .hm-p { margin-bottom: 0; }
-.hm-proof-more { grid-area: more1; margin-top: 16px; }
+.hm-proof-more { margin-top: 8px; }
 .hm-spec { grid-area: spec; margin: calc(clamp(30px, 3vw, 40px) * .187) 0 0; border-top: 1px solid var(--text-primary); }
 .hm-spec > div { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 4px 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--hm-hair); }
 .hm-spec dt { font-size: 14px; line-height: 22px; color: var(--text-tertiary); }
 .hm-spec dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; color: var(--text-primary); text-wrap: balance; }
 .hm-spec-more { grid-area: more2; margin-top: 16px; }
 @media (max-width: 960px) {
-  .hm-proof { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "more1" "spec" "more2"; }
+  .hm-proof { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "spec" "more2"; }
   .hm-spec { margin-top: 32px; }
   .hm-spec-more { margin-top: 8px; }
 }

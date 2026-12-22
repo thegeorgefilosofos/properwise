@@ -194,17 +194,17 @@ export default async function HomeLanding({ locale, description, pageName }: { l
           ελέγχεται στο σημείο που γράφει το SECURITY (app/landingContent.ts). */}
       <section className="hm-sec lp-reveal" aria-labelledby="hm-proof-h">
         <div style={hw}>
-          {/* ΕΝΑ ΠΛΕΓΜΑ, ΔΥΟ ΣΕΙΡΕΣ: κείμενο και προδιαγραφή στην πρώτη, οι δύο
-              σύνδεσμοι στη δεύτερη, ώστε να κάθονται στην ίδια γραμμή βάσης. Στο
-              κινητό κάθε σύνδεσμος μένει κάτω από το δικό του μπλοκ. */}
+          {/* Κάθε σύνδεσμος κάτω από το δικό του μπλοκ: η μεθοδολογία αμέσως μετά
+              την παράγραφο, η σελίδα «Ποιοι είμαστε» κάτω από την προδιαγραφή.
+              Σε κοινή σειρά η μεθοδολογία έμενε μετέωρη, μακριά από το κείμενό της. */}
           <div className="hm-proof">
             <div className="hm-proof-text">
               {/* Στα 320 ο τίτλος δεν χωρά σε μία γραμμή: σπάει μετά το «και», ποτέ πριν. */}
               <h2 id="hm-proof-h" className="hm-h2">{en ? c.proof.h : c.proof.h.replace(' και ', '\u00A0και ')}</h2>
               {/* Ελαφριά κόλλα: με τη δυνατή η πρώτη γραμμή έμενε μισή. */}
               <p className="hm-p">{gl(c.proof.p(rules.length))}</p>
+              <Link href={how} className="hm-link hm-proof-more">{c.proof.link[1]}{arrow}</Link>
             </div>
-            <Link href={how} className="hm-link hm-proof-more">{c.proof.link[1]}{arrow}</Link>
             <dl className="hm-spec">
               {c.security.map(x => (
                 <div key={x.k}><dt>{x.k}</dt><dd>{gl(x.v)}</dd></div>

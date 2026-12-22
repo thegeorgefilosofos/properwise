@@ -91,7 +91,7 @@ export interface HomeCopy {
       e9: string; cols: readonly [string, string, string, string, string]; added: string;
       /** Οι ετικέτες της ανάλυσης του ΕΝΦΙΑ, ίδιες με του υπολογιστή. */
       rows: { sqm: string; zoneTax: string; floor: string; age: string; reduction: string };
-      mail: { subject: string; eyebrow: string; cat: string; paid: string; cta: string; noAmount: string };
+      mail: { subject: string; eyebrow: string; cat: string; paid: string; cta: string; noAmount: string; footer: string };
     };
   };
   proof: { h: string; p: (rules: number) => string; link: readonly [string, string]; trust: readonly [string, string] };

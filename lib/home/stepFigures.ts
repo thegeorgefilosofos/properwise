@@ -68,8 +68,8 @@ export function enfiaValues(s: EnfiaStep, locale: 'el' | 'en'): EnfiaValues {
 
 /** Οι λέξεις του email υπενθύμισης «σε 7 μέρες» για μία γραμμή (reminderEmail.ts). */
 export const REMINDER_WORDS = {
-  el: { subject: '1 προθεσμία λήγει σε 7 μέρες', eyebrow: 'Υπενθύμιση', cat: 'Φορολογικά', paid: 'Πλήρωσα', cta: 'Δες τις προθεσμίες', noAmount: 'Χωρίς ποσό' },
-  en: { subject: '1 deadline is due in 7 days', eyebrow: 'Reminder', cat: 'Tax', paid: 'I paid', cta: 'See your deadlines', noAmount: 'No amount' },
+  el: { subject: '1 προθεσμία λήγει σε 7 μέρες', eyebrow: 'Υπενθύμιση', cat: 'Φορολογικά', paid: 'Πλήρωσα', cta: 'Δες τις προθεσμίες', noAmount: 'Χωρίς ποσό', footer: 'Αυτόματη ειδοποίηση ημερολογίου · properwise.gr' },
+  en: { subject: '1 deadline is due in 7 days', eyebrow: 'Reminder', cat: 'Tax', paid: 'I paid', cta: 'See your deadlines', noAmount: 'No amount', footer: 'Automatic calendar notification · properwise.gr' },
 } as const;
 
 export interface ReminderStep {

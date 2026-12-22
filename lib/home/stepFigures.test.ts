@@ -64,6 +64,7 @@ for (const today of ['2026-03-02', '2026-06-15', '2026-12-22', '2027-01-25', '20
     ok(`${today} ${lang}: ίδιος τίτλος γραμμής`, html.includes(r.title[lang].replace(/'/g, '&#39;')), r.title[lang]);
     ok(`${today} ${lang}: ίδια κατηγορία και ημερομηνία`, html.includes(`${w.cat} · ${grDateMail(r.date)}`) && grDateMail(r.date) === grDate(r.date));
     ok(`${today} ${lang}: ίδιο ποσό, ίδια γραφή με το fe`, r.amount != null && html.includes(eur(r.amount)) && eur(r.amount) === fe(r.amount));
+    ok(`${today} ${lang}: ίδια υποσημείωση με το email`, html.includes(w.footer), w.footer);
     ok(`${today} ${lang}: «Πλήρωσα» και κουμπί όπως στο email`, html.includes(`>${w.paid}</a>`) && html.includes(w.cta));
   }
 }

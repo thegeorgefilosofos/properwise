@@ -82,6 +82,9 @@ export function HomeSteps({ c, year, gl }: { c: HomeCopy; year: number; gl: (t: 
         )}
         <span className="hs-btn">{m.cta}</span>
       </div>
+      {/* Η υποσημείωση του email (footerNote του buildEmail): η «·» δεμένη με
+          αδιάσπαστα κενά, ώστε να μη μείνει ποτέ στην άκρη γραμμής. */}
+      <div className="hs-foot">{m.footer.replace(' · ', '\u00A0·\u00A0')}</div>
     </div>,
   ];
 
