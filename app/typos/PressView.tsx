@@ -42,7 +42,7 @@ import { LINK_STYLE } from '../linkStyle';
 import { LISTED_GUIDES } from '../odigos/guides';
 import { MCP, MCP_TOOLS } from '../nea/entries';
 import { MCP_CLAIM, MCP_PATH } from '@/lib/mcp/claim';
-import { Crumbs, Section, TwoCol, FactCard, LinkBox } from '../thema/parts';
+import { Crumbs, Section, TwoCol, FactCard } from '../thema/parts';
 import { PRESS_EN_LABEL, PRESS_EN_PATH, TYPOS_LABEL, TYPOS_PATH, TYPOS_UPDATED } from './path';
 
 /** Η διεύθυνση του διακομιστή MCP, όπως τη δίνει ο κατάλογος (docs/mcp/katalogos.md). */
@@ -61,14 +61,18 @@ function whenEn(when: string | null): string | null {
 /** Τα κανάλια του SOCIAL_PROFILES με το όνομά τους· όποιο νέο μπει εκεί φαίνεται εδώ με τον τομέα του. */
 const SOCIAL_NAME: Record<string, string> = { [LINKEDIN_URL]: 'LinkedIn', [INSTAGRAM_URL]: 'Instagram', [FACEBOOK_URL]: 'Facebook', [YOUTUBE_URL]: 'YouTube' };
 
-/** Τα αρχεία του public/brand: όνομα, αρχείο χωρίς κατάληξη και το φόντο της προεπισκόπησης. */
+/**
+ * Τα αρχεία του public/brand: όνομα, αρχείο χωρίς κατάληξη, φόντο και ύψος της προεπισκόπησης.
+ * Το εικονίδιο έχει το σήμα στο 69% του τετραγώνου του (scripts/brand/export-logo.mjs,
+ * `avatarSvg`): στα 70 εικ. το σήμα βγαίνει όσο στα άλλα πλακίδια, 48.
+ */
 const LOGOS = [
-  { el: 'Λογότυπο, σκούρο', en: 'Logo, dark', file: 'properwise-logotypo-skouro', bg: OG_LIGHT.surface },
-  { el: 'Λογότυπο, λευκό', en: 'Logo, white', file: 'properwise-logotypo-lefko', bg: BRAND_DARK_BG },
-  { el: 'Σήμα, σκούρο', en: 'Mark, dark', file: 'properwise-simvolo-skouro', bg: OG_LIGHT.surface },
-  { el: 'Σήμα, λευκό', en: 'Mark, white', file: 'properwise-simvolo-lefko', bg: BRAND_DARK_BG },
-  { el: 'Εικονίδιο, ανοιχτό φόντο', en: 'Icon, light background', file: 'properwise-eikonidio-lefko-fonto', bg: OG_LIGHT.surface },
-  { el: 'Εικονίδιο, σκούρο φόντο', en: 'Icon, dark background', file: 'properwise-eikonidio-skouro-fonto', bg: BRAND_DARK_BG },
+  { el: 'Λογότυπο, σκούρο', en: 'Logo, dark', file: 'properwise-logotypo-skouro', bg: OG_LIGHT.surface, h: 48 },
+  { el: 'Λογότυπο, λευκό', en: 'Logo, white', file: 'properwise-logotypo-lefko', bg: BRAND_DARK_BG, h: 48 },
+  { el: 'Σήμα, σκούρο', en: 'Mark, dark', file: 'properwise-simvolo-skouro', bg: OG_LIGHT.surface, h: 48 },
+  { el: 'Σήμα, λευκό', en: 'Mark, white', file: 'properwise-simvolo-lefko', bg: BRAND_DARK_BG, h: 48 },
+  { el: 'Εικονίδιο, ανοιχτό φόντο', en: 'Icon, light background', file: 'properwise-eikonidio-lefko-fonto', bg: OG_LIGHT.surface, h: 70 },
+  { el: 'Εικονίδιο, σκούρο φόντο', en: 'Icon, dark background', file: 'properwise-eikonidio-skouro-fonto', bg: BRAND_DARK_BG, h: 70 },
 ] as const;
 
 const COLORS = [
@@ -241,13 +245,21 @@ export function PressView({ locale, heading }: { locale: Locale; heading: ReactN
       <PublicHeader locale={locale} />
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(24px,3.4vw,40px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
         <Crumbs trail={[]} current={c.crumb} home={c.home} />
-        <TwoCol asideLabel={c.glance} aside={<>
-          <FactCard title={c.glance} facts={c.facts} note={c.note} />
-          <LinkBox title={c.linksTitle} links={c.links} />
-        </>} main={<>
+        {/* Η ΚΟΡΥΦΗ ΙΣΟΡΡΟΠΕΙ (22/12/2026). Οι σύνδεσμοι «Πώς δουλεύουμε» κάτω από το
+            κείμενο σε μία σειρά, όχι κάτω από τη σύνοψη: αλλιώς η δεξιά στήλη
+            έφτανε 250 εικ. χαμηλότερα από την αριστερή και άφηνε κενό. */}
+        <TwoCol asideLabel={c.glance} aside={<FactCard title={c.glance} facts={c.facts} note={c.note} />} main={<>
           {heading}
           <p style={{ ...P, fontSize: 18, color: 'var(--text-primary)', margin: '0 0 16px' }}>{c.what}</p>
           <p style={P}>{c.more}</p>
+          <nav className="th-box" aria-label={c.linksTitle} style={{ marginTop: 24 }}>
+            <h2 style={{ ...H3, fontSize: 15, marginBottom: 4 }}>{c.linksTitle}</h2>
+            <ul style={{ ...grid(150), gap: '0 24px', listStyle: 'none', margin: 0, padding: 0 }}>
+              {c.links.map(l => (
+                <li key={l.href}><Link href={l.href} className="lp-link po-tap th-link">{l.label}<span aria-hidden="true">›</span></Link></li>
+              ))}
+            </ul>
+          </nav>
         </>} />
 
         <Section id="poioi" over={c.whoOver} title={c.whoTitle}>
@@ -278,23 +290,34 @@ export function PressView({ locale, heading }: { locale: Locale; heading: ReactN
           </ul>
         </Section>
 
-        <div className="th-split">
-          <Section id="onoma" over={c.nameOver} title={c.nameTitle}>
-            <Rows rows={c.name} />
-          </Section>
-          <Section id="xromata" over={c.colorOver} title={c.colorTitle}>
-            <Rows rows={COLORS.map(x => [x[locale][0], <span key={x.hex} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <span aria-hidden="true" style={{ flex: 'none', width: 28, aspectRatio: '1', borderRadius: T.radius.chip, background: x.hex, border: '1px solid var(--border-default)' }} />
-              <span><code style={{ fontFamily: T.font.mono, fontSize: 14 }}>{x.hex}</code><br /><span style={{ color: 'var(--text-secondary)' }}>{x[locale][1]}</span></span>
-            </span>] as const)} />
-          </Section>
-        </div>
+        {/* Το όνομα και η παλέτα σε όλο το πλάτος, το ένα κάτω από το άλλο: δίπλα
+            δίπλα η κάρτα του ονόματος ήταν μισή σε ύψος από της παλέτας. */}
+        <Section id="onoma" over={c.nameOver} title={c.nameTitle}>
+          <Rows rows={c.name} />
+        </Section>
+
+        <Section id="xromata" over={c.colorOver} title={c.colorTitle}>
+          {/* Δείγμα αριστερά, όνομα, κωδικός και χρήση δεξιά: στο κινητό μία στενή σειρά
+              ανά χρώμα, στον υπολογιστή πέντε στη σειρά, χωρίς ορφανό πλακίδιο. */}
+          <ul style={{ ...grid(220), listStyle: 'none', margin: 0, padding: 0 }}>
+            {COLORS.map(x => (
+              <li key={x.hex} style={{ ...CARD, padding: 0, overflow: 'hidden', display: 'flex' }}>
+                <span aria-hidden="true" style={{ flex: '0 0 56px', background: x.hex, borderRight: '1px solid var(--border-subtle)' }} />
+                <span style={{ padding: '12px 14px', minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{x[locale][0]}</span>
+                  <code style={{ display: 'block', fontFamily: T.font.mono, fontSize: 13, color: 'var(--text-secondary)' }}>{x.hex}</code>
+                  <span style={{ display: 'block', marginTop: 4, fontSize: 13, lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{x[locale][1]}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
 
         <Section id="logotypo" over={c.logoOver} title={c.logoTitle} lede={c.logoLede}>
           <ul style={{ ...grid(300), listStyle: 'none', margin: 0, padding: 0 }}>
             {LOGOS.map(l => (
               <li key={l.file} style={{ ...CARD, padding: 0, overflow: 'hidden' }}>
-                <span role="img" aria-label={l[locale]} style={{ display: 'block', aspectRatio: '3', background: `${l.bg} url("/brand/${l.file}.svg") center / auto 48px no-repeat`, borderBottom: '1px solid var(--border-subtle)' }} />
+                <span role="img" aria-label={l[locale]} style={{ display: 'block', aspectRatio: '3', background: `${l.bg} url("/brand/${l.file}.svg") center / auto ${l.h}px no-repeat`, borderBottom: '1px solid var(--border-subtle)' }} />
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px' }}>
                   <span style={{ fontSize: 14, fontWeight: 600 }}>{l[locale]}</span>
                   <span style={{ display: 'flex', gap: 16, fontSize: 14 }}>
@@ -310,18 +333,23 @@ export function PressView({ locale, heading }: { locale: Locale; heading: ReactN
         </Section>
 
         <Section id="epikoinonia" over={c.contactOver} title={c.contactTitle}>
-          <div style={{ ...CARD, maxWidth: 720 }}>
-            <p style={P}>
-              {c.contactText}{' '}
-              <a href={`mailto:${IDENTITY.supportEmail}`} className="lp-link" style={LINK_STYLE}>{IDENTITY.supportEmail}</a>
-            </p>
-            <p style={{ ...P, fontSize: 15, marginTop: 8 }}>{c.pending}</p>
-            <p style={{ ...P, fontSize: 15, marginTop: 16 }}>
-              {c.social}:{' '}
-              {SOCIAL_PROFILES.map((u, i) => (
-                <span key={u}>{i ? ' · ' : ''}<a href={u} rel="me noopener" className="lp-link" style={LINK_STYLE}>{SOCIAL_NAME[u] ?? new URL(u).hostname}</a></span>
-              ))}
-            </p>
+          {/* Σε όλο το πλάτος, σε δύο στήλες: email και φορέας αριστερά, κανάλια δεξιά. */}
+          <div style={{ ...CARD, ...grid(300), gap: '16px 48px' }}>
+            <div>
+              <p style={P}>
+                {c.contactText}{' '}
+                <a href={`mailto:${IDENTITY.supportEmail}`} className="lp-link" style={LINK_STYLE}>{IDENTITY.supportEmail}</a>
+              </p>
+              <p style={{ ...P, fontSize: 15, marginTop: 8 }}>{c.pending}</p>
+            </div>
+            <div>
+              <h3 style={{ ...H3, fontSize: 15, marginBottom: 4 }}>{c.social}</h3>
+              <ul style={{ ...grid(120), gap: '0 24px', listStyle: 'none', margin: 0, padding: 0 }}>
+                {SOCIAL_PROFILES.map(u => (
+                  <li key={u}><a href={u} rel="me noopener" className="lp-link po-tap th-link">{SOCIAL_NAME[u] ?? new URL(u).hostname}<span aria-hidden="true">›</span></a></li>
+                ))}
+              </ul>
+            </div>
           </div>
         </Section>
       </main>
