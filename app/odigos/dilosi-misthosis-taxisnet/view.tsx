@@ -96,7 +96,7 @@ const SECTIONS: readonly DocSection[] = [
             <colgroup><col style={{ width: '34%' }} /><col /></colgroup>
             <thead><tr><th scope="col">Τι συμβαίνει</th><th scope="col">Έως το τέλος του επόμενου μήνα από</th></tr></thead>
             <tbody>
-              {LEASE_DECL.events.map(e => <tr key={e.kind}><th scope="row">{e.label}</th><td>{e.from}</td></tr>)}
+              {LEASE_DECL.events.map(e => <tr key={e.kind}><th scope="row">{e.label}</th><td className="po-stack-full">{e.from}</td></tr>)}
             </tbody>
           </table>
         </div>

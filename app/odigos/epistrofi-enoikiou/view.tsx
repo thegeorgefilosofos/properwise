@@ -114,9 +114,9 @@ const SECTIONS: readonly DocSection[] = [
             <colgroup><col style={{ width: '42%' }} /><col /></colgroup>
             <thead><tr><th scope="col">Οικογένεια</th><th scope="col">Εισόδημα έως</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Άγαμος</th><td>{INC.single}</td></tr>
-              <tr><th scope="row">Ζευγάρι, έγγαμο ή με σύμφωνο</th><td>{`${INC.married} + ${INC.perChild} ανά παιδί`}</td></tr>
-              <tr><th scope="row">Μονογονεϊκή οικογένεια</th><td>{`${INC.parent} + ${INC.parentExtra} ανά παιδί πέραν του πρώτου`}</td></tr>
+              <tr><th scope="row">Άγαμος</th><td className="po-stack-full">{INC.single}</td></tr>
+              <tr><th scope="row">Ζευγάρι, έγγαμο ή με σύμφωνο</th><td className="po-stack-full">{`${INC.married} + ${INC.perChild} ανά παιδί`}</td></tr>
+              <tr><th scope="row">Μονογονεϊκή οικογένεια</th><td className="po-stack-full">{`${INC.parent} + ${INC.parentExtra} ανά παιδί πέραν του πρώτου`}</td></tr>
             </tbody>
           </table>
         </div>
