@@ -241,6 +241,8 @@ export const OVERVIEW_EN = {
     enfia: (y: number) => `ENFIA ${y}`,
     net: NET_HERO_LABEL.en,
     parts: { income: 'Income', expenses: 'Expenses', fees: 'Platform fees', tax: 'Tax', taxShare: 'Tax for this property', net: 'Net', feesShort: 'Fees', taxShareShort: 'Rental tax', enfia: 'ENFIA' },
+    // Ο καταρράκτης κάτω από τον αριθμό (charts/Waterfall.tsx): το όνομά του και η λέξη της αφαίρεσης.
+    flow: { title: 'From rent to net', minus: 'minus' },
     expenses: (y: number) => `Expenses ${y}`,
     enfiaMissing: 'Enter the ENFIA from your assessment notice',
     addRent: 'Add the rent',
