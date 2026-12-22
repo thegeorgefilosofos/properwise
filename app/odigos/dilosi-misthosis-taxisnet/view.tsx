@@ -91,8 +91,9 @@ const SECTIONS: readonly DocSection[] = [
       </p>
       <div className="po-table-box gd-table" style={{ marginTop: 14 }}>
         <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
-          <table className="po-table po-stack" style={{ '--tbl-min': '300px' } as CSSProperties}>
+          <table className="po-table po-stack tbl-fixed" style={{ '--tbl-min': '300px' } as CSSProperties}>
             <caption>Προθεσμία της δήλωσης μίσθωσης</caption>
+            <colgroup><col style={{ width: '34%' }} /><col /></colgroup>
             <thead><tr><th scope="col">Τι συμβαίνει</th><th scope="col">Έως το τέλος του επόμενου μήνα από</th></tr></thead>
             <tbody>
               {LEASE_DECL.events.map(e => <tr key={e.kind}><th scope="row">{e.label}</th><td>{e.from}</td></tr>)}
@@ -168,7 +169,7 @@ const SOURCE_LINES = [
   <>{'Υποχρεωτική δήλωση της λύσης (άρθρο 1) και υπόδειγμα της δήλωσης με τα πεδία της: '}<a href={SOURCES.a1139.url} {...EXT} style={LINK_STYLE}>{SOURCES.a1139.cite}</a>{'.'}</>,
   <>{'Μετάθεση της προθεσμίας σε αργία (άρθρο 7 παρ. 1) και πρόστιμο δηλώσεων πληροφοριακού χαρακτήρα (άρθρο 53 παρ. 1): Κώδικας Φορολογικής Διαδικασίας, '}<a href={SOURCES.kfd.url} {...EXT} style={LINK_STYLE}>{SOURCES.kfd.cite}</a>{', όπως δημοσιεύθηκε.'}</>,
   <>{'Η δήλωση μίσθωσης ως προϋπόθεση της επιστροφής ενοικίου: άρθρο 70 παρ. 6 '}<a href={SOURCES.law5217.url} {...EXT} style={LINK_STYLE}>{SOURCES.law5217.cite}</a>{'.'}</>,
-  'Οι νεότερες τροποποιήσεις της ΠΟΛ.1162/2018, που αφορούσαν κυρίως τις δηλώσεις Covid της περιόδου 2020 έως 2022, δεν διαβάστηκαν για τον οδηγό.',
+  'Οι νεότερες τροποποιήσεις της ΠΟΛ.1162/2018, που αφορούσαν κυρίως τις έκτακτες δηλώσεις για τον κορονοϊό της περιόδου 2020 έως 2022, δεν διαβάστηκαν για τον οδηγό.',
 ];
 
 export default function Page() {

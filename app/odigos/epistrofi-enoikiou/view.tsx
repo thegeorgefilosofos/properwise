@@ -109,13 +109,14 @@ const SECTIONS: readonly DocSection[] = [
       </p>
       <div className="po-table-box gd-table" style={{ marginTop: 14 }}>
         <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
-          <table className="po-table po-stack" style={{ '--tbl-min': '300px' } as CSSProperties}>
+          <table className="po-table po-stack tbl-fixed" style={{ '--tbl-min': '300px' } as CSSProperties}>
             <caption>Ανώτατο οικογενειακό εισόδημα, από τις επιστροφές του {REBATE_INCOME.fromYear}</caption>
-            <thead><tr><th scope="col">Οικογένεια</th><th scope="col" className="num">Εισόδημα έως</th></tr></thead>
+            <colgroup><col style={{ width: '42%' }} /><col /></colgroup>
+            <thead><tr><th scope="col">Οικογένεια</th><th scope="col">Εισόδημα έως</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Άγαμος</th><td className="num">{INC.single}</td></tr>
-              <tr><th scope="row">Ζευγάρι, έγγαμο ή με σύμφωνο</th><td className="num">{`${INC.married} + ${INC.perChild} ανά παιδί`}</td></tr>
-              <tr><th scope="row">Μονογονεϊκή οικογένεια</th><td className="num">{`${INC.parent} + ${INC.parentExtra} ανά παιδί πέραν του πρώτου`}</td></tr>
+              <tr><th scope="row">Άγαμος</th><td>{INC.single}</td></tr>
+              <tr><th scope="row">Ζευγάρι, έγγαμο ή με σύμφωνο</th><td>{`${INC.married} + ${INC.perChild} ανά παιδί`}</td></tr>
+              <tr><th scope="row">Μονογονεϊκή οικογένεια</th><td>{`${INC.parent} + ${INC.parentExtra} ανά παιδί πέραν του πρώτου`}</td></tr>
             </tbody>
           </table>
         </div>

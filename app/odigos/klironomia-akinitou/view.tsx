@@ -166,8 +166,9 @@ const SECTIONS: readonly DocSection[] = [
     body: <>
       <div className="po-table-box gd-table" style={{ marginTop: 14 }}>
         <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
-          <table className="po-table po-stack" style={{ '--tbl-min': '300px' } as CSSProperties}>
+          <table className="po-table po-stack tbl-fixed" style={{ '--tbl-min': '300px' } as CSSProperties}>
             <caption>Οι προθεσμίες μιας κληρονομιάς</caption>
+            <colgroup><col style={{ width: '30%' }} /><col /></colgroup>
             <thead><tr><th scope="col">Τι</th><th scope="col">Πότε</th></tr></thead>
             <tbody>
               <tr><th scope="row">Αποποίηση</th><td>{`${months(RENUNCIATION.months)} από τη γνώση της επαγωγής, ${months(RENUNCIATION.abroadMonths)} με σχέση εξωτερικού (ΑΚ 1847)`}</td></tr>
