@@ -24,13 +24,13 @@ import { createClient } from '@/lib/supabase/client';
 import { T, TT, Btn, ChipToggle, fd } from '@/components/Theme';
 import { CustomSelect } from './UIComponents';
 import { SetRow } from './SettingsKit';
+import { mydataViaAccountant } from '@/lib/billing/entitlements';
 import { confirmDialog } from '@/components/confirmBus';
 import { notifyError } from '@/components/Toast';
 import { athensToday } from '@/lib/core/time';
 import { myAccountants } from '@/lib/data/accountant';
 import * as mydata from '@/lib/data/mydata';
 import { clientSyncedLine, athensStamp, LOG_ACTION } from '@/lib/mydata/status';
-import { useBillingWords } from './useBillingWords';
 import { MYDATA_CONSENT_TITLE, MYDATA_CONSENT_POINTS, MYDATA_HEALTH_CONSENT, MYDATA_PRIVACY_HREF } from '@/lib/mydata/consentText';
 
 export const GRANT_FAIL: Record<string, string> = {
@@ -49,13 +49,14 @@ export const GRANT_FAIL: Record<string, string> = {
 const plural = (n: number) => (n === 1 ? '1 παραστατικό' : `${n.toLocaleString('el-GR')} παραστατικά`);
 
 /**
- * `allowed`: το πακέτο του χρήστη έχει τη Σύνδεση myDATA (`hasFeature(…,
- * 'mydata_sync')`, από το «Ιδιοκτήτης+»). Η βάση το ξαναελέγχει στην άδεια και
- * σε κάθε σελίδα της άντλησης· εδώ λέγεται πριν πατηθεί οτιδήποτε.
+ * ΜΕΣΩ ΤΟΥ ΛΟΓΙΣΤΗ ΣΕ ΚΑΘΕ ΠΑΚΕΤΟ (απόφαση ιδιοκτήτη 21/12/2026). Η κάρτα
+ * φαίνεται μόνο με συνδεδεμένο λογιστή και τότε το «Επιτρέπω» δεν θέλει πακέτο
+ * (`mydataViaAccountant`, lib/billing/entitlements.ts· στη βάση
+ * `private.mydata_client_ok`). Το δικό του κλειδί του ιδιοκτήτη μένει στο
+ * πακέτο (MydataConnect).
  */
-export default function MydataConsent({ userId, allowed = false }: { userId: string; allowed?: boolean }) {
+export default function MydataConsent({ userId }: { userId: string }) {
   const supabase = useMemo(() => createClient(), []);
-  const words = useBillingWords();
   const [accountants, setAccountants] = useState<{ accountantId: string; name: string }[] | null>(null);
   const [consent, setConsent] = useState<mydata.MyConsent | null>(null);
   const [log, setLog] = useState<mydata.LogRow[]>([]);
@@ -81,17 +82,9 @@ export default function MydataConsent({ userId, allowed = false }: { userId: str
     return () => { alive = false; };
   }, [load]);
 
-  if (!accountants || accountants.length === 0) return null;
-
-  // ΧΩΡΙΣ ΤΟ ΠΑΚΕΤΟ ΚΑΙ ΧΩΡΙΣ ΑΔΕΙΑ: μόνο από ποιο πακέτο ανοίγει.
-  if (!allowed && !consent) return (
-    <SetRow title="myDATA από τον λογιστή" desc={MYDATA_CONSENT_TITLE}>
-      {words?.mydataAccess && <p style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, color: 'var(--text-secondary)' }}>{words.mydataAccess}</p>}
-      <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Btn variant="secondary" href="/paketa">Προβολή πακέτων</Btn>
-      </div>
-    </SetRow>
-  );
+  // Η κάρτα υπάρχει μόνο με συνδεδεμένο λογιστή και τότε το «Επιτρέπω» δεν θέλει
+  // πακέτο: ο κανόνας της `private.mydata_client_ok`, χωρίς να ρωτά το πακέτο.
+  if (!accountants || !mydataViaAccountant({}, accountants.length > 0)) return null;
 
   const holder = consent ? accountants.find(a => a.accountantId === consent.accountantId) : null;
   // Στην αλλαγή, ο τωρινός λογιστής δεν είναι επιλογή.
@@ -140,7 +133,6 @@ export default function MydataConsent({ userId, allowed = false }: { userId: str
 
   // Η ΚΑΤΑΣΤΑΣΗ ΣΕ ΜΙΑ ΠΡΟΤΑΣΗ, ΜΕ ΤΗ ΛΥΣΗ ΟΤΑΝ ΚΑΤΙ ΔΕΝ ΠΗΓΕ ΚΑΛΑ.
   const state = !consent ? ''
-    : !allowed ? 'Το πακέτο δεν περιλαμβάνει πια τη Σύνδεση myDATA. Δεν έρχονται νέα παραστατικά και τίποτα δεν σβήνει.'
     : consent.status === 'paused' ? 'Ο σύνδεσμος με τον λογιστή χρειάζεται ανανέωση. Ως τότε δεν έρχονται νέα παραστατικά και τίποτα δεν σβήνει.'
     : consent.status === 'forbidden' ? 'Η ΑΑΔΕ δεν δίνει παραστατικά για το ΑΦΜ μέσω λογιστή. Έλεγξε την εξουσιοδότηση του λογιστή στο myAADE.'
     // Ε2: καμία αυτόματη νέα προσπάθεια· ξαναδοκιμάζει ο λογιστής.

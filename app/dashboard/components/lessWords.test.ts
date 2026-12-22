@@ -99,7 +99,12 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 {
   const pc = src('app/PublicChrome.tsx')
   ok('η γραμμή δοκιμής δεν γράφεται με το χέρι', !pc.includes('export const TRIAL_LINE ='))
-  ok('η γραμμή δοκιμής έρχεται από το billingWords', pc.includes("from '@/lib/legal/billingWords'") && pc.includes('TRIAL_LINE_EN : TRIAL_LINE).many'))
+  // ΑΠΟ ΤΟ trialOffer ΚΑΙ ΟΧΙ ΑΠΟ ΤΟ billingWords (21/12/2026): η ίδια μία πηγή, που
+  // το billingWords την ξαναεξάγει αυτούσια, χωρίς να σέρνει ολόκληρο το billingWords
+  // σε 51 συναρτήσεις του διακομιστή (~0,8 MB, scripts/server-weight.mjs).
+  ok('η γραμμή δοκιμής έρχεται από τη μία πηγή της', pc.includes("import { TRIAL_LINE, TRIAL_LINE_EN } from '@/lib/billing/trialOffer'") && pc.includes('TRIAL_LINE_EN : TRIAL_LINE).many'))
+  ok('το billingWords ξαναεξάγει την ίδια γραμμή', src('lib/legal/billingWords.ts').includes("export { TRIAL_LINE, TRIAL_LINE_EN } from '@/lib/billing/trialOffer';"))
+  ok('το PublicChrome δεν σέρνει το billingWords', !pc.includes("from '@/lib/legal/billingWords'"))
   const shell = src('lib/i18n/en/tools/shell.ts')
   ok('ούτε στα αγγλικά με το χέρι', !shell.includes('trialLine'))
 }

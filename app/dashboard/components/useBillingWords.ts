@@ -15,7 +15,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useEffect, useState } from 'react';
-import type { BILLING_SCREENS_EN, SUBSCRIPTION_CHARGE_WORDS } from '@/lib/legal/billingWords';
+import type { BILLING_SCREENS_EN, SUBSCRIPTION_CHARGE_WORDS, FIRM_REWARD_PROGRESS } from '@/lib/legal/billingWords';
 
 export interface ClientBillingWords {
   live: boolean;
@@ -27,6 +27,8 @@ export interface ClientBillingWords {
   inviteAccess?: string;
   /** Η άρνηση `plan_required` της ίδιας πρόσκλησης. */
   invitePlanRefusal?: string;
+  /** Η πρόοδος του λογιστικού γραφείου προς την ανταμοιβή (FirmReward). */
+  firmReward?: { [K in keyof typeof FIRM_REWARD_PROGRESS]: string };
   /**
    * Η κάρτα της συνδρομής σε αποτυχημένη πληρωμή και μετά από επιστροφή ή
    * αμφισβήτηση. Το `{date}` το συμπληρώνει η οθόνη.

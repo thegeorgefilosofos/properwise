@@ -55,6 +55,7 @@ import E2PrefilledImport, { type KnownProperty } from '@/app/dashboard/component
 import { loadStatements, downloadAll, downloadPacks, bundleMode, lastMove, type BulkClient, type ClientStatement, type PackRef } from '../bulk';
 import { readZipEntry } from '@/lib/accounting/zip';
 import BulkInvite from './BulkInvite';
+import FirmReward from './FirmReward';
 import ExportFormatCard from './ExportFormatCard';
 import dynamic from 'next/dynamic';
 import { MYDATA_ON } from '@/lib/mydata/flag';
@@ -717,10 +718,13 @@ export default function AccountantWorkspace() {
         {addForm}
       </Modal>
 
-      {/* Η ΠΡΟΣΚΛΗΣΗ ΜΕ EMAIL ΖΗΤΑ ΠΑΚΕΤΟ (20261021120000)· ο λογαριασμός
-          γραφείου δεν έχει πακέτο ούτε βλέπει οθόνη αγοράς. Μένει για όσους
-          λογιστές την είχαν πριν από τα γραφεία. */}
-      {!firm?.firmOnly && <BulkInvite db={supabase} label={label} />}
+      {/* ΔΩΡΕΑΝ ΓΙΑ ΤΟ ΓΡΑΦΕΙΟ (απόφαση ιδιοκτήτη 21/12/2026). Η πρόσκληση με
+          email ανοίγει στο λογιστικό γραφείο με αποδεκτούς όρους και έγκυρο
+          ΑΦΜ, χωρίς πακέτο (20261221170000), οπότε η κάρτα φαίνεται και στον
+          λογαριασμό γραφείου. Τη δεύτερη άρνηση, αν λείπει κάτι, τη λέει η
+          ίδια η κάρτα με τα λόγια της βάσης. Η ανταμοιβή μόνο σε μέλος γραφείου. */}
+      {firm && <FirmReward db={supabase} label={label} />}
+      <BulkInvite db={supabase} label={label} />
       {MydataCard && me && <MydataCard db={supabase} userId={me.id} onSecondStep={() => setSecondStep(true)} />}
       {me && <ExportFormatCard db={supabase} userId={me.id} />}
       </>}

@@ -324,6 +324,14 @@ if ! ftout=$($PSQL -d posdb -f "$ROOT/scripts/db/firm-terms-probe.sql" 2>&1); th
   exit 1
 fi
 probes=$((probes + $(echo "$ftout" | grep -c 'probe:' || true)))
+# Ο λογιστής δεν πληρώνει (20261221170000): δωρεάν προσκλήσεις για γραφείο με
+# ΑΦΜ και όρους, όρια, ανταμοιβή με 10 ενεργούς πελάτες. Μετά το rls-probe.
+if ! ffout=$($PSQL -d posdb -f "$ROOT/scripts/db/firm-free-probe.sql" 2>&1); then
+  echo "🔴 Το δωρεάν γραφείο ή η ανταμοιβή του δεν κάνουν όσα υπόσχονται:"
+  echo "$ffout" | grep -m3 -E 'ERROR|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΑΠΩΛΕΙΑ|ΟΡΙΟ|ΑΝΤΑΜΟΙΒΗ|ΔΙΑΡΡΟΗ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$ffout" | grep -c 'probe:' || true)))
 # myDATA μέσω λογιστή (20261123100000): δύο λογιστές, δύο πελάτες, ένας ξένος.
 # Μετά το rls-probe (διαβάζει το `probe.uid`), σε συναλλαγή που αναιρείται.
 if ! mdout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-probe.sql" 2>&1); then

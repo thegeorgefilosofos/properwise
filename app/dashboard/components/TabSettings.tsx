@@ -41,7 +41,7 @@ import { PLANS, normalizePlan, type PlanId, type BillingCycle } from '@/lib/bill
 import { hasVerifiedFactor } from '@/lib/auth/mfa';
 
 import { PLAN_COLUMNS, planFieldsFromRow, type PlanProfileRow } from '@/lib/billing/planRefresh';
-import { effectivePlan, activeComp, planAtLeast, propertyLimit, trialState, isOpenEnded, hasFeature } from '@/lib/billing/entitlements';
+import { effectivePlan, activeComp, planAtLeast, propertyLimit, trialState, isOpenEnded } from '@/lib/billing/entitlements';
 import { athensToday } from '@/lib/core/time';
 import { notifyError } from '@/components/Toast';
 import { SAY, failed } from '@/lib/core/dbError';
@@ -1132,7 +1132,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           {/* Η ΕΡΩΤΗΣΗ «ΒΛΕΠΕΙ Ή ΚΑΙ ΚΑΤΑΧΩΡΕΙ» ΖΕΙ ΜΕ ΤΑ ΓΡΑΦΕΙΑ (FirmAccess.tsx): ο σύνδεσμος
               είναι η μία απάντηση, το γραφείο με το επίπεδό του η άλλη (εύρημα 19). */}
           <AccountantChoice see={<AccountantAccess userId={userId} embedded />} />
-          {MydataConsent && <MydataConsent userId={userId} allowed={hasFeature({ plan: effPlan }, 'mydata_sync')} />}
+          {MydataConsent && <MydataConsent userId={userId} />}
           <MarketDataSharing userId={userId} />
           {/* Η εμπιστοσύνη δεν είναι μόνο για τη σελίδα πωλήσεων: ο υπάρχων χρήστης
               πρέπει να βρίσκει με ένα κλικ πού ζουν τα δεδομένα του και ποιοι είμαστε. */}

@@ -64,7 +64,8 @@ import { SURVEY_CODE_DAYS } from '@/lib/erevna/code';
 // Οι σαρώσεις του δωρεάν από το plans.ts (ίδιος αριθμός με το SCAN_LIMITS.free):
 // το billingWords το φορτώνει κάθε δημόσια σελίδα και το aiLimits δεν χρειάζεται εκεί.
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
-import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
+import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN, FIRM_REWARD_PLAN } from '@/lib/billing/entitlements';
+import { FIRM_REWARD_CLIENTS, FIRM_ACTIVE_CLIENT_DAYS } from '@/lib/billing/firmReward';
 import { ANNUAL_PAID_MONTHS, ANNUAL_EXACT_PLANS } from '@/lib/billing/pricing';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
@@ -389,30 +390,74 @@ export const REVOKED_CHECKOUT_REFUSAL_EN =
  * έμπορο και το `node:crypto` στον πελάτη): τα παίρνει από το
  * /api/billing/words, όπως κάθε άλλη οθόνη του πίνακα.
  */
-const INVITE_TRIAL = `στη δοκιμή έως ${INVITE_LIMITS.trialPerDay} τη μέρα και ${INVITE_LIMITS.trialTotal} συνολικά`;
-export const INVITE_ACCESS = `Για πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω· ${INVITE_TRIAL}.`;
+// ΧΩΡΙΣ ΑΠΟΜΕΙΝΑΡΙΑ ΣΤΙΣ ΣΕΛΙΔΕΣ ΠΟΥ ΔΕΝ ΤΑ ΔΙΑΒΑΖΟΥΝ (21/12/2026). Οι φράσεις
+// που διαβάζει μόνο το /api/billing/words χτίζονται σε `/*#__PURE__*/` κλήση: ο
+// συμπιεστής τις πετά ολόκληρες από κάθε άλλη συνάρτηση του διακομιστή, αντί να
+// αφήνει τις αναγνώσεις `INVITE_LIMITS.x` και `PLANS[x].name` (scripts/server-weight.mjs).
+const INVITE_TRIAL = () => `στη δοκιμή έως ${INVITE_LIMITS.trialPerDay} τη μέρα και ${INVITE_LIMITS.trialTotal} συνολικά`;
+const INVITE_TRIAL_EN = () => `in the trial up to ${INVITE_LIMITS.trialPerDay} a day and ${INVITE_LIMITS.trialTotal} in total`;
+/**
+ * ΔΩΡΕΑΝ ΓΙΑ ΤΟ ΓΡΑΦΕΙΟ (απόφαση ιδιοκτήτη 21/12/2026). Η βάση ανοίγει την
+ * πρόσκληση στο λογιστικό γραφείο με αποδεκτούς όρους, επιβεβαιωμένη διεύθυνση
+ * και έγκυρο ΑΦΜ (`private.firm_invites_free`, 20261221170000), με όριο ημέρας
+ * και, ώσπου να αποδεχτεί ο πρώτος πελάτης, το συνολικό όριο της δοκιμής.
+ *
+ * ΣΥΝΤΟΜΑ, ΓΙΑΤΙ ΤΟ ΑΡΧΕΙΟ ΤΑΞΙΔΕΥΕΙ ΣΕ ΚΑΘΕ ΣΥΝΑΡΤΗΣΗ ΤΟΥ ΔΙΑΚΟΜΙΣΤΗ
+ * (scripts/server-weight.mjs). Οι Όροι προσθέτουν μόνοι τους τα νομικά.
+ */
+export const INVITE_ACCESS = /*#__PURE__*/ (() => `Χωρίς χρέωση για λογιστικό γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ: έως ${INVITE_LIMITS.freeFirmPerDay} τη μέρα και ${INVITE_LIMITS.trialTotal} συνολικά ώσπου να δεχτεί ο πρώτος πελάτης. Με «${PLANS[PROFESSIONAL_MIN_PLAN].name}» έως ${INVITE_LIMITS.paidPerDay} τη μέρα· ${INVITE_TRIAL()}.`)();
 /** Η άρνηση της βάσης (`plan_required`), με τα ίδια όρια. */
-export const INVITE_PLAN_REFUSAL = `Η πρόσκληση με email ανοίγει στο πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω· ${INVITE_TRIAL}.`;
-const INVITE_TRIAL_EN = `in the trial up to ${INVITE_LIMITS.trialPerDay} a day and ${INVITE_LIMITS.trialTotal} in total`;
+export const INVITE_PLAN_REFUSAL = /*#__PURE__*/ (() => `Η πρόσκληση με email ανοίγει χωρίς χρέωση στο γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ στη σελίδα «Το γραφείο» ή με «${PLANS[PROFESSIONAL_MIN_PLAN].name}»· ${INVITE_TRIAL()}.`)();
 /** Τα ίδια στα αγγλικά, με τα ίδια όρια. */
-export const INVITE_ACCESS_EN = `For the “${planEn(PROFESSIONAL_MIN_PLAN)}” plan and above; ${INVITE_TRIAL_EN}.`;
-export const INVITE_PLAN_REFUSAL_EN = `Email invitations open on the “${planEn(PROFESSIONAL_MIN_PLAN)}” plan and above; ${INVITE_TRIAL_EN}.`;
+export const INVITE_ACCESS_EN = /*#__PURE__*/ (() => `Without charge for an accounting firm with accepted terms and a valid tax number: up to ${INVITE_LIMITS.freeFirmPerDay} a day and ${INVITE_LIMITS.trialTotal} in total until the first client accepts. On “${planEn(PROFESSIONAL_MIN_PLAN)}” up to ${INVITE_LIMITS.paidPerDay} a day; ${INVITE_TRIAL_EN()}.`)();
+export const INVITE_PLAN_REFUSAL_EN = /*#__PURE__*/ (() => `Email invitations open without charge for a firm with accepted terms and a valid tax number on the “Firm” page, or on “${planEn(PROFESSIONAL_MIN_PLAN)}”; ${INVITE_TRIAL_EN()}.`)();
+
+/**
+ * Η ΑΝΤΑΜΟΙΒΗ ΤΟΥ ΓΡΑΦΕΙΟΥ (απόφαση ιδιοκτήτη 21/12/2026). Ο κανόνας από το
+ * lib/billing/firmReward.ts και το πακέτο από το `FIRM_REWARD_PLAN`, που η
+ * βάση επιβάλλει στη `user_plan_rank` (20261221170000).
+ */
+const REWARD = PLANS[FIRM_REWARD_PLAN].name;
+const REWARD_EN = planEn(FIRM_REWARD_PLAN);
+// ΜΙΚΡΟ ΣΚΟΠΙΜΑ: το κομμάτι αυτό ταξιδεύει σε πάνω από 50 σελίδες του διακομιστή
+// (scripts/server-weight.mjs). Τον ορισμό του ενεργού πελάτη τον γράφουν οι Όροι
+// με το `FIRM_ACTIVE_CLIENT_DAYS`.
+export const FIRM_REWARD_RULE = `Χώρος γραφείου και προσκλήσεις χωρίς χρέωση· με ${FIRM_REWARD_CLIENTS} ενεργούς πελάτες τα μέλη έχουν και το «${REWARD}».`;
+export const FIRM_REWARD_RULE_EN = `Firm workspace and invitations: no charge. With ${FIRM_REWARD_CLIENTS} active clients, members also get “${REWARD_EN}”.`;
+/** Η πρόοδος στην οθόνη του γραφείου· τα `{n}` και `{left}` τα συμπληρώνει η οθόνη (`fillWords`). */
+export const FIRM_REWARD_PROGRESS = {
+  title: 'Ανταμοιβή γραφείου',
+  count: `{n} από ${FIRM_REWARD_CLIENTS} ενεργούς πελάτες`,
+  toGo: `Με {left} ακόμη: «${REWARD}» χωρίς χρέωση για τα μέλη.`,
+  earned: `«${REWARD}» χωρίς χρέωση για τα μέλη, όσο ισχύει ο στόχος.`,
+  rule: `Ενεργός πελάτης: ζωντανή σύνδεση, ακίνητο και είσοδος μέσα σε ${FIRM_ACTIVE_CLIENT_DAYS} ημέρες.`,
+} as const;
+export const FIRM_REWARD_PROGRESS_EN: { [K in keyof typeof FIRM_REWARD_PROGRESS]: string } = {
+  title: 'Firm reward',
+  count: `{n} of ${FIRM_REWARD_CLIENTS} active clients`,
+  toGo: `{left} more: “${REWARD_EN}” without charge for members.`,
+  earned: `“${REWARD_EN}” without charge for members, while the target holds.`,
+  rule: `Active client: a live link, a property and a sign-in within ${FIRM_ACTIVE_CLIENT_DAYS} days.`,
+};
 
 /**
  * Από ποιο πακέτο ανοίγει η Προστασία ιδιοκτήτη (απόφαση ιδιοκτήτη 12/11/2026).
  * Το πακέτο βγαίνει από το FEATURE_MIN_PLAN, που κρίνει και την πρόσβαση· η
  * οθόνη (ProstasiaEntry) το διαβάζει από το /api/billing/words.
  */
-export const PROSTASIA_ACCESS = `Η Προστασία ιδιοκτήτη περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.foreclosure_protection].name}» και πάνω.`;
-export const PROSTASIA_ACCESS_EN = `Owner protection is included from the “${planEn(FEATURE_MIN_PLAN.foreclosure_protection)}” plan and above.`;
+export const PROSTASIA_ACCESS = /*#__PURE__*/ (() => `Η Προστασία ιδιοκτήτη περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.foreclosure_protection].name}» και πάνω.`)();
+export const PROSTASIA_ACCESS_EN = /*#__PURE__*/ (() => `Owner protection is included from the “${planEn(FEATURE_MIN_PLAN.foreclosure_protection)}” plan and above.`)();
 
 /**
- * Από ποιο πακέτο ανοίγει η Σύνδεση myDATA (απόφαση ιδιοκτήτη 24/11/2026). Ιδιος
- * κανόνας με το PROSTASIA_ACCESS· η οθόνη (MydataConsent) το διαβάζει από το
- * /api/billing/words.
+ * Από ποιο πακέτο ανοίγει η Σύνδεση myDATA με δικό του κλειδί (απόφαση ιδιοκτήτη
+ * 24/11/2026) και ότι μέσω του λογιστή δεν θέλει πακέτο (απόφαση ιδιοκτήτη
+ * 21/12/2026, `private.mydata_client_ok`, `mydataViaAccountant`).
  */
-export const MYDATA_ACCESS = `Η Σύνδεση myDATA περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.mydata_sync].name}» και πάνω.`;
-export const MYDATA_ACCESS_EN = `The myDATA connection is included from the “${planEn(FEATURE_MIN_PLAN.mydata_sync)}” plan and above.`;
+export const MYDATA_ACCESS = /*#__PURE__*/ (() => `Η Σύνδεση myDATA με δικό σου κλειδί περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.mydata_sync].name}» και πάνω· μέσω του λογιστή σου δεν χρεώνεται.`)();
+export const MYDATA_ACCESS_EN = /*#__PURE__*/ (() => `The myDATA connection with your own key is included from the “${planEn(FEATURE_MIN_PLAN.mydata_sync)}” plan and above; through your accountant it is not charged.`)();
+/** Για τη σελίδα των λογιστών και τους Όρους: σύντομο, γιατί ταξιδεύει σε κάθε σελίδα. */
+export const MYDATA_VIA_FIRM = 'myDATA πελάτη μέσω του γραφείου: δεν χρεώνεται σε κανένα πακέτο.';
+export const MYDATA_VIA_FIRM_EN = 'Client myDATA through the firm: no charge on any plan.';
 
 /**
  * Το δικαίωμα του νόμου για τον καταναλωτή, σε μία πρόταση για τα ψιλά του
@@ -813,15 +858,11 @@ export function billingWordsEn(
   };
 }
 
-/**
- * Η ΓΡΑΜΜΗ ΤΗΣ ΔΟΚΙΜΗΣ ΣΤΗ ΛΙΣΤΑ «ΑΠΟ ΠΟΥ ΞΕΚΙΝΑΣ» (13/11/2026): «Δοκιμή · 24
- * ημέρες». Ηταν ετικέτα «Δοκιμή» και ένας αριθμός των 28 εικονοστοιχείων, ο
- * μεγαλύτερος της οθόνης, δίπλα στα πρώτα βήματα του χρήστη. Τώρα μία ήσυχη
- * γραμμή, γραμμένη εδώ όπως κάθε λέξη για τη δοκιμή. Φτάνει στον πίνακα από
- * το /api/billing/words· το `{n}` είναι οι ημέρες του `trialState`, ποτέ
- * γραμμένες με το χέρι.
- */
-export const TRIAL_LINE = { one: 'Δοκιμή · {n} ημέρα', many: 'Δοκιμή · {n} ημέρες' } as const;
+// Η ΓΡΑΜΜΗ ΤΗΣ ΔΟΚΙΜΗΣ («Δοκιμή · {n} ημέρες») ζει δίπλα στις άλλες λέξεις της
+// δοκιμής (lib/billing/trialOffer.ts) και περνά από εδώ αυτούσια. ΓΙΑΤΙ (21/12/2026):
+// το PublicChrome τη ζητούσε από αυτό το αρχείο και έσερνε ΟΛΟ το billingWords σε
+// 51 συναρτήσεις του διακομιστή, ~0,8 MB ανά ανάπτυξη (scripts/server-weight.mjs).
+export { TRIAL_LINE, TRIAL_LINE_EN } from '@/lib/billing/trialOffer';
 /**
  * ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΤΗΣ ΣΕΛΙΔΑΣ «ΤΙ ΝΕΟ» (/nea, 21/12/2026). Το «δωρεάν» λέει τη
  * ΔΟΚΙΜΗ, που δεν ζητά κάρτα σε καμία από τις δύο καταστάσεις του ταμείου· από
@@ -830,8 +871,6 @@ export const TRIAL_LINE = { one: 'Δοκιμή · {n} ημέρα', many: 'Δοκ
  * `signupCta` (lib/billing/trialOffer.ts).
  */
 export const TRY_FREE_CTA = 'Δοκίμασε δωρεάν';
-/** Η ίδια γραμμή στα αγγλικά, για την εφαρμογή στα αγγλικά (lib/i18n/appEn.tsx). */
-export const TRIAL_LINE_EN = { one: 'Trial · {n} day', many: 'Trial · {n} days' } as const;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΟΙ ΟΘΟΝΕΣ ΤΗΣ ΧΡΕΩΣΗΣ ΣΤΑ ΑΓΓΛΙΚΑ (φάση 14)

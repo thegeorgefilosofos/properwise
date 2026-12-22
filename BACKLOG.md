@@ -12,36 +12,43 @@
 αυτόματο τράβηγμα τραπεζικών κινήσεων αντί για χειροκίνητο ανέβασμα CSV.
 
 **Γιατί είναι εφικτό & όχι εξωτικό**
-- Μέσω aggregator **GoCardless Bank Account Data (πρώην Nordigen)** — δωρεάν production
-  tier για ανάγνωση κινήσεων (AIS), αδειοδοτημένος AISP (Λετονία FCMC) με passport σε
-  31 χώρες ΕΕ, καλύπτει Ελλάδα (Εθνική/Πειραιώς/Alpha/Eurobank — να επιβεβαιωθεί ανά
-  τράπεζα στον live κατάλογο). **Δεν χρειάζεται δική μας άδεια ΤτΕ** — καβαλάμε τη δική
-  τους άδεια AISP.
+- Μέσω αδειοδοτημένου παρόχου AISP· **δεν χρειάζεται δική μας άδεια ΤτΕ**. Το GoCardless
+  Bank Account Data (πρώην Nordigen) έκλεισε τις νέες εγγραφές τον Ιούλιο 2025· η έρευνα
+  δείχνει σήμερα το Enable Banking (sandbox και «Restricted Production» χωρίς εταιρεία).
+  Η επιλογή μένει ανοιχτή, σε μεταβλητή περιβάλλοντος (`lib/banking/provider.ts`).
 
-**Τι έχουμε ήδη (~60-70%)**
-- `bank_transactions` (πίνακας)
+**Τι έχουμε ήδη** (ενημέρωση 21/12/2026, από τον κώδικα)
+- `bank_transactions` (πίνακας) και το ανέβασμα CSV
 - `lib/accounting/bankImport.ts` — ο auto-matcher ενοίκια/έξοδα (το δύσκολο)
 - `lib/accounting/ledger.ts` — συμφωνία/reconciliation
-- Edge functions με scheduled refresh — το `supabase/functions/ical-sync` είναι ΤΟ ΙΔΙΟ pattern
+- `bank_connections` με RLS και χωριστός πίνακας μόνο-υπηρεσίας για το αναγνωριστικό
+  του παρόχου (`supabase/migrations/20260819160000_i_trapeza_milaei_moni_tis.sql`)
+- Στρώμα ανάγνωσης και κατάσταση συναίνεσης/λήξης (`lib/data/bankConnections.ts`,
+  `lib/banking/consent.ts`), κανονικοποίηση κινήσεων (`lib/banking/normalize.ts`)
+- `GET /api/banking` (`app/api/banking/route.ts`): λέει αν προσφέρεται η σύνδεση και
+  ποιες συνδέσεις υπάρχουν· πίσω από το δεύτερο βήμα
+- Το πρόσθετο `bank_link` (`lib/billing/addons.ts`), χωρίς τιμή ακόμη, άρα δεν προσφέρεται
 
 **Τι μένει να χτιστεί**
-1. `bank_connections` table (requisition id, institution, consent_expires_at, account_ids) + RLS.
-2. Connect flow: κουμπί «Σύνδεση τράπεζας» → επιλογή τράπεζας → redirect συναίνεσης →
-   callback αποθηκεύει τα account ids.
-3. Edge function `bank-sync` που τραβά κινήσεις (GoCardless AIS) + cron (καθημερινά) →
+1. Λογαριασμός σε πάροχο AISP, τα διαπιστευτήριά του (`AIS_CLIENT_ID`,
+   `AIS_CLIENT_SECRET`) στο Vercel και τιμή για το `bank_link`.
+2. Ο προσαρμογέας του παρόχου, γραμμένος από την επίσημη τεκμηρίωσή του.
+3. Connect flow: κουμπί «Σύνδεση τράπεζας» → επιλογή τράπεζας → redirect συναίνεσης →
+   callback που γράφει τη σύνδεση.
+4. Edge function `bank-sync` (δεν υπάρχει ακόμη) που τραβά κινήσεις + cron (καθημερινά) →
    γράφει στο `bank_transactions` → ο υπάρχων matcher παίρνει τη σκυτάλη.
-4. UI κατάστασης «συνδεδεμένο / λήξη συναίνεσης σε X ημέρες» + ομαλή επανα-σύνδεση.
+5. UI κατάστασης «συνδεδεμένο / λήξη συναίνεσης σε X ημέρες» + ομαλή επανα-σύνδεση.
 
 **Τίμιοι περιορισμοί**
 - **Επανα-συναίνεση κάθε 90 μέρες** (υποχρέωση PSD2) — όχι «σύνδεσε & ξέχνα»· θέλει
   υπενθύμιση/ροή ανανέωσης.
-- Χρειάζεται δωρεάν λογαριασμό GoCardless (`secret_id/secret_key`) + deploy edge functions.
+- Χρειάζεται λογαριασμό στον πάροχο (για πλήρη παραγωγή: σύμβαση και KYB νομικού προσώπου) + deploy edge functions.
 - GDPR/ασφάλεια: τραπεζικά δεδομένα = ευαίσθητα (RLS, συναίνεση, audit trail).
 - Testing: μέσω του sandbox τους.
 
 **Εκτίμηση:** σταθερό MVP ~1-2 εβδομάδες· sandbox demo πολύ γρηγορότερα.
-**Πρώτο βήμα όταν ξεκινήσουμε:** scaffold sandbox-first (πίνακας + edge function +
-connect/callback + UI, δεμένα με τον υπάρχοντα matcher), με mock μέχρι να μπουν credentials.
+**Πρώτο βήμα όταν ξεκινήσουμε:** sandbox του παρόχου, προσαρμογέας + edge function +
+connect/callback + UI, πάνω στους πίνακες και στον matcher που υπάρχουν ήδη.
 
 ---
 

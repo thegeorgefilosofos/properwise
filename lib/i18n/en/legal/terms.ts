@@ -21,7 +21,8 @@ import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { TRIAL_PLAN, EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN, PARTNER_MIN_PLAN } from '@/lib/billing/entitlements';
 import { fmtFor } from '@/lib/core/format';
 import { trialOfferEn } from '@/lib/billing/trialOffer';
-import { billingWordsEn, PER_PROPERTY_CHARGE_EN } from '@/lib/legal/billingWords';
+import { billingWordsEn, PER_PROPERTY_CHARGE_EN, FIRM_REWARD_RULE_EN, MYDATA_VIA_FIRM_EN } from '@/lib/legal/billingWords';
+import { FIRM_ACTIVE_CLIENT_DAYS } from '@/lib/billing/firmReward';
 import { PAID_SCAN_TERMS_EN, scanAllowanceEn } from '@/lib/legal/limitWords';
 import { WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
 import { enPathFor } from '@/lib/i18n/paths';
@@ -159,6 +160,7 @@ export function termsSectionsEn(): LegalSection[] {
       `The gift month is on the plan above the one you pay for at the moment you earn it: “${reward.none}” if you pay no subscription or pay for “${name('solo')}”, “${reward.fromOwner}” if you pay for “${name('owner')}” and “${reward.fromAgency}” if you pay for “${name('agency')}” or “${name('office')}”. Gift months are added to the highest plan you have earned. Up to ${REFERRAL_COMP_CAP_MONTHS} gift months are credited within ${REFERRAL_COMP_WINDOW_DAYS} days; any beyond that wait and are credited as soon as they fit.`,
       `Partner program. As a professional, if ${PRO_PAID_TARGET} accounts you invited with a subscription to any plan are activated within the same calendar month, you earn an extra ${months(PRO_PAID_BONUS_MONTHS)} of “${reward.proPaid}”. You claim it from the program screen within the same month.`,
       `Partner status. If you reach this target for ${STREAK_TARGET_MONTHS} consecutive completed months, you obtain partner status. On obtaining it you earn ${months(PARTNER_WELCOME_MONTHS)} of “${reward.partnerFromOwner}” if your plan is “${name('solo')}” or “${name('owner')}”, otherwise ${months(PARTNER_WELCOME_MONTHS)} of “${reward.partnerElse}”. While you hold the status, your account has at least “${reward.partnerAccess}” access without charge, with the question and scan limits set out for the trial. Every month in which you reach the target again gives you the target month, as above. Partners also have priority in the release order of new features, as described in the next section.`,
+      `Accounting firms. ${FIRM_REWARD_RULE_EN}${MYDATA_ON ? ` ${MYDATA_VIA_FIRM_EN}` : ''} An active client has a live link to the firm, at least one property and a sign-in within the last ${FIRM_ACTIVE_CLIENT_DAYS} days. The reward lasts while the target is met, applies only to each member’s own account, cannot be exchanged for cash and does not open any client data beyond what the client’s own plan allows.`,
       `${words.compMonths} A gift month runs alongside a subscription you already pay for and does not stop it.`,
       'The program is intended for genuine referrals. Abusive use (self-referrals, fake or duplicate accounts, mass unsolicited promotion) is prohibited. An account with the same phone number as yours gives no reward or discount. We reserve the right to cancel rewards obtained abusively and to amend or terminate the program, with prior notice of material changes.',
     ] },
@@ -179,7 +181,7 @@ export function termsSectionsEn(): LegalSection[] {
       'send requests for access to a file to people with whom you have no professional relationship, or to obtain information by deception,',
       'use access to a client’s account beyond the level or purpose for which it was granted, or after it has been revoked,',
       'copy, resell or exploit the Service beyond its intended use.',
-    ], note: `Inviting clients by email (a request for access to their file) is available from the “${name(PROFESSIONAL_MIN_PLAN)}” plan (up to ${INVITE_LIMITS.paidPerDay} a day) and during the trial (up to ${INVITE_LIMITS.trialPerDay} a day and ${INVITE_LIMITS.trialTotal} in total). The message is sent with your account’s confirmed address as sender; abuse is a material breach (see “Suspension and termination”).` },
+    ], note: `Inviting clients by email (a request for access to their file) is available without charge to an accounting or tax firm that has accepted the terms of the “Accounting or tax firm account” section and has declared a valid tax number (up to ${INVITE_LIMITS.freeFirmPerDay} a day and up to ${INVITE_LIMITS.trialTotal} in total until the first client accepts), from the “${name(PROFESSIONAL_MIN_PLAN)}” plan (up to ${INVITE_LIMITS.paidPerDay} a day) and during the trial (up to ${INVITE_LIMITS.trialPerDay} a day and ${INVITE_LIMITS.trialTotal} in total). The recipient decides inside the app; nothing of theirs is visible before they accept. The message is sent with your account’s confirmed address as sender; abuse is a material breach (see “Suspension and termination”).` },
     { h: 'Accounting or tax firm account', id: 'grafeia', p: [
       'A firm account is an account through which an accounting or tax firm views and, where the client allows it, records data in its clients’ accounts. Its use is professional, so consumer protection provisions do not apply (see “When you are a “consumer” and when you are not”).',
       words.firmAccount,
