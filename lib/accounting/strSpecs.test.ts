@@ -86,7 +86,7 @@ ok('η ετικέτα δεν γράφει νόμο ούτε αριθμό', !/ν\
   // Οι σταθερές της πράξης και της ημερομηνίας μπαίνουν με τις τιμές τους,
   // ώστε ο έλεγχος να κρίνει αυτό που διαβάζει ο επισκέπτης.
   const slot = (name: string) => '$' + '{' + name + '}'
-  const page = readFileSync('app/odigos/vraxyxronia-ama-prodiagrafes-2026/page.tsx', 'utf8')
+  const page = readFileSync('app/odigos/vraxyxronia-ama-prodiagrafes-2026/view.tsx', 'utf8')
     .replaceAll(slot('STR_SPECS_LAW'), STR_SPECS_LAW)
     .replaceAll(slot('STR_SPECS_FEK'), STR_SPECS_FEK)
     .replaceAll(slot('STR_SPECS_FROM'), STR_SPECS_FROM)

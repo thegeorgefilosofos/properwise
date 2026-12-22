@@ -62,9 +62,9 @@ ok('αρχική: «15% ως 45%»', ratePct(RENTAL_TAX_BRACKETS_2026[0].rate) =
 
 // ── Κανένας οδηγός δεν ξαναγράφει την κλίμακα με το χέρι ─────────────────
 const FILES = [
-  'app/odigos/forologia-enoikion-2026/page.tsx',
-  'app/odigos/enoikio-meso-trapezas/page.tsx',
-  'app/odigos/kathari-apodosi-akinitou/page.tsx',
+  'app/odigos/forologia-enoikion-2026/view.tsx',
+  'app/odigos/enoikio-meso-trapezas/view.tsx',
+  'app/odigos/kathari-apodosi-akinitou/view.tsx',
   'app/ypologismos-forou-enoikion/page.tsx',
   'app/ypologismos-forou-enoikion/RentTaxCalculator.tsx',
   'app/kathari-apodosi/ApodosiCalculator.tsx',
@@ -82,7 +82,7 @@ for (const f of FILES) {
   const R = computeRentAdjustment({ currentRent: 1_500, method: 'percent', percent: 5, capPct: COMMERCIAL_RENT_CAP_2026.pct });
   ok('πλαφόν: 1.500€ με όρο 5% → 1.545€', R.newRent === 1_545 && R.uncappedRent === 1_575 && R.capped);
   ok('πλαφόν: τέλος στα 1.545€ = 55,62€', Math.abs(1_545 * COMMERCIAL_STAMP_DUTY - 55.62) < 1e-9);
-  const code = readFileSync('app/odigos/plafon-3-emporikes-misthoseis-2026/page.tsx', 'utf8')
+  const code = readFileSync('app/odigos/plafon-3-emporikes-misthoseis-2026/view.tsx', 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   for (const re of [/1\.5\d\d€/, /[^\d,]3%/, /3,6%/, /01\/01\/2026/, /31\/12\/2026/])
     ok(`πλαφόν: χωρίς χειρόγραφο ${re.source}`, !re.test(code));

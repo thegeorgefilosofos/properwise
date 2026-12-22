@@ -7232,6 +7232,11 @@ details.lp-faq-more[open] > div > details.lp-faq:first-child { border-top: none;
    οπτικά· τα ποσά είναι τα ίδια κελιά, από τον ίδιο υπολογισμό. */
 @media (max-width: 479px) {
   .po-table.po-stack { min-width: 0; }
+  /* Οι σταθερές στήλες (`tbl-fixed` με `<colgroup>`) είναι για το πλατύ
+     πλάνο. Στη λωρίδα κρατούσαν τη σειρά στο πλάτος της πρώτης στήλης και
+     έκοβαν το «Αποποίηση» στη μέση στα 320 (22/12/2026). */
+  .po-table.po-stack.tbl-fixed { table-layout: auto; }
+  .po-table.po-stack colgroup { display: none; }
   .po-table.po-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .po-table.po-stack tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; row-gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); }
   .po-table.po-stack tbody tr:last-child { border-bottom: none; }

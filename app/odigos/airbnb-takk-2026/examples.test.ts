@@ -56,7 +56,7 @@ ok('κλίμακα 2026: 12.000 / 24.000 / 36.000 με 15 / 25 / 35 / 45%',
 // ── Η σελίδα ───────────────────────────────────────────────────────────────
 // Χωρίς `exclude` εδώ: ό,τι μένει έξω το κρατά η σημαία `unlisted` του app/odigos/guides.ts.
 {
-  const page = readFileSync('app/odigos/airbnb-takk-2026/page.tsx', 'utf8');
+  const page = readFileSync('app/odigos/airbnb-takk-2026/view.tsx', 'utf8');
   ok('η σελίδα δεν εξαιρεί πια κανέναν οδηγό', /<RelatedGuides current=\{GUIDE\} \/>/.test(page) && !page.includes('RELATED_EXCLUDE'));
   ok('η σελίδα λέει τη μεταβίβαση εν ζωή, όχι την κληρονομιά', page.includes('η κληρονομική διαδοχή δεν εμπίπτει'));
   ok('η σύγκριση δείχνει στο εργαλείο', page.includes('href="/vraxyxronia-i-makroxronia"'));

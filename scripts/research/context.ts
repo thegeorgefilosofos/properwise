@@ -176,7 +176,7 @@ export function itemsFor(topic: Topic, read: Reader = readRepo, opts: { day?: nu
       id: `guides/${slug}`,
       label: `Οδηγός: ${g.title}`,
       current: g.desc,
-      files: [`app/odigos/${slug}/page.tsx`, G],
+      files: [`app/odigos/${slug}/view.tsx`, G],
       where: registryLine(G, `href: '${g.href}'`, read),
       source: '',
       validTo: null,
