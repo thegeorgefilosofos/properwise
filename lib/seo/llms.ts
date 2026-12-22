@@ -30,7 +30,10 @@ import { billingWords, ANNUAL_AS_MONTHS, signupTrialLine } from '@/lib/legal/bil
 import { IDENTITY } from '@/lib/legal/identity';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { athensToday } from '@/lib/core/time';
-import { BRAND_ALT_NAMES } from '@/lib/seo/organization';
+import { BRAND_ABOUT, BRAND_ALT_NAMES } from '@/lib/seo/organization';
+import { MCP_CLAIM, MCP_PATH } from '@/lib/mcp/claim';
+import { MCP, MCP_TOOLS, MCP_TOOL_LABEL } from '@/app/nea/entries';
+import { TYPOS_PATH } from '@/app/typos/path';
 import { buildCatalog, type MapEntry, type MapGroup, type MapGroupId } from '@/app/siteCatalogCore';
 
 const properties = (n: number) => !Number.isFinite(n) ? 'απεριόριστα ακίνητα' : n === 1 ? 'ένα ακίνητο' : `έως ${n} ακίνητα`;
@@ -86,6 +89,25 @@ export function llmsText(): string {
     `Κάθε συντελεστής, όριο και προθεσμία βγαίνει από τον κώδικα με την πηγή του (ΦΕΚ, νόμος ή απόφαση της ΑΑΔΕ) και την ημερομηνία ελέγχου, γραμμένα στη σελίδα. Τα νούμερα, οι οδηγοί και οι πηγές τους σε ένα κείμενο: ${siteUrl('/llms-full.txt')}`,
     '',
     line(home),
+    '',
+    // ΓΙΑ ΕΜΑΣ (22/12/2026): η οντότητα σε λίγες γραμμές, από τις ίδιες πηγές με το
+    // σχήμα (BRAND_ABOUT) και τη σελίδα «Για τον Τύπο» (app/typos/PressView.tsx).
+    '## Για εμάς',
+    '',
+    `- ${BRAND_ABOUT.el}`,
+    '- Για ποιους: ιδιοκτήτες ακινήτων, λογιστές και ενοικιαστές.',
+    `- Στοιχεία για τον Τύπο, γραφή του ονόματος, λογότυπα και χρώματα: ${siteUrl(TYPOS_PATH)}`,
+    '',
+    // ΤΟ MCP (22/12/2026): η διεύθυνση, τι δίνει και η θέση του με την επιφύλαξη
+    // (lib/mcp/claim.ts). Τα εργαλεία από τον κατάλογο που ελέγχεται απέναντι στον
+    // διακομιστή (app/nea/view.test.ts), η κατάσταση από την κάρτα του /nea.
+    '## MCP για Claude και ChatGPT',
+    '',
+    `- Διεύθυνση: ${siteUrl(MCP_PATH)} (Streamable HTTP, χωρίς λογαριασμό και χωρίς πιστοποίηση).`,
+    `- ${MCP_TOOLS.length} εργαλεία μόνο ανάγνωσης: ${MCP_TOOLS.map(id => MCP_TOOL_LABEL[id]).join(', ')}.`,
+    '- Κάθε απάντηση βγαίνει από τον ίδιο κώδικα με τους υπολογιστές του ιστότοπου, γράφει τη νομική βάση ή την πηγή και δίνει σύνδεσμο στο ίδιο αποτέλεσμα. Δεν ζητά και δεν κρατά προσωπικά στοιχεία.',
+    `- ${MCP_CLAIM.el}`,
+    `- Κατάσταση: ${[MCP.tag, MCP.when].filter(Boolean).join(', ')}.`,
     '',
     ...section('ergaleia'),
     ...section('odigoi'),

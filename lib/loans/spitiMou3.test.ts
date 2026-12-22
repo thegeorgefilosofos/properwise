@@ -80,6 +80,10 @@ ok('ηλικία 25: περνά', state({ ...BASE, age: 25 }, 'age') === 'pass')
 ok('ηλικία 24: όχι', state({ ...BASE, age: 24 }, 'age') === 'fail')
 ok('ζευγάρι: αρκεί ο ένας στο όριο', state({ ...BASE, household: 'married', age: 58, partnerAge: 50 }, 'age') === 'pass')
 ok('ζευγάρι: κανένας στο όριο', state({ ...BASE, household: 'married', age: 58, partnerAge: 57 }, 'age') === 'fail')
+// Η ηλικία του ζευγαριού γράφεται μία φορά στο τέλος: «36 και 34 ετών», όχι «36 ετών και 34 ετών».
+const ageDetail = (i: SpitiMou3Input) => spitiMou3Check(i).checks.find(c => c.id === 'age')?.detail
+ok('ζευγάρι: «36 και 34 ετών»', ageDetail({ ...BASE, household: 'married', age: 36, partnerAge: 34 }) === '36 και 34 ετών')
+ok('ένας: «36 ετών»', ageDetail({ ...BASE, age: 36 }) === '36 ετών')
 ok('αξία ακριβώς 300.000: περνά', state({ ...BASE, propertyValue: 300_000, amount: 230_000 }, 'value') === 'pass')
 ok('αξία 300.001: όχι', state({ ...BASE, propertyValue: 300_001 }, 'value') === 'fail')
 ok('εμβαδόν ακριβώς 150: περνά', state({ ...BASE, sqm: 150 }, 'sqm') === 'pass')

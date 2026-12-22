@@ -22491,6 +22491,17 @@ function deadlinesOfMonth(key) {
   }
   return out.sort((a, b) => a.obligation.date.localeCompare(b.obligation.date) || a.obligation.id.localeCompare(b.obligation.id));
 }
+var UPCOMING = 12;
+var PAST = 12;
+function firstMonthPage(today, count = PAST) {
+  return shiftMonth(monthKeyOf(today), -count);
+}
+function lastUpcomingMonth(today, count = UPCOMING) {
+  return shiftMonth(monthKeyOf(today), count - 1);
+}
+function hasMonthPage(key, today) {
+  return !!parseMonthKey(key) && key >= firstMonthPage(today) && key <= lastUpcomingMonth(today) && deadlinesOfMonth(key).length > 0;
+}
 var monthPath = (key) => `${PROTHESMIES_PATH}/${key}`;
 
 // lib/documents/rentCap.ts
@@ -22698,7 +22709,9 @@ var PAGE_PAIRS = [
   ["/odigos/spiti-mou-3-ti-allazei", "/en/guides/spiti-mou-3-greek-home-loan-program"],
   ["/logistes", "/en/for-accountants"],
   // Ο χάρτης ιστότοπου για τον άνθρωπο (app/xartis/SiteMapView.tsx).
-  ["/xartis", "/en/sitemap"]
+  ["/xartis", "/en/sitemap"],
+  // Τα στοιχεία της οντότητας για τον Τύπο (app/typos/PressView.tsx).
+  ["/typos", "/en/press"]
 ];
 var EL_TO_EN = new Map(PAGE_PAIRS.map(([el, en]) => [el, en]));
 var EN_TO_EL = new Map(PAGE_PAIRS.map(([el, en]) => [en, el]));
@@ -23185,7 +23198,9 @@ function taxDeadlines(month, today) {
       confidence: d.obligation.confidence,
       official_url: d.obligation.official_url
     })),
-    url: assistantLink(month ? monthPath(month) : PROTHESMIES_PATH),
+    // Σελίδα έχουν μόνο οι μήνες του παραθύρου (hasMonthPage)· για τους άλλους ο
+    // κόμβος, όχι σύνδεσμος σε 404.
+    url: assistantLink(month && hasMonthPage(month, today) ? monthPath(month) : PROTHESMIES_PATH),
     disclaimer: ASSISTANT_DISCLAIMER
   };
 }

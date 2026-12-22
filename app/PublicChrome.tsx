@@ -34,7 +34,7 @@ import { TRIAL_DAYS } from '@/lib/billing/plans';
 // Από το trialOffer και όχι από το billingWords: αλλιώς ΟΛΟ το billingWords
 // ανεβαίνει σε κάθε σελίδα με το PublicChrome (scripts/server-weight.mjs).
 import { TRIAL_LINE, TRIAL_LINE_EN } from '@/lib/billing/trialOffer';
-import { E1_4D2_SOURCE } from '@/lib/accounting/e1Codes';
+import { E1_4D2_SOURCE } from '@/lib/accounting/e1Source';
 import { signupCta } from '@/lib/billing/trialOffer';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { hy } from '@/components/Hyphen';
