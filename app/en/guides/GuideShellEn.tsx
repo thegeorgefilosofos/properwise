@@ -10,6 +10,7 @@ import { BackLink } from '../../BackLink';
 import { LocaleLink } from '../../LangSwitcher';
 import { guideAt } from '../../odigos/guides';
 import { GuideH2, ReadingRail, type GlanceFact } from '../../odigos/GuideParts';
+import { refsOnly } from '@/components/Hyphen';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΚΟΙΝΗ ΣΕΛΙΔΑ ΤΩΝ ΑΓΓΛΙΚΩΝ ΟΔΗΓΩΝ
@@ -66,8 +67,8 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
           {/* Ήσυχη γραμμή, όπως η κεφαλίδα των ελληνικών οδηγών (`.gd-meta`). */}
           <div className="gd-meta">
             <p>
-              {S.updated} <time dateTime={guide.updated}>{f.date(guide.updated)}</time>{'\u00a0· '}
-              <a href="#sources" className="lp-link">{S.sources}</a>{'\u00a0· '}
+              {S.updated} <time dateTime={guide.updated}>{f.date(guide.updated)}</time>{'\u00a0·\u00a0'}
+              <a href="#sources" className="lp-link">{S.sources}</a>{'\u00a0·\u00a0'}
               {S.translated}{' '}<LocaleLink to="el" href={el} className="lp-link">{S.readGreek}</LocaleLink>
             </p>
           </div>
@@ -80,24 +81,26 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
           {quick && (
             <section aria-label={S.quick} className="gd-quick">
               <div className="gd-quick-k">{S.quick}</div>
-              <p className="gd-quick-p">{quick}</p>
+              <p className="gd-quick-p">{refsOnly(quick)}</p>
             </section>
           )}
-          {intro}
+          {/* Οι παραπομπές, οι μονάδες και η «·» δεν σπάνε στη γραμμή (`bindRefs`),
+              όπως στους ελληνικούς οδηγούς (`GuideMain`). Χωρίς ενωτικά. */}
+          {refsOnly(intro)}
           {sections.map(s => (
             <section key={s.id}>
               <GuideH2 id={s.id} over={s.over} title={s.title} />
-              {s.body}
+              {refsOnly(s.body)}
             </section>
           ))}
           <GuideH2 id="sources" over={`${sections.length + 1}. ${S.sources}`} title={S.sourcesTitle} />
           <div className="po-tool-sources" style={{ display: 'block' }}>
-            <ul className="lg-ul">{sources.map((s, i) => <li key={i}>{s}</li>)}</ul>
+            <ul className="lg-ul">{sources.map((s, i) => <li key={i}>{refsOnly(s)}</li>)}</ul>
           </div>
           {/* `gd-end-cta`: από τα 1100 το κουμπί της στήλης οδηγεί ήδη στον ίδιο υπολογισμό. */}
           <section className="po-tool-more gd-end-cta" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
             <SectionHead over={S.calcOver} title={cta.title} />
-            <p className="lg-p">{cta.body}</p>
+            <p className="lg-p">{refsOnly(cta.body)}</p>
             <a href={cta.href} className="lp-cta lp-primary lp-press" style={{ display: 'inline-flex', marginTop: 8 }}>{cta.action}</a>
             <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--text-tertiary)' }}>{S.calcNote}</p>
           </section>
@@ -112,7 +115,7 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
                     <span className="lp-plus" style={{ color: 'var(--accent)', fontSize: 20, fontWeight: T.weight.body,
                       lineHeight: 1, transition: 'transform .2s', flexShrink: 0 }}>+</span>
                   </summary>
-                  <p style={{ margin: '0 0 18px', fontSize: 15, lineHeight: 1.65, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{x.a}</p>
+                  <p style={{ margin: '0 0 18px', fontSize: 15, lineHeight: 1.65, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{refsOnly(x.a)}</p>
                 </details>
               ))}
             </div>

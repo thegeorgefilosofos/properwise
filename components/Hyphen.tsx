@@ -104,32 +104,42 @@ export function refsOnly(node: ReactNode): ReactNode {
   return walk(node, true, undefined, false);
 }
 
-function walk(node: ReactNode, tail: boolean, minWord: number | undefined, shy: boolean): ReactNode {
-  // Και οι μικρές λέξεις κατεβαίνουν με την επόμενη (`bindShortWords`, 14/11/2026):
-  // ΜΟΝΟ εδώ, στην πρόζα. Τίτλοι, κουμπιά και ετικέτες δεν περνούν από το `walk`
-  // (NO_HY), άρα η ζύγισή τους μένει όπως ήταν.
+/**
+ * ΣΤΟΝ ΠΙΝΑΚΑ ΜΟΝΟ ΟΙ ΠΑΡΑΠΟΜΠΕΣ (22/12/2026). Το `table` γύριζε όπως ήταν και
+ * μαζί του ΚΑΘΕ κελί έμενε χωρίς `bindRefs`: η σάρωση ποιότητας βρήκε «·» στην
+ * άκρη γραμμής στις κεφαλίδες γραμμών («Ιδιοκτήτης · Ημερομηνία του νόμου»,
+ * «ΟΚΤ · 4 νύχτες») και εύρη ημερομηνιών χωρισμένα μετά την παύλα. Στον πίνακα
+ * δεν μπαίνουν ενωτικά ούτε δέσιμο μικρών λέξεων (η στήλη τυλίγεται στα κενά
+ * της), μόνο το `bindRefs`, που δεν προσθέτει σημείο αλλαγής, μόνο αφαιρεί.
+ */
+const REFS_ONLY = new Set(['table', 'th']);
+type Mode = 'shy' | 'refs' | 'bare';
+
+function walk(node: ReactNode, tail: boolean, minWord: number | undefined, shy: boolean | Mode): ReactNode {
+  const mode: Mode = shy === true ? 'shy' : shy === false ? 'refs' : shy;
   if (typeof node === 'string') {
+    if (mode === 'bare') return bindRefs(node);
     const bound = bindRefs(bindShortWords(node));
-    return shy ? hyphenate(bound, { keepLast: tail, minWord }) : bound;
+    return mode === 'shy' ? hyphenate(bound, { keepLast: tail, minWord }) : bound;
   }
   if (Array.isArray(node)) {
     let lastWord = -1;
     node.forEach((n, i) => { if (hasWord(n)) lastWord = i; });
-    return node.map((n, i) => <Fragment key={i}>{walk(n, tail && i === lastWord, minWord, shy)}</Fragment>);
+    return node.map((n, i) => <Fragment key={i}>{walk(n, tail && i === lastWord, minWord, mode)}</Fragment>);
   }
   if (isValidElement(node)) {
-    if (typeof node.type === 'string' && NO_HY.has(node.type)) return node;
-    // Κουμπί που είναι σύνδεσμος (Link με κλάση lp-cta/btn) ή ό,τι δηλώσει
-    // `data-nohy`: ετικέτα, όχι παράγραφος. Δεν στοιχίζεται, άρα δεν συλλαβίζεται.
-    // Ο σύνδεσμος του Next (`Link`) δεν είναι συμβολοσειρά τύπου· τον
-    // αναγνωρίζει το `href` του.
+    const kids0 = (node.props as { children?: ReactNode }).children;
+    if (typeof node.type === 'string' && REFS_ONLY.has(node.type) && mode !== 'bare') {
+      return kids0 === undefined ? node : cloneElement(node, undefined, walk(kids0, tail, minWord, 'bare'));
+    }
+    if (typeof node.type === 'string' && NO_HY.has(node.type) && (mode !== 'bare' || /^(code|pre|input|select|textarea)$/.test(node.type))) return node;
     const props = node.props as { className?: unknown; href?: unknown; 'data-nohy'?: unknown };
     if (props['data-nohy'] !== undefined || props.href !== undefined) return node;
     if (typeof props.className === 'string' && /\b(lp-cta|btn|gd-rail-cta)\b/.test(props.className)) return node;
-    const kids = (node.props as { children?: ReactNode }).children;
+    const kids = kids0;
     const block = typeof node.type === 'string' && BLOCK.has(node.type);
     const bold = typeof node.type === 'string' && BOLD.has(node.type);
-    return kids === undefined ? node : cloneElement(node, undefined, walk(kids, block || tail, bold ? Math.max(BOLD_MIN_WORD, minWord ?? 0) : minWord, shy));
+    return kids === undefined ? node : cloneElement(node, undefined, walk(kids, block || tail, bold ? Math.max(BOLD_MIN_WORD, minWord ?? 0) : minWord, mode));
   }
   return node;
 }
