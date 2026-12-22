@@ -45,7 +45,8 @@
   // Στο λευκό φόντο τα λαμπάκια παίρνουν τα tokens του φωτεινού θέματος (πιο κορεσμένα), στο σκούρο του σκούρου.
   const lt = (n) => getComputedStyle(R).getPropertyValue(n).trim();
   const B4 = v === 'skouro' ? dkB : [lt('--negative'), gold, lt('--accent'), lt('--positive')];
-  const bulbs = [B4[0], B4[1], B4[2], B4[3], B4[0], B4[1]];
+  // ?d=4: ίδια με την τρίτη, αλλά όλα τα λαμπάκια χρυσά, σαν το παράθυρο: πιο ήσυχο, λιγότερα χρώματα.
+  const bulbs = new URLSearchParams(location.search).get('d') === '4' ? Array(6).fill(gold) : [B4[0], B4[1], B4[2], B4[3], B4[0], B4[1]];
   const ink = (src.match(/<path fill="(#[0-9a-f]+)"/) || [])[1], paper = (src.match(/<rect[^>]*fill="(#[0-9a-f]+)"/) || [])[1];
   const sw = 1.95, X0 = 21.5 + 7.533 * 0.65, X1 = 21.5 + 55.533 * 0.65, TOP = 29.5;
   const hat2 = `<g stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round">
@@ -67,7 +68,7 @@
   const d = new URLSearchParams(location.search).get('d');
   const base2 = src.replace('translate(19 19) scale(0.6889)', 'translate(21.5 29.5) scale(0.65)');
   let out;
-  if (d === '3') out = base2.replace('<g transform=', glow + '<g transform=').replace('</svg>', hat2.replace(/<rect x="45.25"[^>]*\/>/, lit3) + lights + '</svg>');
+  if (d === '3' || d === '4') out = base2.replace('<g transform=', glow + '<g transform=').replace('</svg>', hat2.replace(/<rect x="45.25"[^>]*\/>/, lit3) + lights + '</svg>');
   else if (d === '2') out = base2.replace('</svg>', hat2 + '</svg>');
   else out = svg.replace('</svg>', hat + '</svg>');
   document.getElementById('host').innerHTML = out;
