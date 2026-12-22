@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { publicMetadata } from './publicMetadata';
 import { HOME_SHARE_IMAGE } from './og/homeShare';
 import { GUIDES, LISTED_GUIDES, guideSlug } from './odigos/guides';
+import { DISPATCHED_GUIDES, guideFile } from './odigos/exoteriko';
 import { SHARE_CARDS, shareImage } from './og/share';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import sitemap from './sitemap';
@@ -57,13 +58,13 @@ const all = pages('app');
 const byHand = all.filter(p => !ROOT_SEGMENT.has(p) && /\bopenGraph\s*:/.test(readFileSync(p, 'utf8')));
 ok(`καμία σελίδα δεν γράφει openGraph με το χέρι (βρέθηκαν: ${byHand.join(', ') || 'καμία'})`, byHand.length === 0);
 // Αν ο σαρωτής δεν βλέπει σελίδες, το (β) δεν ελέγχει τίποτα.
-ok('ο σαρωτής βλέπει τις σελίδες των οδηγών', GUIDES.every(g => all.includes(join('app', g.href, 'page.tsx'))));
+ok('ο σαρωτής βλέπει τις σελίδες των οδηγών', GUIDES.every(g => DISPATCHED_GUIDES.includes(g.href) || all.includes(join('app', g.href, 'page.tsx'))));
 
 // ── (γ) ΟΙ ΟΔΗΓΟΙ ───────────────────────────────────────────────────────────
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const map = sitemap();
 for (const g of GUIDES) {
-  ok(`${g.href}: η σελίδα υπάρχει`, existsSync(join('app', g.href, 'page.tsx')));
+  ok(`${g.href}: η σελίδα υπάρχει`, existsSync(join('app', guideFile(g.href))));
   ok(`${g.href}: ημερομηνίες ISO`, ISO.test(g.published) && ISO.test(g.updated));
   ok(`${g.href}: η ενημέρωση δεν προηγείται της δημοσίευσης`, g.updated >= g.published);
   const row = map.find(r => r.url === SITE + g.href);

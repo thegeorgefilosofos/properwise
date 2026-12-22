@@ -82,6 +82,7 @@ export const HUBS: readonly TopicHub[] = [
       '/odigos/pos-ypologizetai-o-enfia',
       '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko',
       '/odigos/forologikes-prothesmies-idioktiton',
+      '/odigos/akinito-stin-ellada-apo-to-exoteriko',
     ],
     tools: ['/ypologismos-enfia'],
     rules: ['enfia-coefficients', 'enfia-thresholds', 'enfia-relief-criteria', 'enfia-instalments', 'income-tax-instalments'],

@@ -20,6 +20,11 @@ import * as guideBank from '../guides/rent-paid-through-a-bank/view';
 import * as guideCalendar from '../guides/greek-property-tax-calendar/view';
 import * as guideRentCap from '../guides/commercial-rent-cap-greece-2026/view';
 import * as guideSpiti from '../guides/spiti-mou-3-greek-home-loan-program/view';
+import * as guideNonEu from '../guides/greece-transfer-tax-non-eu-buyers-2027/view';
+import * as guideAbroad from '../guides/owning-property-in-greece-from-abroad/view';
+import * as odigosNonEu from '../../odigos/foros-metavivasis-agorastes-ektos-ee-2027/view';
+import * as odigosAbroad from '../../odigos/akinito-stin-ellada-apo-to-exoteriko/view';
+import { NON_EU_GUIDE, ABROAD_GUIDE, odigosInternal } from '../../odigos/exoteriko';
 import * as accountants from '../for-accountants/view';
 import * as enfia from '../enfia-calculator/view';
 import * as mortgage from '../mortgage-calculator/view';
@@ -95,6 +100,8 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   ['/en/guides/greek-property-tax-calendar', { view: guideCalendar }],
   ['/en/guides/commercial-rent-cap-greece-2026', { view: guideRentCap }],
   ['/en/guides/spiti-mou-3-greek-home-loan-program', { view: guideSpiti }],
+  ['/en/guides/greece-transfer-tax-non-eu-buyers-2027', { view: guideNonEu }],
+  ['/en/guides/owning-property-in-greece-from-abroad', { view: guideAbroad }],
   ['/en/for-accountants', { view: accountants }],
   ['/en/enfia-calculator', { view: enfia }],
   ['/en/mortgage-calculator', { view: mortgage }],
@@ -119,6 +126,10 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   [SYGKRISI_INTERNAL, { view: sygkrisi }],
   // ΤΟ «ΤΙ ΝΕΟ» (21/12/2026), με τον ίδιο τρόπο: `NEA_INTERNAL` στο app/nea/path.ts.
   [NEA_INTERNAL, { view: nea }],
+  // ΟΙ ΔΥΟ ΕΛΛΗΝΙΚΟΙ ΟΔΗΓΟΙ ΓΙΑ ΑΓΟΡΑΣΤΕΣ ΚΑΙ ΙΔΙΟΚΤΗΤΕΣ ΕΚΤΟΣ ΕΛΛΑΔΑΣ (22/12/2026),
+  // με τον ίδιο τρόπο: next.config.ts, app/odigos/exoteriko.ts.
+  [odigosInternal(NON_EU_GUIDE), { view: odigosNonEu }],
+  [odigosInternal(ABROAD_GUIDE), { view: odigosAbroad }],
   ...HUBS.map(h => [hubInternal(h), { view: hubView(h) }] as const),
   ['/en/login', { view: login, frame: loginFrame }],
   ['/en/signup', { view: signup, frame: signupFrame }],

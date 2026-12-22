@@ -1,0 +1,165 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// ΟΔΗΓΟΣ: ΦΟΡΟΣ ΜΕΤΑΒΙΒΑΣΗΣ ΓΙΑ ΑΓΟΡΑΣΤΕΣ ΕΚΤΟΣ ΕΕ/ΕΟΧ (22/12/2026)
+// ─────────────────────────────────────────────────────────────────────────
+// ΓΙΑΤΙ ΥΠΑΡΧΕΙ. Ο κανόνας του άρθρου 27 παρ. 1Α ΚΦΠερ ζούσε μόνο στη
+// Λογιστική. Τον ψάχνουν ο Ελληνας του εξωτερικού που αγοράζει εξοχικό, ο
+// λογιστής και ο συμβολαιογράφος του. Τα ξένα μέσα γράφουν άλλη ημερομηνία
+// έναρξης. Ο οδηγός λέει ό,τι γράφει το ΦΕΚ, με τα ποσά από τη μηχανή του
+// υπολογιστή (./numbers.ts).
+//
+// ΧΩΡΙΣ ΔΙΚΗ ΤΟΥ ΣΥΝΑΡΤΗΣΗ. Δεν έχει `page.tsx`: το next.config.ts ξαναγράφει
+// τη διεύθυνση στον διανομέα του /en (../exoteriko.ts). Server Component.
+// ═══════════════════════════════════════════════════════════════════════════
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { T } from '@/components/tokens';
+import { siteUrl } from '@/lib/core/site';
+import { fe, feWhole, fn, fpRate, grDate } from '@/lib/core/format';
+import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
+import { shareImage } from '../../og/share';
+import { publicMetadata } from '../../publicMetadata';
+import { guideAt, guideSlug } from '../guides';
+import { NON_EU_GUIDE, ABROAD_GUIDE } from '../exoteriko';
+import {
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
+} from '../GuideParts';
+import { FROM, LAST_OLD_DAY, RATES, EXAMPLES, SOURCE_URL, TOOL_READ, HUMAN_CHECKED, CALC_QUERY } from './numbers';
+
+const GUIDE = guideAt(NON_EU_GUIDE);
+const CALC = `/exoda-agoras-akinitou${CALC_QUERY}`;
+const pct = (r: number) => fpRate(r * 100);
+const ON = grDate(FROM);
+const MAIN = pct(RATES.main), USUAL = pct(RATES.usual), MUNI = pct(RATES.municipal);
+const TOTAL = pct(RATES.total), USUAL_TOTAL = pct(RATES.usualTotal);
+const EX = EXAMPLES[1];
+const CHECK = HUMAN_CHECKED ? `έλεγχος ${grDate(HUMAN_CHECKED)}` : TOOL_READ ? `χωρίς ανθρώπινο έλεγχο · ανάγνωση εργαλείου ${grDate(TOOL_READ)}` : 'χωρίς ανθρώπινο έλεγχο';
+
+const H1 = 'Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ: τι αλλάζει';
+const DESC = `Από ${ON} η κατοικία που αγοράζει φορολογικός κάτοικος εκτός ΕΕ/ΕΟΧ φορολογείται με ${MAIN} αντί για ${USUAL}. Ποιους αφορά, εξαιρέσεις και παραδείγματα.`;
+
+export function generateMetadata(): Metadata {
+  return publicMetadata({ title: H1, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage(guideSlug(GUIDE)) });
+}
+
+const STRONG = { color: 'var(--text-primary)' } as const;
+const EXT = { target: '_blank', rel: 'noopener noreferrer', className: 'lp-link', style: LINK_STYLE } as const;
+
+const FAQ: GuideFaqItem[] = [
+  {
+    q: 'Μετρά η υπηκοότητα;',
+    a: `Όχι. Ο νόμος κοιτά τη φορολογική κατοικία κατά τον χρόνο γένεσης της φορολογικής υποχρέωσης, όχι το διαβατήριο. Ελληνας ή πολίτης ΕΕ με φορολογική κατοικία εκτός ΕΕ/ΕΟΧ πληρώνει ${MAIN}, εκτός αν τον καλύπτει το άρθρο 42· πολίτης τρίτης χώρας με φορολογική κατοικία στην Ελλάδα πληρώνει τον κανονικό ${USUAL}.`,
+  },
+  {
+    q: 'Υπέγραψα προσύμφωνο πριν από την έναρξη. Ποιος συντελεστής ισχύει;',
+    a: `Ο νόμος συνδέει τον συντελεστή με την ημερομηνία του οριστικού συμβολαίου (άρθρο 53 παρ. 8 ν. 5355/2026). Οριστικό έως ${grDate(LAST_OLD_DAY)}: ${USUAL}. Οριστικό από ${ON}: ${MAIN}, όποτε κι αν έγινε το προσύμφωνο ή δόθηκε η προκαταβολή.`,
+  },
+  {
+    q: 'Ισχύει για οικόπεδο ή επαγγελματικό ακίνητο;',
+    a: `Η νέα παράγραφος μιλά για αγορά κατοικίας από φυσικό πρόσωπο. Οικόπεδα, επαγγελματικοί χώροι και αγορές από εταιρείες δεν είναι στο κείμενό της και μένουν στο ${USUAL}.`,
+  },
+  {
+    q: `Μπαίνει και ο φόρος υπέρ Δήμων πάνω στο ${MAIN};`,
+    a: `Οι υπολογιστές μας τον προσθέτουν: η παρ. 5 του ίδιου άρθρου 27 επιβάλλει ${MUNI} «επί του οφειλόμενου φόρου με βάση το παρόν άρθρο» και η παρ. 1Α είναι μέρος του, άρα ${MAIN} × ${fn(1 + RATES.municipal, 2)} = ${TOTAL}. Ο νόμος δεν το λέει ρητά για την παρ. 1Α· το τελικό ποσό το επιβεβαιώνει ο συμβολαιογράφος.`,
+  },
+];
+
+const S = {
+  rule: { id: 'ti-allazei', over: '1. Ο κανόνας', title: `Τι αλλάζει από ${ON}` },
+  when: { id: 'apo-pote', over: '2. Έναρξη', title: 'Από πότε ισχύει' },
+  who: { id: 'poion-afora', over: '3. Ποιον αφορά', title: 'Ποιος είναι αγοραστής εκτός ΕΕ/ΕΟΧ' },
+  examples: { id: 'paradeigmata', over: '4. Παραδείγματα', title: 'Πόσο περισσότερο πληρώνει' },
+  todo: { id: 'ti-kaneis', over: '5. Στην πράξη', title: 'Τι κάνει ο αγοραστής πριν υπογράψει' },
+} as const;
+
+export default function Page() {
+  const jsonLd = guideJsonLd({ guide: GUIDE, headline: H1, description: DESC, faq: FAQ,
+    about: 'Φόρος μεταβίβασης κατοικίας για αγοραστές φορολογικούς κατοίκους εκτός ΕΕ/ΕΟΧ' });
+
+  return (
+    <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
+      <JsonLd data={jsonLd} />
+      <PublicHeader current="odigos" />
+
+      <GuideMain rail={{ sections: Object.values(S), cta: { href: CALC, action: 'Υπολογισμός εξόδων αγοράς' }, glance: [
+        { k: 'Νέος συντελεστής', v: `${MAIN} (${TOTAL} με τους Δήμους)` },
+        { k: 'Κανονικός', v: `${USUAL} (${USUAL_TOTAL})` },
+        { k: 'Οριστικά συμβόλαια από', v: ON },
+        { k: `Σε ${feWhole(EX.price)}`, v: `${fe(EX.extra)} περισσότερα` },
+      ] }}>
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
+          lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
+          {H1}
+        </h1>
+        <GuideUpdated guide={GUIDE} />
+        <GuideToc sections={Object.values(S)} />
+
+        <GuideQuickAnswer>
+          {`Από ${ON} η κατοικία που αγοράζει φορολογικός κάτοικος εκτός ΕΕ/ΕΟΧ πληρώνει φόρο μεταβίβασης ${MAIN} αντί για ${USUAL}: ${TOTAL} με τον φόρο υπέρ Δήμων. Ελληνες, πολίτες ΕΕ και οι άλλοι δικαιούχοι του άρθρου 42 που ζουν ή εγκαθίστανται στην Ελλάδα μένουν στο ${USUAL} (άρθρο 16 ν. 5355/2026).`}
+        </GuideQuickAnswer>
+        <p className="lg-p">
+          <Link href={CALC} className="lp-link" style={LINK_STYLE}>Υπολόγισε τα έξοδα μιας αγοράς με αγοραστή εκτός ΕΕ/ΕΟΧ</Link>
+        </p>
+
+        <H2 {...S.rule} />
+        <p className="lg-p">{`Για οριστικό συμβόλαιο από ${ON} και μετά, η κατοικία που αγοράζει φυσικό πρόσωπο με φορολογική κατοικία εκτός Ευρωπαϊκής Ένωσης και Ευρωπαϊκού Οικονομικού Χώρου φορολογείται με ${MAIN} επί της φορολογητέας αξίας, αντί για ${USUAL}. Η φορολογητέα αξία μένει η μεγαλύτερη από το τίμημα και την αντικειμενική.`}</p>
+        <p className="lg-p">{`Με τον ${MUNI} του φόρου υπέρ Δήμων το σύνολο είναι ${TOTAL} της αξίας αντί για ${USUAL_TOTAL}. Ο κανόνας είναι νέα παρ. 1Α στο άρθρο 27 του Κώδικα Φορολογίας Περιουσίας, από το άρθρο 16 του ν. 5355/2026.`}</p>
+
+        <H2 {...S.when} />
+        <p className="lg-p">{`Για οριστικά συμβόλαια που καταρτίζονται από ${ON} και μετά (άρθρο 53 παρ. 8 ν. 5355/2026). Κρίνει η ημερομηνία του οριστικού συμβολαίου, όχι του προσυμφώνου ή της προκαταβολής. Έως ${grDate(LAST_OLD_DAY)} κάθε αγοραστής πληρώνει τον κανονικό ${USUAL_TOTAL}.`}</p>
+        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`Ξένα μέσα γράφουν και άλλη ημερομηνία έναρξης, όπως τον Ιανουάριο του ${FROM.slice(0, 4)}. Η ημερομηνία εδώ είναι του ΦΕΚ Α΄ 188/2026, άρθρο 53 παρ. 8.`}</div>
+
+        <H2 {...S.who} />
+        <p className="lg-p">{'Φυσικό πρόσωπο που, όταν γεννιέται η φορολογική υποχρέωση, έχει φορολογική κατοικία σε χώρα εκτός των κρατών μελών της ΕΕ, της Ισλανδίας, του Λιχτενστάιν και της Νορβηγίας. Το Ηνωμένο Βασίλειο, η Ελβετία, οι ΗΠΑ και η Αυστραλία είναι εκτός. Μετρά η φορολογική κατοικία, όχι η υπηκοότητα.'}</p>
+        <p className="lg-p"><strong style={STRONG}>{'Η εξαίρεση.'}</strong>{` Ο ${MAIN} δεν ισχύει για τους δικαιούχους του άρθρου 42 του Κώδικα: Ελληνες, ομογενείς από Αλβανία, Τουρκία και την πρώην ΕΣΣΔ, πολίτες ΕΕ/ΕΟΧ, αναγνωρισμένους πρόσφυγες και επί μακρόν διαμένοντες, εφόσον κατοικούν μόνιμα στην Ελλάδα ή προτίθενται να εγκατασταθούν. Ο νόμος δεν λέει αν πρέπει να ζητήσουν και την απαλλαγή πρώτης κατοικίας· την εφαρμογή την κάνει ο συμβολαιογράφος σε κάθε συμβόλαιο.`}</p>
+        <p className="lg-p">{`Ο Ελληνας της Νέας Υόρκης που αγοράζει εξοχικό στην Ελλάδα χωρίς να σκοπεύει να επιστρέψει πληρώνει ${MAIN}. Ο ίδιος, αν εγκαθίσταται στην Ελλάδα, καλύπτεται από το άρθρο 42 και πληρώνει ${USUAL}.`}</p>
+
+        <H2 {...S.examples} />
+        <p className="lg-p">{'Μεταχειρισμένη κατοικία, αγοραστής φορολογικός κάτοικος εκτός ΕΕ/ΕΟΧ, αντικειμενική όχι μεγαλύτερη από το τίμημα. Τα ποσά βγαίνουν από την ίδια μηχανή με τον υπολογισμό εξόδων αγοράς.'}</p>
+        <div className="po-table-box gd-table gd-table-wide" style={{ marginTop: 14 }}>
+          <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
+            <table className="po-table" style={{ ['--tbl-min' as string]: '320px' }}>
+              <caption>{`Φόρος μεταβίβασης, συμβόλαιο πριν και από ${ON}`}</caption>
+              <thead><tr><th scope="col">{'Τίμημα'}</th><th scope="col">{`Έως ${grDate(LAST_OLD_DAY)}`}</th><th scope="col">{`Από ${ON}`}</th><th scope="col">{'Διαφορά'}</th></tr></thead>
+              <tbody>
+                {EXAMPLES.map(x => (
+                  <tr key={x.price}>
+                    <th scope="row">{feWhole(x.price)}</th>
+                    <td>{fe(x.before)}</td><td>{fe(x.after)}</td><td>{fe(x.extra)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p className="lg-p">{`Για ${feWhole(EX.price)}: ${feWhole(EX.price)} × ${MAIN} = ${fe(EX.price * RATES.main)}, συν ${MUNI} αυτού υπέρ Δήμων, σύνολο ${fe(EX.after)}, αντί για ${fe(EX.before)} μία ημέρα νωρίτερα.`}</p>
+
+        <H2 {...S.todo} />
+        <ul className="lg-ul">
+          <li>{'Έλεγχος της φορολογικής κατοικίας την ημέρα του οριστικού συμβολαίου, με τον λογιστή αν το έτος μοιράζεται σε δύο χώρες.'}</li>
+          <li>{'Αν ζεις ή έρχεσαι στην Ελλάδα και σε καλύπτει το άρθρο 42, το λες στον συμβολαιογράφο πριν από το συμβόλαιο.'}</li>
+          <li>{'Ο σωστός συντελεστής στον προϋπολογισμό: ο '}<Link href={CALC} className="lp-link" style={LINK_STYLE}>{'υπολογισμός εξόδων αγοράς'}</Link>{' ανοίγει με αγοραστή εκτός ΕΕ/ΕΟΧ και δείχνει κάθε γραμμή με την πηγή της.'}</li>
+        </ul>
+        <p className="lg-p">{'Μετά την αγορά, ΕΝΦΙΑ, φόρος ενοικίων και προθεσμίες είναι ίδια για κάθε ιδιοκτήτη: τα συγκεντρώνει ο οδηγός '}<Link href={ABROAD_GUIDE} className="lp-link" style={LINK_STYLE}>{'Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό'}</Link>{'.'}</p>
+
+        <GuideSources over="6. Τεκμηρίωση" guide={GUIDE} sources={[
+          <><a href={SOURCE_URL} {...EXT}>{'Αρθρο 16 ν. 5355/2026'}</a>{` (ΦΕΚ Α΄ 188/13.11.2026, σελ. 8908): νέα παρ. 1Α στο άρθρο 27 ΚΦΠερ, ${MAIN} σε αγορά κατοικίας από φορολογικό κάτοικο εκτός ΕΕ/ΕΟΧ, εκτός από τους δικαιούχους του άρθρου 42. Εναρξη: άρθρο 53 παρ. 8, οριστικά συμβόλαια από ${ON}. ${CHECK}.`}</>,
+          `Κανονικός συντελεστής ${USUAL} και ${MUNI} υπέρ Δήμων επί του φόρου: άρθρο 27 παρ. 1 και 5 ΚΦΠερ, ν. 5219/2025 (ΦΕΚ Α΄ 130/2025). Δικαιούχοι του άρθρου 42: ο ίδιος Κώδικας.`,
+        ]} />
+
+        <GuideCta title="Τα έξοδα μιας συγκεκριμένης αγοράς" href={CALC} action="Υπολογισμός εξόδων αγοράς">
+          {`Ο υπολογισμός ανοίγει με αγοραστή εκτός ΕΕ/ΕΟΧ και συμβόλαιο από ${ON}. Αλλάζεις οποιοδήποτε από τα δύο και κάθε γραμμή ξαναϋπολογίζεται, με την πηγή της.`}
+        </GuideCta>
+
+        <GuideFaq title="Ό,τι ρωτούν οι αγοραστές" faq={FAQ} />
+        <RelatedGuides current={GUIDE} />
+
+        <div className="lg-note lg-note-fine" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
+          {'Ο οδηγός είναι ενημερωτικός. Η φορολογική κατοικία και η υπαγωγή στο άρθρο 42 κρίνονται ανά περίπτωση· δεν αποτελεί νομική ή φορολογική συμβουλή ούτε υποκαθιστά συμβολαιογράφο, δικηγόρο ή λογιστή.'}
+        </div>
+      </GuideMain>
+
+      <PublicFooter />
+    </div>
+  );
+}

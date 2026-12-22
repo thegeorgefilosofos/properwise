@@ -52,6 +52,8 @@ export const PAGE_PAIRS = [
   ['/odigos/forologikes-prothesmies-idioktiton', '/en/guides/greek-property-tax-calendar'],
   ['/odigos/plafon-3-emporikes-misthoseis-2026', '/en/guides/commercial-rent-cap-greece-2026'],
   ['/odigos/spiti-mou-3-ti-allazei', '/en/guides/spiti-mou-3-greek-home-loan-program'],
+  ['/odigos/foros-metavivasis-agorastes-ektos-ee-2027', '/en/guides/greece-transfer-tax-non-eu-buyers-2027'],
+  ['/odigos/akinito-stin-ellada-apo-to-exoteriko', '/en/guides/owning-property-in-greece-from-abroad'],
   ['/logistes', '/en/for-accountants'],
   // Ο χάρτης ιστότοπου για τον άνθρωπο (app/xartis/SiteMapView.tsx).
   ['/xartis', '/en/sitemap'],

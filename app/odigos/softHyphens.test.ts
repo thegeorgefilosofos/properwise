@@ -25,6 +25,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { hy } from '@/components/Hyphen';
 import { GUIDES } from './guides';
+import { guideFile } from './exoteriko';
 
 const SHY = '\u00AD';
 const SHY_ENTITY = /&shy;|&#173;|&#x0*ad;/i;
@@ -46,7 +47,7 @@ async function main() {
 
   // Και ο κόμβος των εργαλείων (27.10.2026): ίδια σύνθεση (app/HubParts.tsx), ίδιος κανόνας.
   const routes = [{ href: '/odigos', file: './page' }, { href: '/ergaleia', file: '../ergaleia/page' },
-    ...GUIDES.map(g => ({ href: g.href, file: `.${g.href.slice('/odigos'.length)}/page` }))];
+    ...GUIDES.map(g => ({ href: g.href, file: `.${guideFile(g.href).slice('odigos'.length).replace(/\.tsx$/, '')}` }))];
   let seen = 0;
   for (const r of routes) {
     const mod = await import(r.file) as { default: () => ReactElement };

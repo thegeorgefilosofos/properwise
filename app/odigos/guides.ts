@@ -249,6 +249,31 @@ export const GUIDES: readonly Guide[] = [
     topic: 'agora',
     rules: ['loan-program-income-limits', 'spiti-mou-3'],
   },
+  // ── Αγοραστές και ιδιοκτήτες εκτός Ελλάδας (22.12.2026). Χωρίς δικό τους
+  // `page.tsx`: ξαναγράφονται στον διανομέα του /en (app/odigos/exoteriko.ts).
+  {
+    href: '/odigos/akinito-stin-ellada-apo-to-exoteriko',
+    kicker: 'Εξωτερικό',
+    title: 'Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό',
+    desc: 'ΑΦΜ, ΕΝΦΙΑ, φόρος ενοικίων και προθεσμίες για όποιον ζει εκτός Ελλάδας, με την πηγή κάθε κανόνα.',
+    published: '2026-12-22',
+    updated: '2026-12-22',
+    tools: ['/ypologismos-enfia', '/ypologismos-forou-enoikion', '/exoda-agoras-akinitou'],
+    topic: 'enfia',
+    rules: ['enfia-coefficients', 'enfia-instalments', 'rental-brackets', 'transfer-tax'],
+  },
+  {
+    href: '/odigos/foros-metavivasis-agorastes-ektos-ee-2027',
+    kicker: 'Αγορά',
+    title: 'Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ',
+    desc: 'Ο αυξημένος φόρος μεταβίβασης κατοικίας για φορολογικούς κατοίκους εκτός ΕΕ/ΕΟΧ: από πότε, '
+        + 'ποιους αφορά, η εξαίρεση του άρθρου 42 και παραδείγματα σε ευρώ.',
+    published: '2026-12-22',
+    updated: '2026-12-22',
+    tools: ['/exoda-agoras-akinitou'],
+    topic: 'agora',
+    rules: ['transfer-tax'],
+  },
 ];
 
 /** Ο οδηγός μπαίνει σε κόμβο, σχετικούς και εργαλεία (δες `unlisted`). */

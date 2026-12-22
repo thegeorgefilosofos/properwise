@@ -214,6 +214,10 @@ const nextConfig: NextConfig = {
       // «Τι νέο» (21/12/2026), με τον ίδιο τρόπο: καμία νέα συνάρτηση
       // (`NEA_INTERNAL` στο app/nea/path.ts).
       { source: "/nea", destination: "/en/_nea" },
+      // Οι δύο οδηγοί για αγοραστές και ιδιοκτήτες εκτός Ελλάδας (22/12/2026),
+      // με τον ίδιο τρόπο: καμία νέα συνάρτηση (app/odigos/exoteriko.ts).
+      { source: "/odigos/foros-metavivasis-agorastes-ektos-ee-2027", destination: "/en/_odigos/foros-metavivasis-agorastes-ektos-ee-2027" },
+      { source: "/odigos/akinito-stin-ellada-apo-to-exoteriko", destination: "/en/_odigos/akinito-stin-ellada-apo-to-exoteriko" },
       // Η ΕΠΙΒΕΒΑΙΩΣΗ ΤΗΣ ΝΟΑΣ (10/12/2026): η ίδια συνάρτηση με το /api/anthropic,
       // καμία νέα (app/api/anthropic/confirm.ts). Μία ακόμη θα ζύγιζε 1,95 MB.
       { source: "/api/noa/confirm", destination: "/api/anthropic?noa=confirm" },
