@@ -39,6 +39,8 @@ import * as method from '../../methodologia/view';
 import * as erevna from '../../erevna/view';
 import * as sygkrisi from '../../sygkrisi-excel-myaade/view';
 import * as nea from '../../nea/view';
+import * as typos from '../../typos/view';
+import * as press from '../press/view';
 import { NEA_INTERNAL } from '../../nea/path';
 import { GUIDE_INTERNAL } from '../../odigos/GuideDoc';
 import * as g01 from '../../odigos/forologia-enoikion-2026/view';
@@ -58,6 +60,7 @@ import * as g14 from '../../odigos/timi-zonis-antikeimeniki-axia/view';
 import * as g15 from '../../odigos/e9-dilosi-stoixeion-akiniton/view';
 import * as g16 from '../../odigos/goniki-paroxi-akinitou/view';
 import * as g17 from '../../odigos/klironomia-akinitou/view';
+import { TYPOS_INTERNAL } from '../../typos/path';
 import { hubView } from '../../thema/[thema]/view';
 import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
 import * as login from '../login/view';
@@ -126,6 +129,7 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   ['/en/electricity-tariffs', { view: power }],
   ['/en/tax-deadlines', { view: deadlines }],
   ['/en/sitemap', { view: siteMap }],
+  ['/en/press', { view: press }],
   // Ο ΕΛΛΗΝΙΚΟΣ ΧΑΡΤΗΣ, ΞΑΝΑΓΡΑΜΜΕΝΟΣ ΕΔΩ (next.config.ts): μία συνάρτηση λιγότερη.
   [XARTIS_INTERNAL, { view: siteMapEl }],
   // ΟΙ ΚΟΜΒΟΙ ΘΕΜΑΤΟΣ ΚΑΙ Η ΜΕΘΟΔΟΛΟΓΙΑ (17/11/2026), με τον ίδιο τρόπο: ελληνικές
@@ -161,6 +165,8 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
     ['goniki-paroxi-akinitou', g16],
     ['klironomia-akinitou', g17],
   ] as const).map(([slug, view]) => [`${GUIDE_INTERNAL}/${slug}`, { view }] as const),
+  // «ΓΙΑ ΤΟΝ ΤΥΠΟ» (22/12/2026), με τον ίδιο τρόπο: `TYPOS_INTERNAL` στο app/typos/path.ts.
+  [TYPOS_INTERNAL, { view: typos }],
   ...HUBS.map(h => [hubInternal(h), { view: hubView(h) }] as const),
   ['/en/login', { view: login, frame: loginFrame }],
   ['/en/signup', { view: signup, frame: signupFrame }],

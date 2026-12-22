@@ -219,6 +219,8 @@ const nextConfig: NextConfig = {
       // αρχείων, οπότε οδηγός με δικό του page.tsx απαντά πρώτος. Slug που δεν
       // είναι στον διανομέα δίνει 404.
       { source: "/odigos/:slug", destination: "/en/_odigos/:slug" },
+      // «Για τον Τύπο» (22/12/2026), με τον ίδιο τρόπο (`TYPOS_INTERNAL` στο app/typos/path.ts).
+      { source: "/typos", destination: "/en/_typos" },
       // Η ΕΠΙΒΕΒΑΙΩΣΗ ΤΗΣ ΝΟΑΣ (10/12/2026): η ίδια συνάρτηση με το /api/anthropic,
       // καμία νέα (app/api/anthropic/confirm.ts). Μία ακόμη θα ζύγιζε 1,95 MB.
       { source: "/api/noa/confirm", destination: "/api/anthropic?noa=confirm" },

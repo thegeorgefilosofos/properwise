@@ -116,7 +116,7 @@ export default function TrustPageEn() {
       body: (
         <>
           {/* Πρώτα τι είναι: η ίδια πρόταση με την ελληνική σελίδα (BRAND_ABOUT). */}
-          <p className="lg-p">{BRAND_ABOUT.en} {BRAND_SPOKEN}</p>
+          <p className="lg-p">{BRAND_ABOUT.en} {BRAND_SPOKEN} Logos, colours and facts for journalists are on the <Link href="/en/press" className="lp-link" style={LINK_STYLE}>press page</Link>.</p>
           <DataTable caption="Operator details" rows={known.map(r => ({ label: r.label, value: r.value as string }))} />
           {pending.length > 0 && (
             <p className="lg-note">
