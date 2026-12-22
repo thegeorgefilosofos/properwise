@@ -147,7 +147,7 @@
     },
     "app/kathari-apodosi/page.tsx": {
       "primary": 0,
-      "words": 392
+      "words": 386
     },
     "app/login/page.tsx": {
       "primary": 1,
@@ -203,7 +203,7 @@
     },
     "app/symplirosi-e2/page.tsx": {
       "primary": 0,
-      "words": 271
+      "words": 270
     },
     "app/tameio/page.tsx": {
       "primary": 1,
@@ -235,11 +235,11 @@
     },
     "app/ypologismos-ekptosis-anakainisis/page.tsx": {
       "primary": 0,
-      "words": 265
+      "words": 261
     },
     "app/ypologismos-enfia/page.tsx": {
       "primary": 0,
-      "words": 466
+      "words": 465
     },
     "app/ypologismos-forou-enoikion/page.tsx": {
       "primary": 0,
@@ -247,7 +247,7 @@
     },
     "app/ypologismos-stegastikou-daneiou/page.tsx": {
       "primary": 0,
-      "words": 860
+      "words": 859
     }
   }
 }

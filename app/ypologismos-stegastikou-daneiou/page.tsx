@@ -44,6 +44,7 @@ import { hy } from '@/components/Hyphen';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { toolJsonLd, ToolByline } from '../toolSeo';
+import { ToolRead } from '../ToolRead';
 import { ToolLedger } from '../ToolParts';
 import { PAGE_UPDATED } from '../pageUpdated';
 import { guideAt } from '../odigos/guides';
@@ -111,19 +112,21 @@ const EX_CAP = borrowingCapacity({
 const FIRST = fpRate(DSTI_LIMIT.firstTimeBuyer * 100);
 const OTHER = fpRate(DSTI_LIMIT.other * 100);
 
+// Η ΑΠΑΝΤΗΣΗ ΣΤΗΝ ΑΡΧΗ ΤΟΥ ΚΕΙΜΕΝΟΥ (22/12/2026), από το ίδιο παράδειγμα της
+// μηχανής με τις συχνές ερωτήσεις και τα όρια της ΤτΕ (app/ToolRead.tsx).
+const QUICK = {
+  q: 'Πόση είναι η δόση ενός στεγαστικού δανείου;',
+  a: `Η δόση μένει ίδια κάθε μήνα. Με επιτόκιο ${fp(EX.rate)}, δάνειο ${feWhole(EX.amount)} για ${EX.years}\u00a0χρόνια έχει δόση `
+   + `${fe(EX_PLAN.monthly)} και ${fe(EX_PLAN.totalInterest)} τόκους συνολικά. Όλες οι δόσεις μαζί φτάνουν έως ${FIRST} του καθαρού `
+   + `εισοδήματος την πρώτη φορά και ${OTHER} στις άλλες (ΤτΕ).`,
+};
+
 /** Οι ερωτήσεις, με την κατάσταση του προγράμματος όπως είναι σήμερα. */
 /** Μια ερώτηση με προαιρετικό σύνδεσμο κάτω από την απάντηση (όχι στο FAQPage). */
 type FaqItem = { q: string; a: string; link?: { href: string; label: string } };
 
 function faq(today: string): FaqItem[] {
   return [
-    {
-      q: 'Πώς υπολογίζεται η μηνιαία δόση στεγαστικού;',
-      a: 'Με τον τύπο του τοκοχρεολυτικού δανείου: η δόση μένει ίδια κάθε μήνα και στην αρχή '
-       + `είναι κυρίως τόκος. Για παράδειγμα, με επιτόκιο ${fp(EX.rate)} ένα δάνειο ${feWhole(EX.amount)} για ${EX.years} χρόνια `
-       + `έχει δόση ${fe(EX_PLAN.monthly)} και τόκους ${fe(EX_PLAN.totalInterest)} συνολικά. Τον πρώτο χρόνο `
-       + `πληρώνονται ${fe(EX_PLAN.firstYear.interest)} τόκοι και μόλις ${fe(EX_PLAN.firstYear.principal)} κεφάλαιο.`,
-    },
     {
       q: 'Πόσο δάνειο επιτρέπει ο μισθός;',
       a: 'Η Τράπεζα της Ελλάδος βάζει όριο στη δόση: όλες οι δόσεις μαζί έως '
@@ -135,14 +138,14 @@ function faq(today: string): FaqItem[] {
        + 'εισοδήματος και το ιστορικό πληρωμών.',
     },
     {
-      q: 'Σταθερό ή κυμαινόμενο επιτόκιο;',
+      q: 'Σταθερό ή κυμαινόμενο επιτόκιο στο στεγαστικό;',
       a: 'Στο σταθερό η δόση δεν αλλάζει όσο διαρκεί η σταθερή περίοδος της σύμβασης. Στο κυμαινόμενο '
        + 'το επιτόκιο είναι Euribor συν το περιθώριο της τράπεζας και η δόση αναπροσαρμόζεται όταν '
        + 'αλλάζει το Euribor, προς τα πάνω ή προς τα κάτω. Ο υπολογιστής δείχνει πόσο θα ήταν η δόση '
        + 'αν το Euribor ανέβει μία μονάδα.',
     },
     {
-      q: 'Ισχύει το «Σπίτι μου ΙΙ»;',
+      q: 'Ισχύει ακόμη το «Σπίτι μου ΙΙ»;',
       a: spitiMouOpen(today)
         ? `Το πρόγραμμα δέχεται αιτήσεις έως ${programDateLabel(SPITI_MOU.applicationDeadline)}, με τους όρους του `
           + 'φορέα του. Ο υπολογιστής λογαριάζει το δάνειο της τράπεζας όπως είναι, χωρίς το πρόγραμμα.'
@@ -254,6 +257,8 @@ export default async function Page() {
         </Suspense>
 
         <ToolSources kind="loan" checked={null} updated={PAGE_UPDATED[PATH]} />
+
+        <ToolRead quick={QUICK} link={{ href: SPITI_GUIDE.href, label: `Ο οδηγός: ${SPITI_GUIDE.title}` }}>
 
         {/* ── «ΔΙΚΑΙΟΥΜΑΙ ΤΟ ΣΠΙΤΙ ΜΟΥ ΙΙΙ;» (22/12/2026) ───────────────────────
             Τα κριτήρια της ΚΥΑ 214590 ΕΞ 2026 με τα στοιχεία του επισκέπτη, ένα
@@ -398,6 +403,7 @@ export default async function Page() {
         </section>
         <ToolByline />
         <ToolGuides tool="/ypologismos-stegastikou-daneiou" />
+        </ToolRead>
       </main>
 
       <PublicFooter />

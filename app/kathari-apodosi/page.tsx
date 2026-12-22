@@ -38,6 +38,9 @@ import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement';
 import { feWhole } from '@/lib/core/format';
 import { ratePct } from '../odigos/taxText';
 import { PAGE_UPDATED, limitsChecked } from '../pageUpdated';
+import { ToolRead } from '../ToolRead';
+import type { GlanceFact } from '../Glance';
+import { guideAt } from '../odigos/guides';
 
 // ΤΟ ΠΑΡΑΔΕΙΓΜΑ ΤΗΣ ΑΠΑΝΤΗΣΗΣ ΒΓΑΙΝΕΙ ΑΠΟ ΤΗ ΜΗΧΑΝΗ, ΟΧΙ ΑΠΟ ΤΟ ΧΕΡΙ. Τα 1.197€,
 // 2.293€ και 1.096€ ήταν γραμμένα στο κείμενο: την επόμενη αλλαγή κλίμακας ή
@@ -65,14 +68,6 @@ export const metadata: Metadata = publicMetadata({ title: TITLE, description: DE
 // μη διαφωνήσουν ποτέ η σελίδα και ό,τι διαβάζει η μηχανή αναζήτησης.
 const FAQ: { q: string; a: string; link?: { text: string; href: string } }[] = [
   {
-    q: 'Τι διαφορά έχει η καθαρή από τη μεικτή απόδοση;',
-    a: 'Η μεικτή είναι το ετήσιο ενοίκιο διά την αξία του ακινήτου: το νούμερο που '
-     + 'γράφουν οι αγγελίες. Η καθαρή αφαιρεί πρώτα τον φόρο εισοδήματος, τον ΕΝΦΙΑ '
-     + 'και τις δαπάνες συντήρησης, ασφάλισης και κοινοχρήστων. Μόνο η καθαρή '
-     + 'συγκρίνεται με μια κατάθεση ή με ένα ομόλογο, γιατί μόνο αυτή είναι χρήματα '
-     + 'που μένουν στην τσέπη.',
-  },
-  {
     q: 'Γιατί ο φόρος εξαρτάται από τα άλλα ενοίκια;',
     a: 'Επειδή η κλίμακα των ενοικίων είναι προοδευτική στο σύνολο του εισοδήματος '
      + `από ακίνητα, όχι ανά ακίνητο. Ένα διαμέρισμα με ${feWhole(EX_RENT)} ενοίκια τον χρόνο κοστίζει `
@@ -81,7 +76,7 @@ const FAQ: { q: string; a: string; link?: { text: string; href: string } }[] = [
      + 'ρωτά τι άλλο δηλώνεται.',
   },
   {
-    q: 'Ποιες δαπάνες μετρούν;',
+    q: 'Ποιες δαπάνες αφαιρούνται στην καθαρή απόδοση;',
     a: 'Συντήρηση και επισκευές, ασφάλιση, τα κοινόχρηστα που βαρύνουν τον ιδιοκτήτη '
      + `και τυχόν αμοιβή διαχείρισης. Μετρούν τα πραγματικά ποσά. Η τεκμαρτή έκπτωση ${ratePct(PRESUMPTIVE_DEDUCTION_RATE)} του νόμου `
      + 'μειώνει τον φόρο και δεν αντιστοιχεί σε όσα πραγματικά ξοδεύονται. Ο υπολογιστής την εφαρμόζει ήδη.',
@@ -109,6 +104,20 @@ const FAQ: { q: string; a: string; link?: { text: string; href: string } }[] = [
      + 'χωριστά ο υπολογιστής «Βραχυχρόνια ή μακροχρόνια».',
   },
   TOOL_PRIVACY_FAQ,
+];
+
+// Η ΑΠΑΝΤΗΣΗ ΣΤΗΝ ΑΡΧΗ ΤΟΥ ΚΕΙΜΕΝΟΥ (22/12/2026), με το ίδιο παράδειγμα της
+// μηχανής με τις συχνές ερωτήσεις (app/ToolRead.tsx).
+const GUIDE = guideAt('/odigos/kathari-apodosi-akinitou');
+const QUICK = {
+  q: 'Πώς υπολογίζεται η καθαρή απόδοση ακινήτου;',
+  a: 'Καθαρή απόδοση είναι το ετήσιο ενοίκιο μείον φόρο, ΕΝΦΙΑ και δαπάνες, διά την αξία του ακινήτου· η μεικτή είναι '
+   + `ενοίκιο διά αξία. Ο φόρος μετρά στο δικό σου κλιμάκιο: ${feWhole(EX_RENT)} ενοίκια τον χρόνο πληρώνουν ${feWhole(EX_ALONE)} `
+   + `μόνα τους και ${feWhole(EX_ON_TOP)} πάνω σε άλλα ${feWhole(EX_OTHER)}.`,
+};
+const GLANCE: readonly GlanceFact[] = [
+  { k: 'Τεκμαρτή έκπτωση', v: ratePct(PRESUMPTIVE_DEDUCTION_RATE) },
+  { k: `Φόρος για ${feWhole(EX_RENT)}`, v: `${feWhole(EX_ALONE)} ως ${feWhole(EX_ON_TOP)}` },
 ];
 
 export default function Page() {
@@ -143,7 +152,7 @@ export default function Page() {
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          Πόσο αποδίδει πραγματικά ένα ακίνητο
+          Καθαρή απόδοση ακινήτου: πόσο αποδίδει πραγματικά
         </h1>
         <ToolLede>Μεικτή και καθαρή απόδοση δίπλα δίπλα, με τον φόρο στο πραγματικό κλιμάκιο.</ToolLede>
 
@@ -161,6 +170,8 @@ export default function Page() {
         </Suspense>
 
         <ToolSources kind="yield" checked={limitsChecked('/kathari-apodosi')} updated={PAGE_UPDATED['/kathari-apodosi']} />
+
+        <ToolRead quick={QUICK} glance={GLANCE} link={{ href: GUIDE.href, label: `Ο οδηγός: ${GUIDE.title}` }}>
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν πριν αγοράσουν" />
@@ -210,6 +221,7 @@ export default function Page() {
           </>)}</p>
         </section>
         <ToolGuides tool="/kathari-apodosi" />
+        </ToolRead>
       </main>
 
       <PublicFooter />

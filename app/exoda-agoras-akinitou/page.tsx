@@ -39,6 +39,7 @@ import { publicMetadata } from '../publicMetadata';
 import { PAGE_UPDATED } from '../pageUpdated';
 import { ToolLedger } from '../ToolParts';
 import { toolJsonLd, ToolByline } from '../toolSeo';
+import { ToolRead } from '../ToolRead';
 import { PurchaseCostsCalculator } from './PurchaseCostsCalculator';
 import { SPEC, PATH, purchaseInputOf } from './spec';
 import { ledgerRows, MAIN_PCT, MUNICIPAL_PCT, VAT_PCT, SERVICES_VAT_PCT } from './lines';
@@ -64,6 +65,15 @@ const THIRD_KID = firstHomeExemption({ married: false, children: 3 }) - firstHom
 
 // ΤΟ ΛΥΜΕΝΟ ΠΑΡΑΔΕΙΓΜΑ ΕΙΝΑΙ Η ΠΡΟΕΠΙΛΟΓΗ ΤΗΣ ΦΟΡΜΑΣ, ΑΠΟ ΤΗΝ ΙΔΙΑ ΜΗΧΑΝΗ.
 const EX = purchaseCosts(purchaseInputOf(SPEC));
+
+// Η ΑΠΑΝΤΗΣΗ ΣΤΗΝ ΑΡΧΗ ΤΟΥ ΚΕΙΜΕΝΟΥ (22/12/2026), από τις ίδιες σταθερές και το ίδιο
+// λυμένο παράδειγμα με τις συχνές ερωτήσεις (app/ToolRead.tsx).
+const QUICK = {
+  q: 'Πόσα είναι τα έξοδα αγοράς ακινήτου;',
+  a: `Ο φόρος μεταβίβασης είναι ${TOTAL_PCT} της φορολογητέας αξίας και τον πληρώνει ο αγοραστής· στο νεόδμητο μπαίνει `
+   + `ΦΠΑ ${VAT_PCT}, εκτός αν έχει ανασταλεί. Η πρώτη κατοικία απαλλάσσεται έως ${feWhole(SINGLE)} για τον άγαμο. `
+   + `Τίμημα ${fe(EX.price)} με δάνειο ${fe(EX.loan)} θέλει ${fe(EX.cashNeeded)} μετρητά, πριν από τέλη και αμοιβές.`,
+};
 
 function faq(vatUntil: string): { q: string; a: string }[] {
   return [
@@ -99,12 +109,6 @@ function faq(vatUntil: string): { q: string; a: string }[] {
        + 'επαληθεύεται για ποσό ή ποσοστό. Τα ποσά των προσφορών συμπληρώνονται χωρίς ΦΠΑ και ο υπολογιστής '
        + `προσθέτει ΦΠΑ ${SERVICES_VAT_PCT}. Όσα μένουν μηδέν λέγονται κάτω από την ανάλυση.`,
     },
-    {
-      q: 'Πόσα μετρητά χρειάζονται με δάνειο;',
-      a: 'Την ίδια συμμετοχή στο τίμημα και όλα τα έξοδα της αγοράς, αν το δάνειο πηγαίνει μόνο στο τίμημα. '
-       + `Στο παράδειγμα, τίμημα ${fe(EX.price)} με δάνειο ${fe(EX.loan)} θέλει ${fe(EX.downPayment)} ίδια συμμετοχή `
-       + `και ${fe(EX.total)} φόρο μεταβίβασης: ${fe(EX.cashNeeded)} μετρητά, πριν από τα τέλη του Κτηματολογίου και τις αμοιβές.`,
-    },
     TOOL_PRIVACY_FAQ,
   ];
 }
@@ -139,6 +143,8 @@ export default function Page() {
         </Suspense>
 
         <ToolSources kind="buy" checked={null} updated={PAGE_UPDATED[PATH]} />
+
+        <ToolRead quick={QUICK}>
 
         {/* ── ΛΥΜΕΝΟ ΠΑΡΑΔΕΙΓΜΑ ─────────────────────────────────────────────
             Η προεπιλογή της φόρμας, από την ίδια μηχανή και την ίδια ανάλυση
@@ -188,6 +194,7 @@ export default function Page() {
         </section>
         <ToolByline />
         <ToolGuides tool="/exoda-agoras-akinitou" />
+        </ToolRead>
       </main>
 
       <PublicFooter />

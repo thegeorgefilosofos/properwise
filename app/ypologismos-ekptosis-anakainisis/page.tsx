@@ -27,6 +27,8 @@ import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { PAGE_UPDATED } from '../pageUpdated';
 import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
+import { ToolRead } from '../ToolRead';
+import type { GlanceFact } from '../Glance';
 import { RenoCalculator } from './RenoCalculator';
 import { PATH } from './spec';
 
@@ -35,9 +37,11 @@ const CHECKED = regulated('renovation-39b').checkedAt;
 const SHARE = `${fn(1)}/${fn(Math.round(1 / RENO_39B_MATERIALS_SHARE))}`;
 
 const H1 = 'Έκπτωση φόρου ανακαίνισης: πόσο μειώνεται ο φόρος';
-const TITLE = `Υπολογισμός έκπτωσης φόρου ανακαίνισης έως ${feWhole(RENO_39B_CAP)} (άρθρο 39Β)`;
-const DESC = `Πόσο μειώνεται ο φόρος εισοδήματος για υπηρεσίες ανακαίνισης: έως ${feWhole(RENO_39B_CAP)} σε `
-  + `${fn(RENO_39B_YEARS)} έτη, υλικά έως ${SHARE} των υπηρεσιών, όχι πάνω από τον φόρο κάθε έτους.`;
+// Ο ΤΙΤΛΟΣ ΜΕ ΤΟ ΕΡΩΤΗΜΑ ΜΠΡΟΣΤΑ, Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): ο
+// κανόνας, το ετήσιο μερίδιο και το όριο των υλικών, από τις σταθερές.
+const TITLE = `Έκπτωση φόρου ανακαίνισης: υπολογισμός έως ${feWhole(RENO_39B_CAP)}`;
+const DESC = `Η μείωση φόρου ισούται με τη δαπάνη ανακαίνισης, έως ${feWhole(RENO_39B_CAP)} σε ${fn(RENO_39B_YEARS)}\u00a0έτη `
+  + `(${feWhole(RENO_39B_PER_YEAR)} τον χρόνο), με υλικά έως ${SHARE} των υπηρεσιών.`;
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('ypologismos-ekptosis-anakainisis') });
 
@@ -50,25 +54,18 @@ const RT = renovationCredit({ ...EX, yearTaxes: EX_TAX });
 type FaqItem = { q: string; a: string };
 const FAQ: FaqItem[] = [
   {
-    q: 'Πόση είναι η έκπτωση φόρου για ανακαίνιση;',
-    a: `Η μείωση του φόρου είναι ίση με την επιλέξιμη δαπάνη, έως ${fe(RENO_39B_CAP)} συνολικά για όλα τα έτη, `
-     + `σε ${fn(RENO_39B_YEARS)} ίσα ετήσια μερίδια, δηλαδή έως ${fe(RENO_39B_PER_YEAR)} τον χρόνο. Με υπηρεσίες `
-     + `${feWhole(EX.services)} και υλικά ${feWhole(EX.materials)}, μετρούν υλικά ${fe(R.materialsCounted)}, η επιλέξιμη `
-     + `δαπάνη είναι ${fe(R.eligible)} και ο φόρος μειώνεται κατά ${fe(R.perYear)} τον χρόνο.`,
-  },
-  {
     q: 'Τι γίνεται αν ο φόρος είναι μικρότερος από το ετήσιο μερίδιο;',
     a: 'Η μείωση κάθε έτους δεν ξεπερνά τον φόρο του έτους και ό,τι περισσεύει δεν επιστρέφεται ούτε μεταφέρεται. '
      + `Στο ίδιο παράδειγμα, με φόρους ${EX_TAX.map(t => feWhole(t)).join(', ')} στα πέντε έτη, η μείωση είναι `
      + `${(RT.byYear ?? []).map(x => fe(x)).join(', ')}: συνολικά ${fe(RT.applied ?? 0)} αντί για ${fe(RT.total)}.`,
   },
   {
-    q: 'Πόσα υλικά μετρούν;',
+    q: 'Πόσα υλικά μετρούν στην έκπτωση φόρου ανακαίνισης;',
     a: `Τα υλικά μετρούν έως ${SHARE} της αξίας των υπηρεσιών. Με υπηρεσίες ${feWhole(EX.services)}, μετρούν υλικά έως `
      + `${fe(R.materialsCounted)}, όσα κι αν αγόρασες.`,
   },
   {
-    q: 'Για ποιες δαπάνες ισχύει;',
+    q: 'Για ποιες δαπάνες ισχύει η έκπτωση φόρου ανακαίνισης;',
     a: `Για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}, με τιμολόγιο στο ΑΦΜ του ιδιοκτήτη, ηλεκτρονική πληρωμή `
      + `και πάροχο με φορολογική κατοικία ή μόνιμη εγκατάσταση στην Ελλάδα (${RENO_39B_KYA}). Η ίδια δαπάνη δεν `
      + `εκπίπτει ταυτόχρονα ως επιχειρηματική δαπάνη. ${RENO_39B_KYA_NOTE}`,
@@ -77,6 +74,19 @@ const FAQ: FaqItem[] = [
 ];
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
+
+// Η ΑΠΑΝΤΗΣΗ ΣΤΗΝ ΑΡΧΗ ΤΟΥ ΚΕΙΜΕΝΟΥ (22/12/2026), 40 με 60 λέξεις, από τις
+// σταθερές του υπολογισμού (app/ToolRead.tsx).
+const QUICK = {
+  q: 'Πόσο μειώνεται ο φόρος με την έκπτωση ανακαίνισης;',
+  a: `Ο φόρος εισοδήματος μειώνεται όσο η επιλέξιμη δαπάνη ανακαίνισης, έως ${feWhole(RENO_39B_CAP)} συνολικά, σε `
+   + `${fn(RENO_39B_YEARS)} ίσα ετήσια μερίδια (έως ${feWhole(RENO_39B_PER_YEAR)} τον χρόνο). Τα υλικά μετρούν έως ${SHARE} των `
+   + `υπηρεσιών, για δαπάνες έως ${RENO_39B_TO}.`,
+};
+const GLANCE: readonly GlanceFact[] = [
+  { k: 'Ανώτατη μείωση', v: feWhole(RENO_39B_CAP) },
+  { k: 'Ανά έτος', v: `έως ${feWhole(RENO_39B_PER_YEAR)}` },
+];
 
 export default function Page() {
   const today = athensToday();
@@ -100,6 +110,9 @@ export default function Page() {
         </Suspense>
 
         <ToolSources kind="reno" checked={CHECKED} updated={PAGE_UPDATED[PATH]} />
+
+        <ToolRead quick={QUICK} glance={GLANCE}
+          link={{ href: guide.href, label: `Ο οδηγός: ${guide.title}` }}>
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν πριν ξεκινήσουν την ανακαίνιση" />
@@ -129,6 +142,7 @@ export default function Page() {
         </section>
         <ToolByline />
         <ToolGuides tool="/ypologismos-ekptosis-anakainisis" />
+        </ToolRead>
       </main>
       <PublicFooter />
     </div>

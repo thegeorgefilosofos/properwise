@@ -36,10 +36,28 @@ import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 // Ο κανόνας ΑΜΑ διαβάζεται εδώ στον server και περνά στον υπολογιστή ως δεδομένα.
 const AMA_RULE = REGULATORY_UPDATES_2026.find(u => u.id === 'ama-red-zones');
 import { PAGE_UPDATED, limitsChecked } from '../pageUpdated';
+import { ToolRead } from '../ToolRead';
+import { guideAt } from '../odigos/guides';
+import { compareShortVsLong, shortVsLongInput } from '@/lib/tools/shortVsLong';
+import { fe, feWhole, fpWhole } from '@/lib/core/format';
+import { SPEC } from './spec';
+
+// Η ΑΠΑΝΤΗΣΗ ΣΤΗΝ ΑΡΧΗ ΤΟΥ ΚΕΙΜΕΝΟΥ (22/12/2026): το παράδειγμα που ανοίγει η
+// φόρμα, από τη μηχανή της (lib/tools/shortVsLong.ts), όχι γραμμένο στο χέρι.
+const EX_IN = shortVsLongInput(SPEC);
+const EX = compareShortVsLong(EX_IN);
+const GUIDE = guideAt('/odigos/airbnb-takk-2026');
+const QUICK = {
+  q: 'Συμφέρει η βραχυχρόνια ή η μακροχρόνια μίσθωση;',
+  a: 'Η βραχυχρόνια συμφέρει πάνω από την πληρότητα ισορροπίας, μετά από φόρο και έξοδα. '
+   + `Με ${feWhole(EX_IN.monthlyRent)} τον μήνα η μακροχρόνια αφήνει ${fe(EX.long.net)}· με `
+   + `${feWhole(EX_IN.nightlyPrice)} τη βραδιά η βραχυχρόνια την περνά `
+   + (EX.breakEvenPct === null ? 'σε καμία πληρότητα.' : `από ${fpWhole(EX.breakEvenPct)} πληρότητα.`),
+};
 
 // Τίτλος ≤60 και περιγραφή ≤160 χαρακτήρες: ό,τι περισσεύει κόβεται στα
 // αποτελέσματα αναζήτησης (ήταν 63 και 263).
-const TITLE = 'Βραχυχρόνια ή μακροχρόνια 2026: τι σου αφήνει η καθεμία';
+const TITLE = 'Βραχυχρόνια ή μακροχρόνια μίσθωση 2026: ποια συμφέρει';
 const DESC =
   'Σύγκρινε τα καθαρά βραχυχρόνιας και μακροχρόνιας μίσθωσης με φόρο 2026, '
   + 'τέλος ανθεκτικότητας και προμήθεια. Δες από ποια πληρότητα συμφέρει. Χωρίς εγγραφή.';
@@ -51,12 +69,6 @@ export const metadata: Metadata = publicMetadata({ title: TITLE, description: DE
 // Οι ερωτήσεις που κάνει πραγματικά ο ιδιοκτήτης πριν αποφασίσει. Ίδια πηγή για
 // τη σελίδα και για το δομημένο σχήμα, ώστε να μη διαφωνήσουν ποτέ.
 const FAQ: { q: string; a: string }[] = [
-  {
-    q: 'Τι είναι η πληρότητα ισορροπίας;',
-    a: 'Είναι το ποσοστό των διανυκτερεύσεων του χρόνου από το οποίο και πάνω η βραχυχρόνια αφήνει '
-     + 'περισσότερα από τη μακροχρόνια. Δεν εξαρτάται από μια πρόβλεψη: συγκρίνεται με την '
-     + 'πληρότητα που πιάνουν ακίνητα της περιοχής.',
-  },
   {
     q: 'Τι είναι το τέλος ανθεκτικότητας (ΤΑΚΚ) και ποιος το πληρώνει;',
     a: 'Είναι το τέλος ανθεκτικότητας στην κλιματική κρίση (ΤΑΚΚ), ανά διανυκτέρευση, που μπαίνει πάνω από την τιμή του καταλύματος: ο οικοδεσπότης το εισπράττει από τον '
@@ -135,7 +147,7 @@ export default function Page() {
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          Βραχυχρόνια ή μακροχρόνια μίσθωση
+          Βραχυχρόνια ή μακροχρόνια μίσθωση: ποια συμφέρει
         </h1>
         {/* Ίδια δομή με τους δύο αδελφούς υπολογιστές: η υπόσχεση κλείνει με την
             άνω τελεία της, η εγγύηση απορρήτου πιάνει δική της σειρά και η
@@ -155,6 +167,8 @@ export default function Page() {
         </Suspense>
 
         <ToolSources kind="short" checked={limitsChecked('/vraxyxronia-i-makroxronia')} updated={PAGE_UPDATED['/vraxyxronia-i-makroxronia']} />
+
+        <ToolRead quick={QUICK} link={{ href: GUIDE.href, label: GUIDE.title }}>
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν πριν αποφασίσουν" />
@@ -208,6 +222,7 @@ export default function Page() {
           </>)}</p>
         </section>
         <ToolGuides tool="/vraxyxronia-i-makroxronia" />
+        </ToolRead>
       </main>
 
       <PublicFooter />

@@ -54,9 +54,10 @@ const CAP_PCT = fpRate(CAP.pct);
 const H1 = 'Αναπροσαρμογή ενοικίου: υπολογισμός με ποσοστό ή ΔΤΚ';
 const TITLE = 'Υπολογισμός αναπροσαρμογής ενοικίου με ποσοστό ή ΔΤΚ ΕΛΣΤΑΤ';
 // Κάτω από 160 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει.
+// Με την τιμή του δείκτη (22/12/2026): η απάντηση φαίνεται ήδη στο αποτέλεσμα αναζήτησης.
 const DESC =
-  `Το νέο μίσθωμα με τον όρο της σύμβασης ή τον ΔΤΚ της ΕΛΣΤΑΤ, ο πίνακας ανά έτος και το όριο ${CAP_PCT} `
-  + `των επαγγελματικών μισθώσεων του ${CAP_YEAR}.`;
+  `Το νέο ενοίκιο με τον όρο της σύμβασης ή τον ΔΤΚ (${fpRate(RENT_INDEX[RENT_INDEX_LATEST])} για τον `
+  + `${indexMonthAcc(RENT_INDEX_LATEST)}) και το όριο ${CAP_PCT} των επαγγελματικών του ${CAP_YEAR}.`;
 
 export const metadata: Metadata = publicMetadata({
   title: TITLE, description: DESC, url: URL, image: shareImage('anaprosarmogi-enoikiou'),
@@ -94,7 +95,7 @@ const FAQ: FaqItem[] = [
     link: { href: PLAFON.href, label: `Οδηγός: ${PLAFON.title}` },
   },
   {
-    q: 'Ποιος ΔΤΚ χρησιμοποιείται;',
+    q: 'Ποιος ΔΤΚ μετρά για την αναπροσαρμογή του ενοικίου;',
     a: 'Τη δωδεκάμηνη μεταβολή του Δείκτη Τιμών Καταναλωτή που ανακοινώνει κάθε μήνα η ΕΛΣΤΑΤ για την '
      + `αναπροσαρμογή των μισθωμάτων. Για αναπροσαρμογή τον ${indexMonthAcc(RENT_INDEX_LATEST)} είναι ${fpRate(LATEST)}, `
      + `δηλαδή η μεταβολή του δωδεκαμήνου ${indexPeriodLabel(RENT_INDEX_LATEST)}. Το ίδιο δελτίο δίνει και το 75% της (${fpRate(LATEST_75)}) `

@@ -23,11 +23,12 @@ import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { PAGE_UPDATED } from '../pageUpdated';
 import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
+import { ToolRead } from '../ToolRead';
 import { E2Calculator } from './E2Calculator';
 import { PATH } from './spec';
 
 const URL = siteUrl(PATH);
-const H1 = 'Ε2: συμπλήρωση εντύπου';
+const H1 = 'Συμπλήρωση Ε2 ανά στήλη';
 // 76 χαρακτήρες κόβονταν στη Google πάνω στο «κωδικό» (έλεγχος SEO 14/12/2026).
 const TITLE = 'Συμπλήρωση Ε2 βήμα βήμα: στήλες και κωδικοί του Ε1';
 const DESC = 'Δώσε τύπο ακινήτου, χρήση, μίσθωμα και μήνες: η σελίδα δείχνει τι γράφεις σε κάθε στήλη του Ε2 και σε ποιον κωδικό του Ε1 πηγαίνει το ποσό.';
@@ -38,26 +39,15 @@ export const metadata: Metadata = publicMetadata({ title: TITLE, description: DE
 const YEAR = Number(PAGE_UPDATED[PATH].slice(0, 4)) - 1;
 const HOME = e2Guide({ year: YEAR, propType: 'apartment', use: 'lease', leaseCategory: 'residential', monthly: 600, from: `${YEAR}-03-01`, ownershipPct: 50 });
 const SHOP = e2Guide({ year: YEAR, propType: 'shop', use: 'lease', leaseCategory: 'commercial', monthly: 1000 });
-const col = (g: ReturnType<typeof e2Guide>, no: number) => g.cells.find(c => c.no === no)?.value ?? '';
 
 type FaqItem = { q: string; a: string };
 const FAQ: FaqItem[] = [
-  {
-    q: 'Τι γράφεται στη στήλη 13;',
-    a: `Το ακαθάριστο που αναλογεί στο ποσοστό ιδιοκτησίας: μηνιαίο μίσθωμα επί μήνες επί ποσοστό. Διαμέρισμα με ${fe(600)} `
-     + `από τον Μάρτιο, με ποσοστό 50%: ${col(HOME, 10)} μήνες, στη στήλη 13 ${fe(HOME.gross)}.`,
-  },
-  {
-    q: 'Σε ποιον κωδικό του Ε1 πηγαίνει το ενοίκιο;',
-    a: `Ανάλογα με τον τύπο: κατοικία στον ${HOME.e1.lines[0]?.code} (${HOME.e1.lines[0]?.spouseCode} για τον ή τη σύζυγο), `
-     + `κατάστημα ή γραφείο στον ${SHOP.e1.lines[0]?.code} (${SHOP.e1.lines[0]?.spouseCode}). ${HOME.e1.note}`,
-  },
   {
     q: 'Τι γράφεται για κενό ή ιδιοχρησιμοποιούμενο ακίνητο;',
     a: `Στη στήλη 17 «${E2_USE.vacant}» για το κενό ή «${E2_USE.ownUse}» για ιδιοχρήση, χωρίς μίσθωμα και χωρίς κωδικό στο Ε1.`,
   },
   {
-    q: 'Και η βραχυχρόνια μίσθωση;',
+    q: 'Πώς δηλώνεται η βραχυχρόνια μίσθωση στο Ε2;',
     a: `Στη στήλη 17 γράφεται «${E2_USE.shortTerm}» και το ακαθάριστο είναι το άθροισμα των διαμονών, όχι μηνιαίο μίσθωμα. `
      + 'Ο οδηγός αυτός δεν τις ζητά· τα καθαρά της τα δείχνει η σύγκριση βραχυχρόνιας και μακροχρόνιας μίσθωσης.',
   },
@@ -70,6 +60,15 @@ const FAQ: FaqItem[] = [
 ];
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
+
+// Η ΑΠΑΝΤΗΣΗ ΣΤΗΝ ΑΡΧΗ ΤΟΥ ΚΕΙΜΕΝΟΥ (22/12/2026), από το ίδιο παράδειγμα της
+// μηχανής του Ε2 με τις συχνές ερωτήσεις (app/ToolRead.tsx).
+const QUICK = {
+  q: 'Πώς συμπληρώνεται το Ε2 για ένα νοικιασμένο διαμέρισμα;',
+  a: 'Μία γραμμή ανά ακίνητο, με χρήση, μήνες και ποσοστό ιδιοκτησίας. Στη στήλη 13 μπαίνει το ακαθάριστο που σου αναλογεί: '
+   + `${fe(600)} τον μήνα από τον Μάρτιο, στο 50%, δίνουν ${fe(HOME.gross)}. Πηγαίνει στον κωδικό ${HOME.e1.lines[0]?.code} `
+   + `του Ε1 (${HOME.e1.lines[0]?.spouseCode} για σύζυγο)· για κατάστημα στον ${SHOP.e1.lines[0]?.code}.`,
+};
 
 export default function Page() {
   const today = athensToday();
@@ -93,6 +92,8 @@ export default function Page() {
         </Suspense>
 
         <ToolSources kind="e2" checked={null} updated={PAGE_UPDATED[PATH]} />
+
+        <ToolRead quick={QUICK} link={{ href: guide.href, label: `Ο οδηγός: ${guide.title}` }}>
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν πριν υποβάλουν το Ε2" />
@@ -122,6 +123,7 @@ export default function Page() {
         </section>
         <ToolByline />
         <ToolGuides tool="/symplirosi-e2" />
+        </ToolRead>
       </main>
       <PublicFooter />
     </div>
