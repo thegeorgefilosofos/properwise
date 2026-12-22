@@ -90,6 +90,7 @@ export default function Page() {
       ...HUBS.map(h => ({ href: hubPath(h), label: h.label })),
       { href: '/odigos', label: 'Όλοι οι οδηγοί' },
       { href: '/trust', label: 'Ποιοι είμαστε' },
+      { href: '/typos', label: 'Για τον Τύπο' },
     ]} />
   </>;
 
