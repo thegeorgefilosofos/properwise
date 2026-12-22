@@ -6,9 +6,8 @@ that are specific to this codebase. Read it together with
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
 [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
 
-Most comments, commit messages and internal documents written before
-13/11/2026 are in Greek. See [Language policy](#language-policy) for what
-changes from now on.
+Commits, pull requests, most comments and internal documents are in Greek;
+[Language policy](#language-policy) says what goes in which language.
 
 ## Setup
 
@@ -193,31 +192,23 @@ Related rules from the same section:
 
 ## Language policy
 
-Project convention:
+Stated once, from what the history actually shows (21/12/2026: 185 of the last
+200 commit subjects on `main` and 25 of the last 30 merged PR titles are Greek).
 
-**English** for:
+- **Greek** is the norm for commit messages, PR titles and PR bodies, owner
+  decisions and internal documents. English is accepted (Dependabot, for one).
+- **Greek** for user-facing copy (the app is Greek; the public site is Greek
+  first, with English pages under `/en`) and for legal and tax terms, which stay
+  as the authority writes them (ΕΝΦΙΑ, Ε2, myAADE).
+- **English** for identifiers: variables, functions, types and file names you
+  create. Greek words in identifiers are written in Latin letters, as in
+  `scripts/readme/` or `lib/myaade/`.
+- **Comments:** match the file you are in. Most of the codebase comments in
+  Greek; a new file may use either. Do not open PRs that only translate.
 
-- identifiers (variables, functions, types, files you create);
-- new code comments;
-- commit subjects;
-- PR titles;
-- CI job and step names.
-
-**Greek** for:
-
-- user-facing copy: the app is Greek and the public site is Greek first,
-  with English pages under `/en`;
-- Greek legal and tax text, including quoted law, form names and official
-  terms (for example ΕΝΦΙΑ or Ε2), which stay as the authority writes them.
-
-**Existing Greek comments are translated gradually**, when you work in the
-file anyway. Do not open PRs that only translate comments in bulk.
-
-Some tooling text is still Greek, including guard failure messages and the
-skills under `.claude/skills/`. [`docs/GLOSSARY.md`](docs/GLOSSARY.md)
-explains the terms you will meet there. Renaming the CI jobs and steps is
-proposed separately, because the gate job may be a required status check in
-branch protection.
+The root `README.md`, this file and `SECURITY.md` are in English for outside
+readers. [`docs/GLOSSARY.md`](docs/GLOSSARY.md) explains the Greek domain and
+tooling terms you will meet in guard messages, skills and commits.
 
 ## Adding a guard
 
@@ -296,7 +287,10 @@ measurement described in the PR.
 ## Commits and pull requests
 
 - Branch from `main`. Agent branches use the `claude/` prefix.
-- Commit subject and PR title in English, imperative mood.
+- Commit subject and PR title in Greek (see [Language policy](#language-policy)), saying what changes.
 - Keep a PR to one concern. Describe what changed and why, and cite sources
   for protected paths.
+- Tests first: a bug fix or new logic in `lib/`, `app/` or
+  `supabase/functions/` starts from a test that is red on the old code
+  (`.claude/skills/kokkini-dokimi/SKILL.md`).
 - Do not merge your own PR.
