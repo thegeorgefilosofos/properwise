@@ -1,15 +1,15 @@
 // npx tsx lib/home/stepFigures.test.ts
 //
-// ΤΑ ΤΡΙΑ ΒΗΜΑΤΑ ΤΗΣ ΑΡΧΙΚΗΣ ΔΕΙΧΝΟΥΝ ΤΟ ΠΡΟΪΟΝ, ΟΧΙ ΠΕΡΙΓΡΑΦΗ ΤΟΥ. Το Ε9 που
-// γίνεται ακίνητο, ο ΕΝΦΙΑ με τους συντελεστές του και το email της υπενθύμισης
-// σε μικρογραφία. Εδώ κλειδώνει ότι η μικρογραφία λέει ό,τι το πραγματικό
-// email (supabase/functions/_shared/reminderEmail.ts) για την ίδια γραμμή, ότι
-// ο ΕΝΦΙΑ είναι ο αριθμός της μηχανής και ότι ο πολλαπλασιασμός που γράφεται
-// κάτω από το ποσό βγάζει όντως τον κύριο φόρο.
+// ΤΑ ΤΡΙΑ ΒΗΜΑΤΑ ΤΗΣ ΑΡΧΙΚΗΣ ΔΕΙΧΝΟΥΝ ΤΟ ΠΡΟΪΟΝ, ΟΧΙ ΠΕΡΙΓΡΑΦΗ ΤΟΥ. Η καρτέλα
+// του ακινήτου γεμίζει από το Ε9, παίρνει τον ΕΝΦΙΑ και την επόμενη δόση με
+// το «Πλήρωσα». Εδώ κλειδώνει ότι η γραμμή του Ε9 είναι του παραδείγματος, ότι
+// ο ΕΝΦΙΑ είναι ο αριθμός της μηχανής (και ότι οι παράγοντές του βγάζουν τον
+// κύριο φόρο) και ότι η δόση λέει ό,τι το πραγματικό email
+// (supabase/functions/_shared/reminderEmail.ts) για την ίδια γραμμή.
 import { demoEnfia, DEMO_PROPERTY } from '@/lib/demo/sample';
-import { fe, feRate, fn, fpRate, grDate, grUpper } from '@/lib/core/format';
+import { fe, grDate, grUpper } from '@/lib/core/format';
 import type { CalendarEventsRow } from '@/lib/supabase/tables';
-import { e9Line, enfiaStep, reminderStep, REMINDER_WORDS, enfiaValues } from './stepFigures';
+import { e9Line, e9Summary, enfiaStep, reminderStep, REMINDER_WORDS } from './stepFigures';
 
 // Το email ζει στο Deno (εισαγωγές με «.ts», εκτός tsconfig): φορτώνεται εδώ
 // με μεταβλητή διαδρομή, ώστε να το τρέχει το tsx χωρίς να το ελέγχει το tsc.
@@ -31,6 +31,12 @@ const ok = (n: string, c: boolean, why = '') => { if (c) pass++; else { fail++; 
   ok('επιφάνεια με δύο δεκαδικά, όπως την τυπώνει το Ε9', l.sqm === '68,00');
   ok('όροφος και έτος του παραδείγματος', l.floor === String(DEMO_PROPERTY.floor) && l.year === String(DEMO_PROPERTY.yearBuilt));
   ok('η οδός χωρίς αριθμό και χωρίς τόνους', l.street === 'ΥΜΗΤΤΟΥ', l.street);
+  // Η μία γραμμή κάτω από το όνομα του ακινήτου στο βήμα 1: η οδός, ο Τ.Κ.
+  // και η επιφάνεια όπως τις τυπώνει το Ε9, με τη μονάδα της γλώσσας.
+  const el = e9Summary('el'), en = e9Summary('en');
+  ok('σύνοψη Ε9: οδός, Τ.Κ. και επιφάνεια του εντύπου', el === `${l.street}, ${l.postcode} · ${l.sqm}\u00A0τ.μ.`, el);
+  ok('σύνοψη Ε9 στα αγγλικά με m²', en === `${l.street}, ${l.postcode} · ${l.sqm}\u00A0m²`, en);
+  ok('σύνοψη Ε9: η επιφάνεια δεν σπάει από τη μονάδα της', !/ (τ\.μ\.|m²)/.test(el + en));
 }
 
 // ── 2. Ο ΕΝΦΙΑ ΕΙΝΑΙ Ο ΑΡΙΘΜΟΣ ΤΗΣ ΜΗΧΑΝΗΣ ─────────────────────────────────
@@ -40,10 +46,6 @@ for (const year of [2025, 2026, 2027]) {
   ok(`${year}: ίδιο ετήσιο ποσό με το demoEnfia`, s.annual === d.result.annual);
   const product = Math.round(DEMO_PROPERTY.sqm * s.zoneTax * s.floorCoef * s.ageCoef * 100) / 100;
   ok(`${year}: ο πολλαπλασιασμός κάτω από το ποσό βγάζει τον κύριο φόρο`, Math.abs(product - d.result.basic) < 0.011, `${product} ≠ ${d.result.basic}`);
-  const v = enfiaValues(s, 'el'), ve = enfiaValues(s, 'en');
-  ok(`${year}: τετραγωνικά και φόρος ζώνης με τη γραφή του υπολογιστή`, v.sqm === `${fn(DEMO_PROPERTY.sqm)}\u00A0τ.μ.` && v.zoneTax === `${feRate(s.zoneTax)}/τ.μ.`, JSON.stringify(v));
-  ok(`${year}: οι συντελεστές με ελληνικό δεκαδικό και στα αγγλικά`, [v.floor, v.age, ve.floor, ve.age].every(x => /^\d,\d\d$/.test(x)), JSON.stringify(ve));
-  ok(`${year}: η μείωση γράφεται μόνο όταν υπάρχει, με το fpRate`, s.reductionPct > 0 ? v.reduction === `\u2212${fpRate(s.reductionPct)}` : v.reduction === null, String(v.reduction));
 }
 
 // ── 3. Η ΜΙΚΡΟΓΡΑΦΙΑ ΛΕΕΙ Ο,ΤΙ ΤΟ ΠΡΑΓΜΑΤΙΚΟ EMAIL ────────────────────────

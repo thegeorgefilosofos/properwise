@@ -25,13 +25,12 @@ import { CONFIDENCE_LABEL, type TaxObligation } from '@/lib/tax/greekTaxCalendar
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import type { Locale } from '@/lib/i18n/locale';
 import { REMINDER_WORDS } from '@/lib/home/stepFigures';
-import { ENFIA_EN } from '@/lib/i18n/en/tools/enfia';
 import { HOW_ID } from './homeAnchors';
 import { TRUST_LINE } from './trustLine';
 import { ENFIA_LAW, nb, HOME_DEMO_WORDS } from './homeDemoWords';
 import {
   FAQ, FAQ_PRICE_Q, SECURITY, HOME_KICKER, HOME_STEPS, HOME_STEPS_OVER, HOME_STEPS_TITLE,
-  HOME_PROOF, HOME_STEP_ART, HOME_FAQ_TITLE, HOME_RECOMMENDED, HOME_CLOSE, HOME_ACCOUNTANT, TRUST_SHORT, freePlanLine,
+  HOME_PROOF, HOME_FAQ_TITLE, HOME_RECOMMENDED, HOME_CLOSE, HOME_ACCOUNTANT, TRUST_SHORT, freePlanLine,
 } from './landingContent';
 
 // Ο νόμος του ΕΝΦΙΑ και οι λέξεις της κάρτας του: app/homeDemoWords.ts.
@@ -75,12 +74,9 @@ export interface HomeCopy {
   };
   steps: {
     over: string; title: string; id: string; items: readonly { t: string; d: string }[];
-    /** Οι λέξεις μέσα στις μικρογραφίες (app/HomeSteps.tsx): η κεφαλίδα και οι
-     *  στήλες του Ε9, η ετικέτα του νέου ακινήτου και οι λέξεις του email. */
+    /** Οι λέξεις του email υπενθύμισης (REMINDER_WORDS): η καρτέλα του βήματος 3
+     *  δείχνει το «Πλήρωσα» του email. Οι υπόλοιπες ετικέτες είναι του πάνελ. */
     art: {
-      e9: string; cols: readonly [string, string, string, string, string]; added: string;
-      /** Οι ετικέτες της ανάλυσης του ΕΝΦΙΑ, ίδιες με του υπολογιστή. */
-      rows: { sqm: string; zoneTax: string; floor: string; age: string; reduction: string };
       mail: { subject: string; eyebrow: string; cat: string; paid: string; cta: string; noAmount: string; footer: string };
     };
   };
@@ -159,7 +155,7 @@ const EL: HomeCopy = {
   },
   steps: {
     over: HOME_STEPS_OVER, title: HOME_STEPS_TITLE, id: HOW_ID.el, items: HOME_STEPS,
-    art: { e9: HOME_STEP_ART.e9, cols: HOME_STEP_ART.cols, added: HOME_STEP_ART.added, rows: HOME_STEP_ART.rows, mail: REMINDER_WORDS.el },
+    art: { mail: REMINDER_WORDS.el },
   },
   proof: { h: HOME_PROOF.h, p: HOME_PROOF.p, link: [METHOD_PATH, METHOD_LABEL], trust: HOME_PROOF.trust },
   security: SECURITY,
@@ -250,13 +246,9 @@ const EN: HomeCopy = {
     items: [
       { t: 'Add your properties', d: 'Your E9 from myAADE becomes a property. The PDF is read on your device.' },
       { t: 'Calculate ENFIA', d: 'Per property, using the coefficients set by law, with the source alongside.' },
-      { t: 'Get an alert before every deadline', d: 'The email arrives seven days before, with an “I paid” that closes the deadline.' },
+      { t: 'Get an alert before every deadline', d: 'The email arrives seven days before, with an “I\u00A0paid” that closes the deadline.' },
     ],
-    art: {
-      e9: 'E9 · Table 1', cols: ['Postcode', 'Street', 'Fl.', 'm²', 'Built'], added: 'New property',
-      rows: { sqm: ENFIA_EN.sqm, zoneTax: ENFIA_EN.zoneTax, floor: ENFIA_EN.floorCoef, age: ENFIA_EN.ageCoef, reduction: 'Automatic reduction' },
-      mail: REMINDER_WORDS.en,
-    },
+    art: { mail: REMINDER_WORDS.en },
   },
   proof: {
     h: 'Rules and security',
