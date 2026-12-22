@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>PROPERWISE: εικονίδιο προφίλ με σκουφάκι</title>
+<!-- Το εικονίδιο του public/brand (σχήμα και χρώματα αυτούσια) με σκουφάκι γιορτής πάνω στον ψηλό πύργο.
+     ?v=lefko ή ?v=skouro. Απόδοση 1080×1080: node profile-xmas.mjs. Το σκουφάκι χρωματίζεται μόνο από tokens
+     (--negative για το κόκκινο, λευκό για τη γούνα). Το Instagram κόβει κύκλο: όλα μένουν μέσα του. -->
+<link rel="stylesheet" href="/globals.css">
+<style>
+  html, body { margin: 0; }
+  svg { display: block; width: 1080px; height: 1080px; }
+  .red { fill: var(--negative); }
+  .red2 { fill: color-mix(in srgb, var(--negative) 72%, black); }
+  .fur { fill: white; }
+  .furs { fill: color-mix(in srgb, white 86%, var(--text-primary)); }
+</style>
+</head>
+<body>
+<div id="host"></div>
+<script>
+(async () => {
+  const v = new URLSearchParams(location.search).get('v') || 'lefko';
+  const src = await (await fetch(`/brand/properwise-eikonidio-${v}-fonto.svg`)).text();
+  // Το κτίριο λίγο πιο χαμηλά και μικρότερο, για να χωρά το σκουφάκι μέσα στον κύκλο του προφίλ.
+  const svg = src.replace('translate(19 19) scale(0.6889)', 'translate(21.5 29.5) scale(0.65)');
+  const hat = `<g transform="translate(0 2) rotate(-8 42 26)">
+    <path class="red" d="M 28 25 Q 31 10 46 5.5 Q 60 1.5 68.5 11.5 L 64 15.5 Q 60 10 54 11.5 Q 55.5 18 57 25 Z"/>
+    <path class="red2" d="M 54 11.5 Q 55.5 18 57 25 L 50.5 25 Q 50 17 54 11.5 Z" opacity="0.55"/>
+    <rect class="furs" x="24.6" y="22.6" width="36" height="8.4" rx="4.2"/>
+    <rect class="fur" x="24" y="21.6" width="36" height="8" rx="4"/>
+    <circle class="furs" cx="67.2" cy="15.6" r="5"/>
+    <circle class="fur" cx="66.8" cy="15" r="4.6"/>
+  </g>`;
+  document.getElementById('host').innerHTML = svg.replace('</svg>', hat + '</svg>');
+  await document.fonts.ready;
+  window.done = true;
+})();
+</script>
+</body>
+</html>
