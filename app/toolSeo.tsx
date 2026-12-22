@@ -20,9 +20,10 @@
 import Link from 'next/link';
 import { hy } from '@/components/Hyphen';
 import { SITE } from '@/lib/core/site';
-import { organizationNode, ORG_REF } from '@/lib/seo/organization';
+import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
 import { PUBLIC_TOOLS, TOOLS_HUB } from '@/lib/core/publicTools';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
+import { PAGE_UPDATED } from './pageUpdated';
 
 /**
  * Η υπογραφή του περιεχομένου, ορατή στη σελίδα. Στο σχήμα ο συντάκτης είναι ο
@@ -53,6 +54,38 @@ export function toolBreadcrumb(path: string) {
   return breadcrumbJsonLd([{ name: TOOLS_HUB.label, path: TOOLS_HUB.href }, { name: tool.label, path: tool.href }]);
 }
 
+/**
+ * Ο ΚΟΜΒΟΣ ΤΗΣ ΕΦΑΡΜΟΓΗΣ, ΔΕΜΕΝΟΣ ΜΕ ΤΟΝ ΙΣΤΟΤΟΠΟ (έλεγχος SEO 22/12/2026). Χωρίς
+ * `@id`, `isPartOf` και `dateModified` η μηχανή δεν μπορούσε να τον δέσει με τον
+ * ιστότοπο (WEBSITE_ID) ούτε να ξέρει πότε άλλαξε, ενώ η σελίδα τυπώνει
+ * «Τελευταία ενημέρωση». Η ημερομηνία είναι η ίδια με τη σελίδα και τον χάρτη
+ * (PAGE_UPDATED, app/pageUpdated.ts)· υπολογιστής χωρίς γραμμή εκεί σπάει το
+ * χτίσιμο, δεν βγαίνει χωρίς ημερομηνία. Το `@id` είναι της σελίδας («<url>#app»),
+ * όχι το APP_ID της αρχικής, που είναι η ίδια η εφαρμογή PROPERWISE.
+ */
+export function toolAppNode({ name, url, description, category = 'FinanceApplication' }: {
+  name: string; url: string; description: string; category?: string;
+}) {
+  const path = url.slice(SITE.length);
+  const updated = (PAGE_UPDATED as Record<string, string>)[path];
+  if (!updated) throw new Error(`Υπολογιστής χωρίς ημερομηνία στο PAGE_UPDATED: ${path}`);
+  return {
+    '@type': 'WebApplication',
+    '@id': `${url}#app`,
+    name,
+    url,
+    isPartOf: { '@id': WEBSITE_ID },
+    applicationCategory: category,
+    operatingSystem: 'Web',
+    inLanguage: 'el',
+    description,
+    dateModified: updated,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    author: ORG_REF,
+    publisher: ORG_REF,
+  };
+}
+
 /** Εφαρμογή, διαδρομή και συχνές ερωτήσεις ενός δημόσιου υπολογιστή, σε ένα `@graph`. */
 export function toolJsonLd({ name, url, description, faq }: {
   name: string; url: string; description: string; faq: readonly ToolFaq[];
@@ -61,18 +94,7 @@ export function toolJsonLd({ name, url, description, faq }: {
     '@context': 'https://schema.org',
     '@graph': [
       organizationNode(),
-      {
-        '@type': 'WebApplication',
-        name,
-        url,
-        applicationCategory: 'FinanceApplication',
-        operatingSystem: 'Web',
-        inLanguage: 'el',
-        description,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
-        author: ORG_REF,
-        publisher: ORG_REF,
-      },
+      toolAppNode({ name, url, description }),
       toolBreadcrumb(url.slice(SITE.length)),
       {
         '@type': 'FAQPage',

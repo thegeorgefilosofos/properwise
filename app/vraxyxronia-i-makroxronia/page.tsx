@@ -28,8 +28,8 @@ import { ToolGuides } from '../odigos/ToolGuides';
 import { hy } from '@/components/Hyphen';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
-import { toolBreadcrumb } from '../toolSeo';
-import { organizationNode, ORG_REF } from '@/lib/seo/organization';
+import { toolAppNode, toolBreadcrumb } from '../toolSeo';
+import { organizationNode } from '@/lib/seo/organization';
 import { ShortVsLongCalculator } from './ShortVsLongCalculator';
 import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 
@@ -114,18 +114,7 @@ export default function Page() {
     // άλλοι υπολογιστές δήλωναν συντάκτη και εκδότη, αυτός κανέναν.
     '@graph': [
       organizationNode(),
-      {
-        '@type': 'WebApplication',
-        name: 'Βραχυχρόνια ή μακροχρόνια μίσθωση',
-        url: URL,
-        applicationCategory: 'FinanceApplication',
-        operatingSystem: 'Web',
-        inLanguage: 'el',
-        description: DESC,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
-        author: ORG_REF,
-        publisher: ORG_REF,
-      },
+      toolAppNode({ name: 'Βραχυχρόνια ή μακροχρόνια μίσθωση', url: URL, description: DESC }),
       toolBreadcrumb('/vraxyxronia-i-makroxronia'),
       {
         '@type': 'FAQPage',

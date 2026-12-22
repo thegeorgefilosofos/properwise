@@ -1,0 +1,118 @@
+// npx tsx app/jsonLdNodes.test.ts
+// ═══════════════════════════════════════════════════════════════════════════
+// ΤΟ ΔΟΜΗΜΕΝΟ ΣΧΗΜΑ ΚΑΘΕ ΥΠΟΛΟΓΙΣΤΗ ΚΑΙ ΚΑΘΕ ΟΔΗΓΟΥ, ΟΠΩΣ ΤΟ ΑΠΟΔΙΔΕΙ Η ΣΕΛΙΔΑ
+// ─────────────────────────────────────────────────────────────────────────
+// ΤΙ ΕΛΕΙΠΕ (έλεγχος SEO 22/12/2026). Το `WebApplication` των υπολογιστών δεν
+// είχε `@id`, `isPartOf` ούτε `dateModified`: η μηχανή δεν μπορούσε να το δέσει
+// με τον ιστότοπο ούτε να ξέρει πότε άλλαξε, ενώ η σελίδα τυπώνει «Τελευταία
+// ενημέρωση». Το ίδιο το `isPartOf` στο `Article` των οδηγών.
+//
+// ΤΙ ΕΛΕΓΧΕΤΑΙ, ΣΕ ΚΑΘΕ ΣΕΛΙΔΑ ΤΟΥ ΚΑΤΑΛΟΓΟΥ (ελληνικά και αγγλικά):
+//   1. Κάθε `application/ld+json` είναι έγκυρο JSON και κάθε κόμβος του `@graph`
+//      έχει `@type` ή είναι αναφορά `@id`· καμία τιμή `undefined`/`null`.
+//   2. Υπολογιστής: ένα `WebApplication` με `@id` «<url>#app», `url` ίδιο με τη
+//      διεύθυνση, `isPartOf` τον ιστότοπο (WEBSITE_ID) και `dateModified` την
+//      ημερομηνία της σελίδας από το PAGE_UPDATED (της ελληνικής, για τα αγγλικά).
+//   3. Οδηγός (και η μεθοδολογία): ένα `Article` με `isPartOf` τον ιστότοπο και
+//      `dateModified` το `updated` του καταλόγου.
+// Οι ημερομηνίες συγκρίνονται με την πηγή τους, όχι με αριθμό γραμμένο εδώ.
+// ═══════════════════════════════════════════════════════════════════════════
+import { renderToReadableStream } from 'react-dom/server';
+import type { ReactElement } from 'react';
+import { siteUrl } from '@/lib/core/site';
+import { WEBSITE_ID } from '@/lib/seo/organization';
+import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
+import { enTools } from '@/lib/i18n/en/tools';
+import { enGuides } from '@/lib/i18n/en/guides';
+import { elPathFor } from '@/lib/i18n/paths';
+import { LISTED_GUIDES } from './odigos/guides';
+import { PAGE_UPDATED } from './pageUpdated';
+import * as enDispatcher from './en/[[...slug]]/page';
+import * as methodPage from './methodologia/view';
+import { METHOD_UPDATED } from './thema/hubDates';
+
+let pass = 0, fail = 0;
+const ok = (name: string, cond: boolean, extra = '') => {
+  if (cond) pass++;
+  else { fail++; console.log(`  ✗ ${name}${extra ? ' — ' + extra : ''}`); }
+};
+
+type Node = Record<string, unknown>;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function graphOf(html: string, at: string): Node[] {
+  const blocks = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  ok(`${at}: έχει δομημένο σχήμα`, blocks.length > 0);
+  const nodes: Node[] = [];
+  for (const b of blocks) {
+    // Το jsonLdScript διαφεύγει το «<» ως \u003c, που το JSON.parse δέχεται αυτούσιο.
+    let data: Node | null = null;
+    try { data = JSON.parse(b); } catch (e) { ok(`${at}: έγκυρο JSON`, false, String(e)); continue; }
+    ok(`${at}: έγκυρο JSON`, true);
+    ok(`${at}: χωρίς null στο σχήμα`, !/:null\b/.test(b));
+    const g = (data!['@graph'] as Node[] | undefined) ?? [data!];
+    for (const n of g) ok(`${at}: κόμβος με @type ή @id`, typeof n['@type'] === 'string' || typeof n['@id'] === 'string', JSON.stringify(n).slice(0, 80));
+    nodes.push(...g);
+  }
+  return nodes;
+}
+
+/** Ροή και όχι renderToStaticMarkup: κάποιες αγγλικές σελίδες έχουν ασύγχρονο συστατικό. */
+async function html(el: ReactElement | Promise<ReactElement>): Promise<string> {
+  const stream = await renderToReadableStream(await el);
+  await stream.allReady;
+  return new Response(stream).text();
+}
+const idOf = (v: unknown) => (v as { '@id'?: string } | undefined)?.['@id'];
+
+function checkApp(nodes: Node[], at: string, url: string, updated: string | undefined) {
+  const apps = nodes.filter(n => n['@type'] === 'WebApplication');
+  ok(`${at}: ένα WebApplication (${apps.length})`, apps.length === 1);
+  const a = apps[0] ?? {};
+  ok(`${at}: url ίδιο με τη διεύθυνση`, a.url === url, String(a.url));
+  ok(`${at}: @id «<url>#app»`, a['@id'] === `${url}#app`, String(a['@id']));
+  ok(`${at}: isPartOf τον ιστότοπο`, idOf(a.isPartOf) === WEBSITE_ID, JSON.stringify(a.isPartOf));
+  ok(`${at}: η πηγή της ημερομηνίας υπάρχει`, typeof updated === 'string' && ISO_DAY.test(updated), String(updated));
+  ok(`${at}: dateModified από το PAGE_UPDATED`, a.dateModified === updated, `${a.dateModified} ≠ ${updated}`);
+}
+
+function checkArticle(nodes: Node[], at: string, updated: string) {
+  const arts = nodes.filter(n => n['@type'] === 'Article');
+  ok(`${at}: ένα Article (${arts.length})`, arts.length === 1);
+  const a = arts[0] ?? {};
+  ok(`${at}: isPartOf τον ιστότοπο`, idOf(a.isPartOf) === WEBSITE_ID, JSON.stringify(a.isPartOf));
+  ok(`${at}: dateModified του καταλόγου`, a.dateModified === updated, `${a.dateModified} ≠ ${updated}`);
+}
+
+const dated = PAGE_UPDATED as Record<string, string>;
+const enPage = (path: string) => enDispatcher.default({ params: Promise.resolve({ slug: path.split('/').slice(2) }) });
+
+async function main() {
+  // ── Οι ελληνικοί υπολογιστές ──────────────────────────────────────────────
+  for (const t of PUBLIC_TOOLS) {
+    const mod = await import(`.${t.href}/page`) as { default: () => ReactElement | Promise<ReactElement> };
+    checkApp(graphOf(await html(mod.default()), t.href), t.href, siteUrl(t.href), dated[t.href]);
+  }
+  // ── Οι αγγλικοί υπολογιστές, από τον διανομέα ─────────────────────────────
+  for (const t of enTools()) {
+    checkApp(graphOf(await html(enPage(t.href)), t.href), t.href, siteUrl(t.href), dated[elPathFor(t.href) ?? '']);
+  }
+  // ── Οι ελληνικοί οδηγοί ─────────────────────────────────────────────────
+  for (const g of LISTED_GUIDES) {
+    const mod = await import(`.${g.href}/page`) as { default: () => ReactElement | Promise<ReactElement> };
+    checkArticle(graphOf(await html(mod.default()), g.href), g.href, g.updated);
+  }
+  // ── Οι αγγλικοί οδηγοί: ημερομηνίες του ελληνικού (lib/i18n/en/guides) ─────
+  for (const g of enGuides()) {
+    const el = LISTED_GUIDES.find(x => x.href === g.el);
+    if (!el) continue;
+    checkArticle(graphOf(await html(enPage(g.href)), g.href), g.href, el.updated);
+  }
+  // ── Η μεθοδολογία: επίσης Article ─────────────────────────────────────────
+  checkArticle(graphOf(await html(methodPage.default()), '/methodologia'), '/methodologia', METHOD_UPDATED);
+
+  console.log(fail ? `✗ jsonLdNodes: ${fail} απέτυχαν, ${pass} πέρασαν` : `✓ jsonLdNodes: ${pass} έλεγχοι πέρασαν`);
+  if (fail) process.exit(1);
+}
+
+main().catch(e => { console.error(e); process.exit(1); });

@@ -12,7 +12,7 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { siteUrl } from '@/lib/core/site';
-import { organizationNode, ORG_REF } from '@/lib/seo/organization';
+import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
 import { grDate } from '@/lib/core/format';
 import { monthGen, monthShort } from '@/lib/core/months';
 import { T } from '@/components/tokens';
@@ -518,6 +518,8 @@ export function guideJsonLd({ guide, headline, description, about, faq }: {
         datePublished: guide.published,
         dateModified: guide.updated,
         mainEntityOfPage: url,
+        // ΜΕΡΟΣ ΤΟΥ ΙΣΤΟΤΟΠΟΥ (έλεγχος SEO 22/12/2026), όπως οι υπολογιστές και το /nea.
+        isPartOf: { '@id': WEBSITE_ID },
         author: ORG_REF,
         publisher: ORG_REF,
         about: { '@type': 'Thing', name: about },

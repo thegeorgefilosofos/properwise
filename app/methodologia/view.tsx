@@ -25,7 +25,7 @@ import { siteUrl } from '@/lib/core/site';
 import { IDENTITY } from '@/lib/legal/identity';
 import { RECHECK_MONTHS, WARN_DAYS } from '@/lib/legal/validity';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
-import { organizationNode, ORG_REF } from '@/lib/seo/organization';
+import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
 import { HubLink } from '../HubParts';
 import { LINK_STYLE } from '../linkStyle';
@@ -68,6 +68,7 @@ export default function Page() {
         datePublished: METHOD_UPDATED,
         dateModified: METHOD_UPDATED,
         mainEntityOfPage: URL,
+        isPartOf: { '@id': WEBSITE_ID },
         author: ORG_REF,
         publisher: ORG_REF,
         about: { '@type': 'Thing', name: 'Μεθοδολογία υπολογισμών και πηγές' },

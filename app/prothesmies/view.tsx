@@ -13,7 +13,7 @@ import { siteUrl } from '@/lib/core/site';
 import { grDate } from '@/lib/core/format';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
 import {
-  PROTHESMIES_PATH, deadlinesOfMonth, monthLabel, monthPath, shiftMonth, upcomingMonths,
+  PROTHESMIES_PATH, deadlinesOfMonth, hasMonthPage, monthLabel, monthPath, shiftMonth, upcomingMonths,
 } from '@/lib/seo/prothesmies';
 import { PublicHeader, PublicFooter, JsonLd, ToolCta, WRAP, WRAP_PAD } from '../PublicChrome';
 import { MonthDeadlines, isEnfiaInstalment } from './MonthDeadlines';
@@ -77,9 +77,11 @@ export function ProthesmiesPage({ heading, intro, months, today, nav, jsonLd }: 
 
         {nav && (
           <nav aria-label="Άλλοι μήνες" style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginTop: 24 }}>
-            {deadlinesOfMonth(shiftMonth(nav, -1)).length > 0
+            {/* Μόνο μήνας που ανοίγει (`hasMonthPage`): ο «Επόμενος» του τελευταίου μήνα
+                του χάρτη δεν οδηγεί έξω από αυτόν (έλεγχος SEO 22/12/2026). */}
+            {hasMonthPage(shiftMonth(nav, -1), today)
               ? link(monthPath(shiftMonth(nav, -1)), `Προηγούμενος μήνας: ${monthLabel(shiftMonth(nav, -1))}`) : <span />}
-            {deadlinesOfMonth(shiftMonth(nav, 1)).length > 0
+            {hasMonthPage(shiftMonth(nav, 1), today)
               ? link(monthPath(shiftMonth(nav, 1)), `Επόμενος μήνας: ${monthLabel(shiftMonth(nav, 1))}`) : <span />}
           </nav>
         )}
