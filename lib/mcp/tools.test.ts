@@ -34,7 +34,6 @@ import { renoFromFields } from '@/lib/tools/reno';
 import { TARIFFS_VERIFIED } from '@/lib/energy/catalogue';
 import { spitiMou3Line, SPITI_MOU_3_INTEREST } from '@/lib/loans/recommend';
 import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS, SPITI_MOU_3_OPENING } from '@/lib/loans/spitiMou3';
-import { programDateLabel } from '@/lib/loans/programStatus';
 import {
   enfiaEstimate, rentTaxEstimate, shortTermEstimate, taxDeadlines, findGuide, deadlineMonthOk, rentYears,
   spitiMou3Status, electricityTariffCompare, mortgageEstimate, renovationTaxCredit, rentalYieldEstimate,
