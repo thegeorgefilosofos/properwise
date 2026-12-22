@@ -213,6 +213,19 @@ fi
 $PSQL -c "drop database if exists surveyprobe" >/dev/null
 eprobes=$(( eprobes + $(echo "$svout" | grep -c 'probe:' || true) ))
 
+# ── ΟΙ ΔΙΟΡΘΩΣΕΙΣ ΦΤΑΝΟΥΝ ΣΕ ΟΣΟΥΣ ΑΦΟΡΟΥΝ, ΜΙΑ ΦΟΡΑ (20261222130000) ─────────
+# Ποιος βλέπει ποια διόρθωση, ποιος παίρνει email και ότι δεύτερο δεν φεύγει.
+# Σε κλώνο ΠΡΙΝ από το rls-probe: τα δικαιώματα ελέγχονται όπως τα αφήνει η μετανάστευση.
+$PSQL -c "drop database if exists corrprobe" >/dev/null
+$PSQL -c "create database corrprobe template posdb" >/dev/null
+if ! cout=$($PSQL -d corrprobe -f "$ROOT/scripts/db/corrections-probe.sql" 2>&1); then
+  echo "🔴 Οι διορθώσεις δεν φτάνουν σε όσους αφορούν, μία φορά:"
+  echo "$cout" | grep -m3 -E 'ERROR|ΔΙΟΡΘΩΣΕΙΣ|ΔΙΑΡΡΟΗ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΔΙΠΛΟ' | sed 's/^/    /'
+  exit 1
+fi
+$PSQL -c "drop database if exists corrprobe" >/dev/null
+eprobes=$(( eprobes + $(echo "$cout" | grep -c 'probe:' || true) ))
+
 # ── ΤΑ ΔΟΚΙΜΑΣΤΙΚΑ ΓΡΑΦΕΙΑ ΕΧΟΥΝ ΑΠΟΔΕΧΤΕΙ ΤΟΥΣ ΟΡΟΥΣ ───────────────────────
 # Χωρίς αποδοχή των όρων επεξεργασίας (20261108090000) κανένα γραφείο δεν βλέπει
 # πελάτη. Τα παρακάτω σενάρια ελέγχουν άλλα πράγματα, οπότε εδώ τα γραφεία και

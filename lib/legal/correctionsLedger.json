@@ -1,0 +1,75 @@
+{
+  "_": "Αποτύπωμα των τιμών κάθε αρχείου κανόνων και η δήλωση της τελευταίας αλλαγής τους. Το ελέγχει το scripts/guard-corrections-log.mjs· τι γράφεται εδώ, το λέει η κεφαλή του.",
+  "files": {
+    "lib/billing/enfia.ts": {
+      "values": "d716423716977805",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/billing/greekTax.ts": {
+      "values": "b6212f4c9fdbdb6c",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/tax/aade.ts": {
+      "values": "66e6e2bfaea00022",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/tax/aadeDocTypes.ts": {
+      "values": "3d48797cb26a6540",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/tax/aadeE2.ts": {
+      "values": "64150807dc79bbe4",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/tax/e3Combinations.ts": {
+      "values": "53513b1418623c36",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/tax/elpAccounts.ts": {
+      "values": "ec8593db71655c0d",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/tax/greekTaxCalendar.ts": {
+      "values": "927847a8ba172063",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/tax/leaseDeclaration.ts": {
+      "values": "3c3dd5cdb37800ca",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/tax/myData.ts": {
+      "values": "cb94ca44213b14e3",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/tax/placeOfSupply.ts": {
+      "values": "e23e9e269a5428ea",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/tax/rentCollectionMode.ts": {
+      "values": "dd3379bce60828d0",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/tax/shortTermCashflow.ts": {
+      "values": "bca9bb50d0ac1963",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    },
+    "lib/tax/shortTermTax.ts": {
+      "values": "c163db3953d653e3",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+    }
+  }
+}

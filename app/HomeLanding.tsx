@@ -34,6 +34,7 @@ import { HomeStyles } from './HomeStyles';
 import { homeCopy, glue } from './homeCopy';
 import { AppPanel, AccountantScreen, HeroSheet, Phone, homeFigures, methodHref } from './HomeScreens';
 import { HomeDemo, DemoCta, type HomeDemoWords } from './HomeDemo';
+import { HomeSteps } from './HomeSteps';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΑΡΧΙΚΗ, ΜΙΑ ΦΟΡΑ ΓΙΑ ΔΥΟ ΓΛΩΣΣΕΣ (αρχική C, 10/12/2026)
@@ -43,8 +44,8 @@ import { HomeDemo, DemoCta, type HomeDemoWords } from './HomeDemo';
 // app/homeCopy.ts (απόφαση ιδιοκτήτη: το /en είναι οπτικά ίδιο με το /).
 //
 // Η ΣΕΙΡΑ. Hero με το αξονομετρικό και το υπόμνημά του, το πάνελ της
-// εφαρμογής, πώς δουλεύει σε τρία βήματα, η ζώνη της πηγής με τις τέσσερις
-// εγγυήσεις, ο φάκελος του λογιστή, η τιμή με μια ματιά, οι συχνές ερωτήσεις
+// εφαρμογής, πώς δουλεύει σε τρία βήματα (app/HomeSteps.tsx), οι κανόνες με
+// την προδιαγραφή ασφάλειας, ο φάκελος του λογιστή, η τιμή με μια ματιά, οι συχνές ερωτήσεις
 // και το κλείσιμο. Τίποτα άλλο: ό,τι έλεγε ξανά κάτι από αυτά έφυγε.
 //
 // Server component· οι μόνοι πελάτες είναι ο διακόπτης θέματος της κεφαλίδας
@@ -182,39 +183,35 @@ export default async function HomeLanding({ locale, description, pageName }: { l
             <p className="hm-over">{c.steps.over}</p>
             <h2 className="hm-h2">{c.steps.title}</h2>
           </div>
-          <ol className="hm-steps">
-            {c.steps.items.map((x, i) => (
-              <li key={x.t}>
-                <span className="hm-step-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                <h3 className="hm-step-t">{gl(x.t)}</h3>
-                <p className="hm-step-d">{gl(x.d)}</p>
-              </li>
-            ))}
-          </ol>
+          <HomeSteps c={c} year={f.year} gl={gl} />
         </div>
       </section>
 
-      {/* ── Η ΠΗΓΗ ΚΑΙ ΟΙ ΤΕΣΣΕΡΙΣ ΕΓΓΥΗΣΕΙΣ ───────────────────────────────
-          Αριθμοί από το μητρώο κανόνων (lib/legal/validity.ts), κανένας με το χέρι. */}
-      <section className="hm-sec lp-reveal">
+      {/* ── ΚΑΝΟΝΕΣ ΚΑΙ ΑΣΦΑΛΕΙΑ: Η ΠΗΓΗ ΚΑΙ ΜΙΑ ΠΡΟΔΙΑΓΡΑΦΗ ───────────────────
+          Αριστερά ο τίτλος, οι κανόνες με το πλήθος τους από το μητρώο
+          (allRuleRows, lib/legal/validity.ts) και η μεθοδολογία. Δεξιά πέντε
+          γραμμές ετικέτα και γεγονός, χωρίς εικονίδια και κάρτες· κάθε γεγονός
+          ελέγχεται στο σημείο που γράφει το SECURITY (app/landingContent.ts). */}
+      <section className="hm-sec lp-reveal" aria-labelledby="hm-proof-h">
         <div style={hw}>
+          {/* Κάθε σύνδεσμος κάτω από το δικό του μπλοκ: η μεθοδολογία αμέσως μετά
+              την παράγραφο, η σελίδα «Ποιοι είμαστε» κάτω από την προδιαγραφή.
+              Σε κοινή σειρά η μεθοδολογία έμενε μετέωρη, μακριά από το κείμενό της. */}
           <div className="hm-proof">
-            <h2 className="hm-h2 hm-proof-h">{g(c.proof.h)}</h2>
-            <div>
+            <div className="hm-proof-text">
+              {/* Στα 320 ο τίτλος δεν χωρά σε μία γραμμή: σπάει μετά το «και», ποτέ πριν. */}
+              <h2 id="hm-proof-h" className="hm-h2">{en ? c.proof.h : c.proof.h.replace(' και ', '\u00A0και ')}</h2>
               {/* Ελαφριά κόλλα: με τη δυνατή η πρώτη γραμμή έμενε μισή. */}
               <p className="hm-p">{gl(c.proof.p(rules.length))}</p>
-              <Link href={how} className="hm-link">{c.proof.link[1]}{arrow}</Link>
+              <Link href={how} className="hm-link hm-proof-more">{c.proof.link[1]}{arrow}</Link>
             </div>
+            <dl className="hm-spec">
+              {c.security.map(x => (
+                <div key={x.k}><dt>{x.k}</dt><dd>{gl(x.v)}</dd></div>
+              ))}
+            </dl>
+            <Link href={href(c.proof.trust[0])} className="hm-link hm-spec-more">{c.proof.trust[1]}{arrow}</Link>
           </div>
-          <ul className="hm-sec4">
-            {c.security.map(x => (
-              <li key={x.t}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={x.i} /></svg>
-                <b>{x.t}</b>
-                <span>{gl(x.d)}</span>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 

@@ -196,26 +196,144 @@ ${/* ── ΕΝΑΣ ΡΥΘΜΟΣ ΓΙΑ ΚΑΘΕ ΕΝΟΤΗΤΑ ─────
 .hm-pill { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em; vertical-align: 2px; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 7%, transparent); }
 .hm-pill-on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
-${/* ── ΤΑ ΤΡΙΑ ΒΗΜΑΤΑ: τρεις στήλες με γραμμή από πάνω, αριθμός, τίτλος, λεζάντα. */''}
+${/* ── ΤΑ ΤΡΙΑ ΒΗΜΑΤΑ: ΜΙΑ ΛΩΡΙΔΑ ΧΑΡΤΙΟΥ ΣΧΕΔΙΟΥ, ΤΡΙΑ ΚΑΔΡΑ (app/HomeSteps.tsx) ──
+   Το χαρτί είναι ΕΝΑ, κάτω από τα τρία κάδρα (::before της λίστας), με το
+   πλέγμα του hero: το ίδιο ακίνητο περνά από αριστερά προς τα δεξιά. Μέσα
+   κομμάτια της εφαρμογής, με τα tokens της· κανένα χρώμα πέρα από το κείμενο.
+   ΧΩΡΙΣ ΡΑΦΗ ανάμεσα στα κάδρα: το πλάτος της στήλης δεν είναι πολλαπλάσιο
+   του κελιού (24), οπότε μια γραμμή εκεί έπεφτε δίπλα σε γραμμή του πλέγματος
+   και διαβαζόταν διπλή.
+   ΜΙΑ ΣΤΗΛΗ ΣΤΟΙΧΙΣΗΣ ΑΝΑ ΚΑΔΡΟ. Αριθμός, μικρογραφία, τίτλος και λεζάντα
+   ξεκινούν στο ίδιο x: ένα κελί μέσα από την άκρη του κάδρου. Στον υπολογιστή
+   οι τρεις μικρογραφίες έχουν ΙΔΙΟ πάνω και κάτω όριο (ύψος έντεκα κελιά) και
+   ίσο κενό από πάνω και από κάτω (δύο κελιά): το Ε9 απλώνεται από άκρη σε
+   άκρη, ο ΕΝΦΙΑ και το email έχουν το σύνολο και το κουμπί στη βάση. Κάτω από
+   τα 1100 κάθε βήμα παίρνει δικό του κάδρο, που αγκαλιάζει τη μικρογραφία
+   με ένα κελί γύρω της. */''}
 .hm-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-.hm-steps > li { display: grid; align-content: start; gap: 10px; padding-top: 20px; border-top: 1px solid var(--text-primary); }
-.hm-step-n { font-size: 13px; font-weight: 600; letter-spacing: .08em; font-variant-numeric: tabular-nums; color: var(--accent); }
-.hm-step-t { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
-.hm-step-t { text-wrap: balance; }
+.hm-step-t { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); text-wrap: balance; }
 .hm-step-d { margin: 0; font-size: 16px; line-height: 1.55; color: var(--text-secondary); max-width: 30em; text-wrap: pretty; }
-@media (max-width: 760px) { .hm-steps { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+.hs-flow { position: relative; gap: 0; }
+.hs-flow::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 360px; border-radius: 20px; pointer-events: none;
+  background-color: color-mix(in srgb, var(--text-primary) 2%, transparent);
+  background-image: var(--grid-paper); background-size: var(--grid-cell) var(--grid-cell); background-position: -1px -1px;
+  box-shadow: inset 0 0 0 1px var(--hm-hair); }
+.hs-flow > li { position: relative; display: grid; align-content: start; min-width: 0; }
+.hs-flow .hm-step-t, .hs-flow .hm-step-d { padding: 0 24px; }
+${/* Ο τίτλος ξεκινά στο x της μικρογραφίας και μπορεί να φτάσει ως την άκρη του
+   κάδρου: στα 1280 ο τρίτος χρειάζεται τα 24 της δεξιάς εσοχής για μία γραμμή. */''}
+.hs-flow .hm-step-t { margin-top: 24px; padding-right: 0; }
+.hs-flow .hm-step-d { margin-top: 8px; }
+.hs-stage { position: relative; height: 360px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 24px minmax(0, 1fr); padding: 24px 24px 48px; min-width: 0; }
+.hs-fig { align-self: start; font-size: 11px; line-height: 16px; letter-spacing: .08em; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.hs-stage > :not(.hs-fig) { width: 100%; height: 100%; min-width: 0; }
+.hs-card { position: relative; border-radius: 12px; background: var(--bg-surface); text-align: left;
+  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 12px 24px -12px color-mix(in srgb, var(--shadow-ink) 14%, transparent); }
+:root[data-pub="dark"] .hs-card { background: var(--bg-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent), 0 16px 32px -16px color-mix(in srgb, var(--shadow-ink) 70%, transparent); }
+${/* 1. Το Ε9: φύλλο εντύπου (γωνίες χαρτιού, στήλες του Πίνακα 1) και από κάτω το
+   ακίνητο. Το βέλος παίρνει ό,τι ύψος μένει, ώστε η στοίβα να πιάνει το ύψος των άλλων. */''}
+.hs-e9 { display: flex; flex-direction: column; container-type: inline-size; }
+.hs-doc { padding: 12px 16px; border-radius: 4px; background: var(--bg-surface); box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent); text-align: left; }
+:root[data-pub="dark"] .hs-doc { background: color-mix(in srgb, var(--text-primary) 6%, var(--bg-base)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent); }
+.hs-doc-h { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--hm-hair); font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+.hs-doc-g { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 4px 12px; align-items: baseline; }
+.hs-doc-k { font-size: 11px; line-height: 16px; color: var(--text-tertiary); white-space: nowrap; }
+.hs-doc-v { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.hs-down { flex: 1; display: flex; flex-direction: column; align-items: center; min-height: 32px; padding: 8px 0 4px; color: var(--text-tertiary); }
+${/* Το βέλος είναι η άκρη μιας γραμμής από το έντυπο ως το ακίνητο, όχι σύμβολο στο κενό. */''}
+.hs-down::before { content: ''; flex: 1; width: 1px; background: var(--hm-rule); }
+.hs-prop { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.hs-thumb { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 8px; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 4%, transparent); box-shadow: inset 0 0 0 1px var(--hm-hair); }
+.hs-prop-t { min-width: 0; display: grid; }
+.hs-prop-t b { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-prop-t span { font-size: 12px; line-height: 16px; color: var(--text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hs-tag { margin-left: auto; flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+${/* Η ετικέτα «Νέο ακίνητο» μόνο όπου χωρά δίπλα στο ολόκληρο όνομα: σε στενή
+   κάρτα (1024, 1280, 320–400) έκοβε το «Παγκράτι» σε αποσιωπητικά. */''}
+@container (max-width: 352px) { .hs-tag { display: none; } }
+${/* 2. Ο ΕΝΦΙΑ: πρώτα η ανάλυση με τις ετικέτες του υπολογιστή, στη βάση το σύνολο. */''}
+.hs-enfia { display: flex; flex-direction: column; padding: 16px; }
+.hs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.hs-ledger { margin: 8px 0 0; }
+.hs-ledger > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 24px; padding-top: 4px; }
+.hs-ledger dt { min-width: 0; font-size: 12px; line-height: 16px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-ledger dd { margin: 0; flex: none; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hs-op { margin-right: 8px; color: var(--text-tertiary); }
+.hs-n { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--text-primary); font-size: 30px; line-height: 34px; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
+${/* 3. Το email: αποστολέας, θέμα, ετικέτα, μία γραμμή και στη βάση το κουμπί, σε μελάνι. */''}
+.hs-mail { display: flex; flex-direction: column; overflow: hidden; }
+.hs-from { display: flex; align-items: center; gap: 8px; height: 40px; flex: none; padding: 0 16px; border-bottom: 1px solid var(--hm-hair); font-size: 12px; color: var(--text-tertiary); }
+.hs-from b { font-weight: 600; letter-spacing: .02em; color: var(--text-primary); }
+.hs-mark { display: flex; color: var(--text-primary); }
+.hs-subj { padding: 12px 16px 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); }
+.hs-body { display: flex; flex-direction: column; align-items: flex-start; padding: 8px 16px 16px; }
+${/* Η υποσημείωση του πραγματικού email κάθεται στην κοινή κάτω ακμή. */''}
+.hs-foot { margin-top: auto; padding: 12px 16px; border-top: 1px solid var(--hm-hair); font-size: 11px; line-height: 16px; color: var(--text-tertiary); }
+.hs-eyebrow { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--text-tertiary); }
+.hs-line { align-self: stretch; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin: 8px 0 16px; padding: 8px 0; border-top: 1px solid var(--hm-hair); border-bottom: 1px solid var(--hm-hair); }
+.hs-line-t, .hs-line-a { display: grid; gap: 2px; min-width: 0; }
+.hs-line-t b, .hs-line-a b { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hs-line-t b { overflow: hidden; text-overflow: ellipsis; }
+.hs-line-t span { font-size: 12px; line-height: 16px; color: var(--text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hs-line-a { text-align: right; flex: none; }
+.hs-line-a u { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-primary); text-underline-offset: 2px; }
+.hs-btn { display: inline-flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--text-primary); color: var(--bg-base); }
+${/* ΩΣ ΤΑ 1100: κάθε βήμα σε δική του γραμμή, κάδρο αριστερά και κείμενο δεξιά.
+   Το κάδρο αγκαλιάζει τη μικρογραφία: ένα κελί γύρω της, ο αριθμός στο πρώτο. */''}
+@media (max-width: 1100px) {
+  .hs-flow { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
+  .hs-flow::before { display: none; }
+  .hs-flow > li { grid-template-columns: minmax(0, 368px) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 48px; align-items: end; }
+  .hs-flow > li .hs-stage { grid-row: 1 / 3; }
+  .hs-flow .hm-step-t { align-self: end; margin-top: 0; }
+  .hs-flow .hm-step-d { align-self: start; }
+  .hs-flow .hm-step-t, .hs-flow .hm-step-d { padding: 0; }
+  .hs-stage { height: auto; grid-template-rows: 24px auto; padding: 24px; border-radius: 16px;
+    background-color: color-mix(in srgb, var(--text-primary) 2%, transparent);
+    background-image: var(--grid-paper); background-size: var(--grid-cell) var(--grid-cell); background-position: -1px -1px;
+    box-shadow: inset 0 0 0 1px var(--hm-hair); }
+  .hs-stage > :not(.hs-fig) { height: auto; }
+  .hs-down { flex: none; min-height: 40px; }
+  .hs-n { margin-top: 12px; }
+}
+@media (max-width: 760px) {
+  .hs-flow { row-gap: 40px; }
+  .hs-flow > li { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .hs-flow > li .hs-stage { grid-row: auto; }
+  .hs-flow .hm-step-t, .hs-flow .hm-step-d { padding: 0 24px; }
+  .hs-flow .hm-step-t { margin-top: 16px; }
+}
+${/* Στα 320–400 το Ε9 χωρά ολόκληρο: μισό κελί γύρω από τη μικρογραφία, ίδια
+   εσοχή στη λεζάντα, χωρίς την ετικέτα «Νέο ακίνητο», ώστε το όνομα να μη κόβεται. */''}
+@media (max-width: 400px) {
+  .hs-stage { padding: 12px 12px 12px; grid-template-rows: 32px auto; }
+  .hs-fig { align-self: center; }
+  .hs-flow .hm-step-t, .hs-flow .hm-step-d { padding: 0 12px; }
+  .hs-doc { padding: 12px; }
+  .hs-doc-g { column-gap: 8px; }
+}
 
-${/* ── Η ΠΗΓΗ ΚΑΙ ΟΙ ΤΕΣΣΕΡΙΣ ΕΓΓΥΗΣΕΙΣ ─────────────────────────────────── */''}
-.hm-proof { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 32px; align-items: start; padding-top: 28px; border-top: 1px solid var(--hm-rule); }
-.hm-proof .hm-h2 { margin: 0; }
-.hm-proof .hm-p { margin-bottom: 4px; }
-.hm-sec4 { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 32px; }
-.hm-sec4 li { display: grid; gap: 6px; align-content: start; color: var(--text-secondary); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
-.hm-sec4 svg { color: var(--text-primary); margin-bottom: 4px; }
-.hm-sec4 b { font-size: 15px; font-weight: 600; color: var(--text-primary); }
-@media (max-width: 960px) { .hm-sec4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .hm-proof { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 479px) { .hm-sec4 { grid-template-columns: minmax(0, 1fr); } }
+${/* ── ΚΑΝΟΝΕΣ ΚΑΙ ΑΣΦΑΛΕΙΑ: κείμενο αριστερά, προδιαγραφή δεξιά ──────────
+   Η προδιαγραφή είναι λίστα ορισμών: ετικέτα σε σταθερή στήλη, γεγονός δίπλα,
+   λεπτή γραμμή ανάμεσα, μελάνι πάνω από την πρώτη. Χωρίς εικονίδια, χωρίς κάρτες.
+   ΚΟΙΝΗ ΓΡΑΜΜΗ ΠΑΝΩ: η γραμμή μελανιού κατεβαίνει όσο απέχει η κορυφή των
+   κεφαλαίων του τίτλου από το κουτί του (0,187 του μεγέθους του, Inter με
+   διάστιχο 1,1). Κάθε σύνδεσμος κάτω από το μπλοκ του. */''}
+.hm-proof { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "text spec" ". more2"; gap: 0 clamp(48px, 6vw, 96px); align-items: start; padding-top: 28px; border-top: 1px solid var(--hm-rule); }
+.hm-proof-text { grid-area: text; }
+.hm-proof .hm-p { margin-bottom: 0; }
+.hm-proof-more { margin-top: 8px; }
+.hm-spec { grid-area: spec; margin: calc(clamp(30px, 3vw, 40px) * .187) 0 0; border-top: 1px solid var(--text-primary); }
+.hm-spec > div { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 4px 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--hm-hair); }
+.hm-spec dt { font-size: 14px; line-height: 22px; color: var(--text-tertiary); }
+.hm-spec dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; color: var(--text-primary); text-wrap: balance; }
+.hm-spec-more { grid-area: more2; margin-top: 16px; }
+@media (max-width: 960px) {
+  .hm-proof { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "spec" "more2"; }
+  .hm-spec { margin-top: 32px; }
+  .hm-spec-more { margin-top: 8px; }
+}
+@media (max-width: 479px) { .hm-spec > div { grid-template-columns: minmax(0, 1fr); } }
 
 ${/* ── Ο ΛΟΓΙΣΤΗΣ: κείμενο και τηλέφωνο πάνω σε φύλλο με το ίδιο χαρτί σχεδίου
    του hero. Το φύλλο κόβει το τηλέφωνο αμέσως κάτω από το κουμπί και τη σημείωσή
@@ -326,14 +444,14 @@ ${/* ── ΑΠΟΚΑΛΥΨΗ ΣΤΗΝ ΚΥΛΙΣΗ: μόνο μετατόπι�
 .hm-root .lp-reveal { animation-name: hmReveal; }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .hm-feat-text > *, .hm-final-in > *, .hm-steps > li, .hm-plan, .hm-sec4 > li {
+    .hm-feat-text > *, .hm-final-in > *, .hm-steps > li, .hm-plan, .hm-spec > div {
       animation: hmReveal linear both; animation-timeline: view(); animation-range: entry 0% cover 22%;
     }
-    .hm-steps > li:nth-child(2), .hm-sec4 > li:nth-child(2) { animation-range: entry 4% cover 26%; }
-    .hm-steps > li:nth-child(3), .hm-sec4 > li:nth-child(n+3) { animation-range: entry 8% cover 30%; }
+    .hm-steps > li:nth-child(2), .hm-spec > div:nth-child(2) { animation-range: entry 4% cover 26%; }
+    .hm-steps > li:nth-child(3), .hm-spec > div:nth-child(n+3) { animation-range: entry 8% cover 30%; }
   }
 }
-:root[data-motion="reduce"] :is(.lp-reveal, .hm-feat-text > *, .hm-final-in > *, .hm-steps > li, .hm-plan, .hm-sec4 > li) { animation: none; }
+:root[data-motion="reduce"] :is(.lp-reveal, .hm-feat-text > *, .hm-final-in > *, .hm-steps > li, .hm-plan, .hm-spec > div) { animation: none; }
 
 ${/* ── ΠΛΑΤΗ ────────────────────────────────────────────────────────────── */''}
 ${/* Κοψίματα του υπότιτλου: στον υπολογιστή μόνο ανάμεσα στις προτάσεις, στο

@@ -1,8 +1,9 @@
-import { emailShell, eyebrow, h, p, bullets, button, greeting, note, senderIdentity } from '../emailTemplates.ts'
+import { emailShell, eyebrow, h, p, bullets, button, greeting, note, linkLine, senderIdentity } from '../emailTemplates.ts'
 import { eur } from '../format.ts'
 import { app, dash, esc, escAttr, has, packageName, NOTE, type CopyFn } from './kit.ts'
 import { ACCOUNTANT_INVITE_RETENTION_DAYS } from '../accountantInvite.ts'
 import { SUPPORT_EMAIL } from '../sender.mjs'
+import { AREAS, LIABILITY_LINE, isArea } from '../../../../lib/legal/corrections.ts'
 
 // ── Φάση 6: Lifecycle, Νομικά & Συναλλαγές ───────────────────────────────────
 export const LIFECYCLE: Record<string, CopyFn> = {
@@ -198,5 +199,31 @@ export const LIFECYCLE: Record<string, CopyFn> = {
         + button('Έλεγξε τα ακίνητά σου', dash(c))
         + note(NOTE.aade),
     }) };
+  },
+
+  // Διόρθωση λάθους δικού μας (υπηρεσιακό, χωρίς απεγγραφή· 20261222130000).
+  // «Αν βρεθεί λάθος δικό μας, το διορθώνουμε και σε ειδοποιούμε»: αυτό είναι
+  // το «σε ειδοποιούμε». Χωρίς περίληψη δεν έχει τι να πει και δεν στέλνεται.
+  correction_notice: (c) => {
+    const summary = typeof c.summaryEl === 'string' ? c.summaryEl.trim() : '';
+    if (!summary) return null;
+    const area = isArea(c.area) ? AREAS[c.area].el : '';
+    const when = typeof c.correctionDate === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(c.correctionDate) ? ` στις ${c.correctionDate}` : '';
+    const src = typeof c.source === 'string' ? c.source.trim() : '';
+    const url = typeof c.sourceUrl === 'string' && /^https:\/\/\S+$/.test(c.sourceUrl) ? c.sourceUrl : '';
+    const source = !src ? '' : url ? linkLine(`Πηγή: ${src}`, url) : p(`Πηγή: ${esc(src)}`);
+    return {
+      subject: area ? `Διορθώσαμε έναν υπολογισμό: ${area}` : 'Διορθώσαμε έναν υπολογισμό',
+      html: emailShell({
+        preheader: 'Βρήκαμε λάθος δικό μας και το διορθώσαμε.',
+        footerNote: 'Το λαμβάνεις επειδή η διόρθωση αφορά στοιχεία του λογαριασμού σου. · properwise.gr',
+        bodyHtml: eyebrow('Διόρθωση') + h('Διορθώσαμε έναν υπολογισμό') + greeting(c.name)
+          + p(`Βρήκαμε λάθος δικό μας${area ? ` στο θέμα «${esc(area)}»` : ''} και το διορθώσαμε${when}. Τα ποσά στον λογαριασμό σου είναι ήδη ενημερωμένα.`)
+          + p(esc(summary))
+          + source
+          + button('Δες τα ποσά σου', dash(c))
+          + note(LIABILITY_LINE.el),
+      }),
+    };
   },
 }

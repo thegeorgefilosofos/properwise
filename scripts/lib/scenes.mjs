@@ -34,6 +34,8 @@ export const SCENES = [
   'firmWorkspaceEmpty', 'firmQuiet', 'firmAsk', 'firmAskChannels', 'firmAskSent', 'firmBulkPick', 'firmAccount',
   // Η Επισκόπηση με την ενημέρωση των γραφείων (ΑΠ-11, lib/legal/policyNotice.ts).
   'overviewFirmNotice',
+  // Η Επισκόπηση με «Διόρθωση» (CorrectionNotice.tsx, lib/legal/corrections.ts).
+  'overviewCorrection',
   // «Σήμερα» στην κορυφή της Επισκόπησης, με τις τρεις μορφές γραμμής (η ήρεμη γραμμή, todayCalm, είναι πολύ λίγο κείμενο για σκηνή).
   'todayActions',
   // myDATA μέσω λογιστή (scripts/perf-bench/mydata.tsx): η κάρτα του λογιστή σε
