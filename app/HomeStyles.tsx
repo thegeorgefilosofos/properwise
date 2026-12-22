@@ -232,7 +232,7 @@ ${/* Ο τίτλος ξεκινά στο x της μικρογραφίας κα�
 :root[data-pub="dark"] .hs-card { background: var(--bg-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent), 0 16px 32px -16px color-mix(in srgb, var(--shadow-ink) 70%, transparent); }
 ${/* 1. Το Ε9: φύλλο εντύπου (γωνίες χαρτιού, στήλες του Πίνακα 1) και από κάτω το
    ακίνητο. Το βέλος παίρνει ό,τι ύψος μένει, ώστε η στοίβα να πιάνει το ύψος των άλλων. */''}
-.hs-e9 { display: flex; flex-direction: column; }
+.hs-e9 { display: flex; flex-direction: column; container-type: inline-size; }
 .hs-doc { padding: 12px 16px; border-radius: 4px; background: var(--bg-surface); box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent); text-align: left; }
 :root[data-pub="dark"] .hs-doc { background: color-mix(in srgb, var(--text-primary) 6%, var(--bg-base)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent); }
 .hs-doc-h { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--hm-hair); font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
@@ -248,6 +248,9 @@ ${/* Το βέλος είναι η άκρη μιας γραμμής από το 
 .hs-prop-t b { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hs-prop-t span { font-size: 12px; line-height: 16px; color: var(--text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hs-tag { margin-left: auto; flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+${/* Η ετικέτα «Νέο ακίνητο» μόνο όπου χωρά δίπλα στο ολόκληρο όνομα: σε στενή
+   κάρτα (1024, 1280, 320–400) έκοβε το «Παγκράτι» σε αποσιωπητικά. */''}
+@container (max-width: 352px) { .hs-tag { display: none; } }
 ${/* 2. Ο ΕΝΦΙΑ: πρώτα η ανάλυση με τις ετικέτες του υπολογιστή, στη βάση το σύνολο. */''}
 .hs-enfia { display: flex; flex-direction: column; padding: 16px; }
 .hs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
@@ -307,7 +310,6 @@ ${/* Στα 320–400 το Ε9 χωρά ολόκληρο: μισό κελί γύ
   .hs-flow .hm-step-t, .hs-flow .hm-step-d { padding: 0 12px; }
   .hs-doc { padding: 12px; }
   .hs-doc-g { column-gap: 8px; }
-  .hs-tag { display: none; }
 }
 
 ${/* ── ΚΑΝΟΝΕΣ ΚΑΙ ΑΣΦΑΛΕΙΑ: κείμενο αριστερά, προδιαγραφή δεξιά ──────────
