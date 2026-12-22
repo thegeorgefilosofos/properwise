@@ -17719,10 +17719,10 @@ var ENFIA_EN = {
   annual: "ENFIA per year",
   dock: "Breakdown",
   perMonth: "Per month",
-  nextDue: (date4) => `Next installment, due ${date4}`,
-  perInstalment: (n) => `Per installment, ${n} installments`,
+  nextDue: (date4) => `Next instalment, due ${date4}`,
+  perInstalment: (n) => `Per instalment, ${n} instalments`,
   sayMonthly: (a, m) => `ENFIA ${a} a year, ${m} a month.`,
-  sayInstalments: (a, n, i) => `ENFIA ${a} a year, in ${n} installments of ${i}.`,
+  sayInstalments: (a, n, i) => `ENFIA ${a} a year, in ${n} instalments of ${i}.`,
   sayOnce: (a) => `ENFIA ${a} a year, paid at once.`,
   value: "Objective value of the property (estimate)",
   yourShare: (pct2) => `Ownership share (${pct2})`,
@@ -17737,16 +17737,16 @@ var ENFIA_EN = {
   notIncludedLead: "What it doesn’t include.",
   notIncluded: (relief) => `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ""}, or the special coefficients for plots and frontage. Eligibility for a reduction or exemption is confirmed by an accountant.`,
   estimate: "It is an estimate to give you the order of magnitude, not tax advice.",
-  caption: (n, year) => n === 1 ? `The ${year} installment` : `The ${n} installments of ${year}`,
-  upcoming: "Upcoming installments",
-  colNo: "Installment",
+  caption: (n, year) => n === 1 ? `The ${year} instalment` : `The ${n} instalments of ${year}`,
+  upcoming: "Upcoming instalments",
+  colNo: "Instalment",
   colDue: "Due",
   colAmount: "Amount",
   next: "next",
   past: "past due",
   onlyNext: "Upcoming only",
-  all: (n) => `All ${n} installments`,
-  schedule: (max, min, year, confirmed) => `ENFIA is paid at once or in up to ${max} monthly installments, the last one at the latest in February of the following year, as the law provides. Each installment must be at least ${min}, so for a small amount there are fewer installments. The exact dates are on the assessment; ${confirmed ? `for ${year} they are those in the table, the last working day of each month.` : `for ${year} they have not been announced, and the table shows the last working day of each month, as in recent years.`} The last installment takes the rounding difference, so the installments add up exactly to the annual amount.`
+  all: (n) => `All ${n} instalments`,
+  schedule: (max, min, year, confirmed) => `ENFIA is paid at once or in up to ${max} monthly instalments, the last one at the latest in February of the following year, as the law provides. Each instalment must be at least ${min}, so for a small amount there are fewer instalments. The exact dates are on the assessment; ${confirmed ? `for ${year} they are those in the table, the last working day of each month.` : `for ${year} they have not been announced, and the table shows the last working day of each month, as in recent years.`} The last instalment takes the rounding difference, so the instalments add up exactly to the annual amount.`
 };
 
 // lib/legal/assistantDisclaimer.ts
@@ -18045,6 +18045,7 @@ var SITE = normalizeSite(void 0);
 var SITE_HOST = SITE.replace(/^https?:\/\//, "");
 var ORG_ID = `${SITE}/#organization`;
 var PRODUCT_NAME = "PROPERWISE";
+var TEAM_NAME = `Ομάδα ${PRODUCT_NAME}`;
 var HOME_HERO = {
   el: {
     h1: ["Καλύτερες αποφάσεις", "για κάθε ακίνητο."],
@@ -22902,8 +22903,8 @@ var GUIDES_EN = [
   {
     el: "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko",
     topic: "enfia",
-    title: "ENFIA 2026: payment, installments and the certificate",
-    desc: "When each installment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it."
+    title: "ENFIA 2026: payment, instalments and the certificate",
+    desc: "When each instalment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it."
   },
   {
     el: "/odigos/airbnb-takk-2026",
