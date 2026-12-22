@@ -10,8 +10,9 @@ import { merchant } from '../billing/merchant'
 import { subprocessors, subprocessors as subprocessors0, activeSubprocessors, plannedSubprocessors } from './subprocessors'
 import { MERCHANT_NAMES, KNOWN_MERCHANTS, merchantId, PROVIDER_ENV } from './merchant'
 import { TRIAL_DAYS, PLANS } from '../billing/plans'
+import { PLAN_NAMES_EN } from '../i18n/en/planNames'
 import { checkoutIsLive as gateIsLive, checkoutIsLive as gateIsLive0, checkoutState as checkoutState0 } from './checkout'
-import { billingWords, billingWords as billingWords0, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, INVITE_ACCESS_EN, SUBSCRIPTION_NOTICES, REVOKED_CHECKOUT_REFUSAL, FIRM_REWARD_RULE, FIRM_REWARD_RULE_EN, FIRM_REWARD_PROGRESS, MYDATA_ACCESS, MYDATA_VIA_FIRM } from './billingWords'
+import { billingWords, billingWords as billingWords0, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, SUBSCRIPTION_NOTICES, REVOKED_CHECKOUT_REFUSAL, FIRM_REWARD_RULE, FIRM_REWARD_RULE_EN, FIRM_REWARD_PROGRESS, MYDATA_ACCESS, MYDATA_VIA_FIRM } from './billingWords'
 import { FIRM_REWARD_CLIENTS, FIRM_ACTIVE_CLIENT_DAYS } from '../billing/firmReward'
 import { PAST_DUE_GRACE_DAYS } from '../billing/subscription'
 import { INVITE_LIMITS } from '../billing/inviteLimits'
@@ -362,12 +363,20 @@ ok('χάρτης με ζεύγος που λείπει δεν μετράει',
 // Εδώ: η πρόταση της οθόνης τους λέει ΑΥΤΟΥΣ και κανέναν άλλον αριθμό.
 {
   const nums = (t: string) => (t.match(/\d+/g) ?? []).map(Number)
-  // Η κάρτα: γραφείο χωρίς χρέωση (ημέρα, σύνολο ως τον πρώτο πελάτη), πακέτο, δοκιμή.
-  const card = [INVITE_LIMITS.freeFirmPerDay, INVITE_LIMITS.trialTotal, INVITE_LIMITS.paidPerDay, INVITE_LIMITS.trialPerDay, INVITE_LIMITS.trialTotal]
+  // Η κάρτα: γραφείο χωρίς χρέωση (ημέρα, σύνολο ως τον πρώτο πελάτη). ΚΑΝΕΝΑ
+  // ΠΑΚΕΤΟ (απόφαση συμβουλίου 22/12/2026): η κάρτα ζει μόνο στην οθόνη του
+  // λογιστή και εκεί δεν φτάνει λέξη πακέτου ή αναβάθμισης. Τα όρια του δικού
+  // του λογαριασμού τα λέει η γραμμή του `allowanceLine`, από τη βάση.
+  const card = [INVITE_LIMITS.freeFirmPerDay, INVITE_LIMITS.trialTotal]
   ok('πρόσκληση (κάρτα): λέει τα όρια της βάσης', JSON.stringify(nums(INVITE_ACCESS)) === JSON.stringify(card))
   ok('πρόσκληση (κάρτα, αγγλικά): τα ίδια όρια', JSON.stringify(nums(INVITE_ACCESS_EN)) === JSON.stringify(card))
-  ok('πρόσκληση (άρνηση): λέει τα όρια της βάσης',
-    JSON.stringify(nums(INVITE_PLAN_REFUSAL)) === JSON.stringify([INVITE_LIMITS.trialPerDay, INVITE_LIMITS.trialTotal]))
+  // Η άρνηση δείχνει τον δρόμο που δουλεύει σε κάθε πακέτο: ο σύνδεσμος του πελάτη.
+  ok('πρόσκληση (άρνηση): κανένας αριθμός, κανένα όριο προς τον λογιστή', nums(INVITE_PLAN_REFUSAL).length === 0 && nums(INVITE_PLAN_REFUSAL_EN).length === 0)
+  ok('πρόσκληση (άρνηση): ο δρόμος του συνδέσμου', /σύνδεσμ/.test(INVITE_PLAN_REFUSAL) && /link/.test(INVITE_PLAN_REFUSAL_EN))
+  for (const [name, line] of [['κάρτα', INVITE_ACCESS], ['κάρτα, αγγλικά', INVITE_ACCESS_EN], ['άρνηση', INVITE_PLAN_REFUSAL], ['άρνηση, αγγλικά', INVITE_PLAN_REFUSAL_EN]] as const) {
+    ok(`πρόσκληση (${name}): κανένα όνομα πακέτου, καμία δοκιμή ή αναβάθμιση`,
+      ![...Object.values(PLANS).map(pl => `«${pl.name}»`), ...Object.values(PLAN_NAMES_EN).map(n => `“${n}”`)].some(n => line.includes(n)) && !/δοκιμ|trial|αναβάθμ|upgrade|πακέτ|(?<![\p{L}\p{N}])plan(?![\p{L}\p{N}])/iu.test(line))
+  }
   ok('πρόσκληση: το γραφείο ανοίγει χωρίς χρέωση', /Χωρίς χρέωση για λογιστικό γραφείο/.test(INVITE_ACCESS) && /χωρίς χρέωση στο γραφείο/.test(INVITE_PLAN_REFUSAL))
   for (const [name, line] of [['κάρτα', INVITE_ACCESS], ['άρνηση', INVITE_PLAN_REFUSAL], ['κανόνας ανταμοιβής', FIRM_REWARD_RULE], ['myDATA μέσω γραφείου', MYDATA_VIA_FIRM], ['myDATA', MYDATA_ACCESS], ...Object.entries(FIRM_REWARD_PROGRESS)] as const) {
     ok(`πρόσκληση (${name}): χωρίς κόμμα πριν από το «και»`, !/,\s*και\s/.test(line))
