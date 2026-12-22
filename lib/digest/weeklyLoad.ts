@@ -13,6 +13,10 @@
 //     έχει ανοίξει ποτέ τον φάκελο της χρονιάς.
 //   · Ο τύπος προφίλ περνά από το ενεργό πακέτο (`effectivePlan`), όπως στο
 //     useDashboard. Μετρά μόνο για εταιρεία χωρίς φάκελο.
+//   · Η ανταμοιβή του λογιστικού γραφείου (απόφαση ιδιοκτήτη 22/12/2026): ο
+//     πίνακας τη διαβάζει με τη `my_firm_reward`, που θέλει `auth.uid()`. Η
+//     σύνοψη τρέχει με τον ρόλο υπηρεσίας, οπότε ρωτά τη `firm_reward_for`
+//     (20261222100000, μόνο ρόλος υπηρεσίας) για τον συγκεκριμένο χρήστη.
 //
 // ΑΠΟΤΥΧΙΑ ΑΝΑΓΝΩΣΗΣ = ΚΑΜΙΑ ΣΥΝΟΨΗ ΓΙ' ΑΥΤΟΝ, ΑΥΤΗ ΤΗΝ ΕΒΔΟΜΑΔΑ. Μια σύνοψη
 // χωρίς προθεσμίες επειδή το ημερολόγιο δεν διαβάστηκε λέει ψέματα με
@@ -28,6 +32,7 @@ import * as expenseStore from '@/lib/data/expenses';
 import * as billing from '@/lib/data/billing';
 import * as calendar from '@/lib/data/calendar';
 import * as inbound from '@/lib/data/inbound';
+import { firmRewardFor } from '@/lib/data/firms';
 import { declarationYear } from '@/lib/core/declarationYear';
 import { athensDatePlus } from '@/lib/core/time';
 import { yearReady, throughMonthFor } from '@/lib/accounting/yearReady';
@@ -41,6 +46,7 @@ import { reminderOccurrences, type Recurrable } from '@/lib/calendar/recurrence'
 import { deadlineItems, type DeadlineEvent } from '@/lib/calendar/deadlines';
 import { PLAN_COLUMNS, planFieldsFromRow, type PlanProfileRow } from '@/lib/billing/planRefresh';
 import { effectivePlan, planAtLeast, PROFESSIONAL_MIN_PLAN } from '@/lib/billing/entitlements';
+import type { PlanId } from '@/lib/billing/plans';
 import { MYDATA_ON } from '@/lib/mydata/flag';
 import { WEEKLY_HORIZON_DAYS } from './weeklyPref';
 import type { WeeklyInput, WeeklyRent } from './weekly';
@@ -72,13 +78,27 @@ async function dossierOf(db: Db, userId: string, year: number, seed: ReadyDossie
   };
 }
 
+/**
+ * Το ενεργό πακέτο του λογαριασμού για τη σύνοψη, με τα ίδια στοιχεία που
+ * δίνει ο πίνακας στο `effectivePlan`: συνεργάτης και ανταμοιβή του γραφείου
+ * μαζί. Καθαρή συνάρτηση.
+ */
+export function weeklyPlanOf(prof: PlanProfileRow | null | undefined, partner: boolean, firmReward: boolean, u: DigestUser): PlanId {
+  const f = planFieldsFromRow(prof);
+  return effectivePlan({
+    plan: f.plan, partner, firmReward,
+    compPlan: f.compPlan, compUntil: f.compUntil, trialUsedAt: f.trialUsedAt, holdPlan: f.holdPlan, holdUntil: f.holdUntil,
+    bonusProperties: f.bonusProperties, bonusUntil: f.bonusUntil, createdAt: u.createdAt ?? null, trialSource: u.trialSource,
+  });
+}
+
 /** Οι γραμμές μιας σύνοψης για έναν λογαριασμό· `null` όταν κάτι δεν διαβάστηκε. */
 export async function loadWeeklyInput(db: Db, u: DigestUser, today: string, appUrl: string): Promise<WeeklyInput | null> {
   const uid = u.id;
   const year = declarationYear(today);
   const until = athensDatePlus(WEEKLY_HORIZON_DAYS, new Date(`${today}T12:00:00Z`));
 
-  const [propsR, rentAll, rentOpen, staysR, loansR, profR, partnerR, expR, eventsR, inboxR] = await Promise.all([
+  const [propsR, rentAll, rentOpen, staysR, loansR, profR, partnerR, expR, eventsR, inboxR, firmReward] = await Promise.all([
     properties.listWithError<PropRow>(db, uid, { columns: 'id,name,status_detail,rental_mode,atak,ama' }),
     rentStore.ofUserWithError<ReadyRentRow>(db, uid, 'property_id,period_year,period_month,paid'),
     rentStore.ofUserWithError<RentRow>(db, uid, 'id,property_id,tenant_id,amount,due_date,paid,period_year,period_month', { unpaid: true }),
@@ -90,20 +110,16 @@ export async function loadWeeklyInput(db: Db, u: DigestUser, today: string, appU
     calendar.ofUserWithSeries<DeadlineEvent & Recurrable>(db, uid, today, until,
       'id,property_id,title,event_date,amount,notes,status,source,recurring,recurring_interval,recurrence_until,recurrence_count,recurrence_exdates'),
     inbound.pending(db, uid, INBOX_LIMIT),
+    firmRewardFor(db, uid),
   ]);
   if (propsR.error || rentAll.error || rentOpen.error || staysR.error || loansR.error || profR.error || expR.error || eventsR.error || inboxR.error) return null;
 
   // ── Ο μετρητής, όπως στην αρχική ─────────────────────────────────────────
   const prof = profR.data;
-  const f = planFieldsFromRow(prof);
   const rawForm = String(prof?.legal_form ?? '');
   const legalForm: LegalForm = LEGAL_FORMS.includes(rawForm as LegalForm) ? rawForm as LegalForm : 'individual';
   const storedType = prof?.profile_type === 'professional' ? 'professional' : 'individual';
-  const plan = effectivePlan({
-    plan: f.plan, profileType: storedType, partner: !partnerR.error && !!partnerR.data,
-    compPlan: f.compPlan, compUntil: f.compUntil, trialUsedAt: f.trialUsedAt, holdPlan: f.holdPlan, holdUntil: f.holdUntil,
-    bonusProperties: f.bonusProperties, bonusUntil: f.bonusUntil, createdAt: u.createdAt ?? null, trialSource: u.trialSource,
-  });
+  const plan = weeklyPlanOf(prof, !partnerR.error && !!partnerR.data, firmReward, u);
   const profileType = planAtLeast(plan, PROFESSIONAL_MIN_PLAN) ? storedType : 'individual';
   const form = dossierSeedForm(defaultBusinessMode(profileType === 'professional', legalForm), legalForm);
   const dossier = await dossierOf(db, uid, year, {

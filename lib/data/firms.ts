@@ -507,3 +507,14 @@ export async function myFirmReward(db: Db): Promise<FirmRewardRead | null> {
   if (error) return null;
   return readFirmReward(data);
 }
+
+/**
+ * Η ανταμοιβή του γραφείου για ΕΝΑΝ χρήστη, από τον διακομιστή (`firm_reward_for`,
+ * 20261222100000· μόνο ρόλος υπηρεσίας). Τη διαβάζει η εβδομαδιαία σύνοψη, που
+ * δεν έχει `auth.uid()` για τη `my_firm_reward`. Ό,τι δεν είναι σαφές «ναι»,
+ * σφάλμα μαζί, μετρά ως «όχι», όπως στον πίνακα (useDashboard).
+ */
+export async function firmRewardFor(db: Db, userId: string): Promise<boolean> {
+  const { data, error } = await db.rpc('firm_reward_for', { p_uid: userId });
+  return !error && data === true;
+}
