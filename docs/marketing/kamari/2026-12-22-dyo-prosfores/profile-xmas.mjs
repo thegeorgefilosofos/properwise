@@ -17,8 +17,8 @@ const server = createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-for (const [v, d] of [['lefko', 1], ['skouro', 1], ['lefko', 2], ['skouro', 2]]) {
-  const tag = d === 2 ? 'profile-xmas2' : 'profile-xmas';
+for (const [v, d] of [['lefko', 1], ['skouro', 1], ['lefko', 2], ['skouro', 2], ['lefko', 3], ['skouro', 3]]) {
+  const tag = d === 1 ? 'profile-xmas' : `profile-xmas${d}`;
   const pg = await browser.newPage({ viewport: { width: 1080, height: 1080 } });
   await pg.goto(`http://127.0.0.1:${server.address().port}/profile-xmas.html?v=${v}&d=${d}`);
   await pg.waitForFunction(() => window.done);
