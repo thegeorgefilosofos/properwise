@@ -99,9 +99,20 @@ check('χωνί: μετρήθηκε η προβολή', steps.includes('view'), 
 check('χωνί: μετρήθηκαν υποβολή και αποστολή', steps.includes('submit') && steps.includes('sent'), steps.join(','));
 check('χωνί: κάθε βήμα μία φορά ανά φόρτωση ακόμη και με δύο υποβολές',
   ['view', 'submit', 'sent'].every(s => steps.filter(x => x === s).length === 1), steps.join(','));
-check('χωνί: μόνο η συνάρτηση του χωνιού και μόνο τα πέντε πεδία',
+// ΤΑ ΕΞΙ ΠΕΔΙΑ, ΟΝΟΜΑΣΤΙΚΑ (22/12/2026). Το έκτο, `p_page`, είναι η ομάδα της
+// πρώτης σελίδας της επίσκεψης (lib/analytics/signupPage.ts): ΜΙΑ λέξη από
+// κλειστό κατάλογο επτά λέξεων, ποτέ διαδρομή, query ή referrer· σελίδα με
+// μυστικό στη διεύθυνση γίνεται «other». Δεν ταυτοποιεί κανέναν και δεν δένεται
+// με λογαριασμό: γράφεται στο ίδιο ανώνυμο άθροισμα ανά ημέρα με τα άλλα πέντε.
+// Η βάση απορρίπτει ό,τι άλλο: η `count_signup_step` έχει ακριβώς έξι παραμέτρους
+// και ελέγχει τον κατάλογο (20261222170000, scripts/db/anon-surface.sql), ο
+// πίνακας δεν έχει grant ούτε πολιτική για κανέναν ρόλο.
+const PAGES = ['home', 'owner', 'accountant', 'tenant', 'guide', 'en', 'other'];
+check('χωνί: μόνο η συνάρτηση του χωνιού και μόνο τα έξι πεδία',
   (await funnel(page)).every(c => c.fn === 'count_signup_step'
-    && Object.keys(c).sort().join() === 'fn,p_entry,p_in_app,p_mobile,p_source,p_step'));
+    && Object.keys(c).sort().join() === 'fn,p_entry,p_in_app,p_mobile,p_page,p_source,p_step'));
+check('χωνί: η πρώτη σελίδα είναι λέξη του καταλόγου, ποτέ διαδρομή',
+  (await funnel(page)).every(c => PAGES.includes(c.p_page)), JSON.stringify((await funnel(page)).map(c => c.p_page)));
 check('χωνί: σε κανονικό περιηγητή δεν μετρά οδηγία εφαρμογής', !steps.includes('app_note'));
 
 // Υποβολή με email που δεν στέκει: μετριέται κάθε φορά, γιατί εκεί κολλάει ο κόσμος.

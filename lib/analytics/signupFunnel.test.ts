@@ -164,6 +164,9 @@ ok('η πρώτη σελίδα δεν αποθηκεύει τίποτα στη �
 const pagesInSql = quoted(last([...sql.matchAll(/check \(page in \(([^)]*)\)/g)])?.[1] ?? '')
 ok('κάθε ομάδα σελίδας υπάρχει στη βάση', SIGNUP_PAGES.every(e => pagesInSql.has(e)))
 ok('και η βάση δεν έχει ομάδα που η εφαρμογή δεν στέλνει', pagesInSql.size === SIGNUP_PAGES.length)
+// Ο πάγκος του περιηγητή (scripts/e2e-signup.mjs) κρατά τον ίδιο κατάλογο ως λίστα.
+const e2ePages = quoted(/const PAGES = \[([^\]]*)\]/.exec(readFileSync('scripts/e2e-signup.mjs', 'utf8'))?.[1] ?? '')
+ok('ο πάγκος της εγγραφής ξέρει ακριβώς τις ίδιες ομάδες', same(e2ePages, SIGNUP_PAGES))
 const fnPages = quoted(/p_page not in \(([^)]*)\)/.exec(fn)?.[1] ?? '')
 ok('η τελευταία συνάρτηση έχει ακριβώς τις ομάδες της εφαρμογής', same(fnPages, SIGNUP_PAGES) && /p_page text default 'other'/.test(fn))
 ok('η πρώτη σελίδα είναι μέρος του κλειδιού', /primary key \(day, step, source, in_app, mobile, entry, page\)/.test(sql) && /on conflict \(day, step, source, in_app, mobile, entry, page\)/.test(fn))
