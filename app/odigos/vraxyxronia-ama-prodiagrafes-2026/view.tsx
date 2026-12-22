@@ -67,11 +67,11 @@ import { guideAt } from '../guides';
 import { STR_SPECS_LAW, STR_SPECS_FEK, STR_SPECS_FROM } from '@/lib/accounting/strSpecs';
 import { notYetPublished } from '@/lib/legal/nextYear';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 
-const H1 = 'Βραχυχρόνια 2026: ΑΜΑ και προδιαγραφές';
+const H1 = 'Βραχυχρόνια μίσθωση 2026: ΑΜΑ, αναστολή και προδιαγραφές';
 const TITLE = H1;
 // Κάτω από 160 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει.
 // Η επιφύλαξη «ενδεικτικός» μένει στο σώμα της σελίδας.
@@ -91,6 +91,12 @@ const THESS_TO = grDate(THESS.to);
 // ιδιοκτήτη): ήταν γραμμένη με το χέρι σε έξι σημεία της σελίδας. Ίδια τιμή.
 const ATHENS_TO = grDate(ATHENS.to);
 const THESS_BASIS = `όπως προστέθηκε με το ${THESS.addedBy} (${THESS.fek})`;
+
+// Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (22/12/2026), 40 με 60 λέξεις, με τις ημερομηνίες από τις
+// ίδιες σταθερές με το σώμα του οδηγού.
+const QUICK = 'Κάθε ακίνητο βραχυχρόνιας μίσθωσης χρειάζεται Αριθμό Μητρώου Ακινήτου (ΑΜΑ) από την ΑΑΔΕ, γραμμένο σε κάθε '
+  + `αγγελία. Στο ${ATHENS.area} νέοι ΑΜΑ δεν εκδίδονται έως ${ATHENS_TO} και ο ΑΜΑ δεν περνά στον αγοραστή. `
+  + `Από ${STR_SPECS_FROM} κάθε ακίνητο πρέπει να έχει τις προδιαγραφές καταλληλότητας του ${STR_SPECS_LAW}, αλλιώς επιβάλλεται πρόστιμο.`;
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, type: 'article', image: shareImage('odigos-vraxyxronia-ama-prodiagrafes-2026') });
 
@@ -175,7 +181,8 @@ export default function Page() {
           {H1}
         </h1>
         <GuideUpdated guide={GUIDE} />
-        {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό
+        <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+        {/* Το ευρετήριο ακριβώς κάτω από τη σύντομη απάντηση: στο κινητό
             ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
         <GuideToc sections={Object.values(S)} />
 

@@ -35,8 +35,12 @@ import { GuideDoc, EXT, type DocSection } from '../GuideDoc';
 const GUIDE = guideAt('/odigos/klironomia-akinitou');
 const H1 = GUIDE.title;
 
+// Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): αφορολόγητο και προθεσμία από το lib/guides/inheritanceGift.ts.
+const DESC = `Φόρος κληρονομιάς ανά κατηγορία, αφορολόγητο ${feWhole(INHERITANCE_SCALES.A[0].width)} για σύζυγο και παιδιά, `
+  + `απαλλαγή πρώτης κατοικίας, αποποίηση σε ${RENUNCIATION.months}\u00a0μήνες και οι προθεσμίες.`;
+
 export const metadata: Metadata = publicMetadata({
-  title: H1, description: GUIDE.desc, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-klironomia-akinitou'),
+  title: H1, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-klironomia-akinitou'),
 });
 
 const pct = (r: number) => fpRate(r * 100);
@@ -207,7 +211,7 @@ const SOURCE_LINES = [
 
 export default function Page() {
   return (
-    <GuideDoc
+    <GuideDoc description={DESC}
       guide={GUIDE} h1={H1}
       quick={`Η κληρονομιά αποκτάται αυτοδίκαια με τον θάνατο και αποποιείται μέσα σε ${months(RENUNCIATION.months)} από τότε που την έμαθε ο κληρονόμος (ΑΚ 1846–1847). Η δήλωση φόρου υποβάλλεται μέσα σε ${months(INHERITANCE_DEADLINES.domesticMonths)}. Για σύζυγο, παιδιά, εγγόνια και γονείς τα πρώτα ${A_FREE} κάθε μερίδας δεν φορολογούνται (άρθρα 79 και 85 ν. 5219/2025). Το ακίνητο γίνεται του κληρονόμου όταν μεταγραφεί η αποδοχή.`}
       intro={<p className="lg-p">{'Ο οδηγός γράφει τα βήματα με τη σειρά που συμβαίνουν: αποδοχή ή αποποίηση, φόρος ανά κατηγορία συγγένειας, απαλλαγή πρώτης κατοικίας, προθεσμίες και πληρωμή.'}</p>}

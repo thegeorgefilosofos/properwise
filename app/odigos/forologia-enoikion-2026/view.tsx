@@ -78,7 +78,7 @@ const TITLE = H1;
 // τους 249 της πρώτης γραφής κοβόταν ακριβώς η ημερομηνία της τραπεζικής είσπραξης.
 const DESC =
   `Πώς φορολογούνται τα ενοίκια το 2026: κλίμακα ${NEW_SCALE}, τεκμαρτή έκπτωση ${DEDUCTION} `
-  + `και τραπεζική είσπραξη (ν. 5222/2025, από ${BANK_FROM}). Με παραδείγματα.`;
+  + `και τραπεζική είσπραξη από ${BANK_FROM}. Με λυμένα παραδείγματα.`;
 const GUIDE = guideAt('/odigos/forologia-enoikion-2026');
 const URL = siteUrl(GUIDE.href);
 
@@ -242,11 +242,8 @@ export default function Page() {
           {H1}
         </h1>
         <GuideUpdated guide={GUIDE} />
-        {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό
-            ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
-        <GuideToc sections={Object.values(S)} />
-
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+        <GuideToc sections={Object.values(S)} />
 
         {/* Εισαγωγή. Το «φορολογείται χωριστά από τον μισθό» και ο στόχος του
             οδηγού τα λέει πια η σύντομη απάντηση (21/12/2026). */}

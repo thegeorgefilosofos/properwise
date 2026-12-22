@@ -32,8 +32,12 @@ import { GuideDoc, EXT, type DocSection } from '../GuideDoc';
 const GUIDE = guideAt('/odigos/dilosi-misthosis-taxisnet');
 const H1 = GUIDE.title;
 
+// Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): προθεσμία και πρόστιμο από τις σταθερές.
+const DESC = 'Τη δήλωση μίσθωσης την κάνει ο ιδιοκτήτης στο myAADE έως το τέλος του επόμενου μήνα· η εκπρόθεσμη '
+  + `έχει πρόστιμο ${feWhole(INFO_DECL_FINE)}. Βήματα για νέα μίσθωση, αλλαγή και λύση.`;
+
 export const metadata: Metadata = publicMetadata({
-  title: H1, description: GUIDE.desc, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-dilosi-misthosis-taxisnet'),
+  title: H1, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-dilosi-misthosis-taxisnet'),
 });
 
 // Το παράδειγμα: μίσθωση που αρχίζει 15/09/2026. Το τέλος Οκτωβρίου πέφτει
@@ -174,7 +178,7 @@ const SOURCE_LINES = [
 
 export default function Page() {
   return (
-    <GuideDoc
+    <GuideDoc description={DESC}
       guide={GUIDE} h1={H1}
       quick={`Τη δήλωση πληροφοριακών στοιχείων μίσθωσης την υποβάλλει ηλεκτρονικά ο ιδιοκτήτης, έως το τέλος του επόμενου μήνα από την έναρξη της μίσθωσης. Με την ίδια προθεσμία δηλώνεται κάθε τροποποίηση και η λύση, αλλιώς η μίσθωση θεωρείται σε ισχύ. Η εκπρόθεσμη δήλωση έχει πρόστιμο ${FINE} (ΠΟΛ.1162/2018, Α.1139/2020, άρθρο 53 ΚΦΔ).`}
       intro={<p className="lg-p">{'Ο οδηγός δείχνει ποιος κάνει τη δήλωση, τι στοιχεία χρειάζονται, τα βήματα της υποβολής, πώς δηλώνονται η τροποποίηση και η λύση και τι γίνεται αν αργήσει.'}</p>}

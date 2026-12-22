@@ -203,8 +203,8 @@ export default function Page() {
             και ημερομηνίες από το ημερολόγιο (`DATES`), η πύλη από το μητρώο. */}
         <GuideQuickAnswer>
           {ISSUED
-            ? `Ο ΕΝΦΙΑ ${YEAR} πληρώνεται εφάπαξ ή σε ${enfiaInstalmentRule(YEAR)} Η πρώτη δόση λήγει στις ${grDate(FIRST)} και η τελευταία στις ${grDate(LAST)}. Η πληρωμή γίνεται από web banking με την Ταυτότητα Οφειλής του εκκαθαριστικού στο ${PORTAL.portal}.`
-            : `Ο ΕΝΦΙΑ ${YEAR} θα πληρώνεται εφάπαξ ή σε ${enfiaInstalmentRule(YEAR)} Οι δόσεις αναμένονται από τις ${grDate(FIRST)} έως τις ${grDate(LAST)}. Η πληρωμή γίνεται από web banking με την Ταυτότητα Οφειλής του εκκαθαριστικού στο ${PORTAL.portal}.`}
+            ? `Ο ΕΝΦΙΑ ${YEAR} πληρώνεται εφάπαξ ή σε ${enfiaInstalmentRule(YEAR)} Η πρώτη δόση λήγει στις ${grDate(FIRST)} και η τελευταία στις ${grDate(LAST)}. Πληρώνεται με web banking, με την Ταυτότητα Οφειλής του εκκαθαριστικού (${PORTAL.portal}).`
+            : `Ο ΕΝΦΙΑ ${YEAR} θα πληρώνεται εφάπαξ ή σε ${enfiaInstalmentRule(YEAR)} Οι δόσεις αναμένονται από τις ${grDate(FIRST)} έως τις ${grDate(LAST)}. Πληρώνεται με web banking, με την Ταυτότητα Οφειλής του εκκαθαριστικού (${PORTAL.portal}).`}
         </GuideQuickAnswer>
         <GuideToc sections={Object.values(S)} />
 

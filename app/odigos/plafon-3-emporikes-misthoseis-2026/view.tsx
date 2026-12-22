@@ -39,7 +39,7 @@ import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
   RelatedGuides, guideJsonLd, type GuideFaqItem,
 } from '../GuideParts';
 import { fe, feWhole, fn, fpRate, grDate } from '@/lib/core/format';
@@ -69,6 +69,11 @@ const TITLE = H1;
 const DESC =
   `Το ${YEAR} η αναπροσαρμογή στις υφιστάμενες επαγγελματικές μισθώσεις σταματά στο ${CAP_PCT} `
   + `του μισθώματος του ${BASE_YEAR}. Ποιους αφορά και ποιους όχι, με παράδειγμα.`;
+// Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (22/12/2026), 40 με 60 λέξεις, με το παράδειγμα της μηχανής.
+const QUICK = `Από ${FROM} έως ${TO} η αναπροσαρμογή του μισθώματος στις υφιστάμενες επαγγελματικές μισθώσεις `
+  + `σταματά στο ${CAP_PCT} του μισθώματος του ${BASE_YEAR}, ό,τι κι αν λέει η σύμβαση (άρθρο 59 ν. 5255/2025). `
+  + `Μίσθωμα ${feWhole(EX.rent)} με όρο ${fpRate(EX.clause)} γίνεται ${fe(R.newRent)} αντί για ${fe(R.uncappedRent)}. `
+  + 'Δεν αφορά κατοικίες· τις νέες μισθώσεις η κρατούσα ερμηνεία τις εξαιρεί.';
 const GUIDE = guideAt('/odigos/plafon-3-emporikes-misthoseis-2026');
 const URL = siteUrl(GUIDE.href);
 
@@ -77,13 +82,13 @@ export const metadata: Metadata = publicMetadata({ title: TITLE, description: DE
 // Οι ερωτήσεις τροφοδοτούν ΚΑΙ την ορατή λίστα ΚΑΙ το δομημένο σχήμα: μία πηγή.
 const FAQ: GuideFaqItem[] = [
   {
-    q: 'Ισχύει και για κατοικία;',
+    q: `Ισχύει το πλαφόν ${CAP_PCT} και για ενοίκιο κατοικίας;`,
     a: 'Όχι. Το όριο αφορά μόνο τις υφιστάμενες επαγγελματικές μισθώσεις του ΠΔ 34/1995. '
      + `Για το ${YEAR} δεν υπάρχει γενικό κρατικό πλαφόν στα ενοίκια κατοικίας· εκεί η αύξηση `
      + 'χρειάζεται ρητό όρο αναπροσαρμογής στη σύμβαση ή νέα συμφωνία που αποδέχεται ο μισθωτής.',
   },
   {
-    q: `Κι αν η σύμβαση λέει ${fpRate(EX.clause)};`,
+    q: `Τι ισχύει αν η σύμβαση ορίζει αύξηση ${fpRate(EX.clause)};`,
     a: `Μέσα στο ${YEAR} η αναπροσαρμογή δεν ξεπερνά το ${CAP_PCT} επί του μισθώματος του ${BASE_YEAR}. Με `
      + `μίσθωμα ${feWhole(EX.rent)} το νέο ποσό φτάνει έως ${feWhole(R.newRent)} και όχι ${feWhole(R.uncappedRent)}. Αν ο όρος δίνει λιγότερο `
      + `από ${CAP_PCT}, ισχύει ο όρος.`,
@@ -103,7 +108,7 @@ const FAQ: GuideFaqItem[] = [
      + 'την επιβεβαιώνει δικηγόρος ή λογιστής.',
   },
   {
-    q: `Τι γίνεται το ${YEAR + 1};`,
+    q: `Ισχύει το πλαφόν και το ${YEAR + 1};`,
     a: `Η διάταξη ορίζει το όριο μόνο για το διάστημα ${FROM} έως ${TO}. ${notYetPublished(YEAR + 1)}`,
   },
 ];
@@ -144,8 +149,7 @@ export default function Page() {
           {H1}
         </h1>
         <GuideUpdated guide={GUIDE} />
-        {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό
-            ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
+        <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
         <GuideToc sections={Object.values(S)} />
 
         {/* Εισαγωγή */}

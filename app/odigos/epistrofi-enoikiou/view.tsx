@@ -31,8 +31,12 @@ import { GuideDoc, EXT, type DocSection } from '../GuideDoc';
 const GUIDE = guideAt('/odigos/epistrofi-enoikiou');
 const H1 = GUIDE.title;
 
+// Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): ποσά και όρια από το lib/guides/rentRebate.ts.
+const DESC = `Η επιστροφή ενοικίου είναι ${REBATE.shareText} του ενοικίου, έως ${feWhole(REBATE.cap)} συν ${feWhole(REBATE.capPerChild)} `
+  + `ανά παιδί, χωρίς αίτηση. Όρια εισοδήματος ${feWhole(REBATE_INCOME.single)} ή ${feWhole(REBATE_INCOME.married)} και πότε πληρώνεται.`;
+
 export const metadata: Metadata = publicMetadata({
-  title: H1, description: GUIDE.desc, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-epistrofi-enoikiou'),
+  title: H1, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-epistrofi-enoikiou'),
 });
 
 // ── Οι αριθμοί, μία φορά ────────────────────────────────────────────────────
@@ -213,7 +217,7 @@ const SOURCE_LINES = [
 
 export default function Page() {
   return (
-    <GuideDoc
+    <GuideDoc description={DESC}
       guide={GUIDE} h1={H1}
       quick={`Η επιστροφή ενοικίου είναι το ${REBATE.shareText} του περσινού ενοικίου κύριας κατοικίας, έως ${CAP} συν ${PER_CHILD} για κάθε παιδί. Δίνεται χωρίς αίτηση, έως το τέλος ${NOV}, σε όποιον έχει οικογενειακό εισόδημα έως ${INC.single} (άγαμος) ή ${INC.married} (ζευγάρι, συν ${INC.perChild} ανά παιδί), ακίνητα αξίας έως ${PROP.single} για τον άγαμο και δηλωμένη μίσθωση (άρθρο 70 ν. 5217/2025).`}
       intro={<p className="lg-p">{'Ο οδηγός γράφει τα κριτήρια όπως τα ορίζει ο νόμος, πόσα επιστρέφονται σε ευρώ, πότε γίνεται η πληρωμή και τι πρέπει να έχει κάνει ο ιδιοκτήτης.'}</p>}

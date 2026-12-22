@@ -46,7 +46,7 @@ import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import { LAW_5246_PDF } from '../fek';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 
@@ -94,6 +94,11 @@ const TITLE = H1;
 const DESC =
   `Από ${BANK_FROM} όποιος εισπράττει μετρητά το ενοίκιο κατοικίας χάνει την έκπτωση ${DEDUCTION}. `
   + 'Τι μετρά ως τραπεζική πληρωμή και τι ισχύει για το 2025 και το 2026.';
+// Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (22/12/2026), 40 με 60 λέξεις, με το παράδειγμα της μηχανής.
+const QUICK = `Από ${BANK_FROM_LONG} η τεκμαρτή έκπτωση ${DEDUCTION} στο ενοίκιο κατοικίας δίνεται μόνο αν το ενοίκιο `
+  + `πληρώνεται με τράπεζα ή άλλο ηλεκτρονικό μέσο (ν. 5222/2025, άρθρο 210). Με μετρητά φορολογείται όλο το ενοίκιο `
+  + `αντί για το ${TAXED_SHARE}: με ${feWhole(EX.monthly)} τον μήνα, ${feWhole(EX.diff)} περισσότερος φόρος τον χρόνο. `
+  + `Τα εισοδήματα του ${FIRST_YEAR_BANK_RECEIPT - 2} και του ${FIRST_YEAR_BANK_RECEIPT - 1} δεν επηρεάζονται.`;
 const GUIDE = guideAt('/odigos/enoikio-meso-trapezas');
 const URL = siteUrl(GUIDE.href);
 const RENT_GUIDE = '/odigos/forologia-enoikion-2026';
@@ -174,8 +179,7 @@ export default function Page() {
           {H1}
         </h1>
         <GuideUpdated guide={GUIDE} />
-        {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό
-            ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
+        <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
         <GuideToc sections={Object.values(S)} />
 
         {/* Εισαγωγή */}

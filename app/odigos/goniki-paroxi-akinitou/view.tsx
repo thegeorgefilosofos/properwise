@@ -34,8 +34,12 @@ import { GuideDoc, EXT, type DocSection } from '../GuideDoc';
 const GUIDE = guideAt('/odigos/goniki-paroxi-akinitou');
 const H1 = GUIDE.title;
 
+// Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): συντελεστής και αφορολόγητο από το lib/guides/inheritanceGift.ts.
+const DESC = `Γονική παροχή σε παιδί: φόρος ${fpRate(PARENTAL_A.rate * 100)} μόνο πάνω από ${feWhole(PARENTAL_A.taxFree)}, εφάπαξ αφορολόγητο. `
+  + 'Η απαλλαγή πρώτης κατοικίας, η δωρεά σε εγγόνια και τα βήματα ως το συμβόλαιο.';
+
 export const metadata: Metadata = publicMetadata({
-  title: H1, description: GUIDE.desc, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-goniki-paroxi-akinitou'),
+  title: H1, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-goniki-paroxi-akinitou'),
 });
 
 const pct = (r: number) => fpRate(r * 100);
@@ -216,9 +220,9 @@ const SOURCE_LINES = [
 
 export default function Page() {
   return (
-    <GuideDoc
+    <GuideDoc description={DESC}
       guide={GUIDE} h1={H1}
-      quick={`Η γονική παροχή ακινήτου σε παιδί φορολογείται με ${RATE} μόνο στο μέρος της αξίας πάνω από ${FREE}. Το αφορολόγητο είναι εφάπαξ και μετρά και τις προηγούμενες παροχές του ίδιου γονέα στο ίδιο παιδί. Ο ίδιος κανόνας ισχύει για δωρεά σε σύζυγο, εγγόνια και γονείς. Πριν από το συμβόλαιο υποβάλλεται δήλωση, ακόμη κι αν δεν οφείλεται φόρος (άρθρα 91, 98 και 100 ν. 5219/2025).`}
+      quick={`Η γονική παροχή ακινήτου σε παιδί φορολογείται με ${RATE} μόνο στο μέρος της αξίας πάνω από ${FREE}. Το αφορολόγητο είναι εφάπαξ, για όλες τις παροχές του ίδιου γονέα στο ίδιο παιδί. Ο ίδιος κανόνας ισχύει για δωρεά σε σύζυγο, εγγόνια και γονείς. Πριν από το συμβόλαιο υποβάλλεται δήλωση, ακόμη κι αν δεν οφείλεται φόρος (άρθρα 91, 98 και 100 ν. 5219/2025).`}
       intro={<p className="lg-p">{'Ο οδηγός γράφει τον φόρο όπως τον ορίζει ο Κώδικας Φορολογίας Περιουσίας, με παραδείγματα σε ευρώ, την απαλλαγή πρώτης κατοικίας και τα βήματα ως το συμβόλαιο.'}</p>}
       sections={SECTIONS}
       sources={SOURCE_LINES}

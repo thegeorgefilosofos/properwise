@@ -27,24 +27,30 @@ import { feWhole, fpRate, grDate } from '@/lib/core/format';
 import {
   SPITI_MOU, SPITI_MOU_1, SPITI_MOU_2_OUTCOME, SPITI_MOU_3, SPITI_MOU_3_INTEREST, SPITI_MOU_LEGAL, spitiMouClosedSentence,
 } from '@/lib/loans/recommend';
-import { SPITI_MOU_3_KYA, spitiMou3Line, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
+import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K3, spitiMou3Line, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
 import { programDateLabel } from '@/lib/loans/programStatus';
 import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
 import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
   RelatedGuides, guideJsonLd, LINK_STYLE,
 } from '../GuideParts';
 import { COMPARISON, NAME_2, PROGRAM_NAMES, checkedLine, faq, incomeChangeLine, nowSteps, outcomeLine, pendingLines, type Cell } from './content';
 
 const GUIDE = guideAt('/odigos/spiti-mou-3-ti-allazei');
-const H1 = `${SPITI_MOU_3.name}: τι ίσχυε στα προηγούμενα και τι αλλάζει`;
+const H1 = `${SPITI_MOU_3.name}: δικαιούχοι, όροι και τι αλλάζει`;
 const TITLE = H1;
 // Κάτω από 160 χαρακτήρες.
-const DESC = `${SPITI_MOU_3.name}: οι όροι της ΚΥΑ ${SPITI_MOU_3_KYA.number}, άρθρο προς άρθρο, `
-  + `δίπλα σε ό,τι ίσχυε στο ${SPITI_MOU_1.name} και στο ${NAME_2}.`;
+const DESC = `${SPITI_MOU_3.name} με την ΚΥΑ ${SPITI_MOU_3_KYA.number}: ηλικία έως ${K3.ageMax.value}, δάνειο έως `
+  + `${feWhole(K3.maxAmount.value)} για κατοικία έως ${feWhole(K3.maxPropertyValue.value)}, όρια εισοδήματος και τι αλλάζει από το ${NAME_2}.`;
+// Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (22/12/2026), 40 με 60 λέξεις, από τους όρους της ΚΥΑ
+// (lib/loans/spitiMou3.ts), ίδιους με τον υπολογιστή και τη Νόα.
+const QUICK = `Το «${SPITI_MOU_3.name}» δίνει στεγαστικό με κρατική στήριξη σε όσους είναι ${K3.ageMin.value} έως ${K3.ageMax.value}\u00a0ετών, `
+  + `με εισόδημα ${feWhole(K3.incomeMin.value)} έως ${feWhole(K3.incomeSingle.value)} για τον άγαμο (${feWhole(K3.incomeMarriedBase.value)} για ζευγάρι, `
+  + `συν ${feWhole(K3.incomeMarriedPerChild.value)} ανά παιδί). Δάνειο έως ${fpRate(K3.maxLtvPct.value)} της αξίας και ${feWhole(K3.maxAmount.value)}, `
+  + `για κατοικία έως ${feWhole(K3.maxPropertyValue.value)} (ΚΥΑ ${SPITI_MOU_3_KYA.number}).`;
 const URL = siteUrl(GUIDE.href);
 const CALC = { href: '/ypologismos-stegastikou-daneiou', action: 'Υπολογισμός της δόσης του στεγαστικού' } as const;
 
@@ -122,6 +128,7 @@ export default function Page() {
           {H1}
         </h1>
         <GuideUpdated guide={GUIDE} />
+        <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
         <GuideToc sections={Object.values(S)} />
 
         <p className="lg-p">{spitiMou3Line()}</p>
