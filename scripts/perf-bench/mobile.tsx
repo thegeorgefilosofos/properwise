@@ -277,6 +277,20 @@ const correctionRpc = (fn: string): { data: unknown; error: null } | undefined =
   }], error: null };
 };
 (window as unknown as { __rpc: (fn: string, args?: unknown) => unknown }).__rpc = (fn: string, args?: unknown) => correctionRpc(fn) ?? metricsRpc(which, fn) ?? referralRpc(fn) ?? mydataRpc(which, fn) ?? firmRpc(which, fn, args);
+// ΤΑ /api/ ΤΟΥ ΠΑΓΚΟΥ ΑΠΟΤΥΓΧΑΝΟΥΝ ΧΩΡΙΣ ΝΑ ΒΓΑΙΝΟΥΝ ΣΤΟ ΔΙΚΤΥΟ. Η σελίδα
+// είναι αρχείο, οπότε το `/api/billing/words` γινόταν `file:///api/…` και ο
+// Chromium το έκοβε με CORS: τρία κόκκινα μηνύματα στην κονσόλα σε 34 σκηνές
+// (Ρυθμίσεις, Χρέωση, χώρος γραφείου). Η εφαρμογή έπαιρνε ήδη απόρριψη και
+// έδειχνε την κατάσταση «χωρίς λέξεις»· εδώ παίρνει ΤΗΝ ΙΔΙΑ απόρριψη, απλώς
+// χωρίς αίτημα, ώστε ο έλεγχος κονσόλας (scripts/e2e-console.mjs) να ακούει μόνο
+// την εφαρμογή. Οι σκηνές που θέλουν απάντηση την ορίζουν πιο κάτω.
+{
+  const orig = window.fetch.bind(window);
+  window.fetch = (url, init) => {
+    const u = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+    return /^(\/|file:\/\/\/)api\//.test(u) ? Promise.reject(new TypeError('Failed to fetch')) : orig(url, init);
+  };
+}
 // Η ΕΚΠΤΩΣΗ ΤΟΥ ΦΙΛΟΥ ΣΤΙΣ ΣΚΗΝΕΣ ΤΗΣ ΠΡΟΣΚΛΗΣΗΣ. Ο πάγκος δεν έχει διακομιστή·
 // το /api/billing/words απαντά εδώ με το ταμείο ανοιχτό, όπως στην παραγωγή. Το
 // lib/legal/billingWords.ts δεν χτίζεται για τον περιηγητή (node:crypto), οπότε
