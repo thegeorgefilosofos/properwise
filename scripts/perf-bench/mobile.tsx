@@ -207,6 +207,8 @@ const bulkDoc = (n: number) => {
 
 const respond: Responder = (call) => {
   if (call.op !== 'select') return { data: null, error: null };
+  // Η αγγλική πηγή της διόρθωσης ζει στον πίνακα (20261222140000), όχι στη my_corrections.
+  if (which === 'overviewCorrection' && call.table === 'corrections') return { data: [{ id: 'c1', source_en: 'Law 4223/2013, article 4' }], error: null };
   if (which.startsWith('bulk') && (call.table === 'user_properties' || call.table === 'clients')) return { data: [], error: null };
   if (which.startsWith('myaade') && call.table === 'user_properties') return { data: MYAADE_KNOWN, error: null };
   if (which.startsWith('myaade') && call.table === 'clients') return { data: MYAADE_OWNERS, error: null };
@@ -271,7 +273,7 @@ const correctionRpc = (fn: string): { data: unknown; error: null } | undefined =
     id: 'c1', published_at: '2026-12-21T09:00:00Z', area: 'enfia',
     summary_el: 'Οι βοηθητικοί χώροι υπολογίζονταν με τον συντελεστή της κύριας κατοικίας αντί για τον δικό τους.',
     summary_en: 'Auxiliary spaces were calculated with the coefficient of the main home instead of their own.',
-    source: 'ν. 4223/2013, άρθρο 4', source_en: 'Law 4223/2013, article 4', source_url: 'https://www.e-nomothesia.gr/',
+    source: 'ν. 4223/2013, άρθρο 4', source_url: 'https://www.e-nomothesia.gr/',
   }], error: null };
 };
 (window as unknown as { __rpc: (fn: string, args?: unknown) => unknown }).__rpc = (fn: string, args?: unknown) => correctionRpc(fn) ?? metricsRpc(which, fn) ?? referralRpc(fn) ?? mydataRpc(which, fn) ?? firmRpc(which, fn, args);

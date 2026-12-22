@@ -37,12 +37,7 @@
 --    καθαρισμός των 400 ημερών (20261116172000) σβήνει μόνο κλειδιά που
 --    τελειώνουν σε περίοδο, όχι αυτό. Παράθυρο 7 ημερών: μια χαμένη εκτέλεση
 --    δεν χάνει μήνυμα, μια παλιά διόρθωση δεν ξαναζωντανεύει. Όποιος την έκλεισε
---    ήδη στην εφαρμογή έχει ειδοποιηθεί και δεν παίρνει email. ΚΑΙ ΜΟΝΟ ΜΕ
---    ΑΝΟΙΧΤΟ `emails_live`: παρότι συναλλακτικό, δεν γράφει σε κανέναν πριν ο
---    ιδιοκτήτης ανοίξει τα email (το trial_ending δεν αλλάζει).
---
--- ΚΑΜΙΑ ΓΡΑΜΜΗ ΔΕΝ ΜΠΑΙΝΕΙ ΕΔΩ. Η μετάβαση φτιάχνει μόνο το σχήμα· η πρώτη
--- διόρθωση θα είναι δική της μετάβαση, με την πηγή της.
+--    ήδη στην εφαρμογή έχει ειδοποιηθεί και δεν παίρνει email.
 -- 6. Καθημερινά στις 07:15 UTC (09:15 ή 10:15 Αθήνα), δίπλα στο trial-ending
 --    των 07:10· ποτέ νύχτα, γιατί το συναλλακτικό φεύγει αμέσως.
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -58,13 +53,12 @@ create table if not exists public.corrections (
   summary_el   text not null,
   summary_en   text not null,
   source       text not null,
-  source_en    text,
   source_url   text,
   created_by   text not null,
   created_at   timestamptz not null default now(),
   constraint corrections_area_check check (area in ('enfia', 'rent_tax', 'income_tax', 'short_term', 'deadlines', 'loans', 'vat', 'transfer_tax')),
   constraint corrections_summary_check check (length(btrim(summary_el)) between 10 and 280 and length(btrim(summary_en)) between 10 and 280),
-  constraint corrections_source_check check (length(btrim(source)) > 0 and (source_en is null or length(btrim(source_en)) > 0)),
+  constraint corrections_source_check check (length(btrim(source)) > 0),
   constraint corrections_source_url_check check (source_url is null or source_url ~ '^https://[^\s]+$'),
   constraint corrections_created_by_check check (length(btrim(created_by)) > 0)
 );
@@ -139,7 +133,7 @@ revoke all on function private.correction_concerns(uuid, text) from public, anon
 
 -- ── 4. Στην εφαρμογή ───────────────────────────────────────────────────────
 create or replace function public.my_corrections()
-returns table (id uuid, published_at timestamptz, area text, summary_el text, summary_en text, source text, source_en text, source_url text)
+returns table (id uuid, published_at timestamptz, area text, summary_el text, summary_en text, source text, source_url text)
 language plpgsql
 stable
 security definer
@@ -148,7 +142,7 @@ as $$
 begin
   if not private.mfa_satisfied() then raise exception 'mfa_required' using errcode = '42501'; end if;
   return query
-  select c.id, c.published_at, c.area, c.summary_el, c.summary_en, c.source, c.source_en, c.source_url
+  select c.id, c.published_at, c.area, c.summary_el, c.summary_en, c.source, c.source_url
     from public.corrections c
     join auth.users u on u.id = (select auth.uid())
    where c.published_at <= now()
@@ -175,13 +169,6 @@ set search_path = 'public', 'pg_temp'
 as $$
 declare v_n int;
 begin
-  -- ΠΡΩΤΑ Ο ΓΕΝΙΚΟΣ ΔΙΑΚΟΠΤΗΣ. Το συναλλακτικό περνά το `emails_live` στην
-  -- drain_email_outbox (το trial_ending μένει ως έχει). Η διόρθωση όχι: η πρώτη
-  -- πραγματική δεν γράφει σε κανέναν πριν ο ιδιοκτήτης ανοίξει τα email. Όσο
-  -- είναι κλειστά, η ειδοποίηση φτάνει μόνο μέσα στην εφαρμογή.
-  if not coalesce((select secret = '1' from public.cron_secrets where name = 'emails_live' limit 1), false) then
-    return 0;
-  end if;
   insert into public.email_outbox (copy_id, to_email, to_name, params, category, dedup_key, scheduled_for)
   select 'correction_notice',
          lower(trim(u.email)),
@@ -192,7 +179,6 @@ begin
            'summaryEl', c.summary_el,
            'summaryEn', c.summary_en,
            'source', c.source,
-           'sourceEn', c.source_en,
            'sourceUrl', c.source_url,
            'correctionDate', to_char(c.published_at at time zone 'Europe/Athens', 'DD/MM/YYYY')
          ),

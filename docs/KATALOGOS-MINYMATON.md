@@ -129,7 +129,7 @@ npm run katalogos
 | `reply_ack` | Λάβαμε το μήνυμά σου | `supabase/functions/_shared/emailPolicy.ts` |
 | `mobile_launch` | Έρχεται το PROPERWISE στο κινητό σου | `supabase/functions/_shared/lifecycleConsent.test.ts`, `supabase/functions/_shared/lifecycleConsent.ts` (+1) |
 | `legislation_update` | Νομοθεσία ακινήτων: ${head} | **με το χέρι** · Νομοθετική αλλαγή. Το τι άλλαξε το γράφει άνθρωπος, δεν το μαντεύει σαρωτής. |
-| `correction_notice` | area ? `Διορθώσαμε έναν υπολογισμό: ${area}` : 'Διορθώσαμε έναν υπολογισμό' | `lib/legal/corrections.ts`, `supabase/functions/_shared/emailPolicy.ts` (+2) |
+| `correction_notice` | area ? `Διορθώσαμε έναν υπολογισμό: ${area}` : 'Διορθώσαμε έναν υπολογισμό' | `lib/legal/corrections.ts`, `supabase/functions/_shared/emailPolicy.ts` (+3) |
 
 ## WINBACK
 

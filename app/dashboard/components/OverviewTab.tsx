@@ -97,7 +97,7 @@ import PortalShare from './PortalShare'
 import OccupancyPanel from './OccupancyPanel'
 import PolicyNotice from './PolicyNotice'
 import CorrectionNotice from './CorrectionNotice'
-import { LIABILITY_LINE, captionText, type CorrectionRow } from '@/lib/legal/corrections'
+import { LIABILITY_LINE, captionText, withSourceEn, type CorrectionRow } from '@/lib/legal/corrections'
 import dynamic from 'next/dynamic'
 import { MYDATA_ON } from '@/lib/mydata/flag'
 import { YearReadySkeleton } from './YearReadyMeter'
@@ -305,7 +305,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     // τίποτα» στην ατζέντα, στην πρώτη οθόνη που βλέπει ο ιδιοκτήτης. Βρέθηκε
     // στην αξιολόγηση της 08/10/2026. Τώρα κάθε αποτυχία έχει όνομα και η οθόνη
     // λέει τι δεν διάβασε, αντί να το παρουσιάζει ως μηδέν.
-    const [exp,bil,tsk,ten,ci,iv,ln,hs,allExp,allTen,allRc,rp,mnt,decl,yr,allYearRents,allStays,ownerRows,taxEvents,doneTasks,itx,cor] = await Promise.all([
+    const [exp,bil,tsk,ten,ci,iv,ln,hs,allExp,allTen,allRc,rp,mnt,decl,yr,allYearRents,allStays,ownerRows,taxEvents,doneTasks,itx,cor,corEn] = await Promise.all([
       expenseStore.ledgerWithError(supabase,prop.id,{ userId, from:`${year}-01-01`, columns:'*' }),
       billStore.ofPropertyWithError<Bill>(supabase,prop.id,'*',userId),
       // Δεν είναι πια πέντε για μια χωριστή κάρτα: τροφοδοτούν την ΕΝΙΑΙΑ
@@ -356,6 +356,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       // ΔΙΟΡΘΩΣΕΙΣ ΛΑΘΟΥΣ ΔΙΚΟΥ ΜΑΣ (lib/legal/corrections.ts). Στην ίδια φόρτωση με
       // τους αριθμούς, ώστε η γραμμή να μην εμφανίζεται αργότερα και να τους σπρώχνει.
       supabase.rpc('my_corrections'),
+      // Η αγγλική πηγή ζει στον πίνακα (20261222140000): η my_corrections κρατά το
+      // σχήμα της. Λίγες γραμμές, που ο συνδεδεμένος διαβάζει ήδη.
+      supabase.from('corrections').select('id,source_en').not('source_en','is',null),
     ]);
     // Νεότερη φόρτωση ξεκίνησε στο μεταξύ (ριπή ζωντανών συμβάντων, αλλαγή
     // ακινήτου ή έτους): η παλιά απάντηση δεν γράφει πάνω στη νέα.
@@ -382,7 +385,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     setIncomeTaxDocs(itx.statements);
     // Αποτυχία εδώ δεν είναι «δεν διαβάστηκε» για τον χρήστη: χωρίς απάντηση
     // απλώς δεν δείχνεται γραμμή και το email φτάνει ούτως ή άλλως.
-    setCorrections(!cor.error && Array.isArray(cor.data) ? cor.data as CorrectionRow[] : []);
+    setCorrections(withSourceEn(!cor.error && Array.isArray(cor.data) ? cor.data as CorrectionRow[] : [], corEn.error ? null : corEn.data));
     setExpenses((exp.rows||[]) as Expense[]); setBills(bil.rows); setTasks(tsk.data||[]); setTenant(ten.rows?.[0]||null);
     setRentPeriods(rp.rows); setMaint((mnt.data||[]) as OblMaint[]); setTenantFull(ten.rows?.[0]||null);
     setLeaseDecl(declRecordOf(decl.data?.[0]));

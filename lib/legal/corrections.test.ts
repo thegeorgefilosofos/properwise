@@ -10,7 +10,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync, readdirSync } from 'node:fs'
 import {
-  AREAS, LIABILITY_LINE, nextCorrection, captionText, sourceOf, type CorrectionRow,
+  AREAS, LIABILITY_LINE, nextCorrection, captionText, sourceOf, withSourceEn, type CorrectionRow,
 } from './corrections'
 
 let pass = 0, fail = 0
@@ -52,6 +52,8 @@ eq('αγγλική πηγή όταν υπάρχει', sourceOf({ ...a, source_en
 eq('χωρίς αγγλική: η ελληνική', sourceOf({ ...a, source_en: null }, 'en'), 'ΦΕΚ')
 eq('κενή αγγλική: η ελληνική', sourceOf({ ...a, source_en: '  ' }, 'en'), 'ΦΕΚ')
 eq('στα ελληνικά πάντα η ελληνική', sourceOf({ ...a, source_en: 'Law' }, 'el'), 'ΦΕΚ')
+eq('η αγγλική πηγή από τον πίνακα, ανά γραμμή', withSourceEn([a, b], [{ id: 'b', source_en: 'Law 1/2026' }]).map(r => r.source_en), [null, 'Law 1/2026'])
+eq('χωρίς απάντηση του πίνακα: καμία αγγλική πηγή', withSourceEn([a], null).map(r => r.source_en), [null])
 
 // ── Η λεζάντα: «σε ειδοποιούμε» μαζί, καμία μοναχική λέξη στο τέλος ─────────
 const capEl = captionText(LIABILITY_LINE.el)

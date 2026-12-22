@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
---  ΟΙ ΔΙΟΡΘΩΣΕΙΣ ΦΤΑΝΟΥΝ ΣΕ ΟΣΟΥΣ ΑΦΟΡΟΥΝ, ΜΙΑ ΦΟΡΑ (20261222130000)
+--  ΟΙ ΔΙΟΡΘΩΣΕΙΣ ΦΤΑΝΟΥΝ ΣΕ ΟΣΟΥΣ ΑΦΟΡΟΥΝ, ΜΙΑ ΦΟΡΑ (20261222130000, 20261222140000)
 -- ─────────────────────────────────────────────────────────────────────────
 --  «Αν βρεθεί λάθος δικό μας, το διορθώνουμε και σε ειδοποιούμε.» Εδώ, σε
 --  πραγματικό Postgres και σε κλώνο (scripts/db-replay.sh), γιατί γράφει:
@@ -122,8 +122,10 @@ begin
   select string_agg(area, ',' order by area) into got from public.my_corrections();
   want := 'deadlines,enfia,rent_tax';
   if got is distinct from want then raise exception 'ΔΙΟΡΘΩΣΕΙΣ: ο ιδιοκτήτης μακροχρόνιας βλέπει «%», όχι «%»', got, want; end if;
-  select m.source_en into got from public.my_corrections() m where m.id = c_enfia;
-  if got is distinct from 'Law 4223/2013' then raise exception 'ΔΙΟΡΘΩΣΕΙΣ: η my_corrections δεν δίνει την αγγλική πηγή (%)', got; end if;
+  -- Η αγγλική πηγή διαβάζεται από τον πίνακα (20261222140000): η my_corrections
+  -- κρατά το σχήμα της, ώστε να ξανατρέχει στο staging χωρίς 42P13.
+  select c.source_en into got from public.corrections c where c.id = c_enfia;
+  if got is distinct from 'Law 4223/2013' then raise exception 'ΔΙΟΡΘΩΣΕΙΣ: ο συνδεδεμένος δεν διαβάζει την αγγλική πηγή (%)', got; end if;
 
   perform set_config('probe.uid', s::text, true);
   select string_agg(area, ',' order by area) into got from public.my_corrections();

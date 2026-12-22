@@ -62,7 +62,7 @@ export const AREAS = {
 } as const satisfies Record<string, { needs: 'everyone' | 'property' | 'rental' | 'short_term' | 'loan'; el: string; en: string }>
 export type CorrectionArea = keyof typeof AREAS
 
-/** Μία γραμμή της `public.my_corrections()`. */
+/** Μία γραμμή της `public.my_corrections()`, με την αγγλική πηγή από τον πίνακα. */
 export interface CorrectionRow {
   id: string
   published_at: string
@@ -97,6 +97,19 @@ export function nextCorrection(rows: readonly CorrectionRow[], dismissed: Readon
   const top = ok.reduce((a, b) => (Date.parse(b.published_at) > Date.parse(a.published_at) ? b : a))
   const url = typeof top.source_url === 'string' && /^https:\/\/\S+$/.test(top.source_url) ? top.source_url : null
   return { ...top, source_url: url }
+}
+
+/**
+ * Η αγγλική πηγή κάθε γραμμής, από τον πίνακα `corrections` (20261222140000):
+ * η `my_corrections()` κρατά το σχήμα της πρώτης μετάβασης. Χωρίς απάντηση,
+ * καμία αγγλική πηγή· η οθόνη δείχνει τότε τη `source`.
+ */
+export function withSourceEn(rows: readonly CorrectionRow[], en: unknown): CorrectionRow[] {
+  const byId = new Map<string, string>()
+  if (Array.isArray(en)) for (const r of en as { id?: unknown; source_en?: unknown }[]) {
+    if (typeof r?.id === 'string' && typeof r.source_en === 'string') byId.set(r.id, r.source_en)
+  }
+  return rows.map(r => ({ ...r, source_en: byId.get(r.id) ?? null }))
 }
 
 /** Η πηγή στη γλώσσα της οθόνης: η αγγλική όταν υπάρχει, αλλιώς η ελληνική. */
