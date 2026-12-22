@@ -18749,13 +18749,14 @@ var SPITI_MOU_3 = {
 };
 function spitiMou3Line() {
   const d = programDateLabel(SPITI_MOU_3.announcedOn);
-  return `Ανακοινώθηκε στη ΔΕΘ (${d}). Δεν έχει βγει ακόμη ΚΥΑ με τους όρους και δεν γίνονται αιτήσεις. Κατά την ανακοίνωση της ${SPITI_MOU_3.channelGen}, όχι ακόμη ΦΕΚ, ξεκινά στις ${SPITI_MOU_3.startLabel}.`;
+  const checked = programDateLabel(SPITI_MOU_3_REPORTED.reviewedAt);
+  return `Ανακοινώθηκε στη ΔΕΘ (${d}). Αναμένεται ΚΥΑ με τους όρους: στον τελευταίο έλεγχο (${checked}) δεν είχε δημοσιευτεί και δεν γίνονται αιτήσεις. Κατά την ανακοίνωση της ${SPITI_MOU_3.channelGen}, όχι ακόμη ΦΕΚ, ξεκινά στις ${SPITI_MOU_3.startLabel}.`;
 }
 var SPITI_MOU_3_REPORTED = {
   /** Η ημερομηνία της ανακοίνωσης. */
   asOf: "2026-09-10",
   /** Ο τελευταίος έλεγχος για ΚΥΑ ή νεότερη ανακοίνωση. */
-  reviewedAt: "2026-12-17",
+  reviewedAt: "2026-12-22",
   source: {
     label: "ανακοίνωση της ΕΑΤ, 10/09/2026",
     url: "https://hdb.gr/dynamiki-parousia-tis-ellinikis-anaptyxiakis-trapezas-stin-90i-deth-chrimatodotisi-ependyseis-kai-nea-ergaleia-gia-tin-pragmatiki-oikonomia/"
@@ -22477,7 +22478,7 @@ var GUIDES = [
     title: "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει",
     desc: "Τα όρια του Σπίτι μου Ι και ΙΙ δίπλα σε ό,τι έχει ανακοινωθεί για το ΙΙΙ χωρίς ακόμη ΦΕΚ και τι γίνεται μέχρι να βγει η ΚΥΑ.",
     published: "2026-10-19",
-    updated: "2026-12-17",
+    updated: "2026-12-22",
     tools: ["/ypologismos-stegastikou-daneiou", "/exoda-agoras-akinitou"],
     topic: "agora",
     rules: ["loan-program-income-limits", "spiti-mou-3"]
@@ -22777,6 +22778,9 @@ function spitiMou3Status(today) {
   return {
     program: SPITI_MOU_3.name,
     status: spitiMou3Line(),
+    // Για τον πράκτορα που δεν διαβάζει ελληνικά: χωρίς κοινή υπουργική απόφαση δεν υπάρχουν όροι.
+    // Γίνεται `true` μόνο μαζί με τα όρια στο SPITI_MOU_3, από το ΦΕΚ.
+    official_terms: { kya_published: false, status: "awaiting_kya", last_checked: r.reviewedAt },
     announced: {
       max_loan_eur: r.maxAmount,
       max_property_value_eur: r.maxPropertyValue,

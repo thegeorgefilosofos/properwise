@@ -283,6 +283,9 @@ export function spitiMou3Status(today: string) {
   return {
     program: SPITI_MOU_3.name,
     status: spitiMou3Line(),
+    // Για τον πράκτορα που δεν διαβάζει ελληνικά: χωρίς κοινή υπουργική απόφαση δεν υπάρχουν όροι.
+    // Γίνεται `true` μόνο μαζί με τα όρια στο SPITI_MOU_3, από το ΦΕΚ.
+    official_terms: { kya_published: false, status: 'awaiting_kya', last_checked: r.reviewedAt },
     announced: {
       max_loan_eur: r.maxAmount,
       max_property_value_eur: r.maxPropertyValue,

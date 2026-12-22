@@ -33,6 +33,7 @@ import { propertyYield, yieldInput } from '@/lib/tools/apodosi';
 import { renoFromFields } from '@/lib/tools/reno';
 import { TARIFFS_VERIFIED } from '@/lib/energy/catalogue';
 import { SPITI_MOU_3_REPORTED, spitiMou3Line, spitiMou3ReportedLines, SPITI_MOU_3_INTEREST } from '@/lib/loans/recommend';
+import { programDateLabel } from '@/lib/loans/programStatus';
 import {
   enfiaEstimate, rentTaxEstimate, shortTermEstimate, taxDeadlines, findGuide, deadlineMonthOk, rentYears,
   spitiMou3Status, electricityTariffCompare, mortgageEstimate, renovationTaxCredit, rentalYieldEstimate,
@@ -181,6 +182,13 @@ ok('οδηγοί: «όχι συμβουλή»', enfiaGuides.disclaimer === ASSIS
     && out.source.url === regulated('spiti-mou-3').source && out.valid_to === regulated('spiti-mou-3').validTo);
   ok('Σπίτι μου ΙΙΙ: σύνδεσμος στον οδηγό με from=assistant', fromAssistant(out.url) && new URL(out.url).pathname === '/odigos/spiti-mou-3-ti-allazei');
   ok('Σπίτι μου ΙΙΙ: «όχι συμβουλή»', out.disclaimer === ASSISTANT_DISCLAIMER);
+  // 22/12/2026: ο ιδιοκτήτης ρώτησε για «ΚΥΑ του Σπίτι μου 3». Δεν βρέθηκε
+  // δημοσιευμένη. Ένας πράκτορας που διαβάζει μόνο το `status` πρέπει να δει
+  // ότι οι όροι ΑΝΑΜΕΝΟΝΤΑΙ και πότε το ελέγξαμε, όχι μόνο τα ανακοινωμένα όρια.
+  ok('Σπίτι μου ΙΙΙ: οι όροι αναμένουν ΚΥΑ, ρητά και μηχανικά', out.official_terms?.kya_published === false
+    && out.official_terms.status === 'awaiting_kya' && out.official_terms.last_checked === r.reviewedAt);
+  ok('Σπίτι μου ΙΙΙ: η κατάσταση λέει «Αναμένεται ΚΥΑ» με την ημερομηνία του ελέγχου',
+    out.status.includes('Αναμένεται ΚΥΑ') && out.status.includes(programDateLabel(r.reviewedAt)));
 }
 
 // ── 7. ΡΕΥΜΑ ─────────────────────────────────────────────────────────────
