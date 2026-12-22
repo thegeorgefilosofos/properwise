@@ -515,7 +515,7 @@ const FUNDING = (): Record<string, FundingEn> => ({
   'repair-loan': {
     title: 'Home improvement loan',
     what: 'A loan specifically for repair or renovation: smaller amounts and shorter terms than a purchase mortgage, with or without a mortgage pre-notation depending on the amount. Many banks give a lower rate when the renovation is an energy one.',
-    confirm: 'Rates, processing fees and limits vary by bank and by month. In the Loan tab you compare the installment and the total cost before you go to the branch.',
+    confirm: 'Rates, processing fees and limits vary by bank and by month. In the Loan tab you compare the instalment and the total cost before you go to the branch.',
   },
   'not-spiti-mou': {
     title: '“Spiti mou II” · not a renovation program',
@@ -855,8 +855,8 @@ export const PLAN_EN = {
   renovationAmount: 'Renovation amount',
   aMonthFor: 'a month for ',
   yearsTotalInterest: ' years · total interest ',
-  whatTheInstallmentIs: 'What the installment is based on',
-  anIndicativeHomeImprovement: 'An indicative home improvement loan installment at an assumed rate of ',
+  whatTheInstallmentIs: 'What the instalment is based on',
+  anIndicativeHomeImprovement: 'An indicative home improvement loan instalment at an assumed rate of ',
   over: ' over ',
   yearsTodaySRates: ' years. Today’s rates and fees are compared in the “',
   reference: 'Reference',

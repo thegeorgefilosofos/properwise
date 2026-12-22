@@ -28,8 +28,8 @@ const GUIDES_EN: readonly EnGuide[] = [
   },
   {
     el: '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko', topic: 'enfia',
-    title: 'ENFIA 2026: payment, installments and the certificate',
-    desc: 'When each installment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it.',
+    title: 'ENFIA 2026: payment, instalments and the certificate',
+    desc: 'When each instalment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it.',
   },
   {
     el: '/odigos/airbnb-takk-2026', topic: 'enoikia',

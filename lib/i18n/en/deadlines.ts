@@ -37,8 +37,8 @@ export const DEADLINES_EN = {
   shortOnly: 'Short-term rentals only', everyone: 'Every owner', anyLet: 'Anyone who lets property', longOnly: 'Long-term rentals only',
   confidence: { statutory: 'Date set by law', announced: 'Last year’s date' } as Record<MonthDeadline['obligation']['confidence'], string>,
   source: 'Official source',
-  fewer: 'If your amount is small, there are fewer installments; check your assessment notice.',
+  fewer: 'If your amount is small, there are fewer instalments; check your assessment notice.',
   ctaTitle: 'Reminders that come on their own',
-  ctaBody: 'The app adds these deadlines to your property’s calendar and reminds you by email or phone notification, with the installment amount when it knows it.',
+  ctaBody: 'The app adds these deadlines to your property’s calendar and reminds you by email or phone notification, with the instalment amount when it knows it.',
   more: ['What ENFIA comes to is worked out by the ', 'ENFIA calculator', ', and the tax on your rent by the ', 'rental income tax calculator', '.'] as const,
 };

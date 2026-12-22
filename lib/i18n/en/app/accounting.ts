@@ -158,7 +158,7 @@ const statementLine = (key: string, o: StatementOpts): string | undefined => ({
   enfia: o.enfia === 'estimate' ? 'ENFIA (estimate)' : o.enfia === 'lastYear' ? 'ENFIA (last year’s amount)' : 'ENFIA',
   climate: 'Climate fee not collected',
   municipal: 'Visitors’ tax',
-  principal: o.business ? 'Loan principal' : 'Loan installments',
+  principal: o.business ? 'Loan principal' : 'Loan instalments',
   otherCash: 'Other cash expenses',
   uncollected: o.claimed ? 'Unpaid rent (claimed, not taxed)' : 'Unpaid rent',
   notYetDue: 'Due by 31/12',
@@ -201,7 +201,7 @@ const TAX_EN = {
       ? (p.company ? `A flat ${p.corporate} rate on net profit, after deductible expenses, depreciation and interest.` : 'The Article 15 scale on net profit, after deductible expenses, EFKA contributions, depreciation and interest.')
       : p.longTerm ? `A ${p.rate} standard deduction and the progressive ${p.scale}${share}.` : `A ${p.rate} standard deduction and the progressive ${p.scale} on gross income${share}. Actual expenses aren’t deductible.`;
     if (p.incomeTax) s += ` Income tax comes to ${p.incomeTax[0]} on taxable income of ${p.incomeTax[1]}, that is ${p.incomeTax[2]} of gross income.`;
-    if (p.perMonth) s += ` For income tax, set aside ${p.perMonth} a month until December.${p.enfia ? ' ENFIA is paid separately, in one go or in installments until February.' : ''}`;
+    if (p.perMonth) s += ` For income tax, set aside ${p.perMonth} a month until December.${p.enfia ? ' ENFIA is paid separately, in one go or in instalments until February.' : ''}`;
     if (p.advance) s += ` Plus an advance payment of ${p.advance[0]}, credited the following year: ${p.advance[1]} in total for the first year.`;
     return s;
   },
@@ -235,8 +235,8 @@ const TAX_EN = {
   newBusinessNote: (first: string, usual: string) => `The first 3 years of activity: first bracket ${first} (instead of ${usual}) and the advance tax payment cut by 50%.`,
   recon: 'Rent reconciliation',
   details: 'Details',
-  stripNone: 'no installment',
-  stripSource: (year: number) => `Source: rent installments ${year}`,
+  stripNone: 'no instalment',
+  stripSource: (year: number) => `Source: rent instalments ${year}`,
   collected: 'Collected',
   noRent: (year: number) => `No rent recorded for ${year}.`,
   monthLabel: (id: string) => { const [y, m] = id.split('-').map(Number); return `${(MONTHS_EN[m - 1] ?? '').slice(0, 3)} ${y}`; },

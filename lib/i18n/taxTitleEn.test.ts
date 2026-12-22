@@ -12,7 +12,7 @@ for (const year of [2025, 2026, 2027]) {
   for (const o of greekPropertyTaxObligations(year, 'short_term')) {
     const fromRow = taxEventTitleEn(taxEventSource(o.id), o.title);
     const single = o.kind === 'enfia-first' && o.title.includes('μία δόση');
-    ok(single ? fromRow === 'ENFIA: payment in a single installment' : fromRow === obligationTitleEn(o),
+    ok(single ? fromRow === 'ENFIA: payment in a single instalment' : fromRow === obligationTitleEn(o),
       `${o.id}: «${fromRow}» αντί για «${obligationTitleEn(o)}»`);
     ok(!!fromRow && !/[\p{Script=Greek}]/u.test(fromRow), `${o.id}: χωρίς ελληνικό γράμμα`);
   }

@@ -33,11 +33,11 @@ export const VALUE: Record<string, CopyFn> = {
   loan_costs: (c) => ({
     subject: 'A loan for a property? See the full cost',
     html: shell({
-      preheader: 'Installment, interest rate, file and notary costs.', unsubUrl: c.unsubUrl,
+      preheader: 'Instalment, interest rate, file and notary costs.', unsubUrl: c.unsubUrl,
       bodyHtml: eyebrow('Loans') + h('Before you sign, look at the figures') + hi(c)
-        + p('A mortgage isn’t just the installment. PROPERWISE shows you the full cost: interest rate, file fees, notary fees and registration, so you see a realistic, indicative cost.')
+        + p('A mortgage isn’t just the instalment. PROPERWISE shows you the full cost: interest rate, file fees, notary fees and registration, so you see a realistic, indicative cost.')
         + bullets([
-            'Comparison of loans and installments, with your own data.',
+            'Comparison of loans and instalments, with your own data.',
             'An eligibility check for state housing schemes, when they are open.',
             'A calculation of purchase costs, with no surprises.',
           ])
@@ -49,12 +49,12 @@ export const VALUE: Record<string, CopyFn> = {
   rate_alert: (c) => {
     const line = c.summaryText
       ? p(esc(c.summaryText))
-      : p('PROPERWISE keeps bank rates up to date and works out the installment with your own data. So whenever you consider a loan or refinancing, the comparison is already ready.')
+      : p('PROPERWISE keeps bank rates up to date and works out the instalment with your own data. So whenever you consider a loan or refinancing, the comparison is already ready.')
     return { subject: 'Interest rates and installment: see where you stand', html: shell({
       preheader: 'Bank rates, up to date and comparable.', unsubUrl: c.unsubUrl,
       bodyHtml: eyebrow('Interest rates') + h('See where interest rates stand') + hi(c)
         + line
-        + p('Compare banks, work out your installment and see whether refinancing pays, based on your own figures.')
+        + p('Compare banks, work out your instalment and see whether refinancing pays, based on your own figures.')
         + button('See the comparison', dash(c))
         + note('Indicative, based on public market data. Not a binding bank offer.'),
     }) }
@@ -104,12 +104,12 @@ export const VALUE: Record<string, CopyFn> = {
       bodyHtml: eyebrow('Loans') + h('Your first loan scenario') + hi(c)
         + p('You have just worked out a loan scenario in PROPERWISE, a good move. Before you go ahead with a bank, here are the points that make the biggest difference to the final cost:')
         + bullets([
-            'Fixed or variable rate: the variable rate follows <b>Euribor</b> plus the bank’s margin (spread). See how the installment changes if rates rise.',
+            'Fixed or variable rate: the variable rate follows <b>Euribor</b> plus the bank’s margin (spread). See how the instalment changes if rates rise.',
             'Look at the <b>APR</b> (in Greek, SEPPE), which shows the real cost of the loan and not just the interest rate: it includes file fees, valuation and compulsory insurance.',
             'Ask about early repayment terms and which insurance each bank requires.',
             'If you meet the conditions, check the state housing schemes, when they are open.',
           ])
-        + p('In PROPERWISE you compare banks and installments with your own data and see the full, indicative cost before you commit.')
+        + p('In PROPERWISE you compare banks and instalments with your own data and see the full, indicative cost before you commit.')
         + button('Compare your scenarios', dash(c))
         + note(NOTE.legal),
     }),

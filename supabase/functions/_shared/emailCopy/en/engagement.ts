@@ -87,18 +87,18 @@ export const ENGAGEMENT: Record<string, CopyFn> = {
     html: shell({
       preheader: 'See what each property owes, with no surprises.', unsubUrl: c.unsubUrl,
       bodyHtml: eyebrow('Tax calendar') + h('ENFIA, with no surprises') + hi(c)
-        + p('PROPERWISE gives you an indicative estimate of ENFIA (the annual property tax) for each of your properties and reminds you of the installments, so they never come out of the blue.')
+        + p('PROPERWISE gives you an indicative estimate of ENFIA (the annual property tax) for each of your properties and reminds you of the instalments, so they never come out of the blue.')
         + button('See ENFIA', dash(c))
         + note(NOTE.aade),
     }),
   }),
 
   tax_installment: (c) => ({
-    subject: 'Reminder: a tax installment this month',
+    subject: 'Reminder: a tax instalment this month',
     html: shell({
       preheader: 'A look at your tax calendar.', unsubUrl: c.unsubUrl,
-      bodyHtml: eyebrow('Tax calendar') + h('An installment is waiting') + hi(c)
-        + p(`${c.deadlineDate ? `By <b>${esc(c.deadlineDate)}</b>` : 'Within the month'} a tax installment falls due. Check your tax calendar so nothing slips past you.`)
+      bodyHtml: eyebrow('Tax calendar') + h('An instalment is waiting') + hi(c)
+        + p(`${c.deadlineDate ? `By <b>${esc(c.deadlineDate)}</b>` : 'Within the month'} a tax instalment falls due. Check your tax calendar so nothing slips past you.`)
         + button('See the calendar', dash(c))
         + note(NOTE.aade),
     }),
@@ -136,8 +136,8 @@ export const ENGAGEMENT: Record<string, CopyFn> = {
     return { subject: 'Reminder: overdue rent', html: shell({
       preheader: 'A rent payment is late.', unsubUrl: c.unsubUrl,
       bodyHtml: eyebrow('Reminder') + h('A rent payment is late') + hi(c)
-        + p(`The rent${amt}${ref} has been outstanding${od}. Look at the installment and, if you like, send a polite reminder with one click.`)
-        + button('See the installment', dash(c))
+        + p(`The rent${amt}${ref} has been outstanding${od}. Look at the instalment and, if you like, send a polite reminder with one click.`)
+        + button('See the instalment', dash(c))
         + note('You send the reminder to the tenant yourself; we don’t write to their address.'),
     }) }
   },
@@ -161,28 +161,28 @@ export const ENGAGEMENT: Record<string, CopyFn> = {
     return { subject: 'Final notice for overdue rent', html: shell({
       preheader: 'See the next steps.', unsubUrl: c.unsubUrl,
       bodyHtml: eyebrow('Final notice') + h('Action is needed') + hi(c)
-        + p(`The rent${ref}${amt} has remained uncollected${od}. See the installment and the next steps available to you.`)
-        + button('See the installment', dash(c))
+        + p(`The rent${ref}${amt} has remained uncollected${od}. See the instalment and the next steps available to you.`)
+        + button('See the instalment', dash(c))
         + note('We’re here for you. If you need help with the process, reply here.'),
     }) }
   },
 
   enfia_installment_reminder: (c) => {
     const frac = (has(c.installmentNo) && has(c.installmentsTotal)) ? `${c.installmentNo}/${c.installmentsTotal}` : ''
-    const lead = frac ? `ENFIA installment ${frac}` : 'The next ENFIA installment'
+    const lead = frac ? `ENFIA instalment ${frac}` : 'The next ENFIA instalment'
     const when = c.deadlineDate ? ` is due on <b>${esc(c.deadlineDate)}</b>` : ' is due soon'
     const perProp = (c.digestItems && c.digestItems.length)
       ? bullets(c.digestItems.map(it => `<b>${esc(it.title)}</b>${it.detail ? ` <span class="mu" style="color:${C.mute};">${esc(it.detail)}</span>` : ''}`))
       : ''
     const total = has(c.amount) ? p(`Total this month: <b>${eur(c.amount)}</b>.`) : ''
-    return { subject: frac ? `ENFIA · installment ${frac} is due soon` : 'ENFIA · an installment is due soon', html: shell({
+    return { subject: frac ? `ENFIA · instalment ${frac} is due soon` : 'ENFIA · an instalment is due soon', html: shell({
       preheader: 'The amount per property, worked out in good time.', unsubUrl: c.unsubUrl,
-      bodyHtml: eyebrow('Tax calendar · ENFIA') + h(frac ? `ENFIA installment ${frac}` : 'An ENFIA installment is coming up') + hi(c)
+      bodyHtml: eyebrow('Tax calendar · ENFIA') + h(frac ? `ENFIA instalment ${frac}` : 'An ENFIA instalment is coming up') + hi(c)
         + p(`${lead}${when}. ENFIA is the annual property tax. We have worked out an indicative amount for each of your properties separately, so you can see at a glance what each one owes and how much you pay in total this month.`)
         + perProp
         + total
         + p('We reminded you early on purpose, so you can settle it calmly and not at the last minute.')
-        + button('See your installments', dash(c))
+        + button('See your instalments', dash(c))
         + note(NOTE.aade),
     }) }
   },

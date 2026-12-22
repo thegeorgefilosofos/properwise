@@ -199,7 +199,7 @@ export const PAY_EN = {
   fromApp: 'You can also mark the payment from your property’s Calendar in the app.',
   ask: 'It will be marked as paid and its reminders will stop.',
   withExpense: 'Also record it in the property’s expenses, as ENFIA',
-  duplicate: 'An expense is already recorded for this installment.',
+  duplicate: 'An expense is already recorded for this instalment.',
   paid: 'I’ve paid',
   paidDone: (expense: boolean) => `${expense ? 'Marked as paid and recorded in the property’s expenses.' : 'Marked as paid.'} Its reminders stop.`,
   undo: 'Undo',
