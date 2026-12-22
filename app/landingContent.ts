@@ -6,9 +6,8 @@
 // μετρήσεων (STATS) μένει στη σελίδα, όπου τη διαβάζει ο φύλακας landing-stats.
 // ═══════════════════════════════════════════════════════════════════════════
 import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
-import {
-  PLANS, TRIAL_DAYS, RECOMMENDED_PLAN, TEAM_LINE, firstPlanWith, type PlanId,
-} from '@/lib/billing/plans'
+import { PLANS, TRIAL_DAYS, RECOMMENDED_PLAN, TEAM_LINE, type PlanId } from '@/lib/billing/plans'
+import { firstPlanWith } from '@/lib/billing/planFeatures'
 import { aiLimitsFor, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits'
 import { fe } from '@/lib/core/format'
 import { TRUST_LINE } from './trustLine'
@@ -305,7 +304,7 @@ export const HOME_STEPS: readonly { t: string; d: string }[] = [
   // Το «δεν ζητάμε κωδικούς» το λέει ήδη η γραμμή κάτω από το κουμπί· εδώ τι γίνεται μετά.
   { t: 'Προσθήκη ακινήτων', d: 'Λίγα στοιχεία για το καθένα. Με το Ε9 από το myAADE περνούν όλα μαζί, χωρίς πληκτρολόγηση.' },
   { t: 'Υπολογισμός του ΕΝΦΙΑ', d: 'Ανά ακίνητο, με τους συντελεστές του νόμου. Κάθε προθεσμία μπαίνει στο ημερολόγιο.' },
-  { t: 'Ειδοποίηση πριν από κάθε προθεσμία', d: 'Η ειδοποίηση έρχεται με email. Ο φάκελος του λογιστή μοιράζεται με έναν σύνδεσμο.' },
+  { t: 'Ειδοποίηση πριν από κάθε προθεσμία', d: 'Η ειδοποίηση έρχεται με email. Για βραχυχρόνια μίσθωση, από το αρχείο του Airbnb ή του Booking βγαίνει τι δηλώνεις κάθε μήνα.' },
 ];
 
 

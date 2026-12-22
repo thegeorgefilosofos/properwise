@@ -15,7 +15,8 @@
 import type { LegalSection } from '@/app/legal-shell';
 import { IDENTITY, identityIsPublished } from '@/lib/legal/identity';
 import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
-import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH, firstPlanWith, type PlanId } from '@/lib/billing/plans';
+import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH, type PlanId } from '@/lib/billing/plans';
+import { firstPlanWith } from '@/lib/billing/planFeatures';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { TRIAL_PLAN, EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN, PARTNER_MIN_PLAN } from '@/lib/billing/entitlements';
 import { fmtFor } from '@/lib/core/format';

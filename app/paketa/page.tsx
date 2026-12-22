@@ -19,6 +19,7 @@
 import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
 import { PLANS, PLAN_ORDER, RECOMMENDED_PLAN, type PlanId } from '@/lib/billing/plans';
+import { PLAN_FEATURES } from '@/lib/billing/planFeatures';
 import { TRIAL_OFFER_SHORT } from '@/lib/billing/trialOffer';
 import { billingWords, PRICES_VAT, CANCEL_ANYTIME, BILLING_FACTS_TITLE } from '@/lib/legal/billingWords';
 import { BillingFacts } from '@/components/BillingFacts';
@@ -54,7 +55,7 @@ const URL = siteUrl(PATH);
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('paketa') });
 
 // Μόνο όσα δείχνει η κάρτα φτάνουν στον περιηγητή, όχι ολόκληρο το PLANS.
-const PLAN_WORDS = Object.fromEntries(PLAN_ORDER.map(id => [id, { name: PLANS[id].name, tagline: PLANS[id].tagline, features: PLANS[id].features }])) as unknown as Record<PlanId, PlanWords>;
+const PLAN_WORDS = Object.fromEntries(PLAN_ORDER.map(id => [id, { name: PLANS[id].name, tagline: PLANS[id].tagline, features: PLAN_FEATURES[id] }])) as unknown as Record<PlanId, PlanWords>;
 
 export default function Page() {
   // ═══ ΜΙΑ ΑΛΗΘΕΙΑ ΓΙΑ ΤΗ ΧΡΕΩΣΗ ΣΤΗΝ ΙΔΙΑ ΟΘΟΝΗ (αξιολόγηση persona, 14/12/2026) ═══

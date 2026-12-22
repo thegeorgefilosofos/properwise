@@ -17,6 +17,7 @@
 
 import { IDENTITY } from '@/lib/legal/identity';
 import { PLANS, PLAN_ORDER, SOLD_PLANS, normalizePlan, planForCount, annualPerMonth, type PlanId } from '@/lib/billing/plans';
+import { PLAN_FEATURES } from '@/lib/billing/planFeatures';
 import { paidPlanForProfile } from '@/lib/billing/entitlements';
 import { T, feAuto, Btn, Modal } from '@/components/Theme';
 import { hy } from '@/components/Hyphen';
@@ -110,7 +111,7 @@ export default function UpgradeModal({ currentCount, planId, onClose, onManage }
                 </div>
                 {!isCurrent && (
                   <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {p.features.slice(0, 3).map((f, i) => (
+                    {PLAN_FEATURES[id as PlanId].slice(0, 3).map((f, i) => (
                       <li key={i} style={{ display: 'flex', gap: 8, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                         <svg aria-hidden="true" className="po-lead-ico" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                         <span>{f}</span>

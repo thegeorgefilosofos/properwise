@@ -20,7 +20,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { Fragment, type CSSProperties } from 'react';
-import { PLANS, TEAM_LINE, PRIORITY_SUPPORT_LINE, firstPlanWith, type PlanId } from '@/lib/billing/plans';
+import { PLANS, TEAM_LINE, PRIORITY_SUPPORT_LINE, type PlanId } from '@/lib/billing/plans';
+import { firstPlanWith } from '@/lib/billing/planFeatures';
 import { aiLimitsFor, SCAN_LIMITS } from '@/lib/billing/aiLimits';
 import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { ASSISTANT_TO, ASSISTANT_NAME } from '@/lib/assistant/identity';
@@ -122,7 +123,7 @@ const forAll = (label: string): FeatureRow => ({
 
 // ΟΣΑ ΠΟΥΛΑΕΙ Η ΚΑΡΤΑ ΤΗΣ ΑΡΧΙΚΗΣ, Ο ΠΙΝΑΚΑΣ ΤΑ ΛΕΕΙ ΚΙ ΑΥΤΟΣ. Η ομάδα με
 // ρόλους και η υποστήριξη με προτεραιότητα δεν έχουν κλείδωμα στο `FEATURE_MIN_PLAN`·
-// είναι γραμμές του `PLANS[…].features`. Η γραμμή ισχύει από το πρώτο πακέτο
+// είναι γραμμές του `PLAN_FEATURES[…]` (lib/billing/planFeatures.ts). Η γραμμή ισχύει από το πρώτο πακέτο
 // που τη γράφει και πάνω, όπως λέει και το «Όλα του … και:» της κάρτας. Αν
 // λείψει από το plans.ts, το `firstPlanWith` πετά και η σελίδα δεν χτίζεται,
 // αντί να δείξει σιωπηλά «Όχι» σε όλα.

@@ -12,19 +12,20 @@
 // λέξεις της ζουν στο app/homeCopy.ts. Εδώ μένουν ο τίτλος για την αναζήτηση,
 // οι εγγυήσεις ασφαλείας και οι συχνές ερωτήσεις.
 // ═══════════════════════════════════════════════════════════════════════════
-import { PLANS, PLAN_ORDER, TEAM_LINE, firstPlanWith } from '@/lib/billing/plans';
+import { PLANS, PLAN_ORDER, TEAM_LINE } from '@/lib/billing/plans';
+import { firstPlanWith } from '@/lib/billing/planFeatures';
 import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { aiLimitsFor, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { billingWordsEn } from '@/lib/legal/billingWords';
 import { ASSISTANT_NAME_EN as NOA, AI_DISCLOSURE_EN } from '@/lib/i18n/en/noa';
 import { fmtFor } from '@/lib/core/format';
-import { PLAN_COPY_EN } from './plans';
+import { PLAN_NAMES_EN } from './planNames';
 import { BRAND_ABOUT } from '@/lib/seo/organization';
 import { PRODUCT_NAME, HOME_HERO } from '@/lib/core/site';
 import { APP_LANGUAGE_EN } from './appScreens';
 
 const f = fmtFor('en');
-const name = (id: keyof typeof PLAN_COPY_EN) => PLAN_COPY_EN[id].name;
+const name = (id: keyof typeof PLAN_NAMES_EN) => PLAN_NAMES_EN[id];
 
 export const LANDING_EN = {
   title: 'Property, tax and deadlines in Greece',

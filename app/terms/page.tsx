@@ -7,7 +7,8 @@ import { IDENTITY, identityIsPublished, identityPendingSentence, POLICY_UPDATED,
 // νομικό κείμενο αυτό δεν είναι ασυνέπεια, είναι έκθεση. Διαβάζονται από το
 // PLANS, με τον ίδιο μορφοποιητή που τυπώνει κάθε ποσό της εφαρμογής.
 import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
-import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH, firstPlanWith } from '@/lib/billing/plans';
+import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH } from '@/lib/billing/plans';
+import { firstPlanWith } from '@/lib/billing/planFeatures';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN, PARTNER_MIN_PLAN } from '@/lib/billing/entitlements';
 import { fe, fpRate } from '@/lib/core/format';

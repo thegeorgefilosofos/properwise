@@ -22,6 +22,7 @@ async function main() {
   const { createElement } = await import('react');
   const { renderToStaticMarkup } = await import('react-dom/server');
   const { PLANS, PLAN_ORDER } = await import('@/lib/billing/plans');
+  const { PLAN_FEATURES } = await import('@/lib/billing/planFeatures');
   const pricing = await import('@/lib/billing/pricing');
   const { fmtFor } = await import('@/lib/core/format');
   const { roundHalfUp } = await import('@/lib/core/money');
@@ -69,7 +70,7 @@ async function main() {
 
   // ── /paketa: κάρτες, κανόνας, υπολογιστής ────────────────────────────────
   {
-    const copy = Object.fromEntries(PLAN_ORDER.map(id => [id, { name: PLANS[id].name, tagline: PLANS[id].tagline, features: PLANS[id].features }])) as never;
+    const copy = Object.fromEntries(PLAN_ORDER.map(id => [id, { name: PLANS[id].name, tagline: PLANS[id].tagline, features: PLAN_FEATURES[id] }])) as never;
     const el = text(renderToStaticMarkup(createElement(PropertyPricing, { annualPill: '2', chargeNote: PER_PROPERTY_CHARGE, noaOwner: 1, freeDesc: PRICING_FREE_DESC, copy })));
     ok('/paketa: ο κανόνας ανά ακίνητο', el.includes('Κάθε ακίνητο πάνω από'));
     for (const id of ['owner', 'agency', 'office'] as const) ok(`/paketa: το ποσό ανά επιπλέον του «${PLANS[id].name}»`, el.includes(fe(PLANS[id].extraPropertyMonthly)));

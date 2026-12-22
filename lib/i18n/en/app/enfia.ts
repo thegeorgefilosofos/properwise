@@ -94,6 +94,15 @@ export const ENFIA_EN = {
   statementTotal: (year: number) => `Total on the ${year} assessment notice, all properties under the tax number`,
   statementInfo: (min: string, max: number) => `Each installment is at least ${min}, up to ${inst(max)}. The total decides how many reminders you get.`,
   instalmentsSet: (n: number) => `${n === 1 ? 'One installment' : inst(n)} in the Calendar and in your reminders, from the next sync. Applies to all properties under the same tax number.`,
+  /** «Ταιριάζει με το εκκαθαριστικό» (lib/facts/enfiaMatch.ts): οι ίδιες αιτίες, με τη σειρά της φόρμας. */
+  matchSame: 'Same amount as the assessment notice',
+  matchSameNote: (diff: string) => diff
+    ? `The estimate is ${diff} away, which is rounding.`
+    : 'The estimate from your details gives exactly this.',
+  matchDiffers: (diff: string) => `Differs by ${diff} from the estimate`,
+  matchDiffersNote: 'Usually one detail differs: floor area, zone, floor, building age, ownership share or reductions. The assessment notice applies.',
+  matchTotal: (ratio: string) => `It is at least ${ratio} times the estimate. If it is the total for all properties under the tax number, enter only this property’s line here.`,
+  matchInputs: 'See the estimate’s details',
   noTotal: (max: number) => `Without a total we keep all ${inst(max)} in your reminders, so you don’t miss one.`,
 };
 

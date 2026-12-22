@@ -7,7 +7,9 @@
 // γραμμή «σάρωση» να είναι η ίδια θέση και στις δύο γλώσσες.
 // ═══════════════════════════════════════════════════════════════════════════
 import { PLANS, FREE_SCANS_PER_MONTH, FREE_QUESTIONS_PER_MONTH, type PlanId } from '@/lib/billing/plans';
+import { PLAN_FEATURES } from '@/lib/billing/planFeatures';
 import type { Locale } from '@/lib/i18n/locale';
+import { PLAN_NAMES_EN } from './planNames';
 
 export interface PlanCopy { name: string; tagline: string; features: string[] }
 
@@ -15,26 +17,27 @@ const upTo = (n: number) => `Up to ${n} properties`;
 
 export const PLAN_COPY_EN: Record<PlanId, PlanCopy> = {
   free: {
-    name: 'Owner', tagline: 'One property, no subscription',
+    name: PLAN_NAMES_EN.free, tagline: 'One property, no subscription',
     features: [
       'E2 ready for your accountant',
       'Lease declaration check',
       'ENFIA and legal reductions',
       'Tenants and rent received',
+      'Airbnb and Booking: monthly declarations and the AMA',
       `Scans: ${FREE_SCANS_PER_MONTH} a month`,
       `Noa: ${FREE_QUESTIONS_PER_MONTH} questions a month`,
     ],
   },
   solo: {
-    name: 'Owner with Noa', tagline: 'Noa answers in English',
+    name: PLAN_NAMES_EN.solo, tagline: 'Noa answers in English',
     features: ['Noa, in English', 'More scans a month'],
   },
   owner: {
-    name: 'Owner+', tagline: `${upTo(PLANS.owner.propertyCap)}, with Noa`,
+    name: PLAN_NAMES_EN.owner, tagline: `${upTo(PLANS.owner.propertyCap)}, with Noa`,
     features: [upTo(PLANS.owner.propertyCap), 'Yield comparison by property', 'Bank transactions from CSV', 'Early access to new features'],
   },
   agency: {
-    name: 'Professional', tagline: 'Team, roles and accountability',
+    name: PLAN_NAMES_EN.agency, tagline: 'Team, roles and accountability',
     features: [
       upTo(PLANS.agency.propertyCap),
       'Clients and portfolio',
@@ -45,7 +48,7 @@ export const PLAN_COPY_EN: Record<PlanId, PlanCopy> = {
     ],
   },
   office: {
-    name: 'Professional+', tagline: 'For large portfolios',
+    name: PLAN_NAMES_EN.office, tagline: 'For large portfolios',
     features: ['No property limit', 'First in line for new releases', 'Priority email support'],
   },
 };
@@ -54,5 +57,5 @@ export const PLAN_COPY_EN: Record<PlanId, PlanCopy> = {
 export function planCopy(locale: Locale, id: PlanId): PlanCopy {
   if (locale === 'en') return PLAN_COPY_EN[id];
   const p = PLANS[id];
-  return { name: p.name, tagline: p.tagline, features: p.features };
+  return { name: p.name, tagline: p.tagline, features: PLAN_FEATURES[id] };
 }

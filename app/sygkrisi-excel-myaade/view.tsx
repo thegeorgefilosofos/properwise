@@ -30,6 +30,7 @@ import type { CSSProperties } from 'react';
 import { T } from '@/components/tokens';
 import { siteUrl, SITE, PRODUCT_NAME } from '@/lib/core/site';
 import { PLANS, SOLD_PAID_PLANS, FREE_SCANS_PER_MONTH } from '@/lib/billing/plans';
+import { PLAN_FEATURES } from '@/lib/billing/planFeatures';
 import { freePlanPrice, priceFrom, pricingFromLine } from '@/lib/legal/billingWords';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
 import { organizationNode, ORG_REF } from '@/lib/seo/organization';
@@ -245,7 +246,7 @@ export default function Page() {
         <Section id="paketo" over="Το πακέτο" title={`Τι περιλαμβάνει ο «${FREE.name}»`}
           lede={`${priceLine} ${forWhat}. Ό,τι γράφει ο πίνακας για το ${PRODUCT_NAME} υπάρχει σε αυτό το πακέτο.`}>
           <ul className="lg-ul" style={{ margin: 0 }}>
-            {FREE.features.map(f => <li key={f} style={{ ...P, margin: `0 0 ${T.sp.sm}px` }}><span style={STRONG}>{f}</span></li>)}
+            {PLAN_FEATURES.free.map(f => <li key={f} style={{ ...P, margin: `0 0 ${T.sp.sm}px` }}><span style={STRONG}>{f}</span></li>)}
           </ul>
           <ToolCta href="/signup" title={`Το πρώτο ακίνητο στο ${PRODUCT_NAME}`}
             body="Το Ε9 ή η πράξη ΕΝΦΙΑ ανεβαίνει από το myAADE και κάθε ακίνητο που περιέχει εντοπίζεται μόνο του." />

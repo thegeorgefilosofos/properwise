@@ -24,6 +24,7 @@ async function main() {
   const { createElement } = await import('react');
   const { renderToStaticMarkup } = await import('react-dom/server');
   const { PLANS, PLAN_ORDER } = await import('@/lib/billing/plans');
+  const { PLAN_FEATURES } = await import('@/lib/billing/planFeatures');
   type PlanId = import('@/lib/billing/plans').PlanId;
   const pricing = await import('@/lib/billing/pricing');
   const { fmtFor } = await import('@/lib/core/format');
@@ -81,7 +82,7 @@ async function main() {
 
   // ── Σελίδα πακέτων και /en/pricing ─────────────────────────────────────────
   {
-    const PLAN_WORDS = Object.fromEntries(PLAN_ORDER.map(id => [id, { name: PLANS[id].name, tagline: PLANS[id].tagline, features: PLANS[id].features }])) as Record<PlanId, { name: string; tagline: string; features: string[] }>;
+    const PLAN_WORDS = Object.fromEntries(PLAN_ORDER.map(id => [id, { name: PLANS[id].name, tagline: PLANS[id].tagline, features: PLAN_FEATURES[id] }])) as Record<PlanId, { name: string; tagline: string; features: string[] }>;
     // Η γραμμή όπως τη στήνει η σελίδα, με κλειστό ΚΑΙ με ανοιχτό ταμείο: όσο ο
     // διακόπτης είναι κλειστός, το πότε χρεώνονται τα επιπλέον δεν λέγεται σε κανένα από τα δύο.
     const notLive = billingWords({} as NodeJS.ProcessEnv);

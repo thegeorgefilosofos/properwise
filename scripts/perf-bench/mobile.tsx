@@ -126,6 +126,8 @@ import MyaadeImport from '@/app/dashboard/components/MyaadeImport';
 import { wrongDoc } from '@/app/dashboard/components/myaadeRead';
 import { CenterState, DoneView, MYAADE_CSS } from '@/app/dashboard/components/MyaadeSteps';
 import { parseEnfiaAct } from '@/lib/myaade/enfiaAct';
+import EnfiaPanel from '@/app/dashboard/components/EnfiaPanel';
+import { enfiaForYear, ENFIA_DEFAULTS, type EnfiaSettings } from '@/app/dashboard/components/useEnfia';
 import { fakeAtak } from '@/lib/myaade/fixtures';
 import { fakeE9Lines } from './e9Fixture';
 import { parseE9 } from '@/lib/myaade/e9';
@@ -564,6 +566,16 @@ function ScanReviewScene() {
   );
 }
 
+const ENFIA_BENCH_FORM: EnfiaSettings = { ...ENFIA_DEFAULTS, enfiaSqm: '85', enfiaZone: '751_1500', enfiaFloor: 'second', enfiaOwnership: '100' };
+function EnfiaBench({ bill }: { bill: string }) {
+  const [s, setS] = useState<EnfiaSettings>(() => {
+    const own = enfiaForYear(ENFIA_BENCH_FORM, 2026).estimate;
+    return { ...ENFIA_BENCH_FORM, enfiaAnnual: bill === 'same' ? own.toFixed(2) : bill };
+  });
+  return <EnfiaPanel propertyId="p0" userId="u1" year={2026}
+    enfia={{ settings: s, update: p => setS(x => ({ ...x, ...p })), loading: false, now: enfiaForYear(s, 2026) }} />;
+}
+
 const VIEWS: Record<string, () => React.ReactElement> = {
   // Τα λογιστικά γραφεία (scripts/perf-bench/firms.tsx).
   ...FIRM_VIEWS,
@@ -635,6 +647,14 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   loanAdvisor: () => <TabLoan propertyId="p0" userId="u1" propertyValue={185000} propertySqm={78} propertyYearBuilt={1998} />,
   pricing: () => <TabPricing propertyId="p0" userId="u1" propertyName="Στούντιο Κουκάκι" propertySqm={42} />,
   bills: () => <TabBills propertyId="p0" userId="u1" />,
+  // «ΤΑΙΡΙΑΖΕΙ ΜΕ ΤΟ ΕΚΚΑΘΑΡΙΣΤΙΚΟ» (21/12/2026): ο πίνακας ΕΝΦΙΑ με φετινό ποσό
+  // ΚΑΙ φόρμα εκτίμησης. Το ποσό του `enfiaSame` είναι η εκτίμηση της ίδιας της
+  // μηχανής για τη φόρμα, οπότε η σκηνή δείχνει «Ίδιο ποσό»· το `enfiaDiffer`
+  // έχει άλλο ποσό εκκαθαριστικού. Για στιγμιότυπα, όχι στο scripts/lib/scenes.mjs.
+  enfiaSame: () => <EnfiaBench bill="same" />,
+  enfiaDiffer: () => <EnfiaBench bill="264.4" />,
+  // Το σύνολο του ΑΦΜ γραμμένο στο πεδίο του ακινήτου: ουδέτερη πρόταση, όχι «Διαφέρει».
+  enfiaTotal: () => <EnfiaBench bill="612.9" />,
   budget: () => <BillsBudget propertyId="p0" userId="u1" />,
   budgetPro: () => <BillsBudget propertyId="p0" userId="u1" profileType="professional" />,
   contacts: () => <TabContacts propertyId="p0" userId="u1" />,
@@ -867,7 +887,7 @@ const scene = withNoa
 // παράμετρο ο πάγκος αποδίδει ό,τι απέδιδε, ίδιο ως το byte.
 if (params.get('lang') === 'en') {
   document.documentElement.lang = 'en';
-  const keys: AppEnKey[] = ['shell', 'settings', 'overview', 'expenses', 'tenants', 'errors', 'contracts', 'budget', 'myaade', 'wizard'];
+  const keys: AppEnKey[] = ['shell', 'settings', 'overview', 'expenses', 'tenants', 'errors', 'contracts', 'budget', 'myaade', 'wizard', 'enfia'];
   void Promise.all(keys.map(loadAppEn)).then(() =>
     createRoot(host).render(<AppLocaleProvider locale="en">{scene}</AppLocaleProvider>));
 } else {
