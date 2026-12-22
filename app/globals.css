@@ -3585,6 +3585,27 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   border: 0;
 }
 
+/* ΠΡΟΗΓΟΥΜΕΝΟΣ ΚΑΙ ΕΠΟΜΕΝΟΣ ΜΗΝΑΣ (app/prothesmies/view.tsx, 22/12/2026). Δύο ίσες
+   κάρτες· στην άκρη του παραθύρου μένει μία, στο ίδιο πλάτος, στο κέντρο. Το
+   ύψος είναι σταθερό ανά πλάτος οθόνης, ώστε η σελίδα να μην αλλάζει μορφή από
+   μήνα σε μήνα: στο κινητό χωρά και ο μήνας που σπάει σε δύο γραμμές
+   («Φεβρουάριος» και από κάτω «2027»), στον υπολογιστή δεν σπάει ποτέ. */
+.pth-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+.pth-step {
+  position: relative; box-sizing: border-box; min-height: 74px;
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated); color: var(--text-primary); text-decoration: none;
+}
+.pth-step[data-dir="prev"] { align-items: flex-start; text-align: left; }
+.pth-step[data-dir="next"] { align-items: flex-end; text-align: right; }
+.pth-step[data-single] { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); align-items: center; text-align: center; }
+.pth-step-label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: var(--text-tertiary); white-space: nowrap; }
+.pth-step-month { font-size: 16px; font-weight: 600; color: var(--accent); }
+@media (max-width: 479px) {
+  .pth-step { min-height: 98px; padding: 12px; }
+}
+
 /* ΚΟΥΜΠΙ ΑΡΧΕΙΟΥ ΠΟΥ ΦΤΑΝΕΙ ΚΑΙ ΜΕ ΠΛΗΚΤΡΟΛΟΓΙΟ. Το πεδίο αρχείου μέσα στην
    ετικέτα ήταν `display:none` και το Tab δεν το έβρισκε ποτέ. Τώρα είναι
    `sr-only`: εστιάζεται κανονικά και η ετικέτα γύρω του δείχνει την εστίαση. */
