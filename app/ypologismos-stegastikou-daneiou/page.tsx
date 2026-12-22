@@ -32,7 +32,8 @@ import { athensParts, athensToday } from '@/lib/core/time';
 import { fe, feWhole, fn, fp, fpRate } from '@/lib/core/format';
 import { DSTI_LIMIT } from '@/lib/loans/affordability';
 import { spitiMouOpen, spitiMouClosedSentence, SPITI_MOU, SPITI_MOU_3, spitiMou3Line } from '@/lib/loans/recommend';
-import { SPITI_MOU_3_TERMS } from '@/lib/loans/spitiMou3';
+import { SPITI_MOU_3_TERMS, SPITI_MOU_3_KYA } from '@/lib/loans/spitiMou3';
+import { Spiti3Check } from './Spiti3Check';
 import { programDateLabel } from '@/lib/loans/programStatus';
 import {
   mortgagePlan, borrowingCapacity, housingNote, marketDescription, rateField, RATE_SHOCK, type MarketFact, type MortgageMarket,
@@ -155,7 +156,7 @@ function faq(today: string): FaqItem[] {
       q: `Πότε ανοίγει το «${SPITI_MOU_3.name}»;`,
       a: `${spitiMou3Line()} Δάνειο έως ${fpRate(SPITI_MOU_3_TERMS.maxLtvPct.value)} της αξίας και ${feWhole(SPITI_MOU_3_TERMS.maxAmount.value)}, `
         + `για κατοικία έως ${feWhole(SPITI_MOU_3_TERMS.maxPropertyValue.value)} (${SPITI_MOU_3_TERMS.maxAmount.ref}). `
-        + 'Ο υπολογιστής δείχνει τη δόση χωρίς το πρόγραμμα.',
+        + 'Έλεγχος κριτηρίων πιο πάνω.',
       // Ο οδηγός βάζει δίπλα δίπλα τα όρια του Ι και του ΙΙ και τα επίσημα του ΙΙΙ.
       link: { href: SPITI_GUIDE.href, label: `Οδηγός: ${SPITI_GUIDE.title}` },
     },
@@ -253,6 +254,23 @@ export default async function Page() {
         </Suspense>
 
         <ToolSources kind="loan" checked={null} updated={PAGE_UPDATED[PATH]} />
+
+        {/* ── «ΔΙΚΑΙΟΥΜΑΙ ΤΟ ΣΠΙΤΙ ΜΟΥ ΙΙΙ;» (22/12/2026) ───────────────────────
+            Τα κριτήρια της ΚΥΑ 214590 ΕΞ 2026 με τα στοιχεία του επισκέπτη, ένα
+            ανά γραμμή με το άρθρο, από την `spitiMou3Check`. Μικρό στοιχείο
+            πελάτη, χωρίς κατάσταση στη διεύθυνση: ο διακομιστής δεν έχει περιθώριο. */}
+        <section id="spiti-mou-3" className="po-tool-more" aria-labelledby="spiti3-title" style={{ marginTop: 'clamp(44px,6vw,72px)', scrollMarginTop: 96 }}>
+          <div className="lp-eyebrow">{SPITI_MOU_3.name}</div>
+          <h2 id="spiti3-title" style={{ fontSize: 'clamp(24px,2.6vw,32px)', fontWeight: 600, letterSpacing: '-0.04em', lineHeight: 1.12, margin: '0 0 10px', textWrap: 'balance' }}>
+            {`Δικαιούμαι το ${SPITI_MOU_3.name};`}
+          </h2>
+          <p className="po-just" style={{ ...PROSE, margin: '0 0 clamp(18px,2.4vw,26px)' }}>{hy(<>
+            {/* Το «Β΄» δεν μένει μόνο του στο τέλος της γραμμής. */}
+            {`${SPITI_MOU_3_KYA.label.replace(/ (?=\d+\/\d)/, '\u00a0')}. `}
+            <Link href={SPITI_GUIDE.href} className="lp-link" style={LINK}>Οι όροι</Link>.
+          </>)}</p>
+          <Spiti3Check today={today} />
+        </section>
 
         {/* ── ΤΑ ΚΕΙΜΕΝΑ ΚΑΤΩ ΑΠΟ ΤΗ ΦΟΡΜΑ (13/11/2026) ─────────────────────────
             Ο έλεγχος SEO βρήκε τη σελίδα σχεδόν χωρίς κείμενο σε σχέση με τους

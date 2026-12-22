@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { parseAmount } from '@/lib/core/greek'
 import {
   SPITI_MOU, SPITI_MOU_3, spitiMouEligibility, spitiMouPayment, spitiMouIncomeLimit, spitiMouStatus, spitiMouClosedLine,
   spitiMou3Line, spitiMou3InterestLine, annuityMonthly, rankLoans, type UserLoanNeeds, type BankInput,
@@ -61,6 +62,8 @@ export default function SpitiMouPanel({
   fmtEur: (n: number) => string; fmtPct: (n: number) => string; onOpenCalculator?: () => void
 }) {
   const [hi, setHi] = useState(false)
+  const [taxableText, setTaxableText] = useState('')
+  const taxableId = useId()
   const incomeAnnual = incomeMonthly && incomeMonthly > 0 ? Math.round(incomeMonthly * 12) : undefined
   const needs: UserLoanNeeds = {
     amount, propertyValue, years, purpose: 'first_home', ratePreference: 'fixed',
@@ -129,19 +132,24 @@ export default function SpitiMouPanel({
   // προγράμματος δεν έχουν δημοσιευτεί και οι αιτήσεις δεν έχουν ανοίξει.
   // Το εισόδημα του υπολογιστή είναι μηνιαίο επί δώδεκα, όχι το φορολογητέο
   // της δήλωσης: γράφεται «ενδεικτικά».
+  // Το φορολογητέο της δήλωσης, αν το γράψει ο χρήστης, αντικαθιστά το
+  // «μηνιαίο επί δώδεκα»: η εφαρμογή δεν κρατά το εκκαθαριστικό στο δάνειο.
+  const taxable = parseAmount(taxableText)
+  const s3Income = taxable !== null && taxable >= 0 ? taxable : incomeAnnual
+  const s3Indicative = !(taxable !== null && taxable >= 0)
   const s3 = spitiMou3Check({
-    household: marital ?? 'single', children: childCount ?? 0, income: incomeAnnual,
+    household: marital ?? 'single', children: childCount ?? 0, income: s3Income,
     propertyValue: propertyValue > 0 ? propertyValue : undefined, amount: amount > 0 ? amount : undefined,
     sqm: sqm && sqm > 0 ? sqm : undefined, builtYear: yearBuilt && yearBuilt > 0 ? yearBuilt : undefined,
     years: years > 0 ? years : undefined, firstHome: true,
   }, today)
   const s3Status = spitiMou3ProgramStatus(today)
   const s3Crit: Crit[] = s3.checks.map(c => ({ label: c.label, status: c.state, ref: c.ref,
-    detail: c.id === 'income' && c.state !== 'unknown' ? `${c.detail}, ενδεικτικά` : c.detail }))
+    detail: c.id === 'income' && c.state !== 'unknown' && s3Indicative ? `${c.detail}, ενδεικτικά` : c.detail }))
   const s3Verdict = s3.criteriaMet === false
-    ? 'Με αυτά τα στοιχεία κάποιο κριτήριο δεν πληρούται.'
+    ? 'Με αυτά τα στοιχεία κάποιο κριτήριο δεν καλύπτεται.'
     : s3.criteriaMet === true
-    ? 'Με αυτά τα στοιχεία πληρούνται τα κριτήρια της ΚΥΑ.'
+    ? 'Καλύπτονται όλα τα κριτήρια της ΚΥΑ.'
     : 'Όσα συμπληρώθηκαν πληρούν τα κριτήρια· τα υπόλοιπα τα ελέγχει η τράπεζα.'
   if (closedLine) {
     return (
@@ -156,6 +164,15 @@ export default function SpitiMouPanel({
           <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0, textWrap: 'pretty' }}>{spitiMou3Line()}</p>
           <p style={{ fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--text-primary)', margin: '4px 0 0' }}>{s3Verdict}</p>
           <CritGrid crit={s3Crit} />
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 6 }}>
+            <label htmlFor={taxableId} style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', fontWeight: 500 }}>Φορολογητέο εισόδημα της δήλωσης</label>
+            <input id={taxableId} inputMode="decimal" value={taxableText} onChange={e => setTaxableText(e.target.value)} placeholder="π.χ. 24.000"
+              aria-describedby={`${taxableId}-h`}
+              style={{ width: 140, minHeight: 44, padding: '0 12px', borderRadius: T.radius.inner, border: '1px solid var(--border-default)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: 'var(--fs-base)', fontVariantNumeric: 'tabular-nums' }} />
+            <span id={`${taxableId}-h`} style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', flexBasis: '100%' }}>
+              {s3Indicative ? 'Η ΚΥΑ μετρά το ετήσιο φορολογητέο της δήλωσης· ως τότε ο έλεγχος παίρνει το μηνιαίο επί δώδεκα, ενδεικτικά.' : 'Ο έλεγχος παίρνει το φορολογητέο της δήλωσης.'}
+            </span>
+          </div>
           <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-primary)', lineHeight: 1.55, margin: 0, paddingTop: 10, borderTop: '1px solid var(--border-subtle)', textWrap: 'pretty' }}>{spitiMou3InterestLine()}</p>
           <a href={SPITI_3_GUIDE} style={{ alignSelf: 'flex-start', fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>
             Οι όροι του {SPITI_MOU_3.name}, άρθρο προς άρθρο

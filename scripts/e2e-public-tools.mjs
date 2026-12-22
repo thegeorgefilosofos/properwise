@@ -229,7 +229,9 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   ok('…με δόση έως 1.000 €', Math.abs((await eur('ΔΟΣΗ ΕΩΣ')) - 1000) < 0.02)
 
   // ── ΟΧΙ ΠΡΩΤΗ ΦΟΡΑ: ΤΟ ΟΡΙΟ ΠΕΦΤΕΙ ΣΤΟ 40% ─────────────────────────────
-  await p.getByRole('button', { name: /^Όχι$/ }).click(); await p.waitForTimeout(250)
+  // Μέσα στην ομάδα «Πρώτο στεγαστικό;»: η σελίδα έχει και τον έλεγχο του
+  // «Σπίτι μου ΙΙΙ» με δικά του «Όχι» (22/12/2026).
+  await p.getByRole('group', { name: 'Πρώτο στεγαστικό;' }).getByRole('button', { name: /^Όχι$/ }).click(); await p.waitForTimeout(250)
   ok('όχι πρώτη φορά → δόση έως 800 €', Math.abs((await eur('ΔΟΣΗ ΕΩΣ')) - 800) < 0.02)
 
   // ── ΚΥΜΑΙΝΟΜΕΝΟ: EURIBOR ΣΥΝ ΠΕΡΙΘΩΡΙΟ ──────────────────────────────────
