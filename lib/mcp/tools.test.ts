@@ -32,8 +32,8 @@ import { comparePower, powerInput } from '@/lib/tools/revma';
 import { propertyYield, yieldInput } from '@/lib/tools/apodosi';
 import { renoFromFields } from '@/lib/tools/reno';
 import { TARIFFS_VERIFIED } from '@/lib/energy/catalogue';
-import { SPITI_MOU_3_REPORTED, spitiMou3Line, spitiMou3ReportedLines, SPITI_MOU_3_INTEREST } from '@/lib/loans/recommend';
-import { programDateLabel } from '@/lib/loans/programStatus';
+import { spitiMou3Line, SPITI_MOU_3_INTEREST } from '@/lib/loans/recommend';
+import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS, SPITI_MOU_3_OPENING } from '@/lib/loans/spitiMou3';
 import {
   enfiaEstimate, rentTaxEstimate, shortTermEstimate, taxDeadlines, findGuide, deadlineMonthOk, rentYears,
   spitiMou3Status, electricityTariffCompare, mortgageEstimate, renovationTaxCredit, rentalYieldEstimate,
@@ -169,26 +169,34 @@ ok('οδηγοί: περίληψη μίας γραμμής', enfiaGuides.guides.
 ok('οδηγοί: «όχι συμβουλή»', enfiaGuides.disclaimer === ASSISTANT_DISCLAIMER);
 
 // ── 6. ΣΠΙΤΙ ΜΟΥ ΙΙΙ ─────────────────────────────────────────────────────
+// 22/12/2026: η ΚΥΑ 214590 ΕΞ 2026 (ΦΕΚ Β΄ 7749/21.12.2026) δημοσιεύτηκε. Το
+// εργαλείο έλεγε ακόμη `kya_published:false` με «ανακοινωμένα» όρια. Τώρα δίνει
+// την ΚΥΑ και τους όρους της, ο καθένας με το άρθρο του, από τη μία σταθερά.
 {
   const out = spitiMou3Status(TODAY);
-  const r = SPITI_MOU_3_REPORTED;
+  const K = SPITI_MOU_3_TERMS;
   ok('Σπίτι μου ΙΙΙ: η πρόταση κατάστασης της σελίδας', out.status === spitiMou3Line());
-  ok('Σπίτι μου ΙΙΙ: τα ανακοινωμένα όρια από τη σταθερά, ως ανακοίνωση', out.announced.max_loan_eur === r.maxAmount
-    && out.announced.max_property_value_eur === r.maxPropertyValue && out.announced.income_limit_couple_eur === r.incomeMarriedBase
-    && out.announced.income_per_child_eur === r.incomePerChild && out.announced.source_url === r.source.url && /όχι ακόμη ΦΕΚ/.test(out.announced.caveat));
-  ok('Σπίτι μου ΙΙΙ: οι γραμμές του οδηγού', JSON.stringify(out.announced.lines) === JSON.stringify(spitiMou3ReportedLines()));
+  ok('Σπίτι μου ΙΙΙ: η ΚΥΑ δημοσιεύτηκε, ρητά και μηχανικά', out.official_terms.kya_published === true && !('status' in out.official_terms && (out.official_terms as { status?: string }).status === 'awaiting_kya'));
+  ok('Σπίτι μου ΙΙΙ: αριθμός, ΦΕΚ, ημερομηνία και διεύθυνση της ΚΥΑ', out.kya.number === SPITI_MOU_3_KYA.number && out.kya.fek === SPITI_MOU_3_KYA.fek
+    && out.kya.date === SPITI_MOU_3_KYA.publishedOn && out.kya.url === SPITI_MOU_3_KYA.url && out.kya.sha256 === SPITI_MOU_3_KYA.sha256);
+  const tm = out.official_terms;
+  ok('Σπίτι μου ΙΙΙ: όρια από τη σταθερά, με άρθρο', tm.max_loan_eur.value === K.maxAmount.value && tm.max_loan_eur.ref === K.maxAmount.ref
+    && tm.max_property_value_eur.value === K.maxPropertyValue.value && tm.max_ltv_pct.value === K.maxLtvPct.value
+    && tm.age.min === K.ageMin.value && tm.age.max === K.ageMax.value && tm.max_sqm.value === K.maxSqm.value
+    && tm.built_by.value === K.builtBy.value && tm.income.single_eur === K.incomeSingle.value
+    && tm.income.couple_base_eur === K.incomeMarriedBase.value && tm.income.couple_per_child_eur === K.incomeMarriedPerChild.value
+    && tm.income.single_parent_base_eur === K.incomeSingleParentBase.value && tm.income.min_eur === K.incomeMin.value);
+  ok('Σπίτι μου ΙΙΙ: κάθε όρος με παραπομπή σε άρθρο', Object.values(tm).filter(v => typeof v === 'object' && v && 'ref' in v).every(v => /^άρθρο \d+/.test((v as { ref: string }).ref)));
+  ok('Σπίτι μου ΙΙΙ: οι γραμμές των όρων', Array.isArray(out.official_terms.lines) && out.official_terms.lines.every(l => /^άρθρο \d+/.test(l.ref)));
+  ok('Σπίτι μου ΙΙΙ: οι αιτήσεις δεν έχουν ανοίξει, με την ημερομηνία ελέγχου', out.applications.open === false
+    && out.applications.opens_on === null && out.applications.last_checked === SPITI_MOU_3_OPENING.checkedAt
+    && out.applications.deadline === K.applicationDeadline.value && out.applications.contract_deadline === K.contractDeadline.value);
+  ok('Σπίτι μου ΙΙΙ: καμία «ανακοίνωση, όχι ΦΕΚ» πια', !('announced' in out) && !/όχι ακόμη ΦΕΚ|Αναμένεται ΚΥΑ/.test(JSON.stringify(out)));
+  ok('Σπίτι μου ΙΙΙ: το επιτόκιο της τράπεζας λέγεται όρος της τράπεζας', /bank/i.test(out.official_terms.bank_rate_note));
   ok('Σπίτι μου ΙΙΙ: οι τράπεζες της εκδήλωσης ενδιαφέροντος', out.banks.length === SPITI_MOU_3_INTEREST.banks.length && out.banks.every(b => b.url.startsWith('https://')));
-  ok('Σπίτι μου ΙΙΙ: πηγή, ημερομηνία και λήξη από το μητρώο ισχύος', out.as_of === regulated('spiti-mou-3').checkedAt
-    && out.source.url === regulated('spiti-mou-3').source && out.valid_to === regulated('spiti-mou-3').validTo);
+  ok('Σπίτι μου ΙΙΙ: πηγή η ΚΥΑ, λήξη από το μητρώο ισχύος', out.source.url === SPITI_MOU_3_KYA.url && out.valid_to === regulated('spiti-mou-3').validTo);
   ok('Σπίτι μου ΙΙΙ: σύνδεσμος στον οδηγό με from=assistant', fromAssistant(out.url) && new URL(out.url).pathname === '/odigos/spiti-mou-3-ti-allazei');
   ok('Σπίτι μου ΙΙΙ: «όχι συμβουλή»', out.disclaimer === ASSISTANT_DISCLAIMER);
-  // 22/12/2026: ο ιδιοκτήτης ρώτησε για «ΚΥΑ του Σπίτι μου 3». Δεν βρέθηκε
-  // δημοσιευμένη. Ένας πράκτορας που διαβάζει μόνο το `status` πρέπει να δει
-  // ότι οι όροι ΑΝΑΜΕΝΟΝΤΑΙ και πότε το ελέγξαμε, όχι μόνο τα ανακοινωμένα όρια.
-  ok('Σπίτι μου ΙΙΙ: οι όροι αναμένουν ΚΥΑ, ρητά και μηχανικά', out.official_terms?.kya_published === false
-    && out.official_terms.status === 'awaiting_kya' && out.official_terms.last_checked === r.reviewedAt);
-  ok('Σπίτι μου ΙΙΙ: η κατάσταση λέει «Αναμένεται ΚΥΑ» με την ημερομηνία του ελέγχου',
-    out.status.includes('Αναμένεται ΚΥΑ') && out.status.includes(programDateLabel(r.reviewedAt)));
 }
 
 // ── 7. ΡΕΥΜΑ ─────────────────────────────────────────────────────────────

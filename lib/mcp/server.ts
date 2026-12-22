@@ -17,6 +17,8 @@ import { ENFIA_FLOOR_COEF, ENFIA_AGE_BANDS } from '@/lib/billing/enfia';
 import { ENFIA_FLOOR_EN, enfiaAgeChoicesEn } from '@/lib/i18n/en/tools/enfia';
 import { athensToday } from '@/lib/core/time';
 import { ASSISTANT_DISCLAIMER } from '@/lib/legal/assistantDisclaimer';
+// Η περιγραφή του «Σπίτι μου ΙΙΙ» γράφει την ΚΥΑ 214590 ΕΞ 2026 από τη σταθερά της.
+import { SPITI_MOU_3_KYA } from '@/lib/loans/spitiMou3';
 import {
   enfiaEstimate, rentTaxEstimate, shortTermEstimate, taxDeadlines, findGuide, deadlineMonthOk,
   spitiMou3Status, electricityTariffCompare, mortgageEstimate, renovationTaxCredit, rentalYieldEstimate, POWER_KINDS,
@@ -160,7 +162,7 @@ export function createMcpServer(today: string = athensToday()): McpServer {
 
   server.registerTool('spiti_mou_3_status', {
     title: '«Σπίτι μου ΙΙΙ» home-loan programme status',
-    description: 'Status of the Greek «Σπίτι μου ΙΙΙ» subsidised home-loan programme: what is officially announced (loan, value and income limits), what is not yet law, and the banks taking interest. '
+    description: `Greek «Σπίτι μου ΙΙΙ» first-home loan programme, decision ${SPITI_MOU_3_KYA.number} (ΦΕΚ ${SPITI_MOU_3_KYA.fek}): eligibility terms with article references, deadlines, whether applications are open, banks taking interest. `
       + 'E.g. «Πότε ξεκινά το Σπίτι μου 3;» or "What are the Spiti mou 3 income limits?"',
     inputSchema: z.object({}),
     annotations: READ_ONLY,

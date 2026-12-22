@@ -12,6 +12,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SPITI_MOU_3, spitiMou3Line } from '@/lib/loans/recommend';
+import { SPITI_MOU_3_TERMS } from '@/lib/loans/spitiMou3';
+import { feWhole } from '@/lib/core/format';
 import Page from './page';
 
 let pass = 0; const fail: string[] = [];
@@ -35,7 +37,11 @@ type Q = { '@type': string; name: string; acceptedAnswer: { text: string } };
   const item = faq?.mainEntity?.find(e => e.name === q);
   ok('η ίδια ερώτηση στο FAQPage', !!item);
   ok('...με απάντηση από την spitiMou3Line', !!item && item.acceptedAnswer.text.startsWith(spitiMou3Line()));
-  ok('...χωρίς όρια ή όφελος του Τύπου', !!item && !/€|%|άτοκ|επιδότ|230\.000|300\.000/.test(item.acceptedAnswer.text));
+  // 22/12/2026: τα όρια είναι πλέον της ΚΥΑ· γράφονται, από τη σταθερά, με το άρθρο.
+  const K = SPITI_MOU_3_TERMS;
+  ok('...με το όριο δανείου και αξίας της ΚΥΑ, από τη σταθερά', !!item && item.acceptedAnswer.text.includes(feWhole(K.maxAmount.value))
+    && item.acceptedAnswer.text.includes(feWhole(K.maxPropertyValue.value)) && item.acceptedAnswer.text.includes(K.maxAmount.ref));
+  ok('...χωρίς «Αναμένεται ΚΥΑ» και χωρίς υπόσχεση οφέλους', !!item && !/Αναμένεται ΚΥΑ|άτοκ|επιδότ/.test(item.acceptedAnswer.text));
 
   if (fail.length) { console.error(`\n✗ stegastiko faq: ${fail.length} αποτυχίες\n`); for (const f of fail) console.error('  ' + f); process.exit(1); }
   console.log(`✓ stegastiko faq: ${pass} έλεγχοι πέρασαν`);

@@ -134,7 +134,7 @@
 ### Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει
 
 - https://properwise.gr/odigos/spiti-mou-3-ti-allazei
-- Τα όρια του Σπίτι μου Ι και ΙΙ δίπλα σε ό,τι έχει ανακοινωθεί για το ΙΙΙ χωρίς ακόμη ΦΕΚ και τι γίνεται μέχρι να βγει η ΚΥΑ.
+- Οι όροι του Σπίτι μου ΙΙΙ από την ΚΥΑ στο ΦΕΚ, άρθρο προς άρθρο, δίπλα στα όρια του Σπίτι μου Ι και ΙΙ και τι μένει ως την έναρξη.
 - Τελευταία ενημέρωση: 22/12/2026
 - Πηγή: stegasi.gov.gr (https://stegasi.gov.gr/), hdb.gr (https://hdb.gr/dynamiki-parousia-tis-ellinikis-anaptyxiakis-trapezas-stin-90i-deth-chrimatodotisi-ependyseis-kai-nea-ergaleia-gia-tin-pragmatiki-oikonomia/) · έλεγχος κανόνων 08/09/2026
 - Υπολογισμοί: Δόση στεγαστικού (https://properwise.gr/ypologismos-stegastikou-daneiou), Έξοδα αγοράς ακινήτου (https://properwise.gr/exoda-agoras-akinitou)
@@ -168,7 +168,7 @@ PROPERWISE is a web app for managing property in Greece, built for owners, prope
 - [Greek renovation tax credit](https://properwise.gr/en/guides/renovation-tax-credit-greece): How the Article 39B credit cuts income tax, the conditions on payment and invoices, and how it differs from Anakainizo 2026.
 - [Rent through a bank in Greece](https://properwise.gr/en/guides/rent-paid-through-a-bank): Why rent collected in cash loses the standard deduction, from when, what counts as a bank payment and what it costs in euros.
 - [The cap on commercial rent increases in 2026](https://properwise.gr/en/guides/commercial-rent-cap-greece-2026): Which existing commercial leases the cap covers, which landlords are exempt and how much the rent changes, with an example.
-- [Spiti mou III: Greece’s state-backed home loans](https://properwise.gr/en/guides/spiti-mou-3-greek-home-loan-program): What Spiti mou I and II offered, what is official so far for the new round and what has only been reported.
+- [Spiti mou III: Greece’s state-backed home loans](https://properwise.gr/en/guides/spiti-mou-3-greek-home-loan-program): The terms of Spiti mou III from the decision in the Government Gazette, article by article, next to what Spiti mou I and II offered.
 
 ## Πώς να μας αναφέρετε
 

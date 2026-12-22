@@ -2,11 +2,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο ΟΔΗΓΟΣ «ΣΠΙΤΙ ΜΟΥ ΙΙΙ: ΤΙ ΙΣΧΥΕ ΚΑΙ ΤΙ ΑΛΛΑΖΕΙ»
 // ─────────────────────────────────────────────────────────────────────────
-// Κρατά τρία πράγματα: (α) κάθε αριθμός του οδηγού βγαίνει από σταθερά του
-// lib/loans/recommend.ts, όχι από το χέρι· (β) στη στήλη του ΙΙΙ τα «όχι ακόμη
-// επίσημο» έρχονται ΜΟΝΟ από το SPITI_MOU_3_REPORTED και μόνο με σήμα· κανένα
-// κελί δεν υπόσχεται όφελος· (γ) οι ερωτήσεις της σελίδας είναι οι ίδιες
-// με του FAQPage.
+// Κρατά τρία πράγματα: (α) κάθε αριθμός του οδηγού βγαίνει από σταθερά, όχι
+// από το χέρι· (β) η στήλη του ΙΙΙ είναι η ΚΥΑ 214590 ΕΞ 2026 (ΦΕΚ Β΄
+// 7749/21.12.2026), κάθε κελί με το άρθρο του, από το SPITI_MOU_3_TERMS· (γ) οι
+// ερωτήσεις της σελίδας είναι οι ίδιες με του FAQPage.
 //
 // Και τα όρια εισοδήματος του «Σπίτι μου ΙΙ» της ΚΥΑ 200108 ΕΞ 2025 (ΦΕΚ Β΄
 // 6214/20.11.2025), που ελέγχθηκαν 19/10/2026 απέναντι στα 20.000/28.000/31.000
@@ -16,10 +15,11 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { feWhole, grDate } from '@/lib/core/format';
 import {
-  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_3_REPORTED, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
-  SPITI_MOU_LEGAL, spitiMou3Line, spitiMou3ReportedCaveat, spitiMou3ReportedLines, spitiMouEligibility,
+  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
+  SPITI_MOU_LEGAL, spitiMou3Line, spitiMouEligibility,
   SPITI_MOU_3_INTEREST, spitiMou3InterestLine, SPITI_MOU_2_OUTCOME,
 } from '@/lib/loans/recommend';
+import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
 import { fn } from '@/lib/core/format';
 import { COMPARISON, PROGRAM_NAMES, dstiLine, faq, incomeChangeLine, pendingLines, nowSteps } from './content';
 import Page from './page';
@@ -65,33 +65,35 @@ for (const f of ['app/odigos/spiti-mou-3-ti-allazei/page.tsx', 'app/odigos/spiti
   ok(`${f}: κανένα ποσό γραμμένο με το χέρι (${hits.join(', ') || 'κανένα'})`, hits.length === 0);
 }
 
-// ── (β) Η στήλη του ΙΙΙ ──
+// ── (β) Η στήλη του ΙΙΙ: η ΚΥΑ, κάθε κελί με το άρθρο του ──
 ok('τρεις στήλες, με το ΙΙΙ από τη σταθερά', PROGRAM_NAMES.length === 3 && PROGRAM_NAMES[2] === SPITI_MOU_3.name);
-const R = SPITI_MOU_3_REPORTED;
-const reportedValues = [R.maxAmount, R.maxPropertyValue, R.incomeMarriedBase, R.incomePerChild].map(feWhole);
 for (const row of COMPARISON) {
   const c = row.cells[2];
-  ok(`ΙΙΙ «${row.label}»: γνωστό είδος κελιού`, ['official', 'reported', 'none'].includes(c.kind));
-  if (c.kind === 'official') ok(`ΙΙΙ «${row.label}»: το επίσημο κελί δεν έχει όριο του Τύπου`, reportedValues.every(v => !c.text.includes(v)));
-  ok(`ΙΙΙ «${row.label}»: κανένα όφελος`, !/άτοκ|επιδότ/i.test(c.text));
+  ok(`ΙΙΙ «${row.label}»: επίσημο κελί`, c.kind === 'official');
+  ok(`ΙΙΙ «${row.label}»: με άρθρο της ΚΥΑ`, !!c.ref && /^άρθρο \d+/.test(c.ref));
 }
-ok('ΙΙΙ: η ηλικία από το SPITI_MOU_3', COMPARISON.find(r => r.label === 'Ηλικία')!.cells[2].text.includes(String(SPITI_MOU_3.ageMax)));
-ok('ΙΙΙ: το ποσό δανείου είναι «όχι ακόμη επίσημο»', COMPARISON.find(r => r.label === 'Ποσό δανείου')!.cells[2].kind === 'reported');
-ok('κανένα κελί δεν λέει «άτοκο» ή «επιδότηση»', !/άτοκ|επιδότ/i.test(allCells));
+const col3 = COMPARISON.map(r => r.cells[2].text).join(' | ');
+for (const [what, n] of [['δάνειο', K.maxAmount.value], ['αξία', K.maxPropertyValue.value], ['άγαμος', K.incomeSingle.value],
+  ['ζευγάρι', K.incomeMarriedBase.value], ['ανά παιδί', K.incomeMarriedPerChild.value], ['μονογονεϊκή', K.incomeSingleParentBase.value], ['κατώτατο', K.incomeMin.value]] as const)
+  ok(`ΙΙΙ: ${what} από τη σταθερά (${feWhole(n)})`, col3.includes(feWhole(n)));
+ok('ΙΙΙ: η ηλικία από τη σταθερά', COMPARISON.find(r => r.label === 'Ηλικία')!.cells[2].text.includes(`${K.ageMin.value} έως ${K.ageMax.value}`));
+ok('ΙΙΙ: καμία «ανακοίνωση, όχι ακόμη ΦΕΚ»', !/όχι ακόμη ΦΕΚ|Δεν έχει ανακοινωθεί/.test(col3));
+ok('Ι και ΙΙ: κανένα κελί με «άτοκο» ή «επιδότηση»', !/άτοκ|επιδότ/i.test(COMPARISON.flatMap(r => [r.cells[0].text, r.cells[1].text]).join(' ')));
 
 // ── (γ) Η σελίδα και το FAQPage ──
 const FAQ = faq('2026-10-19');
 ok('4 έως 6 ερωτήσεις', FAQ.length >= 4 && FAQ.length <= 6);
 ok('η ερώτηση για το ΙΙΙ απαντά με την πρόταση της σταθεράς', FAQ[0].a.startsWith(spitiMou3Line()));
-ok('η ερώτηση για τα όρια του Τύπου απαντά με την επιφύλαξη', FAQ.some(f => f.a.includes(spitiMou3ReportedCaveat())));
+ok('καμία απάντηση δεν λέει «Αναμένεται ΚΥΑ» ή «όχι ακόμη ΦΕΚ»', FAQ.every(f => !/Αναμένεται ΚΥΑ|όχι ακόμη ΦΕΚ/.test(f.a)));
+ok('χωρίς κόμμα πριν από «και»', FAQ.every(f => !/,\s+και\s/.test(f.a)));
 
 // Το αδιάσπαστο κενό ανάμεσα σε αριθμό και μονάδα («10\u00a0τ.μ.») το βάζει η
 // απόδοση (bindRefs, guard-text-glue)· εδώ ελέγχεται ότι υπάρχει το ΚΕΙΜΕΝΟ.
 const html = unescape(plain(renderToStaticMarkup(Page()))).replace(/\u00a0/g, ' ');
-ok('η σελίδα έχει το πλαίσιο «ανακοίνωση, όχι ακόμη ΦΕΚ»', html.includes('Τι έχει ανακοινωθεί: ανακοίνωση, όχι ακόμη ΦΕΚ'));
-for (const l of spitiMou3ReportedLines()) ok(`το πλαίσιο έχει: ${l.slice(0, 40)}…`, html.includes(l));
-ok('το πλαίσιο έχει την επιφύλαξη και την πηγή', html.includes(spitiMou3ReportedCaveat()) && html.includes(R.source.url));
-ok('η σελίδα δείχνει πότε ελέγχθηκε', html.includes('θα ενημερωθεί όταν δημοσιευτεί η ΚΥΑ'));
+ok('η σελίδα δεν έχει πια το πλαίσιο «ανακοίνωση, όχι ακόμη ΦΕΚ»', !html.includes('όχι ακόμη ΦΕΚ') && !html.includes('Αναμένεται ΚΥΑ'));
+for (const l of spitiMou3TermLines()) ok(`ο κατάλογος όρων γράφει: ${l.label}`, html.includes(l.text) && html.includes(l.ref));
+ok('γραμμή «Πηγή» με το ΦΕΚ του Εθνικού Τυπογραφείου', html.includes('Πηγή: ') && html.includes(`href="${SPITI_MOU_3_KYA.url}"`) && html.includes(SPITI_MOU_3_KYA.label));
+ok('η σελίδα λέει πότε διαβάστηκε η ΚΥΑ', html.includes(`διαβάστηκε στις ${grDate(SPITI_MOU_3_KYA.toolReadAt)}`));
 ok('σύνδεσμος στον υπολογιστή στεγαστικού', html.includes('href="/ypologismos-stegastikou-daneiou"'));
 ok('η υπογραφή της ομάδας', html.includes('Ομάδα PROPERWISE'));
 const ld = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
@@ -106,6 +108,7 @@ for (const f of FAQ) ok(`η ερώτηση στη σελίδα: ${f.q}`, html.in
 // τραπεζών ως πηγή και την ημερομηνία ελέγχου, χωρίς κανένα όφελος.
 {
   const now = FAQ.find(f => f.q === 'Τι είναι η εκδήλωση ενδιαφέροντος στις τράπεζες;');
+  // Η εκδήλωση ενδιαφέροντος δεν είναι αίτηση: η απάντηση δεν υπόσχεται όφελος.
   ok('ερώτηση «Τι είναι η εκδήλωση ενδιαφέροντος στις τράπεζες;»', !!now);
   ok('...απαντά με την πρόταση της εκδήλωσης ενδιαφέροντος', !!now && now.a.includes(spitiMou3InterestLine()));
   ok('...με τον υπολογιστή', !!now && now.link?.href === '/ypologismos-stegastikou-daneiou');
@@ -121,19 +124,18 @@ for (const f of FAQ) ok(`η ερώτηση στη σελίδα: ${f.q}`, html.in
 
 // ── (ε) Τι εκκρεμεί, τι κάνεις τώρα, πώς έκλεισε το ΙΙ (17/12/2026) ──
 {
-  // Ό,τι η στήλη του ΙΙΙ γράφει «Δεν έχει ανακοινωθεί» είναι και εκκρεμότητα:
-  // η λίστα βγαίνει από τον πίνακα, όχι από δεύτερη λίστα με το χέρι.
+  // Με την ΚΥΑ οι όροι δεν εκκρεμούν· εκκρεμούν η έναρξη, οι τράπεζες, τα επιτόκιά τους.
   const pend = pendingLines().join(' ');
-  for (const row of COMPARISON.filter(r => r.cells[2].kind === 'none')) {
-    ok(`εκκρεμότητα: ${row.label}`, pend.toLowerCase().includes(row.label.toLowerCase()));
-  }
-  ok('εκκρεμότητα: η ΚΥΑ στο ΦΕΚ', /ΚΥΑ/.test(pend) && /ΦΕΚ/.test(pend));
+  ok('εκκρεμότητα: η έναρξη των αιτήσεων', /έναρξης των αιτήσεων/.test(pend));
   ok('εκκρεμότητα: η πρόσκληση της ΕΑΤ προς τις τράπεζες', /πρόσκληση/.test(pend));
+  ok('εκκρεμότητα: το επιτόκιο της τράπεζας λέγεται όρος της τράπεζας', /όρος της τράπεζας, όχι της ΚΥΑ/.test(pend));
+  ok('καμία εκκρεμότητα «η ΚΥΑ στο ΦΕΚ»', !/Η ΚΥΑ με τους όρους/.test(pend));
   ok('η σελίδα έχει την ενότητα «Τι εκκρεμεί»', html.includes('id="ti-ekkremei"'));
   for (const l of pendingLines()) ok(`η σελίδα γράφει: ${l.slice(0, 40)}…`, html.includes(l));
 
   const steps = nowSteps();
-  ok('τα βήματα ξεκινούν από την εκδήλωση ενδιαφέροντος', steps[0].body.includes(spitiMou3InterestLine()));
+  ok('τα βήματα ξεκινούν από τον έλεγχο με τους όρους της ΚΥΑ', /ΚΥΑ/.test(steps[0].title));
+  ok('ένα βήμα με την εκδήλωση ενδιαφέροντος', steps.some(s => s.body.includes(spitiMou3InterestLine())));
   ok('ένα βήμα για τα έγγραφα', steps.some(s => /έγγραφ/i.test(s.title)));
   ok('ένα βήμα με το όριο δόσης', steps.some(s => s.body.includes(dstiLine())));
   ok('κανένα βήμα δεν υπόσχεται όφελος', steps.every(s => !/άτοκ|επιδότ/i.test(s.title + s.body)));
@@ -151,7 +153,7 @@ for (const f of FAQ) ok(`η ερώτηση στη σελίδα: ${f.q}`, html.in
   ok('ερώτηση για τους δικαιούχους', FAQ.some(f => /Ποιοι/.test(f.q)));
   const single = FAQ.find(f => /άγαμ/i.test(f.q));
   ok('ερώτηση για τους άγαμους', !!single);
-  ok('...που λέει ότι το όριο του άγαμου δεν έχει ανακοινωθεί', !!single && /δεν έχει ανακοινωθεί/.test(single.a));
+  ok('...με το όριο του άγαμου από τη σταθερά και το άρθρο', !!single && single.a.includes(feWhole(K.incomeSingle.value)) && single.a.includes(K.incomeSingle.ref));
   ok('ερώτηση για την εκδήλωση ενδιαφέροντος', FAQ.some(f => /εκδήλωση ενδιαφέροντος/i.test(f.q) && f.a.includes(spitiMou3InterestLine())));
   ok('η σελίδα λέει και το «Σπίτι μου 3»', html.includes('Σπίτι μου 3'));
 }

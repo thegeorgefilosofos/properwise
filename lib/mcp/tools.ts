@@ -47,9 +47,12 @@ import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_FROM, RENO_39B_TO, RENO_39B_KYA_
 import { TARIFFS_VERIFIED, TARIFFS_LABEL } from '@/lib/energy/catalogue';
 import { PRICE_FACTS } from '@/lib/facts/prices';
 import {
-  SPITI_MOU_3, SPITI_MOU_3_REPORTED, SPITI_MOU_3_INTEREST, spitiMou3Line, spitiMou3ReportedLines, spitiMou3ReportedCaveat,
+  SPITI_MOU_3, SPITI_MOU_3_INTEREST, spitiMou3Line,
   spitiMou3InterestLine, spitiMouClosedSentence,
 } from '@/lib/loans/recommend';
+import {
+  SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS, SPITI_MOU_3_OPENING, spitiMou3ProgramStatus, spitiMou3TermLines,
+} from '@/lib/loans/spitiMou3';
 import { SPEC as LOAN_SPEC } from '@/app/ypologismos-stegastikou-daneiou/spec';
 import { SPEC as POWER_SPEC } from '@/app/sygkrisi-timologion-revmatos/spec';
 import { SPEC as YIELD_SPEC } from '@/app/kathari-apodosi/spec';
@@ -271,37 +274,60 @@ export function shortTermEstimate(a: ShortArgs, today: string) {
 }
 
 // ── 6. «ΣΠΙΤΙ ΜΟΥ ΙΙΙ» ───────────────────────────────────────────────────
-// ΜΟΝΟ ό,τι λέει ο οδηγός: κατάσταση και ανακοινωμένα όρια, ΡΗΤΑ ως ανακοίνωση
-// και όχι όροι. Κανένας έλεγχος επιλεξιμότητας: χωρίς κοινή υπουργική απόφαση δεν υπάρχει κανόνας
-// να εφαρμοστεί (lib/loans/recommend.ts, `SPITI_MOU_3_REPORTED`).
+// Οι όροι της ΚΥΑ 214590 ΕΞ 2026 (ΦΕΚ Β΄ 7749/21.12.2026), ο καθένας με το άρθρο
+// του, από το lib/loans/spitiMou3.ts. Ως τις 22/12/2026 το εργαλείο έδινε
+// `kya_published:false` και όρια «ανακοίνωση, όχι ακόμη ΦΕΚ». Χωριστά η
+// κατάσταση των αιτήσεων: η ΚΥΑ ισχύει, η έναρξη δεν έχει ανακοινωθεί.
 
 export const SPITI_MOU_3_GUIDE = '/odigos/spiti-mou-3-ti-allazei';
 
 export function spitiMou3Status(today: string) {
   const v = regulated('spiti-mou-3');
-  const r = SPITI_MOU_3_REPORTED;
+  const K = SPITI_MOU_3_TERMS;
+  const s = spitiMou3ProgramStatus(today);
   return {
     program: SPITI_MOU_3.name,
     status: spitiMou3Line(),
-    // Για τον πράκτορα που δεν διαβάζει ελληνικά: χωρίς κοινή υπουργική απόφαση δεν υπάρχουν όροι.
-    // Γίνεται `true` μόνο μαζί με τα όρια στο SPITI_MOU_3, από το ΦΕΚ.
-    official_terms: { kya_published: false, status: 'awaiting_kya', last_checked: r.reviewedAt },
-    announced: {
-      max_loan_eur: r.maxAmount,
-      max_property_value_eur: r.maxPropertyValue,
-      income_limit_couple_eur: r.incomeMarriedBase,
-      income_per_child_eur: r.incomePerChild,
-      announced_on: r.asOf,
-      last_checked_for_official_terms: r.reviewedAt,
-      lines: spitiMou3ReportedLines(),
-      caveat: spitiMou3ReportedCaveat(),
-      source_url: r.source.url,
+    kya: {
+      number: SPITI_MOU_3_KYA.number, fek: SPITI_MOU_3_KYA.fek, date: SPITI_MOU_3_KYA.publishedOn,
+      url: SPITI_MOU_3_KYA.url, sha256: SPITI_MOU_3_KYA.sha256, read_by_tool_on: SPITI_MOU_3_KYA.toolReadAt,
+    },
+    official_terms: {
+      kya_published: true as const,
+      age: { min: K.ageMin.value, max: K.ageMax.value, ref: K.ageMin.ref, note: 'Age reached by 31 December of the application year; for a couple, one of the two.' },
+      income: {
+        min_eur: K.incomeMin.value, single_eur: K.incomeSingle.value,
+        couple_base_eur: K.incomeMarriedBase.value, couple_per_child_eur: K.incomeMarriedPerChild.value,
+        single_parent_base_eur: K.incomeSingleParentBase.value, single_parent_per_child_beyond_first_eur: K.incomeSingleParentPerChild.value,
+        ref: K.incomeMin.ref,
+      },
+      max_property_value_eur: K.maxPropertyValue,
+      max_loan_eur: K.maxAmount,
+      max_ltv_pct: K.maxLtvPct,
+      term_years: { min: K.minYears.value, max: K.maxYears.value, ref: K.maxYears.ref },
+      max_sqm: K.maxSqm,
+      sqm_per_child_above_four: K.sqmBonusPerChild,
+      built_by: K.builtBy,
+      built_by_disability_67: K.builtByDisability,
+      program_share: K.programShare,
+      program_rate_pct: K.programRatePct,
+      bank_rate_subsidy_share: K.rateSubsidyShare,
+      bank_rate_note: 'The bank half carries the bank\'s own rate, capped at the maximum it declared to the HDB; those rates are bank terms, not set by the decision, and are not yet published.',
+      lines: spitiMou3TermLines(),
+    },
+    applications: {
+      open: s.acceptsApplications,
+      opens_on: SPITI_MOU_3_OPENING.opensOn,
+      opens_on_ref: SPITI_MOU_3_OPENING.ref,
+      last_checked: SPITI_MOU_3_OPENING.checkedAt,
+      deadline: K.applicationDeadline.value,
+      contract_deadline: K.contractDeadline.value,
     },
     banks_taking_interest: spitiMou3InterestLine(),
     banks: SPITI_MOU_3_INTEREST.banks.map(b => ({ name: b.nameEn, url: b.url })),
     ...(spitiMouClosedSentence(today) ? { spiti_mou_2: spitiMouClosedSentence(today) } : {}),
-    source: { name: 'Ελληνική Αναπτυξιακή Τράπεζα', url: v.source },
-    as_of: v.checkedAt,
+    source: { name: `ΚΥΑ ${SPITI_MOU_3_KYA.number}, ΦΕΚ ${SPITI_MOU_3_KYA.fek}`, url: SPITI_MOU_3_KYA.url },
+    as_of: SPITI_MOU_3_KYA.toolReadAt,
     valid_to: v.validTo,
     url: assistantLink(SPITI_MOU_3_GUIDE),
     disclaimer: ASSISTANT_DISCLAIMER,

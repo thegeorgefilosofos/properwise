@@ -64,7 +64,7 @@ const GUIDES_EN: readonly EnGuide[] = [
   {
     el: '/odigos/spiti-mou-3-ti-allazei', topic: 'agora',
     title: 'Spiti mou III: Greece’s state-backed home loans',
-    desc: 'What Spiti mou I and II offered, what is official so far for the new round and what has only been reported.',
+    desc: 'The terms of Spiti mou III from the decision in the Government Gazette, article by article, next to what Spiti mou I and II offered.',
   },
 ];
 

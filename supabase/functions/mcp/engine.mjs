@@ -2095,8 +2095,8 @@ function numKeys(data) {
   return keyCount;
 }
 var getParsedType = (data) => {
-  const t = typeof data;
-  switch (t) {
+  const t2 = typeof data;
+  switch (t2) {
     case "undefined":
       return "undefined";
     case "string":
@@ -2135,7 +2135,7 @@ var getParsedType = (data) => {
       }
       return "object";
     default:
-      throw new Error(`Unknown data type: ${t}`);
+      throw new Error(`Unknown data type: ${t2}`);
   }
 };
 var propertyKeyTypes = /* @__PURE__ */ new Set(["string", "number", "symbol"]);
@@ -2435,8 +2435,8 @@ function getLengthableOrigin(input) {
   return "unknown";
 }
 function parsedType(data) {
-  const t = typeof data;
-  switch (t) {
+  const t2 = typeof data;
+  switch (t2) {
     case "number": {
       return Number.isNaN(data) ? "nan" : "number";
     }
@@ -2453,7 +2453,7 @@ function parsedType(data) {
       }
     }
   }
-  return t;
+  return t2;
 }
 function issue(...args) {
   const [iss, input, inst] = args;
@@ -4108,7 +4108,7 @@ function handleCatchall(proms, input, payload, ctx, def, inst, abortEarly) {
   const unrecognized = [];
   const keySet = def.keySet;
   const _catchall = def.catchall._zod;
-  const t = _catchall.def.type;
+  const t2 = _catchall.def.type;
   const optin = _catchall.optin;
   const optout = _catchall.optout;
   let seen = 0;
@@ -4121,11 +4121,11 @@ function handleCatchall(proms, input, payload, ctx, def, inst, abortEarly) {
     if (keySet.has(key))
       continue;
     if (key === "__proto__") {
-      if (t === "never")
+      if (t2 === "never")
         unrecognized.push(key);
       continue;
     }
-    if (t === "never") {
+    if (t2 === "never") {
       unrecognized.push(key);
       continue;
     }
@@ -7076,7 +7076,7 @@ function stringifyKeyNames(bySchema, json, visited) {
       json = { ...json, [keyword]: mapped };
   }
   const types = Array.isArray(json.type) ? json.type : [json.type];
-  const numericType = !types.includes("string") && types.some((t) => t === "number" || t === "integer");
+  const numericType = !types.includes("string") && types.some((t2) => t2 === "number" || t2 === "integer");
   const values = json.enum ?? (json.const !== void 0 ? [json.const] : void 0);
   if (!numericType && !values?.some((v) => typeof v === "number"))
     return json;
@@ -10541,8 +10541,8 @@ var NOT_IN_ERA$1 = {
   ok: false,
   reason: "not-in-era"
 };
-function toolNeedsLegacyWrap(t) {
-  return isPlainObject$6(t) && isPlainObject$6(t["outputSchema"]) && isNonObjectJsonSchemaRoot(t["outputSchema"]);
+function toolNeedsLegacyWrap(t2) {
+  return isPlainObject$6(t2) && isPlainObject$6(t2["outputSchema"]) && isNonObjectJsonSchemaRoot(t2["outputSchema"]);
 }
 function toNeutralResult(value) {
   return value;
@@ -10592,13 +10592,13 @@ var rev2025Codec = {
   encodeResult(method, result2) {
     if (method !== "tools/list") return result2;
     const tools = result2.tools;
-    if (!Array.isArray(tools) || !tools.some((t) => toolNeedsLegacyWrap(t))) return result2;
+    if (!Array.isArray(tools) || !tools.some((t2) => toolNeedsLegacyWrap(t2))) return result2;
     return {
       ...result2,
-      tools: tools.map((t) => toolNeedsLegacyWrap(t) ? {
-        ...t,
-        outputSchema: wrapOutputSchemaForLegacy(t.outputSchema)
-      } : t)
+      tools: tools.map((t2) => toolNeedsLegacyWrap(t2) ? {
+        ...t2,
+        outputSchema: wrapOutputSchemaForLegacy(t2.outputSchema)
+      } : t2)
     };
   },
   encodeErrorCode: (code) => code === -32002 ? -32602 : code,
@@ -15639,7 +15639,7 @@ var McpServer = class {
     return createCompletionResult(await completer(request.params.argument.value, request.params.context));
   }
   async handleResourceCompletion(request, ref) {
-    const template = Object.values(this._registeredResourceTemplates).find((t) => t.resourceTemplate.uriTemplate.toString() === ref.uri);
+    const template = Object.values(this._registeredResourceTemplates).find((t2) => t2.resourceTemplate.uriTemplate.toString() === ref.uri);
     if (!template) {
       if (this._registeredResources[ref.uri]) return EMPTY_COMPLETION_RESULT;
       throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Resource template ${request.params.ref.uri} not found`);
@@ -17372,7 +17372,7 @@ function createLimiter(o) {
   const hits = /* @__PURE__ */ new Map();
   return {
     take(key, now = Date.now()) {
-      const recent = (hits.get(key) ?? []).filter((t) => now - t < o.windowMs);
+      const recent = (hits.get(key) ?? []).filter((t2) => now - t2 < o.windowMs);
       if (recent.length >= o.limit) {
         hits.set(key, recent);
         return false;
@@ -17719,7 +17719,7 @@ var ENFIA_EN = {
   annual: "ENFIA per year",
   dock: "Breakdown",
   perMonth: "Per month",
-  nextDue: (date3) => `Next installment, due ${date3}`,
+  nextDue: (date4) => `Next installment, due ${date4}`,
   perInstalment: (n) => `Per installment, ${n} installments`,
   sayMonthly: (a, m) => `ENFIA ${a} a year, ${m} a month.`,
   sayInstalments: (a, n, i) => `ENFIA ${a} a year, in ${n} installments of ${i}.`,
@@ -17731,8 +17731,8 @@ var ENFIA_EN = {
   ageCoef: "Age coefficient",
   basic: "Main building tax",
   auxRow: (c) => `Ancillary spaces (coefficient ${c}, no floor coefficient)`,
-  extra: (t) => `Additional tax (value above ${t})`,
-  surcharge: (t) => `Surcharge (property above ${t})`,
+  extra: (t2) => `Additional tax (value above ${t2})`,
+  surcharge: (t2) => `Surcharge (property above ${t2})`,
   reduction: (pct2, b) => `Automatic reduction ${pct2}${b ? ` (property up to ${b})` : ""}`,
   notIncludedLead: "What it doesn’t include.",
   notIncluded: (relief) => `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ""}, or the special coefficients for plots and frontage. Eligibility for a reduction or exemption is confirmed by an accountant.`,
@@ -17753,6 +17753,286 @@ var ENFIA_EN = {
 var EL = "Γενική πληροφόρηση, όχι φορολογική συμβουλή. Έλεγξε τα ποσά με λογιστή πριν δηλώσεις ή πληρώσεις.";
 var EN = "General information, not tax advice. Check the figures with an accountant before you file or pay.";
 var ASSISTANT_DISCLAIMER = `${EL} ${EN}`;
+
+// lib/loans/programStatus.ts
+var CLOSING_SOON_DAYS = 30;
+var DAY_MS = 864e5;
+function parseProgramDate(raw) {
+  const s = (raw || "").trim();
+  if (!s) return null;
+  let iso3 = null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) iso3 = s;
+  else {
+    const m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) iso3 = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  }
+  if (!iso3) return null;
+  const d = /* @__PURE__ */ new Date(`${iso3}T00:00:00`);
+  return isNaN(d.getTime()) ? null : d;
+}
+var daysBetweenDates = (from, to) => Math.round((to.getTime() - from.getTime()) / DAY_MS);
+function programDateLabel(raw) {
+  const d = parseProgramDate(raw);
+  if (!d) return (raw || "").trim();
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+}
+function programStatus(p, today) {
+  const t2 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const apply = parseProgramDate(p.applicationDeadline);
+  const sign = parseProgramDate(p.deadline);
+  if (p.status === "upcoming") {
+    return {
+      state: "upcoming",
+      badge: "Επερχόμενο",
+      acceptsApplications: false,
+      daysLeft: null,
+      note: "Δεν έχει ανοίξει ακόμη. Οι όροι ανακοινώνονται πριν την έναρξη."
+    };
+  }
+  const applyBy = apply ?? sign;
+  if (!applyBy) {
+    return { state: "open-ended", badge: "Ενεργό", acceptsApplications: true, daysLeft: null, note: "" };
+  }
+  const daysToApply = daysBetweenDates(t2, applyBy);
+  if (daysToApply >= 0) {
+    const closing = daysToApply <= CLOSING_SOON_DAYS;
+    return {
+      state: closing ? "closing" : "open",
+      badge: closing ? "Λήγει σύντομα" : "Ενεργό",
+      acceptsApplications: true,
+      daysLeft: daysToApply,
+      // ΤΟ ΙΔΙΟ `??` ΠΟΥ ΔΙΟΡΘΩΘΗΚΕ ΠΙΟ ΚΑΤΩ, ΑΔΙΟΡΘΩΤΟ ΕΔΩ. Ο κανονικοποιητής
+      // γράφει `''` όταν λείπει η προθεσμία αίτησης και το `??` δεν πέφτει στην
+      // επόμενη τιμή για κενή συμβολοσειρά: η πρόταση έβγαινε «Οι αιτήσεις
+      // κλείνουν , σε λιγότερο από μία μέρα», με κόμμα να κρέμεται στο κενό.
+      // Μετρημένο στο «Σπίτι μου ΙΙ» στις 31/08/2026.
+      note: closing ? (() => {
+        const on = programDateLabel(p.applicationDeadline || p.deadline);
+        const inDays = daysToApply === 0 ? "λιγότερο από μία μέρα" : daysToApply === 1 ? "μία μέρα" : `${daysToApply} μέρες`;
+        return on ? `Οι αιτήσεις κλείνουν ${on}, σε ${inDays}.` : `Οι αιτήσεις κλείνουν σε ${inDays}.`;
+      })() : ""
+    };
+  }
+  if (sign && apply && sign.getTime() > apply.getTime()) {
+    const daysToSign = daysBetweenDates(t2, sign);
+    if (daysToSign >= 0) {
+      return {
+        state: "applications-closed",
+        badge: "Έκλεισαν οι αιτήσεις",
+        acceptsApplications: false,
+        daysLeft: daysToSign,
+        note: `Οι αιτήσεις έκλεισαν ${programDateLabel(p.applicationDeadline)}. Όσοι έχουν ήδη έγκριση υπογράφουν έως ${programDateLabel(p.deadline)}.`
+      };
+    }
+  }
+  const closedOn = programDateLabel(p.applicationDeadline || p.deadline);
+  return {
+    state: "closed",
+    badge: "Έκλεισε",
+    acceptsApplications: false,
+    daysLeft: daysToApply,
+    note: closedOn ? `Έκλεισε ${closedOn}. Τυχόν νέος κύκλος ανακοινώνεται από τον φορέα.` : "Έκλεισε. Τυχόν νέος κύκλος ανακοινώνεται από τον φορέα."
+  };
+}
+
+// lib/loans/spitiMou3.ts
+var SPITI_MOU_3_KYA = {
+  number: "214590 ΕΞ 2026",
+  fek: "Β΄ 7749/21.12.2026",
+  label: "ΚΥΑ 214590 ΕΞ 2026 (ΦΕΚ Β΄ 7749/21.12.2026)",
+  title: "Κριτήρια αξιολόγησης της επιλεξιμότητας για το πρόγραμμα στεγαστικών δανείων προς φυσικά πρόσωπα",
+  /** Η μέρα της δημοσίευσης· από αυτήν ισχύει (άρθρο 15). */
+  publishedOn: "2026-12-21",
+  url: "https://api.et.gr/apiFEK/2/2026/7749/pdf",
+  /** sha256 του PDF που διαβάστηκε. */
+  sha256: "b6fc6d805611a5b17a9836b7eb3e0b39ca7a8c2c597d895c5e40d931d63f981c",
+  /** Ανάγνωση εργαλείου, όχι ανθρώπου. Τον ανθρώπινο έλεγχο τον γράφει το lib/legal/validity.ts. */
+  toolReadAt: "2026-12-22"
+};
+var t = (value, ref) => ({ value, ref });
+var A3 = "άρθρο 3 παρ. 3";
+var A3a = "άρθρο 3 παρ. 3 περ. α΄";
+var A5st = "άρθρο 5 παρ. 1 περ. στ΄";
+var SPITI_MOU_3_TERMS = {
+  ageMin: t(25, A3),
+  ageMax: t(55, A3),
+  incomeMin: t(1e4, A3a),
+  incomeSingle: t(25e3, A3a),
+  incomeMarriedBase: t(35e3, A3a),
+  incomeMarriedPerChild: t(7e3, A3a),
+  incomeSingleParentBase: t(39e3, A3a),
+  /** Για κάθε παιδί πέρα από το πρώτο. */
+  incomeSingleParentPerChild: t(7e3, A3a),
+  suitableHomeBaseSqm: t(50, A5st),
+  suitableHomeDisabilityBaseSqm: t(70, A5st),
+  suitableHomeSpouseSqm: t(20, A5st),
+  /** Για καθένα από τα δύο πρώτα παιδιά. */
+  suitableHomeFirstChildrenSqm: t(25, A5st),
+  suitableHomeFirstChildrenCount: t(2, A5st),
+  /** Για το τρίτο και κάθε επόμενο. */
+  suitableHomeNextChildSqm: t(30, A5st),
+  maxPropertyValue: t(3e5, "άρθρο 4 παρ. 1.1"),
+  maxLtvPct: t(90, "άρθρο 4 παρ. 1.2"),
+  maxAmount: t(23e4, "άρθρο 4 παρ. 1.2"),
+  minYears: t(3, "άρθρο 4 παρ. 1.5"),
+  maxYears: t(30, "άρθρο 4 παρ. 1.5"),
+  /** Το μέρος του δανείου από τα κεφάλαια του προγράμματος. Το υπόλοιπο από την τράπεζα. */
+  programShare: t(0.5, "άρθρο 4 παρ. 1.6"),
+  /** Επιτόκιο στο μέρος του προγράμματος. */
+  programRatePct: t(0, "άρθρο 4 παρ. 1.11"),
+  /** Επιδότηση των τόκων του μέρους της τράπεζας, για τις ομάδες του `rateSubsidyChildren`. */
+  rateSubsidyShare: t(0.5, "άρθρο 4 παρ. 1.12"),
+  /** Τρίτεκνοι και πολύτεκνοι. */
+  rateSubsidyChildren: t(3, "άρθρο 4 παρ. 1.12"),
+  /** Με τόσα παιδιά, στους δήμους Ορεστιάδας, Σουφλίου και Διδυμοτείχου. */
+  rateSubsidyEvrosChildren: t(2, "άρθρο 4 παρ. 1.12"),
+  maxSqm: t(150, "άρθρο 4 παρ. 2.3"),
+  /** Πάνω από τόσα παιδιά, το εμβαδόν ανεβαίνει… */
+  sqmBonusAboveChildren: t(4, "άρθρο 4 παρ. 2.3"),
+  /** …κατά τόσα τ.μ. για κάθε παιδί πάνω από αυτά. */
+  sqmBonusPerChild: t(10, "άρθρο 4 παρ. 2.3"),
+  builtBy: t("2009-12-31", "άρθρο 4 παρ. 2.4"),
+  builtByDisability: t("2022-12-31", "άρθρο 4 παρ. 2.4"),
+  disabilityPct: t(67, "άρθρο 4 παρ. 2.4"),
+  /** Με οικοδομική άδεια, η παλαιότητα μετρά τόσα χρόνια μετά την έκδοση ή την τελευταία αναθεώρηση. */
+  permitLagYears: t(2, "άρθρο 5 παρ. 1 περ. ι΄"),
+  /** Χωρίς μίσθωση τόσα χρόνια από την υπογραφή της σύμβασης δανείου. */
+  noLettingYears: t(7, "άρθρο 4 παρ. 6"),
+  applicationDeadline: t("2027-10-31", "άρθρο 6 παρ. 2"),
+  contractDeadline: t("2028-03-31", "άρθρο 6 παρ. 3"),
+  /** Μήνες ισχύος της υπαγωγής, μέσα στους οποίους υπογράφονται συμβόλαιο και σύμβαση. */
+  approvalValidMonths: t(5, "άρθρο 6 παρ. 9"),
+  /** Μήνας για την προέγκριση· χωρίς απάντηση, αίτηση σε άλλη τράπεζα. */
+  preapprovalMonths: t(1, "άρθρο 6 παρ. 6"),
+  /** Τα κεφάλαια του προγράμματος, το μισό κάθε δανείου. */
+  budgetEur: t(1e9, "άρθρο 2 παρ. 3")
+};
+var SPITI_MOU_3_OPENING = {
+  opensOn: null,
+  ref: "άρθρο 6 παρ. 2",
+  where: "https://hdb.gr/",
+  checkedAt: "2026-12-22"
+};
+var K = SPITI_MOU_3_TERMS;
+var date3 = programDateLabel;
+function spitiMou3ProgramStatus(today) {
+  const day = parseProgramDate(today) ?? /* @__PURE__ */ new Date(864e13);
+  const s = programStatus({ applicationDeadline: K.applicationDeadline.value, deadline: K.contractDeadline.value }, day);
+  const opens = parseProgramDate(SPITI_MOU_3_OPENING.opensOn);
+  if (s.acceptsApplications && (!opens || day.getTime() < opens.getTime())) {
+    return {
+      state: "upcoming",
+      badge: "Επερχόμενο",
+      acceptsApplications: false,
+      daysLeft: null,
+      note: "Η ΚΥΑ δημοσιεύτηκε. Η έναρξη των αιτήσεων ανακοινώνεται από την ΕΑΤ και τις τράπεζες."
+    };
+  }
+  return s;
+}
+function spitiMou3Line() {
+  return `Οι όροι ορίστηκαν με την ${SPITI_MOU_3_KYA.label}. Την έναρξη των αιτήσεων την ανακοινώνουν η ΕΑΤ και οι τράπεζες· στον έλεγχο της ${date3(SPITI_MOU_3_OPENING.checkedAt)} δεν είχε ανακοινωθεί. Υπαγωγή έως ${date3(K.applicationDeadline.value)}.`;
+}
+function spitiMou3TermLines() {
+  const nextChild = K.suitableHomeFirstChildrenCount.value + 1;
+  return [
+    {
+      label: "Ηλικία",
+      ref: K.ageMin.ref,
+      text: `${fn(K.ageMin.value)} έως ${fn(K.ageMax.value)} ετών, συμπληρωμένα έως 31/12 του έτους της αίτησης. Για ζευγάρι αρκεί ο ένας.`
+    },
+    {
+      label: "Εισόδημα, άγαμος",
+      ref: K.incomeSingle.ref,
+      text: `${feWhole(K.incomeMin.value)} έως ${feWhole(K.incomeSingle.value)}.`
+    },
+    {
+      label: "Εισόδημα, ζευγάρι",
+      ref: K.incomeMarriedBase.ref,
+      text: `${feWhole(K.incomeMin.value)} έως ${feWhole(K.incomeMarriedBase.value)}, συν ${feWhole(K.incomeMarriedPerChild.value)} για κάθε παιδί.`
+    },
+    {
+      label: "Εισόδημα, μονογονεϊκή οικογένεια",
+      ref: K.incomeSingleParentBase.ref,
+      text: `${feWhole(K.incomeMin.value)} έως ${feWhole(K.incomeSingleParentBase.value)}, συν ${feWhole(K.incomeSingleParentPerChild.value)} για κάθε παιδί πέρα από το πρώτο.`
+    },
+    {
+      label: "Ποιο εισόδημα",
+      ref: K.incomeMin.ref,
+      text: "Το φορολογητέο του τελευταίου φορολογικού έτους, οικογενειακό για ζευγάρι. Αν περνά το ανώτατο, μετρά ο μέσος όρος της τελευταίας τριετίας· για το κατώτατο όχι."
+    },
+    {
+      label: "Κατοικία που έχει ήδη",
+      ref: K.suitableHomeBaseSqm.ref,
+      text: `Κατάλληλη θεωρείται πάνω από ${fn(K.suitableHomeBaseSqm.value)} τ.μ. κύριων χώρων, συν ${fn(K.suitableHomeSpouseSqm.value)} για σύζυγο, ${fn(K.suitableHomeFirstChildrenSqm.value)} για καθένα από τα δύο πρώτα παιδιά και ${fn(K.suitableHomeNextChildSqm.value)} από το ${nextChild === 3 ? "τρίτο" : `${nextChild}ο`}. Με αναπηρία ${fpRate(K.disabilityPct.value)} και άνω η βάση είναι ${fn(K.suitableHomeDisabilityBaseSqm.value)} τ.μ.`
+    },
+    {
+      label: "Αξία ακινήτου",
+      ref: K.maxPropertyValue.ref,
+      text: `Έως ${feWhole(K.maxPropertyValue.value)}, όπως γράφεται στο συμβόλαιο αγοράς.`
+    },
+    {
+      label: "Ποσό δανείου",
+      ref: K.maxAmount.ref,
+      text: `Έως ${fpRate(K.maxLtvPct.value)} της αξίας, το πολύ ${feWhole(K.maxAmount.value)}. Το υπόλοιπο από ίδια κεφάλαια.`
+    },
+    {
+      label: "Διάρκεια",
+      ref: K.maxYears.ref,
+      text: `${fn(K.minYears.value)} έως ${fn(K.maxYears.value)} έτη, χωρίς περίοδο χάριτος. Πρόωρη εξόφληση χωρίς ποινή.`
+    },
+    {
+      label: "Χρηματοδότηση",
+      ref: `${K.programShare.ref}, ${K.programRatePct.ref.replace("άρθρο 4 ", "")}`,
+      text: `${fpRate(K.programShare.value * 100)} από κεφάλαια του προγράμματος με επιτόκιο ${fpRate(K.programRatePct.value)}. Το άλλο ${fpRate((1 - K.programShare.value) * 100)} από την τράπεζα, με επιτόκιο έως το ανώτατο που δηλώνει η ίδια και δημοσιεύει η ΕΑΤ.`
+    },
+    {
+      label: "Επιδότηση τόκων",
+      ref: K.rateSubsidyShare.ref,
+      text: `Για τρίτεκνους, πολύτεκνους, μονογονείς και ΑμεΑ, ${fpRate(K.rateSubsidyShare.value * 100)} των τόκων του μέρους της τράπεζας σε όλη τη διάρκεια. Και για όσους έχουν ${fn(K.rateSubsidyEvrosChildren.value)} παιδιά και αγοράζουν στους δήμους Ορεστιάδας, Σουφλίου ή Διδυμοτείχου.`
+    },
+    {
+      label: "Εισφορά και κανόνες",
+      ref: "άρθρο 4 παρ. 1.3",
+      text: "Απαλλαγή από την εισφορά του ν. 128/1975 για όλο το κεφάλαιο· εξαίρεση από τον ν. 4438/2016."
+    },
+    {
+      label: "Εμβαδόν",
+      ref: K.maxSqm.ref,
+      text: `Έως ${fn(K.maxSqm.value)} τ.μ. κύριων χώρων, χωρίς αποθήκες και θέσεις στάθμευσης. Με περισσότερα από ${fn(K.sqmBonusAboveChildren.value)} παιδιά, ${fn(K.sqmBonusPerChild.value)} τ.μ. ακόμη για κάθε παιδί πέρα από το ${K.sqmBonusAboveChildren.value === 4 ? "τέταρτο" : `${K.sqmBonusAboveChildren.value}ο`}.`
+    },
+    {
+      label: "Παλαιότητα κτιρίου",
+      ref: `${K.builtBy.ref}, ${K.permitLagYears.ref}`,
+      text: `Κατασκευή έως ${date3(K.builtBy.value)}. Με οικοδομική άδεια, η παλαιότητα μετρά ${fn(K.permitLagYears.value)} χρόνια μετά την έκδοση ή την τελευταία αναθεώρηση. Για ΑμεΑ με ${fpRate(K.disabilityPct.value)} και άνω ή με παιδί με τέτοια αναπηρία, έως ${date3(K.builtByDisability.value)}.`
+    },
+    {
+      label: "Πωλητής",
+      ref: "άρθρο 4 παρ. 2.1",
+      text: "Όχι συγγενής α΄ ή β΄ βαθμού, σύζυγος ή μέρος συμφώνου συμβίωσης."
+    },
+    {
+      label: "Μετά την αγορά",
+      ref: K.noLettingYears.ref,
+      text: `Χωρίς μίσθωση για ${fn(K.noLettingYears.value)} χρόνια από τη σύμβαση δανείου. Μεταβίβαση μόνο μετά την εξόφληση.`
+    },
+    {
+      label: "Ποιοι εξαιρούνται",
+      ref: "άρθρο 4 παρ. 1.10",
+      text: "Όσοι χρηματοδοτήθηκαν για πρώτη κατοικία από το «Σπίτι μου» της ΕΑΤ ή από άλλο πρόγραμμα του Ταμείου Ανάκαμψης ή της ΕΕ."
+    },
+    {
+      label: "Αίτηση",
+      ref: "άρθρο 6 παρ. 1",
+      text: `Σε μία μόνο τράπεζα. Σε άλλη μόνο αν απορριφθεί ή αν δεν απαντήσει σε ${fn(K.preapprovalMonths.value)} μήνα.`
+    },
+    {
+      label: "Προθεσμίες",
+      ref: `${K.applicationDeadline.ref}, ${K.contractDeadline.ref.replace("άρθρο 6 ", "")}`,
+      text: `Υπαγωγή έως ${date3(K.applicationDeadline.value)}, με δυνατότητα παράτασης. Σύμβαση δανείου έως ${date3(K.contractDeadline.value)}. Η υπαγωγή ισχύει ${fn(K.approvalValidMonths.value)} μήνες.`
+    }
+  ];
+}
 
 // lib/core/site.ts
 var FALLBACK = "https://properwise.gr";
@@ -17787,17 +18067,17 @@ var SHARE_IMAGE = {
 // lib/core/greek.ts
 var stripMoney = (s) => String(s ?? "").replace(/[€\s ]/g, "").replace(/["']/g, "").trim();
 function parseAmount(text) {
-  let t = stripMoney(text ?? "");
-  if (!t || !/\d/.test(t)) return null;
-  const negative = /^\(.*\)$/.test(t) || t.startsWith("-");
-  t = t.replace(/[()]/g, "").replace(/^[-+]/, "");
-  if (!/^[\d.,]+$/.test(t)) return null;
-  const cut = Math.max(t.lastIndexOf(","), t.lastIndexOf("."));
-  let intPart = t, decPart = "";
+  let t2 = stripMoney(text ?? "");
+  if (!t2 || !/\d/.test(t2)) return null;
+  const negative = /^\(.*\)$/.test(t2) || t2.startsWith("-");
+  t2 = t2.replace(/[()]/g, "").replace(/^[-+]/, "");
+  if (!/^[\d.,]+$/.test(t2)) return null;
+  const cut = Math.max(t2.lastIndexOf(","), t2.lastIndexOf("."));
+  let intPart = t2, decPart = "";
   if (cut >= 0) {
-    const after = t.slice(cut + 1);
+    const after = t2.slice(cut + 1);
     if (after.length >= 1 && after.length <= 2 && /^\d+$/.test(after)) {
-      intPart = t.slice(0, cut);
+      intPart = t2.slice(0, cut);
       decPart = after;
     }
   }
@@ -18130,12 +18410,12 @@ function ownerObligations(year, opts = {}) {
   });
   if (issued) {
     for (let k = 2; k <= Math.min(n, 11); k++) {
-      const t = issueMonth + k - 1;
+      const t2 = issueMonth + k - 1;
       const isLast = count != null && k === count;
       out.push({
         kind: "enfia-instalment",
         id: `enfia-instalment-${year}-${k}`,
-        date: lastWorkingDayOfMonth(year + Math.floor(t / 12), t % 12),
+        date: lastWorkingDayOfMonth(year + Math.floor(t2 / 12), t2 % 12),
         title: isLast ? `ΕΝΦΙΑ, ${k}η και τελευταία δόση` : `ΕΝΦΙΑ, ${k}η δόση`,
         notes: `Καταληκτική ${k}ης ${isLast ? "και τελευταίας " : ""}δόσης ΕΝΦΙΑ, την τελευταία εργάσιμη του μήνα της.${countNote}${enfiaBasis} ${CONFIRM}`,
         category: "tax",
@@ -18196,12 +18476,12 @@ function ownerObligations(year, opts = {}) {
   });
   const incomeNil = opts.incomeTaxNil?.includes(year - 1) ?? false;
   for (let k = 1; !incomeNil && k <= INCOME_TAX_INSTALMENTS; k++) {
-    const t = INCOME_FIRST_MONTH + k - 1;
+    const t2 = INCOME_FIRST_MONTH + k - 1;
     const isLast = k === INCOME_TAX_INSTALMENTS;
     out.push({
       kind: "income-instalment",
       id: `income-instalment-${year}-${k}`,
-      date: lastWorkingDayOfMonth(year + Math.floor(t / 12), t % 12),
+      date: lastWorkingDayOfMonth(year + Math.floor(t2 / 12), t2 % 12),
       title: isLast ? `Φόρος εισοδήματος, ${k}η και τελευταία δόση` : `Φόρος εισοδήματος, ${k}η δόση`,
       notes: `Καταληκτική ${k}ης ${isLast ? "και τελευταίας " : ""}δόσης του φόρου εισοδήματος της δήλωσης ${year}, την τελευταία εργάσιμη του μήνα. Ο φόρος πληρώνεται σε ${INCOME_TAX_INSTALMENTS} ισόποσες μηνιαίες δόσεις, η πρώτη τον Ιούλιο (${KFE_ART67}). Αφορά μόνο όσους η εκκαθάριση της δήλωσης έβγαλε φόρο για πληρωμή που δεν εξοφλήθηκε εφάπαξ· το ποσό της δόσης είναι στο εκκαθαριστικό. ${CONFIRM}`,
       category: "tax",
@@ -18288,12 +18568,12 @@ function enfiaInstalments(annual, year, count) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const m = FIRST_MONTH + i;
-    const date3 = lastWorkingDayOfMonth(year + Math.floor(m / 12), m % 12);
+    const date4 = lastWorkingDayOfMonth(year + Math.floor(m / 12), m % 12);
     const last = i === n - 1;
     out.push({
       no: i + 1,
-      date: date3,
-      label: grDateLong(date3),
+      date: date4,
+      label: grDateLong(date4),
       amount: last ? cents3(annual - each * (n - 1)) : each
     });
   }
@@ -18419,53 +18699,53 @@ function cashReceiptTaxCost(gross, year, brackets) {
 var ETMEAR = 0.017;
 var ELECTRICITY_VAT_PCT = 6;
 var FLAT_TOLERANCE = 1.05;
-var exceedsFlatAllowance = (t, kwhMonthly) => !!t.flat_annual_kwh && kwhMonthly * 12 > t.flat_annual_kwh * FLAT_TOLERANCE;
-var overageMonthly = (t, kwhMonthly) => {
-  if (!t.flat_overage_rate || !exceedsFlatAllowance(t, kwhMonthly)) return 0;
+var exceedsFlatAllowance = (t2, kwhMonthly) => !!t2.flat_annual_kwh && kwhMonthly * 12 > t2.flat_annual_kwh * FLAT_TOLERANCE;
+var overageMonthly = (t2, kwhMonthly) => {
+  if (!t2.flat_overage_rate || !exceedsFlatAllowance(t2, kwhMonthly)) return 0;
   const projectedAnnual = kwhMonthly * 12;
-  const allowance = (t.flat_annual_kwh ?? 0) * FLAT_TOLERANCE;
-  return (projectedAnnual - allowance) * t.flat_overage_rate / 12;
+  const allowance = (t2.flat_annual_kwh ?? 0) * FLAT_TOLERANCE;
+  return (projectedAnnual - allowance) * t2.flat_overage_rate / 12;
 };
-function energyCharge(t, u) {
+function energyCharge(t2, u) {
   const kwh = Math.max(0, u.kwhMonthly);
   if (kwh === 0) return 0;
   const nightPct = Math.min(100, Math.max(0, u.nightPct));
-  const nightKwh = t.kwh_night ? kwh * (nightPct / 100) : 0;
+  const nightKwh = t2.kwh_night ? kwh * (nightPct / 100) : 0;
   const dayKwh = kwh - nightKwh;
-  const night = nightKwh * (t.kwh_night ?? t.kwh_day ?? 0);
-  const day = t.kwh_day ?? 0;
-  if (t.kwh_tier2 && t.tier2_threshold) {
-    if (t.tier2_scope === "all") return dayKwh * (dayKwh > t.tier2_threshold ? t.kwh_tier2 : day) + night;
-    const tier1 = Math.min(dayKwh, t.tier2_threshold);
-    const tier2 = Math.max(0, dayKwh - t.tier2_threshold);
-    return tier1 * day + tier2 * t.kwh_tier2 + night;
+  const night = nightKwh * (t2.kwh_night ?? t2.kwh_day ?? 0);
+  const day = t2.kwh_day ?? 0;
+  if (t2.kwh_tier2 && t2.tier2_threshold) {
+    if (t2.tier2_scope === "all") return dayKwh * (dayKwh > t2.tier2_threshold ? t2.kwh_tier2 : day) + night;
+    const tier1 = Math.min(dayKwh, t2.tier2_threshold);
+    const tier2 = Math.max(0, dayKwh - t2.tier2_threshold);
+    return tier1 * day + tier2 * t2.kwh_tier2 + night;
   }
   return dayKwh * day + night;
 }
-function monthlyCost(t, u) {
-  const vatRate = (t.vat ?? ELECTRICITY_VAT_PCT) / 100;
+function monthlyCost(t2, u) {
+  const vatRate = (t2.vat ?? ELECTRICITY_VAT_PCT) / 100;
   const zero = { supply: 0, regulated: 0, vat: 0, total: 0, overage: 0, manual: false };
-  if (t.type === "dynamic") {
+  if (t2.type === "dynamic") {
     const m = u.manualMonthly ?? 0;
     return { ...zero, supply: m, total: m, manual: true };
   }
-  if (t.priceStatus === "retro") {
+  if (t2.priceStatus === "retro") {
     const m = u.manualMonthly ?? 0;
     return { ...zero, supply: m, total: m, manual: true };
   }
-  if (t.kwh_day == null && t.type !== "fixed_monthly") {
+  if (t2.kwh_day == null && t2.type !== "fixed_monthly") {
     const m = u.manualMonthly ?? 0;
     return { ...zero, supply: m, total: m, manual: true };
   }
-  if (t.type === "fixed_monthly") {
-    const over = overageMonthly(t, u.kwhMonthly);
-    const supply2 = (t.flat_monthly || 0) + over;
+  if (t2.type === "fixed_monthly") {
+    const over = overageMonthly(t2, u.kwhMonthly);
+    const supply2 = (t2.flat_monthly || 0) + over;
     const vat2 = supply2 * vatRate;
     return { supply: cents(supply2), regulated: 0, vat: cents(vat2), total: cents(supply2 + vat2), overage: cents(over), manual: false };
   }
-  const base = u.ebill && t.fixed_ebill != null ? t.fixed_ebill : t.fixed;
-  const fixed = t.fixed_tier2 != null && t.fixed_tier2_threshold != null && u.kwhMonthly > t.fixed_tier2_threshold ? t.fixed_tier2 : base;
-  const supply = fixed + energyCharge(t, u);
+  const base = u.ebill && t2.fixed_ebill != null ? t2.fixed_ebill : t2.fixed;
+  const fixed = t2.fixed_tier2 != null && t2.fixed_tier2_threshold != null && u.kwhMonthly > t2.fixed_tier2_threshold ? t2.fixed_tier2 : base;
+  const supply = fixed + energyCharge(t2, u);
   const regulated2 = Math.max(0, u.kwhMonthly) * ETMEAR;
   const vat = (supply + regulated2) * vatRate;
   return {
@@ -18478,11 +18758,11 @@ function monthlyCost(t, u) {
   };
 }
 function compareTariffs(tariffs, u, currentId, currentCost) {
-  const rows = tariffs.filter((t) => t.type !== "dynamic").map((t) => {
-    const cost = monthlyCost(t, u);
-    const isCurrent = t.id === currentId;
+  const rows = tariffs.filter((t2) => t2.type !== "dynamic").map((t2) => {
+    const cost = monthlyCost(t2, u);
+    const isCurrent = t2.id === currentId;
     const priced2 = !(cost.manual && cost.total <= 0);
-    return { tariff: t, cost, isCurrent, thisMonth: t.current !== false, diff: isCurrent ? 0 : cents(cost.total - currentCost), priced: priced2 };
+    return { tariff: t2, cost, isCurrent, thisMonth: t2.current !== false, diff: isCurrent ? 0 : cents(cost.total - currentCost), priced: priced2 };
   });
   const byCost = (a, b) => a.cost.total - b.cost.total;
   const priced = rows.filter((r) => r.priced && r.thisMonth).sort(byCost);
@@ -18538,7 +18818,7 @@ function renovationCredit(i) {
   const perYear = cents(total / RENO_39B_YEARS);
   const shares = Array.from({ length: RENO_39B_YEARS }, (_, k) => k < RENO_39B_YEARS - 1 ? perYear : cents(total - perYear * (RENO_39B_YEARS - 1)));
   if (!i.yearTaxes) return { materialsCounted, eligible, total, perYear, shares };
-  const byYear = i.yearTaxes.slice(0, RENO_39B_YEARS).map((t, k) => renovationYearReduction(shares[k], t));
+  const byYear = i.yearTaxes.slice(0, RENO_39B_YEARS).map((t2, k) => renovationYearReduction(shares[k], t2));
   return { materialsCounted, eligible, total, perYear, shares, byYear, applied: cents(byYear.reduce((a, b) => a + b, 0)) };
 }
 function renovationYearReduction(perYear, yearTax) {
@@ -18556,8 +18836,8 @@ var RENO_LEGAL_BASIS = `${RENO_39B_LAW} · ${RENO_39B_KYA}`;
 
 // lib/loans/progress.ts
 function parseIso(s) {
-  const t = (s || "").trim();
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+  const t2 = (s || "").trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t2);
   if (!m) return null;
   const y = +m[1], mo = +m[2], d = +m[3];
   if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
@@ -18595,87 +18875,6 @@ function loanCalendarYear(input, year) {
     balance = Math.max(0, balance - p);
   }
   return { payments: last - first + 1, paid: interest + principal, interest, principal };
-}
-
-// lib/loans/programStatus.ts
-var CLOSING_SOON_DAYS = 30;
-var DAY_MS = 864e5;
-function parseProgramDate(raw) {
-  const s = (raw || "").trim();
-  if (!s) return null;
-  let iso3 = null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) iso3 = s;
-  else {
-    const m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-    if (m) iso3 = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-  }
-  if (!iso3) return null;
-  const d = /* @__PURE__ */ new Date(`${iso3}T00:00:00`);
-  return isNaN(d.getTime()) ? null : d;
-}
-var daysBetweenDates = (from, to) => Math.round((to.getTime() - from.getTime()) / DAY_MS);
-function programDateLabel(raw) {
-  const d = parseProgramDate(raw);
-  if (!d) return (raw || "").trim();
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
-}
-function programStatus(p, today) {
-  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const apply = parseProgramDate(p.applicationDeadline);
-  const sign = parseProgramDate(p.deadline);
-  if (p.status === "upcoming") {
-    return {
-      state: "upcoming",
-      badge: "Επερχόμενο",
-      acceptsApplications: false,
-      daysLeft: null,
-      note: "Δεν έχει ανοίξει ακόμη. Οι όροι ανακοινώνονται πριν την έναρξη."
-    };
-  }
-  const applyBy = apply ?? sign;
-  if (!applyBy) {
-    return { state: "open-ended", badge: "Ενεργό", acceptsApplications: true, daysLeft: null, note: "" };
-  }
-  const daysToApply = daysBetweenDates(t, applyBy);
-  if (daysToApply >= 0) {
-    const closing = daysToApply <= CLOSING_SOON_DAYS;
-    return {
-      state: closing ? "closing" : "open",
-      badge: closing ? "Λήγει σύντομα" : "Ενεργό",
-      acceptsApplications: true,
-      daysLeft: daysToApply,
-      // ΤΟ ΙΔΙΟ `??` ΠΟΥ ΔΙΟΡΘΩΘΗΚΕ ΠΙΟ ΚΑΤΩ, ΑΔΙΟΡΘΩΤΟ ΕΔΩ. Ο κανονικοποιητής
-      // γράφει `''` όταν λείπει η προθεσμία αίτησης και το `??` δεν πέφτει στην
-      // επόμενη τιμή για κενή συμβολοσειρά: η πρόταση έβγαινε «Οι αιτήσεις
-      // κλείνουν , σε λιγότερο από μία μέρα», με κόμμα να κρέμεται στο κενό.
-      // Μετρημένο στο «Σπίτι μου ΙΙ» στις 31/08/2026.
-      note: closing ? (() => {
-        const on = programDateLabel(p.applicationDeadline || p.deadline);
-        const inDays = daysToApply === 0 ? "λιγότερο από μία μέρα" : daysToApply === 1 ? "μία μέρα" : `${daysToApply} μέρες`;
-        return on ? `Οι αιτήσεις κλείνουν ${on}, σε ${inDays}.` : `Οι αιτήσεις κλείνουν σε ${inDays}.`;
-      })() : ""
-    };
-  }
-  if (sign && apply && sign.getTime() > apply.getTime()) {
-    const daysToSign = daysBetweenDates(t, sign);
-    if (daysToSign >= 0) {
-      return {
-        state: "applications-closed",
-        badge: "Έκλεισαν οι αιτήσεις",
-        acceptsApplications: false,
-        daysLeft: daysToSign,
-        note: `Οι αιτήσεις έκλεισαν ${programDateLabel(p.applicationDeadline)}. Όσοι έχουν ήδη έγκριση υπογράφουν έως ${programDateLabel(p.deadline)}.`
-      };
-    }
-  }
-  const closedOn = programDateLabel(p.applicationDeadline || p.deadline);
-  return {
-    state: "closed",
-    badge: "Έκλεισε",
-    acceptsApplications: false,
-    daysLeft: daysToApply,
-    note: closedOn ? `Έκλεισε ${closedOn}. Τυχόν νέος κύκλος ανακοινώνεται από τον φορέα.` : "Έκλεισε. Τυχόν νέος κύκλος ανακοινώνεται από τον φορέα."
-  };
 }
 
 // lib/loans/recommend.ts
@@ -18747,36 +18946,6 @@ var SPITI_MOU_3 = {
   /** Ίδιο με το checkedAt της εγγραφής `spiti-mou-3` του lib/legal/validity.ts (το κρατά η δοκιμή της): το αλλάζει ο άνθρωπος που ξαναδιαβάζει τις πηγές. */
   checkedAt: "2026-10-18"
 };
-function spitiMou3Line() {
-  const d = programDateLabel(SPITI_MOU_3.announcedOn);
-  const checked = programDateLabel(SPITI_MOU_3_REPORTED.reviewedAt);
-  return `Ανακοινώθηκε στη ΔΕΘ (${d}). Αναμένεται ΚΥΑ με τους όρους: στον τελευταίο έλεγχο (${checked}) δεν είχε δημοσιευτεί και δεν γίνονται αιτήσεις. Κατά την ανακοίνωση της ${SPITI_MOU_3.channelGen}, όχι ακόμη ΦΕΚ, ξεκινά στις ${SPITI_MOU_3.startLabel}.`;
-}
-var SPITI_MOU_3_REPORTED = {
-  /** Η ημερομηνία της ανακοίνωσης. */
-  asOf: "2026-09-10",
-  /** Ο τελευταίος έλεγχος για ΚΥΑ ή νεότερη ανακοίνωση. */
-  reviewedAt: "2026-12-22",
-  source: {
-    label: "ανακοίνωση της ΕΑΤ, 10/09/2026",
-    url: "https://hdb.gr/dynamiki-parousia-tis-ellinikis-anaptyxiakis-trapezas-stin-90i-deth-chrimatodotisi-ependyseis-kai-nea-ergaleia-gia-tin-pragmatiki-oikonomia/"
-  },
-  maxAmount: 23e4,
-  maxPropertyValue: 3e5,
-  incomeMarriedBase: 35e3,
-  incomePerChild: 7e3
-};
-function spitiMou3ReportedLines() {
-  const r = SPITI_MOU_3_REPORTED;
-  return [
-    `Δάνειο έως ${feWhole(r.maxAmount)} για κατοικία εμπορικής αξίας έως ${feWhole(r.maxPropertyValue)}.`,
-    `Εισόδημα έως ${feWhole(r.incomeMarriedBase)} για ζευγάρι, συν ${feWhole(r.incomePerChild)} για κάθε παιδί.`,
-    "Μεγαλύτερο όριο τετραγωνικών για πολύτεκνες οικογένειες· ο αριθμός δεν έχει ανακοινωθεί."
-  ];
-}
-function spitiMou3ReportedCaveat() {
-  return `Ανακοίνωση, όχι ακόμη ΦΕΚ (${SPITI_MOU_3_REPORTED.source.label}). Δεν είναι όροι του προγράμματος: θα ισχύσουν μόνο όπως γραφτούν στην ΚΥΑ.`;
-}
 var SPITI_MOU_3_INTEREST = {
   checkedAt: "2026-12-17",
   banks: [
@@ -18954,9 +19123,9 @@ var RATE_CAP = 20;
 var YEARS_CAP = 40;
 var RATE_SHOCK = 1;
 function parseRate(text) {
-  const t = String(text ?? "").trim().replace(/\s*%$/, "");
-  if (!/^\d{1,3}(?:[.,]\d{1,4})?$/.test(t)) return null;
-  const n = parseFloat(t.replace(",", "."));
+  const t2 = String(text ?? "").trim().replace(/\s*%$/, "");
+  if (!/^\d{1,3}(?:[.,]\d{1,4})?$/.test(t2)) return null;
+  const n = parseFloat(t2.replace(",", "."));
   return Number.isFinite(n) ? n : null;
 }
 function loanRate(i) {
@@ -20571,10 +20740,10 @@ var raaeyLatest_default = {
 var UNKNOWN = /^Η τιμή δεν είναι ακόμ[αη] γνωστή$/;
 var NIGHT = "Τελική Τιμή Προμήθειας Διζωνικής Κατανάλωσης";
 var num2 = (s) => {
-  const t = s.trim();
-  if (UNKNOWN.test(t)) return null;
-  if (!/^\d+(\.\d+)?$/.test(t)) throw new Error(`Τιμή ΡΑΑΕΥ που δεν διαβάζεται: «${s}»`);
-  return Number(t);
+  const t2 = s.trim();
+  if (UNKNOWN.test(t2)) return null;
+  if (!/^\d+(\.\d+)?$/.test(t2)) throw new Error(`Τιμή ΡΑΑΕΥ που δεν διαβάζεται: «${s}»`);
+  return Number(t2);
 };
 function parseRaaeyPrice(text) {
   let main = text.trim(), night = null, hasNight = false;
@@ -20611,22 +20780,22 @@ function parseRaaeyPrice(text) {
   return out;
 }
 function parseRaaeyFixed(text) {
-  const t = text.trim();
-  const tier = /^0KWh - (\d+)KWh \/ (\S+) (\d+)KWh \+ \/ (\S+)$/.exec(t);
+  const t2 = text.trim();
+  const tier = /^0KWh - (\d+)KWh \/ (\S+) (\d+)KWh \+ \/ (\S+)$/.exec(t2);
   if (tier) {
     if (Number(tier[3]) !== Number(tier[1]) + 1) throw new Error(`Κλίμακες παγίου που δεν συνέχονται: «${text}»`);
     const a = num2(tier[2]), b = num2(tier[4]);
     if (a == null || b == null) throw new Error(`Πάγιο χωρίς τιμή: «${text}»`);
     return { fixed: a, tier2: { fixed: b, threshold: Number(tier[1]) } };
   }
-  const v = num2(t);
+  const v = num2(t2);
   if (v == null) throw new Error(`Πάγιο χωρίς τιμή: «${text}»`);
   return { fixed: v, tier2: null };
 }
 function parseRaaeyDuration(text) {
-  const t = text.trim();
-  if (/^Αορίστου/.test(t)) return 0;
-  if (/^\d+$/.test(t)) return Number(t);
+  const t2 = text.trim();
+  if (/^Αορίστου/.test(t2)) return 0;
+  if (/^\d+$/.test(t2)) return Number(t2);
   throw new Error(`Διάρκεια που δεν διαβάζεται: «${text}»`);
 }
 var RAAEY_BADGE = {
@@ -20799,7 +20968,7 @@ function raaeyAdditions(sheet, linked) {
   return out;
 }
 function addRaaeyPower(providers) {
-  const linked = new Set(providers.flatMap((p) => p.tariffs.map((t) => t.raaey).filter((x) => !!x)));
+  const linked = new Set(providers.flatMap((p) => p.tariffs.map((t2) => t2.raaey).filter((x) => !!x)));
   for (const sheet of ["power-residential", "power-business"]) {
     for (const r of raaeyAdditions(sheet, linked)) {
       const prov = RAAEY_PROVIDER[r.provider];
@@ -20811,7 +20980,7 @@ function addRaaeyPower(providers) {
       }
       const { badge, type } = RAAEY_BADGE[r.colour];
       const p = raaeyPrices(r);
-      const t = {
+      const t2 = {
         id: idOf(r),
         name: r.name,
         badge,
@@ -20835,7 +21004,7 @@ function addRaaeyPower(providers) {
         raaey: `${sheet}:${r.row}`,
         desc: raaeyDesc(r)
       };
-      g.tariffs.push(t);
+      g.tariffs.push(t2);
     }
   }
   return providers;
@@ -20901,8 +21070,8 @@ var FLAT_WITHOUT_ALLOWANCE = /* @__PURE__ */ new Set([
   "zen_zenergy_m",
   "zen_zenergy_l"
 ]);
-var ALL_TARIFFS = () => PROVIDERS.flatMap((p) => p.tariffs.map((t) => ({ ...t, current: t.priceMonth === CATALOGUE_MONTH_GEN, providerLabel: p.label, providerUrl: p.url })));
-var COMPARABLE_TARIFFS = () => ALL_TARIFFS().filter((t) => !t.studentOnly && !t.settled && !t.notAvailable);
+var ALL_TARIFFS = () => PROVIDERS.flatMap((p) => p.tariffs.map((t2) => ({ ...t2, current: t2.priceMonth === CATALOGUE_MONTH_GEN, providerLabel: p.label, providerUrl: p.url })));
+var COMPARABLE_TARIFFS = () => ALL_TARIFFS().filter((t2) => !t2.studentOnly && !t2.settled && !t2.notAvailable);
 var PROVIDERS = [
   {
     value: "dei",
@@ -21309,17 +21478,17 @@ function staleCatalogueNote(verifiedAt = TARIFFS_VERIFIED, maxAgeDays = TARIFFS_
     body: `Η σειρά ίσχυε έως τις ${asOfDate(rankUntil(verifiedAt, maxAgeDays))}. Οι πάροχοι ανακοινώνουν νέες τιμές κάθε μήνα, γι’ αυτό ο πίνακας μένει ενδεικτικός: σε αλφαβητική σειρά, χωρίς κατάταξη και χωρίς φθηνότερο.`
   };
 }
-function whyUnranked(t, kwhMonthly, priced) {
-  if (!priced) return t.priceStatus === "retro" ? "retro" : "unknown";
-  if (t.type === "vnm") return "conditional";
-  if (t.type === "fixed_monthly") {
-    if (FLAT_WITHOUT_ALLOWANCE.has(t.id)) return "no-allowance";
-    if (!t.flat_overage_rate && exceedsFlatAllowance(t, kwhMonthly)) return "over-allowance";
+function whyUnranked(t2, kwhMonthly, priced) {
+  if (!priced) return t2.priceStatus === "retro" ? "retro" : "unknown";
+  if (t2.type === "vnm") return "conditional";
+  if (t2.type === "fixed_monthly") {
+    if (FLAT_WITHOUT_ALLOWANCE.has(t2.id)) return "no-allowance";
+    if (!t2.flat_overage_rate && exceedsFlatAllowance(t2, kwhMonthly)) return "over-allowance";
   }
-  if (t.current === false) return "other-month";
+  if (t2.current === false) return "other-month";
   return null;
 }
-var residential = () => COMPARABLE_TARIFFS().filter((t) => t.segment === "residential");
+var residential = () => COMPARABLE_TARIFFS().filter((t2) => t2.segment === "residential");
 function comparePower(input, today) {
   const raw = Number.isFinite(input.kwh) ? Math.max(0, input.kwh) : 0;
   const kwhMonthly = input.period === "year" ? raw / 12 : raw;
@@ -21328,7 +21497,7 @@ function comparePower(input, today) {
   const fresh = freshness(TARIFFS_VERIFIED, today, TARIFFS_MAX_AGE_DAYS);
   const recommend = canRecommend(fresh, estimateUsage(void 0, void 0, kwhMonthly).reliable);
   const badge = POWER_COLOURS.find((c) => c.value === input.colour)?.badge ?? null;
-  const pool = residential().filter((t) => badge === null ? true : t.badge === badge);
+  const pool = residential().filter((t2) => badge === null ? true : t2.badge === badge);
   const all = compareTariffs(pool, usage, null, 0).map((r) => {
     const unranked = whyUnranked(r.tariff, kwhMonthly, r.priced);
     const known = unranked !== "retro" && unranked !== "unknown" && unranked !== "no-allowance" && unranked !== "over-allowance";
@@ -21443,8 +21612,8 @@ function renoFromFields(v) {
   const services = amount2(v.ypiresies);
   const materials = amount2(v.ylika);
   const taxes = TAX_KEYS.map((k) => typed(v[k]));
-  const anyTax = taxes.some((t) => t !== null);
-  const r = renovationCredit({ services, materials, yearTaxes: anyTax ? taxes.map((t) => t ?? 0) : void 0 });
+  const anyTax = taxes.some((t2) => t2 !== null);
+  const r = renovationCredit({ services, materials, yearTaxes: anyTax ? taxes.map((t2) => t2 ?? 0) : void 0 });
   return { services, materials, taxes, anyTax, r };
 }
 
@@ -22470,13 +22639,13 @@ var GUIDES = [
     rules: ["enfia-instalments"]
   },
   // ── Τέταρτο κύμα (19.10.2026). Μετά τη ΔΕΘ ο κόσμος ψάχνει «Σπίτι μου 3». Τα
-  // όρια του Ι, του ΙΙ και ό,τι έχει ανακοινωθεί για το ΙΙΙ από το
-  // lib/loans/recommend.ts· όταν βγει η ΚΥΑ, αλλάζει εκεί και εδώ το `updated`.
+  // όρια του Ι και του ΙΙ από το lib/loans/recommend.ts· του ΙΙΙ από την ΚΥΑ
+  // 214590 ΕΞ 2026 (lib/loans/spitiMou3.ts), από 22/12/2026.
   {
     href: "/odigos/spiti-mou-3-ti-allazei",
     kicker: "Στεγαστικό",
     title: "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει",
-    desc: "Τα όρια του Σπίτι μου Ι και ΙΙ δίπλα σε ό,τι έχει ανακοινωθεί για το ΙΙΙ χωρίς ακόμη ΦΕΚ και τι γίνεται μέχρι να βγει η ΚΥΑ.",
+    desc: "Οι όροι του Σπίτι μου ΙΙΙ από την ΚΥΑ στο ΦΕΚ, άρθρο προς άρθρο, δίπλα στα όρια του Σπίτι μου Ι και ΙΙ και τι μένει ως την έναρξη.",
     published: "2026-10-19",
     updated: "2026-12-22",
     tools: ["/ypologismos-stegastikou-daneiou", "/exoda-agoras-akinitou"],
@@ -22605,7 +22774,7 @@ var GUIDES_EN = [
     el: "/odigos/spiti-mou-3-ti-allazei",
     topic: "agora",
     title: "Spiti mou III: Greece’s state-backed home loans",
-    desc: "What Spiti mou I and II offered, what is official so far for the new round and what has only been reported."
+    desc: "The terms of Spiti mou III from the decision in the Government Gazette, article by article, next to what Spiti mou I and II offered."
   }
 ];
 var enGuides = () => GUIDES_EN.flatMap((g) => {
@@ -22774,29 +22943,58 @@ function shortTermEstimate(a, today) {
 var SPITI_MOU_3_GUIDE = "/odigos/spiti-mou-3-ti-allazei";
 function spitiMou3Status(today) {
   const v = regulated("spiti-mou-3");
-  const r = SPITI_MOU_3_REPORTED;
+  const K2 = SPITI_MOU_3_TERMS;
+  const s = spitiMou3ProgramStatus(today);
   return {
     program: SPITI_MOU_3.name,
     status: spitiMou3Line(),
-    // Για τον πράκτορα που δεν διαβάζει ελληνικά: χωρίς κοινή υπουργική απόφαση δεν υπάρχουν όροι.
-    // Γίνεται `true` μόνο μαζί με τα όρια στο SPITI_MOU_3, από το ΦΕΚ.
-    official_terms: { kya_published: false, status: "awaiting_kya", last_checked: r.reviewedAt },
-    announced: {
-      max_loan_eur: r.maxAmount,
-      max_property_value_eur: r.maxPropertyValue,
-      income_limit_couple_eur: r.incomeMarriedBase,
-      income_per_child_eur: r.incomePerChild,
-      announced_on: r.asOf,
-      last_checked_for_official_terms: r.reviewedAt,
-      lines: spitiMou3ReportedLines(),
-      caveat: spitiMou3ReportedCaveat(),
-      source_url: r.source.url
+    kya: {
+      number: SPITI_MOU_3_KYA.number,
+      fek: SPITI_MOU_3_KYA.fek,
+      date: SPITI_MOU_3_KYA.publishedOn,
+      url: SPITI_MOU_3_KYA.url,
+      sha256: SPITI_MOU_3_KYA.sha256,
+      read_by_tool_on: SPITI_MOU_3_KYA.toolReadAt
+    },
+    official_terms: {
+      kya_published: true,
+      age: { min: K2.ageMin.value, max: K2.ageMax.value, ref: K2.ageMin.ref, note: "Age reached by 31 December of the application year; for a couple, one of the two." },
+      income: {
+        min_eur: K2.incomeMin.value,
+        single_eur: K2.incomeSingle.value,
+        couple_base_eur: K2.incomeMarriedBase.value,
+        couple_per_child_eur: K2.incomeMarriedPerChild.value,
+        single_parent_base_eur: K2.incomeSingleParentBase.value,
+        single_parent_per_child_beyond_first_eur: K2.incomeSingleParentPerChild.value,
+        ref: K2.incomeMin.ref
+      },
+      max_property_value_eur: K2.maxPropertyValue,
+      max_loan_eur: K2.maxAmount,
+      max_ltv_pct: K2.maxLtvPct,
+      term_years: { min: K2.minYears.value, max: K2.maxYears.value, ref: K2.maxYears.ref },
+      max_sqm: K2.maxSqm,
+      sqm_per_child_above_four: K2.sqmBonusPerChild,
+      built_by: K2.builtBy,
+      built_by_disability_67: K2.builtByDisability,
+      program_share: K2.programShare,
+      program_rate_pct: K2.programRatePct,
+      bank_rate_subsidy_share: K2.rateSubsidyShare,
+      bank_rate_note: "The bank half carries the bank's own rate, capped at the maximum it declared to the HDB; those rates are bank terms, not set by the decision, and are not yet published.",
+      lines: spitiMou3TermLines()
+    },
+    applications: {
+      open: s.acceptsApplications,
+      opens_on: SPITI_MOU_3_OPENING.opensOn,
+      opens_on_ref: SPITI_MOU_3_OPENING.ref,
+      last_checked: SPITI_MOU_3_OPENING.checkedAt,
+      deadline: K2.applicationDeadline.value,
+      contract_deadline: K2.contractDeadline.value
     },
     banks_taking_interest: spitiMou3InterestLine(),
     banks: SPITI_MOU_3_INTEREST.banks.map((b) => ({ name: b.nameEn, url: b.url })),
     ...spitiMouClosedSentence(today) ? { spiti_mou_2: spitiMouClosedSentence(today) } : {},
-    source: { name: "Ελληνική Αναπτυξιακή Τράπεζα", url: v.source },
-    as_of: v.checkedAt,
+    source: { name: `ΚΥΑ ${SPITI_MOU_3_KYA.number}, ΦΕΚ ${SPITI_MOU_3_KYA.fek}`, url: SPITI_MOU_3_KYA.url },
+    as_of: SPITI_MOU_3_KYA.toolReadAt,
     valid_to: v.validTo,
     url: assistantLink(SPITI_MOU_3_GUIDE),
     disclaimer: ASSISTANT_DISCLAIMER
@@ -23163,7 +23361,7 @@ function createMcpServer(today = athensToday()) {
   }, async (a) => result(electricityTariffCompare(a, today)));
   server.registerTool("spiti_mou_3_status", {
     title: "«Σπίτι μου ΙΙΙ» home-loan programme status",
-    description: 'Status of the Greek «Σπίτι μου ΙΙΙ» subsidised home-loan programme: what is officially announced (loan, value and income limits), what is not yet law, and the banks taking interest. E.g. «Πότε ξεκινά το Σπίτι μου 3;» or "What are the Spiti mou 3 income limits?"',
+    description: `Greek «Σπίτι μου ΙΙΙ» first-home loan programme, decision ${SPITI_MOU_3_KYA.number} (ΦΕΚ ${SPITI_MOU_3_KYA.fek}): eligibility terms with article references, deadlines, whether applications are open, banks taking interest. E.g. «Πότε ξεκινά το Σπίτι μου 3;» or "What are the Spiti mou 3 income limits?"`,
     inputSchema: object({}),
     annotations: READ_ONLY
   }, async () => result(spitiMou3Status(today)));
