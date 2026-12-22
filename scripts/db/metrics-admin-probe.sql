@@ -119,4 +119,78 @@ begin
   raise notice 'probe: η απάντηση δεν έχει αναγνωριστικό ούτε email';
 end $probe$;
 
+-- ═══════════════════════════════════════════════════════════════════════════
+--  Η ΠΡΩΤΗ ΣΕΛΙΔΑ (20261222170000) ΚΑΙ ΤΟ ΚΑΝΑΛΙ ΤΩΝ ΛΟΓΙΣΤΩΝ (20261222170100)
+--  Ιδια πόρτα με τη metrics_admin, μόνο πλήθη· η αποδεκτή πρόσκληση μετρά ως
+--  εγγραφή με πρόσκληση και ως αποδοχή.
+-- ═══════════════════════════════════════════════════════════════════════════
+do $probe$
+declare a jsonb := (select j from probe_after);
+begin
+  if not (a->'signup') ? 'by_page' then raise exception 'ΕΛΛΕΙΨΗ: λείπει η πρώτη σελίδα (by_page)'; end if;
+  raise notice 'probe: η metrics_admin δίνει και την πρώτη σελίδα';
+end $probe$;
+
+set local role anon;
+do $probe$
+begin
+  perform public.metrics_accountant_channel(30);
+  raise exception 'ΑΝΟΙΧΤΗ ΠΟΡΤΑ: ο anon εκτέλεσε τη metrics_accountant_channel';
+exception when insufficient_privilege then
+  raise notice 'probe: ο anon δεν εκτελεί τη metrics_accountant_channel';
+end $probe$;
+reset role;
+
+set local role authenticated;
+select set_config('probe.uid', 'ad000000-0000-4000-8000-00000000000b', true);
+select set_config('request.jwt.claims', '{"aal":"aal2","email":"user@metrics.test"}', true);
+do $probe$
+begin
+  perform public.metrics_accountant_channel(30);
+  raise exception 'ΑΝΟΙΧΤΗ ΠΟΡΤΑ: χρήστης εκτός app_admins διάβασε το κανάλι των λογιστών';
+exception when insufficient_privilege then
+  raise notice 'probe: χρήστης εκτός app_admins δεν διαβάζει το κανάλι των λογιστών';
+end $probe$;
+select set_config('probe.uid', 'ad000000-0000-4000-8000-00000000000a', true);
+select set_config('request.jwt.claims', '{"aal":"aal2","email":"boss@metrics.test"}', true);
+create temp table probe_ch_before on commit drop as select public.metrics_accountant_channel(30) as j;
+reset role;
+
+-- Ο b καλεί τον c· ο c φτιάχνει λογαριασμό μετά και δέχεται.
+update auth.users set created_at = now() where id = 'ad000000-0000-4000-8000-00000000000c';
+insert into public.accountant_invites(accountant_id, email, status, sent_at, answered_at, accepted_owner)
+  values ('ad000000-0000-4000-8000-00000000000b', 'friend@metrics.test', 'accepted',
+          now() - interval '1 day', now() - interval '1 hour', 'ad000000-0000-4000-8000-00000000000c');
+
+set local role authenticated;
+create temp table probe_ch_after on commit drop as select public.metrics_accountant_channel(30) as j;
+reset role;
+
+do $probe$
+declare
+  b jsonb := (select j from probe_ch_before);
+  a jsonb := (select j from probe_ch_after);
+  k text;
+begin
+  foreach k in array array['days', 'active_accountants', 'invites_sent', 'inviting_accountants', 'invites_signed_up',
+                           'invites_accepted', 'invites_viewed', 'invited_signups', 'invited_paid', 'organic_signups', 'organic_paid'] loop
+    if not a ? k then raise exception 'ΕΛΛΕΙΨΗ: λείπει το %', k; end if;
+  end loop;
+  if (a->>'days')::int <> 30 then raise exception 'ΧΩΝΙ: ζητήθηκαν 30 ημέρες, ήρθαν %', a->>'days'; end if;
+  if ((a->>'invites_sent')::int - (b->>'invites_sent')::int,
+      (a->>'invites_accepted')::int - (b->>'invites_accepted')::int,
+      (a->>'invites_signed_up')::int - (b->>'invites_signed_up')::int,
+      (a->>'invited_signups')::int - (b->>'invited_signups')::int,
+      (a->>'active_accountants')::int - (b->>'active_accountants')::int) <> (1, 1, 1, 1, 1) then
+    raise exception 'ΠΡΟΣΚΛΗΣΕΙΣ: η αποδεκτή πρόσκληση δεν μέτρησε σε αποστολή, αποδοχή, εγγραφή και λογιστή: % → %', b, a;
+  end if;
+  if (a->>'organic_signups')::int - (b->>'organic_signups')::int <> -1 then
+    raise exception 'ΠΡΟΣΚΛΗΣΕΙΣ: ο προσκεκλημένος μετρά ακόμη ως οργανικός';
+  end if;
+  if a::text ~* '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' or a::text like '%@%' then
+    raise exception 'ΔΙΑΡΡΟΗ: το κανάλι έχει αναγνωριστικό ή email';
+  end if;
+  raise notice 'probe: το κανάλι των λογιστών μετρά την πρόσκληση ως το τέλος, μόνο πλήθη';
+end $probe$;
+
 rollback;

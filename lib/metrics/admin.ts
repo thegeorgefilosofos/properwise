@@ -13,6 +13,7 @@ import { fn } from '../core/format';
 import { csvCell } from '../core/csv';
 import { SIGNUP_STEPS, SIGNUP_SOURCES, type SignupStep, type SignupSource } from '../analytics/signupFunnel';
 import { SIGNUP_ENTRIES, type SignupEntry } from '../analytics/signupEntry';
+import { SIGNUP_PAGES, type SignupPage } from '../analytics/signupPage';
 import { PLANS, type PlanId } from '../billing/plans';
 import { parseSnapshot, parseWeeklyRows, COLUMNS as WEEKLY_COLUMNS, type Snapshot, type WeeklyRow } from './weekly';
 import { parseValueFunnelRows, VALUE_STEPS, type ValueFunnelRow } from './valueFunnel';
@@ -34,6 +35,8 @@ export interface AdminMetrics {
     weekly: { week_start: string; counts: StepCounts }[];
     bySource: Record<SignupSource, StepCounts>;
     byEntry: Record<SignupEntry, StepCounts>;
+    /** Η ομάδα της πρώτης σελίδας της επίσκεψης (20261222170000). */
+    byPage: Record<SignupPage, StepCounts>;
   };
   billing: {
     byPlan: { plan: string; n: number }[];
@@ -90,6 +93,7 @@ export function parseAdminMetrics(raw: unknown): AdminMetrics | null {
       weekly: [...byWeek].sort((a, b) => b[0].localeCompare(a[0])).map(([week_start, counts]) => ({ week_start, counts })),
       bySource: table(SIGNUP_SOURCES, arr(signup.by_source), 'source'),
       byEntry: table(SIGNUP_ENTRIES, arr(signup.by_entry), 'entry'),
+      byPage: table(SIGNUP_PAGES, arr(signup.by_page), 'page'),
     },
     billing: {
       byPlan: arr(billing.by_plan)
@@ -117,6 +121,10 @@ export const SOURCE_LABEL: Record<SignupSource, string> = {
 };
 export const ENTRY_LABEL: Record<SignupEntry, string> = {
   home: 'Αρχική', guide: 'Οδηγός', calculator: 'Υπολογιστής', pricing: 'Πακέτα', other: 'Άλλη σελίδα',
+};
+export const PAGE_LABEL: Record<SignupPage, string> = {
+  home: 'Αρχική', owner: 'Ιδιοκτήτες: υπολογιστές και πακέτα', accountant: 'Λογιστές', tenant: 'Ενοικιαστές',
+  guide: 'Οδηγοί', en: 'Αγγλικά', other: 'Άλλη ή άγνωστη',
 };
 export const planLabel = (plan: string): string => (Object.hasOwn(PLANS, plan) ? PLANS[plan as PlanId].name : plan);
 
@@ -234,6 +242,9 @@ export function adminMetricsCsv(m: AdminMetrics): string {
   blank();
   row('Είσοδος', 'Ανοίγματα', 'Google', 'Επιβεβαίωση', 'Έφτασαν');
   for (const l of breakdownLines(m.signup.byEntry, SIGNUP_ENTRIES, ENTRY_LABEL)) row(l.label, l.view, l.google, l.sent, l.reached);
+  blank();
+  row('Πρώτη σελίδα', 'Ανοίγματα', 'Google', 'Επιβεβαίωση', 'Έφτασαν');
+  for (const l of breakdownLines(m.signup.byPage, SIGNUP_PAGES, PAGE_LABEL)) row(l.label, l.view, l.google, l.sent, l.reached);
   blank();
   row('Σκαλί', 'Πλήθος', 'Ποσοστό');
   for (const v of valueFunnelLines(m.valueFunnel)) row(v.label, v.n, v.rate);

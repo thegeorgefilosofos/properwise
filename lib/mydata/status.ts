@@ -12,8 +12,6 @@ import { feSigned } from '@/lib/core/format';
 import { MYDATA_JOINT_VERSION } from '@/lib/legal/mydataJoint';
 import { csvCell } from '@/lib/core/csv';
 import { MYDATA_PENDING_DAYS, MYDATA_EXPIRY_NOTICE_DAYS } from './retention';
-import { PLANS } from '@/lib/billing/plans';
-import { FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 
 const dt = new Intl.DateTimeFormat('en-GB', {
   timeZone: GREECE_TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
@@ -226,11 +224,14 @@ export function rowFetchLine(r: ClientRow): string {
 }
 
 /**
- * Το πακέτο του ΠΕΛΑΤΗ (απόφαση ιδιοκτήτη 29/11/2026): ο λογιστής φέρνει μόνο για
- * πελάτη με δικό του πακέτο από «Ιδιοκτήτης+». Για τους άλλους η γραμμή λέει
- * ήσυχα από ποιο πακέτο, χωρίς σφάλμα. Το πακέτο του λογιστή δεν αλλάζει τίποτα.
+ * ΚΑΝΕΝΑ ΠΑΚΕΤΟ ΣΤΗΝ ΟΘΟΝΗ ΤΟΥ ΛΟΓΙΣΤΗ (απόφαση ιδιοκτήτη 22/12/2026). Ως τις
+ * 21/12 ο λογιστής έφερνε μόνο για πελάτη με «Ιδιοκτήτης+» και η γραμμή έλεγε
+ * «Από Ιδιοκτήτης+». Από τις 21/12 το `planOk` είναι «πακέτο του πελάτη Ή
+ * ζωντανή σύνδεση με αυτόν τον λογιστή» (`private.mydata_client_ok`): όταν
+ * λείπει, για τον λογιστή λείπει ο σύνδεσμος, όχι πακέτο. Οι προτάσεις
+ * αναβάθμισης πηγαίνουν μόνο στον ιδιοκτήτη, ποτέ στον λογιστή.
  */
-export const MYDATA_PLAN_LOCK = `Από ${PLANS[FEATURE_MIN_PLAN.mydata_sync].name}`;
+export const MYDATA_NEEDS_LINK = 'Θέλει ζωντανό σύνδεσμο του πελάτη';
 
 /** Πελάτης με άδεια που το πακέτο του δεν περιλαμβάνει πια τη Σύνδεση myDATA. */
 export function rowPlanLocked(r: ClientRow): boolean {

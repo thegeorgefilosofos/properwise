@@ -275,14 +275,44 @@ begin
     raise exception 'Άγνωστη είσοδος μπήκε στο χωνί ως ΝΕΑ γραμμή: % γραμμές', rows_;
   end if;
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-              where n.nspname = 'public' and p.proname = 'count_signup_step' and p.pronargs <> 5) then
-    raise exception 'Έμεινε και η παλιά υπογραφή της count_signup_step: η κλήση με τέσσερις είναι διφορούμενη';
+              where n.nspname = 'public' and p.proname = 'count_signup_step' and p.pronargs <> 6) then
+    raise exception 'Έμεινε και παλιά υπογραφή της count_signup_step: η κλήση με λιγότερες είναι διφορούμενη';
   end if;
-  if has_function_privilege('public', 'public.count_signup_step(text, text, boolean, boolean, text)', 'execute') then
+  if has_function_privilege('public', 'public.count_signup_step(text, text, boolean, boolean, text, text)', 'execute') then
     raise exception 'ΕΚΘΕΣΗ: η count_signup_step εκτελείται από τον PUBLIC';
   end if;
   delete from public.signup_funnel;
   raise notice 'probe: το χωνί μετρά το σημείο εισόδου μόνο από τον κλειστό κατάλογο';
 end $funnel_entry$;
+
+-- ── Η ΠΡΩΤΗ ΣΕΛΙΔΑ (20261222170000) ──────────────────────────────────────────
+--  Η κλήση με πέντε μετρά ακόμη ως 'other'. Γνωστή ομάδα παίρνει δική της
+--  γραμμή· διαδρομή, URL ή άγνωστη λέξη σωπαίνει.
+set role anon;
+select public.count_signup_step('view', 'direct', false, false, 'other');
+select public.count_signup_step('view', 'direct', false, false, 'other', 'accountant');
+select public.count_signup_step('view', 'direct', false, false, 'other', 'accountant');
+select public.count_signup_step('view', 'direct', false, false, 'other', '/portal/abc123');
+select public.count_signup_step('view', 'direct', false, false, 'other', 'https://example.com/?email=x');
+select public.count_signup_step('view', 'direct', false, false, 'other', null);
+reset role;
+do $funnel_page$
+declare v_other int; v_acc int; rows_ int;
+begin
+  select n into v_other from public.signup_funnel where step = 'view' and source = 'direct' and page = 'other';
+  select n into v_acc from public.signup_funnel where step = 'view' and source = 'direct' and page = 'accountant';
+  select count(*) into rows_ from public.signup_funnel;
+  if v_other is distinct from 1 then
+    raise exception 'Η κλήση χωρίς σελίδα έγραψε % αντί για 1 στο other', v_other;
+  end if;
+  if v_acc is distinct from 2 then
+    raise exception 'Η σελίδα accountant έγραψε % αντί για 2', v_acc;
+  end if;
+  if rows_ <> 2 then
+    raise exception 'Διαδρομή ή άγνωστη σελίδα μπήκε στο χωνί ως ΝΕΑ γραμμή: % γραμμές', rows_;
+  end if;
+  delete from public.signup_funnel;
+  raise notice 'probe: το χωνί μετρά την πρώτη σελίδα μόνο από τον κλειστό κατάλογο';
+end $funnel_page$;
 
 drop table expected_anon;

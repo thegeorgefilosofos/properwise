@@ -6,7 +6,8 @@
 // που χτίζει κάθε σελίδα από τις πηγές της: διάρκεια συνδέσμου, πακέτα, λόγια
 // χρέωσης, ονόματα αρχείων του φακέλου.
 //
-// Η ΣΕΙΡΑ. Hero με το παράθυρο της πύλης, τι παίρνει ο λογιστής, πώς δουλεύει
+// Η ΣΕΙΡΑ. Hero με το παράθυρο της πύλης, τι παίρνει ο λογιστής, το γραφείο
+// (μαζική πρόσκληση, ανταμοιβή, myDATA, 22/12/2026), πώς δουλεύει
 // η πρόσβαση με τις τέσσερις εγγυήσεις, ο φάκελος, τι έχει γίνει πριν φτάσει,
 // τι κοστίζει, το κλείσιμο και οι συχνές ερωτήσεις.
 //
@@ -38,6 +39,15 @@ export interface AccountantsCopy {
     ready: string; source: string;
   };
   gets: { over: string; h: string; items: (Row & { i: string })[] };
+  /** Για το γραφείο: μαζική πρόσκληση, ανταμοιβή, myDATA, με το στιγμιότυπο της οθόνης. */
+  firm: {
+    id: string; over: string; h: string; p: string; rows: Row[];
+    win: {
+      label: string; bar: [string, string]; title: string; emails: string; lines: readonly string[];
+      csv: string; send: string; sent: string; results: { email: string; status: string; ok: boolean }[];
+      reward: { title: string; count: string; rule: string; pct: number }; source: string;
+    };
+  };
   access: { over: string; h: string; p: string; steps: Row[]; guards: (Row & { i: string })[] };
   folder: { id: string; over: string; h: string; p: string[]; card: string; tree: { name: string; what: string; sub?: boolean }[]; fine: string };
   saved: { over: string; h: string; rows: Row[] };
@@ -127,6 +137,46 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
             <ul className="ac-grid">
               {c.gets.items.map(x => <li key={x.t}><Icon d={x.i} /><h3>{x.t}</h3><p>{x.d}</p></li>)}
             </ul>
+          </div>
+        </section>
+
+        {/* ── ΓΙΑ ΤΟ ΓΡΑΦΕΙΟ: ΟΛΟΙ ΟΙ ΠΕΛΑΤΕΣ ΜΕ ΜΙΑ ΠΡΟΣΚΛΗΣΗ ─────────────────
+            Το στιγμιότυπο είναι HTML από τις λέξεις της οθόνης (./invitePreview.ts),
+            όχι εικόνα: διαβάζεται, μεταφράζεται και δεν παλιώνει. Κανένα μπλε: το
+            μπλε μένει στο κύριο κουμπί της σελίδας. */}
+        <section id={c.firm.id} className="ac-sec">
+          <div className="ac-wrap ac-two ac-mid">
+            <div>
+              <p className="ac-over">{c.firm.over}</p>
+              <h2 className="ac-h2">{c.firm.h}</h2>
+              <p className="ac-p">{c.firm.p}</p>
+              <dl className="ac-rows ac-rows1">
+                {c.firm.rows.map(x => <div key={x.t}><dt>{x.t}</dt><dd>{x.d}</dd></div>)}
+              </dl>
+            </div>
+            <figure className="ac-win" aria-label={c.firm.win.label}>
+              <div className="ac-wbar"><span>{c.firm.win.bar[0]}</span><span aria-hidden="true">/</span><b>{c.firm.win.bar[1]}</b></div>
+              <div className="ac-wbody">
+                <p className="ac-card-h">{c.firm.win.title}</p>
+                <p className="ac-inv-label">{c.firm.win.emails}</p>
+                <div className="ac-inv-box">{c.firm.win.lines.map(l => <span key={l}>{l}</span>)}</div>
+                <div className="ac-inv-act">
+                  <span className="ac-inv-csv">{c.firm.win.csv}</span>
+                  <span className="ac-inv-btn">{c.firm.win.send}</span>
+                </div>
+                <p className="ac-card-h ac-inv-sent">{c.firm.win.sent}</p>
+                <ul className="ac-inv-res">
+                  {c.firm.win.results.map(r => <li key={r.email}><span>{r.email}</span><span className={r.ok ? 'ac-inv-ok' : undefined}>{r.status}</span></li>)}
+                </ul>
+                <div className="ac-inv-reward">
+                  <p className="ac-card-h">{c.firm.win.reward.title}</p>
+                  <p className="ac-inv-count">{c.firm.win.reward.count}</p>
+                  <div className="ac-inv-bar" aria-hidden="true"><span style={{ width: `${c.firm.win.reward.pct}%` }} /></div>
+                  <p className="ac-inv-togo">{c.firm.win.reward.rule}</p>
+                </div>
+                <p className="ac-src">{c.firm.win.source}</p>
+              </div>
+            </figure>
           </div>
         </section>
 

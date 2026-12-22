@@ -22,9 +22,13 @@
 // ΤΟ ΣΗΜΕΙΟ ΕΙΣΟΔΟΥ (`p_entry`) έρχεται από το `?from=` του συνδέσμου εγγραφής
 // (lib/analytics/signupEntry.ts): αρχική, οδηγός, υπολογιστής ή πακέτα. Λέξη
 // του καταλόγου ή «other», ποτέ άλλο κείμενο.
+//
+// Η ΠΡΩΤΗ ΣΕΛΙΔΑ (`p_page`, 22/12/2026) λέει ποιο κοινό έφερε την εγγραφή:
+// ιδιοκτήτης, λογιστής, ενοικιαστής, οδηγοί, αγγλικά (lib/analytics/signupPage.ts).
 // ═══════════════════════════════════════════════════════════════════════════
 import { inAppBrowser } from '@/lib/core/inAppBrowser';
 import { signupEntry, ASSISTANT_FROM } from './signupEntry';
+import { firstPage } from './signupPage';
 
 export const SIGNUP_STEPS = {
   /** Άνοιξε η σελίδα εγγραφής. */
@@ -145,6 +149,8 @@ export function countSignupStep(step: SignupStep): void {
     p_in_app: inAppBrowser(ua) !== null,
     p_mobile: isMobileUa(ua),
     p_entry: signupEntry(window.location.search),
+    // Η ομάδα της πρώτης σελίδας της επίσκεψης (signupPage.ts): λέξη, όχι διαδρομή.
+    p_page: firstPage(globalThis.performance, document.referrer, window.location.hostname),
   };
   try {
     client ??= import('@/lib/supabase/lazy').then(m => m.authClient() as unknown as Promise<Rpc>);

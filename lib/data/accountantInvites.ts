@@ -13,11 +13,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isPlanRequired } from '@/lib/core/dbError';
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
+import { INVITE_BATCH } from './inviteBatch';
 
 type Db = SupabaseClient;
 
-/** Πόσες διευθύνσεις δέχεται η βάση στη μία φορά. Ίδιο με τη συνάρτηση. */
-export const INVITE_BATCH = 100;
+/** Πόσες διευθύνσεις δέχεται η βάση στη μία φορά (lib/data/inviteBatch.ts). Ίδιο με τη συνάρτηση. */
+export { INVITE_BATCH };
 
 // Τα όρια αποστολής ζουν στο lib/billing/inviteLimits.ts: τα διαβάζουν και τα
 // λόγια της χρέωσης (lib/legal/billingWords.ts) χωρίς να σέρνουν αυτό το αρχείο.
