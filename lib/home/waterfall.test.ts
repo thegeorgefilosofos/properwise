@@ -2,7 +2,7 @@
 //
 // Ο καταρράκτης «Από το ενοίκιο στο καθαρό»: κάθε αφαίρεση κρέμεται από το
 // τέλος της προηγούμενης, το καθαρό είναι του καλούντα και κανένα NaN.
-import { waterfall } from './waterfall';
+import { waterfall, stack } from './waterfall';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
@@ -27,6 +27,15 @@ ok('το καθαρό είναι του καλούντα', waterfall(1000, [200]
 {
   const w = waterfall(0, [0, Number.NaN], 0);
   ok('χωρίς ποσά, κανένα NaN', w.steps.every(s => Number.isFinite(s.left) && Number.isFinite(s.width) && Number.isFinite(s.end)));
+}
+
+{
+  const s = stack(1000, [200, 300], 500);
+  ok('μία ράβδος: κομμάτια ως μέρη των εσόδων', near(s.cuts[0], 20) && near(s.cuts[1], 30) && near(s.net, 50));
+  const l = stack(100, [150], -50);
+  ok('μία ράβδος: αφαιρέσεις πάνω από τα έσοδα μένουν μέσα', near(l.cuts[0], 100) && l.net === 0);
+  const z = stack(0, [0], 0);
+  ok('μία ράβδος: χωρίς ποσά, κανένα NaN', z.cuts.every(Number.isFinite) && Number.isFinite(z.net));
 }
 
 console.log(`waterfall: ${pass} ✓, ${fail} ✗`);

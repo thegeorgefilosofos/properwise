@@ -24,7 +24,7 @@
 import type { CSSProperties } from 'react';
 import { T } from '@/components/tokens';
 import { useAppEn } from '@/lib/i18n/appEn';
-import { waterfall } from '@/lib/home/waterfall';
+import { waterfall, stack } from '@/lib/home/waterfall';
 import { CHART_CSS, toneVar, type ChartTone } from './marks';
 
 export interface WaterfallPart {
@@ -36,6 +36,11 @@ export interface WaterfallPart {
 }
 
 const EL = { title: 'Από το ενοίκιο στο καθαρό', minus: 'μείον' };
+
+/** Οι αφαιρέσεις στη μία ράβδο του τηλεφώνου: ο ουδέτερος τόνος, όλο και πιο
+ *  ήπιος προς το χαρτί, ώστε γειτονικά κομμάτια να ξεχωρίζουν χωρίς νέο χρώμα. */
+const CUT_MIX = [100, 80, 62, 46];
+const cutColor = (i: number) => `color-mix(in srgb, var(--chart-out) ${CUT_MIX[i % CUT_MIX.length]}%, var(--bg-surface))`;
 
 export function NetWaterfall({ income, parts, net, format, className }: {
   income: { label: string; amount: number };
@@ -54,6 +59,7 @@ export function NetWaterfall({ income, parts, net, format, className }: {
     ...parts.map((p, i) => ({ key: `m${i}`, label: p.label, full: p.full, text: signed(p.amount), tone: 'out' as ChartTone })),
     { key: 'total', label: net.label, text: netText, tone: net.amount < 0 ? 'out' : 'ink' },
   ];
+  const st = stack(income.amount, parts.map(p => p.amount), net.amount);
   const lower = (s: string) => (EO ? s.toLowerCase() : s.toLocaleLowerCase('el'));
   const summary = `${W.title}: ${lower(income.label)} ${format(income.amount)}, `
     + parts.map(p => `${W.minus} ${lower(p.full ?? p.label)} ${format(Math.max(0, p.amount))}`).join(', ')
@@ -79,6 +85,29 @@ export function NetWaterfall({ income, parts, net, format, className }: {
           );
         })}
       </ul>
+      {/* ΚΑΤΩ ΑΠΟ ΤΑ 480: ΜΙΑ ΡΑΒΔΟΣ ΚΑΙ ΥΠΟΜΝΗΜΑ (κύμα 2, γύρος 2). Η σκάλα των έξι
+          γραμμών ψήλωνε την κορυφή κατά ~190 στα 390 και το «Σήμερα» έπεφτε κάτω
+          από την πρώτη οθόνη. Εδώ: τα έσοδα σε μία γραμμή, η ράβδος τους χωρισμένη
+          σε αφαιρέσεις και καθαρό, από κάτω ετικέτα και ποσό κάθε κομματιού. */}
+      <div className="chw-stack" aria-hidden="true">
+        <p className="chw-srow chw-shead"><span className="chw-l">{income.label}</span><span className="chw-a">{format(income.amount)}</span></p>
+        <span className="chw-sbar">
+          {parts.map((p, i) => st.cuts[i] > 0 && <span key={p.label} className="chw-seg" style={{ width: `${st.cuts[i]}%`, background: cutColor(i) }} />)}
+          {st.net > 0 && <span className="chw-seg" style={{ width: `${st.net}%`, background: 'var(--chart-ink)' }} />}
+        </span>
+        <ul className="chw-legend">
+          {parts.map((p, i) => (
+            <li key={p.label} className="chw-srow">
+              <span className="chw-key"><span className="ch-sw" style={{ ['--ch-c' as string]: cutColor(i) }} /><span className="chw-l" title={p.full}>{p.label}</span></span>
+              <span className="chw-a">{signed(p.amount)}</span>
+            </li>
+          ))}
+          <li className="chw-srow" data-k="total">
+            <span className="chw-key"><span className="ch-sw" style={toneVar(net.amount < 0 ? 'out' : 'ink')} /><span className="chw-l">{net.label}</span></span>
+            <span className="chw-a">{netText}</span>
+          </li>
+        </ul>
+      </div>
       <style>{CHART_CSS}</style>
       <style>{WATERFALL_CSS}</style>
     </figure>
@@ -124,5 +153,17 @@ const WATERFALL_CSS = `
     }
     .chw-row[data-last] .chw-track::after { height: 27px; }
   }
+  .chw-stack { display: none; }
+  @media (max-width: 479px) {
+    .chw-rows { display: none; }
+    .chw-stack { display: grid; gap: 8px; font-size: var(--fs-sm); line-height: 20px; font-variant-numeric: tabular-nums; }
+    .chw-srow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; margin: 0; }
+    .chw-sbar { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: ${T.radius.hair}px; }
+    .chw-seg { display: block; flex: none; min-width: 2px; height: 100%; }
+    .chw-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+    .chw-key { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .chw-srow[data-k='total'] .chw-l, .chw-srow[data-k='total'] .chw-a { color: var(--text-primary); font-weight: 600; }
+  }
   @media (forced-colors: active) { .chw-row:not([data-k='total']) .chw-track::after { border-color: CanvasText; } }
+  @media (forced-colors: active) { .chw-seg { background: CanvasText !important; } }
 `;

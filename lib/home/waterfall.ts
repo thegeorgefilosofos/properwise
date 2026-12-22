@@ -64,3 +64,18 @@ export function waterfall(income: number, deductions: readonly number[], net: nu
   steps.push({ kind: 'total', amount: total, ...bar(0, total), end: at(total) });
   return { steps, zero: at(0) };
 }
+
+/**
+ * Η ΙΔΙΑ ΠΡΑΞΗ ΣΕ ΜΙΑ ΡΑΒΔΟ, ΓΙΑ ΤΟ ΤΗΛΕΦΩΝΟ (κύμα 2, γύρος 2). Κάτω από τα 480
+ * η σκάλα ψήλωνε την κορυφή κατά ~190: εκεί τα έσοδα είναι όλη η ράβδος και
+ * κάθε αφαίρεση και το καθαρό ένα κομμάτι της, με τη σειρά τους. Πλάτη σε
+ * ποσοστό του μεγαλύτερου από τα έσοδα και το άθροισμα των αφαιρέσεων, ώστε
+ * χρονιά με αφαιρέσεις πάνω από τα έσοδα να μη βγαίνει έξω από τη ράβδο. Το
+ * αρνητικό καθαρό δεν έχει κομμάτι (πλάτος 0): το λέει το ποσό του.
+ */
+export function stack(income: number, deductions: readonly number[], net: number): { cuts: number[]; net: number } {
+  const cuts = deductions.map(d => Math.max(0, finite(d)));
+  const whole = Math.max(Math.max(0, finite(income)), cuts.reduce((s, c) => s + c, 0));
+  const at = (v: number) => (whole > 0 ? (v / whole) * 100 : 0);
+  return { cuts: cuts.map(at), net: at(Math.max(0, finite(net))) };
+}
