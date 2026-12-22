@@ -11,9 +11,8 @@ import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
-import { PowerCompare } from '../../sygkrisi-timologion-revmatos/PowerCompare';
 import { ToolPageEn } from '../ToolPageEn';
-import PowerEn from './en';
+import { PowerCompare, PowerEn } from '../lazy';
 
 // Η σύγκριση τιμολογίων ρεύματος στα αγγλικά: ο ίδιος κατάλογος, ο ίδιος
 // τύπος και η ίδια ημερομηνία ελέγχου με το /sygkrisi-timologion-revmatos.

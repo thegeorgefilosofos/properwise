@@ -15,7 +15,7 @@ import { T } from '@/components/tokens';
 import { SITE_HOST, siteUrl } from '@/lib/core/site';
 import { grDate } from '@/lib/core/format';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
-import { ORG_REF, organizationNode } from '@/lib/seo/organization';
+import { ORG_REF, organizationNode, WEBSITE_ID } from '@/lib/seo/organization';
 import type { Locale } from '@/lib/i18n/locale';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
 import { LocaleLink } from '../LangSwitcher';
@@ -189,7 +189,7 @@ export function SiteMapView({ locale, heading }: { locale: Locale; heading: Reac
         name: c.title,
         description: c.description(total),
         inLanguage: locale,
-        isPartOf: { '@type': 'WebSite', url: siteUrl(locale === 'en' ? '/en' : '/'), publisher: ORG_REF },
+        isPartOf: { '@id': WEBSITE_ID },
         publisher: ORG_REF,
         breadcrumb: { '@id': `${url}#breadcrumb` },
       },

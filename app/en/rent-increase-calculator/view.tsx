@@ -12,7 +12,7 @@ import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
-import { AdjustCalculator } from '../../anaprosarmogi-enoikiou/AdjustCalculator';
+import { AdjustCalculator } from '../lazy';
 import { ToolPageEn } from '../ToolPageEn';
 import RaiseEn from './en';
 

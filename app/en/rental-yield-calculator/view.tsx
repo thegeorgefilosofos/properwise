@@ -12,7 +12,7 @@ import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED, limitsChecked } from '../../pageUpdated';
-import { ApodosiCalculator } from '../../kathari-apodosi/ApodosiCalculator';
+import { ApodosiCalculator } from '../lazy';
 import { ToolPageEn } from '../ToolPageEn';
 import YieldEn from './en';
 

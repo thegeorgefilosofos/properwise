@@ -11,9 +11,8 @@ import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
-import { E2Calculator } from '../../symplirosi-e2/E2Calculator';
 import { ToolPageEn } from '../ToolPageEn';
-import E2En from './en';
+import { E2Calculator, E2En } from '../lazy';
 
 // Ο οδηγός Ε2 στα αγγλικά: η ίδια μηχανή, τα ίδια παραδείγματα με τον
 // ελληνικό (lib/tools/e2Odigos.ts). Οι τιμές του εντύπου μένουν ελληνικές.
