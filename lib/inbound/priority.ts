@@ -29,7 +29,8 @@
 // inbound και φτάνουν σε αυτή τη διαδρομή: προώθηση εκεί θα ξαναερχόταν εδώ ως
 // νέο εισερχόμενο (βρόχος). Βλ. docs/ops/inbound-email.md.
 // ═══════════════════════════════════════════════════════════════════════════
-import { PLANS, PLAN_ORDER, PRIORITY_SUPPORT_LINE, firstPlanWith, type PlanId } from '@/lib/billing/plans';
+import { PLANS, PLAN_ORDER, PRIORITY_SUPPORT_LINE, type PlanId } from '@/lib/billing/plans';
+import { firstPlanWith } from '@/lib/billing/planFeatures';
 import { SEND_URL } from '@/lib/inbound/sendAck';
 import { IDENTITY } from '@/lib/legal/identity';
 import type { FetchedBody } from '@/lib/inbound/fetchBody';

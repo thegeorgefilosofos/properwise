@@ -11,9 +11,9 @@
 import { PLANS, PLAN_ORDER, type PlanId } from '@/lib/billing/plans';
 import { SCAN_LIMITS, MAX_PER_MINUTE } from '@/lib/billing/aiLimits';
 import { REQUESTS_PER_DAY } from '@/lib/billing/requestLimits';
-import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
+import { PLAN_NAMES_EN } from '@/lib/i18n/en/planNames';
 
-const planEn = (id: PlanId): string => PLAN_COPY_EN[id].name;
+const planEn = (id: PlanId): string => PLAN_NAMES_EN[id];
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΤΑ ΛΟΓΙΑ ΓΙΑ ΤΟ ΟΡΙΟ ΤΩΝ ΣΑΡΩΣΕΩΝ (10.12.2026)

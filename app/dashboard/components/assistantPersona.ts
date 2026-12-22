@@ -17,7 +17,8 @@
 
 import type { NoaSource, NoaCalcRow } from './assistant/NoaSources'
 import { parseQuickAdd } from '../../../lib/calendar/quickAdd';
-import { PLANS, PLAN_ORDER, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, firstPlanWith, isPayingPlan, type PlanId } from '@/lib/billing/plans';
+import { PLANS, PLAN_ORDER, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, isPayingPlan, type PlanId } from '@/lib/billing/plans';
+import { firstPlanWith } from '@/lib/billing/planFeatures';
 import { PER_PROPERTY_BILLING_LIVE, ANNUAL_PAID_MONTHS, ANNUAL_EXACT_PLANS } from '@/lib/billing/pricing';
 import { FIRST_IN_LINE, OFFICE_LEAD_DAYS, hasEarlyAccess, openEarlyFor } from '@/lib/billing/rollout';
 import { effectiveAiLimits, aiLimitsFor, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';

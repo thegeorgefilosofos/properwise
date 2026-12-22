@@ -11,6 +11,7 @@
 import type { ReactNode } from 'react';
 import { T, Card, Btn, feAuto } from '@/components/Theme';
 import { PLANS, annualPerMonth, type PlanId } from '@/lib/billing/plans';
+import { PLAN_FEATURES } from '@/lib/billing/planFeatures';
 
 const LockIcon = ({ size = 22 }: { size?: number }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -80,7 +81,7 @@ export default function FeatureLock({ title, benefit, requiredPlan, currentPlanN
   onManage: () => void;
 }) {
   const plan = PLANS[requiredPlan];
-  const perks = plan.features.slice(0, 3);
+  const perks = PLAN_FEATURES[requiredPlan].slice(0, 3);
   return (
     <div style={{ fontFamily: T.font.sans, color: 'var(--text-primary)', maxWidth: 640 }}>
       <Card style={{ background: 'var(--surface-hero)', boxShadow: 'var(--highlight-inset), var(--elev-2)' }}>

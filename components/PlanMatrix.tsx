@@ -20,7 +20,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { Fragment, type CSSProperties } from 'react';
-import { PLANS, TEAM_LINE, PRIORITY_SUPPORT_LINE, firstPlanWith, type PlanId } from '@/lib/billing/plans';
+import { PLANS, TEAM_LINE, PRIORITY_SUPPORT_LINE, type PlanId } from '@/lib/billing/plans';
+import { firstPlanWith } from '@/lib/billing/planFeatures';
 import { aiLimitsFor, SCAN_LIMITS } from '@/lib/billing/aiLimits';
 import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { ASSISTANT_TO, ASSISTANT_NAME } from '@/lib/assistant/identity';

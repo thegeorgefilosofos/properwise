@@ -70,12 +70,12 @@ import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { REFERRAL_FRIEND_DISCOUNT_PCT } from '@/lib/referral/friendDiscount';
 import { fe, fpRate } from '@/lib/core/format';
-import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
+import { PLAN_NAMES_EN } from '@/lib/i18n/en/planNames';
 /** Η έκπτωση του φίλου, μορφοποιημένη μία φορά για όλες τις εκδοχές. */
 const FRIEND_PCT = fpRate(REFERRAL_FRIEND_DISCOUNT_PCT);
 
-/** Το όνομα ενός πακέτου στα αγγλικά, από το PLAN_COPY_EN, για τα αγγλικά δίδυμα πιο κάτω. */
-const planEn = (id: keyof typeof PLANS): string => PLAN_COPY_EN[id].name;
+/** Το όνομα ενός πακέτου στα αγγλικά (lib/i18n/en/planNames.ts), για τα αγγλικά δίδυμα πιο κάτω. */
+const planEn = (id: keyof typeof PLANS): string => PLAN_NAMES_EN[id];
 
 // ── ΜΕΤΑ ΤΗ ΔΟΚΙΜΗ: ΤΟ ΔΩΡΕΑΝ ΠΑΚΕΤΟ, ΟΧΙ ΔΙΑΓΡΑΦΗ ────────────────────────
 // ΑΠΟΦΑΣΗ ΙΔΙΟΚΤΗΤΗ (25.09.2026). Ως τώρα, χωρίς συνδρομή ο λογαριασμός

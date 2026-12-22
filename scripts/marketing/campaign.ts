@@ -33,6 +33,7 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { PLANS, TRIAL_DAYS } from '../../lib/billing/plans';
+import { PLAN_FEATURES } from '../../lib/billing/planFeatures';
 import { aiLimitsFor, SCAN_LIMITS } from '../../lib/billing/aiLimits';
 import { ASSISTANT_NAME, ASSISTANT_ACC, ASSISTANT_INITIAL } from '../../lib/assistant/identity';
 import { brandMarkSvg, BRAND_PATHS, BRAND_VIEWBOX } from '../../components/BrandMark';
@@ -67,7 +68,7 @@ const FACES = `
 const eur = (n: number) => (n === 0 ? '0€' : fe(n));
 const FREE = PLANS.free, NOA = PLANS.solo, AI = aiLimitsFor('solo');
 const FREE_SCANS = SCAN_LIMITS.free ?? 0;
-const TAX = FREE.features.filter(f => !f.startsWith('Σάρωση'));
+const TAX = PLAN_FEATURES.free.filter(f => !f.startsWith('Σάρωση'));
 const SITE_HOST = 'properwise.gr';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

@@ -31,6 +31,7 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { PLANS, SOLD_PLANS, SOLD_PAID_PLANS, annualPerMonth, type PlanId } from '../../lib/billing/plans';
+import { PLAN_FEATURES } from '../../lib/billing/planFeatures';
 import { aiLimitsFor } from '../../lib/billing/aiLimits';
 import { fe } from '../../lib/core/format';
 import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '../../lib/billing/pricing';
@@ -260,9 +261,8 @@ const isCapLine = (f: string) => /ακινητ/.test(bare(f)) && /οριο|^εω
  * και το «ό,τι έχει ο …» το γράφει το κείμενο δίπλα.
  */
 const listFor = (id: PlanId): string[] => {
-  const p = PLANS[id];
-  const inherited = id === 'solo' ? PLANS.free.features.filter(f => !f.startsWith('Σάρωση')) : [];
-  return [capOf(id), ...inherited, ...p.features.filter(f => !isCapLine(f))];
+  const inherited = id === 'solo' ? PLAN_FEATURES.free.filter(f => !f.startsWith('Σάρωση')) : [];
+  return [capOf(id), ...inherited, ...PLAN_FEATURES[id].filter(f => !isCapLine(f))];
 };
 /** Το ένα σημείο που ξεχωρίζει κάθε πακέτο, για το τετράγωνο. Πρέπει να είναι γραμμή του PLANS. */
 const HIGHLIGHT: Record<string, string> = {

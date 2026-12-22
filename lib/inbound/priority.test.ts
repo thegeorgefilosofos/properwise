@@ -7,7 +7,8 @@ import {
   supportPriority, forwardSubject, forwardSupport, forwardKey, classifyResend,
   PRIORITY_FROM, FORWARD_ENV, OWN_DOMAIN_REASON, type ForwardResult,
 } from './priority'
-import { PLANS, PLAN_ORDER, PRIORITY_SUPPORT_LINE, firstPlanWith } from '../billing/plans'
+import { PLANS, PLAN_ORDER, PRIORITY_SUPPORT_LINE } from '../billing/plans'
+import { firstPlanWith } from '../billing/planFeatures'
 
 let pass = 0, fail = 0
 const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; console.error(`✗ ${name}`) } }

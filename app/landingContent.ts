@@ -6,9 +6,8 @@
 // μετρήσεων (STATS) μένει στη σελίδα, όπου τη διαβάζει ο φύλακας landing-stats.
 // ═══════════════════════════════════════════════════════════════════════════
 import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
-import {
-  PLANS, TRIAL_DAYS, RECOMMENDED_PLAN, TEAM_LINE, firstPlanWith, type PlanId,
-} from '@/lib/billing/plans'
+import { PLANS, TRIAL_DAYS, RECOMMENDED_PLAN, TEAM_LINE, type PlanId } from '@/lib/billing/plans'
+import { firstPlanWith } from '@/lib/billing/planFeatures'
 import { aiLimitsFor, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits'
 import { fe } from '@/lib/core/format'
 import { TRUST_LINE } from './trustLine'
