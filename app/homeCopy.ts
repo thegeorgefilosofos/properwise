@@ -28,27 +28,17 @@ import { REMINDER_WORDS } from '@/lib/home/stepFigures';
 import { ENFIA_EN } from '@/lib/i18n/en/tools/enfia';
 import { HOW_ID } from './homeAnchors';
 import { TRUST_LINE } from './trustLine';
+import { ENFIA_LAW, nb, HOME_DEMO_WORDS } from './homeDemoWords';
 import {
   FAQ, FAQ_PRICE_Q, SECURITY, HOME_KICKER, HOME_STEPS, HOME_STEPS_OVER, HOME_STEPS_TITLE,
   HOME_PROOF, HOME_STEP_ART, HOME_FAQ_TITLE, HOME_RECOMMENDED, HOME_CLOSE, HOME_ACCOUNTANT, TRUST_SHORT, freePlanLine,
 } from './landingContent';
 
-/**
- * Ο νόμος του ΕΝΦΙΑ, ως ετικέτα πηγής δίπλα στο ποσό. Είναι παραπομπή, όχι
- * ποσό: οι συντελεστές ζουν στο lib/billing/enfia.ts, που γράφει τον ίδιο νόμο
- * στην κεφαλίδα του (άρθρο 4 ν. 4223/2013). Ο ν. 4223/2013 κωδικοποιήθηκε στον
- * Κώδικα Φορολογίας Περιουσίας, ν. 5219/2025 (ΦΕΚ Α΄ 130/18.07.2025), που
- * καταργεί τις κωδικοποιούμενες διατάξεις (άρθρο 124): η ετικέτα γράφει τον
- * ισχύοντα κώδικα. Και τους δύο νόμους δεν τους χωρά η ετικέτα στα 320 (e2e:rendered).
- */
-const ENFIA_LAW = { el: 'ν. 5219/2025', en: 'Law 5219/2025' } as const;
+// Ο νόμος του ΕΝΦΙΑ και οι λέξεις της κάρτας του: app/homeDemoWords.ts.
 
 /** Ο νόμος της κλίμακας των ενοικίων, ως παραπομπή: ο ίδιος με τη γραμμή «Κλίμακα …»
  *  του /ypologismos-forou-enoikion. Οι συντελεστές ζουν στο lib/billing/greekTax.ts. */
 const RENT_SCALE_LAW = { el: 'ν. 5246/2025', en: 'Law 5246/2025' } as const;
-
-/** Η παραπομπή νόμου δεν σπάει: κανένα «ν.» μόνο του στο τέλος γραμμής. */
-const nb = (s: string) => s.replace(/ /g, '\u00A0');
 
 const ordEn = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
 
@@ -201,11 +191,8 @@ const EL: HomeCopy = {
     h: 'Δοκίμασε με το δικό\u00A0σου ακίνητο',
     p: 'Γράψε τρία στοιχεία και δες ΕΝΦΙΑ, φόρο ενοικίων και καθαρά, το καθένα με την πηγή του.',
     card: 'Το ακίνητό σου',
-    example: 'Παράδειγμα',
+    ...HOME_DEMO_WORDS.el,
     reset: 'Επαναφορά',
-    fields: { tm: ['Τετραγωνικά', 'τ.μ.'], zoni: ['Τιμή ζώνης', '€/τ.μ.'], enoikio: ['Ενοίκιο', '€/μήνα'] },
-    enfia: y => `ΕΝΦΙΑ ${y}`,
-    enfiaSrc: (floor, age) => `${nb(ENFIA_LAW.el)} · ${floor}\u00A0όροφος, ${age}`,
     tax: y => `Φόρος ενοικίων ${y}`,
     taxSrc: (scale, ded) => `Κλίμακα ${scale}, έκπτωση\u00A0${ded} ·\u00A0${nb(RENT_SCALE_LAW.el)}`,
     net: 'Καθαρά τον χρόνο',
@@ -310,11 +297,8 @@ const EN: HomeCopy = {
     h: 'Try it on your own property',
     p: 'Enter three figures and see ENFIA, rental income tax and net income, each with its source.',
     card: 'Your property',
-    example: 'Example',
+    ...HOME_DEMO_WORDS.en,
     reset: 'Reset',
-    fields: { tm: ['Size', 'm²'], zoni: ['Zone price', '€/m²'], enoikio: ['Rent', '€/month'] },
-    enfia: y => `ENFIA ${y}`,
-    enfiaSrc: (floor, age) => `${nb(ENFIA_LAW.en)} · ${floor}\u00A0floor, ${age.toLowerCase()}`,
     tax: y => `Rental income tax ${y}`,
     taxSrc: (scale, ded) => `Scale ${scale}, ${ded}\u00A0deduction ·\u00A0${nb(RENT_SCALE_LAW.en)}`,
     net: 'Net per year',

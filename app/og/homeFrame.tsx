@@ -31,7 +31,8 @@ import { enfiaAgeChoices } from '@/lib/billing/enfia';
 import { ENFIA_FLOOR_SHORT_EN, enfiaAgeChoicesEn } from '@/lib/i18n/en/tools/enfia';
 import { SPEC as ENFIA_SPEC } from '@/lib/tools/enfiaSpec';
 import { homeDemo, HOME_DEMO_SPEC } from '@/lib/tools/homeDemo';
-import { homeCopy } from '../homeCopy';
+import { HOME_DEMO_WORDS } from '../homeDemoWords';
+import { startFreeCta, signupCtaEn } from '@/lib/billing/trialOffer';
 import { T } from '@/components/tokens';
 import { assets, SIZE } from './frame';
 import { axoSvg, AXO_RATIO } from './axo';
@@ -49,20 +50,21 @@ export const homeProof = (year: number): HomeProof => ({ year, enfia: homeDemo({
 /** Οι λέξεις της κάρτας, από τα ίδια σημεία με την κάρτα της αρχικής (app/HomeLanding.tsx). */
 export function homeWords(locale: 'el' | 'en', proof: HomeProof) {
   const en = locale === 'en';
-  const copy = homeCopy(locale);
+  const words = HOME_DEMO_WORDS[locale];
   const { fe, fn } = fmtFor(locale);
   const floorKey = ENFIA_SPEC.orofos as keyof typeof ENFIA_FLOOR_SHORT;
   const age = (en ? enfiaAgeChoicesEn(proof.year) : enfiaAgeChoices(proof.year)).find(a => a.key === ENFIA_SPEC.palaiotita)?.label ?? '';
-  const [tmUnit, zoniUnit] = [copy.demo.fields.tm[1], copy.demo.fields.zoni[1]];
+  const [tmUnit, zoniUnit] = [words.fields.tm[1], words.fields.zoni[1]];
   return {
     lines: HOME_HERO[locale].h1,
-    label: copy.demo.enfia(proof.year),
+    label: words.enfia(proof.year),
     amount: proof.enfia === null ? '' : fe(proof.enfia),
     // Τα δύο πεδία του παραδείγματος, όπως τα δείχνει η κάρτα της αρχικής.
     inputs: `${fn(Number(HOME_DEMO_SPEC.tm), 0)} ${tmUnit} · ${fn(Number(HOME_DEMO_SPEC.zoni), 0)} ${zoniUnit}`,
-    source: copy.demo.enfiaSrc(en ? ENFIA_FLOOR_SHORT_EN[floorKey] : ENFIA_FLOOR_SHORT[floorKey], age),
-    example: copy.demo.example,
-    cta: copy.cta,
+    source: words.enfiaSrc(en ? ENFIA_FLOOR_SHORT_EN[floorKey] : ENFIA_FLOOR_SHORT[floorKey], age),
+    example: words.example,
+    // Οι λέξεις του κουμπιού του hero, από την ίδια πηγή με το app/homeCopy.ts.
+    cta: en ? signupCtaEn() : startFreeCta(),
   };
 }
 

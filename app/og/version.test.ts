@@ -14,11 +14,16 @@ import { HOME_CARD, HOME_SHARE_IMAGE, homeYear } from './homeShare';
 import { ogVersion, ogUrl } from './version';
 import { homeWords, homeProof } from './homeFrame';
 import { axoSvg } from './axo';
+import { brotliDecompressSync } from 'node:zlib';
+import { AXO_PACKED, AXO_PACKED_VIEWBOX } from './axoPacked';
+import { AXO_BODY, AXO_VIEWBOX } from '../HomeAxoSvg';
 import { ogFrameFiles, ogFrameHash } from '@/lib/core/ogFrameHash';
 import { homeDemo, HOME_DEMO_SPEC } from '@/lib/tools/homeDemo';
 import { fmtFor } from '@/lib/core/format';
 import { HOME_HERO } from '@/lib/core/site';
 import { OG_LIGHT } from '@/lib/core/ogColors';
+import { homeCopy } from '../homeCopy';
+import { HOME_DEMO_WORDS } from '../homeDemoWords';
 
 let passed = 0, failed = 0;
 const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed++; console.error('✗ ' + name); } };
@@ -39,8 +44,8 @@ ok('η αγγλική αρχική έχει δικό της alt', shareImage('en
 
 // ── (β) ΤΟ ΣΧΕΔΙΟ ΜΕΤΡΙΕΤΑΙ ΑΠΟ ΤΑ ΑΡΧΕΙΑ ΤΟΥ ──────────────────────────────
 const files = ogFrameFiles();
-for (const f of ['app/og/frame.tsx', 'app/og/homeFrame.tsx', 'app/og/axo.ts', 'app/HomeAxoSvg.ts', 'lib/core/ogColors.ts',
-  'components/BrandMark.tsx', 'app/homeCopy.ts', 'lib/tools/homeDemo.ts', 'app/og/fonts/inter-700.ttf']) {
+for (const f of ['app/og/frame.tsx', 'app/og/homeFrame.tsx', 'app/og/axo.ts', 'app/og/axoPacked.ts', 'lib/core/ogColors.ts',
+  'components/BrandMark.tsx', 'app/homeDemoWords.ts', 'lib/tools/homeDemo.ts', 'app/og/fonts/inter-700.ttf']) {
   ok(`το αποτύπωμα του σχεδίου μετρά το ${f}`, files.includes(f));
 }
 ok('το αποτύπωμα είναι δέκα δεκαεξαδικά και σταθερό', /^[0-9a-f]{10}$/.test(ogFrameHash()) && ogFrameHash() === ogFrameHash());
@@ -63,6 +68,13 @@ ok('η πηγή είναι ο ν. 5219/2025', el.source.replace(/\u00A0/g, ' ').
 ok('η ετικέτα γράφει ΕΝΦΙΑ και τη χρονιά', el.label === `ΕΝΦΙΑ ${p.year}` && en.label === `ENFIA ${p.year}`);
 ok('ο τίτλος στις δύο γραμμές του hero', el.lines.join(' ') === HOME_HERO.el.h1.join(' ') && en.lines.join(' ') === HOME_HERO.en.h1.join(' '));
 ok('κανένα κόμμα πριν από το «και»', ![el.source, el.inputs, el.cta, ...el.lines].some(s => /,\s*και(?=\s|$)/.test(s)));
+// Οι λέξεις από μία πηγή με την αρχική, χωρίς το βαρύ λεξικό της στη διαδρομή.
+for (const [loc, w] of [['el', el], ['en', en]] as const) {
+  const d = homeCopy(loc).demo;
+  ok(`${loc}: ίδιο κουμπί με το hero`, w.cta === homeCopy(loc).cta);
+  ok(`${loc}: ίδια ετικέτα και πηγή με την κάρτα της αρχικής`, w.label === d.enfia(p.year) && w.example === d.example && d.enfiaSrc === HOME_DEMO_WORDS[loc].enfiaSrc);
+}
+ok('η κάρτα δεν εισάγει το app/homeCopy.ts (+124 KB στη συνάρτηση)', !files.includes('app/homeCopy.ts'));
 // Κανένα ψηφίο ποσού γραμμένο με το χέρι μέσα στο κείμενο της κάρτας.
 const jsxText = code('app/og/homeFrame.tsx').match(/>[^<>{}]+</g) ?? [];
 ok('κανένας αριθμός με το χέρι στην κάρτα', jsxText.every(t => !/\d/.test(t)));
@@ -74,6 +86,9 @@ ok('καμία διαβάθμιση στην κάρτα', !/gradient/i.test(code
 const svg = axoSvg({ ink: OG_LIGHT.ink, surface: OG_LIGHT.surface, width: 560 });
 ok('καμία κλάση δεν μένει (ο Resvg δεν ξέρει το .hc-axo)', !/class=/.test(svg));
 ok('καμία μεταβλητή CSS ή color-mix', !/var\(|color-mix/.test(svg));
+ok('το συμπιεσμένο σχέδιο είναι ακριβώς το σχέδιο του hero (αλλιώς: node scripts/render-hero-axo.mjs)',
+  brotliDecompressSync(Buffer.from(AXO_PACKED, 'base64')).toString('utf8') === AXO_BODY && AXO_PACKED_VIEWBOX === AXO_VIEWBOX);
+ok('η κάρτα δεν φέρνει το ασυμπίεστο σχέδιο', !files.includes('app/HomeAxoSvg.ts'));
 ok('το σχέδιο κρατά τη διαγράμμιση της σκιάς', svg.includes('url(#hcax-hatch)') && svg.includes('<pattern'));
 
 console.log(failed === 0 ? `✓ og/version: ${passed} έλεγχοι πέρασαν` : `✗ og/version: ${failed} απέτυχαν από ${passed + failed}`);

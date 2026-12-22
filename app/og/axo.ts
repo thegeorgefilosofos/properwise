@@ -1,14 +1,20 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // ΤΟ ΑΞΟΝΟΜΕΤΡΙΚΟ ΤΟΥ HERO, ΓΙΑ ΤΗΝ ΚΑΡΤΑ ΚΟΙΝΟΠΟΙΗΣΗΣ
 // ─────────────────────────────────────────────────────────────────────────
-// Το ίδιο σχέδιο με την αρχική (app/HomeAxoSvg.ts, από το
-// scripts/render-hero-axo.mjs), όχι αντίγραφο. Στη σελίδα το βάφουν κλάσεις με
+// Το ίδιο σχέδιο με την αρχική (app/HomeAxoSvg.ts), όχι αντίγραφο: το
+// scripts/render-hero-axo.mjs γράφει και τα δύο αρχεία. Στη σελίδα το βάφουν κλάσεις με
 // μεταβλητές CSS (.hc-axo, app/HomeStyles.tsx)· ο Resvg του next/og δεν ξέρει
 // ούτε μεταβλητές ούτε color-mix ούτε `vector-effect`. Εδώ κάθε κλάση γίνεται
 // χαρακτηριστικά SVG με τους ίδιους κανόνες και την ίδια σειρά προτεραιότητας,
 // και το πάχος της γραμμής μετριέται σε εικονοστοιχεία της κάρτας.
 // ═══════════════════════════════════════════════════════════════════════════
-import { AXO_BODY, AXO_VIEWBOX } from '../HomeAxoSvg';
+import { brotliDecompressSync } from 'node:zlib';
+import { AXO_PACKED, AXO_PACKED_VIEWBOX as AXO_VIEWBOX } from './axoPacked';
+
+// Το σχέδιο φτάνει συμπιεσμένο (app/og/axoPacked.ts, ~7 KB αντί για 32 KB στη
+// συνάρτηση) και ανοίγει μία φορά, την ώρα που ζωγραφίζεται η κάρτα.
+let body: string | null = null;
+const axoBody = () => (body ??= brotliDecompressSync(Buffer.from(AXO_PACKED, 'base64')).toString('utf8'));
 
 type Props = { fill?: string; fillOpacity?: number; stroke?: string; sw?: number; so?: number };
 type Surface = 't' | 'f' | 's' | 'g' | 'gs' | 'none';
@@ -84,8 +90,8 @@ export function axoSvg({ ink, surface, width, weight = 1 }: { ink: string; surfa
     }
     return out.join(' ');
   };
-  const body = AXO_BODY.replace(/class="([^"]+)"/g, (_, c: string) => attrs(c));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${AXO_VIEWBOX}">${body}</svg>`;
+  const drawn = axoBody().replace(/class="([^"]+)"/g, (_, c: string) => attrs(c));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${AXO_VIEWBOX}">${drawn}</svg>`;
 }
 
 /** Ο λόγος πλάτους προς ύψος του σχεδίου. */
