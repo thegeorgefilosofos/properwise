@@ -476,6 +476,13 @@ export interface Personal extends Ctx {
   cardLast4?: string;        // τελευταία ψηφία κάρτας
   marketRent?: number;       // μέσο ενοίκιο αγοράς, σε EUR
   sharePct?: number;         // ποσοστό συνιδιοκτησίας
+  // Διόρθωση λάθους δικού μας (correction_notice, public.correction_notice_enqueue)
+  area?: string;             // περιοχή κανόνα (lib/legal/corrections.ts, CORRECTION_AREAS)
+  summaryEl?: string;        // μία πρόταση για το τι διορθώθηκε, ελληνικά
+  summaryEn?: string;        // η ίδια πρόταση, αγγλικά
+  source?: string;           // η πηγή (νόμος, ΦΕΚ, απόφαση ΑΑΔΕ)
+  sourceUrl?: string;        // σύνδεσμος της πηγής, μόνο https
+  correctionDate?: string;   // ημερομηνία διόρθωσης, «22/12/2026»
   // Ενοποιημένα (digests): όταν πολλά μηνύματα της ίδιας μέρας συγχωνεύονται σε ένα,
   // ο scheduler περνά εδώ τη λίστα των θεμάτων (τίτλος + σύντομη λεπτομέρεια).
   // Η εβδομαδιαία σύνοψη (`digest_weekly`) βάζει και τη διαδρομή της οθόνης

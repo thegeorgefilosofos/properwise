@@ -19,7 +19,7 @@ npm run katalogos
 | UPSELL | 10 | Αναβάθμιση πακέτου, όταν η χρήση το δικαιολογεί |
 | SEASONAL | 6 | Εποχικά: σεζόν βραχυχρόνιας, χειμώνας, κλείσιμο χρονιάς |
 | REFERRAL | 4 | Πρόγραμμα πρόσκλησης |
-| LIFECYCLE | 9 | Δοκιμή, λήξη δοκιμής, επιστροφή |
+| LIFECYCLE | 10 | Δοκιμή, λήξη δοκιμής, επιστροφή |
 | WINBACK | 5 | Επανάκτηση χρήστη που σταμάτησε |
 | OPERATIONS | 12 | Λειτουργικά: ενοίκια, λογαριασμοί, συμβόλαια, συντηρήσεις |
 | SHORTTERM | 7 | Βραχυχρόνια μίσθωση: κρατήσεις, ΤΑΚΚ, μητρώο |
@@ -31,7 +31,7 @@ npm run katalogos
 | VALUE | 8 | Απόδειξη αξίας με τα δικά του νούμερα |
 | NEWS | 5 | Ενημερωτικό δελτίο |
 | DIGESTS | 4 | Συνόψεις αγοράς και χαρτοφυλακίου |
-| **ΣΥΝΟΛΟ** | **121** | |
+| **ΣΥΝΟΛΟ** | **122** | |
 
 ## ONBOARDING
 
@@ -129,6 +129,7 @@ npm run katalogos
 | `reply_ack` | Λάβαμε το μήνυμά σου | `supabase/functions/_shared/emailPolicy.ts` |
 | `mobile_launch` | Έρχεται το PROPERWISE στο κινητό σου | `supabase/functions/_shared/lifecycleConsent.test.ts`, `supabase/functions/_shared/lifecycleConsent.ts` (+1) |
 | `legislation_update` | Νομοθεσία ακινήτων: ${head} | **με το χέρι** · Νομοθετική αλλαγή. Το τι άλλαξε το γράφει άνθρωπος, δεν το μαντεύει σαρωτής. |
+| `correction_notice` | area ? `Διορθώσαμε έναν υπολογισμό: ${area}` : 'Διορθώσαμε έναν υπολογισμό' | `lib/legal/corrections.ts`, `supabase/functions/_shared/emailPolicy.ts` (+2) |
 
 ## WINBACK
 

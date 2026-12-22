@@ -314,6 +314,13 @@ export const OVERVIEW_EN = {
     ok: 'OK',
     whatChanged: 'See what changed',
   },
+  /** «Διορθώσαμε» (CorrectionNotice.tsx, lib/legal/corrections.ts). */
+  corrections: {
+    aria: 'Correction to a calculation',
+    title: (area: string) => `Correction: ${area}.`,
+    source: 'Source',
+    ok: 'OK',
+  },
   cash: {
     calm: 'Cash',
     owedToMe: 'Owed to you',

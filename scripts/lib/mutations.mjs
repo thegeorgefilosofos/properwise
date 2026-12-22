@@ -26,6 +26,13 @@ const MUT_WF = '.github/workflows/__mut_backup_logs__.yml'
 const wfRun = (body) => `name: m\non: workflow_dispatch\njobs:\n  m:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n${body.split('\n').map(l => `          ${l}`).join('\n')}\n`
 
 export const MUTATIONS = {
+  // Συντελεστής ΕΝΦΙΑ που αλλάζει χωρίς δήλωση διόρθωσης (22/12/2026): η πρόταση
+  // «το διορθώνουμε και σε ειδοποιούμε» θα γινόταν ψέμα χωρίς γραμμή στο
+  // public.corrections. Και μια δήλωση «διόρθωση» που δείχνει σε μετάβαση χωρίς τη γραμμή.
+  'corrections-log': { every: [
+    { file: 'lib/billing/enfia.ts', from: 'export const ENFIA_AUX_COEF = 0.10', to: 'export const ENFIA_AUX_COEF = 0.12' },
+    { file: 'lib/legal/correctionsLedger.json', from: '"values": "d716423716977805",\n      "because": "not_correction",', to: '"values": "d716423716977805",\n      "because": "correction", "migration": "20261222130000_oi_diorthoseis_ftanoun_se_osous_aforoun.sql",' },
+  ] },
   // Ψηφία φόρου γραμμένα με το χέρι στη γνώση της Νόας (10/12/2026).
   'persona-tax-digits': { file: 'app/dashboard/components/assistantPersona.ts', from: 'Ισχύει τεκμαρτή έκπτωση χωρίς παραστατικά·', to: 'Ισχύει τεκμαρτή έκπτωση 5% έως 12.000€ χωρίς παραστατικά·' },
   // Η κλίμακα ενοικίων με το χέρι στην οδηγία της Νόας, όπως ήταν ως τις 10/12/2026.

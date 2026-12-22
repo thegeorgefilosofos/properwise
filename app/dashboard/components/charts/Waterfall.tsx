@@ -42,12 +42,14 @@ const EL = { title: 'Από το ενοίκιο στο καθαρό', minus: 'μ
 const CUT_MIX = [100, 80, 62, 46];
 const cutColor = (i: number) => `color-mix(in srgb, var(--chart-out) ${CUT_MIX[i % CUT_MIX.length]}%, var(--bg-surface))`;
 
-export function NetWaterfall({ income, parts, net, format, className }: {
+export function NetWaterfall({ income, parts, net, format, className, caption }: {
   income: { label: string; amount: number };
   parts: readonly WaterfallPart[];
   net: { label: string; amount: number };
   format: (n: number) => string;
   className?: string;
+  /** Μία γραμμή κάτω από το γράφημα, στα δύο σχήματα (π.χ. η πρόταση ευθύνης). */
+  caption?: string;
 }) {
   const EO = useAppEn('overview');
   const W = EO ? EO.hero.flow : EL;
@@ -108,6 +110,7 @@ export function NetWaterfall({ income, parts, net, format, className }: {
           </li>
         </ul>
       </div>
+      {caption && <figcaption className="chw-cap">{caption}</figcaption>}
       <style>{CHART_CSS}</style>
       <style>{WATERFALL_CSS}</style>
     </figure>
@@ -154,6 +157,12 @@ const WATERFALL_CSS = `
     .chw-row[data-last] .chw-track::after { height: 27px; }
   }
   .chw-stack { display: none; }
+  /* Η ΠΡΟΤΑΣΗ ΕΥΘΥΝΗΣ ΚΑΤΩ ΑΠΟ ΤΟ ΚΑΘΑΡΟ (22/12/2026): σημείωση, όχι ενότητα. Το
+     «pretty» κρατά τη μοναχική λέξη μακριά από την τελευταία γραμμή. */
+  .chw-cap {
+    margin: 12px 0 0; font-size: var(--fs-note); line-height: 1.5; color: var(--text-tertiary);
+    text-wrap: pretty; max-width: 72ch;
+  }
   @media (max-width: 479px) {
     .chw-rows { display: none; }
     .chw-stack { display: grid; gap: 8px; font-size: var(--fs-sm); line-height: 20px; font-variant-numeric: tabular-nums; }

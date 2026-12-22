@@ -11062,6 +11062,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @keyframes policy-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .policy-toast { animation: none; } }
 .pp-base-only { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: var(--text-tertiary); }
+/* «Διόρθωση» (CorrectionNotice.tsx): ίδια γραμμή με την ενημέρωση των Όρων. Η πηγή
+   και το «Εντάξει» σε σειρά με κενό, χωρίς «·» που θα έμενε στην άκρη στα 320. */
+.corr-act { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 4px 0 0; }
+.corr-act > a { overflow-wrap: anywhere; }
 
 /* ═══ ΑΠΟ ΤΟ ΕΝΟΙΚΙΟ ΣΤΟ ΚΑΘΑΡΟ ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΟΡΥΦΗ (OverviewTab.tsx, κύμα 2, 22/12/2026) ═══
    Τα μέρη του καθαρού ως καταρράκτης (charts/Waterfall.tsx). Εδώ μόνο η θέση

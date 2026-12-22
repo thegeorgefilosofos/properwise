@@ -1,9 +1,10 @@
-import { eyebrow, h, p, bullets, button, note, senderIdentity } from '../../emailTemplates.ts'
+import { eyebrow, h, p, bullets, button, note, linkLine, senderIdentity } from '../../emailTemplates.ts'
 import { eur } from '../../format.ts'
 import { app, dash, esc, escAttr, has, type CopyFn } from '../kit.ts'
 import { ACCOUNTANT_INVITE_RETENTION_DAYS } from '../../accountantInvite.ts'
 import { SUPPORT_EMAIL } from '../../sender.mjs'
 import { shell, hi, packageNameEn, NOTE } from './kit.ts'
+import { AREAS, LIABILITY_LINE, isArea } from '../../../../../lib/legal/corrections.ts'
 
 // ── Lifecycle, legal & transactions (twin of ../lifecycle.ts) ──────────────
 export const LIFECYCLE: Record<string, CopyFn> = {
@@ -150,5 +151,29 @@ export const LIFECYCLE: Record<string, CopyFn> = {
         + button('Check your properties', dash(c))
         + note(NOTE.aade),
     }) }
+  },
+
+  correction_notice: (c) => {
+    const summary = typeof c.summaryEn === 'string' ? c.summaryEn.trim() : ''
+    if (!summary) return null
+    const area = isArea(c.area) ? AREAS[c.area].en : ''
+    const when = typeof c.correctionDate === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(c.correctionDate) ? ` on ${c.correctionDate}` : ''
+    // Η πηγή μένει όπως τη γράφει ο νόμος (π.χ. «ν. 4223/2013»): κύριο όνομα, όχι μετάφραση.
+    const src = typeof c.source === 'string' ? c.source.trim() : ''
+    const url = typeof c.sourceUrl === 'string' && /^https:\/\/\S+$/.test(c.sourceUrl) ? c.sourceUrl : ''
+    const source = !src ? '' : url ? linkLine(`Source: ${src}`, url) : p(`Source: ${esc(src)}`)
+    return {
+      subject: area ? `We corrected a calculation: ${area}` : 'We corrected a calculation',
+      html: shell({
+        preheader: 'We found an error on our side and corrected it.',
+        footerNote: 'You’re receiving this because the correction concerns data in your account. · properwise.gr',
+        bodyHtml: eyebrow('Correction') + h('We corrected a calculation') + hi(c)
+          + p(`We found an error on our side${area ? ` in “${esc(area)}”` : ''} and corrected it${when}. The amounts in your account are already updated.`)
+          + p(esc(summary))
+          + source
+          + button('See your amounts', dash(c))
+          + note(LIABILITY_LINE.en),
+      }),
+    }
   },
 }

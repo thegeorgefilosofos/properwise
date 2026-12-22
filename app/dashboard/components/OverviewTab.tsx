@@ -96,6 +96,8 @@ import { taxProfileOf } from '@/lib/tax/greekTaxCalendar'
 import PortalShare from './PortalShare'
 import OccupancyPanel from './OccupancyPanel'
 import PolicyNotice from './PolicyNotice'
+import CorrectionNotice from './CorrectionNotice'
+import { LIABILITY_LINE } from '@/lib/legal/corrections'
 import dynamic from 'next/dynamic'
 import { MYDATA_ON } from '@/lib/mydata/flag'
 import { YearReadySkeleton } from './YearReadyMeter'
@@ -1184,7 +1186,10 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             return (
               <NetWaterfall className="ov-net-flow" format={EO ? EO.f.fe : fmtEur}
                 income={{ label: L.income, amount: netParts.income }} parts={parts}
-                net={{ label: L.net, amount: netYear }} />
+                net={{ label: L.net, amount: netYear }}
+                // Η ΠΡΟΤΑΣΗ ΕΥΘΥΝΗΣ ΑΥΤΟΥΣΙΑ (22/12/2026): εδώ ισχύει ολόκληρη, γιατί ο
+                // χρήστης έχει λογαριασμό και η διόρθωση τον ειδοποιεί (lib/legal/corrections.ts).
+                caption={EO ? LIABILITY_LINE.en : LIABILITY_LINE.el} />
             );
           })()}
           {/* Ο ΦΟΡΟΣ ΤΟΥ ΠΡΩΤΟΥ ΑΚΙΝΗΤΟΥ ΜΕΝΕΙ, ΑΠΟ ΚΑΤΩ: ο ίδιος αριθμός που είδε στον
@@ -1361,6 +1366,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           Κάτω από τον αριθμό έπιανε τη δεύτερη θέση της πρώτης οθόνης, πάνω από
           τις προθεσμίες. Μένει στη ροή, όχι πλωτή: ως πλωτή έπεφτε πάνω στην ατζέντα. */}
       <PolicyNotice />
+      {/* «ΔΙΟΡΘΩΣΗ» ΣΤΗΝ ΙΔΙΑ ΘΕΣΗ (22/12/2026): το «σε ειδοποιούμε» της πρότασης
+          ευθύνης κάτω από τον καταρράκτη, για λάθος δικό μας που διορθώθηκε. */}
+      <CorrectionNotice />
       {MydataOverview && <MydataOverview onConnect={() => onNavigate('mydata')} />}
 
       {/* Ο ΧΑΙΡΕΤΙΣΜΟΣ ΤΗΣ ΝΟΑΣ ΠΙΣΩ ΑΠΟ ΤΟ «Ν» (αξιολόγηση «πιο απλό», 29/11/2026).
