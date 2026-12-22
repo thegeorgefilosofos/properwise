@@ -10300,18 +10300,21 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .cal-sync .cal-sync-rest::first-letter { text-transform: uppercase; }
 }
 .po-segmented > .po-chip { color: var(--text-secondary); }
-/* ΤΟ ΕΝΕΡΓΟ ΓΕΜΙΖΕΙ ΜΕ ΜΕΛΑΝΙ (22/12/2026). Με `--surface-raised` πάνω σε
-   `--surface-sunken` το σκούρο θέμα έδινε #151f2d πάνω σε #0e1520 (μετρημένο:
-   rgb(14,22,34) στο επιλεγμένο), δηλαδή ποια επιλογή ισχύει δεν φαινόταν: στον
-   έλεγχο «Δικαιούμαι το Σπίτι μου ΙΙΙ;» το «Ζευγάρι» και το «Όχι». Τώρα το
-   ενεργό είναι το χρώμα του κειμένου με το φόντο της σελίδας για γράμματα:
-   περίπου 15:1 απέναντι στη ράγα και στα δύο θέματα, χωρίς accent. */
+/* ΤΟ ΕΝΕΡΓΟ ΜΕ ΠΕΡΙΓΡΑΜΜΑ ΜΕΛΑΝΙΟΥ (22/12/2026). Με `--surface-raised` πάνω σε
+   `--surface-sunken` και μόνο, το σκούρο θέμα έδινε #151f2d πάνω σε #0e1520:
+   ποια επιλογή ισχύει δεν φαινόταν («Ζευγάρι», «Όχι» στον έλεγχο του «Σπίτι
+   μου ΙΙΙ»). Το γέμισμα με μελάνι, που δοκιμάστηκε πρώτα, ανέτρεπε τα χρώματα
+   όσων ζουν ΜΕΣΑ στο ενεργό (σήμα «2 μήνες λιγότερο» στα Πακέτα, «Ατζέντα» στο
+   ημερολόγιο: 1,03 έως 2,58:1). Τώρα η επιφάνεια μένει ίδια, οπότε ό,τι είναι
+   μέσα κρατά τα χρώματά του, και το ενεργό παίρνει εσωτερικό περίγραμμα με το
+   χρώμα του κειμένου: περίπου 15:1 απέναντι στη ράγα, και στα δύο θέματα. */
 .po-segmented > .po-chip[aria-pressed="true"] {
-  background: var(--text-primary); color: var(--bg-base); box-shadow: var(--shadow-sm);
+  background: var(--surface-raised); color: var(--text-primary);
+  box-shadow: inset 0 0 0 1.5px var(--text-primary), var(--shadow-sm);
 }
 @media (hover: hover) {
-  .po-segmented > .po-chip:hover:not(:disabled) { border-color: transparent; color: var(--text-primary); }
-  .po-segmented > .po-chip[aria-pressed="true"]:hover:not(:disabled) { border-color: transparent; color: var(--bg-base); }
+  .po-segmented > .po-chip:hover:not(:disabled),
+  .po-segmented > .po-chip[aria-pressed="true"]:hover:not(:disabled) { border-color: transparent; color: var(--text-primary); }
 }
 .po-segmented > .po-chip:not([aria-pressed="true"]):active:not(:disabled) { border-color: transparent; }
 /* Μία επιλογή ανά γραμμή (πακέτα της Συνδρομής): το όνομα αριστερά, η τιμή
@@ -10322,7 +10325,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   white-space: normal; text-align: left;
 }
 .po-seg-aside { font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
-.po-segmented > .po-chip[aria-pressed="true"] .po-seg-aside { color: color-mix(in srgb, var(--bg-base) 78%, var(--text-primary)); }
+.po-segmented > .po-chip[aria-pressed="true"] .po-seg-aside { color: var(--text-secondary); }
 
 /* Η ΡΑΓΑ ΤΩΝ ΔΑΠΑΝΩΝ ΑΚΟΛΟΥΘΕΙ ΧΩΡΙΣ ΑΛΛΑΓΗ ΣΤΟ TabFinances.tsx. Το γεμάτο
    accent της `.po-seg-strong` (πιο πάνω) έβγαζε δύο μπλε σχήματα στην πρώτη
@@ -10334,11 +10337,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .po-seg-strong .po-chip[data-shape="seg"] { color: var(--text-secondary); }
 .po-seg-strong .po-chip[data-shape="seg"][aria-pressed="true"] {
-  background: var(--text-primary); color: var(--bg-base); box-shadow: var(--shadow-sm);
+  background: var(--surface-raised); color: var(--text-primary);
+  box-shadow: inset 0 0 0 1.5px var(--text-primary), var(--shadow-sm);
 }
 @media (hover: hover) {
-  .po-seg-strong .po-chip[data-shape="seg"]:hover:not(:disabled) { border-color: transparent; color: var(--text-primary); }
-  .po-seg-strong .po-chip[data-shape="seg"][aria-pressed="true"]:hover:not(:disabled) { border-color: transparent; color: var(--bg-base); }
+  .po-seg-strong .po-chip[data-shape="seg"]:hover:not(:disabled),
+  .po-seg-strong .po-chip[data-shape="seg"][aria-pressed="true"]:hover:not(:disabled) { border-color: transparent; color: var(--text-primary); }
 }
 
 /* ΤΟ «⋯» ΔΕΝ ΤΕΝΤΩΝΕΤΑΙ ΔΙΠΛΑ ΣΤΗΝ ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ. Στο τηλέφωνο η `.act-row`
