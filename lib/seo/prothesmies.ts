@@ -113,12 +113,15 @@ export function deadlinesOfMonth(key: string): MonthDeadline[] {
   return out.sort((a, b) => a.obligation.date.localeCompare(b.obligation.date) || a.obligation.id.localeCompare(b.obligation.id));
 }
 
+/** Πόσοι μήνες μπροστά, μαζί με τον τρέχοντα: ο χάρτης και το όριο της σελίδας. */
+const UPCOMING = 12;
+
 /**
  * Οι μήνες που ανοίγουν ως σελίδα: από τον τρέχοντα και δώδεκα μπροστά, όσοι
  * έχουν τουλάχιστον μία προθεσμία. Αυτούς δηλώνει ο χάρτης του ιστότοπου και
  * αυτούς χτίζει το `generateStaticParams`.
  */
-export function upcomingMonths(today: string, count = 12): string[] {
+export function upcomingMonths(today: string, count = UPCOMING): string[] {
   const start = monthKeyOf(today);
   const out: string[] = [];
   for (let i = 0; i < count; i++) {
@@ -126,6 +129,25 @@ export function upcomingMonths(today: string, count = 12): string[] {
     if (deadlinesOfMonth(k).length) out.push(k);
   }
   return out;
+}
+
+/**
+ * ΟΙ ΜΗΝΕΣ ΠΟΥ ΕΧΟΥΝ ΣΕΛΙΔΑ, ΜΕ ΟΡΙΟ ΜΠΡΟΣΤΑ (έλεγχος SEO 22/12/2026). Ως τότε
+ * άνοιγε κάθε μήνας με προθεσμία ως το 2100-12 και ο «Επόμενος μήνας» τους
+ * έδενε αλυσίδα: μια ανίχνευση από την αρχική βρήκε 1.212 μήνες, 889 στο
+ * ευρετήριο, με τους σημερινούς κανόνες προβεβλημένους σε χρονιές που κανείς
+ * δεν έλεγξε. Τώρα ανοίγουν οι περασμένοι μήνες (εκτός ευρετηρίου, όπως ήταν)
+ * και οι μήνες του `upcomingMonths`· μετά το τελευταίο του, 404, όπως ο μήνας
+ * χωρίς προθεσμία. Το ίδιο όριο διαβάζουν η σελίδα, ο σύνδεσμος «Επόμενος» και,
+ * μέσω του `upcomingMonths`, ο χάρτης και ο κατάλογος.
+ */
+export function lastUpcomingMonth(today: string, count = UPCOMING): string {
+  return shiftMonth(monthKeyOf(today), count - 1);
+}
+
+/** Ο μήνας ανοίγει ως σελίδα: είναι μήνας, δεν περνά το όριο και έχει προθεσμία. */
+export function hasMonthPage(key: string, today: string): boolean {
+  return !!parseMonthKey(key) && key <= lastUpcomingMonth(today) && deadlinesOfMonth(key).length > 0;
 }
 
 /** Η διαδρομή της σελίδας ενός μήνα. */

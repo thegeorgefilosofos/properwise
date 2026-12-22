@@ -2,6 +2,7 @@
 // Οι σελίδες των προθεσμιών λένε μόνο ό,τι έχει το φορολογικό ημερολόγιο.
 import {
   parseMonthKey, monthKey, shiftMonth, monthLabel, monthLabelAcc, deadlinesOfMonth, upcomingMonths, monthPath, deadlinesCaption,
+  hasMonthPage, lastUpcomingMonth,
 } from './prothesmies';
 import { greekPropertyTaxObligations } from '@/lib/tax/greekTaxCalendar';
 
@@ -51,6 +52,17 @@ eq(deadlinesOfMonth('δεν-είναι'), [], 'κακό κλειδί, καμία
 const up = upcomingMonths('2026-10-29');
 eq(up[0], '2026-10', 'ξεκινά από τον τρέχοντα');
 ok(up.length <= 12 && up.every(m => deadlinesOfMonth(m).length > 0), 'έως δώδεκα, όλοι με προθεσμία');
+
+// ── Το όριο μπροστά (έλεγχος SEO 22/12/2026): καμία σελίδα μετά τον χάρτη ────
+// Στις 29/10/2026 ο τρέχων είναι ο 2026-10 και ο ενδέκατος μετά από αυτόν ο 2027-09.
+eq(lastUpcomingMonth('2026-10-29'), '2027-09', 'τελευταίος μήνας του ορίου');
+ok(up.every(m => m <= '2027-09'), 'ο χάρτης μένει μέσα στο όριο');
+ok(up.every(m => hasMonthPage(m, '2026-10-29')), 'κάθε μήνας του χάρτη έχει σελίδα');
+ok(!hasMonthPage('2027-10', '2026-10-29'), 'ο πρώτος μήνας μετά το όριο δεν έχει σελίδα');
+ok(deadlinesOfMonth('2027-10').length > 0, '(ο 2027-10 έχει προθεσμίες: ο έλεγχος από πάνω μετρά)');
+ok(!hasMonthPage('2099-12', '2026-10-29'), 'ο 2099-12 δεν έχει σελίδα');
+ok(hasMonthPage('2025-10', '2026-10-29'), 'ο περασμένος μήνας κρατά τη σελίδα του');
+ok(!hasMonthPage('δεν-είναι', '2026-10-29'), 'κακό κλειδί, καμία σελίδα');
 
 // ── Η λεζάντα του πίνακα σε γενική (έλεγχος βαθμολόγησης, 16/12/2026) ──────
 // «Προθεσμίες Δεκέμβριος 2026» ήταν ονομαστική· οι προθεσμίες είναι ΤΟΥ μήνα.

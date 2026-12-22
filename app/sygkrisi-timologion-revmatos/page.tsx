@@ -30,8 +30,8 @@ import { ToolGuides } from '../odigos/ToolGuides';
 import { hy } from '@/components/Hyphen';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
-import { toolBreadcrumb } from '../toolSeo';
-import { organizationNode, ORG_REF } from '@/lib/seo/organization';
+import { toolAppNode, toolBreadcrumb } from '../toolSeo';
+import { organizationNode } from '@/lib/seo/organization';
 import { PowerCompare } from './PowerCompare';
 import { PAGE_UPDATED } from '../pageUpdated';
 
@@ -104,18 +104,7 @@ export default function Page() {
     // άλλοι υπολογιστές δήλωναν συντάκτη και εκδότη, αυτός κανέναν.
     '@graph': [
       organizationNode(),
-      {
-        '@type': 'WebApplication',
-        name: 'Σύγκριση τιμολογίων ρεύματος',
-        url: URL,
-        applicationCategory: 'UtilitiesApplication',
-        operatingSystem: 'Web',
-        inLanguage: 'el',
-        description: DESC,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
-        author: ORG_REF,
-        publisher: ORG_REF,
-      },
+      toolAppNode({ name: 'Σύγκριση τιμολογίων ρεύματος', url: URL, description: DESC, category: 'UtilitiesApplication' }),
       toolBreadcrumb('/sygkrisi-timologion-revmatos'),
       {
         '@type': 'FAQPage',

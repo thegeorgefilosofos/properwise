@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
-import { organizationNode, ORG_REF } from '@/lib/seo/organization';
+import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
+import { elPathFor } from '@/lib/i18n/paths';
+import { PAGE_UPDATED } from '../pageUpdated';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { TOOL_SHELL_EN } from '@/lib/i18n/en/tools/shell';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, WRAP, WRAP_PAD } from '../PublicChrome';
@@ -34,6 +36,11 @@ export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, 
 }) {
   const url = siteUrl(path);
   const allFaq = [...faq, TOOL_SHELL_EN.privacy];
+  // Η ΗΜΕΡΟΜΗΝΙΑ ΤΗΣ ΕΛΛΗΝΙΚΗΣ ΣΕΛΙΔΑΣ (έλεγχος SEO 22/12/2026), όπως το
+  // «Last updated» των πηγών: η αγγλική ακολουθεί το ίδιο περιεχόμενο και την
+  // ίδια μηχανή. Το `@id` και το `isPartOf` όπως στο toolAppNode (app/toolSeo.tsx).
+  const updated = (PAGE_UPDATED as Record<string, string>)[elPathFor(path) ?? ''];
+  if (!updated) throw new Error(`Calculator without a PAGE_UPDATED date: ${path}`);
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={{
@@ -41,8 +48,9 @@ export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, 
         '@graph': [
           organizationNode(),
           {
-            '@type': 'WebApplication', name, url, applicationCategory: 'FinanceApplication', operatingSystem: 'Web',
-            inLanguage: 'en', description, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+            '@type': 'WebApplication', '@id': `${url}#app`, name, url, isPartOf: { '@id': WEBSITE_ID },
+            applicationCategory: 'FinanceApplication', operatingSystem: 'Web',
+            inLanguage: 'en', description, dateModified: updated, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
             publisher: ORG_REF,
           },
           breadcrumbJsonLd([{ name: 'Tools', path: '/en/tools' }, { name: label, path }], HOME_CRUMB_EN),

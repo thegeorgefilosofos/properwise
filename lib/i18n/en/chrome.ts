@@ -40,8 +40,9 @@ export const CHROME_EN = {
     // FOOT_GUIDES): κανένας οδηγός που ξαναλέει υπολογισμό της διπλανής στήλης.
     guideLinks: [
       ['/odigos/airbnb-takk-2026', 'Airbnb tax in 2026'],
-      ['/odigos/forologikes-prothesmies-idioktiton', 'Property tax calendar'],
-      ['/odigos/plafon-3-emporikes-misthoseis-2026', 'Commercial rent cap'],
+      // Οι δύο πυλώνες στη θέση των ίδιων με τα ελληνικά (app/PublicChrome.tsx, 22/12/2026).
+      ['/odigos/pos-ypologizetai-o-enfia', 'How ENFIA is calculated'],
+      ['/odigos/forologia-enoikion-2026', 'Greek rental income tax in 2026'],
       ['/odigos/spiti-mou-3-ti-allazei', 'Spiti mou III home loans'],
     ] as L[],
     allGuides: 'All guides',

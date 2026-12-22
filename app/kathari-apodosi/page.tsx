@@ -30,8 +30,8 @@ import { ToolGuides } from '../odigos/ToolGuides';
 import { hy } from '@/components/Hyphen';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
-import { toolBreadcrumb } from '../toolSeo';
-import { organizationNode, ORG_REF } from '@/lib/seo/organization';
+import { toolAppNode, toolBreadcrumb } from '../toolSeo';
+import { organizationNode } from '@/lib/seo/organization';
 import { ApodosiCalculator } from './ApodosiCalculator';
 import { rentalIncomeTax } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement';
@@ -119,18 +119,7 @@ export default function Page() {
     // άλλοι υπολογιστές δήλωναν συντάκτη και εκδότη, αυτός κανέναν.
     '@graph': [
       organizationNode(),
-      {
-        '@type': 'WebApplication',
-        name: 'Υπολογισμός καθαρής απόδοσης ακινήτου',
-        url: URL,
-        applicationCategory: 'FinanceApplication',
-        operatingSystem: 'Web',
-        inLanguage: 'el',
-        description: DESC,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
-        author: ORG_REF,
-        publisher: ORG_REF,
-      },
+      toolAppNode({ name: 'Υπολογισμός καθαρής απόδοσης ακινήτου', url: URL, description: DESC }),
       toolBreadcrumb('/kathari-apodosi'),
       {
         '@type': 'FAQPage',

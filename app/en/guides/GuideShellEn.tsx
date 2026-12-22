@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
-import { organizationNode, ORG_REF } from '@/lib/seo/organization';
+import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
 import { fmtFor } from '@/lib/core/format';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { GUIDE_SHELL_EN as S, enGuides } from '@/lib/i18n/en/guides';
@@ -45,7 +45,7 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
           {
             '@type': 'Article', headline: h1, description, inLanguage: 'en',
             datePublished: guide.published, dateModified: guide.updated, mainEntityOfPage: siteUrl(path),
-            author: ORG_REF, publisher: ORG_REF,
+            isPartOf: { '@id': WEBSITE_ID }, author: ORG_REF, publisher: ORG_REF,
             about: { '@type': 'Thing', name: about },
           },
           breadcrumbJsonLd([{ name: 'Guides', path: '/en/guides' }, { name: h1, path }], HOME_CRUMB_EN),

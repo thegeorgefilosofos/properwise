@@ -19,9 +19,15 @@
 //      δικός τους: από εκεί φτάνει κανείς σε κάθε υπολογισμό και κάθε οδηγό.
 //   4. Κανένας οδηγός του υποσέλιδου δεν είναι ο «δίδυμος» υπολογισμού που ήδη
 //      φαίνεται: ο πρώτος οδηγός του καταλόγου που έχει τον υπολογισμό πρώτο
-//      στα `tools` του (ΕΝΦΙΑ και «Πώς υπολογίζεται ο ΕΝΦΙΑ», κ.λπ.). Ούτε δύο
-//      οδηγοί του υποσέλιδου με τον ίδιο κύριο υπολογισμό (Airbnb και ΑΜΑ).
-//   5. Η ένδειξη της υπαναχώρησης φαίνεται, με το λεκτικό του νόμου.
+//      στα `tools` του (ΕΝΦΙΑ και «Πώς υπολογίζεται ο ΕΝΦΙΑ», κ.λπ.), ΕΚΤΟΣ από
+//      τους δύο οδηγούς-πυλώνες του 5. Ούτε δύο οδηγοί του υποσέλιδου με τον
+//      ίδιο κύριο υπολογισμό (Airbnb και ΑΜΑ).
+//   5. ΟΙ ΔΥΟ ΠΥΛΩΝΕΣ ΣΕ ΒΑΘΟΣ ΕΝΑ (απόφαση ιδιοκτήτη, 22/12/2026): «Πώς
+//      υπολογίζεται ο ΕΝΦΙΑ» και η φορολογία ενοικίων, με τον τίτλο του καταλόγου
+//      (ελληνικά: LISTED_GUIDES, αγγλικά: enGuides), χωρίς νέο σύνδεσμο: πήραν τη
+//      θέση δύο άλλων και καμία δεν ευθυγραμμίζεται με τον υπολογισμό του ίδιου
+//      θέματος στη γειτονική στήλη (ΕΝΦΙΑ δίπλα σε ΕΝΦΙΑ ήταν το παράπονο της 23/11).
+//   6. Η ένδειξη της υπαναχώρησης φαίνεται, με το λεκτικό του νόμου.
 // ═══════════════════════════════════════════════════════════════════════════
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PublicFooter } from './PublicChrome';
@@ -30,6 +36,7 @@ import { PUBLIC_TOOLS, TOOLS_HUB } from '@/lib/core/publicTools';
 import { enPathFor, elPathFor } from '@/lib/i18n/paths';
 import { WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
 import { CHROME_EN } from '@/lib/i18n/en/chrome';
+import { enGuides } from '@/lib/i18n/en/guides';
 
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean, extra = '') => {
@@ -52,6 +59,11 @@ const TWIN = new Map<string, string>();
 for (const g of LISTED_GUIDES) if (g.tools[0] && !TWIN.has(g.tools[0])) TWIN.set(g.tools[0], g.href);
 const LISTED = new Set(LISTED_GUIDES.map(g => g.href));
 const toolsOf = new Map(LISTED_GUIDES.map(g => [g.href, g.tools[0]]));
+/** Οι δύο οδηγοί-πυλώνες που ζήτησε ο ιδιοκτήτης στο υποσέλιδο (22/12/2026). */
+const PILLARS = ['/odigos/pos-ypologizetai-o-enfia', '/odigos/forologia-enoikion-2026'];
+const titleOf = (locale: 'el' | 'en', href: string) => locale === 'el'
+  ? LISTED_GUIDES.find(g => g.href === href)?.title
+  : enGuides().find(g => g.el === href)?.title;
 
 for (const locale of ['el', 'en'] as const) {
   const html = renderToStaticMarkup(PublicFooter({ locale }));
@@ -89,8 +101,14 @@ for (const locale of ['el', 'en'] as const) {
   const guideHrefs = guides.slice(0, -1).map(l => el(l.href));
   for (const h of guideHrefs) {
     ok(`${at} ${h}: δημοσιευμένος οδηγός`, LISTED.has(h));
-    const twinOf = toolHrefs.find(t => TWIN.get(t) === h);
+    const twinOf = PILLARS.includes(h) ? undefined : toolHrefs.find(t => TWIN.get(t) === h);
     ok(`${at} ${h}: δεν είναι ο οδηγός υπολογισμού που ήδη φαίνεται`, !twinOf, twinOf);
+  }
+  for (const h of PILLARS) {
+    const i = guideHrefs.indexOf(h);
+    ok(`${at} ${h}: πυλώνας στο υποσέλιδο`, i >= 0, guideHrefs.join(', '));
+    ok(`${at} ${h}: με τον τίτλο του καταλόγου`, i >= 0 && guides[i].text === titleOf(locale, h), `${guides[i]?.text} ≠ ${titleOf(locale, h)}`);
+    ok(`${at} ${h}: όχι στη σειρά του υπολογισμού του ίδιου θέματος`, i < 0 || toolHrefs[i] !== toolsOf.get(h), toolHrefs[i]);
   }
   const mains = guideHrefs.map(h => toolsOf.get(h));
   ok(`${at} κάθε οδηγός του υποσέλιδου σε άλλο θέμα`, new Set(mains).size === mains.length, mains.join(', '));
