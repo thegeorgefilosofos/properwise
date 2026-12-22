@@ -294,7 +294,7 @@ export function spitiMou3Check(i: SpitiMou3Input, today = '2026-12-22'): SpitiMo
  * περνά αυτούσια στο FAQ του υπολογιστή, που έχει όριο λέξεων.
  */
 export function spitiMou3Line(): string {
-  return `Οι όροι ορίστηκαν με την ${SPITI_MOU_3_KYA.label}. Την έναρξη των αιτήσεων την ανακοινώνουν η ΕΑΤ `
+  return `Οι όροι ορίστηκαν με την ${SPITI_MOU_3_KYA.label}. Την ημέρα που ανοίγουν οι αιτήσεις την ανακοινώνουν η ΕΑΤ `
     + `και οι τράπεζες· στον έλεγχο της ${date(SPITI_MOU_3_OPENING.checkedAt)} δεν είχε ανακοινωθεί. `
     + `Υπαγωγή έως ${date(K.applicationDeadline.value)}.`
 }
