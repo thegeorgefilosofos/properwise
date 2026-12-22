@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>Δύο προσφορές: stories</title>
+<!-- Τέσσερα stories 1080×1920. window.render(i) δείχνει το story i (0 ως 3). Απόδοση:
+     PAGE=stories.html CHROMIUM_PATH=… node render.mjs png 916 story-1.png 0
+     Οτι διαβάζεται μένει από y 250 ως 1580: πάνω η γραμμή του Instagram, κάτω η απάντηση και τα αυτοκόλλητα. -->
+<link rel="stylesheet" href="/globals.css">
+<link rel="stylesheet" href="film.css">
+<style>
+  .st { position: absolute; inset: 0; display: none; }
+  .col { position: absolute; left: 96px; right: 96px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .logo { width: 300px; }
+  .kick { font-weight: 700; font-size: 30px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mkt-text-tertiary); }
+  .t1 { font-weight: 820; font-size: 88px; letter-spacing: -0.045em; line-height: 1.06; color: var(--mkt-text-primary); white-space: pre-line; }
+  .t2 { font-weight: 760; font-size: 64px; letter-spacing: -0.035em; line-height: 1.12; color: var(--mkt-text-primary); white-space: pre-line; }
+  .hl { color: var(--mkt-accent); }
+  .sub { font-weight: 600; font-size: 38px; letter-spacing: -0.015em; line-height: 1.3; color: var(--mkt-text-secondary); white-space: pre-line; }
+  .demo2 { font-weight: 500; font-size: 24px; letter-spacing: 0.02em; color: var(--mkt-text-tertiary); }
+  .card { background: var(--mkt-bg-surface); border-radius: 36px; box-shadow: inset 0 0 0 1px var(--mkt-border-subtle),
+    0 3px 8px -2px color-mix(in srgb, var(--mkt-text-primary) 12%, transparent), 0 50px 90px -40px color-mix(in srgb, var(--mkt-text-primary) 40%, transparent); }
+  .offers { display: flex; gap: 32px; width: 100%; }
+  .offer { flex: 1; padding: 40px 0 44px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .offer .k { font-weight: 650; font-size: 32px; color: var(--mkt-text-secondary); }
+  .offer .v { font-weight: 840; font-size: 92px; letter-spacing: -0.05em; line-height: 1; color: var(--mkt-text-primary); }
+  .big { font-weight: 860; font-size: 190px; letter-spacing: -0.06em; line-height: 1; color: var(--mkt-accent); white-space: nowrap; }
+  .rows { width: 100%; padding: 22px 52px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; padding: 22px 0; font-size: 36px; }
+  .row + .row { border-top: 1.5px solid var(--mkt-border-subtle); }
+  .row .k { font-weight: 560; color: var(--mkt-text-secondary); }
+  .row .v { font-weight: 760; letter-spacing: -0.02em; color: var(--mkt-text-primary); }
+  .steps { width: 100%; padding: 18px 52px; text-align: left; }
+  .step { display: flex; align-items: center; gap: 34px; padding: 34px 0; font-weight: 700; font-size: 44px; letter-spacing: -0.025em; line-height: 1.2; color: var(--mkt-text-primary); }
+  .step + .step { border-top: 1.5px solid var(--mkt-border-subtle); }
+  .num { flex: none; width: 84px; height: 84px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--mkt-accent) 12%, var(--mkt-bg-surface)); color: var(--mkt-accent); font-weight: 820; font-size: 42px; }
+  .pill { border-radius: 999px; background: var(--mkt-cta); color: var(--mkt-cta-text); font-weight: 740; font-size: 44px; letter-spacing: -0.02em; padding: 30px 64px; white-space: nowrap; }
+  .arrow { color: var(--mkt-accent); }
+  .rule { width: 120px; height: 2px; background: var(--mkt-border-default); }
+  .wt { font-weight: 820; font-size: 96px; letter-spacing: -0.045em; line-height: 1; color: var(--mkt-text-primary); }
+  .ws { font-weight: 600; font-size: 38px; color: var(--mkt-text-secondary); }
+  .gap8 { height: 8px; } .gap24 { height: 24px; } .gap40 { height: 40px; } .gap64 { height: 64px; } .gap96 { height: 96px; }
+</style>
+</head>
+<body>
+<div class="pub-root" style="display:none"></div>
+<div id="stage" style="width:1080px;height:1920px"></div>
+<script id="timeline" type="application/json">{ "fps": 30, "dur": 4 }</script>
+<script src="stories-copy.js"></script>
+<script>
+const em = (s) => s.replace(/\*([^*]+)\*/g, '<span class="hl">$1</span>');
+const stage = document.getElementById('stage');
+const LOGO = '<img class="logo" src="/brand/properwise-logotypo-skouro.svg">';
+const STAR = '<svg width="64" height="64" viewBox="0 0 24 24" class="star"><path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+const ARROW = '<svg width="56" height="56" viewBox="0 0 24 24" class="arrow"><path d="M12 4v15m0 0l-6-6m6 6l6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+window.ready = async () => {
+  const f = await (await fetch('work/facts.json')).json();
+  const S = window.STORIES(f), demo = `<div class="demo2">${window.STORIES.demo}</div>`;
+  const bg = '<div class="abs surface" style="inset:0"></div><div class="abs paper" style="inset:0"></div>';
+  const page = (inner) => { const d = document.createElement('div'); d.className = 'st'; d.innerHTML = bg + inner; stage.appendChild(d); };
+  const top = `<div class="col" style="top:270px">${LOGO}</div>`;
+  const [a, b, c, d] = S;
+  page(`${top}<div class="col" style="top:470px">
+    <div class="kick">${a.kicker}</div><div class="gap40"></div>
+    <div class="t1" style="font-size:78px">${em(a.title)}</div><div class="gap64"></div>
+    <div class="offers">${a.offers.map(([k, v]) => `<div class="card offer"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
+    <div class="gap64"></div><div class="t2">${a.ask}</div><div class="gap24"></div>
+    <div class="sub" style="font-size:32px">${a.hint}</div><div class="gap24"></div>${demo}</div>`);
+  page(`${top}<div class="col" style="top:470px">
+    <div class="kick">${b.kicker}</div><div class="gap24"></div>
+    <div class="big">${b.number}</div><div class="gap8"></div>
+    <div class="t2">${b.numberLine}</div><div class="gap64"></div>
+    <div class="card rows">${b.rows.map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}</div>
+    <div class="gap64"></div><div class="sub">${em(b.foot)}</div><div class="gap24"></div>${demo}</div>`);
+  page(`${top}<div class="col" style="top:470px">
+    <div class="kick">${c.kicker}</div><div class="gap40"></div>
+    <div class="t1">${c.title}</div><div class="gap64"></div>
+    <div class="card steps">${c.steps.map((s, i) => `<div class="step"><div class="num">${i + 1}</div><div>${em(s)}</div></div>`).join('')}</div>
+    <div class="gap64"></div><div class="sub">${em(c.foot)}</div></div>`);
+  page(`<div class="col" style="top:330px">${LOGO}<div class="gap96"></div>
+    <div class="t1" style="font-size:62px">${d.title}</div><div class="gap40"></div>
+    <div class="sub">${em(d.sub)}</div><div class="gap64"></div>
+    <div class="sub" style="font-size:34px;color:var(--mkt-text-primary);font-weight:700">${d.link}</div><div class="gap24"></div>${ARROW}
+    <div style="height:300px"></div><div class="rule"></div><div class="gap64"></div>${STAR}<div class="gap24"></div>
+    <div class="wt">${d.wishT}</div><div class="gap24"></div><div class="ws">${d.wishS}</div></div>`);
+  await document.fonts.ready;
+};
+window.render = (t) => { [...stage.querySelectorAll('.st')].forEach((el, i) => { el.style.display = i === Math.round(t) ? 'block' : 'none'; }); };
+</script>
+</body>
+</html>
