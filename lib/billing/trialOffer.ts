@@ -102,3 +102,14 @@ export const trialOfferShortEn = (trialPlanName: string): string =>
   `Every new account starts with a ${TRIAL_DAYS}-day trial: everything in “${trialPlanName}”, ${TRIAL_LIMITS.perMonth} questions to Noa and ${TRIAL_SCANS_PER_MONTH} scans a month.`;
 export const trialOfferEn = (trialPlanName: string): string => `${trialOfferShortEn(trialPlanName)} ${TRIAL_POOL_LINE_EN}`;
 
+/**
+ * Η ΓΡΑΜΜΗ ΤΗΣ ΔΟΚΙΜΗΣ ΣΤΗ ΛΙΣΤΑ «ΑΠΟ ΠΟΥ ΞΕΚΙΝΑΣ» (13/11/2026): «Δοκιμή · 24
+ * ημέρες». Ηταν ετικέτα «Δοκιμή» και ένας αριθμός των 28 εικονοστοιχείων, ο
+ * μεγαλύτερος της οθόνης, δίπλα στα πρώτα βήματα του χρήστη. Τώρα μία ήσυχη
+ * γραμμή, γραμμένη μαζί με τις άλλες λέξεις της δοκιμής. Φτάνει στον πίνακα από
+ * το /api/billing/words· το `{n}` είναι οι ημέρες του `trialState`, ποτέ
+ * γραμμένες με το χέρι.
+ */
+export const TRIAL_LINE = { one: 'Δοκιμή · {n} ημέρα', many: 'Δοκιμή · {n} ημέρες' } as const;
+/** Η ίδια γραμμή στα αγγλικά, για την εφαρμογή στα αγγλικά (lib/i18n/appEn.tsx). */
+export const TRIAL_LINE_EN = { one: 'Trial · {n} day', many: 'Trial · {n} days' } as const;

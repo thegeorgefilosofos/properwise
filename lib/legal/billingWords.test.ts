@@ -11,7 +11,8 @@ import { subprocessors, subprocessors as subprocessors0, activeSubprocessors, pl
 import { MERCHANT_NAMES, KNOWN_MERCHANTS, merchantId, PROVIDER_ENV } from './merchant'
 import { TRIAL_DAYS, PLANS } from '../billing/plans'
 import { checkoutIsLive as gateIsLive, checkoutIsLive as gateIsLive0, checkoutState as checkoutState0 } from './checkout'
-import { billingWords, billingWords as billingWords0, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, SUBSCRIPTION_NOTICES, REVOKED_CHECKOUT_REFUSAL } from './billingWords'
+import { billingWords, billingWords as billingWords0, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, INVITE_ACCESS_EN, SUBSCRIPTION_NOTICES, REVOKED_CHECKOUT_REFUSAL, FIRM_REWARD_RULE, FIRM_REWARD_RULE_EN, FIRM_REWARD_PROGRESS, MYDATA_ACCESS, MYDATA_VIA_FIRM } from './billingWords'
+import { FIRM_REWARD_CLIENTS, FIRM_ACTIVE_CLIENT_DAYS } from '../billing/firmReward'
 import { PAST_DUE_GRACE_DAYS } from '../billing/subscription'
 import { INVITE_LIMITS } from '../billing/inviteLimits'
 import type { MerchantPort } from '../billing/merchant'
@@ -361,11 +362,29 @@ ok('χάρτης με ζεύγος που λείπει δεν μετράει',
 // Εδώ: η πρόταση της οθόνης τους λέει ΑΥΤΟΥΣ και κανέναν άλλον αριθμό.
 {
   const nums = (t: string) => (t.match(/\d+/g) ?? []).map(Number)
-  for (const [name, line] of [['κάρτα', INVITE_ACCESS], ['άρνηση', INVITE_PLAN_REFUSAL]] as const) {
-    ok(`πρόσκληση (${name}): λέει τα όρια της βάσης`,
-      JSON.stringify(nums(line)) === JSON.stringify([INVITE_LIMITS.trialPerDay, INVITE_LIMITS.trialTotal]))
+  // Η κάρτα: γραφείο χωρίς χρέωση (ημέρα, σύνολο ως τον πρώτο πελάτη), πακέτο, δοκιμή.
+  const card = [INVITE_LIMITS.freeFirmPerDay, INVITE_LIMITS.trialTotal, INVITE_LIMITS.paidPerDay, INVITE_LIMITS.trialPerDay, INVITE_LIMITS.trialTotal]
+  ok('πρόσκληση (κάρτα): λέει τα όρια της βάσης', JSON.stringify(nums(INVITE_ACCESS)) === JSON.stringify(card))
+  ok('πρόσκληση (κάρτα, αγγλικά): τα ίδια όρια', JSON.stringify(nums(INVITE_ACCESS_EN)) === JSON.stringify(card))
+  ok('πρόσκληση (άρνηση): λέει τα όρια της βάσης',
+    JSON.stringify(nums(INVITE_PLAN_REFUSAL)) === JSON.stringify([INVITE_LIMITS.trialPerDay, INVITE_LIMITS.trialTotal]))
+  ok('πρόσκληση: το γραφείο ανοίγει χωρίς χρέωση', /Χωρίς χρέωση για λογιστικό γραφείο/.test(INVITE_ACCESS) && /χωρίς χρέωση στο γραφείο/.test(INVITE_PLAN_REFUSAL))
+  for (const [name, line] of [['κάρτα', INVITE_ACCESS], ['άρνηση', INVITE_PLAN_REFUSAL], ['κανόνας ανταμοιβής', FIRM_REWARD_RULE], ['myDATA μέσω γραφείου', MYDATA_VIA_FIRM], ['myDATA', MYDATA_ACCESS], ...Object.entries(FIRM_REWARD_PROGRESS)] as const) {
     ok(`πρόσκληση (${name}): χωρίς κόμμα πριν από το «και»`, !/,\s*και\s/.test(line))
   }
+}
+
+// ── Η ΑΝΤΑΜΟΙΒΗ ΤΟΥ ΓΡΑΦΕΙΟΥ: ΟΙ ΑΡΙΘΜΟΙ ΤΟΥ firmReward.ts (απόφαση 21/12/2026) ──
+{
+  const nums = (t: string) => (t.match(/\d+/g) ?? []).map(Number)
+  const want = JSON.stringify([FIRM_REWARD_CLIENTS])
+  ok('ανταμοιβή γραφείου: ο στόχος από τον κώδικα', JSON.stringify(nums(FIRM_REWARD_RULE)) === want)
+  ok('ανταμοιβή γραφείου (αγγλικά): ο ίδιος αριθμός', JSON.stringify(nums(FIRM_REWARD_RULE_EN)) === want)
+  ok('ανταμοιβή γραφείου: λέει ότι οι προσκλήσεις δεν χρεώνονται', /προσκλήσεις χωρίς χρέωση/.test(FIRM_REWARD_RULE) && /invitations: no charge/.test(FIRM_REWARD_RULE_EN))
+  ok('πρόοδος: οι ημέρες του ενεργού πελάτη από τον κώδικα', FIRM_REWARD_PROGRESS.rule.includes(String(FIRM_ACTIVE_CLIENT_DAYS)))
+  ok('ανταμοιβή γραφείου: όχι μετρητά', !/μετρητ|€|ευρώ/i.test(FIRM_REWARD_RULE))
+  ok('myDATA: το δικό κλειδί με πακέτο, μέσω του λογιστή χωρίς χρέωση', /δικό σου κλειδί/.test(MYDATA_ACCESS) && /μέσω του λογιστή σου δεν χρεώνεται/.test(MYDATA_ACCESS) && /δεν χρεώνεται σε κανένα πακέτο/.test(MYDATA_VIA_FIRM))
+  ok('πρόοδος: ο στόχος από τον κώδικα', FIRM_REWARD_PROGRESS.count.includes(String(FIRM_REWARD_CLIENTS)))
 }
 
 // ── Η ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΜΕΤΑ ΑΠΟ ΕΠΙΣΤΡΟΦΗ Ή ΑΜΦΙΣΒΗΤΗΣΗ (έλεγχος του PR 558, M2) ──

@@ -18,7 +18,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireSecondStep } from '@/lib/auth/secondStep';
 import {
   billingWords, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, PROSTASIA_ACCESS, MYDATA_ACCESS, SUBSCRIPTION_NOTICES, TRIAL_LINE, TRIAL_LINE_EN,
-  INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, PROSTASIA_ACCESS_EN, MYDATA_ACCESS_EN, SUBSCRIPTION_NOTICES_EN, BILLING_SCREENS_EN, SUBSCRIPTION_CHARGE_WORDS, PER_PROPERTY_CHARGE, PER_PROPERTY_CHARGE_EN,
+  INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, FIRM_REWARD_PROGRESS, FIRM_REWARD_PROGRESS_EN, PROSTASIA_ACCESS_EN, MYDATA_ACCESS_EN, SUBSCRIPTION_NOTICES_EN, BILLING_SCREENS_EN, SUBSCRIPTION_CHARGE_WORDS, PER_PROPERTY_CHARGE, PER_PROPERTY_CHARGE_EN,
 } from '@/lib/legal/billingWords';
 
 export async function GET(request: Request) {
@@ -39,6 +39,7 @@ export async function GET(request: Request) {
         live: e.live, afterTrialShort: e.afterTrialShort, partnerTarget: e.partnerTarget,
         friend: { short: e.friendDiscountShort },
         inviteAccess: INVITE_ACCESS_EN, invitePlanRefusal: INVITE_PLAN_REFUSAL_EN,
+        firmReward: FIRM_REWARD_PROGRESS_EN,
         subscriptionNotices: SUBSCRIPTION_NOTICES_EN,
         prostasiaAccess: PROSTASIA_ACCESS_EN,
         mydataAccess: MYDATA_ACCESS_EN,
@@ -57,6 +58,8 @@ export async function GET(request: Request) {
       friend: { short: w.friendDiscountShort },
       // Η πρόσκληση πελατών του λογιστή (BulkInvite): πακέτο και όρια δοκιμής.
       inviteAccess: INVITE_ACCESS, invitePlanRefusal: INVITE_PLAN_REFUSAL,
+      // Η πρόοδος του γραφείου προς την ανταμοιβή (FirmReward).
+      firmReward: FIRM_REWARD_PROGRESS,
       // Η κάρτα της συνδρομής: αποτυχημένη πληρωμή και επιστροφή χρημάτων (Billing).
       subscriptionNotices: SUBSCRIPTION_NOTICES,
       // Από ποιο πακέτο ανοίγει η Προστασία ιδιοκτήτη (ProstasiaEntry).

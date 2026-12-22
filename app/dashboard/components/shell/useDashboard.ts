@@ -25,6 +25,7 @@ import { enfiaCarrySettings, type EnfiaCarry } from '@/lib/tools/enfiaCarry'
 import { athensToday } from '@/lib/core/time'
 // Το προφίλ χρέωσης έχει ένα σπίτι: lib/data/billing.
 import * as billing from '@/lib/data/billing'
+import { readFirmReward } from '@/lib/billing/firmReward'
 import type { User } from '@supabase/supabase-js'
 import { writeStatus, type PropertyStatus } from '@/lib/property/status'
 import type { OwnerContext } from '@/lib/property/visibility'
@@ -190,6 +191,7 @@ export function useDashboard() {
   // παίρνει πλέον την πραγματική μορφή και κάνει τη σύμπτυξη μέσα της.
   const [taxForm, setTaxForm] = useState<LegalForm>('individual');
   const [isPartner, setIsPartner] = useState(false);      // ιδιότητα Συνεργάτη (referral_partners)
+  const [firmReward, setFirmReward] = useState(false);    // ανταμοιβή λογιστικού γραφείου (my_firm_reward)
   const [showUpgrade, setShowUpgrade] = useState(false);  // modal ορίου ακινήτων
   // Η ΕΝΔΕΙΞΗ ΣΥΝΤΟΜΕΥΣΗΣ ΔΕΝ ΕΙΝΑΙ ΚΑΤΑΣΤΑΣΗ, ΕΙΝΑΙ ΙΔΙΟΤΗΤΑ ΤΗΣ ΣΥΣΚΕΥΗΣ.
   // Ήταν κατάσταση με προεπιλογή «Ctrl K» και ένα effect που την άλλαζε σε «⌘K»
@@ -249,7 +251,7 @@ export function useDashboard() {
 
   // Δικαιώματα συνδρομής: το «ενεργό» πλάνο ορίζει τι βλέπεις (βασικό πλάνο,
   // ανυψωμένο από ενεργούς δωρεάν μήνες ή ιδιότητα Συνεργάτη).
-  const ent: EntitlementInput = { plan, profileType, partner: isPartner, compPlan, compUntil, trialUsedAt, holdPlan, holdUntil, bonusProperties: bonusProps, bonusUntil, createdAt: user?.created_at ?? null,
+  const ent: EntitlementInput = { plan, profileType, partner: isPartner, firmReward, compPlan, compUntil, trialUsedAt, holdPlan, holdUntil, bonusProperties: bonusProps, bonusUntil, createdAt: user?.created_at ?? null,
     // Η πηγή της δοκιμής (έρευνα ιδιοκτητών): τη γράφει η βάση στο app_metadata.
     trialSource: user?.app_metadata?.trial ?? null };
   const effPlan = effectivePlan(ent);
@@ -492,6 +494,9 @@ export function useDashboard() {
       if (refBy) { supabase.rpc('redeem_referral', { p_code: String(refBy) }).then(() => {}); }
       // Ιδιότητα συνεργάτη (για το έμβλημα στο header), αν έχει κερδηθεί.
       supabase.from('referral_partners').select('user_id').eq('user_id', user.id).maybeSingle().then(({ data }) => setIsPartner(!!data));
+      // Η ανταμοιβή του λογιστικού γραφείου: η βάση τη δίνει στη `user_plan_rank`
+      // (20261221170000)· εδώ φτάνει στην οθόνη με τον ίδιο κανόνα.
+      supabase.rpc('my_firm_reward').then(({ data, error }) => setFirmReward(!error && readFirmReward(data).earned));
       // Τρέχον πλάνο (για το όριο ακινήτων). Αν δεν υπάρχει προφίλ, δωρεάν.
       const planRead = loadPlan(user.id);
       // Η ΕΠΙΣΤΡΟΦΗ ΑΠΟ ΤΟ ΤΑΜΕΙΟ. Η παράμετρος σβήνεται αμέσως, ώστε μια

@@ -94,6 +94,8 @@ export const FEATURE_MIN_PLAN: Record<Feature, PlanId> = {
   // για τον ιδιοκτήτη που δίνει την άδεια: η οθόνη με `hasFeature`, η βάση με
   // `private.mydata_min_plan()` (ίδια τιμή, entitlements.test.ts) πριν από την
   // άδεια και πριν από κάθε σελίδα της άντλησης. ΜΑΖΙ με τη σημαία, όχι αντί.
+  // Από 21/12/2026 κρίνει ΜΟΝΟ το δικό κλειδί και τον πελάτη χωρίς σύνδεση με τον
+  // λογιστή: μέσω λογιστή με ζωντανή σύνδεση, `mydataViaAccountant`.
   mydata_sync: 'owner',
   // ΤΟ ΜΗΤΡΩΟ ΛΕΕΙ Ο,ΤΙ ΕΠΙΒΑΛΛΕΙ Η ΟΘΟΝΗ, ΟΧΙ Ο,ΤΙ ΘΑ ΘΕΛΑΜΕ. Το ημερολόγιο
   // άρθρων ζει μέσα στη λογιστική του επαγγελματία (TabAccounting:
@@ -190,6 +192,11 @@ export interface EntitlementInput {
   profileType?: ProfileType;
   /** Ιδιότητα συνεργάτη (referral_partners). */
   partner?: boolean;
+  /**
+   * Μέλος λογιστικού γραφείου που έπιασε τον στόχο των συνδεδεμένων ενεργών
+   * πελατών (lib/billing/firmReward.ts· στη βάση `private.firm_reward_earned`).
+   */
+  firmReward?: boolean;
   /** Δωρεάν πρόσβαση: επίπεδο πλάνου που χαρίστηκε (π.χ. από referral). */
   /**
    * Πότε δόθηκε η δωρεάν δοκιμή από τον έμπορο. Γεμάτο σημαίνει ότι η τοπική
@@ -339,6 +346,14 @@ export function livePlan(
  *  μήνες ή ιδιότητα Συνεργάτη. */
 /** Η πρόσβαση της ιδιότητας συνεργάτη (referral_partners): τουλάχιστον αυτό το πακέτο. */
 export const PARTNER_MIN_PLAN: PlanId = 'agency';
+/**
+ * Η ανταμοιβή του λογιστικού γραφείου (απόφαση ιδιοκτήτη 21/12/2026): τα μέλη
+ * γραφείου με `FIRM_REWARD_CLIENTS` συνδεδεμένους ενεργούς πελάτες έχουν
+ * τουλάχιστον αυτό το πακέτο. Ο ίδιος κανόνας ζει στη `public.user_plan_rank`
+ * (20261221170000) και το firmReward.test.ts απαιτεί να είναι ίδιος. ΔΕΝ ανοίγει
+ * δεδομένα πελάτη: αυτά τα κρίνει το πακέτο του ίδιου του πελάτη.
+ */
+export const FIRM_REWARD_PLAN: PlanId = 'agency';
 
 export function effectivePlan(input: EntitlementInput): PlanId {
   let best = normalizePlan(input.plan);
@@ -365,6 +380,7 @@ export function effectivePlan(input: EntitlementInput): PlanId {
   const hold = activeHold(input);
   if (hold && rank(hold.plan) > rank(best)) best = hold.plan;
   if (input.partner && rank(PARTNER_MIN_PLAN) > rank(best)) best = PARTNER_MIN_PLAN;
+  if (input.firmReward && rank(FIRM_REWARD_PLAN) > rank(best)) best = FIRM_REWARD_PLAN;
   return best;
 }
 
@@ -393,6 +409,17 @@ export function isOpenEnded(until: string | null | undefined, now: number = Date
 
 export function hasFeature(input: EntitlementInput, f: Feature): boolean {
   return planAtLeast(effectivePlan(input), FEATURE_MIN_PLAN[f]);
+}
+
+/**
+ * Η ΣΥΝΔΕΣΗ myDATA ΜΕΣΩ ΤΟΥ ΛΟΓΙΣΤΗ (απόφαση ιδιοκτήτη 21/12/2026). Το «Επιτρέπω»
+ * προς λογιστή με τον οποίο ο πελάτης έχει ζωντανή σύνδεση δεν θέλει πακέτο·
+ * χωρίς σύνδεση κρίνει το `mydata_sync`, όπως και για το δικό του κλειδί. Ο ίδιος
+ * κανόνας ζει στην `private.mydata_client_ok` (20261221180000) και το
+ * firmReward.test.ts απαιτεί να λένε το ίδιο.
+ */
+export function mydataViaAccountant(input: EntitlementInput, linked: boolean): boolean {
+  return linked || hasFeature(input, 'mydata_sync');
 }
 
 export function isTabAllowed(input: EntitlementInput, tabId: string): boolean {

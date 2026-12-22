@@ -61,8 +61,9 @@ export const CLIENT_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 /**
  * Η πύλη της συνάρτησης άκρου, με ό,τι απάντησε η βάση στο JWT του λογιστή
  * (`mydata_clients_status`): ο πελάτης είναι δικός του, με ενεργή άδεια,
- * επιβεβαιωμένο ΑΦΜ και ΔΙΚΟ ΤΟΥ πακέτο από «Ιδιοκτήτης+» (`planOk`, απόφαση
- * ιδιοκτήτη 29/11/2026). Η βάση το ξαναελέγχει στη `mydata_sync_begin`.
+ * επιβεβαιωμένο ΑΦΜ και `planOk`: πακέτο από «Ιδιοκτήτης+» ή ζωντανή σύνδεση με
+ * αυτόν τον λογιστή (`private.mydata_client_ok`, απόφαση ιδιοκτήτη 21/12/2026).
+ * Η βάση το ξαναελέγχει στη `mydata_sync_begin`.
  */
 export function clientCanFetch(rows: unknown, clientId: string): boolean {
   if (!Array.isArray(rows) || !CLIENT_RE.test(clientId)) return false
