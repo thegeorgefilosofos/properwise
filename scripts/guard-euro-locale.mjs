@@ -28,7 +28,11 @@ import { readFileSync } from 'node:fs'
 import { projectFiles } from './lib/git-files.mjs'
 
 const files = projectFiles("'app/**/*.ts' 'app/**/*.tsx' 'lib/**/*.ts' 'lib/**/*.tsx' 'components/**/*.ts' 'components/**/*.tsx'")
-const isEn = f => f.startsWith('app/en/') || f.startsWith('lib/i18n/en/')
+// Η ΕΦΑΡΜΟΓΗ ΣΤΑ ΑΓΓΛΙΚΑ (lib/i18n/en/app/**) ΜΕΝΕΙ ΣΤΗΝ ΕΛΛΗΝΙΚΗ ΓΡΑΦΗ, με το
+// `APP_FMT` (lib/i18n/en/app/format.ts): δεκάδες οθόνες της γράφουν ποσό με το
+// `fe` χωρίς γλώσσα. Δεν ελέγχεται ούτε ως αγγλική ούτε ως ελληνική.
+const isApp = f => f.startsWith('lib/i18n/en/app/')
+const isEn = f => (f.startsWith('app/en/') || f.startsWith('lib/i18n/en/')) && !isApp(f)
 const SELF = ['lib/core/format.ts', 'components/tokens.ts']
 
 const EL_FORMATTERS = ['fe', 'feAuto', 'feWhole', 'feSigned', 'feRate', 'feCompact', 'feTick', 'feOr', 'fn', 'fp', 'fpWhole', 'fpRate', 'fpSigned', 'fpOr', 'eur']
@@ -39,7 +43,7 @@ const EL_HAND = /(?<![\d.,])€\s?\d/
 const provlimata = []
 let enCount = 0
 for (const f of files) {
-  if (/\.test\.tsx?$/.test(f) || SELF.includes(f)) continue
+  if (/\.test\.tsx?$/.test(f) || SELF.includes(f) || isApp(f)) continue
   const src = readFileSync(f, 'utf8')
   const en = isEn(f)
   if (en) {

@@ -82,22 +82,28 @@ the Greek tax system. Every Greek term is explained once, then used plainly.
 
 Always through `fmtFor('en')` (`lib/core/format.ts`). Never format by hand.
 
-**The owner's rule (18 Nov 2026): numbers look the same in both languages.**
-Amounts, numbers, percentages and compact dates are written exactly as in
-Greek, on `/en`, in the tools and guides and in the app: the € after the
-amount, a comma for decimals, a dot for thousands, dates as dd/mm/yyyy. The
-product video shows `1.453,50€`; every English page matches it. Month names
-in prose stay English.
+**The owner's rule (22 Dec 2026): English amounts read as English.** The
+earlier rule (18 Nov 2026) wrote amounts exactly as in Greek; an English
+reader read `16.000€` as sixteen euros. Amounts, numbers and percentages on
+the public English pages (`/en`, its tools and guides) now use the English
+form: the € before the amount, a comma for thousands, a point for decimals.
+Compact dates stay dd/mm/yyyy. Month names in prose stay English. The guard
+`scripts/guard-euro-locale.mjs` keeps every English page on `fmtFor('en')`.
+
+**The app keeps the 18 Nov 2026 rule for now** (`APP_FMT` in
+`lib/i18n/en/app/format.ts`): many app screens format with the Greek `fe`
+directly, so switching only the English strings would put two formats on one
+screen. The table below is the public pages' form.
 
 | What | Function | Output |
 |---|---|---|
-| Money, two decimals | `f.fe(n)` | 1.234,50€ |
-| Money, whole euros | `f.feWhole(n)` | 1.235€ |
-| Negative money | `f.feSigned(n)` | −120,00€ (true minus sign) |
-| Unit price | `f.feRate(n)` | 0,12345€ |
-| Number | `f.fn(n, d)` | 1.234 · 2,5 |
-| Percentage, two decimals | `f.fp(n)` | 12,00% |
-| Rate, up to two decimals | `f.fpRate(n)` | 22% · 0,5% |
+| Money, two decimals | `f.fe(n)` | €1,234.50 |
+| Money, whole euros | `f.feWhole(n)` | €1,235 |
+| Negative money | `f.feSigned(n)` | −€120.00 (true minus sign) |
+| Unit price | `f.feRate(n)` | €0.12345 |
+| Number | `f.fn(n, d)` | 1,234 · 2.5 |
+| Percentage, two decimals | `f.fp(n)` | 12.00% |
+| Rate, up to two decimals | `f.fpRate(n)` | 22% · 0.5% |
 | Compact date | `f.date(iso)` | 02/11/2026 |
 | Long date in prose | `longDateEn(iso)` (`lib/i18n/en/dates.ts`) | 30 November 2026 |
 | Day and month in prose | `dayMonthEn(iso)` | 1 November |
