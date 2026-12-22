@@ -5,7 +5,7 @@ import { fe } from '@/lib/core/format';
 import { siteUrl } from '@/lib/core/site';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { appNode, organizationNode, websiteNode, WEBSITE_ID } from '@/lib/seo/organization';
-import { billingWords, billingWordsEn, freePlanPrice, PRICES_VAT, PRICES_VAT_EN, NO_COMMITMENT, NO_COMMITMENT_EN, TRY_FREE_CTA } from '@/lib/legal/billingWords';
+import { billingWords, billingWordsEn, freePlanPrice, PRICES_VAT, PRICES_VAT_EN, NO_COMMITMENT, NO_COMMITMENT_EN } from '@/lib/legal/billingWords';
 import { ENFIA_FLOOR_SHORT } from '@/lib/billing/enfiaFloors';
 import { enfiaAgeChoices } from '@/lib/billing/enfia';
 import { rentalBracketsForYear } from '@/lib/billing/greekTax';
@@ -101,9 +101,6 @@ export default async function HomeLanding({ locale, description, pageName }: { l
     tax: dw.tax(demoYear), taxSrc: dw.taxSrc(rateScale(rentalBracketsForYear(demoYear)), ratePct(PRESUMPTIVE_DEDUCTION_RATE)),
     net: dw.net, netSrc: dw.netSrc, empty: dw.empty, note: dw.note, live: dw.live,
   };
-  // ΕΝΑ ΚΥΡΙΟ ΚΟΥΜΠΙ: «Δοκίμασε δωρεάν» (lib/legal/billingWords.ts, απόφαση
-  // ιδιοκτήτη 22/12/2026). Το ίδιο κουμπί στο hero και στο κολλημένο του κινητού.
-  const tryCta = en ? c.cta : TRY_FREE_CTA;
   // Το ελληνικό κείμενο συλλαβίζεται (hy)· το αγγλικό μένει όπως γράφτηκε.
   const body = (x: React.ReactNode) => (en ? x : hy(x));
 
@@ -134,7 +131,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
                 γραμμή, στο κινητό και πριν από το «και» της πρώτης. */}
             <p className="hc-lede" data-nohy="">{g(c.lede[0])}{' '}<br className="hc-br-m" />{g(c.lede[1])}{' '}<br className="hc-br-l" />{g(c.lede[2])}</p>
             <div className="hm-ctas">
-              {loggedIn ? dash('hm-cta hm-cta-hero') : <DemoCta href={signupHref} className="hm-cta hm-cta-hero">{tryCta}{arrow}</DemoCta>}
+              {loggedIn ? dash('hm-cta hm-cta-hero') : <DemoCta href={signupHref} className="hm-cta hm-cta-hero">{c.cta}{arrow}</DemoCta>}
             </div>
             {/* ΕΜΠΙΣΤΟΣΥΝΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ: οι κωδικοί και η βάση στην ΕΕ. Η δοκιμή
                 λέγεται μόνο στην ενότητα των τιμών (απόφαση ιδιοκτήτη, 10/12/2026).
@@ -296,7 +293,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
 
       {/* ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ: εμφανίζεται όταν το σχέδιο βγει από την
           οθόνη, με χρονολόγιο προβολής στο CSS (HomeStyles), χωρίς JavaScript. */}
-      {loggedIn ? null : <div className="hm-sticky"><DemoCta href={signupHref} className="hm-cta">{tryCta}{arrow}</DemoCta></div>}
+      {loggedIn ? null : <div className="hm-sticky"><DemoCta href={signupHref} className="hm-cta">{c.cta}{arrow}</DemoCta></div>}
 
       {/* Οργανισμός, ιστότοπος, εφαρμογή και συχνές ερωτήσεις σε ένα γράφημα.
           ΤΙ ΔΕΝ ΔΗΛΩΝΕΤΑΙ, ΕΠΙΤΗΔΕΣ: `aggregateRating`, `offers` με τιμή,
