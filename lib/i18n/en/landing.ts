@@ -41,12 +41,14 @@ export const LANDING_EN = {
 export const SECURITY_EN = {
   over: 'Security',
   title: 'Your data belongs to you',
+  // Same five rows as SECURITY (app/landingContent.ts), each verified there.
   items: [
-    { t: 'Encrypted connection', d: 'Always over TLS, on every device and network.', i: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4' },
-    { t: 'Per-account isolation', d: 'Every account is isolated. Access only with the owner’s permission.', i: 'M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z' },
-    { t: 'No model training', d: 'By contract, the AI provider never trains models on user data.', i: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
-    { t: 'Database in the EU', d: 'Database, sign-in and files hosted in Frankfurt.', i: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M2 12h20M12 2c3 3 3 17 0 20M12 2c-3 3-3 17 0 20' },
-  ],
+    { k: 'Database', v: 'Frankfurt, EU' },
+    { k: 'Connection', v: 'TLS, with HSTS' },
+    { k: 'Accounts', v: 'Isolated per account, with RLS on every table' },
+    { k: 'TAXISnet', v: 'We never ask for your credentials' },
+    { k: 'AI models', v: 'No training on user data, by contract' },
+  ] as readonly { k: string; v: string }[],
   fine: 'Which providers process data outside the EU, and under which contracts, is set out on',
   fineLink: 'our About page',
 };
@@ -72,7 +74,7 @@ export function faqEn() {
       : `“${name('owner')}” adds ${NOA} and costs ${f.fe(PLANS.owner.priceMonthly)} a month for up to ${PLANS.owner.propertyCap} properties. “${name('agency')}” costs ${f.fe(PLANS.agency.priceMonthly)} for up to ${PLANS.agency.propertyCap} properties and “${name('office')}” ${f.fe(PLANS.office.priceMonthly)}, with no property limit.`} Team roles start with “${name(firstPlanWith(TEAM_LINE))}”. Annual billing is the default and costs ${monthsSaved} months less.` },
     { q: 'What happens when the trial ends?', a: w.afterTrialShort },
     { q: 'Does it replace an accountant?', a: 'No. The figures reach the accountant ready, not at the last minute. The app’s calculations are indicative.' },
-    { q: 'Who is it for?', a: 'Property owners in Greece, from a single apartment to an agency managing client portfolios. Homes, commercial space, storage and land, on long-term or short-term lets.' },
+    { q: 'Who is it for?', a: 'Property owners in Greece, from a single apartment to an agency managing client portfolios. Homes, commercial space, storage and land, on long-term or short-term lets. For short-term lets, your Airbnb or Booking file shows what to declare each month.' },
     { q: 'How accurate is the ENFIA calculation?', a: 'It is calculated from the E9 details with the coefficients set by law. Every rule has an official source and a review date in the methodology. The figure is indicative; the binding amount is on the AADE assessment.' },
     { q: `What is ${PRODUCT_NAME}?`, a: BRAND_ABOUT.en },
     { q: 'How does photo scanning work?', a: `A photo of a bill, lease, insurance policy or ENFIA statement is enough. The app reads the amount, provider and due date. Nothing is saved without approval. ${SCAN_LIMITS.free} scans a month without a subscription, ${TRIAL_SCANS_PER_MONTH} during the trial and from ${SCAN_LIMITS.owner} to ${SCAN_LIMITS.office} a month with a subscription, depending on the plan.` },
