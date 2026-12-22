@@ -17,15 +17,16 @@ const server = createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-for (const v of ['lefko', 'skouro']) {
+for (const [v, d] of [['lefko', 1], ['skouro', 1], ['lefko', 2], ['skouro', 2]]) {
+  const tag = d === 2 ? 'profile-xmas2' : 'profile-xmas';
   const pg = await browser.newPage({ viewport: { width: 1080, height: 1080 } });
-  await pg.goto(`http://127.0.0.1:${server.address().port}/profile-xmas.html?v=${v}`);
+  await pg.goto(`http://127.0.0.1:${server.address().port}/profile-xmas.html?v=${v}&d=${d}`);
   await pg.waitForFunction(() => window.done);
-  await pg.screenshot({ path: join(here, `profile-xmas-${v}.png`) });
+  await pg.screenshot({ path: join(here, `${tag}-${v}.png`) });
   // Προεπισκόπηση: όπως το δείχνει το Instagram, σε κύκλο.
   await pg.addStyleTag({ content: 'svg { clip-path: circle(50%); } body { background: #fff; }' });
-  await pg.screenshot({ path: join(here, `work/profile-xmas-${v}-kyklos.png`) });
+  await pg.screenshot({ path: join(here, `work/${tag}-${v}-kyklos.png`) });
   await pg.close();
 }
 await browser.close(); server.close();
-console.log('profile-xmas-lefko.png, profile-xmas-skouro.png');
+console.log('profile-xmas{,2}-{lefko,skouro}.png');

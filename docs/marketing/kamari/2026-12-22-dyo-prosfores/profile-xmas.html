@@ -13,6 +13,8 @@
   .red { fill: var(--negative); }
   .red2 { fill: color-mix(in srgb, var(--negative) 72%, black); }
   .fur { fill: white; }
+  .lit { fill: color-mix(in srgb, var(--warning) 62%, white); }
+  .litg { fill: color-mix(in srgb, var(--warning) 30%, transparent); }
   .furs { fill: color-mix(in srgb, white 86%, var(--text-primary)); }
 </style>
 </head>
@@ -32,7 +34,22 @@
     <circle class="furs" cx="67.2" cy="15.6" r="5"/>
     <circle class="fur" cx="66.8" cy="15" r="4.6"/>
   </g>`;
-  document.getElementById('host').innerHTML = svg.replace('</svg>', hat + '</svg>');
+  // Δεύτερη γραφή (?d=2): το σκουφάκι στη γλώσσα του λογότυπου. Επίπεδο, με το ίδιο περίγραμμα (3 μονάδες του
+  // λογότυπου, 1,95 εδώ) και το ίδιο μελάνι. Η γούνα στο πλάτος του ψηλού πύργου, η φούντα στο μέγεθος ενός
+  // παραθύρου, χωρίς κλίση. Ενα παράθυρο αναμμένο σε ζεστό χρυσό. Το μελάνι και το φόντο διαβάζονται από το SVG.
+  // Το χρυσό του παραθύρου: το --warning του σκούρου θέματος (ζεστό, φωτεινό), διαβασμένο από το globals.css.
+  const R = document.documentElement; R.removeAttribute('data-mode');
+  const gold = getComputedStyle(R).getPropertyValue('--warning').trim(); R.setAttribute('data-mode', 'light');
+  const ink = (src.match(/<path fill="(#[0-9a-f]+)"/) || [])[1], paper = (src.match(/<rect[^>]*fill="(#[0-9a-f]+)"/) || [])[1];
+  const sw = 1.95, X0 = 21.5 + 7.533 * 0.65, X1 = 21.5 + 55.533 * 0.65, TOP = 29.5;
+  const hat2 = `<g stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round">
+    <path class="red" d="M ${X0 + 2.2} ${TOP - 5.6} C ${X0 + 3.4} ${TOP - 15}, ${X0 + 10.5} ${TOP - 20.6}, ${X0 + 19.5} ${TOP - 21.3} C ${X0 + 27} ${TOP - 21.9}, ${X1 + 2} ${TOP - 19.2}, ${X1 + 5.2} ${TOP - 14.6} L ${X1 + 1.8} ${TOP - 12.4} C ${X1 - 0.4} ${TOP - 15}, ${X1 - 3} ${TOP - 15.7}, ${X1 - 4.4} ${TOP - 15} C ${X1 - 3.4} ${TOP - 12}, ${X1 - 2.6} ${TOP - 8.8}, ${X1 - 2.3} ${TOP - 5.6} Z"/>
+    <rect x="${X0}" y="${TOP - 6.4}" width="${X1 - X0}" height="6.9" rx="3.45" fill="${paper}"/>
+    <circle cx="${X1 + 4.6}" cy="${TOP - 11.4}" r="4.5" fill="${paper}"/>
+  </g>
+  <rect x="45.25" y="47.24" width="5.17" height="5.11" fill="${gold}"/>`;
+  const d2 = new URLSearchParams(location.search).get('d') === '2';
+  document.getElementById('host').innerHTML = (d2 ? src.replace('translate(19 19) scale(0.6889)', 'translate(21.5 29.5) scale(0.65)') : svg).replace('</svg>', (d2 ? hat2 : hat) + '</svg>');
   await document.fonts.ready;
   window.done = true;
 })();
