@@ -100,7 +100,7 @@ export default function Page() {
           {`Ναι: η ζωή στο εξωτερικό δεν σβήνει τους φόρους του ακινήτου στην Ελλάδα. Ο ΕΝΦΙΑ οφείλεται για ό,τι έχεις την 1η Ιανουαρίου, το ενοίκιο φορολογείται στην Ελλάδα ως εισόδημα ελληνικής πηγής και οι δηλώσεις γίνονται με τον ελληνικό ΑΦΜ στο myAADE. Ο ΕΝΦΙΑ πληρώνεται σε έως ${ENFIA_INSTALMENTS}\u00a0δόσεις.`}
         </GuideQuickAnswer>
         <p className="lg-p">
-          <Link href="/ypologismos-enfia" className="lp-link" style={LINK_STYLE}>{'Υπολόγισε τον ΕΝΦΙΑ του ακινήτου σου'}</Link>
+          <Link href="/ypologismos-enfia" className="lp-link po-tap" style={LINK_STYLE}>{'Υπολόγισε τον ΕΝΦΙΑ του ακινήτου σου'}</Link>
         </p>
 
         <H2 {...S.owe} />

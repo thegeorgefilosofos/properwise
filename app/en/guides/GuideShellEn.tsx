@@ -41,7 +41,7 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
   // κινητό) ή στη στήλη (από τα 1100). Ενας σύνδεσμος κειμένου προς τον ίδιο
   // υπολογισμό, αμέσως μετά τη σύντομη απάντηση ή την εισαγωγή: όχι δεύτερο
   // μπλε κουμπί, όχι νέο στυλ. Στατικό στο HTML, οπότε δεν μετακινεί τίποτα.
-  const next = <p className="lg-p"><a href={cta.href} className="lp-link" style={LINK}>{cta.action}</a></p>;
+  const next = <p className="lg-p"><a href={cta.href} className="lp-link po-tap" style={LINK}>{cta.action}</a></p>;
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={{

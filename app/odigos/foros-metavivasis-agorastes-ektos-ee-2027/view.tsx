@@ -100,7 +100,7 @@ export default function Page() {
           {`Από ${ON} η κατοικία που αγοράζει φορολογικός κάτοικος εκτός ΕΕ/ΕΟΧ πληρώνει φόρο μεταβίβασης ${MAIN} αντί για ${USUAL}: ${TOTAL} με τον φόρο υπέρ Δήμων. Ελληνες, πολίτες ΕΕ και οι άλλοι δικαιούχοι του άρθρου 42 που ζουν ή εγκαθίστανται στην Ελλάδα μένουν στο ${USUAL} (άρθρο 16 ν. 5355/2026).`}
         </GuideQuickAnswer>
         <p className="lg-p">
-          <Link href={CALC} className="lp-link" style={LINK_STYLE}>Υπολόγισε τα έξοδα μιας αγοράς με αγοραστή εκτός ΕΕ/ΕΟΧ</Link>
+          <Link href={CALC} className="lp-link po-tap" style={LINK_STYLE}>Υπολόγισε τα έξοδα μιας αγοράς με αγοραστή εκτός ΕΕ/ΕΟΧ</Link>
         </p>
 
         <H2 {...S.rule} />
