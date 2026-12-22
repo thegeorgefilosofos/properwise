@@ -3,7 +3,7 @@
 // Η ΕΠΙΣΚΟΠΗΣΗ: Η ΠΡΩΤΗ ΚΑΡΤΕΛΑ ΚΑΘΕ ΑΚΙΝΗΤΟΥ
 // ═══════════════════════════════════════════════════════════════════════════
 import { propertyTypeLabel } from '@/lib/property/types'
-import { useEffect, useState, useCallback, useMemo, useRef, Fragment } from 'react'
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import * as loanStore from '@/lib/data/loans'
 import * as stayStore from '@/lib/data/stays'
@@ -33,6 +33,7 @@ import {
 } from '@/components/Theme'
 import { FlatCards } from '@/components/ThemeCore'
 import { InfoHint } from './InfoHint'
+import { NetWaterfall } from './charts/Waterfall'
 import { FileText, Wallet, Receipt, Landmark, TrendingUp, Building2, Percent, Banknote, Coins } from 'lucide-react'
 
 /** Το εικονίδιο κάθε ποσού της χρονιάς, από την ετικέτα του. */
@@ -1169,21 +1170,21 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             const taxLabel = portfolioTax.count > 1 ? L.taxShareShort : L.tax;
             // Η πλήρης ετικέτα στο `title`: η κεφαλίδα δείχνει τη σύντομη, σε μία γραμμή.
             const fullOf: Record<string, string> = { [L.feesShort]: L.fees, [L.taxShareShort]: L.taxShare };
-            const f = EO ? EO.f.fe : fmtEur;
-            const signed = (v: number) => v > 0 ? `\u2212${f(v)}` : f(0);
-            const rows: [string, string][] = [
-              [L.income, f(netParts.income)],
-              [L.expenses, signed(netParts.expenses)],
-              ...(netParts.fees > 0 ? [[L.feesShort, signed(netParts.fees)] as [string, string]] : []),
-              [taxLabel, signed(netParts.tax)],
-              ...(netParts.enfia > 0 ? [[L.enfia, signed(netParts.enfia)] as [string, string]] : []),
+            // ══ ΑΠΟ ΤΟ ΕΝΟΙΚΙΟ ΣΤΟ ΚΑΘΑΡΟ (αισθητική, κύμα 2, 22/12/2026) ══
+            // Τα ίδια μέρη, με την ίδια σειρά και τα ίδια ποσά, ως καταρράκτης
+            // (charts/Waterfall.tsx): η ράβδος κάθε αφαίρεσης κρέμεται από το τέλος
+            // της προηγούμενης και η τελευταία γραμμή είναι το καθαρό της κορυφής
+            // (`netYear`), για να κλείνει η πράξη που δείχνουν οι ράβδοι.
+            const parts = [
+              { label: L.expenses, amount: netParts.expenses },
+              ...(netParts.fees > 0 ? [{ label: L.feesShort, full: fullOf[L.feesShort], amount: netParts.fees }] : []),
+              { label: taxLabel, full: fullOf[taxLabel], amount: netParts.tax },
+              ...(netParts.enfia > 0 ? [{ label: L.enfia, amount: netParts.enfia }] : []),
             ];
             return (
-              <dl className="ov-net-parts">
-                {/* ΧΩΡΙΣ ΓΡΑΜΜΗ «ΚΑΘΑΡΟ» (minimal, 15/12/2026): ήταν ο μεγάλος αριθμός από
-                    πάνω, ξανά, δίπλα του στα 1440. Ένας αριθμός ανά κάρτα· τα μέρη τον εξηγούν. */}
-                {rows.map(([l, v]) => <Fragment key={l}><dt title={fullOf[l]}>{l}</dt><dd>{v}</dd></Fragment>)}
-              </dl>
+              <NetWaterfall className="ov-net-flow" format={EO ? EO.f.fe : fmtEur}
+                income={{ label: L.income, amount: netParts.income }} parts={parts}
+                net={{ label: L.net, amount: netYear }} />
             );
           })()}
           {/* Ο ΦΟΡΟΣ ΤΟΥ ΠΡΩΤΟΥ ΑΚΙΝΗΤΟΥ ΜΕΝΕΙ, ΑΠΟ ΚΑΤΩ: ο ίδιος αριθμός που είδε στον

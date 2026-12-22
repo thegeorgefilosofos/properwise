@@ -133,6 +133,10 @@ import { fakeE9Lines } from './e9Fixture';
 import { parseE9 } from '@/lib/myaade/e9';
 import { INCOME_TAX_REASON } from '@/lib/myaade/parse';
 import type { CashLine, CashPosition } from '@/lib/home/cash';
+import { NetWaterfall } from '@/app/dashboard/components/charts/Waterfall';
+import { demoSummary } from '@/lib/demo/sample';
+import { NET_PARTS_LABELS } from '@/lib/facts/labels';
+import { fe as feDemo } from '@/lib/core/format';
 
 declare global {
   interface Window { __t: Record<string, number>; __rows: () => number }
@@ -617,6 +621,19 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // μέσα στο ίδιο «χαρτί» με την Επισκόπηση.
   todayActions: () => <div className="ov-root ds-money ds-flow"><TodayPanel net={TODAY_NET} month={Number(TODAY_ISO.slice(5, 7))} actions={TODAY_ACTIONS} onNavigate={() => {}} onRentPaid={() => {}} onRentDetails={() => {}} onRentLate={() => {}} onDone={() => {}} /></div>,
   todayCalm: () => <div className="ov-root ds-money ds-flow"><TodayPanel net={TODAY_NET} month={Number(TODAY_ISO.slice(5, 7))} actions={[]} onNavigate={() => {}} onRentPaid={() => {}} onRentDetails={() => {}} onRentLate={() => {}} onDone={() => {}} /></div>,
+  // ΑΠΟ ΤΟ ΕΝΟΙΚΙΟ ΣΤΟ ΚΑΘΑΡΟ (charts/Waterfall.tsx) με το παράδειγμα της
+  // εφαρμογής (lib/demo/sample.ts): εισπράξεις, δαπάνες, φόρος από την
+  // `incomeStatement`, ΕΝΦΙΑ από τη μηχανή και καθαρό πριν από το δάνειο. Κανένα
+  // ποσό με το χέρι. Στο πλάτος της σελίδας και σε στενό κουτί των 288, όπου
+  // παίρνει το σχήμα δύο γραμμών. Για στιγμιότυπα, όχι στο scripts/lib/scenes.mjs.
+  waterfall: () => {
+    const d = demoSummary(TODAY_ISO);
+    const L = NET_PARTS_LABELS;
+    const fig = <NetWaterfall format={feDemo} income={{ label: L.income, amount: d.collected }}
+      parts={[{ label: L.expenses, amount: d.otherCash }, { label: L.taxShareShort, full: L.tax, amount: d.statement.incomeTax }, { label: L.enfia, amount: d.enfia }]}
+      net={{ label: L.net, amount: d.statement.netBeforeLoan }} />;
+    return <div className="ov-root ds-money ds-flow" style={{ padding: 16, display: 'grid', gap: 32 }}>{fig}<div style={{ width: 288 }}>{fig}</div></div>;
+  },
   overview: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewNews: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewFirmNotice: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
