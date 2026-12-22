@@ -19,6 +19,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { renderToReadableStream } from 'react-dom/server';
 import type { ReactElement } from 'react';
+import { existsSync } from 'node:fs';
 import { siteUrl } from '@/lib/core/site';
 import { WEBSITE_ID } from '@/lib/seo/organization';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
@@ -99,7 +100,9 @@ async function main() {
   }
   // ── Οι ελληνικοί οδηγοί ─────────────────────────────────────────────────
   for (const g of LISTED_GUIDES) {
-    const mod = await import(`.${g.href}/page`) as { default: () => ReactElement | Promise<ReactElement> };
+    // Οι οδηγοί του διανομέα του /en (app/odigos/exoteriko.ts) έχουν `view.tsx` αντί για `page.tsx`.
+    const file = existsSync(`app${g.href}/view.tsx`) ? 'view' : 'page';
+    const mod = await import(`.${g.href}/${file}`) as { default: () => ReactElement | Promise<ReactElement> };
     checkArticle(graphOf(await html(mod.default()), g.href), g.href, g.updated);
   }
   // ── Οι αγγλικοί οδηγοί: ημερομηνίες του ελληνικού (lib/i18n/en/guides) ─────

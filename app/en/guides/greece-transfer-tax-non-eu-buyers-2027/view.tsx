@@ -35,6 +35,8 @@ export function generateMetadata(): Metadata {
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 const EXT = { target: '_blank', rel: 'noopener noreferrer', hrefLang: 'el', className: 'lp-link', style: LINK } as const;
 const STRONG = { color: 'var(--text-primary)' } as const;
+/** Ποσό σε μία γραμμή: «250.000€», ποτέ «250.0 / 00€». */
+const NOWRAP = { whiteSpace: 'nowrap' } as const;
 const EX = EXAMPLES[1];
 /** How the source was checked, as it is: a tool read, until a person signs it off. */
 const CHECK = HUMAN_CHECKED ? `checked on ${f.date(HUMAN_CHECKED)}` : TOOL_READ ? `not yet checked by a person · read by a tool on ${f.date(TOOL_READ)}` : 'not yet checked by a person';
@@ -94,8 +96,8 @@ export default function Page() {
               <tbody>
                 {EXAMPLES.map(x => (
                   <tr key={x.price}>
-                    <th scope="row">{f.feWhole(x.price)}</th>
-                    <td>{f.fe(x.before)}</td><td>{f.fe(x.after)}</td><td>{f.fe(x.extra)}</td>
+                    <th scope="row" style={NOWRAP}>{f.feWhole(x.price)}</th>
+                    <td style={NOWRAP}>{f.feWhole(x.before)}</td><td style={NOWRAP}>{f.feWhole(x.after)}</td><td style={NOWRAP}>{f.feWhole(x.extra)}</td>
                   </tr>
                 ))}
               </tbody>

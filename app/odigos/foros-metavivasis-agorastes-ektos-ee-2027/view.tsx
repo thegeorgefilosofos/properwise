@@ -43,6 +43,8 @@ export function generateMetadata(): Metadata {
 }
 
 const STRONG = { color: 'var(--text-primary)' } as const;
+/** Ποσό σε μία γραμμή: «250.000€», ποτέ «250.0 / 00€». */
+const NOWRAP = { whiteSpace: 'nowrap' } as const;
 const EXT = { target: '_blank', rel: 'noopener noreferrer', className: 'lp-link', style: LINK_STYLE } as const;
 
 const FAQ: GuideFaqItem[] = [
@@ -124,8 +126,8 @@ export default function Page() {
               <tbody>
                 {EXAMPLES.map(x => (
                   <tr key={x.price}>
-                    <th scope="row">{feWhole(x.price)}</th>
-                    <td>{fe(x.before)}</td><td>{fe(x.after)}</td><td>{fe(x.extra)}</td>
+                    <th scope="row" style={NOWRAP}>{feWhole(x.price)}</th>
+                    <td style={NOWRAP}>{feWhole(x.before)}</td><td style={NOWRAP}>{feWhole(x.after)}</td><td style={NOWRAP}>{feWhole(x.extra)}</td>
                   </tr>
                 ))}
               </tbody>
