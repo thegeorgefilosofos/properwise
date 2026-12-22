@@ -8,7 +8,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import {
   athensToday, athensMonth, athensTime, athensParts, athensOffsetMinutes,
-  isAthensDST, daysUntil, isToday, isPast, isFuture, athensDatePlus,
+  isAthensDST, daysUntil, isToday, isFuture, athensDatePlus,
   athensWeekdayName, isAthensWorkday, athensNowLabel, GREECE_TZ, monthEndIso,
 } from './time'
 
@@ -109,9 +109,9 @@ function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed+
   const late = new Date('2026-08-04T20:00:00Z')   // 23:00 Αθήνα, ίδια μέρα
   ok('προθεσμία σήμερα παραμένει «σήμερα» και στις 23:00', daysUntil('2026-08-04', late) === 0)
   ok('isToday το επιβεβαιώνει', isToday('2026-08-04', late))
-  ok('δεν θεωρείται ληγμένη', !isPast('2026-08-04', late))
+  ok('δεν θεωρείται ληγμένη', daysUntil('2026-08-04', late)! >= 0)
 
-  ok('παρελθόν', isPast('2026-01-01', morning))
+  ok('παρελθόν', daysUntil('2026-01-01', morning)! < 0)
   ok('μέλλον', isFuture('2027-01-01', morning))
   ok('άκυρη ημερομηνία δίνει null', daysUntil('όχι-ημερομηνία', morning) === null)
   ok('κενό δίνει null', daysUntil('', morning) === null)
