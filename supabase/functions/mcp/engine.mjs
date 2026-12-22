@@ -22698,7 +22698,9 @@ var PAGE_PAIRS = [
   ["/odigos/spiti-mou-3-ti-allazei", "/en/guides/spiti-mou-3-greek-home-loan-program"],
   ["/logistes", "/en/for-accountants"],
   // Ο χάρτης ιστότοπου για τον άνθρωπο (app/xartis/SiteMapView.tsx).
-  ["/xartis", "/en/sitemap"]
+  ["/xartis", "/en/sitemap"],
+  // Τα στοιχεία της οντότητας για τον Τύπο (app/typos/PressView.tsx).
+  ["/typos", "/en/press"]
 ];
 var EL_TO_EN = new Map(PAGE_PAIRS.map(([el, en]) => [el, en]));
 var EN_TO_EL = new Map(PAGE_PAIRS.map(([el, en]) => [en, el]));

@@ -11,7 +11,7 @@
 // που δεν έχει δημοσιευθεί.
 // ═══════════════════════════════════════════════════════════════════════════
 import { APP_ID, BRAND_ABOUT, BRAND_ALT_NAMES, ORG_REF, WEBSITE_ID, appNode, organizationNode, websiteNode } from './organization'
-import { ORG_ID, SITE } from '../core/site'
+import { ORG_ID, SITE, SOCIAL_PROFILES } from '../core/site'
 
 let pass = 0, fail = 0
 const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; console.error('✗ ' + name) } }
@@ -50,6 +50,10 @@ for (const [lang, text] of Object.entries(BRAND_ABOUT)) {
   ok(`η πρόταση (${lang}) χωρίς κόμμα πριν από «και»`, !/,\s*(και|κι)(?!\p{L})/u.test(text))
 }
 ok('το description του οργανισμού είναι η ελληνική πρόταση', org.description === BRAND_ABOUT.el)
+// (ε) ΤΟ sameAs ΕΙΝΑΙ ΤΑ ΚΑΝΑΛΙΑ ΤΟΥ SOCIAL_PROFILES, ΟΛΑ ΚΑΙ ΜΟΝΟ (22/12/2026): ούτε
+// διεύθυνση που υποθέτουμε ούτε κανάλι που ξεχάστηκε (skill seo-onoma).
+ok('sameAs: ακριβώς τα SOCIAL_PROFILES', JSON.stringify(org.sameAs) === JSON.stringify(SOCIAL_PROFILES) && SOCIAL_PROFILES.length > 0)
+ok('sameAs: μόνο https, χωρίς παράμετρο κοινοποίησης', org.sameAs.every(u => /^https:\/\/[^?#\s]+$/.test(u)))
 
 console.log(fail ? `✗ organization: ${fail} απέτυχαν από ${pass + fail}` : `✓ organization: ${pass} έλεγχοι πέρασαν`)
 if (fail) process.exit(1)
