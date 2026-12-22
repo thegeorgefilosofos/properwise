@@ -24,11 +24,12 @@ import { startFreeCta, signupCtaEn } from '@/lib/billing/trialOffer';
 import { CONFIDENCE_LABEL, type TaxObligation } from '@/lib/tax/greekTaxCalendar';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import type { Locale } from '@/lib/i18n/locale';
+import { REMINDER_WORDS } from '@/lib/home/stepFigures';
 import { HOW_ID } from './homeAnchors';
 import { TRUST_LINE } from './trustLine';
 import {
   FAQ, FAQ_PRICE_Q, SECURITY, HOME_KICKER, HOME_STEPS, HOME_STEPS_OVER, HOME_STEPS_TITLE,
-  HOME_PROOF, HOME_FAQ_TITLE, HOME_RECOMMENDED, HOME_CLOSE, HOME_ACCOUNTANT, TRUST_SHORT, freePlanLine,
+  HOME_PROOF, HOME_STEP_ART, HOME_FAQ_TITLE, HOME_RECOMMENDED, HOME_CLOSE, HOME_ACCOUNTANT, TRUST_SHORT, freePlanLine,
 } from './landingContent';
 
 /**
@@ -81,9 +82,18 @@ export interface HomeCopy {
     rent: string; perMonth: string; collected: (year: number) => string;
     months: readonly string[]; decIn: (date: string) => string; later: string;
   };
-  steps: { over: string; title: string; id: string; items: readonly { t: string; d: string }[] };
-  proof: { h: string; p: (rules: number) => string; link: readonly [string, string] };
-  security: readonly { t: string; d: string; i: string }[];
+  steps: {
+    over: string; title: string; id: string; items: readonly { t: string; d: string }[];
+    /** Οι λέξεις μέσα στις μικρογραφίες (app/HomeSteps.tsx): η κεφαλίδα και οι
+     *  στήλες του Ε9, η ετικέτα του νέου ακινήτου και οι λέξεις του email. */
+    art: {
+      e9: string; cols: readonly [string, string, string, string, string]; added: string;
+      mail: { subject: string; eyebrow: string; cat: string; paid: string; cta: string; noAmount: string };
+    };
+  };
+  proof: { h: string; p: (rules: number) => string; link: readonly [string, string]; trust: readonly [string, string] };
+  /** Η προδιαγραφή ασφάλειας: ετικέτα και γεγονός, χωρίς εικονίδια. */
+  security: readonly { k: string; v: string }[];
   accountant: {
     over: string; h: string; p: string; more: readonly [string, string]; screen: string;
     title: string; sub: (year: number) => string; collected: string; expenses: string; tax: string; e2: string; copy: string; valid: string;
@@ -154,8 +164,11 @@ const EL: HomeCopy = {
     decIn: d => `Δεκ.: εισπράχθηκε ${d}`,
     later: 'Μετά',
   },
-  steps: { over: HOME_STEPS_OVER, title: HOME_STEPS_TITLE, id: HOW_ID.el, items: HOME_STEPS },
-  proof: { h: HOME_PROOF.h, p: HOME_PROOF.p, link: [METHOD_PATH, METHOD_LABEL] },
+  steps: {
+    over: HOME_STEPS_OVER, title: HOME_STEPS_TITLE, id: HOW_ID.el, items: HOME_STEPS,
+    art: { e9: HOME_STEP_ART.e9, cols: HOME_STEP_ART.cols, added: HOME_STEP_ART.added, mail: REMINDER_WORDS.el },
+  },
+  proof: { h: HOME_PROOF.h, p: HOME_PROOF.p, link: [METHOD_PATH, METHOD_LABEL], trust: HOME_PROOF.trust },
   security: SECURITY,
   accountant: {
     ...HOME_ACCOUNTANT,
@@ -245,15 +258,17 @@ const EN: HomeCopy = {
   steps: {
     over: 'In three steps', title: 'How it works', id: HOW_ID.en,
     items: [
-      { t: 'Add your properties', d: 'A few details for each one. With the E9 from myAADE they all go in at once, with no typing.' },
+      { t: 'Add your properties', d: 'Your E9 from myAADE becomes a property. The PDF is read on your device.' },
       { t: 'Calculate ENFIA', d: 'Per property, using the coefficients set by law. Every deadline goes into the calendar.' },
-      { t: 'Get an alert before every deadline', d: 'The alert arrives by email. For short-term rentals, your Airbnb or Booking file shows what to declare each month.' },
+      { t: 'Get an alert before every deadline', d: 'The email arrives seven days before, with an “I paid” that closes the deadline.' },
     ],
+    art: { e9: 'E9 · Table 1', cols: ['Postcode', 'Street', 'Fl.', 'm²', 'Built'], added: 'New property', mail: REMINDER_WORDS.en },
   },
   proof: {
     h: 'Rules and security',
     p: (rules) => `ENFIA, rental tax and deadlines come from ${rules} rules. Each one cites an official source.`,
     link: ['/en/guides/how-enfia-is-calculated', 'How ENFIA is calculated'],
+    trust: ['/trust', 'Where your data is kept'],
   },
   security: SECURITY_EN.items,
   accountant: {
