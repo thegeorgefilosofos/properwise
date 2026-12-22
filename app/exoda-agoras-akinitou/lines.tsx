@@ -9,10 +9,11 @@
 // του lib/accounting/transfer.ts, τις ίδιες που υπολογίζουν (guard-tax-literals).
 // ═══════════════════════════════════════════════════════════════════════════
 import type { ReactNode } from 'react';
-import { fe, feWhole, fpRate } from '@/lib/core/format';
+import { fe, feWhole, fpRate, grDate } from '@/lib/core/format';
 import {
-  TRANSFER_TAX_MAIN_RATE, MUNICIPAL_SURCHARGE_RATE, NEW_BUILD_VAT_RATE, SERVICES_VAT_RATE,
+  TRANSFER_TAX_MAIN_RATE, MUNICIPAL_SURCHARGE_RATE, NEW_BUILD_VAT_RATE, SERVICES_VAT_RATE, NON_EU_BUYER_TRANSFER_TAX,
 } from '@/lib/accounting/transfer';
+import { regulated } from '@/lib/legal/validity';
 import type { PurchaseLine, PurchaseResult, SourceKey } from '@/lib/tools/exodaAgoras';
 import type { LedgerRow } from '../ToolParts';
 import { LAW_5219_PDF, LAW_5144_PDF } from '../odigos/fek';
@@ -23,6 +24,19 @@ export const MAIN_PCT = fpRate(TRANSFER_TAX_MAIN_RATE * 100);
 export const MUNICIPAL_PCT = fpRate(MUNICIPAL_SURCHARGE_RATE * 100);
 export const VAT_PCT = fpRate(NEW_BUILD_VAT_RATE * 100);
 export const SERVICES_VAT_PCT = fpRate(SERVICES_VAT_RATE * 100);
+export const NON_EU_PCT = fpRate(NON_EU_BUYER_TRANSFER_TAX.mainRate * 100);
+export const NON_EU_FROM = grDate(NON_EU_BUYER_TRANSFER_TAX.from);
+
+/**
+ * Ο ΚΑΝΟΝΑΣ ΤΟΥ 15% ΚΑΙ Ο ΕΛΕΓΧΟΣ ΤΟΥ, ΟΠΩΣ ΕΙΝΑΙ (22/12/2026). Η εγγραφή
+ * `transfer-tax` του μητρώου ισχύος έχει `checkedAt: null`: το ΦΕΚ το διάβασε
+ * εργαλείο, όχι άνθρωπος. Η σελίδα το λέει δίπλα στην πηγή, με τις λέξεις του
+ * app/thema/RuleList.tsx, ώσπου άνθρωπος να γράψει `checkedAt`. Τότε η φράση
+ * φεύγει μόνη της.
+ */
+const TRANSFER_RULE = regulated('transfer-tax');
+export const NON_EU_SOURCE = TRANSFER_RULE.source;
+export const NON_EU_TOOL_READ: string | null = TRANSFER_RULE.checkedAt === null && TRANSFER_RULE.toolReadAt ? TRANSFER_RULE.toolReadAt : null;
 /**
  * Το Κτηματολόγιο, για τα τέλη του. Ο υπολογιστής δεν βάζει ποσό: το 5‰ της
  * ΚΥΑ 2/2026 δεν επαληθεύτηκε στο ΦΕΚ (βλ. lib/tools/exodaAgoras.ts). Η αρχική
@@ -33,6 +47,7 @@ export const CADASTRE_HOME = 'https://www.ktimatologio.gr';
 /** Η επίσημη πηγή κάθε είδους γραμμής, σε λέξεις και σύνδεσμο. */
 export const SOURCES: Record<Exclude<SourceKey, 'user'>, { text: string; href: string }> = {
   transferTax: { text: 'ν. 5219/2025, άρθρα 25 και 27', href: LAW_5219_PDF },
+  nonEuTransferTax: { text: 'ν. 5355/2026, άρθρο 16 (ΦΕΚ Α΄ 188/2026)', href: NON_EU_SOURCE },
   newBuildVat: { text: 'Κώδικας ΦΠΑ, άρθρα 24 και 26', href: LAW_5144_PDF },
   servicesVat: { text: 'Κώδικας ΦΠΑ, άρθρο 26', href: LAW_5144_PDF },
 };
@@ -68,13 +83,19 @@ export function missingSentence(r: PurchaseResult): string | null {
 function Source({ k }: { k: SourceKey }) {
   if (k === 'user') return <>Όπως το έγραψες.</>;
   const s = SOURCES[k];
-  return <>Πηγή: <a href={s.href} target="_blank" rel="noopener noreferrer" className="lp-link" style={SRC}>{s.text}</a>.</>;
+  return <>Πηγή: <a href={s.href} target="_blank" rel="noopener noreferrer" className="lp-link" style={SRC}>{s.text}</a>
+    {k === 'nonEuTransferTax' && NON_EU_TOOL_READ ? <> · χωρίς ανθρώπινο έλεγχο · ανάγνωση εργαλείου {grDate(NON_EU_TOOL_READ)}</> : null}.</>;
 }
 
 /** Από τι βγήκε το ποσό της γραμμής, με τους αριθμούς της. */
 function basis(l: PurchaseLine, r: PurchaseResult, agentPct: number): ReactNode {
   switch (l.key) {
     case 'transferTax':
+      if (r.nonEuRate) return <>
+        {NON_EU_PCT} επί {fe(r.taxBase)}, της μεγαλύτερης από τίμημα και αντικειμενική, συν {MUNICIPAL_PCT} του
+        φόρου υπέρ των Δήμων: αγοραστής φορολογικός κάτοικος εκτός ΕΕ/ΕΟΧ, οριστικό συμβόλαιο από {NON_EU_FROM}.
+        Ο {MUNICIPAL_PCT} πάνω στον {NON_EU_PCT} είναι ανάγνωση της εφαρμογής· ο νόμος δεν το γράφει ρητά.{' '}
+      </>;
       return <>
         {MAIN_PCT} επί {fe(r.taxBase)}, της μεγαλύτερης από τίμημα και αντικειμενική
         {r.exemption > 0 ? <>, μετά την απαλλαγή πρώτης κατοικίας έως {feWhole(r.exemption)} (άρθρο 41)</> : null},

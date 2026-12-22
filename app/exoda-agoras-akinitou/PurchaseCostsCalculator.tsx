@@ -20,7 +20,7 @@ import { EstimateNote } from '@/app/ToolNotes';
 import { ToolNumField, ToolFields, ToolSeg, ToolHero, ToolLedger } from '@/app/ToolParts';
 import LiveResult from '@/components/LiveResult';
 import { SPEC, PATH, purchaseInputOf } from './spec';
-import { ledgerRows, missingSentence, VAT_PCT, SERVICES_VAT_PCT, CADASTRE_HOME } from './lines';
+import { ledgerRows, missingSentence, VAT_PCT, SERVICES_VAT_PCT, CADASTRE_HOME, MAIN_PCT, NON_EU_PCT, NON_EU_FROM } from './lines';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
 
@@ -101,6 +101,33 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
         )}
       </Group>
 
+      {/* ── Ο ΑΓΟΡΑΣΤΗΣ: ΦΟΡΟΛΟΓΙΚΗ ΚΑΤΟΙΚΙΑ (22/12/2026) ───────────────────────
+          Ο 15% της παρ. 1Α άρθρου 27 ΚΦΠερ, με τον ίδιο κανόνα που εφαρμόζει η
+          Λογιστική (`transferTaxRateFor`). Μόνο όπου υπάρχει φόρος μεταβίβασης·
+          η ημερομηνία και το άρθρο 42 φαίνονται μόνο όταν μετράνε. */}
+      {r.transferTaxApplies && (
+        <Group title={en ? E.buyer : 'Ο αγοραστής'}>
+          <ToolFields>
+            <ToolSeg label={en ? E.residence : 'Φορολογική κατοικία αγοραστή'} value={v.katoikia} onChange={x => set('katoikia', x)}
+              options={en ? [{ value: 'ee', label: E.residenceEu }, { value: 'ektos', label: E.residenceNonEu }]
+                : [{ value: 'ee', label: 'Ελλάδα, ΕΕ ή ΕΟΧ' }, { value: 'ektos', label: 'Εκτός ΕΕ/ΕΟΧ' }]}
+              span="row"
+              hint={en ? E.residenceHint : `Μετρά πού είναι φορολογικός κάτοικος ο αγοραστής την ημέρα του οριστικού συμβολαίου, όχι η υπηκοότητα. Από ${NON_EU_FROM} η κατοικία που αγοράζει φορολογικός κάτοικος εκτός ΕΕ/ΕΟΧ φορολογείται με ${NON_EU_PCT} αντί για ${MAIN_PCT}.`}/>
+            {v.katoikia === 'ektos' && (<>
+              <ToolSeg label={en ? E.contract : 'Οριστικό συμβόλαιο'} value={v.symvolaio} onChange={x => set('symvolaio', x)}
+                options={en ? [{ value: 'prin', label: E.contractBefore }, { value: 'apo', label: E.contractFrom }]
+                  : [{ value: 'prin', label: `Πριν από ${NON_EU_FROM}` }, { value: 'apo', label: `Από ${NON_EU_FROM}` }]}
+                hint={en ? E.contractHint : `Ο ${NON_EU_PCT} ισχύει για οριστικά συμβόλαια από ${NON_EU_FROM} και μετά. Πριν από αυτήν ισχύει για όλους ο κανονικός συντελεστής.`}/>
+              {v.proti !== 'nai' && (
+                <ToolSeg label={en ? E.art42 : 'Κατοικεί ή θα εγκατασταθεί μόνιμα στην Ελλάδα;'} value={v.art42} onChange={x => set('art42', x)}
+                  options={yesNo}
+                  hint={en ? E.art42Hint : 'Ελληνας, ομογενής από Αλβανία, Τουρκία ή την πρώην ΕΣΣΔ, πολίτης ΕΕ/ΕΟΧ, αναγνωρισμένος πρόσφυγας ή επί μακρόν διαμένων που κατοικεί ή θα εγκατασταθεί μόνιμα στην Ελλάδα μένει εκτός του αυξημένου συντελεστή (άρθρο 42 ΚΦΠερ). Το επιβεβαιώνει ο συμβολαιογράφος.'}/>
+              )}
+            </>)}
+          </ToolFields>
+        </Group>
+      )}
+
       {/* ── ΠΡΩΤΗ ΚΑΤΟΙΚΙΑ ──────────────────────────────────────────────────
           Μόνο όπου υπάρχει φόρος μεταβίβασης: ο ΦΠΑ δεν έχει αυτή την απαλλαγή. */}
       {r.transferTaxApplies && (
@@ -151,11 +178,13 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
         { k: E.price, v: fe(r.price) },
         { k: E.pBase, v: fe(r.taxBase) },
         { k: E.pKind, v: !newBuild ? E.used : r.transferTaxApplies ? E.newSuspended : E.newVat },
+        ...(v.katoikia === 'ektos' ? [{ k: E.pResidence, v: `${E.pNonEu} · ${v.symvolaio === 'prin' ? E.contractBefore : E.contractFrom}` }] : []),
         { k: E.loan, v: fe(r.loan) },
       ] : [
         { k: 'Τίμημα', v: fe(r.price) },
         { k: 'Βάση φόρου', v: fe(r.taxBase) },
         { k: 'Είδος', v: !newBuild ? 'Μεταχειρισμένο' : r.transferTaxApplies ? 'Νεόδμητο, σε αναστολή ΦΠΑ' : 'Νεόδμητο, με ΦΠΑ' },
+        ...(v.katoikia === 'ektos' ? [{ k: 'Αγοραστής', v: `Φορολογικός κάτοικος εκτός ΕΕ/ΕΟΧ · ${v.symvolaio === 'prin' ? `πριν από ${NON_EU_FROM}` : `από ${NON_EU_FROM}`}` }] : []),
         { k: 'Δάνειο', v: fe(r.loan) },
       ]}/>
 
