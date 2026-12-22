@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
-import { fpRate } from '@/lib/core/format';
+import { fmtFor } from '@/lib/core/format';
+
+const { fpRate } = fmtFor('en');
 import { SITE, siteUrl, PRODUCT_NAME } from '@/lib/core/site';
 import { organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { athensToday } from '@/lib/core/time';

@@ -274,6 +274,13 @@ export const MUTATIONS = {
   // ΣΩΣΤΗ γραφή, οπότε ο φύλακας έμενε πράσινος και ο πάγκος τον κατήγγειλε —
   // σωστά. Οι τρεις παρακάτω είναι οι τρεις τρόποι να μπει το κενό: ωμό,
   // αδιάσπαστο και ως οντότητα HTML. Ο τελευταίος ήταν πραγματικός.
+  // Η ΓΛΩΣΣΑ ΤΟΥ ΠΟΣΟΥ (22/12/2026): ελληνική μορφή σε αγγλική σελίδα, ελληνικός
+  // μορφοποιητής εισαγμένος σε αγγλική σελίδα, αγγλική μορφή σε ελληνική.
+  'euro-locale': { every: [
+    { add: 'app/en/__mut__.tsx', content: tsx('    <div>Up to 16.000€ over five years</div>') },
+    { add: 'app/en/__mut__.tsx', content: "import { feWhole } from '@/lib/core/format';\nexport const x = feWhole(16000);\n" },
+    { add: 'components/__mut__.tsx', content: tsx('    <div>Έως €16,000 σε πέντε έτη</div>') },
+  ] },
   'euro-space': { every: [
     { add: 'components/__mut__.tsx', content: tsx('    <div>Σύνολο 1.234,50 € τον μήνα</div>') },
     { add: 'components/__mut__.tsx', content: tsx('    <div>Σύνολο 1.234,50\u00A0€ τον μήνα</div>') },

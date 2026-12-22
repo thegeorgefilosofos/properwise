@@ -9,7 +9,9 @@
 // το AI και ό,τι αποθηκεύεται ως εγγραφή μένουν ελληνικά.
 // ═══════════════════════════════════════════════════════════════════════════
 import { MONTHS_EN } from '@/lib/i18n/en/dates';
-import { fpRate } from '@/lib/core/format';
+import { fmtFor } from '@/lib/core/format';
+
+const { fpRate } = fmtFor('en');
 import { firstName, RETURN_DISCOUNT_PCT, type MsgContext, type MsgTemplateId } from '@/lib/clients/messages';
 
 // Η ημέρα όπως τη διαβάζει ο επισκέπτης: τοπικά μεσάνυχτα, όχι UTC (όπως το fmtDate των ελληνικών).

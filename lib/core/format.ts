@@ -370,22 +370,34 @@ export const grDateOf = (year: number, month: number, day = 1): string =>
   `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ΟΙ ΑΓΓΛΙΚΕΣ ΣΕΛΙΔΕΣ ΓΡΑΦΟΥΝ ΤΟΥΣ ΑΡΙΘΜΟΥΣ ΟΠΩΣ ΤΑ ΕΛΛΗΝΙΚΑ (απόφαση ιδιοκτήτη, 18.11.2026)
+// ΟΙ ΑΓΓΛΙΚΕΣ ΣΕΛΙΔΕΣ ΓΡΑΦΟΥΝ «€16,000» (απόφαση ιδιοκτήτη, 22/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
-// Ως τις 18.11.2026 οι αγγλικές σελίδες έγραφαν «€1,234.50» και «2 Nov 2026».
-// Ο ιδιοκτήτης θέλει το σύμβολο ΜΕΤΑ το ποσό παντού: «1.234,50€», «12,00%»,
-// «02/11/2026». Ετσι η αγγλική αρχική, οι υπολογιστές, οι οδηγοί, η εφαρμογή
-// στα αγγλικά και το βίντεο του προϊόντος («1.453,50€») δείχνουν το ίδιο ποσό
-// με την ίδια μορφή και ταιριάζουν με τα έγγραφα της ΑΑΔΕ και του λογιστή που
-// ο αναγνώστης θα κρατήσει στο χέρι.
+// Από 18.11.2026 ως 22.12.2026 οι αγγλικές σελίδες έγραφαν τους αριθμούς όπως
+// τα ελληνικά («1.234,50€»), για να ταιριάζουν με τα έγγραφα της ΑΑΔΕ. Ο έλεγχος
+// ποιότητας των οδηγών μέτρησε 542 ποσά σε ελληνική μορφή σε 21 αγγλικές
+// σελίδες: ο αγγλόφωνος αναγνώστης διαβάζει το «16.000€» ως δεκαέξι ευρώ και το
+// «5,7%» ως λάθος. Ο ιδιοκτήτης αποφάσισε: «€16,000», «€0.017», «5.7%» στα
+// αγγλικά· τα ελληνικά δεν αλλάζουν.
 //
-// Ο ΜΗΝΑΣ ΜΕ ΛΕΞΕΙΣ ΜΕΝΕΙ ΑΓΓΛΙΚΟΣ: «30 November 2026» μέσα σε πρόταση
-// (lib/i18n/en/dates.ts). Μόνο οι αριθμοί και η σύντομη ημερομηνία ακολουθούν
-// την ελληνική γραφή.
+// ΜΕΝΟΥΝ ΙΔΙΑ: η στρογγυλοποίηση (`rd`), τα δεκαδικά κάθε μορφοποιητή, το
+// τυπογραφικό μείον και η σύντομη ημερομηνία ηη/μμ/εεεε (ο μήνας με λέξεις
+// μένει αγγλικός, lib/i18n/en/dates.ts). Το σύμβολο μπαίνει ΜΠΡΟΣΤΑ και κολλητά,
+// όπως το γράφει ο αγγλόφωνος, οπότε δεν μένει μόνο του σε άλλη γραμμή.
 //
-// Το `fmtFor` μένει ως σημείο εισόδου: κάθε σελίδα ρωτά τη γλώσσα της, ώστε
-// μια μελλοντική αλλαγή να γίνει πάλι σε ΕΝΑ σημείο.
+// Ο ΦΥΛΑΚΑΣ: scripts/guard-euro-locale.mjs. Μια αγγλική σελίδα παίρνει τους
+// μορφοποιητές της ΜΟΝΟ από το `fmtFor('en')` και δεν γράφει ποσό στο χέρι.
 // ═══════════════════════════════════════════════════════════════════════════
+const EN_LOCALE = 'en-GB';
+const enMoney = (n: number, o: { minimumFractionDigits?: number; maximumFractionDigits?: number }, d: number) =>
+  `€${nf(EN_LOCALE, o).format(rd(Math.abs(n), d))}`;
+const enSign = (v: number, body: string) => (v < 0 ? `−${body}` : body);
+const feEn = (n: number | null | undefined) => { const v = finite(n) || 0; return enSign(v, enMoney(v, MONEY, 2)); };
+const feWholeEn = (n: number) => { const v = finite(n) || 0; return enSign(rd(v, 0), enMoney(v, { maximumFractionDigits: 0 }, 0)); };
+const feRateEn = (n: number) => { const v = finite(n) || 0; return enSign(v, enMoney(v, { minimumFractionDigits: 2, maximumFractionDigits: 5 }, 5)); };
+const fnEn = (n: number, d = 0) =>
+  nf(EN_LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d }).format(rd(n, d));
+const fpEn = (n: number) => `${nf(EN_LOCALE, MONEY).format(rd(n, 2))}%`;
+const fpRateEn = (n: number) => `${nf(EN_LOCALE, { maximumFractionDigits: 2 }).format(rd(n, 2))}%`;
 
 /** Οι μορφοποιητές μιας γλώσσας. Ιδιο σχήμα και ίδια σημασία ανά πεδίο. */
 export interface Formatters {
@@ -409,8 +421,10 @@ export interface Formatters {
 
 const EL_FORMATTERS: Formatters = { fe, feWhole, feSigned, feRate, fn, fp, fpRate, date: grDate };
 
-/** Οι αγγλικές σελίδες: οι ίδιοι μορφοποιητές με τα ελληνικά (βλ. πάνω). */
-const EN_FORMATTERS: Formatters = EL_FORMATTERS;
+/** Οι αγγλικές σελίδες: «€1,234.50», «5.7%» (βλ. πάνω). */
+const EN_FORMATTERS: Formatters = {
+  fe: feEn, feWhole: feWholeEn, feSigned: feEn, feRate: feRateEn, fn: fnEn, fp: fpEn, fpRate: fpRateEn, date: grDate,
+};
 
-/** Οι μορφοποιητές της γλώσσας της σελίδας. Σήμερα ίδιοι και στις δύο γλώσσες. */
+/** Οι μορφοποιητές της γλώσσας της σελίδας. */
 export const fmtFor = (locale: 'el' | 'en'): Formatters => (locale === 'en' ? EN_FORMATTERS : EL_FORMATTERS);
