@@ -6,6 +6,16 @@ import { siteUrl } from '@/lib/core/site';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { appNode, organizationNode, websiteNode, WEBSITE_ID } from '@/lib/seo/organization';
 import { billingWords, billingWordsEn, freePlanPrice, PRICES_VAT, PRICES_VAT_EN, NO_COMMITMENT, NO_COMMITMENT_EN } from '@/lib/legal/billingWords';
+import { ENFIA_FLOOR_SHORT } from '@/lib/billing/enfiaFloors';
+import { enfiaAgeChoices } from '@/lib/billing/enfia';
+import { rentalBracketsForYear } from '@/lib/billing/greekTax';
+import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
+import { incomeYearFor } from '@/lib/core/declarationYear';
+import { athensToday } from '@/lib/core/time';
+import { RENT_FIRST_YEAR } from '@/lib/tools/rentTax';
+import { SPEC as ENFIA_SPEC } from '@/lib/tools/enfiaSpec';
+import { ENFIA_FLOOR_SHORT_EN, enfiaAgeChoicesEn } from '@/lib/i18n/en/tools/enfia';
+import { rateScale, ratePct } from '@/app/odigos/taxText';
 import { allRuleRows } from '@/app/thema/rules';
 import { createClient } from '@/lib/supabase/server';
 import { localHref } from '@/lib/i18n/paths';
@@ -23,6 +33,7 @@ import { LandingStyles } from './LandingStyles';
 import { HomeStyles } from './HomeStyles';
 import { homeCopy, glue } from './homeCopy';
 import { AppPanel, AccountantScreen, HeroSheet, Phone, homeFigures, methodHref } from './HomeScreens';
+import { HomeDemo, DemoCta, type HomeDemoWords } from './HomeDemo';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΑΡΧΙΚΗ, ΜΙΑ ΦΟΡΑ ΓΙΑ ΔΥΟ ΓΛΩΣΣΕΣ (αρχική C, 10/12/2026)
@@ -75,6 +86,21 @@ export default async function HomeLanding({ locale, description, pageName }: { l
   const faq = c.faq.list();
   const how = methodHref(c);
   const free = freePlanPrice(locale);
+  // ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ, ΚΑΤΩ ΑΠΟ ΤΟ ΠΑΝΕΛ ──────────────────────────────
+  // Η χρονιά εισοδήματος είναι αυτή που ανοίγει ο υπολογιστής φόρου ενοικίων
+  // σήμερα (lib/core/declarationYear.ts). Ο όροφος και η παλαιότητα είναι του
+  // παραδείγματος ΕΝΦΙΑ (lib/tools/enfiaSpec.ts) και λέγονται στη γραμμή της
+  // πηγής· η κλίμακα και η έκπτωση από τις σταθερές που υπολογίζουν.
+  const demoYear = incomeYearFor('', athensToday(), RENT_FIRST_YEAR);
+  const floorKey = ENFIA_SPEC.orofos as keyof typeof ENFIA_FLOOR_SHORT;
+  const ageLabel = (en ? enfiaAgeChoicesEn(f.year) : enfiaAgeChoices(f.year)).find(a => a.key === ENFIA_SPEC.palaiotita)?.label ?? '';
+  const dw = c.demo;
+  const demoWords: HomeDemoWords = {
+    title: dw.card, example: dw.example, reset: dw.reset, fields: dw.fields,
+    enfia: dw.enfia(f.year), enfiaSrc: dw.enfiaSrc(en ? ENFIA_FLOOR_SHORT_EN[floorKey] : ENFIA_FLOOR_SHORT[floorKey], ageLabel),
+    tax: dw.tax(demoYear), taxSrc: dw.taxSrc(rateScale(rentalBracketsForYear(demoYear)), ratePct(PRESUMPTIVE_DEDUCTION_RATE)),
+    net: dw.net, netSrc: dw.netSrc, empty: dw.empty, note: dw.note, live: dw.live,
+  };
   // Το ελληνικό κείμενο συλλαβίζεται (hy)· το αγγλικό μένει όπως γράφτηκε.
   const body = (x: React.ReactNode) => (en ? x : hy(x));
 
@@ -127,6 +153,25 @@ export default async function HomeLanding({ locale, description, pageName }: { l
             <h2 id="hc-panel-h" className="hm-h2">{g(c.panel.title)}</h2>
           </div>
           <AppPanel c={c} f={f} howHref={how} />
+        </div>
+      </section>
+
+      {/* ── ΔΟΚΙΜΑΣΕ ΜΕ ΤΟ ΔΙΚΟ ΣΟΥ ΑΚΙΝΗΤΟ (κύμα 2, 22/12/2026) ─────────────
+          Το πάνελ από πάνω δείχνει το ακίνητο του παραδείγματος· εδώ ο επισκέπτης
+          βάζει το δικό του. Απόφαση ιδιοκτήτη: όχι στο hero, ούτε στις σελίδες
+          των υπολογιστών (έχουν ήδη τον πλήρη). Οι αριθμοί από τις συναρτήσεις
+          των τριών υπολογιστών (lib/tools/homeDemo.ts). Ένα κουμπί, με τη λέξη
+          της κεφαλίδας· μετά από αλλαγή κουβαλά τα πεδία του ΕΝΦΙΑ στην εγγραφή. */}
+      <section className="hm-sec hd-sec" aria-labelledby="hd-sec-h">
+        <div className="hd-grid" style={hw}>
+          <div className="hd-text">
+            <p className="hm-over">{dw.over}</p>
+            <h2 id="hd-sec-h" className="hm-h2">{g(dw.h)}</h2>
+            <p className="hm-p">{gl(dw.p)}</p>
+          </div>
+          <HomeDemo words={demoWords} year={demoYear} locale={locale} carry={!en && !loggedIn} />
+          {/* Στο κινητό το κουμπί έρχεται μετά την κάρτα: πρώτα δοκιμάζεις, μετά γράφεσαι. */}
+          {loggedIn ? null : <div className="hm-ctas hd-cta"><DemoCta href={signupHref} className="hm-cta">{c.cta}{arrow}</DemoCta></div>}
         </div>
       </section>
 
