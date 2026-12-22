@@ -162,7 +162,6 @@ export const daysUntilOrNull = (d: string | null | undefined, now?: Date): numbe
   d ? daysUntil(d, now) ?? 0 : null
 
 export const isToday    = (iso: string, now?: Date) => daysUntil(iso, now) === 0
-export const isPast     = (iso: string, now?: Date) => { const d = daysUntil(iso, now); return d != null && d < 0 }
 export const isFuture   = (iso: string, now?: Date) => { const d = daysUntil(iso, now); return d != null && d > 0 }
 
 /** Ημερομηνία N ημερών από σήμερα (ελληνικό ημερολόγιο), σε «YYYY-MM-DD». */
