@@ -1,134 +1,25 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// ΟΙ ΚΑΡΤΕΣ ΚΟΙΝΟΠΟΙΗΣΗΣ ΤΩΝ ΔΗΜΟΣΙΩΝ ΣΕΛΙΔΩΝ, ΣΕ ΕΝΑΝ ΚΑΤΑΛΟΓΟ
+// Η ΕΙΚΟΝΑ ΚΟΙΝΟΠΟΙΗΣΗΣ ΚΑΘΕ ΣΕΛΙΔΑΣ, ΧΩΡΙΣ ΤΟΝ ΚΑΤΑΛΟΓΟ ΤΩΝ ΚΑΡΤΩΝ (22/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
-// ΓΙΑΤΙ ΜΙΑ ΔΙΑΔΡΟΜΗ ΚΑΙ ΟΧΙ ΕΝΑ opengraph-image.tsx ΑΝΑ ΣΕΛΙΔΑ. Κάθε τέτοιο
-// αρχείο γίνεται δική του συνάρτηση στον διακομιστή, με ~4,5 MB του Next μέσα
-// της· κάθε συνάρτηση ανεβαίνει χωριστά σε κάθε ανάπτυξη. Εννέα κάρτες
-// ανέβασαν το βάρος ανά ανάπτυξη από 207 σε 262 MB. Εδώ όλες βγαίνουν από το
-// /og/<slug>: μία συνάρτηση, στατική, χτισμένη μία φορά στο build.
+// Κάθε σελίδα καλεί το `shareImage` για το `openGraph` της. Ως τώρα το αρχείο
+// αυτό ήταν και ο κατάλογος των καρτών (σήμερα app/og/shareCards.ts), με τους
+// οδηγούς, τις κλίμακες, τις τιμές και τα εργαλεία που γράφουν οι κάρτες. Ολα
+// ταξίδευαν σε κάθε συνάρτηση του διακομιστή για να βγει μία διεύθυνση και
+// ένα alt (μετρημένο στις 22/12/2026: ~2 MB ανά ανάπτυξη, docs/perf/server.json).
 //
-// ΤΟ ΑΡΧΕΙΟ ΔΕΝ ΦΕΡΝΕΙ ΤΟ next/og. Τον κατάλογο τον διαβάζουν και τα
-// μεταδεδομένα των σελίδων· αν ζούσε μαζί με τη σχεδίαση της κάρτας, κάθε
-// σελίδα θα κουβαλούσε τη μηχανή εικόνων στο ίχνος της.
+// Εδώ μένει μόνο ό,τι χρειάζεται η σελίδα: το παραγόμενο ευρετήριο
+// (app/og/shareIndex.ts, από το scripts/machine-files.ts) με το αποτύπωμα του
+// περιεχομένου κάθε κάρτας και το alt της. Η έκδοση `?v=` βγαίνει στο χτίσιμο
+// με το σχέδιο της ώρας (app/og/version.ts), όπως πριν. Το app/og/version.test.ts
+// κοκκινίζει αν το ευρετήριο αποκλίνει από τον κατάλογο.
 // ═══════════════════════════════════════════════════════════════════════════
-import { PRODUCT_NAME, SHARE_IMAGE } from '@/lib/core/site';
-import { GUIDES, guideSlug } from '../odigos/guides';
-import { RENTAL_TAX_BRACKETS_2026, FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
-import { fpRate, grDate } from '@/lib/core/format';
-import { DSTI_LIMIT } from '@/lib/loans/affordability';
-import { PRICE_FACTS } from '@/lib/facts/prices';
-import { ASSISTANT_TO } from '@/lib/assistant/identity';
-import { PUBLIC_TOOLS, TOOLS_HUB } from '@/lib/core/publicTools';
-import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
-import { TRANSFER_TAX_RATE } from '@/lib/accounting/transfer';
-import { EN_SHARE_CARDS } from './shareEn';
-import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
-import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../sygkrisi-excel-myaade/path';
+import { SHARE_IMAGE } from '@/lib/core/site';
 import { HOME_CARD, HOME_SHARE_IMAGE } from './homeShare';
-import { ogUrl } from './version';
+import { ogUrl, ogUrlOfDigest } from './version';
+import { SHARE_INDEX } from './shareIndex';
+import type { ShareSlug } from './shareCards';
 
-export type ShareCard = {
-  /** Οδηγός, υπολογιστής ή σελίδα που μιλά σε ένα κοινό (π.χ. /logistes). */
-  kind: 'guide' | 'calc' | 'page';
-  over: string;
-  title: string;
-  /** Σύντομα γεγονότα της σελίδας για την κάρτα (app/og/frame.tsx). */
-  chips: readonly string[];
-  /** Η διαδρομή της σελίδας, γραμμένη στο κάτω μέρος της κάρτας. */
-  path: string;
-  /** Μόνο η αρχική (/ και /en): το σχέδιο του hero (app/og/homeFrame.tsx), στη γλώσσα του. */
-  home?: 'el' | 'en';
-  /** Η χρονιά του ΕΝΦΙΑ της κάρτας της αρχικής (app/og/homeShare.ts). */
-  year?: number;
-};
-
-// ΤΑ ΓΕΓΟΝΟΤΑ ΤΗΣ ΚΑΡΤΑΣ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΙΣ ΠΗΓΕΣ ΤΟΥΣ. Οι συντελεστές από την
-// κλίμακα του νόμου, η ημερομηνία από τον κατάλογο των οδηγών. Ποσά
-// αποτελέσματος δεν μπαίνουν: η πλατφόρμα κρατά την εικόνα εβδομάδες.
-const RENT_RATES = RENTAL_TAX_BRACKETS_2026.map(b => fpRate(b.rate * 100)).join(' · ');
-
-export const SHARE_CARDS: Record<string, ShareCard> = {
-  // Η αρχική και κάθε σελίδα χωρίς δική της κάρτα (HOME_SHARE_IMAGE). Ζούσε στο
-  // app/opengraph-image.tsx, που το Next βάζει στο τμήμα της ρίζας: ό,τι διάβαζε
-  // από τον δίσκο ταξίδευε σε κάθε συνάρτηση της ανάπτυξης. Από 22/12/2026 έχει
-  // δικό της σχέδιο, του hero (app/og/homeFrame.tsx) και δικό της αρχείο
-  // (app/og/homeShare.ts), ώστε η ρίζα να τη διαβάζει χωρίς αυτόν τον κατάλογο.
-  'home': HOME_CARD,
-  'ypologismos-enfia': { kind: 'calc', over: 'Υπολογιστής', title: 'Υπολογισμός του ΕΝΦΙΑ ανά ακίνητο',
-    chips: ['Τετραγωνικά', 'Τιμή ζώνης', 'Όροφος', 'Παλαιότητα'], path: '/ypologismos-enfia' },
-  'ypologismos-forou-enoikion': { kind: 'calc', over: 'Υπολογιστής', title: 'Ο φόρος των ενοικίων, κλιμάκιο προς κλιμάκιο',
-    chips: [`Κλίμακα ${FIRST_YEAR_NEW_BRACKETS}`, RENT_RATES, 'Με πραγματικό ενοίκιο'], path: '/ypologismos-forou-enoikion' },
-  'kathari-apodosi': { kind: 'calc', over: 'Υπολογιστής', title: 'Πόσο αποδίδει πραγματικά ένα ακίνητο',
-    chips: ['Μεικτή και καθαρή', 'Φόρος στο σωστό κλιμάκιο', 'ΕΝΦΙΑ και δαπάνες'], path: '/kathari-apodosi' },
-  'vraxyxronia-i-makroxronia': { kind: 'calc', over: 'Υπολογιστής', title: 'Βραχυχρόνια ή μακροχρόνια;',
-    chips: ['Πληρότητα', 'ΤΑΚΚ', 'Προμήθεια', 'Φόρος'], path: '/vraxyxronia-i-makroxronia' },
-  // Το όριο δόσης από τον κανόνα που εφαρμόζει ο υπολογιστής (DSTI_LIMIT), όχι
-  // γραμμένο εδώ. Κανένα επιτόκιο στην κάρτα: η πλατφόρμα την κρατά εβδομάδες.
-  'ypologismos-stegastikou-daneiou': { kind: 'calc', over: 'Υπολογιστής', title: 'Πόση δόση και πόσο στεγαστικό δάνειο',
-    chips: ['Σταθερό ή κυμαινόμενο', 'Τόκοι ανά έτος', `Όριο δόσης ${fpRate(DSTI_LIMIT.firstTimeBuyer * 100)} ή ${fpRate(DSTI_LIMIT.other * 100)}`],
-    path: '/ypologismos-stegastikou-daneiou' },
-  // Ο συντελεστής από τη σταθερά που υπολογίζει (lib/accounting/transfer.ts).
-  'exoda-agoras-akinitou': { kind: 'calc', over: 'Υπολογιστής', title: 'Το κόστος πάνω από την τιμή του ακινήτου',
-    chips: [`Φόρος μεταβίβασης ${fpRate(TRANSFER_TAX_RATE * 100)}`, 'Πρώτη κατοικία', 'Μετρητά εκτός δανείου'],
-    path: '/exoda-agoras-akinitou' },
-  // Η ΗΜΕΡΟΜΗΝΙΑ ΕΛΕΓΧΟΥ ΚΑΙ ΟΧΙ ΤΙΜΗ: η πλατφόρμα κρατά την εικόνα εβδομάδες
-  // και μια τιμή θα έμενε πίσω από τον κατάλογο. Η μέρα του ελέγχου μένει αληθής.
-  'sygkrisi-timologion-revmatos': { kind: 'calc', over: 'Σύγκριση', title: 'Τι θα πλήρωνες με κάθε τιμολόγιο ρεύματος',
-    chips: ['Σταθερά, κυμαινόμενα, πράσινα', 'Με πραγματικές κιλοβατώρες', `Τιμές ελεγμένες ${grDate(PRICE_FACTS.electricity.checkedAt)}`],
-    path: '/sygkrisi-timologion-revmatos' },
-  // Το όριο και το έτος από τη σταθερά που εφαρμόζει ο υπολογισμός. Κανένας
-  // δείκτης στην κάρτα: αλλάζει κάθε μήνα και η πλατφόρμα κρατά την εικόνα εβδομάδες.
-  'anaprosarmogi-enoikiou': { kind: 'calc', over: 'Υπολογιστής', title: 'Πόσο γίνεται το ενοίκιο με την αναπροσαρμογή',
-    chips: ['Ποσοστό ή ΔΤΚ ΕΛΣΤΑΤ', 'Πίνακας ανά έτος', `Όριο ${fpRate(COMMERCIAL_RENT_CAP_2026.pct)} στις επαγγελματικές ${COMMERCIAL_RENT_CAP_2026.from.slice(0, 4)}`],
-    path: '/anaprosarmogi-enoikiou' },
-  'odigos': { kind: 'guide', over: 'Οδηγοί', title: 'Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση',
-    chips: GUIDES.map(g => g.kicker), path: '/odigos' },
-  // Η ΣΕΛΙΔΑ ΤΩΝ ΛΟΓΙΣΤΩΝ. Τη μοιράζεται λογιστής σε λογιστή, οπότε η κάρτα λέει
-  // τι παίρνει εκείνος, όχι τι κάνει ο ιδιοκτήτης.
-  'logistes': { kind: 'page', over: 'Για λογιστές', title: 'Ενοίκια και Ε2 των πελατών σε Excel',
-    chips: ['Σύνδεσμος μόνο για ανάγνωση', 'Ε2 ανά ΑΦΜ', 'Τι λείπει, πρώτο', 'Όλοι οι πελάτες σε μία λίστα'], path: '/logistes' },
-  // ΤΑ ΠΑΚΕΤΑ ΚΑΙ ΤΟ «ΠΟΙΟΙ ΕΙΜΑΣΤΕ» (27.10.2026). Κοινοποιούνταν με τη γενική
-  // κάρτα της αρχικής. Κανένα ποσό στην κάρτα των πακέτων: οι τιμές ζουν στο
-  // lib/billing/plans και η πλατφόρμα κρατά την εικόνα εβδομάδες. Τα γεγονότα
-  // είναι όσα λέει η περιγραφή της κάθε σελίδας.
-  'paketa': { kind: 'page', over: 'Πακέτα', title: 'Τι περιλαμβάνει κάθε πακέτο',
-    chips: ['Γραμμή προς γραμμή', `Ερωτήσεις ${ASSISTANT_TO}`, 'Σάρωση εγγράφων', 'Εξαγωγή Ε2'], path: '/paketa' },
-  // Ο κόμβος των εργαλείων: τα ονόματα των υπολογιστών από τον κατάλογο τους.
-  'ergaleia': { kind: 'calc', over: 'Εργαλεία', title: 'Υπολογισμοί για ιδιοκτήτες ακινήτων, χωρίς εγγραφή',
-    chips: PUBLIC_TOOLS.map(t => t.label), path: TOOLS_HUB.href },
-  'ypologismos-ekptosis-anakainisis': { kind: 'calc', over: 'Υπολογιστής', title: 'Πόσο μειώνεται ο φόρος για ανακαίνιση',
-    chips: ['Άρθρο 39Β ΚΦΕ', 'Ανά έτος', 'Με το όριο κάθε έτους'], path: '/ypologismos-ekptosis-anakainisis' },
-  'symplirosi-e2': { kind: 'calc', over: 'Οδηγός Ε2', title: 'Ε2: τι γράφεται σε κάθε στήλη',
-    chips: ['Στήλη προς στήλη', 'Κωδικός του Ε1', 'Η μηχανή του λογιστή'], path: '/symplirosi-e2' },
-  // Οι προθεσμίες του ιδιοκτήτη: μία κάρτα για τον κόμβο και κάθε μήνα. Κανένα
-  // ποσό και καμία ημερομηνία: η πλατφόρμα κρατά την εικόνα εβδομάδες.
-  'prothesmies': { kind: 'page', over: 'Προθεσμίες', title: 'Οι προθεσμίες του ιδιοκτήτη, μήνα μήνα',
-    chips: ['ΕΝΦΙΑ', 'Βραχυχρόνια μίσθωση', 'Δηλώσεις', 'Με την επίσημη πηγή'], path: '/prothesmies' },
-  'trust': { kind: 'page', over: 'Εμπιστοσύνη', title: 'Ποιοι είμαστε και τι γίνεται με τα δεδομένα',
-    chips: ['Πού φυλάσσονται', 'Ποιος τα βλέπει', 'Τι δεν κάνουμε ποτέ'], path: '/trust' },
-  // ΟΙ ΚΟΜΒΟΙ ΘΕΜΑΤΟΣ ΚΑΙ Η ΜΕΘΟΔΟΛΟΓΙΑ (17/11/2026, app/thema/hubs.ts). Τα
-  // γεγονότα είναι πλήθη από τον κατάλογο, κανένα ποσό: η πλατφόρμα κρατά την
-  // εικόνα εβδομάδες.
-  ...Object.fromEntries(HUBS.map(h => [`thema-${h.slug}`, {
-    kind: 'guide' as const, over: 'Θέμα', title: h.title,
-    chips: [`${h.guides.length} ${h.guides.length === 1 ? 'οδηγός' : 'οδηγοί'}`, `${h.tools.length} ${h.tools.length === 1 ? 'υπολογιστής' : 'υπολογιστές'}`, 'Με τη νομική βάση'],
-    path: hubPath(h),
-  }])),
-  'methodologia': { kind: 'page', over: METHOD_LABEL, title: 'Από πού βγαίνει κάθε αριθμός του PROPERWISE',
-    chips: ['Μία πηγή για κάθε κανόνα', 'Μητρώο ισχύος', 'Έλεγχος από άνθρωπο'], path: METHOD_PATH },
-  // Η ΣΥΓΚΡΙΣΗ ΜΕ ΤΟ EXCEL ΚΑΙ ΤΟ myAADE (14/12/2026). Κανένα ποσό και κανένα όριο:
-  // η πλατφόρμα κρατά την εικόνα εβδομάδες και τα όρια ζουν στο PLANS.
-  'sygkrisi-excel-myaade': { kind: 'page', over: 'Σύγκριση', title: SYGKRISI_LABEL,
-    chips: ['Έλεγχος του προσυμπληρωμένου Ε2', 'ΕΝΦΙΑ και προθεσμίες', 'Αρχείο για τον λογιστή'], path: SYGKRISI_PATH },
-  // ΚΑΙ ΟΙ ΑΓΓΛΙΚΕΣ (app/og/shareEn.ts), με κλειδί «en-…».
-  ...EN_SHARE_CARDS,
-  ...Object.fromEntries(GUIDES.map(g => [guideSlug(g), {
-    kind: 'guide' as const, over: 'Οδηγός', title: g.title,
-    chips: [g.kicker, `Ενημερώθηκε ${grDate(g.updated)}`, 'Με τις πηγές του νόμου'], path: g.href,
-  }])),
-};
-
-export type ShareSlug = keyof typeof SHARE_CARDS;
+export type { ShareCard, ShareSlug } from './shareCards';
 
 /**
  * Η εικόνα κοινοποίησης μιας σελίδας, για το `openGraph` και την κάρτα X. Η
@@ -137,6 +28,9 @@ export type ShareSlug = keyof typeof SHARE_CARDS;
  */
 export function shareImage(slug: ShareSlug) {
   if (slug === 'home') return HOME_SHARE_IMAGE;
-  const c = SHARE_CARDS[slug];
-  return { url: ogUrl(slug, c), width: SHARE_IMAGE.width, height: SHARE_IMAGE.height, alt: c.home ? `${PRODUCT_NAME}: ${c.title}` : c.title };
+  const e = SHARE_INDEX[slug];
+  if (!e) throw new Error(`Δεν υπάρχει κάρτα κοινοποίησης «${slug}» στο app/og/shareIndex.ts· τρέξε npx tsx scripts/machine-files.ts`);
+  // Οι κάρτες της αρχικής παίρνουν τη χρονιά της Αθήνας εδώ, όπως η «home».
+  const url = e.c ? ogUrl(slug, { ...e.c, year: HOME_CARD.year }) : ogUrlOfDigest(slug, e.d!);
+  return { url, width: SHARE_IMAGE.width, height: SHARE_IMAGE.height, alt: e.alt };
 }

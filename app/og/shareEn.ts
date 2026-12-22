@@ -5,7 +5,7 @@
 // κάρτα, από την ίδια διαδρομή (/og/<slug>) και το ίδιο πλαίσιο με τις
 // ελληνικές. Κλειδί «en-…», ώστε να μη συγκρούεται ποτέ με ελληνικό slug.
 // ═══════════════════════════════════════════════════════════════════════════
-import type { ShareCard } from './share';
+import type { ShareCard } from './shareCards';
 import { LANDING_EN } from '@/lib/i18n/en/landing';
 import { enTools } from '@/lib/i18n/en/tools';
 import { HOME_CARD } from './homeShare';

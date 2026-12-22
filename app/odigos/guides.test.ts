@@ -6,6 +6,7 @@
 // οδηγοί» μοιράζουν τους συνδέσμους, ώστε κανένας οδηγός να μη μένει ορφανός.
 import { readFileSync } from 'node:fs';
 import { GUIDES, LISTED_GUIDES, guidesForTool, relatedGuides } from './guides';
+import { HIDDEN_GUIDES } from './hidden';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 
 let pass = 0, fail = 0;
@@ -60,6 +61,9 @@ for (const g of GUIDES) {
   ok('ο κόμβος έχει όλους τους υπόλοιπους', LISTED_GUIDES.length === GUIDES.length - hidden.length);
   for (const t of TOOLS) ok(`${t}: δεν δείχνει οδηγό εκτός καταλόγου`, guidesForTool(t).every(g => !hidden.includes(g.href)));
   for (const h of hidden) ok(`${h}: κανένας οδηγός δεν τον προτείνει`, inbound.get(h) === 0);
+  // Το ελαφρύ αντίγραφο που διαβάζει το publicMetadata (app/odigos/hidden.ts).
+  ok(`το HIDDEN_GUIDES είναι οι οδηγοί με unlisted (${HIDDEN_GUIDES.join(', ') || 'κανένας'})`,
+    JSON.stringify([...HIDDEN_GUIDES].sort()) === JSON.stringify([...hidden].sort()));
 }
 const least = Math.min(...LISTED_GUIDES.map(g => inbound.get(g.href)!));
 ok(`κανένας οδηγός του καταλόγου δεν παίρνει λιγότερους από 3 συνδέσμους από άλλους οδηγούς (ελάχιστο ${least})`, least >= 3);

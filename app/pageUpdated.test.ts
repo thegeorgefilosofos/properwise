@@ -51,7 +51,6 @@ import { regulated } from '@/lib/legal/validity';
 import { HUBS, hubPath, METHOD_PATH } from './thema/hubs';
 import { hubUpdated, METHOD_UPDATED } from './thema/hubDates';
 import { HubPage } from './thema/HubPage';
-import { DISPATCHED_GUIDES, guideFile } from './odigos/exoteriko';
 
 // ── ΟΙ ΥΠΟΛΟΓΙΣΤΕΣ: Η ΝΕΟΤΕΡΗ ΑΠΟ ΕΛΕΓΧΟ ΟΡΙΩΝ ΚΑΙ ΑΛΛΑΓΗ ΠΕΡΙΕΧΟΜΕΝΟΥ ──────
 // Το #401 (18/10/2026) άλλαξε H1, παραδείγματα και FAQ στις σελίδες ΕΝΦΙΑ και
@@ -124,7 +123,7 @@ const pageOf = (path: string): string =>
   path === '/' ? 'app/page.tsx' : path === XARTIS_PATH ? 'app/xartis/view.tsx' : path === METHOD_PATH ? 'app/methodologia/view.tsx'
     : path === SYGKRISI_PATH ? 'app/sygkrisi-excel-myaade/view.tsx'
     : path === '/nea' ? 'app/nea/view.tsx'
-    : DISPATCHED_GUIDES.includes(path) ? `app/${guideFile(path)}`
+    : path.startsWith('/odigos/') && existsSync(`app${path}/view.tsx`) ? `app${path}/view.tsx`
     : HUB_BY_PATH.has(path) ? 'app/thema/[thema]/view.tsx'
     : /^\/prothesmies\/\d{4}-\d{2}$/.test(path) ? 'app/prothesmies/[mina]/page.tsx' : `app${path}/page.tsx`;
 

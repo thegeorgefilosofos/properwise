@@ -1,0 +1,269 @@
+// Παράγεται από το scripts/machine-files.ts (app/og/shareCards.ts). Μην το γράφεις με το χέρι.
+// Το ελέγχει το app/og/version.test.ts· για κάθε κάρτα το αποτύπωμα του περιεχομένου και το alt.
+import type { ShareCard } from './shareCards';
+
+export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year'>; alt: string }> = {
+  "anaprosarmogi-enoikiou": {
+    "d": "1l5vxfn",
+    "alt": "Πόσο γίνεται το ενοίκιο με την αναπροσαρμογή"
+  },
+  "en-electricity-tariffs": {
+    "d": "1a88jz4",
+    "alt": "Electricity tariffs in Greece, for your usage"
+  },
+  "en-enfia-calculator": {
+    "d": "0q4357s",
+    "alt": "Estimate ENFIA on your Greek property"
+  },
+  "en-for-accountants": {
+    "d": "1yvx9yh",
+    "alt": "Your clients’ rent and form E2, in Excel"
+  },
+  "en-form-e2-guide": {
+    "d": "12wsw86",
+    "alt": "Greek form E2, column by column"
+  },
+  "en-guide-airbnb-tax": {
+    "d": "1kitcmq",
+    "alt": "Airbnb tax in Greece in 2026"
+  },
+  "en-guide-enfia": {
+    "d": "1m34lnl",
+    "alt": "How ENFIA is calculated"
+  },
+  "en-guide-enfia-payment": {
+    "d": "0spsraw",
+    "alt": "ENFIA 2026: payment and installments"
+  },
+  "en-guide-net-yield": {
+    "d": "0f1vftw",
+    "alt": "Net rental yield in Greece"
+  },
+  "en-guide-non-eu-transfer-tax": {
+    "d": "1edvhdv",
+    "alt": "Greece’s higher transfer tax for non-EU buyers"
+  },
+  "en-guide-owning-from-abroad": {
+    "d": "00y2ox1",
+    "alt": "Owning property in Greece from abroad"
+  },
+  "en-guide-renovation-credit": {
+    "d": "197jvnc",
+    "alt": "Greek renovation tax credit"
+  },
+  "en-guide-rent-bank": {
+    "d": "0mo3w6s",
+    "alt": "Rent through a bank in Greece"
+  },
+  "en-guide-rent-cap": {
+    "d": "0k7xmi9",
+    "alt": "The cap on commercial rent increases"
+  },
+  "en-guide-rental-income-tax": {
+    "d": "05kfv4s",
+    "alt": "Greek rental income tax in 2026"
+  },
+  "en-guide-spiti-mou-3": {
+    "d": "0ppnp1c",
+    "alt": "Spiti mou III: what changes"
+  },
+  "en-guide-str-registry": {
+    "d": "1imzypk",
+    "alt": "Short-term rental registry (AMA) in Greece"
+  },
+  "en-guide-tax-calendar": {
+    "d": "1u5rski",
+    "alt": "Greek property tax calendar"
+  },
+  "en-guides": {
+    "d": "0kpulo2",
+    "alt": "Greek property tax and costs, in plain English"
+  },
+  "en-home": {
+    "c": {
+      "kind": "page",
+      "over": "",
+      "title": "Better decisions for every property.",
+      "chips": [],
+      "path": "/en",
+      "home": "en"
+    },
+    "alt": "PROPERWISE: Better decisions for every property."
+  },
+  "en-mortgage-calculator": {
+    "d": "0dznavg",
+    "alt": "Mortgage payment and how much you can borrow"
+  },
+  "en-pricing": {
+    "d": "1wal9zc",
+    "alt": "What each plan includes"
+  },
+  "en-property-purchase-costs": {
+    "d": "1icr99h",
+    "alt": "What it costs to buy a property in Greece"
+  },
+  "en-renovation-tax-credit-calculator": {
+    "d": "09pye0z",
+    "alt": "Greek tax credit for renovation"
+  },
+  "en-rent-increase-calculator": {
+    "d": "04pj73y",
+    "alt": "Rent increase in Greece, by the lease clause"
+  },
+  "en-rental-income-tax-calculator": {
+    "d": "0ncaxi9",
+    "alt": "Tax on your rental income in Greece"
+  },
+  "en-rental-yield-calculator": {
+    "d": "1fqxcm4",
+    "alt": "Net rental yield on a Greek property"
+  },
+  "en-short-term-vs-long-term-rental": {
+    "d": "1g913a7",
+    "alt": "Short-term or long-term rental in Greece"
+  },
+  "en-tax-deadlines": {
+    "d": "0ll4j9y",
+    "alt": "Tax deadlines for property owners in Greece"
+  },
+  "en-tools": {
+    "d": "0t6plpa",
+    "alt": "Calculators for property owners in Greece"
+  },
+  "en-trust": {
+    "d": "07gaoar",
+    "alt": "Who we are and where your data goes"
+  },
+  "ergaleia": {
+    "d": "1fxywkg",
+    "alt": "Υπολογισμοί για ιδιοκτήτες ακινήτων, χωρίς εγγραφή"
+  },
+  "exoda-agoras-akinitou": {
+    "d": "128i42i",
+    "alt": "Το κόστος πάνω από την τιμή του ακινήτου"
+  },
+  "kathari-apodosi": {
+    "d": "0ju6sfr",
+    "alt": "Πόσο αποδίδει πραγματικά ένα ακίνητο"
+  },
+  "logistes": {
+    "d": "0yd9rms",
+    "alt": "Ενοίκια και Ε2 των πελατών σε Excel"
+  },
+  "methodologia": {
+    "d": "1v3wjtf",
+    "alt": "Από πού βγαίνει κάθε αριθμός του PROPERWISE"
+  },
+  "odigos": {
+    "d": "1kimazq",
+    "alt": "Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση"
+  },
+  "odigos-airbnb-takk-2026": {
+    "d": "1ov09i0",
+    "alt": "Φορολογία Airbnb 2026"
+  },
+  "odigos-akinito-stin-ellada-apo-to-exoteriko": {
+    "d": "0wmyb97",
+    "alt": "Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό"
+  },
+  "odigos-ekptosi-forou-anakainisis": {
+    "d": "0wiqmve",
+    "alt": "Έκπτωση φόρου για ανακαίνιση"
+  },
+  "odigos-enfia-2026-pliromi-doseis-pistopoiitiko": {
+    "d": "086c6ci",
+    "alt": "ΕΝΦΙΑ 2026: πληρωμή, δόσεις, πιστοποιητικό και οριστικοποίηση"
+  },
+  "odigos-enoikio-meso-trapezas": {
+    "d": "1t5chsn",
+    "alt": "Ενοίκιο μέσω τράπεζας"
+  },
+  "odigos-forologia-enoikion-2026": {
+    "d": "0vjr733",
+    "alt": "Φορολογία ενοικίων 2026"
+  },
+  "odigos-forologikes-prothesmies-idioktiton": {
+    "d": "05tqcjf",
+    "alt": "Φορολογικές προθεσμίες ιδιοκτήτη"
+  },
+  "odigos-foros-metavivasis-agorastes-ektos-ee-2027": {
+    "d": "1lzafx2",
+    "alt": "Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ"
+  },
+  "odigos-kathari-apodosi-akinitou": {
+    "d": "1kdpjj4",
+    "alt": "Καθαρή απόδοση ακινήτου"
+  },
+  "odigos-plafon-3-emporikes-misthoseis-2026": {
+    "d": "0d6t8hx",
+    "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026"
+  },
+  "odigos-pos-ypologizetai-o-enfia": {
+    "d": "0bv3cqx",
+    "alt": "Πώς υπολογίζεται ο ΕΝΦΙΑ"
+  },
+  "odigos-spiti-mou-3-ti-allazei": {
+    "d": "05ntbix",
+    "alt": "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει"
+  },
+  "odigos-vraxyxronia-ama-prodiagrafes-2026": {
+    "d": "0e6xjko",
+    "alt": "Βραχυχρόνια 2026: ΑΜΑ και προδιαγραφές"
+  },
+  "paketa": {
+    "d": "1cte3qs",
+    "alt": "Τι περιλαμβάνει κάθε πακέτο"
+  },
+  "prothesmies": {
+    "d": "0folx2h",
+    "alt": "Οι προθεσμίες του ιδιοκτήτη, μήνα μήνα"
+  },
+  "sygkrisi-excel-myaade": {
+    "d": "0c4jgwf",
+    "alt": "Excel, myAADE ή PROPERWISE"
+  },
+  "sygkrisi-timologion-revmatos": {
+    "d": "03fo0db",
+    "alt": "Τι θα πλήρωνες με κάθε τιμολόγιο ρεύματος"
+  },
+  "symplirosi-e2": {
+    "d": "025d0nj",
+    "alt": "Ε2: τι γράφεται σε κάθε στήλη"
+  },
+  "thema-enfia": {
+    "d": "1wmf3kx",
+    "alt": "ΕΝΦΙΑ 2026: υπολογισμός, δόσεις και προθεσμίες"
+  },
+  "thema-forologia-enoikion": {
+    "d": "1kzcbn6",
+    "alt": "Φορολογία ενοικίων 2026: κλίμακα, έκπτωση και Ε2"
+  },
+  "thema-vraxyxronia-misthosi": {
+    "d": "1pu1d6b",
+    "alt": "Βραχυχρόνια μίσθωση 2026: ΑΜΑ, τέλη και φόρος"
+  },
+  "trust": {
+    "d": "0ap5f8p",
+    "alt": "Ποιοι είμαστε και τι γίνεται με τα δεδομένα"
+  },
+  "vraxyxronia-i-makroxronia": {
+    "d": "0hf4v76",
+    "alt": "Βραχυχρόνια ή μακροχρόνια;"
+  },
+  "ypologismos-ekptosis-anakainisis": {
+    "d": "1vk93s2",
+    "alt": "Πόσο μειώνεται ο φόρος για ανακαίνιση"
+  },
+  "ypologismos-enfia": {
+    "d": "01dqke6",
+    "alt": "Υπολογισμός του ΕΝΦΙΑ ανά ακίνητο"
+  },
+  "ypologismos-forou-enoikion": {
+    "d": "1jmijir",
+    "alt": "Ο φόρος των ενοικίων, κλιμάκιο προς κλιμάκιο"
+  },
+  "ypologismos-stegastikou-daneiou": {
+    "d": "14iguh0",
+    "alt": "Πόση δόση και πόσο στεγαστικό δάνειο"
+  }
+};

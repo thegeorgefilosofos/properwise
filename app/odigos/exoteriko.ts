@@ -16,12 +16,3 @@ export const ABROAD_GUIDE = '/odigos/akinito-stin-ellada-apo-to-exoteriko';
 /** Η εσωτερική διεύθυνση ενός ελληνικού οδηγού μέσα στον διανομέα του /en. */
 export const odigosInternal = (href: string): string => href.replace('/odigos/', '/en/_odigos/');
 
-/** Οι οδηγοί που αποδίδει ο διανομέας του /en αντί για δικό τους `page.tsx`. */
-export const DISPATCHED_GUIDES: readonly string[] = [NON_EU_GUIDE, ABROAD_GUIDE];
-
-/**
- * Το αρχείο της σελίδας ενός οδηγού, για τις δοκιμές που το ανοίγουν: `view.tsx`
- * για όσους ζουν στον διανομέα, αλλιώς `page.tsx` (χωρίς το «app/»).
- */
-export const guideFile = (href: string): string =>
-  `${href.slice(1)}/${DISPATCHED_GUIDES.includes(href) ? 'view' : 'page'}.tsx`;

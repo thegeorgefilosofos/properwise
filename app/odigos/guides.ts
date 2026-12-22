@@ -80,7 +80,8 @@ export type Guide = {
    * κρατούσε και η σελίδα δεν έλεγε `noindex`: η Google είχε στο ευρετήριο
    * σελίδα που ο κόμβος έκρυβε και που περίμενε νομικό έλεγχο. Ο χάρτης
    * (app/sitemap.ts) διαβάζει πλέον το `LISTED_GUIDES` και τα μεταδεδομένα
-   * (app/publicMetadata.ts) το `isHiddenGuide`: η ίδια συνθήκη με τον κόμβο.
+   * (app/publicMetadata.ts) το `HIDDEN_GUIDES` του app/odigos/hidden.ts, που το
+   * guides.test.ts κρατά ίδιο με τους οδηγούς με `unlisted`.
    */
   unlisted?: string;
 };
@@ -285,15 +286,6 @@ const listed = (g: Guide): boolean => !g.unlisted;
  * το διαβάζουν μόνο οι κάρτες κοινοποίησης, που δεν είναι σύνδεσμοι.
  */
 export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);
-
-/**
- * Η ΔΙΑΔΡΟΜΗ ΕΙΝΑΙ ΟΔΗΓΟΣ ΕΚΤΟΣ ΚΑΤΑΛΟΓΟΥ: κάτω από το /odigos/ και όχι στο
- * `LISTED_GUIDES`. Το διαβάζει το app/publicMetadata.ts για το `noindex`, ώστε
- * ο κόμβος, ο χάρτης και το ευρετήριο να κρίνουν με την ίδια συνθήκη.
- */
-export function isHiddenGuide(path: string): boolean {
-  return path.startsWith('/odigos/') && !LISTED_GUIDES.some(g => g.href === path);
-}
 
 /**
  * ΟΙ ΟΔΗΓΟΙ ΕΝΟΣ ΕΡΓΑΛΕΙΟΥ, με τη σειρά του καταλόγου. Μέχρι τις 05/10/2026
