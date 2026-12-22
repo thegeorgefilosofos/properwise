@@ -4,7 +4,7 @@ import { app, dash, esc, escAttr, has, type CopyFn } from '../kit.ts'
 import { ACCOUNTANT_INVITE_RETENTION_DAYS } from '../../accountantInvite.ts'
 import { SUPPORT_EMAIL } from '../../sender.mjs'
 import { shell, hi, packageNameEn, NOTE } from './kit.ts'
-import { AREAS, LIABILITY_LINE, isArea } from '../../../../../lib/legal/corrections.ts'
+import { AREAS, LIABILITY_LINE, isArea, sourceOf } from '../../../../../lib/legal/corrections.ts'
 
 // ── Lifecycle, legal & transactions (twin of ../lifecycle.ts) ──────────────
 export const LIFECYCLE: Record<string, CopyFn> = {
@@ -158,8 +158,8 @@ export const LIFECYCLE: Record<string, CopyFn> = {
     if (!summary) return null
     const area = isArea(c.area) ? AREAS[c.area].en : ''
     const when = typeof c.correctionDate === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(c.correctionDate) ? ` on ${c.correctionDate}` : ''
-    // Η πηγή μένει όπως τη γράφει ο νόμος (π.χ. «ν. 4223/2013»): κύριο όνομα, όχι μετάφραση.
-    const src = typeof c.source === 'string' ? c.source.trim() : ''
+    // Η αγγλική πηγή όταν γράφτηκε (corrections.source_en), αλλιώς όπως τη γράφει ο νόμος.
+    const src = sourceOf({ source: typeof c.source === 'string' ? c.source.trim() : '', source_en: typeof c.sourceEn === 'string' ? c.sourceEn : null }, 'en')
     const url = typeof c.sourceUrl === 'string' && /^https:\/\/\S+$/.test(c.sourceUrl) ? c.sourceUrl : ''
     const source = !src ? '' : url ? linkLine(`Source: ${src}`, url) : p(`Source: ${esc(src)}`)
     return {

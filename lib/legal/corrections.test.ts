@@ -10,7 +10,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync, readdirSync } from 'node:fs'
 import {
-  AREAS, LIABILITY_LINE, nextCorrection, type CorrectionRow,
+  AREAS, LIABILITY_LINE, nextCorrection, captionText, sourceOf, type CorrectionRow,
 } from './corrections'
 
 let pass = 0, fail = 0
@@ -21,7 +21,7 @@ const eq = (name: string, got: unknown, want: unknown) => {
 }
 
 const row = (id: string, at: string, area: CorrectionRow['area'] = 'enfia'): CorrectionRow => ({
-  id, published_at: at, area, summary_el: 'Περίληψη.', summary_en: 'Summary.', source: 'ΦΕΚ', source_url: null,
+  id, published_at: at, area, summary_el: 'Περίληψη.', summary_en: 'Summary.', source: 'ΦΕΚ', source_en: null, source_url: null,
 })
 
 // ── Μία τη φορά, η νεότερη πρώτη ────────────────────────────────────────────
@@ -46,6 +46,19 @@ eq('ΕΝΦΙΑ με κεφαλαία', AREAS.enfia.el, 'ΕΝΦΙΑ')
 // ── Η πρόταση ευθύνης αυτούσια (απόφαση ιδιοκτήτη) ──────────────────────────
 eq('η πρόταση ευθύνης, ελληνικά', LIABILITY_LINE.el,
   'Κάθε ποσό είναι εκτίμηση με την πηγή του. Αν βρεθεί λάθος δικό μας, το διορθώνουμε και σε ειδοποιούμε. Ισχύει πάντα το εκκαθαριστικό της ΑΑΔΕ.')
+
+// ── Η πηγή στα αγγλικά, με επιστροφή στην ελληνική ─────────────────────────
+eq('αγγλική πηγή όταν υπάρχει', sourceOf({ ...a, source_en: 'Law 4223/2013' }, 'en'), 'Law 4223/2013')
+eq('χωρίς αγγλική: η ελληνική', sourceOf({ ...a, source_en: null }, 'en'), 'ΦΕΚ')
+eq('κενή αγγλική: η ελληνική', sourceOf({ ...a, source_en: '  ' }, 'en'), 'ΦΕΚ')
+eq('στα ελληνικά πάντα η ελληνική', sourceOf({ ...a, source_en: 'Law' }, 'el'), 'ΦΕΚ')
+
+// ── Η λεζάντα: «σε ειδοποιούμε» μαζί, καμία μοναχική λέξη στο τέλος ─────────
+const capEl = captionText(LIABILITY_LINE.el)
+eq('«σε ειδοποιούμε» δεν χωρίζεται', capEl.includes('σε\u00A0ειδοποιούμε'), true)
+eq('η τελευταία λέξη δεν μένει μόνη', capEl.endsWith('της\u00A0ΑΑΔΕ.'), true)
+eq('κατά τα άλλα ίδια λέξη προς λέξη', capEl.replace(/\u00A0/g, ' '), LIABILITY_LINE.el)
+eq('αγγλικά: η τελευταία λέξη μαζί με την προηγούμενη', captionText(LIABILITY_LINE.en).endsWith('always\u00A0prevails.'), true)
 
 // ── Ο κώδικας και η βάση λένε τις ίδιες περιοχές ────────────────────────────
 const dir = 'supabase/migrations'

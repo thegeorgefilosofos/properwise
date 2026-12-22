@@ -481,6 +481,7 @@ export interface Personal extends Ctx {
   summaryEl?: string;        // μία πρόταση για το τι διορθώθηκε, ελληνικά
   summaryEn?: string;        // η ίδια πρόταση, αγγλικά
   source?: string;           // η πηγή (νόμος, ΦΕΚ, απόφαση ΑΑΔΕ)
+  sourceEn?: string;         // η ίδια πηγή στα αγγλικά, προαιρετική
   sourceUrl?: string;        // σύνδεσμος της πηγής, μόνο https
   correctionDate?: string;   // ημερομηνία διόρθωσης, «22/12/2026»
   // Ενοποιημένα (digests): όταν πολλά μηνύματα της ίδιας μέρας συγχωνεύονται σε ένα,

@@ -1,27 +1,29 @@
 'use client';
 
 // ═══════════════════════════════════════════════════════════════════════════
-// «ΔΙΟΡΘΩΣΑΜΕ»: Η ΕΙΔΟΠΟΙΗΣΗ ΜΕΣΑ ΣΤΗΝ ΕΦΑΡΜΟΓΗ (22/12/2026)
+// «ΔΙΟΡΘΩΣΗ»: Η ΕΙΔΟΠΟΙΗΣΗ ΜΕΣΑ ΣΤΗΝ ΕΦΑΡΜΟΓΗ (22/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
-// Το «σε ειδοποιούμε» της πρότασης ευθύνης (lib/legal/corrections.ts), για όποιον
-// ανοίγει την εφαρμογή. Ίδιο σχήμα και ίδια θέση με την ενημέρωση των Όρων
-// (PolicyNotice.tsx): ήσυχη γραμμή στη ροή, κάτω από τις εκκρεμότητες, που μένει
-// ώσπου να πατηθεί το «Εντάξει». Μία διόρθωση τη φορά, η νεότερη.
+// Το «σε ειδοποιούμε» της πρότασης ευθύνης (lib/legal/corrections.ts). Κάθεται
+// αμέσως κάτω από το καθαρό της χρονιάς, δίπλα στους αριθμούς που διορθώνει,
+// και πριν από το «Σήμερα». Μία διόρθωση τη φορά, η νεότερη.
 //
-// ΠΟΙΟΣ ΤΗ ΒΛΕΠΕΙ το κρίνει η βάση (`public.my_corrections()`): όσες τον αφορούν
-// από τα δικά του στοιχεία, δημοσιευμένες μετά την εγγραφή του, που δεν έχει
-// κλείσει. Το «Εντάξει» γράφει `correction_reads`, ώστε να μη ξαναφανεί σε άλλη
-// συσκευή και να μη φύγει email για ό,τι ο χρήστης έχει ήδη δει.
+// ΧΩΡΙΣ ΔΙΚΗ ΤΗΣ ΦΟΡΤΩΣΗ. Οι γραμμές (`public.my_corrections()`) έρχονται από
+// την ίδια φόρτωση με τους αριθμούς (OverviewTab, `load`): η γραμμή υπάρχει
+// από την πρώτη απόδοση της Επισκόπησης και δεν σπρώχνει τίποτα μετά.
 //
-// ΧΩΡΙΣ «·» ΑΝΑΜΕΣΑ ΣΤΙΣ ΕΝΕΡΓΕΙΕΣ: πηγή και «Εντάξει» είναι δύο στοιχεία σε
-// σειρά με κενό, ώστε η αναδίπλωση στα 320 να μην αφήνει τελεία στην άκρη.
+// ΗΣΥΧΗ ΕΙΔΟΠΟΙΗΣΗ, ΟΧΙ ΣΚΟΡΠΙΟ ΚΕΙΜΕΝΟ. Το σχήμα του InfoBanner σε ουδέτερο
+// τόνο (λεπτό περίγραμμα, επιφάνεια, ακτίνα inner), χωρίς μπλε και χωρίς
+// κόκκινο: ετικέτα «Διόρθωση · ΕΝΦΙΑ» στο ύφος ετικέτας, η πρόταση και από
+// κάτω η πηγή αριστερά, το «Εντάξει» δεξιά. Το «Εντάξει» γράφει
+// `correction_reads`, ώστε να μη ξαναφανεί σε άλλη συσκευή και να μη φύγει
+// email για ό,τι ο χρήστης έχει ήδη δει.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { createClient } from '@/lib/supabase/client';
 import { T, LinkBtn } from '@/components/Theme';
-import { AREAS, CORRECTION_NOTICE_EL, nextCorrection, type CorrectionRow } from '@/lib/legal/corrections';
+import { AREAS, CORRECTION_NOTICE_EL, nextCorrection, sourceOf, type CorrectionRow } from '@/lib/legal/corrections';
 
 /** Τοπικό αντίγραφο του «Εντάξει», αν η εγγραφή στη βάση αργήσει ή αποτύχει. */
 const SEEN_KEY = 'pw:corrections-seen';
@@ -33,26 +35,10 @@ const readSeen = (): Set<string> => {
   } catch { return new Set(); }
 };
 
-export default function CorrectionNotice() {
+export default function CorrectionNotice({ rows }: { rows: readonly CorrectionRow[] }) {
   const O = useAppEn('overview');
   const W = O ? O.corrections : CORRECTION_NOTICE_EL;
-  const [rows, setRows] = useState<CorrectionRow[]>([]);
-  const [seen, setSeen] = useState<Set<string>>(() => new Set());
-
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const { data, error } = await createClient().rpc('my_corrections');
-        // Χωρίς απάντηση δεν κρίνεται τίποτα: η γραμμή μένει κλειστή και
-        // ξαναρωτά στην επόμενη φόρτωση. Το email φτάνει ούτως ή άλλως.
-        if (error || !alive || !Array.isArray(data)) return;
-        setSeen(readSeen());
-        setRows(data as CorrectionRow[]);
-      } catch { /* σιωπηλά: χωρίς λογαριασμό δεν υπάρχει ειδοποίηση */ }
-    })();
-    return () => { alive = false; };
-  }, []);
+  const [seen, setSeen] = useState<Set<string>>(readSeen);
 
   const row = nextCorrection(rows, seen);
   if (!row) return null;
@@ -68,23 +54,20 @@ export default function CorrectionNotice() {
     })();
   };
 
-  const en = !!O;
-  const area = AREAS[row.area][en ? 'en' : 'el'];
-  const summary = en ? row.summary_en : row.summary_el;
-  const type = { fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5 } as const;
+  const lang = O ? 'en' : 'el';
+  const source = `${W.source}: ${sourceOf(row, lang)}`;
 
   return (
-    <section aria-label={W.aria} className="policy-toast corr-note">
-      <p style={{ ...type, margin: 0 }}>
-        <strong style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{W.title(area)}</strong>{' '}
-        <span lang={en ? 'en' : 'el'}>{summary}</span>
-      </p>
-      <p className="corr-act" style={type}>
+    <section aria-labelledby={`corr-${row.id}`} className="corr-note"
+      style={{ borderRadius: T.radius.inner, fontFamily: T.font.sans }}>
+      <p id={`corr-${row.id}`} className="ds-label" data-muted>{W.label(AREAS[row.area][lang])}</p>
+      <p className="corr-text" lang={lang}>{lang === 'en' ? row.summary_en : row.summary_el}</p>
+      <div className="corr-act">
         {row.source_url
-          ? <a className="po-tap-inline" href={row.source_url} target="_blank" rel="noreferrer" style={{ color: 'var(--text-primary)', textDecorationLine: 'underline', textUnderlineOffset: 3, textDecorationThickness: 1 }}>{W.source}: {row.source}</a>
-          : <span>{W.source}: {row.source}</span>}
+          ? <a className="po-tap-inline corr-src" href={row.source_url} target="_blank" rel="noreferrer">{source}</a>
+          : <span className="corr-src">{source}</span>}
         <LinkBtn className="po-tap-inline" onClick={dismiss}>{W.ok}</LinkBtn>
-      </p>
+      </div>
     </section>
   );
 }

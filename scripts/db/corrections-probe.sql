@@ -8,7 +8,8 @@
 --   · ποιος βλέπει ποια: ΕΝΦΙΑ όποιος έχει ακίνητο, φόρο ενοικίων όποιος
 --     νοικιάζει, βραχυχρόνια όποιος έχει βραχυχρόνια, δάνεια όποιος έχει δάνειο,
 --     τις γενικές όλοι· όχι διόρθωση από πριν την εγγραφή του· όχι όσες έκλεισε·
---   · email: ένα ανά διόρθωση και χρήστη, υπηρεσιακό, μόνο σε επιβεβαιωμένη
+--   · email: τίποτα όσο ο ιδιοκτήτης δεν έχει ανοίξει το `emails_live`·
+--     ένα ανά διόρθωση και χρήστη, υπηρεσιακό, μόνο σε επιβεβαιωμένη
 --     διεύθυνση· δεύτερη εκτέλεση δεν βάζει τίποτα· όποιος την έκλεισε ήδη
 --     στην εφαρμογή δεν παίρνει email· το κλειδί δεν το σβήνει ο καθαρισμός.
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -107,7 +108,13 @@ begin
     raise exception 'ΔΙΟΡΘΩΣΕΙΣ: σύνδεσμος πηγής χωρίς https πέρασε τον περιορισμό';
   exception when check_violation then null;
   end;
-  raise notice 'probe: οι περιορισμοί κόβουν άγνωστη περιοχή και σύνδεσμο χωρίς https';
+  update public.corrections set source_en = 'Law 4223/2013' where id = c_enfia;
+  begin
+    update public.corrections set source_en = '   ' where id = c_rent;
+    raise exception 'ΔΙΟΡΘΩΣΕΙΣ: κενή αγγλική πηγή πέρασε τον περιορισμό';
+  exception when check_violation then null;
+  end;
+  raise notice 'probe: οι περιορισμοί κόβουν άγνωστη περιοχή, σύνδεσμο χωρίς https και κενή αγγλική πηγή';
 
   -- ── Ποιος βλέπει ποια, ως ο ίδιος ───────────────────────────────────────
   perform set_config('probe.uid', p::text, true);
@@ -115,6 +122,8 @@ begin
   select string_agg(area, ',' order by area) into got from public.my_corrections();
   want := 'deadlines,enfia,rent_tax';
   if got is distinct from want then raise exception 'ΔΙΟΡΘΩΣΕΙΣ: ο ιδιοκτήτης μακροχρόνιας βλέπει «%», όχι «%»', got, want; end if;
+  select m.source_en into got from public.my_corrections() m where m.id = c_enfia;
+  if got is distinct from 'Law 4223/2013' then raise exception 'ΔΙΟΡΘΩΣΕΙΣ: η my_corrections δεν δίνει την αγγλική πηγή (%)', got; end if;
 
   perform set_config('probe.uid', s::text, true);
   select string_agg(area, ',' order by area) into got from public.my_corrections();
@@ -161,6 +170,20 @@ begin
   perform set_config('probe.uid', '', true);
   raise notice 'probe: το «Εντάξει» κλείνει μόνο τη δική του, μία φορά';
 
+  -- ── Email: τίποτα πριν ανοίξει ο ιδιοκτήτης τα email ─────────────────────
+  -- Η πρώτη πραγματική διόρθωση δεν γράφει σε κανέναν όσο το `emails_live` δεν
+  -- είναι '1', παρότι είναι συναλλακτική (το trial_ending μένει ως έχει).
+  delete from public.cron_secrets where name = 'emails_live';
+  v_n := public.correction_notice_enqueue();
+  if v_n <> 0 or exists (select 1 from public.email_outbox where copy_id = 'correction_notice') then
+    raise exception 'ΔΙΟΡΘΩΣΕΙΣ: email μπήκε στην ουρά χωρίς emails_live (%)', v_n;
+  end if;
+  insert into public.cron_secrets (name, secret) values ('emails_live', '0');
+  v_n := public.correction_notice_enqueue();
+  if v_n <> 0 then raise exception 'ΔΙΟΡΘΩΣΕΙΣ: email μπήκε στην ουρά με emails_live = 0 (%)', v_n; end if;
+  update public.cron_secrets set secret = '1' where name = 'emails_live';
+  raise notice 'probe: κανένα email διόρθωσης πριν ανοίξει το emails_live';
+
   -- ── Email: ένα ανά διόρθωση και χρήστη, ποτέ δεύτερο ────────────────────
   v_n := public.correction_notice_enqueue();
   select string_agg(split_part(o.to_email, '@', 1) || ':' || c.area, ',' order by o.to_email, c.area) into got
@@ -177,6 +200,11 @@ begin
   if exists (select 1 from public.email_outbox where copy_id = 'correction_notice'
               and (params->>'summaryEl' is null or params->>'summaryEn' is null or params->>'area' is null)) then
     raise exception 'ΔΙΟΡΘΩΣΕΙΣ: το email δεν έχει την περίληψη και στις δύο γλώσσες';
+  end if;
+
+  if (select params->>'sourceEn' from public.email_outbox
+       where copy_id = 'correction_notice' and dedup_key like 'correction_notice:' || c_enfia || ':%' limit 1) is distinct from 'Law 4223/2013' then
+    raise exception 'ΔΙΟΡΘΩΣΕΙΣ: το email δεν έχει την αγγλική πηγή';
   end if;
 
   v_again := public.correction_notice_enqueue();

@@ -271,7 +271,7 @@ const correctionRpc = (fn: string): { data: unknown; error: null } | undefined =
     id: 'c1', published_at: '2026-12-21T09:00:00Z', area: 'enfia',
     summary_el: 'Οι βοηθητικοί χώροι υπολογίζονταν με τον συντελεστή της κύριας κατοικίας αντί για τον δικό τους.',
     summary_en: 'Auxiliary spaces were calculated with the coefficient of the main home instead of their own.',
-    source: 'ν. 4223/2013, άρθρο 4', source_url: 'https://www.e-nomothesia.gr/',
+    source: 'ν. 4223/2013, άρθρο 4', source_en: 'Law 4223/2013, article 4', source_url: 'https://www.e-nomothesia.gr/',
   }], error: null };
 };
 (window as unknown as { __rpc: (fn: string, args?: unknown) => unknown }).__rpc = (fn: string, args?: unknown) => correctionRpc(fn) ?? metricsRpc(which, fn) ?? referralRpc(fn) ?? mydataRpc(which, fn) ?? firmRpc(which, fn, args);

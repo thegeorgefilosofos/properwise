@@ -70,13 +70,15 @@ export interface CorrectionRow {
   summary_el: string
   summary_en: string
   source: string
+  /** Η πηγή στα αγγλικά, προαιρετική· χωρίς αυτήν δείχνεται η `source`. */
+  source_en: string | null
   source_url: string | null
 }
 
 /** Οι λέξεις της γραμμής στα ελληνικά· τα αγγλικά στο lib/i18n/en/app/overview.ts. */
 export const CORRECTION_NOTICE_EL = {
-  aria: 'Διόρθωση υπολογισμού',
-  title: (area: string) => `Διόρθωση: ${area}.`,
+  /** «Διόρθωση · ΕΝΦΙΑ», με αδιάσπαστα κενά: η τελεία δεν μένει ποτέ στην άκρη. */
+  label: (area: string) => `Διόρθωση\u00A0·\u00A0${area}`,
   source: 'Πηγή',
   ok: 'Εντάξει',
 } as const
@@ -95,4 +97,22 @@ export function nextCorrection(rows: readonly CorrectionRow[], dismissed: Readon
   const top = ok.reduce((a, b) => (Date.parse(b.published_at) > Date.parse(a.published_at) ? b : a))
   const url = typeof top.source_url === 'string' && /^https:\/\/\S+$/.test(top.source_url) ? top.source_url : null
   return { ...top, source_url: url }
+}
+
+/** Η πηγή στη γλώσσα της οθόνης: η αγγλική όταν υπάρχει, αλλιώς η ελληνική. */
+export function sourceOf(row: Pick<CorrectionRow, 'source' | 'source_en'>, lang: 'el' | 'en'): string {
+  const en = lang === 'en' && typeof row.source_en === 'string' ? row.source_en.trim() : ''
+  return en || row.source
+}
+
+/**
+ * Το κείμενο της λεζάντας χωρίς κακές αλλαγές γραμμής: το «σε ειδοποιούμε» δεν
+ * χωρίζεται (το «σε» μόνο του στο τέλος γραμμής διαβάζεται ως λάθος) και η
+ * τελευταία λέξη πηγαίνει μαζί με την προηγούμενη, ώστε να μη μείνει μόνη.
+ * Τα κενά γίνονται αδιάσπαστα (U+00A0)· οι λέξεις μένουν αυτούσιες.
+ */
+export function captionText(text: string): string {
+  const glued = text.replace(/ σε ειδοποιούμε/g, ' σε\u00A0ειδοποιούμε')
+  const last = glued.lastIndexOf(' ')
+  return last < 0 ? glued : `${glued.slice(0, last)}\u00A0${glued.slice(last + 1)}`
 }

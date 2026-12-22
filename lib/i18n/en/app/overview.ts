@@ -316,8 +316,7 @@ export const OVERVIEW_EN = {
   },
   /** «Διορθώσαμε» (CorrectionNotice.tsx, lib/legal/corrections.ts). */
   corrections: {
-    aria: 'Correction to a calculation',
-    title: (area: string) => `Correction: ${area}.`,
+    label: (area: string) => `Correction\u00A0·\u00A0${area}`,
     source: 'Source',
     ok: 'OK',
   },

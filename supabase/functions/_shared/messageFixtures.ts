@@ -65,7 +65,7 @@ const RICH: Personal = {
   token: 'A'.repeat(43), expiresOn: '30/11/2026', acceptDays: 14, cardLast4: '4242', marketRent: 520, sharePct: 50,
   digestItems: [{ title: 'Water bill', detail: '45,00€' }, { title: 'Rent', detail: 'Kifisia flat' }],
   area: 'enfia', summaryEl: 'The plot coefficient was corrected.', summaryEn: 'The plot coefficient was corrected.',
-  source: 'Law 4223/2013', sourceUrl: 'https://example.com/law-4223-2013', correctionDate: '22/12/2026',
+  source: 'Law 4223/2013', sourceEn: 'Law 4223/2013', sourceUrl: 'https://example.com/law-4223-2013', correctionDate: '22/12/2026',
 }
 /** Ο ίδιος χωρίς κανένα προαιρετικό πεδίο: οι κλάδοι της απουσίας. */
 const BARE: Personal = { appUrl: APP_URL }

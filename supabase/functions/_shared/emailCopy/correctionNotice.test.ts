@@ -47,6 +47,8 @@ const e = en(base)!
 ok('αγγλικό θέμα', e.subject === 'We corrected a calculation: ENFIA')
 ok('αγγλικά: η πρόταση ευθύνης', e.html.includes(LIABILITY_LINE.en))
 ok('αγγλικά: χωρίς απεγγραφή', !e.html.includes('/unsubscribe/'))
+ok('αγγλικά: χωρίς αγγλική πηγή, η ελληνική', e.html.includes('Source: ν. 4223/2013'))
+ok('αγγλικά: η αγγλική πηγή όταν υπάρχει', en({ ...base, sourceEn: 'Law 4223/2013' })!.html.includes('Source: Law 4223/2013'))
 
 ok('συναλλακτικό στην πολιτική αποστολής', policyFor('correction_notice').category === 'transactional')
 ok('όχι στα εμπορικά', !COMMERCIAL.has('correction_notice'))
