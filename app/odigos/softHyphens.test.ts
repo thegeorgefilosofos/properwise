@@ -22,7 +22,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { hy } from '@/components/Hyphen';
 import { GUIDES } from './guides';
 
@@ -46,7 +46,12 @@ async function main() {
 
   // Και ο κόμβος των εργαλείων (27.10.2026): ίδια σύνθεση (app/HubParts.tsx), ίδιος κανόνας.
   const routes = [{ href: '/odigos', file: './page' }, { href: '/ergaleia', file: '../ergaleia/page' },
-    ...GUIDES.map(g => ({ href: g.href, file: `.${g.href.slice('/odigos'.length)}/page` }))];
+    // Οι οδηγοί χωρίς page.tsx αποδίδονται από τον διανομέα του /en: το
+    // `view.tsx` του φακέλου τους (app/odigos/GuideDoc.tsx, 22/12/2026).
+    ...GUIDES.map(g => {
+      const dir = `.${g.href.slice('/odigos'.length)}`;
+      return { href: g.href, file: existsSync(`app/odigos/${dir.slice(2)}/page.tsx`) ? `${dir}/page` : `${dir}/view` };
+    })];
   let seen = 0;
   for (const r of routes) {
     const mod = await import(r.file) as { default: () => ReactElement };

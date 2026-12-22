@@ -37,7 +37,8 @@ ok('κακός σύνδεσμος από τον διακομιστή: ετικέ
 ok('νόμος χωρίς οδηγό: null', lawGuide('vat-rates') === null)
 ok('εγγραφή αγνώστου είδους: null', recordGuide('expense:1') === null)
 // Κάθε οδηγός της αντιστοίχισης υπάρχει ως σελίδα: αλλιώς η ετικέτα θα έβγαζε 404.
-for (const [id, path] of Object.entries(LAW_GUIDE)) ok(`ο οδηγός του ${id} υπάρχει`, existsSync(`app${path}/page.tsx`))
+// Οδηγός χωρίς page.tsx αποδίδεται από τον διανομέα του /en (view.tsx, app/odigos/GuideDoc.tsx).
+for (const [id, path] of Object.entries(LAW_GUIDE)) ok(`ο οδηγός του ${id} υπάρχει`, existsSync(`app${path}/page.tsx`) || existsSync(`app${path}/view.tsx`))
 for (const p of ['/prothesmies', '/ypologismos-enfia', '/ypologismos-forou-enoikion']) ok(`η σελίδα ${p} υπάρχει`, existsSync(`app${p}/page.tsx`))
 
 console.log(fail === 0 ? `✓ citations: ${pass} έλεγχοι πέρασαν` : `✗ citations: ${fail} απέτυχαν από ${pass + fail}`)

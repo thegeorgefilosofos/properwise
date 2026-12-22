@@ -45,8 +45,8 @@ ok('updates2026: η νομική βάση λέει τον νόμο και την
 
 // ── Οι οδηγοί διαβάζουν τη σταθερά, δεν την ξαναγράφουν ─────────────────────
 const GUIDES = [
-  'app/odigos/vraxyxronia-ama-prodiagrafes-2026/page.tsx',
-  'app/odigos/airbnb-takk-2026/page.tsx',
+  'app/odigos/vraxyxronia-ama-prodiagrafes-2026/view.tsx',
+  'app/odigos/airbnb-takk-2026/view.tsx',
 ]
 for (const f of GUIDES) {
   const src = readFileSync(f, 'utf8')

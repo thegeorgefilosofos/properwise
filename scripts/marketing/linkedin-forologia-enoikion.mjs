@@ -17,7 +17,7 @@
 // lib/billing (greekTax, presumptive)· ο φόρος από την rentalIncomeTax· οι
 // γραφές από τους κοινούς μορφοποιητές. Το ενοίκιο του παραδείγματος ΔΕΝ
 // γράφεται εδώ: διαβάζεται από το Παράδειγμα 2 του ίδιου του οδηγού
-// (EX2_MONTHLY στο app/odigos/forologia-enoikion-2026/page.tsx), ώστε η
+// (EX2_MONTHLY στο app/odigos/forologia-enoikion-2026/view.tsx), ώστε η
 // διαφάνεια και η σελίδα να λένε το ίδιο ποσό.
 //
 // ΤΑ ΨΗΦΙΑ ΣΕ INTER ΜΕ ΙΣΟΠΛΑΤΑ ΨΗΦΙΑ, ΠΟΤΕ ΣΕ MONO: το μηδέν του Roboto Mono
@@ -46,7 +46,7 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
 // ── Τα γεγονότα ──────────────────────────────────────────────────────────
-const GUIDE_SRC = fs.readFileSync(join(ROOT, 'app/odigos/forologia-enoikion-2026/page.tsx'), 'utf8');
+const GUIDE_SRC = fs.readFileSync(join(ROOT, 'app/odigos/forologia-enoikion-2026/view.tsx'), 'utf8');
 const m = GUIDE_SRC.match(/const EX2_MONTHLY = ([\d_]+);/);
 if (!m) throw new Error('Ο οδηγός δεν έχει πια Παράδειγμα 2 (EX2_MONTHLY)· η διαφάνεια του παραδείγματος θέλει νέα πηγή.');
 const MONTHLY = Number(m[1].replace(/_/g, ''));

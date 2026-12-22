@@ -22,7 +22,7 @@ import {
 import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
 import { fn } from '@/lib/core/format';
 import { COMPARISON, PROGRAM_NAMES, dstiLine, faq, incomeChangeLine, pendingLines, nowSteps } from './content';
-import Page from './page';
+import Page from './view';
 
 let pass = 0; const fail: string[] = [];
 const ok = (what: string, cond: boolean) => { if (cond) pass++; else fail.push(what); };
@@ -59,7 +59,7 @@ ok('το παλιό όριο του ΙΙ μόνο στη γραμμή της α�
   !allCells.includes(feWhole(SPITI_MOU_INCOME_BEFORE_2025_11.incomeMarriedBase))
   && incomeChangeLine().includes(feWhole(SPITI_MOU_INCOME_BEFORE_2025_11.incomeMarriedBase)));
 // Κανένα ποσό με διαχωριστικό χιλιάδων γραμμένο με το χέρι στη σελίδα ή στο περιεχόμενο.
-for (const f of ['app/odigos/spiti-mou-3-ti-allazei/page.tsx', 'app/odigos/spiti-mou-3-ti-allazei/content.ts']) {
+for (const f of ['app/odigos/spiti-mou-3-ti-allazei/view.tsx', 'app/odigos/spiti-mou-3-ti-allazei/content.ts']) {
   const code = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   const hits = code.match(/\b\d{1,3}\.\d{3}\b(?!\/)/g) ?? [];
   ok(`${f}: κανένα ποσό γραμμένο με το χέρι (${hits.join(', ') || 'κανένα'})`, hits.length === 0);

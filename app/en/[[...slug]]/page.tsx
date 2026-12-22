@@ -40,6 +40,24 @@ import * as erevna from '../../erevna/view';
 import * as sygkrisi from '../../sygkrisi-excel-myaade/view';
 import * as nea from '../../nea/view';
 import { NEA_INTERNAL } from '../../nea/path';
+import { GUIDE_INTERNAL } from '../../odigos/GuideDoc';
+import * as g01 from '../../odigos/forologia-enoikion-2026/view';
+import * as g02 from '../../odigos/airbnb-takk-2026/view';
+import * as g03 from '../../odigos/dilosi-misthosis-taxisnet/view';
+import * as g04 from '../../odigos/vraxyxronia-ama-prodiagrafes-2026/view';
+import * as g05 from '../../odigos/pos-ypologizetai-o-enfia/view';
+import * as g06 from '../../odigos/kathari-apodosi-akinitou/view';
+import * as g07 from '../../odigos/forologikes-prothesmies-idioktiton/view';
+import * as g08 from '../../odigos/enoikio-meso-trapezas/view';
+import * as g09 from '../../odigos/plafon-3-emporikes-misthoseis-2026/view';
+import * as g10 from '../../odigos/ekptosi-forou-anakainisis/view';
+import * as g11 from '../../odigos/enfia-2026-pliromi-doseis-pistopoiitiko/view';
+import * as g12 from '../../odigos/spiti-mou-3-ti-allazei/view';
+import * as g13 from '../../odigos/epistrofi-enoikiou/view';
+import * as g14 from '../../odigos/timi-zonis-antikeimeniki-axia/view';
+import * as g15 from '../../odigos/e9-dilosi-stoixeion-akiniton/view';
+import * as g16 from '../../odigos/goniki-paroxi-akinitou/view';
+import * as g17 from '../../odigos/klironomia-akinitou/view';
 import { hubView } from '../../thema/[thema]/view';
 import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
 import * as login from '../login/view';
@@ -119,6 +137,30 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   [SYGKRISI_INTERNAL, { view: sygkrisi }],
   // ΤΟ «ΤΙ ΝΕΟ» (21/12/2026), με τον ίδιο τρόπο: `NEA_INTERNAL` στο app/nea/path.ts.
   [NEA_INTERNAL, { view: nea }],
+  // ΟΛΟΙ ΟΙ ΕΛΛΗΝΙΚΟΙ ΟΔΗΓΟΙ (22/12/2026), με τον ίδιο τρόπο: το next.config.ts
+  // ξαναγράφει το /odigos/<slug> στο `GUIDE_INTERNAL` (app/odigos/GuideDoc.tsx).
+  // Ως τότε κάθε οδηγός ήταν δικό του page.tsx, δηλαδή δική του συνάρτηση
+  // (~2,1 MB η καθεμία) και το περιθώριο του docs/perf/server.json δεν χωρούσε
+  // ούτε έναν νέο. Η σειρά είναι του καταλόγου (app/odigos/guides.ts).
+  ...([
+    ['forologia-enoikion-2026', g01],
+    ['airbnb-takk-2026', g02],
+    ['dilosi-misthosis-taxisnet', g03],
+    ['vraxyxronia-ama-prodiagrafes-2026', g04],
+    ['pos-ypologizetai-o-enfia', g05],
+    ['kathari-apodosi-akinitou', g06],
+    ['forologikes-prothesmies-idioktiton', g07],
+    ['enoikio-meso-trapezas', g08],
+    ['plafon-3-emporikes-misthoseis-2026', g09],
+    ['ekptosi-forou-anakainisis', g10],
+    ['enfia-2026-pliromi-doseis-pistopoiitiko', g11],
+    ['spiti-mou-3-ti-allazei', g12],
+    ['epistrofi-enoikiou', g13],
+    ['timi-zonis-antikeimeniki-axia', g14],
+    ['e9-dilosi-stoixeion-akiniton', g15],
+    ['goniki-paroxi-akinitou', g16],
+    ['klironomia-akinitou', g17],
+  ] as const).map(([slug, view]) => [`${GUIDE_INTERNAL}/${slug}`, { view }] as const),
   ...HUBS.map(h => [hubInternal(h), { view: hubView(h) }] as const),
   ['/en/login', { view: login, frame: loginFrame }],
   ['/en/signup', { view: signup, frame: signupFrame }],

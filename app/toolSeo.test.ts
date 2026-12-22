@@ -41,7 +41,7 @@ import { SPEC as RENT_SPEC } from './ypologismos-forou-enoikion/spec';
 import { SPEC as ENFIA_SPEC } from './ypologismos-enfia/spec';
 import * as rentPage from './ypologismos-forou-enoikion/page';
 import * as enfiaPage from './ypologismos-enfia/page';
-import * as enfiaGuidePage from './odigos/pos-ypologizetai-o-enfia/page';
+import * as enfiaGuidePage from './odigos/pos-ypologizetai-o-enfia/view';
 
 let passed = 0, failed = 0;
 const fails: string[] = [];
