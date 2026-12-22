@@ -126,6 +126,9 @@ const EL_SHA: Record<string, string> = {
   'catalog-coowner_statement-bare': '429c3405a1835594',
   'catalog-cyber_monday': 'a07d62160d001f2d',
   'catalog-cyber_monday-bare': '74234e98afe7498f',
+  // Νέο μήνυμα (22/12/2026): το αποτύπωμα γράφτηκε με την πρώτη του μορφή.
+  'catalog-correction_notice': '892c4b9eca25f49f',
+  'catalog-correction_notice-bare': '74234e98afe7498f',
   'catalog-data_retention_notice': '1d95bc042c6530a7',
   'catalog-data_retention_notice-bare': '1fc92fd7c69ab134',
   'catalog-deposit_reminder': '689cca3713b93198',

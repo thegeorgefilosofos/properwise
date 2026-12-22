@@ -96,6 +96,8 @@ import { taxProfileOf } from '@/lib/tax/greekTaxCalendar'
 import PortalShare from './PortalShare'
 import OccupancyPanel from './OccupancyPanel'
 import PolicyNotice from './PolicyNotice'
+import CorrectionNotice from './CorrectionNotice'
+import { LIABILITY_LINE, captionText, withSourceEn, type CorrectionRow } from '@/lib/legal/corrections'
 import dynamic from 'next/dynamic'
 import { MYDATA_ON } from '@/lib/mydata/flag'
 import { YearReadySkeleton } from './YearReadyMeter'
@@ -283,6 +285,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   const [yearKey, setYearKey] = useState(0);
   /** Οι περιοχές που δεν διαβάστηκαν στην τελευταία φόρτωση. Κενό σημαίνει όλα. */
   const [failedReads, setFailedReads] = useState<string[]>([]);
+  // Οι διορθώσεις που αφορούν τον χρήστη (public.my_corrections), μαζί με την πρώτη φόρτωση.
+  const [corrections, setCorrections] = useState<CorrectionRow[]>([]);
   /** Το «Δοκίμασε ξανά» τρέχει: το κουμπί σβήνει ώσπου να γυρίσει η απάντηση. */
   const [retrying, setRetrying] = useState(false);
   // ΤΟ ΑΠΟΤΕΛΕΣΜΑ ΤΗΣ ΝΕΑΣ ΔΟΚΙΜΗΣ ΛΕΓΕΤΑΙ. Με επιτυχία η ειδοποίηση φεύγει μαζί
@@ -301,7 +305,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     // τίποτα» στην ατζέντα, στην πρώτη οθόνη που βλέπει ο ιδιοκτήτης. Βρέθηκε
     // στην αξιολόγηση της 08/10/2026. Τώρα κάθε αποτυχία έχει όνομα και η οθόνη
     // λέει τι δεν διάβασε, αντί να το παρουσιάζει ως μηδέν.
-    const [exp,bil,tsk,ten,ci,iv,ln,hs,allExp,allTen,allRc,rp,mnt,decl,yr,allYearRents,allStays,ownerRows,taxEvents,doneTasks,itx] = await Promise.all([
+    const [exp,bil,tsk,ten,ci,iv,ln,hs,allExp,allTen,allRc,rp,mnt,decl,yr,allYearRents,allStays,ownerRows,taxEvents,doneTasks,itx,cor,corEn] = await Promise.all([
       expenseStore.ledgerWithError(supabase,prop.id,{ userId, from:`${year}-01-01`, columns:'*' }),
       billStore.ofPropertyWithError<Bill>(supabase,prop.id,'*',userId),
       // Δεν είναι πια πέντε για μια χωριστή κάρτα: τροφοδοτούν την ΕΝΙΑΙΑ
@@ -349,6 +353,12 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       // ΟΙ ΔΟΣΕΙΣ ΤΟΥ ΦΟΡΟΥ ΕΙΣΟΔΗΜΑΤΟΣ ΘΕΛΟΥΝ ΤΟ ΧΑΡΤΙ. Χωρίς σαρωμένο
       // εκκαθαριστικό οι 12 μήνες γράφουν «λείπει», όχι ποσό που μαντέψαμε.
       documentStore.incomeTaxStatementsWithError(supabase,prop.id,userId),
+      // ΔΙΟΡΘΩΣΕΙΣ ΛΑΘΟΥΣ ΔΙΚΟΥ ΜΑΣ (lib/legal/corrections.ts). Στην ίδια φόρτωση με
+      // τους αριθμούς, ώστε η γραμμή να μην εμφανίζεται αργότερα και να τους σπρώχνει.
+      supabase.rpc('my_corrections'),
+      // Η αγγλική πηγή ζει στον πίνακα (20261222140000): η my_corrections κρατά το
+      // σχήμα της. Λίγες γραμμές, που ο συνδεδεμένος διαβάζει ήδη.
+      supabase.from('corrections').select('id,source_en').not('source_en','is',null),
     ]);
     // Νεότερη φόρτωση ξεκίνησε στο μεταξύ (ριπή ζωντανών συμβάντων, αλλαγή
     // ακινήτου ή έτους): η παλιά απάντηση δεν γράφει πάνω στη νέα.
@@ -373,6 +383,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     }
     setClosedTax(closedTaxRefs(taxEvents.rows, doneTasks.rows));
     setIncomeTaxDocs(itx.statements);
+    // Αποτυχία εδώ δεν είναι «δεν διαβάστηκε» για τον χρήστη: χωρίς απάντηση
+    // απλώς δεν δείχνεται γραμμή και το email φτάνει ούτως ή άλλως.
+    setCorrections(withSourceEn(!cor.error && Array.isArray(cor.data) ? cor.data as CorrectionRow[] : [], corEn.error ? null : corEn.data));
     setExpenses((exp.rows||[]) as Expense[]); setBills(bil.rows); setTasks(tsk.data||[]); setTenant(ten.rows?.[0]||null);
     setRentPeriods(rp.rows); setMaint((mnt.data||[]) as OblMaint[]); setTenantFull(ten.rows?.[0]||null);
     setLeaseDecl(declRecordOf(decl.data?.[0]));
@@ -1184,7 +1197,10 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             return (
               <NetWaterfall className="ov-net-flow" format={EO ? EO.f.fe : fmtEur}
                 income={{ label: L.income, amount: netParts.income }} parts={parts}
-                net={{ label: L.net, amount: netYear }} />
+                net={{ label: L.net, amount: netYear }}
+                // Η ΠΡΟΤΑΣΗ ΕΥΘΥΝΗΣ ΑΥΤΟΥΣΙΑ (22/12/2026): εδώ ισχύει ολόκληρη, γιατί ο
+                // χρήστης έχει λογαριασμό και η διόρθωση τον ειδοποιεί (lib/legal/corrections.ts).
+                caption={captionText(EO ? LIABILITY_LINE.en : LIABILITY_LINE.el)} />
             );
           })()}
           {/* Ο ΦΟΡΟΣ ΤΟΥ ΠΡΩΤΟΥ ΑΚΙΝΗΤΟΥ ΜΕΝΕΙ, ΑΠΟ ΚΑΤΩ: ο ίδιος αριθμός που είδε στον
@@ -1297,6 +1313,11 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       {/* «ΣΗΜΕΡΑ» ΜΕΤΑ ΤΟΝ ΑΡΙΘΜΟ ΤΗΣ ΧΡΟΝΙΑΣ (21/12/2026): οι ενέργειες ως τρεις,
           χωρίς το καθαρό του μήνα στην κεφαλίδα του· αυτό ζει πια κάτω από το
           καθαρό της χρονιάς, ως ταμειακή ροή. */}
+      {/* «ΔΙΟΡΘΩΣΗ» ΔΙΠΛΑ ΣΤΟΥΣ ΑΡΙΘΜΟΥΣ ΠΟΥ ΔΙΟΡΘΩΝΕΙ (22/12/2026): το «σε
+          ειδοποιούμε» της πρότασης ευθύνης, αμέσως κάτω από το καθαρό της χρονιάς
+          και πριν από το «Σήμερα». Οι γραμμές έρχονται με την ίδια φόρτωση
+          (`load`), άρα είναι εκεί από την πρώτη απόδοση: τίποτα δεν σπρώχνει. */}
+      <CorrectionNotice rows={corrections} />
       <TodayPanel net={null} month={month} actions={today} incomplete={failedReads.length > 0}
         onNavigate={onNavigate} onRentPaid={() => { void payTap(); }} onRentDetails={() => setReceivingRent('tap')}
         onRentLate={() => setReceivingRent('cash')} onDone={markAgendaDone} />
