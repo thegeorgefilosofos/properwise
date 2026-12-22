@@ -3,7 +3,7 @@ import { T } from '@/components/tokens';
 import { fe, grDate } from '@/lib/core/format';
 import { athensToday } from '@/lib/core/time';
 import { PRODUCT_NAME } from '@/lib/core/site';
-import { e9Line, enfiaStep, enfiaFactors, reminderStep } from '@/lib/home/stepFigures';
+import { e9Line, enfiaStep, enfiaValues, reminderStep } from '@/lib/home/stepFigures';
 import type { HomeCopy } from './homeCopy';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -12,7 +12,7 @@ import type { HomeCopy } from './homeCopy';
 // Ήταν τρεις στήλες «01 · τίτλος · παράγραφος», δηλαδή το πιο γενικό μοτίβο
 // σελίδας προϊόντος. Τώρα το ίδιο ακίνητο του παραδείγματος περνά από τα τρία,
 // πάνω σε μία λωρίδα χαρτιού σχεδίου (το πλέγμα του hero): η γραμμή του Ε9
-// γίνεται ακίνητο, ο ΕΝΦΙΑ του βγαίνει με τους συντελεστές του και φτάνει το
+// γίνεται ακίνητο, ο ΕΝΦΙΑ του βγαίνει από τους συντελεστές του και φτάνει το
 // email της επόμενης δόσης. Κάτω από κάθε μικρογραφία ο τίτλος και μία λεζάντα.
 //
 // HTML, όχι εικόνα: αλλάζει θέμα με τη σελίδα. Ποσά, ημερομηνίες και λέξεις του
@@ -34,6 +34,11 @@ export function HomeSteps({ c, year, gl }: { c: HomeCopy; year: number; gl: (t: 
   const s = c.steps, a = s.art, m = a.mail, lang = c.locale === 'en' ? 'en' : 'el';
   const e9 = e9Line();
   const enfia = enfiaStep(year);
+  const ev = enfiaValues(enfia, lang), rl = a.rows;
+  const ledger: [string, string, string | null][] = [
+    [rl.sqm, ev.sqm, null], [rl.zoneTax, ev.zoneTax, '×'], [rl.floor, ev.floor, '×'], [rl.age, ev.age, '×'],
+    ...(ev.reduction ? [[rl.reduction, ev.reduction, null] as [string, string, null]] : []),
+  ];
   const due = reminderStep(athensToday());
   const e9Vals = [e9.postcode, e9.street, e9.floor, e9.sqm, e9.year];
 
@@ -54,11 +59,14 @@ export function HomeSteps({ c, year, gl }: { c: HomeCopy; year: number; gl: (t: 
         <span className="hs-tag">{a.added}</span>
       </div>
     </div>,
-    // 2. Ο ΕΝΦΙΑ με τον πολλαπλασιασμό του και τον νόμο.
+    // 2. Ο ΕΝΦΙΑ: πρώτα η ανάλυση με τις ετικέτες του υπολογιστή, το ποσό στο
+    //    τέλος. Το πάνελ πιο πάνω δείχνει ήδη το ποσό· εδώ φαίνεται πώς βγαίνει.
     <div key="enfia" className="hs-card hs-enfia">
       <div className="hs-row"><span className="hc-cap">{c.enfia(year)}</span><span className="hc-chip">{c.chips.law}</span></div>
+      <dl className="hs-ledger">
+        {ledger.map(([k, v, op]) => <div key={k}><dt>{k}</dt><dd style={mono}>{op ? <span className="hs-op">{op}</span> : null}{v}</dd></div>)}
+      </dl>
       <div className="hs-n">{fe(enfia.annual)}</div>
-      <div className="hs-src" style={mono}>{enfiaFactors(enfia, lang)}</div>
     </div>,
     // 3. Το email της υπενθύμισης «σε 7 μέρες».
     <div key="mail" className="hs-card hs-mail">

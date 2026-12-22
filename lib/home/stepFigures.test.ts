@@ -7,9 +7,9 @@
 // ο ΕΝΦΙΑ είναι ο αριθμός της μηχανής και ότι ο πολλαπλασιασμός που γράφεται
 // κάτω από το ποσό βγάζει όντως τον κύριο φόρο.
 import { demoEnfia, DEMO_PROPERTY } from '@/lib/demo/sample';
-import { fe, fpRate, grDate, grUpper } from '@/lib/core/format';
+import { fe, feRate, fn, fpRate, grDate, grUpper } from '@/lib/core/format';
 import type { CalendarEventsRow } from '@/lib/supabase/tables';
-import { e9Line, enfiaStep, reminderStep, REMINDER_WORDS, enfiaFactors } from './stepFigures';
+import { e9Line, enfiaStep, reminderStep, REMINDER_WORDS, enfiaValues } from './stepFigures';
 
 // Το email ζει στο Deno (εισαγωγές με «.ts», εκτός tsconfig): φορτώνεται εδώ
 // με μεταβλητή διαδρομή, ώστε να το τρέχει το tsx χωρίς να το ελέγχει το tsc.
@@ -40,10 +40,10 @@ for (const year of [2025, 2026, 2027]) {
   ok(`${year}: ίδιο ετήσιο ποσό με το demoEnfia`, s.annual === d.result.annual);
   const product = Math.round(DEMO_PROPERTY.sqm * s.zoneTax * s.floorCoef * s.ageCoef * 100) / 100;
   ok(`${year}: ο πολλαπλασιασμός κάτω από το ποσό βγάζει τον κύριο φόρο`, Math.abs(product - d.result.basic) < 0.011, `${product} ≠ ${d.result.basic}`);
-  const f = enfiaFactors(s, 'el');
-  ok(`${year}: οι παράγοντες γράφονται με το fe και ελληνικό δεκαδικό`, f.includes(fe(s.zoneTax)) && !/\d\.\d/.test(f), f);
-  ok(`${year}: και στα αγγλικά το ίδιο δεκαδικό`, !/\d\.\d/.test(enfiaFactors(s, 'en')), enfiaFactors(s, 'en'));
-  ok(`${year}: η έκπτωση γράφεται όταν υπάρχει`, s.reductionPct > 0 ? f.includes(fpRate(s.reductionPct)) : !f.includes('%'), f);
+  const v = enfiaValues(s, 'el'), ve = enfiaValues(s, 'en');
+  ok(`${year}: τετραγωνικά και φόρος ζώνης με τη γραφή του υπολογιστή`, v.sqm === `${fn(DEMO_PROPERTY.sqm)}\u00A0τ.μ.` && v.zoneTax === `${feRate(s.zoneTax)}/τ.μ.`, JSON.stringify(v));
+  ok(`${year}: οι συντελεστές με ελληνικό δεκαδικό και στα αγγλικά`, [v.floor, v.age, ve.floor, ve.age].every(x => /^\d,\d\d$/.test(x)), JSON.stringify(ve));
+  ok(`${year}: η μείωση γράφεται μόνο όταν υπάρχει, με το fpRate`, s.reductionPct > 0 ? v.reduction === `\u2212${fpRate(s.reductionPct)}` : v.reduction === null, String(v.reduction));
 }
 
 // ── 3. Η ΜΙΚΡΟΓΡΑΦΙΑ ΛΕΕΙ Ο,ΤΙ ΤΟ ΠΡΑΓΜΑΤΙΚΟ EMAIL ────────────────────────

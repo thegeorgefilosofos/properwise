@@ -45,7 +45,7 @@ export const SECURITY_EN = {
   items: [
     { k: 'Database', v: 'Frankfurt, EU' },
     { k: 'Connection', v: 'TLS, with HSTS' },
-    { k: 'Accounts', v: 'Row-level security (RLS) on every table' },
+    { k: 'Accounts', v: 'Isolated per account, with RLS on every table' },
     { k: 'TAXISnet', v: 'We never ask for your credentials' },
     { k: 'AI models', v: 'No training on user data, by contract' },
   ] as readonly { k: string; v: string }[],
