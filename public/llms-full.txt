@@ -67,19 +67,19 @@
 - Πηγή: ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/telos-anthektikotitas-stin-klimatiki-krisi), ΦΕΚ Α΄ 198/2025 (https://api.et.gr/apiFEK/1/2025/198/pdf) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Βραχυχρόνια ή μακροχρόνια (https://properwise.gr/vraxyxronia-i-makroxronia)
 
-### Δήλωση μίσθωσης στο Taxisnet: νέα, τροποποίηση και λύση
+### Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση, λύση
 
 - https://properwise.gr/odigos/dilosi-misthosis-taxisnet
-- Η δήλωση πληροφοριακών στοιχείων μίσθωσης βήμα βήμα: ποιος την κάνει, τι χρειάζεται, η προθεσμία, η τροποποίηση, η λύση και η αποδοχή από τον ενοικιαστή.
+- Η δήλωση πληροφοριακών στοιχείων μίσθωσης: ποιος την κάνει, τι χρειάζεται, η προθεσμία, η τροποποίηση, η λύση και η αποδοχή του ενοικιαστή.
 - Τελευταία ενημέρωση: 22/12/2026
 - Πηγή: ΦΕΚ Β΄ 3579/2018 (https://api.et.gr/apiFEK/2/2018/3579/pdf), ΑΑΔΕ (https://www.aade.gr/polites/misthoseis-akiniton), ΦΕΚ Α΄ 58/2024 (https://api.et.gr/apiFEK/1/2024/58/pdf) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Ε2: συμπλήρωση εντύπου (https://properwise.gr/symplirosi-e2), Φορολογία ενοικίων (https://properwise.gr/ypologismos-forou-enoikion)
 
-### Βραχυχρόνια 2026: ΑΜΑ και προδιαγραφές
+### Βραχυχρόνια μίσθωση 2026: ΑΜΑ, αναστολή και προδιαγραφές
 
 - https://properwise.gr/odigos/vraxyxronia-ama-prodiagrafes-2026
-- Η αναστολή νέων εγγραφών στο κέντρο της Αθήνας, γιατί ο ΑΜΑ δεν μεταβιβάζεται, οι προδιαγραφές ασφαλείας και τα πρόστιμα.
-- Τελευταία ενημέρωση: 10/12/2026
+- Η αναστολή εγγραφών στο κέντρο της Αθήνας, γιατί ο ΑΜΑ δεν μεταβιβάζεται, οι προδιαγραφές ασφαλείας και τα πρόστιμα.
+- Τελευταία ενημέρωση: 22/12/2026
 - Πηγή: ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/mitroo-akiniton-brahyhronias-diamonis) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Βραχυχρόνια ή μακροχρόνια (https://properwise.gr/vraxyxronia-i-makroxronia)
 
@@ -95,7 +95,7 @@
 
 - https://properwise.gr/odigos/kathari-apodosi-akinitou
 - Από τη μεικτή απόδοση αφαιρούνται ο φόρος στο πραγματικό κλιμάκιο, ο ΕΝΦΙΑ και οι δαπάνες. Τι μένει καθαρό, με παράδειγμα σε ευρώ.
-- Τελευταία ενημέρωση: 20/10/2026
+- Τελευταία ενημέρωση: 22/12/2026
 - Πηγή: ΦΕΚ Α΄ 198/2025 (https://api.et.gr/apiFEK/1/2025/198/pdf), ΑΑΔΕ (https://www.aade.gr/polites/akinita) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Καθαρή απόδοση (https://properwise.gr/kathari-apodosi), Δόση στεγαστικού (https://properwise.gr/ypologismos-stegastikou-daneiou), Έξοδα αγοράς ακινήτου (https://properwise.gr/exoda-agoras-akinitou), Σύγκριση τιμολογίων ρεύματος (https://properwise.gr/sygkrisi-timologion-revmatos)
 
@@ -103,7 +103,7 @@
 
 - https://properwise.gr/odigos/forologikes-prothesmies-idioktiton
 - ΕΝΦΙΑ, Ε9, προσυμπληρωμένη δήλωση, Ε1/Ε2 και οι μηνιαίες υποχρεώσεις της βραχυχρόνιας, με ημερομηνία, υπεύθυνο και επίσημη πηγή.
-- Τελευταία ενημέρωση: 10/12/2026
+- Τελευταία ενημέρωση: 22/12/2026
 - Πηγή: ΑΑΔΕ (https://www.aade.gr/polites/enfia) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: ΕΝΦΙΑ (https://properwise.gr/ypologismos-enfia), Φορολογία ενοικίων (https://properwise.gr/ypologismos-forou-enoikion), Βραχυχρόνια ή μακροχρόνια (https://properwise.gr/vraxyxronia-i-makroxronia)
 
@@ -111,7 +111,7 @@
 
 - https://properwise.gr/odigos/enoikio-meso-trapezas
 - Από 01/07/2027 το ενοίκιο κατοικίας πρέπει να εισπράττεται μέσω τράπεζας για να μη χαθεί η έκπτωση 5%. Τι ισχύει για τα εισοδήματα 2025 και 2026.
-- Τελευταία ενημέρωση: 20/10/2026
+- Τελευταία ενημέρωση: 22/12/2026
 - Πηγή: ΑΑΔΕ (https://www.aade.gr/polites/akinita), ΦΕΚ Α΄ 198/2025 (https://api.et.gr/apiFEK/1/2025/198/pdf) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Φορολογία ενοικίων (https://properwise.gr/ypologismos-forou-enoikion)
 
@@ -119,7 +119,7 @@
 
 - https://properwise.gr/odigos/plafon-3-emporikes-misthoseis-2026
 - Ποιες μισθώσεις αφορά το όριο αναπροσαρμογής, ποιες όχι, τι ισχύει στις νέες συμβάσεις και ποιοι εκμισθωτές εξαιρούνται.
-- Τελευταία ενημέρωση: 10/12/2026
+- Τελευταία ενημέρωση: 22/12/2026
 - Πηγή: ΦΕΚ Α΄ 219/2025 (https://api.et.gr/apiFEK/1/2025/219/pdf#page=31), statistics.gr (https://www.statistics.gr/el/statistics/-/publication/DKT87/-) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Αναπροσαρμογή ενοικίου (https://properwise.gr/anaprosarmogi-enoikiou), Καθαρή απόδοση (https://properwise.gr/kathari-apodosi)
 
@@ -158,7 +158,7 @@
 ### Τιμή ζώνης και αντικειμενική αξία: πώς τη βρίσκω
 
 - https://properwise.gr/odigos/timi-zonis-antikeimeniki-axia
-- Τι είναι η τιμή ζώνης και η αντικειμενική αξία, πώς τη βρίσκεις στον επίσημο χάρτη, πού μετρά και πώς αμφισβητείται.
+- Η τιμή ζώνης είναι η τιμή ανά τ.μ. της περιοχής· με τους συντελεστές βγαίνει η αντικειμενική αξία. Πού τη βρίσκεις και πώς αμφισβητείται.
 - Τελευταία ενημέρωση: 22/12/2026
 - Πηγή: ΦΕΚ Α΄ 130/2025 (https://api.et.gr/apiFEK/1/2025/130/pdf#page=4), ΑΑΔΕ (https://www.aade.gr/polites/enfia) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: ΕΝΦΙΑ (https://properwise.gr/ypologismos-enfia), Έξοδα αγοράς ακινήτου (https://properwise.gr/exoda-agoras-akinitou)
@@ -171,7 +171,7 @@
 - Πηγή: ΦΕΚ Α΄ 130/2025 (https://api.et.gr/apiFEK/1/2025/130/pdf#page=4), ΦΕΚ Α΄ 58/2024 (https://api.et.gr/apiFEK/1/2024/58/pdf), ΑΑΔΕ (https://www.aade.gr/polites/enfia) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: ΕΝΦΙΑ (https://properwise.gr/ypologismos-enfia)
 
-### Γονική παροχή ακινήτου: φόρος και διαδικασία
+### Γονική παροχή ακινήτου: φόρος, αφορολόγητο και διαδικασία
 
 - https://properwise.gr/odigos/goniki-paroxi-akinitou
 - Πόσος φόρος βγαίνει σε γονική παροχή και δωρεά ακινήτου, το εφάπαξ αφορολόγητο, η απαλλαγή πρώτης κατοικίας και τα βήματα ως το συμβόλαιο, με παράδειγμα.
