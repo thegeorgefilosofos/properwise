@@ -75,7 +75,7 @@ const LEVY_LABEL: Record<ClimateLevyCategory, string> = {
   'furnished-rooms': 'Furnished rooms and apartments to let',
 };
 
-const H1 = `Airbnb tax in Greece in ${FIRST_YEAR_NEW_BRACKETS}: the climate crisis resilience fee, income tax and local fees`;
+const H1 = `Airbnb tax in Greece in ${FIRST_YEAR_NEW_BRACKETS}: the resilience fee, income tax and local fees`;
 // Χωρίς χρονιά και ημερομηνία γραμμένες με το χέρι (έλεγχος SEO 14/12/2026).
 const DESC = `How much the climate crisis resilience fee is per night in ${FIRST_YEAR_NEW_BRACKETS}, with summer and winter rates, how it is filed on myAADE and how Airbnb income is taxed.`;
 
@@ -87,7 +87,7 @@ const FAQ: EnFaq[] = [
   { q: 'Who pays the climate crisis resilience fee?', a: 'The guest, per night. The host is responsible for collecting it and paying it over to AADE every month. Charged to the guest, it is not a cost for the host; it becomes one only if it isn’t collected.' },
   { q: 'How much is the fee per night?', a: `For a short-term rental apartment (any size) or a detached house up to ${SQM} m²: ${eur(SMALL.high)} in the high season (April to October) and ${eur(SMALL.low)} in the low season (November to March). For detached houses over ${SQM} m²: ${eur(LARGE.high)} and ${eur(LARGE.low)}. A ${EXAMPLE_SQM} m² apartment pays ${eur(APARTMENT.high)} / ${eur(APARTMENT.low)}.` },
   { q: 'Is the municipal visitor fee owed?', a: `The municipal visitor fee is ${RESIDENT_FEE} of the rent (Article 30, Law 5143/2024); according to AADE’s short-term rental FAQ it is charged on the net rent, before VAT and the climate fee. According to the same FAQ (Q. 26), an individual with ${MAX} and no registered business doesn’t owe it; the law itself doesn’t state this exemption.` },
-  { q: 'Is VAT charged?', a: `No, if you only let the property (property income with the ${DEDUCTION} standard deduction). If you provide any service beyond bed linen (such as cleaning during the stay, breakfast or a reception), the activity counts as a business, is subject to VAT and loses the standard deduction. The accountant decides this.` },
+  { q: 'Is VAT charged on short-term rentals in Greece?', a: `No, if you only let the property (property income with the ${DEDUCTION} standard deduction). If you provide any service beyond bed linen (such as cleaning during the stay, breakfast or a reception), the activity counts as a business, is subject to VAT and loses the standard deduction. The accountant decides this.` },
   { q: 'Is a property registry number (AMA) required?', a: `Yes. Every short-term rental is registered in AADE’s Short-Term Rental Property Registry, and the registry number (AMA) must appear in every listing (Airbnb, Booking). In ${ATHENS_AREA}, no new AMA numbers are issued until ${f.date(ATHENS.to)}. The same applies in ${THESS_AREA} from ${f.date(THESS.from)} to ${f.date(THESS.to)}.` },
   { q: 'How is short-term rental income taxed?', a: `Without services, on the same progressive rental brackets (${SCALE_SHORT}) from tax year ${FIRST_YEAR_NEW_BRACKETS}, after a ${DEDUCTION} standard deduction. The climate fee and the visitor fee are separate from income tax.` },
   { q: 'How much is the fee from 1 November 2026?', a: `From 1 November through March the low rate applies: ${eur(SMALL.low)} per night for a short-term rental apartment (${eur(LARGE.low)} for a detached house over ${SQM} m²). From April 1 through October the high rate applies (${eur(SMALL.high)} / ${eur(LARGE.high)}).` },
@@ -120,6 +120,11 @@ function Table({ caption, head, rows, min }: { caption: string; head: readonly s
 }
 const H3: CSSProperties = { fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--text-primary)', margin: '22px 0 6px' };
 const EXT = { target: '_blank', rel: 'noopener noreferrer', className: 'lp-link', style: { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } } as const;
+
+// The answer first (22/12/2026), 40 to 60 words, rates from the same constants as the Greek guide.
+const QUICK = `Since ${LEVY_FROM}, the climate crisis resilience fee for a short-term rental apartment in Greece is ${f.feWhole(SMALL.high)} `
+  + `a night from April to October and ${f.feWhole(SMALL.low)} from November to March; a house over ${SQM} m² pays ${f.feWhole(LARGE.high)} `
+  + `and ${f.feWhole(LARGE.low)}. The guest pays it and the host passes it to AADE every month. The rent itself is taxed at ${SCALE_SHORT}.`;
 
 export default function Page() {
   const sections = [
@@ -224,7 +229,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about="Taxation of short-term rentals and the climate crisis resilience fee in Greece"
+    <GuideShellEn quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about="Taxation of short-term rentals and the climate crisis resilience fee in Greece"
       intro={<>
         <p className="lg-p">Short-term rentals (Airbnb, Booking) in Greece are not taxed exactly like a classic lease. Income, when no services are provided, falls into the same brackets as rent; on top come the climate crisis resilience fee and, for some hosts, the municipal visitor fee. AADE is the Greek tax authority.</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>

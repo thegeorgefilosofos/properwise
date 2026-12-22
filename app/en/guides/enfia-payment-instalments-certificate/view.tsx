@@ -46,7 +46,7 @@ const RANGE = ISSUED
 const MITOS_CERT = 'https://mitos.gov.gr/index.php/%CE%94%CE%94:%CE%A0%CE%B9%CF%83%CF%84%CE%BF%CF%80%CE%BF%CE%B9%CE%B7%CF%84%CE%B9%CE%BA%CF%8C_%CE%95%CE%9D.%CE%A6.%CE%99.%CE%91.';
 const GOV_FINALIZE = 'https://www.gov.gr/arxes/anexartete-arkhe-demosion-esodon-aade/anexartete-arkhe-demosion-esodon-aade/egkuroteta-oristikopoiese-pistopoietikou-enphia';
 
-const H1 = `ENFIA ${YEAR}: payment, instalments, the ENFIA certificate and its finalization`;
+const H1 = `ENFIA ${YEAR}: payment, instalments and the certificate`;
 // Ο ΤΙΤΛΟΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΧΩΡΙΣΤΑ ΑΠΟ ΤΟ H1 (έλεγχος SEO 14/12/2026): το H1
 // ξεπερνούσε τους 65 χαρακτήρες και η Google θα τον έκοβε στη μέση.
 const TITLE = `ENFIA ${YEAR}: payment, instalments and the ENFIA certificate`;
@@ -66,6 +66,12 @@ const FAQ: EnFaq[] = [
 
 const EXT = { target: '_blank', rel: 'noopener noreferrer', className: 'lp-link', style: { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } } as const;
 const LINK = EXT.style;
+
+// The answer first (22/12/2026), 40 to 60 words, dates from the same calendar as the table.
+const QUICK = `ENFIA ${YEAR} is paid in one go or in up to ${ENFIA_INSTALMENTS} monthly instalments of at least ${f.feWhole(ENFIA_MIN_INSTALMENT)} each, `
+  + `the last one no later than ${monthNameEn(Number(LAST.slice(5, 7)))} of the following year. `
+  + (ISSUED ? `The first is due on ${longDateEn(FIRST)} and the last on ${longDateEn(LAST)}. ` : `The instalments are expected from ${longDateEn(FIRST)} to ${longDateEn(LAST)}. `)
+  + 'Pay by web banking with the payment code on the assessment notice on myAADE.';
 
 export default function Page() {
   const today = athensToday();
@@ -143,7 +149,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about={`ENFIA ${YEAR}: payment, instalments, the ENFIA certificate and its finalization`}
+    <GuideShellEn quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`ENFIA ${YEAR}: payment, instalments, the ENFIA certificate and its finalization`}
       intro={<>
         <p className="lg-p">{ISSUED
           ? `The ${YEAR} ENFIA assessment notices are posted on ${PORTAL.portal}, the online portal of AADE, the Greek tax authority. ENFIA, Greece’s annual property tax, is paid in one payment or in ${RULE} ${RANGE}`

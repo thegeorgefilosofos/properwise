@@ -52,7 +52,7 @@ export function yieldFaqEn(x: { deduction: string; scale: string; year: number }
       a: 'Greek rental income is taxed on the owner’s total from all properties. Rent from another property fills the lower brackets first, so the rent from this one is taxed at a higher rate.',
     },
     {
-      q: 'Which value goes in?',
+      q: 'Which property value should I enter?',
       a: 'What the property is worth today, or what you would pay for it. Not the objective value used for ENFIA, which is usually lower than the market price.',
     },
   ];

@@ -12,6 +12,19 @@ import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
 import { PurchaseCostsCalculator } from '../../exoda-agoras-akinitou/PurchaseCostsCalculator';
 import { ToolPageEn } from '../ToolPageEn';
+import { TRANSFER_TAX_RATE, NEW_BUILD_VAT_RATE, firstHomeExemption } from '@/lib/accounting/transfer';
+import { purchaseCosts } from '@/lib/tools/exodaAgoras';
+import { SPEC, purchaseInputOf } from '../../exoda-agoras-akinitou/spec';
+
+// The answer first (22/12/2026): the same constants and worked example as the Greek page.
+const f = fmtFor('en');
+const EX = purchaseCosts(purchaseInputOf(SPEC));
+const QUICK = {
+  q: 'How much does it cost to buy a property in Greece?',
+  a: `Transfer tax is ${f.fpRate(TRANSFER_TAX_RATE * 100)} of the taxable value and the buyer pays it; a new build bought from the developer `
+   + `carries ${f.fpRate(NEW_BUILD_VAT_RATE * 100)} VAT instead, unless suspended. A first home is exempt up to ${f.feWhole(firstHomeExemption({ married: false }))} `
+   + `for a single buyer. A ${f.fe(EX.price)} price with a ${f.fe(EX.loan)} loan needs ${f.fe(EX.cashNeeded)} in cash, before registry and professional fees.`,
+};
 import BuyEn from './en';
 
 // Τα έξοδα αγοράς στα αγγλικά: ο ίδιος υπολογιστής, οι ίδιες πηγές. Η λήξη της
@@ -27,7 +40,7 @@ export function generateMetadata(): Metadata {
 export default function Page() {
   const vatUntil = fmtFor('en').date(regulated('new-build-vat-suspension').validTo);
   return (
-    <ToolPageEn path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description}
+    <ToolPageEn quick={QUICK} path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede} lawYear={athensParts().year}
       sources={{ kind: 'buy', checked: null, updated: PAGE_UPDATED[EL] }} faq={buyFaqEn({ vatUntil })}>
       <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>

@@ -51,12 +51,26 @@ export const RENO_EN = {
 };
 
 export const RENO_PAGE_EN = {
-  title: `Greek renovation tax credit calculator: up to ${f.feWhole(RENO_39B_CAP)} (Art. 39B)`,
+  title: `Greek renovation tax credit calculator: up to ${f.feWhole(RENO_39B_CAP)}`,
   h1: 'Greek renovation tax credit: how much it cuts income tax',
-  description: `How much renovation services reduce your Greek income tax: up to ${f.feWhole(RENO_39B_CAP)} over ${YEARS} years, materials up to ${SHARE} of services, never more than each year’s tax.`,
-  lede: 'The cut in Greek income tax for renovation services, per year and in total, under Article 39B of the Income Tax Code.',
+  description: `Renovation work cuts your Greek income tax by what you spend, up to ${f.feWhole(RENO_39B_CAP)} over ${YEARS} years `
+    + `(${f.feWhole(RENO_39B_PER_YEAR)} a year), with materials up to ${SHARE} of services. No sign-up.`,
+  lede: `Greek income tax falls by what you spend on renovation services, up to ${f.feWhole(RENO_39B_CAP)} over ${YEARS} years, under Article 39B of the Income Tax Code.`,
   ctaTitle: 'Keep the invoices where you can find them.',
   ctaBody: 'PROPERWISE keeps renovation invoices with the property and reminds you which year’s credit is coming up.',
+  /** The answer first (22/12/2026), 40 to 60 words, from the same constants as the calculator. */
+  quick: {
+    q: 'How much does the Greek renovation tax credit cut my tax?',
+    a: `Your Greek income tax falls by the eligible renovation cost, up to ${f.feWhole(RENO_39B_CAP)} in total, in ${YEARS} equal yearly `
+     + `shares of up to ${f.feWhole(RENO_39B_PER_YEAR)}. Materials count up to ${SHARE} of the services, and each year’s cut never `
+     + `exceeds that year’s tax. It covers costs from ${RENO_FROM_EN} to ${RENO_TO_EN}, paid electronically.`,
+  },
+  glance: [
+    { k: 'Maximum credit', v: f.feWhole(RENO_39B_CAP) },
+    { k: 'Per year', v: `up to ${f.feWhole(RENO_39B_PER_YEAR)}` },
+    { k: 'Materials', v: `up to ${SHARE} of services` },
+    { k: 'Costs until', v: RENO_TO_EN },
+  ],
 };
 
 export function renoFaqEn() {
@@ -70,11 +84,11 @@ export function renoFaqEn() {
       a: 'Each year’s credit cannot exceed that year’s tax, and any excess is neither refunded nor carried forward. With each year’s tax entered, the calculator shows the credit actually granted.',
     },
     {
-      q: 'How much in materials counts?',
+      q: 'How much of the materials cost counts?',
       a: `Materials count up to ${SHARE} of the value of the services. Anything above that does not count, however much you bought.`,
     },
     {
-      q: 'Which costs qualify?',
+      q: 'Which renovation costs qualify for the credit?',
       a: `Costs from ${RENO_FROM_EN} to ${RENO_TO_EN}, invoiced to the owner’s Greek tax number (AFM), paid electronically, to a provider tax-resident or with a permanent establishment in Greece (Joint Ministerial Decision A.1153/2025). The same cost cannot also be deducted as a business expense. ${RENO_KYA_NOTE_EN}`,
     },
   ];

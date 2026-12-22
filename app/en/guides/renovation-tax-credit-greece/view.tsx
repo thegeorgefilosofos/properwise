@@ -88,7 +88,7 @@ const FAQ: EnFaq[] = [
     a: 'No. The cost must be paid electronically (card, bank transfer or instant payment) and invoiced to the owner’s Greek tax number (AFM). A cash payment means no credit, however correct the invoice.',
   },
   {
-    q: 'How much in materials counts?',
+    q: 'How much of the materials cost counts?',
     a: `Materials count up to ${SHARE} of the value of the services. With ${f.feWhole(EX2.services)} of labor, up to ${f.feWhole(R2.materialsCounted)} of materials counts; anything above that is not an eligible cost.`,
   },
   {
@@ -99,6 +99,11 @@ const FAQ: EnFaq[] = [
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 const STRONG = { color: 'var(--text-primary)' } as const;
+
+// The answer first (22/12/2026), 40 to 60 words, from the same constants as the calculator.
+const QUICK = `In Greece, Article 39B of the Income Tax Code cuts your income tax by what you spend on renovation services, up to ${CAP} `
+  + `in total, in ${YEARS} equal yearly shares of up to ${PER_YEAR}. Materials count up to ${SHARE} of the services and each year’s `
+  + `cut never exceeds that year’s tax. It covers costs from ${FROM} to ${TO}, paid electronically.`;
 
 export default function Page() {
   const sections = [
@@ -165,7 +170,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about={`Greek renovation tax credit: ${ARTICLE} of the Income Tax Code, cap and conditions`}
+    <GuideShellEn quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`Greek renovation tax credit: ${ARTICLE} of the Income Tax Code, cap and conditions`}
       intro={<>
         <p className="lg-p">{`${ARTICLE} of the Greek Income Tax Code (${ITC}) cuts the tax by an amount equal to the eligible cost of a renovation, up to ${CAP} in total. You will still hear “${OLD_PCT}”: that was the rule for costs from 2020 to 2022, and under it the benefit comes out ${OLD_TIMES} times smaller than today’s.`}</p>
         <p className="lg-p">{`This guide shows how the credit is worked out, which conditions to meet before you pay the first invoice and what to confirm before ${TO}.`}</p>

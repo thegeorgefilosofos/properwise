@@ -76,6 +76,11 @@ const FAQ: EnFaq[] = [
   },
 ];
 
+// The answer first (22/12/2026), 40 to 60 words, from the same tables and worked example.
+const QUICK = `ENFIA on a building is its floor area times the zone’s base tax (${f.feRate(Math.min(...ZONE_TAXES))} to ${f.feRate(Math.max(...ZONE_TAXES))} `
+  + `per m²), times the age and floor coefficients and your ownership share (Law 4223/2013, codified in Law 5219/2025). An automatic `
+  + `reduction of up to ${pct(ENFIA_WEALTH_REDUCTION[0].pct)} follows. A ${EX.sqm} m² apartment worth ${f.feWhole(EX_VALUE)} pays ${f.fe(EX_RES.annual)} a year.`;
+
 export default function Page() {
   const { year } = athensParts();
   const ages = enfiaAgeChoicesEn(year);
@@ -140,7 +145,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about="ENFIA, the Greek unified property tax, and how it is calculated"
+    <GuideShellEn quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about="ENFIA, the Greek unified property tax, and how it is calculated"
       intro={<>
         <p className="lg-p">ENFIA (the Unified Property Ownership Tax) is a tax on ownership: you pay it every year because you own the property, whether you let it or it stands empty. AADE, Greece’s tax authority, calculates it from the property register (form E9).</p>
         <p className="lg-p">This guide shows the formula, the coefficients and a worked example. The full formula also has coefficients for frontage and size, so the result is an estimate.</p>

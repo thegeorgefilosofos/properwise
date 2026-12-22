@@ -107,7 +107,7 @@ export function rentFaqEn(x: {
         + `The penalty starts on ${x.bankFrom} (AADE Decision A.1187/2026): for ${x.bankYear - 2} and ${x.bankYear - 1} income the deduction applies however the rent is collected.`,
     },
     {
-      q: 'Is ENFIA included?',
+      q: 'Is ENFIA deducted from rental income tax?',
       a: 'No. ENFIA is Greece’s annual property tax, charged on ownership and calculated separately from the objective value, zone, floor and age of the property. It is not deducted from rental income.',
     },
     {

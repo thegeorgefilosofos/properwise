@@ -58,11 +58,11 @@ const EXEMPT = [
 
 const FAQ: EnFaq[] = [
   {
-    q: 'Does it apply to residential leases?',
+    q: `Does the ${CAP_PCT} cap apply to residential leases?`,
     a: `No. The cap applies only to existing commercial leases under Presidential Decree 34/1995. In ${YEAR} there is no general state cap on residential rents; there, an increase needs an explicit rent review clause in the lease or a new agreement the tenant accepts.`,
   },
   {
-    q: `What if the lease says ${f.fpRate(EX.clause)}?`,
+    q: `What if the lease sets a ${f.fpRate(EX.clause)} increase?`,
     a: `In ${YEAR} the increase cannot exceed ${CAP_PCT} of the ${BASE_YEAR} rent. With rent of ${f.feWhole(EX.rent)}, the new rent goes up to ${f.feWhole(R.newRent)}, not ${f.feWhole(R.uncappedRent)}. If the clause gives less than ${CAP_PCT}, the clause applies.`,
   },
   {
@@ -70,17 +70,22 @@ const FAQ: EnFaq[] = [
     a: rentCapNewLeaseEn(YEAR),
   },
   {
-    q: 'Which landlords are exempt?',
+    q: `Which landlords are exempt from the ${CAP_PCT} cap?`,
     a: `${EXEMPT.join(' ')} If you’re not sure whether you fall into one of these, check with a lawyer or an accountant.`,
   },
   {
-    q: `What happens in ${YEAR + 1}?`,
+    q: `Does the cap still apply in ${YEAR + 1}?`,
     a: `The rule sets the cap only for ${FROM} to ${TO}. ${notYetPublishedEn(YEAR + 1)}`,
   },
 ];
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 const STRONG = { color: 'var(--text-primary)' } as const;
+
+// The answer first (22/12/2026), 40 to 60 words, with the worked example from the engine.
+const QUICK = `From ${FROM} to ${TO}, rent increases on existing commercial leases in Greece stop at ${CAP_PCT} of the ${BASE_YEAR} rent, `
+  + `whatever the lease says (Article 59, Law 5255/2025). A ${f.feWhole(EX.rent)} rent with a ${f.fpRate(EX.clause)} clause becomes `
+  + `${f.fe(R.newRent)} instead of ${f.fe(R.uncappedRent)}. Homes are not covered; new leases are generally treated as outside the cap.`;
 
 export default function Page() {
   const sections = [
@@ -144,7 +149,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about={`The ${CAP_PCT} cap on rent increases for existing commercial leases in Greece in ${YEAR}`}
+    <GuideShellEn quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`The ${CAP_PCT} cap on rent increases for existing commercial leases in Greece in ${YEAR}`}
       intro={<>
         <p className="lg-p">{`If you let commercial property on a lease that is already running, a rent increase in ${YEAR} has a ceiling: ${CAP_PCT} of the ${BASE_YEAR} rent. The cap applies from ${FROM} to ${TO}, even if the clause in the lease gives a higher percentage.`}</p>
         <p className="lg-p">This guide shows which leases the cap covers, which it leaves out, which landlords are exempt and how much the rent changes in a worked example.</p>

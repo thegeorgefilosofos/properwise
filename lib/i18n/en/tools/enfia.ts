@@ -148,7 +148,7 @@ export function enfiaFaqEn(year: number, f: {
         + `“Before ${f.pre.year}” depends on the year the building was erected, even if there is a newer permit.`,
     },
     {
-      q: 'Are there exemptions?',
+      q: 'Who is exempt from ENFIA or pays less?',
       a: `Yes, with criteria: a ${f.lowIncome} reduction for low income on a main home; a full exemption for families with three or more children, large families and people with a disability of 80% or more, subject to income and property limits; `
         + `a ${f.insurance} reduction for an insured home (${f.insuranceOver.pct} for a value above ${f.insuranceOver.above}). `
         + (f.small ? `${f.small.charAt(0).toUpperCase()}${f.small.slice(1)} also applies. ` : '')

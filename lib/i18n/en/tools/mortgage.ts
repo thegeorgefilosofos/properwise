@@ -71,7 +71,7 @@ export const MORTGAGE_EN = {
 
 export const MORTGAGE_PAGE_EN = {
   title: (year: number) => `Greek mortgage calculator ${year}: payment and how much to borrow`,
-  h1: 'Mortgage calculator for Greece: monthly payment and how much you can borrow',
+  h1: 'Greek mortgage calculator: monthly payment and how much to borrow',
   description: 'Monthly payment, total interest and the largest mortgage your income allows under the Bank of Greece limit. Market rates from the ECB. No sign-up.',
   lede: 'Monthly payment and total interest for a fixed or floating rate, and the largest loan the Bank of Greece limit allows for a given income.',
   ctaTitle: 'Already have a mortgage?',
@@ -89,11 +89,11 @@ export function mortgageFaqEn(x: { first: string; other: string }) {
       a: `The Bank of Greece caps the payment: all loan payments together up to ${x.first} of net income for first-time borrowers and ${x.other} for everyone else (Executive Committee Act 227/1/08.03.2024, from 1 Jan 2025). What counts is whether the borrower is borrowing for the first time, not whether it is their first home.`,
     },
     {
-      q: 'Fixed or floating?',
+      q: 'Fixed or floating rate: which suits a Greek mortgage?',
       a: 'A fixed rate keeps the payment the same for the fixed period. A floating rate follows Euribor plus the bank’s margin, so the payment changes when Euribor moves. The calculator shows what one point more on Euribor would do to a floating payment.',
     },
     {
-      q: 'Is this a loan offer?',
+      q: 'Is the result a loan offer from a bank?',
       a: 'No. It is an estimate. The bank decides on approval and terms, and its offer states the full cost, including fees, as an APR.',
     },
   ];

@@ -36,8 +36,17 @@ export default function Page() {
     shop: { code: SHOP.e1.lines[0]?.code, spouse: SHOP.e1.lines[0]?.spouseCode },
     vacant: E2_USE.vacant, ownUse: E2_USE.ownUse, shortTerm: E2_USE.shortTerm,
   });
+  // The answer first (22/12/2026), from the same example as the FAQ.
+  const months = HOME.cells.find(c => c.no === 10)?.value ?? '';
+  const quick = {
+    q: 'How do I fill in Greek form E2 for a rented apartment?',
+    a: 'One line per property: type, use in column 17, months rented and your ownership share. Column 13 takes the gross rent '
+     + `that is yours: an apartment let at ${f.fe(600)} a month from March, owned 50%, gives ${months} months and ${f.fe(HOME.gross)}. `
+     + `The amount goes to code ${HOME.e1.lines[0]?.code} on form E1 (${HOME.e1.lines[0]?.spouseCode} for a spouse).`,
+  };
   return (
-    <ToolPageEn path={PATH} name={D.h1} label={enToolLabel(EL)} description={D.description}
+    <ToolPageEn quick={quick} guide={{ href: '/en/guides/greek-rental-income-tax-2026', label: 'The guide: Greek rental income tax' }}
+      path={PATH} name={D.h1} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede} sources={{ kind: 'e2', checked: null, updated: PAGE_UPDATED[EL] }} faq={faq}>
       <Suspense fallback={<div style={{ minHeight: 720 }} aria-hidden/>}>
         <E2En><E2Calculator today={athensToday()} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></E2En>
