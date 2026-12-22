@@ -57,6 +57,8 @@ export const PAGE_PAIRS = [
   ['/logistes', '/en/for-accountants'],
   // Ο χάρτης ιστότοπου για τον άνθρωπο (app/xartis/SiteMapView.tsx).
   ['/xartis', '/en/sitemap'],
+  // Τα στοιχεία της οντότητας για τον Τύπο (app/typos/PressView.tsx).
+  ['/typos', '/en/press'],
 ] as const satisfies readonly (readonly [string, string])[];
 
 const EL_TO_EN = new Map<string, string>(PAGE_PAIRS.map(([el, en]) => [el, en]));

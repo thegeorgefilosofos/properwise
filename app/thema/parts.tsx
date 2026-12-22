@@ -32,13 +32,17 @@ const crumbLink = { color: 'var(--text-secondary)', textDecoration: 'none' } as 
  * Η ΟΡΑΤΗ ΔΙΑΔΡΟΜΗ: Αρχική › … › τρέχουσα. Η ίδια με το `BreadcrumbList` του
  * σχήματος. Στο κινητό τυλίγεται σε δεύτερη γραμμή αντί να κόβεται.
  */
-export function Crumbs({ trail, current }: { trail: readonly { href: string; label: string }[]; current: string }) {
+export function Crumbs({ trail, current, home = ['/', 'Αρχική', 'Διαδρομή'] }: {
+  trail: readonly { href: string; label: string }[]; current: string;
+  /** Η αρχή και το όνομα της διαδρομής· στα αγγλικά `['/en', 'Home', 'Breadcrumb']`. */
+  home?: readonly [string, string, string];
+}) {
   const sep = <li aria-hidden="true" style={{ color: 'var(--text-tertiary)' }}>›</li>;
   return (
-    <nav aria-label="Διαδρομή" style={{ marginBottom: T.sp.lg }}>
+    <nav aria-label={home[2]} style={{ marginBottom: T.sp.lg }}>
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center',
         gap: T.sp.sm, fontSize: 13, color: 'var(--text-tertiary)' }}>
-        <li><Link href="/" className="lp-link po-tap-inline" style={crumbLink}>Αρχική</Link></li>
+        <li><Link href={home[0]} className="lp-link po-tap-inline" style={crumbLink}>{home[1]}</Link></li>
         {trail.map(c => (
           <Fragment key={c.href}>
             {sep}

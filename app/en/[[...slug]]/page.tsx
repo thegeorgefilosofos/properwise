@@ -44,7 +44,10 @@ import * as method from '../../methodologia/view';
 import * as erevna from '../../erevna/view';
 import * as sygkrisi from '../../sygkrisi-excel-myaade/view';
 import * as nea from '../../nea/view';
+import * as typos from '../../typos/view';
+import * as press from '../press/view';
 import { NEA_INTERNAL } from '../../nea/path';
+import { TYPOS_INTERNAL } from '../../typos/path';
 import { hubView } from '../../thema/[thema]/view';
 import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
 import * as login from '../login/view';
@@ -115,6 +118,7 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   ['/en/electricity-tariffs', { view: power }],
   ['/en/tax-deadlines', { view: deadlines }],
   ['/en/sitemap', { view: siteMap }],
+  ['/en/press', { view: press }],
   // Ο ΕΛΛΗΝΙΚΟΣ ΧΑΡΤΗΣ, ΞΑΝΑΓΡΑΜΜΕΝΟΣ ΕΔΩ (next.config.ts): μία συνάρτηση λιγότερη.
   [XARTIS_INTERNAL, { view: siteMapEl }],
   // ΟΙ ΚΟΜΒΟΙ ΘΕΜΑΤΟΣ ΚΑΙ Η ΜΕΘΟΔΟΛΟΓΙΑ (17/11/2026), με τον ίδιο τρόπο: ελληνικές
@@ -130,6 +134,8 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   // με τον ίδιο τρόπο: next.config.ts, app/odigos/exoteriko.ts.
   [odigosInternal(NON_EU_GUIDE), { view: odigosNonEu }],
   [odigosInternal(ABROAD_GUIDE), { view: odigosAbroad }],
+  // «ΓΙΑ ΤΟΝ ΤΥΠΟ» (22/12/2026), με τον ίδιο τρόπο: `TYPOS_INTERNAL` στο app/typos/path.ts.
+  [TYPOS_INTERNAL, { view: typos }],
   ...HUBS.map(h => [hubInternal(h), { view: hubView(h) }] as const),
   ['/en/login', { view: login, frame: loginFrame }],
   ['/en/signup', { view: signup, frame: signupFrame }],

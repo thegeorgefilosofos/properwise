@@ -93,6 +93,8 @@ export const PAGE_UPDATED = {
   // Τι νέο: ίδια με το NEA_UPDATED του app/nea/path.ts (το ελέγχει το app/nea/view.test.ts).
   // Γραμμένη εδώ και όχι εισαγμένη: το pageUpdated μπαίνει σε κάθε υπολογιστή και οδηγό.
   '/nea': '2026-12-21',
+  // Για τον Τύπο: ίδια με το TYPOS_UPDATED του app/typos/path.ts (το ελέγχει το app/typos/view.test.ts).
+  '/typos': '2026-12-22',
   // Τα έξοδα αγοράς: η ημέρα που ελέγχθηκαν οι πηγές τους στο κείμενο των ΦΕΚ,
   // από τη μηχανή τους. Ο φόρος μεταβίβασης έχει και δικό του μητρώο ισχύος
   // (`transfer-tax`, lib/legal/validity.ts), όχι κλειδί στο lib/facts/taxLimits.
