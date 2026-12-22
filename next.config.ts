@@ -38,8 +38,10 @@ const securityHeaders = [
   // ιστότοπους με OAuth.
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   { key: "X-DNS-Prefetch-Control", value: "on" },
-  // Κάμερα (σάρωση) & μικρόφωνο (φωνή) επιτρέπονται μόνο στο ίδιο origin· τα άλλα κλειστά.
-  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(), browsing-topics=()" },
+  // Κάμερα (σάρωση) & μικρόφωνο (φωνή) επιτρέπονται μόνο στο ίδιο origin· η γεωθέση κλειστή.
+  // Το `browsing-topics` έφυγε (22/12/2026): ο νέος Chromium δεν το αναγνωρίζει
+  // και τύπωνε σφάλμα σε κάθε σελίδα (app/permissionsPolicy.test.ts).
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
 ];
 
 const nextConfig: NextConfig = {
