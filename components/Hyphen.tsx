@@ -112,7 +112,8 @@ export function refsOnly(node: ReactNode): ReactNode {
  * δεν μπαίνουν ενωτικά ούτε δέσιμο μικρών λέξεων (η στήλη τυλίγεται στα κενά
  * της), μόνο το `bindRefs`, που δεν προσθέτει σημείο αλλαγής, μόνο αφαιρεί.
  */
-const REFS_ONLY = new Set(['table', 'th']);
+// Και το `a` (23/12/2026): η παραπομπή μέσα σε σύνδεσμο πηγής δεν σπάει, χωρίς ενωτικά.
+const REFS_ONLY = new Set(['table', 'th', 'a']);
 type Mode = 'shy' | 'refs' | 'bare';
 
 function walk(node: ReactNode, tail: boolean, minWord: number | undefined, shy: boolean | Mode): ReactNode {
@@ -134,7 +135,11 @@ function walk(node: ReactNode, tail: boolean, minWord: number | undefined, shy: 
     }
     if (typeof node.type === 'string' && NO_HY.has(node.type) && (mode !== 'bare' || /^(code|pre|input|select|textarea)$/.test(node.type))) return node;
     const props = node.props as { className?: unknown; href?: unknown; 'data-nohy'?: unknown };
-    if (props['data-nohy'] !== undefined || props.href !== undefined) return node;
+    if (props['data-nohy'] !== undefined) return node;
+    // Ο ΣΥΝΔΕΣΜΟΣ: ποτέ ενωτικά ή δέσιμο μικρών λέξεων, μόνο `bindRefs` (23/12/2026).
+    // Περνούσε άθικτος και το «(ΦΕΚ Α΄ 198/11.11.2025)» των πηγών έμενε μόνο του
+    // στην τελευταία γραμμή στα 320. Το `bindRefs` μόνο αφαιρεί σημεία αλλαγής.
+    if (props.href !== undefined) return kids0 === undefined ? node : cloneElement(node, undefined, walk(kids0, tail, minWord, 'bare'));
     if (typeof props.className === 'string' && /\b(lp-cta|btn|gd-rail-cta)\b/.test(props.className)) return node;
     const kids = kids0;
     const block = typeof node.type === 'string' && BLOCK.has(node.type);
