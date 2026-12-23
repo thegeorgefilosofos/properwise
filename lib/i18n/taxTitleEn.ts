@@ -22,13 +22,13 @@ export function taxTitleEn(o: TaxTitleInput): string {
   const k = Number(o.id.split('-').pop());
   switch (o.kind) {
     case 'enfia-issue': return o.confidence === 'statutory' ? 'ENFIA: assessment notice issued' : 'ENFIA: assessment notice issued (expected)';
-    case 'enfia-first': return 'ENFIA: 1st installment';
-    case 'enfia-instalment': return Number.isFinite(k) ? `ENFIA: ${ordinal(k)} installment` : 'ENFIA: installment';
-    case 'enfia-last': return 'ENFIA: last installment';
+    case 'enfia-first': return 'ENFIA: 1st instalment';
+    case 'enfia-instalment': return Number.isFinite(k) ? `ENFIA: ${ordinal(k)} instalment` : 'ENFIA: instalment';
+    case 'enfia-last': return 'ENFIA: last instalment';
     case 'e9': return 'Form E9: check or report changes to your properties';
     case 'income-autofile': return 'Check the pre-filled tax return before it is filed automatically';
     case 'income-decl': return 'Income tax return (forms E1 and E2 for property)';
-    case 'income-instalment': return Number.isFinite(k) ? `Income tax: ${ordinal(k)} installment` : 'Income tax: installment';
+    case 'income-instalment': return Number.isFinite(k) ? `Income tax: ${ordinal(k)} instalment` : 'Income tax: instalment';
     case 'str-registry': return 'Short-term rental stays: monthly filing (AADE registry)';
     case 'str-climate-fee': return 'Climate crisis resilience fee: payment';
     default: return '';
@@ -50,7 +50,7 @@ export function taxEventTitleEn(source: string | null | undefined, greekTitle?: 
   const m = TAX_SOURCE.exec(String(source ?? ''));
   if (!m) return null;
   const title = String(greekTitle ?? '');
-  if (m[2] === 'enfia-first' && title.includes('μία δόση')) return 'ENFIA: payment in a single installment';
+  if (m[2] === 'enfia-first' && title.includes('μία δόση')) return 'ENFIA: payment in a single instalment';
   const confidence = m[2] === 'enfia-issue' && title.includes('αναμένεται') ? 'announced' : 'statutory';
   return taxTitleEn({ kind: m[2], id: m[1], confidence }) || null;
 }

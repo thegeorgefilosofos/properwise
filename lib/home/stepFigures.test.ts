@@ -42,7 +42,9 @@ for (const year of [2025, 2026, 2027]) {
   ok(`${year}: ο πολλαπλασιασμός κάτω από το ποσό βγάζει τον κύριο φόρο`, Math.abs(product - d.result.basic) < 0.011, `${product} ≠ ${d.result.basic}`);
   const v = enfiaValues(s, 'el'), ve = enfiaValues(s, 'en');
   ok(`${year}: τετραγωνικά και φόρος ζώνης με τη γραφή του υπολογιστή`, v.sqm === `${fn(DEMO_PROPERTY.sqm)}\u00A0τ.μ.` && v.zoneTax === `${feRate(s.zoneTax)}/τ.μ.`, JSON.stringify(v));
-  ok(`${year}: οι συντελεστές με ελληνικό δεκαδικό και στα αγγλικά`, [v.floor, v.age, ve.floor, ve.age].every(x => /^\d,\d\d$/.test(x)), JSON.stringify(ve));
+  ok(`${year}: οι συντελεστές με ελληνικό δεκαδικό στα ελληνικά`, [v.floor, v.age].every(x => /^\d,\d\d$/.test(x)), JSON.stringify(v));
+  // Η ΑΓΓΛΙΚΗ ΑΡΧΙΚΗ ΓΡΑΦΕΙ ΑΓΓΛΙΚΑ (απόφαση ιδιοκτήτη 22/12/2026): «€2.80/m²», «0.90».
+  ok(`${year}: στα αγγλικά τελεία δεκαδικών και «€» μπροστά`, [ve.floor, ve.age].every(x => /^\d\.\d\d$/.test(x)) && /^€\d+\.\d+\/m²$/.test(ve.zoneTax), JSON.stringify(ve));
   ok(`${year}: η μείωση γράφεται μόνο όταν υπάρχει, με το fpRate`, s.reductionPct > 0 ? v.reduction === `\u2212${fpRate(s.reductionPct)}` : v.reduction === null, String(v.reduction));
 }
 

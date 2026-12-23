@@ -135,9 +135,9 @@ export function Spiti3Check({ today }: { today: string }) {
         </legend>
         <ToolFields>
           <ToolNumField id={ids.value} label="Αξία ακινήτου" value={f.value} onChange={set('value')} unit="€"
-            hint="Όπως θα γραφτεί στο συμβόλαιο." />
+            hint="Όπως στο συμβόλαιο." />
           <ToolNumField id={ids.sqm} label="Κύριοι χώροι" value={f.sqm} onChange={set('sqm')} mode="numeric" unit="τ.μ." unitPad={44}
-            hint="Χωρίς αποθήκη και θέση στάθμευσης." />
+            hint="Χωρίς αποθήκη και πάρκινγκ." />
           <div>
             <label htmlFor={ids.built} style={TOOL_LABEL}>Έτος κατασκευής</label>
             <input id={ids.built} inputMode="numeric" maxLength={4} value={f.built} onChange={e => set('built')(e.target.value.replace(/\D/g, ''))}

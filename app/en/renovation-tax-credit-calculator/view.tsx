@@ -9,7 +9,7 @@ import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
-import { RenoCalculator } from '../../ypologismos-ekptosis-anakainisis/RenoCalculator';
+import { RenoCalculator } from '../lazy';
 import { ToolPageEn } from '../ToolPageEn';
 import RenoEn from './en';
 
@@ -25,7 +25,8 @@ export function generateMetadata(): Metadata {
 
 export default function Page() {
   return (
-    <ToolPageEn path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description}
+    <ToolPageEn quick={D.quick} glance={D.glance} guide={{ href: '/en/guides/renovation-tax-credit-greece', label: 'The guide: Greek renovation tax credit' }}
+      path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede} lawYear={athensParts().year}
       sources={{ kind: 'reno', checked: regulated('renovation-39b').checkedAt, updated: PAGE_UPDATED[EL] }} faq={renoFaqEn()}>
       <Suspense fallback={<div style={{ minHeight: 560 }} aria-hidden/>}>

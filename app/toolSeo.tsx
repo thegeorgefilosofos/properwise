@@ -19,7 +19,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import Link from 'next/link';
 import { hy } from '@/components/Hyphen';
-import { SITE } from '@/lib/core/site';
+import { SITE, TEAM_NAME } from '@/lib/core/site';
 import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
 import { PUBLIC_TOOLS, TOOLS_HUB } from '@/lib/core/publicTools';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
@@ -30,7 +30,7 @@ import { PAGE_UPDATED } from './pageUpdated';
  * οργανισμός (`ORG_REF`, lib/seo/organization.ts): ως 14/11/2026 ήταν δεύτερος
  * κόμβος `Organization` χωρίς `@id`, δηλαδή άλλη οντότητα από τον εκδότη.
  */
-const CONTENT_AUTHOR = 'Ομάδα Properwise';
+const CONTENT_AUTHOR = TEAM_NAME;
 
 /** Μία ερώτηση με την απάντησή της, όπως την αποδίδει η σελίδα. */
 interface ToolFaq { q: string; a: string }

@@ -214,6 +214,11 @@ const nextConfig: NextConfig = {
       // «Τι νέο» (21/12/2026), με τον ίδιο τρόπο: καμία νέα συνάρτηση
       // (`NEA_INTERNAL` στο app/nea/path.ts).
       { source: "/nea", destination: "/en/_nea" },
+      // ΟΙ ΟΔΗΓΟΙ ΧΩΡΙΣ ΔΙΚΗ ΤΟΥΣ ΣΥΝΑΡΤΗΣΗ (22/12/2026): `GUIDE_INTERNAL` στο
+      // app/odigos/GuideDoc.tsx. Οι επανεγγραφές του πίνακα τρέχουν μετά το σύστημα
+      // αρχείων, οπότε οδηγός με δικό του page.tsx απαντά πρώτος. Slug που δεν
+      // είναι στον διανομέα δίνει 404.
+      { source: "/odigos/:slug", destination: "/en/_odigos/:slug" },
       // «Για τον Τύπο» (22/12/2026), με τον ίδιο τρόπο (`TYPOS_INTERNAL` στο app/typos/path.ts).
       { source: "/typos", destination: "/en/_typos" },
       // Η ΕΠΙΒΕΒΑΙΩΣΗ ΤΗΣ ΝΟΑΣ (10/12/2026): η ίδια συνάρτηση με το /api/anthropic,

@@ -202,12 +202,26 @@ const CROSS_ORIGIN = /^script error\.?$/i
 // όχι κάθε «Failed to fetch».
 const BENIGN = /invalid login credentials|AuthRetryableFetchError/i
 
+// ΚΩΔΙΚΑΣ ΠΟΥ ΕΒΑΛΕ ΑΛΛΟΣ ΣΤΗ ΣΕΛΙΔΑ (22/12/2026). Τα δύο ανοιχτά θέματα της
+// Sentry ήταν μια επέκταση του Chrome (chrome-extension://) και το σενάριο του
+// εσωτερικού περιηγητή του Facebook/Instagram στο Android (iabjs://). Η στοίβα
+// τους δεν περνά ούτε από ένα αρχείο μας. Κόβονται μόνο όταν ΚΑΘΕ καρέ με
+// διεύθυνση είναι τέτοιο· ένα καρέ της σελίδας και το σφάλμα ταξιδεύει.
+const FOREIGN_FRAME = /^(?:chrome|moz|safari(?:-web)?|ms-browser)-extension:\/\/|^iabjs:\/\//
+const FRAME_URL = /(?:\(|@|\bat )((?:[a-z][a-z0-9+.-]*):\/\/[^\s)]+)/gi
+
+function onlyForeignFrames(stack: string): boolean {
+  const urls = [...stack.matchAll(FRAME_URL)].map(m => m[1])
+  return urls.length > 0 && urls.every(u => FOREIGN_FRAME.test(u))
+}
+
 export function worthReporting(err: unknown): boolean {
   if (err instanceof Error) {
     const msg = (err.message || '').trim()
     // Χωρίς μήνυμα ΚΑΙ χωρίς στοίβα δεν υπάρχει τίποτα να διερευνηθεί.
     if (!msg && !err.stack) return false
     if (BENIGN.test(err.name) || BENIGN.test(msg)) return false
+    if (err.stack && onlyForeignFrames(err.stack)) return false
     return !CROSS_ORIGIN.test(msg)
   }
   if (typeof err === 'string') {

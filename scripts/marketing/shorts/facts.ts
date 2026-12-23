@@ -188,10 +188,10 @@ export function takkFacts(date: string): Facts {
   put(out, fact('octRate', O.rate, eur(O.rate), SRC_LEVY, { ...V, kind: 'money' }));
   put(out, fact('novRate', N.rate, eur(N.rate), SRC_LEVY, { ...V, kind: 'money' }));
   // Η πηγή του «ένα στοιχείο ανά μήνα», όπως τη γράφει ο οδηγός.
-  const guide = readFileSync(join(process.cwd(), 'app/odigos/airbnb-takk-2026/page.tsx'), 'utf8');
+  const guide = readFileSync(join(process.cwd(), 'app/odigos/airbnb-takk-2026/view.tsx'), 'utf8');
   const faq = /FAQ ΑΑΔΕ, ερ\. \d+(?=· Α\.1202\/2024\)\.'\})/.exec(guide)?.[0];
   if (!faq || !/για κάθε μήνα ξεχωριστά/.test(guide)) throw new Error('Ο οδηγός ΤΑΚΚ δεν γράφει πια το «ένα στοιχείο για κάθε μήνα» με την πηγή του.');
-  put(out, fact('faqRef', faq, faq, 'app/odigos/airbnb-takk-2026/page.tsx (ενότητα «Από 1η Νοεμβρίου»)', { kind: 'text' }));
+  put(out, fact('faqRef', faq, faq, 'app/odigos/airbnb-takk-2026/view.tsx (ενότητα «Από 1η Νοεμβρίου»)', { kind: 'text' }));
   put(out, fact('trial', billingWords().trialBadge, billingWords().trialBadge, 'lib/legal/billingWords.ts (trialBadge)', { kind: 'text' }));
   return out;
 }

@@ -40,7 +40,9 @@ import { ratePct } from '../odigos/taxText';
 import { STR_MAX_PROPERTIES, STR_BUSINESS_PROPERTIES } from '../odigos/strText';
 import { LAW_5222_PDF, LAW_5246_PDF } from '../odigos/fek';
 import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
-import { rentPageYear, rentH1, rentTitle, rentDesc, rentExample } from './seo';
+import { rentPageYear, rentH1, rentTitle, rentDesc, rentExample, rentQuick } from './seo';
+import { ToolRead } from '../ToolRead';
+import { guideAt } from '../odigos/guides';
 
 // ΟΙ ΑΡΙΘΜΟΙ ΤΟΥ ΚΕΙΜΕΝΟΥ ΑΠΟ ΤΙΣ ΣΤΑΘΕΡΕΣ ΠΟΥ ΥΠΟΛΟΓΙΖΟΥΝ (07/10/2026). Η κλίμακα,
 // το 5%, το 95% και η «01/07/2027» ήταν γραμμένα με το χέρι σε επτά σημεία, δίπλα
@@ -58,6 +60,7 @@ const SCALE_WORDS = (() => {
 })();
 
 const URL = siteUrl('/ypologismos-forou-enoikion');
+const GUIDE = guideAt('/odigos/forologia-enoikion-2026');
 
 // ΟΙ ΔΥΟ ΝΟΜΟΙ ΤΗΣ ΣΕΛΙΔΑΣ, ΣΕ ΣΥΝΔΕΣΜΟ. Ο ν. 5222/2025 (ΦΕΚ Α΄ 134/2025) της
 // τραπεζικής είσπραξης από 13.10.2026. Ο ν. 5246/2025 της κλίμακας (ΦΕΚ Α΄
@@ -99,10 +102,9 @@ const FAQ: { q: string; a: string }[] = [
      + `του ${FIRST_YEAR_BANK_RECEIPT - 1} η έκπτωση δίνεται ανεξάρτητα από τον τρόπο είσπραξης.`,
   },
   {
-    q: 'Περιλαμβάνεται ο ΕΝΦΙΑ;',
+    q: 'Αφαιρείται ο ΕΝΦΙΑ από το εισόδημα από ενοίκια;',
     a: 'Όχι. Ο ΕΝΦΙΑ είναι φόρος κατοχής και υπολογίζεται χωριστά, με βάση την αντικειμενική '
-     + 'αξία, τη ζώνη, τον όροφο και την παλαιότητα του ακινήτου. Δεν αφαιρείται από το '
-     + 'εισόδημα από ενοίκια.',
+     + 'αξία, τη ζώνη, τον όροφο και την παλαιότητα του ακινήτου.',
   },
   {
     q: 'Ισχύει και για βραχυχρόνια μίσθωση;',
@@ -188,6 +190,9 @@ export default function Page() {
         </Suspense>
 
         <ToolSources kind="rent" checked={limitsChecked('/ypologismos-forou-enoikion')} updated={PAGE_UPDATED['/ypologismos-forou-enoikion']} />
+
+        {/* Η ΑΠΑΝΤΗΣΗ ΣΤΗΝ ΑΡΧΗ ΤΟΥ ΚΕΙΜΕΝΟΥ ΚΑΙ ΤΟ ΜΕΤΡΟ ΤΩΝ ΟΔΗΓΩΝ (22/12/2026), όπως ο ΕΝΦΙΑ (app/ToolRead.tsx). */}
+        <ToolRead quick={rentQuick(year)} link={{ href: GUIDE.href, label: GUIDE.title }}>
 
         {/* ── ΛΥΜΕΝΟ ΠΑΡΑΔΕΙΓΜΑ (13.10.2026) ───────────────────────────────────
             Ο ιδιοκτήτης ζήτησε 12.000€ ενοίκιο τον χρόνο, από τον υπολογιστή.
@@ -316,6 +321,7 @@ export default function Page() {
         </section>
         <ToolByline />
         <ToolGuides tool="/ypologismos-forou-enoikion" />
+        </ToolRead>
       </main>
 
       <PublicFooter />

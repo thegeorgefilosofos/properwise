@@ -17710,7 +17710,7 @@ var ENFIA_EN = {
   age: "Building age",
   ageHint: `Years count from the most recent building permit (without a permit, from construction); “before ${ENFIA_PRE_YEAR}” depends on the year the building was erected.`,
   share: "Ownership share",
-  shareHint: "If the property is co-owned.",
+  shareHint: "For a jointly owned property.",
   aux: "Ancillary spaces",
   auxHint: "Storage room or parking space. Optional.",
   clamp: (pct2) => `The ownership share is between 1% and 100%; calculated with ${pct2}.`,
@@ -17719,10 +17719,10 @@ var ENFIA_EN = {
   annual: "ENFIA per year",
   dock: "Breakdown",
   perMonth: "Per month",
-  nextDue: (date4) => `Next installment, due ${date4}`,
-  perInstalment: (n) => `Per installment, ${n} installments`,
+  nextDue: (date4) => `Next instalment, due ${date4}`,
+  perInstalment: (n) => `Per instalment, ${n} instalments`,
   sayMonthly: (a, m) => `ENFIA ${a} a year, ${m} a month.`,
-  sayInstalments: (a, n, i) => `ENFIA ${a} a year, in ${n} installments of ${i}.`,
+  sayInstalments: (a, n, i) => `ENFIA ${a} a year, in ${n} instalments of ${i}.`,
   sayOnce: (a) => `ENFIA ${a} a year, paid at once.`,
   value: "Objective value of the property (estimate)",
   yourShare: (pct2) => `Ownership share (${pct2})`,
@@ -17737,16 +17737,16 @@ var ENFIA_EN = {
   notIncludedLead: "What it doesn’t include.",
   notIncluded: (relief) => `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ""}, or the special coefficients for plots and frontage. Eligibility for a reduction or exemption is confirmed by an accountant.`,
   estimate: "It is an estimate to give you the order of magnitude, not tax advice.",
-  caption: (n, year) => n === 1 ? `The ${year} installment` : `The ${n} installments of ${year}`,
-  upcoming: "Upcoming installments",
-  colNo: "Installment",
+  caption: (n, year) => n === 1 ? `The ${year} instalment` : `The ${n} instalments of ${year}`,
+  upcoming: "Upcoming instalments",
+  colNo: "Instalment",
   colDue: "Due",
   colAmount: "Amount",
   next: "next",
   past: "past due",
   onlyNext: "Upcoming only",
-  all: (n) => `All ${n} installments`,
-  schedule: (max, min, year, confirmed) => `ENFIA is paid at once or in up to ${max} monthly installments, the last one at the latest in February of the following year, as the law provides. Each installment must be at least ${min}, so for a small amount there are fewer installments. The exact dates are on the assessment; ${confirmed ? `for ${year} they are those in the table, the last working day of each month.` : `for ${year} they have not been announced, and the table shows the last working day of each month, as in recent years.`} The last installment takes the rounding difference, so the installments add up exactly to the annual amount.`
+  all: (n) => `All ${n} instalments`,
+  schedule: (max, min, year, confirmed) => `ENFIA is paid at once or in up to ${max} monthly instalments, the last one at the latest in February of the following year, as the law provides. Each instalment must be at least ${min}, so for a small amount there are fewer instalments. The exact dates are on the assessment; ${confirmed ? `for ${year} they are those in the table, the last working day of each month.` : `for ${year} they have not been announced, and the table shows the last working day of each month, as in recent years.`} The last instalment takes the rounding difference, so the instalments add up exactly to the annual amount.`
 };
 
 // lib/legal/assistantDisclaimer.ts
@@ -17931,7 +17931,7 @@ function spitiMou3ProgramStatus(today) {
   return s;
 }
 function spitiMou3Line() {
-  return `Οι όροι ορίστηκαν με την ${SPITI_MOU_3_KYA.label}. Την έναρξη των αιτήσεων την ανακοινώνουν η ΕΑΤ και οι τράπεζες· στον έλεγχο της ${date3(SPITI_MOU_3_OPENING.checkedAt)} δεν είχε ανακοινωθεί. Υπαγωγή έως ${date3(K.applicationDeadline.value)}.`;
+  return `Οι όροι ορίστηκαν με την ${SPITI_MOU_3_KYA.label}. Την ημέρα που ανοίγουν οι αιτήσεις την ανακοινώνουν η ΕΑΤ και οι τράπεζες· στον έλεγχο της ${date3(SPITI_MOU_3_OPENING.checkedAt)} δεν είχε ανακοινωθεί. Υπαγωγή έως ${date3(K.applicationDeadline.value)}.`;
 }
 function spitiMou3TermLines() {
   const nextChild = K.suitableHomeFirstChildrenCount.value + 1;
@@ -18045,6 +18045,7 @@ var SITE = normalizeSite(void 0);
 var SITE_HOST = SITE.replace(/^https?:\/\//, "");
 var ORG_ID = `${SITE}/#organization`;
 var PRODUCT_NAME = "PROPERWISE";
+var TEAM_NAME = `Ομάδα ${PRODUCT_NAME}`;
 var HOME_HERO = {
   el: {
     h1: ["Καλύτερες αποφάσεις", "για κάθε ακίνητο."],
@@ -22382,6 +22383,88 @@ var REGULATED = [
     checkedAt: null,
     toolReadAt: "2026-11-12",
     recheck: "Ξεκίνησε η διαδικασία των άρθρων 63Α επ. ν. 5072/2023; Η κάρτα στην Προστασία ιδιοκτήτη λέει ακόμη «δεν λειτουργεί»."
+  },
+  // ── Οι οδηγοί του Δεκεμβρίου 2026 (lib/guides/**) ───────────────────────
+  // Πέντε κανόνες για έξι νέους οδηγούς. Τα PDF του api.et.gr διαβάστηκαν ΑΠΟ
+  // ΕΡΓΑΛΕΙΟ στις 22/12/2026, με το sha256 τους στο lib/guides/sources.ts. Ο
+  // ανθρώπινος έλεγχος (`checkedAt`) μένει για τον ιδιοκτήτη.
+  {
+    id: "rent-rebate",
+    label: "Επιστροφή ενοικίου: ποσό, πλαφόν και κριτήρια",
+    where: "lib/guides/rentRebate.ts",
+    validFrom: "2026-01-01",
+    validTo: null,
+    // Άρθρο 3 ν. 5313/2026 (ΦΕΚ Α΄ 102/25.06.2026, σελ. 4411, 7η του PDF): τα
+    // όρια εισοδήματος της παρ. 4α του άρθρου 70 ν. 5217/2025, για επιστροφές
+    // από το 2026. Το υπόλοιπο άρθρο 70 στο ΦΕΚ Α΄ 120/2025 (σελ. 2847, 47η του PDF).
+    source: "https://api.et.gr/apiFEK/1/2026/102/pdf#page=7",
+    checkedAt: null,
+    toolReadAt: "2026-12-22",
+    recheck: "Άλλαξαν τα όρια εισοδήματος ή περιουσίας, το πλαφόν ή η προθεσμία της δήλωσης μίσθωσης του άρθρου 70 ν. 5217/2025; Δες και το άρθρο 70Α."
+  },
+  {
+    id: "guide-lease-pol1162",
+    label: "Δήλωση μίσθωσης: έναρξη, τροποποίηση και λύση",
+    where: "lib/guides/leaseRules.ts",
+    validFrom: "2020-06-13",
+    validTo: null,
+    // ΠΟΛ.1162/2018 (ΦΕΚ Β΄ 3579/22.08.2018), όπως τροποποιήθηκε με την
+    // Α.1139/2020 (ΦΕΚ Β΄ 2269/13.06.2020), που έκανε υποχρεωτική τη δήλωση της λύσης.
+    source: "https://api.et.gr/apiFEK/2/2018/3579/pdf",
+    checkedAt: null,
+    toolReadAt: "2026-12-22",
+    recheck: "Ισχύει ακόμη η ΠΟΛ.1162/2018 με την Α.1139/2020, ή εκδόθηκε νέα απόφαση για τη δήλωση μίσθωσης;"
+  },
+  {
+    id: "property-register-e9",
+    label: "Ε9 και αντικειμενική αξία: προθεσμίες του Κώδικα Φορολογίας Περιουσίας",
+    where: "lib/guides/propertyRegister.ts",
+    validFrom: "2025-07-18",
+    validTo: null,
+    // Άρθρα 1 έως 4 ν. 5219/2025 (ΦΕΚ Α΄ 130/18.07.2025, σελ. 3214–3216, 4η του PDF).
+    source: "https://api.et.gr/apiFEK/1/2025/130/pdf#page=4",
+    checkedAt: null,
+    toolReadAt: "2026-12-22",
+    recheck: "Η προθεσμία του Ε9 (31 Ιανουαρίου), οι 30 ημέρες της προσφυγής για την αξία και η πλατφόρμα valuemaps.gov.gr (ΦΕΚ Β΄ 7592/2026)."
+  },
+  {
+    id: "info-declaration-fine",
+    label: "Πρόστιμο εκπρόθεσμης δήλωσης μίσθωσης και Ε9",
+    where: "lib/guides/kfd.ts",
+    validFrom: "2024-04-19",
+    validTo: null,
+    // Άρθρο 53 παρ. 1 ν. 5104/2024 (ΦΕΚ Α΄ 58/19.04.2024), όπως δημοσιεύθηκε.
+    // Νεότερες τροποποιήσεις του άρθρου δεν διαβάστηκαν.
+    source: "https://api.et.gr/apiFEK/1/2024/58/pdf",
+    checkedAt: null,
+    toolReadAt: "2026-12-22",
+    recheck: "Το πρόστιμο του άρθρου 53 παρ. 1 ΚΦΔ για δηλώσεις πληροφοριακού χαρακτήρα και Ε9, στο ισχύον κείμενο με τις τροποποιήσεις του."
+  },
+  {
+    id: "inheritance-gift-tax",
+    label: "Φόρος κληρονομιάς, δωρεάς και γονικής παροχής",
+    where: "lib/guides/inheritanceGift.ts",
+    validFrom: "2025-07-18",
+    validTo: null,
+    // Άρθρο 79 (κλίμακες, σελ. 3263, 53η του PDF), άρθρα 76, 85–87, 96, 98 και
+    // 100 ν. 5219/2025 (ΦΕΚ Α΄ 130/18.07.2025).
+    source: "https://api.et.gr/apiFEK/1/2025/130/pdf#page=53",
+    checkedAt: null,
+    toolReadAt: "2026-12-22",
+    recheck: "Οι κλίμακες Α΄, Β΄, Γ΄ του άρθρου 79, το αφορολόγητο 800.000€ του άρθρου 98, τα ποσά πρώτης κατοικίας (άρθρα 76 και 96) και οι προθεσμίες του άρθρου 85."
+  },
+  {
+    id: "inheritance-renunciation",
+    label: "Αποδοχή και αποποίηση κληρονομίας",
+    where: "lib/guides/inheritanceGift.ts",
+    validFrom: "1984-10-01",
+    validTo: null,
+    // Αστικός Κώδικας, άρθρα 1846 έως 1850, π.δ. 456/1984 (ΦΕΚ Α΄ 164/1984, 99η
+    // σελίδα του σαρωμένου PDF). Ανάγνωση από εικόνα της σελίδας.
+    source: "https://api.et.gr/apiFEK/1/1984/164/pdf#page=99",
+    checkedAt: null,
+    toolReadAt: "2026-12-22",
+    recheck: "Η προθεσμία αποποίησης του άρθρου 1847 ΑΚ (τέσσερις μήνες, ένα έτος στο εξωτερικό) στο ισχύον κείμενο του Αστικού Κώδικα."
   }
 ];
 function regulated(id) {
@@ -22535,11 +22618,25 @@ var GUIDES = [
     topic: "enoikia",
     rules: ["climate-levy", "municipal-accommodation-tax", "str-registry", "rental-brackets"]
   },
+  // Η ΔΗΛΩΣΗ ΜΙΣΘΩΣΗΣ (22/12/2026, πέμπτο κύμα, πιο κάτω) μπαίνει εδώ, πριν από
+  // τον οδηγό ΑΜΑ: στη σειρά του κύκλου των «Σχετικών οδηγών» ο ΑΜΑ έπεφτε στους
+  // δύο συνδέσμους από άλλους οδηγούς, κάτω από το ελάχιστο του guides.test.ts.
+  {
+    href: "/odigos/dilosi-misthosis-taxisnet",
+    kicker: "Ενοίκια",
+    title: "Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και λύση",
+    desc: "Η δήλωση πληροφοριακών στοιχείων μίσθωσης: ποιος την κάνει, τι χρειάζεται, η προθεσμία, η τροποποίηση, η λύση και η αποδοχή του ενοικιαστή.",
+    published: "2026-12-22",
+    updated: "2026-12-22",
+    tools: ["/symplirosi-e2", "/ypologismos-forou-enoikion"],
+    topic: "enoikia",
+    rules: ["guide-lease-pol1162", "lease-declaration", "info-declaration-fine"]
+  },
   {
     href: "/odigos/vraxyxronia-ama-prodiagrafes-2026",
     kicker: "Βραχυχρόνια",
-    title: "Βραχυχρόνια 2026: ΑΜΑ και προδιαγραφές",
-    desc: "Η αναστολή νέων εγγραφών στο κέντρο της Αθήνας, γιατί ο ΑΜΑ δεν μεταβιβάζεται, οι προδιαγραφές ασφαλείας και τα πρόστιμα.",
+    title: "Βραχυχρόνια μίσθωση 2026: ΑΜΑ, αναστολή και προδιαγραφές",
+    desc: "Η αναστολή εγγραφών στο κέντρο της Αθήνας, γιατί ο ΑΜΑ δεν μεταβιβάζεται, οι προδιαγραφές ασφαλείας και τα πρόστιμα.",
     published: "2026-09-27",
     // ΕΠΑΛΗΘΕΥΣΗ 27/10/2026, ΕΓΚΡΙΣΗ ΙΔΙΟΚΤΗΤΗ. Ήταν εκτός καταλόγου από 13/10/2026
     // και περίμενε την υπογραφή της Legal. Κάθε ισχυρισμός ελέγχθηκε στο ΦΕΚ ή σε
@@ -22551,7 +22648,7 @@ var GUIDES = [
     // «Σχετικών οδηγών» άφηνε τον οδηγό του στεγαστικού με δύο συνδέσμους.
     // 12/11/2026: το τέλος ανθεκτικότητας με το άρθρο 44 ν. 5177/2025 (το 53 ν.
     // 4389/2016 καταργήθηκε) και ο ν. 5073/2023 με τη σωστή ημερομηνία ΦΕΚ.
-    updated: "2026-12-10",
+    updated: "2026-12-22",
     tools: ["/vraxyxronia-i-makroxronia"],
     topic: "enoikia",
     rules: ["str-registry", "str-freeze", "climate-levy"]
@@ -22578,7 +22675,7 @@ var GUIDES = [
     title: "Καθαρή απόδοση ακινήτου",
     desc: "Από τη μεικτή απόδοση αφαιρούνται ο φόρος στο πραγματικό κλιμάκιο, ο ΕΝΦΙΑ και οι δαπάνες. Τι μένει καθαρό, με παράδειγμα σε ευρώ.",
     published: "2026-09-21",
-    updated: "2026-10-20",
+    updated: "2026-12-22",
     tools: ["/kathari-apodosi", "/ypologismos-stegastikou-daneiou", "/exoda-agoras-akinitou", "/sygkrisi-timologion-revmatos"],
     topic: "agora",
     rules: ["rental-brackets", "presumptive-deduction", "enfia-coefficients"]
@@ -22592,7 +22689,7 @@ var GUIDES = [
     title: "Φορολογικές προθεσμίες ιδιοκτήτη",
     desc: "ΕΝΦΙΑ, Ε9, προσυμπληρωμένη δήλωση, Ε1/Ε2 και οι μηνιαίες υποχρεώσεις της βραχυχρόνιας, με ημερομηνία, υπεύθυνο και επίσημη πηγή.",
     published: "2026-09-27",
-    updated: "2026-12-10",
+    updated: "2026-12-22",
     tools: ["/ypologismos-enfia", "/ypologismos-forou-enoikion", "/vraxyxronia-i-makroxronia"],
     topic: "enfia",
     rules: ["enfia-instalments", "income-tax-instalments", "lease-declaration", "str-registry"]
@@ -22606,7 +22703,7 @@ var GUIDES = [
     // άρθρου 39 ΚΦΕ είναι όρος για την έκπτωση (lib/billing/greekTax.ts).
     desc: `Από ${grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)} το ενοίκιο κατοικίας πρέπει να εισπράττεται μέσω τράπεζας για να μη χαθεί η έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}. Τι ισχύει για τα εισοδήματα ${FIRST_YEAR_BANK_RECEIPT - 2} και ${FIRST_YEAR_BANK_RECEIPT - 1}.`,
     published: "2026-09-27",
-    updated: "2026-10-20",
+    updated: "2026-12-22",
     tools: ["/ypologismos-forou-enoikion"],
     topic: "enoikia",
     rules: ["presumptive-deduction", "rental-brackets"]
@@ -22618,7 +22715,7 @@ var GUIDES = [
     title: `Πλαφόν ${fpRate(COMMERCIAL_RENT_CAP_2026.pct)} στις επαγγελματικές μισθώσεις ${COMMERCIAL_RENT_CAP_2026.from.slice(0, 4)}`,
     desc: "Ποιες μισθώσεις αφορά το όριο αναπροσαρμογής, ποιες όχι, τι ισχύει στις νέες συμβάσεις και ποιοι εκμισθωτές εξαιρούνται.",
     published: "2026-09-27",
-    updated: "2026-12-10",
+    updated: "2026-12-22",
     tools: ["/anaprosarmogi-enoikiou", "/kathari-apodosi"],
     topic: "enoikia",
     rules: ["rent-adjustment-cap", "cpi-index"]
@@ -22662,6 +22759,92 @@ var GUIDES = [
     tools: ["/ypologismos-stegastikou-daneiou", "/exoda-agoras-akinitou"],
     topic: "agora",
     rules: ["loan-program-income-limits", "spiti-mou-3"]
+  },
+  // ── Πέμπτο κύμα (22/12/2026). Τα έξι θέματα (η δήλωση μίσθωσης πιο πάνω, πριν από τον ΑΜΑ) που ψάχνει συχνότερα ο ιδιοκτήτης
+  // και δεν είχαν οδηγό. Οι αριθμοί ζουν στο lib/guides/**, με το άρθρο δίπλα σε
+  // κάθε τιμή· οι πηγές στο lib/guides/sources.ts. Χωρίς `page.tsx`: τους
+  // αποδίδει ο διανομέας του /en (app/odigos/GuideDoc.tsx, `GUIDE_INTERNAL`).
+  // Οι περιγραφές μένουν χωρίς αριθμούς επίτηδες: ο κατάλογος φορτώνεται σε
+  // κάθε εργαλείο και στο /llms.txt. Μια εισαγωγή από το lib/guides θα τον
+  // βάραινε σε όλα.
+  {
+    href: "/odigos/epistrofi-enoikiou",
+    kicker: "Ενοίκια",
+    title: "Επιστροφή ενοικίου: ποιος τη δικαιούται, πότε και πόση",
+    desc: "Ποιος παίρνει την επιστροφή ενοικίου, με ποια όρια εισοδήματος και περιουσίας, πόση είναι και πότε πληρώνεται.",
+    published: "2026-12-22",
+    updated: "2026-12-22",
+    tools: ["/anaprosarmogi-enoikiou", "/ypologismos-forou-enoikion"],
+    topic: "enoikia",
+    rules: ["rent-rebate", "guide-lease-pol1162"]
+  },
+  {
+    href: "/odigos/timi-zonis-antikeimeniki-axia",
+    kicker: "ΕΝΦΙΑ",
+    title: "Τιμή ζώνης και αντικειμενική αξία: πώς τη βρίσκω",
+    desc: "Η τιμή ζώνης είναι η τιμή ανά τ.μ. της περιοχής· με τους συντελεστές βγαίνει η αντικειμενική αξία. Πού τη βρίσκεις και πώς αμφισβητείται.",
+    published: "2026-12-22",
+    updated: "2026-12-22",
+    tools: ["/ypologismos-enfia", "/exoda-agoras-akinitou"],
+    topic: "enfia",
+    rules: ["property-register-e9", "enfia-coefficients"]
+  },
+  {
+    href: "/odigos/e9-dilosi-stoixeion-akiniton",
+    kicker: "ΕΝΦΙΑ",
+    title: "Ε9: τι είναι, πότε υποβάλλεται και πώς διορθώνεται",
+    desc: "Στο Ε9 δηλώνεις τα ακίνητά σου στην ΑΑΔΕ και από αυτό βγαίνει ο ΕΝΦΙΑ. Πότε υποβάλλεται μετά από αγορά ή κληρονομιά, πώς διορθώνεται.",
+    published: "2026-12-22",
+    updated: "2026-12-22",
+    tools: ["/ypologismos-enfia"],
+    topic: "enfia",
+    rules: ["property-register-e9", "info-declaration-fine", "enfia-coefficients"]
+  },
+  {
+    href: "/odigos/goniki-paroxi-akinitou",
+    kicker: "Μεταβίβαση",
+    title: "Γονική παροχή ακινήτου: φόρος, αφορολόγητο και διαδικασία",
+    desc: "Πόσος φόρος βγαίνει σε γονική παροχή και δωρεά ακινήτου, το εφάπαξ αφορολόγητο, η απαλλαγή πρώτης κατοικίας και τα βήματα ως το συμβόλαιο, με παράδειγμα.",
+    published: "2026-12-22",
+    updated: "2026-12-22",
+    tools: ["/exoda-agoras-akinitou", "/ypologismos-enfia"],
+    topic: "agora",
+    rules: ["inheritance-gift-tax", "property-register-e9"]
+  },
+  {
+    href: "/odigos/klironomia-akinitou",
+    kicker: "Μεταβίβαση",
+    title: "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες",
+    desc: "Ο φόρος κληρονομιάς ανά κατηγορία συγγένειας, η απαλλαγή πρώτης κατοικίας, η αποδοχή ή αποποίηση και οι προθεσμίες για δήλωση, Ε9 και πληρωμή.",
+    published: "2026-12-22",
+    updated: "2026-12-22",
+    tools: ["/ypologismos-enfia", "/exoda-agoras-akinitou"],
+    topic: "agora",
+    rules: ["inheritance-gift-tax", "inheritance-renunciation", "property-register-e9"]
+  },
+  // ── Αγοραστές και ιδιοκτήτες εκτός Ελλάδας (22.12.2026), από τον ίδιο
+  // διανομέα με τους υπόλοιπους (app/odigos/GuideDoc.tsx).
+  {
+    href: "/odigos/akinito-stin-ellada-apo-to-exoteriko",
+    kicker: "Εξωτερικό",
+    title: "Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό",
+    desc: "ΑΦΜ, ΕΝΦΙΑ, φόρος ενοικίων και προθεσμίες για όποιον ζει εκτός Ελλάδας, με την πηγή κάθε κανόνα.",
+    published: "2026-12-22",
+    updated: "2026-12-22",
+    tools: ["/ypologismos-enfia", "/ypologismos-forou-enoikion", "/exoda-agoras-akinitou"],
+    topic: "enfia",
+    rules: ["enfia-coefficients", "enfia-instalments", "rental-brackets", "transfer-tax"]
+  },
+  {
+    href: "/odigos/foros-metavivasis-agorastes-ektos-ee-2027",
+    kicker: "Αγορά",
+    title: "Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ",
+    desc: "Ο αυξημένος φόρος μεταβίβασης κατοικίας για φορολογικούς κατοίκους εκτός ΕΕ/ΕΟΧ: από πότε, ποιους αφορά, η εξαίρεση του άρθρου 42 και παραδείγματα σε ευρώ.",
+    published: "2026-12-22",
+    updated: "2026-12-22",
+    tools: ["/exoda-agoras-akinitou"],
+    topic: "agora",
+    rules: ["transfer-tax"]
   }
 ];
 var listed = (g) => !g.unlisted;
@@ -22707,6 +22890,8 @@ var PAGE_PAIRS = [
   ["/odigos/forologikes-prothesmies-idioktiton", "/en/guides/greek-property-tax-calendar"],
   ["/odigos/plafon-3-emporikes-misthoseis-2026", "/en/guides/commercial-rent-cap-greece-2026"],
   ["/odigos/spiti-mou-3-ti-allazei", "/en/guides/spiti-mou-3-greek-home-loan-program"],
+  ["/odigos/foros-metavivasis-agorastes-ektos-ee-2027", "/en/guides/greece-transfer-tax-non-eu-buyers-2027"],
+  ["/odigos/akinito-stin-ellada-apo-to-exoteriko", "/en/guides/owning-property-in-greece-from-abroad"],
   ["/logistes", "/en/for-accountants"],
   // Ο χάρτης ιστότοπου για τον άνθρωπο (app/xartis/SiteMapView.tsx).
   ["/xartis", "/en/sitemap"],
@@ -22744,8 +22929,8 @@ var GUIDES_EN = [
   {
     el: "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko",
     topic: "enfia",
-    title: "ENFIA 2026: payment, installments and the certificate",
-    desc: "When each installment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it."
+    title: "ENFIA 2026: payment, instalments and the certificate",
+    desc: "When each instalment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it."
   },
   {
     el: "/odigos/airbnb-takk-2026",
@@ -22788,6 +22973,18 @@ var GUIDES_EN = [
     topic: "agora",
     title: "Spiti mou III: Greece’s state-backed home loans",
     desc: "The terms of Spiti mou III from the decision in the Government Gazette, article by article, next to what Spiti mou I and II offered."
+  },
+  {
+    el: "/odigos/foros-metavivasis-agorastes-ektos-ee-2027",
+    topic: "agora",
+    title: "Greece’s higher transfer tax for buyers resident outside the EU/EEA",
+    desc: "Who pays the higher rate on a home bought by a tax resident outside the EU/EEA, from when, the Article 42 exception and worked examples."
+  },
+  {
+    el: "/odigos/akinito-stin-ellada-apo-to-exoteriko",
+    topic: "enfia",
+    title: "Owning property in Greece while living abroad",
+    desc: "Tax number, ENFIA, rental income tax and deadlines for owners outside Greece, with the source of each rule."
   }
 ];
 var enGuides = () => GUIDES_EN.flatMap((g) => {

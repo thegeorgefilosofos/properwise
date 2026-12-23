@@ -212,8 +212,10 @@ export const TOPICS: Record<TopicId, Topic> = {
     focus:
       'Αποφάσεις επιτοκίων της ΕΚΤ, Euribor, στεγαστικά επιτόκια και όροι των τραπεζών (σταθερό, κυμαινόμενο, περιθώριο, LTV), κρατικά προγράμματα (Σπίτι μου, Ανακαινίζω, Εξοικονομώ, στεγαστικά της Αναπτυξιακής Τράπεζας): ανοίγματα, κλεισίματα, όρια εισοδήματος, προθεσμίες. Νέα αγοράς ακινήτων της εβδομάδας που αλλάζουν κάτι που γράφουν οι οδηγοί.',
     sources: ['ecb.europa.eu', 'bankofgreece.gr', 'hdb.gr', 'gov.gr', 'minfin.gov.gr', 'nbg.gr', 'eurobank.gr', 'piraeusbank.gr', 'alpha.gr'],
-    validity: /^(loan-programs|loan-program-income-limits|spiti-mou|renovation-39b|cpi-index|transfer-tax)/,
-    accounting: /^(mortgage_credit|anakainisi|renovation|energy_performance|deposit_interest|transfer)/,
+    // Οι κανόνες των οδηγών του Δεκεμβρίου 2026 (lib/guides/**) εδώ, όχι στο
+    // daily: αλλάζουν σπάνια, με νόμο. Το πλαίσιο του daily είναι στο όριο.
+    validity: /^(loan-programs|loan-program-income-limits|spiti-mou|renovation-39b|cpi-index|transfer-tax|rent-rebate|guide-lease|property-register|info-declaration|inheritance)/,
+    accounting: /^(mortgage_credit|anakainisi|renovation|energy_performance|deposit_interest|transfer|guide_)/,
     prices: /^insurance$/,
     tools: /stegastikou|exoda|apodosi/,
     extraFiles: ['lib/loans/programStatus.ts', 'lib/loans/energyPrograms.ts', 'lib/loans/rateFeed.ts', 'lib/market/ecb.ts'],

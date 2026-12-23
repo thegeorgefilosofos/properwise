@@ -39,7 +39,7 @@ export const DIGESTS: Record<string, CopyFn> = {
 
   digest_tax: (c) => ({
     subject: 'Your tax deadlines', html: shell({
-      preheader: 'Form E2, ENFIA and installments, at a glance.',
+      preheader: 'Form E2, ENFIA and instalments, at a glance.',
       bodyHtml: eyebrow('Tax calendar') + h('Your deadlines, gathered') + hi(c)
         + p('The tax obligations coming up, in one message:')
         + digestList(c.digestItems)

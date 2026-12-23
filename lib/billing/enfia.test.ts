@@ -713,7 +713,7 @@ ok('μηδέν έτη → νεόδμητο (κανονική περίπτωση)
   ok('το όριο αξίας 400.000€ μένει και το 2027', rd.maxHomeValue === 400_000)
   ok('η σημείωση γράφει και τα δύο ζεύγη ορίων', rd.note.includes('έως 2.000 κατοίκους') && rd.note.includes('έως 2.200'))
   // Κανένα από τα κείμενα που διαβάζουν τον κανόνα δεν τον ξαναγράφει με το χέρι.
-  for (const f of ['lib/tools/enfiaRelief.ts', 'app/odigos/pos-ypologizetai-o-enfia/page.tsx', 'app/dashboard/components/assistantPersona.ts']) {
+  for (const f of ['lib/tools/enfiaRelief.ts', 'app/odigos/pos-ypologizetai-o-enfia/view.tsx', 'app/dashboard/components/assistantPersona.ts']) {
     const src = readFileSync(f, 'utf8')
     ok(`${f}: χωρίς «κάτω των 1.500» ή «λιγότερους από 1.500»`, !/(κάτω των|λιγότερους από|λιγότερο από) 1\.500/.test(src))
     ok(`${f}: διαβάζει το πεδίο πληθυσμού`, src.includes('settlementPopulationCriteria('))

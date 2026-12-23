@@ -36,13 +36,13 @@ import { monthNom, monthGen, monthAcc } from '@/lib/core/months';
 import { enfiaInstalmentRule, enfiaInstalmentDates } from '../enfiaText';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
   RelatedGuides, guideJsonLd, LINK_STYLE, longDate, dayMonth, dateCells, type GuideFaqItem,
 } from '../GuideParts';
 
 export const revalidate = 86400;
 
-const H1 = 'Φορολογικές προθεσμίες ιδιοκτήτη ακινήτου';
+const H1 = 'Φορολογικές προθεσμίες ιδιοκτήτη ακινήτου: ΕΝΦΙΑ, Ε9, δήλωση';
 const TITLE = H1;
 const DESC =
   'Πότε πληρώνεται ο ΕΝΦΙΑ, πότε χρειάζεται Ε9, ως πότε υποβάλλεται η δήλωση εισοδήματος '
@@ -181,6 +181,11 @@ export default function Page() {
     : undefined;
   const FAQ = faqFor({ autofile: at.autofile.date, issue: at.issue.date, first: at.first.date, last: at.last.date });
   const S = sectionsFor(at.autofile.date, at.decl.date);
+  // Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (22/12/2026), με τις ημερομηνίες του ίδιου ημερολογίου με τον
+  // πίνακα· ίδια με τη σύνοψη του αγγλικού οδηγού.
+  const QUICK = `Ο ιδιοκτήτης ακινήτου έχει τέσσερις σταθερές προθεσμίες: το εκκαθαριστικό του ΕΝΦΙΑ γύρω στις ${longDate(at.issue.date)}, `
+    + `πληρωτέο σε έως ${ENFIA_INSTALMENTS} μηνιαίες δόσεις (ν. 4223/2013, όπως κωδικοποιήθηκε στον ν. 5219/2025)· τον έλεγχο του Ε9 πριν από αυτό· `
+    + `τον έλεγχο της προσυμπληρωμένης δήλωσης έως ${longDate(at.autofile.date)}· και τη δήλωση εισοδήματος έως ${longDate(at.decl.date)}.`;
   const jsonLd = guideJsonLd({
     guide: GUIDE, headline: H1, description: DESC, faq: FAQ,
     about: 'Φορολογικές προθεσμίες ιδιοκτήτη ακινήτου: ΕΝΦΙΑ, Ε9, δήλωση εισοδήματος, βραχυχρόνια μίσθωση',
@@ -200,12 +205,11 @@ export default function Page() {
           {H1}
         </h1>
         <GuideUpdated guide={GUIDE} />
-        {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό
-            ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
+        <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
         <GuideToc sections={Object.values(S)} />
 
         <p className="lg-p">
-          {`Ο ιδιοκτήτης ακινήτου έχει τέσσερις σταθμούς τον χρόνο: το εκκαθαριστικό και τις δόσεις του ΕΝΦΙΑ, τον έλεγχο του Ε9, τον έλεγχο της προσυμπληρωμένης δήλωσης τον ${monthAcc(month0(at.autofile.date))} και την υποβολή της δήλωσης εισοδήματος τον ${monthAcc(month0(at.decl.date))}. Όποιος νοικιάζει βραχυχρόνια προσθέτει δύο υποχρεώσεις κάθε μήνα.`}
+          {`Ο ιδιοκτήτης ακινήτου έχει τέσσερις σταθμούς τον χρόνο: το εκκαθαριστικό και τις δόσεις του ΕΝΦΙΑ, τον έλεγχο του Ε9, την προσυμπληρωμένη δήλωση τον ${monthAcc(month0(at.autofile.date))} και την υποβολή της δήλωσης εισοδήματος τον ${monthAcc(month0(at.decl.date))}. Όποιος νοικιάζει βραχυχρόνια προσθέτει δύο υποχρεώσεις κάθε μήνα.`}
         </p>
         <p className="lg-p">
           {`Ο πίνακας δείχνει τους σταθμούς των επόμενων δώδεκα μηνών, όπως τους βλέπει και το ημερολόγιο του ${PRODUCT_NAME}: με μετάθεση σε εργάσιμη, με το ποιος κάνει την ενέργεια και με το αν η ημερομηνία είναι του νόμου ή περυσινή. Από τις ενδιάμεσες δόσεις του ΕΝΦΙΑ φαίνεται μόνο η επόμενη. Οι δύο υποχρεώσεις της βραχυχρόνιας δεν εμφανίζονται στον πίνακα, γιατί επαναλαμβάνονται κάθε μήνα· τις εξηγεί η ενότητα 5.`}
@@ -235,7 +239,8 @@ export default function Page() {
                     <th scope="row">
                       <span style={{ display: 'block', fontWeight: 600, color: 'var(--text-primary)' }}>{o.title}</span>
                       <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-tertiary)' }}>
-                        {`${whoOf(o)} · ${CONFIDENCE_LABEL[o.confidence]}`}
+                        {/* Η ετικέτα βεβαιότητας σε μία γραμμή: στα 320 το «ημερομηνία» έμενε μόνο του. */}
+                        {whoOf(o)}{'\u00a0· '}<span style={{ whiteSpace: 'nowrap' }}>{CONFIDENCE_LABEL[o.confidence]}</span>
                       </span>
                     </th>
                     {/* ΗΜΕΡΑ, ΜΗΝΑΣ, ΕΤΟΣ ΣΕ ΤΡΕΙΣ ΚΑΘΕΤΕΣ. Στοιχισμένο δεξιά, το «5 Οκτ»

@@ -14,9 +14,8 @@
 // 32 bit αρκεί για να ξεχωρίσει δύο εκδόσεις της ίδιας κάρτας.
 // ═══════════════════════════════════════════════════════════════════════════
 
-/** Επτά χαρακτήρες βάσης 36 από το σχέδιο και το περιεχόμενο της κάρτας. */
-export function ogVersion(content: unknown): string {
-  const s = `${process.env.OG_FRAME_HASH ?? ''}|${JSON.stringify(content)}`;
+/** FNV-1a 32 bit, σε επτά χαρακτήρες βάσης 36. */
+function fnv(s: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
@@ -25,5 +24,23 @@ export function ogVersion(content: unknown): string {
   return h.toString(36).padStart(7, '0');
 }
 
+/**
+ * Το αποτύπωμα του περιεχομένου μόνο, χωρίς το σχέδιο. ΣΕ ΔΥΟ ΒΗΜΑΤΑ (22/12/2026):
+ * έτσι το ευρετήριο των σελίδων (app/og/shareIndex.ts) κρατά αυτό το αποτύπωμα
+ * και όχι την κάρτα· η έκδοση βγαίνει στο χτίσιμο με το σχέδιο της ώρας.
+ */
+export const contentDigest = (content: unknown): string => fnv(JSON.stringify(content));
+
+/** Η έκδοση από το αποτύπωμα του περιεχομένου και το σχέδιο (`OG_FRAME_HASH`). */
+const versionOf = (digest: string): string => fnv(`${process.env.OG_FRAME_HASH ?? ''}|${digest}`);
+
+/** Επτά χαρακτήρες βάσης 36 από το σχέδιο και το περιεχόμενο της κάρτας. */
+export function ogVersion(content: unknown): string {
+  return versionOf(contentDigest(content));
+}
+
 /** Η διεύθυνση της κάρτας με την έκδοσή της. */
 export const ogUrl = (slug: string, content: unknown): string => `/og/${slug}?v=${ogVersion(content)}`;
+
+/** Η ίδια διεύθυνση, από το αποτύπωμα του ευρετηρίου. */
+export const ogUrlOfDigest = (slug: string, digest: string): string => `/og/${slug}?v=${versionOf(digest)}`;

@@ -7,7 +7,7 @@
 // `Intl.DateTimeFormat('el-GR')` — το πρότυπο CLDR, το ίδιο που χρησιμοποιεί το
 // λειτουργικό του χρήστη. Αν κάποιος τον ξαναγράψει «με το μάτι», πέφτει εδώ.
 // ═══════════════════════════════════════════════════════════════════════════
-import { MONTHS_NOM, MONTHS_GEN, MONTHS_SHORT, monthNom, monthGen, monthShort, monthYearLabel, mondayFirst, DAY_NAMES_SHORT } from './months';
+import { MONTHS_NOM, MONTHS_GEN, MONTHS_SHORT, monthNom, monthGen, monthShort, monthYearLabel, monthYearNum, mondayFirst, DAY_NAMES_SHORT } from './months';
 
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; console.error(`✗ ${name}`); } };
@@ -77,6 +77,12 @@ ok('κενό επιστρέφεται αυτούσιο', monthYearLabel('') === 
   ok('το Σαββατοκύριακο κάθεται μαζί',
     DAY_NAMES_SHORT.indexOf('Κυρ') - DAY_NAMES_SHORT.indexOf('Σαβ') === 1);
 }
+
+// «12/2026» από «2026-12»: ο μήνας σε στενή στήλη πίνακα (το μίσθωμα ανά έτος
+// της αναπροσαρμογής, όπου η ημέρα είναι πάντα η 1η του μήνα).
+ok('monthYearNum: «12/2026» από «2026-12»', monthYearNum('2026-12') === '12/2026');
+ok('monthYearNum: «01/2027» με το μηδενικό', monthYearNum('2027-01') === '01/2027');
+ok('monthYearNum: άγνωστη είσοδος μένει αυτούσια', monthYearNum('2026') === '2026');
 
 console.log(fail === 0 ? `months: ✓ ${pass}` : `months: ✓ ${pass} · ✗ ${fail}`);
 if (fail > 0) process.exit(1);

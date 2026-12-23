@@ -84,6 +84,13 @@ export const ORG_ID = `${SITE}/#organization`;
  * προεπισκόπηση του συνδέσμου της.
  */
 export const PRODUCT_NAME = 'PROPERWISE';
+
+/**
+ * Η ΥΠΟΓΡΑΦΗ ΤΩΝ ΚΕΙΜΕΝΩΝ, ΜΙΑ ΓΡΑΦΗ (22/12/2026). Οι οδηγοί έγραφαν «Ομάδα
+ * PROPERWISE», οι υπολογιστές και οι κόμβοι θέματος «Ομάδα Properwise»: δύο
+ * γραφές της ίδιας υπογραφής στον ίδιο ιστότοπο.
+ */
+export const TEAM_NAME = `Ομάδα ${PRODUCT_NAME}`;
 export const PRODUCT_TAGLINE =
   'Έσοδα, δαπάνες, ενοικιαστές, φόροι και προθεσμίες κάθε ακινήτου σε ένα μέρος.';
 

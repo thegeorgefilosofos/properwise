@@ -22,8 +22,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFileSync } from 'node:fs';
-import { hy } from '@/components/Hyphen';
+import { existsSync, readFileSync } from 'node:fs';
+import { hy, refsOnly } from '@/components/Hyphen';
 import { GUIDES } from './guides';
 
 const SHY = '\u00AD';
@@ -44,9 +44,38 @@ async function main() {
   ok('το `hy()` βάζει ακόμη μαλακά ενωτικά (ο έλεγχος δεν είναι κενός)',
     renderToStaticMarkup(createElement('p', null, hy('Το τέλος ανθεκτικότητας στην κλιματική κρίση.'))).includes(SHY));
 
+  // ── ΚΑΙ ΣΤΟΝ ΠΙΝΑΚΑ ΟΙ ΠΑΡΑΠΟΜΠΕΣ ΔΕΝ ΣΠΑΝΕ (22/12/2026) ───────────────────
+  // Το `table` περνούσε άθικτο: «·» στην άκρη γραμμής στις κεφαλίδες γραμμών
+  // και εύρη ημερομηνιών χωρισμένα μετά την παύλα. Μόνο `bindRefs`, χωρίς
+  // ενωτικά ούτε δέσιμο μικρών λέξεων.
+  const tbl = renderToStaticMarkup(createElement('div', null, refsOnly(
+    createElement('table', null, createElement('tbody', null, createElement('tr', null,
+      createElement('th', null, 'Ιδιοκτήτης · Ημερομηνία του νόμου'),
+      createElement('td', null, '01/07/2026–31/12/2026 και η δόση')))))));
+  ok('πίνακας: η «·» δεμένη με την προηγούμενη λέξη', tbl.includes('Ιδιοκτήτης\u00a0· Ημερομηνία'));
+  ok('πίνακας: το εύρος δεν σπάει μετά την παύλα', tbl.includes('–\u206031/12/2026'));
+  ok('πίνακας: καμία μικρή λέξη δεμένη (η στήλη τυλίγεται στα κενά της)', tbl.includes('και η δόση'));
+  ok('πίνακας: κανένα μαλακό ενωτικό', !tbl.includes(SHY));
+
+  // ── ΚΑΙ ΣΤΟΝ ΣΥΝΔΕΣΜΟ Η ΠΑΡΑΠΟΜΠΗ ΔΕΝ ΣΠΑΕΙ (23/12/2026) ───────────────────
+  // Ο σύνδεσμος περνούσε άθικτος: «(ΦΕΚ Α΄ 198/11.11.2025)» μέσα σε <a> στις πηγές
+  // έμενε μόνο του στην τελευταία γραμμή στα 320. Μόνο `bindRefs`: ούτε ενωτικά
+  // ούτε δέσιμο μικρών λέξεων, ούτε στο `hy()`.
+  for (const [name, wrap] of [['refsOnly', refsOnly], ['hy', hy]] as const) {
+    const link = renderToStaticMarkup(createElement('div', null, wrap(
+      createElement('li', null, 'Κλίμακα: ', createElement('a', { href: '/x' }, 'ν. 5246/2025 (ΦΕΚ Α΄ 198/11.11.2025)'), '.'))));
+    ok(`σύνδεσμος (${name}): η παραπομπή δεμένη`, link.includes('ΦΕΚ\u00a0Α΄\u00a0198/11.11.2025'));
+    ok(`σύνδεσμος (${name}): κανένα μαλακό ενωτικό μέσα στον σύνδεσμο`, !/<a[^>]*>[^<]*\u00ad/.test(link));
+  }
+
   // Και ο κόμβος των εργαλείων (27.10.2026): ίδια σύνθεση (app/HubParts.tsx), ίδιος κανόνας.
   const routes = [{ href: '/odigos', file: './page' }, { href: '/ergaleia', file: '../ergaleia/page' },
-    ...GUIDES.map(g => ({ href: g.href, file: `.${g.href.slice('/odigos'.length)}/page` }))];
+    // Οι οδηγοί χωρίς page.tsx αποδίδονται από τον διανομέα του /en: το
+    // `view.tsx` του φακέλου τους (app/odigos/GuideDoc.tsx, 22/12/2026).
+    ...GUIDES.map(g => {
+      const dir = `.${g.href.slice('/odigos'.length)}`;
+      return { href: g.href, file: existsSync(`app/odigos/${dir.slice(2)}/page.tsx`) ? `${dir}/page` : `${dir}/view` };
+    })];
   let seen = 0;
   for (const r of routes) {
     const mod = await import(r.file) as { default: () => ReactElement };
@@ -85,7 +114,17 @@ async function main() {
   const prose = /\.gd \.lg-p, \.gd \.lg-ul li \{([^}]*hyphens[^}]*)\}/.exec(css)?.[1] ?? '';
   ok('η στήλη του οδηγού συλλαβίζεται από τον περιηγητή (hyphens: auto)', /hyphens\s*:\s*auto/.test(prose));
   // Πέρα πέρα χωρίς ελληνικό λεξικό (Firefox, Safari) ανοίγει ποτάμια λευκού.
-  ok('και στοιχίζεται αριστερά, όχι πέρα πέρα', /text-align\s*:\s*start/.test(prose) && !/justify/.test(prose));
+  ok('στο κινητό στοιχίζεται αριστερά', /text-align\s*:\s*start/.test(prose) && !/justify/.test(prose));
+  // ΠΕΡΑ ΠΕΡΑ ΑΠΟ ΤΗΝ ΤΑΜΠΛΕΤΑ: ΜΕΤΡΗΘΗΚΕ ΚΑΙ ΔΕΝ ΜΠΗΚΕ (22/12/2026, βλ. app/globals.css,
+  // «ΠΟΙΟΤΗΤΑ ΟΔΗΓΩΝ», 1). Στον οδηγό 20–23% των κενών άνοιγαν πάνω από 0,6em
+  // αντί για 1–2% με αριστερή στοίχιση. Το σώμα το κρατά αριστερά ο κανόνας
+  // `!important` του `.pf-read`· η σύντομη απάντηση δεν είναι στη λίστα του,
+  // άρα κανένας κανόνας δεν πρέπει να τη στοιχίζει πλήρως.
+  ok('το σώμα του οδηγού μένει αριστερά σε κάθε πλάτος (.pf-read, !important)',
+    /\.pf-read :is\(\.lg-p, \.lg-ul li, \.lg-just, \.po-just, \.lg-lede p, \.lg-note\) \{ text-align: left !important;/.test(css));
+  const quickJustified = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+    .filter(([, sel, body]) => /gd-quick-p/.test(sel) && /text-align\s*:\s*justify/.test(body));
+  ok(`η σύντομη απάντηση δεν στοιχίζεται πλήρως (${quickJustified.map(m => m[1].trim()).join(' | ')})`, quickJustified.length === 0);
 
   console.log(fail ? `✗ softHyphens: ${fail} απέτυχαν, ${pass} πέρασαν` : `✓ softHyphens: ${pass} έλεγχοι πέρασαν`);
   if (fail) process.exit(1);

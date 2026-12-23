@@ -78,7 +78,7 @@ const TITLE = H1;
 // τους 249 της πρώτης γραφής κοβόταν ακριβώς η ημερομηνία της τραπεζικής είσπραξης.
 const DESC =
   `Πώς φορολογούνται τα ενοίκια το 2026: κλίμακα ${NEW_SCALE}, τεκμαρτή έκπτωση ${DEDUCTION} `
-  + `και τραπεζική είσπραξη (ν. 5222/2025, από ${BANK_FROM}). Με παραδείγματα.`;
+  + `και τραπεζική είσπραξη από ${BANK_FROM}. Με λυμένα παραδείγματα.`;
 const GUIDE = guideAt('/odigos/forologia-enoikion-2026');
 const URL = siteUrl(GUIDE.href);
 
@@ -222,7 +222,7 @@ const GLANCE: readonly GlanceFact[] = [
  * και την κλίμακα από τον πίνακα που υπολογίζει.
  */
 const QUICK = `Για εισοδήματα του φορολογικού έτους ${FIRST_YEAR_NEW_BRACKETS}, τα ενοίκια φορολογούνται χωριστά από τον μισθό, `
-  + `με κλίμακα ${rateSeries(NEW)} (${TOP_RATE} πάνω από ${feWhole(THRESHOLD)}· άρθρο 40 παρ. 4 ΚΦΕ, όπως άλλαξε με τον ν. 5246/2025). `
+  + `με κλίμακα ${rateSeries(NEW)} (${TOP_RATE} πάνω από ${feWhole(THRESHOLD)}· άρθρο 40 παρ. 4 ΚΦΕ, όπως άλλαξε με τον νόμο 5246/2025). `
   + `Φορολογείται από το πρώτο ευρώ το ${TAXED_SHARE} των ακαθάριστων μισθωμάτων, μετά την τεκμαρτή έκπτωση ${DEDUCTION}.`;
 
 export default function Page() {
@@ -242,11 +242,8 @@ export default function Page() {
           {H1}
         </h1>
         <GuideUpdated guide={GUIDE} />
-        {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό
-            ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
-        <GuideToc sections={Object.values(S)} />
-
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+        <GuideToc sections={Object.values(S)} />
 
         {/* Εισαγωγή. Το «φορολογείται χωριστά από τον μισθό» και ο στόχος του
             οδηγού τα λέει πια η σύντομη απάντηση (21/12/2026). */}

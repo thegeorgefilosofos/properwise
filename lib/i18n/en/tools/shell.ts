@@ -30,10 +30,10 @@ export const TOOL_SHELL_EN = {
   faqTitle: 'What people ask before they calculate',
   faqOver: 'FAQ',
   privacy: {
-    q: 'Is any data stored?',
+    q: 'Does the calculator store the amounts I enter?',
     a: 'No. The calculation runs on the device and no amount is kept in an account or database. Amounts go into the page address only so the page can be shared; it requires neither an email nor an account.',
   },
-  byline: 'Text and examples: the Properwise team.',
+  byline: 'Text and examples: the PROPERWISE team.',
 };
 
 /** Οι πηγές κάθε υπολογιστή (TOOL_SOURCES του PublicChrome), στα αγγλικά. */

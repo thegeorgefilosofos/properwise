@@ -16,7 +16,7 @@ export const NEXT_YEAR_CHECKED = '2026-12-10';
 
 /** «Για το 2027 δεν έχει δημοσιευτεί ακόμη επίσημη απόφαση (έλεγχος: 10/12/2026).» */
 export const notYetPublished = (year: number): string =>
-  `Για το ${year} δεν έχει δημοσιευτεί ακόμη επίσημη απόφαση (έλεγχος: ${grDate(NEXT_YEAR_CHECKED)}).`;
+  `Για το ${year} δεν έχει δημοσιευτεί ακόμη επίσημη απόφαση (έλεγχος:\u00a0${grDate(NEXT_YEAR_CHECKED)}).`;
 
 /** Ο αγγλικός δίδυμος του `notYetPublished`. */
 export const notYetPublishedEn = (year: number): string =>

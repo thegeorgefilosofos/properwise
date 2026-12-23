@@ -473,7 +473,7 @@ const trialLine = (en: boolean): string => (en ? TRIAL_LINE_EN : TRIAL_LINE).man
  * ή κοινοποιημένος σύνδεσμος τα ταξιδεύει μαζί του. Η απάντηση λέει τι ισχύει.
  */
 export const TOOL_PRIVACY_FAQ = {
-  q: 'Αποθηκεύονται τα δεδομένα;',
+  q: 'Αποθηκεύονται τα ποσά που γράφω στον υπολογιστή;',
   a: 'Όχι. Ο υπολογισμός γίνεται στη συσκευή και κανένα ποσό δεν αποθηκεύεται σε λογαριασμό '
    + 'ή βάση δεδομένων. Τα ποσά μπαίνουν στη διεύθυνση της σελίδας μόνο για την κοινοποίησή της· '
    + 'δεν χρειάζεται ούτε email ούτε εγγραφή.',
@@ -664,9 +664,11 @@ export function ToolCta({ title, body, href = withSignupEntry('/signup', 'calcul
       display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14,
     }}>
       <div style={{ flex: 1, minWidth: 240 }}>
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.015em' }}>
+        {/* Τίτλος μίας ως δύο γραμμών: `balance`, ώστε το «χωρίς ξαναϋπολογισμό»
+            να μη μένει μόνο του στη δεύτερη γραμμή στα 320 και 390 (23/12/2026). */}
+        <div className="po-cta-title" style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.015em', textWrap: 'balance' }}>
           {title}
-        </p>
+        </div>
         <p className="po-just" style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)' }}>{hy(<>
           {body}
         </>)}</p>

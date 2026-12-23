@@ -17,7 +17,7 @@
 //  · Όριο, έτη, ανά έτος, κλάσμα υλικών, παράθυρο δαπανών, νόμος και ΚΥΑ:
 //    lib/accounting/renovation39b.ts, οι ίδιες σταθερές που διαβάζει ο οδηγός.
 //  · Το παράδειγμα είναι το δεύτερο του οδηγού (`EX2` στο
-//    app/odigos/ekptosi-forou-anakainisis/page.tsx), υπολογισμένο με τη
+//    app/odigos/ekptosi-forou-anakainisis/view.tsx), υπολογισμένο με τη
 //    `renovationCredit`, με ετικέτα «Παράδειγμα».
 //  · Η λήξη ελέγχεται και στο μητρώο ισχύος (`renovation-39b` του
 //    lib/legal/validity.ts), απ' όπου έρχεται και το νομοσχέδιο που εκκρεμεί.

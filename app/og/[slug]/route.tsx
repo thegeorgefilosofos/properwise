@@ -4,7 +4,7 @@
 // μόνο για να αλλάζει η διεύθυνση όταν αλλάζει η εικόνα.
 import { ogFrame } from '../frame';
 import { ogHome, homeProof } from '../homeFrame';
-import { SHARE_CARDS } from '../share';
+import { SHARE_CARDS } from '../shareCards';
 
 export const dynamic = 'force-static';
 

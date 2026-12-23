@@ -20,7 +20,7 @@
 // email δεν είχαν καμία επικεφαλίδα. Η Λογιστική είχε τίτλο, γραμμένο ως `h2`.
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync, globSync, existsSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { join, dirname, relative } from 'node:path'
 
 /** Κελύφη που παρέχουν `h1` για λογαριασμό του καλούντος. */
 // Το `<ToolPageEn` (app/en/ToolPageEn.tsx) αποδίδει το `<h1>` κάθε αγγλικού υπολογιστή
@@ -69,7 +69,16 @@ for (const file of files) {
   if (/<h1[\s>]/.test(dom)) continue
   // Σελίδα που ξαναεξάγει άλλη σελίδα (οι αγγλικές είσοδος, εγγραφή, επαναφορά
   // ξαναχρησιμοποιούν τις ελληνικές): η επικεφαλίδα κρίνεται στο αρχείο-πηγή.
-  const re = /^export \{ default \} from '(\.[^']+)';?\s*$/m.exec(src)
+  // Και μέσα από το app/en/lazy.tsx (22/12/2026): `export { LoginScreen as default }
+  // from '../lazy'` δείχνει στο `dynamic(() => import('../login/page'))` εκεί.
+  let re = /^export \{ default \} from '(\.[^']+)';?\s*$/m.exec(src)
+  const lazy = /^export \{ (\w+) as default \} from '(\.[^']+)';?\s*$/m.exec(src)
+  if (!re && lazy) {
+    const lazyFile = join(dirname(file), lazy[2]) + '.tsx'
+    const hop = existsSync(lazyFile)
+      && new RegExp(`export const ${lazy[1]} = dynamic\\(\\(\\) => import\\('(\\.[^']+)'\\)`).exec(readFileSync(lazyFile, 'utf8'))
+    if (hop) re = [null, join(relative(dirname(file), dirname(lazyFile)), hop[1])]
+  }
   if (re) {
     const target = join(dirname(file), re[1]) + '.tsx'
     if (existsSync(target)) {

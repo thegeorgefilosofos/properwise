@@ -12,7 +12,7 @@ import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED, limitsChecked } from '../../pageUpdated';
-import { EnfiaCalculator } from '../../ypologismos-enfia/EnfiaCalculator';
+import { EnfiaCalculator } from '../lazy';
 import { SPEC } from '../../ypologismos-enfia/spec';
 import { ToolPageEn } from '../ToolPageEn';
 import EnfiaEn from './en';
@@ -53,14 +53,14 @@ export default function Page() {
   const quick = {
     q: `How is ENFIA ${year} calculated?`,
     a: `ENFIA ${year} on a building is its floor area times the zone’s base tax (${zoneRange} per m²), times the floor and age coefficients `
-     + `and your ownership share (Law 4223/2013, codified in Law 5219/2025). An automatic reduction of up to ${wealthMax} applies depending on `
-     + `the total value of your property, and the tax is paid in up to ${ENFIA_INSTALMENTS} installments.`,
+     + `and your ownership share (Law 4223/2013). An automatic reduction of up to ${wealthMax} applies depending on `
+     + `the total value of your property, and the tax is paid in up to ${ENFIA_INSTALMENTS} instalments.`,
   };
   const glance = [
     { k: 'Base zone tax', v: `${zoneRange} per m²` },
     { k: 'Automatic reduction', v: `up to ${wealthMax}` },
     { k: 'Surcharge', v: `above ${f.feWhole(ENFIA_SURCHARGE_THRESHOLD)}` },
-    { k: 'Installments', v: `up to ${ENFIA_INSTALMENTS}` },
+    { k: 'Instalments', v: `up to ${ENFIA_INSTALMENTS}` },
     { k: 'Official amount', v: 'the AADE assessment notice' },
   ];
   return (

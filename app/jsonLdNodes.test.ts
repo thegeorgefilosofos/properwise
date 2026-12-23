@@ -26,6 +26,7 @@ import { enTools } from '@/lib/i18n/en/tools';
 import { enGuides } from '@/lib/i18n/en/guides';
 import { elPathFor } from '@/lib/i18n/paths';
 import { LISTED_GUIDES } from './odigos/guides';
+import { GUIDE_INTERNAL } from './odigos/GuideDoc';
 import { PAGE_UPDATED } from './pageUpdated';
 import * as enDispatcher from './en/[[...slug]]/page';
 import * as methodPage from './methodologia/view';
@@ -98,9 +99,11 @@ async function main() {
     checkApp(graphOf(await html(enPage(t.href)), t.href), t.href, siteUrl(t.href), dated[elPathFor(t.href) ?? '']);
   }
   // ── Οι ελληνικοί οδηγοί ─────────────────────────────────────────────────
+  // Από τον διανομέα, όπως τους σερβίρει το next.config.ts (/odigos/:slug →
+  // `GUIDE_INTERNAL`): κανένας οδηγός δεν έχει πια δικό του page.tsx.
   for (const g of LISTED_GUIDES) {
-    const mod = await import(`.${g.href}/page`) as { default: () => ReactElement | Promise<ReactElement> };
-    checkArticle(graphOf(await html(mod.default()), g.href), g.href, g.updated);
+    const page = enPage(`${GUIDE_INTERNAL}/${g.href.slice('/odigos/'.length)}`);
+    checkArticle(graphOf(await html(page), g.href), g.href, g.updated);
   }
   // ── Οι αγγλικοί οδηγοί: ημερομηνίες του ελληνικού (lib/i18n/en/guides) ─────
   for (const g of enGuides()) {

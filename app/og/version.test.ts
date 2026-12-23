@@ -9,7 +9,9 @@
 // από τον ζωντανό υπολογισμό της, όχι με το χέρι.
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync } from 'node:fs';
-import { SHARE_CARDS, shareImage } from './share';
+import { shareImage } from './share';
+import { SHARE_CARDS, shareIndexEntries } from './shareCards';
+import { SHARE_INDEX } from './shareIndex';
 import { HOME_CARD, HOME_SHARE_IMAGE, homeYear } from './homeShare';
 import { ogVersion, ogUrl } from './version';
 import { homeWords, homeProof } from './homeFrame';
@@ -38,6 +40,14 @@ const before = ogVersion({ a: 1 });
 process.env.OG_FRAME_HASH = 'allo-sxedio';
 ok('αλλάζει όταν αλλάζει το σχέδιο', ogVersion({ a: 1 }) !== before);
 delete process.env.OG_FRAME_HASH;
+// ΤΟ ΕΥΡΕΤΗΡΙΟ ΤΩΝ ΣΕΛΙΔΩΝ ΛΕΕΙ ΟΣΑ Ο ΚΑΤΑΛΟΓΟΣ (22/12/2026). Οι σελίδες δεν
+// διαβάζουν πια τον κατάλογο (app/og/share.ts)· αν το ευρετήριο μείνει πίσω,
+// η σελίδα δείχνει παλιά έκδοση ή άλλο alt. Διόρθωση: npx tsx scripts/machine-files.ts
+ok('το app/og/shareIndex.ts είναι ίδιο με τον κατάλογο (αλλιώς: npx tsx scripts/machine-files.ts)', JSON.stringify(SHARE_INDEX) === JSON.stringify(shareIndexEntries()));
+// Και η διεύθυνση και το alt κάθε σελίδας είναι του καταλόγου, όπως πριν από το ευρετήριο.
+const fromCatalog = (s: string) => s === 'home' ? HOME_SHARE_IMAGE : { url: ogUrl(s, SHARE_CARDS[s]), width: 1200, height: 630,
+  alt: SHARE_CARDS[s].home ? `PROPERWISE: ${SHARE_CARDS[s].title}` : SHARE_CARDS[s].title };
+for (const s of slugs) ok(`${s}: η σελίδα παίρνει την ίδια εικόνα με τον κατάλογο`, JSON.stringify(shareImage(s)) === JSON.stringify(fromCatalog(s)));
 ok('η αρχική έχει την ίδια διεύθυνση από τη ρίζα και από τον κατάλογο', shareImage('home').url === HOME_SHARE_IMAGE.url && HOME_SHARE_IMAGE.url === ogUrl('home', SHARE_CARDS['home']));
 ok('η αρχική κρατά διαστάσεις 1200×630', HOME_SHARE_IMAGE.width === 1200 && HOME_SHARE_IMAGE.height === 630);
 ok('η αγγλική αρχική έχει δικό της alt', shareImage('en-home').alt === `PROPERWISE: ${HOME_HERO.en.h1.join(' ')}`);

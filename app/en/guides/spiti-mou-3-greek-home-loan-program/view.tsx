@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fmtFor } from '@/lib/core/format';
+import { bindRefs } from '@/lib/core/hyphenate';
 import {
   SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
   SPITI_MOU_LEGAL, SPITI_MOU_2_OUTCOME, SPITI_MOU_3_INTEREST, spitiMouStatus,
@@ -99,8 +100,10 @@ const OUTCOME = `By ${date(O2.asOf)}, ${f.fn(O2.approvals)} loans were approved 
 const DSTI = `All loan payments together can take up to ${share(DSTI_LIMIT.firstTimeBuyer)} of net income if you are borrowing for the first time, and ${share(DSTI_LIMIT.other)} if you have had a mortgage before or already own property (Bank of Greece Executive Committee Act 227/1/08.03.2024, from 1 January 2025). The limit applies with or without a program.`;
 
 type Cell = { text: string; kind: 'official' | 'none'; ref?: string };
-const off = (text: string): Cell => ({ text, kind: 'official' });
-const kya = (text: string, ref: string): Cell => ({ text, kind: 'official', ref: art(ref) });
+// Τα κελιά φτάνουν στο `CellView` ως όρισμα, όχι ως παιδιά, οπότε το `refsOnly()`
+// του GuideShellEn δεν τα βλέπει: το «10 m²» έσπαγε σε δύο γραμμές (23/12/2026).
+const off = (text: string): Cell => ({ text: bindRefs(text), kind: 'official' });
+const kya = (text: string, ref: string): Cell => ({ text: bindRefs(text), kind: 'official', ref: art(ref) });
 const NOT_FOUND: Cell = { text: 'Not found in an official source', kind: 'none' };
 const ROWS: { label: string; cells: [Cell, Cell, Cell] }[] = [
   { label: 'Run by', cells: [off(`${DYPA}, the Public Employment Service`), off(`${HDB}, with Recovery and Resilience Facility funds`), kya(`${HDB}, with Recovery and Resilience Facility funds`, K.budgetEur.ref)] },
@@ -137,8 +140,9 @@ const STEPS = [
   { title: 'A preliminary contract only after the property is checked', body: 'Approval is given for a specific property, after pre-approval. A property that misses the criteria ends the application.' },
 ];
 
-const H1 = `${N3}: what the earlier programs offered and what changes`;
-const DESC = `The terms of Greece’s ${N3} home loan under decision ${KYA.number}, article by article, next to the limits of ${N1} and ${N2}.`;
+const H1 = `${N3}: who qualifies, the terms and what changes`;
+const DESC = `Greece’s ${N3} home loan: age ${K.ageMin.value} to ${K.ageMax.value}, loans up to ${f.feWhole(K.maxAmount.value)} `
+  + `for homes up to ${f.feWhole(K.maxPropertyValue.value)}, the income limits and what changes from ${N2}.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-spiti-mou-3') });
@@ -154,6 +158,12 @@ function CellView({ c }: { c: Cell }) {
 function Ext({ href, children }: { href: string; children: ReactNode }) {
   return <a href={href} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>{children}</a>;
 }
+
+// The answer first (22/12/2026), 40 to 60 words, from the terms of the decision (lib/loans/spitiMou3.ts).
+const QUICK = `${N3} offers state-backed home loans to people aged ${K.ageMin.value} to ${K.ageMax.value} with income of ${f.feWhole(K.incomeMin.value)} `
+  + `to ${f.feWhole(K.incomeSingle.value)} for a single person (${f.feWhole(K.incomeMarriedBase.value)} for a couple, plus `
+  + `${f.feWhole(K.incomeMarriedPerChild.value)} per child). It lends up to ${f.fpRate(K.maxLtvPct.value)} of the value and `
+  + `${f.feWhole(K.maxAmount.value)}, for a home worth up to ${f.feWhole(K.maxPropertyValue.value)} (decision ${KYA.number}).`;
 
 export default function Page() {
   const today = athensToday();
@@ -201,7 +211,7 @@ export default function Page() {
         <p className="lg-p">{`The III column is from ${KYA_EN}; the article is under each value.`}</p>
         <div className="po-table-box" style={{ marginTop: 14 }}>
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
-            <table className="po-table tbl-fixed" style={{ ['--tbl-min' as string]: '680px' }}>
+            <table className="po-table tbl-fixed" style={{ ['--tbl-min' as string]: '620px' }}>
               <caption>{`${NAMES.join(', ')}: the criteria one by one`}</caption>
               <colgroup><col style={{ width: '19%' }} />{NAMES.map(n => <col key={n} style={{ width: '27%' }} />)}</colgroup>
               <thead><tr><th scope="col">Criterion</th>{NAMES.map(n => <th key={n} scope="col">{n}</th>)}</tr></thead>
@@ -233,7 +243,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about={`Greek state-backed home loan programs ${N1}, ${N2} and ${N3}`}
+    <GuideShellEn share="en-guide-spiti-mou-3" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`Greek state-backed home loan programs ${N1}, ${N2} and ${N3}`}
       intro={<>
         <p className="lg-p">{`${N3} (“My Home III”, also spelled “Spiti mou 3”) is the next round of Greece’s state-backed home loans for young people and families. ${LINE_3}`}</p>
         {closed && <p className="lg-p">{closed}</p>}

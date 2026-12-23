@@ -28,8 +28,8 @@ const GUIDES_EN: readonly EnGuide[] = [
   },
   {
     el: '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko', topic: 'enfia',
-    title: 'ENFIA 2026: payment, installments and the certificate',
-    desc: 'When each installment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it.',
+    title: 'ENFIA 2026: payment, instalments and the certificate',
+    desc: 'When each instalment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it.',
   },
   {
     el: '/odigos/airbnb-takk-2026', topic: 'enoikia',
@@ -66,6 +66,16 @@ const GUIDES_EN: readonly EnGuide[] = [
     title: 'Spiti mou III: Greece’s state-backed home loans',
     desc: 'The terms of Spiti mou III from the decision in the Government Gazette, article by article, next to what Spiti mou I and II offered.',
   },
+  {
+    el: '/odigos/foros-metavivasis-agorastes-ektos-ee-2027', topic: 'agora',
+    title: 'Greece’s higher transfer tax for buyers resident outside the EU/EEA',
+    desc: 'Who pays the higher rate on a home bought by a tax resident outside the EU/EEA, from when, the Article 42 exception and worked examples.',
+  },
+  {
+    el: '/odigos/akinito-stin-ellada-apo-to-exoteriko', topic: 'enfia',
+    title: 'Owning property in Greece while living abroad',
+    desc: 'Tax number, ENFIA, rental income tax and deadlines for owners outside Greece, with the source of each rule.',
+  },
 ];
 
 /** Οι οδηγοί με αγγλική σελίδα, με τη διαδρομή της. */
@@ -75,7 +85,7 @@ export const enGuides = () => GUIDES_EN.flatMap(g => {
 });
 
 export const GUIDES_HUB_EN = {
-  title: 'Guides to Greek property tax and costs',
+  title: 'Greek property guides: rental tax, ENFIA and deadlines',
   h1: 'Guides for property owners in Greece',
   // Έλεγε τρία θέματα ενώ οι αγγλικοί οδηγοί είναι πια έντεκα (έλεγχος SEO 14/12/2026).
   description: 'Plain-English guides for owners in Greece: rental income tax, ENFIA, Airbnb lets, commercial leases, home loans and deadlines, with worked examples.',

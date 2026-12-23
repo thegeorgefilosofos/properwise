@@ -12,7 +12,7 @@ import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
-import { AdjustCalculator } from '../../anaprosarmogi-enoikiou/AdjustCalculator';
+import { AdjustCalculator } from '../lazy';
 import { ToolPageEn } from '../ToolPageEn';
 import RaiseEn from './en';
 
@@ -54,8 +54,21 @@ export default function Page() {
     res: { rent: f.feWhole(EX_RES.rent), pct: f.fpRate(EX_RES.pct), years: EX_RES.years, rows: RES.rows.map(r => f.fe(r.to)).join(', '),
       simple: f.fe(EX_RES.rent * (1 + (EX_RES.pct / 100) * EX_RES.years)) },
   });
+  // The answer first (22/12/2026), from the same index and cap as the calculator.
+  const quick = {
+    q: 'How much can rent go up in Greece?',
+    a: `As much as the lease says: a fixed rate, or ELSTAT’s consumer price index, which for an increase in ${monthEn(RENT_INDEX_LATEST)} `
+     + `is ${f.fpRate(LATEST)}. There is no general cap on residential rent. On existing commercial leases, increases from `
+     + `${f.date(CAP.from)} to ${f.date(CAP.to)} are capped at ${CAP_PCT} (Article 59, Law 5255/2025).`,
+  };
+  const glance = [
+    { k: 'CPI', v: f.fpRate(LATEST) },
+    { k: `Commercial cap ${CAP_YEAR}`, v: CAP_PCT },
+    { k: 'Cap applies', v: `until ${f.date(CAP.to)}` },
+  ];
   return (
-    <ToolPageEn path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description(CAP_PCT, CAP_YEAR)}
+    <ToolPageEn quick={quick} glance={glance} guide={{ href: '/en/guides/commercial-rent-cap-greece-2026', label: 'The guide: Greece’s commercial rent cap' }}
+      path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description(CAP_PCT, CAP_YEAR)}
       h1={D.h1} lede={D.lede(CAP_PCT)}
       sources={{ kind: 'adjust', checked: CPI_CONFIRMED_AT, updated: PAGE_UPDATED[EL] }} faq={faq}>
       <aside className="po-tool-sources" aria-label={D.indexLabel} style={{ margin: '0 0 clamp(20px,3vw,28px)' }}>

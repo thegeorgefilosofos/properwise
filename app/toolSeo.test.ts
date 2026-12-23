@@ -7,7 +7,7 @@
 // υπολογιστή, σύνδεσμο στην ΑΑΔΕ (και σε ΦΕΚ για τα ενοίκια), την ενότητα «Πώς
 // δηλώνεται στο Ε2», σχήμα συχνών ερωτήσεων μόνο με όσα απαντά η σελίδα,
 // κανονική διεύθυνση, σύνδεσμο στον υπολογιστή στεγαστικού και υπογραφή
-// «Ομάδα Properwise».
+// «Ομάδα PROPERWISE» (TEAM_NAME, lib/core/site.ts).
 //
 // Ο ΕΛΕΓΧΟΣ ΑΠΟΔΙΔΕΙ ΤΙΣ ΣΕΛΙΔΕΣ ΚΑΙ ΞΑΝΑΫΠΟΛΟΓΙΖΕΙ ΑΝΕΞΑΡΤΗΤΑ. Δεν εισάγει
 // τίποτα από τα αρχεία που φτιάχνουν τα παραδείγματα (seo.ts, toolSeo.tsx):
@@ -41,13 +41,13 @@ import { SPEC as RENT_SPEC } from './ypologismos-forou-enoikion/spec';
 import { SPEC as ENFIA_SPEC } from './ypologismos-enfia/spec';
 import * as rentPage from './ypologismos-forou-enoikion/page';
 import * as enfiaPage from './ypologismos-enfia/page';
-import * as enfiaGuidePage from './odigos/pos-ypologizetai-o-enfia/page';
+import * as enfiaGuidePage from './odigos/pos-ypologizetai-o-enfia/view';
 
 let passed = 0, failed = 0;
 const fails: string[] = [];
 const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed++; fails.push(name); } };
 
-const AUTHOR = 'Ομάδα Properwise';
+const AUTHOR = 'Ομάδα PROPERWISE';
 const MORTGAGE = '/ypologismos-stegastikou-daneiou';
 // Το πρόθεμα της διαδρομής του οδηγού ΑΜΑ: πιάνει τον οδηγό και κάθε άγκυρά του.
 const AMA = '/odigos/vraxyxronia-ama';

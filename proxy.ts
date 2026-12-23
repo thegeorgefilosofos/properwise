@@ -98,6 +98,12 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/nea";
     return NextResponse.redirect(url, 308);
   }
+  // Και οι οδηγοί που ζουν στον ίδιο διανομέα (app/odigos/exoteriko.ts).
+  if (pagePath.startsWith("/en/_odigos/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = pagePath.replace("/en/_odigos/", "/odigos/");
+    return NextResponse.redirect(url, 308);
+  }
   // Και το «Για τον Τύπο» (app/typos/view.tsx).
   if (pagePath === "/en/_typos") {
     const url = request.nextUrl.clone();

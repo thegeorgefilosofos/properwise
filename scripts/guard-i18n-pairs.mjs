@@ -47,7 +47,11 @@ const isEn = (route) => route === '/en' || route.startsWith('/en/')
 // δεν έχει `page.tsx` (θα ήταν δική του συνάρτηση) αλλά `view.tsx` και το
 // next.config.ts το ξαναγράφει εκεί. Δεκτό ΜΟΝΟ αν η επανεγγραφή υπάρχει.
 const REWRITES = existsSync('next.config.ts') ? readFileSync('next.config.ts', 'utf8') : ''
+// Και με παράμετρο (22/12/2026): το `source: "/odigos/:slug"` ξαναγράφει κάθε
+// οδηγό χωρίς page.tsx στον διανομέα (app/odigos/GuideDoc.tsx, `GUIDE_INTERNAL`).
+const PATTERNS = [...REWRITES.matchAll(/source: "(\/[a-z0-9-]+)\/:slug"/g)].map(m => m[1] + '/')
 const rewritten = (route) => REWRITES.includes(`source: "${route}"`)
+  || PATTERNS.some(p => route.startsWith(p) && !route.slice(p.length).includes('/'))
 const pageOf = (route) => join(dirOf(route), isEn(route) || (rewritten(route) && !existsSync(join(dirOf(route), 'page.tsx'))) ? 'view.tsx' : 'page.tsx')
 // Σελίδα noindex (π.χ. η επαναφορά κωδικού) δεν δηλώνει hreflang: δεν
 // ευρετηριάζεται σε καμία γλώσσα. Αρκεί να είναι noindex και οι ΔΥΟ πλευρές.

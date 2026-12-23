@@ -274,6 +274,13 @@ export const MUTATIONS = {
   // ΣΩΣΤΗ γραφή, οπότε ο φύλακας έμενε πράσινος και ο πάγκος τον κατήγγειλε —
   // σωστά. Οι τρεις παρακάτω είναι οι τρεις τρόποι να μπει το κενό: ωμό,
   // αδιάσπαστο και ως οντότητα HTML. Ο τελευταίος ήταν πραγματικός.
+  // Η ΓΛΩΣΣΑ ΤΟΥ ΠΟΣΟΥ (22/12/2026): ελληνική μορφή σε αγγλική σελίδα, ελληνικός
+  // μορφοποιητής εισαγμένος σε αγγλική σελίδα, αγγλική μορφή σε ελληνική.
+  'euro-locale': { every: [
+    { add: 'app/en/__mut__.tsx', content: tsx('    <div>Up to 16.000€ over five years</div>') },
+    { add: 'app/en/__mut__.tsx', content: "import { feWhole } from '@/lib/core/format';\nexport const x = feWhole(16000);\n" },
+    { add: 'components/__mut__.tsx', content: tsx('    <div>Έως €16,000 σε πέντε έτη</div>') },
+  ] },
   'euro-space': { every: [
     { add: 'components/__mut__.tsx', content: tsx('    <div>Σύνολο 1.234,50 € τον μήνα</div>') },
     { add: 'components/__mut__.tsx', content: tsx('    <div>Σύνολο 1.234,50\u00A0€ τον μήνα</div>') },
@@ -787,7 +794,7 @@ export const MUTATIONS = {
   // άλλαξαν δεκάδες γραμμές με την ίδια «Τελευταία ενημέρωση». Και σφραγίδα
   // που δείχνει σε οδηγό που δεν υπάρχει, με τον πραγματικό να μένει χωρίς.
   'guide-updated': { every: [
-    { file: 'app/odigos/plafon-3-emporikes-misthoseis-2026/page.tsx', from: 'Σε επαγγελματικό ακίνητο με μίσθωση', to: 'Σε ένα επαγγελματικό ακίνητο με μίσθωση' },
+    { file: 'app/odigos/plafon-3-emporikes-misthoseis-2026/view.tsx', from: 'Σε επαγγελματικό ακίνητο με μίσθωση', to: 'Σε ένα επαγγελματικό ακίνητο με μίσθωση' },
     { file: 'app/odigos/guideStamps.json', from: '"/odigos/plafon-3-emporikes-misthoseis-2026"', to: '"/odigos/__mut__"' },
   ] },
   // Ένα βήμα για κάθε δρόμο που ο φύλακας μαθαίνει να βλέπει. Σημαδεύεται ο
@@ -821,7 +828,7 @@ export const MUTATIONS = {
       { add: 'app/__mut_unlisted__.tsx', content: "import Link from 'next/link'\nimport { GUIDES } from '@/lib/__mut_unlisted__'\nexport default function MutationProbe() {\n  return <ul>{GUIDES.map(g => <li key={g.href}><Link href={g.href}>{g.title}</Link></li>)}</ul>\n}\n" },
     ] },
     { add: 'lib/__mut_unlisted__.ts', content: "export * from '@/app/odigos/guides'\n" },
-    { file: 'app/og/share.ts', from: "import { GUIDES, guideSlug } from '../odigos/guides';", to: "import { GUIDES, guideSlug } from '../odigos/guides';\nexport { GUIDES as SHARE_GUIDES };" },
+    { file: 'app/og/shareCards.ts', from: "import { GUIDES, guideSlug } from '../odigos/guides';", to: "import { GUIDES, guideSlug } from '../odigos/guides';\nexport { GUIDES as SHARE_GUIDES };" },
     { file: 'app/odigos/guides.ts', from: '.filter(g => listed(g) && g.href !== current.href', to: '.filter(g => g.href !== current.href' },
     { file: 'app/odigos/guides.ts', from: 'export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);', to: 'export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);\nexport const allOfTool = (t: string): Guide[] => GUIDES.filter(g => g.tools.includes(t));' },
     { file: 'app/odigos/guides.ts', from: 'export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);', to: 'export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);\nexport function guidesOf(tool: string) {\n  return GUIDES.filter(g => g.tools.includes(tool));\n}' },
@@ -836,8 +843,8 @@ export const MUTATIONS = {
       { file: 'app/odigos/guides.ts', from: 'export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);', to: "export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);\nexport function pinnedGuides() {\n  return [guideAt('/odigos/plafon-3-emporikes-misthoseis-2026')];\n}" },
     ] },
     // Ο αναγνώστης του πλήρους καταλόγου τον ξαναδίνει με δήλωση.
-    { file: 'app/og/share.ts', from: "import { GUIDES, guideSlug } from '../odigos/guides';", to: "import { GUIDES, guideSlug } from '../odigos/guides';\nexport const SHARE_GUIDES = GUIDES;" },
-    { file: 'app/og/share.ts', from: "import { GUIDES, guideSlug } from '../odigos/guides';", to: "import { GUIDES, guideSlug } from '../odigos/guides';\nexport function allGuides() {\n  return GUIDES;\n}" },
+    { file: 'app/og/shareCards.ts', from: "import { GUIDES, guideSlug } from '../odigos/guides';", to: "import { GUIDES, guideSlug } from '../odigos/guides';\nexport const SHARE_GUIDES = GUIDES;" },
+    { file: 'app/og/shareCards.ts', from: "import { GUIDES, guideSlug } from '../odigos/guides';", to: "import { GUIDES, guideSlug } from '../odigos/guides';\nexport function allGuides() {\n  return GUIDES;\n}" },
   ] },
   // Δύο κανόνες, δύο αποδείξεις. Μία νέα σίγαση με κανόνα ανεβάζει τη μέτρηση
   // πάνω από το όριο. Και μία σίγαση για όλο το αρχείο χωρίς κανόνα, που με

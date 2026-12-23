@@ -18,7 +18,7 @@ const pctOf = (r: number | null) => f.fp((r ?? 0) * 100);
 const rate = (r: number) => f.fpRate(r * 100);
 
 const H1 = 'Net rental yield in Greece: what is left after tax and costs';
-const DESC = 'Gross versus net rental yield on a Greek property: income tax at the owner’s own bracket, ENFIA and running costs, with a worked example.';
+const DESC = 'Gross versus net rental yield on a Greek property: income tax at the owner’s own bracket, ENFIA and running costs, with a worked example in euros.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-net-yield') });
@@ -56,6 +56,11 @@ const FAQ: EnFaq[] = [
   },
 ];
 
+// The answer first (22/12/2026), 40 to 60 words, with the worked example from the engine.
+const QUICK = 'Net rental yield is what is left of a year’s rent after income tax, ENFIA and running costs, divided by the property’s value. '
+  + `A ${f.feWhole(EX_VALUE)} apartment let at ${f.feWhole(EX_MONTHLY)} a month has a gross yield of ${pctOf(BASE.grossYield)} and a net yield of `
+  + `${pctOf(BASE.netYield)}, after ${f.feWhole(BASE.tax)} in tax, ${f.feWhole(BASE.enfia)} ENFIA and ${f.feWhole(BASE.expenses)} in costs a year.`;
+
 export default function Page() {
   const sections = [
     {
@@ -90,7 +95,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about="Net rental yield of residential property in Greece"
+    <GuideShellEn share="en-guide-net-yield" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about="Net rental yield of residential property in Greece"
       intro={<>
         <p className="lg-p">{`“A yield of ${pctOf(BASE.grossYield)}”: twelve months of rent over the value. That is gross yield, the money before tax, ENFIA and costs.`}</p>
         <p className="lg-p">This guide shows, with sources, what is really left: gross yield minus tax at the owner’s own bracket, ENFIA and expenses.</p>

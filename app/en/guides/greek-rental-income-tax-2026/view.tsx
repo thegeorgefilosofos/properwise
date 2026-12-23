@@ -35,10 +35,10 @@ const words = (year: number) => {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 };
 
-const H1 = `Greek rental income tax in 2026: brackets, the ${DEDUCTION} deduction and the bank rule`;
+const H1 = `Greek rental income tax in ${FIRST_YEAR_NEW_BRACKETS}: brackets, ${DEDUCTION} deduction and the bank rule`;
 // Ο ΤΙΤΛΟΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΧΩΡΙΣΤΑ ΑΠΟ ΤΟ H1 (έλεγχος SEO 14/12/2026): το H1
 // ξεπερνούσε τους 65 χαρακτήρες και η Google θα τον έκοβε στη μέση.
-const TITLE = `Greek rental income tax ${FIRST_YEAR_NEW_BRACKETS}: brackets, ${DEDUCTION} deduction, bank rule`;
+const TITLE = `Greek rental income tax ${FIRST_YEAR_NEW_BRACKETS}: rates, ${DEDUCTION} deduction, bank rule`;
 const DESC = `How rent is taxed in Greece in 2026: brackets of ${SCALE}, a ${DEDUCTION} standard deduction and the bank payment rule of Law 5222/2025. With examples.`;
 
 export function generateMetadata(): Metadata {
@@ -90,6 +90,11 @@ const FAQ: EnFaq[] = [
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 const h3 = { fontSize: 18, fontWeight: 600, margin: '28px 0 8px', letterSpacing: '-0.01em' } as const;
+
+// The answer first (22/12/2026), 40 to 60 words, numbers from the same brackets and examples.
+const QUICK = `In Greece, rental income for ${FIRST_YEAR_NEW_BRACKETS} is taxed separately from salary, on brackets of ${SCALE} (${TOP} above `
+  + `${f.feWhole(THRESHOLD)}), applied to ${TAXED} of gross rent after the ${DEDUCTION} standard deduction. Rent of ${f.feWhole(EX1_MONTHLY)} `
+  + `a month pays ${f.fe(EX1.tax)} a year. From ${BANK_FROM}, residential rent taken in cash loses the deduction.`;
 
 export default function Page() {
   const sections = [
@@ -145,7 +150,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about="Tax on rental income in Greece"
+    <GuideShellEn share="en-guide-rental-income-tax" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about="Tax on rental income in Greece"
       intro={<>
         <p className="lg-p">For a property let in Greece, rental income is not taxed with salary or pension. It has its own progressive brackets, from the first euro.</p>
         <p className="lg-p">{`For income earned in tax year ${FIRST_YEAR_NEW_BRACKETS} (declared in ${FIRST_YEAR_NEW_BRACKETS + 1}), the reformed brackets of Article 8 of Law 5246/2025 apply. Rental income is declared on form E2, the schedule of property income inside the Greek income tax return (form E1), filed on myAADE, the AADE online portal.`}</p>
