@@ -22,10 +22,43 @@ let pass = 0; const fail: string[] = [];
 const ok = (what: string, cond: boolean) => { if (cond) pass++; else fail.push(what); };
 const NB = '\u00a0';
 
-/** Το ορατό κείμενο: χωρίς ετικέτες, σχόλια, σενάρια και JSON-LD. */
-const textOf = (html: string) => html
-  .replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ')
-  .replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&nbsp;/g, NB);
+/**
+ * ΤΟ ΟΡΑΤΟ ΚΕΙΜΕΝΟ, ΜΕ ΑΝΑΛΥΣΗ ΚΑΙ ΟΧΙ ΜΕ ΣΒΗΣΙΜΟ ΕΤΙΚΕΤΩΝ (CodeQL, «Bad HTML
+ * filtering regexp»). Το HTML το γράφει το React της δοκιμής, οπότε η ανάλυση
+ * είναι απλή: χαρακτήρας προς χαρακτήρα, ό,τι είναι ανάμεσα σε «<» και «>» είναι
+ * ετικέτα και το περιεχόμενο των <script> (JSON-LD) και <style> δεν είναι κείμενο.
+ * Οι οντότητες που γράφει το React για κείμενο αποκωδικοποιούνται μία μία.
+ */
+const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#x27;': "'", '&nbsp;': NB };
+function textOf(html: string): string {
+  let out = '', i = 0;
+  while (i < html.length) {
+    const c = html[i];
+    if (c === '<') {
+      const end = html.indexOf('>', i);
+      if (end < 0) break;
+      const name = html.slice(i + 1, end).trim().split(/[\s/>]/)[0].toLowerCase();
+      i = end + 1;
+      if (name === 'script' || name === 'style') {
+        const close = html.indexOf(`</${name}`, i);
+        i = close < 0 ? html.length : html.indexOf('>', close) + 1;
+      }
+      out += ' ';
+    } else if (c === '&') {
+      const semi = html.indexOf(';', i);
+      const ent = semi > i ? html.slice(i, semi + 1) : '';
+      if (ENTITIES[ent] !== undefined) { out += ENTITIES[ent]; i = semi + 1; } else { out += c; i++; }
+    } else { out += c; i++; }
+  }
+  return out;
+}
+/** Το περιεχόμενο της πρώτης ενότητας με αυτή την ετικέτα, χωρίς κανονική έκφραση πάνω στο HTML. */
+function sectionOf(html: string, label: string): string {
+  const start = html.indexOf(`<section aria-label="${label}"`);
+  if (start < 0) return '';
+  const end = html.indexOf('</section>', start);
+  return end < 0 ? '' : html.slice(start, end);
+}
 const render = (el: ReactElement) => renderToStaticMarkup(el);
 
 /** Οι ελληνικές γραφές που δεν πρέπει να εμφανιστούν σε αγγλικό κείμενο. */
@@ -57,7 +90,7 @@ englishNumbers('purchase ledger', textOf(render(createElement('div', null,
   ...ledgerRowsEn(nonEuResult, 2).map((r, i) => createElement('p', { key: i }, r.k, ' ', r.v, ' ', r.sub ?? null))))));
 
 // ── Η σύντομη απάντηση: δύο ομάδες, κολλημένες παραπομπές ─────────────────
-const quick = (s => s.replace(/\u2060/g, ''))(textOf(/<section aria-label="Short answer"[\s\S]*?<\/section>/.exec(nonEuHtml)?.[0] ?? ''));
+const quick = (s => s.replace(/\u2060/g, ''))(textOf(sectionOf(nonEuHtml, 'Short answer')));
 ok('EN quick: βρέθηκε', quick.length > 100);
 ok('EN quick: «buyers resident outside the EU/EEA», όχι «non-EU buyers»', quick.includes('buyers resident outside the EU/EEA') && !quick.includes('non-EU buyers'));
 ok('EN quick: οι κάτοικοι ΕΕ/ΕΟΧ ως ξεχωριστή ομάδα', quick.includes('Tax residents of Greece, the EU or the EEA are not affected'));
@@ -66,7 +99,7 @@ ok('EN quick: «1 July 2027» με λέξεις', /\b1 July 2027\b/.test(quick.r
 ok('EN quick: «15.45%»', quick.includes('15.45%'));
 
 const elHtml = render(NonEuEl());
-const quickEl = (s => s.replace(/\u2060/g, ''))(textOf(/<section aria-label="Σύντομη απάντηση"[\s\S]*?<\/section>/.exec(elHtml)?.[0] ?? ''));
+const quickEl = (s => s.replace(/\u2060/g, ''))(textOf(sectionOf(elHtml, 'Σύντομη απάντηση')));
 ok('EL quick: βρέθηκε', quickEl.length > 100);
 for (const s of ['άρθρου 42', 'άρθρο 16', 'ν. 5355/2026']) ok(`EL quick: «${s}» με αδιάσπαστο κενό`, quickEl.includes(s.replace(' ', NB)));
 ok('EL quick: χωρίς «·» που μπορεί να πέσει σε άκρη γραμμής', !quickEl.includes('·'));

@@ -25,7 +25,7 @@ export const NON_EU_FROM_EN = f.date(NON_EU_BUYER_TRANSFER_TAX.from);
 // Οι ίδιες πηγές (SOURCES του lines.tsx), με τα ίδια άρθρα, στα αγγλικά.
 const SOURCE_EN: Record<Exclude<SourceKey, 'user'>, string> = {
   transferTax: 'Law 5219/2025, Articles 25 and 27',
-  nonEuTransferTax: 'Law 5355/2026, Article 16 (Government Gazette A 188/2026)',
+  nonEuTransferTax: 'Law\u00a05355/2026, Article\u00a016 (Government Gazette A\u00a0188/2026)',
   newBuildVat: 'VAT Code, Articles 24 and 26',
   servicesVat: 'VAT Code, Article 26',
 };

@@ -47,7 +47,7 @@ export const CADASTRE_HOME = 'https://www.ktimatologio.gr';
 /** Η επίσημη πηγή κάθε είδους γραμμής, σε λέξεις και σύνδεσμο. */
 export const SOURCES: Record<Exclude<SourceKey, 'user'>, { text: string; href: string }> = {
   transferTax: { text: 'ν. 5219/2025, άρθρα 25 και 27', href: LAW_5219_PDF },
-  nonEuTransferTax: { text: 'ν. 5355/2026, άρθρο 16 (ΦΕΚ Α΄ 188/2026)', href: NON_EU_SOURCE },
+  nonEuTransferTax: { text: 'ν.\u00a05355/2026, άρθρο\u00a016 (ΦΕΚ Α΄\u00a0188/2026)', href: NON_EU_SOURCE },
   newBuildVat: { text: 'Κώδικας ΦΠΑ, άρθρα 24 και 26', href: LAW_5144_PDF },
   servicesVat: { text: 'Κώδικας ΦΠΑ, άρθρο 26', href: LAW_5144_PDF },
 };
