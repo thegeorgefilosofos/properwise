@@ -305,13 +305,15 @@ export function AdjustCalculator({ today, cta }: {
            <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
             {/* Η ΗΜΕΡΟΜΗΝΙΑ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (28/10/2026). Με ελάχιστο πλάτος 300 η
                 στήλη «Από» έδινε 68 εικονοστοιχεία και το «01/10/2026» έσπαγε
-                στη μέση. Με 340 χωρά, χωρίς να στενέψει το «Ποσοστό». Κάτω από
-                αυτό ο πίνακας κυλά μέσα στο πλαίσιό του, όπως και πριν. */}
+                στη μέση. Με 340 χωρά, χωρίς να στενέψει το «Ποσοστό». Από τις
+                22/12/2026 ο πίνακας γεμίζει τη στήλη ως τα 290 (app/globals.css,
+                «ΠΟΙΟΤΗΤΑ ΟΔΗΓΩΝ», 2): η «Από» παίρνει 31%, ώστε το «01/10/2026»
+                να χωρά και στα 320 χωρίς κύλιση 7 εικονοστοιχείων. */}
             <table className="po-table po-tool-table tbl-fixed" style={{ '--tbl-min': '340px' }}>
               <caption>{en ? E.table : 'Το μίσθωμα ανά έτος'}</caption>
               <colgroup>
-                <col style={{ width: '28%' }} />
-                <col style={{ width: '20%' }} />
+                <col style={{ width: '31%' }} />
+                <col style={{ width: '17%' }} />
                 <col style={{ width: '26%' }} />
                 <col style={{ width: '26%' }} />
               </colgroup>

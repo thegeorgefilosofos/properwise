@@ -124,7 +124,7 @@ const EXT = { target: '_blank', rel: 'noopener noreferrer', className: 'lp-link'
 // The answer first (22/12/2026), 40 to 60 words, rates from the same constants as the Greek guide.
 const QUICK = `Since ${LEVY_FROM}, the climate crisis resilience fee for a short-term rental apartment in Greece is ${f.feWhole(SMALL.high)} `
   + `a night from April to October and ${f.feWhole(SMALL.low)} from November to March; a house over ${SQM} m² pays ${f.feWhole(LARGE.high)} `
-  + `and ${f.feWhole(LARGE.low)}. The guest pays it and the host passes it to AADE every month. The rent itself is taxed at ${SCALE_SHORT}.`;
+  + `and ${f.feWhole(LARGE.low)}. The guest pays it; the host remits it to AADE monthly. The rent is taxed at ${SCALE_SHORT}.`;
 
 export default function Page() {
   const sections = [
@@ -139,7 +139,7 @@ export default function Page() {
           {LEVY_ASOF.url && <>{' · '}<a href={LEVY_ASOF.url} {...EXT}>source</a></>}.
         </p>
         <p className="lg-p" style={{ marginTop: 14 }}>{`For an Airbnb host the first two rows are what matter: ${eur(SMALL.high)} / ${eur(SMALL.low)}, unless the property is a detached house over ${SQM} m².`}</p>
-        <h3 style={H3}>{`A ${EXAMPLE_SQM} m² apartment or a ${EXAMPLE_SQM} m² house: which one pays ${eur(LARGE_HOUSE.high)}`}</h3>
+        <h3 style={H3}>{`A ${EXAMPLE_SQM}\u00a0m² apartment or a ${EXAMPLE_SQM}\u00a0m² house: which one pays ${eur(LARGE_HOUSE.high)}`}</h3>
         <p className="lg-p">{`Decision A.1202/2024 and Article 44 of Law 5177/2025 (the codified former Article 53 after Article 24 of Law 5162/2024) say that short-term rentals that “are detached houses over eighty (${SQM}) m²” pay ${eur(LARGE.high)} (high season) / ${eur(LARGE.low)} (low season). An apartment pays ${eur(SMALL.high)} / ${eur(SMALL.low)} whatever its size.`}</p>
         <h3 style={H3}>Furnished tourist residences</h3>
         <p className="lg-p">{`Furnished tourist residences are a separate category: ${eur(TOURIST_SMALL.high)} under ${SQM} m² and ${eur(TOURIST_LARGE.high)} from ${SQM} m² up in the high season (${eur(TOURIST_SMALL.low)} / ${eur(TOURIST_LARGE.low)} in the low season). Here the higher rate starts at ${SQM} m²; for a short-term rental house, only above ${SQM} m². Don’t confuse them with a short-term rental apartment.`}</p>

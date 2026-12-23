@@ -438,7 +438,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
             {en ? E.amaBody : AMA_RULE.summary}
           </p>
           <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--text-tertiary)' }}>
-            {!en && <>{AMA_RULE.legalBasis} · ισχύς {AMA_RULE.effective}</>}
+            {!en && <>{AMA_RULE.legalBasis}{'\u00a0·\u00a0'}ισχύς {AMA_RULE.effective}</>}
             {AMA_RULE.sourceHref && <>{en ? '' : ' · '}
               <a href={AMA_RULE.sourceHref} target="_blank" rel="noopener noreferrer"
                 style={{ color: 'var(--accent)' }} hrefLang={en ? 'el' : undefined}>{en ? E.amaSource : AMA_RULE.sourceLabel}</a>
