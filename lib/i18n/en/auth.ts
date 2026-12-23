@@ -74,6 +74,7 @@ export const AUTH_EN = {
     whyLeaked: 'This password appears in a known data breach. Choose another.',
     whyWeak: 'The password doesn’t meet the requirements yet.',
     whyEmpty: 'Enter a password to continue.',
+    pwRule: `At least ${PASSWORD_MIN_LENGTH} characters with an uppercase and a lowercase letter, a number and a symbol.`,
     whyConsent: 'You need to accept the Terms of use.',
     oneMore: 'One more step',
     oauthConsent: ['Before you continue with ', ', you need to accept the Terms of use and read the Privacy Policy.'] as const,

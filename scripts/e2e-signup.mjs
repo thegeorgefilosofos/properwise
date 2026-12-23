@@ -259,6 +259,103 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
   await ctx.close();
 }
 
+// ── ΤΟ «invalid» ΤΗΣ 23/12/2026: ΚΙΝΗΤΟ, ΜΙΑ ΑΠΟΡΡΙΨΗ, ΚΑΜΙΑ ΔΕΥΤΕΡΗ ΠΡΟΣΠΑΘΕΙΑ ──
+// Στα 390, σε Safari και στους ενσωματωμένους περιηγητές του Instagram και του
+// Facebook. Ο,τι έχει μία ανάγνωση περνά καθαρισμένο, ό,τι δεν έχει λέγεται δίπλα
+// στο πεδίο, με την εστίαση εκεί και τι ακριβώς λείπει.
+{
+  const MOBILE = {
+    Safari: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    Instagram: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0.0.30.94',
+    Facebook: 'Mozilla/5.0 (Linux; Android 14; SM-S911B; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/129.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/480.0.0.0;]',
+  };
+  const open = async (ua) => {
+    const ctx = await browser.newContext({ userAgent: ua, viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+    const p = await ctx.newPage();
+    await p.goto(pathToFileURL(PAGE).href);
+    await p.waitForSelector('#su-email');
+    return { ctx, p, sub: () => p.locator('form button[type="submit"]') };
+  };
+  const invalids = (p) => p.evaluate(() => (window.__funnel ?? []).filter(c => c.p_step === 'invalid').length);
+  const sent = (p) => p.waitForSelector('text=Ο σύνδεσμος είναι στο email', { timeout: 4000 }).then(() => true).catch(() => false);
+  const OK_PW = 'Kalimera2026!';
+  for (const [app, ua] of Object.entries(MOBILE)) {
+    // Ο κανόνας του κωδικού φαίνεται πριν από τον πρώτο χαρακτήρα.
+    {
+      const { ctx, p } = await open(ua);
+      const rule = await p.locator('#su-pw-rule').textContent().catch(() => '');
+      check(`${app}: ο κανόνας του κωδικού φαίνεται πριν από την πληκτρολόγηση`, /σύμβολο/.test(rule ?? '') && /10/.test(rule ?? ''), rule ?? '');
+      check(`${app}: τα προαιρετικά ενημερωτικά δεν πιάνουν χώρο πριν ανοιχτούν`, !(await p.locator('#su-news-product').isVisible()));
+      await p.getByText('Ενημερωτικά με email').first().click({ timeout: 2000 }).catch(() => {});
+      check(`${app}: ανοίγουν με ένα πάτημα και μένουν δύο χωριστά, ατσεκάριστα`, await p.locator('#su-news-product').isVisible()
+        && await p.locator('#su-news-market').isVisible() && !(await p.locator('#su-news-product').isChecked()) && !(await p.locator('#su-news-market').isChecked()));
+      await ctx.close();
+    }
+    // Κεφαλαία, κενά, τελεία στο τέλος, κόμμα: περνούν καθαρισμένα, χωρίς «invalid».
+    for (const typed of ['  Maria.Papa@Gmail.com. ', 'maria @gmail. com', 'maria@gmail,com']) {
+      const { ctx, p, sub } = await open(ua);
+      await p.locator('#su-email').fill(typed);
+      await p.locator('#su-password').fill(OK_PW);
+      await sub().click();
+      const ok = await sent(p);
+      const went = await p.evaluate(() => window.__signupEmail);
+      check(`${app}: «${typed.trim()}» περνά με την πρώτη`, ok && await invalids(p) === 0, `invalid=${await invalids(p)}`);
+      check(`${app}: «${typed.trim()}» φεύγει καθαρισμένο`, /^maria(\.papa)?@gmail\.com$/.test(went ?? ''), String(went));
+      await ctx.close();
+    }
+    // gmail.con: η πρώτη υποβολή σταματά με «Μήπως εννοείς», ένα πάτημα διορθώνει.
+    {
+      const { ctx, p, sub } = await open(ua);
+      await p.locator('#su-email').fill('maria@gmail.con');
+      await p.locator('#su-password').fill(OK_PW);
+      await sub().click();
+      const hint = await p.locator('#su-email-hint').textContent({ timeout: 2000 }).catch(() => '');
+      check(`${app}: gmail.con: «Μήπως εννοείς maria@gmail.com;»`, /Μήπως εννοείς\s*maria@gmail\.com;/.test(hint ?? ''), hint ?? '');
+      check(`${app}: gmail.con: η εστίαση στο email`, await p.evaluate(() => document.activeElement?.id) === 'su-email');
+      // Ο έλεγχος διαρροής περιμένει ως 2″ πριν από το `signUp`: η κρίση γίνεται μετά.
+      await p.waitForTimeout(2300);
+      check(`${app}: gmail.con: τίποτα δεν στάλθηκε`, await p.evaluate(() => window.__signups ?? 0) === 0);
+      await p.locator('#su-email-hint button').click({ timeout: 2000 }).catch(() => {});
+      check(`${app}: gmail.con: η πρόταση γράφεται στο πεδίο`, await p.locator('#su-email').inputValue() === 'maria@gmail.com');
+      await sub().click();
+      check(`${app}: gmail.con: μετά τη διόρθωση η εγγραφή φεύγει`, await sent(p) && await p.evaluate(() => window.__signupEmail) === 'maria@gmail.com');
+      await ctx.close();
+    }
+    // Ελληνικό πληκτρολόγιο στο email: λέγεται, δεν φεύγει προς τη βάση.
+    {
+      const { ctx, p, sub } = await open(ua);
+      await p.locator('#su-email').fill('μαρια@γμαιλ.ψομ');
+      await p.locator('#su-password').fill(OK_PW);
+      await sub().click();
+      const msg = await p.locator('#su-email-err').textContent({ timeout: 2000 }).catch(() => '');
+      check(`${app}: ελληνικά στο email: «λατινικούς χαρακτήρες»`, /λατινικούς/.test(msg ?? ''), msg ?? '');
+      await p.waitForTimeout(2300);
+      check(`${app}: ελληνικά στο email: τίποτα δεν στάλθηκε`, await p.evaluate(() => window.__signups ?? 0) === 0);
+      await ctx.close();
+    }
+    // Κωδικός χωρίς σύμβολο, κωδικός με ελληνικά: τι λείπει, δίπλα στο πεδίο, με εστίαση.
+    for (const [pw, want] of [['Kalimera2026', /Λείπει ένα σύμβολο/], ['Καλημέρα2026!', /ελληνικά γράμματα/]]) {
+      const { ctx, p, sub } = await open(ua);
+      await p.locator('#su-email').fill('maria@gmail.com');
+      await p.locator('#su-password').fill(pw);
+      await sub().click();
+      const err = p.locator('#su-pw-err');
+      const text = await err.textContent({ timeout: 2000 }).catch(() => '');
+      check(`${app}: «${pw}»: το μήνυμα λέει τι λείπει`, want.test(text ?? ''), text ?? '');
+      check(`${app}: «${pw}»: η εστίαση στον κωδικό`, await p.evaluate(() => document.activeElement?.id) === 'su-password');
+      const box = await err.boundingBox().catch(() => null);
+      check(`${app}: «${pw}»: το μήνυμα μέσα στην οθόνη`, !!box && box.y >= 0 && box.y + box.height <= 664, JSON.stringify(box));
+      check(`${app}: «${pw}»: τίποτα δεν χάθηκε`, await p.locator('#su-email').inputValue() === 'maria@gmail.com' && await p.locator('#su-password').inputValue() === pw);
+      // Ζωντανό: με το σύμβολο το μήνυμα σβήνει και η εγγραφή φεύγει.
+      await p.locator('#su-password').fill('Kalimera2026!');
+      check(`${app}: «${pw}»: το μήνυμα σβήνει μόλις ο κωδικός περάσει`, await err.count() === 0);
+      await sub().click();
+      check(`${app}: «${pw}»: η δεύτερη υποβολή περνά`, await sent(p));
+      await ctx.close();
+    }
+  }
+}
+
 await browser.close();
 
 if (fails.length) {

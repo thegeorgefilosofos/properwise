@@ -15,8 +15,8 @@ import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
 import { countSignupStep } from '@/lib/analytics/signupFunnel'
 import MailSent from '../MailSent'
-import { emailProblem, suggestEmail, EMAIL_MSG } from '@/lib/auth/emailCheck'
-import { checkPassword, PASSWORD_MIN_HINT, PASSWORD_MIN_LABEL, PASSWORD_MIN_LENGTH, PASSWORD_MSG } from '@/lib/auth/password'
+import { emailProblem, suggestEmail, normalizeEmail, EMAIL_MSG } from '@/lib/auth/emailCheck'
+import { checkPassword, passwordMissing, PASSWORD_MIN_HINT, PASSWORD_MIN_LABEL, PASSWORD_MIN_LENGTH, PASSWORD_MSG, PASSWORD_RULE, PASSWORD_RULES_ATTR } from '@/lib/auth/password'
 import { hy } from '@/components/Hyphen'
 import { SAY, failed as failedEl } from '@/lib/core/dbError';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
@@ -214,6 +214,17 @@ export default function SignupPage() {
   // ΤΟ EMAIL ΕΛΕΓΧΕΤΑΙ ΣΤΟ ΠΕΔΙΟ, ΜΕ ΕΛΛΗΝΙΚΑ (lib/auth/emailCheck.ts). Το σφάλμα
   // φαίνεται μόλις φύγει κανείς από το πεδίο ή πατήσει υποβολή, όχι όσο γράφει.
   const [emailTouched, setEmailTouched] = useState(false)
+  // ΤΟ ΤΥΠΟΓΡΑΦΙΚΟ ΣΤΟΝ ΠΑΡΟΧΟ ΣΤΑΜΑΤΑ ΤΗΝ ΠΡΩΤΗ ΥΠΟΒΟΛΗ, ΟΧΙ ΤΗ ΔΕΥΤΕΡΗ (23/12/2026).
+  // Με «gmail.con» ο σύνδεσμος επιβεβαίωσης δεν φτάνει ποτέ και ο άνθρωπος δεν
+  // ξαναγυρίζει. Η πρόταση φαινόταν μόνο αν έφευγε από το πεδίο, που στο κινητό
+  // συχνά δεν γίνεται: πατάει κατευθείαν το κουμπί. Εδώ η πρώτη υποβολή δείχνει
+  // την πρόταση· αν ξαναπατήσει με την ίδια διεύθυνση, περνά όπως τη γράφει.
+  const [typoAsked, setTypoAsked] = useState('')
+  // Η ΑΠΟΡΡΙΨΗ ΤΟΥ ΚΩΔΙΚΟΥ ΖΕΙ ΚΑΤΩ ΑΠΟ ΤΟ ΠΕΔΙΟ, όχι στο κοινό πλαίσιο πιο κάτω:
+  // μετά την πρώτη αποτυχημένη υποβολή λέει ζωντανά τι λείπει ακόμη.
+  const [pwSubmitted, setPwSubmitted] = useState(false)
+  // Επωνυμία ή ΑΦΜ του γραφείου: το μήνυμα κάθεται κάτω από το πεδίο που φταίει.
+  const [firmErr, setFirmErr] = useState<{ field: 'name' | 'afm'; msg: string } | null>(null)
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -554,27 +565,58 @@ export default function SignupPage() {
 
   async function submitForm() {
     // Ο έλεγχος ψηφίου φορτώνει μόνο για το γραφείο: ο ιδιοκτήτης δεν τον πληρώνει σε βάρος σελίδας.
+    // ΚΑΘΕ ΑΠΟΡΡΙΨΗ ΦΕΡΝΕΙ ΤΟ ΠΕΔΙΟ ΠΟΥ ΦΤΑΙΕΙ ΣΤΟ ΒΛΕΜΜΑ ΚΑΙ ΣΤΗΝ ΕΣΤΙΑΣΗ
+    // (23/12/2026). Στο κινητό το μήνυμα κάθεται δίπλα στο πεδίο και το
+    // πληκτρολόγιο ανοίγει εκεί που γίνεται η διόρθωση. Ως τώρα η εστίαση έμενε
+    // στο κουμπί και το μήνυμα του κωδικού ήταν γενικό.
+    const toField = (id: string) => {
+      const el = document.getElementById(id)
+      el?.scrollIntoView({ block: 'center' })
+      el?.focus({ preventScroll: true })
+    }
+    // Οι όροι του γραφείου: το μήνυμα στο κοινό πλαίσιο, ακριβώς πάνω από το κουτί.
     if (firm && !firmTerms) {
       setError(FIRM_TERMS_NEEDED)
+      toField('su-firm-terms')
       countSignupStep('invalid')
       return
     }
-    if (firm && (!firmName.trim() || !(await import('@/lib/core/greek')).isValidAfm(firmAfm))) {
-      setError(!firmName.trim() ? 'Χρειάζεται η επωνυμία του γραφείου.' : 'Ο ΑΦΜ του γραφείου δεν περνά τον έλεγχο ψηφίου.')
+    // Επωνυμία και ΑΦΜ με τη σειρά της φόρμας: είναι τα πρώτα πεδία της.
+    if (firm && !firmName.trim()) {
+      setFirmErr({ field: 'name', msg: 'Χρειάζεται η επωνυμία του γραφείου.' })
+      toField('su-firm')
       countSignupStep('invalid')
       return
     }
+    if (firm && !(await import('@/lib/core/greek')).isValidAfm(firmAfm)) {
+      setFirmErr({ field: 'afm', msg: firmAfm.length === 9 ? 'Ο ΑΦΜ δεν περνά τον έλεγχο ψηφίου.' : 'Ο ΑΦΜ έχει 9 ψηφία.' })
+      toField('su-afm')
+      countSignupStep('invalid')
+      return
+    }
+    setFirmErr(null)
     // Η ΑΠΟΔΟΧΗ ΤΩΝ ΟΡΩΝ ΕΙΝΑΙ Η ΙΔΙΑ Η ΥΠΟΒΟΛΗ (13.11.2026): η γραμμή κάτω από
     // το κουμπί τη λέει και η απόδειξη γράφεται παρακάτω, όπως πάντα.
-    if (emailProblem(email)) {
+    // Ο,τι η διεύθυνση προφανώς εννοεί διορθώνεται εδώ, ορατά (lib/auth/emailCheck.ts).
+    const clean = normalizeEmail(email)
+    if (clean !== email) setEmail(clean)
+    if (emailProblem(clean)) {
       setEmailTouched(true)
-      document.getElementById('su-email')?.focus()
+      toField('su-email')
+      countSignupStep('invalid')
+      return
+    }
+    if (suggestEmail(clean) && typoAsked !== clean) {
+      setTypoAsked(clean)
+      setEmailTouched(true)
+      toField('su-email')
       countSignupStep('invalid')
       return
     }
     if (!pw.ok) {
       setPwTouched(true)
-      setError(pw.common ? PW_MSG.common : PW_MSG.weak)
+      setPwSubmitted(true)
+      toField('su-password')
       countSignupStep('invalid')
       return
     }
@@ -590,7 +632,8 @@ export default function SignupPage() {
       setLoading(false)
       setLeakedPw(password)
       setPwTouched(true)
-      setError(PW_MSG.leaked)
+      setPwSubmitted(true)
+      toField('su-password')
       countSignupStep('invalid')
       return
     }
@@ -603,7 +646,7 @@ export default function SignupPage() {
     // του χρήστη ΠΟΤΕ αποδέχθηκε τους Όρους και την Πολιτική και ΠΟΙΑ έκδοσή τους,
     // ώστε η αποδοχή να είναι αποδείξιμη και να ζητηθεί εκ νέου αν αλλάξουν ουσιωδώς.
     const { error } = await supabase.auth.signUp({
-      email: email.trim(), password,
+      email: clean, password,
       options: {
         ...captchaOptions(captchaToken),
         // Ο ΣΥΝΔΕΣΜΟΣ ΤΟΥ EMAIL ΠΕΡΝΑΕΙ ΑΠΟ ΤΗΝ ΑΝΤΑΛΛΑΓΗ ΤΟΥ ΔΙΑΚΡΙΤΙΚΟΥ.
@@ -702,15 +745,30 @@ export default function SignupPage() {
       <span style={consentText}>{text}</span>
     </label>
   )
+  // ΚΛΕΙΣΤΑ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (23/12/2026). Στα 390 × 664 του iPhone τα δύο κουτιά
+  // με τη σημείωσή τους (~130 εικονοστοιχεία) έσπρωχναν το κουμπί της εγγραφής
+  // κάτω από την οθόνη. Μένουν δύο, χωριστά και ατσεκάριστα, με τη σημείωση της
+  // ανάκλησης πριν από το τικ (Π-5, άρθρο 7§3 ΓΚΠΔ)· απλώς ανοίγουν με ένα
+  // πάτημα (το ίδιο `.po-opens` με τις άλλες αναδιπλούμενες ομάδες).
+  const newsLabel = S ? S.newsGroup : 'Ενημερωτικά με email'
   const newsRow = (id: string) => (
-    <div role="group" aria-label={S ? S.newsGroup : 'Ενημερωτικά με email'}>
-      {newsBox(`${id}-product`, 'product', S ? S.newsProduct : 'Ενημερώσεις για νέες λειτουργίες', `${id}-hint`)}
-      {newsBox(`${id}-market`, 'market', S ? S.newsMarket : 'Ενημερωτικό για την αγορά ακινήτων', `${id}-hint`)}
-      <p id={`${id}-hint`} style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '2px 0 0 28px', textWrap: 'pretty' }}>
-        {S ? S.newsHint : 'Προαιρετικά. Σταματούν με ένα πάτημα σε κάθε email.'}
-      </p>
-    </div>
+    <details className="po-opens">
+      <summary style={{ display: 'flex', alignItems: 'center', minHeight: 44, cursor: 'pointer', fontSize: 13, color: 'var(--text-secondary)', listStyle: 'none' }}>
+        <span aria-hidden="true" className="po-opens-chev" style={{ display: 'inline-flex', width: 18, marginRight: 10, justifyContent: 'center' }}>
+          <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+        {newsLabel}&nbsp;<span style={{ color: 'var(--text-tertiary)' }}>{S ? S.optional : '(προαιρετικά)'}</span>
+      </summary>
+      <div role="group" aria-label={newsLabel}>
+        {newsBox(`${id}-product`, 'product', S ? S.newsProduct : 'Ενημερώσεις για νέες λειτουργίες', `${id}-hint`)}
+        {newsBox(`${id}-market`, 'market', S ? S.newsMarket : 'Ενημερωτικό για την αγορά ακινήτων', `${id}-hint`)}
+        <p id={`${id}-hint`} style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '2px 0 0 28px', textWrap: 'pretty' }}>
+          {S ? S.newsHint : 'Προαιρετικά. Σταματούν με ένα πάτημα σε κάθε email.'}
+        </p>
+      </div>
+    </details>
   )
+  const FIELD_ERR: React.CSSProperties = { fontSize: 13, color: 'var(--negative-on-container)', margin: '6px 0 0', lineHeight: 1.5 }
   const errorBox: React.CSSProperties = { background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '12px 14px', fontSize: 13, color: 'var(--negative)' }
   const focus = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.currentTarget.style.borderColor = 'var(--accent)' }
   const blur = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.currentTarget.style.borderColor = 'var(--border-default)' }
@@ -722,7 +780,7 @@ export default function SignupPage() {
    * με τρία «λείπει» δεν λέει από πού να αρχίσει.
    */
   const emailIssue = emailProblem(email)
-  const emailMsg = emailIssue === 'empty' ? (S ? S.emailEmpty : EMAIL_MSG.empty) : emailIssue ? (S ? S.emailInvalid : EMAIL_MSG.invalid) : ''
+  const emailMsg = !emailIssue ? '' : S ? (emailIssue === 'empty' ? S.emailEmpty : S.emailInvalid) : EMAIL_MSG[emailIssue]
   const emailShown = emailTouched && !!emailIssue
   // Η πρόταση για τυπογραφικό στον πάροχο (gmail.con): μόνο αφού φύγει από το πεδίο.
   const emailHint = emailTouched && !emailIssue ? suggestEmail(email) : null
@@ -731,7 +789,12 @@ export default function SignupPage() {
     : leaked ? (S ? S.whyLeaked : 'Ο κωδικός υπάρχει σε γνωστή διαρροή. Διάλεξε άλλον.')
     // Με άδειο πεδίο δεν λέγεται «δεν πληροί» (02.10.2026): ο αναγνώστης οθόνης
     // το ανακοίνωνε πριν γραφτεί ούτε ένας χαρακτήρας. Λέγεται τι λείπει.
-    : !pw.ok ? (password ? (S ? S.whyWeak : 'Ο κωδικός δεν πληροί ακόμη τις προϋποθέσεις.') : (S ? S.whyEmpty : 'Χρειάζεται κωδικός.'))
+    : !pw.ok ? (password ? (S ? S.whyWeak : passwordMissing(password)) : (S ? S.whyEmpty : 'Χρειάζεται κωδικός.'))
+    : ''
+  // Το μήνυμα κάτω από τον κωδικό, μετά από υποβολή που σταμάτησε εκεί: ζωντανό,
+  // σβήνει μόλις ο κωδικός περάσει.
+  const pwMsg = leaked ? (S ? S.whyLeaked : PW_MSG.leaked)
+    : pwSubmitted && !pw.ok ? (S ? (password ? S.whyWeak : S.whyEmpty) : passwordMissing(password))
     : ''
 
   return (
@@ -1022,12 +1085,16 @@ export default function SignupPage() {
                 {firm && <>
                   <div>
                     <label htmlFor="su-firm" className="po-field-label">Επωνυμία γραφείου</label>
-                    <input id="su-firm" name="organization" autoComplete="organization" type="text" value={firmName} onChange={e => setFirmName(e.target.value)} required style={field} onFocus={focus} onBlur={blur} />
+                    <input id="su-firm" name="organization" autoComplete="organization" type="text" value={firmName} onChange={e => { setFirmName(e.target.value); setFirmErr(null) }} required
+                      aria-invalid={firmErr?.field === 'name' || undefined} aria-describedby={firmErr?.field === 'name' ? 'su-firm-err' : undefined} style={field} onFocus={focus} onBlur={blur} />
+                    {firmErr?.field === 'name' && <p id="su-firm-err" role="alert" style={FIELD_ERR}>{firmErr.msg}</p>}
                   </div>
                   <div>
                     <div>
                       <label htmlFor="su-afm" className="po-field-label">ΑΦΜ</label>
-                      <input id="su-afm" name="afm" inputMode="numeric" type="text" value={firmAfm} onChange={e => setFirmAfm(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="123456789" required style={{ ...field, fontVariantNumeric: 'tabular-nums' }} onFocus={focus} onBlur={blur} />
+                      <input id="su-afm" name="afm" inputMode="numeric" autoComplete="off" type="text" value={firmAfm} onChange={e => { setFirmAfm(e.target.value.replace(/\D/g, '').slice(0, 9)); setFirmErr(null) }} placeholder="123456789" required
+                        aria-invalid={firmErr?.field === 'afm' || undefined} aria-describedby={firmErr?.field === 'afm' ? 'su-afm-err' : undefined} style={{ ...field, fontVariantNumeric: 'tabular-nums' }} onFocus={focus} onBlur={blur} />
+                      {firmErr?.field === 'afm' && <p id="su-afm-err" role="alert" style={FIELD_ERR}>{firmErr.msg}</p>}
                     </div>
                   </div>
                   {/* ΔΥΟ ΕΙΔΗ, ΔΥΟ ΚΟΥΜΠΙΑ. Ίδια ράγα με τον τύπο λογαριασμού: ένα
@@ -1044,25 +1111,31 @@ export default function SignupPage() {
                       χρειαζόταν για τίποτα, αλλά έπιανε ~86px πάνω από το email
                       και διαβαζόταν ως ένα ακόμη πεδίο. Το όνομα γράφεται όποτε
                       θέλει ο χρήστης, στις Ρυθμίσεις. */}
-                  <input id="su-email" name="email" autoComplete="email" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} value={email}
+                  {/* `autoCorrect="off"`: η αυτόματη διόρθωση του iOS έβαζε κεφαλαίο και κενό μετά την τελεία. */}
+                  <input id="su-email" name="email" autoComplete="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email}
                     onChange={e => setEmail(e.target.value)} readOnly={loading} placeholder={A ? A.emailPlaceholder : 'onoma@email.com'}
                     aria-invalid={emailShown || undefined} aria-describedby={emailShown ? 'su-email-err' : emailHint ? 'su-email-hint' : undefined}
                     style={field} onFocus={focus}
-                    onBlur={e => { blur(e); if (email.trim()) setEmailTouched(true) }} />
+                    onBlur={e => { blur(e); if (email.trim()) { setEmailTouched(true); setEmail(normalizeEmail(email)) } }} />
                   {emailShown && (
-                    <p id="su-email-err" role="alert" style={{ fontSize: 13, color: 'var(--negative-on-container)', margin: '6px 0 0', lineHeight: 1.5 }}>{emailMsg}</p>
+                    <p id="su-email-err" role="alert" style={FIELD_ERR}>{emailMsg}</p>
                   )}
                   {emailHint && (
-                    <p id="su-email-hint" style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '6px 0 0', lineHeight: 1.5 }}>
+                    <p id="su-email-hint" role={typoAsked ? 'alert' : undefined} style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '6px 0 0', lineHeight: 1.5 }}>
                       {S ? S.emailSuggest : EMAIL_MSG.suggest}{' '}
-                      <LinkBtn className="po-tap-inline" onClick={() => setEmail(emailHint)}>{emailHint}</LinkBtn>{S ? '?' : ';'}
+                      <LinkBtn className="po-tap-inline" onClick={() => { setEmail(normalizeEmail(emailHint)); setTypoAsked('') }}>{emailHint}</LinkBtn>{S ? '?' : ';'}
                     </p>
                   )}
                 </div>
                 <div>
                   <label htmlFor="su-password" className="po-field-label">{A ? A.password : 'Κωδικός'}</label>
                   <div style={{ position: 'relative' }}>
-                    <input id="su-password" name="new-password" autoComplete="new-password" type={show ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} readOnly={loading} placeholder={A ? A.passwordHint : PASSWORD_MIN_HINT} required minLength={PASSWORD_MIN_LENGTH} aria-describedby={(password || pwTouched) ? "su-pw-req" : undefined} style={{ ...field, paddingRight: 48 }} onFocus={focus} onBlur={e => { blur(e); setPwTouched(true) }} />
+                    {/* `passwordrules`: η γεννήτρια του iPhone προτείνει κωδικό που περνά με την πρώτη. */}
+                    <input id="su-password" name="new-password" autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...{ passwordrules: PASSWORD_RULES_ATTR }}
+                      type={show ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} readOnly={loading} placeholder={A ? A.passwordHint : PASSWORD_MIN_HINT} required minLength={PASSWORD_MIN_LENGTH}
+                      aria-invalid={!!pwMsg || undefined}
+                      aria-describedby={[pwMsg ? 'su-pw-err' : '', (password || pwTouched) ? 'su-pw-req' : 'su-pw-rule'].filter(Boolean).join(' ')}
+                      style={{ ...field, paddingRight: 48 }} onFocus={focus} onBlur={e => { blur(e); setPwTouched(true) }} />
                     <PasswordEye show={show} onToggle={() => setShow(s => !s)} />
                   </div>
 
@@ -1076,6 +1149,13 @@ export default function SignupPage() {
                       χρήστης αναγνώστη οθόνης εστίαζε το άδειο πεδίο και δεν
                       άκουγε ΚΑΝΕΝΑΝ κανόνα κωδικού. Μετρημένο με
                       Accessibility.getPartialAXTree: description=undefined. */}
+                  {/* Ο ΚΑΝΟΝΑΣ ΛΕΓΕΤΑΙ ΠΡΙΝ ΑΠΟ ΤΟΝ ΠΡΩΤΟ ΧΑΡΑΚΤΗΡΑ (23/12/2026). Ηταν
+                      μόνο «Από 10 χαρακτήρες» στο placeholder και τα άλλα τέσσερα
+                      φαίνονταν αφού άρχιζε η πληκτρολόγηση ή μετά την απόρριψη. */}
+                  {pwMsg && <p id="su-pw-err" role="alert" style={FIELD_ERR}>{pwMsg}</p>}
+                  {!(password || pwTouched) && (
+                    <p id="su-pw-rule" style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '6px 0 0', lineHeight: 1.5, textWrap: 'pretty' }}>{S ? S.pwRule : PASSWORD_RULE}</p>
+                  )}
                   {(password || pwTouched) && PasswordStrength && <PasswordStrength password={password} id="su-pw-req" onLeaked={setLeakedPw} />}
                 </div>
 
