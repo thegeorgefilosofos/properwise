@@ -40,6 +40,8 @@ import {
 } from '@/lib/billing/entitlements'
 import { PLANS, normalizePlan } from '@/lib/billing/plans'
 import { reveal, sanitizeRevealed, coreTabs, type DisclosureSignals } from '@/lib/nav/disclosure'
+import { workspaceOf, pin, unpin } from '@/lib/nav/workspace'
+import { isShortTerm } from '@/lib/property/status'
 import { startPanel } from '@/lib/home/start'
 import { saved } from '@/components/dbWrite'
 import { logActivity } from '@/lib/activity'
@@ -335,10 +337,21 @@ export function useDashboard() {
     signals: { ...navSignals, openTasks: checklistAlerts },
   }), [effProfileType, revealedTabs, showAllTabsPref, navSignals, checklistAlerts]);
 
+  // ── Ο ΑΠΛΟΣ ΧΩΡΟΣ ΤΟΥ ΙΔΙΟΚΤΗΤΗ (lib/nav/workspace.ts, 23/12/2026) ──────────
+  // Ο ιδιώτης βλέπει στη μπάρα τις πέντε δουλειές του και τα υπόλοιπα στα
+  // «Περισσότερα εργαλεία». Ο επαγγελματίας κρατά ολόκληρο τον χώρο του. Η
+  // βραχυχρόνια κρίνεται από τα ακίνητα που έχει, όχι από μαντεψιά.
+  const workspace = workspaceOf(effProfileType);
+  const shortTermOwner = properties.some(p => isShortTerm(p));
+
   // Κάθε επίσκεψη σε καρτέλα την αποκαλύπτει μόνιμα — από όπου κι αν ήρθε
   // (μενού, ⌘K, βοηθός, πλακίδιο Επισκόπησης). Ένα σημείο, καμία διαρροή.
+  // ΟΧΙ ΣΤΟΝ ΑΠΛΟ ΧΩΡΟ: εκεί η ίδια στήλη κρατά ό,τι καρφίτσωσε ο χρήστης και
+  // ένα άνοιγμα από τα «Περισσότερα εργαλεία» δεν είναι καρφίτσωμα. Αλλιώς κάθε
+  // επίσκεψη θα ξαναγέμιζε τη μπάρα που μόλις αδειάσαμε.
   useEffect(() => {
     if (!navPrefsLoaded || !user) return;
+    if (workspace === 'simple') return;
     // Καταγράφουμε ΚΑΘΕ επίσκεψη σε μη-βασική καρτέλα, ακόμη κι όταν είναι ήδη
     // ορατή. Παλιότερα βγαίναμε νωρίς αν η καρτέλα φαινόταν — που με ενεργό το
     // «Δες όλες τις καρτέλες» ισχύει ΠΑΝΤΑ, οπότε τίποτα δεν καταγραφόταν και
@@ -372,7 +385,27 @@ export function useDashboard() {
         }
       });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nav, navPrefsLoaded, user, effProfileType]);
+  }, [nav, navPrefsLoaded, user, effProfileType, workspace]);
+
+  // ── ΚΑΡΦΙΤΣΩΜΑ ΣΤΗ ΜΠΑΡΑ, ΜΕ ΑΝΑΙΡΕΣΗ ─────────────────────────────────────
+  // Αλλάζει αμέσως στην οθόνη και γράφεται στη βάση· αν η εγγραφή αποτύχει,
+  // γυρίζει πίσω και το λέει (`saved`). Ο ref κρατά τη σειρά δύο γρήγορων
+  // πατημάτων, όπως στην αποκάλυψη παραπάνω.
+  const setPinned = (id: string, on: boolean) => {
+    const before = revealedRef.current;
+    const next = on ? pin(before, id) : unpin(before, id);
+    if (next === before) return;
+    revealedRef.current = next;
+    setRevealedTabs(next);
+    if (!user) return;
+    void saved(on ? 'Το εργαλείο δεν μπήκε στη μπάρα' : 'Το εργαλείο δεν βγήκε από τη μπάρα',
+      supabase.from('onboarding_progress').upsert({ user_id: user.id, revealed_tabs: next }, { onConflict: 'user_id' }))
+      .then(ok => {
+        if (ok || !mountedRef.current || revealedRef.current !== next) return;
+        revealedRef.current = before;
+        setRevealedTabs(before);
+      });
+  };
 
   // Μία πηγή αλήθειας για το «απλοποιημένο μενού»: το κουμπί στην μπάρα και ο
   // διακόπτης στις Ρυθμίσεις γράφουν εδώ, ώστε η αλλαγή να φαίνεται αμέσως.
@@ -807,5 +840,6 @@ export function useDashboard() {
     startState, toggleStartPanel, effProfileType, ownerCtx, showAllTabsPref, disclosure,
     setNavShowAllPref, showAllTabs, fetchProperties, tryAddProperty, openWizard, updateStatus, deleteProperty,
     scanBusy, setScanBusy, setScanDirty, closeQuickAdd, requestCloseQuickAdd, signOut, enfiaCarry, dropEnfiaCarry, commitEnfiaCarry,
+    workspace, shortTermOwner, pinnedTabs: revealedTabs, setPinned,
   }
 }

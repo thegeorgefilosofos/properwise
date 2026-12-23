@@ -1,0 +1,85 @@
+// Τεστ για τα τέσσερα της αρχικής του ιδιοκτήτη: ΕΝΦΙΑ, φόρος ενοικίων, ενοίκια, λογιστής.
+// Τα ποσά των παραδειγμάτων είναι είσοδοι· ό,τι ελέγχεται είναι το πώς διαβάζονται.
+import { ownerFour, ownerFourText } from './ownerFour'
+import { fe, grDate } from '../core/format'
+
+let passed = 0, failed = 0
+function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
+
+const inst = (no: number, date: string, amount: number) => ({ no, date, amount })
+const ENFIA = { annual: 129.5, instalments: [
+  inst(1, '2026-03-31', 10.79), inst(2, '2026-04-30', 10.79), inst(11, '2026-11-30', 10.79), inst(12, '2027-01-29', 10.81),
+] }
+const base = {
+  year: 2026, today: '2026-11-24', let: true, shortTerm: false,
+  enfia: ENFIA, rentTax: 769.5, received: 3600, expected: 5400,
+}
+
+// ── Μακροχρόνια μίσθωση, μέσα στη χρονιά ────────────────────────────────────
+const m = ownerFour(base)
+ok('ΕΝΦΙΑ: το ετήσιο ποσό', m.enfia.amount === 129.5)
+ok('ΕΝΦΙΑ: η επόμενη δόση είναι η πρώτη που δεν πέρασε', m.enfia.next?.no === 11 && m.enfia.next?.date === '2026-11-30')
+ok('ΕΝΦΙΑ: το ποσό της δόσης από το πρόγραμμα', m.enfia.next?.amount === 10.79)
+ok('φόρος: όπως τον βγάζει η μηχανή, χωρίς στρογγύλεμα', m.tax.amount === 769.5)
+ok('ενοίκια: όσα μπήκαν ως σήμερα', m.rent.amount === 3600)
+ok('ενοίκια: από πόσα του έτους', m.rent.expected === 5400)
+ok('ενοίκια: το κλάσμα για τη μπάρα', Math.abs((m.rent.share ?? 0) - 2 / 3) < 1e-9)
+ok('ενοίκια: όχι βραχυχρόνια', m.rent.kind === 'rent')
+
+// ── Η μέρα της δόσης μετρά ακόμη ως επόμενη ────────────────────────────────
+ok('δόση σήμερα: είναι ακόμη η επόμενη', ownerFour({ ...base, today: '2026-11-30' }).enfia.next?.no === 11)
+ok('μετά την 11η: η 12η του επόμενου έτους', ownerFour({ ...base, today: '2026-12-01' }).enfia.next?.no === 12)
+const done = ownerFour({ ...base, today: '2027-02-01' })
+ok('όλες πέρασαν: καμία επόμενη', done.enfia.next === null && done.enfia.paidOff)
+
+// ── Ακίνητο χωρίς ΕΝΦΙΑ γραμμένο ────────────────────────────────────────────
+const noEnfia = ownerFour({ ...base, enfia: { annual: 0, instalments: [] } })
+ok('χωρίς ΕΝΦΙΑ: κανένα ποσό, όχι μηδέν', noEnfia.enfia.amount === null)
+ok('χωρίς ΕΝΦΙΑ: ζητά το εκκαθαριστικό', noEnfia.enfia.missing)
+
+// ── Δεν νοικιάζεται ────────────────────────────────────────────────────────
+const own = ownerFour({ ...base, let: false, received: 0, expected: 0, rentTax: 0 })
+ok('ιδιοχρησία: φόρος ενοικίων μηδέν', own.tax.amount === 0)
+ok('ιδιοχρησία: τα ενοίκια δεν έχουν ποσό', own.rent.amount === null && own.rent.kind === 'none')
+ok('ιδιοχρησία: καμία μπάρα', own.rent.share === null)
+
+// ── Βραχυχρόνια ────────────────────────────────────────────────────────────
+const str = ownerFour({ ...base, shortTerm: true, received: 6680, expected: 0 })
+ok('βραχυχρόνια: έσοδα διαμονών', str.rent.kind === 'stays' && str.rent.amount === 6680)
+ok('χωρίς αναμενόμενο ποσό: καμία μπάρα', str.rent.share === null)
+ok('το κλάσμα δεν περνά το 1', ownerFour({ ...base, received: 6000 }).rent.share === 1)
+ok('αρνητικό ή άκυρο ποσό δεν περνά', ownerFour({ ...base, received: Number.NaN }).rent.amount === 0)
+
+// ── Τα κείμενα: ποσά μόνο από το fe, ημερομηνίες από το grDate ──────────────
+const t = ownerFourText(m, { year: 2026, fe, date: grDate }, 'el')
+ok('ΕΝΦΙΑ: τίτλος με το έτος', t.enfia.title === 'ΕΝΦΙΑ 2026')
+ok('ΕΝΦΙΑ: η γραμμή λέει δόση, ημερομηνία και ποσό',
+  t.enfia.note === `11η δόση ${grDate('2026-11-30')} · ${fe(10.79)}`)
+ok('φόρος: τίτλος', t.tax.title === 'Φόρος ενοικίων 2026')
+ok('φόρος: λέει ότι είναι εκτίμηση και για ποια δήλωση', t.tax.note === 'Εκτίμηση για τη δήλωση του 2027')
+ok('ενοίκια: τίτλος', t.rent.title === 'Ενοίκια που μπήκαν')
+ok('ενοίκια: από πόσα', t.rent.note === `από ${fe(5400)} του 2026`)
+ok('ενοίκια: η τιμή γραμμένη με fe', t.rent.value === fe(3600))
+ok('ΕΝΦΙΑ: η τιμή γραμμένη με fe', t.enfia.value === fe(129.5))
+ok('χωρίς ΕΝΦΙΑ: λέξεις αντί για παύλα ή μηδέν, μαζί με το τι λείπει',
+  ownerFourText(noEnfia, { year: 2026, fe, date: grDate }, 'el').enfia.value === 'Χωρίς ποσό'
+  && ownerFourText(noEnfia, { year: 2026, fe, date: grDate }, 'el').enfia.note === 'Γράψε το ποσό του εκκαθαριστικού')
+const tOwn = ownerFourText(own, { year: 2026, fe, date: grDate }, 'el')
+ok('ιδιοχρησία: τα ενοίκια λένε γιατί λείπουν', tOwn.rent.value === fe(0) && tOwn.rent.note === 'Το ακίνητο δεν νοικιάζεται')
+ok('ιδιοχρησία: ο φόρος λέει γιατί είναι μηδέν', tOwn.tax.note === 'Χωρίς ενοίκιο δεν υπάρχει φόρος ενοικίων')
+ok('βραχυχρόνια: τίτλος για διαμονές', ownerFourText(str, { year: 2026, fe, date: grDate }, 'el').rent.title === 'Έσοδα διαμονών που μπήκαν')
+ok('εξόφληση: το λέει', ownerFourText(done, { year: 2026, fe, date: grDate }, 'el').enfia.note === 'Όλες οι δόσεις του έτους πέρασαν')
+ok('μία δόση: εφάπαξ', ownerFourText(ownerFour({ ...base, enfia: { annual: 40, instalments: [inst(1, '2026-12-31', 40)] } }), { year: 2026, fe, date: grDate }, 'el').enfia.note
+  === `Εφάπαξ ως ${grDate('2026-12-31')}`)
+const en = ownerFourText(m, { year: 2026, fe: n => `€${n.toFixed(2)}`, date: d => d }, 'en')
+ok('αγγλικά: τίτλοι', en.enfia.title === 'ENFIA 2026' && en.tax.title === 'Rental income tax 2026' && en.rent.title === 'Rent received')
+ok('αγγλικά: η δόση', en.enfia.note === 'Instalment 11, 2026-11-30 · €10.79')
+// ── Από πού είναι ο ΕΝΦΙΑ: η εκτίμηση λέγεται εκτίμηση ─────────────────────
+const est = (source: 'declared' | 'lastYear' | 'estimate') => ownerFourText(ownerFour({ ...base, enfia: { ...ENFIA, source } }), { year: 2026, fe, date: grDate }, 'el').enfia.note
+ok('ΕΝΦΙΑ εκτίμηση: το λέει πρώτο', est('estimate') === `Εκτίμηση · 11η δόση ${grDate('2026-11-30')} · ${fe(10.79)}`)
+ok('ΕΝΦΙΑ περσινός: το λέει πρώτο', est('lastYear') === `Περσινό ποσό · 11η δόση ${grDate('2026-11-30')} · ${fe(10.79)}`)
+ok('ΕΝΦΙΑ από εκκαθαριστικό: χωρίς πρόθεμα', est('declared') === `11η δόση ${grDate('2026-11-30')} · ${fe(10.79)}`)
+ok('κανένα κείμενο δεν λέει «βοηθός»', JSON.stringify(t).indexOf('βοηθ') < 0)
+
+console.log(`home/ownerFour.test.ts: ${passed} passed, ${failed} failed`)
+if (failed > 0) process.exit(1)

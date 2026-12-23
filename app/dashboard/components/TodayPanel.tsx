@@ -14,7 +14,7 @@
 // ΧΩΡΙΣ ΚΕΝΗ ΚΑΡΤΑ. Οταν δεν εκκρεμεί τίποτα, μία ήρεμη γραμμή. Οταν δεν
 // διαβάστηκαν όλα, ούτε αυτή: το «όλα εντάξει» θα ήταν εικασία.
 // ═══════════════════════════════════════════════════════════════════════════
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useId, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { T, fe } from '@/components/Theme';
 import { NET_LABELS } from '@/lib/facts/labels';
@@ -29,7 +29,9 @@ const Chev = () => (
   <svg aria-hidden="true" className="today-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
 );
 
-export default function TodayPanel({ net, month, actions, incomplete = false, onNavigate, onRentPaid, onRentDetails, onRentLate, onDone }: {
+export default function TodayPanel({ net, month, actions, incomplete = false, onNavigate, onRentPaid, onRentDetails, onRentLate, onDone, title }: {
+  /** Άλλος τίτλος από το «Σήμερα»: στον απλό χώρο η μία γραμμή λέγεται «Επόμενο βήμα». */
+  title?: string;
   /** Το καθαρό του μήνα (lib/home/today.ts, `monthNet`), ή `null` όταν δεν λέγεται. */
   net: number | null;
   /** Ο τρέχων μήνας, 1–12, για την ετικέτα του καθαρού. */
@@ -49,6 +51,9 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
 }) {
   const E = useAppEn('overview');
   const D = E?.today;
+  // Ο ΤΙΤΛΟΣ ΟΝΟΜΑΖΕΙ ΤΗΝ ΕΝΟΤΗΤΑ ΜΕ ΔΙΚΟ ΤΟΥ ID: στον απλό χώρο η οθόνη έχει δύο
+  // τέτοιες ενότητες («Επόμενο βήμα» και, μέσα στην πλήρη εικόνα, «Σήμερα»).
+  const headId = useId();
   const fmt = E ? E.f.fe : fe;
   const signed = (v: number) => (v < 0 ? `−${fmt(-v)}` : fmt(v));
   if (!actions.length && net == null && incomplete) return null;
@@ -131,9 +136,9 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
   };
 
   return (
-    <section className="today" aria-labelledby="today-h">
+    <section className="today" aria-labelledby={headId}>
       <div className="today-head">
-        <h2 id="today-h" className="today-h">{D ? D.title : 'Σήμερα'}</h2>
+        <h2 id={headId} className="today-h">{title ?? (D ? D.title : 'Σήμερα')}</h2>
         {net != null && (
           <p className="today-net">
             <span className="today-net-l">{D ? D.net(month) : NET_LABELS.el.month(month)}</span>
