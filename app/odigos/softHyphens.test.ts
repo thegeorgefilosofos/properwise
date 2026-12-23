@@ -104,10 +104,16 @@ async function main() {
   ok('η στήλη του οδηγού συλλαβίζεται από τον περιηγητή (hyphens: auto)', /hyphens\s*:\s*auto/.test(prose));
   // Πέρα πέρα χωρίς ελληνικό λεξικό (Firefox, Safari) ανοίγει ποτάμια λευκού.
   ok('στο κινητό στοιχίζεται αριστερά', /text-align\s*:\s*start/.test(prose) && !/justify/.test(prose));
-  // ΠΕΡΑ ΠΕΡΑ ΑΠΟ ΤΗΝ ΤΑΜΠΛΕΤΑ (απόφαση ιδιοκτήτη, 22/12/2026), με συλλαβισμό του
-  // περιηγητή: χωρίς `hyphens: auto` η πλήρης στοίχιση ανοίγει ποτάμια λευκού.
-  const wide = /@media \(min-width: 641px\) \{\s*\.pf-read \.gd :is\(\.lg-p, \.lg-ul > li, \.lg-note\), \.pf-read \.gd \.gd-quick-p \{([^}]*)\}/.exec(css)?.[1] ?? '';
-  ok('από τα 641 πέρα πέρα, με συλλαβισμό του περιηγητή', /text-align\s*:\s*justify/.test(wide) && /hyphens\s*:\s*auto/.test(wide));
+  // ΠΕΡΑ ΠΕΡΑ ΑΠΟ ΤΗΝ ΤΑΜΠΛΕΤΑ: ΜΕΤΡΗΘΗΚΕ ΚΑΙ ΔΕΝ ΜΠΗΚΕ (22/12/2026, βλ. app/globals.css,
+  // «ΠΟΙΟΤΗΤΑ ΟΔΗΓΩΝ», 1). Στον οδηγό 20–23% των κενών άνοιγαν πάνω από 0,6em
+  // αντί για 1–2% με αριστερή στοίχιση. Το σώμα το κρατά αριστερά ο κανόνας
+  // `!important` του `.pf-read`· η σύντομη απάντηση δεν είναι στη λίστα του,
+  // άρα κανένας κανόνας δεν πρέπει να τη στοιχίζει πλήρως.
+  ok('το σώμα του οδηγού μένει αριστερά σε κάθε πλάτος (.pf-read, !important)',
+    /\.pf-read :is\(\.lg-p, \.lg-ul li, \.lg-just, \.po-just, \.lg-lede p, \.lg-note\) \{ text-align: left !important;/.test(css));
+  const quickJustified = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+    .filter(([, sel, body]) => /gd-quick-p/.test(sel) && /text-align\s*:\s*justify/.test(body));
+  ok(`η σύντομη απάντηση δεν στοιχίζεται πλήρως (${quickJustified.map(m => m[1].trim()).join(' | ')})`, quickJustified.length === 0);
 
   console.log(fail ? `✗ softHyphens: ${fail} απέτυχαν, ${pass} πέρασαν` : `✓ softHyphens: ${pass} έλεγχοι πέρασαν`);
   if (fail) process.exit(1);
