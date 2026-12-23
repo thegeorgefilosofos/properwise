@@ -40,8 +40,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Net rental yield in Greece"
   },
   "en-guide-non-eu-transfer-tax": {
-    "d": "1edvhdv",
-    "alt": "Greece’s higher transfer tax for non-EU buyers"
+    "d": "08lhub6",
+    "alt": "Higher transfer tax for buyers resident outside the EU/EEA"
   },
   "en-guide-owning-from-abroad": {
     "d": "00y2ox1",

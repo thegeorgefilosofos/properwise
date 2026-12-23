@@ -145,7 +145,7 @@ export const BUY_PAGE_EN = {
 export function buyFaqEn(x: { vatUntil: string; nonEu: { price: string; tax: string; eu: string } }) {
   return [
     {
-      q: 'What is the transfer tax for a buyer from outside the EU?',
+      q: 'What is the transfer tax for a buyer resident outside the EU/EEA?',
       a: `For final contracts signed on or after ${NON_EU_FROM_EN}, a buyer of a home who is tax-resident in a country outside the EU/EEA pays ${NON_EU_PCT_EN} instead of ${MAIN_PCT_EN} (Article 27(1A) of the Property Tax Code, added by Article 16 of Law 5355/2026). Buyers covered by Article 42, such as a Greek citizen who lives or will settle permanently in Greece, are outside it. Tax residence counts, not citizenship. On a price of ${x.nonEu.price} the tax is ${x.nonEu.tax} instead of ${x.nonEu.eu}, including ${MUNICIPAL_PCT_EN} of the tax for municipalities.`,
     },
     {

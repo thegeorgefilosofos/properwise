@@ -25,7 +25,7 @@ const ON = f.date(FROM);
 const MAIN = pct(RATES.main), USUAL = pct(RATES.usual), MUNI = pct(RATES.municipal);
 const TOTAL = pct(RATES.total), USUAL_TOTAL = pct(RATES.usualTotal);
 
-const H1 = 'Greece’s higher transfer tax for buyers from outside the EU';
+const H1 = 'Greece’s higher transfer tax for buyers resident outside the EU/EEA';
 const DESC = `From ${ON}, a home bought in Greece by a tax resident outside the EU/EEA pays ${MAIN} transfer tax, not ${USUAL}. Who it covers, exceptions, examples.`;
 
 export function generateMetadata(): Metadata {
@@ -77,7 +77,7 @@ export default function Page() {
       </>,
     },
     {
-      id: 'who', over: '3. Who', title: 'Who counts as a non-EU/EEA buyer?',
+      id: 'who', over: '3. Who', title: 'Who counts as resident outside the EU/EEA?',
       body: <>
         <p className="lg-p">A natural person whose tax residence, when the tax liability arises, is in a country outside the EU member states and Iceland,, Liechtenstein and Norway. The United Kingdom, Switzerland, the United States and Singapore are all outside. What counts is tax residence, not citizenship.</p>
         <p className="lg-p"><strong style={STRONG}>The exception.</strong>{` Tax residents of Greece, the EU or the EEA never fall under the higher rate. A buyer who is tax-resident outside the EU/EEA can still avoid it as a beneficiary of Article 42 of the Code: Greek citizens, people of Greek origin from Albania, Turkey or the former Soviet Union, EU/EEA citizens, recognised refugees and long-term residents, provided they live permanently in Greece or intend to settle there. The law doesn’t say whether they must also claim the first-home exemption; the notary applies it to each deed.`}</p>
@@ -123,7 +123,7 @@ export default function Page() {
   return (
     <GuideShellEn el={NON_EU_GUIDE} path={PATH} h1={H1} description={DESC}
       about="Transfer tax on homes bought in Greece by tax residents outside the EU/EEA"
-      quick={`From ${ON}, a home bought in Greece by a tax resident outside the EU/EEA pays transfer tax of ${MAIN} instead of ${USUAL} (${TOTAL} with the municipal surcharge). Tax residents of Greece, the EU or the EEA are not affected, and non-EU buyers who qualify for the Article 42 exemption keep ${USUAL} (Law 5355/2026, Article 16).`}
+      quick={`From ${ON}, a home bought in Greece by a tax resident outside the EU/\u2060EEA pays transfer tax of ${MAIN} instead of ${USUAL} (${TOTAL} with the municipal surcharge). Tax residents of Greece, the EU or the EEA are not affected, and buyers resident outside the EU/\u2060EEA who qualify for the Article\u00a042 exemption keep ${USUAL} (Law\u00a05355/2026, Article\u00a016).`}
       glance={[
         { k: 'New rate', v: `${MAIN} (${TOTAL} with surcharge)` },
         { k: 'Usual rate', v: `${USUAL} (${USUAL_TOTAL})` },

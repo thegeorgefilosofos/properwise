@@ -233,7 +233,7 @@ PROPERWISE is a web app for managing property in Greece, built for owners, prope
 - [Rent through a bank in Greece](https://properwise.gr/en/guides/rent-paid-through-a-bank): Why rent collected in cash loses the standard deduction, from when, what counts as a bank payment and what it costs in euros.
 - [The cap on commercial rent increases in 2026](https://properwise.gr/en/guides/commercial-rent-cap-greece-2026): Which existing commercial leases the cap covers, which landlords are exempt and how much the rent changes, with an example.
 - [Spiti mou III: Greece’s state-backed home loans](https://properwise.gr/en/guides/spiti-mou-3-greek-home-loan-program): The terms of Spiti mou III from the decision in the Government Gazette, article by article, next to what Spiti mou I and II offered.
-- [Greece’s higher transfer tax for non-EU buyers](https://properwise.gr/en/guides/greece-transfer-tax-non-eu-buyers-2027): Who pays the higher rate on a home bought by a tax resident outside the EU/EEA, from when, the Article 42 exception and worked examples.
+- [Greece’s higher transfer tax for buyers resident outside the EU/EEA](https://properwise.gr/en/guides/greece-transfer-tax-non-eu-buyers-2027): Who pays the higher rate on a home bought by a tax resident outside the EU/EEA, from when, the Article 42 exception and worked examples.
 - [Owning property in Greece while living abroad](https://properwise.gr/en/guides/owning-property-in-greece-from-abroad): Tax number, ENFIA, rental income tax and deadlines for owners outside Greece, with the source of each rule.
 
 ## Πώς να μας αναφέρετε

@@ -39,7 +39,7 @@ import { freeSlots } from '@/lib/myaade/planLimit';
 import { ONBOARD_CHOICES, manualDraft, missingPicks, onboardRows, pickAndFill, type OnboardPicks, type OnboardChoice } from '@/lib/myaade/onboard';
 import type { Draft } from '@/lib/myaade/review';
 import { plural } from '@/lib/core/greek';
-import { fe, fmtFor } from '@/lib/core/format';
+import { fe } from '@/lib/core/format';
 import { athensToday } from '@/lib/core/time';
 import { track, firstValueProps, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { firstLook, type FirstAction } from '@/lib/onboarding/firstLook';
@@ -295,7 +295,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
           <div className="e9o-tile">
             <span className="e9o-tile-l">{W ? W.enfiaLabel(look.enfia.year) : `ΕΝΦΙΑ ${look.enfia.year}`}</span>
             <span className="e9o-tile-v" data-muted={look.enfia.amount === null && !look.enfia.next ? 'true' : undefined}>
-              {look.enfia.amount !== null ? (W ? fmtFor('en').fe : fe)(look.enfia.amount) : look.enfia.next ?? (W ? W.enfiaNone : 'Χωρίς ποσό')}
+              {look.enfia.amount !== null ? fe(look.enfia.amount) : look.enfia.next ?? (W ? W.enfiaNone : 'Χωρίς ποσό')}
             </span>
             <span className="e9o-tile-s">{look.enfia.amount !== null ? (W ? W.enfiaFromAct : 'Από την πράξη') : look.enfia.next ? (W ? W.enfiaNoAmount : 'Χωρίς ποσό ακόμη') : (W ? W.enfiaAdd : 'Γράψε το από το εκκαθαριστικό')}</span>
           </div>

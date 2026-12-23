@@ -370,22 +370,28 @@ export const grDateOf = (year: number, month: number, day = 1): string =>
   `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ΟΙ ΑΓΓΛΙΚΕΣ ΣΕΛΙΔΕΣ ΓΡΑΦΟΥΝ ΤΟΥΣ ΑΡΙΘΜΟΥΣ ΟΠΩΣ ΤΑ ΕΛΛΗΝΙΚΑ (απόφαση ιδιοκτήτη, 18.11.2026)
+// ΟΙ ΑΓΓΛΙΚΕΣ ΣΕΛΙΔΕΣ ΓΡΑΦΟΥΝ ΤΟΥΣ ΑΡΙΘΜΟΥΣ ΑΓΓΛΙΚΑ (απόφαση ιδιοκτήτη, 22.12.2026)
 // ─────────────────────────────────────────────────────────────────────────
-// Ως τις 18.11.2026 οι αγγλικές σελίδες έγραφαν «€1,234.50» και «2 Nov 2026».
-// Ο ιδιοκτήτης θέλει το σύμβολο ΜΕΤΑ το ποσό παντού: «1.234,50€», «12,00%»,
-// «02/11/2026». Ετσι η αγγλική αρχική, οι υπολογιστές, οι οδηγοί, η εφαρμογή
-// στα αγγλικά και το βίντεο του προϊόντος («1.453,50€») δείχνουν το ίδιο ποσό
-// με την ίδια μορφή και ταιριάζουν με τα έγγραφα της ΑΑΔΕ και του λογιστή που
-// ο αναγνώστης θα κρατήσει στο χέρι.
+// Από τις 18.11.2026 ως τις 22.12.2026 οι αγγλικές σελίδες έγραφαν τους
+// αριθμούς ελληνικά («16.000€», «15,45%», «01/07/2027»). Ο αναγνώστης στις ΗΠΑ ή
+// στο Ηνωμένο Βασίλειο διάβαζε το «16.000€» ως δεκαέξι ευρώ και το «01/07/2027»
+// ως 7 Ιανουαρίου. Ο ιδιοκτήτης αποφάσισε αγγλική γραφή στα αγγλικά: «€16,000»,
+// «15.45%», «1 July 2027». Ιδια στρογγυλοποίηση με τα ελληνικά (`rd`), ίδιο
+// τυπογραφικό μείον, € κολλητά στον αριθμό ώστε να μη χωρίζονται σε αλλαγή
+// γραμμής. Η ημερομηνία με λέξεις δεν είναι αμφίσημη σε καμία χώρα.
 //
-// Ο ΜΗΝΑΣ ΜΕ ΛΕΞΕΙΣ ΜΕΝΕΙ ΑΓΓΛΙΚΟΣ: «30 November 2026» μέσα σε πρόταση
-// (lib/i18n/en/dates.ts). Μόνο οι αριθμοί και η σύντομη ημερομηνία ακολουθούν
-// την ελληνική γραφή.
-//
-// Το `fmtFor` μένει ως σημείο εισόδου: κάθε σελίδα ρωτά τη γλώσσα της, ώστε
-// μια μελλοντική αλλαγή να γίνει πάλι σε ΕΝΑ σημείο.
+// Το `fmtFor` μένει το σημείο εισόδου: κάθε σελίδα ρωτά τη γλώσσα της.
 // ═══════════════════════════════════════════════════════════════════════════
+
+const EN_LOCALE = 'en-GB';
+const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
+const enFe = (n: number) => `€${nf(EN_LOCALE, MONEY).format(rd(n, 2))}`;
+/** Η ημερομηνία στα αγγλικά με λέξεις, από την ίδια ημέρα Αθήνας με το `grDate`. */
+const enDate = (iso: string | null | undefined): string => {
+  const gr = grDate(iso);
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(gr);
+  return m ? `${Number(m[1])} ${EN_MONTHS[Number(m[2]) - 1]} ${m[3]}` : gr;
+};
 
 /** Οι μορφοποιητές μιας γλώσσας. Ιδιο σχήμα και ίδια σημασία ανά πεδίο. */
 export interface Formatters {
@@ -409,8 +415,17 @@ export interface Formatters {
 
 const EL_FORMATTERS: Formatters = { fe, feWhole, feSigned, feRate, fn, fp, fpRate, date: grDate };
 
-/** Οι αγγλικές σελίδες: οι ίδιοι μορφοποιητές με τα ελληνικά (βλ. πάνω). */
-const EN_FORMATTERS: Formatters = EL_FORMATTERS;
+/** Οι αγγλικές σελίδες: αγγλική γραφή αριθμών και ημερομηνιών (βλ. πάνω). */
+const EN_FORMATTERS: Formatters = {
+  fe: enFe,
+  feWhole: (n: number) => `€${nf(EN_LOCALE, { maximumFractionDigits: 0 }).format(rd(n, 0))}`,
+  feSigned: (n: number | null | undefined) => { const v = finite(n) || 0; return v < 0 ? `−${enFe(Math.abs(v))}` : enFe(v); },
+  feRate: (n: number) => `€${nf(EN_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 5 }).format(rd(n, 5))}`,
+  fn: (n: number, d = 0) => nf(EN_LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d }).format(rd(n, d)),
+  fp: (n: number) => `${nf(EN_LOCALE, MONEY).format(rd(n, 2))}%`,
+  fpRate: (n: number) => `${nf(EN_LOCALE, { maximumFractionDigits: 2 }).format(rd(n, 2))}%`,
+  date: enDate,
+};
 
-/** Οι μορφοποιητές της γλώσσας της σελίδας. Σήμερα ίδιοι και στις δύο γλώσσες. */
+/** Οι μορφοποιητές της γλώσσας της σελίδας. */
 export const fmtFor = (locale: 'el' | 'en'): Formatters => (locale === 'en' ? EN_FORMATTERS : EL_FORMATTERS);

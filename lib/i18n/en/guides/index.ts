@@ -68,7 +68,7 @@ const GUIDES_EN: readonly EnGuide[] = [
   },
   {
     el: '/odigos/foros-metavivasis-agorastes-ektos-ee-2027', topic: 'agora',
-    title: 'Greece’s higher transfer tax for non-EU buyers',
+    title: 'Greece’s higher transfer tax for buyers resident outside the EU/EEA',
     desc: 'Who pays the higher rate on a home bought by a tax resident outside the EU/EEA, from when, the Article 42 exception and worked examples.',
   },
   {

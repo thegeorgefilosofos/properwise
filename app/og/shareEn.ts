@@ -52,7 +52,7 @@ export const EN_SHARE_CARDS: Record<string, ShareCard> = {
     chips: ['ENFIA', 'Form E9', 'Tax return', 'Short-term rentals'], path: '/en/guides/greek-property-tax-calendar' },
   'en-guide-rent-cap': { kind: 'page', over: 'Guide', title: 'The cap on commercial rent increases',
     chips: ['Existing leases', 'Homes excluded', 'Exempt landlords', 'Example'], path: '/en/guides/commercial-rent-cap-greece-2026' },
-  'en-guide-non-eu-transfer-tax': { kind: 'page', over: 'Guide', title: 'Greece’s higher transfer tax for non-EU buyers',
+  'en-guide-non-eu-transfer-tax': { kind: 'page', over: 'Guide', title: 'Higher transfer tax for buyers resident outside the EU/EEA',
     chips: ['Tax residence', 'Start date', 'Article 42', 'Worked examples'], path: '/en/guides/greece-transfer-tax-non-eu-buyers-2027' },
   'en-guide-owning-from-abroad': { kind: 'page', over: 'Guide', title: 'Owning property in Greece from abroad',
     chips: ['Tax number', 'ENFIA', 'Rental income', 'Deadlines'], path: '/en/guides/owning-property-in-greece-from-abroad' },

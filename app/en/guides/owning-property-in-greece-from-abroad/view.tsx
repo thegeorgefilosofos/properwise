@@ -30,7 +30,7 @@ const B = RENTAL_TAX_BRACKETS_2026;
 const SCALE = B.map((b, i) => (i === B.length - 1 ? `${pct(b.rate)} above ${f.feWhole(b.from)}` : `${pct(b.rate)} up to ${f.feWhole(b.to)}`)).join(', ');
 
 const H1 = 'Owning property in Greece while living abroad';
-const DESC = 'What a non-resident owner pays and files in Greece: tax number, ENFIA, rental income tax, deadlines and the higher transfer tax for non-EU buyers.';
+const DESC = 'What a non-resident owner pays and files in Greece: tax number, ENFIA, rental income tax, deadlines and the higher transfer tax outside the EU/EEA.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-owning-from-abroad') });
@@ -105,7 +105,7 @@ export default function Page() {
     {
       id: 'buying', over: '6. Buying', title: 'Buying now: the higher transfer tax',
       body: <>
-        <p className="lg-p">{`For final contracts from ${f.date(FROM)}, a home bought by a tax resident outside the EU/EEA pays transfer tax of ${pct(RATES.main)} instead of ${pct(RATES.usual)}, unless Article 42 covers the buyer (for example a Greek citizen settling in Greece). The guide `}<Link href="/en/guides/greece-transfer-tax-non-eu-buyers-2027" className="lp-link" style={LINK}>Greece’s higher transfer tax for non-EU buyers</Link>{' has the details, and the '}<Link href={`/en/property-purchase-costs${CALC_QUERY}`} className="lp-link" style={LINK}>purchase costs calculator</Link>{' computes it.'}</p>
+        <p className="lg-p">{`For final contracts from ${f.date(FROM)}, a home bought by a tax resident outside the EU/EEA pays transfer tax of ${pct(RATES.main)} instead of ${pct(RATES.usual)}, unless Article 42 covers the buyer (for example a Greek citizen settling in Greece). The guide `}<Link href="/en/guides/greece-transfer-tax-non-eu-buyers-2027" className="lp-link" style={LINK}>Greece’s higher transfer tax for buyers resident outside the EU/EEA</Link>{' has the details, and the '}<Link href={`/en/property-purchase-costs${CALC_QUERY}`} className="lp-link" style={LINK}>purchase costs calculator</Link>{' computes it.'}</p>
       </>,
     },
     {
@@ -131,7 +131,7 @@ export default function Page() {
         { k: 'ENFIA', v: 'due wherever you live' },
         { k: 'Next assessment', v: `around ${longDateEn(issue.date)}` },
         { k: 'Tax return', v: longDateEn(decl.date) },
-        { k: 'Non-EU buyers', v: `${pct(RATES.main)} from ${f.date(FROM)}` },
+        { k: 'Buyers outside the EU/EEA', v: `${pct(RATES.main)} from ${f.date(FROM)}` },
       ]}
       intro={<>
         <p className="lg-p">{`Whether you inherited the family home or bought a flat in Athens from London, New York, Melbourne or Singapore, the Greek side is the same: a tax number, ENFIA every year, tax on any rent and a few fixed deadlines. This guide puts them on one page, with the source of each rule.`}</p>
@@ -140,7 +140,7 @@ export default function Page() {
       sources={[
         <><a href={ABROAD.kfper} {...EXT} hrefLang="el">Property Tax Code, Law 5219/2025</a>{' (Government Gazette A 130/2025): ENFIA on property in Greece owned on 1 January, Article 8; transfer tax, Article 27.'}</>,
         <><a href={ABROAD.kfe} {...EXT} hrefLang="el">Income Tax Code, Law 4172/2013</a>{' (Government Gazette A 167/2013): non-residents taxed on income arising in Greece, Article 3(2); income from property in Greece, Article 5(1)(g). Original text, read on '}{f.date(ABROAD.readAt)}{'.'}</>,
-        <><a href={ABROAD.fek188} {...EXT} hrefLang="el">Law 5355/2026, Article 16</a>{` (Government Gazette A 188/2026): ${pct(RATES.main)} for non-EU/EEA buyers from ${f.date(FROM)}.`}</>,
+        <><a href={ABROAD.fek188} {...EXT} hrefLang="el">Law 5355/2026, Article 16</a>{` (Government Gazette A 188/2026): ${pct(RATES.main)} for buyers resident outside the EU/EEA from ${f.date(FROM)}.`}</>,
         <><a href={ABROAD.law5100} {...EXT} hrefLang="el">Law 5100/2024, Article 64</a>{' (Government Gazette A 49/2024): Article 100 of the Migration Code, as replaced then; amended since.'}</>,
         `ENFIA installments and the yearly deadlines: the ${PRODUCT_NAME} tax calendar, with AADE’s announcements.`,
       ]}
