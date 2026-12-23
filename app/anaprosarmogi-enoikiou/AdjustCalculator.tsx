@@ -26,6 +26,7 @@ import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
 import { COMMERCIAL_RENT_CAP_2026 as CAP } from '@/lib/documents/rentAdjustment';
 import { offeredIncomeYears } from '@/lib/core/declarationYear';
 import { parseAmount } from '@/lib/core/greek';
+import { monthYearNum } from '@/lib/core/months';
 import { RENT_INDEX, RENT_INDEX_LATEST, indexMonthLabel, indexMonthAcc } from '@/lib/market/cpi';
 import { adjustPlan, officialIndex, clampYears, YEARS_MAX, type AdjustRow } from '@/lib/tools/anaprosarmogi';
 import { parseRate } from '@/lib/tools/stegastiko';
@@ -176,7 +177,7 @@ export function AdjustCalculator({ today, cta }: {
         <ToolFields>
           <ToolNumField id={ids.enoikio} label={en ? E.rent : 'Τρέχον μίσθωμα'} value={v.enoikio}
             onChange={x => set('enoikio', x)} unit="€"
-            hint={en ? E.rentHint : 'Το μηνιαίο μίσθωμα πριν από την αναπροσαρμογή.'}/>
+            hint={en ? E.rentHint : 'Το σημερινό μηνιαίο μίσθωμα.'}/>
           <ToolSeg label={en ? E.type : 'Τύπος μίσθωσης'} value={v.misthosi} onChange={x => set('misthosi', x)}
             options={[{ value: 'katoikia', label: en ? E.residential : 'Κατοικία' }, { value: 'epaggelmatiki', label: en ? E.commercial : 'Επαγγελματική' }]}
             hint={commercial
@@ -306,21 +307,23 @@ export function AdjustCalculator({ today, cta }: {
             {/* Η ΗΜΕΡΟΜΗΝΙΑ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (28/10/2026). Με ελάχιστο πλάτος 300 η
                 στήλη «Από» έδινε 68 εικονοστοιχεία και το «01/10/2026» έσπαγε
                 στη μέση. Με 340 χωρά, χωρίς να στενέψει το «Ποσοστό». Από τις
-                22/12/2026 ο πίνακας γεμίζει τη στήλη ως τα 290 (app/globals.css,
-                «ΠΟΙΟΤΗΤΑ ΟΔΗΓΩΝ», 2): η «Από» παίρνει 31%, ώστε το «01/10/2026»
-                να χωρά και στα 320 χωρίς κύλιση 7 εικονοστοιχείων. */}
+                23/12/2026 ο πίνακας γεμίζει τη στήλη ως τα 290 (app/globals.css,
+                «ΠΟΙΟΤΗΤΑ ΟΔΗΓΩΝ», 2) χωρίς κύλιση: η ημέρα είναι πάντα η 1η, άρα
+                «12/2026» (`monthYearNum`) αντί για «01/12/2026»· το ετήσιο παίρνει
+                29% για τα «10.184,64€» και η κεφαλίδα «Πο­σο­στό» σπάει με μαλακά
+                ενωτικά. Κανένα ποσό δεν σπάει. */}
             <table className="po-table po-tool-table tbl-fixed" style={{ '--tbl-min': '340px' }}>
               <caption>{en ? E.table : 'Το μίσθωμα ανά έτος'}</caption>
               <colgroup>
-                <col style={{ width: '31%' }} />
-                <col style={{ width: '17%' }} />
+                <col style={{ width: '24%' }} />
+                <col style={{ width: '21%' }} />
                 <col style={{ width: '26%' }} />
-                <col style={{ width: '26%' }} />
+                <col style={{ width: '29%' }} />
               </colgroup>
               <thead>
                 <tr>
                   <th scope="col">{en ? E.from : 'Από'}</th>
-                  <th scope="col" className="num">{en ? E.rateCol : 'Ποσοστό'}</th>
+                  <th scope="col" className="num">{en ? E.rateCol : 'Πο\u00adσο\u00adστό'}</th>
                   <th scope="col" className="num">{en ? E.monthly : 'Μηνιαίο'}</th>
                   <th scope="col" className="num">{en ? E.yearly : 'Ετήσιο'}</th>
                 </tr>
@@ -330,7 +333,7 @@ export function AdjustCalculator({ today, cta }: {
                   const flag = rowFlag(r, en ? E : undefined);
                   return (
                     <tr key={r.ym} className={allYears || i < YEARS_SHOWN ? undefined : 'po-row-more'}>
-                      <th scope="row" style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 400, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{grDate(`${r.ym}-01`)}</th>
+                      <th scope="row" style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 400, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{monthYearNum(r.ym)}</th>
                       <td className="num">
                         {fpRate(r.appliedPct)}
                         {flag && <span style={{ display: 'block', fontSize: 12, color: 'var(--text-tertiary)' }}>{flag}</span>}

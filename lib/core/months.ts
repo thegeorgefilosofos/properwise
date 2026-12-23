@@ -78,6 +78,16 @@ export function monthYearLabel(ym: string): string {
   return `${monthNom(Number(m[2]) - 1)} ${m[1]}`;
 }
 
+/**
+ * «12/2026» από «2026-12»: ο μήνας σε στενή στήλη πίνακα, όταν η ημέρα είναι
+ * πάντα η 1η και το «01/» δεν λέει τίποτα (το μίσθωμα ανά έτος της
+ * αναπροσαρμογής). Αυτούσια η είσοδος όταν δεν αναγνωρίζεται.
+ */
+export function monthYearNum(ym: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(ym);
+  return m ? `${m[2]}/${m[1]}` : ym;
+}
+
 /** «Δεκεμβρίου 2026» από «2026-12»: η γενική, για «Προθεσμίες …», «Δηλώσεις …». */
 export function monthYearGen(ym: string): string {
   const m = /^(\d{4})-(\d{2})$/.exec(ym);
