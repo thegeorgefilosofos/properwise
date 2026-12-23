@@ -67,7 +67,7 @@
 - Πηγή: ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/telos-anthektikotitas-stin-klimatiki-krisi), ΦΕΚ Α΄ 198/2025 (https://api.et.gr/apiFEK/1/2025/198/pdf) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Βραχυχρόνια ή μακροχρόνια (https://properwise.gr/vraxyxronia-i-makroxronia)
 
-### Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση, λύση
+### Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και λύση
 
 - https://properwise.gr/odigos/dilosi-misthosis-taxisnet
 - Η δήλωση πληροφοριακών στοιχείων μίσθωσης: ποιος την κάνει, τι χρειάζεται, η προθεσμία, η τροποποίηση, η λύση και η αποδοχή του ενοικιαστή.

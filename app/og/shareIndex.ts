@@ -167,8 +167,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό"
   },
   "odigos-dilosi-misthosis-taxisnet": {
-    "d": "1kiumq9",
-    "alt": "Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση, λύση"
+    "d": "019h2ax",
+    "alt": "Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και λύση"
   },
   "odigos-e9-dilosi-stoixeion-akiniton": {
     "d": "1l6m0te",

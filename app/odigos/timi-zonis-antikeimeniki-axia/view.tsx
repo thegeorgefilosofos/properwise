@@ -141,7 +141,7 @@ const SECTIONS: readonly DocSection[] = [
       <p className="lg-p">
         {'Ο '}
         <Link href="/odigos/pos-ypologizetai-o-enfia" className="lp-link" style={LINK_STYLE}>οδηγός υπολογισμού του ΕΝΦΙΑ</Link>
-        {' δείχνει όλο τον τύπο με τρία παραδείγματα.'}
+        {' δείχνει όλο τον τύπο με τρία\u00a0παραδείγματα.'}
       </p>
     </>,
   },

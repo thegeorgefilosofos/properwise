@@ -51,7 +51,7 @@ const STRONG = { color: 'var(--text-primary)' } as const;
 const EXAMPLES = [
   { label: 'Διαμέρισμα, πρώτη παροχή', value: 250000, prior: 0 },
   { label: 'Πολυκατοικία, πρώτη παροχή', value: 900000, prior: 0 },
-  { label: 'Δεύτερη παροχή, μετά από προηγούμενη', value: 200000, prior: 700000 },
+  { label: 'Δεύτερη παροχή, μετά από πρώτη', value: 200000, prior: 700000 },
 ].map(e => ({ ...e, tax: parentalGiftTax({ value: e.value, prior: e.prior }) }));
 
 /** Η κλίμακα της Β΄ και της Γ΄ κατηγορίας για ακίνητα (άρθρα 79 και 98). */
