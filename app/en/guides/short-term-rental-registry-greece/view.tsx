@@ -59,7 +59,7 @@ const taxGuide = <Link href={TAX_GUIDE} className="lp-link" style={LINK}>Airbnb 
 // The answer first (22/12/2026), 40 to 60 words, dates from the same constants as the Greek guide.
 const QUICK = 'Every Greek short-term rental needs a registry number (AMA) from AADE, shown in every listing. '
   + `In ${ATHENS_AREA} no new AMA numbers are issued until ${ATHENS_TO}, and an AMA does not pass to a buyer. `
-  + `Since ${SPECS_FROM}, every property must also meet the suitability requirements of Law 5170/2025, or face a fine of ${FINE}.`;
+  + `Since ${SPECS_FROM}, every property must meet the suitability requirements of Law 5170/2025, or face a fine of ${FINE}.`;
 
 export default function Page() {
   const sections = [

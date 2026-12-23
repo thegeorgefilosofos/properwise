@@ -2,15 +2,15 @@
   "σημείωση": "Παράγεται από το npm run guides:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-guide-updated.mjs.",
   "guides": {
     "/odigos/airbnb-takk-2026": {
-      "hash": "f5e0e6fbb9dae9c2",
+      "hash": "5cc46def86700a06",
       "updated": "2026-12-21"
     },
     "/odigos/dilosi-misthosis-taxisnet": {
-      "hash": "4a2067b8f8e6ef01",
+      "hash": "c9bece29a9007e4b",
       "updated": "2026-12-22"
     },
     "/odigos/e9-dilosi-stoixeion-akiniton": {
-      "hash": "c922a6cad00b4875",
+      "hash": "0a823628ac669fa3",
       "updated": "2026-12-22"
     },
     "/odigos/ekptosi-forou-anakainisis": {
@@ -22,7 +22,7 @@
       "updated": "2026-11-13"
     },
     "/odigos/enoikio-meso-trapezas": {
-      "hash": "405496644c3f5965",
+      "hash": "0add207fcd286555",
       "updated": "2026-12-22"
     },
     "/odigos/epistrofi-enoikiou": {
@@ -34,11 +34,11 @@
       "updated": "2026-12-21"
     },
     "/odigos/forologikes-prothesmies-idioktiton": {
-      "hash": "106c35740433087a",
+      "hash": "35139da662c29e7b",
       "updated": "2026-12-22"
     },
     "/odigos/goniki-paroxi-akinitou": {
-      "hash": "7d4997a0bbd14b9a",
+      "hash": "87135a4f2fa82776",
       "updated": "2026-12-22"
     },
     "/odigos/kathari-apodosi-akinitou": {
@@ -50,7 +50,7 @@
       "updated": "2026-12-22"
     },
     "/odigos/plafon-3-emporikes-misthoseis-2026": {
-      "hash": "3f610c3d7b6f3c1e",
+      "hash": "93eb7b2e907d6120",
       "updated": "2026-12-22"
     },
     "/odigos/pos-ypologizetai-o-enfia": {
@@ -58,15 +58,15 @@
       "updated": "2026-12-21"
     },
     "/odigos/spiti-mou-3-ti-allazei": {
-      "hash": "76b777a8cba4db83",
+      "hash": "7e55e72e5c2e57ff",
       "updated": "2026-12-22"
     },
     "/odigos/timi-zonis-antikeimeniki-axia": {
-      "hash": "d90c0df838c42918",
+      "hash": "6e1c0cd698c4db6d",
       "updated": "2026-12-22"
     },
     "/odigos/vraxyxronia-ama-prodiagrafes-2026": {
-      "hash": "48a27ac523859fdd",
+      "hash": "54470d17ad5d95bb",
       "updated": "2026-12-22"
     }
   }

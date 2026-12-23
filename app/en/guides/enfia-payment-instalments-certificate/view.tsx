@@ -50,7 +50,7 @@ const H1 = `ENFIA ${YEAR}: payment, instalments and the certificate`;
 // Ο ΤΙΤΛΟΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΧΩΡΙΣΤΑ ΑΠΟ ΤΟ H1 (έλεγχος SEO 14/12/2026): το H1
 // ξεπερνούσε τους 65 χαρακτήρες και η Google θα τον έκοβε στη μέση.
 const TITLE = `ENFIA ${YEAR}: payment, instalments and the ENFIA certificate`;
-const DESC = `When each ${YEAR} ENFIA instalment is due, where to click on myAADE to pay, how to get an ENFIA certificate for a sale and who finalizes it.`;
+const DESC = `When each ${YEAR} ENFIA instalment is due, where to click on myAADE to pay, how to get an ENFIA certificate for a sale and who finalises it, with sources.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-enfia-payment') });

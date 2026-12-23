@@ -52,7 +52,7 @@ const EX_ALONE = rentalIncomeTax(exTaxable(EX_RENT));
 const EX_ON_TOP = rentalIncomeTax(exTaxable(EX_RENT + EX_OTHER)) - rentalIncomeTax(exTaxable(EX_OTHER));
 
 // Το ερώτημα μπροστά (έλεγχος SEO 14/12/2026): «υπολογισμός απόδοσης ακινήτου».
-const TITLE = 'Υπολογισμός καθαρής απόδοσης ακινήτου μετά φόρων και ΕΝΦΙΑ';
+const TITLE = 'Καθαρή απόδοση ακινήτου: υπολογισμός μετά φόρων και ΕΝΦΙΑ';
 // Ως 155 χαρακτήρες, όσα δείχνει το αποτέλεσμα αναζήτησης: τα 230 της πρώτης
 // γραφής κόβονταν πάνω στο «δικό σου κλιμάκιο», δηλαδή στο διαφοροποιό.
 const DESC =

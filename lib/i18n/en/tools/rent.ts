@@ -58,11 +58,11 @@ export const RENT_EN = {
 
 // ── Η σελίδα ────────────────────────────────────────────────────────────────
 export const RENT_PAGE_EN = {
-  title: (year: number) => `Greek rental income tax calculator ${year}`,
+  title: (year: number) => `Greek rental income tax ${year}: calculator by bracket`,
   h1: (year: number) => `Greek rental income tax ${year}: calculated with the year’s brackets`,
   description: (year: number) =>
     `Estimate the Greek tax on your rental income with the ${year} brackets (${rateScaleEn(rentalBracketsForYear(year))}) `
-    + `and the ${pct(presumptiveDeductionRateForYear(year, true))} standard deduction. No sign-up.`,
+    + `and the ${pct(presumptiveDeductionRateForYear(year, true))} standard deduction. Instant, no sign-up.`,
   lede: (deduction: string) => `With the brackets for the year you choose and the ${deduction} standard deduction.`,
   ctaTitle: 'Rather not calculate it again next year?',
   ctaBody: 'PROPERWISE keeps rents, bills and expenses organized all year and exports what the accountant asks for in one click.',

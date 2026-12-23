@@ -41,7 +41,8 @@ import { COMPARISON, NAME_2, PROGRAM_NAMES, checkedLine, faq, incomeChangeLine, 
 
 const GUIDE = guideAt('/odigos/spiti-mou-3-ti-allazei');
 const H1 = `${SPITI_MOU_3.name}: δικαιούχοι, όροι και τι αλλάζει`;
-const TITLE = H1;
+// Τίτλος αναζήτησης 50–60 χαρακτήρων (23/12/2026): το H1 μόνο του ήταν 46.
+const TITLE = `${SPITI_MOU_3.name}: δικαιούχοι, όροι, δάνειο και τι αλλάζει`;
 // Κάτω από 160 χαρακτήρες.
 const DESC = `${SPITI_MOU_3.name} με την ΚΥΑ ${SPITI_MOU_3_KYA.number}: ηλικία έως ${K3.ageMax.value}, δάνειο έως `
   + `${feWhole(K3.maxAmount.value)} για κατοικία έως ${feWhole(K3.maxPropertyValue.value)}, όρια εισοδήματος και τι αλλάζει από το ${NAME_2}.`;

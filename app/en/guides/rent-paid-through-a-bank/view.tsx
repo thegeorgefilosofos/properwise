@@ -62,7 +62,7 @@ const EX = bankExample(700);
 const EX_HIGH = bankExample(1_800);
 
 const H1 = `Rent through a bank in Greece: what changes from ${BANK_FROM}`;
-const DESC = `From ${BANK_FROM}, residential rent taken in cash in Greece loses the ${DEDUCTION} standard deduction. What counts as a bank payment, and what applies to ${Y1} and ${Y2}.`;
+const DESC = `From ${BANK_FROM}, residential rent taken in cash in Greece loses the ${DEDUCTION} standard deduction. What counts as a bank payment and the rules for ${Y1} and ${Y2}.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-rent-bank') });

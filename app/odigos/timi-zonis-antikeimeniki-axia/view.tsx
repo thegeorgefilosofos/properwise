@@ -33,7 +33,8 @@ const GUIDE = guideAt('/odigos/timi-zonis-antikeimeniki-axia');
 const H1 = GUIDE.title;
 
 export const metadata: Metadata = publicMetadata({
-  title: H1, description: GUIDE.desc, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-timi-zonis-antikeimeniki-axia'),
+  // Τίτλος αναζήτησης 50–60 χαρακτήρων (23/12/2026): το H1 μόνο του ήταν 48.
+  title: `${H1} στον χάρτη`, description: GUIDE.desc, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-timi-zonis-antikeimeniki-axia'),
 });
 
 const MAP_HOST = OBJECTIVE_VALUES.replace(/^https?:\/\/(www\.)?/, '');

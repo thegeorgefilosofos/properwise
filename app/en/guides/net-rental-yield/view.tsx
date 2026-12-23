@@ -18,7 +18,7 @@ const pctOf = (r: number | null) => f.fp((r ?? 0) * 100);
 const rate = (r: number) => f.fpRate(r * 100);
 
 const H1 = 'Net rental yield in Greece: what is left after tax and costs';
-const DESC = 'Gross versus net rental yield on a Greek property: income tax at the owner’s own bracket, ENFIA and running costs, with a worked example.';
+const DESC = 'Gross versus net rental yield on a Greek property: income tax at the owner’s own bracket, ENFIA and running costs, with a worked example in euros.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-net-yield') });

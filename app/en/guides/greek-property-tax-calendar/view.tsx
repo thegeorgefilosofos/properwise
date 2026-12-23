@@ -32,10 +32,12 @@ const EL = '/odigos/forologikes-prothesmies-idioktiton';
 const f = fmtFor('en');
 
 const H1 = 'Greek property tax calendar for owners';
+// Τίτλος 45–62 χαρακτήρων (23/12/2026): το H1 μόνο του έβγαινε 38.
+const TITLE = 'Greek property tax calendar: ENFIA, E9 and E1 dates';
 const DESC = 'When ENFIA is paid, when form E9 is needed, when the Greek income tax return is due and what short-term rentals file every month, with sources.';
 
 export function generateMetadata(): Metadata {
-  return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-tax-calendar') });
+  return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-tax-calendar') });
 }
 
 /** Ποιος κάνει την ενέργεια· το εκκαθαριστικό το εκδίδει η ΑΑΔΕ. */

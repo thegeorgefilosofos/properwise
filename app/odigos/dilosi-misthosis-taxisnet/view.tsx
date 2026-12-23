@@ -33,7 +33,7 @@ const GUIDE = guideAt('/odigos/dilosi-misthosis-taxisnet');
 const H1 = GUIDE.title;
 
 // Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): προθεσμία και πρόστιμο από τις σταθερές.
-const DESC = 'Τη δήλωση μίσθωσης την κάνει ο ιδιοκτήτης στο myAADE έως το τέλος του επόμενου μήνα· η εκπρόθεσμη '
+const DESC = 'Τη δήλωση μίσθωσης κάνει ο ιδιοκτήτης στο myAADE έως το τέλος του επόμενου μήνα· η εκπρόθεσμη '
   + `έχει πρόστιμο ${feWhole(INFO_DECL_FINE)}. Βήματα για νέα μίσθωση, αλλαγή και λύση.`;
 
 export const metadata: Metadata = publicMetadata({

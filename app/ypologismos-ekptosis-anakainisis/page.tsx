@@ -41,7 +41,7 @@ const H1 = 'Έκπτωση φόρου ανακαίνισης: πόσο μειώ�
 // κανόνας, το ετήσιο μερίδιο και το όριο των υλικών, από τις σταθερές.
 const TITLE = `Έκπτωση φόρου ανακαίνισης: υπολογισμός έως ${feWhole(RENO_39B_CAP)}`;
 const DESC = `Η μείωση φόρου ισούται με τη δαπάνη ανακαίνισης, έως ${feWhole(RENO_39B_CAP)} σε ${fn(RENO_39B_YEARS)}\u00a0έτη `
-  + `(${feWhole(RENO_39B_PER_YEAR)} τον χρόνο), με υλικά έως ${SHARE} των υπηρεσιών.`;
+  + `(${feWhole(RENO_39B_PER_YEAR)} τον χρόνο), με υλικά έως ${SHARE} των υπηρεσιών. Ανά έτος, χωρίς εγγραφή.`;
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('ypologismos-ekptosis-anakainisis') });
 
@@ -62,7 +62,7 @@ const FAQ: FaqItem[] = [
   {
     q: 'Πόσα υλικά μετρούν στην έκπτωση φόρου ανακαίνισης;',
     a: `Τα υλικά μετρούν έως ${SHARE} της αξίας των υπηρεσιών. Με υπηρεσίες ${feWhole(EX.services)}, μετρούν υλικά έως `
-     + `${fe(R.materialsCounted)}, όσα κι αν αγόρασες.`,
+     + `${fe(R.materialsCounted)}.`,
   },
   {
     q: 'Για ποιες δαπάνες ισχύει η έκπτωση φόρου ανακαίνισης;',

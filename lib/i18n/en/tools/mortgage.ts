@@ -89,7 +89,7 @@ export function mortgageFaqEn(x: { first: string; other: string }) {
       a: `The Bank of Greece caps the payment: all loan payments together up to ${x.first} of net income for first-time borrowers and ${x.other} for everyone else (Executive Committee Act 227/1/08.03.2024, from 1 Jan 2025). What counts is whether the borrower is borrowing for the first time, not whether it is their first home.`,
     },
     {
-      q: 'Fixed or floating rate: which suits a Greek mortgage?',
+      q: 'Should I choose a fixed or floating rate for a Greek mortgage?',
       a: 'A fixed rate keeps the payment the same for the fixed period. A floating rate follows Euribor plus the bank’s margin, so the payment changes when Euribor moves. The calculator shows what one point more on Euribor would do to a floating payment.',
     },
     {
