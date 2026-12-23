@@ -37,7 +37,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { centsOr0 } from '@/lib/core/money'
 import {
-  transferTaxOn, firstHomeExemption, NEW_BUILD_VAT_RATE, SERVICES_VAT_RATE,
+  transferTaxOn, firstHomeExemption, transferTaxRateFor, TRANSFER_TAX_RATE, NEW_BUILD_VAT_RATE, SERVICES_VAT_RATE,
+  type BuyerTaxResidence,
 } from '@/lib/accounting/transfer'
 
 /**
@@ -56,7 +57,7 @@ export type BuyKind =
   | 'newVat'
 
 /** Από πού βγαίνει μια γραμμή. Η οθόνη το γράφει με λέξεις και σύνδεσμο. */
-export type SourceKey = 'transferTax' | 'newBuildVat' | 'servicesVat' | 'user'
+export type SourceKey = 'transferTax' | 'nonEuTransferTax' | 'newBuildVat' | 'servicesVat' | 'user'
 
 export interface PurchaseInput {
   /** Το τίμημα του συμβολαίου. */
@@ -80,6 +81,16 @@ export interface PurchaseInput {
   other?: number
   /** Το ποσό του δανείου, για τα μετρητά που μένουν εκτός δανείου. */
   loan?: number
+  // ── ΑΓΟΡΑΣΤΗΣ ΕΚΤΟΣ ΕΕ/ΕΟΧ (άρθρο 27 παρ. 1Α ΚΦΠερ, άρθρο 16 ν. 5355/2026) ──
+  // Ιδια σημασία με τα πεδία της `transferCosts`, που καλεί η Λογιστική: ο
+  // συντελεστής βγαίνει από την ίδια `transferTaxRateFor`, οπότε ο πίνακας
+  // ελέγχου και η δημόσια σελίδα δεν μπορούν να πουν άλλο ποσό.
+  /** Φορολογική κατοικία του αγοραστή. Default 'eu'. */
+  buyerTaxResidence?: BuyerTaxResidence
+  /** Ημερομηνία οριστικού συμβολαίου (ISO). Χωρίς αυτήν, αγορά που έρχεται. */
+  contractDate?: string
+  /** Δικαιούχος του άρθρου 42 ΚΦΠερ: ο 15% δεν ισχύει. */
+  art42Beneficiary?: boolean
 }
 
 export interface PurchaseLine {
@@ -98,6 +109,10 @@ export interface PurchaseResult {
   transferTaxApplies: boolean
   /** Το ποσό της αξίας που απαλλάσσεται· 0 χωρίς απαλλαγή ή με ΦΠΑ. */
   exemption: number
+  /** Ο συνολικός συντελεστής του φόρου μεταβίβασης, με τον 3% υπέρ Δήμων. */
+  transferTaxRate: number
+  /** Μπήκε ο 15% της παρ. 1Α άρθρου 27 ΚΦΠερ (αγοραστής εκτός ΕΕ/ΕΟΧ). */
+  nonEuRate: boolean
   lines: PurchaseLine[]
   /** Οι γραμμές του χρήστη που έμειναν μηδέν: δεν περιλαμβάνονται στο σύνολο. */
   missing: Array<'cadastre' | 'agent' | 'notary' | 'lawyer'>
@@ -127,11 +142,16 @@ export function purchaseCosts(input: PurchaseInput): PurchaseResult {
   const lines: PurchaseLine[] = []
 
   let exemption = 0
+  const transferTaxRate = transferTaxRateFor({
+    buyerTaxResidence: input.buyerTaxResidence, contractDate: input.contractDate,
+    art42Beneficiary: input.art42Beneficiary, firstHome: input.firstHome,
+  })
+  const nonEuRate = transferTaxApplies && transferTaxRate !== TRANSFER_TAX_RATE
   if (transferTaxApplies) {
     exemption = input.firstHome
       ? firstHomeExemption({ married: !!input.married, children: Math.max(0, Math.floor(input.children ?? 0)) })
       : 0
-    lines.push({ key: 'transferTax', amount: transferTaxOn(taxBase, exemption), source: 'transferTax' })
+    lines.push({ key: 'transferTax', amount: transferTaxOn(taxBase, exemption, transferTaxRate), source: nonEuRate ? 'nonEuTransferTax' : 'transferTax' })
   } else {
     lines.push({ key: 'vat', amount: centsOr0(price * NEW_BUILD_VAT_RATE), source: 'newBuildVat' })
   }
@@ -156,7 +176,7 @@ export function purchaseCosts(input: PurchaseInput): PurchaseResult {
   const loan = Math.min(pos(input.loan), price)
   const downPayment = centsOr0(price - loan)
   return {
-    price, taxBase, transferTaxApplies, exemption, lines, missing, total,
+    price, taxBase, transferTaxApplies, exemption, transferTaxRate: transferTaxApplies ? transferTaxRate : 0, nonEuRate, lines, missing, total,
     costShare: price > 0 ? total / price : 0,
     loan, downPayment, cashNeeded: centsOr0(downPayment + total),
   }

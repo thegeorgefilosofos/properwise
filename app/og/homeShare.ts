@@ -19,7 +19,7 @@
 import { HOME_TITLE, SHARE_IMAGE } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { ogUrl } from './version';
-import type { ShareCard } from './share';
+import type { ShareCard } from './shareCards';
 
 /** Η χρονιά της ετικέτας «ΕΝΦΙΑ …»: της Αθήνας, όπως στην αρχική (app/HomeScreens.tsx). */
 export const homeYear = (today: string = athensToday()): number => Number(today.slice(0, 4));

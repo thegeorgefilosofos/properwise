@@ -16,7 +16,7 @@
 import type { Metadata } from 'next';
 import { PRODUCT_NAME, SITE } from '@/lib/core/site';
 import { HOME_SHARE_IMAGE } from './og/homeShare';
-import { isHiddenGuide } from './odigos/guides';
+import { HIDDEN_GUIDES } from './odigos/hidden';
 import { OG_LOCALE, isEnPath, type Locale } from '@/lib/i18n/locale';
 import { elPathFor, languageAlternates } from '@/lib/i18n/paths';
 
@@ -39,7 +39,8 @@ export function publicMetadata({ title, description, url, type = 'website', imag
 }): Metadata {
   const images = [image ?? HOME_SHARE_IMAGE];
   // ΟΔΗΓΟΣ ΕΚΤΟΣ ΚΑΤΑΛΟΓΟΥ, ΕΚΤΟΣ ΕΥΡΕΤΗΡΙΟΥ (27.10.2026). Η ίδια συνθήκη με τον
-  // κόμβο και τον χάρτη (`isHiddenGuide`, app/odigos/guides.ts): όσο ο οδηγός
+  // κόμβο και τον χάρτη (`unlisted`, app/odigos/guides.ts, μέσω του ελαφρού
+  // app/odigos/hidden.ts): όσο ο οδηγός
   // περιμένει υπογραφή, η σελίδα του απαντά αλλά δεν ευρετηριάζεται.
   //
   // ΚΑΙ Η ΓΛΩΣΣΑ ΒΓΑΙΝΕΙ ΑΠΟ ΤΗ ΔΙΕΥΘΥΝΣΗ (lib/i18n/locale.ts). Η αγγλική
@@ -47,7 +48,7 @@ export function publicMetadata({ title, description, url, type = 'website', imag
   const path = url.startsWith(SITE) ? (url.slice(SITE.length) || '/') : null;
   const locale: Locale = path && isEnPath(path) ? 'en' : 'el';
   const elPath = path && locale === 'en' ? elPathFor(path) : path;
-  const hidden = !!elPath && isHiddenGuide(elPath);
+  const hidden = !!elPath && HIDDEN_GUIDES.includes(elPath);
   // ΤΟ ΖΕΥΓΟΣ ΤΗΣ ΣΕΛΙΔΑΣ ΣΤΗΝ ΑΛΛΗ ΓΛΩΣΣΑ (hreflang), ίδιο και στις δύο
   // πλευρές, με x-default τα ελληνικά. Σελίδα χωρίς ζεύγος: τίποτα.
   const languages = path ? languageAlternates(path) : null;

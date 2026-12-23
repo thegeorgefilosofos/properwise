@@ -149,7 +149,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`ENFIA ${YEAR}: payment, instalments, the ENFIA certificate and its finalization`}
+    <GuideShellEn share="en-guide-enfia-payment" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`ENFIA ${YEAR}: payment, instalments, the ENFIA certificate and its finalization`}
       intro={<>
         <p className="lg-p">{ISSUED
           ? `The ${YEAR} ENFIA assessment notices are posted on ${PORTAL.portal}, the online portal of AADE, the Greek tax authority. ENFIA, Greece’s annual property tax, is paid in one payment or in ${RULE} ${RANGE}`

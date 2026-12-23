@@ -229,7 +229,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about="Taxation of short-term rentals and the climate crisis resilience fee in Greece"
+    <GuideShellEn share="en-guide-airbnb-tax" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about="Taxation of short-term rentals and the climate crisis resilience fee in Greece"
       intro={<>
         <p className="lg-p">Short-term rentals (Airbnb, Booking) in Greece are not taxed exactly like a classic lease. Income, when no services are provided, falls into the same brackets as rent; on top come the climate crisis resilience fee and, for some hosts, the municipal visitor fee. AADE is the Greek tax authority.</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>

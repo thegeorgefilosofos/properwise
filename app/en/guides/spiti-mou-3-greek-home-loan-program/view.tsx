@@ -243,7 +243,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`Greek state-backed home loan programs ${N1}, ${N2} and ${N3}`}
+    <GuideShellEn share="en-guide-spiti-mou-3" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`Greek state-backed home loan programs ${N1}, ${N2} and ${N3}`}
       intro={<>
         <p className="lg-p">{`${N3} (“My Home III”, also spelled “Spiti mou 3”) is the next round of Greece’s state-backed home loans for young people and families. ${LINE_3}`}</p>
         {closed && <p className="lg-p">{closed}</p>}

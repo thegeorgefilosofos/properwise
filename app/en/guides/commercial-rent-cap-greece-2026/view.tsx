@@ -149,7 +149,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`The ${CAP_PCT} cap on rent increases for existing commercial leases in Greece in ${YEAR}`}
+    <GuideShellEn share="en-guide-rent-cap" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`The ${CAP_PCT} cap on rent increases for existing commercial leases in Greece in ${YEAR}`}
       intro={<>
         <p className="lg-p">{`If you let commercial property on a lease that is already running, a rent increase in ${YEAR} has a ceiling: ${CAP_PCT} of the ${BASE_YEAR} rent. The cap applies from ${FROM} to ${TO}, even if the clause in the lease gives a higher percentage.`}</p>
         <p className="lg-p">This guide shows which leases the cap covers, which it leaves out, which landlords are exempt and how much the rent changes in a worked example.</p>

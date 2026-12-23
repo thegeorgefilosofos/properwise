@@ -72,6 +72,13 @@
 export const AADE_HOME = 'https://www.aade.gr';
 /** Η ψηφιακή πύλη όπου γίνονται οι υποβολές. Θέλει κωδικούς TAXISnet. */
 export const MYAADE = 'https://www.myaade.gov.gr';
+/**
+ * Η ενότητα της ΑΑΔΕ για Ελληνες του εξωτερικού και μη κατοίκους, η σελίδα
+ * για Ε9 και ΕΝΦΙΑ (στα αγγλικά). Την παραθέτουν ήδη ως πηγή το
+ * lib/tax/greekTaxCalendar.ts και το lib/tools/enfiaSchedule.ts· μπαίνει εδώ
+ * για τους οδηγούς ιδιοκτήτη στο εξωτερικό (22/12/2026).
+ */
+export const AADE_NON_RESIDENTS_ENFIA = 'https://www.aade.gr/en/greeks-abroad-non-residents/property-taxation/unified-tax-ownership-real-estate-e9-enfia';
 /** Το φορολογικό ημερολόγιο της ΑΑΔΕ. */
 export const AADE_CALENDAR = 'https://www.aade.gr/eforologiko-imerologio';
 /** Η επίσημη εφαρμογή χάρτη για τιμή ζώνης και αντικειμενική αξία. */

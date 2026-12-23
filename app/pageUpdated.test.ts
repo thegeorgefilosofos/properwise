@@ -123,6 +123,7 @@ const pageOf = (path: string): string =>
   path === '/' ? 'app/page.tsx' : path === XARTIS_PATH ? 'app/xartis/view.tsx' : path === METHOD_PATH ? 'app/methodologia/view.tsx'
     : path === SYGKRISI_PATH ? 'app/sygkrisi-excel-myaade/view.tsx'
     : path === '/nea' ? 'app/nea/view.tsx'
+    : path.startsWith('/odigos/') && existsSync(`app${path}/view.tsx`) ? `app${path}/view.tsx`
     : path === '/typos' ? 'app/typos/view.tsx'
     : HUB_BY_PATH.has(path) ? 'app/thema/[thema]/view.tsx'
     : /^\/prothesmies\/\d{4}-\d{2}$/.test(path) ? 'app/prothesmies/[mina]/page.tsx'

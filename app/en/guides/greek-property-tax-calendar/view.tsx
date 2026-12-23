@@ -198,7 +198,7 @@ export default function Page() {
   ];
 
   return (
-    <GuideShellEn quick={quick} glance={glance} el={EL} path={PATH} h1={H1} description={DESC} about="Tax deadlines for property owners in Greece: ENFIA, form E9, income tax return, short-term rentals"
+    <GuideShellEn share="en-guide-tax-calendar" quick={quick} glance={glance} el={EL} path={PATH} h1={H1} description={DESC} about="Tax deadlines for property owners in Greece: ENFIA, form E9, income tax return, short-term rentals"
       intro={<>
         <p className="lg-p">{`A property owner in Greece has four fixed points in the year: the ENFIA assessment notice and its instalments, the check of form E9, the check of the pre-filled tax return in ${monthNameEn(month1(at.autofile.date))} and the filing of the income tax return in ${monthNameEn(month1(at.decl.date))}. If you rent out short-term, add two obligations every month.`}</p>
         <p className="lg-p">{`The table shows the next twelve months as the ${PRODUCT_NAME} calendar sees them: moved to a working day where needed, with who acts and whether the date is set by law or last year’s. Of the ENFIA instalments in between, only the next one is shown. The two short-term rental obligations aren’t in the table because they repeat every month; section 5 explains them.`}</p>

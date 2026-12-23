@@ -22821,6 +22821,30 @@ var GUIDES = [
     tools: ["/ypologismos-enfia", "/exoda-agoras-akinitou"],
     topic: "agora",
     rules: ["inheritance-gift-tax", "inheritance-renunciation", "property-register-e9"]
+  },
+  // ── Αγοραστές και ιδιοκτήτες εκτός Ελλάδας (22.12.2026), από τον ίδιο
+  // διανομέα με τους υπόλοιπους (app/odigos/GuideDoc.tsx).
+  {
+    href: "/odigos/akinito-stin-ellada-apo-to-exoteriko",
+    kicker: "Εξωτερικό",
+    title: "Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό",
+    desc: "ΑΦΜ, ΕΝΦΙΑ, φόρος ενοικίων και προθεσμίες για όποιον ζει εκτός Ελλάδας, με την πηγή κάθε κανόνα.",
+    published: "2026-12-22",
+    updated: "2026-12-22",
+    tools: ["/ypologismos-enfia", "/ypologismos-forou-enoikion", "/exoda-agoras-akinitou"],
+    topic: "enfia",
+    rules: ["enfia-coefficients", "enfia-instalments", "rental-brackets", "transfer-tax"]
+  },
+  {
+    href: "/odigos/foros-metavivasis-agorastes-ektos-ee-2027",
+    kicker: "Αγορά",
+    title: "Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ",
+    desc: "Ο αυξημένος φόρος μεταβίβασης κατοικίας για φορολογικούς κατοίκους εκτός ΕΕ/ΕΟΧ: από πότε, ποιους αφορά, η εξαίρεση του άρθρου 42 και παραδείγματα σε ευρώ.",
+    published: "2026-12-22",
+    updated: "2026-12-22",
+    tools: ["/exoda-agoras-akinitou"],
+    topic: "agora",
+    rules: ["transfer-tax"]
   }
 ];
 var listed = (g) => !g.unlisted;
@@ -22866,6 +22890,8 @@ var PAGE_PAIRS = [
   ["/odigos/forologikes-prothesmies-idioktiton", "/en/guides/greek-property-tax-calendar"],
   ["/odigos/plafon-3-emporikes-misthoseis-2026", "/en/guides/commercial-rent-cap-greece-2026"],
   ["/odigos/spiti-mou-3-ti-allazei", "/en/guides/spiti-mou-3-greek-home-loan-program"],
+  ["/odigos/foros-metavivasis-agorastes-ektos-ee-2027", "/en/guides/greece-transfer-tax-non-eu-buyers-2027"],
+  ["/odigos/akinito-stin-ellada-apo-to-exoteriko", "/en/guides/owning-property-in-greece-from-abroad"],
   ["/logistes", "/en/for-accountants"],
   // Ο χάρτης ιστότοπου για τον άνθρωπο (app/xartis/SiteMapView.tsx).
   ["/xartis", "/en/sitemap"],
@@ -22947,6 +22973,18 @@ var GUIDES_EN = [
     topic: "agora",
     title: "Spiti mou III: Greece’s state-backed home loans",
     desc: "The terms of Spiti mou III from the decision in the Government Gazette, article by article, next to what Spiti mou I and II offered."
+  },
+  {
+    el: "/odigos/foros-metavivasis-agorastes-ektos-ee-2027",
+    topic: "agora",
+    title: "Greece’s higher transfer tax for buyers resident outside the EU/EEA",
+    desc: "Who pays the higher rate on a home bought by a tax resident outside the EU/EEA, from when, the Article 42 exception and worked examples."
+  },
+  {
+    el: "/odigos/akinito-stin-ellada-apo-to-exoteriko",
+    topic: "enfia",
+    title: "Owning property in Greece while living abroad",
+    desc: "Tax number, ENFIA, rental income tax and deadlines for owners outside Greece, with the source of each rule."
   }
 ];
 var enGuides = () => GUIDES_EN.flatMap((g) => {

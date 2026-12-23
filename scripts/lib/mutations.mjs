@@ -828,7 +828,7 @@ export const MUTATIONS = {
       { add: 'app/__mut_unlisted__.tsx', content: "import Link from 'next/link'\nimport { GUIDES } from '@/lib/__mut_unlisted__'\nexport default function MutationProbe() {\n  return <ul>{GUIDES.map(g => <li key={g.href}><Link href={g.href}>{g.title}</Link></li>)}</ul>\n}\n" },
     ] },
     { add: 'lib/__mut_unlisted__.ts', content: "export * from '@/app/odigos/guides'\n" },
-    { file: 'app/og/share.ts', from: "import { GUIDES, guideSlug } from '../odigos/guides';", to: "import { GUIDES, guideSlug } from '../odigos/guides';\nexport { GUIDES as SHARE_GUIDES };" },
+    { file: 'app/og/shareCards.ts', from: "import { GUIDES, guideSlug } from '../odigos/guides';", to: "import { GUIDES, guideSlug } from '../odigos/guides';\nexport { GUIDES as SHARE_GUIDES };" },
     { file: 'app/odigos/guides.ts', from: '.filter(g => listed(g) && g.href !== current.href', to: '.filter(g => g.href !== current.href' },
     { file: 'app/odigos/guides.ts', from: 'export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);', to: 'export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);\nexport const allOfTool = (t: string): Guide[] => GUIDES.filter(g => g.tools.includes(t));' },
     { file: 'app/odigos/guides.ts', from: 'export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);', to: 'export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);\nexport function guidesOf(tool: string) {\n  return GUIDES.filter(g => g.tools.includes(tool));\n}' },
@@ -843,8 +843,8 @@ export const MUTATIONS = {
       { file: 'app/odigos/guides.ts', from: 'export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);', to: "export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);\nexport function pinnedGuides() {\n  return [guideAt('/odigos/plafon-3-emporikes-misthoseis-2026')];\n}" },
     ] },
     // Ο αναγνώστης του πλήρους καταλόγου τον ξαναδίνει με δήλωση.
-    { file: 'app/og/share.ts', from: "import { GUIDES, guideSlug } from '../odigos/guides';", to: "import { GUIDES, guideSlug } from '../odigos/guides';\nexport const SHARE_GUIDES = GUIDES;" },
-    { file: 'app/og/share.ts', from: "import { GUIDES, guideSlug } from '../odigos/guides';", to: "import { GUIDES, guideSlug } from '../odigos/guides';\nexport function allGuides() {\n  return GUIDES;\n}" },
+    { file: 'app/og/shareCards.ts', from: "import { GUIDES, guideSlug } from '../odigos/guides';", to: "import { GUIDES, guideSlug } from '../odigos/guides';\nexport const SHARE_GUIDES = GUIDES;" },
+    { file: 'app/og/shareCards.ts', from: "import { GUIDES, guideSlug } from '../odigos/guides';", to: "import { GUIDES, guideSlug } from '../odigos/guides';\nexport function allGuides() {\n  return GUIDES;\n}" },
   ] },
   // Δύο κανόνες, δύο αποδείξεις. Μία νέα σίγαση με κανόνα ανεβάζει τη μέτρηση
   // πάνω από το όριο. Και μία σίγαση για όλο το αρχείο χωρίς κανόνα, που με

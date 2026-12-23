@@ -352,7 +352,7 @@ export function TransferCostCard({
             </div>
             {!xferFirstHome&&(
               <Check checked={xferArt42} onChange={setXferArt42} label={W ? W.art42 : 'Μόνιμη εγκατάσταση στην Ελλάδα'}
-                hint={W ? W.art42Hint : 'Ελληνας, ομογενής, πολίτης ΕΕ/ΕΟΧ, πρόσφυγας ή επί μακρόν διαμένων που κατοικεί ή θα εγκατασταθεί μόνιμα στην Ελλάδα (άρθρο 42 ΚΦΠερ): ο φόρος μένει ο κανονικός.'} />
+                hint={W ? W.art42Hint : 'Μόνο για αγοραστή με φορολογική κατοικία εκτός ΕΕ/ΕΟΧ: Ελληνας, ομογενής, πολίτης ΕΕ/ΕΟΧ, πρόσφυγας ή επί μακρόν διαμένων που κατοικεί ή θα εγκατασταθεί μόνιμα στην Ελλάδα (άρθρο 42 ΚΦΠερ): ο φόρος μένει ο κανονικός.'} />
             )}
             <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{W ? W.nonEuNote(grDate(NON_EU_BUYER_TRANSFER_TAX.from), fpRate(NON_EU_BUYER_TRANSFER_TAX.mainRate*100)) : <>Από {grDate(NON_EU_BUYER_TRANSFER_TAX.from)} ο φόρος μεταβίβασης κατοικίας είναι {fpRate(NON_EU_BUYER_TRANSFER_TAX.mainRate*100)} συν τον φόρο υπέρ δήμων.</>}</span>
           </>

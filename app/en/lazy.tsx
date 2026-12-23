@@ -43,6 +43,7 @@ export const MortgageCalculator = dynamic(() => import('../ypologismos-stegastik
 export const RentTaxCalculator = dynamic(() => import('../ypologismos-forou-enoikion/RentTaxCalculator').then(m => m.RentTaxCalculator));
 export const ApodosiCalculator = dynamic(() => import('../kathari-apodosi/ApodosiCalculator').then(m => m.ApodosiCalculator));
 export const RenoCalculator = dynamic(() => import('../ypologismos-ekptosis-anakainisis/RenoCalculator').then(m => m.RenoCalculator));
+export const PurchaseCostsCalculator = dynamic(() => import('../exoda-agoras-akinitou/PurchaseCostsCalculator').then(m => m.PurchaseCostsCalculator));
 
 // Ο πίνακας των πακέτων και οι τιμές ανά ακίνητο (/en/pricing).
 export const PlanMatrix = dynamic(() => import('@/components/PlanMatrix').then(m => m.PlanMatrix));

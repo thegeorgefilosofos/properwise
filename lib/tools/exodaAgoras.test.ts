@@ -12,7 +12,7 @@
 // η αλλαγή θέλει πηγή· η πηγή γράφεται και εδώ.
 // ═══════════════════════════════════════════════════════════════════════════
 import { purchaseCosts, type PurchaseResult } from './exodaAgoras'
-import { transferTaxOn, firstHomeExemption } from '@/lib/accounting/transfer'
+import { transferTaxOn, firstHomeExemption, transferCosts } from '@/lib/accounting/transfer'
 
 let passed = 0, failed = 0
 function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
@@ -98,6 +98,52 @@ const line = (r: PurchaseResult, k: string) => r.lines.find(l => l.key === k)?.a
   const bad = purchaseCosts({ price: NaN, objective: -5, kind: 'resale', agentPct: -2, notaryNet: NaN, children: -3, firstHome: true })
   ok('ΣΤ. σκουπίδια: μηδέν παντού, όχι NaN', bad.total === 0 && bad.cashNeeded === 0 && bad.costShare === 0)
   ok('ΣΤ. αρνητικά τέκνα: το βασικό όριο', bad.exemption === 200000)
+}
+
+// ═══ Ζ. ΑΓΟΡΑΣΤΗΣ ΦΟΡΟΛΟΓΙΚΟΣ ΚΑΤΟΙΚΟΣ ΕΚΤΟΣ ΕΕ/ΕΟΧ ═══════════════════════════
+// Αρθρο 16 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026), νέα παρ. 1Α άρθρου 27 ΚΦΠερ:
+// «ο φόρος μεταβίβασης υπολογίζεται σε δεκαπέντε τοις εκατό (15%) επί της
+// φορολογητέας αξίας της κατοικίας», εκτός από «δικαιούχους απαλλαγής του
+// άρθρου 42». Ισχύς: «οριστικά συμβόλαια που καταρτίζονται από την 1η.7.2027
+// και μετά» (άρθρο 53 παρ. 8). Συν 3% του φόρου υπέρ Δήμων (παρ. 5, ανάγνωση
+// της εφαρμογής, όπως στο transfer.ts). Στο χέρι:
+//   300.000 × 15% = 45.000· × 1,03 = 46.350€
+//   αντικειμενική 320.000: 320.000 × 15% × 1,03 = 49.440€
+//   πριν από 1.7.2027: 300.000 × 3,09% = 9.270€
+{
+  const NON_EU = { price: 300000, kind: 'resale' as const, buyerTaxResidence: 'non_eu' as const }
+  ok('Ζ. εκτός ΕΕ/ΕΟΧ, συμβόλαιο 1.7.2027: 46.350€', line(purchaseCosts({ ...NON_EU, contractDate: '2027-07-01' }), 'transferTax') === 46350)
+  ok('Ζ. εκτός ΕΕ/ΕΟΧ, συμβόλαιο 30.6.2027: 9.270€', line(purchaseCosts({ ...NON_EU, contractDate: '2027-06-30' }), 'transferTax') === 9270)
+  ok('Ζ. εκτός ΕΕ/ΕΟΧ χωρίς ημερομηνία: αγορά που έρχεται, 46.350€', line(purchaseCosts(NON_EU), 'transferTax') === 46350)
+  ok('Ζ. ΕΕ/ΕΟΧ μετά την 1.7.2027: 9.270€', line(purchaseCosts({ ...NON_EU, buyerTaxResidence: 'eu', contractDate: '2028-01-01' }), 'transferTax') === 9270)
+  ok('Ζ. δικαιούχος άρθρου 42: 9.270€', line(purchaseCosts({ ...NON_EU, contractDate: '2027-07-01', art42Beneficiary: true }), 'transferTax') === 9270)
+  ok('Ζ. επί της μεγαλύτερης αξίας: 49.440€', line(purchaseCosts({ ...NON_EU, objective: 320000 }), 'transferTax') === 49440)
+  // Πρώτη κατοικία: μόνο οι δικαιούχοι του άρθρου 42, άρα 3,09% μετά το όριο.
+  // Αγαμος, 300.000: (300.000 − 200.000) × 3,09% = 3.090€.
+  ok('Ζ. πρώτη κατοικία: 3.090€', line(purchaseCosts({ ...NON_EU, firstHome: true }), 'transferTax') === 3090)
+  ok('Ζ. το αποτέλεσμα λέει ότι μπήκε ο 15%', purchaseCosts(NON_EU).nonEuRate === true)
+  ok('Ζ. και ότι δεν μπήκε πριν από 1.7.2027', purchaseCosts({ ...NON_EU, contractDate: '2027-06-30' }).nonEuRate === false)
+  ok('Ζ. νεόδμητο με ΦΠΑ: κανένας φόρος μεταβίβασης', line(purchaseCosts({ ...NON_EU, kind: 'newVat' }), 'transferTax') === undefined)
+  // ΙΔΙΟ ΠΟΣΟ ΜΕ ΤΟΝ ΠΙΝΑΚΑ ΕΛΕΓΧΟΥ ΣΤΟ ΛΕΠΤΟ. Η Λογιστική καλεί την
+  // `transferCosts`· ο δημόσιος υπολογιστής την `purchaseCosts`. Για κάθε
+  // συνδυασμό ο φόρος μεταβίβασης είναι ο ίδιος.
+  const cases: Array<{ price: number; objective?: number; res: 'eu' | 'non_eu'; date?: string; art42?: boolean; first?: boolean; married?: boolean; children?: number }> = [
+    { price: 300000, res: 'non_eu', date: '2027-07-01' },
+    { price: 300000, res: 'non_eu', date: '2027-06-30' },
+    { price: 123456.78, res: 'non_eu' },
+    { price: 250000, objective: 287654.32, res: 'non_eu', date: '2029-03-15' },
+    { price: 410000, res: 'non_eu', date: '2027-12-01', art42: true },
+    { price: 260000, res: 'non_eu', first: true, married: true, children: 3 },
+    { price: 199999.99, res: 'eu', date: '2027-07-01' },
+    { price: 800000, res: 'eu' },
+  ]
+  for (const c of cases) {
+    const mine = line(purchaseCosts({ price: c.price, objective: c.objective, kind: 'resale', buyerTaxResidence: c.res, contractDate: c.date,
+      art42Beneficiary: c.art42, firstHome: c.first, married: c.married, children: c.children }), 'transferTax')
+    const dash = transferCosts({ side: 'buy', price: c.price, objectiveValue: c.objective, buyerTaxResidence: c.res, contractDate: c.date,
+      art42Beneficiary: c.art42, firstHome: c.first, married: c.married, children: c.children }).lines.find(l => l.key === 'transferTax')?.amount
+    ok(`Ζ. ίδιο με τον πίνακα ελέγχου: ${JSON.stringify(c)} (${mine} / ${dash})`, mine !== undefined && mine === dash)
+  }
 }
 
 console.log(failed === 0 ? `✓ exodaAgoras: ${passed} έλεγχοι πέρασαν` : `✗ exodaAgoras: ${failed} απέτυχαν από ${passed + failed}`)
