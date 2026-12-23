@@ -10,6 +10,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { rentalIncomeTax, marginalRate, rentalBracketsForYear, FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
 import { presumptiveDeductionRateForYear, cashReceiptTaxCost } from '@/lib/billing/presumptive';
+import { roundHalfUp } from '@/lib/core/money';
 
 /**
  * Η πρώτη χρονιά εισοδήματος που προσφέρει ο υπολογιστής: η τελευταία με την
@@ -32,11 +33,17 @@ export function rentTaxFigures(monthly: number, months: number, year: number, vi
   // (ν. 5222/2025)· τότε ο συντελεστής μηδενίζει όταν ο χρήστης πει «μετρητά».
   const rate = presumptiveDeductionRateForYear(year, viaBank);
   const taxable = gross * (1 - rate);
-  const tax = rentalIncomeTax(taxable, brackets);
+  // ΣΤΟ ΛΕΠΤΟ, ΠΡΙΝ ΑΠΟ ΤΗΝ ΑΦΑΙΡΕΣΗ (έλεγχος υπολογιστών, 23/12/2026). Ο φόρος
+  // έμενε ακατέργαστος: 750€ × 7 μήνες έδιναν 748,125 και η ανάλυση έγραφε
+  // 5.250,00 − 748,13 = 4.501,88, ένα λεπτό που ο αναγνώστης δεν ξαναβγάζει.
+  // Στρογγυλεύεται μία φορά, μισό λεπτό προς τα πάνω, όπως κάθε ποσό φόρου που
+  // γράφεται σε εκκαθαριστικό· τα καθαρά είναι η αφαίρεση των δύο ποσών της
+  // οθόνης (lib/tools/golden/golden.test.ts, «η ανάλυση κλείνει στο λεπτό»).
+  const tax = roundHalfUp(rentalIncomeTax(taxable, brackets), 2);
   return {
     gross, taxable, tax, months: n,
     deduction: gross - taxable,
-    net: gross - tax,
+    net: roundHalfUp(gross - tax, 2),
     marginal: marginalRate(taxable, brackets),
     // ΤΟ ΠΟΣΟΣΤΟ ΜΕΤΡΙΕΤΑΙ ΣΤΟ ΕΝΟΙΚΙΟ, ΟΧΙ ΣΤΟ ΦΟΡΟΛΟΓΗΤΕΟ. Ο «πραγματικός
     // συντελεστής» ήταν φόρος διά φορολογητέο (15,00% στα 7.200€) και καθόταν

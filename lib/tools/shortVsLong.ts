@@ -168,7 +168,13 @@ export function longTermSide(monthlyRent: number): LongSide {
  * τη βραχυχρόνια χειρότερη από ό,τι είναι.
  */
 export function shortTermSide(i: ShortVsLongInput, occupancyPct = i.occupancyPct): ShortSide {
-  const nights = (Math.min(100, pos(occupancyPct)) / 100) * NIGHTS_PER_YEAR;
+  // ΟΙ ΝΥΧΤΕΣ ΕΙΝΑΙ ΑΚΕΡΑΙΕΣ (έλεγχος υπολογιστών, 23/12/2026). Το 70% έδινε
+  // 255,5 νύχτες: η οθόνη έγραφε «255 νύχτες» και ακαθάριστο 38.325€, δηλαδή
+  // 255,5 × 150, που κανείς δεν ξαναβγάζει πολλαπλασιάζοντας τα νούμερα που
+  // βλέπει. Μισή νύχτα δεν νοικιάζεται. Στρογγυλεύεται μία φορά, μισή προς τα
+  // πάνω (το `+1e-9` σβήνει το 255,49999… του δυαδικού δεκαδικού) και όλα τα
+  // ποσά βγαίνουν από τον ακέραιο αριθμό.
+  const nights = Math.round((Math.min(100, pos(occupancyPct)) / 100) * NIGHTS_PER_YEAR + 1e-9);
   const price = pos(i.nightlyPrice);
   // Δηλωτέο ακαθάριστο: διανυκτερεύσεις × η τιμή του οικοδεσπότη. Το τέλος δεν
   // είναι έσοδό του και δεν μπαίνει ποτέ εδώ.
@@ -187,7 +193,7 @@ export function shortTermSide(i: ShortVsLongInput, occupancyPct = i.occupancyPct
   // κανόνας να αλλάξει σε ένα σημείο.
   const municipalTax = municipalAccommodationTax(gross, { individual: true, propertyCount: 1 });
   return {
-    nights: Math.round(nights), guestTotal, levy, gross,
+    nights, guestTotal, levy, gross,
     deduction: cents(gross - taxable), taxable: cents(taxable), tax,
     municipalTax, platformFee, running,
     net: cents(gross - tax - municipalTax - platformFee - running),
@@ -240,7 +246,9 @@ export function compareShortVsLong(i: ShortVsLongInput): ShortVsLong {
     long, short,
     difference: cents(short.net - long.net),
     breakEvenPct,
-    breakEvenNights: breakEvenPct === null ? null : Math.ceil(breakEvenPct / 100 * NIGHTS_PER_YEAR),
+    // Οι νύχτες του κατωφλιού είναι οι ΑΚΕΡΑΙΕΣ νύχτες που μετρά ο υπολογισμός
+    // σε αυτή την πληρότητα: η πρώτη πληρότητα που αφήνει τουλάχιστον όσα η μακροχρόνια.
+    breakEvenNights: breakEvenPct === null ? null : shortTermSide(i, breakEvenPct).nights,
   };
 }
 
