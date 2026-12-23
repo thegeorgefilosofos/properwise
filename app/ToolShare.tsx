@@ -224,7 +224,7 @@ export function ShareLinkButton({ url, title }: { url: string; title: string }) 
       {manual !== null && (
         <input readOnly value={manual} onFocus={e => e.currentTarget.select()} autoFocus aria-label="Ο σύνδεσμος της σελίδας"
           style={{
-            flexBasis: '100%', width: '100%', height: T.h.md, padding: '0 12px',
+            flexBasis: '100%', gridColumn: '1 / -1', width: '100%', height: T.h.md, padding: '0 12px',
             borderRadius: T.radius.btn, border: '1px solid var(--border-default)',
             background: 'var(--bg-surface)', color: 'var(--text-secondary)',
             fontSize: 16, fontFamily: T.font.num, boxSizing: 'border-box',

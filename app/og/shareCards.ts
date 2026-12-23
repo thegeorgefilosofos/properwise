@@ -142,14 +142,17 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
   'sygkrisi-excel-myaade': { kind: 'page', over: 'Σύγκριση', title: SYGKRISI_LABEL,
     chips: ['Έλεγχος του προσυμπληρωμένου Ε2', 'ΕΝΦΙΑ και προθεσμίες', 'Αρχείο για τον λογιστή'], path: SYGKRISI_PATH },
   // «ΔΙΚΑΙΟΥΜΑΙ ΤΟ ΣΠΙΤΙ ΜΟΥ ΙΙΙ;» (23/12/2026): η ερώτηση της ανάρτησης, με τα όρια.
-  'spiti-mou-3': { kind: 'calc', over: 'Έλεγχος κριτηρίων', title: SPITI3_LABEL,
-    chips: [...SPITI3_CHIPS, `ΚΥΑ ${SPITI_MOU_3_KYA.number}`], path: SPITI3_PATH },
+  // Τρία γεγονότα σε μία σειρά· η ΚΥΑ στην ετικέτα πάνω δεξιά, όχι μόνη της σε
+  // δεύτερη σειρά. Το «έλεγχος» το λέει ήδη ο τίτλος.
+  'spiti-mou-3': { kind: 'calc', over: `ΚΥΑ ${SPITI_MOU_3_KYA.number}`, title: SPITI3_LABEL,
+    chips: SPITI3_CHIPS, path: SPITI3_PATH },
   // ΚΑΙ ΟΙ ΑΓΓΛΙΚΕΣ (app/og/shareEn.ts), με κλειδί «en-…».
   ...EN_SHARE_CARDS,
   ...Object.fromEntries(GUIDES.map(g => [guideSlug(g), {
     kind: 'guide' as const, over: 'Οδηγός', title: g.title,
     chips: g.href === '/odigos/spiti-mou-3-ti-allazei'
-      ? [...SPITI3_CHIPS, `Ενημερώθηκε ${grDate(g.updated)}`]
+      // Τα τρία όρια χωρούν σε μία σειρά· η ημερομηνία είναι στη σελίδα.
+      ? SPITI3_CHIPS
       : [g.kicker, `Ενημερώθηκε ${grDate(g.updated)}`, 'Με τις πηγές του νόμου'],
     path: g.href,
   }])),

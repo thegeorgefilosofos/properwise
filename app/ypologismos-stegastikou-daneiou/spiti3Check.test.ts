@@ -8,6 +8,7 @@
 // πεδία, ετικέτες και βοήθειες για αναγνώστη οθόνης.
 // ═══════════════════════════════════════════════════════════════════════════
 import { createElement } from 'react';
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { spitiMou3Check, spitiMou3SuitableHomeSqm } from '@/lib/loans/spitiMou3';
 import { Spiti3Check, spiti3Input, spiti3LoanHref, EMPTY_FIELDS, type Spiti3Fields } from './Spiti3Check';
@@ -76,6 +77,16 @@ ok('ο σύνδεσμος κοινοποίησης: η σελίδα του ελ�
   const withCta = renderToStaticMarkup(createElement(Spiti3Check, { today: TODAY, cta: createElement('a', { className: 'lp-primary', href: '/signup' }, 'Εγγραφή') }));
   ok('η μπλε δράση μπαίνει μόνο όταν τη δίνει η σελίδα', withCta.includes('lp-primary') && !html.includes('lp-primary'));
 }
+// Οι δύο δράσεις μία ομάδα (23/12/2026): ίσα πλάτη, στοιβαγμένες στο κινητό,
+// δίπλα δίπλα όπου χωρούν. Το πλέγμα το ορίζει η κλάση `sp3-actions` (globals.css).
+ok('οι δράσεις σε μία ομάδα με την κλάση του πλέγματος', /class="po-noprint sp3-actions"/.test(html));
+{
+  const css = readFileSync('app/globals.css', 'utf8');
+  const rule = css.match(/\.sp3-actions\s*\{[^}]*\}/)?.[0] ?? '';
+  ok('πλέγμα ίσων στηλών που στοιβάζεται στο στενό', /display:\s*grid/.test(rule) && /repeat\(auto-fill,\s*minmax\(min\(100%/.test(rule));
+  ok('κάθε κουμπί γεμίζει τη στήλη του χωρίς αναδίπλωση', /\.sp3-actions\s*>\s*\.po-btn\s*\{[^}]*width:\s*100%[^}]*white-space:\s*nowrap/.test(css));
+}
+
 // Στην άγκυρα #spiti-mou-3 ο επισκέπτης ήρθε από ανάρτηση: η υπόσχεση πρώτα.
 ok('λέει «χωρίς εγγραφή» και ότι τίποτα δεν αποθηκεύεται', /χωρίς εγγραφή/i.test(html) && /δεν αποθηκεύεται/.test(html));
 

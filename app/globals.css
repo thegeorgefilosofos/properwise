@@ -11673,3 +11673,15 @@ a.corr-src { color: var(--text-primary); text-decoration-line: underline; text-u
       δύο ως τριών γραμμών. Εκεί ανήκει το `balance` (guard-wrap-balance)· το
       σώμα (p, li) κρατά το `pretty`. */
 main :is(td, th, dt, figcaption, label, h1, h2, h3, h4) { text-wrap: balance; }
+
+/* ═══ ΟΙ ΔΡΑΣΕΙΣ ΚΑΤΩ ΑΠΟ ΤΗΝ ΑΠΑΝΤΗΣΗ ΤΟΥ «ΣΠΙΤΙ ΜΟΥ ΙΙΙ» (23/12/2026) ═════
+   «Η δόση για …» και «Αντιγραφή συνδέσμου» έβγαιναν στοιβαγμένα με διαφορετικά
+   πλάτη. Τώρα ένα πλέγμα ίσων στηλών: στο κινητό μία στήλη, όπου χωρούν δύο
+   δίπλα δίπλα. Με `auto-fill` ένα μόνο κουμπί (όταν δεν καλύπτεται κριτήριο)
+   κρατά το πλάτος μιας στήλης και δεν τεντώνεται σε όλη την κάρτα.
+   (app/ypologismos-stegastikou-daneiou/Spiti3Check.tsx) */
+.sp3-actions {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+}
+.sp3-actions > .po-btn { width: 100%; justify-content: center; white-space: nowrap; }

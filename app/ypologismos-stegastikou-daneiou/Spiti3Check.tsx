@@ -199,7 +199,9 @@ export function Spiti3Check({ today, cta }: {
             δόση για το δάνειο που βγήκε και ο σύνδεσμος της σελίδας για όποιον
             άλλον ενδιαφέρεται, χωρίς τα στοιχεία του επισκέπτη. Η μπλε δράση, αν
             υπάρχει, είναι της σελίδας (`cta`). */}
-        <div className="po-noprint" style={{ margin: '14px 0 0 32px', display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+        {/* Μία ομάδα ίσων πλατών (`sp3-actions`, globals.css): στοιβαγμένες στο
+            κινητό, δίπλα δίπλα όπου χωρούν, χωρίς αναδίπλωση μέσα στο κουμπί. */}
+        <div className="po-noprint sp3-actions" style={{ margin: '14px 0 0 32px' }}>
           {loanHref && verdict !== 'fail' && (
             <Btn href={loanHref}>{`Η δόση για ${feWhole(maxLoan)}`}</Btn>
           )}

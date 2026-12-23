@@ -70,6 +70,12 @@ async function main() {
   ok('η κάρτα: όρια της ΚΥΑ από τον κώδικα', !!card && card.chips.includes(`Δάνειο έως ${feWhole(K.maxAmount.value)}`)
     && card.chips.includes(`Κατοικία έως ${feWhole(K.maxPropertyValue.value)}`) && card.chips.some(c => c.includes(`${K.ageMin.value} έως ${K.ageMax.value}`)));
   ok('η κάρτα: η διαδρομή της σελίδας', card?.path === SPITI3_PATH);
+  // ΙΣΟΡΡΟΠΙΑ (23/12/2026): τρία γεγονότα σε μία σειρά. Το τέταρτο («ΚΥΑ …») έμενε
+  // μόνο του σε δεύτερη σειρά· η ΚΥΑ πηγαίνει στην ετικέτα πάνω δεξιά.
+  ok('η κάρτα: τρία γεγονότα, μία σειρά', card?.chips.length === 3, String(card?.chips.length));
+  ok('η κάρτα: η ΚΥΑ στην ετικέτα', card?.over === `ΚΥΑ ${SPITI_MOU_3_KYA.number}`, card?.over);
+  const guideCard = SHARE_CARDS['odigos-spiti-mou-3-ti-allazei'];
+  ok('η κάρτα του οδηγού: τρία γεγονότα, μία σειρά', guideCard?.chips.length === 3, String(guideCard?.chips.length));
 
   // ── 4. Η ΣΕΛΙΔΑ ───────────────────────────────────────────────────────────
   const html = renderToStaticMarkup(createElement(view.default));
