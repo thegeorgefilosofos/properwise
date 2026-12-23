@@ -1,100 +1,55 @@
-import BrandMark from '@/components/BrandMark';
-import { T } from '@/components/tokens';
 import { fe, grDate } from '@/lib/core/format';
 import { athensToday } from '@/lib/core/time';
-import { PRODUCT_NAME } from '@/lib/core/site';
-import { e9Line, enfiaStep, enfiaValues, reminderStep } from '@/lib/home/stepFigures';
+import { e9Summary, enfiaStep, reminderStep } from '@/lib/home/stepFigures';
 import type { HomeCopy } from './homeCopy';
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ΠΩΣ ΔΟΥΛΕΥΕΙ: ΤΡΙΑ ΒΗΜΑΤΑ ΠΟΥ ΔΕΙΧΝΟΥΝ, ΔΕΝ ΠΕΡΙΓΡΑΦΟΥΝ (22/12/2026)
+// ΠΩΣ ΔΟΥΛΕΥΕΙ: ΕΝΑ ΑΚΙΝΗΤΟ, ΤΡΙΑ ΣΤΑΔΙΑ (22/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
-// Ήταν τρεις στήλες «01 · τίτλος · παράγραφος», δηλαδή το πιο γενικό μοτίβο
-// σελίδας προϊόντος. Τώρα το ίδιο ακίνητο του παραδείγματος περνά από τα τρία,
-// πάνω σε μία λωρίδα χαρτιού σχεδίου (το πλέγμα του hero): η γραμμή του Ε9
-// γίνεται ακίνητο, ο ΕΝΦΙΑ του βγαίνει από τους συντελεστές του και φτάνει το
-// email της επόμενης δόσης. Κάτω από κάθε μικρογραφία ο τίτλος και μία λεζάντα.
+// Η ΙΔΕΑ. Η καρτέλα του ίδιου ακινήτου δείχνεται τρεις φορές, ίδια σε μέγεθος,
+// γραμματοσειρά και κενά. Κάθε βήμα προσθέτει ΜΙΑ γραμμή: (1) το ακίνητο από
+// το Ε9, (2) ο ΕΝΦΙΑ του με την πηγή, (3) η επόμενη προθεσμία με το «Πλήρωσα».
+// Ό,τι δεν έχει έρθει ακόμη είναι κενό πεδίο εντύπου, μια γραμμή στη θέση της
+// τιμής. Ό,τι ήρθε σε προηγούμενο βήμα μένει, πιο αχνό. Το μάτι βλέπει μόνο
+// τη διαφορά.
 //
-// HTML, όχι εικόνα: αλλάζει θέμα με τη σελίδα. Ποσά, ημερομηνίες και λέξεις του
-// email από το lib/home/stepFigures.ts (με δοκιμή απέναντι στο πραγματικό email).
-// Οι μικρογραφίες είναι εικονογράφηση (`aria-hidden`)· ο τίτλος και η λεζάντα
-// μένουν κείμενο.
+// Ήταν τρία διαφορετικά είδη κάρτας (έντυπο, απόδειξη, email) πάνω σε χαρτί
+// σχεδίου, με μονόσπαστα ψηφία και «01/02/03» σαν ετικέτες αποσφαλμάτωσης.
+// Τώρα μία κάρτα, μία γραμματοσειρά με ψηφία ίσου πλάτους και η αρίθμηση
+// πάνω σε έναν άξονα που διασχίζει και τις τρεις στήλες.
+//
+// ΚΑΝΕΝΑ ΠΟΣΟ ΓΡΑΜΜΕΝΟ ΕΔΩ: lib/home/stepFigures.ts (με δοκιμή απέναντι στη
+// μηχανή του ΕΝΦΙΑ και στο πραγματικό email). Οι καρτέλες είναι εικονογράφηση
+// (`aria-hidden`)· ο αριθμός, ο τίτλος και η λεζάντα μένουν κείμενο.
 // ═══════════════════════════════════════════════════════════════════════════
 
-const Down = () => (
-  <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
-);
-const House = () => (
-  <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 21V4h10v17M15 9h4v12M8 8h2M8 12h2M8 16h2M3 21h18" /></svg>
-);
-
-const mono = { fontFamily: T.font.mono } as const;
+type Row = { cap: string; val: string; aux: string; act?: string };
 
 export function HomeSteps({ c, year, gl }: { c: HomeCopy; year: number; gl: (t: string) => React.ReactNode }) {
-  const s = c.steps, a = s.art, m = a.mail, lang = c.locale === 'en' ? 'en' : 'el';
-  const e9 = e9Line();
-  const enfia = enfiaStep(year);
-  const ev = enfiaValues(enfia, lang), rl = a.rows;
-  const ledger: [string, string, string | null][] = [
-    [rl.sqm, ev.sqm, null], [rl.zoneTax, ev.zoneTax, '×'], [rl.floor, ev.floor, '×'], [rl.age, ev.age, '×'],
-    ...(ev.reduction ? [[rl.reduction, ev.reduction, null] as [string, string, null]] : []),
-  ];
+  const lang = c.locale === 'en' ? 'en' : 'el';
   const due = reminderStep(athensToday());
-  const e9Vals = [e9.postcode, e9.street, e9.floor, e9.sqm, e9.year];
-
-  const art = [
-    // 1. Η γραμμή του Ε9 και το ακίνητο που γίνεται.
-    <div key="e9" className="hs-e9">
-      <div className="hs-doc">
-        <div className="hs-doc-h">{a.e9}</div>
-        <div className="hs-doc-g">
-          {a.cols.map(k => <span key={k} className="hs-doc-k">{k}</span>)}
-          {e9Vals.map((v, i) => <span key={i} className="hs-doc-v" style={mono}>{v}</span>)}
-        </div>
-      </div>
-      <span className="hs-down"><Down /></span>
-      <div className="hs-card hs-prop">
-        <span className="hs-thumb"><House /></span>
-        <span className="hs-prop-t"><b>{c.property.name}</b><span>{c.property.factsShort}</span></span>
-        <span className="hs-tag">{a.added}</span>
-      </div>
-    </div>,
-    // 2. Ο ΕΝΦΙΑ: πρώτα η ανάλυση με τις ετικέτες του υπολογιστή, το ποσό στο
-    //    τέλος. Το πάνελ πιο πάνω δείχνει ήδη το ποσό· εδώ φαίνεται πώς βγαίνει.
-    <div key="enfia" className="hs-card hs-enfia">
-      <div className="hs-row"><span className="hc-cap">{c.enfia(year)}</span><span className="hc-chip">{c.chips.law}</span></div>
-      <dl className="hs-ledger">
-        {ledger.map(([k, v, op]) => <div key={k}><dt>{k}</dt><dd style={mono}>{op ? <span className="hs-op">{op}</span> : null}{v}</dd></div>)}
-      </dl>
-      <div className="hs-n">{fe(enfia.annual)}</div>
-    </div>,
-    // 3. Το email της υπενθύμισης «σε 7 μέρες».
-    <div key="mail" className="hs-card hs-mail">
-      <div className="hs-from"><span className="hs-mark"><BrandMark size={14} /></span><b>{PRODUCT_NAME}</b></div>
-      <div className="hs-subj">{m.subject}</div>
-      <div className="hs-body">
-        <div className="hs-eyebrow">{m.eyebrow}</div>
-        {due && (
-          <div className="hs-line">
-            <span className="hs-line-t"><b>{due.title[lang]}</b><span>{m.cat} · {grDate(due.date)}</span></span>
-            <span className="hs-line-a"><b>{due.amount != null ? fe(due.amount) : m.noAmount}</b><u>{m.paid}</u></span>
-          </div>
-        )}
-        <span className="hs-btn">{m.cta}</span>
-      </div>
-      {/* Η υποσημείωση του email (footerNote του buildEmail): η «·» δεμένη με
-          αδιάσπαστα κενά, ώστε να μη μείνει ποτέ στην άκρη γραμμής. */}
-      <div className="hs-foot">{m.footer.replace(' · ', '\u00A0·\u00A0')}</div>
-    </div>,
+  const rows: Row[] = [
+    { cap: c.chips.e9, val: c.property.name, aux: e9Summary(lang) },
+    { cap: c.enfia(year), val: fe(enfiaStep(year).annual), aux: c.chips.law },
+    due
+      ? { cap: c.next, val: grDate(due.date), aux: `${due.title[lang]} · ${due.amount != null ? fe(due.amount) : c.steps.art.mail.noAmount}`, act: c.steps.art.mail.paid }
+      : { cap: c.next, val: '', aux: '' },
   ];
 
   return (
-    <ol className="hm-steps hs-flow">
-      {s.items.map((x, i) => (
-        <li key={x.t}>
-          <div className="hs-stage" aria-hidden="true">
-            <span className="hs-fig" style={mono}>{String(i + 1).padStart(2, '0')}</span>
-            {art[i]}
+    <ol className="hm-steps hs">
+      {c.steps.items.map((x, i) => (
+        <li key={x.t} className="hs-step">
+          <span className="hs-n">{String(i + 1).padStart(2, '0')}</span>
+          <div className="hs-rec" aria-hidden="true">
+            {rows.map((r, j) => (
+              <div key={j} className="hs-row" data-s={j < i ? 'set' : j === i ? 'new' : 'off'}>
+                <span className="hs-cap">{r.cap}</span>
+                <span className="hs-val">{r.val}</span>
+                {r.act ? <span className="hs-act">{r.act}</span> : null}
+                <span className="hs-aux">{r.aux}</span>
+              </div>
+            ))}
           </div>
           <h3 className="hm-step-t">{gl(x.t)}</h3>
           <p className="hm-step-d">{gl(x.d)}</p>

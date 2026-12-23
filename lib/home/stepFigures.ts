@@ -1,15 +1,14 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // ΤΑ ΤΡΙΑ ΒΗΜΑΤΑ ΤΗΣ ΑΡΧΙΚΗΣ, ΩΣ ΚΟΜΜΑΤΙΑ ΤΟΥ ΠΡΟΪΟΝΤΟΣ (22/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
-// Τα βήματα «Προσθήκη, ΕΝΦΙΑ, Ειδοποίηση» ήταν τρεις παράγραφοι που περιέγραφαν
-// το προϊόν. Τώρα το δείχνουν, με το ίδιο ακίνητο του παραδείγματος
-// (lib/demo/sample.ts) να περνά από τα τρία:
-//   1. η γραμμή του Ε9 όπως την τυπώνει το myAADE (lib/myaade/labels.ts, E9_FORM)·
-//   2. ο ΕΝΦΙΑ από τη μηχανή (demoEnfia → lib/billing/enfia.ts), ανάλυση
-//      πρώτα και ποσό στο τέλος: το «πώς», όχι ξανά το ποσό του πάνελ·
-//   3. η μικρογραφία του email της υπενθύμισης επτά μέρες πριν από την επόμενη
-//      δόση: η δόση από τον συγχρονισμό του Ημερολογίου (taxEventsToWrite, με
-//      το ποσό του enfiaInstalments), οι λέξεις ίδιες με το
+// Η καρτέλα του ίδιου ακινήτου του παραδείγματος (lib/demo/sample.ts) δείχνεται
+// τρεις φορές και κάθε βήμα της προσθέτει μία γραμμή (app/HomeSteps.tsx):
+//   1. το ακίνητο από το Ε9, με οδό, Τ.Κ. και επιφάνεια όπως τις τυπώνει το
+//      myAADE (lib/myaade/labels.ts, E9_FORM)·
+//   2. ο ΕΝΦΙΑ από τη μηχανή (demoEnfia → lib/billing/enfia.ts), με την πηγή·
+//   3. η επόμενη δόση για την οποία το email «σε 7 μέρες» δεν έχει φύγει ακόμη:
+//      από τον συγχρονισμό του Ημερολογίου (taxEventsToWrite, με το ποσό του
+//      enfiaInstalments), με το «Πλήρωσα» του
 //      supabase/functions/_shared/reminderEmail.ts. Το stepFigures.test.ts
 //      αποδίδει το πραγματικό email για την ίδια γραμμή και τα συγκρίνει.
 //
@@ -19,7 +18,7 @@ import { DEMO_PROPERTY, demoEnfia } from '@/lib/demo/sample';
 import { taxEventsToWrite } from '@/lib/facts/deadlines';
 import { taxEventTitleEn } from '@/lib/i18n/taxTitleEn';
 import { daysBetweenIso } from '@/lib/core/time';
-import { feRate, fn, fpRate, grUpper } from '@/lib/core/format';
+import { grUpper } from '@/lib/core/format';
 
 /** Η γραμμή του Πίνακα 1 του Ε9, με τη γραφή του εντύπου. */
 export interface E9Line { postcode: string; street: string; floor: string; sqm: string; year: string }
@@ -36,6 +35,13 @@ export function e9Line(): E9Line {
   };
 }
 
+/** Η γραμμή κάτω από το όνομα του ακινήτου στο βήμα 1: οδός, Τ.Κ. και
+ *  επιφάνεια όπως τις τυπώνει το Ε9. Η μονάδα δεμένη με τον αριθμό της. */
+export function e9Summary(locale: 'el' | 'en'): string {
+  const l = e9Line();
+  return `${l.street}, ${l.postcode} · ${l.sqm}\u00A0${locale === 'el' ? 'τ.μ.' : 'm²'}`;
+}
+
 export interface EnfiaStep {
   year: number; annual: number; sqm: number;
   zoneTax: number; floorCoef: number; ageCoef: number; reductionPct: number;
@@ -47,22 +53,6 @@ export function enfiaStep(year: number): EnfiaStep {
   return {
     year, annual: d.result.annual, sqm: DEMO_PROPERTY.sqm,
     zoneTax: d.zoneTax, floorCoef: d.floorCoef, ageCoef: d.ageCoef, reductionPct: d.result.reductionPct,
-  };
-}
-
-/** Οι τιμές της ανάλυσης του βήματος 2, με τη γραφή του υπολογιστή ΕΝΦΙΑ
- *  (app/ypologismos-enfia): τετραγωνικά, βασικός φόρος ζώνης ανά τ.μ., οι δύο
- *  συντελεστές και η αυτόματη μείωση, όταν υπάρχει. */
-export interface EnfiaValues { sqm: string; zoneTax: string; floor: string; age: string; reduction: string | null }
-
-export function enfiaValues(s: EnfiaStep, locale: 'el' | 'en'): EnfiaValues {
-  const unit = locale === 'el' ? 'τ.μ.' : 'm²';
-  return {
-    sqm: `${fn(s.sqm)}\u00A0${unit}`,
-    zoneTax: `${feRate(s.zoneTax)}/${unit}`,
-    floor: fn(s.floorCoef, 2),
-    age: fn(s.ageCoef, 2),
-    reduction: s.reductionPct > 0 ? `\u2212${fpRate(s.reductionPct)}` : null,
   };
 }
 
