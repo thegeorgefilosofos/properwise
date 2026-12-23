@@ -64,7 +64,7 @@ import { SURVEY_CODE_DAYS } from '@/lib/erevna/code';
 // Οι σαρώσεις του δωρεάν από το plans.ts (ίδιος αριθμός με το SCAN_LIMITS.free):
 // το billingWords το φορτώνει κάθε δημόσια σελίδα και το aiLimits δεν χρειάζεται εκεί.
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
-import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN, FIRM_REWARD_PLAN } from '@/lib/billing/entitlements';
+import { FEATURE_MIN_PLAN, FIRM_REWARD_PLAN } from '@/lib/billing/entitlements';
 import { FIRM_REWARD_CLIENTS, FIRM_ACTIVE_CLIENT_DAYS } from '@/lib/billing/firmReward';
 import { ANNUAL_PAID_MONTHS, ANNUAL_EXACT_PLANS } from '@/lib/billing/pricing';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
@@ -394,8 +394,6 @@ export const REVOKED_CHECKOUT_REFUSAL_EN =
 // που διαβάζει μόνο το /api/billing/words χτίζονται σε `/*#__PURE__*/` κλήση: ο
 // συμπιεστής τις πετά ολόκληρες από κάθε άλλη συνάρτηση του διακομιστή, αντί να
 // αφήνει τις αναγνώσεις `INVITE_LIMITS.x` και `PLANS[x].name` (scripts/server-weight.mjs).
-const INVITE_TRIAL = () => `στη δοκιμή έως ${INVITE_LIMITS.trialPerDay} τη μέρα και ${INVITE_LIMITS.trialTotal} συνολικά`;
-const INVITE_TRIAL_EN = () => `in the trial up to ${INVITE_LIMITS.trialPerDay} a day and ${INVITE_LIMITS.trialTotal} in total`;
 /**
  * ΔΩΡΕΑΝ ΓΙΑ ΤΟ ΓΡΑΦΕΙΟ (απόφαση ιδιοκτήτη 21/12/2026). Η βάση ανοίγει την
  * πρόσκληση στο λογιστικό γραφείο με αποδεκτούς όρους, επιβεβαιωμένη διεύθυνση
@@ -405,12 +403,17 @@ const INVITE_TRIAL_EN = () => `in the trial up to ${INVITE_LIMITS.trialPerDay} a
  * ΣΥΝΤΟΜΑ, ΓΙΑΤΙ ΤΟ ΑΡΧΕΙΟ ΤΑΞΙΔΕΥΕΙ ΣΕ ΚΑΘΕ ΣΥΝΑΡΤΗΣΗ ΤΟΥ ΔΙΑΚΟΜΙΣΤΗ
  * (scripts/server-weight.mjs). Οι Όροι προσθέτουν μόνοι τους τα νομικά.
  */
-export const INVITE_ACCESS = /*#__PURE__*/ (() => `Χωρίς χρέωση για λογιστικό γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ: έως ${INVITE_LIMITS.freeFirmPerDay} τη μέρα και ${INVITE_LIMITS.trialTotal} συνολικά ώσπου να δεχτεί ο πρώτος πελάτης. Με «${PLANS[PROFESSIONAL_MIN_PLAN].name}» έως ${INVITE_LIMITS.paidPerDay} τη μέρα· ${INVITE_TRIAL()}.`)();
-/** Η άρνηση της βάσης (`plan_required`), με τα ίδια όρια. */
-export const INVITE_PLAN_REFUSAL = /*#__PURE__*/ (() => `Η πρόσκληση με email ανοίγει χωρίς χρέωση στο γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ στη σελίδα «Το γραφείο» ή με «${PLANS[PROFESSIONAL_MIN_PLAN].name}»· ${INVITE_TRIAL()}.`)();
+export const INVITE_ACCESS = /*#__PURE__*/ (() => `Χωρίς χρέωση για λογιστικό γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ: έως ${INVITE_LIMITS.freeFirmPerDay} τη μέρα και ${INVITE_LIMITS.trialTotal} συνολικά ώσπου να δεχτεί ο πρώτος πελάτης.`)();
+/**
+ * Η άρνηση της βάσης (`plan_required`). ΚΑΜΙΑ ΛΕΞΗ ΠΑΚΕΤΟΥ ΠΡΟΣ ΤΟΝ ΛΟΓΙΣΤΗ
+ * (απόφαση συμβουλίου 22/12/2026): λέει τον δρόμο χωρίς χρέωση (το γραφείο) και
+ * αυτόν που δουλεύει σε κάθε πακέτο του πελάτη, τον σύνδεσμό του. Η πόρτα της
+ * βάσης (`private.firm_invites_free`, 20261221170000) δεν αλλάζει.
+ */
+export const INVITE_PLAN_REFUSAL = 'Η πρόσκληση με email ανοίγει χωρίς χρέωση στο γραφείο με αποδεκτούς όρους και έγκυρο ΑΦΜ, στη σελίδα «Το γραφείο». Ως τότε ο πελάτης σού στέλνει τον σύνδεσμό του από τη Λογιστική του· τον επικολλάς και μπαίνει στη λίστα.';
 /** Τα ίδια στα αγγλικά, με τα ίδια όρια. */
-export const INVITE_ACCESS_EN = /*#__PURE__*/ (() => `Without charge for an accounting firm with accepted terms and a valid tax number: up to ${INVITE_LIMITS.freeFirmPerDay} a day and ${INVITE_LIMITS.trialTotal} in total until the first client accepts. On “${planEn(PROFESSIONAL_MIN_PLAN)}” up to ${INVITE_LIMITS.paidPerDay} a day; ${INVITE_TRIAL_EN()}.`)();
-export const INVITE_PLAN_REFUSAL_EN = /*#__PURE__*/ (() => `Email invitations open without charge for a firm with accepted terms and a valid tax number on the “Firm” page, or on “${planEn(PROFESSIONAL_MIN_PLAN)}”; ${INVITE_TRIAL_EN()}.`)();
+export const INVITE_ACCESS_EN = /*#__PURE__*/ (() => `Without charge for an accounting firm with accepted terms and a valid tax number: up to ${INVITE_LIMITS.freeFirmPerDay} a day and ${INVITE_LIMITS.trialTotal} in total until the first client accepts.`)();
+export const INVITE_PLAN_REFUSAL_EN = 'Invitations by email open without charge for a firm with accepted terms and a valid tax number, on the “Firm” page. Until then, your client sends you their link from their Accounting tab; paste it and they join your list.';
 
 /**
  * Η ΑΝΤΑΜΟΙΒΗ ΤΟΥ ΓΡΑΦΕΙΟΥ (απόφαση ιδιοκτήτη 21/12/2026). Ο κανόνας από το

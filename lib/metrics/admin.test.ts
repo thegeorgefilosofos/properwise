@@ -9,7 +9,8 @@
 // οι πίνακες αθροίζουν σωστά.
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync, readdirSync } from 'node:fs';
-import { parseAdminMetrics, valueFunnelLines, activeWeeks, stepTotals, signupFunnelLines, breakdownLines, recentSum, adminMetricsCsv, SOURCE_LABEL, ENTRY_LABEL } from './admin';
+import { parseAdminMetrics, valueFunnelLines, activeWeeks, stepTotals, signupFunnelLines, breakdownLines, recentSum, adminMetricsCsv, SOURCE_LABEL, ENTRY_LABEL, PAGE_LABEL } from './admin';
+import { SIGNUP_PAGES } from '../analytics/signupPage';
 import { SIGNUP_SOURCES, SIGNUP_STEPS } from '../analytics/signupFunnel';
 import { SIGNUP_ENTRIES } from '../analytics/signupEntry';
 
@@ -37,9 +38,19 @@ const sql = file ? readFileSync(`${dir}/${file}`, 'utf8') : '';
   ok('η probe τρέχει στο db-replay', readFileSync('scripts/db-replay.sh', 'utf8').includes('scripts/db/metrics-admin-probe.sql'));
 }
 
+// ── 1β. Η ΤΕΛΕΥΤΑΙΑ ΓΡΑΦΗ ΤΗΣ ΣΥΝΑΡΤΗΣΗΣ ΚΡΑΤΑ ΤΗΝ ΠΟΡΤΑ ΚΑΙ ΔΙΝΕΙ ΤΗΝ ΠΡΩΤΗ ΣΕΛΙΔΑ ──
+{
+  const all = readdirSync(dir).filter(f => f.endsWith('.sql')).sort().map(f => readFileSync(`${dir}/${f}`, 'utf8')).join('\n');
+  const at = all.lastIndexOf('create or replace function public.metrics_admin(');
+  const last = all.slice(at, all.indexOf('\n$$;', at));
+  ok('η τελευταία γραφή δίνει την πρώτη σελίδα', last.includes("'by_page'") && /select f\.day, f\.step, f\.source, f\.entry, f\.page, f\.n/.test(last));
+  ok('η τελευταία γραφή κρατά την πόρτα', last.includes("a.email = (auth.jwt() ->> 'email')") && last.includes('private.mfa_satisfied()') && /set search_path = ''/.test(last));
+}
+
 // ── 2. ΟΙ ΚΑΤΑΛΟΓΟΙ ΕΧΟΥΝ ΟΝΟΜΑ ────────────────────────────────────────────
 ok('κάθε πηγή έχει όνομα', SIGNUP_SOURCES.every(s => !!SOURCE_LABEL[s]));
 ok('κάθε είσοδος έχει όνομα', SIGNUP_ENTRIES.every(e => !!ENTRY_LABEL[e]));
+ok('κάθε ομάδα πρώτης σελίδας έχει όνομα', SIGNUP_PAGES.every(e => !!PAGE_LABEL[e]));
 
 // ── 3. Ο ΑΝΑΛΥΤΗΣ ─────────────────────────────────────────────────────────
 const RAW = {
@@ -62,6 +73,7 @@ const RAW = {
       { source: 'evil.example', step: 'view', n: 500 }, { source: 'direct', step: 'drop table', n: 5 }, { source: 'direct', step: 'view', n: -4 },
     ],
     by_entry: [{ entry: 'home', step: 'view', n: 50 }, { entry: 'home', step: 'sent', n: 3 }],
+    by_page: [{ page: 'accountant', step: 'view', n: 7 }, { page: 'accountant', step: 'sent', n: 2 }, { page: '/portal/token', step: 'sent', n: 9 }],
   },
   billing: {
     by_plan: [{ plan: 'free', n: 14 }, { plan: 'owner', n: 1 }, { plan: '<b>x</b>', n: 3 }],
@@ -95,6 +107,9 @@ const RAW = {
   ok('πηγές: «έφτασαν» = Google ή email από τα ανοίγματα', src[1].reached === '15%' && src[0].reached === '0%' && src[2].reached === '');
   const ent = breakdownLines(m.signup.byEntry, SIGNUP_ENTRIES, ENTRY_LABEL);
   ok('είσοδοι', ent.length === 1 && ent[0].label === 'Αρχική' && ent[0].sent === 3);
+  const pg = breakdownLines(m.signup.byPage, SIGNUP_PAGES, PAGE_LABEL);
+  ok('πρώτη σελίδα: μόνο λέξεις του καταλόγου', pg.length === 1 && pg[0].key === 'accountant' && pg[0].sent === 2 && pg[0].view === 7);
+  ok('πρώτη σελίδα: διαδρομή από τη βάση δεν περνά', !JSON.stringify(m).includes('/portal/token'));
   ok('πακέτα: μόνο λέξεις', m.billing.byPlan.map(p => p.plan).join() === 'free,owner');
   ok('πακέτα: πλήθη', m.billing.comp === 1 && m.billing.testers === 2 && m.billing.weekly[0].checkout_started === 2);
   ok('προσκλήσεις', m.referral.weekly[0].invited === 2 && m.referral.weekly[0].activated === 1);

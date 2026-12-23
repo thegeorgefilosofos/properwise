@@ -5,11 +5,12 @@
 // αναζήτηση για 200 πελάτες, όριο «Άντληση», έλεγχος μορφής κλειδιού.
 import {
   athensStamp, clientSyncedLine, newCount, centsLabel, rowState, sortRows, filterRows,
-  cardPhase, attention, aadeDownLine, manualWaitMinutes, keyShape, runReason, LOG_ACTION, groupRows, expiringSoon, accessLogCsv, rowFetchLine, rowWaitMinutes, rowPlanLocked, MYDATA_PLAN_LOCK, type ClientRow, type Connection,
+  cardPhase, attention, aadeDownLine, manualWaitMinutes, keyShape, runReason, LOG_ACTION, groupRows, expiringSoon, accessLogCsv, rowFetchLine, rowWaitMinutes, rowPlanLocked, MYDATA_NEEDS_LINK, type ClientRow, type Connection,
 } from './status';
 import { readFileSync } from 'node:fs';
 import { MYDATA_JOINT_VERSION } from '@/lib/legal/mydataJoint';
 
+import { PLANS } from '../billing/plans';
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; console.error('✗ ' + name); } };
 
@@ -174,8 +175,11 @@ ok('Α2 αρχείο: αυτόματη καταχώρηση με λέξεις', 
   ok('ΑΝΑ ΠΕΛΑΤΗ: το όριο των 5 λεπτών μετρά ανά πελάτη', rowWaitMinutes({ ...base, lastManualAt: '2026-11-23T09:58:00Z' }, now) === 3);
   ok('ΑΝΑ ΠΕΛΑΤΗ: άλλος πελάτης δεν περιμένει', rowWaitMinutes({ ...base, lastManualAt: null }, now) === 0);
   ok('ΑΝΑ ΠΕΛΑΤΗ: άντληση με σελίδες που έμειναν συνεχίζει αμέσως', rowWaitMinutes({ ...base, lastManualAt: '2026-11-23T09:58:00Z', more: true }, now) === 0);
-  // Το πακέτο του ΠΕΛΑΤΗ: κάτω από «Ιδιοκτήτης+» ήσυχη γραμμή αντί για κουμπί.
-  ok('ΠΑΚΕΤΟ: «Από Ιδιοκτήτης+»', MYDATA_PLAN_LOCK === 'Από Ιδιοκτήτης+');
+  // ΚΑΝΕΝΑ ΠΑΚΕΤΟ ΣΤΗΝ ΟΘΟΝΗ ΤΟΥ ΛΟΓΙΣΤΗ (απόφαση 22/12/2026). Από 21/12 το
+  // `planOk` είναι «πακέτο του πελάτη Ή ζωντανή σύνδεση με αυτόν τον λογιστή»:
+  // όταν λείπει, αυτό που λείπει για τον λογιστή είναι ο σύνδεσμος, όχι πακέτο.
+  ok('ΠΑΚΕΤΟ: η γραμμή δεν ονομάζει πακέτο', !Object.values(PLANS).some(p => MYDATA_NEEDS_LINK.includes(p.name)) && !/πακέτ|Από /.test(MYDATA_NEEDS_LINK));
+  ok('ΠΑΚΕΤΟ: λέει ότι λείπει ο σύνδεσμος του πελάτη', /σύνδεσμ/.test(MYDATA_NEEDS_LINK));
   ok('ΠΑΚΕΤΟ: πελάτης με άδεια κάτω από το πακέτο: κλειδωμένος', rowPlanLocked({ ...base, planOk: false }));
   ok('ΠΑΚΕΤΟ: πελάτης με το πακέτο: όχι', !rowPlanLocked({ ...base, planOk: true }) && !rowPlanLocked(base));
   ok('ΠΑΚΕΤΟ: χωρίς άδεια δεν λέμε τίποτα για πακέτο', !rowPlanLocked({ ...base, consent: false, planOk: false }));

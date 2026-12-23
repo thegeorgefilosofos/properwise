@@ -26,26 +26,38 @@ import { fn, grDate } from '@/lib/core/format';
 import { downloadCsv } from '@/lib/core/download';
 import { SIGNUP_SOURCES } from '@/lib/analytics/signupFunnel';
 import { SIGNUP_ENTRIES } from '@/lib/analytics/signupEntry';
+import { SIGNUP_PAGES } from '@/lib/analytics/signupPage';
+import { parseAccountantChannel, accountantChannelLines, accountantChannelCsv, type AccountantChannel } from '@/lib/metrics/accountantChannel';
 import { stepRate } from '@/lib/metrics/funnel';
 import {
   parseAdminMetrics, stepTotals, signupFunnelLines, breakdownLines, recentSum, adminMetricsCsv,
-  planLabel, weekShort, ofTotal, valueFunnelLines, activeWeeks, SOURCE_LABEL, ENTRY_LABEL, type AdminMetrics as Metrics, type BreakdownLine,
+  planLabel, weekShort, ofTotal, valueFunnelLines, activeWeeks, SOURCE_LABEL, ENTRY_LABEL, PAGE_LABEL, type AdminMetrics as Metrics, type BreakdownLine,
 } from '@/lib/metrics/admin';
 import { StatTile } from '../charts/StatTile';
 import { Line } from '../charts/Line';
 
 const WEEKS = 12;
 
-type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; m: Metrics };
+type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; m: Metrics; channel: AccountantChannel | null };
+
+/** Το κανάλι των λογιστών μετρά τις τελευταίες 30 ημέρες (20261222170100). */
+const CHANNEL_DAYS = 30;
 
 export default function AdminMetrics() {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const load = useCallback(async (turn: { isLatest: () => boolean }) => {
-    const { data, error } = await createClient().rpc('metrics_admin', { p_weeks: WEEKS });
+    const db = createClient();
+    // ΤΟ ΚΑΝΑΛΙ ΜΕ ΔΙΚΗ ΤΟΥ ΚΛΗΣΗ: αν λείπει (π.χ. πριν από τη μετανάστευση),
+    // οι υπόλοιπες μετρήσεις φαίνονται κανονικά και η ενότητα το λέει.
+    const [{ data, error }, ch] = await Promise.all([
+      db.rpc('metrics_admin', { p_weeks: WEEKS }),
+      db.rpc('metrics_accountant_channel', { p_days: CHANNEL_DAYS }),
+    ]);
     if (!turn.isLatest()) return;
     const m = error ? null : parseAdminMetrics(data);
     if (error) console.info('[metrics_admin] δεν φορτώθηκε:', error.message);
-    setState(m ? { kind: 'ready', m } : { kind: 'error' });
+    if (ch.error) console.info('[metrics_accountant_channel] δεν φορτώθηκε:', ch.error.message);
+    setState(m ? { kind: 'ready', m, channel: ch.error ? null : parseAccountantChannel(ch.data) } : { kind: 'error' });
   }, []);
   const reload = useLoad(load);
 
@@ -59,10 +71,10 @@ export default function AdminMetrics() {
       </div>
     );
   }
-  return <MetricsBody m={state.m} />;
+  return <MetricsBody m={state.m} channel={state.channel} />;
 }
 
-function MetricsBody({ m }: { m: Metrics }) {
+function MetricsBody({ m, channel }: { m: Metrics; channel: AccountantChannel | null }) {
   const s = m.snapshot;
   const oldestFirst = [...m.weekly].reverse();
   const signups4 = recentSum(m.weekly, 4, w => w.signups);
@@ -72,11 +84,13 @@ function MetricsBody({ m }: { m: Metrics }) {
   const main = funnel.slice(0, 4), side = funnel.slice(4);
   const sources = breakdownLines(m.signup.bySource, SIGNUP_SOURCES, SOURCE_LABEL);
   const entries = breakdownLines(m.signup.byEntry, SIGNUP_ENTRIES, ENTRY_LABEL);
+  const pages = breakdownLines(m.signup.byPage, SIGNUP_PAGES, PAGE_LABEL);
   const value = valueFunnelLines(m.valueFunnel);
   const checkout = activeWeeks(m.billing.weekly, ['checkout_started', 'trial_started', 'subscription_started']);
   const referrals = activeWeeks(m.referral.weekly, ['invited', 'activated', 'paid']);
 
-  const exportCsv = () => downloadCsv(adminMetricsCsv(m), `metriseis-${m.generatedOn || 'properwise'}.csv`);
+  // Το κανάλι των λογιστών μπαίνει στο ίδιο αρχείο, ως τελευταία ενότητα.
+  const exportCsv = () => downloadCsv(adminMetricsCsv(m) + (channel ? `\r\n${accountantChannelCsv(channel)}` : ''), `metriseis-${m.generatedOn || 'properwise'}.csv`);
 
   return (
     <div className="mx-root">
@@ -121,6 +135,17 @@ function MetricsBody({ m }: { m: Metrics }) {
 
       <Section label="Από ποια σελίδα" hint="Ο σύνδεσμος εγγραφής που πάτησαν.">
         <Breakdown label="Σελίδα" lines={entries} />
+      </Section>
+
+      <Section label="Ποιο κοινό τους έφερε" hint="Η πρώτη σελίδα της επίσκεψης, ως ομάδα. Σελίδες με μυστικό στη διεύθυνση μετρούν «Άλλη».">
+        <Breakdown label="Πρώτη σελίδα" lines={pages} />
+      </Section>
+
+      <Section label="Κανάλι λογιστών" hint={`Τελευταίες ${CHANNEL_DAYS}\u00A0ημέρες. «Με πρόσκληση»: ιδιοκτήτες που δέχτηκαν πρόσκληση λογιστή.`}>
+        {channel ? (
+          <MxTable label="Κανάλι λογιστών" head={['Μέτρο', 'Πλήθος', 'Ποσοστό']}
+            rows={accountantChannelLines(channel).map(l => [<Step key="s" label={l.label} of={l.of} />, l.value, l.rate])} />
+        ) : <div className="mx-note">Το κανάλι των λογιστών δεν φορτώθηκε.</div>}
       </Section>
 
       <Section label="Χωνί της αξίας" hint="Λογαριασμοί που γράφτηκαν στο διάστημα και πόσοι έφτασαν σε κάθε σκαλί.">

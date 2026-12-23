@@ -30,6 +30,8 @@ import { athensToday } from '@/lib/core/time';
 import { declarationYear } from '@/lib/core/declarationYear';
 import { IDENTITY } from '@/lib/legal/identity';
 import { billingWords, freePlanPrice, priceFrom, FIRM_REWARD_RULE, MYDATA_VIA_FIRM } from '@/lib/legal/billingWords';
+import { INVITE_BATCH } from '@/lib/data/inviteBatch';
+import { FIRM_REWARD_CLIENTS } from '@/lib/billing/firmReward';
 import { ASSISTANT_NAME, ASSISTANT_ACC } from '@/lib/assistant/identity';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 import { FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
@@ -49,6 +51,7 @@ import { publicMetadata } from '../publicMetadata';
 import { AccountantsView, type AccountantsCopy } from './AccountantsView';
 import { ACCOUNTANT_ICONS as I } from './icons';
 import { sampleStatement, sampleClient } from './sample';
+import { INVITE_PREVIEW, INVITE_WORDS_EL } from './invitePreview';
 
 const PATH = '/logistes';
 const URL = siteUrl(PATH);
@@ -134,6 +137,7 @@ export default function Page() {
   const words = billingWords();
   const sample = sampleStatement(PACK_YEAR);
   const free = PLANS[LINK_PLAN_ID].priceMonthly === 0 ? freePlanPrice('el') : null;
+  const iw = INVITE_WORDS_EL;
   const partner = { fromOwner: PLANS[partnerWelcomeTier('owner')].name, otherwise: PLANS[partnerWelcomeTier('office')].name };
 
   const c: AccountantsCopy = {
@@ -167,12 +171,35 @@ export default function Page() {
         { i: I.download, t: 'Λήψη με ένα πάτημα', d: 'Ένα βιβλίο Excel ανά πελάτη, όλα μαζί σε έναν φάκελο, με αριθμητικά κελιά.' },
       ],
     },
+    firm: {
+      id: 'grafeio', over: 'Για το γραφείο', h: 'Όλοι οι πελάτες με μία πρόσκληση',
+      p: 'Όποιος δεχτεί μπαίνει στη λίστα με τον φάκελό του.',
+      rows: [
+        { t: 'Λίστα ή αρχείο CSV', d: `Έως ${INVITE_BATCH}\u00A0διευθύνσεις τη φορά. Ο πελάτης αποφασίζει· τίποτα δικό του δεν φαίνεται πριν πει «ναι».` },
+        { t: iw.reward.title, d: FIRM_REWARD_RULE },
+        // Απόφαση ιδιοκτήτη 21/12/2026: myDATA μέσω του γραφείου σε κάθε πακέτο.
+        ...(MYDATA_ON ? [{ t: 'myDATA', d: MYDATA_VIA_FIRM }] : []),
+      ],
+      win: {
+        label: iw.title,
+        bar: ['Οι πελάτες', iw.title], title: iw.title, emails: iw.emails, lines: INVITE_PREVIEW.lines.el,
+        csv: iw.csv, send: iw.sendTo(INVITE_PREVIEW.rows.length),
+        sent: iw.sentOf(INVITE_PREVIEW.rows.filter(r => r.status === 'sent').length, INVITE_PREVIEW.rows.length),
+        results: INVITE_PREVIEW.rows.map(r => ({ email: r.email, status: iw.status[r.status], ok: r.status === 'sent' })),
+        reward: {
+          title: iw.reward.title, count: iw.reward.count(INVITE_PREVIEW.linked), rule: iw.reward.rule,
+          pct: Math.round((INVITE_PREVIEW.linked / FIRM_REWARD_CLIENTS) * 100),
+        },
+        source: 'Παράδειγμα με διευθύνσεις example.gr.',
+      },
+    },
     access: {
       over: 'Η πρόσβαση',
       h: 'Χωρίς κωδικούς του ιδιοκτήτη',
       p: 'Η πρόσβαση ανήκει στον ιδιοκτήτη: τη δίνει με σύνδεσμο και την παίρνει πίσω με ένα πάτημα.',
       steps: [
-        { t: 'Ο ιδιοκτήτης βγάζει τον σύνδεσμο', d: `Από τη Λογιστική του, για όλα τα ακίνητά του. Υπάρχει από το πακέτο «${LINK_PLAN}».` },
+        // ΣΕ ΚΑΘΕ ΠΑΚΕΤΟ: το «υπάρχει από το πακέτο Ιδιοκτήτης» διαβαζόταν σαν πληρωμένο.
+        { t: 'Ο ιδιοκτήτης βγάζει τον σύνδεσμο', d: `Από τη Λογιστική του, για όλα τα ακίνητά του. ${free ? `${free.line}.` : `Υπάρχει από το πακέτο «${LINK_PLAN}».`}` },
         { t: 'Ανοίγει χωρίς λογαριασμό', d: 'Μόνο για ανάγνωση, χωρίς κωδικό και χωρίς email. Ανοίγει στη χρήση που δηλώνεται τώρα.' },
         { t: 'Μπαίνει στη λίστα του γραφείου', d: 'Με λογαριασμό γραφείου ο σύνδεσμος επικολλάται μία φορά και ο πελάτης μένει στη λίστα.' },
       ],
@@ -187,7 +214,7 @@ export default function Page() {
       id: 'fakelos', over: 'Ο φάκελος', h: 'Ε2 σε Excel, ένας φάκελος ανά ΑΦΜ',
       p: [
         'Ο ιδιοκτήτης φτιάχνει από τη Λογιστική του έναν φάκελο για κάθε ΑΦΜ και χρήση και τον στέλνει στον λογιστή. Ακίνητα δύο συζύγων δεν μπαίνουν στο ίδιο έντυπο: κάθε υπόχρεος έχει το δικό του Ε2.',
-        'Κατεβαίνει από τη λίστα των πελατών όσο ισχύει η σύνδεση. Η σύγκριση με το προσυμπληρωμένο γίνεται στη συσκευή του ιδιοκτήτη και η λίστα γράφει μόνο αν συμφωνεί ή πόσες διαφορές βρέθηκαν.',
+        'Κατεβαίνει από τη λίστα των πελατών όσο ισχύει η σύνδεση.',
       ],
       card: `Ο φάκελος της χρήσης ${PACK_YEAR}`,
       tree: [
@@ -207,7 +234,6 @@ export default function Page() {
         { t: 'Ποσά', d: 'Αριθμητικά κελιά στο .xlsx. Ο υπολογισμός είναι ο ίδιος με της οθόνης, οπότε αρχείο και οθόνη δεν διαφωνούν.' },
         { t: 'Βραχυχρόνια', d: 'Το τέλος ανθεκτικότητας έχει αφαιρεθεί, γιατί δεν είναι έσοδο. Η διαμονή που περνά την αλλαγή του έτους μοιράζεται με τις νύχτες της.' },
         { t: 'Συνιδιοκτησία', d: 'Έσοδα και δαπάνες γράφονται και στην αναλογία του ιδιοκτήτη.' },
-        { t: 'Εκκρεμότητες', d: 'Το αίτημα μένει στη λίστα «Σε εκκρεμότητα» με την ημερομηνία αποστολής ώσπου να κλείσει.' },
         { t: ASSISTANT_NAME, d: `Στα πακέτα με ${ASSISTANT_ACC}, από το «${PLANS.owner.name}», ο ιδιοκτήτης ρωτά για τα δικά του δεδομένα. Για φόρους και δηλώσεις η ${ASSISTANT_NAME} παραπέμπει ρητά σε λογιστή.` },
       ],
     },
@@ -216,9 +242,7 @@ export default function Page() {
       h: 'Τι κοστίζει',
       lines: [
         words.firmAccount,
-        FIRM_REWARD_RULE,
-        // Απόφαση ιδιοκτήτη 21/12/2026: myDATA μέσω του γραφείου σε κάθε πακέτο.
-        ...(MYDATA_ON ? [MYDATA_VIA_FIRM] : []),
+        // Η ανταμοιβή και το myDATA μέσω του γραφείου λέγονται μία φορά, στο «Για το γραφείο».
         <>Ο σύνδεσμος του ιδιοκτήτη υπάρχει από το πακέτο <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>«{LINK_PLAN}»</b>{free ? ` (${free.line.toLocaleLowerCase('el')})` : ` (${priceFrom(PLANS[LINK_PLAN_ID].priceMonthly)})`}.</>,
       ],
       partner: {
@@ -234,7 +258,7 @@ export default function Page() {
     },
     final: {
       h: 'Ο πρώτος πελάτης, από σήμερα',
-      p: 'Λογαριασμός γραφείου και επικόλληση του συνδέσμου που έστειλε ο ιδιοκτήτης. Με υπάρχοντα λογαριασμό, οι πελάτες είναι ένα πάτημα μακριά.',
+      p: 'Λογαριασμός γραφείου, μετά πρόσκληση στους πελάτες ή επικόλληση του συνδέσμου τους.',
       second: ['Οι πελάτες', '/accountant/workspace'],
       mail: ['Για γραφείο με πολλούς πελάτες ή για μια ερώτηση πριν από την εγγραφή: ', '.'],
     },

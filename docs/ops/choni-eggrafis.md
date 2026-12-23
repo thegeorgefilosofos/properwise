@@ -45,6 +45,56 @@ from public.signup_funnel
 group by day order by day desc;
 ```
 
+## Ποιο κοινό φέρνει εγγραφές (πρώτη σελίδα, 22/12/2026)
+
+Η στήλη `page` είναι η ομάδα της πρώτης σελίδας της επίσκεψης
+(`lib/analytics/signupPage.ts`): `home`, `owner` (υπολογιστές, πακέτα),
+`accountant` (`/logistes`, `/en/for-accountants`), `tenant` (επιστροφή ενοικίου,
+κόμβος ενοικιαστών), `guide` (οδηγοί, κόμβοι, προθεσμίες), `en`, `other`. Μόνο η
+λέξη: καμία διαδρομή, κανένας referrer, τίποτα στη συσκευή ή στον λογαριασμό.
+Σελίδες με μυστικό στη διεύθυνση (σύνδεσμος λογιστή, πύλη ενοικιαστή) μετρούν
+`other`. Ο διαχειριστής τη βλέπει στις Ρυθμίσεις → Μετρήσεις, «Ποιο κοινό τους
+έφερε». Το ίδιο σε SQL, τελευταίες 30 ημέρες:
+
+```sql
+select page,
+  sum(n) filter (where step = 'view')   as view,
+  sum(n) filter (where step = 'google') as google,
+  sum(n) filter (where step = 'sent')   as sent,
+  sum(n) filter (where step in ('google', 'sent')) as reached
+from public.signup_funnel
+where day >= current_date - 30
+group by page
+order by reached desc, view desc;
+```
+
+Οι εγγραφές με email που επιβεβαιώνονται στον διακομιστή (`confirmed`,
+`elsewhere`) γράφονται `other`: εκεί η πρώτη σελίδα δεν είναι γνωστή. Για
+σύγκριση κοινών μετρά το `sent` και το `google`.
+
+## Το κανάλι των λογιστών (30 ημέρες)
+
+`public.metrics_accountant_channel(30)` (20261222170100), με την πόρτα της
+`metrics_admin`. Ορισμοί στο σχόλιο της μετανάστευσης· στην οθόνη του
+διαχειριστή η ενότητα «Κανάλι λογιστών».
+
+```sql
+select jsonb_pretty(public.metrics_accountant_channel(30));
+```
+
+Από τον SQL editor (ρόλος υπηρεσίας, χωρίς την πόρτα), το ίδιο για έναν
+λογιστή: ποιους κάλεσε και πόσοι δέχτηκαν.
+
+```sql
+select accountant_id, count(*) as invites,
+       count(*) filter (where status = 'accepted') as accepted,
+       count(accepted_owner) as linked_owners
+from public.accountant_invites
+where sent_at >= now() - interval '30 days'
+group by accountant_id
+order by invites desc;
+```
+
 ## Τι να προσέξεις
 
 - Πολλά `view` από `instagram` με `in_app = true` και λίγα `submit`: η

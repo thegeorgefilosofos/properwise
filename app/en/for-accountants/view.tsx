@@ -9,6 +9,8 @@ import { athensToday } from '@/lib/core/time';
 import { declarationYear } from '@/lib/core/declarationYear';
 import { IDENTITY } from '@/lib/legal/identity';
 import { billingWordsEn, freePlanPrice, priceFromEn, FIRM_REWARD_RULE_EN, MYDATA_VIA_FIRM_EN } from '@/lib/legal/billingWords';
+import { INVITE_BATCH } from '@/lib/data/inviteBatch';
+import { FIRM_REWARD_CLIENTS } from '@/lib/billing/firmReward';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 import { FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import { MYDATA_ON } from '@/lib/mydata/flag';
@@ -31,6 +33,8 @@ import { shareImage } from '../../og/share';
 import { AccountantsView, type AccountantsCopy } from '../../logistes/AccountantsView';
 import { ACCOUNTANT_ICONS as I } from '../../logistes/icons';
 import { sampleStatement, sampleClient } from '../../logistes/sample';
+import { INVITE_PREVIEW } from '../../logistes/invitePreview';
+import { INVITE_WORDS_EN } from './inviteWords';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // «ΓΙΑ ΛΟΓΙΣΤΕΣ» ΣΤΑ ΑΓΓΛΙΚΑ (/en/for-accountants, ζεύγος του /logistes)
@@ -122,6 +126,7 @@ export default function Page() {
   const noSub = PLANS[LINK_PLAN_ID].priceMonthly === 0 ? freePlanPrice('en') : null;
   const partner = { fromOwner: plan(partnerWelcomeTier('owner')), otherwise: plan(partnerWelcomeTier('office')) };
   const LINK_PLAN = plan(LINK_PLAN_ID);
+  const iw = INVITE_WORDS_EN;
 
   const c: AccountantsCopy = {
     kicker: 'For accountants',
@@ -155,12 +160,33 @@ export default function Page() {
         { i: I.download, t: 'One-click download', d: 'One Excel workbook per client, all in one folder, with numeric cells.' },
       ],
     },
+    firm: {
+      id: 'firm', over: 'For the firm', h: 'Every client with one invitation',
+      p: 'The accountant invites clients from the firm’s workspace. Whoever accepts joins the list with their file.',
+      rows: [
+        { t: 'A list or a CSV file', d: `Up to ${INVITE_BATCH} addresses at a time, sent from the firm’s address. Each client decides; nothing of theirs is visible before they say “yes”.` },
+        { t: iw.reward.title, d: FIRM_REWARD_RULE_EN },
+        ...(MYDATA_ON ? [{ t: 'myDATA', d: MYDATA_VIA_FIRM_EN }] : []),
+      ],
+      win: {
+        label: 'Example: inviting clients in the firm’s workspace',
+        bar: ['Clients', iw.title], title: iw.title, emails: iw.emails, lines: INVITE_PREVIEW.lines.en,
+        csv: iw.csv, send: iw.sendTo(INVITE_PREVIEW.rows.length),
+        sent: iw.sentOf(INVITE_PREVIEW.rows.filter(r => r.status === 'sent').length, INVITE_PREVIEW.rows.length),
+        results: INVITE_PREVIEW.rows.map(r => ({ email: r.email, status: iw.status[r.status], ok: r.status === 'sent' })),
+        reward: {
+          title: iw.reward.title, count: iw.reward.count(INVITE_PREVIEW.linked), rule: iw.reward.rule,
+          pct: Math.round((INVITE_PREVIEW.linked / FIRM_REWARD_CLIENTS) * 100),
+        },
+        source: 'Example with example.gr addresses: the list and the result of sending. Words and statuses as in the firm’s workspace.',
+      },
+    },
     access: {
       over: 'Access',
       h: 'No owner credentials',
       p: 'Access belongs to the owner: granted with a link and withdrawn with one tap.',
       steps: [
-        { t: 'The owner creates the link', d: `From their Accounting tab, for all their properties. Available from the “${LINK_PLAN}” plan.` },
+        { t: 'The owner creates the link', d: `From their Accounting tab, for all their properties. ${noSub ? `Available on every plan, with ${noSub.line.toLowerCase()}.` : `Available from the “${LINK_PLAN}” plan.`}` },
         { t: 'It opens without an account', d: 'Read-only, with no password and no email. It opens on the tax year being filed now.' },
         { t: 'It joins the firm’s list', d: 'With a firm account the link is pasted once and the client stays on the list.' },
       ],
@@ -204,9 +230,7 @@ export default function Page() {
       h: 'What it costs',
       lines: [
         words.firmAccount,
-        FIRM_REWARD_RULE_EN,
-        ...(MYDATA_ON ? [MYDATA_VIA_FIRM_EN] : []),
-        <>The owner’s link is available from the <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>“{LINK_PLAN}”</b> plan{noSub ? ` (${noSub.line.toLowerCase()})` : ` (${priceFromEn(PLANS[LINK_PLAN_ID].priceMonthly)})`}.</>,
+        <>The owner’s link is available {noSub ? 'on every plan, starting with the' : 'from the'} <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>“{LINK_PLAN}”</b> plan{noSub ? ` (${noSub.line.toLowerCase()})` : ` (${priceFromEn(PLANS[LINK_PLAN_ID].priceMonthly)})`}.</>,
       ],
       partner: {
         h: 'Partner program',

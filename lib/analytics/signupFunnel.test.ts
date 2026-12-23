@@ -7,6 +7,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { SIGNUP_STEPS, SIGNUP_SOURCES, signupSource, isMobileUa, landingQuery } from './signupFunnel'
 import { SIGNUP_ENTRIES, signupEntry, withSignupEntry } from './signupEntry'
+import { SIGNUP_PAGES } from './signupPage'
 
 let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
@@ -149,10 +150,29 @@ const entriesInSql = quoted(last([...sql.matchAll(/check \(entry in \(([^)]*)\)/
 ok('κάθε είσοδος της εφαρμογής υπάρχει στη βάση', SIGNUP_ENTRIES.every(e => entriesInSql.has(e)))
 ok('και η βάση δεν έχει είσοδο που η εφαρμογή δεν στέλνει', entriesInSql.size === SIGNUP_ENTRIES.length)
 ok('η συνάρτηση ελέγχει κάθε είσοδο', SIGNUP_ENTRIES.every(e => fn.includes(`'${e}'`)) && /p_entry text default 'other'/.test(fn))
-ok('η είσοδος είναι μέρος του κλειδιού', /primary key \(day, step, source, in_app, mobile, entry\)/.test(sql) && /on conflict \(day, step, source, in_app, mobile, entry\)/.test(fn))
+ok('η είσοδος είναι μέρος του κλειδιού', /primary key \(day, step, source, in_app, mobile, entry/.test(sql) && /on conflict \(day, step, source, in_app, mobile, entry/.test(fn))
 ok('η παλιά υπογραφή σβήνεται', sql.includes('drop function if exists public.count_signup_step(text, text, boolean, boolean);'))
-ok('ίδια δικαιώματα στη νέα υπογραφή', /revoke execute on function public\.count_signup_step\(text, text, boolean, boolean, text\) from public;/.test(fn)
-  && /grant execute on function public\.count_signup_step\(text, text, boolean, boolean, text\) to anon, authenticated, service_role;/.test(fn))
+ok('ίδια δικαιώματα στη νέα υπογραφή', /revoke execute on function public\.count_signup_step\(text, text, boolean, boolean, text\) from public;/.test(sql)
+  && /grant execute on function public\.count_signup_step\(text, text, boolean, boolean, text\) to anon, authenticated, service_role;/.test(sql))
+
+// ── Η ΠΡΩΤΗ ΣΕΛΙΔΑ ΤΗΣ ΕΠΙΣΚΕΨΗΣ (22/12/2026) ─────────────────────────────
+// Ποια ομάδα σελίδων φέρνει εγγραφές: λέξη καταλόγου, όχι διαδρομή, όχι στη
+// συσκευή, όχι στον λογαριασμό.
+ok('το χωνί στέλνει την πρώτη σελίδα', /p_page: firstPage\(globalThis\.performance, document\.referrer, window\.location\.hostname\)/.test(funnelSrc))
+const pageSrc = readFileSync('lib/analytics/signupPage.ts', 'utf8')
+ok('η πρώτη σελίδα δεν αποθηκεύει τίποτα στη συσκευή', !['localStorage', 'sessionStorage', 'document.cookie', 'indexedDB'].some(w => pageSrc.includes(w)))
+const pagesInSql = quoted(last([...sql.matchAll(/check \(page in \(([^)]*)\)/g)])?.[1] ?? '')
+ok('κάθε ομάδα σελίδας υπάρχει στη βάση', SIGNUP_PAGES.every(e => pagesInSql.has(e)))
+ok('και η βάση δεν έχει ομάδα που η εφαρμογή δεν στέλνει', pagesInSql.size === SIGNUP_PAGES.length)
+// Ο πάγκος του περιηγητή (scripts/e2e-signup.mjs) κρατά τον ίδιο κατάλογο ως λίστα.
+const e2ePages = quoted(/const PAGES = \[([^\]]*)\]/.exec(readFileSync('scripts/e2e-signup.mjs', 'utf8'))?.[1] ?? '')
+ok('ο πάγκος της εγγραφής ξέρει ακριβώς τις ίδιες ομάδες', same(e2ePages, SIGNUP_PAGES))
+const fnPages = quoted(/p_page not in \(([^)]*)\)/.exec(fn)?.[1] ?? '')
+ok('η τελευταία συνάρτηση έχει ακριβώς τις ομάδες της εφαρμογής', same(fnPages, SIGNUP_PAGES) && /p_page text default 'other'/.test(fn))
+ok('η πρώτη σελίδα είναι μέρος του κλειδιού', /primary key \(day, step, source, in_app, mobile, entry, page\)/.test(sql) && /on conflict \(day, step, source, in_app, mobile, entry, page\)/.test(fn))
+ok('η υπογραφή των πέντε σβήνεται', sql.includes('drop function if exists public.count_signup_step(text, text, boolean, boolean, text);'))
+ok('ίδια δικαιώματα στην υπογραφή των έξι', /revoke execute on function public\.count_signup_step\(text, text, boolean, boolean, text, text\) from public;/.test(fn)
+  && /grant execute on function public\.count_signup_step\(text, text, boolean, boolean, text, text\) to anon, authenticated, service_role;/.test(fn))
 
 console.log(`${fail ? '✗' : '✓'} χωνί εγγραφής: ${pass} περνούν${fail ? `, ${fail} αποτυγχάνουν` : ''}`)
 if (fail) process.exit(1)

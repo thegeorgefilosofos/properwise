@@ -84,6 +84,30 @@ ${/* Ο πίνακας: ονομασία αριστερά, ποσά δεξιά �
 .ac-gaps li.ac-block::before { background: var(--text-primary); }
 .ac-src { margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-tertiary); }
 
+${/* ── ΤΟ ΓΡΑΦΕΙΟ: οι γραμμές σε μία στήλη και το στιγμιότυπο της πρόσκλησης ── */''}
+.ac-two.ac-mid { align-items: center; }
+.ac-rows.ac-rows1 { margin-top: 24px; }
+.ac-rows.ac-rows1 > div { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 16px 0; }
+.ac-inv-label { margin: 12px 0 6px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.ac-inv-box { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border-default);
+  font-size: 14px; line-height: 1.5; color: var(--text-primary); overflow-wrap: anywhere; }
+.ac-inv-act { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.ac-inv-csv { font-size: 14px; font-weight: 600; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--border-default); }
+.ac-inv-btn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600;
+  color: var(--bg-surface); background: var(--text-primary); white-space: nowrap; }
+.ac-inv-sent { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--hm-hair); }
+.ac-inv-res { list-style: none; margin: 4px 0 0; padding: 0; }
+.ac-inv-res li { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--hm-hair); min-width: 0; }
+.ac-inv-res li:last-child { border-bottom: 0; }
+.ac-inv-res li > span:first-child { font-size: 14px; color: var(--text-primary); overflow-wrap: anywhere; min-width: 0; }
+.ac-inv-res li > span:last-child { font-size: 13px; color: var(--text-tertiary); }
+.ac-inv-res li > span.ac-inv-ok { color: var(--text-secondary); font-weight: 600; }
+.ac-inv-reward { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--hm-hair); }
+.ac-inv-count { margin: 6px 0 0; font-size: 16px; line-height: 1.4; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ac-inv-bar { height: 6px; margin: 10px 0 8px; border-radius: 999px; overflow: hidden; background: var(--border-subtle); }
+.ac-inv-bar > span { display: block; height: 100%; background: var(--text-primary); }
+.ac-inv-togo { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; }
+
 ${/* ── ΤΑ ΕΞΙ ΠΟΥ ΠΑΙΡΝΕΙ Ο ΛΟΓΙΣΤΗΣ ΚΑΙ ΟΙ ΤΕΣΣΕΡΙΣ ΕΓΓΥΗΣΕΙΣ ─────────────── */''}
 .ac-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 .ac-grid > li { display: grid; align-content: start; gap: 8px; padding-top: 20px; border-top: 1px solid var(--hm-rule); min-width: 0; }
@@ -128,8 +152,6 @@ ${/* ── ΓΡΑΜΜΕΣ ΕΤΙΚΕΤΑ-ΠΕΡΙΓΡΑΦΗ: τι έχει γί
 .ac-card .ac-rows.ac-rows3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; }
 .ac-card .ac-rows.ac-rows3 > div { border-bottom: 0; border-top: 1px solid var(--hm-hair); padding: 16px 0 0; }
 @media (max-width: 767px) { .ac-card .ac-rows.ac-rows3 { grid-template-columns: minmax(0, 1fr); } .ac-card .ac-rows.ac-rows3 > div { padding: 14px 0; } }
-.ac-price { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: var(--text-secondary); }
-.ac-price b { color: var(--text-primary); font-weight: 600; }
 
 ${/* ── ΤΟ ΚΛΕΙΣΙΜΟ ───────────────────────────────────────────────────────── */''}
 .ac-final { padding: clamp(28px, 4vw, 48px); border-radius: 20px; background: var(--bg-surface); box-shadow: inset 0 0 0 1px var(--hm-hair); }
