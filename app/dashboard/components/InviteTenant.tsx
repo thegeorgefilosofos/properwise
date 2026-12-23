@@ -38,7 +38,7 @@ export default function InviteTenant({ propertyId, userId, address }: { property
   // πλησιάζει η λήξη), αλλιώς νέος δεμένος στον τρέχοντα ενοικιαστή, με PIN.
   // Ενας νέος κωδικός PIN, γραμμένος στη βάση. Αν δεν γραφτεί, λέει γιατί και
   // ΔΕΝ προσφέρει κανάλια: ο σύνδεσμος χωρίς κωδικό δείχνει IBAN και μίσθωση σε
-  // όποιον τον βρει, και ο ιδιοκτήτης θα νόμιζε ότι τον προστατεύει κωδικός.
+  // όποιον τον βρει. Ο ιδιοκτήτης θα νόμιζε ότι τον προστατεύει κωδικός.
   const freshPin = async (db: ReturnType<typeof createClient>, token: string): Promise<string | null> => {
     const fresh = portalStore.newPin();
     const w = await portalStore.writePin(db, token, fresh);

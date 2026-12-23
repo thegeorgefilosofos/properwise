@@ -106,7 +106,7 @@ import { OWNER_HOME } from './ownerHomeCopy'
 import { ownerFour, ownerFourText, leaseMonthsIn } from '@/lib/home/ownerFour'
 import { isTabPurchasable } from '@/lib/billing/entitlements'
 import { fe as feMoney, grDate } from '@/lib/core/format'
-import { sendToAccountant, ACCOUNTANT_SEND_LABEL } from './accountantSend'
+import { focusPackSend, ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import type { ReadyItem } from '@/lib/accounting/yearReady'
 // «Η ΧΡΟΝΙΑ ΣΟΥ» ΣΤΗΝ ΚΟΡΥΦΗ (Πιο απλό, 3). Χωριστό πακέτο: φέρνει μαζί του τον
 // φάκελο του λογιστή, που η υπόλοιπη αρχική δεν χρειάζεται.
@@ -1230,7 +1230,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           meterLabel={HC.meter}
           meter={<HomeYearReady userId={userId} properties={properties} refreshKey={yearKey} justPaid={justPaid}
             profileType={profileType} legalForm={legalForm} hasLoan={loans.length > 0} onFix={fixReady} currentId={prop.id} attention={false} />}
-          sendLabel={EO ? EO.accountantSend : ACCOUNTANT_SEND_LABEL} onSend={sendToAccountant}
+          sendLabel={EO ? EO.accountantSend : ACCOUNTANT_SEND_LABEL} onSend={() => { onNavigate('accounting'); focusPackSend(); }}
           nextTitle={HC.next}
           rentAction={tileTap ? (
             <>

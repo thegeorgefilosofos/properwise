@@ -34,3 +34,17 @@ export const focusAccountantSend = (tries = 40): void => {
   if (btn) { btn.scrollIntoView({ block: 'center' }); btn.focus({ preventScroll: true }); return; }
   if (tries > 0) setTimeout(() => focusAccountantSend(tries - 1), 50);
 };
+
+/**
+ * ΣΤΟΝ ΑΠΛΟ ΧΩΡΟ, ΤΟ ΚΟΥΜΠΙ ΤΟΥ ΠΑΚΕΤΟΥ. Το «Στείλε στον λογιστή» της αρχικής
+ * (OwnerHome.tsx) ανοίγει τη Λογιστική με την εστίαση στο ΙΔΙΟ λεκτικό, στη γραμμή
+ * του ΑΦΜ (MeetingPackCard, `.mp-actions`): το επόμενο πάτημα στέλνει. Οι γραμμές
+ * των ΑΦΜ φορτώνουν μετά την καρτέλα, γι' αυτό περιμένει ως τέσσερα δευτερόλεπτα·
+ * αν δεν βρεθεί (π.χ. χωρίς ΑΦΜ ιδιοκτήτη), μένει η εστίαση του συνδέσμου.
+ */
+export const focusPackSend = (tries = 80): void => {
+  const btn = document.querySelector<HTMLElement>('.mp-actions > :last-child');
+  if (btn) { btn.scrollIntoView({ block: 'center' }); btn.focus({ preventScroll: true }); return; }
+  if (tries > 0) setTimeout(() => focusPackSend(tries - 1), 50);
+  else focusAccountantSend();
+};
