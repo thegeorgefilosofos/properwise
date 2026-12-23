@@ -54,7 +54,8 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
         '@graph': [
           organizationNode(),
           {
-            '@type': 'Article', headline: h1, description, inLanguage: 'en', image: siteUrl(shareImage(share).url),
+            // Ταυτότητα του άρθρου, όπως στους ελληνικούς οδηγούς (app/jsonLdNodes.test.ts).
+            '@type': 'Article', '@id': `${siteUrl(path)}#article`, url: siteUrl(path), headline: h1, description, inLanguage: 'en', image: siteUrl(shareImage(share).url),
             datePublished: guide.published, dateModified: guide.updated, mainEntityOfPage: siteUrl(path),
             isPartOf: { '@id': WEBSITE_ID }, author: ORG_REF, publisher: ORG_REF,
             about: { '@type': 'Thing', name: about },
