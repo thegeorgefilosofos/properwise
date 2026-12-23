@@ -10,7 +10,7 @@ import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
-import { PurchaseCostsCalculator } from '../../exoda-agoras-akinitou/PurchaseCostsCalculator';
+import { PurchaseCostsCalculator } from '../lazy';
 import { SPEC, purchaseInputOf } from '../../exoda-agoras-akinitou/spec';
 import { purchaseCosts } from '@/lib/tools/exodaAgoras';
 import { ToolPageEn } from '../ToolPageEn';

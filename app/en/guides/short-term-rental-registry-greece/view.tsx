@@ -117,7 +117,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about="Greek short-term rental registry (AMA), suitability requirements and fines"
+    <GuideShellEn share="en-guide-str-registry" el={EL} path={PATH} h1={H1} description={DESC} about="Greek short-term rental registry (AMA), suitability requirements and fines"
       intro={<>
         <p className="lg-p">{`Before the taxes on short-term letting come the rules: whether the property can be registered with AADE, the Greek tax authority, what it must have to count as suitable, and what you file every month. Two rules also matter to anyone thinking of buying: the freeze on new registrations in central Athens (and, from ${THESS_FROM}, in ${THESS_AREA}) and, from ${SPECS_FROM}, the suitability requirements for every property.`}</p>
         <p className="lg-p">This guide explains the rules and the fines, with sources. The climate crisis resilience fee, the municipal visitor fee and income tax are covered in the guide {taxGuide}.</p>

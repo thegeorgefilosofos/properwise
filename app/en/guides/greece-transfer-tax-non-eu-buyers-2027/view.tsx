@@ -121,7 +121,7 @@ export default function Page() {
   ];
 
   return (
-    <GuideShellEn el={NON_EU_GUIDE} path={PATH} h1={H1} description={DESC}
+    <GuideShellEn share="en-guide-non-eu-transfer-tax" el={NON_EU_GUIDE} path={PATH} h1={H1} description={DESC}
       about="Transfer tax on homes bought in Greece by tax residents outside the EU/EEA"
       quick={`From ${ON}, a home bought in Greece by a tax resident outside the EU/\u2060EEA pays transfer tax of ${MAIN} instead of ${USUAL} (${TOTAL} with the municipal surcharge). Tax residents of Greece, the EU or the EEA are not affected, and buyers resident outside the EU/\u2060EEA who qualify for the Article\u00a042 exemption keep ${USUAL} (Law\u00a05355/2026, Article\u00a016).`}
       glance={[

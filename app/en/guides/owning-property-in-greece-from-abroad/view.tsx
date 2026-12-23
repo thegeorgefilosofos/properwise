@@ -124,7 +124,7 @@ export default function Page() {
   ];
 
   return (
-    <GuideShellEn el={ABROAD_GUIDE} path={PATH} h1={H1} description={DESC}
+    <GuideShellEn share="en-guide-owning-from-abroad" el={ABROAD_GUIDE} path={PATH} h1={H1} description={DESC}
       about="Greek property taxes and deadlines for owners who live outside Greece"
       quick={`Yes: living abroad doesn’t remove Greek taxes on Greek property. ENFIA is due on property owned on 1 January, rent is taxed in Greece as Greek-source income, and returns are filed under your Greek tax number (AFM) on myAADE. ENFIA can be paid in up to ${ENFIA_INSTALMENTS} installments.`}
       glance={[

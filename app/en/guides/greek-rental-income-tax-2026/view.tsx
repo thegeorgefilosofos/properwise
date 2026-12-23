@@ -145,7 +145,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about="Tax on rental income in Greece"
+    <GuideShellEn share="en-guide-rental-income-tax" el={EL} path={PATH} h1={H1} description={DESC} about="Tax on rental income in Greece"
       intro={<>
         <p className="lg-p">For a property let in Greece, rental income is not taxed with salary or pension. It has its own progressive brackets, from the first euro.</p>
         <p className="lg-p">{`For income earned in tax year ${FIRST_YEAR_NEW_BRACKETS} (declared in ${FIRST_YEAR_NEW_BRACKETS + 1}), the reformed brackets of Article 8 of Law 5246/2025 apply. Rental income is declared on form E2, the schedule of property income inside the Greek income tax return (form E1), filed on myAADE, the AADE online portal.`}</p>

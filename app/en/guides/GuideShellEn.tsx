@@ -9,6 +9,7 @@ import { PublicHeader, PublicFooter, JsonLd, SectionHead, WRAP, WRAP_PAD } from 
 import { BackLink } from '../../BackLink';
 import { LocaleLink } from '../../LangSwitcher';
 import { guideAt } from '../../odigos/guides';
+import { shareImage, type ShareSlug } from '../../og/share';
 import { GuideH2, ReadingRail, type GlanceFact } from '../../odigos/GuideParts';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -22,8 +23,11 @@ export type EnFaq = { q: string; a: string };
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 
-export function GuideShellEn({ el, path, h1, description, about, intro, sections, sources, faq, faqTitle, cta, quick, glance }: {
-  el: string; path: string; h1: string; description: string; about: string;
+export function GuideShellEn({ el, path, share, h1, description, about, intro, sections, sources, faq, faqTitle, cta, quick, glance }: {
+  el: string; path: string;
+  /** The page's share card (the same one its `openGraph` uses), also the Article `image`. */
+  share: ShareSlug;
+  h1: string; description: string; about: string;
   intro: ReactNode; sections: readonly EnSection[]; sources: readonly ReactNode[];
   faq: readonly EnFaq[]; faqTitle: string;
   cta: { title: string; href: string; action: string; body: ReactNode };
@@ -49,7 +53,7 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
         '@graph': [
           organizationNode(),
           {
-            '@type': 'Article', headline: h1, description, inLanguage: 'en',
+            '@type': 'Article', headline: h1, description, inLanguage: 'en', image: siteUrl(shareImage(share).url),
             datePublished: guide.published, dateModified: guide.updated, mainEntityOfPage: siteUrl(path),
             isPartOf: { '@id': WEBSITE_ID }, author: ORG_REF, publisher: ORG_REF,
             about: { '@type': 'Thing', name: about },

@@ -90,7 +90,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about="Net rental yield of residential property in Greece"
+    <GuideShellEn share="en-guide-net-yield" el={EL} path={PATH} h1={H1} description={DESC} about="Net rental yield of residential property in Greece"
       intro={<>
         <p className="lg-p">{`“A yield of ${pctOf(BASE.grossYield)}”: twelve months of rent over the value. That is gross yield, the money before tax, ENFIA and costs.`}</p>
         <p className="lg-p">This guide shows, with sources, what is really left: gross yield minus tax at the owner’s own bracket, ENFIA and expenses.</p>

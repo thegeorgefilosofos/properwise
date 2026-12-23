@@ -17,6 +17,8 @@ import NonEuEl from '../../../odigos/foros-metavivasis-agorastes-ektos-ee-2027/v
 import { BUY_EN, buyFaqEn, ledgerRowsEn } from '@/lib/i18n/en/tools/buy';
 import { purchaseCosts } from '@/lib/tools/exodaAgoras';
 import { purchaseInputOf, SPEC } from '../../../exoda-agoras-akinitou/spec';
+import { shareImage, type ShareSlug } from '../../../og/share';
+import { siteUrl } from '@/lib/core/site';
 
 let pass = 0; const fail: string[] = [];
 const ok = (what: string, cond: boolean) => { if (cond) pass++; else fail.push(what); };
@@ -105,6 +107,21 @@ for (const s of ['άρθρου 42', 'άρθρο 16', 'ν. 5355/2026']) ok(`EL qu
 ok('EL quick: χωρίς «·» που μπορεί να πέσει σε άκρη γραμμής', !quickEl.includes('·'));
 for (const [name, q] of [['EN', nonEuHtml], ['EL', elHtml]] as const) ok(`${name} quick: «ΕΕ/ΕΟΧ» δεμένο με U+2060`, /(EU|ΕΕ)\/\u2060(EEA|ΕΟΧ)/.test(q));
 ok('EL quick: οι κάτοικοι ΕΕ/ΕΟΧ ως ξεχωριστή ομάδα', quickEl.replace(/\u00a0/g, ' ').includes('δεν επηρεάζονται'));
+
+// ── Η εικόνα του Article στο JSON-LD είναι η κάρτα κοινοποίησης της σελίδας ──
+// Οπως στους ελληνικούς οδηγούς (GuideParts): χωρίς `image` το Article δεν
+// παίρνει εμπλουτισμένο αποτέλεσμα. Ιδια διεύθυνση με το `openGraph`.
+function articleImage(html: string): unknown {
+  const open = '<script type="application/ld+json">';
+  const at = html.indexOf(open);
+  if (at < 0) return undefined;
+  const body = html.slice(at + open.length, html.indexOf('</script>', at));
+  const graph = (JSON.parse(body) as { '@graph': { '@type': string; image?: unknown }[] })['@graph'];
+  return graph.find(n => n['@type'] === 'Article')?.image;
+}
+for (const [name, html, slug] of [['15% guide', nonEuHtml, 'en-guide-non-eu-transfer-tax'], ['pillar', render(Abroad()), 'en-guide-owning-from-abroad']] as [string, string, ShareSlug][]) {
+  ok(`${name}: Article image = η κάρτα κοινοποίησης (${String(articleImage(html))})`, articleImage(html) === siteUrl(shareImage(slug).url));
+}
 
 if (fail.length) { console.error(`\n✗ en non-EU guides: ${fail.length} αποτυχίες\n`); for (const x of fail) console.error('  ' + x); process.exit(1); }
 console.log(`✓ en non-EU guides: ${pass} έλεγχοι πέρασαν`);
