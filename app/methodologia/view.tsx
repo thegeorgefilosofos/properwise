@@ -61,6 +61,7 @@ export default function Page() {
       {
         '@type': 'Article',
         '@id': `${URL}#article`,
+        url: URL,
         headline: TITLE,
         description: DESC,
         inLanguage: 'el',
