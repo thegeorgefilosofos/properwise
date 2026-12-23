@@ -15,6 +15,10 @@
 //      ημερομηνία της σελίδας από το PAGE_UPDATED (της ελληνικής, για τα αγγλικά).
 //   3. Οδηγός (και η μεθοδολογία): ένα `Article` με `isPartOf` τον ιστότοπο και
 //      `dateModified` το `updated` του καταλόγου.
+//   4. Και το `Article` με δικό του `@id` «<url>#article» και `url` (έλεγχος
+//      SEO, AEO και AIO 23/12/2026). Χωρίς αυτά το άρθρο ήταν ο μόνος κόμβος
+//      χωρίς ταυτότητα: η μηχανή δεν μπορούσε να το αναφέρει από άλλη σελίδα ή
+//      να το ταυτίσει με τη διεύθυνση που παραθέτει.
 // Οι ημερομηνίες συγκρίνονται με την πηγή τους, όχι με αριθμό γραμμένο εδώ.
 // ═══════════════════════════════════════════════════════════════════════════
 import { renderToReadableStream } from 'react-dom/server';
@@ -77,10 +81,12 @@ function checkApp(nodes: Node[], at: string, url: string, updated: string | unde
   ok(`${at}: dateModified από το PAGE_UPDATED`, a.dateModified === updated, `${a.dateModified} ≠ ${updated}`);
 }
 
-function checkArticle(nodes: Node[], at: string, updated: string) {
+function checkArticle(nodes: Node[], at: string, url: string, updated: string) {
   const arts = nodes.filter(n => n['@type'] === 'Article');
   ok(`${at}: ένα Article (${arts.length})`, arts.length === 1);
   const a = arts[0] ?? {};
+  ok(`${at}: Article με @id «<url>#article»`, a['@id'] === `${url}#article`, String(a['@id']));
+  ok(`${at}: Article με url ίδιο με τη διεύθυνση`, a.url === url, String(a.url));
   ok(`${at}: isPartOf τον ιστότοπο`, idOf(a.isPartOf) === WEBSITE_ID, JSON.stringify(a.isPartOf));
   ok(`${at}: dateModified του καταλόγου`, a.dateModified === updated, `${a.dateModified} ≠ ${updated}`);
 }
@@ -103,16 +109,16 @@ async function main() {
   // `GUIDE_INTERNAL`): κανένας οδηγός δεν έχει πια δικό του page.tsx.
   for (const g of LISTED_GUIDES) {
     const page = enPage(`${GUIDE_INTERNAL}/${g.href.slice('/odigos/'.length)}`);
-    checkArticle(graphOf(await html(page), g.href), g.href, g.updated);
+    checkArticle(graphOf(await html(page), g.href), g.href, siteUrl(g.href), g.updated);
   }
   // ── Οι αγγλικοί οδηγοί: ημερομηνίες του ελληνικού (lib/i18n/en/guides) ─────
   for (const g of enGuides()) {
     const el = LISTED_GUIDES.find(x => x.href === g.el);
     if (!el) continue;
-    checkArticle(graphOf(await html(enPage(g.href)), g.href), g.href, el.updated);
+    checkArticle(graphOf(await html(enPage(g.href)), g.href), g.href, siteUrl(g.href), el.updated);
   }
   // ── Η μεθοδολογία: επίσης Article ─────────────────────────────────────────
-  checkArticle(graphOf(await html(methodPage.default()), '/methodologia'), '/methodologia', METHOD_UPDATED);
+  checkArticle(graphOf(await html(methodPage.default()), '/methodologia'), '/methodologia', siteUrl('/methodologia'), METHOD_UPDATED);
 
   console.log(fail ? `✗ jsonLdNodes: ${fail} απέτυχαν, ${pass} πέρασαν` : `✓ jsonLdNodes: ${pass} έλεγχοι πέρασαν`);
   if (fail) process.exit(1);

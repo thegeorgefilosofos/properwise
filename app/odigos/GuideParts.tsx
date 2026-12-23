@@ -511,6 +511,11 @@ export function guideJsonLd({ guide, headline, description, about, faq }: {
       organizationNode(),
       {
         '@type': 'Article',
+        // ΤΑΥΤΟΤΗΤΑ ΤΟΥ ΑΡΘΡΟΥ (έλεγχος SEO, AEO και AIO 23/12/2026): ο μόνος κόμβος
+        // του οδηγού χωρίς `@id` και `url`. Με αυτά μια μηχανή ταυτίζει το άρθρο με τη
+        // διεύθυνση που παραθέτει και άλλη σελίδα μπορεί να το αναφέρει.
+        '@id': `${url}#article`,
+        url,
         headline,
         description,
         inLanguage: 'el',
