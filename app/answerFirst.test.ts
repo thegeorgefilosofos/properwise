@@ -26,12 +26,41 @@ const ANSWER_WORDS = { min: 40, max: 60 } as const;
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
 
+/**
+ * Το ορατό κείμενο ενός κομματιού HTML, διαβασμένο χαρακτήρα προς χαρακτήρα:
+ * ό,τι είναι μέσα σε ετικέτα δεν περνά ποτέ στην έξοδο, άρα δεν μένει μισή
+ * ετικέτα όπως με ένα πέρασμα κανονικής έκφρασης. Οντότητα: ένας χαρακτήρας
+ * (το αδιάσπαστο κενό, κενό), γιατί εδώ μετράμε λέξεις, δεν αποδίδουμε.
+ */
+function visibleText(fragment: string): string {
+  let out = '';
+  let inTag = false;
+  for (let i = 0; i < fragment.length; i++) {
+    const c = fragment[i];
+    if (inTag) { if (c === '>') inTag = false; continue; }
+    if (c === '<') { inTag = true; continue; }
+    if (c === '&') {
+      const end = fragment.indexOf(';', i);
+      if (end > i && end - i <= 10) {
+        const name = fragment.slice(i + 1, end);
+        out += name === 'nbsp' || name === '#160' ? ' ' : 'x';
+        i = end;
+        continue;
+      }
+    }
+    out += c === '\u00a0' ? ' ' : c;
+  }
+  return out.split(/\s+/).filter(Boolean).join(' ');
+}
+
 /** Το κείμενο της σύντομης απάντησης σε αποδοσμένο HTML, χωρίς ετικέτες και οντότητες. */
 function quickAnswerText(html: string): string | null {
-  const m = html.match(/class="gd-quick-p"[^>]*>([\s\S]*?)<\/p>/);
-  if (!m) return null;
-  return m[1].replace(/<[^>]+>/g, '').replace(/&nbsp;|&#160;|\u00a0/g, ' ')
-    .replace(/&[a-z#0-9]+;/gi, 'x').replace(/\s+/g, ' ').trim();
+  const start = html.indexOf('class="gd-quick-p"');
+  if (start < 0) return null;
+  const open = html.indexOf('>', start);
+  const close = html.indexOf('</p>', open);
+  if (open < 0 || close < 0) return null;
+  return visibleText(html.slice(open + 1, close));
 }
 
 /** Οι λέξεις όπως τις μετρά ένας αναγνώστης: ό,τι χωρίζει κενό. */
