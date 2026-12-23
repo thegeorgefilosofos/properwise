@@ -9,7 +9,7 @@ import { enToolLabel } from '@/lib/i18n/en/tools';
 import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
-import { MortgageCalculator } from '../../ypologismos-stegastikou-daneiou/MortgageCalculator';
+import { MortgageCalculator } from '../lazy';
 import { readMortgageMarket } from '../../ypologismos-stegastikou-daneiou/marketRates';
 import { ToolPageEn } from '../ToolPageEn';
 import MortgageEn from './en';

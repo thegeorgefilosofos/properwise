@@ -9,7 +9,7 @@ import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
-import { RenoCalculator } from '../../ypologismos-ekptosis-anakainisis/RenoCalculator';
+import { RenoCalculator } from '../lazy';
 import { ToolPageEn } from '../ToolPageEn';
 import RenoEn from './en';
 

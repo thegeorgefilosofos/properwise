@@ -26,7 +26,7 @@ import { organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { JsonLd } from '../PublicChrome';
 import { publicMetadata } from '../publicMetadata';
 import { spendOptions, wtpOptions } from '@/lib/erevna/money';
-import { Survey } from './Survey';
+import { Survey } from '../en/lazy';
 
 export const EREVNA_PATH = '/erevna';
 

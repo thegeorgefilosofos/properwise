@@ -12,7 +12,7 @@ import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED, limitsChecked } from '../../pageUpdated';
-import { EnfiaCalculator } from '../../ypologismos-enfia/EnfiaCalculator';
+import { EnfiaCalculator } from '../lazy';
 import { SPEC } from '../../ypologismos-enfia/spec';
 import { ToolPageEn } from '../ToolPageEn';
 import EnfiaEn from './en';

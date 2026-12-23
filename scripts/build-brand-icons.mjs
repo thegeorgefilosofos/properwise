@@ -25,7 +25,7 @@
 // μπορεί να κοπεί. Γι' αυτό το σήμα εκεί μπαίνει μικρότερο.
 // ═══════════════════════════════════════════════════════════════════════════
 import { chromePath } from './lib/chrome.mjs';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { inflateSync, deflateSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 
@@ -215,3 +215,10 @@ imgs.forEach((img, i) => {
 writeFileSync('app/favicon.ico', Buffer.concat([head, ...dir, ...imgs]));
 
 console.log(`✓ ${TARGETS.length - 3} εικονίδια εφαρμογής, app/icon.svg και favicon.ico με τρία μεγέθη`);
+
+// ── ΚΑΙ ΣΤΗ ΡΙΖΑ ΓΙΑ ΤΟ iOS (22/12/2026) ─────────────────────────────────────
+// Το Safari και οι προεπισκοπήσεις συνδέσμων ζητούν /apple-touch-icon.png χωρίς
+// να διαβάσουν το HTML· η παραγωγή έδινε 404. Ιδια αρχεία (lib/seo/rootIcons.test.ts).
+for (const name of ['apple-touch-icon.png', 'apple-touch-icon-precomposed.png']) {
+  copyFileSync('public/icons/apple-touch-icon.png', `public/${name}`);
+}

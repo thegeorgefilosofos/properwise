@@ -44,7 +44,7 @@ import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { PROTHESMIES_PATH, upcomingMonths } from '@/lib/seo/prothesmies';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
-import { organizationNode, ORG_REF } from '@/lib/seo/organization';
+import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
 import { HubLink } from '../HubParts';
 import { GuideQuickAnswer } from '../odigos/GuideParts';
@@ -331,7 +331,7 @@ export function hubJsonLd(h: TopicHub) {
         dateModified: hubUpdated(h),
         publisher: ORG_REF,
         author: ORG_REF,
-        isPartOf: { '@type': 'WebSite', url: siteUrl('/'), publisher: ORG_REF },
+        isPartOf: { '@id': WEBSITE_ID },
         breadcrumb: { '@id': `${url}#breadcrumb` },
         mainEntity: {
           '@type': 'ItemList',

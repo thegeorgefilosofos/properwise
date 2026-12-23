@@ -33,7 +33,10 @@ const arrow = <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke
 
 const COPY = {
   el: { how: 'Πώς δουλεύει', pricing: 'Τιμές', accountants: 'Για λογιστές', guides: 'Οδηγοί', login: 'Σύνδεση', start: 'Ξεκίνα', menu: 'Μενού', dark: undefined as string | undefined, home: 'Αρχική PROPERWISE', nav: 'Κύρια πλοήγηση' },
-  en: { how: 'How it works', pricing: 'Pricing', accountants: 'For accountants', guides: 'Guides', login: 'Log in', start: 'Start', menu: CHROME_EN.menu, dark: CHROME_EN.dark, home: 'PROPERWISE home', nav: 'Main navigation' },
+  // «Sign up», όχι «Start» (22/12/2026): ως τα 1100 το κουμπί δείχνει μόνο αυτή
+  // τη λέξη και το Lighthouse έβγαζε το /en με SEO 92 για σύνδεσμο χωρίς
+  // περιγραφή (link-text). Φυλάει το app/homeNav.test.ts.
+  en: { how: 'How it works', pricing: 'Pricing', accountants: 'For accountants', guides: 'Guides', login: 'Log in', start: 'Sign up', menu: CHROME_EN.menu, dark: CHROME_EN.dark, home: 'PROPERWISE home', nav: 'Main navigation' },
 } as const;
 
 /** Η σελίδα της κεφαλίδας που διαβάζει ο επισκέπτης: σημειώνεται με `aria-current`. */

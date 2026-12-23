@@ -10,7 +10,7 @@ import { WITHDRAWAL_EN, WITHDRAWAL_PAGE_EN as D } from '@/lib/i18n/en/legal/with
 import { LegalLayout, MailLink, type LegalBlock } from '../../legal-shell';
 import { LINK_STYLE } from '../../linkStyle';
 import { TranslationNotice } from '../../TranslationNotice';
-import WithdrawalForm from '../../ypanaxorisi/WithdrawalForm';
+import { WithdrawalForm } from '../lazy';
 import WithdrawalEn from './en';
 
 // ═══════════════════════════════════════════════════════════════════════════

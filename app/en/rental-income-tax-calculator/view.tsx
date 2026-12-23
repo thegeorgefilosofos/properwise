@@ -13,7 +13,7 @@ import { ToolLedger } from '../../ToolParts';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED, limitsChecked } from '../../pageUpdated';
-import { RentTaxCalculator } from '../../ypologismos-forou-enoikion/RentTaxCalculator';
+import { RentTaxCalculator } from '../lazy';
 import { rentPageYear, rentExample } from '../../ypologismos-forou-enoikion/seo';
 import { ToolPageEn } from '../ToolPageEn';
 import RentEn from './en';

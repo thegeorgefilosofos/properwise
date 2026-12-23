@@ -8,7 +8,7 @@ import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED, limitsChecked } from '../../pageUpdated';
-import { ShortVsLongCalculator } from '../../vraxyxronia-i-makroxronia/ShortVsLongCalculator';
+import { ShortVsLongCalculator } from '../lazy';
 import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 
 // Ο κανόνας ΑΜΑ διαβάζεται εδώ στον server και περνά στον υπολογιστή ως δεδομένα.
