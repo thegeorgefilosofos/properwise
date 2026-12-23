@@ -123,7 +123,7 @@ const EXT = { target: '_blank', rel: 'noopener noreferrer', className: 'lp-link'
 
 // The answer first (22/12/2026), 40 to 60 words, rates from the same constants as the Greek guide.
 const QUICK = `Since ${LEVY_FROM}, the climate crisis resilience fee for a short-term rental apartment in Greece is ${f.feWhole(SMALL.high)} `
-  + `a night from April to October and ${f.feWhole(SMALL.low)} from November to March; a house over ${SQM} m² pays ${f.feWhole(LARGE.high)} `
+  + `a night in April–October and ${f.feWhole(SMALL.low)} in November–March; a house over ${SQM} m² pays ${f.feWhole(LARGE.high)} `
   + `and ${f.feWhole(LARGE.low)}. The guest pays it; the host remits it to AADE monthly. The rent is taxed at ${SCALE_SHORT}.`;
 
 export default function Page() {
