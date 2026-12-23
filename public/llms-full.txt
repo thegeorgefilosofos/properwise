@@ -187,18 +187,34 @@
 - Πηγή: ΦΕΚ Α΄ 130/2025 (https://api.et.gr/apiFEK/1/2025/130/pdf#page=53), ΦΕΚ Α΄ 164/1984 (https://api.et.gr/apiFEK/1/1984/164/pdf#page=99)
 - Υπολογισμοί: ΕΝΦΙΑ (https://properwise.gr/ypologismos-enfia), Έξοδα αγοράς ακινήτου (https://properwise.gr/exoda-agoras-akinitou)
 
+### Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό
+
+- https://properwise.gr/odigos/akinito-stin-ellada-apo-to-exoteriko
+- ΑΦΜ, ΕΝΦΙΑ, φόρος ενοικίων και προθεσμίες για όποιον ζει εκτός Ελλάδας, με την πηγή κάθε κανόνα.
+- Τελευταία ενημέρωση: 22/12/2026
+- Πηγή: ΑΑΔΕ (https://www.aade.gr/polites/enfia), ΦΕΚ Α΄ 198/2025 (https://api.et.gr/apiFEK/1/2025/198/pdf), ΦΕΚ Α΄ 188/2026 (https://api.et.gr/apiFEK/1/2026/188/pdf#page=14) · έλεγχος κανόνων 26/08/2026
+- Υπολογισμοί: ΕΝΦΙΑ (https://properwise.gr/ypologismos-enfia), Φορολογία ενοικίων (https://properwise.gr/ypologismos-forou-enoikion), Έξοδα αγοράς ακινήτου (https://properwise.gr/exoda-agoras-akinitou)
+
+### Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ
+
+- https://properwise.gr/odigos/foros-metavivasis-agorastes-ektos-ee-2027
+- Ο αυξημένος φόρος μεταβίβασης κατοικίας για φορολογικούς κατοίκους εκτός ΕΕ/ΕΟΧ: από πότε, ποιους αφορά, η εξαίρεση του άρθρου 42 και παραδείγματα σε ευρώ.
+- Τελευταία ενημέρωση: 22/12/2026
+- Πηγή: ΦΕΚ Α΄ 188/2026 (https://api.et.gr/apiFEK/1/2026/188/pdf#page=14)
+- Υπολογισμοί: Έξοδα αγοράς ακινήτου (https://properwise.gr/exoda-agoras-akinitou)
+
 ## Υπολογιστές
 
 Ανοιχτοί σε όλους, χωρίς εγγραφή. Ο υπολογισμός γίνεται στη συσκευή.
 
-- [ΕΝΦΙΑ](https://properwise.gr/ypologismos-enfia): Ο ΕΝΦΙΑ του ακινήτου από τα τετραγωνικά, την τιμή ζώνης, τον όροφο και την παλαιότητα. Δίνει: Ετήσιο ποσό, επόμενη δόση και ανάλυση ανά συντελεστή. Οδηγός: https://properwise.gr/odigos/pos-ypologizetai-o-enfia, https://properwise.gr/odigos/forologikes-prothesmies-idioktiton, https://properwise.gr/odigos/enfia-2026-pliromi-doseis-pistopoiitiko, https://properwise.gr/odigos/timi-zonis-antikeimeniki-axia, https://properwise.gr/odigos/e9-dilosi-stoixeion-akiniton, https://properwise.gr/odigos/goniki-paroxi-akinitou, https://properwise.gr/odigos/klironomia-akinitou
+- [ΕΝΦΙΑ](https://properwise.gr/ypologismos-enfia): Ο ΕΝΦΙΑ του ακινήτου από τα τετραγωνικά, την τιμή ζώνης, τον όροφο και την παλαιότητα. Δίνει: Ετήσιο ποσό, επόμενη δόση και ανάλυση ανά συντελεστή. Οδηγός: https://properwise.gr/odigos/pos-ypologizetai-o-enfia, https://properwise.gr/odigos/forologikes-prothesmies-idioktiton, https://properwise.gr/odigos/enfia-2026-pliromi-doseis-pistopoiitiko, https://properwise.gr/odigos/timi-zonis-antikeimeniki-axia, https://properwise.gr/odigos/e9-dilosi-stoixeion-akiniton, https://properwise.gr/odigos/goniki-paroxi-akinitou, https://properwise.gr/odigos/klironomia-akinitou, https://properwise.gr/odigos/akinito-stin-ellada-apo-to-exoteriko
 - [Έκπτωση φόρου ανακαίνισης](https://properwise.gr/ypologismos-ekptosis-anakainisis): Πόσο μειώνεται ο φόρος εισοδήματος για υπηρεσίες ανακαίνισης, ανά έτος και συνολικά, με το όριο κάθε έτους. Δίνει: Έκπτωση ανά έτος, συνολικό όφελος και όριο. Οδηγός: https://properwise.gr/odigos/ekptosi-forou-anakainisis
-- [Φορολογία ενοικίων](https://properwise.gr/ypologismos-forou-enoikion): Ο φόρος των ενοικίων με την κλίμακα του έτους και την τεκμαρτή έκπτωση. Δίνει: Φόρος, καθαρά ανά μήνα και κλίμακα βήμα βήμα. Οδηγός: https://properwise.gr/odigos/forologia-enoikion-2026, https://properwise.gr/odigos/dilosi-misthosis-taxisnet, https://properwise.gr/odigos/forologikes-prothesmies-idioktiton, https://properwise.gr/odigos/enoikio-meso-trapezas, https://properwise.gr/odigos/ekptosi-forou-anakainisis, https://properwise.gr/odigos/epistrofi-enoikiou
+- [Φορολογία ενοικίων](https://properwise.gr/ypologismos-forou-enoikion): Ο φόρος των ενοικίων με την κλίμακα του έτους και την τεκμαρτή έκπτωση. Δίνει: Φόρος, καθαρά ανά μήνα και κλίμακα βήμα βήμα. Οδηγός: https://properwise.gr/odigos/forologia-enoikion-2026, https://properwise.gr/odigos/dilosi-misthosis-taxisnet, https://properwise.gr/odigos/forologikes-prothesmies-idioktiton, https://properwise.gr/odigos/enoikio-meso-trapezas, https://properwise.gr/odigos/ekptosi-forou-anakainisis, https://properwise.gr/odigos/epistrofi-enoikiou, https://properwise.gr/odigos/akinito-stin-ellada-apo-to-exoteriko
 - [Καθαρή απόδοση](https://properwise.gr/kathari-apodosi): Μεικτή και καθαρή απόδοση ακινήτου μετά τον φόρο, τον ΕΝΦΙΑ και τις δαπάνες. Δίνει: Μεικτή και καθαρή απόδοση με όλα τα κόστη. Οδηγός: https://properwise.gr/odigos/forologia-enoikion-2026, https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/plafon-3-emporikes-misthoseis-2026, https://properwise.gr/odigos/ekptosi-forou-anakainisis
 - [Βραχυχρόνια ή μακροχρόνια](https://properwise.gr/vraxyxronia-i-makroxronia): Τα καθαρά της βραχυχρόνιας και της μακροχρόνιας μίσθωσης, με φόρο, τέλος ανθεκτικότητας και προμήθεια. Δίνει: Τα καθαρά των δύο μισθώσεων δίπλα δίπλα. Οδηγός: https://properwise.gr/odigos/airbnb-takk-2026, https://properwise.gr/odigos/vraxyxronia-ama-prodiagrafes-2026, https://properwise.gr/odigos/forologikes-prothesmies-idioktiton
 - [Αναπροσαρμογή ενοικίου](https://properwise.gr/anaprosarmogi-enoikiou): Το νέο μίσθωμα με ποσοστό ή ΔΤΚ της ΕΛΣΤΑΤ, ανά έτος, με το όριο των επαγγελματικών μισθώσεων όπου ισχύει. Δίνει: Νέο μίσθωμα για κάθε έτος της μίσθωσης. Οδηγός: https://properwise.gr/odigos/plafon-3-emporikes-misthoseis-2026, https://properwise.gr/odigos/epistrofi-enoikiou
 - [Ε2: συμπλήρωση εντύπου](https://properwise.gr/symplirosi-e2): Τι γράφεται σε κάθε στήλη του Ε2 για ένα ακίνητο και σε ποιον κωδικό του Ε1 πηγαίνει το ποσό. Δίνει: Το Ε2 στήλη προς στήλη με τους κωδικούς του Ε1. Οδηγός: https://properwise.gr/odigos/forologia-enoikion-2026, https://properwise.gr/odigos/dilosi-misthosis-taxisnet
-- [Έξοδα αγοράς ακινήτου](https://properwise.gr/exoda-agoras-akinitou): Φόρος μεταβίβασης, ΦΠΑ νεόδμητου, τέλη, αμοιβές και πόσα μετρητά χρειάζονται εκτός δανείου, με την πηγή κάθε ποσού. Δίνει: Σύνολο εξόδων και μετρητά εκτός δανείου. Οδηγός: https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/spiti-mou-3-ti-allazei, https://properwise.gr/odigos/timi-zonis-antikeimeniki-axia, https://properwise.gr/odigos/goniki-paroxi-akinitou, https://properwise.gr/odigos/klironomia-akinitou
+- [Έξοδα αγοράς ακινήτου](https://properwise.gr/exoda-agoras-akinitou): Φόρος μεταβίβασης, ΦΠΑ νεόδμητου, τέλη, αμοιβές και πόσα μετρητά χρειάζονται εκτός δανείου, με την πηγή κάθε ποσού. Δίνει: Σύνολο εξόδων και μετρητά εκτός δανείου. Οδηγός: https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/spiti-mou-3-ti-allazei, https://properwise.gr/odigos/timi-zonis-antikeimeniki-axia, https://properwise.gr/odigos/goniki-paroxi-akinitou, https://properwise.gr/odigos/klironomia-akinitou, https://properwise.gr/odigos/akinito-stin-ellada-apo-to-exoteriko, https://properwise.gr/odigos/foros-metavivasis-agorastes-ektos-ee-2027
 - [Δόση στεγαστικού](https://properwise.gr/ypologismos-stegastikou-daneiou): Μηνιαία δόση, τόκοι και πόσο στεγαστικό δάνειο επιτρέπει το εισόδημα. Δίνει: Μηνιαία δόση, σύνολο τόκων και μέγιστο δάνειο. Οδηγός: https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/spiti-mou-3-ti-allazei
 - [Σύγκριση τιμολογίων ρεύματος](https://properwise.gr/sygkrisi-timologion-revmatos): Τι θα πλήρωνες τον μήνα με κάθε οικιακό τιμολόγιο ρεύματος, με την ημερομηνία ελέγχου των τιμών. Δίνει: Μηνιαίο κόστος ανά τιμολόγιο, από το φθηνότερο. Οδηγός: https://properwise.gr/odigos/kathari-apodosi-akinitou
 
@@ -217,6 +233,8 @@ PROPERWISE is a web app for managing property in Greece, built for owners, prope
 - [Rent through a bank in Greece](https://properwise.gr/en/guides/rent-paid-through-a-bank): Why rent collected in cash loses the standard deduction, from when, what counts as a bank payment and what it costs in euros.
 - [The cap on commercial rent increases in 2026](https://properwise.gr/en/guides/commercial-rent-cap-greece-2026): Which existing commercial leases the cap covers, which landlords are exempt and how much the rent changes, with an example.
 - [Spiti mou III: Greece’s state-backed home loans](https://properwise.gr/en/guides/spiti-mou-3-greek-home-loan-program): The terms of Spiti mou III from the decision in the Government Gazette, article by article, next to what Spiti mou I and II offered.
+- [Greece’s higher transfer tax for buyers resident outside the EU/EEA](https://properwise.gr/en/guides/greece-transfer-tax-non-eu-buyers-2027): Who pays the higher rate on a home bought by a tax resident outside the EU/EEA, from when, the Article 42 exception and worked examples.
+- [Owning property in Greece while living abroad](https://properwise.gr/en/guides/owning-property-in-greece-from-abroad): Tax number, ENFIA, rental income tax and deadlines for owners outside Greece, with the source of each rule.
 
 ## Πώς να μας αναφέρετε
 

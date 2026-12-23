@@ -11,7 +11,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync } from 'node:fs';
 import { HOME_HERO, HOME_TITLE, HOME_TITLE_LINES, HOME_TAB_TITLE, SHARE_IMAGE, PRODUCT_NAME } from '@/lib/core/site';
-import { SHARE_CARDS } from './og/share';
+import { SHARE_CARDS } from './og/shareCards';
 
 let passed = 0, failed = 0;
 const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed++; console.error('✗ ' + name); } };

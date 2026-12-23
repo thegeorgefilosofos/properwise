@@ -80,7 +80,8 @@ export type Guide = {
    * κρατούσε και η σελίδα δεν έλεγε `noindex`: η Google είχε στο ευρετήριο
    * σελίδα που ο κόμβος έκρυβε και που περίμενε νομικό έλεγχο. Ο χάρτης
    * (app/sitemap.ts) διαβάζει πλέον το `LISTED_GUIDES` και τα μεταδεδομένα
-   * (app/publicMetadata.ts) το `isHiddenGuide`: η ίδια συνθήκη με τον κόμβο.
+   * (app/publicMetadata.ts) το `HIDDEN_GUIDES` του app/odigos/hidden.ts, που το
+   * guides.test.ts κρατά ίδιο με τους οδηγούς με `unlisted`.
    */
   unlisted?: string;
 };
@@ -331,6 +332,31 @@ export const GUIDES: readonly Guide[] = [
     topic: 'agora',
     rules: ['inheritance-gift-tax', 'inheritance-renunciation', 'property-register-e9'],
   },
+  // ── Αγοραστές και ιδιοκτήτες εκτός Ελλάδας (22.12.2026), από τον ίδιο
+  // διανομέα με τους υπόλοιπους (app/odigos/GuideDoc.tsx).
+  {
+    href: '/odigos/akinito-stin-ellada-apo-to-exoteriko',
+    kicker: 'Εξωτερικό',
+    title: 'Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό',
+    desc: 'ΑΦΜ, ΕΝΦΙΑ, φόρος ενοικίων και προθεσμίες για όποιον ζει εκτός Ελλάδας, με την πηγή κάθε κανόνα.',
+    published: '2026-12-22',
+    updated: '2026-12-22',
+    tools: ['/ypologismos-enfia', '/ypologismos-forou-enoikion', '/exoda-agoras-akinitou'],
+    topic: 'enfia',
+    rules: ['enfia-coefficients', 'enfia-instalments', 'rental-brackets', 'transfer-tax'],
+  },
+  {
+    href: '/odigos/foros-metavivasis-agorastes-ektos-ee-2027',
+    kicker: 'Αγορά',
+    title: 'Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ',
+    desc: 'Ο αυξημένος φόρος μεταβίβασης κατοικίας για φορολογικούς κατοίκους εκτός ΕΕ/ΕΟΧ: από πότε, '
+        + 'ποιους αφορά, η εξαίρεση του άρθρου 42 και παραδείγματα σε ευρώ.',
+    published: '2026-12-22',
+    updated: '2026-12-22',
+    tools: ['/exoda-agoras-akinitou'],
+    topic: 'agora',
+    rules: ['transfer-tax'],
+  },
 ];
 
 /** Ο οδηγός μπαίνει σε κόμβο, σχετικούς και εργαλεία (δες `unlisted`). */
@@ -342,15 +368,6 @@ const listed = (g: Guide): boolean => !g.unlisted;
  * το διαβάζουν μόνο οι κάρτες κοινοποίησης, που δεν είναι σύνδεσμοι.
  */
 export const LISTED_GUIDES: readonly Guide[] = GUIDES.filter(listed);
-
-/**
- * Η ΔΙΑΔΡΟΜΗ ΕΙΝΑΙ ΟΔΗΓΟΣ ΕΚΤΟΣ ΚΑΤΑΛΟΓΟΥ: κάτω από το /odigos/ και όχι στο
- * `LISTED_GUIDES`. Το διαβάζει το app/publicMetadata.ts για το `noindex`, ώστε
- * ο κόμβος, ο χάρτης και το ευρετήριο να κρίνουν με την ίδια συνθήκη.
- */
-export function isHiddenGuide(path: string): boolean {
-  return path.startsWith('/odigos/') && !LISTED_GUIDES.some(g => g.href === path);
-}
 
 /**
  * ΟΙ ΟΔΗΓΟΙ ΕΝΟΣ ΕΡΓΑΛΕΙΟΥ, με τη σειρά του καταλόγου. Μέχρι τις 05/10/2026

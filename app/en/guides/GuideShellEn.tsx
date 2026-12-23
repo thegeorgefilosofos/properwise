@@ -9,6 +9,7 @@ import { PublicHeader, PublicFooter, JsonLd, SectionHead, WRAP, WRAP_PAD } from 
 import { BackLink } from '../../BackLink';
 import { LocaleLink } from '../../LangSwitcher';
 import { guideAt } from '../../odigos/guides';
+import { shareImage, type ShareSlug } from '../../og/share';
 import { GuideH2, ReadingRail, type GlanceFact } from '../../odigos/GuideParts';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -22,8 +23,11 @@ export type EnFaq = { q: string; a: string };
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 
-export function GuideShellEn({ el, path, h1, description, about, intro, sections, sources, faq, faqTitle, cta, quick, glance }: {
-  el: string; path: string; h1: string; description: string; about: string;
+export function GuideShellEn({ el, path, share, h1, description, about, intro, sections, sources, faq, faqTitle, cta, quick, glance }: {
+  el: string; path: string;
+  /** The page's share card (the same one its `openGraph` uses), also the Article `image`. */
+  share: ShareSlug;
+  h1: string; description: string; about: string;
   intro: ReactNode; sections: readonly EnSection[]; sources: readonly ReactNode[];
   faq: readonly EnFaq[]; faqTitle: string;
   cta: { title: string; href: string; action: string; body: ReactNode };
@@ -36,6 +40,12 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
   const f = fmtFor('en');
   const toc = [...sections, { id: 'sources', title: S.sourcesTitle }];
   const related = enGuides().filter(g => g.el !== el);
+  // ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ ΜΕΤΑ ΤΗΝ ΠΡΩΤΗ ΑΠΑΝΤΗΣΗ (22/12/2026). Στα αγγλικά το 82%
+  // έφευγε από την πρώτη σελίδα και ο υπολογισμός ήταν μόνο στο τέλος (στο
+  // κινητό) ή στη στήλη (από τα 1100). Ενας σύνδεσμος κειμένου προς τον ίδιο
+  // υπολογισμό, αμέσως μετά τη σύντομη απάντηση ή την εισαγωγή: όχι δεύτερο
+  // μπλε κουμπί, όχι νέο στυλ. Στατικό στο HTML, οπότε δεν μετακινεί τίποτα.
+  const next = <p className="lg-p"><a href={cta.href} className="lp-link po-tap" style={LINK}>{cta.action}</a></p>;
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={{
@@ -43,7 +53,7 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
         '@graph': [
           organizationNode(),
           {
-            '@type': 'Article', headline: h1, description, inLanguage: 'en',
+            '@type': 'Article', headline: h1, description, inLanguage: 'en', image: siteUrl(shareImage(share).url),
             datePublished: guide.published, dateModified: guide.updated, mainEntityOfPage: siteUrl(path),
             isPartOf: { '@id': WEBSITE_ID }, author: ORG_REF, publisher: ORG_REF,
             about: { '@type': 'Thing', name: about },
@@ -83,7 +93,9 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
               <p className="gd-quick-p">{quick}</p>
             </section>
           )}
+          {quick && next}
           {intro}
+          {!quick && next}
           {sections.map(s => (
             <section key={s.id}>
               <GuideH2 id={s.id} over={s.over} title={s.title} />

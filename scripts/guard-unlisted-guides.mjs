@@ -35,7 +35,7 @@
 //       ΠΑΡΑΓΟΜΕΝΑ του `GENERATED`, με τη γεννήτριά τους. Τα αγνοημένα του git
 //       (.next/, node_modules/) δεν φτάνουν εδώ: τα κόβει το `projectFiles`.
 //   (β) Το πλήρες `GUIDES` το εισάγουν μόνο ο χάρτης ιστότοπου και οι κάρτες
-//       κοινοποίησης (app/og/share.ts: η εικόνα κάθε οδηγού, όχι σύνδεσμος).
+//       κοινοποίησης (app/og/shareCards.ts: η εικόνα κάθε οδηγού, όχι σύνδεσμος).
 //       Ό,τι δείχνει οδηγούς σε σελίδα παίρνει το `LISTED_GUIDES`. Κανένα
 //       αρχείο, ούτε αυτοί οι δύο, δεν το ΕΠΑΝΕΞΑΓΕΙ: `export { GUIDES } from`,
 //       `export *` και `export * as` προς τον κατάλογο, `export { GUIDES }`
@@ -73,7 +73,7 @@ import { GUIDES_FILE as CATALOG, LEDGER } from './lib/guide-stamps.mjs'
 
 const SITEMAP = 'app/sitemap.ts'
 /** Όσοι διαβάζουν όλο τον κατάλογο χωρίς να δίνουν σύνδεσμο. */
-const FULL_READERS = new Set([CATALOG, SITEMAP, 'app/og/share.ts'])
+const FULL_READERS = new Set([CATALOG, SITEMAP, 'app/og/shareCards.ts'])
 
 /**
  * ΠΑΡΑΓΟΜΕΝΑ ΜΕΣΑ ΣΤΟΥΣ ΦΑΚΕΛΟΥΣ ΤΗΣ ΣΑΡΩΣΗΣ, με τη γεννήτρια και το γιατί.

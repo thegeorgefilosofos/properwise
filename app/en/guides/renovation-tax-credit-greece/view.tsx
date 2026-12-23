@@ -165,7 +165,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about={`Greek renovation tax credit: ${ARTICLE} of the Income Tax Code, cap and conditions`}
+    <GuideShellEn share="en-guide-renovation-credit" el={EL} path={PATH} h1={H1} description={DESC} about={`Greek renovation tax credit: ${ARTICLE} of the Income Tax Code, cap and conditions`}
       intro={<>
         <p className="lg-p">{`${ARTICLE} of the Greek Income Tax Code (${ITC}) cuts the tax by an amount equal to the eligible cost of a renovation, up to ${CAP} in total. You will still hear “${OLD_PCT}”: that was the rule for costs from 2020 to 2022, and under it the benefit comes out ${OLD_TIMES} times smaller than today’s.`}</p>
         <p className="lg-p">{`This guide shows how the credit is worked out, which conditions to meet before you pay the first invoice and what to confirm before ${TO}.`}</p>

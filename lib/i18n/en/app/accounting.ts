@@ -453,7 +453,7 @@ const ADV_EN = {
   residence: 'Buyer’s tax residence', residenceEu: 'EU/EEA', residenceNonEu: 'Outside the EU/EEA',
   contractDate: 'Final contract', today: 'Today',
   art42: 'Settling permanently in Greece',
-  art42Hint: 'A Greek, a person of Greek origin, an EU/EEA citizen, a refugee or a long-term resident who lives or will settle permanently in Greece (Article 42 of the Property Tax Code): the usual tax applies.',
+  art42Hint: 'For a buyer tax-resident outside the EU/EEA only: a Greek, a person of Greek origin, an EU/EEA citizen, a refugee or a long-term resident who lives or will settle permanently in Greece (Article 42 of the Property Tax Code): the usual tax applies.',
   nonEuNote: (date: string, rate: string) => `From ${date}, transfer tax on a home bought by a tax resident outside the EU/EEA is ${rate} plus the municipal surcharge.`,
   xferLine: {
     vat: 'VAT on a new build', transferTax: 'Transfer tax', notary: 'Notary fees', lawyer: 'Lawyer', agent: 'Agent’s fee',

@@ -20,6 +20,8 @@ import * as guideBank from '../guides/rent-paid-through-a-bank/view';
 import * as guideCalendar from '../guides/greek-property-tax-calendar/view';
 import * as guideRentCap from '../guides/commercial-rent-cap-greece-2026/view';
 import * as guideSpiti from '../guides/spiti-mou-3-greek-home-loan-program/view';
+import * as guideNonEu from '../guides/greece-transfer-tax-non-eu-buyers-2027/view';
+import * as guideAbroad from '../guides/owning-property-in-greece-from-abroad/view';
 import * as accountants from '../for-accountants/view';
 import * as enfia from '../enfia-calculator/view';
 import * as mortgage from '../mortgage-calculator/view';
@@ -60,6 +62,8 @@ import * as g14 from '../../odigos/timi-zonis-antikeimeniki-axia/view';
 import * as g15 from '../../odigos/e9-dilosi-stoixeion-akiniton/view';
 import * as g16 from '../../odigos/goniki-paroxi-akinitou/view';
 import * as g17 from '../../odigos/klironomia-akinitou/view';
+import * as g18 from '../../odigos/foros-metavivasis-agorastes-ektos-ee-2027/view';
+import * as g19 from '../../odigos/akinito-stin-ellada-apo-to-exoteriko/view';
 import { TYPOS_INTERNAL } from '../../typos/path';
 import { hubView } from '../../thema/[thema]/view';
 import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
@@ -116,6 +120,8 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   ['/en/guides/greek-property-tax-calendar', { view: guideCalendar }],
   ['/en/guides/commercial-rent-cap-greece-2026', { view: guideRentCap }],
   ['/en/guides/spiti-mou-3-greek-home-loan-program', { view: guideSpiti }],
+  ['/en/guides/greece-transfer-tax-non-eu-buyers-2027', { view: guideNonEu }],
+  ['/en/guides/owning-property-in-greece-from-abroad', { view: guideAbroad }],
   ['/en/for-accountants', { view: accountants }],
   ['/en/enfia-calculator', { view: enfia }],
   ['/en/mortgage-calculator', { view: mortgage }],
@@ -164,6 +170,8 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
     ['e9-dilosi-stoixeion-akiniton', g15],
     ['goniki-paroxi-akinitou', g16],
     ['klironomia-akinitou', g17],
+    ['foros-metavivasis-agorastes-ektos-ee-2027', g18],
+    ['akinito-stin-ellada-apo-to-exoteriko', g19],
   ] as const).map(([slug, view]) => [`${GUIDE_INTERNAL}/${slug}`, { view }] as const),
   // «ΓΙΑ ΤΟΝ ΤΥΠΟ» (22/12/2026), με τον ίδιο τρόπο: `TYPOS_INTERNAL` στο app/typos/path.ts.
   [TYPOS_INTERNAL, { view: typos }],

@@ -172,7 +172,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about={`Collecting residential rent through a bank and the ${DEDUCTION} standard deduction in Greek income tax`}
+    <GuideShellEn share="en-guide-rent-bank" el={EL} path={PATH} h1={H1} description={DESC} about={`Collecting residential rent through a bank and the ${DEDUCTION} standard deduction in Greek income tax`}
       intro={<>
         <p className="lg-p">{`From ${BANK_FROM}, the ${DEDUCTION} standard deduction on residential rent applies only if the rent is paid by bank or electronic means. A landlord who takes the rent in cash loses the deduction and is taxed on all of the rent instead of ${TAXED}.`}</p>
         <p className="lg-p">{`The rule was passed in 2025 and its start date has been moved twice. For ${Y1} and ${Y2} income, the deduction applies however the rent is collected. This guide explains what changes, what it costs in euros and what to ask the tenant before it starts.`}</p>

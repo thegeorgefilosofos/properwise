@@ -10,7 +10,9 @@ import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
-import { PurchaseCostsCalculator } from '../../exoda-agoras-akinitou/PurchaseCostsCalculator';
+import { PurchaseCostsCalculator } from '../lazy';
+import { SPEC, purchaseInputOf } from '../../exoda-agoras-akinitou/spec';
+import { purchaseCosts } from '@/lib/tools/exodaAgoras';
 import { ToolPageEn } from '../ToolPageEn';
 import BuyEn from './en';
 
@@ -25,11 +27,15 @@ export function generateMetadata(): Metadata {
 }
 
 export default function Page() {
-  const vatUntil = fmtFor('en').date(regulated('new-build-vat-suspension').validTo);
+  const f = fmtFor('en');
+  const vatUntil = f.date(regulated('new-build-vat-suspension').validTo);
+  // The same price with a buyer tax-resident outside the EU/EEA, from the same engine as the form.
+  const tax = (r: ReturnType<typeof purchaseCosts>) => f.fe(r.lines.find(l => l.key === 'transferTax')?.amount ?? 0);
+  const eu = purchaseCosts(purchaseInputOf(SPEC)), nonEu = purchaseCosts(purchaseInputOf({ ...SPEC, katoikia: 'ektos', symvolaio: 'apo' }));
   return (
     <ToolPageEn path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede} lawYear={athensParts().year}
-      sources={{ kind: 'buy', checked: null, updated: PAGE_UPDATED[EL] }} faq={buyFaqEn({ vatUntil })}>
+      sources={{ kind: 'buy', checked: null, updated: PAGE_UPDATED[EL] }} faq={buyFaqEn({ vatUntil, nonEu: { price: f.fe(nonEu.price), tax: tax(nonEu), eu: tax(eu) } })}>
       <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>
         <BuyEn><PurchaseCostsCalculator today={athensToday()} vatUntil={vatUntil} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></BuyEn>
       </Suspense>
