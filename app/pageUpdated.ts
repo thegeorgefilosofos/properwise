@@ -95,6 +95,8 @@ export const PAGE_UPDATED = {
   '/nea': '2026-12-21',
   // Για τον Τύπο: ίδια με το TYPOS_UPDATED του app/typos/path.ts (το ελέγχει το app/typos/view.test.ts).
   '/typos': '2026-12-22',
+  // «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (app/spiti-mou-3/view.tsx): η πρώτη έκδοση της σελίδας.
+  '/spiti-mou-3': '2026-12-23',
   // Τα έξοδα αγοράς: η ημέρα που ελέγχθηκαν οι πηγές τους στο κείμενο των ΦΕΚ,
   // από τη μηχανή τους. Ο φόρος μεταβίβασης έχει και δικό του μητρώο ισχύος
   // (`transfer-tax`, lib/legal/validity.ts), όχι κλειδί στο lib/facts/taxLimits.

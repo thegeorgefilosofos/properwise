@@ -223,7 +223,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Πώς υπολογίζεται ο ΕΝΦΙΑ"
   },
   "odigos-spiti-mou-3-ti-allazei": {
-    "d": "05ntbix",
+    "d": "09gf5t3",
     "alt": "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει"
   },
   "odigos-timi-zonis-antikeimeniki-axia": {
@@ -241,6 +241,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "prothesmies": {
     "d": "0folx2h",
     "alt": "Οι προθεσμίες του ιδιοκτήτη, μήνα μήνα"
+  },
+  "spiti-mou-3": {
+    "d": "0yvqj7l",
+    "alt": "Δικαιούμαι το Σπίτι μου ΙΙΙ;"
   },
   "sygkrisi-excel-myaade": {
     "d": "0c4jgwf",

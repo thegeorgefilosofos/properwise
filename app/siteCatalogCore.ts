@@ -26,6 +26,7 @@ import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from './thema/hubs';
 import { SYGKRISI_PATH, SYGKRISI_LABEL } from './sygkrisi-excel-myaade/path';
 import { NEA_PATH, NEA_LABEL } from './nea/path';
 import { TYPOS_PATH, TYPOS_LABEL, PRESS_EN_LABEL } from './typos/path';
+import { SPITI3_PATH, SPITI3_LABEL } from './spiti-mou-3/path';
 
 // Η σύγκριση με το Excel και το myAADE ζει σε δικό της φύλλο (app/sygkrisi-excel-myaade/path.ts).
 export { SYGKRISI_PATH, SYGKRISI_INTERNAL, SYGKRISI_LABEL } from './sygkrisi-excel-myaade/path';
@@ -83,6 +84,7 @@ const NAMED = {
   [METHOD_PATH]: [METHOD_LABEL, 'How we calculate'],
   [NEA_PATH]: [NEA_LABEL, "What's new"],
   [TYPOS_PATH]: [TYPOS_LABEL, PRESS_EN_LABEL],
+  [SPITI3_PATH]: [SPITI3_LABEL, 'Spiti mou III eligibility check'],
 } as const satisfies Record<string, readonly [string, string]>;
 type Named = keyof typeof NAMED;
 
@@ -110,6 +112,8 @@ function contentGroups(today: string, dateOf: DateOf): MapGroup[] {
           const en = enPathFor(t.href);
           return { path: t.href, label: t.label, desc: t.desc, updated: dateOf(t.href), en: en ? { path: en, label: enToolLabel(t.href) } : null };
         }),
+        // Ο έλεγχος του «Σπίτι μου ΙΙΙ» (23/12/2026): μόνο ελληνικός, εκτός PUBLIC_TOOLS.
+        named(SPITI3_PATH, dateOf),
       ],
     },
     {

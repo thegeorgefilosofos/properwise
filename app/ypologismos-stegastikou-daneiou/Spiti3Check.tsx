@@ -17,10 +17,15 @@
 // (άρθρο 3 παρ. 3 περ. α΄). Ο μηνιαίος μισθός επί δώδεκα δεν είναι αυτό· η
 // βοήθεια του πεδίου το λέει.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
+import { Btn } from '@/components/ThemeCore';
 import { ToolFields, ToolNumField, ToolSeg, ToolHint, TOOL_LABEL, TOOL_FIELD } from '@/app/ToolParts';
 import LiveResult from '@/components/LiveResult';
+import { ShareLinkButton } from '@/app/ToolShare';
+import { SPITI3_SHARE_URL, SPITI3_LABEL } from '@/app/spiti-mou-3/path';
+import { SPEC as LOAN_SPEC } from './spec';
+import { toolQuery } from '@/lib/tools/permalink';
 import { parseAmount } from '@/lib/core/greek';
 import { feWhole, fn } from '@/lib/core/format';
 import {
@@ -79,9 +84,25 @@ function Mark({ state }: { state: CheckState }) {
   );
 }
 
+/**
+ * Η δόση για το ανώτατο δάνειο της ΚΥΑ: ο υπολογιστής με το ποσό συμπληρωμένο.
+ * Χωρίς αξία ακινήτου δεν υπάρχει ποσό να δείξει.
+ */
+export function spiti3LoanHref(maxLoan: number): string | null {
+  if (!(maxLoan > 0)) return null;
+  return `/ypologismos-stegastikou-daneiou${toolQuery(LOAN_SPEC, { ...LOAN_SPEC, poso: String(Math.round(maxLoan)) })}`;
+}
+
 const YES_NO = [{ value: 'oxi' as const, label: 'Όχι' }, { value: 'nai' as const, label: 'Ναι' }];
 
-export function Spiti3Check({ today }: { today: string }) {
+export function Spiti3Check({ today, cta }: {
+  today: string;
+  /**
+   * Η μία μπλε δράση της σελίδας, κάτω από το αποτέλεσμα. Μόνο όπου η σελίδα
+   * δεν έχει ήδη άλλη (στον υπολογιστή δόσης την έχει η φόρμα του δανείου).
+   */
+  cta?: ReactNode;
+}) {
   const [f, setF] = useState<Spiti3Fields>(EMPTY_FIELDS);
   const set = <Key extends keyof Spiti3Fields>(k: Key) => (v: Spiti3Fields[Key]) => setF(x => ({ ...x, [k]: v }));
   const ids = { age: useId(), partner: useId(), children: useId(), income: useId(), value: useId(), sqm: useId(), built: useId(), builtHint: useId() };
@@ -95,6 +116,7 @@ export function Spiti3Check({ today }: { today: string }) {
   const open = rows.filter(c => c.state === 'unknown');
   const verdict: CheckState = failed.length ? 'fail' : open.length ? 'unknown' : 'pass';
   const maxLoan = input.propertyValue ? spitiMou3MaxLoan(input.propertyValue) : 0;
+  const loanHref = spiti3LoanHref(maxLoan);
   const homeLim = spitiMou3SuitableHomeSqm({ married: f.household === 'married', children: input.children ?? 0, disability67: input.disability67 });
 
   const headline = verdict === 'fail'
@@ -106,6 +128,12 @@ export function Spiti3Check({ today }: { today: string }) {
 
   return (
     <div style={{ fontFamily: T.font.sans }}>
+      {/* Η ΥΠΟΣΧΕΣΗ ΠΡΙΝ ΑΠΟ ΤΗΝ ΠΡΩΤΗ ΕΡΩΤΗΣΗ (23/12/2026). Ο επισκέπτης έρχεται
+          από ανάρτηση και η πρώτη οθόνη ζητά ηλικία και εισόδημα: λέμε πρώτα
+          ότι δεν θέλει λογαριασμό και ότι τίποτα δεν φεύγει από τη συσκευή. */}
+      <p style={{ margin: '0 0 16px', fontSize: 'var(--fs-base)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+        Χωρίς εγγραφή. Ό,τι γράφεις μένει στη συσκευή σου και δεν αποθηκεύεται πουθενά.
+      </p>
       <fieldset className="po-tool-controls" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <legend style={{ padding: 0, margin: '0 0 12px', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
           Εσύ και το νοικοκυριό
@@ -165,6 +193,19 @@ export function Spiti3Check({ today }: { today: string }) {
           {r.acceptsApplications ? 'Η κρίση είναι της τράπεζας.' : 'Οι αιτήσεις δεν έχουν ανοίξει ακόμη· την τελική κρίση την κάνει η τράπεζα.'}
         </p>
 
+        {/* ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ (23/12/2026). Η κάρτα τελείωνε στη λίστα των κριτηρίων
+            και κανένα κουμπί. Δύο δρόμοι, ουδέτεροι, αμέσως κάτω από την απάντηση
+            και πριν από τη λίστα, ώστε να φαίνονται μαζί με αυτήν στο κινητό: η
+            δόση για το δάνειο που βγήκε και ο σύνδεσμος της σελίδας για όποιον
+            άλλον ενδιαφέρεται, χωρίς τα στοιχεία του επισκέπτη. Η μπλε δράση, αν
+            υπάρχει, είναι της σελίδας (`cta`). */}
+        <div className="po-noprint" style={{ margin: '14px 0 0 32px', display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          {loanHref && verdict !== 'fail' && (
+            <Btn href={loanHref}>{`Η δόση για ${feWhole(maxLoan)}`}</Btn>
+          )}
+          <ShareLinkButton url={SPITI3_SHARE_URL} title={SPITI3_LABEL} />
+        </div>
+
         <ul style={{ listStyle: 'none', margin: '18px 0 0', padding: 0, borderTop: '1px solid var(--border-subtle)' }}>
           {rows.map(c => (
             <li key={c.id} style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: '1px solid var(--border-subtle)' }}>
@@ -187,6 +228,8 @@ export function Spiti3Check({ today }: { today: string }) {
           </p>
         )}
       </section>
+
+      {cta}
     </div>
   );
 }

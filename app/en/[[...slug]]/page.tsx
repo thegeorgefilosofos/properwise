@@ -65,6 +65,8 @@ import * as g17 from '../../odigos/klironomia-akinitou/view';
 import * as g18 from '../../odigos/foros-metavivasis-agorastes-ektos-ee-2027/view';
 import * as g19 from '../../odigos/akinito-stin-ellada-apo-to-exoteriko/view';
 import { TYPOS_INTERNAL } from '../../typos/path';
+import * as spiti3 from '../../spiti-mou-3/view';
+import { SPITI3_INTERNAL } from '../../spiti-mou-3/path';
 import { hubView } from '../../thema/[thema]/view';
 import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
 import * as login from '../login/view';
@@ -175,6 +177,8 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   ] as const).map(([slug, view]) => [`${GUIDE_INTERNAL}/${slug}`, { view }] as const),
   // «ΓΙΑ ΤΟΝ ΤΥΠΟ» (22/12/2026), με τον ίδιο τρόπο: `TYPOS_INTERNAL` στο app/typos/path.ts.
   [TYPOS_INTERNAL, { view: typos }],
+  // «ΔΙΚΑΙΟΥΜΑΙ ΤΟ ΣΠΙΤΙ ΜΟΥ ΙΙΙ;» (23/12/2026), με τον ίδιο τρόπο: `SPITI3_INTERNAL`.
+  [SPITI3_INTERNAL, { view: spiti3 }],
   ...HUBS.map(h => [hubInternal(h), { view: hubView(h) }] as const),
   ['/en/login', { view: login, frame: loginFrame }],
   ['/en/signup', { view: signup, frame: signupFrame }],

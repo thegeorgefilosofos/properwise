@@ -178,10 +178,58 @@ export function ToolActions<S extends ToolSpec>(
             marginTop: 10, width: '100%', height: T.h.md, padding: '0 12px',
             borderRadius: T.radius.btn, border: '1px solid var(--border-default)',
             background: 'var(--bg-surface)', color: 'var(--text-secondary)',
-            fontSize: 13, fontFamily: T.font.num, boxSizing: 'border-box',
+            // 16 ΚΑΙ ΟΧΙ 13 (23/12/2026): το πεδίο παίρνει εστίαση μόνο του και το
+            // Safari του iPhone μεγεθύνει τη σελίδα σε κάθε πεδίο κάτω από 16px.
+            fontSize: 16, fontFamily: T.font.num, boxSizing: 'border-box',
           }}/>
       )}
 
+    </>
+  );
+}
+
+/**
+ * ΚΟΙΝΟΠΟΙΗΣΗ ΜΙΑΣ ΣΤΑΘΕΡΗΣ ΔΙΕΥΘΥΝΣΗΣ (23/12/2026). Για σελίδες χωρίς πεδία στη
+ * διεύθυνση, όπως ο έλεγχος του «Σπίτι μου ΙΙΙ»: ο σύνδεσμος είναι της ΣΕΛΙΔΑΣ,
+ * με utm (lib/analytics/utmLink.ts), ποτέ με την ηλικία και το εισόδημα του
+ * επισκέπτη. Ιδια συμπεριφορά με το `ToolActions`: φύλλο του συστήματος στο
+ * κινητό, αντιγραφή στον υπολογιστή, ορατός σύνδεσμος όταν το πρόχειρο είναι κλειστό.
+ */
+export function ShareLinkButton({ url, title }: { url: string; title: string }) {
+  const [copied, setCopied] = useState(false);
+  const [manual, setManual] = useState<string | null>(null);
+  const canShare = useSyncExternalStore(noSubscribe, shareSheet, () => false);
+  const share = async () => {
+    if (canShare) {
+      try { await navigator.share({ title, url }); return; } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setManual(null);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      setManual(url);
+    }
+  };
+  return (
+    <>
+      <Btn onClick={share}>
+        <IconLink/>
+        {canShare ? 'Κοινοποίηση' : copied ? 'Ο σύνδεσμος αντιγράφηκε' : 'Αντιγραφή συνδέσμου'}
+      </Btn>
+      <span role="status" className="sr-only">{copied ? 'Ο σύνδεσμος αντιγράφηκε' : ''}</span>
+      {manual !== null && (
+        <input readOnly value={manual} onFocus={e => e.currentTarget.select()} autoFocus aria-label="Ο σύνδεσμος της σελίδας"
+          style={{
+            flexBasis: '100%', width: '100%', height: T.h.md, padding: '0 12px',
+            borderRadius: T.radius.btn, border: '1px solid var(--border-default)',
+            background: 'var(--bg-surface)', color: 'var(--text-secondary)',
+            fontSize: 16, fontFamily: T.font.num, boxSizing: 'border-box',
+          }}/>
+      )}
     </>
   );
 }

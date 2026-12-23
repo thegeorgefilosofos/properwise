@@ -221,6 +221,9 @@ const nextConfig: NextConfig = {
       { source: "/odigos/:slug", destination: "/en/_odigos/:slug" },
       // «Για τον Τύπο» (22/12/2026), με τον ίδιο τρόπο (`TYPOS_INTERNAL` στο app/typos/path.ts).
       { source: "/typos", destination: "/en/_typos" },
+      // «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (23/12/2026), με τον ίδιο τρόπο: η διεύθυνση
+      // των αναρτήσεων, με δική της κάρτα (`SPITI3_INTERNAL` στο app/spiti-mou-3/path.ts).
+      { source: "/spiti-mou-3", destination: "/en/_spiti-mou-3" },
       // Η ΕΠΙΒΕΒΑΙΩΣΗ ΤΗΣ ΝΟΑΣ (10/12/2026): η ίδια συνάρτηση με το /api/anthropic,
       // καμία νέα (app/api/anthropic/confirm.ts). Μία ακόμη θα ζύγιζε 1,95 MB.
       { source: "/api/noa/confirm", destination: "/api/anthropic?noa=confirm" },

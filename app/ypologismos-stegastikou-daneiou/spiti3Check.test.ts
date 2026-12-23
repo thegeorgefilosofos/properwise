@@ -10,7 +10,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { spitiMou3Check, spitiMou3SuitableHomeSqm } from '@/lib/loans/spitiMou3';
-import { Spiti3Check, spiti3Input, EMPTY_FIELDS, type Spiti3Fields } from './Spiti3Check';
+import { Spiti3Check, spiti3Input, spiti3LoanHref, EMPTY_FIELDS, type Spiti3Fields } from './Spiti3Check';
+import { SPITI3_SHARE_URL } from '../spiti-mou-3/path';
 
 let pass = 0; const fail: string[] = [];
 const ok = (what: string, cond: boolean) => { if (cond) pass++; else fail.push(what); };
@@ -64,6 +65,19 @@ ok('η λέξη της ΚΥΑ: «καλύπτεται», όχι «πληρούτ
 ok('η κατάσταση σε δική της γραμμή, σε κάθε κριτήριο', (html.match(/<span style="display:block;margin-top:2px[^"]*">(Καλύπτεται|Δεν καλύπτεται|Θέλει επιβεβαίωση)</g) ?? []).length >= 6);
 ok('χωρίς μπλε: κανένα var(--accent) στην κάρτα', !html.includes('var(--accent)'));
 ok('χωρίς κόμμα πριν από «και»', !/,\s+και\s/.test(html.replace(/<[^>]+>/g, ' ')));
+
+// ── Το επόμενο βήμα μετά το αποτέλεσμα (23/12/2026) ──
+// Η κάρτα τελείωνε στη λίστα των κριτηρίων: κανένας σύνδεσμος, κανένα κουμπί.
+ok('η δόση για το ανώτατο δάνειο: ο υπολογιστής με το ποσό', spiti3LoanHref(180_000) === '/ypologismos-stegastikou-daneiou?poso=180000');
+ok('χωρίς αξία ακινήτου: κανένας σύνδεσμος δόσης', spiti3LoanHref(0) === null);
+ok('κουμπί κοινοποίησης κάτω από το αποτέλεσμα', html.includes('Αντιγραφή συνδέσμου'));
+ok('ο σύνδεσμος κοινοποίησης: η σελίδα του ελέγχου με utm', SPITI3_SHARE_URL.includes('/spiti-mou-3?utm_source=share'));
+{
+  const withCta = renderToStaticMarkup(createElement(Spiti3Check, { today: TODAY, cta: createElement('a', { className: 'lp-primary', href: '/signup' }, 'Εγγραφή') }));
+  ok('η μπλε δράση μπαίνει μόνο όταν τη δίνει η σελίδα', withCta.includes('lp-primary') && !html.includes('lp-primary'));
+}
+// Στην άγκυρα #spiti-mou-3 ο επισκέπτης ήρθε από ανάρτηση: η υπόσχεση πρώτα.
+ok('λέει «χωρίς εγγραφή» και ότι τίποτα δεν αποθηκεύεται', /χωρίς εγγραφή/i.test(html) && /δεν αποθηκεύεται/.test(html));
 
 if (fail.length) { console.error(`\n✗ Spiti3Check: ${fail.length} αποτυχίες\n`); for (const f of fail) console.error('  ' + f); process.exit(1); }
 console.log(`✓ Spiti3Check: ${pass} έλεγχοι πέρασαν`);

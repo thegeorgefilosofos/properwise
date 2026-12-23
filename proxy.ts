@@ -110,6 +110,12 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/typos";
     return NextResponse.redirect(url, 308);
   }
+  // Και ο έλεγχος «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (app/spiti-mou-3/view.tsx).
+  if (pagePath === "/en/_spiti-mou-3") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/spiti-mou-3";
+    return NextResponse.redirect(url, 308);
+  }
   if (pagePath === "/en/_methodologia" || pagePath.startsWith("/en/_thema/")) {
     const url = request.nextUrl.clone();
     url.pathname = pagePath === "/en/_methodologia" ? "/methodologia" : pagePath.replace("/en/_thema/", "/thema/");
@@ -263,6 +269,9 @@ export async function proxy(request: NextRequest) {
     "/nea",
     // «Για τον Τύπο» (22/12/2026): τα στοιχεία της οντότητας, από τον διανομέα του /en.
     "/typos",
+    // «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (23/12/2026): ο έλεγχος κριτηρίων των αναρτήσεων,
+    // από τον διανομέα του /en, χωρίς σύνδεση όπως οι υπολογιστές.
+    "/spiti-mou-3",
     // ΟΔΗΓΟΣ-ΠΥΛΩΝΑΣ. Δωρεάν περιεχόμενο που εξηγεί τη φορολογία ενοικίων 2026
     // και δένει με τον υπολογιστή· απαντά ΠΡΙΝ την εγγραφή, όπως τα εργαλεία.
     // Οι ίδιοι οι οδηγοί περνούν με πρόθεμα, πιο κάτω.
