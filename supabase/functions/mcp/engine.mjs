@@ -21556,8 +21556,8 @@ function propertyYield(input) {
   const rate = presumptiveDeductionRateForYear(input.year, input.viaBank);
   const taxable = gross * (1 - rate);
   const otherTaxable = other * (1 - rate);
-  const tax = marginalTaxOn(taxable, otherTaxable, input.year);
-  const net = gross - tax - enfia - expenses;
+  const tax = roundHalfUp(marginalTaxOn(taxable, otherTaxable, input.year), 2);
+  const net = roundHalfUp(gross - tax - enfia - expenses, 2);
   const grossYield = value > 0 ? gross / value : null;
   const netYield = value > 0 ? net / value : null;
   return {
@@ -21654,14 +21654,14 @@ function rentTaxFigures(monthly, months, year, viaBank) {
   const gross = m * n;
   const rate = presumptiveDeductionRateForYear(year, viaBank);
   const taxable = gross * (1 - rate);
-  const tax = rentalIncomeTax(taxable, brackets);
+  const tax = roundHalfUp(rentalIncomeTax(taxable, brackets), 2);
   return {
     gross,
     taxable,
     tax,
     months: n,
     deduction: gross - taxable,
-    net: gross - tax,
+    net: roundHalfUp(gross - tax, 2),
     marginal: marginalRate(taxable, brackets),
     // ΤΟ ΠΟΣΟΣΤΟ ΜΕΤΡΙΕΤΑΙ ΣΤΟ ΕΝΟΙΚΙΟ, ΟΧΙ ΣΤΟ ΦΟΡΟΛΟΓΗΤΕΟ. Ο «πραγματικός
     // συντελεστής» ήταν φόρος διά φορολογητέο (15,00% στα 7.200€) και καθόταν
@@ -21704,7 +21704,7 @@ function longTermSide(monthlyRent) {
   return { gross, deduction: cents4(gross - taxable), taxable: cents4(taxable), tax, net: cents4(gross - tax) };
 }
 function shortTermSide(i, occupancyPct = i.occupancyPct) {
-  const nights = Math.min(100, pos3(occupancyPct)) / 100 * NIGHTS_PER_YEAR;
+  const nights = Math.round(Math.min(100, pos3(occupancyPct)) / 100 * NIGHTS_PER_YEAR + 1e-9);
   const price = pos3(i.nightlyPrice);
   const gross = cents4(nights * price);
   const levy = cents4(climateLevyForNights(spreadNights(nights, i.season), i.sqm, i.isHouse));
@@ -21715,7 +21715,7 @@ function shortTermSide(i, occupancyPct = i.occupancyPct) {
   const running = cents4(nights * pos3(i.costPerNight) + 12 * pos3(i.fixedPerMonth));
   const municipalTax = municipalAccommodationTax(gross, { individual: true, propertyCount: 1 });
   return {
-    nights: Math.round(nights),
+    nights,
     guestTotal,
     levy,
     gross,
@@ -21748,7 +21748,9 @@ function compareShortVsLong(i) {
     short,
     difference: cents4(short.net - long.net),
     breakEvenPct,
-    breakEvenNights: breakEvenPct === null ? null : Math.ceil(breakEvenPct / 100 * NIGHTS_PER_YEAR)
+    // Οι νύχτες του κατωφλιού είναι οι ΑΚΕΡΑΙΕΣ νύχτες που μετρά ο υπολογισμός
+    // σε αυτή την πληρότητα: η πρώτη πληρότητα που αφήνει τουλάχιστον όσα η μακροχρόνια.
+    breakEvenNights: breakEvenPct === null ? null : shortTermSide(i, breakEvenPct).nights
   };
 }
 function shortVsLongInput(v) {
