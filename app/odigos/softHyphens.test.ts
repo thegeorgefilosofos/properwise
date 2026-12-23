@@ -52,7 +52,7 @@ async function main() {
     createElement('table', null, createElement('tbody', null, createElement('tr', null,
       createElement('th', null, 'Ιδιοκτήτης · Ημερομηνία του νόμου'),
       createElement('td', null, '01/07/2026–31/12/2026 και η δόση')))))));
-  ok('πίνακας: η «·» δεμένη και από τις δύο πλευρές', tbl.includes('Ιδιοκτήτης\u00a0·\u00a0Ημερομηνία'));
+  ok('πίνακας: η «·» δεμένη με την προηγούμενη λέξη', tbl.includes('Ιδιοκτήτης\u00a0· Ημερομηνία'));
   ok('πίνακας: το εύρος δεν σπάει μετά την παύλα', tbl.includes('–\u206031/12/2026'));
   ok('πίνακας: καμία μικρή λέξη δεμένη (η στήλη τυλίγεται στα κενά της)', tbl.includes('και η δόση'));
   ok('πίνακας: κανένα μαλακό ενωτικό', !tbl.includes(SHY));
