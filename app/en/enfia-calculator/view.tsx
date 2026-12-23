@@ -53,7 +53,7 @@ export default function Page() {
   const quick = {
     q: `How is ENFIA ${year} calculated?`,
     a: `ENFIA ${year} on a building is its floor area times the zone’s base tax (${zoneRange} per m²), times the floor and age coefficients `
-     + `and your ownership share (Law 4223/2013, codified in Law 5219/2025). An automatic reduction of up to ${wealthMax} applies depending on `
+     + `and your ownership share (Law 4223/2013). An automatic reduction of up to ${wealthMax} applies depending on `
      + `the total value of your property, and the tax is paid in up to ${ENFIA_INSTALMENTS} instalments.`,
   };
   const glance = [

@@ -101,8 +101,8 @@ const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }
 const STRONG = { color: 'var(--text-primary)' } as const;
 
 // The answer first (22/12/2026), 40 to 60 words, from the same constants as the calculator.
-const QUICK = `In Greece, Article 39B of the Income Tax Code cuts your income tax by what you spend on renovation services, up to ${CAP} `
-  + `in total, in ${YEARS} equal yearly shares of up to ${PER_YEAR}. Materials count up to ${SHARE} of the services and each year’s `
+const QUICK = `Article 39B of the Greek Income Tax Code cuts your income tax by what you spend on renovation services, up to ${CAP}, `
+  + `in ${YEARS} equal yearly shares of up to ${PER_YEAR}. Materials count up to ${SHARE} of services; each year’s `
   + `cut never exceeds that year’s tax. It covers costs from ${FROM} to ${TO}, paid electronically.`;
 
 export default function Page() {
