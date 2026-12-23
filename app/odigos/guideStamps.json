@@ -2,7 +2,7 @@
   "σημείωση": "Παράγεται από το npm run guides:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-guide-updated.mjs.",
   "guides": {
     "/odigos/airbnb-takk-2026": {
-      "hash": "5cc46def86700a06",
+      "hash": "29967b9a61003689",
       "updated": "2026-12-21"
     },
     "/odigos/dilosi-misthosis-taxisnet": {
@@ -14,11 +14,11 @@
       "updated": "2026-12-22"
     },
     "/odigos/ekptosi-forou-anakainisis": {
-      "hash": "8fe6bf487dd1f350",
+      "hash": "157c3d47fa775074",
       "updated": "2026-12-21"
     },
     "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko": {
-      "hash": "8ccd23bf47a7b4b4",
+      "hash": "966bd1baf4a70243",
       "updated": "2026-11-13"
     },
     "/odigos/enoikio-meso-trapezas": {
@@ -54,11 +54,11 @@
       "updated": "2026-12-22"
     },
     "/odigos/pos-ypologizetai-o-enfia": {
-      "hash": "60c2ad7bd751ac9f",
+      "hash": "c481e7c7dd92a44f",
       "updated": "2026-12-21"
     },
     "/odigos/spiti-mou-3-ti-allazei": {
-      "hash": "7e55e72e5c2e57ff",
+      "hash": "aa94171b133133e9",
       "updated": "2026-12-22"
     },
     "/odigos/timi-zonis-antikeimeniki-axia": {
@@ -66,7 +66,7 @@
       "updated": "2026-12-22"
     },
     "/odigos/vraxyxronia-ama-prodiagrafes-2026": {
-      "hash": "54470d17ad5d95bb",
+      "hash": "4d45e6007a59052c",
       "updated": "2026-12-22"
     }
   }

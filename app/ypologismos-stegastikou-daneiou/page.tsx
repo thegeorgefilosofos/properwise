@@ -334,13 +334,13 @@ export default async function Page() {
           <ul className="lg-ul">
             <li>{hy(<>
               <strong style={{ color: 'var(--text-primary)' }}>Το επιτόκιο.</strong>{' '}
-              Με {fp(EX.rate)} το δάνειο του παραδείγματος έχει δόση {fe(EX_PLAN.monthly)}. Με {fp(EX.rate + RATE_SHOCK)} έχει {fe(EX_SHOCK.monthly)}.
+              Με {fp(EX.rate)} το δάνειο του παραδείγματος έχει δόση {fe(EX_PLAN.monthly)}. Με {fp(EX.rate + RATE_SHOCK)} έχει{'\u00a0'}{fe(EX_SHOCK.monthly)}.
             </>)}</li>
             <li>{hy(<>
               <strong style={{ color: 'var(--text-primary)' }}>Η διάρκεια.</strong>{' '}
               Τα ίδια {feWhole(EX.amount)} σε {EX.shorter} χρόνια έχουν δόση {fe(EX_SHORT.monthly)} και {fe(EX_SHORT.totalInterest)} τόκους.
               {' '}Σε {EX.longer} χρόνια η δόση πέφτει στα {fe(EX_LONG.monthly)} αλλά οι τόκοι ανεβαίνουν στα {fe(EX_LONG.totalInterest)}.
-              {' '}Μεγαλύτερη διάρκεια σημαίνει μικρότερη δόση και περισσότερους τόκους.
+              {' '}Μεγαλύτερη διάρκεια σημαίνει μικρότερη δόση και περισσότερους{'\u00a0'}τόκους.
             </>)}</li>
             <li>{hy(<>
               <strong style={{ color: 'var(--text-primary)' }}>Το ποσό.</strong>{' '}
@@ -349,7 +349,7 @@ export default async function Page() {
           </ul>
           <p className="po-just" style={{ ...PROSE, marginTop: 12 }}>{hy(
             `Πόσο ψηλά μπορεί να φτάσει η δόση το ορίζει ο δείκτης δόσης προς εισόδημα: όλες οι δόσεις μαζί έως ${FIRST} του καθαρού εισοδήματος `
-            + `για όσους δανείζονται πρώτη φορά και ${OTHER} για τους υπόλοιπους. Ο υπολογιστής τον εφαρμόζει στο εισόδημα που συμπληρώνεται.`)}</p>
+            + `για όσους δανείζονται πρώτη φορά και ${OTHER} για τους υπόλοιπους. Ο υπολογιστής τον εφαρμόζει στο εισόδημα που\u00a0συμπληρώνεται.`)}</p>
         </section>
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
