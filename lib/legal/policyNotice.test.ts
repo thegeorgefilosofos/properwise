@@ -52,7 +52,7 @@ const keepCopy = (c: { summary: string }) => c.summary.includes('«Κράτα α
 const bankRent = (c: { summary: string }) => c.summary.includes('κίνηση της τράπεζάς σου για το ενοίκιο') && c.summary.includes('πληρωτή όπως τον γράφει η τράπεζα') && c.summary.includes('διαβάζεται στη συσκευή σου') && c.summary.includes('υπεύθυνος επεξεργασίας είσαι εσύ') && c.summary.includes('πύλη ενοικιαστή')
 const pricingNoa = (c: { summary: string }) => c.summary.includes('λίγες ερωτήσεις τον μήνα στη Νόα') && c.summary.includes('χαμηλότερο μηνιαίο όριο') && c.summary.includes('χωρίς χρέωση ανά επιπλέον ακίνητο') && c.summary.includes('καταγγείλεις χωρίς χρέωση') && c.summary.includes('στέλνονται κι αυτές στον πάροχο AI')
 const referralV2 = (c: { summary: string }) => c.summary.includes('έκπτωση στον πρώτο μήνα της μηνιαίας συνδρομής') && c.summary.includes('μήνα μπόνους καθώς πληθαίνουν οι φίλοι που πληρώνουν') && c.summary.includes('για κάθε φίλο που ενεργοποιείται') && c.summary.includes('στο επόμενο πακέτο από αυτό που πληρώνεις') && c.summary.includes('ανά χρόνο')
-const funnelPage = (c: { summary: string }) => c.summary.includes('από ποια ομάδα σελίδων ξεκίνησε η επίσκεψη')
+const funnelPage = (c: { summary: string }) => c.summary.includes('την ενότητα του ιστοτόπου από την οποία ξεκίνησε η επίσκεψη')
 const trialTerms = (c: { summary: string }) => c.summary.includes('Οι Όροι λένε πλέον ότι η δοκιμή έχει δικό της όριο') && c.summary.includes('κοινό μηνιαίο απόθεμα') && c.summary.includes('έχουν τα όρια του πακέτου τους') && c.summary.includes('πότε αλλάζεις πακέτο')
 // Η ΕΚΔΟΣΗ: νέα, μετά την 2026-11-12 που ήδη είναι στην παραγωγή, χωρίς μελλοντική ημερομηνία.
 ok('η έκδοση είναι η 2026-12-22, πρώτη της μέρας της', POLICY_VERSION === '2026-12-22' && POLICY_VERSION === FUNNEL_PAGE_VERSION && FUNNEL_PAGE_VERSION > REFERRAL_V2_VERSION && REFERRAL_V2_VERSION > PER_PROPERTY_VERSION && PER_PROPERTY_VERSION > PRICING_NOA_VERSION && PRICING_NOA_VERSION > BANK_RENT_VERSION && POLICY_DATE === '2026-12-22' && versionSeq(POLICY_VERSION) === '' && versionSeq(TRIAL_TERMS_VERSION) === '2')
@@ -107,7 +107,7 @@ ok('η ημερομηνία της έκδοσης δεν είναι μελλον
   ok('όποιος εγγράφεται με την 2026-12-22 δεν τη βλέπει', !policyNoticeDue({ consent_policy_version: FUNNEL_PAGE_VERSION }, null))
   ok('όποιος εγγράφηκε με την 2026-12-21 βλέπει την 2026-12-22', policyNoticeDue({ consent_policy_version: REFERRAL_V2_VERSION }, null))
   // Η ίδια ομάδα λέξεων με το /privacy: η ειδοποίηση δεν υπόσχεται κάτι άλλο από τη σελίδα.
-  ok('η ειδοποίηση λέει ό,τι η σελίδα', readFileSync('app/privacy/page.tsx', 'utf8').includes('από ποια ομάδα σελίδων ξεκίνησε η επίσκεψη (π.χ. οδηγοί, σελίδα για λογιστές)'))
+  ok('η ειδοποίηση λέει ό,τι η σελίδα', readFileSync('app/privacy/page.tsx', 'utf8').includes('την ενότητα του ιστοτόπου από την οποία ξεκίνησε η επίσκεψη (π.χ. οδηγοί, σελίδα για λογιστές)'))
 }
 // ── Η 2026-11-30: μόνο η Πολιτική απορρήτου, ειδοποίηση μία φορά (όπως το #521) ──
 ok('όλοι μαθαίνουν τις διορθώσεις ακρίβειας της 2026-11-30', every.every(accuracy))
