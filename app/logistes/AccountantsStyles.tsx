@@ -108,6 +108,32 @@ ${/* ── ΤΟ ΓΡΑΦΕΙΟ: οι γραμμές σε μία στήλη κα
 .ac-inv-bar > span { display: block; height: 100%; background: var(--text-primary); }
 .ac-inv-togo { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; }
 
+${/* ── Ο ΣΥΝΔΕΣΜΟΣ ΓΙΑ ΠΕΛΑΤΕΣ: η κάρτα του λογιστή και η σελίδα του πελάτη ── */''}
+.ac-link-two { align-items: stretch; }
+.ac-cl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; align-items: start; }
+.ac-cl-url { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--border-default); font-size: 14px; color: var(--text-primary); min-width: 0; }
+.ac-cl-url > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-cl-copy { flex: none; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+.ac-cl-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ac-cl-btn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+  color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border-default); white-space: nowrap; }
+.ac-cl-qr { display: grid; justify-items: center; gap: 6px; }
+.ac-cl-msg { margin: 6px 0 0; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  font-size: 14px; line-height: 1.55; color: var(--text-secondary); white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 479px) { .ac-cl { grid-template-columns: minmax(0, 1fr); } .ac-cl-qr { justify-items: start; } }
+${/* Η σελίδα του πελάτη σε στενό παράθυρο, όπως στο κινητό του. */''}
+.ac-phone { max-width: 440px; width: 100%; justify-self: center; }
+.ac-phone-body { padding: 24px 22px 20px; }
+.ac-phone .iv-h1 { font-size: clamp(28px, 3vw, 34px); }
+.ac-phone .iv-from-v { font-size: 16px; }
+.ac-phone .ac-lede { font-size: 15px; margin: 16px 0 20px; }
+.ac-phone .ac-cta { min-height: 48px; padding: 0 22px; font-size: 15px; }
+.ac-phone .ac-trust { font-size: 13px; }
+.ac-link-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; margin-top: 40px; border-top: 0; }
+.ac-link-rows > div { grid-template-columns: minmax(0, 1fr); gap: 4px; border-bottom: 0; border-top: 1px solid var(--hm-rule); padding: 18px 0 0; }
+@media (max-width: 767px) { .ac-link-rows { grid-template-columns: minmax(0, 1fr); } .ac-link-rows > div { padding: 16px 0; } }
+
 ${/* ── ΤΑ ΕΞΙ ΠΟΥ ΠΑΙΡΝΕΙ Ο ΛΟΓΙΣΤΗΣ ΚΑΙ ΟΙ ΤΕΣΣΕΡΙΣ ΕΓΓΥΗΣΕΙΣ ─────────────── */''}
 .ac-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 .ac-grid > li { display: grid; align-content: start; gap: 8px; padding-top: 20px; border-top: 1px solid var(--hm-rule); min-width: 0; }

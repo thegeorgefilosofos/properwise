@@ -394,6 +394,42 @@ export const ACCOUNTANT_EN = {
   message: 'The message',
   messageGreek: 'Your client receives the request in Greek.',
 
+  // ── Ο σύνδεσμος για πελάτες (ClientLink, 23/12/2026) ───────────────────
+  // Ίδιο σχήμα με το CLIENT_LINK_EL (app/accountant/workspace/clientLinkWords.ts).
+  // Το μήνυμα προς τον πελάτη και η σελίδα που ανοίγει μένουν ελληνικά.
+  clientLink: {
+    title: 'Your link for clients',
+    intro: 'One link and one QR code for all your clients, for Viber, WhatsApp or email. '
+      + 'The client opens an account and gives you access themselves; nothing of theirs shows before that.',
+    linkLabel: 'The link',
+    copy: 'Copy',
+    copied: 'Link copied',
+    share: 'Share',
+    preview: 'What your client sees',
+    viber: 'Viber',
+    whatsapp: 'WhatsApp',
+    email: 'Email',
+    qrAlt: 'QR code with your link for clients',
+    qrDownload: 'Download QR',
+    qrFile: 'qr-client-invitation.png',
+    qrNote: 'For the office, the folder or an email without a link.',
+    message: 'The ready message (in Greek, for your clients)',
+    messageCopy: 'Copy message',
+    messageCopied: 'Message copied',
+    firmShown: (name: string) => `The page your client opens says “Your accountant invites you” and, below it, “${name}”.`,
+    firmHidden: 'The page your client opens shows your firm’s name once the firm accepts the processing terms.',
+    pairTip: 'To have a client join your list with one tap, also send them an email invitation from the card below. As soon as they sign up with that address, they see “Accept” on their first screen.',
+    results: 'How your invitations are doing',
+    byLink: (joined: number, active: number) =>
+      joined === 0 ? 'By link: no sign-ups yet.'
+        : `By link: ${plural(joined, 'sign-up', 'sign-ups')}, ${active} with a property and a document.`,
+    byEmail: (sent: number, accepted: number, waiting: number) =>
+      sent === 0 ? 'By email: no invitations yet.'
+        : `By email: ${plural(sent, 'invitation', 'invitations')}, ${accepted} accepted, ${waiting} waiting.`,
+    resultsNote: 'Who signed up is not shown: a client joins your list when they give you access.',
+    failed: 'The link was not ready. Try again shortly.',
+  },
+
   // ── Πρόσκληση πελατών με email (BulkInvite) ────────────────────────────
   inviteClients: 'Invite clients',
   inviteIntro: 'Send everyone one message, with your address as the sender. Each person decides for themselves; you see nothing of theirs before they say “yes”.',

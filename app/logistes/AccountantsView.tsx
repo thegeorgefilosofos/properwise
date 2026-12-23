@@ -24,6 +24,8 @@ import { FaqPlus } from '../FaqPlus';
 import { MailLink } from '../legal-shell';
 import { AccountantsStyles } from './AccountantsStyles';
 import type { sampleStatement, sampleClient } from './sample';
+import { InviteHero, InviteStyles, type InviteCopy } from '../logistis/InviteView';
+import { QrMark } from '@/components/QrMark';
 
 type Row = { t: string; d: string };
 export interface AccountantsCopy {
@@ -37,6 +39,22 @@ export interface AccountantsCopy {
     sub: (r: ReturnType<typeof sampleStatement>['rows'][number]) => string;
     gaps: string; gapText: (key: string, item: string) => string; more: (n: number) => string;
     ready: string; source: string;
+  };
+  /** Ο δεύτερος σύνδεσμος του hero· χωρίς αυτόν, ο φάκελος. */
+  heroLink?: [string, string];
+  /**
+   * Ο σύνδεσμος για πελάτες (23/12/2026): η κάρτα του χώρου του λογιστή και η
+   * σελίδα που ανοίγει ο πελάτης, δίπλα δίπλα. Μόνο στα ελληνικά: ο σύνδεσμος,
+   * το μήνυμα και η σελίδα του πελάτη είναι ελληνικά.
+   */
+  link?: {
+    id: string; over: string; h: string; p: string; rows: Row[];
+    win: {
+      label: string; bar: [string, string]; title: string; linkLabel: string; url: string; copy: string;
+      channels: string[]; qrText: string; qrAlt: string; qrDownload: string;
+      message: string; messageText: string; firmLine: string; source: string;
+    };
+    phone: { label: string; copy: InviteCopy; source: string };
   };
   gets: { over: string; h: string; items: (Row & { i: string })[] };
   /** Για το γραφείο: μαζική πρόσκληση, ανταμοιβή, myDATA, με το στιγμιότυπο της οθόνης. */
@@ -75,6 +93,7 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
   return (
     <>
       <AccountantsStyles />
+      {c.link && <InviteStyles />}
       <main id="main">{hyphen(<>
         {/* ── HERO ─────────────────────────────────────────────────────────── */}
         <section className="ac-hero">
@@ -85,7 +104,7 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
               <p className="ac-lede">{c.lede}</p>
               <div className="ac-ctas">
                 <a href={c.cta[1]} className="ac-cta">{c.cta[0]}{arrow}</a>
-                <a href={`#${c.folder.id}`} className="ac-link">{c.folderLink}{arrow}</a>
+                <a href={c.heroLink ? c.heroLink[1] : `#${c.folder.id}`} className="ac-link">{c.heroLink ? c.heroLink[0] : c.folderLink}{arrow}</a>
               </div>
               <p className="ac-trust">{c.trust.map((t, i) => <span key={t}>{t}{i < c.trust.length - 1 ? ' ' : ''}</span>)}</p>
               {c.note && <p className="ac-trust" style={{ marginTop: 4 }}>{c.note}</p>}
@@ -126,6 +145,59 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
             </figure>
           </div>
         </section>
+
+        {/* ── Ο ΣΥΝΔΕΣΜΟΣ ΓΙΑ ΠΕΛΑΤΕΣ: ΤΙ ΒΛΕΠΕΙ Ο ΛΟΓΙΣΤΗΣ, ΤΙ ΒΛΕΠΕΙ Ο ΠΕΛΑΤΗΣ ──
+            Δύο παράθυρα από τα πραγματικά κομμάτια: αριστερά η κάρτα του χώρου
+            του λογιστή με τις λέξεις της οθόνης (clientLinkWords.ts), το
+            πραγματικό QR και το πραγματικό μήνυμα· δεξιά η σελίδα του πελάτη
+            (`InviteHero` της /logistis/<κωδικός>) με γραφείο του παραδείγματος.
+            Κανένα πλήθος εγγραφών: το παράδειγμα δεν μετρά τίποτα. */}
+        {c.link && (
+          <section id={c.link.id} className="ac-sec">
+            <div className="ac-wrap">
+              <div className="ac-head">
+                <p className="ac-over">{c.link.over}</p>
+                <h2 className="ac-h2">{c.link.h}</h2>
+                <p className="ac-p">{c.link.p}</p>
+              </div>
+              <div className="ac-two ac-link-two">
+                <figure className="ac-win" aria-label={c.link.win.label}>
+                  <div className="ac-wbar"><span>{c.link.win.bar[0]}</span><span aria-hidden="true">/</span><b>{c.link.win.bar[1]}</b></div>
+                  <div className="ac-wbody">
+                    <p className="ac-card-h">{c.link.win.title}</p>
+                    <div className="ac-cl">
+                      <div className="ac-cl-main">
+                        <p className="ac-inv-label">{c.link.win.linkLabel}</p>
+                        <div className="ac-cl-url"><span>{c.link.win.url}</span><span className="ac-cl-copy">{c.link.win.copy}</span></div>
+                        <div className="ac-cl-acts">{c.link.win.channels.map(x => <span key={x} className="ac-cl-btn">{x}</span>)}</div>
+                      </div>
+                      <div className="ac-cl-qr">
+                        <QrMark text={c.link.win.qrText} size={104} label={c.link.win.qrAlt} />
+                        <span className="ac-cl-copy">{c.link.win.qrDownload}</span>
+                      </div>
+                    </div>
+                    <p className="ac-card-h ac-inv-sent">{c.link.win.message}</p>
+                    <p className="ac-cl-msg" lang="el">{c.link.win.messageText}</p>
+                    <p className="ac-src">{c.link.win.firmLine}</p>
+                    <p className="ac-src">{c.link.win.source}</p>
+                  </div>
+                </figure>
+                <figure className="ac-win ac-phone" aria-label={c.link.phone.label}>
+                  <div className="ac-wbar"><span>{c.link.phone.label}</span></div>
+                  <div className="ac-wbody ac-phone-body">
+                    <InviteHero c={c.link.phone.copy} demo />
+                    <p className="ac-src">{c.link.phone.source}</p>
+                  </div>
+                </figure>
+              </div>
+              {c.link.rows.length > 0 && (
+                <dl className="ac-rows ac-rows3 ac-link-rows">
+                  {c.link.rows.map(x => <div key={x.t}><dt>{x.t}</dt><dd>{x.d}</dd></div>)}
+                </dl>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* ── ΤΙ ΠΑΙΡΝΕΙ Ο ΛΟΓΙΣΤΗΣ ──────────────────────────────────────── */}
         <section className="ac-sec">

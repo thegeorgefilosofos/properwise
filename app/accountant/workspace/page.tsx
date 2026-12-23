@@ -55,6 +55,7 @@ import E2PrefilledImport, { type KnownProperty } from '@/app/dashboard/component
 import { loadStatements, downloadAll, downloadPacks, bundleMode, lastMove, type BulkClient, type ClientStatement, type PackRef } from '../bulk';
 import { readZipEntry } from '@/lib/accounting/zip';
 import BulkInvite from './BulkInvite';
+import ClientLink from './ClientLink';
 import FirmReward from './FirmReward';
 import ExportFormatCard from './ExportFormatCard';
 import dynamic from 'next/dynamic';
@@ -724,6 +725,10 @@ export default function AccountantWorkspace() {
           λογαριασμό γραφείου. Τη δεύτερη άρνηση, αν λείπει κάτι, τη λέει η
           ίδια η κάρτα με τα λόγια της βάσης. Η ανταμοιβή μόνο σε μέλος γραφείου. */}
       {firm && <FirmReward db={supabase} label={label} />}
+      {/* Ο ΣΥΝΔΕΣΜΟΣ ΠΡΙΝ ΑΠΟ ΤΟ EMAIL (23/12/2026): ένας σύνδεσμος και ένα QR για
+          Viber, WhatsApp και email, χωρίς τη διεύθυνση κάθε πελάτη. Η πρόσκληση
+          με email μένει από κάτω, για όσους η διεύθυνση είναι ήδη γνωστή. */}
+      {me && <ClientLink db={supabase} userId={me.id} firmName={firm?.name ?? null} firmTerms={!!firm && termsGap(firm) === null} label={label} />}
       <BulkInvite db={supabase} label={label} />
       {MydataCard && me && <MydataCard db={supabase} userId={me.id} onSecondStep={() => setSecondStep(true)} />}
       {me && <ExportFormatCard db={supabase} userId={me.id} />}

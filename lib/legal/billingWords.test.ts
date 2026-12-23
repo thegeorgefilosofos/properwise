@@ -12,7 +12,7 @@ import { MERCHANT_NAMES, KNOWN_MERCHANTS, merchantId, PROVIDER_ENV } from './mer
 import { TRIAL_DAYS, PLANS } from '../billing/plans'
 import { PLAN_NAMES_EN } from '../i18n/en/planNames'
 import { checkoutIsLive as gateIsLive, checkoutIsLive as gateIsLive0, checkoutState as checkoutState0 } from './checkout'
-import { billingWords, billingWords as billingWords0, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, SUBSCRIPTION_NOTICES, REVOKED_CHECKOUT_REFUSAL, FIRM_REWARD_RULE, FIRM_REWARD_RULE_EN, FIRM_REWARD_PROGRESS, MYDATA_ACCESS, MYDATA_VIA_FIRM } from './billingWords'
+import { billingWords, billingWords as billingWords0, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, SUBSCRIPTION_NOTICES, REVOKED_CHECKOUT_REFUSAL, FIRM_REWARD_RULE, FIRM_REWARD_RULE_EN, FIRM_REWARD_PROGRESS, MYDATA_ACCESS, MYDATA_VIA_FIRM, OWNER_INVITE_FREE } from './billingWords'
 import { FIRM_REWARD_CLIENTS, FIRM_ACTIVE_CLIENT_DAYS } from '../billing/firmReward'
 import { PAST_DUE_GRACE_DAYS } from '../billing/subscription'
 import { INVITE_LIMITS } from '../billing/inviteLimits'
@@ -409,6 +409,18 @@ for (const [name, text] of [['refund', SUBSCRIPTION_NOTICES.refund], ['dispute',
 }
 ok('η άρνηση νέου ταμείου στέλνει στην υποστήριξη', /υποστήριξη/.test(REVOKED_CHECKOUT_REFUSAL))
 ok('η χάρη λέγεται με τις ημέρες του κώδικα', SUBSCRIPTION_NOTICES.pastDueOver.includes(`${PAST_DUE_GRACE_DAYS} ημέρες`))
+
+// ── Η ΠΡΟΣΚΛΗΣΗ ΤΟΥ ΛΟΓΙΣΤΗ ΠΡΟΣ ΤΟΝ ΠΕΛΑΤΗ (/logistis, 23/12/2026) ──────────
+// Λέει ΜΟΝΟ ό,τι ισχύει για το δωρεάν πακέτο, από το PLANS: όσα ακίνητα, χωρίς
+// συνδρομή και χωρίς κάρτα. Αν το πακέτο αποκτήσει τιμή, η φράση σβήνει (null).
+{
+  const one = PLANS.free.maxProperties === 1
+  ok('πρόσκληση πελάτη: υπάρχει όσο το πακέτο είναι χωρίς τιμή', (PLANS.free.priceMonthly === 0) === (OWNER_INVITE_FREE !== null))
+  ok('πρόσκληση πελάτη: λέει το ένα ακίνητο του πακέτου', !one || /ένα ακίνητο/.test(OWNER_INVITE_FREE ?? ''))
+  ok('πρόσκληση πελάτη: λέει συνδρομή και μέσο πληρωμής', /συνδρομή/.test(OWNER_INVITE_FREE ?? '') && /κάρτα/.test(OWNER_INVITE_FREE ?? ''))
+  ok('πρόσκληση πελάτη: ούτε «δωρεάν» ούτε δοκιμή', !/δωρε[άα]ν|δοκιμ/i.test(OWNER_INVITE_FREE ?? ''))
+  ok('πρόσκληση πελάτη: απρόσωπη, στέκεται και στον ενικό και στον πληθυντικό', !/(^|[\s,.;])(σου|σας|σε)([\s,.;]|$)/.test(OWNER_INVITE_FREE ?? ''))
+}
 
 console.log(fail === 0 ? `✓ billingWords: ${pass} έλεγχοι πέρασαν` : `✗ billingWords: ${fail} απέτυχαν από ${pass + fail}`)
 if (fail > 0) process.exit(1)

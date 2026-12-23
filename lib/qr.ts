@@ -140,3 +140,36 @@ export function qrDataUrl(
   drawQrToCanvas(canvas, text, opts);
   return canvas.toDataURL('image/png');
 }
+
+/**
+ * ΤΟ ΙΔΙΟ QR ΩΣ ΔΙΑΔΡΟΜΗ SVG (23/12/2026), για σελίδες του διακομιστή και για
+ * οθόνες που θέλουν ευκρινές QR σε κάθε μέγεθος (ο σύνδεσμος του λογιστή στο
+ * /logistes και στον χώρο του). Δεν θέλει περιηγητή ούτε canvas.
+ *
+ * Ένα τμήμα «M x y h w v1 h-w z» ανά σειρά συνεχόμενων σκούρων κελιών: η
+ * διαδρομή μένει μικρή και τα κελιά ενώνονται χωρίς αραιές γραμμές ανάμεσα. Το
+ * `size` περιλαμβάνει τη ζώνη ησυχίας (4 κελιά κατά το πρότυπο) και μπαίνει στο
+ * `viewBox` ως έχει. `null` όταν το κείμενο δεν χωρά, όπως το canvas μένει κενό.
+ */
+export function qrSvg(text: string, margin = 4): { d: string; size: number } | null {
+  ensureUtf8Encoder();
+  const qr = qrcode(0, 'M');
+  try {
+    qr.addData(text);
+    qr.make();
+  } catch {
+    return null;
+  }
+  const count = qr.getModuleCount();
+  let d = '';
+  for (let r = 0; r < count; r++) {
+    let c = 0;
+    while (c < count) {
+      if (!qr.isDark(r, c)) { c++; continue; }
+      const start = c;
+      while (c < count && qr.isDark(r, c)) c++;
+      d += `M${start + margin} ${r + margin}h${c - start}v1h-${c - start}z`;
+    }
+  }
+  return { d, size: count + margin * 2 };
+}
