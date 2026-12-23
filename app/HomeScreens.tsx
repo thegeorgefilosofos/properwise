@@ -4,7 +4,7 @@ import BrandMark from '@/components/BrandMark';
 import { DEMO_PROPERTY, demoEnfia, demoRents, demoSummary } from '@/lib/demo/sample';
 import { taxObligationsHorizon, type TaxObligation } from '@/lib/tax/greekTaxCalendar';
 import { athensToday, daysUntil } from '@/lib/core/time';
-import { fe, fpRate, grDate } from '@/lib/core/format';
+import { fmtFor, grDate } from '@/lib/core/format';
 import { localHref } from '@/lib/i18n/paths';
 import { AADE_DESTINATIONS, destinationForKind } from '@/lib/tax/aade';
 import { AXO_BODY, AXO_VIEWBOX } from './HomeAxoSvg';
@@ -112,6 +112,7 @@ export function HeroSheet({ c }: { c: HomeCopy }) {
 // «Πώς υπολογίζεται», που οδηγεί στη μεθοδολογία.
 // ═══════════════════════════════════════════════════════════════════════════
 export function AppPanel({ c, f, howHref }: { c: HomeCopy; f: HomeFigures; howHref: string }) {
+  const { fe, fpRate } = fmtFor(c.locale);
   const p = c.panel;
   const [next] = f.deadlines;
   // Οι δύο μετά την επόμενη, σε άλλη ημέρα: δύο προθεσμίες της ίδιας ημέρας δεν είναι «μετά».
@@ -206,6 +207,7 @@ export function Phone({ label, children }: { label: string; children: ReactNode 
 
 /** Ο φάκελος που ανοίγει ο λογιστής: η κλεισμένη χρήση του παραδείγματος. */
 export function AccountantScreen({ c }: { c: HomeCopy }) {
+  const { fe } = fmtFor(c.locale);
   const s = demoSummary(athensToday());
   const a = c.accountant;
   return (

@@ -1,6 +1,6 @@
 import BrandMark from '@/components/BrandMark';
 import { T } from '@/components/tokens';
-import { fe, grDate } from '@/lib/core/format';
+import { fmtFor, grDate } from '@/lib/core/format';
 import { athensToday } from '@/lib/core/time';
 import { PRODUCT_NAME } from '@/lib/core/site';
 import { e9Line, enfiaStep, enfiaValues, reminderStep } from '@/lib/home/stepFigures';
@@ -32,6 +32,7 @@ const mono = { fontFamily: T.font.mono } as const;
 
 export function HomeSteps({ c, year, gl }: { c: HomeCopy; year: number; gl: (t: string) => React.ReactNode }) {
   const s = c.steps, a = s.art, m = a.mail, lang = c.locale === 'en' ? 'en' : 'el';
+  const { fe } = fmtFor(c.locale);
   const e9 = e9Line();
   const enfia = enfiaStep(year);
   const ev = enfiaValues(enfia, lang), rl = a.rows;

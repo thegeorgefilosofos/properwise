@@ -70,7 +70,7 @@ import { ANNUAL_PAID_MONTHS, ANNUAL_EXACT_PLANS } from '@/lib/billing/pricing';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { REFERRAL_FRIEND_DISCOUNT_PCT } from '@/lib/referral/friendDiscount';
-import { fe, fpRate } from '@/lib/core/format';
+import { fe, fpRate, fmtFor } from '@/lib/core/format';
 import { PLAN_NAMES_EN } from '@/lib/i18n/en/planNames';
 /** Η έκπτωση του φίλου, μορφοποιημένη μία φορά για όλες τις εκδοχές. */
 const FRIEND_PCT = fpRate(REFERRAL_FRIEND_DISCOUNT_PCT);
@@ -1015,7 +1015,7 @@ export const freePlanPrice = (locale: 'el' | 'en'): { price: string; line: strin
     : locale === 'en' ? { price: 'Free', line: 'No subscription' } : { price: 'Δωρεάν', line: 'Χωρίς συνδρομή' };
 /** Η ίδια γραμμή για την αγγλική αρχική (/en), με το ίδιο όρισμα. */
 export const pricingFromLineEn = (fromMonthly: number): string =>
-  `For more properties or more questions to ${NOA_EN}, from ${fe(fromMonthly)} a month.`;
+  `For more properties or more questions to ${NOA_EN}, from ${fmtFor('en').fe(fromMonthly)} a month.`;
 
 /**
  * ΤΙΜΗ ΕΚΚΙΝΗΣΗΣ ΜΕ «ΑΠΟ» (απόφαση ιδιοκτήτη A4). Το ποσό περνά ως όρισμα από το
@@ -1025,7 +1025,8 @@ export const PRICE_FROM = 'από';
 export const PRICE_FROM_EN = 'from';
 export const priceFrom = (amount: number): string => `${PRICE_FROM} ${fe(amount)}/μήνα`;
 /** Η ίδια τιμή εκκίνησης για τις αγγλικές σελίδες, με το ποσό από το PLANS. */
-export const priceFromEn = (amount: number): string => `${PRICE_FROM_EN} ${fe(amount)} a month`;
+// Η αγγλική γραφή «€4.99» (απόφαση ιδιοκτήτη 22/12/2026): μόνο οι δημόσιες σελίδες /en.
+export const priceFromEn = (amount: number): string => `${PRICE_FROM_EN} ${fmtFor('en').fe(amount)} a month`;
 
 /** Η ετικέτα πάνω στο «Ετήσια» του διακόπτη της σελίδας τιμών· η ετήσια είναι
  *  η προεπιλογή και κοστίζει ANNUAL_PAID_MONTHS μήνες (lib/billing/pricing.ts). */

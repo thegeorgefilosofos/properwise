@@ -19,7 +19,7 @@ import { DEMO_PROPERTY, demoEnfia } from '@/lib/demo/sample';
 import { taxEventsToWrite } from '@/lib/facts/deadlines';
 import { taxEventTitleEn } from '@/lib/i18n/taxTitleEn';
 import { daysBetweenIso } from '@/lib/core/time';
-import { feRate, fn, fpRate, grUpper } from '@/lib/core/format';
+import { fmtFor, grUpper } from '@/lib/core/format';
 
 /** Η γραμμή του Πίνακα 1 του Ε9, με τη γραφή του εντύπου. */
 export interface E9Line { postcode: string; street: string; floor: string; sqm: string; year: string }
@@ -57,12 +57,15 @@ export interface EnfiaValues { sqm: string; zoneTax: string; floor: string; age:
 
 export function enfiaValues(s: EnfiaStep, locale: 'el' | 'en'): EnfiaValues {
   const unit = locale === 'el' ? 'τ.μ.' : 'm²';
+  // Η γραφή της γλώσσας: «2,80€/τ.μ.» και «1,01» στα ελληνικά, «€2.80/m²» και
+  // «1.01» στην αγγλική αρχική (απόφαση ιδιοκτήτη 22/12/2026).
+  const f = fmtFor(locale);
   return {
-    sqm: `${fn(s.sqm)}\u00A0${unit}`,
-    zoneTax: `${feRate(s.zoneTax)}/${unit}`,
-    floor: fn(s.floorCoef, 2),
-    age: fn(s.ageCoef, 2),
-    reduction: s.reductionPct > 0 ? `\u2212${fpRate(s.reductionPct)}` : null,
+    sqm: `${f.fn(s.sqm)}\u00A0${unit}`,
+    zoneTax: `${f.feRate(s.zoneTax)}/${unit}`,
+    floor: f.fn(s.floorCoef, 2),
+    age: f.fn(s.ageCoef, 2),
+    reduction: s.reductionPct > 0 ? `\u2212${f.fpRate(s.reductionPct)}` : null,
   };
 }
 

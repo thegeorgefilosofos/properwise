@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { PLANS } from '@/lib/billing/plans';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
-import { fe } from '@/lib/core/format';
+import { fmtFor } from '@/lib/core/format';
 import { siteUrl } from '@/lib/core/site';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { appNode, organizationNode, websiteNode, WEBSITE_ID } from '@/lib/seo/organization';
@@ -66,6 +66,8 @@ export default async function HomeLanding({ locale, description, pageName }: { l
   /** Ελαφριά κόλλα για στενές στήλες (βήματα, εγγυήσεις, πακέτα). */
   const gl = (t: string) => glue(t, locale, false);
   const en = locale === 'en';
+  // Τα ποσά στη γραφή της γλώσσας: «€4.99» στο /en, «4,99€» στην ελληνική (22/12/2026).
+  const { fe } = fmtFor(locale);
   // Η συνεδρία γράφει μόνο το κουμπί «Ο πίνακάς σου» αντί για εγγραφή. Μια
   // στιγμιαία αστοχία του Supabase δεν επιτρέπεται να ρίχνει τη δημόσια αρχική.
   let loggedIn = false;
