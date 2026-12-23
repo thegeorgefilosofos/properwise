@@ -65,7 +65,7 @@ export const ENFIA_EN = {
   floor: 'Floor',
   age: 'Building age',
   ageHint: `Years count from the most recent building permit (without a permit, from construction); “before ${ENFIA_PRE_YEAR}” depends on the year the building was erected.`,
-  share: 'Ownership share', shareHint: 'If the property is co-owned.',
+  share: 'Ownership share', shareHint: 'For a jointly owned property.',
   aux: 'Ancillary spaces', auxHint: 'Storage room or parking space. Optional.',
   clamp: (pct: string) => `The ownership share is between 1% and 100%; calculated with ${pct}.`,
   paper: (year: number) => `ENFIA estimate ${year}`,

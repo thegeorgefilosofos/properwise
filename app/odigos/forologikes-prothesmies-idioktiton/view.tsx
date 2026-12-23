@@ -239,7 +239,8 @@ export default function Page() {
                     <th scope="row">
                       <span style={{ display: 'block', fontWeight: 600, color: 'var(--text-primary)' }}>{o.title}</span>
                       <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-tertiary)' }}>
-                        {`${whoOf(o)} · ${CONFIDENCE_LABEL[o.confidence]}`}
+                        {/* Η ετικέτα βεβαιότητας σε μία γραμμή: στα 320 το «ημερομηνία» έμενε μόνο του. */}
+                        {whoOf(o)}{'\u00a0· '}<span style={{ whiteSpace: 'nowrap' }}>{CONFIDENCE_LABEL[o.confidence]}</span>
                       </span>
                     </th>
                     {/* ΗΜΕΡΑ, ΜΗΝΑΣ, ΕΤΟΣ ΣΕ ΤΡΕΙΣ ΚΑΘΕΤΕΣ. Στοιχισμένο δεξιά, το «5 Οκτ»

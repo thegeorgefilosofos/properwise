@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fmtFor } from '@/lib/core/format';
+import { bindRefs } from '@/lib/core/hyphenate';
 import {
   SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
   SPITI_MOU_LEGAL, SPITI_MOU_2_OUTCOME, SPITI_MOU_3_INTEREST, spitiMouStatus,
@@ -99,8 +100,10 @@ const OUTCOME = `By ${date(O2.asOf)}, ${f.fn(O2.approvals)} loans were approved 
 const DSTI = `All loan payments together can take up to ${share(DSTI_LIMIT.firstTimeBuyer)} of net income if you are borrowing for the first time, and ${share(DSTI_LIMIT.other)} if you have had a mortgage before or already own property (Bank of Greece Executive Committee Act 227/1/08.03.2024, from 1 January 2025). The limit applies with or without a program.`;
 
 type Cell = { text: string; kind: 'official' | 'none'; ref?: string };
-const off = (text: string): Cell => ({ text, kind: 'official' });
-const kya = (text: string, ref: string): Cell => ({ text, kind: 'official', ref: art(ref) });
+// Τα κελιά φτάνουν στο `CellView` ως όρισμα, όχι ως παιδιά, οπότε το `refsOnly()`
+// του GuideShellEn δεν τα βλέπει: το «10 m²» έσπαγε σε δύο γραμμές (23/12/2026).
+const off = (text: string): Cell => ({ text: bindRefs(text), kind: 'official' });
+const kya = (text: string, ref: string): Cell => ({ text: bindRefs(text), kind: 'official', ref: art(ref) });
 const NOT_FOUND: Cell = { text: 'Not found in an official source', kind: 'none' };
 const ROWS: { label: string; cells: [Cell, Cell, Cell] }[] = [
   { label: 'Run by', cells: [off(`${DYPA}, the Public Employment Service`), off(`${HDB}, with Recovery and Resilience Facility funds`), kya(`${HDB}, with Recovery and Resilience Facility funds`, K.budgetEur.ref)] },
