@@ -25,6 +25,8 @@ export interface ToolRow {
   pinned: boolean
   /** Στη μπάρα από τα δεδομένα του (βραχυχρόνια): δεν ξεκαρφιτσώνεται, όπως οι βασικές. */
   auto: boolean
+  /** Εχει θέση στη μπάρα (lib/nav/workspace.ts, `canPin`): χωρίς αυτήν, καμία πινέζα. */
+  pinnable: boolean
 }
 
 const PIN = 'M12 17v5|M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'
@@ -55,7 +57,7 @@ export function ToolsSheet({ open, onClose, tools, onOpen, onPin, showAll, onSho
                 <span className="tools-note">{t.auto ? `${E ? E.notes[t.id] ?? t.note : t.note} · ${E ? E.autoNote : 'στη μπάρα για τη βραχυχρόνια'}` : E ? E.notes[t.id] ?? t.note : t.note}</span>
               </span>
             </button>
-            {!t.auto && (
+            {!t.auto && t.pinnable && (
               <button type="button" className="tools-pin po-hov-fill" aria-pressed={t.pinned}
                 aria-label={t.pinned ? (E ? E.unpin(t.label) : `Βγάλε από τη μπάρα: ${t.label}`) : (E ? E.pin(t.label) : `Βάλε στη μπάρα: ${t.label}`)}
                 title={t.pinned ? (E ? E.unpinTitle : 'Στη μπάρα. Πάτα για να βγει.') : (E ? E.pinTitle : 'Βάλ’ το στη μπάρα')}

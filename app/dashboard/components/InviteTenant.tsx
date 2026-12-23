@@ -23,7 +23,7 @@ import { useAppEn } from '@/lib/i18n/appEn';
 
 const CHANNEL_LABEL: Record<InviteChannel, string> = { viber: 'Viber', sms: 'SMS', email: 'Ηλεκτρονικό ταχυδρομείο' };
 
-type Ready = { url: string; pin: string | null; withPin: boolean; phone: string | null; email: string | null };
+type Ready = { url: string; token: string; pin: string | null; withPin: boolean; phone: string | null; email: string | null };
 
 export default function InviteTenant({ propertyId, userId, address }: { propertyId: string; userId: string; address?: string | null }) {
   const [open, setOpen] = useState(false);
@@ -36,6 +36,22 @@ export default function InviteTenant({ propertyId, userId, address }: { property
 
   // Ο σύνδεσμος ετοιμάζεται με το άνοιγμα: υπάρχων αν υπάρχει (με ανανέωση όταν
   // πλησιάζει η λήξη), αλλιώς νέος δεμένος στον τρέχοντα ενοικιαστή, με PIN.
+  // Ενας νέος κωδικός PIN, γραμμένος στη βάση. Αν δεν γραφτεί, λέει γιατί και
+  // ΔΕΝ προσφέρει κανάλια: ο σύνδεσμος χωρίς κωδικό δείχνει IBAN και μίσθωση σε
+  // όποιον τον βρει, και ο ιδιοκτήτης θα νόμιζε ότι τον προστατεύει κωδικός.
+  const freshPin = async (db: ReturnType<typeof createClient>, token: string): Promise<string | null> => {
+    const fresh = portalStore.newPin();
+    const w = await portalStore.writePin(db, token, fresh);
+    if (w.result === 'ok') return fresh;
+    setErr(w.result === 'mfa' ? portalStore.MFA_PIN_SAY : (E ? E.pinFailed : failed('Ο κωδικός πύλης δεν ορίστηκε', w.error ?? undefined)));
+    return null;
+  };
+
+  // Ο σύνδεσμος ετοιμάζεται με το άνοιγμα, με τους κανόνες της Πύλης ενοικιαστή
+  // (PortalShare.tsx): υπάρχων αν ανήκει στον τρέχοντα ενοικιαστή (με ανανέωση
+  // όταν πλησιάζει η λήξη)· ΝΕΟΣ, με νέο PIN, αν ήταν δεμένος σε προηγούμενο
+  // ενοικιαστή, ώστε ο παλιός να μη βλέπει πια το σπίτι· δεμένος αν δεν ήταν·
+  // καινούριος με PIN αν δεν υπήρχε.
   const prepare = async () => {
     setErr(''); setReady(null); setCopied('idle');
     const db = createClient();
@@ -47,17 +63,35 @@ export default function InviteTenant({ propertyId, userId, address }: { property
     let token = row?.token ?? null;
     let pin: string | null = null;
     let withPin = !!row?.pin_hash;
-    if (token && portalStore.needsRenewal(row?.expires_at, new Date())) await portalStore.renew(db, propertyId, userId, new Date());
-    if (!token) {
+    if (token && tenant && row?.tenant_id && row.tenant_id !== tenant.id) {
+      const t = crypto.randomUUID().replace(/-/g, '');
+      const { error: re } = await portalStore.reissue(db, propertyId, userId, tenant.id, t);
+      if (re) { setErr(E ? E.createFailed : failed('Ο σύνδεσμος του ενοικιαστή δεν φτιάχτηκε', re)); return; }
+      token = t;
+      pin = await freshPin(db, token);
+      if (!pin) return;
+      withPin = true;
+    } else if (token) {
+      if (tenant && !row?.tenant_id) await portalStore.bindTenant(db, propertyId, userId, tenant.id);
+      if (portalStore.needsRenewal(row?.expires_at, new Date())) await portalStore.renew(db, propertyId, userId, new Date());
+    } else {
       const made = await portalStore.create(db, propertyId, userId, tenant?.id ?? null);
       if (made.error || !made.data) { setErr(E ? E.createFailed : failed('Ο σύνδεσμος του ενοικιαστή δεν φτιάχτηκε', made.error ?? undefined)); return; }
       token = made.data.token;
-      const fresh = portalStore.newPin();
-      const w = await portalStore.writePin(db, token, fresh);
-      // Χωρίς PIN (π.χ. χωρίς δεύτερο βήμα ταυτοποίησης) το μήνυμα δεν υπόσχεται κωδικό.
-      if (w.result === 'ok') { pin = fresh; withPin = true; }
+      pin = await freshPin(db, token);
+      if (!pin) return;
+      withPin = true;
     }
-    setReady({ url: portalStore.portalUrl(token), pin, withPin, phone: tenant?.phone ?? null, email: tenant?.email ?? null });
+    setReady({ url: portalStore.portalUrl(token), token, pin, withPin, phone: tenant?.phone ?? null, email: tenant?.email ?? null });
+  };
+
+  // Ο ΚΩΔΙΚΟΣ ΦΑΙΝΕΤΑΙ ΜΙΑ ΦΟΡΑ, ΟΤΑΝ ΦΤΙΑΧΤΕΙ. Οποιος τον έχασε φτιάχνει νέο εδώ,
+  // χωρίς να ψάξει την Πύλη ενοικιαστή. Ο παλιός παύει να ισχύει.
+  const newPin = async () => {
+    if (!ready) return;
+    setErr('');
+    const p = await freshPin(createClient(), ready.token);
+    if (p) setReady({ ...ready, pin: p, withPin: true });
   };
 
   const start = () => { setOpen(true); void prepare(); };
@@ -90,6 +124,12 @@ export default function InviteTenant({ propertyId, userId, address }: { property
                   <a key={ch} className="inv-btn po-hov-fill" href={hrefs[ch]} data-channel={ch}>{E && ch === 'email' ? E.email : CHANNEL_LABEL[ch]}</a>
                 ))}
               </div>
+              {!ready.pin && ready.withPin && (
+                <>
+                  <p className="inv-pin">{E ? E.pinKept : 'Ο σύνδεσμος έχει ήδη κωδικό PIN. Αν δεν τον έχεις πια, φτιάξε νέο: ο παλιός παύει να ισχύει.'}</p>
+                  <button type="button" className="inv-copy" onClick={() => { void newPin(); }}>{E ? E.pinNew : 'Νέος κωδικός PIN'}</button>
+                </>
+              )}
               {ready.pin && (
                 <p className="inv-pin">{E ? E.pin(ready.pin) : <>Κωδικός PIN: <strong className="inv-code">{ready.pin}</strong>. Δώσ’ τον χωριστά, όχι στο ίδιο μήνυμα. Δεν θα ξαναφανεί.</>}</p>
               )}

@@ -1,7 +1,7 @@
 // Τεστ για τον απλό χώρο του ιδιοκτήτη: η κύρια μπάρα και τα «Περισσότερα εργαλεία».
 import {
   workspaceOf, ESSENTIAL_TABS, SHORT_TERM_TABS, MORE_TOOLS, TOOL_NOTES,
-  inSimpleBar, sheetTools, pin, unpin, isPinned,
+  inSimpleBar, sheetTools, pin, unpin, isPinned, canPin, PIN_PREFIX, pinsOf, withPins,
 } from './workspace'
 import { NAV_LABELS } from './labels'
 
@@ -67,6 +67,22 @@ ok('καμία περιγραφή δεν λέει «βοηθός»', Object.valu
 ok('καμία περιγραφή δεν τελειώνει σε τελεία', Object.values(TOOL_NOTES).every(s => !s.endsWith('.')))
 ok('κάθε καρτέλα του μενού είναι είτε βασική, είτε εργαλείο, είτε της κατάστασης',
   MENU.every(id => ESSENTIAL_TABS.includes(id) || MORE_TOOLS.includes(id) || id === 'portfolio' || id === 'plan'))
+
+// ── Τα Έπιπλα και οι Εκκρεμότητες δεν έχουν θέση στη μπάρα: πινέζα που δεν κάνει τίποτα δεν υπάρχει ──
+ok('τα Έπιπλα δεν καρφιτσώνονται', !canPin('inventory') && pin([], 'inventory').length === 0)
+ok('οι Εκκρεμότητες δεν καρφιτσώνονται', !canPin('checklist') && pin([], 'checklist').length === 0)
+ok('οι Δαπάνες καρφιτσώνονται', canPin('finances'))
+
+// ── Οι πινέζες ζουν δίπλα στις παλιές αποκαλύψεις, χωρίς να μπερδεύονται ─────
+// Η στήλη revealed_tabs κρατούσε ό,τι είχε ανοίξει ο χρήστης. Αυτά ΔΕΝ είναι
+// πινέζες: ο υπάρχων χρήστης δεν πρέπει να βρει γεμάτη μπάρα επειδή κάποτε τα άνοιξε.
+ok('το πρόθεμα της πινέζας', PIN_PREFIX === 'pin:')
+ok('οι παλιές αποκαλύψεις δεν μετρούν ως πινέζες', pinsOf(['finances', 'roi', 'loan']).length === 0)
+ok('οι πινέζες διαβάζονται χωρίς πρόθεμα', pinsOf(['roi', 'pin:finances', 'pin:loan']).join() === 'finances,loan')
+ok('άγνωστη ή μη καρφιτσώσιμη πινέζα πετιέται', pinsOf(['pin:χαζό', 'pin:inventory', 'pin:finances', 'pin:finances', 42]).join() === 'finances')
+ok('η εγγραφή κρατά τις αποκαλύψεις και προσθέτει τις πινέζες', withPins(['roi', 'pin:loan'], ['finances']).join() === 'roi,pin:finances')
+ok('η εγγραφή χωρίς πινέζες σβήνει μόνο τις πινέζες', withPins(['roi', 'pin:loan'], []).join() === 'roi')
+ok('μη πίνακας από τη βάση: μόνο οι πινέζες', withPins(null, ['finances']).join() === 'pin:finances')
 
 console.log(`nav/workspace.test.ts: ${passed} passed, ${failed} failed`)
 if (failed > 0) process.exit(1)

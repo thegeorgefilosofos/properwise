@@ -40,7 +40,7 @@ import {
 } from '@/lib/billing/entitlements'
 import { PLANS, normalizePlan } from '@/lib/billing/plans'
 import { reveal, sanitizeRevealed, coreTabs, type DisclosureSignals } from '@/lib/nav/disclosure'
-import { workspaceOf, pin, unpin } from '@/lib/nav/workspace'
+import { workspaceOf, pin, unpin, pinsOf, withPins } from '@/lib/nav/workspace'
 import { isShortTerm } from '@/lib/property/status'
 import { startPanel } from '@/lib/home/start'
 import { saved } from '@/components/dbWrite'
@@ -91,6 +91,11 @@ export function useDashboard() {
   // Καθρέφτης του revealedTabs για σύγχρονη ανάγνωση/γράψιμο μέσα σε effect —
   // αποτρέπει το «τελευταίο γράψιμο κερδίζει» σε γρήγορη διαδοχή πλοηγήσεων.
   const revealedRef = useRef<string[]>([]);
+  // Οι πινέζες του απλού χώρου (lib/nav/workspace.ts): στην ίδια στήλη, με πρόθεμα
+  // `pin:`, ξεχωριστά από ό,τι απλώς άνοιξε ο χρήστης. Κάθε εγγραφή της στήλης
+  // γράφει ΚΑΙ τα δύο, ώστε η μία να μη σβήνει ποτέ την άλλη.
+  const [pinnedTabs, setPinnedTabs] = useState<string[]>([]);
+  const pinsRef = useRef<string[]>([]);
   // Ζωντανός μόνο όσο είναι mounted το component. ΔΕΝ μηδενίζεται σε κάθε αλλαγή
   // καρτέλας (αυτό ακριβώς ακύρωνε τις ενημερώσεις πριν).
   const mountedRef = useRef(true);
@@ -365,7 +370,7 @@ export function useDashboard() {
     const next = reveal(revealedRef.current, nav);
     revealedRef.current = next;
     const tab = nav;
-    supabase.from('onboarding_progress').upsert({ user_id: user.id, revealed_tabs: next }, { onConflict: 'user_id' })
+    supabase.from('onboarding_progress').upsert({ user_id: user.id, revealed_tabs: withPins(next, pinsRef.current) }, { onConflict: 'user_id' })
       .then(({ error }) => {
         if (error) {
           // ΠΡΟΣΟΧΗ στην επαναφορά: μια αποτυχία ΔΕΝ επιτρέπεται να σβήσει καρτέλα
@@ -391,19 +396,25 @@ export function useDashboard() {
   // Αλλάζει αμέσως στην οθόνη και γράφεται στη βάση· αν η εγγραφή αποτύχει,
   // γυρίζει πίσω και το λέει (`saved`). Ο ref κρατά τη σειρά δύο γρήγορων
   // πατημάτων, όπως στην αποκάλυψη παραπάνω.
+  // ΜΟΝΟ ΑΦΟΥ ΔΙΑΒΑΣΤΟΥΝ ΟΙ ΠΡΟΤΙΜΗΣΕΙΣ. Πριν από αυτό (ή αν η ανάγνωση έπεσε)
+  // οι refs είναι κενοί και μία πινέζα θα έγραφε πάνω από όσες υπάρχουν ήδη.
   const setPinned = (id: string, on: boolean) => {
-    const before = revealedRef.current;
+    if (!navPrefsLoaded || navPrefsFailed) {
+      notify('Οι προτιμήσεις της μπάρας δεν έχουν διαβαστεί ακόμη. Δοκίμασε ξανά σε λίγο.', { tone: 'warning' });
+      return;
+    }
+    const before = pinsRef.current;
     const next = on ? pin(before, id) : unpin(before, id);
     if (next === before) return;
-    revealedRef.current = next;
-    setRevealedTabs(next);
+    pinsRef.current = next;
+    setPinnedTabs(next);
     if (!user) return;
     void saved(on ? 'Το εργαλείο δεν μπήκε στη μπάρα' : 'Το εργαλείο δεν βγήκε από τη μπάρα',
-      supabase.from('onboarding_progress').upsert({ user_id: user.id, revealed_tabs: next }, { onConflict: 'user_id' }))
+      supabase.from('onboarding_progress').upsert({ user_id: user.id, revealed_tabs: withPins(revealedRef.current, next) }, { onConflict: 'user_id' }))
       .then(ok => {
-        if (ok || !mountedRef.current || revealedRef.current !== next) return;
-        revealedRef.current = before;
-        setRevealedTabs(before);
+        if (ok || !mountedRef.current || pinsRef.current !== next) return;
+        pinsRef.current = before;
+        setPinnedTabs(before);
       });
   };
 
@@ -617,6 +628,9 @@ export function useDashboard() {
           const loadedTabs = sanitizeRevealed(rec?.revealed_tabs, NAV_ITEMS.map(i => i.id));
           revealedRef.current = loadedTabs;
           setRevealedTabs(loadedTabs);
+          const loadedPins = pinsOf(rec?.revealed_tabs);
+          pinsRef.current = loadedPins;
+          setPinnedTabs(loadedPins);
           setNavShowAll(!!rec?.nav_show_all);
           setNavPrefsLoaded(true);
         }
@@ -840,6 +854,6 @@ export function useDashboard() {
     startState, toggleStartPanel, effProfileType, ownerCtx, showAllTabsPref, disclosure,
     setNavShowAllPref, showAllTabs, fetchProperties, tryAddProperty, openWizard, updateStatus, deleteProperty,
     scanBusy, setScanBusy, setScanDirty, closeQuickAdd, requestCloseQuickAdd, signOut, enfiaCarry, dropEnfiaCarry, commitEnfiaCarry,
-    workspace, shortTermOwner, pinnedTabs: revealedTabs, setPinned,
+    workspace, shortTermOwner, pinnedTabs, setPinned,
   }
 }

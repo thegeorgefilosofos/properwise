@@ -73,7 +73,7 @@ const AccountantInvites = dynamic(() => import('./components/AccountantInvites')
 import { hasAssistant } from '@/lib/billing/aiLimits';
 import { enfiaCarryWizard } from '@/lib/tools/enfiaCarry';
 import { isTabVisible, hiddenTabCount } from '@/lib/nav/disclosure';
-import { inSimpleBar, sheetTools, isPinned, TOOL_NOTES } from '@/lib/nav/workspace';
+import { inSimpleBar, sheetTools, isPinned, canPin, TOOL_NOTES } from '@/lib/nav/workspace';
 import { ToolsSheet } from './components/shell/ToolsSheet';
 import { askAssistant } from './components/AssistantStrip';
 import { NoaOrb } from './components/NoaOrb';
@@ -334,7 +334,8 @@ export default function Dashboard() {
   const inBar = (id: string) => inSimpleBar(id, simpleIn);
   const toolRows = sheetTools(id => isTabPurchasable(effProfileType, id) && navVisible(id)).map(id => ({
     id, label: tabName(id), note: TOOL_NOTES[id], icon: NAV_ICON[id] || '', locked: !isTabAllowed(ent, id),
-    pinned: isPinned(id, pinnedTabs), auto: !isPinned(id, pinnedTabs) && inSimpleBar(id, { ...simpleIn, showAll: false }),
+    pinned: isPinned(id, pinnedTabs), pinnable: canPin(id),
+    auto: !isPinned(id, pinnedTabs) && inSimpleBar(id, { ...simpleIn, showAll: false }),
   }));
 
   // ═══ «ΣΥΝΔΕΣΗ AIRBNB / BOOKING» ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ ΚΑΙ ΣΤΟ ΗΜΕΡΟΛΟΓΙΟ ═══════════
@@ -773,10 +774,12 @@ export default function Dashboard() {
           )}
           {/* ΤΟ ΗΣΥΧΟ «N ΝΕΑ»: ό,τι ήρθε μόνο του, στη μπάρα για να φαίνεται από
               κάθε καρτέλα. Μόνο όταν υπάρχει κάτι· ποτέ αναδυόμενο. */}
-          {selected && !simple && <NewsChip userId={user.id} onNavigate={(t)=>setNav(t)} />}
+          {/* ΤΟ «N ΝΕΑ» ΜΕΝΕΙ ΚΑΙ ΣΤΟΝ ΑΠΛΟ ΧΩΡΟ: ό,τι ήρθε μόνο του (email, myDATA)
+              δεν έχει άλλη πόρτα. Φαίνεται μόνο όταν υπάρχει κάτι. */}
+          {selected && <NewsChip userId={user.id} onNavigate={(t)=>setNav(t)} />}
           {/* Η ΝΟΑ ΕΝΑ ΠΑΤΗΜΑ ΜΑΚΡΙΑ ΚΑΙ ΣΤΟ ΤΗΛΕΦΩΝΟ (απλός χώρος). Από τα 769 πλέει
               το δικό της κουμπί· ως τα 768 στέκεται εδώ, στη θέση της αναζήτησης, που
-              ζει στα «Περισσότερα εργαλεία» και στο Ctrl/⌘K. */}
+              ζει στα «Περισσότερα εργαλεία» και στο Ctrl/⌘K. Το «N νέα» μένει δίπλα της. */}
           {selected && simple && (
             <button type="button" className="topbar-noa po-hov-fill" onClick={() => askAssistant()} aria-label={E ? E.noaName : ASSISTANT_NAME}>
               <NoaOrb size={26} />

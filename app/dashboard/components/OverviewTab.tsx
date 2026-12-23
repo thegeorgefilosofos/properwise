@@ -103,7 +103,8 @@ import { MYDATA_ON } from '@/lib/mydata/flag'
 import { YearReadySkeleton } from './YearReadyMeter'
 import OwnerHome, { OverviewMore, type FourCellKey } from './OwnerHome'
 import { OWNER_HOME } from './ownerHomeCopy'
-import { ownerFour, ownerFourText } from '@/lib/home/ownerFour'
+import { ownerFour, ownerFourText, leaseMonthsIn } from '@/lib/home/ownerFour'
+import { isTabPurchasable } from '@/lib/billing/entitlements'
 import { fe as feMoney, grDate } from '@/lib/core/format'
 import { sendToAccountant, ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import type { ReadyItem } from '@/lib/accounting/yearReady'
@@ -1096,6 +1097,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     year, today: todayAthens, let: isLet(prop), shortTerm: isShortTerm(prop),
     enfia: { annual: enfiaNow.annual, instalments: enfiaNow.instalments, source: enfiaNow.inUse.source },
     rentTax: estTax, received: fi.received, expected: fi.expected,
+    // Μίσθωση που ξεκίνησε ή λήγει μέσα στη χρονιά: το «από» μετρά μόνο τους μήνες της.
+    leaseMonths: readStatus(prop) === 'rent_long' ? leaseMonthsIn(year, tenantFull?.lease_start, tenantFull?.lease_end) : undefined,
+    unread: moneyGap,
   });
   const fourText = ownerFourText(four, { year, fe: feMoney, date: grDate }, EO ? 'en' : 'el');
   // ΤΟ ΕΝΟΙΚΙΟ ΤΟΥ ΜΗΝΑ ΣΤΟ ΚΕΛΙ ΤΩΝ ΕΝΟΙΚΙΩΝ, ΜΕ ΕΝΑ ΠΑΤΗΜΑ. Οταν ο ιδιοκτήτης
@@ -1113,7 +1117,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     if (k === 'enfia') return four.enfia.missing ? () => onNavigate('edit-enfia') : () => onNavigate('accounting');
     if (k === 'tax') return () => onNavigate('accounting');
     const to = readStatus(prop) === 'rent_long' ? 'tenant' : readStatus(prop) === 'rent_short' ? 'clients' : null;
-    return to && tabVisible(to) ? () => onNavigate(to) : null;
+    // Οι Επισκέπτες θέλουν επαγγελματικό πακέτο: στον ιδιώτη δεν οδηγούμε σε λουκέτο
+    // που δεν ανοίγει ποτέ (όπως το `peopleTab` και η κάρτα της σύνδεσης).
+    return to && tabVisible(to) && isTabPurchasable(profileType, to) ? () => onNavigate(to) : null;
   };
 
   if (loading) return (
@@ -1144,6 +1150,31 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           today={todayIso}
           onSaved={afterRent}
         />
+  ) : null;
+
+  // ΤΙ ΔΕΝ ΔΙΑΒΑΣΤΗΚΕ, ΜΕ ΚΟΥΜΠΙ ΓΙΑ ΝΑ ΞΑΝΑΔΟΚΙΜΑΣΕΙ. Στον απλό χώρο στέκεται
+  // κάτω από τα τέσσερα, όχι μέσα στην κλειστή «Όλη η εικόνα»: τα κελιά λένε
+  // «Δεν διαβάστηκε» και παραπέμπουν εδώ.
+  const failedBanner = failedReads.length > 0 ? (
+        <div role="alert">
+          <InfoBanner tone="negative">
+            <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+              <span style={{flex:1,minWidth:220}}>
+                {EO ? EO.failed.sentence(new Set(failedReads).size) : failedSentence(failedReads)}{' '}
+                {EO ? (moneyGap ? EO.failed.money : EO.failed.partial) : moneyGap ? 'Ώσπου να διαβαστούν, δεν δείχνουμε σύνολα: θα ήταν μισά.' : 'Ό,τι βλέπεις από κάτω μπορεί να μην είναι πλήρες.'}
+              </span>
+              {/* Σβηστό, όχι `disabled`: το `disabled` βγάζει την εστίαση από το
+                  κουμπί τη στιγμή που πατήθηκε (κανόνας του `dimmed`, Theme.tsx). */}
+              <Btn dimmed={retrying} onClick={() => {
+                if (retrying) return;
+                setRetrying(true);
+                setRetryNote('');
+                retryAsked.current = true;
+                void reload({ immediate: true }).finally(() => setRetrying(false));
+              }}>{EO ? (retrying ? EO.failed.retrying : EO.failed.retry) : retrying ? 'Φορτώνω…' : 'Δοκίμασε ξανά'}</Btn>
+            </div>
+          </InfoBanner>
+        </div>
   ) : null;
 
   // Το «⋯» της κεφαλίδας: αναφορά PDF και στοιχεία ακινήτου. Μία λίστα, δύο θέσεις
@@ -1216,6 +1247,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           actions={heroMenu} />
       )}
       {simple && rentDialog}
+      {simple && failedBanner}
+      {simple && <PolicyNotice />}
       {simple && <CorrectionNotice rows={corrections} />}
       {simple && startSlot}
       {simple && isShortTerm(prop) && channelSlot}
@@ -1441,27 +1474,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           μία γραμμή, όχι κάρτα: παρούσα, χωρίς να διεκδικεί τη θέση των ποσών. */}
       {/* ΤΙ ΔΕΝ ΔΙΑΒΑΣΤΗΚΕ, ΜΕ ΤΟ ΟΝΟΜΑ ΤΟΥ. Ως τις 08/10/2026 μια ανάγνωση που
           έπεφτε γινόταν «0€» ή «Δεν εκκρεμεί τίποτα» (lib/home/readFailures.ts). */}
-      {failedReads.length > 0 && (
-        <div role="alert">
-          <InfoBanner tone="negative">
-            <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-              <span style={{flex:1,minWidth:220}}>
-                {EO ? EO.failed.sentence(new Set(failedReads).size) : failedSentence(failedReads)}{' '}
-                {EO ? (moneyGap ? EO.failed.money : EO.failed.partial) : moneyGap ? 'Ώσπου να διαβαστούν, δεν δείχνουμε σύνολα: θα ήταν μισά.' : 'Ό,τι βλέπεις από κάτω μπορεί να μην είναι πλήρες.'}
-              </span>
-              {/* Σβηστό, όχι `disabled`: το `disabled` βγάζει την εστίαση από το
-                  κουμπί τη στιγμή που πατήθηκε (κανόνας του `dimmed`, Theme.tsx). */}
-              <Btn dimmed={retrying} onClick={() => {
-                if (retrying) return;
-                setRetrying(true);
-                setRetryNote('');
-                retryAsked.current = true;
-                void reload({ immediate: true }).finally(() => setRetrying(false));
-              }}>{EO ? (retrying ? EO.failed.retrying : EO.failed.retry) : retrying ? 'Φορτώνω…' : 'Δοκίμασε ξανά'}</Btn>
-            </div>
-          </InfoBanner>
-        </div>
-      )}
+      {!simple && failedBanner}
       {/* ═══ «ΤΙ ΧΡΕΙΑΖΕΤΑΙ ΤΩΡΑ» ΣΤΗΝ ΠΡΩΤΗ ΟΘΟΝΗ ══════════════════════════
           Μία λίστα «τι χρειάζεται τώρα», στη θέση των τεσσάρων που έλεγαν εν
           μέρει τα ίδια πράγματα. Η συγχώνευση γίνεται στο lib/home/agenda.ts.
@@ -1479,7 +1492,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       {/* Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ ΚΑΤΩ ΑΠΟ ΤΙΣ ΕΚΚΡΕΜΟΤΗΤΕΣ (πάνελ πελατών, εύρημα 23).
           Κάτω από τον αριθμό έπιανε τη δεύτερη θέση της πρώτης οθόνης, πάνω από
           τις προθεσμίες. Μένει στη ροή, όχι πλωτή: ως πλωτή έπεφτε πάνω στην ατζέντα. */}
-      <PolicyNotice />
+      {!simple && <PolicyNotice />}
       {MydataOverview && <MydataOverview onConnect={() => onNavigate('mydata')} />}
 
       {/* Ο ΧΑΙΡΕΤΙΣΜΟΣ ΤΗΣ ΝΟΑΣ ΠΙΣΩ ΑΠΟ ΤΟ «Ν» (αξιολόγηση «πιο απλό», 29/11/2026).

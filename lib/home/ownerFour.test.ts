@@ -1,6 +1,6 @@
 // Τεστ για τα τέσσερα της αρχικής του ιδιοκτήτη: ΕΝΦΙΑ, φόρος ενοικίων, ενοίκια, λογιστής.
 // Τα ποσά των παραδειγμάτων είναι είσοδοι· ό,τι ελέγχεται είναι το πώς διαβάζονται.
-import { ownerFour, ownerFourText } from './ownerFour'
+import { ownerFour, ownerFourText, leaseMonthsIn } from './ownerFour'
 import { fe, grDate } from '../core/format'
 
 let passed = 0, failed = 0
@@ -79,6 +79,26 @@ const est = (source: 'declared' | 'lastYear' | 'estimate') => ownerFourText(owne
 ok('ΕΝΦΙΑ εκτίμηση: το λέει πρώτο', est('estimate') === `Εκτίμηση · 11η δόση ${grDate('2026-11-30')} · ${fe(10.79)}`)
 ok('ΕΝΦΙΑ περσινός: το λέει πρώτο', est('lastYear') === `Περσινό ποσό · 11η δόση ${grDate('2026-11-30')} · ${fe(10.79)}`)
 ok('ΕΝΦΙΑ από εκκαθαριστικό: χωρίς πρόθεμα', est('declared') === `11η δόση ${grDate('2026-11-30')} · ${fe(10.79)}`)
+// ── Μίσθωση που δεν πιάνει όλη τη χρονιά: το «από» μετρά μόνο τους μήνες της ──
+ok('ολόκληρη χρονιά: 12', leaseMonthsIn(2026, '2024-03-01', null) === 12)
+ok('από Ιούλιο: 6', leaseMonthsIn(2026, '2026-07-01', null) === 6)
+ok('από 15 Ιουλίου: ο Ιούλιος μετρά', leaseMonthsIn(2026, '2026-07-15', null) === 6)
+ok('ως τέλος Μαρτίου: 3', leaseMonthsIn(2026, '2025-01-01', '2026-03-31') === 3)
+ok('Μάιος ως Αύγουστος: 4', leaseMonthsIn(2026, '2026-05-01', '2026-08-31') === 4)
+ok('μίσθωση άλλης χρονιάς: 0', leaseMonthsIn(2026, '2027-01-01', null) === 0 && leaseMonthsIn(2026, '2020-01-01', '2025-12-31') === 0)
+ok('χωρίς ημερομηνίες: 12', leaseMonthsIn(2026, null, null) === 12)
+ok('χαλασμένη ημερομηνία: 12', leaseMonthsIn(2026, 'χθες', undefined) === 12)
+const half = ownerFour({ ...base, received: 3600, expected: 7200, leaseMonths: 6 })
+ok('μισή χρονιά: το αναμενόμενο είναι έξι μήνες', half.rent.expected === 3600 && half.rent.share === 1)
+ok('μηδέν μήνες: χωρίς «από» και χωρίς μπάρα', ownerFour({ ...base, leaseMonths: 0 }).rent.expected === null)
+
+// ── Ό,τι δεν διαβάστηκε δεν γράφεται «0,00€» ───────────────────────────────
+const unread = ownerFourText(ownerFour({ ...base, unread: true }), { year: 2026, fe, date: grDate }, 'el')
+ok('δεν διαβάστηκε: ο φόρος λέει ότι περιμένει', unread.tax.value === 'Δεν διαβάστηκε' && unread.tax.note === 'Δοκίμασε ξανά από την κάρτα από κάτω')
+ok('δεν διαβάστηκε: τα ενοίκια το ίδιο', unread.rent.value === 'Δεν διαβάστηκε')
+ok('δεν διαβάστηκε: καμία μπάρα', ownerFour({ ...base, unread: true }).rent.share === null)
+ok('δεν διαβάστηκε: ο ΕΝΦΙΑ μένει (έρχεται από τα στοιχεία του ακινήτου)', unread.enfia.value === fe(129.5))
+
 ok('κανένα κείμενο δεν λέει «βοηθός»', JSON.stringify(t).indexOf('βοηθ') < 0)
 
 console.log(`home/ownerFour.test.ts: ${passed} passed, ${failed} failed`)

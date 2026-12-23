@@ -34,12 +34,34 @@ export interface OwnerFourInput {
   received: number;
   /** Όσα περιμένουμε για όλο το έτος (μίσθωμα × 12). Μηδέν όταν δεν ξέρουμε. */
   expected: number;
+  /**
+   * Πόσους μήνες του έτους πιάνει η μίσθωση (`leaseMonthsIn`). Χωρίς αυτό, 12.
+   * Μίσθωση από τον Ιούλιο δεν «χρωστά» τον Ιανουάριο: το «από» μετρά τους μήνες της.
+   */
+  leaseMonths?: number;
+  /** Μία ανάγνωση με ποσά απέτυχε: φόρος και ενοίκια δεν γράφονται ως ποσά. */
+  unread?: boolean;
+}
+
+/**
+ * Οι μήνες του `year` που πιάνει μια μίσθωση από `start` ως `end` (ISO, το τέλος
+ * προαιρετικό). Ο μήνας της έναρξης και ο μήνας της λήξης μετρούν ολόκληροι,
+ * όπως οι δόσεις του μισθωτηρίου. Χωρίς ή με χαλασμένη έναρξη, όλη η χρονιά.
+ */
+export function leaseMonthsIn(year: number, start: string | null | undefined, end: string | null | undefined): number {
+  const ym = (d: string | null | undefined): number | null => {
+    const m = typeof d === 'string' ? /^(\d{4})-(\d{2})/.exec(d) : null;
+    return m ? Number(m[1]) * 12 + Number(m[2]) - 1 : null;
+  };
+  const from = Math.max(ym(start) ?? year * 12, year * 12);
+  const to = Math.min(ym(end) ?? year * 12 + 11, year * 12 + 11);
+  return Math.max(0, to - from + 1);
 }
 
 export interface OwnerFour {
   enfia: { amount: number | null; missing: boolean; paidOff: boolean; next: { no: number; date: string; amount: number } | null; single: boolean; source: 'declared' | 'lastYear' | 'estimate' | 'none' };
-  tax: { amount: number; let: boolean };
-  rent: { kind: 'rent' | 'stays' | 'none'; amount: number | null; expected: number | null; share: number | null };
+  tax: { amount: number; let: boolean; unread: boolean };
+  rent: { kind: 'rent' | 'stays' | 'none'; amount: number | null; expected: number | null; share: number | null; unread: boolean };
 }
 
 const money = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
@@ -49,8 +71,10 @@ export function ownerFour(i: OwnerFourInput): OwnerFour {
   const plan = [...i.enfia.instalments].sort((a, b) => a.date.localeCompare(b.date));
   const next = annual > 0 ? plan.find(x => x.date >= i.today) ?? null : null;
   const received = money(i.received);
-  const expected = money(i.expected);
+  const months = i.leaseMonths == null ? 12 : Math.max(0, Math.min(12, i.leaseMonths));
+  const expected = Math.round(money(i.expected) * months / 12 * 100) / 100;
   const earning = i.let || received > 0;
+  const unread = !!i.unread;
   return {
     enfia: {
       amount: annual > 0 ? annual : null,
@@ -60,11 +84,11 @@ export function ownerFour(i: OwnerFourInput): OwnerFour {
       single: plan.length === 1,
       source: i.enfia.source ?? 'declared',
     },
-    tax: { amount: money(i.rentTax), let: earning },
+    tax: { amount: money(i.rentTax), let: earning, unread },
     rent: earning
       ? { kind: i.shortTerm ? 'stays' : 'rent', amount: received, expected: expected > 0 ? expected : null,
-          share: expected > 0 ? Math.min(1, received / expected) : null }
-      : { kind: 'none', amount: null, expected: null, share: null },
+          share: expected > 0 && !unread ? Math.min(1, received / expected) : null, unread }
+      : { kind: 'none', amount: null, expected: null, share: null, unread },
   };
 }
 
@@ -99,15 +123,19 @@ export function ownerFourText(
     : r.expected != null
       ? (en ? `of ${f.fe(r.expected)} for ${y}` : `από ${f.fe(r.expected)} του ${y}`)
       : (en ? `So far in ${y}` : `Ως σήμερα, ${y}`);
+  const unreadValue = en ? 'Not read' : 'Δεν διαβάστηκε';
+  const unreadNote = en ? 'Try again from the card below' : 'Δοκίμασε ξανά από την κάρτα από κάτω';
   return {
     enfia: { title: `${en ? 'ENFIA' : 'ΕΝΦΙΑ'} ${y}`, value: e.amount == null ? (en ? 'No amount yet' : 'Χωρίς ποσό') : f.fe(e.amount), note: from + enfiaNote },
     tax: {
       title: en ? `Rental income tax ${y}` : `Φόρος ενοικίων ${y}`,
-      value: f.fe(m.tax.amount),
-      note: m.tax.let
+      value: m.tax.unread ? unreadValue : f.fe(m.tax.amount),
+      note: m.tax.unread ? unreadNote : m.tax.let
         ? (en ? `Estimate for the ${y + 1} tax return` : `Εκτίμηση για τη δήλωση του ${y + 1}`)
         : (en ? 'No rent, no rental income tax' : 'Χωρίς ενοίκιο δεν υπάρχει φόρος ενοικίων'),
     },
-    rent: { title: rentTitle, value: f.fe(r.amount ?? 0), note: rentNote },
+    rent: r.unread
+      ? { title: rentTitle, value: unreadValue, note: unreadNote }
+      : { title: rentTitle, value: f.fe(r.amount ?? 0), note: rentNote },
   };
 }
