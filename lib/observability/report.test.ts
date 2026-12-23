@@ -179,6 +179,24 @@ const event = (body: string) => JSON.parse(body.split('\n')[2]) as Record<string
   ok('…ούτε ως σκέτο κείμενο', !worthReporting('Invalid login credentials'))
   // Αλλά ένα ΑΛΗΘΙΝΟ σφάλμα ταξιδεύει κανονικά — το φίλτρο είναι στενό.
   ok('αληθινό σφάλμα ταξιδεύει', worthReporting(new Error('Cannot read properties of undefined')))
+
+  // ΚΩΔΙΚΑΣ ΠΟΥ ΔΕΝ ΕΙΝΑΙ ΔΙΚΟΣ ΜΑΣ (Sentry 22/12/2026, τα δύο ανοιχτά θέματα
+  // παραγωγής): επέκταση του Chrome (PROPERWISE-E) και το σενάριο που βάζει ο
+  // εσωτερικός περιηγητής του Facebook/Instagram στο Android (PROPERWISE-F).
+  // Οι στοίβες, όπως ήρθαν:
+  ok('σφάλμα επέκτασης του Chrome δεν ταξιδεύει', !worthReporting(Object.assign(
+    new Error('Window message "chrome: call method" timed out.'),
+    { stack: 'Error: Window message "chrome: call method" timed out.\n    at chrome-extension://cldmemdnllncchfahbcnjijheaolemfk/assets/js/ff-content.js:13:102451' })))
+  ok('σφάλμα του εσωτερικού περιηγητή εφαρμογής δεν ταξιδεύει', !worthReporting(Object.assign(
+    new Error('Error invoking postMessage: Java object is gone'),
+    { stack: 'Error: Error invoking postMessage: Java object is gone\n    at sendDataToNative (iabjs://navigation_performance_logger_android:1:11722)\n    at sendBeforeUnloadMessage (iabjs://navigation_performance_logger_android:1:15376)\n    at iabjs://navigation_performance_logger_android:1:20806' })))
+  ok('σφάλμα επέκτασης του Firefox και του Safari δεν ταξιδεύει',
+    !worthReporting(Object.assign(new Error('x'), { stack: 'Error: x\n    at f (moz-extension://abc/content.js:1:1)' }))
+    && !worthReporting(Object.assign(new Error('x'), { stack: 'x@safari-web-extension://abc/c.js:1:1' })))
+  // Αρκεί ΕΝΑ καρέ από τον δικό μας κώδικα για να ταξιδέψει: η επέκταση μπορεί
+  // να κάλεσε συνάρτησή μας που έσκασε.
+  ok('μικτή στοίβα με καρέ της σελίδας ταξιδεύει', worthReporting(Object.assign(new Error('x'), {
+    stack: 'Error: x\n    at a (https://properwise.gr/_next/static/chunks/abc.js:1:1)\n    at b (chrome-extension://abc/c.js:1:1)' })))
 }
 
 // ═══ Η ΥΠΟΣΧΕΣΗ ΤΗΣ ΑΠΟΣΤΟΛΗΣ ═════════════════════════════════════════════
