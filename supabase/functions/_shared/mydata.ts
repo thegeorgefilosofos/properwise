@@ -692,6 +692,11 @@ export interface RequestDocsParams {
    * Το ΑΦΜ ελέγχεται ακόμη (με αυτό φιλτράρει ο κινητήρας) αλλά δεν φεύγει.
    */
   own?: boolean
+  /**
+   * Το ταβάνι του δεύτερου περάσματος (mydataEngine.ts, «επαλήθευση»): μόνο
+   * ΜΑΡΚ έως αυτόν. Παράμετρος `maxMark` της RequestDocs (§4.2).
+   */
+  maxMark?: string | null
 }
 
 /**
@@ -701,10 +706,12 @@ export interface RequestDocsParams {
 export function requestDocsUrl(base: string, p: RequestDocsParams): string {
   if (!afmOk(p.entityVatNumber)) throw new Error('bad_afm')
   if (!/^\d{1,19}$/.test(p.mark)) throw new Error('bad_mark')
+  if (p.maxMark != null && !/^\d{1,19}$/.test(p.maxMark)) throw new Error('bad_mark')
   const q = new URLSearchParams({ mark: p.mark })
   if (!p.own) q.set('entityVatNumber', p.entityVatNumber)
   q.set('dateFrom', aadeDate(p.dateFrom))
   q.set('dateTo', aadeDate(p.dateTo))
+  if (p.maxMark != null) q.set('maxMark', p.maxMark)
   if (p.next) {
     q.set('nextPartitionKey', p.next.partitionKey)
     q.set('nextRowKey', p.next.rowKey)

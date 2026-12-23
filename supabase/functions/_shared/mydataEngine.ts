@@ -38,6 +38,23 @@
 //   · ΙΔΙΟ ΕΡΩΤΗΜΑ ΣΕ ΟΛΗ ΤΗ ΣΕΛΙΔΟΠΟΙΗΣΗ: το `dateTo` παγώνει μέσα στο σημείο
 //     συνέχισης, ώστε μια συνέχιση την άλλη μέρα να στέλνει το token με το
 //     ερώτημα που το γέννησε.
+//   · ΔΕΥΤΕΡΟ ΠΕΡΑΣΜΑ ΜΕ ΤΑΒΑΝΙ (έλεγχος 23/12/2026): το παγωμένο `dateTo`
+//     αφήνει απέξω ό,τι εκδόθηκε μετά από αυτό. Αν η σελιδοποίηση κράτησε πάνω
+//     από ένα τρέξιμο ή άλλαξε μέρα, ένα τέτοιο παραστατικό μπορεί να έχει ΜΑΡΚ
+//     κάτω από τον μεγαλύτερο που είδαμε (το παλιό παραστατικό που διαβιβάστηκε
+//     αργότερα) και θα χανόταν σιωπηλά όταν προχωρούσε ο ΜΑΡΚ. Γι' αυτό, πριν
+//     προχωρήσει, ξαναζητείται το ίδιο εύρος με `maxMark` = ο μεγαλύτερος που
+//     είδαμε και σημερινό `dateTo`. Ο ΜΑΡΚ δίνεται αύξων στη διαβίβαση, άρα κάτω
+//     από το ταβάνι δεν μπαίνει τίποτα νέο: το δεύτερο πέρασμα είναι σταθερό
+//     σύνολο, όσες μέρες κι αν κρατήσει. Τα διπλά τα κρατά έξω η βάση
+//     (`on conflict (client_afm, mark) do nothing`). Ενα τρέξιμο χωρίς
+//     αποθηκευμένη συνέχεια, μέσα στην ίδια μέρα, δεν κάνει δεύτερο πέρασμα.
+//     Το δεύτερο πέρασμα ξεκινά από το `windowFrom` και όχι από την επόμενη
+//     μέρα του παγωμένου `dateTo`: η σειρά της σελιδοποίησης της ΑΑΔΕ δεν είναι
+//     γραμμένη πουθενά, οπότε ένα παλιό παραστατικό που διαβιβάστηκε ΕΝΩ
+//     κρατούσε η συνέχεια μπορεί να έπεσε σε σελίδα που είχε ήδη περάσει.
+//     Κοστίζει όσες σελίδες το πρώτο, μόνο στην πρώτη άντληση με μεγάλο
+//     όγκο· τα παραστατικά γράφονται ήδη από το πρώτο, μόνο ο ΜΑΡΚ περιμένει.
 // ═══════════════════════════════════════════════════════════════════════════
 import {
   parseRequestedDoc, toInboxDoc, classifyHttp, retryDelayMs, requestDocsUrl, aadeHeaders,
@@ -90,6 +107,7 @@ export interface Target {
  * καθόλου (άκυρο χωρίς αναγνώσιμο ΜΑΡΚ).
  */
 export interface Resume {
+  /** Κενό μαζί με το `rowKey`: το δεύτερο πέρασμα δεν έχει ακόμη ζητήσει σελίδα. */
   partitionKey: string
   rowKey: string
   fromMark: string
@@ -97,7 +115,12 @@ export interface Resume {
   dateTo?: string
   capMark?: string | null
   block?: boolean
+  /** Το ταβάνι του δεύτερου περάσματος (`maxMark` της RequestDocs). Χωρίς αυτό: πρώτο πέρασμα. */
+  verify?: string | null
 }
+
+/** Ο μικρότερος από δύο ΜΑΡΚ, με BigInt. */
+const minMark = (a: string, b: string): string => (BigInt(a) < BigInt(b) ? a : b)
 
 export interface IngestDoc {
   mark: string
@@ -310,11 +333,16 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
       const fromMark = t.resume?.fromMark ?? t.lastMark
       let seen = t.resume?.maxMark ?? t.lastMark
       // Το ερώτημα παγώνει για όλη τη σελιδοποίηση, ακόμη και μετά από διακοπή.
-      const dateTo = t.resume?.dateTo ?? athensIso(d.now())
+      let dateTo = t.resume?.dateTo ?? athensIso(d.now())
       let capMark: string | null = t.resume?.capMark ?? null
       let block = t.resume?.block === true
       let quarantined = false
-      let next: ContinuationToken | null = t.resume ? { partitionKey: t.resume.partitionKey, rowKey: t.resume.rowKey } : null
+      // Το ταβάνι του δεύτερου περάσματος· null στο πρώτο.
+      let verify: string | null = t.resume?.verify && /^\d{1,19}$/.test(t.resume.verify) ? t.resume.verify : null
+      let next: ContinuationToken | null = t.resume && t.resume.partitionKey && t.resume.rowKey
+        ? { partitionKey: t.resume.partitionKey, rowKey: t.resume.rowKey } : null
+      // Το πρώτο πέρασμα συνεχίζει σελιδοποίηση άλλου τρεξίματος: θέλει δεύτερο.
+      const spanned = verify === null && next !== null
       try {
         // Α2: το ιστορικό μία φορά ανά πελάτη. Μέσα στο ίδιο τρέξιμο ένας νέος
         // πάροχος μένει νέος για όλα του τα παραστατικά (πιο αυστηρό, όχι πιο χαλαρό).
@@ -328,7 +356,7 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
           if (wait > 0) await d.sleep(wait)
           lastRequest = Date.now()
           const url = requestDocsUrl(d.base, {
-            mark: fromMark, entityVatNumber: t.afm, dateFrom: t.windowFrom, dateTo, next, own: t.own === true,
+            mark: fromMark, entityVatNumber: t.afm, dateFrom: t.windowFrom, dateTo, next, own: t.own === true, maxMark: verify,
           })
           const got = await fetchPage(d, url, headers)
           if (got.kind === 'fail') {
@@ -376,6 +404,9 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
           }
           // Ο ΜΑΡΚ μετρά ΚΑΙ όσα δεν έγιναν δαπάνη: αλλιώς θα ζητιούνταν ξανά κάθε φορά.
           seen = maxMark([...parsed.invoices.map(i => i.mark), ...parsed.cancellations.map(c => c.cancellationMark)], seen)
+          // Στο δεύτερο πέρασμα ο ΜΑΡΚ δεν ξεπερνά το ταβάνι, ακόμη κι αν η ΑΑΔΕ
+          // αγνοήσει το maxMark: ό,τι είναι πάνω από αυτό ξαναζητείται την επόμενη φορά.
+          if (verify !== null) seen = minMark(seen, verify)
           // ΚΑΡΑΝΤΙΝΑ: ο ΜΑΡΚ σταματά πριν από το πρώτο άκυρο, ώστε να ξαναζητηθεί.
           if (parsed.quarantine.length) {
             quarantined = true
@@ -386,7 +417,12 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
             }
           }
           const allowed = block ? null : (capMark !== null && BigInt(capMark) < BigInt(seen) ? capMark : seen)
-          const done = parsed.next === null
+          const legDone = parsed.next === null
+          // ΔΕΥΤΕΡΟ ΠΕΡΑΣΜΑ: όταν το πρώτο τελείωσε αφού κράτησε πάνω από ένα
+          // τρέξιμο ή άλλαξε μέρα, εφόσον βρήκε κάτι μετά τον ΜΑΡΚ αρχής.
+          const toVerify = legDone && verify === null && (spanned || athensIso(d.now()) !== dateTo) && BigInt(seen) > BigInt(fromMark)
+          const done = legDone && !toVerify
+          const today = athensIso(d.now())
           const r = await d.store.ingest({
             lease, consentId: t.consentId, docs,
             cancels: parsed.cancellations.map(c => ({ invoice_mark: c.invoiceMark, cancellation_mark: c.cancellationMark })),
@@ -394,9 +430,11 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
             rejected,
             fetched: parsed.invoices.length + parsed.cancellations.length + parsed.quarantine.length,
             maxMark: allowed,
-            resume: done ? null : {
+            resume: done ? null : toVerify ? {
+              partitionKey: '', rowKey: '', fromMark, maxMark: seen, dateTo: today, capMark, block, verify: seen,
+            } : {
               partitionKey: parsed.next!.partitionKey, rowKey: parsed.next!.rowKey, fromMark, maxMark: seen,
-              dateTo, capMark, block,
+              dateTo, capMark, block, verify,
             },
             done,
           })
@@ -410,6 +448,13 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
               d.alert?.('invalid_invoice', [])
             }
             break
+          }
+          if (toVerify) {
+            // Ιδιο εύρος από τον ίδιο ΜΑΡΚ, με ταβάνι και σημερινό dateTo.
+            verify = seen
+            dateTo = today
+            next = null
+            continue
           }
           next = parsed.next
         }
