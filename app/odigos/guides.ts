@@ -119,9 +119,9 @@ export const GUIDES: readonly Guide[] = [
   {
     href: '/odigos/dilosi-misthosis-taxisnet',
     kicker: 'Ενοίκια',
-    title: 'Δήλωση μίσθωσης στο Taxisnet: νέα, τροποποίηση και λύση',
-    desc: 'Η δήλωση πληροφοριακών στοιχείων μίσθωσης βήμα βήμα: ποιος την κάνει, '
-        + 'τι χρειάζεται, η προθεσμία, η τροποποίηση, η λύση και η αποδοχή από τον ενοικιαστή.',
+    title: 'Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και\u00a0λύση',
+    desc: 'Η δήλωση πληροφοριακών στοιχείων μίσθωσης: ποιος την κάνει, '
+        + 'τι χρειάζεται, η προθεσμία, η τροποποίηση, η λύση και η αποδοχή του ενοικιαστή.',
     published: '2026-12-22',
     updated: '2026-12-22',
     tools: ['/symplirosi-e2', '/ypologismos-forou-enoikion'],
@@ -131,8 +131,8 @@ export const GUIDES: readonly Guide[] = [
   {
     href: '/odigos/vraxyxronia-ama-prodiagrafes-2026',
     kicker: 'Βραχυχρόνια',
-    title: 'Βραχυχρόνια 2026: ΑΜΑ και προδιαγραφές',
-    desc: 'Η αναστολή νέων εγγραφών στο κέντρο της Αθήνας, γιατί ο ΑΜΑ δεν μεταβιβάζεται, '
+    title: 'Βραχυχρόνια μίσθωση 2026: ΑΜΑ, αναστολή και προδιαγραφές',
+    desc: 'Η αναστολή εγγραφών στο κέντρο της Αθήνας, γιατί ο ΑΜΑ δεν μεταβιβάζεται, '
         + 'οι προδιαγραφές ασφαλείας και τα πρόστιμα.',
     published: '2026-09-27',
     // ΕΠΑΛΗΘΕΥΣΗ 27/10/2026, ΕΓΚΡΙΣΗ ΙΔΙΟΚΤΗΤΗ. Ήταν εκτός καταλόγου από 13/10/2026
@@ -145,7 +145,7 @@ export const GUIDES: readonly Guide[] = [
     // «Σχετικών οδηγών» άφηνε τον οδηγό του στεγαστικού με δύο συνδέσμους.
     // 12/11/2026: το τέλος ανθεκτικότητας με το άρθρο 44 ν. 5177/2025 (το 53 ν.
     // 4389/2016 καταργήθηκε) και ο ν. 5073/2023 με τη σωστή ημερομηνία ΦΕΚ.
-    updated: '2026-12-10',
+    updated: '2026-12-22',
     tools: ['/vraxyxronia-i-makroxronia'],
     topic: 'enoikia',
     rules: ['str-registry', 'str-freeze', 'climate-levy'],
@@ -174,7 +174,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Από τη μεικτή απόδοση αφαιρούνται ο φόρος στο πραγματικό κλιμάκιο, ο ΕΝΦΙΑ '
         + 'και οι δαπάνες. Τι μένει καθαρό, με παράδειγμα σε ευρώ.',
     published: '2026-09-21',
-    updated: '2026-10-20',
+    updated: '2026-12-22',
     tools: ['/kathari-apodosi', '/ypologismos-stegastikou-daneiou', '/exoda-agoras-akinitou', '/sygkrisi-timologion-revmatos'],
     topic: 'agora',
     rules: ['rental-brackets', 'presumptive-deduction', 'enfia-coefficients'],
@@ -189,7 +189,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'ΕΝΦΙΑ, Ε9, προσυμπληρωμένη δήλωση, Ε1/Ε2 και οι μηνιαίες υποχρεώσεις '
         + 'της βραχυχρόνιας, με ημερομηνία, υπεύθυνο και επίσημη πηγή.',
     published: '2026-09-27',
-    updated: '2026-12-10',
+    updated: '2026-12-22',
     tools: ['/ypologismos-enfia', '/ypologismos-forou-enoikion', '/vraxyxronia-i-makroxronia'],
     topic: 'enfia',
     rules: ['enfia-instalments', 'income-tax-instalments', 'lease-declaration', 'str-registry'],
@@ -204,7 +204,7 @@ export const GUIDES: readonly Guide[] = [
     desc: `Από ${grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)} το ενοίκιο κατοικίας πρέπει να εισπράττεται μέσω τράπεζας για να μη χαθεί `
         + `η έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}. Τι ισχύει για τα εισοδήματα ${FIRST_YEAR_BANK_RECEIPT - 2} και ${FIRST_YEAR_BANK_RECEIPT - 1}.`,
     published: '2026-09-27',
-    updated: '2026-10-20',
+    updated: '2026-12-22',
     tools: ['/ypologismos-forou-enoikion'],
     topic: 'enoikia',
     rules: ['presumptive-deduction', 'rental-brackets'],
@@ -217,7 +217,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ποιες μισθώσεις αφορά το όριο αναπροσαρμογής, ποιες όχι, τι ισχύει στις νέες '
         + 'συμβάσεις και ποιοι εκμισθωτές εξαιρούνται.',
     published: '2026-09-27',
-    updated: '2026-12-10',
+    updated: '2026-12-22',
     tools: ['/anaprosarmogi-enoikiou', '/kathari-apodosi'],
     topic: 'enoikia',
     rules: ['rent-adjustment-cap', 'cpi-index'],
@@ -288,8 +288,8 @@ export const GUIDES: readonly Guide[] = [
     href: '/odigos/timi-zonis-antikeimeniki-axia',
     kicker: 'ΕΝΦΙΑ',
     title: 'Τιμή ζώνης και αντικειμενική αξία: πώς τη βρίσκω',
-    desc: 'Τι είναι η τιμή ζώνης και η αντικειμενική αξία, πώς τη βρίσκεις στον επίσημο χάρτη, '
-        + 'πού μετρά και πώς αμφισβητείται.',
+    desc: 'Η τιμή ζώνης είναι η τιμή ανά τ.μ. της περιοχής· με τους συντελεστές βγαίνει η αντικειμενική '
+        + 'αξία. Πού τη βρίσκεις και πώς αμφισβητείται.',
     published: '2026-12-22',
     updated: '2026-12-22',
     tools: ['/ypologismos-enfia', '/exoda-agoras-akinitou'],
@@ -300,8 +300,8 @@ export const GUIDES: readonly Guide[] = [
     href: '/odigos/e9-dilosi-stoixeion-akiniton',
     kicker: 'ΕΝΦΙΑ',
     title: 'Ε9: τι είναι, πότε υποβάλλεται και πώς διορθώνεται',
-    desc: 'Η δήλωση στοιχείων ακινήτων: τι δηλώνεται, η προθεσμία μετά από αγορά '
-        + 'ή κληρονομιά, πώς διορθώνεται ένα λάθος και τι αλλάζει στον ΕΝΦΙΑ.',
+    desc: 'Στο Ε9 δηλώνεις τα ακίνητά σου στην ΑΑΔΕ και από αυτό βγαίνει ο ΕΝΦΙΑ. '
+        + 'Πότε υποβάλλεται μετά από αγορά ή κληρονομιά, πώς διορθώνεται.',
     published: '2026-12-22',
     updated: '2026-12-22',
     tools: ['/ypologismos-enfia'],
@@ -311,7 +311,7 @@ export const GUIDES: readonly Guide[] = [
   {
     href: '/odigos/goniki-paroxi-akinitou',
     kicker: 'Μεταβίβαση',
-    title: 'Γονική παροχή ακινήτου: φόρος και διαδικασία',
+    title: 'Γονική παροχή ακινήτου: φόρος, αφορολόγητο και διαδικασία',
     desc: 'Πόσος φόρος βγαίνει σε γονική παροχή και δωρεά ακινήτου, το εφάπαξ αφορολόγητο, '
         + 'η απαλλαγή πρώτης κατοικίας και τα βήματα ως το συμβόλαιο, με παράδειγμα.',
     published: '2026-12-22',

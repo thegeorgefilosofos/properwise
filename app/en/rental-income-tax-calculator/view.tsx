@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fmtFor } from '@/lib/core/format';
-import { RENTAL_TAX_BRACKETS_2026, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_NEW_BRACKETS, STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax';
+import { RENTAL_TAX_BRACKETS_2026, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_NEW_BRACKETS, STR_INDIVIDUAL_MAX_PROPERTIES, rentalBracketsForYear } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE, bankReceiptMatters } from '@/lib/billing/presumptive';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { RENT_PAGE_EN, rentFaqEn } from '@/lib/i18n/en/tools/rent';
@@ -52,6 +52,20 @@ export default function Page() {
     bankFrom: firstOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT), bankYear: FIRST_YEAR_BANK_RECEIPT,
     strMax: STR_INDIVIDUAL_MAX_PROPERTIES, strBusiness: STR_INDIVIDUAL_MAX_PROPERTIES + 1,
   });
+  // The answer first (22/12/2026): 40 to 60 words, from the same brackets and worked example.
+  const scale = rentalBracketsForYear(year).map(b => pct(b.rate)).join(' / ');
+  const quick = {
+    q: `How much is rental income tax in Greece in ${year}?`,
+    a: `Rent is taxed separately from salary, on brackets of ${scale} applied to ${pct(1 - ex.rate)} of the rent, after the `
+     + `${pct(ex.rate)} standard deduction. On ${f.fe(ex.monthly)} a month, or ${f.fe(ex.gross)} a year, the tax is ${f.fe(ex.tax)} `
+     + `and you keep ${f.fe(ex.net)}. ENFIA, the annual property tax, is not deducted from rent.`,
+  };
+  const glance = [
+    { k: 'Brackets', v: scale },
+    { k: 'Standard deduction', v: pct(ex.rate) },
+    { k: 'Taxed', v: `${pct(1 - ex.rate)} of the rent` },
+    { k: 'Bank rule', v: `from ${firstOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)}` },
+  ];
   const income = AADE_DESTINATIONS.income;
   const banks = bankReceiptMatters(year);
   const after = (
@@ -84,7 +98,8 @@ export default function Page() {
     </>
   );
   return (
-    <ToolPageEn path={PATH} name={D.title(year)} label={enToolLabel(EL)} description={D.description(year)}
+    <ToolPageEn quick={quick} glance={glance} guide={{ href: '/en/guides/greek-rental-income-tax-2026', label: 'The guide: Greek rental income tax' }}
+      path={PATH} name={D.title(year)} label={enToolLabel(EL)} description={D.description(year)}
       h1={D.h1(year)} lede={D.lede(deduction)} lawYear={year}
       sources={{ kind: 'rent', checked: limitsChecked(EL), updated: PAGE_UPDATED[EL] }} faq={faq} after={after}>
       <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>

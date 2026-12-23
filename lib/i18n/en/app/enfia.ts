@@ -10,7 +10,7 @@
 import { APP_FMT } from '@/lib/i18n/en/app/format';
 
 const f = APP_FMT;
-const inst = (n: number) => `${f.fn(n)} ${n === 1 ? 'installment' : 'installments'}`;
+const inst = (n: number) => `${f.fn(n)} ${n === 1 ? 'instalment' : 'instalments'}`;
 const DONT_KNOW = 'I don’t know';
 
 export const ENFIA_EN = {
@@ -45,7 +45,7 @@ export const ENFIA_EN = {
   source: { declared: 'This year’s assessment notice', lastYear: 'Last year’s amount', estimate: 'Estimate', none: '' } as Record<string, string>,
   routeHelp: {
     declared: 'Once issued, it overrides every other amount on this screen.',
-    lastYear: 'Either one is enough. Anyone can see the installments at their bank.',
+    lastYear: 'Either one is enough. Anyone can see the instalments at their bank.',
     estimate: 'Zone, floor area, floor and building age. What you don’t know stays neutral; nothing is guessed.',
   } as Record<string, string>,
   fromAct: 'Update from the assessment',
@@ -55,18 +55,18 @@ export const ENFIA_EN = {
   unknownTitle: 'We don’t know your ENFIA yet',
   unknownHint: 'The quickest way is last year’s amount, below. It is more accurate than any zone and floor calculation.',
   yearTotal: (monthly: string) => `Total for the year. One twelfth is ${monthly} a month, to set aside.`,
-  instalmentsNote: 'The number of installments and their due dates change every year; the Calendar keeps them.',
+  instalmentsNote: 'The number of instalments and their due dates change every year; the Calendar keeps them.',
   where: 'Where the amount comes from',
   whereSub: 'Three ways to the same amount. The first one with a figure wins.',
   inUse: ' · in use in the amount above',
   noAmount: 'No amount yet',
   notInUse: ' This route isn’t in use; it is kept for comparison.',
   lastAnnual: 'Last year’s ENFIA, whole year',
-  oneInstalment: 'Amount of one installment',
-  howMany: 'In how many installments',
+  oneInstalment: 'Amount of one instalment',
+  howMany: 'In how many instalments',
   lump: (amount: string) => `${amount} a year, in one go.`,
   times: (count: string, each: string, total: string) => `${inst(Number(count))} of ${each} make ${total} a year.`,
-  pickCount: 'Choose how many installments it was paid in, to get the yearly amount.',
+  pickCount: 'Choose how many instalments it was paid in, to get the yearly amount.',
   thisAnnual: 'This year’s ENFIA, whole year',
   sqm: 'Floor area',
   share: 'Ownership share',
@@ -92,8 +92,8 @@ export const ENFIA_EN = {
   needs: 'Floor area and zone price are needed. You find the floor area on your form E9, the zone price on the map of objective values.',
   meanwhile: (basis: string, amount: string) => ` Until then the estimate comes from ${basis === 'objective' ? 'the objective value' : 'the market value'} and the property’s floor area: ${amount}.`,
   statementTotal: (year: number) => `Total on the ${year} assessment notice, all properties under the tax number`,
-  statementInfo: (min: string, max: number) => `Each installment is at least ${min}, up to ${inst(max)}. The total decides how many reminders you get.`,
-  instalmentsSet: (n: number) => `${n === 1 ? 'One installment' : inst(n)} in the Calendar and in your reminders, from the next sync. Applies to all properties under the same tax number.`,
+  statementInfo: (min: string, max: number) => `Each instalment is at least ${min}, up to ${inst(max)}. The total decides how many reminders you get.`,
+  instalmentsSet: (n: number) => `${n === 1 ? 'One instalment' : inst(n)} in the Calendar and in your reminders, from the next sync. Applies to all properties under the same tax number.`,
   /** «Ταιριάζει με το εκκαθαριστικό» (lib/facts/enfiaMatch.ts): οι ίδιες αιτίες, με τη σειρά της φόρμας. */
   matchSame: 'Same amount as the assessment notice',
   matchSameNote: (diff: string) => diff

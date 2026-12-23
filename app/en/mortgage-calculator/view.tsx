@@ -12,6 +12,8 @@ import { shareImage } from '../../og/share';
 import { MortgageCalculator } from '../lazy';
 import { readMortgageMarket } from '../../ypologismos-stegastikou-daneiou/marketRates';
 import { ToolPageEn } from '../ToolPageEn';
+import { mortgagePlan } from '@/lib/tools/stegastiko';
+import { PAGE_UPDATED } from '../../pageUpdated';
 import MortgageEn from './en';
 
 // Ο υπολογιστής στεγαστικού στα αγγλικά: ο ίδιος υπολογιστής, οι ίδιες τιμές
@@ -32,10 +34,26 @@ export default async function Page() {
   const market = await readMortgageMarket(today);
   const f = fmtFor('en');
   const faq = mortgageFaqEn({ first: f.fpRate(DSTI_LIMIT.firstTimeBuyer * 100), other: f.fpRate(DSTI_LIMIT.other * 100) });
+  // The answer first (22/12/2026), from the same example as the Greek page.
+  const EX = { amount: 150_000, rate: 3.5, years: 25 } as const;
+  const plan = mortgagePlan(EX.amount, EX.rate, EX.years);
+  const quick = {
+    q: 'How much is the monthly payment on a Greek mortgage?',
+    a: `The payment stays the same every month and is mostly interest at first. At ${f.fp(EX.rate)}, ${f.feWhole(EX.amount)} over ${EX.years} years `
+     + `costs ${f.fe(plan.monthly)} a month and ${f.fe(plan.totalInterest)} in interest overall. The Bank of Greece caps all loan payments at `
+     + `${f.fpRate(DSTI_LIMIT.firstTimeBuyer * 100)} of net income for first-time borrowers and ${f.fpRate(DSTI_LIMIT.other * 100)} for others.`,
+  };
+  const glance = [
+    { k: `Payment, ${f.feWhole(EX.amount)} over ${EX.years} years`, v: f.fe(plan.monthly) },
+    { k: 'Total interest', v: f.fe(plan.totalInterest) },
+    { k: 'Payment cap, first loan', v: f.fpRate(DSTI_LIMIT.firstTimeBuyer * 100) },
+    { k: 'Payment cap, others', v: f.fpRate(DSTI_LIMIT.other * 100) },
+  ];
   return (
-    <ToolPageEn path={PATH} name={D.title(athensParts().year)} label={enToolLabel(EL)} description={D.description}
+    <ToolPageEn quick={quick} glance={glance} foot={`Example at a fixed ${f.fp(EX.rate)}`} guide={{ href: '/en/guides/spiti-mou-3-greek-home-loan-program', label: 'The guide: Spiti mou III' }}
+      path={PATH} name={D.title(athensParts().year)} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede}
-      sources={{ kind: 'loan', checked: null }} faq={faq}>
+      sources={{ kind: 'loan', checked: null, updated: PAGE_UPDATED[EL] }} faq={faq}>
       <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>
         <MortgageEn><MortgageCalculator market={market} today={today} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></MortgageEn>
       </Suspense>

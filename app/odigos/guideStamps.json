@@ -2,7 +2,7 @@
   "σημείωση": "Παράγεται από το npm run guides:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-guide-updated.mjs.",
   "guides": {
     "/odigos/airbnb-takk-2026": {
-      "hash": "47cd3195837ff4d2",
+      "hash": "29967b9a61003689",
       "updated": "2026-12-21"
     },
     "/odigos/akinito-stin-ellada-apo-to-exoteriko": {
@@ -10,72 +10,72 @@
       "updated": "2026-12-22"
     },
     "/odigos/dilosi-misthosis-taxisnet": {
-      "hash": "688495db11e818af",
+      "hash": "2ffaeba1ba3f39f3",
       "updated": "2026-12-22"
     },
     "/odigos/e9-dilosi-stoixeion-akiniton": {
-      "hash": "a8792390d4663453",
+      "hash": "b4306d4535667960",
       "updated": "2026-12-22"
     },
     "/odigos/ekptosi-forou-anakainisis": {
-      "hash": "5353701b2024d7b8",
+      "hash": "157c3d47fa775074",
       "updated": "2026-12-21"
     },
     "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko": {
-      "hash": "828118d14470d156",
+      "hash": "966bd1baf4a70243",
       "updated": "2026-11-13"
     },
     "/odigos/enoikio-meso-trapezas": {
-      "hash": "bf88aaeaa8592645",
-      "updated": "2026-10-20"
+      "hash": "0add207fcd286555",
+      "updated": "2026-12-22"
     },
     "/odigos/epistrofi-enoikiou": {
-      "hash": "42601e673d31cb90",
+      "hash": "1b967ebdab60d637",
       "updated": "2026-12-22"
     },
     "/odigos/forologia-enoikion-2026": {
-      "hash": "767ed923595f25a9",
+      "hash": "620e6e1927520d2e",
       "updated": "2026-12-21"
     },
     "/odigos/forologikes-prothesmies-idioktiton": {
-      "hash": "9ff6b521240475d5",
-      "updated": "2026-12-10"
+      "hash": "35139da662c29e7b",
+      "updated": "2026-12-22"
     },
     "/odigos/foros-metavivasis-agorastes-ektos-ee-2027": {
       "hash": "37f5fbbed08cadd1",
       "updated": "2026-12-22"
     },
     "/odigos/goniki-paroxi-akinitou": {
-      "hash": "85ccae2f69ef0f98",
+      "hash": "370cae39abcdb71f",
       "updated": "2026-12-22"
     },
     "/odigos/kathari-apodosi-akinitou": {
-      "hash": "0e4699656e23d132",
-      "updated": "2026-10-20"
+      "hash": "18ac0ff426e613fd",
+      "updated": "2026-12-22"
     },
     "/odigos/klironomia-akinitou": {
-      "hash": "924fd43cb210a4e3",
+      "hash": "6729fd4453231f1f",
       "updated": "2026-12-22"
     },
     "/odigos/plafon-3-emporikes-misthoseis-2026": {
-      "hash": "7ea54e6fc40386d3",
-      "updated": "2026-12-10"
+      "hash": "93eb7b2e907d6120",
+      "updated": "2026-12-22"
     },
     "/odigos/pos-ypologizetai-o-enfia": {
-      "hash": "81f76304bb957945",
+      "hash": "c481e7c7dd92a44f",
       "updated": "2026-12-21"
     },
     "/odigos/spiti-mou-3-ti-allazei": {
-      "hash": "f1617ca726d4980c",
+      "hash": "aa94171b133133e9",
       "updated": "2026-12-22"
     },
     "/odigos/timi-zonis-antikeimeniki-axia": {
-      "hash": "490292b4aa911723",
+      "hash": "c408a821db04da58",
       "updated": "2026-12-22"
     },
     "/odigos/vraxyxronia-ama-prodiagrafes-2026": {
-      "hash": "f5757f1e99475f24",
-      "updated": "2026-12-10"
+      "hash": "4d45e6007a59052c",
+      "updated": "2026-12-22"
     }
   }
 }

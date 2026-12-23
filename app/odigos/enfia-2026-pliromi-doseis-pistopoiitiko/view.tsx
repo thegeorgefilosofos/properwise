@@ -203,8 +203,8 @@ export default function Page() {
             και ημερομηνίες από το ημερολόγιο (`DATES`), η πύλη από το μητρώο. */}
         <GuideQuickAnswer>
           {ISSUED
-            ? `Ο ΕΝΦΙΑ ${YEAR} πληρώνεται εφάπαξ ή σε ${enfiaInstalmentRule(YEAR)} Η πρώτη δόση λήγει στις ${grDate(FIRST)} και η τελευταία στις ${grDate(LAST)}. Η πληρωμή γίνεται από web banking με την Ταυτότητα Οφειλής του εκκαθαριστικού στο ${PORTAL.portal}.`
-            : `Ο ΕΝΦΙΑ ${YEAR} θα πληρώνεται εφάπαξ ή σε ${enfiaInstalmentRule(YEAR)} Οι δόσεις αναμένονται από τις ${grDate(FIRST)} έως τις ${grDate(LAST)}. Η πληρωμή γίνεται από web banking με την Ταυτότητα Οφειλής του εκκαθαριστικού στο ${PORTAL.portal}.`}
+            ? `Ο ΕΝΦΙΑ ${YEAR} πληρώνεται εφάπαξ ή σε ${enfiaInstalmentRule(YEAR)} Η πρώτη δόση λήγει στις ${grDate(FIRST)} και η τελευταία στις ${grDate(LAST)}. Πληρώνεται σε web banking με την Ταυτότητα Οφειλής (${PORTAL.portal}).`
+            : `Ο ΕΝΦΙΑ ${YEAR} θα πληρώνεται εφάπαξ ή σε ${enfiaInstalmentRule(YEAR)} Οι δόσεις αναμένονται από τις ${grDate(FIRST)} έως τις ${grDate(LAST)}. Πληρώνεται σε web banking με την Ταυτότητα Οφειλής (${PORTAL.portal}).`}
         </GuideQuickAnswer>
         <GuideToc sections={Object.values(S)} />
 
@@ -300,7 +300,7 @@ export default function Page() {
             <a href={PORTAL.url} {...EXT}>{PORTAL.portal}</a>
             {` και μετάβαση ${PATH_TEXT}.`}
           </li>
-          <li>{'Από τις διαθέσιμες ενέργειες, «Πιστοποιητικά».'}</li>
+          <li>{'Από τις διαθέσιμες ενέργειες,\u00a0«Πιστοποιητικά».'}</li>
           <li>{'Ο ΑΤΑΚ (Αριθμός Ταυτότητας Ακινήτου) του ακινήτου για το οποίο ζητείται το πιστοποιητικό. Καλό είναι να είναι σημειωμένος από πριν.'}</li>
         </ol>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>

@@ -167,8 +167,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό"
   },
   "odigos-dilosi-misthosis-taxisnet": {
-    "d": "1cxf4ju",
-    "alt": "Δήλωση μίσθωσης στο Taxisnet: νέα, τροποποίηση και λύση"
+    "d": "019h2ax",
+    "alt": "Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και λύση"
   },
   "odigos-e9-dilosi-stoixeion-akiniton": {
     "d": "1l6m0te",
@@ -183,7 +183,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "ΕΝΦΙΑ 2026: πληρωμή, δόσεις, πιστοποιητικό και οριστικοποίηση"
   },
   "odigos-enoikio-meso-trapezas": {
-    "d": "1t5chsn",
+    "d": "1b80hn3",
     "alt": "Ενοίκιο μέσω τράπεζας"
   },
   "odigos-epistrofi-enoikiou": {
@@ -195,7 +195,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Φορολογία ενοικίων 2026"
   },
   "odigos-forologikes-prothesmies-idioktiton": {
-    "d": "05tqcjf",
+    "d": "193xj6e",
     "alt": "Φορολογικές προθεσμίες ιδιοκτήτη"
   },
   "odigos-foros-metavivasis-agorastes-ektos-ee-2027": {
@@ -203,11 +203,11 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ"
   },
   "odigos-goniki-paroxi-akinitou": {
-    "d": "0rhvyod",
-    "alt": "Γονική παροχή ακινήτου: φόρος και διαδικασία"
+    "d": "1rb01jh",
+    "alt": "Γονική παροχή ακινήτου: φόρος, αφορολόγητο και διαδικασία"
   },
   "odigos-kathari-apodosi-akinitou": {
-    "d": "1kdpjj4",
+    "d": "174clzc",
     "alt": "Καθαρή απόδοση ακινήτου"
   },
   "odigos-klironomia-akinitou": {
@@ -215,7 +215,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες"
   },
   "odigos-plafon-3-emporikes-misthoseis-2026": {
-    "d": "0d6t8hx",
+    "d": "0lf0pxs",
     "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026"
   },
   "odigos-pos-ypologizetai-o-enfia": {
@@ -231,8 +231,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Τιμή ζώνης και αντικειμενική αξία: πώς τη βρίσκω"
   },
   "odigos-vraxyxronia-ama-prodiagrafes-2026": {
-    "d": "0e6xjko",
-    "alt": "Βραχυχρόνια 2026: ΑΜΑ και προδιαγραφές"
+    "d": "064wfq2",
+    "alt": "Βραχυχρόνια μίσθωση 2026: ΑΜΑ, αναστολή και προδιαγραφές"
   },
   "paketa": {
     "d": "1cte3qs",

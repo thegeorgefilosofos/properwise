@@ -139,7 +139,9 @@ for (const f of FAQ) ok(`η ερώτηση στη σελίδα: ${f.q}`, html.in
   ok('ένα βήμα για τα έγγραφα', steps.some(s => /έγγραφ/i.test(s.title)));
   ok('ένα βήμα με το όριο δόσης', steps.some(s => s.body.includes(dstiLine())));
   ok('κανένα βήμα δεν υπόσχεται όφελος', steps.every(s => !/άτοκ|επιδότ/i.test(s.title + s.body)));
-  for (const s of steps) ok(`η σελίδα γράφει το βήμα: ${s.title}`, html.includes(s.title) && html.includes(s.body));
+  // Το HTML διαβάζεται με απλά κενά· το ίδιο και το κείμενο του βήματος (δεμένη τελευταία λέξη, 23/12/2026).
+  const sp = (t: string) => t.replace(/\u00a0/g, ' ');
+  for (const s of steps) ok(`η σελίδα γράφει το βήμα: ${s.title}`, html.includes(sp(s.title)) && html.includes(sp(s.body)));
 
   // Ανακοίνωση των υπουργείων στην ΕΑΤ, 03/09/2026: «Εγκρίθηκαν 15.097 δάνεια»,
   // «Υπογράφηκαν 14.114 δανειακές συμβάσεις, ύψους 1,54 δισ. ευρώ».

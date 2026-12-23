@@ -62,7 +62,7 @@ const EX = bankExample(700);
 const EX_HIGH = bankExample(1_800);
 
 const H1 = `Rent through a bank in Greece: what changes from ${BANK_FROM}`;
-const DESC = `From ${BANK_FROM}, residential rent taken in cash in Greece loses the ${DEDUCTION} standard deduction. What counts as a bank payment, and what applies to ${Y1} and ${Y2}.`;
+const DESC = `From ${BANK_FROM}, residential rent taken in cash in Greece loses the ${DEDUCTION} standard deduction. What counts as a bank payment and the rules for ${Y1} and ${Y2}.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-rent-bank') });
@@ -93,6 +93,11 @@ const FAQ: EnFaq[] = [
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 const STRONG = { color: 'var(--text-primary)' } as const;
+
+// The answer first (22/12/2026), 40 to 60 words, with the worked example from the engine.
+const QUICK = `From ${BANK_FROM}, the ${DEDUCTION} standard deduction on residential rent applies only if the rent is paid through a bank or `
+  + `other electronic means (Law 5222/2025, Article 210). Rent taken in cash is taxed in full instead of ${TAXED}: on ${f.feWhole(EX.monthly)} `
+  + `a month, that is ${f.feWhole(EX.diff)} more tax a year. Income for ${Y1} and ${Y2} is not affected.`;
 
 export default function Page() {
   const sections = [
@@ -172,7 +177,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn share="en-guide-rent-bank" el={EL} path={PATH} h1={H1} description={DESC} about={`Collecting residential rent through a bank and the ${DEDUCTION} standard deduction in Greek income tax`}
+    <GuideShellEn share="en-guide-rent-bank" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`Collecting residential rent through a bank and the ${DEDUCTION} standard deduction in Greek income tax`}
       intro={<>
         <p className="lg-p">{`From ${BANK_FROM}, the ${DEDUCTION} standard deduction on residential rent applies only if the rent is paid by bank or electronic means. A landlord who takes the rent in cash loses the deduction and is taxed on all of the rent instead of ${TAXED}.`}</p>
         <p className="lg-p">{`The rule was passed in 2025 and its start date has been moved twice. For ${Y1} and ${Y2} income, the deduction applies however the rent is collected. This guide explains what changes, what it costs in euros and what to ask the tenant before it starts.`}</p>

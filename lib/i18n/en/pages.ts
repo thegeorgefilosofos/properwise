@@ -18,7 +18,8 @@ export const PRICING_EN = {
 };
 
 export const TOOLS_HUB_EN = {
-  title: 'Calculators for property owners in Greece: tax, ENFIA, mortgage',
+  title: 'Property calculators for Greece: tax, ENFIA, mortgage',
+  h1: 'Calculators for property owners in Greece: tax, ENFIA, mortgage',
   description: (n: number) => `${n} calculators for owners of property in Greece, no sign-up needed: rental income tax, ENFIA, short-term lets, mortgages, yield and electricity.`,
   crumb: 'Tools',
   lede: 'Every calculation runs on the device, with no sign-up required. They are the same calculations the app uses: indicative, not an official document, and each one cites its sources. Each applies Greek tax law for the year it states.',

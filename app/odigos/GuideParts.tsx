@@ -11,7 +11,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { siteUrl } from '@/lib/core/site';
+import { siteUrl, TEAM_NAME } from '@/lib/core/site';
 import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
 import { grDate } from '@/lib/core/format';
 import { monthGen, monthShort } from '@/lib/core/months';
@@ -175,7 +175,7 @@ export function GuideUpdated({ guide }: { guide: Guide }) {
     <div className="gd-meta">
       <p>
         {GUIDE_AUTHOR}{'\u00a0·\u00a0'}
-        Τελευταία ενημέρωση <time dateTime={guide.updated}>{grDate(guide.updated)}</time>
+        Τελευταία ενημέρωση{'\u00a0'}<time dateTime={guide.updated}>{grDate(guide.updated)}</time>
         {/* Η ημέρα ελέγχου των πηγών, μόνο όταν ο οδηγός τη δηλώνει. */}
         {guide.checkedAt && <>
           {'\u00a0·\u00a0'}
@@ -192,7 +192,7 @@ export function GuideUpdated({ guide }: { guide: Guide }) {
 }
 
 /** Η υπογραφή, με τη γραφή της μάρκας. */
-const GUIDE_AUTHOR = 'Ομάδα PROPERWISE';
+const GUIDE_AUTHOR = TEAM_NAME;
 
 /** Οι σύνδεσμοι της κεφαλίδας του οδηγού: στο χρώμα του κειμένου, με λεπτή υπογράμμιση. */
 const META_LINK: CSSProperties = { color: 'var(--text-secondary)', fontWeight: 500, whiteSpace: 'nowrap' };

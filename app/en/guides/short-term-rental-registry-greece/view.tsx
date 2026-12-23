@@ -37,7 +37,7 @@ const THESS_FROM = f.date(THESS.from);
 const THESS_TO = f.date(THESS.to);
 const THESS_BASIS = `as added by ${articleEn(THESS.article)} of ${lawEn(THESS.law)} (${gazetteEn(THESS.fek)})`;
 
-const H1 = 'Short-term rentals in Greece, 2026: the AMA registry number and safety requirements';
+const H1 = 'Greek short-term rental registry (AMA) and safety rules, 2026';
 const DESC = 'Greek short-term rentals in 2026: the freeze on new AMA numbers in central Athens, why the AMA doesn’t transfer, safety requirements and fines.';
 
 export function generateMetadata(): Metadata {
@@ -55,6 +55,11 @@ const FAQ: EnFaq[] = [
 const P = { color: 'var(--text-primary)' } as const;
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 const taxGuide = <Link href={TAX_GUIDE} className="lp-link" style={LINK}>Airbnb tax in Greece</Link>;
+
+// The answer first (22/12/2026), 40 to 60 words, dates from the same constants as the Greek guide.
+const QUICK = 'Every Greek short-term rental needs an AADE registry number (AMA), shown in each listing. '
+  + `In ${ATHENS_AREA} no new AMA numbers are issued until ${ATHENS_TO}, and an AMA cannot pass to a buyer. `
+  + `Since ${SPECS_FROM}, every property must meet the requirements of Law 5170/2025 or face a ${FINE} fine.`;
 
 export default function Page() {
   const sections = [
@@ -117,7 +122,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn share="en-guide-str-registry" el={EL} path={PATH} h1={H1} description={DESC} about="Greek short-term rental registry (AMA), suitability requirements and fines"
+    <GuideShellEn share="en-guide-str-registry" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about="Greek short-term rental registry (AMA), suitability requirements and fines"
       intro={<>
         <p className="lg-p">{`Before the taxes on short-term letting come the rules: whether the property can be registered with AADE, the Greek tax authority, what it must have to count as suitable, and what you file every month. Two rules also matter to anyone thinking of buying: the freeze on new registrations in central Athens (and, from ${THESS_FROM}, in ${THESS_AREA}) and, from ${SPECS_FROM}, the suitability requirements for every property.`}</p>
         <p className="lg-p">This guide explains the rules and the fines, with sources. The climate crisis resilience fee, the municipal visitor fee and income tax are covered in the guide {taxGuide}.</p>

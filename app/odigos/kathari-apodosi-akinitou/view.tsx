@@ -37,7 +37,7 @@ import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
   RelatedGuides, guideJsonLd, type GuideFaqItem,
 } from '../GuideParts';
 
@@ -96,6 +96,12 @@ const DEDUCTION = ratePct(PRESUMPTIVE_DEDUCTION_RATE);
 const BANK_FROM = grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT);
 /** Απόδοση σε ποσοστιαίες μονάδες, με δύο δεκαδικά: 0.042 → «4,20%». */
 const pctOf = (r: number | null) => fp((r ?? 0) * 100);
+
+// Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (22/12/2026), 40 με 60 λέξεις, με το λυμένο παράδειγμα της μηχανής.
+const QUICK = 'Καθαρή απόδοση είναι ό,τι μένει από το ετήσιο ενοίκιο μετά τον φόρο εισοδήματος, τον ΕΝΦΙΑ και τις δαπάνες, '
+  + `διά την αξία του ακινήτου. Διαμέρισμα ${feWhole(EX_VALUE)} με ενοίκιο ${feWhole(EX_MONTHLY)} τον μήνα έχει μεικτή απόδοση `
+  + `${pctOf(BASE.grossYield)} και καθαρή ${pctOf(BASE.netYield)}, αφού πληρώσει ${feWhole(BASE.tax)} φόρο, ${feWhole(BASE.enfia)} ΕΝΦΙΑ `
+  + `και ${feWhole(BASE.expenses)} δαπάνες τον χρόνο.`;
 const GAP = fn((BASE.yieldGap ?? 0) * 100, 2);
 
 // ── Η ΣΥΓΚΡΙΣΗ ΜΕ ΤΗΝ ΚΑΤΑΘΕΣΗ: ΠΑΡΑΔΕΙΓΜΑ, ΟΧΙ ΝΟΜΟΣ ────────────────────────
@@ -133,7 +139,7 @@ const FAQ: GuideFaqItem[] = [
      + 'ακίνητο κενό, χωρίς να εκπίπτει από το εισόδημα. Μειώνει άμεσα την καθαρή απόδοση.',
   },
   {
-    q: 'Ποιες δαπάνες μετρούν;',
+    q: 'Ποιες δαπάνες αφαιρούνται στην καθαρή απόδοση;',
     a: 'Οι λειτουργικές δαπάνες που βαρύνουν τον ιδιοκτήτη: συντήρηση και επισκευές, '
      + 'ασφάλιση, τα κοινόχρηστα που δεν βαρύνουν τον ενοικιαστή. Οι μήνες που το '
      + 'ακίνητο μένει κενό μειώνουν επίσης το ετήσιο μίσθωμα.',
@@ -181,8 +187,7 @@ export default function Page() {
           {H1}
         </h1>
         <GuideUpdated guide={GUIDE} />
-        {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό
-            ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
+        <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
         <GuideToc sections={Object.values(S)} />
 
         {/* Εισαγωγή */}
@@ -228,7 +233,7 @@ export default function Page() {
             ακίνητα» δεν έλεγε ποιο από τα δύο· όποιος το διάβαζε ως φορολογητέο
             και έβαζε όλα τα 7.980€ στο 25% έβγαζε 1.995€ αντί για 1.935€. */}
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>
-          {`Ο φόρος ενός ακινήτου εξαρτάται από τα υπόλοιπα ενοίκια: μετριέται στο οριακό κλιμάκιο του ιδιοκτήτη. Το ίδιο διαμέρισμα, όταν εισπράττονται ήδη ${feWhole(EX_OTHER_GROSS)} ακαθάριστα από άλλα ακίνητα (${feWhole(OTHER_TAXABLE)} φορολογητέα), περνά κυρίως στο κλιμάκιο ${ratePct(STACKED_MAIN.rate)}: ${STACKED_SPLIT}, δηλαδή ${feWhole(STACKED.tax)} φόρος αντί για ${feWhole(BASE.tax)}. Τα καθαρά πέφτουν στα ${feWhole(STACKED.net)} και η καθαρή απόδοση στο ${pctOf(STACKED.netYield)}. Γι’ αυτό δύο ιδιοκτήτες με πανομοιότυπο ακίνητο κρατούν διαφορετικά.`}
+          {`Ο φόρος ενός ακινήτου εξαρτάται από τα υπόλοιπα ενοίκια: μετριέται στο οριακό κλιμάκιο του ιδιοκτήτη. Το ίδιο διαμέρισμα, όταν εισπράττονται ήδη ${feWhole(EX_OTHER_GROSS)} ακαθάριστα από άλλα ακίνητα (${feWhole(OTHER_TAXABLE)} φορολογητέα), περνά κυρίως στο κλιμάκιο ${ratePct(STACKED_MAIN.rate)}: ${STACKED_SPLIT}, δηλαδή ${feWhole(STACKED.tax)} φόρος αντί για ${feWhole(BASE.tax)}. Τα καθαρά πέφτουν στα ${feWhole(STACKED.net)} και η καθαρή απόδοση στο ${pctOf(STACKED.netYield)}. Γι’ αυτό δύο ιδιοκτήτες με πανομοιότυπο ακίνητο κρατούν\u00a0διαφορετικά.`}
         </div>
 
 

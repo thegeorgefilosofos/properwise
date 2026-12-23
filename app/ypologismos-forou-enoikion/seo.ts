@@ -25,6 +25,7 @@ import { incomeYearFor } from '@/lib/core/declarationYear';
 import { toolQuery } from '@/lib/tools/permalink';
 import { bracketSlices, rateScale, ratePct } from '../odigos/taxText';
 import { SPEC } from './spec';
+import { fe } from '@/lib/core/format';
 
 const PATH = '/ypologismos-forou-enoikion';
 
@@ -49,10 +50,28 @@ export const rentTitle = (year: number): string =>
  * έκπτωση είναι αυτές που εφαρμόζει ο υπολογιστής για τη χρονιά (με είσπραξη
  * μέσω τράπεζας, όπως η προεπιλογή της φόρμας).
  */
-export const rentDesc = (year: number): string =>
-  `Δες αμέσως τον φόρο για το δικό σου ενοίκιο με την κλίμακα του ${year} `
-  + `(${rateScale(rentalBracketsForYear(year))}) και την τεκμαρτή έκπτωση `
-  + `${ratePct(presumptiveDeductionRateForYear(year, true))}. Χωρίς εγγραφή.`;
+//
+// ΚΑΙ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): το λυμένο παράδειγμα της σελίδας μπαίνει στην
+// περιγραφή, ώστε το αποτέλεσμα αναζήτησης να λέει ήδη έναν φόρο σε ευρώ.
+export const rentDesc = (year: number): string => {
+  const ex = rentExample(year);
+  return `Φόρος ενοικίων με την κλίμακα του ${year}: ${rateScale(rentalBracketsForYear(year))}, μετά την τεκμαρτή έκπτωση `
+    + `${ratePct(ex.rate)}. Π.χ. ${fe(ex.gross)} ενοίκιο τον χρόνο: φόρος ${fe(ex.tax)}. Χωρίς εγγραφή.`;
+};
+
+/**
+ * Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ ΤΗΣ ΣΕΛΙΔΑΣ (22/12/2026), 40 με 60 λέξεις, από την ίδια
+ * κλίμακα, την ίδια έκπτωση και το ίδιο λυμένο παράδειγμα με τον υπολογιστή.
+ */
+export function rentQuick(year: number): { q: string; a: string } {
+  const ex = rentExample(year);
+  return {
+    q: `Πόσος είναι ο φόρος ενοικίων το ${year};`,
+    a: `Τα ενοίκια του ${year} φορολογούνται χωριστά από τον μισθό, με κλίμακα ${rateScale(rentalBracketsForYear(year))}, `
+     + `πάνω στο ${ratePct(1 - ex.rate)} του ενοικίου, μετά την τεκμαρτή έκπτωση ${ratePct(ex.rate)}. Με ${fe(ex.monthly)} τον μήνα, `
+     + `δηλαδή ${fe(ex.gross)} τον χρόνο, ο φόρος είναι ${fe(ex.tax)} και μένουν ${fe(ex.net)}. Ο ΕΝΦΙΑ δεν αφαιρείται από το ενοίκιο.`,
+  };
+}
 
 // Οι δύο τιμές των πεδίων του παραδείγματος: 1.000€ τον μήνα για 12 μήνες.
 const MONTHLY = 1_000;

@@ -17710,7 +17710,7 @@ var ENFIA_EN = {
   age: "Building age",
   ageHint: `Years count from the most recent building permit (without a permit, from construction); “before ${ENFIA_PRE_YEAR}” depends on the year the building was erected.`,
   share: "Ownership share",
-  shareHint: "If the property is co-owned.",
+  shareHint: "For a jointly owned property.",
   aux: "Ancillary spaces",
   auxHint: "Storage room or parking space. Optional.",
   clamp: (pct2) => `The ownership share is between 1% and 100%; calculated with ${pct2}.`,
@@ -17719,10 +17719,10 @@ var ENFIA_EN = {
   annual: "ENFIA per year",
   dock: "Breakdown",
   perMonth: "Per month",
-  nextDue: (date4) => `Next installment, due ${date4}`,
-  perInstalment: (n) => `Per installment, ${n} installments`,
+  nextDue: (date4) => `Next instalment, due ${date4}`,
+  perInstalment: (n) => `Per instalment, ${n} instalments`,
   sayMonthly: (a, m) => `ENFIA ${a} a year, ${m} a month.`,
-  sayInstalments: (a, n, i) => `ENFIA ${a} a year, in ${n} installments of ${i}.`,
+  sayInstalments: (a, n, i) => `ENFIA ${a} a year, in ${n} instalments of ${i}.`,
   sayOnce: (a) => `ENFIA ${a} a year, paid at once.`,
   value: "Objective value of the property (estimate)",
   yourShare: (pct2) => `Ownership share (${pct2})`,
@@ -17737,16 +17737,16 @@ var ENFIA_EN = {
   notIncludedLead: "What it doesn’t include.",
   notIncluded: (relief) => `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ""}, or the special coefficients for plots and frontage. Eligibility for a reduction or exemption is confirmed by an accountant.`,
   estimate: "It is an estimate to give you the order of magnitude, not tax advice.",
-  caption: (n, year) => n === 1 ? `The ${year} installment` : `The ${n} installments of ${year}`,
-  upcoming: "Upcoming installments",
-  colNo: "Installment",
+  caption: (n, year) => n === 1 ? `The ${year} instalment` : `The ${n} instalments of ${year}`,
+  upcoming: "Upcoming instalments",
+  colNo: "Instalment",
   colDue: "Due",
   colAmount: "Amount",
   next: "next",
   past: "past due",
   onlyNext: "Upcoming only",
-  all: (n) => `All ${n} installments`,
-  schedule: (max, min, year, confirmed) => `ENFIA is paid at once or in up to ${max} monthly installments, the last one at the latest in February of the following year, as the law provides. Each installment must be at least ${min}, so for a small amount there are fewer installments. The exact dates are on the assessment; ${confirmed ? `for ${year} they are those in the table, the last working day of each month.` : `for ${year} they have not been announced, and the table shows the last working day of each month, as in recent years.`} The last installment takes the rounding difference, so the installments add up exactly to the annual amount.`
+  all: (n) => `All ${n} instalments`,
+  schedule: (max, min, year, confirmed) => `ENFIA is paid at once or in up to ${max} monthly instalments, the last one at the latest in February of the following year, as the law provides. Each instalment must be at least ${min}, so for a small amount there are fewer instalments. The exact dates are on the assessment; ${confirmed ? `for ${year} they are those in the table, the last working day of each month.` : `for ${year} they have not been announced, and the table shows the last working day of each month, as in recent years.`} The last instalment takes the rounding difference, so the instalments add up exactly to the annual amount.`
 };
 
 // lib/legal/assistantDisclaimer.ts
@@ -18045,6 +18045,7 @@ var SITE = normalizeSite(void 0);
 var SITE_HOST = SITE.replace(/^https?:\/\//, "");
 var ORG_ID = `${SITE}/#organization`;
 var PRODUCT_NAME = "PROPERWISE";
+var TEAM_NAME = `Ομάδα ${PRODUCT_NAME}`;
 var HOME_HERO = {
   el: {
     h1: ["Καλύτερες αποφάσεις", "για κάθε ακίνητο."],
@@ -22623,8 +22624,8 @@ var GUIDES = [
   {
     href: "/odigos/dilosi-misthosis-taxisnet",
     kicker: "Ενοίκια",
-    title: "Δήλωση μίσθωσης στο Taxisnet: νέα, τροποποίηση και λύση",
-    desc: "Η δήλωση πληροφοριακών στοιχείων μίσθωσης βήμα βήμα: ποιος την κάνει, τι χρειάζεται, η προθεσμία, η τροποποίηση, η λύση και η αποδοχή από τον ενοικιαστή.",
+    title: "Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και λύση",
+    desc: "Η δήλωση πληροφοριακών στοιχείων μίσθωσης: ποιος την κάνει, τι χρειάζεται, η προθεσμία, η τροποποίηση, η λύση και η αποδοχή του ενοικιαστή.",
     published: "2026-12-22",
     updated: "2026-12-22",
     tools: ["/symplirosi-e2", "/ypologismos-forou-enoikion"],
@@ -22634,8 +22635,8 @@ var GUIDES = [
   {
     href: "/odigos/vraxyxronia-ama-prodiagrafes-2026",
     kicker: "Βραχυχρόνια",
-    title: "Βραχυχρόνια 2026: ΑΜΑ και προδιαγραφές",
-    desc: "Η αναστολή νέων εγγραφών στο κέντρο της Αθήνας, γιατί ο ΑΜΑ δεν μεταβιβάζεται, οι προδιαγραφές ασφαλείας και τα πρόστιμα.",
+    title: "Βραχυχρόνια μίσθωση 2026: ΑΜΑ, αναστολή και προδιαγραφές",
+    desc: "Η αναστολή εγγραφών στο κέντρο της Αθήνας, γιατί ο ΑΜΑ δεν μεταβιβάζεται, οι προδιαγραφές ασφαλείας και τα πρόστιμα.",
     published: "2026-09-27",
     // ΕΠΑΛΗΘΕΥΣΗ 27/10/2026, ΕΓΚΡΙΣΗ ΙΔΙΟΚΤΗΤΗ. Ήταν εκτός καταλόγου από 13/10/2026
     // και περίμενε την υπογραφή της Legal. Κάθε ισχυρισμός ελέγχθηκε στο ΦΕΚ ή σε
@@ -22647,7 +22648,7 @@ var GUIDES = [
     // «Σχετικών οδηγών» άφηνε τον οδηγό του στεγαστικού με δύο συνδέσμους.
     // 12/11/2026: το τέλος ανθεκτικότητας με το άρθρο 44 ν. 5177/2025 (το 53 ν.
     // 4389/2016 καταργήθηκε) και ο ν. 5073/2023 με τη σωστή ημερομηνία ΦΕΚ.
-    updated: "2026-12-10",
+    updated: "2026-12-22",
     tools: ["/vraxyxronia-i-makroxronia"],
     topic: "enoikia",
     rules: ["str-registry", "str-freeze", "climate-levy"]
@@ -22674,7 +22675,7 @@ var GUIDES = [
     title: "Καθαρή απόδοση ακινήτου",
     desc: "Από τη μεικτή απόδοση αφαιρούνται ο φόρος στο πραγματικό κλιμάκιο, ο ΕΝΦΙΑ και οι δαπάνες. Τι μένει καθαρό, με παράδειγμα σε ευρώ.",
     published: "2026-09-21",
-    updated: "2026-10-20",
+    updated: "2026-12-22",
     tools: ["/kathari-apodosi", "/ypologismos-stegastikou-daneiou", "/exoda-agoras-akinitou", "/sygkrisi-timologion-revmatos"],
     topic: "agora",
     rules: ["rental-brackets", "presumptive-deduction", "enfia-coefficients"]
@@ -22688,7 +22689,7 @@ var GUIDES = [
     title: "Φορολογικές προθεσμίες ιδιοκτήτη",
     desc: "ΕΝΦΙΑ, Ε9, προσυμπληρωμένη δήλωση, Ε1/Ε2 και οι μηνιαίες υποχρεώσεις της βραχυχρόνιας, με ημερομηνία, υπεύθυνο και επίσημη πηγή.",
     published: "2026-09-27",
-    updated: "2026-12-10",
+    updated: "2026-12-22",
     tools: ["/ypologismos-enfia", "/ypologismos-forou-enoikion", "/vraxyxronia-i-makroxronia"],
     topic: "enfia",
     rules: ["enfia-instalments", "income-tax-instalments", "lease-declaration", "str-registry"]
@@ -22702,7 +22703,7 @@ var GUIDES = [
     // άρθρου 39 ΚΦΕ είναι όρος για την έκπτωση (lib/billing/greekTax.ts).
     desc: `Από ${grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)} το ενοίκιο κατοικίας πρέπει να εισπράττεται μέσω τράπεζας για να μη χαθεί η έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}. Τι ισχύει για τα εισοδήματα ${FIRST_YEAR_BANK_RECEIPT - 2} και ${FIRST_YEAR_BANK_RECEIPT - 1}.`,
     published: "2026-09-27",
-    updated: "2026-10-20",
+    updated: "2026-12-22",
     tools: ["/ypologismos-forou-enoikion"],
     topic: "enoikia",
     rules: ["presumptive-deduction", "rental-brackets"]
@@ -22714,7 +22715,7 @@ var GUIDES = [
     title: `Πλαφόν ${fpRate(COMMERCIAL_RENT_CAP_2026.pct)} στις επαγγελματικές μισθώσεις ${COMMERCIAL_RENT_CAP_2026.from.slice(0, 4)}`,
     desc: "Ποιες μισθώσεις αφορά το όριο αναπροσαρμογής, ποιες όχι, τι ισχύει στις νέες συμβάσεις και ποιοι εκμισθωτές εξαιρούνται.",
     published: "2026-09-27",
-    updated: "2026-12-10",
+    updated: "2026-12-22",
     tools: ["/anaprosarmogi-enoikiou", "/kathari-apodosi"],
     topic: "enoikia",
     rules: ["rent-adjustment-cap", "cpi-index"]
@@ -22781,7 +22782,7 @@ var GUIDES = [
     href: "/odigos/timi-zonis-antikeimeniki-axia",
     kicker: "ΕΝΦΙΑ",
     title: "Τιμή ζώνης και αντικειμενική αξία: πώς τη βρίσκω",
-    desc: "Τι είναι η τιμή ζώνης και η αντικειμενική αξία, πώς τη βρίσκεις στον επίσημο χάρτη, πού μετρά και πώς αμφισβητείται.",
+    desc: "Η τιμή ζώνης είναι η τιμή ανά τ.μ. της περιοχής· με τους συντελεστές βγαίνει η αντικειμενική αξία. Πού τη βρίσκεις και πώς αμφισβητείται.",
     published: "2026-12-22",
     updated: "2026-12-22",
     tools: ["/ypologismos-enfia", "/exoda-agoras-akinitou"],
@@ -22792,7 +22793,7 @@ var GUIDES = [
     href: "/odigos/e9-dilosi-stoixeion-akiniton",
     kicker: "ΕΝΦΙΑ",
     title: "Ε9: τι είναι, πότε υποβάλλεται και πώς διορθώνεται",
-    desc: "Η δήλωση στοιχείων ακινήτων: τι δηλώνεται, η προθεσμία μετά από αγορά ή κληρονομιά, πώς διορθώνεται ένα λάθος και τι αλλάζει στον ΕΝΦΙΑ.",
+    desc: "Στο Ε9 δηλώνεις τα ακίνητά σου στην ΑΑΔΕ και από αυτό βγαίνει ο ΕΝΦΙΑ. Πότε υποβάλλεται μετά από αγορά ή κληρονομιά, πώς διορθώνεται.",
     published: "2026-12-22",
     updated: "2026-12-22",
     tools: ["/ypologismos-enfia"],
@@ -22802,7 +22803,7 @@ var GUIDES = [
   {
     href: "/odigos/goniki-paroxi-akinitou",
     kicker: "Μεταβίβαση",
-    title: "Γονική παροχή ακινήτου: φόρος και διαδικασία",
+    title: "Γονική παροχή ακινήτου: φόρος, αφορολόγητο και διαδικασία",
     desc: "Πόσος φόρος βγαίνει σε γονική παροχή και δωρεά ακινήτου, το εφάπαξ αφορολόγητο, η απαλλαγή πρώτης κατοικίας και τα βήματα ως το συμβόλαιο, με παράδειγμα.",
     published: "2026-12-22",
     updated: "2026-12-22",
@@ -22928,8 +22929,8 @@ var GUIDES_EN = [
   {
     el: "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko",
     topic: "enfia",
-    title: "ENFIA 2026: payment, installments and the certificate",
-    desc: "When each installment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it."
+    title: "ENFIA 2026: payment, instalments and the certificate",
+    desc: "When each instalment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it."
   },
   {
     el: "/odigos/airbnb-takk-2026",

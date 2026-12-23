@@ -29,9 +29,15 @@ export const GUIDE_INTERNAL = '/en/_odigos';
 /** Μια ενότητα με το σώμα της. */
 export type DocSection = GuideSection & { body: ReactNode };
 
-export function GuideDoc({ guide, h1, quick, intro, sections, sources, cta, faqTitle, faq, about, glance, fine }: {
+export function GuideDoc({ guide, h1, description, quick, intro, sections, sources, cta, faqTitle, faq, about, glance, fine }: {
   guide: Guide;
   h1: string;
+  /**
+   * Η περιγραφή της σελίδας με την απάντηση και τα ποσά (22/12/2026). Ο κατάλογος
+   * (`guide.desc`) μένει χωρίς αριθμούς επίτηδες, για να μη φορτώνει το lib/guides
+   * σε κάθε εργαλείο· η σελίδα τη γράφει από τις σταθερές της. Ιδια με το `metadata`.
+   */
+  description?: string;
   /** Η απάντηση στην ερώτηση της αναζήτησης, δύο ή τρεις προτάσεις. */
   quick: string;
   /** Μία ή δύο παράγραφοι πριν από την πρώτη ενότητα. */
@@ -48,7 +54,7 @@ export function GuideDoc({ guide, h1, quick, intro, sections, sources, cta, faqT
   fine: string;
 }) {
   const heads = sections.map(({ id, over, title }) => ({ id, over, title }));
-  const jsonLd = guideJsonLd({ guide, headline: h1, description: guide.desc, faq, about });
+  const jsonLd = guideJsonLd({ guide, headline: h1, description: description ?? guide.desc, faq, about });
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />

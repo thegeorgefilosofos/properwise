@@ -62,7 +62,7 @@ export const BUDGET_EN = {
   closeExample: 'Close the example',
 
   // ── «Ξόδεψες X από Y» ──
-  parts: { deductions: 'income deductions', fixed: 'fixed costs', loan: 'loan installment' },
+  parts: { deductions: 'income deductions', fixed: 'fixed costs', loan: 'loan instalment' },
   list,
   forMonth: 'This month’s share',
   spent: 'Spent',
@@ -83,9 +83,9 @@ export const BUDGET_EN = {
   cashInfo: {
     income: (short: boolean, income: string, parts: string) => `${short ? 'Payouts' : 'Rent'} ${income}${parts ? ` minus ${parts}` : ''}.`,
     costs: (parts: string) => `${parts}.`,
-    waterfall: 'Payouts after the platform fee and the tax estimate, minus fixed costs and the loan installment. An estimate.',
-    rent: 'This month’s rent minus fixed costs and the loan installment, before tax. An estimate.',
-    fixed: 'This month’s fixed costs (electricity, water, heating, phone, insurance, subscriptions, building charges) and the loan installment.',
+    waterfall: 'Payouts after the platform fee and the tax estimate, minus fixed costs and the loan instalment. An estimate.',
+    rent: 'This month’s rent minus fixed costs and the loan instalment, before tax. An estimate.',
+    fixed: 'This month’s fixed costs (electricity, water, heating, phone, insurance, subscriptions, building charges) and the loan instalment.',
   },
 
   // ── «Θέλουν προσοχή» ──
@@ -193,7 +193,7 @@ export const BUDGET_EN = {
   margin: 'Margin ',
   assume: { platform: 'Platform fee %', mgmt: 'Management %', tax: 'Tax rate %' },
   investment: 'Investment return',
-  investmentInfo: (onPurchase: boolean) => `Net operating income: income minus operating expenses, before the loan installment. Cash flow: that minus the installment. Net yield: net operating income / ${onPurchase ? 'purchase price' : 'current value'}, before tax. Cash-on-cash return: cash flow / equity. Indicative, on an annual basis.`,
+  investmentInfo: (onPurchase: boolean) => `Net operating income: income minus operating expenses, before the loan instalment. Cash flow: that minus the instalment. Net yield: net operating income / ${onPurchase ? 'purchase price' : 'current value'}, before tax. Cash-on-cash return: cash flow / equity. Indicative, on an annual basis.`,
   noi: 'Net operating income',
   cashFlow: 'Cash flow',
   netYield: 'Net yield before tax',

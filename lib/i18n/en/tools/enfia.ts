@@ -65,7 +65,7 @@ export const ENFIA_EN = {
   floor: 'Floor',
   age: 'Building age',
   ageHint: `Years count from the most recent building permit (without a permit, from construction); “before ${ENFIA_PRE_YEAR}” depends on the year the building was erected.`,
-  share: 'Ownership share', shareHint: 'If the property is co-owned.',
+  share: 'Ownership share', shareHint: 'For a jointly owned property.',
   aux: 'Ancillary spaces', auxHint: 'Storage room or parking space. Optional.',
   clamp: (pct: string) => `The ownership share is between 1% and 100%; calculated with ${pct}.`,
   paper: (year: number) => `ENFIA estimate ${year}`,
@@ -73,10 +73,10 @@ export const ENFIA_EN = {
   annual: 'ENFIA per year',
   dock: 'Breakdown',
   perMonth: 'Per month',
-  nextDue: (date: string) => `Next installment, due ${date}`,
-  perInstalment: (n: number) => `Per installment, ${n} installments`,
+  nextDue: (date: string) => `Next instalment, due ${date}`,
+  perInstalment: (n: number) => `Per instalment, ${n} instalments`,
   sayMonthly: (a: string, m: string) => `ENFIA ${a} a year, ${m} a month.`,
-  sayInstalments: (a: string, n: number, i: string) => `ENFIA ${a} a year, in ${n} installments of ${i}.`,
+  sayInstalments: (a: string, n: number, i: string) => `ENFIA ${a} a year, in ${n} instalments of ${i}.`,
   sayOnce: (a: string) => `ENFIA ${a} a year, paid at once.`,
   value: 'Objective value of the property (estimate)',
   yourShare: (pct: string) => `Ownership share (${pct})`,
@@ -92,13 +92,13 @@ export const ENFIA_EN = {
   notIncluded: (relief: string | null) =>
     `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ''}, or the special coefficients for plots and frontage. Eligibility for a reduction or exemption is confirmed by an accountant.`,
   estimate: 'It is an estimate to give you the order of magnitude, not tax advice.',
-  caption: (n: number, year: number) => n === 1 ? `The ${year} installment` : `The ${n} installments of ${year}`,
-  upcoming: 'Upcoming installments',
-  colNo: 'Installment', colDue: 'Due', colAmount: 'Amount',
+  caption: (n: number, year: number) => n === 1 ? `The ${year} instalment` : `The ${n} instalments of ${year}`,
+  upcoming: 'Upcoming instalments',
+  colNo: 'Instalment', colDue: 'Due', colAmount: 'Amount',
   next: 'next', past: 'past due',
-  onlyNext: 'Upcoming only', all: (n: number) => `All ${n} installments`,
+  onlyNext: 'Upcoming only', all: (n: number) => `All ${n} instalments`,
   schedule: (max: number, min: string, year: number, confirmed: boolean) =>
-    `ENFIA is paid at once or in up to ${max} monthly installments, the last one at the latest in February of the following year, as the law provides. Each installment must be at least ${min}, so for a small amount there are fewer installments. The exact dates are on the assessment; ${confirmed ? `for ${year} they are those in the table, the last working day of each month.` : `for ${year} they have not been announced, and the table shows the last working day of each month, as in recent years.`} The last installment takes the rounding difference, so the installments add up exactly to the annual amount.`,
+    `ENFIA is paid at once or in up to ${max} monthly instalments, the last one at the latest in February of the following year, as the law provides. Each instalment must be at least ${min}, so for a small amount there are fewer instalments. The exact dates are on the assessment; ${confirmed ? `for ${year} they are those in the table, the last working day of each month.` : `for ${year} they have not been announced, and the table shows the last working day of each month, as in recent years.`} The last instalment takes the rounding difference, so the instalments add up exactly to the annual amount.`,
 };
 
 /** Η μείωση των μικρών οικισμών (lib/tools/enfiaRelief.ts), στα αγγλικά. Ιδια πηγή, ίδιοι αριθμοί. */
@@ -120,8 +120,8 @@ export const ENFIA_PAGE_EN = {
   h1: (year: number) => `ENFIA ${year}: Greek property tax, estimated per property`,
   description: 'Estimate ENFIA, Greece’s annual property tax, from floor area, zone price, floor and building age, with every step of the calculation. No sign-up.',
   lede: 'ENFIA is Greece’s annual tax on real estate. It depends on the floor area, the zone price, the floor and the age of the building.',
-  ctaTitle: 'A reminder before every installment',
-  ctaBody: 'What you entered here carries over to the first property in your account, and every installment comes as a reminder before it falls due.',
+  ctaTitle: 'A reminder before every instalment',
+  ctaBody: 'What you entered here carries over to the first property in your account, and every instalment comes as a reminder before it falls due.',
   official: ['The official amount is on the AADE assessment. On ', ', with TAXISnet credentials: '] as const,
 };
 
@@ -148,7 +148,7 @@ export function enfiaFaqEn(year: number, f: {
         + `“Before ${f.pre.year}” depends on the year the building was erected, even if there is a newer permit.`,
     },
     {
-      q: 'Are there exemptions?',
+      q: 'Who is exempt from ENFIA or pays less?',
       a: `Yes, with criteria: a ${f.lowIncome} reduction for low income on a main home; a full exemption for families with three or more children, large families and people with a disability of 80% or more, subject to income and property limits; `
         + `a ${f.insurance} reduction for an insured home (${f.insuranceOver.pct} for a value above ${f.insuranceOver.above}). `
         + (f.small ? `${f.small.charAt(0).toUpperCase()}${f.small.slice(1)} also applies. ` : '')

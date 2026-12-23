@@ -117,11 +117,11 @@ const FORECAST_COPY_EN: ForecastCopy = {
   stay: 'Booking',
   stayExpected: 'Stays',
   stayHistory: year => `from the ${year} stays`,
-  rentInstalment: 'rent installment',
-  lease: months => (months ? `lease, ${months}-month installment` : 'lease'),
+  rentInstalment: 'rent instalment',
+  lease: months => (months ? `lease, ${months}-month instalment` : 'lease'),
   owedHint: due => `Was due ${due}. It’s listed under “Owed to you” above.`,
   vacancyHint: end => `The lease ends on ${end}.`,
-  unrecordedHint: due => `This installment was due ${due} and hasn’t been marked as received. Mark it in Tenants.`,
+  unrecordedHint: due => `This instalment was due ${due} and hasn’t been marked as received. Mark it in Tenants.`,
   enfia: 'ENFIA',
   enfiaSource: (k, y) => (k === 'actual' ? `ENFIA assessment notice ${y}`
     : k === 'declared' ? 'the declared amount'
@@ -133,11 +133,11 @@ const FORECAST_COPY_EN: ForecastCopy = {
   incomeTaxMissing: (future, T) => (future
     ? `The ${T} assessment notice will give the amount once it’s issued.`
     : `The ${T} assessment notice is missing. Scan it to add the amount.`),
-  instalment: (name, no, count) => (count === 1 ? `${name}, paid in one installment`
-    : no === 12 ? `${name}, last installment`
-    : no === count ? `${name}, ${ordinal(no)} and last installment`
-    : `${name}, ${ordinal(no)} installment`),
-  loan: bank => (bank ? `Loan installment (${bank})` : 'Loan installment'),
+  instalment: (name, no, count) => (count === 1 ? `${name}, paid in one instalment`
+    : no === 12 ? `${name}, last instalment`
+    : no === count ? `${name}, ${ordinal(no)} and last instalment`
+    : `${name}, ${ordinal(no)} instalment`),
+  loan: bank => (bank ? `Loan instalment (${bank})` : 'Loan instalment'),
   loanSource: k => (k === 'fixed' ? 'loan agreement' : k === 'variable' ? 'at today’s rate' : 'no start date'),
   insurance: 'Insurance renewal',
   insuranceSource: 'same premium as the current policy',
@@ -163,7 +163,7 @@ export const OVERVIEW_EN = {
     /** Ο μήνας με λέξεις: 0 = January. */
     month: (i: number) => MONTHS_EN[i] ?? '',
     monthShort: (i: number) => MONTHS_SHORT_EN[i] ?? '',
-    note: 'Based on the leases, installments and bills already in the app. We don’t know your bank balance, so each month starts from zero. Anything already overdue is shown further up.',
+    note: 'Based on the leases, instalments and bills already in the app. We don’t know your bank balance, so each month starts from zero. Anything already overdue is shown further up.',
     how: 'How this is calculated',
     gap: { vacancy: 'possible vacancy', missing: 'missing', unrecorded: 'unknown', owed: 'overdue' } as Record<string, string>,
     steps: { tenant: 'Add a lease', loan: 'Add a loan', accounting: 'Enter your ENFIA' } as Record<string, string>,
@@ -176,7 +176,7 @@ export const OVERVIEW_EN = {
     today: 'Today',
     fromToday: 'from today',
     netLine: 'Net',
-    source: (date: string) => `Source: leases, installments, bills and stays · updated ${date}`,
+    source: (date: string) => `Source: leases, instalments, bills and stays · updated ${date}`,
     summary: (month: string, net: string) => `The month with the lowest net is ${month}: ${net}.`,
     summaryNone: 'Nothing going out in the next 12\u00a0months.',
     emptyTitle: 'Nothing scheduled yet',
@@ -206,10 +206,10 @@ export const OVERVIEW_EN = {
     footnote: '* A month with a possible vacancy, a missing amount or rent not yet marked as received.',
     /** Οι σημειώσεις της οθόνης κάτω από το «How this is calculated» (OverviewTab.tsx). */
     notes: {
-      coOwned: 'The property is co-owned: rents, installments, bills and the rental tax estimate are for the whole property. ENFIA and the scanned tax assessment notice are your own.',
+      coOwned: 'The property is co-owned: rents, instalments, bills and the rental tax estimate are for the whole property. ENFIA and the scanned tax assessment notice are your own.',
       shortTerm: 'For short-term rentals, each coming month expects what last year’s stays in the same month brought in, beyond the bookings already made.',
       shortTermNoHistory: 'For short-term rentals, only bookings already made are counted: there are no stays from last year to go on.',
-      business: 'Income tax isn’t included here: for a business, installments follow different rules.',
+      business: 'Income tax isn’t included here: for a business, instalments follow different rules.',
     },
   },
   insights: INSIGHTS_EN,
@@ -232,7 +232,7 @@ export const OVERVIEW_EN = {
     // Το εκκαθαριστικό που δεν έχει εκδοθεί λέγεται μόνο με μήνα, όπως και στα ελληνικά.
     const when = ob.confidence === 'statutory' && !o.monthOnly ? f.date(ob.date) : monthYearEn(ob.date);
     const title = o.head != null ? `ENFIA ${o.head}`
-      : o.paidOff ? (o.single ? obligationTitleEn(ob as TaxObligation) : 'Last installment')
+      : o.paidOff ? (o.single ? obligationTitleEn(ob as TaxObligation) : 'Last instalment')
       : `${obligationTitleEn(ob as TaxObligation)} ${row.amount != null ? f.fe(row.amount) : ''}`.trim();
     return `${title} · ${when}`;
   },
@@ -341,7 +341,7 @@ export const OVERVIEW_EN = {
     nothingUnpaid: 'Nothing unpaid',
     /** Η σημείωση κάτω από το ποσό (lib/home/cash.ts, cashSideNote). */
     note: (kind: 'in' | 'out', count: number, firstDays: number | null | undefined, overdueCount: number, overdue: number) => {
-      const items = kind === 'in' ? `${count} ${count === 1 ? 'installment' : 'installments'}` : `${count} unpaid`;
+      const items = kind === 'in' ? `${count} ${count === 1 ? 'instalment' : 'instalments'}` : `${count} unpaid`;
       const oldest = kind === 'in' ? 'the oldest' : 'the oldest';
       if (firstDays != null && firstDays < 0) {
         const tail = `${oldest} ${days(Math.abs(firstDays))} late`;
@@ -358,7 +358,7 @@ export const OVERVIEW_EN = {
     net: (month: number) => `Cash flow for ${MONTHS_EN[month - 1] ?? ''}, incl. expected`,
     calm: 'All clear for today.',
     lateRent: (n: number) => (n === 1 ? 'Unpaid rent' : 'Unpaid rents'),
-    instalments: (n: number) => `${n}\u00a0${n === 1 ? 'installment' : 'installments'}`,
+    instalments: (n: number) => `${n}\u00a0${n === 1 ? 'instalment' : 'instalments'}`,
     dueStart: (d: number) => { const t = dueTextEn(d) ?? ''; return t.charAt(0).toUpperCase() + t.slice(1); },
     now: 'Now',
     overdueSince: (date: string) => `Overdue since ${date}`,

@@ -13,6 +13,7 @@
 // πλέγμα τριών στηλών και οι ερωτήσεις δύο. Τα πλέγματα ζουν στο globals.css
 // (`.th-*`).
 // ═══════════════════════════════════════════════════════════════════════════
+import { TEAM_NAME } from '@/lib/core/site';
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
@@ -24,7 +25,7 @@ import { FaqPlus } from '../FaqPlus';
 import { LINK_STYLE } from '../linkStyle';
 
 /** Η υπογραφή, η ίδια με των οδηγών και των υπολογιστών. Δεν λέει ότι έλεγξε δικηγόρος ή λογιστής. */
-export const AUTHOR = 'Ομάδα Properwise';
+export const AUTHOR = TEAM_NAME;
 
 const crumbLink = { color: 'var(--text-secondary)', textDecoration: 'none' } as const;
 
