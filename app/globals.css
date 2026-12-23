@@ -6078,6 +6078,11 @@ a.lp-link { transition: color 0.15s ease, filter 0.15s ease; }
   display: flex; align-items: center; gap: 14px;
   background: var(--bg-elevated); border: 1px solid var(--border-default);
   border-radius: 14px; font-family: 'Inter', system-ui, sans-serif;
+  /* ΠΑΝΩ ΑΠΟ ΤΗΝ ΠΛΩΤΗ ΓΡΑΜΜΗ ΕΓΓΡΑΦΗΣ (23/12/2026). Στο κινητό η `.hm-sticky` της
+     αρχικής (z-index 40, app/HomeStyles.tsx) σκέπαζε το «Το κατάλαβα» στο τέλος
+     της σελίδας, όπου το πλαίσιο ζει μετά το υποσέλιδο: ο επισκέπτης δεν
+     μπορούσε να το κλείσει (e2e-landing, 390). Η ενημέρωση δεν σκεπάζεται ποτέ. */
+  z-index: 41;
 }
 /* ΣΤΗ ΡΟΗ, ΟΧΙ ΠΑΝΩ ΣΤΗ ΣΕΛΙΔΑ (02.10.2026). Ηταν `position: fixed` στο
    `--float-bottom` και στο κινητό καθόταν πάνω σε κουμπιά και νούμερα. Τώρα

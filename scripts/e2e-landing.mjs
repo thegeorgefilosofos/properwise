@@ -113,11 +113,42 @@ const CLIP_PROBE = `(() => {
   return bad
 })()`
 
+// ΚΑΙ ΣΤΑ 320 ΚΑΙ ΣΤΗΝ ΑΓΓΛΙΚΗ ΑΡΧΙΚΗ (23/12/2026): το «Το κατάλαβα» / «Got it» δεν
+// σκεπάζεται από την πλωτή γραμμή εγγραφής όταν ο επισκέπτης φτάσει στο τέλος.
+for (const [w, path] of [[320, '/'], [320, '/en'], [390, '/en']]) {
+  const p = await newPage({ viewport: { width: w, height: 844 } })
+  await p.goto(BASE + path, { waitUntil: 'networkidle' })
+  if (await p.locator('.po-cookie-cta').count()) {
+    const onTop = await p.evaluate(async () => {
+      window.scrollTo(0, document.documentElement.scrollHeight); await new Promise(r => setTimeout(r, 400))
+      const btn = document.querySelector('.po-cookie-cta'); const r = btn.getBoundingClientRect()
+      const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1))
+      return !!hit && (hit === btn || btn.contains(hit))
+    })
+    ok(`το κουμπί του πλαισίου cookies δεν σκεπάζεται στο τέλος (${path}, ${w})`, onTop)
+  }
+  await p.close()
+}
+
 for (const [w, h, label] of [[1440, 900, 'υπολογιστής 1440'], [820, 1180, 'ταμπλέτα 820'], [390, 844, 'κινητό 390']]) {
   console.log(`\n── ${label}`)
   const p = await newPage({ viewport: { width: w, height: h } })
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })
   await p.emulateMedia({ reducedMotion: 'reduce' })
+  // ΤΟ «ΤΟ ΚΑΤΑΛΑΒΑ» ΠΑΤΙΕΤΑΙ ΚΑΙ ΣΤΟ ΤΕΛΟΣ ΤΗΣ ΣΕΛΙΔΑΣ (23/12/2026). Στο κινητό η
+  // πλωτή γραμμή εγγραφής (`.hm-sticky`, z-index 40) σκέπαζε το κουμπί του πλαισίου,
+  // που ζει στη ροή μετά το υποσέλιδο: ο επισκέπτης στο τέλος της σελίδας δεν
+  // μπορούσε να το κλείσει· το CI (#865) έπεσε στο κλικ. Ελέγχεται με το τι
+  // βρίσκεται κάτω από το κέντρο του κουμπιού, όχι με το κλικ που ξανασκρολάρει.
+  if (await p.locator('.po-cookie-cta').count()) {
+    const onTop = await p.evaluate(async () => {
+      window.scrollTo(0, document.documentElement.scrollHeight); await new Promise(r => setTimeout(r, 400))
+      const btn = document.querySelector('.po-cookie-cta'); const r = btn.getBoundingClientRect()
+      const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1))
+      window.scrollTo(0, 0); return !!hit && (hit === btn || btn.contains(hit))
+    })
+    ok(`το «Το κατάλαβα» δεν σκεπάζεται στο τέλος της σελίδας (${label})`, onTop)
+  }
   // Το πλαίσιο των cookies σκεπάζει τμήμα της σελίδας και δεν είναι υπό έλεγχο εδώ.
   const accept = p.getByRole('button', { name: 'Το κατάλαβα' })
   if (await accept.count()) { await accept.click(); await p.waitForTimeout(300) }
