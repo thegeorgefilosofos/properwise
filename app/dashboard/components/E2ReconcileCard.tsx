@@ -411,7 +411,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
           ))}
           {atakAll && q && list.length === 0 && <p style={{ ...TT.caption, margin: '6px 0 0' }}>{E ? E.noMatch(atakQ.trim()) : `Κανένα ακίνητο δεν ταιριάζει με «${atakQ.trim()}».`}</p>}
           {hidden > 0 && (
-            <Btn variant="ghost" onClick={() => { setAtakAll(v => !v); setAtakQ(''); }} expanded={atakAll}>
+            <Btn variant="ghost" className="e2-more" onClick={() => { setAtakAll(v => !v); setAtakQ(''); }} expanded={atakAll}>
               {atakAll ? (E ? E.fewer : 'Λιγότερα') : E ? E.moreWithout(hidden) : `+${hidden} ${hidden === 1 ? 'ακίνητο' : 'ακίνητα'} χωρίς ΑΤΑΚ`}
             </Btn>
           )}

@@ -105,13 +105,13 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
 
             ΚΑΙ ΤΟ ΦΩΤΙΣΜΑ ΣΤΟ ΠΕΡΑΣΜΑ ΤΟΥ ΚΕΡΣΟΡΑ ΕΦΥΓΕ. Αλλαζε φόντο σε κάτι
             που δεν πατιέται και δεν ανοίγει τίποτα: κίνηση χωρίς προορισμό. */}
-        {/* ΚΑΘΕ ΤΙΜΗ ΜΙΑ ΣΤΗΛΗ, ΣΕ ΤΡΕΙΣ ΓΡΑΜΜΕΣ (24/12/2026). Ετικέτα, τιμή και
+        {/* ΚΑΘΕ ΤΙΜΗ ΜΙΑ ΣΤΗΛΗ, ΣΕ ΔΥΟ ΓΡΑΜΜΕΣ (24/12/2026). Ετικέτα, τιμή και
             ημερομηνία ήταν μία σειρά με κενό 6 μέσα στο ζευγάρι και 20 ανάμεσα:
             «…μέσος όρος Νοεμβρίου Euribor μηνός…» και «ΤτΕ μέσο 3,21% 01/10/2026»
             διαβάζονταν σαν μία κολλημένη πρόταση, γιατί η ημερομηνία του ενός και
             η ετικέτα του επόμενου είχαν το ίδιο χρώμα και το ίδιο βάρος. Τώρα
-            πλέγμα ορισμών κάτω από τον τίτλο: στήλες ίσου πλάτους, ετικέτα, τιμή
-            και περίοδος η μία κάτω από την άλλη, λεπτή γραμμή ανάμεσα· στο
+            πλέγμα κάτω από τον τίτλο: στήλες ίσου πλάτους, ετικέτα και τιμή στην
+            ίδια γραμμή, η περίοδος μόνη από κάτω, λεπτή γραμμή ανάμεσα· στο
             τηλέφωνο 2×2 (ή τρεις στήλες χωρίς το μέσο της ΤτΕ). */}
         <div className="loan-rates" data-n={market.bog_housing_new ? 4 : 3}>
           {[
@@ -144,9 +144,9 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                τροφοδοσίας) δεν γράφεται τίποτα στη θέση της: ούτε παύλα ούτε
                «σήμερα». Η απουσία λέγεται με απουσία. */
             <span key={item.l} className="loan-rate">
-              <span style={{fontSize: 'var(--fs-xs)', lineHeight: 1.3,color:'var(--text-tertiary)',fontWeight:600,fontFamily: T.font.sans}}>{item.l}</span>
+              <span style={{fontSize: 'var(--fs-base)', lineHeight: 1.3,color:'var(--text-tertiary)',fontWeight:600,fontFamily: T.font.sans}}>{item.l}</span>
               <span className="loan-rate-v">
-              <span style={{fontSize: 'var(--fs-base)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:ratesPending?'var(--border-default)':ratesMissing||!Number.isFinite(item.v)?'var(--text-tertiary)':'var(--text-primary)',fontWeight:ratesMissing||!Number.isFinite(item.v)?500:700,letterSpacing:'-0.01em'}}>
+              <span style={{fontSize: 'var(--ds-fs-head)',lineHeight: 1.3,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:ratesPending?'var(--border-default)':ratesMissing||!Number.isFinite(item.v)?'var(--text-tertiary)':'var(--text-primary)',fontWeight:ratesMissing||!Number.isFinite(item.v)?500:700,letterSpacing:'-0.01em'}}>
                 {ratesPending?'…':ratesMissing||!Number.isFinite(item.v)?(LN ? LN.notAvailable : 'Μη διαθέσιμο'):fmtPct(item.v)}
               </span>
               {/* ΤΑ ΣΤΟΙΧΕΙΑ ΤΗΣ ΕΚΤ ΔΕΝ ΓΡΑΦΟΝΤΑΙ «ΕΚΤΙΜΗΣΗ». Η λεζάντα βγαίνει από

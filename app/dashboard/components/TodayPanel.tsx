@@ -250,6 +250,23 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
         @media (hover: hover) { .today-do:hover { border-color: var(--text-primary); background: var(--bg-hover); } }
         .today-do:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .today .today-chev { grid-area: act; justify-self: end; color: var(--text-tertiary); flex: none; }
+        /* ΣΤΗΝ ΟΘΟΝΗ ΥΠΟΛΟΓΙΣΤΗ ΜΙΑ ΣΕΙΡΑ, ΤΕΣΣΕΡΙΣ ΣΤΗΛΕΣ (24/12/2026): τίτλος,
+           «πότε», ποσό, πράξη. Το «πότε» ξεκινά στο 45% της γραμμής και γεμίζει
+           τη ζώνη που έμενε άδεια ανάμεσα στον τίτλο και στο ποσό. Η κεφαλίδα
+           μοιράζεται τις ίδιες στήλες: το καθαρό του μήνα τελειώνει στην ακμή
+           της στήλης των ποσών, πάνω από αυτά. */
+        @media (min-width: 1024px) {
+          .today-head {
+            display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 6fr) 112px 128px;
+            column-gap: var(--ds-s2); align-items: baseline;
+          }
+          .today-h { grid-column: 1 / 3; grid-row: 1; }
+          .today-net { grid-column: 2 / 4; grid-row: 1; justify-self: end; }
+          .today-row {
+            grid-template-columns: minmax(0, 9fr) minmax(0, 6fr) 112px 128px;
+            grid-template-areas: "t m amt act";
+          }
+        }
         /* ΣΤΟ ΤΗΛΕΦΩΝΟ ΔΥΟ ΣΤΗΛΕΣ: τίτλος και ποσό στην πρώτη σειρά, «πότε» και
            πράξη στη δεύτερη. Τα ποσά και τα κουμπιά στέκονται δεξιά, το ένα κάτω
            από το άλλο, όπως σε πίνακα· κουμπιά ίδιου πλάτους (128). */

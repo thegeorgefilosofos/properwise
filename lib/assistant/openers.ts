@@ -226,7 +226,9 @@ export function greeting(assistantName: string = ASSISTANT_NAME, ctx: OpenerCont
 
   const scope = many
     ? `των ${ctx.propertyCount} ακινήτων ${your}`
-    : name ? `του ακινήτου «${name}»` : `του ακινήτου ${your}`;
+    // Χωρίς αλλαγή γραμμής ανάμεσα στο «ακινήτου» και στο όνομα: ««1», θα
+    // απαντώ» στην αρχή γραμμής διαβαζόταν ορφανό (24/12/2026).
+    : name ? `του ακινήτου\u00a0«${name}»` : `του ακινήτου ${your}`;
 
   const knows: string[] = [];
   if (has(ctx.monthlyRent)) knows.push('τα ενοίκια');
