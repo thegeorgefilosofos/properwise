@@ -50,8 +50,8 @@ export interface AccountantsCopy {
   link?: {
     id: string; over: string; h: string; p: string; rows: Row[];
     win: {
-      label: string; bar: [string, string]; title: string; linkLabel: string; url: string; copy: string;
-      channels: string[]; qrText: string; qrAlt: string; qrDownload: string;
+      label: string; bar: [string, string]; title: string; linkLabel: string; urlBase: string; code: string;
+      channels: string[]; preview: string; qrText: string; qrAlt: string; qrNote: string; qrDownload: string;
       message: string; messageText: string; firmLine: string; source: string;
     };
     phone: { label: string; copy: InviteCopy; source: string };
@@ -165,16 +165,15 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
                   <div className="ac-wbar"><span>{c.link.win.bar[0]}</span><span aria-hidden="true">/</span><b>{c.link.win.bar[1]}</b></div>
                   <div className="ac-wbody">
                     <p className="ac-card-h">{c.link.win.title}</p>
-                    <div className="ac-cl">
-                      <div className="ac-cl-main">
-                        <p className="ac-inv-label">{c.link.win.linkLabel}</p>
-                        <div className="ac-cl-url"><span>{c.link.win.url}</span><span className="ac-cl-copy">{c.link.win.copy}</span></div>
-                        <div className="ac-cl-acts">{c.link.win.channels.map(x => <span key={x} className="ac-cl-btn">{x}</span>)}</div>
-                      </div>
-                      <div className="ac-cl-qr">
-                        <QrMark text={c.link.win.qrText} size={104} label={c.link.win.qrAlt} />
-                        <span className="ac-cl-copy">{c.link.win.qrDownload}</span>
-                      </div>
+                    {/* Ίδια διάταξη με την κάρτα (ClientLink.tsx): σύνδεσμος με τον κωδικό
+                        σε δικό του κομμάτι, τέσσερις ίσες κινήσεις, προεπισκόπηση, QR. */}
+                    <p className="ac-inv-label">{c.link.win.linkLabel}</p>
+                    <p className="ac-cl-url"><span>{c.link.win.urlBase}</span><span className="ac-cl-code">{c.link.win.code}</span></p>
+                    <div className="ac-cl-acts">{c.link.win.channels.map(x => <span key={x} className="ac-cl-btn">{x}</span>)}</div>
+                    <span className="ac-cl-preview">{c.link.win.preview}{arrow}</span>
+                    <div className="ac-cl-qr">
+                      <QrMark text={c.link.win.qrText} size={88} label={c.link.win.qrAlt} />
+                      <div className="ac-cl-qr-side"><span>{c.link.win.qrNote}</span><span className="ac-cl-btn">{c.link.win.qrDownload}</span></div>
                     </div>
                     <p className="ac-card-h ac-inv-sent">{c.link.win.message}</p>
                     <p className="ac-cl-msg" lang="el">{c.link.win.messageText}</p>

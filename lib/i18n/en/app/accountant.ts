@@ -399,8 +399,7 @@ export const ACCOUNTANT_EN = {
   // Το μήνυμα προς τον πελάτη και η σελίδα που ανοίγει μένουν ελληνικά.
   clientLink: {
     title: 'Your link for clients',
-    intro: 'One link and one QR code for all your clients, for Viber, WhatsApp or email. '
-      + 'The client opens an account and gives you access themselves; nothing of theirs shows before that.',
+    intro: 'One link and one QR code for all your clients; nothing of theirs shows until they give you access.',
     linkLabel: 'The link',
     copy: 'Copy',
     copied: 'Link copied',
@@ -410,15 +409,15 @@ export const ACCOUNTANT_EN = {
     whatsapp: 'WhatsApp',
     email: 'Email',
     qrAlt: 'QR code with your link for clients',
-    qrDownload: 'Download QR',
+    qrDownload: 'Download PNG',
     qrFile: 'qr-client-invitation.png',
-    qrNote: 'For the office, the folder or an email without a link.',
+    qrNote: 'For print, the office or the folder.',
     message: 'The ready message (in Greek, for your clients)',
     messageCopy: 'Copy message',
     messageCopied: 'Message copied',
-    firmShown: (name: string) => `The page your client opens says “Your accountant invites you” and, below it, “${name}”.`,
-    firmHidden: 'The page your client opens shows your firm’s name once the firm accepts the processing terms.',
-    pairTip: 'To have a client join your list with one tap, also send them an email invitation from the card below. As soon as they sign up with that address, they see “Accept” on their first screen.',
+    firmShown: (name: string) => `Your client sees “Your accountant invites you” and the name “${name}”.`,
+    firmHidden: 'Your firm’s name shows to clients once the firm accepts the processing terms.',
+    pairTip: 'With an email invitation from the card below, a client who signs up with that address joins your list with one “Accept”.',
     results: 'How your invitations are doing',
     byLink: (joined: number, active: number) =>
       joined === 0 ? 'By link: no sign-ups yet.'

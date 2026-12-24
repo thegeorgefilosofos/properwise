@@ -133,3 +133,19 @@ export function inviteTally(rows: readonly { status: string }[]): InviteTally {
   }
   return t;
 }
+
+/**
+ * Ο σύνδεσμος όπως τον δείχνει η οθόνη: η βάση («properwise.gr/logistis/»)
+ * και ο κωδικός χωριστά. Ο κωδικός μπαίνει σε δικό του κομμάτι που δεν
+ * σπάει ποτέ (μια αλλαγή γραμμής στη μέση του «PO016K06R» τον κάνει δύο
+ * κωδικούς στο μάτι)· η γραμμή αλλάζει μόνο μετά την κάθετο. Η αντιγραφή
+ * αντιγράφει πάντα ολόκληρη τη διεύθυνση. `null` για ό,τι δεν είναι σύνδεσμος
+ * πρόσκλησης με έγκυρο κωδικό.
+ */
+export function linkParts(url: string | null | undefined): { base: string; code: string } | null {
+  let u: URL;
+  try { u = new URL(String(url ?? '')); } catch { return null; }
+  const m = /^\/logistis\/([^/]+)$/.exec(u.pathname);
+  if (!m || !isReferralCode(m[1])) return null;
+  return { base: `${u.host}${CLIENT_INVITE_PATH}/`, code: m[1] };
+}

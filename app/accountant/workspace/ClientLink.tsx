@@ -25,7 +25,7 @@ import { T, TT, Card, Btn, Disclosure } from '@/components/Theme';
 import { notify, notifyError } from '@/components/Toast';
 import { useBillingWords } from '@/app/dashboard/components/useBillingWords';
 import { referralCode } from '@/lib/referral/code';
-import { shareHrefs, inviteMessage, inviteTally, clientInviteUrl, type InviteTally } from '@/lib/accountant/clientInvite';
+import { shareHrefs, inviteMessage, inviteTally, clientInviteUrl, linkParts, type InviteTally } from '@/lib/accountant/clientInvite';
 import { myInvitesSent } from '@/lib/data/accountantInvites';
 import { drawQrToCanvas } from '@/lib/qr';
 import { QrMark } from '@/components/QrMark';
@@ -37,6 +37,7 @@ type Ready = 'loading' | 'ready' | 'failed';
 interface Joins { joined: number; active: number }
 
 const small: React.CSSProperties = { ...TT.bodySm, margin: 0, color: 'var(--text-tertiary)' };
+const arrow = <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 
 // Το φύλλο κοινοποίησης του κινητού, μόνο όπου υπάρχει και μόνο σε αφή (όπως το
 // ToolShare). Δεν αλλάζει χωρίς πλοήγηση: δεν υπάρχει τι να ακούσει η συνδρομή.
@@ -92,6 +93,7 @@ export default function ClientLink({ db, userId, firmName, firmTerms, label }: {
 
   const free = words?.ownerInviteFree ?? null;
   const h = useMemo(() => shareHrefs({ code, firm: firmName, free }), [code, firmName, free]);
+  const parts = useMemo(() => linkParts(h?.link), [h]);
   const message = useMemo(() => inviteMessage({ url: clientInviteUrl(code) ?? '', firm: firmName, free }), [code, firmName, free]);
 
   const copy = async (text: string, done: string) => {
@@ -125,36 +127,44 @@ export default function ClientLink({ db, userId, firmName, firmTerms, label }: {
 
       {ready === 'ready' && h && (
         <>
-          <div className="cl-grid" style={{ marginTop: T.sp.md }}>
-            <style>{`
-.cl-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: ${T.sp.lg}px; align-items: start; }
-.cl-url { display: flex; flex-wrap: wrap; align-items: center; gap: ${T.sp.xs}px ${T.sp.md}px; min-height: ${T.h.md}px; padding: 6px 4px 6px 12px; border-radius: ${T.radius.inner}px; box-shadow: inset 0 0 0 1px var(--border-default); }
-${/* Ο ΣΥΝΔΕΣΜΟΣ ΔΕΝ ΚΟΒΕΤΑΙ ΠΟΤΕ (σάρωση 320, 23/12/2026): τυλίγεται στη θέση του και το κουμπί πέφτει δεξιά από κάτω όταν δεν χωρά. */''}
-.cl-url output { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-base); line-height: 1.4; color: var(--text-primary); }
-.cl-url > :last-child { margin-left: auto; }
-.cl-acts { display: flex; flex-wrap: wrap; gap: ${T.sp.sm}px; margin-top: ${T.sp.sm}px; }
-.cl-qr { display: grid; justify-items: center; gap: ${T.sp.xs}px; }
-@media (max-width: 560px) { .cl-grid { grid-template-columns: minmax(0, 1fr); } .cl-qr { justify-items: start; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: ${T.sp.md}px; } }
+          {/* ΜΙΑ ΣΤΗΛΗ ΣΕ ΚΑΘΕ ΠΛΑΤΟΣ (γυάλισμα 24/12/2026): ο σύνδεσμος, οι τέσσερις
+              κινήσεις σε ίσο πλέγμα (2×2 στο τηλέφωνο, 4 στη σειρά από 561), η
+              προεπισκόπηση σε δική της γραμμή και το QR με τη λεζάντα και τη λήψη
+              του δίπλα του. Ο κωδικός ζει σε δικό του κομμάτι που δεν σπάει ποτέ. */}
+          <style>{`
+.cl-url { display: flex; flex-wrap: wrap; align-items: center; gap: ${T.sp.xs}px; margin-top: ${T.sp.md}px; padding: ${T.sp.sm}px ${T.sp.md}px; border-radius: ${T.radius.inner}px; box-shadow: inset 0 0 0 1px var(--border-default); font-size: var(--fs-base); line-height: 1.4; color: var(--text-secondary); }
+.cl-url > span { white-space: nowrap; }
+.cl-code { padding: 2px ${T.sp.sm}px; border-radius: ${T.radius.inner}px; font-family: ${T.font.mono}; font-weight: 600; letter-spacing: .02em; color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+.cl-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: ${T.sp.sm}px; margin-top: ${T.sp.sm}px; }
+.cl-acts > * { width: 100%; }
+@media (min-width: 561px) { .cl-acts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cl-share { display: grid; margin-top: ${T.sp.sm}px; }
+.cl-share > * { width: 100%; }
+.cl-preview { display: inline-flex; align-items: center; gap: ${T.sp.xs}px; min-height: 44px; margin-top: ${T.sp.xs}px; font-size: var(--fs-base); font-weight: 600; color: var(--accent); text-decoration: none; }
+@media (hover: hover) { .cl-preview:hover { text-decoration: underline; text-underline-offset: 4px; } }
+.cl-qr { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: ${T.sp.lg}px; margin-top: ${T.sp.md}px; padding-top: ${T.sp.md}px; border-top: 1px solid var(--border-subtle); }
+.cl-qr-side { display: grid; justify-items: start; gap: ${T.sp.sm}px; min-width: 0; }
 `}</style>
-            <div style={{ minWidth: 0 }}>
-              <p style={{ ...small, margin: '0 0 6px' }} id="cl-url-label">{W.linkLabel}</p>
-              <div className="cl-url">
-                <output aria-labelledby="cl-url-label" title={h.link}>{h.link.replace(/^https?:\/\//, '')}</output>
-                <Btn variant="ghost" onClick={() => void copy(h.link, W.copied)}>{W.copy}</Btn>
-              </div>
-              <div className="cl-acts">
-                <Btn variant="secondary" href={h.viber}>{W.viber}</Btn>
-                <Btn variant="secondary" href={h.whatsapp} newTab>{W.whatsapp}</Btn>
-                <Btn variant="secondary" href={h.email}>{W.email}</Btn>
-                {canShare && <Btn variant="secondary" onClick={() => void share()}>{W.share}</Btn>}
-                <Btn variant="ghost" href={h.link} newTab>{W.preview}</Btn>
-              </div>
-            </div>
-            <div className="cl-qr">
-              <QrMark text={h.qr} size={112} label={W.qrAlt} />
-              <div style={{ display: 'grid', gap: 2, justifyItems: 'inherit' }}>
-                <Btn variant="ghost" onClick={downloadQr}>{W.qrDownload}</Btn>
-              </div>
+          <p style={{ ...small, margin: `${T.sp.md}px 0 0` }}>{W.linkLabel}</p>
+          <p className="cl-url" title={h.link} style={{ marginTop: T.sp.xs }}>
+            <span>{parts?.base}</span><span className="cl-code">{parts?.code}</span>
+          </p>
+          {canShare && (
+            <div className="cl-share"><Btn variant="primary" onClick={() => void share()}>{W.share}</Btn></div>
+          )}
+          <div className="cl-acts">
+            <Btn variant="secondary" onClick={() => void copy(h.link, W.copied)}>{W.copy}</Btn>
+            <Btn variant="secondary" href={h.viber}>{W.viber}</Btn>
+            <Btn variant="secondary" href={h.whatsapp} newTab>{W.whatsapp}</Btn>
+            <Btn variant="secondary" href={h.email}>{W.email}</Btn>
+          </div>
+          <a className="cl-preview" href={h.link} target="_blank" rel="noreferrer">{W.preview}{arrow}</a>
+
+          <div className="cl-qr">
+            <QrMark text={h.qr} size={96} label={W.qrAlt} />
+            <div className="cl-qr-side">
+              <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-secondary)' }}>{W.qrNote}</p>
+              <Btn variant="secondary" onClick={downloadQr}>{W.qrDownload}</Btn>
             </div>
           </div>
 

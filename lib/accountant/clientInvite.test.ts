@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs'
 import {
   CLIENT_INVITE_PATH, clientInvitePath, clientInviteUrl, clientSignupHref, clientLoginHref,
-  inviteMessage, inviteSubject, shareHrefs, inviteTally, INVITE_CHANNELS,
+  inviteMessage, inviteSubject, shareHrefs, inviteTally, INVITE_CHANNELS, linkParts,
 } from './clientInvite'
 import { referralCode, isReferralCode } from '@/lib/referral/code'
 import { OWNER_INVITE_FREE } from '@/lib/legal/billingWords'
@@ -37,6 +37,16 @@ for (const ch of INVITE_CHANNELS) {
 }
 ok('χωρίς κανάλι: καθαρή διεύθυνση', clientInviteUrl(code) === siteUrl(`/logistis/${code}`))
 ok('άκυρος κωδικός: καμία διεύθυνση', clientInviteUrl('nope', 'viber') === null)
+
+// ── Ο σύνδεσμος στην οθόνη: βάση και κωδικός, ο κωδικός ποτέ σπασμένος ─────
+{
+  const p = linkParts(clientInviteUrl(code))!
+  ok('βάση χωρίς πρωτόκολλο, με την κάθετο στο τέλος', p.base === `${new URL(siteUrl('/')).host}/logistis/`)
+  ok('ο κωδικός ακέραιος, χωριστά', p.code === code)
+  ok('βάση και κωδικός ξαναφτιάχνουν τη διεύθυνση', `https://${p.base}${p.code}` === clientInviteUrl(code)!.replace(/^http:/, 'https:'))
+  ok('με utm: ο κωδικός μένει καθαρός', linkParts(clientInviteUrl(code, 'qr'))?.code === code)
+  ok('άκυρη διεύθυνση: τίποτα', linkParts('not a url') === null && linkParts(null) === null && linkParts(siteUrl('/logistis/nope')) === null)
+}
 
 // ── Η εγγραφή κουβαλά μόνο τον κωδικό σύστασης ──────────────────────────────
 ok('εγγραφή με ?ref=<κωδικός>', clientSignupHref(code) === `/signup?ref=${code}`)

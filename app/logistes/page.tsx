@@ -53,7 +53,7 @@ import { ACCOUNTANT_ICONS as I } from './icons';
 import { sampleStatement, sampleClient } from './sample';
 import { INVITE_PREVIEW, INVITE_WORDS_EL } from './invitePreview';
 import { CLIENT_LINK_EL } from '../accountant/workspace/clientLinkWords';
-import { clientInviteUrl, clientSignupHref, clientLoginHref, inviteMessage } from '@/lib/accountant/clientInvite';
+import { clientInviteUrl, clientSignupHref, clientLoginHref, inviteMessage, linkParts } from '@/lib/accountant/clientInvite';
 import { signupCta } from '@/lib/billing/trialOffer';
 import { OWNER_INVITE_FREE } from '@/lib/legal/billingWords';
 
@@ -172,9 +172,9 @@ export default function Page() {
       win: {
         label: `Παράδειγμα: ${CLIENT_LINK_EL.title}`,
         bar: ['Οι πελάτες', CLIENT_LINK_EL.title], title: CLIENT_LINK_EL.title, linkLabel: CLIENT_LINK_EL.linkLabel,
-        url: (clientInviteUrl(EXAMPLE_CODE) ?? '').replace(/^https?:\/\//, ''), copy: CLIENT_LINK_EL.copy,
-        channels: [CLIENT_LINK_EL.viber, CLIENT_LINK_EL.whatsapp, CLIENT_LINK_EL.email],
-        qrText: clientInviteUrl(EXAMPLE_CODE, 'qr') ?? '', qrAlt: CLIENT_LINK_EL.qrAlt, qrDownload: CLIENT_LINK_EL.qrDownload,
+        urlBase: linkParts(clientInviteUrl(EXAMPLE_CODE))?.base ?? '', code: EXAMPLE_CODE,
+        channels: [CLIENT_LINK_EL.copy, CLIENT_LINK_EL.viber, CLIENT_LINK_EL.whatsapp, CLIENT_LINK_EL.email], preview: CLIENT_LINK_EL.preview,
+        qrText: clientInviteUrl(EXAMPLE_CODE, 'qr') ?? '', qrAlt: CLIENT_LINK_EL.qrAlt, qrNote: CLIENT_LINK_EL.qrNote, qrDownload: CLIENT_LINK_EL.qrDownload,
         message: CLIENT_LINK_EL.message,
         messageText: inviteMessage({ url: clientInviteUrl(EXAMPLE_CODE) ?? '', firm: EXAMPLE_FIRM, free: OWNER_INVITE_FREE, now: EXAMPLE_MORNING }),
         firmLine: CLIENT_LINK_EL.firmShown(EXAMPLE_FIRM),
