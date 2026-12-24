@@ -592,6 +592,34 @@ export const FETCH_TIMEOUT_MS = 10000;
  */
 export const RETRY_TIMEOUT_MS = 25000;
 
+/**
+ * ΤΟ ΠΟΛΥ ΔΥΟ ΚΛΗΣΕΙΣ ΤΑΥΤΟΧΡΟΝΑ ΣΤΗΝ ΕΚΤ. Μετρημένο στην παραγωγή (market_rates,
+ * 19/12 ως 24/12/2026): το πέρασμα έριχνε δέκα κλήσεις μαζί και τις επαναλήψεις
+ * μαζί. Οι ίδιες πέντε σειρές δεν ήρθαν σε κανένα πρωινό έξι ημερών, εργάσιμες
+ * μαζί· στις 24/12 καμία από τις δέκα: όλες «Signal timed out» και στις
+ * δύο προσπάθειες. Μια δημόσια πηγή χωρίς κλειδί δεν οφείλει να σερβίρει δέκα
+ * παράλληλες από τον ίδιο πελάτη· δύο τη φορά είναι ευγένεια, όχι καθυστέρηση
+ * (μία κλήση απαντά σε κλάσματα του δευτερολέπτου όταν η πηγή είναι καλά).
+ */
+export const FETCH_CONCURRENCY = 2;
+
+/**
+ * ΤΟ ΟΡΙΟ ΟΛΟΥ ΤΟΥ ΠΕΡΑΣΜΑΤΟΣ. Το χρονοδιάγραμμα (`market-data-daily`) περιμένει
+ * την απάντηση 120″ (`timeout_milliseconds := 120000`). Με δύο κλήσεις τη φορά,
+ * δέκα σειρές × (10″ + 25″) θα έφταναν τα 175″· εδώ το πέρασμα κλείνει στα 100″
+ * και ό,τι δεν πρόλαβε αναφέρεται με το όνομά του, όπως κάθε άλλη αποτυχία.
+ */
+export const FEED_BUDGET_MS = 100000;
+
+export interface FeedOptions {
+  /** Πόσες κλήσεις ταυτόχρονα. Προεπιλογή `FETCH_CONCURRENCY`. */
+  concurrency?: number;
+  /** Το όριο όλου του περάσματος. Προεπιλογή `FEED_BUDGET_MS`. */
+  budgetMs?: number;
+  /** Ο χρόνος κάθε προσπάθειας. Προεπιλογή `[FETCH_TIMEOUT_MS, RETRY_TIMEOUT_MS]`. */
+  timeoutsMs?: readonly number[];
+}
+
 export interface FeedOutcome {
   /** Ο,τι ήρθε, με ταυτότητα. Κλειδιά που λείπουν σημαίνουν «δεν ήρθε». */
   fresh: Provenance;
@@ -607,16 +635,33 @@ type Getter = (url: string, init?: { headers?: Record<string, string>; signal?: 
 /** Σφάλμα που αξίζει δεύτερη προσπάθεια: δίκτυο, λήξη χρόνου, 5xx, 429. */
 const retryable = (status: number | null): boolean => status === null || status >= 500 || status === 429;
 
+/**
+ * Μία κλήση με δικό της χρονόμετρο. ΟΧΙ `AbortSignal.timeout`: στη Node το
+ * χρονόμετρό του δεν κρατά τη διεργασία ζωντανή, οπότε μια δοκιμή με πηγή που
+ * κρέμεται τελείωνε σιωπηλά με 0 αντί να αποτύχει.
+ */
+async function getWithin(get: Getter, url: string, ms: number) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(new Error('Signal timed out.')), ms);
+  try {
+    return await get(url, { headers: { Accept: 'application/json' }, signal: ctl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Κατεβάζει μία σειρά και τη διαβάζει. Ποτέ δεν πετά: γυρίζει λόγο. */
-async function oneSeries(spec: SeriesSpec, c: SeriesCandidate, get: Getter): Promise<ParseResult> {
+async function oneSeries(spec: SeriesSpec, c: SeriesCandidate, get: Getter,
+  timeouts: readonly number[], deadline: number): Promise<ParseResult> {
   let res;
   let lastReason = '';
-  for (const timeout of [FETCH_TIMEOUT_MS, RETRY_TIMEOUT_MS]) {
+  let tried = 0;
+  for (const timeout of timeouts) {
+    const left = deadline - Date.now();
+    if (left < 1) break;
+    tried++;
     try {
-      res = await get(seriesUrl(c), {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(timeout),
-      });
+      res = await getWithin(get, seriesUrl(c), Math.min(timeout, left));
     } catch (e) {
       res = undefined;
       lastReason = `η κλήση απέτυχε: ${e instanceof Error ? e.message : String(e)}`;
@@ -625,7 +670,8 @@ async function oneSeries(spec: SeriesSpec, c: SeriesCandidate, get: Getter): Pro
     if (res.ok || !retryable(res.status)) break;
     lastReason = `η πηγή απάντησε ${res.status}`;
   }
-  if (!res) return { ok: false, reason: `${lastReason} (και στη δεύτερη προσπάθεια)` };
+  if (tried === 0) return { ok: false, reason: 'δεν πρόλαβε: έληξε το όριο του περάσματος' };
+  if (!res) return { ok: false, reason: tried > 1 ? `${lastReason} (και στη δεύτερη προσπάθεια)` : `${lastReason} (έληξε το όριο του περάσματος)` };
   if (!res.ok) return { ok: false, reason: retryable(res.status) ? `η πηγή απάντησε ${res.status} (και στη δεύτερη προσπάθεια)` : `η πηγή απάντησε ${res.status}` };
   let body: unknown;
   try { body = await res.json(); }
@@ -639,15 +685,21 @@ async function oneSeries(spec: SeriesSpec, c: SeriesCandidate, get: Getter): Pro
  * @param fetchedAt η στιγμή της εκτέλεσης, ISO. Δίνεται απ' έξω ώστε όλες οι
  *   τιμές ενός περάσματος να τη μοιράζονται και η δοκιμή να είναι σταθερή.
  * @param get η κλήση δικτύου. Προεπιλογή η καθολική `fetch`.
+ * @param opts παραλληλία, όριο περάσματος και χρόνοι προσπαθειών· οι δοκιμές
+ *   τα μικραίνουν ώστε να μη χρειάζονται 35″ ανά σειρά.
  */
-export async function fetchLatest(fetchedAt: string, get: Getter = fetch as unknown as Getter): Promise<FeedOutcome> {
+export async function fetchLatest(fetchedAt: string, get: Getter = fetch as unknown as Getter,
+  opts: FeedOptions = {}): Promise<FeedOutcome> {
   const fresh: Provenance = {};
   const problems: string[] = [];
+  const timeouts = opts.timeoutsMs ?? [FETCH_TIMEOUT_MS, RETRY_TIMEOUT_MS];
+  const deadline = Date.now() + (opts.budgetMs ?? FEED_BUDGET_MS);
+  const workers = Math.max(1, opts.concurrency ?? FETCH_CONCURRENCY);
 
-  await Promise.all(ECB_SERIES.map(async spec => {
+  const one = async (spec: SeriesSpec) => {
     const reasons: string[] = [];
     for (const c of spec.candidates) {
-      const r = await oneSeries(spec, c, get);
+      const r = await oneSeries(spec, c, get, timeouts, deadline);
       if (r.ok) {
         fresh[spec.key] = {
           value: r.point.value, asOf: r.point.asOf,
@@ -658,6 +710,12 @@ export async function fetchLatest(fetchedAt: string, get: Getter = fetch as unkn
       reasons.push(`${c.flow}.${c.series}: ${r.reason}`);
     }
     problems.push(`${spec.label} — ${reasons.join(' · ')}`);
+  };
+
+  // Μια ουρά, λίγοι εργάτες: ο καθένας παίρνει την επόμενη σειρά όταν τελειώσει.
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(workers, ECB_SERIES.length) }, async () => {
+    while (next < ECB_SERIES.length) await one(ECB_SERIES[next++]);
   }));
 
   problems.sort();

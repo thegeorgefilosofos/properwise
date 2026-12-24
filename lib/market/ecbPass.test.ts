@@ -86,8 +86,66 @@ async function main() {
   eq('σε 503 δύο κλήσεις ανά υποψήφια σειρά', calls503, 2 * ECB_SERIES.reduce((n, s) => n + s.candidates.length, 0));
   eq('και ο λόγος λέει ότι ξαναδοκιμάσαμε', r6.problems.every(p => /δεύτερη προσπάθεια/.test(p)), true);
 
+  // ── ΟΧΙ ΔΕΚΑ ΚΛΗΣΕΙΣ ΜΑΖΙ (24/12/2026) ──────────────────────────────────
+  // Παραγωγή, market_rates από 19/12: οι ίδιες πέντε σειρές (euribor_6m,
+  // euribor_12m, ecb_rate, ecb_dfl, bog_housing_fixed) δεν ήρθαν σε ΚΑΝΕΝΑ
+  // πρωινό πέρασμα, Δευτέρα ως Τετάρτη μαζί· στις 24/12 δεν ήρθε καμία από τις
+  // δέκα, όλες «Signal timed out» και στις δύο προσπάθειες (08:00:01 → 08:00:36).
+  // Το πέρασμα έριχνε και τις δέκα κλήσεις ταυτόχρονα· το ίδιο τις επαναλήψεις
+  // ταυτόχρονα. Μια πηγή που αφήνει να κρέμονται όσες περισσεύουν πάνω από
+  // λίγες παράλληλες από τον ίδιο πελάτη δεν απαντά ποτέ σε αυτό το μοτίβο.
+  const fast = { timeoutsMs: [40, 80], budgetMs: 2000 };
+
+  // Πόσες κλήσεις είναι ταυτόχρονα στον αέρα.
+  let inFlight = 0, peak = 0;
+  const counting = async () => {
+    inFlight++; peak = Math.max(peak, inFlight);
+    await new Promise(r => setTimeout(r, 5));
+    inFlight--;
+    return ok(2.15, '2026-08-31');
+  };
+  const r7 = await fetchLatest(NOW, counting as never, fast);
+  eq('το πολύ δύο κλήσεις ταυτόχρονα στην πηγή', peak <= 2, true);
+  eq('και φέρνει όλες τις σειρές',              Object.keys(r7.fresh).length, ECB_SERIES.length);
+
+  // Πηγή που κρατά κρεμασμένη κάθε κλήση πάνω από δύο ταυτόχρονες.
+  let open = 0;
+  const throttled = (_url: string, init?: { signal?: AbortSignal }) => new Promise((resolve, reject) => {
+    open++;
+    const done = () => { open--; };
+    if (open > 2) {
+      init?.signal?.addEventListener('abort', () => { done(); reject(new Error('Signal timed out.')); });
+      return;
+    }
+    setTimeout(() => { done(); resolve(ok(2.15, '2026-08-31')); }, 5);
+  });
+  const r8 = await fetchLatest(NOW, throttled as never, fast);
+  eq('πηγή με όριο παραλληλίας: όλες ήρθαν', Object.keys(r8.fresh).length, ECB_SERIES.length);
+  eq('πηγή με όριο παραλληλίας: κανένα πρόβλημα', r8.problems, []);
+
+  // ── ΤΟ ΠΕΡΑΣΜΑ ΤΕΛΕΙΩΝΕΙ ΜΕΣΑ ΣΤΟ ΟΡΙΟ ΤΟΥ ─────────────────────────────
+  // Με κλήσεις μία-δύο τη φορά, δέκα σειρές × 35″ θα ξεπερνούσαν τα 120″ που
+  // περιμένει το χρονοδιάγραμμα. Ο,τι δεν προλαβαίνει αναφέρεται με το όνομά του.
+  const hang = (_url: string, init?: { signal?: AbortSignal }) => new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new Error('Signal timed out.')));
+  });
+  const t0 = Date.now();
+  const r9 = await fetchLatest(NOW, hang as never, { timeoutsMs: [100, 200], budgetMs: 400 });
+  const took = Date.now() - t0;
+  eq('κρεμασμένη πηγή: τελειώνει κοντά στο όριο', took < 400 + 250, true);
+  eq('κρεμασμένη πηγή: καμία τιμή',               Object.keys(r9.fresh).length, 0);
+  eq('κρεμασμένη πηγή: κάθε σειρά αναφέρεται',     r9.problems.length, ECB_SERIES.length);
+
   if (fail.length) { console.error(`\n✗ ecb πέρασμα: ${fail.length} αποτυχίες\n`); for (const f of fail) console.error('  ' + f); process.exit(1); }
   console.log(`✓ ecb πέρασμα: ${pass} έλεγχοι πέρασαν`);
+  finished = true;
 }
 
+// Ενα πέρασμα που κρέμεται σε χρονόμετρο unref (όπως το `AbortSignal.timeout`
+// στη Node) αδειάζει τον βρόχο και η διεργασία βγαίνει με 0 χωρίς να τυπώσει
+// τίποτα: η δοκιμή «περνά» ενώ δεν τελείωσε. Εδώ αυτό είναι αποτυχία.
+let finished = false;
+process.on('exit', code => {
+  if (!finished && code === 0) { console.error('✗ ecb πέρασμα: η δοκιμή δεν τελείωσε (κρεμάστηκε)'); process.exitCode = 1; }
+});
 main()
