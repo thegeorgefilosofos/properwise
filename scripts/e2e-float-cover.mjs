@@ -29,6 +29,7 @@ import { launchEngine, engineLabel } from './lib/engine.mjs'
 import { PUBLIC, SIZES, BASE } from './rendered/targets.mjs'
 import { abortIfStyleless } from './lib/served-css.mjs'
 import { applyMode, MODE } from './lib/bench-mode.mjs'
+import { pool, still } from './lib/sweep.mjs'
 
 const browser = await launchEngine()
 
@@ -47,18 +48,29 @@ console.log(`  ${PUBLIC.length} δημόσιες σελίδες × ${SIZES.lengt
 const findings = []
 let controls = 0
 
-for (const [label, w, h] of SIZES) {
+// ΠΑΡΑΛΛΗΛΑ (24/12/2026). Διακόσιες οκτώ φορτώσεις (26 × 8), μία τη φορά, με
+// 350 χιλιοστά ύπνου η καθεμία: τέσσερα λεπτά σε ένα «Rendered checks» που
+// ακυρωνόταν στο όριο των 45΄. Ενα context ανά μέγεθος, όπως πριν· κάθε
+// σελίδα του είναι μία δουλειά στο `pool` (scripts/lib/sweep.mjs). Ο ύπνος
+// έγινε `still`: γραμματοσειρές, κινήσεις, DOM ακίνητο. Η ενημέρωση για cookies
+// αποδίδεται ΣΥΓΧΡΟΝΑ με την ενυδάτωση (useSyncExternalStore στο
+// app/CookieConsent.tsx), άρα είναι ήδη εκεί όταν η σελίδα ησυχάσει.
+const ctxs = []
+for (const [, w, h] of SIZES) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1024, isMobile: w < 1024 })
   // Ο σαρωτής χτυπά τον ΖΩΝΤΑΝΟ διακομιστή, όχι τον πάγκο: το θέμα δεν έρχεται
   // από το build, το διαβάζει η σελίδα από το `pos_mode` πριν το πρώτο paint.
   // Χωρίς αυτό, το `BENCH_MODE=light` σάρωνε τα πλωτά στο ΣΚΟΥΡΟ και έλεγε
   // «φωτεινό». Το ίδιο λάθος που βρέθηκε στους σαρωτές διάταξης στις 15/09.
   await applyMode(ctx)
-  const page = await ctx.newPage()
-  for (const path of PUBLIC) {
+  ctxs.push(ctx)
+}
+const jobs = SIZES.flatMap(([label, w, h], k) => PUBLIC.map(path => ({ label, w, h, path, ctx: ctxs[k] })))
+const results = await pool(jobs, async ({ path, ctx }) => {
+    const page = await ctx.newPage()
     await page.goto(BASE + path, { waitUntil: 'networkidle', timeout: 30000 })
     // ΚΑΜΙΑ ΑΠΟΡΡΙΨΗ ΣΥΓΚΑΤΑΘΕΣΗΣ: αυτό ΕΙΝΑΙ ο έλεγχος.
-    await page.waitForTimeout(350)
+    await still(page)
     const res = await page.evaluate(() => {
       const out = { hits: [], n: 0, scrolls: document.documentElement.scrollHeight > window.innerHeight + 2 }
       const SEL = 'button, a[href], input, select, textarea, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])'
@@ -88,12 +100,18 @@ for (const [label, w, h] of SIZES) {
       }
       return out
     })
-    controls += res.n
-    for (const hit of res.hits) {
-      findings.push({ label, w, h, path, ...hit, dead: !res.scrolls })
-    }
+    await page.close()
+    return res
+}, { floor: 4 })
+results.forEach((res, i) => {
+  const { label, w, h, path } = jobs[i]
+  controls += res.n
+  for (const hit of res.hits) {
+    findings.push({ label, w, h, path, ...hit, dead: !res.scrolls })
   }
-  await ctx.close()
+})
+for (const [k, [label, w, h]] of SIZES.entries()) {
+  await ctxs[k].close()
   const bad = findings.filter(f => f.w === w && f.h === h).length
   console.log(`   ${String(w).padStart(4)}×${String(h).padEnd(4)} ${label.padEnd(14)} ${bad ? `✗ ${bad}` : '·'}`)
 }
