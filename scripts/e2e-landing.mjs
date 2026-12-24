@@ -30,6 +30,7 @@ catch { console.error('Λείπει το playwright-core. Τρέξε: npm i -D p
 const { chromium } = pkg
 import { applyMode, MODE } from './lib/bench-mode.mjs'
 import { SEED_CONSENT } from './lib/consent.mjs'
+import { pool } from './lib/sweep.mjs'
 import { readFileSync } from 'node:fs'
 import { overlapProbe, CARDS, FLATTEN_CSS } from './lib/overlap.mjs'
 
@@ -60,6 +61,23 @@ const newPage = async (opts) => {
   const page = await browser.newPage(opts)
   await applyMode(page)
   return page
+}
+
+// ── ΠΑΡΑΛΛΗΛΑ (24/12/2026) ────────────────────────────────────────────────
+// Τρέχει ΔΥΟ φορές στο «Rendered checks» (σκούρο, φωτεινό), που ακυρωνόταν
+// στο όριο των 45΄. Κάθε ενότητα παρακάτω είναι βρόχος πάνω σε ανεξάρτητα
+// πλάτη: τα πλάτη της τρέχουν σε θέσεις του `pool` (scripts/lib/sweep.mjs).
+// Το `ok` και το `log` μέσα στον βρόχο κρατούν τα αποτελέσματα κάθε
+// πλάτους· τυπώνονται μετά, στη σειρά της λίστας. Οι αναμονές μένουν όπως
+// είναι: εδώ μετρούν σκόπιμα ΧΡΟΝΟ (ομαλή κύλιση, ενότητες στη μέση της
+// εισόδου τους), όχι «τελείωσε η φόρτωση».
+const each = async (list, body) => {
+  const all = await pool(list, async (item) => {
+    const seen = []
+    await body(item, (...a) => seen.push([ok, a]), (...a) => seen.push([console.log, a]))
+    return seen
+  }, { floor: 4 })
+  for (const seen of all) for (const [fn, a] of seen) fn(...a)
 }
 
 // ── Το μάτι του ελέγχου: ποιο κουτί κόβει ΟΡΑΤΟ ΚΕΙΜΕΝΟ ────────────────────
@@ -115,7 +133,7 @@ const CLIP_PROBE = `(() => {
 
 // ΚΑΙ ΣΤΑ 320 ΚΑΙ ΣΤΗΝ ΑΓΓΛΙΚΗ ΑΡΧΙΚΗ (23/12/2026): το «Το κατάλαβα» / «Got it» δεν
 // σκεπάζεται από την πλωτή γραμμή εγγραφής όταν ο επισκέπτης φτάσει στο τέλος.
-for (const [w, path] of [[320, '/'], [320, '/en'], [390, '/en']]) {
+await each([[320, '/'], [320, '/en'], [390, '/en']], async ([w, path], ok) => {
   const p = await newPage({ viewport: { width: w, height: 844 } })
   await p.goto(BASE + path, { waitUntil: 'networkidle' })
   if (await p.locator('.po-cookie-cta').count()) {
@@ -128,14 +146,14 @@ for (const [w, path] of [[320, '/'], [320, '/en'], [390, '/en']]) {
     ok(`το κουμπί του πλαισίου cookies δεν σκεπάζεται στο τέλος (${path}, ${w})`, onTop)
   }
   await p.close()
-}
+})
 
 // ═══ Η ΠΡΩΤΗ ΜΑΤΙΑ: ΕΝΟΙΚΙΟ → ΦΟΡΟΣ, ΠΡΟΘΕΣΜΙΑ, ΦΑΚΕΛΟΣ → ΕΓΓΡΑΦΗ (23/12/2026) ═══
 // Στον πραγματικό περιηγητή: ο επισκέπτης γράφει 600, βλέπει τον φόρο που
 // δίνει η μηχανή (1.026,00€ στα ελληνικά, €1,026.00 στα αγγλικά, παράδειγμα
 // του lib/home/firstLook.test.ts), το ποσό δεν σπάει σε δύο γραμμές και το
 // κύριο κουμπί οδηγεί στην εγγραφή με το ενοίκιο στη συνέχεια.
-for (const [w, path, taxShown, signup] of [[390, '/', '1.026,00€', '/signup'], [1440, '/', '1.026,00€', '/signup'], [390, '/en', '€1,026.00', '/en/signup']]) {
+await each([[390, '/', '1.026,00€', '/signup'], [1440, '/', '1.026,00€', '/signup'], [390, '/en', '€1,026.00', '/en/signup']], async ([w, path, taxShown, signup], ok) => {
   const p = await newPage({ viewport: { width: w, height: 900 } })
   await p.goto(BASE + path, { waitUntil: 'networkidle' })
   const input = p.locator('#fl-rent')
@@ -157,10 +175,10 @@ for (const [w, path, taxShown, signup] of [[390, '/', '1.026,00€', '/signup'],
     ok(`μπλε μόνο το κύριο κουμπί της κάρτας (${path}, ${w})`, blue === 0, String(blue))
   }
   await p.close()
-}
+})
 
-for (const [w, h, label] of [[1440, 900, 'υπολογιστής 1440'], [820, 1180, 'ταμπλέτα 820'], [390, 844, 'κινητό 390']]) {
-  console.log(`\n── ${label}`)
+await each([[1440, 900, 'υπολογιστής 1440'], [820, 1180, 'ταμπλέτα 820'], [390, 844, 'κινητό 390']], async ([w, h, label], ok, log) => {
+  log(`\n── ${label}`)
   const p = await newPage({ viewport: { width: w, height: h } })
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })
   await p.emulateMedia({ reducedMotion: 'reduce' })
@@ -322,7 +340,7 @@ for (const [w, h, label] of [[1440, 900, 'υπολογιστής 1440'], [820, 1
   ok(`κλείνοντας επιστρέφουν οι ${FAQ_VISIBLE} ερωτήσεις (${label})`, shut === FAQ_VISIBLE, `έμειναν ${shut}`)
 
   await p.close()
-}
+})
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΕΙΚΟΝΑ ΤΟΥ ΠΡΟΪΟΝΤΟΣ ΔΙΑΒΑΖΕΤΑΙ ΣΕ ΚΑΘΕ LAPTOP
@@ -337,7 +355,7 @@ for (const [w, h, label] of [[1440, 900, 'υπολογιστής 1440'], [820, 1
 // «overflow-wrap: anywhere»: τίποτα δεν κοβόταν πια, η μέτρηση έβγαινε πράσινη
 // και η ετικέτα αποδιδόταν με ΕΝΑ ΓΡΑΜΜΑ ΑΝΑ ΣΕΙΡΑ. Ενας έλεγχος που ρωτά
 // μόνο «κόπηκε;» δεν βλέπει το «διαβάζεται;».
-for (const w of [390, 430, 768, 820, 1024, 1280, 1366, 1440, 1512, 1920]) {
+await each([390, 430, 768, 820, 1024, 1280, 1366, 1440, 1512, 1920], async (w, ok) => {
   const p = await newPage()
   await p.setViewportSize({ width: w, height: 900 })
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })
@@ -384,7 +402,7 @@ for (const w of [390, 430, 768, 820, 1024, 1280, 1366, 1440, 1512, 1920]) {
   })
   ok(`η εικόνα του προϊόντος διαβάζεται στα ${w}`, !r || r.bad.length === 0, r ? r.bad.slice(0, 3).join(' · ') : '')
   await p.close()
-}
+})
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΟΙ ΤΕΣΣΕΡΙΣ ΚΑΡΤΕΣ ΠΑΚΕΤΟΥ ΖΥΓΙΖΟΥΝ ΣΕ ΚΑΘΕ ΠΛΑΤΟΣ
@@ -407,7 +425,7 @@ for (const w of [390, 430, 768, 820, 1024, 1280, 1366, 1440, 1512, 1920]) {
 // όνομα, τιμή και υπότιτλο· ο πλήρης τιμοκατάλογος ζει στο /paketa. Ο έλεγχος
 // μένει ο ίδιος: ίσα ύψη και τιμές στην ίδια γραμμή ανά σειρά, καμία μισή σειρά.
 const PLAN_WIDTHS = [390, 430, 768, 820, 834, 860, 900, 960, 1020, 1024, 1112, 1180, 1280, 1440]
-for (const w of PLAN_WIDTHS) {
+await each(PLAN_WIDTHS, async (w, ok) => {
   const p = await newPage()
   await p.setViewportSize({ width: w, height: 1000 })
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })
@@ -440,14 +458,14 @@ for (const w of PLAN_WIDTHS) {
   ok(`και καμία σειρά δεν μένει μισή στα ${w}`, !!r && new Set(r.per).size === 1,
     r ? `σειρές ${r.per.join('+')}` : '')
   await p.close()
-}
+})
 
 // ═══ ΤΙΤΛΟΣ ΣΕ ΜΙΑ ΓΡΑΜΜΗ, ΛΕΖΑΝΤΑ ΣΕ ΔΥΟ ═════════════════════════════════
 // Απόφαση ιδιοκτήτη (26.09.2026, με φωτογραφίες): στη Συμβατότητα ο τίτλος κάθε
 // κελιού σε ΜΙΑ γραμμή και η λεζάντα σε ΔΥΟ το πολύ· στις Δυνατότητες η λεζάντα
 // σε ΔΥΟ το πολύ. Ήταν τίτλος δύο γραμμών και λεζάντες τριών, οπότε ο πίνακας
 // διαβαζόταν ανώμαλος. Μετριέται στα πλάτη όπου οι στήλες είναι πλήρεις.
-for (const w of [1280, 1440, 1920]) {
+await each([1280, 1440, 1920], async (w, ok) => {
   const p = await newPage()
   await p.setViewportSize({ width: w, height: 1000 })
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })
@@ -474,7 +492,7 @@ for (const w of [1280, 1440, 1920]) {
   }))
   ok(`οι κάρτες μέσα στα τηλέφωνα γεμίζουν την οθόνη, στα ${w}`, narrow.length === 0, narrow.slice(0, 4).join(' · ') || 'καμία στενή')
   await p.close()
-}
+})
 
 // ═══ ΤΟ ΜΕΝΟΥ ΤΟΥ ΤΗΛΕΦΩΝΟΥ ΦΤΑΝΕΙ ΣΤΟΥΣ ΥΠΟΛΟΓΙΣΜΟΥΣ (#289, 12.10.2026) ════
 // Το φύλλο κρατούσε Οδηγοί, Τιμές και Σύνδεση· οι υπολογιστές και το «Ποιοι
@@ -484,7 +502,7 @@ for (const w of [1280, 1440, 1920]) {
 // του· ο υπολογιστής έχει κεφαλίδα στη ροή. Στα 320 κρίνεται και το πλάτος.
 // Με το πλαίσιο cookies ήδη αναγνωρισμένο: η κεφαλίδα στην κορυφή, όπως τη
 // βλέπει όποιος επιστρέφει (για την πρώτη επίσκεψη βλ. globals.css, .pub-menu-sheet).
-for (const path of ['/', '/ypologismos-enfia']) for (const [w, h] of [[320, 568], [390, 844]]) {
+await each(['/', '/ypologismos-enfia'].flatMap(path => [[320, 568], [390, 844]].map(([w, h]) => [path, w, h])), async ([path, w, h], ok) => {
   const p = await newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true })
   await p.addInitScript(SEED_CONSENT)
   await p.goto(BASE + path, { waitUntil: 'networkidle' })
@@ -510,7 +528,7 @@ for (const path of ['/', '/ypologismos-enfia']) for (const [w, h] of [[320, 568]
   })
   const at = `${path} στα ${w}×${h}`
   ok(`μενού ανοίγει: ${at}`, !!m)
-  if (!m) { await p.close(); continue }
+  if (!m) { await p.close(); return }
   ok(`κάθε υπολογισμός του υποσέλιδου στο μενού: ${at}`, m.tools.length >= 4 && m.tools.every(t => m.hrefs.includes(t)), `λείπουν ${m.tools.filter(t => !m.hrefs.includes(t)).join(', ')}`)
   ok(`«Ποιοι είμαστε» στο μενού: ${at}`, m.hrefs.includes('/trust'))
   ok(`φύλλο μέσα στην οθόνη: ${at}`, m.left >= 0 && m.right <= m.vw && m.bottom <= m.vh, `${Math.round(m.left)}–${Math.round(m.right)} × ως ${Math.round(m.bottom)} σε ${m.vw}×${m.vh}`)
@@ -518,7 +536,7 @@ for (const path of ['/', '/ypologismos-enfia']) for (const [w, h] of [[320, 568]
   ok(`κανένας σύνδεσμος κομμένος: ${at}`, m.cut.length === 0, m.cut.join(' · '))
   ok(`χωρίς οριζόντια κύλιση με ανοιχτό μενού: ${at}`, m.page <= m.vw, `${m.page} > ${m.vw}`)
   await p.close()
-}
+})
 
 // ═══ Η ΑΡΧΙΚΗ ΔΕΝ ΞΑΝΑΜΑΚΡΑΙΝΕΙ ════════════════════════════════════════════
 // ΤΙ ΜΕΤΡΗΘΗΚΕ (17/11/2026). Η σελίδα ήταν 10.640 ύψος στα 1.440 και 13.631 στα
@@ -539,7 +557,7 @@ for (const path of ['/', '/ypologismos-enfia']) for (const [w, h] of [[320, 568]
 // Η v5 της ίδιας μέρας έβγαλε τη στοίβα (το Ε9 σε βάθος το δείχνει πια το hero):
 // περίπου 6.700 και 7.900. Το ταβάνι γυρνά στις τιμές πριν από τη νέα αρχική.
 const HEIGHT_CEILING = { 1440: 7250, 390: 9500 }
-for (const [w, h] of [[1440, 900], [390, 844]]) {
+await each([[1440, 900], [390, 844]], async ([w, h], ok) => {
   const p = await newPage({ viewport: { width: w, height: h } })
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })
   await p.evaluate(async () => {
@@ -549,13 +567,13 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const tall = await p.evaluate(() => document.documentElement.scrollHeight)
   ok(`η αρχική δεν ξεπερνά τα ${HEIGHT_CEILING[w]} ύψος στα ${w}`, tall <= HEIGHT_CEILING[w], `${tall}`)
   await p.close()
-}
+})
 
 // ═══ ΚΑΝΕΝΑ ΚΕΙΜΕΝΟ ΚΑΙ ΚΑΜΙΑ ΚΑΡΤΑ ΠΑΝΩ ΣΕ ΑΛΛΗ (v6, 07/12/2026) ═════════════
 // Οκτώ πλάτη, σε ηρεμία και σε τρία σημεία της κύλισης (εκεί όπου οι ενότητες
 // είναι στη μέση της εισόδου τους). Δύο περάσματα ανά θέση: «διάταξη» χωρίς
 // μετασχηματισμούς και «ζωγραφική» όπως φαίνεται. Τα κριτήρια: scripts/lib/overlap.mjs.
-for (const w of [320, 360, 390, 430, 768, 1024, 1280, 1440]) {
+await each([320, 360, 390, 430, 768, 1024, 1280, 1440], async (w, ok) => {
   const mobile = w < 768
   const p = await newPage({ viewport: { width: w, height: mobile ? 800 : 900 }, isMobile: mobile, hasTouch: mobile })
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })
@@ -573,7 +591,7 @@ for (const w of [320, 360, 390, 430, 768, 1024, 1280, 1440]) {
   const list = [...found]
   ok(`τίποτα δεν πατά πάνω σε τίποτα στα ${w}`, list.length === 0, list.slice(0, 6).join(' · ') + (list.length > 6 ? ` … +${list.length - 6}` : ''))
   await p.close()
-}
+})
 
 await browser.close()
 console.log(`\nΑρχική σελίδα, θέμα ${MODE === 'light' ? 'φωτεινό' : 'σκούρο'} — ${pass} πέρασαν, ${fail} απέτυχαν`)
