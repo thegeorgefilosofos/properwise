@@ -130,6 +130,35 @@ for (const [w, path] of [[320, '/'], [320, '/en'], [390, '/en']]) {
   await p.close()
 }
 
+// ═══ Η ΠΡΩΤΗ ΜΑΤΙΑ: ΕΝΟΙΚΙΟ → ΦΟΡΟΣ, ΠΡΟΘΕΣΜΙΑ, ΦΑΚΕΛΟΣ → ΕΓΓΡΑΦΗ (23/12/2026) ═══
+// Στον πραγματικό περιηγητή: ο επισκέπτης γράφει 600, βλέπει τον φόρο που
+// δίνει η μηχανή (1.026,00€ στα ελληνικά, €1,026.00 στα αγγλικά, παράδειγμα
+// του lib/home/firstLook.test.ts), το ποσό δεν σπάει σε δύο γραμμές και το
+// κύριο κουμπί οδηγεί στην εγγραφή με το ενοίκιο στη συνέχεια.
+for (const [w, path, taxShown, signup] of [[390, '/', '1.026,00€', '/signup'], [1440, '/', '1.026,00€', '/signup'], [390, '/en', '€1,026.00', '/en/signup']]) {
+  const p = await newPage({ viewport: { width: w, height: 900 } })
+  await p.goto(BASE + path, { waitUntil: 'networkidle' })
+  const input = p.locator('#fl-rent')
+  ok(`το πεδίο του ενοικίου στο hero (${path}, ${w})`, await input.count() === 1)
+  if (await input.count()) {
+    const before = await p.locator('.fl-cta').getAttribute('href')
+    ok(`χωρίς ενοίκιο, σκέτη εγγραφή (${path}, ${w})`, !!before && before.startsWith(signup + '?') && !before.includes('enoikio'))
+    await input.fill('600')
+    // Ο φόρος εμφανίζεται μόλις ζωντανέψει η νησίδα (και όσα γράφτηκαν πριν μένουν).
+    await p.waitForFunction(() => /\d/.test(document.querySelector('.fl-row .fl-n')?.textContent ?? ''), null, { timeout: 8000 }).catch(() => {})
+    const tax = (await p.locator('.fl-row').first().locator('.fl-n').innerText()).trim()
+    ok(`ο φόρος για 600€ τον μήνα είναι ${taxShown} (${path}, ${w})`, tax === taxShown, tax)
+    const oneLine = await p.evaluate(() => [...document.querySelectorAll('.fl-n')].every(el => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size <= 1 }))
+    ok(`κανένα ποσό δεν σπάει σε δύο γραμμές (${path}, ${w})`, oneLine)
+    const href = await p.locator('.fl-cta').getAttribute('href')
+    const u = new URL(href ?? '', BASE)
+    ok(`το κουμπί κουβαλά το ενοίκιο στην εγγραφή (${path}, ${w})`, u.pathname === signup && u.searchParams.get('next') === '/dashboard?action=rent&enoikio=600', href ?? '')
+    const blue = await p.evaluate(() => [...document.querySelectorAll('.fl-card *')].filter(el => getComputedStyle(el).backgroundColor === getComputedStyle(document.querySelector('.fl-cta')).backgroundColor && !el.closest('.fl-cta')).length)
+    ok(`μπλε μόνο το κύριο κουμπί της κάρτας (${path}, ${w})`, blue === 0, String(blue))
+  }
+  await p.close()
+}
+
 for (const [w, h, label] of [[1440, 900, 'υπολογιστής 1440'], [820, 1180, 'ταμπλέτα 820'], [390, 844, 'κινητό 390']]) {
   console.log(`\n── ${label}`)
   const p = await newPage({ viewport: { width: w, height: h } })
@@ -175,8 +204,17 @@ for (const [w, h, label] of [[1440, 900, 'υπολογιστής 1440'], [820, 1
     if (!phone || !cta) return null
     return { phone: Math.round(phone.getBoundingClientRect().top), cta: Math.round(cta.getBoundingClientRect().bottom), vh: innerHeight }
   })
-  ok(`το κουμπί και η κορυφή του τηλεφώνου στην πρώτη οθόνη (${label})`, !!hero && hero.cta <= hero.vh && hero.phone < hero.vh - 80,
-     hero ? `κουμπί ως ${hero.cta}, τηλέφωνο από ${hero.phone}, οθόνη ${hero.vh}` : 'δεν βρέθηκε το hero')
+  // Η ΠΡΩΤΗ ΜΑΤΙΑ (23/12/2026): στη μία στήλη (ως 1100) το σχέδιο κατεβαίνει κάτω
+  // από την κάρτα του ενοικίου, επίτηδες· η πρώτη οθόνη έχει πια την ενέργεια:
+  // το πεδίο, τις τρεις απαντήσεις και το κουμπί. Στις δύο στήλες μένει και το σχέδιο.
+  const first = await p.evaluate(() => {
+    const field = document.querySelector('.hc-hero #fl-rent'), rows = [...document.querySelectorAll('.hc-hero .fl-row')]
+    return field && rows.length === 3 ? Math.round(Math.max(field.getBoundingClientRect().bottom, rows[2].getBoundingClientRect().bottom)) : null
+  })
+  const twoCol = w > 1100
+  ok(`το κουμπί${twoCol ? ' και η κορυφή του σχεδίου' : ''} στην πρώτη οθόνη (${label})`, !!hero && hero.cta <= hero.vh && (!twoCol || hero.phone < hero.vh - 80),
+     hero ? `κουμπί ως ${hero.cta}, σχέδιο από ${hero.phone}, οθόνη ${hero.vh}` : 'δεν βρέθηκε το hero')
+  ok(`το πεδίο του ενοικίου και οι τρεις απαντήσεις στην πρώτη οθόνη (${label})`, first !== null && first <= (hero?.vh ?? 0), `ως ${first}`)
 
   // ── Οι τίτλοι των τριών ενοτήτων με οθόνη ως τρεις γραμμές ─────────────────────
   if (w >= 820) {

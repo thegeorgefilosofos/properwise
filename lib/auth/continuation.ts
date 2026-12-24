@@ -31,6 +31,7 @@
 import { safeNext, HOME } from './redirect'
 import { planFromParam, cycleFromParam, checkoutLanding } from '../billing/entitlements'
 import { SPEC as ENFIA_SPEC } from '../tools/enfiaSpec'
+import { RENT_KEY } from '../tools/rentCarry'
 
 type Source = URLSearchParams | string
 
@@ -99,12 +100,13 @@ export function carried(src: Source): string {
  * του SPEC του (lib/tools/enfiaSpec.ts· οι τιμές ελέγχονται εκεί που
  * διαβάζονται, lib/tools/enfiaCarry.ts). Αυτές είναι οι παράμετροι των
  * πραγματικών συνδέσμων: το ημερολόγιο, ο χώρος του λογιστή, οι συντομεύσεις
- * του manifest και το «Ξεκίνα» του υπολογιστή ΕΝΦΙΑ. Το «checkout=ok» μένει
+ * του manifest, το «Ξεκίνα» του υπολογιστή ΕΝΦΙΑ και το «Αποθήκευσέ το» της
+ * αρχικής, με το μηνιαίο ενοίκιο (lib/tools/rentCarry.ts). Το «checkout=ok» μένει
  * έξω: ο πίνακας το διαβάζει μόνο στην επιστροφή από το ταμείο, με ζωντανή
  * συνεδρία (lib/billing/planRefresh.ts) και μια πληρωμή δεν «ξαναγίνεται»
  * μετά τη σύνδεση.
  */
-const CARRIED_KEYS = ['tab', 'action', ...Object.keys(ENFIA_SPEC)]
+const CARRIED_KEYS = ['tab', 'action', ...Object.keys(ENFIA_SPEC), RENT_KEY]
 
 /**
  * Η ΔΙΕΥΘΥΝΣΗ ΤΗΣ ΣΥΝΔΕΣΗΣ ΟΤΑΝ Ο ΔΙΑΜΕΣΟΛΑΒΗΤΗΣ ΚΛΕΙΝΕΙ ΤΗΝ ΠΟΡΤΑ.

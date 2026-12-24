@@ -100,6 +100,24 @@ export interface HomeCopy {
   };
   faq: { title: string; more: string; less: string; list: () => readonly { q: string; a: string }[]; priceQ: string };
   close: { h: string; p: (n: number) => string; link: readonly [string, string] };
+  /**
+   * Η ΠΡΩΤΗ ΜΑΤΙΑ ΣΤΟ HERO (app/HeroFirstLook.tsx, 23/12/2026): ένα πεδίο (το
+   * μηνιαίο ενοίκιο) και τρεις απαντήσεις για το σπίτι του επισκέπτη. Ποσά,
+   * ημερομηνίες και πλήθη έρχονται από τη μηχανή (lib/home/firstLook.ts).
+   */
+  first: {
+    /** Ο υπότιτλος του hero όταν η κάρτα είναι εκεί: λέει τι κάνεις τώρα (ίδιο σχήμα με το `lede`). */
+    lede: readonly [string, string, string];
+    label: string; unit: string; placeholder: string;
+    tax: (year: number) => string; taxEmpty: string;
+    next: string;
+    folder: string; folderOf: (done: number, total: number) => string;
+    /** Τι μένει από τον ιδιοκτήτη για τη δήλωση, από το πλήθος του μετρητή. */
+    folderNote: (yours: number) => string;
+    cta: string; e9: string; note: string;
+    /** Η περίληψη για τον αναγνώστη οθόνης, μετά την πληκτρολόγηση. */
+    live: (tax: string, next: string, folder: string) => string;
+  };
   /** Ο ζωντανός υπολογισμός του hero (app/HomeDemo.tsx). Τα ποσά και οι συντελεστές
    *  μπαίνουν ως ορίσματα από τον κώδικα· εδώ μόνο λέξεις και παραπομπές νόμου. */
   demo: {
@@ -186,6 +204,24 @@ const EL: HomeCopy = {
   },
   faq: { title: HOME_FAQ_TITLE, more: 'Περισσότερες ερωτήσεις', less: 'Λιγότερες ερωτήσεις', list: () => FAQ, priceQ: FAQ_PRICE_Q },
   close: HOME_CLOSE,
+  first: {
+    lede: ['Γράψε το ενοίκιό σου και δες αμέσως', 'τον φόρο, την προθεσμία και τον φάκελο.', 'Δίπλα σε κάθε ποσό, η πηγή του.'],
+    label: 'Πόσο ενοίκιο παίρνεις τον μήνα;',
+    unit: '€ τον μήνα',
+    placeholder: 'π.χ. 600',
+    tax: y => `Φόρος ενοικίων ${y}`,
+    taxEmpty: 'Γράψε το ενοίκιο',
+    next: 'Επόμενη προθεσμία',
+    folder: 'Φάκελος για τον λογιστή',
+    folderOf: (d, t) => `${d} από ${t}`,
+    folderNote: n => (n === 0 ? 'Από εσένα δεν λείπει τίποτα για τη δήλωση.'
+      : n === 1 ? 'Η δήλωση θέλει ακόμη ένα στοιχείο από εσένα, μία φορά.'
+      : `Η δήλωση θέλει ακόμη ${n} στοιχεία από εσένα, μία φορά.`),
+    cta: 'Αποθήκευσέ το και στείλ’ το στον λογιστή',
+    e9: 'Έχεις το Ε9; Ξεκίνα από εκεί',
+    note: 'Ενδεικτικά, για 12 μήνες με είσπραξη μέσω τράπεζας. Υπολογίζεται στη συσκευή σου.',
+    live: (tax, next, folder) => `Φόρος ενοικίων ${tax}. Επόμενη προθεσμία ${next}. Φάκελος για τον λογιστή: ${folder} έτοιμα.`,
+  },
   demo: {
     over: 'Χωρίς λογαριασμό',
     h: 'Δοκίμασε με το δικό\u00A0σου ακίνητο',
@@ -292,6 +328,24 @@ const EN: HomeCopy = {
   },
   faq: { title: 'Frequently asked questions', more: 'More questions', less: 'Fewer questions', list: faqEn, priceQ: FAQ_PRICE_Q_EN },
   close: { h: 'Calculators, no account needed', p: n => `${n} calculators that use the app’s own rules, with no sign-up.`, link: ['/en/tools', 'All calculators'] },
+  first: {
+    lede: ['Enter your rent and see right away', 'the tax, the next deadline and your file.', 'Next to every figure, its source.'],
+    label: 'How much rent do you get a month?',
+    unit: '€ a month',
+    placeholder: 'e.g. 600',
+    tax: y => `Rental income tax ${y}`,
+    taxEmpty: 'Enter your rent',
+    next: 'Next deadline',
+    folder: 'File for your accountant',
+    folderOf: (d, t) => `${d} of ${t}`,
+    folderNote: n => (n === 0 ? 'Nothing more is needed from you for the return.'
+      : n === 1 ? 'The return needs one more item from you, once.'
+      : `The return needs ${n} more items from you, once.`),
+    cta: 'Save it and send it to your accountant',
+    e9: 'Have your E9? Start from it',
+    note: 'Indicative, for 12 months collected by bank transfer. Worked out on your device.',
+    live: (tax, next, folder) => `Rental income tax ${tax}. Next deadline ${next}. File for your accountant: ${folder} ready.`,
+  },
   demo: {
     over: 'No account needed',
     h: 'Try it on your own property',

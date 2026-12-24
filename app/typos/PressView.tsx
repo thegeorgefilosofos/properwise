@@ -27,8 +27,8 @@ import { BRAND_DARK_BG, BRAND_MARK_INK } from '@/components/BrandMark';
 import { OG_LIGHT } from '@/lib/core/ogColors';
 import { FACEBOOK_URL, INSTAGRAM_URL, LINKEDIN_URL, SITE_HOST, SOCIAL_PROFILES, YOUTUBE_URL, siteUrl } from '@/lib/core/site';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
-import { IDENTITY, identityPendingSentence } from '@/lib/legal/identity';
-import { identityPendingEn } from '@/lib/i18n/en/legal/common';
+import { IDENTITY, identityStatement } from '@/lib/legal/identity';
+import { identityStatementEn } from '@/lib/i18n/en/legal/common';
 import { monthYearEn } from '@/lib/i18n/en/legal/ui';
 import { MONTHS_NOM } from '@/lib/core/months';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
@@ -138,7 +138,7 @@ const COPY = {
     download: 'Λήψη',
     contactOver: 'Επικοινωνία', contactTitle: 'Για ερωτήσεις και διορθώσεις',
     contactText: 'Ερωτήσεις του Τύπου και διορθώσεις σε στοιχείο αυτής της σελίδας:',
-    pending: identityPendingSentence(),
+    operator: identityStatement(),
     social: 'Τα επίσημα κανάλια',
   },
   en: {
@@ -187,7 +187,7 @@ const COPY = {
     download: 'Download',
     contactOver: 'Contact', contactTitle: 'Questions and corrections',
     contactText: 'Press questions and corrections to anything on this page:',
-    pending: identityPendingEn(),
+    operator: identityStatementEn(),
     social: 'Official channels',
   },
 } as const;
@@ -340,7 +340,7 @@ export function PressView({ locale, heading }: { locale: Locale; heading: ReactN
                 {c.contactText}{' '}
                 <a href={`mailto:${IDENTITY.supportEmail}`} className="lp-link" style={LINK_STYLE}>{IDENTITY.supportEmail}</a>
               </p>
-              <p style={{ ...P, fontSize: 15, marginTop: 8 }}>{c.pending}</p>
+              <p style={{ ...P, fontSize: 15, marginTop: 8 }}>{c.operator}</p>
             </div>
             <div>
               <h3 style={{ ...H3, fontSize: 15, marginBottom: 4 }}>{c.social}</h3>

@@ -26,6 +26,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { readEnfiaCarry, ENFIA_ACTION, ENFIA_KEYS, type EnfiaCarry } from '@/lib/tools/enfiaCarry';
+import { readRentCarry, RENT_ACTION, RENT_KEY } from '@/lib/tools/rentCarry';
 
 export interface NavLocation {
   tab: string;
@@ -87,6 +88,11 @@ export interface LaunchShortcut {
    * ή όταν κάποια τιμή δεν περνά τον έλεγχο.
    */
   enfia: EnfiaCarry | null;
+  /**
+   * Το μηνιαίο ενοίκιο της αρχικής (`?action=rent&enoikio=…`, lib/tools/
+   * rentCarry.ts)· `null` όταν δεν ζητήθηκε ή δεν είναι έγκυρο ποσό.
+   */
+  rent: number | null;
   /** Το ερώτημα που ΜΕΝΕΙ, με τα καταναλωμένα κλειδιά αφαιρεμένα. */
   search: string;
   /** Καταναλώθηκε κάτι· αλλιώς η διεύθυνση δεν αγγίζεται καθόλου. */
@@ -118,6 +124,9 @@ export function readLaunchShortcut(
   // στη διεύθυνση μένει όπως ήταν.
   const enfia = action === ENFIA_ACTION ? readEnfiaCarry(q) : null;
   if (action === ENFIA_ACTION) for (const k of ENFIA_KEYS) q.delete(k);
+  // Το ίδιο για το ενοίκιο της αρχικής: μόνο με `action=rent`.
+  const rent = readRentCarry(q);
+  if (action === RENT_ACTION) q.delete(RENT_KEY);
   q.delete('tab');
   q.delete('action');
   const rest = q.toString();
@@ -125,7 +134,7 @@ export function readLaunchShortcut(
   const next = tab && known.includes(tab)
     ? formatNavHash({ tab, propertyId: parseNavHash(hash, '').propertyId })
     : '';
-  return { hash: next || null, scan: action === 'scan', enfia, search: rest ? `?${rest}` : '', consumed };
+  return { hash: next || null, scan: action === 'scan', enfia, rent, search: rest ? `?${rest}` : '', consumed };
 }
 
 // ═══ ΤΟ «ΠΙΣΩ» ΓΥΡΝΑ ΑΠΟ ΟΠΟΥ ΗΡΘΕΣ (feedback χρήστη #1, 23/11/2026) ════════

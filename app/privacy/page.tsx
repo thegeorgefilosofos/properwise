@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { LegalShell } from '../legal-shell';
-import { IDENTITY, identityIsPublished, identityLabels, identityPendingSentence, POLICY_UPDATED, POLICY_VERSION } from '@/lib/legal/identity';
+import { IDENTITY, identityIsPublished, identityLabels, BRAND_LOCATION, POLICY_UPDATED, POLICY_VERSION } from '@/lib/legal/identity';
 import { activeSubprocessors, plannedSubprocessors, subprocessorLine, TRANSFER_SAFEGUARDS, BACKUP_RETENTION_DAYS } from '@/lib/legal/subprocessors';
 import { siteUrl } from '@/lib/core/site';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
@@ -41,7 +41,7 @@ export default function PrivacyPage() {
         { h: 'Υπεύθυνος επεξεργασίας', part: 'Α. Ποιοι είμαστε', p: [
           identityIsPublished()
             ? `Υπεύθυνος επεξεργασίας των δεδομένων που περιγράφονται εδώ είναι ${IDENTITY.legalName}, με ${identityLabels().address.toLocaleLowerCase('el-GR')} ${IDENTITY.address} και ΑΦΜ ${IDENTITY.afm}, που λειτουργεί την υπηρεσία «${IDENTITY.tradeName}» (στο εξής «εμείς» ή «η Υπηρεσία»). Τα πλήρη στοιχεία ταυτότητας δημοσιεύονται στη σελίδα «Ποιοι είμαστε».`
-            : `Υπεύθυνος επεξεργασίας των δεδομένων που περιγράφονται εδώ είναι ο φορέας λειτουργίας του PROPERWISE (στο εξής «εμείς» ή «η Υπηρεσία»). ${identityPendingSentence()} Θα δημοσιευθούν στη σελίδα «Ποιοι είμαστε»· μέχρι τότε, για κάθε θέμα προσωπικών δεδομένων γράψε στο ${IDENTITY.privacyEmail}.`,
+            : `Υπεύθυνος επεξεργασίας των δεδομένων που περιγράφονται εδώ είναι το ${IDENTITY.tradeName}, ${BRAND_LOCATION.el} (στο εξής «εμείς» ή «η Υπηρεσία»). Για κάθε θέμα προσωπικών δεδομένων γράψε στο ${IDENTITY.privacyEmail}.`,
           `Για κάθε ζήτημα σχετικό με τα προσωπικά σου δεδομένα ή για την άσκηση των δικαιωμάτων σου, γράψε μας στο ${IDENTITY.privacyEmail}. Πού φυλάσσονται τα δεδομένα σου και ποιοι τα επεξεργάζονται, το βλέπεις και στη σελίδα «Ποιοι είμαστε».`,
           `Δεν έχουμε ορίσει Υπεύθυνο Προστασίας Δεδομένων (DPO). Το άρθρο 37 ΓΚΠΔ τον απαιτεί όταν η βασική δραστηριότητα συνίσταται σε συστηματική παρακολούθηση μεγάλης κλίμακας ή σε επεξεργασία ειδικών κατηγοριών δεδομένων και καμία από τις δύο δεν περιγράφει την Υπηρεσία. Αν αυτό αλλάξει, θα ορίσουμε DPO και θα δημοσιεύσουμε εδώ τα στοιχεία του. Μέχρι τότε, αρμόδιο σημείο επαφής για κάθε θέμα προσωπικών δεδομένων είναι το ${IDENTITY.privacyEmail}.`,
         ] },

@@ -22,6 +22,8 @@ import * as feedStore from '@/lib/data/calendarFeed'
 import { syncOwnerTaxDeadlines } from '@/lib/calendar/taxSync'
 import * as settingsStore from '@/lib/data/settings'
 import { enfiaCarrySettings, type EnfiaCarry } from '@/lib/tools/enfiaCarry'
+import { rentDraftKey, rentWizardDraft } from '@/lib/tools/rentCarry'
+import { writeDraft } from '@/lib/ui/dismiss'
 import { athensToday } from '@/lib/core/time'
 // Το προφίλ χρέωσης έχει ένα σπίτι: lib/data/billing.
 import * as billing from '@/lib/data/billing'
@@ -550,6 +552,14 @@ export function useDashboard() {
         // «από πού ξεκινάς» για κάτι που έχει ήδη ξεκινήσει. Μόνο σε λογαριασμό
         // χωρίς ακίνητα: όποιος έχει ήδη, δεν ανοίγει οδηγό που δεν ζήτησε.
         if (LAUNCH.enfia && !countErr && count === 0) { setShowAddModal(true); void trackOnboarding(supabase, { event: PRODUCT_EVENTS.wizard_opened, from: 'other' }); }
+        // ΤΟ ΕΝΟΙΚΙΟ ΤΗΣ ΑΡΧΙΚΗΣ (lib/tools/rentCarry.ts). Ο οδηγός ανοίγει με το
+        // μίσθωμα γραμμένο: γράφεται ΜΟΝΟ αυτό στο πρόχειρό του, πριν ανοίξει,
+        // και ο οδηγός το διαβάζει όπως κάθε πρόχειρο. Ίδιοι όροι με τον ΕΝΦΙΑ.
+        else if (LAUNCH.rent !== null && !countErr && count === 0) {
+          writeDraft(rentDraftKey(user.id), rentWizardDraft(LAUNCH.rent));
+          setShowAddModal(true);
+          void trackOnboarding(supabase, { event: PRODUCT_EVENTS.wizard_opened, from: 'other' });
+        }
         // Η ΣΥΝΤΟΜΕΥΣΗ «ΣΑΡΩΣΗ» ΧΩΡΙΣ ΑΚΙΝΗΤΟ ΔΕΝ ΕΚΑΝΕ ΤΙΠΟΤΑ (20.10.2026). Το
         // παράθυρο της σάρωσης ανοίγει μόνο με επιλεγμένο ακίνητο, οπότε όποιος
         // πατούσε το εικονίδιο της εφαρμογής σε άδειο λογαριασμό έβλεπε την
