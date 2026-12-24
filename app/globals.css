@@ -11817,3 +11817,15 @@ div.oh-hit { padding-right: var(--ds-s3); }
   .oh-act { grid-column: 1 / -1; grid-row: 4; }
   div.oh-hit, .oh-cell:first-child div.oh-hit { padding-right: var(--ds-s4); }
 }
+
+/* ═══ ΟΙ ΔΡΑΣΕΙΣ ΚΑΤΩ ΑΠΟ ΤΗΝ ΑΠΑΝΤΗΣΗ ΤΟΥ «ΣΠΙΤΙ ΜΟΥ ΙΙΙ» (23/12/2026) ═════
+   «Η δόση για …» και «Αντιγραφή συνδέσμου» έβγαιναν στοιβαγμένα με διαφορετικά
+   πλάτη. Τώρα ένα πλέγμα ίσων στηλών: στο κινητό μία στήλη, όπου χωρούν δύο
+   δίπλα δίπλα. Με `auto-fill` ένα μόνο κουμπί (όταν δεν καλύπτεται κριτήριο)
+   κρατά το πλάτος μιας στήλης και δεν τεντώνεται σε όλη την κάρτα.
+   (app/ypologismos-stegastikou-daneiou/Spiti3Check.tsx) */
+.sp3-actions {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+}
+.sp3-actions > .po-btn { width: 100%; justify-content: center; white-space: nowrap; }

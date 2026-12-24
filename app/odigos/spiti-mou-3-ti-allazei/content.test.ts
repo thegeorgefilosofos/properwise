@@ -95,6 +95,14 @@ for (const l of spitiMou3TermLines()) ok(`ο κατάλογος όρων γρά�
 ok('γραμμή «Πηγή» με το ΦΕΚ του Εθνικού Τυπογραφείου', html.includes('Πηγή: ') && html.includes(`href="${SPITI_MOU_3_KYA.url}"`) && html.includes(SPITI_MOU_3_KYA.label));
 ok('η σελίδα λέει πότε διαβάστηκε η ΚΥΑ', html.includes(`διαβάστηκε στις ${grDate(SPITI_MOU_3_KYA.toolReadAt)}`));
 ok('σύνδεσμος στον υπολογιστή στεγαστικού', html.includes('href="/ypologismos-stegastikou-daneiou"'));
+// Ο ΟΔΗΓΟΣ ΣΤΕΛΝΕΙ ΣΤΟΝ ΕΛΕΓΧΟ (23/12/2026). Η ανάρτηση ρωτούσε «Δικαιούμαι;» και
+// ο οδηγός δεν είχε κανέναν σύνδεσμο στον έλεγχο κριτηρίων: η μόνη δράση ήταν η δόση.
+{
+  const quickEnd = html.indexOf('</section>', html.indexOf('Σύντομη απάντηση'));
+  const firstCheck = html.indexOf('href="/spiti-mou-3"');
+  ok('σύνδεσμος στον έλεγχο αμέσως μετά τη σύντομη απάντηση', firstCheck > 0 && firstCheck < html.indexOf('<h2', quickEnd));
+  ok('η δράση του οδηγού είναι ο έλεγχος', (html.match(/href="\/spiti-mou-3"/g) ?? []).length >= 2);
+}
 ok('η υπογραφή της ομάδας', html.includes('Ομάδα PROPERWISE'));
 const ld = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
   .map(m => JSON.parse(m[1]) as { '@graph'?: { '@type': string; mainEntity?: { name: string }[] }[] });

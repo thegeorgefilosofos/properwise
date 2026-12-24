@@ -33,6 +33,9 @@ import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
 import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../sygkrisi-excel-myaade/path';
 import { HOME_CARD } from './homeShare';
 import { contentDigest } from './version';
+import { feWhole } from '@/lib/core/format';
+import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K3 } from '@/lib/loans/spitiMou3';
+import { SPITI3_PATH, SPITI3_LABEL } from '../spiti-mou-3/path';
 
 export type ShareCard = {
   /** Οδηγός, υπολογιστής ή σελίδα που μιλά σε ένα κοινό (π.χ. /logistes). */
@@ -53,6 +56,17 @@ export type ShareCard = {
 // κλίμακα του νόμου, η ημερομηνία από τον κατάλογο των οδηγών. Ποσά
 // αποτελέσματος δεν μπαίνουν: η πλατφόρμα κρατά την εικόνα εβδομάδες.
 const RENT_RATES = RENTAL_TAX_BRACKETS_2026.map(b => fpRate(b.rate * 100)).join(' · ');
+
+// ΤΑ ΟΡΙΑ ΤΟΥ «ΣΠΙΤΙ ΜΟΥ ΙΙΙ» ΣΤΗΝ ΚΑΡΤΑ (23/12/2026). Η κάρτα του οδηγού έγραφε
+// «Στεγαστικό · Ενημερώθηκε · Με τις πηγές του νόμου», δηλαδή τίποτα που να
+// απαντά στο «δικαιούμαι;». Είναι όρια της ΚΥΑ και όχι αποτέλεσμα· βγαίνουν από
+// τη μηχανή του ελέγχου (lib/loans/spitiMou3.ts): αν αλλάξει η ΚΥΑ, αλλάζει η
+// κάρτα και η διεύθυνσή της (`?v=`).
+const SPITI3_CHIPS = [
+  `${K3.ageMin.value} έως ${K3.ageMax.value} ετών`,
+  `Δάνειο έως ${feWhole(K3.maxAmount.value)}`,
+  `Κατοικία έως ${feWhole(K3.maxPropertyValue.value)}`,
+] as const;
 
 export const SHARE_CARDS: Record<string, ShareCard> = {
   // Η αρχική και κάθε σελίδα χωρίς δική της κάρτα (HOME_SHARE_IMAGE). Ζούσε στο
@@ -127,11 +141,20 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
   // η πλατφόρμα κρατά την εικόνα εβδομάδες και τα όρια ζουν στο PLANS.
   'sygkrisi-excel-myaade': { kind: 'page', over: 'Σύγκριση', title: SYGKRISI_LABEL,
     chips: ['Έλεγχος του προσυμπληρωμένου Ε2', 'ΕΝΦΙΑ και προθεσμίες', 'Αρχείο για τον λογιστή'], path: SYGKRISI_PATH },
+  // «ΔΙΚΑΙΟΥΜΑΙ ΤΟ ΣΠΙΤΙ ΜΟΥ ΙΙΙ;» (23/12/2026): η ερώτηση της ανάρτησης, με τα όρια.
+  // Τρία γεγονότα σε μία σειρά· η ΚΥΑ στην ετικέτα πάνω δεξιά, όχι μόνη της σε
+  // δεύτερη σειρά. Το «έλεγχος» το λέει ήδη ο τίτλος.
+  'spiti-mou-3': { kind: 'calc', over: `ΚΥΑ ${SPITI_MOU_3_KYA.number}`, title: SPITI3_LABEL,
+    chips: SPITI3_CHIPS, path: SPITI3_PATH },
   // ΚΑΙ ΟΙ ΑΓΓΛΙΚΕΣ (app/og/shareEn.ts), με κλειδί «en-…».
   ...EN_SHARE_CARDS,
   ...Object.fromEntries(GUIDES.map(g => [guideSlug(g), {
     kind: 'guide' as const, over: 'Οδηγός', title: g.title,
-    chips: [g.kicker, `Ενημερώθηκε ${grDate(g.updated)}`, 'Με τις πηγές του νόμου'], path: g.href,
+    chips: g.href === '/odigos/spiti-mou-3-ti-allazei'
+      // Τα τρία όρια χωρούν σε μία σειρά· η ημερομηνία είναι στη σελίδα.
+      ? SPITI3_CHIPS
+      : [g.kicker, `Ενημερώθηκε ${grDate(g.updated)}`, 'Με τις πηγές του νόμου'],
+    path: g.href,
   }])),
 };
 

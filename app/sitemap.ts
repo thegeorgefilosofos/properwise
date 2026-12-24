@@ -88,6 +88,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { ...at('/nea'), changeFrequency: 'weekly', priority: 0.5 },
     // Για τον Τύπο (22/12/2026): τα σταθερά στοιχεία της οντότητας, με την αγγλική του.
     { ...at('/typos'), changeFrequency: 'monthly', priority: 0.4 },
+    // «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (23/12/2026): ο έλεγχος κριτηρίων, όσο το πρόγραμμα τρέχει.
+    { ...at('/spiti-mou-3'), changeFrequency: 'weekly', priority: 0.7 },
     { ...at('/privacy'), changeFrequency: 'yearly', priority: 0.3 },
     { ...at('/terms'), changeFrequency: 'yearly', priority: 0.3 },
     // Ο χάρτης για τον άνθρωπο (16/11/2026): οι ίδιες σελίδες σε ομάδες, από

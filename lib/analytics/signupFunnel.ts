@@ -97,7 +97,8 @@ export function signupSource(ua: string, search: string, referrer: string, host:
     : /linkedin|lnkd/.test(s) ? 'linkedin'
     : /tiktok/.test(s) ? 'tiktok'
     : /youtube|youtu\.be|^yt$/.test(s) ? 'youtube'
-    : /(^|\.)x\.com$|twitter|^t\.co$/.test(s) ? 'x'
+    // «x» σκέτο: η λέξη του `utm_source` στους συνδέσμους μας (lib/analytics/utmLink.ts).
+    : /(^|\.)x\.com$|^x$|twitter|^t\.co$/.test(s) ? 'x'
     : /google/.test(s) ? 'google'
     : /bing|duckduckgo|yahoo|ecosia|brave|yandex/.test(s) ? 'search'
     : null;

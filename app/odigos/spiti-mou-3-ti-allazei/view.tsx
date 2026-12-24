@@ -38,6 +38,7 @@ import {
   RelatedGuides, guideJsonLd, LINK_STYLE,
 } from '../GuideParts';
 import { COMPARISON, NAME_2, PROGRAM_NAMES, checkedLine, faq, incomeChangeLine, nowSteps, outcomeLine, pendingLines, type Cell } from './content';
+import { SPITI3_PATH, SPITI3_LABEL } from '../../spiti-mou-3/path';
 
 const GUIDE = guideAt('/odigos/spiti-mou-3-ti-allazei');
 const H1 = `${SPITI_MOU_3.name}: δικαιούχοι, όροι και τι αλλάζει`;
@@ -54,6 +55,9 @@ const QUICK = `Το «${SPITI_MOU_3.name}» δίνει στεγαστικό με
   + `για κατοικία έως ${feWhole(K3.maxPropertyValue.value)} (ΚΥΑ ${SPITI_MOU_3_KYA.number}).`;
 const URL = siteUrl(GUIDE.href);
 const CALC = { href: '/ypologismos-stegastikou-daneiou', action: 'Υπολογισμός της δόσης του στεγαστικού' } as const;
+// Ο ΕΛΕΓΧΟΣ ΚΡΙΤΗΡΙΩΝ ΕΙΝΑΙ Η ΔΡΑΣΗ ΤΟΥ ΟΔΗΓΟΥ (23/12/2026). Ο αναγνώστης ρωτά
+// «δικαιούμαι;»· η δόση έρχεται μετά. Η δόση μένει σύνδεσμος στο κείμενο.
+const CHECK = { href: SPITI3_PATH, action: 'Έλεγχος κριτηρίων' } as const;
 
 export const metadata: Metadata = publicMetadata({
   title: TITLE, description: DESC, url: URL, type: 'article', image: shareImage('odigos-spiti-mou-3-ti-allazei'),
@@ -123,13 +127,24 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: CALC }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: CHECK }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
         <GuideUpdated guide={GUIDE} />
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+        {/* Από την ανάρτηση στον έλεγχο με ένα πάτημα, στην πρώτη οθόνη του κινητού. */}
+        <p style={{ margin: '14px 0 0' }}>
+          <Link href={CHECK.href} className="po-noprint" style={{
+            display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 18px',
+            borderRadius: T.radius.pill, border: '1px solid var(--border-default)', background: 'var(--bg-elevated)',
+            color: 'var(--text-primary)', fontSize: 15, fontWeight: 600, textDecoration: 'none',
+          }}>
+            {/* Μία γραμμή στα 320: η πλήρης ερώτηση έσπαγε στη μέση του ονόματος. */}
+            Δικαιούμαι; Έλεγχος κριτηρίων
+          </Link>
+        </p>
         <GuideToc sections={Object.values(S)} />
 
         <p className="lg-p">{spitiMou3Line()}</p>
@@ -232,8 +247,8 @@ export default function Page() {
 
         <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
-        <GuideCta title="Η δόση ενός συγκεκριμένου δανείου" href={CALC.href} action={CALC.action}>
-          {'Με ποσό, διάρκεια και εισόδημα, ο υπολογιστής δείχνει τη δόση, τους τόκους κάθε χρονιάς και πόσο δάνειο αντιστοιχεί στο όριο της Τράπεζας της Ελλάδος.'}
+        <GuideCta title={SPITI3_LABEL} href={CHECK.href} action={CHECK.action}>
+          {'Με ηλικία, εισόδημα και τα στοιχεία του ακινήτου, ο έλεγχος δείχνει ποια κριτήρια της ΚΥΑ καλύπτεις, με το άρθρο δίπλα σε καθένα. Χωρίς εγγραφή.'}
         </GuideCta>
 
         <GuideFaq title={`Ό,τι ρωτούν για το ${P3.name}`} faq={FAQ} />

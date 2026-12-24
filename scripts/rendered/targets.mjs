@@ -30,6 +30,8 @@ export const PUBLIC = [
   '/kathari-apodosi', '/vraxyxronia-i-makroxronia', '/sygkrisi-timologion-revmatos', '/logistes',
   // Οι κόμβοι θέματος και η μεθοδολογία (17/11/2026, app/thema/hubs.ts).
   '/thema/forologia-enoikion', '/thema/enfia', '/thema/vraxyxronia-misthosi', '/methodologia',
+  // Ο έλεγχος «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (23/12/2026): η διεύθυνση των αναρτήσεων.
+  '/spiti-mou-3',
   ...EN_PUBLIC,
 ];
 

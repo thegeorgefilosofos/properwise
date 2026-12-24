@@ -43,6 +43,7 @@ import LiveResult from '@/components/LiveResult';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
 import { SPEC } from './spec';
+import { shownPlan } from './shownPlan';
 
 const PATH = '/ypologismos-stegastikou-daneiou';
 
@@ -119,10 +120,11 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
   // Η ανάγνωση των πεδίων ζει στο lib/tools/stegastiko.ts, κοινή με τον διακομιστή MCP.
   const { kind, loan, yearsTyped, years, typedRate, rate, income, debts, firstTime } = mortgageInputs(v);
 
-  const plan = useMemo(() => (rate === null ? null : mortgagePlan(loan, rate, years)), [loan, rate, years]);
+  // Τα σύνολα από τη δόση όπως φαίνεται (./shownPlan.ts): δόση × δόσεις = κεφάλαιο + τόκοι.
+  const plan = useMemo(() => (rate === null ? null : shownPlan(mortgagePlan(loan, rate, years))), [loan, rate, years]);
   // ΤΟ ΚΥΜΑΙΝΟΜΕΝΟ ΜΕ ΜΙΑ ΜΟΝΑΔΑ ΠΑΡΑΠΑΝΩ: όχι πρόβλεψη, ένα «τι αν» με
   // στρογγυλό βήμα, ώστε η αβεβαιότητα να φαίνεται σε ευρώ και όχι σε επίθετα.
-  const plus1 = useMemo(() => (kind === 'floating' && rate !== null ? mortgagePlan(loan, rate + RATE_SHOCK, years) : null), [kind, loan, rate, years]);
+  const plus1 = useMemo(() => (kind === 'floating' && rate !== null ? shownPlan(mortgagePlan(loan, rate + RATE_SHOCK, years)) : null), [kind, loan, rate, years]);
 
   const cap = useMemo(() => (rate === null || years <= 0 ? null : borrowingCapacity({
     incomeMonthly: income, firstTimeBuyer: firstTime, existingMonthlyDebt: debts,
