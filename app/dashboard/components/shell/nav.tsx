@@ -40,15 +40,16 @@ export const NAV_LABEL = NAV_LABELS;
 //
 // Το `action=enfia` φέρνει την εκτίμηση του δημόσιου υπολογιστή ΕΝΦΙΑ από την
 // εγγραφή (lib/tools/enfiaCarry.ts): ο πίνακας ανοίγει τον οδηγό με αυτά τα
-// πεδία στο πρώτο ακίνητο (useDashboard).
-function takeLaunchShortcut(): { scan: boolean; enfia: EnfiaCarry | null } {
-  if (typeof window === 'undefined') return { scan: false, enfia: null };
+// πεδία στο πρώτο ακίνητο (useDashboard). Το `action=rent` το μηνιαίο ενοίκιο
+// της αρχικής (lib/tools/rentCarry.ts), με τον ίδιο δρόμο.
+function takeLaunchShortcut(): { scan: boolean; enfia: EnfiaCarry | null; rent: number | null } {
+  if (typeof window === 'undefined') return { scan: false, enfia: null, rent: null };
   const s = readLaunchShortcut(window.location.search, window.location.hash, NAV_ORDER);
-  if (!s.consumed) return { scan: false, enfia: null };
+  if (!s.consumed) return { scan: false, enfia: null, rent: null };
   // Η διεύθυνση καθαρίζεται με replaceState: αλλιώς κάθε ανανέωση θα ξανάνοιγε
   // το παράθυρο σάρωσης και το «πίσω» θα κολλούσε στην ίδια συντόμευση.
   window.history.replaceState(null, '', window.location.pathname + s.search + (s.hash ?? window.location.hash));
-  return { scan: s.scan, enfia: s.enfia };
+  return { scan: s.scan, enfia: s.enfia, rent: s.rent };
 }
 export const LAUNCH = takeLaunchShortcut();
 

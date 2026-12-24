@@ -211,7 +211,7 @@
     },
     "app/trust/page.tsx": {
       "primary": 0,
-      "words": 1053
+      "words": 1016
     },
     "app/unsubscribe/[token]/page.tsx": {
       "primary": 1,

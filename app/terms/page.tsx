@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { LegalShell } from '../legal-shell';
-import { IDENTITY, identityIsPublished, identityPendingSentence, POLICY_UPDATED, POLICY_VERSION } from '@/lib/legal/identity';
+import { IDENTITY, identityIsPublished, identityStatement, POLICY_UPDATED, POLICY_VERSION } from '@/lib/legal/identity';
 // ΟΙ ΤΙΜΕΣ ΤΩΝ ΟΡΩΝ ΗΤΑΝ ΓΡΑΜΜΕΝΕΣ ΜΕ ΤΟ ΧΕΡΙ, ΚΑΙ ΕΙΧΑΝ ΗΔΗ ΑΠΟΚΛΙΝΕΙ. Το
 // «Ιδιοκτήτης» έγραφε 39€ τον χρόνο ενώ η μία πηγή λέει 42,90€: ο επισκέπτης
 // έβλεπε μία τιμή στον τιμοκατάλογο και άλλη στο κείμενο που δεσμεύει. Σε
@@ -452,7 +452,7 @@ export default function TermsPage() {
       ]}
       disclaimer={identityIsPublished()
         ? 'Σημείωση: Οι παρόντες Όροι έχουν συνταχθεί σύμφωνα με το ελληνικό και ευρωπαϊκό δίκαιο προστασίας του καταναλωτή. Τα πλήρη στοιχεία του φορέα λειτουργίας βρίσκονται στη σελίδα «Ποιοι είμαστε».'
-        : `Σημείωση: Οι παρόντες Όροι έχουν συνταχθεί σύμφωνα με το ελληνικό και ευρωπαϊκό δίκαιο προστασίας του καταναλωτή. ${identityPendingSentence()} Θα δημοσιευθούν στη σελίδα «Ποιοι είμαστε»· μέχρι τότε, για κάθε θέμα γράψε στο ${IDENTITY.supportEmail}.`}
+        : `Σημείωση: Οι παρόντες Όροι έχουν συνταχθεί σύμφωνα με το ελληνικό και ευρωπαϊκό δίκαιο προστασίας του καταναλωτή. ${identityStatement()}`}
     />
   );
 }

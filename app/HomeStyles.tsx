@@ -35,7 +35,7 @@ ${/* ── HERO: ΤΟ ΑΚΡΙΒΕΣ ΣΧΕΔΙΟ ─────────�
 .hc-copy { position: relative; z-index: 1; }
 .hc-kicker { display: flex; align-items: center; gap: 12px; margin: 0 0 28px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
 .hc-h1 { margin: 0; font-size: clamp(38px, 3.75vw, 56px); line-height: 1.02; font-weight: 600; letter-spacing: -0.05em; color: var(--text-primary); text-wrap: balance; }
-.hc-lede { margin: 28px 0 36px; font-size: 16px; line-height: 1.6; color: var(--text-secondary); text-wrap: pretty; }
+.hc-lede { margin: 28px 0 32px; font-size: 16px; line-height: 1.6; color: var(--text-secondary); text-wrap: pretty; }
 .hm-ctas { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; }
 .hm-cta {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 28px;
@@ -50,6 +50,52 @@ ${/* ── HERO: ΤΟ ΑΚΡΙΒΕΣ ΣΧΕΔΙΟ ─────────�
 }
 .hm-cta:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 3px; }
 :root[data-pub="dark"] .hm-cta { background: var(--cta-strong); color: var(--cta-strong-text); }
+${/* Η ΠΡΩΤΗ ΜΑΤΙΑ (app/HeroFirstLook.tsx, 23/12/2026). Η κάρτα στη θέση του
+   κουμπιού: ένα πεδίο, τρεις γραμμές, ένα κουμπί. Ίδια γλώσσα με την κάρτα
+   «Δοκίμασε» (.hd-*): λευκό φύλλο πάνω στο χαρτί του πλέγματος, χωρίς χρώμα
+   εκτός από το κουμπί. Τα ποσά δεν σπάνε ποτέ (nowrap, tabular). */''}
+.fl-card { position: relative; max-width: 560px; padding: 20px 22px 18px; border-radius: 18px; background: var(--bg-surface);
+  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 16px 32px -12px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 48px 96px -32px color-mix(in srgb, var(--shadow-ink) 18%, transparent); }
+:root[data-pub="dark"] .fl-card { background: var(--bg-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent), 0 32px 80px -24px color-mix(in srgb, var(--shadow-ink) 70%, transparent); }
+${/* ΕΝΑ ΜΠΛΕ ΚΟΥΜΠΙ ΣΤΗΝ ΠΡΩΤΗ ΟΘΟΝΗ. Με την κάρτα στο hero, το κουμπί της
+   κεφαλίδας γίνεται ήσυχο περίγραμμα: το μπλε το κρατά μόνο το «Αποθήκευσέ το». */''}
+:root .hm-root:has(.fl-card) .hn-btn { background: transparent; color: var(--text-primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 24%, transparent); }
+@media (hover: hover) { :root .hm-root:has(.fl-card) .hn-btn:hover { filter: none; box-shadow: inset 0 0 0 1px var(--text-primary); } }
+.fl-ask { display: grid; gap: 10px; margin: 0; }
+.fl-label { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.012em; color: var(--text-primary); }
+.fl-box { display: flex; align-items: center; height: 56px; border-radius: 12px; background: var(--bg-base); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 18%, transparent); transition: box-shadow var(--hm-fast) var(--hm-ease); }
+:root[data-pub="dark"] .fl-box { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+.fl-box:focus-within { box-shadow: inset 0 0 0 2px var(--text-primary); }
+.fl-input { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0 8px 0 16px; border: 0; background: transparent; font-family: inherit; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--text-primary); outline: none; }
+.fl-input::placeholder { color: var(--text-tertiary); font-weight: 500; opacity: 1; }
+.fl-unit { flex: none; padding-right: 16px; font-size: 14px; color: var(--text-tertiary); white-space: nowrap; }
+.fl-rows { margin: 16px 0 0; border-top: 1px solid var(--hm-hair); }
+.fl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--hm-hair); }
+.fl-row dd { margin: 0; }
+.fl-k { grid-column: 1; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-secondary); }
+.fl-n { grid-column: 2; font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-primary); text-align: right; }
+.fl-wait { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--text-tertiary); }
+.fl-src { grid-column: 1 / -1; margin-top: 4px; font-size: 12.5px; line-height: 18px; color: var(--text-tertiary); text-wrap: balance; }
+.fl-bar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 4px 0 8px; }
+.fl-bar i { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text-primary) 12%, transparent); transition: background-color var(--hm-fast) var(--hm-ease); }
+.fl-bar i[data-done] { background: var(--text-primary); }
+.fl-go { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; margin-top: 18px; }
+.fl-cta { min-height: 52px; padding: 0 24px; font-size: 16px; }
+.fl-cta-t { text-wrap: balance; text-align: center; }
+.fl-e9 { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--text-secondary); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--text-secondary) 40%, transparent); text-underline-offset: 3px; white-space: nowrap; }
+@media (hover: hover) { .fl-e9:hover { color: var(--text-primary); text-decoration-color: currentColor; } }
+.fl-e9:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; border-radius: 4px; }
+.fl-note { margin: 6px 0 0; font-size: 12.5px; line-height: 18px; color: var(--text-tertiary); text-wrap: balance; }
+@media (max-width: 640px) {
+  .fl-card { padding: 16px 16px 16px; border-radius: 16px; }
+  .fl-label { font-size: 16px; }
+  .fl-go { flex-direction: column; align-items: stretch; text-align: center; gap: 4px; }
+  .fl-e9 { justify-content: center; }
+  .fl-cta { width: 100%; padding: 10px 20px; line-height: 1.3; }
+}
+${/* Στο στενό κινητό το «Αποθήκευσέ το…» πιάνει δύο γραμμές· το βέλος έμενε
+   μόνο του στη δεξιά άκρη. Χωρίς αυτό το κείμενο στέκεται στο κέντρο. */''}
+@media (max-width: 440px) { .fl-cta svg { display: none; } }
 .hm-trust { margin: 18px 0 0; font-size: 14px; line-height: 1.6; color: var(--text-tertiary); -webkit-hyphens: none; hyphens: none; }
 .hm-trust-line { display: inline-block; white-space: nowrap; }
 

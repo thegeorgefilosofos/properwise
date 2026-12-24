@@ -18,7 +18,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import type { Metadata } from 'next';
-import { IDENTITY, identityLabels, POLICY_UPDATED, POLICY_VERSION, POLICY_DATE, versionSuffix } from '@/lib/legal/identity';
+import { IDENTITY, publicIdentityRows, POLICY_UPDATED, POLICY_VERSION, POLICY_DATE, versionSuffix } from '@/lib/legal/identity';
 import { DISCLOSURE } from '@/lib/legal/disclosure';
 import { subprocessors, TRANSFER_SAFEGUARDS, ANTHROPIC_CONTRACT, BACKUP_RETENTION_DAYS } from '@/lib/legal/subprocessors';
 import { ASSISTANT_ACC, ASSISTANT_TO } from '@/lib/assistant/identity';
@@ -75,31 +75,15 @@ const jsonLd = {
   ],
 };
 
-// ── Τα στοιχεία ταυτότητας, σε σειρά ανάγνωσης ─────────────────────────────
+// ── Τα στοιχεία ταυτότητας ─────────────────────────────────────────────────
 //
-// ΓΙΑΤΙ ΧΩΡΙΖΟΝΤΑΙ ΣΕ ΔΥΟ. Ο πίνακας τύπωνε ΕΠΤΑ φορές την ίδια σειρά, «Θα
-// δημοσιευθεί πριν την εμπορική κυκλοφορία», μία για κάθε πεδίο που λείπει, με
-// το ίδιο ακριβώς κείμενο να είναι ήδη γραμμένο και στη σημείωση από πάνω. Ο
-// επισκέπτης δεν διάβαζε επτά πληροφορίες· διάβαζε μία, επτά φορές και έφευγε
-// με την εντύπωση ότι η σελίδα ταυτότητας είναι άδεια. Τώρα ο πίνακας δείχνει
-// ΜΟΝΟ όσα υπάρχουν και τα υπόλοιπα απαριθμούνται σε μία σειρά, μία φορά.
-//
-// ΚΑΙ ΜΟΝΟ ΤΑ ΠΕΔΙΑ ΠΟΥ ΥΠΑΡΧΟΥΝ ΓΙΑ ΤΟ ΕΙΔΟΣ ΤΟΥ ΦΟΡΕΑ. Για φυσικό πρόσωπο
-// ο ΓΕΜΗ δεν εφαρμόζεται και η «έδρα» είναι διεύθυνση· η σελίδα απαριθμούσε
-// «αριθμό ΓΕΜΗ» ως εκκρεμή, δηλαδή υπόσχεση για στοιχείο που δεν θα έρθει.
-// Η ετικέτα του email έγινε «Υποστήριξη», όπως στον πίνακα επικοινωνίας· το
-// «Ηλεκτρονικό ταχυδρομείο υποστήριξης» τυλιγόταν σε τρεις γραμμές στο κινητό.
-const LABELS = identityLabels();
-const IDENTITY_FIELDS: { label: string; value: string | null }[] = [
-  { label: LABELS.name, value: IDENTITY.legalName },
-  { label: 'Διακριτικός τίτλος', value: IDENTITY.tradeName },
-  { label: LABELS.address, value: IDENTITY.address },
-  { label: 'ΑΦΜ', value: IDENTITY.afm },
-  { label: 'ΔΟΥ', value: IDENTITY.doy },
-  ...(IDENTITY.kind === 'company' || IDENTITY.gemi ? [{ label: 'ΓΕΜΗ', value: IDENTITY.gemi }] : []),
-  { label: 'Τηλέφωνο', value: IDENTITY.phone },
-  { label: 'Υποστήριξη', value: IDENTITY.supportEmail },
-];
+// ΜΑΡΚΑ, ΤΟΠΟΘΕΣΙΑ, EMAIL (απόφαση ιδιοκτήτη, 23/12/2026). Η σελίδα έγραφε
+// «φορέας είναι φυσικό πρόσωπο» και απαριθμούσε όσα «δεν έχουν δημοσιευθεί
+// ακόμη», μαζί με τον λόγο που το ταμείο μένει κλειστό. Ένας κατάλογος
+// εκκρεμών διαβάζεται ως απουσία. Ο πίνακας δείχνει πια μόνο ό,τι υπάρχει
+// (`publicIdentityRows`, lib/legal/identity.ts)· όταν συμπληρωθούν τα νομικά
+// στοιχεία, μπαίνουν μόνα τους. Το ταμείο μένει κλειστό ως τότε από τον δικό του
+// έλεγχο (lib/legal/checkout.ts), χωρίς να το λέει αυτή η σελίδα.
 
 // ── Πού πάνε τα δεδομένα ──────────────────────────────────────────────────
 // Ο κατάλογος ΔΕΝ γράφεται εδώ. Ζει στο lib/legal/subprocessors.ts και τον
@@ -222,24 +206,9 @@ function SubprocessorCard({ s }: { s: SubprocessorRow }) {
   );
 }
 
-/**
- * «Η επωνυμία, η έδρα και το ΑΦΜ» — μία σειρά αντί για μία γραμμή πίνακα ανά
- * πεδίο. Το τελευταίο παίρνει «και», γιατί απαρίθμηση με κόμματα ως το τέλος
- * διαβάζεται σαν να κόπηκε στη μέση.
- */
-function pendingSentence(rows: { label: string }[]): string {
-  // Τα αρκτικόλεξα μένουν κεφαλαία: «αφμ, δου, γεμη» δεν είναι λέξεις.
-  const names = rows.map(({ label }) =>
-    label === label.toLocaleUpperCase('el-GR') ? label : label.toLocaleLowerCase('el-GR'));
-  const head = names.slice(0, -1).join(', ');
-  const tail = names[names.length - 1];
-  return `Τα υπόλοιπα στοιχεία (${head ? `${head} και ${tail}` : tail})`;
-}
-
 export default function TrustPage() {
   const words = billingWords();
-  const known = IDENTITY_FIELDS.filter(f => f.value && f.value.trim());
-  const pending = IDENTITY_FIELDS.filter(f => !f.value || !f.value.trim());
+  const identityRows = publicIdentityRows('el');
 
   // ═══ ΤΑ ΜΕΡΗ, ΟΠΩΣ ΚΑΙ ΣΤΙΣ ΔΥΟ ΑΔΕΛΦΕΣ ΣΕΛΙΔΕΣ ══════════════════════════
   // Η Πολιτική απορρήτου έχει πέντε μέρη και οι Οροι έξι· αυτή εδώ είχε ΜΗΔΕΝ,
@@ -267,26 +236,7 @@ export default function TrustPage() {
               Η πρόταση είναι η ίδια με το `description` του οργανισμού στο σχήμα
               (BRAND_ABOUT, lib/seo/organization.ts). */}
           <p className="lg-p">{BRAND_ABOUT.el} {BRAND_SPOKEN}</p>
-          {/* Ο ΦΟΡΕΑΣ ΜΠΟΡΕΙ ΝΑ ΕΙΝΑΙ ΦΥΣΙΚΟ ΠΡΟΣΩΠΟ, ΟΧΙ ΜΟΝΟ ΕΤΑΙΡΕΙΑ. Και η
-              σημείωση λέει μόνο τι εκκρεμεί: την κατάσταση της χρέωσης τη λένε
-              ήδη το «Τι δεν κάνουμε ποτέ» (`howWeArePaid`, `cardData`) και η
-              γραμμή του εμπόρου στο μητρώο, από την ίδια πηγή. */}
-          <DataTable caption="Στοιχεία φορέα λειτουργίας" rows={known.map(r => ({ label: r.label, value: r.value as string }))} />
-          {/* ΧΩΡΙΣ ΗΜΕΡΟΜΗΝΙΑ ΠΟΥ ΔΕΝ ΕΛΕΓΧΟΥΜΕ. Εγραφε «πριν εκδοθεί το πρώτο
-              παραστατικό», σαν η ταυτότητα να οφείλεται μόνο με την τιμολόγηση·
-              το άρθρο 13§1 στοιχείο α΄ GDPR τη ζητά από τη συλλογή. Λέμε τι
-              ισχύει και πού γράφεις μέχρι τότε. */}
-          {pending.length > 0 && (
-            <p className="lg-note">
-              Φορέας λειτουργίας είναι {IDENTITY.kind === 'natural' ? 'φυσικό πρόσωπο' : 'εταιρεία'}.{' '}
-              {pendingSentence(pending)} δεν έχουν δημοσιευθεί ακόμη· θα γραφτούν εδώ μόλις οριστικοποιηθούν.
-              Μέχρι τότε, για κάθε θέμα η επικοινωνία γίνεται στο <MailLink to={IDENTITY.supportEmail} />.
-            </p>
-          )}
-          {/* ΚΑΙ ΤΙ ΣΗΜΑΙΝΕΙ ΑΥΤΟ ΓΙΑ ΤΙΣ ΑΓΟΡΕΣ. Η ελλιπής ταυτότητα κλείνει το
-              ταμείο (lib/legal/checkout.ts)· η σελίδα το λέει με τα πεδία που
-              λείπουν, από το billingWords, όπου ζει κάθε δήλωση για τη χρέωση. */}
-          {words.saleClosedReason && <p className="lg-note">{words.saleClosedReason}</p>}
+          <DataTable caption="Στοιχεία" rows={identityRows} />
         </>
       ),
     },

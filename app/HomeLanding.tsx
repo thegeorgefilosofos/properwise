@@ -35,6 +35,9 @@ import { homeCopy, glue } from './homeCopy';
 import { AppPanel, AccountantScreen, HeroSheet, Phone, homeFigures, methodHref } from './HomeScreens';
 import { HomeDemo, DemoCta, type HomeDemoWords } from './HomeDemo';
 import { HomeSteps } from './HomeSteps';
+import { HeroFirstLook, FirstLookCta } from './HeroFirstLook';
+import { firstLookWords } from './firstLookWords';
+import { firstLookFacts } from '@/lib/home/firstLookFacts';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΑΡΧΙΚΗ, ΜΙΑ ΦΟΡΑ ΓΙΑ ΔΥΟ ΓΛΩΣΣΕΣ (αρχική C, 10/12/2026)
@@ -104,6 +107,14 @@ export default async function HomeLanding({ locale, description, pageName }: { l
     tax: dw.tax(demoYear), taxSrc: dw.taxSrc(rateScale(rentalBracketsForYear(demoYear)), ratePct(PRESUMPTIVE_DEDUCTION_RATE)),
     net: dw.net, netSrc: dw.netSrc, empty: dw.empty, note: dw.note, live: dw.live,
   };
+  // ── Η ΠΡΩΤΗ ΜΑΤΙΑ ΤΟΥ HERO ─────────────────────────────────────────────
+  // Προθεσμία και φάκελος εδώ, ανά αίτημα· ο φόρος στον περιηγητή, από την ίδια
+  // μηχανή με την κάρτα από κάτω (lib/home/firstLook.ts).
+  const first = firstLookFacts(c.deadlineTitle);
+  const firstWords = firstLookWords(c, first, demoWords.taxSrc);
+  const signupPath = href('/signup');
+  // Με την κάρτα ο υπότιτλος λέει τι κάνεις τώρα· ο συνδεδεμένος κρατά τον γενικό.
+  const lede = loggedIn ? c.lede : c.first.lede;
   // Το ελληνικό κείμενο συλλαβίζεται (hy)· το αγγλικό μένει όπως γράφτηκε.
   const body = (x: React.ReactNode) => (en ? x : hy(x));
 
@@ -132,10 +143,15 @@ export default async function HomeLanding({ locale, description, pageName }: { l
             <h1 className="hc-h1">{g(c.h1[0])}{' '}<br className="hc-br" />{en ? g(c.h1[1]) : c.h1[1].replace(/ /g, '\u00A0')}</h1>
             {/* ΤΑ ΚΟΨΙΜΑΤΑ ΤΟΥ ΥΠΟΤΙΤΛΟΥ ΕΙΝΑΙ ΕΛΕΓΧΟΜΕΝΑ: στον υπολογιστή μία πρόταση ανά
                 γραμμή, στο κινητό και πριν από το «και» της πρώτης. */}
-            <p className="hc-lede" data-nohy="">{g(c.lede[0])}{' '}<br className="hc-br-m" />{g(c.lede[1])}{' '}<br className="hc-br-l" />{g(c.lede[2])}</p>
-            <div className="hm-ctas">
-              {loggedIn ? dash('hm-cta hm-cta-hero') : <Link href={signupHref} className="hm-cta hm-cta-hero">{c.cta}{arrow}</Link>}
-            </div>
+            <p className="hc-lede" data-nohy="">{g(lede[0])}{' '}<br className="hc-br-m" />{g(lede[1])}{' '}<br className="hc-br-l" />{g(lede[2])}</p>
+            {/* Η ΠΡΩΤΗ ΜΑΤΙΑ ΑΝΤΙ ΓΙΑ ΚΟΥΜΠΙ ΕΓΓΡΑΦΗΣ (23/12/2026). Το κουμπί ζητούσε
+                λογαριασμό πριν φανεί οτιδήποτε δικό του. Τώρα ένα πεδίο (το μηνιαίο
+                ενοίκιο) και τρεις απαντήσεις: φόρος, προθεσμία, φάκελος. Το κουμπί
+                έρχεται μετά και κουβαλά το ποσό στο πρώτο ακίνητο. Ο συνδεδεμένος
+                βλέπει ό,τι έβλεπε: τον πίνακά του. */}
+            {loggedIn
+              ? <div className="hm-ctas">{dash('hm-cta hm-cta-hero')}</div>
+              : <HeroFirstLook w={firstWords} facts={first} locale={locale} signup={signupPath} />}
             {/* ΕΜΠΙΣΤΟΣΥΝΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ: οι κωδικοί και η βάση στην ΕΕ. Η δοκιμή
                 λέγεται μόνο στην ενότητα των τιμών (απόφαση ιδιοκτήτη, 10/12/2026).
                 Στον υπολογιστή μία γραμμή· στο κινητό δύο, μία ανά πρόταση. */}
@@ -310,7 +326,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
 
       {/* ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ: εμφανίζεται όταν το σχέδιο βγει από την
           οθόνη, με χρονολόγιο προβολής στο CSS (HomeStyles), χωρίς JavaScript. */}
-      {loggedIn ? null : <div className="hm-sticky"><Link href={signupHref} className="hm-cta">{c.cta}{arrow}</Link></div>}
+      {loggedIn ? null : <div className="hm-sticky"><FirstLookCta signup={signupPath} className="hm-cta" saved={c.first.cta} plain={c.cta}>{arrow}</FirstLookCta></div>}
 
       {/* Οργανισμός, ιστότοπος, εφαρμογή και συχνές ερωτήσεις σε ένα γράφημα.
           ΤΙ ΔΕΝ ΔΗΛΩΝΕΤΑΙ, ΕΠΙΤΗΔΕΣ: `aggregateRating`, `offers` με τιμή,

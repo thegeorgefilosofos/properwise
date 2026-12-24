@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { IDENTITY, POLICY_VERSION, POLICY_DATE, versionSuffix } from '@/lib/legal/identity';
+import { IDENTITY, publicIdentityRows, POLICY_VERSION, POLICY_DATE, versionSuffix } from '@/lib/legal/identity';
 import { DISCLOSURE } from '@/lib/legal/disclosure';
 import { subprocessors, ANTHROPIC_CONTRACT, BACKUP_RETENTION_DAYS } from '@/lib/legal/subprocessors';
 import { billingWordsEn } from '@/lib/legal/billingWords';
 import { siteUrl, SITE } from '@/lib/core/site';
 import { BRAND_ABOUT, BRAND_ALT_NAMES, organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
-import { subprocessorRowEn, TRANSFER_SAFEGUARDS_EN, identityPendingEn } from '@/lib/i18n/en/legal/common';
+import { subprocessorRowEn, TRANSFER_SAFEGUARDS_EN } from '@/lib/i18n/en/legal/common';
 import { LEGAL_UI_EN, monthYearEn } from '@/lib/i18n/en/legal/ui';
 import { ASSISTANT_NAME_EN } from '@/lib/i18n/en/noa';
 import { LegalLayout, MailLink, type LegalBlock } from '../../legal-shell';
@@ -96,18 +96,9 @@ function SubprocessorCard({ s }: { s: Row }) {
 export default function TrustPageEn() {
   const words = billingWordsEn();
   const rows = subprocessors().map(subprocessorRowEn);
-  const fields: { label: string; value: string | null }[] = [
-    { label: IDENTITY.kind === 'natural' ? 'Full name' : 'Company name', value: IDENTITY.legalName },
-    { label: 'Trade name', value: IDENTITY.tradeName },
-    { label: IDENTITY.kind === 'natural' ? 'Address' : 'Registered office', value: IDENTITY.address },
-    { label: 'Tax number (AFM)', value: IDENTITY.afm },
-    { label: 'Tax office (DOY)', value: IDENTITY.doy },
-    ...(IDENTITY.kind === 'company' || IDENTITY.gemi ? [{ label: 'Business registry (GEMI)', value: IDENTITY.gemi }] : []),
-    { label: 'Phone', value: IDENTITY.phone },
-    { label: 'Support', value: IDENTITY.supportEmail },
-  ];
-  const known = fields.filter(f => f.value && f.value.trim());
-  const pending = fields.filter(f => !f.value || !f.value.trim());
+  // Μάρκα, τοποθεσία και email· τα νομικά στοιχεία μόνο όταν υπάρξουν
+  // (publicIdentityRows, lib/legal/identity.ts, απόφαση ιδιοκτήτη 23/12/2026).
+  const identityRows = publicIdentityRows('en');
 
   const blocks: LegalBlock[] = [
     {
@@ -117,13 +108,7 @@ export default function TrustPageEn() {
         <>
           {/* Πρώτα τι είναι: η ίδια πρόταση με την ελληνική σελίδα (BRAND_ABOUT). */}
           <p className="lg-p">{BRAND_ABOUT.en} {BRAND_SPOKEN} Logos, colours and facts for journalists are on the <Link href="/en/press" className="lp-link" style={LINK_STYLE}>press page</Link>.</p>
-          <DataTable caption="Operator details" rows={known.map(r => ({ label: r.label, value: r.value as string }))} />
-          {pending.length > 0 && (
-            <p className="lg-note">
-              {identityPendingEn()} They will be added here once finalized. Until then, write to <MailLink to={IDENTITY.supportEmail} /> about anything.
-            </p>
-          )}
-          {words.saleClosedReason && <p className="lg-note">{words.saleClosedReason}</p>}
+          <DataTable caption="Details" rows={identityRows} />
         </>
       ),
     },

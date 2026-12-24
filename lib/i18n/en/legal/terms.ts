@@ -40,7 +40,7 @@ import {
   PRO_PAID_TIER, rewardMonthTier, partnerWelcomeTier, REFERRAL_FRIEND_DISCOUNT_PCT,
 } from '@/lib/referral/referral';
 import { PLAN_COPY_EN } from '../plans';
-import { identityPendingEn, subprocessorNameEn } from './common';
+import { identityStatementEn, subprocessorNameEn } from './common';
 
 const fe = fmtFor('en').fe;
 const fpRate = fmtFor('en').fpRate;
@@ -332,4 +332,4 @@ export function termsSectionsEn(): LegalSection[] {
 
 export const termsDisclaimerEn = (): string => identityIsPublished()
   ? 'Note: These Terms have been drawn up in accordance with Greek and European consumer protection law. The operator’s full details are on the “About us” page.'
-  : `Note: These Terms have been drawn up in accordance with Greek and European consumer protection law. ${identityPendingEn()} They will be published on the “About us” page; until then, for any matter, write to ${IDENTITY.supportEmail}.`;
+  : `Note: These Terms have been drawn up in accordance with Greek and European consumer protection law. ${identityStatementEn()}`;

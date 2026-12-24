@@ -12,7 +12,7 @@
 // δίπλα σε πακέτο. Το περιεχόμενο είναι το ίδιο.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { LegalSection } from '@/app/legal-shell';
-import { IDENTITY, identityIsPublished, POLICY_VERSION } from '@/lib/legal/identity';
+import { IDENTITY, identityIsPublished, BRAND_LOCATION, POLICY_VERSION } from '@/lib/legal/identity';
 import { activeSubprocessors, plannedSubprocessors, BACKUP_RETENTION_DAYS } from '@/lib/legal/subprocessors';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { FREE_QUESTIONS_PER_MONTH } from '@/lib/billing/plans';
@@ -30,7 +30,7 @@ import { MYDATA_LOG_MONTHS, MYDATA_DECIDED_DAYS, MYDATA_PAUSE_DAYS, MYDATA_PENDI
 import { OUTBOX_SCRUB_DAYS, OUTBOX_DELETE_DAYS, NOTIFICATION_LOG_MONTHS } from '@/lib/legal/logsRetention';
 import { SUGGESTIONS_EVENTS, SUGGESTIONS_EXPENSES } from '@/supabase/functions/_shared/smartSuggestionsInput';
 import { PAYER_MAX, REFERENCE_MAX } from '@/lib/data/rentBank';
-import { identityPendingEn, subprocessorLineEn, subprocessorNameEn, TRANSFER_SAFEGUARDS_EN } from './common';
+import { subprocessorLineEn, subprocessorNameEn, TRANSFER_SAFEGUARDS_EN } from './common';
 
 export const PRIVACY_EN = {
   title: 'Privacy Policy',
@@ -47,7 +47,7 @@ export function privacySectionsEn(): LegalSection[] {
     { h: 'Data controller', part: 'A. Who we are', p: [
       identityIsPublished()
         ? `The controller of the data described here is ${IDENTITY.legalName}, at ${IDENTITY.address}, tax number (AFM) ${IDENTITY.afm}, which operates the “${IDENTITY.tradeName}” service (“we” or “the Service”). Full identity details are published on the “About us” page.`
-        : `The controller of the data described here is the operator of PROPERWISE (“we” or “the Service”). ${identityPendingEn()} They will be published on the “About us” page; until then, for any personal data matter, write to ${mail}.`,
+        : `The controller of the data described here is ${IDENTITY.tradeName}, ${BRAND_LOCATION.en} (“we” or “the Service”). For any personal data matter, write to ${mail}.`,
       `For any matter about your personal data, or to exercise your rights, write to us at ${mail}. Where your data is stored and who processes it is also set out on the “About us” page.`,
       `We have not appointed a Data Protection Officer (DPO). Article 37 GDPR requires one where the core activity consists of large-scale systematic monitoring or the processing of special categories of data, and neither describes the Service. If that changes, we will appoint a DPO and publish their details here. Until then, the point of contact for any personal data matter is ${mail}.`,
     ] },
