@@ -190,10 +190,15 @@ export const ic = (d: string) => <svg aria-hidden="true" viewBox="0 0 24 24" fil
 //
 // Τα ονόματα και τα εικονίδια ΔΕΝ ξαναγράφονται: έρχονται από NAV_LABEL/NAV_ICON.
 export const BOTTOM_FIXED = CORE_TABS.slice(0, 2);   // overview, calendar
-export function peopleTab(status: string | null | undefined, visible: (id: string) => boolean): string {
-  const want = status === 'rent_long' ? 'tenant' : status === 'rent_short' ? 'clients' : 'finances';
-  return visible(want) ? want : 'finances';
+// Ο ΑΠΛΟΣ ΧΩΡΟΣ ΔΙΝΕΙ ΑΛΛΗ ΕΦΕΔΡΕΙΑ (lib/nav/workspace.ts): εκεί οι Δαπάνες ζουν
+// στα «Περισσότερα εργαλεία» και τη θέση την παίρνει η Λογιστική.
+export function peopleTab(status: string | null | undefined, visible: (id: string) => boolean, fallback = 'finances'): string {
+  const want = status === 'rent_long' ? 'tenant' : status === 'rent_short' ? 'clients' : fallback;
+  return visible(want) ? want : fallback;
 }
+/** Το όνομα και το εικονίδιο των «Περισσότερα εργαλεία»: τέσσερα τετράγωνα, το ένα με «+». */
+export const TOOLS_LABEL = 'Περισσότερα εργαλεία';
+export const TOOLS_ICON = 'M4 4h6v6H4z|M14 4h6v6h-6z|M4 14h6v6H4z|M17 14v6|M14 17h6';
 export const bottomItem = (id: string) => ({ id, label: NAV_LABEL[id], icon: ic(NAV_ICON[id]) });
 /** Το εικονίδιο της σάρωσης: η ίδια φωτογραφική μηχανή με το κουμπί της πλαϊνής μπάρας. */
 export const SCAN_ICON = 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z|M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z';

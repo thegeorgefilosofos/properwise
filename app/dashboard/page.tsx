@@ -73,6 +73,8 @@ const AccountantInvites = dynamic(() => import('./components/AccountantInvites')
 import { hasAssistant } from '@/lib/billing/aiLimits';
 import { enfiaCarryWizard } from '@/lib/tools/enfiaCarry';
 import { isTabVisible, hiddenTabCount } from '@/lib/nav/disclosure';
+import { inSimpleBar, sheetTools, isPinned, canPin, TOOL_NOTES } from '@/lib/nav/workspace';
+import { ToolsSheet } from './components/shell/ToolsSheet';
 import { askAssistant } from './components/AssistantStrip';
 import { NoaOrb } from './components/NoaOrb';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
@@ -82,7 +84,7 @@ import {
   type Property,
 } from './components/shell/model'
 import {
-  NAV_ITEMS, NAV_LABEL, NAV_ICON, NAV_GROUPS, SELF_DISCLOSING, ic, BOTTOM_FIXED, BOTTOM_SHORT, peopleTab,
+  NAV_ITEMS, NAV_LABEL, NAV_ICON, NAV_GROUPS, SELF_DISCLOSING, ic, BOTTOM_FIXED, BOTTOM_SHORT, peopleTab, TOOLS_ICON, TOOLS_LABEL,
 } from './components/shell/nav'
 import { BottomNav } from './components/shell/BottomNav'
 import { loadCommandEntities, loadOverdueProperties } from './components/shell/commandData'
@@ -105,7 +107,13 @@ export default function Dashboard() {
     startState, toggleStartPanel, effProfileType, ownerCtx, showAllTabsPref, disclosure,
     setNavShowAllPref, showAllTabs, fetchProperties, tryAddProperty, updateStatus, deleteProperty,
     setScanBusy, setScanDirty, closeQuickAdd, requestCloseQuickAdd, signOut, enfiaCarry, dropEnfiaCarry, commitEnfiaCarry,
+    workspace, shortTermOwner, pinnedTabs, setPinned,
   } = useDashboard()
+  // ── Ο ΑΠΛΟΣ ΧΩΡΟΣ (lib/nav/workspace.ts): ο ιδιώτης βλέπει στη μπάρα τις πέντε
+  // δουλειές του και τα υπόλοιπα στα «Περισσότερα εργαλεία». Ο επαγγελματίας
+  // κρατά ολόκληρο τον χώρο του, ακριβώς όπως ήταν.
+  const simple = workspace === 'simple'
+  const [toolsOpen, setToolsOpen] = useState(false)
   // Το ακίνητο για το οποίο πατήθηκε «Σύνδεση Airbnb / Booking»: οι Επισκέπτες
   // ανοίγουν με το παράθυρο της σύνδεσης πάνω του και το καθαρίζουν.
   const [connectFor, setConnectFor] = useState<string | null>(null)
@@ -319,6 +327,17 @@ export default function Dashboard() {
   // την παλιά οθόνη.
   const navSafe = navVisible(nav) ? nav : 'overview';
 
+  // ── Η ΜΠΑΡΑ ΚΑΙ ΤΑ ΕΡΓΑΛΕΙΑ ΤΟΥ ΑΠΛΟΥ ΧΩΡΟΥ ──────────────────────────────
+  // Η μπάρα ρωτά το lib/nav/workspace.ts· το αν αφορά το ακίνητο και αν ανοίγει
+  // με το πακέτο μένει στο `decide` και στα entitlements, όπως πριν.
+  const simpleIn = { pinned: pinnedTabs, shortTerm: shortTermOwner, showAll: showAllTabsPref };
+  const inBar = (id: string) => inSimpleBar(id, simpleIn);
+  const toolRows = sheetTools(id => isTabPurchasable(effProfileType, id) && navVisible(id)).map(id => ({
+    id, label: tabName(id), note: TOOL_NOTES[id], icon: NAV_ICON[id] || '', locked: !isTabAllowed(ent, id),
+    pinned: isPinned(id, pinnedTabs), pinnable: canPin(id),
+    auto: !isPinned(id, pinnedTabs) && inSimpleBar(id, { ...simpleIn, showAll: false }),
+  }));
+
   // ═══ «ΣΥΝΔΕΣΗ AIRBNB / BOOKING» ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ ΚΑΙ ΣΤΟ ΗΜΕΡΟΛΟΓΙΟ ═══════════
   // Η σύνδεση ζει στους Επισκέπτες και ακολουθεί το πακέτο τους, χωρίς αλλαγή
   // (lib/billing/entitlements.ts, `clients`). Η κάρτα φαίνεται σε όποιον μπορεί
@@ -357,7 +376,9 @@ export default function Dashboard() {
   // Οι τέσσερις καρτέλες της κάτω μπάρας (shell/nav.tsx, peopleTab).
   // Καρτέλα κλειδωμένη πίσω από πακέτο δεν παίρνει θέση στον αντίχειρα: εκεί
   // μένουν οι Δαπάνες, που ανοίγουν πάντα.
-  const people = selected ? peopleTab(readStatus(selected), id => isTabPurchasable(effProfileType, id) && navVisible(id) && isTabAllowed(ent, id)) : 'finances';
+  // Στον απλό χώρο, όταν δεν υπάρχει άνθρωπος του ακινήτου, τη θέση την παίρνει
+  // η Λογιστική (φόροι και λογιστής), όχι οι Δαπάνες, που ζουν στα εργαλεία.
+  const people = selected ? peopleTab(readStatus(selected), id => isTabPurchasable(effProfileType, id) && navVisible(id) && isTabAllowed(ent, id), simple ? 'accounting' : 'finances') : (simple ? 'accounting' : 'finances');
   const bottomIds: [string, string, string] = [BOTTOM_FIXED[0], BOTTOM_FIXED[1], people];
 
   // ── ΑΛΛΑΓΗ ΑΚΙΝΗΤΟΥ ΧΩΡΙΣ ΝΑ ΧΑΝΕΤΑΙ Η ΘΕΣΗ ────────────────────────────────
@@ -562,7 +583,7 @@ export default function Dashboard() {
             // ο λόγος γίνεται tooltip, αντί να εξαφανίζεται χωρίς εξήγηση.
             const items = group.ids
               .filter(id => isTabPurchasable(effProfileType, id)
-                         && (id===nav || SELF_DISCLOSING.has(id) || isTabVisible(id, disclosure)))
+                         && (id===nav || (simple ? inBar(id) : SELF_DISCLOSING.has(id) || isTabVisible(id, disclosure))))
               .map(id => ({ id, d: decide(id) }))
               .filter(x => x.d.visible || (showAllTabsPref && x.d.applies));
             if (items.length === 0) return null;
@@ -609,7 +630,16 @@ export default function Dashboard() {
               γεμάτο για πάντα, εκτός αν ο χρήστης μάντευε ότι η αναίρεση λέγεται
               «Απλοποιημένο μενού», βρίσκεται σε άλλη καρτέλα, μέσα σε πτυσσόμενη
               ενότητα. Τώρα η επιστροφή είναι στο ίδιο σημείο με τη μετάβαση. */}
-          {(() => {
+          {simple && selected && (
+            // «ΠΕΡΙΣΣΟΤΕΡΑ ΕΡΓΑΛΕΙΑ» ΣΤΗ ΘΕΣΗ ΤΟΥ «ΟΛΕΣ ΟΙ ΚΑΡΤΕΛΕΣ +N». Χωρίς αριθμό:
+            // στα 256 της μπάρας το «+6» έκοβε το όνομα. Το όνομα λέει ήδη τι υπάρχει.
+            <button type="button" onClick={() => { setSidebarOpen(false); setToolsOpen(true); }} className="sidebar-item" data-nav="tools"
+              aria-haspopup="dialog" aria-expanded={toolsOpen}>
+              <span className="sidebar-item-icon" aria-hidden>{ic(TOOLS_ICON)}</span>
+              <span className="sidebar-item-label">{E ? E.tools.label : TOOLS_LABEL}</span>
+            </button>
+          )}
+          {!simple && (() => {
             // Μετρώνται μόνο όσες ΑΦΟΡΟΥΝ τον χρήστη: το «+3» δεν πρέπει να υπόσχεται
             // καρτέλες που, μόλις τις αποκαλύψει, θα του πουν ότι δεν τον αφορούν.
             const candidates = NAV_GROUPS.flatMap(g => g.ids)
@@ -744,8 +774,18 @@ export default function Dashboard() {
           )}
           {/* ΤΟ ΗΣΥΧΟ «N ΝΕΑ»: ό,τι ήρθε μόνο του, στη μπάρα για να φαίνεται από
               κάθε καρτέλα. Μόνο όταν υπάρχει κάτι· ποτέ αναδυόμενο. */}
+          {/* ΤΟ «N ΝΕΑ» ΜΕΝΕΙ ΚΑΙ ΣΤΟΝ ΑΠΛΟ ΧΩΡΟ: ό,τι ήρθε μόνο του (email, myDATA)
+              δεν έχει άλλη πόρτα. Φαίνεται μόνο όταν υπάρχει κάτι. */}
           {selected && <NewsChip userId={user.id} onNavigate={(t)=>setNav(t)} />}
-          {selected && (
+          {/* Η ΝΟΑ ΕΝΑ ΠΑΤΗΜΑ ΜΑΚΡΙΑ ΚΑΙ ΣΤΟ ΤΗΛΕΦΩΝΟ (απλός χώρος). Από τα 769 πλέει
+              το δικό της κουμπί· ως τα 768 στέκεται εδώ, στη θέση της αναζήτησης, που
+              ζει στα «Περισσότερα εργαλεία» και στο Ctrl/⌘K. Το «N νέα» μένει δίπλα της. */}
+          {selected && simple && (
+            <button type="button" className="topbar-noa po-hov-fill" onClick={() => askAssistant()} aria-label={E ? E.noaName : ASSISTANT_NAME}>
+              <NoaOrb size={26} />
+            </button>
+          )}
+          {selected && !simple && (
             <button onClick={()=>setCmdkOpen(true)} className="topbar-search po-hov-fill" title={E ? E.searchTitle(kbdHint) : `Αναζήτηση και εντολές (${kbdHint})`} aria-label={E ? E.search : 'Αναζήτηση'} style={{display:'flex',alignItems:'center',gap:8,height:T.h.md,padding:'0 10px 0 12px',borderRadius: T.radius.pill,border:'1px solid var(--border-default)',color:'var(--text-secondary)',cursor:'pointer',flexShrink:0}} >
               <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
               <span className="desktop-only" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.mono,color:'var(--text-tertiary)',border:'1px solid var(--border-subtle)',borderRadius: T.radius.xs,padding:'1px 5px'}}>{kbdHint}</span>
@@ -866,7 +906,7 @@ export default function Dashboard() {
               {navSafe==='overview'  && <OverviewTab key={selected.id} prop={selected}
                 startSlot={<StartPanel state={startState} collapsed={startCollapsed} onToggle={toggleStartPanel}
                   onNavigate={(t)=> t==='scan' ? openScan() : t==='add' ? tryAddProperty() : t==='edit-basics' ? (setEditFocus('basics'), setEditProperty(selected)) : setNav(t)}
-                  onPreview={()=>setShowPreview(true)} />} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? openScan() : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : t==='mydata' ? openMydata() : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm}
+                  onPreview={()=>setShowPreview(true)} />} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? openScan() : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : t==='mydata' ? openMydata() : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm} simple={simple}
                 onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}
                 onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }} channelSlot={channelSlot}/>}
               {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={openScan} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} mydataNonce={mydataNonce} handledMydataNonce={handledMydata} onMydataHandled={setHandledMydata} />}
@@ -1061,6 +1101,14 @@ export default function Dashboard() {
           πρώτη είσοδος από το Ε9 (E9Onboard.tsx), με το κουμπί της στη ζώνη του
           αντίχειρα: η φούσκα της Νόας θα καθόταν πάνω του. Εμφανίζεται μόλις
           υπάρξει ακίνητο, στο μπλοκ από πάνω. */}
+
+      {simple && (
+        <ToolsSheet open={toolsOpen} onClose={() => setToolsOpen(false)} tools={toolRows} kbdHint={kbdHint}
+          onOpen={(id) => { setToolsOpen(false); setNav(id); }}
+          onPin={setPinned}
+          showAll={navShowAll} onShowAll={setNavShowAllPref}
+          onSearch={() => { setToolsOpen(false); setCmdkOpen(true); }} />
+      )}
 
       <CommandPalette open={cmdkOpen} onClose={()=>setCmdkOpen(false)} items={cmdItems} load={loadCmdEntities}
         loadKey={`${shellNonce}|${propsSig}`} propertyName={propName}

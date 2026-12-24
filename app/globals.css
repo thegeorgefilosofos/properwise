@@ -11673,3 +11673,147 @@ a.corr-src { color: var(--text-primary); text-decoration-line: underline; text-u
       δύο ως τριών γραμμών. Εκεί ανήκει το `balance` (guard-wrap-balance)· το
       σώμα (p, li) κρατά το `pretty`. */
 main :is(td, th, dt, figcaption, label, h1, h2, h3, h4) { text-wrap: balance; }
+
+/* ═══ Η ΑΡΧΙΚΗ ΤΟΥ ΙΔΙΟΚΤΗΤΗ (OwnerHome.tsx, απλός χώρος, 23/12/2026) ═══════════
+   Τρία κελιά με ποσά (ΕΝΦΙΑ, φόρος ενοικίων, ενοίκια) και από κάτω η γραμμή του
+   λογιστή με το ΜΟΝΟ μπλε κουμπί της οθόνης. Χαρτί, όχι κάρτες: γραμμές-χάρακες
+   του `--ds-hair`, χωρίς κουτί και σκιά, όπως οι οθόνες χρημάτων. Το πλέγμα
+   (`.po-grid-band`) πιάνει μόνο την κεφαλίδα και σβήνει πριν από τους αριθμούς.
+   Στο πλατύ τα τρία δίπλα δίπλα· ως τα 720 ως σειρές βιβλίου: τίτλος και
+   σημείωση αριστερά, ποσό δεξιά, στην ίδια στήλη και με ψηφία ίσου πλάτους. */
+.oh { --grid-h: 72px; margin-bottom: var(--ds-s4); }
+.oh-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-s2); min-height: 40px; margin-bottom: var(--ds-s2); }
+.oh-h { margin: 0; font-size: var(--ds-fs-head); font-weight: 600; line-height: 1.4; color: var(--text-primary); }
+.oh-actions { display: flex; align-items: center; gap: var(--ds-s1); flex: none; }
+.oh-cells { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: var(--ds-hair); }
+.oh-cell { min-width: 0; }
+.oh-cell + .oh-cell { border-left: var(--ds-hair); }
+.oh-hit {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--ds-xs);
+  box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: var(--ds-s3) var(--ds-s5) var(--ds-s3) var(--ds-s3);
+  background: none; border: 0; border-radius: 0; font: inherit; color: inherit; text-align: left;
+}
+.oh-cell:first-child .oh-hit { padding-left: 0; }
+button.oh-hit { cursor: pointer; }
+button.oh-hit:hover .oh-chev { color: var(--text-primary); }
+.oh-t { font-size: var(--ds-fs-meta); line-height: 1.4; color: var(--text-secondary); }
+.oh-v {
+  font-size: var(--ds-fs-title); font-weight: 700; line-height: 1.15; letter-spacing: var(--ds-track-num);
+  font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-primary);
+}
+.oh-n { font-size: var(--ds-fs-meta); line-height: 1.45; color: var(--text-tertiary); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.oh-nw { white-space: nowrap; }
+.oh-chev { position: absolute; top: var(--ds-s3); right: var(--ds-s2); color: var(--text-tertiary); transition: color 0.15s; }
+.oh-bar { display: block; height: 4px; margin-top: var(--ds-s1); border-radius: var(--ds-r-pill); background: var(--border-subtle); overflow: hidden; }
+.oh-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--positive); }
+/* Ο μετρητής ξεκινά με δική του γραμμή-χάρακα: αυτή κλείνει τα κελιά από πάνω,
+   ώστε να μη στέκονται δύο γραμμές η μία κάτω από την άλλη. */
+.oh-acct { display: flex; align-items: center; gap: var(--ds-s3); padding: 0 0 var(--ds-s2); border-bottom: var(--ds-hair); }
+.oh-acct-meter { flex: 1 1 auto; min-width: 0; }
+.oh-acct-meter > * { margin: 0; }
+.oh-send { flex: none; }
+.oh-next { margin-bottom: var(--ds-s4); }
+.oh-extra { display: flex; flex-wrap: wrap; gap: var(--ds-s1); margin-top: var(--ds-s2); }
+@media (max-width: 720px) {
+  .oh-cells { grid-template-columns: minmax(0, 1fr); }
+  .oh-cell + .oh-cell { border-left: 0; border-top: var(--ds-hair); }
+  .oh-hit, .oh-cell:first-child .oh-hit {
+    grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ds-s2); row-gap: 2px;
+    padding: var(--ds-s2) var(--ds-s4) var(--ds-s2) 0;
+  }
+  .oh-t { grid-column: 1; grid-row: 1; }
+  .oh-n { grid-column: 1; grid-row: 2; }
+  .oh-v { grid-column: 2; grid-row: 1 / span 2; align-self: center; text-align: right; font-size: 20px; }
+  .oh-bar { grid-column: 1 / -1; grid-row: 3; }
+  .oh-chev { top: 50%; right: 0; transform: translateY(-50%); }
+  .oh-acct { flex-direction: column; align-items: stretch; gap: var(--ds-s2); }
+  .oh-send { width: 100%; justify-content: center; }
+}
+
+/* ═══ ΠΡΟΣΚΛΗΣΗ ΕΝΟΙΚΙΑΣΤΗ (InviteTenant.tsx): ΤΡΙΑ ΚΑΝΑΛΙΑ, ΙΣΑ ΚΟΥΜΠΙΑ ════════
+   Τα τρία κανάλια είναι ισότιμα, κανένα δεν είναι το «κύριο»: γι' αυτό χωρίς
+   μπλε. Ενα κάτω από το άλλο, σε όλο το πλάτος, με στόχο αφής 44: το
+   «Ηλεκτρονικό ταχυδρομείο» δεν χωρά σε τρίτο στήλης. */
+.inv { display: grid; gap: var(--ds-s2); }
+.inv-lead { margin: 0; font-size: var(--ds-fs-body); line-height: 1.5; color: var(--text-secondary); }
+.inv-ch { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-s1); }
+.inv-btn {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--ds-s2);
+  border: 1px solid var(--border-default); border-radius: var(--ds-r-object); color: var(--text-primary);
+  font-size: var(--ds-fs-body); font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+.inv-pin { margin: 0; font-size: var(--ds-fs-meta); line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; }
+.inv-code { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; color: var(--text-primary); }
+.inv-copy {
+  justify-self: start; min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer;
+  font: inherit; font-size: var(--ds-fs-meta); color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px;
+}
+.inv-err { margin: 0; font-size: var(--ds-fs-body); line-height: 1.5; color: var(--negative); }
+.inv-wait { display: grid; gap: var(--ds-s1); }
+
+/* ═══ «ΠΕΡΙΣΣΟΤΕΡΑ ΕΡΓΑΛΕΙΑ» (shell/ToolsSheet.tsx, απλός χώρος) ═════════════════
+   Μία γραμμή ανά εργαλείο: εικονίδιο, όνομα, τι κάνει, πινέζα. Η γραμμή είναι
+   όλη στόχος αφής για το άνοιγμα· η πινέζα ζει στη δική της στήλη 44×44. Η
+   καρφιτσωμένη πινέζα γεμίζει με μελάνι, όχι με μπλε: το μπλε ανήκει στο κύριο
+   κουμπί της οθόνης. */
+.tools-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.tools-row { display: flex; align-items: center; gap: var(--ds-xs); min-width: 0; }
+.tools-row + .tools-row { border-top: var(--ds-hair); }
+.tools-open {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--ds-s2); min-height: 56px;
+  margin: 0; padding: var(--ds-s1) var(--ds-s1); border: 0; border-radius: var(--ds-r-object);
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.tools-ico { flex: none; display: inline-flex; width: 20px; height: 20px; color: var(--text-secondary); }
+.tools-ico svg { width: 20px; height: 20px; }
+.tools-txt { display: grid; gap: 2px; min-width: 0; }
+.tools-name { display: inline-flex; align-items: center; gap: var(--ds-s1); font-size: var(--ds-fs-body); font-weight: 600; line-height: 1.35; color: var(--text-primary); }
+.tools-note { font-size: var(--ds-fs-meta); line-height: 1.45; color: var(--text-tertiary); text-wrap: pretty; }
+.tools-pin {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  margin: 0; padding: 0; border: 0; border-radius: var(--ds-r-object); color: var(--text-tertiary); cursor: pointer;
+}
+.tools-pin svg { width: 18px; height: 18px; }
+.tools-pin[aria-pressed="true"] { color: var(--text-primary); }
+.tools-pin[aria-pressed="true"] svg { fill: currentColor; }
+.tools-all { margin-top: var(--ds-s2); padding-top: var(--ds-s2); border-top: var(--ds-hair); }
+
+/* ═══ Η ΝΟΑ ΣΤΗ ΜΠΑΡΑ ΤΟΥ ΤΗΛΕΦΩΝΟΥ (απλός χώρος, page.tsx `.topbar-noa`) ═══════
+   Ενα πάτημα από κάθε οθόνη, στη θέση και στο μέγεθος της αναζήτησης (44×44).
+   Από τα 769 πλέει το δικό της κουμπί (PropertyAssistant), οπότε εδώ σβήνει. */
+.topbar-noa { display: none; }
+@media (max-width: 768px) {
+  .app-topbar .topbar-noa {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 44px; height: 44px; margin: 0; padding: 0; cursor: pointer;
+    border: 1px solid var(--border-default); border-radius: var(--ds-r-pill);
+  }
+}
+
+/* «Όλη η εικόνα του ακινήτου» (OwnerHome.tsx, `OverviewMore`): μία γραμμή-χάρακας
+   με τίτλο και τι περιέχει, το βέλος γυρίζει όταν ανοίγει. */
+.oh-more { margin-top: var(--ds-s2); }
+.oh-more-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--ds-s2); width: 100%; min-height: 56px;
+  margin: 0; padding: var(--ds-s2) 0; background: none; border: 0; border-top: var(--ds-hair); border-bottom: var(--ds-hair);
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.oh-more-txt { display: grid; gap: 2px; min-width: 0; }
+.oh-more-t { font-size: var(--ds-fs-body); font-weight: 600; line-height: 1.4; color: var(--text-primary); }
+.oh-more-n { font-size: var(--ds-fs-meta); line-height: 1.45; color: var(--text-tertiary); text-wrap: pretty; }
+.oh-more-chev { flex: none; color: var(--text-tertiary); transition: transform 0.2s; }
+.oh-more-btn[aria-expanded="true"] .oh-more-chev { transform: rotate(180deg); }
+.oh-more-body { padding-top: var(--ds-s3); }
+/* Η δόση του μήνα μέσα στο κελί των ενοικίων: κείμενο αριστερά, «Πληρώθηκε» δεξιά. */
+.oh-act { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-s2); margin-top: var(--ds-s1); }
+.oh-act > :last-child { flex: none; }
+/* Χωρίς βέλος (το κελί με το «Πληρώθηκε» δεν είναι κουμπί), χωρίς τη λωρίδα του. */
+div.oh-hit { padding-right: var(--ds-s3); }
+.oh-act-l { display: grid; min-width: 0; font-size: var(--ds-fs-meta); line-height: 1.45; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.oh-act-l > :last-child { color: var(--text-primary); font-weight: 600; white-space: nowrap; }
+/* Στο στενό, το κελί χωρίς βέλος κρατά την ίδια δεξιά λωρίδα με τα άλλα: τα
+   τρία ποσά στοιχίζονται στην ίδια στήλη και το «Πληρώθηκε» τελειώνει εκεί. */
+@media (max-width: 720px) {
+  .oh-act { grid-column: 1 / -1; grid-row: 4; }
+  div.oh-hit, .oh-cell:first-child div.oh-hit { padding-right: var(--ds-s4); }
+}
