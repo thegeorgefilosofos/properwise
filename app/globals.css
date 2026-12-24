@@ -10194,34 +10194,32 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    οδηγία ιδιοκτήτη: «δύο γραμμές αντί για τρεις, κάτω μόνο η ημερομηνία»).
    Κάθε τιμή μία μονάδα δύο γραμμών: ετικέτα και τιμή στην ίδια γραμμή βάσης,
    12 ανάμεσα, η τιμή έντονη με ισόπλατα ψηφία· από κάτω μόνο η περίοδος, σβηστή,
-   από την ακμή της ετικέτας. Στήλες ίσου πλάτους σε όλο το πλάτος, λεπτή
-   γραμμή ανάμεσα, η μονάδα στο κέντρο της στήλης της: καμία νεκρή δεξιά άκρη.
-   Στο τηλέφωνο η ίδια μονάδα σε 2×2. */
-.loan-rates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1 1 100%; min-width: 0; margin: 0; }
-.loan-rates[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+   από την ακμή της ετικέτας. Η πρώτη γραμμή δεν τυλίγει ΠΟΤΕ.
+   · από 1024: στήλες ίσου πλάτους σε όλο το πλάτος, λεπτή γραμμή ανάμεσα, η
+     μονάδα στο κέντρο της στήλης της· καμία νεκρή δεξιά άκρη.
+   · 768–1023: 2×2 (ή τρεις στήλες, με τρεις τιμές).
+   · ως 767: μία στήλη, κάθε μονάδα από την ακμή του τίτλου. Το 2×2 δεν χωρά:
+     «Euribor τριμήνου 2,04%» θέλει ~165 εικονοστοιχεία και η μισή στήλη στα
+     360 είναι 164 πριν από οποιοδήποτε κενό, οπότε η ετικέτα θα τύλιγε. */
+.loan-rates { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 12px; flex: 1 1 100%; min-width: 0; margin: 0; }
 .loan-rate {
-  display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline;
-  column-gap: 12px; row-gap: 2px; min-width: 0; padding: 0 var(--ds-s2); border-left: var(--ds-hair);
+  display: grid; grid-template-columns: auto auto; justify-content: start; align-items: baseline;
+  column-gap: 12px; row-gap: 2px; min-width: 0;
 }
-.loan-rate:first-child { border-left: 0; }
 .loan-rate-v { display: contents; }
-.loan-rate > :first-child { grid-column: 1; grid-row: 1; min-width: 0; }
+.loan-rate > :first-child { grid-column: 1; grid-row: 1; white-space: nowrap; }
 .loan-rate-v > :first-child { grid-column: 2; grid-row: 1; white-space: nowrap; }
 .loan-rate-v > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; justify-self: start; max-width: 100%; }
-@media (max-width: 599px) {
+@media (min-width: 768px) {
   .loan-rates { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--ds-s2); }
-  .loan-rate { padding: 0 var(--ds-s1); }
-  .loan-rates[data-n="4"] .loan-rate:nth-child(odd) { border-left: 0; }
-  /* Τρεις τιμές (χωρίς το μέσο της ΤτΕ) δεν χωρούν σε τρεις στήλες ούτε
-     σπάνε σε 2+1: μία στήλη, η μονάδα από την αριστερή ακμή. */
-  .loan-rates[data-n="3"] { grid-template-columns: minmax(0, 1fr); row-gap: var(--ds-s1); }
-  .loan-rates[data-n="3"] .loan-rate { justify-content: start; padding: 0; border-left: 0; }
+  .loan-rates[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .loan-rate { justify-content: center; padding: 0 var(--ds-s2); border-left: var(--ds-hair); }
+  .loan-rates[data-n="4"] .loan-rate:nth-child(odd), .loan-rate:first-child { border-left: 0; }
 }
-/* Στα 320 οι δύο στήλες έσπαγαν την ετικέτα σε δύο γραμμές: μία στήλη, η ίδια
-   μονάδα δύο γραμμών από την αριστερή ακμή, χωρίς κάθετες γραμμές. */
-@media (max-width: 360px) {
-  .loan-rates, .loan-rates[data-n="3"] { grid-template-columns: minmax(0, 1fr); row-gap: var(--ds-s1); }
-  .loan-rate { justify-content: start; padding: 0; border-left: 0; }
+@media (min-width: 1024px) {
+  .loan-rates, .loan-rates[data-n="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .loan-rates[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .loan-rates[data-n="4"] .loan-rate:nth-child(odd):not(:first-child) { border-left: var(--ds-hair); }
 }
 /* Οι οκτώ σε μία σειρά με το ίδιο κενό· όπου δεν χωρούν, η σειρά κυλά, δεν τυλίγει.
    Το γέμισμα 2 (και το −2 έξω) αφήνει χώρο στο περίγραμμα εστίασης. */
