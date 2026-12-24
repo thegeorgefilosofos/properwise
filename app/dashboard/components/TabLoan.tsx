@@ -105,7 +105,15 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
 
             ΚΑΙ ΤΟ ΦΩΤΙΣΜΑ ΣΤΟ ΠΕΡΑΣΜΑ ΤΟΥ ΚΕΡΣΟΡΑ ΕΦΥΓΕ. Αλλαζε φόντο σε κάτι
             που δεν πατιέται και δεν ανοίγει τίποτα: κίνηση χωρίς προορισμό. */}
-        <div style={{display:'flex',flexWrap:'wrap',alignItems:'baseline',gap:'6px 20px',marginLeft:'auto',minWidth:0}}>
+        {/* ΚΑΘΕ ΤΙΜΗ ΜΙΑ ΜΟΝΑΔΑ, ΣΕ ΔΥΟ ΓΡΑΜΜΕΣ (24/12/2026). Ετικέτα, τιμή και
+            ημερομηνία ήταν μία σειρά με κενό 6 μέσα στο ζευγάρι και 20 ανάμεσα:
+            «…μέσος όρος Νοεμβρίου Euribor μηνός…» και «ΤτΕ μέσο 3,21% 01/10/2026»
+            διαβάζονταν σαν μία κολλημένη πρόταση, γιατί η ημερομηνία του ενός και
+            η ετικέτα του επόμενου είχαν το ίδιο χρώμα και το ίδιο βάρος. Τώρα η
+            ετικέτα πάνω, η τιμή με την ημερομηνία της από κάτω, 32 ανάμεσα στις
+            μονάδες· στο τηλέφωνο δύο στήλες. Η γραμμή βάσης της μονάδας είναι η
+            ετικέτα, οπότε ο τίτλος στοιχίζεται μαζί της όπως πριν. */}
+        <div className="loan-rates" data-n={market.bog_housing_new ? 4 : 3}>
           {[
             {l:(LN ? LN.n3MonthEuribor : 'Euribor τριμήνου'),v:market.euribor_3m,k:'euribor_3m' as const},
             {l:(LN ? LN.n1MonthEuribor : 'Euribor μηνός'),v:market.euribor_1m,k:'euribor_1m' as const},
@@ -135,8 +143,9 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                Οταν η τιμή δεν έχει ταυτότητα (πριν από το πρώτο πέρασμα της
                τροφοδοσίας) δεν γράφεται τίποτα στη θέση της: ούτε παύλα ούτε
                «σήμερα». Η απουσία λέγεται με απουσία. */
-            <span key={item.l} style={{display:'inline-flex',alignItems:'baseline',gap:6,whiteSpace:'nowrap' as const}}>
-              <span style={{fontSize: 'var(--fs-base)', lineHeight: 1.3,color:'var(--text-tertiary)',fontWeight:600,fontFamily: T.font.sans}}>{item.l}</span>
+            <span key={item.l} className="loan-rate">
+              <span style={{fontSize: 'var(--fs-xs)', lineHeight: 1.3,color:'var(--text-tertiary)',fontWeight:600,fontFamily: T.font.sans}}>{item.l}</span>
+              <span className="loan-rate-v">
               <span style={{fontSize: 'var(--fs-base)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:ratesPending?'var(--border-default)':ratesMissing||!Number.isFinite(item.v)?'var(--text-tertiary)':'var(--text-primary)',fontWeight:ratesMissing||!Number.isFinite(item.v)?500:700,letterSpacing:'-0.01em'}}>
                 {ratesPending?'…':ratesMissing||!Number.isFinite(item.v)?(LN ? LN.notAvailable : 'Μη διαθέσιμο'):fmtPct(item.v)}
               </span>
@@ -151,6 +160,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                   {note.text}
                 </span>
               )}
+              </span>
             </span>
           ))}
         </div>

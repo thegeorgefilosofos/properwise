@@ -43,6 +43,7 @@ import { aiLimitsFor } from '@/lib/billing/aiLimits';
 import { PLANS } from '@/lib/billing/plans';
 
 import { suggestedOpeners, greeting as buildGreeting } from '@/lib/assistant/openers';
+import { NoaSnow, NOA_SNOW_CSS } from './assistant/NoaSnow';
 import { hy } from '@/components/Hyphen';
 import { remainingLine, assistantLockedMessage } from '@/lib/billing/aiLimits';
 import {
@@ -597,12 +598,17 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                       {/* Η ΜΕΓΑΛΗ ΣΦΑΙΡΑ ΑΚΟΥΕΙ (16/12/2026): με ένα πάτημα ανοίγει η
                           φωνή στα ελληνικά. Η κατάσταση (αναμονή, σκέψη, απάντηση)
                           έρχεται από την πραγματική συνομιλία (useNoaOrbState). */}
+                      {/* Η ΣΚΗΝΗ ΤΗΣ ΣΦΑΙΡΑΣ: το εορταστικό χιόνι πέφτει πίσω της και
+                          σταματά στην κάτω ακμή της (assistant/NoaSnow.tsx). */}
+                      <span className="pa-orb-stage" style={{ '--noa-orb': `${isPhone ? 160 : 200}px` } as React.CSSProperties}>
+                      <NoaSnow />
                       {(supportsSTT || supportsTTS)
                         ? <button type="button" ref={heroRef as unknown as React.Ref<HTMLButtonElement>} className="pa-hero-orb" onClick={openVoice} disabled={busy}
                             aria-label={E ? E.voice.start : voiceText().start} title={E ? E.voice.start : voiceText().start}>
                             <NoaOrb size={isPhone ? 160 : 200} state={orb.state} pulse={orb.pulse} />
                           </button>
                         : <span ref={heroRef} className="pa-hero-orb"><NoaOrb size={isPhone ? 160 : 200} state={orb.state} pulse={orb.pulse} /></span>}
+                      </span>
                       <p className="pa-hello-text">{hy(greeting)}</p>
                     </div>
                     <div role="group" aria-label={E ? E.openersLabel : openersLabel()} className="pa-chips">
@@ -866,6 +872,13 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
         .pa-head-line{display:flex;align-items:center;gap:6px;min-width:0;font-size:var(--fs-sm);color:var(--text-secondary);line-height:1.4}
         .pa-hello{display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px 0 4px}
         .pa-hello-text{margin:0;max-width:34ch;text-align:center;text-wrap:balance;font-family:'Inter',sans-serif;font-size:var(--fs-md);line-height:1.6;color:var(--text-secondary)}
+        /* Ο ΧΑΙΡΕΤΙΣΜΟΣ ΣΕ ΔΥΟ ΓΡΑΜΜΕΣ ΣΤΗΝ ΟΘΟΝΗ ΥΠΟΛΟΓΙΣΤΗ (24/12/2026). Με 34ch, η
+           μακρύτερη πρόταση («Μόλις καταχωρήσεις τα πρώτα στοιχεία…», 138
+           χαρακτήρες) έπεφτε σε τέσσερις στενές γραμμές μέσα σε στήλη 760. Με
+           62ch χωρά σε δύο και το balance τις ζυγίζει σε ίσο μήκος, περίπου όσο η
+           σειρά των ερωτήσεων από κάτω. Στο τηλέφωνο, όλο το πλάτος της στήλης:
+           το balance μοιράζει τις γραμμές χωρίς ορφανές λέξεις. */
+        .pa-full .pa-hello-text{max-width:min(100%,62ch)}
         .pa-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
         .pa-chip{min-height:36px;max-width:100%;padding:8px 14px;border-radius:999px;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--text-primary);font-family:'Inter',sans-serif;font-size:var(--fs-sm);font-weight:500;line-height:1.35;text-align:left;cursor:pointer;box-shadow:var(--highlight-inset);transition:background .15s,border-color .15s}
         .pa-chip:hover{background:var(--bg-hover);border-color:var(--border-strong)}
@@ -1073,6 +1086,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
         .pa-voice-end,.pa-voice-end:hover{background:var(--negative);color:var(--on-tone);border-color:transparent}
         @keyframes pa-fade-in{from{opacity:0}to{opacity:1}}
         @keyframes pa-voice-orb-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+        ${NOA_SNOW_CSS}
         @media (prefers-reduced-motion:reduce){
           .pa-fab,.pa-fab:hover{transition:none;transform:none}
           .pa-panel.pa-full,.pa-full .pa-msg,.pa-voice,.pa-voice-orb{animation:none}

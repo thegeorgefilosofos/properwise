@@ -668,7 +668,7 @@ export default function AccountantDossier({
 
         {/* Η ΜΠΑΡΑ ΜΕΝΕΙ ΜΟΝΟ ΧΩΡΙΣ ΜΕΤΡΗΤΗ: με μετρητή ο δακτύλιος λέει την πρόοδο. */}
         {!meter && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0 0' }}>
           <Bar pct={pct} height={4} track="var(--bg-elevated)" label={D ? D.bar(counts.done, counts.total) : `Έτοιμα για τη δήλωση: ${counts.done} από ${counts.total}`} style={{ flex: 1 }} />
         </div>
         )}

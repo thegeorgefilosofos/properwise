@@ -39,7 +39,7 @@ import { T, fe, fixedCols, Skeleton, Btn, ChipToggle, PageTitle } from '@/compon
 import { mergeLedger, type LedgerEntry } from '@/lib/expenses/ledger';
 import { cadenceLabel } from '@/lib/expenses/expected';
 import { fixedCostsOf, UNCONTRACTED_WORDS as UW, type UncontractedCharge } from '@/lib/billing/budget';
-import { CONTRACT_EMPTY_HINT, CONTRACT_LABEL, type ContractCard, type ContractKind } from '@/lib/contracts/overview';
+import { CONTRACT_CHIP, CONTRACT_EMPTY_HINT, CONTRACT_LABEL, type ContractCard, type ContractKind } from '@/lib/contracts/overview';
 
 // ── Static imports, all components must be static for Next.js App Router ────
 import BillsElectricity  from './BillsElectricity';
@@ -318,11 +318,18 @@ export default function TabBills({
           {strip.cards.some(c => !c.known) && (
             <div role="group" aria-label={C ? C.addGroup : 'Πρόσθεσε συμβόλαιο'} className="ct-add-row">
               <span className="ct-add-label">{C ? C.add : 'Πρόσθεσε'}</span>
-              {strip.cards.filter(c => !c.known).map(c => (
-                <ChipToggle key={c.kind} on={tool === c.kind} onClick={() => openTool(c.kind)} title={C ? C.emptyHint[c.kind] : CONTRACT_EMPTY_HINT[c.kind]}>
-                  <Plus size={14} aria-hidden="true" />{C ? C.label[c.kind] : c.label}
-                </ChipToggle>
-              ))}
+              {/* ΜΙΑ ΓΡΑΜΜΗ, ΚΑΤΑ ΣΗΜΑΣΙΑ (24/12/2026). Με τα πλήρη ονόματα οι οκτώ
+                  έσπαγαν σε 5+3 με άνισο κενό στη δεύτερη σειρά. Το κουμπί λέει
+                  μία λέξη (CONTRACT_CHIP)· το πλήρες όνομα είναι ο τίτλος του
+                  πάνελ που ανοίγει και η οδηγία στο `title`. Σε στενή οθόνη η
+                  σειρά κυλά οριζόντια αντί να τυλίγει. */}
+              <div className="ct-add-chips">
+                {strip.cards.filter(c => !c.known).map(c => (
+                  <ChipToggle key={c.kind} on={tool === c.kind} onClick={() => openTool(c.kind)} title={`${C ? C.label[c.kind] : c.label}. ${C ? C.emptyHint[c.kind] : CONTRACT_EMPTY_HINT[c.kind]}`}>
+                    <Plus size={14} aria-hidden="true" />{C ? C.chip[c.kind] : CONTRACT_CHIP[c.kind]}
+                  </ChipToggle>
+                ))}
+              </div>
             </div>
           )}
         </>)}
