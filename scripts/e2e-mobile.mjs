@@ -47,6 +47,7 @@ import { TAP, TAP_INLINE, tinyTargets } from './lib/tap-targets.mjs'
 import { installPaint } from './lib/paint.mjs'
 import { MODE, applyMode } from './lib/bench-mode.mjs'
 import { SEED_CONSENT } from './lib/consent.mjs'
+import { pool } from './lib/sweep.mjs'
 
 let pass = 0, fail = 0
 const ok = (n, c) => { if (c) pass++; else { fail++; console.log('  ✗ ' + n) } }
@@ -69,7 +70,14 @@ for (const d of DEVICES) {
   // ό,τι κι αν λέει το BENCH_MODE: αλλιώς η ίδια καστάνια θα συγκρινόταν
   // άλλοτε με σκούρο κι άλλοτε με φωτεινό και η διαφορά δεν θα διαβαζόταν.
   await applyMode(ctx)
-  for (const path of PAGES) {
+  // ΠΑΡΑΛΛΗΛΑ (24/12/2026): οι σελίδες κάθε συσκευής είναι ανεξάρτητες και
+  // τρέχουν σε θέσεις του `pool` (scripts/lib/sweep.mjs). Το `ok` εδώ μέσα
+  // κρατά τα αποτελέσματα κάθε σελίδας· μετρώνται μετά, στη σειρά της λίστας.
+  // Η μέτρηση καρέ πιο κάτω μένει ΜΟΝΗ της: μετρά χρόνο, άρα θέλει ήσυχο
+  // επεξεργαστή.
+  const perPage = await pool(PAGES, async (path) => {
+    const seen = []
+    const ok = (n, c) => seen.push([n, c])
     const p = await ctx.newPage()
   await p.addInitScript(installPaint)
     await p.goto(B + path, { waitUntil: 'networkidle' })
@@ -170,7 +178,9 @@ for (const d of DEVICES) {
     ok(`${d.name} ${path}: κάθε στόχος αφής ${TAP}px${tiny.length ? ' — ' + tiny.slice(0, 6).join(', ') + (tiny.length > 6 ? ` (+${tiny.length - 6})` : '') : ''}`, tiny.length === 0)
 
     await p.close()
-  }
+    return seen
+  }, { floor: 4 })
+  for (const seen of perPage) for (const [n, c] of seen) ok(n, c)
   await ctx.close()
 }
 
