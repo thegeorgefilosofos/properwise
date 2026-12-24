@@ -25,6 +25,31 @@ const bench = portfolio(2);
 // από το Ε9 (E9Onboard.tsx). Μετρά τη δουλειά «first» του e2e-tria-klik.
 if (new URLSearchParams(location.search).get('empty') === '1') bench.rows.user_properties = [];
 
+// ── Ο ΚΥΡΙΟΣ ΠΕΛΑΤΗΣ (`?seg=owner` / `?seg=str`) ─────────────────────────────
+// Ο πάγκος ξεκινά ως γραφείο (Επαγγελματίας, δύο ακίνητα, δάνεια). Ο ιδιοκτήτης
+// ΕΝΟΣ σπιτιού, ιδιώτης με «Ιδιοκτήτης με Νόα», βλέπει άλλον πίνακα: εδώ μένει
+// μόνο το δικό του ακίνητο (μακροχρόνια: Ακίνητο 2, βραχυχρόνια: Ακίνητο 1),
+// χωρίς δάνεια και χωρίς πελάτες γραφείου. Συνθετικά, όπως όλος ο πάγκος.
+const SEG = new URLSearchParams(location.search).get('seg');
+if (SEG === 'owner' || SEG === 'str') {
+  const keep = SEG === 'owner' ? 'p1' : 'p0';
+  const r = bench.rows as Record<string, unknown[]>;
+  for (const [table, rows] of Object.entries(r)) {
+    if (!Array.isArray(rows)) continue;
+    r[table] = rows.filter(row => {
+      const o = row as Record<string, unknown>;
+      if (table === 'user_properties') return o.id === keep;
+      return o.property_id === undefined || o.property_id === keep;
+    });
+  }
+  r.loans = [];
+  r.clients = [];
+  // Το ΑΦΜ του ιδιοκτήτη (το θέλει το πακέτο του λογιστή) πάει στο ακίνητο που μένει.
+  r.property_settings = [{ id: 'ps0', property_id: keep, user_id: 'u1', owner_name: 'Ιδιοκτήτης Δοκιμών', owner_afm: '099123456' }];
+  r.user_properties = r.user_properties.map(p => ({ ...(p as object), client_id: null }));
+  r.billing_profiles = [{ user_id: 'u1', plan: 'solo', subscription_status: 'active', profile_type: 'individual', legal_form: 'individual', full_name: 'Ιδιοκτήτης Δοκιμών' }];
+}
+
 // ── myDATA (lib/data/mydata.ts) ──────────────────────────────────────────────
 // Χωρίς άδεια ως την πρώτη «Σύνδεση»· μετά συνδεδεμένος με φυλαγμένο κλειδί.
 // Ο έλεγχος σύνδεσης και η άντληση απαντούν «εντάξει», με δύο παραστατικά.
@@ -38,6 +63,8 @@ const MYDATA_DOCS = [
   if (fn === 'mydata_key_status') return { data: mydataLive ? { stored: true, saved_at: '2026-11-24T08:00:00Z' } : { stored: false }, error: null };
   if (fn === 'mydata_self_connect') { mydataLive = true; return { data: { ok: true }, error: null }; }
   if (fn === 'my_accountants') return { data: [], error: null };
+  // Ο κωδικός PIN της πύλης ενοικιαστή (InviteTenant.tsx): γράφεται «εντάξει».
+  if (fn === 'set_portal_pin') return { data: true, error: null };
   return undefined;
 };
 theFake.db.functions.invoke = (async (_fn: string, opts?: { body?: { action?: string } }) =>
@@ -63,6 +90,11 @@ const respond: Responder = (call) => {
   if (call.table === 'user_properties' && call.op === 'insert') {
     const row = { id: `new${++seq}`, created_at: new Date().toISOString(), ...(call.payload as object) };
     (bench.rows.user_properties as unknown[]).push(row);
+    return { data: call.single ? row : [row], error: null };
+  }
+  // Ο ΣΥΝΔΕΣΜΟΣ ΤΗΣ ΠΥΛΗΣ ΕΝΟΙΚΙΑΣΤΗ: η βάση δίνει πίσω το κουπόνι (lib/data/portal.ts, `create`).
+  if (call.table === 'portal_links' && call.op === 'insert') {
+    const row = { token: `benchportal${++seq}`, tenant_id: (call.payload as { tenant_id?: string | null })?.tenant_id ?? null };
     return { data: call.single ? row : [row], error: null };
   }
   // Η ΠΡΩΤΗ ΕΙΣΟΔΟΣ ΚΡΑΤΑ ΘΕΣΗ ΓΙΑ ΤΗΝ ΑΝΑΙΡΕΣΗ (myaade_imports) ΠΡΙΝ ΓΡΑΨΕΙ:

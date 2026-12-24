@@ -34,7 +34,7 @@ import {
 import { FlatCards } from '@/components/ThemeCore'
 import { InfoHint } from './InfoHint'
 import { NetWaterfall } from './charts/Waterfall'
-import { FileText, Wallet, Receipt, Landmark, TrendingUp, Building2, Percent, Banknote, Coins } from 'lucide-react'
+import { FileText, Wallet, Receipt, Landmark, TrendingUp, Building2, Percent, Banknote, Coins, Check } from 'lucide-react'
 
 /** Το εικονίδιο κάθε ποσού της χρονιάς, από την ετικέτα του. */
 function yearIcon(label: string, size: number) {
@@ -101,6 +101,12 @@ import { LIABILITY_LINE, captionText, withSourceEn, type CorrectionRow } from '@
 import dynamic from 'next/dynamic'
 import { MYDATA_ON } from '@/lib/mydata/flag'
 import { YearReadySkeleton } from './YearReadyMeter'
+import OwnerHome, { OverviewMore, type FourCellKey } from './OwnerHome'
+import { OWNER_HOME } from './ownerHomeCopy'
+import { ownerFour, ownerFourText, leaseMonthsIn } from '@/lib/home/ownerFour'
+import { isTabPurchasable } from '@/lib/billing/entitlements'
+import { fe as feMoney, grDate } from '@/lib/core/format'
+import { focusPackSend, ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import type { ReadyItem } from '@/lib/accounting/yearReady'
 // «Η ΧΡΟΝΙΑ ΣΟΥ» ΣΤΗΝ ΚΟΡΥΦΗ (Πιο απλό, 3). Χωριστό πακέτο: φέρνει μαζί του τον
 // φάκελο του λογιστή, που η υπόλοιπη αρχική δεν χρειάζεται.
@@ -109,6 +115,8 @@ const HomeYearReady = dynamic(withAppEn(['accounting'], () => import('./HomeYear
 // κατεβαίνουν μόνο όπου εμφανίζονται.
 const DeclareMonthCard = dynamic(() => import('./str/DeclareMonthCard'), { ssr: false })
 const EnfiaInsuranceCard = dynamic(() => import('./EnfiaInsuranceCard'), { ssr: false })
+// Η πρόσκληση του ενοικιαστή κατεβαίνει μόνο όπου υπάρχει μισθωτής, στον απλό χώρο.
+const InviteTenant = dynamic(() => import('./InviteTenant'), { ssr: false })
 const MydataOverview = MYDATA_ON ? dynamic(() => import('./MydataOverview'), { ssr: false }) : null
 import { athensToday, isoYear, isoMonth } from '@/lib/core/time'
 import { type IncomeRent } from '@/lib/income/propertyIncome'
@@ -162,7 +170,13 @@ function stepFitsProperty(key: string, prop: Property): boolean {
 /** Πόσο μένει η αναίρεση στην οθόνη: όσο και στα Εισερχόμενα και στον Προϋπολογισμό. */
 const UNDO_MS = 6000;
 
-export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, profileType = 'individual', legalForm = 'individual', startSlot, channelSlot, agendaExclude, onOpenProperty, onEditProperty }: { prop: Property;
+export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, profileType = 'individual', legalForm = 'individual', startSlot, channelSlot, agendaExclude, onOpenProperty, onEditProperty, simple = false }: { prop: Property;
+  /**
+   * Ο ΑΠΛΟΣ ΧΩΡΟΣ ΤΟΥ ΙΔΙΟΚΤΗΤΗ (lib/nav/workspace.ts). Η οθόνη ανοίγει με τα
+   * τέσσερα που μετράνε και ένα επόμενο βήμα (OwnerHome.tsx)· όλη η υπόλοιπη
+   * εικόνα μένει ακέραια, ένα πάτημα πιο κάτω. Ο επαγγελματίας δεν το περνά.
+   */
+  simple?: boolean;
   /** Ανοίγει άλλο ακίνητο σε καρτέλα: τα βήματα του «Η χρονιά σου» αφορούν όλο το χαρτοφυλάκιο. */
   onOpenProperty?: (propertyId: string, tab: string) => void;
   /** Ανοίγει τον οδηγό άλλου ακινήτου (το ΑΤΑΚ που λείπει από το Ε9). */
@@ -1076,6 +1090,38 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     else onNavigate('accounting')
   }
 
+  // ═══ ΤΑ ΤΕΣΣΕΡΑ ΤΟΥ ΑΠΛΟΥ ΧΩΡΟΥ (lib/home/ownerFour.ts) ═══════════════════
+  // Από τις ΙΔΙΕΣ τιμές με την υπόλοιπη οθόνη: ο ΕΝΦΙΑ του `enfiaYear`, ο φόρος
+  // του `propertyRentTax` (το `estTax` του καθαρού), τα ενοίκια του `rentIncome`.
+  const four = ownerFour({
+    year, today: todayAthens, let: isLet(prop), shortTerm: isShortTerm(prop),
+    enfia: { annual: enfiaNow.annual, instalments: enfiaNow.instalments, source: enfiaNow.inUse.source },
+    rentTax: estTax, received: fi.received, expected: fi.expected,
+    // Μίσθωση που ξεκίνησε ή λήγει μέσα στη χρονιά: το «από» μετρά μόνο τους μήνες της.
+    leaseMonths: readStatus(prop) === 'rent_long' ? leaseMonthsIn(year, tenantFull?.lease_start, tenantFull?.lease_end) : undefined,
+    unread: moneyGap,
+  });
+  const fourText = ownerFourText(four, { year, fe: feMoney, date: grDate }, EO ? 'en' : 'el');
+  // ΤΟ ΕΝΟΙΚΙΟ ΤΟΥ ΜΗΝΑ ΣΤΟ ΚΕΛΙ ΤΩΝ ΕΝΟΙΚΙΩΝ, ΜΕ ΕΝΑ ΠΑΤΗΜΑ. Οταν ο ιδιοκτήτης
+  // χρωστά και παλιότερους μήνες, το «Επόμενο βήμα» είναι εκείνοι· η δόση του
+  // μήνα όμως, η πιο συχνή πράξη του, δεν πρέπει να φύγει δύο πατήματα μακριά.
+  // Ο,τι δείχνει η αρχική (κελί και βήμα) δεν ξαναλέγεται στην πλήρη εικόνα.
+  const tileTap = simple && rentTap && today.some(a => a.key === `rent:${rentTap.id}`) ? rentTap : null;
+  const nextAction = today.filter(a => !tileTap || a.key !== `rent:${tileTap.id}`).slice(0, 1);
+  const shownOnHome = new Set([...(tileTap ? [`rent:${tileTap.id}`] : []), ...nextAction.map(a => a.key)]);
+  const restToday = simple ? today.filter(a => !shownOnHome.has(a.key)) : today;
+  const HC = OWNER_HOME[EO ? 'en' : 'el'];
+  const tilePaidWord = HC.paid;
+  const tileTapLabel = tileTap ? (EO ? EO.cash.tap.label(tileTap.month - 1) : tileTap.label) : '';
+  const openFour = (k: FourCellKey): (() => void) | null => {
+    if (k === 'enfia') return four.enfia.missing ? () => onNavigate('edit-enfia') : () => onNavigate('accounting');
+    if (k === 'tax') return () => onNavigate('accounting');
+    const to = readStatus(prop) === 'rent_long' ? 'tenant' : readStatus(prop) === 'rent_short' ? 'clients' : null;
+    // Οι Επισκέπτες θέλουν επαγγελματικό πακέτο: στον ιδιώτη δεν οδηγούμε σε λουκέτο
+    // που δεν ανοίγει ποτέ (όπως το `peopleTab` και η κάρτα της σύνδεσης).
+    return to && tabVisible(to) && isTabPurchasable(profileType, to) ? () => onNavigate(to) : null;
+  };
+
   if (loading) return (
     <div>
       <div style={{marginBottom:T.sp.section}}><YearReadySkeleton compact /></div>
@@ -1088,6 +1134,74 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
         {[0,1,2].map(i=><div key={i} className="card"><Skeleton w={110} h={11} style={{marginBottom:16}}/><Skeleton h={90} r={10}/></div>)}
       </div>
     </div>
+  );
+
+  // Το παράθυρο της είσπραξης. Στον απλό χώρο αποδίδεται έξω από την «Όλη η
+  // εικόνα»: το ανοίγουν το «Επόμενο βήμα» και το κελί των ενοικίων, που ζουν
+  // πάνω από αυτήν. Μέσα σε κλειστή ενότητα δεν θα εμφανιζόταν ποτέ.
+  const rentDialog = receivingRent ? (
+        <RentReceived
+          onClose={() => setReceivingRent(false)}
+          lines={receivingRent === 'tap' ? tapLines : receivableRent}
+          supabase={supabase}
+          propertyId={prop.id}
+          tenantId={tenantFull?.id ?? null}
+          leaseViaBank={rentViaBank}
+          today={todayIso}
+          onSaved={afterRent}
+        />
+  ) : null;
+
+  // ΤΙ ΔΕΝ ΔΙΑΒΑΣΤΗΚΕ, ΜΕ ΚΟΥΜΠΙ ΓΙΑ ΝΑ ΞΑΝΑΔΟΚΙΜΑΣΕΙ. Στον απλό χώρο στέκεται
+  // κάτω από τα τέσσερα, όχι μέσα στην κλειστή «Όλη η εικόνα»: τα κελιά λένε
+  // «Δεν διαβάστηκε» και παραπέμπουν εδώ.
+  const failedBanner = failedReads.length > 0 ? (
+        <div role="alert">
+          <InfoBanner tone="negative">
+            <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+              <span style={{flex:1,minWidth:220}}>
+                {EO ? EO.failed.sentence(new Set(failedReads).size) : failedSentence(failedReads)}{' '}
+                {EO ? (moneyGap ? EO.failed.money : EO.failed.partial) : moneyGap ? 'Ώσπου να διαβαστούν, δεν δείχνουμε σύνολα: θα ήταν μισά.' : 'Ό,τι βλέπεις από κάτω μπορεί να μην είναι πλήρες.'}
+              </span>
+              {/* Σβηστό, όχι `disabled`: το `disabled` βγάζει την εστίαση από το
+                  κουμπί τη στιγμή που πατήθηκε (κανόνας του `dimmed`, Theme.tsx). */}
+              <Btn dimmed={retrying} onClick={() => {
+                if (retrying) return;
+                setRetrying(true);
+                setRetryNote('');
+                retryAsked.current = true;
+                void reload({ immediate: true }).finally(() => setRetrying(false));
+              }}>{EO ? (retrying ? EO.failed.retrying : EO.failed.retry) : retrying ? 'Φορτώνω…' : 'Δοκίμασε ξανά'}</Btn>
+            </div>
+          </InfoBanner>
+        </div>
+  ) : null;
+
+  // Το «⋯» της κεφαλίδας: αναφορά PDF και στοιχεία ακινήτου. Μία λίστα, δύο θέσεις
+  // (η κορυφή της πλήρους εικόνας και η κεφαλίδα του απλού χώρου).
+  const heroMenu = (
+        <ActionMenu iconOnly label={EO ? EO.hero.more : 'Περισσότερα'} title={EO ? EO.hero.more : 'Περισσότερα'} align="right" items={[
+          { key:'pdf', label: EO ? EO.hero.pdf : 'Κατέβασε αναφορά PDF', icon:<FileText size={14} aria-hidden="true"/>, disabled: moneyGap,
+            description: moneyGap ? (EO ? EO.hero.pdfWaiting : 'Η αναφορά περιμένει να φορτωθούν όλα τα ποσά') : EO ? EO.hero.pdfTitle : undefined,
+            onClick: ()=>printPropertyStatement({
+          propName: prop.name, address: prop.address||undefined, postalCode: prop.postal_code||undefined,
+          propType: propertyTypeLabel(prop.prop_type)||'Ακίνητο',
+          status: statusLabelOf(prop), year, propValue: propValue||undefined,
+          objValue: prop.obj_value!=null?Number(prop.obj_value):undefined, enfia: prop.enfia!=null?Number(prop.enfia):undefined,
+          sqm: prop.sqm||undefined, bedrooms: prop.bedrooms!=null?prop.bedrooms:undefined,
+          floor: prop.floor!=null?prop.floor:undefined, yearBuilt: prop.year_built!=null?prop.year_built:undefined,
+          energyClass: prop.pea_class||undefined, atak: prop.atak||undefined,
+          ownership: prop.ownership!=null?Number(prop.ownership):undefined,
+          coOwners: readCoOwners(prop.co_owners).map(c=>c.name),
+          shortTerm: isShortTerm(prop),
+          // Στη βραχυχρόνια το «μηνιαίο έσοδο» είναι το έσοδο της χρονιάς ανά μήνα,
+          // όχι ο στόχος ενοικίου.
+          monthlyRent: isShortTerm(prop) && annualRent > 0 ? annualRent / 12 : rent, rentIsEstimate: incomeIsEstimate, annualRent, grossYield, netYield,
+          expensesYTD: totalExpYear, categories: catEntries, branding,
+          taxShare: { tax: estTax, ofPortfolio: portfolioTax.count > 1 },
+        }) },
+          { key:'facts', label: EO ? EO.hero.facts : 'Στοιχεία ακινήτου', icon:<Building2 size={14} aria-hidden="true"/>, onClick: ()=>onNavigate('edit') },
+        ]} />
   );
 
   return (
@@ -1104,6 +1218,42 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           ακίνητο και η οθόνη δεν αλλάζει ούτε ένα εικονοστοιχείο. */}
       <h1 className="sr-only" ref={headingRef} tabIndex={-1}>{ES ? ES.nav.overview : navLabel('overview')}</h1>
       <p role="status" className="sr-only">{EO && retryNote ? (retryNote === 'Φορτώθηκαν όλα.' ? EO.failed.allLoaded : EO.failed.notAll) : retryNote}</p>
+
+      {/* ═══ Ο ΑΠΛΟΣ ΧΩΡΟΣ: ΤΑ ΤΕΣΣΕΡΑ, ΤΟ ΕΝΑ ΒΗΜΑ, ΜΕΤΑ ΟΛΗ Η ΕΙΚΟΝΑ (23/12/2026) ═══
+          Ο ιδιοκτήτης ενός σπιτιού βλέπει πρώτα ΕΝΦΙΑ, φόρο ενοικίων, ενοίκια και
+          τον φάκελο για τον λογιστή με το κουμπί της αποστολής· από κάτω το πρώτο
+          από τα «Σήμερα». Η λίστα «Από πού ξεκινάς», η σημείωση διόρθωσης και οι
+          κάρτες της βραχυχρόνιας μένουν ορατές. Ολα τα άλλα (καθαρό, ταμείο,
+          ατζέντα, πρόβλεψη, myDATA, πύλη) ζουν ακέραια στο «Όλη η εικόνα». */}
+      {simple && (
+        <OwnerHome title={HC.title(year)} text={fourText} share={four.rent.share} onOpen={openFour}
+          meterLabel={HC.meter}
+          meter={<HomeYearReady userId={userId} properties={properties} refreshKey={yearKey} justPaid={justPaid}
+            profileType={profileType} legalForm={legalForm} hasLoan={loans.length > 0} onFix={fixReady} currentId={prop.id} attention={false} />}
+          sendLabel={EO ? EO.accountantSend : ACCOUNTANT_SEND_LABEL} onSend={() => { onNavigate('accounting'); focusPackSend(); }}
+          nextTitle={HC.next}
+          rentAction={tileTap ? (
+            <>
+              <span className="oh-act-l"><span>{tileTapLabel}</span><span>{feMoney(tileTap.amount)}</span></span>
+              <Btn variant="secondary" onClick={() => { void payTap(); }} label={`${tilePaidWord}: ${tileTapLabel}, ${feMoney(tileTap.amount)}`}>
+                <Check size={14} aria-hidden="true" />{tilePaidWord}
+              </Btn>
+            </>
+          ) : null}
+          next={<TodayPanel title={HC.next} net={null} month={month} actions={nextAction} incomplete={failedReads.length > 0}
+            onNavigate={onNavigate} onRentPaid={() => { void payTap(); }} onRentDetails={() => setReceivingRent('tap')}
+            onRentLate={() => setReceivingRent('cash')} onDone={markAgendaDone} />}
+          extra={readStatus(prop) === 'rent_long' && tenantFull ? <InviteTenant propertyId={prop.id} userId={userId} address={prop.address} /> : null}
+          actions={heroMenu} />
+      )}
+      {simple && rentDialog}
+      {simple && failedBanner}
+      {simple && <PolicyNotice />}
+      {simple && <CorrectionNotice rows={corrections} />}
+      {simple && startSlot}
+      {simple && isShortTerm(prop) && channelSlot}
+      {simple && isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} shownAbove={shownAbove} />}
+      <OverviewMore simple={simple} label={HC.more} hint={HC.moreHint}>
 
 
       {/* ═══ Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ: ΜΙΑ ΛΕΠΤΗ ΓΡΑΜΜΗ ΣΤΗΝ ΚΟΡΥΦΗ (σχέδιο 9) ══════
@@ -1259,7 +1409,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
         </div>
         {/* «ΣΑΡΩΣΕ ΕΓΓΡΑΦΟ» ΣΤΗΝ ΠΡΩΤΗ ΟΘΟΝΗ ΚΑΙ ΣΤΟ ΚΙΝΗΤΟ. Στα 390 εικονοστοιχεία
             η σάρωση ήθελε κύλιση· είναι η πιο συχνή πράξη του ιδιοκτήτη. */}
-        <div className="ov-head-actions" style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+        {/* Στον απλό χώρο το «⋯» στέκεται ήδη στην κεφαλίδα του «Η χρονιά σου» και η
+            σάρωση στη μπάρα: εδώ θα ήταν δεύτερη φορά. */}
+        {!simple && <div className="ov-head-actions" style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         {/* ΤΡΙΑ ΠΑΤΗΜΑΤΑ ΓΙΑ ΕΝΑΝ ΛΟΓΑΡΙΑΣΜΟ (docs/ux/tria-klik.md, 01/12/2026).
             Το κουμπί άνοιγε την οθόνη «Φωτογράφισε · Ανέβασε αρχείο · Γράψε το
             χειροκίνητα · …» και ο λογαριασμός ήθελε τέσσερα πατήματα: Σάρωσε,
@@ -1286,29 +1438,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             «Αναφορά σε PDF» ήταν δεύτερο κουμπί με κείμενο δίπλα στο κύριο· η
             κάρτα «Στοιχεία ακινήτου» (έντεκα σειρές) έφυγε από την οθόνη και
             ανοίγει από εδώ, στην επεξεργασία, όπου και αλλάζουν. */}
-        <ActionMenu iconOnly label={EO ? EO.hero.more : 'Περισσότερα'} title={EO ? EO.hero.more : 'Περισσότερα'} align="right" items={[
-          { key:'pdf', label: EO ? EO.hero.pdf : 'Κατέβασε αναφορά PDF', icon:<FileText size={14} aria-hidden="true"/>, disabled: moneyGap,
-            description: moneyGap ? (EO ? EO.hero.pdfWaiting : 'Η αναφορά περιμένει να φορτωθούν όλα τα ποσά') : EO ? EO.hero.pdfTitle : undefined,
-            onClick: ()=>printPropertyStatement({
-          propName: prop.name, address: prop.address||undefined, postalCode: prop.postal_code||undefined,
-          propType: propertyTypeLabel(prop.prop_type)||'Ακίνητο',
-          status: statusLabelOf(prop), year, propValue: propValue||undefined,
-          objValue: prop.obj_value!=null?Number(prop.obj_value):undefined, enfia: prop.enfia!=null?Number(prop.enfia):undefined,
-          sqm: prop.sqm||undefined, bedrooms: prop.bedrooms!=null?prop.bedrooms:undefined,
-          floor: prop.floor!=null?prop.floor:undefined, yearBuilt: prop.year_built!=null?prop.year_built:undefined,
-          energyClass: prop.pea_class||undefined, atak: prop.atak||undefined,
-          ownership: prop.ownership!=null?Number(prop.ownership):undefined,
-          coOwners: readCoOwners(prop.co_owners).map(c=>c.name),
-          shortTerm: isShortTerm(prop),
-          // Στη βραχυχρόνια το «μηνιαίο έσοδο» είναι το έσοδο της χρονιάς ανά μήνα,
-          // όχι ο στόχος ενοικίου.
-          monthlyRent: isShortTerm(prop) && annualRent > 0 ? annualRent / 12 : rent, rentIsEstimate: incomeIsEstimate, annualRent, grossYield, netYield,
-          expensesYTD: totalExpYear, categories: catEntries, branding,
-          taxShare: { tax: estTax, ofPortfolio: portfolioTax.count > 1 },
-        }) },
-          { key:'facts', label: EO ? EO.hero.facts : 'Στοιχεία ακινήτου', icon:<Building2 size={14} aria-hidden="true"/>, onClick: ()=>onNavigate('edit') },
-        ]} />
-        </div>
+        {heroMenu}
+        </div>}
       </div>
       {/* «ΣΗΜΕΡΑ» ΜΕΤΑ ΤΟΝ ΑΡΙΘΜΟ ΤΗΣ ΧΡΟΝΙΑΣ (21/12/2026): οι ενέργειες ως τρεις,
           χωρίς το καθαρό του μήνα στην κεφαλίδα του· αυτό ζει πια κάτω από το
@@ -1317,21 +1448,21 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           ειδοποιούμε» της πρότασης ευθύνης, αμέσως κάτω από το καθαρό της χρονιάς
           και πριν από το «Σήμερα». Οι γραμμές έρχονται με την ίδια φόρτωση
           (`load`), άρα είναι εκεί από την πρώτη απόδοση: τίποτα δεν σπρώχνει. */}
-      <CorrectionNotice rows={corrections} />
-      <TodayPanel net={null} month={month} actions={today} incomplete={failedReads.length > 0}
+      {!simple && <CorrectionNotice rows={corrections} />}
+      {(!simple || restToday.length > 0) && <TodayPanel net={null} month={month} actions={restToday} incomplete={failedReads.length > 0}
         onNavigate={onNavigate} onRentPaid={() => { void payTap(); }} onRentDetails={() => setReceivingRent('tap')}
-        onRentLate={() => setReceivingRent('cash')} onDone={markAgendaDone} />
+        onRentLate={() => setReceivingRent('cash')} onDone={markAgendaDone} />}
       {/* ═══ Η ΧΡΟΝΙΑ ΜΕΤΑ ΤΟΝ ΑΡΙΘΜΟ (σχέδιο 9) ═══════════════════════════════
           Ηταν η κορυφή της οθόνης, με τίτλο h1, γεμάτο κουμπί και συχνά
           ειδοποίηση για ΑΛΛΟ ακίνητο πάνω από τον αριθμό αυτού. Ο ίδιος
           μετρητής με τη Λογιστική, τώρα σε μία γραμμή προσοχής και μία κλειστή
           σειρά (YearReadyMeter, `compact`). */}
-      <div style={{marginBottom:T.sp.xl}}>
+      {!simple && <div style={{marginBottom:T.sp.xl}}>
         <HomeYearReady userId={userId} properties={properties} refreshKey={yearKey} justPaid={justPaid}
           profileType={profileType} legalForm={legalForm} hasLoan={loans.length > 0} onFix={fixReady} currentId={prop.id} />
-      </div>
+      </div>}
 
-      {startSlot}
+      {!simple && startSlot}
 
 
       {/* ═══ ΤΟ ΤΑΜΕΙΟ ══════════════════════════════════════════════════════
@@ -1343,27 +1474,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           μία γραμμή, όχι κάρτα: παρούσα, χωρίς να διεκδικεί τη θέση των ποσών. */}
       {/* ΤΙ ΔΕΝ ΔΙΑΒΑΣΤΗΚΕ, ΜΕ ΤΟ ΟΝΟΜΑ ΤΟΥ. Ως τις 08/10/2026 μια ανάγνωση που
           έπεφτε γινόταν «0€» ή «Δεν εκκρεμεί τίποτα» (lib/home/readFailures.ts). */}
-      {failedReads.length > 0 && (
-        <div role="alert">
-          <InfoBanner tone="negative">
-            <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-              <span style={{flex:1,minWidth:220}}>
-                {EO ? EO.failed.sentence(new Set(failedReads).size) : failedSentence(failedReads)}{' '}
-                {EO ? (moneyGap ? EO.failed.money : EO.failed.partial) : moneyGap ? 'Ώσπου να διαβαστούν, δεν δείχνουμε σύνολα: θα ήταν μισά.' : 'Ό,τι βλέπεις από κάτω μπορεί να μην είναι πλήρες.'}
-              </span>
-              {/* Σβηστό, όχι `disabled`: το `disabled` βγάζει την εστίαση από το
-                  κουμπί τη στιγμή που πατήθηκε (κανόνας του `dimmed`, Theme.tsx). */}
-              <Btn dimmed={retrying} onClick={() => {
-                if (retrying) return;
-                setRetrying(true);
-                setRetryNote('');
-                retryAsked.current = true;
-                void reload({ immediate: true }).finally(() => setRetrying(false));
-              }}>{EO ? (retrying ? EO.failed.retrying : EO.failed.retry) : retrying ? 'Φορτώνω…' : 'Δοκίμασε ξανά'}</Btn>
-            </div>
-          </InfoBanner>
-        </div>
-      )}
+      {!simple && failedBanner}
       {/* ═══ «ΤΙ ΧΡΕΙΑΖΕΤΑΙ ΤΩΡΑ» ΣΤΗΝ ΠΡΩΤΗ ΟΘΟΝΗ ══════════════════════════
           Μία λίστα «τι χρειάζεται τώρα», στη θέση των τεσσάρων που έλεγαν εν
           μέρει τα ίδια πράγματα. Η συγχώνευση γίνεται στο lib/home/agenda.ts.
@@ -1381,7 +1492,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       {/* Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ ΚΑΤΩ ΑΠΟ ΤΙΣ ΕΚΚΡΕΜΟΤΗΤΕΣ (πάνελ πελατών, εύρημα 23).
           Κάτω από τον αριθμό έπιανε τη δεύτερη θέση της πρώτης οθόνης, πάνω από
           τις προθεσμίες. Μένει στη ροή, όχι πλωτή: ως πλωτή έπεφτε πάνω στην ατζέντα. */}
-      <PolicyNotice />
+      {!simple && <PolicyNotice />}
       {MydataOverview && <MydataOverview onConnect={() => onNavigate('mydata')} />}
 
       {/* Ο ΧΑΙΡΕΤΙΣΜΟΣ ΤΗΣ ΝΟΑΣ ΠΙΣΩ ΑΠΟ ΤΟ «Ν» (αξιολόγηση «πιο απλό», 29/11/2026).
@@ -1408,18 +1519,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       {/* ΤΟ ΠΑΡΑΘΥΡΟ ΠΡΟΣΑΡΤΑΤΑΙ ΟΤΑΝ ΑΝΟΙΓΕΙ. Έτσι η ημερομηνία είσπραξης και ο
           τρόπος ξαναπαίρνουν τις προεπιλογές τους κάθε φορά, αντί να κουβαλούν
           την προηγούμενη επιλογή σε δόση άλλου μήνα. */}
-      {receivingRent && (
-        <RentReceived
-          onClose={() => setReceivingRent(false)}
-          lines={receivingRent === 'tap' ? tapLines : receivableRent}
-          supabase={supabase}
-          propertyId={prop.id}
-          tenantId={tenantFull?.id ?? null}
-          leaseViaBank={rentViaBank}
-          today={todayIso}
-          onSaved={afterRent}
-        />
-      )}
+      {!simple && rentDialog}
 
 
       {/* ═══ ΧΩΡΙΣ «ΣΤΟΙΧΕΙΑ ΑΚΙΝΗΤΟΥ» ΚΑΙ «ΠΑΓΙΑ ΑΝΑ ΜΗΝΑ» (αξιολόγηση «πιο απλό») ═══
@@ -1445,8 +1545,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           ημερομηνίες της κάρτας έπεφταν από κάτω του (e2e:noa, 07/12/2026).
           Η πρώτη μόνο σε βραχυχρόνιο ακίνητο· η δεύτερη μόνο την εποχή της αίτησης
           (lib/home/enfiaInsurance.ts) και ως το «Έγινε». */}
-      {isShortTerm(prop) && channelSlot}
-      {isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} shownAbove={shownAbove} />}
+      {!simple && isShortTerm(prop) && channelSlot}
+      {!simple && isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} shownAbove={shownAbove} />}
       <EnfiaInsuranceCard userId={userId} propType={prop.prop_type} settings={enfiaSettings} facts={enfiaFacts} />
 
       {/* ═══ ΤΟ ΖΕΥΓΟΣ ΓΡΑΦΗΜΑΤΩΝ ΕΦΥΓΕ ΑΠΟ ΕΔΩ ══════════════════════════
@@ -1753,6 +1853,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       {/* Η μηνιαία γνώμη, στη ροή και στο τέλος: δεν σκεπάζει τίποτα (02.10.2026). */}
       <MonthlyFeedbackNudge />
 
+      </OverviewMore>
     </div></FlatCards.Provider>
   );
 }

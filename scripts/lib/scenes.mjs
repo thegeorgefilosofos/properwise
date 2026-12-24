@@ -36,6 +36,8 @@ export const SCENES = [
   'overviewFirmNotice',
   // Η Επισκόπηση με «Διόρθωση» (CorrectionNotice.tsx, lib/legal/corrections.ts).
   'overviewCorrection',
+  // Η αρχική του ιδιοκτήτη στον απλό χώρο: τα τέσσερα και το επόμενο βήμα (OwnerHome.tsx).
+  'overviewOwner',
   // «Σήμερα» στην κορυφή της Επισκόπησης, με τις τρεις μορφές γραμμής (η ήρεμη γραμμή, todayCalm, είναι πολύ λίγο κείμενο για σκηνή).
   'todayActions',
   // myDATA μέσω λογιστή (scripts/perf-bench/mydata.tsx): η κάρτα του λογιστή σε
