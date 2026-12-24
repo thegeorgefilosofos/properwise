@@ -33,7 +33,9 @@ if (p1.ok) {
   const a = p1.invoices[0]
   ok('ΜΑΡΚ ως κείμενο, χωρίς απώλεια ψηφίων', a.mark === '400001000000101')
   ok('εκδότης: ΑΦΜ', a.issuerAfm === '099000037')
-  ok('εκδότης: όνομα με οντότητα &amp;', a.issuerName === 'Ηλεκτρική Ενέργεια & Δίκτυα Α.Ε.')
+  // Εκδότης στην Ελλάδα: η επωνυμία «δεν γίνεται αποδεκτή» (v2.0.2 §5.1 παρ. 3,
+  // σελ. 33), άρα δεν έρχεται ποτέ. Το όνομα του παρόχου βγαίνει από το μητρώο μας.
+  ok('εκδότης ημεδαπής: χωρίς επωνυμία (§5.1 παρ. 3)', a.issuerName === null)
   ok('λήπτης: ΑΦΜ', a.counterpartAfm === CLIENT)
   ok('τύπος 2.1', a.invoiceType === '2.1')
   ok('σειρά και αριθμός', a.series === 'Α' && a.aa === '101')
@@ -129,6 +131,16 @@ ok('κενό → null', amountToCents('') === null)
 ok('+5 → null', amountToCents('+5') === null)
 ok('κενά γύρω επιτρέπονται (xs:decimal collapse)', amountToCents(' 12.40 ') === 1240)
 
+// Επωνυμία εκδότη (μόνο εκτός Ελλάδας, §5.1 παρ. 3): οντότητες XML και κενά.
+{
+  const r = parseRequestedDoc(fx('page1.xml')
+    .replace('<country>GR</country>', '<country>CY</country>')
+    .replace('<branch>0</branch>', '<branch>0</branch>\n        <name>Ηλεκτρική   Ενέργεια &amp; Δίκτυα Α.Ε.</name>'))
+  ok('εκδότης αλλοδαπής: επωνυμία με οντότητα &amp; και συμπτυγμένα κενά', r.ok && r.invoices[0].issuerName === 'Ηλεκτρική Ενέργεια & Δίκτυα Α.Ε.')
+  const d = r.ok ? toInboxDoc(r.invoices[0], CLIENT) : null
+  ok('εκδότης αλλοδαπής: η επωνυμία φτάνει στη γραμμή', !!d && d.kind === 'doc' && d.counterpartName === 'Ηλεκτρική Ενέργεια & Δίκτυα Α.Ε.')
+}
+
 // ── 4. ΑΝΤΙΣΤΟΙΧΙΣΗ ΣΕ ΔΑΠΑΝΗ ──────────────────────────────────────────────────
 if (p1.ok && p2.ok) {
   const a = toInboxDoc(p1.invoices[0], CLIENT)
@@ -137,7 +149,7 @@ if (p1.ok && p2.ok) {
     ok('το μικτό μένει όπως το έδωσε η ΑΑΔΕ', a.grossCents === 12400 && a.vatCents === 2400 && a.netCents === 10000)
     ok('όχι πιστωτικό', a.credit === false)
     ok('όχι ακυρωμένο', a.cancelled === false)
-    ok('αντισυμβαλλόμενος: ο εκδότης', a.counterpartAfm === '099000037' && a.counterpartName === 'Ηλεκτρική Ενέργεια & Δίκτυα Α.Ε.')
+    ok('αντισυμβαλλόμενος: ο εκδότης', a.counterpartAfm === '099000037' && a.counterpartName === null)
     ok('τίτλος με τύπο, σειρά και αριθμό', a.title === 'Τιμολόγιο Παροχής Υπηρεσιών Α 101')
   }
   const credit = toInboxDoc(p2.invoices[0], CLIENT)
@@ -346,7 +358,7 @@ ok('κεφαλίδες §4.1', h['aade-user-id'] === 'logistis1' && h['Ocp-Apim-
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   const wrap = (s: string) => `<string xmlns="http://schemas.microsoft.com/2003/10/Serialization/">${esc(s)}</string>`
   const wp1 = parseRequestedDoc(wrap(fx('page1.xml')))
-  ok('ζωντανό: τυλιγμένη σελίδα με παραστατικά: ίδια με τη σκέτη', wp1.ok && wp1.invoices.length === 2 && wp1.invoices[0].issuerName === 'Ηλεκτρική Ενέργεια & Δίκτυα Α.Ε.' && wp1.next?.rowKey === '400001000000102')
+  ok('ζωντανό: τυλιγμένη σελίδα με παραστατικά: ίδια με τη σκέτη', wp1.ok && wp1.invoices.length === 2 && wp1.invoices[0].netCents === 10000 && wp1.next?.rowKey === '400001000000102')
   const werr = parseRequestedDoc(wrap(fx('response-error.xml')))
   ok('ζωντανό: τυλιγμένο ResponseDoc: σφάλμα ΑΑΔΕ με κωδικούς', !werr.ok && werr.error === 'aade_error' && (werr.aadeCodes ?? []).length > 0)
   ok('ζωντανό: διπλό τύλιγμα δεν ξετυλίγεται ξανά', !parseRequestedDoc(wrap(wrap(fx('empty.xml')))).ok)
@@ -356,6 +368,66 @@ ok('κεφαλίδες §4.1', h['aade-user-id'] === 'logistis1' && h['Ocp-Apim-
   const wrongKey = classifyHttp(403, '')
   ok('ζωντανό: 403 με κενό σώμα είναι λάθος κλειδί: auth, τελικό', wrongKey.code === 'auth' && wrongKey.fatal && !wrongKey.retry)
   ok('ζωντανό: 403 με σώμα μένει «forbidden»', classifyHttp(403, '<x/>').code === 'forbidden')
+}
+
+// ── ΠΡΟΔΙΑΓΡΑΦΗ v2.0.2 (έλεγχος 24/12/2026) ───────────────────────────────────
+// Απέναντι στο επίσημο «myDATA – Τεχνική περιγραφή διεπαφών REST API … για
+// χρήστες ERP», έκδοση 2.0.2, Σεπτέμβριος 2026. Οι σελίδες είναι οι τυπωμένες
+// αριθμοί σελίδας του εγγράφου.
+{
+  // v202-full.xml: ό,τι επιτρέπει το σχήμα 2.0.2 σε ένα παραστατικό που λαμβάνει
+  // ο πελάτης (§5 σελ. 26–28: uid, authenticationCode, paymentMethods,
+  // taxesTotals, qrCodeUrl, downloadingInvoiceUrl, invoiceDeliveryStatus· §5.3
+  // σελ. 38–41 με τα πεδία της 2.0.2 receivingNotePurpose,
+  // otherReceivingNotePurposeTitle, nonObligatedRecipient)· επίσης οι πέντε λίστες
+  // του RequestedDoc (§6.2 σελ. 62).
+  const v = parseRequestedDoc(fx('v202-full.xml'))
+  ok('2.0.2: πλήρες RequestedDoc διαβάζεται', v.ok)
+  if (v.ok) {
+    ok('2.0.2: τρία παραστατικά, κανένα σε καραντίνα', v.invoices.length === 3 && v.invalid === 0)
+    ok('2.0.2: μία ακύρωση', v.cancellations.length === 1 && v.cancellations[0].cancellationMark === '400001000000204')
+    const full = v.invoices[0]
+    ok('2.0.2: τα προαιρετικά πεδία δεν αλλάζουν ποσά', full.netCents === 5000 && full.vatCents === 1200 && full.grossCents === 6200)
+    ok('2.0.2: εκδότης ημεδαπής χωρίς επωνυμία (§5.1 παρ. 3, σελ. 33)', full.issuerName === null)
+    const d = toInboxDoc(full, CLIENT)
+    ok('2.0.2: 2.1 με όλα τα προαιρετικά: δαπάνη', d.kind === 'doc' && d.grossCents === 6200)
+    // 8.3: στον κατάλογο αποδεκτών τιμών του invoiceType (§5.3, σελ. 39) αλλά όχι
+    // στον πίνακα του §8.1 (σελ. 88–89). Εγκυρο παραστατικό, όχι δαπάνη.
+    const t83 = v.invoices.find(i => i.invoiceType === '8.3')
+    ok('8.3: έγκυρος τύπος (§5.3 σελ. 39), όχι καραντίνα', !!t83)
+    ok('8.3: όχι δαπάνη', !!t83 && (() => { const r = toInboxDoc(t83, CLIENT); return r.kind === 'skip' && r.reason === 'type' })())
+    const t101 = v.invoices.find(i => i.invoiceType === '10.1')
+    ok('10.1 με τα πεδία της 2.0.2: διαβάζεται, όχι δαπάνη', !!t101 && (() => { const r = toInboxDoc(t101, CLIENT); return r.kind === 'skip' && r.reason === 'type' })())
+  }
+
+  // Κάθε τιμή του invoiceType του §5.3 (σελ. 39) διαβάζεται· καμία δεν πάει σε καραντίνα.
+  const SPEC_TYPES = ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '2.1', '2.2', '2.3', '2.4', '3.1', '3.2', '4', '5.1', '5.2',
+    '6.1', '6.2', '7.1', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '9.1', '9.2', '9.3', '10.1', '10.2', '11.1', '11.2',
+    '11.3', '11.4', '11.5', '12', '13.1', '13.2', '13.3', '13.4', '13.30', '13.31', '14.1', '14.2', '14.3', '14.4', '14.5',
+    '14.30', '14.31', '15.1', '16.1', '17.1', '17.2', '17.3', '17.4', '17.5', '17.6']
+  const missing = SPEC_TYPES.filter(t => {
+    const r = parseRequestedDoc(fx('page1.xml').replace('<invoiceType>2.1</invoiceType>', `<invoiceType>${t}</invoiceType>`))
+    return !(r.ok && r.invalid === 0)
+  })
+  ok(`κάθε invoiceType του §5.3 διαβάζεται (λείπουν: ${missing.join(', ') || 'καμία'})`, missing.length === 0)
+
+  // xs:date (§5.3 σελ. 39, §6.2 σελ. 62) δέχεται προαιρετική ζώνη ώρας. Η ημερομηνία
+  // κρατά τα δικά της ψηφία, χωρίς μετατροπή ζώνης.
+  for (const tz of ['Z', '+02:00', '-05:00']) {
+    const r = parseRequestedDoc(fx('page1.xml').replace('<issueDate>2026-11-02</issueDate>', `<issueDate>2026-11-02${tz}</issueDate>`))
+    ok(`issueDate xs:date με ζώνη ${tz}: ίδια ημερομηνία`, r.ok && r.invalid === 0 && r.invoices[0].issueDate === '2026-11-02')
+  }
+  const cz = parseRequestedDoc(fx('page2.xml').replace('<cancellationDate>2026-11-22</cancellationDate>', '<cancellationDate>2026-11-22Z</cancellationDate>'))
+  ok('cancellationDate xs:date με ζώνη: ίδια ημερομηνία', cz.ok && cz.invalid === 0 && cz.cancellations[0]?.cancellationDate === '2026-11-22')
+  ok('ζώνη ώρας εκτός ορίων: άκυρη', (() => { const r = parseRequestedDoc(fx('page1.xml').replace('<issueDate>2026-11-02</issueDate>', '<issueDate>2026-11-02+15:00</issueDate>')); return r.ok && r.invalid === 1 })())
+
+  // xs:decimal με fractionDigits 2 (§5.6 σελ. 54): ο περιορισμός αφορά την ΤΙΜΗ,
+  // οπότε τα μηδενικά στο τέλος («88.500» = 88,5) είναι έγκυρα. Ενα τρίτο
+  // ψηφίο που δεν είναι μηδέν μένει άκυρο: ποτέ στρογγυλοποίηση.
+  ok('88.500 → 8850 (μηδενικά στο τέλος)', amountToCents('88.500') === 8850)
+  ok('1.0500 → 105', amountToCents('1.0500') === 105)
+  ok('1.005 → null ακόμη', amountToCents('1.005') === null)
+  ok('1.0001 → null', amountToCents('1.0001') === null)
 }
 
 console.log(`mydata: ${pass} ✓ · ${fail} ✗`)
