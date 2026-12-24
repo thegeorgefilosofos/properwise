@@ -49,6 +49,7 @@ import { ToolLedger } from '../ToolParts';
 import { PAGE_UPDATED } from '../pageUpdated';
 import { guideAt } from '../odigos/guides';
 import { MortgageCalculator } from './MortgageCalculator';
+import { shownPlan } from './shownPlan';
 import { readMortgageMarket } from './marketRates';
 
 // Μία ώρα το πολύ: η τροφοδοσία γράφει κάθε πρωί και η σελίδα δεν σερβίρει τη
@@ -91,15 +92,15 @@ export async function generateMetadata(): Promise<Metadata> {
 // παραλλαγές τους: συντομότερη και μακρύτερη διάρκεια, ένα βήμα ποσού και το
 // έτος στο οποίο γράφεται το υπόλοιπο. Κανένα ψηφίο δεν γράφεται στο κείμενο.
 const EX = { amount: 150_000, rate: 3.5, years: 25, income: 2_000, shorter: 20, longer: 30, step: 10_000, checkpoint: 10 };
-const EX_PLAN = mortgagePlan(EX.amount, EX.rate, EX.years);
+const EX_PLAN = shownPlan(mortgagePlan(EX.amount, EX.rate, EX.years));
 /** Ο τύπος της δόσης, κομμάτι κομμάτι: μηνιαίο επιτόκιο, δόσεις, συντελεστής ανατοκισμού. */
 const EX_R = EX.rate / 100 / 12;
 const EX_Q = Math.pow(1 + EX_R, EX_PLAN.months);
 /** Το ίδιο δάνειο με το Euribor ψηλότερα κατά `RATE_SHOCK`, όπως το σενάριο της κάρτας. */
-const EX_SHOCK = mortgagePlan(EX.amount, EX.rate + RATE_SHOCK, EX.years);
-const EX_SHORT = mortgagePlan(EX.amount, EX.rate, EX.shorter);
-const EX_LONG = mortgagePlan(EX.amount, EX.rate, EX.longer);
-const EX_STEP = mortgagePlan(EX.step, EX.rate, EX.years);
+const EX_SHOCK = shownPlan(mortgagePlan(EX.amount, EX.rate + RATE_SHOCK, EX.years));
+const EX_SHORT = shownPlan(mortgagePlan(EX.amount, EX.rate, EX.shorter));
+const EX_LONG = shownPlan(mortgagePlan(EX.amount, EX.rate, EX.longer));
+const EX_STEP = shownPlan(mortgagePlan(EX.step, EX.rate, EX.years));
 const EX_LEFT = EX_PLAN.schedule[EX.checkpoint - 1]?.balance ?? 0;
 /** Το παράδειγμα ανοιχτό στη φόρμα, με τα πεδία της διεύθυνσης του υπολογιστή. */
 const EX_HREF = `${PATH}?${new URLSearchParams({

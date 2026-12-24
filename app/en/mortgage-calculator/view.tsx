@@ -13,6 +13,7 @@ import { MortgageCalculator } from '../lazy';
 import { readMortgageMarket } from '../../ypologismos-stegastikou-daneiou/marketRates';
 import { ToolPageEn } from '../ToolPageEn';
 import { mortgagePlan } from '@/lib/tools/stegastiko';
+import { shownPlan } from '../../ypologismos-stegastikou-daneiou/shownPlan';
 import { PAGE_UPDATED } from '../../pageUpdated';
 import MortgageEn from './en';
 
@@ -36,7 +37,8 @@ export default async function Page() {
   const faq = mortgageFaqEn({ first: f.fpRate(DSTI_LIMIT.firstTimeBuyer * 100), other: f.fpRate(DSTI_LIMIT.other * 100) });
   // The answer first (22/12/2026), from the same example as the Greek page.
   const EX = { amount: 150_000, rate: 3.5, years: 25 } as const;
-  const plan = mortgagePlan(EX.amount, EX.rate, EX.years);
+  // Totals from the instalment as shown, so instalment × months = principal + interest.
+  const plan = shownPlan(mortgagePlan(EX.amount, EX.rate, EX.years));
   const quick = {
     q: 'How much is the monthly payment on a Greek mortgage?',
     a: `The payment stays the same every month and is mostly interest at first. At ${f.fp(EX.rate)}, ${f.feWhole(EX.amount)} over ${EX.years} years `
