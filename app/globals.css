@@ -9689,13 +9689,15 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .acd-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0 0; }
 /* ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ: η περιγραφή κάτω από τον αριθμό, το ρήμα στο μοναδικό μπλε
-   κουμπί. Το κουμπί ξεκινά από την ακμή του κειμένου (δακτύλιος 40 + κενό 14),
-   όχι από τον δακτύλιο· στο τηλέφωνο πιάνει όλο το πλάτος. */
+   κουμπί, ΔΕΞΙΑ στην ίδια σειρά με την πρόοδο και κεντραρισμένο στο ύψος της
+   (24/12/2026). Στο τηλέφωνο πέφτει από κάτω και πιάνει όλο το πλάτος. */
 .acd-next-what {
   display: block; margin-top: 2px; font-size: var(--fs-note); font-weight: 400;
   letter-spacing: 0; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty;
 }
-.acd-next { margin: 16px 0 0 54px; }
+.acd-lead { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-s2); margin: 12px 0 0; }
+.acd-progress { flex: 1 1 auto; min-width: 0; }
+.acd-next { flex: none; margin: 0; }
 /* Το «Τι θα χρειαστεί ο λογιστής» ξεκινά από την ακμή της κάρτας, όχι από το
    γέμισμα του κουμπιού: το βέλος στέκεται κάτω από το «Για τον λογιστή». */
 .acd-list-toggle.po-btn { --btn-pad: 9px 0; }
@@ -9725,6 +9727,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .ds-money .mp-actions:not([role="dialog"] *) { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
+  .acd-lead { flex-direction: column; align-items: stretch; }
   .acd-next { margin-left: 0; }
   .acd-next > .po-btn { width: 100%; justify-content: center; }
 }
@@ -10176,19 +10179,23 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* Οι άδειες κατηγορίες: μία σειρά κουμπιών «Πρόσθεσε», κάτω από τις κάρτες. */
 .ct-add-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 16px; }
 .ct-add-row:first-child { margin-top: 0; }
-/* Η λωρίδα επιτοκίων του Δανείου (TabLoan.tsx): κάθε τιμή μία μονάδα δύο
-   γραμμών, ετικέτα πάνω και «τιμή · ημερομηνία» από κάτω, 32 ανάμεσα. */
-.loan-rates { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; align-items: baseline; column-gap: var(--ds-s4); margin-left: auto; min-width: 0; }
-.loan-rate { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.loan-rate > *, .loan-rate-v > * { white-space: nowrap; }
-/* Στα 320 η ημερομηνία πέφτει κάτω από την τιμή αντί να κόβεται. */
-.loan-rate-v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
-@media (max-width: 899px) {
-  .loan-rates { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-s2); width: 100%; margin-left: 0; }
-  /* Τρεις τιμές (χωρίς το μέσο της ΤτΕ): τρεις στήλες, όχι 2+1 με ορφανή.
-     Η ημερομηνία τυλίγει μέσα στη στήλη της, κάτω από την τιμή. */
-  .loan-rates[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-s1); }
-  .loan-rates[data-n="3"] .loan-rate > :first-child, .loan-rates[data-n="3"] .loan-rate-v > :last-child:not(:first-child) { white-space: normal; }
+/* Η λωρίδα επιτοκίων του Δανείου (TabLoan.tsx): πλέγμα ορισμών σε όλο το πλάτος,
+   κάτω από τον τίτλο. Κάθε τιμή μία στήλη ίσου πλάτους με τρεις γραμμές στην
+   ίδια γραμμή βάσης σε όλες: ετικέτα, τιμή, περίοδος. Λεπτή κάθετη γραμμή
+   ανάμεσα στις στήλες, 16 από κάθε πλευρά της. Η περίοδος είναι η τρίτη
+   γραμμή της στήλης της, όχι κείμενο δίπλα στον επόμενο αριθμό. */
+.loan-rates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1 1 100%; min-width: 0; margin: 0; }
+.loan-rates[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.loan-rate { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0 var(--ds-s2); border-left: var(--ds-hair); }
+.loan-rate:first-child { padding-left: 0; border-left: 0; }
+.loan-rate-v { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.loan-rate > :first-child, .loan-rate-v > * { align-self: flex-start; max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
+@media (max-width: 599px) {
+  .loan-rates { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--ds-s2); }
+  .loan-rates[data-n="4"] .loan-rate:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .loan-rates[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .loan-rates[data-n="3"] .loan-rate { padding: 0 var(--ds-s1); }
+  .loan-rates[data-n="3"] .loan-rate:first-child { padding-left: 0; }
 }
 /* Οι οκτώ σε μία σειρά με το ίδιο κενό· όπου δεν χωρούν, η σειρά κυλά, δεν τυλίγει.
    Το γέμισμα 2 (και το −2 έξω) αφήνει χώρο στο περίγραμμα εστίασης. */

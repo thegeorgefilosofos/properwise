@@ -92,9 +92,9 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
   );
   /** Το όνομα του κουμπιού για τον αναγνώστη: η πράξη, η γραμμή και το ποσό της. */
   const doName = (word: string, title: string, amount: number | null) => `${word}: ${title}${amount != null ? `, ${fmt(amount)}` : ''}`;
-  const doBtn = (word: string, label: string, onClick: () => void) => (
+  const doBtn = (word: string, label: string, onClick: () => void, check = true) => (
     <button type="button" className="today-do" aria-label={label} onClick={onClick}>
-      <Check size={14} aria-hidden="true" /><span>{word}</span>
+      {check && <Check size={14} aria-hidden="true" />}<span>{word}</span>
     </button>
   );
 
@@ -108,8 +108,8 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
         <li key={a.key} className="today-row">
           <button type="button" className="today-cover" aria-label={title} onClick={onRentDetails} />
           <span className="today-t">{title}</span>
-          {when([a.daysLeft == null ? null : late ? lateTag(t.due, a.daysLeft) : upcoming(a.daysLeft)])}
-          {amt(t.amount)}
+          <span className="today-sub">{when([a.daysLeft == null ? null : late ? lateTag(t.due, a.daysLeft) : upcoming(a.daysLeft)])}
+          {amt(t.amount)}</span>
           {doBtn(word, doName(word, title, t.amount), onRentPaid)}
         </li>
       );
@@ -121,9 +121,11 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
         <li key={a.key} className="today-row">
           <button type="button" className="today-cover" aria-label={title} onClick={onRentLate} />
           <span className="today-t">{title}</span>
-          {when([lateTag(a.since, -a.daysLate), many])}
-          {amt(a.total)}
-          <Chev />
+          <span className="today-sub">{when([lateTag(a.since, -a.daysLate), many])}
+          {amt(a.total)}</span>
+          {/* ΚΟΥΜΠΙ ΚΑΙ ΕΔΩ, ΟΧΙ ΒΕΛΟΣ: οι γραμμές του ενοικίου τελειώνουν όλες στο
+              ίδιο σχήμα και πλάτος· τα ποσά στέκονται το ένα κάτω από το άλλο. */}
+          {doBtn(D ? D.collect : 'Είσπραξη', `${D ? D.collect : 'Είσπραξη'}: ${title}, ${fmt(a.total)}`, onRentLate, false)}
         </li>
       );
     }
@@ -138,10 +140,10 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
       <li key={a.key} className="today-row">
         <button type="button" className="today-cover" aria-label={title} onClick={go} />
         <span className="today-t">{title}</span>
-        {when([late || it.daysLeft == null ? lateTag(it.due, it.daysLeft) : upcoming(it.daysLeft)])}
+        <span className="today-sub">{when([late || it.daysLeft == null ? lateTag(it.due, it.daysLeft) : upcoming(it.daysLeft)])}
         {/* Στη θέση του ποσού, σύντομα: η γραμμή ανοίγει το εκκαθαριστικό. */}
         {amt(it.amount ? it.amount.value : null,
-          it.amount?.estimate ? (D ? D.estimate : 'εκτίμηση') : missing ? (D ? D.missingAmount : 'χωρίς ποσό') : null)}
+          it.amount?.estimate ? (D ? D.estimate : 'εκτίμηση') : missing ? (D ? D.missingAmount : 'χωρίς ποσό') : null)}</span>
         {done && doneWord
           ? doBtn(doneWord, doName(doneWord, title, it.amount?.value ?? null), () => onDone(it))
           : <Chev />}
@@ -187,10 +189,15 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
         .today-list { list-style: none; margin: 0; padding: 0; }
         /* ΤΙΤΛΟΣ ΚΑΙ «ΠΟΤΕ» ΑΡΙΣΤΕΡΑ, ΤΟ ΠΟΣΟ ΣΕ ΔΙΚΗ ΤΟΥ ΣΤΗΛΗ, Η ΠΡΑΞΗ ΤΕΛΕΥΤΑΙΑ.
            Ιδια λογική με τις γραμμές των Εκκρεμοτήτων. Γέμισμα 12 πάνω και κάτω,
-           16 ανάμεσα στις στήλες, 4 ανάμεσα σε τίτλο και «πότε». */
+           16 ανάμεσα στις στήλες, 4 ανάμεσα σε τίτλο και «πότε».
+           ΣΤΑΘΕΡΕΣ ΣΤΗΛΕΣ ΔΕΞΙΑ (24/12/2026): ποσό 112, πράξη 128. Κάθε γραμμή
+           είναι δικό της πλέγμα· με «auto» οι στήλες άλλαζαν πλάτος από γραμμή
+           σε γραμμή και τα ποσά δεν στέκονταν το ένα κάτω από το άλλο. Τα
+           κουμπιά γεμίζουν τη στήλη τους, ίσα μεταξύ τους· το βέλος στέκεται
+           στη δεξιά ακμή της. Γραμμή χωρίς ποσό κρατά το κελί, κενό. */
         .today-row {
           position: relative; display: grid;
-          grid-template-columns: minmax(0, 1fr) auto minmax(120px, max-content);
+          grid-template-columns: minmax(0, 1fr) 112px 128px;
           grid-template-areas: "t amt act" "m amt act";
           align-items: center; column-gap: var(--ds-s2); row-gap: var(--ds-xs);
           padding: 12px 0; border-top: var(--ds-hair);
@@ -206,12 +213,15 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
           color: var(--text-secondary); font-variant-numeric: tabular-nums;
         }
         .today-m:empty { display: none; }
+        /* Το «πότε» και το ποσό μαζί: στην οθόνη υπολογιστή είναι δύο κελιά του
+           πλέγματος (display: contents), στο τηλέφωνο μία σειρά κάτω από τον τίτλο. */
+        .today-sub { display: contents; }
         .today-mi { white-space: nowrap; }
         .today-amt {
-          grid-area: amt; display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+          grid-area: amt; justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
           font-family: ${T.font.sans}; line-height: 1.4; text-align: right; white-space: nowrap;
         }
-        .today-amt:empty { display: none; }
+        .today-amt:empty { visibility: hidden; }
         .today-amt-v {
           font-family: ${T.font.num}; font-size: var(--ds-fs-body); font-weight: 600;
           color: var(--text-primary); font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
@@ -227,7 +237,7 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
           .today-row:has(.today-cover:hover) .today-t { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
         }
         .today-do {
-          grid-area: act; justify-self: end; position: relative; z-index: 2; flex-shrink: 0;
+          grid-area: act; justify-self: stretch; position: relative; z-index: 2; flex-shrink: 0;
           display: inline-flex; align-items: center; justify-content: center; gap: 6px;
           height: 32px; padding: 0 12px; border-radius: var(--ds-r-object);
           border: 1px solid var(--border-default); background: transparent;
@@ -240,15 +250,13 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
         @media (hover: hover) { .today-do:hover { border-color: var(--text-primary); background: var(--bg-hover); } }
         .today-do:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .today .today-chev { grid-area: act; justify-self: end; color: var(--text-tertiary); flex: none; }
-        /* ΣΤΟ ΤΗΛΕΦΩΝΟ Ο ΤΙΤΛΟΣ ΠΑΙΡΝΕΙ ΟΛΟ ΤΟ ΠΛΑΤΟΣ ΩΣ ΤΗΝ ΠΡΑΞΗ και το ποσό
-           κατεβαίνει δίπλα στο «πότε», με κενό 16 και όχι με τελεία. */
+        /* ΣΤΟ ΤΗΛΕΦΩΝΟ ΔΥΟ ΣΤΗΛΕΣ: τίτλος και ποσό στην πρώτη σειρά, «πότε» και
+           πράξη στη δεύτερη. Τα ποσά και τα κουμπιά στέκονται δεξιά, το ένα κάτω
+           από το άλλο, όπως σε πίνακα· κουμπιά ίδιου πλάτους (128). */
         @media (max-width: 559px) {
-          .today-row {
-            grid-template-columns: auto minmax(0, 1fr) auto;
-            grid-template-areas: "t t act" "m amt act";
-          }
-          .today-amt { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: var(--ds-xs); }
-          .today-amt-v { font-family: ${T.font.sans}; font-size: var(--ds-fs-meta); font-weight: 600; }
+          .today-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "t amt" "m act"; align-items: center; }
+          .today-amt { align-self: baseline; }
+          .today-do { min-width: 128px; justify-self: end; }
         }
         .today-calm {
           margin: 0; padding-top: 12px; border-top: var(--ds-hair);

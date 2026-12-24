@@ -366,6 +366,8 @@ export const OVERVIEW_EN = {
     paid: 'Paid',
     done: 'Done',
     missingAmount: 'no amount yet',
+    /** Το κουμπί της γραμμής «Ανείσπρακτα ενοίκια»: ανοίγει την είσπραξη. */
+    collect: 'Collect',
   },
   start: {
     title: 'Where to start',

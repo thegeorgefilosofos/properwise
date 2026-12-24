@@ -880,7 +880,8 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
            το balance μοιράζει τις γραμμές χωρίς ορφανές λέξεις. */
         .pa-full .pa-hello-text{max-width:min(100%,62ch)}
         .pa-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-        .pa-chip{min-height:36px;max-width:100%;padding:8px 14px;border-radius:999px;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--text-primary);font-family:'Inter',sans-serif;font-size:var(--fs-sm);font-weight:500;line-height:1.35;text-align:left;cursor:pointer;box-shadow:var(--highlight-inset);transition:background .15s,border-color .15s}
+        /* Ερώτηση που τυλίγει σε στενή οθόνη: κεντραρισμένη και ζυγισμένη, όπως ο χαιρετισμός από πάνω. */
+        .pa-chip{min-height:36px;max-width:100%;padding:8px 14px;border-radius:999px;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--text-primary);font-family:'Inter',sans-serif;font-size:var(--fs-sm);font-weight:500;line-height:1.35;text-align:center;text-wrap:balance;cursor:pointer;box-shadow:var(--highlight-inset);transition:background .15s,border-color .15s}
         .pa-chip:hover{background:var(--bg-hover);border-color:var(--border-strong)}
         .pa-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
         .pa-bubble{max-width:86%;padding:10px 14px;border-radius:18px 18px 6px 18px;background:var(--accent);color:var(--accent-text);font-family:'Inter',sans-serif;font-size:var(--fs-md);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}

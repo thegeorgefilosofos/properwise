@@ -32,7 +32,7 @@ const SCAN_EN = {
   bulk: ['Many properties from E9 or ENFIA', 'All at once, from myAADE'],
   privacyBulk: 'The myAADE PDF is read on your device; a photo is read with AI',
   privacy: 'Reading is done with AI. A myAADE PDF is checked on your device first: if it is recognized as form E9 or an ENFIA assessment, it is not sent to the AI provider',
-  privacyTail: ['. The ', 'privacy policy', ' applies; the AI provider is bound by contract not to train models on your documents.'],
+  privacyTail: ['. The provider is bound by contract not to train models on your documents (', 'privacy policy', ').'],
   tooBig: (size: string, max: number) => `The file is too large (${size}). The limit is ${max} MB.`,
   errors: {
     unreadable: ['I couldn’t read the document clearly', ['Take the photo in good light, straight, with the whole document in frame', 'If you have a PDF from the provider, upload it: it reads better']],

@@ -832,7 +832,10 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
             ανέβασμα ο χρήστης δεν μάθαινε ότι ένα μισθωτήριο με ονόματα και
             ΑΦΜ διαβάζεται από πάροχο AI. Η δέσμευση για την εκπαίδευση είναι
             η ίδια που γράφει η Πολιτική απορρήτου. */}
-        <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.55, margin: '12px 0 0' }}>
+        {/* ΔΥΟ ΓΡΑΜΜΕΣ ΣΤΗΝ ΟΘΟΝΗ ΥΠΟΛΟΓΙΣΤΗ (24/12/2026): ίδιο νόημα με λιγότερες
+            λέξεις (έλεγχος στη συσκευή, σύνδεσμος πολιτικής, δέσμευση χωρίς
+            εκπαίδευση), όλο το πλάτος του παραθύρου, χωρίς ορφανή λέξη (pretty). */}
+        <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.55, margin: '16px 0 0', textWrap: 'pretty' }}>
           {/* ΛΕΕΙ ΜΟΝΟ Ο,ΤΙ ΙΣΧΥΕΙ ΠΑΝΤΑ (έλεγχος PR 547). Ελεγε ότι το Ε9 και η
               πράξη σε PDF «διαβάζονται στη συσκευή σου», ενώ ένα PDF από
               `SNIFF_MAX_BYTES` και πάνω, κλειδωμένο, ή που δεν πρόλαβε
@@ -840,7 +843,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
               πάροχο AI. Τώρα λέει τη σειρά: πρώτα η συσκευή και μόνο όταν
               αναγνωριστεί εκεί, μένει εκεί. Χωρίς ακίνητο ανοίγει μόνο η μαζική,
               που διαβάζει το PDF πάντα στη συσκευή: εκεί η πρόταση ισχύει χωρίς όρο. */}
-          {W ? <>{bulkOnly ? W.privacyBulk : W.privacy}{W.privacyTail[0]}<a href="/en/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>{W.privacyTail[1]}</a>{W.privacyTail[2]}</> : <>{bulkOnly ? 'Το PDF του myAADE διαβάζεται στη συσκευή· η φωτογραφία διαβάζεται με AI' : <>Η ανάγνωση γίνεται με AI. Ένα PDF του myAADE το ελέγχουμε πρώτα στη συσκευή: αν αναγνωριστεί ως Ε9 ή πράξη ΕΝΦΙΑ, δεν στέλνεται στον πάροχο AI</>}. Ισχύει η <a href="/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>πολιτική απορρήτου</a>· ο πάροχος AI δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με τα έγγραφα.</>}
+          {W ? <>{bulkOnly ? W.privacyBulk : W.privacy}{W.privacyTail[0]}<a href="/en/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>{W.privacyTail[1]}</a>{W.privacyTail[2]}</> : <>{bulkOnly ? 'Το PDF του myAADE διαβάζεται στη συσκευή· η φωτογραφία διαβάζεται με AI' : <>Η ανάγνωση γίνεται με AI. Ένα PDF του myAADE ελέγχεται πρώτα στη συσκευή: αν αναγνωριστεί ως Ε9 ή πράξη ΕΝΦΙΑ, δεν στέλνεται στον πάροχο AI</>}. Ο πάροχος δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με τα έγγραφα (<a href="/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>πολιτική απορρήτου</a>).</>}
         </p>
       </div>
     );
