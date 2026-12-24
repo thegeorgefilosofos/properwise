@@ -111,9 +111,10 @@ ${/* ── ΤΟ ΓΡΑΦΕΙΟ: οι γραμμές σε μία στήλη κα
 ${/* ── Ο ΣΥΝΔΕΣΜΟΣ ΓΙΑ ΠΕΛΑΤΕΣ: η κάρτα του λογιστή και η σελίδα του πελάτη ── */''}
 .ac-link-two { align-items: stretch; }
 .ac-cl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; align-items: start; }
-.ac-cl-url { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px;
+.ac-cl-url { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 44px; padding: 8px 12px; border-radius: 10px;
   box-shadow: inset 0 0 0 1px var(--border-default); font-size: 14px; color: var(--text-primary); min-width: 0; }
-.ac-cl-url > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-cl-url > span:first-child { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.ac-cl-url > .ac-cl-copy { margin-left: auto; }
 .ac-cl-copy { flex: none; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
 .ac-cl-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .ac-cl-btn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600;

@@ -128,8 +128,10 @@ export default function ClientLink({ db, userId, firmName, firmTerms, label }: {
           <div className="cl-grid" style={{ marginTop: T.sp.md }}>
             <style>{`
 .cl-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: ${T.sp.md}px ${T.sp.lg}px; align-items: start; }
-.cl-url { display: flex; align-items: center; gap: ${T.sp.sm}px; min-height: ${T.h.md}px; padding: 0 4px 0 12px; border-radius: ${T.radius.inner}px; box-shadow: inset 0 0 0 1px var(--border-default); }
-.cl-url output { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-base); color: var(--text-primary); }
+.cl-url { display: flex; flex-wrap: wrap; align-items: center; column-gap: ${T.sp.sm}px; min-height: ${T.h.md}px; padding: 6px 4px 6px 12px; border-radius: ${T.radius.inner}px; box-shadow: inset 0 0 0 1px var(--border-default); }
+${/* Ο ΣΥΝΔΕΣΜΟΣ ΔΕΝ ΚΟΒΕΤΑΙ ΠΟΤΕ (σάρωση 320, 23/12/2026): τυλίγεται στη θέση του και το κουμπί πέφτει δεξιά από κάτω όταν δεν χωρά. */''}
+.cl-url output { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-base); line-height: 1.4; color: var(--text-primary); }
+.cl-url > :last-child { margin-left: auto; }
 .cl-acts { display: flex; flex-wrap: wrap; gap: ${T.sp.sm}px; margin-top: ${T.sp.sm}px; }
 .cl-qr { display: grid; justify-items: center; gap: ${T.sp.xs}px; }
 @media (max-width: 560px) { .cl-grid { grid-template-columns: minmax(0, 1fr); } .cl-qr { justify-items: start; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: ${T.sp.md}px; } }
