@@ -8,7 +8,7 @@
 import { parseAnswer, inlineParts } from './noaMarkdown'
 
 function Inline({ text }: { text: string }) {
-  return <>{inlineParts(text).map((p, k) => typeof p === 'string' ? p : <strong key={k}>{p.b}</strong>)}</>
+  return <>{inlineParts(text).map((p, k) => typeof p === 'string' ? p : 'b' in p ? <strong key={k}>{p.b}</strong> : <em key={k}>{p.i}</em>)}</>
 }
 
 export function NoaAnswerText({ text }: { text: string }) {
@@ -18,7 +18,7 @@ export function NoaAnswerText({ text }: { text: string }) {
         if (b.t === 'p') return <p key={i}><Inline text={b.text} /></p>
         if (b.t === 'h') return <p key={i} className="pa-md-h"><Inline text={b.text} /></p>
         if (b.t === 'ul') return <ul key={i}>{b.items.map((x, k) => <li key={k}><Inline text={x} /></li>)}</ul>
-        if (b.t === 'ol') return <ol key={i}>{b.items.map((x, k) => <li key={k}><Inline text={x} /></li>)}</ol>
+        if (b.t === 'ol') return <ol key={i} start={b.start}>{b.items.map((x, k) => <li key={k}><Inline text={x} /></li>)}</ol>
         return (
           <div key={i} className="pa-md-table">
             <table>

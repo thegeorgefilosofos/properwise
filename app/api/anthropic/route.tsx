@@ -27,7 +27,7 @@ import { systemForPurpose } from '@/lib/assistant/purposePrompts';
 import { alertOutOfCredit } from '@/lib/assistant/creditAlert';
 import { SCAN_SHAPE } from '@/lib/assistant/scanShape';
 import { noaSystemBlocks } from '@/app/dashboard/components/assistantPersona';
-import { NOA_ENGLISH, wantsEnglish } from '@/lib/assistant/noaLanguage';
+import { noaLanguageBlock, noaReplyLang } from '@/lib/assistant/noaLanguage';
 import { reportRoute } from '@/lib/observability/route';
 import { confirmPOST } from './confirm';
 
@@ -200,7 +200,9 @@ export async function POST(req: NextRequest) {
   const noa = purpose === 'noa';
   const noaBase = noa ? noaSystemBlocks(body.messages, body.personal) : null;
   // ΣΤΑ ΑΓΓΛΙΚΑ, ΕΝΑ ΤΡΙΤΟ ΜΠΛΟΚ ΣΤΟ ΤΕΛΟΣ: τα δύο πρώτα (και η cache τους) μένουν ίδια.
-  const noaBlocks = noaBase && wantsEnglish(body.lang) ? [...noaBase, { type: 'text' as const, text: NOA_ENGLISH }] : noaBase;
+  // Η γλώσσα της απάντησης καθρεφτίζει την ερώτηση (lib/assistant/voice.ts).
+  const langBlock = noaBase ? noaLanguageBlock(body.lang, body.messages) : null;
+  const noaBlocks = noaBase && langBlock ? [...noaBase, { type: 'text' as const, text: langBlock }] : noaBase;
   if (noa && !noaBlocks) {
     return NextResponse.json({ error: 'Το αίτημα δεν διαβάστηκε.' }, { status: 400 });
   }
@@ -413,6 +415,7 @@ export async function POST(req: NextRequest) {
         const r = await runNoa(anthropic, {
           model: safeBody.model as string, max_tokens: safeBody.max_tokens as number,
           system: safeBody.system as Anthropic.TextBlockParam[], messages: safeBody.messages as Anthropic.MessageParam[],
+          lang: noaReplyLang(body.lang, body.messages),
         }, runnerFor(toolCtx), signal);
         // ΣΥΜΒΑΤΟ ΜΕ ΤΟΝ ΠΑΛΙΟ ΠΕΛΑΤΗ: το `content` κρατά ΕΝΑ μπλοκ κειμένου, όπως
         // το διαβάζει κάθε καρτέλα που άνοιξε πριν από την αλλαγή. Τα νέα πεδία

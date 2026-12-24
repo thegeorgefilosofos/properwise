@@ -12,6 +12,7 @@
 //   · ΠΗΓΕΣ: οι παραπομπές (citations) της απάντησης προς τα search_result των
 //     εργαλείων· χωρίς παραπομπές, οι πηγές όσων εργαλείων κλήθηκαν.
 //   · ΑΡΙΘΜΟΙ: ο έλεγχος του lib/assistant/numberGuard.ts πάνω στο τελικό κείμενο.
+//   · ΓΡΑΦΗ: μετά τον έλεγχο, το polishAnswer του lib/assistant/voice.ts.
 //
 // Ο πελάτης του παρόχου περνά ως όρισμα: η διαδρομή δίνει το SDK, τα τεστ ένα
 // ψεύτικο. Κανένα τεστ δεν καλεί τον πραγματικό πάροχο.
@@ -20,6 +21,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import type { NoaSource, NoaCalcRow } from '@/app/dashboard/components/assistant/NoaSources';
 import { NOA_TOOLS, NO_RECORD, runTool, toolResultContent, type ToolCtx, type ToolOutcome, type NoaProposal } from './tools';
 import { guardNumbers } from './numberGuard';
+import { polishAnswer, type ReplyLang } from './voice';
 
 export const MAX_TURNS = 3;
 
@@ -33,6 +35,8 @@ export interface NoaRequest {
   max_tokens: number;
   system: Anthropic.TextBlockParam[];
   messages: Anthropic.MessageParam[];
+  /** Η γλώσσα της απάντησης, για το τελικό γυάλισμα (voice.ts). Χωρίς τιμή: ελληνικά. */
+  lang?: ReplyLang;
 }
 
 /** Ο βρόχος χωρίς Supabase: τα τεστ δίνουν δικό τους εκτελεστή. */
@@ -52,6 +56,8 @@ export interface NoaRun {
 
 /** Η απάντηση όταν το μοντέλο αρνήθηκε (stop_reason «refusal»). */
 export const REFUSED = 'Σε αυτό δεν μπορώ να βοηθήσω. Ρώτα με για κάτι άλλο στο ακίνητο.';
+/** Η ίδια άρνηση όταν η κουβέντα είναι στα αγγλικά. */
+export const REFUSED_EN = 'I can’t help with that one. Ask me anything else about your property.';
 
 /** Οι ετικέτες που έγραφαν χωρίς κάρτα (αξιολόγηση #744). Σβήνονται από την απάντηση. */
 export const LEGACY_WRITE_TAGS = /\[\[\s*(?:expense|paid|book|client|contact)\s*:[^\]]*\]\]/gi;
@@ -70,6 +76,7 @@ function raceAbort<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
 
 /** Η πρόταση όταν οι γύροι τελείωσαν πριν από απάντηση με κείμενο. */
 export const OUT_OF_TURNS = 'Δεν βρήκα όλα όσα χρειάζομαι για αυτό. Ρώτα με πιο συγκεκριμένα, για ένα ακίνητο ή ένα έτος.';
+export const OUT_OF_TURNS_EN = 'I couldn’t find everything I need for that. Try asking about one property or one year.';
 
 export function runnerFor(ctx: ToolCtx): ToolRunner {
   return (name, input) => runTool(name, input, ctx);
@@ -129,13 +136,13 @@ export async function runNoa(client: MessagesClient, req: NoaRequest, run: ToolR
   const final = message!;
   // ΑΡΝΗΣΗ: καμία πηγή, κανένας πίνακας, καμία πρόταση· μόνο η πρόταση της άρνησης.
   if (final.stop_reason === 'refusal') {
-    return { message: final, text: REFUSED, sources: [], calc: [], proposal: null, stripped: [], turns };
+    return { message: final, text: req.lang === 'en' ? REFUSED_EN : REFUSED, sources: [], calc: [], proposal: null, stripped: [], turns };
   }
   const textBlocks = final.content.filter((b): b is Anthropic.TextBlock => b.type === 'text');
   // ΚΟΜΜΕΝΟΣ ΤΕΛΕΥΤΑΙΟΣ ΓΥΡΟΣ: το κείμενό του είναι εισαγωγή σε εργαλείο που δεν
   // έτρεξε («Ας δω τον ΕΝΦΙΑ…»), όχι απάντηση.
   let raw = cutOff ? '' : textBlocks.map(b => b.text).join('').trim();
-  if (!raw) raw = OUT_OF_TURNS;
+  if (!raw) raw = req.lang === 'en' ? OUT_OF_TURNS_EN : OUT_OF_TURNS;
   // Οι παλιές ετικέτες εγγραφής δεν περνούν πια: κάθε εγγραφή θέλει κάρτα επιβεβαίωσης.
   raw = raw.replace(LEGACY_WRITE_TAGS, '').replace(/\n{3,}/g, '\n\n').trim();
 
@@ -162,5 +169,7 @@ export async function runNoa(client: MessagesClient, req: NoaRequest, run: ToolR
   const foundNothing = outcomes.some(o => o.text === NO_RECORD || o.text.endsWith(`: ${NO_RECORD}`));
   // Οι αριθμοί του χρήστη χωριστά: μόνο οι δικοί του γυμνοί αριθμοί επιτρέπουν ποσό.
   const guarded = guardNumbers(raw, allowedFrom, { hasCalc: calc.length > 0, foundNothing, user: textOf(req.messages, 'user') });
-  return { message: final, text: guarded.text, sources, calc, proposal, stripped: guarded.stripped, turns };
+  // ΤΟ ΓΥΑΛΙΣΜΑ ΜΕΤΑ ΤΟΝ ΕΛΕΓΧΟ: γραφή μόνο (€, ΕΝΦΙΑ, τελικό ς, «;»), κανένα ψηφίο.
+  const text = polishAnswer(guarded.text, req.lang ?? 'el');
+  return { message: final, text, sources, calc, proposal, stripped: guarded.stripped, turns };
 }
