@@ -20,7 +20,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync, readdirSync } from 'node:fs'
 import {
-  requestDocsUrl, parseRequestedDoc, athensIso, firstWindowStart, aadeDate, toInboxDoc,
+  requestDocsUrl, parseRequestedDoc, athensIso, firstWindowStart, aadeDate, toInboxDoc, probeUrl, aadeHeaders,
 } from './mydata.ts'
 import { isValidAfm } from '../../../lib/core/greek.ts'
 
@@ -150,6 +150,32 @@ const edgeAccepts = (afm: string): boolean => {
   ok('λήπτης με μηδενικό μπροστά: γίνεται δαπάνη του σωστού ΑΦΜ', p.ok && toInboxDoc(p.invoices[0], me).kind === 'doc')
   const stripped = parseRequestedDoc(xml(me.slice(1)))
   ok('λήπτης χωρίς το μηδενικό: ΔΕΝ ταιριάζει (κανένα «περίπου ίδιο» ΑΦΜ)', stripped.ok && toInboxDoc(stripped.invoices[0], me).kind === 'skip')
+}
+
+// ── 6. ΟΝΟΜΑΤΑ ΚΑΙ ΚΕΦΑΛΙΔΕΣ ΟΠΩΣ ΤΑ ΓΡΑΦΕΙ Η v2.0.2 ───────────────────────────
+// Πίνακας παραμέτρων της RequestDocs (§4.2.6, σελ. 18) και κεφαλίδες (§4.1.2,
+// σελ. 11). Ενα όνομα που δεν είναι εκεί η ΑΑΔΕ το αγνοεί σιωπηλά («αναζήτηση
+// για όλες τις πιθανές τιμές», παρατήρηση 2): δεν βγαίνει σφάλμα, βγαίνουν
+// ΑΛΛΑ αποτελέσματα. Γι' αυτό ελέγχεται κάθε όνομα που φεύγει.
+{
+  const SPEC_PARAMS = new Set(['mark', 'entityVatNumber', 'dateFrom', 'dateTo', 'receiverVatNumber', 'invType', 'maxMark', 'nextPartitionKey', 'nextRowKey'])
+  const afm = withCheck('09900001')
+  const urls = [
+    requestDocsUrl('https://mydataapidev.aade.gr', { mark: '7', entityVatNumber: afm, dateFrom: '2025-01-01', dateTo: '2026-12-23', maxMark: '9', next: { partitionKey: 'p', rowKey: 'r' } }),
+    requestDocsUrl('https://mydatapi.aade.gr/myDATA', { mark: '0', entityVatNumber: afm, dateFrom: '2025-01-01', dateTo: '2025-01-01', own: true }),
+    probeUrl('https://mydataapidev.aade.gr', '2026-12-24'),
+  ].map(s => new URL(s))
+  const unknown = urls.flatMap(u => [...u.searchParams.keys()].filter(k => !SPEC_PARAMS.has(k)))
+  ok(`RequestDocs: κάθε παράμετρος υπάρχει στον πίνακα του §4.2.6 (άγνωστες: ${unknown.join(', ') || 'καμία'})`, unknown.length === 0)
+  ok('RequestDocs: η mark (η μόνη υποχρεωτική) φεύγει πάντα', urls.every(u => u.searchParams.has('mark')))
+  // Παρατήρηση 3 (σελ. 18–19): μόνο το ένα από dateFrom/dateTo σημαίνει «μόνο εκείνη
+  // τη μέρα». Φεύγουν πάντα και τα δύο, ώστε το εύρος να είναι αυτό που εννοούμε.
+  ok('RequestDocs: dateFrom και dateTo φεύγουν πάντα μαζί, dd/MM/yyyy', urls.every(u => /^\d{2}\/\d{2}\/\d{4}$/.test(u.searchParams.get('dateFrom') ?? '') && /^\d{2}\/\d{2}\/\d{4}$/.test(u.searchParams.get('dateTo') ?? '')))
+  ok('RequestDocs: δοκιμαστικό στη ρίζα, παραγωγή κάτω από /myDATA (σελ. 18–19)',
+    urls[0].pathname === '/RequestDocs' && urls[0].host === 'mydataapidev.aade.gr' && urls[1].pathname === '/myDATA/RequestDocs' && urls[1].host === 'mydatapi.aade.gr')
+  ok('RequestDocs: χωρίς entityVatNumber όταν καλεί ο ίδιος (σελ. 17–18)', !urls[1].searchParams.has('entityVatNumber') && urls[0].searchParams.get('entityVatNumber') === afm)
+  const h = Object.keys(aadeHeaders('u', 'k')).map(k => k.toLowerCase())
+  ok('κεφαλίδες: aade-user-id και ocp-apim-subscription-key (§4.1.2)', h.includes('aade-user-id') && h.includes('ocp-apim-subscription-key'))
 }
 
 console.log(`mydataContract: ${pass} ✓ · ${fail} ✗`)

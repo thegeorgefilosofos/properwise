@@ -42,7 +42,9 @@ export const MAX_XML_BYTES = 5 * 1024 * 1024
  * τύπος, νέο πεδίο): οι πελάτες σε καραντίνα ξαναζητούνται αμέσως, αντί να
  * περιμένουν τη μία φορά την εβδομάδα (mydata_sync_targets).
  */
-export const PARSER_VERSION = 'erp-2.0.2-r1'
+// r2 (24/12/2026, έλεγχος απέναντι στο PDF της v2.0.2): τύπος 8.3, xs:date με
+// ζώνη ώρας, xs:decimal με μηδενικά μετά το δεύτερο δεκαδικό.
+export const PARSER_VERSION = 'erp-2.0.2-r2'
 const MAX_DEPTH = 64
 const MAX_ELEMENTS = 250_000
 
@@ -58,10 +60,14 @@ export function safeErrorCode(v: unknown): ErrorCode {
   return (ERROR_CODES as readonly string[]).includes(String(v)) ? v as ErrorCode : 'unknown'
 }
 
-// ── Οι τύποι παραστατικών (Παράρτημα 8.1, SimpleTypes InvoiceType) ─────────
+// ── Οι τύποι παραστατικών ─────────────────────────────────────────────────────
+// Ο κατάλογος αποδεκτών τιμών του invoiceType στο §5.3 (v2.0.2, σελ. 39). Το
+// 8.3 υπάρχει εκεί αλλά όχι στον πίνακα του §8.1 (σελ. 88–89): είναι έγκυρη
+// τιμή του σχήματος, οπότε ένα τέτοιο παραστατικό ΔΕΝ πάει σε καραντίνα (που
+// θα σταματούσε τον ΜΑΡΚ του πελάτη)· δεν είναι δαπάνη (EXPENSE_TYPES).
 const INVOICE_TYPES = new Set([
   '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '2.1', '2.2', '2.3', '2.4', '3.1', '3.2', '4', '5.1', '5.2',
-  '6.1', '6.2', '7.1', '8.1', '8.2', '8.4', '8.5', '8.6', '9.1', '9.2', '9.3', '10.1', '10.2',
+  '6.1', '6.2', '7.1', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '9.1', '9.2', '9.3', '10.1', '10.2',
   '11.1', '11.2', '11.3', '11.4', '11.5', '12', '13.1', '13.2', '13.3', '13.4', '13.30', '13.31',
   '14.1', '14.2', '14.3', '14.4', '14.5', '14.30', '14.31', '15.1', '16.1', '17.1', '17.2', '17.3',
   '17.4', '17.5', '17.6',
@@ -72,9 +78,12 @@ const INVOICE_TYPES = new Set([
  *
  * ΕΚΤΟΣ ΚΑΙ ΓΙΑΤΙ: 3.1/3.2 (τίτλος κτήσης: τον εκδίδει ο αγοραστής, άρα για τον
  * λήπτη είναι έσοδο)· 1.5 (εκκαθάριση πωλήσεων τρίτων: το μικτό δεν είναι η
- * δαπάνη του εντολέα, θέλει λογιστή)· 6.x (αυτοπαράδοση)· 8.2 (τέλος διαμονής
- * που εισπράττει ο ίδιος)· 9.x (δελτία χωρίς αξία)· 13.x–17.x (τα εκδίδει ή τα
- * καταχωρεί ο ίδιος ο λήπτης, άρα δεν επιστρέφονται ως «εισερχόμενα»).
+ * δαπάνη του εντολέα, θέλει λογιστή)· 6.x (αυτοπαράδοση)· 8.2 («Τέλος
+ * ανθεκτικότητας κλιματικής κρίσης», §8.1 σελ. 89)· 8.3 (χωρίς περιγραφή στο
+ * §8.1)· 8.4/8.5 (αποδείξεις POS)· 8.6 (δελτίο παραγγελίας)· 9.x και 10.x
+ * (παραστατικά διακίνησης και ποσοτικής παραλαβής)· 4 και 12 («Για Μελλοντική
+ * Χρήση»)· 13.x–17.x (τα καταχωρεί ο ίδιος ο λήπτης, κατηγορίες Β1/Β2,
+ * σελ. 29 υποσημ. 1, άρα δεν επιστρέφονται ως «εισερχόμενα»).
  */
 export const EXPENSE_TYPES = new Set([
   '1.1', '1.2', '1.3', '1.4', '1.6', '2.1', '2.2', '2.3', '2.4', '5.1', '5.2', '7.1', '8.1',
@@ -316,7 +325,10 @@ const isMark = (v: string): boolean => MARK_RE.test(v) && BigInt(v) <= MAX_LONG
  */
 export function amountToCents(raw: string): number | null {
   const v = String(raw ?? '').trim()
-  const m = /^([0-9]+)(?:\.([0-9]{1,2}))?$/.exec(v)
+  // Τα ψηφία μετά το δεύτερο δεκαδικό γίνονται δεκτά ΜΟΝΟ αν είναι μηδενικά:
+  // το fractionDigits 2 του σχήματος (§5.6 σελ. 54) περιορίζει την τιμή, όχι τη
+  // γραφή, οπότε «88.500» είναι το έγκυρο 88,5. Ποτέ στρογγυλοποίηση.
+  const m = /^([0-9]+)(?:\.([0-9]{1,2})0*)?$/.exec(v)
   if (!m) return null
   const int = m[1].replace(/^0+(?=\d)/, '')
   const frac = (m[2] ?? '').padEnd(2, '0')
@@ -329,6 +341,22 @@ const isIsoDate = (v: string): boolean => {
   if (!m) return false
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))
   return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]
+}
+
+/**
+ * Τιμή xs:date της ΑΑΔΕ (issueDate §5.3 σελ. 39, cancellationDate §6.2 σελ. 62)
+ * σε «YYYY-MM-DD», αλλιώς null. Το xs:date δέχεται προαιρετική ζώνη ώρας
+ * («Z» ή «±hh:mm», έως ±14:00): η ημερομηνία κρατά τα δικά της ψηφία και η ζώνη
+ * απλώς φεύγει, γιατί η ημερομηνία έκδοσης είναι ημερολογιακή, όχι στιγμή.
+ */
+function xsDate(v: string): string | null {
+  const m = /^(\d{4}-\d{2}-\d{2})(?:Z|[+-](\d{2}):(\d{2}))?$/.exec(v)
+  if (!m || !isIsoDate(m[1])) return null
+  if (m[2] !== undefined) {
+    const h = Number(m[2]), min = Number(m[3])
+    if (min > 59 || h > 14 || (h === 14 && min !== 0)) return null
+  }
+  return m[1]
 }
 
 class InvalidInvoice extends Error {}
@@ -378,8 +406,8 @@ function parseInvoice(inv: XNode): ParsedInvoice {
   const series = need(header, 'series')
   const aa = need(header, 'aa')
   if (series.length > 50 || aa.length > 50) throw new InvalidInvoice('aa')
-  const issueDate = need(header, 'issueDate')
-  if (!isIsoDate(issueDate)) throw new InvalidInvoice('issueDate')
+  const issueDate = xsDate(need(header, 'issueDate'))
+  if (issueDate === null) throw new InvalidInvoice('issueDate')
   const invoiceType = need(header, 'invoiceType')
   if (!INVOICE_TYPES.has(invoiceType)) throw new InvalidInvoice('invoiceType')
   const currency = text(one(header, 'currency')) || null
@@ -430,8 +458,8 @@ export function amountsClose(inv: Pick<ParsedInvoice, 'netCents' | 'vatCents' | 
 function parseCancellation(c: XNode): ParsedCancellation {
   const invoiceMark = need(c, 'invoiceMark')
   const cancellationMark = need(c, 'cancellationMark')
-  const cancellationDate = need(c, 'cancellationDate')
-  if (!isMark(invoiceMark) || !isMark(cancellationMark) || !isIsoDate(cancellationDate)) throw new InvalidInvoice('cancellation')
+  const cancellationDate = xsDate(need(c, 'cancellationDate'))
+  if (!isMark(invoiceMark) || !isMark(cancellationMark) || cancellationDate === null) throw new InvalidInvoice('cancellation')
   return { invoiceMark, cancellationMark, cancellationDate }
 }
 
