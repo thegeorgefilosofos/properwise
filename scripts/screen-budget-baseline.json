@@ -155,7 +155,11 @@
     },
     "app/logistes/page.tsx": {
       "primary": 0,
-      "words": 986
+      "words": 985
+    },
+    "app/logistis/[code]/page.tsx": {
+      "primary": 0,
+      "words": 0
     },
     "app/odigos/page.tsx": {
       "primary": 0,

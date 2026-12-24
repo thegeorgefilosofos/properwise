@@ -34,6 +34,13 @@ for (const p of ['/portal/tok', '/checkin/tok', '/verify/abc', '/unsubscribe/abc
 
 ok('διεύθυνση που δεν διαβάζεται: δεν φεύγει', analyticsUrl('not a url?token=abc') === null);
 
+// Ο σύνδεσμος πρόσκλησης του λογιστή: μετρά ως ΜΙΑ σελίδα για όλα τα γραφεία,
+// ποτέ με τον κωδικό του γραφείου. Το κανάλι (utm) μένει, συγκεντρωτικά.
+ok('/logistis/<κωδικός>: ο κωδικός δεν φεύγει, μένει η σελίδα και το κανάλι',
+  analyticsUrl(`${O}/logistis/PO0ABCDEF?utm_source=viber&utm_medium=logistis`) === `${O}/logistis/kodikos?utm_source=viber&utm_medium=logistis`);
+ok('/logistis/<κωδικός>/<οτιδήποτε>: ίδια σελίδα', analyticsUrl(`${O}/logistis/PO0ABCDEF/x`) === `${O}/logistis/kodikos`);
+ok('το /logistes των λογιστών δεν αλλάζει', analyticsUrl(`${O}/logistes`) === `${O}/logistes`);
+
 // Η σελίδα στέλνει μόνο ό,τι επιστρέφει η analyticsUrl.
 {
   const src = readFileSync('app/VercelAnalytics.tsx', 'utf8');
