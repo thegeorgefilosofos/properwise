@@ -8118,7 +8118,17 @@ tr.po-row-more { display: none; }
   opacity: 1; transition: opacity 0.18s ease;
 }
 .po-scroll-x[data-sx="end"]:has(> :only-child)::after { opacity: 0; }
-.po-scroll-x[data-sx]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* ΤΟ ΔΑΧΤΥΛΙΔΙ ΕΣΤΙΑΣΗΣ ΕΚΕΙ ΟΠΟΥ ΦΑΙΝΕΤΑΙ (25/12/2026). Με `outline-offset: 2px`
+   πάνω στον ίδιο τον περιέκτη το δαχτυλίδι έβγαινε έξω του· ο γονιός του
+   (`.po-table-box`) κόβει ό,τι ξεχειλίζει για να κρατά στρογγυλές γωνίες: η
+   εστίαση δεν φαινόταν καθόλου (e2e:rendered, ΕΣΤΙΑΣΗ, /trust). Μέσα στον
+   περιέκτη το σκεπάζουν η καρφωμένη πρώτη στήλη και η λωρίδα της κύλισης.
+   Οταν υπάρχει το κουτί του πίνακα, το δαχτυλίδι το φορά ΕΚΕΙΝΟ, γύρω από όλο
+   τον πίνακα, με τις γωνίες του· αλλιώς μένει μέσα στον περιέκτη. Ιδιο πάχος
+   και χρώμα με τα υπόλοιπα δαχτυλίδια της εφαρμογής. */
+.po-scroll-x[data-sx]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.po-table-box:has(> .po-scroll-x[data-sx]:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.po-table-box > .po-scroll-x[data-sx]:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) { .po-scroll-x[data-sx]:has(> :only-child)::after { transition: none; } }
 @media print { .po-scroll-x[data-sx]:has(> :only-child)::after { display: none; } }
 
