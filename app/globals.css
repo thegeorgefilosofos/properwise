@@ -4521,7 +4521,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 /* Η λεζάντα είναι η ταινία τίτλου του κουτιού, όχι ελεύθερο κείμενο από πάνω. */
 .po-table caption {
-  caption-side: top; text-align: left;
+  caption-side: top; text-align: left; text-wrap: balance;
   padding: 11px 14px;
   font-size: 13px; font-weight: 600; color: var(--text-tertiary);
   background: var(--bg-elevated);
