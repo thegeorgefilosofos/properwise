@@ -205,6 +205,23 @@ const bulkDoc = (n: number) => {
   return r.status === 'ok' ? r.doc : undefined;
 };
 
+const BENCH_RATES = (() => {
+  const ECB = 'Ευρωπαϊκή Κεντρική Τράπεζα', BOG = 'ΕΚΤ, στοιχεία Τράπεζας της Ελλάδος', F = '2026-10-19T08:00:02.509Z';
+  const ON = 'ισχύει από την τελευταία μεταβολή', MEAN = 'μέσος όρος μήνα', NEW = 'νέες χορηγήσεις';
+  const MIR = (k: string) => `https://data.ecb.europa.eu/data/datasets/MIR/MIR.M.GR.B.A2C.${k}.R.A.2250.EUR.N`;
+  const p = (asOf: string, basis: string, value: number, source: string, url = 'https://data.ecb.europa.eu') => ({ url, asOf, basis, value, source, fetchedAt: F });
+  return {
+    id: 135, ecb_dfl: 2.0, ecb_rate: 2.15, euribor_1m: 1.9, euribor_3m: 2.04, euribor_6m: 2.1, euribor_12m: 2.2, bog_housing_new: 3.21, bog_housing_stock: 3.4,
+    source_bog: 'ΕΚΤ, νέες χορηγήσεις 01/10/2026', source_euribor: 'ΕΚΤ, μέσος όρος μήνα 01/11/2026', rate_changed: false, updated_at: '2026-11-23T08:00:04.1+00:00',
+    provenance: {
+      ecb_dfl: p('2025-06-11', ON, 2.0, ECB), ecb_rate: p('2025-06-11', ON, 2.15, ECB),
+      euribor_1m: p('2026-11-01', MEAN, 1.9, ECB), euribor_3m: p('2026-11-01', MEAN, 2.04, ECB),
+      euribor_6m: p('2026-11-01', MEAN, 2.1, ECB), euribor_12m: p('2026-11-01', MEAN, 2.2, ECB),
+      bog_housing_new: p('2026-10-01', NEW, 3.21, BOG, MIR('A')), bog_housing_stock: p('2026-10-01', NEW, 3.4, BOG, MIR('I')), bog_housing_floating: p('2026-10-01', NEW, 3.3, BOG, MIR('F')),
+    },
+  };
+})();
+
 const respond: Responder = (call) => {
   if (call.op !== 'select') return { data: null, error: null };
   // Η αγγλική πηγή της διόρθωσης ζει στον πίνακα (20261222140000), όχι στη my_corrections.
@@ -229,6 +246,13 @@ const respond: Responder = (call) => {
   if (firmRows) return firmRows;
   const mydataRows = mydataRespond(which, call.table, call.filters);
   if (mydataRows) return { data: call.single && Array.isArray(mydataRows.data) ? (mydataRows.data[0] ?? null) : mydataRows.data, error: null };
+  // `&rates=1`: μία γραμμή επιτοκίων όπως της παραγωγής (app/hooks/marketRates.test.ts),
+  // για να φανεί η λωρίδα «Euribor · ΕΚΤ · ΤτΕ» με τις ημερομηνίες της.
+  if (params.get('rates') === '1' && call.table === 'market_rates') return { data: BENCH_RATES, error: null };
+  // `&noafm=1`: κανένα ΑΦΜ ιδιοκτήτη, για τη σημείωση του πακέτου στη Λογιστική.
+  if (params.get('noafm') === '1' && call.table === 'property_settings') {
+    return { data: (bench.rows.property_settings ?? []).map(r => ({ ...(r as Record<string, unknown>), owner_afm: null })), error: null };
+  }
   const rows = bench.rows[call.table];
   if (!rows) return { data: call.single ? null : [], error: null };
   const kept = which === 'portfolio' ? rows : applyEq(rows, call.filters);
@@ -694,6 +718,9 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   loanAdvisor: () => <TabLoan propertyId="p0" userId="u1" propertyValue={185000} propertySqm={78} propertyYearBuilt={1998} />,
   pricing: () => <TabPricing propertyId="p0" userId="u1" propertyName="Στούντιο Κουκάκι" propertySqm={42} />,
   bills: () => <TabBills propertyId="p0" userId="u1" />,
+  // Ακίνητο χωρίς κανένα συμβόλαιο: και οι οκτώ κατηγορίες στη σειρά «Πρόσθεσε».
+  // Για στιγμιότυπα, όχι στο scripts/lib/scenes.mjs.
+  billsEmpty: () => <TabBills propertyId="p9" userId="u1" />,
   // «ΤΑΙΡΙΑΖΕΙ ΜΕ ΤΟ ΕΚΚΑΘΑΡΙΣΤΙΚΟ» (21/12/2026): ο πίνακας ΕΝΦΙΑ με φετινό ποσό
   // ΚΑΙ φόρμα εκτίμησης. Το ποσό του `enfiaSame` είναι η εκτίμηση της ίδιας της
   // μηχανής για τη φόρμα, οπότε η σκηνή δείχνει «Ίδιο ποσό»· το `enfiaDiffer`
@@ -752,7 +779,9 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   tenant: () => <TabTenant propertyId="p1" userId="u1" onStartHandover={() => {}} />,
   scan: () => (
     <Modal open onClose={() => {}} size="lg" title="Σάρωση εγγράφου">
-      <DocumentScan propertyId="p0" userId="u1" properties={BENCH_PROPS} onSaved={async () => {}} onBusyChange={() => {}} onManual={() => {}} />
+      {/* `&bulk=1`: και η πέμπτη επιλογή, «Πολλά ακίνητα από Ε9 ή ΕΝΦΙΑ», όπως στην εφαρμογή. */}
+      <DocumentScan propertyId="p0" userId="u1" properties={BENCH_PROPS} onSaved={async () => {}} onBusyChange={() => {}} onManual={() => {}}
+        onBulkImport={params.get('bulk') === '1' ? () => {} : undefined} />
     </Modal>
   ),
   scanReview: () => <ScanReviewScene />,
@@ -925,7 +954,7 @@ const withNoa = params.get('noa') === '1' && !portal;
 // Και ο υποδοχέας επιβεβαίωσης, όπως στο app/layout.tsx: χωρίς αυτόν το «Να
 // φύγουν οι αλλαγές;» του οδηγού (19/10/2026) δεν θα εμφανιζόταν ποτέ εδώ.
 const scene = withNoa
-  ? <><Typesetter /><JustifyPolish /><View /><ConfirmHost /><PropertyAssistant propertyId="p1" userId="u1" propContext={{ name: 'Ακίνητο 2' }} onNavigate={() => {}} onScan={() => {}} assistantLocked={params.get('locked') === '1'} /></>
+  ? <><Typesetter /><JustifyPolish /><View /><ConfirmHost /><PropertyAssistant propertyId={params.get('noaProp') || 'p1'} userId="u1" propContext={{ name: params.get('noaName') || 'Ακίνητο 2' }} onNavigate={() => {}} onScan={() => {}} assistantLocked={params.get('locked') === '1'} /></>
   : <><Typesetter /><JustifyPolish /><View /><ConfirmHost /></>;
 // ═══ Η ΑΓΓΛΙΚΗ ΕΦΑΡΜΟΓΗ (`&lang=en`) ═════════════════════════════════════════
 // Οπως τη στήνει το app/dashboard/layout.tsx για όποιον διάλεξε English: η

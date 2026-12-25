@@ -1564,7 +1564,31 @@ body {
 /* ΕΝΑ, ΟΤΑΝ ΔΕΝ ΥΠΑΡΧΕΙ ΑΚΙΝΗΤΟ: μόνο η μαζική από Ε9 ή ΕΝΦΙΑ, σε όλο το
    πλάτος αντί για μισή στήλη. ΠΕΝΤΕ, με την τράπεζα: 3+2 αντί για 2+2+1. */
 .scan-tiles[data-tiles="1"] { grid-template-columns: 1fr; }
-@media (min-width: 700px) { .scan-tiles[data-tiles="5"], .scan-tiles[data-tiles="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 700px) { .scan-tiles[data-tiles="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* ΠΕΝΤΕ ΧΩΡΙΣ ΤΡΥΠΑ (24/12/2026). Σε τρεις στήλες το 3+2 άφηνε άδειο το κελί
+   κάτω δεξιά: η σειρά έμοιαζε μισοτελειωμένη. Τώρα έξι μισές στήλες, κάθε
+   πλακίδιο πιάνει δύο· τα δύο της κάτω σειράς ξεκινούν από τη δεύτερη:
+   ίδιο πλάτος με τα πάνω, κεντραρισμένα, με το ίδιο κενό. Από 560 ως 699 το
+   ίδιο σε δύο στήλες: 2+2 και το πέμπτο στο κέντρο. Οι κρυφές είσοδοι
+   αρχείου ανάμεσα στα πλακίδια δεν μετρούν (`of .pick-tile`). */
+@media (min-width: 560px) and (max-width: 699px) {
+  .scan-tiles[data-tiles="5"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .scan-tiles[data-tiles="5"] > .pick-tile { grid-column: span 2; }
+  .scan-tiles[data-tiles="5"] > :nth-child(5 of .pick-tile) { grid-column: 2 / span 2; }
+}
+@media (min-width: 700px) {
+  .scan-tiles[data-tiles="5"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .scan-tiles[data-tiles="5"] > .pick-tile { grid-column: span 2; }
+  .scan-tiles[data-tiles="5"] > :nth-child(4 of .pick-tile) { grid-column: 2 / span 2; }
+}
+/* ΙΔΙΑ ΓΡΑΜΜΗ ΓΙΑ ΕΙΚΟΝΙΔΙΟ ΚΑΙ ΤΙΤΛΟ ΣΕ ΚΑΘΕ ΣΕΙΡΑ (24/12/2026). Με περιεχόμενο
+   στο κέντρο, το «Πολλά ακίνητα από Ε9 ή ΕΝΦΙΑ» (τίτλος δύο γραμμών) ανέβαζε το
+   εικονίδιό του 10 πάνω από του διπλανού. Από τις δύο στήλες και πάνω το
+   περιεχόμενο ξεκινά από την ίδια απόσταση από την κορυφή· ο τίτλος που
+   τυλίγει μεγαλώνει προς τα κάτω. (Το !important νικά το ενσωματωμένο στυλ.) */
+@media (min-width: 560px) {
+  .scan-tiles:not([data-tiles="1"]) > .pick-tile { justify-content: flex-start !important; padding-top: 44px !important; }
+}
 /* Πλακίδιο επιλογής με την αιώρηση σε CSS: ίδια όψη με τα διπλανά που την
    γράφουν ακόμη σε JavaScript. Δουλεύει και για όποιον έρχεται με πληκτρολόγιο. */
 .pick-tile-css { border: 1px solid var(--border-default); border-radius: 14px; background: var(--bg-elevated); cursor: pointer; transition: border-color .15s, background .15s; }
@@ -2657,6 +2681,9 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
   .ds-money .mp-actions:not([role="dialog"] *) { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: var(--ds-s1) !important; width: 100%; }
   .ds-money .mp-actions:not([role="dialog"] *) > button { width: 100%; }
   .ds-money .acd-head-actions:not([role="dialog"] *) { margin-top: var(--ds-s1); }
+  /* Κάτω από τη σημείωση «Το πακέτο βγαίνει ανά ΑΦΜ…» 16, όχι 8: αλλιώς το
+     κουμπί κάθεται πάνω στην τελευταία γραμμή της. */
+  .ds-money .mp-bare:has(.mp-note) + .acd-head-actions:not([role="dialog"] *) { margin-top: var(--ds-s2); }
 }
 /* Απογραφή: η γραμμή-ράβδος (ετικέτα, τιμή, ράβδος από κάτω σε όλο το πλάτος). */
 .inv-bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--ds-s1); padding: var(--ds-s1) 0 var(--ds-s2); }
@@ -9670,23 +9697,33 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .acd-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0 0; }
 /* ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ: η περιγραφή κάτω από τον αριθμό, το ρήμα στο μοναδικό μπλε
-   κουμπί. Το κουμπί ξεκινά από την ακμή του κειμένου (δακτύλιος 40 + κενό 14),
-   όχι από τον δακτύλιο· στο τηλέφωνο πιάνει όλο το πλάτος. */
+   κουμπί, ΔΕΞΙΑ στην ίδια σειρά με την πρόοδο και κεντραρισμένο στο ύψος της
+   (24/12/2026). Στο τηλέφωνο πέφτει από κάτω και πιάνει όλο το πλάτος. */
 .acd-next-what {
   display: block; margin-top: 2px; font-size: var(--fs-note); font-weight: 400;
   letter-spacing: 0; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty;
 }
-.acd-next { margin: 16px 0 0 54px; }
+.acd-lead { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-s2); margin: 12px 0 0; }
+.acd-progress { flex: 1 1 auto; min-width: 0; }
+.acd-next { flex: none; margin: 0; }
 /* Το «Τι θα χρειαστεί ο λογιστής» ξεκινά από την ακμή της κάρτας, όχι από το
    γέμισμα του κουμπιού: το βέλος στέκεται κάτω από το «Για τον λογιστή». */
-.acd-list-toggle.po-btn { --btn-pad: 9px 0; }
+.acd-list-toggle.po-btn, .e2-more.po-btn { --btn-pad: 9px 0; }
 /* Στον υπολογιστή ο σύνδεσμος του λογιστή κάθεται κάτω από τα κουμπιά του
    πακέτου, στη δεξιά τους ακμή, όχι μόνος του αριστερά. */
 @media (min-width: 601px) {
   .acd-head-actions { justify-content: flex-end; }
   /* Ίδια απόσταση με τα κουμπιά της σειράς από πάνω (8): η γραμμή του
-     πακέτου κρατά ήδη 12 κάτω από τα κουμπιά της. */
-  .mp-bare + .acd-head-actions { margin-top: -4px; }
+     πακέτου κρατά ήδη 16 κάτω από τα κουμπιά της. ΜΟΝΟ όταν υπάρχει γραμμή
+     ΑΦΜ: χωρίς ΑΦΜ από πάνω κάθεται η σημείωση «Το πακέτο βγαίνει ανά ΑΦΜ…»
+     και το −8 κολλούσε τα κουμπιά πάνω της (24/12/2026). */
+  .mp-bare:has(.mp-owner) + .acd-head-actions { margin-top: -8px; }
+  /* Κάτω από τη σημείωση, τα κουμπιά ξεκινούν από την ίδια αριστερή ακμή με
+     αυτήν, 16 πιο κάτω· δεξιά θα έμεναν μετέωρα κάτω από κείμενο αριστερά. */
+  .mp-bare:has(.mp-note) + .acd-head-actions { justify-content: flex-start; }
+  /* Το ήσυχο «Αντιγραφή συνδέσμου» δεξιά: το λεκτικό του τελειώνει στην ακμή
+     των κουμπιών από πάνω, όχι 18 πιο μέσα (το γέμισμα του κουμπιού). */
+  .mp-bare:has(.mp-owner) + .acd-head-actions .acd-link-btn > .po-btn { margin-right: -18px; }
 }
 /* ΔΥΟ ΙΣΑ ΚΟΥΜΠΙΑ ΣΤΟ ΤΗΛΕΦΩΝΟ (16/12/2026): τρία στοιβαγμένα περιγράμματα
    έγιναν μία σειρά «Κατέβασε πακέτο | Στείλε στον λογιστή» και από κάτω η
@@ -9701,6 +9738,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .ds-money .mp-actions:not([role="dialog"] *) { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
+  .acd-lead { flex-direction: column; align-items: stretch; }
   .acd-next { margin-left: 0; }
   .acd-next > .po-btn { width: 100%; justify-content: center; }
 }
@@ -10150,8 +10188,48 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .ct-total strong { font-weight: 700; color: var(--text-primary); }
 /* Οι άδειες κατηγορίες: μία σειρά κουμπιών «Πρόσθεσε», κάτω από τις κάρτες. */
-.ct-add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.ct-add-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 16px; }
 .ct-add-row:first-child { margin-top: 0; }
+/* Η λωρίδα επιτοκίων του Δανείου (TabLoan.tsx), κάτω από τον τίτλο (24/12/2026,
+   οδηγία ιδιοκτήτη: «δύο γραμμές αντί για τρεις, κάτω μόνο η ημερομηνία»).
+   Κάθε τιμή μία μονάδα δύο γραμμών: ετικέτα και τιμή στην ίδια γραμμή βάσης,
+   12 ανάμεσα, η τιμή έντονη με ισόπλατα ψηφία· από κάτω μόνο η περίοδος, σβηστή,
+   από την ακμή της ετικέτας. Η πρώτη γραμμή δεν τυλίγει ΠΟΤΕ.
+   · από 1024: στήλες ίσου πλάτους σε όλο το πλάτος, λεπτή γραμμή ανάμεσα, η
+     μονάδα στο κέντρο της στήλης της· καμία νεκρή δεξιά άκρη.
+   · 768–1023: 2×2 (ή τρεις στήλες, με τρεις τιμές).
+   · ως 767: μία στήλη, κάθε μονάδα από την ακμή του τίτλου. Το 2×2 δεν χωρά:
+     «Euribor τριμήνου 2,04%» θέλει ~165 εικονοστοιχεία και η μισή στήλη στα
+     360 είναι 164 πριν από οποιοδήποτε κενό, οπότε η ετικέτα θα τύλιγε. */
+.loan-rates { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 12px; flex: 1 1 100%; min-width: 0; margin: 0; }
+.loan-rate {
+  display: grid; grid-template-columns: auto auto; justify-content: start; align-items: baseline;
+  column-gap: 12px; row-gap: 2px; min-width: 0;
+}
+.loan-rate-v { display: contents; }
+.loan-rate > :first-child { grid-column: 1; grid-row: 1; white-space: nowrap; }
+.loan-rate-v > :first-child { grid-column: 2; grid-row: 1; white-space: nowrap; }
+.loan-rate-v > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; justify-self: start; max-width: 100%; }
+@media (min-width: 768px) {
+  .loan-rates { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--ds-s2); }
+  .loan-rates[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .loan-rate { justify-content: center; padding: 0 var(--ds-s2); border-left: var(--ds-hair); }
+  .loan-rates[data-n="4"] .loan-rate:nth-child(odd), .loan-rate:first-child { border-left: 0; }
+}
+@media (min-width: 1024px) {
+  .loan-rates, .loan-rates[data-n="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .loan-rates[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .loan-rates[data-n="4"] .loan-rate:nth-child(odd):not(:first-child) { border-left: var(--ds-hair); }
+}
+/* Οι οκτώ σε μία σειρά με το ίδιο κενό· όπου δεν χωρούν, η σειρά κυλά, δεν τυλίγει.
+   Το γέμισμα 2 (και το −2 έξω) αφήνει χώρο στο περίγραμμα εστίασης. */
+.ct-add-chips { display: flex; flex-wrap: nowrap; gap: 8px; min-width: 0; padding: 2px; margin: -2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.ct-add-chips::-webkit-scrollbar { display: none; }
+/* Στο τηλέφωνο η σειρά κυλά ως την άκρη της οθόνης, όχι ως το περιθώριο: το
+   κομμένο κουμπί δείχνει ότι συνεχίζει, χωρίς να κόβεται στο κενό. */
+@media (max-width: 640px) { .ct-add-chips { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; } }
+@media (max-width: 360px) { .ct-add-chips { margin-inline: -12px; padding-inline: 12px; scroll-padding-inline: 12px; } }
+.ct-add-chips > .po-chip { flex: none; white-space: nowrap; }
 .ct-unc { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
 .ct-unc:first-child { margin-top: 0; }
 .ct-unc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); }
@@ -10163,7 +10241,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (max-width: 599px) { .fin-new { flex: 1 1 100%; } }
 /* Η ΕΤΙΚΕΤΑ ΣΤΗ ΔΙΚΗ ΤΗΣ ΣΕΙΡΑ. Δίπλα στο πρώτο κουμπί, τα υπόλοιπα έπεφταν κάτω
    και άρχιζαν από την αριστερή άκρη: δύο διαφορετικές αρχές για την ίδια ομάδα. */
-.ct-add-label { flex: 0 0 100%; font-size: var(--fs-base); font-weight: 600; color: var(--text-secondary); }
+.ct-add-label { font-size: var(--fs-base); font-weight: 600; color: var(--text-secondary); }
 
 /* ═══ .ov-year · Η ΧΡΟΝΙΑ ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ (OverviewTab) ════════════════════════
    Ιδια κάρτα με το Χαρτοφυλάκιο (.pf-sum): το καθαρό ως κύριος αριθμός, τα

@@ -633,6 +633,11 @@ export default function AccountantDossier({
         {/* Η ΕΞΗΓΗΣΗ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ ΤΟΥ ΤΙΤΛΟΥ (αξιολόγηση «πιο απλό», 29/11/2026).
             «Τα 2 από τα 8 τα βγάζουμε ήδη…» ήταν δική του παράγραφος κάτω από τη
             μπάρα, σε κάθε άνοιγμα. Τα ίδια λόγια, ίδια πηγή, ένα πάτημα μακριά. */}
+        {/* Η ΠΡΟΟΔΟΣ ΚΑΙ ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ ΣΤΗΝ ΙΔΙΑ ΣΕΙΡΑ (24/12/2026). Το κουμπί
+            καθόταν κάτω από τη φράση, με εσοχή 54: τρεις σειρές για μία
+            απόφαση. Τώρα δακτύλιος και φράση αριστερά, το κουμπί δεξιά, στο
+            κέντρο τους· στο τηλέφωνο από κάτω, σε όλο το πλάτος. */}
+        <div className="acd-lead">
         {(() => {
           const summary = D ? D.summary(appReturnDone, appReturnWaiting, counts.total) : [
             appReturnDone > 0 ? `${appReturnDone === 1 ? `Το ένα από τα ${counts.total} το βγάζουμε` : `Τα ${appReturnDone} από τα ${counts.total} τα βγάζουμε`} ήδη από τα δεδομένα.` : '',
@@ -641,7 +646,7 @@ export default function AccountantDossier({
               : (appReturnWaiting === 1 ? `Το ένα από τα ${counts.total} θα το βγάλουμε` : `Τα ${appReturnWaiting} από τα ${counts.total} θα τα βγάλουμε`)} μόλις καταχωρήσεις έσοδα και έξοδα.` : '',
           ].filter(Boolean).join(' ')
           return (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '12px 0 0' }}>
+            <div className="acd-progress" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             {meter && <div role="img" aria-label={M ? M.ring(meter.r.done, meter.r.total) : `${meter.r.done} από ${meter.r.total} έτοιμα`} style={{ display: 'inline-flex' }}><Ring ratio={meter.r.ratio} ready={meter.r.ready} /></div>}
             <p style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em', lineHeight: 1.45, margin: 0 }}>
               {/* ΕΝΑΣ ΑΡΙΘΜΟΣ: πόσα μένουν. Το «για τον λογιστή» το λέει ήδη η γραμμή
@@ -665,10 +670,11 @@ export default function AccountantDossier({
             </Btn>
           </div>
         )}
+        </div>
 
         {/* Η ΜΠΑΡΑ ΜΕΝΕΙ ΜΟΝΟ ΧΩΡΙΣ ΜΕΤΡΗΤΗ: με μετρητή ο δακτύλιος λέει την πρόοδο. */}
         {!meter && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0 0' }}>
           <Bar pct={pct} height={4} track="var(--bg-elevated)" label={D ? D.bar(counts.done, counts.total) : `Έτοιμα για τη δήλωση: ${counts.done} από ${counts.total}`} style={{ flex: 1 }} />
         </div>
         )}

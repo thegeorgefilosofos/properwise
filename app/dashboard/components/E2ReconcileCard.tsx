@@ -254,14 +254,18 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
 
   return (
     <div style={card}>
-      <div style={{ marginBottom: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-          <p style={{ ...TT.h2 }}>{E ? E.title(year) : <>Σύγκριση με το προσυμπληρωμένο Ε2 · {year}</>}</p>
+      {/* ΡΥΘΜΟΣ ΤΗΣ ΚΛΙΜΑΚΑΣ (24/12/2026). Ο τίτλος καθόταν ψηλά, στην πάνω ακμή
+          του κουμπιού «Κατέβασε Ε2 σε Excel» και η εισαγωγή 4 κάτω από τη σειρά
+          τους: τρία πράγματα στριμωγμένα σε 50 εικονοστοιχεία. Τώρα ο τίτλος
+          στο κέντρο του κουμπιού, 12 ως την εισαγωγή και 16 ως ό,τι ακολουθεί. */}
+      <div style={{ marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px 16px', flexWrap: 'wrap' }}>
+          <p style={{ ...TT.h2, margin: 0 }}>{E ? E.title(year) : <>Σύγκριση με το προσυμπληρωμένο Ε2 · {year}</>}</p>
           <FeatureBtn locked={!canExport} onUpgrade={() => onUpgrade?.()} onClick={exportE2} disabled={exporting}>
             {E ? (exporting ? E.exporting : E.downloadXlsx) : exporting ? 'Σε εξέλιξη…' : 'Κατέβασε Ε2 σε Excel'}
           </FeatureBtn>
         </div>
-        <p style={{ ...TT.bodySm, marginTop: 4 }}>
+        <p style={{ ...TT.bodySm, margin: '12px 0 0', textWrap: 'pretty' }}>
           {E ? E.intro : 'Η ΑΑΔΕ στέλνει το Ε2 προσυμπληρωμένο, συχνά με λάθη. Ανέβασέ το μία φορά και η εφαρμογή το συγκρίνει μίσθωση προς μίσθωση με τα δικά σου στοιχεία.'}
         </p>
       </div>
@@ -345,7 +349,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
             })}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>
             <p style={{ ...TT.caption, margin: 0, flex: 1, minWidth: 220 }}>
               {lastUpload
                 ? E ? E.uploaded(rows.length, E.source[lastUpload.source], lastUpload.uploadedBy === 'accountant', fd(lastUpload.updatedAt))
@@ -379,10 +383,10 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
           : noAtak.slice(0, ATAK_VISIBLE);
         const hidden = noAtak.length - ATAK_VISIBLE;
         return (
-        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
-          <p style={{ ...TT.caption, margin: '0 0 8px' }}>{E ? E.withoutAtak + E.atakSource(ATAK_DIGITS) : <>Χωρίς ΑΤΑΚ η ταύτιση με την ΑΑΔΕ γίνεται μόνο με ΑΦΜ μισθωτή. {ATAK_SOURCE}</>}</p>
+        <div style={{ marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>
+          <p style={{ ...TT.caption, margin: '0 0 12px' }}>{E ? E.withoutAtak + E.atakSource(ATAK_DIGITS) : <>Χωρίς ΑΤΑΚ η ταύτιση με την ΑΑΔΕ γίνεται μόνο με ΑΦΜ μισθωτή. {ATAK_SOURCE}</>}</p>
           {noAtak.length > 1 && (
-            <div style={{ margin: '0 0 8px' }}>
+            <div style={{ margin: '0 0 12px' }}>
               <Btn variant="secondary" onClick={() => openMyaadeImport()}><FileUp size={15} />{E ? E.fromE9 : 'Συμπλήρωσε από το Ε9'}</Btn>
             </div>
           )}
@@ -407,7 +411,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
           ))}
           {atakAll && q && list.length === 0 && <p style={{ ...TT.caption, margin: '6px 0 0' }}>{E ? E.noMatch(atakQ.trim()) : `Κανένα ακίνητο δεν ταιριάζει με «${atakQ.trim()}».`}</p>}
           {hidden > 0 && (
-            <Btn variant="ghost" onClick={() => { setAtakAll(v => !v); setAtakQ(''); }} expanded={atakAll}>
+            <Btn variant="ghost" className="e2-more" onClick={() => { setAtakAll(v => !v); setAtakQ(''); }} expanded={atakAll}>
               {atakAll ? (E ? E.fewer : 'Λιγότερα') : E ? E.moreWithout(hidden) : `+${hidden} ${hidden === 1 ? 'ακίνητο' : 'ακίνητα'} χωρίς ΑΤΑΚ`}
             </Btn>
           )}
