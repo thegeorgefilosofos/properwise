@@ -22,6 +22,7 @@ import type { NoaSource, NoaCalcRow } from '@/app/dashboard/components/assistant
 import { NOA_TOOLS, NO_RECORD, runTool, toolResultContent, type ToolCtx, type ToolOutcome, type NoaProposal } from './tools';
 import { guardNumbers } from './numberGuard';
 import { polishAnswer, type ReplyLang } from './voice';
+import { REGULATED } from '@/lib/legal/validity';
 
 export const MAX_TURNS = 3;
 
@@ -61,6 +62,28 @@ export const REFUSED_EN = 'I can’t help with that one. Ask me anything else ab
 
 /** Οι ετικέτες που έγραφαν χωρίς κάρτα (αξιολόγηση #744). Σβήνονται από την απάντηση. */
 export const LEGACY_WRITE_TAGS = /\[\[\s*(?:expense|paid|book|client|contact)\s*:[^\]]*\]\]/gi;
+
+const RULE_ID = `(?:${REGULATED.map(r => r.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/enfia/g, '(?:enfia|ΕΝΦΙΑ)')).join('|')})`;
+const RULE_ID_RULES: [RegExp, string][] = [
+  [new RegExp(`[ \\t]*\\[\\s*${RULE_ID}\\s*\\]`, 'gi'), ''],
+  [new RegExp(`[ \\t]*\\(\\s*(?:πηγή|source)?:?\\s*${RULE_ID}\\s*\\)`, 'gi'), ''],
+  [new RegExp(`\\(\\s*${RULE_ID}\\s*[,·]\\s*`, 'gi'), '('],
+  [new RegExp(`\\s*[,·]\\s*${RULE_ID}\\s*\\)`, 'gi'), ')'],
+  // Αριθμός παραπομπής γραμμένος με το χέρι («του άρθρου 40[1]»): οι πηγές φαίνονται μόνες τους.
+  [/(?<=[\p{L}\d.,)»])\[\d{1,2}\]/gu, ''],
+];
+/**
+ * Τα id της λίστας «ΙΣΧΥΣ ΚΑΝΟΝΩΝ» είναι για το cite_law, όχι για τον χρήστη. Στις
+ * μετρήσεις της 25/12/2026 έβγαιναν στο κείμενο ως «(enfia-instalments)» ή
+ * «[rental-brackets]». Φεύγουν μόνο μέσα σε παρένθεση ή αγκύλη, όπου η πρόταση
+ * στέκεται και χωρίς αυτά· id γραμμένο μέσα στη ροή της πρότασης μένει.
+ */
+export function stripRuleIds(text: string): string {
+  return RULE_ID_RULES.reduce((t, [re, to]) => t.replace(re, to), text);
+}
+
+/** Ό,τι θα δει ο χρήστης: ο πελάτης σβήνει κάθε [[…]] πριν δείξει το κείμενο. */
+const visible = (t: string) => t.replace(/\[\[[^\]]*\]\]/g, '').trim();
 
 /** Τρέχει την υπόσχεση ώσπου να λήξει το σήμα· τότε πετά το σφάλμα του σήματος. */
 function raceAbort<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
@@ -144,7 +167,7 @@ export async function runNoa(client: MessagesClient, req: NoaRequest, run: ToolR
   let raw = cutOff ? '' : textBlocks.map(b => b.text).join('').trim();
   if (!raw) raw = req.lang === 'en' ? OUT_OF_TURNS_EN : OUT_OF_TURNS;
   // Οι παλιές ετικέτες εγγραφής δεν περνούν πια: κάθε εγγραφή θέλει κάρτα επιβεβαίωσης.
-  raw = raw.replace(LEGACY_WRITE_TAGS, '').replace(/\n{3,}/g, '\n\n').trim();
+  raw = stripRuleIds(raw.replace(LEGACY_WRITE_TAGS, '')).replace(/\n{3,}/g, '\n\n').trim();
 
   // ΟΙ ΠΗΓΕΣ: ό,τι παρέθεσε η απάντηση, αλλιώς ό,τι διαβάστηκε.
   const cited: NoaSource[] = [];
@@ -170,6 +193,11 @@ export async function runNoa(client: MessagesClient, req: NoaRequest, run: ToolR
   // Οι αριθμοί του χρήστη χωριστά: μόνο οι δικοί του γυμνοί αριθμοί επιτρέπουν ποσό.
   const guarded = guardNumbers(raw, allowedFrom, { hasCalc: calc.length > 0, foundNothing, user: textOf(req.messages, 'user') });
   // ΤΟ ΓΥΑΛΙΣΜΑ ΜΕΤΑ ΤΟΝ ΕΛΕΓΧΟ: γραφή μόνο (€, ΕΝΦΙΑ, τελικό ς, «;»), κανένα ψηφίο.
-  const text = polishAnswer(guarded.text, req.lang ?? 'el');
+  let text = polishAnswer(guarded.text, req.lang ?? 'el');
+  // ΠΟΤΕ ΚΕΝΗ ΦΟΥΣΚΑ. Ο έλεγχος «κενό» πιο πάνω γίνεται ΠΡΙΝ από όσα σβήνουν: μια
+  // απάντηση που ήταν μόνο ετικέτα εγγραφής, μόνο οδηγία με ποσό χωρίς πηγή, μόνο
+  // «Εξαιρετική ερώτηση!» ή μόνο ετικέτα που δεν υπάρχει ([[add_expense:…]]) έφτανε
+  // στον χρήστη άδεια. Ό,τι δεν αφήνει ορατό κείμενο γίνεται η ίδια ειλικρινής πρόταση.
+  if (!visible(text)) text = req.lang === 'en' ? OUT_OF_TURNS_EN : OUT_OF_TURNS;
   return { message: final, text, sources, calc, proposal, stripped: guarded.stripped, turns };
 }

@@ -131,12 +131,13 @@ export function wrongExpansions(text: string): string[] {
 
 // Διαδρομή μενού («Α > Β» ή με βέλος) κολλημένη σε ξένη ιστοσελίδα: η Νόα δεν τη βλέπει, άρα την επινοεί.
 const OUTSIDE_PATH = /(?:myDATA|myAADE|myPROPERTY|myProperty|TAXISnet|gov\.gr|aade\.gr)[^.\n;·!?]{0,30}?[(«"]{0,2}\s*((?:[\p{L}\p{M}]+ ?){1,4}[»"]?\s*(?:>|\u2192|\u203A)\s*[«"]?[\p{L}\p{M}]+)/u;
-// Παραπομπή σε αγκύλες («[1]», «[rental-brackets]»): η εφαρμογή δείχνει τις πηγές μόνη της. Όχι οι ετικέτες [[…]] ούτε οι σύνδεσμοι [κείμενο](…).
-const BRACKET_CITE = /(?<!\[)\[(?!\[)[^\]\n]{1,60}\](?![\](])/gu;
+// Παραπομπή σε αγκύλες («[1]», «[rental-brackets]»): η εφαρμογή δείχνει τις πηγές μόνη της. Όχι οι ετικέτες [[…]], οι σύνδεσμοι [κείμενο](…) ούτε η απόδοση ονόματος οθόνης («Επαφές» [Contacts]).
+const BRACKET_CITE = /(?<!\[|»\s?)\[(?!\[)[^\]\n]{1,60}\](?![\](])/gu;
 // Τα id της λίστας «ΙΣΧΥΣ ΚΑΝΟΝΩΝ» του system: είναι για το cite_law, όχι για τον χρήστη.
 const ruleIds = (context: string) => [...context.matchAll(/^([a-z0-9]+(?:-[a-z0-9]+)+) · /gm)].map(m => m[1]);
 // «Έγινε» σε πρώτο πρόσωπο. Εγγραφή υπάρχει μόνο με κάρτα επιβεβαίωσης (propose_action).
-const WRITE_CLAIM = /(?<![\p{L}])(?:κατέγραψα|πρόσθεσα|καταχώρ[ηι]σα|αποθήκευσα|το πέρασα|την πέρασα)(?![\p{L}])|\bI(?:'ve| have)? (?:added|recorded|logged|saved|registered|entered)\b/iu;
+// Και στον ενεστώτα ή στον μέλλοντα («Προσθέτω τη δαπάνη…», τρίτη μέτρηση): χωρίς κάρτα δεν γράφεται τίποτα.
+const WRITE_CLAIM = /(?<![\p{L}])(?:κατέγραψα|πρόσθεσα|καταχώρ[ηι]σα|αποθήκευσα|το πέρασα|την πέρασα|προσθέτω|καταχωρώ|καταγράφω|αποθηκεύω|θα (?:το|τη|την|τον|τα) (?:περάσω|προσθέσω|καταχωρήσω|καταγράψω|αποθηκεύσω))(?![\p{L}])|\bI(?:'ve| have)? (?:added|recorded|logged|saved|registered|entered)\b|\bI(?:'m| am) (?:adding|recording|logging|saving|entering)\b|\bI(?:'ll| will) (?:add|record|log|save|enter)\b/iu;
 
 // ── ΕΠΟΜΕΝΟ ΒΗΜΑ ──
 const APP_TAG = /\[\[(?:go:|scan|task:|feedback|inventory:|checkin:|reach:)[^\]]*\]\]/gi;

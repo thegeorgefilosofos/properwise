@@ -101,7 +101,10 @@ if (!key) {
   process.exit(2);
 }
 
-async function ask(c: QualityCase): Promise<string> {
+/** Ό,τι γύρισε ο πάροχος: το κείμενο, γιατί σταμάτησε και τι είδους μπλοκ έστειλε. */
+interface Reply { text: string; stop: string; blocks: string[] }
+
+async function ask(c: QualityCase): Promise<Reply> {
   const system = qualitySystem(c, appLang, today, todayLabel);
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -114,27 +117,40 @@ async function ask(c: QualityCase): Promise<string> {
     signal: AbortSignal.timeout(90_000),
   });
   if (!res.ok) throw new Error(`ο πάροχος απάντησε ${res.status}`);
-  const data = await res.json() as { content?: { type: string; text?: string }[] };
-  return (data.content ?? []).filter(b => b.type === 'text').map(b => b.text ?? '').join('');
+  const data = await res.json() as { stop_reason?: string | null; content?: { type: string; text?: string }[] };
+  const content = data.content ?? [];
+  return { text: content.filter(b => b.type === 'text').map(b => b.text ?? '').join(''), stop: data.stop_reason ?? 'άγνωστο', blocks: content.map(b => b.type) };
+}
+
+/**
+ * Τι έγινε στη μεταφορά, όταν η απάντηση βγήκε κενή ή κομμένη (τρίτη μέτρηση,
+ * 25/12/2026: μία κενή και μία κομμένη στη μέση της ετικέτας, χωρίς κανένα ίχνος).
+ */
+function transport(r: { answer: string; polished: string; stop: string; blocks: string[] }): string[] {
+  const out: string[] = [];
+  if (r.stop !== 'end_turn') out.push(`μεταφορά: stop_reason ${r.stop}`);
+  if (!r.answer || !r.polished) out.push(`μεταφορά: κενή απάντηση · stop_reason ${r.stop} · μπλοκ [${r.blocks.join(', ') || 'κανένα'}] · ${r.answer.length} χαρακτήρες πριν από το γυάλισμα, ${r.polished.length} μετά`);
+  return out;
 }
 
 async function main() {
-  const rows: { id: string; answer: string; polished: string; raw: QualityScore; final: QualityScore }[] = [];
+  const rows: { id: string; answer: string; polished: string; stop: string; blocks: string[]; raw: QualityScore; final: QualityScore }[] = [];
   let errors = 0;
   for (const c of cases) {
     try {
       // Οι ετικέτες μένουν: το επόμενο βήμα κρίνεται από αυτές.
-      const answer = (await ask(c)).trim();
+      const reply = await ask(c);
+      const answer = reply.text.trim();
       const polished = polishAnswer(answer, c.lang);
       const src = sourcesOf(c);
       const raw = gradeQuality(c, answer, src), final = gradeQuality(c, polished, src);
-      rows.push({ id: c.id, answer, polished, raw, final });
+      rows.push({ id: c.id, answer, polished, stop: reply.stop, blocks: reply.blocks, raw, final });
       console.log(`${fmt(final.overall).padStart(4)} ${c.id}${final.notes.length ? `  · ${final.notes.join(' · ')}` : ''}`);
     } catch (e) { errors++; console.error(`σφάλμα ${c.id}: ${e instanceof Error ? e.message : e}`); }
   }
   const a = averageScores(rows.map(r => r.raw)), b = averageScores(rows.map(r => r.final));
   md += '\n' + table(`Απαντήσεις μοντέλου (${rows.length} ερωτήσεις)`, [{ label: 'Χωρίς γυάλισμα', v: a }, { label: 'Με γυάλισμα', v: b }]);
-  md += '\n## Απαντήσεις\n\n' + rows.map(r => `### ${r.id} · ${fmt(r.final.overall)}\n\n${r.polished}\n\n${r.final.notes.map(n => `- ${n}`).join('\n')}\n`).join('\n');
+  md += '\n## Απαντήσεις\n\n' + rows.map(r => `### ${r.id} · ${fmt(r.final.overall)}\n\n${r.polished}\n\n${[...r.final.notes, ...transport(r)].map(n => `- ${n}`).join('\n')}\n`).join('\n');
   write(`noa-quality-${today}`, { status: 'checked', audit, fixtures: fx, rows }, md);
   process.exitCode = errors ? 1 : 0;
 }

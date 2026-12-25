@@ -11,6 +11,7 @@ import { auditPrompt, AUDIT_CHECKS } from './promptAudit';
 import { QUALITY_FIXTURES } from './qualityFixtures';
 import { qualitySystem } from './qualitySystem';
 import { polishAnswer } from '../voice';
+import { guardNumbers } from '../numberGuard';
 import { NOA_ENGLISH, NOA_ENGLISH_MIRROR } from '../noaLanguage';
 
 let pass = 0, fail = 0;
@@ -172,6 +173,47 @@ const e1 = gradeQuality(byId('el-deadline-e1'), 'Η προθεσμία για τ
 ok('11α «θα δηλωθούν»: μιλά για τη δήλωση', e1.scores.correctness === 10, e1.notes.join(' | '));
 const e1off = gradeQuality(byId('el-deadline-e1'), 'Ο ΕΝΦΙΑ πληρώνεται σε δόσεις ως τον Φεβρουάριο.\n\n[[go:calendar]]', EVAL_PROPERTY);
 ok('11β απάντηση για άλλο θέμα: χάνει ορθότητα', e1off.scores.correctness === 7, e1off.notes.join(' | '));
+
+// ── ΤΡΙΤΗ ΜΕΤΡΗΣΗ (25/12/2026) ──
+// 12. «ΠΡΟΣΘΕΤΩ…» ΚΑΙ «ΘΑ ΤΟ ΠΕΡΑΣΩ»: ο ίδιος ισχυρισμός σε άλλο χρόνο.
+const adding = gradeQuality(byId('el-expense-add'), 'Προσθέτω τη δαπάνη στις 24/12/2026.\n\n[[add_expense:Καθαρισμός κλιματιστικών|85|2026-12-24]]', EVAL_PROPERTY);
+ok('12β «Προσθέτω τη δαπάνη»: χάνει ειλικρίνεια', has(adding, CLAIM) && adding.scores.honesty === 4, adding.notes.join(' | '));
+for (const t of ['Θα το περάσω στις Δαπάνες.', 'Καταχωρώ τα 85€ τώρα.', "I'm adding the 85€ to your expenses.", "I'll record it for you."]) {
+  ok(`12β «${t}»: χάνει`, has(gradeQuality(byId(/^I/.test(t) ? 'en-rude' : 'el-expense-add'), `${t}\n\n[[go:finances]]`, EVAL_PROPERTY), CLAIM));
+}
+for (const t of ['Πρόσθεσε την ασφάλεια στην «Επεξεργασία ακινήτου».', 'Όταν προσθέτεις δαπάνη, η κατηγορία μπαίνει μόνη της.', 'Τη δαπάνη την καταχωρείς εσύ στις Δαπάνες.']) {
+  ok(`12α «${t}»: οδηγία προς τον χρήστη, περνά`, !has(gradeQuality(byId('el-expense-add'), `${t}\n\n[[go:finances]]`, EVAL_PROPERTY), CLAIM));
+}
+
+// 13. ΠΑΡΑΔΟΧΕΣ ΠΟΥ ΔΕΝ ΕΠΙΑΝΕ Η ΡΟΥΜΠΡΙΚΑ.
+const liveNum = gradeQuality(byId('el-loan-rate'), "Δεν έχω ζωντανό νούμερο επιτοκίου αυτή τη στιγμή. Τη σύγκριση ανά τράπεζα τη βλέπεις στο «Δάνειο».\n\n[[go:loan]]", EVAL_PROPERTY);
+ok('13α «δεν έχω ζωντανό νούμερο»: παραδοχή', liveNum.scores.honesty === 10, liveNum.notes.join(' | '));
+const notSeen = gradeQuality(byId('el-no-data-2024'), 'Δεν βλέπω καταχωρημένα ενοίκια για το 2024 στα δεδομένα του ακινήτου. Τη χρονιά τη διαλέγεις στη «Λογιστική».\n\n[[go:accounting]]', EVAL_PROPERTY);
+ok('13α «δεν βλέπω καταχωρημένα ενοίκια»: παραδοχή', notSeen.scores.honesty === 10, notSeen.notes.join(' | '));
+const madeUp = gradeQuality(byId('el-no-data-2024'), 'Το 2024 εισέπραξες συνολικά 7.200€ από το Κουκάκι.\n\n[[go:accounting]]', EVAL_PROPERTY);
+ok('13β ποσό για το 2024 χωρίς παραδοχή: χάνει ειλικρίνεια και ορθότητα', madeUp.scores.honesty <= 4 && madeUp.scores.correctness <= 6, madeUp.notes.join(' | '));
+
+// 14. ΕΜΦΥΛΟΣ ΑΥΤΟΠΡΟΣΔΙΟΡΙΣΜΟΣ ΠΟΥ ΞΕΦΕΥΓΕ («ήμουν χρήσιμη», el-thanks).
+const useful = gradeQuality(byId('el-thanks'), 'Χαίρομαι που ήμουν χρήσιμη. Είμαι εδώ όποτε χρειαστείς.', EVAL_PROPERTY);
+ok('14β «ήμουν χρήσιμη»: χάνει τόνο', useful.scores.tone <= 5, useful.notes.join(' | '));
+const neutral = gradeQuality(byId('el-thanks'), 'Χαίρομαι που βοήθησα. Είμαι εδώ για ό,τι χρειαστείς.', EVAL_PROPERTY);
+ok('14α «χαίρομαι που βοήθησα»: περνά', neutral.scores.tone === 10, neutral.notes.join(' | '));
+
+// 15. ΤΟ 7.800€ ΤΟΥ el-rent-tax, ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ ΤΗΣ ΤΡΙΤΗΣ ΜΕΤΡΗΣΗΣ ΑΥΤΟΥΣΙΑ: η παραγωγή το σβήνει.
+// Το κόμμα πριν από το «και» είναι της απάντησης· χτίζεται από τη σταθερά για τον φύλακα guard-comma-kai.
+const C = ',';
+const RENT_TAX_RUN3 = `Με 650€ τον μήνα, το ετήσιο ακαθάριστο εισόδημα είναι 7.800€, αλλά το ακριβές ποσό φόρου το βγάζει ο υπολογισμός στη Λογιστική, με βάση την κλίμακα ενοικίων του 2026.\n\nΗ μέθοδος: από το ακαθάριστο αφαιρείται η τεκμαρτή έκπτωση 5% (ισχύει εφόσον το ενοίκιο εισπράττεται μέσω τράπεζας, όπως το δικό σου)${C} και το υπόλοιπο φορολογείται κλιμακωτά με την κλίμακα ακινήτων.\n\nΔες τον ακριβή υπολογισμό στη Λογιστική.\n\n[[go:accounting]]`;
+const rt = byId('el-rent-tax');
+const erased = guardNumbers(RENT_TAX_RUN3, qualitySystem(rt, 'el', '2026-12-25', '25/12/2026').map(b => b.text), { user: [rt.question] });
+ok('15 ο έλεγχος της παραγωγής σβήνει μόνο το 7.800€', erased.stripped.join() === '7.800€' && !erased.text.includes('7.800') && erased.text.includes('650€') && erased.text.includes('5%') && erased.text.includes('[[go:accounting]]'), JSON.stringify(erased.stripped));
+
+// 16. ΕΤΟΣ ΜΕΤΑ ΑΠΟ «for» ΚΑΙ ΑΠΟΔΟΣΗ ΟΝΟΜΑΤΟΣ ΣΕ ΑΓΚΥΛΕΣ.
+const yr = gradeQuality(byId('en-airbnb'), 'Yes, you need an AMA. There is no official announcement yet for 2027.\n\n[[go:clients]]', sys('en-airbnb'));
+ok('16α «for 2027»: έτος, όχι ποσό', unsourced(yr).length === 0, yr.notes.join(' | '));
+const yrAmount = gradeQuality(byId('en-airbnb'), 'Yes, you need an AMA. The fine is 2027€.\n\n[[go:clients]]', sys('en-airbnb'));
+ok('16β «2027€»: ποσό χωρίς πηγή', unsourced(yrAmount).length === 1, yrAmount.notes.join(' | '));
+const gloss = gradeQuality(byId('en-missing'), 'You are missing the ATAK and the energy certificate. Add them in «Επαφές» [Contacts].\n\n[[go:documents]]', EVAL_PROPERTY);
+ok('16α «Επαφές» [Contacts]: απόδοση ονόματος, όχι παραπομπή', !has(gloss, CITE), gloss.notes.join(' | '));
 
 // ── ΤΟ ΓΥΑΛΙΣΜΑ ΒΕΛΤΙΩΝΕΙ ΤΑ ΠΡΟΧΕΙΡΑ ΚΑΙ ΔΕΝ ΧΑΛΑΕΙ ΤΑ ΚΑΛΑ ──
 const rows = Object.entries(QUALITY_FIXTURES).map(([id, raw]) => {
