@@ -8095,10 +8095,19 @@ tr.po-row-more { display: none; }
 .po-scroll-x, .plan-matrix, .table-wrap { position: relative; }
 
 /* ═══ Ο ΠΙΝΑΚΑΣ ΠΟΥ ΚΥΛΑ ΠΛΑΓΙΑ ΤΟ ΔΕΙΧΝΕΙ (lib/ui/scrollCue.ts, 25/12/2026) ═══
-   Το `data-sx` μπαίνει μόνο όταν το περιεχόμενο ξεχειλίζει. Τότε μια επίπεδη
-   λωρίδα των 24 στέκεται στη δεξιά ακμή πάνω από ό,τι συνεχίζει, με ένα μικρό
-   βέλος στην κορυφή της. Φεύγει όταν η κύλιση φτάσει στο τέλος. Επίπεδο
-   χρώμα της επιφάνειας και γραμμή-χάρακας: ούτε διαβάθμιση ούτε σκιά.
+   Το `data-sx` μπαίνει μόνο όταν το περιεχόμενο ξεχειλίζει. Τότε:
+
+   Η ΛΕΖΑΝΤΑ ΔΕΝ ΚΟΒΕΤΑΙ ΚΑΙ ΔΕΝ ΦΕΥΓΕΙ. Ηταν φαρδιά όσο ο πίνακας (620 μέσα σε
+   348), οπότε έβγαινε σε μία σειρά που κοβόταν στην ακμή («…τα κριτήρια έν»)
+   και κυλούσε μαζί με τις στήλες. Παίρνει το ορατό πλάτος (`--sx-w`),
+   αναδιπλώνεται μέσα του και μένει καρφωμένη αριστερά.
+
+   Η ΛΩΡΙΔΑ ΔΕΝ ΑΚΟΥΜΠΑ ΚΕΙΜΕΝΟ. Στενή (20), ΑΔΙΑΦΑΝΗΣ, στο χρώμα της επιφάνειας
+   και με γραμμή-χάρακα αριστερά: ό,τι συνεχίζει κόβεται καθαρά πίσω της, όπως
+   κόβεται στην ακμή του κουτιού, αντί να φαίνεται ξεθωριασμένο κάτω από ένα
+   πέπλο. Ξεκινά ΚΑΤΩ από τη λεζάντα (`--sx-top`) και το βέλος της κάθεται πάνω
+   στη δική της επιφάνεια, στο ύψος της κεφαλίδας των στηλών. Φεύγει όταν η
+   κύλιση φτάσει στο τέλος. Ούτε διαβάθμιση ούτε σκιά.
 
    ΓΙΑΤΙ ΠΛΕΓΜΑ. Η λωρίδα είναι `sticky` και ένα `sticky` δεν βγαίνει από το
    πλαίσιο που το περιέχει. Σε απλή ροή το πλαίσιο είναι ο περιέκτης (348) και η
@@ -8107,14 +8116,18 @@ tr.po-row-more { display: none; }
    ορατή ακμή σε όλη τη διαδρομή. Το πλάτος του πίνακα δεν αλλάζει.
    Μόνο όταν ο περιέκτης έχει ΕΝΑ παιδί (τον πίνακα): με περισσότερα, το κοινό
    κελί θα τα έστρωνε το ένα πάνω στο άλλο. Εκεί μένουν η εστίαση και το όνομα. */
+.po-scroll-x[data-sx] > .po-table > caption:not(.sr-only) {
+  position: sticky; left: 0; box-sizing: border-box;
+  inline-size: var(--sx-w, 100%); max-inline-size: var(--sx-w, 100%); text-wrap: balance;
+}
 .po-scroll-x[data-sx]:has(> :only-child) { display: grid; grid-template-columns: minmax(min-content, 100%); }
 .po-scroll-x[data-sx]:has(> :only-child) > * { grid-column: 1; grid-row: 1; }
 .po-scroll-x[data-sx]:has(> :only-child)::after {
   content: ''; grid-column: 1; grid-row: 1; justify-self: end; position: sticky; right: 0; z-index: 2;
-  width: 24px; box-sizing: border-box; pointer-events: none;
+  width: 20px; box-sizing: border-box; margin-top: var(--sx-top, 0px); pointer-events: none;
   border-left: 1px solid var(--border-default);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237d8799' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center 14px / 16px 16px no-repeat,
-    color-mix(in srgb, var(--bg-surface) 86%, transparent);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237d8799' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center 9px / 16px 16px no-repeat,
+    var(--bg-surface);
   opacity: 1; transition: opacity 0.18s ease;
 }
 .po-scroll-x[data-sx="end"]:has(> :only-child)::after { opacity: 0; }
