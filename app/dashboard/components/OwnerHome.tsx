@@ -12,7 +12,9 @@
 // από το lib/home/ownerFour.ts, με τις ίδιες μηχανές που τροφοδοτούν την
 // υπόλοιπη οθόνη. Ενα μόνο μπλε κουμπί, η αποστολή στον λογιστή.
 // ═══════════════════════════════════════════════════════════════════════════
-import { Fragment, useId, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import DotRow from '@/components/DotRow';
+import { dotParts } from '@/lib/ui/metaLine';
 import { Btn } from '@/components/Theme';
 import { useRememberedFlag } from '@/components/useRememberedFlag';
 import type { FourText } from '@/lib/home/ownerFour';
@@ -20,17 +22,16 @@ import type { FourText } from '@/lib/home/ownerFour';
 export type FourCellKey = 'enfia' | 'tax' | 'rent';
 
 /**
- * Η ΣΗΜΕΙΩΣΗ ΣΠΑΕΙ ΜΟΝΟ ΑΝΑΜΕΣΑ ΣΤΑ ΚΟΜΜΑΤΙΑ ΤΗΣ. «Εκτίμηση · 9η δόση 30/11/2026 ·
- * 10,79€» στα 390 έριχνε το «· 10,79€» μόνο του στη δεύτερη σειρά, με την
- * τελεία μπροστά. Κάθε κομμάτι μένει ενωμένο και η τελεία μένει στο τέλος του
- * προηγούμενου, οπότε η σειρά που ξεκινά δεν ξεκινά ποτέ με σύμβολο.
+ * Η ΣΗΜΕΙΩΣΗ ΣΠΑΕΙ ΜΟΝΟ ΑΝΑΜΕΣΑ ΣΤΑ ΚΟΜΜΑΤΙΑ ΤΗΣ, ΧΩΡΙΣ «·» ΣΤΗΝ ΑΚΡΗ. «Εκτίμηση ·
+ * 9η δόση 30/11/2026 · 10,79€» στα 390 έριχνε πρώτα το «· 10,79€» μόνο του στη
+ * δεύτερη σειρά· μετά, με την τελεία κολλημένη στο προηγούμενο κομμάτι, η πρώτη
+ * σειρά έκλεινε με σύμβολο («Περσινό ποσό ·»). Η `DotRow` κρατά κάθε κομμάτι
+ * ενωμένο και κρύβει την τελεία της αλλαγής σειράς (25/12/2026).
  */
 function noteParts(note: string): ReactNode {
-  const parts = note.split(' · ');
+  const parts = dotParts(note);
   if (parts.length < 2) return note;
-  return parts.map((p, i) => (
-    <Fragment key={i}>{i > 0 && ' '}<span className="oh-nw">{p}{i < parts.length - 1 && ' ·'}</span></Fragment>
-  ));
+  return <DotRow>{parts}</DotRow>;
 }
 
 const Chev = () => (

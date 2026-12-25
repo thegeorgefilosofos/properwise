@@ -16,3 +16,9 @@ export const metaLine = (...parts: (string | number | null | undefined | false)[
  *  δίπλα στη «·», που δεν μένει ούτε στην άκρη ούτε στην αρχή της σειράς. Στο ίδιο σημείο με το
  *  `metaLine` για να μένει μία η γραφή· όταν το κείμενο είναι κομμάτια, `metaLine`. */
 export const glueDots = (text: string): string => text.replace(/ · /g, '\u00a0·\u00a0');
+
+/** Τα κομμάτια ενός έτοιμου κειμένου με «·», όποια κενά κι αν έχει γύρω της
+ *  (απλά ή αδιάσπαστα). Τα παίρνει η `DotRow` (components/DotRow.tsx), που
+ *  σπάει τη γραμμή μόνο ΑΝΑΜΕΣΑ στα κομμάτια και κρύβει τη «·» της αλλαγής. */
+export const dotParts = (text: string): string[] =>
+  text.split(/[ \u00a0]·[ \u00a0]/).map(p => p.trim()).filter(Boolean);

@@ -163,11 +163,13 @@ export const ECB_SERIES: readonly SeriesSpec[] = [
   { key: 'bog_housing_floating', label: 'Κυμαινόμενο ή σταθερό έως 1 έτος', source: 'ΕΚΤ, στοιχεία Τράπεζας της Ελλάδος',
     min: RATE_MIN, max: RATE_MAX,
     candidates: [{ flow: 'MIR', series: 'M.GR.B.A2C.F.R.A.2250.EUR.N', basis: 'νέες χορηγήσεις' }] },
-  // TODO(19/10/2026): η A2C.K απαντά 500 από την ΕΚΤ σε κάθε πρωινή εκτέλεση
-  // (log της market-data-updater, 08:00:08 UTC) και δεν έχει γραφτεί ποτέ στο
-  // market_rates. Μένει ως έχει: η σειρά που την αντικαθιστά δεν επαληθεύτηκε,
-  // γιατί το data-api.ecb.europa.eu δεν ανοίγει από το περιβάλλον ανάπτυξης.
-  // Ως τότε ο υπολογιστής στεγαστικού ανοίγει στο «Κυμαινόμενο» (`startRates`).
+  // Η A2C.K ΑΠΑΝΤΑ (σημείωση 25/12/2026, στη θέση ενός TODO της 19/10/2026). Τότε
+  // η σειρά γύριζε 500 σε κάθε πρωινή εκτέλεση και δεν είχε γραφτεί ποτέ στο
+  // market_rates. Στις 25/12/2026 η `market_feed_health()` της παραγωγής έδωσε
+  // 10 από 10 μετά το πέρασμα των 14:36 UTC, δηλαδή ήρθε και αυτή. Η σειρά δεν
+  // διαβάστηκε από το περιβάλλον ανάπτυξης (το data-api.ecb.europa.eu δεν
+  // ανοίγει από εκεί). Το πού ανοίγει ο υπολογιστής στεγαστικού το ορίζει η
+  // `startRates`, όχι αυτό το σχόλιο.
   { key: 'bog_housing_fixed', label: 'Σταθερό πάνω από 1 έτος', source: 'ΕΚΤ, στοιχεία Τράπεζας της Ελλάδος',
     min: RATE_MIN, max: RATE_MAX,
     candidates: [{ flow: 'MIR', series: 'M.GR.B.A2C.K.R.A.2250.EUR.N', basis: 'νέες χορηγήσεις' }] },
@@ -618,6 +620,11 @@ export interface FeedOptions {
   budgetMs?: number;
   /** Ο χρόνος κάθε προσπάθειας. Προεπιλογή `[FETCH_TIMEOUT_MS, RETRY_TIMEOUT_MS]`. */
   timeoutsMs?: readonly number[];
+  /**
+   * Η ταυτότητα της τελευταίας γραμμής. Οταν δίνεται, το πέρασμα ζητά ΜΟΝΟ ό,τι
+   * δεν έχει έρθει σήμερα (`pendingSeries`)· χωρίς αυτήν ζητά όλες τις σειρές.
+   */
+  previous?: Provenance | null;
 }
 
 export interface FeedOutcome {
@@ -625,6 +632,42 @@ export interface FeedOutcome {
   fresh: Provenance;
   /** Μία γραμμή ανά τιμή που δεν ήρθε, με τον λόγο. */
   problems: string[];
+  /** Οσα είχαν ήδη έρθει σήμερα και δεν ζητήθηκαν ξανά. Κενό χωρίς `previous`. */
+  kept: MarketKey[];
+}
+
+/** Η ημέρα μιας στιγμής στην Αθήνα, «YYYY-MM-DD». Κενό αν η στιγμή δεν στέκει. */
+export function athensDay(iso: string): string {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return '';
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Athens', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date(t));
+}
+
+/**
+ * ΤΟ ΠΕΡΑΣΜΑ ΞΟΔΕΥΕΙ ΤΟΝ ΧΡΟΝΟ ΤΟΥ ΣΕ Ο,ΤΙ ΛΕΙΠΕΙ. Οι σειρές που δεν έχουν έρθει
+ * σήμερα (ημέρα Αθήνας του `fetchedAt`), η παλαιότερη πρώτη.
+ *
+ * ΜΕΤΡΗΜΕΝΟ ΣΤΗΝ ΠΑΡΑΓΩΓΗ (25/12/2026, net._http_response και
+ * `market_feed_health()`). Πέρασμα 08:00 UTC: 0 από 10· έξι σειρές έληξαν και
+ * στις δύο προσπάθειες (10″ και 25″) και τέσσερις δεν ξεκίνησαν, γιατί τελείωσαν
+ * τα 100″ του περάσματος. Χειροκίνητο πέρασμα 14:32 UTC: 8 από 10. Δεύτερο
+ * 14:36 UTC: υγεία εντάξει, 10 από 10. Η πηγή είναι κατά διαστήματα αργή, όχι
+ * κλειστή: ένα πέρασμα τη μέρα που ξαναζητά τα πάντα μέσα σε 100″ δεν
+ * συγκλίνει, τα επαναλαμβανόμενα ναι. Στις 22 ως 24/12 ο φύλακας των 09:00 UTC
+ * έγραφε «ΧΑΛΑΣΕ» κάθε μέρα, με πέντε σειρές σιωπηλές.
+ *
+ * Ο,τι ήρθε σήμερα δεν ξαναζητιέται: η τιμή και η ταυτότητά του μένουν άθικτες
+ * (`nextProvenance`). Ταυτότητα άλλης σειράς από του καταλόγου μετρά ως «δεν
+ * ήρθε». Με τίποτα να λείπει, η λίστα είναι κενή και το πέρασμα δεν κάνει κλήση.
+ */
+export function pendingSeries(previous: Provenance | null | undefined, nowIso: string): SeriesSpec[] {
+  const today = athensDay(nowIso);
+  return ECB_SERIES
+    .map((spec, i) => ({ spec, i, at: catalogEntry(previous, spec.key)?.fetchedAt ?? '' }))
+    .filter(x => !x.at || !today || athensDay(x.at) !== today)
+    .sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0) || a.i - b.i)
+    .map(x => x.spec);
 }
 
 /** Η ελάχιστη υπογραφή της `fetch` που χρειάζεται το πέρασμα. */
@@ -686,7 +729,8 @@ async function oneSeries(spec: SeriesSpec, c: SeriesCandidate, get: Getter,
  *   τιμές ενός περάσματος να τη μοιράζονται και η δοκιμή να είναι σταθερή.
  * @param get η κλήση δικτύου. Προεπιλογή η καθολική `fetch`.
  * @param opts παραλληλία, όριο περάσματος και χρόνοι προσπαθειών· οι δοκιμές
- *   τα μικραίνουν ώστε να μη χρειάζονται 35″ ανά σειρά.
+ *   τα μικραίνουν ώστε να μη χρειάζονται 35″ ανά σειρά. Με `previous`, το
+ *   πέρασμα ζητά μόνο ό,τι λείπει σήμερα, την παλαιότερη σειρά πρώτη.
  */
 export async function fetchLatest(fetchedAt: string, get: Getter = fetch as unknown as Getter,
   opts: FeedOptions = {}): Promise<FeedOutcome> {
@@ -695,6 +739,8 @@ export async function fetchLatest(fetchedAt: string, get: Getter = fetch as unkn
   const timeouts = opts.timeoutsMs ?? [FETCH_TIMEOUT_MS, RETRY_TIMEOUT_MS];
   const deadline = Date.now() + (opts.budgetMs ?? FEED_BUDGET_MS);
   const workers = Math.max(1, opts.concurrency ?? FETCH_CONCURRENCY);
+  const queue: readonly SeriesSpec[] = opts.previous ? pendingSeries(opts.previous, fetchedAt) : ECB_SERIES;
+  const kept = opts.previous ? ECB_SERIES.filter(sp => !queue.includes(sp)).map(sp => sp.key) : [];
 
   const one = async (spec: SeriesSpec) => {
     const reasons: string[] = [];
@@ -714,10 +760,10 @@ export async function fetchLatest(fetchedAt: string, get: Getter = fetch as unkn
 
   // Μια ουρά, λίγοι εργάτες: ο καθένας παίρνει την επόμενη σειρά όταν τελειώσει.
   let next = 0;
-  await Promise.all(Array.from({ length: Math.min(workers, ECB_SERIES.length) }, async () => {
-    while (next < ECB_SERIES.length) await one(ECB_SERIES[next++]);
+  await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
+    while (next < queue.length) await one(queue[next++]);
   }));
 
   problems.sort();
-  return { fresh, problems };
+  return { fresh, problems, kept };
 }

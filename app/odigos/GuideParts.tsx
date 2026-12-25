@@ -16,6 +16,7 @@ import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
 import { grDate } from '@/lib/core/format';
 import { monthGen, monthShort } from '@/lib/core/months';
 import { T } from '@/components/tokens';
+import DotRow from '@/components/DotRow';
 import { SectionHead, WRAP, WRAP_PAD } from '../PublicChrome';
 import { LINK_STYLE } from '../linkStyle';
 import { BackLink } from '../BackLink';
@@ -173,19 +174,18 @@ export function GuideUpdated({ guide }: { guide: Guide }) {
     // ΜΙΑ ΓΡΑΜΜΗ (κριτική σχεδίασης, 10/12/2026): υπογραφή, ημερομηνία, πηγές.
     // Η νομική βάση και ο έλεγχος των κανόνων κατέβηκαν στην «Τεκμηρίωση».
     <div className="gd-meta">
+      {/* ΚΑΘΕ ΚΟΜΜΑΤΙ ΟΛΟΚΛΗΡΟ ΣΤΗ ΣΕΙΡΑ ΤΟΥ (25/12/2026). Με αδιάσπαστα κενά γύρω
+          από τη «·» η γραμμή έσπαγε στα 390 μέσα στο «Τελευταία / ενημέρωση».
+          Η `DotRow` σπάει μόνο ανάμεσα στα κομμάτια και κρύβει τη «·» της
+          αλλαγής σειράς: ούτε στο τέλος ούτε στην αρχή της. */}
       <p>
-        {GUIDE_AUTHOR}{'\u00a0·\u00a0'}
-        Τελευταία ενημέρωση{'\u00a0'}<time dateTime={guide.updated}>{grDate(guide.updated)}</time>
-        {/* Η ημέρα ελέγχου των πηγών, μόνο όταν ο οδηγός τη δηλώνει. */}
-        {guide.checkedAt && <>
-          {'\u00a0·\u00a0'}
-          Έλεγχος πηγών <time dateTime={guide.checkedAt}>{grDate(guide.checkedAt)}</time>
-        </>}
-        {/* Η «·» ΟΥΤΕ ΣΤΗΝ ΑΡΧΗ ΟΥΤΕ ΣΤΟ ΤΕΛΟΣ ΤΗΣ ΣΕΙΡΑΣ: στο κινητό έμενε μόνη της
-            στην αρχή της δεύτερης γραμμής, μετά στο τέλος της πρώτης. Αδιάσπαστα
-            κενά και από τις δύο πλευρές (lib/ui/metaLine.ts, 16/12/2026). */}
-        {'\u00a0·\u00a0'}
-        <a href={`#${SOURCES_SECTION.id}`} className="lp-link" style={META_LINK}>Πηγές</a>
+        <DotRow>
+          {GUIDE_AUTHOR}
+          <>Τελευταία ενημέρωση{'\u00a0'}<time dateTime={guide.updated}>{grDate(guide.updated)}</time></>
+          {/* Η ημέρα ελέγχου των πηγών, μόνο όταν ο οδηγός τη δηλώνει. */}
+          {guide.checkedAt && <>Έλεγχος πηγών{'\u00a0'}<time dateTime={guide.checkedAt}>{grDate(guide.checkedAt)}</time></>}
+          <a href={`#${SOURCES_SECTION.id}`} className="lp-link" style={META_LINK}>Πηγές</a>
+        </DotRow>
       </p>
     </div>
   );
