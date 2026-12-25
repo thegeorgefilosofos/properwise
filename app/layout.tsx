@@ -9,6 +9,7 @@ import VercelAnalytics from "./VercelAnalytics";
 import { ToastHost } from "@/components/Toast";
 import ErrorListener from "@/components/ErrorListener";
 import JustifyPolish from "@/components/JustifyPolish";
+import ScrollCue from "@/components/ScrollCue";
 import { ConfirmHost } from "@/components/ConfirmDialog";
 import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, HOME_TAB_TITLE } from "@/lib/core/site";
 // Η εικόνα με την έκδοσή της (`?v=`, app/og/version.ts): νέο σχέδιο, νέα διεύθυνση.
@@ -257,6 +258,8 @@ export default async function RootLayout({
           <PwaProvider />
           {/* Κλείνει τις τρύπες της πλήρους στοίχισης (βλ. JustifyPolish.tsx). */}
           <JustifyPolish />
+          {/* Οι πίνακες που κυλούν πλάγια το δείχνουν και παίρνουν εστίαση (βλ. ScrollCue.tsx). */}
+          <ScrollCue />
           {/* Μέτρηση επισκεψιμότητας χωρίς cookies και χωρίς ταυτοποίηση (βλ. VercelAnalytics.tsx). */}
           <VercelAnalytics />
         </ThemeProvider>

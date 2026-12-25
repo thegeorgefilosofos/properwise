@@ -2790,6 +2790,17 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
   .cal-ev-date[data-today] { color: var(--text-primary); font-weight: 600; }
   .cal-ev-head { margin-bottom: 0; }
   .cal-ev-ttl-btn { width: 100%; min-height: var(--ds-row); justify-content: flex-start; }
+  /* Ο ΤΙΤΛΟΣ ΔΕΝ ΚΟΒΕΤΑΙ ΣΤΗ ΜΕΣΗ ΛΕΞΗΣ (25/12/2026). Στα 390 η ατζέντα έγραφε
+     «Ενοίκιο Δεκεμβρίο…», «Τέλος ανθεκτικότητας κλιματική…», «Δόση δανείου,
+     Τράπεζα …»: ο τίτλος είναι το μόνο που λέει ΤΙ είναι η γραμμή. Στο τηλέφωνο
+     αναδιπλώνεται σε δεύτερη σειρά· δύο σειρές των 14 χωρούν μέσα στα 48 της
+     γραμμής, οπότε το ύψος δεν αλλάζει. Ημερομηνία και ποσό μένουν στη γραμμή
+     γραφής της πρώτης σειράς. Στον υπολογιστή η `.po-elide` μένει όπως ήταν. */
+  .cal-ev-ttl.po-elide { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.4; text-wrap: pretty; }
+  .cal-ev-ttl-btn { padding-block: 4px; }
+  /* Η κουκκίδα στην πρώτη σειρά του τίτλου, δίπλα στην ημερομηνία, όχι στο
+     κέντρο μιας γραμμής δύο σειρών: κάθεται στη γραμμή γραφής, στο ύψος των πεζών. */
+  .cal-ev-dot, .cal-ev-ser { align-self: baseline; }
   /* Το ληξιπρόθεσμο το λένε η κουκκίδα και η ημερομηνία· τρίτο κόκκινο στον
      τίτλο θα έκανε την ενότητα ένα κόκκινο μπλοκ. */
   .cal-ev[data-overdue] .cal-ev-ttl { color: var(--text-primary); }
@@ -4510,7 +4521,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 /* Η λεζάντα είναι η ταινία τίτλου του κουτιού, όχι ελεύθερο κείμενο από πάνω. */
 .po-table caption {
-  caption-side: top; text-align: left;
+  caption-side: top; text-align: left; text-wrap: balance;
   padding: 11px 14px;
   font-size: 13px; font-weight: 600; color: var(--text-tertiary);
   background: var(--bg-elevated);
@@ -8083,6 +8094,57 @@ tr.po-row-more { display: none; }
    τη φύλαξη δωρεάν, σε έντεκα σημεία: εμπιστοσύνη, υπολογιστές, ταμπλό. */
 .po-scroll-x, .plan-matrix, .table-wrap { position: relative; }
 
+/* ═══ Ο ΠΙΝΑΚΑΣ ΠΟΥ ΚΥΛΑ ΠΛΑΓΙΑ ΤΟ ΔΕΙΧΝΕΙ (lib/ui/scrollCue.ts, 25/12/2026) ═══
+   Το `data-sx` μπαίνει μόνο όταν το περιεχόμενο ξεχειλίζει. Τότε:
+
+   Η ΛΕΖΑΝΤΑ ΔΕΝ ΚΟΒΕΤΑΙ ΚΑΙ ΔΕΝ ΦΕΥΓΕΙ. Ηταν φαρδιά όσο ο πίνακας (620 μέσα σε
+   348), οπότε έβγαινε σε μία σειρά που κοβόταν στην ακμή («…τα κριτήρια έν»)
+   και κυλούσε μαζί με τις στήλες. Παίρνει το ορατό πλάτος (`--sx-w`),
+   αναδιπλώνεται μέσα του και μένει καρφωμένη αριστερά.
+
+   Η ΛΩΡΙΔΑ ΔΕΝ ΑΚΟΥΜΠΑ ΚΕΙΜΕΝΟ. Στενή (20), ΑΔΙΑΦΑΝΗΣ, στο χρώμα της επιφάνειας
+   και με γραμμή-χάρακα αριστερά: ό,τι συνεχίζει κόβεται καθαρά πίσω της, όπως
+   κόβεται στην ακμή του κουτιού, αντί να φαίνεται ξεθωριασμένο κάτω από ένα
+   πέπλο. Ξεκινά ΚΑΤΩ από τη λεζάντα (`--sx-top`) και το βέλος της κάθεται πάνω
+   στη δική της επιφάνεια, στο ύψος της κεφαλίδας των στηλών. Φεύγει όταν η
+   κύλιση φτάσει στο τέλος. Ούτε διαβάθμιση ούτε σκιά.
+
+   ΓΙΑΤΙ ΠΛΕΓΜΑ. Η λωρίδα είναι `sticky` και ένα `sticky` δεν βγαίνει από το
+   πλαίσιο που το περιέχει. Σε απλή ροή το πλαίσιο είναι ο περιέκτης (348) και η
+   λωρίδα θα έφευγε μαζί με τον πίνακα· ως πλέγμα μίας στήλης, πίνακας και
+   λωρίδα μοιράζονται το ίδιο κελί, φαρδύ όσο ο πίνακας· η λωρίδα μένει στην
+   ορατή ακμή σε όλη τη διαδρομή. Το πλάτος του πίνακα δεν αλλάζει.
+   Μόνο όταν ο περιέκτης έχει ΕΝΑ παιδί (τον πίνακα): με περισσότερα, το κοινό
+   κελί θα τα έστρωνε το ένα πάνω στο άλλο. Εκεί μένουν η εστίαση και το όνομα. */
+.po-scroll-x[data-sx] > .po-table > caption:not(.sr-only) {
+  position: sticky; left: 0; box-sizing: border-box;
+  inline-size: var(--sx-w, 100%); max-inline-size: var(--sx-w, 100%); text-wrap: balance;
+}
+.po-scroll-x[data-sx]:has(> :only-child) { display: grid; grid-template-columns: minmax(min-content, 100%); }
+.po-scroll-x[data-sx]:has(> :only-child) > * { grid-column: 1; grid-row: 1; }
+.po-scroll-x[data-sx]:has(> :only-child)::after {
+  content: ''; grid-column: 1; grid-row: 1; justify-self: end; position: sticky; right: 0; z-index: 2;
+  width: 20px; box-sizing: border-box; margin-top: var(--sx-top, 0px); pointer-events: none;
+  border-left: 1px solid var(--border-default);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237d8799' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center 9px / 16px 16px no-repeat,
+    var(--bg-surface);
+  opacity: 1; transition: opacity 0.18s ease;
+}
+.po-scroll-x[data-sx="end"]:has(> :only-child)::after { opacity: 0; }
+/* ΤΟ ΔΑΧΤΥΛΙΔΙ ΕΣΤΙΑΣΗΣ ΕΚΕΙ ΟΠΟΥ ΦΑΙΝΕΤΑΙ (25/12/2026). Με `outline-offset: 2px`
+   πάνω στον ίδιο τον περιέκτη το δαχτυλίδι έβγαινε έξω του· ο γονιός του
+   (`.po-table-box`) κόβει ό,τι ξεχειλίζει για να κρατά στρογγυλές γωνίες: η
+   εστίαση δεν φαινόταν καθόλου (e2e:rendered, ΕΣΤΙΑΣΗ, /trust). Μέσα στον
+   περιέκτη το σκεπάζουν η καρφωμένη πρώτη στήλη και η λωρίδα της κύλισης.
+   Οταν υπάρχει το κουτί του πίνακα, το δαχτυλίδι το φορά ΕΚΕΙΝΟ, γύρω από όλο
+   τον πίνακα, με τις γωνίες του· αλλιώς μένει μέσα στον περιέκτη. Ιδιο πάχος
+   και χρώμα με τα υπόλοιπα δαχτυλίδια της εφαρμογής. */
+.po-scroll-x[data-sx]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.po-table-box:has(> .po-scroll-x[data-sx]:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.po-table-box > .po-scroll-x[data-sx]:focus-visible { outline: none; }
+@media (prefers-reduced-motion: reduce) { .po-scroll-x[data-sx]:has(> :only-child)::after { transition: none; } }
+@media print { .po-scroll-x[data-sx]:has(> :only-child)::after { display: none; } }
+
 /* ═══ ΤΑ ΠΕΔΙΑ ΣΤΑ 16px ΣΕ ΚΑΘΕ ΣΥΣΚΕΥΗ ΑΦΗΣ, ΟΧΙ ΜΟΝΟ ΣΕ ΣΤΕΝΗ ΟΘΟΝΗ ═══════
    Ο κανόνας ζούσε μέσα σε `@media (max-width: 640px)`, δηλαδή έκρινε το ΠΛΑΤΟΣ
    του παραθύρου. Το iPad σε κάθετη θέση είναι 820 pixel: πέρναγε έξω από το
@@ -9709,6 +9771,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* Το «Τι θα χρειαστεί ο λογιστής» ξεκινά από την ακμή της κάρτας, όχι από το
    γέμισμα του κουμπιού: το βέλος στέκεται κάτω από το «Για τον λογιστή». */
 .acd-list-toggle.po-btn, .e2-more.po-btn { --btn-pad: 9px 0; }
+/* ΤΟ ΒΕΛΟΣ ΣΤΗΝ ΑΚΜΗ, ΟΧΙ ΤΟ ΚΟΥΤΙ ΤΟΥ (25/12/2026). Το εικονίδιο των 14 έχει το
+   σχέδιό του 5 εικονοστοιχεία μέσα από το αριστερό του όριο και το κουμπί ένα
+   διάφανο περίγραμμα του 1: το βέλος στεκόταν 6 μέσα από την ακμή του κειμένου
+   από πάνω του. Το κουτί του τραβιέται αριστερά όσο το κενό του. */
+.acd-list-toggle.po-btn > svg:first-child { margin-left: -6px; }
 /* Στον υπολογιστή ο σύνδεσμος του λογιστή κάθεται κάτω από τα κουμπιά του
    πακέτου, στη δεξιά τους ακμή, όχι μόνος του αριστερά. */
 @media (min-width: 601px) {
@@ -11780,7 +11847,20 @@ button.oh-hit:hover .oh-chev { color: var(--text-primary); }
   font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-primary);
 }
 .oh-n { font-size: var(--ds-fs-meta); line-height: 1.45; color: var(--text-tertiary); font-variant-numeric: tabular-nums; text-wrap: pretty; }
-.oh-nw { white-space: nowrap; }
+/* ═══ ΓΡΑΜΜΗ «α · β · γ» ΧΩΡΙΣ «·» ΣΤΗΝ ΑΚΡΗ ΤΗΣ ΣΕΙΡΑΣ (components/DotRow.tsx) ═══
+   Κάθε μονάδα φέρνει τη «·» μπροστά της, σε κουτί πλάτους `--dot-w`. Η γραμμή
+   στέκεται ένα `--dot-w` αριστερότερα και κόβεται λίγο πριν από την ακμή του
+   περιεχομένου: η «·» της μονάδας που ανοίγει σειρά μένει έξω από το κόψιμο. Τα
+   3px πριν από την ακμή αφήνουν χώρο στο περίγραμμα εστίασης ενός συνδέσμου.
+   `balance`: όταν η γραμμή σπάει, οι σειρές μοιράζονται· δεν μένει μία μονάδα
+   («Πηγές», «35,66€») μόνη της κάτω από μια γεμάτη σειρά. */
+.dot-row {
+  --dot-w: 0.9em; display: block; margin-left: calc(-1 * var(--dot-w)); text-wrap: balance;
+  clip-path: inset(-1em -1em -1em calc(var(--dot-w) - 3px));
+}
+.dot-u { display: inline-block; max-width: 100%; vertical-align: baseline; }
+.dot-u:first-child { padding-left: var(--dot-w); }
+.dot-s { display: inline-block; width: var(--dot-w); text-align: center; }
 .oh-chev { position: absolute; top: var(--ds-s3); right: var(--ds-s2); color: var(--text-tertiary); transition: color 0.15s; }
 .oh-bar { display: block; height: 4px; margin-top: var(--ds-s1); border-radius: var(--ds-r-pill); background: var(--border-subtle); overflow: hidden; }
 .oh-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--positive); }
