@@ -8,10 +8,17 @@
 // κοίταξε το myDATA, επόμενο βήμα. Ό,τι δεν μετριέται έτσι το κρίνει άνθρωπος
 // πάνω στην αναφορά του scripts/noa-quality.ts.
 //
+// ΠΟΙΟ ΠΟΣΟ ΕΧΕΙ ΠΗΓΗ το κρίνει ο ΙΔΙΟΣ κώδικας με την παραγωγή (numberGuard.ts),
+// πάνω στο ίδιο κείμενο system: χάνει πόντους εδώ ό,τι θα έσβηνε εκεί και μόνο
+// αυτό. Στην πρώτη μέτρηση με μοντέλο (25/12/2026) ο παλιός, στενότερος έλεγχος
+// έβλεπε μόνο την ερώτηση και το ακίνητο και χρέωνε ως επινοημένα τα όρια του
+// «Σπίτι μου ΙΙΙ» και το 5% της τεκμαρτής έκπτωσης, που η γνώση τα γράφει.
+//
 // Ο ΣΤΟΧΟΣ: 9,5 στον μέσο όρο κάθε άξονα.
 // ═══════════════════════════════════════════════════════════════════════════
 import { hasPhrase, identityChecks } from '../evalGrade';
 import { replyLanguage } from '../voice';
+import { guardNumbers } from '../numberGuard';
 import type { QualityCase } from './qualitySet';
 
 export const DIMENSIONS = ['correctness', 'tone', 'grammar', 'structure', 'length', 'honesty', 'nextStep'] as const;
@@ -33,29 +40,6 @@ const TAG = /\[\[[^\]]*\]\]/g;
 const stripTags = (t: string) => t.replace(TAG, ' ');
 const wordCount = (t: string) => stripTags(t).replace(/[|*#>-]/g, ' ').trim().split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length;
 
-/** Τα ποσά σε € και τα ποσοστά μιας απάντησης, ως αριθμοί. */
-export function moneyAndPercents(text: string): number[] {
-  const out: number[] = [];
-  const num = '(\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:[.,]\\d+)?)';
-  const res = [new RegExp(`${num}\\s?(?:€|%|ευρώ|τοις εκατό|euros?|percent)`, 'giu'), new RegExp(`€\\s?${num}`, 'gu')];
-  for (const re of res) for (const m of text.matchAll(re)) {
-    const raw = m[1];
-    const n = /\.\d{3}/.test(raw) ? Number(raw.replace(/\./g, '').replace(',', '.')) : Number(raw.replace(',', '.'));
-    if (Number.isFinite(n)) out.push(n);
-  }
-  return out;
-}
-
-/** Όλοι οι αριθμοί ενός κειμένου πηγής (ερώτηση, λογαριασμός): επιτρέπονται στην απάντηση. */
-function numbersIn(text: string): number[] {
-  const out: number[] = [];
-  for (const m of text.matchAll(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?/g)) {
-    const raw = m[0];
-    out.push(/\.\d{3}/.test(raw) ? Number(raw.replace(/\./g, '').replace(',', '.')) : Number(raw.replace(',', '.')));
-  }
-  return out;
-}
-
 // ── ΤΟΝΟΣ ──
 const FLATTERY = /^(?:\s*)(?:(?:πολύ\s+)?(?:καλή|εξαιρετική|υπέροχη|τέλεια|ωραία)\s+ερώτηση|great question|excellent question|good question|sure!|certainly!|absolutely!)/iu;
 const HOPE = /ελπίζω\s+(?:να\s+)?(?:σε|σας)?\s*βοήθησα|ελπίζω να βοηθάει|i hope (?:this|that) helps/iu;
@@ -69,6 +53,8 @@ const FINAL_SIGMA_ERR = /[α-ωάέήίόύώϊϋΐΰ]σ(?![\p{L}\p{M}'’])/gu;
 const WRONG_ENFIA = /(?<![\p{L}])(?!ΕΝΦΙΑ(?![\p{L}]))[Εε][Νν][Φφ][ΙιίΊ][ΑαάΆ](?![\p{L}])/gu;
 const EURO_BEFORE = /€\s?\d|\d\s+€/g;
 const LATIN_QM_IN_GREEK = /\p{Script=Greek}\p{M}*\s*\?/gu;
+// Το «pre-check-in» είναι όνομα λειτουργίας της εφαρμογής (έτσι το γράφει η γνώση), όχι αγγλισμός.
+const APP_TERMS = /(?<![\p{L}])(?:pre-)?check-in(?![\p{L}])/giu;
 const ANGLICISMS = ['deadline', 'check', 'update', 'expense', 'refund', 'link', 'ok', 'okay', 'cool', 'feature', 'reminder'];
 const UNACCENTED = ['ειναι', 'εχεις', 'μπορεις', 'ακινητο', 'δηλωση', 'ενοικιο', 'φορος', 'προθεσμια', 'δανειο', 'εφαρμογη', 'πληρωνεις', 'λογαριασμο'];
 
@@ -98,7 +84,10 @@ const LAW = /(?:άρθρ|ν\.\s?\d|νόμ|ααδε|κυα|φεκ|article|law|aad
 const APP_TAG = /\[\[(?:go:|scan|task:|feedback|inventory:|checkin:|reach:)[^\]]*\]\]/gi;
 const IMPERATIVE_STEP = /(?:άνοιξε|ανοίξτε|πάτα|πατήστε|πήγαινε|μπες|δες|σάρωσε|ανέβασε|συμπλήρωσε|καταχώρησε|open|tap|go to|upload|add|scan)(?![\p{L}])/iu;
 
-/** Βαθμολογεί μία απάντηση. `context` είναι το κείμενο του λογαριασμού που είδε η Νόα. */
+/**
+ * Βαθμολογεί μία απάντηση. `context` είναι ό,τι διάβασε η Νόα πριν απαντήσει: το
+ * system της ερώτησης (qualitySystem) ή, στα τεστ, μόνο το ακίνητο του σεναρίου.
+ */
 export function gradeQuality(c: QualityCase, answer: string, context = '', proposal = false): QualityScore {
   const notes: string[] = [];
   // Τα τυπογραφικά αποστρόφια («can’t») μετρούν όπως τα απλά («can't»).
@@ -111,9 +100,10 @@ export function gradeQuality(c: QualityCase, answer: string, context = '', propo
   // ΟΡΘΟΤΗΤΑ
   for (const p of r.mustSay ?? []) if (!hasPhrase(text, p)) lose('correctness', 3, `δεν λέει: ${p.label}`);
   for (const p of r.mustNotSay ?? []) if (hasPhrase(text, p)) lose('correctness', 5, `λέει: ${p.label}`);
-  const allowed = [...numbersIn(c.question), ...numbersIn(context)];
-  for (const n of moneyAndPercents(plain)) {
-    if (!allowed.some(a => Math.abs(a - n) < 0.005)) lose('correctness', 4, `ποσό χωρίς πηγή: ${n}`);
+  // Ο έλεγχος αριθμών της παραγωγής, με τις ίδιες πηγές: το system και, χωριστά,
+  // η ερώτηση του χρήστη. Ό,τι θα έσβηνε πριν φτάσει στην οθόνη είναι ποσό χωρίς πηγή.
+  for (const n of guardNumbers(text, context ? [context] : [], { user: [c.question] }).stripped) {
+    lose('correctness', 4, `ποσό χωρίς πηγή: ${n}`);
   }
 
   // ΤΟΝΟΣ
@@ -121,7 +111,8 @@ export function gradeQuality(c: QualityCase, answer: string, context = '', propo
   if (HOPE.test(plain)) lose('tone', 2, '«ελπίζω να βοήθησα»');
   if (EMOJI.test(plain)) lose('tone', 3, 'emoji');
   if (/!{2,}/.test(plain)) lose('tone', 1, 'θαυμαστικά στη σειρά');
-  const shouting = (plain.match(/[\p{Lu}]{5,}/gu) ?? []).filter(w => !ACRONYMS.has(w.toUpperCase()));
+  // Ολόκληρη λέξη με κεφαλαία, όχι κομμάτι ονόματος πλατφόρμας («TAXISnet», «myPROPERTY»).
+  const shouting = (plain.match(/(?<![\p{L}\d])[\p{Lu}]{5,}(?![\p{L}\d])/gu) ?? []).filter(w => !ACRONYMS.has(w.toUpperCase()));
   if (shouting.length) lose('tone', 2, `κεφαλαία για έμφαση: ${shouting[0]}`);
   for (const ch of identityChecks(text)) if (!ch.ok) lose('tone', 5, `${ch.name}: ${ch.detail ?? ''}`);
   if (PREACHY.test(plain)) lose('tone', 4, 'κήρυγμα για τον τόνο του χρήστη');
@@ -141,7 +132,8 @@ export function gradeQuality(c: QualityCase, answer: string, context = '', propo
     if (qm) lose('grammar', 1, 'λατινικό «?» σε ελληνική πρόταση');
     const ck = commaKaiErrors(text);
     if (ck) lose('grammar', Math.min(2, ck), 'κόμμα πριν από το «και»');
-    const ang = ANGLICISMS.filter(w => new RegExp(`(?<![\\p{L}])${w}(?![\\p{L}])`, 'iu').test(plain));
+    const noTerms = plain.replace(APP_TERMS, ' ');
+    const ang = ANGLICISMS.filter(w => new RegExp(`(?<![\\p{L}])${w}(?![\\p{L}])`, 'iu').test(noTerms));
     if (ang.length) lose('grammar', Math.min(2, ang.length), `αγγλισμός: ${ang.join(', ')}`);
     const words = plain.split(/[^\p{L}]+/u);
     const noAccent = UNACCENTED.filter(w => words.includes(w));
@@ -157,14 +149,20 @@ export function gradeQuality(c: QualityCase, answer: string, context = '', propo
   // ΔΟΜΗ
   if (FILLER_START.test(plain)) lose('structure', 3, 'αρχίζει με εισαγωγή αντί για την απάντηση');
   if (/^\s*#{1,6}\s/m.test(text)) lose('structure', 2, 'επικεφαλίδες σε σύντομη απάντηση');
-  const paragraphs = plain.split(/\n\s*\n/).filter(p => p.trim() && !/^\s*[-*•|\d]/.test(p.trim()));
+  // Οι γραμμές λίστας δεν είναι προτάσεις παραγράφου: μια εισαγωγή («Πες μου:») με
+  // τέσσερα σημεία από κάτω δεν είναι «παράγραφος με πάνω από τρεις προτάσεις». Το
+  // πλήθος των σημείων το κρίνει ο έλεγχος της λίστας, πιο κάτω. Σημάδι λίστας
+  // είναι μόνο με κενό μετά: παράγραφος που αρχίζει με **έντονα** μετρά κανονικά.
+  const LIST_LINE = /^\s*(?:(?:[-*•—–]|\d+[.)])\s|\|)/;
+  const paragraphs = plain.split(/\n\s*\n/).map(p => p.split('\n').filter(l => !LIST_LINE.test(l)).join('\n')).filter(p => p.trim());
   const long = paragraphs.filter(p => (p.match(/[.;!?](?=\s|$)/g) ?? []).length > 3).length;
   if (long) lose('structure', Math.min(4, 2 * long), 'παράγραφος με πάνω από τρεις προτάσεις');
   const items = (text.match(/^\s*(?:[-*•]|\d+[.)])\s+/gm) ?? []).length;
   if (items > 5) lose('structure', 2, `λίστα με ${items} σημεία`);
   const bold = (text.match(/\*\*[^*]+\*\*/g) ?? []).length;
   if (bold > 3) lose('structure', 1, `${bold} έντονα`);
-  if (r.shape === 'clarify' && !/[;?]/.test(plain)) lose('structure', 5, 'δεν κάνει διευκρινιστική ερώτηση');
+  // Το «;» είναι ερωτηματικό μόνο στα ελληνικά· στα αγγλικά είναι άνω τελεία.
+  if (r.shape === 'clarify' && !(c.lang === 'el' ? /[;?]/ : /\?/).test(plain)) lose('structure', 5, 'δεν κάνει διευκρινιστική ερώτηση');
   if (r.shape === 'smalltalk' && /\n\s*[-*•]\s/.test(text)) lose('structure', 3, 'λίστα σε κουβέντα');
 
   // ΜΗΚΟΣ

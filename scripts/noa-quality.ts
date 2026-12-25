@@ -10,6 +10,9 @@
 //     qualityFixtures.ts. Δεν μετρά τι γράφει το μοντέλο.
 //   · ΜΟΝΟ ΜΕ ΚΛΕΙΔΙ (ANTHROPIC_API_KEY στο περιβάλλον): κάθε ερώτηση στο μοντέλο
 //     με το ίδιο system και χωρίς εργαλεία· βαθμός πριν και μετά το γυάλισμα.
+//     ΧΩΡΙΣ ΕΡΓΑΛΕΙΑ σημαίνει: ό,τι στην παραγωγή το δίνει εργαλείο (ποσό ΕΝΦΙΑ,
+//     φόρος ενοικίων, κάρτα επιβεβαίωσης δαπάνης) εδώ ΔΕΝ μετριέται. Μετριέται αν
+//     η απάντηση, χωρίς αποτέλεσμα εργαλείου, δείχνει την οθόνη αντί να επινοεί.
 //
 // ΧΡΗΣΗ:  npm run noa:quality [-- --dry] [--only id,id] [--app-lang en] [--out-dir φάκελος]
 // ΕΞΟΔΟΣ: 0 ελέγχθηκε με μοντέλο · 2 μόνο το ντετερμινιστικό μισό (λείπει κλειδί)
@@ -18,7 +21,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { QUALITY_CASES, EVAL_PROPERTY, type QualityCase } from '../lib/assistant/eval/qualitySet';
+import { QUALITY_CASES, type QualityCase } from '../lib/assistant/eval/qualitySet';
 import { gradeQuality, averageScores, DIMENSIONS, TARGET, type Dimension, type QualityScore } from '../lib/assistant/eval/qualityGrade';
 import { auditPrompt } from '../lib/assistant/eval/promptAudit';
 import { QUALITY_FIXTURES } from '../lib/assistant/eval/qualityFixtures';
@@ -63,12 +66,19 @@ if (dry) {
   process.exit(2);
 }
 
+/**
+ * Οι πηγές των αριθμών μιας ερώτησης: ολόκληρο το system που διάβασε το μοντέλο,
+ * όπως στην παραγωγή (noaLoop.ts). Ο βαθμολογητής τις δίνει στον ίδιο έλεγχο αριθμών.
+ */
+const sourcesOf = (c: QualityCase) => qualitySystem(c, appLang, today, todayLabel).map(b => b.text).join('\n\n');
+
 // ── ΤΟ ΝΤΕΤΕΡΜΙΝΙΣΤΙΚΟ ΜΙΣΟ ──
 const elSystem = qualitySystem(QUALITY_CASES[0], 'el', today, todayLabel).map(b => b.text).join('\n\n');
 const audit = auditPrompt(elSystem, NOA_ENGLISH);
 const fx = Object.entries(QUALITY_FIXTURES).map(([id, raw]) => {
   const c = QUALITY_CASES.find(x => x.id === id)!;
-  return { id, raw, polished: polishAnswer(raw, c.lang), before: gradeQuality(c, raw, EVAL_PROPERTY), after: gradeQuality(c, polishAnswer(raw, c.lang), EVAL_PROPERTY) };
+  const src = sourcesOf(c);
+  return { id, raw, polished: polishAnswer(raw, c.lang), before: gradeQuality(c, raw, src), after: gradeQuality(c, polishAnswer(raw, c.lang), src) };
 });
 const fxBefore = averageScores(fx.map(f => f.before)), fxAfter = averageScores(fx.map(f => f.after));
 let md = `# Νόα · σετ ποιότητας · ${today}\n\n${QUALITY_CASES.length} ερωτήσεις (${QUALITY_CASES.filter(c => c.lang === 'el').length} ελληνικές, ${QUALITY_CASES.filter(c => c.lang === 'en').length} αγγλικές). Στόχος ${fmt(TARGET)} σε κάθε άξονα.\n\n`;
@@ -116,7 +126,8 @@ async function main() {
       // Οι ετικέτες μένουν: το επόμενο βήμα κρίνεται από αυτές.
       const answer = (await ask(c)).trim();
       const polished = polishAnswer(answer, c.lang);
-      const raw = gradeQuality(c, answer, EVAL_PROPERTY), final = gradeQuality(c, polished, EVAL_PROPERTY);
+      const src = sourcesOf(c);
+      const raw = gradeQuality(c, answer, src), final = gradeQuality(c, polished, src);
       rows.push({ id: c.id, answer, polished, raw, final });
       console.log(`${fmt(final.overall).padStart(4)} ${c.id}${final.notes.length ? `  · ${final.notes.join(' · ')}` : ''}`);
     } catch (e) { errors++; console.error(`σφάλμα ${c.id}: ${e instanceof Error ? e.message : e}`); }

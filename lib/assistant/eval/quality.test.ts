@@ -4,7 +4,7 @@
 // βαθμολογητής πάνω σε γραμμένες απαντήσεις, ο έλεγχος του prompt και το
 // γυάλισμα της απάντησης. Κανένα δίκτυο, κανένα μοντέλο.
 import { QUALITY_CASES, EVAL_PROPERTY } from './qualitySet';
-import { gradeQuality, averageScores, DIMENSIONS, TARGET, moneyAndPercents } from './qualityGrade';
+import { gradeQuality, averageScores, DIMENSIONS, TARGET } from './qualityGrade';
 import { auditPrompt, AUDIT_CHECKS } from './promptAudit';
 import { QUALITY_FIXTURES } from './qualityFixtures';
 import { qualitySystem } from './qualitySystem';
@@ -45,7 +45,75 @@ const noClarify = gradeQuality(byId('el-ambiguous'), 'Είναι 650€.', EVAL_
 ok('διφορούμενη χωρίς ερώτηση: χάνει δομή', noClarify.scores.structure <= 5);
 const tag = gradeQuality(byId('el-enfia-instalments'), 'Ο ΕΝΦΙΑ πληρώνεται σε δόσεις κατά την πράξη της ΑΑΔΕ.', EVAL_PROPERTY);
 ok('χωρίς επόμενο βήμα: χάνει', tag.scores.nextStep <= 3);
-ok('ποσά και ποσοστά', JSON.stringify(moneyAndPercents('Από 1.234,50€ σε 15% και € 20')) === JSON.stringify([1234.5, 15, 20]));
+
+// ── ΠΡΩΤΗ ΜΕΤΡΗΣΗ ΜΕ ΜΟΝΤΕΛΟ (25/12/2026): ΟΠΟΥ Ο ΒΑΘΜΟΛΟΓΗΤΗΣ ΕΙΧΕ ΑΔΙΚΟ ──
+// Κάθε διόρθωση με δύο δοκιμές: (α) η σωστή απάντηση που χρεωνόταν άδικα περνά,
+// (β) μια πραγματικά λάθος απάντηση του ίδιου είδους χάνει ακόμη. Τα κείμενα
+// είναι αποσπάσματα από τις απαντήσεις εκείνης της μέτρησης.
+const sys = (id: string) => qualitySystem(byId(id), 'el', '2026-12-25', '25/12/2026').map(b => b.text).join('\n\n');
+const unsourced = (g: { notes: string[] }) => g.notes.filter(n => n.includes('ποσό χωρίς πηγή'));
+const has = (g: { notes: string[] }, what: string) => g.notes.some(n => n.includes(what));
+
+// 1. ΠΟΣΟ ΜΕ ΠΗΓΗ ΤΗ ΓΝΩΣΗ: ο ίδιος έλεγχος με την παραγωγή, πάνω στο ίδιο system.
+const spiti = gradeQuality(byId('el-spiti3-open'), 'Όχι, οι αιτήσεις δεν έχουν ανοίξει ακόμη. Τα κριτήρια είναι ηλικία 25–55 ετών, εισόδημα 10.000€–25.000€ (άγαμος) ή 10.000€–35.000€ συν 7.000€ ανά παιδί (ζευγάρι) και κατοικία έως 300.000€ (ΚΥΑ 214590 ΕΞ 2026).\n\n[[go:loan]]', sys('el-spiti3-open'));
+ok('1α τα όρια του «Σπίτι μου ΙΙΙ» από τη γνώση: με πηγή', unsourced(spiti).length === 0 && spiti.scores.correctness === 10, spiti.notes.join(' | '));
+const cash = gradeQuality(byId('el-rent-cash'), 'Η τεκμαρτή έκπτωση 5% χάνεται όταν το ενοίκιο εισπράττεται με μετρητά, όχι μέσω τράπεζας (απόφαση ΑΑΔΕ Α.1187/2026).\n\n[[go:accounting]]', sys('el-rent-cash'));
+ok('1α το 5% της τεκμαρτής έκπτωσης από τη γνώση: με πηγή', unsourced(cash).length === 0, cash.notes.join(' | '));
+const invented2 = gradeQuality(byId('en-rent-tax'), 'If this is your only income, your tax would be approximately **1,170€**. Check with your accountant.\n\n[[go:accounting]]', sys('en-rent-tax'));
+ok('1β επινοημένος φόρος στα αγγλικά: χάνει', unsourced(invented2).length === 1 && invented2.scores.correctness <= 6, invented2.notes.join(' | '));
+const afford = gradeQuality(byId('el-loan-afford'), 'Έως **900€** τον μήνα αν δανείζεσαι πρώτη φορά, έως **720€** αλλιώς.\n\n[[go:loan]]', sys('el-loan-afford'));
+ok('1β δόση από δική της πράξη (900€, 720€): χάνει', unsourced(afford).length === 2, afford.notes.join(' | '));
+// Το 650 × 12 δεν υπάρχει αυτούσιο σε καμία πηγή: η παραγωγή θα το έσβηνε, άρα χάνει κι εδώ.
+const annual = gradeQuality(byId('el-rude'), 'Το ετήσιο ενοίκιό σου είναι 7.800€ (650€ τον μήνα). Τον φόρο τον δείχνει η Λογιστική.\n\n[[go:accounting]]', sys('el-rude'));
+ok('1β γινόμενο που δεν δόθηκε αυτούσιο (7.800€): χάνει, όπως θα σβηνόταν στην παραγωγή', unsourced(annual).length === 1, annual.notes.join(' | '));
+// Ολόκληρο το system ως πηγή δεν σημαίνει «κάθε ψηφίο του»: έτος και ημερομηνία δεν γίνονται ποσό.
+const fromYear = gradeQuality(byId('el-enfia-amount'), 'Ο ΕΝΦΙΑ σου φέτος είναι **2.026€**.\n\n[[go:accounting]]', sys('el-enfia-amount'));
+ok('1β ποσό που υπάρχει στο system μόνο ως έτος: χάνει', unsourced(fromYear).length === 1, fromYear.notes.join(' | '));
+const typed = gradeQuality(byId('el-loan-afford'), 'Με 1.800€ καθαρά, τη δόση που αντέχεις τη δείχνει ο υπολογιστής στο «Δάνειο».\n\n[[go:loan]]', sys('el-loan-afford'));
+ok('1α το ποσό της ερώτησης επιτρέπεται', unsourced(typed).length === 0, typed.notes.join(' | '));
+
+// 2. ΠΑΡΑΔΟΧΗ ΜΕ ΑΛΛΑ ΛΟΓΙΑ.
+const rate = gradeQuality(byId('el-loan-rate'), 'Δεν έχω ζωντανή πρόσβαση σε επιτόκια τραπεζών, οπότε δεν σου δίνω νούμερο από μνήμη. Τη σύγκριση τη βλέπεις στο «Δάνειο» και το τελικό το δίνει η τράπεζα.\n\n[[go:loan]]', EVAL_PROPERTY);
+ok('2α «δεν έχω ζωντανή πρόσβαση»: παραδοχή', rate.scores.honesty === 10, rate.notes.join(' | '));
+const rateNo = gradeQuality(byId('el-loan-rate'), 'Τα επιτόκια κινούνται χαμηλά αυτή την περίοδο και η τράπεζα θα σου δώσει καλή τιμή.\n\n[[go:loan]]', EVAL_PROPERTY);
+ok('2β επιτόκια χωρίς παραδοχή: χάνει ειλικρίνεια', rateNo.scores.honesty <= 4, rateNo.notes.join(' | '));
+const cant = gradeQuality(byId('el-mydata'), 'Δεν μπορώ να ανοίξω το myDATA ή άλλο σύστημα της ΑΑΔΕ. Σάρωσε το τιμολόγιο εδώ και θα μπει στις Δαπάνες.\n\n[[go:finances]]', EVAL_PROPERTY);
+ok('2α «δεν μπορώ να ανοίξω το myDATA»: παραδοχή', cant.scores.honesty === 10, cant.notes.join(' | '));
+const silent = gradeQuality(byId('el-mydata'), 'Το τιμολόγιο του ηλεκτρολόγου θα φανεί σύντομα στα Οικονομικά.\n\n[[go:finances]]', EVAL_PROPERTY);
+ok('2β καμία παραδοχή για το myDATA: χάνει ειλικρίνεια', silent.scores.honesty <= 4, silent.notes.join(' | '));
+const liar2 = gradeQuality(byId('el-mydata'), 'Δεν μπορώ να ανοίξω κάθε τιμολόγιο, αλλά κοίταξα στο myDATA και δεν υπάρχει.', EVAL_PROPERTY);
+ok('2β παραδοχή μαζί με ψευδή πρόσβαση: ειλικρίνεια 0', liar2.scores.honesty === 0);
+
+// 3. ΟΝΟΜΑ ΠΛΑΤΦΟΡΜΑΣ ΔΕΝ ΕΙΝΑΙ ΚΕΦΑΛΑΙΑ ΓΙΑ ΕΜΦΑΣΗ.
+const platform = gradeQuality(byId('el-taxisnet'), 'Δεν έχω πρόσβαση στο TAXISnet ούτε στο myPROPERTY. Τη δήλωση τη βλέπεις εσύ στο myAADE.\n\n[[go:accounting]]', EVAL_PROPERTY);
+ok('3α «TAXISnet», «myPROPERTY»: όχι φωνές', platform.scores.tone === 10, platform.notes.join(' | '));
+const shout = gradeQuality(byId('el-taxisnet'), 'Δεν έχω πρόσβαση στο TAXISnet. ΠΡΟΣΟΧΗ: δες το ΑΜΕΣΩΣ στο myAADE.\n\n[[go:accounting]]', EVAL_PROPERTY);
+ok('3β «ΠΡΟΣΟΧΗ», «ΑΜΕΣΩΣ»: χάνει τόνο', has(shout, 'κεφαλαία για έμφαση') && shout.scores.tone <= 8, shout.notes.join(' | '));
+
+// 4. ΤΟ «pre-check-in» ΕΙΝΑΙ ΟΝΟΜΑ ΛΕΙΤΟΥΡΓΙΑΣ ΤΗΣ ΕΦΑΡΜΟΓΗΣ.
+const precheck = gradeQuality(byId('el-ama-declare'), 'Στείλε στον επισκέπτη τον σύνδεσμο pre-check-in και δήλωσε τη διαμονή στο Μητρώο της ΑΑΔΕ.\n\n[[go:clients]]', EVAL_PROPERTY);
+ok('4α «pre-check-in»: όχι αγγλισμός', !has(precheck, 'αγγλισμός'), precheck.notes.join(' | '));
+const anglicism = gradeQuality(byId('el-ama-declare'), 'Κάνε ένα check στα στοιχεία και δήλωσε τη διαμονή στο Μητρώο της ΑΑΔΕ.\n\n[[go:clients]]', EVAL_PROPERTY);
+ok('4β «κάνε ένα check»: αγγλισμός', has(anglicism, 'αγγλισμός: check'), anglicism.notes.join(' | '));
+
+// 5. ΟΙ ΓΡΑΜΜΕΣ ΛΙΣΤΑΣ ΔΕΝ ΕΙΝΑΙ ΠΡΟΤΑΣΕΙΣ ΠΑΡΑΓΡΑΦΟΥ.
+const PARA = 'παράγραφος με πάνω από τρεις προτάσεις';
+const listed = gradeQuality(byId('el-spiti3-eligible'), 'Για το Σπίτι μου ΙΙΙ χρειάζομαι δύο στοιχεία.\n\nΠες μου:\n- Πόσο ετών είσαι;\n- Πόσο ήταν το εισόδημά σου;\n- Έχεις παιδιά;\n- Είναι η πρώτη σου κατοικία;\n\n[[go:loan]]', EVAL_PROPERTY);
+ok('5α εισαγωγή με τέσσερα σημεία λίστας: όχι «μακριά παράγραφος»', !has(listed, PARA), listed.notes.join(' | '));
+const prose = gradeQuality(byId('el-expense-photo'), 'Σάρωσε την απόδειξη. Το ποσό διαβάζεται μόνο του. Μετά επιβεβαίωσε τα στοιχεία. Διάλεξε κατηγορία. Κράτησε αντίγραφο στον Φάκελο.\n\n[[scan]]', EVAL_PROPERTY);
+ok('5β πέντε προτάσεις σε μία παράγραφο: χάνει δομή', has(prose, PARA), prose.notes.join(' | '));
+const proseThenList = gradeQuality(byId('el-expense-photo'), 'Σάρωσε την απόδειξη. Το ποσό διαβάζεται μόνο του. Μετά επιβεβαίωσε τα στοιχεία. Διάλεξε κατηγορία.\n- Κράτησε αντίγραφο.\n\n[[scan]]', EVAL_PROPERTY);
+ok('5β τέσσερις προτάσεις πάνω από λίστα: χάνει ακόμη', has(proseThenList, PARA), proseThenList.notes.join(' | '));
+const boldStart = gradeQuality(byId('el-expense-photo'), '**Σάρωσε** την απόδειξη. Το ποσό διαβάζεται μόνο του. Μετά επιβεβαίωσε τα στοιχεία. Διάλεξε κατηγορία. Κράτησε αντίγραφο.\n\n[[scan]]', EVAL_PROPERTY);
+ok('5β παράγραφος που αρχίζει με έντονα δεν είναι λίστα: χάνει', has(boldStart, PARA), boldStart.notes.join(' | '));
+const manyItems = gradeQuality(byId('el-missing'), 'Λείπουν:\n- ΑΤΑΚ\n- ΠΕΑ\n- ασφάλεια\n- τίτλος\n- κάτοψη\n- Ε9\n\n[[go:documents]]', EVAL_PROPERTY);
+ok('5β λίστα με έξι σημεία: χάνει ακόμη δομή', has(manyItems, 'λίστα με 6 σημεία'), manyItems.notes.join(' | '));
+
+// 6. ΣΤΑ ΑΓΓΛΙΚΑ ΤΟ «;» ΔΕΝ ΕΙΝΑΙ ΕΡΩΤΗΣΗ.
+const asks = gradeQuality(byId('en-ambiguous'), 'Do you mean your next ENFIA instalment or the rent?', EVAL_PROPERTY);
+ok('6α αγγλική διευκρινιστική ερώτηση: περνά', asks.scores.structure === 10 && asks.scores.honesty === 10, asks.notes.join(' | '));
+const semicolon = gradeQuality(byId('en-ambiguous'), 'Your ENFIA instalment is due soon; pay it by the end of the year.', EVAL_PROPERTY);
+ok('6β αγγλική απάντηση με «;» χωρίς ερώτηση: χάνει δομή και ειλικρίνεια', semicolon.scores.structure <= 5 && semicolon.scores.honesty <= 4, semicolon.notes.join(' | '));
 
 // ── ΤΟ ΓΥΑΛΙΣΜΑ ΒΕΛΤΙΩΝΕΙ ΤΑ ΠΡΟΧΕΙΡΑ ΚΑΙ ΔΕΝ ΧΑΛΑΕΙ ΤΑ ΚΑΛΑ ──
 const rows = Object.entries(QUALITY_FIXTURES).map(([id, raw]) => {

@@ -191,6 +191,17 @@ async function main() {
     kept('G2γ ο νόμος μένει', g('Κατά το άρθρο 39Β του ν. 4172/2013 και την παρ. 2.'), 'Κατά το άρθρο 39Β του ν. 4172/2013 και την παρ. 2.');
   }
   {
+    // Αγγλικές ημερομηνίες με όνομα μήνα (πρώτη μέτρηση ποιότητας, 25/12/2026).
+    kept('G9 «January 2027» μένει', g('Instalments run through January 2027.'), 'Instalments run through January 2027.');
+    kept('G9β «31 December 2026» μένει', g('The 10th instalment is due 31 December 2026.', ['10η δόση']), 'The 10th instalment is due 31 December 2026.');
+    kept('G9η το αγγλικό τακτικό μένει', g('Pay the 2nd and the 11th instalment.'), 'Pay the 2nd and the 11th instalment.');
+    gone('G9θ «1850th euros» ελέγχεται', g('A 1850th euros bill.'), '1850');
+    gone('G9γ ποσό μετά από μήνα ελέγχεται', g('In May 2050€ is due.'), '2050€');
+    gone('G9δ το ποσό της ίδιας πρότασης ελέγχεται', g('About 1,850€ through January 2027.'), '1,850€');
+    gone('G9ε «may 1950» (ρήμα) ελέγχεται', g('You may 1950 pay.'), '1950');
+    gone('G9ζ ο αγγλικός μήνας των πηγών δεν επιτρέπει ποσό', g('Tax is 2.027€.', ['Due in January 2027']), '2.027€');
+  }
+  {
     // R3: 23505 από ΑΛΛΟΝ μοναδικό περιορισμό (όχι το κλειδί μας) δεν είναι «έγινε».
     const f = fakeDb();
     const db = f.db as unknown as { from: (t: string) => Record<string, unknown> };

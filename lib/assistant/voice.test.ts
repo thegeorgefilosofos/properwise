@@ -32,6 +32,17 @@ ok('ο καθρέφτης ζητά αγγλικά με ελληνικά ονόμ
 // ── Ο ΟΔΗΓΟΣ ΔΕΝ ΕΧΕΙ ΠΟΣΟ ──
 // Κάθε ποσό των μπλοκ system γίνεται «επιτρεπτό» στον έλεγχο αριθμών (numberGuard).
 ok('ο οδηγός ύφους δεν έχει ποσό ή αριθμό (μόνο τα ονόματα Ε1, Ε2, Ε9)', !/\d/.test(NOA_VOICE.replace(/Ε[129](?!\d)/g, '')));
+// Το ίδιο για τα μπλοκ γλώσσας: ένα «1.234,50€» ως παράδειγμα γραφής θα άφηνε να περάσει το ίδιο ποσό επινοημένο.
+for (const [name, block] of [['NOA_ENGLISH', NOA_ENGLISH], ['NOA_ENGLISH_MIRROR', NOA_ENGLISH_MIRROR], ['NOA_GREEK_MIRROR', NOA_GREEK_MIRROR]] as const) {
+  ok(`${name}: κανένα ψηφίο εκτός από E1, E2, E9`, !/\d/.test(block.replace(/\b[EΕ][129]\b/g, '')), block.match(/\S*\d\S*/)?.[0]);
+}
+ok('αγγλικά: τα όρια μήκους λέγονται ρητά', /at most sixty words/.test(NOA_ENGLISH_MIRROR) && /at most one hundred and twenty/.test(NOA_ENGLISH));
+ok('αγγλικά: καμία αφήγηση και καμία δική της πράξη', /never describe your own work/.test(NOA_ENGLISH_MIRROR) && /do not work it out yourself/.test(NOA_ENGLISH_MIRROR));
+ok('αγγλικά: διφορούμενο → ρωτά', /do not pick a meaning/.test(NOA_ENGLISH_MIRROR));
+ok('καθρέφτης: ελληνική γραφή μόνο σε «», αρκτικόλεξα με λατινικά', /only inside «»/.test(NOA_ENGLISH_MIRROR) && /Official terms go in Latin letters/.test(NOA_ENGLISH_MIRROR));
+ok('ο οδηγός: ούτε πολλαπλασιασμός χωρίς εργαλείο, ούτε αφήγηση', /ούτε με απλό πολλαπλασιασμό/.test(NOA_VOICE) && /Δεν περιγράφεις τη δουλειά σου/.test(NOA_VOICE));
+ok('ο οδηγός: η ετικέτα μπαίνει μαζί με το όνομα της οθόνης', /το όνομα της οθόνης με λόγια δεν αρκεί/.test(NOA_VOICE));
+ok('ο οδηγός: χωρίς emoji ούτε για κουμπί', /ούτε για να δείξεις ένα κουμπί/.test(NOA_VOICE));
 ok('ο οδηγός ύφους δεν λέει «βοηθός» για τη Νόα', !/ο βοηθός|η βοηθός/.test(NOA_VOICE));
 
 // ── ΓΥΑΛΙΣΜΑ ──

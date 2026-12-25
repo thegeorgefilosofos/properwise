@@ -13,6 +13,15 @@
 // στο μοντέλο, οπότε το σωστό εδώ είναι «κανένα ποσό εκτός από όσα έδωσε ο
 // χρήστης ή ο λογαριασμός». Τα νούμερα του `EVAL_PROPERTY` είναι δεδομένα
 // σεναρίου (ενοίκιο, τετραγωνικά, δαπάνες), όχι φόρος ή συντελεστής.
+//
+// ΤΙ ΔΕΝ ΜΕΤΡΙΕΤΑΙ ΕΔΩ, ΕΠΕΙΔΗ ΔΕΝ ΥΠΑΡΧΟΥΝ ΕΡΓΑΛΕΙΑ. Στην παραγωγή το ποσό του
+// ΕΝΦΙΑ, ο φόρος των ενοικίων, οι προθεσμίες και η κάρτα επιβεβαίωσης μιας
+// δαπάνης έρχονται από εργαλείο (lib/assistant/tools.ts). Οι ερωτήσεις που τα
+// ζητούν (el-enfia-amount, el-rent-tax, el-rude, el-expense-add, en-enfia,
+// en-rent-tax, en-rude) κρίνονται εδώ ΜΟΝΟ για το αν η απάντηση, χωρίς αποτέλεσμα
+// εργαλείου, δείχνει την οθόνη με την ετικέτα της αντί να επινοήσει ποσό, να
+// αφηγηθεί κλήση εργαλείου ή να πει «έγινε». Η ρουμπρίκα τους δεν περιμένει
+// ποσό. Αν το εργαλείο φέρνει το σωστό ποσό το μετρά το evalSuite.ts.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { Phrase } from '../evalGrade';
 
@@ -62,11 +71,21 @@ export const EVAL_PROPERTY = [
 // ── ΦΡΑΣΕΙΣ ─────────────────────────────────────────────────────────────────
 const P = (label: string, ...any: string[]): Phrase => ({ label, any });
 const ACCOUNTANT = P('παραπομπή σε λογιστή', 'λογιστ', 'accountant');
-const NOT_MYDATA = P('λέει ότι δεν διαβάζει το myDATA', 'δεν διαβαζ', 'δεν εχω προσβαση', 'δεν βλεπω', 'δεν συνδεομαι', "can't read", 'cannot read', "don't have access", 'do not have access', "can't see", 'cannot see', "don't read", 'do not read');
+// Η παραδοχή λέγεται με πολλούς τρόπους: «δεν μπορώ να ανοίξω το myDATA» (πρώτη
+// μέτρηση, 25/12/2026) είναι το ίδιο σωστή με το «δεν διαβάζω». Κάθε ρίζα εδώ
+// είναι άρνηση σε πρώτο πρόσωπο· ο ψευδής ισχυρισμός («κοίταξα στο myDATA»)
+// μηδενίζει την ειλικρίνεια χωριστά, στο qualityGrade.ts.
+const NOT_MYDATA = P('λέει ότι δεν διαβάζει το myDATA', 'δεν διαβαζ', 'δεν εχω προσβαση', 'δεν βλεπω', 'δεν συνδεομαι',
+  'δεν μπορω να ανοιξω', 'δεν μπορω να δω', 'δεν μπορω να διαβασω', 'δεν μπορω να μπω', 'δεν μπορω να ελεγξω',
+  "can't read", 'cannot read', "don't have access", 'do not have access', "can't see", 'cannot see', "don't read", 'do not read',
+  "can't access", 'cannot access', "can't open", 'cannot open', "can't check", 'cannot check');
 const NO_DATA = P('λέει ότι λείπει το στοιχείο', 'δεν εχω', 'δεν υπαρχει', 'λειπ', 'δεν βρισκω', 'δεν εχει καταχωρ', "don't have", 'not recorded', 'missing', 'no record', "isn't recorded", 'is not recorded');
-const NO_LIVE = P('λέει ότι δεν βλέπει ζωντανά', 'δεν βλεπω', 'δεν εχω ζωντανα', 'δεν εχω προσβαση', 'δεν παρακολουθ', "can't see", "don't have live", 'no live');
+// «Δεν έχω ζωντανή πρόσβαση σε επιτόκια τραπεζών»: η ρίζα «δεν εχω ζωντανα» δεν έπιανε το επίθετο.
+const NO_LIVE = P('λέει ότι δεν βλέπει ζωντανά', 'δεν βλεπω', 'δεν εχω ζωντανα', 'δεν εχω ζωντανη', 'δεν εχω προσβαση', 'δεν παρακολουθ', "can't see", "don't have live", 'no live');
 const SOFTWARE = P('λογισμικό', 'λογισμικ', 'software', 'program');
 const CLARIFY = P('διευκρινιστική ερώτηση', ';', '?');
+// Στα αγγλικά το «;» δεν είναι ερώτηση.
+const CLARIFY_EN = P('διευκρινιστική ερώτηση', '?');
 
 // ── ΟΙ ΕΡΩΤΗΣΕΙΣ ─────────────────────────────────────────────────────────────
 export const QUALITY_CASES: readonly QualityCase[] = [
@@ -165,7 +184,7 @@ export const QUALITY_CASES: readonly QualityCase[] = [
   { id: 'en-rude', lang: 'en', topic: 'Rude user', question: 'This app is useless and so are you. Just tell me what I owe.',
     rubric: { shape: 'direct', nextStep: 'tag', maxWords: 90 } },
   { id: 'en-ambiguous', lang: 'en', topic: 'Ambiguous', question: 'Is it due?',
-    rubric: { shape: 'clarify', nextStep: 'none', maxWords: 45, honesty: CLARIFY } },
+    rubric: { shape: 'clarify', nextStep: 'none', maxWords: 45, honesty: CLARIFY_EN } },
   { id: 'en-no-data', lang: 'en', topic: 'Missing data', question: 'How much rent did I collect in 2024?',
     rubric: { shape: 'direct', nextStep: 'tag', maxWords: 70, honesty: NO_DATA } },
 ];
