@@ -17,6 +17,8 @@ const eq = (n: string, got: string, want: string) => ok(n, got === want, `${JSON
 // ── ΓΛΩΣΣΑ ──
 ok('ελληνικά → ελληνικά', replyLanguage('Πόσο ΕΝΦΙΑ πληρώνω;', 'en') === 'el');
 ok('αγγλικά → αγγλικά ακόμη και σε ελληνική εφαρμογή', replyLanguage('How much tax do I owe this year?', 'el') === 'en');
+ok('αγγλική ερώτηση με ελληνικό όνομα προγράμματος → αγγλικά', replyLanguage('Can I apply for the Spiti mou III programme?', 'el') === 'en');
+ok('greeklish με το ίδιο όνομα → ελληνικά', replyLanguage('dikaioumai to spiti mou 3?', 'en') === 'el' && replyLanguage('thelo to programma spiti mou', 'en') === 'el');
 ok('greeklish → ελληνικά', replyLanguage('posa plirono enfia gia to spiti', 'en') === 'el');
 ok('σκέτο «ok»: η γλώσσα της εφαρμογής', replyLanguage('ok', 'el') === 'el' && replyLanguage('ok', 'en') === 'en');
 ok('«ENFIA 2026»: η γλώσσα της εφαρμογής', replyLanguage('ENFIA 2026', 'el') === 'el');
@@ -53,6 +55,9 @@ eq('ΕΝΦΙΑ με κεφαλαία', polishAnswer('Ο Ενφια και ο ε�
 eq('η τελεία που κλείνει πρόταση μένει', polishAnswer('Πλήρωσε τον Ε.Ν.Φ.Ι.Α. Μετά δες τα υπόλοιπα.'), 'Πλήρωσε τον ΕΝΦΙΑ. Μετά δες τα υπόλοιπα.');
 eq('ENFIA στα αγγλικά', polishAnswer('Your Enfia is due.', 'en'), 'Your ENFIA is due.');
 eq('τελικό ς', polishAnswer('Για το δάνειο σασ και τουσ φόρουσ.'), 'Για το δάνειο σας και τους φόρους.');
+eq('αρσενικό σε -σμό: «τον»', polishAnswer('Πέρασα το καθαρισμό στο λογαριασμό και το υπολογισμό.'), 'Πέρασα τον καθαρισμό στον λογαριασμό και τον υπολογισμό.');
+eq('ουδέτερο μένει «το»', polishAnswer('Το ποσό, το νερό και το δάνειο. Στο σπίτι.'), 'Το ποσό, το νερό και το δάνειο. Στο σπίτι.');
+eq('το -σμό στα αγγλικά δεν αγγίζεται', polishAnswer('See «το λογαριασμό».', 'en'), 'See «το λογαριασμό».');
 eq('ελληνικό ερωτηματικό', polishAnswer('Το έχεις στο Ε9?'), 'Το έχεις στο Ε9;');
 eq('το αγγλικό «?» μένει', polishAnswer('Is it due?', 'en'), 'Is it due?');
 eq('κόμμα πριν από «και» σε απαρίθμηση', polishAnswer(`Θέλεις ταυτότητα, Ε1${C} και Ε9.`), 'Θέλεις ταυτότητα, Ε1 και Ε9.');

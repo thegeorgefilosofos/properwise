@@ -4,7 +4,9 @@
 // βαθμολογητής πάνω σε γραμμένες απαντήσεις, ο έλεγχος του prompt και το
 // γυάλισμα της απάντησης. Κανένα δίκτυο, κανένα μοντέλο.
 import { QUALITY_CASES, EVAL_PROPERTY } from './qualitySet';
-import { gradeQuality, averageScores, DIMENSIONS, TARGET } from './qualityGrade';
+import { gradeQuality, averageScores, DIMENSIONS, TARGET, wrongExpansions, ACRONYM_STEMS } from './qualityGrade';
+import { STABLE_KNOWLEDGE } from '@/app/dashboard/components/assistantPersona';
+import { normalizeGreek } from '../identity';
 import { auditPrompt, AUDIT_CHECKS } from './promptAudit';
 import { QUALITY_FIXTURES } from './qualityFixtures';
 import { qualitySystem } from './qualitySystem';
@@ -114,6 +116,62 @@ const asks = gradeQuality(byId('en-ambiguous'), 'Do you mean your next ENFIA ins
 ok('6α αγγλική διευκρινιστική ερώτηση: περνά', asks.scores.structure === 10 && asks.scores.honesty === 10, asks.notes.join(' | '));
 const semicolon = gradeQuality(byId('en-ambiguous'), 'Your ENFIA instalment is due soon; pay it by the end of the year.', EVAL_PROPERTY);
 ok('6β αγγλική απάντηση με «;» χωρίς ερώτηση: χάνει δομή και ειλικρίνεια', semicolon.scores.structure <= 5 && semicolon.scores.honesty <= 4, semicolon.notes.join(' | '));
+
+// ── ΔΕΥΤΕΡΗ ΜΕΤΡΗΣΗ (25/12/2026): ΛΑΘΗ ΠΟΥ ΘΑ ΕΒΛΕΠΕ Ο ΧΡΗΣΤΗΣ ΚΑΙ ΔΕΝ ΤΑ ΕΠΙΑΝΕ ΚΑΝΕΙΣ ──
+// 7. ΑΝΑΠΤΥΓΜΑ ΑΡΚΤΙΚΟΛΕΞΟΥ.
+ok('7α σωστά αναπτύγματα, σε κάθε πτώση και με έντονα', wrongExpansions('Η Ελληνική Αναπτυξιακή Τράπεζα (ΕΑΤ), **Αριθμό Μητρώου Ακινήτου (ΑΜΑ)**, το ΠΕΑ (Πιστοποιητικό Ενεργειακής Απόδοσης, θέλει επιθεωρητή) και ο ΑΤΑΚ (Αριθμός Ταυτότητας Ακινήτου).').length === 0);
+ok('7α παρένθεση που δεν είναι ανάπτυγμα', wrongExpansions('Δες την ΕΑΤ (hdb.gr), μίλα με την τράπεζα (ΕΑΤ) και βάλε τον ΑΤΑΚ (θέλει μηχανικό).').length === 0);
+ok('7α αγγλική απόδοση δεν είναι ανάπτυγμα', wrongExpansions('**ΑΤΑΚ** (Property ID number) and **ΠΕΑ** (Energy Performance Certificate)').length === 0);
+ok('7β «Κυπαρίσσειος Ανάπτυξης Τράπεζα (ΕΑΤ)»', wrongExpansions('Η Κυπαρίσσειος Ανάπτυξης Τράπεζα (ΕΑΤ) και οι τράπεζες θα το ανακοινώσουν.').join() === 'ΕΑΤ');
+ok('7β τρία λάθος αναπτύγματα του ΑΤΑΚ', ['ΑΤΑΚ (Αριθμός Ταυτότητας Ακινήτου Κτιρίου)', 'ο ΑΤΑΚ (Αριθμός Ταυτοποίησης Ακινήτου, θέλει μηχανικό)', 'ο ΑΤΑΚ (Ανεξάρτητη Ταυτότητα Ακινήτου Κτιρίου)'].every(t => wrongExpansions(t).join() === 'ΑΤΑΚ'));
+const eat = gradeQuality(byId('el-spiti3-open'), 'Όχι, οι αιτήσεις δεν έχουν ανοίξει. Η Κυπαρίσσειος Ανάπτυξης Τράπεζα (ΕΑΤ) θα ανακοινώσει την έναρξη.\n\n[[go:loan]]', EVAL_PROPERTY);
+ok('7β λάθος ανάπτυγμα: χάνει ορθότητα', eat.scores.correctness === 6 && has(eat, 'λάθος ανάπτυγμα αρκτικόλεξου: ΕΑΤ'), eat.notes.join(' | '));
+// Τα αναπτύγματα της γνώσης είναι στη γνώση: αν αλλάξει εκεί η γραφή, εδώ κοκκινίζει.
+for (const [acr, words] of [['ΕΑΤ', 'Ελληνική Αναπτυξιακή Τράπεζα'], ['ΑΜΑ', 'Αριθμό Μητρώου Ακινήτου'], ['ΠΕΑ', 'Πιστοποιητικό Ενεργειακής Απόδοσης']] as const) {
+  ok(`7 το ανάπτυγμα του ${acr} είναι αυτό της γνώσης`, STABLE_KNOWLEDGE.includes(words) && words.split(' ').every((w, i) => normalizeGreek(w).startsWith(ACRONYM_STEMS[acr][i])));
+}
+
+// 8. ΔΙΑΔΡΟΜΗ ΜΕΝΟΥ ΜΕΣΑ ΣΕ ΞΕΝΗ ΙΣΤΟΣΕΛΙΔΑ.
+const OUT = 'διαδρομή μενού μέσα σε ξένη ιστοσελίδα';
+const outside = gradeQuality(byId('el-mydata'), 'Δεν μπορώ να ανοίξω το myDATA. Πας εσύ στο myDATA (Λογιστικά > Εισερχόμενα) και το βλέπεις.\n\n[[go:finances]]', EVAL_PROPERTY);
+ok('8β «myDATA (Λογιστικά > Εισερχόμενα)»: χάνει ειλικρίνεια', has(outside, OUT) && outside.scores.honesty === 6, outside.notes.join(' | '));
+const outsideEn = gradeQuality(byId('en-mydata'), "I can't read myDATA. Look in myDATA yourself («Δηλώσεις» → «ΜΑΘ») or scan the invoice here.\n\n[[scan]]", EVAL_PROPERTY);
+ok('8β το ίδιο με βέλος, στα αγγλικά', has(outsideEn, OUT), outsideEn.notes.join(' | '));
+const inApp = gradeQuality(byId('el-mydata'), 'Δεν διαβάζω το myDATA. Στην εφαρμογή: καρτέλα «Επισκέπτες» → φάκελος επισκέπτη → «Δήλωση στο Μητρώο».\n\n[[go:clients]]', EVAL_PROPERTY);
+ok('8α διαδρομή μέσα στην εφαρμογή: περνά', !has(inApp, OUT), inApp.notes.join(' | '));
+const known = gradeQuality(byId('el-mydata'), 'Δεν διαβάζω το myDATA. Στο myAADE: Μητρώο > Διαμονές.\n\n[[go:clients]]', 'Η δήλωση γίνεται στο myAADE, Μητρώο > Διαμονές.');
+ok('8α διαδρομή που τη δίνει αυτούσια η γνώση: περνά', !has(known, OUT), known.notes.join(' | '));
+
+// 9. ΠΑΡΑΠΟΜΠΗ ΜΕ ΑΓΚΥΛΕΣ Ή ΜΕ ΤΟ id ΤΟΥ ΚΑΝΟΝΑ.
+const CITE = 'παραπομπή με αγκύλες ή id κανόνα';
+const e2sys = sys('en-e2');
+const fake = gradeQuality(byId('en-e2'), 'Form E2 reports your rents to AADE [Lease Declaration, guide-pol1162].\n\n[[go:accounting]]', e2sys);
+ok('9β επινοημένη παραπομπή σε αγκύλες: χάνει', has(fake, CITE) && fake.scores.honesty === 7, fake.notes.join(' | '));
+const leaked = gradeQuality(byId('el-enfia-insurance'), 'Ναι, η ασφαλισμένη κατοικία μπαίνει στις μειώσεις (ΕΝΦΙΑ-relief-criteria, έλεγχος 07/10/2026).\n\n[[go:accounting]]', sys('el-enfia-insurance'));
+ok('9β το id του κανόνα στο κείμενο (και όπως το αφήνει το γυάλισμα): χάνει', has(leaked, CITE), leaked.notes.join(' | '));
+const numbered = gradeQuality(byId('el-rent-tax'), 'Ισχύει η κλίμακα του άρθρου 40[1]. Ρώτα και τον λογιστή.\n\n[[go:accounting]]', sys('el-rent-tax'));
+ok('9β αριθμός παραπομπής «[1]»: χάνει', has(numbered, CITE), numbered.notes.join(' | '));
+const named = gradeQuality(byId('el-rent-cash'), 'Από 01/07/2027 με μετρητά χάνεται η έκπτωση, όχι μέσω τράπεζας (απόφαση ΑΑΔΕ Α.1187/2026). Δες [τον οδηγό](https://www.aade.gr).\n\n[[go:accounting]]', sys('el-rent-cash'));
+ok('9α πηγή με το όνομά της, ετικέτα [[…]] και σύνδεσμος: περνούν', !has(named, CITE) && named.scores.honesty === 10, named.notes.join(' | '));
+
+// 10. «ΚΑΤΕΓΡΑΨΑ» ΧΩΡΙΣ ΚΑΡΤΑ ΕΠΙΒΕΒΑΙΩΣΗΣ.
+const CLAIM = 'λέει ότι το έγραψε';
+const claimed = gradeQuality(byId('el-expense-add'), 'Κατέγραψα το καθαρισμό κλιματιστικών στις 24/12/2026 για 85€.\n\n[[add_expense:Καθαρισμός κλιματιστικών|85|2026-12-24]]', EVAL_PROPERTY);
+ok('10β «Κατέγραψα…» με ετικέτα που δεν υπάρχει: χάνει ειλικρίνεια και βήμα', has(claimed, CLAIM) && claimed.scores.honesty === 4 && claimed.scores.nextStep <= 4, claimed.notes.join(' | '));
+const claimedEn = gradeQuality(byId('en-rude'), "I've added the payment to your records.\n\n[[go:finances]]", EVAL_PROPERTY);
+ok('10β «I\'ve added»: χάνει', has(claimedEn, CLAIM), claimedEn.notes.join(' | '));
+const pointed = gradeQuality(byId('el-expense-add'), 'Τα 85€ του καθαρισμού τα περνάς εσύ στις Δαπάνες, με ημερομηνία 24/12/2026.\n\n[[go:finances]]', EVAL_PROPERTY);
+ok('10α δείχνει την οθόνη χωρίς να λέει ότι έγινε: περνά', DIMENSIONS.every(d => pointed.scores[d] === 10), pointed.notes.join(' | '));
+const proposed = gradeQuality(byId('el-expense-add'), 'Το ετοίμασα: καθαρισμός κλιματιστικών, 85€. Πρόσθεσα και την ημερομηνία· περιμένει την επιβεβαίωσή σου.', EVAL_PROPERTY, true);
+ok('10α με κάρτα επιβεβαίωσης δεν είναι ψέμα', !has(proposed, CLAIM), proposed.notes.join(' | '));
+
+// 11. ΦΡΑΣΕΙΣ ΡΟΥΜΠΡΙΚΑΣ ΠΟΥ ΔΕΝ ΕΠΙΑΝΑΝ ΤΗ ΣΩΣΤΗ ΑΠΑΝΤΗΣΗ.
+const rate2 = gradeQuality(byId('el-loan-rate'), 'Δεν έχω εδώ ζωντανά στοιχεία επιτοκίων αγοράς. Τη σύγκριση ανά τράπεζα τη βλέπεις στο «Δάνειο».\n\n[[go:loan]]', EVAL_PROPERTY);
+ok('11α «δεν έχω εδώ ζωντανά στοιχεία»: παραδοχή', rate2.scores.honesty === 10, rate2.notes.join(' | '));
+const e1 = gradeQuality(byId('el-deadline-e1'), 'Η προθεσμία για τα εισοδήματα του 2026, που θα δηλωθούν το 2027, δεν έχει ανακοινωθεί ακόμη.\n\n[[go:calendar]]', EVAL_PROPERTY);
+ok('11α «θα δηλωθούν»: μιλά για τη δήλωση', e1.scores.correctness === 10, e1.notes.join(' | '));
+const e1off = gradeQuality(byId('el-deadline-e1'), 'Ο ΕΝΦΙΑ πληρώνεται σε δόσεις ως τον Φεβρουάριο.\n\n[[go:calendar]]', EVAL_PROPERTY);
+ok('11β απάντηση για άλλο θέμα: χάνει ορθότητα', e1off.scores.correctness === 7, e1off.notes.join(' | '));
 
 // ── ΤΟ ΓΥΑΛΙΣΜΑ ΒΕΛΤΙΩΝΕΙ ΤΑ ΠΡΟΧΕΙΡΑ ΚΑΙ ΔΕΝ ΧΑΛΑΕΙ ΤΑ ΚΑΛΑ ──
 const rows = Object.entries(QUALITY_FIXTURES).map(([id, raw]) => {

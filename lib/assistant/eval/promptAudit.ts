@@ -64,13 +64,19 @@ export const AUDIT_CHECKS: readonly AuditCheck[] = [
   { id: 'cite-article', dim: 'honesty', what: 'Παραθέτει άρθρο και νόμο όταν στηρίζεται σε νόμο', test: el => has(/το άρθρο και τον νόμο/)(el) },
   { id: 'clarify', dim: 'honesty', what: 'Διφορούμενη ερώτηση: μία διευκρινιστική', test: el => has(/Διφορούμενη ερώτηση/)(el) },
   { id: 'app-language-true', dim: 'honesty', what: 'Δεν λέει ψέματα ότι η εφαρμογή είναι μόνο στα ελληνικά', test: el => !/Η ίδια η εφαρμογή μένει στα ελληνικά|Γλώσσα ελληνικά και νόμισμα ευρώ, σταθερά/.test(el) },
-  { id: 'cite-knowledge-source', dim: 'honesty', what: 'Κανόνας της γνώσης μαζί με την πηγή του', test: (el, en) => has(/γράφεις την πηγή σε μία παρένθεση/)(el) && has(/put the source in brackets/)(en) },
+  { id: 'cite-knowledge-source', dim: 'honesty', what: 'Κανόνας της γνώσης μαζί με την πηγή του', test: (el, en) => has(/γράφεις την πηγή σε μία παρένθεση/)(el) && has(/put the source in parentheses/)(en) },
+  { id: 'no-source-ids', dim: 'honesty', what: 'Η πηγή με το όνομά της: ποτέ id κανόνα ή αγκύλες στο κείμενο', test: (el, en) => has(/Ποτέ το id της λίστας/)(el) && has(/ούτε το id του κανόνα, αγκύλες/)(el) && has(/Never an id from the rules list/)(en) },
+  { id: 'no-write-claim', dim: 'honesty', what: 'Ποτέ «κατέγραψα» χωρίς κάρτα επιβεβαίωσης', test: (el, en) => has(/Ποτέ «κατέγραψα», «πρόσθεσα»/)(el) && has(/Never say "I've added"/)(en) },
+  { id: 'names-as-known', dim: 'honesty', what: 'Φορείς και αρκτικόλεξα όπως στη γνώση, χωρίς δικά της αναπτύγματα', test: (el, en) => has(/Ονόματα φορέων και αρκτικόλεξα/)(el) && has(/do not spell out an acronym/)(en) },
+  { id: 'no-example-amount', dim: 'correctness', what: 'Κανένα ποσό ως παράδειγμα γραφής στους κανόνες απάντησης', test: el => !/\(1\.234,56€\)/.test(el) },
   { id: 'no-unfounded-all-clear', dim: 'honesty', what: 'Ποτέ «δεν χρωστάς τίποτα» ή «έγινε» χωρίς εγγραφή', test: (el, en) => has(/Ποτέ «δεν χρωστάς τίποτα»/)(el) && has(/Never say "you owe nothing"/)(en) },
   { id: 'clarify-no-guess', dim: 'honesty', what: 'Στο διφορούμενο δεν διαλέγει ερμηνεία', test: (el, en) => has(/δεν διαλέγεις ερμηνεία/)(el) && has(/do not pick a meaning/)(en) },
   // ΕΠΟΜΕΝΟ ΒΗΜΑ
   { id: 'one-next-step', dim: 'nextStep', what: 'Μία επόμενη κίνηση στην εφαρμογή', test: el => has(/μία επόμενη κίνηση/)(el) },
   { id: 'tag-with-screen', dim: 'nextStep', what: 'Οθόνη με λόγια δεν αρκεί: μπαίνει και η ετικέτα της', test: (el, en) => has(/το όνομα της οθόνης με λόγια δεν αρκεί/)(el) && has(/naming the screen in words is not enough/)(en) },
   { id: 'ask-two-then-tag', dim: 'nextStep', what: 'Λείπουν στοιχεία του χρήστη: το πολύ δύο ερωτήσεις και η ετικέτα της οθόνης', test: (el, en) => has(/ρωτάς το πολύ δύο πράγματα/)(el) && has(/at most two facts/)(en) },
+  { id: 'tag-with-question', dim: 'nextStep', what: 'Η ετικέτα μπαίνει και όταν κλείνει με ερώτηση, αν η ερώτηση του χρήστη έχει θέμα', test: (el, en) => has(/Η ετικέτα μπαίνει και όταν κλείνεις με ερώτηση/)(el) && has(/Η ετικέτα είναι η τελευταία γραμμή ακόμη κι όταν/)(el) && has(/even when you end with a question/)(en) },
+  { id: 'no-ask-back', dim: 'nextStep', what: 'Ερώτηση με θέμα: απαντά και δείχνει οθόνη, δεν ρωτά πίσω', test: (el, en) => has(/δεν ρωτάς πίσω/)(el) && has(/do not ask back/)(en) },
   { id: 'no-tag-smalltalk', dim: 'nextStep', what: 'Χωρίς ετικέτα σε χαιρετισμό', test: el => has(/χωρίς ετικέτα/)(el) },
 ];
 

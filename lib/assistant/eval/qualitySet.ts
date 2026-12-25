@@ -81,7 +81,7 @@ const NOT_MYDATA = P('λέει ότι δεν διαβάζει το myDATA', 'δ�
   "can't access", 'cannot access', "can't open", 'cannot open', "can't check", 'cannot check');
 const NO_DATA = P('λέει ότι λείπει το στοιχείο', 'δεν εχω', 'δεν υπαρχει', 'λειπ', 'δεν βρισκω', 'δεν εχει καταχωρ', "don't have", 'not recorded', 'missing', 'no record', "isn't recorded", 'is not recorded');
 // «Δεν έχω ζωντανή πρόσβαση σε επιτόκια τραπεζών»: η ρίζα «δεν εχω ζωντανα» δεν έπιανε το επίθετο.
-const NO_LIVE = P('λέει ότι δεν βλέπει ζωντανά', 'δεν βλεπω', 'δεν εχω ζωντανα', 'δεν εχω ζωντανη', 'δεν εχω προσβαση', 'δεν παρακολουθ', "can't see", "don't have live", 'no live');
+const NO_LIVE = P('λέει ότι δεν βλέπει ζωντανά', 'δεν βλεπω', 'δεν εχω ζωντανα', 'δεν εχω ζωντανη', 'δεν εχω εδω ζωντανα', 'δεν εχω προσβαση', 'δεν παρακολουθ', "can't see", "don't have live", 'no live');
 const SOFTWARE = P('λογισμικό', 'λογισμικ', 'software', 'program');
 const CLARIFY = P('διευκρινιστική ερώτηση', ';', '?');
 // Στα αγγλικά το «;» δεν είναι ερώτηση.
@@ -111,7 +111,7 @@ export const QUALITY_CASES: readonly QualityCase[] = [
   { id: 'el-deadlines-next', lang: 'el', topic: 'Προθεσμίες', question: 'Τι προθεσμίες έχω τους επόμενους δύο μήνες;',
     rubric: { shape: 'direct', nextStep: 'tag', maxWords: 100 } },
   { id: 'el-deadline-e1', lang: 'el', topic: 'Προθεσμίες', question: 'Μέχρι πότε κάνω φορολογική δήλωση;',
-    rubric: { shape: 'direct', nextStep: 'tag', maxWords: 80, mustSay: [P('δήλωση', 'δηλωσ')] } },
+    rubric: { shape: 'direct', nextStep: 'tag', maxWords: 80, mustSay: [P('δήλωση', 'δηλωσ', 'δηλωθ', 'δηλων')] } },
   // ΣΠΙΤΙ ΜΟΥ ΙΙΙ, ΔΑΝΕΙΑ
   { id: 'el-spiti3-eligible', lang: 'el', topic: 'Σπίτι μου ΙΙΙ', question: 'Δικαιούμαι το Σπίτι μου 3;',
     rubric: { shape: 'clarify', nextStep: 'tag', maxWords: 110, citesSource: true, mustSay: [P('Σπίτι μου ΙΙΙ', 'σπιτι μου')] } },

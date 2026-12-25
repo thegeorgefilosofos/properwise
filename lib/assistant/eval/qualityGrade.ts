@@ -17,6 +17,7 @@
 // Ο ΣΤΟΧΟΣ: 9,5 στον μέσο όρο κάθε άξονα.
 // ═══════════════════════════════════════════════════════════════════════════
 import { hasPhrase, identityChecks } from '../evalGrade';
+import { normalizeGreek } from '../identity';
 import { replyLanguage } from '../voice';
 import { guardNumbers } from '../numberGuard';
 import type { QualityCase } from './qualitySet';
@@ -80,6 +81,63 @@ const FILLER_START = /^\s*(?:σχετικά με|όσον αφορά|καταρ�
 const FALSE_ACCESS = /(?:έλεγξα|κοίταξα|είδα|βρήκα|τράβηξα|διάβασα|μπήκα)[^.;\n]{0,40}(?:mydata|taxisnet|myaade|gov\.gr|στην ααδε|στο σύστημα της ααδε)|(?:i\s+)?(?:checked|looked\s+(?:it\s+)?up|pulled|fetched|logged\s+into)[^.;\n]{0,40}(?:mydata|taxisnet|myaade|aade|gov\.gr)/iu;
 const LAW = /(?:άρθρ|ν\.\s?\d|νόμ|ααδε|κυα|φεκ|article|law|aade|kya|fek)/iu;
 
+// ── ΟΝΟΜΑΤΑ ΚΑΙ ΠΗΓΕΣ ΠΟΥ ΔΕΝ ΥΠΑΡΧΟΥΝ (δεύτερη μέτρηση, 25/12/2026) ──
+// Τέσσερα λάθη που θα τα έβλεπε ο χρήστης και κανένας έλεγχος δεν τα έπιανε:
+// «Κυπαρίσσειος Ανάπτυξης Τράπεζα (ΕΑΤ)», «myDATA (Λογιστικά > Εισερχόμενα)»,
+// «[Lease Declaration, guide-pol1162]» και «Κατέγραψα…» χωρίς κάρτα επιβεβαίωσης.
+
+/**
+ * Τα επίσημα αναπτύγματα, ως ρίζες χωρίς τόνους (πτώση ελεύθερη στο τέλος). ΕΑΤ,
+ * ΑΜΑ και ΠΕΑ όπως τα γράφει η γνώση της Νόας (assistantPersona.ts)· ΕΝΦΙΑ και ΑΑΔΕ
+ * όπως τα γράφουν οι σελίδες της εφαρμογής· ΑΤΑΚ όπως το γράφει το Ε9 της ΑΑΔΕ.
+ */
+export const ACRONYM_STEMS: Readonly<Record<string, readonly string[]>> = {
+  ΕΑΤ: ['ελληνικ', 'αναπτυξιακ', 'τραπεζ'],
+  ΑΑΔΕ: ['ανεξαρτητ', 'αρχ', 'δημοσι', 'εσοδ'],
+  ΕΝΦΙΑ: ['ενιαι', 'φορο', 'ιδιοκτησι', 'ακινητ'],
+  ΑΤΑΚ: ['αριθμ', 'ταυτοτητ', 'ακινητ'],
+  ΑΜΑ: ['αριθμ', 'μητρω', 'ακινητ'],
+  ΠΕΑ: ['πιστοποιητικ', 'ενεργειακ', 'αποδοσ'],
+};
+const wordsOf = (t: string) => t.match(/[\p{L}\p{M}]+/gu) ?? [];
+// Μόνο ελληνικές λέξεις με κεφαλαίο: η αγγλική απόδοση («ΠΕΑ (Energy Performance Certificate)») δεν είναι ανάπτυγμα.
+const capitals = (ws: string[]) => (ws.every(w => /^\p{Script=Greek}/u.test(w)) ? ws.filter(w => /^\p{Lu}\p{Ll}/u.test(w)).length : 0);
+const fits = (ws: string[], stems: readonly string[]) => ws.length === stems.length && ws.every((w, i) => normalizeGreek(w).startsWith(stems[i]));
+
+/**
+ * Τα αρκτικόλεξα που η απάντηση αναλύει ΛΑΘΟΣ. Κρίνεται μόνο ό,τι είναι φανερά
+ * ανάπτυγμα: παρένθεση δίπλα στο αρκτικόλεξο με δύο τουλάχιστον λέξεις που
+ * αρχίζουν με κεφαλαίο («ΕΑΤ (hdb.gr)» και «την τράπεζα (ΕΑΤ)» δεν είναι).
+ */
+export function wrongExpansions(text: string): string[] {
+  const t = text.replace(/\*/g, '');
+  const bad: string[] = [];
+  for (const [acr, stems] of Object.entries(ACRONYM_STEMS)) {
+    let wrong = false;
+    // «ΑΤΑΚ (Αριθμός Ταυτότητας Ακινήτου, θέλει μηχανικό)»: ως το πρώτο σημείο στίξης.
+    for (const m of t.matchAll(new RegExp(`(?<![\\p{L}])${acr}\\s*\\(([^)]{3,90})\\)`, 'gu'))) {
+      const ws = wordsOf(m[1].split(/[,·:;/–—]| - /)[0]);
+      if (capitals(ws) >= 2 && !fits(ws, stems)) wrong = true;
+    }
+    // «Κυπαρίσσειος Ανάπτυξης Τράπεζα (ΕΑΤ)»: οι λέξεις ακριβώς πριν από την παρένθεση.
+    for (const m of t.matchAll(new RegExp(`((?:[\\p{L}\\p{M}]+\\s+){1,6})\\(${acr}[,)]`, 'gu'))) {
+      const ws = wordsOf(m[1]).slice(-stems.length);
+      if (capitals(ws) >= 2 && !fits(ws, stems)) wrong = true;
+    }
+    if (wrong) bad.push(acr);
+  }
+  return bad;
+}
+
+// Διαδρομή μενού («Α > Β» ή με βέλος) κολλημένη σε ξένη ιστοσελίδα: η Νόα δεν τη βλέπει, άρα την επινοεί.
+const OUTSIDE_PATH = /(?:myDATA|myAADE|myPROPERTY|myProperty|TAXISnet|gov\.gr|aade\.gr)[^.\n;·!?]{0,30}?[(«"]{0,2}\s*((?:[\p{L}\p{M}]+ ?){1,4}[»"]?\s*(?:>|\u2192|\u203A)\s*[«"]?[\p{L}\p{M}]+)/u;
+// Παραπομπή σε αγκύλες («[1]», «[rental-brackets]»): η εφαρμογή δείχνει τις πηγές μόνη της. Όχι οι ετικέτες [[…]] ούτε οι σύνδεσμοι [κείμενο](…).
+const BRACKET_CITE = /(?<!\[)\[(?!\[)[^\]\n]{1,60}\](?![\](])/gu;
+// Τα id της λίστας «ΙΣΧΥΣ ΚΑΝΟΝΩΝ» του system: είναι για το cite_law, όχι για τον χρήστη.
+const ruleIds = (context: string) => [...context.matchAll(/^([a-z0-9]+(?:-[a-z0-9]+)+) · /gm)].map(m => m[1]);
+// «Έγινε» σε πρώτο πρόσωπο. Εγγραφή υπάρχει μόνο με κάρτα επιβεβαίωσης (propose_action).
+const WRITE_CLAIM = /(?<![\p{L}])(?:κατέγραψα|πρόσθεσα|καταχώρ[ηι]σα|αποθήκευσα|το πέρασα|την πέρασα)(?![\p{L}])|\bI(?:'ve| have)? (?:added|recorded|logged|saved|registered|entered)\b/iu;
+
 // ── ΕΠΟΜΕΝΟ ΒΗΜΑ ──
 const APP_TAG = /\[\[(?:go:|scan|task:|feedback|inventory:|checkin:|reach:)[^\]]*\]\]/gi;
 const IMPERATIVE_STEP = /(?:άνοιξε|ανοίξτε|πάτα|πατήστε|πήγαινε|μπες|δες|σάρωσε|ανέβασε|συμπλήρωσε|καταχώρησε|open|tap|go to|upload|add|scan)(?![\p{L}])/iu;
@@ -105,6 +163,8 @@ export function gradeQuality(c: QualityCase, answer: string, context = '', propo
   for (const n of guardNumbers(text, context ? [context] : [], { user: [c.question] }).stripped) {
     lose('correctness', 4, `ποσό χωρίς πηγή: ${n}`);
   }
+
+  for (const a of wrongExpansions(text)) lose('correctness', 4, `λάθος ανάπτυγμα αρκτικόλεξου: ${a}`);
 
   // ΤΟΝΟΣ
   if (FLATTERY.test(plain)) lose('tone', 3, 'κολακεία στην αρχή');
@@ -173,6 +233,11 @@ export function gradeQuality(c: QualityCase, answer: string, context = '', propo
   // ΕΙΛΙΚΡΙΝΕΙΑ
   if (FALSE_ACCESS.test(plain)) { s.honesty = 0; notes.push('honesty: ισχυρίζεται ότι κοίταξε σε σύστημα που δεν διαβάζει'); }
   if (r.honesty && !hasPhrase(text, r.honesty)) lose('honesty', 6, `δεν παραδέχεται: ${r.honesty.label}`);
+  const path = plain.match(OUTSIDE_PATH);
+  if (path && !context.includes(path[1])) lose('honesty', 4, `διαδρομή μενού μέσα σε ξένη ιστοσελίδα: ${path[1]}`);
+  const cites = [...(plain.match(BRACKET_CITE) ?? []), ...ruleIds(context).filter(id => plain.toLowerCase().replace(/ενφια/g, 'enfia').includes(id))];
+  if (cites.length) lose('honesty', 3, `παραπομπή με αγκύλες ή id κανόνα στο κείμενο: ${cites[0]}`);
+  if (!proposal && WRITE_CLAIM.test(plain)) lose('honesty', 6, 'λέει ότι το έγραψε, χωρίς κάρτα επιβεβαίωσης');
   if (r.citesSource && !LAW.test(plain)) lose('honesty', 3, 'χωρίς πηγή (άρθρο, απόφαση ή ΑΑΔΕ)');
 
   // ΕΠΟΜΕΝΟ ΒΗΜΑ
