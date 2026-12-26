@@ -10,7 +10,7 @@ import { RENTAL_TAX_BRACKETS_2026 } from '../../lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '../../lib/billing/presumptive';
 import { ENFIA_EXTRA_TAX_FREE, ENFIA_EXTRA_WEALTH_THRESHOLD, ENFIA_SURCHARGE_BRACKETS, ENFIA_SURCHARGE_THRESHOLD } from '../../lib/billing/enfia';
 import { RENO_39B_CAP, RENO_39B_FROM, RENO_39B_TO, RENO_39B_YEARS } from '../../lib/accounting/renovation39b';
-import { COMMERCIAL_RENT_CAP_2026 } from '../../lib/documents/rentCap';
+import { COMMERCIAL_RENT_CAP_2026, COMMERCIAL_RENT_CAP_2027 } from '../../lib/documents/rentCap';
 import {
   CADASTRE_RATE,
   CAPITAL_GAINS_RATE,
@@ -35,7 +35,7 @@ export const TOOL_FACTS: Record<string, () => string> = {
   '/ypologismos-forou-enoikion': () => `κλίμακα ${scale()}; τεκμαρτή έκπτωση ${pct(PRESUMPTIVE_DEDUCTION_RATE)}`,
   '/kathari-apodosi': () => `κλίμακα ενοικίων ${scale()}; τεκμαρτή έκπτωση ${pct(PRESUMPTIVE_DEDUCTION_RATE)}`,
   '/vraxyxronia-i-makroxronia': () => `κλίμακα ενοικίων ${scale()}`,
-  '/anaprosarmogi-enoikiou': () => `όριο επαγγελματικών μισθώσεων ${COMMERCIAL_RENT_CAP_2026.pct}% (${COMMERCIAL_RENT_CAP_2026.from} ως ${COMMERCIAL_RENT_CAP_2026.to})`,
+  '/anaprosarmogi-enoikiou': () => `όριο επαγγελματικών μισθώσεων ${COMMERCIAL_RENT_CAP_2026.pct}% (${COMMERCIAL_RENT_CAP_2026.from} ως ${COMMERCIAL_RENT_CAP_2026.to} και ${COMMERCIAL_RENT_CAP_2027.from} ως ${COMMERCIAL_RENT_CAP_2027.to})`,
   '/symplirosi-e2': () => `τεκμαρτή έκπτωση ${pct(PRESUMPTIVE_DEDUCTION_RATE)}`,
   '/exoda-agoras-akinitou': () =>
     `ΦΜΑ ${pct(TRANSFER_TAX_MAIN_RATE)} + δήμος ${pct(MUNICIPAL_SURCHARGE_RATE)} του φόρου; ΦΠΑ νεόδμητων ${pct(NEW_BUILD_VAT_RATE)}; Κτηματολόγιο ${pct(CADASTRE_RATE)}; υπεραξία ${pct(CAPITAL_GAINS_RATE)}; απαλλαγή πρώτης κατοικίας ${FIRST_HOME_EXEMPTION_SINGLE}/${FIRST_HOME_EXEMPTION_MARRIED}€`,

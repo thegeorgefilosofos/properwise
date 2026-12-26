@@ -9,7 +9,6 @@ import { gazetteEn, lawEn, kyaEn, articleEn } from '@/lib/i18n/en/guides/cite';
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
-import { notYetPublishedEn } from '@/lib/legal/nextYear';
 
 // Ο οδηγός «Βραχυχρόνια 2026: ΑΜΑ και προδιαγραφές» στα αγγλικά. Ημερομηνίες,
 // ζώνες και παραπομπές από τις ίδιες σταθερές με τον ελληνικό
@@ -74,7 +73,7 @@ export default function Page() {
       id: 'freeze', over: '2. Athens and Thessaloniki', title: `Freeze on new registrations until the end of ${ATHENS.to.slice(0, 4)}`,
       body: <>
         <p className="lg-p">{`In ${ATHENS_AREA}, new registrations are frozen until ${ATHENS_TO}. No new AMA is issued there. The measure was introduced by Law 5162/2024 and extended by ${kyaEn(ATHENS.extension)}.`}</p>
-        <p className="lg-p">{`In ${THESS_AREA} a similar freeze applies: from ${THESS_FROM} to ${THESS_TO} no property can be registered there for the first time. The measure was introduced by ${lawEn(THESS.law)}. ${notYetPublishedEn(Number(THESS.to.slice(0, 4)) + 1)}`}</p>
+        <p className="lg-p">{`In ${THESS_AREA} a similar freeze applies: from ${THESS_FROM} to ${THESS_TO} no property can be registered there for the first time. The measure was introduced by ${lawEn(THESS.law)} and extended by ${kyaEn(THESS.extension)} (${gazetteEn(THESS.extensionFek)}).`}</p>
         <p className="lg-p">Before a new registration or a purchase, check which municipal district the property belongs to. The freeze covers new registrations; what happens to a property that already has an AMA when it changes owner is explained in the next section.</p>
       </>,
     },
@@ -130,7 +129,7 @@ export default function Page() {
       sections={sections}
       sources={[
         `Freeze on new registrations in the 1st, 2nd and 3rd municipal districts of Athens: Article 111(2A) of Law 4446/2016 as added by Article 29(1) of Law 5162/2024 · extended until ${ATHENS_TO} by ${kyaEn(ATHENS.extension)} (${gazetteEn(ATHENS.fek)}).`,
-        `Freeze on new registrations in ${THESS_AREA} from ${THESS_FROM} to ${THESS_TO}: Article 111(2B) of Law 4446/2016 ${THESS_BASIS}.`,
+        `Freeze on new registrations in ${THESS_AREA} from ${THESS_FROM} to ${THESS_TO}: Article 111(2B) of Law 4446/2016 ${THESS_BASIS} · extended until ${THESS_TO} by ${kyaEn(THESS.extension)} (${gazetteEn(THESS.extensionFek)}).`,
         `Removal from the registry on a transfer between living persons (for value or as a gift) in the freeze zones: Article 111(2C) of Law 4446/2016 ${THESS_BASIS}.`,
         'Registration per property and display of the AMA on every platform and advertising medium: Article 111(2) of Law 4446/2016 · Decision POL.1187/2017 (Government Gazette B 4232/04.12.2017), as in force.',
         `Fine for not registering or not showing the AMA: Article 111(5)(a) of Law 4446/2016, as replaced by Law 5073/2023 (Government Gazette A 204/11.12.2023) · ${SHARE} of the tax year’s gross income, at least ${FINE}, doubled for a new violation within one year of the fine being imposed.`,

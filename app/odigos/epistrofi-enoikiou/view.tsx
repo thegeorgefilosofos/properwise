@@ -16,10 +16,10 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
-import { fe, feWhole } from '@/lib/core/format';
+import { fe, feWhole, grDate } from '@/lib/core/format';
 import { monthGen } from '@/lib/core/months';
 import {
-  REBATE, REBATE_INCOME, REBATE_PROPERTY, REGIONAL_REBATE, rebateAmount, rebateIncomeLimit, rebateEligible,
+  REBATE, REBATE_2026_LATE, REBATE_INCOME, REBATE_PROPERTY, REGIONAL_REBATE, rebateAmount, rebateIncomeLimit, rebateEligible,
 } from '@/lib/guides/rentRebate';
 import { SOURCES } from '@/lib/guides/sources';
 import { shareImage } from '../../og/share';
@@ -45,6 +45,10 @@ const PER_CHILD = feWhole(REBATE.capPerChild);
 const NOV = monthGen(REBATE.paidByMonth - 1);
 const SEP = monthGen(REBATE.incomeReturnAsOfMonth - 1);
 const DECL_BY = `${REBATE.leaseDeclBy.day} ${monthGen(REBATE.leaseDeclBy.month - 1)}`;
+// Η επιστροφή του 2026 για δηλώσεις που διορθώθηκαν αργά, σε μία πρόταση (κοινή απόφαση Α.1293/2026, άρθρο 1).
+const LATE_2026 = `Για την επιστροφή του ${REBATE_2026_LATE.year}: αν η δήλωση εισοδήματος του ενοικιαστή για το φορολογικό έτος ${REBATE_2026_LATE.taxYear} `
+  + `υποβλήθηκε ή τροποποιήθηκε από ${grDate(REBATE_2026_LATE.from)} έως ${grDate(REBATE_2026_LATE.to)}, το ποσό υπολογίζεται ξανά και το δικαιούμενο ποσό, `
+  + `ή η θετική διαφορά από ό,τι έχει ήδη πληρωθεί, καταβάλλεται έως ${grDate(REBATE_2026_LATE.paidBy)} (κοινή απόφαση Α.1293/2026, ΦΕΚ Β΄ 7753/21.12.2026).`;
 const INC = {
   single: feWhole(REBATE_INCOME.single), married: feWhole(REBATE_INCOME.married),
   perChild: feWhole(REBATE_INCOME.perChild), parent: feWhole(REBATE_INCOME.singleParent),
@@ -76,7 +80,7 @@ const GLANCE: readonly GlanceFact[] = [
 const FAQ: GuideFaqItem[] = [
   {
     q: 'Χρειάζεται αίτηση για την επιστροφή ενοικίου;',
-    a: `Όχι. Υπολογίζεται χωρίς αίτηση από τη δήλωση φορολογίας εισοδήματος του ενοικιαστή, όπως είναι την τελευταία εργάσιμη του ${SEP}. Πιστώνεται στον λογαριασμό που έχει δηλώσει στην ΑΑΔΕ (άρθρο 70 παρ. 2 και 5 ν. 5217/2025).`,
+    a: `Όχι. Υπολογίζεται χωρίς αίτηση από τη δήλωση φορολογίας εισοδήματος του ενοικιαστή, όπως είναι την τελευταία εργάσιμη του ${SEP}. Πιστώνεται στον λογαριασμό που έχει δηλώσει στην ΑΑΔΕ (άρθρο 70 παρ. 2 και 5 ν. 5217/2025). ${LATE_2026}`,
   },
   {
     q: 'Τι γίνεται αν ο ιδιοκτήτης δεν έκανε δήλωση μίσθωσης;',
@@ -170,6 +174,7 @@ const SECTIONS: readonly DocSection[] = [
       <p className="lg-p">
         {`Χωρίς αίτηση, μία φορά τον χρόνο, έως το τέλος ${NOV}, στον τραπεζικό λογαριασμό (IBAN) που έχει δηλωθεί στην ΑΑΔΕ (παρ. 2). Το ποσό βγαίνει από τη δήλωση εισοδήματος του ενοικιαστή για την προηγούμενη χρονιά, όπως είναι την τελευταία εργάσιμη του ${SEP} (παρ. 5).`}
       </p>
+      <p className="lg-p">{LATE_2026}{' Το ίδιο ισχύει για την ενίσχυση του άρθρου 70Α.'}</p>
       <p className="lg-p">{'Χρειάζονται δύο προϋποθέσεις (παρ. 6):'}</p>
       <ol className="lg-ul">
         <li>{`Ο ιδιοκτήτης να έχει υποβάλει τη δήλωση πληροφοριακών στοιχείων μίσθωσης, έστω και εκπρόθεσμα, έως τις ${DECL_BY} της χρονιάς πληρωμής.`}</li>
@@ -209,6 +214,7 @@ const SECTIONS: readonly DocSection[] = [
 const SOURCE_LINES = [
   <>{'Επιστροφή ενοικίου (ποσό, πλαφόν, πληρωμή, προϋποθέσεις): άρθρο 70 '}{ART70}{', σελ. 2847–2848.'}</>,
   <>{'Όρια εισοδήματος από το '}{`${REBATE_INCOME.fromYear}`}{' και άρθρο 70Α (δύο ενοίκια στην περιφέρεια): άρθρα 3 και 4 '}{ART3}{'.'}</>,
+  <>{`Επιστροφή του ${REBATE_2026_LATE.year} για δηλώσεις εισοδήματος που υποβλήθηκαν ή τροποποιήθηκαν από ${grDate(REBATE_2026_LATE.from)} έως ${grDate(REBATE_2026_LATE.to)}: άρθρο 1 `}<a href={SOURCES.a1293.url} {...EXT} style={LINK_STYLE}>{SOURCES.a1293.cite}</a>{', σελ. 83890–83891.'}</>,
   <>{'Επέκταση προθεσμίας για την ενημέρωση των στοιχείων: άρθρο 92 '}<a href={SOURCES.law5264.url} {...EXT} style={LINK_STYLE}>{SOURCES.law5264.cite}</a>{'.'}</>,
   <>{'Η δήλωση μίσθωσης: '}<a href={SOURCES.pol1162.url} {...EXT} style={LINK_STYLE}>{SOURCES.pol1162.cite}</a>{', όπως τροποποιήθηκε με την '}<a href={SOURCES.a1139.url} {...EXT} style={LINK_STYLE}>{SOURCES.a1139.cite}</a>{'.'}</>,
   'Οι ανακοινώσεις πληρωμής της ΑΑΔΕ δεν ήταν προσβάσιμες κατά τον έλεγχο και δεν χρησιμοποιούνται στον οδηγό.',

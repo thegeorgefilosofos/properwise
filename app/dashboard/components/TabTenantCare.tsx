@@ -85,10 +85,15 @@ import {
 import { useLoad } from '@/app/hooks/useLoad';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
+import { commercialRentCapNear } from '@/lib/documents/rentCap';
 import { Dictation } from '@/components/dictation/MicButton';
 
-/** Το έτος του ορίου των εμπορικών μισθώσεων, από τη σταθερά (έλεγχος 10/11/2026). */
-const CAP_YEAR = Number(COMMERCIAL_RENT_CAP_2026.from.slice(0, 4));
+/**
+ * Το έτος του ορίου των εμπορικών μισθώσεων, από τη σταθερά (έλεγχος 10/11/2026):
+ * της περιόδου που καλύπτει τη σημερινή ημέρα (το 2027 με το άρθρο 140 παρ. 1
+ * ν. 5371/2026).
+ */
+const CAP_YEAR = Number(commercialRentCapNear(athensToday()).from.slice(0, 4));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο ΕΝΟΙΚΙΑΣΤΗΣ: Η ΕΠΙΣΚΟΠΗΣΗ, Η ΕΠΙΚΟΙΝΩΝΙΑ, Ο ΝΟΜΟΣ ΚΑΙ Η ΣΥΝΤΗΡΗΣΗ

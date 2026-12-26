@@ -159,7 +159,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση"
   },
   "odigos-airbnb-takk-2026": {
-    "d": "1ov09i0",
+    "d": "1yjjbdp",
     "alt": "Φορολογία Airbnb 2026"
   },
   "odigos-akinito-stin-ellada-apo-to-exoteriko": {
@@ -187,7 +187,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ενοίκιο μέσω τράπεζας"
   },
   "odigos-epistrofi-enoikiou": {
-    "d": "1gs79ko",
+    "d": "170hn64",
     "alt": "Επιστροφή ενοικίου: ποιος τη δικαιούται, πότε και πόση"
   },
   "odigos-forologia-enoikion-2026": {
@@ -215,7 +215,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες"
   },
   "odigos-plafon-3-emporikes-misthoseis-2026": {
-    "d": "0lf0pxs",
+    "d": "1a8ier8",
     "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026"
   },
   "odigos-pos-ypologizetai-o-enfia": {
@@ -231,7 +231,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Τιμή ζώνης και αντικειμενική αξία: πώς τη βρίσκω"
   },
   "odigos-vraxyxronia-ama-prodiagrafes-2026": {
-    "d": "064wfq2",
+    "d": "0ey96xy",
     "alt": "Βραχυχρόνια μίσθωση 2026: ΑΜΑ, αναστολή και προδιαγραφές"
   },
   "paketa": {

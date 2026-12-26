@@ -353,8 +353,11 @@ export function stories(f: Facts): Story[] {
       ['rentNever', 'μηνιαίο ενοίκιο που το Airbnb των {nightPrice} δεν φτάνει ούτε γεμάτο', K.ok],
     ];
     // Μία λήξη για όλη την κάρτα, από το lib/legal/validity.ts· δύο μόνο αν διαφέρουν.
-    const sameEnd = V(f, 'validRental').text === V(f, 'validMun').text;
-    const ends = sameEnd ? 'Όλα λήγουν {validRental}' : 'Λήγουν {validRental} (κλίμακα) και {validMun} (τέλος παρεπιδημούντων)';
+    // Το τέλος παρεπιδημούντων δεν έχει λήξη στον νόμο: τότε λήγει μόνο η κλίμακα.
+    const mun = f.validMun;
+    const ends = !mun ? 'Η κλίμακα λήγει {validRental}'
+      : V(f, 'validRental').text === mun.text ? 'Όλα λήγουν {validRental}'
+      : 'Λήγουν {validRental} (κλίμακα) και {validMun} (τέλος παρεπιδημούντων)';
     const body = `<div class="ey" style="letter-spacing:.05em;white-space:nowrap">${EY(f, 'Κράτα το · παράδειγμα {nightPrice} τη νύχτα, {rent} τον μήνα')}</div>
       <h2 style="font-size:76px">Τα όρια που περνάς<br><span class="kb">χωρίς να το δεις</span></h2>
       <div class="s6" style="margin-top:28px">${rungs.map(([v, t, c]) => `<div class="s6r" data-box><b class="num" style="color:${c}">${esc(V(f, v).text)}</b><span>${T(f, t)}</span></div>`).join('')}</div>

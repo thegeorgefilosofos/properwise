@@ -233,11 +233,13 @@ export function dyoDromoiFacts(date: string, opts: { otherGross?: number; input?
   // ═══ Τα γεγονότα ═════════════════════════════════════════════════════════
   const VR = { validity: 'rental-brackets' }, VM = { validity: 'municipal-accommodation-tax' };
   const vr = validTo('rental-brackets'), vm = validTo('municipal-accommodation-tax');
-  if (!vr || !vm) throw new Error('Η κλίμακα ή το τέλος παρεπιδημούντων δεν έχει ημερομηνία λήξης στο μητρώο.');
+  // Το τέλος παρεπιδημούντων δεν έχει λήξη στον νόμο (άρθρα 401 και 402 του Κώδικα
+  // Τοπικής Αυτοδιοίκησης): `validTo: null` στο μητρώο, άρα κανένα γεγονός «validMun».
+  if (!vr) throw new Error('Η κλίμακα δεν έχει ημερομηνία λήξης στο μητρώο.');
   const dmy = (iso: string) => iso.split('-').reverse().join('/');
   put(fact('year', year, String(year), 'Η χρονιά της κλίμακας (lib/billing/greekTax.ts: rentalBracketsForYear)', { ...VR, kind: 'date' }));
   put(fact('validRental', vr, dmy(vr), 'lib/legal/validity.ts (rental-brackets.validTo)', { ...VR, kind: 'date' }));
-  put(fact('validMun', vm, dmy(vm), 'lib/legal/validity.ts (municipal-accommodation-tax.validTo)', { ...VM, kind: 'date' }));
+  if (vm) put(fact('validMun', vm, dmy(vm), 'lib/legal/validity.ts (municipal-accommodation-tax.validTo)', { ...VM, kind: 'date' }));
 
   put(fact('nightPrice', I.nightlyPrice, eur(I.nightlyPrice), SRC_IN, { kind: 'money' }));
   put(fact('rent', I.monthlyRent, eur(I.monthlyRent), SRC_IN, { kind: 'money' }));

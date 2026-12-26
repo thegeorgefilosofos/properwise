@@ -8,8 +8,7 @@
 import type { Who } from './dossier'
 import { MYAADE, GOV_SHORT_TERM } from '@/lib/tax/aade';
 import { feWhole, fpRate, grDate, grDateOf } from '@/lib/core/format';
-import { COMMERCIAL_RENT_CAP_2026 as RENT_CAP, rentCapNewLease } from '@/lib/documents/rentCap';
-import { notYetPublished } from '@/lib/legal/nextYear';
+import { COMMERCIAL_RENT_CAP_2026 as RENT_CAP, COMMERCIAL_RENT_CAP_2027 as RENT_CAP_NEXT, COMMERCIAL_RENT_CAP_2027_ACT as RENT_CAP_NEXT_ACT, rentCapNewLease, rentCap2027 } from '@/lib/documents/rentCap';
 import { ATHENS_STR_FREEZE as ATHENS, THESS_STR_FREEZE as THESS } from '@/lib/market/greekMarket';
 import { DSTI_LIMIT } from '@/lib/loans/dstiLimit';
 import { SALE_LEASE_BACK_STATUS, SALE_LEASE_BACK_HREF } from './saleLeaseBack';
@@ -112,11 +111,11 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
   {
     id: 'commercial-rent-cap-3pct',
     area: 'rental_income', audiences: ['long_term', 'buyer', 'business'],
-    title: `Πλαφόν ${fpRate(RENT_CAP.pct)} στις εμπορικές/επαγγελματικές μισθώσεις (${CAP_YEAR})`,
-    summary: `Στις υφιστάμενες εμπορικές-επαγγελματικές μισθώσεις (ΠΔ 34/1995), από ${CAP_FROM} έως ${CAP_TO} η αναπροσαρμογή του μισθώματος δεν επιτρέπεται να ξεπεράσει το ${fpRate(RENT_CAP.pct)} επί του μισθώματος του ${CAP_YEAR - 1}, ακόμη κι αν οι αγοραίες τιμές ανέβηκαν περισσότερο. Το όριο δεν ισχύει στην κατοικία. ${rentCapNewLease(CAP_YEAR)} Εξαιρούνται εκμισθωτές που είναι ΑΕΕΑΠ, εταιρείες που ανήκουν κατά πλειοψηφία σε Οργανισμούς Εναλλακτικών Επενδύσεων (ΟΕΕ), επιχειρήσεις εμπορικού κέντρου επιφάνειας τουλάχιστον 15.000 τ.μ. και εταιρείες που ανήκουν κατά 100% στο Δημόσιο. ${notYetPublished(CAP_YEAR + 1)}`,
-    effective: `${CAP_FROM}–${CAP_TO}`, legalBasis: 'άρθρο 59 ν. 5255/2025 · άρθρο 96 ν. 5007/2022',
+    title: `Πλαφόν ${fpRate(RENT_CAP.pct)} στις εμπορικές/επαγγελματικές μισθώσεις (${CAP_YEAR} και ${RENT_CAP_NEXT.from.slice(0, 4)})`,
+    summary: `Στις υφιστάμενες εμπορικές-επαγγελματικές μισθώσεις (ΠΔ 34/1995), από ${CAP_FROM} έως ${CAP_TO} η αναπροσαρμογή του μισθώματος δεν επιτρέπεται να ξεπεράσει το ${fpRate(RENT_CAP.pct)} επί του μισθώματος του ${CAP_YEAR - 1}, ακόμη κι αν οι αγοραίες τιμές ανέβηκαν περισσότερο. Το όριο δεν ισχύει στην κατοικία. ${rentCapNewLease(CAP_YEAR)} Εξαιρούνται εκμισθωτές που είναι ΑΕΕΑΠ, εταιρείες που ανήκουν κατά πλειοψηφία σε Οργανισμούς Εναλλακτικών Επενδύσεων (ΟΕΕ), επιχειρήσεις εμπορικού κέντρου επιφάνειας τουλάχιστον 15.000 τ.μ. και εταιρείες που ανήκουν κατά 100% στο Δημόσιο. ${rentCap2027()}`,
+    effective: `${CAP_FROM}–${grDate(RENT_CAP_NEXT.to)}`, legalBasis: `άρθρο 59 ν. 5255/2025 · ${RENT_CAP_NEXT_ACT.article} · άρθρο 96 ν. 5007/2022`,
     sourceLabel: 'Μισθώσεις ακινήτων (ΑΑΔΕ)', sourceHref: SRC.aadeRentals, severity: 'warning',
-    closedOn: RENT_CAP.to,
+    closedOn: RENT_CAP_NEXT.to,
   },
   {
     id: 'longterm-exemption-conditions',
@@ -135,14 +134,15 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
     // χωρίς καμία πηγή: βγήκε, ώσπου να βρεθεί η πράξη που το ορίζει. Βρέθηκε
     // (07/10/2026), με άλλη ημερομηνία: άρθρο 111 παρ. 2Β ν. 4446/2016, όπως
     // προστέθηκε με το άρθρο 5 παρ. 2 ν. 5313/2026 (ΦΕΚ Α΄ 102/25.06.2026), για
-    // την Α΄ Δημοτική Κοινότητα από 01/07/2026 έως 31/12/2026.
+    // την Α΄ Δημοτική Κοινότητα από 01/07/2026 έως 31/12/2026. Η λήξη και των δύο
+    // ζωνών έγινε 31/12/2027 με την ΚΥΑ 216515 ΕΞ 2026 (ΦΕΚ Β΄ 7842/23.12.2026).
     title: 'Βραχυχρόνια: «κόκκινες ζώνες» ΑΜΑ και μη μεταβίβαση',
-    summary: `Νέες εγγραφές στο Μητρώο Ακινήτων Βραχυχρόνιας Διαμονής αναστέλλονται στο κέντρο της Αθήνας (1ο, 2ο και 3ο Δημοτικό Διαμέρισμα) έως ${grDate(ATHENS.to)} και στην ${THESS.area} από ${grDate(THESS.from)} έως ${grDate(THESS.to)}. Στις ζώνες της αναστολής, ακίνητο που πωλείται ή δωρίζεται (μεταβίβαση εν ζωή) διαγράφεται από το Μητρώο και δεν ξαναγράφεται όσο διαρκεί ο περιορισμός (παρ. 2Γ άρθρου 111 ν. 4446/2016)· η κληρονομική διαδοχή δεν εμπίπτει σε αυτή τη διαγραφή. ${notYetPublished(Number(STR_FREEZE_TO.slice(0, 4)) + 1)} Έλεγξε τη ζώνη πριν επενδύσεις.`,
+    summary: `Νέες εγγραφές στο Μητρώο Ακινήτων Βραχυχρόνιας Διαμονής αναστέλλονται στο κέντρο της Αθήνας (1ο, 2ο και 3ο Δημοτικό Διαμέρισμα) έως ${grDate(ATHENS.to)} και στην ${THESS.area} από ${grDate(THESS.from)} έως ${grDate(THESS.to)}. Στις ζώνες της αναστολής, ακίνητο που πωλείται ή δωρίζεται (μεταβίβαση εν ζωή) διαγράφεται από το Μητρώο και δεν ξαναγράφεται όσο διαρκεί ο περιορισμός (παρ. 2Γ άρθρου 111 ν. 4446/2016)· η κληρονομική διαδοχή δεν εμπίπτει σε αυτή τη διαγραφή. Η λήξη και των δύο ορίστηκε με την ${ATHENS.extension} (${ATHENS.fek}). Έλεγξε τη ζώνη πριν επενδύσεις.`,
     // Η ημερομηνία αφορά την αναστολή νέων ΑΜΑ. Η διαγραφή μετά από μεταβίβαση εν ζωή (παρ. 2Γ,
     // άρθρο 5 παρ. 2 ν. 5313/2026, ΦΕΚ Α΄ 102/25.06.2026, σελ. 4414) ισχύει μόνο στις ζώνες
     // και «για το χρονικό διάστημα που ισχύει κατά περίπτωση ο περιορισμός».
     // Διαβάζεται μετά από «ισχύς» (ShortVsLongCalculator) και «Ισχύς:» (εκκρεμότητες, εργαλεία).
-    effective: `έως ${grDate(STR_FREEZE_TO)} για την αναστολή νέων ΑΜΑ`, legalBasis: 'ν. 5162/2024 και ν. 5313/2026 (άρθρο 111 παρ. 2Α, 2Β και 2Γ ν. 4446/2016)',
+    effective: `έως ${grDate(STR_FREEZE_TO)} για την αναστολή νέων ΑΜΑ`, legalBasis: `ν. 5162/2024 και ν. 5313/2026 (άρθρο 111 παρ. 2Α, 2Β και 2Γ ν. 4446/2016) · ${ATHENS.extension} (${ATHENS.fek})`,
     sourceLabel: 'Βραχυχρόνια μίσθωση (gov.gr)', sourceHref: SRC.shortTerm, severity: 'warning',
   },
   {
@@ -325,7 +325,7 @@ export const UPDATE_ACTIONS: Readonly<Record<string, UpdateAction>> = {
   'commercial-rent-cap-3pct': {
     action: 'Έλεγξε ότι η αναπροσαρμογή της εμπορικής μίσθωσης δεν ξεπερνά το 3%',
     who: 'owner',
-    cost: 'Ισχύει μόνο σε υφιστάμενες εμπορικές μισθώσεις μέσα στο 2026, όχι στην κατοικία.',
+    cost: `Ισχύει μόνο σε υφιστάμενες εμπορικές μισθώσεις, έως ${grDate(RENT_CAP_NEXT.to)}, όχι στην κατοικία.`,
   },
   'ama-red-zones': {
     action: 'Έλεγξε τη ζώνη ΑΜΑ πριν νέα εγγραφή ή μεταβίβαση του ακινήτου',

@@ -15,6 +15,7 @@ import { REGULATED, WARN_DAYS, statusOf } from './validity';
 import { THESS_STR_FREEZE } from '@/lib/market/greekMarket';
 import { RENO_39B_FROM, RENO_39B_TO } from '@/lib/accounting/renovation39b';
 import { SPITI_MOU_3 } from '@/lib/loans/recommend';
+import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS } from '@/lib/loans/spitiMou3';
 import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 
 let pass = 0; const fail: string[] = [];
@@ -77,13 +78,18 @@ for (const id of ['new-build-vat-suspension', 'vacant-rental-exemption', 'capita
 {
   const r = entry('spiti-mou-3');
   ok('το μητρώο θυμάται να ξανακοιτάξει το ΙΙΙ', !!r);
-  ok('...με την πηγή της σταθεράς', r?.source === SPITI_MOU_3.sources.hdb);
-  ok('...και τον ίδιο έλεγχο', r?.checkedAt === SPITI_MOU_3.checkedAt);
+  // ΚΥΑ 214590 ΕΞ 2026, ΦΕΚ Β΄ 7749/21.12.2026: η πηγή είναι πλέον το ΦΕΚ, όχι το δελτίο της ΕΑΤ.
+  ok('...με πηγή το ΦΕΚ της ΚΥΑ', r?.source === SPITI_MOU_3_KYA.url);
+  ok('...χωρίς «χωρίς ΚΥΑ» στην ετικέτα', !!r && !r.label.includes('χωρίς ΚΥΑ') && r.label.includes(SPITI_MOU_3_KYA.number));
+  // Άρθρο 6 παρ. 2 της ΚΥΑ (σελ. 83855): «Καταληκτική ημερομηνία υπαγωγής … ορίζεται η 31/10/2027».
+  ok('...με λήξη την καταληκτική ημερομηνία υπαγωγής', r?.validTo === SPITI_MOU_3_TERMS.applicationDeadline.value);
+  // Την ΚΥΑ τη διάβασε εργαλείο· ο ανθρώπινος έλεγχος του SPITI_MOU_3 αφορά το δελτίο της ΕΑΤ.
+  ok('...ως ανάγνωση εργαλείου, όχι ανθρώπινο έλεγχο', r?.checkedAt === null && !!r?.toolReadAt);
   ok('...ανακοινωμένο από τη ΔΕΘ', r?.validFrom === SPITI_MOU_3.announcedOn);
   // Η ημερομηνία της ίδιας της λήξης ΔΕΝ γράφεται εδώ: η εγγραφή λέει «αν δεν
   // βγήκε ΚΥΑ, μετάθεσε το validTo» και μια δοκιμή με ημερομηνία θα έκοβε
   // ακριβώς αυτή τη σωστή κίνηση. Μετρά να υπάρχει λήξη μετά τον έλεγχο.
-  ok('...με λήξη μετά τον έλεγχο, ώστε ο φύλακας να ζητήσει επανέλεγχο', !!r?.validTo && !!r.checkedAt && r.validTo > r.checkedAt);
+  ok('...με λήξη μετά την ανάγνωση, ώστε ο φύλακας να ζητήσει επανέλεγχο', !!r?.validTo && !!r.toolReadAt && r.validTo > r.toolReadAt);
 }
 
 // ── Κοκκινίζουν πριν λήξουν, όχι μετά ──

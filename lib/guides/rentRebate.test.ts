@@ -4,7 +4,7 @@
 // ν. 5313/2026 και το άρθρο 70Α. Οι τιμές ελέγχονται εδώ απέναντι στο κείμενο
 // του ΦΕΚ, λέξη προς λέξη στο σχόλιο κάθε ελέγχου.
 import {
-  REBATE, REBATE_INCOME, REBATE_PROPERTY, REGIONAL_REBATE,
+  REBATE, REBATE_2026_LATE, REBATE_INCOME, REBATE_PROPERTY, REGIONAL_REBATE,
   rebateIncomeLimit, rebatePropertyLimit, rebateAmount, rebateEligible,
 } from './rentRebate';
 
@@ -54,6 +54,13 @@ ok('ζευγάρι, 2 τέκνα, 38.000€, περιουσία 0: δικαιο�
 ok('ζευγάρι, 2 τέκνα, 46.000€: όχι λόγω εισοδήματος', !rebateEligible({ ...fam, income: 46000, propertyValue: 0 }).income);
 ok('άγαμος, περιουσία 130.000€: όχι λόγω περιουσίας', !rebateEligible({ status: 'single', children: 0, income: 15000, propertyValue: 130000 }).property);
 ok('στο όριο ακριβώς: δικαιούται («έως»)', rebateEligible({ status: 'single', children: 0, income: 25000, propertyValue: 120000 }).eligible);
+
+// ── Η επιστροφή του 2026 για δηλώσεις που διορθώθηκαν αργά ─────────────────
+// κοινή απόφαση Α.1293/2026 (ΦΕΚ Β΄ 7753/21.12.2026, σελ. 83890), άρθρο 1: «από 1/10/2026
+// έως 30/12/2026 … καταβάλλεται έως 31/01/2027», για το φορολογικό έτος 2025.
+ok('2026: παράθυρο 01/10/2026 έως 30/12/2026', REBATE_2026_LATE.from === '2026-10-01' && REBATE_2026_LATE.to === '2026-12-30');
+ok('2026: πληρωμή έως 31/01/2027', REBATE_2026_LATE.paidBy === '2027-01-31');
+ok('2026: ενίσχυση του 2026, δήλωση του φορολογικού έτους 2025', REBATE_2026_LATE.year === 2026 && REBATE_2026_LATE.taxYear === 2025);
 
 console.log(fail ? `✗ rentRebate: ${fail} απέτυχαν, ${pass} πέρασαν` : `✓ rentRebate: ${pass} έλεγχοι πέρασαν`);
 if (fail) process.exit(1);
