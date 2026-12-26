@@ -20,7 +20,7 @@
 // πλοήγηση πελάτη θα κρατούσε τη γλώσσα της προηγούμενης σελίδας.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePagePath } from '@/lib/i18n/usePagePath';
 import {
   LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_NAME, LOCALE_SHORT, localeOfPath, type Locale,
 } from '@/lib/i18n/locale';
@@ -68,7 +68,7 @@ export default function LangSwitcher({ place, here }: {
    */
   here?: Locale;
 }) {
-  const pathname = usePathname() ?? '/';
+  const pathname = usePagePath();
   const current = here ?? localeOfPath(pathname);
   // Κενό href: ο ίδιος ο σύνδεσμος της σελίδας, με το ερώτημά του.
   const hrefOf = (to: Locale) => (here ? '' : pathIn(pathname, to));

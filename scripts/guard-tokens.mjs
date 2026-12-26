@@ -197,7 +197,9 @@ for (const file of FILES) {
 //
 // Δεν το έπιανε κανένα test: και τα δύο κλειδιά είναι έγκυρα strings.
 const THEME_KEYS_OK = new Set(['pos_mode', 'pos_mode_set', 'pos_theme'])
-const THEME_KEY_OWNERS = ['app/layout.tsx', 'app/ThemeProvider.tsx']
+// Το σενάριο πριν τη ζωγραφική ζει στο app/headScripts.ts από τις 26/12/2026
+// (η ρίζα το γράφει, ο διαμεσολαβητής το κατακερματίζει για την CSP).
+const THEME_KEY_OWNERS = ['app/headScripts.ts', 'app/ThemeProvider.tsx']
 const strayKeys = []
 for (const file of SCAN.flatMap(d => walk(join(ROOT, d)))) {
   const rel = relative(ROOT, file)

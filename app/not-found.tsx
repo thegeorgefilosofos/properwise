@@ -22,6 +22,14 @@ export const metadata: Metadata = {
 // λευκή ανάμεσα σε ναυτικές σελίδες. Και στο κέντρο της είχε μόνο έναν τίτλο
 // και δύο γραμμές, που έπλεαν σε άδειο χώρο. Ενα μεγάλο, σβηστό «404» δίνει
 // στη σύνθεση άγκυρα χωρίς να φωνάζει· το κείμενο κάτω του ισορροπεί.
+// ΑΝΑ ΑΙΤΗΜΑ, ΓΙΑ ΤΟ NONCE (26/12/2026). Διεύθυνση που δεν υπάρχει δεν είναι στον
+// στατικό κατάλογο (lib/security/staticCsp.ts), άρα παίρνει CSP με nonce· μια
+// προαποδομένη σελίδα «δεν βρέθηκε» θα είχε όλα τα σενάριά της κομμένα. Η
+// δήλωση αφορά ΜΟΝΟ τη διαδρομή `/_not-found` του Next: οι υπόλοιπες σελίδες
+// μένουν στατικές (μετρημένο στο χτίσιμο). ΟΧΙ `perRequest()` εδώ: το component
+// αποδίδεται μέσα σε κάθε σελίδα και θα τις έκανε όλες απόδοση ανά αίτημα.
+export const dynamic = 'force-dynamic';
+
 export default function NotFound() {
   return (
     <div className="pub-root min-h-dvh" data-mode="dark" style={{ fontFamily: T.font.sans, display: 'flex', flexDirection: 'column' }}>
