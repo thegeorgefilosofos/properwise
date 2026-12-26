@@ -190,7 +190,7 @@ export default function Page() {
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
-        <ToolLede>Αύξηση ενοικίου με ποσοστό ή πληθωρισμό (ΔΤΚ): το νέο μίσθωμα ανά έτος και το όριο {CAP_PCT} όπου ισχύει.</ToolLede>
+        <ToolLede>Αύξηση ενοικίου με ποσοστό ή ΔΤΚ: το νέο μίσθωμα ανά έτος και το όριο {CAP_PCT} όπου ισχύει.</ToolLede>
 
         <IndexNote />
 
