@@ -46,9 +46,9 @@ import { ledgerRows, MAIN_PCT, MUNICIPAL_PCT, VAT_PCT, SERVICES_VAT_PCT } from '
 
 const URL = siteUrl(PATH);
 const TOTAL_PCT = fpRate(TRANSFER_TAX_RATE * 100);
-const TITLE = 'Έξοδα αγοράς ακινήτου: φόρος μεταβίβασης και όλα τα κόστη';
+const TITLE = 'Έξοδα αγοράς ακινήτου: υπολογισμός με φόρο μεταβίβασης και τέλη';
 const DESC = `Φόρος μεταβίβασης (${TOTAL_PCT}), ΦΠΑ νεόδμητου, τέλη, αμοιβές και πόσα μετρητά θέλει η αγορά `
-  + 'εκτός δανείου, με την πηγή κάθε ποσού. Χωρίς εγγραφή.';
+  + 'με δάνειο, με την πηγή κάθε ποσού. Χωρίς εγγραφή.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('exoda-agoras-akinitou') });

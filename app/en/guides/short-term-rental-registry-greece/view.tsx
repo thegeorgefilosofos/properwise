@@ -40,7 +40,7 @@ const H1 = 'Greek short-term rental registry (AMA) and safety rules, 2026';
 const DESC = 'Greek short-term rentals in 2026: the freeze on new AMA numbers in central Athens, why the AMA doesn’t transfer, safety requirements and fines.';
 
 export function generateMetadata(): Metadata {
-  return publicMetadata({ title: 'Greek short-term rental registry (AMA) and requirements, 2026', description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-str-registry') });
+  return publicMetadata({ title: 'AMA number in Greece: short-term rental registry and rules, 2026', description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-str-registry') });
 }
 
 const FAQ: EnFaq[] = [

@@ -135,7 +135,7 @@ export const BUY_EN = {
 
 export const BUY_PAGE_EN = {
   title: 'Property buying costs in Greece: transfer tax, VAT and fees',
-  h1: 'What it costs to buy a property in Greece, on top of the price',
+  h1: 'Buying property in Greece: what it costs on top of the price',
   description: 'Transfer tax, VAT on new builds, notary, agent and land registry fees, and how much cash you need on top of the loan. With the source of every amount.',
   lede: 'Transfer tax or VAT, fees and how much cash you need besides the loan, with the legal source under every line.',
   ctaTitle: 'Want the costs, the loan and the property kept together?',
