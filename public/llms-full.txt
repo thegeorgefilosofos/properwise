@@ -45,7 +45,7 @@
 ### Αναπροσαρμογή ενοικίου
 
 - Κατοικία: χωρίς γενικό κρατικό πλαφόν· η αύξηση γίνεται όπως ορίζει η σύμβαση (σταθερό ποσοστό ή ΔΤΚ της ΕΛΣΤΑΤ).
-- Υφιστάμενες επαγγελματικές μισθώσεις: αναπροσαρμογή έως 3% από 01/01/2026 έως 31/12/2026 (άρθρο 96 ν. 5007/2022, όπως ισχύει μετά το άρθρο 59 ν. 5255/2025).
+- Υφιστάμενες επαγγελματικές μισθώσεις: αναπροσαρμογή έως 3% από 01/01/2026 έως 31/12/2026 (άρθρο 96 ν. 5007/2022, όπως το διαμόρφωσε το άρθρο 59 ν. 5255/2025). Το όριο ισχύει και το 2027: από 01/01/2027 έως 31/12/2027 η αναπροσαρμογή δεν ξεπερνά το 3% επί του μισθώματος του 2026 (άρθρο 140 παρ. 1 ν. 5371/2026, ΦΕΚ Α΄ 221/23.12.2026).
 - Υπολογισμός: https://properwise.gr/anaprosarmogi-enoikiou
 - Οδηγός: https://properwise.gr/odigos/plafon-3-emporikes-misthoseis-2026
 
@@ -63,8 +63,8 @@
 
 - https://properwise.gr/odigos/airbnb-takk-2026
 - Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση το 2026, τι αλλάζει από 1η Νοεμβρίου, πώς δηλώνεται στο myAADE και πώς φορολογείται το εισόδημα από Airbnb.
-- Τελευταία ενημέρωση: 21/12/2026
-- Πηγή: ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/telos-anthektikotitas-stin-klimatiki-krisi), ΦΕΚ Α΄ 198/2025 (https://api.et.gr/apiFEK/1/2025/198/pdf) · έλεγχος κανόνων 26/08/2026
+- Τελευταία ενημέρωση: 26/12/2026
+- Πηγή: ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/telos-anthektikotitas-stin-klimatiki-krisi), ΦΕΚ Α΄ 221/2026 (https://api.et.gr/apiFEK/1/2026/221/pdf#page=24), ΦΕΚ Α΄ 198/2025 (https://api.et.gr/apiFEK/1/2025/198/pdf) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Βραχυχρόνια ή μακροχρόνια (https://properwise.gr/vraxyxronia-i-makroxronia)
 
 ### Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και λύση
@@ -79,8 +79,8 @@
 
 - https://properwise.gr/odigos/vraxyxronia-ama-prodiagrafes-2026
 - Η αναστολή εγγραφών στο κέντρο της Αθήνας, γιατί ο ΑΜΑ δεν μεταβιβάζεται, οι προδιαγραφές ασφαλείας και τα πρόστιμα.
-- Τελευταία ενημέρωση: 22/12/2026
-- Πηγή: ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/mitroo-akiniton-brahyhronias-diamonis) · έλεγχος κανόνων 26/08/2026
+- Τελευταία ενημέρωση: 26/12/2026
+- Πηγή: ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/mitroo-akiniton-brahyhronias-diamonis), ΦΕΚ Β΄ 7842/2026 (https://api.et.gr/apiFEK/2/2026/7842/pdf#page=2) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Βραχυχρόνια ή μακροχρόνια (https://properwise.gr/vraxyxronia-i-makroxronia)
 
 ### Πώς υπολογίζεται ο ΕΝΦΙΑ
@@ -119,8 +119,8 @@
 
 - https://properwise.gr/odigos/plafon-3-emporikes-misthoseis-2026
 - Ποιες μισθώσεις αφορά το όριο αναπροσαρμογής, ποιες όχι, τι ισχύει στις νέες συμβάσεις και ποιοι εκμισθωτές εξαιρούνται.
-- Τελευταία ενημέρωση: 22/12/2026
-- Πηγή: ΦΕΚ Α΄ 219/2025 (https://api.et.gr/apiFEK/1/2025/219/pdf#page=31), statistics.gr (https://www.statistics.gr/el/statistics/-/publication/DKT87/-) · έλεγχος κανόνων 26/08/2026
+- Τελευταία ενημέρωση: 26/12/2026
+- Πηγή: ΦΕΚ Α΄ 221/2026 (https://api.et.gr/apiFEK/1/2026/221/pdf#page=96), statistics.gr (https://www.statistics.gr/el/statistics/-/publication/DKT87/-) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Αναπροσαρμογή ενοικίου (https://properwise.gr/anaprosarmogi-enoikiou), Καθαρή απόδοση (https://properwise.gr/kathari-apodosi)
 
 ### Έκπτωση φόρου για ανακαίνιση
@@ -144,14 +144,14 @@
 - https://properwise.gr/odigos/spiti-mou-3-ti-allazei
 - Οι όροι του Σπίτι μου ΙΙΙ από την ΚΥΑ στο ΦΕΚ, άρθρο προς άρθρο, δίπλα στα όρια του Σπίτι μου Ι και ΙΙ και τι μένει ως την έναρξη.
 - Τελευταία ενημέρωση: 22/12/2026
-- Πηγή: stegasi.gov.gr (https://stegasi.gov.gr/), hdb.gr (https://hdb.gr/dynamiki-parousia-tis-ellinikis-anaptyxiakis-trapezas-stin-90i-deth-chrimatodotisi-ependyseis-kai-nea-ergaleia-gia-tin-pragmatiki-oikonomia/) · έλεγχος κανόνων 08/09/2026
+- Πηγή: stegasi.gov.gr (https://stegasi.gov.gr/), ΦΕΚ Β΄ 7749/2026 (https://api.et.gr/apiFEK/2/2026/7749/pdf) · έλεγχος κανόνων 08/09/2026
 - Υπολογισμοί: Δόση στεγαστικού (https://properwise.gr/ypologismos-stegastikou-daneiou), Έξοδα αγοράς ακινήτου (https://properwise.gr/exoda-agoras-akinitou)
 
 ### Επιστροφή ενοικίου: ποιος τη δικαιούται, πότε και πόση
 
 - https://properwise.gr/odigos/epistrofi-enoikiou
 - Ποιος παίρνει την επιστροφή ενοικίου, με ποια όρια εισοδήματος και περιουσίας, πόση είναι και πότε πληρώνεται.
-- Τελευταία ενημέρωση: 22/12/2026
+- Τελευταία ενημέρωση: 26/12/2026
 - Πηγή: ΦΕΚ Α΄ 102/2026 (https://api.et.gr/apiFEK/1/2026/102/pdf#page=7), ΦΕΚ Β΄ 3579/2018 (https://api.et.gr/apiFEK/2/2018/3579/pdf)
 - Υπολογισμοί: Αναπροσαρμογή ενοικίου (https://properwise.gr/anaprosarmogi-enoikiou), Φορολογία ενοικίων (https://properwise.gr/ypologismos-forou-enoikion)
 

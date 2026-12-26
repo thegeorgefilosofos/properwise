@@ -23,7 +23,7 @@ import { Btn } from '@/components/Theme';
 import { fn as fnEl, fmtFor } from '@/lib/core/format';
 import { FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
 import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
-import { COMMERCIAL_RENT_CAP_2026 as CAP } from '@/lib/documents/rentAdjustment';
+import { commercialRentCapNear, rentCapLawNom } from '@/lib/documents/rentCap';
 import { offeredIncomeYears } from '@/lib/core/declarationYear';
 import { parseAmount } from '@/lib/core/greek';
 import { monthYearNum } from '@/lib/core/months';
@@ -54,7 +54,6 @@ const PATH = '/anaprosarmogi-enoikiou';
 const RENT_TAX = '/ypologismos-forou-enoikion';
 const PLAFON_GUIDE = '/odigos/plafon-3-emporikes-misthoseis-2026';
 
-const CAP_YEAR = Number(CAP.from.slice(0, 4));
 const FIRST_MONTH = Object.keys(RENT_INDEX).sort()[0];
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 
@@ -105,7 +104,7 @@ const NOTE = { margin: '12px 0 0', fontSize: 14, lineHeight: 1.6, color: 'var(--
 
 /** Η σημείωση κάτω από το ποσοστό μιας γραμμής του πίνακα. */
 function rowFlag(r: AdjustRow, E?: RaiseEn): string | null {
-  if (r.capped) return E ? E.flagCap(CAP_YEAR) : `όριο ${CAP_YEAR}`;
+  if (r.capped) return E ? E.flagCap(Number(r.ym.slice(0, 4))) : `όριο ${r.ym.slice(0, 4)}`;
   if (r.index && !r.index.official) return E ? E.flagAssumed : 'υπόθεση';
   if (r.index) return E ? E.flagElstat : 'ΕΛΣΤΑΤ';
   return null;
@@ -131,6 +130,10 @@ export function AdjustCalculator({ today, cta }: {
   const ids = { enoikio: useId(), pososto: useId(), dtk: useId(), eti: useId() };
   const [allYears, setAllYears] = useState(false);
 
+  // Η περίοδος του ορίου για τον μήνα της πρώτης αναπροσαρμογής: με αυτήν
+  // μιλούν η ερώτηση της υπογραφής, η σημείωση και οι πηγές της (2026 ή 2027).
+  const CAP = commercialRentCapNear(`${v.apo || thisMonth}-01`);
+  const CAP_YEAR = Number(CAP.from.slice(0, 4));
   const commercial = v.misthosi === 'epaggelmatiki';
   const cpi = v.vasi === 'dtk';
   const share75 = v.meros === '75';
@@ -165,7 +168,7 @@ export function AdjustCalculator({ today, cta }: {
         : (en ? E.rowCpiAssumed : 'ΔΤΚ (υπόθεση, χωρίς ανακοίνωση ακόμη)'), v: fpRate(r.index.pct), kind: 'param' as const },
     r.index && share75 && { k: en ? E.row75 : '75% της μεταβολής, στο δέκατο', v: fpRate(r.clausePct), kind: 'param' as const },
     !r.index && { k: en ? E.rowClause : 'Όρος της σύμβασης', v: fpRate(r.clausePct), kind: 'param' as const },
-    r.capped && r.capPct !== null && { k: en ? E.rowCap(CAP_YEAR) : `Όριο ${CAP_YEAR}, επαγγελματική μίσθωση`, v: fpRate(r.capPct), kind: 'param' as const },
+    r.capped && r.capPct !== null && { k: en ? E.rowCap(Number(r.ym.slice(0, 4))) : `Όριο ${r.ym.slice(0, 4)}, επαγγελματική μίσθωση`, v: fpRate(r.capPct), kind: 'param' as const },
     { k: en ? E.rowIncrease : 'Αύξηση τον μήνα', v: fe(r.increase) },
     { k: en ? E.rowNew(grDate(`${r.ym}-01`)) : `Νέο μίσθωμα από ${grDate(`${r.ym}-01`)}`, v: fe(r.to), kind: 'total' as const },
   ];
@@ -268,7 +271,7 @@ export function AdjustCalculator({ today, cta }: {
 
             {first.capped && (
               <p style={NOTE}>
-                {en ? E.capped(fe(first.uncapped), grDate(CAP.from), grDate(CAP.to), fpRate(CAP.pct), fe(first.to)) : `Ο όρος δίνει ${fe(first.uncapped)}. Από ${grDate(CAP.from)} έως ${grDate(CAP.to)} η αναπροσαρμογή υφιστάμενης επαγγελματικής μίσθωσης δεν ξεπερνά το ${fpRate(CAP.pct)} (άρθρο 59 ν. 5255/2025), οπότε το μίσθωμα περιορίζεται στα ${fe(first.to)}. `}
+                {en ? E.capped(fe(first.uncapped), grDate(CAP.from), grDate(CAP.to), fpRate(CAP.pct), fe(first.to), CAP.law) : `Ο όρος δίνει ${fe(first.uncapped)}. Από ${grDate(CAP.from)} έως ${grDate(CAP.to)} η αναπροσαρμογή υφιστάμενης επαγγελματικής μίσθωσης δεν ξεπερνά το ${fpRate(CAP.pct)} (${rentCapLawNom(CAP)}), οπότε το μίσθωμα περιορίζεται στα ${fe(first.to)}. `}
                 {!en && <Link href={PLAFON_GUIDE} className="lp-link" style={LINK}>Ποιους αφορά το όριο</Link>}
               </p>
             )}

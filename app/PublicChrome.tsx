@@ -46,6 +46,7 @@ import {
   ENFIA_LEGAL_BASIS, RENT_LEGAL_BASIS, SHORT_LEGAL_BASIS, YIELD_LEGAL_BASIS, LOAN_LEGAL_BASIS, POWER_SOURCES, RENO_LEGAL_BASIS,
 } from '@/lib/tools/legalBasis';
 import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
+import { COMMERCIAL_RENT_CAP_2027, COMMERCIAL_RENT_CAP_2027_ACT } from '@/lib/documents/rentCap';
 import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
 import { TRANSFER_TAX_MAIN_RATE, MUNICIPAL_SURCHARGE_RATE, NEW_BUILD_VAT_RATE, NEW_BUILD_VAT_SUSPENDED_UNTIL } from '@/lib/accounting/transfer';
 import type { Locale } from '@/lib/i18n/locale';
@@ -598,6 +599,7 @@ const TOOL_SOURCES = {
   // lib/billing/commercialLease.ts)· ο δείκτης από το δελτίο της ΕΛΣΤΑΤ.
   adjust: `Όριο αναπροσαρμογής ${fpRate(COMMERCIAL_RENT_CAP_2026.pct)} στις υφιστάμενες επαγγελματικές μισθώσεις (ΠΔ 34/1995), `
     + `${grDate(COMMERCIAL_RENT_CAP_2026.from)} έως ${grDate(COMMERCIAL_RENT_CAP_2026.to)}: άρθρο 59 ν. 5255/2025 · άρθρο 96 ν. 5007/2022 · `
+    + `το ίδιο όριο ${grDate(COMMERCIAL_RENT_CAP_2027.from)} έως ${grDate(COMMERCIAL_RENT_CAP_2027.to)}: ${COMMERCIAL_RENT_CAP_2027_ACT.article} (${COMMERCIAL_RENT_CAP_2027_ACT.fek}) · `
     + 'ΔΤΚ: ΕΛΣΤΑΤ, ανακοίνωση για την αναπροσαρμογή μισθωμάτων (δωδεκάμηνη μεταβολή και 75% αυτής) · '
     + `Ψηφιακό Τέλος Συναλλαγής ${fpRate(COMMERCIAL_STAMP_DUTY * 100)}: άρθρο 6 ν. 5177/2025`,
 } as const;

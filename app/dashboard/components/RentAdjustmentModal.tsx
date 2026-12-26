@@ -20,7 +20,7 @@ import ScanButton from './ScanButton';
 import SignaturePad from '@/components/SignaturePad';
 import { grDate, todayIso, num, archivePdfToProperty } from './docUtils';
 import { fn, fpRate } from '@/lib/core/format';
-import { computeRentAdjustment, adjustmentNoticeText, rentCapPct, RENT_CAP_EXEMPT, type AdjMethod } from '@/lib/documents/rentAdjustment';
+import { computeRentAdjustment, adjustmentNoticeText, rentCapPct, commercialRentCapOn, RENT_CAP_EXEMPT, type AdjMethod } from '@/lib/documents/rentAdjustment';
 import { issueDocument } from '@/lib/documents/issue';
 import { generateReportPdf, reportPdfBlob, pEur, pPct, type PdfReportModel } from '@/lib/pdf/pdfReport';
 import type { ReportBranding } from '@/lib/reportBranding';
@@ -212,10 +212,12 @@ export default function RentAdjustmentModal({ open, onClose, userId, supabase, b
   // πλέον μέσα στην ίδια απόδοση, εμπόδιζε τον μεταγλωττιστή του React να
   // βελτιστοποιήσει ΟΛΟΚΛΗΡΟ το component. Η αυτόματη απομνημόνευση κάνει
   // καλύτερη δουλειά από τη χειροκίνητη εδώ.
-  // ΤΟ ΠΛΑΦΟΝ 3% ΤΟΥ 2026. Με όρο 5% σε επαγγελματική μίσθωση των 1.500€ το
+  // ΤΟ ΠΛΑΦΟΝ 3% ΤΟΥ 2026 ΚΑΙ ΤΟΥ 2027. Με όρο 5% σε επαγγελματική μίσθωση των 1.500€ το
   // έγγραφο έγραφε 1.575€, ενώ ο νόμος επιτρέπει 1.545€. Ο κανόνας και η πηγή
   // του ζουν στο lib/documents/rentAdjustment.ts (`rentCapPct`).
   const capPct = rentCapPct({ leaseCategory: lease.category, leaseStart: lease.start, effectiveDate: effective });
+  // Η περίοδος του ορίου για την ημερομηνία ισχύος: το έτος και η διάταξή του.
+  const capPeriod = commercialRentCapOn(effective);
   const res = computeRentAdjustment({ currentRent: num(currentRent), method, percent: num(percent), cpiPct: cpiPct ?? 0, newRentManual: num(newRentManual), capPct });
 
   if (!open) return null;
@@ -560,9 +562,9 @@ export default function RentAdjustmentModal({ open, onClose, userId, supabase, b
                 </div>
               </div>
 
-              {res.capped && capPct != null && (
+              {res.capped && capPct != null && capPeriod && (
                 <InfoBanner tone="warning">
-                  {`Πλαφόν ${fpRate(capPct)} για το 2026 στις υφιστάμενες επαγγελματικές μισθώσεις (άρθρο 59 ν. 5255/2025). Το νέο μίσθωμα περιορίστηκε σε ${pEur(res.newRent)} αντί για ${pEur(res.uncappedRent)}. Δεν ισχύει για εκμισθωτές που εξαιρεί ο νόμος: ${RENT_CAP_EXEMPT}.`}
+                  {`Πλαφόν ${fpRate(capPct)} για το ${capPeriod.from.slice(0, 4)} στις υφιστάμενες επαγγελματικές μισθώσεις (${capPeriod.law.replace('άρθρου', 'άρθρο')}). Το νέο μίσθωμα περιορίστηκε σε ${pEur(res.newRent)} αντί για ${pEur(res.uncappedRent)}. Δεν ισχύει για εκμισθωτές που εξαιρεί ο νόμος: ${RENT_CAP_EXEMPT}.`}
                 </InfoBanner>
               )}
 

@@ -41,10 +41,18 @@ export interface AdjResult {
 // ούτε μίσθωση που υπογράφεται μέσα στο 2026. Οι τρεις εξαιρούμενοι εκμισθωτές
 // (ΑΕΕΑΠ και εταιρείες κατά πλειοψηφία ΟΕΕ, εμπορικά κέντρα τουλάχιστον 15.000
 // τ.μ., εταιρείες 100% του Δημοσίου) δεν αναγνωρίζονται από τα δεδομένα· η οθόνη τους αναφέρει.
+//
+// ΤΟ 2027 (26/12/2026). Το άρθρο 140 παρ. 1 ν. 5371/2026 έγραψε την ίδια παρ. 1
+// του άρθρου 96 ν. 5007/2022 για το διάστημα 1.1.2027 έως 31.12.2027, επί του
+// μισθώματος του 2026 (το κείμενο και η σελίδα του στο `COMMERCIAL_RENT_CAP_2027`,
+// lib/documents/rentCap.ts). Ο κανόνας εδώ μένει ο ίδιος, ένα έτος μετά: κάθε
+// περίοδος κρίνει «υφιστάμενη» τη μίσθωση που ξεκίνησε πριν από την πρώτη της
+// ημέρα. Άρα μίσθωση με έναρξη μέσα στο 2026 μένει χωρίς όριο το 2026 και έχει
+// όριο το 2027.
 // ═══════════════════════════════════════════════════════════════════════════
-// Η σταθερά ζει στο lib/documents/rentCap.ts, χωρίς εξαρτήσεις (τη διαβάζει και το updates2026.ts).
-import { COMMERCIAL_RENT_CAP_2026 } from './rentCap';
-export { COMMERCIAL_RENT_CAP_2026 };
+// Οι σταθερές ζουν στο lib/documents/rentCap.ts (τις διαβάζει και το updates2026.ts).
+import { COMMERCIAL_RENT_CAP_2026, COMMERCIAL_RENT_CAPS, commercialRentCapOn } from './rentCap';
+export { COMMERCIAL_RENT_CAP_2026, COMMERCIAL_RENT_CAPS, commercialRentCapOn };
 
 /**
  * Οι εκμισθωτές που ο νόμος εξαιρεί από το όριο, σε ΜΙΑ διατύπωση για κάθε
@@ -60,12 +68,11 @@ export const RENT_CAP_EXEMPT = 'ΑΕΕΑΠ, εταιρείες που ανήκο
  * ή `null` όταν δεν ισχύει όριο. Μίσθωση χωρίς έναρξη θεωρείται υφιστάμενη.
  */
 export function rentCapPct(o: { leaseCategory?: string | null; leaseStart?: string | null; effectiveDate: string }): number | null {
-  const { pct, from, to } = COMMERCIAL_RENT_CAP_2026;
   if (o.leaseCategory !== 'commercial') return null;
-  const d = (o.effectiveDate || '').slice(0, 10);
-  if (d < from || d > to) return null;
-  if (o.leaseStart && o.leaseStart.slice(0, 10) >= from) return null;
-  return pct;
+  const cap = commercialRentCapOn((o.effectiveDate || '').slice(0, 10));
+  if (!cap) return null;
+  if (o.leaseStart && o.leaseStart.slice(0, 10) >= cap.from) return null;
+  return cap.pct;
 }
 
 const r2 = (n: number) => roundHalfUp((Number(n) || 0), 2);
@@ -130,9 +137,11 @@ export function adjustmentNoticeText(o: {
     : o.method === 'percent' ? 'σύμφωνα με τον όρο αναπροσαρμογής του μισθωτηρίου'
     : 'κατόπιν συμφωνίας των μερών';
   // Οταν η μεταβολή κόπηκε στο νόμιμο όριο, το έγγραφο λέει ΓΙΑΤΙ το ποσό
-  // διαφέρει από τον όρο του μισθωτηρίου.
-  const cap = o.res.capped
-    ? `, εντός του ορίου ${fp(o.res.pctApplied)} του άρθρου 59 ν. 5255/2025 για το 2026`
+  // διαφέρει από τον όρο του μισθωτηρίου, με τη διάταξη του έτους ισχύος: η
+  // ημερομηνία έρχεται «ΗΗ/ΜΜ/ΕΕΕΕ» ή ISO και το έτος διαβάζεται από αυτήν.
+  const period = COMMERCIAL_RENT_CAPS.find(c => o.effectiveDate.includes(c.from.slice(0, 4)));
+  const cap = o.res.capped && period
+    ? `, εντός του ορίου ${fp(o.res.pctApplied)} του ${period.law} για το ${period.from.slice(0, 4)}`
     : '';
   return `Προς τον/τη μισθωτή/-τρια${o.tenantName ? ` κ. ${o.tenantName}` : ''},\n\n`
     + `Σας γνωστοποιώ ότι, ${basis}${cap}, το μηνιαίο μίσθωμα του ακινήτου${o.address?.trim() ? ` ${addressPhrase(o.address)}` : ''} `

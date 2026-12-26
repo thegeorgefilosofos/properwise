@@ -3,8 +3,7 @@ import Link from 'next/link';
 import { siteUrl, PRODUCT_NAME } from '@/lib/core/site';
 import { fmtFor } from '@/lib/core/format';
 import { COMMERCIAL_RENT_CAP_2026 as CAP, computeRentAdjustment } from '@/lib/documents/rentAdjustment';
-import { rentCapNewLeaseEn } from '@/lib/documents/rentCap';
-import { notYetPublishedEn } from '@/lib/legal/nextYear';
+import { rentCapNewLeaseEn, rentCap2027En } from '@/lib/documents/rentCap';
 import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
 import { RENT_ADJUSTMENT_SHARE } from '@/lib/market/cpi';
 import { longDateEn } from '@/lib/i18n/en/dates';
@@ -75,7 +74,7 @@ const FAQ: EnFaq[] = [
   },
   {
     q: `Does the cap still apply in ${YEAR + 1}?`,
-    a: `The rule sets the cap only for ${FROM} to ${TO}. ${notYetPublishedEn(YEAR + 1)}`,
+    a: `Yes. ${rentCap2027En(longDateEn)}`,
   },
 ];
 
@@ -158,7 +157,7 @@ export default function Page() {
       sources={[
         `Cap of ${CAP_PCT} on the ${BASE_YEAR} rent for increases on existing commercial leases (Presidential Decree 34/1995), from ${FROM} to ${TO} · Article 59 of Law 5255/2025 · Article 96 of Law 5007/2022.`,
         `Outside the cap: residential leases and landlords that are real estate investment companies, companies majority-owned by alternative investment funds, shopping center operators of at least 15,000 m² or companies wholly owned by the state (same provisions). New leases signed in ${YEAR} are not excluded explicitly; their exclusion is the prevailing reading.`,
-        notYetPublishedEn(YEAR + 1),
+        rentCap2027En(longDateEn),
         `Digital Transaction Duty of ${STAMP} on the rent of a commercial lease, replacing stamp duty at the same rate · Article 6 of Law 5177/2025.`,
         `Rent increases linked to the consumer price index: the twelve-month change or ${CPI_SHARE} of it, as the lease specifies (ELSTAT monthly release).`,
       ]}
