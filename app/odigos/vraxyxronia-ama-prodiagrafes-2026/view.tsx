@@ -65,7 +65,6 @@ import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import { STR_SPECS_LAW, STR_SPECS_FEK, STR_SPECS_FROM } from '@/lib/accounting/strSpecs';
-import { notYetPublished } from '@/lib/legal/nextYear';
 import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
@@ -139,7 +138,7 @@ const FAQ: GuideFaqItem[] = [
 // παραπέμπουν στις ίδιες πράξεις για τον ίδιο κανόνα.
 const SOURCES: string[] = [
   `Αναστολή νέων εγγραφών στο 1ο, 2ο και 3ο δημοτικό διαμέρισμα Αθηναίων: ${ATHENS.provision} όπως προστέθηκε με το ${ATHENS.addedBy} · παράταση έως ${ATHENS_TO} με την ${ATHENS.extension} (${ATHENS.fek}).`,
-  `Αναστολή νέων εγγραφών στην ${THESS.area} από ${THESS_FROM} έως ${THESS_TO}: ${THESS.provision} ${THESS_BASIS}.`,
+  `Αναστολή νέων εγγραφών στην ${THESS.area} από ${THESS_FROM} έως ${THESS_TO}: ${THESS.provision} ${THESS_BASIS} · παράταση έως ${THESS_TO} με την ${THESS.extension} (${THESS.extensionFek}).`,
   `Διαγραφή από το Μητρώο σε μεταβίβαση εν ζωή (επαχθή ή χαριστική) στις ζώνες της αναστολής: άρθρο 111 παρ. 2Γ ν. 4446/2016 ${THESS_BASIS}.`,
   'Εγγραφή ανά ακίνητο και αναγραφή του ΑΜΑ σε κάθε πλατφόρμα και μέσο προβολής: άρθρο 111 παρ. 2 ν. 4446/2016 · απόφαση ΠΟΛ.1187/2017 (ΦΕΚ Β΄ 4232/04.12.2017), όπως ισχύει.',
   'Πρόστιμο μη εγγραφής ή μη ανάρτησης του ΑΜΑ: άρθρο 111 παρ. 5 περ. α΄ ν. 4446/2016, όπως αντικαταστάθηκε με τον ν. 5073/2023 (ΦΕΚ Α΄ 204/11.12.2023) · 50% των ακαθάριστων εσόδων του φορολογικού έτους, τουλάχιστον 5.000€, διπλάσιο σε νέα παράβαση εντός ενός έτους από την πράξη επιβολής.',
@@ -212,7 +211,7 @@ export default function Page() {
           {`Στο ${ATHENS.area} οι νέες εγγραφές στο Μητρώο έχουν ανασταλεί έως τις ${ATHENS_TO}. Εκεί δεν εκδίδεται νέος ΑΜΑ. Το μέτρο θεσπίστηκε με τον ν. 5162/2024 και παρατάθηκε με την ${ATHENS.extension}.`}
         </p>
         <p className="lg-p">
-          {`Στην ${THESS.area} ισχύει αντίστοιχη αναστολή: από ${THESS_FROM} έως ${THESS_TO} δεν επιτρέπεται εκεί η εγγραφή ακινήτου για πρώτη φορά στο Μητρώο. Το μέτρο θεσπίστηκε με τον ${THESS.law}. ${notYetPublished(Number(THESS.to.slice(0, 4)) + 1)}`}
+          {`Στην ${THESS.area} ισχύει αντίστοιχη αναστολή: από ${THESS_FROM} έως ${THESS_TO} δεν επιτρέπεται εκεί η εγγραφή ακινήτου για πρώτη φορά στο Μητρώο. Το μέτρο θεσπίστηκε με τον ${THESS.law} και παρατάθηκε με την ${THESS.extension} (${THESS.extensionFek}).`}
         </p>
         <p className="lg-p">
           {'Πριν από νέα εγγραφή ή αγορά, ελέγχεται σε ποιο δημοτικό διαμέρισμα ανήκει το ακίνητο. Η αναστολή αφορά τις νέες εγγραφές· τι γίνεται με ένα ακίνητο που έχει ήδη ΑΜΑ όταν αλλάζει ιδιοκτήτη, το εξηγεί η επόμενη ενότητα.'}

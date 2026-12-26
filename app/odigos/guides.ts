@@ -108,7 +108,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση το 2026, τι αλλάζει από 1η Νοεμβρίου, '
         + 'πώς δηλώνεται στο myAADE και πώς φορολογείται το εισόδημα από Airbnb.',
     published: '2026-09-21',
-    updated: '2026-12-21',
+    updated: '2026-12-26',
     tools: ['/vraxyxronia-i-makroxronia'],
     topic: 'enoikia',
     rules: ['climate-levy', 'municipal-accommodation-tax', 'str-registry', 'rental-brackets'],
@@ -145,7 +145,7 @@ export const GUIDES: readonly Guide[] = [
     // «Σχετικών οδηγών» άφηνε τον οδηγό του στεγαστικού με δύο συνδέσμους.
     // 12/11/2026: το τέλος ανθεκτικότητας με το άρθρο 44 ν. 5177/2025 (το 53 ν.
     // 4389/2016 καταργήθηκε) και ο ν. 5073/2023 με τη σωστή ημερομηνία ΦΕΚ.
-    updated: '2026-12-22',
+    updated: '2026-12-26',
     tools: ['/vraxyxronia-i-makroxronia'],
     topic: 'enoikia',
     rules: ['str-registry', 'str-freeze', 'climate-levy'],
@@ -217,7 +217,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ποιες μισθώσεις αφορά το όριο αναπροσαρμογής, ποιες όχι, τι ισχύει στις νέες '
         + 'συμβάσεις και ποιοι εκμισθωτές εξαιρούνται.',
     published: '2026-09-27',
-    updated: '2026-12-22',
+    updated: '2026-12-26',
     tools: ['/anaprosarmogi-enoikiou', '/kathari-apodosi'],
     topic: 'enoikia',
     rules: ['rent-adjustment-cap', 'cpi-index'],
@@ -279,7 +279,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ποιος παίρνει την επιστροφή ενοικίου, με ποια όρια εισοδήματος και περιουσίας, '
         + 'πόση είναι και πότε πληρώνεται.',
     published: '2026-12-22',
-    updated: '2026-12-22',
+    updated: '2026-12-26',
     tools: ['/anaprosarmogi-enoikiou', '/ypologismos-forou-enoikion'],
     topic: 'enoikia',
     rules: ['rent-rebate', 'guide-lease-pol1162'],

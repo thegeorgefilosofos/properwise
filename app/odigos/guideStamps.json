@@ -2,8 +2,8 @@
   "σημείωση": "Παράγεται από το npm run guides:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-guide-updated.mjs.",
   "guides": {
     "/odigos/airbnb-takk-2026": {
-      "hash": "29967b9a61003689",
-      "updated": "2026-12-21"
+      "hash": "98435ab577ae078b",
+      "updated": "2026-12-26"
     },
     "/odigos/akinito-stin-ellada-apo-to-exoteriko": {
       "hash": "1e6ec6b33b36b858",
@@ -30,8 +30,8 @@
       "updated": "2026-12-22"
     },
     "/odigos/epistrofi-enoikiou": {
-      "hash": "1b967ebdab60d637",
-      "updated": "2026-12-22"
+      "hash": "bbf70f76d8461799",
+      "updated": "2026-12-26"
     },
     "/odigos/forologia-enoikion-2026": {
       "hash": "620e6e1927520d2e",
@@ -58,8 +58,8 @@
       "updated": "2026-12-22"
     },
     "/odigos/plafon-3-emporikes-misthoseis-2026": {
-      "hash": "93eb7b2e907d6120",
-      "updated": "2026-12-22"
+      "hash": "80cf0e3102451c4d",
+      "updated": "2026-12-26"
     },
     "/odigos/pos-ypologizetai-o-enfia": {
       "hash": "c481e7c7dd92a44f",
@@ -74,8 +74,8 @@
       "updated": "2026-12-22"
     },
     "/odigos/vraxyxronia-ama-prodiagrafes-2026": {
-      "hash": "4d45e6007a59052c",
-      "updated": "2026-12-22"
+      "hash": "203b03d2e4376a81",
+      "updated": "2026-12-26"
     }
   }
 }

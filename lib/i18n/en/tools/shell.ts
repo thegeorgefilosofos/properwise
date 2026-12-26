@@ -9,6 +9,7 @@ import { FIRST_YEAR_NEW_BRACKETS, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECE
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { ELECTRICITY_VAT_PCT } from '@/lib/energy/tariff';
 import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
+import { COMMERCIAL_RENT_CAP_2027 } from '@/lib/documents/rentCap';
 import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
 import { TRANSFER_TAX_MAIN_RATE, MUNICIPAL_SURCHARGE_RATE, NEW_BUILD_VAT_RATE } from '@/lib/accounting/transfer';
 import { fmtFor } from '@/lib/core/format';
@@ -55,6 +56,7 @@ export const TOOL_SOURCES_EN = {
     + `ETMEAR levy: Law 4001/2011 · VAT ${pct(ELECTRICITY_VAT_PCT)} on electricity: VAT Code (Law 2859/2000)`,
   adjust: `Cap of ${pct(COMMERCIAL_RENT_CAP_2026.pct)} on rent increases in existing commercial leases (Presidential Decree 34/1995), `
     + `${f.date(COMMERCIAL_RENT_CAP_2026.from)} to ${f.date(COMMERCIAL_RENT_CAP_2026.to)}: Article 59 of Law 5255/2025 · Article 96 of Law 5007/2022 · `
+    + `the same cap ${f.date(COMMERCIAL_RENT_CAP_2027.from)} to ${f.date(COMMERCIAL_RENT_CAP_2027.to)}: Article 140(1) of Law 5371/2026 (Government Gazette A 221/23.12.2026) · `
     + 'CPI: ELSTAT announcement on rent adjustment (12-month change and 75% of it) · '
     + `Digital Transaction Duty ${pct(COMMERCIAL_STAMP_DUTY * 100)}: Article 6 of Law 5177/2025`,
 };

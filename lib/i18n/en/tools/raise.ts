@@ -6,7 +6,8 @@
 // έρχεται ως όρισμα από τον κώδικα που το ορίζει, γραμμένο με fmtFor('en')
 // από τον υπολογιστή ή τη σελίδα.
 // ═══════════════════════════════════════════════════════════════════════════
-import { notYetPublishedEn } from '@/lib/legal/nextYear';
+import { rentCap2027En } from '@/lib/documents/rentCap';
+import { firstArticleEn, lawEn } from '@/lib/i18n/en/guides/cite';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
 
@@ -56,8 +57,9 @@ export const RAISE_EN = {
   newRent: 'New rent', increase: 'Increase per month',
   inYears: (n: string) => `Rent in year ${n}`, pct: 'Rate',
   say: (to: string, inc: string) => `New rent ${to}, an increase of ${inc} a month.`,
-  capped: (uncapped: string, from: string, to: string, cap: string, capped: string) =>
-    `The clause gives ${uncapped}. From ${from} to ${to}, an increase on an existing commercial lease cannot exceed ${cap} (Article 59, Law 5255/2025), so the rent stops at ${capped}. `,
+  /** `law`: η διάταξη της περιόδου όπως τη γράφει η σταθερά («άρθρου 59 ν. 5255/2025»). */
+  capped: (uncapped: string, from: string, to: string, cap: string, capped: string, law: string) =>
+    `The clause gives ${uncapped}. From ${from} to ${to}, an increase on an existing commercial lease cannot exceed ${cap} (${firstArticleEn(law)}, ${lawEn(law)}), so the rent stops at ${capped}. `,
   cappedLink: 'Who the cap covers',
   rowCurrent: 'Current rent',
   rowCpi: (m: string) => `${CPI_EN} ${m} (ELSTAT)`,
@@ -86,7 +88,7 @@ export const RAISE_PAGE_EN = {
   title: 'Greek rent increase calculator: fixed rate or ELSTAT CPI',
   h1: 'Rent increase in Greece: a fixed rate or the CPI',
   description: (cap: string, year: number) =>
-    `The new rent under your lease clause or ELSTAT’s consumer price index, year by year, and the ${cap} cap on Greek commercial leases in ${year}. No sign-up.`,
+    `The new rent under your lease clause or ELSTAT’s consumer price index, year by year, and the ${cap} cap on Greek commercial leases in ${year} and ${year + 1}. No sign-up.`,
   lede: (cap: string) => `The new rent under the lease clause, year by year, with the ${cap} cap where it applies. ELSTAT is Greece’s statistics authority; its consumer price index (${CPI_EN}) is what most Greek leases tie increases to.`,
   indexLabel: 'The ELSTAT index',
   indexBadge: `ELSTAT ${CPI_EN}`,
@@ -109,8 +111,8 @@ export function raiseFaqEn(x: {
       a: `For ${x.year} there is no general state cap on residential rents. The rent rises only under an explicit increase clause in the lease or a new agreement the tenant accepts. The calculator applies the clause as written: a fixed rate or the consumer price index published by ELSTAT.`,
     },
     {
-      q: `What applies to commercial leases in ${x.year}?`,
-      a: `For existing commercial leases under Presidential Decree 34/1995, an increase between ${x.capFrom} and ${x.capTo} cannot exceed ${x.cap} of the ${x.year - 1} rent. With a rent of ${x.com.rent} and a ${x.com.pct} clause, the new rent is ${x.com.to}, not ${x.com.uncapped}. ${notYetPublishedEn(x.year + 1)} The cap does not apply to landlords the law exempts and, by the prevailing reading, to a new lease signed in ${x.year}.`,
+      q: `What applies to commercial leases in ${x.year} and ${x.year + 1}?`,
+      a: `For existing commercial leases under Presidential Decree 34/1995, an increase between ${x.capFrom} and ${x.capTo} cannot exceed ${x.cap} of the ${x.year - 1} rent. With a rent of ${x.com.rent} and a ${x.com.pct} clause, the new rent is ${x.com.to}, not ${x.com.uncapped}. The cap does not apply to landlords the law exempts and, by the prevailing reading, to a new lease signed in ${x.year}. ${rentCap2027En()}`,
     },
     {
       q: `Which ${CPI_EN} figure applies?`,

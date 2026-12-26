@@ -4,6 +4,8 @@ import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fmtFor } from '@/lib/core/format';
 import { COMMERCIAL_RENT_CAP_2026 as CAP } from '@/lib/documents/rentAdjustment';
+import { commercialRentCapNear } from '@/lib/documents/rentCap';
+import { firstArticleEn, lawEn } from '@/lib/i18n/en/guides/cite';
 import { RENT_INDEX, RENT_INDEX_LATEST, CPI_SOURCE_URL, CPI_CONFIRMED_AT, rentAdjustmentPct } from '@/lib/market/cpi';
 import { adjustPlan } from '@/lib/tools/anaprosarmogi';
 import { RAISE_PAGE_EN, raiseFaqEn, monthEn, periodEn } from '@/lib/i18n/en/tools/raise';
@@ -55,16 +57,19 @@ export default function Page() {
       simple: f.fe(EX_RES.rent * (1 + (EX_RES.pct / 100) * EX_RES.years)) },
   });
   // The answer first (22/12/2026), from the same index and cap as the calculator.
+  // The cap period that covers today (2026 or 2027), each with its own provision.
+  const today = athensToday();
+  const P = commercialRentCapNear(today);
   const quick = {
     q: 'How much can rent go up in Greece?',
     a: `As much as the lease says: a fixed rate, or ELSTAT’s consumer price index, which for an increase in ${monthEn(RENT_INDEX_LATEST)} `
      + `is ${f.fpRate(LATEST)}. There is no general cap on residential rent. On existing commercial leases, increases from `
-     + `${f.date(CAP.from)} to ${f.date(CAP.to)} are capped at ${CAP_PCT} (Article 59, Law 5255/2025).`,
+     + `${f.date(P.from)} to ${f.date(P.to)} ${today <= P.to ? 'are' : 'were'} capped at ${f.fpRate(P.pct)} (${firstArticleEn(P.law)}, ${lawEn(P.law)}).`,
   };
   const glance = [
     { k: 'CPI', v: f.fpRate(LATEST) },
-    { k: `Commercial cap ${CAP_YEAR}`, v: CAP_PCT },
-    { k: 'Cap applies', v: `until ${f.date(CAP.to)}` },
+    { k: `Commercial cap ${P.from.slice(0, 4)}`, v: f.fpRate(P.pct) },
+    { k: 'Cap applies', v: `until ${f.date(P.to)}` },
   ];
   return (
     <ToolPageEn quick={quick} glance={glance} guide={{ href: '/en/guides/commercial-rent-cap-greece-2026', label: 'The guide: Greece’s commercial rent cap' }}
@@ -82,7 +87,7 @@ export default function Page() {
         </span>
       </aside>
       <Suspense fallback={<div style={{ minHeight: 640 }} aria-hidden/>}>
-        <RaiseEn><AdjustCalculator today={athensToday()} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></RaiseEn>
+        <RaiseEn><AdjustCalculator today={today} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></RaiseEn>
       </Suspense>
     </ToolPageEn>
   );

@@ -23,7 +23,7 @@ import {
   RENT_INDEX, RENT_INDEX_LATEST, CPI_SOURCE_URL, rentIndexFor, rentAdjustmentPct,
   indexMonthLabel, indexPeriodLabel, cpiConfirmedLabel, cpiConfirmedDate,
 } from '@/lib/market/cpi';
-import { rentCapPct, computeRentAdjustment, COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
+import { rentCapPct, computeRentAdjustment, COMMERCIAL_RENT_CAP_2026, COMMERCIAL_RENT_CAPS, commercialRentCapOn } from '@/lib/documents/rentAdjustment';
 import { monthYearLabel, monthAcc } from '@/lib/core/months';
 import {
   Toggle,
@@ -50,15 +50,20 @@ import { useAppEn } from '@/lib/i18n/appEn';
 // κέλυφος των δημόσιων σελίδων, κάθε byte του μετρά σε κάθε διαδρομή· και ένα νέο
 // αρχείο που φορτώνει ο πελάτης γράφεται σε κάθε manifest στοιχείων πελάτη
 // (server-weight +1.633 bytes, 05/11/2026). Η φράση χρειάζεται μόνο εδώ. Το ίδιο άρθρο γράφει και το
-// adjustmentNoticeText· η δοκιμή του rentAdjustment.test.ts κρατά τα δύο ίδια.
+// adjustmentNoticeText, από το ίδιο COMMERCIAL_RENT_CAPS· η δοκιμή του rentAdjustment.test.ts κρατά τα δύο ίδια.
 // ═══════════════════════════════════════════════════════════════════════════
 
-/** Η διάταξη του ορίου, σε γενική («του άρθρου …»). */
-export const COMMERCIAL_RENT_CAP_LAW = 'άρθρου 59 ν. 5255/2025';
+/** Η περίοδος του ορίου για τον μήνα ισχύος «ΕΕΕΕ-ΜΜ»· χωρίς μήνα, του 2026. */
+const capPeriod = (ym?: string) => (ym ? commercialRentCapOn(`${ym}-01`) : null) ?? COMMERCIAL_RENT_CAPS[0];
 
-/** «το όριο 3% του άρθρου 59 ν. 5255/2025 για το 2026». */
-export const commercialCapPhrase = (pct: number = COMMERCIAL_RENT_CAP_2026.pct) =>
-  `το όριο ${fpRate(pct)} του ${COMMERCIAL_RENT_CAP_LAW} για το ${COMMERCIAL_RENT_CAP_2026.from.slice(0, 4)}`;
+/**
+ * «το όριο 3% του άρθρου 59 ν. 5255/2025 για το 2026»· με μήνα ισχύος του 2027,
+ * «το όριο 3% του άρθρου 140 παρ. 1 ν. 5371/2026 για το 2027».
+ */
+export const commercialCapPhrase = (pct: number = COMMERCIAL_RENT_CAP_2026.pct, ym?: string) => {
+  const c = capPeriod(ym);
+  return `το όριο ${fpRate(pct)} του ${c.law} για το ${c.from.slice(0, 4)}`;
+};
 
 /**
  * «ΔΤΚ 3,80%: εφαρμόζεται το όριο 3% του άρθρου 59 ν. 5255/2025 για το 2026».
@@ -68,9 +73,10 @@ export const commercialCapPhrase = (pct: number = COMMERCIAL_RENT_CAP_2026.pct) 
  * @param basis «ΔΤΚ», «75% ΔΤΚ» ή «Ποσοστό σύμβασης»
  * @param pct   το ποσοστό πριν από το όριο, όπως το δίνει ο δείκτης ή ο όρος
  * @param cap   το όριο, από το `rentCapPct`
+ * @param ym    ο μήνας ισχύος, για τη διάταξη του έτους του
  */
-export const capAppliedLine = (basis: string, pct: number, cap: number) =>
-  `${basis} ${fp(pct)}: εφαρμόζεται ${commercialCapPhrase(cap)}`;
+export const capAppliedLine = (basis: string, pct: number, cap: number, ym?: string) =>
+  `${basis} ${fp(pct)}: εφαρμόζεται ${commercialCapPhrase(cap, ym)}`;
 
 
 // ΤΟ «ΑΝΤΙΓΡΑΦΗΚΕ» ΕΡΧΕΤΑΙ ΜΕΤΑ ΤΗΝ ΑΝΤΙΓΡΑΦΗ, ΟΧΙ ΠΡΙΝ. Το `writeText` είναι
@@ -163,7 +169,7 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
   const fmtDate=(d:string|null)=>A&&E?(d?E.longDate(d):E.noDate):d?new Date(d+'T00:00:00').toLocaleDateString('el-GR',{day:'2-digit',month:'long',year:'numeric'}):ABSENT_DATE;
   const srcLabel=()=>A?A.source(cpiConfirmedDate()):cpiConfirmedLabel();
   const idxLabel=(m:string)=>A?A.monthYear(m):indexMonthLabel(m);
-  const capPhraseL=(pct:number)=>A?A.capPhrase(fpRate(pct),COMMERCIAL_RENT_CAP_LAW,COMMERCIAL_RENT_CAP_2026.from.slice(0,4)):commercialCapPhrase(pct);
+  const capPhraseL=(pct:number,m:string)=>{ const c=capPeriod(m); return A?A.capPhrase(fpRate(pct),c.law,c.from.slice(0,4)):commercialCapPhrase(pct,m); };
   const rent=tenant.monthly_rent||0;
   const daysExp=tenant.lease_end?(daysUntil(tenant.lease_end) ?? 0):null;
   // ═══ ΙΔΙΟΣ ΔΕΙΚΤΗΣ ΜΕ ΤΟ ΠΑΡΑΘΥΡΟ ΤΗΣ ΑΝΑΠΡΟΣΑΡΜΟΓΗΣ (03/11/2026) ═══════
@@ -193,10 +199,10 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
   // που δείχνεται όταν ισχύει ή όταν το είδος της μίσθωσης δεν είναι γνωστό.
   const capIfCommercial=rentCapPct({ leaseCategory:'commercial', leaseStart:tenant.lease_start, effectiveDate:`${ym}-01` });
   const capNoteL=capIfCommercial===null||tenant.lease_category==='residential'||!A ? ''
-    : A.capNote(tenant.lease_category==='commercial', capPhraseL(capIfCommercial));
+    : A.capNote(tenant.lease_category==='commercial', capPhraseL(capIfCommercial,ym));
   const capNote=capIfCommercial===null||tenant.lease_category==='residential' ? ''
-    : tenant.lease_category==='commercial' ? ` Στην υφιστάμενη επαγγελματική μίσθωση ισχύει επιπλέον ${commercialCapPhrase(capIfCommercial)}.`
-    : ` Για υφιστάμενη επαγγελματική μίσθωση ισχύει επιπλέον ${commercialCapPhrase(capIfCommercial)}.`;
+    : tenant.lease_category==='commercial' ? ` Στην υφιστάμενη επαγγελματική μίσθωση ισχύει επιπλέον ${commercialCapPhrase(capIfCommercial, ym)}.`
+    : ` Για υφιστάμενη επαγγελματική μίσθωση ισχύει επιπλέον ${commercialCapPhrase(capIfCommercial, ym)}.`;
   // ═══ ΤΟ ΟΡΙΟ ΕΦΑΡΜΟΖΕΤΑΙ ΚΑΙ ΕΔΩ, ΜΕ ΤΙΣ ΙΔΙΕΣ ΣΥΝΑΡΤΗΣΕΙΣ (04/11/2026) ═══
   // Η καρτέλα υπολόγιζε `rent*(1+pct/100)` χωρίς όριο: επαγγελματική των
   // 1.500€ με ΔΤΚ 3,80% έβγαζε 1.557,00€ σε υπογεγραμμένη ειδοποίηση, ενώ ο
@@ -213,9 +219,9 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
   const newRent=res.newRent;
   const diff=res.increase;
   const basisWord=hasCustom?'Ποσοστό σύμβασης':share75?'75% ΔΤΚ':'ΔΤΚ';
-  const capLine=res.capped ? capAppliedLine(basisWord, pct, res.pctApplied) : '';
+  const capLine=res.capped ? capAppliedLine(basisWord, pct, res.pctApplied, ym) : '';
   const basisL=A?A.basis[hasCustom?'custom':share75?'cpi75':'cpi']:basisWord;
-  const capLineOf=(applied:number)=>A?A.capLine(basisL, fp(pct), capPhraseL(applied)):capAppliedLine(basisWord, pct, applied);
+  const capLineOf=(applied:number)=>A?A.capLine(basisL, fp(pct), capPhraseL(applied,ym)):capAppliedLine(basisWord, pct, applied, ym);
   const capLineL=res.capped ? capLineOf(res.pctApplied) : '';
   const isExpired=daysExp!==null&&daysExp<0;
   const isExpiring=daysExp!==null&&daysExp>=0&&daysExp<=60;
@@ -414,7 +420,7 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
 
               {needsType&&ifCommercial&&(
                 <div className="po-just" style={{ background:'var(--warning-dim)', border:'1px solid color-mix(in srgb, var(--warning) 26%, transparent)', borderLeft:'3px solid var(--warning)', borderRadius:T.radius.inner, padding:'11px 14px', marginBottom:14, fontSize:12, color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.6 }}>
-                  {A?A.needsType(fe(newRent),capLineOf(ifCommercial.pctApplied),fe(ifCommercial.newRent)):hy(<>{`Δεν έχει οριστεί αν η μίσθωση είναι κατοικίας ή επαγγελματική. Για κατοικία το νέο μίσθωμα είναι ${fe(newRent)}. Αν είναι υφιστάμενη επαγγελματική, ${capAppliedLine(basisWord, pct, ifCommercial.pctApplied)} και το νέο μίσθωμα είναι ${fe(ifCommercial.newRent)}. Όρισε τον τύπο μίσθωσης στα στοιχεία του ενοικιαστή για να εκτυπωθεί η ειδοποίηση.`}</>)}
+                  {A?A.needsType(fe(newRent),capLineOf(ifCommercial.pctApplied),fe(ifCommercial.newRent)):hy(<>{`Δεν έχει οριστεί αν η μίσθωση είναι κατοικίας ή επαγγελματική. Για κατοικία το νέο μίσθωμα είναι ${fe(newRent)}. Αν είναι υφιστάμενη επαγγελματική, ${capAppliedLine(basisWord, pct, ifCommercial.pctApplied, ym)} και το νέο μίσθωμα είναι ${fe(ifCommercial.newRent)}. Όρισε τον τύπο μίσθωσης στα στοιχεία του ενοικιαστή για να εκτυπωθεί η ειδοποίηση.`}</>)}
                 </div>
               )}
               {/* Το περιτύλιγμα κρατά ΜΟΝΟ την απόσταση από τα επόμενα: το Btn δεν δέχεται style. */}
