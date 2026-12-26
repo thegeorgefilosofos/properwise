@@ -6759,8 +6759,11 @@ body:has(.po-tool-page) .po-cookie {
    κεφαλίδα και κατεβάζει το φύλλο ~52px. Στο CI, με περιηγητή χωρίς ελληνικά,
    το φύλλο έβγαινε κάτω από την οθόνη (620 σε 568). Όσο φαίνεται η γραμμή,
    το φύλλο κονταίνει ανάλογα. */
-body:has(.pw-lang-suggest) .pub-menu-sheet { max-height: calc(calc(100vh / var(--zoom, 1)) - 162px); }
-@supports (height: 100dvh) { body:has(.pw-lang-suggest) .pub-menu-sheet { max-height: calc(calc(100dvh / var(--zoom, 1)) - 162px); } }
+/* Από τις 26/12/2026 η γραμμή γράφεται σε κάθε ελληνική σελίδα με αγγλικό
+   ζεύγος και φαίνεται μόνο με το `data-suggest-en` (app/headScripts.ts): το
+   φύλλο κονταίνει μόνο τότε. */
+html[data-suggest-en] body:has(.pw-lang-suggest) .pub-menu-sheet { max-height: calc(calc(100vh / var(--zoom, 1)) - 162px); }
+@supports (height: 100dvh) { html[data-suggest-en] body:has(.pw-lang-suggest) .pub-menu-sheet { max-height: calc(calc(100dvh / var(--zoom, 1)) - 162px); } }
 .pub-menu-sheet ul { margin: 0; padding: 0; list-style: none; }
 .pub-menu-group + .pub-menu-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border-subtle); }
 .pub-menu-label {
@@ -9261,11 +9264,20 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
 /* Η πρόταση «View in English»: μία γραμμή στη ροή, πάνω από τη σελίδα, όπως
    το πλαίσιο cookies. Δεν σκεπάζει τίποτα και κλείνει με «×». */
 .pw-lang-suggest {
-  display: flex; align-items: center; gap: 8px;
+  display: none; align-items: center; gap: 8px;
   width: calc(100% - 24px); max-width: 720px; margin: 10px auto; padding: 6px 6px 6px 16px;
   background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 14px;
   font-family: 'Inter', system-ui, sans-serif;
 }
+/* Γράφεται σε κάθε ελληνική σελίδα με αγγλικό ζεύγος και ανοίγει μόνο όταν το
+   σενάριο του <head> βρει περιηγητή χωρίς ελληνικά και χωρίς επιλογή γλώσσας
+   (app/headScripts.ts). Πριν τη ζωγραφική, άρα χωρίς μετατόπιση. */
+html[data-suggest-en] .pw-lang-suggest { display: flex; }
+/* Το πλαίσιο cookies σε σελίδα παραλήπτη που μιλά αγγλικά: ο διακομιστής το
+   γράφει ελληνικό (η ρίζα δεν ξέρει τη γλώσσα του αιτήματος) και η ενυδάτωση
+   το ξαναγράφει αγγλικό. Ως τότε δεν φαίνεται, αντί να αλλάξει γλώσσα μπροστά
+   στον επισκέπτη (app/CookieConsent.tsx). */
+html[lang="en"] .po-cookie[data-l="el"] { display: none; }
 .pw-lang-suggest p { flex: 1; min-width: 0; margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
 .pw-lang-suggest a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .pw-lang-suggest-x {

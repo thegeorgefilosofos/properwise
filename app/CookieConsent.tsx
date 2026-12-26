@@ -7,7 +7,7 @@
 // αποδεικτικό και να ζητείται εκ νέου όταν η πολιτική αλλάξει ουσιωδώς.
 import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePagePath } from '@/lib/i18n/usePagePath';
 import { Btn } from '@/components/ThemeCore';
 // Η ΕΚΔΟΣΗ ΕΡΧΕΤΑΙ ΑΠΟ ΤΑ ΝΟΜΙΚΑ ΚΕΙΜΕΝΑ, ΟΧΙ ΑΠΟ ΕΔΩ. Ηταν «2026-08»
 // γραμμένο με το χέρι, ενώ η Πολιτική είχε ήδη αλλάξει στις ενότητες για τα
@@ -54,10 +54,17 @@ function subscribe(l: () => void) {
 // δικό του χώρο: στις δημόσιες σελίδες στο τέλος του layout, μετά το
 // περιεχόμενο (21/12/2026, όχι πια πάνω από τη μάρκα), στο ταμπλό στην κορυφή
 // του περιεχομένου (`inline`), ώστε να φαίνεται χωρίς να σκεπάζει.
-export default function CookieConsent({ inline = false, pageLocale }: {
+// Η ΓΛΩΣΣΑ ΤΗΣ ΣΕΛΙΔΑΣ ΠΑΡΑΛΗΠΤΗ, ΑΠΟ ΤΟ ΕΓΓΡΑΦΟ (26/12/2026). Η ρίζα την
+// έδινε ως prop από κεφαλίδα του αιτήματος· δεν διαβάζει πια το αίτημα, ώστε
+// οι δημόσιες σελίδες να μένουν στατικές (app/layout.tsx). Το layout της
+// σελίδας παραλήπτη γράφει τη γλώσσα στο `<html lang>` πριν την ενυδάτωση
+// (components/DocLang.tsx) και από εκεί τη διαβάζουμε, όπως το localStorage.
+const noStore = () => () => {};
+const docLang = (): Locale => (document.documentElement.lang === 'en' ? 'en' : 'el');
+const serverLang = (): Locale => 'el';
+
+export default function CookieConsent({ inline = false }: {
   inline?: boolean;
-  /** Η γλώσσα του αιτήματος από τη ρίζα: μετρά μόνο στις σελίδες παραλήπτη, που κρατούν τη διεύθυνσή τους (lib/i18n/locale.ts). */
-  pageLocale?: Locale;
 }) {
   const pending = useSyncExternalStore(subscribe, needsNotice, () => true);
   // ΟΧΙ ΣΤΙΣ ΦΟΡΜΕΣ ΕΙΣΟΔΟΥ (28.09.2026). Στα 390 εικονοστοιχεία το πλαίσιο
@@ -65,11 +72,12 @@ export default function CookieConsent({ inline = false, pageLocale }: {
   // σύνδεσης: ο χώρος του `--cookie-h` επέτρεπε να κυλήσεις από κάτω του, αλλά
   // η πρώτη εικόνα έκρυβε ακριβώς το βήμα που ζητάμε. Η ενημέρωση δεν ζητά
   // απόφαση, οπότε μπορεί να περιμένει την επόμενη σελίδα· η εγγραφή όχι.
-  const pathname = usePathname();
-  const inDashboard = (pathname ?? '').startsWith('/dashboard');
-  const locale = isRecipientPath(pathname ?? '') ? (pageLocale ?? 'el') : localeOfPath(pathname);
+  const pathname = usePagePath();
+  const inDashboard = pathname.startsWith('/dashboard');
+  const recipientLang = useSyncExternalStore(noStore, docLang, serverLang);
+  const locale = isRecipientPath(pathname) ? recipientLang : localeOfPath(pathname);
   const en = locale === 'en';
-  const show = pending && !AUTH_PATHS.has(pathname ?? '') && (inline ? inDashboard : !inDashboard);
+  const show = pending && !AUTH_PATHS.has(pathname) && (inline ? inDashboard : !inDashboard);
 
 
   if (!show) return null;
@@ -109,7 +117,7 @@ export default function CookieConsent({ inline = false, pageLocale }: {
     // ΚΑΙ από τα μηνύματα επιβεβαίωσης, δηλαδή μια ενημέρωση χωρίς επείγον
     // σκέπαζε ό,τι ο χρήστης μόλις ζήτησε.
     // Η ΓΛΩΣΣΑ ΤΗΣ ΣΕΛΙΔΑΣ: στα αγγλικά (/en) η ίδια ενημέρωση, ίδιο νόημα.
-    <div role="region" aria-label={en ? 'Cookie notice' : 'Ενημέρωση για cookies'} className="po-noprint po-cookie">
+    <div role="region" aria-label={en ? 'Cookie notice' : 'Ενημέρωση για cookies'} className="po-noprint po-cookie" data-l={isRecipientPath(pathname) ? locale : undefined}>
       {/* ΓΙΑΤΙ ΤΟΣΟ ΣΥΝΤΟΜΟ: το κείμενο ήταν τέσσερις σειρές σε desktop και έξι σε
           κινητό, οπότε το πλαίσιο σκέπαζε το προϊόν ακριβώς στην πρώτη οθόνη —
           δηλαδή το πρώτο πράγμα που έβλεπε ένας υποψήφιος πελάτης ήταν νομικό

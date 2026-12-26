@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import type { ComponentType, ReactNode } from 'react';
 import { notFound } from 'next/navigation';
+import { prerenderedKey } from '@/lib/security/staticCsp';
 import * as home from '../view';
 import * as tools from '../tools/view';
 import * as pricing from '../pricing/view';
 import * as privacy from '../privacy/view';
 import * as terms from '../terms/view';
 import * as trust from '../trust/view';
-import * as withdrawal from '../withdrawal/view';
 import * as guides from '../guides/view';
 import * as guideEnfia from '../guides/how-enfia-is-calculated/view';
 import * as guideNetYield from '../guides/net-rental-yield/view';
@@ -36,9 +36,8 @@ import * as power from '../electricity-tariffs/view';
 import * as deadlines from '../tax-deadlines/view';
 import * as siteMap from '../sitemap/view';
 import * as siteMapEl from '../../xartis/view';
-import { XARTIS_INTERNAL, EREVNA_INTERNAL, SYGKRISI_INTERNAL } from '../../siteCatalogCore';
+import { XARTIS_INTERNAL, SYGKRISI_INTERNAL } from '../../siteCatalogCore';
 import * as method from '../../methodologia/view';
-import * as erevna from '../../erevna/view';
 import * as sygkrisi from '../../sygkrisi-excel-myaade/view';
 import * as nea from '../../nea/view';
 import * as typos from '../../typos/view';
@@ -69,12 +68,6 @@ import * as spiti3 from '../../spiti-mou-3/view';
 import { SPITI3_INTERNAL } from '../../spiti-mou-3/path';
 import { hubView } from '../../thema/[thema]/view';
 import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
-import * as login from '../login/view';
-import * as loginFrame from '../login/frame';
-import * as signup from '../signup/view';
-import * as signupFrame from '../signup/frame';
-import * as reset from '../reset-password/view';
-import * as resetFrame from '../reset-password/frame';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΟΛΟ ΤΟ /en ΕΙΝΑΙ ΜΙΑ ΣΥΝΑΡΤΗΣΗ ΣΤΟΝ ΔΙΑΚΟΜΙΣΤΗ, ΟΧΙ ΔΕΚΑΕΝΝΕΑ
@@ -86,10 +79,13 @@ import * as resetFrame from '../reset-password/frame';
 // `npm run perf:server` (docs/perf/server.json). Ιδια λύση με τις κάρτες
 // κοινοποίησης (app/og/share.ts): πολλές σελίδες, μία διαδρομή.
 //
-// ΓΙΑΤΙ ΟΧΙ ΣΤΑΤΙΚΕΣ ΣΕΛΙΔΕΣ. Η CSP έχει nonce ανά αίτημα (proxy.ts), που
-// θέλει απόδοση στον διακομιστή· μια στατική σελίδα θα είχε σενάρια χωρίς
-// nonce, μπλοκαρισμένα. Και ούτως ή άλλως μια προαποδομένη διαδρομή κρατά το
-// ίχνος της (βλ. /robots.txt, /og/[slug]).
+// ΣΤΑΤΙΚΕΣ ΟΣΕΣ ΔΕΝ ΕΧΟΥΝ ΣΥΝΕΔΡΙΑ (26/12/2026). Ως τότε ΟΛΕΣ αποδίδονταν ανά
+// αίτημα, γιατί η CSP είχε nonce παντού (proxy.ts): κάθε επίσκεψη σε οδηγό
+// έτρεχε αυτή τη συνάρτηση. Τώρα το `generateStaticParams` προαποδίδει κάθε
+// σελίδα του καταλόγου. Οι φόρμες λογαριασμού, η υπαναχώρηση και η έρευνα
+// κρατούν το nonce τους και πέρασαν σε δεύτερο διανομέα, που αποδίδει ανά
+// αίτημα (app/ana/[[...slug]]/page.tsx): μια διαδρομή που προαποδίδει δεν
+// μπορεί να αποδώσει ανά αίτημα ούτε μία από τις σελίδες της.
 //
 // ΚΑΘΕ ΣΕΛΙΔΑ ΜΕΝΕΙ ΣΤΟΝ ΦΑΚΕΛΟ ΤΗΣ: `view.tsx` αντί για `page.tsx` και
 // `frame.tsx` αντί για `layout.tsx`. Φάκελος χωρίς `page.tsx` δεν είναι
@@ -109,7 +105,6 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   ['/en/privacy', { view: privacy }],
   ['/en/terms', { view: terms }],
   ['/en/trust', { view: trust }],
-  ['/en/withdrawal', { view: withdrawal }],
   ['/en/guides', { view: guides }],
   ['/en/guides/how-enfia-is-calculated', { view: guideEnfia }],
   ['/en/guides/net-rental-yield', { view: guideNetYield }],
@@ -143,8 +138,6 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   // ΟΙ ΚΟΜΒΟΙ ΘΕΜΑΤΟΣ ΚΑΙ Η ΜΕΘΟΔΟΛΟΓΙΑ (17/11/2026), με τον ίδιο τρόπο: ελληνικές
   // σελίδες χωρίς δική τους συνάρτηση, ένας κόμβος για κάθε γραμμή του καταλόγου.
   [METHOD_INTERNAL, { view: method }],
-  // Η ΕΡΕΥΝΑ ΙΔΙΟΚΤΗΤΩΝ (06/12/2026), με τον ίδιο τρόπο: next.config.ts, `EREVNA_INTERNAL`.
-  [EREVNA_INTERNAL, { view: erevna }],
   // Η ΣΥΓΚΡΙΣΗ ΜΕ ΤΟ EXCEL ΚΑΙ ΤΟ myAADE (14/12/2026), με τον ίδιο τρόπο: `SYGKRISI_INTERNAL`.
   [SYGKRISI_INTERNAL, { view: sygkrisi }],
   // ΤΟ «ΤΙ ΝΕΟ» (21/12/2026), με τον ίδιο τρόπο: `NEA_INTERNAL` στο app/nea/path.ts.
@@ -180,9 +173,6 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   // «ΔΙΚΑΙΟΥΜΑΙ ΤΟ ΣΠΙΤΙ ΜΟΥ ΙΙΙ;» (23/12/2026), με τον ίδιο τρόπο: `SPITI3_INTERNAL`.
   [SPITI3_INTERNAL, { view: spiti3 }],
   ...HUBS.map(h => [hubInternal(h), { view: hubView(h) }] as const),
-  ['/en/login', { view: login, frame: loginFrame }],
-  ['/en/signup', { view: signup, frame: signupFrame }],
-  ['/en/reset-password', { view: reset, frame: resetFrame }],
 ]);
 
 type Props = { params: Promise<{ slug?: string[] }> };
@@ -192,6 +182,16 @@ async function entry(params: Props['params']) {
   const page = PAGES.get(['/en', ...(slug ?? [])].join('/'));
   if (!page) notFound();
   return page;
+}
+
+/**
+ * Ολες οι σελίδες του καταλόγου προαποδίδονται. Σελίδα με συνεδρία ή φόρμα
+ * λογαριασμού ΔΕΝ μπαίνει εδώ αλλά στον δεύτερο διανομέα
+ * (app/ana/[[...slug]]/page.tsx): το lib/security/staticCsp.test.ts το ελέγχει.
+ */
+export function generateStaticParams(): { slug: string[] }[] {
+  // Σελίδα ανά αίτημα σε αυτόν τον κατάλογο σταματά το χτίσιμο, αντί να βγει χωρίς το nonce της.
+  return [...PAGES.keys()].map(key => ({ slug: prerenderedKey(key).split('/').slice(2) }));
 }
 
 const metaOf = async (m?: Meta): Promise<Metadata> =>
