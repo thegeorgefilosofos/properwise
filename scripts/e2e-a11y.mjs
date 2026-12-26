@@ -223,8 +223,13 @@ for (const path of ['/login', '/signup']) {
   {
     const fresh = await ctx.newPage()
     await fresh.goto(B + '/signup', { waitUntil: 'networkidle' })
-    ok('εγγραφή: καμία περιγραφή πριν υπάρξει ο στόχος',
-      await fresh.locator('#su-password').getAttribute('aria-describedby') === null)
+    // Από 23/12/2026 ο κανόνας φαίνεται πριν από την πληκτρολόγηση (#su-pw-rule),
+    // οπότε το πεδίο ΕΧΕΙ περιγραφή: κάθε id της πρέπει να υπάρχει και να λέει τον κανόνα.
+    const ids = ((await fresh.locator('#su-password').getAttribute('aria-describedby')) || '').split(/\s+/).filter(Boolean)
+    const targets = await Promise.all(ids.map(id => fresh.locator(`#${id}`).count()))
+    const told = (await Promise.all(ids.map(id => fresh.locator(`#${id}`).textContent().catch(() => '')))).join(' ')
+    ok('εγγραφή: πριν από την πληκτρολόγηση η περιγραφή δείχνει σε υπαρκτό στόχο με τον κανόνα',
+      ids.length > 0 && targets.every(n => n === 1) && /10/.test(told) && /σύμβολο/.test(told))
     await fresh.close()
   }
 

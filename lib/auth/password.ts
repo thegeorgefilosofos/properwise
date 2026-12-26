@@ -85,3 +85,50 @@ export function checkPassword(pw: string): PasswordResult {
   const score = checks.filter(c => c.ok).length
   return { checks, score, ok: score === checks.length && !common, common }
 }
+
+// ═══ Ο ΚΑΝΟΝΑΣ ΛΕΓΕΤΑΙ ΠΡΙΝ, Η ΑΠΟΡΡΙΨΗ ΛΕΕΙ ΤΙ ΛΕΙΠΕΙ (23/12/2026) ═════════
+// Το χωνί της 23/12: κινητό, ένα «invalid» στην πρώτη υποβολή και καμία
+// δεύτερη. Ο κανόνας φαινόταν μόνο ΑΦΟΥ γραφτεί ο πρώτος χαρακτήρας και η
+// απόρριψη έλεγε «δεν πληροί όλες τις προϋποθέσεις» κάτω από λίστα πέντε
+// γραμμών. Ο κανόνας του διακομιστή δεν αλλάζει από εδώ (η Auth τον επιβάλλει,
+// βλ. την κεφαλίδα): αλλάζει μόνο το πότε και το πώς λέγεται.
+
+/** Ο κανόνας σε μία πρόταση, ορατός κάτω από το πεδίο πριν από την πληκτρολόγηση. */
+export const PASSWORD_RULE = `Τουλάχιστον ${PASSWORD_MIN_LENGTH} χαρακτήρες με κεφαλαίο και πεζό λατινικό γράμμα, αριθμό και σύμβολο.`
+
+/**
+ * Για τη γεννήτρια κωδικών του Safari και του iCloud Keychain (`passwordrules`):
+ * ο κωδικός που προτείνει το iPhone περνά τον κανόνα με την πρώτη.
+ */
+export const PASSWORD_RULES_ATTR = `minlength: ${PASSWORD_MIN_LENGTH}; required: lower; required: upper; required: digit; required: special;`
+
+/** Τι λείπει, στην ονομαστική, για το «Λείπει …». */
+const MISSING: Record<string, string> = {
+  lower: 'ένα πεζό λατινικό γράμμα (a–z)',
+  upper: 'ένα κεφαλαίο λατινικό γράμμα (A–Z)',
+  digit: 'ένας αριθμός',
+  symbol: 'ένα σύμβολο, π.χ. ! ή #',
+}
+
+/** «α», «α και β», «α, β και γ»: ποτέ κόμμα πριν από το «και». */
+const joinKai = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} και ${xs[xs.length - 1]}`
+
+/**
+ * Η απόρριψη σε μία ή δύο προτάσεις που λένε ΤΙ να προστεθεί. Κενό όταν ο
+ * κωδικός περνά τον κανόνα (ο έλεγχος διαρροής έρχεται μετά, χωριστά).
+ */
+export function passwordMissing(pw: string): string {
+  if (!pw) return 'Χρειάζεται κωδικός.'
+  const r = checkPassword(pw)
+  if (r.ok) return ''
+  if (r.common) return PASSWORD_MSG.common
+  const out: string[] = []
+  const short = PASSWORD_MIN_LENGTH - pw.length
+  if (short > 0) out.push(short === 1 ? 'Χρειάζεται ακόμη ένας χαρακτήρας.' : `Χρειάζονται ακόμη ${short} χαρακτήρες.`)
+  const missing = r.checks.filter(c => !c.ok && c.key !== 'len').map(c => MISSING[c.key])
+  if (missing.length) out.push(`${missing.length === 1 ? 'Λείπει' : 'Λείπουν'} ${joinKai(missing)}.`)
+  // Ελληνικά γράμματα και λείπει λατινικό: εκεί κολλάει όποιος γράφει «Καλημέρα».
+  if (/[\u0370-\u03ff\u1f00-\u1fff]/.test(pw) && r.checks.some(c => !c.ok && (c.key === 'lower' || c.key === 'upper')))
+    out.push('Τα ελληνικά γράμματα δεν μετρούν ως γράμματα.')
+  return out.join(' ')
+}

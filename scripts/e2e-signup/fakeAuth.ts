@@ -20,9 +20,11 @@ export async function authClient() {
       },
       getSession: async () => ({ data: { session: null } }),
       // Κάθε εγγραφή μετριέται: δύο πατήματα δεν επιτρέπεται να δώσουν δύο.
-      signUp: async (): Promise<Ok> => {
-        const w = window as { __signups?: number }
+      signUp: async (args?: { email?: string }): Promise<Ok> => {
+        const w = window as { __signups?: number; __signupEmail?: string }
         w.__signups = (w.__signups ?? 0) + 1
+        // Η διεύθυνση όπως έφυγε, για να ελεγχθεί ότι η φόρμα την καθάρισε.
+        w.__signupEmail = args?.email
         return { error: null }
       },
       resend: async (): Promise<Ok> => ({ error: null }),
