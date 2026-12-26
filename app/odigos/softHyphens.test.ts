@@ -25,6 +25,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { existsSync, readFileSync } from 'node:fs';
 import { hy, refsOnly } from '@/components/Hyphen';
 import { GUIDES } from './guides';
+import { localeOfPath } from '@/lib/i18n/locale';
 
 const SHY = '\u00AD';
 const SHY_ENTITY = /&shy;|&#173;|&#x0*ad;/i;
@@ -98,8 +99,10 @@ async function main() {
   // Ο καθαριστής της αντιγραφής (app/layout.tsx) μπαίνει σε ΚΑΘΕ σελίδα. Με
   // `\u00AD` στο template literal κουβαλούσε τον ίδιο τον χαρακτήρα: τέσσερα
   // U+00AD στο HTML κάθε οδηγού, που η απόδοση της σελίδας εδώ δεν βλέπει.
+  // Τα σενάρια του <head> ζουν στο app/headScripts.ts από τις 26/12/2026.
   const layout = readFileSync('app/layout.tsx', 'utf8');
-  const copyScript = /const copyPlainScript = `([\s\S]*?)`;/.exec(layout)?.[1] ?? '';
+  const headScripts = readFileSync('app/headScripts.ts', 'utf8');
+  const copyScript = /const copyPlainScript = `([\s\S]*?)`;/.exec(headScripts)?.[1] ?? '';
   ok('ο καθαριστής της αντιγραφής βρέθηκε στη ρίζα', copyScript.includes("addEventListener('copy'"));
   ok('και γράφει το ενωτικό ως διαφυγή (\\u00AD), όχι ως χαρακτήρα',
     !copyScript.includes(SHY) && !/(^|[^\\])\\u00AD/i.test(copyScript));
@@ -109,7 +112,8 @@ async function main() {
   // κάθε ελληνική σελίδα, «en» μόνο κάτω από το /en.
   ok('η ρίζα δηλώνει lang="el" στις ελληνικές σελίδες',
     /<html\b[^>]*\blang="el"/.test(layout)
-    || (/<html\b[^>]*\blang=\{locale\}/.test(layout) && /const locale: Locale = h\.get\(LOCALE_HEADER\) === "en" \? "en" : "el"/.test(layout)));
+    // Το `<html lang>` το γράφει το HtmlRoot από τη διαδρομή (app/HtmlRoot.tsx).
+    || (/<HtmlRoot>/.test(layout) && /<html lang=\{docLocale\(path\)\}/.test(readFileSync('app/HtmlRoot.tsx', 'utf8')) && localeOfPath('/odigos/x') === 'el' && localeOfPath('/en/_odigos/x') === 'el'));
   const css = readFileSync('app/globals.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const prose = /\.gd \.lg-p, \.gd \.lg-ul li \{([^}]*hyphens[^}]*)\}/.exec(css)?.[1] ?? '';
   ok('η στήλη του οδηγού συλλαβίζεται από τον περιηγητή (hyphens: auto)', /hyphens\s*:\s*auto/.test(prose));

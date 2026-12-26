@@ -23,17 +23,42 @@ export const LOCALE_COOKIE = 'pw_lang';
 /** Η κεφαλίδα αιτήματος με τη γλώσσα της σελίδας, από το proxy.ts στη ρίζα. */
 export const LOCALE_HEADER = 'x-pw-locale';
 
-/**
- * Η κεφαλίδα της διακριτικής πρότασης «View in English»: η αγγλική διαδρομή
- * της ελληνικής σελίδας, όταν ο περιηγητής δεν μιλά ελληνικά και ο
- * επισκέπτης δεν έχει διαλέξει γλώσσα.
- */
-export const SUGGEST_HEADER = 'x-pw-suggest-en';
-
 /** Ενας χρόνος: η επιλογή γλώσσας δεν ξεχνιέται σε κάθε επίσκεψη. */
 export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
-export const isEnPath = (path: string): boolean => path === EN_PREFIX || path.startsWith(EN_PREFIX + '/');
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΕΣΩΤΕΡΙΚΗ ΔΙΑΔΡΟΜΗ ΤΟΥ ΔΙΑΝΟΜΕΑ ΔΕΝ ΕΙΝΑΙ ΑΓΓΛΙΚΗ ΣΕΛΙΔΑ
+// ─────────────────────────────────────────────────────────────────────────
+// Οι ελληνικές σελίδες χωρίς δική τους συνάρτηση (χάρτης, οδηγοί, κόμβοι
+// θέματος…) αποδίδονται από τον διανομέα του /en στο `/en/_<διαδρομή>`
+// (next.config.ts, rewrites). Οσο κάθε σελίδα αποδιδόταν ανά αίτημα, ο
+// κώδικας έβλεπε πάντα τη διεύθυνση του περιηγητή. Μια ΠΡΟΑΠΟΔΟΜΕΝΗ σελίδα
+// χτίζεται όμως με την εσωτερική της διαδρομή: το `usePathname()` δίνει
+// `/en/_odigos/<slug>` στο χτίσιμο και `/odigos/<slug>` στον περιηγητή. Χωρίς
+// αυτόν τον κανόνα, ο ελληνικός οδηγός θα έβγαινε με αγγλικό κέλυφος.
+// ═══════════════════════════════════════════════════════════════════════════
+/** Το πρόθεμα των ελληνικών σελίδων που αποδίδει ο διανομέας του /en. */
+export const INTERNAL_PREFIX = '/en/_';
+
+/**
+ * Το πρόθεμα του δεύτερου διανομέα, που αποδίδει ανά αίτημα τις σελίδες με
+ * συνεδρία ή φόρμα λογαριασμού (app/ana/[[...slug]]/page.tsx): `/ana/en/login`
+ * είναι το `/en/login`, το σκέτο `/ana` είναι η αρχική.
+ */
+export const PER_REQUEST_PREFIX = '/ana';
+
+/** Η εσωτερική διαδρομή μιας σελίδας του δεύτερου διανομέα. */
+export const perRequestInternal = (path: string): string => (path === '/' ? PER_REQUEST_PREFIX : PER_REQUEST_PREFIX + path);
+
+/** Η διεύθυνση που βλέπει ο επισκέπτης: `/en/_odigos/x` γίνεται `/odigos/x`, `/ana/en/login` γίνεται `/en/login`. */
+export const publicPathOf = (path: string): string => {
+  if (path === PER_REQUEST_PREFIX) return '/';
+  if (path.startsWith(PER_REQUEST_PREFIX + '/')) return path.slice(PER_REQUEST_PREFIX.length);
+  return path.startsWith(INTERNAL_PREFIX) ? '/' + path.slice(INTERNAL_PREFIX.length) : path;
+};
+
+export const isEnPath = (path: string): boolean =>
+  path === EN_PREFIX || (path.startsWith(EN_PREFIX + '/') && !path.startsWith(INTERNAL_PREFIX));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΟΙ ΣΕΛΙΔΕΣ ΤΟΥ ΠΑΡΑΛΗΠΤΗ: ΙΔΙΑ ΔΙΕΥΘΥΝΣΗ, ΓΛΩΣΣΑ ΑΠΟ ΤΟΝ ΑΝΘΡΩΠΟ
