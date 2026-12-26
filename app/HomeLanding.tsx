@@ -63,7 +63,16 @@ const TrustLine = ({ c }: { c: ReturnType<typeof homeCopy> }) => (
   <p className="hm-trust"><span className="hm-trust-line">{c.trust[0]}</span>{' '}<br className="hc-br-m" /><span className="hm-trust-line">{c.trust[1]}</span></p>
 );
 
-export default async function HomeLanding({ locale, description, pageName }: { locale: Locale; description: string; pageName: string }) {
+export default async function HomeLanding({ locale, description, pageName, session = false }: {
+  locale: Locale; description: string; pageName: string;
+  /**
+   * Αν η σελίδα ρωτά τη συνεδρία. Η προαποδομένη αρχική (app/page.tsx,
+   * app/en/view.tsx) ΔΕΝ τη ρωτά: μία ανάγνωση cookie θα την έκανε απόδοση ανά
+   * αίτημα για όλους. Τη ρωτά μόνο η εκδοχή που σερβίρει ο διαμεσολαβητής σε
+   * όποιον κουβαλά cookie συνεδρίας (lib/security/staticCsp.ts).
+   */
+  session?: boolean;
+}) {
   const c = homeCopy(locale);
   const g = (t: string) => glue(t, locale);
   /** Ελαφριά κόλλα για στενές στήλες (βήματα, εγγυήσεις, πακέτα). */
@@ -74,7 +83,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
   // Η συνεδρία γράφει μόνο το κουμπί «Ο πίνακάς σου» αντί για εγγραφή. Μια
   // στιγμιαία αστοχία του Supabase δεν επιτρέπεται να ρίχνει τη δημόσια αρχική.
   let loggedIn = false;
-  try {
+  if (session) try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     loggedIn = !!user;

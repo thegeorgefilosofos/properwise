@@ -85,9 +85,12 @@ const known = new Set(pairs.map(p => p.en))
 for (const route of enPages()) {
   if (!known.has(route)) problems.push(`${pageOf(route)}: αγγλική σελίδα χωρίς ζεύγος στο ${MAP}`)
 }
-const dispatched = existsSync(DISPATCH)
-  ? new Set([...readFileSync(DISPATCH, 'utf8').matchAll(/\[\s*'(\/en[^']*)'\s*,\s*\{\s*view:/g)].map(m => m[1]))
-  : new Set()
+// Οι αγγλικές σελίδες με φόρμα λογαριασμού ή συνεδρία αποδίδονται ανά αίτημα
+// από τον δεύτερο διανομέα (lib/security/staticCsp.ts): ο κατάλογος είναι η
+// ένωση των δύο.
+const DISPATCH_PER_REQUEST = 'app/ana/[[...slug]]/page.tsx'
+const dispatched = new Set([DISPATCH, DISPATCH_PER_REQUEST].filter(f => existsSync(f)).flatMap(f =>
+  [...readFileSync(f, 'utf8').matchAll(/\[\s*'(\/en[^']*)'\s*,\s*\{\s*view:/g)].map(m => m[1])))
 for (const en of known) {
   if (!dispatched.has(en)) problems.push(`${DISPATCH}: «${en}» δεν είναι στον κατάλογο σελίδων — η διεύθυνση δίνει 404`)
 }
