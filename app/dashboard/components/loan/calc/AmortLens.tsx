@@ -15,8 +15,7 @@ import { T, fixedCols, Btn } from '@/components/Theme'
 import { AADE_HOME } from '@/lib/tax/aade'
 import { ShieldCheck } from 'lucide-react'
 import { LOAN_TYPES, BORROWER_PROFILES, fmtEur, type AmortRow, type LoanType, type BorrowerType } from '../../TabLoanData'
-import type { LoanPurchaseCosts } from './model'
-import { CADASTRE_RATE, CADASTRE_FIXED } from '@/lib/accounting/transfer'
+import { CADASTRE_RATE, CADASTRE_BOOK_RATE, CADASTRE_FIXED } from '@/lib/accounting/transfer'
 import { loanInsuranceYearly } from '@/lib/loans/mortgageCosts'
 import { Section, SectionLabel, labelStyle, type SetState } from './Bits'
 import { AmortArea } from './charts'
@@ -45,7 +44,7 @@ export function AmortLens({ amortChart }: {
 export function TableLens({
   Y, exportAmortPdf, officialAmort, genOfficial, exportAmortCsv, amort, hoverRow, setHoverRow, loanType, propTypeLabel,
   isNewBuilding, propertyId, borrower, SQM, areaLabel, fmaOwed, fmaSub, newBuildVat = false, totalCosts, hasAgent, AGNT, agentPct,
-  hoverCost, setHoverCost, notaryCosts, LA,
+  hoverCost, setHoverCost, LA,
 }: {
   Y: number; exportAmortPdf: () => void; officialAmort: () => Promise<void>; genOfficial: boolean; exportAmortCsv: () => void;
   amort: AmortRow[]; hoverRow: number | null; setHoverRow: SetState<number | null>; loanType: LoanType; propTypeLabel: string;
@@ -56,7 +55,7 @@ export function TableLens({
   newBuildVat?: boolean;
   totalCosts: { tax: number; notary: number; landReg: number; legal: number; agent: number; other: number; total: number; downpayment: number; totalCash: number };
   hasAgent: boolean; AGNT: number; agentPct: string; hoverCost: number | null; setHoverCost: SetState<number | null>;
-  notaryCosts: LoanPurchaseCosts; LA: number;
+  LA: number;
 }) {
   const LN = useAppEn('loan');
   const insurance = loanInsuranceYearly(LA);
@@ -215,11 +214,11 @@ export function TableLens({
             // ΟΙ ΕΞΗΓΗΣΕΙΣ ΒΓΑΙΝΟΥΝ ΑΠΟ ΤΙΣ ΣΤΑΘΕΡΕΣ, ΟΠΩΣ ΤΑ ΠΟΣΑ. Εδώ έγραφε
             // «0,475% επί αξίας» με το χέρι, ενώ το ΦΕΚ λέει 5‰ συν πάγιο. Ό,τι
             // δεν έχει επίσημη πηγή γράφει «εκτίμηση» (lib/loans/mortgageCosts.ts).
-            {label:(LN ? LN.notaryFees : 'Συμβολαιογραφικά'),value:fmtEur(totalCosts.notary),sub:(LN ? LN.tieredFeeWithVat : 'Κλιμακωτή αμοιβή με ΦΠΑ, εκτίμηση')},
-            {label:(LN ? LN.landRegistryAndRegistration : 'Κτηματολόγιο και εγγραφή'),value:fmtEur(totalCosts.landReg),sub:(LN ? LN.ofTheValuePlus(fn(CADASTRE_RATE*1000), fe(CADASTRE_FIXED)) : `${fn(CADASTRE_RATE*1000)}‰ επί αξίας συν ${fe(CADASTRE_FIXED)}`)},
+            {label:(LN ? LN.notaryFees : 'Συμβολαιογραφικά'),value:fmtEur(totalCosts.notary),sub:(LN ? LN.tieredFeeWithVat : 'Κλίμακα του ΦΕΚ με ΦΠΑ, χωρίς επιπλέον φύλλα')},
+            {label:(LN ? LN.landRegistryAndRegistration : 'Κτηματολόγιο και εγγραφή'),value:fmtEur(totalCosts.landReg),sub:(LN ? LN.ofTheValuePlus(fn((CADASTRE_RATE+CADASTRE_BOOK_RATE)*1000), fe(CADASTRE_FIXED)) : `${fn((CADASTRE_RATE+CADASTRE_BOOK_RATE)*1000)}‰ επί αξίας συν ${fe(CADASTRE_FIXED)}`)},
             {label:(LN ? LN.lawyerForTheTitle : 'Δικηγόρος ελέγχου τίτλων'),value:fmtEur(totalCosts.legal),sub:(LN ? LN.withVatEstimate : 'Με ΦΠΑ, εκτίμηση')},
             {label:(LN ? LN.agentSFee : 'Αμοιβή μεσίτη'),value:hasAgent?fmtEur(AGNT):fe(0),sub:hasAgent?(LN ? LN.plusVat(fpRate(parseFloat(agentPct)||0)) : `${fpRate(parseFloat(agentPct)||0)} συν ΦΠΑ`):(LN ? LN.off : 'Ανενεργό')},
-            {label:(LN ? LN.other : 'Λοιπά'),value:fmtEur(totalCosts.other),sub:(LN ? LN.certificatesAndMortgageRegistration : 'Πιστοποιητικά και εγγραφή υποθήκης, εκτίμηση')},
+            {label:(LN ? LN.other : 'Λοιπά'),value:fmtEur(totalCosts.other),sub:(LN ? LN.certificatesEstimate : 'Πιστοποιητικά, εκτίμηση')},
           ].map((item,i:number)=>{
             const on=hoverCost===i
             return (
@@ -247,17 +246,12 @@ export function TableLens({
             </div>
           ))}
         </div>
-        {/* Πώς σπάει η αμοιβή του συμβολαιογράφου: ετικέτα αριστερά, ποσό στη
-            δεξιά άκρη, ίδια κατακόρυφος με τα ποσά των πλακιδίων από πάνω. */}
-        <div style={{padding:'12px 14px',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:T.radius.inner,marginBottom:10}}>
-          <p style={{...labelStyle,marginBottom:8}}>{LN ? LN.notaryFeeBreakdown : 'Ανάλυση συμβολαιογραφικών'}</p>
-          {notaryCosts.breakdown.map((line,li)=>(
-            <div key={line.l} style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:14,marginTop: 4}}>
-              <span style={{fontSize:12,color:'var(--text-secondary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.breakdown[li] ?? line.l : line.l}</span>
-              <span style={{fontSize:12,color:'var(--text-primary)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',fontWeight:600,whiteSpace:'nowrap' as const}}>{fmtEur(line.v)}</span>
-            </div>
-          ))}
-        </div>
+        {/* Η προσημείωση υπάρχει μόνο με δάνειο και δεν έχει ποσό με επίσημη πηγή
+            (lib/loans/mortgageCosts.ts): η οθόνη λέει από ποιον το ζητάς. */}
+        {LA>0&&<div style={{padding:'12px 14px',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:T.radius.inner,marginBottom:10}}>
+          <p style={{...labelStyle,marginBottom:6}}>{LN ? LN.lienTitle : 'Προσημείωση του ακινήτου: ζήτησε το ποσό από την τράπεζα'}</p>
+          <p style={{fontSize:12,color:'var(--text-secondary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.lienNote : 'Είναι η εγγύηση που γράφει η τράπεζα στο Κτηματολόγιο για το δάνειο. Έχει τέλος εγγραφής και έξοδα που δεν μετρούν στα δύο σύνολα.'}</p>
+        </div>}
         {/* Οι ασφάλειες δεν είναι έξοδο αγοράς: τρέχουν κάθε χρόνο όσο ζει το
             δάνειο. Η παύλα του εύρους («100–300€») διαβαζόταν σαν αφαίρεση.
 
@@ -272,7 +266,7 @@ export function TableLens({
         <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',lineHeight:1.6,fontFamily: T.font.sans}}>
           {LN ? LN.transferTaxAsSet : 'Ο φόρος μεταβίβασης κατά την'}{' '}
           <a href={AADE_HOME} target="_blank" rel="noreferrer" title={LN ? LN.aadeIndependentAuthorityFor : 'ΑΑΔΕ: Ανεξάρτητη Αρχή Δημοσίων Εσόδων'} style={{color:'var(--text-secondary)',textDecoration:'underline',textUnderlineOffset:3,textDecorationColor:'var(--border-default)',fontWeight:500}}>{LN ? LN.aade : 'ΑΑΔΕ'}</a>
-          {LN ? LN.theLandRegistryFees : ', τα τέλη Κτηματολογίου κατά την απόφαση 2/2026. Συμβολαιογραφικά, δικηγόρος, υποθήκη και ασφάλειες είναι εκτιμήσεις χωρίς επίσημη πηγή: τα ακριβή ποσά τα δίνουν ο συμβολαιογράφος και η τράπεζα.'}</p>
+          {LN ? LN.theLandRegistryFees : ', τα τέλη Κτηματολογίου κατά την απόφαση 2/2026 (ΦΕΚ Β΄ 64/2026) και η αμοιβή του συμβολαιογράφου κατά την κλίμακα του ΦΕΚ. Δικηγόρος, πιστοποιητικά και ασφάλειες είναι εκτιμήσεις χωρίς επίσημη πηγή. Τα ακριβή ποσά τα δίνουν ο συμβολαιογράφος, ο δικηγόρος και η τράπεζα.'}</p>
       </div>
     </>
   );

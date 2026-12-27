@@ -2,9 +2,9 @@
   "_": "Αποτύπωμα των τιμών κάθε αρχείου κανόνων και η δήλωση της τελευταίας αλλαγής τους. Το ελέγχει το scripts/guard-corrections-log.mjs· τι γράφεται εδώ, το λέει η κεφαλή του.",
   "files": {
     "lib/billing/enfia.ts": {
-      "values": "d716423716977805",
-      "because": "not_correction",
-      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+      "values": "9b01b6adbbdc21a1",
+      "because": "correction",
+      "migration": "20261227150000_oi_diorthoseis_enfia_kai_e9_xoris_email.sql"
     },
     "lib/billing/greekTax.ts": {
       "values": "981247700eeec231",
@@ -37,9 +37,9 @@
       "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
     },
     "lib/tax/greekTaxCalendar.ts": {
-      "values": "927847a8ba172063",
-      "because": "not_correction",
-      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
+      "values": "de7fac22b3b5a6e4",
+      "because": "correction",
+      "migration": "20261227150000_oi_diorthoseis_enfia_kai_e9_xoris_email.sql"
     },
     "lib/tax/leaseDeclaration.ts": {
       "values": "3c3dd5cdb37800ca",

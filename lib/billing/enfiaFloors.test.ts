@@ -3,9 +3,9 @@
 // Η ΕΤΙΚΕΤΑ ΛΕΕΙ ΤΟΥΣ ΟΡΟΦΟΥΣ ΠΟΥ ΠΑΙΡΝΕΙ ΤΟ ΚΛΕΙΔΙ. Η `enfiaFloorKeyFromValue`
 // είναι η αντιστοίχιση ορόφου → κλειδί που ακολουθεί τον νόμο. Για κάθε όροφο
 // από τον 1ο ως τον 12ο, η ετικέτα του κλειδιού που επιστρέφει πρέπει να
-// περιέχει αυτόν τον όροφο: ρητά («4ος και 5ος») ή ως «και πάνω» από τον
+// περιέχει αυτόν τον όροφο: ρητά («4ος όροφος») ή ως «και πάνω» από τον
 // μικρότερο που γράφει. Το «5ος και άνω» πάνω στο `fifth_plus` κόβεται εδώ,
-// γιατί ο 5ος αντιστοιχίζεται στο `fourth`.
+// γιατί ο 5ος αντιστοιχίζεται στο δικό του `fifth`.
 import { ENFIA_FLOOR_COEF, enfiaFloorKeyFromValue } from './enfia'
 import { ENFIA_FLOOR_LABEL, ENFIA_FLOOR_SHORT } from './enfiaFloors'
 import { readFileSync } from 'node:fs'
@@ -50,7 +50,7 @@ for (const key of Object.keys(ENFIA_FLOOR_COEF) as (keyof typeof ENFIA_FLOOR_COE
 }
 ok('«2ος όροφος» → «2ος»', ENFIA_FLOOR_SHORT.second === '2ος')
 ok('«Ισόγειο» μένει ίδιο', ENFIA_FLOOR_SHORT.ground === ENFIA_FLOOR_LABEL.ground)
-ok('«4ος και 5ος» μένει ίδιο', ENFIA_FLOOR_SHORT.fourth === ENFIA_FLOOR_LABEL.fourth)
+ok('«5ος όροφος» → «5ος»', ENFIA_FLOOR_SHORT.fifth === '5ος')
 // Κανένα ζεύγος «Όροφος» με την ετικέτα του μενού στις τρεις επιφάνειες που το είχαν.
 for (const f of ['app/ypologismos-enfia/EnfiaCalculator.tsx', 'scripts/marketing/seires.ts', 'scripts/marketing/reelSeires.ts']) {
   const src = readFileSync(f, 'utf8')

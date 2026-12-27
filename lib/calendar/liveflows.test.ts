@@ -47,7 +47,8 @@ for (const profile of ['owner', 'long_term', 'short_term'] as const) {
   const rows = obs.map(o => taxObligationToEvent(o))
   ok(`Β:${profile} όλες source tax:*`, rows.every(r => (r.source || '').startsWith('tax:')))
   ok(`Β:${profile} όλες pending`, rows.every(r => r.status === 'pending'))
-  ok(`Β:${profile} όλες σε εργάσιμη`, rows.every(r => !isNonWorkingDay(r.event_date)))
+  // Η έκδοση του εκκαθαριστικού είναι γεγονός, όχι προθεσμία: δεν μετατίθεται.
+  ok(`Β:${profile} όλες οι προθεσμίες σε εργάσιμη`, rows.filter(r => !(r.source || '').startsWith('tax:enfia-issue')).every(r => !isNonWorkingDay(r.event_date)))
   ok(`Β:${profile} έγκυρες ημερομηνίες`, rows.every(r => /^\d{4}-\d{2}-\d{2}$/.test(r.event_date)))
   ok(`Β:${profile} μοναδικά sources`, new Set(rows.map(r => r.source)).size === rows.length)
 }

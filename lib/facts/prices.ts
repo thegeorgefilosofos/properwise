@@ -152,8 +152,13 @@ export const AS_OF_EL: AsOfCopy = {
  * Η γραμμή που γράφει κάθε οθόνη δίπλα σε τιμή ή όριο, με τις ίδιες λέξεις:
  * «Τελευταία ενημέρωση 05/10/2026 · Πηγή: ΡΑΑΕΥ, energycost.gr». Χωρίς
  * ημερομηνία ελέγχου το λέει: δεν δανείζεται ημερομηνία.
+ *
+ * ΚΑΝΟΝΑΣ ΝΟΜΟΥ ΧΩΡΙΣ ΗΜΕΡΟΜΗΝΙΑ: ΣΚΕΤΗ Η ΠΗΓΗ (27/12/2026). Μια τιμή αγοράς
+ * χωρίς ημερομηνία μπορεί να έχει αλλάξει και το λέμε. Ο κανόνας όμως δείχνει
+ * επίσημο κείμενο με αριθμό: ο αναγνώστης το ανοίγει και βλέπει τι ισχύει.
  */
 export function asOfLine(f: AsOf, c: AsOfCopy = AS_OF_EL): string {
+  if (f.rules && !f.checkedAt) return `${c.source}${c.sourceName(f)}`;
   const when = f.checkedAt ? c.checked(asOfDate(f.checkedAt), !!f.rules) : c.unchecked;
   return `${when} · ${c.source}${c.sourceName(f)}`;
 }

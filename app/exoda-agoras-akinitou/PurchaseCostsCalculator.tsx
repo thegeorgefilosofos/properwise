@@ -6,8 +6,8 @@
 // τέλη, από τι βγαίνει το καθένα και πόσα μετρητά θέλω αν πάρω δάνειο. Η
 // αριθμητική ζει στο lib/tools/exodaAgoras.ts· η οθόνη δεν κάνει πράξεις.
 //
-// ΤΟ ΣΥΝΟΛΟ ΔΕΝ ΠΑΡΙΣΤΑΝΕΙ ΤΟ ΠΛΗΡΕΣ. Όσα δεν ορίζει επαληθευμένη επίσημη πηγή
-// (Κτηματολόγιο, μεσίτης, συμβολαιογράφος, δικηγόρος) ξεκινούν από μηδέν και, όσο μένουν
+// ΤΟ ΣΥΝΟΛΟ ΔΕΝ ΠΑΡΙΣΤΑΝΕΙ ΤΟ ΠΛΗΡΕΣ. Όσα δεν έχουν τιμή στον νόμο (μεσίτης,
+// δικηγόρος) ξεκινούν από μηδέν και, όσο μένουν
 // μηδέν, μια πρόταση κάτω από την ανάλυση λέει ότι δεν περιλαμβάνονται.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useId, type ReactNode } from 'react';
@@ -20,7 +20,7 @@ import { EstimateNote } from '@/app/ToolNotes';
 import { ToolNumField, ToolFields, ToolSeg, ToolHero, ToolLedger } from '@/app/ToolParts';
 import LiveResult from '@/components/LiveResult';
 import { SPEC, PATH, purchaseInputOf } from './spec';
-import { ledgerRows, missingSentence, VAT_PCT, SERVICES_VAT_PCT, CADASTRE_HOME, MAIN_PCT, NON_EU_PCT, NON_EU_FROM } from './lines';
+import { ledgerRows, missingSentence, VAT_PCT, SERVICES_VAT_PCT, CADASTRE_HOME, CADASTRE_PM, CADASTRE_BOOK_PM, MAIN_PCT, NON_EU_PCT, NON_EU_FROM } from './lines';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
 
@@ -95,7 +95,7 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
             <ToolFields>
               <ToolSeg label={en ? E.suspended : 'Ο κατασκευαστής είναι σε αναστολή ΦΠΑ;'} value={v.anastoli} onChange={x => set('anastoli', x)}
                 options={yesNo} span="row"
-                hint={en ? E.suspendedHint(vatUntil) : `Η αναστολή δίνεται με αίτηση του κατασκευαστή και ισχύει έως ${vatUntil}: τότε οφείλεται φόρος μεταβίβασης. Χωρίς αναστολή οφείλεται ΦΠΑ ${VAT_PCT} στο τίμημα. Τι ισχύει το γνωρίζει ο πωλητής.`}/>
+                hint={en ? E.suspendedHint(vatUntil) : `Η αναστολή δίνεται με αίτηση του κατασκευαστή και ισχύει έως ${vatUntil}: τότε οφείλεται φόρος μεταβίβασης. Χωρίς αναστολή οφείλεται ΦΠΑ ${VAT_PCT} στο τίμημα. Ρώτησε τον κατασκευαστή και ζήτα να γραφτεί στο συμβόλαιο.`}/>
             </ToolFields>
           </div>
         )}
@@ -149,16 +149,18 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
       {/* ── ΟΣΑ ΣΥΜΦΩΝΕΙΣ ΕΣΥ ─────────────────────────────────────────────── */}
       <Group title={en ? E.fees : 'Τέλη και αμοιβές'}>
         <ToolFields>
+          <ToolSeg label={en ? E.operates : 'Κτηματολόγιο σε λειτουργία;'} value={v.ktim} onChange={x => set('ktim', x)}
+            options={yesNo} hint={en ? E.operatesHint : `Αν ναι, το τέλος είναι ${CADASTRE_BOOK_PM} της αξίας· αν λειτουργεί ακόμη υποθηκοφυλακείο, ${CADASTRE_PM}.`}/>
           <ToolNumField id={ids.ktimatologio} label={en ? E.cadastre : 'Κτηματολόγιο'} value={v.ktimatologio}
             onChange={x => set('ktimatologio', x)} unit="€"
-            hint={en ? <>{E.cadastreHint[0]}<a href={CADASTRE_HOME} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>{E.cadastreHint[1]}</a>{E.cadastreHint[2]}</> : <>Το ποσό που δίνει το{' '}
+            hint={en ? <>{E.cadastreHint[0]}<a href={CADASTRE_HOME} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>{E.cadastreHint[1]}</a>{E.cadastreHint[2]}</> : <>Κενό: τα τέλη του ΦΕΚ. Αν έχεις ακριβές ποσό από το{' '}
               <a href={CADASTRE_HOME} target="_blank" rel="noopener noreferrer" className="lp-link" style={LINK}>Κτηματολόγιο</a>
-              {' '}ή ο συμβολαιογράφος. Ο υπολογιστής δεν βάζει δικό του ποσό.</>}/>
+              {' '}ή τον συμβολαιογράφο, γράψ’ το εδώ.</>}/>
           <ToolNumField id={ids.mesitis} label={en ? E.agent : 'Μεσιτική αμοιβή'} value={v.mesitis} onChange={x => set('mesitis', x)}
             unit="%" hint={en ? E.agentHint : `Ποσοστό του τιμήματος χωρίς ΦΠΑ· προστίθεται ΦΠΑ ${SERVICES_VAT_PCT}. Μηδέν χωρίς μεσίτη.`}/>
           <ToolNumField id={ids.symvolaiografos} label={en ? E.notary : 'Συμβολαιογράφος'} value={v.symvolaiografos}
             onChange={x => set('symvolaiografos', x)} unit="€"
-            hint={en ? E.notaryHint : 'Το ποσό της προσφοράς χωρίς ΦΠΑ. Ο υπολογιστής δεν βάζει δικό του ποσό.'}/>
+            hint={en ? E.notaryHint : 'Κενό: η κλίμακα του ΦΕΚ. Αν έχεις προσφορά, γράψε το ποσό χωρίς ΦΠΑ.'}/>
           <ToolNumField id={ids.dikigoros} label={en ? E.lawyer : 'Δικηγόρος'} value={v.dikigoros} onChange={x => set('dikigoros', x)}
             unit="€" hint={en ? E.lawyerHint : 'Χωρίς ΦΠΑ. Μηδέν χωρίς δικηγόρο.'}/>
           <ToolNumField id={ids.alla} label={en ? E.other : 'Λοιπά έξοδα'} value={v.alla} onChange={x => set('alla', x)} unit="€"
@@ -245,9 +247,9 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
         <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.7, color: 'var(--text-secondary)' }}>
           {en ? <><strong style={{ color: 'var(--text-primary)' }}>{E.notLead}</strong>{' '}{E.not} <EstimateNote en /></> : <>
           <strong style={{ color: 'var(--text-primary)' }}>Τι περιλαμβάνει και τι όχι.</strong>{' '}
-          Ο φόρος μεταβίβασης και ο ΦΠΑ του νεόδμητου βγαίνουν από τους συντελεστές του νόμου, με
-          την πηγή κάτω από κάθε γραμμή. Τα τέλη του Κτηματολογίου και οι αμοιβές μεσίτη,
-          συμβολαιογράφου και δικηγόρου μπαίνουν όπως συμπληρώνονται. Δεν περιλαμβάνονται τα όρια απαλλαγής για αναπηρία
+          Ο φόρος μεταβίβασης, ο ΦΠΑ του νεόδμητου, τα τέλη του Κτηματολογίου και η κλίμακα του
+          συμβολαιογράφου βγαίνουν από τον νόμο, με την πηγή κάτω από κάθε γραμμή. Οι αμοιβές
+          μεσίτη και δικηγόρου μπαίνουν όπως συμπληρώνονται. Δεν περιλαμβάνονται τα όρια απαλλαγής για αναπηρία
           ούτε η αγορά οικοπέδου. <EstimateNote /></>}
         </p>
       </div>

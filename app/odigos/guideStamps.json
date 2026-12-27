@@ -2,11 +2,11 @@
   "σημείωση": "Παράγεται από το npm run guides:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-guide-updated.mjs.",
   "guides": {
     "/odigos/airbnb-takk-2026": {
-      "hash": "c418b6ba6c76e846",
+      "hash": "4e7adfbef2ff491e",
       "updated": "2026-12-27"
     },
     "/odigos/akinito-stin-ellada-apo-to-exoteriko": {
-      "hash": "dde0f58583ccc48e",
+      "hash": "8cdde31d80ce18b7",
       "updated": "2026-12-27"
     },
     "/odigos/apodeixi-enoikiou": {
@@ -18,7 +18,7 @@
       "updated": "2026-12-27"
     },
     "/odigos/diorthosi-e9": {
-      "hash": "3640f13ae33c7521",
+      "hash": "f008f351dd57b1cd",
       "updated": "2026-12-27"
     },
     "/odigos/e9-dilosi-stoixeion-akiniton": {
@@ -30,11 +30,11 @@
       "updated": "2026-12-27"
     },
     "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko": {
-      "hash": "d5ccf9ecd014d8bf",
+      "hash": "de3e5fcb4ffec05a",
       "updated": "2026-12-27"
     },
     "/odigos/enoikio-meso-trapezas": {
-      "hash": "be8cb71952d3d74d",
+      "hash": "9f981fe3da32f3c6",
       "updated": "2026-12-27"
     },
     "/odigos/epistrofi-enoikiou": {
@@ -42,23 +42,23 @@
       "updated": "2026-12-27"
     },
     "/odigos/forologia-enoikion-2026": {
-      "hash": "7a24b5cd39ee11eb",
+      "hash": "2e438153e642b591",
       "updated": "2026-12-27"
     },
     "/odigos/forologikes-prothesmies-idioktiton": {
-      "hash": "565b10210cb9e7e7",
+      "hash": "0414419651a10f60",
       "updated": "2026-12-27"
     },
     "/odigos/foros-metavivasis-agorastes-ektos-ee-2027": {
-      "hash": "30b729ad245dd5b5",
+      "hash": "e5bd57268aa9964d",
       "updated": "2026-12-27"
     },
     "/odigos/goniki-paroxi-akinitou": {
-      "hash": "82da1120748cc51c",
+      "hash": "1855777e78fbcaaa",
       "updated": "2026-12-27"
     },
     "/odigos/kathari-apodosi-akinitou": {
-      "hash": "87472fdb24df88c1",
+      "hash": "3cfe550e4a3ffa29",
       "updated": "2026-12-27"
     },
     "/odigos/klironomia-akinitou": {
@@ -70,7 +70,7 @@
       "updated": "2026-12-27"
     },
     "/odigos/pos-ypologizetai-o-enfia": {
-      "hash": "807857501737d952",
+      "hash": "a457707ae880ae9c",
       "updated": "2026-12-27"
     },
     "/odigos/protokollo-paradosis-paralavis-misthiou": {
@@ -82,7 +82,7 @@
       "updated": "2026-12-27"
     },
     "/odigos/timi-zonis-antikeimeniki-axia": {
-      "hash": "919091b4a9286547",
+      "hash": "1293d08a78f685ce",
       "updated": "2026-12-27"
     },
     "/odigos/vraxyxronia-ama-prodiagrafes-2026": {

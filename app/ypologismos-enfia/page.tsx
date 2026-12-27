@@ -30,7 +30,7 @@ import { ENFIA_AGE_BANDS, ENFIA_PRE_YEAR, ENFIA_CENTURY_YEARS, ENFIA_REDUCTIONS,
 import { ENFIA_INSTALMENTS } from '@/lib/tools/enfiaSchedule';
 import { ToolRead } from '../ToolRead';
 import type { GlanceFact } from '../Glance';
-import { fn, fpRate, feWhole, feRate, grDate } from '@/lib/core/format';
+import { fn, fpRate, feWhole, feRate } from '@/lib/core/format';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
 import { enfiaH1 } from './seo';
@@ -114,13 +114,11 @@ function faqFor(year: number): { q: string; a: string }[] {
     },
     {
       q: 'Ποιοι απαλλάσσονται από τον ΕΝΦΙΑ ή πληρώνουν λιγότερο;',
-      a: `Ναι, με κριτήρια: μείωση ${fpRate(reduction('low_income').pct)} για χαμηλό εισόδημα σε κύρια κατοικία· πλήρης απαλλαγή για `
-       + 'τρίτεκνους, πολύτεκνους και άτομα με αναπηρία 80% και άνω, υπό εισοδηματικά και περιουσιακά όρια· '
-       + `έκπτωση ${fpRate(INSURANCE.pct)} για ασφαλισμένη κατοικία (${fpRate(INSURANCE_OVER.pct)} για αξία πάνω από ${feWhole(INSURANCE_OVER.above)}). `
+      a: 'Με όρια εισοδήματος και περιουσίας, δεν πληρώνουν οι τρίτεκνοι, οι πολύτεκνοι και όσοι έχουν αναπηρία 80% και άνω. '
+       + `Με χαμηλό εισόδημα η μείωση είναι ${fpRate(reduction('low_income').pct)} σε όλο τον ΕΝΦΙΑ της οικογένειας. Και τα δύο θέλουν φορολογική κατοικία στην Ελλάδα. `
+       + `Η ασφαλισμένη κατοικία έχει έκπτωση ${fpRate(INSURANCE.pct)} (${fpRate(INSURANCE_OVER.pct)} για αξία πάνω από ${feWhole(INSURANCE_OVER.above)}). `
        + (small ? `Ισχύει και η ${small}. ` : '')
-       + 'Ο υπολογιστής δεν τις εφαρμόζει, γιατί εξαρτώνται από στοιχεία που δεν συμπληρώνονται εδώ. '
-       + 'Το δικαίωμα σε κάποια από αυτές τις νόμιμες εκπτώσεις ή απαλλαγές '
-       + 'το επιβεβαιώνει ο λογιστής.',
+       + 'Ο υπολογιστής δεν τις εφαρμόζει, γιατί εξαρτώνται από στοιχεία που δεν ζητά.',
     },
     {
       q: 'Είναι αυτό ακριβώς το ποσό του εκκαθαριστικού;',
@@ -142,8 +140,8 @@ function quickFor(year: number) {
   return {
     q: `Πώς υπολογίζεται ο ΕΝΦΙΑ ${year};`,
     a: `Ο ΕΝΦΙΑ ${year} ενός κτίσματος είναι τα τετραγωνικά επί τον βασικό φόρο της ζώνης (${ZONE_RANGE} ανά τ.μ.), `
-     + `επί τους συντελεστές ορόφου και παλαιότητας και το ποσοστό ιδιοκτησίας (ν. 4223/2013, όπως κωδικοποιήθηκε στον ν. 5219/2025). `
-     + `Αφαιρείται αυτόματη μείωση έως ${WEALTH_MAX} ανάλογα με την περιουσία και πληρώνεται σε έως ${ENFIA_INSTALMENTS}\u00a0δόσεις.`,
+     + `επί τους συντελεστές ορόφου, παλαιότητας και πρόσοψης και το ποσοστό ιδιοκτησίας (ν. 5219/2025, άρθρο 11). `
+     + `Αφαιρείται αυτόματη μείωση έως ${WEALTH_MAX} ανάλογα με τη φορολογητέα αξία της περιουσίας και πληρώνεται σε έως ${ENFIA_INSTALMENTS}\u00a0δόσεις.`,
   };
 }
 const GLANCE: readonly GlanceFact[] = [
@@ -212,7 +210,7 @@ export default function Page() {
         <ToolSources kind="enfia" checked={limitsChecked('/ypologismos-enfia')} updated={PAGE_UPDATED['/ypologismos-enfia']} />
 
         <ToolRead quick={QUICK} glance={GLANCE}
-          foot={`Πηγή: ν. 4223/2013 (ν. 5219/2025)\u00a0·\u00a0έλεγχος ορίων ${grDate(limitsChecked('/ypologismos-enfia'))}`}
+          foot={'Πηγή: ν.\u00a05219/2025 (ΦΕΚ\u00a0Α΄\u00a0130/2025)'}
           link={{ href: '/odigos/pos-ypologizetai-o-enfia', label: 'Ο οδηγός του ΕΝΦΙΑ' }}>
 
         {/* ΤΑ ΔΥΟ ΠΑΡΑΔΕΙΓΜΑΤΑ ΜΕΤΑΚΟΜΙΣΑΝ ΣΤΟΝ ΟΔΗΓΟ (10/12/2026, κριτική

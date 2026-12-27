@@ -25,7 +25,7 @@ import { useMemo, useId, useRef, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { feWhole } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
-import { enfiaFloorCoef, enfiaAgeCoef, enfiaAgeChoices, ENFIA_ZONE_TAX, ENFIA_FLOOR_COEF, ENFIA_AGE_BANDS, ENFIA_AUX_COEF, ENFIA_PRE_YEAR, ENFIA_EXTRA_TAX_FREE, ENFIA_SURCHARGE_THRESHOLD } from '@/lib/billing/enfia';
+import { enfiaFloorCoef, enfiaAgeCoef, enfiaAgeChoices, ENFIA_ZONE_TAX, ENFIA_FLOOR_COEF, ENFIA_AGE_BANDS, ENFIA_AUX_COEF, ENFIA_FACADE_COEF, ENFIA_DEFAULT_FACADES, ENFIA_PRE_YEAR, ENFIA_EXTRA_TAX_FREE, ENFIA_SURCHARGE_THRESHOLD } from '@/lib/billing/enfia';
 import { ENFIA_FLOOR_LABEL, ENFIA_FLOOR_SHORT } from '@/lib/billing/enfiaFloors';
 import { enfiaInstalments, ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT } from '@/lib/tools/enfiaSchedule';
 import { greekPropertyTaxObligations } from '@/lib/tax/greekTaxCalendar';
@@ -84,7 +84,7 @@ export function EnfiaCalculator({ year, today, cta }: {
   const [v, set] = useToolState(SPEC, path);
   const sqm = v.tm, zonePrice = v.zoni, floor = v.orofos, age = v.palaiotita, ownership = v.pososto, auxSqm = v.voith;
   const formRef = useRef<HTMLDivElement>(null), resultRef = useRef<HTMLDivElement>(null);
-  const ids = { sqm: useId(), zone: useId(), floor: useId(), age: useId(), own: useId(), aux: useId() };
+  const ids = { sqm: useId(), zone: useId(), floor: useId(), age: useId(), own: useId(), aux: useId(), stated: useId() };
 
   // Ο ΚΑΝΟΝΑΣ ΤΟΥ ΠΟΣΟΣΤΟΥ ΓΡΑΦΕΤΑΙ ΜΙΑ ΦΟΡΑ: τον διαβάζουν ο υπολογισμός, το
   // χαρτί και η σημείωση που λέει ότι η τιμή του πεδίου δεν πέρασε ως έχει.
@@ -100,9 +100,10 @@ export function EnfiaCalculator({ year, today, cta }: {
   const r = useMemo(() => {
     const i = enfiaInputs(v);
     if (!i) return null;
-    // Αντικειμενική αξία κατά προσέγγιση. Δεν είναι ο επίσημος τύπος (που έχει και
-    // συντελεστές οικοπέδου/προσόψεων) — είναι η βάση που χρειάζεται ο υπολογισμός
-    // για τη μείωση και την προσαύξηση και το λέμε στην οθόνη.
+    // Η ΑΞΙΑ ΕΙΝΑΙ ΤΟΥ ΑΡΘΡΟΥ 6 ν. 5219/2025 (27/12/2026, `taxableValueArt6` στο
+    // lib/billing/enfia.ts, με την πηγή και τη μέτρηση). Ήταν τ.μ. × τιμή ζώνης και
+    // έβαζε το σπίτι σε λάθος κλιμάκιο μείωσης. Όποιος έχει το εκκαθαριστικό γράφει
+    // την αξία του στα «Περισσότερα στοιχεία» και υπερισχύει εκείνη.
     // ══ ΤΟ ΠΟΣΟΣΤΟ ΙΔΙΟΚΤΗΣΙΑΣ ΕΦΑΡΜΟΖΟΤΑΝ ΔΥΟ ΦΟΡΕΣ ═══════════════════════════
     // Οι δύο τιμές που ζητά η μηχανή ΔΕΝ είναι η ίδια αξία:
     //
@@ -126,19 +127,10 @@ export function EnfiaCalculator({ year, today, cta }: {
     // Με ιδιοκτησία 100% τα δύο μονοπάτια είναι ταυτόσημα: καμία αλλαγή για τη
     // συντριπτική πλειοψηφία όσων ανοίγουν τη σελίδα.
     //
-    // ΕΚΚΡΕΜΕΙ (13.10.2026): ΠΟΙΑ ΑΞΙΑ ΚΡΙΝΕΙ ΤΟ ΚΛΙΜΑΚΙΟ ΤΗΣ ΜΕΙΩΣΗΣ. Εδώ είναι
-    // τ.μ. × τιμή ζώνης. Η φορολογητέα αξία του άρθρου 6 ν. 5219/2025 έχει και
-    // Σ. Ορόφου, Σ. Επιφάνειας και Σ. Παλαιότητας (0,60 στα 26+ έτη) και πέφτει
-    // συχνά σε χαμηλότερο κλιμάκιο, με μεγαλύτερη μείωση. Ο υπολογισμός και τα
-    // δύο ποσά είναι στο lib/billing/enfia.test.ts· δεν αλλάζει χωρίς απόφαση.
-    //
-    // ΟΙ ΒΟΗΘΗΤΙΚΟΙ ΧΩΡΟΙ ΜΠΑΙΝΟΥΝ ΣΤΟΝ ΦΟΡΟ, ΟΧΙ ΣΤΗΝ ΑΞΙΑ. Η αξία εδώ είναι
-    // προσέγγιση τ.μ. του κτίσματος × τιμή ζώνης και δεν μετρούσε ποτέ αποθήκη
-    // ή θέση στάθμευσης· για να μένει ίδια η βάση της μείωσης και της
-    // προσαύξησης, ο βοηθητικός χώρος δεν προστίθεται ούτε τώρα. Ο φόρος του
-    // είναι χωριστή γραμμή (lib/billing/enfia.ts, συντελεστής 0,10 χωρίς όροφο).
+    // ΟΙ ΒΟΗΘΗΤΙΚΟΙ ΧΩΡΟΙ ΜΕΤΡΟΥΝ ΚΑΙ ΣΤΗΝ ΑΞΙΑ, με το 20% του εμβαδού τους (άρθρο 6
+    // παρ. 8.1.6)· ο φόρος τους μένει χωριστή γραμμή, συντελεστής 0,10 χωρίς όροφο.
     const res = enfiaPublicEstimate(i);
-    return res ? { ...res, value: i.value, share: i.share, own: i.own, zone: i.zone, aux: i.aux } : null;
+    return res ? { ...res, value: i.value, valueFrom: i.valueFrom, share: i.share, own: i.own, zone: i.zone, aux: i.aux } : null;
   }, [v]);
 
   // Ο ΚΥΡΙΟΣ ΦΟΡΟΣ, Η ΜΕΙΩΣΗ ΚΑΙ ΤΟ ΕΤΗΣΙΟ ΑΘΡΟΙΖΟΥΝ ΣΤΟ ΛΕΠΤΟ (lib/tools/enfiaLedger.ts).
@@ -215,6 +207,17 @@ export function EnfiaCalculator({ year, today, cta }: {
         <ToolNumField id={ids.aux} label={en ? E.aux : 'Βοηθητικοί χώροι'} value={auxSqm} onChange={x => set('voith', x)}
           unit={en ? E.sqmUnit : 'τ.μ.'} unitPad={44} hint={en ? E.auxHint : 'Αποθήκη ή θέση στάθμευσης. Προαιρετικό.'}/>
       </ToolFields>
+
+      {/* Η ΑΞΙΑ ΤΟΥ ΕΚΚΑΘΑΡΙΣΤΙΚΟΥ, ΓΙΑ ΟΠΟΙΟΝ ΤΟ ΕΧΕΙ (27/12/2026). Κλειστό: οι έξι
+          ερωτήσεις από πάνω αρκούν για εκτίμηση. Ανοιχτό όταν έχει ήδη τιμή, ώστε
+          ένας σύνδεσμος με αξία να μην την κρύβει. */}
+      <details className="enfia-not" open={v.axia !== '' && v.axia !== '0' ? true : undefined}>
+        <summary>{en ? E.more : 'Έχεις το εκκαθαριστικό;'}</summary>
+        <div style={{ paddingTop: 10 }}>
+          <ToolNumField id={ids.stated} label={en ? E.stated : 'Αξία ακινήτου'} value={v.axia === '0' ? '' : v.axia} onChange={x => set('axia', x)}
+            unit="€" hint={en ? E.statedHint : 'Γράψε την αξία που δίνει το εκκαθαριστικό για ολόκληρο το ακίνητο. Χωρίς αυτήν την υπολογίζουμε από τα στοιχεία που έδωσες.'}/>
+        </div>
+      </details>
 
       <ToolClampNote notes={[
         own !== amount(ownership) && (en ? E.clamp(fpRate(own)) : `Το ποσοστό ιδιοκτησίας είναι από 1% έως 100%· υπολογίστηκε με ${fpRate(own)}.`),
@@ -309,11 +312,12 @@ export function EnfiaCalculator({ year, today, cta }: {
                 ζώνης· τα λεπτά της θα υπόσχονταν ακρίβεια που δεν έχει. Λεπτά
                 κρατούν μόνο τα ποσά του φόρου. */}
             <ToolLedger rows={[
-              { k: en ? E.value : 'Αντικειμενική αξία ακινήτου (εκτίμηση)', v: feAuto(r.value) },
+              { k: r.valueFrom === 'statement' ? (en ? E.valueStated : 'Φορολογητέα αξία, από το εκκαθαριστικό') : (en ? E.value : 'Φορολογητέα αξία (εκτίμηση)'), v: feAuto(r.value) },
               r.own < 100 && { k: en ? E.yourShare(fpRate(r.own)) : `Μερίδιο ιδιοκτησίας (${fpRate(r.own)})`, v: feAuto(r.share) },
               { k: en ? E.zoneTax : 'Βασικός φόρος ζώνης', v: `${feRate(ENFIA_ZONE_TAX[r.zone] ?? 0)}/${en ? E.sqmUnit : 'τ.μ.'}`, kind: 'param' },
               { k: en ? E.floorCoef : 'Συντελεστής ορόφου', v: fn(enfiaFloorCoef(floor), 2), kind: 'param' },
               { k: en ? E.ageCoef : 'Συντελεστής παλαιότητας', v: fn(enfiaAgeCoef(age), 2), kind: 'param' },
+              { k: en ? E.facadeCoef : 'Συντελεστής πρόσοψης (μία)', v: fn(ENFIA_FACADE_COEF[ENFIA_DEFAULT_FACADES], 2), kind: 'param' },
               { k: en ? E.basic : 'Κύριος φόρος κτίσματος', v: feAuto(ledger.basic) },
               r.aux > 0 && { k: en ? E.auxRow(fn(ENFIA_AUX_COEF, 2)) : `Βοηθητικοί χώροι (συντελεστής ${fn(ENFIA_AUX_COEF, 2)}, χωρίς συντελεστή ορόφου)`, v: feAuto(ledger.auxiliary) },
               ledger.extra > 0 && { k: en ? E.extra(feWhole(ENFIA_EXTRA_TAX_FREE)) : `Πρόσθετος φόρος (αξία πάνω από ${feWhole(ENFIA_EXTRA_TAX_FREE)})`, v: feAuto(ledger.extra) },
@@ -360,7 +364,7 @@ export function EnfiaCalculator({ year, today, cta }: {
             <li><strong>Ένα κτίσμα.</strong> Η συνολική ακίνητη περιουσία θεωρείται ίση με αυτό· με άλλα ακίνητα, οικόπεδα ή αποθήκες αλλάζουν η μείωση και η προσαύξηση.</li>
             <li>Οι νόμιμες εκπτώσεις και απαλλαγές με κριτήρια (χαμηλό εισόδημα, τρίτεκνοι, αναπηρία).</li>
             <li>Η έκπτωση για ασφαλισμένη κατοικία{smallRelief && <>, {smallRelief}</>}.</li>
-            <li>Οι ειδικοί συντελεστές οικοπέδου και πρόσοψης.</li>
+            <li>Ειδικά χαρακτηριστικά: μονοκατοικία, δεύτερη πρόσοψη, εμπορικός δρόμος, οικόπεδο που περισσεύει. Η αξία υπολογίζεται για διαμέρισμα με μία πρόσοψη σε δρόμο κατοικιών.</li>
             <li>Το δικαίωμα σε έκπτωση ή απαλλαγή το επιβεβαιώνει ο λογιστής.</li>
           </ul>
         )}

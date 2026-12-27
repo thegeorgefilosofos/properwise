@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
@@ -6,13 +7,15 @@ import { fmtFor } from '@/lib/core/format';
 import {
   ENFIA_ZONE_TAX, ENFIA_FLOOR_COEF, ENFIA_WEALTH_REDUCTION, ENFIA_REDUCTIONS, ENFIA_AGE_BANDS,
   ENFIA_SURCHARGE_THRESHOLD, ENFIA_SURCHARGE_BRACKETS, ENFIA_EXTRA_TAX_FREE, ENFIA_EXTRA_BRACKETS,
-  estimateENFIA, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears, enfiaAgeCoef,
+  estimateENFIA, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears, enfiaAgeCoef, taxableValueArt6, art6Coefs,
+  ENFIA_FACADE_COEF, ENFIA_DEFAULT_FACADES, ENFIA_INSURED_PER_SQM, ENFIA_EXTRA_WEALTH_THRESHOLD,
 } from '@/lib/billing/enfia';
 import { enfiaAgeChoicesEn, ENFIA_FLOOR_EN } from '@/lib/i18n/en/tools/enfia';
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
 import { GuideTable } from '../../../odigos/GuideParts';
 import { LAW_5219_PDF } from '../../../odigos/fek';
+import { E9_FIX } from '../../../odigos/enfiaText';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
@@ -27,6 +30,7 @@ const pct = (n: number) => f.fpRate(n);
 const rate = (r: number) => f.fpRate(r * 100);
 const reduction = (key: string) => ENFIA_REDUCTIONS.find(r => r.key === key)!;
 const INSURANCE = reduction('insurance'), INS_OVER = INSURANCE.pctOver!;
+const SMALL = reduction('small_settlement_2026');
 const LOW_INCOME = reduction('low_income'), LARGE_FAMILY = reduction('large_family');
 const ZONE_TAXES = Object.values(ENFIA_ZONE_TAX);
 
@@ -58,7 +62,29 @@ const WEALTH_LAST = ENFIA_WEALTH_REDUCTION.filter(w => w.pct > 0).at(-1)!;
 const EX = { sqm: 90, price: 2_000, years: 12, floor: 'third' } as const;
 const EX_ZONE = zoneKeyFromPricePerSqm(EX.price)!;
 const EX_AGE = enfiaAgeKeyFromYears(EX.years)!;
-const EX_VALUE = EX.sqm * EX.price;
+const EX_VALUE = taxableValueArt6({ sqm: EX.sqm, pricePerSqm: EX.price, floor: EX.floor, ageYears: EX.years });
+/** One frontage, as every estimate in the app assumes. */
+const FACADE = f.fn(ENFIA_FACADE_COEF[ENFIA_DEFAULT_FACADES], 2);
+
+// Τα δύο επόμενα παραδείγματα του ελληνικού οδηγού, με την ίδια μηχανή (27/12/2026).
+const MORE_EX = [
+  { title: 'Example 2: older ground-floor apartment', sqm: 70, price: 1_200, years: 30, floor: 'ground' },
+  { title: 'Example 3: newer apartment on a high floor', sqm: 110, price: 3_200, years: 3, floor: 'fifth_plus' },
+].map(ex => {
+  const zone = zoneKeyFromPricePerSqm(ex.price)!, age = enfiaAgeKeyFromYears(ex.years)!;
+  const value = taxableValueArt6({ sqm: ex.sqm, pricePerSqm: ex.price, floor: ex.floor, ageYears: ex.years });
+  const res = estimateENFIA({ sqm: ex.sqm, zone, floor: ex.floor, age, totalValue: value, propertyValue: value })!;
+  const rows: [string, string][] = [
+    ['Base zone tax', `${f.feRate(ENFIA_ZONE_TAX[zone])}/m²`], ['Age coefficient', f.fn(enfiaAgeCoef(age), 2)],
+    ['Floor coefficient', f.fn(ENFIA_FLOOR_COEF[ex.floor], 2)], ['Frontage coefficient (one)', FACADE],
+    ['Main tax', f.fe(res.basic)], ['Taxable value (estimate)', f.fe(value)],
+    [res.reductionPct > 0 ? `Automatic reduction ${pct(res.reductionPct)}` : 'Automatic reduction', f.fe(res.reductionAmount)],
+    ...(res.extra > 0 ? [['Additional tax', f.fe(res.extra)] as [string, string]] : []),
+    ['ENFIA per year', f.fe(res.annual)],
+  ];
+  return { ...ex, rows };
+});
+const EX_A6 = art6Coefs({ sqm: EX.sqm, floor: EX.floor, ageYears: EX.years });
 const EX_RES = estimateENFIA({ sqm: EX.sqm, zone: EX_ZONE, floor: EX.floor, age: EX_AGE, totalValue: EX_VALUE, propertyValue: EX_VALUE })!;
 
 // «WHAT IS ENFIA» ΩΣ ΕΡΩΤΗΣΗ ΚΑΙ ΩΣ ΕΝΟΤΗΤΑ (27/12/2026): ο ορισμός υπήρχε μόνο στην
@@ -77,7 +103,7 @@ const FAQ: EnFaq[] = [
   },
   {
     q: 'Is ENFIA lower for an insured home?',
-    a: `Yes, if the home was insured against earthquake, fire and flood for at least three months of the previous year. For a full year, the reduction is ${pct(INSURANCE.pct)} (home value up to ${f.feWhole(INS_OVER.above)}) or ${pct(INS_OVER.pct)} (above). It needs an application on AADE’s myPROPERTY by each year’s deadline.`,
+    a: `Yes, if the home was insured against earthquake, fire and flood for at least three months of the previous year. For a full year, the reduction is ${pct(INSURANCE.pct)} (home value up to ${f.feWhole(INS_OVER.above)}) or ${pct(INS_OVER.pct)} (above). It needs a new application on AADE’s myPROPERTY every year, by that year’s deadline.`,
   },
   {
     q: 'Is ENFIA deducted from rental income tax?',
@@ -87,8 +113,8 @@ const FAQ: EnFaq[] = [
 
 // The answer first (22/12/2026), 40 to 60 words, from the same tables and worked example.
 const QUICK = `ENFIA on a building is its floor area times the zone’s base tax (${f.feRate(Math.min(...ZONE_TAXES))} to ${f.feRate(Math.max(...ZONE_TAXES))} `
-  + `per m²), times the age and floor coefficients and your ownership share (Law 4223/2013, codified in Law 5219/2025). An automatic `
-  + `reduction of up to ${pct(ENFIA_WEALTH_REDUCTION[0].pct)} follows. A ${EX.sqm} m² apartment worth ${f.feWhole(EX_VALUE)} pays ${f.fe(EX_RES.annual)} a year.`;
+  + `per m²), times the age, floor and frontage coefficients and your ownership share (Article 11, Law 5219/2025). An automatic `
+  + `reduction of up to ${pct(ENFIA_WEALTH_REDUCTION[0].pct)} follows. A ${EX.sqm} m² apartment with a taxable value of ${f.feWhole(EX_VALUE)} pays ${f.fe(EX_RES.annual)} a year.`;
 
 export default function Page() {
   const { year } = athensParts();
@@ -110,28 +136,35 @@ export default function Page() {
       body: <>
         <p className="lg-p">The main tax on each building is a product:</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 12 }}>
-          <strong style={{ color: 'var(--text-primary)' }}>Floor area × base zone tax × age coefficient × floor coefficient</strong>
+          <strong style={{ color: 'var(--text-primary)' }}>Floor area × base zone tax × age coefficient × floor coefficient × frontage coefficient</strong>
         </div>
-        <p className="lg-p" style={{ marginTop: 16 }}>The base zone tax comes from the zone price (objective value per m²) of the area. Legal basis: Article 4 of Law 4223/2013, as in force and codified in the Property Tax Code (Law 5219/2025).</p>
+        <p className="lg-p" style={{ marginTop: 16 }}>The base zone tax comes from the zone price (objective value per m²) of the area. Legal basis: Article 11 of the Property Tax Code (Law 5219/2025).</p>
         <GuideTable caption="Base tax per m²" head={['Zone price', '€ per m²']} min="280px" rows={ZONE} />
         <p className="lg-p">The age coefficient counts from the year of the most recent building permit (without a permit, from the year of construction):</p>
         <GuideTable caption="Building age coefficient" head={['Age', 'Coefficient']} min="260px" rows={AGE} />
         <p className="lg-p">And the floor coefficient:</p>
         <GuideTable caption="Floor coefficient" head={['Floor', 'Coefficient']} min="260px" rows={FLOOR} />
+        <p className="lg-p">{`The frontage coefficient counts how many sides of the building face a street: ${f.fn(ENFIA_FACADE_COEF[0], 2)} with none, ${f.fn(ENFIA_FACADE_COEF[1], 2)} with one and ${f.fn(ENFIA_FACADE_COEF[2], 2)} with two or more. Storage rooms and parking spaces count at one tenth, with no floor or frontage coefficient. A detached house has a coefficient of its own, not used in the examples.`}</p>
       </>,
     },
     {
-      id: 'example', over: '3. Example', title: 'How much is ENFIA on one apartment? A worked example',
+      id: 'example', over: '3. Examples', title: 'How much is ENFIA on an apartment? Three worked examples',
       body: <>
-        <p className="lg-p">{`An apartment of ${EX.sqm} m² in an area with a zone price of ${f.feWhole(EX.price)}/m² (base tax ${f.feRate(ENFIA_ZONE_TAX[EX_ZONE])}/m²), ${EX.years} years old (coefficient ${f.fn(enfiaAgeCoef(EX_AGE), 2)}), on the ${ENFIA_FLOOR_EN[EX.floor].toLowerCase()} (coefficient ${f.fn(ENFIA_FLOOR_COEF[EX.floor], 2)}).`}</p>
+        <p className="lg-p">{`An apartment of ${EX.sqm} m² in an area with a zone price of ${f.feWhole(EX.price)}/m² (base tax ${f.feRate(ENFIA_ZONE_TAX[EX_ZONE])}/m²), ${EX.years} years old (coefficient ${f.fn(enfiaAgeCoef(EX_AGE), 2)}), on the ${ENFIA_FLOOR_EN[EX.floor].toLowerCase()} (coefficient ${f.fn(ENFIA_FLOOR_COEF[EX.floor], 2)}), with one frontage (${FACADE}).`}</p>
         <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>Main tax:</strong>{` ${EX.sqm} × ${f.fn(ENFIA_ZONE_TAX[EX_ZONE], 2)} × ${f.fn(enfiaAgeCoef(EX_AGE), 2)} × ${f.fn(ENFIA_FLOOR_COEF[EX.floor], 2)} = ${f.fe(EX_RES.basic)}.`}</li>
-          <li>{`Objective value about ${EX.sqm} × ${f.fn(EX.price)} = ${f.feWhole(EX_VALUE)}. An owner of this one property has total real estate of the same value, so the automatic reduction is ${pct(EX_RES.reductionPct)}.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Main tax:</strong>{` ${EX.sqm} × ${f.fn(ENFIA_ZONE_TAX[EX_ZONE], 2)} × ${f.fn(enfiaAgeCoef(EX_AGE), 2)} × ${f.fn(ENFIA_FLOOR_COEF[EX.floor], 2)} × ${FACADE} = ${f.fe(EX_RES.basic)}.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Automatic reduction:</strong>{` this depends on the taxable value, the value AADE uses to work out the tax. It comes from the floor area and the zone price, adjusted for the floor (${f.fn(EX_A6.floor, 2)}) and the age of the building (${f.fn(EX_A6.age, 2)}): ${EX.sqm} × ${f.fn(EX.price)} × ${f.fn(EX_A6.floor, 2)} × ${f.fn(EX_A6.age, 2)} = ${f.feWhole(EX_VALUE)}. With no other property, this is also the owner’s total value, so the automatic reduction is ${pct(EX_RES.reductionPct)}, or ${f.fe(EX_RES.reductionAmount)}.`}</li>
         </ul>
         <div className="gd-result">
           <span className="gd-result-k">Final ENFIA</span>
           <span className="gd-result-v">{`${f.fe(EX_RES.annual)} a year`}</span>
         </div>
+        {MORE_EX.map(ex => (
+          <Fragment key={ex.title}>
+            <p className="lg-p gd-lead">{`${ex.title}, ${ex.sqm} m², zone price ${f.feWhole(ex.price)}/m², ${ex.years} years old:`}</p>
+            <GuideTable caption={ex.title} head={['Step', 'Result']} min="260px" rows={ex.rows} />
+          </Fragment>
+        ))}
       </>,
     },
     {
@@ -145,34 +178,39 @@ export default function Page() {
       id: 'exemptions', over: '5. Exemptions', title: 'Who gets an exemption or reduction?',
       body: <>
         <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>Insured home (earthquake, fire, flood):</strong>{` ${pct(INSURANCE.pct)} for a home worth up to ${f.feWhole(INS_OVER.above)} or ${pct(INS_OVER.pct)} above that, on application.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>Low income (main home):</strong>{` ${pct(LOW_INCOME.pct)}, subject to income and property limits.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>Families with three or more children, disability of 80% or more:</strong>{` full exemption (${pct(LARGE_FAMILY.pct)}), subject to income and property limits.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Insured home (earthquake, fire, flood):</strong>{` ${pct(INSURANCE.pct)} for a home worth up to ${f.feWhole(INS_OVER.above)} or ${pct(INS_OVER.pct)} above that, with a new application every year. The policy must cover the full rebuilding cost: ${f.feWhole(ENFIA_INSURED_PER_SQM.before)} per m² up to ENFIA ${ENFIA_INSURED_PER_SQM.throughYear}, ${f.feWhole(ENFIA_INSURED_PER_SQM.after)} per m² from ENFIA ${ENFIA_INSURED_PER_SQM.throughYear + 1}.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Low income:</strong>{` ${pct(LOW_INCOME.pct)} off the whole family’s ENFIA, not only the main home. All of these must hold: family income up to ${f.feWhole(LOW_INCOME.incomeLimit!.base)} (plus ${f.feWhole(LOW_INCOME.incomeLimit!.perMember)} for a spouse and for each dependant), buildings up to ${LOW_INCOME.maxBuildingSqm} m², total real estate up to ${f.feWhole(LOW_INCOME.valueLimits!.single)}, ${f.feWhole(LOW_INCOME.valueLimits!.couple)} or ${f.feWhole(LOW_INCOME.valueLimits!.family)} depending on the family, and everyone tax-resident in Greece.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Main home in a small settlement:</strong>{` ${pct(SMALL.pct)} off for ENFIA ${SMALL.sinceYear} and full exemption from ENFIA ${SMALL.pctFrom!.year}, for a home worth up to ${f.feWhole(SMALL.maxHomeValue!)}. From ${SMALL.pctFrom!.year} the settlement may have up to ${f.fn(SMALL.populationFrom!.population.base)} residents (${f.fn(SMALL.populationFrom!.population.border)} in listed border areas). It is not available in the Attica region, except the Islands regional unit, and only for people tax-resident in Greece.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Families with three or more children, disability of 80% or more:</strong>{` full exemption (${pct(LARGE_FAMILY.pct)}) with family income up to ${f.feWhole(LARGE_FAMILY.incomeLimit!.base)} (plus ${f.feWhole(LARGE_FAMILY.incomeLimit!.perMember)} per member), buildings up to ${LARGE_FAMILY.maxBuildingSqm} m² and tax residence in Greece.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Disaster damage, small islands, unfinished buildings:</strong>{' you pay nothing or less if an earthquake, flood or fire left the home officially unfit for use, if it is your main home on a small border island, or if it is an empty, unfinished building that never had electricity. The law names the areas and islands (Articles 10 and 11).'}</li>
         </ul>
-        <p className="lg-p">If you think you qualify, check with an accountant before the assessment is issued.</p>
+        <p className="lg-p">The reductions for low income, children and disability are worked out from what you have declared to AADE. If the assessment does not show one you are entitled to, ask for it with a request on myAADE or through your accountant.</p>
+        <p className="lg-p"><strong style={{ color: 'var(--text-primary)' }}>Is your E9 wrong?</strong>{` ${E9_FIX.en} ${E9_FIX.municipalityEn}`}</p>
       </>,
     },
     {
       id: 'large', over: '6. Large holdings', title: 'When do the surcharge and the additional tax apply?',
       body: <>
         <p className="lg-p">{`For total real estate worth more than ${f.feWhole(ENFIA_SURCHARGE_THRESHOLD)}, the main tax is increased progressively, from ${pct(ENFIA_SURCHARGE_BRACKETS[0].pct)} to ${pct(ENFIA_SURCHARGE_BRACKETS.at(-1)!.pct)}.`}</p>
-        <p className="lg-p">{`In addition, any property worth more than ${f.feWhole(ENFIA_EXTRA_TAX_FREE)} pays an additional tax on the part of its value above ${f.feWhole(ENFIA_EXTRA_TAX_FREE)}, progressively from ${rate(ENFIA_EXTRA_BRACKETS[0].rate)} to ${rate(ENFIA_EXTRA_BRACKETS.at(-1)!.rate)}.`}</p>
+        <p className="lg-p">{`In addition, any property worth more than ${f.feWhole(ENFIA_EXTRA_TAX_FREE)} pays an additional tax on the part of its value above ${f.feWhole(ENFIA_EXTRA_TAX_FREE)}, progressively from ${rate(ENFIA_EXTRA_BRACKETS[0].rate)} to ${rate(ENFIA_EXTRA_BRACKETS.at(-1)!.rate)}, as long as the owner’s total real estate is worth more than ${f.feWhole(ENFIA_EXTRA_WEALTH_THRESHOLD)}.`}</p>
       </>,
     },
   ];
   return (
     <GuideShellEn share="en-guide-enfia" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about="ENFIA, the Greek unified property tax, and how it is calculated"
       intro={<>
-        <p className="lg-p">This guide shows the formula, the coefficients and a worked example. The full formula also has coefficients for frontage and size, so the result is an estimate.</p>
+        <p className="lg-p">This guide shows the formula, the coefficients and three worked examples in euros, for an apartment with one frontage. The exact amount is on the assessment AADE issues each year.</p>
       </>}
       sections={sections}
       sources={[
-        <>{'ENFIA is governed by the Property Tax Code ('}<a href={LAW_5219_PDF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5219/2025, Government Gazette A 130/18.07.2025</a>{'), which codified Articles 1 to 8 of Law 4223/2013.'}</>,
-        'Main tax (zone price, age and floor coefficients): Article 4 of Law 4223/2013, as amended by Law 4916/2022.',
-        'Zone prices: AADE tables of objective values.',
-        'Automatic reduction by total value and surcharge on large holdings: Articles 7 and 4 of Law 4223/2013, as amended by Law 4916/2022.',
-        'Reductions and exemptions with criteria: Article 7 of Law 4223/2013.',
-        'Insured home reduction: AADE Decision A.1005/2026.',
+        <>{'ENFIA is governed by the Property Tax Code ('}<a href={LAW_5219_PDF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5219/2025, Government Gazette A 130/18.07.2025</a>{').'}</>,
+        'Main tax, additional tax and surcharge: Article 11 of Law 5219/2025.',
+        'Taxable value, which decides the reduction, the surcharge and the additional tax: Article 6(8) of Law 5219/2025.',
+        'Zone prices: tables of objective values, Ministerial Decision 57732/2021 (Government Gazette B 2375/07.06.2021).',
+        'Automatic reduction and reductions for low income, children and disability: Article 13 of Law 5219/2025.',
+        'Exemptions, disaster damage and insured home: Article 10 of Law 5219/2025, with AADE Decisions A.1014/2024 (Government Gazette B 743/2024) and A.1005/2026 (Government Gazette B 86/14.01.2026).',
+        'Small settlements: Article 10 of Law 5246/2025, as amended by Article 15 of Law 5355/2026 (Government Gazette A 188/13.11.2026).',
+        E9_FIX.sourceEn,
       ]}
       faq={FAQ} faqTitle="What people ask about ENFIA"
       cta={{ title: 'ENFIA on a specific property', href: '/en/enfia-calculator', action: 'Calculate ENFIA',

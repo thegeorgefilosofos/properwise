@@ -56,7 +56,14 @@ const LAW = {
   presumptive: 0.05,
   /** ΣΒΦ, άρθρο 43 ν. 4916/2022: [άνω όριο τιμής ζώνης, €/τ.μ.]. */
   enfiaZone: [[750, 2.0], [1500, 2.8], [2500, 3.7], [3000, 4.5], [3500, 7.6], [4000, 9.2], [4500, 11.1], [5000, 13.4], [Infinity, 16.2]] as const,
-  enfiaFloor: { basement: 0.98, ground: 1.0, first: 1.0, second: 1.01, third: 1.01, fourth: 1.02, fifth_plus: 1.03 } as Record<string, number>,
+  enfiaFloor: { basement: 0.98, ground: 1.0, first: 1.0, second: 1.01, third: 1.01, fourth: 1.02, fifth: 1.02, fifth_plus: 1.03 } as Record<string, number>,
+  // Άρθρο 11 Ενότητα Α΄ παρ. 2 περ. στ΄: μία πρόσοψη.
+  enfiaFacade: 1.01,
+  // Άρθρο 6 παρ. 8.1.2 α΄, 8.1.3, 8.1.4 και 8.1.6 ν. 5219/2025: η αξία που κρίνει τα κλιμάκια.
+  valueFloor: { basement: 0.6, ground: 0.9, first: 1.0, second: 1.05, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 } as Record<string, number>,
+  valueArea: [[25, 1.05], [100, 1], [200, 1.05], [300, 1.1], [500, 1.2], [Infinity, 1.3]] as const,
+  valueAge: { y0_4: 0.9, y5_9: 0.8, y10_14: 0.75, y15_19: 0.7, y20_25: 0.65, y26_plus: 0.6, pre1930: 0.6, over100: 0.6 } as Record<string, number>,
+  valueAux: 0.20,
   enfiaAge: { y0_4: 1.25, y5_9: 1.2, y10_14: 1.15, y15_19: 1.1, y20_25: 1.05, y26_plus: 1.0, pre1930: 0.8, over100: 0.6 } as Record<string, number>,
   enfiaAux: 0.10,
   /** Μείωση ανά συνολική αξία: [έως, %]. */
@@ -90,11 +97,12 @@ function oracleRent(monthly: number, months: number, year: number) {
   return { gross, taxable, tax, net: gross - tax }
 }
 
-function oracleEnfia(sqm: number, zonePrice: number, floor: string, age: string, ownPct: number, auxSqm: number) {
+function oracleEnfia(sqm: number, zonePrice: number, floor: string, age: string, ownPct: number, auxSqm: number, stated: number) {
   const zone = LAW.enfiaZone.find(([to]) => zonePrice <= to)![1]
   const own = ownPct / 100
-  const value = sqm * zonePrice, share = value * own
-  const basic = half(sqm * zone * LAW.enfiaFloor[floor] * LAW.enfiaAge[age] * own)
+  const value = stated || half(zonePrice * (sqm + auxSqm * LAW.valueAux) * LAW.valueFloor[floor] * LAW.valueArea.find(([to]) => sqm <= to)![1] * LAW.valueAge[age])
+  const share = value * own
+  const basic = half(sqm * zone * LAW.enfiaFloor[floor] * LAW.enfiaAge[age] * LAW.enfiaFacade * own)
   const aux = half(auxSqm * zone * LAW.enfiaAge[age] * LAW.enfiaAux * own)
   let extra = 0
   if (share > 300_000 && value > 400_000) {
@@ -144,8 +152,12 @@ function oracleBuy(f: Record<string, string>) {
   const exemption = f.proti === 'nai' ? (f.gamos === 'nai' ? 250_000 : 200_000) + Math.min(kids, 2) * 25_000 + Math.max(0, kids - 2) * 30_000 : 0
   const isVat = f.neodmito === 'nai' && f.anastoli === 'oxi'
   const tax = isVat ? half(price * LAW.vat) : half(Math.max(0, base - exemption) * rate)
-  const services = [price * amount(f.mesitis) / 100, amount(f.symvolaiografos), amount(f.dikigoros)].reduce((s, n) => s + half(half(n) * (1 + LAW.vat)), 0)
-  const total = cent(tax + services + amount(f.ktimatologio) + amount(f.alla))
+  // ΦΕΚ Β΄ 13/2012 και 2170/2015: 20€ και κλιμάκια· ΦΕΚ Β΄ 64/2026 άρθρο 3: 5‰ ή 6‰, 3€ και 20€.
+  const upTo = (a: number, b: number) => Math.max(0, Math.min(base, b) - a)
+  const scaleNotary = 20 + upTo(0, 120_000) * 0.008 + upTo(120_000, 380_000) * 0.007 + upTo(380_000, 2_000_000) * 0.0065
+  const registry = amount(f.ktimatologio) || half(base * (f.ktim === 'oxi' ? 0.005 : 0.006) + 23)
+  const services = [price * amount(f.mesitis) / 100, amount(f.symvolaiografos) || scaleNotary, amount(f.dikigoros)].reduce((s, n) => s + half(half(n) * (1 + LAW.vat)), 0)
+  const total = cent(tax + services + registry + amount(f.alla))
   const cash = cent(price - Math.min(price, amount(f.daneio)) + total)
   return { total, share: price > 0 ? total / price * 100 : 0, cash, exemption: isVat ? 0 : exemption }
 }
@@ -175,7 +187,7 @@ function engine(c: GoldenCase): { hero: number[]; got: Record<string, number | n
     case 'enfia': {
       const v = fields(ENFIA_SPEC, q)
       const r = enfiaPublicEstimate(enfiaInputs(v)!)!
-      const o = oracleEnfia(amount(v.tm), amount(v.zoni), v.orofos, v.palaiotita, amount(v.pososto) || 100, amount(v.voith))
+      const o = oracleEnfia(amount(v.tm), amount(v.zoni), v.orofos, v.palaiotita, amount(v.pososto) || 100, amount(v.voith), amount(v.axia))
       for (const k of ['basic', 'auxiliary', 'extra', 'supplementary', 'reductionAmount', 'annual'] as const)
         ok(`${c.id}: μαντείο ΕΝΦΙΑ ${k} == μηχανή`, same(r[k], o[k]), `${r[k]} ≠ ${o[k]}`)
       return { hero: [r.annual], got: { ...r } }

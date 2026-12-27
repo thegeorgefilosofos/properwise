@@ -23,7 +23,7 @@ const EG = { margin: 'clamp(24px,3vw,32px) 0 10px', fontSize: 16, fontWeight: 60
 export function EnfiaExamples({ year, first }: { year: number; first?: number }) {
   const examples = enfiaExamples(year);
   const n0 = first ?? 1;
-  const lede = 'Με πλήρη ιδιοκτησία και χωρίς βοηθητικούς χώρους. Η αξία είναι εκτίμηση, τετραγωνικά επί την τιμή ζώνης, όπως στον υπολογιστή.';
+  const lede = 'Με πλήρη ιδιοκτησία και χωρίς βοηθητικούς χώρους. Η φορολογητέα αξία βγαίνει όπως στον υπολογιστή: τετραγωνικά επί την τιμή ζώνης, διορθωμένα για τον όροφο, το μέγεθος και την ηλικία.';
   return (
     <section className={first ? undefined : 'po-tool-more'} style={{ marginTop: first ? 'clamp(24px,3vw,32px)' : 'clamp(44px,6vw,72px)' }}>
       {!first && <SectionHead over={`Παραδείγματα ΕΝΦΙΑ ${year}`} title="Δύο ακίνητα, βήμα βήμα" />}
@@ -37,10 +37,11 @@ export function EnfiaExamples({ year, first }: { year: number; first?: number })
             { k: 'Τιμή ζώνης', v: `${fe(e.zonePrice)}/τ.μ.`, kind: 'param' },
             { k: 'Όροφος', v: e.floorLabel, kind: 'param' },
             { k: 'Παλαιότητα', v: e.ageLabel, kind: 'param' },
-            { k: 'Αντικειμενική αξία ακινήτου (εκτίμηση)', v: fe(e.value) },
+            { k: 'Φορολογητέα αξία (εκτίμηση)', v: fe(e.value) },
             { k: 'Βασικός φόρος ζώνης', v: `${feRate(e.zoneTax)}/τ.μ.`, kind: 'param' },
             { k: 'Συντελεστής ορόφου', v: fn(e.floorCoef, 2), kind: 'param' },
             { k: 'Συντελεστής παλαιότητας', v: fn(e.ageCoef, 2), kind: 'param' },
+            { k: 'Συντελεστής πρόσοψης (μία)', v: fn(e.facadeCoef, 2), kind: 'param' },
             { k: 'Κύριος φόρος κτίσματος', v: fe(e.ledger.basic) },
             e.reductionPct > 0 && {
               k: `Αυτόματη μείωση ${fpRate(e.reductionPct)}${e.bracket ? ` (περιουσία έως ${feWhole(e.bracket)})` : ''}`,

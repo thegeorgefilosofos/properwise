@@ -5,7 +5,8 @@ import { siteUrl, PRODUCT_NAME } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fmtFor } from '@/lib/core/format';
 import {
-  greekPropertyTaxObligations, TAXHEAVEN_CALENDAR_URL, AADE_CALENDAR_URL, INCOME_TAX_INSTALMENTS, type TaxObligation,
+  greekPropertyTaxObligations, TAXHEAVEN_CALENDAR_URL, AADE_CALENDAR_URL, INCOME_TAX_INSTALMENTS,
+  INCOME_EARLY_DISCOUNT, lastWorkingDayOfMonth, type TaxObligation,
 } from '@/lib/tax/greekTaxCalendar';
 import { ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT } from '@/lib/tools/enfiaSchedule';
 import { DEADLINES_EN, obligationTitleEn } from '@/lib/i18n/en/deadlines';
@@ -14,6 +15,7 @@ import { countEn } from '@/lib/i18n/en/guides/cite';
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
 import { upcomingRows, nextOfKind } from '../../../odigos/forologikes-prothesmies-idioktiton/next';
+import { E9_FIX } from '../../../odigos/enfiaText';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -62,7 +64,7 @@ function enfiaDates(year: number) {
   const { first, last, issued } = enfiaEnds(year);
   return issued
     ? `The exact dates are on the assessment notice; for ${year} they run from ${longDateEn(first.date)} to ${longDateEn(last.date)}.`
-    : `The exact dates are on the assessment notice; for ${year} they haven’t been announced yet and, as in recent years, are expected to run from ${longDateEn(first.date)} to ${longDateEn(last.date)}.`;
+    : `The dates for ${year} haven’t been announced yet. If the assessments come out by 15 March, the first instalment is due on ${longDateEn(first.date)}. If they come out later, it is due on ${longDateEn(lastWorkingDayOfMonth(year, 3))} and there are up to ${ENFIA_INSTALMENTS - 1} instalments. Either way, the last one is due on ${longDateEn(last.date)}.`;
 }
 
 const faqFor = (at: { autofile: string; issue: string; first: string }): EnFaq[] => [
@@ -145,13 +147,14 @@ export default function Page() {
           <p className="lg-p">{`The ${runningId[1]} assessment is still being paid: the ${ordinal(Number(runningId[2]))} instalment is due on ${longDateEn(running.date)} and the last on ${longDateEn(runningLast.date)}. Each instalment is due on the last working day of its month.`}</p>
         )}
         <p className="lg-p">{`ENFIA is Greece’s annual tax on owning property. The next assessment notice is expected around ${longDateEn(at.issue.date)}. The tax is paid in one go or in ${enfiaRule(firstYear)} ${enfiaDates(firstYear)}${running ? '' : ' Each instalment is due on the last working day of its month.'}`}</p>
-        <p className="lg-p">The assessment is based on what you have declared on form E9. That is why the E9 check comes first in the calendar.</p>
+        <p className="lg-p">The assessment is based on what you have declared on form E9. That is why the form E9 deadline comes first.</p>
       </>,
     },
     {
       id: 'e9', over: '3. Form E9', title: 'When do you file form E9?',
       body: <>
-        <p className="lg-p">{`Form E9, the property register at AADE, isn’t filed every year. It is filed for any change (a purchase, a sale, a parental gift, a donation, an inheritance or a legalization) by the end of January of the following year; when there is a notarial deed, the notary files it within thirty days, unless the parties state that they will file it themselves. The calendar adds one reminder to check it on the last working day of the month before ENFIA is issued (next: ${longDateEn(at.e9.date)}), so that a forgotten change is fixed before it reaches the assessment.`}</p>
+        <p className="lg-p">{`Form E9, the property register at AADE, isn’t filed every year. It is filed for any change (a purchase, a sale, a parental gift, a donation, an inheritance or a legalization). For anything that changed in ${Number(at.e9.date.slice(0, 4)) - 1}, the deadline is ${longDateEn(at.e9.date)}. The law says 31 January of the following year and, if that day is a holiday or a weekend, the deadline moves to the next working day (Article 2(8) of the Property Tax Code and Article 7 of the Tax Procedure Code). When there is a notarial deed, the notary files it within thirty days, unless the parties state that they will file it themselves. Check that it was done: a wrong E9 means a wrong ENFIA.`}</p>
+        <p className="lg-p"><strong style={STRONG}>Is there an old mistake in your E9?</strong>{` ${E9_FIX.en} ${E9_FIX.municipalityEn}`}</p>
       </>,
     },
     {
@@ -160,7 +163,7 @@ export default function Page() {
         <ul className="lg-ul">
           <li><strong style={STRONG}>{`${dayMonthEn(at.autofile.date)}:`}</strong>{' the last day to correct a pre-filled return by filing it yourself. Returns left unchanged are filed automatically by AADE the next day. This mostly affects employees and pensioners with pre-filled income only.'}</li>
           <li>{`From ${dayMonthEn(addDays(at.autofile.date, 2))} to ${dayMonthEn(at.decl.date)}: a return that was filed automatically can be corrected with an amended return, without penalties.`}</li>
-          <li><strong style={STRONG}>{`${dayMonthEn(at.decl.date)}:`}</strong>{` the deadline for the income tax return (form E1). Rent is declared on form E2. Filing on time and paying in one go earns a discount on the tax, and the tax can be paid in up to ${countEn(INCOME_TAX_INSTALMENTS)} instalments.`}</li>
+          <li><strong style={STRONG}>{`${dayMonthEn(at.decl.date)}:`}</strong>{` the deadline for the income tax return (form E1). Rent is declared on form E2. If you pay the whole tax by the day the first instalment is due, you get a discount: ${INCOME_EARLY_DISCOUNT.map(d => `${f.fpRate(d.pct)} if you file by ${dayMonthEn(`2000-${d.until}`)}`).join(', ')}. Otherwise the tax is paid in up to ${countEn(INCOME_TAX_INSTALMENTS)} instalments.`}</li>
         </ul>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`With one rented apartment and form E2, you’re usually not in the automatic filing group. Form E2 is now pre-filled from lease declarations and the platforms, though, so checking by ${dayMonthEn(at.autofile.date)} is worth it either way.`}</div>
       </>,
@@ -185,13 +188,13 @@ export default function Page() {
 
   // ANSWER FIRST (21/12/2026): the four fixed points with their dates, from the
   // same calendar as the table, and the legal basis of ENFIA. 40 to 60 words.
-  const quick = `A property owner in Greece has four points in the year: the ENFIA assessment around ${longDateEn(at.issue.date)}, `
-    + `paid in up to ${ENFIA_INSTALMENTS} monthly instalments (Law 4223/2013, codified in Law 5219/2025); a check of form E9 before it; `
+  const quick = `A property owner in Greece has four dates in the year: form E9 by ${longDateEn(at.e9.date)}, only if something changed in the property; `
+    + `ENFIA, assessed around ${longDateEn(at.issue.date)} and paid in up to ${ENFIA_INSTALMENTS} monthly instalments; `
     + `the pre-filled tax return check by ${longDateEn(at.autofile.date)}; and the income tax return by ${longDateEn(at.decl.date)}.`;
   const glance = [
     { k: 'Next ENFIA notice', v: `around ${longDateEn(at.issue.date)}` },
     { k: 'ENFIA instalments', v: `up to ${ENFIA_INSTALMENTS}, each at least ${f.feWhole(ENFIA_MIN_INSTALMENT)}` },
-    { k: 'Form E9', v: 'only after a change' },
+    { k: 'Form E9, only after a change', v: longDateEn(at.e9.date) },
     { k: 'Pre-filled return check', v: longDateEn(at.autofile.date) },
     { k: 'Income tax return', v: longDateEn(at.decl.date) },
     { k: 'Short-term rentals', v: 'two filings a month' },
@@ -205,9 +208,10 @@ export default function Page() {
       </>}
       sections={sections}
       sources={[
-        `ENFIA: Law 4223/2013, as in force and as codified in the Property Tax Code (Law 5219/2025). Up to ${ENFIA_INSTALMENTS} instalments, each at least ${f.feWhole(ENFIA_MIN_INSTALMENT)}, under the law; AADE announces the assessment and the exact dates each year.`,
-        'Form E9: a filing for each acquisition or change “by 31 January of the following year” (Article 2(8)) and the notary’s filing within thirty days of the deed (Article 2(6)) · Property Tax Code, Law 5219/2025 (Government Gazette A 130/2025).',
-        'Income tax return (forms E1 and E2): deadlines and automatic filing of pre-filled returns as announced by AADE for each tax year.',
+        `ENFIA instalments: Article 15 of the Property Tax Code, Law 5219/2025 (Government Gazette A 130/2025). Up to ${ENFIA_INSTALMENTS} instalments, each at least ${f.feWhole(ENFIA_MIN_INSTALMENT)}. AADE announces the day the assessments come out.`,
+        'Form E9: a filing for each acquisition or change “by 31 January of the following year” (Article 2(8), as rewritten by Article 128 of Law 5313/2026, Government Gazette A 102/2026) and the notary’s filing within thirty days of the deed (Article 2(6)) · Property Tax Code, Law 5219/2025 (Government Gazette A 130/2025).',
+        'Income tax return (forms E1 and E2): from 15 March to 15 July, Article 67(3) of the Income Tax Code, as amended by Article 84 of Law 5162/2024 (Government Gazette A 198/2024) · discount for early filing: Article 67(6), as amended by Article 249 of Law 5297/2026 (Government Gazette A 64/28.04.2026) · AADE announces the automatic filing of pre-filled returns each year.',
+        E9_FIX.sourceEn,
         'Short-term rentals: short-term stay declaration in AADE’s Short-Term Rental Property Registry · climate crisis resilience fee, Article 44 of Law 5177/2025 (formerly Article 53 of Law 4389/2016).',
         <><a href={AADE_CALENDAR_URL} {...EXT}>AADE tax calendar</a>{' · cross-checked against the '}<a href={TAXHEAVEN_CALENDAR_URL} {...EXT}>Taxheaven calendar</a>{'.'}</>,
       ]}

@@ -16,7 +16,7 @@ const base = { sqm: '90', yearBuilt: '1995', floor: '3ος', propType: 'apartmen
 
 {
   const got = enfiaGuess({ ...base, objValue: '120000', value: '' });
-  const want = estimateENFIAFromFacts({ value: 120000, sqm: 90, yearBuilt: '1995', floor: '3ος', taxYear: year, propType: 'apartment', ownershipPct: 100 })!.annual;
+  const want = estimateENFIAFromFacts({ value: 120000, sqm: 90, yearBuilt: '1995', floor: '3ος', taxYear: year, propType: 'apartment', ownershipPct: 100, objective: true })!.annual;
   ok('ίδιο ποσό με την estimateENFIAFromFacts', got != null && Math.abs(got - want) < 0.005);
   ok('στρογγυλό σε λεπτά', got != null && Math.round(got * 100) === got * 100);
 }

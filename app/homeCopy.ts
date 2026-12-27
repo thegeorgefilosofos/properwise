@@ -78,7 +78,7 @@ export interface HomeCopy {
     art: {
       e9: string; cols: readonly [string, string, string, string, string]; added: string;
       /** Οι ετικέτες της ανάλυσης του ΕΝΦΙΑ, ίδιες με του υπολογιστή. */
-      rows: { sqm: string; zoneTax: string; floor: string; age: string; reduction: string };
+      rows: { sqm: string; zoneTax: string; floor: string; age: string; facade: string; reduction: string };
       mail: { subject: string; eyebrow: string; cat: string; paid: string; cta: string; noAmount: string; footer: string };
     };
   };
@@ -276,7 +276,7 @@ const EN: HomeCopy = {
     ],
     art: {
       e9: 'E9 · Table 1', cols: ['Postcode', 'Street', 'Fl.', 'm²', 'Built'], added: 'New property',
-      rows: { sqm: ENFIA_EN.sqm, zoneTax: ENFIA_EN.zoneTax, floor: ENFIA_EN.floorCoef, age: ENFIA_EN.ageCoef, reduction: 'Automatic reduction' },
+      rows: { sqm: ENFIA_EN.sqm, zoneTax: ENFIA_EN.zoneTax, floor: ENFIA_EN.floorCoef, age: ENFIA_EN.ageCoef, facade: ENFIA_EN.facadeCoef, reduction: 'Automatic reduction' },
       mail: REMINDER_WORDS.en,
     },
   },

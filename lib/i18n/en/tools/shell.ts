@@ -42,16 +42,16 @@ export const TOOL_SOURCES_EN = {
   // Ο ίδιος νόμος και η ίδια υπουργική απόφαση με το RENO_39B_LAW / RENO_39B_KYA (lib/accounting/renovation39b.ts).
   reno: 'Article 39B of the Income Tax Code (Law 4172/2013), as replaced by Law 5073/2023 · Joint Ministerial Decision A.1197/2024 (Government Gazette B 7123/27.12.2024), as amended by A.1153/2025 (Government Gazette B 5933/05.11.2025)',
   e2: 'Form E2 and the E1 codes it feeds, as applied by the app’s E2 engine',
-  enfia: 'ENFIA: Article 4 of Law 4223/2013, as amended by Law 4916/2022 and codified in Law 5219/2025 · AADE objective values',
+  enfia: 'ENFIA: Articles 6, 11 and 13 of the Property Tax Code (Law 5219/2025, Government Gazette A 130/18.07.2025) · AADE objective values',
   rent: `Rental income brackets: Article 40 of the Income Tax Code (Law 4172/2013), new brackets from ${firstOf(FIRST_YEAR_NEW_BRACKETS, 1)} under Law 5246/2025 · `
     + `standard deduction ${pct(PRESUMPTIVE_DEDUCTION_RATE * 100)}: Article 39(3) of the Income Tax Code · collection through a bank: Article 210 of Law 5222/2025 (penalty from ${firstOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)})`,
   short: 'Climate crisis resilience fee: Article 44 of Law 5177/2025 · tax on rental income: Articles 39–40 of the Income Tax Code, brackets of Law 5246/2025 · short-term rental registry (AMA): AADE',
-  yield: `Rental income brackets ${FIRST_YEAR_NEW_BRACKETS}: Law 5246/2025 · standard deduction ${pct(PRESUMPTIVE_DEDUCTION_RATE * 100)}: Article 39(3) of the Income Tax Code · ENFIA: Law 4223/2013, as in force and codified in Law 5219/2025`,
+  yield: `Rental income brackets ${FIRST_YEAR_NEW_BRACKETS}: Law 5246/2025 · standard deduction ${pct(PRESUMPTIVE_DEDUCTION_RATE * 100)}: Article 39(3) of the Income Tax Code · ENFIA: Article 11 of Law 5219/2025`,
   loan: 'Debt-service-to-income limit: Bank of Greece, Executive Committee Act 227/1/08.03.2024, Government Gazette B 1716/15.03.2024 (in force from 1 Jan 2025) · '
     + 'average rate on new mortgages and Euribor: European Central Bank, with Bank of Greece data',
   buy: `Transfer tax ${pct(TRANSFER_TAX_MAIN_RATE * 100)} and municipal surcharge ${pct(MUNICIPAL_SURCHARGE_RATE * 100)}, first-home exemption: `
     + `Law 5219/2025, Articles 24 to 27 and 40 to 44 · VAT on new builds ${pct(NEW_BUILD_VAT_RATE * 100)}: VAT Code (Government Gazette A 162/2024), Articles 24 and 26, `
-    + `suspended until ${f.date(regulated('new-build-vat-suspension').validTo)} (Article 70, as amended by Article 17 of Law 5355/2026, Government Gazette A 188/13.11.2026)`,
+    + `suspended until ${f.date(regulated('new-build-vat-suspension').validTo)} (Article 70, as amended by Article 17 of Law 5355/2026, Government Gazette A 188/13.11.2026) · land registry fees: Government Gazette B 64/13.01.2026 · notary’s fee: Government Gazette B 13/2012 and 2170/2015`,
   power: 'Prices: providers’ tariffs, cross-checked with the comparison tool of the energy regulator RAAEY (energycost.gr) · '
     + `ETMEAR levy: Law 4001/2011 · VAT ${pct(ELECTRICITY_VAT_PCT)} on electricity: VAT Code (Law 5144/2024), Annex III(35)`,
   adjust: `Cap of ${pct(COMMERCIAL_RENT_CAP_2026.pct)} on rent increases in existing commercial leases (Presidential Decree 34/1995), `

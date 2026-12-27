@@ -29,9 +29,9 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { nextWorkingDay } from '@/lib/calendar/greekHolidays';
 import { siteUrl } from '@/lib/core/site';
-import { fe, feWhole, grDate } from '@/lib/core/format';
+import { fe, feWhole, fpRate, grDate } from '@/lib/core/format';
 import { monthGen } from '@/lib/core/months';
-import { estimateENFIA, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears } from '@/lib/billing/enfia';
+import { estimateENFIA, taxableValueArt6, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears } from '@/lib/billing/enfia';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { E9, e9DeadlineFor } from '@/lib/guides/propertyRegister';
 import { E9_CORRECTIONS } from '@/lib/guides/e9Corrections';
@@ -74,12 +74,15 @@ const STRONG = { color: 'var(--text-primary)' } as const;
 // ΤΟ ΠΑΡΑΔΕΙΓΜΑ ΤΩΝ ΤΕΤΡΑΓΩΝΙΚΩΝ, ΑΠΟ ΤΗ ΜΗΧΑΝΗ. Διαμέρισμα δηλωμένο με δέκα
 // τετραγωνικά παραπάνω από τα πραγματικά. Τα δύο ποσά τα υπολογίζει η
 // `estimateENFIA`, όπως στον υπολογιστή· η σελίδα γράφει μόνο τη διαφορά τους.
+// Η αξία είναι η φορολογητέα του άρθρου 6 (όροφος, παλαιότητα, μία πρόσοψη), όχι
+// τ.μ. × τιμή ζώνης: από αυτήν βγαίνει το ποσοστό της αυτόματης μείωσης.
 const EX = { declared: 95, real: 85, price: 1_800, years: 30, floor: 'second' } as const;
 const EX_ZONE = zoneKeyFromPricePerSqm(EX.price)!;
 const EX_AGE = enfiaAgeKeyFromYears(EX.years)!;
-const enfiaFor = (sqm: number) => estimateENFIA({
-  sqm, zone: EX_ZONE, floor: EX.floor, age: EX_AGE, totalValue: sqm * EX.price, propertyValue: sqm * EX.price,
-})!.annual;
+const enfiaFor = (sqm: number) => {
+  const value = taxableValueArt6({ sqm, pricePerSqm: EX.price, floor: EX.floor, ageYears: EX.years });
+  return estimateENFIA({ sqm, zone: EX_ZONE, floor: EX.floor, age: EX_AGE, totalValue: value, propertyValue: value })!;
+};
 const EX_WRONG = enfiaFor(EX.declared);
 const EX_RIGHT = enfiaFor(EX.real);
 
@@ -197,22 +200,25 @@ const SECTIONS: readonly DocSection[] = [
       </p>
       <p className="lg-p">
         <strong style={STRONG}>{'Παράδειγμα. '}</strong>
-        {`Ένα διαμέρισμα ${EX.real}\u00a0τ.μ. στον δεύτερο όροφο, ηλικίας ${EX.years}\u00a0ετών και σε ζώνη με τιμή ${feWhole(EX.price)} το τετραγωνικό, έχει δηλωθεί στο Ε9 με ${EX.declared}\u00a0τ.μ.`}
+        {`Ένα διαμέρισμα ${EX.real}\u00a0τ.μ. στον δεύτερο όροφο, ηλικίας ${EX.years}\u00a0ετών, με μία πρόσοψη και τιμή ζώνης ${feWhole(EX.price)} το τετραγωνικό, έχει δηλωθεί στο Ε9 με ${EX.declared}\u00a0τ.μ.`}
       </p>
       <GuideTable
         min="280px"
         caption="ΕΝΦΙΑ πριν και μετά τη διόρθωση των τετραγωνικών"
         head={['Στο Ε9', 'ΕΝΦΙΑ τον χρόνο']}
         rows={[
-          [`Δηλωμένα ${EX.declared}\u00a0τ.μ.`, fe(EX_WRONG)],
-          [`Πραγματικά ${EX.real}\u00a0τ.μ.`, fe(EX_RIGHT)],
-          ['Διαφορά κάθε χρόνο', fe(EX_WRONG - EX_RIGHT)],
+          [`Δηλωμένα ${EX.declared}\u00a0τ.μ.`, fe(EX_WRONG.annual)],
+          [`Πραγματικά ${EX.real}\u00a0τ.μ.`, fe(EX_RIGHT.annual)],
+          ['Διαφορά κάθε χρόνο', fe(EX_WRONG.annual - EX_RIGHT.annual)],
         ]}
       />
       <p className="lg-p" style={{ marginTop: 16 }}>
-        {`Τα ποσά είναι εκτίμηση για ακίνητο χωρίς άλλη περιουσία και μειώσεις, από τον ίδιο υπολογισμό με τον `}
+        {`Τα ποσά είναι εκτίμηση για ιδιοκτήτη χωρίς άλλη περιουσία, με την αυτόματη μείωση του νόμου και χωρίς άλλη έκπτωση. Η μείωση μεγαλώνει όσο μικραίνει η αξία: εδώ είναι ${fpRate(EX_WRONG.reductionPct)} με ${EX.declared}\u00a0τ.μ. και ${fpRate(EX_RIGHT.reductionPct)} με ${EX.real}\u00a0τ.μ. Βγαίνουν από τον ίδιο υπολογισμό με τον `}
         <Link href="/ypologismos-enfia" className="lp-link" style={LINK_STYLE}>υπολογιστή ΕΝΦΙΑ</Link>
-        {`. Αν τα δηλωμένα τετραγωνικά είναι λιγότερα από τα πραγματικά, η διόρθωση αυξάνει τον φόρο. Για τα έτη ${YEARS_RANGE} ο φόρος κάθε έτους, οι τόκοι και τα πρόστιμα δεν επιβάλλονται όσο ισχύει η ρύθμιση της ενότητας 1. Εκτός ρύθμισης, η ανακριβής δήλωση έχει πρόστιμο ${WRONG} (ΚΦΔ, άρθρο 54 παρ. 4).`}
+        {'.'}
+      </p>
+      <p className="lg-p">
+        {`Αν τα δηλωμένα τετραγωνικά είναι λιγότερα από τα πραγματικά, η διόρθωση αυξάνει τον φόρο. Για τα έτη ${YEARS_RANGE} ο φόρος κάθε έτους, οι τόκοι και τα πρόστιμα δεν επιβάλλονται όσο ισχύει η ρύθμιση της ενότητας 1. Εκτός ρύθμισης, η ανακριβής δήλωση έχει πρόστιμο ${WRONG} (ΚΦΔ, άρθρο 54 παρ. 4).`}
       </p>
     </>,
   },

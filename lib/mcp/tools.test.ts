@@ -57,6 +57,7 @@ const ENFIA_CASES: EnfiaArgs[] = [
   { sqm: 120, zone_price: 2600, floor: 'fifth_plus', age: 'y0_4', ownership_pct: 50 },
   { sqm: 300, zone_price: 3000, floor: 'ground', age: 'y10_14', ownership_pct: 50 },     // πρόσθετος φόρος, μετρημένη περίπτωση της σελίδας
   { sqm: 64.5, zone_price: 950.25, floor: 'basement', age: 'pre1930', aux_sqm: 12.5 },
+  { sqm: 90, zone_price: 2000, floor: 'third', age: 'y10_14', taxable_value: 155000 },   // αξία από το εκκαθαριστικό
   { sqm: 400, zone_price: 5200, floor: 'third', age: 'y5_9' },                           // προσαύξηση
 ];
 for (const a of ENFIA_CASES) {
@@ -66,7 +67,7 @@ for (const a of ENFIA_CASES) {
   // Η σελίδα με τις ίδιες τιμές στα πεδία της.
   const page = enfiaPublicEstimate(enfiaInputs({
     tm: String(a.sqm).replace('.', ','), zoni: String(a.zone_price).replace('.', ','), orofos: a.floor, palaiotita: a.age,
-    pososto: String(a.ownership_pct ?? 100), voith: a.aux_sqm ? String(a.aux_sqm).replace('.', ',') : '',
+    pososto: String(a.ownership_pct ?? 100), voith: a.aux_sqm ? String(a.aux_sqm).replace('.', ',') : '', axia: a.taxable_value ? String(a.taxable_value) : '',
   })!)!;
   ok(`ΕΝΦΙΑ ${tag}: ίδιο ετήσιο με τη σελίδα (${out.annual_eur} = ${page.annual})`, out.annual_eur === page.annual);
   const l = enfiaLedger(page);
@@ -75,7 +76,7 @@ for (const a of ENFIA_CASES) {
   const viaLink = enfiaPublicEstimate(enfiaInputs(readTool(ENFIA_SPEC, params(out.url)))!)!;
   ok(`ΕΝΦΙΑ ${tag}: ο σύνδεσμος ξαναβγάζει το ίδιο ποσό`, viaLink.annual === out.annual_eur);
   ok(`ΕΝΦΙΑ ${tag}: σύνδεσμος στον υπολογιστή με from=assistant`, fromAssistant(out.url) && new URL(out.url).pathname === '/ypologismos-enfia');
-  ok(`ΕΝΦΙΑ ${tag}: νομική βάση και ημερομηνία`, out.legal_basis.includes('ν. 4223/2013') && /^\d{4}-\d{2}-\d{2}$/.test(String(out.as_of)));
+  ok(`ΕΝΦΙΑ ${tag}: νομική βάση`, out.legal_basis.includes('ν. 5219/2025'));
   const plan = enfiaInstalments(page.annual, Number(TODAY.slice(0, 4)));
   ok(`ΕΝΦΙΑ ${tag}: δόσεις του ίδιου προγράμματος, με την επόμενη από σήμερα`, out.instalments?.count === plan.length
     && out.instalments.next_due === (plan.find(p => p.date >= TODAY)?.date ?? null));

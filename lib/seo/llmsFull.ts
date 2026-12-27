@@ -31,7 +31,7 @@ import {
 } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import {
-  ENFIA_ZONE_TAX, ENFIA_AGE_BANDS, ENFIA_WEALTH_REDUCTION, ENFIA_SURCHARGE_THRESHOLD,
+  ENFIA_ZONE_TAX, ENFIA_AGE_BANDS, ENFIA_WEALTH_REDUCTION, ENFIA_FACADE_COEF, ENFIA_SURCHARGE_THRESHOLD,
 } from '@/lib/billing/enfia';
 import { ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT } from '@/lib/tools/enfiaSchedule';
 import {
@@ -83,11 +83,11 @@ function figures(): string[] {
     '',
     '### ΕΝΦΙΑ',
     '',
-    `- Κύριος φόρος κτίσματος: τετραγωνικά × βασικός φόρος ζώνης (${feRate(Math.min(...zones))} έως ${feRate(Math.max(...zones))} ανά τ.μ.) × συντελεστής ορόφου × συντελεστής παλαιότητας (${fn(Math.min(...ages), 2)} έως ${fn(Math.max(...ages), 2)}) × ποσοστό ιδιοκτησίας.`,
-    `- Αυτόματη μείωση: ${wealth.join('· ')}.`,
+    `- Κύριος φόρος κτίσματος: τετραγωνικά × βασικός φόρος ζώνης (${feRate(Math.min(...zones))} έως ${feRate(Math.max(...zones))} ανά τ.μ.) × συντελεστής ορόφου × συντελεστής παλαιότητας (${fn(Math.min(...ages), 2)} έως ${fn(Math.max(...ages), 2)}) × συντελεστής πρόσοψης (${fn(ENFIA_FACADE_COEF[0], 2)} έως ${fn(ENFIA_FACADE_COEF[2], 2)}) × ποσοστό ιδιοκτησίας.`,
+    `- Αυτόματη μείωση: ${wealth.join('· ')}. Μετρά η φορολογητέα αξία του άρθρου 6 ν. 5219/2025: τετραγωνικά × τιμή ζώνης, διορθωμένα για πρόσοψη, όροφο, επιφάνεια και παλαιότητα.`,
     `- Προσαύξηση για συνολική αξία πάνω από ${feWhole(ENFIA_SURCHARGE_THRESHOLD)}.`,
     `- Πληρωμή: έως ${ENFIA_INSTALMENTS} μηνιαίες δόσεις, καθεμία τουλάχιστον ${feWhole(ENFIA_MIN_INSTALMENT)}. Το επίσημο ποσό είναι στο εκκαθαριστικό της ΑΑΔΕ.`,
-    '- Νομική βάση: ν. 4223/2013, όπως κωδικοποιήθηκε στον ν. 5219/2025 (Κώδικας Φορολογίας Περιουσίας).',
+    '- Νομική βάση: άρθρα 6, 11, 13 και 15 του Κώδικα Φορολογίας Περιουσίας (ν. 5219/2025, ΦΕΚ Α΄ 130/2025).',
     link('/ypologismos-enfia'),
     guide('/odigos/pos-ypologizetai-o-enfia'),
     '',

@@ -16,7 +16,8 @@ export const ENFIA_FLOOR_EN: Record<FloorKey, string> = {
   first: '1st floor',
   second: '2nd floor',
   third: '3rd floor',
-  fourth: '4th or 5th floor',
+  fourth: '4th floor',
+  fifth: '5th floor',
   fifth_plus: '6th floor or higher',
 };
 
@@ -27,7 +28,8 @@ export const ENFIA_FLOOR_SHORT_EN: Record<FloorKey, string> = {
   first: '1st',
   second: '2nd',
   third: '3rd',
-  fourth: '4th or 5th',
+  fourth: '4th',
+  fifth: '5th',
   fifth_plus: '6th or higher',
 };
 
@@ -78,11 +80,14 @@ export const ENFIA_EN = {
   sayMonthly: (a: string, m: string) => `ENFIA ${a} a year, ${m} a month.`,
   sayInstalments: (a: string, n: number, i: string) => `ENFIA ${a} a year, in ${n} instalments of ${i}.`,
   sayOnce: (a: string) => `ENFIA ${a} a year, paid at once.`,
-  value: 'Objective value of the property (estimate)',
+  value: 'Taxable value (estimate)', valueStated: 'Taxable value, from the assessment',
+  more: 'Do you have the assessment notice?', stated: 'Property value',
+  statedHint: 'Enter the value the assessment gives for the whole property. Without it, we work it out from what you entered.',
   yourShare: (pct: string) => `Ownership share (${pct})`,
   zoneTax: 'Base zone tax',
   floorCoef: 'Floor coefficient',
   ageCoef: 'Age coefficient',
+  facadeCoef: 'Frontage coefficient (one)',
   basic: 'Main building tax',
   auxRow: (c: string) => `Ancillary spaces (coefficient ${c}, no floor coefficient)`,
   extra: (t: string) => `Additional tax (value above ${t})`,
@@ -90,7 +95,7 @@ export const ENFIA_EN = {
   reduction: (pct: string, b: string | null) => `Automatic reduction ${pct}${b ? ` (property up to ${b})` : ''}`,
   notIncludedLead: 'What it doesn’t include.',
   notIncluded: (relief: string | null) =>
-    `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ''}, or the special coefficients for plots and frontage. Eligibility for a reduction or exemption is confirmed by an accountant.`,
+    `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ''}, or special features such as a detached house, a second frontage, a commercial street or surplus land. The value is worked out for an apartment with one frontage on a residential street. Eligibility for a reduction or exemption is confirmed by an accountant.`,
   estimate: 'It is an estimate to give you the order of magnitude, not tax advice.',
   caption: (n: number, year: number) => n === 1 ? `The ${year} instalment` : `The ${n} instalments of ${year}`,
   upcoming: 'Upcoming instalments',
@@ -133,8 +138,8 @@ export function enfiaFaqEn(year: number, f: {
   return [
     {
       q: 'How is ENFIA calculated?',
-      a: 'The main building tax is the floor area times the base tax of the zone, times the floor coefficient, times the age coefficient, times the ownership share. On top of that come the automatic reduction, which depends on the total value of the real estate, and the surcharge, if that value exceeds '
-        + `${f.surcharge}.`,
+      a: 'The main building tax is the floor area times the base tax of the zone, times the floor, age and frontage coefficients, times the ownership share. On top of that come the automatic reduction, which depends on the total taxable value of the real estate, and the surcharge, if that value exceeds '
+        + `${f.surcharge}. The taxable value is the floor area times the zone price, adjusted for the floor, the size and the age of the building (Article 6 of the Property Tax Code).`,
     },
     {
       q: 'Where is the zone price shown?',
@@ -149,8 +154,8 @@ export function enfiaFaqEn(year: number, f: {
     },
     {
       q: 'Who is exempt from ENFIA or pays less?',
-      a: `Yes, with criteria: a ${f.lowIncome} reduction for low income on a main home; a full exemption for families with three or more children, large families and people with a disability of 80% or more, subject to income and property limits; `
-        + `a ${f.insurance} reduction for an insured home (${f.insuranceOver.pct} for a value above ${f.insuranceOver.above}). `
+      a: `Within income and property limits: nothing to pay for families with three or more children and for people with a disability of 80% or more, and ${f.lowIncome} off the whole family’s ENFIA for low incomes. Both require tax residence in Greece. `
+        + `An insured home gets ${f.insurance} off (${f.insuranceOver.pct} for a value above ${f.insuranceOver.above}). `
         + (f.small ? `${f.small.charAt(0).toUpperCase()}${f.small.slice(1)} also applies. ` : '')
         + 'The calculator does not apply them, because they depend on details not entered here. Eligibility for any of these legal reductions or exemptions is confirmed by an accountant.',
     },

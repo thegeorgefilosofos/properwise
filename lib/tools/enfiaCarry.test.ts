@@ -146,8 +146,9 @@ ok('τα κλειδιά της συνέχειας είναι τα κλειδιά
   const d = enfiaInputs(SPEC)!
   const s = enfiaCarrySettings(d, { sqm: 85, ownership: 100 }, YEAR)!
   ok('το παράδειγμα της σελίδας φτάνει ίδιο', enfiaYear({ ...ENFIA_DEFAULTS, ...s }, YEAR).annual === enfiaPublicEstimate(d)!.annual)
+  // 85 × 1.400 × 1,05 (2ος) × 0,60 (26+ έτη) = 74.970€, το 33,33% = 24.987,50€.
   ok('οι αξίες γράφονται χωρίς ουρές κινητής υποδιαστολής',
-     enfiaCarrySettings(enfiaInputs(vals({ tm: '85', zoni: '1400', pososto: '33,33' }))!, { sqm: 85, ownership: 33.33 }, YEAR)?.enfiaTotalVal === '39662.7')
+     enfiaCarrySettings(enfiaInputs(vals({ tm: '85', zoni: '1400', pososto: '33,33' }))!, { sqm: 85, ownership: 33.33 }, YEAR)?.enfiaTotalVal === '24987.5')
 }
 
 // ── ΠΟΤΕ ΔΕΝ ΓΡΑΦΕΤΑΙ ΤΙΠΟΤΑ ──────────────────────────────────────────────────
@@ -171,7 +172,7 @@ ok('τα κλειδιά της συνέχειας είναι τα κλειδιά
     const w = enfiaCarryWizard(enfiaInputs(vals({ orofos: k }))!)
     if (w.floor) ok(`ο όροφος του οδηγού ξαναδιαβάζεται στο ίδιο κλειδί (${k} → ${w.floor})`, enfiaFloorKeyFromValue(w.floor) === k)
   }
-  ok('«4ος και 5ος» δεν μαντεύεται', enfiaCarryWizard(enfiaInputs(vals({ orofos: 'fourth' }))!).floor === undefined)
+  ok('ο 4ος και ο 5ος είναι δικές τους επιλογές και περνούν', enfiaCarryWizard(enfiaInputs(vals({ orofos: 'fourth' }))!).floor === '4ος' && enfiaCarryWizard(enfiaInputs(vals({ orofos: 'fifth' }))!).floor === '5ος')
   ok('«6ος και άνω» δεν μαντεύεται', enfiaCarryWizard(enfiaInputs(vals({ orofos: 'fifth_plus' }))!).floor === undefined)
   const w = enfiaCarryWizard(enfiaInputs(vals({ tm: '72,5', pososto: '50', voith: '9' }))!)
   ok('τετραγωνικά, ποσοστό και αποθήκη περνούν', w.sqm === '72.5' && w.ownership === '50' && w.storageSqm === '9')

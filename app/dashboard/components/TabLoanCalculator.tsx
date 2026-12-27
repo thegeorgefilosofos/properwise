@@ -252,12 +252,11 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
   // σταθερά ήταν κοινή· ο κανόνας όχι. Τώρα κοινός είναι και ο κανόνας.
   const firstHomeTax = loanType==='first_home'&&!isCommercial
   // ΤΑ ΕΞΟΔΑ ΑΓΟΡΑΣ ΑΠΟ ΤΟ ΙΔΙΟ ΜΟΝΤΕΛΟ ΜΕ ΤΗ ΛΟΓΙΣΤΙΚΗ (19/10/2026): το
-  // `transferCosts`, συν τα έξοδα της υποθήκης επί του δανείου (`loanPurchaseCosts`).
+  // `transferCosts`. Η προσημείωση δεν μετρά: το ποσό της το δίνει η τράπεζα.
   const totalCosts = useMemo(()=>loanPurchaseCosts({
     value:PV, loanAmount:LA, firstHome:firstHomeTax, married:marital==='married', children:CH, newBuild:isNewBuilding, newBuildVat,
     agentPct:hasAgent?(parseFloat(agentPct)||null):null,
   }),[PV,LA,firstHomeTax,marital,CH,isNewBuilding,newBuildVat,hasAgent,agentPct])
-  const notaryCosts = totalCosts
   const AGNT = totalCosts.agent
   const fmaOwed  = totalCosts.tax
   const fmaSub = newBuildVat ? (LN ? LN.onThePriceInstead(fpRate(NEW_BUILD_VAT_RATE*100)) : `${fpRate(NEW_BUILD_VAT_RATE*100)} στο τίμημα, αντί για ΦΜΑ`)
@@ -571,7 +570,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
         exportAmortCsv={exportAmortCsv} amort={amort} hoverRow={hoverRow} setHoverRow={setHoverRow} loanType={loanType}
         propTypeLabel={propTypeLabel} isNewBuilding={isNewBuilding} propertyId={propertyId} borrower={borrower} SQM={SQM}
         areaLabel={areaLabel} fmaOwed={fmaOwed} fmaSub={fmaSub} newBuildVat={newBuildVat} totalCosts={totalCosts} hasAgent={hasAgent} AGNT={AGNT} agentPct={agentPct}
-        hoverCost={hoverCost} setHoverCost={setHoverCost} notaryCosts={notaryCosts} LA={LA}/>}
+        hoverCost={hoverCost} setHoverCost={setHoverCost} LA={LA}/>}
 
     </div>
   )

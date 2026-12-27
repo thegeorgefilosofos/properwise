@@ -108,7 +108,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
     const txt = await p.locator('body').innerText().then(plain)
     const m = fold(txt).match(/ΕΝΦΙΑ ΕΤΗΣΙΩΣ\s*\n\s*([\d.,]+)\s*€/); return m ? num(m[1]) : null
   }
-  ok('αρχική κατάσταση δείχνει 180,28 € (85τμ, ζώνη 1400)', Math.abs((await read()) - 180.28) < 0.02)
+  ok('αρχική κατάσταση δείχνει 169,95 € (85τμ, ζώνη 1400)', Math.abs((await read()) - 169.95) < 0.02)
 
   const inputs = p.locator('input')
   await inputs.nth(0).fill('120'); await inputs.nth(1).fill('3200')
@@ -127,12 +127,14 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   // συντελεστή της προηγούμενης ζώνης. Ο συντελεστής της πρώτης ζώνης (1,25)
   // δεν άλλαξε, άρα ούτε το αναμενόμενο ποσό.
   await pick(1, 'Έως 4 έτη')
+  // 120 × 7,60 × 1,25 × 1,01 (πρόσοψη) = 1.151,40€. Αξία του άρθρου 6: 120 × 3.200 × 0,90 × 1,05 × 0,90
+  // = 326.592€, μείωση 10%: 1.036,26€.
   await still(p)
-  ok('120τμ / ζώνη 3200 / ισόγειο / νεόδμητο → 1.026 €', Math.abs((await read()) - 1026) < 0.02)
+  ok('120τμ / ζώνη 3200 / ισόγειο / νεόδμητο → 1.036,26 €', Math.abs((await read()) - 1036.26) < 0.02)
 
   await inputs.nth(2).fill('50'); await still(p)
   const half = await read()
-  ok('50% ιδιοκτησία μειώνει το ποσό', half < 1026)
+  ok('50% ιδιοκτησία μειώνει το ποσό', half < 1036.26)
 
   // ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΗΝ ΕΚΤΙΜΗΣΗ (lib/tools/enfiaCarry.ts). Ηταν σκέτο
   // «/signup»: ο επισκέπτης έφτιαχνε λογαριασμό και ο οδηγός ρωτούσε από την
