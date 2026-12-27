@@ -159,67 +159,67 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση"
   },
   "odigos-airbnb-takk-2026": {
-    "d": "1yjjbdp",
+    "d": "1q0d07i",
     "alt": "Φορολογία Airbnb 2026"
   },
   "odigos-akinito-stin-ellada-apo-to-exoteriko": {
-    "d": "0wmyb97",
-    "alt": "Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό"
+    "d": "1bo446c",
+    "alt": "Κάτοικος εξωτερικού με ακίνητο στην Ελλάδα"
   },
   "odigos-dilosi-misthosis-taxisnet": {
-    "d": "019h2ax",
+    "d": "10942r4",
     "alt": "Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και λύση"
   },
   "odigos-e9-dilosi-stoixeion-akiniton": {
-    "d": "1l6m0te",
+    "d": "1isx7dp",
     "alt": "Ε9: τι είναι, πότε υποβάλλεται και πώς διορθώνεται"
   },
   "odigos-ekptosi-forou-anakainisis": {
-    "d": "0wiqmve",
+    "d": "0txgetk",
     "alt": "Έκπτωση φόρου για ανακαίνιση"
   },
   "odigos-enfia-2026-pliromi-doseis-pistopoiitiko": {
-    "d": "086c6ci",
+    "d": "0oim2tu",
     "alt": "ΕΝΦΙΑ 2026: πληρωμή, δόσεις, πιστοποιητικό και οριστικοποίηση"
   },
   "odigos-enoikio-meso-trapezas": {
-    "d": "1b80hn3",
+    "d": "0r9d83a",
     "alt": "Ενοίκιο μέσω τράπεζας"
   },
   "odigos-epistrofi-enoikiou": {
-    "d": "170hn64",
+    "d": "0cu9873",
     "alt": "Επιστροφή ενοικίου: ποιος τη δικαιούται, πότε και πόση"
   },
   "odigos-forologia-enoikion-2026": {
-    "d": "0vjr733",
+    "d": "0c96t4l",
     "alt": "Φορολογία ενοικίων 2026"
   },
   "odigos-forologikes-prothesmies-idioktiton": {
-    "d": "193xj6e",
+    "d": "0dffh5p",
     "alt": "Φορολογικές προθεσμίες ιδιοκτήτη"
   },
   "odigos-foros-metavivasis-agorastes-ektos-ee-2027": {
-    "d": "1lzafx2",
+    "d": "0u16etf",
     "alt": "Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ"
   },
   "odigos-goniki-paroxi-akinitou": {
-    "d": "1rb01jh",
+    "d": "1l9vuwi",
     "alt": "Γονική παροχή ακινήτου: φόρος, αφορολόγητο και διαδικασία"
   },
   "odigos-kathari-apodosi-akinitou": {
-    "d": "174clzc",
+    "d": "0y2fmbn",
     "alt": "Καθαρή απόδοση ακινήτου"
   },
   "odigos-klironomia-akinitou": {
-    "d": "1h1s0lv",
+    "d": "0145u7m",
     "alt": "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες"
   },
   "odigos-plafon-3-emporikes-misthoseis-2026": {
-    "d": "1a8ier8",
+    "d": "0ekh9rv",
     "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026"
   },
   "odigos-pos-ypologizetai-o-enfia": {
-    "d": "0bv3cqx",
+    "d": "1w5zyt7",
     "alt": "Πώς υπολογίζεται ο ΕΝΦΙΑ"
   },
   "odigos-spiti-mou-3-ti-allazei": {
@@ -227,11 +227,11 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει"
   },
   "odigos-timi-zonis-antikeimeniki-axia": {
-    "d": "0p0jtw6",
+    "d": "1ywic1r",
     "alt": "Τιμή ζώνης και αντικειμενική αξία: πώς τη βρίσκω"
   },
   "odigos-vraxyxronia-ama-prodiagrafes-2026": {
-    "d": "0ey96xy",
+    "d": "00c7e5n",
     "alt": "Βραχυχρόνια μίσθωση 2026: ΑΜΑ, αναστολή και προδιαγραφές"
   },
   "paketa": {
