@@ -87,7 +87,12 @@ console.log('\n1. Τα modules του app/en/lazy.tsx δεν φτάνουν στ
 const LAZY = join(ROOT, 'app/en/lazy.tsx');
 const lazySrc = readFileSync(LAZY, 'utf8');
 const lazyTargets = [...lazySrc.matchAll(/import\(\s*['"]([^'"]+)['"]\s*\)/g)].map(m => resolveSpec(m[1], LAZY));
-ok('το lazy.tsx φορτώνει τουλάχιστον τα 15 βαριά', lazyTargets.length >= 15, `βρέθηκαν ${lazyTargets.length}`);
+ok('το lazy.tsx φορτώνει τουλάχιστον τα 13 βαριά', lazyTargets.length >= 13, `βρέθηκαν ${lazyTargets.length}`);
+// ΤΙ ΔΕΝ ΦΤΑΝΕΙ ΟΥΤΕ ΑΣΥΓΧΡΟΝΑ (27/12/2026): κάθε `import()` του διανομέα ανεβαίνει μαζί με τη
+// συνάρτησή του. Φόρμες λογαριασμού και έρευνα ζουν στο app/ana/lazy.tsx, για τον δεύτερο διανομέα.
+const accountForms = lazyTargets.filter(t => t && /app\/(login|signup|reset-password|erevna|ypanaxorisi)\//.test(t));
+ok('καμία φόρμα λογαριασμού ή έρευνα στο lazy.tsx του /en', accountForms.length === 0, accountForms.map(t => rel(t!)).join(', '));
+ok('ο διανομέας του /en δεν φτάνει στο app/ana/lazy.tsx', !bundle.has(join(ROOT, 'app/ana/lazy.tsx')));
 for (const t of lazyTargets) {
   ok(`${t ? rel(t) : '(άλυτο)'} εκτός κοινού πακέτου`, !!t && !bundle.has(t), t && bundle.has(t) ? `μπαίνει από ${rel(bundle.get(t)!)}` : '');
 }

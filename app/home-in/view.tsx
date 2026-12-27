@@ -3,9 +3,10 @@
 import { HOME_TAB_TITLE } from '@/lib/core/site';
 import { HOME_DESCRIPTION } from '../homeDescription';
 import HomeLanding from '../HomeLanding';
+import { homeLoggedIn } from './loggedIn';
 
 export { metadata } from '../page';
 
-export default function HomeWithSession() {
-  return <HomeLanding locale="el" description={HOME_DESCRIPTION} pageName={HOME_TAB_TITLE} session />;
+export default async function HomeWithSession() {
+  return <HomeLanding locale="el" description={HOME_DESCRIPTION} pageName={HOME_TAB_TITLE} loggedIn={await homeLoggedIn()} />;
 }
