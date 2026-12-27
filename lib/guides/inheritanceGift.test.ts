@@ -7,7 +7,7 @@
 import {
   INHERITANCE_SCALES, scaleTax, inheritanceTax, parentalGiftTax, cashGiftTax,
   PARENTAL_A, CASH_GIFT_RATES, FIRST_HOME, firstHomeExemption, INHERITANCE_DEADLINES,
-  TAX_PAYMENT, DISABILITY_REDUCTION, RENUNCIATION, GIFT_DECL,
+  TAX_PAYMENT, DISABILITY_REDUCTION, RENUNCIATION, GIFT_DECL, NEW_SUCCESSION_LAW_FROM, SUCCESSION_ARTICLES,
 } from './inheritanceGift';
 
 let pass = 0, fail = 0;
@@ -58,7 +58,10 @@ eq('άγαμος, οικόπεδο: 50.000', firstHomeExemption({ kind: 'plot', 
 
 // ── Προθεσμίες και πληρωμή ───────────────────────────────────────────────
 ok('δήλωση κληρονομιάς: 9 μήνες, 1 έτος αν ο θάνατος ή ο κληρονόμος στο εξωτερικό (άρθρο 85)', INHERITANCE_DEADLINES.domesticMonths === 9 && INHERITANCE_DEADLINES.abroadMonths === 12);
-ok('αποποίηση: 4 μήνες, 1 έτος στο εξωτερικό (ΑΚ 1847)', RENUNCIATION.months === 4 && RENUNCIATION.abroadMonths === 12);
+ok('αποποίηση: 4 μήνες, 1 έτος στο εξωτερικό (ΑΚ 1845· για θανάτους έως 15/09/2026, ΑΚ 1847)', RENUNCIATION.months === 4 && RENUNCIATION.abroadMonths === 12);
+ok('νέο κληρονομικό δίκαιο για θανάτους από 16/09/2026 (άρθρο 41 ν. 5303/2026)', NEW_SUCCESSION_LAW_FROM === '2026-09-16');
+ok('νέα αρίθμηση: κτήση 1844, προθεσμία 1845, δήλωση 1846, αποδοχή 1847, πάροδος 1848', Object.values(SUCCESSION_ARTICLES.current).join(',') === '1844,1845,1846,1847,1848,1892,1895');
+ok('παλιά αρίθμηση: 1846 έως 1850', Object.values(SUCCESSION_ARTICLES.former).join(',') === '1846,1847,1848,1849,1850');
 ok('12 διμηνιαίες δόσεις, τουλάχιστον 500€, 5% έκπτωση εφάπαξ (άρθρο 87)', TAX_PAYMENT.instalments === 12 && TAX_PAYMENT.minInstalment === 500 && TAX_PAYMENT.lumpSumDiscount === 0.05);
 ok('δωρεά: το συμβόλαιο μέσα σε 3 μήνες από τη δήλωση (άρθρο 100 παρ. 6)', GIFT_DECL.contractWithinMonths === 3);
 

@@ -1030,6 +1030,13 @@ export const pricingFromLine = (fromMonthly: number): string =>
 export const freePlanPrice = (locale: 'el' | 'en'): { price: string; line: string } | null =>
   PLANS.free.priceMonthly !== 0 ? null
     : locale === 'en' ? { price: 'Free', line: 'No subscription' } : { price: 'Δωρεάν', line: 'Χωρίς συνδρομή' };
+/**
+ * Ο τίτλος της ενότητας τιμών στην αρχική (27/12/2026): η δήλωση του πακέτου
+ * (`PLANS.free.tagline`) με σειρά λέξεων που χωρά σε μία γραμμή στο κινητό. Αν το
+ * πακέτο αποκτήσει τιμή, επιστρέφει τη δήλωση του πακέτου, όπως είναι.
+ */
+export const freePlanTitle = (locale: 'el' | 'en', tagline: string): string =>
+  PLANS.free.priceMonthly !== 0 ? tagline : locale === 'en' ? 'Free for one property' : 'Ένα ακίνητο χωρίς συνδρομή';
 /** Η ίδια γραμμή για την αγγλική αρχική (/en), με το ίδιο όρισμα. */
 export const pricingFromLineEn = (fromMonthly: number): string =>
   `For more properties or more questions to ${NOA_EN}, from ${fmtFor('en').fe(fromMonthly)} a month.`;
