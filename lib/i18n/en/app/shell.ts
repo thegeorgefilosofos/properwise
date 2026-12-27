@@ -27,7 +27,6 @@ const PRICE_SOURCE_EN: Record<string, string> = {
 // ο τίτλος λέει στα αγγλικά τι περιμένουμε. Το lib/i18n/en/app/asOf.test.ts
 // κρατά τη λίστα ίση με το μητρώο.
 export const PENDING_EN: Record<string, string> = {
-  'rental-brackets': 'Confirmation that the rental income tax brackets stay the same in 2027',
   'business-brackets': 'The bill with the measures announced at the 90th Thessaloniki International Fair, for 2026 and 2027',
   'enfia-coefficients': 'The decision on 2027 objective values and zones',
   'enfia-thresholds': 'The bill with the measures announced at the 90th Thessaloniki International Fair, for 2026 and 2027',
