@@ -347,10 +347,10 @@ ${/* ── Ο ΛΟΓΙΣΤΗΣ: κείμενο και, δίπλα του, η ο
    πραγματικό στιγμιότυπο σε πλαίσιο τηλεφώνου (app/HomePhones.tsx). */''}
 .hm-feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
 .hm-feat-shot { display: grid; justify-items: center; }
-/* Στο κινητό το τηλέφωνο του λογιστή δείχνει το πάνω μέρος της οθόνης και σβήνει
-   προς τα κάτω: ολόκληρο πρόσθετε μία οθόνη ύψος κάτω από τρία τηλέφωνα. */
+/* Στο κινητό το τηλέφωνο του λογιστή δείχνει το πάνω μέρος της οθόνης πάνω από
+   μια λεπτή γραμμή: ολόκληρο πρόσθετε μία οθόνη ύψος κάτω από τρία τηλέφωνα. */
 @media (max-width: 760px) {
-  .hm-feat-shot { align-items: start; max-height: 320px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+  .hm-feat-shot { align-items: start; max-height: 320px; overflow: hidden; border-bottom: 1px solid var(--hm-hair); }
   /* Η σκιά κοβόταν στις άκρες του κουτιού και έγραφε ένα γκρίζο ορθογώνιο. */
   .hm-feat-shot .hp-img, :root[data-pub="dark"] .hm-feat-shot .hp-img { filter: none; }
 }
