@@ -37,7 +37,6 @@ const TRANSLATED_FROM: Record<string, string> = {
   'business-brackets': 'Νομοσχέδιο με τα μέτρα της 90ής ΔΕΘ για τα έτη 2026 και 2027',
   'enfia-coefficients': 'Απόφαση για τις αντικειμενικές αξίες και τις ζώνες του 2027',
   'enfia-thresholds': 'Νομοσχέδιο με τα μέτρα της 90ής ΔΕΘ για τα έτη 2026 και 2027',
-  'climate-levy': 'Ποσά του ΤΑΚΚ για το 2027',
 }
 const ids = [...new Set(Object.values(TAX_LIMIT_GROUPS).flat())]
 for (const id of ids) {

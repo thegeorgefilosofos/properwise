@@ -56,7 +56,7 @@ export function missingSentenceEn(r: PurchaseResult): string | null {
 function Source({ k }: { k: SourceKey }) {
   if (k === 'user') return <>As you entered it.</>;
   return <>Source: <a href={SOURCES[k].href} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={SRC}>{SOURCE_EN[k]}</a> (Greek)
-    {k === 'nonEuTransferTax' && NON_EU_TOOL_READ ? <> · not yet checked by a person · read by a tool on {f.date(NON_EU_TOOL_READ)}</> : null}.</>;
+    {k === 'nonEuTransferTax' && NON_EU_TOOL_READ ? <>, read on {f.date(NON_EU_TOOL_READ)}</> : null}.</>;
 }
 
 function basis(l: PurchaseLine, r: PurchaseResult, agentPct: number): ReactNode {

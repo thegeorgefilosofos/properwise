@@ -324,7 +324,7 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
               hint={en ? E.debtsHint : 'Καταναλωτικά, κάρτες, άλλο στεγαστικό.'}/>
             <ToolSeg label={en ? E.first : 'Πρώτο στεγαστικό;'} value={v.proti} onChange={x => set('proti', x)}
               options={en ? [{ value: 'nai', label: E.yes }, { value: 'oxi', label: E.no }] : [{ value: 'nai', label: 'Ναι' }, { value: 'oxi', label: 'Όχι' }]}
-              hint={en ? E.firstHint(fpRate(DSTI_LIMIT.firstTimeBuyer * 100), fpRate(DSTI_LIMIT.other * 100)) : `Όλες οι δόσεις μαζί έως ${fpRate(DSTI_LIMIT.firstTimeBuyer * 100)} του καθαρού εισοδήματος την πρώτη φορά· έως ${fpRate(DSTI_LIMIT.other * 100)} με ήδη ακίνητο ή προηγούμενο στεγαστικό.`}/>
+              hint={en ? E.firstHint(fpRate(DSTI_LIMIT.firstTimeBuyer * 100), fpRate(DSTI_LIMIT.other * 100)) : `Όλες οι δόσεις μαζί έως ${fpRate(DSTI_LIMIT.firstTimeBuyer * 100)} του καθαρού εισοδήματος αν δεν έχεις πάρει ποτέ στεγαστικό· έως ${fpRate(DSTI_LIMIT.other * 100)} αν έχεις, ακόμη κι αν εξοφλήθηκε.`}/>
           </ToolFields>
         </Group>
 

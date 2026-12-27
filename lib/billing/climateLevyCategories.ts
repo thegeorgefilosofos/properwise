@@ -161,3 +161,27 @@ export function levyByMonth(arrival: string, departure: string, sqm?: number | n
   }
   return out;
 }
+
+/** Ένα ειδικό στοιχείο: ο μήνας έκδοσης, οι νύχτες και το ποσό του. */
+export type LevyReceipt = { year: number; month0: number; nights: number; levy: number };
+
+/**
+ * ΤΑ ΕΙΔΙΚΑ ΣΤΟΙΧΕΙΑ ΜΙΑΣ ΔΙΑΜΟΝΗΣ. Κανονικά ένα, στην αναχώρηση, με όλες τις
+ * νύχτες στον μήνα της. «Ειδικά για διαμονές που πραγματοποιούνται σε περιόδους
+ * που καταλαμβάνουν μήνες κατά τους οποίους ισχύει διαφορετικό ύψος τέλους, το
+ * ειδικό στοιχείο […] εκδίδεται ανά μήνα και όχι κατά την αναχώρηση» (άρθρο 44
+ * παρ. 4 ν. 5177/2025, ΦΕΚ Α΄ 21/14.02.2025, σελ. 459). Ως τις 27/12/2026 η λίστα
+ * «Τι δηλώνεις» έσπαγε κάθε διαμονή: 30/12 έως 02/01 έβαζε δύο νύχτες στη
+ * δήλωση του Δεκεμβρίου.
+ */
+export function levyReceipts(arrival: string, departure: string, sqm?: number | null, isHouse?: boolean): LevyReceipt[] {
+  const months = levyByMonth(arrival, departure, sqm, isHouse);
+  if (!months.length) return [];
+  if (new Set(months.map(m => m.rate)).size > 1) {
+    return months.map(({ year, month0, nights, levy }) => ({ year, month0, nights, levy }));
+  }
+  return [{
+    year: Number(departure.slice(0, 4)), month0: Number(departure.slice(5, 7)) - 1,
+    nights: months.reduce((n, m) => n + m.nights, 0), levy: months.reduce((n, m) => n + m.levy, 0),
+  }];
+}

@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import {
   RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_MATERIALS_SHARE, RENO_39B_FROM, RENO_39B_TO,
-  RENO_39B_KYA, RENO_39B_EXTENSION, RENO_39B_KYA_TO,
+  RENO_39B_KYA, RENO_39B_KYA_BASE, RENO_39B_EXTENSION, RENO_39B_KYA_TO,
 } from '@/lib/accounting/renovation39b';
 import { fmtFor } from '@/lib/core/format';
 import { firstArticleEn, lawsIn, gazetteEn, kyaWithGazetteEn } from '@/lib/i18n/en/guides/cite';
@@ -22,7 +22,7 @@ export const RENO_TO_EN = dmy(RENO_39B_TO);
 /** Το RENO_39B_EXTENSION στα αγγλικά, με τους ίδιους αριθμούς. */
 export const RENO_EXTENSION_EN = `${firstArticleEn(RENO_39B_EXTENSION)} of ${lawsIn(RENO_39B_EXTENSION)[0]} (${gazetteEn(/\(([^)]*)\)/.exec(RENO_39B_EXTENSION)?.[1] ?? '')})`;
 /** Ο αγγλικός δίδυμος του RENO_39B_KYA_NOTE. */
-export const RENO_KYA_NOTE_EN = `${RENO_EXTENSION_EN} extended the window to ${RENO_TO_EN}. The implementing ${kyaWithGazetteEn(RENO_39B_KYA)} still states ${dmy(RENO_39B_KYA_TO)} until it is amended.`;
+export const RENO_KYA_NOTE_EN = `${RENO_EXTENSION_EN} extended the window to ${RENO_TO_EN}. The law prevails over ${kyaWithGazetteEn(RENO_39B_KYA)}, which still states ${dmy(RENO_39B_KYA_TO)}.`;
 const SHARE = `${f.fn(1)}/${f.fn(Math.round(1 / RENO_39B_MATERIALS_SHARE))}`;
 const YEARS = f.fn(RENO_39B_YEARS);
 
@@ -31,6 +31,8 @@ export const RENO_EN = {
   services: 'Services (labor)',
   servicesHint: 'Fees for tradespeople and contractors, invoiced to the owner’s Greek tax number (AFM) and paid electronically.',
   materials: 'Materials', materialsHint: `Count up to ${SHARE} of the value of the services.`,
+  ownership: 'Your ownership share', ownershipHint: 'The cap follows your share. If you own half the property, it is half.',
+  capShare: (p: string) => `Cap for a ${p} share`,
   taxes: `Income tax over the ${YEARS} years (optional)`,
   taxYear: (i: number) => `Tax, year ${i}`,
   taxNote: 'Income tax for each year, as shown on the assessment. The credit never exceeds it, and any excess is not refunded.',
@@ -89,7 +91,7 @@ export function renoFaqEn() {
     },
     {
       q: 'Which renovation costs qualify for the credit?',
-      a: `Costs from ${RENO_FROM_EN} to ${RENO_TO_EN}, invoiced to the owner’s Greek tax number (AFM), paid electronically, to a provider tax-resident or with a permanent establishment in Greece (Joint Ministerial Decision A.1153/2025). The same cost cannot also be deducted as a business expense. ${RENO_KYA_NOTE_EN}`,
+      a: `Costs from ${RENO_FROM_EN} to ${RENO_TO_EN}, invoiced or receipted to the owner’s Greek tax number (AFM), paid electronically, to a provider tax-resident or with a permanent establishment in Greece (${kyaWithGazetteEn(RENO_39B_KYA_BASE)}). Each invoice states your name, your AFM and the property’s number on the E9 return (ATAK). The same cost cannot also be deducted as a business expense. ${RENO_KYA_NOTE_EN}`,
     },
   ];
 }

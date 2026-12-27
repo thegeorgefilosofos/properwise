@@ -47,7 +47,7 @@ import { renderToStaticMarkup as html } from 'react-dom/server';
 import { ToolSources } from './PublicChrome';
 import { E2_GUIDE_CHECKED } from '@/lib/tools/e2Odigos';
 import { MORTGAGE_PAGE_UPDATED } from '@/lib/tools/stegastiko';
-import { regulated } from '@/lib/legal/validity';
+import { RENO_PAGE_UPDATED } from '@/lib/tools/renoDate';
 import { HUBS, hubPath, METHOD_PATH } from './thema/hubs';
 import { hubUpdated, METHOD_UPDATED } from './thema/hubDates';
 import { HubPage } from './thema/HubPage';
@@ -75,7 +75,7 @@ const SOURCED: Partial<Record<DatedPage, { from: string; iso: string | null }>> 
   '/anaprosarmogi-enoikiou': { from: 'CPI_CONFIRMED_AT', iso: CPI_CONFIRMED_AT },
   '/exoda-agoras-akinitou': { from: 'PURCHASE_SOURCES_CHECKED', iso: PURCHASE_SOURCES_CHECKED },
   '/ypologismos-stegastikou-daneiou': { from: 'MORTGAGE_PAGE_UPDATED', iso: MORTGAGE_PAGE_UPDATED },
-  '/ypologismos-ekptosis-anakainisis': { from: "regulated('renovation-39b').checkedAt", iso: regulated('renovation-39b').checkedAt },
+  '/ypologismos-ekptosis-anakainisis': { from: 'RENO_PAGE_UPDATED', iso: RENO_PAGE_UPDATED },
   '/symplirosi-e2': { from: 'E2_GUIDE_CHECKED', iso: E2_GUIDE_CHECKED },
   '/trust': { from: 'POLICY_DATE', iso: POLICY_DATE },
   '/privacy': { from: 'POLICY_DATE', iso: POLICY_DATE },

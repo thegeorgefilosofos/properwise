@@ -64,7 +64,7 @@
 - https://properwise.gr/odigos/airbnb-takk-2026
 - Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση το 2026, τι αλλάζει από 1η Νοεμβρίου, πώς δηλώνεται στο myAADE και πώς φορολογείται το εισόδημα από Airbnb.
 - Τελευταία ενημέρωση: 27/12/2026
-- Πηγή: ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/telos-anthektikotitas-stin-klimatiki-krisi), ΦΕΚ Α΄ 221/2026 (https://api.et.gr/apiFEK/1/2026/221/pdf#page=24), ΦΕΚ Α΄ 198/2025 (https://api.et.gr/apiFEK/1/2025/198/pdf) · έλεγχος κανόνων 26/08/2026
+- Πηγή: ΦΕΚ Α΄ 21/2025 (https://api.et.gr/apiFEK/1/2025/21/pdf#page=16), ΦΕΚ Α΄ 221/2026 (https://api.et.gr/apiFEK/1/2026/221/pdf#page=24), ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/mitroo-akiniton-brahyhronias-diamonis), ΦΕΚ Α΄ 198/2025 (https://api.et.gr/apiFEK/1/2025/198/pdf) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Βραχυχρόνια ή μακροχρόνια (https://properwise.gr/vraxyxronia-i-makroxronia)
 
 ### Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και λύση
@@ -80,7 +80,7 @@
 - https://properwise.gr/odigos/vraxyxronia-ama-prodiagrafes-2026
 - Η αναστολή εγγραφών στο κέντρο της Αθήνας, γιατί ο ΑΜΑ δεν μεταβιβάζεται, οι προδιαγραφές ασφαλείας και τα πρόστιμα.
 - Τελευταία ενημέρωση: 27/12/2026
-- Πηγή: ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/mitroo-akiniton-brahyhronias-diamonis), ΦΕΚ Β΄ 7842/2026 (https://api.et.gr/apiFEK/2/2026/7842/pdf#page=2) · έλεγχος κανόνων 26/08/2026
+- Πηγή: ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/mitroo-akiniton-brahyhronias-diamonis), ΦΕΚ Β΄ 7842/2026 (https://api.et.gr/apiFEK/2/2026/7842/pdf#page=2), ΦΕΚ Α΄ 21/2025 (https://api.et.gr/apiFEK/1/2025/21/pdf#page=16) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Βραχυχρόνια ή μακροχρόνια (https://properwise.gr/vraxyxronia-i-makroxronia)
 
 ### Πώς υπολογίζεται ο ΕΝΦΙΑ

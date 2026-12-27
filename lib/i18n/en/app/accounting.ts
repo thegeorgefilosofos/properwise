@@ -435,7 +435,7 @@ const ADV_EN = {
   advisoryNote: 'Suggestions for information, not official advice.',
   advisoryHint: 'The suggestions don’t replace your accountant, lawyer or notary. For official conclusions and filings, ask a certified professional.',
   changes: 'What applies today',
-  changesCount: (n: number) => `${n === 1 ? 'One current rule' : `${n} current rules`} for your profile. The rules are in Greek, as published.`,
+  changesCount: (n: number) => `${n === 1 ? 'One current rule' : `${n} current rules`} for your profile. The rules are in Greek.`,
   effective: 'In force: ',
   ended: (date: string) => `Ended ${date}`,
   source: 'Source',
