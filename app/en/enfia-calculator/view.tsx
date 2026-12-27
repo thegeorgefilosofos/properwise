@@ -64,7 +64,7 @@ export default function Page() {
     { k: 'Official amount', v: 'the AADE assessment notice' },
   ];
   return (
-    <ToolPageEn quick={quick} glance={glance} foot={`Source: Law 4223/2013 (Law 5219/2025)\u00a0·\u00a0limits checked ${f.date(limitsChecked(EL))}`}
+    <ToolPageEn quick={quick} glance={glance} foot={'Source: Property Tax Code, Law\u00a05219/2025 (Government Gazette A\u00a0130/2025)'}
       guide={{ href: '/en/guides/how-enfia-is-calculated', label: 'The guide: how ENFIA is calculated' }}
       path={PATH} name={D.title(year)} label={enToolLabel(EL)} description={D.description}
       h1={D.h1(year)} lede={D.lede} lawYear={year}

@@ -6,7 +6,7 @@ import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
 import { NON_EU_GUIDE } from '../../../odigos/exoteriko';
 import {
-  FROM, LAST_OLD_DAY, RATES, EXAMPLES, SOURCE_URL, TOOL_READ, HUMAN_CHECKED, CALC_QUERY,
+  FROM, LAST_OLD_DAY, RATES, EXAMPLES, SOURCE_URL, CALC_QUERY,
 } from '../../../odigos/foros-metavivasis-agorastes-ektos-ee-2027/numbers';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
 
@@ -38,17 +38,16 @@ const STRONG = { color: 'var(--text-primary)' } as const;
 /** Ποσό σε μία γραμμή: «250.000€», ποτέ «250.0 / 00€». */
 const NOWRAP = { whiteSpace: 'nowrap' } as const;
 const EX = EXAMPLES[1];
-/** How the source was checked, as it is: a tool read, until a person signs it off. */
-const CHECK = HUMAN_CHECKED ? `checked on ${f.date(HUMAN_CHECKED)}` : TOOL_READ ? `not yet checked by a person · read by a tool on ${f.date(TOOL_READ)}` : 'not yet checked by a person';
 
 const FAQ: EnFaq[] = [
   {
     q: 'Does the higher rate depend on citizenship?',
-    a: `No. The law looks at tax residence when the tax liability arises, not at the passport. A Greek or EU citizen who is tax-resident outside the EU/EEA falls under the ${MAIN} unless Article 42 covers them; a non-EU citizen who is tax-resident in Greece pays the usual ${USUAL}.`,
+    a: `No. The law looks at where you are tax-resident on the day the tax arises, normally the day of the final contract, not at the passport. A Greek or EU citizen who is tax-resident outside the EU/EEA falls under the ${MAIN} unless Article 42 covers them; a non-EU citizen who is tax-resident in Greece pays the usual ${USUAL}.`,
   },
   {
     q: 'I signed a preliminary contract before the start date. Which rate applies?',
-    a: `The law ties the rate to the date of the final contract (Article 53(8) of Law 5355/2026). A final contract signed up to ${f.date(LAST_OLD_DAY)} pays ${USUAL}; one signed on or after ${ON} pays ${MAIN}, whenever the preliminary agreement or the deposit was made.`,
+    // Δύο διατάξεις με αντίθετο αποτέλεσμα: βλ. το σχόλιο του ελληνικού οδηγού.
+    a: `It isn’t settled. The ${MAIN} rule covers final contracts signed on or after ${ON} (Article 53(8) of Law 5355/2026). But the Property Tax Code also says that, when a preliminary contract was signed before a notary and the final one follows within two years, the rate in force on the day of the preliminary contract applies (Article 26), which would be ${USUAL}. On a home of ${f.feWhole(EX.price)} the gap is large: ${f.feWhole(EX.before)} or ${f.feWhole(EX.after)}. Before you sign the final contract, ask your notary to get a written answer from AADE, the Greek tax authority. A private agreement or a deposit alone isn’t a notarial preliminary contract.`,
   },
   {
     q: 'Does it apply to land, shops or offices?',
@@ -72,7 +71,8 @@ export default function Page() {
     {
       id: 'from-when', over: '2. Start date', title: 'From when does it apply?',
       body: <>
-        <p className="lg-p">{`It applies to final contracts drawn up on ${ON} or later (Article 53(8) of Law 5355/2026). The date of the final notarial deed decides, not the date of a preliminary agreement or a deposit. Up to ${f.date(LAST_OLD_DAY)}, every buyer pays the usual ${USUAL_TOTAL}.`}</p>
+        <p className="lg-p">{`It applies to final contracts drawn up on ${ON} or later (Article 53(8) of Law 5355/2026). For a final contract up to ${f.date(LAST_OLD_DAY)}, every buyer pays the usual ${USUAL_TOTAL}.`}</p>
+        <p className="lg-p"><strong style={STRONG}>If you signed a preliminary contract before a notary earlier than that</strong>{`, the answer isn’t clear. Article 26 of the Property Tax Code keeps the rate of the day of the preliminary contract when the final one follows within two years. The two provisions give different amounts and we found no AADE text saying which one prevails. Budget for both and ask for a written answer through your notary.`}</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`Some foreign media give a different start date, such as January ${FROM.slice(0, 4)}. The date on this page is the one in the Government Gazette (A 188/2026, Article 53(8)).`}</div>
       </>,
     },
@@ -112,6 +112,7 @@ export default function Page() {
       body: <>
         <ul className="lg-ul">
           <li>Check where you are tax-resident on the day of the final contract, with your accountant if you split your year between countries.</li>
+          <li>{`If you already have a notarial preliminary contract and the final one will be signed on or after ${ON}, ask the notary for a written answer from AADE on the rate.`}</li>
           <li>If you live in Greece or are moving here and Article 42 may cover you, raise it with the notary before the deed.</li>
           <li>Put the right rate into the budget: the <Link href={CALC} className="lp-link" style={LINK}>purchase costs calculator</Link> opens with a non-EU/EEA buyer selected and shows every line with its source.</li>
         </ul>
@@ -135,7 +136,8 @@ export default function Page() {
       </>}
       sections={sections}
       sources={[
-        <><a href={SOURCE_URL} {...EXT}>Law 5355/2026, Article 16</a>{` (Government Gazette A 188/13.11.2026, p. 8908): new paragraph 1A in Article 27 of the Property Tax Code, ${MAIN} for a home bought by a tax resident outside the EU/EEA, except beneficiaries of Article 42. Start: Article 53(8), final contracts from ${ON}. ${CHECK}.`}</>,
+        <><a href={SOURCE_URL} {...EXT}>Law 5355/2026, Article 16</a>{` (Government Gazette A 188/13.11.2026, p. 8908): new paragraph 1A in Article 27 of the Property Tax Code, ${MAIN} for a home bought by a tax resident outside the EU/EEA, except beneficiaries of Article 42. Start: Article 53(8), final contracts from ${ON} (p. 8927).`}</>,
+        'Preliminary contracts: Article 26(a) of the Property Tax Code, Law 5219/2025 (Government Gazette A 130/2025, pp. 3242-3243).',
         `Usual rate ${USUAL} and municipal surcharge ${MUNI} on the tax: Article 27(1) and (5) of the Property Tax Code, Law 5219/2025 (Government Gazette A 130/2025). Beneficiaries of Article 42: the same Code.`,
       ]}
       faq={FAQ} faqTitle="What buyers ask about the higher rate"

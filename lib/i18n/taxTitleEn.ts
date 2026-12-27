@@ -25,7 +25,7 @@ export function taxTitleEn(o: TaxTitleInput): string {
     case 'enfia-first': return 'ENFIA: 1st instalment';
     case 'enfia-instalment': return Number.isFinite(k) ? `ENFIA: ${ordinal(k)} instalment` : 'ENFIA: instalment';
     case 'enfia-last': return 'ENFIA: last instalment';
-    case 'e9': return 'Form E9: check or report changes to your properties';
+    case 'e9': return 'Form E9: report last year’s changes to your properties';
     case 'income-autofile': return 'Check the pre-filled tax return before it is filed automatically';
     case 'income-decl': return 'Income tax return (forms E1 and E2 for property)';
     case 'income-instalment': return Number.isFinite(k) ? `Income tax: ${ordinal(k)} instalment` : 'Income tax: instalment';

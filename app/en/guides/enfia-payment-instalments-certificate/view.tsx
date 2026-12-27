@@ -129,7 +129,7 @@ export default function Page() {
       body: <>
         <p className="lg-p">The ENFIA certificate (Article 60 of the Tax Procedure Code, Law 5104/2024) is required by the notary when a property is transferred or a right is created over it, such as a mortgage or a pre-notation of mortgage. The owner gets it online, at no cost, with TAXISnet credentials. Only for the property of a deceased person, on acceptance of an inheritance, can the notary issue it digitally with the heir’s authorization.</p>
         <p className="lg-p">For a sale, the certificate only confirms that the property appears on the ENFIA return (form E9) for the previous five years. If it is issued after that year’s assessment, it covers six years, including the year of transfer. You don’t need to have paid overdue ENFIA to get it: this applies from {long('2023-06-01')}, under Article 16 of Law 5036/2023.</p>
-        <p className="lg-p">A certificate issued after that year’s assessment is valid until 31 December of the year of issue. Before the assessment is out, it is valid until it is cited in and attached to the deed (AADE Decision A.1085/2023, Article 3).</p>
+        <p className="lg-p">How long it is valid depends on when it was issued. If it was issued between 1 January and the day that year’s ENFIA assessments come out, it is valid only until that day; if you sign the deed later, you need a new one. If it was issued after the assessments, it is valid until 31 December of the same year (AADE Decision A.1085/2023, Article 1(6), as in force).</p>
         <ol className="lg-ul">
           <li>Sign in to <a href={PORTAL.url} {...EXT}>{PORTAL.portal}</a>{` and go to ${PATH_TEXT}.`}</li>
           <li>From the available actions choose Certificates.</li>
@@ -141,7 +141,7 @@ export default function Page() {
     {
       id: 'finalization', over: '5. Finalization', title: 'What does finalizing the ENFIA certificate mean?',
       body: <>
-        <p className="lg-p">“Finalizing ENFIA” concerns the certificate, not the tax. The notary, as a certified user, checks on TAXISnet that the certificate you provided is “in force” and finalizes it by citing it in and attaching it to the deed. After that the same certificate can’t be used again: a second deed needs a new one. A year’s certificates are finalized by the end of January of the following year.</p>
+        <p className="lg-p">“Finalizing ENFIA” concerns the certificate, not the tax. The notary, as a certified user, checks on TAXISnet that the certificate you provided is “in force” and finalizes it by citing it in and attaching it to the deed. After that the same certificate can’t be used again: a second deed needs a new one.</p>
         <p className="lg-p">{`It has nothing to do with the automatic finalization of the income tax return: pre-filled returns left unchanged until ${dayMonthEn(AUTOFILE)} are finalized by AADE. See the `}<Link href="/en/tax-deadlines" className="lp-link" style={LINK}>tax deadlines for property owners</Link>.</p>
       </>,
     },
@@ -161,7 +161,7 @@ export default function Page() {
           : `ENFIA instalments and deadlines: Law 4223/2013, Article 6, as codified in Law 5219/2025. The ${YEAR} assessment is announced by AADE.`,
         `Access to the assessment (${ENFIA_PATH.map(s => `“${s}”`).join(' › ')}) and payment with the payment ID through web banking: AADE press releases of ${f.date(`${YEAR}-03-15`)} and ${f.date(`${YEAR}-05-08`)}.`,
         'ENFIA certificate, legal basis: Article 60 of Law 5104/2024 (Tax Procedure Code), formerly Article 54A of Law 4987/2022 as amended by Article 16 of Law 5036/2023. From 01.06.2023, for a sale it only confirms that the property appears on the ENFIA return for the previous five years (six, including the year of transfer, if it is issued after that year’s assessment). Start: AADE press release of 31.05.2023.',
-        <>{'Form, content, validity and issuing procedure of the certificate: AADE Decision A.1085/2023 (Government Gazette B 3617/31.05.2023), as amended by A.1082/2024 (validity for deceased persons) and A.1114/2024 (Government Gazette B 4293/22.07.2024, new templates and digital issue by the notary on acceptance of an inheritance) · '}<a href={MITOS_CERT} {...EXT}>ENFIA certificate in the National Register of Administrative Procedures</a>.</>,
+        <>{'Form, content, validity and issuing procedure of the certificate: AADE Decision A.1085/2023 (Government Gazette B 3617/31.05.2023), as amended by A.1082/2024 (Government Gazette B 2900/22.05.2024, how long it is valid) and A.1114/2024 (Government Gazette B 4293/22.07.2024, new templates and digital issue by the notary on acceptance of an inheritance) · '}<a href={MITOS_CERT} {...EXT}>ENFIA certificate in the National Register of Administrative Procedures</a>.</>,
         <>{'Finalization by the notary: '}<a href={GOV_FINALIZE} {...EXT}>Validity and finalization of the ENFIA certificate on gov.gr</a>.</>,
         <>{'Automatic finalization of the income tax return and every other deadline: '}<a href={AADE_CALENDAR_URL} {...EXT}>AADE tax calendar</a>.</>,
       ]}

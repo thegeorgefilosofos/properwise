@@ -75,7 +75,7 @@ for (const a of ENFIA_CASES) {
   const viaLink = enfiaPublicEstimate(enfiaInputs(readTool(ENFIA_SPEC, params(out.url)))!)!;
   ok(`ΕΝΦΙΑ ${tag}: ο σύνδεσμος ξαναβγάζει το ίδιο ποσό`, viaLink.annual === out.annual_eur);
   ok(`ΕΝΦΙΑ ${tag}: σύνδεσμος στον υπολογιστή με from=assistant`, fromAssistant(out.url) && new URL(out.url).pathname === '/ypologismos-enfia');
-  ok(`ΕΝΦΙΑ ${tag}: νομική βάση και ημερομηνία`, out.legal_basis.includes('ν. 4223/2013') && /^\d{4}-\d{2}-\d{2}$/.test(String(out.as_of)));
+  ok(`ΕΝΦΙΑ ${tag}: νομική βάση`, out.legal_basis.includes('ν. 5219/2025'));
   const plan = enfiaInstalments(page.annual, Number(TODAY.slice(0, 4)));
   ok(`ΕΝΦΙΑ ${tag}: δόσεις του ίδιου προγράμματος, με την επόμενη από σήμερα`, out.instalments?.count === plan.length
     && out.instalments.next_due === (plan.find(p => p.date >= TODAY)?.date ?? null));

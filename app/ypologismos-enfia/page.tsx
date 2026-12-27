@@ -212,7 +212,7 @@ export default function Page() {
         <ToolSources kind="enfia" checked={limitsChecked('/ypologismos-enfia')} updated={PAGE_UPDATED['/ypologismos-enfia']} />
 
         <ToolRead quick={QUICK} glance={GLANCE}
-          foot={`Πηγή: ν. 4223/2013 (ν. 5219/2025)\u00a0·\u00a0έλεγχος ορίων ${grDate(limitsChecked('/ypologismos-enfia'))}`}
+          foot={'Πηγή: ν.\u00a05219/2025 (ΦΕΚ\u00a0Α΄\u00a0130/2025)'}
           link={{ href: '/odigos/pos-ypologizetai-o-enfia', label: 'Ο οδηγός του ΕΝΦΙΑ' }}>
 
         {/* ΤΑ ΔΥΟ ΠΑΡΑΔΕΙΓΜΑΤΑ ΜΕΤΑΚΟΜΙΣΑΝ ΣΤΟΝ ΟΔΗΓΟ (10/12/2026, κριτική
