@@ -39,7 +39,7 @@ import { ENFIA_WEALTH_REDUCTION } from '@/lib/billing/enfia';
 import { greekPropertyTaxObligations } from '@/lib/tax/greekTaxCalendar';
 import { ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT } from '@/lib/tools/enfiaSchedule';
 import { CLIMATE_LEVY_AREA_SQM } from '@/lib/billing/climateLevyCategories';
-import { ATHENS_STR_FREEZE as ATHENS, THESS_STR_FREEZE as THESS } from '@/lib/market/greekMarket';
+import { ATHENS_STR_FREEZE as ATHENS } from '@/lib/market/greekMarket';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { PROTHESMIES_PATH, upcomingMonths } from '@/lib/seo/prothesmies';
