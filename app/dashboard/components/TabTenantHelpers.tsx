@@ -14,6 +14,7 @@ import * as calendar from '@/lib/data/calendar';
 import * as checklist from '@/lib/data/checklist';
 import { rentDueOccurrence, applyExdate } from '@/lib/calendar/rentDue';
 import { saved } from '@/components/dbWrite';
+import { syncLeaseDeclaration, syncLeaseTermination, DECLARATION_NOT_SAVED, TERMINATION_NOT_SAVED } from './leaseReminders';
 
 // ─── Re-exports for TabTenant ─────────────────────────────────────────────────
 export { Toggle, NumberInput, TextInput, Textarea, FREQ_OPTIONS };
@@ -297,6 +298,9 @@ export interface TenantScheduleInput {
   lease_end?: string | null;
   monthly_rent?: number | null;
   deposit_amount?: number | null;
+  /** Χωρίς αυτά η δήλωση λύσης δεν ξέρει αν ο μισθωτής έφυγε νωρίτερα. */
+  move_out_date?: string | null;
+  status?: string | null;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -466,6 +470,13 @@ export async function syncTenantSchedule(
     const ckInsert = tasks.filter(tk => !haveCk.has(tk.template_id as string));
     if (ckInsert.length) await saved('Οι εκκρεμότητες του ενοικιαστή δεν δημιουργήθηκαν',
       checklist.addMany(supabase, ckInsert));
+
+    // ── Οι δηλώσεις της μίσθωσης στην ΑΑΔΕ (leaseReminders.ts) ──
+    // Χωριστά από τα υπόλοιπα, γιατί κλείνουν: δεν γράφονται ξανά όταν δηλώθηκαν
+    // και φεύγουν όταν παύουν να ισχύουν. Μετά τις εκκρεμότητες, για να δεθούν.
+    const scope = { propertyId, userId };
+    await saved(DECLARATION_NOT_SAVED, syncLeaseDeclaration(supabase, t, scope, mode));
+    if (mode === 'save') await saved(TERMINATION_NOT_SAVED, syncLeaseTermination(supabase, t, scope));
   } catch {
     /* best-effort: ο συγχρονισμός δεν πρέπει ποτέ να μπλοκάρει την αποθήκευση */
   }

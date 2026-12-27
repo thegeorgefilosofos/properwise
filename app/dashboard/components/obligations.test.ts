@@ -131,7 +131,7 @@ ok('χωρίς καταχωρισμένο ΕΝΦΙΑ, κανένα νούμερ�
 const decl = obls.find(o => o.id === 'lease_decl')
 ok('η Δήλωση μίσθωσης υπάρχει', !!decl)
 ok('με την ημερομηνία της μηχανής της δήλωσης', decl!.date === declarationDeadline('2026-07-10'))
-ok('και γράφεται στο ημερολόγιο', decl!.source === 'obligations:lease_decl')
+ok('και γράφεται στο ημερολόγιο', decl!.source === 'tenant:t-1:lease_decl')
 
 // ── 8. Ό,τι γράφει ΑΛΛΗ καρτέλα δεν ξαναγράφεται εδώ ─────────────────────
 const ins = obls.find(o => o.id === 'insurance')

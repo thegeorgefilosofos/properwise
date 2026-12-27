@@ -133,6 +133,7 @@ import {
   type PayMethod,
 } from './TabTenantTypes';
 import { days } from '@/lib/core/greek';
+import { missingInstalments } from '@/lib/ui/countWords';
 import { STATUS_LABEL, statusPill, type StatusKind } from '@/lib/core/status';
 import {
   SectionTitle,
@@ -904,7 +905,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
 
         {lazyFailed&&missing.length>0&&<InfoBanner tone="warning">
           <div style={{ display:'flex', alignItems:'center', gap:12, flexWrap:'wrap' as const }}>
-            <span style={{ flex:1, minWidth:200 }}>{W?W.missing(missing.length):<>Λείπουν {fn(missing.length)} μηνιαίες δόσεις της μίσθωσης και δεν δημιουργήθηκαν.</>}</span>
+            <span style={{ flex:1, minWidth:200 }}>{W?W.missing(missing.length):missingInstalments(missing.length)}</span>
             <Btn variant="secondary" onClick={generateNow} disabled={busy}>{busy?'…':W?W.generate:'Ξαναδοκίμασε'}</Btn>
           </div>
         </InfoBanner>}

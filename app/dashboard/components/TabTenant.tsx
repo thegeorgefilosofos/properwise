@@ -7,7 +7,7 @@ import { ensureDpa } from '@/lib/legal/dpa';
 import * as properties from '@/lib/data/properties';
 import * as tenantStore from '@/lib/data/tenants';
 import * as rentStore from '@/lib/data/rent';
-import { afterTenantSaved } from './tenantSaved';
+import { afterTenantSaved, afterTenantLeft, afterTenantDeleted } from './tenantSaved';
 import {
   s,
   fmt,
@@ -645,7 +645,9 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
 
   const markMovedOut=async(t:Tenant)=>{
     if(!(await (E?confirmDialog(E.ask(E.toast.moveOut(t.full_name),'Mark as moved out')):confirmDialog(`Σήμανση αποχώρησης για «${t.full_name}»; Θα μεταφερθεί στους προηγούμενους ενοικιαστές.`,{confirmLabel:'Σήμανση αποχώρησης'})))) return;
-    if(!await sv('Η αποχώρηση δεν καταχωρήθηκε','moveOutNotRecorded', tenantStore.markPast(supabase,t.id,todayISO()))) return;
+    const out=todayISO();
+    if(!await sv('Η αποχώρηση δεν καταχωρήθηκε','moveOutNotRecorded', tenantStore.markPast(supabase,t.id,out))) return;
+    await afterTenantLeft(supabase,t,out,propertyId,userId);
     notify(E?E.toast.movedOut:'Ο ενοικιαστής μεταφέρθηκε στο ιστορικό'); void refresh();
   };
   const delTenant=async(t:Tenant)=>{
@@ -658,6 +660,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       removeFiles:paths=>supabase.storage.from('lease-documents').remove(paths),
     }, E&&X?{ refused:E.toast.purge, failed:X.failed, notDeleted:E.toast.notDeleted, nothingDeleted:E.toast.nothingDeleted, filesLeft:E.toast.filesLeft }:undefined);
     if(!res.ok){notifyError(res.error);return;}
+    await afterTenantDeleted(supabase,t.id,propertyId,userId);
     if(openId===t.id) setOpenId(null);
     if(res.filesError) notifyError(res.filesError);
     else notify(E?E.toast.deleted:'Ο ενοικιαστής διαγράφηκε');
@@ -965,7 +968,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                   {dc.phone&&<span style={{ fontSize:12, color:'var(--text-secondary)' }}>{dc.phone}</span>}
                 </div>
               </div>
-              <div style={{ display:'flex', gap:8, flexShrink:0, flexWrap:'wrap' as const, justifyContent:'flex-end' }}>
+              <div style={{ display:'flex', gap:8, minWidth:0, flexWrap:'wrap' as const }}>
                 <Btn variant="secondary" onClick={()=>openEditForm(dc)}>{E?E.dossier.edit:'Επεξεργασία'}</Btn>
                 {onStartHandover&&<Btn variant="secondary" onClick={()=>onStartHandover(dc.full_name||'', dc.phone||'', isPastTenant(dc)?'check_out':'check_in')}>{E?E.dossier.handover:'Πρωτόκολλο παράδοσης'}</Btn>}
                 {!isPastTenant(dc)&&<Btn variant="secondary" onClick={()=>markMovedOut(dc)}>{E?E.dossier.movedOut:'Αποχώρησε'}</Btn>}

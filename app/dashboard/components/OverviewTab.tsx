@@ -90,7 +90,7 @@ import {
   LEASE_DECL_AREA, TAX_DEADLINES_AREA,
 } from '@/lib/home/readFailures'
 import { captureError } from '@/lib/observability/report'
-import { computeObligations, type OblMaint, type OblTenant } from './obligations'
+import { computeObligations, closedLeaseDecls, type OblMaint, type OblTenant } from './obligations'
 import { declRecordOf, type DeclRecord } from './leaseFlow'
 import { taxProfileOf } from '@/lib/tax/greekTaxCalendar'
 import PortalShare from './PortalShare'
@@ -252,6 +252,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   /** Πότε καταγράφηκε η υποβολή της δήλωσης μίσθωσης· κλείνει την υποχρέωση. */
   const [leaseDecl, setLeaseDecl] = useState<DeclRecord|null>(null);
   const [closedTax, setClosedTax] = useState<ReadonlySet<string>>(() => new Set());
+  const [closedDecls, setClosedDecls] = useState<ReadonlyMap<string, string>>(() => new Map());
   /** Τα σαρωμένα εκκαθαριστικά φόρου εισοδήματος: το ποσό των δόσεων στους 12 μήνες. */
   const [incomeTaxDocs, setIncomeTaxDocs] = useState<IncomeTaxStatement[]>([]);
   const [tenantFull, setTenantFull] = useState<TenantFull | null>(null);
@@ -362,7 +363,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
         : Promise.resolve({ data: null, error: null }),
       // ΤΙ ΕΚΛΕΙΣΕ ΑΛΛΟΥ. Η δόση ΕΝΦΙΑ που σημειώθηκε πληρωμένη στο Ημερολόγιο ή
       // στις Εκκρεμότητες δεν ξαναεμφανίζεται εδώ (lib/facts/deadlines).
-      calendar.sourceStatesWithError(supabase,prop.id,{ prefix:'tax:' }),
+      calendar.closableStatesWithError(supabase,prop.id),
       checklist.closedWithError<{ note:string|null; status:string|null }>(supabase,prop.id,'note,status',userId),
       // ΟΙ ΔΟΣΕΙΣ ΤΟΥ ΦΟΡΟΥ ΕΙΣΟΔΗΜΑΤΟΣ ΘΕΛΟΥΝ ΤΟ ΧΑΡΤΙ. Χωρίς σαρωμένο
       // εκκαθαριστικό οι 12 μήνες γράφουν «λείπει», όχι ποσό που μαντέψαμε.
@@ -395,7 +396,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       setRetryNote(failures.length ? 'Η νέα δοκιμή δεν τα φόρτωσε όλα.' : 'Φορτώθηκαν όλα.');
       if (!failures.length) headingRef.current?.focus();
     }
-    setClosedTax(closedTaxRefs(taxEvents.rows, doneTasks.rows));
+    setClosedTax(closedTaxRefs(taxEvents.rows, doneTasks.rows)); setClosedDecls(closedLeaseDecls(taxEvents.rows));
     setIncomeTaxDocs(itx.statements);
     // Αποτυχία εδώ δεν είναι «δεν διαβάστηκε» για τον χρήστη: χωρίς απάντηση
     // απλώς δεν δείχνεται γραμμή και το email φτάνει ούτως ή άλλως.
@@ -950,9 +951,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // φορές, η ασφάλεια δύο, τα ελλιπή στοιχεία δύο. Τώρα οι πηγές συγχωνεύονται
   // ανά ΘΕΜΑ (lib/home/agenda.ts) και βγαίνει μία σειρά προτεραιότητας.
   const obligations = useMemo(
-    () => computeObligations(prop, tenantFull, maint, now, taxProfileOf(prop), { leaseDeclaredAt: leaseDecl?.at ?? null, leaseDeclTenantId: leaseDecl?.tenantId, leaseDeclLeaseStart: leaseDecl?.leaseStart, closedTaxRefs: closedTax }, leavers),
+    () => computeObligations(prop, tenantFull, maint, now, taxProfileOf(prop), { leaseDeclaredAt: leaseDecl?.at ?? null, leaseDeclTenantId: leaseDecl?.tenantId, leaseDeclLeaseStart: leaseDecl?.leaseStart, closedTaxRefs: closedTax, closedLeaseDecls: closedDecls }, leavers),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [prop, tenantFull, maint, todayIso, leaseDecl, closedTax, leavers],
+    [prop, tenantFull, maint, todayIso, leaseDecl, closedTax, closedDecls, leavers],
   );
   // ═══ ΔΥΟ ΛΙΣΤΕΣ «ΤΙ ΕΡΧΕΤΑΙ», Η ΜΙΑ ΚΑΤΩ ΑΠΟ ΤΗΝ ΑΛΛΗ ═══════════════════
   // Η ατζέντα στην κορυφή έλεγε «τι χρειάζεται τώρα». Τρεις ζώνες πιο κάτω, μια
@@ -965,7 +966,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // διαβάζει το ίδιο αποτέλεσμα με αγγλικούς τίτλους.
   // Χωρίς useMemo: τρέχει μόνο στα αγγλικά και κοστίζει όσο ένας πίνακας λίγων γραμμών.
   const agendaObligations = EO
-    ? computeObligations(prop, tenantFull, maint, now, taxProfileOf(prop), { leaseDeclaredAt: leaseDecl?.at ?? null, leaseDeclTenantId: leaseDecl?.tenantId, leaseDeclLeaseStart: leaseDecl?.leaseStart, closedTaxRefs: closedTax }, leavers, EO.obligations)
+    ? computeObligations(prop, tenantFull, maint, now, taxProfileOf(prop), { leaseDeclaredAt: leaseDecl?.at ?? null, leaseDeclTenantId: leaseDecl?.tenantId, leaseDeclLeaseStart: leaseDecl?.leaseStart, closedTaxRefs: closedTax, closedLeaseDecls: closedDecls }, leavers, EO.obligations)
     : obligations;
   const taskObligations = useMemo(
     () => tasks.filter(t => t.title).map(t => ({

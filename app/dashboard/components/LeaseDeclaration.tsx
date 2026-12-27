@@ -33,6 +33,7 @@ import {
   type LeaseDeclarationInput, type DeclField,
 } from '@/lib/tax/leaseDeclaration';
 import { declaredForLease, declRecordOf, type DeclRecord } from './leaseFlow';
+import { closeLeaseDeclaration } from './leaseReminders';
 import { PeaLeaseNotice } from './PeaLeaseNotice';
 import { peaDeclField, declProgressText } from '@/lib/property/peaExpiry';
 
@@ -224,7 +225,14 @@ export default function LeaseDeclaration({ open, onClose, propertyId, userId, su
       // σωπαίνει σε αποτυχία, οπότε το «Καταγράφηκε» πριν την ανάγνωση ήταν
       // ακριβώς το ψέμα που έβλεπε ο ιδιοκτήτης δίπλα στο κόκκινο μήνυμα.
       const now = await readSubmitted(supabase, userId, propertyId);
-      if (now && declaredForLease(now, lease)) { setSubmitted(now); setEditing(false); }
+      if (now && declaredForLease(now, lease)) {
+        setSubmitted(now); setEditing(false);
+        // Η υπενθύμιση στο ημερολόγιο και η εκκρεμότητα κλείνουν μαζί της.
+        if (tenantId) {
+          const { error: cErr } = await closeLeaseDeclaration(supabase, tenantId, { propertyId, userId });
+          if (cErr) notifyError(failed('Η υπενθύμιση της δήλωσης δεν έκλεισε', cErr));
+        }
+      }
       else notifyError(failed('Η δήλωση δεν καταγράφηκε στο ιστορικό'));
     } catch (e) {
       notifyError(failed('Η δήλωση δεν καταγράφηκε στο ιστορικό', e));

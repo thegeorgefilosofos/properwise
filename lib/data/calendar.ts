@@ -336,6 +336,23 @@ export async function sourceStatesWithError(
   return { rows: rows.map(r => ({ source: String(r.source || ''), status: r.status ?? null })), error };
 }
 
+/** Μία προθεσμία όπως είναι γραμμένη: πού, πότε και σε ποια κατάσταση. */
+export interface DeadlineRow { id: string; source: string | null; status: string | null; event_date: string | null }
+
+/** Οι γραμμές συγκεκριμένων πηγών, με ημερομηνία και κατάσταση, για όποιον τις κρατά ενήμερες. */
+export async function deadlineRowsWithError(db: Db, propertyId: string, sources: string[]): Promise<ReadResult<DeadlineRow>> {
+  return read<DeadlineRow>(applyMatch(scoped(db, propertyId, 'id,source,status,event_date'), { sources }).order('event_date'));
+}
+
+/**
+ * Όσες προθεσμίες κλείνουν από την Επισκόπηση, με ένα ερώτημα: οι θεσμικές
+ * (`tax:`) και οι δύο δηλώσεις της μίσθωσης (lib/calendar/leaseDeadlines).
+ */
+export async function closableStatesWithError(db: Db, propertyId: string): Promise<ReadResult<DeadlineRow>> {
+  return read<DeadlineRow>(scoped(db, propertyId, 'id,source,status,event_date')
+    .or('source.like."tax:%",source.like."tenant:%:lease_termination",source.like."tenant:%:lease_decl"'));
+}
+
 /**
  * Οι ημέρες όσων γεγονότων ταιριάζουν, με το σφάλμα ορατό. Τη διαβάζει ο
  * φρουρός «νεότερο χαρτί» της σάρωσης: αποτυχία εδώ δεν σημαίνει «δεν υπάρχει

@@ -18,6 +18,7 @@ import { fieldDecision, type FieldContext, type FieldDecision } from '@/lib/prop
 import { InfoDot, fieldLabelStyle } from './UIComponents';
 import type { RentPayment, Tenant } from './TabTenantTypes';
 import { days } from '@/lib/core/greek';
+import { missingForDeclaration } from '@/lib/ui/countWords';
 import { useAppEn } from '@/lib/i18n/appEn';
 import type { TenantsEn } from '@/lib/i18n/en/app/tenants';
 
@@ -264,9 +265,9 @@ export function MissingCriticalBar({ missing, en }:{ missing:FieldDecision[];
        γιατί ζει δίπλα στο πεδίο, εκεί που χρησιμεύει. */
     <div style={{ background:'var(--warning-dim)', border:'1px solid color-mix(in srgb, var(--warning) 26%, transparent)', borderLeft:'3px solid var(--warning)', borderRadius:T.radius.inner, padding:'12px 16px', marginBottom:16, fontSize:12, fontFamily:T.font.sans, lineHeight:1.6 }}>
       <span style={{ fontWeight:600, color:'var(--warning)' }}>
-        {en?en.head(missing.length):<>Λείπουν {fn(missing.length)} στοιχεία που χρειάζεται η δήλωση:</>}
+        {en?en.head(missing.length):missingForDeclaration(missing.length)}
       </span>{' '}
-      <span style={{ color:'var(--text-secondary)' }}>{missing.map(m=>en?.fields[m.id]?.[0]??m.label).join(' · ')}</span>
+      <span style={{ color:'var(--text-secondary)' }}>{missing.map(m=>en?.fields[m.id]?.[0]??m.label).join(', ')}</span>
     </div>
   );
 }

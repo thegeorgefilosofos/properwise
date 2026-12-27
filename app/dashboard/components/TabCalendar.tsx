@@ -17,6 +17,7 @@ import * as loanStore from '@/lib/data/loans'
 import { loanInstalment } from '@/lib/loans/shape'
 import { roundHalfUp } from '@/lib/core/money'
 import { athensToday } from '@/lib/core/time'
+import { eventsImported } from '@/lib/ui/countWords'
 import { derivedDeadlines, mergeDerived, completionRows, sourceTag, type DerivedEvent } from '@/lib/home/agenda'
 import { derivedRow } from '@/lib/calendar/derivedWrite'
 import { readTaxInputs } from '@/lib/calendar/taxSync'
@@ -170,7 +171,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       // νούμερο: είναι συγκεκριμένο.
       if(!await saved('Τα γεγονότα δεν εισήχθησαν', calendar.insert(supabase,rows), onFail('imported'))) return
       await load()
-      notifyOk(C ? C.imported(rows.length) : `Εισήχθησαν ${rows.length} γεγονότα.`)
+      notifyOk(C ? C.imported(rows.length) : eventsImported(rows.length))
     }catch{ notifyError(C ? C.fileUnread : 'Το αρχείο δεν διαβάστηκε.') }
   }
   // Η ΓΡΑΜΜΗ ΓΕΝΝΙΕΤΑΙ ΠΛΕΟΝ ΜΕ ΤΟΝ ΛΟΓΑΡΙΑΣΜΟ (20260821160000), ΟΠΟΤΕ ΕΔΩ

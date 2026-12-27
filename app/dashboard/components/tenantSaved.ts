@@ -8,7 +8,9 @@
 // Ενα βήμα που ξεχνιέται στη μία από τις δύο διαδρομές δεν βγάζει σφάλμα, βγάζει
 // μηδενικό: ενοικιαστής χωρίς δόσεις και Επισκόπηση χωρίς ενοίκιο.
 // ═══════════════════════════════════════════════════════════════════════════
+import { saved } from '@/components/dbWrite';
 import { syncTenantSchedule, type TenantScheduleInput } from './TabTenantHelpers';
+import { clearLeaseReminders, syncLeaseTermination, REMINDERS_NOT_CLEARED, TERMINATION_NOT_SAVED } from './leaseReminders';
 import { syncInstalments } from './rentInstalments';
 import type { Tenant } from './TabTenantTypes';
 
@@ -29,4 +31,22 @@ export async function afterTenantSaved(
   if (t.id) await syncTenantSchedule(db, t, propertyId, userId, 'save', { rentDueDay: dueDay });
   const { error } = await syncInstalments(db, t, propertyId, userId);
   return error;
+}
+
+/**
+ * Μετά την αποχώρηση: η δήλωση λύσης μπαίνει στο ημερολόγιο, από όπου φεύγουν
+ * οι υπενθυμίσεις. Την καλούν και τα δύο σημεία που σημειώνουν αποχώρηση (η
+ * καρτέλα και το μισθωτήριο νέου ενοικιαστή). Η αποχώρηση έχει ήδη γραφτεί·
+ * αποτυχία εδώ λέγεται και δεν την ακυρώνει.
+ */
+export async function afterTenantLeft(
+  db: Db, t: { id: string; lease_end?: string | null }, moveOut: string, propertyId: string, userId: string,
+): Promise<void> {
+  await saved(TERMINATION_NOT_SAVED,
+    syncLeaseTermination(db, { id: t.id, lease_end: t.lease_end, move_out_date: moveOut, status: 'past' }, { propertyId, userId }));
+}
+
+/** Μετά τη διαγραφή: οι δηλώσεις του δεν υπενθυμίζονται πια, ο μισθωτής δεν υπάρχει. */
+export async function afterTenantDeleted(db: Db, tenantId: string, propertyId: string, userId: string): Promise<void> {
+  await saved(REMINDERS_NOT_CLEARED, clearLeaseReminders(db, tenantId, { propertyId, userId }));
 }

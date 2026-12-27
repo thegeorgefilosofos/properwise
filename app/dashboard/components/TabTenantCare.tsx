@@ -82,6 +82,8 @@ import {
   tenantFieldCtx,
   filledTenantIds,
 } from './TabTenantParts';
+import { days, plural } from '@/lib/core/greek';
+import { instalmentsPaid } from '@/lib/ui/countWords';
 import { useLoad } from '@/app/hooks/useLoad';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
@@ -142,11 +144,11 @@ export function DashboardView({ tenant, payments, propertyCount }:{ tenant:Tenan
       )}
 
       {/* KPI Strip */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 90px), 1fr))', gap:10, marginBottom:20 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 128px), 1fr))', gap:10, marginBottom:20 }}>
         <KpiCard label={W?W.base:'Βασικό ενοίκιο'} value={fmt(tenant.monthly_rent)} color="var(--text-primary)"/>
         <KpiCard label={W?W.total:'Σύνολο μηνιαίως'} value={fmt(totalTenant)} color="var(--text-primary)"/>
         <KpiCard label={W?W.ownerCosts:'Κόστη ιδιοκτήτη'} value={fmt(ownerCosts)} color="var(--text-primary)"/>
-        <KpiCard label={W?W.leaseEnd:'Λήξη μίσθωσης'} value={E&&W?(d==null?E.noDate:d<0?W.ended:E.days(d)):d==null?ABSENT_DATE:d<0?'Έληξε':`${d} ημέρες`} color={st?.color||'var(--text-primary)'}/>
+        <KpiCard label={W?W.leaseEnd:'Λήξη μίσθωσης'} value={E&&W?(d==null?E.noDate:d<0?W.ended:E.days(d)):d==null?ABSENT_DATE:d<0?'Έληξε':days(d)} color={st?.color||'var(--text-primary)'}/>
         <KpiCard label={W?W.open:'Εκκρεμή ποσά'} value={fmt(unpaidAmt)} color={unpaidAmt>0?'var(--negative)':'var(--text-primary)'}/>
         <KpiCard label={W?W.deposit:'Εγγύηση'} value={fmt(tenant.deposit_amount)} color={tenant.deposit_returned?'var(--positive)':'var(--accent)'}/>
       </div>
@@ -162,17 +164,17 @@ export function DashboardView({ tenant, payments, propertyCount }:{ tenant:Tenan
           <div style={{ fontSize:14, color:'var(--text-primary)', fontFamily:T.font.sans, lineHeight:1.8 }}>
             <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{W.paidOf(paidPay.length,payments.length)}</strong>{W.paidTail}
             {late.length>0
-              ? <> · <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(late.length)}</strong>{W.lateCount}<strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(avgLate)}</strong>{W.daysTail}</>
-              : <> · {W.noLate}</>}
-            {unpaidAmt>0&&<> · {W.owes}<strong style={{ color:'var(--negative)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmt(unpaidAmt)}</strong></>}
+              ? <>, <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(late.length)}</strong>{W.lateCount}<strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(avgLate)}</strong>{plural(avgLate,W.dayTail,W.daysTail)}</>
+              : <>, {W.noLate}</>}
+            {unpaidAmt>0&&<>, {W.owes}<strong style={{ color:'var(--negative)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmt(unpaidAmt)}</strong></>}
           </div>
         ):(
           <div style={{ fontSize:14, color:'var(--text-primary)', fontFamily:T.font.sans, lineHeight:1.8 }}>
-            <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(paidPay.length)} από {fn(payments.length)}</strong> δόσεις πληρωμένες
+            <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(paidPay.length)} από {fn(payments.length)}</strong> {instalmentsPaid(payments.length)}
             {late.length>0
-              ? <> · <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(late.length)}</strong> με καθυστέρηση, μέση καθυστέρηση <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(avgLate)}</strong> ημέρες</>
-              : <> · καμία καθυστέρηση</>}
-            {unpaidAmt>0&&<> · εκκρεμεί <strong style={{ color:'var(--negative)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmt(unpaidAmt)}</strong></>}
+              ? <>, <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(late.length)}</strong> με καθυστέρηση, μέση καθυστέρηση <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(avgLate)}</strong> {plural(avgLate,'ημέρα','ημέρες')}</>
+              : <>, καμία καθυστέρηση</>}
+            {unpaidAmt>0&&<>, εκκρεμεί <strong style={{ color:'var(--negative)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmt(unpaidAmt)}</strong></>}
           </div>
         )}
       </div>
@@ -184,7 +186,7 @@ export function DashboardView({ tenant, payments, propertyCount }:{ tenant:Tenan
           <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 120px), 1fr))', gap:10, marginTop:20 }}>
             <KpiCard label={W?W.payments:'Πληρωμές'} value={`${paidPay.length}/${payments.length}`} color="var(--text-primary)"/>
             <KpiCard label={W?W.rate:'Ποσοστό εξόφλησης'} value={`${fp(((paidPay.length/payments.length)*100))}`} color="var(--text-primary)"/>
-            <KpiCard label={W?W.avgLate:'Μέση καθυστέρηση'} value={W?(avgLate>0?W.avgDays(fn(avgLate)):W.noDelay):avgLate>0?`${fn(avgLate)} ημέρες`:'Χωρίς'} color={avgLate>7?'var(--warning)':'var(--positive)'}/>
+            <KpiCard label={W?W.avgLate:'Μέση καθυστέρηση'} value={W?(avgLate>0?W.avgDays(fn(avgLate)):W.noDelay):avgLate>0?`${fn(avgLate)} ${plural(avgLate,'ημέρα','ημέρες')}`:'Χωρίς'} color={avgLate>7?'var(--warning)':'var(--positive)'}/>
             <KpiCard label={W?W.received:'Εισπραχθέντα σύνολο'} value={fmt(totalReceived)} color="var(--text-primary)"/>
           </div>
         )}

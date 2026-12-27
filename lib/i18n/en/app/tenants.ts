@@ -334,6 +334,7 @@ export const TENANTS_EN = {
     paidOf: (paid: number, all: number) => `${f.fn(paid)} of ${f.fn(all)}`,
     paidTail: ' instalments paid',
     lateCount: ' late, average delay ',
+    dayTail: ' day',
     daysTail: ' days',
     noLate: 'never late',
     owes: 'owed ',

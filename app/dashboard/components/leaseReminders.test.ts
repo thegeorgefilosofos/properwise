@@ -1,0 +1,195 @@
+// npx tsx app/dashboard/components/leaseReminders.test.ts
+//
+// ΟΙ ΔΥΟ ΔΗΛΩΣΕΙΣ ΤΗΣ ΜΙΣΘΩΣΗΣ ΦΤΑΝΟΥΝ ΣΤΟ ΗΜΕΡΟΛΟΓΙΟ (27/12/2026).
+//
+// Η «Δήλωση λύσης μίσθωσης στην ΑΑΔΕ» υπολογιζόταν και φαινόταν μόνο στην
+// Επισκόπηση. Το email διαβάζει ΜΟΝΟ το `calendar_events`, οπότε ο ιδιοκτήτης
+// που δεν άνοιγε την εφαρμογή δεν το μάθαινε ποτέ. Η δήλωση νέας μίσθωσης
+// γραφόταν μόνο ως εκκρεμότητα, άρα και αυτή χωρίς email.
+import { syncTenantSchedule } from './TabTenantHelpers'
+import { closeLeaseDeclaration, clearLeaseReminders } from './leaseReminders'
+import { computeObligations, closedLeaseDecls } from './obligations'
+import { buildAgenda } from '@/lib/home/agenda'
+import { doneLabel, markDone } from '@/lib/home/markDone'
+import { closedTaxRefs } from '@/lib/facts/deadlines'
+import { deadlineItems } from '@/lib/calendar/deadlines'
+import { reminderOccurrences } from '@/lib/calendar/recurrence'
+
+let passed = 0, failed = 0
+const fails: string[] = []
+const ok = (n: string, c: boolean) => { if (c) passed++; else { failed++; fails.push(n) } }
+
+type Row = Record<string, unknown>
+/** Βάση στη μνήμη, ένας πίνακας ανά όνομα, με όσα φίλτρα καλεί το στρώμα δεδομένων. */
+function memDb(seed: Record<string, Row[]> = {}) {
+  const tables: Record<string, Row[]> = {}
+  for (const [k, v] of Object.entries(seed)) tables[k] = v.map(r => ({ ...r }))
+  let seq = 0
+  const from = (name: string) => {
+    const table = (tables[name] ??= [])
+    let op: 'select' | 'insert' | 'update' | 'delete' = 'select'
+    let payload: unknown = null
+    let single = false, max = Infinity
+    const f: ((r: Row) => boolean)[] = []
+    const run = () => {
+      if (op === 'insert') {
+        const added = (Array.isArray(payload) ? payload : [payload]).map(r => ({ id: `n${++seq}`, ...(r as Row) }))
+        table.push(...added)
+        return { data: single ? added[0] : added, error: null }
+      }
+      const hit = table.filter(r => f.every(x => x(r)))
+      if (op === 'update') hit.forEach(r => Object.assign(r, payload))
+      if (op === 'delete') hit.forEach(r => table.splice(table.indexOf(r), 1))
+      const out = hit.slice(0, max)
+      return { data: single ? out[0] ?? null : out, error: null }
+    }
+    const q: Record<string, unknown> = {
+      select: () => q, order: () => q,
+      eq: (c: string, v: unknown) => { f.push(r => r[c] === v); return q },
+      neq: (c: string, v: unknown) => { f.push(r => r[c] !== v); return q },
+      in: (c: string, v: unknown[]) => { f.push(r => v.includes(r[c])); return q },
+      like: (c: string, p: string) => { f.push(r => String(r[c] ?? '').startsWith(p.replace(/%$/, ''))); return q },
+      limit: (n: number) => { max = n; return q },
+      insert: (p: unknown) => { op = 'insert'; payload = p; return q },
+      update: (p: unknown) => { op = 'update'; payload = p; return q },
+      delete: () => { op = 'delete'; return q },
+      single: () => { single = true; return q }, maybeSingle: () => { single = true; return q },
+      then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => Promise.resolve(run()).then(res, rej),
+    }
+    return q
+  }
+  return { db: { from } as never, events: (tables.calendar_events ??= []), tasks: (tables.checklist_items ??= []), tables }
+}
+
+const day = (plus: number) => new Date(Date.now() + plus * 86_400_000).toISOString().slice(0, 10)
+/** Η τελευταία ημέρα του επόμενου μήνα ή η πρώτη εργάσιμη μετά: ποτέ νωρίτερα. */
+const endOfNext = (iso: string) => new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) + 1, 0)).toISOString().slice(0, 10)
+const TERM = 'tenant:t1:lease_termination', DECL = 'tenant:t1:lease_decl'
+const at = (rows: Row[], s: string) => rows.filter(r => r.source === s)
+
+const leaver = { id: 't1', full_name: 'Μαρία', lease_start: '2025-01-01', lease_end: '2099-12-31', monthly_rent: 600, status: 'past', move_out_date: day(0) }
+const starter = { id: 't1', full_name: 'Μαρία', lease_start: day(0), lease_end: '2099-12-31', monthly_rent: 600, status: 'active', move_out_date: null }
+
+async function main() {
+  // ── ΑΠΟΧΩΡΗΣΗ ΠΡΙΝ ΑΠΟ ΤΗ ΛΗΞΗ ────────────────────────────────────────────
+  {
+    const m = memDb()
+    await syncTenantSchedule(m.db, leaver as never, 'p1', 'u1', 'save')
+    const row = at(m.events, TERM)[0]
+    ok('η λύση γράφεται στο ημερολόγιο', at(m.events, TERM).length === 1)
+    ok('με τον τίτλο της Επισκόπησης', row?.title === 'Δήλωση λύσης μίσθωσης στην ΑΑΔΕ')
+    ok('ανοιχτή, στο σωστό ακίνητο και χρήστη', row?.status === 'pending' && row?.property_id === 'p1' && row?.user_id === 'u1')
+    ok('στο τέλος του επόμενου μήνα', String(row?.event_date) >= endOfNext(day(0)))
+    // Ο,τι θα διάβαζε το email επτά ημέρες πριν.
+    const d = String(row?.event_date ?? '')
+    const week = d ? new Date(Date.parse(d) - 7 * 86_400_000).toISOString().slice(0, 10) : ''
+    ok('το email των επτά ημερών τη βρίσκει', !!d && reminderOccurrences([row] as never, week, d).upcoming.some(e => e.event_date === d))
+
+    await syncTenantSchedule(m.db, leaver as never, 'p1', 'u1', 'save')
+    ok('δεύτερη αποθήκευση δεν διπλασιάζει', at(m.events, TERM).length === 1)
+
+    await syncTenantSchedule(m.db, { ...leaver, move_out_date: day(62) } as never, 'p1', 'u1', 'save')
+    ok('άλλη ημερομηνία αποχώρησης μετακινεί την εγγραφή', at(m.events, TERM).length === 1 && String(at(m.events, TERM)[0].event_date) > d)
+
+    await syncTenantSchedule(m.db, { ...leaver, status: 'active', move_out_date: null } as never, 'p1', 'u1', 'save')
+    ok('αναίρεση αποχώρησης τη σβήνει', at(m.events, TERM).length === 0)
+  }
+  {
+    const m = memDb()
+    await syncTenantSchedule(m.db, { ...leaver, move_out_date: '2025-06-10' } as never, 'p1', 'u1', 'save')
+    ok('παλιά αποχώρηση: καμία εγγραφή, καμία υπενθύμιση', at(m.events, TERM).length === 0)
+    await syncTenantSchedule(m.db, { ...leaver, lease_end: day(0) } as never, 'p1', 'u1', 'save')
+    ok('αποχώρηση στη λήξη δεν είναι λύση', at(m.events, TERM).length === 0)
+  }
+  // ── ΝΕΑ ΜΙΣΘΩΣΗ ───────────────────────────────────────────────────────────
+  {
+    const m = memDb()
+    await syncTenantSchedule(m.db, starter as never, 'p1', 'u1', 'save')
+    const row = at(m.events, DECL)[0]
+    ok('η δήλωση νέας μίσθωσης γράφεται στο ημερολόγιο', at(m.events, DECL).length === 1)
+    ok('με τον τίτλο της Επισκόπησης', row?.title === 'Δήλωση Πληροφοριακών Στοιχείων Μίσθωσης (ΑΑΔΕ)')
+    const task = m.tasks.find(t => t.template_id === 'tenant:t1:aade_lease_decl')
+    ok('η εκκρεμότητα δένεται με το γεγονός', !!row && task?.calendar_event_id === row.id)
+    await syncTenantSchedule(m.db, starter as never, 'p1', 'u1', 'open')
+    ok('το άνοιγμα της καρτέλας δεν διπλασιάζει', at(m.events, DECL).length === 1)
+    const d2 = memDb({ calendar_events: [...m.events, { id: 'x', property_id: 'p1', source: 'manual' }] })
+    await clearLeaseReminders(d2.db, 't1', { propertyId: 'p1', userId: 'u1' })
+    ok('η διαγραφή του ενοικιαστή σβήνει την υπενθύμιση και τίποτε άλλο', at(d2.events, DECL).length === 0 && d2.events.length === m.events.length)
+    if (row) row.status = 'paid'
+    await syncTenantSchedule(m.db, starter as never, 'p1', 'u1', 'save')
+    ok('κλειστή μένει κλειστή σε νέα αποθήκευση', at(m.events, DECL)[0]?.status === 'paid')
+    // Ανανέωση με τον ίδιο μισθωτή: νέα έναρξη, νέα δήλωση.
+    await syncTenantSchedule(m.db, { ...starter, lease_start: day(400) } as never, 'p1', 'u1', 'save')
+    ok('η ανανέωση ξανανοίγει τη δήλωση με νέα προθεσμία', at(m.events, DECL).length === 1
+      && at(m.events, DECL)[0].status === 'pending' && String(at(m.events, DECL)[0].event_date) >= endOfNext(day(400)))
+    await closeLeaseDeclaration(m.db, 't1', { propertyId: 'p1', userId: 'u1' })
+    ok('η καταγραφή της δήλωσης κλείνει υπενθύμιση και εκκρεμότητα', at(m.events, DECL)[0]?.status === 'paid'
+      && m.tasks.find(t => t.template_id === 'tenant:t1:aade_lease_decl')?.status === 'done')
+  }
+  {
+    const m = memDb({ activity_log: [{ user_id: 'u1', action: 'lease_declaration_submitted', entity_id: 'p1', created_at: new Date().toISOString(), metadata: { tenant_id: 't1', lease_start: day(0) } }] })
+    await syncTenantSchedule(m.db, starter as never, 'p1', 'u1', 'open')
+    ok('ήδη δηλωμένη μίσθωση: καμία υπενθύμιση', at(m.events, DECL).length === 0)
+  }
+  {
+    const m = memDb()
+    await syncTenantSchedule(m.db, { ...starter, lease_start: '2024-01-01' } as never, 'p1', 'u1', 'open')
+    ok('παλιά μίσθωση: καμία εγγραφή δήλωσης', at(m.events, DECL).length === 0)
+  }
+
+  // ── ΤΟ «ΕΓΙΝΕ» ΚΛΕΙΝΕΙ ΜΟΝΙΜΑ ─────────────────────────────────────────────
+  {
+    const prop = { rental_mode: 'long_term', status_detail: 'rented_long' } as never
+    const NOW = new Date(2026, 6, 20)
+    const left = { id: 't1', lease_start: '2025-01-01', lease_end: '2027-12-31', move_out_date: '2026-07-15' }
+    const agenda = (closed: ReadonlySet<string>) => buildAgenda({
+      today: '2026-07-20', obligations: computeObligations(prop, null, [], NOW, 'long_term', { closedTaxRefs: closed }, [left]),
+    }).filter(i => i.title === 'Δήλωση λύσης μίσθωσης στην ΑΑΔΕ')
+    const item = agenda(new Set())[0]
+    ok('η γραμμή έχει το κλειδί του ημερολογίου', item?.key === TERM)
+    ok('κλείνει με «Έγινε»', doneLabel(item?.key ?? '') === 'Έγινε')
+
+    const m = memDb({ calendar_events: [{ id: 'e1', property_id: 'p1', source: TERM, status: 'pending', event_date: '2026-08-31' }] })
+    const r = await markDone(m.db, { propertyId: 'p1', userId: 'u1' }, { source: item.key, title: item.title, date: item.due })
+    ok('κλείνει το ίδιο γεγονός, δεν γράφει δεύτερο', m.events.length === 1 && m.events[0].status === 'paid')
+    ok('μετά από επανάνοιγμα η γραμμή λείπει', agenda(closedTaxRefs(m.events as never)).length === 0)
+    await r.undo?.()
+    ok('η αναίρεση τη φέρνει πίσω', m.events[0].status === 'pending' && agenda(closedTaxRefs(m.events as never)).length === 1)
+
+    // Πριν από τις 27/12/2026 το «Έγινε» έγραφε `tax:lease_termination:<id>`.
+    ok('όσοι την είχαν κλείσει με το παλιό κλειδί δεν τη ξαναβλέπουν',
+      agenda(closedTaxRefs([{ source: 'tax:lease_termination:t1', status: 'paid' }])).length === 0)
+
+    const fresh = memDb()
+    await markDone(fresh.db, { propertyId: 'p1', userId: 'u1' }, { source: item.key, title: 'Lease termination', date: item.due })
+    ok('χωρίς γεγονός γράφεται κλειστό, ελληνικά, ως σύμβαση',
+      fresh.events[0]?.status === 'paid' && fresh.events[0]?.category === 'contract' && fresh.events[0]?.title === 'Δήλωση λύσης μίσθωσης στην ΑΑΔΕ')
+  }
+
+  // ── Η ΔΗΛΩΣΗ ΝΕΑΣ ΜΙΣΘΩΣΗΣ ΠΟΥ ΕΚΛΕΙΣΕ ΣΤΟ ΗΜΕΡΟΛΟΓΙΟ ─────────────────────
+  {
+    const prop = { rental_mode: 'long_term', status_detail: 'rented_long' } as never
+    const has = (event_date: string, status = 'paid') => computeObligations(prop, { id: 't1', lease_start: '2026-07-10' }, [], new Date(2026, 6, 20), 'long_term',
+      { closedLeaseDecls: closedLeaseDecls([{ source: DECL, status, event_date }]) }).some(o => o.id === 'lease_decl')
+    ok('κλειστή στο ημερολόγιο, κλειστή στην Επισκόπηση', !has('2026-08-31'))
+    ok('ανοιχτή μένει', has('2026-08-31', 'pending'))
+    ok('της προηγούμενης μίσθωσης δεν κλείνει τη νέα', has('2024-03-31'))
+  }
+
+  // ── ΜΙΑ ΓΡΑΜΜΗ ΣΤΗΝ ΕΙΔΟΠΟΙΗΣΗ, ΟΧΙ ΔΥΟ ───────────────────────────────────
+  {
+    const src = {
+      properties: [{ id: 'p1' }], bills: [], rent: [], from: '2026-07-01', to: '2026-09-30',
+      events: [{ id: 'e1', property_id: 'p1', title: 'Δήλωση', event_date: '2026-08-31', status: 'pending', source: DECL }],
+      tasks: [{ id: 'k1', property_id: 'p1', description: 'Δήλωση', due_date: '2026-08-31', calendar_event_id: 'e1' }],
+    }
+    ok('εκκρεμότητα δεμένη με γεγονός: μία γραμμή', deadlineItems(src).length === 1)
+    ok('κλειστό γεγονός: η δεμένη εκκρεμότητα δεν χτυπά', deadlineItems({ ...src, events: [{ ...src.events[0], status: 'paid' }] }).length === 0)
+    ok('αδέσμευτη εκκρεμότητα μένει', deadlineItems({ ...src, tasks: [{ ...src.tasks[0], calendar_event_id: null }] }).length === 2)
+  }
+}
+
+main().then(() => {
+  console.log(`leaseReminders.test.ts: ${passed} passed, ${failed} failed`)
+  if (failed) { console.log('FAILED:\n' + fails.map(f => '  ✗ ' + f).join('\n')); process.exit(1) }
+})
