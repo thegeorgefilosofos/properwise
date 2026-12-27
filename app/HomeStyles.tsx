@@ -393,7 +393,9 @@ ${/* ΟΙ ΓΡΑΜΜΕΣ ΤΩΝ ΠΑΚΕΤΩΝ ΣΕ ΕΝΑ ΠΛΕΓΜΑ (subgrid
 ${/* Η ΤΙΜΗ ΣΕ ΔΥΟ ΣΤΗΛΕΣ: ποσό δεξιά, μονάδα σε σταθερό πλάτος. Το ποσό και η μονάδα
    μοιράζονται τη γραμμή βάσης, ώστε το «Δωρεάν» να κάθεται όπως το «4,99€». */''}
 .hm-plan-price { display: grid; grid-template-columns: minmax(max-content, 1fr) 2.7em; align-items: baseline; justify-self: stretch; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hm-plan-amt { text-align: right; }
+${/* ΤΟ «ΑΠΟ» ΣΕ ΜΙΑ ΕΥΘΕΙΑ (απόφαση ιδιοκτήτη, 27/12/2026): στην αριστερή ακμή της στήλης
+   σε κάθε πακέτο, το ποσό στη δεξιά. Πριν ακολουθούσε το ποσό και στο 4,99€ έμπαινε πιο μέσα. */''}
+.hm-plan-amt { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .hm-plan-from { font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
 .hm-plan-unit { text-align: left; padding-left: 4px; font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
 ${/* Η ΜΠΑΡΑ ΜΕΣΑ ΣΤΗ ΓΡΑΜΜΗ: κάθε γραμμή έχει εσοχή 12, οπότε η μπάρα και η απόχρωση
