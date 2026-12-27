@@ -270,18 +270,20 @@ const TASKS = [
 const firstLookShown = async ({ page, writes }) => (await writes()).some(w => /^(insert|upsert):user_properties$/.test(w))
   && await page.getByText(/^Βρήκα \d+\s/).first().waitFor({ timeout: 5000 }).then(() => true);
 const FIRST_RUN = async ({ page, tap, pick }) => {
-  await pick(page.getByRole('button', { name: 'Διάλεξε αρχείο' }), '«Διάλεξε αρχείο» (οθόνη 1)');
+  // Από 26/12/2026 η πρώτη οθόνη έχει δύο ισότιμες κάρτες· η κάρτα του Ε9 ανοίγει την
+  // επιλογή αρχείου με το ίδιο πάτημα, όσα πατήματα είχε και το «Διάλεξε αρχείο».
+  await pick(page.getByRole('button', { name: /Ανέβασε το Ε9/ }), '«Ανέβασε το Ε9» (οθόνη 1, ανοίγει την επιλογή αρχείου)');
   await tap(page.getByRole('button', { name: 'Νοικιάζεται', exact: true }), '«Νοικιάζεται» στο πρώτο ακίνητο (συμπληρώνει και το δεύτερο)');
   await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (οθόνη 2)');
 };
 TASKS.push(
-  { id: 'first', name: 'Πρώτη είσοδος: από το Ε9 στην πρώτη ματιά', cap: 4, query: '?empty=1', ready: 'Ξεκίνα από ένα έγγραφο',
+  { id: 'first', name: 'Πρώτη είσοδος: από το Ε9 στην πρώτη ματιά', cap: 4, query: '?empty=1', ready: 'Πρόσθεσε το πρώτο σου ακίνητο',
     run: FIRST_RUN, done: firstLookShown },
   {
     // ΧΩΡΙΣ Ε9: μία διεύθυνση γίνεται η ίδια κάρτα και φτάνει στην ίδια πρώτη ματιά.
-    id: 'first-address', name: 'Πρώτη είσοδος χωρίς Ε9: μία διεύθυνση', cap: 4, query: '?empty=1', ready: 'Ξεκίνα από ένα έγγραφο',
+    id: 'first-address', name: 'Πρώτη είσοδος χωρίς Ε9: μία διεύθυνση', cap: 4, query: '?empty=1', ready: 'Πρόσθεσε το πρώτο σου ακίνητο',
     run: async ({ page, tap }) => {
-      await tap(page.getByRole('button', { name: /Γράψε μια διεύθυνση/ }), '«Γράψε μια διεύθυνση»');
+      await tap(page.getByRole('button', { name: /Γράψε τη διεύθυνση/ }), '«Γράψε τη διεύθυνση»');
       await page.getByLabel('Διεύθυνση ακινήτου').fill('Οδός Παραδείγματος 12, Αθήνα');
       await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (η διεύθυνση πληκτρολογείται)');
       await tap(page.getByRole('button', { name: 'Μένω εκεί', exact: true }), '«Μένω εκεί»');
@@ -293,7 +295,7 @@ TASKS.push(
     // myDATA ΑΠΟ ΤΗΝ ΠΡΩΤΗ ΜΑΤΙΑ. Η πρώτη είσοδος γίνεται χωρίς μέτρηση· μετριέται
     // από το «Σύνδεσε το myDATA» ως τα πρώτα παραστατικά. Ονομα χρήστη και κλειδί
     // πληκτρολογούνται. Ο έλεγχος στην ΑΑΔΕ γίνεται με το ίδιο «Σύνδεση».
-    id: 'mydata-first', name: 'myDATA από την πρώτη είσοδο', cap: 3, query: '?empty=1', ready: 'Ξεκίνα από ένα έγγραφο',
+    id: 'mydata-first', name: 'myDATA από την πρώτη είσοδο', cap: 3, query: '?empty=1', ready: 'Πρόσθεσε το πρώτο σου ακίνητο',
     run: async (s) => {
       const { page, tap } = s;
       await FIRST_RUN({ ...s, tap: async (l) => { await l.first().click({ timeout: 8000 }); await page.waitForTimeout(350); }, pick: async (l) => { const c = page.waitForEvent('filechooser', { timeout: 8000 }); await l.first().click({ timeout: 8000 }); await c; await page.waitForTimeout(350); } });
