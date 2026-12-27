@@ -10730,6 +10730,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* ΤΟ ΣΥΝΤΟΜΟ «Ξεκίνα» ΩΣ ΤΑ 1100: στα 1024 το πλήρες λεκτικό περνούσε τη δεξιά ακμή του πλέγματος. */
 .hn-cta-s { display: none; }
 @media (max-width: 1100px) { .hn-cta-l { display: none; } .hn-cta-s { display: inline; } }
+/* Με πέντε συνδέσμους στη γραμμή (26/12/2026 μπήκαν οι «Υπολογισμοί») τα 961–1100
+   είναι στενά: στα 1024 το «Εγγραφή» της σελίδας των λογιστών έβγαινε 5px έξω. */
+@media (min-width: 961px) and (max-width: 1100px) { .hn-word { margin-right: 12px; } .hn-links { gap: 2px; } }
 
 .hn-link[aria-current="page"] { color: var(--text-primary); }
 

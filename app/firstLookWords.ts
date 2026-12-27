@@ -31,7 +31,7 @@ export function firstLookWords(c: HomeCopy, facts: FirstLookFacts, taxSrc: strin
   // Στο κινητό «31/12/2026 · σε 7 ημέρες» δεν χωρούσε δίπλα στην ετικέτα.
   const nextWhen = d ? c.inDays(d.days) : '';
   const nextTitle = d ? `${date(d.date)} · ${d.title}` : '';
-  const e = facts.folder.empty, r = facts.folder.withRent;
+  const r = facts.folder.withRent;
   return {
     label: f.label, unit: f.unit, placeholder: f.placeholder,
     tax: f.tax(facts.year), taxEmpty: f.taxEmpty, taxSrc,

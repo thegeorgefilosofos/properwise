@@ -196,7 +196,7 @@ export default async function HomeLanding({ locale, description, pageName, sessi
                 <Link href={t.href} className="hk-card">
                   <span className="hk-t">{t.label}</span>
                   <span className="hk-d">{gl(t.gives)}</span>
-                  <span className="hk-go" aria-hidden="true">{c.calcs.go}{arrow}</span>
+                  <span className="hk-go" aria-hidden="true"><span className="hk-go-t">{c.calcs.go}</span>{arrow}</span>
                 </Link>
               </li>
             ))}

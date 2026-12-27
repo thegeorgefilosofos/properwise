@@ -181,7 +181,16 @@ ${/* ΟΙ ΥΠΟΛΟΓΙΣΜΟΙ ΧΩΡΙΣ ΕΓΓΡΑΦΗ: τέσσερις ί�
 .hk-all { margin-top: 12px; }
 @media (max-width: 1100px) { .hk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 960px) { .hk-head { grid-template-columns: minmax(0, 1fr); row-gap: 14px; margin-bottom: 24px; } }
-@media (max-width: 560px) { .hk-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; } .hk-card { padding: 16px 16px 12px; } .hk-go { padding-top: 4px; } }
+/* Στο κινητό κάθε υπολογισμός είναι μία γραμμή: όνομα και βέλος. Με την περιγραφή
+   και το «Υπολόγισε» οι τέσσερις κάρτες έπιαναν πάνω από μισή οθόνη η καθεμία
+   σειρά και η αρχική περνούσε το όριο ύψους της (scripts/e2e-landing.mjs). */
+@media (max-width: 560px) {
+  .hk-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .hk-card { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+  .hk-d, .hk-go-t { display: none; }
+  .hk-go { margin-top: 0; padding-top: 0; }
+  .hk-go svg { width: 16px; height: 16px; }
+}
 .hc-head { margin: 0 0 40px; }
 .hc-head .hm-h2 { margin: 0; }
 .hm-over { margin: 0 0 14px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
@@ -338,6 +347,13 @@ ${/* ── Ο ΛΟΓΙΣΤΗΣ: κείμενο και, δίπλα του, η ο
    πραγματικό στιγμιότυπο σε πλαίσιο τηλεφώνου (app/HomePhones.tsx). */''}
 .hm-feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
 .hm-feat-shot { display: grid; justify-items: center; }
+/* Στο κινητό το τηλέφωνο του λογιστή δείχνει το πάνω μέρος της οθόνης και σβήνει
+   προς τα κάτω: ολόκληρο πρόσθετε μία οθόνη ύψος κάτω από τρία τηλέφωνα. */
+@media (max-width: 760px) {
+  .hm-feat-shot { align-items: start; max-height: 320px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+  /* Η σκιά κοβόταν στις άκρες του κουτιού και έγραφε ένα γκρίζο ορθογώνιο. */
+  .hm-feat-shot .hp-img, :root[data-pub="dark"] .hm-feat-shot .hp-img { filter: none; }
+}
 
 ${/* ── ΟΙ ΟΘΟΝΕΣ ΤΗΣ ΕΦΑΡΜΟΓΗΣ: ΠΡΑΓΜΑΤΙΚΑ ΣΤΙΓΜΙΟΤΥΠΑ ΣΕ ΠΛΑΙΣΙΟ ΤΗΛΕΦΩΝΟΥ (26/12/2026) ──
    Ως τότε η αρχική ζωγράφιζε την εφαρμογή σε HTML (ένα «παράθυρο» και ένα τηλέφωνο
