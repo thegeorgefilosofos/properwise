@@ -21,7 +21,7 @@ export const OWNER_HOME: Record<'el' | 'en', OwnerHomeCopy> = {
     meter: 'Ο φάκελος για τον λογιστή',
     next: 'Επόμενο βήμα',
     more: 'Όλη η εικόνα του ακινήτου',
-    moreHint: 'Καθαρό μετά τον φόρο, ταμείο, πρόβλεψη 12\u00a0μηνών, myDATA, πύλη ενοικιαστή',
+    moreHint: 'Καθαρό της χρονιάς, ταμείο, πρόβλεψη 12\u00a0μηνών, myDATA, πύλη ενοικιαστή',
     paid: 'Πληρώθηκε',
   },
   en: {
@@ -29,7 +29,7 @@ export const OWNER_HOME: Record<'el' | 'en', OwnerHomeCopy> = {
     meter: 'Your file for the accountant',
     next: 'Next step',
     more: 'The full picture of the property',
-    moreHint: 'Net after tax, cash, 12-month forecast, myDATA, tenant portal',
+    moreHint: 'Net for the year, cash, 12-month forecast, myDATA, tenant portal',
     paid: 'Paid',
   },
 };

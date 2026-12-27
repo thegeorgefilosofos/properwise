@@ -18788,15 +18788,20 @@ var CLIMATE_LEVY_FROM_2025 = {
   large: { high: 15, low: 4 }
   // μονοκατοικίες άνω των 80 τ.μ.
 };
-function climateLevyRates(sqm, isHouse) {
-  return isHouse && sqm != null && sqm > 80 ? CLIMATE_LEVY_FROM_2025.large : CLIMATE_LEVY_FROM_2025.small;
+var CLIMATE_LEVY_2024 = {
+  small: { high: 1.5, low: 0.5 },
+  large: { high: 10, low: 4 }
+};
+function climateLevyRates(sqm, isHouse, year) {
+  const t2 = year === 2024 ? CLIMATE_LEVY_2024 : CLIMATE_LEVY_FROM_2025;
+  return isHouse && sqm != null && sqm > 80 ? t2.large : t2.small;
 }
-function isHighSeasonMonth(monthIndex) {
-  return monthIndex >= 3 && monthIndex <= 9;
+function isHighSeasonMonth(monthIndex, year) {
+  return monthIndex >= (year === 2024 ? 2 : 3) && monthIndex <= 9;
 }
-function climateLevyForNights(nightsByMonth, sqm, isHouse) {
-  const r = climateLevyRates(sqm, isHouse);
-  return nightsByMonth.reduce((sum, n, i) => sum + Math.max(0, n) * (isHighSeasonMonth(i) ? r.high : r.low), 0);
+function climateLevyForNights(nightsByMonth, sqm, isHouse, year) {
+  const r = climateLevyRates(sqm, isHouse, year);
+  return nightsByMonth.reduce((sum, n, i) => sum + Math.max(0, n) * (isHighSeasonMonth(i, year) ? r.high : r.low), 0);
 }
 var MUNICIPAL_ACCOM_TAX_RATE = 5e-3;
 var STR_INDIVIDUAL_MAX_PROPERTIES = 2;

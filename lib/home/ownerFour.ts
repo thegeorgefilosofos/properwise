@@ -16,6 +16,8 @@
 // ημερομηνίες με το `grDate`: κανένα ψηφίο δεν γράφεται με το χέρι.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { STR_BUSINESS_FROM, STR_BUSINESS_LABELS } from '../facts/strBusiness'
+
 export interface OwnerFourInput {
   year: number;
   /** YYYY-MM-DD, η μέρα της Αθήνας. */
@@ -30,6 +32,8 @@ export interface OwnerFourInput {
   };
   /** Ο φόρος ενοικίων του έτους για αυτό το ακίνητο, όπως τον βγάζει η μηχανή. */
   rentTax: number;
+  /** Βραχυχρόνια που είναι επιχειρηματικό εισόδημα: ο φόρος δεν υπολογίζεται και το λέει (lib/facts/strBusiness.ts). */
+  strBusiness?: boolean;
   /** Όσα μπήκαν ως σήμερα. */
   received: number;
   /** Όσα περιμένουμε για όλο το έτος (μίσθωμα × 12). Μηδέν όταν δεν ξέρουμε. */
@@ -60,7 +64,7 @@ export function leaseMonthsIn(year: number, start: string | null | undefined, en
 
 export interface OwnerFour {
   enfia: { amount: number | null; missing: boolean; paidOff: boolean; next: { no: number; date: string; amount: number } | null; single: boolean; source: 'declared' | 'lastYear' | 'estimate' | 'none' };
-  tax: { amount: number; let: boolean; unread: boolean };
+  tax: { amount: number; let: boolean; unread: boolean; strBusiness: boolean };
   rent: { kind: 'rent' | 'stays' | 'none'; amount: number | null; expected: number | null; share: number | null; unread: boolean };
 }
 
@@ -84,7 +88,7 @@ export function ownerFour(i: OwnerFourInput): OwnerFour {
       single: plan.length === 1,
       source: i.enfia.source ?? 'declared',
     },
-    tax: { amount: money(i.rentTax), let: earning, unread },
+    tax: { amount: money(i.rentTax), let: earning, unread, strBusiness: !!i.strBusiness },
     rent: earning
       ? { kind: i.shortTerm ? 'stays' : 'rent', amount: received, expected: expected > 0 ? expected : null,
           share: expected > 0 && !unread ? Math.min(1, received / expected) : null, unread }
@@ -127,7 +131,11 @@ export function ownerFourText(
   const unreadNote = en ? 'Try again from the card below' : 'Δοκίμασε ξανά από την κάρτα από κάτω';
   return {
     enfia: { title: `${en ? 'ENFIA' : 'ΕΝΦΙΑ'} ${y}`, value: e.amount == null ? (en ? 'No amount yet' : 'Χωρίς ποσό') : f.fe(e.amount), note: from + enfiaNote },
-    tax: {
+    tax: m.tax.strBusiness && !m.tax.unread ? {
+      title: en ? `Income tax ${y}` : STR_BUSINESS_LABELS.tax(y),
+      value: en ? 'No amount' : 'Χωρίς ποσό',
+      note: en ? `From ${STR_BUSINESS_FROM} short-term rentals up, business tax applies` : STR_BUSINESS_LABELS.short,
+    } : {
       title: en ? `Rental income tax ${y}` : `Φόρος ενοικίων ${y}`,
       value: m.tax.unread ? unreadValue : f.fe(m.tax.amount),
       note: m.tax.unread ? unreadNote : m.tax.let

@@ -8,6 +8,7 @@
 // πηγές και οι σημειώσεις των περιοχών μένουν ελληνικά με `lang="el"`. Οι
 // αναφορές PDF μένουν ελληνικές. Αριθμοί μόνο από τον κώδικα.
 // ═══════════════════════════════════════════════════════════════════════════
+import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
 
 const PLATFORM_FEE_EN = {
   fromStays: 'platform commissions from stays',
@@ -17,6 +18,7 @@ const PLATFORM_FEE_EN = {
 };
 
 export const RETURNS_EN = {
+  strBusiness: STR_BUSINESS_EN,
   // ── Χειροποίητα: οι ετικέτες του lib, το γλωσσάριο, τα σενάρια ──
   greece: 'Greece',
   notLetNote: 'The property isn’t let, so no rental income or return is calculated.',

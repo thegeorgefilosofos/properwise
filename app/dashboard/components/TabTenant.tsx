@@ -138,6 +138,7 @@ import {
   RenewalView,
 } from './TabTenantMoney';
 import { DashboardView, CommView, LegalTaxView, DamagesView, MaintenanceView } from './TabTenantCare';
+import { isIndividualTaxpayer } from '@/lib/accounting/taxProfile';
 import { usePropertyRentTax } from './usePropertyRentTax';
 import { useLoad, type LoadTurn } from '@/app/hooks/useLoad';
 import { plural } from '@/lib/core/greek';
@@ -212,7 +213,7 @@ export async function purgeTenant(io: {
 // ─── Main Export ──────────────────────────────────────────────────────────────
 type DossierTab='overview'|'lease'|'condition'|'legal'|'comm'|'docs';
 
-export default function TabTenant({ propertyId, userId, onStartHandover, plan='free', profileType }:TabTenantProps) {
+export default function TabTenant({ propertyId, userId, onStartHandover, plan='free', profileType, legalForm='individual' }:TabTenantProps) {
   const supabase=createClient();
   // Τα αγγλικά της καρτέλας και του κελύφους, ή `null` στα ελληνικά.
   const E=useAppEn('tenants');
@@ -229,7 +230,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const why=(id:string)=>(E?E.fields[id]?.[1]:undefined)??whyOf(id);
   // Ο φόρος του ακινήτου για το «Νομικά και Φόρος», με την ίδια βάση και την
   // ίδια ενοποίηση με την Επισκόπηση (lib/facts/rentTax.ts).
-  const rentTax=usePropertyRentTax(propertyId,userId,profileType);
+  const rentTax=usePropertyRentTax(propertyId,userId,profileType,isIndividualTaxpayer(profileType??'individual',legalForm));
   const branding=useReportBranding(userId);
   // Ψηφιακό μισθωτήριο: σύνταξη, υπογραφή και των δύο μερών, επαληθεύσιμο PDF.
   const [leaseOpen,setLeaseOpen]=useState(false);

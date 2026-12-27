@@ -15,6 +15,7 @@
 import { type ReportBranding } from '@/lib/reportBranding';
 import { incomeStatement, PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement';
 import { rentalBracketsForYear } from '@/lib/billing/greekTax';
+import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
 import { ABSENT, fpRate } from '@/lib/core/format';
 import { INK, INK_MUTED, PAPER_ALT } from '@/lib/print/ink';
 import {
@@ -54,7 +55,7 @@ export interface StatementCtx {
    * φορολογούμενου (lib/accounting/taxpayerIncome.ts). Χωρίς αυτό, ο φόρος του
    * ακινήτου σαν να ήταν μόνο του.
    */
-  taxShare?: { tax: number; ofPortfolio: boolean };
+  taxShare?: { tax: number; ofPortfolio: boolean; /** Επιχειρηματικό εισόδημα βραχυχρόνιας: ο φόρος δεν υπολογίζεται και η αναφορά γράφει το γιατί. */ strBusinessNote?: string };
   branding?: ReportBranding | null;
 }
 
@@ -84,6 +85,7 @@ export function printPropertyStatement(c: StatementCtx): void {
   // το ακίνητο το μόνο του φορολογούμενου, ενώ το πλακίδιο της Επισκόπησης δείχνει
   // το μερίδιό του στον συνολικό φόρο: με δύο ακίνητα, δύο διαφορετικοί αριθμοί.
   const tax = c.taxShare ? c.taxShare.tax : st.incomeTax;
+  const strNote = c.taxShare?.strBusinessNote;
   const net = c.annualRent - c.expensesYTD - tax;
   const preTax = c.annualRent - c.expensesYTD;
   // Η ΚΑΘΑΡΗ ΑΠΟΔΟΣΗ ΒΓΑΙΝΕΙ ΑΠΟ ΤΑ ΠΟΣΑ ΠΟΥ ΤΥΠΩΝΟΝΤΑΙ ΔΙΠΛΑ ΤΗΣ. Ερχόταν έτοιμη από
@@ -127,8 +129,8 @@ export function printPropertyStatement(c: StatementCtx): void {
 
   const subtitle = [c.propType, c.sqm ? `${c.sqm} τ.μ.` : '', leaseType, c.status].filter(Boolean).map(x => rEsc(String(x))).join(' · ');
   const ownerShare = own != null && own < 100
-    ? `<div class="note"><span class="muted">Αναλογία ιδιοκτήτη (${rEsc(rPct(own))}):</span> έσοδα <strong class="tnum">${rEsc(rEur(c.annualRent * own / 100))}</strong> · καθαρό αποτέλεσμα <strong class="tnum">${rEsc(rSigned(net * own / 100))}</strong></div>` : '';
-  const disclaimer = `Η παρούσα αναφορά έχει ενημερωτικό χαρακτήρα και δεν αποτελεί επίσημο φορολογικό ή λογιστικό έγγραφο. Ο εκτιμώμενος φόρος υπολογίζεται με την προοδευτική κλίμακα ενοικίων ${c.year} και την τεκμαρτή έκπτωση δαπανών ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} (μακροχρόνια μίσθωση φυσικού προσώπου)${c.shortTerm ? ', ενώ στη βραχυχρόνια προστίθενται κατά περίπτωση τέλος ανθεκτικότητας κλιματικής κρίσης και τέλος παρεπιδημούντων' : ''}. Πριν από κάθε υποβολή, επιβεβαίωσε τα ποσά με τον λογιστή ή την ΑΑΔΕ.`;
+    ? `<div class="note"><span class="muted">Αναλογία ιδιοκτήτη (${rEsc(rPct(own))}):</span> έσοδα <strong class="tnum">${rEsc(rEur(c.annualRent * own / 100))}</strong> · ${strNote ? 'καθαρό πριν από τον φόρο εισοδήματος' : 'καθαρό αποτέλεσμα'} <strong class="tnum">${rEsc(rSigned(net * own / 100))}</strong></div>` : '';
+  const disclaimer = `Η παρούσα αναφορά έχει ενημερωτικό χαρακτήρα και δεν αποτελεί επίσημο φορολογικό ή λογιστικό έγγραφο. ${strNote ? '' : `Ο εκτιμώμενος φόρος υπολογίζεται με την προοδευτική κλίμακα ενοικίων ${c.year} και την τεκμαρτή έκπτωση δαπανών ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} (μακροχρόνια μίσθωση φυσικού προσώπου)${c.shortTerm ? ', ενώ στη βραχυχρόνια προστίθενται κατά περίπτωση τέλος ανθεκτικότητας κλιματικής κρίσης και τέλος παρεπιδημούντων' : ''}. `}Πριν από κάθε υποβολή, επιβεβαίωσε τα ποσά με τον λογιστή ή την ΑΑΔΕ.`;
 
   const html = reportHead(`Αναφορά ακινήτου · ${c.propName}`, IDENTITY_CSS)
     + `<body><div class="page">`
@@ -155,20 +157,20 @@ export function printPropertyStatement(c: StatementCtx): void {
   <table><tbody>
     ${reportRow(c.rentIsEstimate ? 'Ακαθάριστα έσοδα (ενοίκια, εκτίμηση)' : 'Ακαθάριστα έσοδα (ενοίκια)', rEur(c.annualRent))}
     ${reportRow('Συνολικές δαπάνες', `−${rEur(c.expensesYTD)}`)}
-    ${reportRow('Καθαρό αποτέλεσμα προ φόρου', rSigned(preTax), 'sub')}
-    ${reportRow('Φόρος εισοδήματος', `−${rEur(tax)}`)}
-    ${reportRow('Καθαρό αποτέλεσμα', rSigned(net), 'result')}
+    ${strNote
+      ? (tax > 0 ? reportRow(STR_BUSINESS_LABELS.longTax, `−${rEur(tax)}`) : '') + reportRow(STR_BUSINESS_LABELS.net, rSigned(net), 'result')
+      : reportRow('Καθαρό αποτέλεσμα προ φόρου', rSigned(preTax), 'sub') + reportRow('Φόρος εισοδήματος', `−${rEur(tax)}`) + reportRow('Καθαρό αποτέλεσμα', rSigned(net), 'result')}
   </tbody></table>
   ${ownerShare}
 
   ${reportSection(`Φορολογική εικόνα ${c.year}`)}
-  <table><tbody>
+  ${strNote ? `<div class="note">${rEsc(strNote)}</div>` : `<table><tbody>
     ${reportRow('Ακαθάριστο εισόδημα ενοικίων', rEur(st.grossIncome))}
     ${reportRow(`Τεκμαρτή έκπτωση δαπανών (${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)})`, `−${rEur(st.presumptiveDeduction)}`)}
     ${reportRow('Φορολογητέο εισόδημα', rEur(st.taxableIncome), 'sub')}
     ${reportRow(c.taxShare?.ofPortfolio ? `Φόρος εισοδήματος, μερίδιο ακινήτου (κλίμακα ${c.year})` : `Φόρος εισοδήματος (κλίμακα ${c.year})`, rEur(tax))}
     ${reportRow('Πραγματικός συντελεστής φόρου', rPct(effRate))}
-  </tbody></table>
+  </tbody></table>`}
 
   ${reportSection(`Ανάλυση δαπανών ${c.year}`)}
   <table>

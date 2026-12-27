@@ -12,6 +12,7 @@
 //
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
+import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
 import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { NET_HERO_LABEL } from '@/lib/facts/labels';
 import { athensParts, athensTime } from '@/lib/core/time';
@@ -148,6 +149,7 @@ const FORECAST_COPY_EN: ForecastCopy = {
 };
 
 export const OVERVIEW_EN = {
+  strBusiness: STR_BUSINESS_EN,
   /** Οι επόμενοι 12 μήνες: η κάρτα «Forecast: the month with the lowest net» (ForecastCard.tsx). */
   forecast: {
     copy: FORECAST_COPY_EN,
@@ -240,7 +242,7 @@ export const OVERVIEW_EN = {
     tax: (y: number) => `Rental income tax ${y}`,
     enfia: (y: number) => `ENFIA ${y}`,
     net: NET_HERO_LABEL.en,
-    parts: { income: 'Income', expenses: 'Expenses', fees: 'Platform fees', tax: 'Tax', taxShare: 'Tax for this property', net: 'Net', feesShort: 'Fees', taxShareShort: 'Rental tax', enfia: 'ENFIA' },
+    parts: { income: 'Income', expenses: 'Expenses', fees: 'Platform fees', tax: 'Tax', taxShare: 'Tax for this property', net: 'Net', feesShort: 'Fees', taxShareShort: 'Rental tax', enfia: 'ENFIA', municipal: 'Visitors’ tax' },
     // Ο καταρράκτης κάτω από τον αριθμό (charts/Waterfall.tsx): το όνομά του και η λέξη της αφαίρεσης.
     flow: { title: 'From rent to net', minus: 'minus' },
     expenses: (y: number) => `Expenses ${y}`,

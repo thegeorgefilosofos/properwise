@@ -7,6 +7,7 @@
 // το ίδιο κλειδί. Τα ποσοστά και τα όρια έρχονται από τον κώδικα, όχι από κείμενο.
 // Το Excel, οι υπενθυμίσεις στο Ημερολόγιο και οι δηλώσεις μένουν ελληνικά.
 // ═══════════════════════════════════════════════════════════════════════════
+import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
 import { MONTHS_EN } from '@/lib/i18n/en/dates';
 import type { Season, PriceFactorKey } from '@/lib/pricing/dynamicPricing';
 
@@ -75,6 +76,7 @@ export const RENTAL_EN = {
   incomeTax: 'Income tax',
   onTheCompanyS: 'On the company’s net profit, after expenses, plus dividend tax on distribution, as in Returns.',
   businessIncomeScaleOn: 'Business income scale on net profit, after expenses, as in Returns.',
+  strBusiness: STR_BUSINESS_EN,
   incomeTaxIfIt: (p0: string | number) => `Income tax ${p0} (if it were your only property)`,
   incomeTax2: (p0: string | number) => `Income tax ${p0}`,
   thisPropertySShare: 'This property’s share of the tax on all your rents, as in E1, the Overview and Returns.',

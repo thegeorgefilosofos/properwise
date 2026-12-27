@@ -29,6 +29,7 @@
 //    ενδεικτικός. Τον φόρο τον βγάζει ο λογιστής, όχι εμείς.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -434,7 +435,7 @@ export default function AccountantPortal() {
               <Card>
                 <div className="acp-tax">
                   <h2 style={{ ...label, color: 'var(--text-secondary)' }}>Ενδεικτικός φόρος εισοδήματος</h2>
-                  <span className="acp-tax-v">{feAuto(estTax)}</span>
+                  <span className="acp-tax-v">{est.strBusiness && !(estTax > 0) ? STR_BUSINESS_LABELS.omitted : feAuto(estTax)}</span>
                 </div>
                 {(() => {
                   const note = taxNote(est, year, totals.hasShare);

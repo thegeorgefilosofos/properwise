@@ -512,55 +512,67 @@ export const RENTAL_TAX_SUMMARY_2026 =
 //
 // Το υψηλότερο κλιμάκιο (15/4) αφορά ΜΟΝΟΚΑΤΟΙΚΙΕΣ >80 τ.μ., ΟΧΙ κάθε ακίνητο
 // >80 τ.μ. (ένα διαμέρισμα 100 τ.μ. παραμένει στο 8/2).
-// Πηγές: ΑΑΔΕ (δήλωση/απόδοση τέλους ανθεκτικότητας), ν.5073/2023, ν.5162/2024.
+// Πηγή: άρθρο 44 ν. 5177/2025 (ΦΕΚ Α΄ 21/14.02.2025, σελ. 457-459), χωρίς ημερομηνία
+// λήξης· πρώτη θέσπιση ν.5073/2023, ποσά από 1/1/2025 ν.5162/2024.
 export const CLIMATE_LEVY_FROM_2025 = {
   small: { high: 8, low: 2 },    // διαμερίσματα/κατοικίες
   large: { high: 15, low: 4 },   // μονοκατοικίες άνω των 80 τ.μ.
 };
 
 /**
- * ΤΟ ΠΡΩΤΟ ΕΤΟΣ ΤΟΥ ΣΗΜΕΡΙΝΟΥ ΚΑΘΕΣΤΩΤΟΣ ΤΟΥ ΤΕΛΟΥΣ.
+ * Ο ΠΙΝΑΚΑΣ ΤΟΥ 2024: άρθρο 53 ν. 4389/2016 όπως αντικαταστάθηκε με το άρθρο 30
+ * ν. 5073/2023 (ΦΕΚ Α΄ 204/11.12.2023, σελ. 6363), παρ. 1Α και 1Β περ. γ΄. Υψηλή
+ * περίοδος Μάρτιος έως Οκτώβριος, χαμηλή Νοέμβριος έως Φεβρουάριος. Ως τις
+ * 27/12/2026 η χρήση 2024 υπολογιζόταν με τα ποσά του 2025: 8€ αντί για 1,50€.
+ */
+export const CLIMATE_LEVY_2024 = {
+  small: { high: 1.5, low: 0.5 },
+  large: { high: 10, low: 4 },
+};
+
+/**
+ * ΤΟ ΠΡΩΤΟ ΕΤΟΣ ΜΕ ΠΙΝΑΚΑ ΤΟΥ ΤΕΛΟΥΣ ΣΤΗ ΒΡΑΧΥΧΡΟΝΙΑ.
  *
- * ΤΟ ΣΦΑΛΜΑ ΠΟΥ ΣΗΜΑΔΕΥΕΤΑΙ. Ο επιλογέας έτους στη Λογιστική είναι ελεύθερο
+ * ΓΙΑΤΙ ΜΕΝΕΙ Η ΣΗΜΑΙΑ. Ο επιλογέας έτους στη Λογιστική είναι ελεύθερο
  * βηματάκι ±1: ο χρήστης φτάνει στο 2024 με δύο κλικ. Ο φόρος εισοδήματος
  * σέβεται το έτος (`rentalBracketsForYear`) — το τέλος όχι. Στο 2024 ίσχυαν
  * ΑΛΛΑ ποσά (ν.5073/2023, πριν την αύξηση του ν.5162/2024) ΚΑΙ άλλα όρια
  * περιόδου, οπότε η ίδια οθόνη έβγαζε σωστό φόρο πάνω σε λάθος τέλος.
  *
- * ΓΙΑΤΙ ΣΗΜΑΙΑ ΚΑΙ ΟΧΙ ΔΕΥΤΕΡΟΣ ΠΙΝΑΚΑΣ. Τα ποσά του 2024 δεν τα έχω
- * επιβεβαιώσει από την ΑΑΔΕ, μόνο από δημοσιεύματα. Αυτό το αρχείο έχει ήδη
- * γραμμένο τον κανόνα του για τέτοιες περιπτώσεις — «για έτη που δεν ξέρουμε
- * δεν εφευρίσκουμε ποσό». Ο υπολογισμός συνεχίζει με τους σημερινούς
- * συντελεστές, αλλά το λέει ρητά αντί να το κρύβει.
+ * Από τις 27/12/2026 το 2024 έχει δικό του πίνακα (CLIMATE_LEVY_2024), από το
+ * ΦΕΚ. Για έτη πριν το 2024 δεν υπάρχει πίνακας: ο υπολογισμός συνεχίζει με
+ * τους σημερινούς συντελεστές και η οθόνη το λέει.
  */
 export const FIRST_YEAR_CURRENT_LEVY = 2025;
+const FIRST_YEAR_LEVY_TABLE = 2024;
 
-/** Ισχύουν οι σημερινοί συντελεστές ΤΑΚΚ για αυτό το έτος; */
+/** Έχουμε πίνακα ΤΑΚΚ για αυτό το έτος; */
 export const currentLevyRegime = (year?: number | null): boolean =>
-  year == null || !isFinite(year) || year >= FIRST_YEAR_CURRENT_LEVY;
+  year == null || !isFinite(year) || year >= FIRST_YEAR_LEVY_TABLE;
 
 /**
  * Συντελεστές ΤΑΚΚ ανά διανυκτέρευση. Το υψηλότερο κλιμάκιο ισχύει μόνο για
  * ΜΟΝΟΚΑΤΟΙΚΙΑ άνω των 80 τ.μ.· τα διαμερίσματα (ακόμη και >80 τ.μ.) στο βασικό.
  */
-export function climateLevyRates(sqm?: number | null, isHouse?: boolean): { high: number; low: number } {
-  return isHouse && sqm != null && sqm > 80 ? CLIMATE_LEVY_FROM_2025.large : CLIMATE_LEVY_FROM_2025.small;
+export function climateLevyRates(sqm?: number | null, isHouse?: boolean, year?: number): { high: number; low: number } {
+  const t = year === 2024 ? CLIMATE_LEVY_2024 : CLIMATE_LEVY_FROM_2025;
+  return isHouse && sqm != null && sqm > 80 ? t.large : t.small;
 }
 
 /** Σύντομη περιγραφή του ΤΑΚΚ (για τον βοηθό / tooltips) — ενδεικτικές τιμές 2025. */
 export const CLIMATE_LEVY_SUMMARY_2025 =
   'Τέλος Ανθεκτικότητας στην Κλιματική Κρίση (βραχυχρόνια μίσθωση, ανά διανυκτέρευση, ανά ακίνητο). Δεν είναι ενιαίο: εξαρτάται από τον τύπο του ακινήτου και την περίοδο. Ενδεικτικά 2025, διαμερίσματα/κατοικίες περίπου 8€ στην υψηλή περίοδο (Απρίλιος-Οκτώβριος) και 2€ στη χαμηλή· μονοκατοικίες άνω των 80 τ.μ. περίπου 15€ και 4€ αντίστοιχα. Τα ακριβή ποσά και οι μήνες ορίζονται από την ΑΑΔΕ, επιβεβαίωσέ τα εκεί ή με τον λογιστή σου.';
 
-/** Υψηλή τουριστική περίοδος (Απρ–Οκτ). monthIndex: 0=Ιανουάριος. */
-export function isHighSeasonMonth(monthIndex: number): boolean {
-  return monthIndex >= 3 && monthIndex <= 9;
+/** Υψηλή περίοδος: Απρ–Οκτ, το 2024 Μαρ–Οκτ. monthIndex: 0=Ιανουάριος. */
+export function isHighSeasonMonth(monthIndex: number, year?: number): boolean {
+  return monthIndex >= (year === 2024 ? 2 : 3) && monthIndex <= 9;
 }
 
 /** Ετήσιο ΤΑΚΚ από διανυκτερεύσεις ανά μήνα (12 τιμές, 0=Ιαν), με βάση τύπο/μέγεθος. */
-export function climateLevyForNights(nightsByMonth: number[], sqm?: number | null, isHouse?: boolean): number {
-  const r = climateLevyRates(sqm, isHouse);
+export function climateLevyForNights(nightsByMonth: number[], sqm?: number | null, isHouse?: boolean, year?: number): number {
+  const r = climateLevyRates(sqm, isHouse, year);
   return nightsByMonth.reduce((sum, n, i) =>
-    sum + Math.max(0, n) * (isHighSeasonMonth(i) ? r.high : r.low), 0);
+    sum + Math.max(0, n) * (isHighSeasonMonth(i, year) ? r.high : r.low), 0);
 }
 
 // ── Τέλος Παρεπιδημούντων (δημοτικό τέλος διαμονής), 0,5% επί των μεικτών ──────
@@ -595,12 +607,24 @@ export const STR_INDIVIDUAL_MAX_PROPERTIES = 2;
  * ΑΑΔΕ, Συχνές ερωτήσεις βραχυχρόνιας μίσθωσης (23.9.2025), ερ. 8–9, όπως
  * τις παραθέτει ο οδηγός app/odigos/airbnb-takk-2026.
  *
- * ΜΟΝΟ η ειδοποίηση «χρειάζεται έναρξη» (lib/property/ama.ts) κοιτά το έτος.
+ * Το έτος το κοιτούν η ειδοποίηση «χρειάζεται έναρξη» (lib/property/ama.ts) και
+ * ο φόρος (`isStrBusinessIncome` από κάτω).
  * Η `isMunicipalTaxExempt` πιο κάτω κρίνει μόνο από ιδιότητα και πλήθος
  * ακινήτων, χωρίς έτος: κοινό με την ειδοποίηση είναι μόνο το όριο
  * `STR_INDIVIDUAL_MAX_PROPERTIES`.
  */
 export const STR_BUSINESS_RULE_FROM_YEAR = 2024;
+
+/**
+ * ΕΙΝΑΙ ΕΠΙΧΕΙΡΗΜΑΤΙΚΟ ΤΟ ΕΙΣΟΔΗΜΑ ΤΗΣ ΒΡΑΧΥΧΡΟΝΙΑΣ; Ο κανόνας του άρθρου 39Α ΚΦΕ
+ * σε ένα σημείο, για κάθε οθόνη: από τρία ακίνητα και πάνω ή όταν εκμισθώνει
+ * νομικό πρόσωπο. Τότε η κλίμακα ενοικίων και η έκπτωση 5% δεν ισχύουν. Το
+ * πλήθος το δίνει μόνο η `shortTermCountOf` (lib/accounting/taxpayer.ts).
+ */
+export function isStrBusinessIncome(o: { year: number; shortTermCount: number; individual?: boolean }): boolean {
+  return o.year >= STR_BUSINESS_RULE_FROM_YEAR
+    && (o.individual === false || o.shortTermCount > STR_INDIVIDUAL_MAX_PROPERTIES);
+}
 
 /** Είναι το ακίνητο εξαιρεμένο από το τέλος παρεπιδημούντων; Κριτήριο: ιδιότητα
  * (φυσικό πρόσωπο) και αριθμός ακινήτων (≤2), όχι μέγεθος/τύπος. Την εξαίρεση τη

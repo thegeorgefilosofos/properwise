@@ -98,7 +98,9 @@ import type { PlanId } from '@/lib/billing/plans';
 
 export interface TabTenantProps { propertyId:string; userId:string; onStartHandover?:(tenantName:string,tenantPhone:string,type:'check_in'|'check_out')=>void; plan?:PlanId;
   /** Ο τύπος λογαριασμού: κρίνει ποιος είναι ο φορολογούμενος στον φόρο ενοικίων (`taxpayerScope`). */
-  profileType?:'individual'|'professional'; }
+  profileType?:'individual'|'professional';
+  /** Η νομική μορφή: εταιρεία σημαίνει επιχειρηματική βραχυχρόνια (`isIndividualTaxpayer`). */
+  legalForm?:import('@/lib/accounting/dossier').LegalForm; }
 
 
 // ─── Τύπος επίπλωσης ───────────────────────────────────────────────────────────

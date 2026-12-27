@@ -120,7 +120,10 @@ const InviteTenant = dynamic(() => import('./InviteTenant'), { ssr: false })
 const MydataOverview = MYDATA_ON ? dynamic(() => import('./MydataOverview'), { ssr: false }) : null
 import { athensToday, isoYear, isoMonth } from '@/lib/core/time'
 import { type IncomeRent } from '@/lib/income/propertyIncome'
-import { yearExpensesOf, expenseParts, expensePartsShort, EXPENSE_LABELS, INCOME_LABELS, rentIncome, yieldIncome, propertyStatus, hostingReceipts, hostingParts, hostingPartsShort, HOSTING_LABELS, YIELD_LABELS, YIELD_SHORT_LABELS, YIELD_INCOME_SHORT_LABELS, yieldCosts, yieldPlatformFees, PLATFORM_FEE_LABELS, NET_PARTS_LABELS, enfiaYear, closedTaxRefs, propertyRentTax, targetMonthlyOf, rentTaxBasisLabel } from '@/lib/facts'
+import { yearExpensesOf, expenseParts, expensePartsShort, EXPENSE_LABELS, INCOME_LABELS, rentIncome, yieldIncome, propertyStatus, hostingReceipts, hostingParts, hostingPartsShort, HOSTING_LABELS, YIELD_LABELS, YIELD_SHORT_LABELS, YIELD_INCOME_SHORT_LABELS, yieldCosts, yieldPlatformFees, PLATFORM_FEE_LABELS, NET_PARTS_LABELS, enfiaYear, closedTaxRefs, propertyRentTax, targetMonthlyOf, rentTaxBasisLabel, STR_BUSINESS_LABELS } from '@/lib/facts'
+import { isIndividualTaxpayer } from '@/lib/accounting/taxProfile'
+import { shortTermCountOf } from '@/lib/accounting/taxpayer'
+import { municipalAccommodationTax } from '@/lib/billing/greekTax'
 import { useEnfiaSettings, useEnfiaInstalmentCounts } from './useEnfia'
 import type { ClientStaysRow } from '@/lib/supabase/tables'
 import { useLoad, type LoadTurn } from '@/app/hooks/useLoad'
@@ -684,13 +687,20 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       : { rents: portfolioIncome.rents.filter(r => r.property_id === p.id), stays: portfolioIncome.stays.filter(st => st.property_id === p.id),
           leaseMonthly: row?.lease, targetMonthly: row?.target, viaBank: row?.viaBank ?? true }];
   }));
-  const rentTax = propertyRentTax({ props: properties, propertyId: prop.id, ownerClientIds: taxpayerScope(profileType, portfolioIncome.owners), income: taxInputs, year, today: todayAthens });
+  const rentTax = propertyRentTax({ props: properties, propertyId: prop.id, ownerClientIds: taxpayerScope(profileType, portfolioIncome.owners), income: taxInputs, year, today: todayAthens, individual: isIndividualTaxpayer(profileType, legalForm) });
   const portfolioTax = rentTax.consolidated;
   // Χωρίς `Math.round`: 1.060,20€ γραφόταν «1.060,00€», λεπτά που δεν υπάρχουν.
   // Η στρογγυλοποίηση ανήκει στην εμφάνιση, που ήδη γράφει δύο δεκαδικά.
   // Ο φόρος βγαίνει στο ποσοστό συνιδιοκτησίας· τα πλακίδια δείχνουν όλο το
   // ακίνητο, οπότε ο αριθμός ανάγεται στο ακίνητο με τον ίδιο συντελεστή.
   const estTax = rentTax.tax;
+  // ΒΡΑΧΥΧΡΟΝΙΑ ΠΟΥ ΕΙΝΑΙ ΕΠΙΧΕΙΡΗΜΑΤΙΚΟ ΕΙΣΟΔΗΜΑ (άρθρο 39Α ΚΦΕ, 27/12/2026): ο
+  // φόρος της δεν υπολογίζεται. Κάθε καθαρό εδώ γράφει «πριν από τον φόρο
+  // εισοδήματος» και καμία γραμμή δεν δείχνει φόρο 0,00€ (lib/facts/strBusiness.ts).
+  const strBusiness = rentTax.strBusiness;
+  const SB = EO ? EO.strBusiness : STR_BUSINESS_LABELS;
+  const noTax = strBusiness && estTax <= 0;
+  const strNote = SB.why({ company: !isIndividualTaxpayer(profileType, legalForm), longTax: !noTax });
   // ΕΝΑ ΝΟΥΜΕΡΟ ΠΡΩΤΟ (02.10.2026). Η Επισκόπηση άνοιγε με ημερομηνία και
   // κουμπί PDF· ο πρώτος αριθμός ήταν κάτω από τη Νόα. Ο ίδιος υπολογισμός με
   // το πλακίδιο «Καθαρό αποτέλεσμα»: σε ακίνητο με έσοδα το καθαρό, αλλιώς οι
@@ -709,9 +719,16 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // Χωρίς αυτόν η κορυφή έγραφε 2.104,09€ και η Λογιστική 1.676,09€ για το ίδιο
   // ακίνητο. Ενα καθαρό, μία συνάρτηση (lib/accounting/net.ts). Ο ΕΝΦΙΑ που
   // καταχωρήθηκε ήδη ως δαπάνη δεν αφαιρείται δεύτερη φορά.
-  const netParts = { income: annualRent, expenses: costs.recorded, fees: costs.stayFees, tax: estTax,
+  // ΤΟ ΤΕΛΟΣ ΠΑΡΕΠΙΔΗΜΟΥΝΤΩΝ, ΟΠΩΣ ΣΤΗ ΛΟΓΙΣΤΙΚΗ: με τρία βραχυχρόνια οφείλεται και τα
+  // δύο «Καθαρό πριν από τον φόρο εισοδήματος» διέφεραν ακριβώς κατά αυτό. Σε όποιον
+  // εξαιρείται είναι μηδέν, οπότε δεν αλλάζει τίποτα (`isMunicipalTaxExempt`).
+  const municipalOf = (gross: number) => strBusiness ? municipalAccommodationTax(gross, {
+    individual: isIndividualTaxpayer(profileType, legalForm),
+    propertyCount: shortTermCountOf(properties, prop.id, taxpayerScope(profileType, portfolioIncome.owners)),
+  }) : 0;
+  const netParts = { municipal: yi.basis === 'stays' ? municipalOf(annualRent) : 0, income: annualRent, expenses: costs.recorded, fees: costs.stayFees, tax: estTax,
     enfia: enfiaNotRecorded(enfiaNow.inUse.annual, yExp.entries) };
-  const netYear = netAfterTax({ income: netParts.income, expenses: netParts.expenses, fees: netParts.fees, incomeTax: netParts.tax, propertyTaxes: netParts.enfia });
+  const netYear = netAfterTax({ income: netParts.income, expenses: netParts.expenses, fees: netParts.fees, incomeTax: netParts.tax, propertyTaxes: netParts.enfia + netParts.municipal });
   const heroValue = heroIsNet ? netYear : projectedExpYear;
   // ── ΤΟ ΠΕΡΣΙΝΟ ΚΑΘΑΡΟ, ΜΕ ΤΙΣ ΙΔΙΕΣ ΣΥΝΑΡΤΗΣΕΙΣ (21/12/2026) ──────────────
   // Ιδια μέρη με το φετινό: έσοδα, δαπάνες, προμήθειες, φόρος ενοικίων του
@@ -732,9 +749,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
         ? { rents: pr.rents, stays: hostStays, viaBank: tenantFull?.e_payment !== false }
         : { rents: pr.allRents.filter(r => r.property_id === p.id), stays: portfolioIncome.stays.filter(st => st.property_id === p.id), viaBank: row?.viaBank ?? true }];
     }));
-    const pTax = propertyRentTax({ props: properties, propertyId: prop.id, ownerClientIds: taxpayerScope(profileType, portfolioIncome.owners), income: pInputs, year: py, today: end }).tax;
+    const pTax = propertyRentTax({ props: properties, propertyId: prop.id, ownerClientIds: taxpayerScope(profileType, portfolioIncome.owners), income: pInputs, year: py, today: end, individual: isIndividualTaxpayer(profileType, legalForm) }).tax;
     const pEnfia = enfiaNotRecorded(enfiaYear(enfiaSettings, py, enfiaFacts).inUse.annual, pExp.entries);
-    return netAfterTax({ income: pfi.received, expenses: pExp.total, fees: pFees.annual, incomeTax: pTax, propertyTaxes: pEnfia });
+    return netAfterTax({ income: pfi.received, expenses: pExp.total, fees: pFees.annual, incomeTax: pTax, propertyTaxes: pEnfia + (pfi.source === 'stays' ? municipalOf(pfi.received) : 0) });
   })();
   const yoyPct = yoyChange(netYear, prevNet);
   // ── ΤΟ ΠΡΩΤΟ ΑΚΙΝΗΤΟ: Ο ΦΟΡΟΣ ΣΤΗΝ ΚΟΡΥΦΗ (κριτική σχεδίασης, 13/11/2026) ──
@@ -785,8 +802,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       { label: NET_PARTS_LABELS.income, amount: netParts.income },
       { label: NET_PARTS_LABELS.expenses, amount: netParts.expenses },
       ...(netParts.fees > 0 ? [{ label: NET_PARTS_LABELS.fees, amount: netParts.fees }] : []),
-      { label: portfolioTax.count > 1 ? NET_PARTS_LABELS.taxShare : NET_PARTS_LABELS.tax, amount: netParts.tax },
-      { label: NET_PARTS_LABELS.net, amount: netYear },
+      ...(noTax ? [] : [{ label: strBusiness ? STR_BUSINESS_LABELS.longTax : portfolioTax.count > 1 ? NET_PARTS_LABELS.taxShare : NET_PARTS_LABELS.tax, amount: netParts.tax }]),
+      { label: strBusiness ? STR_BUSINESS_LABELS.net : NET_PARTS_LABELS.net, amount: netYear },
     ]} />
   );
   const taxNote = consolidationSummary(portfolioTax, fmtEur);
@@ -877,7 +894,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       propType: prop.prop_type, ownershipPct: prop.ownership == null ? null : Number(prop.ownership), postalCode: prop.postal_code,
       instalmentCounts: enfiaCounts,
     } },
-    incomeTax: personTax ? { statements: incomeTaxDocs, estimate: estTax > 0 ? { taxYear: year, amount: estTax } : null } : null,
+    incomeTax: personTax && !strBusiness ? { statements: incomeTaxDocs, estimate: estTax > 0 ? { taxYear: year, amount: estTax } : null } : null,
     loans: [...loans],
     insurance: { expiry: prop.insurance_expiry, amount: prop.insurance_amount },
     ledger: [...ledger.entries],
@@ -890,7 +907,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     ...(isShortTerm(prop) ? [forecast.basis === 'outflows'
       ? (FN ? FN.shortTermNoHistory : FORECAST_SHORT_NOTE_EL.noHistory)
       : (FN ? FN.shortTerm : FORECAST_SHORT_NOTE_EL.history)] : []),
-    ...(isLet(prop) && !personTax ? [FN ? FN.business : 'Ο φόρος εισοδήματος δεν μπαίνει εδώ: σε επιχείρηση οι δόσεις ακολουθούν άλλους κανόνες.'] : []),
+    ...(strBusiness ? [`${SB.before}. ${strNote}`] : isLet(prop) && !personTax ? [FN ? FN.business : 'Ο φόρος εισοδήματος δεν μπαίνει εδώ: σε επιχείρηση οι δόσεις ακολουθούν άλλους κανόνες.'] : []),
   ];
 
 
@@ -1097,7 +1114,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   const four = ownerFour({
     year, today: todayAthens, let: isLet(prop), shortTerm: isShortTerm(prop),
     enfia: { annual: enfiaNow.annual, instalments: enfiaNow.instalments, source: enfiaNow.inUse.source },
-    rentTax: estTax, received: fi.received, expected: fi.expected,
+    rentTax: estTax, strBusiness: noTax, received: fi.received, expected: fi.expected,
     // Μίσθωση που ξεκίνησε ή λήγει μέσα στη χρονιά: το «από» μετρά μόνο τους μήνες της.
     leaseMonths: readStatus(prop) === 'rent_long' ? leaseMonthsIn(year, tenantFull?.lease_start, tenantFull?.lease_end) : undefined,
     unread: moneyGap,
@@ -1199,7 +1216,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           // όχι ο στόχος ενοικίου.
           monthlyRent: isShortTerm(prop) && annualRent > 0 ? annualRent / 12 : rent, rentIsEstimate: incomeIsEstimate, annualRent, grossYield, netYield,
           expensesYTD: totalExpYear, categories: catEntries, branding,
-          taxShare: { tax: estTax, ofPortfolio: portfolioTax.count > 1 },
+          taxShare: { tax: estTax, ofPortfolio: portfolioTax.count > 1, strBusinessNote: strBusiness ? STR_BUSINESS_LABELS.note({ company: !isIndividualTaxpayer(profileType, legalForm), longTax: !noTax }) : undefined },
         }) },
           { key:'facts', label: EO ? EO.hero.facts : 'Στοιχεία ακινήτου', icon:<Building2 size={14} aria-hidden="true"/>, onClick: ()=>onNavigate('edit') },
         ]} />
@@ -1283,8 +1300,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
               ακινήτου ΔΕΝ κρύβεται: ακολουθεί αμέσως, σε μικρή γραμμή, χωρίς κλικ. */}
           {(heroIsNet || enfiaMissing) && (
           <div style={{display:'flex',alignItems:'center',gap:4,fontFamily:T.font.sans,fontSize:'var(--fs-note)',color:'var(--text-secondary)'}}>{EO
-            ? (enfiaMissing ? EO.hero.enfia(enfiaNext?.year ?? year) : EO.hero.net(year))
-            : enfiaMissing ? `ΕΝΦΙΑ ${enfiaNext?.year ?? year}` : NET_HERO_LABEL.el(year)}
+            ? (enfiaMissing ? EO.hero.enfia(enfiaNext?.year ?? year) : strBusiness ? SB.netYear(year) : EO.hero.net(year))
+            : enfiaMissing ? `ΕΝΦΙΑ ${enfiaNext?.year ?? year}` : strBusiness ? SB.netYear(year) : NET_HERO_LABEL.el(year)}
             {/* Η «Ανάγνωση ποσών» της χρονιάς ζει εδώ όταν η κορυφή λέει τα μέρη της. */}
             {heroCarriesYear && speakYear}</div>
           )}
@@ -1342,8 +1359,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             const parts = [
               { label: L.expenses, amount: netParts.expenses },
               ...(netParts.fees > 0 ? [{ label: L.feesShort, full: fullOf[L.feesShort], amount: netParts.fees }] : []),
-              { label: taxLabel, full: fullOf[taxLabel], amount: netParts.tax },
+              ...(noTax ? [] : [{ label: strBusiness ? L.taxShareShort : taxLabel, full: strBusiness ? SB.longTax : fullOf[taxLabel], amount: netParts.tax }]),
               ...(netParts.enfia > 0 ? [{ label: L.enfia, amount: netParts.enfia }] : []),
+              ...(netParts.municipal > 0 ? [{ label: L.municipal, amount: netParts.municipal }] : []),
             ];
             return (
               <NetWaterfall className="ov-net-flow" format={EO ? EO.f.fe : fmtEur}
@@ -1351,12 +1369,12 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
                 net={{ label: L.net, amount: netYear }}
                 // Η ΠΡΟΤΑΣΗ ΕΥΘΥΝΗΣ ΑΥΤΟΥΣΙΑ (22/12/2026): εδώ ισχύει ολόκληρη, γιατί ο
                 // χρήστης έχει λογαριασμό και η διόρθωση τον ειδοποιεί (lib/legal/corrections.ts).
-                caption={captionText(EO ? LIABILITY_LINE.en : LIABILITY_LINE.el)} />
+                caption={captionText(`${strBusiness ? `${strNote} ` : ''}${EO ? LIABILITY_LINE.en : LIABILITY_LINE.el}`)} />
             );
           })()}
           {/* Ο ΦΟΡΟΣ ΤΟΥ ΠΡΩΤΟΥ ΑΚΙΝΗΤΟΥ ΜΕΝΕΙ, ΑΠΟ ΚΑΤΩ: ο ίδιος αριθμός που είδε στον
               οδηγό (ίδια `propertyRentTax`), όχι πια ως πρώτη εντύπωση. */}
-          {taxHero && !rentMissing && !moneyGap && !heroIsNet && (
+          {taxHero && !rentMissing && !moneyGap && !heroIsNet && !noTax && (
             <div style={{fontFamily:T.font.sans,fontSize:'var(--fs-sm)',color:'var(--text-secondary)',marginTop:4,fontVariantNumeric:'tabular-nums'}}>{EO ? EO.hero.taxLine(year, EO.f.fe(estTax)) : `Φόρος ενοικίων ${year} · ${fmtEur(estTax)}`}</div>
           )}
           {/* ΧΩΡΙΣ ΓΡΑΜΜΗ ΩΡΑΣ (αξιολόγηση «πιο απλό», 29/11/2026). «Κυριακή
@@ -1663,6 +1681,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           // στο σύνολο και αυτό εδώ είναι το κομμάτι που αναλογεί. Με ένα
           // ακίνητο δεν μοιράζεται τίποτα: είναι όλος ο φόρος του. Η ετικέτα
           // λέει το καθένα στη θέση του και η πλήρης εξήγηση μένει στο ⓘ.
+          strBusiness ? { label: noTax ? STR_BUSINESS_LABELS.tax(year) : STR_BUSINESS_LABELS.longTax, value: noTax ? STR_BUSINESS_LABELS.omitted : fmtEur(estTax), title: STR_BUSINESS_LABELS.note({ longTax: !noTax }) } :
           { label: portfolioTax.count>1 ? NET_PARTS_LABELS.taxShare : 'Φόρος ενοικίου', value:fmtEur(estTax), fact: 'tax-year',
             // «ΠΩΣ ΒΓΑΙΝΕΙ Ο ΦΟΡΟΣ» ΣΤΟ ⓘ ΤΟΥ ΠΛΑΚΙΔΙΟΥ (αξιολόγηση σχεδίασης 3). Ηταν
             // παράγραφος κάτω από τα ποσά· ανήκει στη γραμμή που εξηγεί.
@@ -1687,13 +1706,13 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           // Η ΠΡΟΜΗΘΕΙΑ ΤΩΝ ΔΙΑΜΟΝΩΝ ΛΕΓΕΤΑΙ ΜΕ ΤΟ ΟΝΟΜΑ ΤΗΣ. Δεν είναι στις «Δαπάνες
           // έτους» (εκείνες είναι ίδιες σε κάθε οθόνη), οπότε το αποτέλεσμα τη
           // γράφει από κάτω ώστε η αφαίρεση να φαίνεται.
-          { label:'Καθαρό έτους', value:fmtEur(net), fact: 'net-year-tile',
+          { label: strBusiness ? STR_BUSINESS_LABELS.net : 'Καθαρό έτους', value:fmtEur(net), fact: 'net-year-tile',
             // Η ΠΡΟΜΗΘΕΙΑ ΕΙΝΑΙ ΣΤΟ ΜΗΔΕΝ ΟΤΑΝ ΔΕΝ ΥΠΑΡΧΕΙ: ο έλεγχος του αθροίσματος
             // τη διαβάζει πάντα: «δεν φαίνεται» δεν είναι «μηδέν».
             // Ο ΕΝΦΙΑ του καθαρού, για τον ίδιο έλεγχο (lib/accounting/net.ts).
-            facts: { ...(netParts.fees > 0 ? {} : { 'fees-year': fmtEur(0) }), 'enfia-year': fmtEur(netParts.enfia) },
+            facts: { ...(netParts.fees > 0 ? {} : { 'fees-year': fmtEur(0) }), 'enfia-year': fmtEur(netParts.enfia), ...(netParts.municipal > 0 ? { 'municipal-year': fmtEur(netParts.municipal) } : {}) },
             sub: costs.stayFees > 0 ? `μετά από ${fmtEur(costs.stayFees)} ${PLATFORM_FEE_LABELS.short}` : undefined,
-            title: costs.stayFees > 0
+            title: strBusiness ? STR_BUSINESS_LABELS.note({ longTax: !noTax }) : costs.stayFees > 0
               ? `Ακαθάριστα έσοδα μείον δαπάνες μείον ${fmtEur(costs.stayFees)} ${PLATFORM_FEE_LABELS.fromStays} μείον τον φόρο γι’ αυτό το ακίνητο${netParts.enfia > 0 ? ` μείον ${fmtEur(netParts.enfia)} ΕΝΦΙΑ` : ''}. ${PLATFORM_FEE_LABELS.note}${stayFees.ownMonths > 0 ? ` ${PLATFORM_FEE_LABELS.ownMonths}` : ''} Δεν περιλαμβάνει δόσεις δανείου.`
               : `Ακαθάριστα έσοδα μείον δαπάνες μείον τον φόρο γι’ αυτό το ακίνητο${netParts.enfia > 0 ? ` μείον ${fmtEur(netParts.enfia)} ΕΝΦΙΑ` : ''}. Δεν περιλαμβάνει δόσεις δανείου.` },
         ] : [

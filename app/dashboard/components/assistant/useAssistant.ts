@@ -33,6 +33,7 @@ import {
   hostingReceipts, HOSTING_LABELS, enfiaYear, enfiaSplit,
   isClosedStatus, closedTaxRefs, nextEnfiaDue, nextTaxObligations, taxProfileOfStatus, dueText, daysFrom, isOverdue,
 } from '@/lib/facts'
+import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness'
 import { useEnfiaSettings, useEnfiaInstalmentCounts } from '../useEnfia'
 import { computeInsights, type Insight } from '@/lib/insights/engine'
 import {
@@ -557,7 +558,10 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
     // Για τον έλεγχο ίδιου αριθμού (e2e:samenum:dash): το ποσό που λέει η πρόταση.
     setNoaFacts(isShortAcct || rentFromTarget || rentFig.uncollected <= 0 ? {} : { 'noa-rent-uncollected': fe(rentFig.uncollected) });
     const acctProv = taxProvision(acctStmt, now.getMonth() + 1);
-    const accountingLine = acctGross > 0
+    // Επιχειρηματική βραχυχρόνια: κανένα ποσό φόρου για να μη το πει η Νόα· το γιατί με τα ίδια λόγια με την οθόνη.
+    const accountingLine = acctGross > 0 && isShortAcct && propContext.strBusiness
+      ? `Λογιστική ${year} (βραχυχρόνια μίσθωση): μεικτά έσοδα ${eur(Math.round(acctStmt.grossIncome))}. ${STR_BUSINESS_LABELS.note()} Μην πεις ποσό φόρου ενοικίων για αυτό το ακίνητο.`
+      : acctGross > 0
       ? `Λογιστική ${year} (${isShortAcct ? 'βραχυχρόνια' : 'μακροχρόνια'} μίσθωση): μεικτά έσοδα ${eur(Math.round(acctStmt.grossIncome))}${!isShortAcct && rentFromTarget ? ' (βάσει ενοικίου-στόχου, δεν έχουν καταχωρηθεί δόσεις)' : ''}${!isShortAcct && !rentFromTarget && rentFig.uncollected > 0 ? `, από τα οποία ανείσπρακτα ${fe(rentFig.uncollected)}` : ''}${!isShortAcct && !rentFromTarget && rentFig.notYetDue > 0 ? `${rentFig.uncollected > 0 ? ' και' : ', από τα οποία'} ${fe(rentFig.notYetDue)} αναμένονται έως 31/12` : ''}, φορολογητέο ${eur(Math.round(acctStmt.taxableIncome))}, εκτιμώμενος φόρος εισοδήματος ${eur(Math.round(acctStmt.incomeTax))} (μέσος συντελεστής ${fp((acctStmt.effectiveRate * 100))}), καθαρό αποτέλεσμα ${eur(Math.round(acctStmt.netProfit))}. Πρόταση πρόβλεψης φόρου: περίπου ${eur(Math.round(acctProv.monthly))} τον μήνα να μπαίνουν στην άκρη. Εκτίμηση με την κλίμακα 2026 (τεκμαρτή έκπτωση 5% σε μακροχρόνια και σε βραχυχρόνια χωρίς υπηρεσίες, εφόσον η είσπραξη γίνεται μέσω τράπεζας)· τα ποσά είναι ενδεικτικά, έλεγχος με λογιστή.`
       : '';
 

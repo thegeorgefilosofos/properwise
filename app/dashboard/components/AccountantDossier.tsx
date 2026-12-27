@@ -414,6 +414,7 @@ export interface DossierExportSource {
   ownerAfm?: string
   statementLines: AccountantStatementLine[]
   provisionMonthly: number
+  strBusinessNote?: string
   book: AccountantMovement[]
   /** Παρόν μόνο για όποιον όντως χαρακτηρίζει έξοδα στο myDATA. */
   myData?: { vat: VatDeduction }
@@ -563,6 +564,7 @@ export default function AccountantDossier({
       ownerAfm: exportSource.ownerAfm,
       statementLines: exportSource.statementLines,
       provisionMonthly: exportSource.provisionMonthly,
+      strBusinessNote: exportSource.strBusinessNote,
       book: exportSource.book,
       myData: exportSource.myData,
       assets: exportSource.assets,

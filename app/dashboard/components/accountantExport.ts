@@ -67,6 +67,8 @@ export interface AccountantBundleInput {
   ownerAfm?: string;
   statementLines: AccountantStatementLine[];
   provisionMonthly: number;
+  /** Επιχειρηματική βραχυχρόνια: γιατί λείπει ο φόρος εισοδήματος (lib/facts/strBusiness.ts). */
+  strBusinessNote?: string;
   book: AccountantMovement[];
   /**
    * Η ΣΤΗΛΗ myDATA ΥΠΑΡΧΕΙ ΜΟΝΟ ΓΙΑ ΟΠΟΙΟΝ ΚΑΝΕΙ myDATA.
@@ -282,7 +284,9 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
         kind: (l.kind === 'result' ? 'result' : l.kind === 'subtotal' ? 'subtotal' : 'line') as Kind,
       })),
       { label: '', amount: null, kind: 'spacer' },
-      { label: 'Πρόβλεψη φόρου / μήνα (εκτίμηση)', amount: roundHalfUp(provisionMonthly, 2), kind: 'memo' },
+      ...(inp.strBusinessNote
+        ? [{ label: inp.strBusinessNote, amount: null, kind: 'memo' as const }]
+        : [{ label: 'Πρόβλεψη φόρου / μήνα (εκτίμηση)', amount: roundHalfUp(provisionMonthly, 2), kind: 'memo' as const }]),
     ];
     const aoa: (string | number)[][] = [
       [`ΚΑΤΑΣΤΑΣΗ ΑΠΟΤΕΛΕΣΜΑΤΩΝ ΧΡΗΣΗΣ ${year}`],

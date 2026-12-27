@@ -10,6 +10,7 @@
 // ελληνικές λέξεις του (FLOOR_OPTS)· εδώ αλλάζει μόνο η ετικέτα, με τη σειρά τους.
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
+import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
 import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { monthYearEn } from '@/lib/i18n/en/dates';
 import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
@@ -26,6 +27,7 @@ const TYPES: Record<PropertyType, string> = {
 };
 
 export const WIZARD_EN = {
+  strBusiness: STR_BUSINESS_EN,
   newTitle: 'New property',
   editTitle: 'Edit property',
   /** Οι καρτέλες της επεξεργασίας (EDIT_STEPS). */

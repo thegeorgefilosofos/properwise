@@ -41,8 +41,11 @@ export interface Bench {
  * Η αναλογία βραχυχρόνιας προς μακροχρόνια είναι 1 προς 3, όπως στην αγορά:
  * η βραχυχρόνια παράγει τις περισσότερες γραμμές ανά ακίνητο, οπότε ένα
  * χαρτοφυλάκιο αποκλειστικά βραχυχρόνιας θα φούσκωνε τεχνητά τον πάγκο.
+ *
+ * `str`: τα πρώτα `str` ακίνητα βραχυχρόνια και τα υπόλοιπα μακροχρόνια, για τον
+ * κανόνα των τριών (άρθρο 39Α ΚΦΕ, lib/facts/strBusiness.ts).
  */
-export function portfolio(n: number): Bench {
+export function portfolio(n: number, str = 0): Bench {
   const properties = [];
   const stays: unknown[] = [];
   const bills: unknown[] = [];
@@ -64,7 +67,7 @@ export function portfolio(n: number): Bench {
 
   for (let i = 0; i < n; i++) {
     const id = `p${i}`;
-    const short = i % 4 === 0;
+    const short = str ? i < str : i % 4 === 0;
     const rent = 400 + (i % 17) * 50;
     // ΤΟ p0 ΕΙΝΑΙ ΤΟ ΙΔΙΟ ΑΚΙΝΗΤΟ ΣΕ ΚΑΘΕ ΣΚΗΝΗ (02.11.2026). Η Επισκόπηση
     // έπαιρνε αξία 185.000€ από το mobile.tsx και ο Προϋπολογισμός 90.000€ από

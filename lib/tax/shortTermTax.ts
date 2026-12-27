@@ -26,7 +26,7 @@ import { presumptiveDeductionRateForYear } from '@/lib/billing/consolidate';
 import {
   climateLevyForNights, climateLevyRates, isHighSeasonMonth,
   rentalIncomeTax, rentalBracketsForYear, municipalAccommodationTax,
-  currentLevyRegime,
+  currentLevyRegime, isStrBusinessIncome,
 } from '@/lib/billing/greekTax';
 import { roundHalfUp } from '../core/money';
 
@@ -190,7 +190,15 @@ export interface ShortTermYearSummary {
   platformFees: number;
   municipalTax: number;    // τέλος παρεπιδημούντων (0,5% ή 0 με εξαίρεση)
   municipalExempt: boolean;
-  incomeTax: number;       // εκτιμώμενος φόρος εισοδήματος (κλίμακα ενοικίων)
+  /**
+   * ΕΠΙΧΕΙΡΗΜΑΤΙΚΟ ΕΙΣΟΔΗΜΑ: τρία ή περισσότερα ακίνητα βραχυχρόνιας, ή εταιρεία
+   * (άρθρο 39Α ΚΦΕ, άρθρο 27 ν. 5073/2023, ΦΕΚ Α΄ 204/11.12.2023, σελ. 6360).
+   * Τότε η κλίμακα ενοικίων και το 5% δεν ισχύουν: το `incomeTax` είναι 0 επειδή
+   * ΔΕΝ υπολογίζεται εδώ και η οθόνη οφείλει να το λέει. Ως τις 27/12/2026 έβγαζε
+   * φόρο ενοικίων (12.000€ → 1.710€).
+   */
+  businessIncome: boolean;
+  incomeTax: number;       // εκτιμώμενος φόρος εισοδήματος (κλίμακα ενοικίων)· 0 όταν `businessIncome`
   /** ΤΑΚΚ που ΔΕΝ φαίνεται να εισπράχθηκε από επισκέπτη και το πληρώνει ο ίδιος
    *  ο ιδιοκτήτης: `max(0, levy − collectedLevy)`. Δες τη σημείωση στα καθαρά. */
   levyShortfall: number;
@@ -207,8 +215,8 @@ export interface ShortTermYearSummary {
    * ΤΟ ΤΕΛΟΣ ΥΠΟΛΟΓΙΣΤΗΚΕ ΜΕ ΣΥΝΤΕΛΕΣΤΕΣ ΠΟΥ ΔΕΝ ΙΣΧΥΑΝ ΤΟΤΕ.
    *
    * Ο επιλογέας έτους είναι ελεύθερο βηματάκι ±1 και ο χρήστης φτάνει στο 2024
-   * με δύο κλικ. Ο φόρος εισοδήματος σέβεται το έτος· το ΤΑΚΚ, που άλλαξε ποσά
-   * ΚΑΙ όρια περιόδου με τον ν.5162/2024, δεν έχει πίνακα για πριν το 2025.
+   * με δύο κλικ. Ο φόρος εισοδήματος σέβεται το έτος· το ΤΑΚΚ έχει πίνακα από
+   * το 2024 (CLIMATE_LEVY_2024) και όχι για παλαιότερα έτη.
    * Ο υπολογισμός συνεχίζει με τους σημερινούς συντελεστές — η σημαία υπάρχει
    * ώστε η οθόνη να μη δείχνει βεβαιότητα που δεν υπάρχει.
    */
@@ -249,7 +257,8 @@ export function shortTermYearSummary(stays: TaxStay[], year: number, meta?: Prop
   // περνά την Πρωτοχρονιά έδινε όλο το τέλος στο πρώτο έτος και τίποτα στο
   // δεύτερο — που το ξαναχρέωνε.
   const collectedLevy = collectedLevyForYear(stays, year);
-  const levy = climateLevyForNights(nightsByMonth, meta?.sqm, meta?.isHouse);
+  const levy = climateLevyForNights(nightsByMonth, meta?.sqm, meta?.isHouse, year);
+  const businessIncome = isStrBusinessIncome({ year, shortTermCount: meta?.propertyCount ?? 1, individual: meta?.individual });
   const municipalTax = meta ? municipalAccommodationTax(grossRevenue, meta) : 0;
   // Βραχυχρόνια φυσικού προσώπου χωρίς υπηρεσίες = εισόδημα από ακίνητη περιουσία:
   // εφαρμόζεται η τεκμαρτή έκπτωση 5% (άρθρο 39 §3 ΚΦΕ) → φορολογείται το 95%.
@@ -274,7 +283,7 @@ export function shortTermYearSummary(stays: TaxStay[], year: number, meta?: Prop
   // Η ΚΛΙΜΑΚΑ ΤΟΥ ΕΤΟΥΣ, ΟΧΙ ΠΑΝΤΑ ΤΟΥ 2026. Η συνάρτηση δέχεται `year` από
   // την πρώτη μέρα και το χρησιμοποιούσε παντού ΕΚΤΟΣ από τον φόρο — που είναι
   // το νούμερο για το οποίο υπάρχει.
-  const incomeTax = rentalIncomeTax(grossRevenue * taxableFactor, rentalBracketsForYear(year));
+  const incomeTax = businessIncome ? 0 : rentalIncomeTax(grossRevenue * taxableFactor, rentalBracketsForYear(year));
   // ΤΟ ΤΕΛΟΣ ΑΝΘΕΚΤΙΚΟΤΗΤΑΣ ΦΕΥΓΕΙ ΑΚΡΙΒΩΣ ΜΙΑ ΦΟΡΑ — ΟΥΤΕ ΔΥΟ, ΟΥΤΕ ΚΑΜΙΑ.
   //
   // Ο αρχικός τύπος έγραφε `− levy` και το αφαιρούσε ΔΥΟ φορές: μία μέσα στο
@@ -299,7 +308,7 @@ export function shortTermYearSummary(stays: TaxStay[], year: number, meta?: Prop
     year, grossRevenue, totalNights, stayCount: inYear.length, nightsByMonth,
     levy, collectedLevy, platformFees,
     municipalTax, municipalExempt: municipalTax === 0,
-    incomeTax, levyShortfall, net, effectiveRate: grossRevenue > 0 ? incomeTax / grossRevenue : 0,
+    businessIncome, incomeTax, levyShortfall, net, effectiveRate: grossRevenue > 0 ? incomeTax / grossRevenue : 0,
     unresolvedCount: unresolved.length,
     unresolvedAmount: unresolved.reduce((sum, s) => sum + declarableGrossOrTotal(s), 0),
     undeclaredCount: inYear.filter(s => !isDeclared(s)).length,

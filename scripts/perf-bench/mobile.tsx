@@ -145,7 +145,7 @@ declare global {
 const params = new URLSearchParams(location.search);
 const n = Number(params.get('n') || 200);
 const which = params.get('c') || 'portfolio';
-const bench = portfolio(n);
+const bench = portfolio(n, Number(params.get('str')) || 0);
 
 // Τα εισερχόμενα δεν βγαίνουν από το `portfolio()`: το InboundInbox διαβάζει
 // τον δικό του πίνακα και χωρίς γραμμές δεν αποδίδει τίποτα (by design).
@@ -707,7 +707,8 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // ήταν αόρατο στον πάγκο. Εδώ μπαίνει το πραγματικό κέλυφος.
   finances: () => <TabFinances propertyId="p0" userId="u1" propertyName="Στούντιο Κουκάκι" onScan={() => {}} />,
   checklist: () => <TabChecklist propertyId="p0" userId="u1" />,
-  compare: () => <TabComparison properties={comparePair as never} userId="u1" />,
+  // Με `str` όλα τα ακίνητα του λογαριασμού, ίδιου τύπου: ο κανόνας των τριών βραχυχρόνιων τα μετρά όλα.
+  compare: () => <TabComparison properties={(params.get('str') ? (bench.rows.user_properties as object[]).map(p => ({ ...p, prop_type: 'apartment' })) : comparePair) as never} userId="u1" />,
   loan: () => <LoanScene />,
   // ══ Η ΣΥΜΒΟΥΛΕΥΤΙΚΗ ΔΑΝΕΙΟΥ ΔΕΝ ΕΙΧΕ ΜΕΤΡΗΘΕΙ ΠΟΤΕ ══════════════════════
   // Η σκηνή «loan» στήνει ΜΟΝΟ τον υπολογιστή. Ολο το υπόλοιπο της καρτέλας —
