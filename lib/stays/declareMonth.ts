@@ -5,13 +5,14 @@
 //   · Δήλωση Βραχυχρόνιας Διαμονής ανά αναχώρηση. Η προθεσμία είναι η
 //     υποχρέωση `str-registry` του μήνα που ακολουθεί την αναχώρηση
 //     (lib/tax/greekTaxCalendar.ts).
-//   · Τέλος ανθεκτικότητας για τις νύχτες του προηγούμενου μήνα. Το ποσό βγαίνει
-//     από το `levyByMonth` (lib/billing/climateLevyCategories.ts), η προθεσμία
+//   · Τέλος ανθεκτικότητας για τα στοιχεία που εκδόθηκαν τον προηγούμενο μήνα:
+//     όλη η διαμονή στον μήνα της αναχώρησης, εκτός αν οι μήνες της έχουν
+//     διαφορετικό ποσό. Βγαίνει από το `levyReceipts` (lib/billing/climateLevyCategories.ts), η προθεσμία
 //     από την υποχρέωση `str-climate-fee` του τρέχοντος μήνα.
 // Αν αλλάξει ο νόμος, αλλάζουν εκείνα τα αρχεία και η λίστα ακολουθεί.
 // ═══════════════════════════════════════════════════════════════════════════
 import { greekPropertyTaxObligations } from '@/lib/tax/greekTaxCalendar';
-import { levyByMonth } from '@/lib/billing/climateLevyCategories';
+import { levyReceipts } from '@/lib/billing/climateLevyCategories';
 import { awaitsDeclaration } from '@/lib/clients/stayAmounts';
 import { cents } from '@/lib/core/money';
 
@@ -31,7 +32,7 @@ export interface DeclareGroup<S extends DeclStay = DeclStay> {
 
 export interface LevyDue {
   year: number;
-  /** 0 = Ιανουάριος: ο μήνας των νυχτών. */
+  /** 0 = Ιανουάριος: ο μήνας που εκδόθηκαν τα στοιχεία. */
   month0: number;
   nights: number;
   amount: number;
@@ -79,7 +80,7 @@ export function declareMonth<S extends DeclStay>(
   let nights = 0, amount = 0;
   for (const s of stays) {
     if (!s.check_in || !s.check_out) continue;
-    for (const m of levyByMonth(s.check_in.slice(0, 10), s.check_out.slice(0, 10), meta.sqm, meta.isHouse)) {
+    for (const m of levyReceipts(s.check_in.slice(0, 10), s.check_out.slice(0, 10), meta.sqm, meta.isHouse)) {
       if (m.year === py && m.month0 === pm1 - 1) { nights += m.nights; amount += m.levy; }
     }
   }

@@ -94,7 +94,7 @@ export const ATHENS_STR_FREEZE = {
 
 /** Η προειδοποίηση των δεδομένων αγοράς, από την ίδια σταθερά με τους οδηγούς. */
 const THESS_FREEZE_NOTE =
-  `Στην ${THESS_STR_FREEZE.area} δεν δίνεται νέος ΑΜΑ για βραχυχρόνια από ${grDate(THESS_STR_FREEZE.from)} έως ${grDate(THESS_STR_FREEZE.to)} (${THESS_STR_FREEZE.law}, παράταση με την ${THESS_STR_FREEZE.extension}). Έλεγξε σε ποια ανήκει το ακίνητο.`
+  `Στην ${THESS_STR_FREEZE.area} δεν γράφεται ακίνητο για πρώτη φορά στο Μητρώο Βραχυχρόνιας από ${grDate(THESS_STR_FREEZE.from)} έως ${grDate(THESS_STR_FREEZE.to)} (${THESS_STR_FREEZE.law}, παράταση με την ${THESS_STR_FREEZE.extension}). Έλεγξε σε ποια ανήκει το ακίνητο.`
 
 // ── Απόδοση/τιμές ανά περιοχή (μακροχρόνια μίσθωση, μεικτή απόδοση) ──────────
 export type RegionTag = 'metro' | 'airport' | 'port' | 'island' | 'city' | 'suburb' | 'center' | 'tourist'
@@ -320,7 +320,7 @@ export interface ShortTermStat {
 // ΜΟΝΟ την Α΄ Δημοτική Κοινότητα· το προφίλ `thess` το δανείζονται και άλλες πόλεις
 // (ST_ALIAS στο app/dashboard/components/roi/model.ts), οπότε όποιος τη διαβάσει κρίνει με το ακριβές κλειδί.
 export const SHORT_TERM: ShortTermStat[] = [
-  { key: 'ath_center', label: 'Κέντρο Αθήνας', occupancy: 58, adr: 76, annualRevenue: 16000, grossYield: 8, longTermYield: 5.0, redZone: true, note: `Στο ${ATHENS_STR_FREEZE.area} δεν δίνεται νέος ΑΜΑ ως ${grDate(ATHENS_STR_FREEZE.to)}. Έλεγξε σε ποιο ανήκει το ακίνητο.` },
+  { key: 'ath_center', label: 'Κέντρο Αθήνας', occupancy: 58, adr: 76, annualRevenue: 16000, grossYield: 8, longTermYield: 5.0, redZone: true, note: `Στο ${ATHENS_STR_FREEZE.area} δεν γράφεται ακίνητο για πρώτη φορά στο Μητρώο Βραχυχρόνιας ως ${grDate(ATHENS_STR_FREEZE.to)}. Έλεγξε σε ποιο ανήκει το ακίνητο.` },
   { key: 'ath_riviera', label: 'Αθηναϊκή Ριβιέρα', occupancy: 55, adr: 70, annualRevenue: 14000, grossYield: 6, longTermYield: 3.8, note: 'Εκτός κόκκινης ζώνης· επιτρέπονται νέα μητρώα ακινήτων· βασικός διαφοροποιητής έναντι του κέντρου.' },
   { key: 'thess', label: 'Θεσσαλονίκη', occupancy: 62, adr: 62, annualRevenue: 14000, grossYield: 7, longTermYield: 4.4, redZone: true, note: THESS_FREEZE_NOTE },
   { key: 'mykonos_santorini', label: 'Μύκονος / Σαντορίνη', occupancy: 62, adr: 221, annualRevenue: 50000, grossYield: 5, longTermYield: 3.5, note: 'Τεράστια έσοδα, με μέση τιμή Αυγούστου πάνω από 360,00€ τη νύχτα, αλλά πολύ υψηλή τιμή αγοράς, άρα η % απόδοση μέτρια. Ακραία εποχικότητα, πέντε με έξι μήνες.' },

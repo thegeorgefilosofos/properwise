@@ -6,6 +6,7 @@
 // σταθερές του lib/billing. Οσα η ελληνική σελίδα γράφει με το χέρι (ΦΠΑ, όριο
 // τετραγωνικών) εδώ λέγονται χωρίς αριθμό.
 // ═══════════════════════════════════════════════════════════════════════════
+import { VACANT_TERMS, VACANT_WINDOW } from '@/lib/accounting/updates2026';
 import { STR_INDIVIDUAL_MAX_PROPERTIES, MUNICIPAL_ACCOM_TAX_RATE, CLIMATE_LEVY_FROM_2025 } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { fmtFor } from '@/lib/core/format';
@@ -54,7 +55,7 @@ export const SHORT_EN = {
   not: (firstLevyYear: number, flatHigh: string, flatLow: string, houseHigh: string, houseLow: string) =>
     `It assumes an individual with up to ${word(STR_INDIVIDUAL_MAX_PROPERTIES)} properties who provides no services beyond bed linen: a ${f.fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} standard deduction and no municipal accommodation tax, as AADE’s short-term rental FAQ states. The law itself does not state this exemption explicitly. `
     + `From ${word(STR_INDIVIDUAL_MAX_PROPERTIES + 1)} properties and up, the activity becomes a business: different brackets, no deduction, plus the ${f.fpRate(MUNICIPAL_ACCOM_TAX_RATE * 100)} municipal accommodation tax, VAT and business bookkeeping. `
-    + `The climate crisis resilience fee uses the amounts in force from ${firstLevyYear}: ${flatHigh} and ${flatLow} per night for apartments, ${houseHigh} and ${houseLow} for large detached houses, with the high season from April to October (Law 5162/2024). `
+    + `The climate crisis resilience fee uses the amounts in force from ${firstLevyYear}: ${flatHigh} and ${flatLow} per night for apartments, ${houseHigh} and ${houseLow} for large detached houses, with the high season from April to October (Article 44 of Law 5177/2025). `
     + 'Not included: ENFIA, insurance, furniture and equipment, gaps for renovation, the owner’s time.',
   amaOver: 'Before deciding',
   amaTitle: 'Short-term rentals: AMA “red zones” and non-transferable registration',
@@ -88,6 +89,10 @@ export function shortFaqEn() {
     {
       q: 'What is break-even occupancy?',
       a: 'The share of nights a year the property must be booked for short-term to leave you as much as a long-term lease, after all costs. Below it, a long-term lease leaves more.',
+    },
+    {
+      q: 'What do I gain by switching from short-term to long-term?',
+      a: `Tax-free rent for ${VACANT_TERMS.months} months, if the home is up to ${VACANT_TERMS.maxSqm} m², was let only short-term the year before and the new lease is for at least ${VACANT_TERMS.minLeaseYears} years. The lease must be signed by ${VACANT_WINDOW.split('–')[1]} and the past short-term lets must have been declared. Going back to short-term ends the exemption (Article 72(91) of the Income Tax Code, Article 13 of Law 5355/2026).`,
     },
     {
       q: 'Is a registration number required?',

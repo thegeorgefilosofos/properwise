@@ -17905,13 +17905,18 @@ var SPITI_MOU_3_TERMS = {
   /** Μήνας για την προέγκριση· χωρίς απάντηση, αίτηση σε άλλη τράπεζα. */
   preapprovalMonths: t(1, "άρθρο 6 παρ. 6"),
   /** Τα κεφάλαια του προγράμματος, το μισό κάθε δανείου. */
-  budgetEur: t(1e9, "άρθρο 2 παρ. 3")
+  budgetEur: t(1e9, "άρθρο 2 παρ. 3"),
+  /** Μήνες που ισχύει τουλάχιστον η προέγκριση. */
+  preapprovalValidMonths: t(2, "άρθρο 6 παρ. 6"),
+  /** Ημέρες καθυστέρησης δόσης, μετά τις οποίες η τράπεζα καταγγέλλει το δάνειο. */
+  defaultDays: t(90, "άρθρο 8 παρ. 2")
 };
 var SPITI_MOU_3_OPENING = {
   opensOn: null,
   ref: "άρθρο 6 παρ. 2",
   where: "https://hdb.gr/",
-  checkedAt: "2026-12-22"
+  /** Ημέρα που διαβάστηκε το hdb.gr χωρίς ανακοίνωση έναρξης. */
+  readOn: "2026-12-27"
 };
 var K = SPITI_MOU_3_TERMS;
 var date3 = programDateLabel;
@@ -17931,7 +17936,7 @@ function spitiMou3ProgramStatus(today) {
   return s;
 }
 function spitiMou3Line() {
-  return `Οι όροι ορίστηκαν με την ${SPITI_MOU_3_KYA.label}. Την ημέρα που ανοίγουν οι αιτήσεις την ανακοινώνουν η ΕΑΤ και οι τράπεζες· στον έλεγχο της ${date3(SPITI_MOU_3_OPENING.checkedAt)} δεν είχε ανακοινωθεί. Η υπαγωγή γίνεται έως ${date3(K.applicationDeadline.value)}.`;
+  return `Οι όροι ορίστηκαν με την ${SPITI_MOU_3_KYA.label}. Την ημέρα που ανοίγουν οι αιτήσεις την ανακοινώνουν η ΕΑΤ και οι τράπεζες· έως τις ${date3(SPITI_MOU_3_OPENING.readOn)} δεν είχε ανακοινωθεί. Η υπαγωγή γίνεται έως ${date3(K.applicationDeadline.value)}.`;
 }
 function spitiMou3TermLines() {
   const nextChild = K.suitableHomeFirstChildrenCount.value + 1;
@@ -17964,7 +17969,7 @@ function spitiMou3TermLines() {
     {
       label: "Κατοικία που έχει ήδη",
       ref: K.suitableHomeBaseSqm.ref,
-      text: `Κατάλληλη θεωρείται πάνω από ${fn(K.suitableHomeBaseSqm.value)} τ.μ. κύριων χώρων, συν ${fn(K.suitableHomeSpouseSqm.value)} για σύζυγο, ${fn(K.suitableHomeFirstChildrenSqm.value)} για καθένα από τα δύο πρώτα παιδιά και ${fn(K.suitableHomeNextChildSqm.value)} από το ${nextChild === 3 ? "τρίτο" : `${nextChild}ο`}. Με αναπηρία ${fpRate(K.disabilityPct.value)} και άνω η βάση είναι ${fn(K.suitableHomeDisabilityBaseSqm.value)} τ.μ.`
+      text: `Δεν πρέπει να έχεις ήδη κατάλληλη κατοικία, δηλαδή πάνω από ${fn(K.suitableHomeBaseSqm.value)} τ.μ. κύριων χώρων, συν ${fn(K.suitableHomeSpouseSqm.value)} για σύζυγο, ${fn(K.suitableHomeFirstChildrenSqm.value)} για καθένα από τα δύο πρώτα παιδιά και ${fn(K.suitableHomeNextChildSqm.value)} από το ${nextChild === 3 ? "τρίτο" : `${nextChild}ο`}. Αν έχεις ο ίδιος αναπηρία ${fpRate(K.disabilityPct.value)} και άνω, η βάση είναι ${fn(K.suitableHomeDisabilityBaseSqm.value)} τ.μ. Μετρούν μόνο σπίτια σε πλήρη κυριότητα ή επικαρπία, όχι σε ψιλή κυριότητα. Μετρά και το παιδί που περιμένεις.`
     },
     {
       label: "Αξία ακινήτου",
@@ -17979,7 +17984,7 @@ function spitiMou3TermLines() {
     {
       label: "Διάρκεια",
       ref: K.maxYears.ref,
-      text: `${fn(K.minYears.value)} έως ${fn(K.maxYears.value)} έτη, χωρίς περίοδο χάριτος. Πρόωρη εξόφληση χωρίς ποινή.`
+      text: `${fn(K.minYears.value)} έως ${fn(K.maxYears.value)} έτη, χωρίς περίοδο χάριτος: η αποπληρωμή του κεφαλαίου αρχίζει αμέσως. Πρόωρη εξόφληση χωρίς ποινή.`
     },
     {
       label: "Χρηματοδότηση",
@@ -17989,12 +17994,17 @@ function spitiMou3TermLines() {
     {
       label: "Επιδότηση τόκων",
       ref: K.rateSubsidyShare.ref,
-      text: `Για τρίτεκνους, πολύτεκνους, μονογονείς και ΑμεΑ, ${fpRate(K.rateSubsidyShare.value * 100)} των τόκων του μέρους της τράπεζας σε όλη τη διάρκεια. Και για όσους έχουν ${fn(K.rateSubsidyEvrosChildren.value)} παιδιά και αγοράζουν στους δήμους Ορεστιάδας, Σουφλίου ή Διδυμοτείχου.`
+      text: `Για τρίτεκνους, πολύτεκνους, μονογονείς και ΑμεΑ, ${fpRate(K.rateSubsidyShare.value * 100)} των τόκων του μέρους της τράπεζας σε όλη τη διάρκεια. Και για όσους έχουν ${fn(K.rateSubsidyEvrosChildren.value)} παιδιά και αγοράζουν στους δήμους Ορεστιάδας, Σουφλίου ή Διδυμοτείχου. Όποιος αποκτήσει τρίτο παιδί μετά το δάνειο, την παίρνει αφού καταθέσει τα δικαιολογητικά.`
     },
     {
-      label: "Εισφορά και κανόνες",
+      label: "Εισφορά δανείων",
       ref: "άρθρο 4 παρ. 1.3",
-      text: "Απαλλαγή από την εισφορά του ν. 128/1975 για όλο το κεφάλαιο· εξαίρεση από τον ν. 4438/2016."
+      text: "Δεν πληρώνεις την εισφορά του ν. 128/1975, που επιβαρύνει τα συνηθισμένα δάνεια. Δεν εφαρμόζεται ούτε ο ν. 4438/2016 για την ενημέρωση όσων παίρνουν στεγαστικό: ζήτησε γραπτώς όλους τους όρους πριν υπογράψεις."
+    },
+    {
+      label: "Εξασφάλιση και έξοδα",
+      ref: "άρθρο 4 παρ. 1.8, άρθρο 7 παρ. 4",
+      text: "Εξασφάλιση για την τράπεζα είναι το σπίτι που αγοράζεις, χωρίς εγγυητή. Τον νομικό και τον τεχνικό έλεγχο και τα έξοδα της προσημείωσης τα πληρώνεις εσύ."
     },
     {
       label: "Εμβαδόν",
@@ -18013,8 +18023,13 @@ function spitiMou3TermLines() {
     },
     {
       label: "Μετά την αγορά",
-      ref: K.noLettingYears.ref,
-      text: `Χωρίς μίσθωση για ${fn(K.noLettingYears.value)} χρόνια από τη σύμβαση δανείου. Μεταβίβαση μόνο μετά την εξόφληση.`
+      ref: "άρθρο 4 παρ. 5, παρ. 6",
+      text: `Δεν το νοικιάζεις για ${fn(K.noLettingYears.value)} χρόνια από τη σύμβαση δανείου· αλλιώς το δάνειο καταγγέλλεται και επιστρέφεις με τόκο όσους τόκους επιδοτήθηκαν. Εξαίρεση γίνεται αν αποδείξεις ότι δεν μπορείς να μείνεις εκεί, π.χ. λόγω εργασίας σε άλλη περιφερειακή ενότητα ή μόνιμης μετακίνησης στο εξωτερικό. Το πουλάς μόνο αφού εξοφλήσεις.`
+    },
+    {
+      label: "Αν καθυστερήσεις δόση",
+      ref: K.defaultDays.ref,
+      text: `Μετά από ${fn(K.defaultDays.value)} ημέρες η τράπεζα καταγγέλλει το δάνειο και ζητά όλο το ποσό.`
     },
     {
       label: "Ποιοι εξαιρούνται",
@@ -18027,9 +18042,14 @@ function spitiMou3TermLines() {
       text: `Σε μία μόνο τράπεζα. Σε άλλη μόνο αν απορριφθεί ή αν δεν απαντήσει σε ${fn(K.preapprovalMonths.value)} μήνα.`
     },
     {
+      label: "Σειρά",
+      ref: "άρθρο 6 παρ. 9, παρ. 10",
+      text: `Αυστηρά με την ημέρα και την ώρα που φτάνει η αίτηση υπαγωγής στην ΕΑΤ, ώσπου να τελειώσει το ${fn(K.budgetEur.value / 1e9)} δισ. ευρώ του προγράμματος. Μετά, οι αιτήσεις μπαίνουν σε λίστα και προχωρούν όταν ελευθερώνονται χρήματα.`
+    },
+    {
       label: "Προθεσμίες",
-      ref: `${K.applicationDeadline.ref}, ${K.contractDeadline.ref.replace("άρθρο 6 ", "")}`,
-      text: `Υπαγωγή έως ${date3(K.applicationDeadline.value)}, με δυνατότητα παράτασης. Σύμβαση δανείου έως ${date3(K.contractDeadline.value)}. Η υπαγωγή ισχύει ${fn(K.approvalValidMonths.value)} μήνες.`
+      ref: `${K.applicationDeadline.ref}, ${K.contractDeadline.ref.replace("άρθρο 6 ", "")}, ${K.approvalValidMonths.ref.replace("άρθρο 6 ", "")}`,
+      text: `Υπαγωγή (η έγκριση ένταξης στο πρόγραμμα) έως ${date3(K.applicationDeadline.value)}, με δυνατότητα παράτασης. Σύμβαση δανείου έως ${date3(K.contractDeadline.value)}. Η υπαγωγή ισχύει ${fn(K.approvalValidMonths.value)} μήνες, με έναν ακόμη αν έχει υπογραφεί το συμβόλαιο αγοράς. Η προέγκριση της τράπεζας κρατά τουλάχιστον ${fn(K.preapprovalValidMonths.value)} μήνες.`
     }
   ];
 }
@@ -18807,20 +18827,27 @@ var RENO_39B_FROM = "01/01/2024";
 var RENO_39B_TO = "31/12/2027";
 var RENO_39B_LAW = "άρθρο 39Β ΚΦΕ (ν. 4172/2013), όπως αντικαταστάθηκε με τον ν. 5073/2023";
 var RENO_39B_KYA = "ΚΥΑ Α.1153/2025 (ΦΕΚ Β΄ 5933/05.11.2025)";
+var RENO_39B_KYA_BASE = "ΚΥΑ Α.1197/2024 (ΦΕΚ Β΄ 7123/27.12.2024)";
+var RENO_39B_KYA_FULL = `${RENO_39B_KYA_BASE}, όπως τροποποιήθηκε με την ${RENO_39B_KYA.replace(/^ΚΥΑ /, "")}`;
 var RENO_39B_EXTENSION = "άρθρο 18 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026)";
 var RENO_39B_KYA_TO = "31/12/2026";
-var RENO_39B_KYA_NOTE = `Την παράταση έως ${RENO_39B_TO} τη δίνει το ${RENO_39B_EXTENSION}. Η εφαρμοστική ${RENO_39B_KYA} γράφει ακόμη ${RENO_39B_KYA_TO}, ώσπου να τροποποιηθεί.`;
+var RENO_39B_KYA_NOTE = `Την παράταση έως ${RENO_39B_TO} τη δίνει το ${RENO_39B_EXTENSION}. Ο νόμος υπερισχύει της ${RENO_39B_KYA}, που γράφει ακόμη ${RENO_39B_KYA_TO}.`;
+function renovationCap(ownershipPct = 100) {
+  const p = Number.isFinite(ownershipPct) ? Math.min(100, Math.max(0, ownershipPct)) : 100;
+  return cents(RENO_39B_CAP * p / 100);
+}
 var pos = (n) => Math.max(0, Number.isFinite(n) ? n : 0);
 function renovationCredit(i) {
   const services = pos(i.services);
   const materialsCounted = cents(Math.min(pos(i.materials), services * RENO_39B_MATERIALS_SHARE));
   const eligible = cents(services + materialsCounted);
-  const total = Math.min(eligible, RENO_39B_CAP);
+  const cap = renovationCap(i.ownershipPct);
+  const total = Math.min(eligible, cap);
   const perYear = cents(total / RENO_39B_YEARS);
   const shares = Array.from({ length: RENO_39B_YEARS }, (_, k) => k < RENO_39B_YEARS - 1 ? perYear : cents(total - perYear * (RENO_39B_YEARS - 1)));
-  if (!i.yearTaxes) return { materialsCounted, eligible, total, perYear, shares };
+  if (!i.yearTaxes) return { materialsCounted, eligible, cap, total, perYear, shares };
   const byYear = i.yearTaxes.slice(0, RENO_39B_YEARS).map((t2, k) => renovationYearReduction(shares[k], t2));
-  return { materialsCounted, eligible, total, perYear, shares, byYear, applied: cents(byYear.reduce((a, b) => a + b, 0)) };
+  return { materialsCounted, eligible, cap, total, perYear, shares, byYear, applied: cents(byYear.reduce((a, b) => a + b, 0)) };
 }
 function renovationYearReduction(perYear, yearTax) {
   return cents(Math.min(pos(perYear), pos(yearTax)));
@@ -18829,11 +18856,11 @@ function renovationYearReduction(perYear, yearTax) {
 // lib/tools/legalBasis.ts
 var ENFIA_LEGAL_BASIS = "ΕΝΦΙΑ: άρθρο 4 ν. 4223/2013, όπως τροποποιήθηκε με τον ν. 4916/2022 και κωδικοποιήθηκε στον ν. 5219/2025 · αντικειμενικές αξίες ΑΑΔΕ";
 var RENT_LEGAL_BASIS = `Κλίμακα ενοικίων: άρθρο 40 ΚΦΕ (ν. 4172/2013), νέα κλιμάκια από ${grDateOf(FIRST_YEAR_NEW_BRACKETS, 1)} με τον ν. 5246/2025 · τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: άρθρο 39 §3 ΚΦΕ · είσπραξη μέσω τράπεζας: ν. 5222/2025 άρθρο 210 (κύρωση από ${grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)})`;
-var SHORT_LEGAL_BASIS = "Τέλος ανθεκτικότητας στην κλιματική κρίση: ν. 5162/2024 · φορολογία ενοικίων: άρθρα 39-40 ΚΦΕ, κλίμακα ν. 5246/2025 · μητρώο βραχυχρόνιας διαμονής (ΑΜΑ): ΑΑΔΕ";
+var SHORT_LEGAL_BASIS = "Τέλος ανθεκτικότητας στην κλιματική κρίση: άρθρο 44 ν. 5177/2025 · φορολογία ενοικίων: άρθρα 39-40 ΚΦΕ, κλίμακα ν. 5246/2025 · μητρώο βραχυχρόνιας διαμονής (ΑΜΑ): ΑΑΔΕ";
 var YIELD_LEGAL_BASIS = `Κλίμακα ενοικίων ${FIRST_YEAR_NEW_BRACKETS}: ν. 5246/2025 · τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: άρθρο 39 §3 ΚΦΕ · ΕΝΦΙΑ: ν. 4223/2013, όπως ισχύει και κωδικοποιήθηκε στον ν. 5219/2025`;
-var LOAN_LEGAL_BASIS = "Όριο δόσης προς εισόδημα: Τράπεζα της Ελλάδος, ΠΕΕ 227/1/08.03.2024 (ισχύς από 01/01/2025) · μέσο επιτόκιο νέων στεγαστικών και Euribor: Ευρωπαϊκή Κεντρική Τράπεζα, με στοιχεία της Τράπεζας της Ελλάδος";
-var POWER_SOURCES = `Τιμές: τιμολόγια των παρόχων, διασταυρωμένα με το εργαλείο σύγκρισης της ΡΑΑΕΥ (energycost.gr) · ΕΤΜΕΑΡ: ν. 4001/2011 · ΦΠΑ ${fpRate(ELECTRICITY_VAT_PCT)} στην ηλεκτρική ενέργεια: Κώδικας ΦΠΑ (ν. 2859/2000)`;
-var RENO_LEGAL_BASIS = `${RENO_39B_LAW} · ${RENO_39B_KYA}`;
+var LOAN_LEGAL_BASIS = "Όριο δόσης προς εισόδημα: Τράπεζα της Ελλάδος, ΠΕΕ 227/1/08.03.2024, ΦΕΚ Β΄ 1716/15.03.2024 (ισχύς από 01/01/2025) · μέσο επιτόκιο νέων στεγαστικών και Euribor: Ευρωπαϊκή Κεντρική Τράπεζα, με στοιχεία της Τράπεζας της Ελλάδος";
+var POWER_SOURCES = `Τιμές: τιμολόγια των παρόχων, διασταυρωμένα με το εργαλείο σύγκρισης της ΡΑΑΕΥ (energycost.gr) · ΕΤΜΕΑΡ: ν. 4001/2011 · ΦΠΑ ${fpRate(ELECTRICITY_VAT_PCT)} στην ηλεκτρική ενέργεια: Κώδικας ΦΠΑ (ν. 5144/2024), Παράρτημα ΙΙΙ παρ. 35`;
+var RENO_LEGAL_BASIS = `${RENO_39B_LAW} · ${RENO_39B_KYA_FULL}`;
 
 // lib/loans/progress.ts
 function parseIso(s) {
@@ -21599,6 +21626,8 @@ function yieldInput(v, year) {
 var SPEC2 = {
   ypiresies: "9000",
   ylika: "5000",
+  // Ποσοστό ιδιοκτησίας: το όριο ακολουθεί το μερίδιο (Α.1197/2024, άρθρο 2 παρ. 1).
+  pososto: "100",
   foros1: "",
   foros2: "",
   foros3: "",
@@ -21614,10 +21643,11 @@ var typed = (s) => String(s ?? "").trim() === "" ? null : Math.max(0, parseAmoun
 function renoFromFields(v) {
   const services = amount2(v.ypiresies);
   const materials = amount2(v.ylika);
+  const ownership = Math.min(100, typed(v.pososto ?? "") || 100);
   const taxes = TAX_KEYS.map((k) => typed(v[k]));
   const anyTax = taxes.some((t2) => t2 !== null);
-  const r = renovationCredit({ services, materials, yearTaxes: anyTax ? taxes.map((t2) => t2 ?? 0) : void 0 });
-  return { services, materials, taxes, anyTax, r };
+  const r = renovationCredit({ services, materials, ownershipPct: ownership, yearTaxes: anyTax ? taxes.map((t2) => t2 ?? 0) : void 0 });
+  return { services, materials, ownership, taxes, anyTax, r };
 }
 
 // app/ypologismos-stegastikou-daneiou/spec.ts
@@ -21994,14 +22024,19 @@ var REGULATED = [
   // ── Βραχυχρόνια μίσθωση ──────────────────────────────────────────────────
   {
     id: "climate-levy",
-    pending: { kind: "decision", title: "Ποσά του ΤΑΚΚ για το 2027", href: `${AADE_HOME}/epiheiriseis/forologikes-ypiresies/telos-anthektikotitas-stin-klimatiki-krisi`, since: "2026-11-10" },
+    // ΔΕΝ ΛΗΓΕΙ (27.12.2026). Το άρθρο 44 ν. 5177/2025 (ΦΕΚ Α΄ 21/14.02.2025, σελ.
+    // 457-459) ορίζει τα ποσά χωρίς ημερομηνία λήξης. Εδώ έγραφε «έως 31.12.2026» και
+    // περίμενε απόφαση για το 2027 που δεν προβλέπεται. Το κείμενο των νόμων 5178/2025
+    // έως 5371/2026 σαρώθηκε στο ΦΕΚ: καμία τροποποίηση του άρθρου. Η πηγή άλλαξε από
+    // σελίδα της ΑΑΔΕ σε ΦΕΚ, άρα ο έλεγχος της 26/08/2026 δεν τη συνοδεύει πια.
     label: "Τέλος ανθεκτικότητας στην κλιματική κρίση (ΤΑΚΚ)",
     where: "lib/billing/greekTax.ts",
     validFrom: "2026-01-01",
-    validTo: "2026-12-31",
-    source: `${AADE_HOME}/epiheiriseis/forologikes-ypiresies/telos-anthektikotitas-stin-klimatiki-krisi`,
-    checkedAt: "2026-08-26",
-    recheck: "Τα ποσά ανά διανυκτέρευση διαφέρουν χειμώνα και καλοκαίρι, ανά κατηγορία καταλύματος. Ελεγξε και τα δύο."
+    validTo: null,
+    source: "https://api.et.gr/apiFEK/1/2025/21/pdf#page=16",
+    checkedAt: null,
+    toolReadAt: "2026-12-27",
+    recheck: "Αλλαγή του άρθρου 44 ν. 5177/2025; Τα ποσά ανά διανυκτέρευση διαφέρουν χειμώνα και καλοκαίρι, ανά κατηγορία καταλύματος. Ελεγξε και τα δύο."
   },
   {
     // ΟΙ ΣΕΛΙΔΕΣ ΠΑΡΕΠΕΜΠΑΝ ΣΕ ΚΑΤΑΡΓΗΜΕΝΟ ΑΡΘΡΟ ΚΑΙ ΤΟ ΑΝΩΤΑΤΟ ΠΟΣΟΣΤΟ ΑΛΛΑΞΕ
@@ -22023,7 +22058,7 @@ var REGULATED = [
     // έδειχνε την 1η Ιανουαρίου ότι το τέλος έληξε. Το `pending` έφυγε μαζί του:
     // περίμενε απόφαση για ρύθμιση που δεν λήγει.
     id: "municipal-accommodation-tax",
-    label: "Δημοτικός φόρος διαμονής",
+    label: "Τέλος διαμονής παρεπιδημούντων",
     where: "lib/billing/greekTax.ts",
     validFrom: "2026-01-01",
     validTo: null,
@@ -22244,14 +22279,13 @@ var REGULATED = [
     // `checkedAt` είναι του data/accounting-sources.json (`renovation_39b`) και
     // αφορά τον έλεγχο της ΚΥΑ, όχι το ΦΕΚ της πηγής: το ξαναγράφει άνθρωπος.
     id: "renovation-39b",
-    pending: DETH_2026_BILL,
     label: "Μείωση φόρου για δαπάνες αναβάθμισης κτιρίων (άρθρο 39Β ΚΦΕ): παράθυρο δαπανών",
     where: "lib/accounting/renovation39b.ts",
     validFrom: "2024-01-01",
     validTo: "2027-12-31",
     source: "https://api.et.gr/apiFEK/1/2026/188/pdf#page=15",
     checkedAt: "2026-10-01",
-    recheck: "Παρατάθηκε το παράθυρο δαπανών (RENO_39B_FROM έως RENO_39B_TO); Κατά δημοσιεύματα, το νομοσχέδιο με τα μέτρα της 90ής ΔΕΘ (διαβούλευση Οκτωβρίου 2026) παρατείνει τη μείωση για το 2027. Η νέα ημερομηνία μπαίνει στη σταθερά και στο renovation_39b του data/accounting-sources.json, με την πηγή της."
+    recheck: "Παρατάθηκε το παράθυρο δαπανών μετά τις 31.12.2027 (παρ. 14 άρθρου 66 ν. 4646/2019, όπως ισχύει με το άρθρο 18 ν. 5355/2026) ή τροποποιήθηκε η ΚΥΑ Α.1197/2024; Η νέα ημερομηνία μπαίνει στη σταθερά και στο renovation_39b του data/accounting-sources.json, με την πηγή της."
   },
   // ── ΤΑ ΕΙΣΟΔΗΜΑΤΙΚΑ ΟΡΙΑ ΤΩΝ ΠΡΟΓΡΑΜΜΑΤΩΝ ────────────────────────────────
   // Το μητρώο φύλαγε τις ΠΡΟΘΕΣΜΙΕΣ των προγραμμάτων (loan-programs) και όχι τα
@@ -22389,7 +22423,7 @@ var REGULATED = [
     validTo: null,
     source: `${AADE_HOME}/epiheiriseis/forologikes-ypiresies/fpa`,
     checkedAt: "2026-08-26",
-    recheck: "Ο μειωμένος 6% στο ρεύμα έχει παραταθεί επανειλημμένα. Ελεγξε αν λήγει."
+    recheck: "Ο 6% στο ρεύμα είναι στο Παράρτημα ΙΙΙ παρ. 35 του Κώδικα ΦΠΑ (ν. 5144/2024, ΦΕΚ Α΄ 162/11.10.2024, σελ. 9021), χωρίς ημερομηνία λήξης. Ελεγξε αν τροποποιήθηκε το Παράρτημα."
   },
   // ── Προστασία ιδιοκτήτη (αναγκαστική εκτέλεση) ──────────────────────────
   // Οι κανόνες ζουν στο lib/legal/enforcement/rules.ts, ο καθένας με δύο πηγές
@@ -23382,7 +23416,7 @@ function spitiMou3Status(today) {
       open: s.acceptsApplications,
       opens_on: SPITI_MOU_3_OPENING.opensOn,
       opens_on_ref: SPITI_MOU_3_OPENING.ref,
-      last_checked: SPITI_MOU_3_OPENING.checkedAt,
+      last_checked: SPITI_MOU_3_OPENING.readOn,
       deadline: K2.applicationDeadline.value,
       contract_deadline: K2.contractDeadline.value
     },
@@ -23498,7 +23532,7 @@ function mortgageEstimate(a) {
 }
 function renoValues(a) {
   const taxes = a.yearly_income_tax_eur ?? [];
-  const out = { ypiresies: field(a.services_eur), ylika: field(a.materials_eur) };
+  const out = { ypiresies: field(a.services_eur), ylika: field(a.materials_eur), pososto: SPEC2.pososto };
   TAX_KEYS.forEach((k, n) => {
     out[k] = taxes[n] === void 0 ? SPEC2[k] : field(taxes[n]);
   });

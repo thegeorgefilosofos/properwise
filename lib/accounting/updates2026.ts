@@ -167,7 +167,7 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
     // 05.11.2025). Τα ποσά έρχονται από το lib/accounting/renovation39b.ts.
     title: `Έκπτωση φόρου ανακαίνισης: έως ${feWhole(RENO_39B_CAP)} σε ${RENO_39B_YEARS} έτη`,
     summary: `Το ${RENO_39B_LAW}, μειώνει τον φόρο κατά ποσό ίσο με την επιλέξιμη δαπάνη ενεργειακής, λειτουργικής ή αισθητικής αναβάθμισης κτιρίου, έως ${feWhole(RENO_39B_CAP)} συνολικά για όλα τα έτη. Η μείωση μοιράζεται ισόποσα σε ${RENO_39B_YEARS} έτη, δηλαδή το πολύ ${feWhole(RENO_39B_PER_YEAR)} τον χρόνο· σε κανένα έτος δεν ξεπερνά τον φόρο του. Ισχύει για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}. ${RENO_39B_KYA_NOTE} Απαιτείται ηλεκτρονική πληρωμή, παραστατικά στο ΑΦΜ του ιδιοκτήτη και πάροχος με φορολογική κατοικία ή μόνιμη εγκατάσταση στην Ελλάδα. Τα υλικά μετρούν έως το 1/3 της αξίας των υπηρεσιών και η ίδια δαπάνη δεν εκπίπτει και ως επιχειρηματική.`,
-    effective: `${RENO_39B_FROM} έως ${RENO_39B_TO}`, legalBasis: 'άρθρο 39Β ν. 4172/2013 (ν. 5073/2023) · άρθρο 18 ν. 5355/2026 · ΚΥΑ Α.1153/2025',
+    effective: `${RENO_39B_FROM} έως ${RENO_39B_TO}`, legalBasis: 'άρθρο 39Β ν. 4172/2013 (ν. 5073/2023) · άρθρο 18 ν. 5355/2026 · ΚΥΑ Α.1197/2024 και Α.1153/2025',
     sourceLabel: 'Μισθώσεις ακινήτων (ΑΑΔΕ)', sourceHref: SRC.aadeRentals, severity: 'info',
   },
   {
@@ -177,7 +177,7 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
     title: `Ανακαινίζω 2026: η δράση ${ANAK_NAME}`,
     summary: `Επιχορήγηση ανακαίνισης ${ANAK_RATES_TEXT}. Η επιχορήγηση φτάνει ${ANAK_CAP_TEXT}, ${ANAK_OTHER_TEXT}. Καλύπτει ${ANAK_SCOPE_TEXT}. ${ANAK_OBLIGATION_TEXT}. ${ANAK_STATUS_TEXT}.`,
     effective: '2026', legalBasis: `${ANAK_KYA} · ${ANAK_KYA_AMEND} · ${ANAK_KYA_AMEND2}`,
-    sourceLabel: 'Ανακαίνιση Κατοικίας (stegasi.gov.gr)', sourceHref: SRC.anakainizo, severity: 'info',
+    sourceLabel: 'Ανακαίνιση Κατοικίας (ΤΕΕ)', sourceHref: SRC.anakainizo, severity: 'info',
     // Η βεβαίωση επιλεξιμότητας έκλεισε 30/09/2026: για νέο κόσμο δεν είναι πια
     // επικαιρότητα. Όποιος έχει βεβαίωση το βρίσκει στο ιστορικό της κάρτας.
     closedOn: ANAK_CLOSED_ON, closedWord: 'Έκλεισε',
@@ -186,8 +186,8 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
     id: 'dsti-ltv-limits',
     area: 'loans_programs', audiences: ['borrower', 'buyer'],
     title: 'Δεσμευτικά όρια δανεισμού Τράπεζας Ελλάδος',
-    summary: `Από 01/01/2025 ισχύουν μακροπροληπτικά όρια: δείκτης δόσης προς εισόδημα (DSTI) έως ${pct(DSTI_LIMIT.firstTimeBuyer)} για όσους δανείζονται πρώτη φορά και ${pct(DSTI_LIMIT.other)} για τους υπόλοιπους· δείκτης δανείου προς αξία (LTV) έως 90% και 80% αντίστοιχα (με περιορισμένη ανοχή υπέρβασης ανά τρίμηνο). Αντικαθιστούν την παλιά «εμπειρική» πρακτική 35–40%.`,
-    effective: '01/01/2025', legalBasis: 'Πράξη ΕΠΑΘ / ΤτΕ (borrower-based measures)',
+    summary: `Από 01/01/2025 ισχύουν μακροπροληπτικά όρια: δείκτης δόσης προς εισόδημα (DSTI) έως ${pct(DSTI_LIMIT.firstTimeBuyer)} για όσους δεν έχουν πάρει ποτέ στεγαστικό και ${pct(DSTI_LIMIT.other)} για όσους έχουν· δείκτης δανείου προς αξία (LTV) έως 90% και 80% αντίστοιχα (με περιορισμένη ανοχή υπέρβασης ανά τρίμηνο). Αντικαθιστούν την παλιά «εμπειρική» πρακτική 35–40%.`,
+    effective: '01/01/2025', legalBasis: 'ΠΕΕ 227/1/08.03.2024 της Τράπεζας της Ελλάδος (ΦΕΚ Β΄ 1716/15.03.2024)',
     sourceLabel: 'Μακροπροληπτική πολιτική (ΤτΕ)', sourceHref: SRC.tte, severity: 'info',
   },
   {

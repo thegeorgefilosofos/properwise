@@ -30,7 +30,7 @@ import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { athensParts, athensToday } from '@/lib/core/time';
 import { fe, feWhole, fn, fp, fpRate } from '@/lib/core/format';
-import { DSTI_LIMIT } from '@/lib/loans/affordability';
+import { BOG_LIMITS_LAW, DSTI_LIMIT, LOAN_LEVY_PCT } from '@/lib/loans/dstiLimit';
 import { spitiMouOpen, spitiMouClosedSentence, SPITI_MOU, SPITI_MOU_3, spitiMou3Line } from '@/lib/loans/recommend';
 import { SPITI_MOU_3_TERMS, SPITI_MOU_3_KYA } from '@/lib/loans/spitiMou3';
 import { Spiti3Check } from './Spiti3Check';
@@ -50,6 +50,7 @@ import { PAGE_UPDATED } from '../pageUpdated';
 import { guideAt } from '../odigos/guides';
 import { MortgageCalculator } from './MortgageCalculator';
 import { shownPlan } from './shownPlan';
+import { levyFaq, OWN_FUNDS_FAQ } from './extraFaq';
 import { readMortgageMarket } from './marketRates';
 
 // Μία ώρα το πολύ: η τροφοδοσία γράφει κάθε πρωί και η σελίδα δεν σερβίρει τη
@@ -112,6 +113,8 @@ const EX_CAP = borrowingCapacity({
 });
 const FIRST = fpRate(DSTI_LIMIT.firstTimeBuyer * 100);
 const OTHER = fpRate(DSTI_LIMIT.other * 100);
+/** Το ίδιο δάνειο με την εισφορά του ν. 128/1975 πάνω στο επιτόκιο: πόσα αλλάζει η δόση. */
+const EX_LEVY = shownPlan(mortgagePlan(EX.amount, EX.rate + LOAN_LEVY_PCT, EX.years));
 
 // Η ΑΠΑΝΤΗΣΗ ΣΤΗΝ ΑΡΧΗ ΤΟΥ ΚΕΙΜΕΝΟΥ (22/12/2026), από το ίδιο παράδειγμα της
 // μηχανής με τις συχνές ερωτήσεις και τα όρια της ΤτΕ (app/ToolRead.tsx).
@@ -119,7 +122,7 @@ const QUICK = {
   q: 'Πόση είναι η δόση ενός στεγαστικού δανείου;',
   a: `Η δόση μένει ίδια κάθε μήνα όσο το επιτόκιο είναι σταθερό. Με επιτόκιο ${fp(EX.rate)}, δάνειο ${feWhole(EX.amount)} για ${EX.years}\u00a0χρόνια έχει δόση `
    + `${fe(EX_PLAN.monthly)} και ${fe(EX_PLAN.totalInterest)} τόκους συνολικά. Όλες οι δόσεις μαζί φτάνουν έως ${FIRST} του καθαρού `
-   + `εισοδήματος την πρώτη φορά και ${OTHER} στις άλλες (ΤτΕ).`,
+   + `εισοδήματος αν δεν έχεις ξαναπάρει στεγαστικό και έως ${OTHER} αν έχεις (Τράπεζα της Ελλάδος).`,
 };
 
 /** Οι ερωτήσεις, με την κατάσταση του προγράμματος όπως είναι σήμερα. */
@@ -131,13 +134,15 @@ function faq(today: string): FaqItem[] {
     {
       q: 'Πόσο δάνειο επιτρέπει ο μισθός;',
       a: 'Η Τράπεζα της Ελλάδος βάζει όριο στη δόση: όλες οι δόσεις μαζί έως '
-       + `${FIRST} του καθαρού εισοδήματος για όσους δανείζονται πρώτη φορά και ${OTHER} για τους υπόλοιπους `
-       + '(ΠΕΕ 227/1/08.03.2024, από 01/01/2025). Το κριτήριο είναι αν ο δανειολήπτης δανείζεται πρώτη φορά, όχι αν είναι η '
-       + `πρώτη του κατοικία. Με καθαρό ${feWhole(EX.income)} τον μήνα, την πρώτη φορά, η δόση φτάνει ως `
+       + `${FIRST} του καθαρού εισοδήματος αν δεν έχεις πάρει ποτέ στεγαστικό δάνειο και έως ${OTHER} αν έχεις `
+       + `(${BOG_LIMITS_LAW}, από 01/01/2025). Μετρά το παλιό δάνειο, όχι το σπίτι. `
+       + `Με καθαρό ${feWhole(EX.income)} τον μήνα, την πρώτη φορά, η δόση φτάνει ως `
        + `${feWhole(EX_CAP.maxMonthly)}: με ${fp(EX.rate)} σε ${EX.years} χρόνια αυτό είναι δάνειο έως ${feWhole(EX_CAP.maxLoan)}. `
-       + 'Είναι ταβάνι, όχι έγκριση. Η τράπεζα κρίνει και την ίδια συμμετοχή, τη σταθερότητα του '
+       + 'Δεν είναι έγκριση: η τράπεζα κρίνει και την ίδια συμμετοχή, τη σταθερότητα του '
        + 'εισοδήματος και το ιστορικό πληρωμών.',
     },
+    OWN_FUNDS_FAQ,
+    levyFaq(fe(EX_LEVY.monthly), SPITI_MOU_3.name),
     {
       q: 'Σταθερό ή κυμαινόμενο επιτόκιο στο στεγαστικό;',
       a: 'Στο σταθερό η δόση δεν αλλάζει όσο διαρκεί η σταθερή περίοδος της σύμβασης. Στο κυμαινόμενο '
@@ -290,10 +295,13 @@ export default async function Page() {
             'Το στεγαστικό αποπληρώνεται τοκοχρεολυτικά: η δόση είναι ίδια κάθε μήνα και κάθε δόση έχει δύο κομμάτια. '
             + 'Το ένα είναι ο τόκος του μήνα πάνω στο υπόλοιπο του δανείου. Το άλλο είναι κεφάλαιο, που μειώνει το υπόλοιπο. '
             + 'Επειδή το υπόλοιπο πέφτει, ο τόκος μικραίνει από μήνα σε μήνα ενώ το κομμάτι του κεφαλαίου μεγαλώνει.')}</p>
-          <p className="po-just" style={PROSE}>{hy(
+          <details className="lp-faq">
+            <summary style={{ cursor: 'pointer', padding: '10px 0', fontSize: 15, fontWeight: 600 }}>Ο τύπος</summary>
+            <p className="po-just" style={PROSE}>{hy(
             'Η δόση βγαίνει από τρία στοιχεία: το κεφάλαιο, το μηνιαίο επιτόκιο r (το ετήσιο διά δώδεκα) και τον αριθμό των δόσεων n (τα έτη επί δώδεκα). '
             + 'Με q τον συντελεστή ανατοκισμού όλης της διάρκειας, δηλαδή το «ένα συν r» υψωμένο στη δύναμη n, '
             + 'η δόση είναι το κεφάλαιο επί r επί q, διά το q μειωμένο κατά ένα. Είναι ο τύπος της σταθερής δόσης (annuity) που χρησιμοποιεί και ο υπολογιστής.')}</p>
+          </details>
         </section>
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
@@ -350,7 +358,7 @@ export default async function Page() {
           </ul>
           <p className="po-just" style={{ ...PROSE, marginTop: 12 }}>{hy(
             `Πόσο ψηλά μπορεί να φτάσει η δόση το ορίζει ο δείκτης δόσης προς εισόδημα: όλες οι δόσεις μαζί έως ${FIRST} του καθαρού εισοδήματος `
-            + `για όσους δανείζονται πρώτη φορά και ${OTHER} για τους υπόλοιπους. Ο υπολογιστής τον εφαρμόζει στο εισόδημα που\u00a0συμπληρώνεται.`)}</p>
+            + `αν δεν έχεις πάρει ποτέ στεγαστικό και έως ${OTHER} αν έχεις. Ο υπολογιστής τον εφαρμόζει στο εισόδημα που\u00a0συμπληρώνεται.`)}</p>
         </section>
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>

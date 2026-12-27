@@ -16,7 +16,7 @@ import { SPITI3_SHARE_URL } from '../spiti-mou-3/path';
 
 let pass = 0; const fail: string[] = [];
 const ok = (what: string, cond: boolean) => { if (cond) pass++; else fail.push(what); };
-const TODAY = '2026-12-22';
+const TODAY = '2026-12-27';
 
 // ── Η μετάφραση των πεδίων ──
 {
@@ -36,7 +36,10 @@ const PASS: Spiti3Fields = {
 }
 {
   const r = spitiMou3Check(spiti3Input({ ...PASS, income: '52.000', built: '2012' }), TODAY);
-  ok('εισόδημα πάνω από 35.000 + 2×7.000: όχι', r.checks.find(c => c.id === 'income')?.state === 'fail');
+  ok('εισόδημα πάνω από 35.000 + 2×7.000 χωρίς μέσο όρο: θέλει επιβεβαίωση, όχι «όχι»', r.checks.find(c => c.id === 'income')?.state === 'unknown');
+  const avg = (v: string) => spitiMou3Check(spiti3Input({ ...PASS, income: '52.000', incomeAvg3: v }), TODAY).checks.find(c => c.id === 'income')?.state;
+  ok('μέσος όρος τριετίας 48.000: περνά', avg('48.000') === 'pass');
+  ok('μέσος όρος τριετίας 50.000: όχι', avg('50.000') === 'fail');
   ok('κατασκευή 2012: όχι', r.checks.find(c => c.id === 'built')?.state === 'fail');
   ok('συνολικά όχι', r.criteriaMet === false);
 }
@@ -51,6 +54,11 @@ ok('ζευγάρι: η ηλικία του άλλου μετρά', spiti3Input({
 ok('άγαμος: η ηλικία του άλλου δεν μετρά', spiti3Input({ ...PASS, household: 'single', partnerAge: '30' }).partnerAge === undefined);
 ok('ΑμεΑ 67%: περνά και στην παλαιότητα και στην επιδότηση', spiti3Input({ ...PASS, disability: 'nai' }).disability67 === true
   && spiti3Input({ ...PASS, disability: 'nai' }).disabled === true);
+{
+  const i = spiti3Input({ ...PASS, childDisability: 'nai' });
+  ok('παιδί με αναπηρία: δικό του πεδίο, όχι του αιτούντος', i.childDisability67 === true && !i.disability67 && !i.disabled);
+  ok('χωρίς παιδιά η ερώτηση για το παιδί δεν μετρά', !spiti3Input({ ...PASS, children: '0', childDisability: 'nai' }).childDisability67);
+}
 
 // ── Η σελίδα ──
 const html = renderToStaticMarkup(createElement(Spiti3Check, { today: TODAY })).replace(/&#x27;/g, "'").replace(/&amp;/g, '&');

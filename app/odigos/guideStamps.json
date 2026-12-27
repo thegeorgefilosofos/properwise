@@ -2,7 +2,7 @@
   "σημείωση": "Παράγεται από το npm run guides:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-guide-updated.mjs.",
   "guides": {
     "/odigos/airbnb-takk-2026": {
-      "hash": "c60873a86f1c2d3b",
+      "hash": "c418b6ba6c76e846",
       "updated": "2026-12-27"
     },
     "/odigos/akinito-stin-ellada-apo-to-exoteriko": {
@@ -26,7 +26,7 @@
       "updated": "2026-12-27"
     },
     "/odigos/ekptosi-forou-anakainisis": {
-      "hash": "c8a70b67bf0a07a8",
+      "hash": "5a74c076ed8c74f0",
       "updated": "2026-12-27"
     },
     "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko": {
@@ -50,7 +50,7 @@
       "updated": "2026-12-27"
     },
     "/odigos/foros-metavivasis-agorastes-ektos-ee-2027": {
-      "hash": "4c6fdf01b96241cd",
+      "hash": "30b729ad245dd5b5",
       "updated": "2026-12-27"
     },
     "/odigos/goniki-paroxi-akinitou": {
@@ -78,7 +78,7 @@
       "updated": "2026-12-27"
     },
     "/odigos/spiti-mou-3-ti-allazei": {
-      "hash": "e6aad7637fad353a",
+      "hash": "df30dfe00daa04f4",
       "updated": "2026-12-27"
     },
     "/odigos/timi-zonis-antikeimeniki-axia": {
@@ -86,7 +86,7 @@
       "updated": "2026-12-27"
     },
     "/odigos/vraxyxronia-ama-prodiagrafes-2026": {
-      "hash": "1228c763f11ad0f2",
+      "hash": "65fe6e2cfcf71725",
       "updated": "2026-12-27"
     }
   }
