@@ -39,6 +39,7 @@ import { confirmDialog } from '@/components/ConfirmDialog';
 import { roleLabel } from '@/lib/contacts/roles';
 import { rentalRowsForYear, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT } from '@/lib/billing/greekTax';
 import type { PropertyRentTax } from '@/lib/facts/rentTax';
+import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
 import { athensParts } from '@/lib/core/time';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement';
 import { presumptiveDeductionRateForYear, bankReceiptMatters } from '@/lib/billing/presumptive';
@@ -415,7 +416,9 @@ export function LegalTaxView({ tenant, propertyCount, rentTax }:{ tenant:Tenant;
   const W=E?.legal;
   const S=useAppEn('shell');
   const taxLoading=!rentTax;
-  const annualRent=rentTax?.income.annual??0;
+  // Βραχυχρόνια που είναι επιχειρηματική: εδώ μένουν μόνο τα μακροχρόνια ενοίκια, που είναι και ό,τι φορολογεί η κλίμακα.
+  const strBusiness=!!rentTax?.strBusiness;
+  const annualRent=strBusiness?rentTax!.longTermIncome:rentTax?.income.annual??0;
   // ΤΕΚΜΑΡΤΗ ΕΚΠΤΩΣΗ 5%: ίδιος συντελεστής και ίδιος ΟΡΟΣ με το
   // lib/accounting/statement.ts. Από 1.7.2027 (ν. 5222/2025) η έκπτωση θα προϋποθέτει
   // είσπραξη μέσω τράπεζας· με μετρητά ο φόρος στο 100% των ακαθάριστων. Ο φόρος
@@ -465,6 +468,7 @@ export function LegalTaxView({ tenant, propertyCount, rentTax }:{ tenant:Tenant;
   return (
     <div>
       <KPIGrid items={kpis}/>
+      {strBusiness&&<InfoBanner tone="info">{(E?E.strBusiness:STR_BUSINESS_LABELS).note({longTax:true})}</InfoBanner>}
       {W?<InfoBanner tone="info">
         <strong>{W.head}</strong>{' '}
         {manyIncomes?W.many(fn(consolidated?.count??propertyCount)):W.one}{' '}

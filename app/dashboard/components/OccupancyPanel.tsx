@@ -98,13 +98,13 @@ export default function OccupancyPanel({ propertyId, userId, profileType = 'indi
       const [p, s, n] = await Promise.all([
         properties.one(supabase, propertyId, 'status_detail,rental_mode,prop_type,sqm'),
         stayStore.ofProperty<StayRow>(supabase, propertyId, stayStore.ACCOUNTING_COLUMNS, userId),
-        properties.countShortTerm(supabase, userId),
+        properties.shortTermCountFor(supabase, userId, propertyId, profileType),
       ]);
       setProp((p || null) as PropInfo | null);
       setStays(s);
       setShortTermCount(n);
     } finally { setLoading(false); }
-  }, [supabase, propertyId, userId]);
+  }, [supabase, propertyId, userId, profileType]);
   useEffect(() => { load(); }, [load]);
 
   // Η ΚΑΤΑΣΤΑΣΗ ΑΠΟΦΑΣΙΖΕΙ, ΟΧΙ ΔΙΑΚΟΠΤΗΣ. Ίδια πηγή με τις καρτέλες.
@@ -277,7 +277,7 @@ export default function OccupancyPanel({ propertyId, userId, profileType = 'indi
                       {/* ΤΟ ΤΕΛΟΣ ΔΕΝ ΕΙΧΕ ΠΑΝΤΑ ΑΥΤΑ ΤΑ ΠΟΣΑ. Ο επιλογέας έτους
                           είναι βηματάκι ±1 και φτάνει στο 2024 με δύο κλικ. Ο
                           φόρος εισοδήματος αλλάζει κλίμακα με το έτος· το ΤΑΚΚ
-                          δεν έχει πίνακα για πριν το 2025, οπότε ο αριθμός από
+                          δεν έχει πίνακα για πριν το 2024, οπότε ο αριθμός από
                           πάνω είναι σημερινοί συντελεστές σε παλιά χρήση. Το
                           λέει, αντί να το κρύβει. */}
                       {tax.levyRegimeAssumed && (

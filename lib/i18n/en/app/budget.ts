@@ -9,6 +9,7 @@
 // ΚΑΝΕΝΑ ΨΗΦΙΟ ΓΡΑΜΜΕΝΟ ΜΕ ΤΟ ΧΕΡΙ: τα ποσά φτάνουν μορφοποιημένα από την οθόνη.
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
+import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
 import { CATEGORY_EN } from '@/lib/i18n/en/app/categories';
 import { MONTHS_EN } from '@/lib/i18n/en/dates';
 
@@ -16,6 +17,7 @@ const MONTHS_SHORT_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
 const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 export const BUDGET_EN = {
+  strBusiness: STR_BUSINESS_EN,
   /** Οι δέκα κατηγορίες του Προϋπολογισμού (BUDGET_BUCKETS), με τα ονόματα των Δαπανών. */
   cats: {
     electricity: CATEGORY_EN.electricity,

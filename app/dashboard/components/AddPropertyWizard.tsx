@@ -27,6 +27,8 @@ import { PEA_CLASSES } from '@/lib/property/pea';
 import { cleanPeaNumber, isoDay, peaReminderDrafts, PEA_NUMBER_MAX, PEA_REMINDER_DAYS } from '@/lib/property/peaExpiry';
 import { syncPeaReminders } from '@/lib/calendar/peaSync';
 import { athensToday } from '@/lib/core/time';
+import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
+import type { TaxpayerPropInput } from '@/lib/accounting/taxpayerIncome';
 import { firstTaxOf, taxDeadlineRow, enfiaDeadline, enfiaSplitText, enfiaSplitParts } from '@/lib/onboarding/firstTax';
 import { stepLabels, PRIMARY_TYPES, MORE_TYPES, PRIMARY_STATUSES, MORE_STATUSES, DEFAULT_STATUS, typeNeedsMore, statusNeedsMore, defaultPropertyName } from '@/lib/onboarding/steps';
 import type { EnfiaWizardInitial } from '@/lib/tools/enfiaCarry';
@@ -451,8 +453,10 @@ function StepBody({ rows, place, after, W, defaultOpen = false }: {
   );
 }
 
-export default function AddPropertyWizard({ userId, onClose, onSaved, existing, focus, initial, onBulkImport, hasProperties = false }: {
+export default function AddPropertyWizard({ userId, onClose, onSaved, existing, focus, initial, onBulkImport, hasProperties = false, otherProperties }: {
   userId: string; onClose: () => void; onSaved: (propertyId: string | null) => void; existing?: ExistingProperty | null;
+  /** Τα υπόλοιπα ακίνητα του ιδιώτη: κρίνουν αν η βραχυχρόνια είναι επιχειρηματική. */
+  otherProperties?: readonly TaxpayerPropInput[];
   /**
    * Ο,ΤΙ ΕΓΡΑΨΕ ΗΔΗ Ο ΕΠΙΣΚΕΠΤΗΣ ΣΤΟΝ ΥΠΟΛΟΓΙΣΤΗ ΕΝΦΙΑ (lib/tools/enfiaCarry.ts):
    * τετραγωνικά, ποσοστό, όροφος, βοηθητικοί χώροι. Μόνο σε νέο ακίνητο· στην
@@ -771,8 +775,11 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   const [today] = useState(athensToday);
   const taxLabelId = useId();
   const draftTax = statusKey
-    ? firstTaxOf({ id: existing?.id ?? 'draft', ...dbStatus, target_rent: rentN != null && rentN > 0 ? rentN : null, ownership: num(ownership) ?? 100 }, today)
+    ? firstTaxOf({ id: existing?.id ?? 'draft', ...dbStatus, target_rent: rentN != null && rentN > 0 ? rentN : null, ownership: num(ownership) ?? 100 }, today, otherProperties)
     : null;
+  // Τρίτο βραχυχρόνιο: επιχειρηματικό εισόδημα, κανένα ποσό φόρου ενοικίων (lib/facts/strBusiness.ts).
+  const strBusiness = !!draftTax?.strBusiness;
+  const SB = W ? W.strBusiness : STR_BUSINESS_LABELS;
   // ΜΙΑ ΓΡΑΜΜΗ, Η ΔΗΛΩΣΗ ΤΟΥ ΙΔΙΟΥ ΕΙΣΟΔΗΜΑΤΟΣ (κριτική σχεδίασης r3). Το
   // ποσό είναι ο φόρος των ενοικίων του `draftTax.year`· η γραμμή είναι η
   // δήλωση που τον φορολογεί, τον επόμενο χρόνο, με την ετικέτα βεβαιότητας
@@ -804,8 +811,8 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   // Η μπάρα-σκελετός που κρατούσε τη θέση διαβαζόταν ως «φορτώνει». Τώρα στη
   // θέση του ποσού κάθεται η ίδια η οδηγία, στο ύψος του ποσού· η γραμμή
   // της σημείωσης κρατά το ύψος της άδεια.
-  const taxLabel = draftTax ? (W ? (draftTax.rented ? W.taxRent(draftTax.year) : W.taxEnfia(enfiaInfo?.year ?? null))
-    : draftTax.rented ? `Φόρος ενοικίων ${draftTax.year}` : enfiaInfo ? `ΕΝΦΙΑ ${enfiaInfo.year}` : 'ΕΝΦΙΑ') : '';
+  const taxLabel = draftTax ? (W ? (strBusiness ? SB.tax(draftTax.year) : draftTax.rented ? W.taxRent(draftTax.year) : W.taxEnfia(enfiaInfo?.year ?? null))
+    : strBusiness ? SB.tax(draftTax.year) : draftTax.rented ? `Φόρος ενοικίων ${draftTax.year}` : enfiaInfo ? `ΕΝΦΙΑ ${enfiaInfo.year}` : 'ΕΝΦΙΑ') : '';
   // Η κάρτα λέει ότι το ποσό είναι εκτίμηση, όχι το εκκαθαριστικό.
   const taxTitle = taxLabel && enfiaGuessed != null && !draftTax?.rented ? `${taxLabel}${W ? W.estimateTag : ', εκτίμηση'}` : taxLabel;
   const taxHint = draftTax?.rented ? (W ? W.taxHintRent : 'Γράψε το μίσθωμα και ο φόρος βγαίνει εδώ.') : (W ? W.taxHintEnfia : 'Γράψε τον ΕΝΦΙΑ του εκκαθαριστικού.');
@@ -821,7 +828,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   // της επόμενης δόσης θα έδιναν ακρίβεια εκκαθαριστικού σε ποσό που δεν είναι
   // εκκαθαριστικό. Με εκτίμηση η κάρτα κρατά μόνο το ετήσιο ποσό.
   const estimateCard = enfiaGuessed != null && !draftTax?.rented;
-  const taxNote = !draftTax || !taxShown || estimateCard ? '' : draftTax.rented ? (W ? W.taxNoteRent(draftTax.annual) : `Ενδεικτικά, για έσοδα ${fe(draftTax.annual)} τον χρόνο.`) : enfiaSplit;
+  const taxNote = !draftTax || !taxShown || estimateCard ? '' : strBusiness ? SB.note() : draftTax.rented ? (W ? W.taxNoteRent(draftTax.annual) : `Ενδεικτικά, για έσοδα ${fe(draftTax.annual)} τον χρόνο.`) : enfiaSplit;
   // Η γραμμή κάτω από το ποσό, στα αγγλικά από την ίδια την υποχρέωση (όχι από το ελληνικό κείμενο).
   const rowText = (r: { title: string; date: string; ob?: unknown }, o: Parameters<WizardEn['row']>[1]): [string, string] =>
     (W && r.ob ? W.row(r as Parameters<WizardEn['row']>[0], o) : null) ?? [r.title, r.date];
@@ -831,7 +838,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
       {/* Μόνο το ποσό ακούγεται όταν αλλάζει, όχι όλη η κάρτα σε κάθε πλήκτρο. */}
       <div aria-live="polite">
         <div className="wiz-tax-amount" data-empty={taxShown ? undefined : ''}>
-          {taxShown ? fe(draftTax.rented ? draftTax.tax : enfiaN!) : taxHint}
+          {taxShown ? strBusiness ? SB.omitted : fe(draftTax.rented ? draftTax.tax : enfiaN!) : taxHint}
         </div>
         {/* Με εκτίμηση η κάρτα έχει μόνο τίτλο και ποσό: χωρίς την κενή γραμμή της
             σημείωσης, ώστε να μη μένει αέρας κάτω από το ποσό σαν κάτι να λείπει. */}

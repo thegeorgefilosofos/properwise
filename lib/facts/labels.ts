@@ -132,6 +132,8 @@ export const NET_PARTS_LABELS = {
   feesShort: 'Προμήθειες',
   taxShareShort: 'Φόρος ενοικίων',
   enfia: 'ΕΝΦΙΑ',
+  /** 0,5% στα ακαθάριστα, μόνο όταν η βραχυχρόνια είναι επιχειρηματική (greekTax: `municipalAccommodationTax`). */
+  municipal: 'Τέλος παρεπιδημούντων',
   // Η ετικέτα της κορυφής είναι το NET_HERO_LABEL πιο κάτω: μία, με «μετά τον φόρο».
 } as const;
 

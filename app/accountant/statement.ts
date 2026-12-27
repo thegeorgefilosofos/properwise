@@ -18,7 +18,8 @@ import { declarableGrossOrTotal, needsAmountReview, amountBasis, AMOUNT_BASIS_LA
 import { yearShare, nightsSplit } from '@/lib/tax/shortTermTax';
 import { collectionModeFromCounts, type RentCollectionMode } from '@/lib/tax/rentCollectionMode';
 import { bankReceiptMatters, presumptiveDeductionRateForYear, PRESUMPTIVE_LAW } from '@/lib/billing/consolidate';
-import { rentalIncomeTax, rentalBracketsForYear, bankReceiptPenaltyShare, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT, bracketsLabelForYear } from '@/lib/billing/greekTax';
+import { rentalIncomeTax, rentalBracketsForYear, bankReceiptPenaltyShare, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT, bracketsLabelForYear, isStrBusinessIncome } from '@/lib/billing/greekTax';
+import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
 import { asOfLine } from '@/lib/facts/prices';
 import { taxLimitAsOf } from '@/lib/facts/taxLimits';
 import { fpRate, grDateOf } from '@/lib/core/format';
@@ -196,6 +197,8 @@ export interface IndicativeTax {
   bankMatters: boolean;
   /** Ακίνητα με έσοδο που ΔΕΝ παίρνουν την έκπτωση, με τον λόγο. */
   withoutDeduction: { name: string; why: string }[];
+  /** Τα βραχυχρόνια είναι επιχειρηματικό εισόδημα και λείπουν από τον φόρο (lib/facts/strBusiness.ts). */
+  strBusiness: boolean;
 }
 
 const NOT_VISIBLE = 'ο τρόπος είσπραξης δεν φαίνεται από αυτόν τον σύνδεσμο';
@@ -210,9 +213,13 @@ const modeWhy = (m: RentCollectionMode | null): string => {
 export function indicativeTax(lines: readonly PropertyLine[], year: number): IndicativeTax {
   const bankMatters = bankReceiptMatters(year);
   const withoutDeduction: IndicativeTax['withoutDeduction'] = [];
+  // Η πύλη δεν παίρνει την κατάσταση των ακινήτων, μόνο τις διαμονές τους: βραχυχρόνιο
+  // είναι όποιο έχει δηλωτέο από διαμονές στη χρήση. Βραχυχρόνιο χωρίς καμία
+  // διαμονή δεν μετρά εδώ, ενώ στην εφαρμογή μετρά.
+  const strBusiness = isStrBusinessIncome({ year, shortTermCount: lines.filter(l => l.shortGross > 0).length });
   let taxable = 0;
   for (const l of lines) {
-    const share = shareOf(l.income, l.p.ownership);
+    const share = shareOf(strBusiness ? l.rentAnnual : l.income, l.p.ownership);
     if (!(share > 0)) continue;
     let viaBank = true;
     if (bankMatters) {
@@ -222,7 +229,7 @@ export function indicativeTax(lines: readonly PropertyLine[], year: number): Ind
     }
     taxable += share * (1 - presumptiveDeductionRateForYear(year, viaBank));
   }
-  return { tax: rentalIncomeTax(taxable, rentalBracketsForYear(year)), taxable, bankMatters, withoutDeduction };
+  return { tax: rentalIncomeTax(taxable, rentalBracketsForYear(year)), taxable, bankMatters, withoutDeduction, strBusiness };
 }
 
 /** Η φράση για την έκπτωση κάτω από τον φόρο. Μία, δοκιμασμένη. */
@@ -257,7 +264,7 @@ export interface TaxNote {
  */
 export function taxNote(t: IndicativeTax, year: number, hasShare: boolean): TaxNote {
   return {
-    text: taxNoteLead(t, year, hasShare),
+    text: t.strBusiness ? STR_BUSINESS_LABELS.note({ longTax: t.tax > 0 }) : taxNoteLead(t, year, hasShare),
     // Το «ΦΕΚ Α΄ 198/2025» έρχεται δεμένο ολόκληρο· στο 200% στα 280 δεν χωρούσε
     // στη γραμμή. Το «ΦΕΚ Α΄» μένει δεμένο, ο αριθμός μπορεί να πάει από κάτω.
     source: [...asOfLine(taxLimitAsOf('rent')).split(' · ').map(x => x.replace(/\u00A0(?=\d)/g, ' ')), 'Διασταύρωση, όχι εκκαθαριστικό.'],

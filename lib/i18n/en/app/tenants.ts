@@ -19,6 +19,7 @@
 // (lib/i18n/en/app/format.ts): «1.234,50€», «02/11/2026». Ποσοστά και
 // ημερομηνίες έναρξης μέτρων από τις σταθερές τους, ποτέ με το χέρι.
 // ═══════════════════════════════════════════════════════════════════════════
+import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
 import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { MONTHS_EN, longDateEn, monthYearEn } from '@/lib/i18n/en/dates';
 import { lawEn, firstArticleEn } from '@/lib/i18n/en/guides/cite';
@@ -77,6 +78,7 @@ const FIELDS: Record<string, readonly [string, string]> = {
 };
 
 export const TENANTS_EN = {
+  strBusiness: STR_BUSINESS_EN,
   fields: FIELDS,
   /** Οι τιμές που μένουν ελληνικές στη βάση, με την ίδια σειρά (PAY_METHODS, DEPOSIT_METHODS). */
   payMethods: ['Cash', 'Bank transfer', 'Electronic payment', 'Card'] as readonly string[],

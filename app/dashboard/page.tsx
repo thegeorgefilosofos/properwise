@@ -26,6 +26,10 @@ import {
   AddPropertyWizard,
   DocumentScan,
 } from './components/lazyTabs';
+import { strBusinessFor } from '@/lib/accounting/taxpayerIncome';
+import { isIndividualTaxpayer } from '@/lib/accounting/taxProfile';
+import { taxpayerScope } from '@/lib/facts/taxpayer';
+import { athensToday } from '@/lib/core/time';
 import { STATUSES, readStatus, isShortTerm, statusLabel as statusLabelOf } from '@/lib/property/status';
 import { agendaCoveredByStart } from '@/lib/home/start';
 import { tabDecision, canCompare } from '@/lib/property/visibility';
@@ -872,7 +876,7 @@ export default function Dashboard() {
                   ? <div>
                       <SecHdr label={E ? E.compare.title : 'Σύγκριση ακινήτων'}/>
                       {canCompare(properties)
-                        ? <TabComparison properties={properties} userId={user.id} onNavigate={(t)=>setNav(t)} profileType={effProfileType}/>
+                        ? <TabComparison properties={properties} userId={user.id} onNavigate={(t)=>setNav(t)} profileType={effProfileType} legalForm={taxForm}/>
                         : <p style={{fontSize:'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.55}}>{E ? E.compare.none : 'Η σύγκριση θέλει δύο ακίνητα ίδιου τύπου. Βάζει δίπλα-δίπλα ακίνητα ίδιας αγοράς.'}</p>}
                       {/* Η ΠΡΟΣΚΛΗΣΗ ΜΟΝΟ ΣΕ ΟΠΟΙΟΝ ΜΠΟΡΕΙ ΝΑ ΤΗ ΔΕΧΤΕΙ. Ο ιδιώτης
                           δεν αγοράζει το πακέτο της συγκεντρωτικής εικόνας με
@@ -929,7 +933,7 @@ export default function Dashboard() {
                   ήδη ο τίτλος της καρτέλας με καλύτερα λόγια. Η επικεφαλίδα ζει
                   μέσα στο component, όπως σε κάθε άλλη καρτέλα. */}
               {navSafe==='plan'      && <TabPlan key={selected.id} propertyId={selected.id} userId={user.id} status={readStatus(selected)} property={selected}/>}
-              {navSafe==='tenant'    && <TabTenant key={selected.id} propertyId={selected.id} userId={user.id} plan={effPlan} profileType={effProfileType} onStartHandover={(tenantName,tenantPhone,type)=>{ setHandoverIntent({tenantName,tenantPhone,type}); setNav('inventory'); }}/>}
+              {navSafe==='tenant'    && <TabTenant key={selected.id} propertyId={selected.id} userId={user.id} plan={effPlan} profileType={effProfileType} legalForm={taxForm} onStartHandover={(tenantName,tenantPhone,type)=>{ setHandoverIntent({tenantName,tenantPhone,type}); setNav('inventory'); }}/>}
               {/* ═══ ΑΠΟΔΟΣΗ — ΜΙΑ ΚΑΡΤΕΛΑ ΓΙΑ ΜΙΑ ΕΡΩΤΗΣΗ ═══════════════════════
                   Τρεις καρτέλες απαντούσαν στο ίδιο πράγμα από τρεις μεριές:
                   «Αποδόσεις» (πόσο αποδίδει ΑΥΤΟ), «Σύγκριση» (πόσο αποδίδει σε
@@ -962,7 +966,7 @@ export default function Dashboard() {
                     <div style={{marginTop:T.sp.section}}>
                       <SecHdr label={E ? E.vsOtherProperties : 'Σε σχέση με τα υπόλοιπα ακίνητα'}/>
                       {isTabAllowed(ent,'comparison')
-                        ? <TabComparison properties={properties} userId={user.id} onNavigate={(t)=>setNav(t)} profileType={effProfileType}/>
+                        ? <TabComparison properties={properties} userId={user.id} onNavigate={(t)=>setNav(t)} profileType={effProfileType} legalForm={taxForm}/>
                         : <FeatureLock title={E ? E.compare.lockTitle : 'Σύγκριση ακινήτων δίπλα-δίπλα'} benefit={lockBenefit} requiredPlan="owner" currentPlanName={PLANS[effPlan].name} onManage={()=>setNav('settings')} />}
                     </div>
                   )}
@@ -1073,6 +1077,7 @@ export default function Dashboard() {
             yearBuilt: selected.year_built||undefined, floor: selected.floor??undefined,
             ownership: selected.ownership!=null ? Number(selected.ownership) : undefined,
             postalCode: selected.postal_code||undefined,
+            strBusiness: isShortTerm(selected) && strBusinessFor({ props: properties, propertyId: selected.id, ownerClientIds: taxpayerScope(effProfileType, null), year: Number(athensToday().slice(0, 4)), individual: selected.client_id ? undefined : isIndividualTaxpayer(effProfileType, taxForm) }),
           }}
           allProperties={properties.map(p=>({
             name: p.name, propType: propertyTypeLabel(p.prop_type)||undefined,
@@ -1166,7 +1171,7 @@ export default function Dashboard() {
         // Ως τις 09/11 φαινόταν μόνο χωρίς κανένα ακίνητο· όποιος είχε ένα και
         // ήθελε να περάσει τα υπόλοιπα δεν έβρισκε δρόμο από εδώ.
         onBulkImport={()=>{ setShowAddModal(false); setScanAfterAdd(false); dropEnfiaCarry(); openMyaade(); }}
-        hasProperties={properties.length > 0}
+        hasProperties={properties.length > 0} otherProperties={effProfileType==='professional' ? undefined : properties}
         onClose={()=>{setShowAddModal(false);setScanAfterAdd(false);dropEnfiaCarry();}} onSaved={async(id)=>{
         setShowAddModal(false);
         await commitEnfiaCarry(id);
@@ -1184,7 +1189,7 @@ export default function Dashboard() {
         // (e2e-tria-klik, δουλειά «add»). Η επεξεργασία δεν περνά από εδώ.
         else if (savedProp) { setSelected(savedProp); setNav('overview'); }
       }}/>}
-      {editProperty&&user&&<AddPropertyWizard userId={user.id} existing={editProperty} focus={editFocus}
+      {editProperty&&user&&<AddPropertyWizard userId={user.id} existing={editProperty} focus={editFocus} otherProperties={effProfileType==='professional' ? undefined : properties}
         // Η επεξεργασία γυρίζει εκεί όπου άνοιξε: στην Επισκόπηση, που
         // ξαναδιαβάζει το ακίνητο και δείχνει τον φόρο με το νέο μίσθωμα.
         onClose={()=>{setEditProperty(null);setEditFocus(null);}}

@@ -24,7 +24,9 @@ import { transferCosts, type BuyerTaxResidence } from '@/lib/accounting/transfer
 import { athensToday } from '@/lib/core/time'
 import type { LegalForm as DossierLegalForm } from '@/lib/accounting/dossier'
 import { businessFormOf } from '@/lib/accounting/taxProfile'
-import { sameTaxpayer } from '@/lib/accounting/taxpayer'
+import { sameTaxpayer, shortTermCountOf } from '@/lib/accounting/taxpayer'
+import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness'
+import { isStrBusinessIncome } from '@/lib/billing/greekTax'
 import { taxpayerScope } from '@/lib/facts/taxpayer'
 import { propertyStatus } from '@/lib/facts/status'
 import type {
@@ -430,7 +432,8 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // Το `Math.max(1, …)` μένει: όσο ο κατάλογος δεν έχει φορτώσει, το ανοιχτό
   // ακίνητο μετράει ως ένα — κι η εξαίρεση ισχύει, που είναι η σωστή στάση
   // απέναντι σε δεδομένα που λείπουν.
-  const propCount = Math.max(1, taxpayerProps.filter(p=>readStatus(p as StatusRow)==='rent_short').length)
+  // Η μία μέτρηση για όλες τις οθόνες (lib/accounting/taxpayer.ts).
+  const propCount = Math.max(1, shortTermCountOf(allProps, propertyId, taxpayerScope(mode, ownerClientIds)))
   // ══════════════════════════════════════════════════════════════════════════
   // ΤΟ ΜΕΡΙΔΙΟ ΤΟΥ ΣΥΝΙΔΙΟΚΤΗΤΗ, ΠΟΥ Η ΚΑΡΤΕΛΑ ΔΕΝ ΡΩΤΟΥΣΕ ΚΑΝ
   //
@@ -538,6 +541,11 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // χρεωνόταν καθόλου το δημοτικό τέλος, δηλαδή 150,00€ σε ακαθάριστα
   // 30.000,00€. Η ίδια κρίση γίνεται σωστά δίπλα, στις Αποδόσεις.
   const individualPerson = !(mode==='professional' && elp==='business' && elpForm==='company')
+  // ── ΕΠΙΧΕΙΡΗΜΑΤΙΚΗ ΒΡΑΧΥΧΡΟΝΙΑ (άρθρο 39Α ΚΦΕ, 27/12/2026) ────────────────
+  // Τα βραχυχρόνια φεύγουν από την κλίμακα ενοικίων του φορολογούμενου. Μένουν τα
+  // μακροχρόνια και όσα μισθώματα είχε μέσα στη χρονιά ένα βραχυχρόνιο. Σε
+  // κατάσταση «επιχείρηση» ο φόρος βγαίνει στα κέρδη, όπως πριν.
+  const strIncomeBusiness = isStrBusinessIncome({ year, shortTermCount: propCount, individual: individualPerson })
   const shortSummary = useMemo(()=>shortTermYearSummary(stays, year, { sqm: prop?.sqm, isHouse: isHouseType(prop?.prop_type), propertyCount:propCount, individual:individualPerson, rentsPaidViaBank:rentsBank }),[stays,year,prop,propCount,individualPerson,rentsBank])
   const expensesYear = useMemo(()=>expenses.filter(e=>(e.date||'').slice(0,4)===String(year)&&(e.amount||0)>0),[expenses,year])
   // ── Η ΠΡΟΜΗΘΕΙΑ ΤΗΣ ΠΛΑΤΦΟΡΜΑΣ ΕΙΝΑΙ ΔΑΠΑΝΗ ΚΑΙ ΜΠΑΙΝΕΙ ΣΤΑ ΒΙΒΛΙΑ ──────
@@ -679,7 +687,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // ακινήτου να είναι το ΜΕΡΙΔΙΟ του από τον συνολικό, σωστά και για πολλά ακίνητα.
   const consolidation = useMemo(()=>{
     const items = (taxpayerProps.length?taxpayerProps:[{id:propertyId,name:prop?.name,rental_mode:prop?.rental_mode,enfia:prop?.enfia,sqm:prop?.sqm,prop_type:prop?.prop_type}]).map(p=>{
-      const rmode:TaxRegime = readStatus(p as StatusRow) === 'rent_short' ? 'individual_shortterm' : 'individual_longterm'
+      const rmode:TaxRegime = readStatus(p as StatusRow) === 'rent_short' && !strIncomeBusiness ? 'individual_shortterm' : 'individual_longterm'
       const pRentAccrued = allRent.filter(r=>r.property_id===p.id&&r.period_year===year).reduce((s,r)=>s+rentIncomeOf(r),0)
       // ══ Ο ΦΟΡΟΣ ΑΓΝΟΟΥΣΕ ΤΗΝ ΑΠΑΛΛΑΓΗ ΠΟΥ Η ΙΔΙΑ ΚΑΡΤΑ ΕΔΕΙΧΝΕ ══════════════
       // Το `incomeStatement` κατεβάζει το ΦΟΡΟΛΟΓΗΤΕΟ κατά τα διεκδικημένα
@@ -721,8 +729,9 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     }).filter(x=>x.input.grossIncome>0)
     if(items.length===0) return null
     return { con: consolidateIndividual(items.map(i=>({id:i.id,input:i.input})), rentalBracketsForYear(year)), names:Object.fromEntries(items.map(i=>[i.id,i.name])), count:items.length }
-  },[taxpayerProps,allRent,allStays,year,propCount,prop,propertyId,rentsBank,bankMatters,pctOf,individualPerson,claimedUncollected,enfia,todayIso])
+  },[taxpayerProps,allRent,allStays,year,propCount,prop,propertyId,rentsBank,bankMatters,pctOf,individualPerson,strIncomeBusiness,claimedUncollected,enfia,todayIso])
   const myTaxShare = useMemo(()=>consolidation?.con.perProperty.find(p=>p.id===propertyId)?.taxShare,[consolidation,propertyId])
+  const strBusiness = !businessMode && isShort && strIncomeBusiness
   const portfolio = (mode==='professional' && elp==='personal') ? consolidation : null
 
   // Το τεκμαρτό ελάχιστο του ΕΤΟΥΣ, μαζί με τη χρονιά από την οποία προέρχεται
@@ -752,7 +761,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
           presumptiveMinIncome: elpForm==='sole'&&grossIncome>0 ? Math.round(minNetIncome.amount*(firstYears?0.5:1)) : undefined, enfia:0,
           climateLevy: shortLevy, municipalTax: shortMunicipal,
           otherCashExpenses: Math.max(0,expensesTotal-deductibleTotal), loanPrincipal: Math.max(0,loanAnnual-loanInterestYear), uncollectedIncome:uncollectedRent, uncashedIncome:uncollectedRent+rentNotYetDue, brackets: rentalBracketsForYear(year) }
-      : { regime, grossIncome, enfia, enfiaBasis: enfiaSource==='none' ? undefined : enfiaSource, overrideIncomeTax: myTaxShare, presumptiveRate: presumptiveDeductionRateForYear(year, rentsBank, regime==='individual_shortterm' ? shortSummary.nightsByMonth : rentByMonth(rent, year)),
+      : { regime, grossIncome, enfia, enfiaBasis: enfiaSource==='none' ? undefined : enfiaSource, overrideIncomeTax: strBusiness ? myTaxShare ?? 0 : myTaxShare, strBusiness, presumptiveRate: presumptiveDeductionRateForYear(year, rentsBank, regime==='individual_shortterm' ? shortSummary.nightsByMonth : rentByMonth(rent, year)),
         // ΤΟ ΤΕΛΟΣ ΑΝΘΕΚΤΙΚΟΤΗΤΑΣ ΕΦΕΥΓΕ ΔΥΟ ΦΟΡΕΣ ΑΠΟ ΤΟ ΤΑΜΕΙΟ.
         // Το `grossIncome` εδώ είναι το `grossRevenue` της shortTermYearSummary,
         // που έχει ΗΔΗ αφαιρέσει το εισπραγμένο τέλος (gross_guest_paid −
@@ -766,7 +775,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
           climateLevy: shortLevy, municipalTax: shortMunicipal,
           otherCashExpenses: expensesTotal, loanPrincipal: loanAnnual, uncollectedIncome:uncollectedRent, uncashedIncome:uncollectedRent+rentNotYetDue,
           legallyClaimedUncollected: claimedUncollected, brackets: rentalBracketsForYear(year) }
-  ),[businessMode,year,elpForm,age,children,firstYears,distribution,ekfa,buildingDepr,claimedUncollected,rentsBank,rent,shortSummary,regime,grossIncome,enfia,enfiaSource,myTaxShare,expensesTotal,deductibleTotal,inventoryDepr,loanInterestYear,loanAnnual,uncollectedRent,rentNotYetDue,shortLevy,shortMunicipal,minNetIncome.amount])
+  ),[businessMode,year,elpForm,age,children,firstYears,distribution,ekfa,buildingDepr,claimedUncollected,rentsBank,rent,shortSummary,regime,grossIncome,enfia,enfiaSource,myTaxShare,strBusiness,expensesTotal,deductibleTotal,inventoryDepr,loanInterestYear,loanAnnual,uncollectedRent,rentNotYetDue,shortLevy,shortMunicipal,minNetIncome.amount])
 
   // Συμβουλευτική, προτάσεις με αξία από τα πραγματικά δεδομένα (καθαρές, όχι θόρυβος).
   const advisory = useMemo(()=>buildAdvisory({
@@ -798,6 +807,9 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // Πρόβλεψη: για τρέχον έτος με βάση τον τρέχοντα μήνα· για κλεισμένο/μελλοντικό, ισόποσα στους 12.
   const provMonth = year===athensYear() ? athensNow().getMonth()+1 : 1
   const provision = useMemo(()=>taxProvision(statement, provMonth),[statement,provMonth])
+
+  // Το γιατί, για τα αρχεία που πάνε στον λογιστή: ελληνικά, όπως όλο το αρχείο.
+  const strBusinessNote = statement.strBusiness ? STR_BUSINESS_LABELS.note({ longTax: statement.incomeTax > 0 }) : undefined
 
   // Ενοποιημένο καθολικό & ταμειακές ροές (όπως πριν, αλλά με τη νέα μηχανή για φόρο)
   // Ο ΚΑΝΟΝΑΣ ΤΟΥ ΒΙΒΛΙΟΥ ΖΕΙ ΣΤΟ lib/accounting/bookEntries.ts: από εκεί βγαίνει
@@ -934,7 +946,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     ownerName: owner?.owner_name || undefined,
     ownerAfm: owner?.owner_afm || undefined,
     statementLines: statement.lines.map(l=>({ label:l.label, amount:l.amount, kind:l.kind, negative:l.negative })),
-    provisionMonthly: provision.monthly,
+    provisionMonthly: provision.monthly, strBusinessNote,
     book: book.map(toMovement),
     myData: myDataExport,
     // Το μητρώο παγίων υπάρχει μόνο για όποιον τηρεί βιβλία: ο ιδιοκτήτης που
@@ -945,7 +957,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     // ΤΑ ΧΑΡΤΙΑ ΚΑΤΕΒΑΙΝΟΥΝ ΟΤΑΝ ΠΑΤΗΘΕΙ ΤΟ ΚΟΥΜΠΙ, ΟΧΙ ΟΤΑΝ ΑΝΟΙΞΕΙ Η ΟΘΟΝΗ.
     // Είναι μεγαβάιτ· κανείς δεν τα θέλει επειδή κοίταξε τη Λογιστική.
     attachments: ()=>fetchDossierPapers(supabase, propertyId, userId, year),
-  }),[prop,owner,statement,provision,book,dossierGaps,myDataExport,assets,businessMode,supabase,propertyId,userId,year])
+  }),[prop,owner,statement,provision,strBusinessNote,book,dossierGaps,myDataExport,assets,businessMode,supabase,propertyId,userId,year])
 
   // ── Κλείσιμο χρήσης (period lock) ──────────────────────────────────────────
   // Το στιγμιότυπο της κλεισμένης χρήσης: ό,τι γράφεται στο `snapshot` και
@@ -1103,7 +1115,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
       ownerName: owner?.owner_name || undefined,
       ownerAfm: owner?.owner_afm || undefined,
       statementLines: statement.lines.map(l => ({ label: l.label, amount: l.amount, kind: l.kind, negative: l.negative })),
-      provisionMonthly: provision.monthly,
+      provisionMonthly: provision.monthly, strBusinessNote,
       book: book.map(toMovement),
       myData: myDataExport,
       assets: businessMode ? assets : undefined,
@@ -1130,7 +1142,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     allStays, isShort, regime, ownPct, isCoOwned, enfiaLoading, enfiaNow, enfia, enfiaSource,
     enfiaEstimated, enfiaState, enfiaBlock, rentAccruedYear, collection, bankMatters, rentsBank,
     expensesYear, billsYear, expensesTotal, deductibleTotal, loanInterestYear, businessMode,
-    inventoryDepr, grossIncome, uncollectedRent, rentDueYear, rentNotYetDue, consolidation, myTaxShare, portfolio, minNetIncome,
+    inventoryDepr, grossIncome, uncollectedRent, rentDueYear, rentNotYetDue, consolidation, myTaxShare, portfolio, strIncomeBusiness, minNetIncome,
     taxRows, statement, advisory, relevantChanges, xferEffectivePrice, xfer, provMonth, provision,
     cash, book, recentLedger, trial, jTotals, recon, rs, maxCash, dossierProps, dossier,
     doubleEntry, dossierExport, closing, lockErr, closingErr, printCertificate,

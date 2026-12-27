@@ -25,6 +25,7 @@ import { firstHomeExemption, NON_EU_BUYER_TRANSFER_TAX } from '@/lib/accounting/
 import { feWhole, fpRate } from '@/lib/core/format'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement'
+import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness'
 
 export function TaxScaleCard({ businessMode, taxRows, statement, hoverBracket, setHoverBracket }: Pick<AccountingProps & AccountingState,
   'businessMode' | 'taxRows' | 'statement' | 'hoverBracket' | 'setHoverBracket'
@@ -68,19 +69,21 @@ export function TaxScaleCard({ businessMode, taxRows, statement, hoverBracket, s
 }
 
 export function ConsolidationCard({
-  elp, consolOpen, setConsolOpen, portfolio, year, propertyId, deductibleTotal, expensesTotal,
+  elp, consolOpen, setConsolOpen, portfolio, strIncomeBusiness, year, propertyId, deductibleTotal, expensesTotal,
   inventoryDepr, loanInterestYear,
 }: Pick<AccountingProps & AccountingState,
-  'elp' | 'consolOpen' | 'setConsolOpen' | 'portfolio' | 'year' | 'propertyId' | 'deductibleTotal' |
+  'elp' | 'consolOpen' | 'setConsolOpen' | 'portfolio' | 'strIncomeBusiness' | 'year' | 'propertyId' | 'deductibleTotal' |
   'expensesTotal' | 'inventoryDepr' | 'loanInterestYear'
 >) {
+  const tax = useAppEn('accounting')?.tax
   const W = useAppEn('accounting')?.adv
   return (
     <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap:16 }}>
       {elp==='personal'&&(
       <Fold open={consolOpen} onToggle={()=>setConsolOpen(o=>!o)}
         title={<span style={{ display:'inline-flex', alignItems:'center', gap:8 }}><Layers size={15} style={{ color:'var(--text-secondary)' }}/>{W ? W.consolidation : 'Ενοποίηση χαρτοφυλακίου'}</span>}>
-        {!portfolio?(
+        {strIncomeBusiness && <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-secondary)', margin:'0 0 12px', fontFamily: T.font.sans, lineHeight:1.5 }}>{(tax ? tax.strBusiness : STR_BUSINESS_LABELS).note()}</p>}
+        {!portfolio?(strIncomeBusiness ? null : 
           <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-tertiary)', fontFamily: T.font.sans, padding:'8px 0' }}>{W ? W.noOther(year) : <>Δεν υπάρχουν έσοδα σε άλλα ακίνητα για το {year}.</>}</p>
         ):(<>
           <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-secondary)', margin:'0 0 12px', fontFamily: T.font.sans, lineHeight:1.5 }}>{W ? <>{W.progressive[0]}<strong style={{ color:'var(--text-primary)' }}>{W.progressive[1]}</strong>{W.progressive[2]}</> : <>Ο φόρος φυσικού προσώπου είναι προοδευτικός στο <strong style={{ color:'var(--text-primary)' }}>σύνολο</strong> των ενοικίων (όπως στο Ε1), όχι ανά ακίνητο.</>}</p>
