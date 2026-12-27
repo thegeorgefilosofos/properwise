@@ -68,6 +68,11 @@ const EXCLUDED_ALLOW = {
   // (app/dashboard/components/TabPlan.tsx), που φορτώνεται με `ssr: false`
   // (lazyTabs.tsx). Κανένας κώδικας διακομιστή δεν το ζητά.
   'lib/property/plan.ts': true,
+  // Οι προθεσμίες της απόδοσης μισθίου, που διαβάζει το lib/property/plan.ts (27/12/2026).
+  // Τις δείχνει και η σελίδα /thema/idioktites-foros, αλλά με ΔΙΚΟ ΤΗΣ αντίγραφο στο κομμάτι
+  // της διαδρομής (μετρήθηκε στα .map του build). Αν κάποτε το μοιραστεί με αυτό εδώ, το
+  // κομμάτι θα φορτώνεται στην εκκίνηση και κοκκινίζει ο έλεγχος (β) από κάτω.
+  'lib/guides/leaseReturn.ts': true,
 }
 {
   const SSR = '.next/server/chunks/ssr'
