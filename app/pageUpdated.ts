@@ -60,12 +60,7 @@ function checked(iso: string | null, what: string): string {
 const TOOL_LIMIT = { '/ypologismos-forou-enoikion': 'rent', '/ypologismos-enfia': 'enfia', '/vraxyxronia-i-makroxronia': 'short', '/kathari-apodosi': 'yield' } as const;
 export type StampedTool = keyof typeof TOOL_LIMIT;
 
-/**
- * Ο έλεγχος των ορίων ενός υπολογιστή: η «Νομική βάση» ελέγχθηκε τότε. `null` όταν
- * άλλαξε η πηγή μιας εγγραφής του μητρώου και δεν έχει νέα ημερομηνία ελέγχου
- * (27/12/2026): η σελίδα γράφει τότε την πηγή και τη δική της ενημέρωση, χωρίς
- * να δανείζεται ημερομηνία.
- */
+/** Ο έλεγχος των ορίων ενός υπολογιστή: η «Νομική βάση» ελέγχθηκε τότε. */
 export function limitsChecked(path: StampedTool): string | null {
   return taxLimitAsOf(TOOL_LIMIT[path]).checkedAt;
 }
@@ -78,7 +73,9 @@ export function contentUpdated(path: StampedTool): string | null {
 /** Η ημερομηνία της σελίδας: η νεότερη από τον έλεγχο των ορίων και την αλλαγή περιεχομένου. */
 function toolDate(path: StampedTool): string {
   const c = contentUpdated(path), l = limitsChecked(path);
-  return checked(c && l ? (c > l ? c : l) : c ?? l, path);
+  // Ομάδα που η πηγή της μόλις άλλαξε δεν έχει ακόμη `checkedAt` στο μητρώο: τότε
+  // μετρά η αλλαγή περιεχομένου. Χωρίς καμία από τις δύο το build σπάει.
+  return checked(c && (!l || c > l) ? c : l, path);
 }
 
 export const PAGE_UPDATED = {

@@ -82,6 +82,8 @@ import {
   tenantFieldCtx,
   filledTenantIds,
 } from './TabTenantParts';
+import { days, plural } from '@/lib/core/greek';
+import { instalmentsPaid } from '@/lib/ui/countWords';
 import { useLoad } from '@/app/hooks/useLoad';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
@@ -142,17 +144,17 @@ export function DashboardView({ tenant, payments, propertyCount }:{ tenant:Tenan
       )}
 
       {/* KPI Strip */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 90px), 1fr))', gap:10, marginBottom:20 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 128px), 1fr))', gap:10, marginBottom:20 }}>
         <KpiCard label={W?W.base:'Βασικό ενοίκιο'} value={fmt(tenant.monthly_rent)} color="var(--text-primary)"/>
         <KpiCard label={W?W.total:'Σύνολο μηνιαίως'} value={fmt(totalTenant)} color="var(--text-primary)"/>
         <KpiCard label={W?W.ownerCosts:'Κόστη ιδιοκτήτη'} value={fmt(ownerCosts)} color="var(--text-primary)"/>
-        <KpiCard label={W?W.leaseEnd:'Λήξη μίσθωσης'} value={E&&W?(d==null?E.noDate:d<0?W.ended:E.days(d)):d==null?ABSENT_DATE:d<0?'Έληξε':`${d} ημέρες`} color={st?.color||'var(--text-primary)'}/>
+        <KpiCard label={W?W.leaseEnd:'Λήξη μίσθωσης'} value={E&&W?(d==null?E.noDate:d<0?W.ended:E.days(d)):d==null?ABSENT_DATE:d<0?'Έληξε':days(d)} color={st?.color||'var(--text-primary)'}/>
         <KpiCard label={W?W.open:'Εκκρεμή ποσά'} value={fmt(unpaidAmt)} color={unpaidAmt>0?'var(--negative)':'var(--text-primary)'}/>
         <KpiCard label={W?W.deposit:'Εγγύηση'} value={fmt(tenant.deposit_amount)} color={tenant.deposit_returned?'var(--positive)':'var(--accent)'}/>
       </div>
 
       {/* Ιστορικό πληρωμών, με λόγια — γεγονότα, όχι βαθμός */}
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24, marginBottom:16 }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)', marginBottom:16 }}>
         <SectionTitle>{W?W.howPays:'Πώς πληρώνει'}</SectionTitle>
         {payments.length===0?(
           <div style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.7 }}>
@@ -162,35 +164,35 @@ export function DashboardView({ tenant, payments, propertyCount }:{ tenant:Tenan
           <div style={{ fontSize:14, color:'var(--text-primary)', fontFamily:T.font.sans, lineHeight:1.8 }}>
             <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{W.paidOf(paidPay.length,payments.length)}</strong>{W.paidTail}
             {late.length>0
-              ? <> · <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(late.length)}</strong>{W.lateCount}<strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(avgLate)}</strong>{W.daysTail}</>
-              : <> · {W.noLate}</>}
-            {unpaidAmt>0&&<> · {W.owes}<strong style={{ color:'var(--negative)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmt(unpaidAmt)}</strong></>}
+              ? <>, <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(late.length)}</strong>{W.lateCount}<strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(avgLate)}</strong>{plural(avgLate,W.dayTail,W.daysTail)}</>
+              : <>, {W.noLate}</>}
+            {unpaidAmt>0&&<>, {W.owes}<strong style={{ color:'var(--negative)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmt(unpaidAmt)}</strong></>}
           </div>
         ):(
           <div style={{ fontSize:14, color:'var(--text-primary)', fontFamily:T.font.sans, lineHeight:1.8 }}>
-            <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(paidPay.length)} από {fn(payments.length)}</strong> δόσεις πληρωμένες
+            <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(paidPay.length)} από {fn(payments.length)}</strong> {instalmentsPaid(payments.length)}
             {late.length>0
-              ? <> · <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(late.length)}</strong> με καθυστέρηση, μέση καθυστέρηση <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(avgLate)}</strong> ημέρες</>
-              : <> · καμία καθυστέρηση</>}
-            {unpaidAmt>0&&<> · εκκρεμεί <strong style={{ color:'var(--negative)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmt(unpaidAmt)}</strong></>}
+              ? <>, <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(late.length)}</strong> με καθυστέρηση, μέση καθυστέρηση <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(avgLate)}</strong> {plural(avgLate,'ημέρα','ημέρες')}</>
+              : <>, καμία καθυστέρηση</>}
+            {unpaidAmt>0&&<>, εκκρεμεί <strong style={{ color:'var(--negative)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmt(unpaidAmt)}</strong></>}
           </div>
         )}
       </div>
 
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24, marginBottom:16 }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)', marginBottom:16 }}>
         <SectionTitle>{W?W.history:'Ιστορικό πληρωμών, τελευταίοι 12 μήνες'}</SectionTitle>
         <PaymentBars payments={payments}/>
         {payments.length>0&&(
           <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 120px), 1fr))', gap:10, marginTop:20 }}>
             <KpiCard label={W?W.payments:'Πληρωμές'} value={`${paidPay.length}/${payments.length}`} color="var(--text-primary)"/>
-            <KpiCard label={W?W.rate:'Ποσοστό εξόφλησης'} value={`${fp(((paidPay.length/payments.length)*100))}`} color="var(--text-primary)"/>
-            <KpiCard label={W?W.avgLate:'Μέση καθυστέρηση'} value={W?(avgLate>0?W.avgDays(fn(avgLate)):W.noDelay):avgLate>0?`${fn(avgLate)} ημέρες`:'Χωρίς'} color={avgLate>7?'var(--warning)':'var(--positive)'}/>
-            <KpiCard label={W?W.received:'Εισπραχθέντα σύνολο'} value={fmt(totalReceived)} color="var(--text-primary)"/>
+            <KpiCard label={W?W.rate:'Εξόφληση'} value={`${fp(((paidPay.length/payments.length)*100))}`} color="var(--text-primary)"/>
+            <KpiCard label={W?W.avgLate:'Μέση καθυστέρηση'} value={W?(avgLate>0?W.avgDays(fn(avgLate)):W.noDelay):avgLate>0?`${fn(avgLate)} ${plural(avgLate,'ημέρα','ημέρες')}`:'Χωρίς'} color={avgLate>7?'var(--warning)':'var(--positive)'}/>
+            <KpiCard label={W?W.received:'Εισπραχθέντα'} value={fmt(totalReceived)} color="var(--text-primary)"/>
           </div>
         )}
       </div>
 
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
         <SectionTitle>{W?W.analysis:'Οικονομική ανάλυση ενοικιαστή'}</SectionTitle>
         <DataRow label={W?W.grossYear:'Ακαθάριστα ενοίκια ανά έτος'} value={<span style={{ color:'var(--text-primary)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', fontWeight:700 }}>{fmt(annualRent)}</span>}/>
         <DataRow label={W?W.costsYear:'Κόστη ιδιοκτήτη ανά έτος'} value={<span style={{ color:'var(--text-primary)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', fontWeight:700 }}>{feSigned(-totalCosts)}</span>}/>
@@ -281,7 +283,7 @@ export function CommView({ tenant, propertyId, userId }:{ tenant:Tenant; propert
 
   return (
     <div>
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24, marginBottom:16 }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)', marginBottom:16 }}>
         <SectionTitle>{W?W.quick:'Γρήγορη επικοινωνία'}</SectionTitle>
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap:10, marginBottom:14 }}>
           {tenant.phone&&(
@@ -312,7 +314,7 @@ export function CommView({ tenant, propertyId, userId }:{ tenant:Tenant; propert
         {reminders.map((r,i)=><AlertBar key={i} text={r.en??`Υπενθύμιση: ${r.label}`} level={r.urgent?'critical':'warning'}/>)}
       </div>
 
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20 }}>
           <SectionTitle>{W?W.history:'Ιστορικό επικοινωνίας'}</SectionTitle>
           {/* Το `s.btnSm` ήταν περίγραμμα accent σε bg-elevated: γεωμετρικά
@@ -503,7 +505,7 @@ export function LegalTaxView({ tenant, propertyCount, rentTax }:{ tenant:Tenant;
           δύο στήλες των 458 με ύψος 1264, όπως σήμερα. */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 406px), 1fr))', gap:16, marginTop:16 }}>
         {/* Φόρος εισοδήματος από ενοίκια */}
-        <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
+        <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
           <SectionTitle>{W?W.title(taxYear):<>Φόρος εισοδήματος από ενοίκια ({taxYear})</>}</SectionTitle>
           {/* ═══ ΔΕΥΤΕΡΟ ΣΥΣΤΗΜΑ ΠΙΝΑΚΑ ΚΑΙ ΤΕΛΟΣ ═══════════════════════════════
               Τα `s.th` και `s.td` του TabTenantHelpers ήταν ΑΛΛΟΣ πίνακας από
@@ -540,7 +542,7 @@ export function LegalTaxView({ tenant, propertyCount, rentTax }:{ tenant:Tenant;
         </div>
 
         {/* Νομικές υποχρεώσεις */}
-        <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
+        <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
           <SectionTitle>{W?W.duties:'Υποχρεώσεις και πλαίσιο'}</SectionTitle>
           <InfoBlock title={W?W.declTitle:'ΑΑΔΕ, Δήλωση Πληροφοριακών Στοιχείων Μίσθωσης'} tone="var(--warning)">
             {/* Η μακρύτερη επιφύλαξη του αρχείου: 546 χαρακτήρες σε κουτί 398,
@@ -686,7 +688,7 @@ export function DamagesView({ tenant, propertyId, userId, damages, onRefresh }:{
           <KpiCard label={W?W.open:'Εκκρεμείς επισκευές'} value={String(openRepairs)} color={openRepairs>0?'var(--warning)':'var(--positive)'}/>
         </div>
       )}
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16, gap:12, flexWrap:'wrap' as const }}>
           <SectionTitle>{W?W.title:'Φθορές και επισκευές'}</SectionTitle>
           <Btn variant="secondary" onClick={()=>addOpen?setAddOpen(false):openNew()}>{W?(addOpen?W.close:W.add):addOpen?'Κλείσιμο':'+ Νέα καταγραφή'}</Btn>
@@ -863,7 +865,7 @@ export function MaintenanceView({ tenant, propertyId, userId, requests, others, 
 
   return (
     <div>
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
         <SectionTitle>{W?W.title:'Αιτήματα βλάβης'}</SectionTitle>
         <div style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily:T.font.sans, lineHeight:1.6, margin:'6px 0 18px' }}>
           {W?<>{W.intro} {W.greekNote}</>:'Αιτήματα που στέλνει ο ενοικιαστής μέσω της πύλης. Διαχειρίσου την κατάστασή τους και, αν πρόκειται για φθορά, κατέγραψέ τα στο ιστορικό φθορών.'}

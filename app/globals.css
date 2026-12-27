@@ -692,6 +692,21 @@ body {
 /* Κουμπί δίπλα σε κείμενο που μακραίνει: το λεκτικό του μένει σε μία γραμμή
    και το κουμπί δεν στριμώχνεται. Το κείμενο δίπλα παίρνει ό,τι μένει. */
 .po-btn.po-btn-keep { white-space: nowrap; flex-shrink: 0; }
+/* ΤΡΕΙΣ ΕΝΕΡΓΕΙΕΣ, ΜΙΑ ΓΡΑΜΜΗ (απόφαση ιδιοκτήτη, 27/12/2026). Στον φάκελο του ενοικιαστή
+   η τρίτη έπεφτε σε δεύτερη σειρά. Στο κινητό παίρνουν ίσο πλάτος, από άκρη σε άκρη. */
+.tn-acts { display: flex; gap: 8px; min-width: 0; }
+.tn-acts > .po-btn { white-space: nowrap; }
+@media (max-width: 640px) {
+  .tn-acts { flex: 1 1 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); --btn-pad: 9px 4px; }
+  /* Στην κεφαλίδα το «Κλείσιμο» κρατά δική του στήλη δεξιά: η σειρά περνά από κάτω του
+     και τελειώνει στην ίδια ευθεία με τις κάρτες (κενό 14 συν πλάτος κουμπιού μείον 12). */
+  .tn-acts-head { flex-basis: calc(100% + var(--h-md) + 2px); margin-right: calc(-1 * (var(--h-md) + 2px)); }
+}
+@media (max-width: 340px) { .tn-acts { gap: 6px; --btn-pad: 9px 0; --btn-fs: 11px; } }
+/* Με ενωμένα περιγράμματα το καρφωμένο κελί σκέπαζε τη γραμμή κάτω από την περίοδο. */
+.po-table.tn-ledger { border-collapse: separate; border-spacing: 0; }
+.po-table.tn-ledger thead th { line-height: 16px; }
+.po-table.tn-ledger th, .po-table.tn-ledger td { white-space: nowrap; vertical-align: middle; }
 
 /* ═══ ΕΝΑ ΚΟΥΜΠΙ ΣΕ ΟΛΗ ΤΗ ΔΗΜΟΣΙΑ ΠΛΕΥΡΑ ════════════════════════════════════
    ΤΙ ΜΕΤΡΗΘΗΚΕ (01.10.2026, 360 · 768 · 1440). Πέντε σχήματα κουμπιού σε πέντε

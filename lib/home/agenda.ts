@@ -38,6 +38,7 @@ import { grDate } from '../core/format';
 import type { EventDraft } from '../data/calendar';
 import { buildBookingEvents, type StayInput } from '../calendar/bookingEvents';
 import { expandRecurring } from '../calendar/recurrence';
+import { leaseDeadlineSource } from '../calendar/leaseDeadlines';
 
 export type AgendaOrigin = 'obligation' | 'insight' | 'setup';
 
@@ -143,6 +144,10 @@ const INSIGHT_SUBJECT: Record<string, string> = {
 export function obligationSubject(id: string): string {
   if (OBLIGATION_SUBJECT[id]) return OBLIGATION_SUBJECT[id];
   if (id.startsWith('maint_')) return `maintenance:${id}`;
+  // Η δήλωση λύσης κλείνει με το κλειδί της στο ημερολόγιο. Με το `tax:` από κάτω
+  // το «Έγινε» έγραφε πηγή που δεν διάβαζε κανείς και η γραμμή έμενε για πάντα.
+  if (id === 'lease_termination') return 'lease-termination';
+  if (id.startsWith('lease_termination:')) return leaseDeadlineSource(id.slice('lease_termination:'.length), 'lease_termination');
   return `tax:${id}`;
 }
 

@@ -8,7 +8,10 @@
 // Ενα βήμα που ξεχνιέται στη μία από τις δύο διαδρομές δεν βγάζει σφάλμα, βγάζει
 // μηδενικό: ενοικιαστής χωρίς δόσεις και Επισκόπηση χωρίς ενοίκιο.
 // ═══════════════════════════════════════════════════════════════════════════
+import { saved } from '@/components/dbWrite';
 import { syncTenantSchedule, type TenantScheduleInput } from './TabTenantHelpers';
+import { athensToday } from '@/lib/core/time';
+import { clearLeaseReminders, endLeaseReminders, moveDepositReturn, syncLeaseTermination, DEPOSIT_NOT_MOVED, REMINDERS_NOT_CLEARED, RENT_NOT_ENDED, TERMINATION_NOT_SAVED } from './leaseReminders';
 import { syncInstalments } from './rentInstalments';
 import type { Tenant } from './TabTenantTypes';
 
@@ -29,4 +32,33 @@ export async function afterTenantSaved(
   if (t.id) await syncTenantSchedule(db, t, propertyId, userId, 'save', { rentDueDay: dueDay });
   const { error } = await syncInstalments(db, t, propertyId, userId);
   return error;
+}
+
+/**
+ * Μετά την αποχώρηση: η δήλωση λύσης μπαίνει στο ημερολόγιο, από όπου φεύγουν
+ * οι υπενθυμίσεις· το ενοίκιο και η λήξη μίσθωσης σταματούν την ημέρα εκείνη
+ * και η επιστροφή εγγύησης έρχεται εκεί. Την καλούν και τα δύο σημεία που σημειώνουν αποχώρηση (η
+ * καρτέλα και το μισθωτήριο νέου ενοικιαστή). Η αποχώρηση έχει ήδη γραφτεί·
+ * αποτυχία εδώ λέγεται και δεν την ακυρώνει.
+ */
+export async function afterTenantLeft(
+  db: Db, t: { id: string; lease_end?: string | null; deposit_returned?: boolean | null }, moveOut: string, propertyId: string, userId: string,
+): Promise<void> {
+  await saved(TERMINATION_NOT_SAVED,
+    syncLeaseTermination(db, { id: t.id, lease_end: t.lease_end, move_out_date: moveOut, status: 'past' }, { propertyId, userId }));
+  await saved(RENT_NOT_ENDED, endLeaseReminders(db, t.id, { propertyId, userId }, moveOut));
+  if (!t.deposit_returned) await saved(DEPOSIT_NOT_MOVED, moveDepositReturn(db, t.id, { propertyId, userId }, moveOut.slice(0, 10)));
+}
+
+/**
+ * Μετά τη διαγραφή: οι δηλώσεις του δεν υπενθυμίζονται πια και το ενοίκιο
+ * σταματά, από την αποχώρησή του ή από σήμερα αν έμενε ακόμη.
+ */
+export async function afterTenantDeleted(
+  db: Db, t: { id: string; move_out_date?: string | null }, propertyId: string, userId: string,
+): Promise<void> {
+  const today = athensToday(), out = (t.move_out_date ?? '').slice(0, 10);
+  const scope = { propertyId, userId };
+  await saved(REMINDERS_NOT_CLEARED, clearLeaseReminders(db, t.id, scope));
+  await saved(RENT_NOT_ENDED, endLeaseReminders(db, t.id, scope, out && out < today ? out : today));
 }
