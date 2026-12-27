@@ -133,6 +133,9 @@ for (const got of await pool(PAGES, async (pg) => {
   let blind = 0
   for (let i = 0; i < n; i++) {
     const f = fields.nth(i)
+    // ΠΕΔΙΟ ΣΕ ΚΛΕΙΣΤΟ <details> (η αξία του εκκαθαριστικού στον ΕΝΦΙΑ): δεν παίρνει
+    // εστίαση ώσπου να ανοίξει· ο χρήστης του πληκτρολογίου το ανοίγει πρώτα.
+    await f.evaluate(el => { const d = el.closest('details'); if (d) d.open = true })
     await f.focus()
     // ΤΟ ΠΕΔΙΟ ΖΩΓΡΑΦΙΖΕΤΑΙ ΠΡΙΝ ΚΡΙΘΕΙ. Οι ενότητες της αρχικής έχουν
     // `content-visibility: auto`: έξω από την οθόνη δεν ζωγραφίζονται και η

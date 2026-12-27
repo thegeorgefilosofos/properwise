@@ -30,7 +30,7 @@ import { ENFIA_AGE_BANDS, ENFIA_PRE_YEAR, ENFIA_CENTURY_YEARS, ENFIA_REDUCTIONS,
 import { ENFIA_INSTALMENTS } from '@/lib/tools/enfiaSchedule';
 import { ToolRead } from '../ToolRead';
 import type { GlanceFact } from '../Glance';
-import { fn, fpRate, feWhole, feRate, grDate } from '@/lib/core/format';
+import { fn, fpRate, feWhole, feRate } from '@/lib/core/format';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
 import { enfiaH1 } from './seo';
