@@ -20,14 +20,10 @@
 // στο HTML την προφόρτωση του κομματιού.
 //
 // ΝΕΟ ΒΑΡΥ COMPONENT ΠΕΛΑΤΗ ΣΕ ΣΕΛΙΔΑ ΤΟΥ ΔΙΑΝΟΜΕΑ: μπαίνει εδώ και η σελίδα το
-// εισάγει από εδώ. Το app/en/lazy.test.ts κρατά τη λίστα.
+// εισάγει από εδώ. Το app/en/lazy.test.ts κρατά τη λίστα. Οι φόρμες λογαριασμού, η
+// έρευνα και η υπαναχώρηση ζουν στον δεύτερο διανομέα: app/ana/lazy.tsx.
 // ═══════════════════════════════════════════════════════════════════════════
 import dynamic from 'next/dynamic';
-
-// Είσοδος, εγγραφή, επαναφορά: ο πελάτης του Supabase και οι φόρμες.
-export const LoginScreen = dynamic(() => import('../login/page'));
-export const SignupScreen = dynamic(() => import('../signup/page'));
-export const ResetScreen = dynamic(() => import('../reset-password/page'));
 
 // Η σύγκριση ρεύματος και ο κατάλογος των τιμολογίων (lib/energy/catalogue.ts).
 export const PowerCompare = dynamic(() => import('../sygkrisi-timologion-revmatos/PowerCompare').then(m => m.PowerCompare));
@@ -48,7 +44,3 @@ export const PurchaseCostsCalculator = dynamic(() => import('../exoda-agoras-aki
 // Ο πίνακας των πακέτων και οι τιμές ανά ακίνητο (/en/pricing).
 export const PlanMatrix = dynamic(() => import('@/components/PlanMatrix').then(m => m.PlanMatrix));
 export const PropertyPricing = dynamic(() => import('@/components/PropertyPricing'));
-
-// Η έρευνα ιδιοκτητών και η φόρμα υπαναχώρησης.
-export const Survey = dynamic(() => import('../erevna/Survey').then(m => m.Survey));
-export const WithdrawalForm = dynamic(() => import('../ypanaxorisi/WithdrawalForm'));

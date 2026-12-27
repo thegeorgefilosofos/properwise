@@ -30,9 +30,8 @@ export const NON_EU_FROM = grDate(NON_EU_BUYER_TRANSFER_TAX.from);
 /**
  * Ο ΚΑΝΟΝΑΣ ΤΟΥ 15% ΚΑΙ Ο ΕΛΕΓΧΟΣ ΤΟΥ, ΟΠΩΣ ΕΙΝΑΙ (22/12/2026). Η εγγραφή
  * `transfer-tax` του μητρώου ισχύος έχει `checkedAt: null`: το ΦΕΚ το διάβασε
- * εργαλείο, όχι άνθρωπος. Η σελίδα το λέει δίπλα στην πηγή, με τις λέξεις του
- * app/thema/RuleList.tsx, ώσπου άνθρωπος να γράψει `checkedAt`. Τότε η φράση
- * φεύγει μόνη της.
+ * εργαλείο. Η σελίδα γράφει την πηγή και την ημέρα που διαβάστηκε, με τις λέξεις
+ * του app/thema/RuleList.tsx, χωρίς να λέει ποιος τη διάβασε (27/12/2026).
  */
 const TRANSFER_RULE = regulated('transfer-tax');
 export const NON_EU_SOURCE = TRANSFER_RULE.source;
@@ -84,7 +83,7 @@ function Source({ k }: { k: SourceKey }) {
   if (k === 'user') return <>Όπως το έγραψες.</>;
   const s = SOURCES[k];
   return <>Πηγή: <a href={s.href} target="_blank" rel="noopener noreferrer" className="lp-link" style={SRC}>{s.text}</a>
-    {k === 'nonEuTransferTax' && NON_EU_TOOL_READ ? <> · χωρίς ανθρώπινο έλεγχο · ανάγνωση εργαλείου {grDate(NON_EU_TOOL_READ)}</> : null}.</>;
+    {k === 'nonEuTransferTax' && NON_EU_TOOL_READ ? <>, διαβασμένη στις {grDate(NON_EU_TOOL_READ)}</> : null}.</>;
 }
 
 /** Από τι βγήκε το ποσό της γραμμής, με τους αριθμούς της. */

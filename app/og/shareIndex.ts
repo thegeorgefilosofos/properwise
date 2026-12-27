@@ -151,7 +151,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ενοίκια και Ε2 των πελατών σε Excel"
   },
   "methodologia": {
-    "d": "1v3wjtf",
+    "d": "1c2jb2w",
     "alt": "Από πού βγαίνει κάθε αριθμός του PROPERWISE"
   },
   "odigos": {

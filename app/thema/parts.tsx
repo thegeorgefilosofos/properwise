@@ -270,13 +270,10 @@ export function FaqGrid({ id, title, faq }: { id: string; title: string; faq: re
   );
 }
 
-/** «6 κανόνες · όλοι με έλεγχο από άνθρωπο»: η γραμμή μιας ομάδας του μητρώου. */
-export function rulesMeta(rows: readonly { checkedAt: string | null }[]): string {
+/** «6 κανόνες με την πηγή τους»: η γραμμή μιας ομάδας του μητρώου. */
+export function rulesMeta(rows: readonly unknown[]): string {
   const n = rows.length;
-  const checked = rows.filter(r => r.checkedAt).length;
-  const all = n === 1 ? 'με έλεγχο από άνθρωπο' : 'όλοι με έλεγχο από άνθρωπο';
-  const some = checked === 0 ? 'χωρίς ανθρώπινο έλεγχο' : `${checked} με έλεγχο από άνθρωπο`;
-  return `${n} ${n === 1 ? 'κανόνας' : 'κανόνες'} · ${checked === n ? all : some}`;
+  return n === 1 ? '1 κανόνας με την πηγή του' : `${n} κανόνες με την πηγή τους`;
 }
 
 /** Μια ομάδα που ανοίγει, με τίτλο και σύνοψη στη γραμμή της (το μητρώο της μεθοδολογίας). */

@@ -27,20 +27,24 @@ import { SPITI3_SHARE_URL, SPITI3_LABEL } from '@/app/spiti-mou-3/path';
 import { SPEC as LOAN_SPEC } from './spec';
 import { toolQuery } from '@/lib/tools/permalink';
 import { parseAmount } from '@/lib/core/greek';
-import { feWhole, fn } from '@/lib/core/format';
+import { feWhole, fn, fpRate } from '@/lib/core/format';
 import {
-  SPITI_MOU_3_TERMS as K, spitiMou3Check, spitiMou3MaxLoan, spitiMou3SuitableHomeSqm,
+  SPITI_MOU_3_TERMS as K, spitiMou3Check, spitiMou3MaxLoan, spitiMou3SuitableHomeSqm, spitiMou3IncomeLimit,
   type Household, type SpitiMou3Input, type CheckState,
 } from '@/lib/loans/spitiMou3';
 
 export type YesNo = '' | 'nai' | 'oxi';
 export type Spiti3Fields = {
   age: string; household: Household; partnerAge: string; children: string; income: string;
-  value: string; sqm: string; built: string; owns: YesNo; disability: YesNo;
+  /** Μέσος όρος τριετίας· το πεδίο φαίνεται μόνο όταν το εισόδημα ξεπερνά το όριο. */
+  incomeAvg3: string;
+  value: string; sqm: string; built: string; owns: YesNo;
+  /** Του ίδιου· του παιδιού είναι χωριστό, γιατί αλλάζει άλλο κριτήριο. */
+  disability: YesNo; childDisability: YesNo;
 };
 export const EMPTY_FIELDS: Spiti3Fields = {
-  age: '', household: 'single', partnerAge: '', children: '', income: '',
-  value: '', sqm: '', built: '', owns: '', disability: 'oxi',
+  age: '', household: 'single', partnerAge: '', children: '', income: '', incomeAvg3: '',
+  value: '', sqm: '', built: '', owns: '', disability: 'oxi', childDisability: 'oxi',
 };
 
 const num = (s: string): number | undefined => {
@@ -58,10 +62,11 @@ export function spiti3Input(f: Spiti3Fields): SpitiMou3Input {
   const lim = spitiMou3SuitableHomeSqm({ married, children, disability67 });
   return {
     age: num(f.age), partnerAge: married ? num(f.partnerAge) : undefined,
-    household: f.household, children, income: num(f.income),
+    household: f.household, children, income: num(f.income), incomeAvg3: num(f.incomeAvg3),
     propertyValue: num(f.value), sqm: num(f.sqm), builtYear: num(f.built),
     ownedHomeSqm: f.owns === 'nai' ? lim + 1 : f.owns === 'oxi' ? 0 : undefined,
-    disability67, disabled: disability67, firstHome: true,
+    disability67, childDisability67: children > 0 && f.childDisability === 'nai',
+    disabled: disability67, firstHome: true,
   };
 }
 
@@ -105,7 +110,7 @@ export function Spiti3Check({ today, cta }: {
 }) {
   const [f, setF] = useState<Spiti3Fields>(EMPTY_FIELDS);
   const set = <Key extends keyof Spiti3Fields>(k: Key) => (v: Spiti3Fields[Key]) => setF(x => ({ ...x, [k]: v }));
-  const ids = { age: useId(), partner: useId(), children: useId(), income: useId(), value: useId(), sqm: useId(), built: useId(), builtHint: useId() };
+  const ids = { age: useId(), partner: useId(), children: useId(), income: useId(), avg: useId(), value: useId(), sqm: useId(), built: useId(), builtHint: useId() };
 
   const input = useMemo(() => spiti3Input(f), [f]);
   const r = useMemo(() => spitiMou3Check(input, today), [input, today]);
@@ -117,7 +122,10 @@ export function Spiti3Check({ today, cta }: {
   const verdict: CheckState = failed.length ? 'fail' : open.length ? 'unknown' : 'pass';
   const maxLoan = input.propertyValue ? spitiMou3MaxLoan(input.propertyValue) : 0;
   const loanHref = spiti3LoanHref(maxLoan);
-  const homeLim = spitiMou3SuitableHomeSqm({ married: f.household === 'married', children: input.children ?? 0, disability67: input.disability67 });
+  const children = input.children ?? 0;
+  const incomeLim = spitiMou3IncomeLimit(f.household, children);
+  const overIncome = (input.income ?? 0) > incomeLim;
+  const homeLim = spitiMou3SuitableHomeSqm({ married: f.household === 'married', children, disability67: input.disability67 });
 
   const headline = verdict === 'fail'
     ? (failed.length === 1 ? 'Δεν καλύπτεται ένα κριτήριο της ΚΥΑ.' : `Δεν καλύπτονται ${fn(failed.length)} κριτήρια της ΚΥΑ.`)
@@ -152,8 +160,16 @@ export function Spiti3Check({ today, cta }: {
             hint="Τα εξαρτώμενα τέκνα." />
           <ToolNumField id={ids.income} label="Φορολογητέο εισόδημα" value={f.income} onChange={set('income')} unit="€" span={2}
             hint="Το ετήσιο φορολογητέο του τελευταίου έτους, από το εκκαθαριστικό της δήλωσης· οικογενειακό για ζευγάρι. Όχι ο μηνιαίος μισθός επί δώδεκα." />
-          <ToolSeg label="ΑμεΑ με αναπηρία από 67%" value={f.disability} onChange={set('disability')} options={YES_NO}
-            hint="Ο ίδιος ή παιδί. Αλλάζει το όριο της παλαιότητας και της κατοικίας που έχεις ήδη." />
+          {overIncome && (
+            <ToolNumField id={ids.avg} label="Μέσος όρος τριών ετών" value={f.incomeAvg3} onChange={set('incomeAvg3')} unit="€" span={2}
+              hint={`Το τελευταίο έτος ξεπερνά τα ${feWhole(incomeLim)}. Πρόσθεσε το φορολογητέο των τριών τελευταίων ετών και διαίρεσε διά τρία: αν βγαίνει έως το όριο, το κριτήριο καλύπτεται.`} />
+          )}
+          <ToolSeg label={`Έχεις αναπηρία ${fpRate(K.disabilityPct.value)} και άνω;`} value={f.disability} onChange={set('disability')} options={YES_NO}
+            hint="Αλλάζει το όριο της παλαιότητας και της κατοικίας που έχεις ήδη." />
+          {children > 0 && (
+            <ToolSeg label={`Παιδί με αναπηρία ${fpRate(K.disabilityPct.value)} και άνω;`} value={f.childDisability} onChange={set('childDisability')} options={YES_NO}
+              hint="Αλλάζει μόνο το όριο της παλαιότητας του κτιρίου." />
+          )}
         </ToolFields>
       </fieldset>
 
@@ -220,6 +236,7 @@ export function Spiti3Check({ today, cta }: {
                 <div style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
                   {c.state === 'unknown' ? c.ref : `${c.detail} · ${c.ref}`}
                 </div>
+                {c.note && <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{c.note}</div>}
               </div>
             </li>
           ))}

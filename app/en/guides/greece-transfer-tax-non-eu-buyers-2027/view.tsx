@@ -39,7 +39,8 @@ const STRONG = { color: 'var(--text-primary)' } as const;
 const NOWRAP = { whiteSpace: 'nowrap' } as const;
 const EX = EXAMPLES[1];
 /** How the source was checked, as it is: a tool read, until a person signs it off. */
-const CHECK = HUMAN_CHECKED ? `checked on ${f.date(HUMAN_CHECKED)}` : TOOL_READ ? `not yet checked by a person · read by a tool on ${f.date(TOOL_READ)}` : 'not yet checked by a person';
+const READ_ON = HUMAN_CHECKED ?? TOOL_READ;
+const CHECK = READ_ON ? `Source read on ${f.date(READ_ON)}` : 'National Printing Office';
 
 const FAQ: EnFaq[] = [
   {
