@@ -227,7 +227,7 @@ export default function Page() {
       body: <p className="lg-p">The climate fee changes the cost of short-term against long-term letting, even if you charge it to the guest: it raises the final price and changes the occupancy above which short-term letting pays off. To see the size of the difference with actual figures, <Link href="/en/short-term-vs-long-term-rental" className="lp-link" style={EXT.style}>compare short-term and long-term rental</Link>: occupancy, price and fees go into the same calculation.</p>,
     },
     {
-      id: 'ama', over: '10. Registry', title: 'The AMA registry number: before you list',
+      id: 'ama', over: '10. Registry', title: 'The AMA number: register before you list',
       body: <>
         <p className="lg-p">Every short-term rental is registered in AADE’s Short-Term Rental Property Registry and receives a property registry number (AMA), which must appear in every listing, on Airbnb, Booking or any other platform. Registration is on <a href={REGISTRY.url} {...EXT}>{REGISTRY.portal}</a>{`, under ${REGISTRY.steps.map(s => `“${s}”`).join(' › ')}.`}</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`In ${ATHENS_AREA}, no new AMA numbers are issued until ${f.date(ATHENS.to)} (extended by ${kyaEn(ATHENS.extension)}). In ${THESS_AREA} a similar freeze applies from ${f.date(THESS.from)} to ${f.date(THESS.to)}, under the same decision (${gazetteEn(THESS.extensionFek)}).`}</div>

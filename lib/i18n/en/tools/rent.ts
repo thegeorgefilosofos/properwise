@@ -58,7 +58,7 @@ export const RENT_EN = {
 
 // ── Η σελίδα ────────────────────────────────────────────────────────────────
 export const RENT_PAGE_EN = {
-  title: (year: number) => `Greek rental income tax ${year}: calculator by bracket`,
+  title: (year: number) => `Greece rental income tax ${year}: calculator and rates`,
   h1: (year: number) => `Greek rental income tax ${year}: calculated with the year’s brackets`,
   description: (year: number) =>
     `Estimate the Greek tax on your rental income with the ${year} brackets (${rateScaleEn(rentalBracketsForYear(year))}) `

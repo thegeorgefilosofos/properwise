@@ -46,7 +46,9 @@ const GOV_FINALIZE = 'https://www.gov.gr/arxes/anexartete-arkhe-demosion-esodon-
 const H1 = `ENFIA ${YEAR}: payment, instalments and the certificate`;
 // Ο ΤΙΤΛΟΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΧΩΡΙΣΤΑ ΑΠΟ ΤΟ H1 (έλεγχος SEO 14/12/2026): το H1
 // ξεπερνούσε τους 65 χαρακτήρες και η Google θα τον έκοβε στη μέση.
-const TITLE = `ENFIA ${YEAR}: payment, instalments and the ENFIA certificate`;
+// «HOW TO PAY … ONLINE» (26/12/2026): ο κόσμος γράφει «how to pay enfia tax online»
+// και «pay enfia online»· ο τίτλος έλεγε μόνο «payment».
+const TITLE = `How to pay ENFIA ${YEAR} online: instalments and the certificate`;
 const DESC = `When each ${YEAR} ENFIA instalment is due, where to click on myAADE to pay, how to get an ENFIA certificate for a sale and who finalizes it, with sources.`;
 
 export function generateMetadata(): Metadata {
@@ -67,7 +69,7 @@ const LINK = EXT.style;
 // The answer first (22/12/2026), 40 to 60 words, dates from the same calendar as the table.
 const QUICK = `ENFIA ${YEAR} is paid in one go or in up to ${ENFIA_INSTALMENTS} monthly instalments. `
   + (ISSUED ? `The first is due on ${longDateEn(FIRST)} and the last on ${longDateEn(LAST)}. ` : `The instalments are expected from ${longDateEn(FIRST)} to ${longDateEn(LAST)}. `)
-  + 'Pay by web banking with the payment code on the assessment notice on myAADE.';
+  + 'Pay ENFIA online by web banking, with the payment code on the myAADE assessment notice.';
 
 export default function Page() {
   const today = athensToday();
