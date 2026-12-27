@@ -18,6 +18,7 @@
 // αυτό το πάτημα.
 // ═══════════════════════════════════════════════════════════════════════════
 import * as calendar from '@/lib/data/calendar';
+import { isDeclaration } from '@/lib/calendar/onceOnDay';
 import { LEASE_DEADLINE, isTerminationSource } from '@/lib/calendar/leaseDeadlines';
 import type { DbError } from '@/lib/supabase/writeResult';
 
@@ -32,8 +33,6 @@ export interface DoneTarget {
 type Undo = () => Promise<{ error: DbError | null }>;
 export interface DoneResult { error: DbError | null; undo: Undo | null }
 
-/** Οι προθεσμίες που είναι πληρωμή. Οι υπόλοιπες θεσμικές είναι δηλώσεις. */
-const PAYMENT = /^tax:(enfia-(first|instalment|last)|income-instalment|str-climate-fee)\b/;
 /** Η έκδοση του εκκαθαριστικού δεν είναι πράξη του ιδιοκτήτη· δεν «γίνεται». */
 const NOT_OWNERS = /^tax:enfia-issue\b/;
 
@@ -45,7 +44,7 @@ const NOT_OWNERS = /^tax:enfia-issue\b/;
 export function doneLabel(key: string): 'Πληρώθηκε' | 'Έγινε' | null {
   if (isTerminationSource(key)) return 'Έγινε';
   if (!key.startsWith('tax:') || NOT_OWNERS.test(key)) return null;
-  return PAYMENT.test(key) ? 'Πληρώθηκε' : 'Έγινε';
+  return isDeclaration(key) ? 'Έγινε' : 'Πληρώθηκε';
 }
 
 const CLOSED = new Set(['paid', 'cancelled']);

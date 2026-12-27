@@ -14,7 +14,8 @@ import * as calendar from '@/lib/data/calendar';
 import * as checklist from '@/lib/data/checklist';
 import { rentDueOccurrence, applyExdate } from '@/lib/calendar/rentDue';
 import { saved } from '@/components/dbWrite';
-import { syncLeaseDeclaration, syncLeaseTermination, DECLARATION_NOT_SAVED, TERMINATION_NOT_SAVED } from './leaseReminders';
+import { hasLeft } from '@/lib/data/tenants';
+import { endLeaseReminders, syncLeaseDeclaration, syncLeaseTermination, DECLARATION_NOT_SAVED, RENT_NOT_ENDED, TERMINATION_NOT_SAVED } from './leaseReminders';
 
 // ─── Re-exports for TabTenant ─────────────────────────────────────────────────
 export { Toggle, NumberInput, TextInput, Textarea, FREQ_OPTIONS };
@@ -452,6 +453,15 @@ export async function syncTenantSchedule(
 ): Promise<void> {
   if (!t?.id) return;
   try {
+    // ΟΠΟΙΟΣ ΕΦΥΓΕ ΔΕΝ ΞΑΝΑΠΑΙΡΝΕΙ ΥΠΕΝΘΥΜΙΣΕΙΣ ΕΝΟΙΚΙΟΥ. Η επεξεργασία ενός
+    // προηγούμενου ενοικιαστή ξαναέγραφε τη μηνιαία σειρά του και τις λήξεις.
+    if (hasLeft(t)) {
+      if (mode !== 'save') return;
+      const at = { propertyId, userId };
+      if (t.move_out_date) await saved(RENT_NOT_ENDED, endLeaseReminders(supabase, t.id, at, t.move_out_date));
+      await saved(TERMINATION_NOT_SAVED, syncLeaseTermination(supabase, t, at));
+      return;
+    }
     const { events, tasks } = tenantScheduleRows(t, propertyId, userId, opts);
     const prefix = `tenant:${t.id}:`;
 

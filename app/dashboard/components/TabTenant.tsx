@@ -660,7 +660,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       removeFiles:paths=>supabase.storage.from('lease-documents').remove(paths),
     }, E&&X?{ refused:E.toast.purge, failed:X.failed, notDeleted:E.toast.notDeleted, nothingDeleted:E.toast.nothingDeleted, filesLeft:E.toast.filesLeft }:undefined);
     if(!res.ok){notifyError(res.error);return;}
-    await afterTenantDeleted(supabase,t.id,propertyId,userId);
+    await afterTenantDeleted(supabase,t,propertyId,userId);
     if(openId===t.id) setOpenId(null);
     if(res.filesError) notifyError(res.filesError);
     else notify(E?E.toast.deleted:'Ο ενοικιαστής διαγράφηκε');

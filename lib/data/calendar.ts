@@ -205,6 +205,8 @@ export interface EventMatch {
   sources?: string[];
   /** Πρόθεμα πηγής, π.χ. `'booking:'` για όλες τις κρατήσεις. */
   prefix?: string;
+  /** Πλήρες μοτίβο LIKE της πηγής, π.χ. `'tenant:%:lease_decl'`. */
+  like?: string;
   /** Πρόσθετος περιορισμός κατηγορίας, όταν η πηγή δεν αρκεί. */
   category?: EventCategory | LegacyCategory;
   /** Ακριβής τίτλος — για έλεγχο διπλοεγγραφής. */
@@ -225,6 +227,7 @@ function applyMatch<Q extends MatchFilters<Q>>(query: Q, m: EventMatch): Q {
   if (m.source !== undefined)    q = q.eq('source', m.source);
   if (m.sources !== undefined)   q = q.in('source', m.sources);
   if (m.prefix !== undefined)    q = q.like('source', `${m.prefix}%`);
+  if (m.like !== undefined)      q = q.like('source', m.like);
   if (m.category !== undefined)  q = q.eq('category', m.category);
   if (m.title !== undefined)     q = q.eq('title', m.title);
   if (m.eventDate !== undefined) q = q.eq('event_date', m.eventDate);
@@ -339,18 +342,27 @@ export async function sourceStatesWithError(
 /** Μία προθεσμία όπως είναι γραμμένη: πού, πότε και σε ποια κατάσταση. */
 export interface DeadlineRow { id: string; source: string | null; status: string | null; event_date: string | null }
 
+/** Η ίδια, με τη σειρά της όταν επαναλαμβάνεται. */
+export interface SeriesRow extends DeadlineRow { recurring: boolean | null; recurring_interval: string | null; recurrence_until: string | null }
+
 /** Οι γραμμές συγκεκριμένων πηγών, με ημερομηνία και κατάσταση, για όποιον τις κρατά ενήμερες. */
-export async function deadlineRowsWithError(db: Db, propertyId: string, sources: string[]): Promise<ReadResult<DeadlineRow>> {
-  return read<DeadlineRow>(applyMatch(scoped(db, propertyId, 'id,source,status,event_date'), { sources }).order('event_date'));
+export async function deadlineRowsWithError(db: Db, propertyId: string, sources: string[]): Promise<ReadResult<SeriesRow>> {
+  return read<SeriesRow>(applyMatch(scoped(db, propertyId, 'id,source,status,event_date,recurring,recurring_interval,recurrence_until'), { sources }).order('event_date'));
 }
 
 /**
- * Όσες προθεσμίες κλείνουν από την Επισκόπηση, με ένα ερώτημα: οι θεσμικές
- * (`tax:`) και οι δύο δηλώσεις της μίσθωσης (lib/calendar/leaseDeadlines).
+ * Όσες προθεσμίες κλείνουν από την Επισκόπηση: οι θεσμικές (`tax:`) και οι δύο
+ * δηλώσεις της μίσθωσης (lib/calendar/leaseDeadlines).
+ *
+ * Τρία ερωτήματα μαζί, με πλήρες μοτίβο το καθένα: ένα σκέτο `tenant:%` θα
+ * έφερνε και κάθε ημέρα ενοικίου και θα έφτανε το όριο των 1.000 γραμμών του
+ * PostgREST. Αν αποτύχει οποιοδήποτε, αποτυγχάνει όλη η ανάγνωση.
  */
 export async function closableStatesWithError(db: Db, propertyId: string): Promise<ReadResult<DeadlineRow>> {
-  return read<DeadlineRow>(scoped(db, propertyId, 'id,source,status,event_date')
-    .or('source.like."tax:%",source.like."tenant:%:lease_termination",source.like."tenant:%:lease_decl"'));
+  const wanted: EventMatch[] = [{ prefix: TAX_SOURCE_PREFIX }, { like: 'tenant:%:lease_termination' }, { like: 'tenant:%:lease_decl' }];
+  const parts = await Promise.all(wanted.map(m => read<DeadlineRow>(applyMatch(scoped(db, propertyId, 'id,source,status,event_date'), m))));
+  const error = parts.find(p => p.error)?.error ?? null;
+  return { rows: error ? [] : parts.flatMap(p => p.rows), error };
 }
 
 /**

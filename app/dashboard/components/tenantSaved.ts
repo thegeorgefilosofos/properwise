@@ -10,7 +10,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { saved } from '@/components/dbWrite';
 import { syncTenantSchedule, type TenantScheduleInput } from './TabTenantHelpers';
-import { clearLeaseReminders, syncLeaseTermination, REMINDERS_NOT_CLEARED, TERMINATION_NOT_SAVED } from './leaseReminders';
+import { athensToday } from '@/lib/core/time';
+import { clearLeaseReminders, endLeaseReminders, syncLeaseTermination, REMINDERS_NOT_CLEARED, RENT_NOT_ENDED, TERMINATION_NOT_SAVED } from './leaseReminders';
 import { syncInstalments } from './rentInstalments';
 import type { Tenant } from './TabTenantTypes';
 
@@ -35,7 +36,7 @@ export async function afterTenantSaved(
 
 /**
  * Μετά την αποχώρηση: η δήλωση λύσης μπαίνει στο ημερολόγιο, από όπου φεύγουν
- * οι υπενθυμίσεις. Την καλούν και τα δύο σημεία που σημειώνουν αποχώρηση (η
+ * οι υπενθυμίσεις· το ενοίκιο και η λήξη μίσθωσης σταματούν την ημέρα εκείνη. Την καλούν και τα δύο σημεία που σημειώνουν αποχώρηση (η
  * καρτέλα και το μισθωτήριο νέου ενοικιαστή). Η αποχώρηση έχει ήδη γραφτεί·
  * αποτυχία εδώ λέγεται και δεν την ακυρώνει.
  */
@@ -44,9 +45,18 @@ export async function afterTenantLeft(
 ): Promise<void> {
   await saved(TERMINATION_NOT_SAVED,
     syncLeaseTermination(db, { id: t.id, lease_end: t.lease_end, move_out_date: moveOut, status: 'past' }, { propertyId, userId }));
+  await saved(RENT_NOT_ENDED, endLeaseReminders(db, t.id, { propertyId, userId }, moveOut));
 }
 
-/** Μετά τη διαγραφή: οι δηλώσεις του δεν υπενθυμίζονται πια, ο μισθωτής δεν υπάρχει. */
-export async function afterTenantDeleted(db: Db, tenantId: string, propertyId: string, userId: string): Promise<void> {
-  await saved(REMINDERS_NOT_CLEARED, clearLeaseReminders(db, tenantId, { propertyId, userId }));
+/**
+ * Μετά τη διαγραφή: οι δηλώσεις του δεν υπενθυμίζονται πια και το ενοίκιο
+ * σταματά, από την αποχώρησή του ή από σήμερα αν έμενε ακόμη.
+ */
+export async function afterTenantDeleted(
+  db: Db, t: { id: string; move_out_date?: string | null }, propertyId: string, userId: string,
+): Promise<void> {
+  const today = athensToday(), out = (t.move_out_date ?? '').slice(0, 10);
+  const scope = { propertyId, userId };
+  await saved(REMINDERS_NOT_CLEARED, clearLeaseReminders(db, t.id, scope));
+  await saved(RENT_NOT_ENDED, endLeaseReminders(db, t.id, scope, out && out < today ? out : today));
 }

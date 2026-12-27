@@ -7,10 +7,12 @@
 // που δεν άνοιγε την εφαρμογή δεν το μάθαινε ποτέ. Η δήλωση νέας μίσθωσης
 // γραφόταν μόνο ως εκκρεμότητα, άρα και αυτή χωρίς email.
 import { syncTenantSchedule } from './TabTenantHelpers'
+import { afterTenantLeft, afterTenantDeleted } from './tenantSaved'
 import { closeLeaseDeclaration, clearLeaseReminders } from './leaseReminders'
 import { computeObligations, closedLeaseDecls } from './obligations'
 import { buildAgenda } from '@/lib/home/agenda'
 import { doneLabel, markDone } from '@/lib/home/markDone'
+import { closableStatesWithError } from '@/lib/data/calendar'
 import { closedTaxRefs } from '@/lib/facts/deadlines'
 import { deadlineItems } from '@/lib/calendar/deadlines'
 import { reminderOccurrences } from '@/lib/calendar/recurrence'
@@ -48,7 +50,7 @@ function memDb(seed: Record<string, Row[]> = {}) {
       eq: (c: string, v: unknown) => { f.push(r => r[c] === v); return q },
       neq: (c: string, v: unknown) => { f.push(r => r[c] !== v); return q },
       in: (c: string, v: unknown[]) => { f.push(r => v.includes(r[c])); return q },
-      like: (c: string, p: string) => { f.push(r => String(r[c] ?? '').startsWith(p.replace(/%$/, ''))); return q },
+      like: (c: string, p: string) => { const re = new RegExp('^' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*') + '$'); f.push(r => re.test(String(r[c] ?? ''))); return q },
       limit: (n: number) => { max = n; return q },
       insert: (p: unknown) => { op = 'insert'; payload = p; return q },
       update: (p: unknown) => { op = 'update'; payload = p; return q },
@@ -101,6 +103,46 @@ async function main() {
     await syncTenantSchedule(m.db, { ...leaver, lease_end: day(0) } as never, 'p1', 'u1', 'save')
     ok('αποχώρηση στη λήξη δεν είναι λύση', at(m.events, TERM).length === 0)
   }
+  // ── ΤΟ ΕΝΟΙΚΙΟ ΤΟΥ ΕΝΟΙΚΙΑΣΤΗ ΠΟΥ ΕΦΥΓΕ ΔΕΝ ΥΠΕΝΘΥΜΙΖΕΤΑΙ ΠΙΑ (27/12/2026) ──
+  // Η μηνιαία σειρά έμενε ανοιχτή για πάντα: email κάθε μήνα για άνθρωπο που έφυγε.
+  {
+    const ev = (id: string, source: string, event_date: string, extra: Row = {}) => ({ id, source, event_date, property_id: 'p1', user_id: 'u1', status: 'pending', recurring: false, ...extra })
+    const series = { recurring: true, recurring_interval: 'monthly', recurrence_until: null }
+    const seed = () => [
+      ev('rent', 'tenant:t1:rent_due', '2026-01-05', series),
+      ev('paidDay', 'tenant:t1:rent_due', '2026-08-05', { status: 'paid' }),
+      ev('oldDay', 'tenant:t1:rent_due', '2026-05-05'),
+      ev('end', 'tenant:t1:lease_end', '2027-12-31'), ev('e60', 'tenant:t1:lease_end_60', '2027-11-01'), ev('e30', 'tenant:t1:lease_end_30', '2027-12-01'),
+      ev('otherTenant', 'tenant:t2:rent_due', '2026-01-05', series),
+      ev('otherProp', 'tenant:t1:rent_due', '2026-01-05', { ...series, property_id: 'p2' }),
+      ev('manual', 'manual', '2027-12-31', { title: 'Λήξη μίσθωσης' }),
+    ]
+    const mail = (rows: Row[], from: string, to: string) => reminderOccurrences(rows.filter(r => r.status === 'pending') as never[], from, to) as unknown as { upcoming: Row[]; overdue: Row[] }
+    const check = (name: string, rows: Row[]) => {
+      const id = (x: string) => rows.find(r => r.id === x)
+      const mine = rows.filter(r => r.property_id === 'p1' && String(r.source).startsWith('tenant:t1:') && !String(r.source).endsWith('lease_termination'))
+      ok(`${name}: κανένα ενοίκιο και καμία λήξη μετά την αποχώρηση`, mail(mine, '2026-07-16', '2028-12-31').upcoming.length === 0)
+      ok(`${name}: τα ενοίκια πριν από την αποχώρηση μένουν στη σειρά`, mail([id('rent') ?? {}], '2026-01-01', '2026-07-15').upcoming.length === 7)
+      ok(`${name}: η ανοιχτή ημέρα πριν από την αποχώρηση μένει ανοιχτή`, id('oldDay')?.status === 'pending')
+      ok(`${name}: η πληρωμένη ημέρα δεν αγγίζεται`, id('paidDay')?.status === 'paid')
+      ok(`${name}: άλλος ενοικιαστής, άλλο ακίνητο και χειρόγραφο άθικτα`,
+        id('otherTenant')?.recurrence_until === null && id('otherProp')?.recurrence_until === null && !!id('manual'))
+    }
+    const a = memDb({ calendar_events: seed() })
+    await afterTenantLeft(a.db, { id: 't1', lease_end: '2027-12-31' }, '2026-07-15', 'p1', 'u1')
+    check('αποχώρηση', a.events)
+    const b = memDb({ calendar_events: seed() })
+    await afterTenantDeleted(b.db, { id: 't1', move_out_date: '2026-07-15' }, 'p1', 'u1')
+    check('διαγραφή', b.events)
+    // Η επεξεργασία του παλιού ενοικιαστή δεν ξαναγεννά τις υπενθυμίσεις.
+    await syncTenantSchedule(a.db, { ...leaver, lease_end: '2027-12-31', move_out_date: '2026-07-15' } as never, 'p1', 'u1', 'save')
+    check('επεξεργασία μετά την αποχώρηση', a.events)
+    ok('ούτε νέες εκκρεμότητες για μίσθωση που τελείωσε', a.tasks.length === 0)
+    // Διαγραφή τρέχοντος: ως σήμερα.
+    const c = memDb({ calendar_events: seed() })
+    await afterTenantDeleted(c.db, { id: 't1', move_out_date: null }, 'p1', 'u1')
+    ok('διαγραφή τρέχοντος: τίποτα από αύριο', mail(c.events.filter(r => r.property_id === 'p1' && String(r.source).startsWith('tenant:t1:')), day(1), '2028-12-31').upcoming.length === 0)
+  }
   // ── ΝΕΑ ΜΙΣΘΩΣΗ ───────────────────────────────────────────────────────────
   {
     const m = memDb()
@@ -135,6 +177,17 @@ async function main() {
     const m = memDb()
     await syncTenantSchedule(m.db, { ...starter, lease_start: '2024-01-01' } as never, 'p1', 'u1', 'open')
     ok('παλιά μίσθωση: καμία εγγραφή δήλωσης', at(m.events, DECL).length === 0)
+  }
+
+  // ── Η ΑΝΑΓΝΩΣΗ ΤΩΝ ΚΛΕΙΣΤΩΝ ──────────────────────────────────────────────
+  {
+    const e = (id: string, source: string) => ({ id, source, property_id: 'p1', status: 'paid', event_date: '2026-08-31' })
+    const m = memDb({ calendar_events: [e('1', 'tax:e9-2027'), e('2', TERM), e('3', DECL), e('4', 'tenant:t1:rent_due'), e('5', 'manual')] })
+    const r = await closableStatesWithError(m.db, 'p1')
+    ok('διαβάζει θεσμικές, λύση και δήλωση, όχι ενοίκια', !r.error && r.rows.map(x => x.id).sort().join() === '1,2,3')
+    let n = 0
+    const broken = { from: () => { const mine = ++n; const q: Record<string, unknown> = {}; for (const k of ['select', 'eq', 'like']) q[k] = () => q; q.then = (res: (v: unknown) => unknown) => Promise.resolve({ data: mine === 2 ? null : [], error: mine === 2 ? { message: 'δίκτυο' } : null }).then(res); return q } }
+    ok('αποτυχία ενός ερωτήματος είναι αποτυχία', (await closableStatesWithError(broken as never, 'p1')).error?.message === 'δίκτυο')
   }
 
   // ── ΤΟ «ΕΓΙΝΕ» ΚΛΕΙΝΕΙ ΜΟΝΙΜΑ ─────────────────────────────────────────────
