@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
 import { fmtFor } from '@/lib/core/format';
@@ -73,8 +74,8 @@ export default function Page() {
           <strong style={{ color: 'var(--text-primary)' }}>{'Net yield = (annual\u00a0rent − income\u00a0tax − ENFIA − running\u00a0costs) ÷ property\u00a0value'}</strong>
         </div>
         <ul className="lg-ul" style={{ marginTop: 16 }}>
-          <li><strong style={{ color: 'var(--text-primary)' }}>Tax, at the owner’s own bracket.</strong> The property is taxed at the rate of the bracket its rent falls into, after the owner’s other rental income. The brackets are in <a href="/en/guides/greek-rental-income-tax-2026" className="lp-link" style={LINK}>Greek rental income tax</a>.</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>ENFIA.</strong> It is a tax on ownership, paid every year, even with the property empty. See <a href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</a>.</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Tax, at the owner’s own bracket.</strong> The property is taxed at the rate of the bracket its rent falls into, after the owner’s other rental income. The brackets are in <Link href="/en/guides/greek-rental-income-tax-2026" className="lp-link" style={LINK}>Greek rental income tax</Link>.</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>ENFIA.</strong> It is a tax on ownership, paid every year, even with the property empty. See <Link href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</Link>.</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>Expenses.</strong> These are the maintenance, insurance and building charges that fall on the owner.</li>
         </ul>
       </>,

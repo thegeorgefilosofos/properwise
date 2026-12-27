@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
 import { fmtFor } from '@/lib/core/format';
@@ -130,7 +131,7 @@ export default function Page() {
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>
           {`For ${FIRST_YEAR_BANK_RECEIPT - 2} and ${FIRST_YEAR_BANK_RECEIPT - 1} income, the ${DEDUCTION} deduction applies however the rent is collected. The penalty (no bank payment, no ${DEDUCTION} deduction) starts on ${BANK_FROM}.`}
         </div>
-        <p className="lg-p" style={{ marginTop: 16 }}>The full rule is in <a href="/en/guides/rent-paid-through-a-bank" className="lp-link" style={LINK}>Rent through a bank in Greece</a>.</p>
+        <p className="lg-p" style={{ marginTop: 16 }}>The full rule is in <Link href="/en/guides/rent-paid-through-a-bank" className="lp-link" style={LINK}>Rent through a bank in Greece</Link>.</p>
       </>,
     },
     {
@@ -155,7 +156,7 @@ export default function Page() {
       intro={<>
         <p className="lg-p">For a property let in Greece, rental income is not taxed with salary or pension. Greece’s rental income tax has its own progressive brackets, from the first euro.</p>
         <p className="lg-p">{`For income earned in tax year ${FIRST_YEAR_NEW_BRACKETS} (declared in ${FIRST_YEAR_NEW_BRACKETS + 1}), the reformed brackets of Article 8 of Law 5246/2025 apply. Rental income is declared on form E2, the schedule of property income inside the Greek income tax return (form E1), filed on myAADE, the AADE online portal.`}</p>
-        <p className="lg-p">This guide gives you a rough figure before you talk to your accountant. For short-term lets, see <a href="/en/guides/airbnb-tax-greece-2026" className="lp-link" style={LINK}>Airbnb tax in Greece</a>.</p>
+        <p className="lg-p">This guide gives you a rough figure before you talk to your accountant. For short-term lets, see <Link href="/en/guides/airbnb-tax-greece-2026" className="lp-link" style={LINK}>Airbnb tax in Greece</Link>.</p>
       </>}
       sections={sections}
       sources={[

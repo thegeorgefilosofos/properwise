@@ -48,7 +48,7 @@ import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
   GuideQuickAnswer, RelatedGuides, guideJsonLd, LINK_STYLE, longDate, dayMonth, dateCells, type GuideFaqItem,
 } from '../GuideParts';
-import { enfiaInstalmentRule, enfiaInstalmentDates } from '../enfiaText';
+import { enfiaInstalmentRule } from '../enfiaText';
 
 export const revalidate = 86400;
 
