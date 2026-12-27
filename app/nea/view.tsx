@@ -263,7 +263,7 @@ export default function Page() {
     <div className="po-tool-page nea" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
       <NeaStyles />
-      <PublicHeader />
+      <PublicHeader entry="guide" />
       <main data-nohy="">
         <section className="po-grid po-grid-band nea-hero" aria-labelledby="nea-h1">
           <div style={{ ...WRAP, padding: `0 ${WRAP_PAD}` }}>
@@ -311,7 +311,7 @@ export default function Page() {
           <p className="nea-tm">{TRADEMARKS}</p>
         </div>
       </main>
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

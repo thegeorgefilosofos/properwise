@@ -71,8 +71,8 @@ const faqFor = (at: { autofile: string; issue: string; first: string }): EnFaq[]
     a: 'It moves to the next working day. Instalments due at the end of a month fall due on the last working day of that month. The dates in the table already allow for this.',
   },
   {
-    q: 'When is the ENFIA assessment notice issued?',
-    a: `In recent years, around the middle of ${monthNameEn(month1(at.issue))}. AADE announces the exact date each year. The tax is paid in one go or in ${enfiaRule(Number(at.first.slice(0, 4)))} ${enfiaDates(Number(at.first.slice(0, 4)))}`,
+    q: `When is ENFIA ${at.issue.slice(0, 4)} issued?`,
+    a: `In recent years, the assessment notice has come out around the middle of ${monthNameEn(month1(at.issue))}. AADE announces the exact date each year. The tax is paid in one go or in up to ${ENFIA_INSTALMENTS} monthly instalments.`,
   },
   {
     q: 'Is form E9 filed every year?',
@@ -84,7 +84,7 @@ const faqFor = (at: { autofile: string; issue: string; first: string }): EnFaq[]
   },
   {
     q: 'What deadlines does a short-term rental have?',
-    a: 'Two every month. By the 20th, the short-term stay declaration for the previous month’s departures. By the end of the month, payment of the climate crisis resilience fee collected the month before.',
+    a: 'Two every month. By the 20th, you file the short-term stay declaration for the previous month’s departures. By the end of the month, you pay over the climate crisis resilience fee collected the month before.',
   },
 ];
 
@@ -185,7 +185,7 @@ export default function Page() {
 
   // ANSWER FIRST (21/12/2026): the four fixed points with their dates, from the
   // same calendar as the table, and the legal basis of ENFIA. 40 to 60 words.
-  const quick = `A property owner in Greece has four fixed dates: the ENFIA assessment around ${longDateEn(at.issue.date)}, `
+  const quick = `A property owner in Greece has four points in the year: the ENFIA assessment around ${longDateEn(at.issue.date)}, `
     + `paid in up to ${ENFIA_INSTALMENTS} monthly instalments (Law 4223/2013, codified in Law 5219/2025); a check of form E9 before it; `
     + `the pre-filled tax return check by ${longDateEn(at.autofile.date)}; and the income tax return by ${longDateEn(at.decl.date)}.`;
   const glance = [
@@ -200,9 +200,8 @@ export default function Page() {
   return (
     <GuideShellEn share="en-guide-tax-calendar" quick={quick} glance={glance} el={EL} path={PATH} h1={H1} description={DESC} about="Tax deadlines for property owners in Greece: ENFIA, form E9, income tax return, short-term rentals"
       intro={<>
-        <p className="lg-p">{`A property owner in Greece has four fixed points in the year: the ENFIA assessment notice and its instalments, the check of form E9, the check of the pre-filled tax return in ${monthNameEn(month1(at.autofile.date))} and the filing of the income tax return in ${monthNameEn(month1(at.decl.date))}. If you rent out short-term, add two obligations every month.`}</p>
-        <p className="lg-p">{`The table shows the next twelve months as the ${PRODUCT_NAME} calendar sees them: moved to a working day where needed, with who acts and whether the date is set by law or last year’s. Of the ENFIA instalments in between, only the next one is shown. The two short-term rental obligations aren’t in the table because they repeat every month; section 5 explains them.`}</p>
-        <p className="lg-p">Everything together, monthly ones included, month by month: the <Link href="/en/tax-deadlines" className="lp-link" style={LINK}>tax deadlines for property owners</Link> this month and next, from the same calendar.</p>
+        <p className="lg-p">{`If you rent out short-term, add two obligations every month. The table shows the next twelve months as the ${PRODUCT_NAME} calendar sees them: moved to a working day where needed, with who acts and whether the date is set by law or last year’s. Of the ENFIA instalments in between, only the next one is shown. The two short-term rental obligations aren’t in the table because they repeat every month; section 5 explains them.`}</p>
+        <p className="lg-p">All deadlines, including the monthly ones, are listed month by month in the <Link href="/en/tax-deadlines" className="lp-link" style={LINK}>tax deadlines for property owners</Link>, for this month and next, from the same calendar.</p>
       </>}
       sections={sections}
       sources={[
@@ -210,7 +209,7 @@ export default function Page() {
         'Form E9: a filing for each acquisition or change “by 31 January of the following year” (Article 2(8)) and the notary’s filing within thirty days of the deed (Article 2(6)) · Property Tax Code, Law 5219/2025 (Government Gazette A 130/2025).',
         'Income tax return (forms E1 and E2): deadlines and automatic filing of pre-filled returns as announced by AADE for each tax year.',
         'Short-term rentals: short-term stay declaration in AADE’s Short-Term Rental Property Registry · climate crisis resilience fee, Article 44 of Law 5177/2025 (formerly Article 53 of Law 4389/2016).',
-        <><a href={AADE_CALENDAR_URL} {...EXT}>AADE tax calendar</a>{' · double-checked against the '}<a href={TAXHEAVEN_CALENDAR_URL} {...EXT}>Taxheaven calendar</a>{'.'}</>,
+        <><a href={AADE_CALENDAR_URL} {...EXT}>AADE tax calendar</a>{' · cross-checked against the '}<a href={TAXHEAVEN_CALENDAR_URL} {...EXT}>Taxheaven calendar</a>{'.'}</>,
       ]}
       faq={FAQ} faqTitle="What people ask about the deadlines"
       cta={{ title: 'ENFIA on a specific property', href: '/en/enfia-calculator', action: 'Estimate ENFIA',

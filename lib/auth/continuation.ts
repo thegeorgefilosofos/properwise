@@ -32,6 +32,7 @@ import { safeNext, HOME } from './redirect'
 import { planFromParam, cycleFromParam, checkoutLanding } from '../billing/entitlements'
 import { SPEC as ENFIA_SPEC } from '../tools/enfiaSpec'
 import { RENT_KEY } from '../tools/rentCarry'
+import { TOOL_SRC_KEY } from '../tools/toolSources'
 
 type Source = URLSearchParams | string
 
@@ -106,7 +107,7 @@ export function carried(src: Source): string {
  * συνεδρία (lib/billing/planRefresh.ts) και μια πληρωμή δεν «ξαναγίνεται»
  * μετά τη σύνδεση.
  */
-const CARRIED_KEYS = ['tab', 'action', ...Object.keys(ENFIA_SPEC), RENT_KEY]
+const CARRIED_KEYS = ['tab', 'action', ...Object.keys(ENFIA_SPEC), RENT_KEY, TOOL_SRC_KEY]
 
 /**
  * Η ΔΙΕΥΘΥΝΣΗ ΤΗΣ ΣΥΝΔΕΣΗΣ ΟΤΑΝ Ο ΔΙΑΜΕΣΟΛΑΒΗΤΗΣ ΚΛΕΙΝΕΙ ΤΗΝ ΠΟΡΤΑ.

@@ -73,7 +73,7 @@ const GUIDES_EN: readonly EnGuide[] = [
   },
   {
     el: '/odigos/akinito-stin-ellada-apo-to-exoteriko', topic: 'enfia',
-    title: 'Owning property in Greece while living abroad',
+    title: 'Owning property in Greece from abroad: taxes for non-residents',
     desc: 'Tax number, ENFIA, rental income tax and deadlines for owners outside Greece, with the source of each rule.',
   },
 ];

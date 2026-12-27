@@ -28,11 +28,21 @@
 //
 // ΤΟ 2027. Το άρθρο 140 παρ. 1 ν. 5371/2026 (ΦΕΚ Α΄ 221/23.12.2026, σελ. 9934)
 // όρισε το ίδιο όριο από 1/1/2027 έως 31/12/2027, επί του μισθώματος του 2026.
-// Η σελίδα το λέει με την πρόταση `rentCap2027` (lib/documents/rentCap.ts)· ο
-// κορμός της μένει για το 2026.
+//
+// ΚΑΙ ΟΙ ΔΥΟ ΠΕΡΙΟΔΟΙ ΑΠΟ ΤΗΝ ΑΡΧΗ (27/12/2026). Ως τώρα η σελίδα περιέγραφε μόνο
+// το 01/01 έως 31/12/2026 και το 2027 ήταν η τελευταία συχνή ερώτηση: την 1η
+// Ιανουαρίου θα μιλούσε για χρονιά που πέρασε. Τώρα η σύντομη απάντηση και η
+// πρώτη ενότητα δείχνουν και τις δύο περιόδους, από το `COMMERCIAL_RENT_CAPS`
+// και την πρόταση `rentCap2027` (lib/documents/rentCap.ts). ΚΑΝΕΝΑΣ ΝΕΟΣ ΝΟΜΙΚΟΣ
+// ΙΣΧΥΡΙΣΜΟΣ: ημερομηνίες, ποσοστό, άρθρα και ΦΕΚ είναι των σταθερών. Το ποιες
+// μισθώσεις θεωρούνται υφιστάμενες γράφεται μόνο για το 2026, όπως ήταν· για το
+// 2027 η σελίδα παραπέμπει σε δικηγόρο ή λογιστή και δεν ερμηνεύει. Τίτλος και
+// διεύθυνση κρατούν το «2026» ώσπου να αποφασιστεί η πολιτική για τα έτη.
 //
 // Server Component για SEO/ταχύτητα. Καμία εξάρτηση από 'use client'.
 // ═══════════════════════════════════════════════════════════════════════════
+import Link from 'next/link';
+import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
 import { siteUrl, PRODUCT_NAME } from '@/lib/core/site';
@@ -42,11 +52,11 @@ import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
-  RelatedGuides, guideJsonLd, type GuideFaqItem,
+  RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 import { fe, feWhole, fn, fpRate, grDate } from '@/lib/core/format';
 import { COMMERCIAL_RENT_CAP_2026 as CAP, RENT_CAP_EXEMPT, computeRentAdjustment } from '@/lib/documents/rentAdjustment';
-import { rentCapNewLease, rentCap2027 } from '@/lib/documents/rentCap';
+import { rentCapNewLease, rentCap2027, rentCapLawNom, COMMERCIAL_RENT_CAPS, COMMERCIAL_RENT_CAP_2027_ACT } from '@/lib/documents/rentCap';
 import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
 
 // Όριο, περίοδος και έτος βάσης από τη σταθερά που εφαρμόζει και η ειδοποίηση αναπροσαρμογής.
@@ -63,16 +73,24 @@ const R = computeRentAdjustment({ currentRent: EX.rent, method: 'percent', perce
 const R_LOW = computeRentAdjustment({ currentRent: EX.rent, method: 'percent', percent: EX.low, capPct: CAP.pct });
 const DIFF = R.uncappedRent - R.newRent;
 const stamp = (rent: number) => fe(rent * COMMERCIAL_STAMP_DUTY);
+// Οι δύο περίοδοι του ορίου, από τη σταθερά: έτος, διάστημα, έτος βάσης και διάταξη.
+const PERIODS = COMMERCIAL_RENT_CAPS.map(c => {
+  const year = Number(c.from.slice(0, 4));
+  return { year, span: `${grDate(c.from)} έως ${grDate(c.to)}`, pct: fpRate(c.pct), base: year - 1, law: rentCapLawNom(c) };
+});
+const NEXT = PERIODS[PERIODS.length - 1];
+/** «το 2026 και το 2027». */
+const YEARS = PERIODS.map(p => `το ${p.year}`).join(' και ');
 
 const H1 = `Πλαφόν ${CAP_PCT} στις επαγγελματικές μισθώσεις ${YEAR}: ποιον αφορά`;
 const TITLE = H1;
 // Κάτω από 160 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει.
 const DESC =
-  `Το ${YEAR} η αναπροσαρμογή στις υφιστάμενες επαγγελματικές μισθώσεις σταματά στο ${CAP_PCT} `
-  + `του μισθώματος του ${BASE_YEAR}. Ποιους αφορά και ποιους όχι, με παράδειγμα.`;
+  `Η αναπροσαρμογή στις υφιστάμενες επαγγελματικές μισθώσεις σταματά στο ${CAP_PCT} `
+  + `του μισθώματος της προηγούμενης χρονιάς, ${YEARS}. Δες ποιους αφορά.`;
 // Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (22/12/2026), 40 με 60 λέξεις, με το παράδειγμα της μηχανής.
-const QUICK = `Από ${FROM} έως ${TO} η αναπροσαρμογή του μισθώματος στις υφιστάμενες επαγγελματικές μισθώσεις `
-  + `σταματά στο ${CAP_PCT} του μισθώματος του ${BASE_YEAR}, ό,τι κι αν λέει η σύμβαση (άρθρο 59 ν. 5255/2025). `
+const QUICK = `Στις υφιστάμενες επαγγελματικές μισθώσεις η αναπροσαρμογή σταματά στο ${CAP_PCT} και ${YEARS}, ό,τι κι αν λέει η σύμβαση. `
+  + 'Βάση είναι το μίσθωμα της προηγούμενης χρονιάς: ' + PERIODS.map(p => `του ${p.base} για το ${p.year}`).join(' και ') + '. '
   + `Μίσθωμα ${feWhole(EX.rent)} με όρο ${fpRate(EX.clause)} γίνεται ${fe(R.newRent)} αντί για ${fe(R.uncappedRent)}. `
   + 'Δεν αφορά κατοικίες· τις νέες μισθώσεις η κρατούσα ερμηνεία τις εξαιρεί.';
 const GUIDE = guideAt('/odigos/plafon-3-emporikes-misthoseis-2026');
@@ -125,18 +143,19 @@ const SOURCES: string[] = [
 
 // Οι ενότητες τροφοδοτούν ΚΑΙ τις κεφαλίδες ΚΑΙ τα περιεχόμενα: μία πηγή.
 const S = {
-  cap: { id: 'orio', over: '1. Ο κανόνας', title: 'Τι ορίζει το όριο' },
-  covers: { id: 'poies-misthoseis', over: '2. Πεδίο', title: 'Ποιες μισθώσεις αφορά' },
-  outside: { id: 'ektos-oriou', over: '3. Εκτός ορίου', title: 'Κατοικία και νέες μισθώσεις' },
-  exempt: { id: 'exaireseis', over: '4. Εξαιρέσεις', title: 'Ποιοι εκμισθωτές εξαιρούνται' },
-  example: { id: 'paradeigma', over: '5. Παράδειγμα', title: `Όρος ${fpRate(EX.clause)}, όριο ${CAP_PCT}` },
-  todo: { id: 'ti-kaneis', over: '6. Στην πράξη', title: 'Τι κάνει ο εκμισθωτής' },
+  cap: { id: 'orio', over: '1. Ο κανόνας', title: 'Πόσο μπορεί να αυξηθεί το επαγγελματικό ενοίκιο;' },
+  covers: { id: 'poies-misthoseis', over: '2. Πεδίο', title: 'Ποιες μισθώσεις αφορά;' },
+  outside: { id: 'ektos-oriou', over: '3. Εκτός ορίου', title: 'Ισχύει για κατοικίες και για νέες μισθώσεις;' },
+  exempt: { id: 'exaireseis', over: '4. Εξαιρέσεις', title: 'Ποιοι εκμισθωτές εξαιρούνται;' },
+  example: { id: 'paradeigma', over: '5. Παράδειγμα', title: `Παράδειγμα: η σύμβαση λέει ${fpRate(EX.clause)}, το όριο είναι ${CAP_PCT}` },
+  todo: { id: 'ti-kaneis', over: '6. Στην πράξη', title: 'Τι κάνει ο εκμισθωτής;' },
+  stamp: { id: 'psifiako-telos', over: '7. Το τέλος', title: 'Τι είναι το ψηφιακό τέλος συναλλαγής στις επαγγελματικές μισθώσεις;' },
 } as const;
 
 export default function Page() {
   const jsonLd = guideJsonLd({
     guide: GUIDE, headline: H1, description: DESC, faq: FAQ,
-    about: `Όριο αναπροσαρμογής ${CAP_PCT} στις υφιστάμενες επαγγελματικές μισθώσεις για το ${YEAR}`,
+    about: `Όριο αναπροσαρμογής ${CAP_PCT} στις υφιστάμενες επαγγελματικές μισθώσεις για ${YEARS}`,
   });
 
   return (
@@ -155,10 +174,7 @@ export default function Page() {
 
         {/* Εισαγωγή */}
         <p className="lg-p">
-          {`Σε επαγγελματικό ακίνητο με μίσθωση που ήδη τρέχει, η αναπροσαρμογή του μισθώματος μέσα στο ${YEAR} έχει ανώτατο όριο: ${CAP_PCT} επί του μισθώματος του ${BASE_YEAR}. Το όριο ισχύει από ${FROM} έως ${TO}, ακόμη κι αν ο όρος της σύμβασης δίνει μεγαλύτερο ποσοστό.`}
-        </p>
-        <p className="lg-p">
-          {'Ο οδηγός δείχνει ποιες μισθώσεις πιάνει το όριο, ποιες μένουν έξω, ποιοι εκμισθωτές εξαιρούνται και πόσο αλλάζει το μίσθωμα σε ένα παράδειγμα με αριθμούς.'}
+          {`Σε επαγγελματικό ακίνητο με μίσθωση που είναι ήδη σε ισχύ, η αναπροσαρμογή του μισθώματος, δηλαδή η αύξηση του ενοικίου, έχει ανώτατο όριο και ${YEARS}, ακόμη κι αν ο όρος της σύμβασης δίνει μεγαλύτερο ποσοστό. Ο οδηγός δείχνει τις δύο περιόδους, ποιες μισθώσεις καλύπτει το όριο και ποιες όχι, ποιοι εκμισθωτές εξαιρούνται και πόσο αλλάζει το μίσθωμα σε ένα παράδειγμα με αριθμούς.`}
         </p>
 
         {/* 1. Ο κανόνας */}
@@ -166,13 +182,37 @@ export default function Page() {
         <p className="lg-p">
           {`Στις υφιστάμενες επαγγελματικές μισθώσεις του ΠΔ 34/1995 η αναπροσαρμογή του μισθώματος από ${FROM} έως ${TO} δεν επιτρέπεται να ξεπεράσει το ${CAP_PCT} επί του μισθώματος του ${BASE_YEAR}. Το όριο ισχύει ακόμη κι αν οι αγοραίες τιμές ανέβηκαν περισσότερο. Νομική βάση είναι το άρθρο 59 του ν. 5255/2025 και το άρθρο 96 του ν. 5007/2022.`}
         </p>
+        <p className="lg-p">{rentCap2027()}</p>
+        <div className="po-table-box gd-table" style={{ marginTop: 14 }}>
+          <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
+            <table className="po-table po-stack" style={{ '--tbl-min': '320px' } as CSSProperties}>
+              <caption>{`Οι δύο περίοδοι του ορίου ${CAP_PCT}`}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Περίοδος</th>
+                  <th scope="col">Όριο και βάση</th>
+                  <th scope="col">Διάταξη</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PERIODS.map(p => (
+                  <tr key={p.year}>
+                    <th scope="row">{p.span}</th>
+                    <td data-label="Όριο και βάση">{`${p.pct} επί του μισθώματος του ${p.base}`}</td>
+                    <td data-label="Διάταξη">{p.law}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
         <p className="lg-p">
           {`Το ${CAP_PCT} είναι ανώτατο όριο, όχι υποχρεωτική αύξηση. Αν ο όρος της σύμβασης δίνει μικρότερη αναπροσαρμογή, ισχύει ο όρος.`}
         </p>
 
         {/* 2. Πεδίο */}
         <H2 {...S.covers} />
-        <p className="lg-p">{'Το όριο εφαρμόζεται όταν ισχύουν και τα τρία:'}</p>
+        <p className="lg-p">{`Για την περίοδο του ${YEAR} το όριο εφαρμόζεται όταν ισχύουν και τα τρία:`}</p>
         <ul className="lg-ul">
           <li>{'Η μίσθωση είναι επαγγελματική ή εμπορική και διέπεται από το ΠΔ 34/1995.'}</li>
           <li>{`Η μίσθωση είναι υφιστάμενη, δηλαδή δεν υπογράφηκε μέσα στο ${YEAR} (κατά την κρατούσα ερμηνεία· ο νόμος δεν το γράφει ρητά).`}</li>
@@ -181,11 +221,14 @@ export default function Page() {
         <p className="lg-p">
           {`Βάση του υπολογισμού είναι το μίσθωμα του ${BASE_YEAR}, όχι το μίσθωμα της αρχικής σύμβασης. Το ίδιο ισχύει όταν ο όρος συνδέεται με τον Δείκτη Τιμών Καταναλωτή: αν η μεταβολή που ορίζει η σύμβαση ξεπερνά το ${CAP_PCT}, η αύξηση σταματά στο ${CAP_PCT}.`}
         </p>
+        <p className="lg-p">
+          {`Για την περίοδο του ${NEXT.year} η διάταξη ορίζει το ίδιο ποσοστό επί του μισθώματος του ${NEXT.base} (${COMMERCIAL_RENT_CAP_2027_ACT.article}). Αν μια συγκεκριμένη μίσθωση υπάγεται, το επιβεβαιώνει δικηγόρος ή λογιστής.`}
+        </p>
 
         {/* 3. Εκτός ορίου */}
         <H2 {...S.outside} />
         <p className="lg-p">
-          {`Το όριο δεν ισχύει στη μίσθωση κατοικίας. Για το ${YEAR} δεν υπάρχει γενικό κρατικό πλαφόν στα ενοίκια κατοικίας. Εκεί το ενοίκιο αυξάνεται μόνο με ρητό όρο αναπροσαρμογής στη σύμβαση ή με νέα συμφωνία που αποδέχεται ο μισθωτής.`}
+          {`Το όριο δεν ισχύει στη μίσθωση κατοικίας. Για το ${YEAR} δεν υπάρχει γενικό ανώτατο όριο από το κράτος στα ενοίκια κατοικίας. Εκεί το ενοίκιο αυξάνεται μόνο με ρητό όρο αναπροσαρμογής στη σύμβαση ή με νέα συμφωνία που αποδέχεται ο μισθωτής.`}
         </p>
         <p className="lg-p">
           {rentCapNewLease(YEAR)}
@@ -206,7 +249,7 @@ export default function Page() {
         {/* 5. Παράδειγμα */}
         <H2 {...S.example} />
         <p className="lg-p">
-          {`Επαγγελματική μίσθωση με μίσθωμα ${feWhole(EX.rent)} τον μήνα το ${BASE_YEAR}. Η σύμβαση προβλέπει ετήσια αναπροσαρμογή ${fpRate(EX.clause)}.`}
+          {`Επαγγελματική μίσθωση με μίσθωμα ${feWhole(EX.rent)} τον μήνα το ${BASE_YEAR}. Η σύμβαση προβλέπει ετήσια αναπροσαρμογή ${fpRate(EX.clause)} και η αναπροσαρμογή γίνεται μέσα στο ${YEAR}.`}
         </p>
         <ul className="lg-ul">
           <li><strong style={{ color: 'var(--text-primary)' }}>{'Κατά τον όρο της σύμβασης:'}</strong>{` ${feWhole(EX.rent)} × ${fpRate(EX.clause)} = ${feWhole(R.uncappedRent - EX.rent)}, άρα ${feWhole(R.uncappedRent)}.`}</li>
@@ -216,22 +259,32 @@ export default function Page() {
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>
           {`Αν ο όρος έδινε ${fpRate(EX.low)}, το νέο μίσθωμα θα ήταν ${feWhole(EX.rent)} × ${fn(1 + EX.low / 100, 2)} = ${feWhole(R_LOW.newRent)}. Είναι κάτω από το όριο των ${feWhole(R.newRent)}, οπότε ισχύει ο όρος χωρίς αλλαγή.`}
         </div>
+        <p className="lg-p" style={{ marginTop: 16 }}>
+          {`Για αναπροσαρμογή μέσα στο ${NEXT.year} ο υπολογισμός είναι ο ίδιος, με βάση το μίσθωμα του ${NEXT.base}.`}
+        </p>
 
 
         {/* 6. Στην πράξη */}
         <H2 {...S.todo} />
         <ul className="lg-ul">
-          <li>{'Ο όρος αναπροσαρμογής: το ποσοστό ή ο δείκτης και ο μήνας που εφαρμόζεται.'}</li>
-          <li>{`Το μίσθωμα κατά τον όρο, δίπλα στο μίσθωμα του ${BASE_YEAR} × ${CAP_FACTOR}. Ισχύει το μικρότερο από τα δύο.`}</li>
-          <li>{`Ο υπολογισμός αναπροσαρμογής ενοικίου κάνει τη σύγκριση μόνος του και δείχνει το μίσθωμα ανά έτος, με το όριο μέσα στο ${YEAR}.`}</li>
-          <li>{`Χρέωση του σωστού ποσού. Το Ψηφιακό Τέλος Συναλλαγής ${STAMP} υπολογίζεται επί του μισθώματος: στα ${feWhole(R.newRent)} είναι ${stamp(R.newRent)} τον μήνα αντί για ${stamp(R.uncappedRent)} στα ${feWhole(R.uncappedRent)}. Δεν οφείλεται αν η μίσθωση έχει νομίμως υπαχθεί σε ΦΠΑ.`}</li>
-          <li>{'Αν ο όρος είναι διατυπωμένος ασαφώς ή αν τίθεται θέμα εξαίρεσης, επιβεβαίωση με δικηγόρο ή λογιστή πριν από την ειδοποίηση του μισθωτή.'}</li>
+          <li>{'Βρες στη σύμβαση τον όρο αναπροσαρμογής: το ποσοστό ή τον δείκτη και τον μήνα που εφαρμόζεται.'}</li>
+          <li>{`Υπολόγισε το μίσθωμα κατά τον όρο και σύγκρινέ το με το μίσθωμα του προηγούμενου έτους × ${CAP_FACTOR} (${PERIODS.map(p => `του ${p.base} για το ${p.year}`).join(', ')}). Ισχύει το μικρότερο από τα δύο.`}</li>
+          <li>{'Η '}<Link href="/anaprosarmogi-enoikiou" className="lp-link" style={LINK_STYLE}>αναπροσαρμογή ενοικίου</Link>{' κάνει τη σύγκριση μόνη της και δείχνει το μίσθωμα ανά έτος, με το όριο όπου ισχύει.'}</li>
+          <li>{'Χρέωσε το μικρότερο από τα δύο ποσά.'}</li>
+          <li>{'Αν ο όρος δεν είναι σαφής ή αν ίσως ισχύει εξαίρεση, ρώτησε δικηγόρο ή λογιστή πριν ειδοποιήσεις τον μισθωτή.'}</li>
         </ul>
 
-        {/* 7. Πηγές / νομική βάση */}
-        <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
+        {/* 7. Ψηφιακό Τέλος Συναλλαγής: ήταν θαμμένο σε μία κουκκίδα της ενότητας 6
+            (27/12/2026). Το κείμενο είναι της κουκκίδας και της γραμμής των πηγών. */}
+        <H2 {...S.stamp} />
+        <p className="lg-p">
+          {`Το Ψηφιακό Τέλος Συναλλαγής ${STAMP} υπολογίζεται επί του μισθώματος της επαγγελματικής μίσθωσης και πήρε τη θέση του χαρτοσήμου, με τον ίδιο συντελεστή (άρθρο 6 ν. 5177/2025). Στο παράδειγμα, στα ${feWhole(R.newRent)} είναι ${stamp(R.newRent)} τον μήνα αντί για ${stamp(R.uncappedRent)} στα ${feWhole(R.uncappedRent)}. Δεν οφείλεται αν η μίσθωση έχει νομίμως υπαχθεί σε ΦΠΑ.`}
+        </p>
 
-        <GuideCta title="Το μίσθωμα μέσα στο όριο, καθαρό" href="/kathari-apodosi" action="Υπολογισμός του καθαρού ποσού">
+        {/* 8. Πηγές / νομική βάση */}
+        <GuideSources over="8. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
+
+        <GuideCta title="Τι μένει καθαρό από το νέο μίσθωμα" href="/kathari-apodosi" action="Υπολογισμός του καθαρού ποσού">
           {`Ο υπολογισμός καθαρής απόδοσης δέχεται το νέο μίσθωμα και δείχνει τι μένει μετά τον φόρο, τον ΕΝΦΙΑ και τις δαπάνες. Με τον ίδιο τρόπο υπολογίζει και ο πίνακας ελέγχου του ${PRODUCT_NAME}.`}
         </GuideCta>
 
@@ -246,7 +299,7 @@ export default function Page() {
         </div>
       </GuideMain>
 
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

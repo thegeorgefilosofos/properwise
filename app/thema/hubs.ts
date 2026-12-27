@@ -30,6 +30,11 @@ export const HUB_ROOT = '/thema';
 /** Η εσωτερική ρίζα όπου τους ξαναγράφει το next.config.ts (δεν είναι σελίδα). */
 export const HUB_INTERNAL = '/en/_thema';
 
+/** Η σελίδα «Για ενοικιαστές»: κόμβος του καταλόγου με σταθερή διεύθυνση, γιατί τη δείχνουν
+ *  η αρχική, το μενού και το υποσέλιδο (app/thema/hubs.test.ts κρατά το slug στον κατάλογο). */
+export const TENANTS_SLUG = 'enoikiastes';
+export const TENANTS_PATH = `${HUB_ROOT}/${TENANTS_SLUG}`;
+
 export interface TopicHub {
   /** Το τελευταίο κομμάτι της διεύθυνσης: /thema/<slug>. */
   slug: string;
@@ -102,6 +107,22 @@ export const HUBS: readonly TopicHub[] = [
     tools: ['/vraxyxronia-i-makroxronia', '/ypologismos-forou-enoikion'],
     rules: ['str-registry', 'str-freeze', 'climate-levy', 'municipal-accommodation-tax', 'rental-brackets'],
     updated: '2026-11-17',
+  },
+  // ΓΙΑ ΟΠΟΙΟΝ ΝΟΙΚΙΑΖΕΙ (26/12/2026). Ο ενοικιαστής είχε δύο υπολογιστές και δύο
+  // οδηγούς που τον αφορούν και καμία σελίδα που να του τα μαζεύει· η μέτρηση
+  // (lib/analytics/signupPage.ts) περίμενε ήδη αυτή τη διεύθυνση και έδινε 404.
+  // Τελευταίος στον κατάλογο επίτηδες: ο σύνδεσμος «Θέμα» κάθε οδηγού δείχνει
+  // στον ΠΡΩΤΟ κόμβο του και δεν αλλάζει.
+  {
+    slug: TENANTS_SLUG,
+    label: 'Για ενοικιαστές',
+    title: 'Για ενοικιαστές: αύξηση ενοικίου, επιστροφή, ρεύμα',
+    desc: 'Για όποιον νοικιάζει σπίτι: πόσο αυξάνεται το ενοίκιο, ποιος παίρνει την επιστροφή ενοικίου και ποιο τιμολόγιο ρεύματος συμφέρει, με υπολογιστές και πηγές.',
+    topic: 'enoikia',
+    guides: ['/odigos/epistrofi-enoikiou', '/odigos/enoikio-meso-trapezas'],
+    tools: ['/anaprosarmogi-enoikiou', '/sygkrisi-timologion-revmatos'],
+    rules: ['rent-rebate', 'rent-adjustment-cap', 'lease-declaration'],
+    updated: '2026-12-26',
   },
 ];
 

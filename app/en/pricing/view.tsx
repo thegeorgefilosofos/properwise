@@ -43,7 +43,7 @@ export default function Page() {
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         {/* Ιδια δομή με το /paketa (επανασχεδίαση 10/12/2026). */}
         <header className="pp-head">
-          <h1 style={{ fontSize: 'clamp(32px,4.4vw,44px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, margin: 0 }}>{PRICING_EN.h1}</h1>
+          <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: 0 }}>{PRICING_EN.h1}</h1>
           <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '12px 0 0' }}>{PRICING_EN.lede}</p>
         </header>
         <PropertyPricing locale="en" annualPill={ANNUAL_PILL_EN(12 - ANNUAL_PAID_MONTHS)} chargeNote={chargeNote} noaOwner={aiLimitsFor('owner').perMonth} copy={Object.fromEntries(PLAN_ORDER.map(id => [id, { name: PLAN_COPY_EN[id].name, tagline: PLAN_COPY_EN[id].tagline, features: PLAN_COPY_EN[id].features }])) as unknown as Record<PlanId, PlanWords>} freeDesc="Every tax tool" />
@@ -58,7 +58,7 @@ export default function Page() {
           <FaqList list={[...faqEn().filter(f => f.q === 'What happens when the trial ends?' || f.q.startsWith('How many') || f.q.startsWith('What happens to the data')), { q: 'What limit does the trial have?', a: TRIAL_POOL_LINE_EN }]} />
         </section>
       </main>
-      <PublicFooter locale="en" />
+      <PublicFooter locale="en" entry="pricing" />
     </div>
   );
 }

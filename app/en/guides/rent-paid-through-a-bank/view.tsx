@@ -102,7 +102,7 @@ const QUICK = `From ${BANK_FROM}, the ${DEDUCTION} standard deduction on residen
 export default function Page() {
   const sections = [
     {
-      id: 'the-rule', over: '1. The rule', title: 'What changes',
+      id: 'the-rule', over: '1. The rule', title: 'What changes when rent is taken in cash?',
       body: <>
         <p className="lg-p">{`Legal basis: Article 210 of Law 5222/2025 added paragraph 5 to Article 39 of the Greek Income Tax Code. As a rule, a ${DEDUCTION} presumed expense for repairs and upkeep is taken off gross rent without receipts (Article 39(3)(a) of the Income Tax Code), so ${TAXED} is taxed. The new paragraph adds a condition: if the rent is not paid into the landlord’s bank account declared to AADE, the deduction doesn’t apply.`}</p>
         <ul className="lg-ul">
@@ -114,7 +114,7 @@ export default function Page() {
       </>,
     },
     {
-      id: 'start', over: '2. Start date', title: `From ${BANK_FROM}`,
+      id: 'start', over: '2. Start date', title: 'When does it start?',
       body: <>
         <p className="lg-p">{`The penalty starts on ${BANK_FROM}, under AADE Decision A.1187/2026 (Government Gazette B 5590/17.09.2026). It is the third start date to be set:`}</p>
         <ul className="lg-ul">
@@ -126,7 +126,7 @@ export default function Page() {
       </>,
     },
     {
-      id: 'bank-payment', over: '3. How rent is paid', title: 'What counts as paying through a bank',
+      id: 'bank-payment', over: '3. How rent is paid', title: 'What counts as paying through a bank?',
       body: <>
         <p className="lg-p">The law asks for rent to be paid by electronic or bank means into a landlord’s account declared to AADE. In practice:</p>
         <ul className="lg-ul">
@@ -134,23 +134,23 @@ export default function Page() {
           <li>A bank transfer from the tenant’s account.</li>
           <li>A payment through IRIS, Greece’s real-time instant payment system.</li>
         </ul>
-        <p className="lg-p">Cash in hand doesn’t meet the condition. If you’re not sure whether another way of paying meets it, check with an accountant.</p>
+        <p className="lg-p">Cash doesn’t meet the condition. If you’re not sure whether another way of paying meets it, check with an accountant.</p>
       </>,
     },
     {
-      id: 'transition', over: '4. In the meantime', title: `${Y1} and ${Y2} income`,
+      id: 'transition', over: '4. In the meantime', title: `What applies to rent before ${BANK_FROM}?`,
       body: <>
         <p className="lg-p">{`For ${Y1} and ${Y2} income, the ${DEDUCTION} standard deduction applies however the rent is collected. Even if the tenant pays in cash during those years, taxable income stays at ${TAXED} of gross rent.`}</p>
         <ul className="lg-ul">
-          <li><strong style={STRONG}>{`${Y1} income, ${Y2} return:`}</strong>{` brackets of ${scale(OLD)} and the ${DEDUCTION} deduction.`}</li>
-          <li><strong style={STRONG}>{`${Y2} income, ${FIRST_YEAR_BANK_RECEIPT} return:`}</strong>{` brackets of ${scale(NEW)} and the ${DEDUCTION} deduction.`}</li>
-          <li><strong style={STRONG}>{`Rent from ${BANK_FROM}:`}</strong>{` the ${DEDUCTION} deduction only when collected through a bank.`}</li>
+          <li><strong style={STRONG}>{`${Y1} income, ${Y2} return:`}</strong>{` brackets of ${scale(OLD)} and the ${DEDUCTION} deduction apply.`}</li>
+          <li><strong style={STRONG}>{`${Y2} income, ${FIRST_YEAR_BANK_RECEIPT} return:`}</strong>{` brackets of ${scale(NEW)} and the ${DEDUCTION} deduction apply.`}</li>
+          <li><strong style={STRONG}>{`Rent from ${BANK_FROM}:`}</strong>{` the ${DEDUCTION} deduction applies only when the rent is collected through a bank.`}</li>
         </ul>
         <p className="lg-p">{`Until ${BANK_FROM} you have time to change how the rent is paid at no tax cost.`}</p>
       </>,
     },
     {
-      id: 'example', over: '5. Example', title: `What the ${DEDUCTION} is worth in euros`,
+      id: 'example', over: '5. Example', title: `What is the ${DEDUCTION} worth in euros?`,
       body: <>
         <p className="lg-p">{`An apartment let for ${f.feWhole(EX.monthly)} a month all year, the only income from property, with the ${FIRST_YEAR_NEW_BRACKETS} brackets:`}</p>
         <ul className="lg-ul">
@@ -164,14 +164,14 @@ export default function Page() {
       </>,
     },
     {
-      id: 'next-steps', over: '6. In practice', title: 'What to do now',
+      id: 'next-steps', over: '6. In practice', title: 'What should a landlord do before it starts?',
       body: <>
         <ul className="lg-ul">
-          <li>An agreement with the tenant to pay the rent into an account or through IRIS.</li>
+          <li>Agree with the tenant that rent will be paid into an account or through IRIS.</li>
           <li>Give them the IBAN of the account you collect rent into.</li>
           <li>Make sure the account is declared to AADE. How to declare it is something to confirm with an accountant.</li>
           <li>Keep proof for every rent payment: the account statement or the deposit slip.</li>
-          <li>{`If the tenant pays in cash today, the change is agreed before ${BANK_FROM}.`}</li>
+          <li>{`If the tenant pays in cash today, agree the change before ${BANK_FROM}.`}</li>
         </ul>
       </>,
     },
@@ -179,7 +179,6 @@ export default function Page() {
   return (
     <GuideShellEn share="en-guide-rent-bank" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`Collecting residential rent through a bank and the ${DEDUCTION} standard deduction in Greek income tax`}
       intro={<>
-        <p className="lg-p">{`From ${BANK_FROM}, the ${DEDUCTION} standard deduction on residential rent applies only if the rent is paid by bank or electronic means. A landlord who takes the rent in cash loses the deduction and is taxed on all of the rent instead of ${TAXED}.`}</p>
         <p className="lg-p">{`The rule was passed in 2025 and its start date has been moved twice. For ${Y1} and ${Y2} income, the deduction applies however the rent is collected. This guide explains what changes, what it costs in euros and what to ask the tenant before it starts.`}</p>
       </>}
       sections={sections}

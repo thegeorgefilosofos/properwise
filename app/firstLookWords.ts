@@ -16,7 +16,9 @@ export interface FirstLookWords {
   /** [χωρίς ενοίκιο, με ενοίκιο] */
   folder: string; folderOf: readonly [string, string]; folderNote: readonly [string, string];
   /** Το κουμπί με ενοίκιο («Αποθήκευσέ το…») και χωρίς («Ξεκίνα χωρίς συνδρομή»). */
-  cta: string; ctaPlain: string; e9: string; note: string;
+  cta: string; ctaPlain: string; note: string;
+  /** Η γραμμή για όποιον δεν εισπράττει ενοίκιο: [ερώτηση, διεύθυνση, σύνδεσμος]. */
+  others: readonly (readonly [string, string, string])[];
   /** Η σύνοψη του αναγνώστη οθόνης, με «{tax}» στη θέση του φόρου. */
   liveTail: string;
 }
@@ -29,14 +31,16 @@ export function firstLookWords(c: HomeCopy, facts: FirstLookFacts, taxSrc: strin
   // Στο κινητό «31/12/2026 · σε 7 ημέρες» δεν χωρούσε δίπλα στην ετικέτα.
   const nextWhen = d ? c.inDays(d.days) : '';
   const nextTitle = d ? `${date(d.date)} · ${d.title}` : '';
-  const e = facts.folder.empty, r = facts.folder.withRent;
+  const r = facts.folder.withRent;
   return {
     label: f.label, unit: f.unit, placeholder: f.placeholder,
     tax: f.tax(facts.year), taxEmpty: f.taxEmpty, taxSrc,
     next: f.next, nextTitle, nextWhen,
-    folder: f.folder, folderOf: [f.folderOf(e.done, e.total), f.folderOf(r.done, r.total)],
-    folderNote: [f.folderNote(e.blockingYours), f.folderNote(r.blockingYours)],
-    cta: f.cta, ctaPlain: c.cta, e9: f.e9, note: f.note,
+    // Πριν γραφτεί ενοίκιο ο φάκελος δεν μετρά ακόμη: «0 από 9» και «θέλει ακόμη 3
+    // στοιχεία» διαβάζονταν ως εκκρεμότητα πριν καν ξεκινήσει ο επισκέπτης.
+    folder: f.folder, folderOf: [f.folderWait, f.folderOf(r.done, r.total)],
+    folderNote: [f.folderWaitNote, f.folderNote(r.blockingYours)],
+    cta: f.cta, ctaPlain: c.cta, note: f.note, others: f.others,
     liveTail: f.live('{tax}', d ? `${d.title}, ${date(d.date)}, ${nextWhen}` : '', f.folderOf(r.done, r.total)),
   };
 }

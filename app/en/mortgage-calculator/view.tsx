@@ -57,7 +57,7 @@ export default async function Page() {
       h1={D.h1} lede={D.lede}
       sources={{ kind: 'loan', checked: null, updated: PAGE_UPDATED[EL] }} faq={faq}>
       <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>
-        <MortgageEn><MortgageCalculator market={market} today={today} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></MortgageEn>
+        <MortgageEn><MortgageCalculator market={market} today={today} cta={<ToolCta locale="en" tool="/ypologismos-stegastikou-daneiou" title={D.ctaTitle} body={D.ctaBody} />}/></MortgageEn>
       </Suspense>
     </ToolPageEn>
   );

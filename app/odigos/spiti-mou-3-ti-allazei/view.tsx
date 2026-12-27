@@ -25,7 +25,7 @@ import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { feWhole, fpRate, grDate } from '@/lib/core/format';
 import {
-  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_2_OUTCOME, SPITI_MOU_3, SPITI_MOU_3_INTEREST, SPITI_MOU_LEGAL, spitiMouClosedSentence,
+  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_2_OUTCOME, SPITI_MOU_3, SPITI_MOU_3_INTEREST, SPITI_MOU_LEGAL,
 } from '@/lib/loans/recommend';
 import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K3, spitiMou3Line, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
 import { programDateLabel } from '@/lib/loans/programStatus';
@@ -51,8 +51,8 @@ const DESC = `${SPITI_MOU_3.name} με την ΚΥΑ ${SPITI_MOU_3_KYA.number}: 
 // (lib/loans/spitiMou3.ts), ίδιους με τον υπολογιστή και τη Νόα.
 const QUICK = `Το «${SPITI_MOU_3.name}» δίνει στεγαστικό με κρατική στήριξη σε όσους είναι ${K3.ageMin.value} έως ${K3.ageMax.value}\u00a0ετών, `
   + `με εισόδημα ${feWhole(K3.incomeMin.value)} έως ${feWhole(K3.incomeSingle.value)} για τον άγαμο (${feWhole(K3.incomeMarriedBase.value)} για ζευγάρι, `
-  + `συν ${feWhole(K3.incomeMarriedPerChild.value)} ανά παιδί). Δάνειο έως ${fpRate(K3.maxLtvPct.value)} της αξίας και ${feWhole(K3.maxAmount.value)}, `
-  + `για κατοικία έως ${feWhole(K3.maxPropertyValue.value)} (ΚΥΑ ${SPITI_MOU_3_KYA.number}).`;
+  + `συν ${feWhole(K3.incomeMarriedPerChild.value)} ανά παιδί). Το δάνειο φτάνει έως το ${fpRate(K3.maxLtvPct.value)} της αξίας, το πολύ ${feWhole(K3.maxAmount.value)}, `
+  + `για κατοικία αξίας έως ${feWhole(K3.maxPropertyValue.value)} (ΚΥΑ ${SPITI_MOU_3_KYA.number}).`;
 const URL = siteUrl(GUIDE.href);
 const CALC = { href: '/ypologismos-stegastikou-daneiou', action: 'Υπολογισμός της δόσης του στεγαστικού' } as const;
 // Ο ΕΛΕΓΧΟΣ ΚΡΙΤΗΡΙΩΝ ΕΙΝΑΙ Η ΔΡΑΣΗ ΤΟΥ ΟΔΗΓΟΥ (23/12/2026). Ο αναγνώστης ρωτά
@@ -67,12 +67,14 @@ export const metadata: Metadata = publicMetadata({
 // τέλος, για όποιον συγκρίνει (17/12/2026). Τα id μένουν ίδια: σύνδεσμοι προς
 // #spiti-mou-1 κ.λπ. δεν σπάνε.
 const S = {
-  three: { id: 'spiti-mou-3', over: '1. Το νέο', title: `${SPITI_MOU_3.name}: οι όροι της ΚΥΑ` },
-  pending: { id: 'ti-ekkremei', over: '2. Εκκρεμότητες', title: 'Τι μένει ως την έναρξη' },
-  now: { id: 'apo-simera', over: '3. Από σήμερα', title: 'Τι μπορείς να κάνεις τώρα' },
-  compare: { id: 'sygkrisi', over: '4. Σύγκριση', title: 'Ι, ΙΙ και ΙΙΙ ανά κριτήριο' },
-  one: { id: 'spiti-mou-1', over: '5. Το πρώτο', title: `${SPITI_MOU_1.name}: τι ίσχυε` },
-  two: { id: 'spiti-mou-2', over: '6. Το δεύτερο', title: `${NAME_2}: τι ίσχυε` },
+  // ΟΙ ΛΕΞΕΙΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΣΤΙΣ ΕΠΙΚΕΦΑΛΙΔΕΣ (27/12/2026): «προϋποθέσεις»,
+  // «εισοδηματικά κριτήρια», «πότε ξεκινάει», «Σπίτι μου 3» δεν ήταν σε καμία.
+  three: { id: 'spiti-mou-3', over: '1. Το νέο', title: `${SPITI_MOU_3.name}: ποιες είναι οι προϋποθέσεις και τα εισοδηματικά κριτήρια;` },
+  pending: { id: 'ti-ekkremei', over: '2. Έναρξη', title: 'Πότε ξεκινάει το Σπίτι μου 3;' },
+  now: { id: 'apo-simera', over: '3. Από σήμερα', title: 'Τι μπορείς να κάνεις τώρα;' },
+  compare: { id: 'sygkrisi', over: '4. Σύγκριση', title: `Σε τι διαφέρει το ${SPITI_MOU_3.name} από το Ι και το ΙΙ;` },
+  one: { id: 'spiti-mou-1', over: '5. Το πρώτο', title: `Τι ίσχυε στο ${SPITI_MOU_1.name};` },
+  two: { id: 'spiti-mou-2', over: '6. Το δεύτερο', title: `Τι ίσχυε στο ${NAME_2};` },
 } as const;
 
 const STRONG = { color: 'var(--text-primary)' } as const;
@@ -103,7 +105,6 @@ function ExtLink({ href, children }: { href: string; children: string }) {
 export default function Page() {
   const today = athensToday();
   const FAQ = faq(today);
-  const closed = spitiMouClosedSentence(today);
   const jsonLd = guideJsonLd({
     guide: GUIDE, headline: H1, description: DESC, faq: FAQ,
     about: `Στεγαστικά προγράμματα ${SPITI_MOU_1.name}, ${NAME_2} και ${SPITI_MOU_3.name}`,
@@ -147,11 +148,13 @@ export default function Page() {
         </p>
         <GuideToc sections={Object.values(S)} />
 
-        <p className="lg-p">{spitiMou3Line()}</p>
-        {closed && <p className="lg-p">{closed}</p>}
+        {/* ΔΥΟ ΠΑΡΑΓΡΑΦΟΙ ΑΝΤΙ ΓΙΑ ΤΕΣΣΕΡΙΣ ΚΟΦΤΕΣ (27/12/2026): πρώτα τι είναι, μετά
+            πού βρίσκεται. Η πρόταση για το κλείσιμο του «Σπίτι μου ΙΙ» υπάρχει στην
+            ενότητα 6 και στις συχνές ερωτήσεις. */}
         <p className="lg-p">
-          {`Το «${SPITI_MOU_3.name}» (γράφεται και «Σπίτι μου 3») είναι ο τρίτος κύκλος των στεγαστικών με κρατική στήριξη. Ο οδηγός γράφει τους όρους όπως τους ορίζει η ΚΥΑ, με το άρθρο δίπλα σε καθέναν, τι μένει ως την έναρξη και πώς συγκρίνονται με το Ι και το ΙΙ.`}
+          {`Το «${SPITI_MOU_3.name}» (γράφεται και «Σπίτι μου 3») είναι ο τρίτος κύκλος των στεγαστικών με κρατική στήριξη. Ο οδηγός παραθέτει τους όρους όπως τους ορίζει η ΚΥΑ, με το άρθρο δίπλα σε καθέναν, τι μένει ως την έναρξη και πώς συγκρίνονται με το Ι και το ΙΙ.`}
         </p>
+        <p className="lg-p">{spitiMou3Line()}</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{checkedLine()}</div>
 
         {/* 1. Σπίτι μου ΙΙΙ: οι όροι, ένας ανά γραμμή, από το spitiMou3.ts */}
@@ -176,6 +179,7 @@ export default function Page() {
 
         {/* 2. Τι μένει ως την έναρξη */}
         <H2 {...S.pending} />
+        <p className="lg-p">{'Ως την έναρξη των αιτήσεων εκκρεμούν τέσσερα πράγματα:'}</p>
         <ul className="lg-ul">
           {pendingLines().map(l => <li key={l}>{l}</li>)}
         </ul>
@@ -189,6 +193,10 @@ export default function Page() {
           {'Ο '}
           <Link href={CALC.href} className="lp-link" style={LINK_STYLE}>υπολογιστής στεγαστικού</Link>
           {' δείχνει τη δόση με τα σημερινά επιτόκια των τραπεζών. Δόση με το πρόγραμμα θα βγει όταν δημοσιευτούν τα επιτόκια των τραπεζών που συμμετέχουν.'}
+        </p>
+        <p className="lg-p">
+          {'Εκτός από το δάνειο, η αγορά έχει φόρο μεταβίβασης, συμβολαιογράφο και άλλα έξοδα: τα δείχνουν τα '}
+          <Link href="/exoda-agoras-akinitou" className="lp-link" style={LINK_STYLE}>έξοδα αγοράς ακινήτου</Link>.
         </p>
 
         {/* 4. Σύγκριση */}
@@ -261,7 +269,7 @@ export default function Page() {
         </div>
       </GuideMain>
 
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

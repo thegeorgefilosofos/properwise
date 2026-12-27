@@ -56,7 +56,10 @@ import { RuleList } from './RuleList';
 import { Crumbs, Section, Byline, TwoCol, FactCard, LinkBox, CardGrid, FaqGrid, Fold, rulesMeta, type CardItem, type Fact, type FaqItem } from './parts';
 import { ruleRows } from './rules';
 import { hubUpdated } from './hubDates';
-import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL, type TopicHub } from './hubs';
+import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL, TENANTS_SLUG, type TopicHub } from './hubs';
+import { REBATE } from '@/lib/guides/rentRebate';
+import { monthGen } from '@/lib/core/months';
+import { RENT_INDEX, RENT_INDEX_LATEST, indexMonthAcc } from '@/lib/market/cpi';
 
 // ── ΟΙ ΑΡΙΘΜΟΙ ΤΩΝ ΚΕΙΜΕΝΩΝ, ΑΠΟ ΤΗ ΜΗΧΑΝΗ ─────────────────────────────────────
 const DEDUCTION = fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100);
@@ -102,6 +105,16 @@ const LEVY_MIN = Math.min(LEVY.small.low, LEVY.large.low);
 const LEVY_MAX = Math.max(LEVY.small.high, LEVY.large.high);
 const SQM = CLIMATE_LEVY_AREA_SQM;
 
+// ── ΟΙ ΑΡΙΘΜΟΙ ΤΟΥ ΕΝΟΙΚΙΑΣΤΗ, ΑΠΟ ΤΙΣ ΙΔΙΕΣ ΠΗΓΕΣ ΜΕ ΤΟΝ ΟΔΗΓΟ ΚΑΙ ΤΟΝ ΥΠΟΛΟΓΙΣΤΗ ──────────
+// Η επιστροφή ενοικίου από το lib/guides/rentRebate.ts (όπως ο οδηγός της) και ο
+// δείκτης της ΕΛΣΤΑΤ από το lib/market/cpi.ts (όπως ο υπολογιστής αναπροσαρμογής).
+const REBATE_CAP = feWhole(REBATE.cap);
+const REBATE_PER_CHILD = feWhole(REBATE.capPerChild);
+const REBATE_PAID = monthGen(REBATE.paidByMonth - 1);
+const REBATE_DECL_BY = `${REBATE.leaseDeclBy.day} ${monthGen(REBATE.leaseDeclBy.month - 1)}`;
+const CPI_NOW = fpRate(RENT_INDEX[RENT_INDEX_LATEST]);
+const CPI_MONTH = indexMonthAcc(RENT_INDEX_LATEST);
+
 /** Η διαδρομή ενός υπολογιστή του καταλόγου· διαδρομή που δεν υπάρχει σταματά το χτίσιμο. */
 const toolHref = (href: string): string => {
   if (!PUBLIC_TOOLS.some(t => t.href === href)) throw new Error(`Άγνωστος υπολογιστής: ${href}`);
@@ -128,7 +141,14 @@ interface HubCopy {
    * κεφαλίδα γράφει τον παλαιότερο ανθρώπινο έλεγχό της, όπως οι υπολογιστές.
    */
   limits: TaxLimitGroup;
+  /**
+   * Μία ενότητα δικού του κειμένου, μετά τις κάρτες, όπου το θέμα έχει κάτι που
+   * δεν είναι οδηγός ούτε υπολογιστής (η πύλη ενοικιαστή). Κανένας αριθμός.
+   */
+  extra?: { id: string; over: string; title: string; body: ReactNode };
 }
+
+const P_STYLE = { fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0, maxWidth: 720, textWrap: 'pretty' } as const;
 
 const COPY: Record<string, HubCopy> = {
   'forologia-enoikion': {
@@ -283,6 +303,75 @@ const COPY: Record<string, HubCopy> = {
       },
     ],
   },
+  // ΓΡΑΜΜΕΝΟΣ ΓΙΑ ΤΟΝ ΕΝΟΙΚΙΑΣΤΗ (26/12/2026). Κάθε ισχυρισμός υπάρχει ήδη στον οδηγό της
+  // επιστροφής ενοικίου ή στον υπολογιστή αναπροσαρμογής, με τους ίδιους αριθμούς από τον
+  // κώδικα. Κανένας νέος νομικός κανόνας εδώ· για εγγύηση, μισθωτήριο και παράδοση του
+  // σπιτιού δεν υπάρχει ακόμη οδηγός, άρα δεν γράφεται τίποτα.
+  [TENANTS_SLUG]: {
+    answer: 'Το ενοίκιο κατοικίας αυξάνεται όσο ορίζει η σύμβαση, με σταθερό ποσοστό ή με τον ΔΤΚ της ΕΛΣΤΑΤ. '
+      + `Για αναπροσαρμογή τον ${CPI_MONTH} ο δείκτης είναι ${CPI_NOW} και γενικό πλαφόν για κατοικία δεν υπάρχει. `
+      + `Η επιστροφή ενοικίου είναι ${REBATE.shareText} του ετήσιου ενοικίου κύριας κατοικίας, έως ${REBATE_CAP} συν ${REBATE_PER_CHILD} ανά παιδί. `
+      + `Πληρώνεται χωρίς αίτηση έως το τέλος ${REBATE_PAID}.`,
+    lede: <>
+      Εδώ είναι μαζί όσα έχει το PROPERWISE για όποιον νοικιάζει σπίτι: ο υπολογισμός της αναπροσαρμογής, η σύγκριση
+      των τιμολογίων ρεύματος και οι οδηγοί για την επιστροφή ενοικίου και για το ενοίκιο μέσω τράπεζας. Όλα
+      δουλεύουν χωρίς εγγραφή. Η <HubLink href={METHOD_PATH}>μεθοδολογία</HubLink> λέει από πού έρχεται κάθε αριθμός.
+    </>,
+    limits: 'rent',
+    facts: [
+      { k: `ΔΤΚ για αναπροσαρμογή τον ${CPI_MONTH}`, v: CPI_NOW },
+      { k: 'Επιστροφή ενοικίου έως', v: REBATE_CAP },
+      { k: 'Προσαύξηση ανά παιδί', v: REBATE_PER_CHILD },
+      { k: 'Πληρωμή της επιστροφής', v: `έως τέλος ${REBATE_PAID}` },
+    ],
+    extra: {
+      id: 'pyli-enoikiasti', over: 'Με σύνδεσμο από τον ιδιοκτήτη', title: 'Τι βλέπεις στην πύλη ενοικιαστή',
+      body: <>
+        <p style={P_STYLE}>
+          Ο λογαριασμός του PROPERWISE είναι σήμερα για ιδιοκτήτες και για λογιστικά γραφεία. Ως ενοικιαστής δεν
+          χρειάζεσαι λογαριασμό: όταν ο ιδιοκτήτης σου χρησιμοποιεί την εφαρμογή, σου στέλνει έναν σύνδεσμο και η πύλη
+          ανοίγει με τον κωδικό που σου δίνει ο ίδιος.
+        </p>
+        <ul className="th-list">
+          <li>Την οφειλή κάθε μήνα με την κατάστασή της και τη δήλωση ότι πλήρωσες.</li>
+          <li>Τα στοιχεία πληρωμής: τον δικαιούχο και το IBAN, με αντιγραφή.</li>
+          <li>Τα στοιχεία της μίσθωσης: το ενοίκιο, την έναρξη, τη λήξη και την εγγύηση.</li>
+          <li>Το αίτημα για βλάβη με περιγραφή και φωτογραφίες, μαζί με την πορεία του.</li>
+          <li>Το ιστορικό των πληρωμών και τα έγγραφα που μοιράστηκε ο ιδιοκτήτης.</li>
+        </ul>
+        <p style={P_STYLE}>
+          Αν ο ιδιοκτήτης σου δεν χρησιμοποιεί το PROPERWISE, οι υπολογισμοί και οι οδηγοί αυτής της σελίδας δουλεύουν
+          το ίδιο, χωρίς εγγραφή.
+        </p>
+      </>,
+    },
+    faq: [
+      {
+        q: 'Πόσο μπορεί να αυξηθεί το ενοίκιο κατοικίας;',
+        a: `Όσο ορίζει η σύμβαση: σταθερό ποσοστό ή τον ΔΤΚ της ΕΛΣΤΑΤ, που για αναπροσαρμογή τον ${CPI_MONTH} είναι ${CPI_NOW}. `
+          + 'Για κατοικία δεν υπάρχει γενικό πλαφόν. Ο υπολογιστής δείχνει το νέο μίσθωμα για κάθε έτος της μίσθωσης.',
+        link: { href: toolHref('/anaprosarmogi-enoikiou'), label: 'Υπολογισμός της αναπροσαρμογής ενοικίου' },
+      },
+      {
+        q: 'Χρειάζεται αίτηση για την επιστροφή ενοικίου;',
+        a: 'Όχι. Υπολογίζεται χωρίς αίτηση από τη δήλωση φορολογίας εισοδήματος του ενοικιαστή και πιστώνεται στον λογαριασμό '
+          + `που έχει δηλώσει στην ΑΑΔΕ. Είναι ${REBATE.shareText} του ετήσιου ενοικίου κύριας κατοικίας, έως ${REBATE_CAP} συν ${REBATE_PER_CHILD} ανά παιδί.`,
+        link: { href: '/odigos/epistrofi-enoikiou', label: 'Ο οδηγός για την επιστροφή ενοικίου' },
+      },
+      {
+        q: 'Τι γίνεται αν ο ιδιοκτήτης δεν έκανε δήλωση μίσθωσης;',
+        a: 'Κατά κανόνα η επιστροφή δεν δίνεται. Η δήλωση μίσθωσης πρέπει να έχει υποβληθεί, έστω και εκπρόθεσμα, έως τις '
+          + `${REBATE_DECL_BY} της χρονιάς πληρωμής και ο αριθμός της να είναι γραμμένος στη δήλωση εισοδήματος του ενοικιαστή.`,
+        link: { href: '/odigos/epistrofi-enoikiou', label: 'Τι ζητά η επιστροφή από τη δήλωση μίσθωσης' },
+      },
+      {
+        q: 'Μπορώ να φτιάξω λογαριασμό ως ενοικιαστής;',
+        a: 'Ο λογαριασμός είναι σήμερα για ιδιοκτήτες και για λογιστικά γραφεία. Ο ενοικιαστής δεν χρειάζεται λογαριασμό: '
+          + 'η πύλη ενοικιαστή ανοίγει με τον σύνδεσμο που στέλνει ο ιδιοκτήτης. Οι υπολογισμοί αυτής της σελίδας δουλεύουν χωρίς εγγραφή.',
+        link: { href: toolHref('/sygkrisi-timologion-revmatos'), label: 'Σύγκριση τιμολογίων ρεύματος' },
+      },
+    ],
+  },
 };
 
 /** Το κείμενο ενός κόμβου. Κόμβος του καταλόγου χωρίς κείμενο σπάει το χτίσιμο. */
@@ -404,6 +493,12 @@ export function HubPage({ hub }: { hub: TopicHub }) {
           <CardGrid items={[...guides, ...tools]} />
         </Section>
 
+        {c.extra && (
+          <Section id={c.extra.id} over={c.extra.over} title={c.extra.title}>
+            <div style={{ display: 'grid', gap: T.sp.md }}>{c.extra.body}</div>
+          </Section>
+        )}
+
         {month ? <>
           {/* ΕΝΦΙΑ: αριστερά νομική βάση και ερωτήσεις, δεξιά οι προθεσμίες του μήνα. */}
           <div className="th-split">
@@ -427,7 +522,7 @@ export function HubPage({ hub }: { hub: TopicHub }) {
         )}
       </main>
 
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

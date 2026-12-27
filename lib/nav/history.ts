@@ -27,6 +27,7 @@
 
 import { readEnfiaCarry, ENFIA_ACTION, ENFIA_KEYS, type EnfiaCarry } from '@/lib/tools/enfiaCarry';
 import { readRentCarry, RENT_ACTION, RENT_KEY } from '@/lib/tools/rentCarry';
+import { readToolSource, TOOL_SRC_KEY, type ToolSource } from '@/lib/tools/toolCarry';
 
 export interface NavLocation {
   tab: string;
@@ -93,6 +94,11 @@ export interface LaunchShortcut {
    * rentCarry.ts)· `null` όταν δεν ζητήθηκε ή δεν είναι έγκυρο ποσό.
    */
   rent: number | null;
+  /**
+   * Ο δημόσιος υπολογιστής από τον οποίο ξεκίνησε η εγγραφή (`?src=…`,
+   * lib/tools/toolCarry.ts)· `null` όταν δεν υπάρχει ή δεν είναι λέξη του καταλόγου.
+   */
+  src: ToolSource | null;
   /** Το ερώτημα που ΜΕΝΕΙ, με τα καταναλωμένα κλειδιά αφαιρεμένα. */
   search: string;
   /** Καταναλώθηκε κάτι· αλλιώς η διεύθυνση δεν αγγίζεται καθόλου. */
@@ -118,7 +124,10 @@ export function readLaunchShortcut(
   const q = new URLSearchParams(search || '');
   const tab = q.get('tab');
   const action = q.get('action');
-  const consumed = tab !== null || action !== null;
+  // Η πηγή (ποιος υπολογιστής) διαβάζεται και φεύγει από τη διεύθυνση όπως τα άλλα.
+  const src = readToolSource(q);
+  const consumed = tab !== null || action !== null || q.has(TOOL_SRC_KEY);
+  q.delete(TOOL_SRC_KEY);
   // Η ΕΚΤΙΜΗΣΗ ΕΝΦΙΑ ΔΙΑΒΑΖΕΤΑΙ ΠΡΙΝ ΣΒΗΣΤΟΥΝ ΤΑ ΚΛΕΙΔΙΑ ΤΗΣ. Μόνο τα κλειδιά
   // του SPEC και μόνο με το `action=enfia`: χωρίς αυτό, ένα «tm» άλλου νοήματος
   // στη διεύθυνση μένει όπως ήταν.
@@ -134,7 +143,7 @@ export function readLaunchShortcut(
   const next = tab && known.includes(tab)
     ? formatNavHash({ tab, propertyId: parseNavHash(hash, '').propertyId })
     : '';
-  return { hash: next || null, scan: action === 'scan', enfia, rent, search: rest ? `?${rest}` : '', consumed };
+  return { hash: next || null, scan: action === 'scan', enfia, rent, src, search: rest ? `?${rest}` : '', consumed };
 }
 
 // ═══ ΤΟ «ΠΙΣΩ» ΓΥΡΝΑ ΑΠΟ ΟΠΟΥ ΗΡΘΕΣ (feedback χρήστη #1, 23/11/2026) ════════

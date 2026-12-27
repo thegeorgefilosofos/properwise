@@ -9,6 +9,7 @@
 import { NAV_LABELS, navLabel } from '@/lib/nav/labels'
 import { readLaunchShortcut } from '@/lib/nav/history'
 import type { EnfiaCarry } from '@/lib/tools/enfiaCarry'
+import type { ToolSource } from '@/lib/tools/toolSources'
 import { CORE_TABS } from '@/lib/nav/disclosure'
 
 // Η ΣΕΙΡΑ ΕΙΝΑΙ ΤΟΥ ΜΕΝΟΥ, ΤΑ ΟΝΟΜΑΤΑ ΟΧΙ. Τα ονόματα ζουν στο lib/nav/labels.ts
@@ -42,14 +43,14 @@ export const NAV_LABEL = NAV_LABELS;
 // εγγραφή (lib/tools/enfiaCarry.ts): ο πίνακας ανοίγει τον οδηγό με αυτά τα
 // πεδία στο πρώτο ακίνητο (useDashboard). Το `action=rent` το μηνιαίο ενοίκιο
 // της αρχικής (lib/tools/rentCarry.ts), με τον ίδιο δρόμο.
-function takeLaunchShortcut(): { scan: boolean; enfia: EnfiaCarry | null; rent: number | null } {
-  if (typeof window === 'undefined') return { scan: false, enfia: null, rent: null };
+function takeLaunchShortcut(): { scan: boolean; enfia: EnfiaCarry | null; rent: number | null; src: ToolSource | null } {
+  if (typeof window === 'undefined') return { scan: false, enfia: null, rent: null, src: null };
   const s = readLaunchShortcut(window.location.search, window.location.hash, NAV_ORDER);
-  if (!s.consumed) return { scan: false, enfia: null, rent: null };
+  if (!s.consumed) return { scan: false, enfia: null, rent: null, src: null };
   // Η διεύθυνση καθαρίζεται με replaceState: αλλιώς κάθε ανανέωση θα ξανάνοιγε
   // το παράθυρο σάρωσης και το «πίσω» θα κολλούσε στην ίδια συντόμευση.
   window.history.replaceState(null, '', window.location.pathname + s.search + (s.hash ?? window.location.hash));
-  return { scan: s.scan, enfia: s.enfia, rent: s.rent };
+  return { scan: s.scan, enfia: s.enfia, rent: s.rent, src: s.src };
 }
 export const LAUNCH = takeLaunchShortcut();
 

@@ -27,7 +27,7 @@ export function RuleList({ label, rows }: { label: string; rows: readonly RuleRo
               style={{ color: 'var(--accent)', textDecoration: 'none' }}>{r.source}</a>
             {' · '}
             <span style={{ whiteSpace: 'nowrap' }}><Checked r={r} /></span>
-            {!r.checkedAt && r.toolReadAt && <>{' · ανάγνωση εργαλείου '}<time dateTime={r.toolReadAt}>{grDate(r.toolReadAt)}</time></>}
+            {!r.checkedAt && r.toolReadAt && <>{'\u00A0·\u00A0ανάγνωση εργαλείου '}<time dateTime={r.toolReadAt}>{grDate(r.toolReadAt)}</time></>}
           </span>
         </li>
       ))}

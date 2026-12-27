@@ -41,10 +41,9 @@ import {
 } from '@/lib/referral/referral';
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
 import { PACK_FILES } from '@/lib/accounting/meetingPack';
-import { FIRM_KIND_PARAM } from '@/lib/auth/accountKind';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
 import { MYDATA_ON } from '@/lib/mydata/flag';
-import { PublicHeader, PublicFooter, JsonLd } from '../PublicChrome';
+import { PublicHeader, PublicFooter, JsonLd, SIGNUP_FIRM, FIRM_CTA } from '../PublicChrome';
 import { TRUST_LINE } from '../trustLine';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
@@ -96,7 +95,6 @@ const LINK_PLAN = PLANS[LINK_PLAN_ID].name;
 
 
 /** Η εγγραφή ανοίγει κατευθείαν στη φόρμα του γραφείου (lib/auth/accountKind.ts). */
-const SIGNUP_FIRM = `/signup?kind=${FIRM_KIND_PARAM}`;
 
 // Οι ερωτήσεις τροφοδοτούν ΚΑΙ την ορατή λίστα ΚΑΙ το δομημένο σχήμα.
 const FAQ = [
@@ -161,7 +159,7 @@ export default function Page() {
     kicker: 'Για λογιστές',
     h1: PROMISE,
     lede: `Ο ιδιοκτήτης κρατά στο ${PRODUCT_NAME} ενοίκια, δαπάνες και διαμονές όλο τον χρόνο. Ο λογιστής βλέπει τη χρήση όπως θα δηλωθεί, με ό,τι λείπει γραμμένο πρώτο και το Ε2 σε Excel.`,
-    cta: ['Λογαριασμός γραφείου', SIGNUP_FIRM],
+    cta: [FIRM_CTA.el.label, SIGNUP_FIRM],
     folderLink: 'Ο φάκελος του λογιστή',
     trust: [TRUST_LINE.el[0], `Ο σύνδεσμος ισχύει ${ACCOUNTANT_LINK_DAYS}\u00A0ημέρες.`],
     heroLink: ['Πώς έρχονται οι πελάτες', '#syndesmos'],
@@ -192,8 +190,9 @@ export default function Page() {
       meta: `${sample.rows.length}\u00A0ακίνητα · Χρήση ${PACK_YEAR}`,
       cols: ['Ακίνητο', 'Έσοδα', 'Δαπάνες'], total: 'Σύνολο',
       sub: r => r.shortGross > 0
-        ? `Βραχυχρόνια${r.missingAtak ? ' · χωρίς ΑΤΑΚ' : ''}`
-        : `Ενοίκια Ε2${r.share ? ` · ${fpRate(r.share)}` : ''}`,
+        // Κόμμα, όχι «·» (26/12/2026): στα 390 η γραμμή έσπαγε «Βραχυχρόνια ·» και «χωρίς ΑΤΑΚ».
+        ? `Βραχυχρόνια${r.missingAtak ? ', χωρίς\u00A0ΑΤΑΚ' : ''}`
+        : `Ενοίκια Ε2${r.share ? `\u00A0·\u00A0${fpRate(r.share)}` : ''}`,
       gaps: 'Τι λείπει', gapText: (_k, item) => item, more: n => `${n} ακόμη`,
       ready: sampleClient.ready.label,
       source: 'Παράδειγμα με εικονικά ποσά, από τον υπολογισμό της πύλης.',
@@ -308,7 +307,7 @@ export default function Page() {
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
-      <PublicHeader />
+      <PublicHeader current="logistes" />
       <AccountantsView c={c} sample={sample} client={sampleClient} supportEmail={IDENTITY.supportEmail} hyphen={x => hy(x)} />
       <div style={{ height: 'clamp(56px,7vw,88px)' }} />
       <PublicFooter />

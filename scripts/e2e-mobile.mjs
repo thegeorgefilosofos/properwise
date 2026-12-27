@@ -93,7 +93,9 @@ for (const d of DEVICES) {
         if (!scrolls) continue
         // Οσα κυλούν ΕΠΙΤΗΔΕΣ οριζόντια το δηλώνουν με κλάση.
         if (el.classList.contains('po-scroll-x') || el.classList.contains('lp-plans')
-          || el.classList.contains('lp-aud') || el.classList.contains('lp-duo')) continue
+          || el.classList.contains('lp-aud') || el.classList.contains('lp-duo')
+          // Οι τρεις οθόνες κινητού της αρχικής: σειρά με scroll-snap κάτω από 820px.
+          || el.classList.contains('hp-row')) continue
         if (el.scrollWidth > el.clientWidth + 1) {
           out.push({ sel: el.className || el.tagName, by: el.scrollWidth - el.clientWidth })
         }

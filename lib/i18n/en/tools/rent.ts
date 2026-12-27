@@ -64,8 +64,8 @@ export const RENT_PAGE_EN = {
     `Estimate the Greek tax on your rental income with the ${year} brackets (${rateScaleEn(rentalBracketsForYear(year))}) `
     + `and the ${pct(presumptiveDeductionRateForYear(year, true))} standard deduction. Instant, no sign-up.`,
   lede: (deduction: string) => `With the brackets for the year you choose and the ${deduction} standard deduction.`,
-  ctaTitle: 'Rather not calculate it again next year?',
-  ctaBody: 'PROPERWISE keeps rents, bills and expenses organized all year and exports what the accountant asks for in one click.',
+  ctaTitle: 'The same tax, kept up to date all year',
+  ctaBody: 'The rent you entered carries over to the first property in your account, and the year’s tax updates with every payment you record.',
   exampleOver: (year: number) => `Worked example ${year}`,
   exampleTitle: (gross: string, tax: string) => `${gross} rent a year, ${tax} tax`,
   exampleLede: (monthly: string, months: string, year: number, deduction: string) =>

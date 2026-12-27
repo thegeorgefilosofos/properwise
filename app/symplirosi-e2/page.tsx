@@ -77,7 +77,7 @@ export default function Page() {
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
-      <PublicHeader />
+      <PublicHeader current="ergaleia" entry="calculator" />
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -86,8 +86,8 @@ export default function Page() {
 
         <Suspense fallback={<div style={{ minHeight: 720 }} aria-hidden/>}>
           <E2Calculator today={today} cta={
-            <ToolCta title="Όλο το Ε2, έτοιμο για τον λογιστή"
-              body="Το PROPERWISE γεμίζει το Ε2 για όλα τα ακίνητα από τις μισθώσεις και τις εισπράξεις, με όλους τους μισθωτές και τα διαστήματα· το δίνει έτοιμο στον λογιστή."/>
+            <ToolCta tool="/symplirosi-e2" title="Όλο το Ε2, έτοιμο για τον λογιστή"
+              body="Το μίσθωμα που έγραψες περνά στο πρώτο ακίνητο. Το Ε2 όλων των ακινήτων γεμίζει από τις μισθώσεις και τις εισπράξεις και φτάνει έτοιμο στον λογιστή."/>
           }/>
         </Suspense>
 
@@ -125,7 +125,7 @@ export default function Page() {
         <ToolGuides tool="/symplirosi-e2" />
         </ToolRead>
       </main>
-      <PublicFooter />
+      <PublicFooter entry="calculator" />
     </div>
   );
 }

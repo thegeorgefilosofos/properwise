@@ -616,9 +616,7 @@ body {
   --mkt-negative:    #e58c84;
 
   /* Οι τρεις βαθμίδες του κάθετου ταξιδιού, από την κορυφή ως το υποσέλιδο. */
-  --mkt-space-top:    #080d16;
   --mkt-space-mid:    #0a1120;
-  --mkt-space-bottom: #070b12;
 }
 
 /* ΑΦΑΙΡΕΘΗΚΕ: όλη η κλίμακα τυπογραφίας MD3 (.md-display-*, .md-headline-*,
@@ -6624,6 +6622,9 @@ body:has(.po-tool-page) .po-cookie {
   .th-card-chev { display: block; grid-column: 3; grid-row: 1 / span 2; align-self: center; color: var(--accent); }
   .th-card-desc { -webkit-line-clamp: 1; line-clamp: 1; }
 }
+/* Η λίστα μιας ενότητας κειμένου του κόμβου (η πύλη ενοικιαστή): ίδιο μέτρο και μέγεθος με την παράγραφο. */
+.th-list { margin: 0; padding: 0 0 0 20px; max-width: 720px; display: grid; gap: 6px; font-size: 16px; line-height: 1.6; color: var(--text-secondary); }
+.th-list li::marker { color: var(--text-tertiary); }
 .th-head > p { margin: -6px 0 clamp(18px, 2.4vw, 24px); }
 @media (min-width: 1024px) {
   .th-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; align-items: end; }
@@ -8994,9 +8995,7 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
   --mkt-accent-text: #ffffff;
   --mkt-positive:    #086648;
   --mkt-negative:    #a83434;
-  --mkt-space-top:    #f7f9fc;
   --mkt-space-mid:    #f2f5f9;
-  --mkt-space-bottom: #f5f7fa;
   background: var(--mkt-bg-base);
   color-scheme: light;
 }
@@ -10704,9 +10703,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    Το «Ξεκίνα» της κεφαλίδας ήταν μελανί και το ίδιο «Ξεκίνα» του hero μπλε: δύο
    χρώματα για μία πράξη στην πρώτη ματιά. Τώρα και τα δύο παίρνουν το χρώμα της
    κύριας ενέργειας (`.hm-cta`): μπλε στο φωτεινό, `--cta-strong` στο σκούρο. */
-.hn-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; background: var(--accent); color: var(--accent-text); transition: filter var(--hm-fast) var(--hm-ease); }
-:root[data-pub="dark"] .hn-btn { background: var(--cta-strong); color: var(--cta-strong-text); }
-.hn-btn:hover { filter: brightness(1.06); }
+/* ΤΟ ΚΟΥΜΠΙ ΤΗΣ ΚΕΦΑΛΙΔΑΣ ΕΙΝΑΙ ΠΕΡΙΓΡΑΜΜΑ ΣΕ ΚΑΘΕ ΔΗΜΟΣΙΑ ΣΕΛΙΔΑ (26/12/2026). Το μπλε
+   γέμισμα ανήκει στο ένα κύριο κουμπί της οθόνης. Ως τότε μόνο η αρχική το έκανε
+   περίγραμμα· κάθε άλλη σελίδα είχε δύο μπλε κουμπιά στην ίδια οθόνη. */
+.hn-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; background: transparent; color: var(--text-primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 24%, transparent); transition: box-shadow var(--hm-fast) var(--hm-ease); }
+@media (hover: hover) { .hn-btn:hover { box-shadow: inset 0 0 0 1px var(--text-primary); } }
 .hn-btn:focus-visible, .hn-link:focus-visible, .hn-word:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 .hn .pw-lang-btn, .hn .pub-theme-head { color: var(--text-tertiary); font-weight: 500; }
 .hn-menu { display: none; }
@@ -10729,6 +10730,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* ΤΟ ΣΥΝΤΟΜΟ «Ξεκίνα» ΩΣ ΤΑ 1100: στα 1024 το πλήρες λεκτικό περνούσε τη δεξιά ακμή του πλέγματος. */
 .hn-cta-s { display: none; }
 @media (max-width: 1100px) { .hn-cta-l { display: none; } .hn-cta-s { display: inline; } }
+/* Με πέντε συνδέσμους στη γραμμή (26/12/2026 μπήκαν οι «Υπολογισμοί») τα 961–1100
+   είναι στενά: στα 1024 το «Εγγραφή» της σελίδας των λογιστών έβγαινε 5px έξω. */
+@media (min-width: 961px) and (max-width: 1100px) { .hn-word { margin-right: 12px; } .hn-links { gap: 2px; } }
 
 .hn-link[aria-current="page"] { color: var(--text-primary); }
 
@@ -10862,8 +10866,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    Δύο μεγέθη κειμένου (15 και 13), τρίχες αντί για σκιές, μπλε μόνο στην κύρια
    κλήση και στο προτεινόμενο. Οι κάρτες μοιράζονται σειρές με subgrid ώστε
    όνομα, τιμή και κουμπί να στέκονται στην ίδια ευθεία. */
-.pp-head { text-align: center; max-width: 640px; margin: 0 auto; }
-.pp-cycle { display: flex; justify-content: center; margin: 28px 0 0; }
+/* Ο τίτλος αριστερά, όπως σε κάθε άλλη δημόσια σελίδα (26/12/2026)· ως τότε στο κέντρο. */
+.pp-head { max-width: 640px; }
+.pp-cycle { display: flex; justify-content: flex-start; margin: 28px 0 0; }
 .pp-pill {
   margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
   background: var(--accent-soft); color: var(--accent); white-space: nowrap;

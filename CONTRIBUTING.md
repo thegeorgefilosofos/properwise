@@ -129,9 +129,12 @@ request.
    once with file and line.
 3. **CI must be green.** The `gate` job («All green») fails
    unless every other job in `ci.yml` succeeded.
-4. **A human squash-merges.** Code reaches `main` only this way; a branch
-   ruleset on `main` requires a pull request and «All green», and blocks
-   force pushes. Automated workflows open PRs too: `elstat-cpi.yml` opens one
+4. **A human squash-merges.** Code reaches `main` only this way. Today this
+   is a team convention, not something GitHub enforces: the branch ruleset on
+   `main` (pull request, «All green», no force pushes) exists but is disabled,
+   and the repository settings still allow merge commits and rebase merges.
+   Turning the ruleset on is an open item in
+   `docs/infra/acquisition-readiness.md`. Automated workflows open PRs too: `elstat-cpi.yml` opens one
    when ΕΛΣΤΑΤ publishes a new index (after a typecheck, `npm test` and the
    CPI freshness guard pass) and starts CI on it with `workflow_dispatch`,
    because a PR opened with `GITHUB_TOKEN` does not trigger CI by itself.
@@ -197,17 +200,19 @@ Stated once, from what the history actually shows (21/12/2026: 185 of the last
 
 - **Greek** is the norm for commit messages, PR titles and PR bodies, owner
   decisions and internal documents. English is accepted (Dependabot, for one).
-- **Greek** for user-facing copy (the app is Greek; the public site is Greek
-  first, with English pages under `/en`) and for legal and tax terms, which stay
-  as the authority writes them (ΕΝΦΙΑ, Ε2, myAADE).
+- **Greek** first for user-facing copy. Both the public site and the app are
+  bilingual: Greek is the source, English follows it (`/en` for the site,
+  `lib/i18n/appEn.tsx` for the app). Legal and tax terms stay as the authority
+  writes them (ΕΝΦΙΑ, Ε2, myAADE).
 - **English** for identifiers: variables, functions, types and file names you
   create. Greek words in identifiers are written in Latin letters, as in
   `scripts/readme/` or `lib/myaade/`.
 - **Comments:** match the file you are in. Most of the codebase comments in
   Greek; a new file may use either. Do not open PRs that only translate.
 
-The root `README.md`, this file and `SECURITY.md` are in English for outside
-readers. [`docs/GLOSSARY.md`](docs/GLOSSARY.md) explains the Greek domain and
+The root `README.md` is in Greek, the working language of the repository, and
+opens with a short English summary. This file and `SECURITY.md` are in English
+for outside readers. [`docs/GLOSSARY.md`](docs/GLOSSARY.md) explains the Greek domain and
 tooling terms you will meet in guard messages, skills and commits.
 
 ## Adding a guard

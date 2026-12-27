@@ -30,13 +30,16 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Fragment } from 'react';
 import { T } from '@/components/tokens';
-import { TRIAL_DAYS } from '@/lib/billing/plans';
+import { TRIAL_DAYS, PLANS } from '@/lib/billing/plans';
+import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 // Από το trialOffer και όχι από το billingWords: αλλιώς ΟΛΟ το billingWords
 // ανεβαίνει σε κάθε σελίδα με το PublicChrome (scripts/server-weight.mjs).
 import { TRIAL_LINE, TRIAL_LINE_EN } from '@/lib/billing/trialOffer';
 import { E1_4D2_SOURCE } from '@/lib/accounting/e1Source';
 import { signupCta } from '@/lib/billing/trialOffer';
-import { withSignupEntry } from '@/lib/analytics/signupEntry';
+import { withSignupEntry, type SignupEntry } from '@/lib/analytics/signupEntry';
+import { withToolSource, type ToolPath } from '@/lib/tools/toolCarry';
+import { FIRM_KIND_PARAM } from '@/lib/auth/accountKind';
 import { hy } from '@/components/Hyphen';
 import type { MenuGroup } from './PublicMenu';
 import { ToolCtaLink } from './ToolCtaLink';
@@ -59,6 +62,7 @@ import { TOOL_SHELL_EN, TOOL_SOURCES_EN } from '@/lib/i18n/en/tools/shell';
 import { localHref } from '@/lib/i18n/paths';
 import { WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
 import { HomeNav, type NavCurrent } from './HomeNav';
+import { TENANTS_PATH } from './thema/hubs';
 
 /**
  * ΕΝΑ ΜΕΤΡΟ ΓΙΑ ΟΛΕΣ ΤΙΣ ΔΗΜΟΣΙΕΣ ΣΕΛΙΔΕΣ — ΤΟ ΙΔΙΟ ΜΕ ΤΗΣ ΑΡΧΙΚΗΣ.
@@ -127,6 +131,8 @@ const NAV_EL = {
   guides: ['/odigos', 'Οδηγοί'] as [string, string],
   pricing: ['/paketa', 'Τιμές'] as [string, string],
   about: ['/trust', 'Ποιοι είμαστε'] as [string, string],
+  // Η σελίδα για όποιον νοικιάζει (app/thema/hubs.ts): στο μενού του κινητού και στο υποσέλιδο.
+  tenants: [TENANTS_PATH, 'Για ενοικιαστές'] as [string, string] | null,
   login: ['/login', 'Σύνδεση'] as [string, string],
   signup: '/signup', calcs: 'Υπολογισμοί', allTools: 'Όλοι οι υπολογισμοί', start: 'Ξεκίνα',
 };
@@ -136,6 +142,8 @@ function navFor(locale: Locale) {
   return {
     guides: enLinks([e.guides])[0] ?? null, pricing: enLinks([e.pricing])[0] ?? null,
     about: enLinks([e.about])[0] ?? null, login: enLinks([e.login])[0] ?? null,
+    // Οι κόμβοι θέματος δεν έχουν αγγλική σελίδα· ούτε αυτός.
+    tenants: null,
     signup: enLinks([['/signup', '']])[0]?.[0] ?? '/signup', calcs: e.calcs, allTools: e.allTools, start: e.start,
     cta: signupCtaEn(), tools: enTools().map(t => [t.href, t.label] as [string, string]), hub: enLinks([['/ergaleia', '']])[0]?.[0] ?? null,
   };
@@ -148,7 +156,7 @@ function navFor(locale: Locale) {
  */
 export function publicMenuGroups(locale: Locale, signedIn: boolean, lead: readonly (readonly [string, string])[] = []): MenuGroup[] {
   const t = navFor(locale);
-  const pages: [string, string][] = [t.guides, t.pricing, t.about].filter((x): x is [string, string] => !!x);
+  const pages: [string, string][] = [t.guides, t.pricing, t.tenants, t.about].filter((x): x is [string, string] => !!x);
   if (!signedIn && t.login) pages.push(t.login);
   const seen = new Set(lead.map(([h]) => h));
   return [
@@ -164,10 +172,37 @@ export function publicMenuGroups(locale: Locale, signedIn: boolean, lead: readon
  * αποδίδουν την `HomeNav` (εκδοχή B): ίδια λέξη, ίδιοι τέσσερις σύνδεσμοι,
  * ίδιο σκούρο κουμπί. Η εγγραφή που ξεκινά από εδώ κρατά από πού ήρθε.
  */
-export function PublicHeader({ current, locale = 'el' }: { current?: NavCurrent; locale?: Locale } = {}) {
-  const entry = current === 'odigos' ? 'guide' : current === 'paketa' ? 'pricing' : 'other';
-  return <HomeNav locale={locale} current={current} entry={entry} />;
+export function PublicHeader({ current, locale = 'el', entry }: {
+  current?: NavCurrent; locale?: Locale;
+  /**
+   * Το σημείο εισόδου που γράφει το «Ξεκίνα» της κεφαλίδας στο `?from=`
+   * (lib/analytics/signupEntry.ts). Οι οδηγοί και οι τιμές το παίρνουν από το
+   * `current`· οι υπολογιστές και οι σελίδες χωρίς γραμμή στην κεφαλίδα το
+   * δίνουν ρητά. Ως 26/12/2026 έμενε «other» παντού αλλού: 173 από τα 239
+   * ανοίγματα της εγγραφής γράφτηκαν χωρίς αφετηρία.
+   */
+  entry?: SignupEntry;
+} = {}) {
+  // Η ΣΕΛΙΔΑ ΤΩΝ ΛΟΓΙΣΤΩΝ ΑΝΟΙΓΕΙ ΛΟΓΑΡΙΑΣΜΟ ΓΡΑΦΕΙΟΥ ΚΑΙ ΑΠΟ ΤΗΝ ΚΕΦΑΛΙΔΑ.
+  const firm = current === 'logistes' ? (locale === 'en' ? FIRM_CTA.en : FIRM_CTA.el) : undefined;
+  return <HomeNav locale={locale} current={current} entry={entry ?? entryOf(current)} signup={firm && { href: SIGNUP_FIRM, ...firm }} />;
 }
+
+/** Το σημείο εισόδου μιας σελίδας από τη γραμμή της κεφαλίδας της. */
+const entryOf = (current?: NavCurrent): SignupEntry =>
+  (current === 'odigos' ? 'guide' : current === 'paketa' ? 'pricing' : 'other');
+
+/**
+ * Η εγγραφή λογιστικού γραφείου (`?kind=firm`, lib/auth/accountKind.ts). Μία
+ * φορά εδώ: τη γράφουν το κουμπί της σελίδας των λογιστών και, από 26/12/2026,
+ * το κουμπί της κεφαλίδας της. Ως τότε η κεφαλίδα άνοιγε εγγραφή ιδιοκτήτη.
+ */
+export const SIGNUP_FIRM = `/signup?kind=${FIRM_KIND_PARAM}`;
+/** Το λεκτικό του κουμπιού γραφείου: πλήρες και, ως τα 1100, σύντομο. */
+export const FIRM_CTA = {
+  el: { label: 'Λογαριασμός γραφείου', short: 'Εγγραφή' },
+  en: { label: 'Firm account', short: 'Sign up' },
+} as const;
 
 /** Μία στήλη συνδέσμων. Ίδια γεωμετρία σε κάθε δημόσια σελίδα. */
 // ΠΕΝΤΕ ΓΡΑΜΜΕΣ ΑΝΑ ΣΤΗΛΗ, ΟΧΙ ΠΑΡΑΠΑΝΩ (23/11/2026). Από 04/11 οι στήλες είχαν
@@ -233,7 +268,8 @@ const FOOT_GUIDES: [string, string][] = [
 // ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΤΟΥ ΥΠΟΣΕΛΙΔΟΥ ΑΝΑ ΓΛΩΣΣΑ. Τα ελληνικά αυτούσια, με τη σειρά
 // και τα σχόλια που εξηγούν κάθε στήλη στο σώμα του PublicFooter· τα αγγλικά από το
 // lib/i18n/en/chrome.ts, μόνο με σελίδες που υπάρχουν στα αγγλικά.
-function footFor(locale: Locale) {
+function footFor(locale: Locale, entry: SignupEntry) {
+  const signup = withSignupEntry('/signup', entry);
   if (locale === 'en') {
     const e = CHROME_EN.foot;
     return {
@@ -245,7 +281,8 @@ function footFor(locale: Locale) {
       siteMap: enLinks([e.siteMap])[0] ?? null,
       social: e.social,
       cols: [
-        { label: e.product, links: enLinks([['/', e.home], ['/signup', signupCtaEn()], ['/paketa', e.pricing], ['/logistes', e.accountants], ['/#faq', e.faq]]) },
+        { label: e.product, links: enLinks([['/', e.home], ['/signup', signupCtaEn()], ['/paketa', e.pricing], ['/logistes', e.accountants], ['/#faq', e.faq]])
+          .map(([h, t]) => [h.endsWith('/signup') ? withSignupEntry(h, entry) : h, t] as [string, string]) },
         { label: CHROME_EN.nav.calcs, links: enLinks([...FOOT_TOOLS.map(h => [h, enToolLabel(h)] as [string, string]), [TOOLS_HUB.href, e.allCalcs]]) },
         { label: e.guides, links: enLinks([...e.guideLinks, ['/odigos', e.allGuides]]) },
         // Η ΥΠΑΝΑΧΩΡΗΣΗ ΜΕΝΕΙ ΚΑΙ ΣΤΑ ΑΓΓΛΙΚΑ. Το άρθ. 11α της Οδηγίας 2011/83/ΕΕ
@@ -266,7 +303,9 @@ function footFor(locale: Locale) {
     siteMap: ['/xartis', 'Χάρτης ιστότοπου'] as [string, string] | null,
     social: (net: string, newTab: boolean) => newTab ? `Το PROPERWISE στο ${net} (ανοίγει σε νέα καρτέλα)` : `Το PROPERWISE στο ${net}`,
     cols: [
-      { label: 'Προϊόν', links: [['/', 'Αρχική'], ['/signup', signupCta()], ['/paketa', 'Πακέτα και τιμές'], ['/logistes', 'Για λογιστές'], ['/#faq', 'Συχνές ερωτήσεις']] as [string, string][] },
+      // ΧΩΡΙΣ «ΑΡΧΙΚΗ» (26/12/2026): το σήμα ακριβώς δίπλα οδηγεί ήδη εκεί. Στη θέση της η σελίδα
+      // για όποιον νοικιάζει, που δεν είχε καμία πόρτα· η στήλη μένει στις πέντε γραμμές.
+      { label: 'Προϊόν', links: [[signup, signupCta()], ['/paketa', 'Πακέτα και τιμές'], ['/logistes', 'Για λογιστές'], [TENANTS_PATH, 'Για ενοικιαστές'], ['/#faq', 'Συχνές ερωτήσεις']] as [string, string][] },
       { label: 'Υπολογισμοί', links: [...FOOT_TOOLS.map(h => [h, toolLabel.get(h) ?? ''] as [string, string]), [TOOLS_HUB.href, 'Όλοι οι υπολογισμοί']] as [string, string][] },
       { label: 'Οδηγοί', links: [...FOOT_GUIDES, ['/odigos', 'Όλοι οι οδηγοί']] as [string, string][] },
       // ΤΟ «ΑΠΟΡΡΗΤΟ» ΒΓΗΚΕ ΑΠΟ ΤΗ ΣΤΗΛΗ (23/11/2026): η γραμμή του τέλους έχει
@@ -281,8 +320,12 @@ function footFor(locale: Locale) {
  *  ξεκινούσε στο x=198 ενώ η σελίδα στο x=100.
  *  `home`: στην αρχική η στήλη «Προϊόν» δεν δείχνει την ίδια την αρχική, το κουμπί
  *  εγγραφής και τις ερωτήσεις, που βρίσκονται ήδη στη σελίδα. */
-export function PublicFooter({ locale = 'el', home = false }: { locale?: Locale; home?: boolean } = {}) {
-  const f0 = footFor(locale);
+export function PublicFooter({ locale = 'el', home = false, entry = 'other' }: {
+  locale?: Locale; home?: boolean;
+  /** Το σημείο εισόδου του συνδέσμου εγγραφής της στήλης «Προϊόν», όπως στην κεφαλίδα. */
+  entry?: SignupEntry;
+} = {}) {
+  const f0 = footFor(locale, entry);
   const onPage = new Set(['/', '/en', '/signup', '/en/signup', '/#faq', '/en#faq']);
   const f = home ? { ...f0, cols: f0.cols.map((c, i) => (i === 0 ? { ...c, links: c.links.filter(([h]) => !onPage.has(h.split('?')[0])) } : c)) } : f0;
   return (
@@ -657,8 +700,13 @@ export function ToolSources({ kind, checked, updated, locale = 'el' }: {
  *   υπολογιστής που τυλίγει το `ToolCta` μπορεί να τη γράψει από πάνω με τα
  *   πεδία του (`ToolCtaHref`, app/ToolCtaLink.tsx).
  */
-export function ToolCta({ title, body, href = withSignupEntry('/signup', 'calculator'), locale = 'el' }: { title: string; body: ReactNode; href?: string; locale?: Locale }) {
+export function ToolCta({ title, body, href = withSignupEntry('/signup', 'calculator'), locale = 'el', tool }: {
+  title: string; body: ReactNode; href?: string; locale?: Locale;
+  /** Ο υπολογιστής της σελίδας: η λέξη του ταξιδεύει στη συνέχεια (lib/tools/toolCarry.ts). */
+  tool?: ToolPath;
+}) {
   const en = locale === 'en';
+  const to = tool ? withToolSource(href, tool) : href;
   return (
     <div className="po-noprint" style={{
       marginTop: 20, padding: 'clamp(16px, 4vw, 22px)', borderRadius: T.radius.card,
@@ -666,6 +714,14 @@ export function ToolCta({ title, body, href = withSignupEntry('/signup', 'calcul
       display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14,
     }}>
       <div style={{ flex: 1, minWidth: 240 }}>
+        {/* Η ΔΟΚΙΜΗ ΠΑΝΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ, ΟΧΙ ΠΑΝΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ (26/12/2026). Στο κινητό
+            η γραμμή της δοκιμής έπεφτε ακριβώς πάνω από το «Ξεκίνα χωρίς συνδρομή»
+            και διαβαζόταν «χωρίς συνδρομή μόνο όσο κρατά η δοκιμή». Τώρα είναι η ετικέτα
+            της κάρτας και δίπλα στο κουμπί στέκεται τι μένει χωρίς συνδρομή, με τη
+            λέξη των πακέτων (`PLANS.free.tagline`). Καμία νέα δήλωση χρέωσης. */}
+        <p style={{ margin: '0 0 6px', fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)' }}>
+          {trialLine(en)}
+        </p>
         {/* Τίτλος μίας ως δύο γραμμών: `balance`, ώστε το «χωρίς ξαναϋπολογισμό»
             να μη μένει μόνο του στη δεύτερη γραμμή στα 320 και 390 (23/12/2026). */}
         <div className="po-cta-title" style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.015em', textWrap: 'balance' }}>
@@ -675,10 +731,10 @@ export function ToolCta({ title, body, href = withSignupEntry('/signup', 'calcul
           {body}
         </>)}</p>
         <p style={{ margin: '8px 0 0', fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)' }}>
-          {trialLine(en)}
+          {(en ? PLAN_COPY_EN : PLANS).free.tagline}.
         </p>
       </div>
-      <ToolCtaLink href={localHref(locale, href)} className="lp-cta lp-primary" style={{
+      <ToolCtaLink href={localHref(locale, to)} className="lp-cta lp-primary" style={{
         display: 'inline-flex', alignItems: 'center', height: T.h.lg, padding: '0 24px',
         borderRadius: T.radius.pill, fontSize: 14, fontWeight: 700,
         textDecoration: 'none', whiteSpace: 'nowrap',

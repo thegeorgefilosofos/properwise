@@ -18,7 +18,7 @@ import { ENFIA_FLOOR_SHORT_EN, enfiaAgeChoicesEn } from '@/lib/i18n/en/tools/enf
 import { rateScale, ratePct } from '@/app/odigos/taxText';
 import { allRuleRows } from '@/app/thema/rules';
 import { createClient } from '@/lib/supabase/server';
-import { localHref } from '@/lib/i18n/paths';
+import { localHref, enPathFor } from '@/lib/i18n/paths';
 import type { Locale } from '@/lib/i18n/locale';
 import { T } from '@/components/tokens';
 import { hy } from '@/components/Hyphen';
@@ -27,12 +27,14 @@ import { FaqPlus } from './FaqPlus';
 import { PublicFooter, JsonLd } from './PublicChrome';
 import { HomeNav } from './HomeNav';
 import { ACCENT, TEXT, LINE, wrap } from './landingKit';
-import { FAQ_VISIBLE, LANDING_PLANS, FEATURED_PLAN } from './landingContent';
+import { FAQ_VISIBLE, LANDING_PLANS, FEATURED_PLAN, HOME_CALCS } from './landingContent';
+import { enTools } from '@/lib/i18n/en/tools';
 import { FaqList } from './LandingParts';
 import { LandingStyles } from './LandingStyles';
 import { HomeStyles } from './HomeStyles';
 import { homeCopy, glue } from './homeCopy';
-import { AppPanel, AccountantScreen, HeroSheet, Phone, homeFigures, methodHref } from './HomeScreens';
+import { HeroSheet, homeFigures, methodHref } from './HomeScreens';
+import { HomePhone } from './HomePhones';
 import { HomeDemo, DemoCta, type HomeDemoWords } from './HomeDemo';
 import { HomeSteps } from './HomeSteps';
 import { HeroFirstLook, FirstLookCta } from './HeroFirstLook';
@@ -122,6 +124,11 @@ export default async function HomeLanding({ locale, description, pageName, sessi
   const first = firstLookFacts(c.deadlineTitle);
   const firstWords = firstLookWords(c, first, demoWords.taxSrc);
   const signupPath = href('/signup');
+  // Οι τέσσερις υπολογισμοί της δεύτερης ενότητας, στη γλώσσα της σελίδας.
+  const calcs = HOME_CALCS.tools.map(p => {
+    if (!en) { const t = PUBLIC_TOOLS.find(x => x.href === p)!; return { href: t.href, label: t.label, gives: t.gives }; }
+    const t = enTools().find(x => x.href === enPathFor(p))!; return { href: t.href, label: t.label, gives: t.gives };
+  });
   // Με την κάρτα ο υπότιτλος λέει τι κάνεις τώρα· ο συνδεδεμένος κρατά τον γενικό.
   const lede = loggedIn ? c.lede : c.first.lede;
   // Το ελληνικό κείμενο συλλαβίζεται (hy)· το αγγλικό μένει όπως γράφτηκε.
@@ -170,17 +177,50 @@ export default async function HomeLanding({ locale, description, pageName, sessi
         </div>
       </section>
 
-      {/* ── ΤΟ ΠΑΝΕΛ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ─────────────────────────────────────────
-          Η οθόνη του ίδιου ακινήτου: ΕΝΦΙΑ με πηγή και ανάλυση, προθεσμίες,
-          ενοίκιο ανά μήνα. Αμέσως κάτω από το σχέδιο: το σχέδιο λέει «τι», το
-          πάνελ «πώς το βλέπεις». */}
-      <section className="hm-sec hc-panel-sec" aria-labelledby="hc-panel-h">
+      {/* ── ΟΙ ΥΠΟΛΟΓΙΣΜΟΙ ΧΩΡΙΣ ΕΓΓΡΑΦΗ, ΑΜΕΣΩΣ ΜΕΤΑ ΤΟ HERO (26/12/2026) ──────
+          Ήταν ο τελευταίος σύνδεσμος της σελίδας. Τέσσερις κάρτες με το όνομα και
+          το «τι δίνει» του καταλόγου (lib/core/publicTools.ts) και ένας σύνδεσμος
+          στον κόμβο. Καμία δεύτερη εγγραφή εδώ: το κύριο κουμπί μένει ένα. */}
+      <section className="hm-sec hk-sec" aria-labelledby="hk-h">
+        <div style={hw}>
+          <div className="hk-head">
+            <div>
+              <p className="hm-over">{c.calcs.over}</p>
+              <h2 id="hk-h" className="hm-h2">{g(c.calcs.h)}</h2>
+            </div>
+            <p className="hm-p">{gl(c.calcs.p(PUBLIC_TOOLS.length))}</p>
+          </div>
+          <ul className="hk-grid">
+            {calcs.map(t => (
+              <li key={t.href}>
+                <Link href={t.href} className="hk-card">
+                  <span className="hk-t">{t.label}</span>
+                  <span className="hk-d">{gl(t.gives)}</span>
+                  <span className="hk-go" aria-hidden="true"><span className="hk-go-t">{c.calcs.go}</span>{arrow}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link href={c.calcs.all[0]} className="hm-link hk-all">{c.calcs.all[1]}{arrow}</Link>
+        </div>
+      </section>
+
+      {/* ── Η ΕΦΑΡΜΟΓΗ, ΟΠΩΣ ΕΙΝΑΙ ───────────────────────────────────────────
+          Τρεις πραγματικές οθόνες σε πλαίσιο τηλεφώνου (app/HomePhones.tsx): η
+          χρονιά του ακινήτου, η σάρωση ενός λογαριασμού και μια απάντηση της Νόα.
+          Ως 26/12/2026 εδώ στεκόταν ένα «παράθυρο» ζωγραφισμένο σε HTML. */}
+      <section className="hm-sec" aria-labelledby="hc-panel-h">
         <div style={hw}>
           <div className="hc-head">
             <p className="hm-over">{c.panel.over}</p>
             <h2 id="hc-panel-h" className="hm-h2">{g(c.panel.title)}</h2>
           </div>
-          <AppPanel c={c} f={f} howHref={how} />
+          <ul className="hp-row">
+            {c.panel.shots.map(x => (
+              <li key={x.name}><HomePhone name={x.name} alt={x.alt}><b>{x.t}</b><span>{gl(x.d)}</span></HomePhone></li>
+            ))}
+          </ul>
+          <p className="hp-note">{c.panel.note}</p>
         </div>
       </section>
 
@@ -251,8 +291,8 @@ export default async function HomeLanding({ locale, description, pageName, sessi
             <p className="hm-p">{gl(c.accountant.p)}</p>
             <Link href={c.accountant.more[0]} className="hm-link">{c.accountant.more[1]}{arrow}</Link>
           </div>
-          <div className="hm-plate">
-            <Phone label={c.accountant.screen}><AccountantScreen c={c} /></Phone>
+          <div className="hm-feat-shot">
+            <HomePhone name="accounting" alt={c.accountant.screen} />
           </div>
         </div>
       </section>
@@ -322,10 +362,11 @@ export default async function HomeLanding({ locale, description, pageName, sessi
       <section className="hm-final lp-reveal">
         <div style={hw}>
           <div className="hm-final-in">
-            {/* Κάτι νέο, όχι το hero ξανά: οι υπολογισμοί χωρίς λογαριασμό, με σύνδεσμο
-                αντί για δεύτερο κουμπί εγγραφής (κριτική 10/12/2026). */}
+            {/* Κάτι νέο, όχι το hero ξανά, με σύνδεσμο αντί για δεύτερο κουμπί εγγραφής
+                (κριτική 10/12/2026). Από 26/12/2026 οι υπολογισμοί είναι η δεύτερη
+                ενότητα· εδώ η πόρτα για όποιον νοικιάζει ή αγοράζει. */}
             <h2 className="hm-h2">{g(c.close.h)}</h2>
-            <p className="hm-p">{g(c.close.p(PUBLIC_TOOLS.length))}</p>
+            <p className="hm-p">{g(c.close.p)}</p>
             <Link href={c.close.link[0]} className="hm-link">{c.close.link[1]}{arrow}</Link>
           </div>
         </div>

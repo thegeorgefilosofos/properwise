@@ -4,10 +4,11 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Ροή σε όλη την οθόνη, χωρίς τη μπάρα της εφαρμογής: πάνω πίσω, πρόοδος σε
 // τρία τμήματα και «Αργότερα». Μία στήλη έως 420· στον υπολογιστή μέσα σε κάρτα.
-//   1. «Ξεκίνα από ένα έγγραφο»: ζώνη απόθεσης για το Ε9. Το PDF διαβάζεται
-//      στη συσκευή (myaadeRead.ts)· η ανάγνωση φαίνεται μέσα στο ίδιο βήμα, με
-//      το αρχείο του χρήστη και τρία σημεία από το έγγραφο. Χωρίς Ε9: ένα
-//      ακίνητο με το χέρι (ο υπάρχων οδηγός).
+//   1. «Πρόσθεσε το πρώτο σου ακίνητο»: δύο ισότιμες κάρτες (26/12/2026), η
+//      διεύθυνση και το Ε9. Η διεύθυνση γίνεται ένα ακίνητο χωρίς έγγραφο. Το PDF
+//      του Ε9 διαβάζεται στη συσκευή (myaadeRead.ts)· η ανάγνωση φαίνεται μέσα
+//      στο ίδιο βήμα, με το αρχείο του χρήστη και τρία σημεία από το έγγραφο.
+//      Από τη διεύθυνση ανοίγει και ο πλήρης οδηγός.
 //   2. «Αυτά βρήκαμε»: ΟΛΑ τα ακίνητα σε μία οθόνη, με μία ερώτηση το καθένα.
 //      Η πρώτη απάντηση συμπληρώνει όσα δεν έχουν ακόμη (`pickAndFill`) και
 //      φαίνεται επιλεγμένη πάνω τους, οπότε όταν όλα κάνουν το ίδιο αρκεί ένα
@@ -54,7 +55,9 @@ import type { MyAadeImport } from '@/lib/myaade/types';
 const MydataConnect = MYDATA_ON ? dynamic(() => import('./MydataConnect'), { ssr: false }) : null;
 
 /** Η απάντηση στο «Τι γίνεται με αυτό σήμερα;». */
-const USE_EL: Record<OnboardChoice, string> = { rent_long: 'Νοικιάζεται', rent_short: 'Airbnb', vacant: 'Κενό', own_use: 'Μένω εκεί' };
+// «Βραχυχρόνια», όχι όνομα πλατφόρμας (26/12/2026): ονόματα τρίτων δεν γράφονται στη διεπαφή
+// και η ίδια κατάσταση λέγεται έτσι στην υπόλοιπη εφαρμογή.
+const USE_EL: Record<OnboardChoice, string> = { rent_long: 'Νοικιάζεται', rent_short: 'Βραχυχρόνια', vacant: 'Κενό', own_use: 'Μένω εκεί' };
 /** Τα τρία σημεία της ανάγνωσης. Όχι «ΕΝΦΙΑ»: το Ε9 δεν έχει ποσό ΕΝΦΙΑ και το τσεκάρισμα θα έλεγε ψέματα. */
 const FOUND_EL = ['Ακίνητα', 'Τ.μ.', 'Όροφοι'] as const;
 const ACTION_EL: Record<FirstAction, [string, string]> = {
@@ -111,8 +114,10 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   const [filledNote, setFilledNote] = useState(false);
   const [drag, setDrag] = useState(false);
   const [mydataOpen, setMydataOpen] = useState(false);
-  // Χωρίς Ε9: μία διεύθυνση (`manualDraft`). `null` όσο το πεδίο είναι κλειστό.
+  // Η διεύθυνση του πρώτου δρόμου (`manualDraft`). `null` όσο το πεδίο δεν έχει ανοίξει.
   const [addr, setAddr] = useState<string | null>(null);
+  // Ποιος από τους δύο ισότιμους δρόμους είναι ανοιχτός στην πρώτη οθόνη· `null`: δύο κάρτες.
+  const [way, setWay] = useState<'address' | 'e9' | null>(null);
   const [source, setSource] = useState<'e9' | 'address'>('e9');
   const firstId = useRef<string | null>(null);
   const readSeq = useRef(0);
@@ -161,9 +166,9 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     const [{ readMyaadeFile }, { buildDrafts }] = await Promise.all([import('./myaadeRead'), import('@/lib/myaade/review')]);
     const res = await readMyaadeFile(f, s => { if (seq === readSeq.current) setStage(s); });
     if (seq !== readSeq.current) return;
-    if (!res.ok) { setFailure(res.failure); toStart(); return; }
+    if (!res.ok) { setFailure(res.failure); setWay('e9'); toStart(); return; }
     const rows = buildDrafts(res.doc, [], freeSlots(limit, 0));
-    if (!rows.some(r => r.include)) { setFailure({ title: 'Δεν βρήκαμε ακίνητα', hint: 'Ανέβασε το Ε9 από το myAADE.' }); toStart(); return; }
+    if (!rows.some(r => r.include)) { setFailure({ title: 'Δεν βρήκαμε ακίνητα', hint: 'Ανέβασε το Ε9 από το myAADE.' }); setWay('e9'); toStart(); return; }
     // ΤΑ ΤΣΕΚ ΕΙΝΑΙ ΑΠΟ ΤΟ ΕΓΓΡΑΦΟ: ό,τι δεν βρέθηκε μένει παύλα, ποτέ τσεκ.
     const marks = [true, rows.some(r => r.sqm.trim() !== ''), rows.some(r => r.floor.trim() !== '')];
     setDrafts(rows);
@@ -435,64 +440,82 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     ));
   }
 
-  // ── 1. «Ξεκίνα από ένα έγγραφο» (και η αποτυχία, στο ίδιο σχήμα) ─────────
+  // ── 1. Οι δύο δρόμοι στο πρώτο ακίνητο (και η αποτυχία της ανάγνωσης, στη ζώνη του Ε9) ──
   return shell({ right: full ? <Later label={laterLabel} onClick={() => setFocus(false)} /> : undefined }, (
     <div className="e9o-stack">
       {input}
-      {/* ΕΝΑΣ ΤΙΤΛΟΣ ΓΙΑ ΜΙΑ ΠΡΑΞΗ. Ηταν «Ξεκίνα από ένα έγγραφο» και αμέσως από
-          κάτω, μέσα στη ζώνη, «Ανέβασε το Ε9»: δύο τίτλοι για το ίδιο κουμπί.
-          Τώρα ο τίτλος λέει την πράξη και η γραμμή από κάτω το κέρδος. */}
-      {/* ΤΙΤΛΟΣ ΑΡΙΣΤΕΡΑ, ΖΩΝΗ ΣΤΟ ΚΕΝΤΡΟ, ΕΠΙΤΗΔΕΣ (21/12/2026): ο τίτλος ανήκει στην
-          αριστερή ακμή της ροής (πρόοδος, «Πίσω», τίτλοι των βημάτων 2 και 3)· η ζώνη
-          είναι ένα μοναδικό αντικείμενο-στόχος, οπότε το περιεχόμενό της κεντράρεται. */}
-      {head(W ? W.startTitle : 'Ανέβασε το Ε9', W ? W.startLead : 'Βρίσκουμε όλα σου τα ακίνητα.')}
-      {/* Η ΖΩΝΗ: εικονίδιο, μία ήσυχη γραμμή, το μόνο μπλε κουμπί της οθόνης, η
-          γραμμή απορρήτου και η βοήθεια. Το «ή σύρε το εδώ» φαίνεται μόνο με
-          ποντίκι (globals: `pointer: fine`), όπου το σύρσιμο υπάρχει. */}
-      <div className="e9o-drop" data-drag={drag ? 'true' : undefined} data-tone={failure ? 'warn' : undefined}
-        onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
-        onDrop={e => { e.preventDefault(); setDrag(false); void readFile(e.dataTransfer.files?.[0]); }}>
-        <Upload size={24} strokeWidth={1.75} aria-hidden className="e9o-drop-i" />
-        {failure ? (
-          <span className="e9o-drop-t">
-            <strong>{W ? W.failTitle : failure.title}{!W && failure.info && <InfoDot text={failure.info} />}</strong>
-            <span>{W ? W.failHint : failure.hint}</span>
-          </span>
+      {/* ΔΥΟ ΙΣΟΤΙΜΟΙ ΔΡΟΜΟΙ ΣΤΟ ΠΡΩΤΟ ΑΚΙΝΗΤΟ (26/12/2026, απόφαση ιδιοκτήτη). Ως τότε η
+          οθόνη ήταν «Ανέβασε το Ε9» και η διεύθυνση μια μικρή γραμμή κάτω από ένα «Δεν
+          έχεις Ε9;» (απόφαση 01/12). Ο έλεγχος του χωνιού έδειξε ότι κανένας λογαριασμός
+          δεν ανέβασε ποτέ Ε9: θέλει είσοδο στο myAADE και PDF που στο κινητό σχεδόν
+          κανείς δεν έχει μπροστά του. Όσοι έβαλαν ακίνητο το έβαλαν με διεύθυνση.
+          Τώρα ο τίτλος λέει τον σκοπό και από κάτω στέκονται δύο ίδιες κάρτες, η
+          διεύθυνση πρώτη γιατί δεν θέλει έγγραφο. Όποια πατηθεί ανοίγει στη θέση της·
+          η άλλη μένει κάρτα. Έτσι η οθόνη έχει πάντα ΕΝΑ μπλε κουμπί, αυτό του δρόμου
+          που διάλεξε ο χρήστης. Ο δρόμος του Ε9 δεν άλλαξε: το πάτημα της κάρτας ανοίγει
+          κατευθείαν την επιλογή αρχείου, όσα πατήματα και πριν. */}
+      {head(W ? W.startTitle : 'Πρόσθεσε το πρώτο σου ακίνητο', W ? W.startLead : 'Με μια διεύθυνση ή με το Ε9 από το myAADE.')}
+      <div className="e9o-ways">
+        {way !== 'address' ? (
+          <button type="button" className="e9o-row e9o-row-card" data-way="address" onClick={() => { setWay('address'); setAddr(a => a ?? ''); }}>
+            <span className="e9o-row-ico" aria-hidden><MapPin size={18} strokeWidth={1.75} /></span>
+            <span className="e9o-row-t"><span className="e9o-row-h">{W ? W.addrTitle : 'Γράψε τη διεύθυνση'}</span><span className="e9o-row-s">{W ? W.addrSub : 'Ένα ακίνητο, χωρίς έγγραφο'}</span></span>
+            <ChevronRight size={18} strokeWidth={2} aria-hidden className="e9o-row-c" />
+          </button>
         ) : (
-          <p className="e9o-drop-s">{W ? W.dropSub : 'PDF από το myAADE ή φωτογραφία'}<span className="e9o-drop-d">{W ? W.dropHint : ' · ή σύρε το εδώ'}</span></p>
+          <form className="e9o-addr-f" data-way="address" onSubmit={e => { e.preventDefault(); fromAddress(); }}>
+            <TextInput label={W ? W.addrLabel : 'Διεύθυνση ακινήτου'} name="street-address" autoComplete="street-address" value={addr ?? ''} onChange={setAddr}
+              placeholder={W ? W.addrPlaceholder : 'π.χ. Ερμού 12, Αθήνα'} />
+            <Btn variant="primary" type="submit" field disabled={(addr ?? '').trim().length < 3}>{W ? W.go : 'Συνέχεια'}</Btn>
+            <Btn variant="ghost" onClick={onManual}>{W ? W.fullWizard : 'Άνοιξε τον πλήρη οδηγό'}</Btn>
+          </form>
         )}
-        <Btn variant="primary" field onClick={pickFile}>
-          {failure ? (W ? W.retry : 'Δοκίμασε άλλο αρχείο') : (W ? W.pickFile : 'Διάλεξε αρχείο')}
-        </Btn>
-        <div className="e9o-drop-m">
-          <span className="e9o-drop-f"><Lock size={14} strokeWidth={2} aria-hidden />{W ? W.onDevice : 'Το PDF διαβάζεται στη συσκευή.'}</span>
-          {/* «ΠΟΥ ΒΡΙΣΚΩ ΤΟ Ε9;» ΜΕΣΑ ΣΤΗ ΖΩΝΗ, όχι μόνο του ανάμεσα σε δύο ενότητες:
-              τρία βήματα με σύνδεσμο στο myAADE, εκεί όπου γεννιέται η απορία. */}
-          <Btn variant="ghost" className="e9o-where" onClick={() => setShowSteps(s => !s)} expanded={showSteps} controls={stepsId}>
-            {W ? W.where : 'Πού βρίσκω το Ε9;'}
-          </Btn>
-        </div>
-        {showSteps && (
-          <div id={stepsId} className="e9o-steps">
-            <MyaadeSteps en={W ? { label: W.stepsLabel, login: W.stepLogin, save: W.stepSave } : undefined} />
+        {way !== 'e9' ? (
+          // Η ΚΑΡΤΑ ΤΟΥ Ε9 ΑΝΟΙΓΕΙ ΤΗΝ ΕΠΙΛΟΓΗ ΑΡΧΕΙΟΥ ΜΕ ΤΟ ΙΔΙΟ ΠΑΤΗΜΑ και δέχεται αρχείο που
+          // σύρεται πάνω της. Αν ο χρήστης κλείσει την επιλογή, η ζώνη μένει ανοιχτή με
+          // το «Πού βρίσκω το Ε9;».
+          <button type="button" className="e9o-row e9o-row-card" data-way="e9" data-drag={drag ? 'true' : undefined}
+            onClick={() => { setWay('e9'); pickFile(); }}
+            onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+            onDrop={e => { e.preventDefault(); setDrag(false); setWay('e9'); void readFile(e.dataTransfer.files?.[0]); }}>
+            <span className="e9o-row-ico" aria-hidden><FileText size={18} strokeWidth={1.75} /></span>
+            <span className="e9o-row-t"><span className="e9o-row-h">{W ? W.e9Title : 'Ανέβασε το Ε9'}</span><span className="e9o-row-s">{W ? W.e9Sub : 'Όλα σου τα ακίνητα μαζί, από PDF ή φωτογραφία'}</span></span>
+            <ChevronRight size={18} strokeWidth={2} aria-hidden className="e9o-row-c" />
+          </button>
+        ) : (
+          // Η ΖΩΝΗ: εικονίδιο, μία ήσυχη γραμμή, το μπλε κουμπί, η γραμμή απορρήτου και η
+          // βοήθεια. Το «ή σύρε το εδώ» φαίνεται μόνο με ποντίκι (`pointer: fine`).
+          <div className="e9o-drop" data-way="e9" data-drag={drag ? 'true' : undefined} data-tone={failure ? 'warn' : undefined}
+            onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+            onDrop={e => { e.preventDefault(); setDrag(false); void readFile(e.dataTransfer.files?.[0]); }}>
+            <Upload size={24} strokeWidth={1.75} aria-hidden className="e9o-drop-i" />
+            {failure ? (
+              <span className="e9o-drop-t">
+                <strong>{W ? W.failTitle : failure.title}{!W && failure.info && <InfoDot text={failure.info} />}</strong>
+                <span>{W ? W.failHint : failure.hint}</span>
+              </span>
+            ) : (
+              <p className="e9o-drop-s">{W ? W.dropSub : 'PDF από το myAADE ή φωτογραφία'}<span className="e9o-drop-d">{W ? W.dropHint : ', ή σύρε το εδώ'}</span></p>
+            )}
+            <Btn variant="primary" field onClick={pickFile}>
+              {failure ? (W ? W.retry : 'Δοκίμασε άλλο αρχείο') : (W ? W.pickFile : 'Διάλεξε αρχείο')}
+            </Btn>
+            <div className="e9o-drop-m">
+              <span className="e9o-drop-f"><Lock size={14} strokeWidth={2} aria-hidden />{W ? W.onDevice : 'Το PDF διαβάζεται στη συσκευή.'}</span>
+              {/* «ΠΟΥ ΒΡΙΣΚΩ ΤΟ Ε9;» ΜΕΣΑ ΣΤΗ ΖΩΝΗ: τρία βήματα με σύνδεσμο στο myAADE,
+                  εκεί όπου γεννιέται η απορία. */}
+              <Btn variant="ghost" className="e9o-where" onClick={() => setShowSteps(s => !s)} expanded={showSteps} controls={stepsId}>
+                {W ? W.where : 'Πού βρίσκω το Ε9;'}
+              </Btn>
+            </div>
+            {showSteps && (
+              <div id={stepsId} className="e9o-steps">
+                <MyaadeSteps en={W ? { label: W.stepsLabel, login: W.stepLogin, save: W.stepSave } : undefined} />
+              </div>
+            )}
           </div>
         )}
       </div>
-      <div className="e9o-or"><span>{W ? W.noE9 : 'Δεν έχεις Ε9;'}</span></div>
-      {addr === null ? (
-        <button type="button" className="e9o-row e9o-row-card" onClick={() => setAddr('')}>
-          <span className="e9o-row-ico" aria-hidden><MapPin size={18} strokeWidth={1.75} /></span>
-          <span className="e9o-row-t"><span className="e9o-row-h">{W ? W.addrTitle : 'Γράψε μια διεύθυνση'}</span><span className="e9o-row-s">{W ? W.addrSub : 'Ένα ακίνητο, χωρίς έγγραφο'}</span></span>
-          <ChevronRight size={18} strokeWidth={2} aria-hidden className="e9o-row-c" />
-        </button>
-      ) : (
-        <form className="e9o-addr-f" onSubmit={e => { e.preventDefault(); fromAddress(); }}>
-          <TextInput label={W ? W.addrLabel : 'Διεύθυνση ακινήτου'} name="street-address" autoComplete="street-address" value={addr} onChange={setAddr}
-            placeholder={W ? W.addrPlaceholder : 'π.χ. Ερμού 12, Αθήνα'} />
-          <Btn variant="primary" type="submit" field disabled={addr.trim().length < 3}>{W ? W.go : 'Συνέχεια'}</Btn>
-          <Btn variant="ghost" onClick={onManual}>{W ? W.fullWizard : 'Άνοιξε τον πλήρη οδηγό'}</Btn>
-        </form>
-      )}
       {extra && <div className="e9o-extra">{extra}</div>}
     </div>
   ));
@@ -557,8 +580,9 @@ const E9O_CSS = `
 .e9o-drop-f svg{color:var(--positive)}
 .e9o-drop .po-btn.e9o-where{width:auto;--btn-h:44px;--btn-fs:13px;--btn-pad:0 8px;color:var(--text-secondary) !important;font-weight:500 !important;text-decoration:underline;text-decoration-color:var(--border-strong);text-decoration-thickness:1px;text-underline-offset:4px}
 .e9o-drop .e9o-steps{text-align:left;padding-top:16px;border-top:1px solid var(--border-subtle)}
-.e9o-or{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500;color:var(--text-tertiary)}
-.e9o-or::before,.e9o-or::after{content:"";flex:1;height:1px;background:var(--border-subtle)}
+/* Οι δύο ισότιμοι δρόμοι της πρώτης οθόνης: ίδια κάρτα, ίδιο κενό. */
+.e9o-ways{display:flex;flex-direction:column;gap:12px;width:100%}
+.e9o-row-card[data-drag="true"]{border-color:var(--accent)}
 .e9o-steps,.e9o-extra{width:100%}
 .e9o-addr-f{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW}}
 

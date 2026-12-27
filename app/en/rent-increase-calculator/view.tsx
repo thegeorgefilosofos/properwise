@@ -87,7 +87,7 @@ export default function Page() {
         </span>
       </aside>
       <Suspense fallback={<div style={{ minHeight: 640 }} aria-hidden/>}>
-        <RaiseEn><AdjustCalculator today={today} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></RaiseEn>
+        <RaiseEn><AdjustCalculator today={today} cta={<ToolCta locale="en" tool="/anaprosarmogi-enoikiou" title={D.ctaTitle} body={D.ctaBody} />}/></RaiseEn>
       </Suspense>
     </ToolPageEn>
   );

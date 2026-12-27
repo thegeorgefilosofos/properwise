@@ -96,7 +96,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   await year(2026)
   ok('…και 2.363,93 € με την κλίμακα 2026', Math.abs((await read()) - 2363.93) < 0.02)
 
-  ok('υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href="/signup"]').count() > 0)
+  ok('υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href^="/signup?"][href*="from=calculator"]').count() > 0)
   await ctx.close()
 }
 
@@ -205,7 +205,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   ok('σκουπίδια δεν σπάνε τη σελίδα', !/Infinity|NaN/.test(bodyJunk))
   ok('και το ακίνητο που δεν αποδίδει δεν βγάζει αρνητικά χρόνια', bodyJunk.includes('Δεν αποσβένεται'))
 
-  ok('υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href="/signup"]').count() > 0)
+  ok('υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href^="/signup?"][href*="from=calculator"]').count() > 0)
   await ctx.close()
 }
 
@@ -265,7 +265,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   ok('…και ζητούν ποσό', junk.includes('Η δόση χρειάζεται ποσό'))
 
   ok('η τιμή αγοράς ή η απουσία της λέγεται πάνω από τη φόρμα', fold(junk).includes('ΜΕΣΟ ΕΠΙΤΟΚΙΟ ΑΓΟΡΑΣ'))
-  ok('υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href="/signup"]').count() > 0)
+  ok('υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href^="/signup?"][href*="from=calculator"]').count() > 0)
   await ctx.close()
 }
 
@@ -330,7 +330,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   ok('ρεύμα: χωρίς κατανάλωση ζητά τον αριθμό', tz.includes('Το κόστος κάθε τιμολογίου υπολογίζεται με την κατανάλωση'))
   await p.locator('input').first().fill('δεν ξέρω'); await still(p)
   ok('ρεύμα: σκουπίδια χωρίς NaN ή Infinity', !/NaN|Infinity/.test(await text(p)))
-  ok('ρεύμα: υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href="/signup"]').count() > 0)
+  ok('ρεύμα: υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href^="/signup?"][href*="from=calculator"]').count() > 0)
   await ctx.close()
 
   // ── ΤΟ ΡΟΛΟΙ ΜΕΤΑ ΤΟ ΚΑΤΩΦΛΙ: ΚΑΝΕΝΑ ΟΝΟΜΑ, ΚΑΜΙΑ ΣΕΙΡΑ ───────────────────

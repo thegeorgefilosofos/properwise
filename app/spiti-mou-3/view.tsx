@@ -75,7 +75,7 @@ export default function Page() {
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
-      <PublicHeader />
+      <PublicHeader entry="guide" />
 
       <main style={{ ...WRAP, padding: `clamp(24px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         {/* Η ΠΡΩΤΗ ΟΘΟΝΗ ΕΙΝΑΙ Ο ΕΛΕΓΧΟΣ. Τίτλος, μία πρόταση και αμέσως η πρώτη
@@ -133,7 +133,7 @@ export default function Page() {
         </p>
       </main>
 
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

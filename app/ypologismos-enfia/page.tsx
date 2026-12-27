@@ -170,7 +170,7 @@ export default function Page() {
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
 
-      <PublicHeader />
+      <PublicHeader current="ergaleia" entry="calculator" />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         {/* Η ΕΠΙΚΕΦΑΛΙΔΑ ΛΕΕΙ ΤΗ ΦΡΑΣΗ ΠΟΥ ΨΑΧΝΕΙ Ο ΙΔΙΟΚΤΗΤΗΣ (13.10.2026): «ΕΝΦΙΑ
@@ -195,7 +195,7 @@ export default function Page() {
             να μην αναπηδήσει μόλις φορτώσει. */}
         <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>
           <EnfiaCalculator year={year} today={athensToday()} cta={
-            <ToolCta
+            <ToolCta tool="/ypologismos-enfia"
               // Με τις προεπιλογές σκέτη εγγραφή: το παράδειγμα δεν είναι ακίνητο
               // κανενός. Από πάνω γράφει ο υπολογιστής τα πεδία που άλλαξε ο
               // επισκέπτης (ToolCtaHref) και τότε ο πίνακας ανοίγει τον οδηγό.
@@ -292,7 +292,7 @@ export default function Page() {
         </ToolRead>
       </main>
 
-      <PublicFooter />
+      <PublicFooter entry="calculator" />
     </div>
   );
 }

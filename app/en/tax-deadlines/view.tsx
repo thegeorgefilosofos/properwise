@@ -101,7 +101,7 @@ export default function Page() {
           breadcrumbJsonLd([{ name: D.hub, path: PATH }], HOME_CRUMB_EN),
         ],
       }} />
-      <PublicHeader locale="en" />
+      <PublicHeader locale="en" entry="guide" />
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={H1_STYLE}>{titleOf(today)}</h1>
         <p style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0, textWrap: 'pretty' }}>{D.intro}</p>
@@ -115,7 +115,7 @@ export default function Page() {
           {D.more[2]}<Link href="/en/rental-income-tax-calculator" className="lp-link po-tap-inline" style={LINK}>{D.more[3]}</Link>{D.more[4]}
         </p>
       </main>
-      <PublicFooter locale="en" />
+      <PublicFooter locale="en" entry="guide" />
     </div>
   );
 }

@@ -48,7 +48,7 @@ export default function Page() {
       h1={D.h1} lede={D.lede} lawYear={athensParts().year}
       sources={{ kind: 'buy', checked: null, updated: PAGE_UPDATED[EL] }} faq={buyFaqEn({ vatUntil, nonEu: { price: f.fe(nonEu.price), tax: tax(nonEu), eu: tax(eu) } })}>
       <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>
-        <BuyEn><PurchaseCostsCalculator today={athensToday()} vatUntil={vatUntil} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></BuyEn>
+        <BuyEn><PurchaseCostsCalculator today={athensToday()} vatUntil={vatUntil} cta={<ToolCta locale="en" tool="/exoda-agoras-akinitou" title={D.ctaTitle} body={D.ctaBody} />}/></BuyEn>
       </Suspense>
     </ToolPageEn>
   );

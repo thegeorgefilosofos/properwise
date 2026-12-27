@@ -103,7 +103,7 @@ export default function Page() {
       h1={D.h1(year)} lede={D.lede(deduction)} lawYear={year}
       sources={{ kind: 'rent', checked: limitsChecked(EL), updated: PAGE_UPDATED[EL] }} faq={faq} after={after}>
       <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>
-        <RentEn><RentTaxCalculator today={today} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></RentEn>
+        <RentEn><RentTaxCalculator today={today} cta={<ToolCta locale="en" tool="/ypologismos-forou-enoikion" title={D.ctaTitle} body={D.ctaBody} />}/></RentEn>
       </Suspense>
     </ToolPageEn>
   );

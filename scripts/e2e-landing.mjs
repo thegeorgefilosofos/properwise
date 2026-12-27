@@ -359,45 +359,36 @@ await each([390, 430, 768, 820, 1024, 1280, 1366, 1440, 1512, 1920], async (w, o
   const p = await newPage()
   await p.setViewportSize({ width: w, height: 900 })
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })
+  // ΠΡΑΓΜΑΤΙΚΑ ΣΤΙΓΜΙΟΤΥΠΑ ΑΠΟ 26/12/2026 (app/HomePhones.tsx). Ως τότε οι οθόνες ήταν
+  // ζωγραφισμένες σε HTML (`.hm-screen`) και ο έλεγχος μετρούσε κομμένες ετικέτες
+  // μέσα τους. Μια εικόνα δεν κόβει λέξεις· χαλά αλλιώς: δεν φορτώνει, παραμορφώνεται,
+  // μεγεθύνεται πάνω από τα εικονοστοιχεία της ή βγαίνει έξω από τη στήλη της.
+  // Κάθε ορατή εικόνα έρχεται στην οθόνη πρώτα, ώστε να φορτώσει (loading="lazy").
+  for (const img of await p.locator('.hp-img').all()) {
+    if (!(await img.isVisible())) continue
+    await img.scrollIntoViewIfNeeded()
+    await img.evaluate(el => el.complete && el.naturalWidth ? null : new Promise(res => { el.addEventListener('load', res, { once: true }); el.addEventListener('error', res, { once: true }); setTimeout(res, 4000) }))
+  }
   const r = await p.evaluate(() => {
-    // ΝΕΑ ΑΡΧΙΚΗ (06/12/2026): κάθε οθόνη τηλεφώνου (`.hm-screen`) είναι πλαίσιο.
-    const frames = [...document.querySelectorAll('.hm-screen')]
-    if (!frames.length) return { bad: ['δεν βρέθηκε καμία οθόνη τηλεφώνου'] }
+    const shots = [...document.querySelectorAll('.hp-img')].filter(el => el.getClientRects().length)
+    if (shots.length < 4) return { bad: [`${shots.length} οθόνες της εφαρμογής αντί για 4`] }
     const bad = []
-    for (const frame of frames) {
-    // ΤΟ ΨΑΛΙΔΙ ΔΕΝ ΕΙΝΑΙ ΠΑΝΤΑ ΤΟ ΠΛΑΙΣΙΟ ΚΑΙ ΕΤΣΙ ΗΤΑΝ ΓΡΑΜΜΕΝΟΣ ΠΡΩΤΑ Ο
-    // ΕΛΕΓΧΟΣ. Συνέκρινε κάθε στοιχείο με το πλαίσιο και με το `scrollWidth`
-    // του ίδιου του στοιχείου. Η ετικέτα όμως ΔΕΝ κόβεται μόνη της: κόβεται από
-    // το πλακίδιο που την περιέχει, που έχει «overflow: hidden». Το κείμενο
-    // έβγαινε 12px έξω από το πλακίδιο, έμενε μέσα στο πλαίσιο· ο έλεγχος
-    // έβγαινε πράσινος με το σφάλμα ζωντανό. Τώρα ρωτά τον ΠΛΗΣΙΕΣΤΕΡΟ πρόγονο
-    // που όντως κόβει.
-    const clipperOf = (el) => {
-      for (let n = el.parentElement; n; n = n.parentElement) {
-        const cs = getComputedStyle(n)
-        if (/hidden|auto|scroll|clip/.test(cs.overflowX) || /hidden|auto|scroll|clip/.test(cs.overflowY)) return n
-        if (n === frame) return frame
-      }
-      return frame
+    for (const img of shots) {
+      const b = img.getBoundingClientRect()
+      const name = (img.getAttribute('src') || '').split('/').pop()
+      if (!img.complete || !img.naturalWidth) { bad.push(`δεν φόρτωσε η ${name}`); continue }
+      const ratio = img.naturalWidth / img.naturalHeight
+      if (Math.abs(b.width / b.height - ratio) > 0.01) bad.push(`παραμορφωμένη ${name}: ${Math.round(b.width)}×${Math.round(b.height)}`)
+      // Πιο πλατιά από το δηλωμένο πλάτος της σημαίνει θολή εικόνα.
+      if (b.width > Number(img.getAttribute('width')) + 1) bad.push(`μεγεθυμένη ${name}: ${Math.round(b.width)}px`)
+      if (b.width < 180) bad.push(`πολύ μικρή για να διαβαστεί ${name}: ${Math.round(b.width)}px`)
+      // Μέσα στη στήλη της: η σειρά του κινητού κυλά στο πλάι, η σελίδα όχι.
+      const strip = img.closest('.hp-row')
+      const box = (strip && getComputedStyle(strip).overflowX !== 'visible' ? strip : document.documentElement).getBoundingClientRect()
+      if (!strip && (b.right > box.right + 1 || b.left < box.left - 1)) bad.push(`έξω από τη σελίδα ${name}`)
+      if (!img.getAttribute('alt') && img.getAttribute('aria-hidden') !== 'true') bad.push(`χωρίς περιγραφή ${name}`)
     }
-    for (const el of frame.querySelectorAll('*')) {
-      const b = el.getBoundingClientRect()
-      if (b.width < 1 || b.height < 1) continue
-      const t = (el.textContent || '').trim()
-      if (!t || el.children.length > 0) continue
-      const box = clipperOf(el).getBoundingClientRect()
-      if (b.right > box.right + 1 || b.left < box.left - 1)
-        bad.push(`κομμένο «${t.slice(0, 18)}» κατά ${Math.round(Math.max(b.right - box.right, box.left - b.left))}px`)
-      // Πόσες σειρές πιάνει το κείμενο. Πάνω από τρεις για μια ετικέτα ή έναν
-      // αριθμό σημαίνει ότι η λέξη σπάει, όχι ότι τυλίγεται.
-      const lh = parseFloat(getComputedStyle(el).lineHeight) || 16
-      const lines = Math.round(b.height / lh)
-      if (lines > 3) bad.push(`${lines} σειρές για «${t.slice(0, 18)}»`)
-      // ΚΑΙ ΚΑΘΕΤΑ: ό,τι πέφτει κάτω από την οθόνη του τηλεφώνου δεν φαίνεται.
-      const fr = frame.getBoundingClientRect()
-      if (b.top >= fr.bottom - 1) bad.push(`κάτω από την οθόνη «${t.slice(0, 18)}»`)
-    }
-    }
+    if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(`οριζόντια κύλιση σελίδας ${document.documentElement.scrollWidth - innerWidth}px`)
     return { bad: [...new Set(bad)] }
   })
   ok(`η εικόνα του προϊόντος διαβάζεται στα ${w}`, !r || r.bad.length === 0, r ? r.bad.slice(0, 3).join(' · ') : '')
@@ -480,17 +471,8 @@ await each([1280, 1440, 1920], async (w, ok) => {
     return { bad, count: document.querySelectorAll('.hm-step-t, .hm-step-d').length }
   })
   ok(`τίτλοι βημάτων σε μία γραμμή, λεζάντες ως τρεις, στα ${w}`, lines.count >= 6 && lines.bad.length === 0, lines.bad.join(' · ') || `${lines.count} στοιχεία`)
-  // ΟΙ ΚΑΡΤΕΣ ΜΕΣΑ ΣΤΑ ΤΗΛΕΦΩΝΑ ΓΕΜΙΖΟΥΝ ΤΗΝ ΟΘΟΝΗ (v7, 08/12/2026). Οι κάρτες του
-  // hero είχαν πάρει τα ονόματα .hm-card και .hm-note της οθόνης: απόλυτη θέση και
-  // πλάτος περιεχομένου, οπότε στο τηλέφωνο έγιναν στενές λωρίδες πάνω στο
-  // περιεχόμενο και οι λέξεις έσπαγαν στη μέση. Κάθε κάρτα οθόνης πιάνει τουλάχιστον
-  // το 80 % του πλάτους της οθόνης της και δεν έχει απόλυτη θέση.
-  const narrow = await p.evaluate(() => [...document.querySelectorAll('.hm-screen :is(.hm-card, .hm-note)')].filter(el => el.getClientRects().length).flatMap(el => {
-    const scr = el.closest('.hm-screen').getBoundingClientRect(), r = el.getBoundingClientRect()
-    const pos = getComputedStyle(el).position
-    return r.width < scr.width * .8 || pos === 'absolute' ? [`«${el.textContent.trim().slice(0, 24)}» ${Math.round(r.width)}/${Math.round(scr.width)} ${pos}`] : []
-  }))
-  ok(`οι κάρτες μέσα στα τηλέφωνα γεμίζουν την οθόνη, στα ${w}`, narrow.length === 0, narrow.slice(0, 4).join(' · ') || 'καμία στενή')
+  // (Ο έλεγχος «οι κάρτες μέσα στα τηλέφωνα γεμίζουν την οθόνη» έφυγε στις 26/12/2026 μαζί με
+  // τα ζωγραφισμένα τηλέφωνα: οι οθόνες είναι πλέον εικόνες και κρίνονται πιο πάνω.)
   await p.close()
 })
 

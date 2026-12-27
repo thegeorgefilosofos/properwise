@@ -68,7 +68,7 @@ export const SHORT_PAGE_EN = {
   description: 'Short-term let or long-term lease in Greece? Compare what each leaves after income tax, the resilience fee and platform fees, and the break-even.',
   lede: 'What each option leaves you with after Greek tax, the climate crisis resilience fee, the platform fee and running costs, and the occupancy at which short-term starts to pay.',
   ctaTitle: 'Whichever you choose, the costs need keeping in order.',
-  ctaBody: 'PROPERWISE keeps rents, bills and expenses per property and prepares the figures for form E2 (the Greek schedule of property income) for the accountant.',
+  ctaBody: 'The monthly rent you entered carries over to the first property in your account, and the figures for form E2 (the Greek schedule of property income) are prepared for the accountant.',
 };
 
 export function shortFaqEn() {

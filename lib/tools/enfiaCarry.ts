@@ -29,7 +29,7 @@
 // ξαναβγάζει ακριβώς το ποσό του υπολογιστή (`enfiaCarrySettings`). Αλλιώς δεν
 // γράφεται τίποτα: καλύτερα κενή φόρμα παρά άλλο ποσό με την υπογραφή μας.
 // ═══════════════════════════════════════════════════════════════════════════
-import { SPEC } from './enfiaSpec'
+import { ENFIA_ACTION, SPEC } from './enfiaSpec'
 import { readTool, toolQuery, type ToolValues } from './permalink'
 import { parseAmount } from '@/lib/core/greek'
 import {
@@ -41,7 +41,7 @@ import type { EnfiaSettings } from '@/lib/facts/enfia'
 import { HOME } from '@/lib/auth/redirect'
 
 /** Η τιμή του `action` που ζητά τη συνέχεια από τον υπολογιστή ΕΝΦΙΑ. */
-export const ENFIA_ACTION = 'enfia'
+export { ENFIA_ACTION }
 
 /** Τα μόνα κλειδιά που περνούν από τον υπολογιστή στον πίνακα. */
 export const ENFIA_KEYS = Object.keys(SPEC) as (keyof typeof SPEC)[]

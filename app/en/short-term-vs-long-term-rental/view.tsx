@@ -53,7 +53,7 @@ export default function Page() {
       h1={D.h1} lede={D.lede} lawYear={athensParts().year}
       sources={{ kind: 'short', checked: limitsChecked(EL), updated: PAGE_UPDATED[EL] }} faq={faq}>
       <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>
-        <ShortEn><ShortVsLongCalculator today={athensToday()} amaRule={AMA_RULE} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></ShortEn>
+        <ShortEn><ShortVsLongCalculator today={athensToday()} amaRule={AMA_RULE} cta={<ToolCta locale="en" tool="/vraxyxronia-i-makroxronia" title={D.ctaTitle} body={D.ctaBody} />}/></ShortEn>
       </Suspense>
     </ToolPageEn>
   );

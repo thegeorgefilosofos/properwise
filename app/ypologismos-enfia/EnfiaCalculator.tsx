@@ -46,6 +46,7 @@ import { localHref } from '@/lib/i18n/paths';
 import { fmtFor, grDate } from '@/lib/core/format';
 import { enfiaInputs, enfiaPublicEstimate, enfiaSignupHref } from '@/lib/tools/enfiaCarry';
 import { ToolCtaHref } from '@/app/ToolCtaLink';
+import { withToolSource } from '@/lib/tools/toolCarry';
 const PATH = '/ypologismos-enfia';
 type EnfiaEn = NonNullable<ToolEn['enfia']>;
 
@@ -347,7 +348,7 @@ export function EnfiaCalculator({ year, today, cta }: {
           900 εικονοστοιχεία κάτω από τον αριθμό στα 390, πίσω από το «Τι δεν
           περιλαμβάνει». Η υπενθύμιση πριν από κάθε δόση έχει νόημα ακριβώς
           κάτω από τον πίνακα των δόσεων (app/ypologismos-enfia/nextStep.test.ts). */}
-      <ToolCtaHref.Provider value={localHref(locale, enfiaSignupHref(v))}>{cta}</ToolCtaHref.Provider>
+      <ToolCtaHref.Provider value={localHref(locale, withToolSource(enfiaSignupHref(v), PATH))}>{cta}</ToolCtaHref.Provider>
 
       {/* ── Τι ΔΕΝ περιλαμβάνει, ως λίστα που ανοίγει (κριτική σχεδίασης,
           10/12/2026). Ήταν παράγραφος οκτώ γραμμών με την επιφύλαξη στο τέλος· η

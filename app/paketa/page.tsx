@@ -90,7 +90,7 @@ export default function Page() {
             Κάθε αριθμός από το PLANS, το pricing.ts και το aiLimits· κάθε λέξη
             χρέωσης από το billingWords. */}
         <header className="pp-head">
-          <h1 style={{ fontSize: 'clamp(32px,4.4vw,44px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, margin: 0 }}>Τιμές</h1>
+          <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: 0 }}>Τιμές</h1>
           <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '12px 0 0' }}>Από ένα ακίνητο ως μεγάλα χαρτοφυλάκια.</p>
         </header>
         <PropertyPricing annualPill={ANNUAL_PILL(12 - ANNUAL_PAID_MONTHS)} chargeNote={chargeNote} noaOwner={aiLimitsFor('owner').perMonth} copy={PLAN_WORDS} freeDesc={PRICING_FREE_DESC} />
@@ -114,7 +114,7 @@ export default function Page() {
           </p>
         </section>
       </main>
-      <PublicFooter />
+      <PublicFooter entry="pricing" />
     </div>
   );
 }

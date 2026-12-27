@@ -45,7 +45,7 @@ export default function Page() {
     <ToolPageEn quick={quick} glance={glance} foot="Source: RAAEY, energycost.gr" path={PATH} name={D.h1} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede} sources={{ kind: 'power', checked: PAGE_UPDATED[EL] }} faq={faq}>
       <Suspense fallback={<div style={{ minHeight: 640 }} aria-hidden/>}>
-        <PowerEn><PowerCompare serverToday={athensToday()} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></PowerEn>
+        <PowerEn><PowerCompare serverToday={athensToday()} cta={<ToolCta locale="en" tool="/sygkrisi-timologion-revmatos" title={D.ctaTitle} body={D.ctaBody} />}/></PowerEn>
       </Suspense>
     </ToolPageEn>
   );

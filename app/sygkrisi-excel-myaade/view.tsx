@@ -171,7 +171,7 @@ export default function Page() {
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
-      <PublicHeader />
+      <PublicHeader entry="guide" />
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(24px,3.4vw,40px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
         <Crumbs trail={[]} current={SYGKRISI_LABEL} />
         <TwoCol asideLabel={`Το πακέτο «${FREE.name}»`} aside={aside} main={<>
@@ -259,7 +259,7 @@ export default function Page() {
           ελέγχει και την υποβάλλει ο λογιστής ή ο ίδιος ο φορολογούμενος.
         </p>
       </main>
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

@@ -108,24 +108,24 @@ const QUICK = `Article 39B of the Greek Income Tax Code cuts your income tax by 
 export default function Page() {
   const sections = [
     {
-      id: 'what', over: '1. The credit', title: `What ${ARTICLE} reduces`,
+      id: 'what', over: '1. The credit', title: `What does ${ARTICLE} reduce?`,
       body: <>
         <p className="lg-p">{`The rule covers energy, functional and aesthetic upgrades to buildings carried out from ${FROM} to ${TO}. It does not deduct the cost from income. It cuts the tax itself by an amount equal to the eligible cost. The cut doesn’t come all at once: it is spread in ${YEARS} equal annual shares, and in each year it cannot exceed the tax you owe.`}</p>
       </>,
     },
     {
-      id: 'limit', over: '2. The cap', title: 'One cap for the cost and the credit',
+      id: 'limit', over: '2. The cap', title: 'How much is the credit at most?',
       body: <>
         <p className="lg-p">{`${CAP} is both the maximum eligible cost and the maximum tax credit, across all years together. Spread over ${YEARS} years, that is at most ${PER_YEAR} a year. Anyone working with the old ${OLD_PCT} sees at most ${f.feWhole(RENO_39B_CAP * RENO_39B_OLD_RATE)}, which is ${OLD_TIMES} times less than they are entitled to.`}</p>
         <p className="lg-p">{`Spending more than the cap doesn’t raise the credit. A renovation with an eligible cost of ${f.feWhole(OVER)} also gives at most ${f.feWhole(R_OVER.total)}. Nor can one year’s credit exceed that year’s tax: if the annual tax is below ${PER_YEAR}, the credit for that year is cut to the amount of tax.`}</p>
       </>,
     },
     {
-      id: 'conditions', over: '3. Conditions', title: 'Payment, invoices, materials',
+      id: 'conditions', over: '3. Conditions', title: 'Which costs count?',
       body: <>
         <ul className="lg-ul">
-          <li><strong style={STRONG}>Electronic payment.</strong>{' Card, bank transfer or instant payment. A cost paid in cash doesn’t count, however correct the invoice.'}</li>
-          <li><strong style={STRONG}>Invoices in the owner’s name.</strong>{' An invoice to the owner’s Greek tax number (AFM) for every job and every purchase of materials.'}</li>
+          <li><strong style={STRONG}>Electronic payment.</strong>{' Pay by card, bank transfer or instant payment. A cost paid in cash doesn’t count, however correct the invoice.'}</li>
+          <li><strong style={STRONG}>Invoices in the owner’s name.</strong>{' You need an invoice to the owner’s Greek tax number (AFM) for every job and every purchase of materials.'}</li>
           <li><strong style={STRONG}>A provider established in Greece.</strong>{' The contractor or supplier is tax-resident in Greece or has a permanent establishment there.'}</li>
           <li><strong style={STRONG}>{`Materials up to ${SHARE} of services.`}</strong>{` Materials count only up to ${SHARE} of the value of the services. Anything above that is left out.`}</li>
         </ul>
@@ -133,7 +133,7 @@ export default function Page() {
       </>,
     },
     {
-      id: 'example', over: '4. Example', title: 'Two renovations, step by step',
+      id: 'example', over: '4. Example', title: 'How is it worked out? Two examples',
       body: <>
         <p className="lg-p">{`An apartment renovation with ${f.feWhole(EX1.services)} of labor and ${f.feWhole(EX1.materials)} of materials, all paid electronically and invoiced to the owner’s tax number.`}</p>
         <ul className="lg-ul">
@@ -151,7 +151,7 @@ export default function Page() {
       </>,
     },
     {
-      id: 'confirm', over: '5. What to confirm', title: 'The spending window and enough tax',
+      id: 'confirm', over: '5. Duration', title: 'Until when does it apply?',
       body: <>
         <p className="lg-p">{`The rule applies to costs from ${FROM} to ${TO}. ${RENO_KYA_NOTE_EN} Before you commission the work, confirm two things with an accountant:`}</p>
         <ul className="lg-ul">
@@ -162,10 +162,32 @@ export default function Page() {
       </>,
     },
     {
-      id: 'anakainizo', over: '6. Don’t confuse it', title: `How it differs from ${ANAK}`,
+      id: 'anakainizo', over: '6. A different program', title: `How does it differ from ${ANAK}?`,
       body: <>
-        <p className="lg-p">{`${ANAK} (“I Renovate 2026”), officially the Home Renovation program, is a grant, not a tax cut. It covers ${ANAK_SCOPE}. The grant is ${ANAK_RATES}. It is paid ${ANAK_CAPS}, ${ANAK_OTHER}. ${ANAK_OBLIGATION}.`}</p>
-        <p className="lg-p">{`${ANAK_STATUS}. In subsidized programs, costs incurred before you are accepted usually don’t qualify, so approval comes first and the work after. The terms are those set by the decisions in the sources below. Announcements about the second stage are on the `}<a href={ANAKAINIZO_HREF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>program page on stegasi.gov.gr</a>{' (in Greek).'}</p>
+        <p className="lg-p">{`${ANAK} (“I Renovate 2026”), officially the Home Renovation program, is a grant, not a tax cut. The two side by side:`}</p>
+        <div className="po-table-box" style={{ marginTop: 14 }}>
+          <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
+            <table className="po-table po-stack" style={{ ['--tbl-min' as string]: '320px' }}>
+              <caption>{`The ${ARTICLE} tax credit and the Home Renovation program`}</caption>
+              <thead><tr><th scope="col">Point</th><th scope="col">{`${ARTICLE} tax credit`}</th><th scope="col">Home Renovation</th></tr></thead>
+              <tbody>
+                {([
+                  ['What it is', 'A cut in income tax.', 'A grant.'],
+                  ['What it covers', 'Energy, functional and aesthetic upgrades to buildings.', `${ANAK_SCOPE.charAt(0).toUpperCase()}${ANAK_SCOPE.slice(1)}.`],
+                  ['How much', `An amount equal to the eligible cost, up to ${CAP} in total, in ${YEARS} equal annual shares.`, `A grant of ${ANAK_RATES}. It is paid ${ANAK_CAPS}, ${ANAK_OTHER}.`],
+                  ['What it requires', 'Electronic payment and invoices to the owner’s tax number.', `${ANAK_OBLIGATION}.`],
+                ] as const).map(([k, a, b]) => (
+                  <tr key={k}>
+                    <th scope="row">{k}</th>
+                    <td className="po-stack-full" data-label={`${ARTICLE} tax credit`}>{a}</td>
+                    <td className="po-stack-full" data-label="Home Renovation">{b}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p className="lg-p" style={{ marginTop: 16 }}>{`${ANAK_STATUS}. In subsidized programs, costs incurred before you are accepted usually don’t qualify, so approval comes first and the work after. The terms are those set by the decisions in the sources below. Announcements about the second stage are on the `}<a href={ANAKAINIZO_HREF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>program page on stegasi.gov.gr</a>{' (in Greek).'}</p>
       </>,
     },
   ];
