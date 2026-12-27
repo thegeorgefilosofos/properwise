@@ -13,6 +13,7 @@
 // από πίσω, το αγγλικό τον παραλείπει και στέλνει στην πηγή.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { LEASE_RETURN } from '@/lib/guides/leaseReturn';
 import {
   RENO_GROUPS, vacancyCost,
   type Plan, type Step, type Option, type Rule, type Funding, type Verify,
@@ -72,7 +73,7 @@ const STEPS: Record<string, StepEn> = {
   },
   'dis-rent-demand': {
     title: 'Send a written demand',
-    detail: 'In writing, with proof of receipt; an extrajudicial notice served by a court bailiff is the safe way. It sets a deadline and puts a date on the story.',
+    detail: `Served by a court bailiff. The application for an eviction order is filed at the earliest ${LEASE_RETURN.arrearsNoticeDays} days after service (Article 637 of the Code of Civil Procedure).`,
     when: 'Before any court action',
     cost: 'It costs a fraction of a lawsuit and very often settles the matter without court.',
   },

@@ -31,7 +31,7 @@ import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fe, feWhole, fpRate, grDate } from '@/lib/core/format';
 import { COMMERCIAL_RENT_CAP_2026 as CAP } from '@/lib/documents/rentAdjustment';
-import { COMMERCIAL_RENT_CAPS, rentCap2027, rentCapLawNom } from '@/lib/documents/rentCap';
+import { COMMERCIAL_RENT_CAPS, rentCap2027, rentCapSecondYear, rentCapLawNom } from '@/lib/documents/rentCap';
 import {
   RENT_INDEX, RENT_INDEX_LATEST, CPI_SOURCE_URL, CPI_CONFIRMED_AT, rentAdjustmentPct, indexMonthAcc, indexPeriodLabel,
 } from '@/lib/market/cpi';
@@ -97,7 +97,7 @@ const FAQ: FaqItem[] = [
      + `και όρο ${fpRate(EX_COM.pct)}, το νέο μίσθωμα είναι ${fe(COM.rows[0].to)} και όχι ${fe(COM.rows[0].uncapped)}. `
      + 'Το όριο δεν ισχύει '
      + `για τους εκμισθωτές που εξαιρεί ο νόμος ούτε, κατά την κρατούσα ερμηνεία, σε νέα μίσθωση του ${CAP_YEAR}. `
-     + rentCap2027(),
+     + `${rentCap2027()} ${rentCapSecondYear()}`,
     link: { href: PLAFON.href, label: `Οδηγός: ${PLAFON.title}` },
   },
   {

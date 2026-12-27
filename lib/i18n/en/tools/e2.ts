@@ -42,7 +42,7 @@ const VALUE_EN: Readonly<Record<string, string>> = {
   [e2CategoryLabel('maisonette')]: 'maisonette', [e2CategoryLabel('office')]: 'office', [e2CategoryLabel('shop')]: 'shop',
   [e2CategoryLabel('warehouse')]: 'storage', [e2CategoryLabel('land')]: 'plot of land', [e2CategoryLabel('parking')]: 'parking space',
   [E2_USE.homeLease]: 'long-term residential lease', [E2_USE.businessLease]: 'commercial lease',
-  [E2_USE.landLease]: 'land lease', [E2_USE.anyLease]: 'property lease', [E2_USE.shortTerm]: 'short-term rental',
+  [E2_USE.landLease]: 'land lease', [E2_USE.storageLease]: 'storage or parking let to an individual', [E2_USE.anyLease]: 'property lease', [E2_USE.shortTerm]: 'short-term rental',
   [E2_USE.free]: 'free use', [E2_USE.ownUse]: 'own use', [E2_USE.vacant]: 'vacant',
 };
 
@@ -52,6 +52,7 @@ const E1_CODE_EN: Readonly<Record<string, string>> = {
   '103': 'gross income from letting homes',
   '105': 'gross income from letting shops, offices, storage, parking and similar',
   '107': 'gross income from letting advertising space',
+  '741': 'gross income with no digital transaction duty, such as storage or parking let to an individual',
   '109': 'gross income from letting industrial buildings and VAT-registered shopping centers',
 };
 
@@ -73,7 +74,8 @@ export const E2_EN = {
   property: 'The property', incomeYear: 'Income year', type: 'Type', area: 'Floor area', sqm: 'm²',
   share: 'Co-ownership share', shareHint: 'The ownership share, as on form E9 (the property register). The whole property: 100.',
   during: 'What happened during the year', use: 'Use', leased: 'Leased', ownUse: 'I use it', vacant: 'Vacant',
-  lease: 'Lease', residential: 'Residential', commercial: 'Commercial',
+  lease: 'Lease', residential: 'Residential', commercial: 'Commercial', toIndividual: 'To an individual', toBusiness: 'To a business',
+  value: 'Objective value', valueHint: 'Of the whole property, at the end of the year.',
   rent: 'Monthly rent', rentHint: 'The full rent for the property, not just the share.',
   from: 'From', to: 'To',
   paper: 'Form E2: what goes where', year: 'Year', rentShort: 'Rent', period: 'Period',
@@ -86,11 +88,15 @@ export const E2_EN = {
     2: 'The property’s address, as on form E9.',
     6: 'The tenant’s name, from the lease.',
     7: 'The tenant’s tax number, from the lease.',
-    18: 'The first digits of the electricity supply number, from the bill.',
+    18: 'The first 9 digits of the electricity supply number, from the bill. No meter: 999999999.',
     19: 'The number of the lease declaration filed on myAADE, AADE’s online portal.',
   } as Readonly<Record<number, string>>,
   codeNote: (code: string, spouse: string) => `The amount in column 13 carries over to form E1, table 4D2, code ${code} (${spouse} for a spouse): ${E1_CODE_EN[code] ?? 'gross rental income'}.`,
   ownUseNote: 'Own use of a home has no gross income and no code in table 4D2: it is declared only in column 17.',
+  ownBusinessNote: (rate: string, code: string, spouse: string) => `Column 15 takes a deemed income of ${rate} of the property’s objective value. It goes to code ${code} on form E1 (${spouse} for a spouse).`,
+  nearHomeNote: ' Storage or parking near your main home that you use for it counts as no income.',
+  farmNote: ' Land a farmer works for their own farming business counts as no income.',
+  businessNote: ' If it houses your own business, check with an accountant.',
   vacantNote: `A vacant property is declared as “${E2_USE.vacant}” (vacant) in column 17, with no amount and no code on form E1.`,
   expenses: ' Expenses have no column on E2: the standard deduction is applied automatically when the tax is assessed.',
   e1Note: 'Source: form E1, table 4D2. The first code is the taxpayer’s, the second the spouse’s. The accountant checks the amounts before filing.',
@@ -106,7 +112,7 @@ export const E2_PAGE_EN = {
 };
 
 export function e2FaqEn(x: { rent: string; months: string; gross: string; home: { code?: string; spouse?: string }; shop: { code?: string; spouse?: string };
-  vacant: string; ownUse: string; shortTerm: string }) {
+  vacant: string; ownUse: string; shortTerm: string; ownRate: string; ownCode?: string; ownSpouse?: string; noDuty: string; noDutySpouse: string }) {
   return [
     {
       q: 'What goes in column 13?',
@@ -118,7 +124,15 @@ export function e2FaqEn(x: { rent: string; months: string; gross: string; home: 
     },
     {
       q: 'What is entered for a vacant or owner-occupied property?',
-      a: `In column 17, “${x.vacant}” (vacant) for an empty property or “${x.ownUse}” (own use) for the time you use it yourself, with no rent and no code on E1.`,
+      a: `In column 17, “${x.vacant}” (vacant) for an empty property or “${x.ownUse}” (own use) for a home you live in yourself, with no rent and no code on E1. For a shop, office or other business space you use yourself, column 15 takes ${x.ownRate} of its objective value (codes ${x.ownCode} and ${x.ownSpouse}).`,
+    },
+    {
+      q: 'Where does rent for a parking space or storage room go?',
+      a: `If you let it on its own to an individual, to codes ${x.noDuty} and ${x.noDutySpouse}, where no digital transaction duty is charged. If the tenant is a business, to ${x.shop.code} and ${x.shop.spouse}.`,
+    },
+    {
+      q: 'Is rent I never received taxed?',
+      a: 'Not if you act in time. By the filing deadline there must be a payment order, an eviction order, a court ruling or a lawsuit served on the tenant. File copies with the tax office before you submit the return and enter the amount in column 16. If you collect it later, it is taxed that year.',
     },
     {
       q: 'What about short-term rentals?',

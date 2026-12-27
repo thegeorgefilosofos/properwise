@@ -76,7 +76,7 @@ export const HUBS: readonly TopicHub[] = [
       '/odigos/epistrofi-enoikiou',
     ],
     tools: ['/ypologismos-forou-enoikion', '/symplirosi-e2', '/anaprosarmogi-enoikiou', '/ypologismos-ekptosis-anakainisis', '/kathari-apodosi'],
-    rules: ['rental-brackets', 'presumptive-deduction', 'vacant-rental-exemption', 'lease-declaration', 'rent-adjustment-cap', 'renovation-39b', 'rent-rebate'],
+    rules: ['rental-brackets', 'presumptive-deduction', 'vacant-rental-exemption', 'lease-declaration', 'rent-adjustment-cap', 'lease-return-order', 'renovation-39b', 'rent-rebate'],
     updated: '2026-11-17',
   },
   {
@@ -127,7 +127,7 @@ export const HUBS: readonly TopicHub[] = [
       '/odigos/enoikio-meso-trapezas',
     ],
     tools: ['/anaprosarmogi-enoikiou', '/sygkrisi-timologion-revmatos'],
-    rules: ['rent-rebate', 'rent-adjustment-cap', 'lease-declaration', 'civil-lease'],
+    rules: ['rent-rebate', 'rent-adjustment-cap', 'lease-declaration', 'civil-lease', 'lease-return-order', 'bed-letting-fine'],
     updated: '2026-12-27',
   },
 ];
