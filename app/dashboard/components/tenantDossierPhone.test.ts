@@ -11,7 +11,8 @@ import { DashboardView } from './TabTenantCare'
 
 let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
-const text = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ')
+/** Μόνο το κείμενο: ό,τι βρίσκεται έξω από ετικέτες (δική μας απόδοση, όχι είσοδος χρήστη). */
+const text = (html: string) => html.split('<').map((part, i) => (i ? part.slice(part.indexOf('>') + 1) : part)).join('').split('&nbsp;').join(' ')
 
 const field = (id: string, label: string) => ({ id, label }) as never
 const one = text(renderToStaticMarkup(createElement(MissingCriticalBar, { missing: [field('tenant.afm', 'ΑΦΜ')] })))

@@ -9,7 +9,7 @@
 // σήμαινε άνοιγμα ενός αρχείου τριών χιλιάδων γραμμών.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { T, EmptyState, fn, ChipToggle } from '@/components/Theme';
+import { T, EmptyState, ChipToggle } from '@/components/Theme';
 import { BarChart3, Check, Clock, X } from 'lucide-react';
 import { statusColor } from '@/lib/core/status';
 import { daysLeft, s as sty } from './TabTenantHelpers';
