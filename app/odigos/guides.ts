@@ -94,7 +94,7 @@ export const GUIDES: readonly Guide[] = [
     desc: `Η κλίμακα ${RENT_SCALE} (όριο ${feWhole(RENT_TOP_FROM)}), η τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} και η `
         + 'προϋπόθεση της τραπεζικής είσπραξης, με παραδείγματα σε ευρώ.',
     published: '2026-09-21',
-    updated: '2026-12-21',
+    updated: '2026-12-27',
     tools: ['/ypologismos-forou-enoikion', '/symplirosi-e2', '/kathari-apodosi'],
     topic: 'enoikia',
     rules: ['rental-brackets', 'presumptive-deduction', 'vacant-rental-exemption'],
@@ -108,7 +108,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση το 2026, τι αλλάζει από 1η Νοεμβρίου, '
         + 'πώς δηλώνεται στο myAADE και πώς φορολογείται το εισόδημα από Airbnb.',
     published: '2026-09-21',
-    updated: '2026-12-26',
+    updated: '2026-12-27',
     tools: ['/vraxyxronia-i-makroxronia'],
     topic: 'enoikia',
     rules: ['climate-levy', 'municipal-accommodation-tax', 'str-registry', 'rental-brackets'],
@@ -123,7 +123,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Η δήλωση πληροφοριακών στοιχείων μίσθωσης: ποιος την κάνει, '
         + 'τι χρειάζεται, η προθεσμία, η τροποποίηση, η λύση και η αποδοχή του ενοικιαστή.',
     published: '2026-12-22',
-    updated: '2026-12-22',
+    updated: '2026-12-27',
     tools: ['/symplirosi-e2', '/ypologismos-forou-enoikion'],
     topic: 'enoikia',
     rules: ['guide-lease-pol1162', 'lease-declaration', 'info-declaration-fine'],
@@ -145,7 +145,7 @@ export const GUIDES: readonly Guide[] = [
     // «Σχετικών οδηγών» άφηνε τον οδηγό του στεγαστικού με δύο συνδέσμους.
     // 12/11/2026: το τέλος ανθεκτικότητας με το άρθρο 44 ν. 5177/2025 (το 53 ν.
     // 4389/2016 καταργήθηκε) και ο ν. 5073/2023 με τη σωστή ημερομηνία ΦΕΚ.
-    updated: '2026-12-26',
+    updated: '2026-12-27',
     tools: ['/vraxyxronia-i-makroxronia'],
     topic: 'enoikia',
     rules: ['str-registry', 'str-freeze', 'climate-levy'],
@@ -162,7 +162,7 @@ export const GUIDES: readonly Guide[] = [
     // 13.11.2026: σύντομη απάντηση, δύο ακόμη παραδείγματα, νόμοι με σύνδεσμο.
     // 07.12.2026: τα όρια πληθυσμού της απαλλαγής από τον ΕΝΦΙΑ 2027 (2.000 και
     // 2.200, άρθρο 15 ν. 5355/2026).
-    updated: '2026-12-21',
+    updated: '2026-12-27',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
     rules: ['enfia-coefficients', 'enfia-thresholds', 'enfia-relief-criteria'],
@@ -174,7 +174,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Από τη μεικτή απόδοση αφαιρούνται ο φόρος στο πραγματικό κλιμάκιο, ο ΕΝΦΙΑ '
         + 'και οι δαπάνες. Τι μένει καθαρό, με παράδειγμα σε ευρώ.',
     published: '2026-09-21',
-    updated: '2026-12-22',
+    updated: '2026-12-27',
     tools: ['/kathari-apodosi', '/ypologismos-stegastikou-daneiou', '/exoda-agoras-akinitou', '/sygkrisi-timologion-revmatos'],
     topic: 'agora',
     rules: ['rental-brackets', 'presumptive-deduction', 'enfia-coefficients'],
@@ -189,7 +189,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'ΕΝΦΙΑ, Ε9, προσυμπληρωμένη δήλωση, Ε1/Ε2 και οι μηνιαίες υποχρεώσεις '
         + 'της βραχυχρόνιας, με ημερομηνία, υπεύθυνο και επίσημη πηγή.',
     published: '2026-09-27',
-    updated: '2026-12-22',
+    updated: '2026-12-27',
     tools: ['/ypologismos-enfia', '/ypologismos-forou-enoikion', '/vraxyxronia-i-makroxronia'],
     topic: 'enfia',
     rules: ['enfia-instalments', 'income-tax-instalments', 'lease-declaration', 'str-registry'],
@@ -204,7 +204,7 @@ export const GUIDES: readonly Guide[] = [
     desc: `Από ${grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)} το ενοίκιο κατοικίας πρέπει να εισπράττεται μέσω τράπεζας για να μη χαθεί `
         + `η έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}. Τι ισχύει για τα εισοδήματα ${FIRST_YEAR_BANK_RECEIPT - 2} και ${FIRST_YEAR_BANK_RECEIPT - 1}.`,
     published: '2026-09-27',
-    updated: '2026-12-22',
+    updated: '2026-12-27',
     tools: ['/ypologismos-forou-enoikion'],
     topic: 'enoikia',
     rules: ['presumptive-deduction', 'rental-brackets'],
@@ -217,7 +217,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ποιες μισθώσεις αφορά το όριο αναπροσαρμογής, ποιες όχι, τι ισχύει στις νέες '
         + 'συμβάσεις και ποιοι εκμισθωτές εξαιρούνται.',
     published: '2026-09-27',
-    updated: '2026-12-26',
+    updated: '2026-12-27',
     tools: ['/anaprosarmogi-enoikiou', '/kathari-apodosi'],
     topic: 'enoikia',
     rules: ['rent-adjustment-cap', 'cpi-index'],
@@ -229,7 +229,7 @@ export const GUIDES: readonly Guide[] = [
     desc: `Η μείωση φόρου ισούται με τη δαπάνη, έως ${feWhole(RENO_39B_CAP)} σε ${RENO_39B_YEARS} έτη, `
         + `για δαπάνες έως ${RENO_39B_TO}. Προϋποθέσεις, πληρωμή, υλικά και παράδειγμα.`,
     published: '2026-09-27',
-    updated: '2026-12-21',
+    updated: '2026-12-27',
     tools: ['/ypologismos-ekptosis-anakainisis', '/ypologismos-forou-enoikion', '/kathari-apodosi'],
     topic: 'enfia',
     rules: ['renovation-39b'],
@@ -245,7 +245,7 @@ export const GUIDES: readonly Guide[] = [
         + 'πιστοποιητικό ΕΝΦΙΑ για πώληση και ποιος κάνει την οριστικοποίηση.',
     published: '2026-10-03',
     // 13.11.2026: σύντομη απάντηση κάτω από τον τίτλο, ο Κώδικας με σύνδεσμο.
-    updated: '2026-11-13',
+    updated: '2026-12-27',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
     rules: ['enfia-instalments'],
@@ -260,7 +260,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Οι όροι του Σπίτι μου ΙΙΙ από την ΚΥΑ στο ΦΕΚ, άρθρο προς άρθρο, '
         + 'δίπλα στα όρια του Σπίτι μου Ι και ΙΙ και τι μένει ως την έναρξη.',
     published: '2026-10-19',
-    updated: '2026-12-22',
+    updated: '2026-12-27',
     tools: ['/ypologismos-stegastikou-daneiou', '/exoda-agoras-akinitou'],
     topic: 'agora',
     rules: ['loan-program-income-limits', 'spiti-mou-3'],
@@ -279,7 +279,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ποιος παίρνει την επιστροφή ενοικίου, με ποια όρια εισοδήματος και περιουσίας, '
         + 'πόση είναι και πότε πληρώνεται.',
     published: '2026-12-22',
-    updated: '2026-12-26',
+    updated: '2026-12-27',
     tools: ['/anaprosarmogi-enoikiou', '/ypologismos-forou-enoikion'],
     topic: 'enoikia',
     rules: ['rent-rebate', 'guide-lease-pol1162'],
@@ -291,7 +291,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Η τιμή ζώνης είναι η τιμή ανά τ.μ. της περιοχής· με τους συντελεστές βγαίνει η αντικειμενική '
         + 'αξία. Πού τη βρίσκεις και πώς αμφισβητείται.',
     published: '2026-12-22',
-    updated: '2026-12-22',
+    updated: '2026-12-27',
     tools: ['/ypologismos-enfia', '/exoda-agoras-akinitou'],
     topic: 'enfia',
     rules: ['property-register-e9', 'enfia-coefficients'],
@@ -303,7 +303,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Στο Ε9 δηλώνεις τα ακίνητά σου στην ΑΑΔΕ και από αυτό βγαίνει ο ΕΝΦΙΑ. '
         + 'Πότε υποβάλλεται μετά από αγορά ή κληρονομιά, πώς διορθώνεται.',
     published: '2026-12-22',
-    updated: '2026-12-22',
+    updated: '2026-12-27',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
     rules: ['property-register-e9', 'info-declaration-fine', 'enfia-coefficients'],
@@ -315,7 +315,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Πόσος φόρος βγαίνει σε γονική παροχή και δωρεά ακινήτου, το εφάπαξ αφορολόγητο, '
         + 'η απαλλαγή πρώτης κατοικίας και τα βήματα ως το συμβόλαιο, με παράδειγμα.',
     published: '2026-12-22',
-    updated: '2026-12-22',
+    updated: '2026-12-27',
     tools: ['/exoda-agoras-akinitou', '/ypologismos-enfia'],
     topic: 'agora',
     rules: ['inheritance-gift-tax', 'property-register-e9'],
@@ -327,7 +327,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ο φόρος κληρονομιάς ανά κατηγορία συγγένειας, η απαλλαγή πρώτης κατοικίας, '
         + 'η αποδοχή ή αποποίηση και οι προθεσμίες για δήλωση, Ε9 και πληρωμή.',
     published: '2026-12-22',
-    updated: '2026-12-22',
+    updated: '2026-12-27',
     tools: ['/ypologismos-enfia', '/exoda-agoras-akinitou'],
     topic: 'agora',
     rules: ['inheritance-gift-tax', 'inheritance-renunciation', 'property-register-e9'],
@@ -337,10 +337,10 @@ export const GUIDES: readonly Guide[] = [
   {
     href: '/odigos/akinito-stin-ellada-apo-to-exoteriko',
     kicker: 'Εξωτερικό',
-    title: 'Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό',
+    title: 'Κάτοικος εξωτερικού με ακίνητο στην Ελλάδα',
     desc: 'ΑΦΜ, ΕΝΦΙΑ, φόρος ενοικίων και προθεσμίες για όποιον ζει εκτός Ελλάδας, με την πηγή κάθε κανόνα.',
     published: '2026-12-22',
-    updated: '2026-12-22',
+    updated: '2026-12-27',
     tools: ['/ypologismos-enfia', '/ypologismos-forou-enoikion', '/exoda-agoras-akinitou'],
     topic: 'enfia',
     rules: ['enfia-coefficients', 'enfia-instalments', 'rental-brackets', 'transfer-tax'],
@@ -352,7 +352,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ο αυξημένος φόρος μεταβίβασης κατοικίας για φορολογικούς κατοίκους εκτός ΕΕ/ΕΟΧ: από πότε, '
         + 'ποιους αφορά, η εξαίρεση του άρθρου 42 και παραδείγματα σε ευρώ.',
     published: '2026-12-22',
-    updated: '2026-12-22',
+    updated: '2026-12-27',
     tools: ['/exoda-agoras-akinitou'],
     topic: 'agora',
     rules: ['transfer-tax'],
@@ -361,6 +361,53 @@ export const GUIDES: readonly Guide[] = [
 
 /** Ο οδηγός μπαίνει σε κόμβο, σχετικούς και εργαλεία (δες `unlisted`). */
 const listed = (g: Guide): boolean => !g.unlisted;
+
+/**
+ * ΟΙ ΟΜΑΔΕΣ ΤΟΥ ΚΟΜΒΟΥ /odigos, ΜΕ ΒΑΣΗ ΤΗΝ ΚΑΤΑΣΤΑΣΗ ΤΟΥ ΑΝΑΓΝΩΣΤΗ (27/12/2026).
+ * Ο κόμβος έδειχνε τρεις ομάδες ανά θέμα, με τους οδηγούς στη σειρά που γράφτηκαν:
+ * ο ενοικιαστής και ο φοιτητής δεν έβρισκαν τον εαυτό τους, το Ε9 και η τιμή ζώνης
+ * έρχονταν μετά τον ΕΝΦΙΑ που τροφοδοτούν και η γονική παροχή ήταν «αγορά». Εδώ
+ * κάθε ομάδα είναι μια κατάσταση («νοικιάζω σπίτι», «έχω ακίνητο») και η σειρά μέσα
+ * της είναι η σειρά που τα χρειάζεται κάποιος.
+ *
+ * Η σειρά του `GUIDES` ΔΕΝ αλλάζει: από αυτήν βγαίνει ο κύκλος των «Σχετικών
+ * οδηγών», το /llms.txt και η ροή. Το `topic` μένει για τον κόμβο των εργαλείων και
+ * τον αγγλικό κόμβο. Τα τρία παλιά `id` (`thema-enoikia`, `thema-enfia`,
+ * `thema-agora`) μένουν, γιατί ο κόμβος /ergaleia δείχνει σε αυτά. Κάθε οδηγός του
+ * καταλόγου ανήκει σε ΑΚΡΙΒΩΣ μία ομάδα: το guides.test.ts το ελέγχει και η σελίδα
+ * σταματά το build αλλιώς.
+ */
+export const GUIDE_GROUPS: readonly { id: string; title: string; guides: readonly string[] }[] = [
+  { id: 'thema-enoikiastes', title: 'Νοικιάζω σπίτι', guides: [
+    '/odigos/epistrofi-enoikiou',
+    '/odigos/spiti-mou-3-ti-allazei',
+  ] },
+  { id: 'thema-enoikia', title: 'Νοικιάζω το ακίνητό μου', guides: [
+    '/odigos/dilosi-misthosis-taxisnet',
+    '/odigos/forologia-enoikion-2026',
+    '/odigos/enoikio-meso-trapezas',
+    '/odigos/plafon-3-emporikes-misthoseis-2026',
+    '/odigos/kathari-apodosi-akinitou',
+  ] },
+  { id: 'thema-vraxyxronia', title: 'Βραχυχρόνια μίσθωση', guides: [
+    '/odigos/vraxyxronia-ama-prodiagrafes-2026',
+    '/odigos/airbnb-takk-2026',
+  ] },
+  { id: 'thema-enfia', title: 'Έχω ακίνητο: Ε9, ΕΝΦΙΑ και προθεσμίες', guides: [
+    '/odigos/e9-dilosi-stoixeion-akiniton',
+    '/odigos/timi-zonis-antikeimeniki-axia',
+    '/odigos/pos-ypologizetai-o-enfia',
+    '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko',
+    '/odigos/forologikes-prothesmies-idioktiton',
+    '/odigos/ekptosi-forou-anakainisis',
+  ] },
+  { id: 'thema-agora', title: 'Αγορά, οικογένεια και εξωτερικό', guides: [
+    '/odigos/foros-metavivasis-agorastes-ektos-ee-2027',
+    '/odigos/goniki-paroxi-akinitou',
+    '/odigos/klironomia-akinitou',
+    '/odigos/akinito-stin-ellada-apo-to-exoteriko',
+  ] },
+];
 
 /**
  * ΟΙ ΟΔΗΓΟΙ ΠΟΥ ΔΕΙΧΝΟΥΝ ΟΙ ΑΛΛΕΣ ΣΕΛΙΔΕΣ: ο κόμβος /odigos, το πλήθος του

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
 import { athensParts } from '@/lib/core/time';
@@ -11,7 +12,10 @@ import { enfiaAgeChoicesEn, ENFIA_FLOOR_EN } from '@/lib/i18n/en/tools/enfia';
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
 import { GuideTable } from '../../../odigos/GuideParts';
+import { LAW_5219_PDF } from '../../../odigos/fek';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
+
+const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 
 // Ο οδηγός «Πώς υπολογίζεται ο ΕΝΦΙΑ» στα αγγλικά. Οι πίνακες και το
 // παράδειγμα από το lib/billing/enfia.ts (`estimateENFIA`), με το ίδιο ακίνητο
@@ -57,14 +61,19 @@ const EX_AGE = enfiaAgeKeyFromYears(EX.years)!;
 const EX_VALUE = EX.sqm * EX.price;
 const EX_RES = estimateENFIA({ sqm: EX.sqm, zone: EX_ZONE, floor: EX.floor, age: EX_AGE, totalValue: EX_VALUE, propertyValue: EX_VALUE })!;
 
+// «WHAT IS ENFIA» ΩΣ ΕΡΩΤΗΣΗ ΚΑΙ ΩΣ ΕΝΟΤΗΤΑ (27/12/2026): ο ορισμός υπήρχε μόνο στην
+// εισαγωγή, χωρίς επικεφαλίδα, ενώ είναι από τα καθαρότερα αγγλικά ερωτήματα. Οι ίδιες προτάσεις.
+const WHAT_IS = 'ENFIA (the Unified Property Ownership Tax) is a tax on ownership: you pay it every year because you own the property, whether you let it or it stands empty. AADE, Greece’s tax authority, calculates it from the property register (form E9).';
+
 const FAQ: EnFaq[] = [
+  { q: 'What is ENFIA tax in Greece?', a: WHAT_IS },
   {
     q: 'Does ENFIA depend on income?',
-    a: 'Not for the calculation. ENFIA is a tax on ownership: it comes from the property’s features (zone price, floor area, age, floor) and the total value of the real estate, not income. Income matters only for some reductions and exemptions. You pay it even if the property is empty.',
+    a: 'No, not in the calculation itself. ENFIA is a tax on ownership: it comes from the property’s features (zone price, floor area, age, floor) and the total value of the real estate, not income. Income matters only for some reductions and exemptions. You pay it even if the property is empty.',
   },
   {
     q: 'What is the zone price?',
-    a: `The objective value per square meter set for the area in AADE’s tables of objective values. It places the property in a band with a base tax per m² from ${f.feRate(Math.min(...ZONE_TAXES))} to ${f.feRate(Math.max(...ZONE_TAXES))}. You find it on the deed, on form E9 (the property register at AADE) or on the map of objective values.`,
+    a: `The objective value per m² set for the area in AADE’s tables of objective values. It places the property in a band with a base tax per m² from ${f.feRate(Math.min(...ZONE_TAXES))} to ${f.feRate(Math.max(...ZONE_TAXES))}. You find it on the deed, on form E9 (the property register at AADE) or on the map of objective values.`,
   },
   {
     q: 'Is ENFIA lower for an insured home?',
@@ -90,7 +99,14 @@ export default function Page() {
   });
   const sections = [
     {
-      id: 'main-tax', over: '1. The core', title: 'The main tax on a building',
+      id: 'what-is-enfia', over: '1. Definition', title: 'What is ENFIA?',
+      body: <>
+        <p className="lg-p">{WHAT_IS}</p>
+        <p className="lg-p">To pay it, see <Link href="/en/guides/enfia-payment-instalments-certificate" className="lp-link" style={LINK}>ENFIA payment and instalments</Link>; if you live abroad, see <Link href="/en/guides/owning-property-in-greece-from-abroad" className="lp-link" style={LINK}>Owning property in Greece from abroad</Link>.</p>
+      </>,
+    },
+    {
+      id: 'main-tax', over: '2. The formula', title: 'How is the main ENFIA tax worked out?',
       body: <>
         <p className="lg-p">The main tax on each building is a product:</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 12 }}>
@@ -105,7 +121,7 @@ export default function Page() {
       </>,
     },
     {
-      id: 'example', over: '2. Example', title: 'One apartment, step by step',
+      id: 'example', over: '3. Example', title: 'How much is ENFIA on one apartment? A worked example',
       body: <>
         <p className="lg-p">{`An apartment of ${EX.sqm} m² in an area with a zone price of ${f.feWhole(EX.price)}/m² (base tax ${f.feRate(ENFIA_ZONE_TAX[EX_ZONE])}/m²), ${EX.years} years old (coefficient ${f.fn(enfiaAgeCoef(EX_AGE), 2)}), on the ${ENFIA_FLOOR_EN[EX.floor].toLowerCase()} (coefficient ${f.fn(ENFIA_FLOOR_COEF[EX.floor], 2)}).`}</p>
         <ul className="lg-ul">
@@ -119,14 +135,14 @@ export default function Page() {
       </>,
     },
     {
-      id: 'reduction', over: '3. Automatic', title: 'Automatic reduction by total value',
+      id: 'reduction', over: '4. Automatic reduction', title: 'How much is the automatic reduction?',
       body: <>
         <p className="lg-p">{`Every individual whose real estate is worth up to ${f.feWhole(WEALTH_LAST.limit)} in total gets an automatic reduction of the main tax, from ${pct(ENFIA_WEALTH_REDUCTION[0].pct)} down to ${pct(WEALTH_LAST.pct)}, depending on the band of total value.`}</p>
         <GuideTable caption="Automatic reduction of the main tax" head={['Total real estate value', 'Reduction']} min="280px" rows={WEALTH} />
       </>,
     },
     {
-      id: 'exemptions', over: '4. With criteria', title: 'Exemptions and special reductions',
+      id: 'exemptions', over: '5. Exemptions', title: 'Who gets an exemption or reduction?',
       body: <>
         <ul className="lg-ul">
           <li><strong style={{ color: 'var(--text-primary)' }}>Insured home (earthquake, fire, flood):</strong>{` ${pct(INSURANCE.pct)} for a home worth up to ${f.feWhole(INS_OVER.above)} or ${pct(INS_OVER.pct)} above that, on application.`}</li>
@@ -137,7 +153,7 @@ export default function Page() {
       </>,
     },
     {
-      id: 'large', over: '5. Large holdings', title: 'Surcharge and additional tax',
+      id: 'large', over: '6. Large holdings', title: 'When do the surcharge and the additional tax apply?',
       body: <>
         <p className="lg-p">{`For total real estate worth more than ${f.feWhole(ENFIA_SURCHARGE_THRESHOLD)}, the main tax is increased progressively, from ${pct(ENFIA_SURCHARGE_BRACKETS[0].pct)} to ${pct(ENFIA_SURCHARGE_BRACKETS.at(-1)!.pct)}.`}</p>
         <p className="lg-p">{`In addition, any property worth more than ${f.feWhole(ENFIA_EXTRA_TAX_FREE)} pays an additional tax on the part of its value above ${f.feWhole(ENFIA_EXTRA_TAX_FREE)}, progressively from ${rate(ENFIA_EXTRA_BRACKETS[0].rate)} to ${rate(ENFIA_EXTRA_BRACKETS.at(-1)!.rate)}.`}</p>
@@ -147,12 +163,11 @@ export default function Page() {
   return (
     <GuideShellEn share="en-guide-enfia" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about="ENFIA, the Greek unified property tax, and how it is calculated"
       intro={<>
-        <p className="lg-p">ENFIA (the Unified Property Ownership Tax) is a tax on ownership: you pay it every year because you own the property, whether you let it or it stands empty. AADE, Greece’s tax authority, calculates it from the property register (form E9).</p>
         <p className="lg-p">This guide shows the formula, the coefficients and a worked example. The full formula also has coefficients for frontage and size, so the result is an estimate.</p>
       </>}
       sections={sections}
       sources={[
-        'ENFIA is governed by the Property Tax Code (Law 5219/2025, Government Gazette A 130/18.07.2025), which codified Articles 1 to 8 of Law 4223/2013.',
+        <>{'ENFIA is governed by the Property Tax Code ('}<a href={LAW_5219_PDF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5219/2025, Government Gazette A 130/18.07.2025</a>{'), which codified Articles 1 to 8 of Law 4223/2013.'}</>,
         'Main tax (zone price, age and floor coefficients): Article 4 of Law 4223/2013, as amended by Law 4916/2022.',
         'Zone prices: AADE tables of objective values.',
         'Automatic reduction by total value and surcharge on large holdings: Articles 7 and 4 of Law 4223/2013, as amended by Law 4916/2022.',

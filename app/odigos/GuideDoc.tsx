@@ -44,7 +44,8 @@ export function GuideDoc({ guide, h1, description, quick, intro, sections, sourc
   intro: ReactNode;
   sections: readonly DocSection[];
   sources: ReactNode[];
-  cta: { title: string; href: string; action: string; text: string };
+  /** `over` και `note`: μόνο όταν η δράση του οδηγού δεν είναι υπολογισμός (δες `GuideCta`). */
+  cta: { title: string; href: string; action: string; text: string; over?: string; note?: string };
   faqTitle: string;
   faq: GuideFaqItem[];
   /** Το θέμα του άρθρου στο δομημένο σχήμα. */
@@ -60,7 +61,7 @@ export function GuideDoc({ guide, h1, description, quick, intro, sections, sourc
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: heads, cta: { href: cta.href, action: cta.action }, glance, guide }}>
+      <GuideMain rail={{ sections: heads, cta: { href: cta.href, action: cta.action, note: cta.note }, glance, guide }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {h1}
@@ -79,7 +80,7 @@ export function GuideDoc({ guide, h1, description, quick, intro, sections, sourc
 
         <GuideSources over={`${sections.length + 1}. Τεκμηρίωση`} sources={sources} guide={guide} />
 
-        <GuideCta title={cta.title} href={cta.href} action={cta.action}>{cta.text}</GuideCta>
+        <GuideCta title={cta.title} href={cta.href} action={cta.action} over={cta.over} note={cta.note}>{cta.text}</GuideCta>
 
         <GuideFaq title={faqTitle} faq={faq} />
 

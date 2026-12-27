@@ -14,16 +14,24 @@ const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }
 const PROSE = { fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 } as const;
 const EG = { margin: 'clamp(24px,3vw,32px) 0 10px', fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' } as const;
 
-export function EnfiaExamples({ year }: { year: number }) {
+/**
+ * `first`: ο αριθμός του πρώτου παραδείγματος. Ο οδηγός τα βάζει μέσα στην ενότητα
+ * των παραδειγμάτων του, μετά τα δικά του τρία. Εκεί αριθμούνται 4 και 5 (27/12/2026):
+ * ως χωριστή ενότητα έβγαζαν δεύτερο «Παράδειγμα 1» και «Παράδειγμα 2» στην ίδια
+ * σελίδα. Με `first` η δική τους επικεφαλίδα δεν γράφεται.
+ */
+export function EnfiaExamples({ year, first }: { year: number; first?: number }) {
   const examples = enfiaExamples(year);
+  const n0 = first ?? 1;
+  const lede = 'Με πλήρη ιδιοκτησία και χωρίς βοηθητικούς χώρους. Η αξία είναι εκτίμηση, τετραγωνικά επί την τιμή ζώνης, όπως στον υπολογιστή.';
   return (
-    <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
-      <SectionHead over={`Παραδείγματα ΕΝΦΙΑ ${year}`} title="Δύο ακίνητα, βήμα βήμα" />
+    <section className={first ? undefined : 'po-tool-more'} style={{ marginTop: first ? 'clamp(24px,3vw,32px)' : 'clamp(44px,6vw,72px)' }}>
+      {!first && <SectionHead over={`Παραδείγματα ΕΝΦΙΑ ${year}`} title="Δύο ακίνητα, βήμα βήμα" />}
       <p style={PROSE}>
-        {'Με πλήρη ιδιοκτησία και χωρίς βοηθητικούς χώρους. Η αξία είναι εκτίμηση, τετραγωνικά επί την τιμή ζώνης, όπως στον υπολογιστή.'}</p>
+        {first ? `Δύο ακόμη ακίνητα, με τα ποσά του υπολογιστή. ${lede}` : lede}</p>
       {examples.map((e, i) => (
         <div key={e.built}>
-          <h3 style={EG}>{`Παράδειγμα ${i + 1}: ${e.name} του ${e.built}`}</h3>
+          <h3 style={EG}>{`Παράδειγμα ${i + n0}: ${e.name} του ${e.built}`}</h3>
           <ToolLedger rows={[
             { k: 'Τετραγωνικά', v: `${fn(e.sqm)} τ.μ.`, kind: 'param' },
             { k: 'Τιμή ζώνης', v: `${fe(e.zonePrice)}/τ.μ.`, kind: 'param' },
@@ -43,7 +51,7 @@ export function EnfiaExamples({ year }: { year: number }) {
           <p style={{ margin: '10px 0 0', fontSize: 14 }}>
             {/* Αυτοτελής σύνδεσμος, όχι λέξη σε πρόταση: 44 στην αφή (`.po-tap`).
                 Το e2e:rendered του PR 401 τον έπιασε στα 17. */}
-            <Link href={e.href} className="lp-link po-tap" style={LINK}>{`Το παράδειγμα ${i + 1} στον υπολογιστή`}</Link>
+            <Link href={e.href} className="lp-link po-tap" style={LINK}>{`Το παράδειγμα ${i + n0} στον υπολογιστή`}</Link>
           </p>
         </div>
       ))}

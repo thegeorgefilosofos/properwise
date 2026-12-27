@@ -56,7 +56,7 @@ const P2_AMEND = kyaWithGazetteEn(SPITI_MOU_LEGAL.incomeAmendment);
 /** Η ΚΥΑ στα αγγλικά: «Joint Ministerial Decision 214590 ΕΞ 2026 (Government Gazette B 7749/21.12.2026)». */
 const KYA_EN = `Joint Ministerial Decision ${KYA.number} (Government Gazette B ${KYA.fek.replace(/^\S+\s*/, '')})`;
 /** Η `spitiMou3Line`, στα αγγλικά. */
-const LINE_3 = `The terms were set by ${KYA_EN}. The start of applications is announced by the ${HDB} and the banks; at the check on ${date(SPITI_MOU_3_OPENING.checkedAt)} it had not been announced. Approvals until ${date(K.applicationDeadline.value)}.`;
+const LINE_3 = `The terms were set by ${KYA_EN}. The start of applications is announced by the ${HDB} and the banks; at the check on ${date(SPITI_MOU_3_OPENING.checkedAt)} it had not been announced. Approvals run until ${date(K.applicationDeadline.value)}.`;
 function closedSentence(today: string): string {
   const s = spitiMouStatus(today);
   if (s.acceptsApplications) return '';
@@ -80,7 +80,7 @@ const TERMS: { label: string; text: string; ref: string }[] = [
   { label: 'No suitable home', ref: K.suitableHomeBaseSqm.ref, text: `Homes already owned count as suitable above ${K.suitableHomeBaseSqm.value} m² of main space, plus ${K.suitableHomeSpouseSqm.value} for a spouse, ${K.suitableHomeFirstChildrenSqm.value} for each of the first two children and ${K.suitableHomeNextChildSqm.value} from the third.` },
   { label: 'Property value', ref: K.maxPropertyValue.ref, text: `Up to ${f.feWhole(K.maxPropertyValue.value)}, as stated in the purchase contract.` },
   { label: 'Loan', ref: K.maxAmount.ref, text: `Up to ${f.fpRate(K.maxLtvPct.value)} of the value, at most ${f.feWhole(K.maxAmount.value)}, for ${K.minYears.value} to ${K.maxYears.value} years, no grace period.` },
-  { label: 'Funding', ref: `${K.programShare.ref}, 1.11, 1.12`, text: `${share(K.programShare.value)} from programme funds at ${f.fpRate(K.programRatePct.value)}, the rest from the bank at its own rate. Families with three or more children, single parents and people with disabilities pay ${share(1 - K.rateSubsidyShare.value)} of the bank’s interest.` },
+  { label: 'Funding', ref: `${K.programShare.ref}, 1.11, 1.12`, text: `${share(K.programShare.value)} from program funds at ${f.fpRate(K.programRatePct.value)}, the rest from the bank at its own rate. Families with three or more children, single parents and people with disabilities pay ${share(1 - K.rateSubsidyShare.value)} of the bank’s interest.` },
   { label: 'Floor area', ref: K.maxSqm.ref, text: `Up to ${K.maxSqm.value} m² of main space; with ${K.sqmBonusAboveChildren.value + 1} children ${spitiMou3MaxSqm(K.sqmBonusAboveChildren.value + 1)} m² and ${K.sqmBonusPerChild.value} more for each further child.` },
   { label: 'Building age', ref: K.builtBy.ref, text: `Built by ${date(K.builtBy.value)}; by ${date(K.builtByDisability.value)} for people with a disability of ${f.fpRate(K.disabilityPct.value)} or more.` },
   { label: 'Deadlines', ref: `${K.applicationDeadline.ref}, 3`, text: `Approval by ${date(K.applicationDeadline.value)}, loan contract by ${date(K.contractDeadline.value)}.` },
@@ -133,11 +133,11 @@ const PENDING = [
   'The eligibility certificate on gov.gr that goes with the application (Article 5 para. 1 point (g)).',
 ];
 const STEPS = [
-  { title: 'Check against the decision’s terms', body: 'Age, income for the last tax year, any home you already own, and the value, floor area and year of construction of the property.' },
-  { title: 'Expression of interest at a bank', body: INTEREST },
-  { title: 'Documents ready', body: 'ID, a family status certificate issued within a month, the E1 return for the last year or three years, the E9 return or the AADE asset register printout. For the property: the building permit and the Electronic Building Identity (Article 5 para. 1).' },
-  { title: 'The payment your income can carry', body: DSTI },
-  { title: 'A preliminary contract only after the property is checked', body: 'Approval is given for a specific property, after pre-approval. A property that misses the criteria ends the application.' },
+  { title: 'Check against the decision’s terms', body: 'What counts is your age, your income for the last tax year, any home you already own, and the value, floor area and year of construction of the property.' },
+  { title: 'Express interest at a bank', body: INTEREST },
+  { title: 'Get the documents ready', body: 'You need ID, a family status certificate issued within a month, the E1 return for the last year or three years, and the E9 return or the AADE asset register printout. For the property you need the building permit and the Electronic Building Identity (Article 5 para. 1).' },
+  { title: 'Work out the payment your income can carry', body: DSTI },
+  { title: 'Sign a preliminary contract only after the property is checked', body: 'Approval is given for a specific property, after pre-approval. If the property doesn’t meet the criteria, the application is rejected.' },
 ];
 
 const H1 = `${N3}: who qualifies, the terms and what changes`;
@@ -162,7 +162,7 @@ function Ext({ href, children }: { href: string; children: ReactNode }) {
 // The answer first (22/12/2026), 40 to 60 words, from the terms of the decision (lib/loans/spitiMou3.ts).
 const QUICK = `${N3} offers state-backed home loans to people aged ${K.ageMin.value} to ${K.ageMax.value} with income of ${f.feWhole(K.incomeMin.value)} `
   + `to ${f.feWhole(K.incomeSingle.value)} for a single person (${f.feWhole(K.incomeMarriedBase.value)} for a couple, plus `
-  + `${f.feWhole(K.incomeMarriedPerChild.value)} per child). It lends up to ${f.fpRate(K.maxLtvPct.value)} of the value and `
+  + `${f.feWhole(K.incomeMarriedPerChild.value)} per child). It lends up to ${f.fpRate(K.maxLtvPct.value)} of the value, capped at `
   + `${f.feWhole(K.maxAmount.value)}, for a home worth up to ${f.feWhole(K.maxPropertyValue.value)} (decision ${KYA.number}).`;
 
 export default function Page() {
@@ -171,14 +171,14 @@ export default function Page() {
   const FAQ: EnFaq[] = [
     { q: `When does ${N3} open?`, a: LINE_3 },
     { q: `Who is eligible for ${N3}?`, a: `People who reach ${K.ageMin.value} to ${K.ageMax.value} by 31 December of the application year (for a couple, one of the two), with taxable income from ${f.feWhole(K.incomeMin.value)} up to the limit for their household and no suitable home. The property is a first home worth up to ${f.feWhole(K.maxPropertyValue.value)} (${KYA_EN}, Articles 3 and 4).` },
-    { q: `How much can you borrow under ${N3}?`, a: `Up to ${f.fpRate(K.maxLtvPct.value)} of the contract value, at most ${f.feWhole(K.maxAmount.value)}, for ${K.minYears.value} to ${K.maxYears.value} years (${art(K.maxAmount.ref)}). ${share(K.programShare.value)} comes from programme funds at ${f.fpRate(K.programRatePct.value)} and the rest from the bank at its own rate, which has not been published yet.` },
+    { q: `How much can you borrow under ${N3}?`, a: `You can borrow up to ${f.fpRate(K.maxLtvPct.value)} of the contract value, at most ${f.feWhole(K.maxAmount.value)}, for ${K.minYears.value} to ${K.maxYears.value} years (${art(K.maxAmount.ref)}). ${share(K.programShare.value)} comes from program funds at ${f.fpRate(K.programRatePct.value)} and the rest from the bank at its own rate, which has not been published yet.` },
     { q: `Can a single person apply for ${N3}?`, a: `Yes, with taxable income of ${f.feWhole(K.incomeMin.value)} to ${f.feWhole(K.incomeSingle.value)} (${art(K.incomeSingle.ref)}). Divorced people without children count as single, with children as a single-parent family.` },
     { q: 'What is the expression of interest at the banks?', a: `${INTEREST} The application itself goes to one bank only, once the start is announced. Until then, what counts is the payment your income can carry; the mortgage calculator shows it.` },
     { q: `Is ${N2} still running?`, a: closed ? `${closed} ${OUTCOME} The new round is ${N3}.` : `It accepts applications until ${date(P2.applicationDeadline)}, on the terms of the body that runs it.` },
   ];
   const sections = [
     {
-      id: 'spiti-mou-3', over: '1. The new one', title: `${N3}: the terms of the decision`,
+      id: 'spiti-mou-3', over: '1. The new one', title: `Who qualifies for ${N3}? Income limits and terms`,
       body: <>
         <p className="lg-p">{`${KYA_EN} applies from its publication (Article 15). The terms are the same at every participating bank; the bank also assesses creditworthiness and values the property.`}</p>
         <dl aria-label={`The terms of ${N3}`} style={{ margin: '18px 0 0', borderBottom: '1px solid var(--border-subtle)' }}>
@@ -193,20 +193,24 @@ export default function Page() {
       </>,
     },
     {
-      id: 'still-missing', over: '2. Still missing', title: 'What remains before the start',
-      body: <ul className="lg-ul">{PENDING.map(l => <li key={l}>{l}</li>)}</ul>,
+      id: 'still-missing', over: '2. Start', title: `When does ${N3} open?`,
+      body: <>
+        <p className="lg-p">Four things remain before applications open:</p>
+        <ul className="lg-ul">{PENDING.map(l => <li key={l}>{l}</li>)}</ul>
+      </>,
     },
     {
-      id: 'from-today', over: '3. From today', title: 'What you can do now',
+      id: 'from-today', over: '3. From today', title: 'What can you do now?',
       body: <>
         <ol className="lg-ul">
           {STEPS.map(st => <li key={st.title}><strong style={STRONG}>{st.title}.</strong>{` ${st.body}`}</li>)}
         </ol>
         <p className="lg-p">The <Link href={CALC} className="lp-link" style={LINK}>mortgage calculator</Link> shows the payment at banks’ current rates. A payment under the program will follow once the participating banks’ rates are published.</p>
+        <p className="lg-p">Besides the loan, a purchase has transfer tax, notary fees and other costs: see <Link href="/en/property-purchase-costs" className="lp-link" style={LINK}>property purchase costs</Link>.</p>
       </>,
     },
     {
-      id: 'comparison', over: '4. Comparison', title: 'I, II and III, criterion by criterion',
+      id: 'comparison', over: '4. Comparison', title: `How does ${N3} differ from I and II?`,
       body: <>
         <p className="lg-p">{`The III column is from ${KYA_EN}; the article is under each value.`}</p>
         <div className="po-table-box" style={{ marginTop: 14 }}>
@@ -227,14 +231,14 @@ export default function Page() {
       </>,
     },
     {
-      id: 'spiti-mou-1', over: '5. The first', title: `${N1}: what it offered`,
+      id: 'spiti-mou-1', over: '5. The first', title: `What did ${N1} offer?`,
       body: <>
         <p className="lg-p">{`The first program was run by ${DYPA}, the Public Employment Service; legal basis: ${P1_BASIS}. Applications ran from ${date(P1.applicationsFrom)} to ${date(P1.applicationsTo)}. It was for young people and couples aged ${P1.ageMin} to ${P1.ageMax}, for a first home worth up to ${f.feWhole(P1.maxPropertyValue)} and up to ${P1.maxSqm} m², in a building at least ${P1.minBuildingAgeYears} years old.`}</p>
         <p className="lg-p">{`The loan went up to ${f.feWhole(P1.maxAmount)}. ${share(P1.interestFreeShare)} came from ${DYPA} without interest and the rest from the bank at its own rate. How many loans were finally signed was not found in an official report.`}</p>
       </>,
     },
     {
-      id: 'spiti-mou-2', over: '6. The second', title: `${N2}: what it offered`,
+      id: 'spiti-mou-2', over: '6. The second', title: `What did ${N2} offer?`,
       body: <>
         <p className="lg-p">{`The second was run by the ${HDB} with Recovery and Resilience Facility funds; legal basis: ${P2_KYA}. It raised the age limit to ${P2.ageMax}, the loan to ${f.feWhole(P2.maxAmount)} and the property value to ${f.feWhole(P2.maxPropertyValue)}. Applications closed on ${date(P2.applicationDeadline)} and signing on ${date(P2.contractDeadline)}.`}</p>
         <p className="lg-p">{OUTCOME}</p>

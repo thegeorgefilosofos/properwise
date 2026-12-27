@@ -79,8 +79,12 @@ export function GuideMain({ children, rail }: { children: ReactNode; rail?: Guid
 
 type GuideRailProps = {
   sections: readonly GuideSection[];
-  /** Ο υπολογισμός του οδηγού, ο ίδιος με το `GuideCta` πιο κάτω. */
-  cta: { href: string; action: string };
+  /**
+   * Ο υπολογισμός του οδηγού, ο ίδιος με το `GuideCta` πιο κάτω. Με `note` η γραμμή
+   * κάτω από το κουμπί αλλάζει: όταν η δράση δεν είναι υπολογισμός αλλά άλλος οδηγός,
+   * το «Στη συσκευή, χωρίς εγγραφή» δεν περιγράφει αυτό που ανοίγει.
+   */
+  cta: { href: string; action: string; note?: string };
   /**
    * «Με μια ματιά»: τα τρία ως πέντε νούμερα που ψάχνει όποιος ανοίγει τον
    * οδηγό, ΑΠΟ ΤΟΝ ΚΩΔΙΚΑ (lib/tax/**, lib/billing/**), ποτέ γραμμένα στο χέρι.
@@ -136,7 +140,7 @@ export function ReadingRail({ items, cta, glance, words, foot }: {
 }
 
 function GuideRail({ sections, cta, glance, guide }: GuideRailProps) {
-  return <ReadingRail items={[...sections, SOURCES_SECTION]} cta={cta} glance={glance} words={RAIL_EL}
+  return <ReadingRail items={[...sections, SOURCES_SECTION]} cta={cta} glance={glance} words={cta.note ? { ...RAIL_EL, note: cta.note } : RAIL_EL}
     foot={guide ? glanceFoot(guide) : undefined} />;
 }
 
@@ -384,14 +388,16 @@ export function GuideTable({ caption, head, rows, min }: {
  * υπολογισμών κάτω από το κουμπί.
  */
 
-export function GuideCta({ title, href, action, children }: {
+export function GuideCta({ title, href, action, children, over = 'Υπολογισμός', note = CALC_NOTE }: {
   title: string; href: string; action: string; children: ReactNode;
+  /** Η ετικέτα πάνω από τον τίτλο και η γραμμή κάτω από το κουμπί, όταν η δράση δεν είναι υπολογισμός. */
+  over?: string; note?: string;
 }) {
   return (
     // `gd-end-cta`: στην οθόνη με τη στήλη το κουμπί της στήλης οδηγεί ήδη στον
     // ίδιο υπολογισμό· η κάρτα μένει για το κινητό (globals.css).
     <section className="po-tool-more gd-end-cta" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
-      <SectionHead over="Υπολογισμός" title={title} />
+      <SectionHead over={over} title={title} />
       <div style={{
         padding: 'clamp(16px, 4vw, 22px)', borderRadius: T.radius.card,
         border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)',
@@ -411,7 +417,7 @@ export function GuideCta({ title, href, action, children }: {
           {action}
         </Link>
         <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--text-tertiary)' }}>
-          {CALC_NOTE}
+          {note}
         </p>
       </div>
     </section>

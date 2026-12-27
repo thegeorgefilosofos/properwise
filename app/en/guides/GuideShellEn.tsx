@@ -8,7 +8,8 @@ import { GUIDE_SHELL_EN as S, enGuides } from '@/lib/i18n/en/guides';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, WRAP, WRAP_PAD } from '../../PublicChrome';
 import { BackLink } from '../../BackLink';
 import { LocaleLink } from '../../LangSwitcher';
-import { guideAt } from '../../odigos/guides';
+import { guideAt, relatedGuides, LISTED_GUIDES } from '../../odigos/guides';
+import { ruleRows, distinctSources } from '../../thema/rules';
 import { shareImage, type ShareSlug } from '../../og/share';
 import { GuideH2, ReadingRail, type GlanceFact } from '../../odigos/GuideParts';
 import { refsOnly } from '@/components/Hyphen';
@@ -23,6 +24,8 @@ export type EnSection = { id: string; over: string; title: string; body: ReactNo
 export type EnFaq = { q: string; a: string };
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
+/** Όσοι και στο ελληνικό «Διάβασε ακόμη» (GuideParts, `RELATED_MAX`). */
+const RELATED_MAX = 4;
 
 export function GuideShellEn({ el, path, share, h1, description, about, intro, sections, sources, faq, faqTitle, cta, quick, glance }: {
   el: string; path: string;
@@ -40,7 +43,15 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
   const guide = guideAt(el);
   const f = fmtFor('en');
   const toc = [...sections, { id: 'sources', title: S.sourcesTitle }];
-  const related = enGuides().filter(g => g.el !== el);
+  // ΤΕΣΣΕΡΙΣ ΣΧΕΤΙΚΟΙ, ΟΧΙ ΟΛΟΙ (27/12/2026). Το «Read next» έδειχνε και τους δώδεκα
+  // άλλους αγγλικούς οδηγούς σε κάθε σελίδα: δώδεκα ίδιοι σύνδεσμοι δεν λένε ποιος
+  // είναι ο σχετικός. Ίδια σειρά με το ελληνικό κέλυφος (`relatedGuides`, guides.ts:
+  // πρώτα όσοι μοιράζονται εργαλείο ή θέμα, μετά κυκλικά), κομμένη στους οδηγούς
+  // που έχουν αγγλική σελίδα.
+  const en = enGuides();
+  const related = relatedGuides(guide, LISTED_GUIDES.length)
+    .flatMap(g => en.filter(x => x.el === g.href))
+    .slice(0, RELATED_MAX);
   // ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ ΜΕΤΑ ΤΗΝ ΠΡΩΤΗ ΑΠΑΝΤΗΣΗ (22/12/2026). Στα αγγλικά το 82%
   // έφευγε από την πρώτη σελίδα και ο υπολογισμός ήταν μόνο στο τέλος (στο
   // κινητό) ή στη στήλη (από τα 1100). Ενας σύνδεσμος κειμένου προς τον ίδιο
@@ -59,6 +70,9 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
             datePublished: guide.published, dateModified: guide.updated, mainEntityOfPage: siteUrl(path),
             isPartOf: { '@id': WEBSITE_ID }, author: ORG_REF, publisher: ORG_REF,
             about: { '@type': 'Thing', name: about },
+            // Οι επίσημες πηγές των κανόνων του οδηγού (μητρώο ισχύος), όπως στο ελληνικό
+            // κέλυφος (`guideJsonLd`): το αγγλικό άρθρο δεν δήλωνε καμία πηγή.
+            citation: distinctSources(ruleRows(guide.rules)).map(x => x.href),
           },
           breadcrumbJsonLd([{ name: 'Guides', path: '/en/guides' }, { name: h1, path }], HOME_CRUMB_EN),
           { '@type': 'FAQPage', inLanguage: 'en', mainEntity: faq.map(x => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })) },
@@ -83,21 +97,23 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
               {S.translated}{' '}<LocaleLink to="el" href={el} className="lp-link">{S.readGreek}</LocaleLink>
             </p>
           </div>
-          <nav aria-label={S.toc} className="lg-toc" style={{ marginTop: 'clamp(24px,3vw,32px)' }}>
-            <div className="lg-toc-h">{S.toc}</div>
-            <ol className="lg-toc-list">
-              {toc.map((s, i) => <li key={s.id}><a href={`#${s.id}`}><span className="lg-toc-n">{i + 1}</span>{s.title}</a></li>)}
-            </ol>
-          </nav>
+          {/* Η ΑΠΑΝΤΗΣΗ ΠΡΙΝ ΑΠΟ ΤΑ ΠΕΡΙΕΧΟΜΕΝΑ (27/12/2026), όπως στους ελληνικούς
+              οδηγούς: ο αναγνώστης και η μηχανή συναντούσαν πρώτα τον κατάλογο. */}
           {quick && (
             <section aria-label={S.quick} className="gd-quick">
               <div className="gd-quick-k">{S.quick}</div>
               <p className="gd-quick-p">{refsOnly(quick)}</p>
             </section>
           )}
+          {quick && next}
+          <nav aria-label={S.toc} className="lg-toc" style={{ marginTop: 'clamp(24px,3vw,32px)' }}>
+            <div className="lg-toc-h">{S.toc}</div>
+            <ol className="lg-toc-list">
+              {toc.map((s, i) => <li key={s.id}><a href={`#${s.id}`}><span className="lg-toc-n">{i + 1}</span>{s.title}</a></li>)}
+            </ol>
+          </nav>
           {/* Οι παραπομπές, οι μονάδες και η «·» δεν σπάνε στη γραμμή (`bindRefs`),
               όπως στους ελληνικούς οδηγούς (`GuideMain`). Χωρίς ενωτικά. */}
-          {quick && next}
           {refsOnly(intro)}
           {!quick && next}
           {sections.map(s => (
