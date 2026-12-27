@@ -552,14 +552,16 @@ export async function upsertBySource(
   db: Db, scope: Scope, prefix: string, drafts: EventDraft[],
   opts: { refresh?: boolean; fields?: (keyof CalendarEventsRow)[] } = {},
 ): Promise<Outcome> {
-  const { rows: existing, error: readError } = await read<{ id: string; source: string | null }>(
-    scoped(db, scope.propertyId, 'id,source').like('source', `${prefix}%`));
+  const { rows: existing, error: readError } = await read<{ id: string; source: string | null; recurring: boolean | null }>(
+    scoped(db, scope.propertyId, 'id,source,recurring').like('source', `${prefix}%`));
   // Ίδια στένωση τύπου με το `replaceSource` παραπάνω.
   if (readError) return { data: null, error: readError as Outcome['error'] };
 
   const idBySource = new Map<string, string>();
   for (const r of existing) {
-    if (r.source) idBySource.set(r.source, r.id);
+    // Η σειρά, όχι μια πληρωμένη ημέρα της με την ίδια πηγή: το φρεσκάρισμα θα
+    // μετακινούσε την πληρωμή στον επόμενο μήνα και θα άφηνε τη σειρά πίσω.
+    if (r.source && (r.recurring || !idBySource.has(r.source))) idBySource.set(r.source, r.id);
   }
 
   const fresh = drafts.filter(d => !idBySource.has(d.source ?? prefix));
@@ -587,8 +589,11 @@ export async function upsertBySource(
 export async function bySource(
   db: Db, propertyId: string, source: string, columns: string,
 ): Promise<Partial<CalendarEventsRow> | null> {
+  // Η πληρωμένη ημέρα μιας σειράς κρατά την ΠΗΓΗ της σειράς (payOccurrence), άρα οι
+  // γραμμές μπορεί να είναι πολλές: πρώτη η σειρά. Με σκέτο `maybeSingle` οι δύο
+  // γραμμές έδιναν σφάλμα και η υπενθύμιση ενοικίου δεν ενημερωνόταν.
   return readRow<Partial<CalendarEventsRow>>(
-    scoped(db, propertyId, columns).eq('source', source).maybeSingle());
+    scoped(db, propertyId, columns).eq('source', source).order('recurring', { ascending: false, nullsFirst: false }).limit(1).maybeSingle());
 }
 
 /**
@@ -619,6 +624,20 @@ export async function ofUserById<T = CalendarEventsRow>(
 ): Promise<{ row: T | null; error: DbError | null }> {
   const { data, error } = await db.from(TABLE).select(columns).eq('id', id).eq('user_id', userId).maybeSingle();
   return { row: (data as T | null) ?? null, error: error as DbError | null };
+}
+
+/** Τα γεγονότα μιας ημέρας ενός ακινήτου, ΜΟΝΟ του χρήστη (lib/calendar/payOccurrence.ts). */
+export async function dayRowsOfUser(
+  db: Db, userId: string, propertyId: string | null, date: string,
+): Promise<ReadResult<Pick<CalendarEventsRow, 'id' | 'status' | 'source' | 'title' | 'recurring'>>> {
+  if (!propertyId) return { rows: [], error: null };
+  return read(db.from(TABLE).select('id,status,source,title,recurring')
+    .eq('user_id', userId).eq('property_id', propertyId).eq('event_date', date));
+}
+
+/** Οι εξαιρεμένες ημέρες μιας σειράς, ΜΟΝΟ αν ανήκει στον χρήστη. */
+export function setExdatesOfUser(db: Db, userId: string, id: string, exdates: string[]): PromiseLike<{ error: DbError | null }> {
+  return db.from(TABLE).update({ recurrence_exdates: exdates }).eq('id', id).eq('user_id', userId);
 }
 
 /** Η κατάσταση ενός γεγονότος, ΜΟΝΟ αν ανήκει στον χρήστη. */
