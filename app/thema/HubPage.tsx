@@ -29,6 +29,7 @@ import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { fe, feWhole, fpRate, grDate, grDateOf } from '@/lib/core/format';
 import { athensToday } from '@/lib/core/time';
+import { LateRebateNote } from '../odigos/epistrofi-enoikiou/LateRebateNote';
 import {
   RENTAL_TAX_BRACKETS_2026, rentalIncomeTax, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT,
   CLIMATE_LEVY_FROM_2025,
@@ -501,6 +502,7 @@ export function HubPage({ hub }: { hub: TopicHub }) {
           </h1>
           <Byline updated={updated} checked={taxLimitAsOf(c.limits).checkedAt} anchor={{ href: '#nomiki-vasi', label: 'Νομική βάση' }} />
           <GuideQuickAnswer>{c.answer}</GuideQuickAnswer>
+          {hub.slug === TENANTS_SLUG && <LateRebateNote today={athensToday()} compact />}
           <p style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0, textWrap: 'pretty' }}>{c.lede}</p>
         </>} />
 

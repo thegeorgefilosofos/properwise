@@ -232,10 +232,10 @@ export function dyoDromoiFacts(date: string, opts: { otherGross?: number; input?
 
   // ═══ Τα γεγονότα ═════════════════════════════════════════════════════════
   const VR = { validity: 'rental-brackets' }, VM = { validity: 'municipal-accommodation-tax' };
-  const vr = validTo('rental-brackets'), vm = validTo('municipal-accommodation-tax');
+  // Η κλίμακα δεν έχει λήξη στον νόμο (validTo null από 27.12.2026): το παράδειγμα κρατά τη χρονιά του.
+  const vr = validTo('rental-brackets') ?? `${year}-12-31`, vm = validTo('municipal-accommodation-tax');
   // Το τέλος παρεπιδημούντων δεν έχει λήξη στον νόμο (άρθρα 401 και 402 του Κώδικα
   // Τοπικής Αυτοδιοίκησης): `validTo: null` στο μητρώο, άρα κανένα γεγονός «validMun».
-  if (!vr) throw new Error('Η κλίμακα δεν έχει ημερομηνία λήξης στο μητρώο.');
   const dmy = (iso: string) => iso.split('-').reverse().join('/');
   put(fact('year', year, String(year), 'Η χρονιά της κλίμακας (lib/billing/greekTax.ts: rentalBracketsForYear)', { ...VR, kind: 'date' }));
   put(fact('validRental', vr, dmy(vr), 'lib/legal/validity.ts (rental-brackets.validTo)', { ...VR, kind: 'date' }));
