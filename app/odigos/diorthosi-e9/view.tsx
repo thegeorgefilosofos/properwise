@@ -27,6 +27,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { nextWorkingDay } from '@/lib/calendar/greekHolidays';
 import { siteUrl } from '@/lib/core/site';
 import { fe, feWhole, grDate } from '@/lib/core/format';
 import { monthGen } from '@/lib/core/months';
@@ -65,7 +66,8 @@ const BY = `${E9.changeBy.day} ${monthGen(E9.changeBy.month - 1)}`;
 const YEARS = ASSESSMENT_LIMITATION_YEARS;
 // Το παράδειγμα της προθεσμίας: μεταβολή μέσα στο 2026, δήλωση έως 31/01/2027.
 const EX_CHANGE = '2026-05-20';
-const EX_DUE = e9DeadlineFor(EX_CHANGE);
+// Η 31/01/2027 είναι Κυριακή: η προθεσμία πάει στην επόμενη εργάσιμη (ΚΦΔ άρθρο 7 παρ. 1).
+const EX_DUE = nextWorkingDay(e9DeadlineFor(EX_CHANGE));
 const EX_LIMIT = assessmentLimitationEnd(Number(EX_DUE.slice(0, 4)));
 const STRONG = { color: 'var(--text-primary)' } as const;
 
@@ -183,7 +185,7 @@ const SECTIONS: readonly DocSection[] = [
       </p>
       <p className="lg-p">
         <strong style={STRONG}>{'Παράδειγμα. '}</strong>
-        {`Μεταβολή στις ${grDate(EX_CHANGE)} δηλώνεται έως τις ${grDate(EX_DUE)}. Με τον κανόνα των ${YEARS}\u00a0ετών, η δήλωση αυτή τροποποιείται έως τις ${grDate(EX_LIMIT)}.`}
+        {`Μεταβολή στις ${grDate(EX_CHANGE)} δηλώνεται έως τις ${grDate(EX_DUE)}, γιατί η 31η Ιανουαρίου πέφτει Κυριακή. Με τον κανόνα των ${YEARS}\u00a0ετών, η δήλωση αυτή τροποποιείται έως τις ${grDate(EX_LIMIT)}.`}
       </p>
     </>,
   },

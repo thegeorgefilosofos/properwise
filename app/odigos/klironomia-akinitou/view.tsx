@@ -257,7 +257,7 @@ export default function Page() {
   return (
     <GuideDoc description={DESC}
       guide={GUIDE} h1={H1}
-      quick={`Η κληρονομιά αποκτάται αυτόματα με τον θάνατο και αποποιείται σε ${months(RENUNCIATION.months)} (ΑΚ ${AK.acquisition}–${AK.deadline}). Για θανάτους από ${NEW_FROM} ο κληρονόμος δεν ευθύνεται με τη δική του περιουσία για τα χρέη, εκτός αν διαθέσει την κληρονομιά ελεύθερα (ΑΚ ${AK.liability}). Η δήλωση φόρου υποβάλλεται σε ${months(INHERITANCE_DEADLINES.domesticMonths)}. Για σύζυγο και παιδιά τα πρώτα ${A_FREE} κάθε μερίδας δεν φορολογούνται (άρθρο 79 ν. 5219/2025).`}
+      quick={`Η κληρονομιά αποκτάται αυτόματα με τον θάνατο και αποποιείται σε ${months(RENUNCIATION.months)} (ΑΚ ${AK.acquisition}–${AK.deadline}). Για θανάτους από ${NEW_FROM} ο κληρονόμος δεν ευθύνεται με τη δική του περιουσία για τα χρέη, με λίγες εξαιρέσεις (ΑΚ ${AK.liability}). Η δήλωση φόρου υποβάλλεται σε ${months(INHERITANCE_DEADLINES.domesticMonths)}. Για σύζυγο και παιδιά τα πρώτα ${A_FREE} κάθε μερίδας δεν φορολογούνται (άρθρο 79 ν. 5219/2025).`}
       intro={<p className="lg-p">{'Ο οδηγός παρουσιάζει τα βήματα με τη σειρά που συμβαίνουν: αποδοχή ή αποποίηση, ευθύνη για τα χρέη, φόρος ανά κατηγορία συγγένειας, απαλλαγή πρώτης κατοικίας, προθεσμίες και πληρωμή.'}</p>}
       sections={SECTIONS}
       sources={SOURCE_LINES}
