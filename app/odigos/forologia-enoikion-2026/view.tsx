@@ -100,7 +100,7 @@ const FAQ: GuideFaqItem[] = [
   {
     q: `Η έκπτωση ${DEDUCTION} θέλει αποδείξεις;`,
     a: 'Όχι για την τεκμαρτή δαπάνη της περ. α΄ της παρ. 3 του άρθρου 39 ΚΦΕ: αναγνωρίζεται '
-     + `ποσοστό ${DEDUCTION} για επισκευές και συντήρηση χωρίς προσκόμιση δικαιολογητικών.`,
+     + `ποσοστό ${DEDUCTION} για επισκευές και συντήρηση χωρίς να χρειάζονται δικαιολογητικά.`,
   },
   {
     q: `Από πότε χάνω το ${DEDUCTION} αν εισπράττω μετρητά;`,
@@ -206,13 +206,13 @@ const S = {
   scale: { id: 'klimaka', over: '1. Η κλίμακα', title: 'Ποια είναι η κλίμακα φορολογίας ενοικίων;' },
   deduction: { id: 'ekptosi', over: '2. Δαπάνες', title: 'Πόση είναι η τεκμαρτή έκπτωση;' },
   bank: { id: 'trapeziki-eispraxi', over: '3. Τρόπος πληρωμής', title: 'Πρέπει το ενοίκιο να πληρώνεται μέσω τράπεζας;' },
-  examples: { id: 'paradeigmata', over: '4. Στην πράξη', title: 'Πόσος φόρος βγαίνει στην πράξη;' },
+  examples: { id: 'paradeigmata', over: '4. Στην πράξη', title: 'Πόσο φορολογείται το ενοίκιο; Τρία παραδείγματα' },
 } as const;
 
 /** «Με μια ματιά»: η κλίμακα, το όριο, η έκπτωση και η τράπεζα, από το greekTax και το presumptive. */
 const GLANCE: readonly GlanceFact[] = [
   { k: `Κλίμακα ${FIRST_YEAR_NEW_BRACKETS}`, v: NEW_SCALE },
-  { k: `Ο ${TOP_RATE}`, v: `πάνω από ${feWhole(THRESHOLD)}` },
+  { k: `Συντελεστής ${TOP_RATE}`, v: `πάνω από ${feWhole(THRESHOLD)}` },
   { k: 'Τεκμαρτή έκπτωση', v: DEDUCTION },
   { k: 'Μέσω τράπεζας', v: `από ${BANK_FROM}` },
 ];
@@ -245,11 +245,9 @@ export default function Page() {
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
         <GuideToc sections={Object.values(S)} />
 
-        {/* Εισαγωγή. Το «φορολογείται χωριστά από τον μισθό» και ο στόχος του
-            οδηγού τα λέει πια η σύντομη απάντηση (21/12/2026). */}
-        <p className="lg-p">
-          {`Για τα εισοδήματα που αποκτώνται το φορολογικό έτος ${FIRST_YEAR_NEW_BRACKETS} (και δηλώνονται το ${FIRST_YEAR_NEW_BRACKETS + 1}) ισχύει η αναμορφωμένη κλίμακα του άρθρου 8 του ν. 5246/2025: ${rateSeries(NEW)}. Το ${ratePct(BELOW_TOP.rate)} καλύπτει πλέον έως και τις ${feWhole(BELOW_TOP.to)} φορολογητέου εισοδήματος (έως το ${OLD_YEAR} σταματούσε στις ${feWhole(BELOW_TOP_OLD.to)}).`}
-        </p>
+        {/* ΧΩΡΙΣ ΕΙΣΑΓΩΓΗ ΠΟΥ ΞΑΝΑΛΕΕΙ ΤΗΝ ΑΠΑΝΤΗΣΗ (27/12/2026). Η παράγραφος εδώ
+            επαναλάμβανε την κλίμακα και το έτος της «Σύντομης απάντησης»· η μόνη
+            νέα πρότασή της, η σύγκριση με την προηγούμενη χρονιά, πήγε στην ενότητα 1. */}
 
         {/* 1. Η κλίμακα 2026 */}
         <H2 {...S.scale} />
@@ -259,18 +257,18 @@ export default function Page() {
         <GuideTable caption="Εισόδημα από ακίνητη περιουσία (ανά έτος)"
           head={['Εισόδημα', 'Συντελεστής']} min="280px" rows={SCALE} />
         <ul className="lg-ul" style={{ marginTop: 16 }}>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Κλιμακωτή φορολόγηση:'}</strong>{' κάθε τμήμα του φορολογητέου εισοδήματος φορολογείται με τον δικό του συντελεστή.'}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Χωρίς αφορολόγητο τύπου μισθωτών:'}</strong>{` από το πρώτο ευρώ ισχύει το ${ratePct(NEW[0].rate)}.`}</li>
-          <li>{`Το φορολογητέο ποσό είναι συνήθως το ${TAXED_SHARE} των ακαθάριστων μισθωμάτων (βλ. την επόμενη ενότητα).`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Η φορολόγηση είναι κλιμακωτή:'}</strong>{' κάθε τμήμα του φορολογητέου εισοδήματος φορολογείται με τον δικό του συντελεστή.'}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Δεν υπάρχει αφορολόγητο όριο, όπως στους μισθούς:'}</strong>{` από το πρώτο ευρώ ισχύει το ${ratePct(NEW[0].rate)}.`}</li>
+          <li>{`Το φορολογητέο ποσό είναι συνήθως το ${TAXED_SHARE} των ακαθάριστων μισθωμάτων (δες την επόμενη ενότητα).`}</li>
         </ul>
         <p className="lg-p">
-          {`Έως και το φορολογικό έτος ${OLD_YEAR} ίσχυε η κλίμακα: ${scaleText(OLD_YEAR)}. Από το ${FIRST_YEAR_NEW_BRACKETS} ισχύει η κλίμακα: ${scaleText(FIRST_YEAR_NEW_BRACKETS)}.`}
+          {`Έως και το φορολογικό έτος ${OLD_YEAR} ίσχυε η κλίμακα: ${scaleText(OLD_YEAR)}. Από το ${FIRST_YEAR_NEW_BRACKETS} ισχύει η κλίμακα: ${scaleText(FIRST_YEAR_NEW_BRACKETS)}. Το ${ratePct(BELOW_TOP.rate)} καλύπτει πλέον έως και τις ${feWhole(BELOW_TOP.to)} φορολογητέου εισοδήματος (έως το ${OLD_YEAR} σταματούσε στις ${feWhole(BELOW_TOP_OLD.to)}).`}
         </p>
 
         {/* 2. Τεκμαρτή έκπτωση 5% */}
         <H2 {...S.deduction} />
         <p className="lg-p">
-          {`Νομική βάση: άρθρο 39 παρ. 3 περ. α΄ ν. 4172/2013 (ΚΦΕ). Για φυσικό πρόσωπο που εκμισθώνει ή παραχωρεί ακίνητο, εκπίπτει ποσοστό πέντε τοις εκατό (${DEDUCTION}) για δαπάνες επισκευής, συντήρησης, ανακαίνισης ή άλλες πάγιες και λειτουργικές δαπάνες, χωρίς προσκόμιση αποδείξεων για αυτή την τεκμαρτή δαπάνη.`}
+          {`Νομική βάση: άρθρο 39 παρ. 3 περ. α΄ ν. 4172/2013 (ΚΦΕ). Για φυσικό πρόσωπο που εκμισθώνει ή παραχωρεί ακίνητο, εκπίπτει ποσοστό πέντε τοις εκατό (${DEDUCTION}) για δαπάνες επισκευής, συντήρησης, ανακαίνισης ή άλλες πάγιες και λειτουργικές δαπάνες, χωρίς να χρειάζονται αποδείξεις.`}
         </p>
         <ul className="lg-ul">
           <li><strong style={{ color: 'var(--text-primary)' }}>{'Ακαθάριστα ενοίκια έτους:'}</strong>{' Ε'}</li>
@@ -282,6 +280,8 @@ export default function Page() {
         <H2 {...S.bank} />
         <p className="lg-p">
           {`Νομική βάση: άρθρο 210 του ν. 5222/2025 (ΦΕΚ Α΄ 134/28.07.2025), που πρόσθεσε παρ. 5 στο άρθρο 39 ΚΦΕ. Αν το μίσθωμα δεν εξοφληθεί σε τραπεζικό λογαριασμό του εκμισθωτή που έχει δηλωθεί στην ΑΑΔΕ, δεν εφαρμόζεται η περ. α΄ της παρ. 3· χάνεται η τεκμαρτή έκπτωση ${DEDUCTION}.`}
+          {' Τι μετρά ως πληρωμή μέσω τράπεζας και τι γίνεται με τα μετρητά το εξηγεί ο οδηγός '}
+          <Link href="/odigos/enoikio-meso-trapezas" className="lp-link" style={LINK_STYLE}>Ενοίκιο μέσω τράπεζας</Link>.
         </p>
         <div className="po-table-box" style={{ marginTop: 14 }}>
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
@@ -361,7 +361,7 @@ export default function Page() {
             εφαρμόζεται η περίπτωση Β», με ποσά της κλίμακας 2026· με την κλίμακα
             του 2025 τα ίδια ακαθάριστα δίνουν άλλο φόρο. */}
         <p className="lg-p" style={{ marginTop: 16 }}>
-          {`Διαφορά ${feWhole(EX3_WITHOUT.tax - EX3_WITH.tax)}. Η στήλη «Χωρίς έκπτωση» δείχνει τον φόρο όταν όλο το ενοίκιο της χρονιάς εισπράττεται μετρητά, όπως θα ισχύει από το ${FIRST_YEAR_BANK_RECEIPT + 1}· το ${FIRST_YEAR_BANK_RECEIPT} η κύρωση πιάνει μόνο όσα εισπράττονται από την 1η ${monthGen(FIRST_MONTH_BANK_RECEIPT - 1)}. Για τα εισοδήματα του ${FIRST_YEAR_BANK_RECEIPT - 1} ισχύει η στήλη με την έκπτωση.`}
+          {`Διαφορά ${feWhole(EX3_WITHOUT.tax - EX3_WITH.tax)}. Η στήλη «Χωρίς έκπτωση» δείχνει τον φόρο όταν όλο το ενοίκιο της χρονιάς εισπράττεται μετρητά, όπως θα ισχύει από το ${FIRST_YEAR_BANK_RECEIPT + 1}· το ${FIRST_YEAR_BANK_RECEIPT} η κύρωση αφορά μόνο όσα εισπράττονται από την 1η ${monthGen(FIRST_MONTH_BANK_RECEIPT - 1)}. Για τα εισοδήματα του ${FIRST_YEAR_BANK_RECEIPT - 1} ισχύει η στήλη με την έκπτωση.`}
         </p>
 
 
@@ -372,7 +372,9 @@ export default function Page() {
           {'Με το ενοίκιο και τους μήνες. Ο υπολογισμός γίνεται στη συσκευή. Ο ΕΝΦΙΑ βγαίνει χωριστά, στον '}
           <Link href="/ypologismos-enfia" className="lp-link" style={LINK_STYLE}>υπολογισμό ΕΝΦΙΑ</Link>
           {'. Τα δύο μαζί, ως ποσοστό της αξίας του ακινήτου, φαίνονται στην '}
-          <Link href="/kathari-apodosi" className="lp-link" style={LINK_STYLE}>καθαρή απόδοση</Link>.
+          <Link href="/kathari-apodosi" className="lp-link" style={LINK_STYLE}>καθαρή απόδοση</Link>
+          {'. Πού γράφεται το ενοίκιο στη δήλωση το δείχνει η '}
+          <Link href="/symplirosi-e2" className="lp-link" style={LINK_STYLE}>συμπλήρωση του Ε2</Link>.
         </GuideCta>
 
         {/* Συχνές ερωτήσεις */}

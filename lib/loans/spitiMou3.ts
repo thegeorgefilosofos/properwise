@@ -296,7 +296,7 @@ export function spitiMou3Check(i: SpitiMou3Input, today = '2026-12-22'): SpitiMo
 export function spitiMou3Line(): string {
   return `Οι όροι ορίστηκαν με την ${SPITI_MOU_3_KYA.label}. Την ημέρα που ανοίγουν οι αιτήσεις την ανακοινώνουν η ΕΑΤ `
     + `και οι τράπεζες· στον έλεγχο της ${date(SPITI_MOU_3_OPENING.checkedAt)} δεν είχε ανακοινωθεί. `
-    + `Υπαγωγή έως ${date(K.applicationDeadline.value)}.`
+    + `Η υπαγωγή γίνεται έως ${date(K.applicationDeadline.value)}.`
 }
 
 export type TermLine = { label: string; text: string; ref: string }
@@ -314,7 +314,7 @@ export function spitiMou3TermLines(): TermLine[] {
     { label: 'Εισόδημα, μονογονεϊκή οικογένεια', ref: K.incomeSingleParentBase.ref,
       text: `${feWhole(K.incomeMin.value)} έως ${feWhole(K.incomeSingleParentBase.value)}, συν ${feWhole(K.incomeSingleParentPerChild.value)} για κάθε παιδί πέρα από το πρώτο.` },
     { label: 'Ποιο εισόδημα', ref: K.incomeMin.ref,
-      text: 'Το φορολογητέο του τελευταίου φορολογικού έτους, οικογενειακό για ζευγάρι. Αν περνά το ανώτατο, μετρά ο μέσος όρος της τελευταίας τριετίας· για το κατώτατο όχι.' },
+      text: 'Το φορολογητέο του τελευταίου φορολογικού έτους, οικογενειακό για ζευγάρι. Αν ξεπερνά το ανώτατο όριο, μετρά ο μέσος όρος της τελευταίας τριετίας· για το κατώτατο όχι.' },
     { label: 'Κατοικία που έχει ήδη', ref: K.suitableHomeBaseSqm.ref,
       text: `Κατάλληλη θεωρείται πάνω από ${fn(K.suitableHomeBaseSqm.value)} τ.μ. κύριων χώρων, συν ${fn(K.suitableHomeSpouseSqm.value)} για σύζυγο, `
         + `${fn(K.suitableHomeFirstChildrenSqm.value)} για καθένα από τα δύο πρώτα παιδιά και ${fn(K.suitableHomeNextChildSqm.value)} από το ${nextChild === 3 ? 'τρίτο' : `${nextChild}ο`}. `
