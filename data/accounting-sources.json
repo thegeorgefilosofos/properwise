@@ -809,7 +809,8 @@
     "url": "https://api.et.gr/apiFEK/1/2026/221/pdf",
     "sha256": "4f46296aeba4e4001906537e8f374d1399911558ccb84c7bbc31ad5a0c7a0907",
     "uses": [
-      "lib/documents/rentCap.ts"
+      "lib/documents/rentCap.ts",
+      "lib/documents/rentAdjustment.ts"
     ],
     "watch": "Νέα παράταση του ορίου για το 2028 ή τροποποίηση του άρθρου 96 ν. 5007/2022.",
     "checkedAt": null,
@@ -911,6 +912,45 @@
     "maxAgeDays": 365,
     "covers": [
       "ν.5303/2026"
+    ]
+  },
+  "a1062_2026": {
+    "domain": "legal",
+    "title": "Α.1062/2026 (ΦΕΚ Β΄ 1280/09.03.2026) · οδηγίες συμπλήρωσης των εντύπων Ε1 και Ε2",
+    "why": "Απλήρωτα ενοίκια στη στήλη 16 (παρ. 8), κωδικοί 60 έως 67 της στήλης 17 (παρ. 10), εννιαψήφια παροχή ή 999999999 στη στήλη 18 (παρ. 11), αποθήκη και στάθμευση σε ιδιώτη στους 741-742 και τεκμαρτό 3% στην ιδιοχρησιμοποίηση (παρ. 24). Η εγγραφή στο Μητρώο Βραχυχρόνιας κόβει την τριετή απαλλαγή (παρ. 24 η΄). PDF: https://api.et.gr/apiFEK/2/2026/1280/pdf, sha256 293c73c5761a008fa69eb21f60b09c8c80ec57b0a02e57b4873aa73982fbc639, σελ. 12590–12592 και 12609–12611.",
+    "pinned": "Α.1062/2026",
+    "marker": "1062/2026",
+    "uses": [
+      "lib/accounting/e1Codes.ts",
+      "lib/tools/e2Odigos.ts",
+      "lib/accounting/updates2026.ts",
+      "app/dashboard/components/assistantPersona.ts",
+      "lib/guides/sources.ts"
+    ],
+    "watch": "",
+    "checkedAt": null,
+    "toolReadAt": "2026-12-27",
+    "maxAgeDays": 365,
+    "covers": [
+      "Α.1062/2026"
+    ]
+  },
+  "law_5369_2026": {
+    "domain": "legal",
+    "title": "ν. 5369/2026 (ΦΕΚ Α΄ 219/21.12.2026) · άρθρο 65: παράνομη εκμετάλλευση θέσεων ύπνου σε κατοικίες",
+    "why": "Πρόστιμο 10.000€ σε όποιον νοικιάζει μεμονωμένα κρεβάτια σε ενοίκους που εναλλάσσονται και 5.000€ στον εκμισθωτή που το γνώριζε και το ανέχθηκε. Το γράφει η σελίδα για ενοικιαστές. PDF: https://api.et.gr/apiFEK/1/2026/219/pdf, sha256 26e4dd5083ab73798334cbf6f5fd98e2752546c74984e31e9c6bfb2b6f5e0cf6, σελ. 9747–9748.",
+    "pinned": "ν. 5369/2026",
+    "marker": "5369/2026",
+    "uses": [
+      "lib/guides/leaseReturn.ts",
+      "lib/guides/sources.ts"
+    ],
+    "watch": "",
+    "checkedAt": null,
+    "toolReadAt": "2026-12-27",
+    "maxAgeDays": 365,
+    "covers": [
+      "ν.5369/2026"
     ]
   }
 }

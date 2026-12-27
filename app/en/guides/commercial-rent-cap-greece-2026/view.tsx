@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { siteUrl, PRODUCT_NAME } from '@/lib/core/site';
 import { fmtFor } from '@/lib/core/format';
 import { COMMERCIAL_RENT_CAP_2026 as CAP, computeRentAdjustment } from '@/lib/documents/rentAdjustment';
-import { rentCapNewLeaseEn, rentCap2027En, COMMERCIAL_RENT_CAPS } from '@/lib/documents/rentCap';
+import { rentCapNewLeaseEn, rentCapSecondYearEn, rentCap2027En, COMMERCIAL_RENT_CAPS } from '@/lib/documents/rentCap';
 import { articleEn, lawsIn } from '@/lib/i18n/en/guides/cite';
 import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
 import { RENT_ADJUSTMENT_SHARE } from '@/lib/market/cpi';
@@ -42,8 +42,7 @@ const stamp = (rent: number) => f.fe(rent * COMMERCIAL_STAMP_DUTY);
 // ΚΑΙ ΟΙ ΔΥΟ ΠΕΡΙΟΔΟΙ ΑΠΟ ΤΗΝ ΑΡΧΗ (27/12/2026), όπως στον ελληνικό οδηγό: από το
 // `COMMERCIAL_RENT_CAPS`. Η διάταξη κάθε περιόδου διαβάζεται από τη σταθερά (αριθμός
 // άρθρου πριν από τον αριθμό του νόμου) και γράφεται με τον κανόνα του cite.ts.
-// Κανένας νέος νομικός ισχυρισμός· το ποιες μισθώσεις είναι «υφιστάμενες» λέγεται
-// μόνο για το 2026, όπως ήταν.
+// Ποιες μισθώσεις πιάνει το 2027: `rentCapSecondYearEn`.
 const PERIODS = COMMERCIAL_RENT_CAPS.map(c => {
   const year = Number(c.from.slice(0, 4));
   const article = articleEn(c.law.slice(0, c.law.search(/\d+\/\d{4}/)));
@@ -52,10 +51,10 @@ const PERIODS = COMMERCIAL_RENT_CAPS.map(c => {
 const NEXT = PERIODS[PERIODS.length - 1];
 const YEARS = PERIODS.map(p => p.year).join(' and ');
 
-const H1 = `Greece’s ${CAP_PCT} cap on commercial rent increases in ${YEAR}: who it covers`;
+const H1 = `Greece’s ${CAP_PCT} cap on commercial rent increases in ${YEARS}`;
 // Ο ΤΙΤΛΟΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΧΩΡΙΣΤΑ ΑΠΟ ΤΟ H1 (έλεγχος SEO 14/12/2026): το H1
 // ξεπερνούσε τους 65 χαρακτήρες και η Google θα τον έκοβε στη μέση.
-const TITLE = `Greece’s ${CAP_PCT} commercial rent cap in ${YEAR}: who it covers`;
+const TITLE = `Greece’s ${CAP_PCT} commercial rent cap in ${YEARS}`;
 const DESC = `In ${YEARS}, rent increases on existing commercial leases in Greece stop at ${CAP_PCT} of the previous year’s rent. Who it covers, with an example.`;
 
 export function generateMetadata(): Metadata {
@@ -63,23 +62,28 @@ export function generateMetadata(): Metadata {
 }
 
 const EXEMPT = [
-  'Real estate investment companies (REICs) and companies majority-owned by alternative investment funds (AIFs).',
+  'Real estate investment companies (REICs).',
+  'Companies majority-owned by alternative investment funds (AIFs), unless the funds are based in a non-cooperative or high-risk country.',
   'Operators of shopping centers with at least 15,000 m² of floor space.',
-  'Companies wholly owned by the Greek state.',
+  'Companies wholly owned by the Greek state, and their subsidiaries.',
 ];
 
 const FAQ: EnFaq[] = [
   {
     q: `Does the ${CAP_PCT} cap apply to residential leases?`,
-    a: `No. The cap applies only to existing commercial leases under Presidential Decree 34/1995. In ${YEAR} there is no general state cap on residential rents; there, an increase needs an explicit rent review clause in the lease or a new agreement the tenant accepts.`,
+    a: `No. The cap applies only to existing commercial leases under Presidential Decree 34/1995. There is no general state cap on residential rents; there, an increase rests on the rent review clause in the lease or a new agreement the tenant accepts.`,
   },
   {
     q: `What if the lease sets a ${f.fpRate(EX.clause)} increase?`,
-    a: `In ${YEAR} the increase cannot exceed ${CAP_PCT} of the ${BASE_YEAR} rent. With rent of ${f.feWhole(EX.rent)}, the new rent goes up to ${f.feWhole(R.newRent)}, not ${f.feWhole(R.uncappedRent)}. If the clause gives less than ${CAP_PCT}, the clause applies.`,
+    a: `In ${YEAR} the increase cannot exceed ${CAP_PCT} of the ${BASE_YEAR} rent. With rent of ${f.feWhole(EX.rent)}, the new rent goes up to ${f.feWhole(R.newRent)}, not ${f.feWhole(R.uncappedRent)}. If the clause gives less than ${CAP_PCT}, the clause applies. The cap also covers increases agreed in advance: the law does not exclude them.`,
+  },
+  {
+    q: 'What if the lease has no rent review clause?',
+    a: `The law provides for a first review two years after the lease starts. Its size depends on the value of the property, so ask a lawyer. After that, the rent rises every year by ${CPI_SHARE} of the change in the consumer price index. The new rent is due from the landlord’s written notice (Article 7 of Presidential Decree 34/1995).`,
   },
   {
     q: `Does it apply to a lease signed in ${YEAR}?`,
-    a: rentCapNewLeaseEn(YEAR),
+    a: `${rentCapNewLeaseEn(YEAR)} ${rentCapSecondYearEn()}`,
   },
   {
     q: `Which landlords are exempt from the ${CAP_PCT} cap?`,
@@ -137,20 +141,20 @@ export default function Page() {
           <li>{`The increase takes effect between ${FROM} and ${TO}.`}</li>
         </ul>
         <p className="lg-p">{`The calculation starts from the ${BASE_YEAR} rent, not the rent in the original lease. The same goes for a clause linked to the consumer price index: if the change the lease calls for exceeds ${CAP_PCT}, the increase stops at ${CAP_PCT}.`}</p>
-        <p className="lg-p">{`For the ${NEXT.year} period, the provision sets the same percentage on the ${NEXT.base} rent (${NEXT.law}). Whether a particular lease is covered is something to confirm with a lawyer or an accountant.`}</p>
+        <p className="lg-p">{`${rentCapSecondYearEn()} Only the starting rent of leases signed in ${NEXT.year} is agreed freely. The cap also covers increases agreed in advance as a fixed amount or percentage.`}</p>
       </>,
     },
     {
       id: 'outside', over: '3. Outside the cap', title: 'Does it cover homes and new leases?',
       body: <>
-        <p className="lg-p">{`The cap doesn’t apply to residential leases. In ${YEAR} there is no general state cap on residential rents. There, rent goes up only through an explicit rent review clause in the lease or a new agreement the tenant accepts.`}</p>
+        <p className="lg-p">{`The cap doesn’t apply to residential leases. There is no general state cap on residential rents. There, an increase rests on the rent review clause in the lease or a new agreement the tenant accepts.`}</p>
         <p className="lg-p">{rentCapNewLeaseEn(YEAR)}</p>
       </>,
     },
     {
       id: 'exemptions', over: '4. Exemptions', title: 'Which landlords are exempt?',
       body: <>
-        <p className="lg-p">Three kinds of landlord are not bound by the cap:</p>
+        <p className="lg-p">Four kinds of landlord are not bound by the cap:</p>
         <ul className="lg-ul">{EXEMPT.map(x => <li key={x}>{x}</li>)}</ul>
         <p className="lg-p">{`If you’re not sure whether you fall into one of these, check with a lawyer or an accountant before you apply an increase above ${CAP_PCT}.`}</p>
       </>,
@@ -175,7 +179,7 @@ export default function Page() {
           <li>Read the rent review clause: a percentage or an index, and the month it applies.</li>
           <li>{`Work out the rent under the clause and compare it with the previous year’s rent × ${CAP_FACTOR} (${PERIODS.map(p => `the ${p.base} rent for ${p.year}`).join(', ')}). Keep the lower of the two.`}</li>
           <li>The <Link href="/en/rent-increase-calculator" className="lp-link" style={LINK}>rent increase calculator</Link>{' does the comparison for you and shows the rent year by year, with the cap where it applies.'}</li>
-          <li>{`Charge the right amount. The Digital Transaction Duty of ${STAMP} is worked out on the rent: on ${f.feWhole(R.newRent)} it is ${stamp(R.newRent)} a month, instead of ${stamp(R.uncappedRent)} on ${f.feWhole(R.uncappedRent)}. It isn’t owed if the lease has lawfully opted into VAT.`}</li>
+          <li>{`Charge the right amount. The Digital Transaction Duty of ${STAMP} is worked out on the rent: on ${f.feWhole(R.newRent)} it is ${stamp(R.newRent)} a month, instead of ${stamp(R.uncappedRent)} on ${f.feWhole(R.uncappedRent)}. It isn’t owed if the lease has lawfully opted into VAT. The landlord declares and pays it. Residential leases don’t carry it.`}</li>
           <li>If the clause is worded unclearly or you are considering an exemption, check with a lawyer or an accountant before you send the notice to the tenant.</li>
         </ul>
       </>,
@@ -189,7 +193,7 @@ export default function Page() {
       sections={sections}
       sources={[
         `Cap of ${CAP_PCT} on the ${BASE_YEAR} rent for increases on existing commercial leases (Presidential Decree 34/1995), from ${FROM} to ${TO} · Article 59 of Law 5255/2025 · Article 96 of Law 5007/2022.`,
-        `Outside the cap: residential leases and landlords that are real estate investment companies, companies majority-owned by alternative investment funds, shopping center operators of at least 15,000 m² or companies wholly owned by the state (same provisions). New leases signed in ${YEAR} are not excluded explicitly; their exclusion is the prevailing reading.`,
+        `Outside the cap: residential leases and landlords that are real estate investment companies, companies majority-owned by alternative investment funds, shopping center operators of at least 15,000 m² or companies wholly owned by the state, with their subsidiaries (Article 96(2) of Law 5007/2022). New leases signed in ${YEAR} are not excluded explicitly; their exclusion is the prevailing reading.`,
         rentCap2027En(longDateEn),
         `Digital Transaction Duty of ${STAMP} on the rent of a commercial lease, replacing stamp duty at the same rate · Article 6 of Law 5177/2025.`,
         `Rent increases linked to the consumer price index: the twelve-month change or ${CPI_SHARE} of it, as the lease specifies (ELSTAT monthly release).`,

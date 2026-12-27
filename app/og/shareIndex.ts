@@ -223,8 +223,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες"
   },
   "odigos-plafon-3-emporikes-misthoseis-2026": {
-    "d": "0ekh9rv",
-    "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026"
+    "d": "02h2z0c",
+    "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026 και 2027"
   },
   "odigos-pos-ypologizetai-o-enfia": {
     "d": "1w5zyt7",

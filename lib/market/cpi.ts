@@ -123,8 +123,13 @@ const tenth = (n: number) => Math.round(Math.round(n * 1000) / 100) / 10;
 export const rentAdjustmentPct = (indexPct: number, share75: boolean): number =>
   tenth(share75 ? indexPct * RENT_ADJUSTMENT_SHARE : indexPct);
 
-/** Μέση ετήσια μεταβολή ΔΤΚ (%), ανά έτος, ΓΙΑ ΤΑ ΕΤΗ ΠΡΙΝ ΤΟΝ ΜΗΝΙΑΙΟ ΠΙΝΑΚΑ. */
-const CPI_ANNUAL_LEGACY: Readonly<Record<number, number>> = {
+/**
+ * Μέση ετήσια μεταβολή του ΔΤΚ (%), ανά ημερολογιακό έτος. ΑΛΛΟ ΜΕΓΕΘΟΣ από τον δείκτη των
+ * μισθωμάτων: ο δείκτης του Ιανουαρίου 2026 (2,6%) συγκρίνει τον Δεκέμβριο 2025 με τον
+ * Δεκέμβριο 2024, ενώ ο μέσος του 2025 (2,5%) συγκρίνει δώδεκα μήνες με δώδεκα μήνες. Ο
+ * μέσος του έτους γράφεται όταν τον δημοσιεύσει η ΕΛΣΤΑΤ, τον Ιανουάριο.
+ */
+const CPI_ANNUAL: Readonly<Record<number, number>> = {
   2015: 0.0, 2016: 0.0, 2017: 1.1, 2018: 0.8, 2019: 0.5, 2020: -1.3,
   2021: 0.6, 2022: 9.3, 2023: 4.2, 2024: 2.8, 2025: 2.5,
 };
@@ -135,31 +140,9 @@ export const CPI_SOURCE_URL = 'https://www.statistics.gr/el/statistics/-/publica
 /** Πότε επιβεβαιώθηκε τελευταία ο πίνακας από την πηγή (ISO). */
 export const CPI_CONFIRMED_AT = '2026-12-27';
 
-/**
- * ΜΙΑ ΠΗΓΗ ΓΙΑ ΤΗ ΜΕΣΗ ΕΤΗΣΙΑ ΜΕΤΑΒΟΛΗ ΚΑΙ ΕΙΝΑΙ Ο ΜΗΝΙΑΙΟΣ ΠΙΝΑΚΑΣ.
- *
- * Η μέση ετήσια μεταβολή του έτους Υ ΕΙΝΑΙ, εξ ορισμού, η απλή δωδεκάμηνη
- * μεταβολή του Ιανουαρίου του Υ+1: και τα δύο συγκρίνουν τους δώδεκα μήνες του
- * Υ με τους δώδεκα του Υ−1. Δύο χειρόγραφοι πίνακες για το ίδιο μέγεθος θα
- * απέκλιναν και ΕΙΧΑΝ ήδη αποκλίνει κατά ένα δέκατο (2,5 έναντι 2,6 για το
- * 2025). Όπου υπάρχει μηνιαία γραμμή, αυτή είναι η απάντηση· ο παλιός πίνακας
- * καλύπτει μόνο τα έτη πριν από αυτόν.
- */
-export const cpiFor = (year: number): number | null => {
-  const jan = RENT_INDEX[`${year + 1}-01`];
-  if (jan !== undefined) return jan;
-  return Object.prototype.hasOwnProperty.call(CPI_ANNUAL_LEGACY, year) ? CPI_ANNUAL_LEGACY[year] : null;
-};
-
-/** Όλα τα έτη με γνωστή μέση ετήσια μεταβολή, σε αύξουσα σειρά. */
-export const CPI_YEARS: number[] = [...new Set([
-  ...Object.keys(CPI_ANNUAL_LEGACY).map(Number),
-  ...INDEX_MONTHS.filter(m => m.endsWith('-01')).map(m => Number(m.slice(0, 4)) - 1),
-])].sort((a, b) => a - b);
-
-/** Ο πίνακας ετών, για οθόνες που τον δείχνουν ολόκληρο. */
-export const CPI_BY_YEAR: Readonly<Record<number, number>> =
-  Object.fromEntries(CPI_YEARS.map(y => [y, cpiFor(y) as number]));
+/** Η μέση ετήσια μεταβολή ενός έτους, ή `null`. Ποτέ από τον δείκτη των μισθωμάτων (27/12/2026). */
+export const cpiFor = (year: number): number | null =>
+  (Object.prototype.hasOwnProperty.call(CPI_ANNUAL, year) ? CPI_ANNUAL[year] : null);
 
 /** «13/08/2026» — η ημερομηνία επιβεβαίωσης, σε ελληνική ανάγνωση. */
 export const cpiConfirmedDate = (): string =>

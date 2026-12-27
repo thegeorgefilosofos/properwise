@@ -6,6 +6,9 @@ import {
   RENTAL_TAX_BRACKETS_2026, rentalIncomeTax, rentalBracketsForYear, FIRST_YEAR_NEW_BRACKETS,
   FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, STR_INDIVIDUAL_MAX_PROPERTIES,
 } from '@/lib/billing/greekTax';
+import { VACANT, VACANT_TERMS } from '@/lib/accounting/updates2026';
+import { SOURCES as SRC } from '@/lib/guides/sources';
+import { E1_4D2 } from '@/lib/accounting/e1Codes';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
@@ -90,6 +93,7 @@ const FAQ: EnFaq[] = [
 ];
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
+const UNPAID = E1_4D2.unpaid.home!;
 const h3 = { fontSize: 18, fontWeight: 600, margin: '28px 0 8px', letterSpacing: '-0.01em' } as const;
 
 // The answer first (22/12/2026), 40 to 60 words, numbers from the same brackets and examples.
@@ -127,7 +131,7 @@ export default function Page() {
     {
       id: 'bank', over: '3. How rent is paid', title: 'Does rent have to be paid through a bank?',
       body: <>
-        <p className="lg-p">{`Legal basis: Article 210 of Law 5222/2025, which added paragraph 5 to Article 39 of the Income Tax Code. If rent is not paid into the landlord’s bank account declared to AADE (Greece’s tax authority), the ${DEDUCTION} standard deduction is lost.`}</p>
+        <p className="lg-p">{`Legal basis: Article 210 of Law 5222/2025, which added paragraph 5 to Article 39 of the Income Tax Code. If rent is not paid into the landlord’s bank account declared to AADE (Greece’s tax authority), the ${DEDUCTION} standard deduction is lost. A tenant who pays in cash loses state benefits for rent (paragraph 3 of the same article).`}</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>
           {`For ${FIRST_YEAR_BANK_RECEIPT - 2} and ${FIRST_YEAR_BANK_RECEIPT - 1} income, the ${DEDUCTION} deduction applies however the rent is collected. The penalty (no bank payment, no ${DEDUCTION} deduction) starts on ${BANK_FROM}.`}
         </div>
@@ -135,7 +139,26 @@ export default function Page() {
       </>,
     },
     {
-      id: 'examples', over: '4. In practice', title: 'How much tax do you pay? Three examples',
+      id: 'exemption', over: '4. Three-year exemption', title: 'When is rent tax-free for three years?',
+      body: <>
+        <p className="lg-p">{`When you let long term a home that was empty or used for short-term rentals. The rent is not taxed for ${VACANT_TERMS.months} months, starting the month after you sign. All of these must be true:`}</p>
+        <ul className="lg-ul">
+          <li>{`You are an individual and the home is up to ${VACANT_TERMS.maxSqm} m². The limit rises by ${VACANT_TERMS.childSqm} m² for each dependent child of the tenant beyond the first ${VACANT_TERMS.childrenBefore}.`}</li>
+          <li>{`The lease is for at least ${VACANT_TERMS.minLeaseYears} years and is signed from ${f.date(VACANT.validFrom)} to ${f.date(VACANT.validTo)}.`}</li>
+          <li>{`The home was empty for the ${VACANT_TERMS.vacantYears} previous tax years, or used only for short-term rentals, all declared, in the previous one.`}</li>
+          <li>You had not declared another long-term lease for the same home earlier in the year.</li>
+          <li>The lease declaration and the tax returns were filed on time.</li>
+        </ul>
+        <p className="lg-p">If the tenant leaves, the exemption stops from the year the home becomes empty. It resumes for the time left if you let it long term again, once. If the home goes to short-term rental, the exemption is lost from the first year of the lease. Registering it for short-term rental is enough.</p>
+        <p className="lg-p">For public-sector doctors, nurses and teachers, the armed forces and the security forces, a lease of six consecutive months is enough.</p>
+      </>,
+    },
+    {
+      id: 'unpaid', over: '5. Unpaid rent', title: 'Is rent I never received taxed?',
+      body: <p className="lg-p">{`Not if you act in time. By the filing deadline there must be a payment order, an eviction order, a court ruling or a lawsuit served on the tenant. File copies with the tax office before you submit the return, and enter the amount in column 16 of form E2 (codes ${UNPAID.code} and ${UNPAID.spouseCode} on form E1). If you collect the rent later, it is taxed that year.`}</p>,
+    },
+    {
+      id: 'examples', over: '6. In practice', title: 'How much tax do you pay? Three examples',
       body: <>
         <p className="lg-p">{`Assumptions: an individual, a long-term lease, the ${DEDUCTION} deduction, the ${FIRST_YEAR_NEW_BRACKETS} brackets.`}</p>
         <h3 style={h3}>{`Example 1: rent of ${f.feWhole(EX1_MONTHLY)} a month (${f.feWhole(EX1.gross)} a year)`}</h3>
@@ -162,6 +185,7 @@ export default function Page() {
       sources={[
         <>{`Rental income brackets ${FIRST_YEAR_NEW_BRACKETS} (${SCALE}): Article 8 of `}<a href={LAW_5246_PDF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5246/2025 (Government Gazette A 198/11.11.2025)</a>{', in force under Article 47(3).'}</>,
         `Standard deduction ${DEDUCTION}: Article 39(3)(a) of Law 4172/2013 (Income Tax Code).`,
+        <>{'Three-year exemption: Article 72(91) of the Income Tax Code, as set by Article 13(2) of '}<a href={SRC.law5355.url} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5355/2026 (Government Gazette A 188/13.11.2026)</a>{'. Unpaid rent and form E2: '}<a href={SRC.a1062.url} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>AADE Decision A.1062/2026 (Government Gazette B 1280/09.03.2026)</a>{'.'}</>,
         <>{'Collecting rent through a bank: Article 210 of '}<a href={LAW_5222_PDF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5222/2025 (Government Gazette A 134/28.07.2025)</a>{`; start postponed to ${BANK_FROM} by AADE Decision A.1187/2026.`}</>,
       ]}
       faq={FAQ} faqTitle="What people ask about rental income tax"

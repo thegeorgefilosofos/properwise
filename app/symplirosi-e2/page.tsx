@@ -14,8 +14,7 @@ import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fe } from '@/lib/core/format';
 import { e2Guide } from '@/lib/tools/e2Odigos';
-import { E2_USE } from '@/lib/billing/e2';
-import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
+import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, WRAP, WRAP_PAD } from '../PublicChrome';
 import { ToolGuides } from '../odigos/ToolGuides';
 import { guideAt } from '../odigos/guides';
 import { hy } from '@/components/Hyphen';
@@ -26,6 +25,7 @@ import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
 import { ToolRead } from '../ToolRead';
 import { E2Calculator } from './E2Calculator';
 import { PATH } from './spec';
+import { FAQ } from './faq';
 
 const URL = siteUrl(PATH);
 const H1 = 'Συμπλήρωση Ε2 ανά στήλη';
@@ -39,25 +39,6 @@ export const metadata: Metadata = publicMetadata({ title: TITLE, description: DE
 const YEAR = Number(PAGE_UPDATED[PATH].slice(0, 4)) - 1;
 const HOME = e2Guide({ year: YEAR, propType: 'apartment', use: 'lease', leaseCategory: 'residential', monthly: 600, from: `${YEAR}-03-01`, ownershipPct: 50 });
 const SHOP = e2Guide({ year: YEAR, propType: 'shop', use: 'lease', leaseCategory: 'commercial', monthly: 1000 });
-
-type FaqItem = { q: string; a: string };
-const FAQ: FaqItem[] = [
-  {
-    q: 'Τι γράφεται για κενό ή ιδιοχρησιμοποιούμενο ακίνητο;',
-    a: `Στη στήλη 17 «${E2_USE.vacant}» για το κενό ή «${E2_USE.ownUse}» για ιδιοχρήση, χωρίς μίσθωμα και χωρίς κωδικό στο Ε1.`,
-  },
-  {
-    q: 'Πώς δηλώνεται η βραχυχρόνια μίσθωση στο Ε2;',
-    a: `Στη στήλη 17 γράφεται «${E2_USE.shortTerm}» και το ακαθάριστο είναι το άθροισμα των διαμονών, όχι μηνιαίο μίσθωμα. `
-     + 'Ο οδηγός αυτός δεν τις ζητά· τα καθαρά της τα δείχνει η σύγκριση βραχυχρόνιας και μακροχρόνιας μίσθωσης.',
-  },
-  {
-    q: 'Πού γράφονται οι δαπάνες του ακινήτου;',
-    a: 'Πουθενά στο Ε2. Η τεκμαρτή έκπτωση των δαπανών εφαρμόζεται μόνη της στην εκκαθάριση. Οι δαπάνες ανακαίνισης '
-     + 'που δίνουν μείωση φόρου δηλώνονται χωριστά, στους δικούς τους κωδικούς του Ε1.',
-  },
-  TOOL_PRIVACY_FAQ,
-];
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 
