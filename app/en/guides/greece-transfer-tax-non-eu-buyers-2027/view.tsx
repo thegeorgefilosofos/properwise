@@ -72,22 +72,22 @@ export default function Page() {
     {
       id: 'from-when', over: '2. Start date', title: 'From when does it apply?',
       body: <>
-        <p className="lg-p">{`From final contracts drawn up on ${ON} or later (Article 53(8) of Law 5355/2026). The date of the final notarial deed decides, not the date of a preliminary agreement or a deposit. Up to ${f.date(LAST_OLD_DAY)}, every buyer pays the usual ${USUAL_TOTAL}.`}</p>
+        <p className="lg-p">{`It applies to final contracts drawn up on ${ON} or later (Article 53(8) of Law 5355/2026). The date of the final notarial deed decides, not the date of a preliminary agreement or a deposit. Up to ${f.date(LAST_OLD_DAY)}, every buyer pays the usual ${USUAL_TOTAL}.`}</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`Some foreign media give a different start date, such as January ${FROM.slice(0, 4)}. The date on this page is the one in the Government Gazette (A 188/2026, Article 53(8)).`}</div>
       </>,
     },
     {
       id: 'who', over: '3. Who', title: 'Who counts as resident outside the EU/EEA?',
       body: <>
-        <p className="lg-p">A natural person whose tax residence, when the tax liability arises, is in a country outside the EU member states and Iceland,, Liechtenstein and Norway. The United Kingdom, Switzerland, the United States and Singapore are all outside. What counts is tax residence, not citizenship.</p>
-        <p className="lg-p"><strong style={STRONG}>The exception.</strong>{` Tax residents of Greece, the EU or the EEA never fall under the higher rate. A buyer who is tax-resident outside the EU/EEA can still avoid it as a beneficiary of Article 42 of the Code: Greek citizens, people of Greek origin from Albania, Turkey or the former Soviet Union, EU/EEA citizens, recognised refugees and long-term residents, provided they live permanently in Greece or intend to settle there. The law doesn’t say whether they must also claim the first-home exemption; the notary applies it to each deed.`}</p>
+        <p className="lg-p">It is a natural person whose tax residence, when the tax liability arises, is in a country outside the EU member states and Iceland, Liechtenstein and Norway. The United Kingdom, Switzerland, the United States and Singapore are all outside. What counts is tax residence, not citizenship.</p>
+        <p className="lg-p"><strong style={STRONG}>Who is exempt.</strong>{` Tax residents of Greece, the EU or the EEA never fall under the higher rate. A buyer who is tax-resident outside the EU/EEA can still avoid it as a beneficiary of Article 42 of the Code: Greek citizens, people of Greek origin from Albania, Turkey or the former Soviet Union, EU/EEA citizens, recognised refugees and long-term residents, provided they live permanently in Greece or intend to settle there. The law doesn’t say whether they must also claim the first-home exemption; the notary applies it to each deed.`}</p>
         <p className="lg-p">{`So a Greek living in New York who buys a holiday flat in Athens, with no plan to move back, pays ${MAIN}. The same buyer settling in Greece is covered by Article 42 and pays ${USUAL}.`}</p>
       </>,
     },
     {
       id: 'examples', over: '4. Examples', title: 'How much more does a buyer pay?',
       body: <>
-        <p className="lg-p">{`A resale home bought by a tax resident outside the EU/EEA, with an objective value no higher than the price. The amounts come from the same engine as the purchase costs calculator.`}</p>
+        <p className="lg-p">{`A resale home bought by a tax resident outside the EU/EEA, with an objective value no higher than the price. The amounts come from the same calculation as the purchase costs calculator.`}</p>
         <div className="po-table-box gd-table gd-table-wide" style={{ marginTop: 14 }}>
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
             <table className="po-table" style={{ ['--tbl-min' as string]: '320px' }}>

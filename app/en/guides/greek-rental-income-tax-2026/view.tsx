@@ -99,21 +99,21 @@ const QUICK = `In Greece, rental income for ${FIRST_YEAR_NEW_BRACKETS} is taxed 
 export default function Page() {
   const sections = [
     {
-      id: 'brackets', over: '1. The brackets', title: `${SCALE} (top rate from ${f.feWhole(THRESHOLD)})`,
+      id: 'brackets', over: '1. The brackets', title: 'What are the rental income tax rates in Greece?',
       body: <>
         <p className="lg-p">{`Legal basis: Article 8 of Law 5246/2025, amending Article 40(4) of the Greek Income Tax Code (Law 4172/2013). It applies to income from tax year ${FIRST_YEAR_NEW_BRACKETS}.`}</p>
         <GuideTable caption="Income from property (per year)" head={['Income', 'Rate']} min="280px"
           rows={NEW.map(b => [b.to === Infinity ? `Over ${f.feWhole(b.from)}` : `${f.fn(b.from)} – ${f.feWhole(b.to)}`, pct(b.rate)] as const)} />
         <ul className="lg-ul" style={{ marginTop: 16 }}>
           <li><strong style={{ color: 'var(--text-primary)' }}>Progressive:</strong> each slice of taxable income is taxed at its own rate.</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>No tax-free allowance like salaries have:</strong> {pct(NEW[0].rate)} applies from the first euro.</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>There is no tax-free allowance, unlike salaries:</strong> {pct(NEW[0].rate)} applies from the first euro.</li>
           <li>{`Taxable income is usually ${TAXED} of gross rent (see the next section).`}</li>
         </ul>
         <p className="lg-p">{`Up to tax year ${OLD_YEAR}, the brackets were: ${words(OLD_YEAR)}. From ${FIRST_YEAR_NEW_BRACKETS}: ${words(FIRST_YEAR_NEW_BRACKETS)}.`}</p>
       </>,
     },
     {
-      id: 'deduction', over: '2. Expenses', title: `The ${DEDUCTION} standard deduction`,
+      id: 'deduction', over: '2. Expenses', title: `What is the ${DEDUCTION} standard deduction?`,
       body: <>
         <p className="lg-p">{`Legal basis: Article 39(3)(a) of the Income Tax Code. An individual who lets property deducts ${DEDUCTION} for repairs, maintenance, renovation and other running costs, without receipts for this presumed expense.`}</p>
         <ul className="lg-ul">
@@ -124,16 +124,17 @@ export default function Page() {
       </>,
     },
     {
-      id: 'bank', over: '3. How rent is paid', title: 'The bank collection rule',
+      id: 'bank', over: '3. How rent is paid', title: 'Does rent have to be paid through a bank?',
       body: <>
         <p className="lg-p">{`Legal basis: Article 210 of Law 5222/2025, which added paragraph 5 to Article 39 of the Income Tax Code. If rent is not paid into the landlord’s bank account declared to AADE (Greece’s tax authority), the ${DEDUCTION} standard deduction is lost.`}</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>
-          {`For ${FIRST_YEAR_BANK_RECEIPT - 2} and ${FIRST_YEAR_BANK_RECEIPT - 1} income, the ${DEDUCTION} deduction applies however the rent is collected. The penalty, no bank payment and no ${DEDUCTION}, starts on ${BANK_FROM}.`}
+          {`For ${FIRST_YEAR_BANK_RECEIPT - 2} and ${FIRST_YEAR_BANK_RECEIPT - 1} income, the ${DEDUCTION} deduction applies however the rent is collected. The penalty (no bank payment, no ${DEDUCTION} deduction) starts on ${BANK_FROM}.`}
         </div>
+        <p className="lg-p" style={{ marginTop: 16 }}>The full rule is in <a href="/en/guides/rent-paid-through-a-bank" className="lp-link" style={LINK}>Rent through a bank in Greece</a>.</p>
       </>,
     },
     {
-      id: 'examples', over: '4. In practice', title: 'Three examples in euros',
+      id: 'examples', over: '4. In practice', title: 'How much tax do you pay? Three examples',
       body: <>
         <p className="lg-p">{`Assumptions: an individual, a long-term lease, the ${DEDUCTION} deduction, the ${FIRST_YEAR_NEW_BRACKETS} brackets.`}</p>
         <h3 style={h3}>{`Example 1: rent of ${f.feWhole(EX1_MONTHLY)} a month (${f.feWhole(EX1.gross)} a year)`}</h3>
@@ -152,9 +153,9 @@ export default function Page() {
   return (
     <GuideShellEn share="en-guide-rental-income-tax" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about="Tax on rental income in Greece"
       intro={<>
-        <p className="lg-p">For a property let in Greece, rental income is not taxed with salary or pension. It has its own progressive brackets, from the first euro.</p>
+        <p className="lg-p">For a property let in Greece, rental income is not taxed with salary or pension. Greece’s rental income tax has its own progressive brackets, from the first euro.</p>
         <p className="lg-p">{`For income earned in tax year ${FIRST_YEAR_NEW_BRACKETS} (declared in ${FIRST_YEAR_NEW_BRACKETS + 1}), the reformed brackets of Article 8 of Law 5246/2025 apply. Rental income is declared on form E2, the schedule of property income inside the Greek income tax return (form E1), filed on myAADE, the AADE online portal.`}</p>
-        <p className="lg-p">This guide gives you the order of magnitude before you talk to the accountant.</p>
+        <p className="lg-p">This guide gives you a rough figure before you talk to your accountant. For short-term lets, see <a href="/en/guides/airbnb-tax-greece-2026" className="lp-link" style={LINK}>Airbnb tax in Greece</a>.</p>
       </>}
       sections={sections}
       sources={[

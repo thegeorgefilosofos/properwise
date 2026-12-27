@@ -9,6 +9,8 @@ import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
 
+const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
+
 // Ο οδηγός «Καθαρή απόδοση ακινήτου» στα αγγλικά. Το ίδιο διαμέρισμα με τον
 // ελληνικό οδηγό, με τον ίδιο υπολογισμό (`propertyYield`, `estimateENFIA`).
 const PATH = '/en/guides/net-rental-yield';
@@ -64,18 +66,21 @@ const QUICK = 'Net rental yield is what is left of a year’s rent after income 
 export default function Page() {
   const sections = [
     {
-      id: 'gap', over: '1. The difference', title: 'Gross and net yield',
+      id: 'gap', over: '1. The difference', title: 'What is the difference between gross and net rental yield?',
       body: <>
         <p className="lg-p">Gross yield ignores every cost, so it is always higher than net yield. An owner who compares it with a deposit rate or a bond compares two different things.</p>
-        <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>Tax, at the owner’s own bracket.</strong> The property is taxed at the rate of the bracket its rent falls into, after the owner’s other rental income.</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>ENFIA.</strong> A tax on ownership, paid every year, even with the property empty.</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>Expenses.</strong> Maintenance, insurance and building charges that fall on the owner.</li>
+        <div className="lg-note lg-note-tip gd-formula" style={{ marginTop: 12 }}>
+          <strong style={{ color: 'var(--text-primary)' }}>{'Net yield = (annual\u00a0rent − income\u00a0tax − ENFIA − running\u00a0costs) ÷ property\u00a0value'}</strong>
+        </div>
+        <ul className="lg-ul" style={{ marginTop: 16 }}>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Tax, at the owner’s own bracket.</strong> The property is taxed at the rate of the bracket its rent falls into, after the owner’s other rental income. The brackets are in <a href="/en/guides/greek-rental-income-tax-2026" className="lp-link" style={LINK}>Greek rental income tax</a>.</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>ENFIA.</strong> It is a tax on ownership, paid every year, even with the property empty. See <a href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</a>.</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Expenses.</strong> These are the maintenance, insurance and building charges that fall on the owner.</li>
         </ul>
       </>,
     },
     {
-      id: 'example', over: '2. Example', title: 'One apartment, step by step',
+      id: 'example', over: '2. Example', title: 'How do you calculate net yield? A worked example',
       body: <>
         <p className="lg-p">{`An apartment of ${f.fn(EX_ENFIA_INPUT.sqm)} m² worth ${f.feWhole(EX_VALUE)} (zone price ${f.feWhole(EX_ENFIA_INPUT.zonePrice)}/m², ${EX_ENFIA_INPUT.years} years old, 3rd floor), let for ${f.feWhole(EX_MONTHLY)} a month all year, with ${f.feWhole(EX_EXPENSES)} of expenses, ${FIRST_YEAR_NEW_BRACKETS} brackets, rent paid through a bank.`}</p>
         <ul className="lg-ul">
@@ -90,14 +95,14 @@ export default function Page() {
       </>,
     },
     {
-      id: 'payback', over: '3. Payback', title: 'How many years to earn back the value',
-      body: <p className="lg-p">{`A rough comparison measure: value divided by net annual income. In the example, ${f.fn(EX_VALUE)} / ${f.fn(BASE.net)} ≈ ${f.fn(BASE.paybackYears ?? 0)} years, with today’s rent and costs.`}</p>,
+      id: 'payback', over: '3. Payback', title: 'How many years until the property pays for itself?',
+      body: <p className="lg-p">{`A rough comparison measure is the value divided by the net annual income. In the example, ${f.fn(EX_VALUE)} / ${f.fn(BASE.net)} ≈ ${f.fn(BASE.paybackYears ?? 0)} years, with today’s rent and costs.`}</p>,
     },
   ];
   return (
     <GuideShellEn share="en-guide-net-yield" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about="Net rental yield of residential property in Greece"
       intro={<>
-        <p className="lg-p">{`“A yield of ${pctOf(BASE.grossYield)}”: twelve months of rent over the value. That is gross yield, the money before tax, ENFIA and costs.`}</p>
+        <p className="lg-p">{`A “yield of ${pctOf(BASE.grossYield)}” is twelve months of rent divided by the property’s value. That is gross yield, the money before tax, ENFIA and costs.`}</p>
         <p className="lg-p">This guide shows, with sources, what is really left: gross yield minus tax at the owner’s own bracket, ENFIA and expenses.</p>
       </>}
       sections={sections}

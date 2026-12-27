@@ -40,9 +40,6 @@ const PORTAL = AADE_DESTINATIONS.enfia;
 const ENFIA_PATH = PORTAL.steps.slice(0, -1);
 const PATH_TEXT = ENFIA_PATH.map(s => `“${s}”`).join(' › ');
 const RULE = `up to ${ENFIA_INSTALMENTS} monthly instalments, the last one no later than ${monthNameEn(Number(LAST.slice(5, 7)))} of the following year, as the law provides. Each instalment must be at least ${f.feWhole(ENFIA_MIN_INSTALMENT)}, so a small amount means fewer instalments.`;
-const RANGE = ISSUED
-  ? `The exact dates are on the assessment notice; for ${YEAR} they run from ${long(FIRST)} to ${long(LAST)}.`
-  : `The exact dates are on the assessment notice; for ${YEAR} they haven’t been announced yet and, as in recent years, are expected to run from ${long(FIRST)} to ${long(LAST)}.`;
 const MITOS_CERT = 'https://mitos.gov.gr/index.php/%CE%94%CE%94:%CE%A0%CE%B9%CF%83%CF%84%CE%BF%CF%80%CE%BF%CE%B9%CE%B7%CF%84%CE%B9%CE%BA%CF%8C_%CE%95%CE%9D.%CE%A6.%CE%99.%CE%91.';
 const GOV_FINALIZE = 'https://www.gov.gr/arxes/anexartete-arkhe-demosion-esodon-aade/anexartete-arkhe-demosion-esodon-aade/egkuroteta-oristikopoiese-pistopoietikou-enphia';
 
@@ -50,17 +47,17 @@ const H1 = `ENFIA ${YEAR}: payment, instalments and the certificate`;
 // Ο ΤΙΤΛΟΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΧΩΡΙΣΤΑ ΑΠΟ ΤΟ H1 (έλεγχος SEO 14/12/2026): το H1
 // ξεπερνούσε τους 65 χαρακτήρες και η Google θα τον έκοβε στη μέση.
 const TITLE = `ENFIA ${YEAR}: payment, instalments and the ENFIA certificate`;
-const DESC = `When each ${YEAR} ENFIA instalment is due, where to click on myAADE to pay, how to get an ENFIA certificate for a sale and who finalises it, with sources.`;
+const DESC = `When each ${YEAR} ENFIA instalment is due, where to click on myAADE to pay, how to get an ENFIA certificate for a sale and who finalizes it, with sources.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-enfia-payment') });
 }
 
 const FAQ: EnFaq[] = [
-  { q: `When is ENFIA ${YEAR} paid?`, a: `In one payment or in ${RULE} ${RANGE} Each instalment is due on the last working day of its month. If the last day of the month falls on a weekend or holiday, the instalment is due on the previous working day.` },
-  { q: 'In how many instalments can ENFIA be paid?', a: `In one payment or in ${RULE} With ${N} instalments, the first is due on ${long(FIRST)} and the last on ${long(LAST)}.` },
+  { q: `When is ENFIA ${YEAR} paid?`, a: `${ISSUED ? 'From' : 'The instalments are expected from'} ${long(FIRST)} to ${long(LAST)}, in one payment or in up to ${ENFIA_INSTALMENTS} monthly instalments. Each instalment is due on the last working day of its month. If the last day of the month falls on a weekend or holiday, the instalment is due on the previous working day.` },
+  { q: 'In how many instalments can ENFIA be paid?', a: `ENFIA is paid in one payment or in ${RULE} With ${N} instalments, the first is due on ${long(FIRST)} and the last on ${long(LAST)}.` },
   { q: 'How is ENFIA paid?', a: `Sign in to ${PORTAL.portal} with TAXISnet credentials and go to ${PATH_TEXT}. The assessment notice shows a payment ID. You pay with it through web banking.` },
-  { q: 'How is an ENFIA certificate issued?', a: `Online, at no cost, from ${PORTAL.portal}: ${PATH_TEXT}, then Certificates, where you enter the property’s ATAK number. For a sale, the certificate only confirms that the property appears on form E9 for the previous five years (six, including the year of transfer, if it is issued after that year’s assessment). You don’t need to have paid overdue ENFIA to get it.` },
+  { q: 'How is an ENFIA certificate issued?', a: `You get it online, at no cost, from ${PORTAL.portal}: ${PATH_TEXT}, then Certificates, where you enter the property’s ATAK number. For a sale, the certificate only confirms that the property appears on form E9 for the previous five years (six, including the year of transfer, if it is issued after that year’s assessment). You don’t need to have paid overdue ENFIA to get it.` },
   { q: 'What is finalizing the ENFIA certificate?', a: 'It is the final use of the certificate in a deed, and the notary does it, not the owner. The notary checks that the certificate is valid and finalizes it by citing it in and attaching it to the deed. After that it can’t be used again: a second deed needs a new certificate.' },
 ];
 
@@ -68,8 +65,7 @@ const EXT = { target: '_blank', rel: 'noopener noreferrer', className: 'lp-link'
 const LINK = EXT.style;
 
 // The answer first (22/12/2026), 40 to 60 words, dates from the same calendar as the table.
-const QUICK = `ENFIA ${YEAR} is paid in one go or in up to ${ENFIA_INSTALMENTS} monthly instalments of at least ${f.feWhole(ENFIA_MIN_INSTALMENT)} each, `
-  + `the last one no later than ${monthNameEn(Number(LAST.slice(5, 7)))} of the following year. `
+const QUICK = `ENFIA ${YEAR} is paid in one go or in up to ${ENFIA_INSTALMENTS} monthly instalments. `
   + (ISSUED ? `The first is due on ${longDateEn(FIRST)} and the last on ${longDateEn(LAST)}. ` : `The instalments are expected from ${longDateEn(FIRST)} to ${longDateEn(LAST)}. `)
   + 'Pay by web banking with the payment code on the assessment notice on myAADE.';
 
@@ -78,7 +74,7 @@ export default function Page() {
   const { left, next } = instalmentStatus(DATES, today);
   const sections = [
     {
-      id: 'instalments', over: '1. Instalments', title: `When each ${YEAR} instalment is due`,
+      id: 'instalments', over: '1. Instalments', title: `When is each ${YEAR} ENFIA instalment due?`,
       body: <>
         <p className="lg-p">Each instalment is due on the last working day of its month. If the last day of the month falls on a weekend or holiday, it is due on the previous working day: the dates in the table already allow for that.</p>
         <p className="lg-p">{next
@@ -108,40 +104,40 @@ export default function Page() {
       </>,
     },
     {
-      id: 'pay', over: '2. Payment', title: 'Where to click to pay',
+      id: 'pay', over: '2. Payment', title: 'How do you pay ENFIA on myAADE?',
       body: <>
         <ol className="lg-ul">
           <li>Sign in to <a href={PORTAL.url} {...EXT}>{PORTAL.portal}</a> with TAXISnet credentials.</li>
           <li>{`Go to ${PATH_TEXT}. The assessment notice is shown and saved there.`}</li>
-          <li>The assessment notice shows a payment ID.</li>
+          <li>Find the payment ID on the assessment notice.</li>
           <li>Pay through web banking, with that payment ID.</li>
         </ol>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>If you pay in instalments, each one is due on the date in the table above. When the end of the month falls on a weekend or holiday, the instalment is due earlier, not later.</div>
       </>,
     },
     {
-      id: 'check', over: '3. Before you pay', title: 'Check that the amount is right',
+      id: 'check', over: '3. Before you pay', title: 'How do you check that the amount is right?',
       body: <>
         <p className="lg-p">The assessment comes from what you declared on form E9 (the property register at AADE). If a purchase, sale or inheritance wasn’t declared, the assessment doesn’t reflect it. So before you pay, it is worth comparing it with an independent estimate.</p>
         <p className="lg-p">In the <Link href="/en/enfia-calculator" className="lp-link" style={LINK}>ENFIA calculator</Link> you enter floor area, zone price, age and floor and get an indicative estimate. If it is far off the assessment, check form E9 or ask an accountant. How the tax is calculated is explained in the guide <Link href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</Link>.</p>
       </>,
     },
     {
-      id: 'certificate', over: '4. Certificate', title: 'The ENFIA certificate for a sale',
+      id: 'certificate', over: '4. Certificate', title: 'How do you get the ENFIA certificate for a sale?',
       body: <>
-        <p className="lg-p">The ENFIA certificate (Article 60 of the Tax Procedure Code, Law 5104/2024) is required by the notary when a property is transferred or a right is created over it, such as a mortgage or a pre-notation. The owner gets it online, at no cost, with TAXISnet credentials. Only for the property of a deceased person, on acceptance of an inheritance, can the notary issue it digitally with the heir’s authorization.</p>
-        <p className="lg-p">For a sale, the certificate only confirms that the property appears on the ENFIA return (form E9) for the previous five years. If it is issued after that year’s assessment, it covers six years, including the year of transfer. You don’t need to have paid overdue ENFIA to get it: this applies from 01.06.2023, under Article 16 of Law 5036/2023.</p>
+        <p className="lg-p">The ENFIA certificate (Article 60 of the Tax Procedure Code, Law 5104/2024) is required by the notary when a property is transferred or a right is created over it, such as a mortgage or a pre-notation of mortgage. The owner gets it online, at no cost, with TAXISnet credentials. Only for the property of a deceased person, on acceptance of an inheritance, can the notary issue it digitally with the heir’s authorization.</p>
+        <p className="lg-p">For a sale, the certificate only confirms that the property appears on the ENFIA return (form E9) for the previous five years. If it is issued after that year’s assessment, it covers six years, including the year of transfer. You don’t need to have paid overdue ENFIA to get it: this applies from {long('2023-06-01')}, under Article 16 of Law 5036/2023.</p>
         <p className="lg-p">A certificate issued after that year’s assessment is valid until 31 December of the year of issue. Before the assessment is out, it is valid until it is cited in and attached to the deed (AADE Decision A.1085/2023, Article 3).</p>
         <ol className="lg-ul">
           <li>Sign in to <a href={PORTAL.url} {...EXT}>{PORTAL.portal}</a>{` and go to ${PATH_TEXT}.`}</li>
           <li>From the available actions choose Certificates.</li>
-          <li>Enter the ATAK (the property’s tax ID number) of the property you need the certificate for. Best to have it noted beforehand.</li>
+          <li>Enter the ATAK (the property’s tax ID number) of the property you need the certificate for. Have it to hand before you start.</li>
         </ol>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>The five-year E9 limit applies to sales. For other transfers, such as a parental gift or a donation, check with the notary exactly what is needed.</div>
       </>,
     },
     {
-      id: 'finalization', over: '5. Finalization', title: 'The notary does it',
+      id: 'finalization', over: '5. Finalization', title: 'What does finalizing the ENFIA certificate mean?',
       body: <>
         <p className="lg-p">“Finalizing ENFIA” concerns the certificate, not the tax. The notary, as a certified user, checks on TAXISnet that the certificate you provided is “in force” and finalizes it by citing it in and attaching it to the deed. After that the same certificate can’t be used again: a second deed needs a new one. A year’s certificates are finalized by the end of January of the following year.</p>
         <p className="lg-p">{`It has nothing to do with the automatic finalization of the income tax return: pre-filled returns left unchanged until ${dayMonthEn(AUTOFILE)} are finalized by AADE. See the `}<Link href="/en/tax-deadlines" className="lp-link" style={LINK}>tax deadlines for property owners</Link>.</p>
@@ -152,7 +148,7 @@ export default function Page() {
     <GuideShellEn share="en-guide-enfia-payment" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`ENFIA ${YEAR}: payment, instalments, the ENFIA certificate and its finalization`}
       intro={<>
         <p className="lg-p">{ISSUED
-          ? `The ${YEAR} ENFIA assessment notices are posted on ${PORTAL.portal}, the online portal of AADE, the Greek tax authority. ENFIA, Greece’s annual property tax, is paid in one payment or in ${RULE} ${RANGE}`
+          ? `The ${YEAR} ENFIA assessment notices are posted on ${PORTAL.portal}, the online portal of AADE, the Greek tax authority. ENFIA is Greece’s annual property tax.`
           : `The ${YEAR} ENFIA assessment hasn’t been issued yet. The dates on this page follow last year’s schedule and will be confirmed when it is issued.`}</p>
         <p className="lg-p">This guide answers what people look for when it is time to act: when each instalment is due, where to click to pay, how to get an ENFIA certificate for a sale and what finalizing it means.</p>
       </>}
