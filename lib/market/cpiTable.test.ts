@@ -36,7 +36,7 @@ const STAMP = `${NEXT}-08`
 
     // Καμία παλιά γραμμή δεν χάνεται και καμία τιμή δεν αλλάζει.
     const after = [...r.source.matchAll(/'(\d{4}-\d{2})':\s*(-?[\d.]+)/g)]
-      .filter(m => m[1] >= '2026-01' && m[1] <= '2026-12')
+      .filter(m => m[1] >= '2026-01' && m[1] <= NEXT)
     ok('όλοι οι μήνες μένουν', after.length === Object.keys(RENT_INDEX).length + 1)
     ok('με τις τιμές τους απείραχτες',
        Object.entries(RENT_INDEX).every(([k, v]) => after.some(m => m[1] === k && Number(m[2]) === v)))

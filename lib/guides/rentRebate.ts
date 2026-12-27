@@ -22,6 +22,10 @@
 // νόμος λέει μόνο «έως το τέλος Νοεμβρίου κάθε έτους» (παρ. 2).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { grDate } from '../core/format';
+import { monthGen } from '../core/months';
+import { daysBetweenIso } from '../core/time';
+
 /** Οι όροι του άρθρου 70 που δεν άλλαξαν με τον ν. 5313/2026. */
 export const REBATE = {
   /** «το ποσό του ενός δωδέκατου του ετήσιου μισθώματος που καταβλήθηκε το προηγούμενο έτος» (παρ. 1). */
@@ -135,4 +139,39 @@ export function rebateEligible(f: RebateFamily & { income: number; propertyValue
   const income = f.income <= rebateIncomeLimit(f);
   const property = f.propertyValue <= rebatePropertyLimit(f);
   return { income, property, eligible: income && property };
+}
+
+// ── ΤΟ ΠΛΑΙΣΙΟ ΤΗΣ ΠΡΟΘΕΣΜΙΑΣ, ΑΝΑ ΗΜΕΡΑ (27/12/2026) ─────────────────────────
+// Ανοιχτή έως 30/12/2026, έπειτα «έκλεισε», μετά την πληρωμή τίποτα: οι ημερομηνίες
+// του `REBATE_2026_LATE`. Ο πίνακας 6 του Ε1 και ο αριθμός της δήλωσης μίσθωσης: άρθρο
+// 4 της Α.1132/2025 (ΦΕΚ Β΄ 5018/23.09.2025, σελ. 64779). Η οθόνη:
+// app/odigos/epistrofi-enoikiou/LateRebateNote.tsx.
+export interface LateRebateText { open: boolean; title: string; body: string; line: string }
+
+/** «σήμερα», «αύριο» ή «σε 3 ημέρες». */
+const inDays = (d: number): string => (d === 0 ? 'σήμερα' : d === 1 ? 'αύριο' : `σε ${d}\u00a0ημέρες`);
+
+/** Το κείμενο του πλαισίου για μια ημέρα (ISO, ώρα Αθήνας), ή `null` όταν δεν αφορά πια κανέναν. */
+export function lateRebateText(today: string): LateRebateText | null {
+  if (today > REBATE_2026_LATE.paidBy) return null;
+  const to = grDate(REBATE_2026_LATE.to), paid = grDate(REBATE_2026_LATE.paidBy);
+  if (today <= REBATE_2026_LATE.to) {
+    const when = inDays(daysBetweenIso(today, REBATE_2026_LATE.to));
+    return {
+      open: true,
+      title: `Επιστροφή του ${REBATE_2026_LATE.year}: προλαβαίνεις έως ${to}, ${when}.`,
+      body: `Αφορά όποιον πλήρωνε ενοίκιο το ${REBATE_2026_LATE.taxYear} και δεν πήρε την επιστροφή ή πήρε λιγότερα. `
+        + `Αν δεν υπέβαλες φορολογική δήλωση για το ${REBATE_2026_LATE.taxYear}, υπόβαλέ την τώρα στο myAADE. Αν την υπέβαλες με λάθη, υπόβαλε τροποποιητική. `
+        + `Έλεγξε στον πίνακα 6 του Ε1 το ενοίκιο και τον αριθμό της δήλωσης μίσθωσης. `
+        + `Ο ιδιοκτήτης πρέπει να είχε δηλώσει τη μίσθωση έως τις ${REBATE.leaseDeclBy.day} ${monthGen(REBATE.leaseDeclBy.month - 1)} ${REBATE_2026_LATE.year}. `
+        + `Ό,τι δικαιούσαι πληρώνεται έως ${paid}.`,
+      line: `Δεν πήρες την επιστροφή του ${REBATE_2026_LATE.year}; Η φορολογική δήλωση του ${REBATE_2026_LATE.taxYear} υποβάλλεται ή διορθώνεται έως ${to}, ${when}.`,
+    };
+  }
+  return {
+    open: false,
+    title: `Επιστροφή του ${REBATE_2026_LATE.year}: η προθεσμία για διορθώσεις έκλεισε στις ${to}.`,
+    body: `Όσοι υπέβαλαν ή διόρθωσαν τη φορολογική δήλωση του ${REBATE_2026_LATE.taxYear} από ${grDate(REBATE_2026_LATE.from)} έως ${to} πληρώνονται ό,τι δικαιούνται έως ${paid}.`,
+    line: `Οι διορθώσεις για την επιστροφή του ${REBATE_2026_LATE.year} έκλεισαν στις ${to}. Οι πληρωμές γίνονται έως ${paid}.`,
+  };
 }

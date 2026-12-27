@@ -27,6 +27,8 @@ import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import { LINK_STYLE, type GuideFaqItem, type GlanceFact } from '../GuideParts';
 import { GuideDoc, EXT, type DocSection } from '../GuideDoc';
+import { athensToday } from '@/lib/core/time';
+import { LateRebateNote } from './LateRebateNote';
 
 const GUIDE = guideAt('/odigos/epistrofi-enoikiou');
 const H1 = GUIDE.title;
@@ -235,6 +237,7 @@ export default function Page() {
   return (
     <GuideDoc description={DESC}
       guide={GUIDE} h1={H1}
+      notice={<LateRebateNote today={athensToday()} />}
       quick={`Η επιστροφή ενοικίου είναι το ${REBATE.shareText} του περσινού ενοικίου κύριας κατοικίας, έως ${CAP} συν ${PER_CHILD} για κάθε παιδί. Δίνεται χωρίς αίτηση, έως το τέλος ${NOV}. Τη δικαιούται όποιος έχει οικογενειακό εισόδημα έως ${INC.single} (άγαμος) ή ${INC.married} (ζευγάρι, συν ${INC.perChild} ανά παιδί), ακίνητα αξίας έως ${PROP.single} για τον άγαμο και δηλωμένη μίσθωση (άρθρο 70 ν. 5217/2025).`}
       intro={<p className="lg-p">{'Ο οδηγός παραθέτει τα εισοδηματικά κριτήρια όπως τα ορίζει ο νόμος, πόσα επιστρέφονται σε ευρώ, πότε μπαίνει η επιστροφή, τι ισχύει για τους φοιτητές και τι πρέπει να έχει κάνει ο ιδιοκτήτης.'}</p>}
       sections={SECTIONS}

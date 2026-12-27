@@ -103,7 +103,7 @@ const STEPS: Record<string, StepEn> = {
     title: 'Ask today how much time you have',
     detail: 'The deadline to renounce runs from when you learned of the death and that you are an heir, not from the funeral, and it is short.',
     when: 'Before anything else',
-    cost: 'Once it passes, it doesn’t come back. You inherit the debts along with the property.',
+    cost: 'Once it passes, it doesn’t come back: the estate counts as accepted, together with its debts.',
   },
   'dis-inh-docs': {
     title: 'Gather the inheritance papers',
