@@ -66,6 +66,10 @@ ${/* ΕΝΑ ΜΠΛΕ ΚΟΥΜΠΙ ΣΤΗΝ ΠΡΩΤΗ ΟΘΟΝΗ. Το κουμ�
 :root[data-pub="dark"] .fl-box { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
 .fl-box:focus-within { box-shadow: inset 0 0 0 2px var(--text-primary); }
 .fl-input { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0 8px 0 16px; border: 0; background: transparent; font-family: inherit; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--text-primary); outline: none; }
+${/* ΜΙΑ ΕΝΔΕΙΞΗ ΕΣΤΙΑΣΗΣ, ΓΥΡΩ ΑΠΟ ΟΛΟ ΤΟ ΠΕΔΙΟ. Ο γενικός κανόνας «input:focus-visible»
+   (globals.css) είναι ισχυρότερος από το .fl-input και ζωγράφιζε δεύτερο, μπλε πλαίσιο μόνο
+   γύρω από τον αριθμό, πάνω στη μονάδα. Η εστίαση φαίνεται από το .fl-box/.hd-box. */''}
+.fl-box .fl-input:focus-visible, .hd-box .hd-input:focus-visible { outline: none; }
 .fl-input::placeholder { color: var(--text-tertiary); font-weight: 500; opacity: 1; }
 .fl-unit { flex: none; padding-right: 16px; font-size: 14px; color: var(--text-tertiary); white-space: nowrap; }
 .fl-rows { margin: 16px 0 0; border-top: 1px solid var(--hm-hair); }
@@ -95,9 +99,6 @@ ${/* Οι δύο άλλες πόρτες: ερώτηση και σύνδεσμο
   .fl-others { flex-direction: column; }
   .fl-cta { width: 100%; padding: 10px 20px; line-height: 1.3; }
 }
-${/* Στο στενό κινητό το «Αποθήκευσέ το…» πιάνει δύο γραμμές· το βέλος έμενε
-   μόνο του στη δεξιά άκρη. Χωρίς αυτό το κείμενο στέκεται στο κέντρο. */''}
-@media (max-width: 440px) { .fl-cta svg { display: none; } }
 .hm-trust { margin: 18px 0 0; font-size: 14px; line-height: 1.6; color: var(--text-tertiary); -webkit-hyphens: none; hyphens: none; }
 .hm-trust-line { display: inline-block; white-space: nowrap; }
 
@@ -427,8 +428,8 @@ ${/* Στο κέντρο, ως 720: στα 1440 το κείμενο αριστε
 .hm-final .hm-ctas { justify-content: center; }
 
 ${/* ── ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ ─────────────────────────────────────────
-   Εμφανίζεται όταν το σχέδιο του hero έχει φύγει από την οθόνη και κρύβεται
-   όσο φαίνεται το κλείσιμο, που έχει το ίδιο κουμπί. Δύο χρονολόγια προβολής,
+   Εμφανίζεται όταν η κάρτα του hero, που έχει το ίδιο κουμπί, φεύγει από την
+   οθόνη. Χρονολόγιο προβολής,
    χωρίς JavaScript. */''}
 .hm-sticky { display: none; }
 @media (max-width: 640px) {
@@ -437,7 +438,7 @@ ${/* ── ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ ─────�
   .hm-root footer { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
   @supports (animation-timeline: view()) {
     .hm-root { timeline-scope: --hm-stage; }
-    .hc-sheet { view-timeline-name: --hm-stage; }
+    .fl-card { view-timeline-name: --hm-stage; }
     ${/* Μένει ως το τέλος: το κλείσιμο δεν έχει πια δικό του κουμπί εγγραφής. */''}
     .hm-sticky { animation: hmSticky linear both; animation-timeline: --hm-stage; animation-range: exit 60% exit 100%; }
   }
@@ -475,11 +476,20 @@ ${/* ΩΣ ΤΑ 1100 ΤΟ HERO ΣΤΟΙΒΑΖΕΤΑΙ ΚΑΙ ΤΟ ΠΑΝΕΛ ΧΑ
    κείμενο με αποσιωπητικά· χωρίς την πλαϊνή στήλη οι κάρτες πάνε 2+1. */''}
 @media (max-width: 1100px) {
   .hc-hero-in { grid-template-columns: minmax(0, 1fr); }
-  .hc-sheet { margin-top: 40px; }
-  .hc-hero { --grid-fade: 80% 40% at 50% 70%; }
+  ${/* ΤΟ ΚΤΙΡΙΟ ΠΑΝΩ ΑΠΟ ΤΗΝ ΚΑΡΤΑ (απόφαση ιδιοκτήτη, 27/12/2026): το κείμενο διαλύεται
+     στο πλέγμα του hero και το σχέδιο μπαίνει ανάμεσα στον υπότιτλο και στην κάρτα. Όλα
+     στο κέντρο: μία στήλη με αριστερό κείμενο άφηνε τη δεξιά μισή οθόνη άδεια. */''}
+  .hc-copy { display: contents; }
+  .hc-copy > .fl-card, .hc-copy > .hm-ctas, .hc-copy > .hm-trust { order: 2; justify-self: center; }
+  .hc-copy > .fl-card { width: 100%; }
+  .hc-sheet { order: 1; margin: 0; }
+  .hc-kicker { justify-content: center; }
+  .hc-h1, .hc-lede, .hm-trust { text-align: center; }
+  .hc-lede { margin-bottom: 20px; }
+  .hc-hero { --grid-fade: 90% 34% at 50% 34%; }
 }
-${/* Στοιβαγμένο, το σχέδιο θα έπιανε όλο το πλάτος και 800 ύψος: ταβάνι 360. */''}
-@media (min-width: 641px) and (max-width: 1100px) { .hc-draw { height: 360px; aspect-ratio: auto; display: flex; justify-content: center; } .hc-axo { width: auto; aspect-ratio: 45.68 / 37.37; } }
+${/* Στοιβαγμένο, το σχέδιο θα έπιανε όλο το πλάτος και 800 ύψος: ταβάνι 300. */''}
+@media (min-width: 641px) and (max-width: 1100px) { .hc-draw { height: 300px; margin: 0 0 20px; aspect-ratio: auto; display: flex; justify-content: center; } .hc-axo { width: auto; aspect-ratio: 45.68 / 37.37; } }
 @media (max-width: 960px) {
   .hm-feat, .hm-price { grid-template-columns: minmax(0, 1fr); }
   .hc-br { display: none; }
@@ -490,10 +500,10 @@ ${/* Στοιβαγμένο, το σχέδιο θα έπιανε όλο το π�
   ${/* Στο μέγεθος αυτό το «Χαρτιά, φόροι και ενοίκια» και το «του ακινήτου σου σε τάξη.»
      χωρούν από μία γραμμή στα 320–640: κανένα «τάξη.» μόνο του, κανένα «του» ή «σε» στο τέλος. */''}
   .hc-h1 { font-size: clamp(24px, 7vw, 42px); }
-  .hc-lede { margin: 18px 0 26px; }
+  .hc-lede { margin: 14px 0 8px; }
   .hm-cta { width: 100%; }
-  .hc-sheet { margin-top: 32px; }
-  .hc-draw { margin: 8px -6px 0; }
+  .hc-draw { height: clamp(176px, 52vw, 260px); aspect-ratio: auto; display: flex; justify-content: center; margin: 0 0 12px; }
+  .hc-axo { width: auto; aspect-ratio: 45.68 / 37.37; }
   .hc-long { display: none; } .hc-short { display: inline; }
 }
 ${/* ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ: ΔΙΚΗ ΤΟΥ ΕΝΟΤΗΤΑ, ΚΑΤΩ ΑΠΟ ΤΟ ΠΑΝΕΛ (κύμα 2) ─────
@@ -544,6 +554,57 @@ ${/* ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ: ΔΙΚΗ ΤΟΥ ΕΝΟΤ
   .hd-label { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
   .hd-net .hd-n { font-size: 30px; line-height: 34px; }
 }
+${/* ── ΣΤΟ ΚΙΝΗΤΟ ΚΑΙ ΣΤΗΝ ΤΑΜΠΛΕΤΑ: ΕΝΑΣ ΑΞΟΝΑΣ, ΤΟ ΚΕΝΤΡΟ (27/12/2026) ─────────
+   Στη μία στήλη κάθε κεφαλίδα ενότητας (ετικέτα, τίτλος, παράγραφος, σύνδεσμος) και κάθε
+   λεζάντα στέκονται στο κέντρο· ό,τι είναι πίνακας (ετικέτα και ποσό, ερωτήσεις, πακέτα)
+   πιάνει όλο το πλάτος, από άκρη σε άκρη. Τίποτα δεν στοιχίζεται μόνο αριστερά.
+   ΚΑΘΕ ΤΙΤΛΟΣ ΕΝΟΤΗΤΑΣ ΣΕ ΜΙΑ ΓΡΑΜΜΗ: ως 28 χαρακτήρες (app/homeTitle.test.ts) και
+   μέγεθος που ακολουθεί το πλάτος της οθόνης. */''}
+@media (max-width: 960px) {
+  .hc-head, .hk-head, .hd-text, .hm-proof-text, .hm-feat-text, .hm-price > div:first-child { text-align: center; }
+  .hm-sec .hm-h2, .hm-final .hm-h2 { font-size: clamp(21px, 6.7vw, 36px); max-width: none; white-space: nowrap; letter-spacing: -0.045em; line-height: 1.15; }
+  .hm-sec .hm-h2 { margin-bottom: 14px; }
+  .hm-over { margin-bottom: 10px; }
+  .hc-head { margin-bottom: 28px; }
+  .hm-p, .hm-fine { margin-inline: auto; text-wrap: balance; }
+  .hk-all, .hm-spec-more { display: flex; justify-content: center; }
+  .hd-card { justify-self: center; }
+  .hd-cta { justify-self: stretch; justify-content: center; }
+  .hd-note { text-align: center; text-wrap: balance; }
+  .hk-head .hm-h2 { margin-bottom: 0; }
+  .hk-head .hm-p { margin-inline: auto; }
+  .lp-band-head { text-align: center; }
+  .hm-root .lp-faq-more > summary { display: flex; justify-content: center; }
+  .hs-flow .hm-step-d { max-width: none; }
+}
+@media (max-width: 760px) {
+  .hs-flow .hm-step-t, .hs-flow .hm-step-d { padding: 0; text-align: center; text-wrap: balance; }
+  .hs-flow .hm-step-t { font-size: clamp(17px, 4.7vw, 20px); }
+  .hs-flow .hm-step-d { max-width: 28em; justify-self: center; }
+}
+@media (max-width: 1100px) {
+  .fl-label, .fl-note { text-align: center; }
+  .fl-go, .fl-others, .fl-others li { justify-content: center; }
+}
+@media (max-width: 640px) {
+  .fl-src { font-size: 12px; }
+  .hd-src { text-wrap: balance; }
+  .fl-cta-t { white-space: nowrap; }
+  .fl-note span { display: inline-block; }
+  .fl-others { align-items: center; }
+  ${/* ΚΑΘΕ ΥΠΟΤΙΤΛΟΣ ΔΥΟ ΓΡΑΜΜΕΣ (απόφαση ιδιοκτήτη, 27/12/2026): σύντομο κείμενο και
+     μέγεθος που ακολουθεί το πλάτος. Το φυλάει το scripts/e2e-landing.mjs. */''}
+  .hm-p, .hs-flow .hm-step-d { font-size: clamp(13px, 4vw, 16px); }
+  .hc-lede { font-size: clamp(12.5px, 3.9vw, 16px); }
+  .hm-fine { font-size: clamp(11.5px, 3.05vw, 14px); }
+  ${/* Η πρώτη οθόνη στέκεται στο κέντρο και φαίνονται οι γειτονικές της. */''}
+  .hp-row { padding-inline: calc((100vw - min(278px, 78vw)) / 2); }
+  .hp-row > li { flex-basis: min(278px, 78vw); scroll-snap-align: center; }
+}
+${/* Η ετικέτα «Προτείνεται» πέφτει κάτω από το όνομα και ξεκινά στην ίδια ευθεία. */''}
+@media (max-width: 440px) { .hm-plan-name .hm-pill { display: block; width: fit-content; margin: 4px 0 0; } }
+@media (max-width: 359px) { .hm-root .hm-cta { padding-inline: 12px; font-size: 15px; } }
+@media (max-width: 479px) { .hm-spec > div { justify-items: center; text-align: center; } }
 `}</style>
   );
 }

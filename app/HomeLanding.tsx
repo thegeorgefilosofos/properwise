@@ -60,9 +60,10 @@ import { firstLookFacts } from '@/lib/home/firstLookFacts';
 /** Το πλέγμα της αρχικής: 1240 περιεχόμενο, όπως η κεφαλίδα (`--hc-max`, HomeStyles). */
 const hw = { ...wrap, maxWidth: 'var(--hc-max)' } as const;
 const arrow = <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
-/** Η γραμμή εμπιστοσύνης (hero και κλείσιμο): δύο προτάσεις που σπάνε μόνο ανάμεσά τους. */
+/** Η γραμμή εμπιστοσύνης (hero και κλείσιμο): δύο προτάσεις που σπάνε μόνο ανάμεσά τους
+    και μόνο όπου δεν χωρούν σε μία γραμμή. */
 const TrustLine = ({ c }: { c: ReturnType<typeof homeCopy> }) => (
-  <p className="hm-trust"><span className="hm-trust-line">{c.trust[0]}</span>{' '}<br className="hc-br-m" /><span className="hm-trust-line">{c.trust[1]}</span></p>
+  <p className="hm-trust"><span className="hm-trust-line">{c.trust[0]}</span>{' '}<span className="hm-trust-line">{c.trust[1]}</span></p>
 );
 
 export default async function HomeLanding({ locale, description, pageName, session = false }: {
@@ -158,8 +159,9 @@ export default async function HomeLanding({ locale, description, pageName, sessi
                 σε «την» και το «σου.» δεν μένει μόνο του (μέγεθος στο HomeStyles). */}
             <h1 className="hc-h1">{g(c.h1[0])}{' '}<br className="hc-br" />{en ? g(c.h1[1]) : c.h1[1].replace(/ /g, '\u00A0')}</h1>
             {/* ΤΑ ΚΟΨΙΜΑΤΑ ΤΟΥ ΥΠΟΤΙΤΛΟΥ ΕΙΝΑΙ ΕΛΕΓΧΟΜΕΝΑ: στον υπολογιστή μία πρόταση ανά
-                γραμμή, στο κινητό και πριν από το «και» της πρώτης. */}
-            <p className="hc-lede" data-nohy="">{g(lede[0])}{' '}<br className="hc-br-m" />{g(lede[1])}{' '}<br className="hc-br-l" />{g(lede[2])}</p>
+                γραμμή· στο κινητό το ίδιο με την κάρτα, ενώ ο γενικός του συνδεδεμένου σπάει
+                και πριν από το «και» της πρώτης. */}
+            <p className="hc-lede" data-nohy="">{g(lede[0])}{' '}{loggedIn && <br className="hc-br-m" />}{g(lede[1])}{' '}<br className="hc-br-l" />{g(lede[2])}</p>
             {/* Η ΠΡΩΤΗ ΜΑΤΙΑ ΑΝΤΙ ΓΙΑ ΚΟΥΜΠΙ ΕΓΓΡΑΦΗΣ (23/12/2026). Το κουμπί ζητούσε
                 λογαριασμό πριν φανεί οτιδήποτε δικό του. Τώρα ένα πεδίο (το μηνιαίο
                 ενοίκιο) και τρεις απαντήσεις: φόρος, προθεσμία, φάκελος. Το κουμπί
@@ -170,9 +172,11 @@ export default async function HomeLanding({ locale, description, pageName, sessi
               : <HeroFirstLook w={firstWords} facts={first} locale={locale} signup={signupPath} />}
             {/* ΕΜΠΙΣΤΟΣΥΝΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ: οι κωδικοί και η βάση στην ΕΕ. Η δοκιμή
                 λέγεται μόνο στην ενότητα των τιμών (απόφαση ιδιοκτήτη, 10/12/2026).
-                Στον υπολογιστή μία γραμμή· στο κινητό δύο, μία ανά πρόταση. */}
+                Μία γραμμή· στα πολύ στενά δύο, μία ανά πρόταση. */}
             <TrustLine c={c} />
           </div>
+          {/* Στη μία στήλη (ως 1100) το κτίριο στέκεται ΠΑΝΩ από την κάρτα του ενοικίου
+              (απόφαση ιδιοκτήτη, 27/12/2026): σειρά στο HomeStyles, `.hc-copy`. */}
           <HeroSheet c={c} />
         </div>
       </section>
@@ -366,7 +370,7 @@ export default async function HomeLanding({ locale, description, pageName, sessi
                 (κριτική 10/12/2026). Από 26/12/2026 οι υπολογισμοί είναι η δεύτερη
                 ενότητα· εδώ η πόρτα για όποιον νοικιάζει ή αγοράζει. */}
             <h2 className="hm-h2">{g(c.close.h)}</h2>
-            <p className="hm-p">{g(c.close.p)}</p>
+            <p className="hm-p">{gl(c.close.p)}</p>
             <Link href={c.close.link[0]} className="hm-link">{c.close.link[1]}{arrow}</Link>
           </div>
         </div>
