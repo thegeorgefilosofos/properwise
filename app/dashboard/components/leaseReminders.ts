@@ -37,6 +37,7 @@ export const DECLARATION_NOT_SAVED = 'Η υπενθύμιση για τη δήλ
 export const TERMINATION_NOT_SAVED = 'Η υπενθύμιση για τη δήλωση λύσης δεν μπήκε στο ημερολόγιο';
 export const REMINDERS_NOT_CLEARED = 'Οι υπενθυμίσεις των δηλώσεων έμειναν στο ημερολόγιο';
 export const RENT_NOT_ENDED = 'Οι υπενθυμίσεις ενοικίου και λήξης έμειναν στο ημερολόγιο';
+export const DEPOSIT_NOT_MOVED = 'Η επιστροφή εγγύησης έμεινε στην παλιά ημερομηνία';
 
 const NONE: calendar.Outcome = { data: null, error: null };
 const failedWith = (error: unknown): calendar.Outcome => ({ data: null, error: error as calendar.Outcome['error'] });
@@ -163,17 +164,18 @@ export async function closeLeaseDeclaration(
   return e ? failedWith(e) : NONE;
 }
 
-/** Ό,τι παύει να ισχύει με την αποχώρηση: το ενοίκιο και η λήξη της μίσθωσης (tenantScheduleRows). */
-const ENDS_WITH_TENANT = ['rent_due', 'lease_end', 'lease_end_60', 'lease_end_30'] as const;
+/** Ό,τι παύει να ισχύει με την αποχώρηση: ενοίκιο, αναπροσαρμογή και λήξη μίσθωσης (tenantScheduleRows). */
+const ENDS_WITH_TENANT = ['rent_due', 'rent_adjust', 'lease_end', 'lease_end_60', 'lease_end_30'] as const;
 
 /**
- * Σταματά το ενοίκιο και τη λήξη μίσθωσης ενός μισθωτή μετά τη `lastDay`.
+ * Σταματά ό,τι υπενθυμίζει τη μίσθωση ενός μισθωτή μετά τη `lastDay`: ενοίκιο,
+ * αναπροσαρμογή, λήξη και την εκκρεμότητα «Απόφαση ανανέωσης ή αποχώρησης».
  *
  * ΤΙ ΕΣΠΑΓΕ. Η μηνιαία σειρά ενοικίου δεν έχει λήξη: ο ιδιοκτήτης έπαιρνε email
  * κάθε μήνα για ενοίκιο ανθρώπου που είχε φύγει ή διαγραφεί.
  *
  * ΤΙ ΔΕΝ ΑΓΓΙΖΕΙ. Ό,τι πέφτει ως και τη `lastDay` (ανεξόφλητο ενοίκιο οφείλεται),
- * ό,τι είναι ήδη κλειστό και κάθε άλλη πηγή. Το κλειδί είναι ακριβές
+ * την κατάσταση όσων έκλεισαν και κάθε άλλη πηγή. Η εγγύηση δεν σταματά: οφείλεται. Το κλειδί είναι ακριβές
  * (`tenant:<id>:…`) μέσα στο ακίνητο: ποτέ άλλος μισθωτής ή χειρόγραφο γεγονός.
  */
 export async function endLeaseReminders(
@@ -186,7 +188,9 @@ export async function endLeaseReminders(
   const open = rows.filter(r => !isClosedStatus(r.status));
   const after = open.filter(r => String(r.event_date ?? '').slice(0, 10) > last).map(r => r.id);
   // Η σειρά που άρχισε πριν κόβεται, δεν σβήνεται: οι περασμένες ημέρες της μένουν.
-  const running = open.filter(r => r.recurring && String(r.event_date ?? '').slice(0, 10) <= last
+  // Και η κλειστή: σωπαίνει μόνο όσο μένει κλειστή, η αναίρεση του «Πλήρωσα»
+  // (lib/reminders/payRedeem.ts) θα ξανάνοιγε όλους τους επόμενους μήνες.
+  const running = rows.filter(r => r.recurring && !after.includes(r.id)
     && (!r.recurrence_until || r.recurrence_until.slice(0, 10) > last)).map(r => r.id);
   if (running.length) {
     const { error: e } = await calendar.updateMany(db, running, { recurrence_until: last });
@@ -196,7 +200,38 @@ export async function endLeaseReminders(
     const { error: e } = await calendar.remove(db, after);
     if (e) return failedWith(e);
   }
-  return NONE;
+  return dropRenewalTask(db, tenantId, scope, last);
+}
+
+/** Η ανοιχτή «Απόφαση ανανέωσης» μετά τη `last`, μαζί με το γεγονός που είναι δεμένο πάνω της. */
+async function dropRenewalTask(db: calendar.Db, tenantId: string, scope: calendar.Scope, last: string): Promise<calendar.Outcome> {
+  const { rows, error } = await checklist.byTemplateWithError(db, scope.propertyId, scope.userId, `tenant:${tenantId}:lease_renew`);
+  if (error) return failedWith(error);
+  const drop = rows.filter(r => checklist.isOpen(r) && String(r.due_date ?? '').slice(0, 10) > last);
+  if (!drop.length) return NONE;
+  const events = drop.map(r => r.calendar_event_id).filter((id): id is string => !!id);
+  if (events.length) {
+    const { error: e } = await calendar.remove(db, events);
+    if (e) return failedWith(e);
+  }
+  const { error: e } = await checklist.removeMany(db, drop.map(r => r.id));
+  return e ? failedWith(e) : NONE;
+}
+
+/**
+ * Η επιστροφή εγγύησης έρχεται στην ημέρα αποχώρησης όταν αυτή είναι νωρίτερα.
+ * Όχι σε ημέρα που πέρασε: θα έφευγε αμέσως ως «ληξιπρόθεσμη».
+ */
+export async function moveDepositReturn(
+  db: calendar.Db, tenantId: string, scope: calendar.Scope, day: string, today = athensToday(),
+): Promise<calendar.Outcome> {
+  if (day < today) return NONE;
+  const { rows, error } = await calendar.deadlineRowsWithError(db, scope.propertyId, [`tenant:${tenantId}:deposit_return`]);
+  if (error) return failedWith(error);
+  const later = rows.filter(r => !isClosedStatus(r.status) && String(r.event_date ?? '').slice(0, 10) > day).map(r => r.id);
+  if (!later.length) return NONE;
+  const { error: e } = await calendar.updateMany(db, later, { event_date: day });
+  return e ? failedWith(e) : NONE;
 }
 
 /** Σβήνει τις υπενθυμίσεις των δύο δηλώσεων ενός μισθωτή που διαγράφηκε. */

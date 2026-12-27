@@ -11,7 +11,7 @@
 import { saved } from '@/components/dbWrite';
 import { syncTenantSchedule, type TenantScheduleInput } from './TabTenantHelpers';
 import { athensToday } from '@/lib/core/time';
-import { clearLeaseReminders, endLeaseReminders, syncLeaseTermination, REMINDERS_NOT_CLEARED, RENT_NOT_ENDED, TERMINATION_NOT_SAVED } from './leaseReminders';
+import { clearLeaseReminders, endLeaseReminders, moveDepositReturn, syncLeaseTermination, DEPOSIT_NOT_MOVED, REMINDERS_NOT_CLEARED, RENT_NOT_ENDED, TERMINATION_NOT_SAVED } from './leaseReminders';
 import { syncInstalments } from './rentInstalments';
 import type { Tenant } from './TabTenantTypes';
 
@@ -36,16 +36,18 @@ export async function afterTenantSaved(
 
 /**
  * Μετά την αποχώρηση: η δήλωση λύσης μπαίνει στο ημερολόγιο, από όπου φεύγουν
- * οι υπενθυμίσεις· το ενοίκιο και η λήξη μίσθωσης σταματούν την ημέρα εκείνη. Την καλούν και τα δύο σημεία που σημειώνουν αποχώρηση (η
+ * οι υπενθυμίσεις· το ενοίκιο και η λήξη μίσθωσης σταματούν την ημέρα εκείνη
+ * και η επιστροφή εγγύησης έρχεται εκεί. Την καλούν και τα δύο σημεία που σημειώνουν αποχώρηση (η
  * καρτέλα και το μισθωτήριο νέου ενοικιαστή). Η αποχώρηση έχει ήδη γραφτεί·
  * αποτυχία εδώ λέγεται και δεν την ακυρώνει.
  */
 export async function afterTenantLeft(
-  db: Db, t: { id: string; lease_end?: string | null }, moveOut: string, propertyId: string, userId: string,
+  db: Db, t: { id: string; lease_end?: string | null; deposit_returned?: boolean | null }, moveOut: string, propertyId: string, userId: string,
 ): Promise<void> {
   await saved(TERMINATION_NOT_SAVED,
     syncLeaseTermination(db, { id: t.id, lease_end: t.lease_end, move_out_date: moveOut, status: 'past' }, { propertyId, userId }));
   await saved(RENT_NOT_ENDED, endLeaseReminders(db, t.id, { propertyId, userId }, moveOut));
+  if (!t.deposit_returned) await saved(DEPOSIT_NOT_MOVED, moveDepositReturn(db, t.id, { propertyId, userId }, moveOut.slice(0, 10)));
 }
 
 /**

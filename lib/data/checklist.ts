@@ -132,8 +132,8 @@ export async function all<T = Partial<ChecklistItemsRow>>(
 /** Η εκκρεμότητα που γεννήθηκε από ένα πρότυπο, με την κατάσταση και τον δεσμό της στο ημερολόγιο. */
 export async function byTemplateWithError(
   db: Db, propertyId: string, userId: string, templateId: string,
-): Promise<ReadResult<{ id: string; status: string | null; calendar_event_id: string | null }>> {
-  return read<{ id: string; status: string | null; calendar_event_id: string | null }>(db.from(TABLE).select('id,status,calendar_event_id')
+): Promise<ReadResult<Pick<ChecklistItemsRow, 'id' | 'status' | 'calendar_event_id' | 'due_date'>>> {
+  return read<Pick<ChecklistItemsRow, 'id' | 'status' | 'calendar_event_id' | 'due_date'>>(db.from(TABLE).select('id,status,calendar_event_id,due_date')
     .eq('property_id', propertyId).eq('user_id', userId).eq('template_id', templateId));
 }
 

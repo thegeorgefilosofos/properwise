@@ -13,6 +13,7 @@ import { computeObligations, closedLeaseDecls } from './obligations'
 import { buildAgenda } from '@/lib/home/agenda'
 import { doneLabel, markDone } from '@/lib/home/markDone'
 import { closableStatesWithError } from '@/lib/data/calendar'
+import { athensToday } from '@/lib/core/time'
 import { closedTaxRefs } from '@/lib/facts/deadlines'
 import { deadlineItems } from '@/lib/calendar/deadlines'
 import { reminderOccurrences } from '@/lib/calendar/recurrence'
@@ -113,6 +114,8 @@ async function main() {
       ev('paidDay', 'tenant:t1:rent_due', '2026-08-05', { status: 'paid' }),
       ev('oldDay', 'tenant:t1:rent_due', '2026-05-05'),
       ev('end', 'tenant:t1:lease_end', '2027-12-31'), ev('e60', 'tenant:t1:lease_end_60', '2027-11-01'), ev('e30', 'tenant:t1:lease_end_30', '2027-12-01'),
+      ev('cpi', 'tenant:t1:rent_adjust', '2026-03-01', { ...series, recurring_interval: 'annual' }),
+      ev('otherCpi', 'tenant:t2:rent_adjust', '2026-03-01', { ...series, recurring_interval: 'annual' }),
       ev('otherTenant', 'tenant:t2:rent_due', '2026-01-05', series),
       ev('otherProp', 'tenant:t1:rent_due', '2026-01-05', { ...series, property_id: 'p2' }),
       ev('manual', 'manual', '2027-12-31', { title: 'Λήξη μίσθωσης' }),
@@ -125,6 +128,7 @@ async function main() {
       ok(`${name}: τα ενοίκια πριν από την αποχώρηση μένουν στη σειρά`, mail([id('rent') ?? {}], '2026-01-01', '2026-07-15').upcoming.length === 7)
       ok(`${name}: η ανοιχτή ημέρα πριν από την αποχώρηση μένει ανοιχτή`, id('oldDay')?.status === 'pending')
       ok(`${name}: η πληρωμένη ημέρα δεν αγγίζεται`, id('paidDay')?.status === 'paid')
+      ok(`${name}: η φετινή αναπροσαρμογή μένει, η επόμενη όχι`, mail([id('cpi') ?? {}], '2026-01-01', '2029-12-31').upcoming.length === 1 && mail([id('otherCpi') ?? {}], '2026-01-01', '2029-12-31').upcoming.length === 4)
       ok(`${name}: άλλος ενοικιαστής, άλλο ακίνητο και χειρόγραφο άθικτα`,
         id('otherTenant')?.recurrence_until === null && id('otherProp')?.recurrence_until === null && !!id('manual'))
     }
@@ -138,6 +142,49 @@ async function main() {
     await syncTenantSchedule(a.db, { ...leaver, lease_end: '2027-12-31', move_out_date: '2026-07-15' } as never, 'p1', 'u1', 'save')
     check('επεξεργασία μετά την αποχώρηση', a.events)
     ok('ούτε νέες εκκρεμότητες για μίσθωση που τελείωσε', a.tasks.length === 0)
+    // «ΠΛΗΡΩΣΑ» ΣΤΗ ΒΑΣΗ ΤΗΣ ΣΕΙΡΑΣ, ΜΕΤΑ «ΑΠΟΧΩΡΗΣΕ», ΜΕΤΑ «ΑΝΑΙΡΕΣΗ». Η βάση κλείνει
+    // με το δικό της status και η σειρά σωπαίνει· η αναίρεση την ξανάνοιγε ολόκληρη.
+    {
+      const m = memDb({ calendar_events: [ev('rent', 'tenant:t1:rent_due', '2026-07-05', { ...series, status: 'paid' }), ev('early', 'tenant:t1:rent_adjust', '2026-08-01', { ...series, status: 'paid', recurring_interval: 'annual' })] })
+      ok('κλειστή σειρά: κανένα email όσο μένει κλειστή', mail(m.events, '2026-07-01', '2027-12-31').upcoming.length === 0)
+      await afterTenantLeft(m.db, { id: 't1', lease_end: '2027-12-31' }, '2026-07-15', 'p1', 'u1')
+      ok('η αποχώρηση δεν ξανανοίγει ό,τι πληρώθηκε', m.events.filter(e => e.id === 'rent' || e.id === 'early').every(e => e.status === 'paid'))
+      for (const e of m.events) e.status = 'pending'
+      const again = mail(m.events.filter(e => e.source !== TERM), '2026-07-01', '2027-12-31').upcoming.map(e => e.event_date)
+      ok(`μετά την αναίρεση μένει μόνο ο μήνας πριν από την αποχώρηση: ${again.length}`, again.join() === '2026-07-05')
+    }
+    // Η ΑΠΟΦΑΣΗ ΑΝΑΝΕΩΣΗΣ ζει στις εκκρεμότητες και βγαίνει στο push.
+    {
+      const task = (id: string, template_id: string, due_date: string, extra: Row = {}) => ({ id, template_id, due_date, property_id: 'p1', user_id: 'u1', status: 'pending', calendar_event_id: null, ...extra })
+      const K = 'tenant:t1:lease_renew'
+      const run = async (tasks: Row[], events: Row[] = []) => {
+        const m = memDb({ checklist_items: tasks, calendar_events: events })
+        await afterTenantLeft(m.db, { id: 't1', lease_end: '2027-12-31' }, '2026-07-15', 'p1', 'u1')
+        return m
+      }
+      const left = (m: { tasks: Row[] }) => m.tasks.map(t => t.id).join()
+      ok('η απόφαση ανανέωσης φεύγει· άλλου ενοικιαστή, άλλου ακινήτου και άλλη εκκρεμότητα μένουν',
+        left(await run([task('a', K, '2027-11-16'), task('b', 'tenant:t2:lease_renew', '2027-11-16'), task('c', K, '2027-11-16', { property_id: 'p2' }), task('d', '', '2027-11-16')])) === 'b,c,d')
+      ok('κλειστή ή ως την αποχώρηση: μένει', left(await run([task('a', K, '2027-11-16', { status: 'done' })])) === 'a' && left(await run([task('a', K, '2026-07-15')])) === 'a')
+      const linked = await run([task('a', K, '2027-11-16', { calendar_event_id: 'cal' })], [ev('cal', 'checklist', '2027-11-16'), ev('other', 'checklist', '2027-11-16')])
+      ok('μαζί φεύγει το γεγονός που είναι δεμένο πάνω της, κανένα άλλο', !linked.events.some(e => e.id === 'cal') && linked.events.some(e => e.id === 'other'))
+    }
+    // Η ΕΓΓΥΗΣΗ ΟΦΕΙΛΕΤΑΙ: δεν σβήνεται, μετακινείται στην αποχώρηση.
+    {
+      const dep = async (out: string, extra: Row = {}, returned = false) => {
+        const m = memDb({ calendar_events: [ev('dep', 'tenant:t1:deposit_return', '2099-12-31', extra), ev('dep2', 'tenant:t2:deposit_return', '2099-12-31')] })
+        await afterTenantLeft(m.db, { id: 't1', lease_end: '2099-12-31', deposit_returned: returned }, out, 'p1', 'u1')
+        ok('η εγγύηση άλλου ενοικιαστή δεν κουνιέται', m.events.find(e => e.id === 'dep2')?.event_date === '2099-12-31')
+        return m.events.find(e => e.id === 'dep')?.event_date
+      }
+      const today = athensToday()
+      ok('εγγύηση: στην ημέρα αποχώρησης', await dep(today) === today)
+      ok('εγγύηση που επιστράφηκε ή έκλεισε: δεν κουνιέται', await dep(today, {}, true) === '2099-12-31' && await dep(today, { status: 'paid' }) === '2099-12-31')
+      ok('αποχώρηση στο παρελθόν: δεν γίνεται «ληξιπρόθεσμη»', await dep('2025-06-10') === '2099-12-31')
+      const del = memDb({ calendar_events: [ev('dep', 'tenant:t1:deposit_return', '2099-12-31')] })
+      await afterTenantDeleted(del.db, { id: 't1' }, 'p1', 'u1')
+      ok('διαγραφή: η εγγύηση μένει', del.events.length === 1)
+    }
     // Διαγραφή τρέχοντος: ως σήμερα.
     const c = memDb({ calendar_events: seed() })
     await afterTenantDeleted(c.db, { id: 't1', move_out_date: null }, 'p1', 'u1')

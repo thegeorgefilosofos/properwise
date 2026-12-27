@@ -90,7 +90,7 @@ export default function LeaseModal({ open, onClose, userId, supabase, branding, 
   const [prevLeft, setPrevLeft] = useState(true);
   // Ο νέος γράφτηκε, η αποχώρηση του προηγούμενου όχι: το παράθυρο ΔΕΝ κλείνει
   // μόνο του, γιατί αλλιώς το ακίνητο μένει σιωπηλά με δύο τρέχοντες.
-  const [moveOutRetry, setMoveOutRetry] = useState<{ id: string; name: string; date: string; leaseEnd: string | null } | null>(null);
+  const [moveOutRetry, setMoveOutRetry] = useState<{ id: string; name: string; date: string; leaseEnd: string | null; depositReturned: boolean | null } | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
 
@@ -211,11 +211,11 @@ export default function LeaseModal({ open, onClose, userId, supabase, branding, 
   // του Α γραμμή του Β: το όνομα άλλαζε και οι πληρωμές του Α φαίνονταν πλέον
   // στο όνομα του Β. Τώρα: ίδιος άνθρωπος (ΑΦΜ, αλλιώς όνομα) ενημερώνεται·
   // διαφορετικός ρωτιέται «αντικατάσταση στοιχείων ή νέος ενοικιαστής;».
-  const markPrevLeft = async (m: { id: string; name: string; date: string; leaseEnd: string | null }): Promise<boolean> => {
+  const markPrevLeft = async (m: { id: string; name: string; date: string; leaseEnd: string | null; depositReturned: boolean | null }): Promise<boolean> => {
     const ok = await saved(`Ο νέος ενοικιαστής γράφτηκε, αλλά η αποχώρηση του/της ${m.name} δεν καταχωρήθηκε`,
       tenantStore.markPast(supabase, m.id, m.date));
     setMoveOutRetry(ok ? null : m);
-    if (ok && prop) await afterTenantLeft(supabase, { id: m.id, lease_end: m.leaseEnd }, m.date, prop.id, userId);
+    if (ok && prop) await afterTenantLeft(supabase, { id: m.id, lease_end: m.leaseEnd, deposit_returned: m.depositReturned }, m.date, prop.id, userId);
     return ok;
   };
   const retryMoveOut = async () => {
@@ -249,7 +249,7 @@ export default function LeaseModal({ open, onClose, userId, supabase, branding, 
         name: tenant, afm: tenantAfm, use, monthlyRent: res.monthlyRent, deposit: res.deposit,
         start: res.start, end: res.end, paymentDay: res.paymentDay,
       };
-      const cur = await tenantStore.current<{ id: string; full_name: string | null; afm: string | null; lease_start: string | null; lease_end: string | null }>(supabase, prop.id, 'id,full_name,afm,lease_start,lease_end', userId);
+      const cur = await tenantStore.current<{ id: string; full_name: string | null; afm: string | null; lease_start: string | null; lease_end: string | null; deposit_returned: boolean | null }>(supabase, prop.id, 'id,full_name,afm,lease_start,lease_end,deposit_returned', userId);
       const curPerson = { name: cur?.full_name, afm: cur?.afm };
       const newPerson = { name: tenant, afm: tenantAfm };
       // Ίδιο ΑΦΜ με σαφώς άλλο όνομα δεν αποφασίζει μόνο του (samePerson): ρωτάμε.
@@ -288,7 +288,7 @@ export default function LeaseModal({ open, onClose, userId, supabase, branding, 
       if (!updateId && cur?.id && choice === 'new' && prevLeft) {
         const out = dayBefore(res.start);
         const moveOut = cur.lease_start && out < cur.lease_start.slice(0, 10) ? cur.lease_start.slice(0, 10) : out;
-        left = await markPrevLeft({ id: cur.id, name: cur.full_name || 'προηγούμενου ενοικιαστή', date: moveOut, leaseEnd: cur.lease_end });
+        left = await markPrevLeft({ id: cur.id, name: cur.full_name || 'προηγούμενου ενοικιαστή', date: moveOut, leaseEnd: cur.lease_end, depositReturned: cur.deposit_returned });
       }
 
       setArchived(true);
