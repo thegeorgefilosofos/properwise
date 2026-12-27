@@ -25,6 +25,7 @@ import * as properties from '@/lib/data/properties';
 import * as billStore from '@/lib/data/bills';
 import * as tenantStore from '@/lib/data/tenants';
 import { syncInstalments } from './rentInstalments';
+import { syncLeaseDeclaration } from './leaseReminders';
 import type { Tenant } from './TabTenantTypes';
 import * as expenses from '@/lib/data/expenses';
 import * as calendar from '@/lib/data/calendar';
@@ -1094,6 +1095,10 @@ export async function commitScannedDoc(input: CommitInput): Promise<CommitResult
         const { requested, error } = await syncInstalments(supabase, row as Tenant, propertyId, userId);
         // Το σφάλμα του upsert δεν πετιέται: η ετικέτα μπαίνει μόνο αν γράφτηκαν.
         if (error) fail(INSTALMENTS); else if (requested) add(INSTALMENTS);
+        // Η δήλωση της νέας μίσθωσης στο ημερολόγιο, χωρίς να περιμένει να
+        // ανοίξει η καρτέλα «Ενοικιαστής»: από εκεί φεύγει η υπενθύμιση.
+        const decl = await syncLeaseDeclaration(supabase, row as Tenant, { propertyId, userId }, 'save');
+        if (decl.error) fail(CALENDAR);
       };
       if (tenantStep.mode === 'unknown') fail(TENANTS);
       else if (tenantStep.mode === 'update') {

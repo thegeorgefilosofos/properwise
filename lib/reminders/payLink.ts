@@ -60,6 +60,26 @@ export async function newPayToken(): Promise<{ token: string; hash: string }> {
 /** Η λήξη, `PAY_TOKEN_DAYS` μέρες από τώρα, σε ISO. */
 export const payTokenExpiry = (now: Date): string => new Date(now.getTime() + PAY_TOKEN_DAYS * 86_400_000).toISOString();
 
+/**
+ * ΓΙΑ ΠΟΙΑ ΗΜΕΡΑ ΜΙΑΣ ΣΕΙΡΑΣ ΕΙΝΑΙ Ο ΣΥΝΔΕΣΜΟΣ. Το διακριτικό δείχνει στη γραμμή της
+ * σειράς και δεν κρατά ημερομηνία. Σύνδεσμο όμως παίρνει μόνο η πρώτη ημέρα της
+ * (οι εικονικές όχι), το πολύ επτά ημέρες πριν: άρα είναι η `event_date` της, ΑΝ
+ * πέφτει στο διάστημα της έκδοσης. Αν όχι, η σειρά μετακινήθηκε από τότε
+ * (αποθήκευση ενοικιαστή) και η ημέρα δεν είναι γνωστή: `false`, ποτέ άλλος
+ * μήνας. Μία ημέρα περιθώριο σε κάθε άκρο για την ώρα Αθήνας.
+ */
+export function tokenCoversDate(expiresAt: string, date: string): boolean {
+  const minted = new Date(expiresAt).getTime() - PAY_TOKEN_DAYS * 86_400_000;
+  const days = (Date.parse(`${date.slice(0, 10)}T00:00:00Z`) - minted) / 86_400_000;
+  return days >= -2 && days <= 8;
+}
+
+/** Οι ημέρες που μπορεί να αφορά ο σύνδεσμος, για την αναίρεση όταν η σειρά μετακινήθηκε. */
+export function tokenDates(expiresAt: string): string[] {
+  const minted = new Date(expiresAt).getTime() - PAY_TOKEN_DAYS * 86_400_000;
+  return Array.from({ length: 10 }, (_, i) => new Date(minted + (i - 1) * 86_400_000).toISOString().slice(0, 10));
+}
+
 /** Ο σύνδεσμος της σελίδας επιβεβαίωσης. */
 export const payUrl = (appUrl: string, token: string): string => `${appUrl.replace(/\/+$/, '')}${PAY_PATH}/${token}`;
 

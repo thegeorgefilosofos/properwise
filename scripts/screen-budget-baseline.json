@@ -39,11 +39,11 @@
     },
     "app/dashboard/components/TabCalendar.tsx": {
       "primary": 1,
-      "words": 292
+      "words": 283
     },
     "app/dashboard/components/TabChecklist.tsx": {
       "primary": 2,
-      "words": 329
+      "words": 324
     },
     "app/dashboard/components/TabClients.tsx": {
       "primary": 5,
@@ -107,7 +107,7 @@
     },
     "app/dashboard/components/TabTenantCare.tsx": {
       "primary": 4,
-      "words": 1106
+      "words": 1105
     },
     "app/dashboard/components/TabTenantHelpers.tsx": {
       "primary": 0,
@@ -115,11 +115,11 @@
     },
     "app/dashboard/components/TabTenantMoney.tsx": {
       "primary": 5,
-      "words": 1312
+      "words": 1304
     },
     "app/dashboard/components/TabTenantParts.tsx": {
       "primary": 0,
-      "words": 57
+      "words": 51
     },
     "app/dashboard/page.tsx": {
       "primary": 1,

@@ -44,6 +44,7 @@ import * as properties from '@/lib/data/properties';
 import { reminderOccurrences, isIncomeInstalmentSource, type Recurrable } from '@/lib/calendar/recurrence';
 import { onceOnDay, payableReminder } from '@/lib/calendar/onceOnDay';
 import * as calendar from '@/lib/data/calendar';
+import { isClosedStatus } from '@/lib/facts/deadlines';
 import * as checklist from '@/lib/data/checklist';
 import * as bills from '@/lib/data/bills';
 import * as rent from '@/lib/data/rent';
@@ -173,7 +174,7 @@ export async function POST(request: Request) {
       // ειδοποιούσε μόνο την πρώτη της ημερομηνία.
       calendar.ofUserWithSeries<DeadlineEvent & Recurrable>(db, userId, from, to,
         'id,property_id,title,event_date,amount,notes,status,source,recurring,recurring_interval,recurrence_until,recurrence_count,recurrence_exdates'),
-      checklist.openOfUser<DeadlineTask>(db, userId, 'id,property_id,description,due_date,note'),
+      checklist.openOfUser<DeadlineTask>(db, userId, 'id,property_id,description,due_date,note,calendar_event_id'),
       bills.ofUser<DeadlineBill>(db, userId, 'id,property_id,name,type,amount,due_date,paid',
         { unpaid: true, dueFrom: from, dueTo: to }),
       rent.ofUser<DeadlineRent>(db, userId, 'id,property_id,amount,due_date,paid,period_year,period_month',
@@ -191,8 +192,12 @@ export async function POST(request: Request) {
     const events: DeadlineEvent[] = [...occ.overdue.filter(e => e.event_date >= from), ...occ.upcoming]
       .filter(e => !onceOnDay(e) || e.event_date === today)
       .filter(e => !isIncomeInstalmentSource(e.source));
+    // Εκκρεμότητα δεμένη με γεγονός που έκλεισε («Πλήρωσα», Ημερολόγιο) δεν χτυπά:
+    // τα κλειστά δεν φτάνουν ως τη `deadlineItems`, οπότε κρίνονται εδώ.
+    const closedIds = new Set(eventRead.rows.filter(e => isClosedStatus(e.status)).map(e => e.id));
+    const openTasks = tasks.filter(t => !t.calendar_event_id || !closedIds.has(t.calendar_event_id));
     const msg = dailyPush(
-      deadlineItems({ properties: props, events, tasks, bills: unpaidBills, rent: dues, from, to, lang }),
+      deadlineItems({ properties: props, events, tasks: openTasks, bills: unpaidBills, rent: dues, from, to, lang }),
       today,
       lang,
     );

@@ -11,6 +11,7 @@ import { APP_URL } from './site.ts'
 import { eur, grDate } from './format.ts'
 // Η εισαγωγή είναι μόνο τύπων: σβήνεται στη μεταγλώττιση και δεν φτάνει στο Deno.
 // Ο αγγλικός τίτλος της φορολογικής προθεσμίας βγαίνει από το είδος της (lib/i18n/taxTitleEn.ts, καμία εισαγωγή μέσα του).
+import { isDeclaration } from '../../../lib/calendar/onceOnDay.ts'
 import { taxEventTitleEn } from '../../../lib/i18n/taxTitleEn.ts'
 import type { CalendarEventsRow, RentPaymentsRow, TenantsRow, UserPropertiesRow } from '../../../lib/supabase/tables.ts'
 
@@ -49,6 +50,7 @@ const T = {
     cat: { tax: 'Φορολογικά', financial: 'Οικονομικά', bills: 'Λογαριασμοί', maintenance: 'Συντήρηση', contract: 'Συμβόλαιο', tenant: 'Ενοικιαστής', reminder: 'Υπενθύμιση' } as Record<string, string>,
     noAmount: 'Χωρίς ποσό',
     paid: 'Πλήρωσα',
+    done: 'Έγινε',
     overdueSubject: (n: number, title: string) => n === 1 ? `Ληξιπρόθεσμο: ${title}` : `Ληξιπρόθεσμα: ${n} προθεσμίες`,
     todaySubject: (n: number, title: string) => n === 1 ? `Σήμερα: ${title}` : `Σήμερα: ${n} προθεσμίες`,
     due: (n: number, when: string) => `${n === 1 ? '1 προθεσμία λήγει' : `${n} προθεσμίες λήγουν`} ${when}`,
@@ -76,6 +78,7 @@ const T = {
     cat: { tax: 'Tax', financial: 'Financial', bills: 'Bills', maintenance: 'Maintenance', contract: 'Contract', tenant: 'Tenant', reminder: 'Reminder' } as Record<string, string>,
     noAmount: 'No amount',
     paid: 'I paid',
+    done: 'Done',
     overdueSubject: (n: number, title: string) => n === 1 ? `Overdue: ${title}` : `Overdue: ${n} deadlines`,
     todaySubject: (n: number, title: string) => n === 1 ? `Today: ${title}` : `Today: ${n} deadlines`,
     due: (n: number, when: string) => `${n === 1 ? '1 deadline is due' : `${n} deadlines are due`} ${when}`,
@@ -126,7 +129,7 @@ export function buildEmail(events: CalendarEventsRow[], reminderType: string, pa
         </td>
         <td class="rule-b" style="padding:12px 0;border-bottom:1px solid ${C.rule};text-align:right;vertical-align:middle;">
           ${e.amount ? `<span class="ink" style="font-family:monospace;font-size:14px;color:${C.ink};font-weight:600;">${eur(e.amount)}</span>` : `<span class="fa" style="color:${C.mute};font-size:12px;">${t.noAmount}</span>`}
-          ${pay.has(e.id) ? `<a href="${esc(pay.get(e.id))}" class="ac" style="display:block;margin-top:6px;font-size:13px;color:${C.accent};font-weight:700;text-decoration:none;">${t.paid}</a>` : ''}
+          ${pay.has(e.id) ? `<a href="${esc(pay.get(e.id))}" class="ac" style="display:block;margin-top:6px;font-size:13px;color:${C.accent};font-weight:700;text-decoration:none;">${isDeclaration(e.source) ? t.done : t.paid}</a>` : ''}
         </td>
       </tr>`
   }).join('')

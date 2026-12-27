@@ -37,6 +37,15 @@ export function remindsAs(e: { source?: string | null }, type: string): boolean 
   return !onceOnDay(e) || type === 'today';
 }
 
+/** Οι θεσμικές προθεσμίες που είναι πληρωμή. Οι υπόλοιπες `tax:` είναι δηλώσεις. */
+const PAYMENT = /^tax:(enfia-(first|instalment|last)|income-instalment|str-climate-fee)\b/;
+
+/** Δήλωση που υποβάλλεται, όχι ποσό που πληρώνεται: το κουμπί της λέει «Έγινε». */
+export function isDeclaration(source: string | null | undefined): boolean {
+  const s = source ?? '';
+  return s.startsWith('tax:') ? !PAYMENT.test(s) : /^tenant:[^:]+:lease_(decl|termination)$/.test(s);
+}
+
 /** Παίρνει σύνδεσμο «Πλήρωσα»; Μόνο ό,τι μπορεί να πληρωθεί ή να κλείσει ως προθεσμία. */
 export function payableReminder(e: { source?: string | null }): boolean {
   return !onceOnDay(e);
