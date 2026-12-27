@@ -91,6 +91,7 @@ export const HUBS: readonly TopicHub[] = [
       '/odigos/forologikes-prothesmies-idioktiton',
       '/odigos/timi-zonis-antikeimeniki-axia',
       '/odigos/e9-dilosi-stoixeion-akiniton',
+      '/odigos/diorthosi-e9',
       '/odigos/akinito-stin-ellada-apo-to-exoteriko',
     ],
     tools: ['/ypologismos-enfia'],
@@ -119,10 +120,15 @@ export const HUBS: readonly TopicHub[] = [
     title: 'Για ενοικιαστές: αύξηση ενοικίου, επιστροφή, ρεύμα',
     desc: 'Για όποιον νοικιάζει σπίτι: πόσο αυξάνεται το ενοίκιο, ποιος παίρνει την επιστροφή ενοικίου και ποιο τιμολόγιο ρεύματος συμφέρει, με υπολογιστές και πηγές.',
     topic: 'enoikia',
-    guides: ['/odigos/epistrofi-enoikiou', '/odigos/enoikio-meso-trapezas'],
+    guides: [
+      '/odigos/protokollo-paradosis-paralavis-misthiou',
+      '/odigos/apodeixi-enoikiou',
+      '/odigos/epistrofi-enoikiou',
+      '/odigos/enoikio-meso-trapezas',
+    ],
     tools: ['/anaprosarmogi-enoikiou', '/sygkrisi-timologion-revmatos'],
     rules: ['rent-rebate', 'rent-adjustment-cap', 'lease-declaration'],
-    updated: '2026-12-26',
+    updated: '2026-12-27',
   },
 ];
 

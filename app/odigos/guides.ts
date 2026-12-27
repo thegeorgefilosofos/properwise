@@ -119,9 +119,12 @@ export const GUIDES: readonly Guide[] = [
   {
     href: '/odigos/dilosi-misthosis-taxisnet',
     kicker: 'Ενοίκια',
-    title: 'Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και\u00a0λύση',
-    desc: 'Η δήλωση πληροφοριακών στοιχείων μίσθωσης: ποιος την κάνει, '
-        + 'τι χρειάζεται, η προθεσμία, η τροποποίηση, η λύση και η αποδοχή του ενοικιαστή.',
+    // ΤΟ myAADE ΣΤΟΝ ΤΙΤΛΟ (27/12/2026). Η εφαρμογή της ΑΑΔΕ λέγεται πια myAADE και
+    // ο κόσμος τη γράφει με τα δύο ονόματα· ο τίτλος έλεγε μόνο «Taxisnet». Η
+    // διεύθυνση δεν αλλάζει.
+    title: 'Δήλωση μίσθωσης στο myAADE (Taxisnet): προθεσμία, αλλαγή και\u00a0λύση',
+    desc: 'Η δήλωση πληροφοριακών στοιχείων μίσθωσης στο myAADE: ποιος την κάνει, τι χρειάζεται, '
+        + 'η προθεσμία, η τροποποίηση, η σιωπηρή παράταση, η λύση και η αποδοχή του ενοικιαστή.',
     published: '2026-12-22',
     updated: '2026-12-27',
     tools: ['/symplirosi-e2', '/ypologismos-forou-enoikion'],
@@ -345,6 +348,58 @@ export const GUIDES: readonly Guide[] = [
     topic: 'enfia',
     rules: ['enfia-coefficients', 'enfia-instalments', 'rental-brackets', 'transfer-tax'],
   },
+  // ── Έκτο κύμα (27/12/2026). Τα δύο έγγραφα της μίσθωσης που ψάχνουν ο
+  // ενοικιαστής, ο φοιτητής και ο ιδιοκτήτης και δεν είχαν οδηγό: το πρωτόκολλο
+  // παράδοσης και η απόδειξη ενοικίου, με υπόδειγμα προς αντιγραφή. Η βάση τους
+  // είναι ο Αστικός Κώδικας (lib/guides/leaseCivil.ts), που δεν έχει ακόμη
+  // κανόνα στο μητρώο ισχύος· τα `rules` είναι οι κανόνες του μητρώου που
+  // αγγίζει κάθε οδηγός (η δήλωση της λύσης, η τραπεζική είσπραξη).
+  // Η ΘΕΣΗ ΤΟΥΣ ΣΤΟΝ ΚΑΤΑΛΟΓΟ: πριν από τον τελευταίο οδηγό, με αυτή τη σειρά. Από
+  // τη σειρά βγαίνει ο κύκλος των «Σχετικών οδηγών»· δίπλα στην επιστροφή ενοικίου
+  // και στο Ε9 δύο οδηγοί έπεφταν στους δύο συνδέσμους, κάτω από το ελάχιστο του
+  // guides.test.ts. Στον κόμβο η σειρά τους είναι του `GUIDE_GROUPS`.
+  // Η ΔΙΟΡΘΩΣΗ ΤΟΥ Ε9 (27/12/2026): μόνο η τροποποιητική, τα λάθος τετραγωνικά, τα
+  // έτη πίσω και ο ΕΝΦΙΑ. Τι είναι το Ε9 και πότε υποβάλλεται μένει στον οδηγό του
+  // Ε9, ώστε οι δύο να μην απαντούν στο ίδιο ερώτημα.
+  {
+    href: '/odigos/diorthosi-e9',
+    kicker: 'ΕΝΦΙΑ',
+    title: 'Διόρθωση Ε9: τροποποιητική, λάθος τετραγωνικά και ΕΝΦΙΑ',
+    desc: 'Πώς διορθώνεται λάθος στο Ε9 με τροποποιητική δήλωση, τι ισχύει για λάθος τετραγωνικά, '
+        + 'πόσα έτη πίσω φτάνει η διόρθωση και τι αλλάζει στον ΕΝΦΙΑ.',
+    published: '2026-12-27',
+    updated: '2026-12-27',
+    tools: ['/ypologismos-enfia'],
+    topic: 'enfia',
+    rules: ['property-register-e9', 'info-declaration-fine', 'enfia-coefficients'],
+  },
+  {
+    href: '/odigos/apodeixi-enoikiou',
+    kicker: 'Ενοίκια',
+    title: 'Απόδειξη ενοικίου: πότε χρειάζεται, τι γράφει και υπόδειγμα',
+    desc: 'Πότε ζητά ο ενοικιαστής απόδειξη ενοικίου, τι γράφει, τι ισχύει όταν το ενοίκιο '
+        + 'πληρώνεται μέσω τράπεζας και ένα υπόδειγμα προς αντιγραφή.',
+    published: '2026-12-27',
+    updated: '2026-12-27',
+    tools: ['/ypologismos-forou-enoikion', '/anaprosarmogi-enoikiou'],
+    topic: 'enoikia',
+    rules: ['presumptive-deduction'],
+  },
+  {
+    href: '/odigos/protokollo-paradosis-paralavis-misthiou',
+    kicker: 'Ενοίκια',
+    title: 'Πρωτόκολλο παράδοσης και παραλαβής μισθίου, με υπόδειγμα',
+    desc: 'Τι είναι το πρωτόκολλο παράδοσης και παραλαβής μισθίου, τι γράφει και τι προσέχουν '
+        + 'ενοικιαστής και ιδιοκτήτης, με υπόδειγμα για την έναρξη και τη λήξη.',
+    published: '2026-12-27',
+    updated: '2026-12-27',
+    tools: ['/anaprosarmogi-enoikiou'],
+    topic: 'enoikia',
+    // Μόνο η απόφαση της δήλωσης μίσθωσης: ο `lease-declaration` έχει ανθρώπινο
+    // έλεγχο και η κεφαλίδα θα έγραφε «έλεγχος κανόνων» σε σελίδα που στηρίζεται
+    // στον Αστικό Κώδικα, τον οποίο δεν έχει δει άνθρωπος.
+    rules: ['guide-lease-pol1162'],
+  },
   {
     href: '/odigos/foros-metavivasis-agorastes-ektos-ee-2027',
     kicker: 'Αγορά',
@@ -379,6 +434,8 @@ const listed = (g: Guide): boolean => !g.unlisted;
  */
 export const GUIDE_GROUPS: readonly { id: string; title: string; guides: readonly string[] }[] = [
   { id: 'thema-enoikiastes', title: 'Νοικιάζω σπίτι', guides: [
+    '/odigos/protokollo-paradosis-paralavis-misthiou',
+    '/odigos/apodeixi-enoikiou',
     '/odigos/epistrofi-enoikiou',
     '/odigos/spiti-mou-3-ti-allazei',
   ] },
@@ -395,6 +452,7 @@ export const GUIDE_GROUPS: readonly { id: string; title: string; guides: readonl
   ] },
   { id: 'thema-enfia', title: 'Έχω ακίνητο: Ε9, ΕΝΦΙΑ και προθεσμίες', guides: [
     '/odigos/e9-dilosi-stoixeion-akiniton',
+    '/odigos/diorthosi-e9',
     '/odigos/timi-zonis-antikeimeniki-axia',
     '/odigos/pos-ypologizetai-o-enfia',
     '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko',
