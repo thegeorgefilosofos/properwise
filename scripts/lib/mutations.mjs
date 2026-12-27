@@ -131,7 +131,7 @@ export const MUTATIONS = {
   'form-spread-write': { file: 'app/dashboard/components/AddPropertyWizard.tsx', from: '.upsert({ ...settingsRow(settings), property_id', to: '.upsert({ ...settings, property_id' },
   // Το README ξαναγράφει πλήθος με το χέρι: ακριβώς τα «130+ guard scripts» και
   // «250+ suites» που είχαν μείνει πίσω από τα 165 και τα 405 (04/11/2026).
-  'readme-counts': { file: 'README.md', from: 'Rules that matter are code, not convention.', to: 'Rules that matter are code, not convention: 130+ guard scripts and 250+ suites.' },
+  'readme-counts': { file: 'README.md', from: 'Ένας κανόνας που μετράει γίνεται κώδικας.', to: 'Ένας κανόνας που μετράει γίνεται κώδικας: 130+ φύλακες και 250+ σουίτες.' },
   // Οθόνη που ξαναπαίρνει τη μέση ετήσια μεταβολή για αναπροσαρμογή (03/11/2026).
   'rent-adjust-basis': { file: 'app/dashboard/components/TabTenantMoney.tsx', from: "{label:'Νομική βάση',value:'Όρος μισθωτηρίου'}", to: "{label:'Νομική βάση',value:'Αρ. 288 ΑΚ'}" },
   'law-abbrev': { add: 'components/__mut_law__.tsx', content: tsx('    <p>Άρθρο 59 ν.5255/2025</p>') },
