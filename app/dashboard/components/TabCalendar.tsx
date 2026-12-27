@@ -12,6 +12,7 @@ import { track, PRODUCT_EVENTS, paidProps } from '@/lib/analytics/events'
 import * as feedStore from '@/lib/data/calendarFeed'
 import * as properties from '@/lib/data/properties'
 import * as tenantStore from '@/lib/data/tenants'
+import { isSeries, payOccurrence } from '@/lib/calendar/payOccurrence'
 import * as billStore from '@/lib/data/bills'
 import * as loanStore from '@/lib/data/loans'
 import { loanInstalment } from '@/lib/loans/shape'
@@ -478,12 +479,12 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       if(ns==='paid') void track(supabase, PRODUCT_EVENTS.paid_marked, paidProps('app'))
       await load(); return
     }
-    // Ολοκλήρωση εικονικής εμφάνισης → απόσπασέ την ως «πληρωμένη» + εξαίρεσέ την από τη σειρά.
-    if(e._virtual&&e._seriesId){
-      const base=events.find(x=>x.id===e._seriesId); if(!base)return
-      if(!await saved('Η ολοκλήρωση δεν αποθηκεύτηκε', calendar.insert(supabase,[calendar.row({propertyId:base.property_id,userId:base.user_id},base.source||'manual',{title:base.title,category:base.category,event_date:e.event_date,event_time:base.event_time||null,duration_minutes:base.duration_minutes||null,amount:base.amount??null,priority:base.priority,status:'paid',notes:base.notes||null,attachment_url:base.attachment_url||null})]), onFail('completion'))) return
-      const ex=Array.from(new Set([...(base.recurrence_exdates||[]),e.event_date]))
-      await saved('Η ημέρα δεν αφαιρέθηκε από τη σειρά', calendar.update(supabase,base.id,{recurrence_exdates:ex}), onFail('dayRemoved'))
+    // ΜΙΑ ΗΜΕΡΑ ΣΕΙΡΑΣ ΚΛΕΙΝΕΙ ΜΟΝΗ ΤΗΣ. ΤΟ ΙΔΙΟ Η ΠΡΩΤΗ (lib/calendar/payOccurrence.ts). Η
+    // πρώτη είναι η ίδια η γραμμή της σειράς: `paid` πάνω της έκλεινε κάθε επόμενο μήνα.
+    const series=e._virtual?events.find(x=>x.id===e._seriesId):isSeries(e)&&e.status!=='paid'?e:undefined
+    if(e._virtual&&!series) return
+    if(series){
+      if(!await saved('Η ολοκλήρωση δεν αποθηκεύτηκε', payOccurrence(supabase,series,e.event_date), onFail('completion'))) return
       void track(supabase, PRODUCT_EVENTS.paid_marked, paidProps('app'))
       await load(); return
     }
@@ -556,7 +557,9 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
     const picked=events.filter(e=>selectedIds.has(e.id))
     let failed=0
     for(const d of picked.filter(e=>e._derived)) if(!await persistDerived(d,{status:'paid'})) failed++
-    const ids=picked.filter(e=>!e._derived).map(e=>e.id)
+    const single=picked.filter(e=>!e._derived)
+    for(const s of single.filter(e=>isSeries(e)&&e.status!=='paid')) if((await payOccurrence(supabase,s,s.event_date)).error) failed++
+    const ids=single.filter(e=>!isSeries(e)).map(e=>e.id)
     if(failed) notifyError(C ? C.notSaved : MSG.notSavedRetry)
     if(ids.length&&await saved('Τα γεγονότα δεν σημειώθηκαν ως πληρωμένα', calendar.updateMany(supabase,ids,{status:'paid'}), onFail('bulkPaid')))
       void track(supabase, PRODUCT_EVENTS.paid_marked, paidProps('app'))
