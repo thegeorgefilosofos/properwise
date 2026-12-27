@@ -968,9 +968,9 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                   {dc.phone&&<span style={{ fontSize:12, color:'var(--text-secondary)' }}>{dc.phone}</span>}
                 </div>
               </div>
-              <div style={{ display:'flex', gap:8, minWidth:0, flexWrap:'wrap' as const }}>
+              <div className="tn-acts tn-acts-head">
                 <Btn variant="secondary" onClick={()=>openEditForm(dc)}>{E?E.dossier.edit:'Επεξεργασία'}</Btn>
-                {onStartHandover&&<Btn variant="secondary" onClick={()=>onStartHandover(dc.full_name||'', dc.phone||'', isPastTenant(dc)?'check_out':'check_in')}>{E?E.dossier.handover:'Πρωτόκολλο παράδοσης'}</Btn>}
+                {onStartHandover&&<Btn variant="secondary" onClick={()=>onStartHandover(dc.full_name||'', dc.phone||'', isPastTenant(dc)?'check_out':'check_in')}>{E?E.dossier.handover:'Πρωτόκολλο'}</Btn>}
                 {!isPastTenant(dc)&&<Btn variant="secondary" onClick={()=>markMovedOut(dc)}>{E?E.dossier.movedOut:'Αποχώρησε'}</Btn>}
               </div>
             </div>
@@ -1012,7 +1012,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
           {dossierTab==='comm'&&<CommView tenant={dc} propertyId={propertyId} userId={userId}/>}
           {dossierTab==='docs'&&(
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap:16 }}>
-              <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
+              <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
                 <SectionTitle>{E?E.dossier.leasePdf:'Μισθωτήριο (PDF)'}</SectionTitle>
                 {dc.lease_doc_name?(
                   <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-accent)', borderRadius:T.radius.inner, padding:20 }}>
@@ -1042,7 +1042,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                   </div>
                 )}
               </div>
-              <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
+              <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
                 <SectionTitle>{E?E.dossier.external:'Εξωτερικός σύνδεσμος'}</SectionTitle>
                 {dc.lease_doc_external_url?(
                   <div>
