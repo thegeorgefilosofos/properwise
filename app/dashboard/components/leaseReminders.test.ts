@@ -13,7 +13,7 @@ import { computeObligations, closedLeaseDecls } from './obligations'
 import { buildAgenda } from '@/lib/home/agenda'
 import { doneLabel, markDone } from '@/lib/home/markDone'
 import { closableStatesWithError } from '@/lib/data/calendar'
-import { athensToday } from '@/lib/core/time'
+import { athensDatePlus, athensToday } from '@/lib/core/time'
 import { closedTaxRefs } from '@/lib/facts/deadlines'
 import { deadlineItems } from '@/lib/calendar/deadlines'
 import { reminderOccurrences } from '@/lib/calendar/recurrence'
@@ -178,7 +178,8 @@ async function main() {
         return m.events.find(e => e.id === 'dep')?.event_date
       }
       const today = athensToday()
-      ok('εγγύηση: στην ημέρα αποχώρησης', await dep(today) === today)
+      ok('εγγύηση με αποχώρηση σήμερα: αύριο, ώστε το πρώτο email να μη λέει «ληξιπρόθεσμο»', await dep(today) === athensDatePlus(1))
+      ok('εγγύηση με μελλοντική αποχώρηση: στην ημέρα της', await dep('2099-06-10') === '2099-06-10')
       ok('εγγύηση που επιστράφηκε ή έκλεισε: δεν κουνιέται', await dep(today, {}, true) === '2099-12-31' && await dep(today, { status: 'paid' }) === '2099-12-31')
       ok('αποχώρηση στο παρελθόν: δεν γίνεται «ληξιπρόθεσμη»', await dep('2025-06-10') === '2099-12-31')
       const del = memDb({ calendar_events: [ev('dep', 'tenant:t1:deposit_return', '2099-12-31')] })

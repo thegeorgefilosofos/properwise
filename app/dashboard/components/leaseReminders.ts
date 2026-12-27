@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import * as calendar from '@/lib/data/calendar';
 import * as checklist from '@/lib/data/checklist';
-import { athensToday } from '@/lib/core/time';
+import { athensDatePlus, athensToday } from '@/lib/core/time';
 import { isClosedStatus } from '@/lib/facts/deadlines';
 import { hasLeft } from '@/lib/data/tenants';
 import {
@@ -220,7 +220,8 @@ async function dropRenewalTask(db: calendar.Db, tenantId: string, scope: calenda
 
 /**
  * Η επιστροφή εγγύησης έρχεται στην ημέρα αποχώρησης όταν αυτή είναι νωρίτερα.
- * Όχι σε ημέρα που πέρασε: θα έφευγε αμέσως ως «ληξιπρόθεσμη».
+ * Όχι σε ημέρα που πέρασε: θα έφευγε αμέσως ως «ληξιπρόθεσμη». Με αποχώρηση σήμερα
+ * μπαίνει αύριο: το email των 08:00 έχει ήδη φύγει και το επόμενο θα έλεγε το ίδιο.
  */
 export async function moveDepositReturn(
   db: calendar.Db, tenantId: string, scope: calendar.Scope, day: string, today = athensToday(),
@@ -230,7 +231,7 @@ export async function moveDepositReturn(
   if (error) return failedWith(error);
   const later = rows.filter(r => !isClosedStatus(r.status) && String(r.event_date ?? '').slice(0, 10) > day).map(r => r.id);
   if (!later.length) return NONE;
-  const { error: e } = await calendar.updateMany(db, later, { event_date: day });
+  const { error: e } = await calendar.updateMany(db, later, { event_date: day === today ? athensDatePlus(1) : day });
   return e ? failedWith(e) : NONE;
 }
 
