@@ -83,12 +83,12 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "c": {
       "kind": "page",
       "over": "",
-      "title": "Better decisions for every property.",
+      "title": "Property paperwork, taxes and rent, kept in order.",
       "chips": [],
       "path": "/en",
       "home": "en"
     },
-    "alt": "PROPERWISE: Better decisions for every property."
+    "alt": "PROPERWISE: Property paperwork, taxes and rent, kept in order."
   },
   "en-mortgage-calculator": {
     "d": "0dznavg",
@@ -261,6 +261,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "thema-enfia": {
     "d": "0pgs3cb",
     "alt": "ΕΝΦΙΑ 2026: υπολογισμός, δόσεις και προθεσμίες"
+  },
+  "thema-enoikiastes": {
+    "d": "10z6ot9",
+    "alt": "Για ενοικιαστές: αύξηση ενοικίου, επιστροφή, ρεύμα"
   },
   "thema-forologia-enoikion": {
     "d": "1albqhg",

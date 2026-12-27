@@ -49,7 +49,7 @@ export default function Page() {
       path={PATH} name={D.h1} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede} sources={{ kind: 'e2', checked: null, updated: PAGE_UPDATED[EL] }} faq={faq}>
       <Suspense fallback={<div style={{ minHeight: 720 }} aria-hidden/>}>
-        <E2En><E2Calculator today={athensToday()} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></E2En>
+        <E2En><E2Calculator today={athensToday()} cta={<ToolCta locale="en" tool="/symplirosi-e2" title={D.ctaTitle} body={D.ctaBody} />}/></E2En>
       </Suspense>
     </ToolPageEn>
   );

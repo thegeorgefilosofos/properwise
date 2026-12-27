@@ -57,7 +57,7 @@ export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, 
           { '@type': 'FAQPage', inLanguage: 'en', mainEntity: allFaq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
         ],
       }} />
-      <PublicHeader locale="en" />
+      <PublicHeader locale="en" current="ergaleia" entry="calculator" />
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
@@ -87,7 +87,7 @@ export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, 
         <p style={{ margin: 'clamp(28px,4vw,40px) 0 0', fontSize: 13, lineHeight: 1.6, color: 'var(--text-tertiary)' }}>{TOOL_SHELL_EN.byline}</p>
         </ToolRead>
       </main>
-      <PublicFooter locale="en" />
+      <PublicFooter locale="en" entry="calculator" />
     </div>
   );
 }

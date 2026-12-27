@@ -20,13 +20,12 @@ import {
 } from '@/lib/referral/referral';
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
 import { PACK_FILES } from '@/lib/accounting/meetingPack';
-import { FIRM_KIND_PARAM } from '@/lib/auth/accountKind';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import { ASSISTANT_NAME_EN as NOA } from '@/lib/i18n/en/noa';
 import { countEn } from '@/lib/i18n/en/guides/cite';
 import { LANDING_EN } from '@/lib/i18n/en/landing';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
-import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
+import { PublicHeader, PublicFooter, JsonLd, SIGNUP_FIRM, FIRM_CTA } from '../../PublicChrome';
 import { TRUST_LINE } from '../../trustLine';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
@@ -47,7 +46,6 @@ import { INVITE_WORDS_EN } from './inviteWords';
 const PATH = '/en/for-accountants';
 /** Ο χώρος του λογιστή και η εγγραφή γραφείου είναι ελληνικά: σκέτο <a>, πλήρης πλοήγηση. */
 const WORKSPACE = '/accountant/workspace';
-const SIGNUP_FIRM = `/signup?kind=${FIRM_KIND_PARAM}`;
 const URL = siteUrl(PATH);
 const H1 = 'For accountants: clients’ rent and form E2, in Excel';
 const TITLE = `For accountants: rent and form E2 in Excel · ${PRODUCT_NAME}`;
@@ -132,7 +130,7 @@ export default function Page() {
     kicker: 'For accountants',
     h1: H1,
     lede: `Owners keep their rent, expenses and stays in ${PRODUCT_NAME} all year. The accountant sees the tax year as it will be declared, with anything missing listed first and an Excel or CSV file of the transactions.`,
-    cta: ['Firm account', SIGNUP_FIRM],
+    cta: [FIRM_CTA.en.label, SIGNUP_FIRM],
     folderLink: 'The accountant’s file',
     trust: [TRUST_LINE.en[0], `The link is valid for ${countEn(ACCOUNTANT_LINK_DAYS)} days.`],
     note: LANDING_EN.appLanguage,
@@ -256,7 +254,7 @@ export default function Page() {
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
-      <PublicHeader locale="en" />
+      <PublicHeader locale="en" current="logistes" />
       <AccountantsView c={c} sample={sample} client={sampleClient} supportEmail={IDENTITY.supportEmail} hyphen={x => x} />
       <div style={{ height: 'clamp(56px,7vw,88px)' }} />
       <PublicFooter locale="en" />

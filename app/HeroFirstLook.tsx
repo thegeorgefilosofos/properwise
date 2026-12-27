@@ -112,7 +112,7 @@ export function HeroFirstLook({ w, facts, locale, signup }: {
         )}
         <div className="fl-row">
           <dt className="fl-k">{w.folder}</dt>
-          <dd className="fl-n">{w.folderOf[k]}</dd>
+          <dd className="fl-n">{k ? w.folderOf[1] : <span className="fl-wait">{w.folderOf[0]}</span>}</dd>
           <dd className="fl-src">
             <span className="fl-bar" aria-hidden="true">
               {Array.from({ length: folder.total }, (_, i) => <i key={i} data-done={i < folder.done ? '' : undefined} />)}
@@ -124,9 +124,15 @@ export function HeroFirstLook({ w, facts, locale, signup }: {
 
       <div className="fl-go">
         <Link href={ctaHref(signup, monthly)} className="hm-cta fl-cta"><span className="fl-cta-t">{monthly === null ? w.ctaPlain : w.cta}</span>{arrow}</Link>
-        <Link href={ctaHref(signup, null)} className="fl-e9">{w.e9}</Link>
       </div>
       <p id={`${id}-n`} className="fl-note">{w.note}</p>
+      {/* ΟΙ ΑΛΛΕΣ ΔΥΟ ΠΟΡΤΕΣ (26/12/2026). Η κάρτα ρωτά μόνο όποιον εισπράττει ενοίκιο.
+          Όποιος μένει στο σπίτι του ή νοικιάζει έβλεπε μια ερώτηση που δεν τον αφορά
+          και κανέναν δρόμο. Στη θέση του «Έχεις το Ε9;», που άνοιγε την ίδια εγγραφή
+          με το κουμπί από πάνω του. */}
+      <ul className="fl-others">
+        {w.others.map(([q, href, label]) => <li key={href}>{q}{' '}<Link href={href} className="fl-e9">{label}</Link></li>)}
+      </ul>
       <p className="sr-only" aria-live="polite" aria-atomic="true">{said}</p>
     </div>
   );

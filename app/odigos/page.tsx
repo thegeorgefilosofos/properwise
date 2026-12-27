@@ -158,7 +158,7 @@ export default function Page() {
         ))}
       </main>
 
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

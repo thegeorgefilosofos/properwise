@@ -72,7 +72,7 @@ export default function Page() {
       <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>
         <EnfiaEn>
           <EnfiaCalculator year={year} today={athensToday()} cta={
-            <ToolCta locale="en" href={enfiaSignupHref(SPEC)} title={D.ctaTitle} body={D.ctaBody} />
+            <ToolCta locale="en" tool="/ypologismos-enfia" href={enfiaSignupHref(SPEC)} title={D.ctaTitle} body={D.ctaBody} />
           }/>
         </EnfiaEn>
       </Suspense>

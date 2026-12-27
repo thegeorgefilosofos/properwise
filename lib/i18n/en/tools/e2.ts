@@ -102,7 +102,7 @@ export const E2_PAGE_EN = {
   description: 'Enter the property type, use, rent and months and see what goes in each column of Greek form E2 and which E1 code the amount feeds. No sign-up.',
   lede: 'Form E2 is the annex to the Greek income tax return (form E1) where you list each property and its rent. This shows what goes in every column for one property, and which E1 code the amount feeds, with the same engine that fills in E2 for accountants.',
   ctaTitle: 'The whole E2, ready for the accountant',
-  ctaBody: 'PROPERWISE fills in E2 for every property from leases and rent received, with every tenant and period, and hands it to the accountant ready.',
+  ctaBody: 'The rent you entered carries over to the first property in your account. E2 for every property is filled in from leases and rent received and reaches the accountant ready.',
 };
 
 export function e2FaqEn(x: { rent: string; months: string; gross: string; home: { code?: string; spouse?: string }; shop: { code?: string; spouse?: string };

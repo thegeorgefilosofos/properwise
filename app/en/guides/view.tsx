@@ -56,7 +56,7 @@ export default function Page() {
           {guides.length < LISTED_GUIDES.length ? D.more : D.allInGreek}{' '}<LocaleLink to="el" href="/odigos" className="lp-link">{D.greekHub}</LocaleLink>
         </p>
       </main>
-      <PublicFooter locale="en" />
+      <PublicFooter locale="en" entry="guide" />
     </div>
   );
 }

@@ -18048,11 +18048,11 @@ var PRODUCT_NAME = "PROPERWISE";
 var TEAM_NAME = `Ομάδα ${PRODUCT_NAME}`;
 var HOME_HERO = {
   el: {
-    h1: ["Καλύτερες αποφάσεις", "για κάθε ακίνητο."],
+    h1: ["Χαρτιά, φόροι και ενοίκια", "του ακινήτου σου σε τάξη."],
     lede: ["Ο ΕΝΦΙΑ, τα ενοίκια, οι προθεσμίες", "και τα έγγραφα κάθε ακινήτου σε ένα μέρος.", "Δίπλα σε κάθε ποσό, η πηγή του."]
   },
   en: {
-    h1: ["Better decisions", "for every property."],
+    h1: ["Property paperwork, taxes", "and rent, kept in order."],
     lede: ["ENFIA, rents, deadlines and documents", "for every property in one place.", "Next to every figure, its source."]
   }
 };

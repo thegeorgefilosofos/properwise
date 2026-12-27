@@ -10,3 +10,7 @@
  * app/ypologismos-enfia/spec.ts τα ξαναδίνει για όσους τα διάβαζαν από εκεί.
  */
 export const SPEC = { tm: '85', zoni: '1400', orofos: 'second', palaiotita: 'y26_plus', pososto: '100', voith: '' } as const;
+
+/** Η τιμή του `action` που ζητά τη συνέχεια του ΕΝΦΙΑ (lib/tools/enfiaCarry.ts). Εδώ, στο ελαφρύ
+ *  αρχείο, ώστε η σελίδα εγγραφής να τη διαβάζει χωρίς τη μηχανή του ΕΝΦΙΑ. */
+export const ENFIA_ACTION = 'enfia'

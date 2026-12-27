@@ -180,7 +180,7 @@ export default function Page() {
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
 
-      <PublicHeader />
+      <PublicHeader current="ergaleia" entry="calculator" />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
@@ -195,9 +195,9 @@ export default function Page() {
             αυτό ολόκληρη η σελίδα βγαίνει από τη στατική απόδοση. */}
         <Suspense fallback={<div style={{ minHeight: 640 }} aria-hidden/>}>
           <AdjustCalculator today={today} cta={
-            <ToolCta
-              title="Η αναπροσαρμογή έτοιμη κάθε χρόνο"
-              body="Το PROPERWISE κρατά το μίσθωμα κάθε μίσθωσης, θυμίζει πότε έρχεται η αναπροσαρμογή και ετοιμάζει την ειδοποίηση προς τον μισθωτή με το σωστό ποσό."
+            <ToolCta tool="/anaprosarmogi-enoikiou"
+              title="Υπενθύμιση όταν έρθει η επόμενη αναπροσαρμογή"
+              body="Το μίσθωμα που έγραψες περνά στο πρώτο ακίνητο και η ειδοποίηση προς τον μισθωτή ετοιμάζεται με το σωστό ποσό."
             />
           }/>
         </Suspense>
@@ -252,7 +252,7 @@ export default function Page() {
         </ToolRead>
       </main>
 
-      <PublicFooter />
+      <PublicFooter entry="calculator" />
     </div>
   );
 }

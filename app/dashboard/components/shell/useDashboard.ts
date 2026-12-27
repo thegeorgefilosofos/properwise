@@ -47,7 +47,7 @@ import { isShortTerm } from '@/lib/property/status'
 import { startPanel } from '@/lib/home/start'
 import { saved } from '@/components/dbWrite'
 import { logActivity } from '@/lib/activity'
-import { trackOnboarding, PRODUCT_EVENTS, type WizardFrom } from '@/lib/analytics/events'
+import { track, trackOnboarding, PRODUCT_EVENTS, toolArrivedProps, type WizardFrom } from '@/lib/analytics/events'
 import type { Property } from './model'
 import { NAV_ITEMS, LAUNCH } from './nav'
 import { useInventoryAlerts, useChecklistAlerts } from './alerts'
@@ -595,6 +595,11 @@ export function useDashboard() {
         // μόλις έγραψε τα στοιχεία του ακινήτου του· το καλωσόρισμα θα τον ρωτούσε
         // «από πού ξεκινάς» για κάτι που έχει ήδη ξεκινήσει. Μόνο σε λογαριασμό
         // χωρίς ακίνητα: όποιος έχει ήδη, δεν ανοίγει οδηγό που δεν ζήτησε.
+        // ΠΟΙΟΣ ΥΠΟΛΟΓΙΣΤΗΣ ΕΦΕΡΕ ΤΟΝ ΛΟΓΑΡΙΑΣΜΟ (lib/tools/toolCarry.ts). Μία φορά,
+        // στην εκκίνηση που κουβαλά την πηγή: η διεύθυνση έχει ήδη καθαριστεί.
+        if (LAUNCH.src) void track(supabase, PRODUCT_EVENTS.tool_arrived, toolArrivedProps({
+          tool: LAUNCH.src, carried: LAUNCH.enfia ? 'enfia' : LAUNCH.rent !== null ? 'rent' : 'none', first: !countErr && count === 0,
+        }));
         if (LAUNCH.enfia && !countErr && count === 0) { setShowAddModal(true); void trackOnboarding(supabase, { event: PRODUCT_EVENTS.wizard_opened, from: 'other' }); }
         // ΤΟ ΕΝΟΙΚΙΟ ΤΗΣ ΑΡΧΙΚΗΣ (lib/tools/rentCarry.ts). Ο οδηγός ανοίγει με το
         // μίσθωμα γραμμένο: γράφεται ΜΟΝΟ αυτό στο πρόχειρό του, πριν ανοίξει,

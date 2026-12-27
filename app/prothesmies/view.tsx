@@ -105,7 +105,7 @@ export function ProthesmiesPage({ heading, intro, months, today, nav, jsonLd }: 
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
-      <PublicHeader />
+      <PublicHeader entry="guide" />
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         {heading}
         <p className="po-just" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>{intro}</p>
@@ -136,7 +136,7 @@ export function ProthesmiesPage({ heading, intro, months, today, nav, jsonLd }: 
           </p>
         </section>
       </main>
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

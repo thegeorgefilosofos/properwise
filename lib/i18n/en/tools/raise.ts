@@ -95,8 +95,8 @@ export const RAISE_PAGE_EN = {
   indexFor: (m: string) => `For an increase in ${m}: `,
   indexChange: (period: string) => `, the change ${period}. `,
   indexChecked: (d: string) => `, checked ${d}.`,
-  ctaTitle: 'Want the increase worked out every year?',
-  ctaBody: 'PROPERWISE keeps the rent of every lease, reminds you when the increase is due and drafts the notice to the tenant with the right amount.',
+  ctaTitle: 'A reminder when the next increase is due',
+  ctaBody: 'The rent you entered carries over to the first property in your account, and the notice to the tenant is drafted with the right amount.',
 };
 
 export function raiseFaqEn(x: {

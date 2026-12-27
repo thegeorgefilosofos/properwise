@@ -37,6 +37,8 @@ import { SPEC } from './spec';
 import { roundHalfUp } from '@/lib/core/money';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
+import { ToolCtaHref } from '@/app/ToolCtaLink';
+import { toolRentHref } from '@/lib/tools/toolCarry';
 const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
 
 
@@ -451,7 +453,9 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
 
       {/* Χωρίς λειτουργίες βραχυχρόνιας: δεν έχουν ανοίξει ακόμη και η
           πρόσκληση δεν υπόσχεται ό,τι δεν υπάρχει. */}
-      {cta}
+      {/* ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΟ ΕΝΟΙΚΙΟ ΚΑΙ ΤΗΝ ΠΗΓΗ (lib/tools/toolCarry.ts): το πρώτο
+          ακίνητο ανοίγει με το μίσθωμα γραμμένο. Με το παράδειγμα της σελίδας, μόνο η πηγή. */}
+      <ToolCtaHref.Provider value={localHref(locale, toolRentHref(PATH, v.enoikio, SPEC.enoikio))}>{cta}</ToolCtaHref.Provider>
     </div>
   );
 }

@@ -52,7 +52,7 @@ export default function Page() {
       h1={D.h1} lede={D.lede} lawYear={year}
       sources={{ kind: 'yield', checked: limitsChecked(EL), updated: PAGE_UPDATED[EL] }} faq={faq}>
       <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>
-        <YieldEn><ApodosiCalculator year={year} today={athensToday()} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></YieldEn>
+        <YieldEn><ApodosiCalculator year={year} today={athensToday()} cta={<ToolCta locale="en" tool="/kathari-apodosi" title={D.ctaTitle} body={D.ctaBody} />}/></YieldEn>
       </Suspense>
     </ToolPageEn>
   );

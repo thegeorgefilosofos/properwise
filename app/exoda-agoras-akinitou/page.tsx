@@ -122,7 +122,7 @@ export default function Page() {
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
 
-      <PublicHeader />
+      <PublicHeader current="ergaleia" entry="calculator" />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
@@ -135,7 +135,7 @@ export default function Page() {
             αυτό ολόκληρη η σελίδα βγαίνει από τη στατική απόδοση. */}
         <Suspense fallback={<div style={{ minHeight: 900 }} aria-hidden/>}>
           <PurchaseCostsCalculator today={today} vatUntil={NEW_BUILD_VAT_SUSPENDED_UNTIL} cta={
-            <ToolCta
+            <ToolCta tool="/exoda-agoras-akinitou"
               title="Τα έξοδα, το δάνειο και το ακίνητο μαζί"
               body="Το PROPERWISE κρατά τα έξοδα της αγοράς, το δάνειο και τα παραστατικά του ακινήτου σε ένα σημείο, έτοιμα για τον λογιστή."
             />
@@ -197,7 +197,7 @@ export default function Page() {
         </ToolRead>
       </main>
 
-      <PublicFooter />
+      <PublicFooter entry="calculator" />
     </div>
   );
 }

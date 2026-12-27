@@ -147,7 +147,7 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
           words={{ toc: S.toc, glance: S.glance, note: S.calcNote, sources: S.glanceFoot }} />
         </div>
       </main>
-      <PublicFooter locale="en" />
+      <PublicFooter locale="en" entry="guide" />
     </div>
   );
 }

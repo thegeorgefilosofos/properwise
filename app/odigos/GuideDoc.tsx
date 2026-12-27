@@ -90,7 +90,7 @@ export function GuideDoc({ guide, h1, description, quick, intro, sections, sourc
         </div>
       </GuideMain>
 
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

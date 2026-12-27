@@ -61,6 +61,8 @@ import LiveResult from '@/components/LiveResult';
 import { SPEC } from './spec';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
+import { ToolCtaHref } from '@/app/ToolCtaLink';
+import { toolRentHref } from '@/lib/tools/toolCarry';
 const PATH = '/ypologismos-forou-enoikion';
 
 // ═══ Η ΧΡΟΝΙΑ ΠΟΥ ΑΝΟΙΓΕΙ Ο ΥΠΟΛΟΓΙΣΤΗΣ ΒΓΑΙΝΕΙ ΑΠΟ ΤΗ ΣΗΜΕΡΙΝΗ ΗΜΕΡΟΜΗΝΙΑ ═══
@@ -410,7 +412,9 @@ export function RentTaxCalculator({ today, cta }: {
 
       <ToolPaperFoot path={path} spec={SPEC} values={v}/>
 
-      {cta}
+      {/* ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΟ ΕΝΟΙΚΙΟ ΚΑΙ ΤΗΝ ΠΗΓΗ (lib/tools/toolCarry.ts): το πρώτο
+          ακίνητο ανοίγει με το μίσθωμα γραμμένο. Με το παράδειγμα της σελίδας, μόνο η πηγή. */}
+      <ToolCtaHref.Provider value={localHref(locale, toolRentHref(PATH, v.enoikio, SPEC.enoikio))}>{cta}</ToolCtaHref.Provider>
     </div>
   );
 }

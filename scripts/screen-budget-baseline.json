@@ -15,7 +15,7 @@
     },
     "app/anaprosarmogi-enoikiou/page.tsx": {
       "primary": 0,
-      "words": 371
+      "words": 368
     },
     "app/checkin/[token]/page.tsx": {
       "primary": 2,
@@ -159,7 +159,7 @@
     },
     "app/logistes/page.tsx": {
       "primary": 0,
-      "words": 985
+      "words": 983
     },
     "app/logistis/[code]/page.tsx": {
       "primary": 0,
@@ -211,7 +211,7 @@
     },
     "app/symplirosi-e2/page.tsx": {
       "primary": 0,
-      "words": 270
+      "words": 269
     },
     "app/tameio/page.tsx": {
       "primary": 1,
@@ -251,7 +251,7 @@
     },
     "app/ypologismos-forou-enoikion/page.tsx": {
       "primary": 0,
-      "words": 496
+      "words": 494
     },
     "app/ypologismos-stegastikou-daneiou/page.tsx": {
       "primary": 0,
