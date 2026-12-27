@@ -175,8 +175,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Δήλωση μίσθωσης στο myAADE (Taxisnet): προθεσμία, αλλαγή και λύση"
   },
   "odigos-diorthosi-e9": {
-    "d": "16x3icf",
-    "alt": "Διόρθωση Ε9: τροποποιητική, λάθος τετραγωνικά και ΕΝΦΙΑ"
+    "d": "0kly9um",
+    "alt": "Διόρθωση Ε9: λάθος τετραγωνικά, ΕΝΦΙΑ και έτη 2014–2026 χωρίς πρόστιμα"
   },
   "odigos-e9-dilosi-stoixeion-akiniton": {
     "d": "1isx7dp",

@@ -127,7 +127,7 @@ export const HUBS: readonly TopicHub[] = [
       '/odigos/enoikio-meso-trapezas',
     ],
     tools: ['/anaprosarmogi-enoikiou', '/sygkrisi-timologion-revmatos'],
-    rules: ['rent-rebate', 'rent-adjustment-cap', 'lease-declaration'],
+    rules: ['rent-rebate', 'rent-adjustment-cap', 'lease-declaration', 'civil-lease'],
     updated: '2026-12-27',
   },
 ];

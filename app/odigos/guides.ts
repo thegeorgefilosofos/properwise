@@ -22,6 +22,7 @@ import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { feWhole, fpRate, grDateOf } from '@/lib/core/format';
 import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
 import type { TopicId } from '@/lib/core/topics';
+import { E9_CORRECTIONS } from '@/lib/guides/e9Corrections';
 
 // Η κλίμακα της περιγραφής βγαίνει από την κλίμακα που υπολογίζει: «15 / 25 /
 // 35 / 45%», το όριο του τελευταίου κλιμακίου και η τεκμαρτή έκπτωση.
@@ -309,7 +310,7 @@ export const GUIDES: readonly Guide[] = [
     updated: '2026-12-27',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
-    rules: ['property-register-e9', 'info-declaration-fine', 'enfia-coefficients'],
+    rules: ['property-register-e9', 'info-declaration-fine', 'e9-corrections-2014-2026', 'enfia-coefficients'],
   },
   {
     href: '/odigos/goniki-paroxi-akinitou',
@@ -328,7 +329,7 @@ export const GUIDES: readonly Guide[] = [
     kicker: 'Μεταβίβαση',
     title: 'Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες',
     desc: 'Ο φόρος κληρονομιάς ανά κατηγορία συγγένειας, η απαλλαγή πρώτης κατοικίας, '
-        + 'η αποδοχή ή αποποίηση και οι προθεσμίες για δήλωση, Ε9 και πληρωμή.',
+        + 'η αποδοχή ή αποποίηση, η ευθύνη για τα χρέη και οι προθεσμίες.',
     published: '2026-12-22',
     updated: '2026-12-27',
     tools: ['/ypologismos-enfia', '/exoda-agoras-akinitou'],
@@ -351,9 +352,8 @@ export const GUIDES: readonly Guide[] = [
   // ── Έκτο κύμα (27/12/2026). Τα δύο έγγραφα της μίσθωσης που ψάχνουν ο
   // ενοικιαστής, ο φοιτητής και ο ιδιοκτήτης και δεν είχαν οδηγό: το πρωτόκολλο
   // παράδοσης και η απόδειξη ενοικίου, με υπόδειγμα προς αντιγραφή. Η βάση τους
-  // είναι ο Αστικός Κώδικας (lib/guides/leaseCivil.ts), που δεν έχει ακόμη
-  // κανόνα στο μητρώο ισχύος· τα `rules` είναι οι κανόνες του μητρώου που
-  // αγγίζει κάθε οδηγός (η δήλωση της λύσης, η τραπεζική είσπραξη).
+  // είναι ο Αστικός Κώδικας (lib/guides/leaseCivil.ts, κανόνας `civil-lease` του
+  // μητρώου ισχύος), μαζί με τη δήλωση της λύσης και την τραπεζική είσπραξη.
   // Η ΘΕΣΗ ΤΟΥΣ ΣΤΟΝ ΚΑΤΑΛΟΓΟ: πριν από τον τελευταίο οδηγό, με αυτή τη σειρά. Από
   // τη σειρά βγαίνει ο κύκλος των «Σχετικών οδηγών»· δίπλα στην επιστροφή ενοικίου
   // και στο Ε9 δύο οδηγοί έπεφταν στους δύο συνδέσμους, κάτω από το ελάχιστο του
@@ -364,14 +364,16 @@ export const GUIDES: readonly Guide[] = [
   {
     href: '/odigos/diorthosi-e9',
     kicker: 'ΕΝΦΙΑ',
-    title: 'Διόρθωση Ε9: τροποποιητική, λάθος τετραγωνικά και ΕΝΦΙΑ',
-    desc: 'Πώς διορθώνεται λάθος στο Ε9 με τροποποιητική δήλωση, τι ισχύει για λάθος τετραγωνικά, '
-        + 'πόσα έτη πίσω φτάνει η διόρθωση και τι αλλάζει στον ΕΝΦΙΑ.',
+    // Τα έτη από τη σταθερά του άρθρου 17 παρ. 6 του Κώδικα Φορολογίας Περιουσίας
+    // (lib/guides/e9Corrections.ts, αρχείο χωρίς εισαγωγές: δεν βαραίνει τον κατάλογο).
+    title: `Διόρθωση Ε9: λάθος τετραγωνικά, ΕΝΦΙΑ και έτη ${E9_CORRECTIONS.fromYear}–${E9_CORRECTIONS.toYear} χωρίς πρόστιμα`,
+    desc: `Πώς διορθώνεται λάθος στο Ε9, τι ισχύει για λάθος τετραγωνικά και τον ΕΝΦΙΑ και ποια διόρθωση των ετών ${E9_CORRECTIONS.fromYear} έως ${E9_CORRECTIONS.toYear} `
+        + 'γίνεται χωρίς τόκους και πρόστιμα.',
     published: '2026-12-27',
     updated: '2026-12-27',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
-    rules: ['property-register-e9', 'info-declaration-fine', 'enfia-coefficients'],
+    rules: ['e9-corrections-2014-2026', 'info-declaration-fine', 'property-register-e9', 'enfia-coefficients'],
   },
   {
     href: '/odigos/apodeixi-enoikiou',
@@ -383,7 +385,7 @@ export const GUIDES: readonly Guide[] = [
     updated: '2026-12-27',
     tools: ['/ypologismos-forou-enoikion', '/anaprosarmogi-enoikiou'],
     topic: 'enoikia',
-    rules: ['presumptive-deduction'],
+    rules: ['civil-lease', 'presumptive-deduction'],
   },
   {
     href: '/odigos/protokollo-paradosis-paralavis-misthiou',
@@ -395,10 +397,7 @@ export const GUIDES: readonly Guide[] = [
     updated: '2026-12-27',
     tools: ['/anaprosarmogi-enoikiou'],
     topic: 'enoikia',
-    // Μόνο η απόφαση της δήλωσης μίσθωσης: ο `lease-declaration` έχει ανθρώπινο
-    // έλεγχο και η κεφαλίδα θα έγραφε «έλεγχος κανόνων» σε σελίδα που στηρίζεται
-    // στον Αστικό Κώδικα, τον οποίο δεν έχει δει άνθρωπος.
-    rules: ['guide-lease-pol1162'],
+    rules: ['civil-lease', 'guide-lease-pol1162'],
   },
   {
     href: '/odigos/foros-metavivasis-agorastes-ektos-ee-2027',
