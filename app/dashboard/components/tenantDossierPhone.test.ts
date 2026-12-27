@@ -33,7 +33,7 @@ ok(`μία ημέρα στον ενικό: ${late}`, late === '1 από 1 δόσ
 
 const tab = readFileSync(join(__dirname, 'TabTenant.tsx'), 'utf8')
 const row = tab.slice(0, tab.indexOf('onClick={()=>openEditForm(dc)}')).split('\n').at(-2) ?? ''
-ok('οι ενέργειες του φακέλου μπορούν να στενέψουν και να τυλιχτούν', /flexWrap:'wrap'/.test(row) && !/flexShrink:0/.test(row))
+ok('οι τρεις ενέργειες του φακέλου σε μία γραμμή, με ίσο πλάτος στο κινητό (.tn-acts)', /className="tn-acts tn-acts-head"/.test(row) && /\.tn-acts \{ flex: 1 1 100%; display: grid; grid-auto-flow: column/.test(readFileSync(join(__dirname, '../../globals.css'), 'utf8')))
 
 console.log(`tenantDossierPhone: ${pass} ✓ · ${fail} ✗`)
 if (fail) process.exit(1)
