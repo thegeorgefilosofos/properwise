@@ -15,7 +15,7 @@ import { RENO_39B_LAW, RENO_39B_KYA } from '@/lib/accounting/renovation39b';
 
 /** Ο υπολογιστής ΕΝΦΙΑ (/ypologismos-enfia). */
 export const ENFIA_LEGAL_BASIS =
-  'ΕΝΦΙΑ: άρθρο 4 ν. 4223/2013, όπως τροποποιήθηκε με τον ν. 4916/2022 και κωδικοποιήθηκε στον ν. 5219/2025 · αντικειμενικές αξίες ΑΑΔΕ';
+  'ΕΝΦΙΑ: άρθρα 6, 11 και 13 του Κώδικα Φορολογίας Περιουσίας (ν. 5219/2025, ΦΕΚ Α΄ 130/18.07.2025) · αντικειμενικές αξίες ΑΑΔΕ';
 
 /**
  * Ο υπολογιστής φόρου ενοικίων (/ypologismos-forou-enoikion): η κλίμακα
@@ -32,7 +32,7 @@ export const SHORT_LEGAL_BASIS =
 
 /** Ο υπολογιστής καθαρής απόδοσης (/kathari-apodosi). */
 export const YIELD_LEGAL_BASIS =
-  `Κλίμακα ενοικίων ${FIRST_YEAR_NEW_BRACKETS}: ν. 5246/2025 · τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: άρθρο 39 §3 ΚΦΕ · ΕΝΦΙΑ: ν. 4223/2013, όπως ισχύει και κωδικοποιήθηκε στον ν. 5219/2025`;
+  `Κλίμακα ενοικίων ${FIRST_YEAR_NEW_BRACKETS}: ν. 5246/2025 · τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: άρθρο 39 §3 ΚΦΕ · ΕΝΦΙΑ: άρθρο 11 ν. 5219/2025`;
 
 /**
  * Ο υπολογιστής στεγαστικού (/ypologismos-stegastikou-daneiou). Το όριο δόσης

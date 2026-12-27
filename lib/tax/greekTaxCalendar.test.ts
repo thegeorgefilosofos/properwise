@@ -30,7 +30,8 @@ ok('owner έχει Ε9', ids.some(i => i.startsWith('e9-')))
 ok('owner έχει δήλωση εισοδήματος', ids.some(i => i.startsWith('income-decl')))
 ok('owner ΔΕΝ έχει βραχυχρόνια', !ids.some(i => i.startsWith('str-')))
 ok('owner ταξινομημένα κατά ημερομηνία', owner.every((o, i) => i === 0 || owner[i - 1].date <= o.date))
-ok('όλες οι ημερομηνίες εργάσιμες', owner.every(o => !isNonWorkingDay(o.date)))
+// Η έκδοση του εκκαθαριστικού δεν είναι προθεσμία και δεν μετατίθεται.
+ok('όλες οι προθεσμίες εργάσιμες', owner.filter(o => o.kind !== 'enfia-issue').every(o => !isNonWorkingDay(o.date)))
 ok('όλα category tax', owner.every(o => o.category === 'tax'))
 // Ο έλεγχος έψαχνε τη συμβολοσειρά «aade.gr» — δηλαδή έλεγχε ΤΟΝ ΤΟΜΕΑ, όχι
 // τον προορισμό και έσπασε τη στιγμή που η πύλη διορθώθηκε σε myaade.gov.gr.
@@ -62,19 +63,24 @@ ok('ΕΝΦΙΑ τελευταία = Φεβ 2027', last.date.startsWith('2027-02'
 ok('εισόδημα ~Ιούλιος', owner.find(o => o.id.startsWith('income-decl'))!.date >= '2026-07-15')
 
 ok('Ε9: προθεσμία του νόμου', owner.find(o => o.id.startsWith('e9-'))!.confidence === 'statutory')
-// ΕΝΦΙΑ ΠΟΥ ΕΧΕΙ ΕΚΔΟΘΕΙ: οι δόσεις του είναι του νόμου (ν. 4223/2013 άρθρο 6).
+// ΕΝΦΙΑ ΠΟΥ ΕΧΕΙ ΕΚΔΟΘΕΙ: οι δόσεις του είναι του νόμου (ν. 5219/2025 άρθρο 15).
 // Ο ΕΝΦΙΑ 2026 εκδόθηκε 15/3/2026 (ΑΑΔΕ Α.1061/13-03-2026): 1η δόση 31/3/2026,
 // 12η δόση 26/2/2027. Το 2027 δεν έχει εκδοθεί: οι ημερομηνίες μένουν «περυσινές».
 const e26 = (k: string) => owner.find(o => o.id === `${k}-2026`)!
 ok('ΕΝΦΙΑ 2026 1η δόση 31/3/2026, του νόμου', e26('enfia-first').date === '2026-03-31' && e26('enfia-first').confidence === 'statutory')
 ok('ΕΝΦΙΑ 2026 12η δόση 26/2/2027, του νόμου', e26('enfia-last').date === '2027-02-26' && e26('enfia-last').confidence === 'statutory')
-ok('ΕΝΦΙΑ 2026 εκδόθηκε (ανάρτηση Κυριακή 15/3, εργάσιμη 16/3)', e26('enfia-issue').date === '2026-03-16' && !e26('enfia-issue').title.includes('αναμένεται'))
+ok('ΕΝΦΙΑ 2026 εκδόθηκε: η πραγματική μέρα ανάρτησης, 15/3 (Κυριακή)', e26('enfia-issue').date === '2026-03-15' && !e26('enfia-issue').title.includes('αναμένεται'))
 ok('το γεγονός κρατά το confidence του έτους του', taxObligationOfEventSource(taxEventSource('enfia-last-2026'))?.confidence === 'statutory'
   && taxObligationOfEventSource(taxEventSource('enfia-last-2027'))?.confidence === 'announced'
   && taxObligationOfEventSource('tenant:x') === null)
-ok('και οι σημειώσεις λένε την πηγή', e26('enfia-last').notes.includes('Α.1061/13-03-2026') && e26('enfia-last').notes.includes('4223/2013'))
+ok('και οι σημειώσεις λένε την πηγή', e26('enfia-last').notes.includes('Α.1061/13-03-2026') && e26('enfia-last').notes.includes('ν. 5219/2025, άρθρο 15'))
 const e27 = (k: string) => greekPropertyTaxObligations(2027, 'owner').find(o => o.id === `${k}-2027`)!
 ok('ΕΝΦΙΑ 2027 χωρίς έκδοση μένει announced', e27('enfia-first').confidence === 'announced' && e27('enfia-last').confidence === 'announced')
+// Η ΕΚΔΟΣΗ ΔΕΝ ΕΙΝΑΙ ΠΡΟΘΕΣΜΙΑ (27/12/2026). Η 15/03/2027 είναι Καθαρά Δευτέρα: με
+// μετάθεση έβγαινε 16/03, δηλαδή μετά τις 15 του μήνα, όπου ο νόμος πάει την 1η δόση
+// στον Απρίλιο, ενώ η διπλανή γραμμή έγραφε 31/03.
+ok('ΕΝΦΙΑ 2027: η αναμενόμενη έκδοση δεν μετατίθεται', e27('enfia-issue').date === '2027-03-15')
+ok('ΕΝΦΙΑ 2027: η σημείωση λέει και τις δύο περιπτώσεις', e27('enfia-first').notes.includes('31/03/2027') && e27('enfia-first').notes.includes('29/04/2027') && e27('enfia-first').notes.includes('έως 11'))
 ok('ΕΝΦΙΑ 2027 τελευταία δόση τέλος Φεβ 2028', e27('enfia-last').date === lastWorkingDayOfMonth(2028, 1))
 
 // ── ΟΙ ΔΕΚΑ ΕΝΔΙΑΜΕΣΕΣ ΔΟΣΕΙΣ ΤΟΥ ΕΚΔΟΘΕΝΤΟΣ ΕΝΦΙΑ (03.10.2026) ──────────────
@@ -92,7 +98,7 @@ ok('ΕΝΦΙΑ 2027 τελευταία δόση τέλος Φεβ 2028', e27('en
   }))
   ok('2026: 8η δόση 30/10/2026', mid.find(o => o.id === 'enfia-instalment-2026-8')?.date === '2026-10-30')
   ok('2026: 11η δόση τέλος Ιανουαρίου 2027', mid.find(o => o.id === 'enfia-instalment-2026-11')?.date === lastWorkingDayOfMonth(2027, 0))
-  ok('2026: του νόμου, με την πηγή', mid.every(o => o.confidence === 'statutory' && o.notes.includes('Α.1061/13-03-2026') && o.notes.includes('4223/2013')))
+  ok('2026: του νόμου, με την πηγή', mid.every(o => o.confidence === 'statutory' && o.notes.includes('Α.1061/13-03-2026') && o.notes.includes('ν. 5219/2025, άρθρο 15')))
   ok('2026: ο ιδιοκτήτης, φάκελος enfia', mid.every(o => o.who === 'owner' && o.dossier === 'enfia'))
   ok('2026: και τα τρία προφίλ', mid.every(o => o.profiles.length === 3))
   // Δώδεκα πληρωμές συνολικά, μία ανά μήνα, από τον Μάρτιο ως τον Φεβρουάριο.
@@ -144,7 +150,7 @@ ok('short_term έχει τέλος ×12', st.filter(o => o.id.startsWith('str-cl
     })))
 }
 ok('short_term ταξινομημένα', st.every((o, i) => i === 0 || st[i - 1].date <= o.date))
-ok('short_term ημερομηνίες εργάσιμες', st.every(o => !isNonWorkingDay(o.date)))
+ok('short_term προθεσμίες εργάσιμες', st.filter(o => o.kind !== 'enfia-issue').every(o => !isNonWorkingDay(o.date)))
 // μητρώο ~20ή κάθε μήνα (ή επόμενη εργάσιμη)
 ok('μητρώο κοντά στην 20ή', st.filter(o => o.id.startsWith('str-registry')).every(o => +o.date.slice(8, 10) >= 20 && +o.date.slice(8, 10) <= 24))
 

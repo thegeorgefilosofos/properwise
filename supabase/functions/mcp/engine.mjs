@@ -1905,8 +1905,8 @@ function cleanRegex(source) {
   const end = source.endsWith("$") ? source.length - 1 : source.length;
   return source.slice(start, end);
 }
-function floatSafeRemainder(val, step) {
-  const ratio = val / step;
+function floatSafeRemainder(val, step2) {
+  const ratio = val / step2;
   const roundedRatio = Math.round(ratio);
   const tolerance = 4 * Number.EPSILON * Math.max(Math.abs(ratio), 1);
   if (Math.abs(ratio - roundedRatio) < tolerance)
@@ -17488,8 +17488,13 @@ var ENFIA_FLOOR_COEF = {
   second: 1.01,
   third: 1.01,
   fourth: 1.02,
+  // Ο 5ος ΕΧΕΙ ΔΙΚΟ ΤΟΥ ΚΛΕΙΔΙ (27/12/2026). Στον κύριο φόρο είναι 1,02 όπως ο 4ος,
+  // στην αξία του άρθρου 6 όμως ο 4ος έχει 1,15 και ο 5ος 1,20 (`taxableValueArt6`).
+  fifth: 1.02,
   fifth_plus: 1.03
 };
+var ENFIA_FACADE_COEF = [1, 1.01, 1.02];
+var ENFIA_DEFAULT_FACADES = 1;
 var ENFIA_PRE_YEAR = 1930;
 var ENFIA_CENTURY_YEARS = 100;
 var ENFIA_PRE_YEAR_COEF = 0.8;
@@ -17533,6 +17538,29 @@ function enfiaFloorCoef(key) {
   const c = ENFIA_FLOOR_COEF[(key || "").trim()];
   return typeof c === "number" ? c : 1;
 }
+var flat = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ς/g, "σ").trim();
+function enfiaFloorKeyFromValue(floor) {
+  if (floor == null) return null;
+  const raw = String(floor).trim();
+  if (!raw) return null;
+  if (typeof ENFIA_FLOOR_COEF[raw] === "number") return raw;
+  const t2 = flat(raw);
+  if (t2.includes("υπογει")) return "basement";
+  if (t2.includes("ισογει")) return "ground";
+  if (t2.includes("ημιωροφ")) return "ground";
+  const digits = t2.match(/-?\d+/);
+  if (!digits) return null;
+  const n = parseInt(digits[0], 10);
+  if (!Number.isFinite(n)) return null;
+  if (n < 0) return "basement";
+  if (n === 0) return "ground";
+  if (n === 1) return "first";
+  if (n === 2) return "second";
+  if (n === 3) return "third";
+  if (n === 4) return "fourth";
+  if (n === 5) return "fifth";
+  return "fifth_plus";
+}
 var LOW_INCOME_LIMIT = { base: 9e3, perMember: 1e3 };
 var FULL_RELIEF_INCOME_LIMIT = { base: 12e3, perMember: 1e3 };
 var RELIEF_MAX_BUILDING_SQM = 150;
@@ -17551,13 +17579,63 @@ var SMALL_SETTLEMENT_POPULATION_2027 = {
 };
 var settlementPopulationCriteria = (p) => `με πληθυσμό έως ${fn(p.base)} κατοίκους (έως ${fn(p.border)} ${p.borderAreas})`;
 var ENFIA_REDUCTIONS = [
-  { key: "low_income", label: "Χαμηλό εισόδημα (κύρια κατοικία)", pct: 50, incomeLimit: LOW_INCOME_LIMIT, maxBuildingSqm: RELIEF_MAX_BUILDING_SQM, valueLimits: LOW_INCOME_VALUE_LIMITS, note: `Μείωση 50% με κριτήρια: ${reliefCriteria(LOW_INCOME_LIMIT, RELIEF_MAX_BUILDING_SQM)}, ${valueCriteria(LOW_INCOME_VALUE_LIMITS)}` },
+  { key: "low_income", label: "Χαμηλό εισόδημα", pct: 50, incomeLimit: LOW_INCOME_LIMIT, maxBuildingSqm: RELIEF_MAX_BUILDING_SQM, valueLimits: LOW_INCOME_VALUE_LIMITS, note: `Μείωση 50% με κριτήρια: ${reliefCriteria(LOW_INCOME_LIMIT, RELIEF_MAX_BUILDING_SQM)}, ${valueCriteria(LOW_INCOME_VALUE_LIMITS)}` },
   // Το κλειδί κρατά το «2026» επειδή είναι αποθηκευμένο στις επιλογές των χρηστών.
   { key: "small_settlement_2026", label: "Κύρια κατοικία μικρού οικισμού", pct: 50, sinceYear: 2026, pctFrom: { year: 2027, pct: 100 }, maxHomeValue: 4e5, excludesAtticaMainland: true, population: SMALL_SETTLEMENT_POPULATION, populationFrom: { year: 2027, population: SMALL_SETTLEMENT_POPULATION_2027 }, note: `Αυτόματη μείωση 50% το 2026 για οικισμούς ${settlementPopulationCriteria(SMALL_SETTLEMENT_POPULATION)}· πλήρης απαλλαγή από το 2027 για οικισμούς ${settlementPopulationCriteria(SMALL_SETTLEMENT_POPULATION_2027)}. Αξία κατοικίας ≤400.000€. Δεν ισχύει στην Περιφέρεια Αττικής, εκτός από την Π.Ε. Νήσων.` },
   { key: "large_family", label: "Τρίτεκνοι / Πολύτεκνοι", pct: 100, incomeLimit: FULL_RELIEF_INCOME_LIMIT, maxBuildingSqm: RELIEF_MAX_BUILDING_SQM, note: `100% απαλλαγή με κριτήρια: ${reliefCriteria(FULL_RELIEF_INCOME_LIMIT, RELIEF_MAX_BUILDING_SQM)}` },
   { key: "disability", label: "Αναπηρία ≥80%", pct: 100, note: "100% απαλλαγή με τα ίδια εισοδηματικά/περιουσιακά κριτήρια" },
   { key: "insurance", label: "Ασφαλισμένη κατοικία", pct: 20, pctOver: { above: 5e5, pct: 10 }, note: "20% (αξία ≤500.000€) ή 10% (>500.000€), κάλυψη σεισμού+πυρκαγιάς+πλημμύρας ≥3 μήνες" }
 ];
+var ART6_FLOOR = {
+  under1_5: { basement: 0.6, ground: 0.9, first: 1, second: 1.05, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
+  under3: { basement: 0.6, ground: 1.2, first: 1.1, second: 1.05, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
+  under5: { basement: 0.6, ground: 1.25, first: 1.15, second: 1.1, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
+  from5: { basement: 0.6, ground: 1.3, first: 1.2, second: 1.15, third: 1.15, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 }
+};
+var ART6_AREA = [
+  { upTo: 25, coef: 1.05 },
+  { upTo: 100, coef: 1 },
+  { upTo: 200, coef: 1.05 },
+  { upTo: 300, coef: 1.1 },
+  { upTo: 500, coef: 1.2 },
+  { upTo: Infinity, coef: 1.3 }
+];
+var ART6_AGE = [
+  { upTo: 0, coef: 1 },
+  { upTo: 5, coef: 0.9 },
+  { upTo: 10, coef: 0.8 },
+  { upTo: 15, coef: 0.75 },
+  { upTo: 20, coef: 0.7 },
+  { upTo: 25, coef: 0.65 },
+  { upTo: Infinity, coef: 0.6 }
+];
+var ART6_AGE_OF_BAND = { y0_4: 4, y5_9: 9, y10_14: 14, y15_19: 19, y20_25: 25 };
+var ART6_FACADE = [0.8, 1, 1.05];
+var ART6_SPECIAL = { listed: 0.8, expropriated: 0.75, unfinished: 0.4 };
+var ART6_AUX_SHARE = 0.2;
+var step = (t2, n) => t2.find((b) => n <= b.upTo).coef;
+function art6Coefs(i) {
+  const f = ART6_FLOOR[i.commerciality ?? "under1_5"][enfiaFloorKeyFromValue(i.floor) ?? ""];
+  const key = normalizeEnfiaAgeKey(i.ageKey);
+  const age = i.ageYears != null && Number.isFinite(i.ageYears) ? step(ART6_AGE, Math.max(0, Math.floor(i.ageYears))) : !key ? 1 : step(ART6_AGE, ART6_AGE_OF_BAND[key] ?? Infinity);
+  return {
+    facade: ART6_FACADE[i.facades ?? ENFIA_DEFAULT_FACADES],
+    floor: typeof f === "number" ? f : 1,
+    area: step(ART6_AREA, i.sqm),
+    age,
+    special: i.special ? ART6_SPECIAL[i.special] : 1
+  };
+}
+function art6Factor(i) {
+  const c = art6Coefs(i);
+  return c.facade * c.floor * c.area * c.age * c.special;
+}
+function taxableValueArt6(i) {
+  const sqm = Math.max(0, Number(i.sqm) || 0), price = Math.max(0, Number(i.pricePerSqm) || 0);
+  if (!sqm || !price) return 0;
+  const area = sqm + Math.max(0, Number(i.auxSqm) || 0) * ART6_AUX_SHARE;
+  return cents(price * area * art6Factor({ ...i, sqm }));
+}
 var ENFIA_WEALTH_REDUCTION = [
   { limit: 1e5, pct: 30 },
   { limit: 15e4, pct: 25 },
@@ -17621,7 +17699,7 @@ function estimateENFIA(input) {
   const aux = Math.max(0, Number(input.auxSqm) || 0);
   if (sqm <= 0 && aux <= 0 || !input.zone || !(input.zone in ENFIA_ZONE_TAX)) return null;
   const ownership = input.ownership == null ? 100 : Math.max(0, Math.min(100, input.ownership));
-  const basic = sqm * ENFIA_ZONE_TAX[input.zone] * enfiaFloorCoef(input.floor) * enfiaAgeCoef(input.age) * (ownership / 100);
+  const basic = sqm * ENFIA_ZONE_TAX[input.zone] * enfiaFloorCoef(input.floor) * enfiaAgeCoef(input.age) * ENFIA_FACADE_COEF[input.facades ?? ENFIA_DEFAULT_FACADES] * (ownership / 100);
   const auxiliary = aux * ENFIA_ZONE_TAX[input.zone] * enfiaAgeCoef(input.age) * ENFIA_AUX_COEF * (ownership / 100);
   const totalVal = Number(input.totalValue) || 0;
   const propVal = Number(input.propertyValue) || 0;
@@ -17672,7 +17750,8 @@ var ENFIA_FLOOR_EN = {
   first: "1st floor",
   second: "2nd floor",
   third: "3rd floor",
-  fourth: "4th or 5th floor",
+  fourth: "4th floor",
+  fifth: "5th floor",
   fifth_plus: "6th floor or higher"
 };
 function enfiaAgeChoicesEn(taxYear) {
@@ -17724,18 +17803,23 @@ var ENFIA_EN = {
   sayMonthly: (a, m) => `ENFIA ${a} a year, ${m} a month.`,
   sayInstalments: (a, n, i) => `ENFIA ${a} a year, in ${n} instalments of ${i}.`,
   sayOnce: (a) => `ENFIA ${a} a year, paid at once.`,
-  value: "Objective value of the property (estimate)",
+  value: "Taxable value (estimate)",
+  valueStated: "Taxable value, from the assessment",
+  more: "Do you have the assessment notice?",
+  stated: "Property value",
+  statedHint: "Enter the value the assessment gives for the whole property. Without it, we work it out from what you entered.",
   yourShare: (pct2) => `Ownership share (${pct2})`,
   zoneTax: "Base zone tax",
   floorCoef: "Floor coefficient",
   ageCoef: "Age coefficient",
+  facadeCoef: "Frontage coefficient (one)",
   basic: "Main building tax",
   auxRow: (c) => `Ancillary spaces (coefficient ${c}, no floor coefficient)`,
   extra: (t2) => `Additional tax (value above ${t2})`,
   surcharge: (t2) => `Surcharge (property above ${t2})`,
   reduction: (pct2, b) => `Automatic reduction ${pct2}${b ? ` (property up to ${b})` : ""}`,
   notIncludedLead: "What it doesn’t include.",
-  notIncluded: (relief) => `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ""}, or the special coefficients for plots and frontage. Eligibility for a reduction or exemption is confirmed by an accountant.`,
+  notIncluded: (relief) => `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ""}, or special features such as a detached house, a second frontage, a commercial street or surplus land. The value is worked out for an apartment with one frontage on a residential street. Eligibility for a reduction or exemption is confirmed by an accountant.`,
   estimate: "It is an estimate to give you the order of magnitude, not tax advice.",
   caption: (n, year) => n === 1 ? `The ${year} instalment` : `The ${n} instalments of ${year}`,
   upcoming: "Upcoming instalments",
@@ -18113,7 +18197,7 @@ function toolLink(origin, path, spec, values) {
 }
 
 // lib/tools/enfiaSpec.ts
-var SPEC = { tm: "85", zoni: "1400", orofos: "second", palaiotita: "y26_plus", pososto: "100", voith: "" };
+var SPEC = { tm: "85", zoni: "1400", orofos: "second", palaiotita: "y26_plus", pososto: "100", voith: "", axia: "" };
 
 // lib/tools/enfiaCarry.ts
 var ENFIA_KEYS = Object.keys(SPEC);
@@ -18124,8 +18208,21 @@ function enfiaInputs(v) {
   const zone = zoneKeyFromPricePerSqm(price);
   if (!sqm || !zone) return null;
   const own2 = Math.min(100, Math.max(1, amount(v.pososto) || 100));
-  const value = sqm * price;
-  return { sqm, price, zone, floor: v.orofos, age: v.palaiotita, own: own2, aux: amount(v.voith), value, share: value * (own2 / 100) };
+  const aux = amount(v.voith);
+  const stated = amount(v.axia ?? "");
+  const value = stated || taxableValueArt6({ sqm, auxSqm: aux, pricePerSqm: price, floor: v.orofos, ageKey: v.palaiotita });
+  return {
+    sqm,
+    price,
+    zone,
+    floor: v.orofos,
+    age: v.palaiotita,
+    own: own2,
+    aux,
+    value,
+    valueFrom: stated ? "statement" : "article6",
+    share: value * (own2 / 100)
+  };
 }
 function enfiaPublicEstimate(i) {
   return estimateENFIA({
@@ -18348,6 +18445,9 @@ var CONFIDENCE_LABEL = {
 function iso2(y, mIndex0, day) {
   return `${y}-${String(mIndex0 + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
+function dm(d) {
+  return d.split("-").reverse().join("/");
+}
 function daysInMonth(y, mIndex0) {
   return new Date(y, mIndex0 + 1, 0).getDate();
 }
@@ -18364,7 +18464,7 @@ function lastWorkingDayOfMonth(y, mIndex0) {
 var ENFIA_ISSUED = {
   2026: { date: "2026-03-15", source: "ΑΑΔΕ Α.1061/13-03-2026, Δελτίο Τύπου 15/03/2026" }
 };
-var LAW_4223_ART6 = "ν. 4223/2013, άρθρο 6";
+var ENFIA_INSTALMENT_LAW = "ν. 5219/2025, άρθρο 15";
 var ENFIA_FEWER_HINT = "Αν το ποσό σου είναι μικρό, οι δόσεις είναι λιγότερες· δες το εκκαθαριστικό.";
 function knownEnfiaCount(year, opts) {
   if (!ENFIA_ISSUED[year]) return null;
@@ -18373,6 +18473,16 @@ function knownEnfiaCount(year, opts) {
 }
 var INCOME_TAX_INSTALMENTS = 8;
 var KFE_ART67 = "ΚΦΕ (ν. 4172/2013), άρθρο 67 παρ. 6";
+var INCOME_EARLY_DISCOUNT = [
+  { until: "05-15", pct: 4 },
+  { until: "06-15", pct: 3 },
+  { until: "07-15", pct: 2 }
+];
+var MONTHS_GEN_EL = { "05": "Μαΐου", "06": "Ιουνίου", "07": "Ιουλίου" };
+function incomeEarlyDiscountText() {
+  const [a, b, c] = INCOME_EARLY_DISCOUNT.map((d) => ({ pct: fpRate(d.pct), day: `15 ${MONTHS_GEN_EL[d.until.slice(0, 2)]}` }));
+  return `Αν πληρώσεις όλο τον φόρο μαζί, ως την ημέρα της πρώτης δόσης, κερδίζεις έκπτωση: ${a.pct} αν υποβάλεις τη δήλωση έως ${a.day}, ${b.pct} έως ${b.day}, ${c.pct} έως ${c.day}.`;
+}
 var INCOME_FIRST_MONTH = 6;
 function ownerObligations(year, opts = {}) {
   const out = [];
@@ -18382,14 +18492,14 @@ function ownerObligations(year, opts = {}) {
   const countNote = count == null ? ` ${ENFIA_FEWER_HINT}` : count === 1 ? " Με το σύνολο του εκκαθαριστικού σου πληρώνεται σε μία δόση." : ` Με το σύνολο του εκκαθαριστικού σου πληρώνεται σε ${count} δόσεις.`;
   const issueMonth = issued ? Number(issued.date.slice(5, 7)) - 1 : 2;
   const enfiaConfidence = issued ? "statutory" : "announced";
-  const enfiaBasis = issued ? ` Εκκαθαριστικό ${year}: ${issued.source}· προθεσμίες κατά το ${LAW_4223_ART6}.` : "";
+  const enfiaBasis = issued ? ` Εκκαθαριστικό ${year}: ${issued.source}· προθεσμίες κατά το ${ENFIA_INSTALMENT_LAW}.` : ` Αν τα εκκαθαριστικά βγουν ως τις 15 Μαρτίου, η 1η δόση λήγει στις ${dm(lastWorkingDayOfMonth(year, 2))}. Αν βγουν αργότερα, η 1η δόση λήγει στις ${dm(lastWorkingDayOfMonth(year, 3))} και οι δόσεις γίνονται έως 11 (${ENFIA_INSTALMENT_LAW}).`;
   out.push({
     kind: "enfia-issue",
     id: `enfia-issue-${year}`,
-    date: nextWorkingDay(issued ? issued.date : iso2(year, 2, 15)),
-    // ~μέσα Μαρτίου (2026: ανάρτηση Κυριακή 15/3)
+    date: issued ? issued.date : iso2(year, 2, 15),
+    // Η έκδοση δεν είναι προθεσμία: δεν μετατίθεται (2027: 15/3, Καθαρά Δευτέρα)
     title: issued ? "ΕΝΦΙΑ, έκδοση εκκαθαριστικού" : "ΕΝΦΙΑ, έκδοση εκκαθαριστικού (αναμένεται)",
-    notes: `Ο ΕΝΦΙΑ (Ενιαίος Φόρος Ιδιοκτησίας Ακινήτων) εκκαθαρίζεται πλέον νωρίτερα (τα τελευταία έτη ~μέσα Μαρτίου) και πληρώνεται εφάπαξ ή σε έως 12 μηνιαίες δόσεις έως τον Φεβρουάριο του επόμενου έτους.${countNote}${enfiaBasis} ${CONFIRM}`,
+    notes: `Ο ΕΝΦΙΑ (Ενιαίος Φόρος Ιδιοκτησίας Ακινήτων) εκκαθαρίζεται τα τελευταία έτη στα μέσα Μαρτίου και πληρώνεται εφάπαξ ή σε έως 12 μηνιαίες δόσεις έως τον Φεβρουάριο του επόμενου έτους.${countNote}${enfiaBasis} ${CONFIRM}`,
     category: "tax",
     confidence: enfiaConfidence,
     profiles: ["owner", "long_term", "short_term"],
@@ -18469,9 +18579,9 @@ function ownerObligations(year, opts = {}) {
     id: `income-decl-${year}`,
     date: nextWorkingDay(iso2(year, 6, 15)),
     title: "Δήλωση εισοδήματος (Ε1/Ε2 ακινήτων)",
-    notes: `Καταληκτική υποβολής δήλωσης φορολογίας εισοδήματος (Ε1). Το εισόδημα από εκμίσθωση/ιδιοχρησιμοποίηση ακινήτων δηλώνεται στο έντυπο Ε2. Τα τελευταία έτη η προθεσμία είναι 15 Ιουλίου, με έκπτωση φόρου για εμπρόθεσμη υποβολή/εφάπαξ εξόφληση και δυνατότητα καταβολής σε έως ${INCOME_TAX_INSTALMENTS} δόσεις. ${CONFIRM}`,
+    notes: `Καταληκτική υποβολής δήλωσης φορολογίας εισοδήματος (Ε1). Το εισόδημα από εκμίσθωση/ιδιοχρησιμοποίηση ακινήτων δηλώνεται στο έντυπο Ε2. Η προθεσμία είναι κάθε χρόνο η 15η Ιουλίου (άρθρο 67 παρ. 3 ΚΦΕ). ${incomeEarlyDiscountText()} Αλλιώς ο φόρος πληρώνεται σε έως ${INCOME_TAX_INSTALMENTS} δόσεις. ${CONFIRM}`,
     category: "tax",
-    confidence: "announced",
+    confidence: "statutory",
     profiles: ["owner", "long_term", "short_term"],
     who: "accountant"
   });
@@ -18827,10 +18937,10 @@ function renovationYearReduction(perYear, yearTax) {
 }
 
 // lib/tools/legalBasis.ts
-var ENFIA_LEGAL_BASIS = "ΕΝΦΙΑ: άρθρο 4 ν. 4223/2013, όπως τροποποιήθηκε με τον ν. 4916/2022 και κωδικοποιήθηκε στον ν. 5219/2025 · αντικειμενικές αξίες ΑΑΔΕ";
+var ENFIA_LEGAL_BASIS = "ΕΝΦΙΑ: άρθρα 6, 11 και 13 του Κώδικα Φορολογίας Περιουσίας (ν. 5219/2025, ΦΕΚ Α΄ 130/18.07.2025) · αντικειμενικές αξίες ΑΑΔΕ";
 var RENT_LEGAL_BASIS = `Κλίμακα ενοικίων: άρθρο 40 ΚΦΕ (ν. 4172/2013), νέα κλιμάκια από ${grDateOf(FIRST_YEAR_NEW_BRACKETS, 1)} με τον ν. 5246/2025 · τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: άρθρο 39 §3 ΚΦΕ · είσπραξη μέσω τράπεζας: ν. 5222/2025 άρθρο 210 (κύρωση από ${grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)})`;
 var SHORT_LEGAL_BASIS = "Τέλος ανθεκτικότητας στην κλιματική κρίση: ν. 5162/2024 · φορολογία ενοικίων: άρθρα 39-40 ΚΦΕ, κλίμακα ν. 5246/2025 · μητρώο βραχυχρόνιας διαμονής (ΑΜΑ): ΑΑΔΕ";
-var YIELD_LEGAL_BASIS = `Κλίμακα ενοικίων ${FIRST_YEAR_NEW_BRACKETS}: ν. 5246/2025 · τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: άρθρο 39 §3 ΚΦΕ · ΕΝΦΙΑ: ν. 4223/2013, όπως ισχύει και κωδικοποιήθηκε στον ν. 5219/2025`;
+var YIELD_LEGAL_BASIS = `Κλίμακα ενοικίων ${FIRST_YEAR_NEW_BRACKETS}: ν. 5246/2025 · τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: άρθρο 39 §3 ΚΦΕ · ΕΝΦΙΑ: άρθρο 11 ν. 5219/2025`;
 var LOAN_LEGAL_BASIS = "Όριο δόσης προς εισόδημα: Τράπεζα της Ελλάδος, ΠΕΕ 227/1/08.03.2024 (ισχύς από 01/01/2025) · μέσο επιτόκιο νέων στεγαστικών και Euribor: Ευρωπαϊκή Κεντρική Τράπεζα, με στοιχεία της Τράπεζας της Ελλάδος";
 var POWER_SOURCES = `Τιμές: τιμολόγια των παρόχων, διασταυρωμένα με το εργαλείο σύγκρισης της ΡΑΑΕΥ (energycost.gr) · ΕΤΜΕΑΡ: ν. 4001/2011 · ΦΠΑ ${fpRate(ELECTRICITY_VAT_PCT)} στην ηλεκτρική ενέργεια: Κώδικας ΦΠΑ (ν. 2859/2000)`;
 var RENO_LEGAL_BASIS = `${RENO_39B_LAW} · ${RENO_39B_KYA}`;
@@ -21950,6 +22060,7 @@ var REGULATED = [
   },
   {
     id: "enfia-thresholds",
+    pending: DETH_2026_BILL,
     label: "Όριο συμπληρωματικού ΕΝΦΙΑ και αφορολόγητο περιουσίας",
     where: "lib/billing/enfia.ts",
     validFrom: "2026-01-01",
@@ -21967,7 +22078,8 @@ var REGULATED = [
     // στο άρθρο 17 (δηλώσεις στοιχείων ακινήτων 2014-2026, άρθρο 51)· το άρθρο
     // 44 εξαιρεί τις εισφορές σε Α.Ε.Λ.Α. από τον φόρο δωρεών. Τα νέα όρια
     // πληθυσμού της απαλλαγής μπήκαν στο SMALL_SETTLEMENT_POPULATION_2027 του
-    // ίδιου αρχείου. Ο νόμος δημοσιεύθηκε, άρα το `pending` έφυγε.
+    // ίδιου αρχείου. Ο νόμος δημοσιεύθηκε (ΦΕΚ Α΄ 188/13.11.2026). Το `checkedAt` και
+    // το `pending` τα κλείνει άνθρωπος που άνοιξε το ΦΕΚ.
     recheck: "Τα 500.000 €, 400.000 € και 300.000 € του συμπληρωματικού (ο ν. 5355/2026 δεν τα αλλάζει). Ελεγξε αν μετακινήθηκαν και αν άλλαξαν τα όρια πληθυσμού της απαλλαγής μικρού οικισμού από τον ΕΝΦΙΑ 2027 (SMALL_SETTLEMENT_POPULATION_2027, άρθρο 15 ν. 5355/2026)."
   },
   {
@@ -22897,7 +23009,7 @@ var GUIDES = [
     href: "/odigos/goniki-paroxi-akinitou",
     kicker: "Μεταβίβαση",
     title: "Γονική παροχή ακινήτου: φόρος, αφορολόγητο και διαδικασία",
-    desc: "Πόσος φόρος βγαίνει σε γονική παροχή και δωρεά ακινήτου, το εφάπαξ αφορολόγητο, η απαλλαγή πρώτης κατοικίας και τα βήματα ως το συμβόλαιο, με παράδειγμα.",
+    desc: "Πόσος φόρος βγαίνει σε γονική παροχή και δωρεά ακινήτου, το αφορολόγητο ποσό, η απαλλαγή πρώτης κατοικίας και τα βήματα ως το συμβόλαιο, με παράδειγμα.",
     published: "2026-12-22",
     updated: "2026-12-27",
     tools: ["/exoda-agoras-akinitou", "/ypologismos-enfia"],
@@ -23111,7 +23223,8 @@ function enfiaValues(a) {
     orofos: a.floor,
     palaiotita: a.age,
     pososto: field(a.ownership_pct ?? 100),
-    voith: a.aux_sqm ? field(a.aux_sqm) : ""
+    voith: a.aux_sqm ? field(a.aux_sqm) : "",
+    axia: a.taxable_value ? field(a.taxable_value) : ""
   };
 }
 function enfiaEstimate(a, today) {
@@ -23578,7 +23691,8 @@ function createMcpServer(today = athensToday()) {
       floor: _enum(FLOORS).describe(`Floor: ${floorHint}.`),
       age: _enum(AGES).describe(`Building age band: ${ageHint}.`),
       ownership_pct: number2().min(1).max(100).optional().describe("Ownership share in percent. Default 100."),
-      aux_sqm: number2().min(0).max(1e4).optional().describe("Storage or parking spaces in square metres. Default 0.")
+      aux_sqm: number2().min(0).max(1e4).optional().describe("Storage or parking spaces in square metres. Default 0."),
+      taxable_value: number2().positive().max(1e9).optional().describe("Taxable value of the whole property in EUR, as printed on the ENFIA assessment notice. Optional: without it, the value is worked out under Article 6 of the Property Tax Code (one frontage, residential street).")
     }),
     annotations: READ_ONLY
   }, async (a) => result(enfiaEstimate(a, today)));

@@ -109,7 +109,7 @@ export default function Page() {
       sections={sections}
       sources={[
         `Rental income brackets ${FIRST_YEAR_NEW_BRACKETS}: Article 8 of Law 5246/2025 · standard deduction ${DEDUCTION}: Article 39(3)(a) of the Income Tax Code (Law 4172/2013).`,
-        'ENFIA: Law 4223/2013, as in force and codified in the Property Tax Code (Law 5219/2025).',
+        'ENFIA: Article 11 of the Property Tax Code (Law 5219/2025).',
       ]}
       faq={FAQ} faqTitle="What people ask about rental yield"
       cta={{ title: 'The net yield of a specific property', href: '/en/rental-yield-calculator', action: 'Calculate net yield',

@@ -63,6 +63,7 @@ export function createMcpServer(today: string = athensToday()): McpServer {
       age: z.enum(AGES).describe(`Building age band: ${ageHint}.`),
       ownership_pct: z.number().min(1).max(100).optional().describe('Ownership share in percent. Default 100.'),
       aux_sqm: z.number().min(0).max(10_000).optional().describe('Storage or parking spaces in square metres. Default 0.'),
+      taxable_value: z.number().positive().max(1_000_000_000).optional().describe('Taxable value of the whole property in EUR, as printed on the ENFIA assessment notice. Optional: without it, the value is worked out under Article 6 of the Property Tax Code (one frontage, residential street).'),
     }),
     annotations: READ_ONLY,
   }, async a => result(enfiaEstimate(a, today)));

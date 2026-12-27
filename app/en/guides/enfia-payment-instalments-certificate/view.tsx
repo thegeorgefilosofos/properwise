@@ -10,6 +10,7 @@ import { ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT } from '@/lib/tools/enfiaSchedu
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
 import { enfiaInstalments, enfiaIssueBasis, instalmentStatus, obligationOf } from '../../../odigos/enfia-2026-pliromi-doseis-pistopoiitiko/schedule';
+import { E9_FIX } from '../../../odigos/enfiaText';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -111,7 +112,7 @@ export default function Page() {
         <ol className="lg-ul">
           <li>Sign in to <a href={PORTAL.url} {...EXT}>{PORTAL.portal}</a> with TAXISnet credentials.</li>
           <li>{`Go to ${PATH_TEXT}. The assessment notice is shown and saved there.`}</li>
-          <li>Find the payment ID on the assessment notice.</li>
+          <li>Find the payment ID (“Taftotita Ofeilis”) on the assessment notice, the code that tells the bank which tax you are paying.</li>
           <li>Pay through web banking, with that payment ID.</li>
         </ol>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>If you pay in instalments, each one is due on the date in the table above. When the end of the month falls on a weekend or holiday, the instalment is due earlier, not later.</div>
@@ -122,6 +123,7 @@ export default function Page() {
       body: <>
         <p className="lg-p">The assessment comes from what you declared on form E9 (the property register at AADE). If a purchase, sale or inheritance wasn’t declared, the assessment doesn’t reflect it. So before you pay, it is worth comparing it with an independent estimate.</p>
         <p className="lg-p">In the <Link href="/en/enfia-calculator" className="lp-link" style={LINK}>ENFIA calculator</Link> you enter floor area, zone price, age and floor and get an indicative estimate. If it is far off the assessment, check form E9 or ask an accountant. How the tax is calculated is explained in the guide <Link href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</Link>.</p>
+        <p className="lg-p"><strong style={{ color: 'var(--text-primary)' }}>Found a mistake in form E9?</strong>{` ${E9_FIX.en} ${E9_FIX.municipalityEn}`}</p>
       </>,
     },
     {
@@ -135,7 +137,7 @@ export default function Page() {
           <li>From the available actions choose Certificates.</li>
           <li>Enter the ATAK (the property’s tax ID number) of the property you need the certificate for. Have it to hand before you start.</li>
         </ol>
-        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>The five-year E9 limit applies to sales. For other transfers, such as a parental gift or a donation, check with the notary exactly what is needed.</div>
+        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>For a parental gift or a donation the rules are stricter than for a sale: you must not owe overdue ENFIA on the property you are transferring, and the ENFIA on your other properties must be paid or in a payment arrangement (Article 60(1), Law 5104/2024).</div>
       </>,
     },
     {
@@ -157,13 +159,14 @@ export default function Page() {
       sections={sections}
       sources={[
         BASIS
-          ? `ENFIA ${YEAR} assessment: AADE Decision A.${DECISION}. Instalments and deadlines: Law 4223/2013, Article 6, as codified in Law 5219/2025 (each instalment by the last working day of its month).`
-          : `ENFIA instalments and deadlines: Law 4223/2013, Article 6, as codified in Law 5219/2025. The ${YEAR} assessment is announced by AADE.`,
+          ? `ENFIA ${YEAR} assessment: AADE Decision A.${DECISION}. Instalments and deadlines: Article 15 of Law 5219/2025, Government Gazette A 130/18.07.2025 (each instalment by the last working day of its month).`
+          : `ENFIA instalments and deadlines: Article 15 of Law 5219/2025, Government Gazette A 130/18.07.2025. The ${YEAR} assessment is announced by AADE.`,
         `Access to the assessment (${ENFIA_PATH.map(s => `“${s}”`).join(' › ')}) and payment with the payment ID through web banking: AADE press releases of ${f.date(`${YEAR}-03-15`)} and ${f.date(`${YEAR}-05-08`)}.`,
         'ENFIA certificate, legal basis: Article 60 of Law 5104/2024 (Tax Procedure Code), formerly Article 54A of Law 4987/2022 as amended by Article 16 of Law 5036/2023. From 01.06.2023, for a sale it only confirms that the property appears on the ENFIA return for the previous five years (six, including the year of transfer, if it is issued after that year’s assessment). Start: AADE press release of 31.05.2023.',
         <>{'Form, content, validity and issuing procedure of the certificate: AADE Decision A.1085/2023 (Government Gazette B 3617/31.05.2023), as amended by A.1082/2024 (Government Gazette B 2900/22.05.2024, how long it is valid) and A.1114/2024 (Government Gazette B 4293/22.07.2024, new templates and digital issue by the notary on acceptance of an inheritance) · '}<a href={MITOS_CERT} {...EXT}>ENFIA certificate in the National Register of Administrative Procedures</a>.</>,
         <>{'Finalization by the notary: '}<a href={GOV_FINALIZE} {...EXT}>Validity and finalization of the ENFIA certificate on gov.gr</a>.</>,
         <>{'Automatic finalization of the income tax return and every other deadline: '}<a href={AADE_CALENDAR_URL} {...EXT}>AADE tax calendar</a>.</>,
+        E9_FIX.sourceEn,
       ]}
       faq={FAQ} faqTitle="What people ask about paying ENFIA"
       cta={{ title: 'Check the amount before paying', href: '/en/enfia-calculator', action: 'Check the amount',

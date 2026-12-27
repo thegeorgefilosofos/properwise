@@ -16,7 +16,7 @@ import { AADE_HOME } from '@/lib/tax/aade'
 import { ShieldCheck } from 'lucide-react'
 import { LOAN_TYPES, BORROWER_PROFILES, fmtEur, type AmortRow, type LoanType, type BorrowerType } from '../../TabLoanData'
 import type { LoanPurchaseCosts } from './model'
-import { CADASTRE_RATE, CADASTRE_FIXED } from '@/lib/accounting/transfer'
+import { CADASTRE_RATE, CADASTRE_BOOK_RATE, CADASTRE_FIXED } from '@/lib/accounting/transfer'
 import { loanInsuranceYearly } from '@/lib/loans/mortgageCosts'
 import { Section, SectionLabel, labelStyle, type SetState } from './Bits'
 import { AmortArea } from './charts'
@@ -215,8 +215,8 @@ export function TableLens({
             // ΟΙ ΕΞΗΓΗΣΕΙΣ ΒΓΑΙΝΟΥΝ ΑΠΟ ΤΙΣ ΣΤΑΘΕΡΕΣ, ΟΠΩΣ ΤΑ ΠΟΣΑ. Εδώ έγραφε
             // «0,475% επί αξίας» με το χέρι, ενώ το ΦΕΚ λέει 5‰ συν πάγιο. Ό,τι
             // δεν έχει επίσημη πηγή γράφει «εκτίμηση» (lib/loans/mortgageCosts.ts).
-            {label:(LN ? LN.notaryFees : 'Συμβολαιογραφικά'),value:fmtEur(totalCosts.notary),sub:(LN ? LN.tieredFeeWithVat : 'Κλιμακωτή αμοιβή με ΦΠΑ, εκτίμηση')},
-            {label:(LN ? LN.landRegistryAndRegistration : 'Κτηματολόγιο και εγγραφή'),value:fmtEur(totalCosts.landReg),sub:(LN ? LN.ofTheValuePlus(fn(CADASTRE_RATE*1000), fe(CADASTRE_FIXED)) : `${fn(CADASTRE_RATE*1000)}‰ επί αξίας συν ${fe(CADASTRE_FIXED)}`)},
+            {label:(LN ? LN.notaryFees : 'Συμβολαιογραφικά'),value:fmtEur(totalCosts.notary),sub:(LN ? LN.tieredFeeWithVat : 'Κλίμακα του ΦΕΚ με ΦΠΑ, χωρίς επιπλέον φύλλα')},
+            {label:(LN ? LN.landRegistryAndRegistration : 'Κτηματολόγιο και εγγραφή'),value:fmtEur(totalCosts.landReg),sub:(LN ? LN.ofTheValuePlus(fn((CADASTRE_RATE+CADASTRE_BOOK_RATE)*1000), fe(CADASTRE_FIXED)) : `${fn((CADASTRE_RATE+CADASTRE_BOOK_RATE)*1000)}‰ επί αξίας συν ${fe(CADASTRE_FIXED)}`)},
             {label:(LN ? LN.lawyerForTheTitle : 'Δικηγόρος ελέγχου τίτλων'),value:fmtEur(totalCosts.legal),sub:(LN ? LN.withVatEstimate : 'Με ΦΠΑ, εκτίμηση')},
             {label:(LN ? LN.agentSFee : 'Αμοιβή μεσίτη'),value:hasAgent?fmtEur(AGNT):fe(0),sub:hasAgent?(LN ? LN.plusVat(fpRate(parseFloat(agentPct)||0)) : `${fpRate(parseFloat(agentPct)||0)} συν ΦΠΑ`):(LN ? LN.off : 'Ανενεργό')},
             {label:(LN ? LN.other : 'Λοιπά'),value:fmtEur(totalCosts.other),sub:(LN ? LN.certificatesAndMortgageRegistration : 'Πιστοποιητικά και εγγραφή υποθήκης, εκτίμηση')},

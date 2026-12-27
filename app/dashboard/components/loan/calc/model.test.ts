@@ -34,11 +34,11 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
   const cash = loanPurchaseCosts({ value: 200000, loanAmount: 0, firstHome: false, married: false, children: 0, newBuild: false, agentPct: null })
   ok('χωρίς δάνειο: ίδιο σύνολο με τη Λογιστική', r2(cash.total) === r2(buy.totalCosts), [cash.total, buy.totalCosts]);
   ok('ίδια συμβολαιογραφικά με τη Λογιστική', r2(cash.notary) === r2(line('notary')), [cash.notary, line('notary')]);
-  ok('ίδιο Κτηματολόγιο με τη Λογιστική (5‰ συν πάγιο)', r2(cash.landReg) === r2(line('cadastre')), cash.landReg);
+  ok('ίδιο Κτηματολόγιο με τη Λογιστική (6‰ συν πάγιο)', r2(cash.landReg) === r2(line('cadastre')), cash.landReg);
   ok('ίδιος φόρος μεταβίβασης', r2(cash.tax) === r2(line('transferTax')));
-  // 200.000€: (120.000 × 0,8% + 80.000 × 0,7%) × 1,24 = 1.520 × 1,24.
-  ok('η κλίμακα με ΦΠΑ', r2(line('notary')) === r2(notaryFee(200000) * 1.24) && notaryFee(200000) === 1520);
-  ok('κατώτατη αμοιβή', notaryFee(10000) === 200);
+  // 200.000€: (20 + 120.000 × 0,8% + 80.000 × 0,7%) × 1,24 = 1.540 × 1,24 (ΦΕΚ Β΄ 13/2012, 2170/2015).
+  ok('η κλίμακα με ΦΠΑ', r2(line('notary')) === r2(notaryFee(200000) * 1.24) && notaryFee(200000) === 1540);
+  ok('10.000€: 20 + 80 = 100€, χωρίς κατώτατη αμοιβή', notaryFee(10000) === 100);
 
   // Με δάνειο προστίθενται ΜΟΝΟ τα έξοδα της υποθήκης, επί του κεφαλαίου.
   const loan = loanPurchaseCosts({ value: 200000, loanAmount: 50000, firstHome: false, married: false, children: 0, newBuild: false, agentPct: null })

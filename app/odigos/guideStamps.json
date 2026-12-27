@@ -2,11 +2,11 @@
   "σημείωση": "Παράγεται από το npm run guides:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-guide-updated.mjs.",
   "guides": {
     "/odigos/airbnb-takk-2026": {
-      "hash": "c60873a86f1c2d3b",
+      "hash": "2c0c6a3bf98c597f",
       "updated": "2026-12-27"
     },
     "/odigos/akinito-stin-ellada-apo-to-exoteriko": {
-      "hash": "7be0b27da407bbde",
+      "hash": "741b41db6e40ed79",
       "updated": "2026-12-27"
     },
     "/odigos/dilosi-misthosis-taxisnet": {
@@ -22,11 +22,11 @@
       "updated": "2026-12-27"
     },
     "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko": {
-      "hash": "fff1cd907b44c9f8",
+      "hash": "bf2f581fed3a19db",
       "updated": "2026-12-27"
     },
     "/odigos/enoikio-meso-trapezas": {
-      "hash": "16dda3213a973528",
+      "hash": "99441fdfa9292978",
       "updated": "2026-12-27"
     },
     "/odigos/epistrofi-enoikiou": {
@@ -34,11 +34,11 @@
       "updated": "2026-12-27"
     },
     "/odigos/forologia-enoikion-2026": {
-      "hash": "253f2bdb554ce317",
+      "hash": "c9d392978789ebda",
       "updated": "2026-12-27"
     },
     "/odigos/forologikes-prothesmies-idioktiton": {
-      "hash": "45a2ff37b083d600",
+      "hash": "3b8eee0df8c6f1e7",
       "updated": "2026-12-27"
     },
     "/odigos/foros-metavivasis-agorastes-ektos-ee-2027": {
@@ -46,11 +46,11 @@
       "updated": "2026-12-27"
     },
     "/odigos/goniki-paroxi-akinitou": {
-      "hash": "f40b553f24b3361d",
+      "hash": "7c5ce123d96b04b4",
       "updated": "2026-12-27"
     },
     "/odigos/kathari-apodosi-akinitou": {
-      "hash": "41e077143c2304d1",
+      "hash": "8dd7f2ea4d74fc57",
       "updated": "2026-12-27"
     },
     "/odigos/klironomia-akinitou": {
@@ -62,7 +62,7 @@
       "updated": "2026-12-27"
     },
     "/odigos/pos-ypologizetai-o-enfia": {
-      "hash": "807857501737d952",
+      "hash": "d14ac22f3844e48c",
       "updated": "2026-12-27"
     },
     "/odigos/spiti-mou-3-ti-allazei": {
@@ -70,7 +70,7 @@
       "updated": "2026-12-27"
     },
     "/odigos/timi-zonis-antikeimeniki-axia": {
-      "hash": "7eaa240f5bf3f4b0",
+      "hash": "2617cd6f18bf6e80",
       "updated": "2026-12-27"
     },
     "/odigos/vraxyxronia-ama-prodiagrafes-2026": {

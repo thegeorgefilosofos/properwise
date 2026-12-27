@@ -108,7 +108,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
     const txt = await p.locator('body').innerText().then(plain)
     const m = fold(txt).match(/ΕΝΦΙΑ ΕΤΗΣΙΩΣ\s*\n\s*([\d.,]+)\s*€/); return m ? num(m[1]) : null
   }
-  ok('αρχική κατάσταση δείχνει 180,28 € (85τμ, ζώνη 1400)', Math.abs((await read()) - 180.28) < 0.02)
+  ok('αρχική κατάσταση δείχνει 169,95 € (85τμ, ζώνη 1400)', Math.abs((await read()) - 169.95) < 0.02)
 
   const inputs = p.locator('input')
   await inputs.nth(0).fill('120'); await inputs.nth(1).fill('3200')

@@ -29,7 +29,7 @@ import { categoryLabel, isDeductible } from '@/lib/expenses/taxonomy';
 import { rentalBracketsForYear, bracketsLabelForYear } from '@/lib/billing/greekTax';
 import { greekPropertyTaxObligations } from '@/lib/tax/greekTaxCalendar';
 import {
-  estimateENFIAFromFacts, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYearBuilt, enfiaFloorKeyFromValue,
+  estimateENFIAFromFacts, enfiaZonePriceFromObjective, ENFIA_FACADE_COEF, ENFIA_DEFAULT_FACADES, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYearBuilt, enfiaFloorKeyFromValue,
   enfiaAgeCoef, enfiaFloorCoef, ENFIA_ZONE_TAX, type ENFIAResult,
 } from '@/lib/billing/enfia';
 import { roundHalfUp } from '../core/money';
@@ -57,33 +57,36 @@ export const DEMO_PROPERTY = {
  * έναν ΕΝΦΙΑ που η εφαρμογή δεν θα υπολόγιζε ποτέ.
  *
  * ΤΙ ΙΣΧΥΕΙ. Ζώνη, συντελεστές και ποσό βγαίνουν από το lib/billing/enfia.ts,
- * με τις πηγές που γράφει εκείνο το αρχείο. Η τιμή ζώνης είναι η αξία ανά
- * τετραγωνικό του ακινήτου του παραδείγματος, το οποίο είναι φανταστικό: δεν
+ * με τις πηγές που γράφει εκείνο το αρχείο. Η τιμή ζώνης βγαίνει από την
+ * αντικειμενική του ακινήτου του παραδείγματος, το οποίο είναι φανταστικό: δεν
  * ισχυρίζεται τιμή ζώνης καμίας πραγματικής διεύθυνσης.
  */
 export interface DemoEnfia {
   year: number;
-  /** Αξία ανά τ.μ., από την οποία κρίνεται η ζώνη. */
+  /** Τιμή ζώνης ανά τ.μ., από την αντικειμενική με τους συντελεστές του άρθρου 6. */
   pricePerSqm: number;
   zone: string;
   /** Βασικός φόρος ζώνης ανά τ.μ. */
   zoneTax: number;
   floorCoef: number;
+  /** Συντελεστής πρόσοψης του κύριου φόρου, μία πρόσοψη. */
+  facadeCoef: number;
   ageCoef: number;
   result: ENFIAResult;
 }
 
 export function demoEnfia(year: number): DemoEnfia {
-  const pricePerSqm = roundHalfUp(DEMO_PROPERTY.objValue / DEMO_PROPERTY.sqm, 2);
+  const pricePerSqm = roundHalfUp(enfiaZonePriceFromObjective({ ...DEMO_PROPERTY, taxYear: year })!, 2);
   const zone = zoneKeyFromPricePerSqm(pricePerSqm) as string;
   const result = estimateENFIAFromFacts({
     value: DEMO_PROPERTY.objValue, sqm: DEMO_PROPERTY.sqm, yearBuilt: DEMO_PROPERTY.yearBuilt,
-    floor: DEMO_PROPERTY.floor, taxYear: year,
+    floor: DEMO_PROPERTY.floor, taxYear: year, objective: true,
   });
   if (!result) throw new Error('Το ακίνητο του παραδείγματος δεν δίνει εκτίμηση ΕΝΦΙΑ');
   return {
     year, pricePerSqm, zone, zoneTax: ENFIA_ZONE_TAX[zone],
     floorCoef: enfiaFloorCoef(enfiaFloorKeyFromValue(DEMO_PROPERTY.floor)),
+    facadeCoef: ENFIA_FACADE_COEF[ENFIA_DEFAULT_FACADES],
     ageCoef: enfiaAgeCoef(enfiaAgeKeyFromYearBuilt(DEMO_PROPERTY.yearBuilt, year)),
     result,
   };

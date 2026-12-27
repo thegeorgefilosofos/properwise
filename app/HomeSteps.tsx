@@ -37,7 +37,7 @@ export function HomeSteps({ c, year, gl }: { c: HomeCopy; year: number; gl: (t: 
   const enfia = enfiaStep(year);
   const ev = enfiaValues(enfia, lang), rl = a.rows;
   const ledger: [string, string, string | null][] = [
-    [rl.sqm, ev.sqm, null], [rl.zoneTax, ev.zoneTax, '×'], [rl.floor, ev.floor, '×'], [rl.age, ev.age, '×'],
+    [rl.sqm, ev.sqm, null], [rl.zoneTax, ev.zoneTax, '×'], [rl.floor, ev.floor, '×'], [rl.age, ev.age, '×'], [rl.facade, ev.facade, '×'],
     ...(ev.reduction ? [[rl.reduction, ev.reduction, null] as [string, string, null]] : []),
   ];
   const due = reminderStep(athensToday());

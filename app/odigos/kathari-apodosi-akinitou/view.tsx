@@ -18,7 +18,6 @@
 //
 // Server Component για SEO/ταχύτητα. Καμία εξάρτηση από 'use client'.
 // ═══════════════════════════════════════════════════════════════════════════
-import { ENFIA_CODIFIED } from '../fek';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
@@ -30,7 +29,7 @@ import {
 } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { propertyYield } from '@/lib/tools/apodosi';
-import { estimateENFIA, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears } from '@/lib/billing/enfia';
+import { estimateENFIA, taxableValueArt6, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears } from '@/lib/billing/enfia';
 import { ENFIA_FLOOR_LABEL } from '@/lib/billing/enfiaFloors';
 import { ratePct } from '../taxText';
 import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
@@ -60,11 +59,12 @@ const EX_MONTHLY = 700;
 // Ο ΕΝΦΙΑ ΑΠΟ ΤΗ ΜΗΧΑΝΗ, ΟΧΙ ΑΠΟ ΤΟ ΧΕΡΙ (20/10/2026). Ήταν «500€» γραμμένο εδώ,
 // ενώ η `estimateENFIA` δίνει για το ίδιο διαμέρισμα 343,81€ και ο οδηγός ΕΝΦΙΑ
 // 309,42€ για 180.000€: ο αναγνώστης των δύο οδηγών έβλεπε ΕΝΦΙΑ κατά 45%
-// μεγαλύτερο. Υποθέσεις: 100 τ.μ. × 2.000€ τιμή ζώνης = η αξία του παραδείγματος.
+// μεγαλύτερο. Η μείωση κρίνεται με τη φορολογητέα αξία του άρθρου 6 (27/12/2026).
 const EX_ENFIA_INPUT = { sqm: 100, zonePrice: 2_000, years: 12, floor: 'third' } as const;
+const EX_TAXABLE = taxableValueArt6({ sqm: EX_ENFIA_INPUT.sqm, pricePerSqm: EX_ENFIA_INPUT.zonePrice, floor: EX_ENFIA_INPUT.floor, ageYears: EX_ENFIA_INPUT.years });
 const EX_ENFIA = estimateENFIA({
   sqm: EX_ENFIA_INPUT.sqm, zone: zoneKeyFromPricePerSqm(EX_ENFIA_INPUT.zonePrice)!, floor: EX_ENFIA_INPUT.floor,
-  age: enfiaAgeKeyFromYears(EX_ENFIA_INPUT.years)!, totalValue: EX_VALUE, propertyValue: EX_VALUE,
+  age: enfiaAgeKeyFromYears(EX_ENFIA_INPUT.years)!, totalValue: EX_TAXABLE, propertyValue: EX_TAXABLE,
 })!.annual;
 const EX_EXPENSES = 800;
 /** Ακαθάριστα ενοίκια από άλλα ακίνητα, για τον οριακό φόρο της σημείωσης. */
@@ -157,7 +157,7 @@ const FAQ: GuideFaqItem[] = [
 const SOURCES: string[] = [
   `Φόρος εισοδήματος: κλίμακα ενοικίων ${FIRST_YEAR_NEW_BRACKETS} (ν. 5246/2025) · τεκμαρτή έκπτωση ${DEDUCTION} (άρθρο 39 παρ. 3 περ. α΄ ΚΦΕ) · η προϋπόθεση τραπεζικής είσπραξης (άρθρο 210 ν. 5222/2025, ΦΕΚ Α΄ 134/28.07.2025) ξεκινά την ${BANK_FROM} (απόφαση ΑΑΔΕ Α.1187/2026, ΦΕΚ Β΄ 5590/17.09.2026).`,
   `Τόκοι καταθέσεων: παρακράτηση φόρου ${DEPOSIT_TAX} στην πηγή (άρθρο 64 ν. 4172/2013)· το ${DEPOSIT_NET} είναι ${DEPOSIT_GROSS} × (1 − ${DEPOSIT_TAX}).`,
-  `ΕΝΦΙΑ: φόρος κατοχής, που δεν υπολογίζεται από το εισόδημα · άρθρο 4 ν. 4223/2013, όπως ισχύει με τον ν. 4916/2022, ${ENFIA_CODIFIED}.`,
+  'ΕΝΦΙΑ: φόρος κατοχής, που δεν υπολογίζεται από το εισόδημα · άρθρο 11 του Κώδικα Φορολογίας Περιουσίας (ν. 5219/2025, ΦΕΚ Α΄ 130/18.07.2025).',
   // Μόνο η διάταξη: η λίστα κάθεται κάτω από τον τίτλο «Νομική βάση και πηγές».
   // Η πρόταση για το πώς υπολογίζει ο πίνακας ελέγχου πήγε στο «Υπολόγισε».
   'Η κλίμακα εφαρμόζεται στο σύνολο του εισοδήματος από ακίνητα (άρθρο 40 παρ. 4 ν. 4172/2013)· γι’ αυτό ο φόρος ενός ακινήτου μετριέται ως η διαφορά που προσθέτει στον συνολικό φόρο.',

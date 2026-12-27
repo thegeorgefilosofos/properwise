@@ -216,7 +216,7 @@ export const LOAN_EN = {
   transferTaxFma: 'Transfer tax (FMA)',
   exemption: 'Exemption',
   notaryFees: 'Notary fees',
-  tieredFeeWithVat: 'Tiered fee with VAT, estimate',
+  tieredFeeWithVat: 'Official scale with VAT, extra pages not included',
   landRegistryAndRegistration: 'Land registry and registration',
   ofTheValuePlus: (p0: string | number, p1: string | number) => `${p0}‰ of the value plus ${p1}`,
   lawyerForTheTitle: 'Lawyer for the title check',

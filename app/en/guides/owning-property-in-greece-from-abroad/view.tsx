@@ -65,7 +65,7 @@ const FAQ: EnFaq[] = [
 export default function Page() {
   const today = athensToday();
   const rows = upcomingRows(today);
-  const issue = nextOfKind(rows, 'enfia-issue', today), decl = nextOfKind(rows, 'income-decl', today);
+  const issue = nextOfKind(rows, 'enfia-issue', today), decl = nextOfKind(rows, 'income-decl', today), e9 = nextOfKind(rows, 'e9', today);
 
   const sections = [
     {
@@ -86,6 +86,7 @@ export default function Page() {
       body: <>
         <p className="lg-p">ENFIA is calculated for each property from its zone price, floor area and coefficients for floor and age, then adjusted by reductions and a surcharge on higher total values. The guide <Link href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</Link> goes step by step, and the <Link href="/en/enfia-calculator" className="lp-link" style={LINK}>ENFIA calculator</Link> gives the amount for a specific property.</p>
         <p className="lg-p">{`The assessment is expected around ${longDateEn(issue.date)}. It is paid in one go or in up to ${ENFIA_INSTALMENTS} monthly instalments of at least ${f.feWhole(ENFIA_MIN_INSTALMENT)} each.`}</p>
+        <p className="lg-p">If you are not tax-resident in Greece, you cannot get the ENFIA discounts for low income, three or more children or disability, nor the small-settlement exemption (Articles 10, 13 and 17 of the Property Tax Code). The automatic reduction based on total property value still applies.</p>
       </>,
     },
     {
@@ -100,7 +101,7 @@ export default function Page() {
         <ul className="lg-ul">
           <li><strong style={STRONG}>ENFIA:</strong>{` the assessment is issued around ${longDateEn(issue.date)}, then the instalments follow.`}</li>
           <li><strong style={STRONG}>Income tax return:</strong>{` it is due by ${longDateEn(decl.date)}, with form E2 if the property is let.`}</li>
-          <li><strong style={STRONG}>Form E9:</strong>{' it is filed only after a change, such as a purchase, a sale or an inheritance.'}</li>
+          <li><strong style={STRONG}>Form E9:</strong>{` it is filed only after a change, such as a purchase, a sale or an inheritance, by 31 January of the following year. The next deadline is ${longDateEn(e9.date)}.`}</li>
         </ul>
         <p className="lg-p">Every date, with its certainty and source, is in the <Link href="/en/guides/greek-property-tax-calendar" className="lp-link" style={LINK}>Greek property tax calendar</Link>.</p>
       </>,
@@ -143,7 +144,7 @@ export default function Page() {
       sections={sections}
       sources={[
         <><a href={ABROAD.kfper} {...EXT} hrefLang="el">Property Tax Code, Law 5219/2025</a>{' (Government Gazette A 130/2025): ENFIA on property in Greece owned on 1 January, Article 8; transfer tax, Article 27.'}</>,
-        <><a href={ABROAD.kfe} {...EXT} hrefLang="el">Income Tax Code, Law 4172/2013</a>{' (Government Gazette A 167/2013): non-residents taxed on income arising in Greece, Article 3(2); income from property in Greece, Article 5(1)(g). Original text, read on '}{f.date(ABROAD.readAt)}{'.'}</>,
+        <><a href={ABROAD.kfe} {...EXT} hrefLang="el">Income Tax Code, Law 4172/2013</a>{' (Government Gazette A 167/2013): non-residents taxed on income arising in Greece, Article 3(2); income from property in Greece, Article 5(1)(g).'}</>,
         <><a href={ABROAD.fek188} {...EXT} hrefLang="el">Law 5355/2026, Article 16</a>{` (Government Gazette A 188/2026): ${pct(RATES.main)} for buyers resident outside the EU/EEA from ${f.date(FROM)}.`}</>,
         <><a href={ABROAD.law5100} {...EXT} hrefLang="el">Law 5100/2024, Article 64</a>{' (Government Gazette A 49/2024): Article 100 of the Migration Code, as replaced then; amended since.'}</>,
         `ENFIA instalments and the yearly deadlines: the ${PRODUCT_NAME} tax calendar, with AADE’s announcements.`,

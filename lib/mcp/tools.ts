@@ -108,6 +108,7 @@ export interface EnfiaArgs {
   age: string;
   ownership_pct?: number;
   aux_sqm?: number;
+  taxable_value?: number;
 }
 
 /** Τα πεδία της φόρμας (`?tm=…&zoni=…`) για αυτά τα ορίσματα. */
@@ -115,6 +116,7 @@ export function enfiaValues(a: EnfiaArgs): Record<keyof typeof ENFIA_SPEC, strin
   return {
     tm: field(a.sqm), zoni: field(a.zone_price), orofos: a.floor, palaiotita: a.age,
     pososto: field(a.ownership_pct ?? 100), voith: a.aux_sqm ? field(a.aux_sqm) : '',
+    axia: a.taxable_value ? field(a.taxable_value) : '',
   };
 }
 

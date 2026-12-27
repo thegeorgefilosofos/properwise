@@ -1,6 +1,7 @@
 // Τεστ για τις παραγόμενες εκκρεμότητες και τον φύλακα του παραστατικού
 // (lib/checklist/obligationTasks.ts). Τρέξε με:
 //   npx tsx lib/checklist/obligationTasks.test.ts
+import { nextWorkingDay } from '../calendar/greekHolidays';
 import { readFileSync, readdirSync } from 'node:fs'
 import {
   taxTaskDrafts, lawTaskDrafts, obligationDrafts, pendingDrafts, audiencesFor,
@@ -27,7 +28,9 @@ const ctx = (o: Partial<FieldContext>): FieldContext =>
   const owner = taxTaskDrafts(TODAY, 'owner')
   ok('ο ιδιοκτήτης παίρνει φορολογικές υποχρεώσεις', owner.length > 0);
   ok('καμία προθεσμία στο παρελθόν', owner.every(d => !!d.due_date && d.due_date >= TODAY));
-  ok('καμία προθεσμία «1η του μήνα»', owner.every(d => !d.due_date!.endsWith('-01')));
+  // Η 1η του μήνα σήμαινε ημερομηνία από πρότυπο. Εξαίρεση όσες φτάνουν εκεί με
+  // μετάθεση: το Ε9 του 2027 λήγει 31/01, Κυριακή, άρα Δευτέρα 01/02/2027.
+  ok('καμία προθεσμία «1η του μήνα» από πρότυπο', owner.every(d => !d.due_date!.endsWith('-01') || nextWorkingDay(new Date(Date.parse(d.due_date!) - 864e5).toISOString().slice(0, 10)) === d.due_date));
   ok('όλες έχουν επίσημη πηγή', owner.every(d => (d.sourceUrl || '').startsWith('https://')));
   ok('όλες είναι κρίσιμες για συμμόρφωση', owner.every(d => d.critical));
   ok('όλες λένε ποιος το κάνει', owner.every(d => /Ποιος το κάνει:/.test(d.note)));

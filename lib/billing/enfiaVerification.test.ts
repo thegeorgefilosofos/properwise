@@ -29,7 +29,7 @@ function surchargePct(totalVal: number): number {
 }
 function enfiaOracle(sqm: number, zone: string, floor: string, age: string, ownership: number, totalVal: number, propVal: number, reductions: string[], year?: number) {
   const own = Math.max(0, Math.min(100, ownership)) / 100
-  const basic = sqm * ENFIA_ZONE_TAX[zone] * ENFIA_FLOOR_COEF[floor] * ENFIA_AGE_COEF[age] * own
+  const basic = sqm * ENFIA_ZONE_TAX[zone] * ENFIA_FLOOR_COEF[floor] * ENFIA_AGE_COEF[age] * 1.01 * own
   const extra = totalVal > ENFIA_EXTRA_WEALTH_THRESHOLD ? enfiaExtraPropertyTax(propVal, ownership) : 0
   const kyrios = basic + extra
   const suppl = kyrios * surchargePct(totalVal) / 100
@@ -71,9 +71,9 @@ const REDS = ENFIA_REDUCTIONS.map(r => r.key)
 
 // ── GOLDEN: ρητοί αριθμοί από τον νόμο ─────────────────────────────────────
 {
-  // Βασικός: 100 τ.μ. × ΣΒΦ(1501-2500=3,70) × όροφος(2ος=1,01) × παλαιότητα(10-20=1,15).
+  // Βασικός: 100 τ.μ. × ΣΒΦ(1501-2500=3,70) × όροφος(2ος=1,01) × παλαιότητα(10-20=1,15) × πρόσοψη(μία=1,01).
   const r = estimateENFIA({ sqm: 100, zone: '1501_2500', floor: 'second', age: '10_20', ownership: 100 })!
-  ok('GOLDEN βασικός = 100×3,70×1,01×1,15 = 429,76€', near(r.basic, 100 * 3.70 * 1.01 * 1.15, 0.02))
+  ok('GOLDEN βασικός = 100×3,70×1,01×1,15×1,01 = 434,05€', near(r.basic, 434.05, 0.02))
   // Ενότητα Γ: ακίνητο 600.000€ (συνολ. >300k) → 100k×0,20% + 100k×0,30% = 500€.
   ok('GOLDEN Ενότητα Γ 600k → 500€', near(enfiaExtraPropertyTax(600000), 500))
   ok('GOLDEN Ενότητα Γ 1.000.000 → 2.700€', near(enfiaExtraPropertyTax(1000000), 2700))

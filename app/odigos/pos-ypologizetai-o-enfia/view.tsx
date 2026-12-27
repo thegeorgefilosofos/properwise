@@ -10,8 +10,8 @@
 // μια αλλαγή του νόμου που διόρθωνε τη μηχανή θα άφηνε τον οδηγό πίσω χωρίς να
 // κοκκινίσει τίποτα. Οι γραμμές χτίζονται τώρα από τα ENFIA_ZONE_TAX,
 // ENFIA_AGE_BANDS, ENFIA_FLOOR_COEF, ENFIA_WEALTH_REDUCTION και τα όρια της
-// προσαύξησης και του πρόσθετου φόρου. Νομική βάση: ν. 4223/2013 όπως ισχύει
-// με τον ν. 4916/2022.
+// προσαύξησης και του πρόσθετου φόρου. Νομική βάση: Κώδικας Φορολογίας
+// Περιουσίας, ν. 5219/2025 (άρθρα 6, 10, 11, 13, 15).
 //
 // Server Component για SEO/ταχύτητα. Καμία εξάρτηση από 'use client'.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -27,18 +27,19 @@ import {
   ENFIA_EXTRA_TAX_FREE, ENFIA_EXTRA_WEALTH_THRESHOLD, ENFIA_EXTRA_BRACKETS, enfiaExtraPropertyTax,
   estimateENFIA, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears, enfiaAgeCoef, settlementPopulationCriteria,
   ENFIA_PRE_YEAR, ENFIA_CENTURY_YEARS, enfiaOldBuildingYears,
+  taxableValueArt6, art6Coefs, ENFIA_FACADE_COEF, ENFIA_DEFAULT_FACADES, ENFIA_INSURED_PER_SQM,
 } from '@/lib/billing/enfia';
 import { athensParts } from '@/lib/core/time';
 import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
 import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
-import { LAW_5219_PDF, LAW_5246_PDF, ENFIA_CODIFIED } from '../fek';
+import { LAW_5219_PDF, LAW_5246_PDF } from '../fek';
 import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq,
   GuideQuickAnswer, RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem, type GlanceFact,
 } from '../GuideParts';
-import { enfiaInstalmentRule, enfiaInstalmentDates } from '../enfiaText';
+import { enfiaInstalmentRule, enfiaInstalmentDates, E9_FIX } from '../enfiaText';
 import { EnfiaExamples } from '../../ypologismos-enfia/Examples';
 
 const GUIDE = guideAt('/odigos/pos-ypologizetai-o-enfia');
@@ -53,7 +54,7 @@ const titleFor = (year: number) => `${H1} ${year}: βήμα βήμα με παρ
 // Κάτω από 155 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει.
 // Η επιφύλαξη «ενδεικτικός» μένει στο σώμα της σελίδας.
 const DESC =
-  'Πώς βγαίνει ο ΕΝΦΙΑ: τιμή ζώνης επί τετραγωνικά, συντελεστές παλαιότητας και ορόφου, '
+  'Πώς βγαίνει ο ΕΝΦΙΑ: τετραγωνικά επί φόρο ζώνης, συντελεστές παλαιότητας και ορόφου, '
   + 'μειώσεις και απαλλαγές. Με λυμένο παράδειγμα και υπολογιστή.';
 const URL = siteUrl(GUIDE.href);
 
@@ -116,14 +117,15 @@ const faqFor = (year: number): GuideFaqItem[] => [
      + 'τουλάχιστον 3 μήνες του προηγούμενου έτους. Για ασφάλιση όλου του έτους η μείωση είναι '
      + `${pct(INSURANCE.pct)} (αξία κατοικίας έως ${feWhole(INS_OVER.above)}) ή ${pct(INS_OVER.pct)} `
      + `(πάνω από ${feWhole(INS_OVER.above)}). Για λιγότερους μήνες δίνεται αναλογικά. `
-     + 'Χρειάζεται αίτηση στο myPROPERTY της ΑΑΔΕ, μέσα στην προθεσμία που ορίζεται '
-     + 'κάθε χρόνο. Είναι μέτρο με συγκεκριμένη διάρκεια· επιβεβαίωσε ότι ισχύει για το τρέχον έτος.',
+     + 'Θέλει νέα αίτηση κάθε χρόνο στο myPROPERTY της ΑΑΔΕ, μέσα στην προθεσμία της χρονιάς. Η ασφάλεια πρέπει να καλύπτει όλη '
+     + `την αξία ανακατασκευής του σπιτιού: ${feWhole(ENFIA_INSURED_PER_SQM.before)} ανά τ.μ. ως τον ΕΝΦΙΑ ${ENFIA_INSURED_PER_SQM.throughYear}, `
+     + `${feWhole(ENFIA_INSURED_PER_SQM.after)} ανά τ.μ. από τον ΕΝΦΙΑ ${ENFIA_INSURED_PER_SQM.throughYear + 1}.`,
   },
   {
     q: 'Υπάρχει απαλλαγή για πολύτεκνους ή αναπηρία;',
     a: `Ναι, ${pct(LARGE_FAMILY.pct)} απαλλαγή για τρίτεκνους και πολύτεκνους και για αναπηρία 80% και άνω, `
-     + `με εισοδηματικά και περιουσιακά κριτήρια: εισόδημα έως ${feWhole(LARGE_FAMILY_INCOME.base)} (προσαυξημένο ανά μέλος) `
-     + `και κτίσματα έως ${LARGE_FAMILY_SQM} τ.μ. Τα κριτήρια ελέγχονται από την ΑΑΔΕ.`,
+     + `με εισοδηματικά και περιουσιακά κριτήρια: εισόδημα έως ${feWhole(LARGE_FAMILY_INCOME.base)} (προσαυξημένο ανά μέλος), `
+     + `κτίσματα έως ${LARGE_FAMILY_SQM} τ.μ. και φορολογική κατοικία στην Ελλάδα για όλη την οικογένεια. Τα κριτήρια τα ελέγχει η ΑΑΔΕ.`,
   },
   {
     q: 'Ο ΕΝΦΙΑ αφαιρείται από τον φόρο ενοικίων;',
@@ -154,10 +156,13 @@ const OVER = ENFIA_AGE_BANDS.find(b => b.key === 'over100')!;
 // «περίπου 309€» στο τέλος, δηλαδή δύο ακρίβειες στην ίδια αλυσίδα. Τώρα το
 // υπολογίζει η `estimateENFIA` (η ίδια με τον υπολογιστή) και γράφεται στο
 // λεπτό από την αρχή ως το τέλος.
+/** Μία πρόσοψη, όπως υποθέτει κάθε εκτίμηση της εφαρμογής. */
+const FACADE = fn(ENFIA_FACADE_COEF[ENFIA_DEFAULT_FACADES], 2);
 const EX = { sqm: 90, price: 2_000, years: 12, floor: 'third' } as const;
 const EX_ZONE = zoneKeyFromPricePerSqm(EX.price)!;
 const EX_AGE = enfiaAgeKeyFromYears(EX.years)!;
-const EX_VALUE = EX.sqm * EX.price;
+const EX_VALUE = taxableValueArt6({ sqm: EX.sqm, pricePerSqm: EX.price, floor: EX.floor, ageYears: EX.years });
+const EX_A6 = art6Coefs({ sqm: EX.sqm, floor: EX.floor, ageYears: EX.years });
 const EX_RES = estimateENFIA({ sqm: EX.sqm, zone: EX_ZONE, floor: EX.floor, age: EX_AGE, totalValue: EX_VALUE, propertyValue: EX_VALUE })!;
 const EX_BRACKET = ENFIA_WEALTH_REDUCTION.find(w => EX_VALUE <= w.limit)!;
 
@@ -181,7 +186,7 @@ const MORE_EX = [
 ].map(ex => {
   const zone = zoneKeyFromPricePerSqm(ex.price)!;
   const age = enfiaAgeKeyFromYears(ex.years)!;
-  const value = ex.sqm * ex.price;
+  const value = taxableValueArt6({ sqm: ex.sqm, pricePerSqm: ex.price, floor: ex.floor, ageYears: ex.years });
   const res = estimateENFIA({ sqm: ex.sqm, zone, floor: ex.floor, age, totalValue: value, propertyValue: value })!;
   const bracket = ENFIA_WEALTH_REDUCTION.find(w => value <= w.limit)!;
   const floorBand = FLOOR_BANDS.find(([, key]) => key === ex.floor)![0];
@@ -190,8 +195,11 @@ const MORE_EX = [
     ['Βασικός φόρος ζώνης', `${feRate(zoneTax)}/τ.μ.`],
     ['Συντελεστής παλαιότητας', fn(ageCoef, 2)],
     ['Συντελεστής ορόφου', fn(floorCoef, 2)],
+    ['Συντελεστής πρόσοψης (μία)', FACADE],
     ['Κύριος φόρος κτίσματος', fe(res.basic)],
+    ['Φορολογητέα αξία (εκτίμηση)', fe(value)],
     [res.reductionPct > 0 ? `Αυτόματη μείωση ${pct(res.reductionPct)}` : 'Αυτόματη μείωση', fe(res.reductionAmount)],
+    ...(res.extra > 0 ? [['Πρόσθετος φόρος', fe(res.extra)] as [string, string]] : []),
     ['ΕΝΦΙΑ ετησίως', fe(res.annual)],
   ];
   return { ...ex, zone, value, res, bracket, floorBand, zoneTax, ageCoef, floorCoef, rows };
@@ -210,30 +218,30 @@ const rate = (r: number) => fpRate(r * 100);
 const EXTRA_FIRST = rate(ENFIA_EXTRA_BRACKETS[0].rate);
 const EXTRA_LAST = rate(ENFIA_EXTRA_BRACKETS.at(-1)!.rate);
 
-// Ο ΕΝΦΙΑ ΚΩΔΙΚΟΠΟΙΗΘΗΚΕ. Ο ν. 5219/2025 (Κώδικας Φορολογίας Περιουσίας)
-// κωδικοποίησε τα άρθρα 1 έως 8 του ν. 4223/2013. Η αντιστοίχιση άρθρο προς
-// άρθρο δεν διαβάστηκε από πρωτογενές κείμενο (25.09.2026), οπότε οι παραπομπές
-// μένουν στα άρθρα του ν. 4223/2013 και η πρώτη γραμμή λέει πού ζουν σήμερα.
+// Ο ΕΝΦΙΑ ΚΩΔΙΚΟΠΟΙΗΘΗΚΕ. Ο ν. 5219/2025 (Κώδικας Φορολογίας Περιουσίας) κατάργησε
+// με το άρθρο 124 τα άρθρα 1 έως 8 του ν. 4223/2013. Από τις 27/12/2026 κάθε
+// παραπομπή δείχνει το άρθρο του Κώδικα που ισχύει, διαβασμένο στο ΦΕΚ.
 // ΟΙ ΝΟΜΟΙ ΜΕ ΣΥΝΔΕΣΜΟ ΣΤΟ ΦΕΚ (13/11/2026). Ο Κώδικας και ο ν. 5246/2025
 // γράφονταν ως σκέτο κείμενο. Οι διευθύνσεις ζουν μία φορά στο ../fek.ts, με το
 // πώς επαληθεύτηκαν· εδώ μόνο διαβάζονται.
 const EXT = { target: '_blank', rel: 'noopener noreferrer', className: 'lp-link', style: LINK_STYLE } as const;
-const CODE_LINK = <a href={LAW_5219_PDF} {...EXT}>ν. 5219/2025, ΦΕΚ Α΄ 130/18.07.2025</a>;
+const CODE_AT = (page: number, label: string) => <a href={`${LAW_5219_PDF}#page=${page}`} {...EXT}>{label}</a>;
 const SOURCES: ReactNode[] = [
-  <>{'Ο ΕΝΦΙΑ ρυθμίζεται από τον Κώδικα Φορολογίας Περιουσίας ('}{CODE_LINK}{'), που κωδικοποίησε τα άρθρα 1 έως 8 του ν. 4223/2013. Όπου δεν αναφέρεται ρητά ο Κώδικας, οι παραπομπές που ακολουθούν δείχνουν τα άρθρα του ν. 4223/2013 όπως κωδικοποιήθηκαν εκεί.'}</>,
-  `Κύριος φόρος (τιμή ζώνης, συντελεστές παλαιότητας και ορόφου): άρθρο 4 ν. 4223/2013, όπως ισχύει με τον ν. 4916/2022, ${ENFIA_CODIFIED}.`,
-  <>{`Συντελεστές ${fn(PRE.coef, 2)} για κτίρια πριν από το ${ENFIA_PRE_YEAR} και ${fn(OVER.coef, 2)} για κτίρια άνω των ${ENFIA_CENTURY_YEARS} ετών: άρθρο 11, Ενότητα Α΄, παρ. 2, περ. β΄ του Κώδικα Φορολογίας Περιουσίας (`}{CODE_LINK}{'), ίδιο κείμενο με το άρθρο 4 ν. 4223/2013.'}</>,
-  'Τιμές ζώνης: πίνακες αντικειμενικών αξιών της ΑΑΔΕ.',
-  'Αυτόματη μείωση ανά συνολική αξία και προσαύξηση μεγάλης περιουσίας: άρθρα 7 και 4 (Ενότητα Ε΄) ν. 4223/2013, όπως ισχύει με τον ν. 4916/2022.',
-  `Πρόσθετος φόρος ακινήτων αξίας άνω των ${feWhole(ENFIA_EXTRA_TAX_FREE)}: άρθρο 4 (Ενότητα Γ΄) ν. 4223/2013, όπως ισχύει με τον ν. 4916/2022.`,
-  'Μειώσεις και απαλλαγές με κριτήρια (χαμηλό εισόδημα, τρίτεκνοι και πολύτεκνοι, αναπηρία): άρθρο 7 ν. 4223/2013.',
-  `Μείωση ασφαλισμένης κατοικίας ${pct(INS_OVER.pct)} ή ${pct(INSURANCE.pct)}: απόφαση ΑΑΔΕ Α.1005/2026.`,
-  <>{'Μείωση κύριας κατοικίας σε μικρό οικισμό: άρθρο 10 '}<a href={LAW_5246_PDF} {...EXT}>ν. 5246/2025 (ΦΕΚ Α΄ 198/11.11.2025)</a>{', που πρόσθεσε την παρ. 3 στο άρθρο 17 του Κώδικα Φορολογίας Περιουσίας · εφαρμογή με την απόφαση ΑΑΔΕ Α.1063/2026 (ΦΕΚ Β΄ 1526/17.03.2026).'}</>,
+  <>{'Ο ΕΝΦΙΑ ρυθμίζεται από τον Κώδικα Φορολογίας Περιουσίας ('}{CODE_AT(1, 'ν. 5219/2025, ΦΕΚ Α΄ 130/18.07.2025')}{').'}</>,
+  <>{'Κύριος φόρος, συντελεστές παλαιότητας, ορόφου και πρόσοψης, κτίρια '}{`πριν από το ${ENFIA_PRE_YEAR} (${fn(PRE.coef, 2)}) και άνω των ${ENFIA_CENTURY_YEARS} ετών (${fn(OVER.coef, 2)}): `}{CODE_AT(20, 'άρθρο 11, Ενότητα Α΄')}.</>,
+  <>{'Φορολογητέα αξία, με την οποία κρίνονται η μείωση, η προσαύξηση και ο πρόσθετος φόρος: '}{CODE_AT(7, 'άρθρο 6 παρ. 8')}.</>,
+  <>{`Πρόσθετος φόρος για ακίνητα αξίας άνω των ${feWhole(ENFIA_EXTRA_TAX_FREE)} και προσαύξηση μεγάλης περιουσίας: `}{CODE_AT(25, 'άρθρο 11, Ενότητες Γ΄ και Ε΄')}.</>,
+  <>{'Μειώσεις για χαμηλό εισόδημα, τρίτεκνους, πολύτεκνους και αναπηρία και αυτόματη μείωση: '}{CODE_AT(26, 'άρθρο 13')}.</>,
+  <>{'Απαλλαγές, φυσικές καταστροφές και ασφαλισμένη κατοικία: '}{CODE_AT(17, 'άρθρο 10')}{`. Όροι της ασφάλισης: αποφάσεις ΑΑΔΕ Α.1014/2024 (ΦΕΚ Β΄ 743/2024) και `}<a href="https://api.et.gr/apiFEK/2/2026/86/pdf#page=2" {...EXT}>Α.1005/2026 (ΦΕΚ Β΄ 86/14.01.2026)</a>.</>,
+  <>{'Δόσεις: '}{CODE_AT(28, 'άρθρο 15 παρ. 1')}.</>,
+  <>{'Μείωση κύριας κατοικίας σε μικρό οικισμό: άρθρο 10 '}<a href={LAW_5246_PDF} {...EXT}>ν. 5246/2025 (ΦΕΚ Α΄ 198/11.11.2025)</a>{', όπως το άλλαξε το άρθρο 15 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026) · απόφαση ΑΑΔΕ Α.1063/2026 (ΦΕΚ Β΄ 1526/17.03.2026).'}</>,
+  E9_FIX.sourceEl,
+  'Τιμές ζώνης: πίνακες αντικειμενικών αξιών, υπουργική απόφαση 57732/2021 (ΦΕΚ Β΄ 2375/07.06.2021).',
 ];
 
 // Οι ενότητες τροφοδοτούν ΚΑΙ τις κεφαλίδες ΚΑΙ τα περιεχόμενα — μία πηγή.
 /** Οι όροι του τύπου του κύριου φόρου, με τη σειρά που πολλαπλασιάζονται. */
-const FORMULA = ['Τετραγωνικά', 'βασικός φόρος ζώνης', 'συντελεστής παλαιότητας', 'συντελεστής ορόφου'];
+const FORMULA = ['Τετραγωνικά', 'βασικός φόρος ζώνης', 'συντελεστής παλαιότητας', 'συντελεστής ορόφου', 'συντελεστής πρόσοψης'];
 
 /** Ο τίτλος κάθε επιπλέον παραδείγματος, όπως οι τίτλοι παραδειγμάτων των άλλων οδηγών. */
 const eg: CSSProperties = {
@@ -287,7 +295,7 @@ export default function Page() {
         <GuideQuickAnswer>
           {/* ΜΕ ΧΡΟΝΙΑ ΚΑΙ ΝΟΜΙΚΗ ΒΑΣΗ (21/12/2026): η πρόταση που παραθέτει αυτούσια
               ένα μοντέλο λέει για ποιο έτος ισχύει και από ποιον νόμο βγαίνει. */}
-          {`Ο ΕΝΦΙΑ ${year} ενός κτίσματος ξεκινά από τον κύριο φόρο: ${FORMULA.map(t => t.toLowerCase()).join(' × ')} (ν. 4223/2013, όπως κωδικοποιήθηκε στον ν. 5219/2025). Από τον κύριο φόρο αφαιρούνται όσες απαλλαγές ισχύουν και μια αυτόματη μείωση έως ${pct(WEALTH_MAX)}, ανάλογα με τη συνολική αξία.`}
+          {`Ο ΕΝΦΙΑ ${year} ενός κτίσματος ξεκινά από τον κύριο φόρο: ${FORMULA.map(t => t.toLowerCase()).join(' × ')} (άρθρο 11 ν. 5219/2025). Από αυτόν αφαιρείται αυτόματη μείωση έως ${pct(WEALTH_MAX)}, ανάλογα με τη συνολική αξία των ακινήτων σου. Αφαιρούνται και όσες απαλλαγές δικαιούσαι.`}
         </GuideQuickAnswer>
         {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό
             ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
@@ -298,7 +306,7 @@ export default function Page() {
           <Link href="/odigos/e9-dilosi-stoixeion-akiniton" className="lp-link" style={LINK_STYLE}>Ε9</Link>.
         </p>
         <p className="lg-p">
-          {'Ο οδηγός δείχνει τον τύπο, τους συντελεστές και πέντε παραδείγματα σε ευρώ. Επειδή ο πλήρης τύπος περιλαμβάνει και άλλους συντελεστές (πρόσοψης, επιφάνειας), το αποτέλεσμα είναι ενδεικτική εκτίμηση, όχι το επίσημο\u00a0εκκαθαριστικό.'}
+          {'Ο οδηγός δείχνει τον τύπο, τους συντελεστές και πέντε παραδείγματα σε ευρώ, για διαμέρισμα με μία πρόσοψη. Το ακριβές ποσό το γράφει το εκκαθαριστικό που εκδίδει κάθε χρόνο η\u00a0ΑΑΔΕ.'}
         </p>
         {/* ΤΟ ΠΑΡΑΔΕΙΓΜΑ ΗΤΑΝ ΣΤΗ ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (10/12/2026): στα 390 την έκανε
             τοίχο δεκατριών γραμμών. Τα ποσά από την `estimateENFIA`. */}
@@ -309,7 +317,7 @@ export default function Page() {
         {/* 1. Ο κύριος φόρος */}
         <H2 {...S.core} />
         <p className="lg-p">
-          {'Ο κύριος φόρος κάθε κτίσματος είναι το γινόμενο τεσσάρων\u00a0μεγεθών:'}
+          {'Ο κύριος φόρος κάθε κτίσματος είναι το γινόμενο πέντε\u00a0μεγεθών:'}
         </p>
         {/* Ο ΤΥΠΟΣ ΔΕΝ ΕΙΝΑΙ ΠΑΡΑΓΡΑΦΟΣ (01.10.2026). Στοιχισμένος πέρα πέρα και
             συλλαβισμένος έβγαινε «συ-ντελεστής» και τέντωνε τα κενά γύρω από τα
@@ -322,7 +330,7 @@ export default function Page() {
           </strong>
         </div>
         <p className="lg-p" style={{ marginTop: 16 }}>
-          {'Ο βασικός φόρος ζώνης βγαίνει από την τιμή ζώνης (αντικειμενική αξία ανά τ.μ.) της περιοχής. Νομική βάση: άρθρο 4 ν. 4223/2013, όπως ισχύει και όπως κωδικοποιήθηκε στον Κώδικα Φορολογίας Περιουσίας (ν. 5219/2025).'}
+          {'Ο βασικός φόρος ζώνης βγαίνει από την τιμή ζώνης (αντικειμενική αξία ανά τ.μ.) της περιοχής. Νομική βάση: άρθρο 11 του Κώδικα Φορολογίας Περιουσίας (ν. 5219/2025).'}
         </p>
         {/* ΤΡΕΙΣ ΠΙΝΑΚΕΣ ΣΤΗ ΣΕΙΡΑ ΧΩΡΙΣ ΛΕΞΗ ΑΝΑΜΕΣΑ ΤΟΥΣ διαβάζονταν ως ένας
             πίνακας με τρεις τίτλους. Μια γραμμή πριν από τον καθένα λέει ποιον
@@ -345,6 +353,9 @@ export default function Page() {
         <p className="lg-p gd-lead">{'Και ο συντελεστής ορόφου:'}</p>
         <GuideTable caption="Συντελεστής ορόφου"
           head={['Όροφος', 'Συντελεστής']} min="260px" rows={FLOOR} />
+        <p className="lg-p">
+          {`Ο συντελεστής πρόσοψης μετρά πόσες πλευρές του κτιρίου βλέπουν σε δρόμο: ${fn(ENFIA_FACADE_COEF[0], 2)} χωρίς πρόσοψη, ${fn(ENFIA_FACADE_COEF[1], 2)} με μία και ${fn(ENFIA_FACADE_COEF[2], 2)} με δύο ή περισσότερες. Αποθήκη και θέση στάθμευσης μετρούν στο ένα δέκατο, χωρίς συντελεστή ορόφου και πρόσοψης. Η μονοκατοικία έχει δικό της συντελεστή, που δεν μπαίνει στα παραδείγματα.`}
+        </p>
 
         {/* 2. Παράδειγμα */}
         <H2 {...S.example} />
@@ -353,11 +364,11 @@ export default function Page() {
             εκτός περιεχομένων: η σελίδα είχε δύο «Παράδειγμα 2». Τα ποσά όπως ήταν. */}
         <h3 style={eg}>{`Παράδειγμα 1: διαμέρισμα ${EX.sqm}\u00a0τ.μ. στον 3ο όροφο`}</h3>
         <p className="lg-p">
-          {`Διαμέρισμα ${EX.sqm} τ.μ., σε περιοχή με τιμή ζώνης ${feWhole(EX.price)}/τ.μ. (κλιμάκιο ${zoneRange(EX_ZONE)}, βασικός φόρος ${feRate(ENFIA_ZONE_TAX[EX_ZONE])}/τ.μ.), ${EX.years} ετών (συντελεστής ${fn(enfiaAgeCoef(EX_AGE), 2)}), στον 3ο όροφο (${fn(ENFIA_FLOOR_COEF[EX.floor], 2)}):`}
+          {`Διαμέρισμα ${EX.sqm} τ.μ., σε περιοχή με τιμή ζώνης ${feWhole(EX.price)}/τ.μ. (κλιμάκιο ${zoneRange(EX_ZONE)}, βασικός φόρος ${feRate(ENFIA_ZONE_TAX[EX_ZONE])}/τ.μ.), ${EX.years} ετών (συντελεστής ${fn(enfiaAgeCoef(EX_AGE), 2)}), στον 3ο όροφο (${fn(ENFIA_FLOOR_COEF[EX.floor], 2)}), με μία πρόσοψη (${FACADE}):`}
         </p>
         <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Κύριος φόρος:`}</strong>{` ${EX.sqm} × ${fn(ENFIA_ZONE_TAX[EX_ZONE], 2)} × ${fn(enfiaAgeCoef(EX_AGE), 2)} × ${fn(ENFIA_FLOOR_COEF[EX.floor], 2)} = ${fe(EX_RES.basic)}.`}</li>
-          <li>{`Αντικειμενική αξία περίπου ${EX.sqm} × ${fn(EX.price)} = ${feWhole(EX_VALUE)}. Ο ιδιοκτήτης ενός μόνο ακινήτου έχει συνολική αξία ίση με αυτή, οπότε δικαιούται αυτόματη μείωση ${pct(EX_RES.reductionPct)} (κλιμάκιο έως ${feWhole(EX_BRACKET.limit)}), δηλαδή ${fe(EX_RES.reductionAmount)}.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{`Κύριος φόρος:`}</strong>{` ${EX.sqm} × ${fn(ENFIA_ZONE_TAX[EX_ZONE], 2)} × ${fn(enfiaAgeCoef(EX_AGE), 2)} × ${fn(ENFIA_FLOOR_COEF[EX.floor], 2)} × ${FACADE} = ${fe(EX_RES.basic)}.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Αυτόματη μείωση:</strong>{` για τη μείωση μετρά η φορολογητέα αξία, δηλαδή η αξία με την οποία η ΑΑΔΕ υπολογίζει τον φόρο. Βγαίνει από τα τετραγωνικά και την τιμή ζώνης, διορθωμένα για τον όροφο (${fn(EX_A6.floor, 2)}) και την ηλικία του κτιρίου (${fn(EX_A6.age, 2)}): ${EX.sqm} × ${fn(EX.price)} × ${fn(EX_A6.floor, 2)} × ${fn(EX_A6.age, 2)} = ${feWhole(EX_VALUE)}. Χωρίς άλλο ακίνητο, αυτή είναι και η συνολική αξία, οπότε δίνει αυτόματη μείωση ${pct(EX_RES.reductionPct)} (κλιμάκιο έως ${feWhole(EX_BRACKET.limit)}), δηλαδή ${fe(EX_RES.reductionAmount)}.`}</li>
         </ul>
         {/* Η ΑΠΑΝΤΗΣΗ ΤΟΥ ΠΑΡΑΔΕΙΓΜΑΤΟΣ ΔΕΝ ΕΙΝΑΙ ΑΛΛΗ ΜΙΑ ΚΟΥΚΚΙΔΑ. Ηταν η τρίτη
             γραμμή της λίστας, σε έντονα: τώρα κλείνει την αλυσίδα σε δική της
@@ -371,10 +382,10 @@ export default function Page() {
           <Fragment key={ex.title}>
             <h3 style={eg}>{`Παράδειγμα ${i + 2}: ${ex.title.charAt(0).toLowerCase()}${ex.title.slice(1)}`}</h3>
             <p className="lg-p">
-              {`Εμβαδόν ${ex.sqm} τ.μ., τιμή ζώνης ${feWhole(ex.price)}/τ.μ. (κλιμάκιο ${zoneRange(ex.zone)}), ${ex.years} ετών, όροφος στο κλιμάκιο «${ex.floorBand}». Ο κύριος φόρος είναι ${ex.sqm} × ${fn(ex.zoneTax, 2)} × ${fn(ex.ageCoef, 2)} × ${fn(ex.floorCoef, 2)} = ${fe(ex.res.basic)}. Με αντικειμενική αξία ${feWhole(ex.value)} και χωρίς άλλο ακίνητο, `}
+              {`Εμβαδόν ${ex.sqm} τ.μ., τιμή ζώνης ${feWhole(ex.price)}/τ.μ. (κλιμάκιο ${zoneRange(ex.zone)}), ${ex.years} ετών, όροφος στο κλιμάκιο «${ex.floorBand}». Ο κύριος φόρος είναι ${ex.sqm} × ${fn(ex.zoneTax, 2)} × ${fn(ex.ageCoef, 2)} × ${fn(ex.floorCoef, 2)} × ${FACADE} = ${fe(ex.res.basic)}. Με φορολογητέα αξία ${feWhole(ex.value)} και χωρίς άλλο ακίνητο, `}
               {ex.res.reductionPct > 0
                 ? `η αυτόματη μείωση είναι ${pct(ex.res.reductionPct)} (κλιμάκιο έως ${feWhole(ex.bracket.limit)}).`
-                : 'δεν δικαιούται αυτόματη μείωση.'}
+                : `δεν δικαιούται αυτόματη μείωση.${ex.res.extra > 0 ? ` Επειδή η αξία του ξεπερνά τις ${feWhole(ENFIA_EXTRA_TAX_FREE)}, πληρώνει και πρόσθετο φόρο ${fe(ex.res.extra)}.` : ''}`}
             </p>
             <GuideTable caption={`Παράδειγμα ${i + 2}`} head={['Υπολογισμός', 'Αποτέλεσμα']} min="260px" rows={ex.rows} />
           </Fragment>
@@ -394,16 +405,22 @@ export default function Page() {
         {/* 4. Απαλλαγές */}
         <H2 {...S.relief} />
         <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Ασφαλισμένη κατοικία (σεισμός, πυρκαγιά, πλημμύρα):`}</strong>{` μείωση ${pct(INSURANCE.pct)} για αξία κατοικίας έως ${feWhole(INS_OVER.above)} ή ${pct(INS_OVER.pct)} πάνω από αυτό, για ασφάλιση όλου του προηγούμενου έτους. Για 3 έως 11 μήνες δίνεται αναλογικά. Χρειάζεται αίτηση στο myPROPERTY της ΑΑΔΕ, μέσα στην προθεσμία που ορίζεται κάθε χρόνο (απόφαση ΑΑΔΕ Α.1005/2026).`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{`Ασφαλισμένη κατοικία (σεισμός, πυρκαγιά, πλημμύρα):`}</strong>{` μείωση ${pct(INSURANCE.pct)} για αξία κατοικίας έως ${feWhole(INS_OVER.above)} ή ${pct(INS_OVER.pct)} πάνω από αυτό, για ασφάλιση όλου του προηγούμενου έτους. Για 3 έως 11 μήνες δίνεται αναλογικά. Θέλει νέα αίτηση κάθε χρόνο στο myPROPERTY της ΑΑΔΕ. Για τον ΕΝΦΙΑ ${ENFIA_INSURED_PER_SQM.throughYear + 1} έλεγξε το συμβόλαιό σου: σπίτι 100 τ.μ. πρέπει να είναι ασφαλισμένο για τουλάχιστον ${feWhole(100 * ENFIA_INSURED_PER_SQM.after)}. Οι ${feWhole(100 * ENFIA_INSURED_PER_SQM.before)}, που αρκούσαν ως το ${ENFIA_INSURED_PER_SQM.throughYear}, δεν φτάνουν πια.`}</li>
           {/* ΕΛΕΙΠΕ, ΕΝΩ Ο ΥΠΟΛΟΓΙΣΜΟΣ ΤΗΝ ΕΦΑΡΜΟΖΕΙ. Οδηγός για το πώς μικραίνει
               ο ΕΝΦΙΑ, χωρίς τη μείωση χαμηλού εισοδήματος. Το ποσοστό έρχεται από
               το ENFIA_REDUCTIONS, τα όρια από τα πεδία της ίδιας γραμμής. */}
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Χαμηλό εισόδημα (κύρια κατοικία):`}</strong>{` μείωση ${pct(LOW_INCOME.pct)} με εισοδηματικά και περιουσιακά κριτήρια: εισόδημα έως ${feWhole(LOW_INCOME_LIMIT.base)} (προσαυξημένο ανά μέλος), κτίσματα έως ${LOW_INCOME_SQM} τ.μ. και συνολική αξία ακίνητης περιουσίας έως ${feWhole(LOW_INCOME_VALUE.single)}, ${feWhole(LOW_INCOME_VALUE.couple)} ή ${feWhole(LOW_INCOME_VALUE.family)}, ανάλογα με την οικογενειακή κατάσταση. Τα κριτήρια ελέγχονται από την ΑΑΔΕ.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Κύρια κατοικία μικρού οικισμού:`}</strong>{` μείωση ${pct(SMALL.pct)} για οικισμούς ${settlementPopulationCriteria(SMALL.population!)}, με αξία κατοικίας έως ${feWhole(SMALL.maxHomeValue!)}. Δεν ισχύει στην Περιφέρεια Αττικής, εκτός από την Περιφερειακή Ενότητα Νήσων. Ισχύει για τον ΕΝΦΙΑ ${SMALL.sinceYear}. Από τον ΕΝΦΙΑ ${SMALL.pctFrom!.year}: πλήρης απαλλαγή σε οικισμούς ${settlementPopulationCriteria(SMALL.populationFrom!.population)}, ίδιο όριο αξίας (ν. 5355/2026).`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Τρίτεκνοι, πολύτεκνοι και αναπηρία 80% και άνω:`}</strong>{` πλήρης απαλλαγή (${pct(LARGE_FAMILY.pct)}) με εισοδηματικά και περιουσιακά κριτήρια.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{`Χαμηλό εισόδημα:`}</strong>{` μείωση ${pct(LOW_INCOME.pct)} σε όλο τον ΕΝΦΙΑ της οικογένειας, όχι μόνο στο σπίτι όπου μένει. Χρειάζονται όλα μαζί: οικογενειακό εισόδημα έως ${feWhole(LOW_INCOME_LIMIT.base)} (και ${feWhole(LOW_INCOME_LIMIT.perMember)} για τον σύζυγο και για κάθε εξαρτώμενο μέλος), κτίσματα έως ${LOW_INCOME_SQM} τ.μ., συνολική αξία ακινήτων έως ${feWhole(LOW_INCOME_VALUE.single)}, ${feWhole(LOW_INCOME_VALUE.couple)} ή ${feWhole(LOW_INCOME_VALUE.family)} ανάλογα με την οικογένεια και φορολογική κατοικία στην Ελλάδα για όλους.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{`Κύρια κατοικία μικρού οικισμού:`}</strong>{` μείωση ${pct(SMALL.pct)} για οικισμούς ${settlementPopulationCriteria(SMALL.population!)}, με αξία κατοικίας έως ${feWhole(SMALL.maxHomeValue!)}. Δεν ισχύει στην Περιφέρεια Αττικής, εκτός από την Περιφερειακή Ενότητα Νήσων. Ισχύει για τον ΕΝΦΙΑ ${SMALL.sinceYear}. Από τον ΕΝΦΙΑ ${SMALL.pctFrom!.year}: πλήρης απαλλαγή σε οικισμούς ${settlementPopulationCriteria(SMALL.populationFrom!.population)}, ίδιο όριο αξίας (ν. 5355/2026). Μετρά μόνο το σπίτι που έχεις δηλώσει ως κύρια κατοικία και μόνο αν έχεις φορολογική κατοικία στην Ελλάδα.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{`Τρίτεκνοι, πολύτεκνοι και αναπηρία 80% και άνω:`}</strong>{` πλήρης απαλλαγή (${pct(LARGE_FAMILY.pct)}) με εισόδημα έως ${feWhole(LARGE_FAMILY_INCOME.base)} (και ${feWhole(LARGE_FAMILY_INCOME.perMember)} ανά μέλος), κτίσματα έως ${LARGE_FAMILY_SQM} τ.μ. και φορολογική κατοικία στην Ελλάδα.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{`Φυσική καταστροφή, μικρό νησί, ημιτελές κτίριο:`}</strong>{` δεν πληρώνεις ή πληρώνεις λιγότερο και αν το σπίτι χτυπήθηκε από σεισμό, πλημμύρα ή πυρκαγιά και κρίθηκε ακατάλληλο, αν είναι η κύρια κατοικία σου σε μικρό ακριτικό νησί ή αν είναι κενό, ημιτελές και δεν πήρε ποτέ ρεύμα. Τις περιοχές και τα νησιά τα ορίζει ονομαστικά ο νόμος (άρθρα 10 και 11).`}</li>
         </ul>
         <p className="lg-p">
-          {'Το δικαίωμα σε κάποια από αυτές το επιβεβαιώνει ο λογιστής πριν από την εκκαθάριση. Για την ασφαλισμένη κατοικία χρειάζεται και αίτηση μέσα στην προθεσμία.'}
+          {'Οι μειώσεις για χαμηλό εισόδημα, τέκνα και αναπηρία υπολογίζονται από όσα έχεις δηλώσει στην ΑΑΔΕ. Αν δεν φαίνονται στο εκκαθαριστικό ενώ τις δικαιούσαι, ζήτησέ το με αίτημα στο myAADE ή από τον λογιστή σου.'}
+        </p>
+        {/* Γ1 (27/12/2026): ίδιο κείμενο με τους άλλους οδηγούς, ../enfiaText.ts. */}
+        <p className="lg-p">
+          <strong style={{ color: 'var(--text-primary)' }}>Το Ε9 έχει λάθος;</strong>{` ${E9_FIX.el} ${E9_FIX.municipalityEl} `}
+          <Link href="/odigos/e9-dilosi-stoixeion-akiniton" className="lp-link" style={LINK_STYLE}>Πώς δηλώνεται μια αλλαγή στο Ε9</Link>.
         </p>
 
         {/* 5. Μεγάλη περιουσία */}
@@ -435,7 +452,7 @@ export default function Page() {
 
         {/* Αποποίηση */}
         <div className="lg-note lg-note-fine" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
-          {'Ο παρών οδηγός, όπως και κάθε συνδεδεμένος υπολογισμός, είναι ενδεικτικός. Ο πλήρης τύπος του ΕΝΦΙΑ περιλαμβάνει και συντελεστές πρόσοψης και επιφάνειας· επιπλέον, τα προσωρινά μέτρα αλλάζουν από χρονιά σε χρονιά. Δεν αποτελεί επίσημο εκκαθαριστικό της ΑΑΔΕ ούτε υποκαθιστά λογιστή ή φοροτεχνικό.'}
+          {'Ο παρών οδηγός, όπως και κάθε συνδεδεμένος υπολογισμός, είναι ενδεικτικός. Οικόπεδα, αγροτεμάχια, μονοκατοικίες και κτίρια με δεύτερη πρόσοψη υπολογίζονται με επιπλέον συντελεστές. Δεν αποτελεί επίσημο εκκαθαριστικό της ΑΑΔΕ ούτε υποκαθιστά λογιστή ή φοροτεχνικό.'}
         </div>
       </GuideMain>
 

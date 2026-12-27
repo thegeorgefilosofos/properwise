@@ -80,7 +80,7 @@ const S = {
 export default function Page() {
   const today = athensToday();
   const rows = upcomingRows(today);
-  const issue = nextOfKind(rows, 'enfia-issue', today), decl = nextOfKind(rows, 'income-decl', today);
+  const issue = nextOfKind(rows, 'enfia-issue', today), decl = nextOfKind(rows, 'income-decl', today), e9 = nextOfKind(rows, 'e9', today);
   const jsonLd = guideJsonLd({ guide: GUIDE, headline: H1, description: DESC, faq: FAQ,
     about: 'Φόροι και προθεσμίες ακινήτου στην Ελλάδα για ιδιοκτήτες που ζουν στο εξωτερικό' });
 
@@ -119,6 +119,7 @@ export default function Page() {
         <H2 {...S.enfia} />
         <p className="lg-p">{'Ο ΕΝΦΙΑ υπολογίζεται ανά ακίνητο από την τιμή ζώνης, τα τετραγωνικά και τους συντελεστές ορόφου και παλαιότητας, με μειώσεις και προσαύξηση στις μεγαλύτερες αξίες. Βήμα βήμα τα εξηγεί ο οδηγός '}<Link href="/odigos/pos-ypologizetai-o-enfia" className="lp-link" style={LINK_STYLE}>{'Πώς υπολογίζεται ο ΕΝΦΙΑ'}</Link>{' και το ποσό για συγκεκριμένο ακίνητο το δίνει ο '}<Link href="/ypologismos-enfia" className="lp-link" style={LINK_STYLE}>{'υπολογισμός ΕΝΦΙΑ'}</Link>{'.'}</p>
         <p className="lg-p">{`Το εκκαθαριστικό αναμένεται γύρω στις ${longDate(issue.date)}. Πληρώνεται εφάπαξ ή σε έως ${ENFIA_INSTALMENTS} μηνιαίες δόσεις, καθεμία τουλάχιστον ${feWhole(ENFIA_MIN_INSTALMENT)}.`}</p>
+        <p className="lg-p">{'Αν δεν έχεις φορολογική κατοικία στην Ελλάδα, δεν δικαιούσαι τις εκπτώσεις ΕΝΦΙΑ για χαμηλό εισόδημα, τρίτεκνους ή αναπηρία, ούτε την απαλλαγή μικρού οικισμού (άρθρα 10, 13 και 17 ΚΦΠερ). Η αυτόματη μείωση ανάλογα με την αξία της περιουσίας ισχύει κανονικά.'}</p>
 
         <H2 {...S.rent} />
         <p className="lg-p">{`Το ενοίκιο δηλώνεται στο Ε2 μαζί με τη φορολογική δήλωση. Από τα εισοδήματα του ${FIRST_YEAR_NEW_BRACKETS} η κλίμακα είναι ${bracketsSentence(RENTAL_TAX_BRACKETS_2026)}. Τον φόρο για το δικό σου ενοίκιο τον δίνει ο `}<Link href="/ypologismos-forou-enoikion" className="lp-link" style={LINK_STYLE}>{'υπολογισμός φόρου ενοικίων'}</Link>{' και την έκπτωση και τον κανόνα της τράπεζας ο οδηγός '}<Link href="/odigos/forologia-enoikion-2026" className="lp-link" style={LINK_STYLE}>{'Φορολογία ενοικίων'}</Link>{'.'}</p>
@@ -127,7 +128,7 @@ export default function Page() {
         <ul className="lg-ul">
           <li><strong style={STRONG}>{'ΕΝΦΙΑ:'}</strong>{` το εκκαθαριστικό βγαίνει γύρω στις ${longDate(issue.date)} και μετά ακολουθούν οι δόσεις.`}</li>
           <li><strong style={STRONG}>{'Φορολογική δήλωση:'}</strong>{` υποβάλλεται έως ${longDate(decl.date)}, με Ε2 αν το ακίνητο είναι μισθωμένο.`}</li>
-          <li><strong style={STRONG}>{'Ε9:'}</strong>{' υποβάλλεται μόνο μετά από αλλαγή, όπως αγορά, πώληση ή κληρονομιά.'}</li>
+          <li><strong style={STRONG}>{'Ε9:'}</strong>{` υποβάλλεται μόνο μετά από αλλαγή, όπως αγορά, πώληση ή κληρονομιά, έως 31 Ιανουαρίου του επόμενου έτους. Η επόμενη προθεσμία είναι ${longDate(e9.date)}.`}</li>
         </ul>
         <p className="lg-p">{'Κάθε ημερομηνία, με τη βεβαιότητα και την πηγή της, είναι στις '}<Link href="/odigos/forologikes-prothesmies-idioktiton" className="lp-link" style={LINK_STYLE}>{'φορολογικές προθεσμίες ιδιοκτήτη'}</Link>{'.'}</p>
 
@@ -146,7 +147,7 @@ export default function Page() {
 
         <GuideSources over="9. Τεκμηρίωση" guide={GUIDE} sources={[
           <><a href={ABROAD.kfper} {...EXT}>{'ΚΦΠερ, ν. 5219/2025'}</a>{' (ΦΕΚ Α΄ 130/2025): ΕΝΦΙΑ σε ακίνητα στην Ελλάδα που ανήκουν σε κάποιον την 1η Ιανουαρίου, άρθρο 8· φόρος μεταβίβασης, άρθρο 27.'}</>,
-          <><a href={ABROAD.kfe} {...EXT}>{'ΚΦΕ, ν. 4172/2013'}</a>{` (ΦΕΚ Α΄ 167/2013): ο μη κάτοικος φορολογείται για εισόδημα που προκύπτει στην Ελλάδα, άρθρο 3 παρ. 2· εισόδημα από ακίνητο στην Ελλάδα, άρθρο 5 παρ. 1 περ. ζ΄. Αρχικό κείμενο, ανάγνωση ${grDate(ABROAD.readAt)}.`}</>,
+          <><a href={ABROAD.kfe} {...EXT}>{'ΚΦΕ, ν. 4172/2013'}</a>{` (ΦΕΚ Α΄ 167/2013): ο μη κάτοικος φορολογείται για εισόδημα που προκύπτει στην Ελλάδα, άρθρο 3 παρ. 2· εισόδημα από ακίνητο στην Ελλάδα, άρθρο 5 παρ. 1 περ. ζ΄.`}</>,
           <><a href={ABROAD.fek188} {...EXT}>{'Άρθρο 16 ν. 5355/2026'}</a>{` (ΦΕΚ Α΄ 188/2026): ${pct(RATES.main)} για αγοραστές εκτός ΕΕ/ΕΟΧ από ${grDate(FROM)}.`}</>,
           <><a href={ABROAD.law5100} {...EXT}>{'Άρθρο 64 ν. 5100/2024'}</a>{' (ΦΕΚ Α΄ 49/2024): το άρθρο 100 του Κώδικα Μετανάστευσης όπως αντικαταστάθηκε τότε· τροποποιήθηκε από τότε.'}</>,
           `Δόσεις ΕΝΦΙΑ και ετήσιες προθεσμίες: το φορολογικό ημερολόγιο του ${PRODUCT_NAME}, με τις ανακοινώσεις της ΑΑΔΕ.`,
