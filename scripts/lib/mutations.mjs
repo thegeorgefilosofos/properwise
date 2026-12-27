@@ -31,7 +31,7 @@ export const MUTATIONS = {
   // public.corrections. Και μια δήλωση «διόρθωση» που δείχνει σε μετάβαση χωρίς τη γραμμή.
   'corrections-log': { every: [
     { file: 'lib/billing/enfia.ts', from: 'export const ENFIA_AUX_COEF = 0.10', to: 'export const ENFIA_AUX_COEF = 0.12' },
-    { file: 'lib/legal/correctionsLedger.json', from: '"values": "d716423716977805",\n      "because": "not_correction",', to: '"values": "d716423716977805",\n      "because": "correction", "migration": "20261222130000_oi_diorthoseis_ftanoun_se_osous_aforoun.sql",' },
+    { file: 'lib/legal/correctionsLedger.json', from: '"values": "9b01b6adbbdc21a1",\n      "because": "correction",\n      "migration": "20261227150000_oi_diorthoseis_enfia_kai_e9_xoris_email.sql"', to: '"values": "9b01b6adbbdc21a1",\n      "because": "correction",\n      "migration": "20261225160000_i_trofodosia_tis_ekt_xanadokimazei.sql"' },
   ] },
   // Ψηφία φόρου γραμμένα με το χέρι στη γνώση της Νόας (10/12/2026).
   'persona-tax-digits': { file: 'app/dashboard/components/assistantPersona.ts', from: 'Ισχύει τεκμαρτή έκπτωση χωρίς παραστατικά·', to: 'Ισχύει τεκμαρτή έκπτωση 5% έως 12.000€ χωρίς παραστατικά·' },
