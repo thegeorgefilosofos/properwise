@@ -9,7 +9,7 @@
 //     υπολογιστή φόρου ενοικίων)·
 //   · την επόμενη προθεσμία με τις ημέρες που μένουν (lib/tax/greekTaxCalendar.ts)·
 //   · πόσο έτοιμος είναι ο φάκελος για τον λογιστή (lib/facts/completeness.ts).
-// Από κάτω ΕΝΑ κύριο κουμπί, «Αποθήκευσέ το και στείλ’ το στον λογιστή», που
+// Από κάτω ΕΝΑ κύριο κουμπί, «Αποθήκευση υπολογισμού», που
 // κουβαλά το ενοίκιο στο πρώτο ακίνητο (lib/tools/rentCarry.ts). Το Ε9 μένει
 // δεύτερος δρόμος, ως σύνδεσμος.
 //
@@ -40,7 +40,7 @@ const ctaHref = (signup: string, monthly: number | null) =>
  */
 export function FirstLookCta({ signup, className, saved, plain, children }: {
   signup: string; className: string;
-  /** Η λέξη όταν γράφτηκε ενοίκιο («Αποθήκευσέ το…») και η λέξη χωρίς αυτό. */
+  /** Η λέξη όταν γράφτηκε ενοίκιο («Αποθήκευση υπολογισμού») και η λέξη χωρίς αυτό. */
   saved: string; plain: string; children: ReactNode;
 }) {
   const rent = useSyncExternalStore(subscribeHeroRent, heroRent, () => null);
@@ -125,7 +125,7 @@ export function HeroFirstLook({ w, facts, locale, signup }: {
       <div className="fl-go">
         <Link href={ctaHref(signup, monthly)} className="hm-cta fl-cta"><span className="fl-cta-t">{monthly === null ? w.ctaPlain : w.cta}</span>{arrow}</Link>
       </div>
-      <p id={`${id}-n`} className="fl-note">{w.note}</p>
+      <p id={`${id}-n`} className="fl-note"><span>{w.note[0]}</span>{' '}<span>{w.note[1]}</span></p>
       {/* ΟΙ ΑΛΛΕΣ ΔΥΟ ΠΟΡΤΕΣ (26/12/2026). Η κάρτα ρωτά μόνο όποιον εισπράττει ενοίκιο.
           Όποιος μένει στο σπίτι του ή νοικιάζει έβλεπε μια ερώτηση που δεν τον αφορά
           και κανέναν δρόμο. Στη θέση του «Έχεις το Ε9;», που άνοιγε την ίδια εγγραφή

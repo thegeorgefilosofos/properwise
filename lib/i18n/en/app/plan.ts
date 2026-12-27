@@ -25,7 +25,7 @@ import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39
 import { RENO_KYA_NOTE_EN } from '@/lib/i18n/en/tools/reno';
 import {
   ANAK_KYA, ANAK_PCT_I, ANAK_PCT_II, ANAK_PCT_I_MAX, ANAK_PCT_II_MAX, ANAK_PER_SQM, ANAK_CAP, ANAK_MAX_SQM,
-  ANAK_MAX_SQM_LARGE_FAMILY, ANAK_PERMIT_BY, ANAK_ENERGY_CLASS, ANAK_YEARS, ANAK_ELIGIBILITY_OPEN_TO, ANAK_ELIGIBILITY_CLOSED_TO,
+  ANAK_MAX_SQM_LARGE_FAMILY, ANAK_PERMIT_BY, ANAK_ENERGY_CLASS, ANAK_YEARS, ANAK_ELIGIBILITY_OPEN_TO, ANAK_ELIGIBILITY_CLOSED_TO, ANAK_FUNDING_CLOSED_FROM, ANAK_FUNDING_CLOSED_TO,
 } from '@/lib/accounting/anakainisi2026';
 import { AGENT_RATE_DEFAULT, SERVICES_VAT_RATE, transferCosts } from '@/lib/accounting/transfer';
 import { kyaWithGazetteEn, greekLetterEn } from '@/lib/i18n/en/guides/cite';
@@ -506,7 +506,7 @@ const FUNDING = (): Record<string, FundingEn> => ({
   anakainizo: {
     title: '“Anakainizo 2026” · grant for renovating old homes',
     what: `A grant of ${pct(ANAK_PCT_I)} (income category I) or ${pct(ANAK_PCT_II)} (category II), with increases up to ${pct(ANAK_PCT_I_MAX)} and ${pct(ANAK_PCT_II_MAX)}, up to ${f.feWhole(ANAK_PER_SQM)} per m² of main space and up to ${f.feWhole(ANAK_CAP)} per home, including VAT. It covers homes with main spaces up to ${f.fn(ANAK_MAX_SQM)} m² (${f.fn(ANAK_MAX_SQM_LARGE_FAMILY)} m² for large families who will live there), a building permit up to ${ANAK_PERMIT_BY} and energy class ${greekLetterEn(ANAK_ENERGY_CLASS)} or lower: closed homes that will be lived in by the owner or let long-term as a primary residence, and homes the applicant already lives in as a primary residence; ${ANAK_KYA_EN}.`,
-    confirm: `The eligibility certificate closed on ${ANAK_ELIGIBILITY_OPEN_TO} for owner-occupied homes and on ${ANAK_ELIGIBILITY_CLOSED_TO} for closed ones. Only those who already have a certificate apply for funding; the certificate isn’t approval and eligibility is checked again. If you don’t have a certificate, don’t plan the renovation around the grant before a new round is announced.`,
+    confirm: `The eligibility certificate closed on ${ANAK_ELIGIBILITY_OPEN_TO} for owner-occupied homes and on ${ANAK_ELIGIBILITY_CLOSED_TO} for closed ones. Funding applications for closed homes: ${ANAK_FUNDING_CLOSED_FROM} to ${ANAK_FUNDING_CLOSED_TO}, on anakainisi.tee.gov.gr. Only those who already have a certificate apply for funding; the certificate isn’t approval and eligibility is checked again. If you don’t have a certificate, don’t plan the renovation around the grant before a new round is announced.`,
   },
   'tax-credit': {
     title: 'Tax credit for upgrade costs',
@@ -763,7 +763,7 @@ export const PLAN_EN = {
   whatAppliesToYou: 'What applies to you',
   source: 'Source',
   checked: (date: string) => `Checked ${date}`,
-  readByTool: (date: string) => `Read ${date}, not yet checked by a person`,
+  readByTool: (date: string) => `Source read ${date}`,
   toBeConfirmed: 'To be confirmed',
   whyAndSource: (title: string) => `Why and source: ${title}`,
   /** Για τον έλεγχο πληρότητας (plan.test.ts): κάθε id του σχεδίου έχει αγγλικό κείμενο. */

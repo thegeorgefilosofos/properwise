@@ -14,8 +14,9 @@
 //
 // ΤΙ ΔΕΝ ΕΙΝΑΙ ΕΔΩ, ΕΠΙΤΗΔΕΣ:
 //   · ημερομηνία έναρξης των αιτήσεων: η ΚΥΑ (άρθρο 6 παρ. 2) λέει ότι
-//     ανακοινώνεται στις σελίδες των τραπεζών και της ΕΑΤ. Στις 22/12/2026 το
-//     hdb.gr δεν είχε ούτε σελίδα του προγράμματος ούτε πρόσκληση προς τράπεζες.
+//     ανακοινώνεται στις σελίδες των τραπεζών και της ΕΑΤ. Στις 22/12/2026 η ΕΑΤ
+//     δημοσίευσε την πρόσκληση προς τις τράπεζες (`SPITI_MOU_3_CALL`)· έναρξη
+//     αιτήσεων πολιτών δεν είχε ανακοινωθεί ούτε στις 27/12/2026.
 //   · το επιτόκιο της τράπεζας: κάθε τράπεζα δηλώνει ανώτατο επιτόκιο στην
 //     πρόσκληση της ΕΑΤ και η ΕΑΤ το δημοσιεύει (άρθρο 4 παρ. 1.11). Είναι όρος
 //     της τράπεζας και όχι της ΚΥΑ· δεν υπάρχει ακόμη, γι' αυτό δεν βγαίνει δόση.
@@ -101,6 +102,10 @@ export const SPITI_MOU_3_TERMS = {
   preapprovalMonths: t(1, 'άρθρο 6 παρ. 6'),
   /** Τα κεφάλαια του προγράμματος, το μισό κάθε δανείου. */
   budgetEur: t(1_000_000_000, 'άρθρο 2 παρ. 3'),
+  /** Μήνες που ισχύει τουλάχιστον η προέγκριση. */
+  preapprovalValidMonths: t(2, 'άρθρο 6 παρ. 6'),
+  /** Ημέρες καθυστέρησης δόσης, μετά τις οποίες η τράπεζα καταγγέλλει το δάνειο. */
+  defaultDays: t(90, 'άρθρο 8 παρ. 2'),
 } as const
 
 /**
@@ -111,8 +116,23 @@ export const SPITI_MOU_3_OPENING = {
   opensOn: null as string | null,
   ref: 'άρθρο 6 παρ. 2',
   where: 'https://hdb.gr/',
-  checkedAt: '2026-12-22',
+  /** Ημέρα που διαβάστηκε το hdb.gr χωρίς ανακοίνωση έναρξης. */
+  readOn: '2026-12-27',
 }
+
+/**
+ * Η ανοικτή πρόσκληση της ΕΑΤ προς τις τράπεζες (άρθρο 4 παρ. 3 της ΚΥΑ), ΑΔΑ
+ * 93ΩΓ46ΝΚΨΖ-9ΥΦ: «με καταληκτική προθεσμία υποβολής πρότασης εκδήλωσης
+ * ενδιαφέροντος την 18η Ιανουαρίου 2027». Από το ίδιο κείμενο (Παράρτημα, «Αμοιβή
+ * Διαχείρισης»): «Ο Τελικός Αποδέκτης δεν επιβαρύνεται επιπλέον για τα έξοδα φακέλου».
+ */
+export const SPITI_MOU_3_CALL = {
+  publishedOn: '2026-12-22',
+  banksBy: '2027-01-18',
+  url: 'https://hdb.gr/prosklisi-ekdilosis-endiaferontos-pros-chrimatopistotikous-organismous-gia-tin-symmetochi-tous-sto-programma-spiti-mou-iii/',
+  /** Η σελίδα του προγράμματος στην ΕΑΤ. */
+  programUrl: 'https://hdb.gr/spiti-mou-iii/',
+} as const
 
 const K = SPITI_MOU_3_TERMS
 const date = programDateLabel
@@ -191,8 +211,15 @@ export interface SpitiMou3Input {
   sqm?: number
   /** Έτος κατασκευής (με άδεια: δύο χρόνια μετά την έκδοση ή την τελευταία αναθεώρηση). */
   builtYear?: number
-  /** Ο ίδιος ή εξαρτώμενο παιδί με αναπηρία 67% και άνω. */
+  /**
+   * Μέσος όρος φορολογητέου εισοδήματος της τελευταίας τριετίας. Μετρά μόνο όταν
+   * το τελευταίο έτος ξεπερνά το ανώτατο όριο (άρθρο 3 παρ. 3 περ. α΄).
+   */
+  incomeAvg3?: number
+  /** Ο ΙΔΙΟΣ με αναπηρία 67% και άνω: παλαιότητα ως το 2022 και βάση κατοικίας 70 τ.μ. */
   disability67?: boolean
+  /** Εξαρτώμενο παιδί με αναπηρία 67% και άνω: μόνο παλαιότητα ως το 2022 (άρθρο 4 παρ. 2.4). */
+  childDisability67?: boolean
   /** Κύριοι χώροι κατοικιών που έχει ήδη (πλήρης κυριότητα ή επικαρπία)· 0 αν καμία. */
   ownedHomeSqm?: number
   years?: number
@@ -205,7 +232,11 @@ export interface SpitiMou3Input {
 }
 
 export type CheckState = 'pass' | 'fail' | 'unknown'
-export interface SpitiMou3CheckRow { id: string; label: string; state: CheckState; detail: string; ref: string }
+export interface SpitiMou3CheckRow {
+  id: string; label: string; state: CheckState; detail: string; ref: string
+  /** Τι λείπει, όταν το «Θέλει επιβεβαίωση» δεν αρκεί μόνο του. */
+  note?: string
+}
 export interface SpitiMou3Result {
   /** true μόνο όταν όλα περνούν· false με ένα «όχι»· null όταν λείπουν στοιχεία. */
   criteriaMet: boolean | null
@@ -220,11 +251,12 @@ const has = (n: number | undefined): n is number => typeof n === 'number' && Num
 const pending = 'Προς επιβεβαίωση'
 
 /** Τα κριτήρια της ΚΥΑ με τα στοιχεία που υπάρχουν. Ό,τι λείπει μένει «προς επιβεβαίωση». */
-export function spitiMou3Check(i: SpitiMou3Input, today = '2026-12-22'): SpitiMou3Result {
+export function spitiMou3Check(i: SpitiMou3Input, today = '2026-12-27'): SpitiMou3Result {
   const household = i.household ?? 'single'
   const children = Math.max(0, i.children ?? 0)
   const rows: SpitiMou3CheckRow[] = []
-  const row = (id: string, label: string, ref: string, state: CheckState, detail: string) => rows.push({ id, label, ref, state, detail })
+  const row = (id: string, label: string, ref: string, state: CheckState, detail: string, note?: string) =>
+    rows.push({ id, label, ref, state, detail, ...(note ? { note } : {}) })
 
   // Ηλικία.
   {
@@ -234,12 +266,21 @@ export function spitiMou3Check(i: SpitiMou3Input, today = '2026-12-22'): SpitiMo
     row('age', label, K.ageMin.ref, !ages.length ? 'unknown' : ages.some(inRange) ? 'pass' : 'fail',
       ages.length ? `${ages.map(a => fn(a)).join(' και ')} ετών` : pending)
   }
-  // Εισόδημα.
+  // Εισόδημα. ΠΑΝΩ ΑΠΟ ΤΟ ΟΡΙΟ ΔΕΝ ΣΗΜΑΙΝΕΙ «ΟΧΙ» (27/12/2026): η ΚΥΑ μετρά τότε τον
+  // μέσο όρο των τριών τελευταίων ετών (σελ. 83851). Άγαμος με 27.000€ έβγαινε
+  // «Δεν καλύπτεται». Για το κατώτατο ο μέσος όρος δεν μετρά (ίδια σελίδα).
   {
     const limit = spitiMou3IncomeLimit(household, children)
-    row('income', `Εισόδημα ${feWhole(K.incomeMin.value)} έως ${feWhole(limit)}`, K.incomeMin.ref,
-      !has(i.income) ? 'unknown' : i.income >= K.incomeMin.value && i.income <= limit ? 'pass' : 'fail',
-      has(i.income) ? `${feWhole(i.income)} τον χρόνο` : pending)
+    const over = has(i.income) && i.income > limit
+    const state: CheckState = !has(i.income) ? 'unknown' : i.income < K.incomeMin.value ? 'fail'
+      : !over ? 'pass' : !has(i.incomeAvg3) ? 'unknown' : i.incomeAvg3 <= limit ? 'pass' : 'fail'
+    row('income', `Εισόδημα ${feWhole(K.incomeMin.value)} έως ${feWhole(limit)}`, K.incomeMin.ref, state,
+      !has(i.income) ? pending
+        : over && has(i.incomeAvg3) ? `${feWhole(i.incomeAvg3)} μέσος όρος τριετίας`
+        : `${feWhole(i.income)} τον χρόνο`,
+      state === 'unknown' && over
+        ? `Το τελευταίο έτος είναι πάνω από το όριο, οπότε μετρά ο μέσος όρος των τριών τελευταίων ετών. Αν είναι έως ${feWhole(limit)}, το κριτήριο καλύπτεται.`
+        : undefined)
   }
   // Χωρίς κατάλληλη κατοικία.
   {
@@ -269,7 +310,7 @@ export function spitiMou3Check(i: SpitiMou3Input, today = '2026-12-22'): SpitiMo
   }
   // Παλαιότητα.
   {
-    const by = i.disability67 ? K.builtByDisability : K.builtBy
+    const by = i.disability67 || i.childDisability67 ? K.builtByDisability : K.builtBy
     const year = Number(by.value.slice(0, 4))
     row('built', `Κατασκευή έως ${date(by.value)}`, by.ref,
       !has(i.builtYear) || i.builtYear === 0 ? 'unknown' : i.builtYear <= year ? 'pass' : 'fail',
@@ -295,7 +336,7 @@ export function spitiMou3Check(i: SpitiMou3Input, today = '2026-12-22'): SpitiMo
  */
 export function spitiMou3Line(): string {
   return `Οι όροι ορίστηκαν με την ${SPITI_MOU_3_KYA.label}. Την ημέρα που ανοίγουν οι αιτήσεις την ανακοινώνουν η ΕΑΤ `
-    + `και οι τράπεζες· στον έλεγχο της ${date(SPITI_MOU_3_OPENING.checkedAt)} δεν είχε ανακοινωθεί. `
+    + `και οι τράπεζες· έως τις ${date(SPITI_MOU_3_OPENING.readOn)} δεν είχε ανακοινωθεί. `
     + `Η υπαγωγή γίνεται έως ${date(K.applicationDeadline.value)}.`
 }
 
@@ -316,23 +357,28 @@ export function spitiMou3TermLines(): TermLine[] {
     { label: 'Ποιο εισόδημα', ref: K.incomeMin.ref,
       text: 'Το φορολογητέο του τελευταίου φορολογικού έτους, οικογενειακό για ζευγάρι. Αν ξεπερνά το ανώτατο όριο, μετρά ο μέσος όρος της τελευταίας τριετίας· για το κατώτατο όχι.' },
     { label: 'Κατοικία που έχει ήδη', ref: K.suitableHomeBaseSqm.ref,
-      text: `Κατάλληλη θεωρείται πάνω από ${fn(K.suitableHomeBaseSqm.value)} τ.μ. κύριων χώρων, συν ${fn(K.suitableHomeSpouseSqm.value)} για σύζυγο, `
+      text: `Δεν πρέπει να έχεις ήδη κατάλληλη κατοικία, δηλαδή πάνω από ${fn(K.suitableHomeBaseSqm.value)} τ.μ. κύριων χώρων, συν ${fn(K.suitableHomeSpouseSqm.value)} για σύζυγο, `
         + `${fn(K.suitableHomeFirstChildrenSqm.value)} για καθένα από τα δύο πρώτα παιδιά και ${fn(K.suitableHomeNextChildSqm.value)} από το ${nextChild === 3 ? 'τρίτο' : `${nextChild}ο`}. `
-        + `Με αναπηρία ${fpRate(K.disabilityPct.value)} και άνω η βάση είναι ${fn(K.suitableHomeDisabilityBaseSqm.value)} τ.μ.` },
+        + `Αν έχεις ο ίδιος αναπηρία ${fpRate(K.disabilityPct.value)} και άνω, η βάση είναι ${fn(K.suitableHomeDisabilityBaseSqm.value)} τ.μ. `
+        + 'Μετρούν μόνο σπίτια σε πλήρη κυριότητα ή επικαρπία, όχι σε ψιλή κυριότητα. Μετρά και το παιδί που περιμένεις.' },
     { label: 'Αξία ακινήτου', ref: K.maxPropertyValue.ref,
       text: `Έως ${feWhole(K.maxPropertyValue.value)}, όπως γράφεται στο συμβόλαιο αγοράς.` },
     { label: 'Ποσό δανείου', ref: K.maxAmount.ref,
       text: `Έως ${fpRate(K.maxLtvPct.value)} της αξίας, το πολύ ${feWhole(K.maxAmount.value)}. Το υπόλοιπο από ίδια κεφάλαια.` },
     { label: 'Διάρκεια', ref: K.maxYears.ref,
-      text: `${fn(K.minYears.value)} έως ${fn(K.maxYears.value)} έτη, χωρίς περίοδο χάριτος. Πρόωρη εξόφληση χωρίς ποινή.` },
+      text: `${fn(K.minYears.value)} έως ${fn(K.maxYears.value)} έτη, χωρίς περίοδο χάριτος: η αποπληρωμή του κεφαλαίου αρχίζει αμέσως. Πρόωρη εξόφληση χωρίς ποινή.` },
     { label: 'Χρηματοδότηση', ref: `${K.programShare.ref}, ${K.programRatePct.ref.replace('άρθρο 4 ', '')}`,
       text: `${fpRate(K.programShare.value * 100)} από κεφάλαια του προγράμματος με επιτόκιο ${fpRate(K.programRatePct.value)}. `
         + `Το άλλο ${fpRate((1 - K.programShare.value) * 100)} από την τράπεζα, με επιτόκιο έως το ανώτατο που δηλώνει η ίδια και δημοσιεύει η ΕΑΤ.` },
     { label: 'Επιδότηση τόκων', ref: K.rateSubsidyShare.ref,
       text: `Για τρίτεκνους, πολύτεκνους, μονογονείς και ΑμεΑ, ${fpRate(K.rateSubsidyShare.value * 100)} των τόκων του μέρους της τράπεζας `
-        + `σε όλη τη διάρκεια. Και για όσους έχουν ${fn(K.rateSubsidyEvrosChildren.value)} παιδιά και αγοράζουν στους δήμους Ορεστιάδας, Σουφλίου ή Διδυμοτείχου.` },
-    { label: 'Εισφορά και κανόνες', ref: 'άρθρο 4 παρ. 1.3',
-      text: 'Απαλλαγή από την εισφορά του ν. 128/1975 για όλο το κεφάλαιο· εξαίρεση από τον ν. 4438/2016.' },
+        + `σε όλη τη διάρκεια. Και για όσους έχουν ${fn(K.rateSubsidyEvrosChildren.value)} παιδιά και αγοράζουν στους δήμους Ορεστιάδας, Σουφλίου ή Διδυμοτείχου. `
+        + 'Όποιος αποκτήσει τρίτο παιδί μετά το δάνειο, την παίρνει αφού καταθέσει τα δικαιολογητικά.' },
+    { label: 'Εισφορά δανείων', ref: 'άρθρο 4 παρ. 1.3',
+      text: 'Δεν πληρώνεις την εισφορά του ν. 128/1975, που επιβαρύνει τα συνηθισμένα δάνεια. '
+        + 'Δεν εφαρμόζεται ούτε ο ν. 4438/2016 για την ενημέρωση όσων παίρνουν στεγαστικό: ζήτησε γραπτώς όλους τους όρους πριν υπογράψεις.' },
+    { label: 'Εξασφάλιση και έξοδα', ref: 'άρθρο 4 παρ. 1.8, άρθρο 7 παρ. 4',
+      text: 'Εξασφάλιση για την τράπεζα είναι το σπίτι που αγοράζεις, χωρίς εγγυητή. Τον νομικό και τον τεχνικό έλεγχο και τα έξοδα της προσημείωσης τα πληρώνεις εσύ.' },
     { label: 'Εμβαδόν', ref: K.maxSqm.ref,
       text: `Έως ${fn(K.maxSqm.value)} τ.μ. κύριων χώρων, χωρίς αποθήκες και θέσεις στάθμευσης. Με περισσότερα από ${fn(K.sqmBonusAboveChildren.value)} παιδιά, `
         + `${fn(K.sqmBonusPerChild.value)} τ.μ. ακόμη για κάθε παιδί πέρα από το ${K.sqmBonusAboveChildren.value === 4 ? 'τέταρτο' : `${K.sqmBonusAboveChildren.value}ο`}.` },
@@ -341,14 +387,20 @@ export function spitiMou3TermLines(): TermLine[] {
         + `Για ΑμεΑ με ${fpRate(K.disabilityPct.value)} και άνω ή με παιδί με τέτοια αναπηρία, έως ${date(K.builtByDisability.value)}.` },
     { label: 'Πωλητής', ref: 'άρθρο 4 παρ. 2.1',
       text: 'Όχι συγγενής α΄ ή β΄ βαθμού, σύζυγος ή μέρος συμφώνου συμβίωσης.' },
-    { label: 'Μετά την αγορά', ref: K.noLettingYears.ref,
-      text: `Χωρίς μίσθωση για ${fn(K.noLettingYears.value)} χρόνια από τη σύμβαση δανείου. Μεταβίβαση μόνο μετά την εξόφληση.` },
+    { label: 'Μετά την αγορά', ref: 'άρθρο 4 παρ. 5, παρ. 6',
+      text: `Δεν το νοικιάζεις για ${fn(K.noLettingYears.value)} χρόνια από τη σύμβαση δανείου· αλλιώς το δάνειο καταγγέλλεται και επιστρέφεις με τόκο όσους τόκους επιδοτήθηκαν. `
+        + 'Εξαίρεση γίνεται αν αποδείξεις ότι δεν μπορείς να μείνεις εκεί, π.χ. λόγω εργασίας σε άλλη περιφερειακή ενότητα ή μόνιμης μετακίνησης στο εξωτερικό. Το πουλάς μόνο αφού εξοφλήσεις.' },
+    { label: 'Αν καθυστερήσεις δόση', ref: K.defaultDays.ref,
+      text: `Μετά από ${fn(K.defaultDays.value)} ημέρες η τράπεζα καταγγέλλει το δάνειο και ζητά όλο το ποσό.` },
     { label: 'Ποιοι εξαιρούνται', ref: 'άρθρο 4 παρ. 1.10',
       text: 'Όσοι χρηματοδοτήθηκαν για πρώτη κατοικία από το «Σπίτι μου» της ΕΑΤ ή από άλλο πρόγραμμα του Ταμείου Ανάκαμψης ή της ΕΕ.' },
     { label: 'Αίτηση', ref: 'άρθρο 6 παρ. 1',
       text: `Σε μία μόνο τράπεζα. Σε άλλη μόνο αν απορριφθεί ή αν δεν απαντήσει σε ${fn(K.preapprovalMonths.value)} μήνα.` },
-    { label: 'Προθεσμίες', ref: `${K.applicationDeadline.ref}, ${K.contractDeadline.ref.replace('άρθρο 6 ', '')}`,
-      text: `Υπαγωγή έως ${date(K.applicationDeadline.value)}, με δυνατότητα παράτασης. Σύμβαση δανείου έως ${date(K.contractDeadline.value)}. `
-        + `Η υπαγωγή ισχύει ${fn(K.approvalValidMonths.value)} μήνες.` },
+    { label: 'Σειρά', ref: 'άρθρο 6 παρ. 9, παρ. 10',
+      text: `Αυστηρά με την ημέρα και την ώρα που φτάνει η αίτηση υπαγωγής στην ΕΑΤ, ώσπου να τελειώσει το ${fn(K.budgetEur.value / 1e9)} δισ. ευρώ του προγράμματος. `
+        + 'Μετά, οι αιτήσεις μπαίνουν σε λίστα και προχωρούν όταν ελευθερώνονται χρήματα.' },
+    { label: 'Προθεσμίες', ref: `${K.applicationDeadline.ref}, ${K.contractDeadline.ref.replace('άρθρο 6 ', '')}, ${K.approvalValidMonths.ref.replace('άρθρο 6 ', '')}`,
+      text: `Υπαγωγή (η έγκριση ένταξης στο πρόγραμμα) έως ${date(K.applicationDeadline.value)}, με δυνατότητα παράτασης. Σύμβαση δανείου έως ${date(K.contractDeadline.value)}. `
+        + `Η υπαγωγή ισχύει ${fn(K.approvalValidMonths.value)} μήνες, με έναν ακόμη αν έχει υπογραφεί το συμβόλαιο αγοράς. Η προέγκριση της τράπεζας κρατά τουλάχιστον ${fn(K.preapprovalValidMonths.value)} μήνες.` },
   ]
 }

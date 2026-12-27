@@ -40,7 +40,7 @@ import { ENFIA_WEALTH_REDUCTION } from '@/lib/billing/enfia';
 import { greekPropertyTaxObligations } from '@/lib/tax/greekTaxCalendar';
 import { ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT } from '@/lib/tools/enfiaSchedule';
 import { CLIMATE_LEVY_AREA_SQM } from '@/lib/billing/climateLevyCategories';
-import { ATHENS_STR_FREEZE as ATHENS, THESS_STR_FREEZE as THESS } from '@/lib/market/greekMarket';
+import { ATHENS_STR_FREEZE as ATHENS } from '@/lib/market/greekMarket';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { PROTHESMIES_PATH, upcomingMonths } from '@/lib/seo/prothesmies';
@@ -52,6 +52,7 @@ import { GuideQuickAnswer } from '../odigos/GuideParts';
 import { LISTED_GUIDES } from '../odigos/guides';
 import { enfiaInstalmentRule, enfiaInstalmentDates } from '../odigos/enfiaText';
 import { STR_MAX_PROPERTIES, STR_BUSINESS_PROPERTIES, STR_BUSINESS_PROPERTIES_OR_MORE } from '../odigos/strText';
+import { STR_FINE_SHORT, STR_FREEZE_SOLD, STR_FREEZE_WHERE, STR_ZONE_FINE_TEXT } from '../odigos/strRules';
 import { MonthDeadlines } from '../prothesmies/MonthDeadlines';
 import { RuleList } from './RuleList';
 import { Crumbs, Section, Byline, TwoCol, FactCard, LinkBox, CardGrid, FaqGrid, Fold, rulesMeta, type CardItem, type Fact, type FaqItem } from './parts';
@@ -289,19 +290,23 @@ const COPY: Record<string, HubCopy> = {
     facts: [
       { k: 'Κλίμακα ενοικίων με', v: STR_MAX_PROPERTIES },
       { k: 'Τεκμαρτή έκπτωση', v: DEDUCTION },
-      { k: 'Νέοι ΑΜΑ, κέντρο Αθήνας', v: `όχι ως ${grDate(ATHENS.to)}` },
+      { k: 'Πρώτη εγγραφή, κέντρο Αθήνας', v: `όχι ως ${grDate(ATHENS.to)}` },
     ],
     scale: [
-      { k: `τέλος ανά βράδυ, έως ${SQM} τ.μ.`, v: `${eur(LEVY.small.low)} έως ${eur(LEVY.small.high)}` },
-      { k: `τέλος ανά βράδυ, άνω των ${SQM} τ.μ.`, v: `${eur(LEVY.large.low)} έως ${eur(LEVY.large.high)}` },
+      { k: `Τέλος τη βραδιά, διαμέρισμα ή μονοκατοικία έως ${SQM} τ.μ.`, v: `${eur(LEVY.small.low)} ή ${eur(LEVY.small.high)}` },
+      { k: `Τέλος τη βραδιά, μονοκατοικία άνω των ${SQM} τ.μ.`, v: `${eur(LEVY.large.low)} ή ${eur(LEVY.large.high)}` },
     ],
     faq: [
       {
         q: 'Χρειάζομαι ΑΜΑ για να νοικιάσω σε Airbnb;',
         a: 'Ναι. Κάθε ακίνητο βραχυχρόνιας μίσθωσης εγγράφεται στο Μητρώο Ακινήτων Βραχυχρόνιας Διαμονής της ΑΑΔΕ και ο '
-          + `Αριθμός Μητρώου Ακινήτου (ΑΜΑ) αναγράφεται σε κάθε αγγελία. Στο ${ATHENS.area} δεν εκδίδονται νέοι ΑΜΑ έως `
-          + `τις ${grDate(ATHENS.to)}. Το ίδιο ισχύει στην ${THESS.area} από ${grDate(THESS.from)} έως ${grDate(THESS.to)} (${THESS.extension}, ${THESS.extensionFek}).`,
+          + `Αριθμός Μητρώου Ακινήτου (ΑΜΑ) αναγράφεται σε κάθε αγγελία. ${STR_FREEZE_WHERE} ${STR_FREEZE_SOLD}`,
         link: { href: '/odigos/vraxyxronia-ama-prodiagrafes-2026', label: 'Ο οδηγός για τον ΑΜΑ και τις προδιαγραφές' },
+      },
+      {
+        q: 'Τι πρόστιμο έχει η βραχυχρόνια χωρίς ΑΜΑ;',
+        a: `Πρόστιμο ${STR_FINE_SHORT}. Στις ζώνες της αναστολής είναι μεγαλύτερο: ${STR_ZONE_FINE_TEXT}`,
+        link: { href: '/odigos/vraxyxronia-ama-prodiagrafes-2026', label: 'Όλα τα πρόστιμα της βραχυχρόνιας' },
       },
       {
         q: 'Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση;',

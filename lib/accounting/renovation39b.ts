@@ -53,12 +53,20 @@ export const RENO_39B_TO = '31/12/2027';
 /** Η νομική βάση, όπως γράφεται σε κάθε κείμενο που την επικαλείται. */
 export const RENO_39B_LAW = 'άρθρο 39Β ΚΦΕ (ν. 4172/2013), όπως αντικαταστάθηκε με τον ν. 5073/2023';
 export const RENO_39B_KYA = 'ΚΥΑ Α.1153/2025 (ΦΕΚ Β΄ 5933/05.11.2025)';
+/**
+ * Η βασική εφαρμοστική απόφαση: δικαιούχοι (άρθρο 2), επιλέξιμες εργασίες (άρθρο
+ * 3), παραστατικά με ΑΤΑΚ (άρθρο 4). Η Α.1153/2025 απλώς την τροποποιεί· ως τις
+ * 27/12/2026 οι σελίδες παρέπεμπαν μόνο στην τροποποιητική.
+ */
+export const RENO_39B_KYA_BASE = 'ΚΥΑ Α.1197/2024 (ΦΕΚ Β΄ 7123/27.12.2024)';
+/** Και οι δύο μαζί, όπως γράφονται στη νομική βάση. */
+export const RENO_39B_KYA_FULL = `${RENO_39B_KYA_BASE}, όπως τροποποιήθηκε με την ${RENO_39B_KYA.replace(/^ΚΥΑ /, '')}`;
 /** Η διάταξη που πήγε το τέλος του παραθύρου στο RENO_39B_TO. */
 export const RENO_39B_EXTENSION = 'άρθρο 18 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026)';
 /** Το τέλος που γράφει ακόμη η ΚΥΑ (άρθρο μόνο, παρ. 2), ώσπου να τροποποιηθεί. */
 export const RENO_39B_KYA_TO = '31/12/2026';
 /** Η σημείωση που συνοδεύει κάθε κείμενο με το RENO_39B_TO. */
-export const RENO_39B_KYA_NOTE = `Την παράταση έως ${RENO_39B_TO} τη δίνει το ${RENO_39B_EXTENSION}. Η εφαρμοστική ${RENO_39B_KYA} γράφει ακόμη ${RENO_39B_KYA_TO}, ώσπου να τροποποιηθεί.`;
+export const RENO_39B_KYA_NOTE = `Την παράταση έως ${RENO_39B_TO} τη δίνει το ${RENO_39B_EXTENSION}. Ο νόμος υπερισχύει της ${RENO_39B_KYA}, που γράφει ακόμη ${RENO_39B_KYA_TO}.`;
 /**
  * Ο ΠΑΛΙΟΣ κανόνας, μόνο για σύγκριση: το αρχικό άρθρο 39Β (ν. 4646/2019), για
  * δαπάνες 2020 έως 2022, έδινε μείωση 40% της επιλέξιμης δαπάνης. Με όριο
@@ -72,7 +80,9 @@ export interface RenovationCredit {
   materialsCounted: number;
   /** Επιλέξιμη δαπάνη: υπηρεσίες + υλικά που μετρούν, ΠΡΙΝ το ανώτατο όριο. */
   eligible: number;
-  /** Συνολική μείωση φόρου: ίση με την επιλέξιμη δαπάνη, έως 16.000€. */
+  /** Το ανώτατο όριο για το ποσοστό ιδιοκτησίας που δόθηκε. */
+  cap: number;
+  /** Συνολική μείωση φόρου: ίση με την επιλέξιμη δαπάνη, έως το όριο. */
   total: number;
   /** Μείωση ανά έτος, στα πέντε έτη, ΠΡΙΝ το όριο του φόρου κάθε έτους. */
   perYear: number;
@@ -92,6 +102,16 @@ export interface RenovationCredit {
   applied?: number;
 }
 
+/**
+ * Το ανώτατο όριο ανά ποσοστό ιδιοκτησίας: «Σε περίπτωση συνιδιοκτησίας το ανώτατο
+ * συνολικό όριο δαπάνης και η μείωση του φόρου εισοδήματος περιορίζονται με βάση το
+ * ποσοστό πλήρους κυριότητας» (Α.1197/2024, άρθρο 2 παρ. 1, ΦΕΚ Β΄ 7123/2024, σελ. 76101).
+ */
+export function renovationCap(ownershipPct = 100): number {
+  const p = Number.isFinite(ownershipPct) ? Math.min(100, Math.max(0, ownershipPct)) : 100;
+  return cents(RENO_39B_CAP * p / 100);
+}
+
 const pos = (n: number | null | undefined) => Math.max(0, Number.isFinite(n as number) ? (n as number) : 0);
 
 /**
@@ -101,17 +121,22 @@ const pos = (n: number | null | undefined) => Math.max(0, Number.isFinite(n as n
  * `renovationCredit({ services: 9000, materials: 5000 })` → υλικά 3.000,
  * επιλέξιμη 12.000, μείωση 12.000, 2.400 τον χρόνο.
  */
-export function renovationCredit(i: { services: number; materials: number; yearTaxes?: readonly number[] }): RenovationCredit {
+export function renovationCredit(i: {
+  services: number; materials: number; yearTaxes?: readonly number[];
+  /** Ποσοστό πλήρους κυριότητας όποιου πλήρωσε, 0 έως 100· χωρίς αυτό 100. */
+  ownershipPct?: number;
+}): RenovationCredit {
   const services = pos(i.services);
   const materialsCounted = cents(Math.min(pos(i.materials), services * RENO_39B_MATERIALS_SHARE));
   const eligible = cents(services + materialsCounted);
-  const total = Math.min(eligible, RENO_39B_CAP);
+  const cap = renovationCap(i.ownershipPct);
+  const total = Math.min(eligible, cap);
   const perYear = cents(total / RENO_39B_YEARS);
   const shares = Array.from({ length: RENO_39B_YEARS }, (_, k) =>
     k < RENO_39B_YEARS - 1 ? perYear : cents(total - perYear * (RENO_39B_YEARS - 1)));
-  if (!i.yearTaxes) return { materialsCounted, eligible, total, perYear, shares };
+  if (!i.yearTaxes) return { materialsCounted, eligible, cap, total, perYear, shares };
   const byYear = i.yearTaxes.slice(0, RENO_39B_YEARS).map((t, k) => renovationYearReduction(shares[k], t));
-  return { materialsCounted, eligible, total, perYear, shares, byYear, applied: cents(byYear.reduce((a, b) => a + b, 0)) };
+  return { materialsCounted, eligible, cap, total, perYear, shares, byYear, applied: cents(byYear.reduce((a, b) => a + b, 0)) };
 }
 
 /**

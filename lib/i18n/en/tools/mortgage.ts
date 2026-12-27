@@ -55,7 +55,7 @@ export const MORTGAGE_EN = {
   debts: 'Other monthly payments', debtsHint: 'Personal loans, cards, another mortgage.',
   first: 'First time borrowing?', yes: 'Yes', no: 'No',
   firstHint: (first: string, other: string) =>
-    `All payments together up to ${first} of net income the first time; up to ${other} if you already own property or have had a mortgage.`,
+    `All payments together up to ${first} of net income if you have never had a housing loan; up to ${other} if you have.`,
   capNeedRate: 'The maximum loan uses the rate and term above. Fill those in first.',
   capNeedIncome: 'The loan limit is calculated from net monthly income.',
   upTo: 'Loan up to', payUpTo: 'Payment up to',
@@ -86,7 +86,7 @@ export function mortgageFaqEn(x: { first: string; other: string }) {
     },
     {
       q: 'How much can be borrowed on a salary in Greece?',
-      a: `The Bank of Greece caps the payment: all loan payments together up to ${x.first} of net income for first-time borrowers and ${x.other} for everyone else (Executive Committee Act 227/1/08.03.2024, from 1 Jan 2025). What counts is whether the borrower is borrowing for the first time, not whether it is their first home.`,
+      a: `The Bank of Greece caps the payment: all loan payments together up to ${x.first} of net income if you have never had a housing loan and up to ${x.other} if you have (Executive Committee Act 227/1/08.03.2024, from 1 Jan 2025). What counts is a past housing loan, not whether you already own a home.`,
     },
     {
       q: 'Should I choose a fixed or floating rate for a Greek mortgage?',

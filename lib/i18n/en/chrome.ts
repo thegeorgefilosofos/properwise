@@ -33,7 +33,7 @@ export const CHROME_EN = {
     start: 'Start',
   },
   foot: {
-    about: ['ENFIA, rents and deadlines for every property in Greece.', 'For owners, property managers and accountants.'] as [string, string],
+    about: ['ENFIA, rents and deadlines in Greece.', 'For owners, managers and accountants.'] as [string, string],
     product: 'Product', home: 'Home', pricing: 'Plans and pricing', accountants: 'For accountants', faq: 'FAQ',
     guides: 'Guides',
     // Τα ίδια τέσσερα θέματα με την ελληνική στήλη (app/PublicChrome.tsx,

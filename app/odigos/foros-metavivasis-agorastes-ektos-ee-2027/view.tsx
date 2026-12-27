@@ -33,7 +33,8 @@ const ON = grDate(FROM);
 const MAIN = pct(RATES.main), USUAL = pct(RATES.usual), MUNI = pct(RATES.municipal);
 const TOTAL = pct(RATES.total), USUAL_TOTAL = pct(RATES.usualTotal);
 const EX = EXAMPLES[1];
-const CHECK = HUMAN_CHECKED ? `έλεγχος ${grDate(HUMAN_CHECKED)}` : TOOL_READ ? `χωρίς ανθρώπινο έλεγχο · ανάγνωση εργαλείου ${grDate(TOOL_READ)}` : 'χωρίς ανθρώπινο έλεγχο';
+const READ_ON = HUMAN_CHECKED ?? TOOL_READ;
+const CHECK = READ_ON ? `Πηγή διαβασμένη στις ${grDate(READ_ON)}` : 'Εθνικό Τυπογραφείο';
 
 const H1 = 'Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ: τι αλλάζει';
 const DESC = `Από ${ON} η κατοικία που αγοράζει φορολογικός κάτοικος εκτός ΕΕ/ΕΟΧ φορολογείται με ${MAIN} αντί για ${USUAL}. Ποιους αφορά, εξαιρέσεις και παραδείγματα.`;
