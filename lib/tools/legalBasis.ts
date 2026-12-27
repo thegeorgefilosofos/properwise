@@ -11,7 +11,7 @@ import { FIRST_YEAR_NEW_BRACKETS, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECE
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { fpRate, grDateOf } from '@/lib/core/format';
 import { ELECTRICITY_VAT_PCT } from '@/lib/energy/tariff';
-import { RENO_39B_LAW, RENO_39B_KYA } from '@/lib/accounting/renovation39b';
+import { RENO_39B_LAW, RENO_39B_KYA_FULL } from '@/lib/accounting/renovation39b';
 
 /** Ο υπολογιστής ΕΝΦΙΑ (/ypologismos-enfia). */
 export const ENFIA_LEGAL_BASIS =
@@ -27,7 +27,7 @@ export const RENT_LEGAL_BASIS =
 
 /** Ο υπολογιστής βραχυχρόνιας ή μακροχρόνιας (/vraxyxronia-i-makroxronia). */
 export const SHORT_LEGAL_BASIS =
-  'Τέλος ανθεκτικότητας στην κλιματική κρίση: ν. 5162/2024 · φορολογία ενοικίων: άρθρα 39-40 ΚΦΕ, '
+  'Τέλος ανθεκτικότητας στην κλιματική κρίση: άρθρο 44 ν. 5177/2025 · φορολογία ενοικίων: άρθρα 39-40 ΚΦΕ, '
   + 'κλίμακα ν. 5246/2025 · μητρώο βραχυχρόνιας διαμονής (ΑΜΑ): ΑΑΔΕ';
 
 /** Ο υπολογιστής καθαρής απόδοσης (/kathari-apodosi). */
@@ -40,7 +40,7 @@ export const YIELD_LEGAL_BASIS =
  * όπως το κρατά το lib/loans/affordability.ts.
  */
 export const LOAN_LEGAL_BASIS =
-  'Όριο δόσης προς εισόδημα: Τράπεζα της Ελλάδος, ΠΕΕ 227/1/08.03.2024 (ισχύς από 01/01/2025) · '
+  'Όριο δόσης προς εισόδημα: Τράπεζα της Ελλάδος, ΠΕΕ 227/1/08.03.2024, ΦΕΚ Β΄ 1716/15.03.2024 (ισχύς από 01/01/2025) · '
   + 'μέσο επιτόκιο νέων στεγαστικών και Euribor: Ευρωπαϊκή Κεντρική Τράπεζα, με στοιχεία της Τράπεζας της Ελλάδος';
 
 /**
@@ -49,7 +49,7 @@ export const LOAN_LEGAL_BASIS =
  */
 export const POWER_SOURCES =
   'Τιμές: τιμολόγια των παρόχων, διασταυρωμένα με το εργαλείο σύγκρισης της ΡΑΑΕΥ (energycost.gr) · '
-  + `ΕΤΜΕΑΡ: ν. 4001/2011 · ΦΠΑ ${fpRate(ELECTRICITY_VAT_PCT)} στην ηλεκτρική ενέργεια: Κώδικας ΦΠΑ (ν. 2859/2000)`;
+  + `ΕΤΜΕΑΡ: ν. 4001/2011 · ΦΠΑ ${fpRate(ELECTRICITY_VAT_PCT)} στην ηλεκτρική ενέργεια: Κώδικας ΦΠΑ (ν. 5144/2024), Παράρτημα ΙΙΙ παρ. 35`;
 
 /** Η μείωση φόρου για ανακαίνιση (/ypologismos-ekptosis-anakainisis): νόμος και εφαρμοστική απόφαση. */
-export const RENO_LEGAL_BASIS = `${RENO_39B_LAW} · ${RENO_39B_KYA}`;
+export const RENO_LEGAL_BASIS = `${RENO_39B_LAW} · ${RENO_39B_KYA_FULL}`;

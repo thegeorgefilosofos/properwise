@@ -29,6 +29,7 @@ import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { fe, feWhole, fpRate, grDate, grDateOf } from '@/lib/core/format';
 import { athensToday } from '@/lib/core/time';
+import { LateRebateNote } from '../odigos/epistrofi-enoikiou/LateRebateNote';
 import {
   RENTAL_TAX_BRACKETS_2026, rentalIncomeTax, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT,
   CLIMATE_LEVY_FROM_2025,
@@ -39,7 +40,7 @@ import { ENFIA_WEALTH_REDUCTION } from '@/lib/billing/enfia';
 import { greekPropertyTaxObligations } from '@/lib/tax/greekTaxCalendar';
 import { ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT } from '@/lib/tools/enfiaSchedule';
 import { CLIMATE_LEVY_AREA_SQM } from '@/lib/billing/climateLevyCategories';
-import { ATHENS_STR_FREEZE as ATHENS, THESS_STR_FREEZE as THESS } from '@/lib/market/greekMarket';
+import { ATHENS_STR_FREEZE as ATHENS } from '@/lib/market/greekMarket';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { PROTHESMIES_PATH, upcomingMonths } from '@/lib/seo/prothesmies';
@@ -51,6 +52,7 @@ import { GuideQuickAnswer } from '../odigos/GuideParts';
 import { LISTED_GUIDES } from '../odigos/guides';
 import { enfiaInstalmentRule, enfiaInstalmentDates } from '../odigos/enfiaText';
 import { STR_MAX_PROPERTIES, STR_BUSINESS_PROPERTIES, STR_BUSINESS_PROPERTIES_OR_MORE } from '../odigos/strText';
+import { STR_FINE_SHORT, STR_FREEZE_SOLD, STR_FREEZE_WHERE, STR_ZONE_FINE_TEXT } from '../odigos/strRules';
 import { MonthDeadlines } from '../prothesmies/MonthDeadlines';
 import { RuleList } from './RuleList';
 import { Crumbs, Section, Byline, TwoCol, FactCard, LinkBox, CardGrid, FaqGrid, Fold, rulesMeta, type CardItem, type Fact, type FaqItem } from './parts';
@@ -58,6 +60,9 @@ import { ruleRows } from './rules';
 import { hubUpdated } from './hubDates';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL, TENANTS_SLUG, type TopicHub } from './hubs';
 import { REBATE } from '@/lib/guides/rentRebate';
+import { CIVIL_LEASE } from '@/lib/guides/leaseCivil';
+import { LEASE_RETURN, BED_LETTING } from '@/lib/guides/leaseReturn';
+import { VACANT_TERMS } from '@/lib/accounting/updates2026';
 import { monthGen } from '@/lib/core/months';
 import { RENT_INDEX, RENT_INDEX_LATEST, indexMonthAcc } from '@/lib/market/cpi';
 
@@ -181,7 +186,7 @@ const COPY: Record<string, HubCopy> = {
       {
         q: 'Τι αλλάζει αν το ενοίκιο εισπράττεται με μετρητά;',
         a: `Για ενοίκιο κατοικίας, από ${BANK_FROM} η τεκμαρτή έκπτωση ${DEDUCTION} δίνεται μόνο όταν το μίσθωμα `
-          + 'εισπράττεται μέσω τράπεζας. Τα μετρητά δεν απαγορεύονται, αλλά τότε φορολογούνται ολόκληρα τα ακαθάριστα.',
+          + 'μπαίνει στον τραπεζικό λογαριασμό του ιδιοκτήτη. Με μετρητά φορολογούνται ολόκληρα τα ακαθάριστα και ο ενοικιαστής χάνει τις κρατικές ενισχύσεις για το ενοίκιο.',
         link: { href: '/odigos/enoikio-meso-trapezas', label: 'Ο οδηγός για το ενοίκιο μέσω τράπεζας' },
       },
       {
@@ -189,6 +194,24 @@ const COPY: Record<string, HubCopy> = {
         a: 'Στο Ε2, με κάθε ακίνητο σε δική του γραμμή, που υποβάλλεται μαζί με τη δήλωση Ε1. Τα σύνολα του Ε2 '
           + 'μεταφέρονται σε κωδικούς του Ε1.',
         link: { href: '/symplirosi-e2', label: 'Τι γράφεται σε κάθε στήλη του Ε2' },
+      },
+      {
+        q: 'Πότε το ενοίκιο δεν φορολογείται;',
+        a: `Όταν νοικιάζεις μακροχρόνια σπίτι έως ${VACANT_TERMS.maxSqm} τ.μ. που ήταν κλειστό ${VACANT_TERMS.vacantYears} χρόνια ή σε βραχυχρόνια μίσθωση. `
+          + `Η απαλλαγή κρατά ${VACANT_TERMS.months} μήνες και έχει κι άλλους όρους.`,
+        link: { href: '/odigos/forologia-enoikion-2026#apallagi', label: 'Όλοι οι όροι της απαλλαγής' },
+      },
+      {
+        q: 'Ο ενοικιαστής δεν πληρώνει. Τι κάνω;',
+        a: `Στέλνεις έγγραφη όχληση με δικαστικό επιμελητή. Αν περάσουν ${LEASE_RETURN.arrearsNoticeDays} ημέρες χωρίς πληρωμή, ο δικηγόρος σου ζητά διαταγή απόδοσης. `
+          + `Εκτελείται το νωρίτερο ${LEASE_RETURN.arrearsEnforceDays} ημέρες μετά την επίδοσή της (άρθρα 637 και 640 ΚΠολΔ). `
+          + 'Για να μη φορολογηθούν τα απλήρωτα ενοίκια, κινήσου πριν από τη λήξη της προθεσμίας της φορολογικής δήλωσης.',
+        link: { href: '/odigos/forologia-enoikion-2026#aneisprakta', label: 'Πώς δηλώνονται τα απλήρωτα ενοίκια' },
+      },
+      {
+        q: 'Έληξε το μισθωτήριο και ο ενοικιαστής δεν φεύγει. Τι κάνω;',
+        a: `Ζητάς διαταγή απόδοσης. Χρειάζεται εξώδικη πρόσκληση τουλάχιστον ${LEASE_RETURN.expiryNoticeMonths} μήνες πριν από τη λήξη. Αν η μίσθωση έγινε ήδη αορίστου χρόνου, `
+          + `${LEASE_RETURN.expiryNoticeMonths} μήνες πριν από την αίτηση. Η διαταγή εκτελείται το νωρίτερο ${LEASE_RETURN.expiryEnforceMonths} μήνες μετά την επίδοσή της (άρθρα 637 και 640 ΚΠολΔ).`,
       },
       {
         q: `Πόσο φόρο πληρώνω για ενοίκιο ${feWhole(RENT_MONTHLY)} τον μήνα;`,
@@ -267,19 +290,23 @@ const COPY: Record<string, HubCopy> = {
     facts: [
       { k: 'Κλίμακα ενοικίων με', v: STR_MAX_PROPERTIES },
       { k: 'Τεκμαρτή έκπτωση', v: DEDUCTION },
-      { k: 'Νέοι ΑΜΑ, κέντρο Αθήνας', v: `όχι ως ${grDate(ATHENS.to)}` },
+      { k: 'Πρώτη εγγραφή, κέντρο Αθήνας', v: `όχι ως ${grDate(ATHENS.to)}` },
     ],
     scale: [
-      { k: `τέλος ανά βράδυ, έως ${SQM} τ.μ.`, v: `${eur(LEVY.small.low)} έως ${eur(LEVY.small.high)}` },
-      { k: `τέλος ανά βράδυ, άνω των ${SQM} τ.μ.`, v: `${eur(LEVY.large.low)} έως ${eur(LEVY.large.high)}` },
+      { k: `Τέλος τη βραδιά, διαμέρισμα ή μονοκατοικία έως ${SQM} τ.μ.`, v: `${eur(LEVY.small.low)} ή ${eur(LEVY.small.high)}` },
+      { k: `Τέλος τη βραδιά, μονοκατοικία άνω των ${SQM} τ.μ.`, v: `${eur(LEVY.large.low)} ή ${eur(LEVY.large.high)}` },
     ],
     faq: [
       {
         q: 'Χρειάζομαι ΑΜΑ για να νοικιάσω σε Airbnb;',
         a: 'Ναι. Κάθε ακίνητο βραχυχρόνιας μίσθωσης εγγράφεται στο Μητρώο Ακινήτων Βραχυχρόνιας Διαμονής της ΑΑΔΕ και ο '
-          + `Αριθμός Μητρώου Ακινήτου (ΑΜΑ) αναγράφεται σε κάθε αγγελία. Στο ${ATHENS.area} δεν εκδίδονται νέοι ΑΜΑ έως `
-          + `τις ${grDate(ATHENS.to)}. Το ίδιο ισχύει στην ${THESS.area} από ${grDate(THESS.from)} έως ${grDate(THESS.to)} (${THESS.extension}, ${THESS.extensionFek}).`,
+          + `Αριθμός Μητρώου Ακινήτου (ΑΜΑ) αναγράφεται σε κάθε αγγελία. ${STR_FREEZE_WHERE} ${STR_FREEZE_SOLD}`,
         link: { href: '/odigos/vraxyxronia-ama-prodiagrafes-2026', label: 'Ο οδηγός για τον ΑΜΑ και τις προδιαγραφές' },
+      },
+      {
+        q: 'Τι πρόστιμο έχει η βραχυχρόνια χωρίς ΑΜΑ;',
+        a: `Πρόστιμο ${STR_FINE_SHORT}. Στις ζώνες της αναστολής είναι μεγαλύτερο: ${STR_ZONE_FINE_TEXT}`,
+        link: { href: '/odigos/vraxyxronia-ama-prodiagrafes-2026', label: 'Όλα τα πρόστιμα της βραχυχρόνιας' },
       },
       {
         q: 'Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση;',
@@ -305,8 +332,9 @@ const COPY: Record<string, HubCopy> = {
   },
   // ΓΡΑΜΜΕΝΟΣ ΓΙΑ ΤΟΝ ΕΝΟΙΚΙΑΣΤΗ (26/12/2026). Κάθε ισχυρισμός υπάρχει ήδη στον οδηγό της
   // επιστροφής ενοικίου ή στον υπολογιστή αναπροσαρμογής, με τους ίδιους αριθμούς από τον
-  // κώδικα. Κανένας νέος νομικός κανόνας εδώ· για εγγύηση, μισθωτήριο και παράδοση του
-  // σπιτιού δεν υπάρχει ακόμη οδηγός, άρα δεν γράφεται τίποτα.
+  // κώδικα. Από 27/12/2026 και τα δικαιώματα που δεν έχουν δικό τους οδηγό, καθένα με το
+  // άρθρο του: τριετία (άρθρο 2 ν. 1703/1987), καθυστέρηση (ΑΚ 597), λήξη (ΚΠολΔ 637 και
+  // 640), οικογενειακή στέγη (ΑΚ 612 και 612Α), κρεβάτια (άρθρο 65 ν. 5369/2026).
   [TENANTS_SLUG]: {
     answer: 'Το ενοίκιο κατοικίας αυξάνεται όσο ορίζει η σύμβαση, με σταθερό ποσοστό ή με τον ΔΤΚ της ΕΛΣΤΑΤ. '
       + `Για αναπροσαρμογή τον ${CPI_MONTH} ο δείκτης είναι ${CPI_NOW} και γενικό πλαφόν για κατοικία δεν υπάρχει. `
@@ -314,8 +342,8 @@ const COPY: Record<string, HubCopy> = {
       + `Πληρώνεται χωρίς αίτηση έως το τέλος ${REBATE_PAID}.`,
     lede: <>
       Εδώ είναι μαζί όσα έχει το PROPERWISE για όποιον νοικιάζει σπίτι: ο υπολογισμός της αναπροσαρμογής, η σύγκριση
-      των τιμολογίων ρεύματος και οι οδηγοί για την επιστροφή ενοικίου και για το ενοίκιο μέσω τράπεζας. Όλα
-      δουλεύουν χωρίς εγγραφή. Η <HubLink href={METHOD_PATH}>μεθοδολογία</HubLink> λέει από πού έρχεται κάθε αριθμός.
+      των τιμολογίων ρεύματος και οι οδηγοί για το πρωτόκολλο παράδοσης του σπιτιού, την απόδειξη ενοικίου, την
+      επιστροφή ενοικίου και το ενοίκιο μέσω τράπεζας. Όλα δουλεύουν χωρίς εγγραφή. Η <HubLink href={METHOD_PATH}>μεθοδολογία</HubLink> λέει από πού έρχεται κάθε αριθμός.
     </>,
     limits: 'rent',
     facts: [
@@ -363,6 +391,53 @@ const COPY: Record<string, HubCopy> = {
         a: 'Κατά κανόνα η επιστροφή δεν δίνεται. Η δήλωση μίσθωσης πρέπει να έχει υποβληθεί, έστω και εκπρόθεσμα, έως τις '
           + `${REBATE_DECL_BY} της χρονιάς πληρωμής και ο αριθμός της να είναι γραμμένος στη δήλωση εισοδήματος του ενοικιαστή.`,
         link: { href: '/odigos/epistrofi-enoikiou', label: 'Τι ζητά η επιστροφή από τη δήλωση μίσθωσης' },
+      },
+      {
+        q: 'Χάνω την επιστροφή αν πληρώνω το ενοίκιο με μετρητά;',
+        a: `Από ${BANK_FROM} ναι. Ο ενοικιαστής που δεν πληρώνει στον τραπεζικό λογαριασμό του ιδιοκτήτη χάνει κάθε κρατική ενίσχυση `
+          + 'για αυτή τη μίσθωση (άρθρο 210 παρ. 3 ν. 5222/2025).',
+        link: { href: '/odigos/enoikio-meso-trapezas', label: 'Ο οδηγός για το ενοίκιο μέσω τράπεζας' },
+      },
+      {
+        q: 'Πόσο διαρκεί το μισθωτήριο κατοικίας;',
+        a: `Τουλάχιστον ${CIVIL_LEASE.residentialMinYears} χρόνια, ακόμη κι αν γράφει λιγότερα ή δεν γράφει διάρκεια. Μικρότερη διάρκεια συμφωνείται μόνο με `
+          + `συμβολαιογραφικό έγγραφο, τουλάχιστον ${CIVIL_LEASE.shortenAfterMonths} μήνες μετά την έναρξη (άρθρο 2 ν. 1703/1987).`,
+      },
+      {
+        q: 'Άργησα το ενοίκιο. Μπορεί να με διώξει;',
+        a: 'Μπορεί να ξεκινήσει τη διαδικασία. Σε μίσθωση ενός έτους και πάνω η καταγγελία θέλει προθεσμία τουλάχιστον ενός μήνα. '
+          + 'Αν πληρώσεις μέσα σε αυτήν τα ενοίκια και τα έξοδά της, δεν ισχύει (άρθρο 597 του Αστικού Κώδικα). '
+          + `Μπορεί και να ζητήσει διαταγή απόδοσης, ${LEASE_RETURN.arrearsNoticeDays} ημέρες μετά από όχληση με δικαστικό επιμελητή. Αν πληρώσεις μέσα σε αυτές, `
+          + 'διαταγή δεν εκδίδεται, εκτός αν καθυστερείς επανειλημμένα (άρθρο 637 ΚΠολΔ).',
+      },
+      {
+        q: 'Έληξε το μισθωτήριο. Πότε πρέπει να φύγω;',
+        a: `Για να ζητήσει διαταγή απόδοσης, ο ιδιοκτήτης σε καλεί με εξώδικο τουλάχιστον ${LEASE_RETURN.expiryNoticeMonths} μήνες πριν από τη λήξη. `
+          + `Η διαταγή εκτελείται το νωρίτερο ${LEASE_RETURN.expiryEnforceMonths} μήνες μετά την επίδοσή της. Έχεις ${LEASE_RETURN.objectionWorkingDays} εργάσιμες ημέρες για ανακοπή `
+          + '(άρθρα 637 και 640 ΚΠολΔ). Μίλησε με δικηγόρο μόλις λάβεις το εξώδικο.',
+      },
+      {
+        q: 'Τι γίνεται με το σπίτι αν πεθάνει ο ενοικιαστής;',
+        a: 'Αν ήταν οικογενειακή στέγη, τη μίσθωση τη συνεχίζει ο ή η σύζυγος ή το μέρος του συμφώνου συμβίωσης. Για ζευγάρι χωρίς γάμο ή σύμφωνο '
+          + 'χρειάζεται η συναίνεση του ιδιοκτήτη, εκτός αν υπάρχουν κοινά παιδιά (άρθρο 612 του Αστικού Κώδικα).',
+      },
+      {
+        q: 'Επιτρέπεται να νοικιάζονται κρεβάτια ένα ένα;',
+        a: 'Όχι, όταν οι ένοικοι αλλάζουν συχνά και το σπίτι λειτουργεί σαν κοιτώνας. Τιμωρείται με φυλάκιση και πρόστιμο '
+          + `${feWhole(BED_LETTING.fine)}. Ο ιδιοκτήτης που το γνώριζε και το ανέχθηκε πληρώνει ${feWhole(BED_LETTING.landlordFine)} (άρθρο 65 ν. 5369/2026).`,
+      },
+      {
+        q: 'Τι υπογράφω όταν παραλαμβάνω το σπίτι;',
+        a: 'Το πρωτόκολλο παράδοσης και παραλαβής, που καταγράφει την κατάσταση του σπιτιού, τους μετρητές και τα κλειδιά. '
+          + 'Γράψε κάθε ελάττωμα που βλέπεις. Στη λήξη αποδίδεις το σπίτι όπως το παρέλαβες, χωρίς ευθύνη για τη φθορά της '
+          + 'συμφωνημένης χρήσης (άρθρα 592 και 599 του Αστικού Κώδικα).',
+        link: { href: '/odigos/protokollo-paradosis-paralavis-misthiou', label: 'Πρωτόκολλο παράδοσης και παραλαβής, με υπόδειγμα' },
+      },
+      {
+        q: 'Δικαιούμαι απόδειξη για το ενοίκιο που πληρώνω;',
+        a: 'Ναι. Όποιος πληρώνει έχει δικαίωμα να ζητήσει έγγραφη εξοφλητική απόδειξη (άρθρο 424 του Αστικού Κώδικα). '
+          + 'Όταν πληρώνεις μέσω τράπεζας, το αποδεικτικό της μεταφοράς δείχνει ημερομηνία, ποσό, πληρωτή και δικαιούχο.',
+        link: { href: '/odigos/apodeixi-enoikiou', label: 'Απόδειξη ενοικίου: τι γράφει και υπόδειγμα' },
       },
       {
         q: 'Μπορώ να φτιάξω λογαριασμό ως ενοικιαστής;',
@@ -486,6 +561,7 @@ export function HubPage({ hub }: { hub: TopicHub }) {
           </h1>
           <Byline updated={updated} checked={taxLimitAsOf(c.limits).checkedAt} anchor={{ href: '#nomiki-vasi', label: 'Νομική βάση' }} />
           <GuideQuickAnswer>{c.answer}</GuideQuickAnswer>
+          {hub.slug === TENANTS_SLUG && <LateRebateNote today={athensToday()} compact />}
           <p style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0, textWrap: 'pretty' }}>{c.lede}</p>
         </>} />
 

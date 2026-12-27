@@ -12,6 +12,7 @@
 import { readFileSync } from 'node:fs';
 import { HOME_HERO, HOME_TITLE, HOME_TITLE_LINES, HOME_TAB_TITLE, SHARE_IMAGE, PRODUCT_NAME } from '@/lib/core/site';
 import { SHARE_CARDS } from './og/shareCards';
+import { homeCopy } from './homeCopy';
 
 let passed = 0, failed = 0;
 const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed++; console.error('✗ ' + name); } };
@@ -30,6 +31,15 @@ ok('ο τίτλος δεν είναι το παλιό σύνθημα', !/απο�
 // τελειώνει σε άρθρο, πρόθεση ή «κάθε/every».
 const DANGLING = /(?:^|\s)(?:ο|η|το|οι|τα|τον|την|τη|του|της|των|τους|τις|για|σε|στο|στην|με|από|κάθε|a|an|the|for|of|to|every)$/iu;
 ok('καμία γραμμή του τίτλου δεν τελειώνει σε άρθρο', [...HOME_HERO.el.h1, ...HOME_HERO.en.h1].every(l => !DANGLING.test(l.trim())));
+// ΚΑΘΕ ΤΙΤΛΟΣ ΕΝΟΤΗΤΑΣ ΣΕ ΜΙΑ ΓΡΑΜΜΗ ΣΤΟ ΚΙΝΗΤΟ (27/12/2026, απόφαση ιδιοκτήτη): το μέγεθος
+// ακολουθεί το πλάτος της οθόνης (HomeStyles) και χωρά ως 28 χαρακτήρες.
+for (const l of ['el', 'en'] as const) {
+  const c = homeCopy(l);
+  const heads = [c.calcs.h, c.panel.title, c.demo.h, c.steps.title, c.proof.h, c.accountant.h, c.pricing.title, c.faq.title, c.close.h];
+  const long = heads.filter(h => [...h].length > 28);
+  ok(`${l}: κάθε τίτλος ενότητας ως 28 χαρακτήρες: ${long.join(' | ')}`, long.length === 0);
+  ok(`${l}: το κουμπί της κάρτας χωρά σε μία γραμμή`, [...c.first.cta].length <= 24 && [...c.cta].length <= 24);
+}
 ok('η καρτέλα έχει δικό της τίτλο', HOME_TAB_TITLE === 'Διαχείριση ακινήτων, φόρων και προθεσμιών');
 ok('ο τίτλος', HOME_TITLE === WANT);
 ok('οι δύο γραμμές του κάνουν τον τίτλο', HOME_TITLE_LINES.join(' ') === WANT);

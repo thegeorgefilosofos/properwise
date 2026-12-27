@@ -6371,18 +6371,12 @@ body:has(.po-tool-page) .po-cookie {
 .po-foot-bar > :first-child { grid-area: copy; }
 .po-foot-legal { grid-area: legal; }
 @media (max-width: 440px) {
-  .po-foot-legal > * { display: block; width: fit-content; }
-  .po-foot-legal > * + * { margin-top: 4px; }
+  /* ΜΙΑ ΓΡΑΜΜΗ, ΑΠΟ ΑΚΡΗ ΣΕ ΑΚΡΗ (27/12/2026). Οι τρεις σύνδεσμοι στέκονταν ο ένας κάτω
+     από τον άλλον, αριστερά, με τη δεξιά μισή οθόνη άδεια. Τώρα μοιράζονται τη γραμμή·
+     αν δεν χωρούν, αναδιπλώνονται. Κάθε στόχος αφής μένει 44. */
+  .po-foot-legal { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 16px; }
   .po-foot-legal > .po-foot-sep { display: none; }
-  /* Μόνος του στη γραμμή ο σύνδεσμος παύει να είναι λέξη μέσα σε πρόταση:
-     θέλει ολόκληρο στόχο αφής 44px, όπως κάθε άλλος του υποσέλιδου. */
-  .po-foot-legal > a { display: flex; align-items: center; min-height: 44px; margin-top: 0; }
-  /* ΙΔΙΟ ΒΗΜΑ ΣΕ ΚΑΘΕ ΓΡΑΜΜΗ (23/11/2026). Η βάση δεδομένων ήταν 18 ψηλή, οι
-     δύο σύνδεσμοι 44 με κενό 4 και η γλώσσα 12 πιο κάτω: τα κέντρα απείχαν 31,
-     48 και 56 στα 390. Τώρα κάθε γραμμή είναι 44 χωρίς κενό και η γλώσσα
-     κολλά στην από πάνω της: βήμα 44 από τη βάση ως τη γλώσσα. */
-  .po-foot-legal > span:not(.po-foot-sep) { display: flex; align-items: center; min-height: 44px; }
-  .po-foot-legal > * + * { margin-top: 0; }
+  .po-foot-legal > a, .po-foot-legal > span:not(.po-foot-sep) { display: flex; align-items: center; min-height: 44px; }
   .po-foot-bar > .pw-lang-foot, .po-foot-bar > .pub-theme-foot { margin-top: -12px; }
 }
 /* ΚΑΙ ΣΤΗΝ ΤΑΜΠΛΕΤΑ (27/10/2026). Πάνω από τα 440 ο σύνδεσμος μένει μέσα στη
@@ -6419,6 +6413,8 @@ body:has(.po-tool-page) .po-cookie {
 @media (max-width: 720px) {
   .po-foot-bar { row-gap: 12px; }
   .po-socials { margin-block: -6px; }
+  .lp-foot > :first-child { text-align: center; }
+  .lp-foot > :first-child > .lp-brand { margin-inline: auto; }
 }
 /* ΔΥΟ ΕΠΙ ΔΥΟ ΑΠΟ ΤΑ 1024 ΚΑΙ ΚΑΤΩ ΚΑΙ ΣΤΟ ΤΗΛΕΦΩΝΟ (01.10.2026). Στα 768 οι
    τέσσερις στήλες έπαιρναν από 180 και τύλιγαν τα μισά λεκτικά σε δύο
@@ -7308,6 +7304,10 @@ details.lp-faq-more[open] > div > details.lp-faq:first-child { border-top: none;
   .po-table.po-stack tbody td[data-label]::before {
     content: attr(data-label); color: var(--text-tertiary); white-space: normal; text-align: left;
   }
+  /* Κείμενο ολόκληρης πρότασης κάτω από το όνομα της στήλης: δίπλα του, η
+     ετικέτα «Ανακαίνιση Κατοικίας» έμενε 17 εικονοστοιχεία και έσπαγε σε
+     γράμματα στα 390 (27/12/2026). */
+  .po-table.po-stack tbody td.po-stack-full[data-label] { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
 .gd-date-m { display: inline-block; min-width: 2.2em; }
 .gd-table .po-table tbody th { color: var(--text-secondary); }

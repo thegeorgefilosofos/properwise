@@ -15,8 +15,10 @@ export interface FirstLookWords {
   next: string; nextTitle: string; nextWhen: string;
   /** [χωρίς ενοίκιο, με ενοίκιο] */
   folder: string; folderOf: readonly [string, string]; folderNote: readonly [string, string];
-  /** Το κουμπί με ενοίκιο («Αποθήκευσέ το…») και χωρίς («Ξεκίνα χωρίς συνδρομή»). */
-  cta: string; ctaPlain: string; note: string;
+  /** Το κουμπί με ενοίκιο («Αποθήκευση υπολογισμού») και χωρίς («Ξεκίνα χωρίς συνδρομή»). */
+  cta: string; ctaPlain: string;
+  /** Δύο προτάσεις, μία ανά γραμμή στο κινητό. */
+  note: readonly [string, string];
   /** Η γραμμή για όποιον δεν εισπράττει ενοίκιο: [ερώτηση, διεύθυνση, σύνδεσμος]. */
   others: readonly (readonly [string, string, string])[];
   /** Η σύνοψη του αναγνώστη οθόνης, με «{tax}» στη θέση του φόρου. */

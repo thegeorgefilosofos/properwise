@@ -13,7 +13,8 @@ import { ToolClampNote } from '@/app/ToolNotes';
 import { MONTHS_NOM } from '@/lib/core/months';
 import { offeredIncomeYears } from '@/lib/core/declarationYear';
 import { FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
-import { e2Guide, E2_OWN_PAPERS, type E2Use } from '@/lib/tools/e2Odigos';
+import { e2Guide, E2_OWN_PAPERS, OWN_USE_RATE, type E2Use } from '@/lib/tools/e2Odigos';
+import { e1CodeFor, isStorageOrParking } from '@/lib/accounting/e1Codes';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
 import { ToolNumField, ToolFields, ToolSeg, ToolHero } from '@/app/ToolParts';
 import { ToolSelect } from '@/app/ToolSelect';
@@ -24,6 +25,7 @@ import { localHref } from '@/lib/i18n/paths';
 import { ToolCtaHref } from '@/app/ToolCtaLink';
 import { toolRentHref } from '@/lib/tools/toolCarry';
 
+const OWN_PCT = OWN_USE_RATE * 100;
 const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
 const pad = (n: number) => String(n).padStart(2, '0');
 const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -46,22 +48,25 @@ export function E2Calculator({ today, cta }: { today: string; cta: ReactNode }) 
   // Τα αγγλικά από τον πάροχο του /en (lib/i18n/toolEn.ts)· εδώ δεν εισάγεται
   // κανένα αγγλικό λεξικό, ώστε να μην κατεβαίνει στα ελληνικά.
   const { en: X, locale } = useToolDict('e2'), en = X !== undefined, E = (X?.E ?? NO_EN) as E2En, path = localHref(locale, PATH);
-  const { fe, fn } = fmtFor(locale);
+  const { fe, fn, fpRate } = fmtFor(locale);
   const monthNames: readonly string[] = en ? E.months : MONTHS_NOM;
   const months = en ? monthOpts(E.months) : MONTH_OPTS;
   const propTypes = en ? PROP_TYPES.map(p => ({ value: p.value, label: E.propType(p.value, p.label) })) : PROP_TYPES;
   const years = useMemo(() => offeredIncomeYears(today, FIRST_YEAR_NEW_BRACKETS - 1), [today]);
   const [v, set] = useToolState(SPEC, path, x => ({ ...x, etos: years.map(String).includes(x.etos) ? x.etos : String(openingYear(today, years)) }));
-  const ids = { enoikio: useId(), pososto: useId(), tm: useId() };
+  const ids = { enoikio: useId(), pososto: useId(), tm: useId(), axia: useId() };
   const year = Number(v.etos);
   const use = (['lease', 'own_use', 'vacant'].includes(v.xrisi) ? v.xrisi : 'lease') as E2Use;
   const a = Math.min(12, Math.max(1, Number(v.apo) || 1)), b = Math.min(12, Math.max(a, Number(v.eos) || 12));
   const g = e2Guide({
     year, propType: v.typos, use, leaseCategory: v.misthosi === 'commercial' ? 'commercial' : 'residential',
     monthly: amount(v.enoikio), from: `${year}-${pad(a)}-01`, to: `${year}-${pad(b)}-${pad(lastDay(year, b))}`,
-    ownershipPct: Math.min(100, amount(v.pososto) || 100), sqm: amount(v.tm) || undefined, floor: v.orofos || undefined,
+    ownershipPct: Math.min(100, amount(v.pososto) || 100), objectiveValue: amount(v.axia), sqm: amount(v.tm) || undefined, floor: v.orofos || undefined,
   });
   const code = g.e1.lines[0];
+  // Επαγγελματικός χώρος ή γη σε ιδιοχρησιμοποίηση: ο κωδικός υπάρχει πριν γραφτεί αξία.
+  const ownCode = use === 'own_use' ? e1CodeFor(v.typos, 'own_use') : null;
+  const owned = ownCode?.ok ? ownCode.code : null;
 
   return (
     <div style={{ fontFamily: T.font.sans }}>
@@ -83,13 +88,18 @@ export function E2Calculator({ today, cta }: { today: string; cta: ReactNode }) 
           ]}/>
           {use === 'lease' && <>
             <ToolSeg label={en ? E.lease : 'Μίσθωση'} value={v.misthosi === 'commercial' ? 'commercial' : 'residential'} onChange={x => set('misthosi', x)}
-              options={[{ value: 'residential', label: en ? E.residential : 'Κατοικίας' }, { value: 'commercial', label: en ? E.commercial : 'Επαγγελματική' }]}/>
+              options={isStorageOrParking(v.typos)
+                ? [{ value: 'residential', label: en ? E.toIndividual : 'Σε ιδιώτη' }, { value: 'commercial', label: en ? E.toBusiness : 'Σε επιχείρηση' }]
+                : [{ value: 'residential', label: en ? E.residential : 'Κατοικίας' }, { value: 'commercial', label: en ? E.commercial : 'Επαγγελματική' }]}/>
             <ToolNumField id={ids.enoikio} label={en ? E.rent : 'Μηνιαίο μίσθωμα'} value={v.enoikio} onChange={x => set('enoikio', x)} unit="€"
               hint={en ? E.rentHint : 'Όλο το μίσθωμα του ακινήτου, όχι μόνο το μερίδιο.'}/>
             <ToolSelect label={en ? E.from : 'Από'} value={String(a)} onChange={x => set('apo', x)} options={months}/>
             <ToolSelect label={en ? E.to : 'Έως'} value={String(b)} onChange={x => set('eos', x)} options={months.filter(o => Number(o.value) >= a)}/>
           </>}
+          {owned && <ToolNumField id={ids.axia} label={en ? E.value : 'Αντικειμενική αξία'} value={v.axia} onChange={x => set('axia', x)} unit="€"
+            hint={en ? E.valueHint : 'Ολόκληρου του ακινήτου, στο τέλος του έτους.'}/>}
         </ToolFields>
+        {owned && <ToolClampNote notes={[amountNote(en ? E.value : 'Αντικειμενική αξία', v.axia, en)]}/>}
         {use === 'lease' && <ToolClampNote notes={[amountNote(en ? E.rent : 'Μηνιαίο μίσθωμα', v.enoikio, en)]}/>}
       </Group>
 
@@ -108,8 +118,8 @@ export function E2Calculator({ today, cta }: { today: string; cta: ReactNode }) 
       <div className="po-tool-result" style={{ marginTop: 20, padding: 'clamp(18px, 4vw, 26px)', borderRadius: T.radius.card,
         background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', boxShadow: 'var(--well-inset)' }}>
         <ToolHero primary={{ label: en ? E.gross : 'Ακαθάριστο στο Ε2', value: fe(g.gross) }}
-          secondary={[{ label: en ? E.monthsLabel : 'Μήνες', value: fn(g.months) }, { label: en ? E.code : 'Κωδικός Ε1', value: code ? `${code.code} / ${code.spouseCode}` : (en ? E.none : 'κανένας') }]}/>
-        <LiveResult say={en ? E.say(fe(g.gross), fn(g.months), code?.code) : `Ακαθάριστο ${fe(g.gross)}, ${fn(g.months)} μήνες${code ? `, κωδικός Ε1 ${code.code}` : ''}.`}/>
+          secondary={[...(owned ? [] : [{ label: en ? E.monthsLabel : 'Μήνες', value: fn(g.months) }]), { label: en ? E.code : 'Κωδικός Ε1', value: code ?? owned ? `${(code ?? owned)!.code} / ${(code ?? owned)!.spouseCode}` : (en ? E.none : 'κανένας') }]}/>
+        <LiveResult say={en ? E.say(fe(g.gross), fn(g.months), code?.code) : `Ακαθάριστο ${fe(g.gross)}${owned ? '' : `, ${fn(g.months)} μήνες`}${code ? `, κωδικός Ε1 ${code.code}` : ''}.`}/>
         <div className="po-table-box gd-table" style={{ marginTop: 20 }}>
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
             <table className="po-table po-stack" style={{ ['--tbl-min' as string]: '420px' }}>
@@ -131,10 +141,16 @@ export function E2Calculator({ today, cta }: { today: string; cta: ReactNode }) 
           </div>
         </div>
         {en ? <p style={NOTE}>
-          {code ? E.codeNote(code.code, code.spouseCode) : use === 'own_use' ? E.ownUseNote : E.vacantNote}
+          {owned ? E.ownBusinessNote(fpRate(OWN_PCT), owned.code, owned.spouseCode) + (isStorageOrParking(v.typos) ? E.nearHomeNote : '') + (v.typos === 'land' ? E.farmNote : E.businessNote) : code ? E.codeNote(code.code, code.spouseCode) : use === 'own_use' ? E.ownUseNote : E.vacantNote}
           {E.expenses}
         </p> : <p style={NOTE}>
-          {code
+          {owned
+            ? <>Στη στήλη 15 μπαίνει τεκμαρτό εισόδημα, το {fpRate(OWN_PCT)} της αντικειμενικής αξίας. Πηγαίνει στον κωδικό {owned.code} του Ε1 ({owned.spouseCode} για τον ή τη σύζυγο).
+              {isStorageOrParking(v.typos) && <> Αν τον χώρο τον χρησιμοποιείς για την κύρια κατοικία σου και είναι σε κοντινή οικοδομή, δεν λογίζεται εισόδημα.</>}
+              {v.typos === 'land'
+                ? <> Στη γη που καλλιεργεί ο ίδιος ο αγρότης για την επιχείρησή του δεν λογίζεται εισόδημα.</>
+                : <> Αν στεγάζει δική σου επιχείρηση, ρώτησε τον λογιστή.</>}</>
+            : code
             ? <>Το ποσό της στήλης 13 μεταφέρεται στο Ε1, πίνακας 4Δ2, στον κωδικό {code.code} ({code.spouseCode} για τον ή τη σύζυγο): {code.label}.</>
             : use === 'own_use' ? <>Η ιδιοχρησιμοποίηση κατοικίας δεν έχει ακαθάριστο ούτε κωδικό στον πίνακα 4Δ2: δηλώνεται μόνο στη στήλη 17.</>
             : <>Το κενό ακίνητο δηλώνεται με «ΚΕΝΟ» στη στήλη 17, χωρίς ποσό και χωρίς κωδικό στο Ε1.</>}

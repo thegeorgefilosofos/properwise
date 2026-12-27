@@ -6,6 +6,7 @@ import {
   FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_NEW_BRACKETS, RENTAL_TAX_BRACKETS_2026,
   rentalBracketsForYear, rentalIncomeTax, marginalRate, type TaxBracket,
 } from '@/lib/billing/greekTax';
+import { REBATE } from '@/lib/guides/rentRebate';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { longDateEn } from '@/lib/i18n/en/dates';
 import { publicMetadata } from '../../../publicMetadata';
@@ -62,7 +63,7 @@ const EX = bankExample(700);
 const EX_HIGH = bankExample(1_800);
 
 const H1 = `Rent through a bank in Greece: what changes from ${BANK_FROM}`;
-const DESC = `From ${BANK_FROM}, residential rent taken in cash in Greece loses the ${DEDUCTION} standard deduction. What counts as a bank payment and the rules for ${Y1} and ${Y2}.`;
+const DESC = `From ${BANK_FROM}, rent paid in cash in Greece costs the landlord the ${DEDUCTION} deduction and the tenant state rent benefits. The rules for ${Y1} and ${Y2}.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-rent-bank') });
@@ -79,7 +80,11 @@ const FAQ: EnFaq[] = [
   },
   {
     q: 'Does a payment through IRIS count?',
-    a: 'Yes. The law asks for rent to be paid by electronic or bank means into a landlord’s account declared to AADE. A deposit, a bank transfer and IRIS all pay rent into such an account; cash in hand does not.',
+    a: 'Yes. What counts is where the money lands: the landlord’s bank account declared to AADE. A deposit, a bank transfer and IRIS all pay rent into such an account; cash in hand does not.',
+  },
+  {
+    q: 'What does a tenant lose by paying in cash?',
+    a: `From ${BANK_FROM}, every state benefit or allowance for rent on that lease (Article 210(3) of Law 5222/2025). That includes the annual rent rebate.`,
   },
   {
     q: `Does it affect the ${Y2} and ${FIRST_YEAR_BANK_RECEIPT} tax returns?`,
@@ -95,9 +100,9 @@ const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }
 const STRONG = { color: 'var(--text-primary)' } as const;
 
 // The answer first (22/12/2026), 40 to 60 words, with the worked example from the engine.
-const QUICK = `From ${BANK_FROM}, the ${DEDUCTION} standard deduction on residential rent applies only if the rent is paid through a bank or `
-  + `other electronic means (Law 5222/2025, Article 210). Rent taken in cash is taxed in full instead of ${TAXED}: on ${f.feWhole(EX.monthly)} `
-  + `a month, that is ${f.feWhole(EX.diff)} more tax a year. Income for ${Y1} and ${Y2} is not affected.`;
+const QUICK = `From ${BANK_FROM}, the ${DEDUCTION} standard deduction on residential rent applies only if the rent is paid into the `
+  + `landlord’s bank account (Law 5222/2025, Article 210). In cash, a rent of ${f.feWhole(EX.monthly)} a month costs `
+  + `${f.feWhole(EX.diff)} more tax a year, and the tenant loses state rent benefits. Income for ${Y1} and ${Y2} is not affected.`;
 
 export default function Page() {
   const sections = [
@@ -111,10 +116,15 @@ export default function Page() {
           <li><strong style={STRONG}>The brackets don’t change:</strong>{` ${series(NEW)}, with ${TOP} only above ${THRESHOLD}. They are set by a separate rule (Law 5246/2025), with its own start date.`}</li>
         </ul>
         <p className="lg-p">The brackets and the deduction are explained in full in the guide <Link href={RENT_GUIDE} className="lp-link" style={LINK}>Greek rental income tax in 2026</Link>.</p>
+        <p className="lg-p">It covers rent the tenant doesn’t deduct as a business expense: homes, but also a parking space let to an individual.</p>
       </>,
     },
     {
-      id: 'start', over: '2. Start date', title: 'When does it start?',
+      id: 'tenant', over: '2. The tenant', title: 'What does the tenant lose by paying in cash?',
+      body: <p className="lg-p">{`From ${BANK_FROM} a tenant who pays residential rent in cash is excluded, for that lease, from every state benefit or allowance for rent (Article 210(3) of Law 5222/2025). That includes the annual rent rebate of up to ${f.feWhole(REBATE.cap)}. Paying through a bank suits both sides.`}</p>,
+    },
+    {
+      id: 'start', over: '3. Start date', title: 'When does it start?',
       body: <>
         <p className="lg-p">{`The penalty starts on ${BANK_FROM}, under AADE Decision A.1187/2026 (Government Gazette B 5590/17.09.2026). It is the third start date to be set:`}</p>
         <ul className="lg-ul">
@@ -122,23 +132,23 @@ export default function Page() {
           <li><strong style={STRONG}>1 October 2026:</strong>{' the first postponement, under Article 48 of Law 5294/2026.'}</li>
           <li><strong style={STRONG}>{`${BANK_FROM}:`}</strong>{' the current start, under Decision A.1187/2026.'}</li>
         </ul>
-        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`For ${FIRST_YEAR_BANK_RECEIPT}, the penalty covers rent collected in cash from ${BANK_FROM}. How the year is split on the tax return is something to confirm with an accountant.`}</div>
+        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`For ${FIRST_YEAR_BANK_RECEIPT}, the penalty covers rent collected in cash from ${BANK_FROM}. There is no official guidance yet on how to split the year on the tax return.`}</div>
       </>,
     },
     {
-      id: 'bank-payment', over: '3. How rent is paid', title: 'What counts as paying through a bank?',
+      id: 'bank-payment', over: '4. How rent is paid', title: 'What counts as paying through a bank?',
       body: <>
-        <p className="lg-p">The law asks for rent to be paid by electronic or bank means into a landlord’s account declared to AADE. In practice:</p>
+        <p className="lg-p">What counts is where the money lands: the landlord’s bank account declared to AADE. In practice:</p>
         <ul className="lg-ul">
           <li>A deposit of the rent into the landlord’s account.</li>
           <li>A bank transfer from the tenant’s account.</li>
           <li>A payment through IRIS, Greece’s real-time instant payment system.</li>
         </ul>
-        <p className="lg-p">Cash doesn’t meet the condition. If you’re not sure whether another way of paying meets it, check with an accountant.</p>
+        <p className="lg-p">Cash doesn’t meet the condition, even with a signed receipt.</p>
       </>,
     },
     {
-      id: 'transition', over: '4. In the meantime', title: `What applies to rent before ${BANK_FROM}?`,
+      id: 'transition', over: '5. In the meantime', title: `What applies to rent before ${BANK_FROM}?`,
       body: <>
         <p className="lg-p">{`For ${Y1} and ${Y2} income, the ${DEDUCTION} standard deduction applies however the rent is collected. Even if the tenant pays in cash during those years, taxable income stays at ${TAXED} of gross rent.`}</p>
         <ul className="lg-ul">
@@ -150,7 +160,7 @@ export default function Page() {
       </>,
     },
     {
-      id: 'example', over: '5. Example', title: `What is the ${DEDUCTION} worth in euros?`,
+      id: 'example', over: '6. Example', title: `What is the ${DEDUCTION} worth in euros?`,
       body: <>
         <p className="lg-p">{`An apartment let for ${f.feWhole(EX.monthly)} a month all year, the only income from property, with the ${FIRST_YEAR_NEW_BRACKETS} brackets:`}</p>
         <ul className="lg-ul">
@@ -164,12 +174,12 @@ export default function Page() {
       </>,
     },
     {
-      id: 'next-steps', over: '6. In practice', title: 'What should a landlord do before it starts?',
+      id: 'next-steps', over: '7. In practice', title: 'What should a landlord do before it starts?',
       body: <>
         <ul className="lg-ul">
           <li>Agree with the tenant that rent will be paid into an account or through IRIS.</li>
           <li>Give them the IBAN of the account you collect rent into.</li>
-          <li>Make sure the account is declared to AADE. How to declare it is something to confirm with an accountant.</li>
+          <li>Make sure the account is declared to AADE. If you’re not sure it is, ask your accountant.</li>
           <li>Keep proof for every rent payment: the account statement or the deposit slip.</li>
           <li>{`If the tenant pays in cash today, agree the change before ${BANK_FROM}.`}</li>
         </ul>
@@ -179,11 +189,11 @@ export default function Page() {
   return (
     <GuideShellEn share="en-guide-rent-bank" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`Collecting residential rent through a bank and the ${DEDUCTION} standard deduction in Greek income tax`}
       intro={<>
-        <p className="lg-p">{`The rule was passed in 2025 and its start date has been moved twice. For ${Y1} and ${Y2} income, the deduction applies however the rent is collected. This guide explains what changes, what it costs in euros and what to ask the tenant before it starts.`}</p>
+        <p className="lg-p">{`The rule was passed in 2025 and its start date has been moved twice. For ${Y1} and ${Y2} income, the deduction applies however the rent is collected. This guide explains what changes, what it costs in euros and what to do before it starts.`}</p>
       </>}
       sections={sections}
       sources={[
-        <>{'Collecting rent through a bank: Article 210 of '}<a href={LAW_5222_PDF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5222/2025 (Government Gazette A 134/28.07.2025)</a>{', adding paragraph 5 to Article 39 of the Income Tax Code.'}</>,
+        <>{'Collecting rent through a bank: Article 210 of '}<a href={LAW_5222_PDF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5222/2025 (Government Gazette A 134/28.07.2025)</a>{', adding paragraph 5 to Article 39 of the Income Tax Code. Paragraph 3 of Article 210 covers the tenant.'}</>,
         `Start date: set at 1 April 2026 by Article 129(1) of Law 5264/2025 (Government Gazette A 239/19.12.2025), moved to 1 October 2026 by Article 48 of Law 5294/2026 (Government Gazette A 58/08.04.2026) and to ${BANK_FROM} by AADE Decision A.1187/2026 (Government Gazette B 5590/17.09.2026).`,
         `Standard deduction of ${DEDUCTION}: Article 39(3)(a) of Law 4172/2013 (Income Tax Code).`,
         <>{`Rental income brackets ${FIRST_YEAR_NEW_BRACKETS} (${scale(NEW)}, top rate above ${THRESHOLD}): Article 8 of `}<a href={LAW_5246_PDF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5246/2025 (Government Gazette A 198/11.11.2025)</a>{'.'}</>,

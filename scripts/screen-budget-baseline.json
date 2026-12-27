@@ -211,7 +211,7 @@
     },
     "app/symplirosi-e2/page.tsx": {
       "primary": 0,
-      "words": 269
+      "words": 175
     },
     "app/tameio/page.tsx": {
       "primary": 1,
@@ -243,7 +243,7 @@
     },
     "app/ypologismos-ekptosis-anakainisis/page.tsx": {
       "primary": 0,
-      "words": 261
+      "words": 224
     },
     "app/ypologismos-enfia/page.tsx": {
       "primary": 0,
@@ -255,7 +255,7 @@
     },
     "app/ypologismos-stegastikou-daneiou/page.tsx": {
       "primary": 0,
-      "words": 857
+      "words": 856
     }
   }
 }

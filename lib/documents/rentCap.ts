@@ -62,6 +62,20 @@ export const rentCap2027En = (date: (iso: string) => string = fmtFor('en').date)
  */
 export const rentCapNewLease = (year: number): string =>
   `Ο νόμος δεν εξαιρεί ρητά τις νέες μισθώσεις. Κατά την κρατούσα ερμηνεία το όριο αφορά την αναπροσαρμογή υφιστάμενου μισθώματος, οπότε σε νέα μίσθωση του ${year} το αρχικό μίσθωμα συμφωνείται ελεύθερα.`;
+/**
+ * Η μίσθωση που ξεκίνησε μέσα στο 2026, το 2027. Το άρθρο 140 παρ. 1 ν. 5371/2026 μετρά
+ * «επί του μισθώματος του έτους 2026»: τέτοια μίσθωση έχει μίσθωμα του 2026, άρα έχει και
+ * όριο. Ίδια λογική με το `rentCapPct` (lib/documents/rentAdjustment.ts).
+ */
+export const rentCapSecondYear = (): string => {
+  const y = Number(COMMERCIAL_RENT_CAP_2027.from.slice(0, 4));
+  return `Μίσθωση που ξεκίνησε μέσα στο ${y - 1} δεν είχε όριο το ${y - 1}. Για αναπροσαρμογή μέσα στο ${y} έχει: έως ${fpRate(COMMERCIAL_RENT_CAP_2027.pct)} πάνω στο μίσθωμα του ${y - 1}.`;
+};
+/** Ο αγγλικός δίδυμος του `rentCapSecondYear`. */
+export const rentCapSecondYearEn = (): string => {
+  const y = Number(COMMERCIAL_RENT_CAP_2027.from.slice(0, 4));
+  return `A lease that started in ${y - 1} had no cap in ${y - 1}. For an increase in ${y} it does: up to ${fmtFor('en').fpRate(COMMERCIAL_RENT_CAP_2027.pct)} of the ${y - 1} rent.`;
+};
 /** Ο αγγλικός δίδυμος του `rentCapNewLease`. */
 export const rentCapNewLeaseEn = (year: number): string =>
   `The law does not explicitly exclude new leases. The prevailing reading is that the cap governs the adjustment of an existing rent, so on a new lease signed in ${year} the starting rent is agreed freely.`;

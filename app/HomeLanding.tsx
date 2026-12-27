@@ -17,7 +17,6 @@ import { SPEC as ENFIA_SPEC } from '@/lib/tools/enfiaSpec';
 import { ENFIA_FLOOR_SHORT_EN, enfiaAgeChoicesEn } from '@/lib/i18n/en/tools/enfia';
 import { rateScale, ratePct } from '@/app/odigos/taxText';
 import { allRuleRows } from '@/app/thema/rules';
-import { createClient } from '@/lib/supabase/server';
 import { localHref, enPathFor } from '@/lib/i18n/paths';
 import type { Locale } from '@/lib/i18n/locale';
 import { T } from '@/components/tokens';
@@ -60,20 +59,21 @@ import { firstLookFacts } from '@/lib/home/firstLookFacts';
 /** Το πλέγμα της αρχικής: 1240 περιεχόμενο, όπως η κεφαλίδα (`--hc-max`, HomeStyles). */
 const hw = { ...wrap, maxWidth: 'var(--hc-max)' } as const;
 const arrow = <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
-/** Η γραμμή εμπιστοσύνης (hero και κλείσιμο): δύο προτάσεις που σπάνε μόνο ανάμεσά τους. */
+/** Η γραμμή εμπιστοσύνης (hero και κλείσιμο): δύο προτάσεις που σπάνε μόνο ανάμεσά τους
+    και μόνο όπου δεν χωρούν σε μία γραμμή. */
 const TrustLine = ({ c }: { c: ReturnType<typeof homeCopy> }) => (
-  <p className="hm-trust"><span className="hm-trust-line">{c.trust[0]}</span>{' '}<br className="hc-br-m" /><span className="hm-trust-line">{c.trust[1]}</span></p>
+  <p className="hm-trust"><span className="hm-trust-line">{c.trust[0]}</span>{' '}<span className="hm-trust-line">{c.trust[1]}</span></p>
 );
 
-export default async function HomeLanding({ locale, description, pageName, session = false }: {
+export default function HomeLanding({ locale, description, pageName, loggedIn = false }: {
   locale: Locale; description: string; pageName: string;
   /**
-   * Αν η σελίδα ρωτά τη συνεδρία. Η προαποδομένη αρχική (app/page.tsx,
-   * app/en/view.tsx) ΔΕΝ τη ρωτά: μία ανάγνωση cookie θα την έκανε απόδοση ανά
-   * αίτημα για όλους. Τη ρωτά μόνο η εκδοχή που σερβίρει ο διαμεσολαβητής σε
-   * όποιον κουβαλά cookie συνεδρίας (lib/security/staticCsp.ts).
+   * Αν ο επισκέπτης έχει συνδεθεί. Η προαποδομένη αρχική (app/page.tsx,
+   * app/en/view.tsx) ΔΕΝ το ρωτά: μία ανάγνωση cookie θα την έκανε απόδοση ανά
+   * αίτημα για όλους. Το δίνει μόνο η εκδοχή που σερβίρει ο διαμεσολαβητής σε
+   * όποιον κουβαλά cookie συνεδρίας (app/home-in/loggedIn.ts, lib/security/staticCsp.ts).
    */
-  session?: boolean;
+  loggedIn?: boolean;
 }) {
   const c = homeCopy(locale);
   const g = (t: string) => glue(t, locale);
@@ -82,14 +82,6 @@ export default async function HomeLanding({ locale, description, pageName, sessi
   const en = locale === 'en';
   // Τα ποσά στη γραφή της γλώσσας: «€4.99» στο /en, «4,99€» στην ελληνική (22/12/2026).
   const { fe } = fmtFor(locale);
-  // Η συνεδρία γράφει μόνο το κουμπί «Ο πίνακάς σου» αντί για εγγραφή. Μια
-  // στιγμιαία αστοχία του Supabase δεν επιτρέπεται να ρίχνει τη δημόσια αρχική.
-  let loggedIn = false;
-  if (session) try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    loggedIn = !!user;
-  } catch { /* ο επισκέπτης βλέπει απλώς «Σύνδεση» */ }
   const words = en ? billingWordsEn() : billingWords();
   const { pricingNotice } = words;
   const rules = allRuleRows();
@@ -158,8 +150,9 @@ export default async function HomeLanding({ locale, description, pageName, sessi
                 σε «την» και το «σου.» δεν μένει μόνο του (μέγεθος στο HomeStyles). */}
             <h1 className="hc-h1">{g(c.h1[0])}{' '}<br className="hc-br" />{en ? g(c.h1[1]) : c.h1[1].replace(/ /g, '\u00A0')}</h1>
             {/* ΤΑ ΚΟΨΙΜΑΤΑ ΤΟΥ ΥΠΟΤΙΤΛΟΥ ΕΙΝΑΙ ΕΛΕΓΧΟΜΕΝΑ: στον υπολογιστή μία πρόταση ανά
-                γραμμή, στο κινητό και πριν από το «και» της πρώτης. */}
-            <p className="hc-lede" data-nohy="">{g(lede[0])}{' '}<br className="hc-br-m" />{g(lede[1])}{' '}<br className="hc-br-l" />{g(lede[2])}</p>
+                γραμμή· στο κινητό το ίδιο με την κάρτα, ενώ ο γενικός του συνδεδεμένου σπάει
+                και πριν από το «και» της πρώτης. */}
+            <p className="hc-lede" data-nohy="">{g(lede[0])}{' '}{loggedIn && <br className="hc-br-m" />}{g(lede[1])}{' '}<br className="hc-br-l" />{g(lede[2])}</p>
             {/* Η ΠΡΩΤΗ ΜΑΤΙΑ ΑΝΤΙ ΓΙΑ ΚΟΥΜΠΙ ΕΓΓΡΑΦΗΣ (23/12/2026). Το κουμπί ζητούσε
                 λογαριασμό πριν φανεί οτιδήποτε δικό του. Τώρα ένα πεδίο (το μηνιαίο
                 ενοίκιο) και τρεις απαντήσεις: φόρος, προθεσμία, φάκελος. Το κουμπί
@@ -170,9 +163,11 @@ export default async function HomeLanding({ locale, description, pageName, sessi
               : <HeroFirstLook w={firstWords} facts={first} locale={locale} signup={signupPath} />}
             {/* ΕΜΠΙΣΤΟΣΥΝΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ: οι κωδικοί και η βάση στην ΕΕ. Η δοκιμή
                 λέγεται μόνο στην ενότητα των τιμών (απόφαση ιδιοκτήτη, 10/12/2026).
-                Στον υπολογιστή μία γραμμή· στο κινητό δύο, μία ανά πρόταση. */}
+                Μία γραμμή· στα πολύ στενά δύο, μία ανά πρόταση. */}
             <TrustLine c={c} />
           </div>
+          {/* Στη μία στήλη (ως 1100) το κτίριο στέκεται ΠΑΝΩ από την κάρτα του ενοικίου
+              (απόφαση ιδιοκτήτη, 27/12/2026): σειρά στο HomeStyles, `.hc-copy`. */}
           <HeroSheet c={c} />
         </div>
       </section>
@@ -366,7 +361,7 @@ export default async function HomeLanding({ locale, description, pageName, sessi
                 (κριτική 10/12/2026). Από 26/12/2026 οι υπολογισμοί είναι η δεύτερη
                 ενότητα· εδώ η πόρτα για όποιον νοικιάζει ή αγοράζει. */}
             <h2 className="hm-h2">{g(c.close.h)}</h2>
-            <p className="hm-p">{g(c.close.p)}</p>
+            <p className="hm-p">{gl(c.close.p)}</p>
             <Link href={c.close.link[0]} className="hm-link">{c.close.link[1]}{arrow}</Link>
           </div>
         </div>

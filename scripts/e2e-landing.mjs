@@ -222,17 +222,28 @@ await each([[1440, 900, 'υπολογιστής 1440'], [820, 1180, 'ταμπλ�
     if (!phone || !cta) return null
     return { phone: Math.round(phone.getBoundingClientRect().top), cta: Math.round(cta.getBoundingClientRect().bottom), vh: innerHeight }
   })
-  // Η ΠΡΩΤΗ ΜΑΤΙΑ (23/12/2026): στη μία στήλη (ως 1100) το σχέδιο κατεβαίνει κάτω
-  // από την κάρτα του ενοικίου, επίτηδες· η πρώτη οθόνη έχει πια την ενέργεια:
-  // το πεδίο, τις τρεις απαντήσεις και το κουμπί. Στις δύο στήλες μένει και το σχέδιο.
+  // ΤΟ ΚΤΙΡΙΟ ΠΑΝΩ ΑΠΟ ΤΗΝ ΚΑΡΤΑ (απόφαση ιδιοκτήτη, 27/12/2026): στη μία στήλη (ως
+  // 1100) η πρώτη οθόνη έχει τίτλο, κτίριο και ολόκληρο το πεδίο του ενοικίου· το κουμπί
+  // και οι τρεις απαντήσεις έρχονται ως μιάμιση οθόνη. Στις δύο στήλες όλα στην πρώτη.
   const first = await p.evaluate(() => {
     const field = document.querySelector('.hc-hero #fl-rent'), rows = [...document.querySelectorAll('.hc-hero .fl-row')]
-    return field && rows.length === 3 ? Math.round(Math.max(field.getBoundingClientRect().bottom, rows[2].getBoundingClientRect().bottom)) : null
+    return field && rows.length === 3 ? { field: Math.round(field.getBoundingClientRect().bottom), rows: Math.round(rows[2].getBoundingClientRect().bottom), card: Math.round(field.closest('.fl-card').getBoundingClientRect().top), draw: Math.round(document.querySelector('.hc-hero .hc-draw').getBoundingClientRect().bottom) } : null
   })
   const twoCol = w > 1100
-  ok(`το κουμπί${twoCol ? ' και η κορυφή του σχεδίου' : ''} στην πρώτη οθόνη (${label})`, !!hero && hero.cta <= hero.vh && (!twoCol || hero.phone < hero.vh - 80),
+  const reach = (hero?.vh ?? 0) * (twoCol ? 1 : 1.5)
+  ok(`το κουμπί ${twoCol ? 'και η κορυφή του σχεδίου στην πρώτη οθόνη' : 'ως μιάμιση οθόνη'} (${label})`, !!hero && hero.cta <= reach && hero.phone < hero.vh - 80,
      hero ? `κουμπί ως ${hero.cta}, σχέδιο από ${hero.phone}, οθόνη ${hero.vh}` : 'δεν βρέθηκε το hero')
-  ok(`το πεδίο του ενοικίου και οι τρεις απαντήσεις στην πρώτη οθόνη (${label})`, first !== null && first <= (hero?.vh ?? 0), `ως ${first}`)
+  ok(`το πεδίο του ενοικίου ολόκληρο στην πρώτη οθόνη (${label})`, first !== null && first.field <= (hero?.vh ?? 0) && first.rows <= reach, JSON.stringify(first))
+  if (!twoCol) ok(`το κτίριο στέκεται πάνω από την κάρτα (${label})`, first !== null && first.draw <= first.card, JSON.stringify(first))
+  // ΚΑΘΕ ΤΙΤΛΟΣ ΕΝΟΤΗΤΑΣ ΣΕ ΜΙΑ ΓΡΑΜΜΗ, ΜΕΣΑ ΣΤΗΝ ΟΘΟΝΗ (27/12/2026).
+  const titles = await p.evaluate(() => [...document.querySelectorAll('main .hm-h2')].map(n => { const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); return { t: n.textContent, lines: Math.round(b.height / parseFloat(getComputedStyle(n).lineHeight)), in: b.left >= 0 && b.right <= innerWidth } }))
+  const broken = titles.filter(x => x.lines !== 1 || !x.in)
+  if (w >= 360 && w <= 640) {
+    const subs = await p.evaluate(() => [...document.querySelectorAll('main :is(.hc-lede, .hm-p, .hm-step-d)')].map(n => ({ t: n.textContent.slice(0, 40), lines: Math.round((n.getBoundingClientRect().height) / parseFloat(getComputedStyle(n).lineHeight)) })))
+    const tall = subs.filter(x => x.lines > 2)
+    ok(`κάθε υπότιτλος ως δύο γραμμές (${label})`, subs.length >= 9 && tall.length === 0, JSON.stringify(tall))
+  }
+  ok(`κάθε τίτλος ενότητας σε μία γραμμή (${label})`, titles.length >= 8 && broken.length === 0, JSON.stringify(broken))
 
   // ── Οι τίτλοι των τριών ενοτήτων με οθόνη ως τρεις γραμμές ─────────────────────
   if (w >= 820) {

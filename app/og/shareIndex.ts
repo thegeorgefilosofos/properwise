@@ -151,11 +151,11 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ενοίκια και Ε2 των πελατών σε Excel"
   },
   "methodologia": {
-    "d": "1v3wjtf",
+    "d": "1c2jb2w",
     "alt": "Από πού βγαίνει κάθε αριθμός του PROPERWISE"
   },
   "odigos": {
-    "d": "16bblwe",
+    "d": "1ppa22g",
     "alt": "Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση"
   },
   "odigos-airbnb-takk-2026": {
@@ -166,9 +166,17 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "1bo446c",
     "alt": "Κάτοικος εξωτερικού με ακίνητο στην Ελλάδα"
   },
+  "odigos-apodeixi-enoikiou": {
+    "d": "0rfmw7c",
+    "alt": "Απόδειξη ενοικίου: πότε χρειάζεται, τι γράφει και υπόδειγμα"
+  },
   "odigos-dilosi-misthosis-taxisnet": {
-    "d": "10942r4",
-    "alt": "Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και λύση"
+    "d": "18z0wkv",
+    "alt": "Δήλωση μίσθωσης στο myAADE (Taxisnet): προθεσμία, αλλαγή και λύση"
+  },
+  "odigos-diorthosi-e9": {
+    "d": "0kly9um",
+    "alt": "Διόρθωση Ε9: λάθος τετραγωνικά, ΕΝΦΙΑ και έτη 2014–2026 χωρίς πρόστιμα"
   },
   "odigos-e9-dilosi-stoixeion-akiniton": {
     "d": "1isx7dp",
@@ -215,12 +223,16 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες"
   },
   "odigos-plafon-3-emporikes-misthoseis-2026": {
-    "d": "0ekh9rv",
-    "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026"
+    "d": "02h2z0c",
+    "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026 και 2027"
   },
   "odigos-pos-ypologizetai-o-enfia": {
     "d": "1w5zyt7",
     "alt": "Πώς υπολογίζεται ο ΕΝΦΙΑ"
+  },
+  "odigos-protokollo-paradosis-paralavis-misthiou": {
+    "d": "0izxsac",
+    "alt": "Πρωτόκολλο παράδοσης και παραλαβής μισθίου, με υπόδειγμα"
   },
   "odigos-spiti-mou-3-ti-allazei": {
     "d": "03cmmfd",
@@ -259,11 +271,11 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ε2: τι γράφεται σε κάθε στήλη"
   },
   "thema-enfia": {
-    "d": "0pgs3cb",
+    "d": "0oavpgw",
     "alt": "ΕΝΦΙΑ 2026: υπολογισμός, δόσεις και προθεσμίες"
   },
   "thema-enoikiastes": {
-    "d": "10z6ot9",
+    "d": "0r3ewfv",
     "alt": "Για ενοικιαστές: αύξηση ενοικίου, επιστροφή, ρεύμα"
   },
   "thema-forologia-enoikion": {

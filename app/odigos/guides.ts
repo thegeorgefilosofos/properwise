@@ -20,8 +20,9 @@ import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_TO } from '@/lib/accounting/reno
 import { RENTAL_TAX_BRACKETS_2026, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { feWhole, fpRate, grDateOf } from '@/lib/core/format';
-import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
+import { COMMERCIAL_RENT_CAP_2026, COMMERCIAL_RENT_CAP_2027 } from '@/lib/documents/rentCap';
 import type { TopicId } from '@/lib/core/topics';
+import { E9_CORRECTIONS } from '@/lib/guides/e9Corrections';
 
 // Η κλίμακα της περιγραφής βγαίνει από την κλίμακα που υπολογίζει: «15 / 25 /
 // 35 / 45%», το όριο του τελευταίου κλιμακίου και η τεκμαρτή έκπτωση.
@@ -119,9 +120,12 @@ export const GUIDES: readonly Guide[] = [
   {
     href: '/odigos/dilosi-misthosis-taxisnet',
     kicker: 'Ενοίκια',
-    title: 'Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και\u00a0λύση',
-    desc: 'Η δήλωση πληροφοριακών στοιχείων μίσθωσης: ποιος την κάνει, '
-        + 'τι χρειάζεται, η προθεσμία, η τροποποίηση, η λύση και η αποδοχή του ενοικιαστή.',
+    // ΤΟ myAADE ΣΤΟΝ ΤΙΤΛΟ (27/12/2026). Η εφαρμογή της ΑΑΔΕ λέγεται πια myAADE και
+    // ο κόσμος τη γράφει με τα δύο ονόματα· ο τίτλος έλεγε μόνο «Taxisnet». Η
+    // διεύθυνση δεν αλλάζει.
+    title: 'Δήλωση μίσθωσης στο myAADE (Taxisnet): προθεσμία, αλλαγή και\u00a0λύση',
+    desc: 'Η δήλωση πληροφοριακών στοιχείων μίσθωσης στο myAADE: ποιος την κάνει, τι χρειάζεται, '
+        + 'η προθεσμία, η τροποποίηση, η σιωπηρή παράταση, η λύση και η αποδοχή του ενοικιαστή.',
     published: '2026-12-22',
     updated: '2026-12-27',
     tools: ['/symplirosi-e2', '/ypologismos-forou-enoikion'],
@@ -213,7 +217,7 @@ export const GUIDES: readonly Guide[] = [
     href: '/odigos/plafon-3-emporikes-misthoseis-2026',
     kicker: 'Επαγγελματικές μισθώσεις',
     // Όριο και έτος από τη σταθερά της ειδοποίησης αναπροσαρμογής (20.10.2026).
-    title: `Πλαφόν ${fpRate(COMMERCIAL_RENT_CAP_2026.pct)} στις επαγγελματικές μισθώσεις ${COMMERCIAL_RENT_CAP_2026.from.slice(0, 4)}`,
+    title: `Πλαφόν ${fpRate(COMMERCIAL_RENT_CAP_2026.pct)} στις επαγγελματικές μισθώσεις ${COMMERCIAL_RENT_CAP_2026.from.slice(0, 4)} και ${COMMERCIAL_RENT_CAP_2027.from.slice(0, 4)}`,
     desc: 'Ποιες μισθώσεις αφορά το όριο αναπροσαρμογής, ποιες όχι, τι ισχύει στις νέες '
         + 'συμβάσεις και ποιοι εκμισθωτές εξαιρούνται.',
     published: '2026-09-27',
@@ -306,7 +310,7 @@ export const GUIDES: readonly Guide[] = [
     updated: '2026-12-27',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
-    rules: ['property-register-e9', 'info-declaration-fine', 'enfia-coefficients'],
+    rules: ['property-register-e9', 'info-declaration-fine', 'e9-corrections-2014-2026', 'enfia-coefficients'],
   },
   {
     href: '/odigos/goniki-paroxi-akinitou',
@@ -325,7 +329,7 @@ export const GUIDES: readonly Guide[] = [
     kicker: 'Μεταβίβαση',
     title: 'Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες',
     desc: 'Ο φόρος κληρονομιάς ανά κατηγορία συγγένειας, η απαλλαγή πρώτης κατοικίας, '
-        + 'η αποδοχή ή αποποίηση και οι προθεσμίες για δήλωση, Ε9 και πληρωμή.',
+        + 'η αποδοχή ή αποποίηση, η ευθύνη για τα χρέη και οι προθεσμίες.',
     published: '2026-12-22',
     updated: '2026-12-27',
     tools: ['/ypologismos-enfia', '/exoda-agoras-akinitou'],
@@ -344,6 +348,56 @@ export const GUIDES: readonly Guide[] = [
     tools: ['/ypologismos-enfia', '/ypologismos-forou-enoikion', '/exoda-agoras-akinitou'],
     topic: 'enfia',
     rules: ['enfia-coefficients', 'enfia-instalments', 'rental-brackets', 'transfer-tax'],
+  },
+  // ── Έκτο κύμα (27/12/2026). Τα δύο έγγραφα της μίσθωσης που ψάχνουν ο
+  // ενοικιαστής, ο φοιτητής και ο ιδιοκτήτης και δεν είχαν οδηγό: το πρωτόκολλο
+  // παράδοσης και η απόδειξη ενοικίου, με υπόδειγμα προς αντιγραφή. Η βάση τους
+  // είναι ο Αστικός Κώδικας (lib/guides/leaseCivil.ts, κανόνας `civil-lease` του
+  // μητρώου ισχύος), μαζί με τη δήλωση της λύσης και την τραπεζική είσπραξη.
+  // Η ΘΕΣΗ ΤΟΥΣ ΣΤΟΝ ΚΑΤΑΛΟΓΟ: πριν από τον τελευταίο οδηγό, με αυτή τη σειρά. Από
+  // τη σειρά βγαίνει ο κύκλος των «Σχετικών οδηγών»· δίπλα στην επιστροφή ενοικίου
+  // και στο Ε9 δύο οδηγοί έπεφταν στους δύο συνδέσμους, κάτω από το ελάχιστο του
+  // guides.test.ts. Στον κόμβο η σειρά τους είναι του `GUIDE_GROUPS`.
+  // Η ΔΙΟΡΘΩΣΗ ΤΟΥ Ε9 (27/12/2026): μόνο η τροποποιητική, τα λάθος τετραγωνικά, τα
+  // έτη πίσω και ο ΕΝΦΙΑ. Τι είναι το Ε9 και πότε υποβάλλεται μένει στον οδηγό του
+  // Ε9, ώστε οι δύο να μην απαντούν στο ίδιο ερώτημα.
+  {
+    href: '/odigos/diorthosi-e9',
+    kicker: 'ΕΝΦΙΑ',
+    // Τα έτη από τη σταθερά του άρθρου 17 παρ. 6 του Κώδικα Φορολογίας Περιουσίας
+    // (lib/guides/e9Corrections.ts, αρχείο χωρίς εισαγωγές: δεν βαραίνει τον κατάλογο).
+    title: `Διόρθωση Ε9: λάθος τετραγωνικά, ΕΝΦΙΑ και έτη ${E9_CORRECTIONS.fromYear}–${E9_CORRECTIONS.toYear} χωρίς πρόστιμα`,
+    desc: `Πώς διορθώνεται λάθος στο Ε9, τι ισχύει για λάθος τετραγωνικά και τον ΕΝΦΙΑ και ποια διόρθωση των ετών ${E9_CORRECTIONS.fromYear} έως ${E9_CORRECTIONS.toYear} `
+        + 'γίνεται χωρίς τόκους και πρόστιμα.',
+    published: '2026-12-27',
+    updated: '2026-12-27',
+    tools: ['/ypologismos-enfia'],
+    topic: 'enfia',
+    rules: ['e9-corrections-2014-2026', 'info-declaration-fine', 'property-register-e9', 'enfia-coefficients'],
+  },
+  {
+    href: '/odigos/apodeixi-enoikiou',
+    kicker: 'Ενοίκια',
+    title: 'Απόδειξη ενοικίου: πότε χρειάζεται, τι γράφει και υπόδειγμα',
+    desc: 'Πότε ζητά ο ενοικιαστής απόδειξη ενοικίου, τι γράφει, τι ισχύει όταν το ενοίκιο '
+        + 'πληρώνεται μέσω τράπεζας και ένα υπόδειγμα προς αντιγραφή.',
+    published: '2026-12-27',
+    updated: '2026-12-27',
+    tools: ['/ypologismos-forou-enoikion', '/anaprosarmogi-enoikiou'],
+    topic: 'enoikia',
+    rules: ['civil-lease', 'presumptive-deduction'],
+  },
+  {
+    href: '/odigos/protokollo-paradosis-paralavis-misthiou',
+    kicker: 'Ενοίκια',
+    title: 'Πρωτόκολλο παράδοσης και παραλαβής μισθίου, με υπόδειγμα',
+    desc: 'Τι είναι το πρωτόκολλο παράδοσης και παραλαβής μισθίου, τι γράφει και τι προσέχουν '
+        + 'ενοικιαστής και ιδιοκτήτης, με υπόδειγμα για την έναρξη και τη λήξη.',
+    published: '2026-12-27',
+    updated: '2026-12-27',
+    tools: ['/anaprosarmogi-enoikiou'],
+    topic: 'enoikia',
+    rules: ['civil-lease', 'guide-lease-pol1162'],
   },
   {
     href: '/odigos/foros-metavivasis-agorastes-ektos-ee-2027',
@@ -379,6 +433,8 @@ const listed = (g: Guide): boolean => !g.unlisted;
  */
 export const GUIDE_GROUPS: readonly { id: string; title: string; guides: readonly string[] }[] = [
   { id: 'thema-enoikiastes', title: 'Νοικιάζω σπίτι', guides: [
+    '/odigos/protokollo-paradosis-paralavis-misthiou',
+    '/odigos/apodeixi-enoikiou',
     '/odigos/epistrofi-enoikiou',
     '/odigos/spiti-mou-3-ti-allazei',
   ] },
@@ -395,6 +451,7 @@ export const GUIDE_GROUPS: readonly { id: string; title: string; guides: readonl
   ] },
   { id: 'thema-enfia', title: 'Έχω ακίνητο: Ε9, ΕΝΦΙΑ και προθεσμίες', guides: [
     '/odigos/e9-dilosi-stoixeion-akiniton',
+    '/odigos/diorthosi-e9',
     '/odigos/timi-zonis-antikeimeniki-axia',
     '/odigos/pos-ypologizetai-o-enfia',
     '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko',

@@ -105,6 +105,7 @@ export const POWER_EN = {
   updated: `Last updated: ${f.date(RAAEY_READ_AT)}`,
   source: 'Source: the comparison tool of RAAEY (energycost.gr).',
   catalogue: (ranked: boolean) => ` Prices for ${CATALOGUE_MONTH}, unless another month is shown${ranked ? '; only those are ranked.' : '.'}`,
+  newMonth: ' Green tariffs change on the 1st of every month: new prices are added in the first days of the month.',
   rankUntil: (d: string) => ` The ranking holds until ${d}; after that, if prices aren’t updated, the table stays indicative.`,
   empty: 'The cost on each tariff is calculated from usage.',
   noneRanked: (kwh: string) => `In this type, no tariff can be ranked for ${kwh}. The reason is shown under each one.`,

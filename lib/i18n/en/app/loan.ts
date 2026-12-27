@@ -512,7 +512,7 @@ export const LOAN_EN = {
   usingStateProgrammes: 'Using state programmes',
   forAFirstHome: (share: string) => `For a first home, “Spiti mou II” cuts the cost sharply (${share} of the loan at zero interest). Check eligibility before choosing a bank; parallel applications are not allowed.`,
   disciplineOnTheInstalment: 'Discipline on the instalment ratio',
-  bankOfGreeceLimits: 'Bank of Greece limits from 01/01/2025 (ECA 227/1/2024): instalment up to 50% of income for first-time borrowers, 40% for everyone else. The test is being a first-time buyer, not a first home: anyone who already has a property or a previous mortgage counts at 40%.',
+  bankOfGreeceLimits: 'Bank of Greece limits from 01/01/2025 (ECA 227/1/2024): instalment up to 50% of income if you have never had a housing loan, 40% if you have. What counts is a past loan, not whether you already own a property. Loans under state housing programmes are exempt.',
   raisingValueWithAn: 'Raising value with an energy upgrade',
   anEnergyUpgradeRaises: 'An energy upgrade raises the class, the value and the rent. No state programme accepts applications today; ask the bank about a green mortgage with a reduced margin and see in “State programmes” what is coming.',
   aSteadyInstalment: 'A steady instalment',

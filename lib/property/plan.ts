@@ -44,6 +44,7 @@ import { fe, feWhole, grDate } from '@/lib/core/format';
 import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO, RENO_39B_KYA_NOTE } from '@/lib/accounting/renovation39b';
 import { transferCosts } from '@/lib/accounting/transfer';
 import { ANAK_KYA, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT, ANAK_HREF, ANAK_CLOSED_ON } from '@/lib/accounting/anakainisi2026';
+import { LEASE_RETURN } from '@/lib/guides/leaseReturn';
 import type { PropertyStatus } from './status';
 import { roundHalfUp } from '../core/money';
 
@@ -378,7 +379,7 @@ const DISPUTE_STEPS: Record<DisputeKind, Step[]> = {
     {
       id: 'dis-rent-demand',
       title: 'Στείλε γραπτή όχληση',
-      detail: 'Γραπτά και με αποδεικτικό παραλαβής· το εξώδικο μέσω δικαστικού επιμελητή είναι ο ασφαλής τρόπος. Ορίζει προθεσμία και βάζει ημερομηνία στην ιστορία.',
+      detail: `Με δικαστικό επιμελητή. Η αίτηση για διαταγή απόδοσης κατατίθεται το νωρίτερο ${LEASE_RETURN.arrearsNoticeDays} ημέρες μετά την επίδοσή της (άρθρο 637 ΚΠολΔ).`,
       who: 'lawyer',
       when: 'Πριν από κάθε δικαστική κίνηση',
       cost: 'Κοστίζει κλάσμα της αγωγής και πολύ συχνά λύνει το θέμα χωρίς δικαστήριο.',
@@ -422,7 +423,7 @@ const DISPUTE_STEPS: Record<DisputeKind, Step[]> = {
       detail: 'Η προθεσμία αποποίησης τρέχει από τότε που έμαθες τον θάνατο και την ιδιότητα του κληρονόμου, όχι από την κηδεία και είναι σύντομη.',
       who: 'lawyer',
       when: 'Πριν από οτιδήποτε άλλο',
-      cost: 'Όταν περάσει, δεν επιστρέφει. Κληρονομείς και τα χρέη μαζί με το ακίνητο.',
+      cost: 'Όταν περάσει, δεν επιστρέφει: η κληρονομιά θεωρείται αποδεκτή, μαζί με τα χρέη της.',
     },
     {
       id: 'dis-inh-docs',

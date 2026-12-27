@@ -136,7 +136,7 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
     path: hubPath(h),
   }])),
   'methodologia': { kind: 'page', over: METHOD_LABEL, title: 'Από πού βγαίνει κάθε αριθμός του PROPERWISE',
-    chips: ['Μία πηγή για κάθε κανόνα', 'Μητρώο ισχύος', 'Έλεγχος από άνθρωπο'], path: METHOD_PATH },
+    chips: ['Μία πηγή για κάθε κανόνα', 'Μητρώο ισχύος', 'Με τον νόμο και το ΦΕΚ'], path: METHOD_PATH },
   // Η ΣΥΓΚΡΙΣΗ ΜΕ ΤΟ EXCEL ΚΑΙ ΤΟ myAADE (14/12/2026). Κανένα ποσό και κανένα όριο:
   // η πλατφόρμα κρατά την εικόνα εβδομάδες και τα όρια ζουν στο PLANS.
   'sygkrisi-excel-myaade': { kind: 'page', over: 'Σύγκριση', title: SYGKRISI_LABEL,

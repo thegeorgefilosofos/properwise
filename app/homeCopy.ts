@@ -16,7 +16,7 @@ import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
 import { PLAN_COPY_EN, planCopy } from '@/lib/i18n/en/plans';
 import { SECURITY_EN, FAQ_PRICE_Q_EN, faqEn } from '@/lib/i18n/en/landing';
 import { obligationTitleEn, DEADLINES_EN } from '@/lib/i18n/en/deadlines';
-import { pricingFromLine, pricingFromLineEn, PRICE_FROM, PRICE_FROM_EN } from '@/lib/legal/billingWords';
+import { pricingFromLine, pricingFromLineEn, freePlanTitle, PRICE_FROM, PRICE_FROM_EN } from '@/lib/legal/billingWords';
 import { METHOD_PATH, METHOD_LABEL, TENANTS_PATH } from '@/app/thema/hubs';
 import { DEMO_PROPERTY } from '@/lib/demo/sample';
 import { HOME_HERO } from '@/lib/core/site';
@@ -115,7 +115,7 @@ export interface HomeCopy {
     folderWait: string; folderWaitNote: string;
     /** Τι μένει από τον ιδιοκτήτη για τη δήλωση, από το πλήθος του μετρητή. */
     folderNote: (yours: number) => string;
-    cta: string; note: string;
+    cta: string; note: readonly [string, string];
     /**
      * Η γραμμή κάτω από την κάρτα, για όποιον δεν εισπράττει ενοίκιο: ερώτηση και
      * σύνδεσμος, δύο φορές (ιδιοκατοίκηση, ενοικιαστής).
@@ -162,7 +162,7 @@ const EL: HomeCopy = {
   inDays: d => (d === 0 ? 'σήμερα' : d === 1 ? 'αύριο' : `σε ${d} ημέρες`),
   panel: {
     over: 'Η εφαρμογή',
-    title: 'Όλο το ακίνητο σε μία οθόνη',
+    title: 'Το ακίνητο σε μία οθόνη',
     note: 'Οθόνες της εφαρμογής με δείγμα δεδομένων.',
     shots: [
       { name: 'overview', alt: 'Η Επισκόπηση στο κινητό: το καθαρό ποσό της χρονιάς μετά τον φόρο, με έσοδα, δαπάνες, φόρο ενοικίων και ΕΝΦΙΑ',
@@ -170,7 +170,7 @@ const EL: HomeCopy = {
       { name: 'scan', alt: 'Η Σάρωση εγγράφου στο κινητό: ο λογαριασμός ρεύματος έχει διαβαστεί και περιμένει έλεγχο πριν από την καταχώρηση',
         t: 'Σάρωση εγγράφου', d: 'Μια φωτογραφία του λογαριασμού γίνεται εγγραφή, αφού την ελέγξεις.' },
       { name: 'noa', alt: 'Μια απάντηση της Νόα στο κινητό: ποιο ακίνητο αφήνει περισσότερα φέτος, με πίνακα και αριθμημένες πηγές',
-        t: 'Νόα', d: 'Απαντά από τα στοιχεία του λογαριασμού σου και δείχνει την πηγή κάθε απάντησης.' },
+        t: 'Νόα', d: 'Απαντά από τα στοιχεία σου και δείχνει κάθε πηγή.' },
     ],
   },
   steps: {
@@ -181,7 +181,7 @@ const EL: HomeCopy = {
   security: SECURITY,
   accountant: HOME_ACCOUNTANT,
   pricing: {
-    title: PLANS.free.tagline,
+    title: freePlanTitle('el', PLANS.free.tagline),
     from: pricingFromLine,
     more: ['/paketa', 'Τι περιλαμβάνει κάθε πακέτο'],
     plan: id => planCopy('el', id),
@@ -194,7 +194,7 @@ const EL: HomeCopy = {
   close: HOME_CLOSE,
   calcs: HOME_CALCS,
   first: {
-    lede: ['Το PROPERWISE κρατά ΕΝΦΙΑ, ενοίκια,', 'έγγραφα και προθεσμίες σε ένα μέρος.', 'Γράψε το ενοίκιό σου και δες τον φόρο του.'],
+    lede: ['ΕΝΦΙΑ, ενοίκια και προθεσμίες', 'σε ένα μέρος.', 'Γράψε το ενοίκιό σου και δες τον φόρο του.'],
     label: 'Πόσο ενοίκιο παίρνεις τον μήνα;',
     unit: '€ τον μήνα',
     placeholder: 'π.χ. 600',
@@ -206,20 +206,20 @@ const EL: HomeCopy = {
     folderWait: 'Κενός ακόμη',
     folderWaitNote: 'Γεμίζει όσο καταγράφεις έσοδα και δαπάνες.',
     folderNote: n => (n === 0 ? 'Από εσένα δεν λείπει τίποτα για τη δήλωση.'
-      : n === 1 ? 'Η δήλωση θέλει ακόμη ένα στοιχείο από εσένα, μία φορά.'
-      : `Η δήλωση θέλει ακόμη ${n} στοιχεία από εσένα, μία φορά.`),
-    cta: 'Αποθήκευσέ το και στείλ’ το στον λογιστή',
+      : n === 1 ? 'Η δήλωση θέλει ακόμη ένα στοιχείο από εσένα.'
+      : `Η δήλωση θέλει ακόμη ${n} στοιχεία από εσένα.`),
+    cta: 'Αποθήκευση υπολογισμού',
     others: [
       ['Μένεις στο σπίτι σου;', '/ypologismos-enfia', 'Υπολόγισε τον ΕΝΦΙΑ'],
       ['Νοικιάζεις;', TENANTS_PATH, 'Δες τι υπάρχει για ενοικιαστές'],
     ],
-    note: 'Ενδεικτικά, για 12 μήνες με είσπραξη μέσω τράπεζας. Υπολογίζεται στη συσκευή σου.',
+    note: ['Ενδεικτικά, για 12 μήνες μέσω τράπεζας.', 'Υπολογίζεται στη συσκευή σου.'],
     live: (tax, next, folder) => `Φόρος ενοικίων ${tax}. Επόμενη προθεσμία ${next}. Φάκελος για τον λογιστή: ${folder} έτοιμα.`,
   },
   demo: {
     over: 'Χωρίς λογαριασμό',
-    h: 'Δοκίμασε με το δικό\u00A0σου ακίνητο',
-    p: 'Γράψε τρία στοιχεία και δες ΕΝΦΙΑ, φόρο ενοικίων και καθαρά, το καθένα με την πηγή του.',
+    h: 'Δες το δικό\u00A0σου ακίνητο',
+    p: 'Τρία στοιχεία για ΕΝΦΙΑ, φόρο\u00A0ενοικίων και καθαρά, με την πηγή τους.',
     card: 'Το ακίνητό σου',
     ...HOME_DEMO_WORDS.el,
     reset: 'Επαναφορά',
@@ -256,7 +256,7 @@ const EN: HomeCopy = {
   inDays: d => (d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`),
   panel: {
     over: 'The app',
-    title: 'The whole property on one screen',
+    title: 'Your property on one screen',
     note: 'App screens with sample data, shown in Greek. The app also runs in English.',
     shots: [
       { name: 'overview', alt: 'The Overview on a phone: the year’s net figure after tax, with income, expenses, rental income tax and ENFIA',
@@ -264,15 +264,15 @@ const EN: HomeCopy = {
       { name: 'scan', alt: 'Document scan on a phone: an electricity bill has been read and waits for review before it is recorded',
         t: 'Document scan', d: 'A photo of a bill becomes a record once you have checked it.' },
       { name: 'noa', alt: 'An answer from Noa on a phone: which property leaves more this year, with a table and numbered sources',
-        t: 'Noa', d: 'Answers from the data in your account and shows the source of each answer.' },
+        t: 'Noa', d: 'Answers from your own data and shows every source.' },
     ],
   },
   steps: {
     over: 'In three steps', title: 'How it works', id: HOW_ID.en,
     items: [
-      { t: 'Add your properties', d: 'An address or your E9 from myAADE becomes a property. The PDF is read on your device.' },
+      { t: 'Add your properties', d: 'With an address or your E9. The PDF is read on your device.' },
       { t: 'Calculate ENFIA', d: 'Per property, using the coefficients set by law, with the source alongside.' },
-      { t: 'Get an alert before every deadline', d: 'The email arrives seven days before, with an “I paid” that closes the deadline.' },
+      { t: 'Get an alert before every deadline', d: 'An email seven days before, with an “I paid” that closes the deadline.' },
     ],
     art: {
       e9: 'E9 · Table 1', cols: ['Postcode', 'Street', 'Fl.', 'm²', 'Built'], added: 'New property',
@@ -282,20 +282,20 @@ const EN: HomeCopy = {
   },
   proof: {
     h: 'Rules and security',
-    p: (rules) => `ENFIA, rental tax and deadlines come from ${rules} rules. Each one cites an official source.`,
+    p: (rules) => `${rules} rules for ENFIA, rental tax and deadlines, each with an official source.`,
     link: ['/en/guides/how-enfia-is-calculated', 'How ENFIA is calculated'],
     trust: ['/trust', 'Where your data is kept'],
   },
   security: SECURITY_EN.items,
   accountant: {
-    over: 'Accountant',
-    h: 'The accountant’s file, in one link',
-    p: `The accountant sees rent, expenses and Form E2 for each property, with no account required. The link is valid for ${ACCOUNTANT_LINK_DAYS} days and can be revoked at any time.`,
+    over: 'In one link',
+    h: 'The accountant’s file',
+    p: `Rent, expenses and Form E2 per property, with no account, for ${ACCOUNTANT_LINK_DAYS} days.`,
     more: ['/en/for-accountants', 'What the accountant sees'],
     screen: 'The Accounting screen on a phone: the year prepared for the accountant, with a package to download and a link to send',
   },
   pricing: {
-    title: PLAN_COPY_EN.free.tagline,
+    title: freePlanTitle('en', PLAN_COPY_EN.free.tagline),
     from: pricingFromLineEn,
     more: ['/en/pricing', 'What each plan includes'],
     plan: id => planCopy('en', id),
@@ -305,16 +305,16 @@ const EN: HomeCopy = {
     priceFrom: PRICE_FROM_EN,
   },
   faq: { title: 'Frequently asked questions', more: 'More questions', less: 'Fewer questions', list: faqEn, priceQ: FAQ_PRICE_Q_EN },
-  close: { h: 'For anyone renting or buying a home', p: 'Rent increases, mortgage payments and purchase costs are worked out with no sign-up.', link: ['/en/tools', 'All calculators'] },
+  close: { h: 'Renting or buying a home?', p: 'Rent increases, mortgage payments and purchase costs, with no sign-up.', link: ['/en/tools', 'All calculators'] },
   calcs: {
     over: 'No sign-up',
-    h: 'Calculators for your property',
-    p: n => `${n} calculators that apply the same rules as the app. The result is worked out on your device.`,
+    h: 'Property calculators',
+    p: n => `${n} calculators with the same rules as the app, on your device.`,
     go: 'Calculate',
     all: ['/en/tools', 'All calculators'],
   },
   first: {
-    lede: ['PROPERWISE keeps ENFIA, rents,', 'documents and deadlines in one place.', 'Enter your rent and see the tax on it.'],
+    lede: ['ENFIA, rents and deadlines', 'in one place.', 'Enter your rent and see the tax on it.'],
     label: 'How much rent do you get a month?',
     unit: '€ a month',
     placeholder: 'e.g. 600',
@@ -326,20 +326,20 @@ const EN: HomeCopy = {
     folderWait: 'Empty for now',
     folderWaitNote: 'It fills in as you record income and expenses.',
     folderNote: n => (n === 0 ? 'Nothing more is needed from you for the return.'
-      : n === 1 ? 'The return needs one more item from you, once.'
-      : `The return needs ${n} more items from you, once.`),
-    cta: 'Save it and send it to your accountant',
+      : n === 1 ? 'The return needs one more item from you.'
+      : `The return needs ${n} more items from you.`),
+    cta: 'Save this estimate',
     others: [
       ['Live in your own home?', '/en/enfia-calculator', 'Work out your ENFIA'],
       ['Renting?', '/en/rent-increase-calculator', 'Check a rent increase'],
     ],
-    note: 'Indicative, for 12 months collected by bank transfer. Worked out on your device.',
+    note: ['Indicative, for 12 months by bank transfer.', 'Worked out on your device.'],
     live: (tax, next, folder) => `Rental income tax ${tax}. Next deadline ${next}. File for your accountant: ${folder} ready.`,
   },
   demo: {
     over: 'No account needed',
     h: 'Try it on your own property',
-    p: 'Enter three figures and see ENFIA, rental income tax and net income, each with its source.',
+    p: 'Three figures for ENFIA, rental tax and net income, with their source.',
     card: 'Your property',
     ...HOME_DEMO_WORDS.en,
     reset: 'Reset',

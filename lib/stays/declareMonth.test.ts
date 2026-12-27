@@ -41,9 +41,19 @@ const S = [
 }
 {
   const m = declareMonth(S, '2027-01-05', {});
-  eq('Ιανουάριος: το τέλος του Δεκεμβρίου, χαμηλή περίοδος', [m.levy?.year, m.levy?.month0, m.levy?.nights, m.levy?.amount],
-    [2026, 11, 1, CLIMATE_LEVY_FROM_2025.small.low]);
+  // 28/11 έως 02/12: ίδιο ποσό Νοέμβριο και Δεκέμβριο, άρα ένα στοιχείο στην
+  // αναχώρηση και όλες οι νύχτες στον Δεκέμβριο (άρθρο 44 παρ. 4 ν. 5177/2025).
+  eq('Ιανουάριος: το τέλος του Δεκεμβρίου, όλη η διαμονή στον μήνα της αναχώρησης', [m.levy?.year, m.levy?.month0, m.levy?.nights, m.levy?.amount],
+    [2026, 11, 4, 4 * CLIMATE_LEVY_FROM_2025.small.low]);
   eq('Ιανουάριος: η προθεσμία ανήκει στο νέο έτος', m.levy?.deadline, due('str-climate-fee-2027-1'));
+}
+{
+  const nye = [{ id: 'n', check_in: '2026-12-30', check_out: '2027-01-02', declared_at: null }];
+  eq('30/12 έως 02/01: τίποτα στη δήλωση του Δεκεμβρίου', declareMonth(nye, '2027-01-10', {}).levy, null);
+  const feb = declareMonth(nye, '2027-02-10', {}).levy;
+  eq('30/12 έως 02/01: τρεις νύχτες στη δήλωση του Ιανουαρίου', [feb?.year, feb?.month0, feb?.nights, feb?.amount], [2027, 0, 3, 3 * CLIMATE_LEVY_FROM_2025.small.low]);
+  const nov = declareMonth(S, '2026-12-10', {}).levy;
+  eq('30/10 έως 02/11: μήνες με άλλο ποσό, στοιχείο ανά μήνα', [nov?.month0, nov?.nights], [10, 1 + 2]);
 }
 {
   const m = declareMonth([], '2026-11-24', {});

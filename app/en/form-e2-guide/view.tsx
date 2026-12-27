@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fmtFor } from '@/lib/core/format';
-import { e2Guide } from '@/lib/tools/e2Odigos';
+import { e2Guide, OWN_USE_RATE } from '@/lib/tools/e2Odigos';
+import { E1_4D2, E1_NO_DUTY } from '@/lib/accounting/e1Codes';
 import { E2_USE } from '@/lib/billing/e2';
 import { E2_PAGE_EN, e2FaqEn } from '@/lib/i18n/en/tools/e2';
 import { enToolLabel } from '@/lib/i18n/en/tools';
@@ -35,6 +36,8 @@ export default function Page() {
     home: { code: HOME.e1.lines[0]?.code, spouse: HOME.e1.lines[0]?.spouseCode },
     shop: { code: SHOP.e1.lines[0]?.code, spouse: SHOP.e1.lines[0]?.spouseCode },
     vacant: E2_USE.vacant, ownUse: E2_USE.ownUse, shortTerm: E2_USE.shortTerm,
+    ownRate: f.fpRate(OWN_USE_RATE * 100), ownCode: E1_4D2.own_use.business?.code, ownSpouse: E1_4D2.own_use.business?.spouseCode,
+    noDuty: E1_NO_DUTY.code, noDutySpouse: E1_NO_DUTY.spouseCode,
   });
   // The answer first (22/12/2026), from the same example as the FAQ.
   const months = HOME.cells.find(c => c.no === 10)?.value ?? '';

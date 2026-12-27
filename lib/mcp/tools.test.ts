@@ -142,7 +142,7 @@ for (const a of SHORT_CASES) {
   ok(`βραχυχρόνια ${tag}: μητρώο ΑΜΑ από το μητρώο ισχύος`, out.registry.official_url === regulated('str-registry').source);
   ok(`βραχυχρόνια ${tag}: οι επόμενες δηλώσεις, από σήμερα`, out.next_filings.length > 0 && out.next_filings.every(d => d.date >= TODAY && d.official_url.startsWith('https://')));
   ok(`βραχυχρόνια ${tag}: πηγή, ημερομηνία, «όχι συμβουλή»`, out.as_of === asOfOf(['climate-levy', 'rental-brackets', 'str-registry'])
-    && sourceOk(out.source, 'climate-levy') && out.legal_basis.includes('ν. 5162/2024') && out.disclaimer === ASSISTANT_DISCLAIMER);
+    && sourceOk(out.source, 'climate-levy') && out.legal_basis.includes('ν. 5177/2025') && out.disclaimer === ASSISTANT_DISCLAIMER);
 }
 
 // ── 3. ΠΡΟΘΕΣΜΙΕΣ ────────────────────────────────────────────────────────
@@ -198,7 +198,7 @@ ok('οδηγοί: «όχι συμβουλή»', enfiaGuides.disclaimer === ASSIS
   ok('Σπίτι μου ΙΙΙ: κάθε όρος με παραπομπή σε άρθρο', Object.values(tm).filter(v => typeof v === 'object' && v && 'ref' in v).every(v => /^άρθρο \d+/.test((v as { ref: string }).ref)));
   ok('Σπίτι μου ΙΙΙ: οι γραμμές των όρων', Array.isArray(out.official_terms.lines) && out.official_terms.lines.every(l => /^άρθρο \d+/.test(l.ref)));
   ok('Σπίτι μου ΙΙΙ: οι αιτήσεις δεν έχουν ανοίξει, με την ημερομηνία ελέγχου', out.applications.open === false
-    && out.applications.opens_on === null && out.applications.last_checked === SPITI_MOU_3_OPENING.checkedAt
+    && out.applications.opens_on === null && out.applications.last_checked === SPITI_MOU_3_OPENING.readOn
     && out.applications.deadline === K.applicationDeadline.value && out.applications.contract_deadline === K.contractDeadline.value);
   ok('Σπίτι μου ΙΙΙ: καμία «ανακοίνωση, όχι ΦΕΚ» πια', !('announced' in out) && !/όχι ακόμη ΦΕΚ|Αναμένεται ΚΥΑ/.test(JSON.stringify(out)));
   ok('Σπίτι μου ΙΙΙ: το επιτόκιο της τράπεζας λέγεται όρος της τράπεζας', /bank/i.test(out.official_terms.bank_rate_note));

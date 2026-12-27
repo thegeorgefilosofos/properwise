@@ -121,6 +121,21 @@ export function e1PropertyClass(propType: string | null | undefined): E1Property
   return null;
 }
 
+/**
+ * ΑΠΟΘΗΚΗ Ή ΘΕΣΗ ΣΤΑΘΜΕΥΣΗΣ ΣΕ ΙΔΙΩΤΗ (27/12/2026). «δηλώνεται το ακαθάριστο εισόδημα για
+ * το οποίο δεν βεβαιώνεται ψηφιακό τέλος συναλλαγής, όπως το ακαθάριστο εισόδημα από
+ * εκμίσθωση αποθηκών και χώρων στάθμευσης που εκμισθώνονται μεμονωμένα σε ιδιώτη …
+ * (κωδ. 741-742)»: Α.1062/2026 παρ. 24 περ. α΄ (ΦΕΚ Β΄ 1280/09.03.2026, σελ. 12609). Στον
+ * 105 το ίδιο ποσό θα έφερνε τέλος που δεν οφείλεται.
+ */
+export const E1_NO_DUTY = c(741, 'Ακαθάριστο εισόδημα χωρίς ψηφιακό τέλος συναλλαγής, όπως αποθήκη ή θέση στάθμευσης που μισθώνεται σε ιδιώτη');
+
+/** Αποθήκη ή χώρος στάθμευσης: οι δύο τύποι που πάνε στον 741 όταν ο μισθωτής είναι ιδιώτης. */
+export const isStorageOrParking = (propType: string | null | undefined): boolean => {
+  const t = flat(String(propType ?? ''));
+  return ['warehouse', 'storage', 'parking'].includes(t) || /αποθηκ|σταθμευσ|γκαραζ/.test(t);
+};
+
 /** Ο κωδικός μιας χρήσης, ή ο λόγος που δεν υπάρχει. */
 export type E1Mapping =
   | { ok: true; cls: E1PropertyClass; code: E1Code }
@@ -130,10 +145,11 @@ export type E1Mapping =
 export const E1_UNKNOWN_TYPE = 'Άγνωστος τύπος ακινήτου: όρισε τον τύπο στο ακίνητο ή συμπλήρωσε τον κωδικό με τον λογιστή.';
 export const E1_OWN_USE_HOME = 'Η ιδιοχρησιμοποίηση κατοικίας δεν έχει κωδικό στον πίνακα 4Δ2.';
 
-/** Ο κωδικός του πίνακα 4Δ2 για τύπο ακινήτου και χρήση. Ποτέ σιωπηλά 103. */
-export function e1CodeFor(propType: string | null | undefined, use: E1Use): E1Mapping {
+/** Ο κωδικός του πίνακα 4Δ2 για τύπο ακινήτου και χρήση. Ποτέ σιωπηλά 103. `toIndividual`: ο μισθωτής δεν είναι επιχείρηση. */
+export function e1CodeFor(propType: string | null | undefined, use: E1Use, toIndividual = false): E1Mapping {
   const cls = e1PropertyClass(propType);
   if (!cls) return { ok: false, cls: null, reason: E1_UNKNOWN_TYPE, flagged: true };
+  if (use === 'lease' && toIndividual && isStorageOrParking(propType)) return { ok: true, cls, code: E1_NO_DUTY };
   const code = E1_4D2[use][cls];
   if (!code) return { ok: false, cls, reason: E1_OWN_USE_HOME, flagged: false };
   return { ok: true, cls, code };

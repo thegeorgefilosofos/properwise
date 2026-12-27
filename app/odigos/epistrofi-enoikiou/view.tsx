@@ -16,7 +16,8 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
-import { fe, feWhole, grDate } from '@/lib/core/format';
+import { fe, feWhole, grDate, grDateOf } from '@/lib/core/format';
+import { FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '@/lib/billing/greekTax';
 import { monthGen } from '@/lib/core/months';
 import {
   REBATE, REBATE_2026_LATE, REBATE_INCOME, REBATE_PROPERTY, REGIONAL_REBATE, rebateAmount, rebateIncomeLimit, rebateEligible,
@@ -27,6 +28,8 @@ import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import { LINK_STYLE, type GuideFaqItem, type GlanceFact } from '../GuideParts';
 import { GuideDoc, EXT, type DocSection } from '../GuideDoc';
+import { athensToday } from '@/lib/core/time';
+import { LateRebateNote } from './LateRebateNote';
 
 const GUIDE = guideAt('/odigos/epistrofi-enoikiou');
 const H1 = GUIDE.title;
@@ -42,6 +45,10 @@ export const metadata: Metadata = publicMetadata({
 // ── Οι αριθμοί, μία φορά ────────────────────────────────────────────────────
 const CAP = feWhole(REBATE.cap);
 const PER_CHILD = feWhole(REBATE.capPerChild);
+// Από πότε το ενοίκιο με μετρητά κόβει τις ενισχύσεις (άρθρο 210 παρ. 3 ν. 5222/2025, Α.1187/2026).
+const BANK_FROM = grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT);
+/** Η επόμενη επιστροφή: μετρούν τα ενοίκια της προηγούμενης χρονιάς. */
+const NEXT_YEAR = REBATE_2026_LATE.year + 1;
 const NOV = monthGen(REBATE.paidByMonth - 1);
 const SEP = monthGen(REBATE.incomeReturnAsOfMonth - 1);
 const DECL_BY = `${REBATE.leaseDeclBy.day} ${monthGen(REBATE.leaseDeclBy.month - 1)}`;
@@ -88,6 +95,14 @@ const FAQ: GuideFaqItem[] = [
     link: { href: '/odigos/dilosi-misthosis-taxisnet', label: 'Η δήλωση μίσθωσης βήμα βήμα' },
   },
   {
+    q: 'Μένω με συγκατοίκους. Πόσα παίρνει ο καθένας;',
+    a: 'Καθένας παίρνει κατά το ποσοστό του στο ενοίκιο, όπως φαίνεται στη φορολογική του δήλωση και στη δήλωση μίσθωσης. Τη δικαιούται και ο υπενοικιαστής (άρθρο 3 της Α.1132/2025).',
+  },
+  {
+    q: 'Τι γίνεται αν ο ιδιοκτήτης δήλωσε μικρότερο ενοίκιο;',
+    a: `Η επιστροφή δεν ξεπερνά ${REBATE.shareText} του μεγαλύτερου από δύο ποσά: το ενοίκιο της δήλωσης μίσθωσης και το ενοίκιο που έγραψε ο ιδιοκτήτης στο Ε2. Αν ο ιδιοκτήτης δήλωσε απλήρωτα ενοίκια, μετρά μόνο το Ε2 του (άρθρο 6 παρ. 3 της Α.1132/2025).`,
+  },
+  {
     q: 'Φορολογείται ή κατάσχεται η επιστροφή;',
     a: 'Όχι. Είναι αφορολόγητη, ανεκχώρητη και ακατάσχετη και δεν συμψηφίζεται με χρέη προς τη φορολογική διοίκηση, το Δημόσιο ή τον e-ΕΦΚΑ (παρ. 8).',
   },
@@ -113,7 +128,7 @@ const SECTIONS: readonly DocSection[] = [
     id: 'poios-dikaioutai', over: '1. Δικαιούχοι', title: 'Ποιος δικαιούται την επιστροφή ενοικίου; Εισοδηματικά κριτήρια',
     body: <>
       <p className="lg-p">
-        {'Τη δικαιούται ο ενοικιαστής κύριας κατοικίας ή φοιτητικής κατοικίας, φυσικό πρόσωπο, που καλύπτει και τα δύο κριτήρια: εισόδημα και ακίνητη περιουσία. Το εισόδημα είναι το οικογενειακό, δηλαδή του ίδιου, του ή της συζύγου (ή του μέρους συμφώνου συμβίωσης) και των εξαρτώμενων παιδιών, πραγματικό και τεκμαρτό, φορολογούμενο και απαλλασσόμενο.'}
+        {'Τη δικαιούται ο ενοικιαστής κύριας κατοικίας ή φοιτητικής κατοικίας, φυσικό πρόσωπο, που καλύπτει και τα δύο κριτήρια: εισόδημα και ακίνητη περιουσία. Το εισόδημα είναι το οικογενειακό, δηλαδή του ίδιου, του ή της συζύγου (ή του μέρους συμφώνου συμβίωσης) και των εξαρτώμενων παιδιών. Μετρούν όλα τα εισοδήματα, ακόμη κι όσα δεν φορολογούνται. Μετρούν και τα τεκμαρτά, δηλαδή όσα υπολογίζει η εφορία από το σπίτι ή το αυτοκίνητο.'}
       </p>
       <div className="po-table-box gd-table" style={{ marginTop: 14 }}>
         <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
@@ -145,7 +160,7 @@ const SECTIONS: readonly DocSection[] = [
     id: 'poso', over: '2. Ποσό', title: 'Πόση είναι η επιστροφή;',
     body: <>
       <p className="lg-p">
-        {`Είναι το ${REBATE.shareText} του ενοικίου κύριας κατοικίας που πληρώθηκε την προηγούμενη χρονιά, δηλαδή περίπου ένα μηνιαίο ενοίκιο. Το ανώτατο είναι ${CAP} τον χρόνο, συν ${PER_CHILD} για κάθε εξαρτώμενο παιδί. Αν οι γονείς έχουν χωρίσει, η προσαύξηση ισχύει για τον καθένα (παρ. 3α).`}
+        {`Είναι το ${REBATE.shareText} του ενοικίου κύριας κατοικίας που πληρώθηκε την προηγούμενη χρονιά, δηλαδή περίπου ένα μηνιαίο ενοίκιο. Το ανώτατο είναι ${CAP} τον χρόνο, συν ${PER_CHILD} για κάθε εξαρτώμενο παιδί. Αν οι γονείς έχουν χωρίσει, τα ${PER_CHILD} για κάθε παιδί τα παίρνει ο καθένας στη δική του επιστροφή (παρ. 3α).`}
       </p>
       <div className="po-table-box gd-table" style={{ marginTop: 14 }}>
         <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
@@ -174,8 +189,14 @@ const SECTIONS: readonly DocSection[] = [
     id: 'foititiki-katoikia', over: '3. Φοιτητές', title: 'Τι ισχύει για τη φοιτητική κατοικία;',
     body: <>
       <p className="lg-p">
-        {`Η επιστροφή δίνεται και για φοιτητική κατοικία. Το ανώτατο είναι ${feWhole(REBATE.studentCap)} τον χρόνο για κάθε φοιτητή (παρ. 3β). Για τη φοιτητική κατοικία μετρά μόνο το κριτήριο του εισοδήματος (παρ. 4). Αν ο φοιτητής κάνει δική του δήλωση εισοδήματος και νοικιάζει ο ίδιος, ισχύουν τα όρια της κύριας κατοικίας.`}
+        {`Η επιστροφή δίνεται και για φοιτητική κατοικία. Το ανώτατο είναι ${feWhole(REBATE.studentCap)} τον χρόνο για κάθε φοιτητή (παρ. 3β). Για τη φοιτητική κατοικία μετρά μόνο το κριτήριο του εισοδήματος (παρ. 4).`}
       </p>
+      <ul className="lg-ul">
+        <li>{'Ο φοιτητής δεν κάνει δική του δήλωση: την επιστροφή την παίρνει όποιος πληρώνει το ενοίκιο.'}</li>
+        <li>{'Ο φοιτητής έως 25 ετών κάνει δική του δήλωση και νοικιάζει ο ίδιος: ισχύουν τα ποσά της κύριας κατοικίας.'}</li>
+        <li>{'Δύο αδέλφια φοιτητές στο ίδιο σπίτι: η επιστροφή δίνεται μία φορά.'}</li>
+      </ul>
+      <p className="lg-p">{'Τα ορίζουν τα άρθρα 2 και 3 της Α.1132/2025.'}</p>
     </>,
   },
   {
@@ -190,6 +211,26 @@ const SECTIONS: readonly DocSection[] = [
         <li>{`Ο ιδιοκτήτης να έχει υποβάλει τη δήλωση πληροφοριακών στοιχείων μίσθωσης, έστω και εκπρόθεσμα, έως τις ${DECL_BY} της χρονιάς πληρωμής.`}</li>
         <li>{'Ο ενοικιαστής να έχει γράψει τον αριθμό αυτής της δήλωσης στη δήλωση εισοδήματός του.'}</li>
       </ol>
+      <p className="lg-p">
+        {`Από ${BANK_FROM} χρειάζεται και τρίτο: το ενοίκιο να μπαίνει σε τραπεζικό λογαριασμό του ιδιοκτήτη. Με μετρητά ο ενοικιαστής χάνει τις κρατικές ενισχύσεις για τη μίσθωση αυτή (άρθρο 210 παρ. 3 ν. 5222/2025). Ο οδηγός `}
+        <Link href="/odigos/enoikio-meso-trapezas" className="lp-link" style={LINK_STYLE}>Ενοίκιο μέσω τράπεζας</Link>
+        {' το εξηγεί.'}
+      </p>
+      <div className="po-table-box gd-table" style={{ marginTop: 14 }}>
+        <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
+          <table className="po-table po-stack" style={{ '--tbl-min': '300px' } as CSSProperties}>
+            <caption>{`Οι ημερομηνίες για την επιστροφή του ${NEXT_YEAR}`}</caption>
+            <thead><tr><th scope="col">Τι μετρά</th><th scope="col">Ποια χρονιά ή ημέρα</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Ενοίκια που πληρώθηκαν</th><td className="po-stack-full">{`μέσα στο ${NEXT_YEAR - 1}`}</td></tr>
+              <tr><th scope="row">Δήλωση μίσθωσης από τον ιδιοκτήτη</th><td className="po-stack-full">{`έως ${DECL_BY} ${NEXT_YEAR}`}</td></tr>
+              <tr><th scope="row">Φορολογική δήλωση ενοικιαστή</th><td className="po-stack-full">{`όπως είναι στο τέλος ${SEP} ${NEXT_YEAR}`}</td></tr>
+              <tr><th scope="row">Αξία ακινήτων</th><td className="po-stack-full">{`από την πράξη ΕΝΦΙΑ του ${NEXT_YEAR}`}</td></tr>
+              <tr><th scope="row">Πληρωμή</th><td className="po-stack-full">{`έως το τέλος ${NOV} ${NEXT_YEAR}`}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
       <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>
         {`Ανακοίνωση, όχι νόμος: την ακριβή ημέρα πίστωσης κάθε χρονιάς την ανακοινώνουν το Υπουργείο Οικονομικών και η ΑΑΔΕ. Ο νόμος ορίζει μόνο ότι η πληρωμή γίνεται έως το τέλος ${NOV}.`}
       </div>
@@ -202,7 +243,7 @@ const SECTIONS: readonly DocSection[] = [
         {`Το άρθρο 70Α δίνει ${REGIONAL_REBATE.shareText} του ετήσιου ενοικίου σε εκπαιδευτικούς δημόσιων σχολείων (μόνιμους, αναπληρωτές, ΕΕΠ και ΕΒΠ) και σε γιατρούς, νοσηλευτές και υγειονομικό προσωπικό του Δημοσίου που υπηρετούν εκτός Αττικής και εκτός της Περιφερειακής Ενότητας Θεσσαλονίκης. Τα νησιά της Αττικής (Περιφερειακή Ενότητα Νήσων) μετρούν ως περιφέρεια. Το άρθρο δεν θέτει δικά του όρια εισοδήματος ή περιουσίας.`}
       </p>
       <p className="lg-p">
-        {`Αφορά την κύρια ή τη δευτερεύουσα κατοικία που νοικιάζουν στην περιοχή όπου υπηρετούν. Όποιος παίρνει και την επιστροφή του άρθρου 70 για την ίδια κύρια κατοικία, παίρνει από το άρθρο 70Α ένα ακόμη δωδέκατο. Το σύνολο και των δύο δεν ξεπερνά τα ${feWhole(REGIONAL_REBATE.totalCap)} τον χρόνο, συν ${feWhole(REGIONAL_REBATE.totalCapPerChild)} για κάθε εξαρτώμενο παιδί (παρ. 4).`}
+        {`Αφορά την κύρια ή τη δευτερεύουσα κατοικία που νοικιάζουν στην περιοχή όπου υπηρετούν. Αρκεί υπηρεσία για οποιοδήποτε διάστημα μέσα στη χρονιά. Όποιος παίρνει ήδη την επιστροφή του άρθρου 70 για την κύρια κατοικία του, παίρνει από το άρθρο 70Α ένα ακόμη δωδέκατο, είτε για το ίδιο σπίτι είτε για τη δευτερεύουσα κατοικία στην περιφέρεια. Το σύνολο και των δύο δεν ξεπερνά τα ${feWhole(REGIONAL_REBATE.totalCap)} τον χρόνο, συν ${feWhole(REGIONAL_REBATE.totalCapPerChild)} για κάθε εξαρτώμενο παιδί (παρ. 4).`}
       </p>
     </>,
   },
@@ -227,14 +268,16 @@ const SOURCE_LINES = [
   <>{`Επιστροφή του ${REBATE_2026_LATE.year} για δηλώσεις εισοδήματος που υποβλήθηκαν ή τροποποιήθηκαν από ${grDate(REBATE_2026_LATE.from)} έως ${grDate(REBATE_2026_LATE.to)}: άρθρο 1 `}<a href={SOURCES.a1293.url} {...EXT} style={LINK_STYLE}>{SOURCES.a1293.cite}</a>{', σελ. 83890–83891.'}</>,
   <>{'Επέκταση προθεσμίας για την ενημέρωση των στοιχείων: άρθρο 92 '}<a href={SOURCES.law5264.url} {...EXT} style={LINK_STYLE}>{SOURCES.law5264.cite}</a>{'.'}</>,
   <>{'Η δήλωση μίσθωσης: '}<a href={SOURCES.pol1162.url} {...EXT} style={LINK_STYLE}>{SOURCES.pol1162.cite}</a>{', όπως τροποποιήθηκε με την '}<a href={SOURCES.a1139.url} {...EXT} style={LINK_STYLE}>{SOURCES.a1139.cite}</a>{'.'}</>,
-  'Οι ανακοινώσεις πληρωμής της ΑΑΔΕ δεν ήταν προσβάσιμες κατά τον έλεγχο και δεν χρησιμοποιούνται στον οδηγό.',
-  'Τροποποιήσεις του άρθρου 70: διαβάστηκαν οι ν. 5264/2025, 5313/2026, 5354/2026 και 5355/2026. Μόνο οι δύο πρώτοι το αλλάζουν (παρ. 10 και παρ. 4α, με το νέο άρθρο 70Α). Τα αρχικά όρια εισοδήματος του ν. 5217/2025 ίσχυσαν για την επιστροφή του 2025. Νεότερη τροποποίηση σε νόμο που δεν διαβάστηκε δεν μπορεί να αποκλειστεί.',
+  <>{'Συγκάτοικοι, φοιτητές και ανώτατο ποσό από τη δήλωση του ιδιοκτήτη: άρθρα 2, 3 και 6 '}<a href={SOURCES.a1132.url} {...EXT} style={LINK_STYLE}>{SOURCES.a1132.cite}</a>{', σελ. 64778–64779.'}</>,
+  <>{'Ενοίκιο με μετρητά: άρθρο 210 παρ. 3 '}<a href={SOURCES.law5222.url} {...EXT} style={LINK_STYLE}>{SOURCES.law5222.cite}</a>{`, σελ. 3572. Έναρξη ${BANK_FROM}: `}<a href={SOURCES.a1187.url} {...EXT} style={LINK_STYLE}>{SOURCES.a1187.cite}</a>{'.'}</>,
+  'Το άρθρο 70 έχει αλλάξει δύο φορές: με τον ν. 5264/2025 (άρθρο 92) και με τον ν. 5313/2026 (άρθρα 3 και 4). Τα αρχικά όρια εισοδήματος ίσχυσαν μόνο για την επιστροφή του 2025.',
 ];
 
 export default function Page() {
   return (
     <GuideDoc description={DESC}
       guide={GUIDE} h1={H1}
+      notice={<LateRebateNote today={athensToday()} />}
       quick={`Η επιστροφή ενοικίου είναι το ${REBATE.shareText} του περσινού ενοικίου κύριας κατοικίας, έως ${CAP} συν ${PER_CHILD} για κάθε παιδί. Δίνεται χωρίς αίτηση, έως το τέλος ${NOV}. Τη δικαιούται όποιος έχει οικογενειακό εισόδημα έως ${INC.single} (άγαμος) ή ${INC.married} (ζευγάρι, συν ${INC.perChild} ανά παιδί), ακίνητα αξίας έως ${PROP.single} για τον άγαμο και δηλωμένη μίσθωση (άρθρο 70 ν. 5217/2025).`}
       intro={<p className="lg-p">{'Ο οδηγός παραθέτει τα εισοδηματικά κριτήρια όπως τα ορίζει ο νόμος, πόσα επιστρέφονται σε ευρώ, πότε μπαίνει η επιστροφή, τι ισχύει για τους φοιτητές και τι πρέπει να έχει κάνει ο ιδιοκτήτης.'}</p>}
       sections={SECTIONS}

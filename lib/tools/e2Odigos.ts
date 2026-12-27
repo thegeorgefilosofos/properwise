@@ -15,15 +15,17 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import {
   buildE2Row, e2OfficialRows, buildE1Summary, E2_COLUMNS,
-  type E2Property, type E2Tenant, type E2Payment, type E1Summary,
+  type E2Property, type E2Tenant, type E2Payment, type E1Summary, type E2RowDetail,
 } from '@/lib/billing/e2';
+import { e1CodeFor } from '@/lib/accounting/e1Codes';
+import { roundHalfUp } from '@/lib/core/money';
 
 /**
- * Η ημέρα που ο οδηγός ελέγχθηκε πάνω στο έντυπο Ε2 Φ-01.002/Έκδοση 2026 και
- * στον πίνακα 4Δ2 του Ε1 (lib/accounting/e1Codes.ts). Είναι η «Τελευταία
- * ενημέρωση» της σελίδας και του χάρτη (app/pageUpdated.ts).
+ * Η τελευταία αλλαγή του οδηγού, πάνω στο έντυπο Ε2 Φ-01.002/Έκδοση 2026, στον πίνακα 4Δ2
+ * του Ε1 (lib/accounting/e1Codes.ts) και στην Α.1062/2026. Είναι η «Τελευταία ενημέρωση»
+ * της σελίδας και του χάρτη (app/pageUpdated.ts).
  */
-export const E2_GUIDE_CHECKED = '2026-10-29';
+export const E2_GUIDE_CHECKED = '2026-12-27';
 
 /** Τι γίνεται το ακίνητο μέσα στο έτος. */
 export type E2Use = 'lease' | 'own_use' | 'vacant';
@@ -43,7 +45,17 @@ export interface E2GuideInput {
   ownershipPct?: number;
   sqm?: number;
   floor?: string;
+  /** Αντικειμενική αξία, μόνο για ιδιοχρησιμοποίηση επαγγελματικού χώρου ή γης. */
+  objectiveValue?: number;
 }
+
+/**
+ * ΤΕΚΜΑΡΤΟ ΕΙΣΟΔΗΜΑ ΙΔΙΟΧΡΗΣΙΜΟΠΟΙΗΣΗΣ (27/12/2026). «Το εισόδημα από ιδιοχρησιμοποίηση ή
+ * δωρεάν παραχώρηση τεκμαίρεται ότι συνίσταται στο τρία τοις εκατό (3%) της αντικειμενικής
+ * αξίας του ακινήτου»: Α.1062/2026 παρ. 24 περ. δ΄ (ΦΕΚ Β΄ 1280/09.03.2026, σελ. 12609). Η
+ * ιδιοχρησιμοποίηση κατοικίας δεν έχει γραμμή στον πίνακα 4Δ2.
+ */
+export const OWN_USE_RATE = 0.03;
 
 /** Μία στήλη του εντύπου: αριθμός, τίτλος, τι γράφεις. */
 export interface E2GuideCell { no: number; label: string; value: string }
@@ -77,7 +89,7 @@ export function e2Guide(i: E2GuideInput): E2Guide {
   const monthly = Math.max(0, i.monthly ?? 0);
   const tenants: E2Tenant[] = i.use === 'lease' ? [{
     id: 't', property_id: 'p', afm: null, monthly_rent: monthly, lease_start: from ?? `${i.year - 1}-01-01`, lease_end: to,
-    lease_type: i.leaseCategory === 'commercial' ? 'commercial' : 'residential', full_name: null, status: 'active',
+    lease_type: i.leaseCategory === 'commercial' ? 'commercial' : 'residential', lease_category: i.leaseCategory ?? null, full_name: null, status: 'active',
   }] : [];
   const months = i.use === 'lease' ? monthsInYear(from, to, i.year) : [];
   // Κάθε μήνας της μίσθωσης εισπράχθηκε: τα ανείσπρακτα (στ. 16) θέλουν
@@ -86,7 +98,13 @@ export function e2Guide(i: E2GuideInput): E2Guide {
     property_id: 'p', tenant_id: 't', amount: monthly, base_rent: monthly, services_charge: 0,
     period_year: i.year, period_month: m, paid: true,
   }));
-  const row = buildE2Row(property, tenants, payments, '', i.year, [], { hasLeaseHistory: i.use === 'lease' });
+  const base = buildE2Row(property, tenants, payments, '', i.year, [], { hasLeaseHistory: i.use === 'lease' });
+  // Επαγγελματικός χώρος ή γη που χρησιμοποιεί ο ίδιος: στη στ. 15 το 3% της αξίας, στο μερίδιό του.
+  const own = i.use === 'own_use' && e1CodeFor(i.propType, 'own_use').ok
+    ? roundHalfUp(Math.max(0, i.objectiveValue ?? 0) * OWN_USE_RATE * (i.ownershipPct ?? 100) / 100, 2) : 0;
+  const row: E2RowDetail = own > 0
+    ? { ...base, grossIncome: own, incomeSource: 'own_use', lines: base.lines.map((l, k) => (k === 0 ? { ...l, gross: own, source: 'own_use' as const } : l)) }
+    : base;
   const official = e2OfficialRows(property, row, 1)[0] ?? [];
   const cells = E2_COLUMNS.map((c, k) => ({ no: c.no, label: c.label, value: official[k] === undefined || official[k] === null ? '' : String(official[k]) }));
   return { cells, e1: buildE1Summary([row]), gross: row.grossIncome, months: row.months };
@@ -97,6 +115,6 @@ export const E2_OWN_PAPERS: Readonly<Record<number, string>> = {
   2: 'Η διεύθυνση του ακινήτου, όπως στο Ε9.',
   6: 'Το ονοματεπώνυμο του μισθωτή, από το μισθωτήριο.',
   7: 'Ο ΑΦΜ του μισθωτή, από το μισθωτήριο.',
-  18: 'Οι πρώτοι αριθμοί της παροχής ρεύματος, από τον λογαριασμό.',
+  18: 'Τα 9 πρώτα ψηφία της παροχής ρεύματος, από τον λογαριασμό. Χωρίς μετρητή: 999999999.',
   19: 'Ο αριθμός της δήλωσης πληροφοριακών στοιχείων μίσθωσης στο myAADE.',
 };

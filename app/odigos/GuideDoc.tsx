@@ -29,7 +29,7 @@ export const GUIDE_INTERNAL = '/en/_odigos';
 /** Μια ενότητα με το σώμα της. */
 export type DocSection = GuideSection & { body: ReactNode };
 
-export function GuideDoc({ guide, h1, description, quick, intro, sections, sources, cta, faqTitle, faq, about, glance, fine }: {
+export function GuideDoc({ guide, h1, description, notice, quick, intro, sections, sources, cta, faqTitle, faq, about, glance, fine }: {
   guide: Guide;
   h1: string;
   /**
@@ -38,6 +38,8 @@ export function GuideDoc({ guide, h1, description, quick, intro, sections, sourc
    * σε κάθε εργαλείο· η σελίδα τη γράφει από τις σταθερές της. Ιδια με το `metadata`.
    */
   description?: string;
+  /** Προθεσμία που τρέχει τώρα, πριν από την απάντηση. Μόνο όσο αφορά κάποιον. */
+  notice?: ReactNode;
   /** Η απάντηση στην ερώτηση της αναζήτησης, δύο ή τρεις προτάσεις. */
   quick: string;
   /** Μία ή δύο παράγραφοι πριν από την πρώτη ενότητα. */
@@ -67,6 +69,7 @@ export function GuideDoc({ guide, h1, description, quick, intro, sections, sourc
           {h1}
         </h1>
         <GuideUpdated guide={guide} />
+        {notice}
         <GuideQuickAnswer>{quick}</GuideQuickAnswer>
         <GuideToc sections={heads} />
         {intro}
