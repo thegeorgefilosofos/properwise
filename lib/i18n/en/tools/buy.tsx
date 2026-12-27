@@ -8,8 +8,9 @@ import type { ReactNode } from 'react';
 import { fmtFor } from '@/lib/core/format';
 import {
   TRANSFER_TAX_MAIN_RATE, MUNICIPAL_SURCHARGE_RATE, NEW_BUILD_VAT_RATE, SERVICES_VAT_RATE, NON_EU_BUYER_TRANSFER_TAX,
-  CADASTRE_RATE, CADASTRE_BOOK_RATE, CADASTRE_FIXED, NOTARY_FEE_BANDS, NOTARY_FEE_FIXED,
+  CADASTRE_RATE, CADASTRE_BOOK_RATE, CADASTRE_FIXED, NOTARY_FEE_BANDS, NOTARY_FEE_FIXED, firstHomeExemption, TRANSFER_TAX_RATE,
 } from '@/lib/accounting/transfer';
+import { FIRST_HOME } from '@/lib/guides/inheritanceGift';
 import type { PurchaseLine, PurchaseResult, SourceKey } from '@/lib/tools/exodaAgoras';
 import type { LedgerRow } from '@/app/ToolParts';
 import { SOURCES } from '@/app/exoda-agoras-akinitou/lines';
@@ -157,31 +158,35 @@ export const BUY_PAGE_EN = {
   ctaBody: 'PROPERWISE keeps the purchase costs with the property and the loan, so the yield starts from the actual purchase cost.',
 };
 
-export function buyFaqEn(x: { vatUntil: string; nonEu: { price: string; tax: string; eu: string }; cadastre: { price: string; book: string; old: string }; notary: { net: string; gross: string } }) {
+export function buyFaqEn(x: { vatUntil: string; nonEu: { price: string; tax: string; eu: string }; cadastre: { price: string; book: string; old: string }; notary: { gross: string } }) {
   return [
     {
       q: 'What is the transfer tax for a buyer resident outside the EU/EEA?',
-      a: `For final contracts signed on or after ${NON_EU_FROM_EN}, a buyer of a home who is tax-resident in a country outside the EU/EEA pays ${NON_EU_PCT_EN} instead of ${MAIN_PCT_EN} (Article 27(1A) of the Property Tax Code, added by Article 16 of Law 5355/2026). Buyers covered by Article 42, such as a Greek citizen who lives or will settle permanently in Greece, are outside it. Tax residence counts, not citizenship. On a price of ${x.nonEu.price} the tax is ${x.nonEu.tax} instead of ${x.nonEu.eu}, including ${MUNICIPAL_PCT_EN} of the tax for municipalities.`,
+      a: `${NON_EU_PCT_EN} instead of ${MAIN_PCT_EN} when you buy a home, for final contracts from ${NON_EU_FROM_EN}. On a price of ${x.nonEu.price} the tax is ${x.nonEu.tax} instead of ${x.nonEu.eu}, including ${MUNICIPAL_PCT_EN} of the tax for municipalities. What counts is where you are tax-resident, not your citizenship. Greek and EU/EEA citizens, among others, who live or will settle permanently in Greece keep the usual rate (Property Tax Code, Articles 27(1A) and 42, and Article 16 of Law 5355/2026).`,
     },
     {
       q: 'What is the transfer tax on a property in Greece?',
-      a: `${MAIN_PCT_EN} on the higher of the price and the objective value, plus ${MUNICIPAL_PCT_EN} of that tax for municipalities (Law 5219/2025). A first-home exemption applies under conditions.`,
+      a: `${f.fpRate(TRANSFER_TAX_RATE * 100)} in total: ${MAIN_PCT_EN} on the higher of the price and the objective value, plus ${MUNICIPAL_PCT_EN} of that tax for municipalities. The buyer pays it (Law 5219/2025, Articles 24 to 29).`,
+    },
+    {
+      q: 'Who gets the first-home exemption?',
+      a: `Greek and EU/EEA citizens, among others, who live or will settle permanently in Greece and have no home there that covers their family. No tax is due up to ${f.feWhole(firstHomeExemption({ married: false }))} for a single buyer and ${f.feWhole(firstHomeExemption({ married: true }))} for a married couple or civil partners. Each of the first two children adds ${f.feWhole(FIRST_HOME.home.firstTwoChildren)} and each later one ${f.feWhole(FIRST_HOME.home.thirdOnward)}. For a plot the limits are ${f.feWhole(FIRST_HOME.plot.unmarried)} and ${f.feWhole(FIRST_HOME.plot.married)}, plus ${f.feWhole(FIRST_HOME.plot.firstTwoChildren)} or ${f.feWhole(FIRST_HOME.plot.thirdOnward)} per child. Above the limit you pay tax only on the difference. It doesn’t apply when you buy from a parent, child or spouse. You must keep the property for five years. If you live abroad, you must settle in Greece within two years (Articles 40 to 44).`,
     },
     {
       q: 'Do new builds pay VAT?',
-      a: `New builds sold by a developer are subject to VAT of ${VAT_PCT_EN}. At the developer’s request, VAT is suspended until ${x.vatUntil} and you pay transfer tax instead (Article 70, as amended by Article 17 of Law 5355/2026). Ask the developer whether the building is under the suspension and have it written in the contract.`,
+      a: `Yes, ${VAT_PCT_EN} on the price when a developer sells, unless the developer has asked for the VAT to be suspended. With the suspension, which runs until ${x.vatUntil}, you pay transfer tax instead (VAT Code, Article 70, as amended by Article 17 of Law 5355/2026). Ask the developer and have the answer written in the contract.`,
     },
     {
       q: 'What is the objective value?',
-      a: 'The value the Greek state sets for each property from the zone price, size and features. Transfer tax is calculated on it when it is higher than the agreed price.',
+      a: 'The value the state gives your property, from the official price per square metre of the area (the zone price), the size, the floor and the age. If it is higher than the price you agreed, the tax is calculated on it.',
     },
     {
       q: 'How much are the land registry fees?',
-      a: `For a purchase: ${CADASTRE_BOOK_PM_EN} of the value where the Hellenic Cadastre operates, ${CADASTRE_PM_EN} where a mortgage registry still operates, plus ${f.fe(CADASTRE_FIXED)} in fixed fees. On a home worth ${x.cadastre.price} that is ${x.cadastre.book} or ${x.cadastre.old} (Joint Ministerial Decision 2/2026, Government Gazette B 64/2026, Article 3).`,
+      a: `On a home worth ${x.cadastre.price}: ${x.cadastre.book} where the Hellenic Cadastre operates, ${x.cadastre.old} where the old mortgage registry still does. That is ${CADASTRE_BOOK_PM_EN} or ${CADASTRE_PM_EN} of the value plus ${f.fe(CADASTRE_FIXED)} in fixed fees (Joint Ministerial Decision 2/2026, Government Gazette B 64/2026, Article 3).`,
     },
     {
       q: 'How much does the notary cost?',
-      a: `The law sets a scale: a fixed ${f.fe(NOTARY_FEE_FIXED)} and a rate that falls as the value rises, ${NOTARY_TOP_PCT_EN} on the first ${f.feWhole(NOTARY_FEE_BANDS[0].upTo)}. On a home worth ${x.cadastre.price} that is ${x.notary.net} before VAT and ${x.notary.gross} with VAT ${SERVICES_VAT_PCT_EN}. Extra pages and copies are charged separately, so ask for a quote. The agent’s and lawyer’s fees are agreed freely.`,
+      a: `On a home worth ${x.cadastre.price}, ${x.notary.gross} with VAT of ${SERVICES_VAT_PCT_EN}. The law sets a scale: a fixed ${f.fe(NOTARY_FEE_FIXED)} and a rate that falls as the value rises, ${NOTARY_TOP_PCT_EN} on the first ${f.feWhole(NOTARY_FEE_BANDS[0].upTo)}. Extra pages and copies are charged separately, so ask for a quote. The agent’s and lawyer’s fees are agreed freely.`,
     },
     {
       q: 'When do you pay the transfer tax?',

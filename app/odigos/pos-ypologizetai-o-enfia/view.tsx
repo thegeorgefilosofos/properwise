@@ -419,9 +419,10 @@ export default function Page() {
         </p>
         {/* Γ1 (27/12/2026): ίδιο κείμενο με τους άλλους οδηγούς, ../enfiaText.ts. */}
         <p className="lg-p">
-          <strong style={{ color: 'var(--text-primary)' }}>Το Ε9 έχει λάθος;</strong>{` ${E9_FIX.el} ${E9_FIX.municipalityEl} `}
-          <Link href="/odigos/e9-dilosi-stoixeion-akiniton" className="lp-link" style={LINK_STYLE}>Πώς δηλώνεται μια αλλαγή στο Ε9</Link>.
+          <strong style={{ color: 'var(--text-primary)' }}>Το Ε9 έχει λάθος;</strong>{` ${E9_FIX.el} `}
+          <Link href="/odigos/diorthosi-e9" className="lp-link" style={LINK_STYLE}>Πώς διορθώνεται το Ε9</Link>.
         </p>
+        <p className="lg-p">{E9_FIX.municipalityEl}</p>
 
         {/* 5. Μεγάλη περιουσία */}
         <H2 {...S.large} />

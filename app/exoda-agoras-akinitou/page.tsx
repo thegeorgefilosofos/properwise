@@ -32,6 +32,7 @@ import {
   TRANSFER_TAX_RATE, NEW_BUILD_VAT_SUSPENDED_UNTIL, firstHomeExemption, cadastreFee, notaryFee,
   CADASTRE_FIXED, NOTARY_FEE_FIXED, NOTARY_FEE_BANDS, SERVICES_VAT_RATE,
 } from '@/lib/accounting/transfer';
+import { FIRST_HOME } from '@/lib/guides/inheritanceGift';
 import { purchaseCosts } from '@/lib/tools/exodaAgoras';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
 import { ToolGuides } from '../odigos/ToolGuides';
@@ -63,6 +64,8 @@ const PROSE = { fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', m
 const SINGLE = firstHomeExemption({ married: false });
 const MARRIED = firstHomeExemption({ married: true });
 const KID = firstHomeExemption({ married: false, children: 1 }) - SINGLE;
+/** Τα ποσά του οικοπέδου: άρθρο 41 παρ. 1β, ίδια με του άρθρου 76 για κληρονομιά και γονική παροχή. */
+const PLOT = FIRST_HOME.plot;
 const THIRD_KID = firstHomeExemption({ married: false, children: 3 }) - firstHomeExemption({ married: false, children: 2 });
 
 // ΤΟ ΛΥΜΕΝΟ ΠΑΡΑΔΕΙΓΜΑ ΕΙΝΑΙ Η ΠΡΟΕΠΙΛΟΓΗ ΤΗΣ ΦΟΡΜΑΣ, ΑΠΟ ΤΗΝ ΙΔΙΑ ΜΗΧΑΝΗ.
@@ -72,26 +75,27 @@ const EX = purchaseCosts(purchaseInputOf(SPEC));
 // λυμένο παράδειγμα με τις συχνές ερωτήσεις (app/ToolRead.tsx).
 const QUICK = {
   q: 'Πόσα είναι τα έξοδα αγοράς ακινήτου;',
-  a: `Ο φόρος μεταβίβασης είναι ${TOTAL_PCT} της φορολογητέας αξίας και τον πληρώνει ο αγοραστής· στο νεόδμητο μπαίνει `
-   + `ΦΠΑ ${VAT_PCT}, εκτός αν έχει ανασταλεί. Η πρώτη κατοικία απαλλάσσεται έως ${feWhole(SINGLE)} για τον άγαμο. `
-   + `Τίμημα ${fe(EX.price)} με δάνειο ${fe(EX.loan)} θέλει ${fe(EX.cashNeeded)} μετρητά, μαζί με το Κτηματολόγιο και τον συμβολαιογράφο.`,
+  a: `Για σπίτι ${feWhole(EX.price)} τα έξοδα είναι ${fe(EX.total)}, πριν από μεσίτη και δικηγόρο. Με δάνειο ${feWhole(EX.loan)} χρειάζεσαι `
+   + `${fe(EX.cashNeeded)} μετρητά. Το μεγαλύτερο έξοδο είναι ο φόρος μεταβίβασης, ${TOTAL_PCT} της αξίας. Στην πρώτη κατοικία `
+   + `απαλλάσσεται ο άγαμος έως ${feWhole(SINGLE)}. Στο νεόδμητο μπαίνει ΦΠΑ ${VAT_PCT}, εκτός αν έχει ανασταλεί.`,
 };
 
 function faq(vatUntil: string): { q: string; a: string }[] {
   return [
     {
       q: 'Πόσος είναι ο φόρος μεταβίβασης ακινήτου;',
-      a: `${MAIN_PCT} στη μεγαλύτερη από το τίμημα και την αντικειμενική αξία, συν ${MUNICIPAL_PCT} του φόρου υπέρ των Δήμων: `
-       + `συνολικά ${TOTAL_PCT}. Τον πληρώνει ο αγοραστής, ολόκληρο πριν από την υπογραφή (ν. 5219/2025, άρθρα 24 έως 29). `
+      a: `Συνολικά ${TOTAL_PCT}: ${MAIN_PCT} στη μεγαλύτερη από το τίμημα και την αντικειμενική αξία, συν ${MUNICIPAL_PCT} του φόρου για τους Δήμους. `
+       + `Τον πληρώνει ο αγοραστής, ολόκληρο πριν από την υπογραφή (ν. 5219/2025, άρθρα 24 έως 29). `
        + 'Προσύμφωνο σε συμβολαιογράφο κρατά τον συντελεστή της ημέρας του, αν το οριστικό γίνει μέσα σε δύο χρόνια (άρθρο 26). '
        + 'Για αγοραστή εκτός ΕΕ/ΕΟΧ αυτό δεν είναι ξεκάθαρο: δες τον οδηγό του 15%. Χαρτόσημο δεν πληρώνεις.',
     },
     {
       q: 'Ποια είναι τα όρια της απαλλαγής πρώτης κατοικίας;',
-      a: `Έως ${feWhole(SINGLE)} για άγαμο και ${feWhole(MARRIED)} για έγγαμο ή μέρος συμφώνου συμβίωσης, συν ${feWhole(KID)} `
-       + `για καθένα από τα δύο πρώτα παιδιά και ${feWhole(THIRD_KID)} για κάθε επόμενο. Φόρος οφείλεται μόνο στη διαφορά. `
-       + 'Δίνεται μία φορά και όχι σε αγορά από γονιό, παιδί ή σύζυγο. Δεν πρέπει να έχεις σπίτι που καλύπτει την οικογένεια. '
-       + 'Εγκαθίστασαι μέσα σε δύο χρόνια και δεν πουλάς για πέντε (άρθρα 40 έως 44).',
+      a: `Σπίτι: ${feWhole(SINGLE)} για άγαμο, ${feWhole(MARRIED)} για έγγαμο ή με σύμφωνο συμβίωσης. Κάθε παιδί προσθέτει `
+       + `${feWhole(KID)}, από το τρίτο ${feWhole(THIRD_KID)}. Οικόπεδο: ${feWhole(PLOT.unmarried)} ή ${feWhole(PLOT.married)}, συν `
+       + `${feWhole(PLOT.firstTwoChildren)} ή ${feWhole(PLOT.thirdOnward)} ανά παιδί. Φόρο πληρώνεις μόνο στη διαφορά. Δίνεται μία φορά, `
+       + 'αν δεν έχεις σπίτι που καλύπτει την οικογένεια και δεν αγοράζεις από γονιό, παιδί ή σύζυγο. '
+       + 'Δεν πουλάς για πέντε χρόνια. Αν ζεις στο εξωτερικό, εγκαθίστασαι στην Ελλάδα μέσα σε δύο (άρθρα 40 έως 44).',
     },
     {
       q: 'Οφείλεται ΦΠΑ σε νεόδμητο;',

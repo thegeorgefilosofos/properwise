@@ -284,8 +284,10 @@ export default function Page() {
           {'Αν το συμβόλαιο έγινε σε συμβολαιογράφο, το Ε9 το υποβάλλει συνήθως εκείνος μέσα σε 30 ημέρες. Έλεγξε ότι έγινε: με λάθος Ε9 βγαίνει και λάθος ΕΝΦΙΑ.'}
         </p>
         <p className="lg-p">
-          <strong style={{ color: 'var(--text-primary)' }}>Υπάρχει παλιό λάθος στο Ε9;</strong>{` ${E9_FIX.el} ${E9_FIX.municipalityEl}`}
+          <strong style={{ color: 'var(--text-primary)' }}>Υπάρχει παλιό λάθος στο Ε9;</strong>{` ${E9_FIX.el} `}
+          <Link href="/odigos/diorthosi-e9" className="lp-link" style={LINK_STYLE}>Πώς διορθώνεται το Ε9</Link>.
         </p>
+        <p className="lg-p">{E9_FIX.municipalityEl}</p>
 
         {/* 4. Δήλωση εισοδήματος */}
         <H2 {...S.income} />

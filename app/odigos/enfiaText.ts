@@ -19,6 +19,7 @@ import { greekPropertyTaxObligations, lastWorkingDayOfMonth } from '@/lib/tax/gr
 import { ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT, grDateLong } from '@/lib/tools/enfiaSchedule';
 import { feWhole } from '@/lib/core/format';
 import { monthAcc } from '@/lib/core/months';
+import { estimateENFIA, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears, taxableValueArt6 } from '@/lib/billing/enfia';
 
 /** Η πρώτη και η τελευταία δόση του εκκαθαριστικού της χρονιάς, από το ημερολόγιο. */
 function ends(year: number) {
@@ -52,6 +53,18 @@ export function enfiaInstalmentDates(year: number): string {
     ? `Τις ακριβείς ημερομηνίες τις γράφει το εκκαθαριστικό· για το ${year} είναι από τις ${grDateLong(first.date)} έως τις ${grDateLong(last.date)}.`
     : `Για το ${year} δεν έχουν ανακοινωθεί ακόμη ημερομηνίες. Αν τα εκκαθαριστικά βγουν ως τις 15 Μαρτίου, η πρώτη δόση λήγει στις ${grDateLong(first.date)}. Αν βγουν αργότερα, η πρώτη λήγει στις ${grDateLong(lastWorkingDayOfMonth(year, 3))} και οι δόσεις γίνονται έως ${ENFIA_INSTALMENTS - 1}. Η τελευταία λήγει σε κάθε περίπτωση στις ${grDateLong(last.date)}.`;
 }
+
+// ── ΤΟ ΔΙΑΜΕΡΙΣΜΑ ΤΩΝ ΠΑΡΑΔΕΙΓΜΑΤΩΝ (27/12/2026) ─────────────────────────────────
+// Το πρώτο παράδειγμα του οδηγού «Πώς υπολογίζεται ο ΕΝΦΙΑ», με την ίδια μηχανή:
+// όποιος πάει από τον έναν οδηγό στον άλλο βλέπει το ίδιο σπίτι και το ίδιο ποσό.
+// Μία πρόσοψη, χωρίς άλλη περιουσία, αξία του άρθρου 6 ΚΦΠερ.
+const FLAT = { sqm: 90, price: 2_000, years: 12, floor: 'third' } as const;
+const FLAT_VALUE = taxableValueArt6({ sqm: FLAT.sqm, pricePerSqm: FLAT.price, floor: FLAT.floor, ageYears: FLAT.years });
+export const ENFIA_FLAT = {
+  ...FLAT, value: FLAT_VALUE,
+  annual: estimateENFIA({ sqm: FLAT.sqm, zone: zoneKeyFromPricePerSqm(FLAT.price)!, floor: FLAT.floor,
+    age: enfiaAgeKeyFromYears(FLAT.years)!, totalValue: FLAT_VALUE, propertyValue: FLAT_VALUE })!.annual,
+} as const;
 
 // ── ΟΙ ΔΥΟ ΠΡΟΘΕΣΜΙΕΣ ΔΙΟΡΘΩΣΗΣ ΠΟΥ ΜΕΤΡΟΥΝ ΑΠΟ ΤΗΝ ΕΝΑΡΞΗ ΤΟΥ ΜΙΔΑ (27/12/2026) ───────
 // Ε9 ετών 2014 έως 2026: ν. 5355/2026 άρθρο 51 (ΦΕΚ Α΄ 188/13.11.2026, σελ. 8926), ως

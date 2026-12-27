@@ -12,7 +12,6 @@ import { monthGen } from '@/lib/core/months';
 import { regionByKey, GREECE_AVG_GROSS_YIELD } from '@/lib/market/greekMarket';
 import { LOAN_TYPES } from '../../TabLoanData';
 import { transferCosts, transferTaxOn, notaryFee, firstHomeExemption } from '@/lib/accounting/transfer';
-import { mortgageCosts } from '@/lib/loans/mortgageCosts';
 import {
   loanPurchaseCosts, areaGrossYield, euriborPeriod, presetsFor, AREA_OPTIONS, LOAN_TYPE_OPTIONS, PROP_TYPE_OPTIONS,
   PROPERTY_TYPES, isNewBuildType, CHILDREN_OPTIONS, NATURAL_BORROWERS, BUSINESS_BORROWERS,
@@ -40,13 +39,11 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
   ok('η κλίμακα με ΦΠΑ', r2(line('notary')) === r2(notaryFee(200000) * 1.24) && notaryFee(200000) === 1540);
   ok('10.000€: 20 + 80 = 100€, χωρίς κατώτατη αμοιβή', notaryFee(10000) === 100);
 
-  // Με δάνειο προστίθενται ΜΟΝΟ τα έξοδα της υποθήκης, επί του κεφαλαίου.
+  // Η προσημείωση δεν έχει ποσό με πηγή: το δάνειο δεν αλλάζει τα έξοδα αγοράς.
   const loan = loanPurchaseCosts({ value: 200000, loanAmount: 50000, firstHome: false, married: false, children: 0, newBuild: false, agentPct: null })
-  const m = mortgageCosts(50000, notaryFee(200000))
-  ok('με δάνειο: Λογιστική + υποθήκη', r2(loan.total) === r2(buy.totalCosts + m.total), [loan.total, buy.totalCosts, m.total]);
-  ok('η εγγραφή της υποθήκης μετρά στο δάνειο, όχι στην αξία', m.registration === 50);
+  ok('με δάνειο: ίδιο σύνολο, χωρίς ποσό προσημείωσης', r2(loan.total) === r2(buy.totalCosts), [loan.total, buy.totalCosts]);
+  ok('με δάνειο: ίδια συμβολαιογραφικά και λοιπά', r2(loan.notary) === r2(line('notary')) && r2(loan.other) === r2(line('certs')), [loan.notary, loan.other]);
   ok('τα ίδια κεφάλαια = προκαταβολή + έξοδα', r2(loan.totalCash) === r2(150000 + loan.total));
-  ok('η ανάλυση λέει τα δύο συμβολαιογραφικά', loan.breakdown.map(b => b.l).join() === 'Συμβολαιογραφικά αγοράς,Συμβολαιογραφικά υποθήκης (εκτίμηση)');
 
   // Μεσίτης και πρώτη κατοικία περνούν στο transferCosts με τους ίδιους όρους.
   const fh = loanPurchaseCosts({ value: 220000, loanAmount: 150000, firstHome: true, married: false, children: 0, newBuild: false, agentPct: 2 })
