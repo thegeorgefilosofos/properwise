@@ -11,6 +11,9 @@ import { toTable } from '@/lib/sheetImport/table';
 import { readSheet } from '@/lib/sheetImport/columns';
 import { buildSheetDrafts } from '@/lib/sheetImport/rows';
 import { fakeAtak } from '@/lib/myaade/fixtures';
+import { FLOORS } from '@/lib/property/floors';
+import { NOMOI } from '@/lib/property/nomoi';
+import { FLOORS_EN, NOMOI_EN } from '@/lib/i18n/en/app/places';
 import { BULK_MAX } from '@/lib/myaade/review';
 
 /** Έγκυρο ΑΦΜ που φτιάχνεται τη στιγμή της δοκιμής (guard-fixture-identities). */
@@ -71,6 +74,7 @@ void (async () => {
     eq(`${lang}: φύλλα`, wb.SheetNames, [w.sheet, w.guide.sheet, w.lists]);
     eq(`${lang}: οι νομοί`, [w.regions.length, new Set(w.regions).size, wb.Workbook?.Sheets?.map(s => s.Hidden)], [51, 51, [0, 0, 1]]);
   }
+  eq('ελληνικά και αγγλικά στην ίδια σειρά', [FLOORS.length, NOMOI[4], NOMOI_EN[4], NOMOI[6], NOMOI_EN[6], NOMOI[50], NOMOI_EN[50]], [FLOORS_EN.length, 'Αττική', 'Attica', 'Βοιωτία', 'Boeotia', 'Χίος', 'Chios']);
   console.log(`sheetTemplate: ${pass} πέρασαν, ${fail} απέτυχαν`);
   if (fail) process.exit(1);
 })();

@@ -10,6 +10,7 @@
 // ελληνικές λέξεις του (FLOORS)· εδώ αλλάζει μόνο η ετικέτα, με τη σειρά τους.
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
+import { FLOORS_EN } from '@/lib/i18n/en/app/places';
 import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
 import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { monthYearEn } from '@/lib/i18n/en/dates';
@@ -116,7 +117,7 @@ export const WIZARD_EN = {
   peaNote: (days: readonly number[]) => `As printed on the certificate. We set reminders ${days.join(' and ')} days before it expires and on the day itself.`,
   postalPlaceholder: 'e.g. 10431',
   /** Οι όροφοι, με τη σειρά του FLOORS. Η τιμή που αποθηκεύεται μένει ελληνική. */
-  floors: ['Basement', 'Semi-basement', 'Ground floor', 'Raised ground floor', 'Mezzanine', '1st floor', '2nd floor', '3rd floor', '4th floor', '5th floor', '6th floor', '7th floor and above', 'Top floor or roof apartment'],
+  floors: FLOORS_EN,
   heating: {
     autonomous_gas: 'Own boiler, natural gas', central_gas: 'Central, natural gas',
     autonomous_oil: 'Own boiler, heating oil', central_oil: 'Central, heating oil',

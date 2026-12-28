@@ -323,7 +323,7 @@ function DraftRow({ d, known, occupied, S, mixed, forceOpen, onPatch }: {
   const L = d.lease, t = d.tenant;
   const place = [
     d.address && d.address !== d.name ? <span key="a" lang="el">{d.address}</span> : null,
-    d.floor ? S.floor(d.floor) : null, d.sqm ? S.sqm(d.sqm) : null, d.atak ? S.atak(d.atak) : null,
+    d.floor ? S.floor(S.floors[(FLOORS as readonly string[]).indexOf(d.floor)] ?? d.floor) : null, d.sqm ? S.sqm(d.sqm) : null, d.atak ? S.atak(d.atak) : null,
   ].filter(Boolean);
   const leased = !!t && d.withTenant && !taken;
   const lease = leased ? [

@@ -108,7 +108,7 @@ export const SHEET_EL = {
     file: 'PROPERWISE-protypo-akiniton', sheet: 'Ακίνητα',
     title: 'Τα ακίνητά μου',
     sub: 'Μία γραμμή για κάθε ακίνητο. Όποιο κελί γίνει κίτρινο χρειάζεται συμπλήρωση.',
-    uses: ['Κατοικία', 'Επαγγελματική'], floors: FLOORS, regions: NOMOI.map(x => x[0]), lists: 'Λίστες',
+    uses: ['Κατοικία', 'Επαγγελματική'], floors: FLOORS, regions: NOMOI, lists: 'Λίστες',
     groups: [
       { title: 'ΑΚΙΝΗΤΟ', columns: [
         { field: 'name', header: 'Ακίνητο', hint: 'Ένα σύντομο όνομα, διαφορετικό για κάθε ακίνητο.', example: 'Κολωνάκι', error: 'Αυτό το όνομα υπάρχει ήδη. Κάθε ακίνητο έχει το δικό του.' },

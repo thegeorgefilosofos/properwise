@@ -10,9 +10,7 @@
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
 import { APP_FMT } from '@/lib/i18n/en/app/format';
-import { WIZARD_EN } from '@/lib/i18n/en/app/wizard';
-import { FLOORS } from '@/lib/property/floors';
-import { NOMOI } from '@/lib/property/nomoi';
+import { FLOORS_EN, NOMOI_EN } from '@/lib/i18n/en/app/places';
 import type { TemplateWords } from '@/app/dashboard/components/sheetTemplate';
 
 const f = APP_FMT;
@@ -252,8 +250,8 @@ export const MYAADE_EN = {
     list: 'Properties in the spreadsheet',
     include: (name: string) => `Include: ${name}`,
     isNew: 'New', exists: 'Already there', maybe: 'May exist',
-    floors: WIZARD_EN.floors as readonly string[], choose: 'Choose',
-    floor: (v: string) => WIZARD_EN.floors[(FLOORS as readonly string[]).indexOf(v)] ?? v, sqm: (v: number) => `${v} m²`, m2: 'm²', atak: (a: string) => `ATAK ${a}`,
+    floors: FLOORS_EN as readonly string[], choose: 'Choose',
+    floor: (label: string) => label, sqm: (v: number) => `${v} m²`, m2: 'm²', atak: (a: string) => `ATAK ${a}`,
     period: (a: string, b: string) => `${a} to ${b}`, from: (a: string) => `from ${a}`, deposit: (v: string) => `deposit ${v}`,
     unread: (field: string, raw: string) => (field === 'afm' ? `The tax number “${raw}” isn’t valid. It will stay empty.` : field === 'end' ? `The end date “${raw}” doesn’t match the start. It will stay empty.` : `We couldn’t read “${raw}”. It will stay empty.`),
     taken: 'This property already has a tenant in the app. The tenant in the spreadsheet isn’t added.',
@@ -295,7 +293,7 @@ export const MYAADE_EN = {
       file: 'PROPERWISE-property-template', sheet: 'Properties',
       title: 'My properties',
       sub: 'One row per property. Fill in any cell that turns yellow.',
-      uses: ['Residential', 'Commercial'], floors: WIZARD_EN.floors, regions: NOMOI.map(x => x[1]), lists: 'Lists',
+      uses: ['Residential', 'Commercial'], floors: FLOORS_EN, regions: NOMOI_EN, lists: 'Lists',
       groups: [
         { title: 'PROPERTY', columns: [
           { field: 'name', header: 'Property', hint: 'A short name, different for each property.', example: 'Kolonaki', error: 'That name is already used. Each property needs its own.' },
