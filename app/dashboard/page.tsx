@@ -69,6 +69,7 @@ import { isTabAllowed, isTabPurchasable, canAddProperty, hasFeature, planAtLeast
 
 // Η ΕΙΣΑΓΩΓΗ ΑΠΟ ΤΟ myAADE ΦΟΡΤΩΝΕΤΑΙ ΜΟΝΟ ΟΤΑΝ ΑΝΟΙΞΕΙ: ο αναλυτής και ο
 // αναγνώστης PDF δεν βαραίνουν την αρχική σελίδα του πίνακα.
+const SheetImport = dynamic(withAppEn(['myaade', 'errors'], () => import('./components/SheetImport')), { ssr: false });
 const MyaadeImport = dynamic(withAppEn(['myaade', 'errors'], () => import('./components/MyaadeImport')), { ssr: false });
 // Ο πελάτης χωρίς ακίνητο δεν φτάνει στη Λογιστική, όπου ζουν τα αιτήματα του λογιστή.
 // Η πρώτη είσοδος (Ε9) μόνο σε όποιον δεν έχει ακίνητο: δεν βαραίνει τον πίνακα των υπολοίπων.
@@ -151,6 +152,7 @@ export default function Dashboard() {
   // Τώρα η κενή οθόνη είναι το καλωσόρισμα με ένα κουμπί. Μετά το πρώτο
   // ακίνητο ο χρήστης πέφτει στην Επισκόπηση με τον φόρο του.
   const [myaadeOpen, setMyaadeOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [myaadeFile, setMyaadeFile] = useState<File | null>(null);
   // Το PDF που η Σάρωση έστειλε κατευθείαν (χωρίς βήμα ελέγχου): η μαζική δείχνει
   // τότε το «Κράτα αντίγραφο» και τον δρόμο πίσω, «Σάρωσέ το ως έγγραφο».
@@ -446,6 +448,7 @@ export default function Dashboard() {
     // δείχνει η ίδια ποια νέα είναι «Εκτός πακέτου».
     // Το ίδιο όνομα με τη Νόα, που το λέει στον χρήστη (assistantPersona.ts).
     { id: 'act-bulk', label: 'Μαζική καταχώρηση από Ε9 ή ΕΝΦΙΑ', group: G.actions, keywords: CMD_KW.bulk, action: () => openMyaade(), ...(E ? { label: E.cmdk.bulk } : {}) },
+    act('sheet', CM.sheet, CMD_KW.sheet, () => setSheetOpen(true)),
     ...(selected ? [act('accountant', CM.sendAccountant, CMD_KW.accountant, () => sendToAccountant())] : []),
     act('add', CM.add, CMD_KW.add, () => tryAddProperty()),
     act('theme', themeMode === 'dark' ? CM.themeLight : CM.themeDark, CMD_KW.theme, toggleMode),
@@ -1171,6 +1174,7 @@ export default function Dashboard() {
         // Ως τις 09/11 φαινόταν μόνο χωρίς κανένα ακίνητο· όποιος είχε ένα και
         // ήθελε να περάσει τα υπόλοιπα δεν έβρισκε δρόμο από εδώ.
         onBulkImport={()=>{ setShowAddModal(false); setScanAfterAdd(false); dropEnfiaCarry(); openMyaade(); }}
+        onSheetImport={()=>{ setShowAddModal(false); setScanAfterAdd(false); dropEnfiaCarry(); setSheetOpen(true); }}
         hasProperties={properties.length > 0} otherProperties={effProfileType==='professional' ? undefined : properties}
         onClose={()=>{setShowAddModal(false);setScanAfterAdd(false);dropEnfiaCarry();}} onSaved={async(id)=>{
         setShowAddModal(false);
@@ -1194,6 +1198,8 @@ export default function Dashboard() {
         // ξαναδιαβάζει το ακίνητο και δείχνει τον φόρο με το νέο μίσθωμα.
         onClose={()=>{setEditProperty(null);setEditFocus(null);}}
         onSaved={async()=>{setEditProperty(null);setEditFocus(null);await fetchProperties(user.id);}}/>}
+      {sheetOpen&&<SheetImport userId={user.id} limit={propertyLimit(ent)} onUpgrade={()=>{ setSheetOpen(false); setShowUpgrade(true); }}
+        onClose={()=>setSheetOpen(false)} onSaved={async()=>{ await fetchProperties(user.id); }}/>}
       {myaadeOpen&&<MyaadeImport userId={user.id} limit={propertyLimit(ent)} initialFile={myaadeFile ?? undefined}
         fromScan={myaadeFromScan ?? undefined}
         // «ΣΑΡΩΣΕ ΤΟ ΩΣ ΕΓΓΡΑΦΟ»: πίσω στη Σάρωση με το ίδιο αρχείο, μόνο όταν η

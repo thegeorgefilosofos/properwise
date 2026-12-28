@@ -323,6 +323,12 @@ function withStatus(columns: string): string {
   return [...asked].join(',');
 }
 
+/** Τα ακίνητα του χρήστη όπου μένει κάποιος τώρα. Τα ρωτά η εισαγωγή από φύλλο, για να μη γράψει δεύτερο ενοικιαστή. */
+export async function occupiedProperties(db: Db, userId: string): Promise<{ ids: Set<string>; error: DbError | null }> {
+  const res = await read<{ property_id: string } & TenantStatus>(db.from(TABLE).select('property_id,status,move_out_date').eq('user_id', userId));
+  return { ids: new Set(res.rows.filter(t => !hasLeft(t)).map(t => t.property_id)), error: res.error };
+}
+
 /**
  * Πόσες γραμμές έχει ένα ακίνητο, χωρίς να κατεβεί καμία. `null` όταν η
  * μέτρηση απέτυχε: άγνωστο δεν σημαίνει μηδέν. Τη ρωτά η αναίρεση της

@@ -123,6 +123,7 @@ import { ConfirmHost } from '@/components/ConfirmDialog';
 import { ToastHost } from '@/components/Toast';
 import { createClient } from '@/lib/supabase/client';
 import MyaadeImport from '@/app/dashboard/components/MyaadeImport';
+import SheetImport from '@/app/dashboard/components/SheetImport';
 import { wrongDoc } from '@/app/dashboard/components/myaadeRead';
 import { CenterState, DoneView, MYAADE_CSS } from '@/app/dashboard/components/MyaadeSteps';
 import { parseEnfiaAct } from '@/lib/myaade/enfiaAct';
@@ -664,6 +665,10 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // πλέον σε κάθε νέα καταχώρηση (10/11/2026)· η σκηνή δείχνει τη μακρύτερη
   // εκδοχή της, με ακίνητα, ώστε οι σαρωτές να κρίνουν και τη δεύτερη πρόταση.
   bulkWizard: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} onBulkImport={() => {}} hasProperties />,
+  // Η εισαγωγή από Excel: άδεια, με ερώτηση στήλης και έτοιμη για έλεγχο.
+  sheetPick: () => <SheetImport userId="u1" limit={3} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} />,
+  sheetAsk: () => <SheetImport userId="u1" limit={5} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialText={'Διεύθυνση;Ενοικιαστής;Ποσό;Έναρξη\nΟδός Παραδείγματος 42/3;Μαρία Παπαδοπούλου;650;1/9/2025'} />,
+  sheetReview: () => <SheetImport userId="u1" limit={5} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialText={'Ακίνητο;Όροφος;τ.μ.;Ενοικιαστής;ΑΦΜ;Κινητό;Ενοίκιο;Εγγύηση;Έναρξη;Λήξη\nΟδός Παραδείγματος 42/3;3;72;Μαρία Παπαδοπούλου;123456789;6900000000;650;1300;1/9/2025;31/8/2028\nΟδός Παραδείγματος 42/4;4;58;Νίκος Νικολάου;;6911111111;540,50;;1/1/2026;31/12/2028\nΚατάστημα Δοκιμής;Ισόγειο;95;Καφέ Δοκιμή ΟΕ;;;1.200;2.400;1/1/2024;'} />,
   bulkE9: () => <MyaadeImport userId="u1" limit={3} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(3)} />,
   bulkMany: () => <MyaadeImport userId="u1" limit={Infinity} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(23)} />,
   bulkPlan: () => <MyaadeImport userId="u1" limit={1} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(3)} />,

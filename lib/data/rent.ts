@@ -283,6 +283,17 @@ export function upsertPeriod(db: Db, row: RentPatch, opts: { ignoreDuplicates?: 
   return db.from(TABLE).upsert(row, { onConflict: PERIOD_KEY, ...opts });
 }
 
+/** Οι απλήρωτες δόσεις ενός ενοικιαστή με λήξη ως την ημέρα `until`, με το κλειδί τους (εισαγωγή από φύλλο). */
+export function dueUnpaidOfTenant(db: Db, tenantId: string, until: string): Promise<ReadResult<RentPaymentsRow>> {
+  return read<RentPaymentsRow>(db.from(TABLE).select('*').eq('tenant_id', tenantId).eq('paid', false).lte('due_date', until));
+}
+
+/** Πόσες δόσεις ενός ενοικιαστή είναι πληρωμένες. `null` όταν η μέτρηση απέτυχε. */
+export async function paidCountOfTenant(db: Db, tenantId: string): Promise<number | null> {
+  const { count, error } = await db.from(TABLE).select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('paid', true);
+  return error ? null : count ?? 0;
+}
+
 /** Πολλές περίοδοι μαζί, για τη γέννηση του προγράμματος μιας μίσθωσης. */
 export function upsertPeriods(db: Db, rows: RentPatch[], opts: { ignoreDuplicates?: boolean } = {}) {
   return db.from(TABLE).upsert(rows, { onConflict: PERIOD_KEY, ...opts });

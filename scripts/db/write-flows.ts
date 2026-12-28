@@ -287,6 +287,11 @@ async function flows() {
   await flow('ΞΕΝΗ καταγραφή εισαγωγής στο όνομα του Α', () => db.from('myaade_imports').insert({ user_id: A, kind: 'enfia_act', tax_year: 2026, found_count: 1 }), 'deny', B);
   await flow('ΞΕΝΟΣ: αναίρεση της εισαγωγής του Α', () => db.from('myaade_imports').update({ undone_at: '2026-10-30T12:00:00Z' }).eq('id', IMP), 'deny', B);
 
+  // Η ΕΙΣΑΓΩΓΗ ΑΠΟ EXCEL στην ίδια καταγραφή (lib/sheetImport, sheetImportSave.ts): νέο είδος, οι
+  // ενοικιαστές στο `replaced` για την αναίρεση.
+  await flow('εισαγωγή Excel: καταγραφή', () => db.from('myaade_imports').insert({ user_id: A, kind: 'sheet', tax_year: null, found_count: 3 }));
+  await flow('εισαγωγή Excel: ο ενοικιαστής για την αναίρεση', () => db.from('myaade_imports').update({ replaced: [{ t: 'tenant', id: TA, property_id: PA, paid: 0 }] }).eq('user_id', A).eq('kind', 'sheet'));
+
   // Η ΑΝΑΙΡΕΣΗ: σήμανση πρώτα, μετά ό,τι δημιούργησε η εισαγωγή.
   await flow('αναίρεση εισαγωγής: σήμανση', () => db.from('myaade_imports').update({ undone_at: '2026-10-30T12:00:00Z' }).eq('id', IMP).is('undone_at', null));
   await flow('αναίρεση εισαγωγής: η γραμμή του συνόλου', () => documents.remove(db, IDOC));
@@ -427,8 +432,8 @@ end $w$;`,
   if (select count(*) from public.user_properties where user_id = ${lit(A)} and atak = ${lit(IATAK)}) <> 0 then
     raise exception 'ΡΟΗ «αναίρεση εισαγωγής»: το ακίνητο της εισαγωγής έμεινε';
   end if;
-  if (select count(*) from public.myaade_imports where user_id = ${lit(A)}) <> 2 then
-    raise exception 'ΡΟΗ «εισαγωγή myAADE»: οι καταγραφές δεν είναι δύο (μία ανά εισαγωγή)';
+  if (select count(*) from public.myaade_imports where user_id = ${lit(A)}) <> 3 then
+    raise exception 'ΡΟΗ «εισαγωγή myAADE»: οι καταγραφές δεν είναι τρεις (δύο myAADE, μία Excel)';
   end if;
   if (select undone_at from public.myaade_imports where id = ${lit(IMP)}) <> '2026-10-30T12:00:00Z'::timestamptz then
     raise exception 'ΡΟΗ «αναίρεση εισαγωγής»: η δεύτερη αναίρεση ή ο ξένος άλλαξαν τη σήμανση';
@@ -444,10 +449,10 @@ end $w$;`,
   end if;
   raise notice 'write-flow: ο ξένος δεν βλέπει τις εισαγωγές του Α (σωστά)';
 end $w$;`,
-    // ΤΟ ΟΡΙΟ ΤΩΝ 10 ΣΕ 24 ΩΡΕΣ: ο Α έχει ήδη δύο, η ενδέκατη απορρίπτεται.
+    // ΤΟ ΟΡΙΟ ΤΩΝ 10 ΣΕ 24 ΩΡΕΣ: ο Α έχει ήδη τρεις, η ενδέκατη απορρίπτεται.
     `set session "probe.uid" = ${lit(A)};`,
     `do $w$ declare i int; begin
-  for i in 1..8 loop
+  for i in 1..7 loop
     insert into public.myaade_imports (user_id, kind, tax_year, found_count) values (${lit(A)}, 'enfia_act', 2026, 0);
   end loop;
   begin

@@ -52,6 +52,11 @@ async function main() {
     notes: ['Τα ποσά είναι όπως καταχωρίστηκαν στην εφαρμογή.'],
   }] as never);
 
+  // ── 1β. Το πρότυπο της εισαγωγής: κενός πίνακας με κανόνες κελιών και οδηγίες ─
+  const { downloadSheetTemplate } = await import('@/app/dashboard/components/sheetTemplate');
+  const { SHEET_EL } = await import('@/app/dashboard/components/sheetImportWords');
+  downloadSheetTemplate(SHEET_EL.template);
+
   // ── 2. Το λογιστικό ημερολόγιο: τρία φύλλα ──────────────────────────────
   downloadJournalWorkbook({
     periodLabel: 'Μάρτιος 2026',

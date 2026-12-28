@@ -277,6 +277,7 @@ export const SHELL_EN = {
   activeProperty: (name: string) => `Active property: ${name}`,
   /** Η αναζήτηση (⌘K). */
   cmdk: {
+    sheet: 'Import properties from Excel',
     goHint: 'Go to',
     navGroup: 'Navigation',
     propertyHint: 'Property',
