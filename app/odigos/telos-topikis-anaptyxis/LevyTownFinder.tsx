@@ -64,7 +64,7 @@ const CSS = `
 /** Το κείμενο κάτω από το όνομα του δήμου, όταν δεν υπάρχει καθαρός συντελεστής ή χρειάζεται εξήγηση. */
 function note(t: LevyTown, readAt: string): string {
   if (t.perMille !== null) return t.perMille > LOCAL_LEVY.maxPerMille
-    ? `Πάνω από ${perMilleText(LOCAL_LEVY.maxPerMille)}, με την κατ\u2019 εξαίρεση διαδικασία του νόμου.` : '';
+    ? `Ξεπερνά το ${perMilleText(LOCAL_LEVY.maxPerMille)} με την εξαίρεση που προβλέπει ο νόμος.` : '';
   return t.ada
     ? 'Ο συντελεστής γράφεται μέσα στην απόφαση. Ορισμένοι δήμοι έχουν διαφορετικό ανά δημοτική ενότητα.'
     : `Έως τις ${grDate(readAt)} δεν βρέθηκε απόφαση με αυτό το θέμα. Η αναζήτηση δείχνει αν αναρτήθηκε από τότε.`;
@@ -139,13 +139,13 @@ export function LevyTownFinder({ initialValue }: { initialValue: number }) {
             {town.perMille !== null && (
               <dl className="ltf-nums">
                 <div><dt>Συντελεστής 2027</dt><dd>{perMilleText(town.perMille)}</dd></div>
-                {yearly !== null && <div><dt>Τον χρόνο</dt><dd>{fe(yearly)}</dd></div>}
+                {yearly !== null && <div><dt>Ποσό τον χρόνο</dt><dd>{fe(yearly)}</dd></div>}
               </dl>
             )}
             {why && <p className="ltf-note">{why}</p>}
             <div className="ltf-links">
               {town.ada && <a href={diavgeiaUrl(town.ada)} {...EXT}>Η απόφαση του δήμου<ExternalLink size={15} aria-hidden="true" /></a>}
-              <a href={diavgeiaSearchUrl(town.uid)} {...EXT}>{town.ada ? 'Όλες στη Διαύγεια' : 'Αναζήτηση στη Διαύγεια'}<ExternalLink size={15} aria-hidden="true" /></a>
+              <a href={diavgeiaSearchUrl(town.uid)} {...EXT}>Αναζήτηση στη Διαύγεια<ExternalLink size={15} aria-hidden="true" /></a>
             </div>
           </div>
         )}
