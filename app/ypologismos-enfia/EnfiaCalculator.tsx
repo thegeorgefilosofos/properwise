@@ -46,6 +46,7 @@ import { localHref } from '@/lib/i18n/paths';
 import { fmtFor, grDate } from '@/lib/core/format';
 import { enfiaInputs, enfiaPublicEstimate, enfiaSignupHref } from '@/lib/tools/enfiaCarry';
 import { ToolCtaHref } from '@/app/ToolCtaLink';
+import { ZoneFinder } from '@/components/ZoneFinder';
 import { withToolSource } from '@/lib/tools/toolCarry';
 const PATH = '/ypologismos-enfia';
 type EnfiaEn = NonNullable<ToolEn['enfia']>;
@@ -83,7 +84,7 @@ export function EnfiaCalculator({ year, today, cta }: {
   const feAuto = fe;
   const [v, set] = useToolState(SPEC, path);
   const sqm = v.tm, zonePrice = v.zoni, floor = v.orofos, age = v.palaiotita, ownership = v.pososto, auxSqm = v.voith;
-  const formRef = useRef<HTMLDivElement>(null), resultRef = useRef<HTMLDivElement>(null);
+  const zoneRef = useRef<HTMLDetailsElement>(null), formRef = useRef<HTMLDivElement>(null), resultRef = useRef<HTMLDivElement>(null);
   const ids = { sqm: useId(), zone: useId(), floor: useId(), age: useId(), own: useId(), aux: useId(), stated: useId() };
 
   // Ο ΚΑΝΟΝΑΣ ΤΟΥ ΠΟΣΟΣΤΟΥ ΓΡΑΦΕΤΑΙ ΜΙΑ ΦΟΡΑ: τον διαβάζουν ο υπολογισμός, το
@@ -207,6 +208,19 @@ export function EnfiaCalculator({ year, today, cta }: {
         <ToolNumField id={ids.aux} label={en ? E.aux : 'Βοηθητικοί χώροι'} value={auxSqm} onChange={x => set('voith', x)}
           unit={en ? E.sqmUnit : 'τ.μ.'} unitPad={44} hint={en ? E.auxHint : 'Αποθήκη ή θέση στάθμευσης. Προαιρετικό.'}/>
       </ToolFields>
+
+      {/* Η ΤΙΜΗ ΖΩΝΗΣ ΧΩΡΙΣ ΑΛΛΗ ΙΣΤΟΣΕΛΙΔΑ (28/12/2026). Ο κατάλογος είναι στα ελληνικά,
+          όπως τον γράφει το ΦΕΚ· στα αγγλικά μένει ο σύνδεσμος του χάρτη. */}
+      {!en && (
+        <details className="enfia-not" ref={zoneRef}>
+          <summary>Δεν ξέρεις την τιμή ζώνης;</summary>
+          <div style={{ paddingTop: 10 }}>
+            <ZoneFinder action={eur => (
+              <button type="button" onClick={() => { set('zoni', String(eur)); if (zoneRef.current) zoneRef.current.open = false; formRef.current?.scrollIntoView({ block: 'center' }); }}>Χρήση στον υπολογισμό</button>
+            )}/>
+          </div>
+        </details>
+      )}
 
       {/* Η ΑΞΙΑ ΤΟΥ ΕΚΚΑΘΑΡΙΣΤΙΚΟΥ, ΓΙΑ ΟΠΟΙΟΝ ΤΟ ΕΧΕΙ (27/12/2026). Κλειστό: οι έξι
           ερωτήσεις από πάνω αρκούν για εκτίμηση. Ανοιχτό όταν έχει ήδη τιμή, ώστε
