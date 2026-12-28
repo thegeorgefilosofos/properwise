@@ -26,6 +26,7 @@
 // να γίνει.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { Dots } from '@/components/DotRow';
 import { useState, useEffect, useCallback, useMemo, useRef, useId, type ReactNode } from 'react';
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { createClient } from '@/lib/supabase/client';
@@ -908,7 +909,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
                         // Το `LinkBtn` κάθεται στη γραμμή κειμένου, όπως το «Αλλαγή».
                         <div key={m.key} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', fontSize: 'var(--fs-xs)', lineHeight: 1.6 }}>
                           <span style={{ ...TT.caption, lineHeight: 1.6, minWidth: 0 }}>
-                            {E ? E.missingLine(nameIn(E, m), m.typicalAmount, E.cadence(m.everyMonths), shortDate(m.expectedDate)) : <>{entryName(m)}, συνήθως {fe(m.typicalAmount)} {cadenceLabel(m.everyMonths)} · αναμενόταν {shortDate(m.expectedDate)}</>}
+                            <Dots>{E ? E.missingLine(nameIn(E, m), m.typicalAmount, E.cadence(m.everyMonths), shortDate(m.expectedDate)) : <>{entryName(m)}, συνήθως {fe(m.typicalAmount)} {cadenceLabel(m.everyMonths)} · αναμενόταν {shortDate(m.expectedDate)}</>}</Dots>
                           </span>
                           <LinkBtn onClick={() => {
                             setSeed({ id: m.key, what: entryName(m), date: m.expectedDate, slug: resolveCategory(m.category) || '' });

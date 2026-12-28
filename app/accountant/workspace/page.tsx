@@ -20,6 +20,7 @@
 // lib/data/accountant.ts κρίνει, εδώ μόνο στοιχίζεται. Ο ίδιος κανόνας για
 // κάθε πελάτη, γραμμένος μία φορά και δοκιμασμένος χωριστά.
 // ═══════════════════════════════════════════════════════════════════════════
+import { Dots } from '@/components/DotRow';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { T, TT, Card, Btn, Skeleton, Chip, ChipToggle, EmptyState, Modal } from '@/components/Theme';
@@ -669,7 +670,7 @@ export default function AccountantWorkspace() {
         <Card key={i.id} gap={false} className="po-noprint">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap' }}>
             <p style={{ fontSize: 'var(--fs-md)', margin: 0, color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-              <strong>{i.firmName}</strong>{A ? A.invitedTail(i.role) : ` · πρόσκληση στο γραφείο. Ρόλος: ${ROLE_LABEL[i.role]}.`}
+              <Dots><strong>{i.firmName}</strong>{A ? A.invitedTail(i.role) : ` · πρόσκληση στο γραφείο. Ρόλος: ${ROLE_LABEL[i.role]}.`}</Dots>
             </p>
             <div className="act-row" style={{ display: 'flex', gap: T.sp.sm }}>
               <Btn variant="secondary" onClick={() => void reply(i.id, false)} disabled={replying !== null}>{A ? A.decline : 'Απόρριψη'}</Btn>
@@ -902,8 +903,8 @@ export default function AccountantWorkspace() {
                         τον έχει. Το email ενός υπευθύνου σπάει όπου χρειάζεται
                         (`anywhere`), αντί να πέφτει μόνο του σε δεύτερη σειρά. */}
                     <p style={{ ...metaLine, overflowWrap: 'anywhere' }}>
-                      {lastMove(c.lastActivity, undefined, A?.move)}
-                      {team && ` · ${(c.assignees ?? []).length === 0 ? (A ? A.unassigned : 'χωρίς υπεύθυνο') : (c.assignees ?? []).map(a => memberName(a.userId, a.name)).join(', ')}`}
+                      <Dots>{lastMove(c.lastActivity, undefined, A?.move)}
+                      {team && ` · ${(c.assignees ?? []).length === 0 ? (A ? A.unassigned : 'χωρίς υπεύθυνο') : (c.assignees ?? []).map(a => memberName(a.userId, a.name)).join(', ')}`}</Dots>
                     </p>
                     {/* ΤΟ ΜΗΔΕΝ ΔΕΝ ΓΡΑΦΕΤΑΙ ΩΣ ΠΟΣΟ. Πελάτης χωρίς καμία
                         καταχώρηση δεν έχει έσοδα «0,00€»: δεν έχει μέτρηση. Και

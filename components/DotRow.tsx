@@ -15,7 +15,7 @@
 // «·» δεν στέκεται ποτέ ούτε στο τέλος ούτε στην αρχή σειράς, σε κάθε πλάτος,
 // χωρίς media query και χωρίς JavaScript. Το κείμενο του DOM μένει «α · β · γ».
 // ═══════════════════════════════════════════════════════════════════════════
-import { Children, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 
 export default function DotRow({ children, as: Tag = 'span', className }: {
   children: ReactNode; as?: 'span' | 'p' | 'div'; className?: string;
@@ -28,4 +28,21 @@ export default function DotRow({ children, as: Tag = 'span', className }: {
       ))}
     </Tag>
   );
+}
+
+/** Σπάει έτοιμο κείμενο «α · β · γ» σε μονάδες. Ο,τι δεν είναι κείμενο (σύνδεσμος,
+ *  έντονα) μένει στη μονάδα όπου γράφτηκε. */
+export function dotUnits(children: ReactNode): ReactNode[] {
+  const units: ReactNode[][] = [[]];
+  const walk = (node: ReactNode): void => Children.toArray(node).forEach(c => {
+    if (isValidElement(c) && c.type === Fragment) return walk((c as ReactElement<{ children?: ReactNode }>).props.children);
+    if (typeof c !== 'string') { units[units.length - 1].push(c); return; }
+    c.split(/\s+·\s+|^·\s+/).forEach((part, i) => { if (i > 0) units.push([]); if (part) units[units.length - 1].push(part); });
+  });
+  walk(children);
+  return units.filter(u => u.length > 0).map((u, i) => <Fragment key={i}>{u.map((x, k) => <Fragment key={k}>{x}</Fragment>)}</Fragment>);
+}
+
+export function Dots({ children }: { children: ReactNode }) {
+  return <DotRow>{dotUnits(children)}</DotRow>;
 }

@@ -2578,7 +2578,7 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
 .ds-big[data-size="hero"] { font-size: var(--ds-fs-hero); }
 .ds-big-unit { margin-left: var(--ds-xs); font-size: var(--ds-fs-body); font-weight: 400; letter-spacing: 0; color: var(--text-secondary); }
 .ds-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ds-col)), 1fr)); gap: var(--ds-s3); }
-.ds-fig { min-width: 0; display: flex; flex-direction: column; gap: var(--ds-s1); }
+.ds-fig { min-width: 0; display: flex; flex-direction: column; gap: var(--ds-s1); text-align: center; }
 .ds-fig-meta { font-size: var(--ds-fs-meta); line-height: 1.5; color: var(--text-secondary); }
 
 /* ── Μία γραμμή λίστας: ετικέτα αριστερά 400, τιμή δεξιά 600 tabular ───────
@@ -2849,14 +2849,14 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
   padding: 16px 0; margin-bottom: 16px;
   border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle);
 }
-.loan-sum-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.loan-sum-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; text-align: center; }
 .loan-sum-k { font-size: var(--fs-note); color: var(--text-secondary); }
 .loan-sum-v { font-size: 20px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
 @media (max-width: 560px) {
   .loan-sum { padding: 16px; }
   .loan-sum-hero { font-size: 28px; }
   .loan-sum-row { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
-  .loan-sum-item { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; }
+  .loan-sum-item { text-align: start; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; }
   .loan-sum-item + .loan-sum-item { border-top: 1px solid var(--border-subtle); }
   .loan-sum-v { font-size: 16px; }
 }
@@ -6535,7 +6535,7 @@ body:has(.po-tool-page) .po-cookie {
 @media (min-width: 900px) {
   .xm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .xm-grid > .xm-wide { grid-column: 1 / -1; }
-  .xm-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .xm-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
 }
 .xm-card {
   min-width: 0; padding: 20px 20px 8px; border-radius: 14px;
@@ -10281,6 +10281,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .ct-tile:hover { border-color: var(--border-strong); background: var(--bg-surface); }
 .ct-tile[data-known]:hover { border-color: var(--border-default); }
 .ct-tile[aria-pressed="true"] { border-style: solid; border-color: var(--text-primary); box-shadow: 0 0 0 1px var(--text-primary); }
+/* ΤΟ ΠΟΣΟ ΣΤΟ ΚΕΝΤΡΟ (απόφαση ιδιοκτήτη, 28/12/2026): ίδια στοίχιση με τα πλακίδια
+   αριθμών της εφαρμογής, χωρίς κενή λωρίδα κάτω από το ποσό. */
+.ct-tile[data-known] { min-height: 0; align-items: center; justify-content: center; text-align: center; }
+.ct-tile[data-known] .ct-tile-top { justify-content: center; max-width: 100%; }
+.ct-tile[data-known] .ct-tile-label { flex: 0 1 auto; }
+.ct-tile[data-known] .ct-tile-meta { margin-top: 0; }
 .ct-tile-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .ct-tile-ico {
   width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
@@ -10298,6 +10304,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (max-width: 600px) {
   .ct-tile { min-height: 0; padding: 10px 14px; gap: 8px; }
   .ct-tile-ico { width: 28px; height: 28px; border-radius: 8px; }
+  .ct-tile[data-known] { flex-direction: row; flex-wrap: wrap; justify-content: space-between; text-align: start; min-height: 56px; }
 }
 /* Το άθροισμα των παγίων στην κεφαλίδα: απλό κείμενο με εικονίδιο. Ως γεμάτο
    χάπι έμοιαζε με κουμπί που δεν πατιέται (αξιολόγηση 2, Μ7). */
@@ -11334,7 +11341,7 @@ a.corr-src { color: var(--text-primary); text-decoration-line: underline; text-u
    Τα μέρη του καθαρού ως καταρράκτης (charts/Waterfall.tsx). Εδώ μόνο η θέση
    του στην κορυφή· το σχήμα του ζει με το γράφημα. ΟΛΟ ΤΟ ΠΛΑΤΟΣ (αξιολόγηση
    #793): ποσά, χάπια και βέλη από κάτω στοιχίζονται στη δεξιά άκρη. */
-.ov-net-flow { width: 100%; margin-top: 16px; }
+.ov-net-flow.ov-net-flow { width: 100%; margin-top: 16px; }
 /* Η ΣΥΓΚΡΙΣΗ ΜΕ ΠΕΡΥΣΙ κάτω από τον αριθμό (lib/home/yoy.ts): μελάνι και μόνο
    το βέλος παίρνει πράσινο ή κόκκινο για την κατεύθυνση. */
 .ov-yoy { display: flex; align-items: center; gap: 4px; margin: 4px 0 0; font-size: var(--fs-sm); line-height: 20px; font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; }
@@ -11923,9 +11930,11 @@ button.oh-hit:hover .oh-chev { color: var(--text-primary); }
   --dot-w: 0.9em; display: block; margin-left: calc(-1 * var(--dot-w)); text-wrap: balance;
   clip-path: inset(-1em -1em -1em calc(var(--dot-w) - 3px));
 }
-.dot-u { display: inline-block; max-width: 100%; vertical-align: baseline; }
-.dot-u:first-child { padding-left: var(--dot-w); }
-.dot-s { display: inline-block; width: var(--dot-w); text-align: center; }
+/* Το περιθώριο το έχει η ΜΟΝΑΔΑ και όχι η «·»: μονάδα που αναδιπλώνεται μέσα της
+   άνοιγε τη δεύτερη σειρά κάτω από το κόψιμο και έχανε το πρώτο γράμμα
+   («ισοδήματος Φυσικών Προσώπων», 28/12/2026). */
+.dot-u { display: inline-block; max-width: 100%; box-sizing: border-box; padding-left: var(--dot-w); vertical-align: baseline; }
+.dot-s { display: inline-block; width: var(--dot-w); margin-left: calc(-1 * var(--dot-w)); text-align: center; }
 .oh-chev { position: absolute; top: var(--ds-s3); right: var(--ds-s2); color: var(--text-tertiary); transition: color 0.15s; }
 .oh-bar { display: block; height: 4px; margin-top: var(--ds-s1); border-radius: var(--ds-r-pill); background: var(--border-subtle); overflow: hidden; }
 .oh-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--positive); }

@@ -29,6 +29,7 @@
 //    ενδεικτικός. Τον φόρο τον βγάζει ο λογιστής, όχι εμείς.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { Dots } from '@/components/DotRow';
 import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
@@ -285,13 +286,11 @@ export default function AccountantPortal() {
                  ΑΝΑΜΕΣΑ ΤΟΥΣ (11/12/2026). Το κενό μετά το «·» ήταν ΜΕΣΑ στο
                  κομμάτι με `nowrap`, οπότε η γραμμή δεν είχε πού να σπάσει και
                  στα 390 ξεχείλιζε 153 εικ. δεξιά. Τώρα το κενό μένει έξω. */
-              meta={[
+              meta={<Dots>{[
                 `Χρήση 01/01/${year} έως 31/12/${year}`,
                 props.length === 1 ? '1\u00A0ακίνητο' : `${props.length}\u00A0ακίνητα`,
                 `Έκδοση ${issued}`,
-              ].map((part, i, all) => (
-                <span key={part}><span style={{ whiteSpace: 'nowrap' }}>{part}{i < all.length - 1 ? ' ·' : ''}</span>{i < all.length - 1 ? ' ' : ''}</span>
-              ))}
+              ].join(' · ')}</Dots>}
               right={props.length > 0 ? (
                 /* ΤΟ ΑΡΧΕΙΟ ΕΙΝΑΙ ΤΟ ΠΑΡΑΔΟΤΕΟ, ΑΡΑ ΚΑΘΕΤΑΙ ΣΤΗΝ ΤΑΥΤΟΤΗΤΑ ΤΟΥ ΕΓΓΡΑΦΟΥ. */
                 <span className="po-noprint">
@@ -365,7 +364,7 @@ export default function AccountantPortal() {
                           <tr key={`${i}-${r.name}`}>
                             <th scope="row">
                               <span className="acp-name">{r.name}</span>
-                              <span className={r.missingAtak ? 'acp-sub acp-warn' : 'acp-sub'}>{ident}</span>
+                              <span className={r.missingAtak ? 'acp-sub acp-warn' : 'acp-sub'}><Dots>{ident}</Dots></span>
                               {x.p.address && <span className="acp-sub">{x.p.address}</span>}
                             </th>
                             {hasRent && (
@@ -486,7 +485,7 @@ export default function AccountantPortal() {
               <p style={{ ...meta, textAlign: 'center', margin: `${T.sp.xl}px 0 0` }}>{PORTAL_LOG_NOTICE}</p>
             )}
             <p style={{ ...meta, textAlign: 'center', margin: `${ownerId ? T.sp.xl : T.sp.xs}px 0 0` }}>
-              Με το PROPERWISE · μόνο για ανάγνωση · <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)' }}>Απόρρητο</a>
+              <Dots>Με το PROPERWISE · μόνο για ανάγνωση · <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)' }}>Απόρρητο</a></Dots>
             </p>
           </>
         )}
@@ -544,7 +543,7 @@ function PortalStyles() {
 .acp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0 0 ${T.sp.lg}px; border-radius: ${T.radius.card}px; overflow: hidden;
   border: 1px solid var(--border-subtle); background: var(--bg-surface); }
 ${/* Οι τρίχες ανάμεσα στα κελιά από δεξί και κάτω περίγραμμα, κρυμμένο στην άκρη: χωρίς κενό 1 εικ. */''}
-.acp-kpi { display: grid; gap: ${T.sp.xs}px; padding: ${T.sp.md}px ${T.sp.lg}px; margin: 0 -1px -1px 0; border-right: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); min-width: 0; }
+.acp-kpi { display: grid; text-align: center; gap: ${T.sp.xs}px; padding: ${T.sp.md}px ${T.sp.lg}px; margin: 0 -1px -1px 0; border-right: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); min-width: 0; }
 .acp-kpi-l { font-size: var(--fs-note); color: var(--text-tertiary); }
 .acp-kpi-v { font-family: ${T.font.num}; font-size: 22px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
 .acp-gaps { list-style: none; margin: ${T.sp.sm}px 0 0; padding: 0; }
