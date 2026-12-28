@@ -38,6 +38,7 @@ const CSS = `
 .zf-zone:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .zf-top{display:flex;align-items:baseline;justify-content:space-between;gap:${T.sp.md}px;font-size:15px;font-weight:600}
 .zf-top span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.zf-kind,.zf-bounds{text-wrap:pretty}
 .zf-kind{display:block;margin-top:4px;font-size:13px;line-height:1.45;color:var(--text-secondary)}
 .zf-bounds{display:-webkit-box;margin-top:6px;font-size:13px;line-height:1.55;color:var(--text-secondary);overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:pre-line}
 .zf-zone[aria-pressed="true"] .zf-bounds{display:block}
@@ -49,7 +50,7 @@ const CSS = `
 .zf-links{display:flex;flex-wrap:wrap;gap:${T.sp.md}px;margin-top:${T.sp.lg}px}
 .zf-links > *{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:${T.radius.pill}px;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--text-primary);font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
 .zf-links > *:hover{border-color:var(--border-strong,var(--text-tertiary))}
-@media (max-width:560px){.zf-panel{padding:${T.sp.lg}px}.zf-links > *{flex:1 1 100%}}
+@media (max-width:560px){.zf-out dd{font-size:22px}.zf-panel{padding:${T.sp.lg}px}.zf-links > *{flex:1 1 100%}}
 `;
 
 const EXT = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -161,7 +162,7 @@ export function ZoneFinder({ action }: {
               {shown.map(z => (
                 <button key={z.code} type="button" className="zf-zone" aria-pressed={picked?.code === z.code} onClick={() => setPicked(z)}>
                   <span className="zf-top"><span>{`Ζώνη ${z.letter}`}</span><span>{`${feWhole(z.eur_per_sqm)}/τ.μ.`}</span></span>
-                  {z.is_linear && <span className="zf-kind">Αφορά ακίνητα πάνω σε αυτούς τους δρόμους</span>}
+                  {z.is_linear && <span className="zf-kind">Για ακίνητα πάνω στους δρόμους</span>}
                   {z.bounds && <span className="zf-bounds">{z.bounds}</span>}
                 </button>
               ))}
