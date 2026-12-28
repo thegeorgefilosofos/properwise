@@ -405,11 +405,11 @@ export const GUIDES: readonly Guide[] = [
     title: 'Ο ενοικιαστής δεν πληρώνει: τι κάνεις βήμα βήμα',
     desc: 'Εξώδικο, διαταγή απόδοσης και έξωση με τη σειρά τους. Οι νωρίτερες ημερομηνίες, '
         + 'το κόστος και πώς δεν φορολογούνται τα απλήρωτα ενοίκια.',
-    published: '2026-12-29',
-    updated: '2026-12-29',
+    published: '2026-12-28',
+    updated: '2026-12-28',
     tools: ['/ypologismos-forou-enoikion', '/symplirosi-e2'],
     topic: 'enoikia',
-    rules: ['lease-return-order', 'lease-arrears-cost', 'civil-lease'],
+    rules: ['lease-return-order', 'civil-lease'],
   },
   {
     href: '/odigos/telos-topikis-anaptyxis',

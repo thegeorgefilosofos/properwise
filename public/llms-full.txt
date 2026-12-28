@@ -223,8 +223,8 @@
 
 - https://properwise.gr/odigos/o-enoikiastis-den-plironei
 - Εξώδικο, διαταγή απόδοσης και έξωση με τη σειρά τους. Οι νωρίτερες ημερομηνίες, το κόστος και πώς δεν φορολογούνται τα απλήρωτα ενοίκια.
-- Τελευταία ενημέρωση: 29/12/2026
-- Πηγή: ΦΕΚ Α΄ 81/2026 (https://api.et.gr/apiFEK/1/2026/81/pdf), ΦΕΚ Β΄ 2497/2026 (https://api.et.gr/apiFEK/2/2026/2497/pdf#page=3), ΦΕΚ Α΄ 164/1984 (https://api.et.gr/apiFEK/1/1984/164/pdf#page=31)
+- Τελευταία ενημέρωση: 28/12/2026
+- Πηγή: ΦΕΚ Α΄ 81/2026 (https://api.et.gr/apiFEK/1/2026/81/pdf), ΦΕΚ Α΄ 164/1984 (https://api.et.gr/apiFEK/1/1984/164/pdf#page=31)
 - Υπολογισμοί: Φορολογία ενοικίων (https://properwise.gr/ypologismos-forou-enoikion), Ε2: συμπλήρωση εντύπου (https://properwise.gr/symplirosi-e2)
 
 ### Τέλος Τοπικής Ανάπτυξης: ποιος το πληρώνει και πόσο

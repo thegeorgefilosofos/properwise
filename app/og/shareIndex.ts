@@ -223,7 +223,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες"
   },
   "odigos-o-enoikiastis-den-plironei": {
-    "d": "1uhrgyk",
+    "d": "02ku2ff",
     "alt": "Ο ενοικιαστής δεν πληρώνει: τι κάνεις βήμα βήμα"
   },
   "odigos-plafon-3-emporikes-misthoseis-2026": {
