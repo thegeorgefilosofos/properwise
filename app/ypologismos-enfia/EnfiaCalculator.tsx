@@ -21,7 +21,7 @@ import { OBJECTIVE_VALUES } from '@/lib/tax/aade';
 // χρήστης δεν πει άλλο — και το γράφουμε καθαρά, γιατί όποιος έχει και δεύτερο
 // ακίνητο θα δει διαφορετικό ποσό στο εκκαθαριστικό.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useMemo, useId, useRef, type ReactNode } from 'react';
+import { useMemo, useId, useRef, useState, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { feWhole } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
@@ -46,8 +46,10 @@ import { localHref } from '@/lib/i18n/paths';
 import { fmtFor, grDate } from '@/lib/core/format';
 import { enfiaInputs, enfiaPublicEstimate, enfiaSignupHref } from '@/lib/tools/enfiaCarry';
 import { ToolCtaHref } from '@/app/ToolCtaLink';
-import { ZoneFinder } from '@/components/ZoneFinder';
+import dynamic from 'next/dynamic';
 import { withToolSource } from '@/lib/tools/toolCarry';
+// Κατεβαίνει όταν ανοίξει η ερώτηση, όχι με τη σελίδα (perf:budget, 28/12/2026).
+const ZoneFinder = dynamic(() => import('@/components/ZoneFinder').then(m => m.ZoneFinder), { ssr: false });
 const PATH = '/ypologismos-enfia';
 type EnfiaEn = NonNullable<ToolEn['enfia']>;
 
@@ -84,6 +86,7 @@ export function EnfiaCalculator({ year, today, cta }: {
   const feAuto = fe;
   const [v, set] = useToolState(SPEC, path);
   const sqm = v.tm, zonePrice = v.zoni, floor = v.orofos, age = v.palaiotita, ownership = v.pososto, auxSqm = v.voith;
+  const [zoneSeen, setZoneSeen] = useState(false);
   const zoneRef = useRef<HTMLDetailsElement>(null), formRef = useRef<HTMLDivElement>(null), resultRef = useRef<HTMLDivElement>(null);
   const ids = { sqm: useId(), zone: useId(), floor: useId(), age: useId(), own: useId(), aux: useId(), stated: useId() };
 
@@ -212,12 +215,12 @@ export function EnfiaCalculator({ year, today, cta }: {
       {/* Η ΤΙΜΗ ΖΩΝΗΣ ΧΩΡΙΣ ΑΛΛΗ ΙΣΤΟΣΕΛΙΔΑ (28/12/2026). Ο κατάλογος είναι στα ελληνικά,
           όπως τον γράφει το ΦΕΚ· στα αγγλικά μένει ο σύνδεσμος του χάρτη. */}
       {!en && (
-        <details className="enfia-not" ref={zoneRef}>
+        <details className="enfia-not" ref={zoneRef} onToggle={e => { if (e.currentTarget.open) setZoneSeen(true); }}>
           <summary>Δεν ξέρεις την τιμή ζώνης;</summary>
           <div style={{ paddingTop: 10 }}>
-            <ZoneFinder action={eur => (
+            {zoneSeen && <ZoneFinder action={eur => (
               <button type="button" onClick={() => { set('zoni', String(eur)); if (zoneRef.current) zoneRef.current.open = false; formRef.current?.scrollIntoView({ block: 'center' }); }}>Χρήση στον υπολογισμό</button>
-            )}/>
+            )}/>}
           </div>
         </details>
       )}
