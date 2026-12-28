@@ -15,6 +15,7 @@
 //   · οι εξηγήσεις ζουν πίσω από ⓘ (`InfoDot`, `labelInfo`) ή σε tooltip, όπως
 //     στα πλακίδια KPI. Στην οθόνη μένει μία γραμμή, όχι παράγραφος.
 // ═══════════════════════════════════════════════════════════════════════════
+import DotRow from '@/components/DotRow';
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import { DropZone as FileDropZone } from './DropZone';
 import { CheckCircle2, ChevronDown, ChevronRight, Info, Lock, AlertTriangle, XCircle } from 'lucide-react';
@@ -251,7 +252,7 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
     row.floor.trim() ? (M ? M.floor(row.floor.trim()) : `όροφος ${row.floor.trim()}`) : null,
     row.yearBuilt.trim() ? (M ? M.built(row.yearBuilt.trim()) : `έτος ${row.yearBuilt.trim()}`) : null,
     pct != null ? fp(pct) : null,
-  ].filter(Boolean).map((x, i) => <span key={i} className="meta-bit">{x}</span>);
+  ].filter(Boolean);
   // Ό,τι τυπώνει το Ε9 και δεν γράφεται: φαίνεται στην Επεξεργασία, για έλεγχο.
   const extra = [
     row.district && row.district !== row.municipality ? <Fragment key="d">{M ? M.district : 'Διαμέρισμα '}<span lang={docEl}>{row.district}</span></Fragment> : null,
@@ -275,7 +276,7 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
       </span>
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: T.sp.xs, opacity: row.include ? 1 : 0.72 }}>
         <span className="mya-title" lang={row.address ? docEl : undefined} style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)', lineHeight: '20px' }}>{title}</span>
-        {meta.length > 0 && <span className="meta-bits" style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{meta}</span>}
+        {meta.length > 0 && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}><DotRow>{meta}</DotRow></span>}
         <span className="mya-badge-narrow" style={{ gap: T.sp.xs, flexWrap: 'wrap' }}>{badges}</span>
         {row.include && (
           <span style={{ display: 'flex' }}>

@@ -314,8 +314,8 @@ export default function FirmView() {
                           }}>
                             <span style={{ ...num, color: 'var(--text-tertiary)' }}>{fd(h.at)}</span>
                             <span style={{ minWidth: 0, overflowWrap: 'break-word' }}>
-                              <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{mailBreak(h.member)}</strong>
-                              {` · ${(A ? A.accessAction[h.action] : ACTION_LABEL[h.action]) ?? h.action} · ${h.owner}`}
+                              <strong style={{ display: 'block', color: 'var(--text-primary)', fontWeight: 600 }}>{mailBreak(h.member)}</strong>
+                              {`${(A ? A.accessAction[h.action] : ACTION_LABEL[h.action]) ?? h.action} · ${h.owner}`}
                             </span>
                           </li>
                         ))}

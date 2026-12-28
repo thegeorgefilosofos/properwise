@@ -914,7 +914,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
             {/* «Σκούρη» ίσχυε μόνο στο φωτεινό θέμα· στο σκοτεινό η ακριβότερη
                 ημέρα είναι η πιο φωτεινή. Η ένταση ισχύει και στα δύο. */}
             <SecHdr label={R ? R.priceCalendar : 'Ημερολόγιο τιμών'} info={<InfoHint label={R ? R.howToReadIt : 'Πώς διαβάζεται'}>{R ? R.calNote : PRICE_CAL_NOTE}</InfoHint>}
-              right={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              right={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'stretch' }}>
                 {pastCount > 0 && <Btn variant="secondary" size="lg" onClick={() => setShowPast(v => !v)}>{showPast ? (R ? R.hidePreviousMonths : 'Κρύψε προηγούμενους μήνες') : (R ? R.showPreviousMonths(pastCount) : `Δείξε προηγούμενους μήνες (${pastCount})`)}</Btn>}
                 <Segmented label={R ? R.year : 'Έτος'} value={String(pyear)} onChange={v => setPyear(Number(v))}
                         options={[nowYear, nowYear + 1].map(y => ({ value: String(y), label: String(y) }))} />

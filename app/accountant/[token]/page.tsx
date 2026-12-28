@@ -236,7 +236,7 @@ export default function AccountantPortal() {
         {state === 'failed' && (
           <Card style={{ marginTop: 32, textAlign: 'center' }}>
             <div style={{ ...TT.h2, marginBottom: 6 }}>{LINK_SAY.offlineTitle}</div>
-            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 460, margin: '0 auto 16px' }}>
+            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 720, margin: '0 auto 16px', textWrap: 'balance' }}>
               {LINK_SAY.offlineBody}
             </div>
             <Btn variant="primary" onClick={() => setTries(t => t + 1)}>{LINK_SAY.retry}</Btn>
@@ -248,7 +248,7 @@ export default function AccountantPortal() {
             <div style={{ ...TT.h2, marginBottom: 6 }}>{fresh?.limited === 'link' ? LINK_SAY.limitedTitle : LINK_SAY.limitedBadTitle}</div>
             {/* Χωρίς κουμπί επανάληψης: το όριο λύνεται μόνο του σε λίγα λεπτά
                 και ένα κουμπί θα καλούσε σε περισσότερες κλήσεις μέσα στο ίδιο παράθυρο. */}
-            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 460, margin: '0 auto' }}>
+            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 720, margin: '0 auto', textWrap: 'balance' }}>
               {fresh?.limited === 'link' ? LINK_SAY.limitedBody : LINK_SAY.limitedBadBody}
             </div>
           </Card>
@@ -257,7 +257,7 @@ export default function AccountantPortal() {
         {state === 'notfound' && (
           <Card style={{ marginTop: 32, textAlign: 'center' }}>
             <div style={{ ...TT.h2, marginBottom: 6 }}>{ownerId ? 'Ο φάκελος δεν είναι πια ανοιχτός' : LINK_SAY.notFoundTitle}</div>
-            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 460, margin: '0 auto' }}>
+            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 720, margin: '0 auto', textWrap: 'balance' }}>
               {/* Η ΑΝΑΚΛΗΣΗ ΚΟΒΕΙ ΑΜΕΣΩΣ ΚΑΙ ΤΟ ΛΕΜΕ ΕΤΣΙ. Δεν υπάρχει «ως τη λήξη». */}
               {ownerId
                 ? 'Ο ιδιοκτήτης ανακάλεσε την πρόσβαση ή ο λογαριασμός δεν είναι πια μέλος του γραφείου που τον βλέπει.'
@@ -269,7 +269,7 @@ export default function AccountantPortal() {
         {state === 'secondStep' && (
           <Card style={{ marginTop: 32, textAlign: 'center' }}>
             <div style={{ ...TT.h2, marginBottom: 6 }}>Λείπει η επαλήθευση δύο βημάτων</div>
-            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 460, margin: '0 auto 16px' }}>
+            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 720, margin: '0 auto 16px', textWrap: 'balance' }}>
               Οι φάκελοι των πελατών ανοίγουν μόνο σε μέλη γραφείου με εφαρμογή επαλήθευσης. Ρυθμίζεται μία φορά.
             </div>
             <Btn variant="primary" href="/accountant/workspace">Ενεργοποίηση</Btn>

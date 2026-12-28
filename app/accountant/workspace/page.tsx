@@ -773,7 +773,7 @@ export default function AccountantWorkspace() {
 .bulk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:${T.sp.xs}px ${T.sp.lg}px}
 .bulk-pick{display:flex;align-items:center;gap:${T.sp.md}px;flex:1 1 320px;min-width:0}
 .bulk-acts{display:flex;align-items:center;gap:${T.sp.sm}px;margin-left:auto}
-@media (max-width:560px){.bulk-acts{width:100%;margin-left:0}.bulk-acts>*{flex:1 1 auto}}`}</style>
+@media (max-width:560px){.bulk-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-left:0;--btn-pad:9px 6px}.bulk-acts>:first-child{grid-column:1/-1}}`}</style>
           <div className="bulk-bar">
             <div className="bulk-pick">
               <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>

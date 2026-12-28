@@ -138,7 +138,7 @@ export default function MydataGuide({ defaultOpen = false }: { defaultOpen?: boo
             </div>
           </div>
           {/* Στο πλάτος του κειμένου και μακριά από τη δεξιά γωνία: εκεί κάθεται το κουμπί της Νόας. */}
-          <p style={{ ...CAPTION, padding: '10px 12px', borderRadius: T.radius.inner, border: '1px solid var(--border-subtle)', width: 'fit-content', maxWidth: 'min(72ch, calc(100% - 48px))' }}>
+          <p style={{ ...CAPTION, padding: '10px 12px', borderRadius: T.radius.inner, border: '1px solid var(--border-subtle)', width: 'fit-content', maxWidth: 'min(96ch, calc(100% - 48px))' }}>
             {GUIDE_NO_BUSINESS}
           </p>
         </div>
