@@ -50,8 +50,8 @@ const CSS = `
 .shi-paste:focus{outline:none;border-color:var(--accent)}
 .shi-q{display:grid;gap:${T.sp.md}px;padding:${T.sp.lg}px;border:1px solid var(--warning-border);border-radius:${T.radius.inner}px;background:var(--bg-elevated)}
 .shi-other{white-space:nowrap;flex-shrink:0}
-.shi-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:${T.sp.sm}px}
-.shi-pick .po-btn{width:100%;padding-inline:6px}
+.shi-pick{display:grid;gap:${T.sp.sm}px}
+.shi-pick .po-btn{width:100%;min-width:0;padding-inline:4px}
 .shi-map{display:grid;margin:${T.sp.sm}px 0 0;padding:0;list-style:none}
 .shi-map li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:${T.sp.md}px;padding:${T.sp.sm}px 0;border-top:1px solid var(--border-subtle)}
 .shi-map b,.shi-map small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -251,7 +251,7 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
                   <p style={{ ...TT.bodySm, fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>{S.ask(colName(c), c.options.map(fieldLabel))}</p>
                   <p style={{ ...TT.caption, margin: `${T.sp.xs}px 0 0` }}>{S.sample(c.sample)}</p>
                 </div>
-                <div className="shi-pick">
+                <div className="shi-pick" style={{ gridTemplateColumns: `repeat(${c.options.length === 3 ? 2 : c.options.length + 1}, minmax(0, 1fr))` }}>
                   {c.options.map(o => <Btn key={o} variant="secondary" onClick={() => build(answer(sheet, c.index, o))}>{shortLabel(o)}</Btn>)}
                   <Btn variant="secondary" onClick={() => build(answer(sheet, c.index, null))}>{S.neither}</Btn>
                 </div>
