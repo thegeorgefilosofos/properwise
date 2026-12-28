@@ -265,7 +265,7 @@ for (const d of DEVICES) {
     const box = document.querySelector('.pf-cards')
     if (!box || !box.checkVisibility()) return { missing: true, tableShown }
     const cards = [...box.children].filter(c => c.checkVisibility())
-    const stats = cards.map(c => (c.textContent || '').match(/Έσοδα|Δαπάνες|Καθαρό/g)?.length || 0)
+    const stats = cards.map(c => (c.textContent || '').match(/Έσοδα|Δαπάνες|Προ φόρου/g)?.length || 0)
     const outside = cards.filter(c => { const b = c.getBoundingClientRect(); return b.left < 0 || b.right > vw + 0.5 }).length
     const clipped = cards.flatMap(c => [...c.querySelectorAll('*')])
       .filter(el => el.children.length === 0 && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible')
@@ -275,7 +275,7 @@ for (const d of DEVICES) {
   ok(`χαρτοφυλάκιο 375: ο πίνακας κρύβεται`, !r.tableShown)
   ok(`χαρτοφυλάκιο 375: οι κάρτες υπάρχουν στον πάγκο`, !r.missing)
   ok(`χαρτοφυλάκιο 375: μία κάρτα ανά ακίνητο (${r.n})`, r.n > 0)
-  ok(`χαρτοφυλάκιο 375: Έσοδα, Δαπάνες, Καθαρό σε κάθε κάρτα`, (r.stats || []).every(k => k === 3))
+  ok(`χαρτοφυλάκιο 375: Έσοδα, Δαπάνες, Προ φόρου σε κάθε κάρτα`, (r.stats || []).every(k => k === 3))
   ok(`χαρτοφυλάκιο 375: καμία κάρτα έξω από την οθόνη (${r.outside})`, r.outside === 0)
   ok(`χαρτοφυλάκιο 375: τίποτα κομμένο${r.clipped?.length ? ' — ' + r.clipped.slice(0, 4).join(', ') : ''}`, (r.clipped || []).length === 0)
   await ctx.close()
