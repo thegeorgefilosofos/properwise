@@ -6,7 +6,7 @@ import { Dots, dotUnits } from './DotRow';
 
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; console.error(`✗ ${name}`); } };
-const text = (n: Parameters<typeof dotUnits>[0]) => renderToStaticMarkup(h(Dots, null, n)).replace(/<[^>]+>/g, '');
+const text = (n: Parameters<typeof dotUnits>[0]) => renderToStaticMarkup(h(Dots, null, n)).split('<').map(p => p.slice(p.indexOf('>') + 1)).join('');
 
 ok('τρία κομμάτια', dotUnits('α · β · γ').length === 3);
 ok('το κείμενο μένει ίδιο', text('α · β · γ') === 'α · β · γ');
