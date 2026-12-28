@@ -131,7 +131,7 @@ export const GUIDE_TEXT_GR: Record<GuideId, (v: GuideVars) => GuideText> = {
   }),
   'uncollected-rent': v => ({
     title: 'Ανείσπρακτα: εκτός φόρου μόνο με δικαστική ενέργεια',
-    next: `Διαταγή πληρωμής ή αγωγή μέσω δικηγόρου ως ${grDate(String(v.by))}.`,
+    next: `Διαταγή που έχει εκδοθεί ή αγωγή που έχει επιδοθεί ως ${grDate(String(v.by))}.`,
     detail: `${UNCOLLECTED_RENT_RULE} Στο Ε2 μπαίνουν στη δική τους στήλη.${v.announced ? ' Η ημερομηνία είναι η αναμενόμενη του φορολογικού ημερολογίου.' : ''}`,
   }),
   evidence: () => ({
@@ -213,7 +213,7 @@ function uncollectedItem(i: GuideInput): GuideItem | null {
   const d = incomeReturnDeadline(i.today);
   if (!d) return null;
   return item('uncollected-rent', { by: d.date, announced: d.announced },
-    sourceOf(guideFact('guide-uncollected-39-4'), 'Άρθρο 39 παρ. 4 ΚΦΕ (ν. 4172/2013), όπως ισχύει'));
+    sourceOf(guideFact('guide-uncollected-39-4'), 'Άρθρο 39 παρ. 4 ΚΦΕ (ν. 4172/2013), άρθρο 11 ν. 4346/2015'));
 }
 
 function evidenceItem(): GuideItem {

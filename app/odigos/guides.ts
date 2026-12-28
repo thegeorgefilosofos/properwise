@@ -400,6 +400,18 @@ export const GUIDES: readonly Guide[] = [
     rules: ['civil-lease', 'guide-lease-pol1162'],
   },
   {
+    href: '/odigos/o-enoikiastis-den-plironei',
+    kicker: 'Ενοίκια',
+    title: 'Ο ενοικιαστής δεν πληρώνει: τι κάνεις βήμα βήμα',
+    desc: 'Εξώδικο, διαταγή απόδοσης και έξωση με τη σειρά τους. Οι νωρίτερες ημερομηνίες, '
+        + 'το κόστος και πώς δεν φορολογούνται τα απλήρωτα ενοίκια.',
+    published: '2026-12-29',
+    updated: '2026-12-29',
+    tools: ['/ypologismos-forou-enoikion', '/symplirosi-e2'],
+    topic: 'enoikia',
+    rules: ['lease-return-order', 'lease-arrears-cost', 'civil-lease'],
+  },
+  {
     href: '/odigos/telos-topikis-anaptyxis',
     kicker: 'Δημοτικά τέλη',
     title: 'Τέλος Τοπικής Ανάπτυξης: ποιος το πληρώνει και πόσο',
@@ -451,6 +463,7 @@ export const GUIDE_GROUPS: readonly { id: string; title: string; guides: readonl
     '/odigos/spiti-mou-3-ti-allazei',
   ] },
   { id: 'thema-enoikia', title: 'Νοικιάζω το ακίνητό μου', guides: [
+    '/odigos/o-enoikiastis-den-plironei',
     '/odigos/dilosi-misthosis-taxisnet',
     '/odigos/forologia-enoikion-2026',
     '/odigos/enoikio-meso-trapezas',

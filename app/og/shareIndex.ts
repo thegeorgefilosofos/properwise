@@ -155,7 +155,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Από πού βγαίνει κάθε αριθμός του PROPERWISE"
   },
   "odigos": {
-    "d": "0dk1tg6",
+    "d": "1hnu45e",
     "alt": "Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση"
   },
   "odigos-airbnb-takk-2026": {
@@ -222,6 +222,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "0145u7m",
     "alt": "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες"
   },
+  "odigos-o-enoikiastis-den-plironei": {
+    "d": "1uhrgyk",
+    "alt": "Ο ενοικιαστής δεν πληρώνει: τι κάνεις βήμα βήμα"
+  },
   "odigos-plafon-3-emporikes-misthoseis-2026": {
     "d": "02h2z0c",
     "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026 και 2027"
@@ -283,7 +287,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Για ενοικιαστές: αύξηση ενοικίου, επιστροφή, ρεύμα"
   },
   "thema-forologia-enoikion": {
-    "d": "1albqhg",
+    "d": "1xlr0ot",
     "alt": "Φορολογία ενοικίων 2026: κλίμακα, έκπτωση και Ε2"
   },
   "thema-vraxyxronia-misthosi": {

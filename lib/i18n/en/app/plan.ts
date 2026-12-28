@@ -78,10 +78,10 @@ const STEPS: Record<string, StepEn> = {
     cost: 'It costs a fraction of a lawsuit and very often settles the matter without court.',
   },
   'dis-rent-legal': {
-    title: 'File the court action before the tax return',
-    detail: 'A payment order, an eviction order or a lawsuit; which one is for the lawyer to judge, based on the amount and the time.',
-    when: 'BEFORE the tax return is filed for the year the unpaid rent belongs to',
-    cost: 'If it is filed afterwards, the unpaid rent is taxed as if you had received it. You pay tax on money you never got.',
+    title: 'An order issued or a lawsuit served before the tax return',
+    detail: 'A payment or eviction order must have been issued; a lawsuit must have been served. An application on its own isn’t enough. Which route fits is for the lawyer to judge.',
+    when: 'By the tax return deadline for the year the unpaid rent belongs to',
+    cost: 'If it happens afterwards, the unpaid rent is taxed as if you had received it. You pay tax on money you never got.',
   },
   'dis-rent-declare': {
     title: 'Declare the unpaid rent in its own column',
@@ -715,8 +715,8 @@ const GUIDE_TEXT: Record<GuideId, (v: GuideVars) => GuideText> = {
   }),
   'uncollected-rent': v => ({
     title: 'Unpaid rent: untaxed only with court action',
-    next: `A payment order or a lawsuit through a lawyer by ${f.date(String(v.by))}.`,
-    detail: `Unpaid rent isn’t taxed if a payment order was issued or a lawsuit filed by the tax return deadline (Article 39 of the Income Tax Code). Check with your accountant. On form E2 it goes in its own column.${v.announced ? ' The date is the expected one from the tax calendar.' : ''}`,
+    next: `An order issued or a lawsuit served by ${f.date(String(v.by))}.`,
+    detail: `Unpaid rent isn’t taxed if, by the tax return deadline, a payment or eviction order or a court judgment has been issued, or a lawsuit has been filed and served (Article 39(4) of the Income Tax Code). Copies are submitted before the return. Check with your accountant. On form E2 it goes in its own column.${v.announced ? ' The date is the expected one from the tax calendar.' : ''}`,
   }),
   evidence: () => ({
     title: 'The evidence in the Folder',
@@ -745,7 +745,7 @@ const GUIDE_LAW_EN: Record<GuideId, string> = {
   'e2-vacant': 'Instructions 2 and 8 of form E2 (F-01.002, 2026 edition)',
   'vacant-exemption': 'Income Tax Code art. 72 para. 91, Law 5355/2026 art. 13 para. 2 (Gazette A 188/2026)',
   'enfia-insurance': 'AADE decision A.1005/2026',
-  'uncollected-rent': 'Income Tax Code art. 39 para. 4 (Law 4172/2013), as in force',
+  'uncollected-rent': 'Income Tax Code art. 39 para. 4 (Law 4172/2013), added by Law 4346/2015 art. 11',
   evidence: 'Lease information declaration (AADE)',
   'debt-instalments': 'Law 5354/2026 art. 35 (Gazette A 184/2026)',
   'reno-39b': 'Income Tax Code art. 39B (Law 4172/2013), as replaced by Law 5073/2023. Extension: Law 5355/2026 art. 18 (Gazette A 188/2026)',
