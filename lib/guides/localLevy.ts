@@ -44,17 +44,30 @@ export const LOCAL_LEVY = {
 /** Η βεβαίωση μη οφειλής ΤΑΠ καταργήθηκε με την έναρξη του ν. 5076/2023 (άρθρο 33 παρ. 1, ΦΕΚ Α΄ 207/13.12.2023). */
 export const TAP_CERTIFICATE_REPEALED = '2023-12-13';
 
-/** Συντελεστές του 2027 από αποφάσεις δημοτικών συμβουλίων στη Διαύγεια, με τον ΑΔΑ τους. */
+/** Οκτώ δήμοι στο κείμενο της σελίδας· ολόκληρος ο κατάλογος στο levyTowns.ts (η δοκιμή τους δένει). */
 export const LEVY_RATES_2027: readonly { town: string; perMille: number; ada: string }[] = [
   { town: 'Αθηναίων', perMille: 0.70, ada: '9ΡΙΔΩ6Μ-ΔΡΑ' },
   { town: 'Θεσσαλονίκης', perMille: 0.70, ada: '6ΝΧ7ΩΡ5-85Γ' },
-  { town: 'Πειραιά', perMille: 0.70, ada: 'ΨΥΖΗΩΞΥ-5ΥΖ' },
+  { town: 'Πειραιώς', perMille: 0.70, ada: 'ΨΥΖΗΩΞΥ-5ΥΖ' },
   { town: 'Αρταίων', perMille: 0.6458, ada: '9ΑΟΥΩΨΑ-8ΥΛ' },
-  { town: 'Σικυωνίων', perMille: 0.63, ada: 'Ε6Υ5Ω1Θ-92Ι' },
-  { town: 'Παλλήνης', perMille: 0.81, ada: '65ΝΔΩΞΚ-ΨΟΩ' },
 ];
 
 export const diavgeiaUrl = (ada: string): string => `https://diavgeia.gov.gr/doc/${encodeURIComponent(ada)}`;
+
+/**
+ * Η αναζήτηση της Διαύγειας, έτοιμη: θέμα «Τοπικής Ανάπτυξης», ο δήμος ως φορέας, η
+ * νεότερη απόφαση πρώτη. Χωρίς `uid`, όλοι οι δήμοι. Τις παραμέτρους (`query`, `fq`,
+ * `sort`) τις διαβάζει η ίδια η σελίδα αναζήτησης· δοκιμάστηκαν στις 28/12/2026.
+ */
+export function diavgeiaSearchUrl(uid?: number): string {
+  const q = new URLSearchParams({ query: 'subject:"Τοπικής Ανάπτυξης"' });
+  if (uid) q.set('fq', `organizationUid:"${uid}"`);
+  q.set('sort', 'recent'); q.set('page', '0');
+  return `https://diavgeia.gov.gr/search?${q.toString().replace(/\+/g, '%20')}`;
+}
+
+/** «0,70‰» και, όπου ο δήμος έχει τέσσερα δεκαδικά, «0,6458‰». */
+export const perMilleText = (n: number): string => `${n.toFixed(Math.abs(n * 100 - Math.round(n * 100)) < 1e-9 ? 2 : 4).replace('.', ',')}‰`;
 
 const cents = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
 

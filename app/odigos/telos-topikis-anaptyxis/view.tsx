@@ -24,20 +24,21 @@ import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
 import { fe, feWhole, fn, fpRate, grDate } from '@/lib/core/format';
 import {
-  LOCAL_LEVY as L, LEVY_RATES_2027, ARTA_2026, TAP_CERTIFICATE_REPEALED, localLevy, oldLevies, diavgeiaUrl,
+  LOCAL_LEVY as L, LEVY_RATES_2027, ARTA_2026, TAP_CERTIFICATE_REPEALED, localLevy, oldLevies, perMilleText, diavgeiaSearchUrl,
 } from '@/lib/guides/localLevy';
+import { LEVY_TOWNS, LEVY_TOWNS_READ_AT } from '@/lib/guides/levyTowns';
 import { SOURCES } from '@/lib/guides/sources';
 import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import { LINK_STYLE, GuideTable, type GuideFaqItem, type GlanceFact } from '../GuideParts';
 import { GuideDoc, EXT, type DocSection } from '../GuideDoc';
+import { LevyTownFinder } from './LevyTownFinder';
 
 const GUIDE = guideAt('/odigos/telos-topikis-anaptyxis');
 const H1 = GUIDE.title;
 
-/** «0,70‰» και, όπου ο δήμος έχει τέσσερα δεκαδικά, «0,6458‰». */
-const rate = (n: number): string => `${fn(n, Math.round(n * 100) === n * 100 || Math.abs(n * 100 - Math.round(n * 100)) < 1e-9 ? 2 : 4)}‰`;
+const rate = perMilleText;
 const MIN = rate(L.minPerMille);
 const MAX = rate(L.maxPerMille);
 const FROM = grDate(L.billsIssuedAfter);
@@ -60,6 +61,14 @@ const COMPARE = [600, 1_400].map(zone => {
 });
 /** Η τιμή ζώνης όπου το παλιό και το νέο ποσό είναι ίσα (902€ στην απόφαση). */
 const EVEN_ZONE = Math.round(ARTA_2026.fixPerSqm / ((ARTA.perMille - ARTA_2026.tapPerMille) / 1000) / HOME.age);
+
+// ΟΛΟΙ ΟΙ ΣΥΝΤΕΛΕΣΤΕΣ ΤΟΥ ΚΑΤΑΛΟΓΟΥ, ανά ύψος: από εδώ τους διαβάζει και η αναζήτηση.
+const RATED = LEVY_TOWNS.filter(t => t.perMille !== null);
+const BY_RATE = [...new Set(RATED.map(t => t.perMille as number))].sort((a, b) => a - b)
+  .map(r => ({ rate: r, towns: RATED.filter(t => t.perMille === r).map(t => t.name) }));
+const LOWEST = BY_RATE[0], HIGHEST = BY_RATE[BY_RATE.length - 1];
+const AT_MAX = RATED.filter(t => t.perMille === L.maxPerMille).length;
+const ABOVE = RATED.filter(t => (t.perMille as number) > L.maxPerMille).length;
 
 const DESC = `Από τους λογαριασμούς ρεύματος του ${L.billsIssuedAfter.slice(0, 4)} το ΤΑΠ και ο φόρος ηλεκτροδοτούμενων χώρων `
   + 'γίνονται ένα τέλος. Ποιος το χρωστά στη μίσθωση και πόσο είναι.';
@@ -196,29 +205,23 @@ const SECTIONS: readonly DocSection[] = [
     id: 'dimoi', over: '5. Ο δήμος σου', title: 'Ποιον συντελεστή έχει ο δήμος μου;',
     body: <>
       <p className="lg-p">
-        {'Κάθε δήμος αναρτά την απόφαση στη Διαύγεια και τους συντελεστές στην ιστοσελίδα του (άρθρο 385). Έξι αποφάσεις για το 2027, με τον αριθμό τους:'}
+        {'Γράψε τον δήμο σου και την αξία του ακινήτου. Βλέπεις τον συντελεστή, το ποσό του χρόνου και ανοίγει η ίδια η απόφαση στη Διαύγεια.'}
       </p>
-      <div className="po-table-box gd-table" style={{ marginTop: 14 }}>
-        <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
-          <table className="po-table po-stack" style={{ '--tbl-min': '320px' } as CSSProperties}>
-            <caption>Συντελεστές του 2027 σε έξι δήμους</caption>
-            <thead>
-              <tr><th scope="col">Δήμος</th><th scope="col" className="num">Συντελεστής</th><th scope="col">Απόφαση</th></tr>
-            </thead>
-            <tbody>
-              {LEVY_RATES_2027.map(r => (
-                <tr key={r.ada}>
-                  <th scope="row">{r.town}</th>
-                  <td className="num" data-label="Συντελεστής">{rate(r.perMille)}</td>
-                  <td data-label="Απόφαση"><a href={diavgeiaUrl(r.ada)} {...EXT} style={LINK_STYLE}>{r.ada}</a></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <LevyTownFinder initialValue={EX_VALUE} />
       <p className="lg-p" style={{ marginTop: 16 }}>
-        {'Για άλλον δήμο, γράψε στην αναζήτηση της Διαύγειας το όνομα του τέλους και διάλεξε τον δήμο σου ως φορέα. Αν βρεις περισσότερες αποφάσεις, δες τη νεότερη.'}
+        {`Έως τις ${grDate(LEVY_TOWNS_READ_AT)} διαβάστηκε καθαρός συντελεστής σε ${RATED.length}\u00a0από τους ${LEVY_TOWNS.length}\u00a0δήμους. Οι ${AT_MAX} έχουν το ανώτατο ${MAX} και ${ABOVE} το ξεπερνούν με την εξαίρεση του νόμου. Ο χαμηλότερος είναι ${rate(LOWEST.rate)} και ο υψηλότερος ${rate(HIGHEST.rate)}, στον Δήμο ${HIGHEST.towns[0]}.`}
+      </p>
+      <details className="ltf-all">
+        <summary>{`Και οι ${RATED.length} συντελεστές`}</summary>
+        <dl>
+          {BY_RATE.map(r => (
+            <div key={r.rate}><dt>{rate(r.rate)}</dt><dd>{r.towns.map(n => n.replace(/ – /g, '\u00a0– ')).join(', ')}</dd></div>
+          ))}
+        </dl>
+      </details>
+      <p className="lg-p" style={{ marginTop: 16 }}>
+        {'Ο δήμος μπορεί να αναρτήσει νεότερη απόφαση. Κάθε δήμος δημοσιεύει τους συντελεστές και στην ιστοσελίδα του (άρθρο 385). '}
+        <a href={diavgeiaSearchUrl()} {...EXT} style={LINK_STYLE}>Όλες οι αποφάσεις στη Διαύγεια</a>.
       </p>
     </>,
   },
@@ -291,7 +294,7 @@ const SOURCE_LINES = [
   <>{'Από ποιον λογαριασμό εφαρμόζεται, δήμοι χωρίς απόφαση και παλιές οφειλές: άρθρο 448 ν. 5314/2026, όπως αντικαταστάθηκε με το άρθρο 39 του '}{L5371}{', σελ. 9864–9865.'}</>,
   <>{'Κατάργηση της βεβαίωσης μη οφειλής ΤΑΠ: άρθρο 33 παρ. 1 του '}<a href={SOURCES.law5076.url} {...EXT} style={LINK_STYLE}>{SOURCES.law5076.cite}</a>{', σελ. 6447.'}</>,
   <>{'Οι δύο παλιές χρεώσεις όπως θεσπίστηκαν: άρθρο 10 του '}<a href={SOURCES.law1080.url} {...EXT} style={LINK_STYLE}>{SOURCES.law1080.cite}</a>{' και άρθρο 24 του '}<a href={SOURCES.law2130.url} {...EXT} style={LINK_STYLE}>{SOURCES.law2130.cite}</a>{'.'}</>,
-  'Συντελεστές του 2027: οι αποφάσεις των έξι δημοτικών συμβουλίων στη Διαύγεια, με τον αριθμό τους στον πίνακα.',
+  `Συντελεστές του 2027: οι αποφάσεις των δημοτικών συμβουλίων στη Διαύγεια, όπως ήταν αναρτημένες στις ${grDate(LEVY_TOWNS_READ_AT)}. Κάθε δήμος ανοίγει τη δική του από την ενότητα 5.`,
   'Τα παραδείγματα είναι πολλαπλασιασμός της αξίας επί τον συντελεστή. Το ποσό που οφείλεται το γράφει ο λογαριασμός ρεύματος ή ο δήμος.',
 ];
 
