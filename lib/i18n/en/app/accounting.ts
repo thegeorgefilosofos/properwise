@@ -195,7 +195,7 @@ const TAX_EN = {
   bankRule: (from: string, rate: string) => `From ${from} (Law 5222/2025, Article 210; in force with AADE Decision A.1187/2026), residential rent must be collected by bank or electronic payment (deposit, IRIS, transfer). With cash you lose the ${rate} standard deduction and are taxed on 100% of the rent. For the 2025 and 2026 tax years the deduction applies however the rent is collected.`,
   yourAnswer: ' You changed this; your answer counts.',
   cash: 'Without bank collection, the tax is calculated on 100% of the rent.',
-  uncollectedRule: 'Unpaid rent isn’t taxed if a payment order was issued or a lawsuit filed by the tax return deadline (Article 39 of the Income Tax Code). Check with your accountant.',
+  uncollectedRule: 'Unpaid rent isn’t taxed if, by the tax return deadline, a payment or eviction order or a court judgment has been issued, or a lawsuit has been filed and served (Article 39(4) of the Income Tax Code). Copies are submitted before the return. Check with your accountant.',
   uncollected: [(amount: string) => `The unpaid rent (${amount}) has been `, 'claimed through the courts', ', so it isn’t taxed this year.'] as const,
   how: 'How the tax is worked out',
   howText: (p: { business: boolean; company: boolean; longTerm: boolean; corporate: string; rate: string; scale: string; share: boolean; incomeTax: string[] | null; perMonth: string | null; enfia: boolean; advance: string[] | null }) => {
@@ -325,7 +325,7 @@ const DOSSIER_EN = {
     e2_prefilled: 'The pre-filled form is often wrong; that is exactly why AADE lets you correct it. If you sign it without checking, the mistake becomes yours.',
     e2_prefilled_str: 'The platform reports gross amounts, before its fee. If you recorded what reached your account, the pre-filled form will show a bigger figure and will be right.',
     lease_declaration: 'If it wasn’t filed on time, the lease isn’t recognized and a fine applies.',
-    unpaid_rent: 'Unpaid rent isn’t taxed if a payment order was issued or a lawsuit filed by the tax return deadline (Article 39 of the Income Tax Code). Check with your accountant.',
+    unpaid_rent: 'Unpaid rent isn’t taxed if, by the tax return deadline, a payment or eviction order or a court judgment has been issued, or a lawsuit has been filed and served (Article 39(4) of the Income Tax Code). Copies are submitted before the return. Check with your accountant.',
     ama: 'It must appear on every listing on Airbnb and Booking.',
     platform_statements: 'Declare the gross amount, before the platform’s fee. The fee goes in as an expense and doesn’t reduce the income.',
     climate_levy: 'It isn’t your income. You hold it for the state and pay it over.',

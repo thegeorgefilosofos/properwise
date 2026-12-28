@@ -72,6 +72,7 @@ export const HUBS: readonly TopicHub[] = [
       '/odigos/enoikio-meso-trapezas',
       '/odigos/ekptosi-forou-anakainisis',
       '/odigos/plafon-3-emporikes-misthoseis-2026',
+      '/odigos/o-enoikiastis-den-plironei',
       '/odigos/dilosi-misthosis-taxisnet',
       '/odigos/epistrofi-enoikiou',
     ],
