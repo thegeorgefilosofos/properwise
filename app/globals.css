@@ -12061,9 +12061,9 @@ div.oh-hit { padding-right: var(--ds-s3); }
 /* Το «⋯» της γραμμής δίπλα στο «Πληρώθηκε»: χωρίς δεύτερο, μεγαλύτερο κύκλο. */
 .exp-row .po-hov-accent[aria-haspopup] { border-color: transparent !important; background: none !important; box-shadow: none !important; }
 /* Στοιχεία με «·» ανάμεσα: η τελεία ποτέ στην αρχή ή στο τέλος γραμμής. */
-.meta-bits { display: flex; flex-wrap: wrap; overflow: hidden; column-gap: 14px; }
+.meta-bits { display: flex; flex-wrap: wrap; overflow: hidden; gap: 2px 12px; }
 .meta-bit { position: relative; white-space: nowrap; }
-.meta-bit::before { content: '·'; position: absolute; left: -9px; }
+.meta-bit::before { content: '·'; position: absolute; left: -8px; }
 
 /* Κεφαλίδα της ανοιχτής φόρμας δαπάνης: τίτλος αριστερά, «Ακύρωση» δεξιά. */
 .ledger-add-head { order: 4; flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }

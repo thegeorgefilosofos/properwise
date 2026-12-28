@@ -1063,7 +1063,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                 );
               })}
             </div>
-            <div style={{ display: 'flex', gap: '8px 16px', flexWrap: 'wrap', justifyContent: 'center', marginTop: 14, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '4px 16px', flexWrap: 'wrap', justifyContent: 'center', marginTop: 14, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', alignItems: 'center' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 44, height: 10, borderRadius: 3, background: 'linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), var(--accent))' }} />{R ? R.pricePerNightLow : 'χαμηλή έως υψηλή τιμή'}</span>
               {/* «υψηλή ζήτηση» έφυγε: το σημάδι δηλώνει ΑΡΓΙΑ, που είναι
                   ημερολογιακό γεγονός. Δεδομένο ζήτησης δεν έχουμε. */}
