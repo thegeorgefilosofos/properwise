@@ -42,6 +42,14 @@ const LEN = 7
 const norm = (w) => w.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ς/g, 'σ')
 const sha = (w) => createHash('sha256').update(w).digest('hex')
 
+/**
+ * Ο ΚΑΤΑΛΟΓΟΣ ΤΩΝ ΤΙΜΩΝ ΖΩΝΗΣ ΕΧΕΙ ΟΛΟΥΣ ΤΟΥΣ ΔΡΟΜΟΥΣ (28/12/2026). Είναι τα όρια
+ * των ζωνών όπως τα γράφει το ΦΕΚ, χιλιάδες οδοί χωρίς αριθμό και χωρίς πρόσωπο.
+ * Εξαιρούνται ΜΟΝΟ οι γραμμές δεδομένων του, «  (id, …», όχι τα σχόλιά του.
+ */
+const ZONE_DATA = 'supabase/migrations/20261228180100_ta_dedomena_ton_zonon.sql'
+const ZONE_ROW = /^ {2}\(\d+, /
+
 /** Δυαδικά αρχεία: δεν έχουν λέξεις να διαβαστούν. */
 const BINARY = /\.(png|jpe?g|gif|webp|avif|ico|icns|pdf|woff2?|ttf|otf|eot|mp3|mp4|webm|mov|zip|gz|br|xlsx|docx|pptx|wasm|bin)$/i
 const MAX_BYTES = 8 * 1024 * 1024
@@ -57,6 +65,7 @@ for (const file of files) {
   scanned++
   const lines = readFileSync(file, 'utf8').split('\n')
   lines.forEach((line, i) => {
+    if (file === ZONE_DATA && ZONE_ROW.test(line)) return
     for (const m of line.matchAll(/\p{L}+/gu)) {
       const w = norm(m[0])
       if (w.length === LEN && FORBIDDEN.has(sha(w))) hits.push(`${file}:${i + 1}`)
