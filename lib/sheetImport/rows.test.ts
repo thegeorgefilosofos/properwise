@@ -2,14 +2,18 @@
 import { toTable } from './table';
 import { readSheet, openQuestions, answer } from './columns';
 import { buildSheetDrafts, countDrafts } from './rows';
+import { fakeAtak } from '@/lib/myaade/fixtures';
 import type { KnownProperty } from '@/lib/myaade/match';
+/** Έγκυρο ΑΦΜ που φτιάχνεται τη στιγμή της δοκιμής (guard-fixture-identities). */
+const AFM = (() => { const b = '09000004'; return b + String((([...b].reduce((a, c, i) => a + Number(c) * 2 ** (8 - i), 0)) % 11) % 10); })();
+const ATAK = fakeAtak(7);
 let pass = 0, fail = 0;
 const eq = (n: string, a: unknown, b: unknown) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) pass++; else { fail++; console.error(`✗ ${n}\n   πήρα ${x}\n   ήθελα ${y}`); } };
 const fields = (t: string) => readSheet(toTable(t)).columns.map(c => c.field + (c.sure ? '' : '?'));
 const run = (t: string, known: KnownProperty[] = [], slots = 20) => buildSheetDrafts(readSheet(toTable(t)), known, slots);
 
 // ── Οι στήλες ──
-eq('συνηθισμένες επικεφαλίδες', fields('Ακίνητο;Ενοικιαστής;ΑΦΜ ενοικιαστή;Κινητό;Ενοίκιο;Εγγύηση;Έναρξη μίσθωσης;Λήξη\nΑ;Μαρία Π;094014201;6900000000;650;1300;1/9/2025;31/8/2028'),
+eq('συνηθισμένες επικεφαλίδες', fields(`Ακίνητο;Ενοικιαστής;ΑΦΜ ενοικιαστή;Κινητό;Ενοίκιο;Εγγύηση;Έναρξη μίσθωσης;Λήξη\nΑ;Μαρία Π;${AFM};6900000000;650;1300;1/9/2025;31/8/2028`),
   ['name', 'tenant', 'afm', 'phone', 'rent', 'deposit', 'start', 'end']);
 eq('αγγλικές επικεφαλίδες', fields('Property\tTenant\tMonthly rent\tDeposit\tLease start\tLease end\tEmail\nA\tJohn S\t650\t650\t1/9/2025\t31/8/2028\ta@example.com'),
   ['name', 'tenant', 'rent', 'deposit', 'start', 'end', 'email']);
@@ -27,7 +31,7 @@ eq('η απάντηση κλείνει την ερώτηση', openQuestions(ans
 
 // ── Οι γραμμές ──
 const H = 'Ακίνητο;Ενοικιαστής;ΑΦΜ;Ενοίκιο;Έναρξη;Λήξη\n';
-const three = run(H + 'Κυψέλης 42/3;Μαρία Παπαδοπούλου;094014201;650;1/9/2025;31/8/2028\nΚυψέλης 42/4;Νίκος Νικολάου;;700;1/1/2026;31/12/2028\nΚατάστημα Πατησίων 10;Καφέ ΟΕ;;1.200,50;1/1/2024;');
+const three = run(H + `Κυψέλης 42/3;Μαρία Παπαδοπούλου;${AFM};650;1/9/2025;31/8/2028\nΚυψέλης 42/4;Νίκος Νικολάου;;700;1/1/2026;31/12/2028\nΚατάστημα Πατησίων 10;Καφέ ΟΕ;;1.200,50;1/1/2024;`);
 eq('τρία ακίνητα, τρεις ενοικιαστές, τρεις μισθώσεις', countDrafts(three.drafts, new Set()), { properties: 3, existing: 0, tenants: 3, leases: 3 });
 eq('το όνομα μένει όπως γράφτηκε', three.drafts[0].name, 'Κυψέλης 42/3');
 eq('κατάστημα: επαγγελματική', three.drafts.map(d => d.commercial), [false, false, true]);
@@ -44,11 +48,11 @@ eq('διεύθυνση με περιοχή', run('Διεύθυνση;Περιο�
 eq('φύλλο χωρίς ακίνητο', run('Ενοικιαστής;Ενοίκιο\nΜαρία Π;650').noProperty, true);
 
 // ── Όσα υπάρχουν ήδη ──
-const known: KnownProperty[] = [{ id: 'k1', name: 'Κυψέλης 42/3', address: 'Κυψέλης 42/3, Αθήνα', atak: null }, { id: 'k2', name: 'Εξοχικό', address: 'Πατησίων 10', atak: '01234567890' }];
+const known: KnownProperty[] = [{ id: 'k1', name: 'Κυψέλης 42/3', address: 'Κυψέλης 42/3, Αθήνα', atak: null }, { id: 'k2', name: 'Εξοχικό', address: 'Πατησίων 10', atak: ATAK }];
 const st = (t: string) => run(t, known).drafts.map(d => d.match.status + ('id' in d.match ? `:${d.match.id}` : ''));
 eq('ίδια γραφή υπάρχει, άλλο διαμέρισμα είναι νέο', st('Ακίνητο;Ενοίκιο\nκυψελης 42/3;650\nΚυψέλης 42/4;700'), ['exists:k1', 'new']);
 eq('ίδια οδός χωρίς διαμέρισμα: ίσως', st('Ακίνητο;Ενοίκιο\nΚυψέλης 42;650'), ['maybe:k1']);
-eq('ΑΤΑΚ υπάρχει', st('ΑΤΑΚ;Ακίνητο;Ενοίκιο\n1234567890;Άλλο όνομα;650'), ['exists:k2']);
+eq('ΑΤΑΚ υπάρχει', st(`ΑΤΑΚ;Ακίνητο;Ενοίκιο\n${ATAK};Άλλο όνομα;650`), ['exists:k2']);
 eq('σε ακίνητο με ενοικιαστή δεν γράφεται δεύτερος', countDrafts(run('Ακίνητο;Ενοικιαστής;Ενοίκιο\nΚυψέλης 42/3;Μαρία Π;650', known).drafts, new Set(['k1'])), { properties: 0, existing: 1, tenants: 0, leases: 0 });
 eq('το πακέτο χωρά ένα: φαίνονται όλα, επιλέγεται ένα', run('Ακίνητο;Ενοίκιο\nΑ1;1\nΒ1;2\nΓ1;3', [], 1).drafts.map(d => d.include), [true, false, false]);
 const many = run('Ακίνητο;Ενοίκιο\n' + Array.from({ length: 25 }, (_, i) => `Διαμέρισμα ${i + 1};500`).join('\n'), [], Infinity);

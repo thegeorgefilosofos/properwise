@@ -453,7 +453,7 @@ function StepBody({ rows, place, after, W, defaultOpen = false }: {
   );
 }
 
-export default function AddPropertyWizard({ userId, onClose, onSaved, existing, focus, initial, onBulkImport, hasProperties = false, otherProperties }: {
+export default function AddPropertyWizard({ userId, onClose, onSaved, existing, focus, initial, onBulkImport, onSheetImport, hasProperties = false, otherProperties }: {
   userId: string; onClose: () => void; onSaved: (propertyId: string | null) => void; existing?: ExistingProperty | null;
   /** Τα υπόλοιπα ακίνητα του ιδιώτη: κρίνουν αν η βραχυχρόνια είναι επιχειρηματική. */
   otherProperties?: readonly TaxpayerPropInput[];
@@ -478,6 +478,8 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
    * εισαγωγή από Ε9 ή πράξη ΕΝΦΙΑ. Στην επεξεργασία δεν φαίνεται.
    */
   onBulkImport?: () => void;
+  /** Ανοίγει την εισαγωγή από Excel (SheetImport.tsx). */
+  onSheetImport?: () => void;
   /** Ο χρήστης έχει ήδη ακίνητα: η γραμμή λέει πώς τα βρίσκει η εισαγωγή. */
   hasProperties?: boolean;
 }) {
@@ -1332,7 +1334,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
           {/* Η ΜΑΖΙΚΗ ΑΠΟ ΤΟ Ε9 ΠΡΩΤΗ ΚΑΙ ΚΥΡΙΑ (feedback χρήστη, 29/11/2026): ο
               γρηγορότερος δρόμος, χωρίς πληκτρολόγηση. Κύρια ώσπου να διαλεχτεί
               κατάσταση· μετά κύριο γίνεται το «Συνέχεια» (BulkImportCard). */}
-          {!isEdit && onBulkImport && <BulkImportCard onStart={onBulkImport} hasProperties={hasProperties} primary={!statusPicked} />}
+          {!isEdit && onBulkImport && <BulkImportCard onStart={onBulkImport} onSheet={onSheetImport} hasProperties={hasProperties} primary={!statusPicked} />}
           <div>
             {/* ΕΝΑ ΜΟΤΙΒΟ ΓΙΑ «ΔΕΙΞΕ ΚΙ ΑΛΛΑ», ΣΤΟΥΣ ΤΥΠΟΥΣ ΚΑΙ ΣΤΙΣ ΚΑΤΑΣΤΑΣΕΙΣ
                 (κριτική σχεδίασης r2). Κουμπί κειμένου στη γραμμή της ετικέτας,

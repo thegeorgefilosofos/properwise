@@ -57,6 +57,7 @@ export const WIZARD_EN = {
   amaUnusual: (n: number) => `The number has ${n} digits, which is unusual. Check it on myAADE before you continue.`,
   amaNote: 'Required on every listing.',
   bulk: {
+    sheet: 'Got your properties in Excel? Upload it',
     cta: 'Upload your E9',
     note: 'PDF or photo. We find the properties for you.',
     known: 'We match the ones you already have by ATAK or address.',
