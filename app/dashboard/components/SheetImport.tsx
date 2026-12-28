@@ -57,9 +57,9 @@ const CSS = `
 .shi-map b,.shi-map small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shi-foot .po-link,.shi-other .po-link,.shi-other.po-link{font-size:var(--fs-sm)}
 .shi-foot .po-link{display:inline-flex;align-items:center;text-decoration:none}
-.mya-row .mya-disclose{margin-bottom:-6px}
+.mya-row .mya-disclose{margin-bottom:-4px}
 #shi-cols > .mya-disclose{margin-left:-4px}
-.shi-foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 8px;padding-top:${T.sp.lg}px;border-top:1px solid var(--border-subtle);text-align:center}
+.shi-foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding-top:${T.sp.lg}px;border-top:1px solid var(--border-subtle);text-align:center}
 `;
 
 export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved, initialText }: {
