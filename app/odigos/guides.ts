@@ -295,7 +295,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Η τιμή ζώνης είναι η τιμή ανά τ.μ. της περιοχής· με τους συντελεστές βγαίνει η αντικειμενική '
         + 'αξία. Πού τη βρίσκεις και πώς αμφισβητείται.',
     published: '2026-12-22',
-    updated: '2026-12-27',
+    updated: '2026-12-28',
     tools: ['/ypologismos-enfia', '/exoda-agoras-akinitou'],
     topic: 'enfia',
     rules: ['property-register-e9', 'enfia-coefficients'],
@@ -400,6 +400,18 @@ export const GUIDES: readonly Guide[] = [
     rules: ['civil-lease', 'guide-lease-pol1162'],
   },
   {
+    href: '/odigos/telos-topikis-anaptyxis',
+    kicker: 'Δημοτικά τέλη',
+    title: 'Τέλος Τοπικής Ανάπτυξης: ποιος το πληρώνει και πόσο',
+    desc: 'Το ΤΑΠ και ο φόρος ηλεκτροδοτούμενων χώρων γίνονται ένα τέλος. '
+        + 'Ποιος το πληρώνει στη μίσθωση, πόσο είναι και ποιος απαλλάσσεται.',
+    published: '2026-12-28',
+    updated: '2026-12-28',
+    tools: ['/kathari-apodosi', '/sygkrisi-timologion-revmatos'],
+    topic: 'enfia',
+    rules: ['local-development-levy'],
+  },
+  {
     href: '/odigos/foros-metavivasis-agorastes-ektos-ee-2027',
     kicker: 'Αγορά',
     title: 'Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ',
@@ -455,6 +467,7 @@ export const GUIDE_GROUPS: readonly { id: string; title: string; guides: readonl
     '/odigos/timi-zonis-antikeimeniki-axia',
     '/odigos/pos-ypologizetai-o-enfia',
     '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko',
+    '/odigos/telos-topikis-anaptyxis',
     '/odigos/forologikes-prothesmies-idioktiton',
     '/odigos/ekptosi-forou-anakainisis',
   ] },

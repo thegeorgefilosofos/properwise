@@ -156,6 +156,10 @@ const SECTIONS: readonly DocSection[] = [
         <Link href="/odigos/pos-ypologizetai-o-enfia" className="lp-link" style={LINK_STYLE}>οδηγός υπολογισμού του ΕΝΦΙΑ</Link>
         {' δείχνει όλο τον τύπο με λυμένα\u00a0παραδείγματα.'}
       </p>
+      <p className="lg-p">
+        {'Στην ίδια αξία πατά από το 2027 και το δημοτικό τέλος του λογαριασμού ρεύματος: '}
+        <Link href="/odigos/telos-topikis-anaptyxis" className="lp-link" style={LINK_STYLE}>Τέλος Τοπικής Ανάπτυξης</Link>.
+      </p>
     </>,
   },
   {
