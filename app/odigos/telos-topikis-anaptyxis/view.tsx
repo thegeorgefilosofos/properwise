@@ -48,7 +48,7 @@ const STRONG = { color: 'var(--text-primary)' } as const;
 // Το παράδειγμα της σύντομης απάντησης και ο πίνακας, από τον ίδιο πολλαπλασιασμό.
 const EX_VALUE = 100_000;
 const EX = { min: localLevy(EX_VALUE, L.minPerMille), max: localLevy(EX_VALUE, L.maxPerMille) };
-const VALUES = [50_000, 100_000, 150_000, 250_000] as const;
+const VALUES = [30_000, 50_000, 100_000, 150_000, 200_000, 300_000] as const;
 const RATES = [L.minPerMille, 0.50, L.maxPerMille] as const;
 
 // ΠΡΙΝ ΚΑΙ ΜΕΤΑ, με τα στοιχεία του Δήμου Αρταίων: κατοικία 80 τ.μ., συντελεστής
@@ -61,6 +61,21 @@ const COMPARE = [600, 1_400].map(zone => {
 });
 /** Η τιμή ζώνης όπου το παλιό και το νέο ποσό είναι ίσα (902€ στην απόφαση). */
 const EVEN_ZONE = Math.round(ARTA_2026.fixPerSqm / ((ARTA.perMille - ARTA_2026.tapPerMille) / 1000) / HOME.age);
+
+// ΠΕΝΤΕ ΠΕΡΙΠΤΩΣΕΙΣ ΜΕ ΠΡΑΓΜΑΤΙΚΟΥΣ ΔΗΜΟΥΣ. Ο συντελεστής έρχεται από τον ίδιο
+// κατάλογο με την αναζήτηση. Αν αλλάξει η απόφαση, αλλάζει και το παράδειγμα.
+const rateOf = (town: string): number => LEVY_TOWNS.find(t => t.name === town)!.perMille!;
+const caseRow = (what: string, value: number, town: string, share = 1): string[] => {
+  const year = localLevy(value, rateOf(town)) * share;
+  return [what, `Αξία ${feWhole(value)}, Δήμος ${town}`, fe(year), fe(Math.round(year / 12 * 100) / 100)];
+};
+const CASES: string[][] = [
+  caseRow('Μικρό διαμέρισμα', 50_000, 'Λευκάδας'),
+  caseRow('Διαμέρισμα που νοικιάζεται', 150_000, 'Αθηναίων'),
+  caseRow('Μονοκατοικία', 200_000, 'Χαλανδρίου'),
+  caseRow('Διαμέρισμα με ποσοστό 50%', 100_000, 'Αθηναίων', 0.5),
+  caseRow('Εξοχικό που μένει κλειστό', 30_000, 'Λευκάδας'),
+];
 
 // ΟΛΟΙ ΟΙ ΣΥΝΤΕΛΕΣΤΕΣ ΤΟΥ ΚΑΤΑΛΟΓΟΥ, ανά ύψος: από εδώ τους διαβάζει και η αναζήτηση.
 const RATED = LEVY_TOWNS.filter(t => t.perMille !== null);
@@ -198,6 +213,28 @@ const SECTIONS: readonly DocSection[] = [
       </div>
       <p className="lg-p" style={{ marginTop: 16 }}>
         {`Το ποσό μοιράζεται ισόποσα στους λογαριασμούς ρεύματος του έτους. Πάνω από ${MAX} επιτρέπεται μόνο κατ\u2019 εξαίρεση: όταν ο δήμος αποδεικνύει ότι αλλιώς θα εισέπραττε λιγότερο από το ${fpRate(L.revenueFloorPct)} όσων έφεραν το ΤΑΠ και ο παλιός φόρος το ${L.revenueBaseYear}.`}
+      </p>
+      <div className="po-table-box gd-table" style={{ marginTop: 20 }}>
+        <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
+          <table className="po-table po-stack" style={{ '--tbl-min': '340px' } as CSSProperties}>
+            <caption>Πέντε περιπτώσεις με τους συντελεστές του 2027</caption>
+            <thead>
+              <tr><th scope="col">Περίπτωση</th><th scope="col" className="num">Τον χρόνο</th><th scope="col" className="num">Τον μήνα</th></tr>
+            </thead>
+            <tbody>
+              {CASES.map(([what, where, year, month]) => (
+                <tr key={what}>
+                  <th scope="row">{what}<span style={{ display: 'block', marginTop: 2, fontWeight: 400, color: 'var(--text-secondary)' }}>{where}</span></th>
+                  <td className="num" data-label="Τον χρόνο">{year}</td>
+                  <td className="num" data-label="Τον μήνα">{month}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p className="lg-p" style={{ marginTop: 16 }}>
+        {'Η τελευταία στήλη είναι το ετήσιο ποσό σε δώδεκα ίσα μέρη. Αν ο λογαριασμός σου εκδίδεται κάθε δύο ή τέσσερις μήνες, κάθε λογαριασμός έχει αναλογικά μεγαλύτερο ποσό. Το κλειστό εξοχικό πληρώνει κανονικά.'}
       </p>
     </>,
   },
