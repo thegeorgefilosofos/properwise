@@ -19,6 +19,7 @@
 // που τρέχει ολόκληρη στον περιηγητή δεν αξίζει 2,4 MB σε κάθε ανάπτυξη.
 // Κληρονομεί και το `noindex` του χώρου (workspace/layout.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
+import { Dots } from '@/components/DotRow';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { T, TT, Card, Btn, Modal, Skeleton, EmptyState, fd, ABSENT, fieldRow } from '@/components/Theme';
@@ -243,11 +244,11 @@ export default function FirmView() {
                       }}>
                         <div style={{ minWidth: 0, flex: '1 1 240px' }}>
                           <p style={{ fontSize: 'var(--fs-md)', fontWeight: 600, margin: 0, color: 'var(--text-primary)', fontFamily: T.font.sans, overflowWrap: 'break-word' }}>{mailBreak(who)}</p>
-                          <p style={{ ...note, marginTop: 2 }}>
-                            {name ? `${m.email} · ` : ''}
+                          <p style={{ ...note, ...num, marginTop: 2 }}>
+                            <Dots>{name ? `${m.email} · ` : ''}
                             {invited
-                              ? <span style={num}>{A ? A.invitedOn(fd(m.invitedAt)) : `Πρόσκληση στις ${fd(m.invitedAt)}`}</span>
-                              : <span style={num}>{A ? A.memberClients(m.clients, m.joinedAt ? fd(m.joinedAt) : null) : `${m.clients === 1 ? '1 πελάτης' : `${m.clients} πελάτες`}${m.joinedAt ? ` · από ${fd(m.joinedAt)}` : ''}`}</span>}
+                              ? (A ? A.invitedOn(fd(m.invitedAt)) : `Πρόσκληση στις ${fd(m.invitedAt)}`)
+                              : (A ? A.memberClients(m.clients, m.joinedAt ? fd(m.joinedAt) : null) : `${m.clients === 1 ? '1 πελάτης' : `${m.clients} πελάτες`}${m.joinedAt ? ` · από ${fd(m.joinedAt)}` : ''}`)}</Dots>
                           </p>
                         </div>
                         <div className="firm-role-side" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flex: '0 1 auto', minWidth: 0 }}>
@@ -314,8 +315,8 @@ export default function FirmView() {
                           }}>
                             <span style={{ ...num, color: 'var(--text-tertiary)' }}>{fd(h.at)}</span>
                             <span style={{ minWidth: 0, overflowWrap: 'break-word' }}>
-                              <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{mailBreak(h.member)}</strong>
-                              {` · ${(A ? A.accessAction[h.action] : ACTION_LABEL[h.action]) ?? h.action} · ${h.owner}`}
+                              <strong style={{ display: 'block', color: 'var(--text-primary)', fontWeight: 600 }}>{mailBreak(h.member)}</strong>
+                              <Dots>{`${(A ? A.accessAction[h.action] : ACTION_LABEL[h.action]) ?? h.action} · ${h.owner}`}</Dots>
                             </span>
                           </li>
                         ))}

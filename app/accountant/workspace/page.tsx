@@ -20,6 +20,7 @@
 // lib/data/accountant.ts κρίνει, εδώ μόνο στοιχίζεται. Ο ίδιος κανόνας για
 // κάθε πελάτη, γραμμένος μία φορά και δοκιμασμένος χωριστά.
 // ═══════════════════════════════════════════════════════════════════════════
+import { Dots } from '@/components/DotRow';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { T, TT, Card, Btn, Skeleton, Chip, ChipToggle, EmptyState, Modal } from '@/components/Theme';
@@ -669,7 +670,7 @@ export default function AccountantWorkspace() {
         <Card key={i.id} gap={false} className="po-noprint">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap' }}>
             <p style={{ fontSize: 'var(--fs-md)', margin: 0, color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-              <strong>{i.firmName}</strong>{A ? A.invitedTail(i.role) : ` · πρόσκληση στο γραφείο. Ρόλος: ${ROLE_LABEL[i.role]}.`}
+              <Dots><strong>{i.firmName}</strong>{A ? A.invitedTail(i.role) : ` · πρόσκληση στο γραφείο. Ρόλος: ${ROLE_LABEL[i.role]}.`}</Dots>
             </p>
             <div className="act-row" style={{ display: 'flex', gap: T.sp.sm }}>
               <Btn variant="secondary" onClick={() => void reply(i.id, false)} disabled={replying !== null}>{A ? A.decline : 'Απόρριψη'}</Btn>
@@ -773,7 +774,7 @@ export default function AccountantWorkspace() {
 .bulk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:${T.sp.xs}px ${T.sp.lg}px}
 .bulk-pick{display:flex;align-items:center;gap:${T.sp.md}px;flex:1 1 320px;min-width:0}
 .bulk-acts{display:flex;align-items:center;gap:${T.sp.sm}px;margin-left:auto}
-@media (max-width:560px){.bulk-acts{width:100%;margin-left:0}.bulk-acts>*{flex:1 1 auto}}`}</style>
+@media (max-width:560px){.bulk-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-left:0;--btn-pad:9px 6px}.bulk-acts>:first-child{grid-column:1/-1}}`}</style>
           <div className="bulk-bar">
             <div className="bulk-pick">
               <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
@@ -902,8 +903,8 @@ export default function AccountantWorkspace() {
                         τον έχει. Το email ενός υπευθύνου σπάει όπου χρειάζεται
                         (`anywhere`), αντί να πέφτει μόνο του σε δεύτερη σειρά. */}
                     <p style={{ ...metaLine, overflowWrap: 'anywhere' }}>
-                      {lastMove(c.lastActivity, undefined, A?.move)}
-                      {team && ` · ${(c.assignees ?? []).length === 0 ? (A ? A.unassigned : 'χωρίς υπεύθυνο') : (c.assignees ?? []).map(a => memberName(a.userId, a.name)).join(', ')}`}
+                      <Dots>{lastMove(c.lastActivity, undefined, A?.move)}
+                      {team && ` · ${(c.assignees ?? []).length === 0 ? (A ? A.unassigned : 'χωρίς υπεύθυνο') : (c.assignees ?? []).map(a => memberName(a.userId, a.name)).join(', ')}`}</Dots>
                     </p>
                     {/* ΤΟ ΜΗΔΕΝ ΔΕΝ ΓΡΑΦΕΤΑΙ ΩΣ ΠΟΣΟ. Πελάτης χωρίς καμία
                         καταχώρηση δεν έχει έσοδα «0,00€»: δεν έχει μέτρηση. Και

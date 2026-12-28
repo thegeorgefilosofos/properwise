@@ -8,6 +8,7 @@
 // πίνακες. Ο χρήστης μπορεί να διορθώσει τύπο/πεδία και να προσθέσει δικά του.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { Dots } from '@/components/DotRow';
 import { useState, useRef, useCallback, useEffect, useId, Fragment, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { trackOnboarding, PRODUCT_EVENTS } from '@/lib/analytics/events';
@@ -1062,8 +1063,8 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                         «Θα ενημερωθούν: Λογαριασμοί · Δαπάνες · Ημερολόγιο · …» ήταν
                         λίστα για το σύστημα. Μένει ο πρώτος προορισμός και πόσοι ακόμη. */}
                     <div aria-live="polite" style={{ ...TT.caption }}>
-                      Καταχώρηση σε: <span style={{ color: 'var(--text-secondary)' }}>{targets[0]}{targets.length > 1 && ` και ${targets.length - 1} ακόμη`}</span>
-                      {targets.length > 1 && <>{' · '}<LinkBtn tone="quiet" expanded={targetsOpen} controls={targetsId} onClick={() => setTargetsOpen(o => !o)}>Λεπτομέρειες</LinkBtn></>}
+                      <Dots>Καταχώρηση σε: <span style={{ color: 'var(--text-secondary)' }}>{targets[0]}{targets.length > 1 && ` και ${targets.length - 1} ακόμη`}</span>
+                      {targets.length > 1 && <>{' · '}<LinkBtn tone="quiet" expanded={targetsOpen} controls={targetsId} onClick={() => setTargetsOpen(o => !o)}>Λεπτομέρειες</LinkBtn></>}</Dots>
                     </div>
                     {targets.length > 1 && targetsOpen && (
                       <div id={targetsId} style={{ ...TT.caption, color: 'var(--text-secondary)' }}>

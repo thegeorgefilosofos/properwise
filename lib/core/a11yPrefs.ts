@@ -32,6 +32,12 @@ export const A11Y_KEY = 'po_a11y'
  * το σημάδι, ο δείκτης φόρτωσης ζωγραφιζόταν μικρός και μετά πηδούσε.
  */
 export const APP_ATTR = 'data-app'
+/**
+ * Περιηγητής τηλεόρασης, από το όνομα που δηλώνει. Δίνει 1.920 ή 3.840 κουκκίδες,
+ * όσες και ένας υπολογιστής, αλλά διαβάζεται από τρία μέτρα: το globals.css
+ * (`[data-tv]`) μεγαλώνει όλη τη σελίδα.
+ */
+export const TV_UA = 'SMART-?TV|SmartTV|Web0S|HbbTV|NetCast|VIDAA|BRAVIA|Google ?TV|Android ?TV|AppleTV|CrKey|\\bAFT[A-Z]|Tizen.*TV|TV Safari'
 export const LEGACY_LARGE = 'po_large_text'
 export const LEGACY_MOTION = 'po_reduce_motion'
 
@@ -102,6 +108,7 @@ export const A11Y_INIT_SCRIPT = `
     if (p.text === 'large' || p.text === 'xlarge') r.setAttribute('data-text', p.text);
     if (p.contrast === true) r.setAttribute('data-contrast', 'high');
     if (p.motion === 'reduce') r.setAttribute('data-motion', 'reduce');
+    if (typeof navigator !== 'undefined' && /${TV_UA}/i.test(navigator.userAgent || '')) r.setAttribute('data-tv', '1');
     var path = (typeof location !== 'undefined' && location.pathname) || '';
     if (/^\\/dashboard(\\/|$)/.test(path)) r.setAttribute(${JSON.stringify(APP_ATTR)}, '1');
   } catch (e) {}

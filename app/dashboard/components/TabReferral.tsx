@@ -79,7 +79,7 @@ const tierPlan = (tier: string | null | undefined): PlanId =>
  * περιηγητή: δύο κάρτες γίνονταν μία από κάτω, τρία βήματα γίνονταν δύο και ένα.
  */
 const cardGrid = (n: number) => {
-  const g = fixedCols(n, 12, 'stretch');
+  const g = fixedCols(n, 12, 'stretch', '', 1);
   return { className: g.className, style: { ...g.style, marginBottom: T.sp.xl } };
 };
 

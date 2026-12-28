@@ -20,6 +20,7 @@
 // όλα στο lib/accounting/dossier.ts, δοκιμασμένα. Εδώ μόνο η εικόνα τους.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { glueDots } from '@/lib/ui/metaLine';
 import { ACCOUNTANT_SEND_ID } from './accountantSend'
 import dynamic from 'next/dynamic'
 import { useState, useEffect, useMemo, useRef, useCallback, useId } from 'react'
@@ -275,16 +276,16 @@ function Row({ r, checked, onToggle, attribute, fromData, inWait = false }: {
                 ? 'Από τα στοιχεία των ακινήτων.'
                 : `Λείπει από τα στοιχεία: ${(fromData.missingFor ?? []).join(', ')}. Συμπλήρωσέ το στα στοιχεία του ακινήτου.`}</p>
             )}
-            {attribute && r.forProperties && r.forProperties.length > 0 && <p>{D ? D.forProps(r.forProperties.join(', ')) : <>Για: {r.forProperties.join(', ')}</>}</p>}
+            {attribute && r.forProperties && r.forProperties.length > 0 && <p>{D ? D.forProps(r.forProperties.join(', ')) : <>Για: {r.forProperties.map(n => n.replace(/ (?=\d+$)/, '\u00a0')).join(', ')}</>}</p>}
             {/* ΤΟ «ΠΟΥ» ΕΙΝΑΙ ΔΡΟΜΟΣ ΚΑΙ ΓΡΑΦΕΤΑΙ ΙΔΙΑ ΠΑΝΤΟΥ: η διαδρομή ως κείμενο και
                 ο σύνδεσμος ως ενέργεια στο τέλος της. */}
             {(r.aade || r.source) && (
               <p>
-                {D ? <>{D.where}{r.aade ? <span lang="el">{aadePath(r.aade)}</span> : D.source[r.id] ?? r.source}</> : <>Πού: {r.aade ? aadePath(r.aade) : r.source}</>}
+                {D ? <>{D.where}{r.aade ? <span lang="el">{glueDots(aadePath(r.aade))}</span> : D.source[r.id] ?? r.source}</> : <>Πού: {glueDots((r.aade ? aadePath(r.aade) : r.source) ?? '')}</>}
                 {r.aade && (
                   // Αδιάσπαστο κενό ΠΡΙΝ από την τελεία: αν ο σύνδεσμος πέσει στην
                   // επόμενη σειρά, η τελεία μένει στο τέλος της προηγούμενης.
-                  <>{'\u00a0· '}<a className="po-tap-inline" href={AADE_DESTINATIONS[r.aade].url} target="_blank" rel="noopener noreferrer" title={aadeTitle(r.aade)}
+                  <>{'\u00a0·\u00a0'}<a className="po-tap-inline" href={AADE_DESTINATIONS[r.aade].url} target="_blank" rel="noopener noreferrer" title={aadeTitle(r.aade)}
                     style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>{D ? D.openMyaade : 'Άνοιξε στο myAADE'}</a></>
                 )}
               </p>

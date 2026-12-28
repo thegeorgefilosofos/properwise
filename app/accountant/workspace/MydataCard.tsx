@@ -31,6 +31,7 @@
 // ΖΩΝΤΑΝΑ. Συνδρομή Realtime στη σύνδεση και στις άδειες (ίδια RLS): η γραμμή
 // και ο πίνακας αλλάζουν όσο τρέχει η άντληση, χωρίς ανανέωση.
 // ═══════════════════════════════════════════════════════════════════════════
+import DotRow from '@/components/DotRow';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { T, TT, Card, Btn, SecHdr } from '@/components/Theme';
@@ -390,7 +391,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
                     <li key={r.ownerId}>
                       <span id={`mdg-${r.ownerId}`} style={{ ...TT.body, display: 'block', fontWeight: 600, color: 'var(--text-primary)' }}>{r.name}</span>
                       {r.consent && (
-                        <span style={{ ...TT.bodySm, display: 'block', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{rowFetchLine(r)}</span>
+                        <span style={{ ...TT.bodySm, display: 'block', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}><DotRow>{rowFetchLine(r).split(' · ')}</DotRow></span>
                       )}
                       {afmControl(r)}
                       {fetchControl(r, `mdg-${r.ownerId}`)}
@@ -417,7 +418,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
                       <th scope="row" style={{ fontWeight: 600 }}>
                         <span id={`mdt-${r.ownerId}`}>{r.name}</span>
                         {r.consent && (
-                          <span style={{ ...TT.bodySm, display: 'block', fontWeight: 400, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{rowFetchLine(r)}</span>
+                          <span style={{ ...TT.bodySm, display: 'block', fontWeight: 400, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}><DotRow>{rowFetchLine(r).split(' · ')}</DotRow></span>
                         )}
                       </th>
                       <td>
