@@ -134,7 +134,7 @@ request.
    `main` (pull request, «All green», no force pushes) exists but is disabled,
    and the repository settings still allow merge commits and rebase merges.
    Turning the ruleset on is an open item in
-   `docs/infra/acquisition-readiness.md`. Automated workflows open PRs too: `elstat-cpi.yml` opens one
+   `docs/infra/technical-readiness.md`. Automated workflows open PRs too: `elstat-cpi.yml` opens one
    when ΕΛΣΤΑΤ publishes a new index (after a typecheck, `npm test` and the
    CPI freshness guard pass) and starts CI on it with `workflow_dispatch`,
    because a PR opened with `GITHUB_TOKEN` does not trigger CI by itself.

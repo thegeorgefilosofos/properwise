@@ -34,9 +34,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/version.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/version.js
 var require_version = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/version.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/version.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.VERSION = void 0;
@@ -44,9 +44,9 @@ var require_version = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/internal/semver.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/internal/semver.js
 var require_semver = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/internal/semver.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/internal/semver.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isCompatible = exports._makeCompatibilityCheck = void 0;
@@ -118,9 +118,9 @@ var require_semver = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/internal/global-utils.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/internal/global-utils.js
 var require_global_utils = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/internal/global-utils.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/internal/global-utils.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.unregisterGlobal = exports.getGlobal = exports.registerGlobal = void 0;
@@ -169,9 +169,9 @@ var require_global_utils = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/ComponentLogger.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/ComponentLogger.js
 var require_ComponentLogger = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/ComponentLogger.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/ComponentLogger.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DiagComponentLogger = void 0;
@@ -207,9 +207,9 @@ var require_ComponentLogger = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/types.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/types.js
 var require_types = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/types.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/types.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DiagLogLevel = void 0;
@@ -226,9 +226,9 @@ var require_types = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/internal/logLevelLogger.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/internal/logLevelLogger.js
 var require_logLevelLogger = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/internal/logLevelLogger.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/internal/logLevelLogger.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.createLogLevelDiagLogger = void 0;
@@ -260,9 +260,9 @@ var require_logLevelLogger = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/diag.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/diag.js
 var require_diag = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/diag.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/diag.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DiagAPI = void 0;
@@ -332,9 +332,9 @@ var require_diag = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/internal/baggage-impl.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/internal/baggage-impl.js
 var require_baggage_impl = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/internal/baggage-impl.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/internal/baggage-impl.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.BaggageImpl = void 0;
@@ -377,9 +377,9 @@ var require_baggage_impl = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/internal/symbol.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/internal/symbol.js
 var require_symbol = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/internal/symbol.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/internal/symbol.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.baggageEntryMetadataSymbol = void 0;
@@ -387,9 +387,9 @@ var require_symbol = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/utils.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/utils.js
 var require_utils = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/utils.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/utils.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.baggageEntryMetadataFromString = exports.createBaggage = void 0;
@@ -417,9 +417,9 @@ var require_utils = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/context/context.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/context/context.js
 var require_context = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/context/context.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/context/context.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ROOT_CONTEXT = exports.createContextKey = void 0;
@@ -453,9 +453,9 @@ var require_context = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/consoleLogger.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/consoleLogger.js
 var require_consoleLogger = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/consoleLogger.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag/consoleLogger.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DiagConsoleLogger = exports._originalConsoleMethods = void 0;
@@ -510,9 +510,9 @@ var require_consoleLogger = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics/NoopMeter.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics/NoopMeter.js
 var require_NoopMeter = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics/NoopMeter.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics/NoopMeter.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.createNoopMeter = exports.NOOP_OBSERVABLE_UP_DOWN_COUNTER_METRIC = exports.NOOP_OBSERVABLE_GAUGE_METRIC = exports.NOOP_OBSERVABLE_COUNTER_METRIC = exports.NOOP_UP_DOWN_COUNTER_METRIC = exports.NOOP_HISTOGRAM_METRIC = exports.NOOP_GAUGE_METRIC = exports.NOOP_COUNTER_METRIC = exports.NOOP_METER = exports.NoopObservableUpDownCounterMetric = exports.NoopObservableGaugeMetric = exports.NoopObservableCounterMetric = exports.NoopObservableMetric = exports.NoopHistogramMetric = exports.NoopGaugeMetric = exports.NoopUpDownCounterMetric = exports.NoopCounterMetric = exports.NoopMetric = exports.NoopMeter = void 0;
@@ -627,9 +627,9 @@ var require_NoopMeter = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics/Metric.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics/Metric.js
 var require_Metric = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics/Metric.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics/Metric.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ValueType = void 0;
@@ -641,9 +641,9 @@ var require_Metric = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/propagation/TextMapPropagator.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/propagation/TextMapPropagator.js
 var require_TextMapPropagator = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/propagation/TextMapPropagator.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/propagation/TextMapPropagator.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.defaultTextMapSetter = exports.defaultTextMapGetter = void 0;
@@ -672,9 +672,9 @@ var require_TextMapPropagator = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/context/NoopContextManager.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/context/NoopContextManager.js
 var require_NoopContextManager = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/context/NoopContextManager.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/context/NoopContextManager.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.NoopContextManager = void 0;
@@ -700,9 +700,9 @@ var require_NoopContextManager = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/context.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/context.js
 var require_context2 = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/context.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/context.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ContextAPI = void 0;
@@ -769,9 +769,9 @@ var require_context2 = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/trace_flags.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/trace_flags.js
 var require_trace_flags = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/trace_flags.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/trace_flags.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.TraceFlags = void 0;
@@ -783,9 +783,9 @@ var require_trace_flags = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/invalid-span-constants.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/invalid-span-constants.js
 var require_invalid_span_constants = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/invalid-span-constants.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/invalid-span-constants.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.INVALID_SPAN_CONTEXT = exports.INVALID_TRACEID = exports.INVALID_SPANID = void 0;
@@ -800,9 +800,9 @@ var require_invalid_span_constants = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/NonRecordingSpan.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/NonRecordingSpan.js
 var require_NonRecordingSpan = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/NonRecordingSpan.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/NonRecordingSpan.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.NonRecordingSpan = void 0;
@@ -856,9 +856,9 @@ var require_NonRecordingSpan = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/context-utils.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/context-utils.js
 var require_context_utils = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/context-utils.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/context-utils.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getSpanContext = exports.setSpanContext = exports.deleteSpan = exports.setSpan = exports.getActiveSpan = exports.getSpan = void 0;
@@ -894,9 +894,9 @@ var require_context_utils = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/spancontext-utils.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/spancontext-utils.js
 var require_spancontext_utils = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/spancontext-utils.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/spancontext-utils.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.wrapSpanContext = exports.isSpanContextValid = exports.isValidSpanId = exports.isValidTraceId = void 0;
@@ -1035,9 +1035,9 @@ var require_spancontext_utils = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/NoopTracer.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/NoopTracer.js
 var require_NoopTracer = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/NoopTracer.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/NoopTracer.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.NoopTracer = void 0;
@@ -1089,9 +1089,9 @@ var require_NoopTracer = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/ProxyTracer.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/ProxyTracer.js
 var require_ProxyTracer = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/ProxyTracer.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/ProxyTracer.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ProxyTracer = void 0;
@@ -1131,9 +1131,9 @@ var require_ProxyTracer = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/NoopTracerProvider.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/NoopTracerProvider.js
 var require_NoopTracerProvider = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/NoopTracerProvider.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/NoopTracerProvider.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.NoopTracerProvider = void 0;
@@ -1147,9 +1147,9 @@ var require_NoopTracerProvider = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/ProxyTracerProvider.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/ProxyTracerProvider.js
 var require_ProxyTracerProvider = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/ProxyTracerProvider.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/ProxyTracerProvider.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ProxyTracerProvider = void 0;
@@ -1183,9 +1183,9 @@ var require_ProxyTracerProvider = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/SamplingResult.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/SamplingResult.js
 var require_SamplingResult = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/SamplingResult.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/SamplingResult.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SamplingDecision = void 0;
@@ -1198,9 +1198,9 @@ var require_SamplingResult = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/span_kind.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/span_kind.js
 var require_span_kind = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/span_kind.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/span_kind.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SpanKind = void 0;
@@ -1215,9 +1215,9 @@ var require_span_kind = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/status.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/status.js
 var require_status = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/status.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/status.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SpanStatusCode = void 0;
@@ -1230,9 +1230,9 @@ var require_status = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/internal/tracestate-validators.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/internal/tracestate-validators.js
 var require_tracestate_validators = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/internal/tracestate-validators.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/internal/tracestate-validators.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateValue = exports.validateKey = void 0;
@@ -1253,9 +1253,9 @@ var require_tracestate_validators = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/internal/tracestate-impl.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/internal/tracestate-impl.js
 var require_tracestate_impl = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/internal/tracestate-impl.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/internal/tracestate-impl.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.TraceStateImpl = void 0;
@@ -1326,9 +1326,9 @@ var require_tracestate_impl = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/internal/utils.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/internal/utils.js
 var require_utils2 = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/internal/utils.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace/internal/utils.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.createTraceState = void 0;
@@ -1340,9 +1340,9 @@ var require_utils2 = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/context-api.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/context-api.js
 var require_context_api = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/context-api.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/context-api.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.context = void 0;
@@ -1351,9 +1351,9 @@ var require_context_api = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag-api.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag-api.js
 var require_diag_api = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag-api.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/diag-api.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.diag = void 0;
@@ -1362,9 +1362,9 @@ var require_diag_api = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics/NoopMeterProvider.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics/NoopMeterProvider.js
 var require_NoopMeterProvider = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics/NoopMeterProvider.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics/NoopMeterProvider.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.NOOP_METER_PROVIDER = exports.NoopMeterProvider = void 0;
@@ -1379,9 +1379,9 @@ var require_NoopMeterProvider = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/metrics.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/metrics.js
 var require_metrics = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/metrics.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/metrics.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.MetricsAPI = void 0;
@@ -1428,9 +1428,9 @@ var require_metrics = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics-api.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics-api.js
 var require_metrics_api = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics-api.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/metrics-api.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.metrics = void 0;
@@ -1439,9 +1439,9 @@ var require_metrics_api = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/propagation/NoopTextMapPropagator.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/propagation/NoopTextMapPropagator.js
 var require_NoopTextMapPropagator = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/propagation/NoopTextMapPropagator.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/propagation/NoopTextMapPropagator.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.NoopTextMapPropagator = void 0;
@@ -1461,9 +1461,9 @@ var require_NoopTextMapPropagator = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/context-helpers.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/context-helpers.js
 var require_context_helpers = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/context-helpers.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/baggage/context-helpers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.deleteBaggage = exports.setBaggage = exports.getActiveBaggage = exports.getBaggage = void 0;
@@ -1489,9 +1489,9 @@ var require_context_helpers = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/propagation.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/propagation.js
 var require_propagation = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/propagation.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/propagation.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.PropagationAPI = void 0;
@@ -1565,9 +1565,9 @@ var require_propagation = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/propagation-api.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/propagation-api.js
 var require_propagation_api = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/propagation-api.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/propagation-api.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.propagation = void 0;
@@ -1576,9 +1576,9 @@ var require_propagation_api = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/trace.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/trace.js
 var require_trace = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/trace.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/api/trace.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.TraceAPI = void 0;
@@ -1642,9 +1642,9 @@ var require_trace = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace-api.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace-api.js
 var require_trace_api = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace-api.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/trace-api.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.trace = void 0;
@@ -1653,9 +1653,9 @@ var require_trace_api = __commonJS({
   }
 });
 
-// node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/index.js
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/index.js
 var require_src = __commonJS({
-  "node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/index.js"(exports) {
+  "../wt-fix-loipa/node_modules/@modelcontextprotocol/server/node_modules/@opentelemetry/api/build/src/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.trace = exports.propagation = exports.metrics = exports.diag = exports.context = exports.INVALID_SPAN_CONTEXT = exports.INVALID_TRACEID = exports.INVALID_SPANID = exports.isValidSpanId = exports.isValidTraceId = exports.isSpanContextValid = exports.createTraceState = exports.TraceFlags = exports.SpanStatusCode = exports.SpanKind = exports.SamplingDecision = exports.ProxyTracerProvider = exports.ProxyTracer = exports.defaultTextMapSetter = exports.defaultTextMapGetter = exports.ValueType = exports.createNoopMeter = exports.DiagLogLevel = exports.DiagConsoleLogger = exports.ROOT_CONTEXT = exports.createContextKey = exports.baggageEntryMetadataFromString = void 0;
@@ -1771,7 +1771,7 @@ var require_src = __commonJS({
   }
 });
 
-// node_modules/zod/v4/core/util.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -2627,7 +2627,7 @@ function constantCatch(value) {
   return fn2;
 }
 
-// node_modules/zod/v4/core/core.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/core.js
 var _a;
 var _zodDesc = { value: void 0, enumerable: false };
 var _E = "captureStackTrace" in Error ? Error : null;
@@ -2745,7 +2745,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// node_modules/zod/v4/core/errors.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/errors.js
 function _getMessage() {
   const internals = this._zod;
   internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
@@ -2860,7 +2860,7 @@ function formatError(error2, mapper = (issue2) => issue2.message) {
   return fieldErrors;
 }
 
-// node_modules/zod/v4/core/parse.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
   return { callee: params?.callee ?? callee, Err: params?.Err };
 }
@@ -3008,7 +3008,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
   return _safeParseAsync(_Err)(schema, value, _ctx);
 };
 
-// node_modules/zod/v4/core/regexes.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/regexes.js
 var cuid = /^[cC][0-9a-z]{6,}$/;
 var cuid2 = /^[0-9a-z]+$/;
 var ulid = /^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$/;
@@ -3067,7 +3067,7 @@ var _null = /^null$/i;
 var lowercase = /^[^A-Z]*$/;
 var uppercase = /^[^a-z]*$/;
 
-// node_modules/zod/v4/core/checks.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -3405,14 +3405,14 @@ var Doc = class {
   }
 };
 
-// node_modules/zod/v4/core/versions.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 6,
   patch: 7
 };
 
-// node_modules/zod/v4/core/schemas.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -5096,7 +5096,7 @@ function handleRefineResult(result2, payload, input, inst) {
   }
 }
 
-// node_modules/zod/v4/core/memoizer.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/memoizer.js
 var $ZodCyclicError = class extends Error {
   constructor() {
     super(`Cannot parse a reference cycle that closes through a transform`);
@@ -5370,7 +5370,7 @@ function isBackEdge(ctx, value) {
   return backEdges !== void 0 && isRef(value) && backEdges.has(value);
 }
 
-// node_modules/zod/v4/locales/en.js
+// ../wt-fix-loipa/node_modules/zod/v4/locales/en.js
 var error = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -5495,7 +5495,7 @@ function en_default() {
   };
 }
 
-// node_modules/zod/v4/core/registries.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/registries.js
 var _a2;
 var $ZodRegistry = class {
   constructor() {
@@ -5543,7 +5543,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// node_modules/zod/v4/core/api.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
   if (def.checks)
     def.checks = [...def.checks];
@@ -6058,7 +6058,7 @@ function _check(fn2, params) {
   return ch;
 }
 
-// node_modules/zod/v4/core/to-json-schema.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/to-json-schema.js
 function assignProps(target, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
@@ -6588,7 +6588,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// node_modules/zod/v4/core/json-schema-processors.js
+// ../wt-fix-loipa/node_modules/zod/v4/core/json-schema-processors.js
 var narrowMin = (agg, key, value) => {
   if (agg[key] === void 0 || value > agg[key])
     agg[key] = value;
@@ -7336,7 +7336,7 @@ function toJSONSchema(input, params) {
   return finalize(ctx, input);
 }
 
-// node_modules/zod/v4/classic/errors.js
+// ../wt-fix-loipa/node_modules/zod/v4/classic/errors.js
 var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
 function _lazyMethod(proto, key, make) {
   Object.defineProperty(proto, key, {
@@ -7381,7 +7381,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, void 0
   Parent: Error
 });
 
-// node_modules/zod/v4/classic/parse.js
+// ../wt-fix-loipa/node_modules/zod/v4/classic/parse.js
 var parse = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -7395,7 +7395,7 @@ var safeDecode = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// node_modules/zod/v4/classic/schemas.js
+// ../wt-fix-loipa/node_modules/zod/v4/classic/schemas.js
 function _ensureDefaultLocale() {
   if (!globalConfig.localeError)
     config(en_default());
@@ -8348,7 +8348,7 @@ function preprocess(fn2, schema) {
   });
 }
 
-// node_modules/zod/v4/classic/iso.js
+// ../wt-fix-loipa/node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -8376,7 +8376,7 @@ function duration2(params) {
 // lib/mcp/jitless.ts
 config({ jitless: true });
 
-// node_modules/@modelcontextprotocol/server/dist/chunk-vYduTEsO.mjs
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/dist/chunk-vYduTEsO.mjs
 var __create2 = Object.create;
 var __defProp2 = Object.defineProperty;
 var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
@@ -8403,13 +8403,13 @@ var __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__
   enumerable: true
 }) : target, mod));
 
-// node_modules/@modelcontextprotocol/server/dist/dialects-CDpMbily.mjs
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/dist/dialects-CDpMbily.mjs
 var DRAFT_2019_09_URIS = /* @__PURE__ */ new Set(["https://json-schema.org/draft/2019-09/schema", "http://json-schema.org/draft/2019-09/schema"]);
 function declares2019Dialect($schema) {
   return typeof $schema === "string" && DRAFT_2019_09_URIS.has($schema.replace(/#$/, ""));
 }
 
-// node_modules/@modelcontextprotocol/core/dist/schemas-DscsoNZN.mjs
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/core/dist/schemas-DscsoNZN.mjs
 var LATEST_PROTOCOL_VERSION = "2025-11-25";
 var DEFAULT_NEGOTIATED_PROTOCOL_VERSION = "2025-03-26";
 var SUPPORTED_PROTOCOL_VERSIONS = [
@@ -9202,7 +9202,7 @@ var ServerResultSchema = union([
   SubscriptionsListenResultSchema
 ]);
 
-// node_modules/@modelcontextprotocol/server/dist/src-DVkcFPAa.mjs
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/dist/src-DVkcFPAa.mjs
 var import_api = __toESM(require_src(), 1);
 var BRANDS = /* @__PURE__ */ Symbol.for("mcp.sdk.errorBrands");
 function stampErrorBrands(instance, ctor) {
@@ -14281,7 +14281,7 @@ var DefaultJsonSchemaValidator = class {
   }
 };
 
-// node_modules/@modelcontextprotocol/server/dist/mcp-CmoAeoeF.mjs
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/dist/mcp-CmoAeoeF.mjs
 var COMPLETABLE_SYMBOL = /* @__PURE__ */ Symbol.for("mcp.completable");
 function isCompletable(schema) {
   return !!schema && typeof schema === "object" && COMPLETABLE_SYMBOL in schema;
@@ -16074,7 +16074,7 @@ function unwrapOptionalSchema(schema) {
   return schema.def?.innerType ?? schema;
 }
 
-// node_modules/@modelcontextprotocol/server/dist/listenRouter-Bd_k7n68.mjs
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/dist/listenRouter-Bd_k7n68.mjs
 var InMemoryServerEventBus = class {
   _listeners = /* @__PURE__ */ new Set();
   /**
@@ -16310,7 +16310,7 @@ data: ${JSON.stringify({
   };
 }
 
-// node_modules/@modelcontextprotocol/server/dist/index.mjs
+// ../wt-fix-loipa/node_modules/@modelcontextprotocol/server/dist/index.mjs
 async function invoke(server, message, ctx) {
   const transport = new PerRequestHTTPServerTransport({
     classification: ctx.classification,
@@ -21238,7 +21238,7 @@ var PROVIDERS = [
       // FIX: πάγιο myHome EnterTwo αναπροσαρμόστηκε → 9,00€ (επιβεβαιωμένο, Ιούλιος 2026)
       { id: "dei_entertwo", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:139", name: "myHome EnterTwo", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.145, kwh_night: 0.095, fixed: 8, fixed_ebill: null, undiscounted: { day: 0.145, night: 0.095, fixed: 8 }, contract_months: 24, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 24 μηνών." },
       // ══ ΣΕΠΤΕΜΒΡΙΟΣ 2026, ΑΠΟ ΤΑ ΤΙΜΟΛΟΓΙΑ ΤΗΣ ΔΕΗ ══════════════════════════
-      // Πηγή: ops.handoffs a41bd5b2 (ομάδα Grok, P1-6, λήψη 28/09/2026), από τα
+      // Πηγή: λήψη 28/09/2026, από τα
       // PDF της ΔΕΗ. Ο υπόλοιπος κατάλογος μένει στον έλεγχο του Αυγούστου· γι'
       // αυτό το data/price-sources.json γράφει τα τρία ξεχωριστά.
       //   myHome Online  https://www.dei.gr/media/fbqfayfk/myhome-online-0826.pdf (08.26)
@@ -21323,7 +21323,7 @@ var PROVIDERS = [
       // ── Πράσινο (Γ1 Ειδικό) ───────────────────────────────────────────────
       // Πηγή: https://heron.gr/energy/electricity/gia-to-spiti/basic-home/ (Οκτώβριος
       // 2026). Η τελική προμήθεια 0,14760 δεν άλλαξε· αλλάζει μόνο ο μήνας.
-      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
+      // Ανάγνωση στις 04/10/2026.
       { id: "heron_basic", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:207", name: "Basic Home (Γ1 Πράσινο)", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.29883, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.37128, fixed: 5 }, conditions: { price: "Συνέπεια" }, contract_months: 6, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
       { id: "heron_ena", priceMonth: "Αυγούστου 2026", name: "Ε.ΝΑ (Virtual Net Metering)", badge: "VNM", type: "vnm", kwh_day: 0.129, kwh_night: null, flat_monthly: null, fixed: 7, fixed_ebill: null, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Εικονική Καθαρή Μέτρηση. Συμμετοχή σε κοινό φωτοβολταϊκό. Χωρίς δέσμευση." },
       // ── Επαγγελματικά ──────────────────────────────────────────────────
@@ -21405,7 +21405,7 @@ var PROVIDERS = [
       // (Οκτώβριος 2026). Πρώτες 100 kWh 0,225 (το 0,347 διαγραμμένο), από την
       // 101η 0,347, πάγιο 5€. Πριν: 0,1988 ενιαία, πάγιο 6,80€ (Αύγουστος). Η
       // σελίδα δεν γράφει αν η τιμή έχει ΦΠΑ· ο κατάλογος κρατά τον κοινό κανόνα.
-      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
+      // Ανάγνωση στις 04/10/2026.
       { id: "zen_start", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:171", name: "Power Home Start (Ειδικό)", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.275, kwh_night: null, kwh_tier2: 0.399, tier2_threshold: 100, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.399, tier2: 0.399, fixed: 5 }, conditions: { price: "Συνέπεια" }, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
       // ── ZeNergy, all-in πακέτα, ΟΛΑ τα 5 μεγέθη ─────────────────────────
       // FIX: πριν υπήρχε μόνο 1 πακέτο (49€). Επιβεβαιωμένο 5μελές σύστημα.
@@ -21428,7 +21428,7 @@ var PROVIDERS = [
       // Πηγή: https://energy.elin.gr/media/oo5iuudf/anartisi_timon_power_on-home_green.pdf
       // Η γραμμή του Οκτωβρίου είναι κενή· τελευταίος γεμάτος μήνας ο Σεπτέμβριος
       // 2026, τελική 0,22536 ημέρα και νύχτα, πάγιο 5€. Πριν: 0,1640, πάγιο 7,10€.
-      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
+      // Ανάγνωση στις 04/10/2026.
       { id: "elin_power_green", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:152", name: "Power On! Home Green", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.34315, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.34315, fixed: 5 }, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
       { id: "elin_blue", priceMonth: "Αυγούστου 2026", name: "Home Blue Fixed", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.148, kwh_night: null, flat_monthly: null, fixed: 9.9, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερό 12μηνο." }
       // ── Επαγγελματικά ──────────────────────────────────────────────────
@@ -21446,7 +21446,7 @@ var PROVIDERS = [
       // περιέχουν και ρυθμιζόμενες χρεώσεις: δεν μπαίνουν στο πεδίο προμήθειας.
       // Η βάση 0,1550 δεν έχει πεδίο στον κατάλογο (δύο τιμές ανά τιμολόγιο).
       // Πριν: 0,1861 χωρίς πάγιο (Αύγουστος).
-      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
+      // Ανάγνωση στις 04/10/2026.
       { id: "volton_green", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:99", name: "Volton Green Ειδικό", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.32877, kwh_night: null, flat_monthly: null, fixed: 4.9, fixed_ebill: null, undiscounted: { day: 0.359, fixed: 4.9 }, conditions: { price: "Συνέπεια" }, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
       { id: "volton_blue", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:112", notAvailable: true, name: "Volton Blue Flat 18M", badge: "ΜΠΛΕ", type: "fixed", kwh_day: 0.14501, kwh_night: null, flat_monthly: null, fixed: 9.9, fixed_ebill: null, undiscounted: { day: 0.23, fixed: 18 }, conditions: { price: "Έκπτωση συνέπειας 36,95%", fixed: "Έκπτωση συνέπειας 45%" }, contract_months: 12, no_fixed: false, vat: 6, segment: "residential", desc: "Σταθερή τιμή. Σύμβαση 12 μηνών." },
       // ── Επαγγελματικά ──────────────────────────────────────────────────
@@ -21483,7 +21483,7 @@ var PROVIDERS = [
       // (Οκτώβριος 2026, χωρίς ΦΠΑ). 0,179 οι πρώτες 100 kWh, 0,339 από την 101η,
       // πάγιο 5€. Υποσημείωση της σελίδας: έκπτωση βάσης 0,16697 στις πρώτες 100
       // και 0,00697 στις υπόλοιπες, ήδη μέσα στις δύο τιμές. Πριν: 0,159 / 0,2155.
-      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
+      // Ανάγνωση στις 04/10/2026.
       { id: "enrw_special", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-residential:2", name: "Ειδικό Οικιακό", badge: "ΠΡΑΣΙΝΟ", type: "variable", kwh_day: 0.259, kwh_night: null, kwh_tier2: 0.399, tier2_threshold: 100, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.259, tier2: 0.399, fixed: 5 }, contract_months: 0, no_fixed: false, vat: 6, segment: "residential", desc: "Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας." },
       // ── Επαγγελματικά ──────────────────────────────────────────────────
       { id: "enrw_saver_biz", priceStatus: "verified", priceMonth: "Δεκεμβρίου 2026", raaey: "power-business:30", name: "Reward Saver for Business", badge: "ΚΙΤΡΙΝΟ", type: "variable", kwh_day: 0.319, kwh_night: null, flat_monthly: null, fixed: 0, fixed_ebill: null, undiscounted: { day: 0.389, fixed: 0 }, conditions: { price: "Έκπτωση Συνέπειας 0,070€/kWh" }, contract_months: 12, no_fixed: true, vat: 6, segment: "business", desc: "Κυμαινόμενη τιμή. Σύμβαση 12 μηνών." },
