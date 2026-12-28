@@ -1,6 +1,7 @@
 // Τα λεκτικά της εισαγωγής από Excel. Το αγγλικό σχήμα είναι το ίδιο (lib/i18n/en/app/myaade.ts, `sheet`).
 import type { TemplateWords } from './sheetTemplate';
 import { FLOORS } from '@/lib/property/floors';
+import { NOMOI } from '@/lib/property/nomoi';
 import type { Field } from '@/lib/sheetImport/columns';
 import type { SheetCounts } from '@/lib/sheetImport/rows';
 
@@ -43,7 +44,7 @@ export const SHEET_EL = {
   column: (i: number) => `Στήλη ${i}`,
   skipColumn: 'Δεν διαβάζεται',
   field: {
-    name: 'Ακίνητο', address: 'Διεύθυνση', area: 'Περιοχή', postcode: 'Τ.Κ.', floor: 'Όροφος', sqm: 'Τετραγωνικά', atak: 'ΑΤΑΚ', use: 'Χρήση',
+    name: 'Ακίνητο', address: 'Διεύθυνση', number: 'Αριθμός', area: 'Πόλη ή περιοχή', region: 'Νομός', postcode: 'Τ.Κ.', floor: 'Όροφος', sqm: 'Τετραγωνικά', atak: 'ΑΤΑΚ', use: 'Χρήση',
     tenant: 'Ενοικιαστής', surname: 'Επώνυμο ενοικιαστή', firstname: 'Όνομα ενοικιαστή', afm: 'ΑΦΜ ενοικιαστή', phone: 'Τηλέφωνο', email: 'Ηλεκτρονικό ταχυδρομείο',
     rent: 'Μηνιαίο ενοίκιο', deposit: 'Εγγύηση', start: 'Έναρξη μίσθωσης', end: 'Λήξη μίσθωσης', dueDay: 'Ημέρα πληρωμής',
   } as Record<Field, string>,
@@ -107,14 +108,19 @@ export const SHEET_EL = {
     file: 'PROPERWISE-protypo-akiniton', sheet: 'Ακίνητα',
     title: 'Τα ακίνητά μου',
     sub: 'Μία γραμμή για κάθε ακίνητο. Όποιο κελί γίνει κίτρινο χρειάζεται συμπλήρωση.',
-    uses: ['Κατοικία', 'Επαγγελματική'], floors: FLOORS,
+    uses: ['Κατοικία', 'Επαγγελματική'], floors: FLOORS, regions: NOMOI.map(x => x[0]), lists: 'Λίστες',
     groups: [
       { title: 'ΑΚΙΝΗΤΟ', columns: [
         { field: 'name', header: 'Ακίνητο', hint: 'Ένα σύντομο όνομα, διαφορετικό για κάθε ακίνητο.', example: 'Κολωνάκι', error: 'Αυτό το όνομα υπάρχει ήδη. Κάθε ακίνητο έχει το δικό του.' },
-        { field: 'address', header: 'Διεύθυνση', hint: 'Οδός, αριθμός και πόλη.', example: 'Ερμού 12, Αθήνα' },
+        { field: 'address', header: 'Οδός', hint: 'Μόνο το όνομα της οδού.', example: 'Ερμού', error: 'Εδώ γράφεται μόνο η οδός. Ο αριθμός έχει δική του στήλη.' },
+        { field: 'number', header: 'Αριθμός', hint: 'Ο αριθμός της οδού, για παράδειγμα 12 ή 3β.', example: '12', error: 'Ο αριθμός αρχίζει με ψηφίο, για παράδειγμα 12 ή 3β.' },
+        { field: 'area', header: 'Πόλη ή περιοχή', hint: 'Μόνο το όνομά της.', example: 'Αθήνα', error: 'Εδώ γράφεται μόνο η πόλη ή η περιοχή.' },
+        { field: 'region', header: 'Νομός', hint: 'Επιλογή από τη λίστα.', example: 'Αττική', error: 'Ο νομός επιλέγεται από τη λίστα του κελιού.' },
+        { field: 'postcode', header: 'Τ.Κ.', hint: 'Τα 5 ψηφία του ταχυδρομικού κώδικα.', example: '10563', error: 'Ο Τ.Κ. έχει 5 ψηφία, για παράδειγμα 10563.' },
         { field: 'floor', header: 'Όροφος', hint: 'Επιλογή από τη λίστα.', example: '3ος', error: 'Ο όροφος επιλέγεται από τη λίστα του κελιού.' },
         { field: 'sqm', header: 'Τετραγωνικά', hint: 'Μόνο αριθμός.', example: '72', error: 'Εδώ γράφεται μόνο αριθμός, για παράδειγμα 72.' },
         { field: 'use', header: 'Χρήση', hint: 'Επιλογή από τη λίστα.', example: 'Κατοικία', error: 'Η χρήση επιλέγεται από τη λίστα του κελιού.' },
+        { field: 'atak', header: 'ΑΤΑΚ', hint: 'Τα 11 ψηφία από το Ε9. Κενό, αν δεν τον έχεις.', example: '11 ψηφία', error: 'Ο ΑΤΑΚ έχει 11 ψηφία και γράφεται στο Ε9.' },
       ] },
       { title: 'ΕΝΟΙΚΙΑΣΤΗΣ', columns: [
         { field: 'tenant', header: 'Ονοματεπώνυμο', hint: 'Ένα όνομα ή μία επωνυμία. Κενό, αν δεν νοικιάζεται.', example: 'Μαρία Παπαδοπούλου', error: 'Εδώ γράφεται το ονοματεπώνυμο ή η επωνυμία.' },
@@ -125,6 +131,7 @@ export const SHEET_EL = {
       { title: 'ΜΙΣΘΩΣΗ', columns: [
         { field: 'rent', header: 'Μηνιαίο ενοίκιο', hint: 'Μόνο αριθμός. Το € μπαίνει μόνο του.', example: '650', error: 'Εδώ γράφεται μόνο αριθμός, για παράδειγμα 650.' },
         { field: 'deposit', header: 'Εγγύηση', hint: 'Μόνο αριθμός. Κενό, αν δεν δόθηκε.', example: '1300', error: 'Εδώ γράφεται μόνο αριθμός, για παράδειγμα 1300.' },
+        { field: 'dueDay', header: 'Ημέρα πληρωμής', hint: 'Ημέρα του μήνα, από 1 έως 28.', example: '5', error: 'Εδώ γράφεται η ημέρα του μήνα, από 1 έως 28.' },
         { field: 'start', header: 'Έναρξη', hint: 'Ημέρα/μήνας/έτος.', example: '01/09/2025', error: 'Η ημερομηνία γράφεται ημέρα/μήνας/έτος, για παράδειγμα 01/09/2025.' },
         { field: 'end', header: 'Λήξη', hint: 'Ημέρα/μήνας/έτος, μετά την έναρξη.', example: '31/08/2028', error: 'Η λήξη είναι ημερομηνία μετά την έναρξη, για παράδειγμα 31/08/2028.' },
       ] },

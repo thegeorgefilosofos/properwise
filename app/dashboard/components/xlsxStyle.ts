@@ -362,7 +362,7 @@ export interface SheetFinish {
 
 export interface CellRule {
   ref: string;
-  type: 'list' | 'date' | 'decimal' | 'textLength' | 'custom';
+  type: 'list' | 'date' | 'decimal' | 'textLength' | 'whole' | 'custom';
   op?: 'between' | 'greaterThanOrEqual';
   f1: string;
   f2?: string;

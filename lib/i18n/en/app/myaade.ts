@@ -12,6 +12,7 @@
 import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { WIZARD_EN } from '@/lib/i18n/en/app/wizard';
 import { FLOORS } from '@/lib/property/floors';
+import { NOMOI } from '@/lib/property/nomoi';
 import type { TemplateWords } from '@/app/dashboard/components/sheetTemplate';
 
 const f = APP_FMT;
@@ -231,7 +232,7 @@ export const MYAADE_EN = {
     column: (i: number) => `Column ${i}`,
     skipColumn: 'Not read',
     field: {
-      name: 'Property', address: 'Address', area: 'Area', postcode: 'Postcode', floor: 'Floor', sqm: 'Size', atak: 'ATAK', use: 'Use',
+      name: 'Property', address: 'Address', number: 'Street number', area: 'City or area', region: 'Region', postcode: 'Postcode', floor: 'Floor', sqm: 'Size', atak: 'ATAK', use: 'Use',
       tenant: 'Tenant', surname: 'Tenant’s surname', firstname: 'Tenant’s first name', afm: 'Tenant’s tax number (AFM)', phone: 'Phone', email: 'Email',
       rent: 'Monthly rent', deposit: 'Deposit', start: 'Lease start', end: 'Lease end', dueDay: 'Payment day',
     },
@@ -294,14 +295,19 @@ export const MYAADE_EN = {
       file: 'PROPERWISE-property-template', sheet: 'Properties',
       title: 'My properties',
       sub: 'One row per property. Fill in any cell that turns yellow.',
-      uses: ['Residential', 'Commercial'], floors: WIZARD_EN.floors,
+      uses: ['Residential', 'Commercial'], floors: WIZARD_EN.floors, regions: NOMOI.map(x => x[1]), lists: 'Lists',
       groups: [
         { title: 'PROPERTY', columns: [
           { field: 'name', header: 'Property', hint: 'A short name, different for each property.', example: 'Kolonaki', error: 'That name is already used. Each property needs its own.' },
-          { field: 'address', header: 'Address', hint: 'Street, number and city.', example: 'Ermou 12, Athens' },
+          { field: 'address', header: 'Street', hint: 'The street name only.', example: 'Ermou', error: 'Enter the street name only. The number has its own column.' },
+          { field: 'number', header: 'Street number', hint: 'For example 12 or 3b.', example: '12', error: 'A street number starts with a digit, for example 12 or 3b.' },
+          { field: 'area', header: 'City or area', hint: 'Its name only.', example: 'Athens', error: 'Enter the city or area only.' },
+          { field: 'region', header: 'Region', hint: 'Choose from the list.', example: 'Attica', error: 'Choose the region from the list in the cell.' },
+          { field: 'postcode', header: 'Postcode', hint: 'The 5 digits of the postcode.', example: '10563', error: 'A postcode has 5 digits, for example 10563.' },
           { field: 'floor', header: 'Floor', hint: 'Choose from the list.', example: '3rd floor', error: 'Choose the floor from the list in the cell.' },
           { field: 'sqm', header: 'Size (sqm)', hint: 'Numbers only.', example: '72', error: 'Enter a number only, for example 72.' },
           { field: 'use', header: 'Use', hint: 'Choose from the list.', example: 'Residential', error: 'Choose the use from the list in the cell.' },
+          { field: 'atak', header: 'ATAK', hint: 'The 11 digits from your E9. Leave blank if you don’t have it.', example: '11 digits', error: 'An ATAK has 11 digits. You’ll find it on your E9.' },
         ] },
         { title: 'TENANT', columns: [
           { field: 'tenant', header: 'Full name', hint: 'One person or business. Leave blank if not rented.', example: 'Maria Papadopoulou', error: 'Enter the full name or business name.' },
@@ -312,6 +318,7 @@ export const MYAADE_EN = {
         { title: 'LEASE', columns: [
           { field: 'rent', header: 'Monthly rent', hint: 'Numbers only. The € is added for you.', example: '650', error: 'Enter a number only, for example 650.' },
           { field: 'deposit', header: 'Deposit', hint: 'Numbers only. Leave blank if there was none.', example: '1300', error: 'Enter a number only, for example 1300.' },
+          { field: 'dueDay', header: 'Payment day', hint: 'Day of the month, from 1 to 28.', example: '5', error: 'Enter the day of the month, from 1 to 28.' },
           { field: 'start', header: 'Lease start', hint: 'Day/month/year.', example: '01/09/2025', error: 'Write the date as day/month/year, for example 01/09/2025.' },
           { field: 'end', header: 'Lease end', hint: 'Day/month/year, after the start.', example: '31/08/2028', error: 'The end date comes after the start, for example 31/08/2028.' },
         ] },

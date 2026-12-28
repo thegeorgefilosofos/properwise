@@ -9,7 +9,7 @@
 import { key, isBlank, money, date, afm, atak, phone, email, postcode } from './values';
 
 export const FIELDS = [
-  'name', 'address', 'area', 'postcode', 'floor', 'sqm', 'atak', 'use',
+  'name', 'address', 'number', 'area', 'region', 'postcode', 'floor', 'sqm', 'atak', 'use',
   'tenant', 'surname', 'firstname', 'afm', 'phone', 'email',
   'rent', 'deposit', 'start', 'end', 'dueDay',
 ] as const;
@@ -46,7 +46,7 @@ const HEADERS: readonly [RegExp, Field | null, (readonly Field[])?][] = [
   [/MAIL|ΗΛΕΚΤΡΟΝΙΚ|ΗΛ ΤΑΧ/, 'email'],
   [/ΤΗΛ|(?<!Α)ΚΙΝΗΤ|PHONE|MOBILE|ΕΠΙΚΟΙΝΩΝ/, 'phone'],
   [/ΕΓΓΥΗΣ|ΕΓΓΥΟΔ|DEPOSIT/, 'deposit'],
-  [/(ΗΜΕΡΑ|ΜΕΡΑ|DAY).*(ΠΛΗΡΩΜ|ΚΑΤΑΒΟΛ|ΕΙΣΠΡΑΞ|PAY|RENT|DUE)|(ΠΛΗΡΩΜ|ΚΑΤΑΒΟΛ|DUE).*(ΗΜΕΡΑ|DAY)|ΠΛΗΡΩΤΕΟ ΚΑΘΕ/, 'dueDay'],
+  [/(ΗΜΕΡΑ|ΜΕΡΑ|DAY).*(ΠΛΗΡΩΜ|ΚΑΤΑΒΟΛ|ΕΙΣΠΡΑΞ|PAY|RENT|DUE)|(ΠΛΗΡΩΜ|ΚΑΤΑΒΟΛ|DUE|PAY).*(ΗΜΕΡΑ|DAY)|ΠΛΗΡΩΤΕΟ ΚΑΘΕ/, 'dueDay'],
   [/ΕΝΑΡΞ|ΑΡΧΗ|^ΑΠΟ$|START|FROM|ΕΙΣΟΔΟΣ|ΜΙΣΘΩΣΗ ΑΠΟ/, 'start'],
   [/ΛΗΞ|ΤΕΛΟΣ|^ΕΩΣ$|^ΜΕΧΡΙ$|^END|UNTIL|EXPIR|LEASE END|^TO$|ΜΙΣΘΩΣΗ ΕΩΣ/, 'end'],
   [/^(ΜΗΝΑΣ|ΕΤΟΣ|ΧΡΟΝΙΑ|MONTH|YEAR|ΠΛΗΡΩΘΗΚΕ|PAID|ΗΜ(ΕΡΟΜΗΝΙΑ|ΝΙΑ)? (ΠΛΗΡΩΜΗΣ|ΚΑΤΑΒΟΛΗΣ|ΕΙΣΠΡΑΞΗΣ))$/, null],
@@ -54,7 +54,9 @@ const HEADERS: readonly [RegExp, Field | null, (readonly Field[])?][] = [
   [/ΤΕΤΡΑΓ|ΕΜΒΑΔ|^Τ Μ$|^ΤΜ$|SQM|^M2$|SIZE|SQ M/, 'sqm'],
   [/^Τ Κ$|^ΤΚ$|ΤΑΧ(ΥΔΡΟΜΙΚΟΣ|ΥΔΡ)? ΚΩΔ|POSTAL|POSTCODE|ZIP/, 'postcode'],
   [/ΟΡΟΦ|FLOOR/, 'floor'],
+  [/^(ΑΡΙΘΜΟΣ|ΑΡΙΘ|ΑΡΙΘΜ|ΑΡ|NUMBER|STREET NUMBER|(ΑΡΙΘΜΟΣ|ΑΡΙΘ|ΑΡ) ΟΔΟΥ)$/, 'number'],
   [/ΔΙΕΥΘ|^ΟΔΟΣ|ADDRESS|STREET/, 'address'],
+  [/ΝΟΜΟΣ|ΠΕΡΙΦΕΡΕΙ|PREFECTURE|REGION|COUNTY/, 'region'],
   [/ΠΕΡΙΟΧ|ΠΟΛΗ|ΔΗΜΟΣ|CITY|AREA|TOWN/, 'area'],
   [/ΧΡΗΣΗ|ΤΥΠΟΣ|ΕΙΔΟΣ|ΚΑΤΗΓΟΡ|TYPE|^USE$/, 'use'],
   [/(?<!ΟΝΟΜΑΤ)ΕΠΩΝΥΜΟ$|^SURNAME|LAST NAME/, 'surname'],
@@ -141,6 +143,9 @@ function settle(columns: Column[], body: Sheet['body']): void {
   const has = (f: Field) => columns.some(c => c.field === f && c.sure);
   const fix = (c: Column, f: Field | null) => { c.field = f; c.sure = true; c.options = []; };
   const cellsOf = (c: Column) => full(body.map(r => r.cells[c.index]));
+
+  // «Αριθμός» χωρίς στήλη οδού είναι αύξων αριθμός, όχι διεύθυνση.
+  if (!has('address')) for (const c of columns) if (c.field === 'number') fix(c, null);
 
   for (const c of columns) {
     if (c.sure || !c.field) continue;

@@ -10,6 +10,7 @@ import { readSheetAsCsv } from '@/lib/core/readSheet';
 import { toTable } from '@/lib/sheetImport/table';
 import { readSheet } from '@/lib/sheetImport/columns';
 import { buildSheetDrafts } from '@/lib/sheetImport/rows';
+import { fakeAtak } from '@/lib/myaade/fixtures';
 import { BULK_MAX } from '@/lib/myaade/review';
 
 /** Έγκυρο ΑΦΜ που φτιάχνεται τη στιγμή της δοκιμής (guard-fixture-identities). */
@@ -39,7 +40,7 @@ void (async () => {
     };
     const day = (y: number, m: number, d: number) => (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86_400_000;
     const fill = (r: number, name: string, use: string) => {
-      put(r, 'name', { t: 's', v: name }); put(r, 'address', { t: 's', v: 'Ερμού 12, Αθήνα' }); put(r, 'floor', { t: 's', v: w.floors[7] });
+      put(r, 'name', { t: 's', v: name }); put(r, 'address', { t: 's', v: 'Ερμού' }); put(r, 'number', { t: 's', v: '3β' }); put(r, 'area', { t: 's', v: 'Αθήνα' }); put(r, 'region', { t: 's', v: w.regions[4] }); put(r, 'postcode', { t: 's', v: '10563' }); put(r, 'atak', { t: 's', v: fakeAtak(r) }); put(r, 'dueDay', { t: 'n', v: 5 }); put(r, 'floor', { t: 's', v: w.floors[7] });
       put(r, 'sqm', { t: 'n', v: 85.5 }); put(r, 'use', { t: 's', v: use }); put(r, 'tenant', { t: 's', v: 'Μαρία Παπαδοπούλου' });
       put(r, 'afm', { t: 's', v: AFM }); put(r, 'phone', { t: 's', v: '6900000000' }); put(r, 'email', { t: 's', v: 'maria@example.com' });
       put(r, 'rent', { t: 'n', v: 1250.5 }); put(r, 'deposit', { t: 'n', v: 2501 });
@@ -54,9 +55,9 @@ void (async () => {
     const res = buildSheetDrafts(sheet, [], BULK_MAX);
     eq(`${lang}: δύο ακίνητα`, res.drafts.map(d => [d.name, d.commercial]), [['Διαμέρισμα στο Κουκάκι', false], ['Κατάστημα στο κέντρο', true]]);
     const d = res.drafts[0];
-    eq(`${lang}: στοιχεία`, [d.address, d.floor, d.sqm, d.unread.length], ['Ερμού 12, Αθήνα', '3ος', 85.5, 0]);
+    eq(`${lang}: στοιχεία`, [d.address, d.postcode, d.atak, d.floor, d.sqm, d.unread.length], [`Ερμού 3β, Αθήνα, ${w.regions[4]}`, '10563', fakeAtak(5), '3ος', 85.5, 0]);
     eq(`${lang}: ενοικιαστής`, d.tenant, { name: 'Μαρία Παπαδοπούλου', afm: AFM, phone: '6900000000', email: 'maria@example.com' });
-    eq(`${lang}: μίσθωση`, [d.lease.rent, d.lease.deposit, d.lease.start, d.lease.end], [1250.5, 2501, '2025-09-01', '2028-08-31']);
+    eq(`${lang}: μίσθωση`, [d.lease.rent, d.lease.deposit, d.lease.dueDay, d.lease.start, d.lease.end], [1250.5, 2501, 5, '2025-09-01', '2028-08-31']);
 
     // Το ίδιο το αρχείο: σήμα, πάγωμα, κανόνες και σειρά στοιχείων που δέχεται το Excel.
     const xml = strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml']);
@@ -67,7 +68,8 @@ void (async () => {
     // Τα όρια του Excel: αρχείο που τα ξεπερνά ανοίγει με «βρέθηκε πρόβλημα» και χάνει τους κανόνες.
     eq(`${lang}: όρια κειμένων`, [...xml.matchAll(/(promptTitle|errorTitle|prompt|error)="([^"]*)"/g)].filter(m => m[2].length > (m[1].endsWith('Title') ? 32 : 255)).length, 0);
     eq(`${lang}: όρια τύπων`, [...xml.matchAll(/<formula1>([^<]*)</g)].filter(m => m[1].replace(/&(amp|lt|gt|quot);/g, '_').length > 255).length, 0);
-    eq(`${lang}: φύλλα`, wb.SheetNames, [w.sheet, w.guide.sheet]);
+    eq(`${lang}: φύλλα`, wb.SheetNames, [w.sheet, w.guide.sheet, w.lists]);
+    eq(`${lang}: οι νομοί`, [w.regions.length, new Set(w.regions).size, wb.Workbook?.Sheets?.map(s => s.Hidden)], [51, 51, [0, 0, 1]]);
   }
   console.log(`sheetTemplate: ${pass} πέρασαν, ${fail} απέτυχαν`);
   if (fail) process.exit(1);

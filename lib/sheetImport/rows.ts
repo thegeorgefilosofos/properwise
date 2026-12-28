@@ -73,7 +73,10 @@ function parseRow(line: number, get: Get): Parsed {
   };
   const text = (f: Field): string | null => { const raw = get(f); return isBlank(raw) ? null : raw; };
 
-  const street = text('address'), area = text('area'), given = text('name');
+  const road = text('address'), no = text('number'), given = text('name');
+  // «Ερμού» και «12» σε δύο στήλες. Όποιος έγραψε τον αριθμό και στις δύο τον βλέπει μία φορά.
+  const street = road && no && !/\d/.test(road) ? `${road} ${no}` : road;
+  const area = [text('area'), text('region')].filter((x, i, xs): x is string => !!x && (i === 0 || key(x) !== key(xs[0] ?? ''))).join(', ') || null;
   // «Κυψέλης 42» στη στήλη «Ακίνητο» είναι και η διεύθυνσή του. Η περιοχή μπαίνει μία φορά.
   const base = street ?? (given && addressKey(given) ? given : null);
   const address = base && area && !key(base).includes(key(area)) ? `${base}, ${area}` : base;
