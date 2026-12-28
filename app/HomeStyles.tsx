@@ -167,7 +167,10 @@ ${/* ── ΕΝΑΣ ΡΥΘΜΟΣ ΓΙΑ ΚΑΘΕ ΕΝΟΤΗΤΑ ─────
 ${/* ΟΙ ΥΠΟΛΟΓΙΣΜΟΙ ΧΩΡΙΣ ΕΓΓΡΑΦΗ: τέσσερις ίσες κάρτες σε μία σειρά στον υπολογιστή,
    δύο και δύο στο tablet, μία στήλη στο κινητό. Λεπτό περίγραμμα, καμία απόχρωση:
    το μπλε μένει για το κύριο κουμπί. Η ενέργεια στη βάση, στο ίδιο ύψος σε όλη τη σειρά. */''}
-.hk-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 clamp(24px, 4vw, 64px); align-items: end; margin: 0 0 32px; }
+${/* ΤΙΤΛΟΣ ΚΑΙ ΚΕΙΜΕΝΟ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (απόφαση ιδιοκτήτη, 28/12/2026): ίδια γραμμή βάσης,
+   ο τίτλος στην αριστερή άκρη των καρτών, το κείμενο στη δεξιά. */''}
+.hk-head { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 clamp(24px, 4vw, 64px); align-items: last baseline; margin: 0 0 28px; }
+@media (min-width: 961px) { .hk-head .hm-p { max-width: none; text-align: right; text-wrap: balance; font-size: clamp(15px, 1.3vw, 18px); } }
 .hk-head .hm-h2, .hk-head .hm-p { margin: 0; }
 .hk-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .hk-grid > li { display: flex; }
@@ -180,6 +183,7 @@ ${/* ΟΙ ΥΠΟΛΟΓΙΣΜΟΙ ΧΩΡΙΣ ΕΓΓΡΑΦΗ: τέσσερις ί�
 .hk-go { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 10px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
 .hk-go svg { width: 14px; height: 14px; transition: transform var(--hm-fast) var(--hm-ease); }
 .hk-all { margin-top: 12px; }
+@media (min-width: 1101px) and (max-width: 1360px) { .hk-t { font-size: 16px; letter-spacing: -0.03em; } }
 @media (max-width: 1100px) { .hk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 960px) { .hk-head { grid-template-columns: minmax(0, 1fr); row-gap: 14px; margin-bottom: 24px; } }
 /* Στο κινητό κάθε υπολογισμός είναι μία γραμμή: όνομα και βέλος. Με την περιγραφή

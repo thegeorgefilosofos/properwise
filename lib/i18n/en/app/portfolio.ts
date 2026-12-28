@@ -53,8 +53,9 @@ export const PORTFOLIO_EN = {
   toDate: 'to date',
   averageOccupancyShortTerm: (p0: string | number) => `Average occupancy, ${p0} short-term`,
   occupancy: 'Occupancy',
-  /** Η πληρότητα του συνόλου μετρά μόνο τα βραχυχρόνια· το πλήθος τους στην ετικέτα. */
-  shortOccupancy: (n: number) => `Short-term occupancy (${n})`,
+  /** Η πληρότητα του συνόλου μετρά μόνο τα βραχυχρόνια· το πλήθος τους κάτω από το ποσοστό. */
+  shortOccupancy: 'Occupancy',
+  shortCount: (n: number) => `${n} short-term`,
   nightsOverDays: 'nights over available days',
   averageShortTerm: (p0: string | number) => `average, ${p0} short-term`,
   across: (p0: string | number, p1: string | number) => `across ${p0} ${p1}`,

@@ -463,7 +463,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
       // Οι νύχτες είναι όλου του ιστορικού, όχι μόνο του έτους: γι' αυτό δεν
       // γράφεται έτος, που θα τις διάβαζε ως νύχτες του τρέχοντος έτους.
       sub: occMeasure
-        ? (R ? R.bookedOfNightsIn(fn(occMeasure.booked), fn(occMeasure.open)) : `${fn(occMeasure.booked)} κλεισμένες από ${fn(occMeasure.open)} νύχτες, στους μήνες με κρατήσεις`)
+        ? (R ? R.bookedOfNightsIn(fn(occMeasure.booked), fn(occMeasure.open)) : `${fn(occMeasure.booked)} από ${fn(occMeasure.open)} νύχτες`)
         : (R ? R.atLeastNightsPer(MIN_NIGHTS_FOR_OCCUPANCY) : `Χρειάζονται τουλάχιστον ${MIN_NIGHTS_FOR_OCCUPANCY} νύχτες ανά εποχή`),
     },
   ], [sum, base, measuredOcc, occMeasure, R]);
@@ -1063,8 +1063,8 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                 );
               })}
             </div>
-            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 14, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', alignItems: 'center' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 44, height: 10, borderRadius: 3, background: 'linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), var(--accent))' }} />{R ? R.pricePerNightLow : 'τιμή ανά νύχτα, από χαμηλή σε υψηλή'}</span>
+            <div style={{ display: 'flex', gap: '8px 16px', flexWrap: 'wrap', justifyContent: 'center', marginTop: 14, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', alignItems: 'center' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 44, height: 10, borderRadius: 3, background: 'linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), var(--accent))' }} />{R ? R.pricePerNightLow : 'χαμηλή έως υψηλή τιμή'}</span>
               {/* «υψηλή ζήτηση» έφυγε: το σημάδι δηλώνει ΑΡΓΙΑ, που είναι
                   ημερολογιακό γεγονός. Δεδομένο ζήτησης δεν έχουμε. */}
               <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 4, height: 4, borderRadius: T.radius.pill, background: 'var(--accent)' }} />{R ? R.holiday : 'αργία'}</span>

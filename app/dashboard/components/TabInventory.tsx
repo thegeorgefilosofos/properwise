@@ -449,10 +449,10 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
                   {selectMode
                     ?<div style={{position:'absolute',top:8,left:8,background:'var(--scrim-media)',borderRadius: T.radius.chip,padding: 4}} onClick={e=>e.stopPropagation()}><SelectBox checked={sel} onChange={()=>toggleSel(item.id)} label={(IV ? IV.select2(item.name) : `Επιλογή ${item.name}`)}/></div>
                     :<>
-                      <div style={{position:'absolute',top:8,left:8}} onClick={e=>e.stopPropagation()}>
+                      <div style={{position:'absolute',left:8,display:'flex',alignItems:'center',...(displayPhoto?{top:8}:{top:0,bottom:0})}} onClick={e=>e.stopPropagation()}>
                         <InlineConditionEdit item={item} onUpdate={onUpdateCondition}/>
                       </div>
-                      <div style={{position:'absolute',top:8,right:8}}>
+                      <div style={{position:'absolute',right:8,display:'flex',alignItems:'center',...(displayPhoto?{top:8}:{top:0,bottom:0})}}>
                         <OverflowMenu dark actions={itemActions(item)}/>
                       </div>
                     </>}
@@ -1027,7 +1027,7 @@ export default function TabInventory({propertyId,userId,profileType='individual'
             <Figures label={IV ? IV.furnitureAndEquipment : 'Έπιπλα και εξοπλισμός'}>
               <Figure label={IV ? IV.items3 : 'Αντικείμενα'} value={fn(items.length)} meta={IV ? IV.categoriesN(categoryCount) : `${categoryCount} ${categoryCount===1?'κατηγορία':'κατηγορίες'}`}/>
               {invSummary.totalOriginal>0&&<Figure label={IV ? IV.valueTodayEstimate : 'Αξία σήμερα (εκτίμηση)'} value={fe(totalValue)}
-                meta={IV ? IV.valueShare(fpRate(Math.max(0,100-invSummary.avgDepreciatedPct)), fe(invSummary.totalOriginal), undatedCount) : `το ${fpRate(Math.max(0,100-invSummary.avgDepreciatedPct))} των ${fe(invSummary.totalOriginal)} αγοράς${undatedCount>0?` · ${undatedCount} χωρίς ημερομηνία, στην τιμή αγοράς`:''}`}/>}
+                meta={IV ? IV.valueShare(fpRate(Math.max(0,100-invSummary.avgDepreciatedPct)), fe(invSummary.totalOriginal), undatedCount) : `το ${fpRate(Math.max(0,100-invSummary.avgDepreciatedPct))} των ${fe(invSummary.totalOriginal)} αγοράς${undatedCount>0?`. Χωρίς\u00a0ημερομηνία ${undatedCount}, στην\u00a0τιμή\u00a0αγοράς.`:''}`}/>}
               {electricItems.length>0&&(kwhPrice>0
                 ? <Figure label={IV ? IV.electricityPerMonth : 'Ρεύμα ανά μήνα'} value={fe(monthlyCost)} meta={IV ? IV.kilowattHoursAtPer(fn(monthlyKwh,1), feRate(kwhPrice)) : `${fn(monthlyKwh,1)} κιλοβατώρες, στα ${feRate(kwhPrice)} ανά κιλοβατώρα`}/>
                 : <Figure label={IV ? IV.electricityPerMonth : 'Ρεύμα ανά μήνα'} value={fn(monthlyKwh,1)} unit="kWh" meta={IV ? IV.enterAPricePer : 'Για κόστος χρειάζεται τιμή ανά κιλοβατώρα'}/>)}

@@ -251,7 +251,7 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
     row.floor.trim() ? (M ? M.floor(row.floor.trim()) : `όροφος ${row.floor.trim()}`) : null,
     row.yearBuilt.trim() ? (M ? M.built(row.yearBuilt.trim()) : `έτος ${row.yearBuilt.trim()}`) : null,
     pct != null ? fp(pct) : null,
-  ].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x]));
+  ].filter(Boolean).map((x, i) => <span key={i} className="meta-bit">{x}</span>);
   // Ό,τι τυπώνει το Ε9 και δεν γράφεται: φαίνεται στην Επεξεργασία, για έλεγχο.
   const extra = [
     row.district && row.district !== row.municipality ? <Fragment key="d">{M ? M.district : 'Διαμέρισμα '}<span lang={docEl}>{row.district}</span></Fragment> : null,
@@ -275,7 +275,7 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
       </span>
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: T.sp.xs, opacity: row.include ? 1 : 0.72 }}>
         <span className="mya-title" lang={row.address ? docEl : undefined} style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)', lineHeight: '20px' }}>{title}</span>
-        {meta.length > 0 && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{meta}</span>}
+        {meta.length > 0 && <span className="meta-bits" style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{meta}</span>}
         <span className="mya-badge-narrow" style={{ gap: T.sp.xs, flexWrap: 'wrap' }}>{badges}</span>
         {row.include && (
           <span style={{ display: 'flex' }}>

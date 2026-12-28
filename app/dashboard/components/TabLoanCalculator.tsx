@@ -522,7 +522,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
       {/* ΤΡΙΑ ΣΤΗΝ ΙΔΙΑ ΣΕΙΡΑ. Με «Αποθήκευση δανείου» και «+ Προσθήκη σεναρίου»
           το «⋯» έπεφτε μόνο του σε τρίτη σειρά στα 390. Η κάρτα λέει ήδη ότι
           πρόκειται για δάνειο· τα ουσιαστικά αρκούν και χωρούν από τα 320. */}
-      <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+      <div className="acts-fill" style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
         <Btn variant="primary" onClick={handleSave} disabled={saving} label={LN ? LN.saveLoanFull : CALC_ACTION_NAMES.save} title={LN ? LN.saveLoanFull : CALC_ACTION_NAMES.save}>{saving?(LN ? LN.saving : 'Αποθήκευση…'):(LN ? LN.saveLoan : 'Αποθήκευση')}</Btn>
         <Btn variant="secondary" onClick={addScen} label={LN ? LN.addScenarioFull : CALC_ACTION_NAMES.scenario} title={LN ? LN.addScenarioFull : CALC_ACTION_NAMES.scenario}>{LN ? LN.addScenario : '+ Σενάριο'}</Btn>
         <ActionMenu iconOnly label={LN ? LN.more : 'Περισσότερα'} align="left" items={[

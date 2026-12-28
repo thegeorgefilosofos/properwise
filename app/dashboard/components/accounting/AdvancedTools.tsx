@@ -45,7 +45,7 @@ export function TaxScaleCard({ businessMode, taxRows, statement, hoverBracket, s
           επιλεγμένο το 2025 η ίδια οθόνη έγραφε από πάνω «κλίμακα έως
           2025 (15/35/45)» και τύπωνε από κάτω τέσσερα κλιμάκια με το
           ενδιάμεσο 25%: το νούμερο σωστό, η εξήγησή του ψεύτικη. */}
-      <div {...fixedCols(taxRows.length, 10, 'stretch')}>
+      <div {...fixedCols(taxRows.length, 10, 'stretch')} data-tax-steps>
         {taxRows.map((r,i)=>{ const active=statement.taxableIncome>r.from&&statement.taxableIncome<=r.to; const hot=hoverBracket===i; return (
           <div key={r.range} onMouseEnter={()=>setHoverBracket(i)} onMouseLeave={()=>setHoverBracket(null)}
             style={{ padding:'10px 12px', borderRadius: T.radius.popup, minWidth:0, border:`1px solid ${hot?'var(--accent)':active?'var(--border-default)':'var(--border-subtle)'}`, background:active?'var(--bg-elevated)':'var(--bg-surface)', transition:'border-color 0.15s, background 0.15s', cursor:'default' }}>
