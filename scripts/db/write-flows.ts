@@ -449,10 +449,10 @@ end $w$;`,
   end if;
   raise notice 'write-flow: ο ξένος δεν βλέπει τις εισαγωγές του Α (σωστά)';
 end $w$;`,
-    // ΤΟ ΟΡΙΟ ΤΩΝ 10 ΣΕ 24 ΩΡΕΣ: ο Α έχει ήδη δύο, η ενδέκατη απορρίπτεται.
+    // ΤΟ ΟΡΙΟ ΤΩΝ 10 ΣΕ 24 ΩΡΕΣ: ο Α έχει ήδη τρεις, η ενδέκατη απορρίπτεται.
     `set session "probe.uid" = ${lit(A)};`,
     `do $w$ declare i int; begin
-  for i in 1..8 loop
+  for i in 1..7 loop
     insert into public.myaade_imports (user_id, kind, tax_year, found_count) values (${lit(A)}, 'enfia_act', 2026, 0);
   end loop;
   begin

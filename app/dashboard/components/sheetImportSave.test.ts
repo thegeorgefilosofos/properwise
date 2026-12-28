@@ -3,7 +3,7 @@ import { toTable } from '@/lib/sheetImport/table';
 import { readSheet } from '@/lib/sheetImport/columns';
 import { buildSheetDrafts } from '@/lib/sheetImport/rows';
 import { undoImport, type ImportBatch } from '@/lib/myaade/commit';
-import { tenantFormOf, propertyRowOf, hasPastRent, undoSheetTenant } from './sheetImportSave';
+import { tenantFormOf, propertyRowOf, hasPastRent, saveSheet, undoSheetTenant } from './sheetImportSave';
 import { tenantFormProblem, tenantRow } from './TabTenantTypes';
 import { SHEET_EL } from './sheetImportWords';
 import { MYAADE_EN } from '@/lib/i18n/en/app/myaade';
@@ -31,7 +31,45 @@ const fakeDb = (paidRows: number) => ({
   from: () => ({ select: () => ({ eq: () => ({ eq: async () => ({ count: paidRows, error: null }) }) }) }),
   rpc: async (n: string) => { calls.push(n); return { data: null, error: { message: 'stop' } }; },
 }) as unknown as Parameters<typeof undoSheetTenant>[0];
+// Η ΚΑΤΑΧΩΡΗΣΗ ΟΛΟΚΛΗΡΗ, σε ψεύτικη βάση που θυμάται τις εγγραφές.
+type Write = { table: string; op: string; body: unknown };
+function recorder() {
+  const writes: Write[] = [];
+  const kept: Record<string, Record<string, unknown>[]> = {};
+  const from = (table: string) => {
+    let op = 'select', one = false, unpaid = false, out: unknown = [];
+    const add = (rows: unknown) => (Array.isArray(rows) ? rows : [rows]).map((r, i) => ({ id: `${table}-${(kept[table]?.length ?? 0) + i + 1}`, ...(r as object) }));
+    const chain: Record<string, unknown> = new Proxy({}, { get: (_t, k: string) => {
+      if (k === 'then') return (ok: (v: unknown) => void) => {
+        const data = op === 'select' ? (kept[table] ?? []).filter(r => !unpaid || r.paid === false) : out;
+        ok({ data: one ? (data as unknown[])[0] ?? null : data, error: null, count: (data as unknown[]).length });
+      };
+      return (...a: unknown[]) => {
+        if (k === 'insert' || k === 'upsert') { op = k; writes.push({ table, op, body: a[0] }); const rows = add(a[0]); out = rows; if (k === 'insert' || !(kept[table]?.length)) kept[table] = [...(kept[table] ?? []), ...rows]; }
+        else if (k === 'update' || k === 'delete') { op = k; writes.push({ table, op, body: a[0] }); out = []; }
+        else if (k === 'single' || k === 'maybeSingle') one = true;
+        else if (k === 'eq' && a[0] === 'paid') unpaid = a[1] === false;
+        return chain;
+      };
+    } });
+    return chain;
+  };
+  return { db: { from, rpc: async () => ({ data: null, error: null }) } as unknown as Parameters<typeof saveSheet>[0], writes };
+}
+
 const main = async () => {
+  const past = buildSheetDrafts(readSheet(toTable('Ακίνητο;Ενοικιαστής;Ενοίκιο;Έναρξη\nΟδός Παραδείγματος 1;Μαρία Παπαδοπούλου;500;1/1/2025\nΟδός Παραδείγματος 2;;;')), [], 5).drafts;
+  for (const paidSoFar of [true, false]) {
+    const { db, writes } = recorder();
+    const res = await saveSheet(db, { userId: 'u', drafts: past, found: 2, known: [], occupied: new Set(), paidSoFar });
+    eq(`καταχώρηση (πληρωμένα: ${paidSoFar})`, res.ok && [res.created.length, res.tenants, res.failures], [2, 1, []]);
+    eq('καταγραφή ως φύλλο', (writes.find(w => w.table === 'myaade_imports')?.body as { kind: string }).kind, 'sheet');
+    const rent = writes.filter(w => w.table === 'rent_payments' && w.op === 'upsert').map(w => w.body as { paid: boolean; paid_date?: string; due_date: string }[]);
+    eq('οι δόσεις γεννιούνται απλήρωτες', rent[0].length > 0 && rent[0].every(r => !r.paid), true);
+    eq('πληρωμένες στη λήξη τους μόνο αν το είπε ο χρήστης', rent[1]?.every(r => r.paid && r.paid_date === r.due_date) ?? false, paidSoFar);
+    const log = writes.filter(w => w.table === 'myaade_imports' && w.op === 'update').pop()?.body as { replaced: { t: string; paid: number }[] };
+    eq('η αναίρεση ξέρει τον ενοικιαστή και τις πληρωμές του', [log.replaced.length, log.replaced[0].t, log.replaced[0].paid > 0], [1, 'tenant', paidSoFar]);
+  }
   eq('άλλες πληρωμές από όσες έγραψε η εισαγωγή: μένει', [await undoSheetTenant(fakeDb(3), 'u')({ t: 'tenant', id: 't', property_id: 'p', paid: 2 }), calls.length], [false, 0]);
   await undoSheetTenant(fakeDb(2), 'u')({ t: 'tenant', id: 't', property_id: 'p', paid: 2 });
   eq('ίδιες πληρωμές: σβήνεται με τη delete_tenant', calls, ['delete_tenant']);
