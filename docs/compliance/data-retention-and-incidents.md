@@ -17,7 +17,7 @@ and what happens if there's a breach. Free to maintain; no tooling required.
 | Marketing preferences and unsubscribes | Life of account; deleted with it (`/privacy`, «Χρόνος διατήρησης»; FK `on delete cascade`). The earlier «kept indefinitely» contradicted the published policy | Marketing is consent-only (6(1)(a)), not soft opt-in |
 | Guest pre-check-in data | While the property exists; deleted with the property or the account. **Open:** automatic deletion after departure (DPIA action A4) | `purge_property_children`, `erase_account` |
 | Withdrawal declarations (`withdrawal_requests`) | **Not yet defined** (DPIA action A6). Kept unlinked (`account_id = null`) after account deletion as proof of the exercised right | Migration `20261020120100_i_ypanaxorisi_echei_koumpi.sql` |
-| Accountant access requests (`accountant_invites`, approved by George 21/10/2026) | Unanswered or withdrawn: **90 days**, then purged. «Όχι» from an account: until that account is deleted. Objection via support: only an unsalted SHA-256 of the address (pseudonymised, not anonymous), kept indefinitely as proof of the objection (GDPR 17(3), 21); the address is deleted from invites and from the email outbox | `private.accountant_invite_retention()` (mirrored by `ACCOUNTANT_INVITE_RETENTION_DAYS` for the email), daily `accountant-invites-prune` → `prune_accountant_invites()`, `accountant_invite_optout()` |
+| Accountant access requests (`accountant_invites`, approved by the owner 21/10/2026) | Unanswered or withdrawn: **90 days**, then purged. «Όχι» from an account: until that account is deleted. Objection via support: only an unsalted SHA-256 of the address (pseudonymised, not anonymous), kept indefinitely as proof of the objection (GDPR 17(3), 21); the address is deleted from invites and from the email outbox | `private.accountant_invite_retention()` (mirrored by `ACCOUNTANT_INVITE_RETENTION_DAYS` for the email), daily `accountant-invites-prune` → `prune_accountant_invites()`, `accountant_invite_optout()` |
 | myDATA docs, pending | `MYDATA_PENDING_DAYS` (90) days from fetch, then deleted; the Inbox warns `MYDATA_EXPIRY_NOTICE_DAYS` (14) days before. An undone auto-filing counts again from the undo (`fetched_at = now()`, Κ-5) | `private.mydata_prune()`, `mydata_auto_undo` |
 | myDATA docs, dismissed | Issuer, amounts, date, series, number and title cleared at the decision; MARK, client AFM and decision kept `MYDATA_DECIDED_DAYS` (400) days | `private.mydata_minimize()`; `mydata_prune()` |
 | myDATA docs, filed, linked or cancelled by issuer | `MYDATA_DECIDED_DAYS` days from the decision or cancellation, or until the consent ends, whichever is first. The expense itself follows the expenses policy | `mydata_prune()`; `private.mydata_revoke()` deletes every doc of the consent |
@@ -46,7 +46,7 @@ affected individuals without undue delay if the risk is high.
 
 1. **Detect & contain** — revoke/rotate the affected credential immediately (see
    `key-rotation-policy.md`); the reference incident (a historically-committed
-   `.env.local`) is documented in `acquisition-readiness.md` §9 as the template:
+   `.env.local`) is documented in `../infra/runbook.md` as the template:
    rotate keys, purge from git history, verify.
 2. **Assess** — what data, whose, how many, likelihood of harm. Use the RoPA to
    scope categories.
