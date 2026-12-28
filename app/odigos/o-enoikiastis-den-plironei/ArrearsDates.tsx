@@ -10,7 +10,7 @@ import { useId, useState } from 'react';
 import { T } from '@/components/tokens';
 import { grDate } from '@/lib/core/format';
 import { parseDate } from '@/lib/core/greek';
-import { arrearsDates } from '@/lib/guides/leaseArrears';
+import { arrearsDates, maskDate } from '@/lib/guides/leaseArrears';
 
 const CSS = `
 .ard{margin-top:14px;padding:${T.sp.xl}px;border:1px solid var(--border-subtle);border-radius:${T.radius.card}px;background:var(--bg-elevated);text-align:center}
@@ -31,15 +31,6 @@ const CSS = `
 }
 `;
 
-/** «07012027» και «7/1/2027» γράφονται με καθέτους όσο πληκτρολογείς. */
-function mask(raw: string): string {
-  if (/[^\d]/.test(raw.replace(/\//g, ''))) return raw.replace(/[^\d/.-]/g, '').slice(0, 10);
-  const parts = raw.split('/');
-  if (parts.length > 1 && parts[0].length < 3) return raw.slice(0, 10);
-  const d = raw.replace(/\D/g, '').slice(0, 8);
-  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
-}
-
 export function ArrearsDates({ initial }: { initial: string }) {
   const id = useId();
   const [text, setText] = useState(grDate(initial));
@@ -51,7 +42,7 @@ export function ArrearsDates({ initial }: { initial: string }) {
       <style>{CSS}</style>
       <label htmlFor={id}>Πότε επιδόθηκε το εξώδικο;</label>
       <input id={id} inputMode="numeric" autoComplete="off" placeholder="ηη/μμ/εεεε" value={text} aria-describedby={`${id}-n`}
-        onChange={e => setText(mask(e.target.value))} />
+        onChange={e => setText(maskDate(e.target.value))} />
       <ol aria-live="polite">
         {rows.map(([k, v]) => <li key={k}><span className="ard-k">{k}</span><span className="ard-v">{v ? grDate(v) : '–'}</span></li>)}
       </ol>

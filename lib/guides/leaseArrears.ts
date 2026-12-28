@@ -55,3 +55,14 @@ export function arrearsDates(served: string): ArrearsDates {
   const issue = addDays(apply, LEASE_ARREARS.issueDays);
   return { apply, issue, enforce: addDays(issue, LEASE_RETURN.arrearsEnforceDays + 1) };
 }
+
+/**
+ * Οι κάθετοι της ημερομηνίας μπαίνουν όσο πληκτρολογείς: το αριθμητικό πληκτρολόγιο του κινητού
+ * δεν έχει κάθετο. Το «7/1/2027», γραμμένο με καθέτους, μένει όπως είναι.
+ */
+export function maskDate(raw: string): string {
+  let [d = '', m, y] = raw.replace(/[.\-\s]/g, '/').replace(/[^\d/]/g, '').split('/') as [string, string?, string?];
+  if (d.length > 2) { m = d.slice(2) + (m ?? ''); d = d.slice(0, 2); }
+  if (m !== undefined && m.length > 2) { y = m.slice(2) + (y ?? ''); m = m.slice(0, 2); }
+  return [d, m, y?.slice(0, 4)].filter(p => p !== undefined).join('/');
+}
