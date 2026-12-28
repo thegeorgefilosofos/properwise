@@ -69,6 +69,7 @@ import { isTabAllowed, isTabPurchasable, canAddProperty, hasFeature, planAtLeast
 
 // Η ΕΙΣΑΓΩΓΗ ΑΠΟ ΤΟ myAADE ΦΟΡΤΩΝΕΤΑΙ ΜΟΝΟ ΟΤΑΝ ΑΝΟΙΞΕΙ: ο αναλυτής και ο
 // αναγνώστης PDF δεν βαραίνουν την αρχική σελίδα του πίνακα.
+const NewTenantQuick = dynamic(withAppEn(['wizard'], () => import('./components/NewTenantQuick')), { ssr: false });
 const SheetImport = dynamic(withAppEn(['myaade', 'errors'], () => import('./components/SheetImport')), { ssr: false });
 const MyaadeImport = dynamic(withAppEn(['myaade', 'errors'], () => import('./components/MyaadeImport')), { ssr: false });
 // Ο πελάτης χωρίς ακίνητο δεν φτάνει στη Λογιστική, όπου ζουν τα αιτήματα του λογιστή.
@@ -81,6 +82,7 @@ import { isTabVisible, hiddenTabCount } from '@/lib/nav/disclosure';
 import { inSimpleBar, sheetTools, isPinned, canPin, TOOL_NOTES } from '@/lib/nav/workspace';
 import { ToolsSheet } from './components/shell/ToolsSheet';
 import { askAssistant } from './components/AssistantStrip';
+import type { TenantForm } from './components/TenantQuick';
 import { NoaOrb } from './components/NoaOrb';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { useFocusTrap } from './components/shell/useFocusTrap';
@@ -166,6 +168,10 @@ export default function Dashboard() {
   // Η σύνδεση myDATA («Μόνος μου») από την Επισκόπηση, το ⌘K και τις Ρυθμίσεις: ένας δρόμος.
   const [mydataNonce, setMydataNonce] = useState(0);
   const [handledMydata, setHandledMydata] = useState(0);
+  // «Ο ενοικιαστής σου» ανοίγει τη σύντομη φόρμα, όχι την καρτέλα που έχει το κουμπί της φόρμας.
+  const [quickTenant, setQuickTenant] = useState(false);
+  const [fullTenant, setFullTenant] = useState<TenantForm | null>(null);
+  const openNewTenant = () => setQuickTenant(true);
   const openMydata = () => { setNav('finances'); setMydataNonce(n => n + 1); };
   const openMyaade = (file: File | null = null, fromScan: BulkFromScan | null = null) => { setMyaadeFile(file); setMyaadeFromScan(fromScan); setMyaadeOpen(true); };
   // Η σάρωση χωρίς ακίνητο: μόνο με μετρημένα άδεια λίστα, όχι στη φόρτωση ή σε σφάλμα.
@@ -324,7 +330,8 @@ export default function Dashboard() {
   const PSEUDO_TABS = new Set(['scan', 'edit']);
   const navVisible = (id: string) => {
     if (PSEUDO_TABS.has(id)) return true;
-    const d = decide(id); return d.visible || (showAllTabsPref && d.applies);
+    // Η φόρμα του νέου ενοικιαστή φαίνεται όπου φαίνεται η καρτέλα της.
+    const d = decide(id === 'tenant-new' ? 'tenant' : id); return d.visible || (showAllTabsPref && d.applies);
   };
 
   // Αν ο χρήστης βρίσκεται σε καρτέλα που μόλις έπαψε να τον αφορά (άλλαξε την
@@ -837,8 +844,8 @@ export default function Dashboard() {
                 onUpgrade={() => setShowUpgrade(true)}
                 // Το βήμα που πάτησε στην τρίτη οθόνη ανοίγει πάνω στο πρώτο ακίνητο.
                 onDone={async (firstId, go) => { const list = await fetchProperties(user.id); const p = list?.find(x => x.id === firstId) ?? list?.[0]; if (!p) return; setSelected(p);
-                  if (go === 'tenant') setNav('tenant');
-                  else { setNav('overview'); if (go === 'scan') setQuickAddOpen(true); else if (go === 'edit-enfia') { setEditFocus('enfia'); setEditProperty(p); } } }}
+                  setNav('overview');
+                  if (go === 'tenant') openNewTenant(); else if (go === 'scan') setQuickAddOpen(true); else if (go === 'edit-enfia') { setEditFocus('enfia'); setEditProperty(p); } }}
                 // Τα αιτήματα λογιστή μέσα στη ροή, για να μη μένουν κρυμμένα πίσω της.
                 extra={<AccountantInvites userId={user.id} canShare={hasFeature(ent,'e2_export')} />} />
             </div>
@@ -912,8 +919,8 @@ export default function Dashboard() {
                   ισχύει για κάθε καρτέλα που φορτώνει δικά της δεδομένα. */}
               {navSafe==='overview'  && <OverviewTab key={selected.id} prop={selected}
                 startSlot={<StartPanel state={startState} collapsed={startCollapsed} onToggle={toggleStartPanel}
-                  onNavigate={(t)=> t==='scan' ? openScan() : t==='add' ? tryAddProperty() : t==='edit-basics' ? (setEditFocus('basics'), setEditProperty(selected)) : setNav(t)}
-                  onPreview={()=>setShowPreview(true)} />} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? openScan() : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : t==='mydata' ? openMydata() : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm} simple={simple}
+                  onNavigate={(t)=> t==='scan' ? openScan() : t==='add' ? tryAddProperty() : t==='edit-basics' ? (setEditFocus('basics'), setEditProperty(selected)) : t==='tenant-new' ? openNewTenant() : setNav(t)}
+                  onPreview={()=>setShowPreview(true)} />} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? openScan() : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : t==='mydata' ? openMydata() : t==='tenant-new' ? openNewTenant() : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm} simple={simple}
                 onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}
                 onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }} channelSlot={channelSlot}/>}
               {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={openScan} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} mydataNonce={mydataNonce} handledMydataNonce={handledMydata} onMydataHandled={setHandledMydata} />}
@@ -936,7 +943,7 @@ export default function Dashboard() {
                   ήδη ο τίτλος της καρτέλας με καλύτερα λόγια. Η επικεφαλίδα ζει
                   μέσα στο component, όπως σε κάθε άλλη καρτέλα. */}
               {navSafe==='plan'      && <TabPlan key={selected.id} propertyId={selected.id} userId={user.id} status={readStatus(selected)} property={selected}/>}
-              {navSafe==='tenant'    && <TabTenant key={selected.id} propertyId={selected.id} userId={user.id} plan={effPlan} profileType={effProfileType} legalForm={taxForm} onStartHandover={(tenantName,tenantPhone,type)=>{ setHandoverIntent({tenantName,tenantPhone,type}); setNav('inventory'); }}/>}
+              {navSafe==='tenant'    && <TabTenant key={selected.id} openNew={fullTenant} onNewOpened={()=>setFullTenant(null)} propertyId={selected.id} userId={user.id} plan={effPlan} profileType={effProfileType} legalForm={taxForm} onStartHandover={(tenantName,tenantPhone,type)=>{ setHandoverIntent({tenantName,tenantPhone,type}); setNav('inventory'); }}/>}
               {/* ═══ ΑΠΟΔΟΣΗ — ΜΙΑ ΚΑΡΤΕΛΑ ΓΙΑ ΜΙΑ ΕΡΩΤΗΣΗ ═══════════════════════
                   Τρεις καρτέλες απαντούσαν στο ίδιο πράγμα από τρεις μεριές:
                   «Αποδόσεις» (πόσο αποδίδει ΑΥΤΟ), «Σύγκριση» (πόσο αποδίδει σε
@@ -1198,6 +1205,10 @@ export default function Dashboard() {
         // ξαναδιαβάζει το ακίνητο και δείχνει τον φόρο με το νέο μίσθωμα.
         onClose={()=>{setEditProperty(null);setEditFocus(null);}}
         onSaved={async()=>{setEditProperty(null);setEditFocus(null);await fetchProperties(user.id);}}/>}
+      {/* Μετά την αποθήκευση, η καρτέλα του: εκεί φαίνονται αμέσως οι δόσεις που μόλις μπήκαν. */}
+      {quickTenant&&user&&selected&&<NewTenantQuick key={selected.id} userId={user.id} property={selected}
+        onClose={()=>setQuickTenant(false)} onSaved={()=>{ setQuickTenant(false); setNav('tenant'); }}
+        onFull={form=>{ setQuickTenant(false); setFullTenant(form); setNav('tenant'); }}/>}
       {sheetOpen&&<SheetImport userId={user.id} limit={propertyLimit(ent)} onUpgrade={()=>{ setSheetOpen(false); setShowUpgrade(true); }}
         onClose={()=>setSheetOpen(false)} onSaved={async()=>{ await fetchProperties(user.id); }}/>}
       {myaadeOpen&&<MyaadeImport userId={user.id} limit={propertyLimit(ent)} initialFile={myaadeFile ?? undefined}

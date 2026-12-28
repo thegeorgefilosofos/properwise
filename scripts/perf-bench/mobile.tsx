@@ -68,6 +68,7 @@ import BillsBudget from '@/app/dashboard/components/BillsBudget';
 // μόνη που κανένας έλεγχος δεν κοίταζε ποτέ: ζει μέσα σε παράθυρο που ανοίγει
 // με πάτημα, οπότε καμία σκηνή του πάγκου δεν την αποδίδει.
 import AddPropertyWizard from '@/app/dashboard/components/AddPropertyWizard';
+import NewTenantQuick from '@/app/dashboard/components/NewTenantQuick';
 // ΤΑ ΔΥΟ ΠΑΡΑΘΥΡΑ ΠΟΥ ΜΙΚΡΥΝΑΝ ΧΩΡΙΣ ΝΑ ΜΕΤΡΗΘΟΥΝ. Η φόρμα ενοικιαστή ήταν 860
 // και η γρήγορη προσθήκη 820· η κλίμακα των τεσσάρων τα έφερε και τα δύο στα
 // 760. Καμία σκηνή δεν τα απέδιδε, οπότε η αλλαγή ήταν απόφαση χωρίς μέτρηση.
@@ -755,6 +756,8 @@ const VIEWS: Record<string, () => React.ReactElement> = {
     </div>
   ),
   wizard: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} />,
+  // Ο πρώτος ενοικιαστής σε μία οθόνη, από την πρώτη ματιά και την Επισκόπηση.
+  tenantQuick: () => <NewTenantQuick userId="u1" property={{ id: 'p0', name: 'Οδός Παραδείγματος 12', prop_type: null, target_rent: 650 }} onClose={() => {}} onSaved={() => {}} onFull={() => {}} />,
   // Η ΟΘΟΝΗ ΤΟΥ ΑΚΙΝΗΤΟΥ: τα στοιχεία του, όπως ανοίγουν από το «Επεξεργασία
   // στοιχείων» της μπάρας, στις τρεις καρτέλες τους.
   propEdit: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} existing={PROP_EDIT as never} />,

@@ -22,7 +22,7 @@ import type { KnownProperty } from '@/lib/myaade/match';
 import { isNewDraft, writesTenant, type SheetDraft } from '@/lib/sheetImport/rows';
 import { athensToday } from '@/lib/core/time';
 import { blank, tenantRow, formDueDay } from './TabTenantTypes';
-import { afterTenantDeleted, afterTenantSaved } from './tenantSaved';
+import { afterTenantDeleted, afterTenantSaved, markPastPaid } from './tenantSaved';
 
 /** Ο ενοικιαστής του προσχεδίου στη φόρμα της καρτέλας «Ενοικιαστές». */
 export function tenantFormOf(d: SheetDraft): ReturnType<typeof blank> {
@@ -80,15 +80,6 @@ export async function saveSheet(db: SupabaseClient, p: {
   }
   if (added.length && !(await recordUndoable(db, res.batchId, [...res.replaced, ...added]))) res.failures.push('Οι ενοικιαστές δεν καταγράφηκαν για αναίρεση· τα στοιχεία τους αποθηκεύτηκαν.');
   return { ...res, tenants: added.length };
-}
-
-/** Οι δόσεις που έληξαν ως σήμερα γίνονται πληρωμένες στη λήξη τους. Επιστρέφει πόσες ή `null`. */
-async function markPastPaid(db: SupabaseClient, tenantId: string, today: string): Promise<number | null> {
-  const due = await rentStore.dueUnpaidOfTenant(db, tenantId, today);
-  if (due.error) return null;
-  if (!due.rows.length) return 0;
-  const res = await rentStore.upsertPeriods(db, due.rows.map(r => ({ ...r, ...rentStore.paidFields(r.due_date, r.due_date ?? today, null) })));
-  return res.error ? null : due.rows.length;
 }
 
 /** Η αναίρεση ενός ενοικιαστή του φύλλου. `false` = έμεινε, γιατί ο χρήστης έχει γράψει πάνω του. */

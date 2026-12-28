@@ -277,11 +277,11 @@ const FIRST_RUN = async ({ page, tap, pick }) => {
   await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (οθόνη 2)');
 };
 TASKS.push(
-  { id: 'first', name: 'Πρώτη είσοδος: από το Ε9 στην πρώτη ματιά', cap: 4, query: '?empty=1', ready: 'Πρόσθεσε το πρώτο σου ακίνητο',
+  { id: 'first', name: 'Πρώτη είσοδος: από το Ε9 στην πρώτη ματιά', cap: 4, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
     run: FIRST_RUN, done: firstLookShown },
   {
     // ΧΩΡΙΣ Ε9: μία διεύθυνση γίνεται η ίδια κάρτα και φτάνει στην ίδια πρώτη ματιά.
-    id: 'first-address', name: 'Πρώτη είσοδος χωρίς Ε9: μία διεύθυνση', cap: 4, query: '?empty=1', ready: 'Πρόσθεσε το πρώτο σου ακίνητο',
+    id: 'first-address', name: 'Πρώτη είσοδος χωρίς Ε9: μία διεύθυνση', cap: 4, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
     run: async ({ page, tap }) => {
       await tap(page.getByRole('button', { name: /Γράψε τη διεύθυνση/ }), '«Γράψε τη διεύθυνση»');
       await page.getByLabel('Διεύθυνση ακινήτου').fill('Οδός Παραδείγματος 12, Αθήνα');
@@ -292,10 +292,34 @@ TASKS.push(
     done: firstLookShown,
   },
   {
+    // Ο ΠΡΩΤΟΣ ΕΝΟΙΚΙΑΣΤΗΣ (29/12/2026). Κανένας λογαριασμός δεν είχε ενοικιαστή. ΠΡΙΝ: η τρίτη οθόνη
+    // άφηνε σε άδεια καρτέλα, «Νέος ενοικιαστής» και φόρμα με 13 πεδία. Τώρα το ίδιο πάτημα ανοίγει
+    // τη σύντομη φόρμα (NewTenantQuick). Από μηδέν ως τις δόσεις στη βάση.
+    id: 'first-tenant', name: 'Νέος λογαριασμός: ως τον πρώτο ενοικιαστή', cap: 9, query: '?empty=1&dpa=accepted', ready: 'Το πρώτο σου ακίνητο',
+    run: async ({ page, tap }) => {
+      await tap(page.getByRole('button', { name: /Γράψε τη διεύθυνση/ }), '«Γράψε τη διεύθυνση»');
+      await page.getByLabel('Διεύθυνση ακινήτου').fill('Οδός Παραδείγματος 12, Αθήνα');
+      await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια»');
+      await tap(page.getByRole('button', { name: 'Νοικιάζεται', exact: true }), '«Νοικιάζεται»');
+      await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (οθόνη 2)');
+      await tap(page.getByRole('button', { name: /Πρόσθεσε ενοικιαστή/ }), '«Πρόσθεσε ενοικιαστή» (οθόνη 3)');
+      const box = page.getByRole('dialog', { name: 'Νέος ενοικιαστής' });
+      await box.getByLabel('Ονοματεπώνυμο ενοικιαστή').fill('Ενοικιαστής Δοκιμής');
+      await box.getByLabel('Μηνιαίο μίσθωμα').fill('650');
+      await tap(box.getByRole('button', { name: /^Έναρξη μίσθωσης/ }), 'πεδίο «Έναρξη μίσθωσης»');
+      await tap(page.getByRole('dialog', { name: /^Ημερολόγιο/ }).locator('[aria-current="date"], [data-today]').or(page.getByRole('dialog', { name: /^Ημερολόγιο/ }).getByRole('button', { name: 'Σήμερα', exact: true })), 'η ημέρα στο ημερολόγιο');
+      await page.waitForTimeout(200);
+      // Η διεύθυνση δεν λέει τι ακίνητο είναι, οπότε ρωτιέται το είδος.
+      await tap(box.getByRole('button', { name: 'Κατοικία', exact: true }).or(box.getByRole('radio', { name: 'Κατοικία', exact: true })), '«Κατοικία»');
+      await tap(box.getByRole('button', { name: 'Αποθήκευση', exact: true }), '«Αποθήκευση»');
+    },
+    done: async ({ writes }) => { const w = await writes(); return w.some(x => x === 'insert:tenants') && w.some(x => /:rent_payments$/.test(x)); },
+  },
+  {
     // myDATA ΑΠΟ ΤΗΝ ΠΡΩΤΗ ΜΑΤΙΑ. Η πρώτη είσοδος γίνεται χωρίς μέτρηση· μετριέται
     // από το «Σύνδεσε το myDATA» ως τα πρώτα παραστατικά. Ονομα χρήστη και κλειδί
     // πληκτρολογούνται. Ο έλεγχος στην ΑΑΔΕ γίνεται με το ίδιο «Σύνδεση».
-    id: 'mydata-first', name: 'myDATA από την πρώτη είσοδο', cap: 3, query: '?empty=1', ready: 'Πρόσθεσε το πρώτο σου ακίνητο',
+    id: 'mydata-first', name: 'myDATA από την πρώτη είσοδο', cap: 3, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
     run: async (s) => {
       const { page, tap } = s;
       await FIRST_RUN({ ...s, tap: async (l) => { await l.first().click({ timeout: 8000 }); await page.waitForTimeout(350); }, pick: async (l) => { const c = page.waitForEvent('filechooser', { timeout: 8000 }); await l.first().click({ timeout: 8000 }); await c; await page.waitForTimeout(350); } });
