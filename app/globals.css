@@ -1335,12 +1335,11 @@ body {
    οπότε στοιχίζονται είτε τύλιξε κάποια ετικέτα είτε όχι — και το αυλάκι παίρνει
    ύψος μόνο όταν κάτι πράγματι το ζητήσει. */
 .stat-cells > * { display: grid; grid-template-rows: subgrid; grid-row: span 2; align-content: start; min-width: 0; }
-/* ΑΡΙΣΤΕΡΑ, ΟΠΩΣ ΚΑΘΕ ΑΛΛΟΣ ΑΡΙΘΜΟΣ ΜΕ ΕΤΙΚΕΤΑ (02.11.2026). Στο κέντρο, με
-   τρία μεγέθη σε δύο στήλες (2 + 1 πλατύ), το τρίτο κελί καθόταν στη μέση της
-   κάρτας, κάτω από το κενό ανάμεσα στα δύο πάνω: τρεις αριθμοί σε τρεις
-   διαφορετικούς άξονες. Αριστερά, κάθε στήλη έχει μία ευθεία και η λωρίδα
-   διαβάζεται όπως τα πλακίδια KPI της ίδιας οθόνης. */
-.stat-cells > * { justify-items: start; text-align: left; }
+/* ΣΤΟ ΚΕΝΤΡΟ (απόφαση ιδιοκτήτη, 27 και 28/12/2026), όπως οι κάρτες του φακέλου
+   ενοικιαστή. Η αντίρρηση του Νοεμβρίου ήταν το 2 + 1, με το τρίτο ποσό εκτός άξονα:
+   το τρίτο πιάνει όλη τη σειρά του, άρα κάθεται στον άξονα της κάρτας. */
+.stat-cells > * { justify-items: center; text-align: center; }
+.stat-cells .kpi-label { align-self: center; text-wrap: balance; }
 /* Το κελί ΔΕΝ φορά `.kpi-plain` (βλ. StatStrip στο Theme.tsx), οπότε ο κανόνας
    των δύο γραμμών του στενού πλακιδίου δεν το αγγίζει και το subgrid κάνει τη
    δουλειά της στοίχισης. */
@@ -2529,7 +2528,8 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
 /* Το χαρτί: η σελίδα παίρνει το χρώμα της επιφάνειας (λευκό στο φωτεινό), όπως η
    μπάρα από πάνω της. Οι ενότητες δεν έχουν δικό τους γέμισμα, οπότε δεν μένει
    «γκρι πάνω σε γκρι». Χρώμα του θέματος, όχι νέο. */
-.app-main:has(.ds-paper) .app-content { background: var(--bg-surface); }
+/* Και το κέλυφος: η λωρίδα της Νόας κάτω από τη στήλη έβγαινε σε άλλο χρώμα. */
+.app-main:has(.ds-paper), .app-main:has(.ds-paper) .app-content { background: var(--bg-surface); }
 /* Η μπάρα στοιχίζεται στο ίδιο πλάτος με το περιεχόμενο. */
 @media (min-width: 1025px) {
   .app-main:has(.ds-paper) > .app-topbar,
@@ -3850,7 +3850,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
    περίγραμμα: 192 για να μην κοπεί. Στα 170 κοβόταν κατά 22, στα 190 κατά 2.
    Τα σαράντα έξι που πήρε η στήλη τα έδωσε η πρώτη, που κρατά περιγραφή και
    όχι αριθμό. */
-.qa-form { max-width: 824px; }
+/* Χωρίς δικό του μέτρο (28/12/2026): η φόρμα τελειώνει στην ίδια κάθετη με το
+   «Φωτογράφισε ή ανέβασε αρχείο» από πάνω της. */
+.qa-form { max-width: none; }
 .qa-grid { display: grid; gap: 12px; align-items: end;
   grid-template-columns: minmax(200px, 414px) minmax(150px, 196px) minmax(150px, 190px); }
 /* ΔΕΥΤΕΡΗ ΣΤΗΛΗ, ΡΗΤΑ. Το μερίδιο ανήκει στον επιλογέα που το γέννησε και το
@@ -3884,12 +3886,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
    η περιγραφή παίρνει ολόκληρη σειρά και τα υπόλοιπα τέσσερα γίνονται δύο ζεύγη:
    ίδιος κανόνας με το πλέγμα της καταχώρησης, ίδιο αποτέλεσμα. */
 .exp-edit { display: grid; gap: 12px; align-items: end;
-  grid-template-columns: minmax(150px, 1fr) 104px minmax(140px, 154px) minmax(150px, 186px) minmax(108px, 128px); }
+  grid-template-columns: minmax(0, 1.7fr) minmax(96px, .7fr) minmax(144px, 1fr) minmax(180px, 1.25fr) max-content; }
 @media (max-width: 860px) {
   .exp-edit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .exp-edit > .exp-edit-wide { grid-column: 1 / -1; }
 }
-@media (max-width: 520px) { .exp-edit { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) {
+  .exp-edit { grid-template-columns: minmax(0, 1fr); }
+  /* Ποσό και ημερομηνία δίπλα δίπλα, κατηγορία και διακόπτης σε όλο το πλάτος,
+     η καταχώρηση από άκρη σε άκρη (28/12/2026). */
+  .exp-edit:has(> .exp-edit-wide) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exp-edit:has(> .exp-edit-wide) > :nth-child(n+4) { grid-column: 1 / -1; }
+  .exp-edit > .qa-paid { display: flex; align-items: center; justify-content: space-between; }
+  .qa-act > .po-btn { flex: 1 1 100%; }
+}
 
 /* Ο ΚΑΝΟΝΑΣ ΤΗΣ ΔΑΠΑΝΗΣ, ΚΑΤΩ ΑΠΟ ΤΑ ΠΕΔΙΑ ΤΗΣ. Ο διακόπτης «Μετρά στα
    στατιστικά» δεν είναι πεδίο: δεν γράφεται στη γραμμή της δαπάνης αλλά στη
@@ -12019,3 +12029,44 @@ div.oh-hit { padding-right: var(--ds-s3); }
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
 }
 .sp3-actions > .po-btn { width: 100%; justify-content: center; white-space: nowrap; }
+
+/* ═══ ΚΟΥΤΙΑ ΠΟΥ ΖΥΓΙΖΟΥΝ (απόφαση ιδιοκτήτη, 28/12/2026) ═════════════════════
+   Ό,τι ισχύει από τις 27/12 στον φάκελο ενοικιαστή, σε κάθε οθόνη: αριθμός και
+   ετικέτα στο κέντρο του κουτιού, ίδιο ύψος στη σειρά, ενέργειες από άκρη σε άκρη. */
+.kpi-card { text-align: center; }
+.kpi-card .kpi-label { text-wrap: balance; align-content: center; }
+@media (max-width: 899px) {
+  .pf-sum .tn-sum-rows { gap: 8px; }
+  .pf-sum .tn-sum-row {
+    background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px;
+    padding: 14px 8px; min-height: 84px; align-content: center; justify-items: center; text-align: center;
+  }
+  .pf-sum .tn-sum-name { align-items: center; }
+  .pf-sum-line { width: 100%; justify-content: center; text-align: center; }
+  .pf-sum .pf-sum-note:not(.pf-opt) { flex-basis: 100%; }
+}
+/* Η σειρά ενεργειών με «⋯» στο τέλος: τα κουμπιά μοιράζονται ό,τι μένει. */
+@media (max-width: 640px) {
+  .acts-fill { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  .str-declare-links { width: 100%; justify-content: space-between; }
+  /* Κλίμακα φόρου σε μία στήλη: εύρος αριστερά, συντελεστής δεξιά, μία γραμμή. */
+  [data-tax-steps] > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  [data-tax-steps] > div > p { margin: 0 !important; }
+  [data-tax-steps] > div > p > span { display: inline !important; }
+  [data-tax-steps] > div > p > span + span::before { content: ' '; }
+}
+/* Κλειστό πτυσσόμενο μόνο του σε κάρτα: ίδιο ύψος (62) σε κάθε καρτέλα. Ήταν 54, 62, 78, 86. */
+.app-content div[style*="--surface-raised"]:has(> .po-disc:only-child .po-row-btn[aria-expanded="false"]),
+.app-content .po-disc-block:has(.po-row-btn[aria-expanded="false"]) { padding-block: 8px !important; }
+/* Το «⋯» της γραμμής δίπλα στο «Πληρώθηκε»: χωρίς δεύτερο, μεγαλύτερο κύκλο. */
+.exp-row .po-hov-accent[aria-haspopup] { border-color: transparent !important; background: none !important; box-shadow: none !important; }
+/* Στοιχεία με «·» ανάμεσα: η τελεία ποτέ στην αρχή ή στο τέλος γραμμής. */
+.meta-bits { display: flex; flex-wrap: wrap; overflow: hidden; gap: 2px 12px; }
+.meta-bit { position: relative; white-space: nowrap; }
+.meta-bit::before { content: '·'; position: absolute; left: -8px; }
+
+/* Κεφαλίδα της ανοιχτής φόρμας δαπάνης: τίτλος αριστερά, «Ακύρωση» δεξιά. */
+.ledger-add-head { order: 4; flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ledger-add-head > h2 { margin: 0; font-size: var(--ds-fs-head); line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
+.ledger-add-head > .po-btn { padding-inline: 0 !important; }
+.ledger-tools:has(> .ledger-add-head) + * { margin-top: 12px !important; }

@@ -622,7 +622,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
             κενό δεξιά. Τώρα πλέγμα: δίπλα δίπλα στον υπολογιστή, ενώ στο κινητό
             το κουμπί πιάνει όλο το πλάτος με το περιεχόμενο στο κέντρο. */}
         <div className="ref-linkrow">
-          <div className="ref-linkbox" style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface-sunken)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: '0 14px', minHeight: T.h.lg, boxSizing: 'border-box', boxShadow: 'var(--well-inset)' }}>
+          <div className="ref-linkbox" style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface-sunken)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: '4px 14px', minHeight: T.h.lg, boxSizing: 'border-box', boxShadow: 'var(--well-inset)' }}>
             <Ic d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1|M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" s={15} c="var(--text-tertiary)" />
             {/* Ο ΣΥΝΔΕΣΜΟΣ ΣΠΑΕΙ, ΔΕΝ ΚΟΒΕΤΑΙ. Με την κανονική διεύθυνση του ιστότοπου
                 δεν χωρά σε μία γραμμή τηλεφώνου και τα αποσιωπητικά έκρυβαν
