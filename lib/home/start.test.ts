@@ -52,6 +52,19 @@ ok('χωρίς ακίνητο, τα βασικά δεν κλείνουν ούτ�
 ok('το ακίνητο ΔΕΝ κλείνει το παραστατικό',
    startSteps(sig({ properties: 5 })).find(s => s.key === 'document')?.done === false);
 
+// ── ΤΟ ΝΟΙΚΙΑΣΜΕΝΟ ΖΗΤΑ ΤΟΝ ΕΝΟΙΚΙΑΣΤΗ ────────────────────────────────────
+{
+  const rented = startSteps({ ...sig({ properties: 1 }), rented: true });
+  ok('ο ενοικιαστής έρχεται αμέσως μετά το ακίνητο και τα βήματα μένουν τέσσερα',
+     rented.map(x => x.key).join(',') === 'property,tenant,basics,deadlines');
+  ok('ανοίγει τη φόρμα, όχι την καρτέλα', rented.find(x => x.key === 'tenant')?.nav === 'tenant-new');
+  ok('χωρίς ενοικιαστή μένει ανοιχτό', rented.find(x => x.key === 'tenant')?.done === false);
+  ok('με ενοικιαστή κλείνει', startSteps({ ...sig({ properties: 1 }), rented: true, hasTenant: true }).find(x => x.key === 'tenant')?.done === true);
+  ok('χωρίς ακίνητο δεν ζητιέται ποτέ', startSteps({ ...sig(), rented: true }).every(x => x.key !== 'tenant'));
+  const cov = agendaCoveredByStart(startPanel({ ...sig({ properties: 1 }), rented: true, trialActive: true, daysLeft: 30 }));
+  ok('η ατζέντα δεν επαναλαμβάνει τον ενοικιαστή και κρατά το παραστατικό', cov.includes('setup:tenant') && !cov.includes('setup:expense'));
+}
+
 // ── ΠΟΤΕ ΦΑΙΝΕΤΑΙ ─────────────────────────────────────────────────────────
 {
   const on = startPanel({ ...sig({ properties: 1 }), trialActive: true, daysLeft: 24 });

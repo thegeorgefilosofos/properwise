@@ -329,6 +329,12 @@ export async function occupiedProperties(db: Db, userId: string): Promise<{ ids:
   return { ids: new Set(res.rows.filter(t => !hasLeft(t)).map(t => t.property_id)), error: res.error };
 }
 
+/** Πόσοι ενοικιαστές υπάρχουν σε όλα τα ακίνητα του χρήστη, `null` όταν δεν διαβάστηκε. */
+export async function countOfUser(db: Db, userId: string): Promise<number | null> {
+  const { count, error } = await db.from(TABLE).select('id', { count: 'exact', head: true }).eq('user_id', userId);
+  return error ? null : count ?? 0;
+}
+
 /**
  * Πόσες γραμμές έχει ένα ακίνητο, χωρίς να κατεβεί καμία. `null` όταν η
  * μέτρηση απέτυχε: άγνωστο δεν σημαίνει μηδέν. Τη ρωτά η αναίρεση της

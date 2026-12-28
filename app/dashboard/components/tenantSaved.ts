@@ -13,6 +13,7 @@ import { syncTenantSchedule, type TenantScheduleInput } from './TabTenantHelpers
 import { athensToday } from '@/lib/core/time';
 import { clearLeaseReminders, endLeaseReminders, moveDepositReturn, syncLeaseTermination, DEPOSIT_NOT_MOVED, REMINDERS_NOT_CLEARED, RENT_NOT_ENDED, TERMINATION_NOT_SAVED } from './leaseReminders';
 import { syncInstalments } from './rentInstalments';
+import * as rentStore from '@/lib/data/rent';
 import type { Tenant } from './TabTenantTypes';
 
 type Db = Parameters<typeof syncTenantSchedule>[0];
@@ -32,6 +33,15 @@ export async function afterTenantSaved(
   if (t.id) await syncTenantSchedule(db, t, propertyId, userId, 'save', { rentDueDay: dueDay });
   const { error } = await syncInstalments(db, t, propertyId, userId);
   return error;
+}
+
+/** Οι δόσεις που έληξαν ως σήμερα γίνονται πληρωμένες στη λήξη τους. Επιστρέφει πόσες ή `null`. */
+export async function markPastPaid(db: Db, tenantId: string, today: string): Promise<number | null> {
+  const due = await rentStore.dueUnpaidOfTenant(db, tenantId, today);
+  if (due.error) return null;
+  if (!due.rows.length) return 0;
+  const res = await rentStore.upsertPeriods(db, due.rows.map(r => ({ ...r, ...rentStore.paidFields(r.due_date, r.due_date ?? today, null) })));
+  return res.error ? null : due.rows.length;
 }
 
 /**

@@ -103,7 +103,7 @@ export interface ObligationLike {
 // όνομα έρχεται από το ίδιο μενού με τα ευρήματα· το «edit» δεν είναι καρτέλα
 // αλλά η φόρμα του ακινήτου, γι' αυτό έχει δική του λέξη.
 const setupActionLabel = (nav: string): string =>
-  nav === 'edit' ? 'Στοιχεία ακινήτου' : navLabel(nav);
+  nav === 'edit' ? 'Στοιχεία ακινήτου' : navLabel(nav === 'tenant-new' ? 'tenant' : nav);
 
 /** Βήμα ρύθμισης ακινήτου (OnboardingChecklist). */
 export interface SetupLike {

@@ -213,7 +213,7 @@ export async function purgeTenant(io: {
 // ─── Main Export ──────────────────────────────────────────────────────────────
 type DossierTab='overview'|'lease'|'condition'|'legal'|'comm'|'docs';
 
-export default function TabTenant({ propertyId, userId, onStartHandover, plan='free', profileType, legalForm='individual' }:TabTenantProps) {
+export default function TabTenant({ propertyId, userId, onStartHandover, plan='free', profileType, legalForm='individual', openNew=null, onNewOpened }:TabTenantProps) {
   const supabase=createClient();
   // Τα αγγλικά της καρτέλας και του κελύφους, ή `null` στα ελληνικά.
   const E=useAppEn('tenants');
@@ -329,6 +329,8 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       sf('lease_end',calcEnd(form.lease_start,form.lease_type as LeaseType,form.custom_lease_days));
   }
 
+  const askNew=useRef(openNew);
+  const tellOpened=useRef(onNewOpened);
   // Η ΠΑΛΙΑ ΑΠΑΝΤΗΣΗ ΔΕΝ ΓΡΑΦΕΙ. Με αλλαγή ακινήτου ή δύο ανανεώσεις στη σειρά,
   // η φόρτωση του προηγούμενου μπορούσε να απαντήσει ΤΕΛΕΥΤΑΙΑ και να γράψει
   // τους ενοικιαστές του κάτω από το νέο ακίνητο. Το `turn` το λέει.
@@ -355,7 +357,15 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
     setPropName((own as {name?:string|null}|null)?.name ?? '');
     {
       const o=own as {prop_type?:string|null;status_detail?:string|null;rental_mode?:string|null;target_rent?:number|null}|null;
-      setPropDefaults(tenantDefaults(o?{ propType:o.prop_type, status:propertyStatus(o), targetRent:o.target_rent }:null));
+      const defaults=tenantDefaults(o?{ propType:o.prop_type, status:propertyStatus(o), targetRent:o.target_rent }:null);
+      setPropDefaults(defaults);
+      // ΜΙΑ ΦΟΡΑ ΑΝΑ ΑΙΤΗΜΑ: το κέλυφος το σβήνει μόλις ανοίξει η φόρμα.
+      const given=askNew.current;
+      if(given){
+        askNew.current=null;
+        tellOpened.current?.();
+        if(!list.some(t=>!isPastTenant(t))){ setForm({ ...defaults, ...given }); setIsForm(true); }
+      }
     }
     setPropSqm(Number.isFinite(sq)&&sq>0?sq:null);
     setPropertyCount(Math.max(1, pc||1));

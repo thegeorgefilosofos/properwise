@@ -92,6 +92,17 @@ const respond: Responder = (call) => {
     (bench.rows.user_properties as unknown[]).push(row);
     return { data: call.single ? row : [row], error: null };
   }
+  // Ο ΠΡΩΤΟΣ ΕΝΟΙΚΙΑΣΤΗΣ (δουλειά «first-tenant»): η γραμμή γυρίζει ολόκληρη, όπως από τη βάση,
+  // γιατί από αυτήν βγαίνουν οι δόσεις· και οι δόσεις μένουν, ώστε να φαίνονται στην καρτέλα του.
+  if (call.table === 'tenants' && call.op === 'insert') {
+    const row = { id: `tenant${++seq}`, created_at: new Date().toISOString(), ...(call.payload as object) };
+    bench.rows.tenants = [...(bench.rows.tenants ?? []), row] as never;
+    return { data: call.single ? row : [row], error: null };
+  }
+  if (call.table === 'rent_payments' && call.op === 'upsert' && Array.isArray(call.payload) && new URLSearchParams(location.search).get('empty') === '1') {
+    bench.rows.rent_payments = [...(bench.rows.rent_payments ?? []), ...call.payload.map((r: object) => ({ id: `rent${++seq}`, ...r }))] as never;
+    return { data: null, error: null };
+  }
   // Ο ΣΥΝΔΕΣΜΟΣ ΤΗΣ ΠΥΛΗΣ ΕΝΟΙΚΙΑΣΤΗ: η βάση δίνει πίσω το κουπόνι (lib/data/portal.ts, `create`).
   if (call.table === 'portal_links' && call.op === 'insert') {
     const row = { token: `benchportal${++seq}`, tenant_id: (call.payload as { tenant_id?: string | null })?.tenant_id ?? null };

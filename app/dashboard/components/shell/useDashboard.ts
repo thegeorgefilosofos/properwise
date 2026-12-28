@@ -19,6 +19,7 @@ import * as propertyStore from '@/lib/data/properties'
 import { countChanged, reportPropertyCount } from '@/lib/billing/usageClient'
 import * as documentStore from '@/lib/data/documents'
 import * as feedStore from '@/lib/data/calendarFeed'
+import * as tenantStore from '@/lib/data/tenants'
 import { syncOwnerTaxDeadlines } from '@/lib/calendar/taxSync'
 import * as settingsStore from '@/lib/data/settings'
 import { enfiaCarrySettings, type EnfiaCarry } from '@/lib/tools/enfiaCarry'
@@ -29,7 +30,7 @@ import { athensToday } from '@/lib/core/time'
 import * as billing from '@/lib/data/billing'
 import { readFirmReward } from '@/lib/billing/firmReward'
 import type { User } from '@supabase/supabase-js'
-import { writeStatus, type PropertyStatus } from '@/lib/property/status'
+import { readStatus, writeStatus, type PropertyStatus } from '@/lib/property/status'
 import type { OwnerContext } from '@/lib/property/visibility'
 import { LEGAL_FORMS, type LegalForm } from '@/lib/accounting/dossier'
 import { confirmDialog, confirmDiscard } from '@/components/ConfirmDialog'
@@ -145,7 +146,7 @@ export function useDashboard() {
   // ── Ο ΠΙΝΑΚΑΣ «ΑΠΟ ΠΟΥ ΞΕΚΙΝΑΣ» ─────────────────────────────────────────
   // Τα σήματα διαβάζονται ΜΙΑ φορά, μαζί με τα υπόλοιπα counts της εκκίνησης:
   // ο πίνακας δεν δικαιολογεί δικό του ερώτημα σε κάθε φόρτωση της Επισκόπησης.
-  const [startSignals, setStartSignals] = useState({ documents: 0, calendarLinked: false });
+  const [startSignals, setStartSignals] = useState({ documents: 0, calendarLinked: false, hasTenant: false });
   const [startCollapsed, setStartCollapsed] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [scanAfterAdd, setScanAfterAdd] = useState(false);// «Σάρωση εγγράφου» της υποδοχής: σάρωση μόλις αποθηκευτεί το ακίνητο
@@ -274,6 +275,9 @@ export function useDashboard() {
     properties: properties.length,
     documents: startSignals.documents,
     calendarLinked: startSignals.calendarLinked,
+    // Ο ενοικιαστής ζητιέται μόνο σε ακίνητο που τον έχει (lib/home/start.ts).
+    rented: !!selected && readStatus(selected) === 'rent_long',
+    hasTenant: startSignals.hasTenant,
     // Τα βασικά του ακινήτου που βλέπει: διεύθυνση και εμβαδόν (lib/home/start.ts).
     basicsDone: !!selected?.address?.trim() && Number(selected?.sqm) > 0,
     trialActive: trial.active,
@@ -289,22 +293,23 @@ export function useDashboard() {
   // δεν ξετσεκάρει βήμα που είχε ήδη γίνει.
   const refreshStartSignals = useCallback(async () => {
     if (!user) return;
-    const [docCount, feedRes] = await Promise.all([
+    const [docCount, feedRes, tenantCount] = await Promise.all([
       documentStore.countOfUser(supabase, user.id),
       feedStore.feed(supabase, user.id),
+      tenantStore.countOfUser(supabase, user.id),
     ]);
     setStartSignals(cur => {
-      const next = { documents: Math.max(cur.documents, docCount || 0), calendarLinked: cur.calendarLinked || feedStore.feedConnected(feedRes.row) };
-      return next.documents === cur.documents && next.calendarLinked === cur.calendarLinked ? cur : next;
+      const next = { documents: Math.max(cur.documents, docCount || 0), calendarLinked: cur.calendarLinked || feedStore.feedConnected(feedRes.row), hasTenant: cur.hasTenant || !!tenantCount };
+      return next.documents === cur.documents && next.calendarLinked === cur.calendarLinked && next.hasTenant === cur.hasTenant ? cur : next;
     });
   }, [user, supabase]);
   const startPrimed = useRef(false);
   useEffect(() => {
-    if (!user || nav !== 'overview' || quickAddOpen || !startState.visible) return;
+    if (!user || nav !== 'overview' || quickAddOpen || showAddModal || !startState.visible) return;
     // Την πρώτη φορά τα μέτρησε ήδη η `init`.
     if (!startPrimed.current) { startPrimed.current = true; return; }
     void refreshStartSignals();
-  }, [user, nav, quickAddOpen, startState.visible, refreshStartSignals]);
+  }, [user, nav, quickAddOpen, showAddModal, startState.visible, refreshStartSignals]);
 
   const toggleStartPanel = (next: boolean) => {
     setStartCollapsed(next);
@@ -574,7 +579,7 @@ export function useDashboard() {
         // 'contacts' δεν ρωτήθηκε ποτέ. Οι Επαφές αποδίδονται ως ενότητα μέσα
         // στο Αρχείο και ο μόνος δρόμος στο nav==='contacts' (ο βοηθός) κρίνεται
         // από το tabDecision. Πέντε COUNT έγιναν τέσσερα, ίδια ακριβώς οθόνη.
-        const [{ data: ob, error: obErr }, { count, error: countErr }, { count: docCount }, loanRes, invRes, feedRes] = await Promise.all([
+        const [{ data: ob, error: obErr }, { count, error: countErr }, { count: docCount }, loanRes, invRes, feedRes, tenantCount] = await Promise.all([
           supabase.from('onboarding_progress').select('revealed_tabs, nav_show_all, start_collapsed').eq('user_id', user.id).maybeSingle(),
           cnt('user_properties'),
           cnt('property_documents'),
@@ -585,8 +590,9 @@ export function useDashboard() {
           // διάβασε τη συνδρομή (lib/home/start.ts). Τα φορολογικά γεγονότα
           // δεν είναι πια σήμα, γιατί γράφονται μόνα τους με το πρώτο ακίνητο.
           feedStore.feed(supabase, user.id),
+          tenantStore.countOfUser(supabase, user.id),
         ]);
-        setStartSignals({ documents: docCount || 0, calendarLinked: feedStore.feedConnected(feedRes.row) });
+        setStartSignals({ documents: docCount || 0, calendarLinked: feedStore.feedConnected(feedRes.row), hasTenant: !!tenantCount });
         // ΑΓΝΩΣΤΟ ΔΕΝ ΣΗΜΑΙΝΕΙ ΜΗΔΕΝ. Αποτυχημένη μέτρηση γυρίζει `count: null`
         // και το `|| 0` θα άνοιγε τον οδηγό σε ιδιοκτήτη με ακίνητα. Μόνο
         // μετρημένο μηδέν τον ανοίγει.

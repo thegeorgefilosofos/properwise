@@ -288,7 +288,7 @@ export const OVERVIEW_EN = {
     /** Ενέργειες που δεν είναι καρτέλα του μενού. */
     /** Ενέργειες που δεν είναι καρτέλα του μενού. Το `enfia-import` είναι η δόση
      *  ΕΝΦΙΑ χωρίς ποσό (lib/home/agenda.ts, ENFIA_IMPORT_ACTION). */
-    actions: { edit: 'Property details', scan: 'Scan', 'enfia-import': 'Amount from the assessment notice' } as Record<string, string>,
+    actions: { edit: 'Property details', scan: 'Scan', 'tenant-new': 'Tenants', 'enfia-import': 'Amount from the assessment notice' } as Record<string, string>,
   },
   /** Τα βήματα ρύθμισης του ακινήτου που μπαίνουν στη λίστα. */
   setup: {
@@ -381,6 +381,7 @@ export const OVERVIEW_EN = {
     exampleNote: 'The example is a property with a full year in PROPERWISE, so you can see what the app does.',
     steps: {
       property: ['Your first property', 'Type, status and rent. The tax comes out right away.', 'Add'],
+      tenant: ['Your tenant', 'With the name and the lease start, the rent instalments are written for you.', 'Add tenant'],
       basics: ['The property basics', 'Address, ATAK (the property’s tax ID number), floor area and energy certificate.', 'Fill in'],
       document: ['One receipt, scanned', 'The expense is recorded automatically by tax number and category.', 'Scan'],
       deadlines: ['Deadlines on your phone', 'Connect the Calendar once with Google or Apple.', 'Connect'],

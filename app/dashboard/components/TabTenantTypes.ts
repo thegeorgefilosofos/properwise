@@ -97,6 +97,8 @@ export interface CommLog { id:string; tenant_id:string; type:'call'|'email'|'sms
 import type { PlanId } from '@/lib/billing/plans';
 
 export interface TabTenantProps { propertyId:string; userId:string; onStartHandover?:(tenantName:string,tenantPhone:string,type:'check_in'|'check_out')=>void; plan?:PlanId;
+  /** Από τη σύντομη φόρμα (NewTenantQuick): η πλήρης ανοίγει με ό,τι γράφτηκε εκεί, αν δεν μένει ήδη κάποιος. */
+  openNew?:ReturnType<typeof blank>|null; onNewOpened?:()=>void;
   /** Ο τύπος λογαριασμού: κρίνει ποιος είναι ο φορολογούμενος στον φόρο ενοικίων (`taxpayerScope`). */
   profileType?:'individual'|'professional';
   /** Η νομική μορφή: εταιρεία σημαίνει επιχειρηματική βραχυχρόνια (`isIndividualTaxpayer`). */
