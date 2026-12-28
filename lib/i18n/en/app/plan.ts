@@ -267,7 +267,7 @@ const STEPS: Record<string, StepEn> = {
   },
   'sale-certs': {
     title: 'Gather the certificates for the contract',
-    detail: 'ENFIA certificate, tax clearance, the municipal TAP certificate, a certificate of no unpaid building fees, and social security clearance where required.',
+    detail: 'ENFIA certificate, tax clearance, a certificate of no unpaid building fees, and social security clearance where required.',
     when: 'Before you book the signing',
     cost: 'Each one has its own issuing time and its own validity. Gathered at the last minute, they postpone the contract.',
   },

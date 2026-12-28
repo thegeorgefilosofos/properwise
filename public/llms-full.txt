@@ -159,7 +159,7 @@
 
 - https://properwise.gr/odigos/timi-zonis-antikeimeniki-axia
 - Η τιμή ζώνης είναι η τιμή ανά τ.μ. της περιοχής· με τους συντελεστές βγαίνει η αντικειμενική αξία. Πού τη βρίσκεις και πώς αμφισβητείται.
-- Τελευταία ενημέρωση: 27/12/2026
+- Τελευταία ενημέρωση: 28/12/2026
 - Πηγή: ΦΕΚ Α΄ 130/2025 (https://api.et.gr/apiFEK/1/2025/130/pdf#page=4)
 - Υπολογισμοί: ΕΝΦΙΑ (https://properwise.gr/ypologismos-enfia), Έξοδα αγοράς ακινήτου (https://properwise.gr/exoda-agoras-akinitou)
 
@@ -219,6 +219,14 @@
 - Πηγή: ΦΕΚ Α΄ 164/1984 (https://api.et.gr/apiFEK/1/1984/164/pdf#page=31), ΦΕΚ Β΄ 3579/2018 (https://api.et.gr/apiFEK/2/2018/3579/pdf)
 - Υπολογισμοί: Αναπροσαρμογή ενοικίου (https://properwise.gr/anaprosarmogi-enoikiou)
 
+### Τέλος Τοπικής Ανάπτυξης: ποιος το πληρώνει και πόσο
+
+- https://properwise.gr/odigos/telos-topikis-anaptyxis
+- Το ΤΑΠ και ο φόρος ηλεκτροδοτούμενων χώρων γίνονται ένα τέλος. Ποιος το πληρώνει στη μίσθωση, πόσο είναι και ποιος απαλλάσσεται.
+- Τελευταία ενημέρωση: 28/12/2026
+- Πηγή: ΦΕΚ Α΄ 103/2026 (https://api.et.gr/apiFEK/1/2026/103/pdf#page=253)
+- Υπολογισμοί: Καθαρή απόδοση (https://properwise.gr/kathari-apodosi), Σύγκριση τιμολογίων ρεύματος (https://properwise.gr/sygkrisi-timologion-revmatos)
+
 ### Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ
 
 - https://properwise.gr/odigos/foros-metavivasis-agorastes-ektos-ee-2027
@@ -234,13 +242,13 @@
 - [ΕΝΦΙΑ](https://properwise.gr/ypologismos-enfia): Ο ΕΝΦΙΑ του ακινήτου από τα τετραγωνικά, την τιμή ζώνης, τον όροφο και την παλαιότητα. Δίνει: Ετήσιο ποσό, επόμενη δόση και ανάλυση ανά συντελεστή. Οδηγός: https://properwise.gr/odigos/pos-ypologizetai-o-enfia, https://properwise.gr/odigos/forologikes-prothesmies-idioktiton, https://properwise.gr/odigos/enfia-2026-pliromi-doseis-pistopoiitiko, https://properwise.gr/odigos/timi-zonis-antikeimeniki-axia, https://properwise.gr/odigos/e9-dilosi-stoixeion-akiniton, https://properwise.gr/odigos/goniki-paroxi-akinitou, https://properwise.gr/odigos/klironomia-akinitou, https://properwise.gr/odigos/akinito-stin-ellada-apo-to-exoteriko, https://properwise.gr/odigos/diorthosi-e9
 - [Έκπτωση φόρου ανακαίνισης](https://properwise.gr/ypologismos-ekptosis-anakainisis): Πόσο μειώνεται ο φόρος εισοδήματος για υπηρεσίες ανακαίνισης, ανά έτος και συνολικά, με το όριο κάθε έτους. Δίνει: Έκπτωση ανά έτος, συνολικό όφελος και όριο. Οδηγός: https://properwise.gr/odigos/ekptosi-forou-anakainisis
 - [Φορολογία ενοικίων](https://properwise.gr/ypologismos-forou-enoikion): Ο φόρος των ενοικίων με την κλίμακα του έτους και την τεκμαρτή έκπτωση. Δίνει: Φόρος, καθαρά ανά μήνα και κλίμακα βήμα βήμα. Οδηγός: https://properwise.gr/odigos/forologia-enoikion-2026, https://properwise.gr/odigos/dilosi-misthosis-taxisnet, https://properwise.gr/odigos/forologikes-prothesmies-idioktiton, https://properwise.gr/odigos/enoikio-meso-trapezas, https://properwise.gr/odigos/ekptosi-forou-anakainisis, https://properwise.gr/odigos/epistrofi-enoikiou, https://properwise.gr/odigos/akinito-stin-ellada-apo-to-exoteriko, https://properwise.gr/odigos/apodeixi-enoikiou
-- [Καθαρή απόδοση](https://properwise.gr/kathari-apodosi): Μεικτή και καθαρή απόδοση ακινήτου μετά τον φόρο, τον ΕΝΦΙΑ και τις δαπάνες. Δίνει: Μεικτή και καθαρή απόδοση με όλα τα κόστη. Οδηγός: https://properwise.gr/odigos/forologia-enoikion-2026, https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/plafon-3-emporikes-misthoseis-2026, https://properwise.gr/odigos/ekptosi-forou-anakainisis
+- [Καθαρή απόδοση](https://properwise.gr/kathari-apodosi): Μεικτή και καθαρή απόδοση ακινήτου μετά τον φόρο, τον ΕΝΦΙΑ και τις δαπάνες. Δίνει: Μεικτή και καθαρή απόδοση με όλα τα κόστη. Οδηγός: https://properwise.gr/odigos/forologia-enoikion-2026, https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/plafon-3-emporikes-misthoseis-2026, https://properwise.gr/odigos/ekptosi-forou-anakainisis, https://properwise.gr/odigos/telos-topikis-anaptyxis
 - [Βραχυχρόνια ή μακροχρόνια](https://properwise.gr/vraxyxronia-i-makroxronia): Τα καθαρά της βραχυχρόνιας και της μακροχρόνιας μίσθωσης, με φόρο, τέλος ανθεκτικότητας και προμήθεια. Δίνει: Τα καθαρά των δύο μισθώσεων δίπλα δίπλα. Οδηγός: https://properwise.gr/odigos/airbnb-takk-2026, https://properwise.gr/odigos/vraxyxronia-ama-prodiagrafes-2026, https://properwise.gr/odigos/forologikes-prothesmies-idioktiton
 - [Αναπροσαρμογή ενοικίου](https://properwise.gr/anaprosarmogi-enoikiou): Το νέο μίσθωμα με ποσοστό ή ΔΤΚ της ΕΛΣΤΑΤ, ανά έτος, με το όριο των επαγγελματικών μισθώσεων όπου ισχύει. Δίνει: Νέο μίσθωμα για κάθε έτος της μίσθωσης. Οδηγός: https://properwise.gr/odigos/plafon-3-emporikes-misthoseis-2026, https://properwise.gr/odigos/epistrofi-enoikiou, https://properwise.gr/odigos/apodeixi-enoikiou, https://properwise.gr/odigos/protokollo-paradosis-paralavis-misthiou
 - [Ε2: συμπλήρωση εντύπου](https://properwise.gr/symplirosi-e2): Τι γράφεται σε κάθε στήλη του Ε2 για ένα ακίνητο και σε ποιον κωδικό του Ε1 πηγαίνει το ποσό. Δίνει: Το Ε2 στήλη προς στήλη με τους κωδικούς του Ε1. Οδηγός: https://properwise.gr/odigos/forologia-enoikion-2026, https://properwise.gr/odigos/dilosi-misthosis-taxisnet
 - [Έξοδα αγοράς ακινήτου](https://properwise.gr/exoda-agoras-akinitou): Φόρος μεταβίβασης, ΦΠΑ νεόδμητου, τέλη, αμοιβές και πόσα μετρητά χρειάζονται εκτός δανείου, με την πηγή κάθε ποσού. Δίνει: Σύνολο εξόδων και μετρητά εκτός δανείου. Οδηγός: https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/spiti-mou-3-ti-allazei, https://properwise.gr/odigos/timi-zonis-antikeimeniki-axia, https://properwise.gr/odigos/goniki-paroxi-akinitou, https://properwise.gr/odigos/klironomia-akinitou, https://properwise.gr/odigos/akinito-stin-ellada-apo-to-exoteriko, https://properwise.gr/odigos/foros-metavivasis-agorastes-ektos-ee-2027
 - [Δόση στεγαστικού](https://properwise.gr/ypologismos-stegastikou-daneiou): Μηνιαία δόση, τόκοι και πόσο στεγαστικό δάνειο επιτρέπει το εισόδημα. Δίνει: Μηνιαία δόση, σύνολο τόκων και μέγιστο δάνειο. Οδηγός: https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/spiti-mou-3-ti-allazei
-- [Σύγκριση τιμολογίων ρεύματος](https://properwise.gr/sygkrisi-timologion-revmatos): Τι θα πλήρωνες τον μήνα με κάθε οικιακό τιμολόγιο ρεύματος, με την ημερομηνία ελέγχου των τιμών. Δίνει: Μηνιαίο κόστος ανά τιμολόγιο, από το φθηνότερο. Οδηγός: https://properwise.gr/odigos/kathari-apodosi-akinitou
+- [Σύγκριση τιμολογίων ρεύματος](https://properwise.gr/sygkrisi-timologion-revmatos): Τι θα πλήρωνες τον μήνα με κάθε οικιακό τιμολόγιο ρεύματος, με την ημερομηνία ελέγχου των τιμών. Δίνει: Μηνιαίο κόστος ανά τιμολόγιο, από το φθηνότερο. Οδηγός: https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/telos-topikis-anaptyxis
 
 ## English
 

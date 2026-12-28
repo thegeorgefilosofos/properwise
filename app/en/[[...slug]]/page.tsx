@@ -66,6 +66,7 @@ import * as g19 from '../../odigos/akinito-stin-ellada-apo-to-exoteriko/view';
 import * as g20 from '../../odigos/protokollo-paradosis-paralavis-misthiou/view';
 import * as g21 from '../../odigos/apodeixi-enoikiou/view';
 import * as g22 from '../../odigos/diorthosi-e9/view';
+import * as g23 from '../../odigos/telos-topikis-anaptyxis/view';
 import { TYPOS_INTERNAL } from '../../typos/path';
 import * as spiti3 from '../../spiti-mou-3/view';
 import { SPITI3_INTERNAL } from '../../spiti-mou-3/path';
@@ -173,6 +174,7 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
     ['protokollo-paradosis-paralavis-misthiou', g20],
     ['apodeixi-enoikiou', g21],
     ['diorthosi-e9', g22],
+    ['telos-topikis-anaptyxis', g23],
   ] as const).map(([slug, view]) => [`${GUIDE_INTERNAL}/${slug}`, { view }] as const),
   // «ΓΙΑ ΤΟΝ ΤΥΠΟ» (22/12/2026), με τον ίδιο τρόπο: `TYPOS_INTERNAL` στο app/typos/path.ts.
   [TYPOS_INTERNAL, { view: typos }],

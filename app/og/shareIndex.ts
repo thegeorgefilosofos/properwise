@@ -155,7 +155,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Από πού βγαίνει κάθε αριθμός του PROPERWISE"
   },
   "odigos": {
-    "d": "1ppa22g",
+    "d": "0dk1tg6",
     "alt": "Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση"
   },
   "odigos-airbnb-takk-2026": {
@@ -238,8 +238,12 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "03cmmfd",
     "alt": "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει"
   },
+  "odigos-telos-topikis-anaptyxis": {
+    "d": "14h7hy9",
+    "alt": "Τέλος Τοπικής Ανάπτυξης: ποιος το πληρώνει και πόσο"
+  },
   "odigos-timi-zonis-antikeimeniki-axia": {
-    "d": "1ywic1r",
+    "d": "1as5fyw",
     "alt": "Τιμή ζώνης και αντικειμενική αξία: πώς τη βρίσκω"
   },
   "odigos-vraxyxronia-ama-prodiagrafes-2026": {
@@ -271,11 +275,11 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ε2: τι γράφεται σε κάθε στήλη"
   },
   "thema-enfia": {
-    "d": "0oavpgw",
+    "d": "15irrct",
     "alt": "ΕΝΦΙΑ 2026: υπολογισμός, δόσεις και προθεσμίες"
   },
   "thema-enoikiastes": {
-    "d": "0r3ewfv",
+    "d": "0rfd8d4",
     "alt": "Για ενοικιαστές: αύξηση ενοικίου, επιστροφή, ρεύμα"
   },
   "thema-forologia-enoikion": {
