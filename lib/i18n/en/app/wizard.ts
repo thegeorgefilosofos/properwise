@@ -7,7 +7,7 @@
 // «energy performance certificate (PEA)», «assessment notice», «instalment».
 //
 // ΟΙ ΤΙΜΕΣ ΠΟΥ ΑΠΟΘΗΚΕΥΟΝΤΑΙ ΜΕΝΟΥΝ ΙΔΙΕΣ. Ο όροφος γράφεται στη βάση με τις
-// ελληνικές λέξεις του (FLOOR_OPTS)· εδώ αλλάζει μόνο η ετικέτα, με τη σειρά τους.
+// ελληνικές λέξεις του (FLOORS)· εδώ αλλάζει μόνο η ετικέτα, με τη σειρά τους.
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
 import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
@@ -115,7 +115,7 @@ export const WIZARD_EN = {
   peaBad: 'The expiry date can’t be before the issue date.',
   peaNote: (days: readonly number[]) => `As printed on the certificate. We set reminders ${days.join(' and ')} days before it expires and on the day itself.`,
   postalPlaceholder: 'e.g. 10431',
-  /** Οι όροφοι, με τη σειρά του FLOOR_OPTS. Η τιμή που αποθηκεύεται μένει ελληνική. */
+  /** Οι όροφοι, με τη σειρά του FLOORS. Η τιμή που αποθηκεύεται μένει ελληνική. */
   floors: ['Basement', 'Semi-basement', 'Ground floor', 'Raised ground floor', 'Mezzanine', '1st floor', '2nd floor', '3rd floor', '4th floor', '5th floor', '6th floor', '7th floor and above', 'Top floor or roof apartment'],
   heating: {
     autonomous_gas: 'Own boiler, natural gas', central_gas: 'Central, natural gas',

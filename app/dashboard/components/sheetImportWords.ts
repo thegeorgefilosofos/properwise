@@ -1,4 +1,6 @@
 // Τα λεκτικά της εισαγωγής από Excel. Το αγγλικό σχήμα είναι το ίδιο (lib/i18n/en/app/myaade.ts, `sheet`).
+import type { TemplateWords } from './sheetTemplate';
+import { FLOORS } from '@/lib/property/floors';
 import type { Field } from '@/lib/sheetImport/columns';
 import type { SheetCounts } from '@/lib/sheetImport/rows';
 
@@ -14,9 +16,10 @@ export const SHEET_EL = {
   onDevice: 'Το αρχείο διαβάζεται μόνο στη συσκευή σου',
   privacy: 'Το αρχείο δεν ανεβαίνει πουθενά. Αποθηκεύονται μόνο οι γραμμές που θα επιβεβαιώσεις. Διαβάζεται το πρώτο φύλλο του αρχείου.',
   pasteLabel: 'Ή επικόλλησε τις γραμμές από το Excel',
-  pasteHint: 'Αντίγραψε τα κελιά μαζί με τις επικεφαλίδες',
+  pasteHint: 'Μαζί με τις επικεφαλίδες',
   pasteCta: 'Ανάγνωση γραμμών',
-  templateCta: 'Κατέβασε έτοιμο πρότυπο',
+  templateQ: 'Δεν έχεις φύλλο;',
+  templateCta: 'Κατέβασε πρότυπο',
   reading: 'Διαβάζω το φύλλο…',
   retry: 'Ξανά',
   loadFailed: 'Τα ακίνητά σου δεν φόρτωσαν.',
@@ -35,7 +38,7 @@ export const SHEET_EL = {
   ].filter(Boolean)),
   ask: (col: string, opts: readonly string[]) => (opts.length === 1 ? `Η στήλη «${col}» είναι ${opts[0]};` : `Τι δείχνει η στήλη «${col}»;`),
   sample: (s: string) => `Πρώτη τιμή: ${s}`,
-  neither: 'Κάτι άλλο',
+  neither: 'Άλλο',
   columns: 'Πώς διαβάστηκαν οι στήλες',
   column: (i: number) => `Στήλη ${i}`,
   skipColumn: 'Δεν διαβάζεται',
@@ -44,8 +47,12 @@ export const SHEET_EL = {
     tenant: 'Ενοικιαστής', surname: 'Επώνυμο ενοικιαστή', firstname: 'Όνομα ενοικιαστή', afm: 'ΑΦΜ ενοικιαστή', phone: 'Τηλέφωνο', email: 'Ηλεκτρονικό ταχυδρομείο',
     rent: 'Μηνιαίο ενοίκιο', deposit: 'Εγγύηση', start: 'Έναρξη μίσθωσης', end: 'Λήξη μίσθωσης', dueDay: 'Ημέρα πληρωμής',
   } as Record<Field, string>,
+  /** Σύντομα, για τα κουμπιά της ερώτησης: χωρούν τρία σε μία σειρά στο κινητό. */
+  short: { rent: 'Ενοίκιο', deposit: 'Εγγύηση', start: 'Έναρξη', end: 'Λήξη', surname: 'Επώνυμο', firstname: 'Όνομα', afm: 'ΑΦΜ', email: 'Ηλ. ταχυδρομείο' } as Partial<Record<Field, string>>,
+  afmShort: 'ΑΦΜ',
+  badAfm: 'Το ΑΦΜ δεν είναι σωστό.', badPhone: 'Το τηλέφωνο θέλει δέκα ψηφία.', badEmail: 'Η διεύθυνση δεν είναι σωστή.', badDate: 'Γράψε ημέρα, μήνα και έτος.', dateHint: 'ηη/μμ/εεεε',
   paidQ: (d: string) => `Έχουν πληρωθεί τα ενοίκια έως ${d};`,
-  paidHint: 'Οι δόσεις δημιουργούνται από την έναρξη κάθε μίσθωσης. Όσες έχουν πληρωθεί μετρούν στα έσοδα.',
+  paidHint: 'Όσα έχουν πληρωθεί μετρούν στα έσοδα.',
   paidYes: 'Ναι, όλα',
   paidNo: 'Όχι όλα',
   plans: 'Δες τα πακέτα',
@@ -57,20 +64,21 @@ export const SHEET_EL = {
   list: 'Ακίνητα του φύλλου',
   include: (name: string) => `Να μπει: ${name}`,
   isNew: 'Νέο', exists: 'Υπάρχει ήδη', maybe: 'Ίσως υπάρχει',
-  floor: (f: string) => `όροφος ${f}`, sqm: (v: number) => `${String(v).replace('.', ',')} τ.μ.`, m2: 'τ.μ.', atak: (a: string) => `ΑΤΑΚ ${a}`,
+  floors: FLOORS as readonly string[], choose: 'Επίλεξε',
+  floor: (f: string) => (/^\dος$/.test(f) ? `${f} όροφος` : /^[ΙΗΥ]/.test(f) ? f.toLowerCase() : f), sqm: (v: number) => `${String(v).replace('.', ',')} τ.μ.`, m2: 'τ.μ.', atak: (a: string) => `ΑΤΑΚ ${a}`,
   period: (a: string, b: string) => `${a} έως ${b}`, from: (a: string) => `από ${a}`, deposit: (v: string) => `εγγύηση ${v}`,
-  unread: (f: string, raw: string) => `${f}: το «${raw}» δεν διαβάστηκε και μένει κενό.`,
+  unread: (f: Field, raw: string) => (f === 'afm' ? `Το ΑΦΜ «${raw}» δεν είναι σωστό. Θα μείνει κενό.` : f === 'end' ? `Η λήξη «${raw}» δεν ταιριάζει με την έναρξη. Θα μείνει κενή.` : `${SHEET_EL.field[f]}: δεν διαβάστηκε το «${raw}». Θα μείνει κενό.`) as string,
   taken: 'Έχει ήδη ενοικιαστή στην εφαρμογή. Ο ενοικιαστής του φύλλου δεν καταχωρείται.',
   others: (xs: readonly string[]) => `Το φύλλο έχει και άλλον ενοικιαστή: ${list(xs)}. Καταχωρείται ο πιο πρόσφατος.`,
   rentChanged: (v: string) => `Το ενοίκιο αλλάζει μέσα στο φύλλο. Κρατάμε το τελευταίο, ${v}.`,
   noInstalments: 'Χωρίς έναρξη ή ενοίκιο δεν δημιουργούνται δόσεις.',
   edit: 'Επεξεργασία', close: 'Κλείσιμο', answer: 'Απάντησε',
   sameQ: 'Το έχεις ήδη στην εφαρμογή;', sameYes: (name: string) => `Ναι, είναι το «${name}»`, sameNo: 'Όχι, είναι άλλο ακίνητο',
-  withTenantQ: 'Τι να καταχωρηθεί', withTenant: 'Ακίνητο και ενοικιαστής', onlyProperty: 'Μόνο το ακίνητο',
+  withTenantQ: 'Τι να καταχωρηθεί', withTenant: 'Με ενοικιαστή', onlyProperty: 'Μόνο ακίνητο',
   leaseKind: 'Μίσθωση', residential: 'Κατοικία', commercial: 'Επαγγελματική',
   block: {
     noProperty: 'Διάλεξε ποια στήλη δείχνει το ακίνητο.',
-    question: 'Απάντησε για τις στήλες που δεν ήταν σαφείς.',
+    question: (col: string) => `Πες μας τι δείχνει η στήλη «${col}».`,
     limit: (k: number) => `Χωρούν ${k} εισαγωγές σε 24 ώρες. Δοκίμασε αργότερα.`,
     none: 'Διάλεξε τουλάχιστον ένα ακίνητο.',
     name: 'Ένα ακίνητο δεν έχει όνομα.',
@@ -96,7 +104,36 @@ export const SHEET_EL = {
   undoFailed: 'Η αναίρεση δεν ολοκληρώθηκε. Δοκίμασε ξανά.',
   undoExpired: (h: number) => `Η αναίρεση ισχύει ${h} ώρες από την εισαγωγή.`,
   template: {
-    file: 'properwise-protypo-akiniton.xlsx', sheet: 'Ακίνητα',
-    headers: ['Ακίνητο', 'Διεύθυνση', 'Όροφος', 'Τετραγωνικά', 'Ενοικιαστής', 'ΑΦΜ ενοικιαστή', 'Τηλέφωνο', 'Ηλεκτρονικό ταχυδρομείο', 'Μηνιαίο ενοίκιο', 'Εγγύηση', 'Έναρξη μίσθωσης', 'Λήξη μίσθωσης'] as readonly string[],
-  },
+    file: 'PROPERWISE-protypo-akiniton', sheet: 'Ακίνητα',
+    title: 'Τα ακίνητά μου',
+    sub: 'Μία γραμμή για κάθε ακίνητο. Όποιο κελί γίνει κίτρινο χρειάζεται συμπλήρωση.',
+    uses: ['Κατοικία', 'Επαγγελματική'], floors: FLOORS,
+    groups: [
+      { title: 'ΑΚΙΝΗΤΟ', columns: [
+        { field: 'name', header: 'Ακίνητο', hint: 'Ένα σύντομο όνομα, διαφορετικό για κάθε ακίνητο.', example: 'Κολωνάκι', error: 'Αυτό το όνομα υπάρχει ήδη. Κάθε ακίνητο έχει το δικό του.' },
+        { field: 'address', header: 'Διεύθυνση', hint: 'Οδός, αριθμός και πόλη.', example: 'Ερμού 12, Αθήνα' },
+        { field: 'floor', header: 'Όροφος', hint: 'Επιλογή από τη λίστα.', example: '3ος', error: 'Ο όροφος επιλέγεται από τη λίστα του κελιού.' },
+        { field: 'sqm', header: 'Τετραγωνικά', hint: 'Μόνο αριθμός.', example: '72', error: 'Εδώ γράφεται μόνο αριθμός, για παράδειγμα 72.' },
+        { field: 'use', header: 'Χρήση', hint: 'Επιλογή από τη λίστα.', example: 'Κατοικία', error: 'Η χρήση επιλέγεται από τη λίστα του κελιού.' },
+      ] },
+      { title: 'ΕΝΟΙΚΙΑΣΤΗΣ', columns: [
+        { field: 'tenant', header: 'Ονοματεπώνυμο', hint: 'Ένα όνομα ή μία επωνυμία. Κενό, αν δεν νοικιάζεται.', example: 'Μαρία Παπαδοπούλου', error: 'Εδώ γράφεται το ονοματεπώνυμο ή η επωνυμία.' },
+        { field: 'afm', header: 'ΑΦΜ', hint: 'Τα 9 ψηφία του ΑΦΜ.', example: '9 ψηφία', error: 'Αυτό το ΑΦΜ δεν υπάρχει. Έλεγξε τα 9 ψηφία του.' },
+        { field: 'phone', header: 'Τηλέφωνο', hint: 'Τα 10 ψηφία του τηλεφώνου.', example: '6900000000', error: 'Το τηλέφωνο έχει 10 ψηφία, για παράδειγμα 6900000000.' },
+        { field: 'email', header: 'Ηλεκτρονικό ταχυδρομείο', hint: 'Μία διεύθυνση email.', example: 'maria@example.com', error: 'Η διεύθυνση email έχει τη μορφή maria@example.com.' },
+      ] },
+      { title: 'ΜΙΣΘΩΣΗ', columns: [
+        { field: 'rent', header: 'Μηνιαίο ενοίκιο', hint: 'Μόνο αριθμός. Το € μπαίνει μόνο του.', example: '650', error: 'Εδώ γράφεται μόνο αριθμός, για παράδειγμα 650.' },
+        { field: 'deposit', header: 'Εγγύηση', hint: 'Μόνο αριθμός. Κενό, αν δεν δόθηκε.', example: '1300', error: 'Εδώ γράφεται μόνο αριθμός, για παράδειγμα 1300.' },
+        { field: 'start', header: 'Έναρξη', hint: 'Ημέρα/μήνας/έτος.', example: '01/09/2025', error: 'Η ημερομηνία γράφεται ημέρα/μήνας/έτος, για παράδειγμα 01/09/2025.' },
+        { field: 'end', header: 'Λήξη', hint: 'Ημέρα/μήνας/έτος, μετά την έναρξη.', example: '31/08/2028', error: 'Η λήξη είναι ημερομηνία μετά την έναρξη, για παράδειγμα 31/08/2028.' },
+      ] },
+    ],
+    titles: { check: 'Έλεγχος στοιχείων', fixed: 'Οι τίτλοι μένουν ίδιοι', fixedHint: 'Τα στοιχεία γράφονται στις λευκές γραμμές, από κάτω.' },
+    guide: {
+      sheet: 'Οδηγίες', title: 'Πώς συμπληρώνεται',
+      sub: 'Κάθε στήλη του φύλλου «Ακίνητα» με ένα παράδειγμα.',
+      head: ['Στήλη', 'Τι γράφεις', 'Παράδειγμα'],
+    },
+  } as TemplateWords,
 };

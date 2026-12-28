@@ -1,6 +1,7 @@
 'use client';
 
 import { settingsRow, hasAnySetting } from '@/lib/property/settingsRow';
+import { FLOORS } from '@/lib/property/floors';
 import { useState, useEffect, useId, useRef, cloneElement, isValidElement, Children, Fragment } from 'react';
 import { track, trackOnboarding, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { HEATING_TYPES, normalizeHeating } from '@/lib/property/heating';
@@ -243,8 +244,6 @@ const labelStyle: React.CSSProperties = {
  */
 const groupLabelStyle: React.CSSProperties = { ...TT.label, lineHeight: 1.3, margin: 0 };
 
-// Όροφοι (ελληνική ονοματολογία): κείμενο, όχι αριθμός.
-const FLOOR_OPTS = ['Υπόγειο', 'Ημιυπόγειο', 'Ισόγειο', 'Υπερυψωμένο ισόγειο', 'Ημιώροφος', '1ος', '2ος', '3ος', '4ος', '5ος', '6ος', '7ος και άνω', 'Δώμα / Ρετιρέ'];
 const onFocus = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.target.style.borderColor = 'var(--accent)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-dim)'; };
 const onBlur = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.target.style.borderColor = 'var(--border-control)'; e.target.style.boxShadow = 'none'; };
 
@@ -524,7 +523,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
       // Το 0 είναι το «δεν δόθηκε» της βάσης (NOT NULL, προεπιλογή 0): ανοίγει
       // κενό, όχι «0», όπως το δείχνει και η σύνοψη (ABSENT).
       atak: existing?.atak || '', sqm: (Number(existing?.sqm) > 0 ? s(existing?.sqm) : '') || seed?.sqm || '',
-      floor: s(existing?.floor) || (seed?.floor && FLOOR_OPTS.includes(seed.floor) ? seed.floor : ''),
+      floor: s(existing?.floor) || (seed?.floor && (FLOORS as readonly string[]).includes(seed.floor) ? seed.floor : ''),
       yearBuilt: s(existing?.year_built),
       value: s(existing?.value), objValue: s(existing?.obj_value), enfia: s(existing?.enfia),
       purchasePrice: s(existing?.purchase_price), purchaseDate: existing?.purchase_date || '',
@@ -1511,7 +1510,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
               row('prop.postal_code', 'auto',
                 <input style={inputStyle} value={postalCode} onChange={e => setPostalCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 5))} inputMode="numeric" placeholder={W ? W.postalPlaceholder : 'π.χ. 10431'} onFocus={onFocus} onBlur={onBlur} />),
               row('prop.floor', 'auto',
-                <CustomSelect ariaLabel={W ? W.floorLabel : 'Όροφος'} value={floor} onChange={setFloor} placeholder={W ? W.choose : 'Επίλεξε'} options={FLOOR_OPTS.map((f, i) => ({ value: f, label: W?.floors[i] ?? f }))} />),
+                <CustomSelect ariaLabel={W ? W.floorLabel : 'Όροφος'} value={floor} onChange={setFloor} placeholder={W ? W.choose : 'Επίλεξε'} options={FLOORS.map((f, i) => ({ value: f, label: W?.floors[i] ?? f }))} />),
               row('prop.year_built', 'auto',
                 <input style={numInputStyle} type="number" min={0} value={yearBuilt} onChange={e => setYearBuilt(e.target.value)} onFocus={onFocus} onBlur={onBlur} />),
               row('prop.heating', 'auto',

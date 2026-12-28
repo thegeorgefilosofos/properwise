@@ -10,6 +10,9 @@
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
 import { APP_FMT } from '@/lib/i18n/en/app/format';
+import { WIZARD_EN } from '@/lib/i18n/en/app/wizard';
+import { FLOORS } from '@/lib/property/floors';
+import type { TemplateWords } from '@/app/dashboard/components/sheetTemplate';
 
 const f = APP_FMT;
 const n_ = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -201,9 +204,10 @@ export const MYAADE_EN = {
     onDevice: 'The file is read only on your device',
     privacy: 'The file isn’t uploaded anywhere. Only the rows you confirm are saved. We read the first sheet of the file.',
     pasteLabel: 'Or paste the rows from Excel',
-    pasteHint: 'Copy the cells together with their headings',
+    pasteHint: 'Together with the headings',
     pasteCta: 'Read the rows',
-    templateCta: 'Download a ready template',
+    templateQ: 'No spreadsheet yet?',
+    templateCta: 'Download a template',
     reading: 'Reading the spreadsheet…',
     retry: 'Try again',
     loadFailed: 'Your properties didn’t load.',
@@ -222,7 +226,7 @@ export const MYAADE_EN = {
     ].filter(Boolean).join(', '),
     ask: (col: string, opts: readonly string[]) => (opts.length === 1 ? `Is the “${col}” column ${opts[0]}?` : `What does the “${col}” column show?`),
     sample: (s: string) => `First value: ${s}`,
-    neither: 'Something else',
+    neither: 'Other',
     columns: 'How we read the columns',
     column: (i: number) => `Column ${i}`,
     skipColumn: 'Not read',
@@ -231,8 +235,11 @@ export const MYAADE_EN = {
       tenant: 'Tenant', surname: 'Tenant’s surname', firstname: 'Tenant’s first name', afm: 'Tenant’s tax number (AFM)', phone: 'Phone', email: 'Email',
       rent: 'Monthly rent', deposit: 'Deposit', start: 'Lease start', end: 'Lease end', dueDay: 'Payment day',
     },
+    short: { rent: 'Rent', deposit: 'Deposit', start: 'Start', end: 'End', surname: 'Surname', firstname: 'First name', afm: 'Tax number', email: 'Email' } as Partial<Record<string, string>>,
+    afmShort: 'Tax number (AFM)',
+    badAfm: 'This tax number isn’t valid.', badPhone: 'A phone number needs ten digits.', badEmail: 'This address isn’t valid.', badDate: 'Enter day, month and year.', dateHint: 'dd/mm/yyyy',
     paidQ: (d: string) => `Has all rent up to ${d} been paid?`,
-    paidHint: 'Instalments are created from the start of each lease. Those already paid count as income.',
+    paidHint: 'Rent already paid counts as income.',
     paidYes: 'Yes, all',
     paidNo: 'Not all',
     plans: 'See the plans',
@@ -244,20 +251,21 @@ export const MYAADE_EN = {
     list: 'Properties in the spreadsheet',
     include: (name: string) => `Include: ${name}`,
     isNew: 'New', exists: 'Already there', maybe: 'May exist',
-    floor: (v: string) => `floor ${v}`, sqm: (v: number) => `${v} m²`, m2: 'm²', atak: (a: string) => `ATAK ${a}`,
+    floors: WIZARD_EN.floors as readonly string[], choose: 'Choose',
+    floor: (v: string) => WIZARD_EN.floors[(FLOORS as readonly string[]).indexOf(v)] ?? v, sqm: (v: number) => `${v} m²`, m2: 'm²', atak: (a: string) => `ATAK ${a}`,
     period: (a: string, b: string) => `${a} to ${b}`, from: (a: string) => `from ${a}`, deposit: (v: string) => `deposit ${v}`,
-    unread: (name: string, raw: string) => `${name}: we couldn’t read “${raw}”, so it stays empty.`,
+    unread: (field: string, raw: string) => (field === 'afm' ? `The tax number “${raw}” isn’t valid. It will stay empty.` : field === 'end' ? `The end date “${raw}” doesn’t match the start. It will stay empty.` : `We couldn’t read “${raw}”. It will stay empty.`),
     taken: 'This property already has a tenant in the app. The tenant in the spreadsheet isn’t added.',
     others: (xs: readonly string[]) => `The spreadsheet has another tenant too: ${xs.join(', ')}. The most recent one is added.`,
     rentChanged: (v: string) => `The rent changes within the spreadsheet. We keep the last one, ${v}.`,
     noInstalments: 'Without a start date or rent, no instalments are created.',
     edit: 'Edit', close: 'Close', answer: 'Answer',
     sameQ: 'Is it already in the app?', sameYes: (name: string) => `Yes, it’s “${name}”`, sameNo: 'No, it’s a different property',
-    withTenantQ: 'What to add', withTenant: 'Property and tenant', onlyProperty: 'Property only',
+    withTenantQ: 'What to add', withTenant: 'With tenant', onlyProperty: 'Property only',
     leaseKind: 'Lease', residential: 'Residential', commercial: 'Commercial',
     block: {
       noProperty: 'Choose which column shows the property.',
-      question: 'Answer for the columns that weren’t clear.',
+      question: (col: string) => `Tell us what the “${col}” column shows.`,
       limit: (k: number) => `You can run ${k} imports in 24 hours. Try again later.`,
       none: 'Choose at least one property.',
       name: 'One property has no name.',
@@ -283,9 +291,38 @@ export const MYAADE_EN = {
     undoFailed: 'The undo didn’t complete. Try again.',
     undoExpired: (h: number) => `You can undo an import within ${h} hours.`,
     template: {
-      file: 'properwise-property-template.xlsx', sheet: 'Properties',
-      headers: ['Property', 'Address', 'Floor', 'Size (sqm)', 'Tenant', 'Tenant VAT', 'Phone', 'Email', 'Monthly rent', 'Deposit', 'Lease start', 'Lease end'] as readonly string[],
-    },
+      file: 'PROPERWISE-property-template', sheet: 'Properties',
+      title: 'My properties',
+      sub: 'One row per property. Fill in any cell that turns yellow.',
+      uses: ['Residential', 'Commercial'], floors: WIZARD_EN.floors,
+      groups: [
+        { title: 'PROPERTY', columns: [
+          { field: 'name', header: 'Property', hint: 'A short name, different for each property.', example: 'Kolonaki', error: 'That name is already used. Each property needs its own.' },
+          { field: 'address', header: 'Address', hint: 'Street, number and city.', example: 'Ermou 12, Athens' },
+          { field: 'floor', header: 'Floor', hint: 'Choose from the list.', example: '3rd floor', error: 'Choose the floor from the list in the cell.' },
+          { field: 'sqm', header: 'Size (sqm)', hint: 'Numbers only.', example: '72', error: 'Enter a number only, for example 72.' },
+          { field: 'use', header: 'Use', hint: 'Choose from the list.', example: 'Residential', error: 'Choose the use from the list in the cell.' },
+        ] },
+        { title: 'TENANT', columns: [
+          { field: 'tenant', header: 'Full name', hint: 'One person or business. Leave blank if not rented.', example: 'Maria Papadopoulou', error: 'Enter the full name or business name.' },
+          { field: 'afm', header: 'Tax number (AFM)', hint: 'The 9 digits of the Greek tax number.', example: '9 digits', error: 'That tax number doesn’t exist. Check its 9 digits.' },
+          { field: 'phone', header: 'Phone', hint: 'Phone number, at least 10 digits.', example: '6900000000', error: 'Enter at least 10 digits, for example 6900000000.' },
+          { field: 'email', header: 'Email', hint: 'One email address.', example: 'maria@example.com', error: 'An email address looks like maria@example.com.' },
+        ] },
+        { title: 'LEASE', columns: [
+          { field: 'rent', header: 'Monthly rent', hint: 'Numbers only. The € is added for you.', example: '650', error: 'Enter a number only, for example 650.' },
+          { field: 'deposit', header: 'Deposit', hint: 'Numbers only. Leave blank if there was none.', example: '1300', error: 'Enter a number only, for example 1300.' },
+          { field: 'start', header: 'Lease start', hint: 'Day/month/year.', example: '01/09/2025', error: 'Write the date as day/month/year, for example 01/09/2025.' },
+          { field: 'end', header: 'Lease end', hint: 'Day/month/year, after the start.', example: '31/08/2028', error: 'The end date comes after the start, for example 31/08/2028.' },
+        ] },
+      ],
+      titles: { check: 'Check this cell', fixed: 'Headings stay as they are', fixedHint: 'Enter your details in the white rows below.' },
+      guide: {
+        sheet: 'Instructions', title: 'How to fill it in',
+        sub: 'Every column of the “Properties” sheet, with an example.',
+        head: ['Column', 'What to enter', 'Example'],
+      },
+    } as TemplateWords,
   },
 };
 

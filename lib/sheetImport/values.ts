@@ -5,6 +5,7 @@
 // συνάρτηση δίνει τιμή ή `null`. Ο,τι δεν διαβάζεται με βεβαιότητα μένει `null` και η
 // γραμμή το λέει· καμία τιμή δεν γράφεται από μαντεψιά.
 // ═══════════════════════════════════════════════════════════════════════════
+import { FLOORS } from '@/lib/property/floors';
 import { parseAmount, parseDate, afmDigits, isValidAfm, normalizePhone } from '@/lib/core/greek';
 import { fold } from '@/lib/tax/aadeE2';
 import { atakDigits, ATAK_DIGITS } from '@/lib/property/atak';
@@ -15,6 +16,24 @@ export const key = (s: string | null | undefined): string =>
 
 /** Κελί που λέει «τίποτα»: κενό, παύλα, «δεν έχει». */
 export const isBlank = (s: string): boolean => /^$|^[-–—./\\_*?]+$|^(ΟΧΙ|ΔΕΝ ΕΧΕΙ|ΔΕΝ ΥΠΑΡΧΕΙ|ΚΑΝΕΝΑΣ|ΚΑΝΕΝΑ|N A|NONE|NULL|NO)$/u.test(s.trim()) || /^(ΟΧΙ|ΔΕΝ ΕΧΕΙ|ΔΕΝ ΥΠΑΡΧΕΙ|ΚΑΝΕΝΑΣ|ΚΑΝΕΝΑ|N A|NONE|NULL)$/.test(key(s));
+
+const ORDINALS = [/ΠΡΩΤ|FIRST/, /ΔΕΥΤΕΡ|SECOND/, /ΤΡΙΤ|THIRD/, /ΤΕΤΑΡΤ|FOURTH/, /ΠΕΜΠΤ|FIFTH/, /ΕΚΤΟΣ|ΕΚΤΟΥ|SIXTH/];
+
+/** Ο όροφος όπως τον γράφει η φόρμα του ακινήτου: «3», «3ος όροφος» και «τρίτος» είναι «3ος». */
+export function floor(raw: string): string | null {
+  const k = key(raw);
+  if (/ΗΜΙΥΠΟΓ|SEMI/.test(k)) return FLOORS[1];
+  if (/ΥΠΟΓ|BASEMENT/.test(k) || /^-\s*\d$/.test(raw.trim())) return FLOORS[0];
+  if (/ΥΠΕΡΥΨ|RAISED/.test(k)) return FLOORS[3];
+  if (/ΗΜΙ ?Ω?Ο?ΡΟΦ|MEZZ/.test(k)) return FLOORS[4];
+  if (/ΙΣΟΓ|^ΙΣ$|GROUND/.test(k)) return FLOORS[2];
+  if (/ΔΩΜΑ|ΡΕΤΙΡ|PENTHOUSE|ROOF|TOP FLOOR/.test(k)) return FLOORS[12];
+  const word = ORDINALS.findIndex(re => re.test(k));
+  const nums = k.match(/\d+/g) ?? [];
+  const n = word >= 0 && !nums.length ? word + 1 : nums.length === 1 ? Number(nums[0]) : NaN;
+  if (n === 0) return FLOORS[2];
+  return n >= 1 && n <= 60 ? FLOORS[4 + Math.min(n, 7)] : null;
+}
 
 /** Ποσό σε ευρώ. Κείμενο με δύο αριθμούς («650 + 50») δεν είναι ένα ποσό: `null`. */
 export function money(raw: string): number | null {

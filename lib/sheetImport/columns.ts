@@ -57,7 +57,7 @@ const HEADERS: readonly [RegExp, Field | null, (readonly Field[])?][] = [
   [/ΔΙΕΥΘ|^ΟΔΟΣ|ADDRESS|STREET/, 'address'],
   [/ΠΕΡΙΟΧ|ΠΟΛΗ|ΔΗΜΟΣ|CITY|AREA|TOWN/, 'area'],
   [/ΧΡΗΣΗ|ΤΥΠΟΣ|ΕΙΔΟΣ|ΚΑΤΗΓΟΡ|TYPE|^USE$/, 'use'],
-  [/ΕΠΩΝΥΜΟ$|^SURNAME|LAST NAME/, 'surname'],
+  [/(?<!ΟΝΟΜΑΤ)ΕΠΩΝΥΜΟ$|^SURNAME|LAST NAME/, 'surname'],
   [/ΕΝΟΙΚΙΑΣΤ|ΜΙΣΘΩΤ|ΕΝΟΙΚΟΣ|TENANT|LESSEE|ΟΝΟΜΑΤΕΠΩΝ|FULL NAME/, 'tenant'],
   [/ΑΚΙΝΗΤ|ΔΙΑΜΕΡ|ΚΑΤΟΙΚΙΑ|ΣΠΙΤΙ|PROPERT|APARTMENT|UNIT|^FLAT/, 'name'],
   [/^(ΜΙΚΡΟ )?ΟΝΟΜΑ$|^FIRST NAME|^NAME$|^ΤΙΤΛΟΣ$|^ΠΕΡΙΓΡΑΦΗ$/, 'firstname', ['name', 'tenant']],

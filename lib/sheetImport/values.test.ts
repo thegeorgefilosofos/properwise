@@ -1,5 +1,7 @@
 // Τρέξε: npx tsx lib/sheetImport/values.test.ts
 import * as v from './values';
+import { FLOORS } from '@/lib/property/floors';
+import { WIZARD_EN } from '@/lib/i18n/en/app/wizard';
 let pass = 0, fail = 0;
 const eq = (n: string, a: unknown, b: unknown) => { if (Object.is(a, b)) pass++; else { fail++; console.error(`✗ ${n}: πήρα ${JSON.stringify(a)}, ήθελα ${JSON.stringify(b)}`); } };
 
@@ -24,6 +26,10 @@ eq('τετραγωνικά με μονάδα', v.sqm('72,5 τ.μ.'), 72.5);
 eq('τετραγωνικά m2', v.sqm('72m2'), 72);
 eq('ημέρα πληρωμής 31', v.dueDay('31'), 28);
 eq('ημέρα πληρωμής με λέξεις', v.dueDay('έως 5 του μήνα'), 5);
+for (const [raw, want] of [['3', '3ος'], ['3ος όροφος', '3ος'], ['τρίτος', '3ος'], ['0', 'Ισόγειο'], ['ισόγειο', 'Ισόγειο'], ['-1', 'Υπόγειο'], ['Ημιυπόγειο', 'Ημιυπόγειο'],
+  ['ημιόροφος', 'Ημιώροφος'], ['Ημιώροφος', 'Ημιώροφος'], ['υπερυψωμένο ισόγειο', 'Υπερυψωμένο ισόγειο'], ['9', '7ος και άνω'], ['7ος και άνω', '7ος και άνω'], ['ρετιρέ', 'Δώμα / Ρετιρέ'],
+  ['3ος-4ος', null], ['μεζονέτα', null]] as const) eq(`όροφος «${raw}»`, v.floor(raw), want);
+WIZARD_EN.floors.forEach((label, i) => eq(`όροφος «${label}»`, v.floor(label), FLOORS[i]));
 eq('Τ.Κ. με κενό', v.postcode('113 62'), '11362');
 eq('κενό κελί: παύλα', v.isBlank('-'), true);
 eq('κενό κελί: «Κυψέλης» δεν είναι', v.isBlank('Κυψέλης'), false);

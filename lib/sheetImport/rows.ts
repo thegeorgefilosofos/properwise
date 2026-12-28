@@ -11,7 +11,7 @@
 import { matchProperty, addressKey, type KnownProperty, type MatchResult } from '@/lib/myaade/match';
 import { atakDigits } from '@/lib/property/atak';
 import { BULK_MAX } from '@/lib/myaade/review';
-import { key, isBlank, money, date, afm, atak, phone, email, postcode, sqm, dueDay } from './values';
+import { key, isBlank, money, date, afm, atak, phone, email, postcode, sqm, dueDay, floor } from './values';
 import type { Field, Sheet } from './columns';
 
 export interface SheetTenant { name: string; afm: string | null; phone: string | null; email: string | null }
@@ -92,7 +92,7 @@ function parseRow(line: number, get: Get): Parsed {
     ids: [number ?? '', given || base ? key(`${given ?? ''}|${base ?? ''}`) : ''].filter(Boolean),
     draft: {
       lines: [line], name, address, atak: number,
-      postcode: val('postcode', postcode), floor: text('floor'), sqm: val('sqm', sqm),
+      postcode: val('postcode', postcode), floor: val('floor', floor), sqm: val('sqm', sqm),
       commercial: COMMERCIAL.test(key(text('use'))) || (!text('use') && COMMERCIAL.test(key(given))),
       tenant: full ? { name: full, ...contact } : null,
       lease: { rent: val('rent', money), deposit: val('deposit', money), start, end, dueDay: val('dueDay', dueDay) },

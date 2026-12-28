@@ -14,6 +14,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Download, Lock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { FLOORS } from '@/lib/property/floors';
 import { T, TT, Btn, LinkBtn, Badge, Modal, Segmented, SelectBox, fe } from '@/components/Theme';
 import DotRow from '@/components/DotRow';
 import { TextInput, NumberInput, CustomSelect, InfoDot } from './UIComponents';
@@ -39,7 +40,7 @@ import { buildSheetDrafts, countDrafts, isNewDraft, writesTenant, type SheetDraf
 import * as cell from '@/lib/sheetImport/values';
 import { saveSheet, hasPastRent, undoSheetTenant } from './sheetImportSave';
 import { SHEET_EL } from './sheetImportWords';
-import { downloadXlsx } from './sheets';
+import { downloadSheetTemplate } from './sheets';
 
 const ACCEPT = '.xlsx,.xls,.csv,.txt';
 type Step = 'pick' | 'reading' | 'review' | 'saving' | 'done';
@@ -49,8 +50,16 @@ const CSS = `
 .shi-paste:focus{outline:none;border-color:var(--accent)}
 .shi-q{display:grid;gap:${T.sp.md}px;padding:${T.sp.lg}px;border:1px solid var(--warning-border);border-radius:${T.radius.inner}px;background:var(--bg-elevated)}
 .shi-other{white-space:nowrap;flex-shrink:0}
-.shi-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:${T.sp.md}px}
-@media (max-width:560px){.shi-cols{grid-template-columns:minmax(0,1fr)}}
+.shi-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:${T.sp.sm}px}
+.shi-pick .po-btn{width:100%;padding-inline:6px}
+.shi-map{display:grid;margin:${T.sp.sm}px 0 0;padding:0;list-style:none}
+.shi-map li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:${T.sp.md}px;padding:${T.sp.sm}px 0;border-top:1px solid var(--border-subtle)}
+.shi-map b,.shi-map small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shi-foot .po-link,.shi-other .po-link,.shi-other.po-link{font-size:var(--fs-sm)}
+.shi-foot .po-link{display:inline-flex;align-items:center;text-decoration:none}
+.mya-row .mya-disclose{margin-bottom:-6px}
+#shi-cols > .mya-disclose{margin-left:-4px}
+.shi-foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 8px;padding-top:${T.sp.lg}px;border-top:1px solid var(--border-subtle);text-align:center}
 `;
 
 export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved, initialText }: {
@@ -130,6 +139,10 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
   const [seeded, setSeeded] = useState(false);
   if (initialText && !seeded && known !== null) { setSeeded(true); readText(initialText); }
 
+  const fieldLabel = (f: Field) => S.field[f];
+  const shortLabel = (f: Field) => S.short[f] ?? S.field[f];
+  const colName = (c: Sheet['columns'][number]) => c.title || S.column(c.index + 1);
+
   // ── ΤΙ ΛΕΙΠΕΙ ΠΡΙΝ ΤΗΝ ΚΑΤΑΧΩΡΗΣΗ ──
   const questions = sheet ? openQuestions(sheet) : [];
   const chosen = drafts.filter(d => d.include);
@@ -141,7 +154,7 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
   const nameless = chosen.find(d => !d.name.trim());
   const blocker: { id: string; text: string } | null = !sheet ? null
     : !drafts.length ? { id: 'cols', text: S.block.noProperty }
-    : questions.length ? { id: 'q', text: S.block.question }
+    : questions.length ? { id: 'q', text: S.block.question(colName(questions[0])) }
     : left === 0 ? { id: 'limit', text: S.block.limit(MYAADE_DAILY_IMPORTS) }
     : !chosen.length ? { id: 'none', text: S.block.none }
     : nameless ? { id: 'row', text: S.block.name }
@@ -192,11 +205,9 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
     setTick(t => t + 1);
   };
 
-  const template = () => { void downloadXlsx(S.template.file, [{ name: S.template.sheet, columns: S.template.headers.map(header => ({ header, width: 20 })), rows: [] }]); };
+  const template = () => { void downloadSheetTemplate(S.template); };
 
   const busy = step === 'saving' || step === 'reading' || undoing;
-  const fieldLabel = (f: Field) => S.field[f];
-  const colName = (c: Sheet['columns'][number]) => c.title || S.column(c.index + 1);
   const ready = known !== null && !loadFailed && left !== 0;
 
   return (
@@ -222,11 +233,9 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
           <div style={{ display: 'grid', gap: T.sp.sm }}>
             <label htmlFor={pasteId} style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)' }}>{S.pasteLabel}</label>
             <textarea id={pasteId} className="shi-paste" value={paste} disabled={!ready} spellCheck={false} placeholder={S.pasteHint} onChange={e => setPaste(e.target.value)} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: T.sp.md, flexWrap: 'wrap' }}>
-              <LinkBtn onClick={template}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Download size={15} aria-hidden />{S.templateCta}</span></LinkBtn>
-              {paste.trim() && <Btn variant="primary" disabled={!ready} onClick={() => readText(paste)}>{S.pasteCta}</Btn>}
-            </div>
+            {paste.trim() && <Btn variant="primary" field disabled={!ready} onClick={() => readText(paste)}>{S.pasteCta}</Btn>}
           </div>
+          <div className="shi-foot"><span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>{S.templateQ}</span><LinkBtn onClick={template}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><Download size={15} aria-hidden /><span style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>{S.templateCta}</span></span></LinkBtn></div>
         </>)}
 
         {(step === 'review' || step === 'saving') && sheet && <>
@@ -242,9 +251,9 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
                   <p style={{ ...TT.bodySm, fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>{S.ask(colName(c), c.options.map(fieldLabel))}</p>
                   <p style={{ ...TT.caption, margin: `${T.sp.xs}px 0 0` }}>{S.sample(c.sample)}</p>
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: T.sp.sm }}>
-                  {c.options.map(o => <Btn key={o} variant="secondary" onClick={() => build(answer(sheet, c.index, o))}>{fieldLabel(o)}</Btn>)}
-                  <Btn variant="ghost" onClick={() => build(answer(sheet, c.index, null))}>{S.neither}</Btn>
+                <div className="shi-pick">
+                  {c.options.map(o => <Btn key={o} variant="secondary" onClick={() => build(answer(sheet, c.index, o))}>{shortLabel(o)}</Btn>)}
+                  <Btn variant="secondary" onClick={() => build(answer(sheet, c.index, null))}>{S.neither}</Btn>
                 </div>
               </div>
             ))}
@@ -254,12 +263,15 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
             <Btn variant="ghost" className="mya-disclose" onClick={() => setShowCols(o => !o)} expanded={showCols} controls="shi-cols-panel">
               <ChevronDown size={15} aria-hidden style={{ transform: showCols ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />{S.columns}
             </Btn>
-            {showCols && <div id="shi-cols-panel" className="shi-cols" style={{ marginTop: T.sp.md }}>
+            {showCols && <ul id="shi-cols-panel" className="shi-map">
               {sheet.columns.filter(c => c.sample).map(c => (
-                <CustomSelect key={c.index} label={colName(c)} value={c.field ?? ''} onChange={v => build(answer(sheet, c.index, (v || null) as Field | null))}
-                  labelInfo={S.sample(c.sample)} options={[{ value: '', label: S.skipColumn }, ...FIELDS.map(f => ({ value: f, label: fieldLabel(f) }))]} />
+                <li key={c.index}>
+                  <span style={{ minWidth: 0 }}><b style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)' }}>{colName(c)}</b><small style={TT.caption}>{c.sample}</small></span>
+                  <CustomSelect ariaLabel={colName(c)} value={c.field ?? ''} onChange={v => build(answer(sheet, c.index, (v || null) as Field | null))}
+                    options={[{ value: '', label: S.skipColumn }, ...FIELDS.map(f => ({ value: f, label: shortLabel(f) }))]} />
+                </li>
               ))}
-            </div>}
+            </ul>}
           </div>
 
           {asksPaid && <div id="shi-paid" className="shi-q" style={paid ? { borderColor: 'var(--border-subtle)' } : undefined}>
@@ -277,7 +289,7 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
           {drafts.length > 0 && <>
             <SelectAll total={drafts.length} chosen={chosen.length} onAll={on => setDrafts(ds => ds.map(d => ({ ...d, include: on })))} />
             <ul aria-label={S.list} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: T.sp.sm }}>
-              {drafts.map(d => <DraftRow key={d.key} d={d} known={known ?? []} occupied={occupied} S={S} forceOpen={openKey === d.key} onPatch={p => patch(d.key, p)} />)}
+              {drafts.map(d => <DraftRow key={d.key} d={d} known={known ?? []} occupied={occupied} S={S} mixed={drafts.some(x => x.match.status !== 'new')} forceOpen={openKey === d.key} onPatch={p => patch(d.key, p)} />)}
             </ul>
           </>}
         </>}
@@ -291,9 +303,17 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
   );
 }
 
+/** Κελί που δεν διαβάστηκε και ο χρήστης το συμπλήρωσε στην «Επεξεργασία». */
+const fixed = (d: SheetDraft, f: Field): boolean => {
+  const now: Partial<Record<Field, unknown>> = { afm: d.tenant?.afm, phone: d.tenant?.phone, email: d.tenant?.email, rent: d.lease.rent, deposit: d.lease.deposit, start: d.lease.start, end: d.lease.end, sqm: d.sqm, atak: d.atak };
+  return now[f] !== null && now[f] !== undefined;
+};
+
 /** Ένα ακίνητο του φύλλου, με τον ενοικιαστή του. Τα πεδία ανοίγουν με «Επεξεργασία». */
-function DraftRow({ d, known, occupied, S, forceOpen, onPatch }: {
-  d: SheetDraft; known: readonly KnownProperty[]; occupied: ReadonlySet<string>; S: typeof SHEET_EL; forceOpen: boolean; onPatch: (p: Partial<SheetDraft>) => void;
+function DraftRow({ d, known, occupied, S, mixed, forceOpen, onPatch }: {
+  d: SheetDraft; known: readonly KnownProperty[]; occupied: ReadonlySet<string>; S: typeof SHEET_EL; forceOpen: boolean;
+  /** Στη λίστα υπάρχουν και γνωστά ακίνητα: μόνο τότε το «Νέο» λέει κάτι. */
+  mixed: boolean; onPatch: (p: Partial<SheetDraft>) => void;
 }) {
   const [openState, setOpen] = useState(false);
   const open = openState || forceOpen, panelId = useId();
@@ -305,19 +325,19 @@ function DraftRow({ d, known, occupied, S, forceOpen, onPatch }: {
     d.address && d.address !== d.name ? <span key="a" lang="el">{d.address}</span> : null,
     d.floor ? S.floor(d.floor) : null, d.sqm ? S.sqm(d.sqm) : null, d.atak ? S.atak(d.atak) : null,
   ].filter(Boolean);
-  const lease = t && d.withTenant && !taken ? [
-    <span key="t" lang="el" style={{ color: 'var(--text-primary)' }}>{t.name}</span>,
+  const leased = !!t && d.withTenant && !taken;
+  const lease = leased ? [
     L.start ? (L.end ? S.period(grDate(L.start), grDate(L.end)) : S.from(grDate(L.start))) : null,
     L.deposit ? S.deposit(fe(L.deposit)) : null,
   ].filter(Boolean) : [];
   const notes = [
-    ...d.unread.map(u => S.unread(S.field[u.field], u.raw)),
+    ...d.unread.filter(u => !fixed(d, u.field)).map(u => S.unread(u.field, u.raw)),
     taken ? S.taken : null,
     d.others.length ? S.others(d.others) : null,
     d.rentChanged && L.rent !== null ? S.rentChanged(fe(L.rent)) : null,
     t && d.withTenant && !taken && (!L.start || L.rent === null) ? S.noInstalments : null,
   ].filter((x): x is string => !!x);
-  const badge = d.match.status === 'exists' ? <Badge tone="positive">{S.exists}</Badge> : d.match.status === 'maybe' ? <Badge tone="warning">{S.maybe}</Badge> : <Badge tone="accent">{S.isNew}</Badge>;
+  const badge = d.match.status === 'exists' ? <Badge tone="positive">{S.exists}</Badge> : d.match.status === 'maybe' ? <Badge tone="warning">{S.maybe}</Badge> : mixed ? <Badge tone="accent">{S.isNew}</Badge> : null;
   const num = (v: number | null) => (v === null ? '' : String(v));
   const setLease = (p: Partial<SheetDraft['lease']>) => onPatch({ lease: { ...L, ...p } });
   const setTenant = (p: Partial<NonNullable<SheetDraft['tenant']>>) => t && onPatch({ tenant: { ...t, ...p } });
@@ -329,16 +349,17 @@ function DraftRow({ d, known, occupied, S, forceOpen, onPatch }: {
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: T.sp.xs, opacity: d.include ? 1 : 0.72 }}>
         <span className="mya-title" lang="el" style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)', lineHeight: '20px' }}>{d.name}</span>
         {place.length > 0 && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}><DotRow>{place}</DotRow></span>}
+        {leased && <span lang="el" style={{ ...TT.caption, color: 'var(--text-primary)' }}>{t?.name}</span>}
         {lease.length > 0 && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}><DotRow>{lease}</DotRow></span>}
-        <span className="mya-badge-narrow">{badge}</span>
+        {badge && <span className="mya-badge-narrow">{badge}</span>}
         {d.include && notes.map(n => <span key={n} style={{ ...TT.caption, color: 'var(--text-secondary)' }}>{n}</span>)}
         {d.include && <span style={{ display: 'flex' }}><Btn variant="ghost" className="mya-disclose" onClick={() => setOpen(o => !o)} expanded={open} controls={panelId}>
           <ChevronDown size={15} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />{asks ? S.answer : open ? S.close : S.edit}
         </Btn></span>}
       </div>
       <div className="mya-right" style={{ opacity: d.include ? 1 : 0.72 }}>
-        <span className="mya-badge-wide">{badge}</span>
-        {lease.length > 0 && L.rent !== null && <span style={{ ...TT.bodySm, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}><span className="sr-only">{S.field.rent} </span>{fe(L.rent)}</span>}
+        {badge && <span className="mya-badge-wide">{badge}</span>}
+        {leased && L.rent !== null && <span style={{ ...TT.bodySm, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}><span className="sr-only">{S.field.rent} </span>{fe(L.rent)}</span>}
       </div>
       {d.include && open && <div id={panelId} className="mya-panel" style={{ display: 'flex', flexDirection: 'column', gap: T.sp.lg, paddingTop: T.sp.xs }}>
         {d.match.status === 'maybe' && <CustomSelect label={S.sameQ} value={d.same === null ? '' : d.same ? 'same' : 'other'} onChange={v => onPatch({ same: v === 'same' ? true : v === 'other' ? false : null })}
@@ -347,19 +368,20 @@ function DraftRow({ d, known, occupied, S, forceOpen, onPatch }: {
           <div className="mya-span"><TextInput label={S.field.name} value={d.name} onChange={v => onPatch({ name: v })} /></div>
           <div className="mya-span"><TextInput label={S.field.address} value={d.address ?? ''} onChange={v => onPatch({ address: v || null })} /></div>
           <NumberInput label={S.field.sqm} suffix={S.m2} value={num(d.sqm)} onChange={v => onPatch({ sqm: toNum(v) })} />
-          <TextInput label={S.field.floor} value={d.floor ?? ''} onChange={v => onPatch({ floor: v || null })} />
+          <CustomSelect label={S.field.floor} value={d.floor ?? ''} placeholder={S.choose} onChange={v => onPatch({ floor: v || null })} options={FLOORS.map((f, i) => ({ value: f, label: S.floors[i] }))} />
         </div>
         {t && !taken && <>
           <Segmented fill label={S.withTenantQ} value={d.withTenant ? 'yes' : 'no'} onChange={v => onPatch({ withTenant: v === 'yes' })} options={[{ value: 'yes', label: S.withTenant }, { value: 'no', label: S.onlyProperty }]} />
           {d.withTenant && <div className="mya-fields">
             <div className="mya-span"><TextInput label={S.field.tenant} value={t.name} onChange={v => setTenant({ name: v })} /></div>
             <div className="mya-span"><CustomSelect label={S.leaseKind} value={d.commercial ? 'c' : 'r'} onChange={v => onPatch({ commercial: v === 'c' })} options={[{ value: 'r', label: S.residential }, { value: 'c', label: S.commercial }]} /></div>
-            <TextInput label={S.field.phone} value={t.phone ?? ''} onChange={v => setTenant({ phone: v || null })} />
-            <TextInput label={S.field.email} value={t.email ?? ''} onChange={v => setTenant({ email: v || null })} />
+            <CheckedField label={S.afmShort} value={t.afm} read={cell.afm} bad={S.badAfm} onChange={v => setTenant({ afm: v })} />
+            <CheckedField label={S.field.phone} value={t.phone} read={cell.phone} bad={S.badPhone} onChange={v => setTenant({ phone: v })} />
+            <div className="mya-span" style={{ gridColumn: '1/-1' }}><CheckedField label={S.field.email} value={t.email} read={cell.email} bad={S.badEmail} onChange={v => setTenant({ email: v })} /></div>
             <NumberInput label={S.field.rent} suffix="€" value={num(L.rent)} onChange={v => setLease({ rent: toNum(v) })} />
             <NumberInput label={S.field.deposit} suffix="€" value={num(L.deposit)} onChange={v => setLease({ deposit: toNum(v) })} />
-            <DateField label={S.field.start} value={L.start} onChange={v => setLease({ start: v })} />
-            <DateField label={S.field.end} value={L.end} onChange={v => setLease({ end: v })} />
+            <CheckedField label={S.field.start} value={L.start} show={grDate} read={cell.date} bad={S.badDate} placeholder={S.dateHint} onChange={v => setLease({ start: v })} />
+            <CheckedField label={S.field.end} value={L.end} show={grDate} read={cell.date} bad={S.badDate} placeholder={S.dateHint} onChange={v => setLease({ end: v })} />
           </div>}
         </>}
       </div>}
@@ -367,8 +389,20 @@ function DraftRow({ d, known, occupied, S, forceOpen, onPatch }: {
   );
 }
 
-/** Ημερομηνία ηη/μμ/εεεε που γράφεται με το χέρι: ό,τι δεν διαβάζεται μένει στο πεδίο και δεν περνά. */
-function DateField({ label, value, onChange }: { label: string; value: string | null; onChange: (v: string | null) => void }) {
-  const [text, setText] = useState(value ? grDate(value) : '');
-  return <TextInput label={label} value={text} placeholder="ηη/μμ/εεεε" inputMode="numeric" onChange={v => { setText(v); onChange(v.trim() ? cell.date(v) : null); }} />;
+/**
+ * Πεδίο που ελέγχεται την ώρα που γράφεται: ΑΦΜ, τηλέφωνο, ηλεκτρονική διεύθυνση, ημερομηνία. Ό,τι δεν
+ * είναι ακόμη σωστό μένει στο πεδίο με τον λόγο από κάτω και δεν περνά στην καταχώρηση.
+ */
+function CheckedField({ label, value, read, show = v => v, bad, placeholder, onChange }: {
+  label: string; value: string | null; read: (raw: string) => string | null; show?: (v: string) => string; bad: string; placeholder?: string; onChange: (v: string | null) => void;
+}) {
+  const [text, setText] = useState(value ? show(value) : '');
+  const [left, setLeft] = useState(false);
+  const wrong = left && text.trim() !== '' && read(text) === null;
+  return (
+    <div onBlur={() => setLeft(true)}>
+      <TextInput label={label} value={text} placeholder={placeholder} onChange={v => { setText(v); onChange(v.trim() ? read(v) : null); }} />
+      {wrong && <span role="alert" style={{ ...TT.caption, display: 'block', marginTop: T.sp.xs, color: 'var(--negative)' }}>{bad}</span>}
+    </div>
+  );
 }

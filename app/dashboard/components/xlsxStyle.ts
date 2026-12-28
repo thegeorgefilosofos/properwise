@@ -350,6 +350,27 @@ export interface SheetFinish {
    * επικεφαλίδες, η εικόνα θα καθόταν πάνω στα ονόματα των στηλών.
    */
   brandMark?: boolean;
+  /** Πάγωμα των πρώτων στηλών, μαζί με τις γραμμές του `freezeRows`. */
+  freezeCols?: number;
+  /** Χωρίς το πλέγμα του Excel: φαίνεται μόνο ο πίνακας. */
+  hideGrid?: boolean;
+  /** Κανόνες κελιών: ό,τι δεν τους τηρεί δεν γράφεται. */
+  rules?: CellRule[];
+  /** Κελιά που γίνονται κίτρινα όσο ισχύει ο τύπος: κάτι απαραίτητο λείπει. */
+  missing?: { ref: string; formula: string }[];
+}
+
+export interface CellRule {
+  ref: string;
+  type: 'list' | 'date' | 'decimal' | 'textLength' | 'custom';
+  op?: 'between' | 'greaterThanOrEqual';
+  f1: string;
+  f2?: string;
+  title: string;
+  error: string;
+  /** Η οδηγία που φαίνεται όταν επιλεγεί το κελί. */
+  promptTitle?: string;
+  prompt?: string;
 }
 
 /**
@@ -378,7 +399,7 @@ export function sheetFinish(ws: XLSX.WorkSheet, finish: SheetFinish): void {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-function validationsXml(lists: NonNullable<SheetFinish['lists']>): string {
+function validationsXml(lists: NonNullable<SheetFinish['lists']>, rules: readonly CellRule[] = []): string {
   const items = lists.map(l => {
     // Το κόμμα χωρίζει τιμές μέσα σε λίστα: μια τιμή που το περιέχει θα έσπαγε
     // σε δύο επιλογές. Όπου συμβαίνει, η λίστα δίνεται ως αναφορά σε στήλη.
@@ -387,6 +408,11 @@ function validationsXml(lists: NonNullable<SheetFinish['lists']>): string {
       + `errorTitle="Μη επιτρεπτή τιμή" error="Διάλεξε μία από τις τιμές του καταλόγου." `
       + `sqref="${esc(l.ref)}"><formula1>${esc(f)}</formula1></dataValidation>`;
   });
+  for (const r of rules) {
+    items.push(`<dataValidation type="${r.type}"${r.op ? ` operator="${r.op}"` : ''} allowBlank="1" showInputMessage="1" showErrorMessage="1" `
+      + `errorTitle="${esc(r.title)}" error="${esc(r.error)}"${r.prompt ? ` promptTitle="${esc(r.promptTitle ?? '')}" prompt="${esc(r.prompt)}"` : ''} `
+      + `sqref="${esc(r.ref)}"><formula1>${esc(r.f1)}</formula1>${r.f2 ? `<formula2>${esc(r.f2)}</formula2>` : ''}</dataValidation>`);
+  }
   return `<dataValidations count="${items.length}">${items.join('')}</dataValidations>`;
 }
 
@@ -415,9 +441,15 @@ function sheetWidth(xml: string): number {
   return total;
 }
 
-function applyFinish(xml: string, f: SheetFinish): string {
+function applyFinish(xml: string, f: SheetFinish, dxf = 0): string {
   let out = xml;
-  if (f.freezeRows) {
+  if (f.hideGrid) out = out.replace('<sheetView ', '<sheetView showGridLines="0" ');
+  if (f.freezeRows && f.freezeCols) {
+    const col = XLSX.utils.encode_col(f.freezeCols), row = f.freezeRows + 1;
+    const pane = `<pane xSplit="${f.freezeCols}" ySplit="${f.freezeRows}" topLeftCell="${col}${row}" activePane="bottomLeft" state="frozen"/>`
+      + `<selection pane="topRight"/><selection pane="bottomLeft" activeCell="A${row}" sqref="A${row}"/><selection pane="bottomRight"/>`;
+    out = out.replace(/<sheetView([^>]*)\/>/, `<sheetView$1>${pane}</sheetView>`);
+  } else if (f.freezeRows) {
     const pane = `<pane ySplit="${f.freezeRows}" topLeftCell="A${f.freezeRows + 1}" activePane="bottomLeft" state="frozen"/>`
       + '<selection pane="bottomLeft"/>';
     out = out.replace(/<sheetView([^>]*)\/>/, `<sheetView$1>${pane}</sheetView>`);
@@ -430,7 +462,12 @@ function applyFinish(xml: string, f: SheetFinish): string {
     xml.includes('<pageMargins') ? xml.replace('<pageMargins', block + '<pageMargins')
       : xml.includes('<ignoredErrors') ? xml.replace('<ignoredErrors', block + '<ignoredErrors')
         : xml.replace('</worksheet>', block + '</worksheet>');
-  if (f.lists?.length) out = before(out, validationsXml(f.lists));
+  if (f.missing?.length) {
+    // Κενό κελί γραμμένο ως κενό κείμενο μετρά ως γεμάτο για το Excel. Εδώ γίνεται πραγματικά κενό.
+    out = out.replace(/<c (r="[A-Z]+\d+" s="\d+") t="str"><v><\/v><\/c>/g, '<c $1/>');
+    out = before(out, f.missing.map((m, i) => `<conditionalFormatting sqref="${esc(m.ref)}"><cfRule type="expression" dxfId="${dxf}" priority="${i + 1}"><formula>${esc(m.formula)}</formula></cfRule></conditionalFormatting>`).join(''));
+  }
+  if (f.lists?.length || f.rules?.length) out = before(out, validationsXml(f.lists ?? [], f.rules));
   if (sheetWidth(xml) > PORTRAIT_FIT) {
     // Το «σε μία σελίδα πλάτος» ισχύει μόνο αν το φύλλο το δηλώσει στο sheetPr,
     // που πρέπει να είναι το ΠΡΩΤΟ παιδί του worksheet.
@@ -533,10 +570,18 @@ export function workbookBytes(wb: XLSX.WorkBook): Uint8Array {
   }
   let touched = false;
   let marks = 0;
+  // Το κίτρινο του «λείπει» είναι ένα στυλ για όλο το βιβλίο, στον κατάλογο των μορφών υπό όρους.
+  let dxf = 0;
+  if (finishes.some(f => f?.missing?.length)) {
+    const styles = strFromU8(zip['xl/styles.xml']);
+    dxf = Number(/<dxfs count="(\d+)"/.exec(styles)?.[1] ?? 0);
+    zip['xl/styles.xml'] = strToU8(styles.replace(/<dxfs count="\d+"(?:\/>|>([\s\S]*?)<\/dxfs>)/, (_, inner = '') =>
+      `<dxfs count="${dxf + 1}">${inner}<dxf><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor rgb="FFFFF2CC"/></patternFill></fill></dxf></dxfs>`));
+  }
   wb.SheetNames.forEach((name, i) => {
     const f = finishes[i], path = fileOf.get(name);
     if (!f || !path || !zip[path]) return;
-    let xml = applyFinish(strFromU8(zip[path]), f);
+    let xml = applyFinish(strFromU8(zip[path]), f, dxf);
 
     if (f.brandMark) {
       const n = ++marks;
