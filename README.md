@@ -122,7 +122,7 @@
 | `supabase/functions/` | Συναρτήσεις άκρης (Deno) και οι κοινές τους ενότητες στο `_shared`. |
 | `scripts/` | Φύλακες, καστάνιες, σαρωτές περιηγητή, αναπαραγωγή βάσης, γεννήτριες. |
 | `data/` | Μητρώα πηγών για τιμές και λογιστικούς κανόνες. |
-| `docs/` | Αρχιτεκτονική, βάση, υποδομή, επιδόσεις, νομικά και αποφάσεις. |
+| `docs/` | Αρχιτεκτονική, βάση, υποδομή, επιδόσεις, νομικά και συμμόρφωση. |
 | `.claude/skills/` | Οι γραπτές διαδικασίες που ακολουθούν οι πράκτορες κώδικα. |
 
 ## Αρχιτεκτονική
@@ -323,7 +323,7 @@ npm run e2e                     # σαρωτές των δημόσιων υπο�
   που επιβάλλει το GitHub: το ruleset του `main` υπάρχει αλλά είναι
   απενεργοποιημένο και το αποθετήριο δέχεται κάθε τρόπο συγχώνευσης. Η
   ενεργοποίησή του είναι ανοιχτή εκκρεμότητα
-  ([`docs/infra/acquisition-readiness.md`](docs/infra/acquisition-readiness.md)).
+  ([`docs/infra/technical-readiness.md`](docs/infra/technical-readiness.md)).
 - **Squash.** Τα PR συγχωνεύονται με squash, πάλι ως σύμβαση. Μετά από κάθε συγχώνευση το κλαδί
   ξαναστήνεται με `bash scripts/rebranch.sh`, αλλιώς το επόμενο PR του βγαίνει
   με σύγκρουση.
@@ -353,16 +353,15 @@ npm run e2e                     # σαρωτές των δημόσιων υπο�
 | [`supabase/README.md`](supabase/README.md) | Το σχήμα της βάσης |
 | [`docs/db/rls-conventions.md`](docs/db/rls-conventions.md) · [`docs/db/security-and-automation.md`](docs/db/security-and-automation.md) | Το μοντέλο RLS, η στάση ασφαλείας και οι αυτοματισμοί |
 | [`docs/infra/runbook.md`](docs/infra/runbook.md) · [`docs/infra/staging-setup.md`](docs/infra/staging-setup.md) · [`docs/infra/migrations.md`](docs/infra/migrations.md) | Αναπτύξεις, μυστικά, αντίγραφα, περιστατικά, staging, μεταναστεύσεις |
-| [`docs/infra/acquisition-readiness.md`](docs/infra/acquisition-readiness.md) | Κατάλογος τεχνικού ελέγχου εξαγοράς |
+| [`docs/infra/technical-readiness.md`](docs/infra/technical-readiness.md) | Τι ελέγχει μια τεχνική αξιολόγηση, πού φαίνεται και τι μένει ανοιχτό |
 | [`docs/perf/README.md`](docs/perf/README.md) | Πώς μετρώνται το βάρος και η ταχύτητα |
 | [`docs/facts.md`](docs/facts.md) | Κάθε μέγεθος, η συνάρτησή του και οι οθόνες του |
 | [`docs/compliance/`](docs/compliance) · [`docs/legal/`](docs/legal) | Εκτίμηση αντικτύπου, υπεργολάβοι επεξεργασίας, νομικά κείμενα |
-| [`docs/org/apofaseis.md`](docs/org/apofaseis.md) | Οι αποφάσεις του ιδιοκτήτη, με ημερομηνία |
 
 ## Άδεια
 
 Δεν υπάρχει άδεια ανοιχτού κώδικα. Ο κώδικας δημοσιεύεται για ανάγνωση και όλα
-τα δικαιώματα διατηρούνται. Αρχείο `LICENSE` δεν υπάρχει, από επιλογή.
+τα δικαιώματα διατηρούνται ([`LICENSE`](LICENSE)).
 
 ---
 

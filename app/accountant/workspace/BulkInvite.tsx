@@ -78,7 +78,7 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
   }, [db, A]);
 
   // ΤΑ ΟΡΙΑ ΚΑΙ ΤΟ ΥΠΟΛΟΙΠΟ ΑΠΟ ΤΗ ΒΑΣΗ (20261021120000). Στη δοκιμή η αποστολή
-  // ανοίγει με μικρότερα όρια (έγκριση George 21/10/2026)· η οθόνη τα λέει πριν
+  // ανοίγει με μικρότερα όρια (έγκριση ιδιοκτήτη 21/10/2026)· η οθόνη τα λέει πριν
   // πατηθεί το κουμπί, όχι μετά από ένα «όριο» στη μέση της λίστας.
   const [allowance, setAllowance] = useState<InviteAllowance | null>(null);
   const loadAllowance = useCallback(async () => { setAllowance(await myAllowance(db)); }, [db]);
