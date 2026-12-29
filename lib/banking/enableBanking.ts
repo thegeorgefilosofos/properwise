@@ -107,10 +107,15 @@ export function mapTransactions(rows: readonly EbTxn[], accountKey: string, seen
     const given = t.entry_reference?.trim() ?? '';
     const base = (given.length > 64 ? createHash('sha256').update(given).digest('hex').slice(0, 32) : given)
       || createHash('sha256').update([date, sign * size, description, counterparty ?? ''].join('|')).digest('hex').slice(0, 32);
-    const n = (seen.get(base) ?? 0) + 1;
-    seen.set(base, n);
+    // Με αναφορά της τράπεζας, η δεύτερη φορά είναι η ίδια κίνηση (σελίδες που επικαλύπτονται).
+    const same = given ? `${base}|${date}|${raw}` : base;
+    const n = (seen.get(same) ?? 0) + 1;
+    seen.set(same, n);
+    if (given && n > 1) continue;
+    const twin = given ? (seen.get(base) ?? 0) + 1 : n;
+    if (given) seen.set(base, twin);
     out.push({
-      providerTxnId: `${accountKey}:${base}${n > 1 ? `#${n}` : ''}`,
+      providerTxnId: `${accountKey}:${base}${twin > 1 ? `#${twin}` : ''}`,
       date, amount: sign * size, currency: String(t.transaction_amount?.currency ?? '').toUpperCase(), description, counterparty,
     });
   }

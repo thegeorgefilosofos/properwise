@@ -168,9 +168,8 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
     if (r.needsMapping) { setText(raw); setHeaders(r.headers); setMap({ ...r.mapping, text: r.mapping.text.slice(0, 1) }); return; }
     setHeaders(null);
     if (!r.lines.length) { setError('Δεν βρέθηκαν κινήσεις στο αρχείο. Έλεγξε ότι είναι αντίγραφο κίνησης λογαριασμού.'); return; }
-    // Οι κινήσεις που εξόφλησαν ήδη δόση, στις ημερομηνίες του αρχείου.
-    const dates = r.lines.map(l => l.date).filter(Boolean).sort();
-    const seen = dates.length ? await bankStore.usedLineKeys(supabase, userId, dates[0], dates[dates.length - 1]) : { data: new Set<string>(), error: null };
+    // Οι κινήσεις που εξόφλησαν ήδη δόση, από αρχείο ή από τη συνδεδεμένη τράπεζα.
+    const seen = await bankStore.spentKeys(supabase, userId, r.lines);
     if (seen.error) { setError('Δεν διαβάστηκαν οι προηγούμενες αντιστοιχίσεις. Δοκίμασε ξανά.'); return; }
     const res = matchStatement(r.lines, expected(), seen.data);
     const byId = new Map(open.map(p => [p.id, p]));

@@ -38,6 +38,8 @@ const T = (o: object) => ({ entry_reference: '5561990681', transaction_amount: {
   ok('δύο ολόιδιες την ίδια ημέρα μετρούν ως δύο', a.length === 2 && a[0].providerTxnId !== a[1].providerTxnId);
   ok('το `transaction_id` δεν χρησιμοποιείται: αλλάζει από ανάγνωση σε ανάγνωση', mapTransactions([T({ ...no, transaction_id: 'x' })], 'eb', new Map())[0].providerTxnId === a[0].providerTxnId);
 }
+ok('ίδια αναφορά σε σελίδες που επικαλύπτονται: μία κίνηση', mapTransactions([T({}), T({})], 'k1', new Map()).length === 1);
+ok('ίδια αναφορά με άλλο ποσό: δύο διαφορετικές', new Set(mapTransactions([T({}), T({ transaction_amount: { currency: 'EUR', amount: '5.00' } })], 'k1', new Map()).map(t => t.providerTxnId)).size === 2);
 const AC = [{ uid: 'u1', key: 'k1' }, { uid: 'u2', key: 'k2' }];
 ok('συνεδρία και λογαριασμοί σε μία τιμή', JSON.stringify(unpackRef(packRef('s1', AC))) === JSON.stringify({ session: 's1', accounts: AC }));
 ok('ίδια αναφορά σε δύο λογαριασμούς: δύο κινήσεις', mapTransactions([T({})], 'k1', new Map())[0].providerTxnId !== mapTransactions([T({})], 'k2', new Map())[0].providerTxnId);

@@ -19,45 +19,52 @@ import type { StatementLine } from '@/lib/rent/statement';
 import { daysBetweenIso } from '@/lib/core/time';
 
 export interface OpenRent extends ExpectedRent { tenantId: string; declaredOn: string | null }
-/** Δόση που είναι ήδη πληρωμένη, χωρίς κίνηση αυτής της τράπεζας δεμένη πάνω της. */
-export interface PaidRent { id: string; tenantId: string; amount: number; rf: string; paidOn: string }
+/** Δόση που είναι ήδη πληρωμένη, χωρίς κίνηση τράπεζας δεμένη πάνω της. */
+export interface PaidRent { id: string; tenantId: string; amount: number; rf: string; paidOn: string; dueOn: string }
 /** Ολοι οι ενοικιαστές· `rent` το συμφωνημένο ποσό όσων μένουν ακόμη. */
 export interface KnownTenant { id: string; name: string; rent: number | null }
 
 /** Πόσες ημέρες πριν και μετά από την «ημέρα πληρωμής» ψάχνεται η κίνησή της. */
 const PAID_BEFORE = 10, PAID_AFTER = 5;
+/** Και όταν η κίνηση έχει το όνομά του. Κάτω από μήνα: η κατάθεση του επόμενου είναι δική του. */
+const PAID_NAMED = 25;
 const DECLARED_WINDOW = 5;
 const cents = (n: number) => Math.round(n * 100);
 const compact = (s: string) => s.replace(/\s+/g, '').toUpperCase();
 
-/** Οι πιστώσεις που μένουν ελεύθερες αφού πάρει η καθεμία πληρωμένη δόση τη δική της. */
+/**
+ * Οι πιστώσεις που μένουν ελεύθερες αφού πάρει η καθεμία πληρωμένη δόση τη δική της.
+ * Η ημέρα που γράφτηκε με το χέρι είναι συχνά η προθεσμία ή η ημέρα της
+ * καταχώρησης, όχι της κατάθεσης: μετρούν και οι δύο ημερομηνίες και, όταν η
+ * κίνηση έχει το όνομά του, με μεγαλύτερο περιθώριο. Πρώτα το πιο κοντινό ζευγάρι.
+ */
 export function unspent(credits: readonly StatementLine[], paid: readonly PaidRent[], tenants: readonly KnownTenant[]): StatementLine[] {
   const left = new Set(credits), done = new Set<string>();
   const nameOf = new Map(tenants.map(t => [t.id, t.name]));
-  const ofOther = (tenantId: string, l: StatementLine) =>
-    sharedWords(nameOf.get(tenantId) ?? '', l) < 2 && tenants.some(t => t.id !== tenantId && sharedWords(t.name, l) >= 2);
-  const spend = (rents: readonly PaidRent[], amount: number) => {
-    const { tenantId, paidOn } = rents[0];
-    let pick: StatementLine | null = null, best = Infinity;
-    for (const l of left) {
-      if (cents(l.amount) !== cents(amount) || !l.date || ofOther(tenantId, l)) continue;
-      const after = daysBetweenIso(paidOn, l.date);
-      if (after < -PAID_BEFORE || after > PAID_AFTER) continue;
-      // Η κίνηση με το όνομά του προηγείται από την ανώνυμη, μετά η πιο κοντινή.
-      const score = Math.abs(after) + (sharedWords(nameOf.get(tenantId) ?? '', l) ? 0 : 100);
-      if (score < best) { pick = l; best = score; }
-    }
-    if (pick) { left.delete(pick); rents.forEach(r => done.add(r.id)); }
-  };
   for (const l of credits) {
     const hay = compact(`${l.text} ${l.payer}`), own = paid.filter(r => r.rf && hay.includes(r.rf));
     if (own.length) { left.delete(l); own.forEach(r => done.add(r.id)); }
   }
-  for (const r of paid) if (!done.has(r.id)) spend([r], r.amount);
-  // Δύο ή τρεις μήνες με μία κατάθεση, σημειωμένοι την ίδια ημέρα.
-  const groups = new Map<string, PaidRent[]>();
-  for (const r of paid) if (!done.has(r.id)) { const k = `${r.tenantId}|${r.paidOn}`; groups.set(k, [...(groups.get(k) ?? []), r]); }
-  for (const g of groups.values()) if (g.length > 1) spend(g, g.reduce((s, r) => s + r.amount, 0));
+  // Δύο ή τρεις μήνες με μία κατάθεση, σημειωμένοι την ίδια ημέρα ή στη σειρά.
+  const singles = paid.map(r => [r]);
+  const sums = paid.flatMap(r => {
+    const next = paid.filter(x => x.tenantId === r.tenantId && x.dueOn >= r.dueOn).sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+    return [2, 3].filter(n => next.length >= n).map(n => next.slice(0, n));
+  });
+  for (const sets of [singles, sums]) {
+    const pairs = sets.flatMap(rents => [...left].flatMap(l => {
+      if (cents(l.amount) !== cents(rents.reduce((s, r) => s + r.amount, 0)) || !l.date) return [];
+      const own = sharedWords(nameOf.get(rents[0].tenantId) ?? '', l);
+      if (own < 2 && tenants.some(t => t.id !== rents[0].tenantId && sharedWords(t.name, l) >= 2)) return [];
+      const after = rents.flatMap(r => [daysBetweenIso(r.paidOn, l.date), daysBetweenIso(r.dueOn, l.date)])
+        .filter(d => (own ? Math.abs(d) <= PAID_NAMED : d >= -PAID_BEFORE && d <= PAID_AFTER)).map(Math.abs);
+      return after.length ? [{ rents, l, score: Math.min(...after) + (own ? 0 : 100) }] : [];
+    })).sort((a, b) => a.score - b.score);
+    for (const p of pairs) {
+      if (!left.has(p.l) || p.rents.some(r => done.has(r.id))) continue;
+      left.delete(p.l); p.rents.forEach(r => done.add(r.id));
+    }
+  }
   return credits.filter(l => left.has(l));
 }
 

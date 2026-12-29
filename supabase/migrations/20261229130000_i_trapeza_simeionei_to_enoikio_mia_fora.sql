@@ -91,7 +91,7 @@ grant  execute on function public.bank_sync_done(uuid, uuid, date) to service_ro
 -- ── Η αναίρεση ──────────────────────────────────────────────────────────────
 alter table public.rent_payments add column if not exists bank_rejected text[];
 comment on column public.rent_payments.bank_rejected is
-  'Αποτυπώματα κινήσεων που εξόφλησαν αυτή τη δόση και αναιρέθηκαν από τον ιδιοκτήτη. Η αυτόματη ανάγνωση δεν τις ξαναχρησιμοποιεί.';
+  'Κινήσεις που εξόφλησαν αυτή τη δόση και αναιρέθηκαν από τον ιδιοκτήτη: αποτύπωμα και «ημέρα|ποσό». Η αυτόματη ανάγνωση δεν τις ξαναχρησιμοποιεί.';
 
 create or replace function private.rent_undo_forgets_bank()
 returns trigger
@@ -99,11 +99,13 @@ language plpgsql
 security definer
 set search_path to 'public'
 as $$
-declare v_key text;
+declare v_key text; v_day date; v_amount numeric;
 begin
-  delete from rent_bank_matches where rent_payment_id = new.id returning line_key into v_key;
-  if v_key is not null and not (v_key = any (coalesce(new.bank_rejected, '{}'))) then
-    new.bank_rejected := array_append(coalesce(new.bank_rejected, '{}'), v_key);
+  delete from rent_bank_matches where rent_payment_id = new.id returning line_key, booked_on, amount into v_key, v_day, v_amount;
+  if v_day is not null then
+    -- Και ημέρα με ποσό: η ίδια κατάθεση έχει άλλο αποτύπωμα στο αντίγραφο κίνησης.
+    new.bank_rejected := (select array_agg(distinct x) from unnest(
+      coalesce(new.bank_rejected, '{}') || array[v_key, v_day::text || '|' || round(v_amount, 2)::text]) x where x is not null);
   end if;
   return new;
 end; $$;
@@ -114,30 +116,73 @@ create trigger rent_payments_undo_forgets_bank before update of paid on public.r
   for each row when (old.paid is true and new.paid is not true)
   execute function private.rent_undo_forgets_bank();
 
--- ── Μία δόση, με την απόδειξή της, ή τίποτα ─────────────────────────────────
+-- ── Μία κίνηση, όσες δόσεις εξοφλεί, με την απόδειξή τους, ή τίποτα ──────────
 create or replace function public.rent_settle_from_bank(
-  p_user uuid, p_payment uuid, p_rent_amount numeric, p_booked_on date, p_amount numeric,
+  p_user uuid, p_payments uuid[], p_rent_amounts numeric[], p_booked_on date, p_amount numeric,
   p_payer text, p_reference text, p_by text, p_line_key text, p_method text
 ) returns boolean
 language plpgsql
 security definer
 set search_path to 'public'
 as $$
-declare v record;
+declare n integer := coalesce(cardinality(p_payments), 0);
 begin
-  select id, amount, due_date, paid, bank_rejected into v from rent_payments
-   where id = p_payment and user_id = p_user for update;
-  -- Οσο απαντούσε η τράπεζα, ο ιδιοκτήτης μπορεί να τη σημείωσε ή να άλλαξε ποσό.
-  if not found or v.paid is true or v.amount is distinct from p_rent_amount then return false; end if;
-  if p_booked_on is null or p_line_key is null or p_line_key = any (coalesce(v.bank_rejected, '{}')) then return false; end if;
-  delete from rent_bank_matches where rent_payment_id = p_payment;
+  if n = 0 or n is distinct from cardinality(p_rent_amounts) or p_booked_on is null or p_line_key is null then return false; end if;
+  perform 1 from rent_payments where id = any (p_payments) and user_id = p_user order by id for update;
+  -- Οσο απαντούσε η τράπεζα, ο ιδιοκτήτης μπορεί να σημείωσε κάποια ή να άλλαξε ποσό.
+  if (select count(*) from rent_payments r join unnest(p_payments, p_rent_amounts) as x(id, amount) on x.id = r.id
+       where r.user_id = p_user and r.paid is not true and r.amount = x.amount) <> n then return false; end if;
+  -- Ή να αναίρεσε αυτή ακριβώς την κίνηση, σε όποια δόση του.
+  if exists (select 1 from rent_payments r where r.user_id = p_user and r.bank_rejected is not null
+              and r.bank_rejected && array[p_line_key, p_booked_on::text || '|' || round(p_amount, 2)::text]) then return false; end if;
+  delete from rent_bank_matches where rent_payment_id = any (p_payments);
   insert into rent_bank_matches (user_id, rent_payment_id, booked_on, amount, payer, reference, matched_by, line_key)
-  values (p_user, p_payment, p_booked_on, p_amount, left(p_payer, 140), left(p_reference, 280), p_by, left(p_line_key, 120));
+  select p_user, x, p_booked_on, p_amount, left(p_payer, 140), left(p_reference, 280), p_by, left(p_line_key, 120) from unnest(p_payments) x;
   -- Οι τέσσερις στήλες της είσπραξης μαζί, όπως το `paidFields` του lib/data/rent.ts.
-  update rent_payments
-     set paid = true, paid_date = p_booked_on, method = p_method, days_late = greatest(0, p_booked_on - coalesce(v.due_date, p_booked_on))
-   where id = p_payment;
+  update rent_payments r
+     set paid = true, paid_date = p_booked_on, method = p_method, days_late = greatest(0, p_booked_on - coalesce(r.due_date, p_booked_on))
+   where r.id = any (p_payments);
   return true;
 end; $$;
-revoke execute on function public.rent_settle_from_bank(uuid, uuid, numeric, date, numeric, text, text, text, text, text) from public, anon, authenticated;
-grant  execute on function public.rent_settle_from_bank(uuid, uuid, numeric, date, numeric, text, text, text, text, text) to service_role;
+revoke execute on function public.rent_settle_from_bank(uuid, uuid[], numeric[], date, numeric, text, text, text, text, text) from public, anon, authenticated;
+grant  execute on function public.rent_settle_from_bank(uuid, uuid[], numeric[], date, numeric, text, text, text, text, text) to service_role;
+
+-- ── Η ώρα της δήλωσης γράφεται μία φορά ─────────────────────────────────────
+-- Οι υπενθυμίσεις σωπαίνουν τέσσερις ημέρες από τη δήλωση (lib/rent/declaredQuiet.ts).
+-- Με νέα ώρα σε κάθε κλήση, όποιος κρατά τον σύνδεσμο θα τις κρατούσε σβηστές για
+-- πάντα. Το σώμα αυτούσιο από το 20261003110000· αλλάζει μόνο το `tenant_declared_at`.
+create or replace function public.declare_rent_payment(
+  p_token text, p_payment_id uuid, p_note text, p_pin text default null
+) returns boolean
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare v_gate text; v_link record; v_ok int;
+begin
+  v_gate := public.portal_pin_gate(p_token, p_pin);
+  if v_gate = 'notfound' then return false; end if;
+  if v_gate = 'locked' then raise exception 'portal_locked' using errcode = 'P0001'; end if;
+  if v_gate = 'pin' then return null; end if;
+
+  if not allow_public_submit('declare', p_token, 10, interval '1 hour') then
+    raise exception 'portal_rate_limited' using errcode = 'P0001';
+  end if;
+
+  select * into v_link from portal_links where token = p_token;
+  if not found then return false; end if;
+
+  update rent_payments rp
+     set tenant_declared = true,
+         tenant_declared_at = case when rp.tenant_declared is true then coalesce(rp.tenant_declared_at, now()) else now() end,
+         tenant_note = left(coalesce(p_note,''), 500)
+   where rp.id = p_payment_id
+     and rp.property_id = v_link.property_id::uuid
+     and rp.paid = false
+     and (v_link.tenant_id is null or rp.tenant_id = v_link.tenant_id);
+
+  get diagnostics v_ok = row_count;
+  return v_ok > 0;
+end; $$;
+revoke execute on function public.declare_rent_payment(text, uuid, text, text) from public;
+grant  execute on function public.declare_rent_payment(text, uuid, text, text) to anon, authenticated, service_role;

@@ -199,7 +199,7 @@ declare
   r uuid := 'ebebebeb-0000-4000-8000-0000000000da'; c uuid; n int; f text; x public.rent_payments;
 begin
   foreach f in array array['bank_ref_save(uuid,uuid,text)', 'bank_ref_of(uuid,uuid)', 'bank_sync_begin(uuid,uuid,integer)', 'bank_sync_done(uuid,uuid,date)',
-      'rent_settle_from_bank(uuid,uuid,numeric,date,numeric,text,text,text,text,text)'] loop
+      'rent_settle_from_bank(uuid,uuid[],numeric[],date,numeric,text,text,text,text,text)'] loop
     if has_function_privilege('anon', 'public.' || f, 'execute') or has_function_privilege('authenticated', 'public.' || f, 'execute') then
       raise exception 'ΔΙΑΡΡΟΗ: ο πελάτης καλεί την %', f;
     end if;
@@ -218,19 +218,30 @@ begin
   if (select read_through from public.bank_connection_refs where connection_id = c) <> current_date then raise exception 'Το «ως πότε διαβάστηκε» γύρισε πίσω'; end if;
 
   update public.rent_payments set paid = false, due_date = date '2026-12-05' where id = r;
-  if public.rent_settle_from_bank(b, r, 650, '2026-12-08', 650, 'Π', 'Τ', 'name', 'k1', 'M') then raise exception 'ΔΙΑΡΡΟΗ: ο Β εξόφλησε δόση του Α'; end if;
-  if public.rent_settle_from_bank(a, r, 600, '2026-12-08', 600, 'Π', 'Τ', 'name', 'k1', 'M') then raise exception 'Εξοφλήθηκε δόση με άλλο ποσό'; end if;
-  if not public.rent_settle_from_bank(a, r, 650, '2026-12-08', 650, 'Π', 'Τ', 'name', 'k1', 'M') then raise exception 'Η δόση δεν εξοφλήθηκε'; end if;
+  if public.rent_settle_from_bank(b, array[r], array[650]::numeric[], '2026-12-08', 650, 'Π', 'Τ', 'name', 'k1', 'M') then raise exception 'ΔΙΑΡΡΟΗ: ο Β εξόφλησε δόση του Α'; end if;
+  if public.rent_settle_from_bank(a, array[r], array[600]::numeric[], '2026-12-08', 600, 'Π', 'Τ', 'name', 'k1', 'M') then raise exception 'Εξοφλήθηκε δόση με άλλο ποσό'; end if;
+  if not public.rent_settle_from_bank(a, array[r], array[650]::numeric[], '2026-12-08', 650, 'Π', 'Τ', 'name', 'k1', 'M') then raise exception 'Η δόση δεν εξοφλήθηκε'; end if;
   select * into x from public.rent_payments where id = r;
   if x.paid is not true or x.paid_date <> '2026-12-08' or x.days_late <> 3 or x.method <> 'M' then raise exception 'Μισή είσπραξη: %', x; end if;
-  if public.rent_settle_from_bank(a, r, 650, '2026-12-08', 650, 'Π', 'Τ', 'name', 'k2', 'M') then raise exception 'Πληρωμένη δόση εξοφλήθηκε ξανά'; end if;
+  if public.rent_settle_from_bank(a, array[r], array[650]::numeric[], '2026-12-08', 650, 'Π', 'Τ', 'name', 'k2', 'M') then raise exception 'Πληρωμένη δόση εξοφλήθηκε ξανά'; end if;
   if (select line_key from public.rent_bank_matches where rent_payment_id = r) <> 'k1' then raise exception 'Η δεύτερη εξόφληση πείραξε την απόδειξη της πρώτης'; end if;
 
   update public.rent_payments set paid = false, paid_date = null, method = null, days_late = null where id = r;
   select count(*) into n from public.rent_bank_matches where rent_payment_id = r;
   if n <> 0 then raise exception 'Η αναίρεση άφησε την απόδειξη'; end if;
-  if public.rent_settle_from_bank(a, r, 650, '2026-12-08', 650, 'Π', 'Τ', 'name', 'k1', 'M') then raise exception 'Η κίνηση που αναιρέθηκε ξαναγύρισε'; end if;
-  if not public.rent_settle_from_bank(a, r, 650, '2026-12-09', 650, 'Π', 'Τ', 'name', 'k3', 'M') then raise exception 'Μετά την αναίρεση δεν δέχεται άλλη κίνηση'; end if;
+  if public.rent_settle_from_bank(a, array[r], array[650]::numeric[], '2026-12-08', 650, 'Π', 'Τ', 'name', 'k1', 'M') then raise exception 'Η κίνηση που αναιρέθηκε ξαναγύρισε'; end if;
+  if not public.rent_settle_from_bank(a, array[r], array[650]::numeric[], '2026-12-09', 650, 'Π', 'Τ', 'name', 'k3', 'M') then raise exception 'Μετά την αναίρεση δεν δέχεται άλλη κίνηση'; end if;
+  -- Δύο μήνες με μία κατάθεση: και οι δύο ή κανένας.
+  insert into public.rent_payments(id, user_id, property_id, tenant_id, period_year, period_month, amount, paid)
+    values ('ebebebeb-0000-4000-8000-0000000000dc', a, 'ebebebeb-0000-4000-8000-0000000000fa', 'ebebebeb-0000-4000-8000-0000000000ca', 2027, 1, 650, false);
+  if public.rent_settle_from_bank(a, array[r, 'ebebebeb-0000-4000-8000-0000000000dc']::uuid[], array[650, 650]::numeric[], '2026-12-20', 1300, 'Π', 'Τ', 'name', 'k4', 'M') then raise exception 'Εξοφλήθηκε ο ένας από τους δύο μήνες'; end if;
+  if (select paid from public.rent_payments where id = 'ebebebeb-0000-4000-8000-0000000000dc') then raise exception 'Μισή εξόφληση δύο μηνών'; end if;
+  -- Η αναίρεση ισχύει και για άλλη δόση και για άλλο αποτύπωμα της ίδιας κατάθεσης.
+  if public.rent_settle_from_bank(a, array['ebebebeb-0000-4000-8000-0000000000dc']::uuid[], array[650]::numeric[], '2026-12-08', 650, 'Π', 'Τ', 'name', 'ob1|x', 'M') then raise exception 'Η κατάθεση που αναιρέθηκε έκλεισε άλλη δόση'; end if;
+  -- Δεύτερη δήλωση δεν ανανεώνει την ώρα της πρώτης.
+  update public.rent_payments set tenant_declared = true, tenant_declared_at = now() - interval '5 days' where id = 'ebebebeb-0000-4000-8000-0000000000dc';
+  if not public.declare_rent_payment('proberentbanklink000000000000000', 'ebebebeb-0000-4000-8000-0000000000dc', '') then raise exception 'Η δήλωση δεν έγινε δεκτή'; end if;
+  if (select tenant_declared_at from public.rent_payments where id = 'ebebebeb-0000-4000-8000-0000000000dc') > now() - interval '4 days' then raise exception 'Δεύτερη δήλωση ανανέωσε την ώρα της πρώτης'; end if;
   raise notice 'probe: η τράπεζα εξοφλεί μία φορά, μόνο του κατόχου και η αναίρεση μένει';
 end $probe$;
 

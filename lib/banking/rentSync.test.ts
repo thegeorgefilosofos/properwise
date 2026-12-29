@@ -52,10 +52,10 @@ function world(o: { rents?: Row[]; conn?: Row; matches?: Row[]; tenants?: Row[];
     },
     bank_sync_done: a => { through = String(a.p_through); return true; },
     rent_settle_from_bank: a => {
-      const r = t.rent_payments.find(x => x.id === a.p_payment && x.user_id === a.p_user);
-      if (!r || r.paid || r.amount !== a.p_rent_amount) return false;
-      Object.assign(r, { paid: true, paid_date: a.p_booked_on, method: a.p_method });
-      t.rent_bank_matches.push({ user_id: a.p_user, rent_payment_id: a.p_payment, booked_on: a.p_booked_on, amount: a.p_amount, matched_by: a.p_by, line_key: a.p_line_key });
+      const ids = a.p_payments as string[], rs = ids.map(id => t.rent_payments.find(x => x.id === id && x.user_id === a.p_user));
+      if (rs.some((r, i) => !r || r.paid || r.amount !== (a.p_rent_amounts as number[])[i])) return false;
+      for (const r of rs) Object.assign(r!, { paid: true, paid_date: a.p_booked_on, method: a.p_method });
+      for (const id of ids) t.rent_bank_matches.push({ user_id: a.p_user, rent_payment_id: id, booked_on: a.p_booked_on, amount: a.p_amount, matched_by: a.p_by, line_key: a.p_line_key });
       return true;
     },
   };
@@ -106,11 +106,11 @@ async function main() {
 
   ok('δόση που σημειώθηκε με το χέρι κρατά την κίνησή της: ο επόμενος μήνας μένει', dec(await run([NIKOS], { rents: [RENT, paidNov()] })) === false);
   ok('δύο κινήσεις, η μία του πληρωμένου μήνα: κλείνει ο δεύτερος', dec(await run([TX({ ...NIKOS, date: '2026-12-20' }), TX({ ...NIKOS, providerTxnId: 'eb:2' })], { rents: [RENT, paidNov({ paid_date: '2026-12-20' })] })) === true);
-  ok('το ίδιο από ανεβασμένο αντίγραφο', dec(await run([NIKOS], { rents: [RENT, paidNov({ paid_date: '2026-12-29' })], matches: [{ user_id: 'u1', rent_payment_id: NOV.id, booked_on: '2026-12-29', line_key: 'st2|x' }] })) === false);
+  ok('το ίδιο από ανεβασμένο αντίγραφο', dec(await run([NIKOS], { rents: [RENT, paidNov({ paid_date: '2026-12-29' })], matches: [{ user_id: 'u1', rent_payment_id: NOV.id, booked_on: '2026-12-29', amount: 650, line_key: 'st2|x' }] })) === false);
   ok('μήνας που πληρώθηκε παλιά δεν τρώει τη νέα κίνηση', dec(await run([NIKOS], { rents: [RENT, paidNov({ paid_date: '2026-12-02' })] })) === true);
   ok('δύο μήνες με μία κατάθεση, σημειωμένοι με το χέρι: δεν κλείνουν δύο επόμενους', (await run([TX({ ...NIKOS, amount: 1300 })], {
     rents: [paidNov(), paidNov({ id: RID.replace('da', 'ab'), due_date: '2026-10-31', period_month: 10 }), RENT, { ...RENT, id: RID.replace('da', 'dc'), due_date: '2027-01-31', period_month: 1, period_year: 2027 }] })).r.settled.length === 0);
-  ok('δόση που έκλεισε η τράπεζα δεν τρώει δεύτερη κίνηση', dec(await run([NIKOS], { rents: [RENT, paidNov({ paid_date: '2026-12-27' })], matches: [{ user_id: 'u1', rent_payment_id: NOV.id, booked_on: '2026-12-27', line_key: 'ob1|enablebanking|rent|eb:0' }] })) === true);
+  ok('δόση που έκλεισε η τράπεζα δεν τρώει δεύτερη κίνηση', dec(await run([NIKOS], { rents: [RENT, paidNov({ paid_date: '2026-12-27' })], matches: [{ user_id: 'u1', rent_payment_id: NOV.id, booked_on: '2026-12-27', amount: 650, line_key: 'ob1|enablebanking|rent|eb:0' }] })) === true);
   ok('η αναίρεση μένει', dec(await run([NIKOS], { rents: [{ ...RENT, bank_rejected: ['ob1|enablebanking|rent|eb:1'] }] })) === false);
   ok('όσο απαντούσε η τράπεζα, τη σημείωσε ο ιδιοκτήτης: μένει η δική του ημερομηνία', await run([NIKOS], { onRead: t => { Object.assign(t.rent_payments[0], { paid: true, paid_date: '2026-12-01' }); } }).then(x => x.rent[0].paid_date === '2026-12-01' && !x.r.settled.length && !x.proofs.length));
 
@@ -120,14 +120,24 @@ async function main() {
   ok('όποιος έφυγε δεν μπερδεύει το ποσό', dec(await run([TX()], { rents: [DECL], tenants: [T1, { ...T2, monthly_rent: 650, status: 'past' }] })) === true);
   ok('δήλωση, κομμένο όνομα πληρωτή: πληρωμένο', dec(await run([TX({ counterparty: 'ΔΗΜΗΤΡΙΟΥ Ν. ΚΑΙ ΣΙΑ' })], { rents: [DECL] })) === true);
 
+  // Δεύτερη αξιολόγηση
+  ok('σημειώθηκε στην προθεσμία, μπήκε 23 ημέρες μετά: ο επόμενος μένει', dec(await run([TX({ ...NIKOS, date: '2026-11-28' })], { rents: [{ ...RENT, due_date: '2026-12-05' }, paidNov({ due_date: '2026-11-05', paid_date: '2026-11-05' })] })) === false);
+  ok('σημειώθηκε αργά, με την κατάθεσή του ορατή: κλείνει ο επόμενος', dec(await run([TX({ ...NIKOS, date: '2026-12-03' }), TX({ ...NIKOS, providerTxnId: 'eb:2' })], { rents: [RENT, paidNov({ paid_date: '2026-12-14' })] })) === true);
+  const OPEN2 = [RENT, NOV];
+  ok('η ίδια κίνηση δύο φορές εξοφλεί έναν μήνα', (await run([NIKOS, NIKOS], { rents: OPEN2 })).r.settled.length === 1);
+  const both = await run([TX({ ...NIKOS, amount: 1300 })], { rents: OPEN2 });
+  ok('δύο μήνες με μία κατάθεση κλείνουν μαζί', both.r.settled.length === 2 && both.proofs.length === 2);
+  ok('αναίρεση σε ανεβασμένο αντίγραφο: ούτε η τράπεζα την ξαναφέρνει', dec(await run([NIKOS], { rents: [{ ...RENT, bank_rejected: ['2026-12-29|650.00', 'st2|z'] }] })) === false);
+  ok('καθημερινό και επίσημο όνομα', dec(await run([TX({ counterparty: 'DIMITRIOU NIKOLAOS' })])) === true);
+
   const ONE: Row = { ...T1, full_name: 'Νίκος' };
   ok('μόνο το μικρό όνομα και κανένας άλλος με αυτό: πληρωμένο', dec(await run([NIKOS], { tenants: [ONE, T2] })) === true);
   ok('μόνο το μικρό όνομα και δεύτερος Νίκος: τίποτα', dec(await run([TX({ counterparty: 'PAPPAS NIKOS' })], { tenants: [ONE, { ...T2, full_name: 'Νίκος Παππάς', monthly_rent: 700 }] })) === false);
   ok('ίδιο ονοματεπώνυμο σε δύο μισθώσεις με ίδιο ποσό: τίποτα', dec(await run([NIKOS], { tenants: [T1, { ...T1, id: 't3' }] })) === false);
   ok('ίδιο ονοματεπώνυμο, άλλο ποσό (θέση στάθμευσης): πληρωμένο', dec(await run([NIKOS], { tenants: [T1, { ...T1, id: 't3', monthly_rent: 80 }] })) === true);
 
-  ok('διαβάζει δέκα ημέρες πίσω', rf.since === '2026-12-19' && rf.through === '2026-12-29');
-  ok('μετά από σιωπή συνεχίζει από την τελευταία επιτυχία', (await run([], { through: '2026-12-01' })).since === '2026-12-01');
+  ok('διαβάζει 45 ημέρες πίσω', rf.since === '2026-11-14' && rf.through === '2026-12-29');
+  ok('μετά από σιωπή συνεχίζει από την τελευταία επιτυχία', (await run([], { through: '2026-10-20' })).since === '2026-10-20');
   ok('αποτυχία: το «ως πότε διαβάστηκε» δεν προχωρά', lim.through === null);
   ok('χωρίς χρόνο δεν αρχίζει ανάγνωση και δεν καίει τη σειρά', await run([NIKOS], { budget: 100 }).then(x => x.calls === 0 && x.conn.last_sync_at === null && x.r.error === 'DEADLINE'));
   console.log(fail === 0 ? `✓ αυτόματη εξόφληση: ${pass} έλεγχοι` : `✗ ${fail} απέτυχαν`);

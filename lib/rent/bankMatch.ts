@@ -82,19 +82,31 @@ const SKELETON: Array<[RegExp, string]> = [
   [/v/g, 'f'], [/ng/g, 'g'], [/gk/g, 'g'], [/(.)\1+/g, '$1'],
 ];
 
-function wordKey(w: string): string {
+function sound(w: string): string {
   let s = w;
   for (const [re, to] of DIGRAPH) s = s.replace(re, to);
   s = [...s].map(ch => LETTER[ch] ?? ch).join('');
   for (const [re, to] of SKELETON) s = s.replace(re, to);
   return s.replace(/[^a-z0-9]/g, '');
 }
+const words = (name: string): string[] => String(name ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ς/g, 'σ')
+  .split(/[^\p{L}\p{N}]+/u).map(sound).filter(w => w.length >= 3);
+
+/**
+ * Το ίδιο πρόσωπο με το καθημερινό και το βαφτιστικό του: ο ιδιοκτήτης γράφει
+ * «Γιώργος», η τράπεζα «ΓΕΩΡΓΙΟΣ». Πρώτο το επίσημο. Μόνο ζεύγη που δεν σημαίνουν
+ * και άλλο όνομα· το επώνυμο εξακολουθεί να χρειάζεται.
+ */
+const SAME_NAME = [
+  'Γεώργιος Γιώργος Yiorgos Giorgos George', 'Ιωάννης Γιάννης Yiannis Yannis Giannis', 'Κωνσταντίνος Κώστας Κωστής Ντίνος Constantinos Costas', 'Δημήτριος Δημήτρης Μήτσος Dimitrios Dimitris',
+  'Νικόλαος Νίκος Νικόλας', 'Αθανάσιος Θανάσης Νάσος', 'Παναγιώτης Πάνος Τάκης', 'Βασίλειος Βασίλης', 'Χρήστος Christos', 'Ευάγγελος Βαγγέλης', 'Αντώνιος Αντώνης', 'Αναστάσιος Τάσος Αναστάσης',
+  'Σπυρίδων Σπύρος', 'Εμμανουήλ Μανώλης Μάνος', 'Μιχαήλ Μιχάλης', 'Γρηγόριος Γρηγόρης', 'Ελευθέριος Λευτέρης', 'Στυλιανός Στέλιος', 'Θεόδωρος Θοδωρής', 'Απόστολος Αποστόλης', 'Ευστάθιος Στάθης', 'Χαράλαμπος Μπάμπης Χάρης', 'Ηλίας Λιάς',
+  'Αικατερίνη Κατερίνα', 'Βασιλική Βάσω Βίκυ', 'Ευαγγελία Εύα Λίτσα', 'Γεωργία Τζωρτζίνα', 'Παναγιώτα Γιώτα', 'Κωνσταντίνα Ντίνα', 'Δήμητρα Μιμή', 'Αναστασία Νατάσα Τασούλα', 'Ειρήνη Ρένα', 'Αγγελική Αγγέλα Κική',
+];
+const FORMAL = new Map(SAME_NAME.flatMap(row => { const [first, ...rest] = words(row); return rest.map(x => [x, first] as [string, string]); }));
 
 /** Οι λέξεις ενός ονόματος ως λατινικός σκελετός, χωρίς τόνους, σε σταθερή σειρά. */
-function tokens(name: string): string[] {
-  return String(name ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ς/g, 'σ')
-    .split(/[^\p{L}\p{N}]+/u).map(wordKey).filter(w => w.length >= 3);
-}
+const tokens = (name: string): string[] => words(name).map(w => FORMAL.get(w) ?? w);
 
 /**
  * Ο πληρωτής είναι ο ενοικιαστής; Χρειάζονται δύο κοινές λέξεις, ή μία όταν

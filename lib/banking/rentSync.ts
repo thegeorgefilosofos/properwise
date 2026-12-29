@@ -16,7 +16,7 @@
 // Την απόφαση την παίρνει η βάση (`bank_sync_begin`): δύο ταυτόχρονοι δεν περνούν.
 //
 // ΤΙ ΔΕΝ ΧΑΝΕΤΑΙ. Διαβάζει από την τελευταία ανάγνωση που πέτυχε, το λιγότερο
-// δέκα ημέρες πίσω. Αν η τράπεζα σιωπήσει τρεις εβδομάδες, η επόμενη τις καλύπτει.
+// 45 ημέρες πίσω. Αν η τράπεζα σιωπήσει δύο μήνες, η επόμενη τις καλύπτει.
 //
 // ΧΩΡΙΣ ΑΠΟΔΟΧΗ ΤΗΣ ΣΥΜΒΑΣΗΣ ΕΠΕΞΕΡΓΑΣΙΑΣ ΔΕΝ ΓΡΑΦΕΤΑΙ ΤΙΠΟΤΑ: ο πληρωτής
 // είναι στοιχείο τρίτου, όπως και στο ανέβασμα αρχείου.
@@ -27,6 +27,7 @@ import * as bankStore from '@/lib/data/rentBank';
 import * as rentStore from '@/lib/data/rent';
 import * as tenantStore from '@/lib/data/tenants';
 import { rentRf } from '@/lib/rent/reference';
+import type { RentLineMatch } from '@/lib/rent/bankMatch';
 import type { StatementLine } from '@/lib/rent/statement';
 import { decide, type KnownTenant, type OpenRent, type PaidRent } from './decide';
 import { apiDedupKey, BOOK_CURRENCY } from './normalize';
@@ -34,8 +35,12 @@ import type { AisProvider, AisProviderId, ProviderTxn } from './types';
 
 export const SYNC_EVERY_MS = 6 * 3_600_000;
 export const SYNC_ON_DECLARE_MS = 10 * 60_000;
-/** Πόσες ημέρες πίσω διαβάζει πάντα, ώστε μια καθυστερημένη καταχώρηση να μη χαθεί. */
-export const LOOKBACK_DAYS = 10;
+/**
+ * Πόσες ημέρες πίσω διαβάζει πάντα. Οχι λίγες: η κατάθεση του προηγούμενου μήνα
+ * πρέπει να φαίνεται, αλλιώς μια δόση που σημειώθηκε με το χέρι θα έπαιρνε την
+ * κατάθεση του επόμενου για δική της.
+ */
+export const LOOKBACK_DAYS = 45;
 /** Ως πόσο πίσω μετά από μακρά σιωπή. */
 const MAX_LOOKBACK_DAYS = 85;
 /** Ως πόσο παλιές δόσεις κοιτά για κινήσεις που έχουν ήδη ξοδευτεί. */
@@ -124,30 +129,37 @@ export async function syncRent(db: connections.Db, userId: string, d: {
   }
   if (!read.length) return none(failed || claimed ? 'none' : 'recent', failed || undefined);
 
-  const lines = read.flatMap(x => x.lines), settled: Settled[] = [];
+  // Δύο συνδέσεις στον ίδιο λογαριασμό φέρνουν την ίδια κατάθεση δύο φορές.
+  const lines = [...new Map(read.flatMap(x => x.lines).map(l => [l.key, l])).values()], settled: Settled[] = [];
   let unsaved = '';
   if (lines.length) {
-    const days = lines.map(l => l.date).sort();
-    const seen = await bankStore.usedLineKeys(db, userId, days[0], days[days.length - 1]);
+    const seen = await bankStore.spentKeys(db, userId, lines);
     if (seen.error) return none('none', 'matches');
-    // Και όσες αναίρεσε ο ιδιοκτήτης: το «όχι» του δεν ξαναρωτιέται.
-    const spent = new Set([...seen.data, ...[...unpaid.rows, ...recent.rows].flatMap(r => r.bank_rejected ?? [])]);
-    const proofOf = new Map(proofs.data.map(m => [m.rent_payment_id, m]));
-    // Οσες έκλεισε αυτή η ανάγνωση έχουν ήδη την κίνησή τους· δεν παίρνουν δεύτερη.
-    const mine = apiDedupKey(d.provider.id, 'rent', '');
-    const paid: PaidRent[] = paidRows.filter(r => !proofOf.get(r.id)?.line_key?.startsWith(mine)).map(r => ({
-      id: r.id, tenantId: String(r.tenant_id), amount: Number(r.amount), rf: rentRf(r.id, r.period_year, r.period_month), paidOn: proofOf.get(r.id)?.booked_on ?? String(r.paid_date),
+    // Και όσες αναίρεσε ο ιδιοκτήτης, με το αποτύπωμα ή με ημέρα και ποσό (η αναίρεση
+    // μπορεί να έγινε σε ανεβασμένο αντίγραφο): το «όχι» του δεν ξαναρωτιέται.
+    const refused = new Set([...unpaid.rows, ...recent.rows].flatMap(r => r.bank_rejected ?? []));
+    const free = lines.filter(l => !seen.data.has(l.key) && !refused.has(l.key) && !refused.has(`${l.date}|${l.amount.toFixed(2)}`));
+    // Οσες έχουν απόδειξη τράπεζας έχουν ήδη την κίνησή τους· δεν παίρνουν δεύτερη.
+    const proven = new Set(proofs.data.map(m => m.rent_payment_id));
+    const paid: PaidRent[] = paidRows.filter(r => !proven.has(r.id)).map(r => ({
+      id: r.id, tenantId: String(r.tenant_id), amount: Number(r.amount), rf: rentRf(r.id, r.period_year, r.period_month), paidOn: String(r.paid_date), dueOn: r.due_date ?? String(r.paid_date),
     }));
     const byId = new Map(rows.map(r => [r.id, r]));
-    for (const m of decide(lines.filter(l => !spent.has(l.key)), open, paid, tenants)) {
-      const r = byId.get(m.expectedId)!, amount = Number(r.amount);
-      const w = await bankStore.settleOne(db, userId, amount, {
-        rent_payment_id: r.id, booked_on: m.line.date, amount: m.line.amount, payer: m.line.payer || null, reference: m.line.text || null, matched_by: m.by, line_key: m.line.key,
+    const byLine = new Map<string, RentLineMatch[]>();
+    for (const m of decide(free, open, paid, tenants)) byLine.set(m.line.key, [...(byLine.get(m.line.key) ?? []), m]);
+    for (const [key, ms] of byLine) {
+      const own = ms.map(m => byId.get(m.expectedId)!), l = ms[0].line;
+      const w = await bankStore.settleLine(db, userId, {
+        rents: own.map(r => ({ id: r.id, amount: Number(r.amount) })),
+        proof: { booked_on: l.date, amount: l.amount, payer: l.payer || null, reference: l.text || null, matched_by: ms[0].by, line_key: key },
       }, METHOD);
       if (w.error) unsaved = w.error;
       if (!w.done) continue;
-      settled.push({ month: r.period_month, year: r.period_year, amount });
-      if (r.tenant_id && r.property_id) await calendar.setRentDuePaid(db, r.tenant_id, r.property_id, r.period_year, r.period_month, true);
+      for (const r of own) {
+        settled.push({ month: r.period_month, year: r.period_year, amount: Number(r.amount) });
+        // Η υπενθύμιση ακολουθεί· αν δεν γραφτεί, η είσπραξη έχει ήδη γίνει.
+        if (r.tenant_id && r.property_id) await calendar.setRentDuePaid(db, r.tenant_id, r.property_id, r.period_year, r.period_month, true).catch(() => null);
+      }
     }
   }
   // Προχωρά μόνο αν γράφτηκαν όλα: αλλιώς η επόμενη ανάγνωση τα ξαναβλέπει.
