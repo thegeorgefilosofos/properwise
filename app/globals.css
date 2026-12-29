@@ -10322,6 +10322,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .ct-tile { min-height: 0; padding: 10px 14px; gap: 8px; }
   .ct-tile-ico { width: 28px; height: 28px; border-radius: 8px; }
   .ct-tile[data-known] { flex-direction: row; flex-wrap: wrap; justify-content: space-between; text-align: start; min-height: 56px; }
+  /* Μεγάλο όνομα («Ασφάλεια κατοικίας») γυρίζει το ίδιο σε δεύτερη σειρά: το ποσό
+     έπεφτε από κάτω αριστερά, ενώ όλα τα άλλα στέκονται δεξιά. */
+  .ct-tile[data-known] .ct-tile-top { flex: 1 1 96px; justify-content: flex-start; }
 }
 /* Το άθροισμα των παγίων στην κεφαλίδα: απλό κείμενο με εικονίδιο. Ως γεμάτο
    χάπι έμοιαζε με κουμπί που δεν πατιέται (αξιολόγηση 2, Μ7). */
