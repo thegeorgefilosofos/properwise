@@ -19,21 +19,31 @@
 // lib/rent/payQrDecode.test.ts το αποκωδικοποιεί με jsQR. Χωρίς όνομα
 // δικαιούχου το πρότυπο δεν επιτρέπει QR: μένει η αντιγραφή.
 //
+// IRIS (29/12/2026, lib/rent/iris.ts). Οταν ο ιδιοκτήτης έχει ορίσει κινητό και
+// το ποσό χωρά στο ημερήσιο όριο, ανοίγει πρώτο: στο κινητό είναι ένα πεδίο
+// δέκα ψηφίων αντί για 27 χαρακτήρες. Το IBAN μένει ένα πάτημα δίπλα. Εδώ δεν
+// ξεκινά καμία πληρωμή· αντιγράφονται στοιχεία.
+//
 // Τα χρήματα πάνε από την τράπεζα του ενοικιαστή στον λογαριασμό του
 // ιδιοκτήτη· η σελίδα δεν αγγίζει τίποτα.
 // ═══════════════════════════════════════════════════════════════════════════
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { T, Btn, IconBtn } from '@/components/Theme';
+import { T, Btn, IconBtn, Segmented } from '@/components/Theme';
 import { epcPayload, PAY_QR } from '@/lib/rent/epcQr';
 import { copyAmount, payDetailsText } from '@/lib/rent/payCopy';
 import { ibanGroups } from '@/lib/portal/view';
 import { groupRf } from '@/lib/rent/reference';
+import { irisDetailsText, irisFits, irisMobile, IRIS_DAY_MAX } from '@/lib/rent/iris';
+import { displayPhone } from '@/lib/core/greek';
+import { fe } from '@/lib/core/format';
 
 export interface PayRentWords {
   qrHint: string; qrAlt: string; beneficiary: string; iban: string; amount: string;
   reference: string; referenceNote: string; copy: string; copied: string;
   copyAll: string; copiedAll: string; share: string;
+  /** Η επιλογή IRIS ή IBAN και τα λόγια του IRIS, με το ημερήσιο όριο ήδη γραμμένο. */
+  way: string; phone: string; copyPhone: string; irisHow: string; irisLimit: string; standing: string;
 }
 
 /** Τα ελληνικά της κάρτας. Τα αγγλικά τα δίνει η σελίδα (PORTAL_EN). */
@@ -42,6 +52,10 @@ const EL: PayRentWords = {
   beneficiary: 'Δικαιούχος', iban: 'IBAN', amount: 'Ποσό', reference: 'Αιτιολογία',
   referenceNote: 'Η αιτιολογία γράφεται ακριβώς έτσι.', copy: 'Αντιγραφή', copied: 'Αντιγράφηκε',
   copyAll: 'Αντιγραφή στοιχείων πληρωμής', copiedAll: 'Αντιγράφηκαν', share: 'Κοινοποίηση',
+  way: 'Τρόπος πληρωμής', phone: 'Κινητό', copyPhone: 'Αντιγραφή κινητού',
+  irisHow: 'Άνοιξε το IRIS στην εφαρμογή της τράπεζάς σου και επικόλλησε το κινητό.',
+  irisLimit: `Χωρίς χρέωση για ιδιώτες, έως ${fe(IRIS_DAY_MAX)} την ημέρα.`,
+  standing: 'Για να πληρώνεται κάθε μήνα μόνο του, βάλε πάγια εντολή στην τράπεζά σου.',
 };
 
 const COPIED_MS = 2000;
@@ -57,7 +71,9 @@ export function ibanShown(iban: string): ReactNode {
   ));
 }
 
-export default function PayRent({ iban, beneficiary, amount, amountText, rf, period, primary = true, w = EL }: {
+export default function PayRent({ iris, iban, beneficiary, amount, amountText, rf, period, primary = true, w = EL }: {
+  /** Κινητό με ενεργό IRIS, όπως το έδωσε η πύλη (`payee.iris`). */
+  iris?: string | null;
   iban: string; beneficiary: string | null; amount: number; amountText: string; rf: string;
   /** «Δεκέμβριος 2026»: ποια δόση πληρώνει. Κενό όταν οφείλεται μόνο μία. */
   period: string;
@@ -67,6 +83,9 @@ export default function PayRent({ iban, beneficiary, amount, amountText, rf, per
 }) {
   const payload = beneficiary ? epcPayload({ name: beneficiary, iban, amount, reference: rf }) : null;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const mobile = irisFits(amount) ? irisMobile(iris) : null;
+  const [picked, setPicked] = useState<'iris' | 'iban'>('iris');
+  const way = mobile ? picked : 'iban';
   const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
@@ -74,12 +93,14 @@ export default function PayRent({ iban, beneficiary, amount, amountText, rf, per
     let live = true;
     void import('@/lib/qr').then(m => { if (live && canvas.current) m.drawQrToCanvas(canvas.current, payload, PAY_QR); });
     return () => { live = false; };
-  }, [payload]);
+  }, [payload, way]);
   // Το φύλλο κοινοποίησης υπάρχει κυρίως σε κινητά. Στον διακομιστή «όχι», ώστε
   // η πρώτη απόδοση να ταιριάζει με το HTML.
   const canShare = useSyncExternalStore(noop, () => typeof navigator.share === 'function', () => false);
 
-  const all = payDetailsText({ beneficiary, iban, amount, rf }, { beneficiary: w.beneficiary, iban: w.iban, amount: w.amount, reference: w.reference });
+  const all = way === 'iris' && mobile
+    ? irisDetailsText({ phone: mobile, amount, rf }, { phone: w.phone, amount: w.amount, reference: w.reference })
+    : payDetailsText({ beneficiary, iban, amount, rf }, { beneficiary: w.beneficiary, iban: w.iban, amount: w.amount, reference: w.reference });
   const copy = async (key: string, value: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -92,8 +113,9 @@ export default function PayRent({ iban, beneficiary, amount, amountText, rf, per
   };
 
   const rows: Array<{ key: string; label: string; shown: ReactNode; value: string; num: boolean }> = [
+    ...(way === 'iris' && mobile ? [{ key: 'phone', label: w.phone, shown: displayPhone(mobile), value: mobile, num: true }] : []),
     ...(beneficiary ? [{ key: 'name', label: w.beneficiary, shown: beneficiary, value: beneficiary.trim(), num: false }] : []),
-    { key: 'iban', label: w.iban, shown: ibanShown(iban), value: iban.replace(/\s+/g, '').toUpperCase(), num: true },
+    ...(way === 'iban' ? [{ key: 'iban', label: w.iban, shown: ibanShown(iban), value: iban.replace(/\s+/g, '').toUpperCase(), num: true }] : []),
     { key: 'amount', label: w.amount, shown: amountText, value: copyAmount(amount), num: true },
     ...(rf ? [{ key: 'rf', label: w.reference, shown: groupRf(rf), value: rf, num: true }] : []),
   ];
@@ -103,10 +125,23 @@ export default function PayRent({ iban, beneficiary, amount, amountText, rf, per
     <div data-pay-rent style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {period && <div style={{ ...small, fontWeight: 600, color: 'var(--text-primary)' }}>{period}</div>}
 
+      {mobile && (
+        <Segmented label={w.way} value={way} onChange={setPicked} fill
+          options={[{ value: 'iris', label: 'IRIS' }, { value: 'iban', label: w.iban }]} />
+      )}
+
+      {way === 'iris' && <div style={{ ...small, fontSize: 15, color: 'var(--text-primary)', textWrap: 'pretty' }}>{w.irisHow}</div>}
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <Btn variant={primary ? 'primary' : 'secondary'} field onClick={() => { void copy('all', all); }}>
-          {copied === 'all' ? <><Check size={16} aria-hidden="true" />{w.copiedAll}</> : w.copyAll}
-        </Btn>
+        {way === 'iris' && mobile ? (
+          <Btn variant={primary ? 'primary' : 'secondary'} field onClick={() => { void copy('phone', mobile); }}>
+            {copied === 'phone' ? <><Check size={16} aria-hidden="true" />{w.copied}</> : w.copyPhone}
+          </Btn>
+        ) : (
+          <Btn variant={primary ? 'primary' : 'secondary'} field onClick={() => { void copy('all', all); }}>
+            {copied === 'all' ? <><Check size={16} aria-hidden="true" />{w.copiedAll}</> : w.copyAll}
+          </Btn>
+        )}
         {canShare && <Btn variant="ghost" field onClick={() => { void share(); }}>{w.share}</Btn>}
       </div>
 
@@ -137,9 +172,10 @@ export default function PayRent({ iban, beneficiary, amount, amountText, rf, per
           ))}
         </dl>
         {rf && <div style={{ ...small, marginTop: 4 }}>{w.referenceNote}</div>}
+        <div style={{ ...small, marginTop: 4, textWrap: 'pretty' }}>{way === 'iris' ? w.irisLimit : w.standing}</div>
       </div>
 
-      {payload && (
+      {way === 'iban' && payload && (
         <div className="pay-qr" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
           {/* Το λευκό και η ζώνη ησυχίας τα ζωγραφίζει το ίδιο το canvas. Χωρίς
               στρογγυλεμένες γωνίες: θα έκοβαν τη ζώνη ησυχίας στο σκοτεινό θέμα. */}

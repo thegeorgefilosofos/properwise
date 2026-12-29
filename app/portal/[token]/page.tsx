@@ -40,6 +40,7 @@ import { PHOTO_TYPES } from '@/lib/portal/uploadSlot';
 import { preparePhoto, PHOTO_SAY } from '@/lib/portal/photoPrep';
 import { rentRf } from '@/lib/rent/reference';
 import PayRent, { ibanShown } from './PayRent';
+import { IRIS_DAY_MAX } from '@/lib/rent/iris';
 import { athensToday } from '@/lib/core/time';
 import { grDate } from '@/lib/core/format';
 import { readRecords, type PortalRecords } from '@/lib/portal/records';
@@ -54,7 +55,7 @@ interface PortalData {
   total_due: number;
   payment_link: string | null;
   /** Ο λογαριασμός είσπραξης (20261208110000): ο IBAN του ενοικιαστή ή του ιδιοκτήτη και ο δικαιούχος. */
-  payee?: { iban: string | null; beneficiary: string | null } | null;
+  payee?: { iban: string | null; beneficiary: string | null; iris?: string | null } | null;
 }
 
 const eur = (n: number | null) => (n == null ? feOr(null) : feAuto(n));
@@ -623,11 +624,12 @@ export default function TenantPortal() {
                 </div>
               )}
               {iban && payItem && (
-                <PayRent iban={iban} beneficiary={beneficiary} amount={payItem.amount} amountText={money(payItem.amount)}
+                <PayRent iris={data.payee?.iris} iban={iban} beneficiary={beneficiary} amount={payItem.amount} amountText={money(payItem.amount)}
                   rf={rentRf(payItem.id, payItem.year, payItem.month)} period="" primary={false}
                   w={E ? { qrHint: E.qrHint, qrAlt: E.qrAlt, beneficiary: E.beneficiary, iban: 'IBAN', amount: E.amount,
                     reference: E.reference, referenceNote: E.referenceNote, copy: E.copy, copied: E.copied,
-                    copyAll: E.copyAll, copiedAll: E.copiedAll, share: E.share } : undefined} />
+                    copyAll: E.copyAll, copiedAll: E.copiedAll, share: E.share, way: E.way, phone: E.irisPhone, copyPhone: E.copyPhone,
+                    irisHow: E.irisHow, irisLimit: E.irisLimit.replace('{x}', money(IRIS_DAY_MAX)), standing: E.standing } : undefined} />
               )}
               {iban && !payItem && (
                 <dl style={{ margin: 0 }}>

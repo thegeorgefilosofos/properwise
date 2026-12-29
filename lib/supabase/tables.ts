@@ -1655,6 +1655,7 @@ export interface RentPayeeRow {
   user_id: string | null;
   iban: string;
   beneficiary: string;
+  iris_phone: string | null;
   updated_at: string;
 }
 
