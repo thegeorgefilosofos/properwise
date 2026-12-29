@@ -111,6 +111,12 @@ const respond: Responder = (call) => {
   // Η ΠΡΩΤΗ ΕΙΣΟΔΟΣ ΚΡΑΤΑ ΘΕΣΗ ΓΙΑ ΤΗΝ ΑΝΑΙΡΕΣΗ (myaade_imports) ΠΡΙΝ ΓΡΑΨΕΙ:
   // χωρίς ταυτότητα πίσω, η καταχώρηση σταματά πριν από το πρώτο ακίνητο.
   if (call.op === 'insert' && call.single) return { data: { id: `${call.table}-${++seq}` }, error: null };
+  // Η ΕΞΟΦΛΗΣΗ ΛΕΕΙ ΠΟΣΕΣ ΓΡΑΜΜΕΣ ΑΛΛΑΞΕ (`markPaidIfOpen`, lib/data/rent.ts): χωρίς γραμμή πίσω
+  // η δουλειά «bank» έβγαζε «Δεν καταχωρήθηκε», δηλαδή μετρούσε σφάλμα του διπλού.
+  if (call.op === 'update' && call.table === 'rent_payments') {
+    const id = call.filters.find(f => f[0] === 'eq' && f[1] === 'id')?.[2];
+    return { data: call.single ? { id } : [{ id }], error: null };
+  }
   if (call.op !== 'select') return { data: null, error: null };
   if (call.table === 'mydata_docs') return { data: mydataLive ? MYDATA_DOCS : [], error: null };
   const rows = bench.rows[call.table];

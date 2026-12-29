@@ -20,3 +20,10 @@ export function tenantPreview(input: { start: string; end: string; rent: number 
     .map(p => p.due_date).filter(d => !end || d <= end);
   return { next: dues.find(d => d >= today) ?? null, past: dues.some(d => d < today) };
 }
+
+/** Οι τρεις ημέρες που αρχίζει συνήθως μια μίσθωση: η 1η αυτού του μήνα, η σημερινή, η 1η του επόμενου. */
+export function startChoices(today: string): string[] {
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
+  const next = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
+  return [...new Set([`${today.slice(0, 7)}-01`, today, next])];
+}

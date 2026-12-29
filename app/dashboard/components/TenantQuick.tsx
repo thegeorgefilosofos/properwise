@@ -11,14 +11,14 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useId, useState, type ReactNode } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fe, Segmented, TT } from '@/components/Theme';
+import { ChipToggle, fe, Segmented, TT } from '@/components/Theme';
 import { notifyError } from '@/components/Toast';
 import * as tenantStore from '@/lib/data/tenants';
 import { ensureDpa } from '@/lib/legal/dpa';
 import { athensToday } from '@/lib/core/time';
 import { grDate } from '@/lib/core/format';
 import { TENANT_FIELDS } from '@/lib/property/fields';
-import { tenantPreview } from '@/lib/onboarding/tenantPreview';
+import { startChoices, tenantPreview } from '@/lib/onboarding/tenantPreview';
 import { CIVIL_LEASE } from '@/lib/guides/leaseCivil';
 import { useAppEn } from '@/lib/i18n/appEn';
 import type { WizardEn } from '@/lib/i18n/en/app/wizard';
@@ -105,6 +105,14 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField }: {
         )}
         <Field label={W ? W.tenant.start : tenantLabelOf('tenant.lease_start')}><DatePicker value={leaseStart} onChange={v => { setLeaseStart(v); suggestEnd(v, category); onTyped(); }} /></Field>
         <Field label={W ? W.tenant.end : tenantLabelOf('tenant.lease_end')}><DatePicker value={leaseEnd} onChange={v => { setLeaseEnd(v); setEndSuggested(false); onTyped(); }} /></Field>
+        {/* Ο ΜΗΝΑΣ ΑΡΧΙΖΕΙ ΣΥΝΗΘΩΣ ΤΗΝ 1η: ένα πάτημα αντί για ημερολόγιο και ημέρα. Σβήνουν μόλις γραφτεί. */}
+        {!leaseStart && (
+          <div role="group" aria-label={W ? W.tenant.start : tenantLabelOf('tenant.lease_start')} className="wiz-tenant-days">
+            {startChoices(athensToday()).map(d => (
+              <ChipToggle key={d} on={false} size="lg" onClick={() => { setLeaseStart(d); suggestEnd(d, category); onTyped(); }}>{grDate(d)}</ChipToggle>
+            ))}
+          </div>
+        )}
         {endSuggested && <p className="wiz-tenant-note">{W ? W.tenant.minYears(CIVIL_LEASE.residentialMinYears) : `Λήξη στα ${CIVIL_LEASE.residentialMinYears}\u00a0έτη, το ελάχιστο για κατοικία.`}</p>}
       </div>
       {preview.past && typed && (

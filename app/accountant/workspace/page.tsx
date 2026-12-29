@@ -23,7 +23,7 @@
 import { Dots } from '@/components/DotRow';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Card, Btn, Skeleton, Chip, ChipToggle, EmptyState, Modal } from '@/components/Theme';
+import { T, TT, Card, Btn, Skeleton, Chip, ChipToggle, EmptyState, Modal, Disclosure } from '@/components/Theme';
 import { TextInput, CustomSelect } from '@/app/dashboard/components/UIComponents';
 import { ActionMenu } from '@/components/ActionMenu';
 import {
@@ -135,6 +135,12 @@ function ItemRow({ text, note, children, fill }: { text: React.ReactNode; note?:
       )}
     </li>
   );
+}
+
+/** Ένα εργαλείο της πύλης: ανοιχτό όσο η λίστα είναι άδεια, μία γραμμή όταν υπάρχουν πελάτες. */
+function ToolRow({ folded, title, children }: { folded: boolean; title: string; children: React.ReactNode }) {
+  if (!folded) return <>{children}</>;
+  return <Disclosure className="acc-tool po-noprint" summary={title}>{children}</Disclosure>;
 }
 
 export default function AccountantWorkspace() {
@@ -725,14 +731,29 @@ export default function AccountantWorkspace() {
           ΑΦΜ, χωρίς πακέτο (20261221170000), οπότε η κάρτα φαίνεται και στον
           λογαριασμό γραφείου. Τη δεύτερη άρνηση, αν λείπει κάτι, τη λέει η
           ίδια η κάρτα με τα λόγια της βάσης. Η ανταμοιβή μόνο σε μέλος γραφείου. */}
-      {firm && <FirmReward db={supabase} label={label} />}
-      {/* Ο ΣΥΝΔΕΣΜΟΣ ΠΡΙΝ ΑΠΟ ΤΟ EMAIL (23/12/2026): ένας σύνδεσμος και ένα QR για
-          Viber, WhatsApp και email, χωρίς τη διεύθυνση κάθε πελάτη. Η πρόσκληση
-          με email μένει από κάτω, για όσους η διεύθυνση είναι ήδη γνωστή. */}
-      {me && <ClientLink db={supabase} userId={me.id} firmName={firm?.name ?? null} firmTerms={!!firm && termsGap(firm) === null} label={label} />}
-      <BulkInvite db={supabase} label={label} />
-      {MydataCard && me && <MydataCard db={supabase} userId={me.id} onSecondStep={() => setSecondStep(true)} />}
-      {me && <ExportFormatCard db={supabase} userId={me.id} />}
+      {/* ΠΡΩΤΑ ΟΙ ΠΕΛΑΤΕΣ (29/12/2026). Ο σύνδεσμος, το QR, η πρόσκληση με email, το
+          myDATA και η μορφή αρχείων έπιαναν δύο οθόνες τηλεφώνου πάνω από τον πρώτο
+          πελάτη, σε κάθε επίσκεψη. Με πελάτες γίνονται τρεις γραμμές που ανοίγουν·
+          χωρίς πελάτες μένουν ανοιχτά, γιατί τότε είναι η πρώτη κίνηση. Κλειστά
+          μένουν στημένα: το myDATA κρατά το κλειδί μόνο όσο ζει η κάρτα του. */}
+      <ToolRow folded={rows === null || ordered.length > 0} title={A ? A.inviteClients : 'Πρόσκληση πελατών'}>
+        {firm && <FirmReward db={supabase} label={label} />}
+        {/* Ο ΣΥΝΔΕΣΜΟΣ ΠΡΙΝ ΑΠΟ ΤΟ EMAIL (23/12/2026): ένας σύνδεσμος και ένα QR για
+            Viber, WhatsApp και email, χωρίς τη διεύθυνση κάθε πελάτη. Η πρόσκληση
+            με email μένει από κάτω, για όσους η διεύθυνση είναι ήδη γνωστή. */}
+        {me && <ClientLink db={supabase} userId={me.id} firmName={firm?.name ?? null} firmTerms={!!firm && termsGap(firm) === null} label={label} />}
+        <BulkInvite db={supabase} label={label} />
+      </ToolRow>
+      {MydataCard && me && (
+        <ToolRow folded={rows === null || ordered.length > 0} title={A ? 'myDATA' : 'Σύνδεση myDATA'}>
+          <MydataCard db={supabase} userId={me.id} onSecondStep={() => setSecondStep(true)} />
+        </ToolRow>
+      )}
+      {me && (
+        <ToolRow folded={rows === null || ordered.length > 0} title={A ? A.clientFiles : 'Αρχεία πελατών'}>
+          <ExportFormatCard db={supabase} userId={me.id} />
+        </ToolRow>
+      )}
       </>}
 
       {/* ΤΑ ΦΙΛΤΡΑ ΤΟΥ ΓΡΑΦΕΙΟΥ, ΜΙΑ ΣΕΙΡΑ CHIPS (design-audit-3 §Πύλη 2· «πιο

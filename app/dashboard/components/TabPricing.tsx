@@ -36,7 +36,7 @@ import * as expenses from '@/lib/data/expenses'
 import * as calendar from '@/lib/data/calendar'
 import { AadePill } from '@/components/AadeLink';
 import { InfoHint } from './InfoHint';
-import { T, PageTitle, KPIGrid, InfoBanner, Btn, Segmented, SecHdr, EmptyState, Skeleton, SkeletonKPIs, LinkBtn, fe, feWhole, fd, fp, fn, pressable, formGrid, fieldRow, Bar, ABSENT_SHORT } from '@/components/Theme';
+import { Disclosure, T, PageTitle, KPIGrid, InfoBanner, Btn, Segmented, SecHdr, EmptyState, Skeleton, SkeletonKPIs, LinkBtn, fe, feWhole, fd, fp, fn, pressable, formGrid, fieldRow, Bar, ABSENT_SHORT } from '@/components/Theme';
 import { navLabel } from '@/lib/nav/labels';
 import { isTabPurchasable } from '@/lib/billing/entitlements';
 import { shortTermYearSummary, isHouseType } from '@/lib/tax/shortTermTax';
@@ -689,12 +689,11 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
      εικονοστοιχεία πριν από τα ποσά της στήλης από κάτω της. Τώρα είναι η
      πρώτη γραμμή της ίδιας στήλης και η πρόταση λέει μόνο νύχτες και εποχή.
      Στη λεπτομέρεια ημέρας η τιμή γράφεται ήδη από πάνω, οπότε εκεί δεν μπαίνει. */
-  const priceLine = (date: string, price: number, end?: string, showPrice = false) => {
+  const priceLine = (date: string, price: number, end?: string) => {
     const b = guestPriceBreakdown(date, price, { sqm: propertySqm ?? null, isHouse, platformFeeRate: feeRate });
     const change = levyChange(date, end);
     const after = change ? guestPriceBreakdown(change.date, price, { sqm: propertySqm ?? null, isHouse, platformFeeRate: feeRate }) : null;
     const steps: MoneyStep[] = [
-      ...(showPrice ? [{ key: 'price', label: (R ? `${R.suggestedPrice3}${R.night2}` : 'Προτεινόμενη τιμή/νύχτα'), amount: price, kind: 'in' as const }] : []),
       { key: 'levy', label: (R ? R.climateResilienceLevy : 'Τέλος ανθεκτικότητας'), amount: b.climateLevy, kind: 'out' },
       { key: 'gross', label: (R ? R.declarableGross : 'Δηλωτέο ακαθάριστο'), amount: b.declarableGross, kind: 'total' },
     ];
@@ -902,7 +901,11 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                     </div>
                     {/* Και εδώ, όχι μόνο στη λεπτομέρεια ημέρας: η τιμή προσφοράς
                         είναι ακριβώς η στιγμή που ο χρήστης υπολογίζει «τι βγάζω». */}
-                    {priceLine(g.start, g.fillPrice, g.end, true)}
+                    {/* ΜΙΑ ΓΡΑΜΜΗ, Η ΠΡΑΞΗ ΑΠΟ ΚΑΤΩ (29/12/2026): πέντε γραμμές ανά κενό έσπρωχναν
+                        το ημερολόγιο τιμών δύο οθόνες κάτω. Φαίνεται η τιμή· η πράξη ανοίγει. */}
+                    <Disclosure lazy className="po-disc-flat" summary={R ? `${R.suggestedPrice3}${R.night2}` : 'Προτεινόμενη τιμή/νύχτα'} meta={fe(g.fillPrice)} style={{ marginTop: 8 }}>
+                      {priceLine(g.start, g.fillPrice, g.end)}
+                    </Disclosure>
                   </div>
                 ))}
               </div>

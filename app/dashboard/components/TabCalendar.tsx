@@ -89,6 +89,10 @@ import { cssRect, cssViewW, cssViewH } from '@/lib/core/cssZoom'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { useNarrow } from '@/components/useNarrow'
 
+// Η «Αργότερα» έφτανε τις 39 γραμμές, τρεις οθόνες τηλεφώνου κάτω από ό,τι λήγει τώρα.
+// Ως οκτώ ανοίγει μόνη της· πάνω από εκεί μένει κλειστή, με το πλήθος της στον τίτλο.
+const LATER_OPEN_MAX = 8
+
 /** Τα παράγωγα που γράφονται αυτή τη στιγμή: ένα πάτημα, μία γραμμή. */
 const PERSISTING=new Set<string>()
 
@@ -968,7 +972,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
           {pastNotices.length>0&&<Section title={C ? C.sections[1] : 'Περασμένες υπενθυμίσεις'} color="var(--text-secondary)" events={pastNotices} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} desc bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {thisWeek.length>0&&<Section title={C ? C.sections[2] : 'Επόμενες 7 ημέρες'} color="var(--accent)" events={thisWeek} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {thisMonth.length>0&&<Section title={C ? C.sections[3] : 'Σε 8 ως 30 ημέρες'} color="var(--text-secondary)" events={thisMonth} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
-          {later.length>0&&<Section title={C ? C.sections[4] : 'Αργότερα'} color="var(--text-secondary)" events={later} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
+          {later.length>0&&<Section title={C ? C.sections[4] : 'Αργότερα'} color="var(--text-secondary)" events={later} collapsed={later.length>LATER_OPEN_MAX} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {done.length>0&&<Section title={C ? C.sections[5] : 'Ολοκληρωμένα και ακυρωμένα'} color="var(--text-tertiary)" events={done} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} collapsed desc bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {/* ΧΩΡΙΣ ΥΠΟΔΕΙΞΕΙΣ (minimal, 15/12/2026): η ατζέντα δεν έχει ημέρες να
               πατηθούν, το «Νέο» είναι από πάνω και ο τίτλος του φίλτρου λέει ήδη ότι
