@@ -65,8 +65,9 @@ import { runWeeklyDigest } from '@/lib/digest/weeklyRun';
 import { weeklyDeps } from '@/lib/digest/weeklyLoad';
 import { SITE } from '@/lib/core/site';
 import { aisConfigError } from '@/lib/banking/provider';
-import { autoSettle } from '@/lib/banking/auto';
+import { autoSettle, WAIT } from '@/lib/banking/auto';
 import { SYNC_EVERY_MS } from '@/lib/banking/rentSync';
+import { waitsForConfirm, type Declaration } from '@/lib/rent/declaredQuiet';
 import { activeUsers } from '@/lib/data/bankConnections';
 
 /**
@@ -141,8 +142,11 @@ export async function POST(request: Request) {
   if (aisConfigError(process.env) === '') {
     const connected = await activeUsers(db);
     if (connected.error) void reportRoute('api/push', 'rent sync: connections not read', { status: 502, code: connected.error });
+    // Οι ειδοποιήσεις δεν περιμένουν αργές τράπεζες: όσοι δεν χώρεσαν είναι πρώτοι αύριο.
+    const stop = Date.now() + WAIT.morningAll;
     for (const id of connected.ids) {
-      const r = await autoSettle(db, id, SYNC_EVERY_MS, process.env);
+      if (Date.now() >= stop) { log(`τράπεζα: ${connected.ids.length - bank.users} μένουν για την επόμενη φορά`); break; }
+      const r = await autoSettle(db, id, SYNC_EVERY_MS, process.env, WAIT.morning);
       bank.users++; bank.settled += r.settled.length; if (r.error) bank.failed++;
     }
     log(`τράπεζα: ${bank.users} συνδεδεμένοι · ${bank.settled} δόσεις πληρώθηκαν · ${bank.failed} χωρίς απάντηση`);
@@ -196,11 +200,10 @@ export async function POST(request: Request) {
       checklist.openOfUser<DeadlineTask>(db, userId, 'id,property_id,description,due_date,note,calendar_event_id'),
       bills.ofUser<DeadlineBill>(db, userId, 'id,property_id,name,type,amount,due_date,paid',
         { unpaid: true, dueFrom: from, dueTo: to }),
-      // Οσες δήλωσε ο ενοικιαστής ΔΕΝ ξαναχτυπούν ως ληξιπρόθεσμες: ο ιδιοκτήτης
-      // ειδοποιήθηκε τη στιγμή της δήλωσης (lib/push/declared.ts) και τις έχει
-      // πρώτες στο «Σήμερα», για επιβεβαίωση.
-      rent.ofUser<DeadlineRent & { tenant_declared: boolean | null }>(db, userId, 'id,property_id,amount,due_date,paid,period_year,period_month,tenant_declared',
-        { unpaid: true, dueFrom: from, dueTo: to }).then(rs => rs.filter(r => r.tenant_declared !== true)),
+      // Οσες δήλωσε ο ενοικιαστής σωπαίνουν λίγες ημέρες: ο ιδιοκτήτης ειδοποιήθηκε
+      // τη στιγμή της δήλωσης (lib/push/declared.ts) και τις έχει πρώτες στο «Σήμερα».
+      rent.ofUser<DeadlineRent & Declaration>(db, userId, 'id,property_id,amount,due_date,paid,period_year,period_month,tenant_declared,tenant_declared_at',
+        { unpaid: true, dueFrom: from, dueTo: to }).then(rs => rs.filter(r => !waitsForConfirm(r, Date.now()))),
     ]);
 
     // Οι εμφανίσεις της σειράς με τους κανόνες του ημερολογίου· ληξιπρόθεσμο

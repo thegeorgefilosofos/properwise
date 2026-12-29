@@ -69,8 +69,14 @@ export async function saveMatches(db: Db, userId: string, rows: BankMatch[]): Pr
   return { error };
 }
 
-/** Αναίρεση: σβήνει τις αντιστοιχίσεις αυτών των δόσεων. */
-export async function removeMatches(db: Db, paymentIds: string[]): Promise<{ error: DbError | null }> {
-  const { error } = await db.from('rent_bank_matches').delete().in('rent_payment_id', paymentIds);
-  return { error };
+// Η αναίρεση δεν σβήνει από εδώ: όταν η δόση γυρίζει στο απλήρωτο, η βάση
+// παίρνει μαζί την απόδειξη και θυμάται την κίνηση (20261229130000).
+
+/** ΜΟΝΟ με πελάτη υπηρεσίας: δόση και απόδειξη μαζί, ή `false` αν δεν είναι πια ανοιχτή. */
+export async function settleOne(service: Db, userId: string, rentAmount: number, m: BankMatch, method: string): Promise<{ done: boolean; error: string }> {
+  const { data, error } = await service.rpc('rent_settle_from_bank', {
+    p_user: userId, p_payment: m.rent_payment_id, p_rent_amount: rentAmount, p_booked_on: m.booked_on, p_amount: m.amount,
+    p_payer: m.payer, p_reference: m.reference, p_by: m.matched_by, p_line_key: m.line_key, p_method: method,
+  });
+  return { done: data === true, error: error?.code ?? '' };
 }

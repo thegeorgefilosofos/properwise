@@ -276,6 +276,19 @@ export function markPaid(
   return db.from(TABLE).update({ ...extra, ...paidFields(dueDate, paidDate, method) }).eq('id', id);
 }
 
+/**
+ * Είσπραξη μόνο αν η δόση είναι ακόμη απλήρωτη. Για ό,τι γράφει από λίστα που
+ * μπορεί να πάλιωσε: η τράπεζα την έκλεισε στο μεταξύ και μια δεύτερη εγγραφή θα
+ * άλλαζε ημερομηνία και θα τη γύριζε πίσω αν αποτύγχανε το επόμενο βήμα.
+ */
+export async function markPaidIfOpen(
+  db: Db, id: string, dueDate: string | null | undefined, paidDate: string, method: string | null,
+): Promise<{ changed: boolean; error: DbError | null }> {
+  const { data, error } = await db.from(TABLE).update(paidFields(dueDate, paidDate, method))
+    .eq('id', id).not('paid', 'is', true).select('id');
+  return { changed: !!data?.length, error: error as DbError | null };
+}
+
 /** Ακύρωση είσπραξης. */
 export function markUnpaid(db: Db, id: string) {
   return db.from(TABLE).update(unpaidFields()).eq('id', id);

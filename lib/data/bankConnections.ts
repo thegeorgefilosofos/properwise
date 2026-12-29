@@ -109,8 +109,24 @@ export async function refOf(service: Db, userId: string, id: string): Promise<{ 
   const { data, error } = await service.rpc('bank_ref_of', { p_connection: id, p_user: userId });
   return { ref: typeof data === 'string' && data ? data : null, error: error?.code ?? '' };
 }
-/** ΜΟΝΟ με πελάτη υπηρεσίας: ποιοι χρήστες έχουν ενεργή σύνδεση. */
+/**
+ * ΜΟΝΟ με πελάτη υπηρεσίας. Παίρνει τη σύνδεση για ανάγνωση, ή `null` αν διαβάστηκε
+ * μέσα στο διάστημα ή τη διαβάζει κάποιος άλλος αυτή τη στιγμή. Η βάση κρίνει
+ * (`bank_sync_begin`), ώστε δύο ταυτόχρονοι να μην περάσουν μαζί.
+ */
+export async function claim(service: Db, userId: string, id: string, gapMs: number): Promise<{ got: { ref: string; readThrough: string | null } | null; error: string }> {
+  const { data, error } = await service.rpc('bank_sync_begin', { p_connection: id, p_user: userId, p_gap_seconds: Math.round(gapMs / 1000) });
+  const r = (data as Array<{ external_ref: string; read_through: string | null }> | null)?.[0];
+  return { got: r?.external_ref ? { ref: r.external_ref, readThrough: r.read_through } : null, error: error?.code ?? '' };
+}
+/** ΜΟΝΟ με πελάτη υπηρεσίας: η ανάγνωση ως αυτή την ημέρα ολοκληρώθηκε. */
+export async function readUntil(service: Db, userId: string, id: string, day: string): Promise<{ error: string }> {
+  const { error } = await service.rpc('bank_sync_done', { p_connection: id, p_user: userId, p_through: day });
+  return { error: error?.code ?? '' };
+}
+/** ΜΟΝΟ με πελάτη υπηρεσίας: ποιοι χρήστες έχουν ενεργή σύνδεση, πρώτα όσοι περιμένουν περισσότερο. */
 export async function activeUsers(service: Db): Promise<{ ids: string[]; error: string }> {
-  const { data, error } = await service.from(TABLE).select('user_id').eq('status', 'active').limit(1000);
+  const { data, error } = await service.from(TABLE).select('user_id').eq('status', 'active')
+    .order('last_sync_at', { ascending: true, nullsFirst: true }).limit(1000);
   return { ids: [...new Set((data ?? []).map(r => String(r.user_id)))], error: error?.code ?? '' };
 }

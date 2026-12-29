@@ -18,6 +18,13 @@ export const BANK_ON = process.env.NEXT_PUBLIC_AIS_ON === '1';
 
 interface Connection { id: string; institutionId: string; institutionName: string; status: string; state: { usable: boolean; needsRenewal: boolean; message: string } }
 
+/** Τι λέγεται στην επιστροφή από την τράπεζα. */
+const BACK = {
+  ok: 'Η τράπεζα συνδέθηκε. Τα ενοίκια θα σημειώνονται μόνα τους.',
+  no: 'Η σύνδεση δεν ολοκληρώθηκε. Τίποτα δεν άλλαξε.',
+  account: 'Δεν εγκρίθηκε ο λογαριασμός όπου μπαίνει το ενοίκιο. Στην επόμενη προσπάθεια διάλεξέ τον στην τράπεζα.',
+} as const;
+
 async function ask<R>(body: Record<string, string>): Promise<R | null> {
   try {
     const r = await fetch('/api/banking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -32,7 +39,7 @@ export default function BankConnect({ onChanged }: { onChanged: () => void }) {
   const [banks, setBanks] = useState<Array<{ id: string; name: string }> | null>(null);
   const [bank, setBank] = useState('');
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<'ok' | 'no' | null>(null);
+  const [result, setResult] = useState<keyof typeof BACK | null>(null);
 
   const load = useCallback(async () => {
     const j = await fetch('/api/banking').then(r => (r.ok ? r.json() : null), () => null) as { available?: boolean; connections?: Connection[] } | null;
@@ -45,7 +52,7 @@ export default function BankConnect({ onChanged }: { onChanged: () => void }) {
       setOwn(cs);
       // Επιστροφή από την τράπεζα: λέγεται μία φορά και φεύγει από τη διεύθυνση.
       const u = new URL(window.location.href), r = u.searchParams.get('bank');
-      if (r === 'ok' || r === 'no') { setResult(r); u.searchParams.delete('bank'); window.history.replaceState(window.history.state, '', u); }
+      if (r === 'ok' || r === 'no' || r === 'account') { setResult(r); u.searchParams.delete('bank'); window.history.replaceState(window.history.state, '', u); }
     });
     return () => { live = false; };
   }, [load]);
@@ -77,7 +84,7 @@ export default function BankConnect({ onChanged }: { onChanged: () => void }) {
   const row = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' as const, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' };
   return (
     <div data-bank-connect style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {result && <div role="status"><InfoBanner tone={result === 'ok' ? 'positive' : 'warning'}>{result === 'ok' ? 'Η τράπεζα συνδέθηκε. Τα ενοίκια θα σημειώνονται μόνα τους.' : 'Η σύνδεση δεν ολοκληρώθηκε. Τίποτα δεν άλλαξε.'}</InfoBanner></div>}
+      {result && <div role="status"><InfoBanner tone={result === 'ok' ? 'positive' : 'warning'}>{BACK[result]}</InfoBanner></div>}
       {own.map(c => (
         <div key={c.id} style={row}>
           <div style={{ minWidth: 0 }}>

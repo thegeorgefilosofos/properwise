@@ -195,6 +195,7 @@ export interface BankConnectionRefsRow {
   connection_id: string | null;
   external_ref: string;
   created_at: string;
+  read_through: string | null;
 }
 
 export interface BankConnectionsRow {
@@ -1684,6 +1685,7 @@ export interface RentPaymentsRow {
   paid: boolean | null;
   paid_date: string | null;
   days_late: number | null;
+  bank_rejected: string[] | null;
 }
 
 export interface ReportBrandingRow {

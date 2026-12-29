@@ -28,7 +28,7 @@ import { requireSecondStep } from '@/lib/auth/secondStep';
 import { sameOrigin, ORIGIN_DENIED } from '@/lib/api/origin';
 import { siteUrl } from '@/lib/core/site';
 import { aisConfigError, getAisProvider } from '@/lib/banking/provider';
-import { autoSettle, eligible } from '@/lib/banking/auto';
+import { autoSettle, eligible, WAIT } from '@/lib/banking/auto';
 import { SYNC_ON_DECLARE_MS } from '@/lib/banking/rentSync';
 import * as connections from '@/lib/data/bankConnections';
 import * as bankStore from '@/lib/data/rentBank';
@@ -39,7 +39,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const back = (result: 'ok' | 'no') => NextResponse.redirect(siteUrl(`/dashboard?tab=tenant&bank=${result}`), 303);
+const back = (result: 'ok' | 'no' | 'account') => NextResponse.redirect(siteUrl(`/dashboard?tab=tenant&bank=${result}`), 303);
 const NOT_NOW = 'Η τράπεζα δεν απάντησε. Νέα προσπάθεια σε λίγο.';
 
 async function who() {
@@ -72,10 +72,13 @@ export async function GET(request: Request) {
       const service = createServiceClient();
       const { error } = await connections.saveRef(service, user.id, state, f.externalRef);
       if (error) throw Object.assign(new Error('ref'), { code: error });
-      await connections.patch(supabase, user.id, state, { status: 'active', consent_expires_at: f.consentExpiresAt, last_error: null });
-      await autoSettle(service, user.id, 0, process.env);
+      const on = await connections.patch(supabase, user.id, state, { status: 'active', consent_expires_at: f.consentExpiresAt, last_error: null });
+      if (on.error) throw on.error;
+      await autoSettle(service, user.id, 0, process.env, WAIT.owner);
       return back('ok');
     } catch (e) {
+      // Ενέκρινε άλλον λογαριασμό από αυτόν που μπαίνει το ενοίκιο: δεν χάλασε τίποτα.
+      if (codeOf(e) === 'RENT_ACCOUNT_MISSING') return back('account');
       void reportRoute('api/banking', 'connection not finished', { status: 502, code: codeOf(e) });
       return back('no');
     }
@@ -108,7 +111,7 @@ export async function POST(request: Request) {
   try {
     if (b.op === 'banks') return NextResponse.json({ banks: (await provider.institutions('GR')).map(x => ({ id: x.id, name: x.name })) });
     if (b.op === 'sync') {
-      const r = await autoSettle(createServiceClient(), user.id, SYNC_ON_DECLARE_MS, process.env);
+      const r = await autoSettle(createServiceClient(), user.id, SYNC_ON_DECLARE_MS, process.env, WAIT.owner);
       if (r.error) void reportRoute('api/banking', 'rent sync', { status: 502, code: r.error });
       return NextResponse.json({ settled: r.settled.length, skipped: r.skipped, failed: !!r.error });
     }

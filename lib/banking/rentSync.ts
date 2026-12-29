@@ -6,42 +6,45 @@
 // διαβάζει το αντίγραφο κίνησης (lib/rent/bankMatch.ts). Η κίνηση που εξόφλησε
 // τη δόση μένει ως απόδειξη (`rent_bank_matches`)· καμία άλλη δεν γράφεται.
 //
-// ΠΟΤΕ ΕΞΟΦΛΕΙ ΜΟΝΟ ΤΟΥ:
-//   · η αιτιολογία έχει την αναφορά RF της δόσης και το ποσό είναι ίσο·
-//   · ο πληρωτής είναι ο ενοικιαστής και το ποσό είναι ίσο·
-//   · ο ενοικιαστής ΔΗΛΩΣΕ ότι πλήρωσε, το ποσό είναι ίσο, η κίνηση είναι
-//     κοντά στη δήλωση και δεν υπάρχει δεύτερη δόση ή δεύτερη πίστωση με το
-//     ίδιο ποσό. Στο IRIS το όνομα έρχεται συχνά κομμένο.
-// Το ποσό μόνο του δεν αρκεί ποτέ· μένει πρόταση στην κάρτα της τράπεζας.
+// ΠΟΤΕ ΕΞΟΦΛΕΙ ΜΟΝΟ ΤΟΥ: οι κανόνες είναι στο lib/banking/decide.ts. Το ποσό
+// μόνο του δεν αρκεί ποτέ και στην αμφιβολία η δόση μένει απλήρωτη.
 //
 // ΠΟΤΕ ΡΩΤΑ ΤΗΝ ΤΡΑΠΕΖΑ. Πολλές τράπεζες επιτρέπουν τέσσερις αναγνώσεις την
 // ημέρα χωρίς τον χρήστη μπροστά (τεκμηρίωση του παρόχου). Γι' αυτό: κάθε έξι
 // ώρες το πολύ, εκτός από τη στιγμή που ο ενοικιαστής δηλώνει πληρωμή, όπου
 // αρκούν δέκα λεπτά. Αν η τράπεζα αρνηθεί για το όριό της, η σύνδεση δεν χαλά.
+// Την απόφαση την παίρνει η βάση (`bank_sync_begin`): δύο ταυτόχρονοι δεν περνούν.
+//
+// ΤΙ ΔΕΝ ΧΑΝΕΤΑΙ. Διαβάζει από την τελευταία ανάγνωση που πέτυχε, το λιγότερο
+// δέκα ημέρες πίσω. Αν η τράπεζα σιωπήσει τρεις εβδομάδες, η επόμενη τις καλύπτει.
 //
 // ΧΩΡΙΣ ΑΠΟΔΟΧΗ ΤΗΣ ΣΥΜΒΑΣΗΣ ΕΠΕΞΕΡΓΑΣΙΑΣ ΔΕΝ ΓΡΑΦΕΤΑΙ ΤΙΠΟΤΑ: ο πληρωτής
 // είναι στοιχείο τρίτου, όπως και στο ανέβασμα αρχείου.
 // ═══════════════════════════════════════════════════════════════════════════
+import * as calendar from '@/lib/data/calendar';
 import * as connections from '@/lib/data/bankConnections';
 import * as bankStore from '@/lib/data/rentBank';
 import * as rentStore from '@/lib/data/rent';
 import * as tenantStore from '@/lib/data/tenants';
 import { rentRf } from '@/lib/rent/reference';
-import { matchStatement, type ExpectedRent, type RentLineMatch, type StatementMatch } from '@/lib/rent/bankMatch';
 import type { StatementLine } from '@/lib/rent/statement';
-import { writeSettlement } from '@/lib/rent/settleFromBank';
-import { daysBetweenIso } from '@/lib/core/time';
+import { decide, type KnownTenant, type OpenRent, type PaidRent } from './decide';
 import { apiDedupKey, BOOK_CURRENCY } from './normalize';
 import type { AisProvider, AisProviderId, ProviderTxn } from './types';
 
 export const SYNC_EVERY_MS = 6 * 3_600_000;
 export const SYNC_ON_DECLARE_MS = 10 * 60_000;
-/** Πόσες ημέρες πίσω διαβάζει, ώστε μια καθυστερημένη καταχώρηση να μη χαθεί. */
+/** Πόσες ημέρες πίσω διαβάζει πάντα, ώστε μια καθυστερημένη καταχώρηση να μη χαθεί. */
 export const LOOKBACK_DAYS = 10;
-const DECLARED_WINDOW = 5;
+/** Ως πόσο πίσω μετά από μακρά σιωπή. */
+const MAX_LOOKBACK_DAYS = 85;
+/** Ως πόσο παλιές δόσεις κοιτά για κινήσεις που έχουν ήδη ξοδευτεί. */
+const PAID_DUE_DAYS = 150;
+/** Κάτω από τόσο χρόνο δεν αρχίζει νέα ανάγνωση: θα έκαιγε τη σειρά της σύνδεσης. */
+const MIN_BUDGET_MS = 3_000;
 const METHOD = 'Τραπεζική κατάθεση';
-/** Κωδικοί του παρόχου που λένε «όχι τώρα», όχι «χάλασε». */
-const RETRY_LATER = new Set(['ASPSP_RATE_LIMIT_EXCEEDED', 'ASPSP_TIMEOUT', 'ASPSP_ERROR']);
+/** Κωδικοί που λένε «όχι τώρα», όχι «χάλασε». */
+const RETRY_LATER = new Set(['ASPSP_RATE_LIMIT_EXCEEDED', 'ASPSP_TIMEOUT', 'ASPSP_ERROR', 'DEADLINE']);
 const GONE = new Set(['EXPIRED_SESSION', 'CLOSED_SESSION', 'REVOKED_SESSION', 'SESSION_DOES_NOT_EXIST', 'WRONG_SESSION_STATUS']);
 
 /** Οι πιστώσεις της τράπεζας ως γραμμές αντιγράφου. Μόνο ευρώ. */
@@ -53,86 +56,102 @@ export function creditLines(txns: readonly ProviderTxn[], provider: AisProviderI
   }));
 }
 
-export interface OpenRent extends ExpectedRent { declaredOn: string | null }
-
-/** Οι βέβαιες, μαζί με όσες βεβαιώνει η δήλωση του ενοικιαστή. */
-export function certain(m: StatementMatch, open: readonly OpenRent[], credits: readonly StatementLine[]): RentLineMatch[] {
-  const cents = (n: number) => Math.round(n * 100);
-  return m.matches.filter(x => {
-    if (x.sure) return true;
-    const e = open.find(o => o.id === x.expectedId);
-    if (!e?.declaredOn || x.by !== 'amount' || !x.line.date) return false;
-    return Math.abs(daysBetweenIso(e.declaredOn, x.line.date)) <= DECLARED_WINDOW
-      && open.filter(o => cents(o.amount) === cents(e.amount)).length === 1
-      && credits.filter(l => cents(l.amount) === cents(e.amount)).length === 1;
-  });
-}
-
 export interface Settled { month: number; year: number; amount: number }
 export interface SyncResult { settled: Settled[]; read: number; skipped: 'none' | 'dpa' | 'recent' | 'no-connection' | 'nothing-open'; error?: string }
 
-interface RentRow { id: string; amount: number | null; due_date: string | null; period_year: number; period_month: number; tenant_id: string | null; tenant_declared: boolean | null; tenant_declared_at: string | null }
+const RENT_COLUMNS = 'id,amount,due_date,period_year,period_month,tenant_id,property_id,paid,paid_date,tenant_declared,tenant_declared_at,bank_rejected';
+interface RentRow {
+  id: string; amount: number | null; due_date: string | null; period_year: number; period_month: number; tenant_id: string | null; property_id: string | null;
+  paid: boolean | null; paid_date: string | null; tenant_declared: boolean | null; tenant_declared_at: string | null; bank_rejected: string[] | null;
+}
+type TenantRow = { id: string; full_name: string | null; monthly_rent: number | null; status: string | null; move_out_date: string | null };
 
 /**
  * Ενας χρήστης, όλες οι συνδέσεις του. ΜΟΝΟ με πελάτη υπηρεσίας: διαβάζει το
  * αναγνωριστικό του παρόχου. Κάθε ανάγνωση δεμένη στο `userId`.
  */
 export async function syncRent(db: connections.Db, userId: string, d: {
-  provider: AisProvider; now: number; today: string; minGapMs: number; dpaAccepted: boolean;
+  provider: AisProvider; today: string; minGapMs: number; dpaAccepted: boolean;
+  /** Ως πότε (ms) περιμένει ο καλών. */
+  until: number;
 }): Promise<SyncResult> {
   const none = (skipped: SyncResult['skipped'], error?: string): SyncResult => ({ settled: [], read: 0, skipped, ...(error ? { error } : {}) });
+  const ago = (n: number) => new Date(Date.parse(`${d.today}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
   if (!d.dpaAccepted) return none('dpa');
   const own = await connections.ofUser(db, userId);
   if (own.error) return none('none', 'connections');
   const active = own.connections.filter(c => c.state.usable && c.provider === d.provider.id);
   if (!active.length) return none('no-connection');
-  const ready = active.filter(c => !c.lastSyncAt || d.now - Date.parse(c.lastSyncAt) >= d.minGapMs);
-  if (!ready.length) return none('recent');
 
-  const rents = await rentStore.ofUserWithError<RentRow>(db, userId, 'id,amount,due_date,period_year,period_month,tenant_id,tenant_declared,tenant_declared_at', { unpaid: true });
-  if (rents.error) return none('none', 'rents');
-  const rows = rents.rows.filter(r => Number(r.amount) > 0 && r.due_date && r.tenant_id);
+  const [unpaid, recent, people] = await Promise.all([
+    rentStore.ofUserWithError<RentRow>(db, userId, RENT_COLUMNS, { unpaid: true }),
+    rentStore.ofUserWithError<RentRow>(db, userId, RENT_COLUMNS, { dueFrom: ago(PAID_DUE_DAYS) }),
+    tenantStore.ofUserWithError<TenantRow>(db, userId, 'id,full_name,monthly_rent,status,move_out_date'),
+  ]);
+  if (unpaid.error || recent.error) return none('none', 'rents');
+  if (people.error) return none('none', 'tenants');
+  const rows = unpaid.rows.filter(r => Number(r.amount) > 0 && r.due_date && r.tenant_id);
   if (!rows.length) return none('nothing-open');
-  const names = await tenantStore.ofUserWithError<{ id: string; full_name: string | null }>(db, userId, tenantStore.NAME_COLUMNS);
-  if (names.error) return none('none', 'tenants');
-  const nameOf = new Map(names.rows.map(t => [t.id, t.full_name ?? '']));
+  const paidRows = recent.rows.filter(r => r.paid === true && r.paid_date && Number(r.amount) > 0 && r.tenant_id);
+  const proofs = await bankStore.matchesFor(db, paidRows.map(r => r.id));
+  if (proofs.error) return none('none', 'matches');
+
+  const tenants: KnownTenant[] = people.rows.map(t => ({ id: t.id, name: t.full_name ?? '', rent: t.monthly_rent !== null && !tenantStore.hasLeft(t) ? Number(t.monthly_rent) : null }));
+  const nameOf = new Map(tenants.map(t => [t.id, t.name]));
   const open: OpenRent[] = rows.map(r => ({
     id: r.id, amount: Number(r.amount), dueDate: String(r.due_date), rf: rentRf(r.id, r.period_year, r.period_month), tenantName: nameOf.get(String(r.tenant_id)) ?? '', label: '',
-    declaredOn: r.tenant_declared && r.tenant_declared_at ? r.tenant_declared_at.slice(0, 10) : null,
+    tenantId: String(r.tenant_id), declaredOn: r.tenant_declared && r.tenant_declared_at ? r.tenant_declared_at.slice(0, 10) : null,
   }));
 
-  const since = new Date(Date.parse(`${d.today}T00:00:00Z`) - LOOKBACK_DAYS * 86_400_000).toISOString().slice(0, 10);
-  const lines: StatementLine[] = [];
-  let failed = '';
-  for (const c of ready) {
-    const { ref, error } = await connections.refOf(db, userId, c.id);
+  const read: Array<{ id: string; lines: StatementLine[] }> = [];
+  let failed = '', claimed = false;
+  for (const c of active) {
+    if (d.until - Date.now() < MIN_BUDGET_MS) { failed = 'DEADLINE'; break; }
+    const { got, error } = await connections.claim(db, userId, c.id, d.minGapMs);
     if (error) failed = error;
-    if (!ref) continue;
+    if (!got) continue;
+    claimed = true;
+    const from = got.readThrough && got.readThrough < ago(LOOKBACK_DAYS) ? got.readThrough : ago(LOOKBACK_DAYS);
     try {
-      lines.push(...creditLines(await d.provider.transactions(ref, since), d.provider.id));
-      await connections.patch(db, userId, c.id, { last_sync_at: new Date(d.now).toISOString(), last_error: null });
+      read.push({ id: c.id, lines: creditLines(await d.provider.transactions(got.ref, from < ago(MAX_LOOKBACK_DAYS) ? ago(MAX_LOOKBACK_DAYS) : from, d.until), d.provider.id) });
+      if (c.lastError) await connections.patch(db, userId, c.id, { last_error: null });
     } catch (e) {
       const code = String((e as { code?: string }).code ?? 'NETWORK');
       failed = code;
-      await connections.patch(db, userId, c.id, GONE.has(code) ? { status: 'expired', last_error: code }
-        // Και η αποτυχία μετρά ως ανάγνωση: αλλιώς κάθε άνοιγμα θα ξαναχτυπούσε.
-        : { last_sync_at: new Date(d.now).toISOString(), last_error: RETRY_LATER.has(code) ? null : code });
+      if (GONE.has(code)) await connections.patch(db, userId, c.id, { status: 'expired', last_error: code });
+      else if (!RETRY_LATER.has(code)) await connections.patch(db, userId, c.id, { last_error: code });
     }
   }
-  if (!lines.length) return { ...none('none', failed || undefined) };
+  if (!read.length) return none(failed || claimed ? 'none' : 'recent', failed || undefined);
 
-  const days = lines.map(l => l.date).sort();
-  const seen = await bankStore.usedLineKeys(db, userId, days[0], days[days.length - 1]);
-  if (seen.error) return none('none', 'matches');
-  const sure = certain(matchStatement(lines, open, seen.data), open, lines.filter(l => !seen.data.has(l.key)));
-  if (!sure.length) return { settled: [], read: lines.length, skipped: 'none', ...(failed ? { error: failed } : {}) };
-  const byId = new Map(rows.map(r => [r.id, r]));
-  const done = await writeSettlement(db, userId, sure.map(m => ({
-    payment: { id: m.expectedId, due_date: byId.get(m.expectedId)?.due_date ?? null },
-    match: { rent_payment_id: m.expectedId, booked_on: m.line.date, amount: m.line.amount, payer: m.line.payer || null, reference: m.line.text || null, matched_by: m.by, line_key: m.line.key },
-  })), METHOD);
-  return {
-    settled: done.ids.map(id => { const r = byId.get(id)!; return { month: r.period_month, year: r.period_year, amount: Number(r.amount) }; }),
-    read: lines.length, skipped: 'none', ...(done.refused ? { error: done.refused } : failed ? { error: failed } : {}),
-  };
+  const lines = read.flatMap(x => x.lines), settled: Settled[] = [];
+  let unsaved = '';
+  if (lines.length) {
+    const days = lines.map(l => l.date).sort();
+    const seen = await bankStore.usedLineKeys(db, userId, days[0], days[days.length - 1]);
+    if (seen.error) return none('none', 'matches');
+    // Και όσες αναίρεσε ο ιδιοκτήτης: το «όχι» του δεν ξαναρωτιέται.
+    const spent = new Set([...seen.data, ...[...unpaid.rows, ...recent.rows].flatMap(r => r.bank_rejected ?? [])]);
+    const proofOf = new Map(proofs.data.map(m => [m.rent_payment_id, m]));
+    // Οσες έκλεισε αυτή η ανάγνωση έχουν ήδη την κίνησή τους· δεν παίρνουν δεύτερη.
+    const mine = apiDedupKey(d.provider.id, 'rent', '');
+    const paid: PaidRent[] = paidRows.filter(r => !proofOf.get(r.id)?.line_key?.startsWith(mine)).map(r => ({
+      id: r.id, tenantId: String(r.tenant_id), amount: Number(r.amount), rf: rentRf(r.id, r.period_year, r.period_month), paidOn: proofOf.get(r.id)?.booked_on ?? String(r.paid_date),
+    }));
+    const byId = new Map(rows.map(r => [r.id, r]));
+    for (const m of decide(lines.filter(l => !spent.has(l.key)), open, paid, tenants)) {
+      const r = byId.get(m.expectedId)!, amount = Number(r.amount);
+      const w = await bankStore.settleOne(db, userId, amount, {
+        rent_payment_id: r.id, booked_on: m.line.date, amount: m.line.amount, payer: m.line.payer || null, reference: m.line.text || null, matched_by: m.by, line_key: m.line.key,
+      }, METHOD);
+      if (w.error) unsaved = w.error;
+      if (!w.done) continue;
+      settled.push({ month: r.period_month, year: r.period_year, amount });
+      if (r.tenant_id && r.property_id) await calendar.setRentDuePaid(db, r.tenant_id, r.property_id, r.period_year, r.period_month, true);
+    }
+  }
+  // Προχωρά μόνο αν γράφτηκαν όλα: αλλιώς η επόμενη ανάγνωση τα ξαναβλέπει.
+  if (!unsaved) for (const x of read) await connections.readUntil(db, userId, x.id, d.today);
+  const error = unsaved || failed;
+  return { settled, read: lines.length, skipped: 'none', ...(error ? { error } : {}) };
 }

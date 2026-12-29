@@ -103,15 +103,24 @@ function tokens(name: string): string[] {
 export function samePayer(tenantName: string, payer: string): boolean {
   const t = new Set(tokens(tenantName)), p = new Set(tokens(payer));
   if (!t.size || !p.size) return false;
-  let shared = 0;
-  for (const w of t) if (p.has(w)) shared++;
+  const shared = common(t, p);
   return shared >= 1 && shared >= Math.min(2, t.size, p.size);
 }
+const common = (a: ReadonlySet<string>, b: ReadonlySet<string>) => [...a].filter(w => b.has(w)).length;
 
 /** Ολο το όνομα του ενοικιαστή μέσα στο κείμενο της κίνησης. */
 function nameInText(tenantName: string, text: string): boolean {
   const t = tokens(tenantName), x = new Set(tokens(text));
   return t.length >= 2 && t.every(w => x.has(w));
+}
+
+/**
+ * Πόσες λέξεις του ονόματος έχει η κίνηση. Οταν η τράπεζα δεν δίνει πληρωτή,
+ * μετρά μόνο ολόκληρο το όνομα μέσα στο κείμενο· μία λέξη εκεί δεν λέει τίποτα.
+ */
+export function sharedWords(tenantName: string, l: Pick<StatementLine, 'payer' | 'text'>): number {
+  const t = new Set(tokens(tenantName));
+  return l.payer.trim() ? common(t, new Set(tokens(l.payer))) : nameInText(tenantName, l.text) ? t.size : 0;
 }
 
 // ── Ποσά και ημέρες ─────────────────────────────────────────────────────────

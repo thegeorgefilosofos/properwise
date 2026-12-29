@@ -109,14 +109,18 @@ export interface AisProvider {
     Promise<{ externalRef: string; authUrl: string; consentExpiresAt: string | null }>;
   /**
    * Ο χρήστης γύρισε από την τράπεζα: ο κωδικός της επιστροφής γίνεται σύνδεση.
-   * Με `rentIban`, κρατιέται μόνο ο λογαριασμός είσπραξης αν υπάρχει ανάμεσά τους.
+   * Με `rentIban` κρατιέται μόνο ο λογαριασμός είσπραξης· αν λείπει, η σύνδεση
+   * κλείνει και πετιέται σφάλμα με κωδικό `RENT_ACCOUNT_MISSING`.
    */
   finishConnection(code: string, rentIban: string | null):
-    Promise<{ externalRef: string; consentExpiresAt: string | null; accounts: number; rentAccount: boolean }>;
+    Promise<{ externalRef: string; consentExpiresAt: string | null }>;
   /** Διακοπή και στην πλευρά της τράπεζας όπου γίνεται. */
   close(externalRef: string): Promise<void>;
   /** Η κατάσταση μιας σύνδεσης, όπως τη βλέπει ο πάροχος. */
   connectionStatus(externalRef: string): Promise<{ status: ConnectionStatus; consentExpiresAt: string | null }>;
-  /** Οι κινήσεις μιας σύνδεσης, από την ημερομηνία και μετά. */
-  transactions(externalRef: string, since: string | null): Promise<ProviderTxn[]>;
+  /**
+   * Οι κινήσεις μιας σύνδεσης, από την ημερομηνία και μετά: ΟΛΕΣ ή σφάλμα, ποτέ
+   * μισές. `until` (ms) είναι η ώρα που ο καλών παύει να περιμένει.
+   */
+  transactions(externalRef: string, since: string | null, until?: number): Promise<ProviderTxn[]>;
 }

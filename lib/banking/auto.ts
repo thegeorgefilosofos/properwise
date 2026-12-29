@@ -33,14 +33,19 @@ export function settledMessage(list: readonly Settled[], lang: Locale): PushMess
   return { title: 'Μπήκε το ενοίκιο', body: `${one ? `Ενοίκιο${g ? ` ${g}` : ''}` : `${list.length} δόσεις`}, ${total}. Σημειώθηκε ως πληρωμένο.`, url: PUSH_URL };
 }
 
-export async function autoSettle(service: SupabaseClient, userId: string, minGapMs: number, env: Env): Promise<SyncResult> {
+/** Πόσο περιμένει ο καθένας την τράπεζα. Η δήλωση του ενοικιαστή και η πρωινή σειρά
+ *  έχουν κι άλλη δουλειά μετά· ο ιδιοκτήτης που πάτησε το κουμπί περιμένει. */
+export const WAIT = { declare: 12_000, morning: 12_000, morningAll: 60_000, owner: 40_000 } as const;
+
+export async function autoSettle(service: SupabaseClient, userId: string, minGapMs: number, env: Env, waitMs: number): Promise<SyncResult> {
+  const until = Date.now() + waitMs;
   const off: SyncResult = { settled: [], read: 0, skipped: 'no-connection' };
   if (!eligible(userId, env)) return off;
   try {
     const { data, error } = await service.auth.admin.getUserById(userId);
     if (error) return { ...off, error: 'user' };
     const meta = data.user?.user_metadata;
-    const r = await syncRent(service, userId, { provider: getAisProvider(env), now: Date.now(), today: athensToday(), minGapMs, dpaAccepted: dpaAccepted(meta) });
+    const r = await syncRent(service, userId, { provider: getAisProvider(env), today: athensToday(), until, minGapMs, dpaAccepted: dpaAccepted(meta) });
     const keys = vapidKeys(env);
     if (r.settled.length && !('missing' in keys)) {
       const msg = settledMessage(r.settled, msgLocale(meta));

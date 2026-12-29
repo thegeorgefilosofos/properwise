@@ -23,9 +23,12 @@
 // λείπει το πρώτο, το αποτύπωμα βγαίνει από ημέρα, ποσό, κείμενο και πληρωτή,
 // με αύξοντα για όσες είναι ολόιδιες την ίδια ημέρα.
 //
-// ΔΙΑΒΑΖΕΤΑΙ Ο ΛΟΓΑΡΙΑΣΜΟΣ ΕΙΣΠΡΑΞΗΣ. Οταν ένας από τους λογαριασμούς της
-// συγκατάθεσης έχει τον IBAN που έχει ορίσει ο ιδιοκτήτης, κρατιέται μόνο αυτός·
-// οι υπόλοιποι δεν ρωτιούνται ποτέ.
+// Μπροστά μπαίνει το αποτύπωμα του λογαριασμού (`identification_hash`, ίδιο σε κάθε
+// συγκατάθεση): η αναφορά μιας τράπεζας είναι μοναδική μόνο μέσα στον λογαριασμό.
+//
+// ΔΙΑΒΑΖΕΤΑΙ ΜΟΝΟ Ο ΛΟΓΑΡΙΑΣΜΟΣ ΕΙΣΠΡΑΞΗΣ. Αν ο ιδιοκτήτης έχει ορίσει IBAN και δεν
+// τον ενέκρινε, η σύνδεση κλείνει και του το λέμε: ούτε διαβάζονται οι άλλοι του
+// λογαριασμοί, ούτε μένει με την εντύπωση ότι δουλεύει.
 // ═══════════════════════════════════════════════════════════════════════════
 import { createHash, createSign } from 'node:crypto';
 import type { AisProvider, BankInstitution, ConnectionStatus, ProviderTxn } from './types';
@@ -63,12 +66,15 @@ export function signToken(appId: string, pem: string, nowMs: number): string {
 const instId = (country: string, name: string) => `${country}/${name}`;
 const instOf = (id: string) => ({ country: id.slice(0, 2), name: id.slice(3) });
 
+export interface EbAccount { uid: string; key: string }
 /** Συνεδρία και λογαριασμοί σε μία τιμή, για τον bank_connection_refs. */
-export const packRef = (session: string, uids: readonly string[]): string => [session, ...uids].join('|');
-export const unpackRef = (ref: string): { session: string; uids: string[] } => {
-  const [session = '', ...uids] = ref.split('|');
-  return { session, uids: uids.filter(Boolean) };
+export const packRef = (session: string, accounts: readonly EbAccount[]): string => [session, ...accounts.map(a => `${a.uid}~${a.key}`)].join('|');
+export const unpackRef = (ref: string): { session: string; accounts: EbAccount[] } => {
+  const [session = '', ...rest] = ref.split('|');
+  return { session, accounts: rest.filter(Boolean).map(x => { const [uid, key = 'eb'] = x.split('~'); return { uid, key }; }) };
 };
+/** Σύντομο και σταθερό: δεν αφήνει τον IBAN να φτάσει στη βάση. */
+const accountKey = (stable: string): string => createHash('sha256').update(stable).digest('hex').slice(0, 12);
 
 const STATUS: Record<string, ConnectionStatus> = {
   AUTHORIZED: 'active', PENDING_AUTHORIZATION: 'pending', RETURNED_FROM_BANK: 'pending',
@@ -97,7 +103,9 @@ export function mapTransactions(rows: readonly EbTxn[], accountKey: string, seen
     const text = [...(t.remittance_information ?? []), t.reference_number ?? ''].map(x => String(x).trim()).filter(Boolean);
     const description = [...new Set(text)].join(' ');
     const counterparty = (sign > 0 ? t.debtor?.name : t.creditor?.name)?.trim() || null;
-    const base = t.entry_reference?.trim()
+    // Αναφορά μεγαλύτερη από το όριο της βάσης θα κοβόταν και δύο θα γίνονταν μία.
+    const given = t.entry_reference?.trim() ?? '';
+    const base = (given.length > 64 ? createHash('sha256').update(given).digest('hex').slice(0, 32) : given)
       || createHash('sha256').update([date, sign * size, description, counterparty ?? ''].join('|')).digest('hex').slice(0, 32);
     const n = (seen.get(base) ?? 0) + 1;
     seen.set(base, n);
@@ -118,12 +126,14 @@ export interface EnableBankingOptions {
 
 export function enableBanking(o: EnableBankingOptions): AisProvider {
   const now = o.now ?? Date.now;
-  const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+  const call = async <T>(method: string, path: string, body?: unknown, until = Infinity): Promise<T> => {
+    const wait = Math.min(TIMEOUT_MS, until - now());
+    if (wait <= 0) throw new EnableBankingError(0, 'DEADLINE');
     const res = await (o.fetch ?? fetch)(EB_API + path, {
       method,
       headers: { Authorization: `Bearer ${signToken(o.appId, o.privateKey, now())}`, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(wait),
     });
     const json = await res.json().catch(() => null) as { error?: string } | null;
     // Το `message` του παρόχου δεν ταξιδεύει: μπορεί να έχει στοιχεία της κλήσης.
@@ -151,29 +161,34 @@ export function enableBanking(o: EnableBankingOptions): AisProvider {
       return { externalRef: r.authorization_id, authUrl: r.url, consentExpiresAt: until };
     },
     async finishConnection(code, rentIban) {
-      const s = await call<{ session_id: string; access?: { valid_until?: string }; accounts?: Array<{ uid?: string; account_id?: { iban?: string } | null }> }>('POST', '/sessions', { code });
-      const all = (s.accounts ?? []).filter(a => !!a.uid);
+      const s = await call<{ session_id: string; access?: { valid_until?: string }; accounts?: Array<{ uid?: string; identification_hash?: string; account_id?: { iban?: string } | null }> }>('POST', '/sessions', { code });
       const flat = (v?: string | null) => String(v ?? '').replace(/\s+/g, '').toUpperCase();
-      const mine = rentIban ? all.filter(a => flat(a.account_id?.iban) === flat(rentIban)) : [];
-      return {
-        externalRef: packRef(s.session_id, (mine.length ? mine : all).map(a => a.uid as string)),
-        consentExpiresAt: s.access?.valid_until ?? null, accounts: all.length, rentAccount: mine.length > 0,
-      };
+      const all = (s.accounts ?? []).flatMap(a => (a.uid ? [{ uid: a.uid, iban: flat(a.account_id?.iban), key: accountKey(a.identification_hash || flat(a.account_id?.iban) || 'eb') }] : []));
+      let mine = rentIban ? all.filter(a => a.iban === flat(rentIban)) : all;
+      // Τράπεζα που δεν δίνει IBAN: ένας λογαριασμός είναι αυτός που διάλεξε.
+      if (!mine.length && all.length === 1 && !all[0].iban) mine = all;
+      if (!mine.length) {
+        await call('DELETE', `/sessions/${encodeURIComponent(s.session_id)}`).catch(() => null);
+        throw new EnableBankingError(0, 'RENT_ACCOUNT_MISSING');
+      }
+      return { externalRef: packRef(s.session_id, mine), consentExpiresAt: s.access?.valid_until ?? null };
     },
     async connectionStatus(ref) {
       const s = await call<{ status?: string; access?: { valid_until?: string } }>('GET', `/sessions/${encodeURIComponent(unpackRef(ref).session)}`);
       return { status: STATUS[s.status ?? ''] ?? 'error', consentExpiresAt: s.access?.valid_until ?? null };
     },
-    async transactions(ref, since) {
+    async transactions(ref, since, until) {
       const out: ProviderTxn[] = [];
-      for (const uid of unpackRef(ref).uids) {
+      for (const { uid, key: account } of unpackRef(ref).accounts) {
         const seen = new Map<string, number>();
         let key: string | null = null;
         // Και άδεια σελίδα μπορεί να έχει συνέχεια: σταματά μόνο όταν λείψει το κλειδί.
-        for (let page = 0; page < MAX_PAGES; page++) {
+        for (let page = 0; ; page++) {
+          // Μισή ανάγνωση θα περνούσε για πλήρης και η δόση θα έμενε απλήρωτη για πάντα.
+          if (page === MAX_PAGES) throw new EnableBankingError(0, 'TOO_MANY_PAGES');
           const q = new URLSearchParams({ ...(since ? { date_from: since } : {}), transaction_status: 'BOOK', ...(key ? { continuation_key: key } : {}) });
-          const r: { transactions?: EbTxn[]; continuation_key?: string | null } = await call('GET', `/accounts/${encodeURIComponent(uid)}/transactions?${q}`);
-          out.push(...mapTransactions(r.transactions ?? [], 'eb', seen));
+          const r: { transactions?: EbTxn[]; continuation_key?: string | null } = await call('GET', `/accounts/${encodeURIComponent(uid)}/transactions?${q}`, undefined, until);
+          out.push(...mapTransactions(r.transactions ?? [], account, seen));
           key = r.continuation_key ?? null;
           if (!key) break;
         }

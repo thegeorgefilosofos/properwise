@@ -38,7 +38,9 @@ const T = (o: object) => ({ entry_reference: '5561990681', transaction_amount: {
   ok('δύο ολόιδιες την ίδια ημέρα μετρούν ως δύο', a.length === 2 && a[0].providerTxnId !== a[1].providerTxnId);
   ok('το `transaction_id` δεν χρησιμοποιείται: αλλάζει από ανάγνωση σε ανάγνωση', mapTransactions([T({ ...no, transaction_id: 'x' })], 'eb', new Map())[0].providerTxnId === a[0].providerTxnId);
 }
-ok('συνεδρία και λογαριασμοί σε μία τιμή', JSON.stringify(unpackRef(packRef('s1', ['u1', 'u2']))) === JSON.stringify({ session: 's1', uids: ['u1', 'u2'] }));
+const AC = [{ uid: 'u1', key: 'k1' }, { uid: 'u2', key: 'k2' }];
+ok('συνεδρία και λογαριασμοί σε μία τιμή', JSON.stringify(unpackRef(packRef('s1', AC))) === JSON.stringify({ session: 's1', accounts: AC }));
+ok('ίδια αναφορά σε δύο λογαριασμούς: δύο κινήσεις', mapTransactions([T({})], 'k1', new Map())[0].providerTxnId !== mapTransactions([T({})], 'k2', new Map())[0].providerTxnId);
 
 // ── Οι κλήσεις ─────────────────────────────────────────────────────────────
 const calls: Array<{ m: string; u: string; b: Record<string, unknown> | null; a: string }> = [];
@@ -54,7 +56,7 @@ async function main() {
   const p = api({
     'GET /aspsps': () => [200, BANKS],
     'POST /auth': () => [200, { url: 'https://auth.enablebanking.com/ais/start?sessionid=1', authorization_id: 'a1', psu_id_hash: 'h' }],
-    'POST /sessions': () => [200, { session_id: 's1', access: { valid_until: '2027-03-01T00:00:00Z' }, accounts: [{ uid: 'u1', account_id: { iban: 'GR1601101250000000012300695' } }, { uid: 'u2', account_id: { iban: 'GR00' } }, { account_id: null }] }],
+    'POST /sessions': () => [200, { session_id: 's1', access: { valid_until: '2027-03-01T00:00:00Z' }, accounts: [{ uid: 'u1', identification_hash: 'H1.x/=', account_id: { iban: 'GR1601101250000000012300695' } }, { uid: 'u2', account_id: { iban: 'GR00' } }, { account_id: null }] }],
     'GET /sessions/s1': () => [200, { status: 'EXPIRED', access: { valid_until: '2027-03-01T00:00:00Z' } }],
     'DELETE /sessions/s1': () => [200, { message: 'OK' }],
     'GET /accounts/u1/transactions': u => (u.searchParams.get('continuation_key') ? [200, { transactions: [T({})], continuation_key: null }] : [200, { transactions: [], continuation_key: 'k2' }]),
@@ -68,11 +70,23 @@ async function main() {
   ok('ζητάμε μόνο κινήσεις, όχι υπόλοιπα', auth.access.balances === false && auth.psu_type === 'personal' && auth.state === 'c1');
   ok('γυρίζει τη διεύθυνση της τράπεζας', s.authUrl.startsWith('https://auth.enablebanking.com/'));
   const f = await p.finishConnection('code', 'gr16 0110 1250 0000 0001 2300 695');
-  ok('κρατιέται μόνο ο λογαριασμός είσπραξης', f.externalRef === 's1|u1' && f.rentAccount && f.accounts === 2);
-  ok('χωρίς ταίρι: όσοι εγκρίθηκαν', (await p.finishConnection('code', 'GR99')).externalRef === 's1|u1|u2');
+  ok('κρατιέται μόνο ο λογαριασμός είσπραξης, με σταθερό αποτύπωμα', /^s1\|u1~[0-9a-f]{12}$/.test(f.externalRef) && f.externalRef === (await p.finishConnection('code', 'GR1601101250000000012300695')).externalRef);
+  ok('χωρίς ορισμένο IBAN: όσοι εγκρίθηκαν', unpackRef((await p.finishConnection('code', null)).externalRef).accounts.length === 2);
+  const missed = async (accounts: unknown[]) => {
+    const from = calls.length;
+    const code = await api({ 'POST /sessions': () => [200, { session_id: 's1', accounts }], 'DELETE /sessions/s1': () => [200, {}] }).finishConnection('code', 'GR99').then(() => '', e => (e as EnableBankingError).code);
+    return { code, closed: calls.slice(from).some(c => c.m === 'DELETE') };
+  };
+  const other = await missed([{ uid: 'u2', account_id: { iban: 'GR00' } }]);
+  ok('ο λογαριασμός είσπραξης λείπει: κλείνει και το λέει', other.code === 'RENT_ACCOUNT_MISSING' && other.closed);
+  ok('κανένας αναγνώσιμος λογαριασμός: το ίδιο', (await missed([{ account_id: { iban: 'GR99' } }])).code === 'RENT_ACCOUNT_MISSING');
+  ok('ένας λογαριασμός χωρίς IBAN από την τράπεζα: δεκτός', (await missed([{ uid: 'u9', account_id: null }])).code === '');
   ok('η κατάσταση μεταφράζεται', (await p.connectionStatus('s1|u1')).status === 'expired');
   const tx = await p.transactions('s1|u1', '2026-12-20');
   ok('άδεια σελίδα με συνέχεια δεν σταματά την ανάγνωση', tx.length === 1 && calls.some(c => c.u.includes('continuation_key=k2') && c.u.includes('date_from=2026-12-20')));
+  const from = calls.length;
+  ok('η ώρα πέρασε: ούτε κλήση', (await p.transactions('s1|u1', null, NOW).then(() => '', e => (e as EnableBankingError).code)) === 'DEADLINE' && calls.length === from);
+  ok('ατελείωτες σελίδες: σφάλμα, όχι μισή ανάγνωση', (await api({ 'GET /accounts/u1/transactions': () => [200, { transactions: [T({})], continuation_key: 'k' }] }).transactions('s1|u1', null).then(() => '', e => (e as EnableBankingError).code)) === 'TOO_MANY_PAGES');
   await p.close('s1|u1');
   ok('διακοπή', calls.some(c => c.m === 'DELETE' && c.u === '/sessions/s1'));
   let e: unknown = null;

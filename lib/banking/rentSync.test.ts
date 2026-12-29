@@ -13,13 +13,14 @@ const NOW = Date.parse('2026-12-29T12:00:00Z'), RID = 'ebebebeb-0000-4000-8000-0
 type Row = Record<string, unknown>;
 const RENT: Row = { id: RID, user_id: 'u1', amount: 650, due_date: '2026-12-31', period_year: 2026, period_month: 12, tenant_id: 't1', paid: false, tenant_declared: false, tenant_declared_at: null };
 const CONN: Row = { id: 'c1', user_id: 'u1', provider: 'enablebanking', institution_id: 'GR/Alpha Bank', institution_name: 'Alpha Bank', status: 'active', consent_expires_at: '2027-05-01T00:00:00Z', last_sync_at: null, created_at: '1' };
+const T1: Row = { id: 't1', user_id: 'u1', full_name: 'Νίκος Δημητρίου', monthly_rent: 650 }, T2: Row = { id: 't2', user_id: 'u1', full_name: 'Ελένη Παππά', monthly_rent: 480 };
 const TX = (o: Partial<ProviderTxn> = {}): ProviderTxn => ({ providerTxnId: 'eb:1', date: '2026-12-29', amount: 650, currency: 'EUR', description: 'ΕΜΒΑΣΜΑ', counterparty: null, ...o });
 
-function world(o: { rents?: Row[]; conn?: Row; matches?: Row[] } = {}) {
+function world(o: { rents?: Row[]; conn?: Row; matches?: Row[]; tenants?: Row[]; through?: string; onRead?: (t: Record<string, Row[]>) => void } = {}) {
   const t: Record<string, Row[]> = {
     bank_connections: [{ ...CONN, ...o.conn }], 
-    rent_payments: (o.rents ?? [RENT]).map(r => ({ ...r })), tenants: [{ id: 't1', user_id: 'u1', full_name: 'Νίκος Δημητρίου' }, { id: 't2', user_id: 'u1', full_name: 'Ελένη Παππά' }],
-    rent_bank_matches: o.matches ?? [],
+    rent_payments: (o.rents ?? [RENT]).map(r => ({ ...r })), tenants: (o.tenants ?? [T1, T2]).map(r => ({ status: 'active', move_out_date: null, ...r })),
+    rent_bank_matches: (o.matches ?? []).map(r => ({ ...r })), calendar_events: [],
   };
   const from = (name: string) => {
     const f: Array<(r: Row) => boolean> = []; let act: ((r: Row) => void) | null = null;
@@ -31,7 +32,8 @@ function world(o: { rents?: Row[]; conn?: Row; matches?: Row[] } = {}) {
       select: () => chain(), order: () => chain(), limit: () => chain(), range: () => chain(),
       eq: (k: string, v: unknown) => chain(r => r[k] === v), neq: (k: string, v: unknown) => chain(r => r[k] !== v),
       gte: (k: string, v: string) => chain(r => String(r[k]) >= v), lte: (k: string, v: string) => chain(r => String(r[k]) <= v),
-      not: (k: string, _op: string, v: unknown) => chain(r => r[k] !== v),
+      not: (k: string, _op: string, v: unknown) => chain(r => r[k] !== v), is: () => chain(),
+      in: (k: string, v: unknown[]) => chain(r => v.includes(r[k])),
       update: (p: Row) => { act = r => Object.assign(r, p); return q; },
       insert: async (rows: Row[]) => { t[name].push(...rows); return { error: null }; },
       maybeSingle: async () => ({ data: hit()[0] ?? null, error: null }),
@@ -39,14 +41,33 @@ function world(o: { rents?: Row[]; conn?: Row; matches?: Row[] } = {}) {
     });
     return q;
   };
-  const rpc = async (_f: string, a: Row) => ({ data: t.bank_connections.some(c => c.id === a.p_connection && c.user_id === a.p_user) ? 's1|u1' : null, error: null });
-  return { db: { from, rpc } as unknown as Db, t };
+  // Οι ίδιοι κανόνες με τις συναρτήσεις της βάσης· τις ίδιες τις ελέγχει το rent-bank-probe.sql.
+  let through = o.through ?? null;
+  const RPC: Record<string, (a: Row) => unknown> = {
+    bank_sync_begin: a => {
+      const c = t.bank_connections.find(x => x.id === a.p_connection && x.user_id === a.p_user && x.status === 'active');
+      if (!c || (c.last_sync_at && NOW - Date.parse(String(c.last_sync_at)) < Number(a.p_gap_seconds) * 1000)) return [];
+      c.last_sync_at = new Date(NOW).toISOString();
+      return [{ external_ref: 's1|u1', read_through: through }];
+    },
+    bank_sync_done: a => { through = String(a.p_through); return true; },
+    rent_settle_from_bank: a => {
+      const r = t.rent_payments.find(x => x.id === a.p_payment && x.user_id === a.p_user);
+      if (!r || r.paid || r.amount !== a.p_rent_amount) return false;
+      Object.assign(r, { paid: true, paid_date: a.p_booked_on, method: a.p_method });
+      t.rent_bank_matches.push({ user_id: a.p_user, rent_payment_id: a.p_payment, booked_on: a.p_booked_on, amount: a.p_amount, matched_by: a.p_by, line_key: a.p_line_key });
+      return true;
+    },
+  };
+  const rpc = async (f: string, a: Row) => ({ data: RPC[f](a), error: null });
+  return { db: { from, rpc } as unknown as Db, t, through: () => through };
 }
-async function run(tx: ProviderTxn[] | (() => never), o: Parameters<typeof world>[0] & { gap?: number; dpa?: boolean } = {}) {
+async function run(tx: ProviderTxn[] | (() => never), o: Parameters<typeof world>[0] & { gap?: number; dpa?: boolean; budget?: number } = {}) {
   const w = world(o); let calls = 0;
-  const provider = { id: 'enablebanking', transactions: async () => { calls++; return typeof tx === 'function' ? tx() : tx; } } as unknown as AisProvider;
-  const r = await syncRent(w.db, 'u1', { provider, now: NOW, today: '2026-12-29', minGapMs: o.gap ?? SYNC_EVERY_MS, dpaAccepted: o.dpa ?? true });
-  return { r, calls, rent: w.t.rent_payments, conn: w.t.bank_connections[0], proofs: w.t.rent_bank_matches };
+  let since = '';
+  const provider = { id: 'enablebanking', transactions: async (_r: string, s: string) => { calls++; since = s; o.onRead?.(w.t); return typeof tx === 'function' ? tx() : tx; } } as unknown as AisProvider;
+  const r = await syncRent(w.db, 'u1', { provider, today: '2026-12-29', until: Date.now() + (o.budget ?? 20_000), minGapMs: o.gap ?? SYNC_EVERY_MS, dpaAccepted: o.dpa ?? true });
+  return { r, calls, rent: w.t.rent_payments, conn: w.t.bank_connections[0], proofs: w.t.rent_bank_matches, since, through: w.through() };
 }
 const DECL = { ...RENT, tenant_declared: true, tenant_declared_at: '2026-12-29T11:59:00Z' };
 
@@ -73,9 +94,42 @@ async function main() {
   ok('ληγμένη συγκατάθεση: δεν ρωτά', (await run([TX()], { conn: { consent_expires_at: '2026-12-01T00:00:00Z' } })).calls === 0);
   const boom = (code: string) => () => { throw Object.assign(new Error('x'), { code }); };
   const lim = await run(boom('ASPSP_RATE_LIMIT_EXCEEDED') as () => never);
-  ok('όριο της τράπεζας: η σύνδεση μένει ενεργή', lim.conn.status === 'active' && lim.conn.last_error === null && lim.r.error === 'ASPSP_RATE_LIMIT_EXCEEDED');
+  ok('όριο της τράπεζας: η σύνδεση μένει ενεργή', lim.conn.status === 'active' && lim.conn.last_error == null && lim.r.error === 'ASPSP_RATE_LIMIT_EXCEEDED');
   ok('ληγμένη συνεδρία: ζητά ανανέωση', (await run(boom('EXPIRED_SESSION') as () => never)).conn.status === 'expired');
   ok('δόση άλλου χρήστη δεν αγγίζεται', (await run([TX({ description: rentRf(RID, 2026, 12) })], { rents: [{ ...RENT, user_id: 'u2' }] })).rent[0].paid === false);
+
+  // ── Οσα βρήκε η ανεξάρτητη αξιολόγηση ─────────────────────────────────────
+  const NOV: Row = { ...RENT, id: RID.replace('da', 'aa'), due_date: '2026-11-30', period_month: 11 };
+  const paidNov = (o: Row = {}): Row => ({ ...NOV, paid: true, paid_date: '2026-12-28', ...o });
+  const NIKOS = TX({ counterparty: 'DIMITRIOU NIKOS' });
+  const dec = (x: Awaited<ReturnType<typeof run>>) => x.rent.find(r => r.id === RID)!.paid;
+
+  ok('δόση που σημειώθηκε με το χέρι κρατά την κίνησή της: ο επόμενος μήνας μένει', dec(await run([NIKOS], { rents: [RENT, paidNov()] })) === false);
+  ok('δύο κινήσεις, η μία του πληρωμένου μήνα: κλείνει ο δεύτερος', dec(await run([TX({ ...NIKOS, date: '2026-12-20' }), TX({ ...NIKOS, providerTxnId: 'eb:2' })], { rents: [RENT, paidNov({ paid_date: '2026-12-20' })] })) === true);
+  ok('το ίδιο από ανεβασμένο αντίγραφο', dec(await run([NIKOS], { rents: [RENT, paidNov({ paid_date: '2026-12-29' })], matches: [{ user_id: 'u1', rent_payment_id: NOV.id, booked_on: '2026-12-29', line_key: 'st2|x' }] })) === false);
+  ok('μήνας που πληρώθηκε παλιά δεν τρώει τη νέα κίνηση', dec(await run([NIKOS], { rents: [RENT, paidNov({ paid_date: '2026-12-02' })] })) === true);
+  ok('δύο μήνες με μία κατάθεση, σημειωμένοι με το χέρι: δεν κλείνουν δύο επόμενους', (await run([TX({ ...NIKOS, amount: 1300 })], {
+    rents: [paidNov(), paidNov({ id: RID.replace('da', 'ab'), due_date: '2026-10-31', period_month: 10 }), RENT, { ...RENT, id: RID.replace('da', 'dc'), due_date: '2027-01-31', period_month: 1, period_year: 2027 }] })).r.settled.length === 0);
+  ok('δόση που έκλεισε η τράπεζα δεν τρώει δεύτερη κίνηση', dec(await run([NIKOS], { rents: [RENT, paidNov({ paid_date: '2026-12-27' })], matches: [{ user_id: 'u1', rent_payment_id: NOV.id, booked_on: '2026-12-27', line_key: 'ob1|enablebanking|rent|eb:0' }] })) === true);
+  ok('η αναίρεση μένει', dec(await run([NIKOS], { rents: [{ ...RENT, bank_rejected: ['ob1|enablebanking|rent|eb:1'] }] })) === false);
+  ok('όσο απαντούσε η τράπεζα, τη σημείωσε ο ιδιοκτήτης: μένει η δική του ημερομηνία', await run([NIKOS], { onRead: t => { Object.assign(t.rent_payments[0], { paid: true, paid_date: '2026-12-01' }); } }).then(x => x.rent[0].paid_date === '2026-12-01' && !x.r.settled.length && !x.proofs.length));
+
+  ok('δήλωση του ενός, κατάθεση άλλου με το ίδιο ποσό: τίποτα', dec(await run([TX({ counterparty: 'PAPPA ELENI' })], { rents: [DECL] })) === false);
+  ok('δήλωση, κατάθεση από άγνωστο: τίποτα', dec(await run([TX({ counterparty: 'GEORGIOU ANNA' })], { rents: [DECL] })) === false);
+  ok('δήλωση, ανώνυμη κατάθεση, άλλος με το ίδιο ενοίκιο: τίποτα', dec(await run([TX()], { rents: [DECL], tenants: [T1, { ...T2, monthly_rent: 650 }] })) === false);
+  ok('όποιος έφυγε δεν μπερδεύει το ποσό', dec(await run([TX()], { rents: [DECL], tenants: [T1, { ...T2, monthly_rent: 650, status: 'past' }] })) === true);
+  ok('δήλωση, κομμένο όνομα πληρωτή: πληρωμένο', dec(await run([TX({ counterparty: 'ΔΗΜΗΤΡΙΟΥ Ν. ΚΑΙ ΣΙΑ' })], { rents: [DECL] })) === true);
+
+  const ONE: Row = { ...T1, full_name: 'Νίκος' };
+  ok('μόνο το μικρό όνομα και κανένας άλλος με αυτό: πληρωμένο', dec(await run([NIKOS], { tenants: [ONE, T2] })) === true);
+  ok('μόνο το μικρό όνομα και δεύτερος Νίκος: τίποτα', dec(await run([TX({ counterparty: 'PAPPAS NIKOS' })], { tenants: [ONE, { ...T2, full_name: 'Νίκος Παππάς', monthly_rent: 700 }] })) === false);
+  ok('ίδιο ονοματεπώνυμο σε δύο μισθώσεις με ίδιο ποσό: τίποτα', dec(await run([NIKOS], { tenants: [T1, { ...T1, id: 't3' }] })) === false);
+  ok('ίδιο ονοματεπώνυμο, άλλο ποσό (θέση στάθμευσης): πληρωμένο', dec(await run([NIKOS], { tenants: [T1, { ...T1, id: 't3', monthly_rent: 80 }] })) === true);
+
+  ok('διαβάζει δέκα ημέρες πίσω', rf.since === '2026-12-19' && rf.through === '2026-12-29');
+  ok('μετά από σιωπή συνεχίζει από την τελευταία επιτυχία', (await run([], { through: '2026-12-01' })).since === '2026-12-01');
+  ok('αποτυχία: το «ως πότε διαβάστηκε» δεν προχωρά', lim.through === null);
+  ok('χωρίς χρόνο δεν αρχίζει ανάγνωση και δεν καίει τη σειρά', await run([NIKOS], { budget: 100 }).then(x => x.calls === 0 && x.conn.last_sync_at === null && x.r.error === 'DEADLINE'));
   console.log(fail === 0 ? `✓ αυτόματη εξόφληση: ${pass} έλεγχοι` : `✗ ${fail} απέτυχαν`);
   if (fail) process.exit(1);
 }
