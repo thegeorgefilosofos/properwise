@@ -22,7 +22,7 @@ import { OBJECTIVE_VALUES } from '@/lib/tax/aade';
 import { fold } from '@/lib/tax/aadeE2';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/env';
 import { areaQuery, zonesOnStreet, type ZoneArea, type ZonePrice } from '@/lib/zones/match';
-import { greekGuesses, isGreek, latinFits, latinSame, latinWords, placeLatin, streetLatin } from '@/lib/zones/latin';
+import { greekGuesses, isGreek, latinFits, latinSame, latinWords, placeLatin, rankPlaces, streetLatin } from '@/lib/zones/latin';
 
 const CSS = `
 .zf{display:grid;gap:${T.sp.lg}px;text-align:left}
@@ -100,6 +100,8 @@ type Words = (typeof WORDS)[keyof typeof WORDS];
 
 /** Τα αγγλικά ονόματα των δήμων ανά κωδικό: «Όνομα|άλλες γραφές για την αναζήτηση». */
 export type TownNames = Readonly<Record<number, string>>;
+type Places = Readonly<Record<string, string>>;
+const NO_PLACES: Places = {};
 type Towns = typeof import('@/lib/guides/levyTowns');
 
 /** Όπου ο κατάλογος των ζωνών γράφει τον δήμο αλλιώς από τη Διαύγεια: [κωδικός δήμου, γραφή]. */
@@ -111,27 +113,26 @@ const place = (a: ZoneArea): string => a.hint || `Δήμος ${a.municipality}${
 const range = (a: ZoneArea, f: Words['f']): string => (a.min_eur === a.max_eur ? f.feWhole(a.min_eur) : `${f.feWhole(a.min_eur).replace(/€$/, '')}–${f.feWhole(a.max_eur)}`);
 
 /** Λατινική γραφή προς τον ελληνικό κατάλογο: οι δήμοι με αυτό το όνομα και οι πιθανές ελληνικές γραφές. */
-async function searchLatin(text: string, names: TownNames, data: Towns, signal: AbortSignal): Promise<ZoneArea[]> {
+async function searchLatin(text: string, names: TownNames, places: Places, data: Towns, signal: AbortSignal): Promise<ZoneArea[]> {
   const typed = latinWords(text);
   const uids = data.LEVY_TOWNS.filter(t => latinFits(typed, latinWords(names[t.uid] ?? '')));
-  const first = (uid: number) => (latinWords(names[uid])[0]?.startsWith(typed[0]) ? 0 : 1);
-  const towns = uids.sort((a, b) => first(a.uid) - first(b.uid) || names[a.uid].length - names[b.uid].length).slice(0, 3)
-    .map(t => OTHER_SPELLING.find(([uid]) => uid === t.uid)?.[1] ?? t.name);
+  const isSame = (uid: number) => latinSame(typed, latinWords(names[uid]));
+  const first = (uid: number) => (isSame(uid) ? 0 : 2) + (latinWords(names[uid])[0]?.startsWith(typed[0]) ? 0 : 1);
+  const spelled = (t: { uid: number; name: string }) => OTHER_SPELLING.find(([uid]) => uid === t.uid)?.[1] ?? t.name;
+  const picked = uids.sort((a, b) => first(a.uid) - first(b.uid) || names[a.uid].length - names[b.uid].length).slice(0, 3);
+  const towns = picked.map(spelled);
   const asked = [...new Set([...towns.map(t => fold(t).replace(/[^Α-Ω0-9]+/gu, ' ').trim()), ...greekGuesses(text)].filter(Boolean))].slice(0, 6);
   const rows = (await Promise.all(asked.map(p_query => read<ZoneArea>('zone_search', { p_query }, signal)))).flat();
-  const own = (a: ZoneArea) => latinFits(typed, latinWords(placeLatin(`${a.name} ${a.hint}`)));
-  // Πρώτα η έδρα του δήμου και ο οικισμός με αυτό ακριβώς το όνομα, μετά οι άλλοι του δήμου.
-  const exact = (a: ZoneArea) => latinSame(typed, latinWords(placeLatin(`${a.name} ${a.hint}`))) || (towns.includes(a.municipality) && fold(a.name) === fold(a.municipality));
-  const fits = rows.filter((a, i) => rows.findIndex(x => x.id === a.id) === i && (towns.includes(a.municipality) || own(a)));
-  const rank = (a: ZoneArea) => (exact(a) ? 0 : 1) + (towns.includes(a.municipality) ? 0 : 2);
-  return fits.sort((a, b) => rank(a) - rank(b) || b.zones - a.zones).slice(0, 8);
+  return rankPlaces(typed, rows, towns, picked.filter(t => isSame(t.uid)).map(spelled), a => places[placeLatin(a.name)] ?? '');
 }
 
-export function ZoneFinder({ action, lang = 'el', names }: {
+export function ZoneFinder({ action, lang = 'el', names, places = NO_PLACES }: {
   /** Τι γίνεται με την τιμή: σύνδεσμος προς τον υπολογιστή ή συμπλήρωση του πεδίου. */
   action: (eurPerSqm: number) => ReactNode;
   lang?: keyof typeof WORDS;
   names?: TownNames;
+  /** Το συνηθισμένο αγγλικό όνομα ενός οικισμού που ο κατάλογος γράφει στη γενική («Firon» → «Fira»). */
+  places?: Places;
 }) {
   const w: Words = WORDS[lang];
   const { feWhole } = w.f;
@@ -156,12 +157,12 @@ export function ZoneFinder({ action, lang = 'el', names }: {
     const stop = new AbortController();
     const wait = setTimeout(() => {
       (latin && names
-        ? import('@/lib/guides/levyTowns').then(t => { setTowns(t); return searchLatin(text, names, t, stop.signal); })
+        ? import('@/lib/guides/levyTowns').then(t => { setTowns(t); return searchLatin(text, names, places, t, stop.signal); })
         : read<ZoneArea>('zone_search', { p_query: q }, stop.signal))
         .then(rows => { setFound({ q, rows }); setFailed(false); }, () => { if (!stop.signal.aborted) setFailed(true); });
     }, latin ? 280 : 160);
     return () => { clearTimeout(wait); stop.abort(); };
-  }, [q, open, latin, names, text]);
+  }, [q, open, latin, names, places, text]);
   useEffect(() => () => areaCall.current?.abort(), []);
 
   // ΤΑ ΟΝΟΜΑΤΑ ΣΤΑ ΑΓΓΛΙΚΑ: ο δήμος από τα ονόματα της σελίδας, ο οικισμός με λατινικά.
@@ -169,7 +170,15 @@ export function ZoneFinder({ action, lang = 'el', names }: {
     const uid = OTHER_SPELLING.find(([, s]) => s === greek)?.[0] ?? towns?.LEVY_TOWNS.find(t => t.name === greek)?.uid;
     return (uid !== undefined && names?.[uid]?.split('|')[0]) || placeLatin(greek);
   };
-  const nameOf = (a: ZoneArea): string => (!names ? a.name : areaQuery(a.name) === areaQuery(a.municipality) ? townEn(a.municipality) : placeLatin(a.name));
+  const nameOf = (a: ZoneArea): string => {
+    if (!names) return a.name;
+    const town = townEn(a.municipality), latinName = placeLatin(a.name);
+    if (areaQuery(a.name) === areaQuery(a.municipality)) return town;
+    if (places[latinName]) return places[latinName];
+    // Η έδρα σε άλλη πτώση από τον δήμο: «Nafpliou» μέσα στον δήμο Nafplio.
+    const own = latinWords(latinName), of = latinWords(town);
+    return own.length === 1 && of.length === 1 && latinSame(own, of) ? town : latinName;
+  };
   const placeOf = (a: ZoneArea): string => (!names ? place(a) : a.hint ? placeLatin(a.hint)
     : `Municipality of ${townEn(a.municipality)}${a.community ? `, ${placeLatin(a.community)}` : ''}`);
 

@@ -11,8 +11,9 @@ import type { ZonePrice } from './match';
 
 export const isGreek = (s: string): boolean => /\p{Script=Greek}/u.test(s);
 
-/** Οι λέξεις ενός λατινικού ονόματος, με τις διπλές γραφές του ίδιου ήχου σε μία. */
+/** Οι λέξεις ενός λατινικού ονόματος, με τις διπλές γραφές του ίδιου ήχου σε μία. Το «Αγ.» του καταλόγου είναι και Αγία και Άγιος. */
 export const latinWords = (s: string): string[] => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/\bag(?:ia|ias|ios|iou|ii|ioi|ion)?\b[\s.]+(?=[a-z])/g, 'ag ')
   .replace(/\bmunicipality( of)?\b|\bstreet\b|\bavenue\b/g, ' ').replace(/[ck]h/g, 'h').replace(/ph/g, 'f').replace(/([ae])[uf]/g, '$1v')
   .replace(/m[pb]/g, 'b').replace(/b/g, 'v').replace(/g[hkg]|ng/g, 'g').replace(/c/g, 'k').replace(/ks/g, 'x').replace(/w/g, 'o')
   .replace(/ou/g, 'u').replace(/[eo]i|y/g, 'i').replace(/ai/g, 'e').replace(/(.)\1+/g, '$1')
@@ -34,15 +35,38 @@ export const latinSame = (typed: readonly string[], words: readonly string[]): b
 
 /** Ελληνικό τοπωνύμιο με λατινικά: «ΓΚΙΩΝΑΣ» → «Gkionas», «Αθήνα, 1ο διαμέρισμα» → «Athens, district 1». */
 export const placeLatin = (s: string): string => transliterate(
-  s.normalize('NFD').replace(/(\d+)ο δ[^\s,]*/gi, 'district $1').replace(/\u0301/g, '').normalize('NFC').toLowerCase()
+  s.normalize('NFD').replace(/(\d+)ο δ[^\s,]*/gi, 'district $1').replace(/\s*&\s*/g, ' and ').replace(/\u0301/g, '').normalize('NFC').toLowerCase()
     .replace(/ου/g, 'ou').replace(/([αε])υ(?=[αεηιοωυβγδζλμνρ])/g, '$1v').replace(/([αε])υ/g, '$1f')
     .replace(/γγ/g, 'ng').replace(/γχ/g, 'nch').replace(/(^|[^\p{L}])μπ/gu, '$1b'),
-).replace(/(^|[^\p{L}])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()).replace(/District/g, 'district').replace(/\bKai\b/g, 'and').replace(/^Athina(?=,)/, 'Athens');
+).replace(/(^|[^\p{L}])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()).replace(/District/g, 'district').replace(/\b(?:Kai|And)\b/g, 'and').replace(/^Athina(?=,)/, 'Athens');
+
+/** Ό,τι χρειάζεται η κατάταξη από μια περιοχή του καταλόγου. */
+interface Place { id: number; name: string; hint: string; municipality: string; zones: number }
+
+/**
+ * Η ΣΕΙΡΑ ΤΩΝ ΑΠΟΤΕΛΕΣΜΑΤΩΝ (29/12/2026). `towns`: οι δήμοι που ταιριάζουν, `same` όσοι έχουν
+ * ακριβώς αυτό το όνομα. Το «Paros» αρχίζει και την Πάργα· ο δήμος με το ίδιο όνομα
+ * προηγείται πάντα, με την έδρα του πρώτη και μετά ό,τι απλώς αρχίζει έτσι.
+ * `shown`: το όνομα που θα δει ο αναγνώστης («Corfu Town» για το «ΚΕΡΚΥΡΑΙΩΝ»).
+ */
+export function rankPlaces<A extends Place>(typed: readonly string[], rows: readonly A[], towns: readonly string[], same: readonly string[], shown: (a: A) => string = () => ''): A[] {
+  const words = (a: A) => latinWords(`${placeLatin(`${a.name} ${a.hint}`)} ${shown(a)}`);
+  const seat = (a: A) => a.name.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === a.municipality.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const rank = (a: A) => {
+    const own = latinSame(typed, words(a));
+    if (same.includes(a.municipality)) return own || seat(a) ? 0 : 2;
+    if (own) return towns.includes(a.municipality) ? 0 : 1;
+    return towns.includes(a.municipality) ? 3 : 4;
+  };
+  const order = (a: A) => { const i = same.indexOf(a.municipality); return i < 0 ? same.length : i; };
+  return rows.filter((a, i) => rows.findIndex(x => x.id === a.id) === i && (towns.includes(a.municipality) || latinFits(typed, words(a))))
+    .sort((a, b) => rank(a) - rank(b) || order(a) - order(b) || b.zones - a.zones).slice(0, 8);
+}
 
 /** Ένας ήχος, οι ελληνικές του γραφές. Με δύο γραφές η εικασία διακλαδώνεται. */
 const SOUNDS: readonly (readonly [string, readonly string[]])[] = [
   ['th', ['Θ']], ['ch', ['Χ']], ['kh', ['Χ']], ['ps', ['Ψ']], ['ks', ['Ξ']], ['ph', ['Φ']], ['ou', ['ΟΥ']], ['ai', ['ΑΙ']], ['ei', ['ΕΙ']], ['oi', ['ΟΙ']],
-  ['au', ['ΑΥ']], ['eu', ['ΕΥ']], ['mp', ['ΜΠ']], ['gk', ['ΓΚ']], ['gg', ['ΓΓ']], ['ngr', ['ΓΚΡ']], ['ng', ['ΓΓ', 'ΓΚ']], ['gr', ['ΓΡ', 'ΓΚΡ']], ['a', ['Α']], ['b', ['ΜΠ', 'Β']], ['c', ['Κ']], ['d', ['Δ']],
+  ['au', ['ΑΥ']], ['eu', ['ΕΥ']], ['av', ['ΑΒ', 'ΑΥ']], ['ev', ['ΕΥ', 'ΕΒ']], ['af', ['ΑΦ', 'ΑΥ']], ['ef', ['ΕΥ', 'ΕΦ']], ['ss', ['Σ', 'ΣΣ']], ['mp', ['ΜΠ']], ['mb', ['ΜΠ']], ['gk', ['ΓΚ']], ['gg', ['ΓΓ']], ['ngr', ['ΓΚΡ']], ['ng', ['ΓΓ', 'ΓΚ']], ['gr', ['ΓΡ', 'ΓΚΡ']], ['a', ['Α']], ['b', ['ΜΠ', 'Β']], ['c', ['Κ']], ['d', ['Δ']],
   ['e', ['Ε']], ['f', ['Φ']], ['g', ['Γ']], ['h', ['Χ']], ['i', ['Ι', 'Η']], ['k', ['Κ']], ['l', ['Λ']], ['m', ['Μ']], ['n', ['Ν']], ['o', ['Ο', 'Ω']], ['p', ['Π']],
   ['r', ['Ρ']], ['s', ['Σ']], ['t', ['Τ']], ['u', ['ΟΥ']], ['v', ['Β']], ['w', ['Ω']], ['x', ['Ξ']], ['y', ['Υ']], ['z', ['Ζ']],
 ];
@@ -65,6 +89,8 @@ function starts(word: string): string[] {
 export function greekGuesses(typed: string): string[] {
   const words = typed.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z]+/).filter(Boolean).slice(0, 3);
   if (!words.length || words[0].length < 2) return [];
+  // «Agios Dimitrios»: το «ΑΓ» είναι βέβαιο, οι γραφές είναι της δεύτερης λέξης.
+  if (words.length > 1 && /^ag(i(a|as|os|ou|oi|i|on))?$/.test(words[0])) return starts(words[1]).filter(x => x.length >= 2).slice(0, 4).map(x => `ΑΓ ${x}`);
   const more = words.slice(1).map(starts).filter(x => x.length === 1 && x[0].length >= 2).map(x => ` ${x[0]}`).join('');
   return starts(words[0]).filter(x => x.length >= 2).slice(0, 4).map(x => x + more);
 }
