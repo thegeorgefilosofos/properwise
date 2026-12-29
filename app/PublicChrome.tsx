@@ -58,6 +58,7 @@ import { enTools, enToolLabel } from '@/lib/i18n/en/tools';
 import { signupCtaEn } from '@/lib/billing/trialOffer';
 import LangSwitcher from './LangSwitcher';
 import PubThemeSwitch from './PubThemeSwitch';
+import { bindRefs } from '@/lib/core/hyphenate';
 import { TOOL_SHELL_EN, TOOL_SOURCES_EN } from '@/lib/i18n/en/tools/shell';
 import { localHref } from '@/lib/i18n/paths';
 import { WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
@@ -277,7 +278,8 @@ function footFor(locale: Locale, entry: SignupEntry) {
       // ΤΟ ΑΠΟΡΡΗΤΟ ΜΙΑ ΦΟΡΑ (23/11/2026). Στα αγγλικά δεν υπάρχει σελίδα
       // μεθοδολογίας για πέμπτη γραμμή της Εμπιστοσύνης· το «Privacy» μένει
       // στη στήλη και φεύγει από τη γραμμή του τέλους, αντί να φαίνεται δύο φορές.
-      privacy: null as [string, string] | null,
+      // Στην κάτω γραμμή, όπως στα ελληνικά: η στήλη «Trust» έχει πέντε γραμμές.
+      privacy: enLinks([e.privacy])[0] ?? null,
       siteMap: enLinks([e.siteMap])[0] ?? null,
       social: e.social,
       cols: [
@@ -415,8 +417,8 @@ export function PublicFooter({ locale = 'el', home = false, entry = 'other' }: {
             {f.privacy && <>
             <Link href={f.privacy[0]} className="lp-link" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, whiteSpace: 'nowrap' }}>{f.privacy[1]}</Link>
             </>}
-            {/* Ο χάρτης και, μόνο στα ελληνικά, το «Τι νέο» (app/nea): οι στήλες έχουν ήδη πέντε γραμμές. */}
-            {[f.siteMap, locale === 'en' ? null : ['/nea', 'Τι νέο']].map(l => l && <Fragment key={l[0]}>
+            {/* Ο χάρτης και το «Τι νέο» (app/nea): οι στήλες έχουν ήδη πέντε γραμμές. */}
+            {[f.siteMap, locale === 'en' ? enLinks([CHROME_EN.foot.whatsNew])[0] : ['/nea', 'Τι νέο']].map(l => l && <Fragment key={l[0]}>
             <span className="po-foot-sep" aria-hidden="true"> · </span>
             <Link href={l[0]} className="lp-link" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, whiteSpace: 'nowrap' }}>{l[1]}</Link>
             </Fragment>)}
@@ -672,7 +674,7 @@ export function ToolSources({ kind, checked, updated, locale = 'el' }: {
     locale === 'en' ? <aside className="po-tool-sources po-noprint" aria-label={TOOL_SHELL_EN.sourcesLabel}>
       <span className="po-src-badge">{kind === 'power' ? TOOL_SHELL_EN.badgeSources : TOOL_SHELL_EN.badge}</span>
       <span className="po-src-txt">
-        {glueDots(TOOL_SOURCES_EN[kind])}
+        {glueDots(bindRefs(TOOL_SOURCES_EN[kind]))}
         {checked && last && last !== checked && <>{'\u00a0·\u00a0'}{TOOL_SHELL_EN.checked(fmtFor('en').date(checked))}</>}
         {last && <>{'\u00a0·\u00a0'}{TOOL_SHELL_EN.updated(fmtFor('en').date(last))}</>}
       </span>

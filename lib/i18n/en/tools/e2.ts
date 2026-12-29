@@ -109,10 +109,15 @@ export const E2_PAGE_EN = {
   lede: 'Form E2 is the annex to the Greek income tax return (form E1) where you list each property and its rent. This shows what goes in every column for one property, and which E1 code the amount feeds, with the same engine that fills in E2 for accountants.',
   ctaTitle: 'The whole E2, ready for the accountant',
   ctaBody: 'The rent you entered carries over to the first property in your account. E2 for every property is filled in from leases and rent received and reaches the accountant ready.',
+  nextOver: 'After form E2', nextTitle: 'From form E2 to the tax',
+  nextBody: ['The ', 'rental income tax calculator', ' shows how much tax comes out of this gross income. The guide ', 'Greek rental income tax in 2026', ' explains the brackets and the standard deduction. For holiday lets, see the ',
+    'short-term and long-term rental comparison', '.'] as const,
+  buyBody: ['If you are buying with a loan, the ', 'mortgage calculator', ' shows the monthly payment and how much your income allows you to borrow. The ', 'purchase costs calculator',
+    ' shows the transfer tax and the cash you need on top of the loan.'] as const,
 };
 
 export function e2FaqEn(x: { rent: string; months: string; gross: string; home: { code?: string; spouse?: string }; shop: { code?: string; spouse?: string };
-  vacant: string; ownUse: string; shortTerm: string; ownRate: string; ownCode?: string; ownSpouse?: string; noDuty: string; noDutySpouse: string }) {
+  vacant: string; ownUse: string; shortTerm: string; ownRate: string; ownCode?: string; ownSpouse?: string; noDuty: string; noDutySpouse: string; unpaid: { code?: string; spouse?: string } }) {
   return [
     {
       q: 'What goes in column 13?',
@@ -132,7 +137,7 @@ export function e2FaqEn(x: { rent: string; months: string; gross: string; home: 
     },
     {
       q: 'Is rent I never received taxed?',
-      a: 'Not if you act in time. By the filing deadline there must be a payment order, an eviction order, a court ruling or a lawsuit served on the tenant. File copies with the tax office before you submit the return and enter the amount in column 16. If you collect it later, it is taxed that year.',
+      a: `Not if you act in time. By the filing deadline there must be a payment order, an eviction order, a court ruling or a lawsuit served on the tenant. File copies with the tax office before you submit the return and enter the amount in column 16 (codes ${x.unpaid.code} and ${x.unpaid.spouse} on form E1). If you collect it later, it is taxed that year.`,
     },
     {
       q: 'What about short-term rentals?',

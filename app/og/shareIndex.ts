@@ -15,6 +15,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "0q4357s",
     "alt": "Estimate ENFIA on your Greek property"
   },
+  "en-excel-myaade-comparison": {
+    "d": "0n9ahoy",
+    "alt": "Excel, myAADE or PROPERWISE"
+  },
   "en-for-accountants": {
     "d": "1yvx9yh",
     "alt": "Your clients’ rent and form E2, in Excel"
@@ -43,6 +47,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "0spsraw",
     "alt": "ENFIA 2026: payment and installments"
   },
+  "en-guide-handover-report": {
+    "d": "0j8sbvy",
+    "alt": "Handover report for a rental in Greece, with a template"
+  },
   "en-guide-inheritance": {
     "d": "07hnvr2",
     "alt": "Inheriting property in Greece: tax, acceptance and deadlines"
@@ -50,6 +58,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-guide-lease-declaration": {
     "d": "0n1y3pn",
     "alt": "Declaring a lease in Greece on myAADE"
+  },
+  "en-guide-local-charge": {
+    "d": "1u2am5x",
+    "alt": "Greece’s Local Development Charge from 2027"
   },
   "en-guide-net-yield": {
     "d": "0f1vftw",
@@ -78,6 +90,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-guide-rent-cap": {
     "d": "0k7xmi9",
     "alt": "The cap on commercial rent increases"
+  },
+  "en-guide-rent-rebate": {
+    "d": "1cnmbip",
+    "alt": "Greece’s annual rent rebate for tenants"
   },
   "en-guide-rent-receipt": {
     "d": "05rl808",
@@ -122,6 +138,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     },
     "alt": "PROPERWISE: Property paperwork, taxes and rent, kept in order."
   },
+  "en-methodology": {
+    "d": "147fq6h",
+    "alt": "Where every number on PROPERWISE comes from"
+  },
   "en-mortgage-calculator": {
     "d": "0dznavg",
     "alt": "Mortgage payment and how much you can borrow"
@@ -161,6 +181,22 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-tools": {
     "d": "0t6plpa",
     "alt": "Calculators for property owners in Greece"
+  },
+  "en-topic-enfia-property-tax": {
+    "d": "0nipxxj",
+    "alt": "ENFIA 2026: calculation, installments and deadlines"
+  },
+  "en-topic-greek-rental-income-tax": {
+    "d": "0ils1iw",
+    "alt": "Tax on rent in Greece 2026: rates, deduction and form E2"
+  },
+  "en-topic-renting-a-home-in-greece": {
+    "d": "16mfw5p",
+    "alt": "Renting a home in Greece: increases, rebate and electricity"
+  },
+  "en-topic-short-term-rental-greece": {
+    "d": "0pupnp3",
+    "alt": "Short-term rental in Greece 2026: AMA, fees and tax"
   },
   "en-trust": {
     "d": "07gaoar",
@@ -203,7 +239,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Απόδειξη ενοικίου: πότε χρειάζεται, τι γράφει και υπόδειγμα"
   },
   "odigos-dilosi-misthosis-taxisnet": {
-    "d": "18z0wkv",
+    "d": "0mxzfwh",
     "alt": "Δήλωση μίσθωσης στο myAADE (Taxisnet): προθεσμία, αλλαγή και λύση"
   },
   "odigos-diorthosi-e9": {
@@ -227,7 +263,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ενοίκιο μέσω τράπεζας"
   },
   "odigos-epistrofi-enoikiou": {
-    "d": "0cu9873",
+    "d": "095rri5",
     "alt": "Επιστροφή ενοικίου: ποιος τη δικαιούται, πότε και πόση"
   },
   "odigos-forologia-enoikion-2026": {
@@ -267,7 +303,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Πώς υπολογίζεται ο ΕΝΦΙΑ"
   },
   "odigos-protokollo-paradosis-paralavis-misthiou": {
-    "d": "0izxsac",
+    "d": "1pyz592",
     "alt": "Πρωτόκολλο παράδοσης και παραλαβής μισθίου, με υπόδειγμα"
   },
   "odigos-spiti-mou-3-ti-allazei": {
@@ -275,7 +311,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει"
   },
   "odigos-telos-topikis-anaptyxis": {
-    "d": "14h7hy9",
+    "d": "1k66bog",
     "alt": "Τέλος Τοπικής Ανάπτυξης: ποιος το πληρώνει και πόσο"
   },
   "odigos-timi-zonis-antikeimeniki-axia": {

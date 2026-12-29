@@ -9,14 +9,20 @@
 // ΤΙ ΔΕΝ ΚΑΝΕΙ. Δεν βρίσκει ζώνη από διεύθυνση: το ΦΕΚ δίνει τα όρια, όχι τα κτίρια.
 // Γι' αυτό κάθε αποτέλεσμα έχει τον κωδικό ζώνης και τον επίσημο χάρτη για επιβεβαίωση.
 // Ο δρόμος που γράφει ο επισκέπτης μένει στη συσκευή του.
+//
+// ΣΤΑ ΑΓΓΛΙΚΑ (lang="en") η σελίδα δίνει τα ονόματα των δήμων ανά κωδικό. Ο κατάλογος
+// είναι στα ελληνικά, όπως τον γράφει το ΦΕΚ: ό,τι γράφτηκε με λατινικά γίνεται ελληνικό
+// ερώτημα στη συσκευή (lib/zones/latin.ts) και τα ονόματα φαίνονται με λατινικά.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { T } from '@/components/tokens';
-import { feWhole } from '@/lib/core/format';
+import { fmtFor } from '@/lib/core/format';
 import { OBJECTIVE_VALUES } from '@/lib/tax/aade';
+import { fold } from '@/lib/tax/aadeE2';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/env';
 import { areaQuery, zonesOnStreet, type ZoneArea, type ZonePrice } from '@/lib/zones/match';
+import { greekGuesses, isGreek, latinFits, latinSame, latinWords, placeLatin, streetLatin } from '@/lib/zones/latin';
 
 const CSS = `
 .zf{display:grid;gap:${T.sp.lg}px;text-align:left}
@@ -63,13 +69,72 @@ async function read<R>(fn: 'zone_search' | 'zone_area', arg: Record<string, stri
   return await res.json() as R[];
 }
 
-const place = (a: ZoneArea): string => a.hint || `Δήμος ${a.municipality}${a.community ? `, κοινότητα ${a.community}` : ''}`;
-const range = (a: ZoneArea): string => (a.min_eur === a.max_eur ? feWhole(a.min_eur) : `${feWhole(a.min_eur).replace('€', '')}–${feWhole(a.max_eur)}`);
+const EL = fmtFor('el'), EN = fmtFor('en');
+const WORDS = {
+  el: {
+    f: EL, per: '/τ.μ.', area: 'Η περιοχή σου', areaHint: 'π.χ. Χαλάνδρι', list: 'Περιοχές',
+    failed: ['Η αναζήτηση δεν απαντά αυτή τη στιγμή. Η τιμή υπάρχει και στον ', 'χάρτη του Υπουργείου', '.'],
+    nothing: 'Δεν βρέθηκε περιοχή με αυτό το όνομα. Δοκίμασε τον δήμο ή έναν γειτονικό οικισμό.',
+    street: 'Ο δρόμος σου', optional: 'Προαιρετικό',
+    onStreet: (n: number) => (n === 1 ? 'Μία ζώνη γράφει αυτόν τον δρόμο στα όριά της.' : `${n} ζώνες γράφουν αυτόν τον δρόμο στα όριά τους.`),
+    offStreet: 'Ο δρόμος δεν γράφεται σε κανένα όριο. Συμβαίνει όταν βρίσκεται στο εσωτερικό μιας ζώνης. Δες ποια περικλείεται από δρόμους γύρω σου.',
+    pick: (n: number) => `Η περιοχή έχει ${n} ζώνες. Διάλεξε τη δική σου από τους δρόμους που την ορίζουν.`,
+    pickOnMap: (n: number) => `Η περιοχή έχει ${n} ζώνες. Ο χάρτης του Υπουργείου δείχνει ποια είναι η δική σου.`,
+    zones: 'Ζώνες', zone: (l: string) => `Ζώνη ${l}`, linear: 'Για ακίνητα πάνω στους δρόμους',
+    price: 'Τιμή ζώνης', code: 'Κωδικός ζώνης', single: 'Όλη η περιοχή έχει μία τιμή.', confirm: 'Επιβεβαίωση στον χάρτη',
+  },
+  en: {
+    f: EN, per: '/m²', area: 'Your area', areaHint: 'e.g. Chalandri', list: 'Areas',
+    failed: ['The search is not responding right now. The price is also on the ', 'official map', '.'],
+    nothing: 'No area was found with this name. Try the municipality or a nearby settlement.',
+    street: 'Your street', optional: 'Optional',
+    onStreet: (n: number) => (n === 1 ? 'One zone has this street in its boundaries.' : `${n} zones have this street in their boundaries.`),
+    offStreet: 'No boundary names this street. This happens when the street is inside a zone. Look for the zone enclosed by the streets around you.',
+    pick: (n: number) => `This area has ${n} zones. Choose yours from the streets that define it. The streets are in Greek, as in the official decision.`,
+    pickOnMap: (n: number) => `This area has ${n} zones. The official map shows which one is yours.`,
+    zones: 'Zones', zone: (l: string) => `Zone ${l}`, linear: 'For properties on these streets',
+    price: 'Zone price', code: 'Zone code', single: 'The whole area has one price.', confirm: 'Confirm on the map (in Greek)',
+  },
+} as const;
+type Words = (typeof WORDS)[keyof typeof WORDS];
 
-export function ZoneFinder({ action }: {
+/** Τα αγγλικά ονόματα των δήμων ανά κωδικό: «Όνομα|άλλες γραφές για την αναζήτηση». */
+export type TownNames = Readonly<Record<number, string>>;
+type Towns = typeof import('@/lib/guides/levyTowns');
+
+/** Όπου ο κατάλογος των ζωνών γράφει τον δήμο αλλιώς από τη Διαύγεια: [κωδικός δήμου, γραφή]. */
+const OTHER_SPELLING: readonly (readonly [number, string])[] = [
+  [6020, 'Αλιάρτου – Θεσπιέων'], [6157, 'Κορδελιού – Ευόσμου'], [6215, 'Νίκαιας – Αγίου Ιωάννη Ρέντη'],
+];
+
+const place = (a: ZoneArea): string => a.hint || `Δήμος ${a.municipality}${a.community ? `, κοινότητα ${a.community}` : ''}`;
+const range = (a: ZoneArea, f: Words['f']): string => (a.min_eur === a.max_eur ? f.feWhole(a.min_eur) : `${f.feWhole(a.min_eur).replace(/€$/, '')}–${f.feWhole(a.max_eur)}`);
+
+/** Λατινική γραφή προς τον ελληνικό κατάλογο: οι δήμοι με αυτό το όνομα και οι πιθανές ελληνικές γραφές. */
+async function searchLatin(text: string, names: TownNames, data: Towns, signal: AbortSignal): Promise<ZoneArea[]> {
+  const typed = latinWords(text);
+  const uids = data.LEVY_TOWNS.filter(t => latinFits(typed, latinWords(names[t.uid] ?? '')));
+  const first = (uid: number) => (latinWords(names[uid])[0]?.startsWith(typed[0]) ? 0 : 1);
+  const towns = uids.sort((a, b) => first(a.uid) - first(b.uid) || names[a.uid].length - names[b.uid].length).slice(0, 3)
+    .map(t => OTHER_SPELLING.find(([uid]) => uid === t.uid)?.[1] ?? t.name);
+  const asked = [...new Set([...towns.map(t => fold(t).replace(/[^Α-Ω0-9]+/gu, ' ').trim()), ...greekGuesses(text)].filter(Boolean))].slice(0, 6);
+  const rows = (await Promise.all(asked.map(p_query => read<ZoneArea>('zone_search', { p_query }, signal)))).flat();
+  const own = (a: ZoneArea) => latinFits(typed, latinWords(placeLatin(`${a.name} ${a.hint}`)));
+  // Πρώτα η έδρα του δήμου και ο οικισμός με αυτό ακριβώς το όνομα, μετά οι άλλοι του δήμου.
+  const exact = (a: ZoneArea) => latinSame(typed, latinWords(placeLatin(`${a.name} ${a.hint}`))) || (towns.includes(a.municipality) && fold(a.name) === fold(a.municipality));
+  const fits = rows.filter((a, i) => rows.findIndex(x => x.id === a.id) === i && (towns.includes(a.municipality) || own(a)));
+  const rank = (a: ZoneArea) => (exact(a) ? 0 : 1) + (towns.includes(a.municipality) ? 0 : 2);
+  return fits.sort((a, b) => rank(a) - rank(b) || b.zones - a.zones).slice(0, 8);
+}
+
+export function ZoneFinder({ action, lang = 'el', names }: {
   /** Τι γίνεται με την τιμή: σύνδεσμος προς τον υπολογιστή ή συμπλήρωση του πεδίου. */
   action: (eurPerSqm: number) => ReactNode;
+  lang?: keyof typeof WORDS;
+  names?: TownNames;
 }) {
+  const w: Words = WORDS[lang];
+  const { feWhole } = w.f;
   const id = useId();
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
@@ -81,22 +146,36 @@ export function ZoneFinder({ action }: {
   const [picked, setPicked] = useState<ZonePrice | null>(null);
   const [failed, setFailed] = useState(false);
   const areaCall = useRef<AbortController | null>(null);
+  const [towns, setTowns] = useState<Towns | null>(null);
 
-  const q = areaQuery(text);
+  // Ελληνικά γράμματα ρωτούν τη βάση όπως πάντα, σε όποια γλώσσα κι αν είναι η σελίδα.
+  const latin = names !== undefined && !isGreek(text);
+  const q = !latin ? areaQuery(text) : (latinWords(text)[0]?.length ?? 0) >= 2 ? latinWords(text).join(' ') : '';
   useEffect(() => {
     if (!open || !q) return;
     const stop = new AbortController();
     const wait = setTimeout(() => {
-      read<ZoneArea>('zone_search', { p_query: q }, stop.signal)
+      (latin && names
+        ? import('@/lib/guides/levyTowns').then(t => { setTowns(t); return searchLatin(text, names, t, stop.signal); })
+        : read<ZoneArea>('zone_search', { p_query: q }, stop.signal))
         .then(rows => { setFound({ q, rows }); setFailed(false); }, () => { if (!stop.signal.aborted) setFailed(true); });
-    }, 160);
+    }, latin ? 280 : 160);
     return () => { clearTimeout(wait); stop.abort(); };
-  }, [q, open]);
+  }, [q, open, latin, names, text]);
   useEffect(() => () => areaCall.current?.abort(), []);
+
+  // ΤΑ ΟΝΟΜΑΤΑ ΣΤΑ ΑΓΓΛΙΚΑ: ο δήμος από τα ονόματα της σελίδας, ο οικισμός με λατινικά.
+  const townEn = (greek: string): string => {
+    const uid = OTHER_SPELLING.find(([, s]) => s === greek)?.[0] ?? towns?.LEVY_TOWNS.find(t => t.name === greek)?.uid;
+    return (uid !== undefined && names?.[uid]?.split('|')[0]) || placeLatin(greek);
+  };
+  const nameOf = (a: ZoneArea): string => (!names ? a.name : areaQuery(a.name) === areaQuery(a.municipality) ? townEn(a.municipality) : placeLatin(a.name));
+  const placeOf = (a: ZoneArea): string => (!names ? place(a) : a.hint ? placeLatin(a.hint)
+    : `Municipality of ${townEn(a.municipality)}${a.community ? `, ${placeLatin(a.community)}` : ''}`);
 
   const hits = open && q && found ? found.rows : [];
   const choose = (a: ZoneArea) => {
-    setArea(a); setText(a.name); setOpen(false); setZones(null); setPicked(null); setStreet('');
+    setArea(a); setText(nameOf(a)); setOpen(false); setZones(null); setPicked(null); setStreet('');
     areaCall.current?.abort();
     const stop = areaCall.current = new AbortController();
     read<ZonePrice>('zone_area', { p_id: String(a.id) }, stop.signal)
@@ -111,7 +190,7 @@ export function ZoneFinder({ action }: {
 
   const many = zones !== null && zones.length > 1;
   const withBounds = many && zones.some(z => z.bounds);
-  const onStreet = many ? zonesOnStreet(zones, street) : [];
+  const onStreet = !many ? [] : names && !isGreek(street) ? streetLatin(zones, street) : zonesOnStreet(zones, street);
   const shown = onStreet.length ? onStreet : zones ?? [];
   const nothing = open && !!q && found?.q === q && !found.rows.length;
   const now = Math.min(at, hits.length - 1);
@@ -120,50 +199,46 @@ export function ZoneFinder({ action }: {
     <div className="zf">
       <style>{CSS}</style>
       <div className="zf-panel">
-        <label htmlFor={`${id}-a`}>Η περιοχή σου</label>
+        <label htmlFor={`${id}-a`}>{w.area}</label>
         <div className="zf-box" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-          <input id={`${id}-a`} role="combobox" autoComplete="off" spellCheck={false} placeholder="π.χ. Χαλάνδρι"
+          <input id={`${id}-a`} role="combobox" autoComplete="off" spellCheck={false} placeholder={w.areaHint}
             aria-autocomplete="list" aria-expanded={hits.length > 0} aria-controls={`${id}-l`}
             aria-activedescendant={hits.length ? `${id}-o${now}` : undefined}
             value={text} onKeyDown={onKey}
             onChange={e => { setText(e.target.value); setAt(0); setOpen(true); setArea(null); setZones(null); setPicked(null); }} />
           {hits.length > 0 && (
-            <ul id={`${id}-l`} role="listbox" aria-label="Περιοχές" className="zf-list">
+            <ul id={`${id}-l`} role="listbox" aria-label={w.list} className="zf-list">
               {hits.map((a, i) => (
                 <li key={a.id} id={`${id}-o${i}`} role="option" aria-selected={i === now}
                   onMouseDown={e => e.preventDefault()} onClick={() => choose(a)}>
-                  <span>{a.name}<small>{place(a)}</small></span><b>{range(a)}</b>
+                  <span>{nameOf(a)}<small>{placeOf(a)}</small></span><b>{range(a, w.f)}</b>
                 </li>
               ))}
             </ul>
           )}
         </div>
         <div aria-live="polite">
-          {failed && <p className="zf-note">Η αναζήτηση δεν απαντά αυτή τη στιγμή. Η τιμή υπάρχει και στον <a href={OBJECTIVE_VALUES} {...EXT} style={{ color: 'var(--accent)' }}>χάρτη του Υπουργείου</a>.</p>}
-          {!failed && nothing && <p className="zf-note">Δεν βρέθηκε περιοχή με αυτό το όνομα. Δοκίμασε τον δήμο ή έναν γειτονικό οικισμό.</p>}
+          {failed && <p className="zf-note">{w.failed[0]}<a href={OBJECTIVE_VALUES} {...EXT} style={{ color: 'var(--accent)' }}>{w.failed[1]}</a>{w.failed[2]}</p>}
+          {!failed && nothing && <p className="zf-note">{w.nothing}</p>}
         </div>
 
         {many && (
           <>
             {withBounds && (
               <div style={{ marginTop: T.sp.lg }}>
-                <label htmlFor={`${id}-s`}>Ο δρόμος σου</label>
-                <input id={`${id}-s`} autoComplete="off" spellCheck={false} placeholder="Προαιρετικό" value={street} onChange={e => setStreet(e.target.value)} />
+                <label htmlFor={`${id}-s`}>{w.street}</label>
+                <input id={`${id}-s`} autoComplete="off" spellCheck={false} placeholder={w.optional} value={street} onChange={e => setStreet(e.target.value)} />
               </div>
             )}
             <p className="zf-note" aria-live="polite">
-              {onStreet.length
-                ? (onStreet.length === 1 ? 'Μία ζώνη γράφει αυτόν τον δρόμο στα όριά της.' : `${onStreet.length} ζώνες γράφουν αυτόν τον δρόμο στα όριά τους.`)
-                : street.trim().length > 2
-                  ? 'Ο δρόμος δεν γράφεται σε κανένα όριο. Συμβαίνει όταν βρίσκεται στο εσωτερικό μιας ζώνης. Δες ποια περικλείεται από δρόμους γύρω σου.'
-                  : withBounds ? `Η περιοχή έχει ${zones.length} ζώνες. Διάλεξε τη δική σου από τους δρόμους που την ορίζουν.` : `Η περιοχή έχει ${zones.length} ζώνες. Ο χάρτης του Υπουργείου δείχνει ποια είναι η δική σου.`}
+              {onStreet.length ? w.onStreet(onStreet.length) : street.trim().length > 2 ? w.offStreet : withBounds ? w.pick(zones.length) : w.pickOnMap(zones.length)}
             </p>
-            <div className="zf-zones" role="group" aria-label="Ζώνες">
+            <div className="zf-zones" role="group" aria-label={w.zones}>
               {shown.map(z => (
                 <button key={z.code} type="button" className="zf-zone" aria-pressed={picked?.code === z.code} onClick={() => setPicked(z)}>
-                  <span className="zf-top"><span>{`Ζώνη ${z.letter}`}</span><span>{`${feWhole(z.eur_per_sqm)}/τ.μ.`}</span></span>
-                  {z.is_linear && <span className="zf-kind">Για ακίνητα πάνω στους δρόμους</span>}
-                  {z.bounds && <span className="zf-bounds">{z.bounds}</span>}
+                  <span className="zf-top"><span>{w.zone(z.letter)}</span><span>{`${feWhole(z.eur_per_sqm)}${w.per}`}</span></span>
+                  {z.is_linear && <span className="zf-kind">{w.linear}</span>}
+                  {z.bounds && <span className="zf-bounds" lang={names ? 'el' : undefined}>{z.bounds}</span>}
                 </button>
               ))}
             </div>
@@ -173,13 +248,13 @@ export function ZoneFinder({ action }: {
         {picked && area && (
           <div className="zf-out" aria-live="polite">
             <dl>
-              <div><dt>Τιμή ζώνης</dt><dd>{`${feWhole(picked.eur_per_sqm)}/τ.μ.`}</dd></div>
-              <div><dt>Κωδικός ζώνης</dt><dd>{picked.code}</dd></div>
+              <div><dt>{w.price}</dt><dd>{`${feWhole(picked.eur_per_sqm)}${w.per}`}</dd></div>
+              <div><dt>{w.code}</dt><dd>{picked.code}</dd></div>
             </dl>
-            {!many && <p className="zf-note">Όλη η περιοχή έχει μία τιμή.</p>}
+            {!many && <p className="zf-note">{w.single}</p>}
             <div className="zf-links">
               {action(picked.eur_per_sqm)}
-              <a href={OBJECTIVE_VALUES} {...EXT}>Επιβεβαίωση στον χάρτη<ExternalLink size={15} aria-hidden="true" /></a>
+              <a href={OBJECTIVE_VALUES} {...EXT} hrefLang={names ? 'el' : undefined}>{w.confirm}<ExternalLink size={15} aria-hidden="true" /></a>
             </div>
           </div>
         )}

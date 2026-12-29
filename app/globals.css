@@ -7348,6 +7348,9 @@ details.lp-faq-more[open] > div > details.lp-faq:first-child { border-top: none;
      ετικέτα «Ανακαίνιση Κατοικίας» έμενε 17 εικονοστοιχεία και έσπαγε σε
      γράμματα στα 390 (27/12/2026). */
   .po-table.po-stack tbody td.po-stack-full[data-label] { flex-direction: column; align-items: flex-start; gap: 2px; }
+  /* Πίνακας σύγκρισης («myAADE, Excel, PROPERWISE»): το θέμα ξεχωρίζει από τις τρεις απαντήσεις του. */
+  .po-table.po-stack.po-stack-cmp tbody tr { row-gap: 10px; padding-block: 14px; }
+  .po-table.po-stack.po-stack-cmp tbody th { flex: 1 1 100%; font-size: 15px; font-weight: 600; color: var(--text-primary); }
 }
 .gd-date-m { display: inline-block; min-width: 2.2em; }
 .gd-table .po-table tbody th { color: var(--text-secondary); }

@@ -8,7 +8,7 @@ export const WINBACK: Record<string, CopyFn> = {
 
   inactive_30: (c) => {
     const proof = has(c.collected)
-      ? p(`You have already organised <b>${eur(c.collected)}</b> in collections here. It would be a shame to leave it half done.`)
+      ? p(`You have already organized <b>${eur(c.collected)}</b> in collections here. It would be a shame to leave it half done.`)
       : p('You started something good here. It would be a shame to leave it half done.')
     return { subject: 'It’s been a while. Everything is waiting for you', html: shell({
       preheader: 'Your account is exactly as you left it.',

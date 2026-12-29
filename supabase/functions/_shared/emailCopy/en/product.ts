@@ -73,7 +73,7 @@ export const PRODUCT: Record<string, CopyFn> = {
 
   anniversary: (c) => {
     const yrs = has(c.anniversaryYears) ? plural(c.anniversaryYears, 'year', 'years') : 'one year'
-    const proof = has(c.collected) ? p(`Together we organised <b>${eur(c.collected)}</b> in collections and countless pending items that never had to worry you.`) : ''
+    const proof = has(c.collected) ? p(`Together we organized <b>${eur(c.collected)}</b> in collections and countless pending items that never had to worry you.`) : ''
     const many = has(c.anniversaryYears) && c.anniversaryYears > 1
     return { subject: many ? `${c.anniversaryYears} years together` : 'One year together', html: shell({
       preheader: 'Thank you for trusting us.', unsubUrl: c.unsubUrl,
@@ -88,11 +88,11 @@ export const PRODUCT: Record<string, CopyFn> = {
 
   milestone_reached: (c) => {
     const what = has(c.collected)
-      ? `<b>${eur(c.collected)}</b> in organised collections`
+      ? `<b>${eur(c.collected)}</b> in organized collections`
       : (has(c.properties) ? `<b>${plural(c.properties, 'property', 'properties')}</b> under management` : 'an important milestone')
-    return { subject: 'A milestone worth recognising', html: shell({
+    return { subject: 'A milestone worth recognizing', html: shell({
       preheader: 'Small moves, big results.', unsubUrl: c.unsubUrl,
-      hero: has(c.collected) ? heroStat(eur(c.collected), 'organised collections') : (has(c.properties) ? heroStat(`${c.properties}`, c.properties === 1 ? 'property under management' : 'properties under management') : ''),
+      hero: has(c.collected) ? heroStat(eur(c.collected), 'organized collections') : (has(c.properties) ? heroStat(`${c.properties}`, c.properties === 1 ? 'property under management' : 'properties under management') : ''),
       bodyHtml: eyebrow('Milestone') + h('You’ve reached something that counts') + hi(c)
         + p(`You have just passed ${what} through PROPERWISE. Behind that number are hours you gained and pending items that never worried you.`)
         + button('See your progress', dash(c))

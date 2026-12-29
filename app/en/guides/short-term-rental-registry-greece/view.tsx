@@ -67,7 +67,7 @@ export default function Page() {
       id: 'registry', over: '1. The registry', title: 'What is the AMA number and how do you get one?',
       body: <>
         <p className="lg-p">Every property let short-term is registered in AADE’s Short-Term Rental Property Registry and receives a property registry number (AMA). The property’s manager registers it, separately for each property, online on myAADE (AADE’s portal).</p>
-        <p className="lg-p">If all the apartments in a building are let short-term, the building counts as tourist accommodation: it needs a Special Operating Licence (the Ministry of Tourism permit) or a notification. Whoever already has that licence does not get an AMA and shows the licence number in the listing instead.</p>
+        <p className="lg-p">If all the apartments in a building are let short-term, the building counts as tourist accommodation: it needs a Special Operating License (the Ministry of Tourism permit) or a notification. Whoever already has that license does not get an AMA and shows the license number in the listing instead.</p>
         <p className="lg-p">Registering is not enough. The AMA must appear prominently in every listing of the property, on Airbnb, Booking or any other platform, and in any other advertising. The current obligations are collected on the <a href={GOV_SHORT_TERM} target="_blank" rel="noopener noreferrer" className="lp-link" style={LINK}>short-term rental page on gov.gr</a>.</p>
       </>,
     },

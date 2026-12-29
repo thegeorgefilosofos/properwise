@@ -128,7 +128,7 @@ export const PORTAL_EN = {
 /** Η πύλη, φάση 2 (app/portal/[token]/PortalRecords.tsx): ίδια κλειδιά με το PORTAL_RECORDS_EL. */
 export const PORTAL_RECORDS_EN = {
   paidTitle: 'Payments',
-  paidEmpty: 'No paid instalments yet.',
+  paidEmpty: 'No paid installments yet.',
   receipt: 'Receipt',
   receiptFailed: 'The receipt wasn’t created. Try again in a moment.',
   requestsTitle: 'Requests',
@@ -160,7 +160,7 @@ export const PORTAL_RECORDS_EN = {
 export const PORTAL_RECEIPT_EN = {
   docType: 'Rent payment receipt',
   title: 'Rent payment receipt',
-  statement: 'The owner recorded this instalment as paid.',
+  statement: 'The owner recorded this installment as paid.',
   period: 'Period',
   amount: 'Amount',
   paidOn: 'Payment date',
@@ -208,7 +208,7 @@ export const PAY_EN = {
   fromApp: 'You can also mark the payment from your property’s Calendar in the app.',
   ask: 'It will be marked as paid and its reminders will stop.',
   withExpense: 'Also record it in the property’s expenses, as ENFIA',
-  duplicate: 'An expense is already recorded for this instalment.',
+  duplicate: 'An expense is already recorded for this installment.',
   paid: 'I’ve paid',
   paidDone: (expense: boolean) => `${expense ? 'Marked as paid and recorded in the property’s expenses.' : 'Marked as paid.'} Its reminders stop.`,
   undo: 'Undo',

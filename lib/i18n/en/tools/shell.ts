@@ -21,7 +21,7 @@ const firstOf = (y: number, m: number) => f.date(`${y}-${String(m).padStart(2, '
 
 export const TOOL_SHELL_EN = {
   eyebrow: 'Calculator',
-  lede: 'The calculation runs on the device, with no sign-up required.',
+  lede: 'The calculation runs on the device, with no sign-\u2060up required.',
   same: 'The same calculations as the PROPERWISE app. Indicative, not an official document.',
   law: (year: number) => `It applies Greek tax law for ${year}.`,
   sourcesLabel: 'Legal basis and sources',
@@ -34,6 +34,9 @@ export const TOOL_SHELL_EN = {
     q: 'Does the calculator store the amounts I enter?',
     a: 'No. The calculation runs on the device and no amount is kept in an account or database. Amounts go into the page address only so the page can be shared; it requires neither an email nor an account.',
   },
+  guidesOver: 'Guides', guideOne: 'Read more on this topic',
+  guidesMany: (n: string) => `${n[0].toUpperCase()}${n.slice(1)} guides on this topic`,
+  allGuides: (n: number) => `All guides in English (${n})`,
   byline: 'Text and examples: the PROPERWISE team.',
 };
 

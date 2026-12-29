@@ -4,8 +4,7 @@
 // Οι σελίδες και οι ημερομηνίες τους έρχονται από το app/siteCatalog.ts, τις
 // ίδιες πηγές με το /sitemap.xml. Κάθε σύνδεσμος του χάρτη έχει `data-xm`: από
 // εκεί τους μαζεύει το app/siteCatalog.test.ts και τους βάζει δίπλα στο
-// sitemap(). Η αγγλική σελίδα δείχνει μόνο σελίδες με αγγλική εκδοχή· οι μήνες
-// των προθεσμιών είναι μόνο ελληνικοί και το λέει.
+// sitemap(). Η αγγλική σελίδα δείχνει μόνο σελίδες με αγγλική εκδοχή.
 //
 // Server Component, χωρίς 'use client' και χωρίς σενάριο: λίστες και άγκυρες.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -18,7 +17,6 @@ import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { ORG_REF, organizationNode, WEBSITE_ID } from '@/lib/seo/organization';
 import type { Locale } from '@/lib/i18n/locale';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
-import { LocaleLink } from '../LangSwitcher';
 import { siteCatalog, catalogCounts, XARTIS_PATH, type MapEntry, type MapGroup } from '../siteCatalog';
 
 const EN_PATH = '/en/sitemap';
@@ -38,7 +36,6 @@ const COPY = {
     updated: 'Ενημέρωση',
     root: 'Η αρχή του ιστότοπου',
     here: 'Είσαι εδώ',
-    enOnly: null as string | null,
     machines: 'Για μηχανές και εργαλεία',
     machinesLede: 'Τα ίδια στοιχεία, στις μορφές που διαβάζουν οι μηχανές αναζήτησης, τα εργαλεία τεχνητής νοημοσύνης και οι αναγνώστες ροών.',
     files: {
@@ -55,16 +52,15 @@ const COPY = {
     h1: 'Every page on PROPERWISE',
     eyebrow: 'Site map',
     crumb: 'Site map',
-    description: (n: number) => `The ${n} public English pages of PROPERWISE, grouped as tools, guides, tax deadlines, accountants, account and legal, each with the date it was last updated.`,
+    description: (n: number) => `The ${n} public English pages of PROPERWISE, from calculators and guides to tax deadlines by month, each with the date it was last updated.`,
     lede: (n: number, g: number) => `${n} pages in ${g} sections. Next to each page is the day it last changed in substance, the same date search engines read.`,
     jump: 'Site map sections',
     pages: (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`,
-    deadlines: (n: number) => `${n}`,
+    deadlines: (n: number) => `${n} ${n === 1 ? 'deadline' : 'deadlines'}`,
     monthsUpdated: 'Calendar updated',
     updated: 'Updated',
     root: 'Where the site begins',
     here: 'You are here',
-    enOnly: 'The month-by-month deadline pages are in Greek only.',
     machines: 'For machines and tools',
     machinesLede: 'The same information, in the formats read by search engines, AI tools and feed readers.',
     files: {
@@ -137,12 +133,15 @@ function Group({ g, locale, self, wide }: { g: MapGroup; locale: Locale; self: s
           <ul className="xm-list">{hub && <Row e={hub} locale={locale} self={self} />}</ul>
           {rest.length > 0 && (
             <ul className="xm-list xm-cols">
-              {rest.map(e => (
-                <li key={e.path} className="xm-row">
-                  <Link href={e.path} data-xm="" className="lp-link xm-link">{e.label}</Link>
-                  <span className="xm-date">{c.deadlines(e.deadlines ?? 0)}</span>
-                </li>
-              ))}
+              {rest.map(e => {
+                const v = view(e, locale);
+                return v && (
+                  <li key={e.path} className="xm-row">
+                    <Link href={v.path} data-xm="" className="lp-link xm-link">{v.label}</Link>
+                    <span className="xm-date">{c.deadlines(e.deadlines ?? 0)}</span>
+                  </li>
+                );
+              })}
             </ul>
           )}
           {rest.length > 0 && (
@@ -153,12 +152,6 @@ function Group({ g, locale, self, wide }: { g: MapGroup; locale: Locale; self: s
         </>
       ) : (
         <ul className="xm-list">{g.entries.map(e => <Row key={e.path} e={e} locale={locale} self={self} />)}</ul>
-      )}
-      {months && c.enOnly && (
-        <p className="xm-note">
-          {c.enOnly}{' '}
-          <LocaleLink to="el" href={`${XARTIS_PATH}#xm-prothesmies`} className="lp-link xm-inline">{COPY.el.eyebrow}</LocaleLink>
-        </p>
       )}
     </section>
   );

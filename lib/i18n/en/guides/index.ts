@@ -28,8 +28,8 @@ const GUIDES_EN: readonly EnGuide[] = [
   },
   {
     el: '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko', topic: 'enfia',
-    title: 'ENFIA 2026: payment, instalments and the certificate',
-    desc: 'When each instalment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it.',
+    title: 'ENFIA 2026: payment, installments and the certificate',
+    desc: 'When each installment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it.',
   },
   {
     el: '/odigos/airbnb-takk-2026', topic: 'enoikia',
@@ -116,6 +116,21 @@ const GUIDES_EN: readonly EnGuide[] = [
     title: 'Your tenant in Greece is not paying: step by step',
     desc: 'Notice, eviction order and enforcement in order, with the earliest dates, the cost and how unpaid rent is kept out of your tax.',
   },
+  {
+    el: '/odigos/epistrofi-enoikiou', topic: 'enoikia',
+    title: 'Greece’s annual rent rebate for tenants',
+    desc: 'Who gets the yearly rent rebate, how much it is, when it is paid and what the lease declaration has to do with it.',
+  },
+  {
+    el: '/odigos/protokollo-paradosis-paralavis-misthiou', topic: 'enoikia',
+    title: 'Handover report for a rental in Greece, with a template',
+    desc: 'What a handover report records when the keys change hands, why both sides sign it and a template to copy.',
+  },
+  {
+    el: '/odigos/telos-topikis-anaptyxis', topic: 'enfia',
+    title: 'Greece’s Local Development Charge from 2027',
+    desc: 'Which municipal charges it replaces on the electricity bill, how it is worked out and who pays it.',
+  },
 ];
 
 /** Οι οδηγοί με αγγλική σελίδα, με τη διαδρομή της. */
@@ -152,4 +167,5 @@ export const GUIDE_SHELL_EN = {
   glance: 'At a glance',
   glanceFoot: 'Sources and dates at the end of the guide.',
   quick: 'Short answer',
+  topic: 'All guides and calculators on this topic',
 };

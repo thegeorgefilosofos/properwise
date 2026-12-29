@@ -81,7 +81,7 @@ async function main() {
     ok(at + 'οι γραφές του ονόματος', BRAND_ALT_NAMES.every(n => t.includes(n)));
     ok(at + 'η επικοινωνία από το identity', html.includes(`mailto:${IDENTITY.supportEmail}`));
     ok(at + 'τα κανάλια από το SOCIAL_PROFILES, όλα', SOCIAL_PROFILES.every(u => html.includes(`href="${u}"`)));
-    ok(at + 'μεθοδολογία και «Ποιοι είμαστε»', html.includes('href="/methodologia"') && /href="\/(en\/)?trust"/.test(html));
+    ok(at + 'μεθοδολογία και «Ποιοι είμαστε»', /href="\/(methodologia|en\/methodology)"/.test(html) && /href="\/(en\/)?trust"/.test(html));
     const files = [...html.matchAll(/href="(\/brand\/[^"]+)"/g)].map(x => x[1]);
     ok(at + `τα αρχεία του λογότυπου υπάρχουν (${files.length})`, files.length >= 8 && files.every(f => existsSync('public' + f)));
     ok(at + 'η διεύθυνση του MCP', t.includes(`${SITE}/api/mcp`));

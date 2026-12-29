@@ -54,7 +54,7 @@ const QUICK = {
   a: 'Η βραχυχρόνια συμφέρει πάνω από την πληρότητα ισορροπίας, μετά από φόρο και έξοδα. '
    + `Με ${feWhole(EX_IN.monthlyRent)} τον μήνα η μακροχρόνια αφήνει ${fe(EX.long.net)}· με `
    + `${feWhole(EX_IN.nightlyPrice)} τη βραδιά η βραχυχρόνια την περνά `
-   + (EX.breakEvenPct === null ? 'σε καμία πληρότητα.' : `από ${fpWhole(EX.breakEvenPct)} πληρότητα.`)
+   + (EX.breakEvenPct === null ? 'σε καμία πληρότητα.' : `από ${fpWhole(Math.ceil(EX.breakEvenPct))} πληρότητα.`)
    + ' Με τα δικά σου ποσά ο υπολογιστής βρίσκει το δικό σου όριο.',
 };
 

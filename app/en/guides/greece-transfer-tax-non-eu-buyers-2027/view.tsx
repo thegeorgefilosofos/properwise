@@ -84,7 +84,7 @@ export default function Page() {
         <ul className="lg-ul">
           <li>Greek citizens and citizens of EU or EEA countries.</li>
           <li>People of Greek origin from Albania, Turkey and the countries of the former Soviet Union.</li>
-          <li>Recognised refugees and holders of long-term resident status in Greece.</li>
+          <li>Recognized refugees and holders of long-term resident status in Greece.</li>
         </ul>
         <p className="lg-p">The law doesn’t say whether they must also claim the first-home exemption. Ask your notary before the deed.</p>
         <p className="lg-p"><strong style={STRONG}>Example.</strong>{` A Greek citizen living in New York who buys a holiday home pays ${MAIN}. If they are buying to move back for good, they pay ${USUAL}.`}</p>

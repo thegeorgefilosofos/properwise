@@ -46,7 +46,7 @@ const AGES = ENFIA_AGE_BANDS.map(b => b.key) as [string, ...string[]];
 export function createMcpServer(today: string = athensToday()): McpServer {
   const server = new McpServer(MCP_SERVER_INFO, {
     instructions: 'Greek property figures from PROPERWISE (properwise.gr): ENFIA, rental income tax, short-term rentals, rental yield, mortgages, '
-      + 'renovation tax credit, electricity tariffs, the «Σπίτι μου ΙΙΙ» programme, owner deadlines and guides. '
+      + 'renovation tax credit, electricity tariffs, the «Σπίτι μου ΙΙΙ» program, owner deadlines and guides. '
       + 'Numbers come from the same code as the public calculators. Each result has a link that reproduces it on properwise.gr and a one-line disclaimer.',
   });
   const ageHint = enfiaAgeChoicesEn(Number(today.slice(0, 4))).map(a => `${a.key} = ${a.label}`).join('; ');
@@ -54,15 +54,15 @@ export function createMcpServer(today: string = athensToday()): McpServer {
 
   server.registerTool('enfia_estimate', {
     title: 'ENFIA property tax estimate',
-    description: 'Annual ENFIA (Greek property tax) for one home, from the engine of the properwise.gr calculator: total, breakdown, instalments, legal basis, as_of and a link. '
+    description: 'Annual ENFIA (Greek property tax) for one home, from the engine of the properwise.gr calculator: total, breakdown, installments, legal basis, as_of and a link. '
       + 'E.g. «Πόσο ΕΝΦΙΑ πληρώνω για 85 τ.μ. με τιμή ζώνης 1.400€;» or "What is the ENFIA on a 120 m² flat in Athens?"',
     inputSchema: z.object({
-      sqm: z.number().positive().max(100_000).describe('Main floor area in square metres.'),
-      zone_price: z.number().positive().max(100_000).describe('Zone price (τιμή ζώνης) in EUR per square metre, from the contract, form E9 or the AADE zone map.'),
+      sqm: z.number().positive().max(100_000).describe('Main floor area in square meters.'),
+      zone_price: z.number().positive().max(100_000).describe('Zone price (τιμή ζώνης) in EUR per square meter, from the contract, form E9 or the AADE zone map.'),
       floor: z.enum(FLOORS).describe(`Floor: ${floorHint}.`),
       age: z.enum(AGES).describe(`Building age band: ${ageHint}.`),
       ownership_pct: z.number().min(1).max(100).optional().describe('Ownership share in percent. Default 100.'),
-      aux_sqm: z.number().min(0).max(10_000).optional().describe('Storage or parking spaces in square metres. Default 0.'),
+      aux_sqm: z.number().min(0).max(10_000).optional().describe('Storage or parking spaces in square meters. Default 0.'),
       taxable_value: z.number().positive().max(1_000_000_000).optional().describe('Taxable value of the whole property in EUR, as printed on the ENFIA assessment notice. Optional: without it, the value is worked out under Article 6 of the Property Tax Code (one frontage, residential street).'),
     }),
     annotations: READ_ONLY,
@@ -88,7 +88,7 @@ export function createMcpServer(today: string = athensToday()): McpServer {
     inputSchema: z.object({
       nightly_price: z.number().positive().max(100_000).describe('Your price per night in EUR, without the climate resilience fee.'),
       occupancy_pct: z.number().min(0).max(100).describe('Expected occupancy over the year, in percent.'),
-      sqm: z.number().positive().max(100_000).describe('Floor area in square metres (sets the climate resilience fee).'),
+      sqm: z.number().positive().max(100_000).describe('Floor area in square meters (sets the climate resilience fee).'),
       property_type: z.enum(['apartment', 'house']).optional().describe('apartment (default) or house.'),
       monthly_rent: z.number().min(0).max(1_000_000).optional().describe('Monthly rent of a long-term lease to compare with, in EUR.'),
       platform_fee_pct: z.number().min(0).max(100).optional().describe('Platform commission in percent. Default: the calculator default.'),
@@ -139,7 +139,7 @@ export function createMcpServer(today: string = athensToday()): McpServer {
     description: 'Income tax reduction for home renovation spending in Greece (article 39B ΚΦΕ): eligible amount, credit per year over five years and the spending window. '
       + 'E.g. «Πόση έκπτωση φόρου παίρνω για ανακαίνιση 14.000€;» or "Greek tax credit for 9,000 EUR of renovation work?"',
     inputSchema: z.object({
-      services_eur: z.number().min(0).max(10_000_000).describe('Labour and services, paid electronically, in EUR.'),
+      services_eur: z.number().min(0).max(10_000_000).describe('Labor and services, paid electronically, in EUR.'),
       materials_eur: z.number().min(0).max(10_000_000).describe('Materials in EUR.'),
       yearly_income_tax_eur: z.array(z.number().min(0).max(10_000_000)).max(5).optional()
         .describe('Your income tax for each of the five years, in order, to cap each year\'s credit. Optional.'),
@@ -162,8 +162,8 @@ export function createMcpServer(today: string = athensToday()): McpServer {
   }, async a => result(electricityTariffCompare(a, today)));
 
   server.registerTool('spiti_mou_3_status', {
-    title: '«Σπίτι μου ΙΙΙ» home-loan programme status',
-    description: `Greek «Σπίτι μου ΙΙΙ» first-home loan programme, decision ${SPITI_MOU_3_KYA.number} (ΦΕΚ ${SPITI_MOU_3_KYA.fek}): eligibility terms with article references, deadlines, whether applications are open, banks taking interest. `
+    title: '«Σπίτι μου ΙΙΙ» home-loan program status',
+    description: `Greek «Σπίτι μου ΙΙΙ» first-home loan program, decision ${SPITI_MOU_3_KYA.number} (ΦΕΚ ${SPITI_MOU_3_KYA.fek}): eligibility terms with article references, deadlines, whether applications are open, banks taking interest. `
       + 'E.g. «Πότε ξεκινά το Σπίτι μου 3;» or "What are the Spiti mou 3 income limits?"',
     inputSchema: z.object({}),
     annotations: READ_ONLY,
@@ -171,7 +171,7 @@ export function createMcpServer(today: string = athensToday()): McpServer {
 
   server.registerTool('tax_deadlines', {
     title: 'Greek property tax deadlines',
-    description: 'Official deadlines for Greek property owners (ENFIA instalments, income tax, short-term rental filings) with the official link; without a month, the next ones from today. '
+    description: 'Official deadlines for Greek property owners (ENFIA installments, income tax, short-term rental filings) with the official link; without a month, the next ones from today. '
       + 'E.g. «Πότε λήγει η επόμενη δόση ΕΝΦΙΑ;» or "What property tax deadlines are in January?"',
     inputSchema: z.object({
       month: z.string().max(7).regex(/^\d{4}-\d{2}$/).optional().describe('Month as YYYY-MM, from last year to next year.'),

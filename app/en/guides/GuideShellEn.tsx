@@ -9,6 +9,8 @@ import { PublicHeader, PublicFooter, JsonLd, SectionHead, WRAP, WRAP_PAD } from 
 import { BackLink } from '../../BackLink';
 import { LocaleLink } from '../../LangSwitcher';
 import { guideAt, relatedGuides, LISTED_GUIDES } from '../../odigos/guides';
+import { hubsOfGuide } from '../../thema/hubs';
+import { topicEn } from '@/lib/i18n/en/topics';
 import { ruleRows, distinctSources } from '../../thema/rules';
 import { shareImage, type ShareSlug } from '../../og/share';
 import { GuideCta, GuideH2, ReadingRail, type GlanceFact } from '../../odigos/GuideParts';
@@ -34,7 +36,7 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
   h1: string; description: string; about: string;
   intro: ReactNode; sections: readonly EnSection[]; sources: readonly ReactNode[];
   faq: readonly EnFaq[]; faqTitle: string;
-  cta: { title: string; href: string; action: string; body: ReactNode };
+  cta: { title: string; href: string; action: string; body: ReactNode; over?: string };
   /** Ο υπολογισμός απαντά στην ίδια ερώτηση με τον οδηγό; Αλλιώς ο σύνδεσμός του δεν μπαίνει πριν από το κείμενο. */
   early?: boolean;
   /** The answer-first summary (40 to 60 words), numbers from code, as in the Greek guides. */
@@ -44,6 +46,9 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
 }) {
   const guide = guideAt(el);
   const f = fmtFor('en');
+  // Το θέμα του οδηγού, ο ίδιος πρώτος κόμβος με τον ελληνικό (`GuideBasis`).
+  const hub = hubsOfGuide(el)[0];
+  const topic = hub && topicEn(hub.slug);
   const toc = [...sections, { id: 'sources', title: S.sourcesTitle }];
   // ΤΕΣΣΕΡΙΣ ΣΧΕΤΙΚΟΙ, ΟΧΙ ΟΛΟΙ (27/12/2026). Το «Read next» έδειχνε και τους δώδεκα
   // άλλους αγγλικούς οδηγούς σε κάθε σελίδα: δώδεκα ίδιοι σύνδεσμοι δεν λένε ποιος
@@ -126,10 +131,13 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
           ))}
           <GuideH2 id="sources" over={`${sections.length + 1}. ${S.sources}`} title={S.sourcesTitle} />
           <div className="po-tool-sources" style={{ display: 'block' }}>
-            <ul className="lg-ul">{sources.map((s, i) => <li key={i}>{refsOnly(s)}</li>)}</ul>
+            <ul className="lg-ul">
+              {sources.map((s, i) => <li key={i}>{refsOnly(s)}</li>)}
+              {topic && <li>{S.topic}{': '}<a href={topic.href} className="lp-link" style={LINK}>{topic.title}</a>.</li>}
+            </ul>
           </div>
           {/* `gd-end-cta`: από τα 1100 το κουμπί της στήλης οδηγεί ήδη στον ίδιο υπολογισμό. */}
-          <GuideCta over={S.calcOver} note={S.calcNote} title={cta.title} href={cta.href} action={cta.action}>{refsOnly(cta.body)}</GuideCta>
+          <GuideCta over={cta.over ?? S.calcOver} note={S.calcNote} title={cta.title} href={cta.href} action={cta.action}>{refsOnly(cta.body)}</GuideCta>
           <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
             <SectionHead over={S.faqOver} title={faqTitle} />
             <div style={{ borderBottom: '1px solid var(--border-subtle)' }}>

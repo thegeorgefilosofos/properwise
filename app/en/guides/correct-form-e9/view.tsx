@@ -188,14 +188,14 @@ const SECTIONS: readonly EnSection[] = [
         <li><strong style={STRONG}>If the tax goes down.</strong>{` A new assessment is issued after the amended return. The tax you overpaid is set off against other amounts you owe, and the rest is refunded within ${REFUND_DAYS}\u00a0days of the assessment being issued, unless the refund is selected for an audit (Tax Procedure Code, Article 42(1) and (2)(b)).`}</li>
         <li><strong style={STRONG}>If the tax goes up.</strong>{` The difference is charged in the new assessment. The Tax Procedure Code has a special rule on when interest and fines start to run for a late or inaccurate E9 (Article 61). For ${YEARS_RANGE}, the rule in section 1 applies.`}</li>
       </ul>
-      <p className="lg-p" style={{ marginTop: 16 }}>The guide <Link href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</Link> shows what each detail on form E9 counts for in the tax. The guide <Link href={PAY_GUIDE} className="lp-link" style={LINK}>ENFIA payment and instalments</Link> shows when each instalment is due.</p>
+      <p className="lg-p" style={{ marginTop: 16 }}>The guide <Link href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</Link> shows what each detail on form E9 counts for in the tax. The guide <Link href={PAY_GUIDE} className="lp-link" style={LINK}>ENFIA payment and installments</Link> shows when each installment is due.</p>
     </>,
   },
   {
     id: 'transfer', over: '7. Selling', title: 'Why correct form E9 before a sale or a parental gift?',
     body: <>
       <p className="lg-p">Before the transfer, donation or parental gift tax return is filed, the person transferring the property updates its details in AADE’s property register. The same applies before an inheritance tax return (Article 2(11) of Law 5219/2025).</p>
-      <p className="lg-p">The deed also needs an ENFIA certificate. For a sale, the certificate confirms that the property is included in the ENFIA declaration for the previous five years (Tax Procedure Code, Article 60(1)(a)). A mistake in form E9 that comes to light at that point can delay the deed. How the certificate is issued is explained in the guide <Link href={PAY_GUIDE} className="lp-link" style={LINK}>ENFIA payment, instalments and the certificate</Link>.</p>
+      <p className="lg-p">The deed also needs an ENFIA certificate. For a sale, the certificate confirms that the property is included in the ENFIA declaration for the previous five years (Tax Procedure Code, Article 60(1)(a)). A mistake in form E9 that comes to light at that point can delay the deed. How the certificate is issued is explained in the guide <Link href={PAY_GUIDE} className="lp-link" style={LINK}>ENFIA payment, installments and the certificate</Link>.</p>
     </>,
   },
   {

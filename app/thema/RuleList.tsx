@@ -8,27 +8,31 @@
 // τίποτα με το χέρι. Server Component.
 // ═══════════════════════════════════════════════════════════════════════════
 import { grDate } from '@/lib/core/format';
+import { longDateEn } from '@/lib/i18n/en/dates';
+import { ruleLabelEn, ruleSourceEn } from '@/lib/i18n/en/rules';
+import type { Locale } from '@/lib/i18n/locale';
 import type { RuleRow } from './rules';
 
 /**
  * Η ημέρα που διαβάστηκε η επίσημη πηγή. Μία διατύπωση για κάθε κανόνα: η σελίδα
  * δεν λέει ποιος τη διάβασε ούτε ότι την έλεγξε δικηγόρος (27/12/2026).
  */
-function ReadOn({ r }: { r: RuleRow }) {
+function ReadOn({ r, en }: { r: RuleRow; en: boolean }) {
   const day = r.checkedAt ?? r.toolReadAt;
-  return day ? <>{' · '}<span style={{ whiteSpace: 'nowrap' }}>{'Πηγή διαβασμένη στις '}<time dateTime={day}>{grDate(day)}</time></span></> : null;
+  return day ? <>{'\u00a0·\u00a0'}{en ? 'Source read on ' : 'Πηγή διαβασμένη στις '}<time dateTime={day} style={{ whiteSpace: 'nowrap' }}>{en ? longDateEn(day) : grDate(day)}</time></> : null;
 }
 
-export function RuleList({ label, rows }: { label: string; rows: readonly RuleRow[] }) {
+export function RuleList({ label, rows, locale = 'el' }: { label: string; rows: readonly RuleRow[]; locale?: Locale }) {
+  const en = locale === 'en';
   return (
     <ul className="th-rules" aria-label={label}>
       {rows.map(r => (
         <li key={r.id}>
-          <span style={{ display: 'block', fontSize: 14, lineHeight: 1.4, color: 'var(--text-primary)', fontWeight: 600, textWrap: 'pretty' }}>{r.label}</span>
+          <span style={{ display: 'block', fontSize: 14, lineHeight: 1.4, color: 'var(--text-primary)', fontWeight: 600, textWrap: 'pretty' }}>{en ? ruleLabelEn(r.id) : r.label}</span>
           <span style={{ display: 'block', marginTop: 4, fontSize: 13, lineHeight: 1.5, color: 'var(--text-tertiary)' }}>
             <a href={r.href} target="_blank" rel="noopener noreferrer" className="lp-link po-tap-inline"
-              style={{ color: 'var(--accent)', textDecoration: 'none' }}>{r.source}</a>
-            <ReadOn r={r} />
+              style={{ color: 'var(--accent)', textDecoration: 'none' }}>{en ? ruleSourceEn(r.href) : r.source}</a>
+            <ReadOn r={r} en={en} />
           </span>
         </li>
       ))}

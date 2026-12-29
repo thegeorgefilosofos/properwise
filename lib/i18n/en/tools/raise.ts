@@ -6,7 +6,7 @@
 // έρχεται ως όρισμα από τον κώδικα που το ορίζει, γραμμένο με fmtFor('en')
 // από τον υπολογιστή ή τη σελίδα.
 // ═══════════════════════════════════════════════════════════════════════════
-import { rentCap2027En } from '@/lib/documents/rentCap';
+import { rentCap2027En, rentCapSecondYearEn } from '@/lib/documents/rentCap';
 import { firstArticleEn, lawEn } from '@/lib/i18n/en/guides/cite';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
@@ -95,6 +95,7 @@ export const RAISE_PAGE_EN = {
   indexFor: (m: string) => `For an increase in ${m}: `,
   indexChange: (period: string) => `, the change ${period}. `,
   indexChecked: (d: string) => `, checked ${d}.`,
+  nextOver: 'What comes next', nextTitle: 'With the new rent: tax and yield',
   ctaTitle: 'A reminder when the next increase is due',
   ctaBody: 'The rent you entered carries over to the first property in your account, and the notice to the tenant is drafted with the right amount.',
 };
@@ -112,7 +113,7 @@ export function raiseFaqEn(x: {
     },
     {
       q: `What applies to commercial leases in ${x.year} and ${x.year + 1}?`,
-      a: `For existing commercial leases under Presidential Decree 34/1995, an increase between ${x.capFrom} and ${x.capTo} cannot exceed ${x.cap} of the ${x.year - 1} rent. With a rent of ${x.com.rent} and a ${x.com.pct} clause, the new rent is ${x.com.to}, not ${x.com.uncapped}. The cap does not apply to landlords the law exempts and, by the prevailing reading, to a new lease signed in ${x.year}. ${rentCap2027En()}`,
+      a: `For existing commercial leases under Presidential Decree 34/1995, an increase between ${x.capFrom} and ${x.capTo} cannot exceed ${x.cap} of the ${x.year - 1} rent. With a rent of ${x.com.rent} and a ${x.com.pct} clause, the new rent is ${x.com.to}, not ${x.com.uncapped}. The cap does not apply to landlords the law exempts and, by the prevailing reading, to a new lease signed in ${x.year}. ${rentCap2027En()} ${rentCapSecondYearEn()}`,
     },
     {
       q: `Which ${CPI_EN} figure applies?`,

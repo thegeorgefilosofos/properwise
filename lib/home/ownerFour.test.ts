@@ -73,7 +73,7 @@ ok('μία δόση: εφάπαξ', ownerFourText(ownerFour({ ...base, enfia: { 
   === `Εφάπαξ ως ${grDate('2026-12-31')}`)
 const en = ownerFourText(m, { year: 2026, fe: n => `€${n.toFixed(2)}`, date: d => d }, 'en')
 ok('αγγλικά: τίτλοι', en.enfia.title === 'ENFIA 2026' && en.tax.title === 'Rental income tax 2026' && en.rent.title === 'Rent received')
-ok('αγγλικά: η δόση', en.enfia.note === 'Instalment 11, 2026-11-30 · €10.79')
+ok('αγγλικά: η δόση', en.enfia.note === 'Installment 11, 2026-11-30 · €10.79')
 // ── Από πού είναι ο ΕΝΦΙΑ: η εκτίμηση λέγεται εκτίμηση ─────────────────────
 const est = (source: 'declared' | 'lastYear' | 'estimate') => ownerFourText(ownerFour({ ...base, enfia: { ...ENFIA, source } }), { year: 2026, fe, date: grDate }, 'el').enfia.note
 ok('ΕΝΦΙΑ εκτίμηση: το λέει πρώτο', est('estimate') === `Εκτίμηση · 11η δόση ${grDate('2026-11-30')} · ${fe(10.79)}`)

@@ -77,6 +77,6 @@ export const E9_FIX = {
   municipalityEl: 'Αν ο Δήμος έχει λάθος τετραγωνικά, η προθεσμία είναι έξι μήνες από την ίδια ημέρα: χωρίς πρόστιμο, με τη διαφορά στα δημοτικά τέλη έως πέντε χρόνια πίσω, σε έως 48 δόσεις. Η ημέρα έναρξης δεν έχει ανακοινωθεί.',
   sourceEl: 'Διόρθωση παλιών λαθών: άρθρο 51 ν. 5355/2026 για το Ε9 (ΦΕΚ Α΄ 188/13.11.2026) και άρθρο 63 ν. 5371/2026 για τα τετραγωνικά στον Δήμο (ΦΕΚ Α΄ 221/23.12.2026).',
   en: 'If form E9 is wrong for any year from 2014 to 2026, you can correct it with no tax, interest or fine, until the end of the fourth month after AADE’s new property register (MIDA) starts. Exception: if the property was never declared, the tax is still due.',
-  municipalityEn: 'If the municipality has the wrong floor area, you have six months from the same day: no fine, the difference in municipal charges for up to five years back, in up to 48 instalments. The start date has not been announced.',
+  municipalityEn: 'If the municipality has the wrong floor area, you have six months from the same day: no fine, the difference in municipal charges for up to five years back, in up to 48 installments. The start date has not been announced.',
   sourceEn: 'Correcting old mistakes: Article 51 of Law 5355/2026 for form E9 (Government Gazette A 188/13.11.2026) and Article 63 of Law 5371/2026 for the municipality’s floor area (Government Gazette A 221/23.12.2026).',
 } as const;

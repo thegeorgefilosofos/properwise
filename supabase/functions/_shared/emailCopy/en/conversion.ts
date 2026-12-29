@@ -7,11 +7,11 @@ import { shell, hi, plural, NOTE, PACKAGE_NAME_EN, FREE_PLAN_EN } from './kit.ts
 export const CONVERSION: Record<string, CopyFn> = {
 
   roi_proof: (c) => {
-    const money = has(c.collected) ? p(`Along the way, it organised <b>${eur(c.collected)}</b> in collections without anything getting lost.`) : ''
+    const money = has(c.collected) ? p(`Along the way, it organized <b>${eur(c.collected)}</b> in collections without anything getting lost.`) : ''
     const fallback = !has(c.collected) ? p('Every automatic reminder, every ready-made report and every entry you didn’t have to make by hand is time you gained.') : ''
     return { subject: 'What PROPERWISE has given you', html: shell({
       preheader: 'The time you gained, in numbers.', unsubUrl: c.unsubUrl,
-      hero: has(c.collected) ? heroStat(eur(c.collected), 'organised collections') : '',
+      hero: has(c.collected) ? heroStat(eur(c.collected), 'organized collections') : '',
       bodyHtml: eyebrow('Your value') + h('Let’s see what you gained') + hi(c)
         + money + fallback
         + p('With an upgrade, that time grows: more automation, deeper analysis, less effort.')

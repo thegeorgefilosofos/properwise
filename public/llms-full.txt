@@ -71,7 +71,7 @@
 
 - https://properwise.gr/odigos/dilosi-misthosis-taxisnet
 - Η δήλωση πληροφοριακών στοιχείων μίσθωσης στο myAADE: ποιος την κάνει, τι χρειάζεται, η προθεσμία, η τροποποίηση, η σιωπηρή παράταση, η λύση και η αποδοχή του ενοικιαστή.
-- Τελευταία ενημέρωση: 27/12/2026
+- Τελευταία ενημέρωση: 29/12/2026
 - Πηγή: ΦΕΚ Β΄ 3579/2018 (https://api.et.gr/apiFEK/2/2018/3579/pdf), ΑΑΔΕ (https://www.aade.gr/polites/misthoseis-akiniton), ΦΕΚ Α΄ 58/2024 (https://api.et.gr/apiFEK/1/2024/58/pdf) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Ε2: συμπλήρωση εντύπου (https://properwise.gr/symplirosi-e2), Φορολογία ενοικίων (https://properwise.gr/ypologismos-forou-enoikion)
 
@@ -151,7 +151,7 @@
 
 - https://properwise.gr/odigos/epistrofi-enoikiou
 - Ποιος παίρνει την επιστροφή ενοικίου, με ποια όρια εισοδήματος και περιουσίας, πόση είναι και πότε πληρώνεται.
-- Τελευταία ενημέρωση: 27/12/2026
+- Τελευταία ενημέρωση: 29/12/2026
 - Πηγή: ΦΕΚ Α΄ 102/2026 (https://api.et.gr/apiFEK/1/2026/102/pdf#page=7), ΦΕΚ Β΄ 3579/2018 (https://api.et.gr/apiFEK/2/2018/3579/pdf)
 - Υπολογισμοί: Αναπροσαρμογή ενοικίου (https://properwise.gr/anaprosarmogi-enoikiou), Φορολογία ενοικίων (https://properwise.gr/ypologismos-forou-enoikion)
 
@@ -215,7 +215,7 @@
 
 - https://properwise.gr/odigos/protokollo-paradosis-paralavis-misthiou
 - Τι είναι το πρωτόκολλο παράδοσης και παραλαβής μισθίου, τι γράφει και τι προσέχουν ενοικιαστής και ιδιοκτήτης, με υπόδειγμα για την έναρξη και τη λήξη.
-- Τελευταία ενημέρωση: 27/12/2026
+- Τελευταία ενημέρωση: 29/12/2026
 - Πηγή: ΦΕΚ Α΄ 164/1984 (https://api.et.gr/apiFEK/1/1984/164/pdf#page=31), ΦΕΚ Β΄ 3579/2018 (https://api.et.gr/apiFEK/2/2018/3579/pdf)
 - Υπολογισμοί: Αναπροσαρμογή ενοικίου (https://properwise.gr/anaprosarmogi-enoikiou)
 
@@ -231,7 +231,7 @@
 
 - https://properwise.gr/odigos/telos-topikis-anaptyxis
 - Το ΤΑΠ και ο φόρος ηλεκτροδοτούμενων χώρων γίνονται ένα τέλος. Ποιος το πληρώνει στη μίσθωση, πόσο είναι και ποιος απαλλάσσεται.
-- Τελευταία ενημέρωση: 28/12/2026
+- Τελευταία ενημέρωση: 29/12/2026
 - Πηγή: ΦΕΚ Α΄ 103/2026 (https://api.et.gr/apiFEK/1/2026/103/pdf#page=253)
 - Υπολογισμοί: Καθαρή απόδοση (https://properwise.gr/kathari-apodosi), Σύγκριση τιμολογίων ρεύματος (https://properwise.gr/sygkrisi-timologion-revmatos)
 
@@ -265,7 +265,7 @@ PROPERWISE is a web app for managing property in Greece, built for owners, prope
 - [Greek rental income tax in 2026](https://properwise.gr/en/guides/greek-rental-income-tax-2026): The new brackets, the standard deduction and the rule on collecting rent through a bank, with worked examples.
 - [How ENFIA is calculated](https://properwise.gr/en/guides/how-enfia-is-calculated): Greece’s annual property tax, step by step: zone price, floor area, floor, age, reductions and surcharge.
 - [Net rental yield on a Greek property](https://properwise.gr/en/guides/net-rental-yield): From gross to net: income tax, ENFIA and running costs, and why the gap is larger than it looks.
-- [ENFIA 2026: payment, instalments and the certificate](https://properwise.gr/en/guides/enfia-payment-instalments-certificate): When each instalment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it.
+- [ENFIA 2026: payment, installments and the certificate](https://properwise.gr/en/guides/enfia-payment-instalments-certificate): When each installment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it.
 - [Airbnb tax in Greece in 2026](https://properwise.gr/en/guides/airbnb-tax-greece-2026): The climate crisis resilience fee per night, what changes on 1 November, how to file it on myAADE and how the income is taxed.
 - [Short-term rentals in Greece: the AMA registry and requirements](https://properwise.gr/en/guides/short-term-rental-registry-greece): The freeze on new registrations in central Athens and Thessaloniki, why the AMA doesn’t transfer, safety requirements and fines.
 - [Greek property tax calendar for owners](https://properwise.gr/en/guides/greek-property-tax-calendar): When ENFIA is paid, when form E9 is needed, when the income tax return is due and what short-term rentals file every month.
@@ -283,6 +283,9 @@ PROPERWISE is a web app for managing property in Greece, built for owners, prope
 - [Zone price and objective value in Greece](https://properwise.gr/en/guides/greek-zone-price-objective-value): What the zone price is, how it leads to a property’s objective value, where to find it and how to challenge it.
 - [Rent receipts in Greece, with a template](https://properwise.gr/en/guides/rent-receipt-greece): When a tenant can ask for a rent receipt, what it states, what applies when rent is paid through a bank and a template to copy.
 - [Your tenant in Greece is not paying: step by step](https://properwise.gr/en/guides/tenant-not-paying-rent-greece): Notice, eviction order and enforcement in order, with the earliest dates, the cost and how unpaid rent is kept out of your tax.
+- [Greece’s annual rent rebate for tenants](https://properwise.gr/en/guides/rent-rebate-greece): Who gets the yearly rent rebate, how much it is, when it is paid and what the lease declaration has to do with it.
+- [Handover report for a rental in Greece, with a template](https://properwise.gr/en/guides/property-handover-report-greece): What a handover report records when the keys change hands, why both sides sign it and a template to copy.
+- [Greece’s Local Development Charge from 2027](https://properwise.gr/en/guides/local-development-charge-greece): Which municipal charges it replaces on the electricity bill, how it is worked out and who pays it.
 
 ## Πώς να μας αναφέρετε
 

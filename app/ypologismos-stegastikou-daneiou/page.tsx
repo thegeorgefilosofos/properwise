@@ -296,7 +296,10 @@ export default async function Page() {
             + 'Το ένα είναι ο τόκος του μήνα πάνω στο υπόλοιπο του δανείου. Το άλλο είναι κεφάλαιο, που μειώνει το υπόλοιπο. '
             + 'Επειδή το υπόλοιπο πέφτει, ο τόκος μικραίνει από μήνα σε μήνα ενώ το κομμάτι του κεφαλαίου μεγαλώνει.')}</p>
           <details className="lp-faq">
-            <summary style={{ cursor: 'pointer', padding: '10px 0', fontSize: 15, fontWeight: 600 }}>Ο τύπος</summary>
+            <summary style={{ cursor: 'pointer', listStyle: 'none', padding: '17px 0', fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+              Ο τύπος
+              <span className="lp-plus" style={{ color: 'var(--accent)', fontSize: 20, fontWeight: T.weight.body, lineHeight: 1, transition: 'transform .2s', flexShrink: 0 }}>+</span>
+            </summary>
             <p className="po-just" style={PROSE}>{hy(
             'Η δόση βγαίνει από τρία στοιχεία: το κεφάλαιο, το μηνιαίο επιτόκιο r (το ετήσιο διά δώδεκα) και τον αριθμό των δόσεων n (τα έτη επί δώδεκα). '
             + 'Με q τον συντελεστή ανατοκισμού όλης της διάρκειας, δηλαδή το «ένα συν r» υψωμένο στη δύναμη n, '

@@ -128,7 +128,7 @@ export default function Page() {
       id: 'what-is-enfia', over: '1. Definition', title: 'What is ENFIA?',
       body: <>
         <p className="lg-p">{WHAT_IS}</p>
-        <p className="lg-p">To pay it, see <Link href="/en/guides/enfia-payment-instalments-certificate" className="lp-link" style={LINK}>ENFIA payment and instalments</Link>; if you live abroad, see <Link href="/en/guides/owning-property-in-greece-from-abroad" className="lp-link" style={LINK}>Owning property in Greece from abroad</Link>.</p>
+        <p className="lg-p">To pay it, see <Link href="/en/guides/enfia-payment-instalments-certificate" className="lp-link" style={LINK}>ENFIA payment and installments</Link>; if you live abroad, see <Link href="/en/guides/owning-property-in-greece-from-abroad" className="lp-link" style={LINK}>Owning property in Greece from abroad</Link>.</p>
       </>,
     },
     {

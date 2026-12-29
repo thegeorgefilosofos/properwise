@@ -69,23 +69,27 @@ const Chevron = ({ dir }: { dir: 'prev' | 'next' }) => (
   </svg>
 );
 
-function MonthNav({ month, today }: { month: string; today: string }) {
+/** Οι λέξεις και οι διευθύνσεις της πλοήγησης· τα αγγλικά τα δίνει το app/en/tax-deadlines/shell.tsx. */
+const NAV_EL = { nav: 'Άλλοι μήνες', prev: 'Προηγούμενος', next: 'Επόμενος', month: 'μήνας', label: monthLabel, path: monthPath };
+export type MonthNavWords = typeof NAV_EL;
+
+export function MonthNav({ month, today, words: w = NAV_EL }: { month: string; today: string; words?: MonthNavWords }) {
   const sides = [
-    { key: shiftMonth(month, -1), dir: 'prev' as const, label: 'Προηγούμενος' },
-    { key: shiftMonth(month, 1), dir: 'next' as const, label: 'Επόμενος' },
+    { key: shiftMonth(month, -1), dir: 'prev' as const, label: w.prev },
+    { key: shiftMonth(month, 1), dir: 'next' as const, label: w.next },
   ].filter(s => hasMonthPage(s.key, today));
   if (!sides.length) return null;
   const single = sides.length === 1;
   return (
-    <nav aria-label="Άλλοι μήνες" className="pth-nav">
+    <nav aria-label={w.nav} className="pth-nav">
       {sides.map(s => (
-        <Link key={s.dir} href={monthPath(s.key)} rel={s.dir} className="lp-link pth-step" data-dir={s.dir} data-single={single ? '' : undefined}>
+        <Link key={s.dir} href={w.path(s.key)} rel={s.dir} className="lp-link pth-step" data-dir={s.dir} data-single={single ? '' : undefined}>
           {/* Ο αναγνώστης οθόνης ακούει «Προηγούμενος μήνας: Μάιος 2026»· η κατεύθυνση είναι σχήμα, δεν διαβάζεται. */}
           <span className="pth-step-label">
-            {s.dir === 'prev' && <Chevron dir="prev" />}{s.label}<span className="sr-only"> μήνας:</span>
+            {s.dir === 'prev' && <Chevron dir="prev" />}{s.label}<span className="sr-only">{` ${w.month}:`}</span>
             {s.dir === 'next' && <Chevron dir="next" />}
           </span>
-          <span className="pth-step-month">{monthLabel(s.key)}</span>
+          <span className="pth-step-month">{w.label(s.key)}</span>
         </Link>
       ))}
     </nav>

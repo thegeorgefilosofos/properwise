@@ -113,9 +113,9 @@ export function ownerFourText(
     : e.next
       ? e.single
         ? (en ? `One payment by ${f.date(e.next.date)}` : `Εφάπαξ ως ${f.date(e.next.date)}`)
-        : (en ? `Instalment ${e.next.no}, ${f.date(e.next.date)} · ${f.fe(e.next.amount)}`
+        : (en ? `Installment ${e.next.no}, ${f.date(e.next.date)} · ${f.fe(e.next.amount)}`
               : `${e.next.no}η δόση ${f.date(e.next.date)} · ${f.fe(e.next.amount)}`)
-      : (en ? 'All instalments for the year are past' : 'Όλες οι δόσεις του έτους πέρασαν');
+      : (en ? 'All installments for the year are past' : 'Όλες οι δόσεις του έτους πέρασαν');
   const from = e.missing ? '' : e.source === 'estimate' ? (en ? 'Estimate · ' : 'Εκτίμηση · ')
     : e.source === 'lastYear' ? (en ? 'Last year’s amount · ' : 'Περσινό ποσό · ') : '';
   const r = m.rent;

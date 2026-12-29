@@ -127,7 +127,7 @@ export const BUY_EN = {
   contract: 'Final contract signed', contractBefore: `Before ${NON_EU_FROM_EN}`, contractFrom: `On or after ${NON_EU_FROM_EN}`,
   contractHint: `The ${NON_EU_PCT_EN} applies to final contracts signed on or after ${NON_EU_FROM_EN}. Before that, the usual rate applies to every buyer.`,
   art42: 'Lives in Greece or will settle there permanently?',
-  art42Hint: 'For a buyer tax-resident outside the EU/EEA only: a Greek citizen, a person of Greek origin from Albania, Turkey or the former Soviet Union, an EU/EEA citizen, a recognised refugee or a long-term resident who lives or will settle permanently in Greece is outside the higher rate (Article 42 of the Property Tax Code). Your notary confirms it.',
+  art42Hint: 'For a buyer tax-resident outside the EU/EEA only: a Greek citizen, a person of Greek origin from Albania, Turkey or the former Soviet Union, an EU/EEA citizen, a recognized refugee or a long-term resident who lives or will settle permanently in Greece is outside the higher rate (Article 42 of the Property Tax Code). Your notary confirms it.',
   fees: 'Fees and charges',
   operates: 'Does the Cadastre operate in the area?', operatesHint: `If it does, the fee is ${CADASTRE_BOOK_PM_EN} of the value; if a mortgage registry still operates, ${CADASTRE_PM_EN}.`,
   cadastre: 'Land registry',
@@ -154,6 +154,8 @@ export const BUY_PAGE_EN = {
   h1: 'Buying property in Greece: what it costs on top of the price',
   description: 'Transfer tax, VAT on new builds, notary, agent and land registry fees, and how much cash you need on top of the loan. With the source of every amount.',
   lede: 'Transfer tax or VAT, fees and how much cash you need besides the loan, with the legal source under every line.',
+  exampleOver: 'Worked example',
+  nextOver: 'What comes next', nextTitle: 'After the purchase: payment, ENFIA and yield',
   ctaTitle: 'Want the costs, the loan and the property kept together?',
   ctaBody: 'PROPERWISE keeps the purchase costs with the property and the loan, so the yield starts from the actual purchase cost.',
 };
@@ -166,7 +168,7 @@ export function buyFaqEn(x: { vatUntil: string; nonEu: { price: string; tax: str
     },
     {
       q: 'What is the transfer tax on a property in Greece?',
-      a: `${f.fpRate(TRANSFER_TAX_RATE * 100)} in total: ${MAIN_PCT_EN} on the higher of the price and the objective value, plus ${MUNICIPAL_PCT_EN} of that tax for municipalities. The buyer pays it (Law 5219/2025, Articles 24 to 29).`,
+      a: `${f.fpRate(TRANSFER_TAX_RATE * 100)} in total: ${MAIN_PCT_EN} on the higher of the price and the objective value, plus ${MUNICIPAL_PCT_EN} of that tax for municipalities. The buyer pays it (Law 5219/2025, Articles 24 to 29). There is no stamp duty.`,
     },
     {
       q: 'Who gets the first-home exemption?',
@@ -178,7 +180,7 @@ export function buyFaqEn(x: { vatUntil: string; nonEu: { price: string; tax: str
     },
     {
       q: 'What is the objective value?',
-      a: 'The value the state gives your property, from the official price per square metre of the area (the zone price), the size, the floor and the age. If it is higher than the price you agreed, the tax is calculated on it.',
+      a: 'The value the state gives your property, from the official price per square meter of the area (the zone price), the size, the floor and the age. If it is higher than the price you agreed, the tax is calculated on it.',
     },
     {
       q: 'How much are the land registry fees?',
@@ -190,7 +192,7 @@ export function buyFaqEn(x: { vatUntil: string; nonEu: { price: string; tax: str
     },
     {
       q: 'When do you pay the transfer tax?',
-      a: 'In full before you sign, together with the tax return, not in instalments (Articles 28 and 29 of Law 5219/2025). A notarial preliminary contract keeps the tax rate of the day it was signed if the final contract follows within two years (Article 26); for buyers outside the EU/EEA see the guide on the 15% rate.',
+      a: 'In full before you sign, together with the tax return, not in installments (Articles 28 and 29 of Law 5219/2025). A notarial preliminary contract keeps the tax rate of the day it was signed if the final contract follows within two years (Article 26); for buyers outside the EU/EEA see the guide on the 15% rate.',
     },
   ];
 }

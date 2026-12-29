@@ -137,6 +137,10 @@
       "primary": 0,
       "words": 0
     },
+    "app/en/guides/[[...slug]]/page.tsx": {
+      "primary": 0,
+      "words": 0
+    },
     "app/epivevaiosi-email/[token]/page.tsx": {
       "primary": 1,
       "words": 117

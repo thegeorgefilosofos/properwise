@@ -100,7 +100,7 @@ export function referralInviteEmail(c: Ctx): Out {
     + hi(c)
     + p('Know someone with property? Recommend PROPERWISE to them and <b>you earn with every active referral</b>.')
     + bullets(['A unique invitation link, your own.', 'A reward for every active friend you bring.', 'Track invitations and rewards in real time.'])
-    + button('See the programme', `${app(c)}/dashboard?tab=settings`)
+    + button('See the program', `${app(c)}/dashboard?tab=settings`)
   return { subject: 'Recommend PROPERWISE and earn', html: shell({ bodyHtml: body, preheader: 'With every active referral you earn.' }) }
 }
 

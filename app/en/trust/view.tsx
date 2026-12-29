@@ -107,7 +107,7 @@ export default function TrustPageEn() {
       body: (
         <>
           {/* Πρώτα τι είναι: η ίδια πρόταση με την ελληνική σελίδα (BRAND_ABOUT). */}
-          <p className="lg-p">{BRAND_ABOUT.en} {BRAND_SPOKEN} Logos, colours and facts for journalists are on the <Link href="/en/press" className="lp-link" style={LINK_STYLE}>press page</Link>.</p>
+          <p className="lg-p">{BRAND_ABOUT.en} {BRAND_SPOKEN} Logos, colors and facts for journalists are on the <Link href="/en/press" className="lp-link" style={LINK_STYLE}>press page</Link>.</p>
           <DataTable caption="Details" rows={identityRows} />
         </>
       ),

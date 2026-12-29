@@ -103,8 +103,8 @@ const FAQ: EnFaq[] = [
     a: `With a declaration to the clerk of the court of the succession, within ${RENOUNCE} of learning that you inherit and on what basis. The deadline is ${RENOUNCE_ABROAD} if the deceased’s last residence was abroad, or if you were living abroad when the period began. Renouncing is void if you have already accepted, expressly or by your conduct (Civil Code, Articles ${CC.deadline} to ${CC.voidAfterAcceptance}).`,
   },
   {
-    q: 'Can I pay the tax in instalments?',
-    a: `Yes, in ${TAX_PAYMENT.instalments} equal instalments, one every two months. Each is at least ${f.feWhole(TAX_PAYMENT.minInstalment)}, except the last. For a minor, the number of instalments doubles. If you pay in full by the first instalment, the discount is ${pct(TAX_PAYMENT.lumpSumDiscount)} (Article 87(1) to (3)).`,
+    q: 'Can I pay the tax in installments?',
+    a: `Yes, in ${TAX_PAYMENT.instalments} equal installments, one every two months. Each is at least ${f.feWhole(TAX_PAYMENT.minInstalment)}, except the last. For a minor, the number of installments doubles. If you pay in full by the first installment, the discount is ${pct(TAX_PAYMENT.lumpSumDiscount)} (Article 87(1) to (3)).`,
   },
   {
     q: 'Can I sell the property before I have paid off the tax?',
@@ -193,7 +193,7 @@ export default function Page() {
                 <tr><th scope="row">Renouncing</th><td>{`${RENOUNCE} from when the heir learned of it; ${RENOUNCE_ABROAD} if the deceased’s last residence was abroad or the heir was living abroad (Civil Code, Article ${CC.deadline}; for deaths up to ${OLD_UNTIL}, Article ${OLD.deadline})`}</td></tr>
                 <tr><th scope="row">Tax return</th><td>{`${RETURN}; ${RETURN_ABROAD} if the death took place abroad or the heir was living abroad (Article 85)`}</td></tr>
                 <tr><th scope="row">Form E9</th><td>{`by ${E9_BY} of the following year or, if the deadline to renounce ends later, by the last working day of the month after it ends (Article 2(8))`}</td></tr>
-                <tr><th scope="row">First instalment</th><td>the last working day of the month after the tax is assessed (Article 87)</td></tr>
+                <tr><th scope="row">First installment</th><td>the last working day of the month after the tax is assessed (Article 87)</td></tr>
               </tbody>
             </table>
           </div>
@@ -205,8 +205,8 @@ export default function Page() {
     {
       id: 'payment', over: '6. Payment', title: 'How is the tax paid?',
       body: <>
-        <p className="lg-p">{`The tax is paid in ${TAX_PAYMENT.instalments} equal instalments, one every two months, each of at least ${f.feWhole(TAX_PAYMENT.minInstalment)} except the last. For an heir who is a minor, the number of instalments doubles. If the tax is paid in full by the first instalment, the discount is ${pct(TAX_PAYMENT.lumpSumDiscount)} (Article 87(1) to (3)). In the example of section 4, paying the ${f.fe(EX_TAX_NO)} in one go would cost ${f.fe(EX_TAX_NO * (1 - TAX_PAYMENT.lumpSumDiscount))}.`}</p>
-        <p className="lg-p">{`For a property, the instalments apply for as long as the heir keeps it. To donate it or pass it on as a parental gift, the heir first pays all the tax that corresponds to it (Article 87(6)). AADE’s certificate for the return and the payment is valid for one year (Article 102). Before a sale or donation of the property, the limit in section 2 on disposing before the liquidation also applies (Civil Code, Article ${CC.disposal}).`}</p>
+        <p className="lg-p">{`The tax is paid in ${TAX_PAYMENT.instalments} equal installments, one every two months, each of at least ${f.feWhole(TAX_PAYMENT.minInstalment)} except the last. For an heir who is a minor, the number of installments doubles. If the tax is paid in full by the first installment, the discount is ${pct(TAX_PAYMENT.lumpSumDiscount)} (Article 87(1) to (3)). In the example of section 4, paying the ${f.fe(EX_TAX_NO)} in one go would cost ${f.fe(EX_TAX_NO * (1 - TAX_PAYMENT.lumpSumDiscount))}.`}</p>
+        <p className="lg-p">{`For a property, the installments apply for as long as the heir keeps it. To donate it or pass it on as a parental gift, the heir first pays all the tax that corresponds to it (Article 87(6)). AADE’s certificate for the return and the payment is valid for one year (Article 102). Before a sale or donation of the property, the limit in section 2 on disposing before the liquidation also applies (Civil Code, Article ${CC.disposal}).`}</p>
       </>,
     },
   ];
@@ -217,7 +217,7 @@ export default function Page() {
         { k: 'Renouncing', v: `${RENOUNCE}, ${RENOUNCE_ABROAD} if abroad` },
         { k: 'Tax return', v: `${RETURN}, ${RETURN_ABROAD} if abroad` },
         { k: 'Category A exempt amount', v: EXEMPT },
-        { k: 'Instalments', v: `${TAX_PAYMENT.instalments}, every two months` },
+        { k: 'Installments', v: `${TAX_PAYMENT.instalments}, every two months` },
       ]}
       intro={<p className="lg-p">This guide takes the steps in the order they happen: accepting or renouncing, liability for debts, tax by family relationship, the first-home exemption, deadlines and payment. Where the deadline is longer because someone lived abroad, it says so.</p>}
       sections={sections}

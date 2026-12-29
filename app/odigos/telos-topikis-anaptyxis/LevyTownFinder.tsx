@@ -9,14 +9,21 @@
 //
 // Ο ΚΑΤΑΛΟΓΟΣ ΦΟΡΤΩΝΕΤΑΙ ΜΕ ΤΗΝ ΠΡΩΤΗ ΕΣΤΙΑΣΗ: 332 δήμοι δεν βαραίνουν όποιον
 // διαβάζει μόνο το κείμενο. Τίποτα δεν στέλνεται πουθενά· όλα γίνονται στη συσκευή.
+//
+// ΣΤΑ ΑΓΓΛΙΚΑ (lang="en") η σελίδα δίνει και τα ονόματα των δήμων ανά κωδικό. Η
+// αναζήτηση δέχεται κάθε λατινική γραφή («Halandri», «Chalandri») και τα ελληνικά.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { T } from '@/components/tokens';
-import { fe, feWhole, grDate } from '@/lib/core/format';
+import { fmtFor } from '@/lib/core/format';
+import { latinWords } from '@/lib/zones/latin';
 import { parseAmount } from '@/lib/core/greek';
 import { LOCAL_LEVY, diavgeiaSearchUrl, diavgeiaUrl, localLevy, perMilleText } from '@/lib/guides/localLevy';
 import type { LevyTown } from '@/lib/guides/levyTowns';
+
+/** «2026-12-30» → «30 December 2026». Ο φύλακας guard-en-client δεν αφήνει εδώ το lib/i18n/en. */
+const longDateEn = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 type Data = typeof import('@/lib/guides/levyTowns');
 
@@ -61,20 +68,57 @@ const CSS = `
 }
 `;
 
+const EL = fmtFor('el'), EN = fmtFor('en');
+const WORDS = {
+  el: {
+    f: EL, rate: perMilleText, hrefLang: undefined,
+    town: 'Ο δήμος σου', hint: 'π.χ. Ζωγράφου', list: 'Δήμοι', value: 'Αξία ακινήτου', of: (n: string) => `Δήμος ${n}`,
+    none: 'Δεν υπάρχει δήμος με αυτό το όνομα. Δοκίμασε την έδρα του, για παράδειγμα «Πάτρα».',
+    perMille: 'Συντελεστής 2027', yearly: 'Ποσό τον χρόνο', decision: 'Η απόφαση του δήμου', search: 'Αναζήτηση στη Διαύγεια',
+    above: (max: string) => `Ξεπερνά το ${max} με την εξαίρεση που προβλέπει ο νόμος.`,
+    inside: 'Ο συντελεστής γράφεται μέσα στην απόφαση. Ορισμένοι δήμοι έχουν διαφορετικό ανά δημοτική ενότητα.',
+    missing: (iso: string) => `Έως τις ${EL.date(iso)} δεν βρέθηκε απόφαση με αυτό το θέμα. Η αναζήτηση δείχνει αν αναρτήθηκε από τότε.`,
+  },
+  en: {
+    f: EN, rate: (n: number) => perMilleText(n).replace(',', '.'), hrefLang: 'el',
+    town: 'Your municipality', hint: 'e.g. Zografou', list: 'Municipalities', value: 'Property value', of: (n: string) => `Municipality of ${n}`,
+    none: 'No municipality has this name. Try its main town, for example “Patras”.',
+    perMille: '2027 rate', yearly: 'Amount per year', decision: 'The decision (in Greek)', search: 'Search Diavgeia (in Greek)',
+    above: (max: string) => `This is above ${max}, under the exception in the law.`,
+    inside: 'The rate is written in the decision. Some municipalities have a different rate for each municipal unit.',
+    missing: (iso: string) => `By ${longDateEn(iso)}, no decision on this subject had been found. The search shows whether one has been published since then.`,
+  },
+} as const;
+type Words = (typeof WORDS)[keyof typeof WORDS];
+
 /** Το κείμενο κάτω από το όνομα του δήμου, όταν δεν υπάρχει καθαρός συντελεστής ή χρειάζεται εξήγηση. */
-function note(t: LevyTown, readAt: string): string {
-  if (t.perMille !== null) return t.perMille > LOCAL_LEVY.maxPerMille
-    ? `Ξεπερνά το ${perMilleText(LOCAL_LEVY.maxPerMille)} με την εξαίρεση που προβλέπει ο νόμος.` : '';
-  return t.ada
-    ? 'Ο συντελεστής γράφεται μέσα στην απόφαση. Ορισμένοι δήμοι έχουν διαφορετικό ανά δημοτική ενότητα.'
-    : `Έως τις ${grDate(readAt)} δεν βρέθηκε απόφαση με αυτό το θέμα. Η αναζήτηση δείχνει αν αναρτήθηκε από τότε.`;
+function note(t: LevyTown, readAt: string, w: Words): string {
+  if (t.perMille !== null) return t.perMille > LOCAL_LEVY.maxPerMille ? w.above(w.rate(LOCAL_LEVY.maxPerMille)) : '';
+  return t.ada ? w.inside : w.missing(readAt);
 }
 
-export function LevyTownFinder({ initialValue }: { initialValue: number }) {
+/** Η αναζήτηση στα αγγλικά ονόματα («Όνομα|άλλες γραφές»): κάθε λέξη που γράφτηκε αρχίζει μια λέξη του δήμου. */
+function findLatin(towns: readonly LevyTown[], names: Readonly<Record<number, string>>, query: string, max = 6): LevyTown[] {
+  const typed = latinWords(query);
+  if (!typed.length) return [];
+  return towns.flatMap(t => {
+    const words = latinWords(names[t.uid] ?? '');
+    if (!typed.every(q => words.some(x => x.startsWith(q) || (q.length > 5 && x === q.replace(/[sn]$/, ''))))) return [];
+    return [{ t, score: words[0] === typed[0] ? 0 : words.includes(typed[0]) ? 1 : words[0].startsWith(typed[0]) ? 2 : 3 }];
+  }).sort((a, b) => a.score - b.score || names[a.t.uid].localeCompare(names[b.t.uid], 'en')).slice(0, max).map(x => x.t);
+}
+
+export function LevyTownFinder({ initialValue, lang = 'el', names }: {
+  initialValue: number; lang?: keyof typeof WORDS;
+  /** Τα αγγλικά ονόματα ανά κωδικό δήμου («Όνομα|άλλες γραφές για την αναζήτηση»). */
+  names?: Readonly<Record<number, string>>;
+}) {
+  const w: Words = WORDS[lang];
+  const nameOf = (t: LevyTown) => names?.[t.uid]?.split('|')[0] ?? t.name;
   const id = useId();
   const [data, setData] = useState<Data | null>(null);
   const [text, setText] = useState('');
-  const [value, setValue] = useState(feWhole(initialValue).replace('€', ''));
+  const [value, setValue] = useState(w.f.feWhole(initialValue).replace('€', ''));
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
   const [town, setTown] = useState<LevyTown | null>(null);
@@ -85,8 +129,8 @@ export function LevyTownFinder({ initialValue }: { initialValue: number }) {
     asked.current = true;
     void import('@/lib/guides/levyTowns').then(setData, () => { asked.current = false; });
   };
-  const hits = data && open ? data.findTowns(text) : [];
-  const choose = (t: LevyTown) => { setTown(t); setText(t.name); setOpen(false); };
+  const hits = !data || !open ? [] : names && !/\p{Script=Greek}/u.test(text) ? findLatin(data.LEVY_TOWNS, names, text) : data.findTowns(text);
+  const choose = (t: LevyTown) => { setTown(t); setText(nameOf(t)); setOpen(false); };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') { setOpen(false); return; }
     if (!hits.length) return;
@@ -95,28 +139,28 @@ export function LevyTownFinder({ initialValue }: { initialValue: number }) {
   };
   const amount = parseAmount(value);
   const yearly = town?.perMille != null && amount && amount > 0 ? localLevy(amount, town.perMille) : null;
-  const why = town && data ? note(town, data.LEVY_TOWNS_READ_AT) : '';
+  const why = town && data ? note(town, data.LEVY_TOWNS_READ_AT, w) : '';
   const none = open && !!data && text.trim().length > 1 && !hits.length;
-  const EXT = { target: '_blank', rel: 'noopener noreferrer' } as const;
+  const EXT = { target: '_blank', rel: 'noopener noreferrer', hrefLang: w.hrefLang } as const;
 
   return (
     <div className="ltf">
       <style>{CSS}</style>
       <div className="ltf-fields">
         <div>
-          <label htmlFor={`${id}-t`}>Ο δήμος σου</label>
+          <label htmlFor={`${id}-t`}>{w.town}</label>
           <div className="ltf-box" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-            <input id={`${id}-t`} role="combobox" autoComplete="off" spellCheck={false} placeholder="π.χ. Ζωγράφου"
+            <input id={`${id}-t`} role="combobox" autoComplete="off" spellCheck={false} placeholder={w.hint}
               aria-autocomplete="list" aria-expanded={hits.length > 0} aria-controls={`${id}-l`}
               aria-activedescendant={hits.length ? `${id}-o${Math.min(at, hits.length - 1)}` : undefined}
               value={text} onFocus={() => { load(); }} onKeyDown={onKey}
               onChange={e => { load(); setText(e.target.value); setAt(0); setOpen(true); setTown(null); }} />
             {hits.length > 0 && (
-              <ul id={`${id}-l`} role="listbox" aria-label="Δήμοι" className="ltf-list">
+              <ul id={`${id}-l`} role="listbox" aria-label={w.list} className="ltf-list">
                 {hits.map((t, i) => (
                   <li key={t.uid} id={`${id}-o${i}`} role="option" aria-selected={i === Math.min(at, hits.length - 1)}
                     onMouseDown={e => e.preventDefault()} onClick={() => choose(t)}>
-                    <span>{t.name}</span><span>{t.perMille !== null ? perMilleText(t.perMille) : ''}</span>
+                    <span>{nameOf(t)}</span><span>{t.perMille !== null ? w.rate(t.perMille) : ''}</span>
                   </li>
                 ))}
               </ul>
@@ -124,7 +168,7 @@ export function LevyTownFinder({ initialValue }: { initialValue: number }) {
           </div>
         </div>
         <div>
-          <label htmlFor={`${id}-v`}>Αξία ακινήτου</label>
+          <label htmlFor={`${id}-v`}>{w.value}</label>
           <div className="ltf-box ltf-money">
             <input id={`${id}-v`} inputMode="decimal" autoComplete="off" value={value} onChange={e => setValue(e.target.value.replace(/[^\d.,]/g, ''))} />
             <span aria-hidden="true">€</span>
@@ -132,20 +176,20 @@ export function LevyTownFinder({ initialValue }: { initialValue: number }) {
         </div>
       </div>
       <div aria-live="polite">
-        {none && <p className="ltf-note">Δεν υπάρχει δήμος με αυτό το όνομα. Δοκίμασε την έδρα του, για παράδειγμα «Πάτρα».</p>}
+        {none && <p className="ltf-note">{w.none}</p>}
         {town && (
           <div className="ltf-out">
-            <p className="ltf-town">{`Δήμος ${town.name}`}</p>
+            <p className="ltf-town">{w.of(nameOf(town))}</p>
             {town.perMille !== null && (
               <dl className="ltf-nums">
-                <div><dt>Συντελεστής 2027</dt><dd>{perMilleText(town.perMille)}</dd></div>
-                {yearly !== null && <div><dt>Ποσό τον χρόνο</dt><dd>{fe(yearly)}</dd></div>}
+                <div><dt>{w.perMille}</dt><dd>{w.rate(town.perMille)}</dd></div>
+                {yearly !== null && <div><dt>{w.yearly}</dt><dd>{w.f.fe(yearly)}</dd></div>}
               </dl>
             )}
             {why && <p className="ltf-note">{why}</p>}
             <div className="ltf-links">
-              {town.ada && <a href={diavgeiaUrl(town.ada)} {...EXT}>Η απόφαση του δήμου<ExternalLink size={15} aria-hidden="true" /></a>}
-              <a href={diavgeiaSearchUrl(town.uid)} {...EXT}>Αναζήτηση στη Διαύγεια<ExternalLink size={15} aria-hidden="true" /></a>
+              {town.ada && <a href={diavgeiaUrl(town.ada)} {...EXT}>{w.decision}<ExternalLink size={15} aria-hidden="true" /></a>}
+              <a href={diavgeiaSearchUrl(town.uid)} {...EXT}>{w.search}<ExternalLink size={15} aria-hidden="true" /></a>
             </div>
           </div>
         )}

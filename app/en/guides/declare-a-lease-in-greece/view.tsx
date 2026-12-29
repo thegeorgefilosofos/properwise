@@ -22,8 +22,6 @@ import { GuideShellEn, type EnFaq, type EnSection } from '../GuideShellEn';
 // με τον ελληνικό οδηγό), το πρόστιμο από το lib/guides/kfd.ts, το όριο των
 // αγροτικών από το `LEASE_DECL`, η 15η Ιουλίου από το `REBATE`. Τα άρθρα είναι
 // γραμμένα με το χέρι, όπως στον ελληνικό οδηγό· νόμοι και ΦΕΚ από το `SOURCES`.
-// Οι σύνδεσμοι προς την επιστροφή ενοικίου και το πρωτόκολλο παράδοσης λείπουν:
-// δεν έχουν αγγλική σελίδα.
 // ═══════════════════════════════════════════════════════════════════════════
 const PATH = '/en/guides/declare-a-lease-in-greece';
 const EL = '/odigos/dilosi-misthosis-taxisnet';
@@ -90,11 +88,11 @@ const FAQ: EnFaq[] = [
   },
   {
     q: 'What if the application is down on the last day?',
-    a: 'The landlord contacts AADE’s Taxpayer Service Centre, which records the request. The declaration is filed afterwards and the tax office (DOY) is told that the delay is not the taxpayer’s fault (Article 3(5)).',
+    a: 'The landlord contacts AADE’s Taxpayer Service Center, which records the request. The declaration is filed afterwards and the tax office (DOY) is told that the delay is not the taxpayer’s fault (Article 3(5)).',
   },
   {
     q: 'Why does the declaration matter to the tenant?',
-    a: `If the lease declaration has not been filed by ${REBATE_BY} of the year of payment, the tenant does not get the annual state rent rebate (Article 70(6) of ${lawEn(SOURCES.law5217.cite)}).`,
+    a: `If the lease declaration has not been filed by ${REBATE_BY} of the year of payment, as a rule the tenant does not get the annual state rent rebate (Article 70(6) of ${lawEn(SOURCES.law5217.cite)}).`,
   },
 ];
 
@@ -161,7 +159,7 @@ const SECTIONS: readonly EnSection[] = [
     id: 'acceptance', over: '4. The tenant', title: 'How does the tenant accept the lease declaration?',
     body: <>
       <p className="lg-p">After final submission, the tenant is notified in their TAXISnet messages. They accept the declaration or reject it, giving reasons (Article 7).</p>
-      <p className="lg-p">{`The tenant writes the declaration number on their income tax return to get the rent rebate, a yearly state payment to eligible tenants. If the lease declaration has not been filed by ${REBATE_BY} of the year of payment, the tenant does not get the rebate (Article 70(6) of ${lawEn(SOURCES.law5217.cite)}).`}</p>
+      <p className="lg-p">{`The tenant writes the declaration number on their income tax return to get the rent rebate, a yearly state payment to eligible tenants. If the lease declaration has not been filed by ${REBATE_BY} of the year of payment, as a rule the tenant does not get the rebate (Article 70(6) of ${lawEn(SOURCES.law5217.cite)}). Who qualifies and how much it is are in the guide `}<Link href="/en/guides/rent-rebate-greece" className="lp-link" style={LINK}>Rent rebate in Greece</Link>.</p>
     </>,
   },
   {
@@ -180,7 +178,7 @@ const SECTIONS: readonly EnSection[] = [
         ]}
       />
       <p className="lg-p" style={{ marginTop: 16 }}>In the second example the deadline moves to the next working day, because the end of the following month is a Saturday (Tax Procedure Code, Article 7(1)).</p>
-      <p className="lg-p">On the day the keys are returned, the condition of the property is recorded in a handover report. For each month’s rent, the tenant can ask for a <Link href="/en/guides/rent-receipt-greece" className="lp-link" style={LINK}>rent receipt</Link>.</p>
+      <p className="lg-p">On the day the keys are returned, the condition of the property is recorded in a <Link href="/en/guides/property-handover-report-greece" className="lp-link" style={LINK}>handover report</Link>. For each month’s rent, the tenant can ask for a <Link href="/en/guides/rent-receipt-greece" className="lp-link" style={LINK}>rent receipt</Link>.</p>
     </>,
   },
   {
@@ -206,7 +204,7 @@ export default function Page() {
         <>{'The lease declaration as a condition for the rent rebate: Article 70(6) of '}<a href={SOURCES.law5217.url} {...EXT}>{lawCite(SOURCES.law5217.cite)}</a>{'.'}</>,
       ]}
       faq={FAQ} faqTitle="What people ask about the lease declaration"
-      cta={{ title: 'From the lease to form E2', href: '/en/form-e2-guide', action: 'Fill in form E2',
+      cta={{ over: 'Next step', title: 'From the lease to form E2', href: '/en/form-e2-guide', action: 'Fill in form E2',
         body: 'With the details of the lease, the E2 guide shows what goes in each column for the property and which code of form E1, the income tax return, the amount goes to.' }} />
   );
 }

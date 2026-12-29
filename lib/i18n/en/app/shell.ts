@@ -154,7 +154,7 @@ export const SHELL_EN = {
       pricing: 'Nightly price, occupancy and seasons',
       clients: 'Bookings, guests and the Airbnb or Booking connection',
       roi: 'Return, cash flow and comparing properties',
-      loan: 'Instalments, balance and comparing loan offers',
+      loan: 'Installments, balance and comparing loan offers',
       inventory: 'Everything in the home, with warranties and handover',
       checklist: 'Every open item and reminder in one list',
       referral: 'Send PROPERWISE to someone who needs it',

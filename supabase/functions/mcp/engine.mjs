@@ -17798,10 +17798,10 @@ var ENFIA_EN = {
   annual: "ENFIA per year",
   dock: "Breakdown",
   perMonth: "Per month",
-  nextDue: (date4) => `Next instalment, due ${date4}`,
-  perInstalment: (n) => `Per instalment, ${n} instalments`,
+  nextDue: (date4) => `Next installment, due ${date4}`,
+  perInstalment: (n) => `Per installment, ${n} installments`,
   sayMonthly: (a, m) => `ENFIA ${a} a year, ${m} a month.`,
-  sayInstalments: (a, n, i) => `ENFIA ${a} a year, in ${n} instalments of ${i}.`,
+  sayInstalments: (a, n, i) => `ENFIA ${a} a year, in ${n} installments of ${i}.`,
   sayOnce: (a) => `ENFIA ${a} a year, paid at once.`,
   value: "Taxable value (estimate)",
   valueStated: "Taxable value, from the assessment",
@@ -17821,16 +17821,16 @@ var ENFIA_EN = {
   notIncludedLead: "What it doesn’t include.",
   notIncluded: (relief) => `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ""}, or special features such as a detached house, a second frontage, a commercial street or surplus land. The value is worked out for an apartment with one frontage on a residential street. Eligibility for a reduction or exemption is confirmed by an accountant.`,
   estimate: "It is an estimate to give you the order of magnitude, not tax advice.",
-  caption: (n, year) => n === 1 ? `The ${year} instalment` : `The ${n} instalments of ${year}`,
-  upcoming: "Upcoming instalments",
-  colNo: "Instalment",
+  caption: (n, year) => n === 1 ? `The ${year} installment` : `The ${n} installments of ${year}`,
+  upcoming: "Upcoming installments",
+  colNo: "Installment",
   colDue: "Due",
   colAmount: "Amount",
   next: "next",
   past: "past due",
   onlyNext: "Upcoming only",
-  all: (n) => `All ${n} instalments`,
-  schedule: (max, min, year, confirmed) => `ENFIA is paid at once or in up to ${max} monthly instalments, the last one at the latest in February of the following year, as the law provides. Each instalment must be at least ${min}, so for a small amount there are fewer instalments. The exact dates are on the assessment; ${confirmed ? `for ${year} they are those in the table, the last working day of each month.` : `for ${year} they have not been announced, and the table shows the last working day of each month, as in recent years.`} The last instalment takes the rounding difference, so the instalments add up exactly to the annual amount.`
+  all: (n) => `All ${n} installments`,
+  schedule: (max, min, year, confirmed) => `ENFIA is paid at once or in up to ${max} monthly installments, the last one at the latest in February of the following year, as the law provides. Each installment must be at least ${min}, so for a small amount there are fewer installments. The exact dates are on the assessment; ${confirmed ? `for ${year} they are those in the table, the last working day of each month.` : `for ${year} they have not been announced, and the table shows the last working day of each month, as in recent years.`} The last installment takes the rounding difference, so the installments add up exactly to the annual amount.`
 };
 
 // lib/legal/assistantDisclaimer.ts
@@ -22985,7 +22985,7 @@ var GUIDES = [
     title: "Δήλωση μίσθωσης στο myAADE (Taxisnet): προθεσμία, αλλαγή και λύση",
     desc: "Η δήλωση πληροφοριακών στοιχείων μίσθωσης στο myAADE: ποιος την κάνει, τι χρειάζεται, η προθεσμία, η τροποποίηση, η σιωπηρή παράταση, η λύση και η αποδοχή του ενοικιαστή.",
     published: "2026-12-22",
-    updated: "2026-12-27",
+    updated: "2026-12-29",
     tools: ["/symplirosi-e2", "/ypologismos-forou-enoikion"],
     topic: "enoikia",
     rules: ["guide-lease-pol1162", "lease-declaration", "info-declaration-fine"]
@@ -23131,7 +23131,7 @@ var GUIDES = [
     title: "Επιστροφή ενοικίου: ποιος τη δικαιούται, πότε και πόση",
     desc: "Ποιος παίρνει την επιστροφή ενοικίου, με ποια όρια εισοδήματος και περιουσίας, πόση είναι και πότε πληρώνεται.",
     published: "2026-12-22",
-    updated: "2026-12-27",
+    updated: "2026-12-29",
     tools: ["/anaprosarmogi-enoikiou", "/ypologismos-forou-enoikion"],
     topic: "enoikia",
     rules: ["rent-rebate", "guide-lease-pol1162"]
@@ -23235,7 +23235,7 @@ var GUIDES = [
     title: "Πρωτόκολλο παράδοσης και παραλαβής μισθίου, με υπόδειγμα",
     desc: "Τι είναι το πρωτόκολλο παράδοσης και παραλαβής μισθίου, τι γράφει και τι προσέχουν ενοικιαστής και ιδιοκτήτης, με υπόδειγμα για την έναρξη και τη λήξη.",
     published: "2026-12-27",
-    updated: "2026-12-27",
+    updated: "2026-12-29",
     tools: ["/anaprosarmogi-enoikiou"],
     topic: "enoikia",
     rules: ["civil-lease", "guide-lease-pol1162"]
@@ -23257,7 +23257,7 @@ var GUIDES = [
     title: "Τέλος Τοπικής Ανάπτυξης: ποιος το πληρώνει και πόσο",
     desc: "Το ΤΑΠ και ο φόρος ηλεκτροδοτούμενων χώρων γίνονται ένα τέλος. Ποιος το πληρώνει στη μίσθωση, πόσο είναι και ποιος απαλλάσσεται.",
     published: "2026-12-28",
-    updated: "2026-12-28",
+    updated: "2026-12-29",
     tools: ["/kathari-apodosi", "/sygkrisi-timologion-revmatos"],
     topic: "enfia",
     rules: ["local-development-levy"]
@@ -23327,11 +23327,23 @@ var PAGE_PAIRS = [
   ["/odigos/timi-zonis-antikeimeniki-axia", "/en/guides/greek-zone-price-objective-value"],
   ["/odigos/apodeixi-enoikiou", "/en/guides/rent-receipt-greece"],
   ["/odigos/o-enoikiastis-den-plironei", "/en/guides/tenant-not-paying-rent-greece"],
+  ["/odigos/epistrofi-enoikiou", "/en/guides/rent-rebate-greece"],
+  ["/odigos/protokollo-paradosis-paralavis-misthiou", "/en/guides/property-handover-report-greece"],
+  ["/odigos/telos-topikis-anaptyxis", "/en/guides/local-development-charge-greece"],
+  // Οι κόμβοι θέματος (app/thema/hubs.ts, app/en/topics).
+  ["/thema/forologia-enoikion", "/en/topics/greek-rental-income-tax"],
+  ["/thema/enfia", "/en/topics/enfia-property-tax"],
+  ["/thema/vraxyxronia-misthosi", "/en/topics/short-term-rental-greece"],
+  ["/thema/enoikiastes", "/en/topics/renting-a-home-in-greece"],
   ["/logistes", "/en/for-accountants"],
   // Ο χάρτης ιστότοπου για τον άνθρωπο (app/xartis/SiteMapView.tsx).
   ["/xartis", "/en/sitemap"],
   // Τα στοιχεία της οντότητας για τον Τύπο (app/typos/PressView.tsx).
-  ["/typos", "/en/press"]
+  ["/typos", "/en/press"],
+  // Η μεθοδολογία, το «Τι νέο» και η σύγκριση με το Excel και το myAADE.
+  ["/methodologia", "/en/methodology"],
+  ["/nea", "/en/whats-new"],
+  ["/sygkrisi-excel-myaade", "/en/excel-myaade-comparison"]
 ];
 var EL_TO_EN = new Map(PAGE_PAIRS.map(([el, en]) => [el, en]));
 var EN_TO_EL = new Map(PAGE_PAIRS.map(([el, en]) => [en, el]));
@@ -23339,7 +23351,13 @@ var clean = (path) => {
   const p = path.split(/[?#]/)[0] || "/";
   return p.length > 1 ? p.replace(/\/+$/, "") : p;
 };
-var enPathFor = (elPath) => EL_TO_EN.get(clean(elPath)) ?? null;
+var MONTH_HUBS = { el: "/prothesmies", en: "/en/tax-deadlines" };
+var monthOf = (path, from) => {
+  const hub = `${MONTH_HUBS[from]}/`;
+  const key = path.startsWith(hub) ? path.slice(hub.length) : "";
+  return /^\d{4}-(?:0[1-9]|1[0-2])$/.test(key) ? `${MONTH_HUBS[from === "el" ? "en" : "el"]}/${key}` : null;
+};
+var enPathFor = (elPath) => EL_TO_EN.get(clean(elPath)) ?? monthOf(clean(elPath), "el");
 
 // lib/i18n/en/guides/index.ts
 var GUIDES_EN = [
@@ -23364,8 +23382,8 @@ var GUIDES_EN = [
   {
     el: "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko",
     topic: "enfia",
-    title: "ENFIA 2026: payment, instalments and the certificate",
-    desc: "When each instalment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it."
+    title: "ENFIA 2026: payment, installments and the certificate",
+    desc: "When each installment is due, where to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it."
   },
   {
     el: "/odigos/airbnb-takk-2026",
@@ -23468,6 +23486,24 @@ var GUIDES_EN = [
     topic: "enoikia",
     title: "Your tenant in Greece is not paying: step by step",
     desc: "Notice, eviction order and enforcement in order, with the earliest dates, the cost and how unpaid rent is kept out of your tax."
+  },
+  {
+    el: "/odigos/epistrofi-enoikiou",
+    topic: "enoikia",
+    title: "Greece’s annual rent rebate for tenants",
+    desc: "Who gets the yearly rent rebate, how much it is, when it is paid and what the lease declaration has to do with it."
+  },
+  {
+    el: "/odigos/protokollo-paradosis-paralavis-misthiou",
+    topic: "enoikia",
+    title: "Handover report for a rental in Greece, with a template",
+    desc: "What a handover report records when the keys change hands, why both sides sign it and a template to copy."
+  },
+  {
+    el: "/odigos/telos-topikis-anaptyxis",
+    topic: "enfia",
+    title: "Greece’s Local Development Charge from 2027",
+    desc: "Which municipal charges it replaces on the electricity bill, how it is worked out and who pays it."
   }
 ];
 var enGuides = () => GUIDES_EN.flatMap((g) => {
@@ -23956,20 +23992,20 @@ var FLOORS = Object.keys(ENFIA_FLOOR_COEF);
 var AGES = ENFIA_AGE_BANDS.map((b) => b.key);
 function createMcpServer(today = athensToday()) {
   const server = new McpServer(MCP_SERVER_INFO, {
-    instructions: "Greek property figures from PROPERWISE (properwise.gr): ENFIA, rental income tax, short-term rentals, rental yield, mortgages, renovation tax credit, electricity tariffs, the «Σπίτι μου ΙΙΙ» programme, owner deadlines and guides. Numbers come from the same code as the public calculators. Each result has a link that reproduces it on properwise.gr and a one-line disclaimer."
+    instructions: "Greek property figures from PROPERWISE (properwise.gr): ENFIA, rental income tax, short-term rentals, rental yield, mortgages, renovation tax credit, electricity tariffs, the «Σπίτι μου ΙΙΙ» program, owner deadlines and guides. Numbers come from the same code as the public calculators. Each result has a link that reproduces it on properwise.gr and a one-line disclaimer."
   });
   const ageHint = enfiaAgeChoicesEn(Number(today.slice(0, 4))).map((a) => `${a.key} = ${a.label}`).join("; ");
   const floorHint = FLOORS.map((k) => `${k} = ${ENFIA_FLOOR_EN[k]}`).join("; ");
   server.registerTool("enfia_estimate", {
     title: "ENFIA property tax estimate",
-    description: 'Annual ENFIA (Greek property tax) for one home, from the engine of the properwise.gr calculator: total, breakdown, instalments, legal basis, as_of and a link. E.g. «Πόσο ΕΝΦΙΑ πληρώνω για 85 τ.μ. με τιμή ζώνης 1.400€;» or "What is the ENFIA on a 120 m² flat in Athens?"',
+    description: 'Annual ENFIA (Greek property tax) for one home, from the engine of the properwise.gr calculator: total, breakdown, installments, legal basis, as_of and a link. E.g. «Πόσο ΕΝΦΙΑ πληρώνω για 85 τ.μ. με τιμή ζώνης 1.400€;» or "What is the ENFIA on a 120 m² flat in Athens?"',
     inputSchema: object({
-      sqm: number2().positive().max(1e5).describe("Main floor area in square metres."),
-      zone_price: number2().positive().max(1e5).describe("Zone price (τιμή ζώνης) in EUR per square metre, from the contract, form E9 or the AADE zone map."),
+      sqm: number2().positive().max(1e5).describe("Main floor area in square meters."),
+      zone_price: number2().positive().max(1e5).describe("Zone price (τιμή ζώνης) in EUR per square meter, from the contract, form E9 or the AADE zone map."),
       floor: _enum(FLOORS).describe(`Floor: ${floorHint}.`),
       age: _enum(AGES).describe(`Building age band: ${ageHint}.`),
       ownership_pct: number2().min(1).max(100).optional().describe("Ownership share in percent. Default 100."),
-      aux_sqm: number2().min(0).max(1e4).optional().describe("Storage or parking spaces in square metres. Default 0."),
+      aux_sqm: number2().min(0).max(1e4).optional().describe("Storage or parking spaces in square meters. Default 0."),
       taxable_value: number2().positive().max(1e9).optional().describe("Taxable value of the whole property in EUR, as printed on the ENFIA assessment notice. Optional: without it, the value is worked out under Article 6 of the Property Tax Code (one frontage, residential street).")
     }),
     annotations: READ_ONLY
@@ -23991,7 +24027,7 @@ function createMcpServer(today = athensToday()) {
     inputSchema: object({
       nightly_price: number2().positive().max(1e5).describe("Your price per night in EUR, without the climate resilience fee."),
       occupancy_pct: number2().min(0).max(100).describe("Expected occupancy over the year, in percent."),
-      sqm: number2().positive().max(1e5).describe("Floor area in square metres (sets the climate resilience fee)."),
+      sqm: number2().positive().max(1e5).describe("Floor area in square meters (sets the climate resilience fee)."),
       property_type: _enum(["apartment", "house"]).optional().describe("apartment (default) or house."),
       monthly_rent: number2().min(0).max(1e6).optional().describe("Monthly rent of a long-term lease to compare with, in EUR."),
       platform_fee_pct: number2().min(0).max(100).optional().describe("Platform commission in percent. Default: the calculator default."),
@@ -24038,7 +24074,7 @@ function createMcpServer(today = athensToday()) {
     title: "Greek renovation tax credit (article 39B)",
     description: 'Income tax reduction for home renovation spending in Greece (article 39B ΚΦΕ): eligible amount, credit per year over five years and the spending window. E.g. «Πόση έκπτωση φόρου παίρνω για ανακαίνιση 14.000€;» or "Greek tax credit for 9,000 EUR of renovation work?"',
     inputSchema: object({
-      services_eur: number2().min(0).max(1e7).describe("Labour and services, paid electronically, in EUR."),
+      services_eur: number2().min(0).max(1e7).describe("Labor and services, paid electronically, in EUR."),
       materials_eur: number2().min(0).max(1e7).describe("Materials in EUR."),
       yearly_income_tax_eur: array(number2().min(0).max(1e7)).max(5).optional().describe("Your income tax for each of the five years, in order, to cap each year's credit. Optional.")
     }),
@@ -24057,14 +24093,14 @@ function createMcpServer(today = athensToday()) {
     annotations: READ_ONLY
   }, async (a) => result(electricityTariffCompare(a, today)));
   server.registerTool("spiti_mou_3_status", {
-    title: "«Σπίτι μου ΙΙΙ» home-loan programme status",
-    description: `Greek «Σπίτι μου ΙΙΙ» first-home loan programme, decision ${SPITI_MOU_3_KYA.number} (ΦΕΚ ${SPITI_MOU_3_KYA.fek}): eligibility terms with article references, deadlines, whether applications are open, banks taking interest. E.g. «Πότε ξεκινά το Σπίτι μου 3;» or "What are the Spiti mou 3 income limits?"`,
+    title: "«Σπίτι μου ΙΙΙ» home-loan program status",
+    description: `Greek «Σπίτι μου ΙΙΙ» first-home loan program, decision ${SPITI_MOU_3_KYA.number} (ΦΕΚ ${SPITI_MOU_3_KYA.fek}): eligibility terms with article references, deadlines, whether applications are open, banks taking interest. E.g. «Πότε ξεκινά το Σπίτι μου 3;» or "What are the Spiti mou 3 income limits?"`,
     inputSchema: object({}),
     annotations: READ_ONLY
   }, async () => result(spitiMou3Status(today)));
   server.registerTool("tax_deadlines", {
     title: "Greek property tax deadlines",
-    description: 'Official deadlines for Greek property owners (ENFIA instalments, income tax, short-term rental filings) with the official link; without a month, the next ones from today. E.g. «Πότε λήγει η επόμενη δόση ΕΝΦΙΑ;» or "What property tax deadlines are in January?"',
+    description: 'Official deadlines for Greek property owners (ENFIA installments, income tax, short-term rental filings) with the official link; without a month, the next ones from today. E.g. «Πότε λήγει η επόμενη δόση ΕΝΦΙΑ;» or "What property tax deadlines are in January?"',
     inputSchema: object({
       month: string2().max(7).regex(/^\d{4}-\d{2}$/).optional().describe("Month as YYYY-MM, from last year to next year.")
     }),

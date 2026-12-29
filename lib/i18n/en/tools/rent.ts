@@ -74,18 +74,22 @@ export const RENT_PAGE_EN = {
   taxable: 'Taxable income',
   slice: (width: string, rate: string, to: string | null) => `${width} at ${rate}${to ? ` (bracket up to ${to})` : ''}`,
   exampleKeep: (net: string) => `Net ${net} a year.`,
-  exampleBank: 'The example assumes rent is paid through a bank. ',
+  exampleBank: 'The example assumes the rent is paid through a bank. ',
   exampleAnyway: (year: number) => `For ${year} rent, the deduction applies however the rent is collected. `,
   exampleOpen: 'Open the example in the calculator',
+  /** Η προϋπόθεση της τράπεζας, με τη δική της πηγή (άρθρο 210) και την ημερομηνία της απόφασης. */
+  bankRule: 'The bank condition (Article 210 of ', bankFrom: (from: string, lost: boolean) => `) applies from ${from} (AADE Decision A.1187/2026)${lost ? '. Rent collected in cash loses the standard deduction. ' : '. '}`,
   fileOver: 'Filing', fileTitle: 'How rent is declared on form E2',
   fileLede: (year: number) => `Rent goes on form E2, the schedule of property income, which you complete inside the Greek income tax return (form E1) of the following year: rent for ${year} is declared in ${year + 1}.`,
   // Η διαδρομή του lib/tax/aade.ts (AADE_DESTINATIONS.income), με τα ονόματα
   // του μενού μεταφρασμένα: η πύλη είναι μόνο στα ελληνικά.
-  fileSteps: (portal: string) => [
-    `On ${portal}, the online portal of AADE (Greece’s tax authority), with TAXISnet credentials: Applications\u00a0·\u00a0Personal Income Tax Return\u00a0·\u00a0form E2 is completed inside the return. The portal is in Greek.`,
+  fileFirst: `, the online portal of AADE (Greece’s tax authority), with TAXISnet credentials: Applications\u00a0·\u00a0Personal Income Tax Return\u00a0·\u00a0form E2 is completed inside the return. The portal is in Greek.`,
+  fileSteps: [
     'The lease table on E2 comes pre-filled from lease declarations and platform data. Check every row: address, tenant, months, monthly rent and gross amount.',
     'Each lease of the year is one row. For a co-owned property, each owner declares only their share on their own E2: the gross amount is the rent times the share.',
   ],
+  guideOver: 'The guide', guideTitle: 'Greek rental income tax in full',
+  nextOver: 'What comes next', nextTitle: 'Income tax is not the only cost',
 };
 
 export function rentFaqEn(x: {
@@ -103,7 +107,7 @@ export function rentFaqEn(x: {
     },
     {
       q: 'What changes when rent is collected in cash?',
-      a: `Under Law 5222/2025 (Article 210), the ${x.deduction} standard deduction applies only if rent is paid into the landlord’s bank account; in cash, tax is calculated on 100% instead of ${x.taxedShare}. `
+      a: `Under Law 5222/2025 (Article 210), the ${x.deduction} standard deduction applies only if rent is paid into the landlord’s bank account. In cash, tax is calculated on 100% instead of ${x.taxedShare}. `
         + `The penalty starts on ${x.bankFrom} (AADE Decision A.1187/2026): for ${x.bankYear - 2} and ${x.bankYear - 1} income the deduction applies however the rent is collected.`,
     },
     {
