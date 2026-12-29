@@ -20,6 +20,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { fmtFor } from '@/lib/core/format';
 import { MONTHS_EN } from './dates';
+import { PROPERTY_TYPES_EN } from './app/portfolio';
 
 const f = fmtFor('en');
 
@@ -75,6 +76,7 @@ export const PORTAL_EN = {
   copiedAll: 'Copied',
   way: 'How to pay',
   irisPhone: 'Mobile number',
+  types: PROPERTY_TYPES_EN as Record<string, string>,
   copyPhone: 'Copy mobile number',
   irisHow: 'Open IRIS in your banking app and paste the mobile number.',
   irisLimit: 'No charge between individuals, up to {x} a day.',
