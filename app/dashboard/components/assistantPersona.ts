@@ -1303,7 +1303,9 @@ export function parseAction(text: string, propertyId?: string | null): { clean: 
     }
   }
   // Καθάρισε ΚΑΘΕ [[...]] υπόλειμμα (ακόμη και άκυρο, π.χ. [[go:]] ή [[go:123]]).
-  const clean = text.replace(/\[\[[^\]]*\]\]/g, '').replace(/\s{2,}/g, ' ').trim();
+  // Τα διπλά κενά φεύγουν ΜΕΣΑ στη γραμμή· οι κενές γραμμές μένουν, γιατί από
+  // αυτές βγαίνουν οι παράγραφοι και οι λίστες της απάντησης (noaMarkdown.ts).
+  const clean = text.replace(/\[\[[^\]]*\]\]/g, '').replace(/[^\S\n]+\n/g, '\n').replace(/[^\S\n]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   const base = remember ? { clean, remember } : { clean };
   const goOk = !!go && NAV_MAP.some(n => n.id === go[1].toLowerCase());
   // ΠΡΙΝ ΑΠΟ ΤΟ ΠΡΩΤΟ ΑΚΙΝΗΤΟ: καμία ενέργεια που γράφει, όσο κι αν τη ζήτησε
