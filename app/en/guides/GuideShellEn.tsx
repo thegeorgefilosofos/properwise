@@ -11,7 +11,7 @@ import { LocaleLink } from '../../LangSwitcher';
 import { guideAt, relatedGuides, LISTED_GUIDES } from '../../odigos/guides';
 import { ruleRows, distinctSources } from '../../thema/rules';
 import { shareImage, type ShareSlug } from '../../og/share';
-import { GuideH2, ReadingRail, type GlanceFact } from '../../odigos/GuideParts';
+import { GuideCta, GuideH2, ReadingRail, type GlanceFact } from '../../odigos/GuideParts';
 import { refsOnly } from '@/components/Hyphen';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -27,7 +27,7 @@ const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }
 /** Όσοι και στο ελληνικό «Διάβασε ακόμη» (GuideParts, `RELATED_MAX`). */
 const RELATED_MAX = 4;
 
-export function GuideShellEn({ el, path, share, h1, description, about, intro, sections, sources, faq, faqTitle, cta, quick, glance }: {
+export function GuideShellEn({ el, path, share, h1, description, about, intro, sections, sources, faq, faqTitle, cta, early = true, quick, glance }: {
   el: string; path: string;
   /** The page's share card (the same one its `openGraph` uses), also the Article `image`. */
   share: ShareSlug;
@@ -35,6 +35,8 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
   intro: ReactNode; sections: readonly EnSection[]; sources: readonly ReactNode[];
   faq: readonly EnFaq[]; faqTitle: string;
   cta: { title: string; href: string; action: string; body: ReactNode };
+  /** Ο υπολογισμός απαντά στην ίδια ερώτηση με τον οδηγό; Αλλιώς ο σύνδεσμός του δεν μπαίνει πριν από το κείμενο. */
+  early?: boolean;
   /** The answer-first summary (40 to 60 words), numbers from code, as in the Greek guides. */
   quick?: string;
   /** «At a glance» in the right rail from 1100px, numbers from code. */
@@ -105,7 +107,7 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
               <p className="gd-quick-p">{refsOnly(quick)}</p>
             </section>
           )}
-          {quick && next}
+          {quick && early && next}
           <nav aria-label={S.toc} className="lg-toc" style={{ marginTop: 'clamp(24px,3vw,32px)' }}>
             <div className="lg-toc-h">{S.toc}</div>
             <ol className="lg-toc-list">
@@ -115,7 +117,7 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
           {/* Οι παραπομπές, οι μονάδες και η «·» δεν σπάνε στη γραμμή (`bindRefs`),
               όπως στους ελληνικούς οδηγούς (`GuideMain`). Χωρίς ενωτικά. */}
           {refsOnly(intro)}
-          {!quick && next}
+          {!quick && early && next}
           {sections.map(s => (
             <section key={s.id}>
               <GuideH2 id={s.id} over={s.over} title={s.title} />
@@ -127,12 +129,7 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
             <ul className="lg-ul">{sources.map((s, i) => <li key={i}>{refsOnly(s)}</li>)}</ul>
           </div>
           {/* `gd-end-cta`: από τα 1100 το κουμπί της στήλης οδηγεί ήδη στον ίδιο υπολογισμό. */}
-          <section className="po-tool-more gd-end-cta" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
-            <SectionHead over={S.calcOver} title={cta.title} />
-            <p className="lg-p">{refsOnly(cta.body)}</p>
-            <a href={cta.href} className="lp-cta lp-primary lp-press" style={{ display: 'inline-flex', marginTop: 8 }}>{cta.action}</a>
-            <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--text-tertiary)' }}>{S.calcNote}</p>
-          </section>
+          <GuideCta over={S.calcOver} note={S.calcNote} title={cta.title} href={cta.href} action={cta.action}>{refsOnly(cta.body)}</GuideCta>
           <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
             <SectionHead over={S.faqOver} title={faqTitle} />
             <div style={{ borderBottom: '1px solid var(--border-subtle)' }}>

@@ -307,7 +307,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Στο Ε9 δηλώνεις τα ακίνητά σου στην ΑΑΔΕ και από αυτό βγαίνει ο ΕΝΦΙΑ. '
         + 'Πότε υποβάλλεται μετά από αγορά ή κληρονομιά, πώς διορθώνεται.',
     published: '2026-12-22',
-    updated: '2026-12-27',
+    updated: '2026-12-29',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
     rules: ['property-register-e9', 'info-declaration-fine', 'e9-corrections-2014-2026', 'enfia-coefficients'],
@@ -331,7 +331,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ο φόρος κληρονομιάς ανά κατηγορία συγγένειας, η απαλλαγή πρώτης κατοικίας, '
         + 'η αποδοχή ή αποποίηση, η ευθύνη για τα χρέη και οι προθεσμίες.',
     published: '2026-12-22',
-    updated: '2026-12-27',
+    updated: '2026-12-29',
     tools: ['/ypologismos-enfia', '/exoda-agoras-akinitou'],
     topic: 'agora',
     rules: ['inheritance-gift-tax', 'inheritance-renunciation', 'property-register-e9'],
@@ -370,7 +370,7 @@ export const GUIDES: readonly Guide[] = [
     desc: `Πώς διορθώνεται λάθος στο Ε9, τι ισχύει για λάθος τετραγωνικά και τον ΕΝΦΙΑ και ποια διόρθωση των ετών ${E9_CORRECTIONS.fromYear} έως ${E9_CORRECTIONS.toYear} `
         + 'γίνεται χωρίς τόκους και πρόστιμα.',
     published: '2026-12-27',
-    updated: '2026-12-27',
+    updated: '2026-12-29',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
     rules: ['e9-corrections-2014-2026', 'info-declaration-fine', 'property-register-e9', 'enfia-coefficients'],
@@ -406,7 +406,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Εξώδικο, διαταγή απόδοσης και έξωση με τη σειρά τους. Οι νωρίτερες ημερομηνίες, '
         + 'το κόστος και πώς δεν φορολογούνται τα απλήρωτα ενοίκια.',
     published: '2026-12-28',
-    updated: '2026-12-28',
+    updated: '2026-12-29',
     tools: ['/ypologismos-forou-enoikion', '/symplirosi-e2'],
     topic: 'enoikia',
     rules: ['lease-return-order', 'civil-lease'],

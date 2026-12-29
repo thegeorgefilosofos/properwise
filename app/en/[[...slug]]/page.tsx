@@ -22,6 +22,14 @@ import * as guideRentCap from '../guides/commercial-rent-cap-greece-2026/view';
 import * as guideSpiti from '../guides/spiti-mou-3-greek-home-loan-program/view';
 import * as guideNonEu from '../guides/greece-transfer-tax-non-eu-buyers-2027/view';
 import * as guideAbroad from '../guides/owning-property-in-greece-from-abroad/view';
+import * as guideLease from '../guides/declare-a-lease-in-greece/view';
+import * as guideE9 from '../guides/greek-form-e9/view';
+import * as guideE9Fix from '../guides/correct-form-e9/view';
+import * as guideInherit from '../guides/inheriting-property-in-greece/view';
+import * as guideGift from '../guides/parental-gift-property-greece/view';
+import * as guideZone from '../guides/greek-zone-price-objective-value/view';
+import * as guideReceipt from '../guides/rent-receipt-greece/view';
+import * as guideUnpaid from '../guides/tenant-not-paying-rent-greece/view';
 import * as accountants from '../for-accountants/view';
 import * as enfia from '../enfia-calculator/view';
 import * as mortgage from '../mortgage-calculator/view';
@@ -119,6 +127,14 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   ['/en/guides/enfia-payment-instalments-certificate', { view: guideEnfiaPay }],
   ['/en/guides/renovation-tax-credit-greece', { view: guideReno }],
   ['/en/guides/rent-paid-through-a-bank', { view: guideBank }],
+  ['/en/guides/declare-a-lease-in-greece', { view: guideLease }],
+  ['/en/guides/greek-form-e9', { view: guideE9 }],
+  ['/en/guides/correct-form-e9', { view: guideE9Fix }],
+  ['/en/guides/inheriting-property-in-greece', { view: guideInherit }],
+  ['/en/guides/parental-gift-property-greece', { view: guideGift }],
+  ['/en/guides/greek-zone-price-objective-value', { view: guideZone }],
+  ['/en/guides/rent-receipt-greece', { view: guideReceipt }],
+  ['/en/guides/tenant-not-paying-rent-greece', { view: guideUnpaid }],
   ['/en/guides/greek-property-tax-calendar', { view: guideCalendar }],
   ['/en/guides/commercial-rent-cap-greece-2026', { view: guideRentCap }],
   ['/en/guides/spiti-mou-3-greek-home-loan-program', { view: guideSpiti }],

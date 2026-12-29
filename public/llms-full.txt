@@ -167,7 +167,7 @@
 
 - https://properwise.gr/odigos/e9-dilosi-stoixeion-akiniton
 - Στο Ε9 δηλώνεις τα ακίνητά σου στην ΑΑΔΕ και από αυτό βγαίνει ο ΕΝΦΙΑ. Πότε υποβάλλεται μετά από αγορά ή κληρονομιά, πώς διορθώνεται.
-- Τελευταία ενημέρωση: 27/12/2026
+- Τελευταία ενημέρωση: 29/12/2026
 - Πηγή: ΦΕΚ Α΄ 130/2025 (https://api.et.gr/apiFEK/1/2025/130/pdf#page=4), ΦΕΚ Α΄ 58/2024 (https://api.et.gr/apiFEK/1/2024/58/pdf), ΦΕΚ Α΄ 188/2026 (https://api.et.gr/apiFEK/1/2026/188/pdf)
 - Υπολογισμοί: ΕΝΦΙΑ (https://properwise.gr/ypologismos-enfia)
 
@@ -183,7 +183,7 @@
 
 - https://properwise.gr/odigos/klironomia-akinitou
 - Ο φόρος κληρονομιάς ανά κατηγορία συγγένειας, η απαλλαγή πρώτης κατοικίας, η αποδοχή ή αποποίηση, η ευθύνη για τα χρέη και οι προθεσμίες.
-- Τελευταία ενημέρωση: 27/12/2026
+- Τελευταία ενημέρωση: 29/12/2026
 - Πηγή: ΦΕΚ Α΄ 130/2025 (https://api.et.gr/apiFEK/1/2025/130/pdf#page=53), ΦΕΚ Α΄ 81/2026 (https://api.et.gr/apiFEK/1/2026/81/pdf)
 - Υπολογισμοί: ΕΝΦΙΑ (https://properwise.gr/ypologismos-enfia), Έξοδα αγοράς ακινήτου (https://properwise.gr/exoda-agoras-akinitou)
 
@@ -199,7 +199,7 @@
 
 - https://properwise.gr/odigos/diorthosi-e9
 - Πώς διορθώνεται λάθος στο Ε9, τι ισχύει για λάθος τετραγωνικά και τον ΕΝΦΙΑ και ποια διόρθωση των ετών 2014 έως 2026 γίνεται χωρίς τόκους και πρόστιμα.
-- Τελευταία ενημέρωση: 27/12/2026
+- Τελευταία ενημέρωση: 29/12/2026
 - Πηγή: ΦΕΚ Α΄ 188/2026 (https://api.et.gr/apiFEK/1/2026/188/pdf), ΦΕΚ Α΄ 58/2024 (https://api.et.gr/apiFEK/1/2024/58/pdf), ΦΕΚ Α΄ 130/2025 (https://api.et.gr/apiFEK/1/2025/130/pdf#page=4)
 - Υπολογισμοί: ΕΝΦΙΑ (https://properwise.gr/ypologismos-enfia)
 
@@ -223,7 +223,7 @@
 
 - https://properwise.gr/odigos/o-enoikiastis-den-plironei
 - Εξώδικο, διαταγή απόδοσης και έξωση με τη σειρά τους. Οι νωρίτερες ημερομηνίες, το κόστος και πώς δεν φορολογούνται τα απλήρωτα ενοίκια.
-- Τελευταία ενημέρωση: 28/12/2026
+- Τελευταία ενημέρωση: 29/12/2026
 - Πηγή: ΦΕΚ Α΄ 81/2026 (https://api.et.gr/apiFEK/1/2026/81/pdf), ΦΕΚ Α΄ 164/1984 (https://api.et.gr/apiFEK/1/1984/164/pdf#page=31)
 - Υπολογισμοί: Φορολογία ενοικίων (https://properwise.gr/ypologismos-forou-enoikion), Ε2: συμπλήρωση εντύπου (https://properwise.gr/symplirosi-e2)
 
@@ -275,6 +275,14 @@ PROPERWISE is a web app for managing property in Greece, built for owners, prope
 - [Spiti mou III: Greece’s state-backed home loans](https://properwise.gr/en/guides/spiti-mou-3-greek-home-loan-program): The terms of Spiti mou III from the decision in the Government Gazette, article by article, next to what Spiti mou I and II offered.
 - [Greece’s higher transfer tax for buyers resident outside the EU/EEA](https://properwise.gr/en/guides/greece-transfer-tax-non-eu-buyers-2027): Who pays the higher rate on a home bought by a tax resident outside the EU/EEA, from when, the Article 42 exception and worked examples.
 - [Owning property in Greece from abroad: taxes for non-residents](https://properwise.gr/en/guides/owning-property-in-greece-from-abroad): Tax number, ENFIA, rental income tax and deadlines for owners outside Greece, with the source of each rule.
+- [Declaring a lease in Greece on myAADE](https://properwise.gr/en/guides/declare-a-lease-in-greece): Who files the lease declaration, by when, what it asks for, how the tenant accepts it and how to report a change or the end of a lease.
+- [Form E9: Greece’s property register for tax](https://properwise.gr/en/guides/greek-form-e9): What form E9 is, when to file it after a purchase or an inheritance, and how it leads to ENFIA.
+- [Correcting form E9: wrong floor area and past years](https://properwise.gr/en/guides/correct-form-e9): How to correct a mistake in form E9, what a wrong floor area does to ENFIA and which past years can be corrected without penalties.
+- [Inheriting property in Greece: tax, acceptance and deadlines](https://properwise.gr/en/guides/inheriting-property-in-greece): Inheritance tax by family relationship, the first-home exemption, accepting or renouncing, liability for debts and every deadline.
+- [Gifting property to your children in Greece](https://properwise.gr/en/guides/parental-gift-property-greece): The tax on a parental gift or donation of property, the exempt amount, the first-home exemption and the steps up to the deed.
+- [Zone price and objective value in Greece](https://properwise.gr/en/guides/greek-zone-price-objective-value): What the zone price is, how it leads to a property’s objective value, where to find it and how to challenge it.
+- [Rent receipts in Greece, with a template](https://properwise.gr/en/guides/rent-receipt-greece): When a tenant can ask for a rent receipt, what it states, what applies when rent is paid through a bank and a template to copy.
+- [Your tenant in Greece is not paying: step by step](https://properwise.gr/en/guides/tenant-not-paying-rent-greece): Notice, eviction order and enforcement in order, with the earliest dates, the cost and how unpaid rent is kept out of your tax.
 
 ## Πώς να μας αναφέρετε
 

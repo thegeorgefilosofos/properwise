@@ -23153,7 +23153,7 @@ var GUIDES = [
     title: "Ε9: τι είναι, πότε υποβάλλεται και πώς διορθώνεται",
     desc: "Στο Ε9 δηλώνεις τα ακίνητά σου στην ΑΑΔΕ και από αυτό βγαίνει ο ΕΝΦΙΑ. Πότε υποβάλλεται μετά από αγορά ή κληρονομιά, πώς διορθώνεται.",
     published: "2026-12-22",
-    updated: "2026-12-27",
+    updated: "2026-12-29",
     tools: ["/ypologismos-enfia"],
     topic: "enfia",
     rules: ["property-register-e9", "info-declaration-fine", "e9-corrections-2014-2026", "enfia-coefficients"]
@@ -23175,7 +23175,7 @@ var GUIDES = [
     title: "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες",
     desc: "Ο φόρος κληρονομιάς ανά κατηγορία συγγένειας, η απαλλαγή πρώτης κατοικίας, η αποδοχή ή αποποίηση, η ευθύνη για τα χρέη και οι προθεσμίες.",
     published: "2026-12-22",
-    updated: "2026-12-27",
+    updated: "2026-12-29",
     tools: ["/ypologismos-enfia", "/exoda-agoras-akinitou"],
     topic: "agora",
     rules: ["inheritance-gift-tax", "inheritance-renunciation", "property-register-e9"]
@@ -23213,7 +23213,7 @@ var GUIDES = [
     title: `Διόρθωση Ε9: λάθος τετραγωνικά, ΕΝΦΙΑ και έτη ${E9_CORRECTIONS.fromYear}–${E9_CORRECTIONS.toYear} χωρίς πρόστιμα`,
     desc: `Πώς διορθώνεται λάθος στο Ε9, τι ισχύει για λάθος τετραγωνικά και τον ΕΝΦΙΑ και ποια διόρθωση των ετών ${E9_CORRECTIONS.fromYear} έως ${E9_CORRECTIONS.toYear} γίνεται χωρίς τόκους και πρόστιμα.`,
     published: "2026-12-27",
-    updated: "2026-12-27",
+    updated: "2026-12-29",
     tools: ["/ypologismos-enfia"],
     topic: "enfia",
     rules: ["e9-corrections-2014-2026", "info-declaration-fine", "property-register-e9", "enfia-coefficients"]
@@ -23246,7 +23246,7 @@ var GUIDES = [
     title: "Ο ενοικιαστής δεν πληρώνει: τι κάνεις βήμα βήμα",
     desc: "Εξώδικο, διαταγή απόδοσης και έξωση με τη σειρά τους. Οι νωρίτερες ημερομηνίες, το κόστος και πώς δεν φορολογούνται τα απλήρωτα ενοίκια.",
     published: "2026-12-28",
-    updated: "2026-12-28",
+    updated: "2026-12-29",
     tools: ["/ypologismos-forou-enoikion", "/symplirosi-e2"],
     topic: "enoikia",
     rules: ["lease-return-order", "civil-lease"]
@@ -23319,6 +23319,14 @@ var PAGE_PAIRS = [
   ["/odigos/spiti-mou-3-ti-allazei", "/en/guides/spiti-mou-3-greek-home-loan-program"],
   ["/odigos/foros-metavivasis-agorastes-ektos-ee-2027", "/en/guides/greece-transfer-tax-non-eu-buyers-2027"],
   ["/odigos/akinito-stin-ellada-apo-to-exoteriko", "/en/guides/owning-property-in-greece-from-abroad"],
+  ["/odigos/dilosi-misthosis-taxisnet", "/en/guides/declare-a-lease-in-greece"],
+  ["/odigos/e9-dilosi-stoixeion-akiniton", "/en/guides/greek-form-e9"],
+  ["/odigos/diorthosi-e9", "/en/guides/correct-form-e9"],
+  ["/odigos/klironomia-akinitou", "/en/guides/inheriting-property-in-greece"],
+  ["/odigos/goniki-paroxi-akinitou", "/en/guides/parental-gift-property-greece"],
+  ["/odigos/timi-zonis-antikeimeniki-axia", "/en/guides/greek-zone-price-objective-value"],
+  ["/odigos/apodeixi-enoikiou", "/en/guides/rent-receipt-greece"],
+  ["/odigos/o-enoikiastis-den-plironei", "/en/guides/tenant-not-paying-rent-greece"],
   ["/logistes", "/en/for-accountants"],
   // Ο χάρτης ιστότοπου για τον άνθρωπο (app/xartis/SiteMapView.tsx).
   ["/xartis", "/en/sitemap"],
@@ -23412,6 +23420,54 @@ var GUIDES_EN = [
     topic: "enfia",
     title: "Owning property in Greece from abroad: taxes for non-residents",
     desc: "Tax number, ENFIA, rental income tax and deadlines for owners outside Greece, with the source of each rule."
+  },
+  {
+    el: "/odigos/dilosi-misthosis-taxisnet",
+    topic: "enoikia",
+    title: "Declaring a lease in Greece on myAADE",
+    desc: "Who files the lease declaration, by when, what it asks for, how the tenant accepts it and how to report a change or the end of a lease."
+  },
+  {
+    el: "/odigos/e9-dilosi-stoixeion-akiniton",
+    topic: "enfia",
+    title: "Form E9: Greece’s property register for tax",
+    desc: "What form E9 is, when to file it after a purchase or an inheritance, and how it leads to ENFIA."
+  },
+  {
+    el: "/odigos/diorthosi-e9",
+    topic: "enfia",
+    title: "Correcting form E9: wrong floor area and past years",
+    desc: "How to correct a mistake in form E9, what a wrong floor area does to ENFIA and which past years can be corrected without penalties."
+  },
+  {
+    el: "/odigos/klironomia-akinitou",
+    topic: "agora",
+    title: "Inheriting property in Greece: tax, acceptance and deadlines",
+    desc: "Inheritance tax by family relationship, the first-home exemption, accepting or renouncing, liability for debts and every deadline."
+  },
+  {
+    el: "/odigos/goniki-paroxi-akinitou",
+    topic: "agora",
+    title: "Gifting property to your children in Greece",
+    desc: "The tax on a parental gift or donation of property, the exempt amount, the first-home exemption and the steps up to the deed."
+  },
+  {
+    el: "/odigos/timi-zonis-antikeimeniki-axia",
+    topic: "enfia",
+    title: "Zone price and objective value in Greece",
+    desc: "What the zone price is, how it leads to a property’s objective value, where to find it and how to challenge it."
+  },
+  {
+    el: "/odigos/apodeixi-enoikiou",
+    topic: "enoikia",
+    title: "Rent receipts in Greece, with a template",
+    desc: "When a tenant can ask for a rent receipt, what it states, what applies when rent is paid through a bank and a template to copy."
+  },
+  {
+    el: "/odigos/o-enoikiastis-den-plironei",
+    topic: "enoikia",
+    title: "Your tenant in Greece is not paying: step by step",
+    desc: "Notice, eviction order and enforcement in order, with the earliest dates, the cost and how unpaid rent is kept out of your tax."
   }
 ];
 var enGuides = () => GUIDES_EN.flatMap((g) => {
