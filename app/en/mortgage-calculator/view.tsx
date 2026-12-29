@@ -1,6 +1,7 @@
 import { Fragment, Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { athensParts, athensToday } from '@/lib/core/time';
 import { fmtFor } from '@/lib/core/format';
@@ -120,7 +121,10 @@ function After({ today, hasMarket }: { today: string; hasMarket: boolean }) {
         <SectionHead over={D.formulaOver} title={D.formulaTitle} />
         <p style={{ ...PROSE, marginBottom: 12 }}>A mortgage is repaid in equal monthly payments, and each payment has two parts. One is the month’s interest on what you still owe. The other is principal, which reduces what you owe. As the balance falls, the interest gets smaller every month and the principal part grows.</p>
         <details className="lp-faq">
-          <summary style={{ cursor: 'pointer', padding: '10px 0', fontSize: 15, fontWeight: 600 }}>The formula in words</summary>
+          <summary style={{ cursor: 'pointer', listStyle: 'none', padding: '17px 0', fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+            The formula in words
+            <span className="lp-plus" style={{ color: 'var(--accent)', fontSize: 20, fontWeight: T.weight.body, lineHeight: 1, transition: 'transform .2s', flexShrink: 0 }}>+</span>
+          </summary>
           <p style={PROSE}>The payment comes from three things: the principal, the monthly rate r (the yearly rate divided by twelve) and the number of payments n (the years times twelve). The compounding factor q is (1 + r) to the power of n. The payment is the principal times r times q, divided by q minus one. It is the standard formula for a level payment, and the calculator uses the same one.</p>
         </details>
       </section>
