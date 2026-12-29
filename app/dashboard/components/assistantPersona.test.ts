@@ -1094,6 +1094,16 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   ok('myDATA: κανένα εργαλείο της Νόας δεν αγγίζει myDATA ή ΑΑΔΕ', !/mydata|mydatapi|aade\.gr/i.test(toolsSrc));
 }
 
+// ── Οι κενές γραμμές της απάντησης μένουν (29/12/2026) ──────────────────────
+// Ο καθαρισμός των κωδικών έκανε κάθε «\n\n» ένα κενό: οι παράγραφοι κολλούσαν
+// και το πρώτο βήμα μιας αριθμημένης λίστας έμπαινε μέσα στην πρόταση από πάνω.
+{
+  const r = parseAction('Το ενοίκιο έληξε.\n\n1. Στείλε εξώδικο.\n2. Περίμενε.\n\nΤέλος. [[go:tenant]]', 'p1');
+  ok('παράγραφοι: οι κενές γραμμές μένουν', r.clean === 'Το ενοίκιο έληξε.\n\n1. Στείλε εξώδικο.\n2. Περίμενε.\n\nΤέλος.');
+  ok('παράγραφοι: ο κωδικός στη μέση δεν αφήνει διπλό κενό', parseAction('Δες [[go:tenant]] τώρα.', 'p1').clean === 'Δες τώρα.');
+  ok('παράγραφοι: ο κωδικός σε δική του γραμμή δεν αφήνει κενό', parseAction('Α.\n\n[[go:tenant]]\n\nΒ.', 'p1').clean === 'Α.\n\nΒ.');
+}
+
 console.log(`\nassistantPersona.ts, ${passed} passed, ${failed} failed (σύνολο ${passed + failed})`);
 if (failed) { console.log('FAILED:\n' + fails.map(f => '  ✗ ' + f).join('\n')); process.exit(1); }
 console.log('όλα πέρασαν');
