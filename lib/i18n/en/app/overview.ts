@@ -334,6 +334,7 @@ export const OVERVIEW_EN = {
       paid: 'Paid',
       details: 'Details',
       late: (days: number) => `${days} ${days === 1 ? 'day' : 'days'} late`,
+      declared: 'Your tenant reported this as paid',
       note: (month0: number) => `${MONTHS_EN[month0] ? `${MONTHS_EN[month0]} rent` : 'Rent'} recorded with today’s date.`,
       undo: 'Undo',
       failed: 'The payment was not recorded. Please try again.',
@@ -364,6 +365,8 @@ export const OVERVIEW_EN = {
     dueStart: (d: number) => { const t = dueTextEn(d) ?? ''; return t.charAt(0).toUpperCase() + t.slice(1); },
     now: 'Now',
     overdueSince: (date: string) => `Overdue since ${date}`,
+    /** Ο ενοικιαστής πάτησε «Πλήρωσα» στην πύλη του. */
+    declared: 'Reported as paid',
     estimate: 'estimate',
     paid: 'Paid',
     done: 'Done',

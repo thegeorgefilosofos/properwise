@@ -108,7 +108,7 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
         <li key={a.key} className="today-row">
           <button type="button" className="today-cover" aria-label={title} onClick={onRentDetails} />
           <span className="today-t">{title}</span>
-          <span className="today-sub">{when([a.daysLeft == null ? null : late ? lateTag(t.due, a.daysLeft) : upcoming(a.daysLeft)])}
+          <span className="today-sub">{when([t.declared ? (D ? D.declared : 'Δηλωμένη πληρωμή') : a.daysLeft == null ? null : late ? lateTag(t.due, a.daysLeft) : upcoming(a.daysLeft)])}
           {amt(t.amount)}</span>
           {doBtn(word, doName(word, title, t.amount), onRentPaid)}
         </li>

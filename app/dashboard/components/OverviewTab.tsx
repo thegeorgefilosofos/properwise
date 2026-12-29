@@ -69,7 +69,7 @@ import { SpeakAmount } from '@/components/SpeakAmount'
 import RentReceived, { receivableLines } from './RentReceived'
 import RentTap from './RentTap'
 import { payFromTap } from './rentPaid'
-import { rentDueThisMonth, tapLine } from '@/lib/home/rentTap'
+import { rentDeclared, rentDueThisMonth, tapLine } from '@/lib/home/rentTap'
 import AgendaPanel from './AgendaPanel'
 import TodayPanel from './TodayPanel'
 import { todayActions, monthNet } from '@/lib/home/today'
@@ -250,7 +250,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // Το ΤΑΜΕΙΟ: περίοδοι ενοικίου και συντηρήσεις εξοπλισμού. Διαβάζονται ΕΔΩ και
   // όχι σε δικό τους panel, γιατί τροφοδοτούν την ΕΝΙΑΙΑ λίστα «τι χρειάζεται
   // τώρα» — αν κάθε κάρτα διάβαζε τα δικά της, θα ξαναγεννιόνταν τα διπλότυπα.
-  const [rentPeriods, setRentPeriods] = useState<{ id:string|null; amount:number|null; due_date:string|null; paid:boolean|null; period_year:number|null; period_month:number|null; tenant_id:string|null }[]>([]);
+  const [rentPeriods, setRentPeriods] = useState<{ id:string|null; amount:number|null; due_date:string|null; paid:boolean|null; period_year:number|null; period_month:number|null; tenant_id:string|null; tenant_declared:boolean|null }[]>([]);
   const [maint, setMaint] = useState<OblMaint[]>([]);
   /** Πότε καταγράφηκε η υποβολή της δήλωσης μίσθωσης· κλείνει την υποχρέωση. */
   const [leaseDecl, setLeaseDecl] = useState<DeclRecord|null>(null);
@@ -350,7 +350,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       // ΚΑΙ ΤΟ `id`: με αυτό η κάρτα του Ταμείου εισπράττει επιτόπου, αντί να
       // στέλνει τον ιδιοκτήτη να ξαναβρεί τη δόση που μόλις του έδειξε.
       // Το `tenant_id`: το «Πληρώθηκε» κλείνει την υπενθύμιση της ΣΩΣΤΗΣ μίσθωσης.
-      rentStore.ofPropertyWithError<{ id:string|null; amount:number|null; due_date:string|null; paid:boolean|null; period_year:number|null; period_month:number|null; tenant_id:string|null }>(supabase,prop.id,'id,amount,due_date,paid,period_year,period_month,tenant_id',userId,{ paid:false }),
+      rentStore.ofPropertyWithError<{ id:string|null; amount:number|null; due_date:string|null; paid:boolean|null; period_year:number|null; period_month:number|null; tenant_id:string|null; tenant_declared:boolean|null }>(supabase,prop.id,'id,amount,due_date,paid,period_year,period_month,tenant_id,tenant_declared',userId,{ paid:false }),
       supabase.from('inventory_maintenance').select('task,item_name,next_due,est_cost').eq('property_id',prop.id),
       // ΠΟΤΕ ΚΑΤΑΓΡΑΦΗΚΕ Η ΔΗΛΩΣΗ ΜΙΣΘΩΣΗΣ. Η υποχρέωση εμφανιζόταν για ενενήντα
       // μέρες γύρω από την προθεσμία ασχέτως υποβολής, ενώ υποβάλλεται μία φορά.
@@ -845,8 +845,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // με το ποσό που έγραψε η μίσθωση· χωρίς ποσό, κανένα ένα πάτημα.
   const rentTap = useMemo(() => {
     if (readStatus(prop) !== 'rent_long') return null;
-    const t = rentDueThisMonth(rentPeriods, todayIso);
-    return t && t.id !== tapGone ? t : null;
+    // Πρώτα ό,τι δήλωσε ο ενοικιαστής, μετά η δόση του μήνα.
+    const open = rentPeriods.filter(r => r.id !== tapGone);
+    return rentDeclared(open) ?? rentDueThisMonth(open, todayIso);
   }, [prop, rentPeriods, todayIso, tapGone]);
   const afterRent = () => { setYearKey(k => k + 1); void reload({ immediate: true }); };
   const payTap = async () => {

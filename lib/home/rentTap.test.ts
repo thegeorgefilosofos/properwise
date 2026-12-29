@@ -3,14 +3,14 @@
 // «ΠΛΗΡΩΘΗΚΕ» ΣΕ ΕΝΑ ΠΑΤΗΜΑ: ποια δόση γράφεται, με ποιο ποσό, ποιον τρόπο
 // και τι λέει το μήνυμα. Καμία επινόηση ποσού: χωρίς ποσό από τη μίσθωση,
 // δεν υπάρχει ένα πάτημα.
-import { rentDueThisMonth, rentOverdueOldest, lateWords, leaseMethod, rentTapNote, withPaid, tapLine } from './rentTap';
+import { rentDeclared, rentDueThisMonth, rentOverdueOldest, lateWords, leaseMethod, rentTapNote, withPaid, tapLine } from './rentTap';
 import { yearReady } from '@/lib/accounting/yearReady';
 import { readyPropertiesOf } from '@/lib/accounting/yearReadyInputs';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
 
-const P = (o: Partial<{ id: string | null; amount: number | null; due_date: string | null; paid: boolean | null; period_year: number | null; period_month: number | null; tenant_id: string | null }>) => ({
+const P = (o: Partial<{ id: string | null; amount: number | null; due_date: string | null; paid: boolean | null; period_year: number | null; period_month: number | null; tenant_id: string | null; tenant_declared: boolean | null }>) => ({
   id: 'r1', amount: 500, due_date: '2026-11-05', paid: false, period_year: 2026, period_month: 11, tenant_id: 't1', ...o,
 });
 const TODAY = '2026-11-30';
@@ -47,6 +47,13 @@ const TODAY = '2026-11-30';
   ok('η προθεσμία μένει', t?.due === '2026-11-05');
   ok('η ετικέτα σε γενική πτώση', t?.label === 'Ενοίκιο Νοεμβρίου');
 }
+// ── Η δήλωση του ενοικιαστή ─────────────────────────────────────────────
+ok('δηλωμένη δόση: περιμένει επιβεβαίωση', rentDeclared([P({ tenant_declared: true })])?.declared === true);
+ok('χωρίς δήλωση: τίποτα', rentDeclared([P({}), P({ tenant_declared: null })]) === null);
+ok('δηλωμένη και ήδη πληρωμένη: τίποτα', rentDeclared([P({ tenant_declared: true, paid: true })]) === null);
+ok('η παλαιότερη δηλωμένη πρώτη', rentDeclared([P({ id: 'n', tenant_declared: true }), P({ id: 'o', period_month: 9, due_date: '2026-09-05', tenant_declared: true })])?.id === 'o');
+ok('δηλωμένη χωρίς ποσό: κανένα ένα πάτημα', rentDeclared([P({ tenant_declared: true, amount: null })]) === null);
+
 ok('και πριν από την προθεσμία, μέσα στον μήνα', rentDueThisMonth([P({ due_date: '2026-11-28' })], '2026-11-02')?.id === 'r1');
 ok('πληρωμένη δόση: τίποτα', rentDueThisMonth([P({ paid: true })], TODAY) === null);
 ok('`paid` κενό σημαίνει απλήρωτη', rentDueThisMonth([P({ paid: null })], TODAY)?.id === 'r1');

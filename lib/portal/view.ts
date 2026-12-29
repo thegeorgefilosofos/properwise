@@ -11,6 +11,8 @@
 // ήδη φέρνει το get_portal_data, σε άλλη σειρά.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { irisFits, irisMobile } from '@/lib/rent/iris'
+
 /**
  * Ο σύνδεσμος πληρωμής γράφεται μόνο αν είναι https. Ο ιδιοκτήτης τον
  * πληκτρολογεί· ένα `javascript:` ή `http:` δεν φτάνει ποτέ σε κουμπί.
@@ -125,4 +127,20 @@ export function declaredParts(
 ): string[] {
   const parts = say.replace('{x}', money(d.amount)).split(' · ')
   return d.month ? [monthOf(d.month.month, d.month.year), ...parts] : parts
+}
+
+/** Με ποιον τρόπο ξεκινά η πληρωμή από την κάρτα της οφειλής. */
+export type PayWay = 'link' | 'iris' | 'iban'
+
+/**
+ * Το πρώτο κουμπί της οφειλής. Ο ενοικιαστής έπρεπε να κατέβει στα στοιχεία, να
+ * αντιγράψει, να πληρώσει και να ξανανέβει για το «Πλήρωσα» (29/12/2026). Τώρα
+ * το πρώτο πάτημα είναι δίπλα στο ποσό: ο σύνδεσμος του παρόχου αν τον έδωσε ο
+ * ιδιοκτήτης, αλλιώς το κινητό για IRIS όταν το ποσό χωρά, αλλιώς ο IBAN.
+ */
+export function payWay(o: { link: string | null; iris: string | null | undefined; iban: string | null | undefined; amount: number }): PayWay | null {
+  if (!(o.amount > 0)) return null
+  if (o.link) return 'link'
+  if (irisMobile(o.iris) && irisFits(o.amount)) return 'iris'
+  return o.iban ? 'iban' : null
 }
