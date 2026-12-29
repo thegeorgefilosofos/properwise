@@ -257,6 +257,17 @@ export async function oneOfUser<T = Partial<RentPaymentsRow>>(
   return { row: (data as T | null) ?? null, error: error as DbError | null };
 }
 
+/** Η δόση που δήλωσε πληρωμένη ο ενοικιαστής, μόνο αν ανήκει στον σύνδεσμό του. */
+export async function declaredOne(db: Db, id: string, propertyId: string, tenantId: string | null): Promise<{
+  data: Pick<RentPaymentsRow, 'amount' | 'period_month' | 'tenant_declared_at'> | null; error: { code?: string } | null;
+}> {
+  let q = db.from('rent_payments').select('amount,period_month,tenant_declared_at')
+    .eq('id', id).eq('property_id', propertyId).eq('paid', false).eq('tenant_declared', true);
+  if (tenantId) q = q.eq('tenant_id', tenantId);
+  const { data, error } = await q.maybeSingle();
+  return { data, error };
+}
+
 /** Είσπραξη, με ό,τι τη συνοδεύει (παραστατικό, έγγραφο). */
 export function markPaid(
   db: Db, id: string, dueDate: string | null | undefined, paidDate: string,

@@ -148,7 +148,7 @@ import { navLabel } from '@/lib/nav/labels';
 import { cleanDigits } from '@/lib/property/powerSupply';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { athensToday } from '@/lib/core/time';
-import { rentDueThisMonth, rentOverdueOldest, type RentTap as Tap, type OverdueTap } from '@/lib/home/rentTap';
+import { rentDeclared, rentDueThisMonth, rentOverdueOldest, type RentTap as Tap, type OverdueTap } from '@/lib/home/rentTap';
 import RentTap from './RentTap';
 import RentBankPanel from './RentBankPanel';
 import { payFromTap } from './rentPaid';
@@ -419,8 +419,9 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const tapByTenant=useMemo(()=>{
     const m=new Map<string,Tap>();
     for(const t of currentTenants){
-      const tap=rentDueThisMonth(payments.filter(p=>p.tenant_id===t.id),todayA);
-      if(tap&&tap.id!==tapGone) m.set(t.id,tap);
+      const own=payments.filter(p=>p.tenant_id===t.id&&p.id!==tapGone);
+      const tap=rentDeclared(own)??rentDueThisMonth(own,todayA);
+      if(tap) m.set(t.id,tap);
     }
     return m;
   },[currentTenants,payments,todayA,tapGone]);
@@ -432,11 +433,13 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const lateByTenant=useMemo(()=>{
     const m=new Map<string,OverdueTap>();
     for(const t of currentTenants){
+      // Οσο περιμένει δήλωση του ενοικιαστή, η κάρτα ζητά εκείνη την επιβεβαίωση.
+      if(tapByTenant.get(t.id)?.declared) continue;
       const o=rentOverdueOldest(payments.filter(p=>p.tenant_id===t.id),todayA);
       if(o&&o.id!==tapGone) m.set(t.id,o);
     }
     return m;
-  },[currentTenants,payments,todayA,tapGone]);
+  },[currentTenants,payments,todayA,tapGone,tapByTenant]);
   const payTap=async(t:Tenant,tap:Tap)=>{
     setTapGone(tap.id);
     const ok=await payFromTap(supabase,tap,{

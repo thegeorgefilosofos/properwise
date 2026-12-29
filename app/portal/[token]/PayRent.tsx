@@ -43,7 +43,7 @@ export interface PayRentWords {
   reference: string; referenceNote: string; copy: string; copied: string;
   copyAll: string; copiedAll: string; share: string;
   /** Η επιλογή IRIS ή IBAN και τα λόγια του IRIS, με το ημερήσιο όριο ήδη γραμμένο. */
-  way: string; phone: string; copyPhone: string; irisHow: string; irisLimit: string; standing: string;
+  way: string; phone: string; irisHow: string; irisLimit: string; standing: string;
 }
 
 /** Τα ελληνικά της κάρτας. Τα αγγλικά τα δίνει η σελίδα (PORTAL_EN). */
@@ -52,7 +52,7 @@ const EL: PayRentWords = {
   beneficiary: 'Δικαιούχος', iban: 'IBAN', amount: 'Ποσό', reference: 'Αιτιολογία',
   referenceNote: 'Η αιτιολογία γράφεται ακριβώς έτσι.', copy: 'Αντιγραφή', copied: 'Αντιγράφηκε',
   copyAll: 'Αντιγραφή στοιχείων πληρωμής', copiedAll: 'Αντιγράφηκαν', share: 'Κοινοποίηση',
-  way: 'Τρόπος πληρωμής', phone: 'Κινητό', copyPhone: 'Αντιγραφή κινητού',
+  way: 'Τρόπος πληρωμής', phone: 'Κινητό',
   irisHow: 'Άνοιξε το IRIS στην εφαρμογή της τράπεζάς σου και επικόλλησε το κινητό.',
   irisLimit: `Χωρίς χρέωση για ιδιώτες, έως ${fe(IRIS_DAY_MAX)} την ημέρα.`,
   standing: 'Για να πληρώνεται κάθε μήνα μόνο του, βάλε πάγια εντολή στην τράπεζά σου.',
@@ -132,18 +132,18 @@ export default function PayRent({ iris, iban, beneficiary, amount, amountText, r
 
       {way === 'iris' && <div style={{ ...small, fontSize: 15, color: 'var(--text-primary)', textWrap: 'pretty' }}>{w.irisHow}</div>}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {way === 'iris' && mobile ? (
-          <Btn variant={primary ? 'primary' : 'secondary'} field onClick={() => { void copy('phone', mobile); }}>
-            {copied === 'phone' ? <><Check size={16} aria-hidden="true" />{w.copied}</> : w.copyPhone}
-          </Btn>
-        ) : (
-          <Btn variant={primary ? 'primary' : 'secondary'} field onClick={() => { void copy('all', all); }}>
-            {copied === 'all' ? <><Check size={16} aria-hidden="true" />{w.copiedAll}</> : w.copyAll}
-          </Btn>
-        )}
-        {canShare && <Btn variant="ghost" field onClick={() => { void share(); }}>{w.share}</Btn>}
-      </div>
+      {/* Στο IRIS το κινητό αντιγράφεται από τη γραμμή του ή από το «Πληρωμή με
+          IRIS» δίπλα στην οφειλή· τρίτο κουμπί για το ίδιο πράγμα δεν χρειάζεται. */}
+      {(way === 'iban' || canShare) && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {way === 'iban' && (
+            <Btn variant={primary ? 'primary' : 'secondary'} field onClick={() => { void copy('all', all); }}>
+              {copied === 'all' ? <><Check size={16} aria-hidden="true" />{w.copiedAll}</> : w.copyAll}
+            </Btn>
+          )}
+          {canShare && <Btn variant="ghost" field onClick={() => { void share(); }}>{w.share}</Btn>}
+        </div>
+      )}
 
       <div>
         <dl style={{ margin: 0, display: 'flex', flexDirection: 'column' }}>

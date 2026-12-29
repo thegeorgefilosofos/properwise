@@ -29,7 +29,7 @@ import { TextInput, CustomSelect as SelectField } from './UIComponents';
 import { notify, notifyError } from '@/components/Toast';
 import { ibanProblem } from '@/lib/core/iban';
 import { beneficiaryFor } from '@/lib/rent/epcQr';
-import { irisMobile, irisProblem } from '@/lib/rent/iris';
+import { irisMobile, irisProblem, IRIS_DAY_MAX } from '@/lib/rent/iris';
 import { displayPhone } from '@/lib/core/greek';
 import { settleFromBank } from '@/lib/rent/settleFromBank';
 import { groupIban } from '@/lib/portal/view';
@@ -268,7 +268,7 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
           <TextInput label="IBAN είσπραξης" value={iban} onChange={v => { setIban(v); setPayeeErr(''); }} placeholder="GR..." mono inputMode="text" />
           <TextInput label="Δικαιούχος" value={name} onChange={v => { setName(v); setPayeeErr(''); }} />
           <TextInput label="Κινητό για IRIS (προαιρετικό)" value={iris} onChange={v => { setIris(v); setPayeeErr(''); }} placeholder="69…" inputMode="tel" />
-          <div style={small}>Τα χρήματα μπαίνουν στον λογαριασμό που έχεις συνδέσει με το IRIS. Έλεγξε ότι είναι ο ίδιος.</div>
+          <div style={small}>Για ιδιώτες που δεν νοικιάζουν μέσω επιχείρησης. Λαμβάνεις έως {fe(IRIS_DAY_MAX)} την ημέρα από όλους μαζί, στον λογαριασμό που έχεις συνδέσει με το IRIS.</div>
           {payeeErr && <div role="alert" style={{ color: 'var(--negative)', fontSize: 'var(--fs-base)', fontFamily: T.font.sans }}>{payeeErr}</div>}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <Btn variant="ghost" onClick={() => setEdit(false)}>Ακύρωση</Btn>

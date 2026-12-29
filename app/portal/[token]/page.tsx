@@ -34,13 +34,13 @@ import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, PI
 import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
-import { payLink, hasDue as owes, splitAmount, dueState, overallState, type DueState, dueHeadline, payTarget, declaredParts } from '@/lib/portal/view';
+import { payLink, hasDue as owes, splitAmount, dueState, overallState, type DueState, dueHeadline, payTarget, declaredParts, payWay } from '@/lib/portal/view';
 import { screenPhotos, PHOTO_MAX_COUNT, PHOTO_MAX_MB } from '@/lib/portal/photos';
 import { PHOTO_TYPES } from '@/lib/portal/uploadSlot';
 import { preparePhoto, PHOTO_SAY } from '@/lib/portal/photoPrep';
 import { rentRf } from '@/lib/rent/reference';
 import PayRent, { ibanShown } from './PayRent';
-import { IRIS_DAY_MAX } from '@/lib/rent/iris';
+import { IRIS_DAY_MAX, irisMobile } from '@/lib/rent/iris';
 import { propertyTypeLabel } from '@/lib/property/types';
 import { athensToday } from '@/lib/core/time';
 import { grDate } from '@/lib/core/format';
@@ -100,7 +100,9 @@ const STYLES = `
 .tp-dots > span > span { position: relative; }
 .tp-dots > span > span::before { content: '·'; content: '·' / ''; position: absolute; right: 100%; width: 1.1em; text-align: center; }
 .tp-acts { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.tp-acts > .po-btn { flex: 1 1 auto; white-space: nowrap; }
+.tp-acts > .po-btn { flex: 1 1 0; white-space: nowrap; }
+.tp-next { font-size: 14px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; }
+.tp-next:not(:empty) { margin-top: 12px; }
 .tp-months { margin-top: 20px; border-top: 1px solid var(--border-subtle); }
 .tp-month { padding: 16px 0; border-bottom: 1px solid var(--border-subtle); }
 .tp-month:last-child { border-bottom: none; padding-bottom: 0; }
@@ -211,12 +213,13 @@ export default function TenantPortal() {
   const [copied, setCopied] = useState<string | null>(null);
   /** Ποια δόση πληρώνεται στα στοιχεία πληρωμής (PayRent). Χωρίς επιλογή: η παλαιότερη που δεν δηλώθηκε. */
   const [payId, setPayId] = useState<string | null>(null);
+  /** Η δόση που ο ενοικιαστής πήγε να πληρώσει: το «Πλήρωσα» γίνεται η επόμενη κύρια πράξη. */
+  const [startedId, setStartedId] = useState<string | null>(null);
 
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [photoNote, setPhotoNote] = useState('');
   /** Οι φωτογραφίες ξανακωδικοποιούνται στη συσκευή (χωρίς EXIF/GPS) πριν μπουν. */
   const [preparing, setPreparing] = useState(false);
-  const payRef = useRef<HTMLElement>(null);
 
   // Εφαρμόζει τα δεδομένα με αμυντικά defaults για τυχόν ελλείποντα πεδία.
   const applyData = (raw: unknown) => {
@@ -291,16 +294,35 @@ export default function TenantPortal() {
       setDeclareErr(writeMsg(outcome, 'Η δήλωση δεν στάλθηκε. Νέα προσπάθεια σε λίγο.', E?.declareFailed ?? '', PORTAL_SAY.declareLimit, E?.declareLimit ?? ''));
       return;
     }
+    // Ο ιδιοκτήτης το μαθαίνει στο τηλέφωνό του (lib/push/declared.ts). Αν δεν
+    // φύγει, η δήλωση έχει ήδη γραφτεί: τίποτα δεν λέγεται στον ενοικιαστή.
+    void fetch('/api/portal/upload-url', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ op: 'declared', token, payment: id }),
+    }).catch(() => {});
     // Οπτιμιστική ενημέρωση, μαρκάρουμε ΜΟΝΟ ως δηλωμένο (όχι εξοφλημένο).
     setData(prev => prev ? { ...prev, due: prev.due.map(it => it.id === id ? { ...it, declared: true } : it) } : prev);
   };
 
-  const copyText = async (key: string, value: string) => {
+  const copyText = async (key: string, value: string): Promise<boolean> => {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(key);
       setTimeout(() => setCopied(c => (c === key ? null : c)), 1800);
-    } catch { /* αγνόησε, ο χρήστης μπορεί να αντιγράψει χειροκίνητα */ }
+      return true;
+    } catch { return false; /* ο χρήστης μπορεί να αντιγράψει χειροκίνητα */ }
+  };
+  /**
+   * Αντιγράφει ό,τι θέλει η τράπεζα (κινητό ή IBAN) και αφήνει το «Πλήρωσα»
+   * επόμενο βήμα. Αν ο περιηγητής αρνηθεί, τα στοιχεία έρχονται στην οθόνη: στο
+   * κινητό είναι η επόμενη κάρτα, στον υπολογιστή η δεξιά.
+   */
+  const startPay = async (id: string, way: 'iris' | 'iban', value: string) => {
+    setPayId(id);
+    if (await copyText(way, value)) { setStartedId(id); return; }
+    const el = document.getElementById('portal-pay');
+    el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    el?.focus({ preventScroll: true });
   };
   const copyIban = (iban: string) => copyText('iban', iban.replace(/\s+/g, '').toUpperCase());
 
@@ -525,8 +547,8 @@ export default function TenantPortal() {
           const today = athensToday();
           const many = data.due.length > 1;
           const head = dueHeadline(data.due);
-          // Ο σύνδεσμος του παρόχου μόνο όταν κάτι μένει να πληρωθεί· ο IBAN μένει πάντα, για πάγια εντολή.
-          const hasPay = !!((link && payItem) || iban);
+          // Ο σύνδεσμος του παρόχου ζει στην κάρτα της οφειλής· ο IBAN μένει πάντα, για πάγια εντολή.
+          const hasPay = !!iban;
           // Με οφειλή και τρόπο πληρωμής, δεξιά πάνε τα στοιχεία πληρωμής και από
           // κάτω η φόρμα βλάβης με τη λίστα των αιτημάτων. Αλλιώς δεξιά πάνε
           // μηνύματα, φόρμα, αιτήματα και μίσθωση. Οι στήλες ζυγίζουν και η φόρμα
@@ -547,25 +569,29 @@ export default function TenantPortal() {
             fact(E ? E.leaseEnd : 'Λήξη', data.tenant.lease_end, day),
             fact(E ? E.deposit : 'Εγγύηση', data.tenant.deposit, money),
           ].filter((r): r is [string, string] => r !== null);
-          // «Στοιχεία πληρωμής»: διαλέγει τη δόση και φέρνει τα στοιχεία στην
-          // οθόνη. Στο κινητό είναι η επόμενη κάρτα· στον υπολογιστή η δεξιά.
-          const showPay = (id: string) => {
-            setPayId(id);
-            const el = payRef.current;
-            if (!el) return;
-            el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-            el.focus({ preventScroll: true });
-          };
-          /** Τα δύο κουμπιά μιας δόσης: «Πλήρωσα» κύριο, «Στοιχεία πληρωμής» δεύτερο. */
-          const actions = (item: DueItem, lead: boolean) => item.declared ? (
+          // ΤΑ ΔΥΟ ΚΟΥΜΠΙΑ ΜΙΑΣ ΔΟΣΗΣ: πλήρωσε, μετά «Πλήρωσα». Κύριο είναι το
+          // επόμενο βήμα· μετά το πρώτο πάτημα αλλάζει ΜΟΝΟ το χρώμα, ποτέ η θέση:
+          // ένα διπλό πάτημα δεν πρέπει να δηλώνει πληρωμή που δεν έγινε.
+          const actions = (item: DueItem, lead: boolean) => {
             // Καμία σημείωση ανά μήνα: την κατάσταση τη λέει η ετικέτα «Δηλώθηκε» και το ποσό η γραμμή κάτω από την κορυφή.
-            null
-          ) : (
-            <div className="tp-acts">
-              <Btn variant={lead ? 'primary' : 'secondary'} onClick={() => declarePayment(item.id)} disabled={declareBusyId === item.id}>{declareBusyId === item.id ? (L ? L.sending : 'Αποστολή…') : (E ? E.declare : 'Πλήρωσα')}</Btn>
-              {hasPay && <Btn variant="secondary" onClick={() => showPay(item.id)} controls="portal-pay">{E ? E.payThis : 'Στοιχεία πληρωμής'}</Btn>}
-            </div>
-          );
+            if (item.declared) return null;
+            const way = payWay({ link, iris: data.payee?.iris, iban, amount: item.amount });
+            const started = startedId === item.id;
+            const payTone = lead && !started ? 'primary' : 'secondary';
+            const paidTone = started || (lead && !way) ? 'primary' : 'secondary';
+            return (
+              <>
+                <div className="tp-acts">
+                  {way === 'link' && link && <Btn variant={payTone} href={link} newTab onClick={() => { setPayId(item.id); setStartedId(item.id); }}>{E ? E.payNow : 'Πληρωμή τώρα'}</Btn>}
+                  {(way === 'iris' || way === 'iban') && <Btn variant={payTone} onClick={() => { void startPay(item.id, way, way === 'iris' ? irisMobile(data.payee?.iris) ?? '' : String(iban).replace(/\s+/g, '').toUpperCase()); }}>{way === 'iris' ? (E ? E.payIris : 'Πληρωμή με IRIS') : (E ? E.copyIban : 'Αντιγραφή IBAN')}</Btn>}
+                  <Btn variant={paidTone} onClick={() => declarePayment(item.id)} disabled={declareBusyId === item.id}>{declareBusyId === item.id ? (L ? L.sending : 'Αποστολή…') : (E ? E.declare : 'Πλήρωσα')}</Btn>
+                </div>
+                {/* Η περιοχή υπάρχει από την αρχή, αλλιώς ο αναγνώστης οθόνης δεν λέει την αλλαγή. */}
+                <div role="status" className="tp-next">{way === 'link' ? (lead ? (E ? E.payNowNote : 'Μέσω του παρόχου του ιδιοκτήτη.') : '')
+                  : started ? (E ? E.next : 'Αντιγράφηκε. Στείλε {x} και μετά πάτησε «Πλήρωσα».').replace('{x}', money(item.amount)) : ''}</div>
+              </>
+            );
+          };
 
           const moneyCard = (
             <section key="money" data-section="money" className="tp-card" aria-labelledby="portal-due" style={{ order: 1 }}>
@@ -612,26 +638,20 @@ export default function TenantPortal() {
           );
 
           // ═══ «ΠΛΗΡΩΜΗ» ═══════════════════════════════════════════════════════
-          // Ο σύνδεσμος του παρόχου του ιδιοκτήτη αν τον έδωσε και τα στοιχεία
+          // Τα στοιχεία
           // της τράπεζας (IBAN, αιτιολογία RF, QR) ως κείμενο. Καμία επεξεργασία
           // πληρωμής εδώ: τα χρήματα πάνε από την τράπεζα του ενοικιαστή στον
           // λογαριασμό του ιδιοκτήτη. Ο λογαριασμός μένει και χωρίς οφειλή, για
           // πάγια εντολή. Με πολλές δόσεις, ο μήνας γράφεται στην ετικέτα.
           const payCard = hasPay ? (
-            <section key="pay" data-section="pay" className="tp-card tp-pay" id="portal-pay" ref={payRef} tabIndex={-1} aria-labelledby="portal-pay-cap" style={{ order: 2 }}>
+            <section key="pay" data-section="pay" className="tp-card tp-pay" id="portal-pay" tabIndex={-1} aria-labelledby="portal-pay-cap" style={{ order: 2 }}>
               <h3 id="portal-pay-cap" className="tp-cap" style={{ margin: 0 }}>{E ? E.payMethod : 'Πληρωμή'}{many && payItem ? ` · ${monthOf(payItem.month, payItem.year)}` : ''}</h3>
-              {link && payItem && (
-                <div>
-                  <Btn variant="secondary" field href={link} newTab>{E ? E.payNow : 'Πληρωμή τώρα'}</Btn>
-                  <div className="tp-note" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8 }}>{E ? E.payNowNote : 'Η πληρωμή γίνεται στον πάροχο του ιδιοκτήτη.'}</div>
-                </div>
-              )}
               {iban && payItem && (
                 <PayRent iris={data.payee?.iris} iban={iban} beneficiary={beneficiary} amount={payItem.amount} amountText={money(payItem.amount)}
                   rf={rentRf(payItem.id, payItem.year, payItem.month)} period="" primary={false}
                   w={E ? { qrHint: E.qrHint, qrAlt: E.qrAlt, beneficiary: E.beneficiary, iban: 'IBAN', amount: E.amount,
                     reference: E.reference, referenceNote: E.referenceNote, copy: E.copy, copied: E.copied,
-                    copyAll: E.copyAll, copiedAll: E.copiedAll, share: E.share, way: E.way, phone: E.irisPhone, copyPhone: E.copyPhone,
+                    copyAll: E.copyAll, copiedAll: E.copiedAll, share: E.share, way: E.way, phone: E.irisPhone,
                     irisHow: E.irisHow, irisLimit: E.irisLimit.replace('{x}', money(IRIS_DAY_MAX)), standing: E.standing } : undefined} />
               )}
               {iban && !payItem && (
@@ -649,7 +669,7 @@ export default function TenantPortal() {
                 {sent ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
                     <div role="status" style={{ alignSelf: 'stretch' }}><InfoBanner tone="positive">
-                      <strong style={{ color: 'var(--text-primary)' }}>{E ? E.sent : 'Το αίτημα στάλθηκε στον ιδιοκτήτη.'}</strong>
+                      <strong style={{ color: 'var(--text-primary)' }}>{E ? E.sent : 'Το αίτημα στάλθηκε.'}</strong>
                       {/* Η ΕΠΙΒΕΒΑΙΩΣΗ ΛΕΕΙ ΚΑΙ ΤΙ ΔΕΝ ΕΓΙΝΕ: ένα «στάλθηκε» που κρύβει
                           τις φωτογραφίες που χάθηκαν είναι χειρότερο από σφάλμα. */}
                       {lostPhotos > 0 && (
@@ -659,7 +679,7 @@ export default function TenantPortal() {
                             : `${(lostPhotos === 1 ? E.photosLostNetOne : E.photosLostNetMany).replace('{n}', String(lostPhotos))} ${E.photosResend}`)
                           : photoLimitHit
                             ? `${lostPhotos === 1 ? 'Μία φωτογραφία δεν ανέβηκε' : `${lostPhotos} φωτογραφίες δεν ανέβηκαν`}. ${PORTAL_SAY.photoLimit}`
-                            : `${lostPhotos === 1 ? 'Μία φωτογραφία δεν ανέβηκε' : `${lostPhotos} φωτογραφίες δεν ανέβηκαν`}, μάλλον λόγω σύνδεσης. Στέλνονται ξανά με νέο αίτημα.`}
+                            : `${lostPhotos === 1 ? 'Μία φωτογραφία δεν ανέβηκε' : `${lostPhotos} φωτογραφίες δεν ανέβηκαν`}. Στέλνονται ξανά με νέο αίτημα.`}
                         </div>
                       )}
                     </InfoBanner></div>
