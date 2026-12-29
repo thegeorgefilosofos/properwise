@@ -73,6 +73,15 @@ begin
   end;
   if not blocked then raise exception 'Ο λογαριασμός είσπραξης δέχτηκε IBAN που δεν είναι GR και 25 ψηφία'; end if;
 
+  -- IRIS (20261229100000): μόνο ελληνικό κινητό, δέκα ψηφία από 69.
+  blocked := false;
+  begin
+    update public.rent_payee set iris_phone = '2105550002' where user_id = auth.uid();
+  exception when check_violation then blocked := true;
+  end;
+  if not blocked then raise exception 'Το IRIS δέχτηκε αριθμό που δεν είναι ελληνικό κινητό'; end if;
+  update public.rent_payee set iris_phone = '6941234567' where user_id = auth.uid();
+
   -- Αντιστοίχιση: μόνο σε δική του δόση και στο δικό του όνομα.
   insert into public.rent_bank_matches(rent_payment_id, booked_on, amount, payer, reference, matched_by, line_key)
     values ('ebebebeb-0000-4000-8000-0000000000da', date '2026-12-03', 650, 'ENOIKIASTIS A', 'RF00', 'rf', 'st2|probe|1');
@@ -141,7 +150,8 @@ begin
 
   j := public.get_portal_data('proberentbanklink000000000000000', null);
   if j -> 'payee' ->> 'iban' is distinct from 'GR1601101250000000012300695'
-     or j -> 'payee' ->> 'beneficiary' is distinct from 'Ιδιοκτήτης Α' then
+     or j -> 'payee' ->> 'beneficiary' is distinct from 'Ιδιοκτήτης Α'
+     or j -> 'payee' ->> 'iris' is distinct from '6941234567' then
     raise exception 'Η πύλη δεν δίνει τον λογαριασμό είσπραξης του ιδιοκτήτη: %', j -> 'payee';
   end if;
   if (j::text) like '%Ιδιοκτήτης Β%' or (j::text) like '%GR1402600000000000000000123%' then
@@ -163,6 +173,9 @@ begin
   end if;
   if j -> 'payee' ->> 'beneficiary' is not null then
     raise exception 'Η πύλη έδωσε δικαιούχο λογαριασμού είσπραξης πάνω σε άλλον IBAN: %', j -> 'payee';
+  end if;
+  if j -> 'payee' ->> 'iris' is not null then
+    raise exception 'Η πύλη έδωσε κινητό IRIS ενώ ο ενοικιαστής πληρώνει σε άλλον IBAN: %', j -> 'payee';
   end if;
 end $probe$;
 reset role;

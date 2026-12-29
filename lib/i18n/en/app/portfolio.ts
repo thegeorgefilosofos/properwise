@@ -8,7 +8,7 @@
 import type { PropertyType } from '@/lib/property/types';
 import { NET_LABELS } from '@/lib/facts/labels';
 
-const TYPES: Record<PropertyType, string> = {
+export const PROPERTY_TYPES_EN: Record<PropertyType, string> = {
   apartment: 'Apartment', house: 'House', maisonette: 'Maisonette', studio: 'Studio', villa: 'Villa',
   office: 'Office', shop: 'Shop', warehouse: 'Commercial storage unit', land: 'Plot of land',
   parking: 'Parking space', storage: 'Storage room', other: 'Other',
@@ -22,7 +22,7 @@ export const PORTFOLIO_EN = {
   netYield: 'Net yield before tax',
   noOwner: 'No owner',
   /** Ο τύπος του ακινήτου από το κλειδί του· ό,τι δεν αναγνωρίζεται μένει όπως ήρθε. */
-  typeOf: (key: string | null, fallback: string) => (key && key in TYPES ? TYPES[key as PropertyType] : key ? fallback : 'Property'),
+  typeOf: (key: string | null, fallback: string) => (key && key in PROPERTY_TYPES_EN ? PROPERTY_TYPES_EN[key as PropertyType] : key ? fallback : 'Property'),
   // ── PortfolioTab.tsx ──
   property: 'Property',
   declarableGrossFromThe: (p0: string | number) => `Declarable gross from the stays recorded this year: what guests paid minus the climate resilience fee. The same figure as in “Pricing” and on form E2.${p0}`,

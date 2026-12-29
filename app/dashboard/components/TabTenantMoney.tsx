@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { MAX_SCAN_MB, scanContentPart } from './scanDoc'
 import { qrDataUrl } from '@/lib/qr';
 import { epcPayload, beneficiaryFor } from '@/lib/rent/epcQr';
+import { irisFor } from '@/lib/rent/iris';
 import * as rentBank from '@/lib/data/rentBank';
 import { rentRf } from '@/lib/rent/reference';
 import { createClient } from '@/lib/supabase/client';
@@ -753,7 +754,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
   const epcFor=(p:RentPayment)=>tenant.rent_iban&&qrName?epcPayload({ name:qrName, iban:tenant.rent_iban, amount:p.amount, reference:rentRf(p.id,p.period_year,p.period_month) }):null;
   // QR τοπικά: το IBAN και το ποσό της πληρωμής δεν φεύγουν σε εξωτερική υπηρεσία.
   const qrSrc=(data:string)=>qrDataUrl(data,{ size:240 });
-  const paymentRequestText=(p:RentPayment)=>rentRequest({ ...msgOf(p), iban: tenant.rent_iban, landlord: landlordName });
+  const paymentRequestText=(p:RentPayment)=>rentRequest({ ...msgOf(p), iban: tenant.rent_iban, iris: irisFor(tenant.rent_iban,payee,p.amount), landlord: landlordName });
 
   // ── Μηνιαία κατάσταση προς τον μισθωτή: «Τι περιλαμβάνει / τι χρεώνεται» ──
   const printStatement=(p:RentPayment)=>{

@@ -5,7 +5,8 @@
 // Τρία πράγματα σε μία κάρτα, στην καρτέλα Ενοικιαστή:
 //
 //   1. Ο λογαριασμός είσπραξης, μία φορά: IBAN (έλεγχος mod 97, ελληνικός) και
-//      δικαιούχος. Από εδώ η πύλη φτιάχνει το QR του ενοικιαστή.
+//      δικαιούχος. Από εδώ η πύλη φτιάχνει το QR του ενοικιαστή. Προαιρετικά
+//      το κινητό με ενεργό IRIS (lib/rent/iris.ts).
 //   2. «Ανέβασε κίνηση τράπεζας»: CSV ή Excel από το e-banking, που διαβάζεται
 //      ΜΕΣΑ στη συσκευή. Οσα ταιριάζουν με βεβαιότητα (RF ή ποσό και όνομα,
 //      lib/rent/bankMatch.ts) γίνονται αμέσως «Εξοφλήθηκε», με αναίρεση. Τα
@@ -28,6 +29,8 @@ import { TextInput, CustomSelect as SelectField } from './UIComponents';
 import { notify, notifyError } from '@/components/Toast';
 import { ibanProblem } from '@/lib/core/iban';
 import { beneficiaryFor } from '@/lib/rent/epcQr';
+import { irisMobile, irisProblem } from '@/lib/rent/iris';
+import { displayPhone } from '@/lib/core/greek';
 import { settleFromBank } from '@/lib/rent/settleFromBank';
 import { groupIban } from '@/lib/portal/view';
 import { readStatement, type Mapping, type StatementLine } from '@/lib/rent/statement';
@@ -70,6 +73,7 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
   const [edit, setEdit] = useState(false);
   const [iban, setIban] = useState('');
   const [name, setName] = useState('');
+  const [iris, setIris] = useState('');
   const [payeeErr, setPayeeErr] = useState('');
   const [savingPayee, setSavingPayee] = useState(false);
   useEffect(() => {
@@ -77,16 +81,19 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
     void bankStore.payee(supabase, userId).then(({ data }) => { if (live) setPayee(data); });
     return () => { live = false; };
   }, [supabase, userId]);
-  const startEdit = () => { setIban(payee?.iban || tenantIban); setName(payee?.beneficiary || ''); setPayeeErr(''); setEdit(true); };
+  const startEdit = () => { setIban(payee?.iban || tenantIban); setName(payee?.beneficiary || ''); setIris(displayPhone(payee?.iris_phone)); setPayeeErr(''); setEdit(true); };
   const savePayee = async () => {
     const bad = ibanProblem(iban);
     if (bad) { setPayeeErr(bad); return; }
     if (!name.trim()) { setPayeeErr('Γράψε το όνομα του δικαιούχου, όπως είναι στην τράπεζα.'); return; }
+    const badIris = irisProblem(iris);
+    if (badIris) { setPayeeErr(badIris); return; }
+    const iris_phone = irisMobile(iris);
     setSavingPayee(true);
-    const { error } = await bankStore.savePayee(supabase, userId, iban, name);
+    const { error } = await bankStore.savePayee(supabase, userId, iban, name, iris_phone);
     setSavingPayee(false);
     if (error) { setPayeeErr('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
-    setPayee({ iban: iban.replace(/[\s-]+/g, '').toUpperCase(), beneficiary: name.trim() });
+    setPayee({ iban: iban.replace(/[\s-]+/g, '').toUpperCase(), beneficiary: name.trim(), iris_phone });
     setEdit(false);
     notify('Ο λογαριασμός είσπραξης αποθηκεύτηκε.');
   };
@@ -260,6 +267,8 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
           <div style={small}>Ο λογαριασμός όπου πληρώνει ο ενοικιαστής. Το όνομα ακριβώς όπως το έχει η τράπεζα: η τράπεζα του ενοικιαστή το ελέγχει με τον IBAN.</div>
           <TextInput label="IBAN είσπραξης" value={iban} onChange={v => { setIban(v); setPayeeErr(''); }} placeholder="GR..." mono inputMode="text" />
           <TextInput label="Δικαιούχος" value={name} onChange={v => { setName(v); setPayeeErr(''); }} />
+          <TextInput label="Κινητό για IRIS (προαιρετικό)" value={iris} onChange={v => { setIris(v); setPayeeErr(''); }} placeholder="69…" inputMode="tel" />
+          <div style={small}>Τα χρήματα μπαίνουν στον λογαριασμό που έχεις συνδέσει με το IRIS. Έλεγξε ότι είναι ο ίδιος.</div>
           {payeeErr && <div role="alert" style={{ color: 'var(--negative)', fontSize: 'var(--fs-base)', fontFamily: T.font.sans }}>{payeeErr}</div>}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <Btn variant="ghost" onClick={() => setEdit(false)}>Ακύρωση</Btn>
@@ -273,6 +282,7 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
             <div style={{ ...body, overflowWrap: 'anywhere' }}>
               <span style={{ fontFamily: T.font.num }}>{groupIban(payee?.iban || tenantIban)}</span>{payee?.beneficiary ? ` · ${payee.beneficiary}` : ''}
             </div>
+            {payee?.iris_phone && <div style={small}>IRIS · <span style={{ fontFamily: T.font.num }}>{displayPhone(payee.iris_phone)}</span></div>}
           </div>
           <Btn variant="ghost" onClick={startEdit}>{payee ? 'Αλλαγή' : 'Πρόσθεσε δικαιούχο'}</Btn>
         </div>

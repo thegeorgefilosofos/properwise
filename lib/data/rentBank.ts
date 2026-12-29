@@ -12,7 +12,7 @@ import type { DbError } from '@/lib/supabase/writeResult';
 import { ibanCompact } from '@/lib/core/iban';
 
 export type Db = SupabaseClient;
-export type Payee = Pick<RentPayeeRow, 'iban' | 'beneficiary'>;
+export type Payee = Pick<RentPayeeRow, 'iban' | 'beneficiary' | 'iris_phone'>;
 export type BankMatch = Pick<RentBankMatchesRow, 'rent_payment_id' | 'booked_on' | 'amount' | 'payer' | 'reference' | 'matched_by' | 'line_key'>;
 
 export const MATCH_COLUMNS = 'rent_payment_id,booked_on,amount,payer,reference,matched_by,line_key';
@@ -27,14 +27,14 @@ export const REFERENCE_MAX = 280;
 
 /** Ο λογαριασμός είσπραξης του ιδιοκτήτη, ή `null` αν δεν έχει οριστεί. */
 export async function payee(db: Db, userId: string): Promise<{ data: Payee | null; error: DbError | null }> {
-  const { data, error } = await db.from('rent_payee').select('iban,beneficiary').eq('user_id', userId).maybeSingle();
+  const { data, error } = await db.from('rent_payee').select('iban,beneficiary,iris_phone').eq('user_id', userId).maybeSingle();
   return { data: (data as Payee | null) ?? null, error };
 }
 
-/** Μία φορά: γράφει ή αλλάζει τον IBAN και τον δικαιούχο. */
-export async function savePayee(db: Db, userId: string, iban: string, beneficiary: string): Promise<{ error: DbError | null }> {
+/** Μία φορά: γράφει ή αλλάζει τον IBAN, τον δικαιούχο και το κινητό του IRIS (`null` το σβήνει). */
+export async function savePayee(db: Db, userId: string, iban: string, beneficiary: string, irisPhone: string | null): Promise<{ error: DbError | null }> {
   const { error } = await db.from('rent_payee').upsert(
-    { user_id: userId, iban: ibanCompact(iban), beneficiary: beneficiary.trim().slice(0, 70), updated_at: new Date().toISOString() },
+    { user_id: userId, iban: ibanCompact(iban), beneficiary: beneficiary.trim().slice(0, 70), iris_phone: irisPhone, updated_at: new Date().toISOString() },
     { onConflict: 'user_id' },
   );
   return { error };

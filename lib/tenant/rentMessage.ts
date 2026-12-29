@@ -49,6 +49,8 @@ export interface RentMessage {
   dueLabel?: string | null;
   stage?: RentStage;
   iban?: string | null;
+  /** Κινητό με ενεργό IRIS, μόνο όταν ταιριάζει στο ποσό και στον λογαριασμό (lib/rent/iris.ts, irisFor). */
+  iris?: string | null;
   landlord?: string | null;
   /** Η διεύθυνση της πύλης του μισθωτή. */
   portalUrl?: string | null;
@@ -100,9 +102,10 @@ function timePart(m: RentMessage): string {
 /** Πώς πληρώνεται, όταν το ξέρουμε. */
 function payPart(m: RentMessage): string {
   const iban = (m.iban || '').trim();
-  if (!iban) return '';
+  const iris = (m.iris || '').trim();
+  if (!iban) return iris ? ` Πληρωμή με IRIS στο κινητό ${iris}.` : '';
   const who = (m.landlord || '').trim();
-  return ` Πληρωμή σε IBAN ${iban}${who ? ` (${who})` : ''}.`;
+  return ` Πληρωμή${iris ? ` με IRIS στο κινητό ${iris} ή` : ''} σε IBAN ${iban}${who ? ` (${who})` : ''}.`;
 }
 
 /**
