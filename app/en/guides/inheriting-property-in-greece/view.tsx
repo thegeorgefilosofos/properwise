@@ -211,7 +211,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn share="en-guide-inheritance" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC}
+    <GuideShellEn early={false} share="en-guide-inheritance" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC}
       about="Inheritance tax on property in Greece, acceptance, renunciation and liability for debts (Law 5219/2025 and the Civil Code after Law 5303/2026)"
       glance={[
         { k: 'Renouncing', v: `${RENOUNCE}, ${RENOUNCE_ABROAD} if abroad` },

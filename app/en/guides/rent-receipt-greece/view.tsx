@@ -182,7 +182,7 @@ const SECTIONS: readonly EnSection[] = [
 
 export default function Page() {
   return (
-    <GuideShellEn share="en-guide-rent-receipt" quick={QUICK} glance={GLANCE} el={EL} path={PATH} h1={H1} description={DESC}
+    <GuideShellEn early={false} share="en-guide-rent-receipt" quick={QUICK} glance={GLANCE} el={EL} path={PATH} h1={H1} description={DESC}
       about="Rent receipt in Greece (Article 424 of the Civil Code)"
       intro={<p className="lg-p">This guide explains when a rent receipt is needed, what applies when rent is paid through a bank and what the receipt states. It gives a template to copy, and points for the tenant and the landlord to watch.</p>}
       sections={SECTIONS}

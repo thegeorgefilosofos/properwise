@@ -184,7 +184,7 @@ export default function Page() {
           <li><strong style={STRONG}>The parent’s form E9.</strong>{' The parent checks that the property is correct on form E9, the statement of their properties held by AADE, the Greek tax authority (Article 2(11)). If there is a mistake, the guide '}<Link href="/en/guides/correct-form-e9" className="lp-link" style={LINK}>Correcting form E9</Link>{' shows what to do.'}</li>
           <li><strong style={STRONG}>Tax return.</strong>{' It is filed before the deed, even if no tax is due. The notary, the public official who drafts property deeds in Greece, completes it with the details the parent and the child provide (Articles 99(3) and 100(1)).'}</li>
           <li><strong style={STRONG}>Value.</strong>{` Where the objective value system does not apply, AADE makes a provisional assessment of the value within ${OBJECTIVE.provisionalWorkdays}\u00a0working days (Article 3(2)(a)).`}</li>
-          <li><strong style={STRONG}>Payment.</strong>{` The tax, if any, is paid in ${TAX_PAYMENT.instalments} instalments, one every two months, of at least ${f.feWhole(TAX_PAYMENT.minInstalment)} each, or in one payment with a ${pct(TAX_PAYMENT.lumpSumDiscount)} discount by the first instalment (Article 87 with Article 101(2)). If the child is a minor, the instalments double to ${TAX_PAYMENT.instalments * 2}.`}</li>
+          <li><strong style={STRONG}>Payment.</strong>{` The tax, if any, is paid in ${TAX_PAYMENT.instalments} instalments, one every two months, of at least ${f.feWhole(TAX_PAYMENT.minInstalment)} each, or in one payment with a ${pct(TAX_PAYMENT.lumpSumDiscount)} discount by the first instalment (Article 87 with Article 101(2)). If the child is a minor, the number of instalments doubles to ${TAX_PAYMENT.instalments * 2}.`}</li>
           <li><strong style={STRONG}>Deed.</strong>{` It is signed within ${GIFT_DECL.contractWithinMonths}\u00a0months of the return (Article 100(6)).`}</li>
           <li><strong style={STRONG}>Form E9 after the deed.</strong>{` The notary files the change on form E9 within ${E9.notaryDays}\u00a0days, unless you declare that you will do it yourself (Article 2(6)).`}</li>
         </ol>
@@ -225,7 +225,7 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn share="en-guide-parental-gift" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC}
+    <GuideShellEn early={false} share="en-guide-parental-gift" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC}
       about="Tax on parental gifts and donations of property in Greece (Articles 88 to 101 of Law 5219/2025)"
       glance={[
         { k: 'Exempt amount for a child', v: `up to ${EXEMPT}, once` },

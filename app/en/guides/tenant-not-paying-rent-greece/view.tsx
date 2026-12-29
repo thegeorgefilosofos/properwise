@@ -212,7 +212,7 @@ const SOURCE_LINES = [
 
 export default function Page() {
   return (
-    <GuideShellEn share="en-guide-tenant-not-paying" quick={QUICK} glance={GLANCE} el={EL} path={PATH} h1={H1} description={DESC}
+    <GuideShellEn early={false} share="en-guide-tenant-not-paying" quick={QUICK} glance={GLANCE} el={EL} path={PATH} h1={H1} description={DESC}
       about="Eviction order for late payment of rent in Greece (Articles 637 to 645 of the Code of Civil Procedure)"
       intro={null}
       sections={SECTIONS}

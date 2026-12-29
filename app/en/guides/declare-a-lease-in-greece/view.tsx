@@ -194,7 +194,7 @@ const SECTIONS: readonly EnSection[] = [
 
 export default function Page() {
   return (
-    <GuideShellEn share="en-guide-lease-declaration" quick={QUICK} glance={GLANCE} el={EL} path={PATH} h1={H1} description={DESC}
+    <GuideShellEn early={false} share="en-guide-lease-declaration" quick={QUICK} glance={GLANCE} el={EL} path={PATH} h1={H1} description={DESC}
       about="Declaration of Information on Leases of Real Estate in Greece (AADE Decision POL.1162/2018)"
       intro={<p className="lg-p">This guide covers who files the declaration, the details you need, the filing steps and how the tenant accepts it. It then explains how to declare a change, a tacit renewal or the end of a lease, and what happens if the declaration is late.</p>}
       sections={SECTIONS}

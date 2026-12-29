@@ -10832,6 +10832,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .pf-read .lg-toc-h { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
 .pf-read .lg-toc-n { color: var(--text-tertiary); font-weight: 600; }
 .pf-read .lg-note { border-radius: 0; border: 0; border-left: 2px solid var(--hm-rule); background: none; }
+/* Η επιφύλαξη στο τέλος έχει μηδέν εσοχή: με την πλάγια γραμμή τα γράμματα την ακουμπούσαν. */
+.pf-read .lg-note-fine { border-left: 0; border-top: 1px solid var(--hm-rule); }
+/* ΤΟ ΕΝΩΤΙΚΟ ΤΩΝ ΑΓΓΛΙΚΩΝ (29/12/2026). Το `body` γράφει με ψηφία πίνακα και η Inter
+   δίνει τότε και στο «-» πλάτος ψηφίου: «first - home», «sign - up». Στα ελληνικά
+   δεν φαίνεται, στα αγγλικά υπάρχει σε κάθε παράγραφο. Οι πίνακες μένουν ως έχουν. */
+html[lang="en"] :is(p, li, h1, h2, h3, h4, summary, figcaption, .lg-note):not(td *, th *) { font-variant-numeric: proportional-nums; }
 /* Και στους κόμβους /thema, που δεν είναι μέσα σε `.pf-read`: εκεί η ετικέτα
    έμενε χωρίς στυλ και κολλούσε στην παράγραφο (έλεγχος βαθμολόγησης, 16/12/2026). */
 :is(.pf-read, main) .gd-quick { max-width: 595px; margin: 8px 0 28px; padding: 18px 0 0; border-top: 1px solid var(--text-primary); }
