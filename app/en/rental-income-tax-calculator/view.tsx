@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fmtFor } from '@/lib/core/format';
@@ -14,6 +15,7 @@ import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED, limitsChecked } from '../../pageUpdated';
 import { RentTaxCalculator } from '../lazy';
+import { LAW_5222_PDF, LAW_5246_PDF } from '../../odigos/fek';
 import { rentPageYear, rentExample } from '../../ypologismos-forou-enoikion/seo';
 import { ToolPageEn } from '../ToolPageEn';
 import RentEn from './en';
@@ -28,6 +30,8 @@ const pct = (rate: number) => f.fpRate(rate * 100);
 const firstOf = (y: number, m: number) => f.date(`${y}-${String(m).padStart(2, '0')}-01`);
 const PROSE = { fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 } as const;
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
+const EXT = { target: '_blank', rel: 'noopener noreferrer', hrefLang: 'el', className: 'lp-link', style: LINK } as const;
+const BANK_FROM = firstOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT);
 
 const SCALE_WORDS = (() => {
   const parts = RENTAL_TAX_BRACKETS_2026.map(b => (b.from === 0 ? `${pct(b.rate)} up to ${f.feWhole(b.to)}`
@@ -49,7 +53,7 @@ export default function Page() {
   const faq = rentFaqEn({
     firstYear: FIRST_YEAR_NEW_BRACKETS, scaleWords: SCALE_WORDS, deduction,
     taxedShare: f.fpRate((1 - PRESUMPTIVE_DEDUCTION_RATE) * 100),
-    bankFrom: firstOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT), bankYear: FIRST_YEAR_BANK_RECEIPT,
+    bankFrom: BANK_FROM, bankYear: FIRST_YEAR_BANK_RECEIPT,
     strMax: STR_INDIVIDUAL_MAX_PROPERTIES, strBusiness: STR_INDIVIDUAL_MAX_PROPERTIES + 1,
   });
   // The answer first (22/12/2026): 40 to 60 words, from the same brackets and worked example.
@@ -64,7 +68,7 @@ export default function Page() {
     { k: 'Brackets', v: scale },
     { k: 'Standard deduction', v: pct(ex.rate) },
     { k: 'Taxed', v: `${pct(1 - ex.rate)} of the rent` },
-    { k: 'Bank rule', v: `from ${firstOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)}` },
+    { k: 'Bank rule', v: `from ${BANK_FROM}` },
   ];
   const income = AADE_DESTINATIONS.income;
   const banks = bankReceiptMatters(year);
@@ -85,6 +89,7 @@ export default function Page() {
         ]}/>
         <p style={{ ...PROSE, marginTop: 16 }}>
           {D.exampleKeep(f.fe(ex.net))}{' '}{banks ? D.exampleBank : D.exampleAnyway(year)}
+          {D.bankRule}<a href={LAW_5222_PDF} {...EXT}>Law 5222/2025, Government Gazette A 134/28.07.2025</a>{D.bankFrom(BANK_FROM, banks)}
           <a href={ex.href.replace(EL, PATH)} className="lp-link" style={LINK}>{D.exampleOpen}</a>.
         </p>
       </section>
@@ -92,8 +97,42 @@ export default function Page() {
         <SectionHead over={D.fileOver} title={D.fileTitle} />
         <p style={{ ...PROSE, marginBottom: 12 }}>{D.fileLede(year)}</p>
         <ol className="lg-ul">
-          {D.fileSteps(income.portal).map(t => <li key={t}>{t}</li>)}
+          <li>On <a href={income.url} {...EXT}>{income.portal}</a>{D.fileFirst}</li>
+          {D.fileSteps.map(t => <li key={t}>{t}</li>)}
         </ol>
+        <p style={{ ...PROSE, marginTop: 12 }}>
+          The filing deadlines and the date when AADE finalizes a pre-filled return on its own are in the guide{' '}
+          <Link href="/en/guides/greek-property-tax-calendar#tax-return" className="lp-link" style={LINK}>Greek property tax calendar for owners</Link>.
+        </p>
+      </section>
+      <section className="po-tool-more" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
+        <SectionHead over={D.guideOver} title={D.guideTitle} />
+        <p style={PROSE}>
+          The calculator gives the tax. The guide{' '}
+          <Link href="/en/guides/greek-rental-income-tax-2026" className="lp-link" style={LINK}>Greek rental income tax in 2026</Link>{' '}
+          explains the brackets, the {deduction} standard deduction, the bank rule from {BANK_FROM} and the exemptions, with examples in euros.
+          The brackets that apply from tax year {FIRST_YEAR_NEW_BRACKETS} are in Article 8 of{' '}
+          <a href={LAW_5246_PDF} {...EXT}>Law 5246/2025, Government Gazette A 198/2025</a>.
+        </p>
+      </section>
+      <section className="po-tool-more" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
+        <SectionHead over={D.nextOver} title={D.nextTitle} />
+        <p style={PROSE}>
+          ENFIA is a tax on <strong style={{ color: 'var(--text-primary)' }}>owning</strong> property. The{' '}
+          <Link href="/en/enfia-calculator" className="lp-link" style={LINK}>ENFIA calculator</Link> works it out separately.
+          If you are thinking of short-term letting, the{' '}
+          <Link href="/en/short-term-vs-long-term-rental" className="lp-link" style={LINK}>short-term or long-term comparison</Link>{' '}
+          shows the occupancy at which it starts to pay. The{' '}
+          <Link href="/en/rental-yield-calculator" className="lp-link" style={LINK}>net yield calculator</Link>{' '}
+          puts income tax, ENFIA and expenses together as a share of the property’s value.
+        </p>
+        <p style={{ ...PROSE, marginTop: 12 }}>
+          Buying with a loan? The{' '}
+          <Link href="/en/mortgage-calculator" className="lp-link" style={LINK}>mortgage calculator</Link>{' '}
+          shows the payment, the interest and how much your income lets you borrow. The{' '}
+          <Link href="/en/property-purchase-costs" className="lp-link" style={LINK}>purchase costs calculator</Link>{' '}
+          shows the transfer tax and the cash you need on top of the loan.
+        </p>
       </section>
     </>
   );

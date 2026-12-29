@@ -17,6 +17,7 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { T } from '@/components/tokens';
 import { fmtFor } from '@/lib/core/format';
+import { latinWords } from '@/lib/zones/latin';
 import { parseAmount } from '@/lib/core/greek';
 import { LOCAL_LEVY, diavgeiaSearchUrl, diavgeiaUrl, localLevy, perMilleText } from '@/lib/guides/localLevy';
 import type { LevyTown } from '@/lib/guides/levyTowns';
@@ -95,13 +96,6 @@ function note(t: LevyTown, readAt: string, w: Words): string {
   if (t.perMille !== null) return t.perMille > LOCAL_LEVY.maxPerMille ? w.above(w.rate(LOCAL_LEVY.maxPerMille)) : '';
   return t.ada ? w.inside : w.missing(readAt);
 }
-
-/** Οι λέξεις ενός λατινικού ονόματος, με τις διπλές γραφές του ίδιου ήχου σε μία. */
-const latinWords = (s: string): string[] => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  .replace(/\bmunicipality( of)?\b/g, ' ').replace(/[ck]h/g, 'h').replace(/ph/g, 'f').replace(/([ae])[uf]/g, '$1v').replace(/m[pb]/g, 'b').replace(/b/g, 'v')
-  .replace(/g[hkg]|ng/g, 'g').replace(/c/g, 'k').replace(/ks/g, 'x').replace(/w/g, 'o')
-  .replace(/ou/g, 'u').replace(/[eo]i|y/g, 'i').replace(/ai/g, 'e').replace(/(.)\1+/g, '$1')
-  .split(/[^a-z]+/).filter(Boolean);
 
 /** Η αναζήτηση στα αγγλικά ονόματα («Όνομα|άλλες γραφές»): κάθε λέξη που γράφτηκε αρχίζει μια λέξη του δήμου. */
 function findLatin(towns: readonly LevyTown[], names: Readonly<Record<number, string>>, query: string, max = 6): LevyTown[] {

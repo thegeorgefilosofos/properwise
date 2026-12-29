@@ -127,7 +127,21 @@ export const ENFIA_PAGE_EN = {
   lede: 'ENFIA is Greece’s annual tax on real estate. It depends on the floor area, the zone price, the floor and the age of the building.',
   ctaTitle: 'A reminder before every instalment',
   ctaBody: 'What you entered here carries over to the first property in your account, and every instalment comes as a reminder before it falls due.',
-  official: ['The official amount is on the AADE assessment. On ', ', with TAXISnet credentials: '] as const,
+  officialOver: 'The official amount', officialTitle: 'Where do you find the ENFIA you actually owe?',
+  official: ['It is on the assessment notice from AADE, the Greek tax authority. Sign in to ', ' with TAXISnet credentials and go to '] as const,
+  officialEnd: '. There you find the assessment, the instalments and the payment ID, the code that tells the bank which tax you are paying.',
+  /** Τα ελληνικά βήματα τα δίνει το AADE_DESTINATIONS.enfia (lib/tax/aade.ts), όπως φαίνονται στην οθόνη. Εδώ τι σημαίνουν. */
+  officialSteps: ' (Applications, Popular applications, Form E9 and ENFIA)',
+  zoneOver: 'Zone price', zoneTitle: 'How do you find the zone price of your property?',
+  zoneBody: ['The Ministry of Finance sets one price per square meter for each zone. Search for your area below or enter the address on the ', 'official map', '. The guide ', 'Zone price and objective value in Greece', ' explains what the price means.'] as const,
+  zoneOpen: 'Search the zone price by area', zoneUse: 'Use it in the calculation',
+  guideOver: 'The full guide', guideTitle: 'Where each coefficient comes from',
+  guideBody: ['The guide ', 'How ENFIA is calculated', ' explains each coefficient with examples in euros. The ', 'tax deadlines for property owners', ' show which instalment is due this month.'] as const,
+  nextOver: 'After ENFIA', nextTitle: 'The tax on rent is worked out separately',
+  nextBody: ['ENFIA is a tax on owning property. It is not deducted from rental income, so you pay both. For a property you let, use the ', 'rental income tax calculator',
+    '. For holiday lets, compare ', 'short-term and long-term rental', '. To see whether the property is worth what it costs, the ', 'net yield calculator', ' puts the tax, ENFIA and the expenses on one page.'] as const,
+  buyBody: ['If you are buying with a loan, the ', 'mortgage calculator', ' shows the monthly payment, the interest and how much your income allows you to borrow. The ', 'purchase costs calculator',
+    ' shows the transfer tax and the cash you need on top of the loan.'] as const,
 };
 
 export function enfiaFaqEn(year: number, f: {

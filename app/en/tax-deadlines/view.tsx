@@ -66,7 +66,7 @@ function Month({ month }: { month: string }) {
                       <span style={{ display: 'block', marginTop: 2, fontSize: 12, color: 'var(--text-tertiary)' }}>
                         {d.audience === 'all' ? D.everyone : d.audience === 'rent' ? D.anyLet : d.audience === 'short' ? D.shortOnly : D.longOnly} · {D.confidence[d.obligation.confidence]} ·{' '}
                         <a href={d.obligation.official_url} target="_blank" rel="noopener noreferrer" className="lp-link po-tap-inline"
-                          style={{ color: 'var(--accent)', textDecoration: 'none' }}>{D.source}</a>
+                          style={{ color: 'var(--accent)', textDecoration: 'none', whiteSpace: 'nowrap' }}>{D.source}</a>
                       </span>
                     </th>
                     <td className="num gd-date po-stack-lead">{f.date(d.obligation.date)}</td>
@@ -110,7 +110,9 @@ export default function Page() {
           <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--text-tertiary)' }}>{D.fewer}</p>
         )}
         <ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />
-        <p style={{ margin: 'clamp(28px,4vw,40px) 0 0', fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)' }}>
+        <p style={{ margin: 'clamp(28px,4vw,40px) 0 0', fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+          What each deadline means and who has to act is in the guide{' '}
+          <Link href="/en/guides/greek-property-tax-calendar" className="lp-link po-tap-inline" style={LINK}>Greek property tax calendar for owners</Link>.{' '}
           {D.more[0]}<Link href="/en/enfia-calculator" className="lp-link po-tap-inline" style={LINK}>{D.more[1]}</Link>
           {D.more[2]}<Link href="/en/rental-income-tax-calculator" className="lp-link po-tap-inline" style={LINK}>{D.more[3]}</Link>{D.more[4]}
         </p>

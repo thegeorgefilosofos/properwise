@@ -58,6 +58,7 @@ import { enTools, enToolLabel } from '@/lib/i18n/en/tools';
 import { signupCtaEn } from '@/lib/billing/trialOffer';
 import LangSwitcher from './LangSwitcher';
 import PubThemeSwitch from './PubThemeSwitch';
+import { bindRefs } from '@/lib/core/hyphenate';
 import { TOOL_SHELL_EN, TOOL_SOURCES_EN } from '@/lib/i18n/en/tools/shell';
 import { localHref } from '@/lib/i18n/paths';
 import { WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
@@ -672,7 +673,7 @@ export function ToolSources({ kind, checked, updated, locale = 'el' }: {
     locale === 'en' ? <aside className="po-tool-sources po-noprint" aria-label={TOOL_SHELL_EN.sourcesLabel}>
       <span className="po-src-badge">{kind === 'power' ? TOOL_SHELL_EN.badgeSources : TOOL_SHELL_EN.badge}</span>
       <span className="po-src-txt">
-        {glueDots(TOOL_SOURCES_EN[kind])}
+        {glueDots(bindRefs(TOOL_SOURCES_EN[kind]))}
         {checked && last && last !== checked && <>{'\u00a0·\u00a0'}{TOOL_SHELL_EN.checked(fmtFor('en').date(checked))}</>}
         {last && <>{'\u00a0·\u00a0'}{TOOL_SHELL_EN.updated(fmtFor('en').date(last))}</>}
       </span>

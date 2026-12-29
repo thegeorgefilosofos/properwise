@@ -22,8 +22,8 @@ import { GuideShellEn, type EnFaq } from '../GuideShellEn';
 // διαμέρισμα με τον ελληνικό οδηγό (app/odigos/enfiaText.ts). Οι αριθμοί άρθρων και
 // τα ΦΕΚ των διορθώσεων είναι γραμμένοι με το χέρι και στον ελληνικό οδηγό.
 //
-// ΧΩΡΙΣ ΑΝΑΖΗΤΗΣΗ ΖΩΝΗΣ. Ο κατάλογος (components/ZoneFinder.tsx) είναι στα ελληνικά,
-// όπως τον γράφει το ΦΕΚ: στα αγγλικά μένει ο χάρτης, όπως στον υπολογιστή ΕΝΦΙΑ.
+// Η ΑΝΑΖΗΤΗΣΗ ΖΩΝΗΣ είναι στον αγγλικό υπολογιστή ΕΝΦΙΑ (ZoneToEnfiaEn.tsx), όπου η τιμή
+// που βρέθηκε μπαίνει κατευθείαν στον υπολογισμό.
 // ═══════════════════════════════════════════════════════════════════════════
 const PATH = '/en/guides/greek-zone-price-objective-value';
 const EL = '/odigos/timi-zonis-antikeimeniki-axia';
@@ -104,7 +104,7 @@ const SECTIONS = [
     id: 'your-zone', over: '1. Your zone', title: 'What is the zone price in my area?',
     body: <>
       <p className="lg-p">Find your area on the <a href={OBJECTIVE_VALUES} {...EXT}>official map</a>. For each zone you can read the price and the description that defines it. In many smaller settlements there is one price for the whole place.</p>
-      <p className="lg-p">The Greek version of this guide also has a search by area name. It lists, in Greek, every zone in the country inside a town plan or the boundaries of a settlement, with the streets that define it. Before you sign a deed or file a declaration, use the zone’s code to confirm the zone on the official map.</p>
+      <p className="lg-p">The <Link href="/en/enfia-calculator#zone-price" className="lp-link" style={LINK}>ENFIA calculator</Link> also has a search by area name, in English letters or in Greek. It covers every zone in the country inside a town plan or the boundaries of a settlement, with the streets that define it. Before you sign a deed or file a declaration, use the zone’s code to confirm the zone on the official map.</p>
     </>,
   },
   {

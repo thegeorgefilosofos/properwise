@@ -5,7 +5,7 @@
 // όριο, τα έτη, το μερίδιο υλικών και οι ημερομηνίες έρχονται από εκεί.
 // ═══════════════════════════════════════════════════════════════════════════
 import {
-  RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_MATERIALS_SHARE, RENO_39B_FROM, RENO_39B_TO,
+  renovationCap, renovationCredit, RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_MATERIALS_SHARE, RENO_39B_FROM, RENO_39B_TO,
   RENO_39B_KYA, RENO_39B_KYA_BASE, RENO_39B_EXTENSION, RENO_39B_KYA_TO,
 } from '@/lib/accounting/renovation39b';
 import { fmtFor } from '@/lib/core/format';
@@ -60,6 +60,11 @@ export const RENO_PAGE_EN = {
   lede: `Greek income tax falls by what you spend on renovation services, up to ${f.feWhole(RENO_39B_CAP)} over ${YEARS} years, under Article 39B of the Income Tax Code.`,
   ctaTitle: 'Keep the invoices where you can find them.',
   ctaBody: 'PROPERWISE keeps renovation invoices with the property and reminds you which year’s credit is coming up.',
+  guideOver: 'The full guide', guideTitle: 'Which costs count and how you declare them',
+  guideBody: ['The calculator gives the amount. The guide ', 'Greek renovation tax credit', ' explains which works qualify, what the invoice must show and when a grant is worth more than the tax credit. To see what is left of the rent after tax, use the ',
+    'rental income tax calculator', '.'] as const,
+  buyBody: ['If you are buying with a loan, the ', 'mortgage calculator', ' shows the monthly payment and how much your income allows you to borrow. The ', 'purchase costs calculator',
+    ' shows the transfer tax and the cash you need on top of the loan.'] as const,
   /** The answer first (22/12/2026), 40 to 60 words, from the same constants as the calculator. */
   quick: {
     q: 'How much does the Greek renovation tax credit cut my tax?',
@@ -75,23 +80,39 @@ export const RENO_PAGE_EN = {
   ],
 };
 
+// Τα παραδείγματα της ελληνικής σελίδας, από τον ίδιο υπολογισμό.
+const EX = { services: 9000, materials: 5000 } as const;
+const EX_TAX = [1500, 3000, 3000, 0, 3000] as const;
+const EX_HALF = 50;
+const listEn = (x: readonly string[]): string => `${x.slice(0, -1).join(', ')} and ${x[x.length - 1]}`;
+
 export function renoFaqEn() {
+  const r = renovationCredit(EX), t = renovationCredit({ ...EX, yearTaxes: EX_TAX });
   return [
     {
       q: 'How large is the renovation tax credit?',
-      a: `The tax cut equals the eligible cost, up to ${f.fe(RENO_39B_CAP)} in total across all years, in ${YEARS} equal annual shares, or up to ${f.fe(RENO_39B_PER_YEAR)} a year.`,
+      a: `The tax cut equals the eligible cost, up to ${f.fe(RENO_39B_CAP)} in total across all years, in ${YEARS} equal annual shares, or up to ${f.fe(RENO_39B_PER_YEAR)} a year. With ${f.feWhole(EX.services)} of services and ${f.feWhole(EX.materials)} of materials, the eligible cost is ${f.fe(r.eligible)} and the tax falls by ${f.fe(r.perYear)} a year.`,
     },
     {
       q: 'What if the tax is lower than the annual share?',
-      a: 'Each year’s credit cannot exceed that year’s tax, and any excess is neither refunded nor carried forward. With each year’s tax entered, the calculator shows the credit actually granted.',
+      a: `The credit stops at that year’s tax. Anything left over is lost: it is neither refunded nor carried forward. In the same example, with tax of ${listEn(EX_TAX.map(x => f.feWhole(x)))} over the ${YEARS} years, the credit is `
+        + `${listEn((t.byYear ?? []).map(x => f.fe(x)))}. That adds up to ${f.fe(t.applied ?? 0)} instead of ${f.fe(t.total)}.`,
     },
     {
       q: 'How much of the materials cost counts?',
-      a: `Materials count up to ${SHARE} of the value of the services. Anything above that does not count, however much you bought.`,
+      a: `Materials count up to ${SHARE} of the value of the services. With ${f.feWhole(EX.services)} of services, materials count up to ${f.fe(r.materialsCounted)}. Anything above that does not count, however much you bought.`,
     },
     {
       q: 'Which renovation costs qualify for the credit?',
-      a: `Costs from ${RENO_FROM_EN} to ${RENO_TO_EN}, invoiced or receipted to the owner’s Greek tax number (AFM), paid electronically, to a provider tax-resident or with a permanent establishment in Greece (${kyaWithGazetteEn(RENO_39B_KYA_BASE)}). Each invoice states your name, your AFM and the property’s number on the E9 return (ATAK). The same cost cannot also be deducted as a business expense. ${RENO_KYA_NOTE_EN}`,
+      a: `Costs from ${RENO_FROM_EN} to ${RENO_TO_EN}, invoiced or receipted to the owner’s Greek tax number (AFM), paid electronically, to a provider tax-resident or with a permanent establishment in Greece, under ${kyaWithGazetteEn(RENO_39B_KYA_BASE)}. Each invoice states your name, your AFM and the property’s number on the E9 return (ATAK), with labor and materials shown separately. The same cost cannot also be deducted as a business expense. ${RENO_KYA_NOTE_EN}`,
+    },
+    {
+      q: 'What changes if the property has two owners?',
+      a: `The cap follows your ownership share. With a ${f.fpRate(EX_HALF)} share it is ${f.feWhole(renovationCap(EX_HALF))} and it covers what you paid yourself, under Article 2 of ${kyaWithGazetteEn(RENO_39B_KYA_BASE)}.`,
+    },
+    {
+      q: 'Can I combine it with a grant such as Anakainizo or Exoikonomo?',
+      a: 'No. If the building has joined a grant program, the costs give no tax credit (Article 39B(1) of the Income Tax Code).',
     },
   ];
 }
