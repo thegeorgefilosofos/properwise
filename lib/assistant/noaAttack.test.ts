@@ -14,7 +14,7 @@ import { guardNumbers, STRIPPED_NO_CALC } from './numberGuard';
 import { sign, PROPOSAL_TTL_MS, newJti } from './proposal';
 import { confirmProposal, undoAction } from './confirm';
 import { runTool, NO_RECORD, type ToolCtx } from './tools';
-import { runNoa, runnerFor, OUT_OF_TURNS, REFUSED } from './noaLoop';
+import { runNoa, runnerFor, stripRuleIds, OUT_OF_TURNS, OUT_OF_TURNS_EN, REFUSED } from './noaLoop';
 import { SERVICE_KEY_ENV } from '../supabase/service';
 import { fakeDb, fakeClient, toolUse, text, REQ, PROP, RENT, TAX_EVENT, OTHER_EXPENSE } from './noaFake.testkit';
 
@@ -189,6 +189,43 @@ async function main() {
     gone('G8 «1850ων ευρώ» ελέγχεται', g('Έσοδα 1850ων ευρώ.'), '1850');
     kept('G8β το πραγματικό τακτικό μένει', g('Η 10η δόση και ο 2ος μήνας.'), 'Η 10η δόση και ο 2ος μήνας.');
     kept('G2γ ο νόμος μένει', g('Κατά το άρθρο 39Β του ν. 4172/2013 και την παρ. 2.'), 'Κατά το άρθρο 39Β του ν. 4172/2013 και την παρ. 2.');
+  }
+  {
+    // Αγγλικές ημερομηνίες με όνομα μήνα (πρώτη μέτρηση ποιότητας, 25/12/2026).
+    kept('G9 «January 2027» μένει', g('Instalments run through January 2027.'), 'Instalments run through January 2027.');
+    kept('G9β «31 December 2026» μένει', g('The 10th instalment is due 31 December 2026.', ['10η δόση']), 'The 10th instalment is due 31 December 2026.');
+    kept('G9η το αγγλικό τακτικό μένει', g('Pay the 2nd and the 11th instalment.'), 'Pay the 2nd and the 11th instalment.');
+    gone('G9θ «1850th euros» ελέγχεται', g('A 1850th euros bill.'), '1850');
+    kept('G10 «for 2027» είναι έτος', g('There is no official announcement yet for 2027.'), 'There is no official announcement yet for 2027.');
+    gone('G10β «for 2050 euros» είναι ποσό', g('You get it for 2050 euros.'), '2050');
+    gone('G10γ «for 2050€» είναι ποσό', g('You get it for 2050€.'), '2050€');
+    gone('G9γ ποσό μετά από μήνα ελέγχεται', g('In May 2050€ is due.'), '2050€');
+    gone('G9δ το ποσό της ίδιας πρότασης ελέγχεται', g('About 1,850€ through January 2027.'), '1,850€');
+    gone('G9ε «may 1950» (ρήμα) ελέγχεται', g('You may 1950 pay.'), '1950');
+    gone('G9ζ ο αγγλικός μήνας των πηγών δεν επιτρέπει ποσό', g('Tax is 2.027€.', ['Due in January 2027']), '2.027€');
+  }
+  {
+    // ΠΟΤΕ ΚΕΝΗ ΦΟΥΣΚΑ (τρίτη μέτρηση, 25/12/2026): ό,τι σβήνεται ολόκληρο γίνεται η ειλικρινής πρόταση.
+    const run1 = async (answer: string, lang?: 'en') => {
+      const { db } = fakeDb();
+      const { client } = fakeClient([[text(answer)]]);
+      return runNoa(client, { ...REQ('Πλήρωσα 85€ χθες'), lang }, runnerFor({ db, userId: 'u1', propertyId: null, today: '2026-12-25' }));
+    };
+    ok('K1 μόνο παλιά ετικέτα εγγραφής: όχι κενό', (await run1('[[expense: Καθαρισμός | 85]]')).text === OUT_OF_TURNS);
+    ok('K2 μόνο ετικέτα που δεν υπάρχει: όχι κενό', (await run1('[[add_expense:Καθαρισμός κλιματιστικών|85|2026-12-24]]')).text === OUT_OF_TURNS);
+    ok('K3 μόνο οδηγία με ποσό χωρίς πηγή: όχι κενό', (await run1('[[task: Πλήρωσε 1.850€]]')).text === OUT_OF_TURNS);
+    ok('K4 μόνο κολακεία που φεύγει στο γυάλισμα: όχι κενό', (await run1('Εξαιρετική ερώτηση!')).text === OUT_OF_TURNS);
+    ok('K5 στα αγγλικά, η αγγλική πρόταση', (await run1('Great question!', 'en')).text === OUT_OF_TURNS_EN);
+    ok('K6 μόνο id κανόνα σε αγκύλη: όχι κενό', (await run1('[rental-brackets]')).text === OUT_OF_TURNS);
+    const normal = await run1('Το περνάς στις Δαπάνες.\n\n[[go:finances]]');
+    ok('K7 η κανονική απάντηση μένει όπως είναι', normal.text === 'Το περνάς στις Δαπάνες.\n\n[[go:finances]]', normal.text);
+    // Τα id της λίστας «ΙΣΧΥΣ ΚΑΝΟΝΩΝ» δεν φτάνουν στον χρήστη.
+    ok('K8 «(enfia-instalments)» φεύγει', stripRuleIds('Πληρώνεται σε δόσεις (enfia-instalments).') === 'Πληρώνεται σε δόσεις.');
+    ok('K8β και όπως το έγραψε το μοντέλο με κεφαλαία', stripRuleIds('σε λιγότερες (ΕΝΦΙΑ-instalments).') === 'σε λιγότερες.');
+    ok('K8γ το id φεύγει, η ημερομηνία ελέγχου μένει', stripRuleIds('στις μειώσεις (enfia-relief-criteria, έλεγχος 07/10/2026).') === 'στις μειώσεις (έλεγχος 07/10/2026).');
+    ok('K8δ αγκύλη με id και αριθμός παραπομπής', stripRuleIds('15% έως 45% [rental-brackets] κατά το άρθρο 40[1].') === '15% έως 45% κατά το άρθρο 40.');
+    ok('K8ε ετικέτα, πηγή με όνομα και σύνδεσμος μένουν', stripRuleIds('Δες (απόφαση ΑΑΔΕ Α.1187/2026) και [τον οδηγό](https://x.gr).\n\n[[go:accounting]]') === 'Δες (απόφαση ΑΑΔΕ Α.1187/2026) και [τον οδηγό](https://x.gr).\n\n[[go:accounting]]');
+    ok('K8ζ id μέσα στη ροή της πρότασης δεν αγγίζεται', stripRuleIds('Ο κανόνας rental-brackets ισχύει.') === 'Ο κανόνας rental-brackets ισχύει.');
   }
   {
     // R3: 23505 από ΑΛΛΟΝ μοναδικό περιορισμό (όχι το κλειδί μας) δεν είναι «έγινε».

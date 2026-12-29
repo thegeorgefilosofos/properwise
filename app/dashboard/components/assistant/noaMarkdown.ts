@@ -11,12 +11,17 @@ export type AnswerBlock =
   | { t: 'p'; text: string }
   | { t: 'h'; text: string }
   | { t: 'ul'; items: string[] }
-  | { t: 'ol'; items: string[] }
+  /** `start` μόνο όταν η λίστα δεν αρχίζει από το 1. */
+  | { t: 'ol'; items: string[]; start?: number }
   /** `align` ανά στήλη (ποσά δεξιά)· `total` ανά γραμμή (η γραμμή του συνόλου). */
   | { t: 'table'; head: string[]; rows: string[][]; align: ('left' | 'right')[]; total: boolean[] }
 
 const UL = /^\s*[-*•]\s+(.*)$/
-const OL = /^\s*\d+[.)]\s+(.*)$/
+const OL = /^\s*(\d+)[.)]\s+(.*)$/
+// Οριζόντια γραμμή («---»): στη συνομιλία δεν ζωγραφίζεται, χωρίζει μόνο.
+const HR = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/
+// Συνέχεια σημείου λίστας: γραμμή με εσοχή αμέσως μετά από σημείο.
+const CONT = /^\s{2,}\S/
 const H = /^\s*#{1,4}\s+(.*)$/
 const SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/
 const bare = (c: string) => c.replace(/\*\*/g, '').trim()
@@ -55,6 +60,13 @@ export function parseAnswer(text: string): AnswerBlock[] {
       out.push({ t: 'table', head, rows, align, total })
       continue
     }
+    if (HR.test(line)) { flush(); continue }
+    // Η εσοχή μετά από σημείο λίστας είναι συνέχεια του σημείου, όχι νέα παράγραφος.
+    const prev = out[out.length - 1]
+    if (!para.length && prev && (prev.t === 'ul' || prev.t === 'ol') && CONT.test(line) && !UL.test(line) && !OL.test(line)) {
+      prev.items[prev.items.length - 1] += ` ${line.trim()}`
+      continue
+    }
     const h = H.exec(line)
     if (h) { flush(); out.push({ t: 'h', text: h[1].trim() }); continue }
     const ul = UL.exec(line), ol = ul ? null : OL.exec(line)
@@ -62,9 +74,10 @@ export function parseAnswer(text: string): AnswerBlock[] {
       flush()
       const t: 'ul' | 'ol' = ul ? 'ul' : 'ol'
       const last = out[out.length - 1]
-      const item = (ul ?? ol)![1].trim()
+      const item = (ul ? ul[1] : ol![2]).trim()
+      const start = ol ? Number(ol[1]) : 1
       if (last && (last.t === 'ul' || last.t === 'ol') && last.t === t) last.items.push(item)
-      else out.push(t === 'ul' ? { t: 'ul', items: [item] } : { t: 'ol', items: [item] })
+      else out.push(t === 'ul' ? { t: 'ul', items: [item] } : { t: 'ol', items: [item], ...(start > 1 ? { start } : {}) })
       continue
     }
     // Συνέχεια λίστας χωρίς κενή γραμμή κλείνει τη λίστα· νέα παράγραφος.
@@ -74,14 +87,21 @@ export function parseAnswer(text: string): AnswerBlock[] {
   return out
 }
 
-/** Τα κομμάτια μιας γραμμής: απλό κείμενο ή έντονο (`**…**`). */
-export function inlineParts(text: string): (string | { b: string })[] {
-  const out: (string | { b: string })[] = []
-  const re = /\*\*(.+?)\*\*/g
+/** Ένα κομμάτι γραμμής: απλό κείμενο, έντονο ή πλάγιο. */
+export type InlinePart = string | { b: string } | { i: string }
+
+// Έντονα: `**…**` ή `__…__`. Πλάγια: `*…*` με γράμμα ακριβώς μέσα στα αστεράκια,
+// ώστε το «2 * 3» και το «*» μιας υποσημείωσης να μένουν κείμενο.
+const INLINE = /\*\*(.+?)\*\*|__(.+?)__|(?<![\p{L}\d*])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![\p{L}\d*])/gu
+
+/** Τα κομμάτια μιας γραμμής: απλό κείμενο, έντονο (`**…**`) ή πλάγιο (`*…*`). */
+export function inlineParts(text: string): InlinePart[] {
+  const out: InlinePart[] = []
+  const re = new RegExp(INLINE.source, INLINE.flags)
   let at = 0
   for (let m = re.exec(text); m; m = re.exec(text)) {
     if (m.index > at) out.push(text.slice(at, m.index))
-    out.push({ b: m[1] })
+    out.push(m[3] !== undefined ? { i: m[3] } : { b: m[1] ?? m[2] })
     at = m.index + m[0].length
   }
   if (at < text.length || !out.length) out.push(text.slice(at))
@@ -91,10 +111,10 @@ export function inlineParts(text: string): (string | { b: string })[] {
 /** Το καθαρό κείμενο για αντιγραφή: χωρίς σύμβολα markdown. */
 export function plainAnswer(text: string): string {
   return parseAnswer(text).map(b => {
-    const flat = (s: string) => s.replace(/\*\*(.+?)\*\*/g, '$1')
+    const flat = (s: string) => inlineParts(s).map(p => (typeof p === 'string' ? p : 'b' in p ? p.b : p.i)).join('')
     if (b.t === 'p' || b.t === 'h') return flat(b.text)
     if (b.t === 'ul') return b.items.map(x => `• ${flat(x)}`).join('\n')
-    if (b.t === 'ol') return b.items.map((x, k) => `${k + 1}. ${flat(x)}`).join('\n')
+    if (b.t === 'ol') return b.items.map((x, k) => `${(b.start ?? 1) + k}. ${flat(x)}`).join('\n')
     return [b.head, ...b.rows].map(r => r.map(flat).join('\t')).join('\n')
   }).join('\n')
 }
