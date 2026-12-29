@@ -27,6 +27,14 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "1kitcmq",
     "alt": "Airbnb tax in Greece in 2026"
   },
+  "en-guide-e9": {
+    "d": "0a4f7qf",
+    "alt": "Form E9: Greece’s property register for tax"
+  },
+  "en-guide-e9-correction": {
+    "d": "1j1berk",
+    "alt": "Correcting form E9: wrong floor area and past years"
+  },
   "en-guide-enfia": {
     "d": "1m34lnl",
     "alt": "How ENFIA is calculated"
@@ -34,6 +42,14 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-guide-enfia-payment": {
     "d": "0spsraw",
     "alt": "ENFIA 2026: payment and installments"
+  },
+  "en-guide-inheritance": {
+    "d": "07hnvr2",
+    "alt": "Inheriting property in Greece: tax, acceptance and deadlines"
+  },
+  "en-guide-lease-declaration": {
+    "d": "0n1y3pn",
+    "alt": "Declaring a lease in Greece on myAADE"
   },
   "en-guide-net-yield": {
     "d": "0f1vftw",
@@ -47,6 +63,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "00y2ox1",
     "alt": "Owning property in Greece from abroad"
   },
+  "en-guide-parental-gift": {
+    "d": "1dci3s6",
+    "alt": "Gifting property to your children in Greece"
+  },
   "en-guide-renovation-credit": {
     "d": "197jvnc",
     "alt": "Greek renovation tax credit"
@@ -58,6 +78,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-guide-rent-cap": {
     "d": "0k7xmi9",
     "alt": "The cap on commercial rent increases"
+  },
+  "en-guide-rent-receipt": {
+    "d": "05rl808",
+    "alt": "Rent receipts in Greece, with a template"
   },
   "en-guide-rental-income-tax": {
     "d": "05kfv4s",
@@ -74,6 +98,14 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-guide-tax-calendar": {
     "d": "1u5rski",
     "alt": "Greek property tax calendar"
+  },
+  "en-guide-tenant-not-paying": {
+    "d": "0o06hsq",
+    "alt": "Your tenant in Greece is not paying: step by step"
+  },
+  "en-guide-zone-price": {
+    "d": "1msj49w",
+    "alt": "Zone price and objective value in Greece"
   },
   "en-guides": {
     "d": "0kpulo2",
@@ -175,11 +207,11 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Δήλωση μίσθωσης στο myAADE (Taxisnet): προθεσμία, αλλαγή και λύση"
   },
   "odigos-diorthosi-e9": {
-    "d": "0kly9um",
+    "d": "067n2kw",
     "alt": "Διόρθωση Ε9: λάθος τετραγωνικά, ΕΝΦΙΑ και έτη 2014–2026 χωρίς πρόστιμα"
   },
   "odigos-e9-dilosi-stoixeion-akiniton": {
-    "d": "1isx7dp",
+    "d": "1fmr1lb",
     "alt": "Ε9: τι είναι, πότε υποβάλλεται και πώς διορθώνεται"
   },
   "odigos-ekptosi-forou-anakainisis": {
@@ -219,11 +251,11 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Καθαρή απόδοση ακινήτου"
   },
   "odigos-klironomia-akinitou": {
-    "d": "0145u7m",
+    "d": "0tbu4v8",
     "alt": "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες"
   },
   "odigos-o-enoikiastis-den-plironei": {
-    "d": "02ku2ff",
+    "d": "1uhrgyk",
     "alt": "Ο ενοικιαστής δεν πληρώνει: τι κάνεις βήμα βήμα"
   },
   "odigos-plafon-3-emporikes-misthoseis-2026": {

@@ -76,6 +76,46 @@ const GUIDES_EN: readonly EnGuide[] = [
     title: 'Owning property in Greece from abroad: taxes for non-residents',
     desc: 'Tax number, ENFIA, rental income tax and deadlines for owners outside Greece, with the source of each rule.',
   },
+  {
+    el: '/odigos/dilosi-misthosis-taxisnet', topic: 'enoikia',
+    title: 'Declaring a lease in Greece on myAADE',
+    desc: 'Who files the lease declaration, by when, what it asks for, how the tenant accepts it and how to report a change or the end of a lease.',
+  },
+  {
+    el: '/odigos/e9-dilosi-stoixeion-akiniton', topic: 'enfia',
+    title: 'Form E9: Greece’s property register for tax',
+    desc: 'What form E9 is, when to file it after a purchase or an inheritance, and how it leads to ENFIA.',
+  },
+  {
+    el: '/odigos/diorthosi-e9', topic: 'enfia',
+    title: 'Correcting form E9: wrong floor area and past years',
+    desc: 'How to correct a mistake in form E9, what a wrong floor area does to ENFIA and which past years can be corrected without penalties.',
+  },
+  {
+    el: '/odigos/klironomia-akinitou', topic: 'agora',
+    title: 'Inheriting property in Greece: tax, acceptance and deadlines',
+    desc: 'Inheritance tax by family relationship, the first-home exemption, accepting or renouncing, liability for debts and every deadline.',
+  },
+  {
+    el: '/odigos/goniki-paroxi-akinitou', topic: 'agora',
+    title: 'Gifting property to your children in Greece',
+    desc: 'The tax on a parental gift or donation of property, the exempt amount, the first-home exemption and the steps up to the deed.',
+  },
+  {
+    el: '/odigos/timi-zonis-antikeimeniki-axia', topic: 'enfia',
+    title: 'Zone price and objective value in Greece',
+    desc: 'What the zone price is, how it leads to a property’s objective value, where to find it and how to challenge it.',
+  },
+  {
+    el: '/odigos/apodeixi-enoikiou', topic: 'enoikia',
+    title: 'Rent receipts in Greece, with a template',
+    desc: 'When a tenant can ask for a rent receipt, what it states, what applies when rent is paid through a bank and a template to copy.',
+  },
+  {
+    el: '/odigos/o-enoikiastis-den-plironei', topic: 'enoikia',
+    title: 'Your tenant in Greece is not paying: step by step',
+    desc: 'Notice, eviction order and enforcement in order, with the earliest dates, the cost and how unpaid rent is kept out of your tax.',
+  },
 ];
 
 /** Οι οδηγοί με αγγλική σελίδα, με τη διαδρομή της. */

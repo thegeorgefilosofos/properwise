@@ -31,22 +31,28 @@ const CSS = `
 }
 `;
 
-export function ArrearsDates({ initial }: { initial: string }) {
+const WORDS = {
+  el: { ask: 'Πότε επιδόθηκε το εξώδικο;', hint: 'ηη/μμ/εεεε', apply: 'Αίτηση', issue: 'Διαταγή', enforce: 'Εκτέλεση', note: 'Υπολογισμός από τις προθεσμίες του νόμου, όχι πρόβλεψη.' },
+  en: { ask: 'When was the notice served?', hint: 'dd/mm/yyyy', apply: 'Application', issue: 'Order', enforce: 'Eviction', note: 'Worked out from the time limits in the law. Not a forecast.' },
+} as const;
+
+export function ArrearsDates({ initial, lang = 'el' }: { initial: string; lang?: keyof typeof WORDS }) {
+  const w = WORDS[lang];
   const id = useId();
   const [text, setText] = useState(grDate(initial));
   const served = /\d{4}\s*$/.test(text) ? parseDate(text) : null;
   const d = served ? arrearsDates(served) : null;
-  const rows = [['Αίτηση', d?.apply], ['Διαταγή', d?.issue], ['Εκτέλεση', d?.enforce]] as const;
+  const rows = [[w.apply, d?.apply], [w.issue, d?.issue], [w.enforce, d?.enforce]] as const;
   return (
     <div className="ard">
       <style>{CSS}</style>
-      <label htmlFor={id}>Πότε επιδόθηκε το εξώδικο;</label>
-      <input id={id} inputMode="numeric" autoComplete="off" placeholder="ηη/μμ/εεεε" value={text} aria-describedby={`${id}-n`}
+      <label htmlFor={id}>{w.ask}</label>
+      <input id={id} inputMode="numeric" autoComplete="off" placeholder={w.hint} value={text} aria-describedby={`${id}-n`}
         onChange={e => setText(maskDate(e.target.value))} />
       <ol aria-live="polite">
         {rows.map(([k, v]) => <li key={k}><span className="ard-k">{k}</span><span className="ard-v">{v ? grDate(v) : '–'}</span></li>)}
       </ol>
-      <p id={`${id}-n`} className="ard-note">Οι νωρίτερες ημερομηνίες του νόμου, όχι πρόβλεψη.</p>
+      <p id={`${id}-n`} className="ard-note">{w.note}</p>
     </div>
   );
 }
