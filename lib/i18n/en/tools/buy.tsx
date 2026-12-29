@@ -127,7 +127,7 @@ export const BUY_EN = {
   contract: 'Final contract signed', contractBefore: `Before ${NON_EU_FROM_EN}`, contractFrom: `On or after ${NON_EU_FROM_EN}`,
   contractHint: `The ${NON_EU_PCT_EN} applies to final contracts signed on or after ${NON_EU_FROM_EN}. Before that, the usual rate applies to every buyer.`,
   art42: 'Lives in Greece or will settle there permanently?',
-  art42Hint: 'For a buyer tax-resident outside the EU/EEA only: a Greek citizen, a person of Greek origin from Albania, Turkey or the former Soviet Union, an EU/EEA citizen, a recognised refugee or a long-term resident who lives or will settle permanently in Greece is outside the higher rate (Article 42 of the Property Tax Code). Your notary confirms it.',
+  art42Hint: 'For a buyer tax-resident outside the EU/EEA only: a Greek citizen, a person of Greek origin from Albania, Turkey or the former Soviet Union, an EU/EEA citizen, a recognized refugee or a long-term resident who lives or will settle permanently in Greece is outside the higher rate (Article 42 of the Property Tax Code). Your notary confirms it.',
   fees: 'Fees and charges',
   operates: 'Does the Cadastre operate in the area?', operatesHint: `If it does, the fee is ${CADASTRE_BOOK_PM_EN} of the value; if a mortgage registry still operates, ${CADASTRE_PM_EN}.`,
   cadastre: 'Land registry',
@@ -180,7 +180,7 @@ export function buyFaqEn(x: { vatUntil: string; nonEu: { price: string; tax: str
     },
     {
       q: 'What is the objective value?',
-      a: 'The value the state gives your property, from the official price per square metre of the area (the zone price), the size, the floor and the age. If it is higher than the price you agreed, the tax is calculated on it.',
+      a: 'The value the state gives your property, from the official price per square meter of the area (the zone price), the size, the floor and the age. If it is higher than the price you agreed, the tax is calculated on it.',
     },
     {
       q: 'How much are the land registry fees?',

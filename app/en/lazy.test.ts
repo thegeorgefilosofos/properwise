@@ -58,7 +58,8 @@ function staticImports(file: string): string[] {
 
 const isClient = (file: string) => /^\s*['"]use client['"]/.test(readFileSync(file, 'utf8').replace(/^(\s*\/\/.*\n|\s*\/\*[\s\S]*?\*\/\s*)*/, ''));
 
-const DISPATCHER = join(ROOT, 'app/en/[[...slug]]/page.tsx');
+/** Οι δύο διανομείς που προαποδίδουν: ό,τι ισχύει για τον έναν ισχύει και για τους αγγλικούς οδηγούς. */
+const DISPATCHERS = [join(ROOT, 'app/en/[[...slug]]/page.tsx'), join(ROOT, 'app/en/guides/[[...slug]]/page.tsx')];
 
 /** Τα modules που φτάνουν στο κοινό πακέτο πελάτη του διανομέα. */
 function clientBundle(): Map<string, string> {
@@ -75,7 +76,7 @@ function clientBundle(): Map<string, string> {
     server.add(f);
     for (const s of staticImports(f)) { const r = resolveSpec(s, f); if (r) walkServer(r); }
   };
-  walkServer(DISPATCHER);
+  for (const d of DISPATCHERS) walkServer(d);
   return client;
 }
 

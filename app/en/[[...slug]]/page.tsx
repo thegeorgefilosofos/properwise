@@ -1,38 +1,18 @@
 import type { Metadata } from 'next';
-import type { ComponentType, ReactNode } from 'react';
 import { notFound } from 'next/navigation';
+import { monthKeysEn, monthViewEn } from '../tax-deadlines/months';
 import { prerenderedKey } from '@/lib/security/staticCsp';
+import { entryMetadata, entryPage, type Entry } from '../dispatch';
 import * as home from '../view';
 import * as tools from '../tools/view';
 import * as pricing from '../pricing/view';
 import * as privacy from '../privacy/view';
 import * as terms from '../terms/view';
 import * as trust from '../trust/view';
-import * as guides from '../guides/view';
-import * as guideEnfia from '../guides/how-enfia-is-calculated/view';
-import * as guideNetYield from '../guides/net-rental-yield/view';
-import * as guideRentalTax from '../guides/greek-rental-income-tax-2026/view';
-import * as guideAirbnb from '../guides/airbnb-tax-greece-2026/view';
-import * as guideStr from '../guides/short-term-rental-registry-greece/view';
-import * as guideEnfiaPay from '../guides/enfia-payment-instalments-certificate/view';
-import * as guideReno from '../guides/renovation-tax-credit-greece/view';
-import * as guideBank from '../guides/rent-paid-through-a-bank/view';
-import * as guideCalendar from '../guides/greek-property-tax-calendar/view';
-import * as guideRentCap from '../guides/commercial-rent-cap-greece-2026/view';
-import * as guideSpiti from '../guides/spiti-mou-3-greek-home-loan-program/view';
-import * as guideNonEu from '../guides/greece-transfer-tax-non-eu-buyers-2027/view';
-import * as guideAbroad from '../guides/owning-property-in-greece-from-abroad/view';
-import * as guideLease from '../guides/declare-a-lease-in-greece/view';
-import * as guideE9 from '../guides/greek-form-e9/view';
-import * as guideE9Fix from '../guides/correct-form-e9/view';
-import * as guideInherit from '../guides/inheriting-property-in-greece/view';
-import * as guideGift from '../guides/parental-gift-property-greece/view';
-import * as guideZone from '../guides/greek-zone-price-objective-value/view';
-import * as guideReceipt from '../guides/rent-receipt-greece/view';
-import * as guideUnpaid from '../guides/tenant-not-paying-rent-greece/view';
-import * as guideRebate from '../guides/rent-rebate-greece/view';
-import * as guideHandover from '../guides/property-handover-report-greece/view';
-import * as guideLocalCharge from '../guides/local-development-charge-greece/view';
+import * as topicRent from '../topics/greek-rental-income-tax/view';
+import * as topicEnfia from '../topics/enfia-property-tax/view';
+import * as topicShort from '../topics/short-term-rental-greece/view';
+import * as topicTenants from '../topics/renting-a-home-in-greece/view';
 import * as accountants from '../for-accountants/view';
 import * as enfia from '../enfia-calculator/view';
 import * as mortgage from '../mortgage-calculator/view';
@@ -51,6 +31,9 @@ import { XARTIS_INTERNAL, SYGKRISI_INTERNAL } from '../../siteCatalogCore';
 import * as method from '../../methodologia/view';
 import * as sygkrisi from '../../sygkrisi-excel-myaade/view';
 import * as nea from '../../nea/view';
+import * as methodology from '../methodology/view';
+import * as whatsNew from '../whats-new/view';
+import * as comparison from '../excel-myaade-comparison/view';
 import * as typos from '../../typos/view';
 import * as press from '../press/view';
 import { NEA_INTERNAL } from '../../nea/path';
@@ -110,42 +93,18 @@ import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
 // ΚΑΙ εδώ ΚΑΙ στο PAGE_PAIRS του lib/i18n/paths.ts.
 // ═══════════════════════════════════════════════════════════════════════════
 
-type Meta = { metadata?: Metadata; generateMetadata?: () => Metadata | Promise<Metadata> };
-type View = Meta & { default: ComponentType };
-type Frame = Meta & { default: ComponentType<{ children: ReactNode }> };
-
-const PAGES = new Map<string, { view: View; frame?: Frame }>([
+const PAGES = new Map<string, Entry>([
   ['/en', { view: home }],
   ['/en/tools', { view: tools }],
   ['/en/pricing', { view: pricing }],
   ['/en/privacy', { view: privacy }],
   ['/en/terms', { view: terms }],
   ['/en/trust', { view: trust }],
-  ['/en/guides', { view: guides }],
-  ['/en/guides/how-enfia-is-calculated', { view: guideEnfia }],
-  ['/en/guides/net-rental-yield', { view: guideNetYield }],
-  ['/en/guides/greek-rental-income-tax-2026', { view: guideRentalTax }],
-  ['/en/guides/airbnb-tax-greece-2026', { view: guideAirbnb }],
-  ['/en/guides/short-term-rental-registry-greece', { view: guideStr }],
-  ['/en/guides/enfia-payment-instalments-certificate', { view: guideEnfiaPay }],
-  ['/en/guides/renovation-tax-credit-greece', { view: guideReno }],
-  ['/en/guides/rent-paid-through-a-bank', { view: guideBank }],
-  ['/en/guides/declare-a-lease-in-greece', { view: guideLease }],
-  ['/en/guides/greek-form-e9', { view: guideE9 }],
-  ['/en/guides/correct-form-e9', { view: guideE9Fix }],
-  ['/en/guides/inheriting-property-in-greece', { view: guideInherit }],
-  ['/en/guides/parental-gift-property-greece', { view: guideGift }],
-  ['/en/guides/greek-zone-price-objective-value', { view: guideZone }],
-  ['/en/guides/rent-receipt-greece', { view: guideReceipt }],
-  ['/en/guides/tenant-not-paying-rent-greece', { view: guideUnpaid }],
-  ['/en/guides/rent-rebate-greece', { view: guideRebate }],
-  ['/en/guides/property-handover-report-greece', { view: guideHandover }],
-  ['/en/guides/local-development-charge-greece', { view: guideLocalCharge }],
-  ['/en/guides/greek-property-tax-calendar', { view: guideCalendar }],
-  ['/en/guides/commercial-rent-cap-greece-2026', { view: guideRentCap }],
-  ['/en/guides/spiti-mou-3-greek-home-loan-program', { view: guideSpiti }],
-  ['/en/guides/greece-transfer-tax-non-eu-buyers-2027', { view: guideNonEu }],
-  ['/en/guides/owning-property-in-greece-from-abroad', { view: guideAbroad }],
+  // ΟΙ ΑΓΓΛΙΚΟΙ ΟΔΗΓΟΙ (/en/guides) έχουν δικό τους διανομέα (29/12/2026): app/en/guides/[[...slug]]/page.tsx.
+  ['/en/topics/greek-rental-income-tax', { view: topicRent }],
+  ['/en/topics/enfia-property-tax', { view: topicEnfia }],
+  ['/en/topics/short-term-rental-greece', { view: topicShort }],
+  ['/en/topics/renting-a-home-in-greece', { view: topicTenants }],
   ['/en/for-accountants', { view: accountants }],
   ['/en/enfia-calculator', { view: enfia }],
   ['/en/mortgage-calculator', { view: mortgage }],
@@ -160,6 +119,9 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   ['/en/tax-deadlines', { view: deadlines }],
   ['/en/sitemap', { view: siteMap }],
   ['/en/press', { view: press }],
+  ['/en/methodology', { view: methodology }],
+  ['/en/whats-new', { view: whatsNew }],
+  ['/en/excel-myaade-comparison', { view: comparison }],
   // Ο ΕΛΛΗΝΙΚΟΣ ΧΑΡΤΗΣ, ΞΑΝΑΓΡΑΜΜΕΝΟΣ ΕΔΩ (next.config.ts): μία συνάρτηση λιγότερη.
   [XARTIS_INTERNAL, { view: siteMapEl }],
   // ΟΙ ΚΟΜΒΟΙ ΘΕΜΑΤΟΣ ΚΑΙ Η ΜΕΘΟΔΟΛΟΓΙΑ (17/11/2026), με τον ίδιο τρόπο: ελληνικές
@@ -211,7 +173,11 @@ type Props = { params: Promise<{ slug?: string[] }> };
 
 async function entry(params: Props['params']) {
   const { slug } = await params;
-  const page = PAGES.get(['/en', ...(slug ?? [])].join('/'));
+  const path = ['/en', ...(slug ?? [])].join('/');
+  // Οι μήνες των προθεσμιών δεν είναι στον κατάλογο: το παράθυρό τους προχωρά κάθε μήνα
+  // (app/en/tax-deadlines/months.tsx). Μήνας έξω από αυτό δίνει 404, όπως στα ελληνικά.
+  const month = monthViewEn(path);
+  const page: Entry | undefined = PAGES.get(path) ?? (month && { view: month });
   if (!page) notFound();
   return page;
 }
@@ -223,11 +189,8 @@ async function entry(params: Props['params']) {
  */
 export function generateStaticParams(): { slug: string[] }[] {
   // Σελίδα ανά αίτημα σε αυτόν τον κατάλογο σταματά το χτίσιμο, αντί να βγει χωρίς το nonce της.
-  return [...PAGES.keys()].map(key => ({ slug: prerenderedKey(key).split('/').slice(2) }));
+  return [...PAGES.keys(), ...monthKeysEn()].map(key => ({ slug: prerenderedKey(key).split('/').slice(2) }));
 }
-
-const metaOf = async (m?: Meta): Promise<Metadata> =>
-  (m?.generateMetadata ? await m.generateMetadata() : m?.metadata) ?? {};
 
 // Ο,τι έκανε ο Next με layout και σελίδα: τα πεδία της σελίδας νικούν.
 // Οι αγγλικές σελίδες με ημερομηνίες (η χρήση στο /en/for-accountants) ανανεώνονται
@@ -235,14 +198,9 @@ const metaOf = async (m?: Meta): Promise<Metadata> =>
 export const revalidate = 86400;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { view, frame } = await entry(params);
-  return { ...(await metaOf(frame)), ...(await metaOf(view)) };
+  return entryMetadata(await entry(params));
 }
 
 export default async function Page({ params }: Props) {
-  const { view, frame } = await entry(params);
-  const V = view.default;
-  if (!frame) return <V />;
-  const F = frame.default;
-  return <F><V /></F>;
+  return entryPage(await entry(params));
 }

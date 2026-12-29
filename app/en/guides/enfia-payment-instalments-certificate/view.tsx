@@ -44,26 +44,26 @@ const PARTS = splitAnnual(ENFIA_FLAT.annual, YEAR);
 const STRONG = { color: 'var(--text-primary)' } as const;
 const ENFIA_PATH = PORTAL.steps.slice(0, -1);
 const PATH_TEXT = ENFIA_PATH.map(s => `“${s}”`).join(' › ');
-const RULE = `up to ${ENFIA_INSTALMENTS} monthly instalments, the last one no later than ${monthNameEn(Number(LAST.slice(5, 7)))} of the following year, as the law provides. Each instalment must be at least ${f.feWhole(ENFIA_MIN_INSTALMENT)}, so a small amount means fewer instalments.`;
+const RULE = `up to ${ENFIA_INSTALMENTS} monthly installments, the last one no later than ${monthNameEn(Number(LAST.slice(5, 7)))} of the following year, as the law provides. Each installment must be at least ${f.feWhole(ENFIA_MIN_INSTALMENT)}, so a small amount means fewer installments.`;
 const MITOS_CERT = 'https://mitos.gov.gr/index.php/%CE%94%CE%94:%CE%A0%CE%B9%CF%83%CF%84%CE%BF%CF%80%CE%BF%CE%B9%CE%B7%CF%84%CE%B9%CE%BA%CF%8C_%CE%95%CE%9D.%CE%A6.%CE%99.%CE%91.';
 const GOV_FINALIZE = 'https://www.gov.gr/arxes/anexartete-arkhe-demosion-esodon-aade/anexartete-arkhe-demosion-esodon-aade/egkuroteta-oristikopoiese-pistopoietikou-enphia';
 
-const H1 = `ENFIA ${YEAR}: payment, instalments and the certificate`;
+const H1 = `ENFIA ${YEAR}: payment, installments and the certificate`;
 // Ο ΤΙΤΛΟΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΧΩΡΙΣΤΑ ΑΠΟ ΤΟ H1 (έλεγχος SEO 14/12/2026): το H1
 // ξεπερνούσε τους 65 χαρακτήρες και η Google θα τον έκοβε στη μέση.
 // «HOW TO PAY … ONLINE» (26/12/2026): ο κόσμος γράφει «how to pay enfia tax online»
 // και «pay enfia online»· ο τίτλος έλεγε μόνο «payment».
-const TITLE = `How to pay ENFIA ${YEAR} online: instalments and the certificate`;
-const DESC = `When each ${YEAR} ENFIA instalment is due, where to click on myAADE to pay, how to get an ENFIA certificate for a sale and who finalizes it, with sources.`;
+const TITLE = `How to pay ENFIA ${YEAR} online: installments and the certificate`;
+const DESC = `When each ${YEAR} ENFIA installment is due, where to click on myAADE to pay, how to get an ENFIA certificate for a sale and who finalizes it, with sources.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-enfia-payment') });
 }
 
 const FAQ: EnFaq[] = [
-  { q: `When is ENFIA ${YEAR} paid?`, a: `${ISSUED ? 'From' : 'The instalments are expected from'} ${long(FIRST)} to ${long(LAST)}, in one payment or in up to ${ENFIA_INSTALMENTS} monthly instalments. Each instalment is due on the last working day of its month.` },
-  { q: 'In how many instalments can ENFIA be paid?', a: `ENFIA is paid in one payment or in ${RULE} With ${N} instalments, the first is due on ${long(FIRST)} and the last on ${long(LAST)}.` },
-  { q: 'What happens if I pay an ENFIA instalment late?', a: 'Interest runs on that instalment from the day after it was due until the day you pay (Tax Procedure Code, Article 52(1)). myAADE shows the exact amount on the day of payment.' },
+  { q: `When is ENFIA ${YEAR} paid?`, a: `${ISSUED ? 'From' : 'The installments are expected from'} ${long(FIRST)} to ${long(LAST)}, in one payment or in up to ${ENFIA_INSTALMENTS} monthly installments. Each installment is due on the last working day of its month.` },
+  { q: 'In how many installments can ENFIA be paid?', a: `ENFIA is paid in one payment or in ${RULE} With ${N} installments, the first is due on ${long(FIRST)} and the last on ${long(LAST)}.` },
+  { q: 'What happens if I pay an ENFIA installment late?', a: 'Interest runs on that installment from the day after it was due until the day you pay (Tax Procedure Code, Article 52(1)). myAADE shows the exact amount on the day of payment.' },
   { q: 'How is ENFIA paid?', a: `Sign in to ${PORTAL.portal} with TAXISnet credentials and go to ${PATH_TEXT}. The assessment notice shows a payment ID, the code that tells the bank which tax you are paying. You pay with it through web banking.` },
   { q: 'How is an ENFIA certificate issued?', a: `You get it online, at no cost, from ${PORTAL.portal}: ${PATH_TEXT}, then Certificates, where you enter the property’s ATAK, its number on form E9. For a sale you get it even if you owe ENFIA. For a parental gift or a donation, the debts must be settled first.` },
   { q: 'What is finalizing the ENFIA certificate?', a: 'It ties the certificate to one deed. The notary does it, not the owner. After that the certificate can’t be used again: a second deed needs a new one.' },
@@ -73,8 +73,8 @@ const EXT = { target: '_blank', rel: 'noopener noreferrer', className: 'lp-link'
 const LINK = EXT.style;
 
 // The answer first (22/12/2026), 40 to 60 words, dates from the same calendar as the table.
-const QUICK = `ENFIA ${YEAR} is paid in one go or in up to ${ENFIA_INSTALMENTS} monthly instalments. `
-  + (ISSUED ? `The first is due on ${longDateEn(FIRST)} and the last on ${longDateEn(LAST)}. ` : `The instalments are expected from ${longDateEn(FIRST)} to ${longDateEn(LAST)}. `)
+const QUICK = `ENFIA ${YEAR} is paid in one go or in up to ${ENFIA_INSTALMENTS} monthly installments. `
+  + (ISSUED ? `The first is due on ${longDateEn(FIRST)} and the last on ${longDateEn(LAST)}. ` : `The installments are expected from ${longDateEn(FIRST)} to ${longDateEn(LAST)}. `)
   + 'Pay online through your bank, with the payment ID on your myAADE assessment notice.';
 
 export default function Page() {
@@ -82,23 +82,23 @@ export default function Page() {
   const { left, next } = instalmentStatus(DATES, today);
   const sections = [
     {
-      id: 'instalments', over: '1. Instalments', title: `When is each ${YEAR} ENFIA instalment due?`,
+      id: 'installments', over: '1. Installments', title: `When is each ${YEAR} ENFIA installment due?`,
       body: <>
-        <p className="lg-p">Each instalment is due on the last working day of its month. When the month ends on a weekend or holiday, the instalment is due earlier, not later. The dates in the table already allow for that.</p>
-        <p className="lg-p"><strong style={STRONG}>Example.</strong>{` A ${ENFIA_FLAT.sqm} m² flat on the third floor, ${ENFIA_FLAT.years} years old, with a zone price of ${f.feWhole(ENFIA_FLAT.price)} per m², has an ENFIA of about ${f.fe(ENFIA_FLAT.annual)} a year. In ${PARTS.length} instalments you pay ${f.fe(PARTS[0].amount)} a month.`}</p>
+        <p className="lg-p">Each installment is due on the last working day of its month. When the month ends on a weekend or holiday, the installment is due earlier, not later. The dates in the table already allow for that.</p>
+        <p className="lg-p"><strong style={STRONG}>Example.</strong>{` A ${ENFIA_FLAT.sqm} m² flat on the third floor, ${ENFIA_FLAT.years} years old, with a zone price of ${f.feWhole(ENFIA_FLAT.price)} per m², has an ENFIA of about ${f.fe(ENFIA_FLAT.annual)} a year. In ${PARTS.length} installments you pay ${f.fe(PARTS[0].amount)} a month.`}</p>
         <p className="lg-p">{next
-          ? `Today, ${long(today)}, ${left} of the ${N} instalments remain. The next one is due on ${long(next)}.`
-          : `All ${YEAR} ENFIA instalments are past due. The next assessment and its first instalment are on the tax deadlines page.`}</p>
+          ? `Today, ${long(today)}, ${left} of the ${N} installments remain. The next one is due on ${long(next)}.`
+          : `All ${YEAR} ENFIA installments are past due. The next assessment and its first installment are on the tax deadlines page.`}</p>
         <div className="po-table-box gd-table gd-table-wide" style={{ marginTop: 14 }}>
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
             <table className="po-table" style={{ ['--tbl-min' as string]: '300px' }}>
-              <caption>{`ENFIA ${YEAR} instalments`}</caption>
-              <thead><tr><th scope="col">Instalment</th><th scope="col">Due</th></tr></thead>
+              <caption>{`ENFIA ${YEAR} installments`}</caption>
+              <thead><tr><th scope="col">Installment</th><th scope="col">Due</th></tr></thead>
               <tbody>
                 {DATES.map((d, i) => (
                   <tr key={d}>
                     <th scope="row">
-                      <span style={{ display: 'block', fontWeight: 600, color: 'var(--text-primary)' }}>{`Instalment ${i + 1}`}</span>
+                      <span style={{ display: 'block', fontWeight: 600, color: 'var(--text-primary)' }}>{`Installment ${i + 1}`}</span>
                       <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: 'var(--text-tertiary)' }}>
                         {d < today ? 'Past due' : d === next ? 'Next' : FIRST_OBL.confidence === 'statutory' ? 'Date set by law' : 'Last year’s date'}
                       </span>
@@ -121,7 +121,7 @@ export default function Page() {
           <li>Find the payment ID (“Tautotita Ofeilis”) on the assessment notice, the code that tells the bank which tax you are paying.</li>
           <li>Pay through web banking, with that payment ID.</li>
         </ol>
-        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>If you miss the date of an instalment, interest runs on it from the next day until the day you pay (Article 52(1) of the Tax Procedure Code).</div>
+        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>If you miss the date of an installment, interest runs on it from the next day until the day you pay (Article 52(1) of the Tax Procedure Code).</div>
       </>,
     },
     {
@@ -162,18 +162,18 @@ export default function Page() {
     },
   ];
   return (
-    <GuideShellEn share="en-guide-enfia-payment" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`ENFIA ${YEAR}: payment, instalments, the ENFIA certificate and its finalization`}
+    <GuideShellEn share="en-guide-enfia-payment" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`ENFIA ${YEAR}: payment, installments, the ENFIA certificate and its finalization`}
       intro={<>
         <p className="lg-p">{ISSUED
           ? `The ${YEAR} ENFIA assessment notices are posted on ${PORTAL.portal}, the online portal of AADE, the Greek tax authority. ENFIA is Greece’s annual property tax.`
           : `The ${YEAR} ENFIA assessment hasn’t been issued yet. The dates on this page follow last year’s schedule and will be confirmed when it is issued.`}</p>
-        <p className="lg-p">The guide covers when each instalment is due, how to pay, how to get an ENFIA certificate for a sale and what finalizing it means.</p>
+        <p className="lg-p">The guide covers when each installment is due, how to pay, how to get an ENFIA certificate for a sale and what finalizing it means.</p>
       </>}
       sections={sections}
       sources={[
         BASIS
-          ? `ENFIA ${YEAR} assessment: AADE Decision A.${DECISION}. Instalments and deadlines: Article 15 of Law 5219/2025, Government Gazette A 130/18.07.2025 (each instalment by the last working day of its month).`
-          : `ENFIA instalments and deadlines: Article 15 of Law 5219/2025, Government Gazette A 130/18.07.2025. The ${YEAR} assessment is announced by AADE.`,
+          ? `ENFIA ${YEAR} assessment: AADE Decision A.${DECISION}. Installments and deadlines: Article 15 of Law 5219/2025, Government Gazette A 130/18.07.2025 (each installment by the last working day of its month).`
+          : `ENFIA installments and deadlines: Article 15 of Law 5219/2025, Government Gazette A 130/18.07.2025. The ${YEAR} assessment is announced by AADE.`,
         `Access to the assessment (${ENFIA_PATH.map(s => `“${s}”`).join(' › ')}) and payment with the payment ID through web banking: AADE press releases of ${f.date(`${YEAR}-03-15`)} and ${f.date(`${YEAR}-05-08`)}.`,
         'ENFIA certificate, legal basis: Article 60 of Law 5104/2024 (Tax Procedure Code), formerly Article 54A of Law 4987/2022 as amended by Article 16 of Law 5036/2023. From 01.06.2023, for a sale it only confirms that the property appears on the ENFIA return for the previous five years (six, including the year of transfer, if it is issued after that year’s assessment). Start: AADE press release of 31.05.2023.',
         <>{'Interest on late payment: Article 52(1) of the Tax Procedure Code, '}<a href={LAW.kfd.url} {...EXT}>Law 5104/2024 (Government Gazette A 58/2024)</a>{', p. 1361.'}</>,

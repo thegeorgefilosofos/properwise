@@ -50,12 +50,14 @@ export const CHROME_EN = {
     trust: 'Trust',
     trustLinks: [
       ['/trust', 'About us'],
-      ['/privacy', 'Privacy'],
+      ['/methodologia', 'How we calculate'],
       ['/terms', 'Terms of use'],
       ['/trust#epikoinonia', 'Contact'],
     ] as L[],
+    privacy: ['/privacy', 'Privacy'] as L,
     withdraw: 'Withdraw from your contract here',
     siteMap: ['/xartis', 'Site map'] as L,
+    whatsNew: ['/nea', 'What’s new'] as L,
     social: (net: string, newTab: boolean) => newTab ? `PROPERWISE on ${net} (opens in a new tab)` : `PROPERWISE on ${net}`,
   },
 };

@@ -117,7 +117,7 @@ const FAQ: EnFaq[] = [
   },
   {
     q: 'The home is closed or has no electricity. Do I owe the charge?',
-    a: `Yes. The articles on the charge give no exemption or reduction for a closed property. Where there is no meter from HEDNO (DEDDIE in Greek), the electricity network operator, the municipality charges it in ${countEn(L.noMeterInstalments)} instalments within the year (Article 395(7)).`,
+    a: `Yes. The articles on the charge give no exemption or reduction for a closed property. Where there is no meter from HEDNO (DEDDIE in Greek), the electricity network operator, the municipality charges it in ${countEn(L.noMeterInstalments)} installments within the year (Article 395(7)).`,
   },
   {
     q: 'Do I need a TAP certificate to sell a property?',
@@ -181,7 +181,7 @@ const SECTIONS: readonly EnSection[] = [
   {
     id: 'how-much', over: '4. How much', title: 'How much will I pay?',
     body: <>
-      <p className="lg-p">{`You multiply the value of the property by the municipality’s rate. The rate is between ${MIN} and ${MAX}, and the municipal council sets it every year. The sign ‰ means per thousand: at ${MAX}, you pay ${f.fe(localLevy(1000, L.maxPerMille))} for every ${f.feWhole(1000)} of value. The value comes from the floor area, the zone price (the state’s reference price per square metre) and an age coefficient (Articles 393 and 395). The guide `}<Link href="/en/guides/greek-zone-price-objective-value" className="lp-link" style={LINK}>Zone price and objective value</Link> shows where to find the zone price.</p>
+      <p className="lg-p">{`You multiply the value of the property by the municipality’s rate. The rate is between ${MIN} and ${MAX}, and the municipal council sets it every year. The sign ‰ means per thousand: at ${MAX}, you pay ${f.fe(localLevy(1000, L.maxPerMille))} for every ${f.feWhole(1000)} of value. The value comes from the floor area, the zone price (the state’s reference price per square meter) and an age coefficient (Articles 393 and 395). The guide `}<Link href="/en/guides/greek-zone-price-objective-value" className="lp-link" style={LINK}>Zone price and objective value</Link> shows where to find the zone price.</p>
       <div className="po-table-box gd-table" style={{ marginTop: 14 }}>
         <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
           <table className="po-table po-stack" style={{ '--tbl-min': '340px' } as CSSProperties}>
@@ -246,7 +246,7 @@ const SECTIONS: readonly EnSection[] = [
   {
     id: 'before-after', over: '6. Before and after', title: 'Will I pay more or less than before?',
     body: <>
-      <p className="lg-p">It depends on the value of the property and on the municipality. The old tax counted only square metres. The new charge counts only value. So within the same municipality, properties in low-priced zones may pay less and properties in high-priced zones more.</p>
+      <p className="lg-p">It depends on the value of the property and on the municipality. The old tax counted only square meters. The new charge counts only value. So within the same municipality, properties in low-priced zones may pay less and properties in high-priced zones more.</p>
       <div className="po-table-box gd-table" style={{ marginTop: 14 }}>
         <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
           <table className="po-table po-stack" style={{ '--tbl-min': '320px' } as CSSProperties}>
@@ -266,7 +266,7 @@ const SECTIONS: readonly EnSection[] = [
           </table>
         </div>
       </div>
-      <p className="lg-p" style={{ marginTop: 16 }}>{`The figures come from the municipality’s decision: TAP at ${rate(ARTA_2026.tapPerMille)}, the old tax at ${f.fe(ARTA_2026.fixPerSqm)} per square metre, an age coefficient of ${f.fn(HOME.age, 2)} and the new charge at ${rate(ARTA_RATE)}. The two amounts are equal at a zone price of ${f.feWhole(EVEN_ZONE)}.`}</p>
+      <p className="lg-p" style={{ marginTop: 16 }}>{`The figures come from the municipality’s decision: TAP at ${rate(ARTA_2026.tapPerMille)}, the old tax at ${f.fe(ARTA_2026.fixPerSqm)} per square meter, an age coefficient of ${f.fn(HOME.age, 2)} and the new charge at ${rate(ARTA_RATE)}. The two amounts are equal at a zone price of ${f.feWhole(EVEN_ZONE)}.`}</p>
       <p className="lg-p">For your own property, add up TAP and the old floor-area tax from one year’s electricity bills. Compare the total with the property’s value multiplied by the new rate.</p>
     </>,
   },

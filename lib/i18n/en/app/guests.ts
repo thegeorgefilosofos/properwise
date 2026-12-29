@@ -38,7 +38,7 @@ const MESSAGES: Record<MsgTemplateId, (c: MsgContext) => string> = {
   review: c => `${hello(c)}thank you so much for staying ${atProp(c)}. We hope you had a great time! If you enjoyed it, a short review would mean a lot to us and really helps. All the best!`,
   returning: c => {
     const pct = c.discountPct && c.discountPct > 0 ? Math.round(c.discountPct) : RETURN_DISCOUNT_PCT;
-    return `${hello(c)}it was a real pleasure hosting you ${atProp(c)}! As one of our favourite guests, we’d like to offer you ${fpRate(pct)} off your next stay. Tell us which dates you have in mind and we’ll arrange it.`;
+    return `${hello(c)}it was a real pleasure hosting you ${atProp(c)}! As one of our favorite guests, we’d like to offer you ${fpRate(pct)} off your next stay. Tell us which dates you have in mind and we’ll arrange it.`;
   },
 };
 
@@ -226,7 +226,7 @@ export const GUESTS_EN = {
   contactDetails: 'Contact details',
   fullName: 'Full name *',
   privateNote: 'Private note',
-  anythingYouWantTo: 'Anything you want to remember about this stay. Your own note, uncategorised.',
+  anythingYouWantTo: 'Anything you want to remember about this stay. Your own note, uncategorized.',
   // ── clients/useClients.ts ──
   stay2: 'stay',
   stays3: 'stays',
@@ -256,7 +256,7 @@ export const GUESTS_EN = {
   theLinkDidnT: 'The link didn’t reach the clipboard. Open the guest’s record and copy it from there.',
   pasteTheTextOf: 'Paste the text of the booking email.',
   theEmailAnalysisDidn: 'The email analysis didn’t finish. Try again.',
-  itCouldnTBe: 'It couldn’t be analysed. Try again or enter it by hand.',
+  itCouldnTBe: 'It couldn’t be analyzed. Try again or enter it by hand.',
   theBookingWasnT: 'The booking wasn’t saved: the data processing agreement needs to be accepted.',
   theGuestWasnT: 'The guest wasn’t created',
   theBookingWasnT2: 'The booking wasn’t saved',
@@ -336,7 +336,7 @@ export const GUESTS_EN = {
   subject: 'Subject',
   messageText: 'Message text',
   writeYourMessageHere: 'Write your message here…',
-  personalisation: 'Personalisation:',
+  personalisation: 'Personalization:',
   becomesEachRecipientS: 'becomes each recipient’s name',
   // ── clients/ImportModals.tsx ──
   importFromEmail2: 'Import from email',
@@ -344,7 +344,7 @@ export const GUESTS_EN = {
   pasteTheBookingEmail2: 'Paste the booking email from Airbnb or Booking. The name, dates and amount fill in by themselves',
   cancel3: 'Cancel',
   analysing: 'Analysing…',
-  analyse: 'Analyse',
+  analyse: 'Analyze',
   back: 'Back',
   saving2: 'Saving…',
   saveStay: 'Save stay',
@@ -394,7 +394,7 @@ export const GUESTS_EN = {
   bookings: 'Bookings',
   blockedDates: 'Blocked dates',
   nightsToImport: 'Nights to import',
-  cancelled: 'Cancelled',
+  cancelled: 'Canceled',
   to: ' to ',
   night: 'night',
   nights5: 'nights',

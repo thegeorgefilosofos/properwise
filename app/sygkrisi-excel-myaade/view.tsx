@@ -192,7 +192,7 @@ export default function Page() {
           lede="Το ίδιο θέμα σε κάθε γραμμή, με ό,τι κάνει σήμερα το καθένα.">
           <div className="po-table-box" style={{ marginTop: 14 }}>
             <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
-              <table className="po-table tbl-fixed" style={{ '--tbl-min': '680px' } as CSSProperties}>
+              <table className="po-table po-stack po-stack-cmp tbl-fixed" style={{ '--tbl-min': '680px' } as CSSProperties}>
                 <caption>{`myAADE, Excel και ${PRODUCT_NAME}: θέμα προς θέμα`}</caption>
                 <colgroup><col style={{ width: '19%' }} /><col style={{ width: '25%' }} /><col style={{ width: '25%' }} /><col style={{ width: '31%' }} /></colgroup>
                 <thead>
@@ -207,9 +207,9 @@ export default function Page() {
                   {ROWS.map(r => (
                     <tr key={r.topic}>
                       <th scope="row">{r.topic}</th>
-                      <td>{r.aade}</td>
-                      <td>{r.excel}</td>
-                      <td>{r.app}</td>
+                      <td className="po-stack-full" data-label="myAADE">{r.aade}</td>
+                      <td className="po-stack-full" data-label="Excel">{r.excel}</td>
+                      <td className="po-stack-full" data-label={PRODUCT_NAME}>{r.app}</td>
                     </tr>
                   ))}
                 </tbody>

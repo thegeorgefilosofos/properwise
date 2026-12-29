@@ -26,7 +26,7 @@ ok('το κλειδί σελίδας ανά αίτημα σταματά το χ�
   throws(() => prerenderedKey('/en/login')) && prerenderedKey('/en/pricing') === '/en/pricing');
 
 // ── ΟΙ ΣΕΛΙΔΕΣ ΤΟΥ app/ ──────────────────────────────────────────────────
-const DISPATCHERS = new Set(['app/en/[[...slug]]/page.tsx', 'app/ana/[[...slug]]/page.tsx']);
+const DISPATCHERS = new Set(['app/en/[[...slug]]/page.tsx', 'app/en/guides/[[...slug]]/page.tsx', 'app/ana/[[...slug]]/page.tsx']);
 function pages(dir = 'app'): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(e => {
     const p = join(dir, e.name).replace(/\\/g, '/');
@@ -89,10 +89,17 @@ for (const k of anaKeys) {
 ok('ο δεύτερος διανομέας ζητά απόδοση ανά αίτημα', /await perRequest\(\)/.test(readFileSync('app/ana/[[...slug]]/page.tsx', 'utf8')));
 const enSrc = readFileSync('app/en/[[...slug]]/page.tsx', 'utf8');
 const enKeys = [...enSrc.matchAll(/^\s*\['(\/en[^']*)',\s*\{\s*view:/gm)].map(m => m[1]);
-ok('ο διανομέας του /en έχει κατάλογο', enKeys.length > 30);
+ok('ο διανομέας του /en έχει κατάλογο', enKeys.length > 20);
 for (const k of enKeys) ok(`${k}: σελίδα ανά αίτημα στον διανομέα που προαποδίδει`, isStatic(k));
 ok('ο διανομέας του /en προαποδίδει και ελέγχει κάθε κλειδί', /generateStaticParams/.test(enSrc) && /prerenderedKey\(key\)/.test(enSrc));
 ok('και δεν διαβάζει το αίτημα', !/perRequest\(|requestLocale\(/.test(strip(enSrc)));
+// Ο διανομέας των αγγλικών οδηγών (29/12/2026): οι ίδιοι όροι.
+const guideSrc = readFileSync('app/en/guides/[[...slug]]/page.tsx', 'utf8');
+const guideKeys = [...guideSrc.matchAll(/^\s*\['(\/en\/guides[^']*)',\s*\{\s*view:/gm)].map(m => m[1]);
+ok('ο διανομέας των αγγλικών οδηγών έχει κατάλογο', guideKeys.length > 20);
+for (const k of guideKeys) ok(`${k}: στατική και μόνο στον δικό του διανομέα`, isStatic(k) && !enKeys.includes(k));
+ok('ο διανομέας των αγγλικών οδηγών προαποδίδει, ελέγχει κάθε κλειδί και δεν διαβάζει το αίτημα',
+  /generateStaticParams/.test(guideSrc) && /prerenderedKey\(key\)/.test(guideSrc) && !/perRequest\(|requestLocale\(/.test(strip(guideSrc)));
 
 // ── ΟΙ ΕΣΩΤΕΡΙΚΕΣ ΔΙΑΔΡΟΜΕΣ ──────────────────────────────────────────────
 ok('rewrites: κάθε σελίδα του δεύτερου διανομέα στο πρόθεμά του',

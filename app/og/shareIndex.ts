@@ -15,6 +15,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "0q4357s",
     "alt": "Estimate ENFIA on your Greek property"
   },
+  "en-excel-myaade-comparison": {
+    "d": "0n9ahoy",
+    "alt": "Excel, myAADE or PROPERWISE"
+  },
   "en-for-accountants": {
     "d": "1yvx9yh",
     "alt": "Your clients’ rent and form E2, in Excel"
@@ -134,6 +138,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     },
     "alt": "PROPERWISE: Property paperwork, taxes and rent, kept in order."
   },
+  "en-methodology": {
+    "d": "147fq6h",
+    "alt": "Where every number on PROPERWISE comes from"
+  },
   "en-mortgage-calculator": {
     "d": "0dznavg",
     "alt": "Mortgage payment and how much you can borrow"
@@ -173,6 +181,22 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-tools": {
     "d": "0t6plpa",
     "alt": "Calculators for property owners in Greece"
+  },
+  "en-topic-enfia-property-tax": {
+    "d": "0nipxxj",
+    "alt": "ENFIA 2026: calculation, installments and deadlines"
+  },
+  "en-topic-greek-rental-income-tax": {
+    "d": "0ils1iw",
+    "alt": "Tax on rent in Greece 2026: rates, deduction and form E2"
+  },
+  "en-topic-renting-a-home-in-greece": {
+    "d": "16mfw5p",
+    "alt": "Renting a home in Greece: increases, rebate and electricity"
+  },
+  "en-topic-short-term-rental-greece": {
+    "d": "0pupnp3",
+    "alt": "Short-term rental in Greece 2026: AMA, fees and tax"
   },
   "en-trust": {
     "d": "07gaoar",

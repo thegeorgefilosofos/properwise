@@ -33,6 +33,7 @@ import { LISTED_GUIDES } from './odigos/guides';
 import { GUIDE_INTERNAL } from './odigos/GuideDoc';
 import { PAGE_UPDATED } from './pageUpdated';
 import * as enDispatcher from './en/[[...slug]]/page';
+import * as enGuideDispatcher from './en/guides/[[...slug]]/page';
 import * as methodPage from './methodologia/view';
 import { METHOD_UPDATED } from './thema/hubDates';
 
@@ -92,7 +93,9 @@ function checkArticle(nodes: Node[], at: string, url: string, updated: string) {
 }
 
 const dated = PAGE_UPDATED as Record<string, string>;
-const enPage = (path: string) => enDispatcher.default({ params: Promise.resolve({ slug: path.split('/').slice(2) }) });
+const enPage = (path: string) => (path.startsWith('/en/guides')
+  ? enGuideDispatcher.default({ params: Promise.resolve({ slug: path.split('/').slice(3) }) })
+  : enDispatcher.default({ params: Promise.resolve({ slug: path.split('/').slice(2) }) }));
 
 async function main() {
   // ── Οι ελληνικοί υπολογιστές ──────────────────────────────────────────────

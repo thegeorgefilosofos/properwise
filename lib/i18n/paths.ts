@@ -65,11 +65,20 @@ export const PAGE_PAIRS = [
   ['/odigos/epistrofi-enoikiou', '/en/guides/rent-rebate-greece'],
   ['/odigos/protokollo-paradosis-paralavis-misthiou', '/en/guides/property-handover-report-greece'],
   ['/odigos/telos-topikis-anaptyxis', '/en/guides/local-development-charge-greece'],
+  // Οι κόμβοι θέματος (app/thema/hubs.ts, app/en/topics).
+  ['/thema/forologia-enoikion', '/en/topics/greek-rental-income-tax'],
+  ['/thema/enfia', '/en/topics/enfia-property-tax'],
+  ['/thema/vraxyxronia-misthosi', '/en/topics/short-term-rental-greece'],
+  ['/thema/enoikiastes', '/en/topics/renting-a-home-in-greece'],
   ['/logistes', '/en/for-accountants'],
   // Ο χάρτης ιστότοπου για τον άνθρωπο (app/xartis/SiteMapView.tsx).
   ['/xartis', '/en/sitemap'],
   // Τα στοιχεία της οντότητας για τον Τύπο (app/typos/PressView.tsx).
   ['/typos', '/en/press'],
+  // Η μεθοδολογία, το «Τι νέο» και η σύγκριση με το Excel και το myAADE.
+  ['/methodologia', '/en/methodology'],
+  ['/nea', '/en/whats-new'],
+  ['/sygkrisi-excel-myaade', '/en/excel-myaade-comparison'],
 ] as const satisfies readonly (readonly [string, string])[];
 
 const EL_TO_EN = new Map<string, string>(PAGE_PAIRS.map(([el, en]) => [el, en]));
@@ -81,11 +90,23 @@ const clean = (path: string): string => {
   return p.length > 1 ? p.replace(/\/+$/, '') : p;
 };
 
+// ΟΙ ΜΗΝΕΣ ΤΩΝ ΠΡΟΘΕΣΜΙΩΝ ΜΕ ΚΑΝΟΝΑ, ΟΧΙ ΜΕ ΛΙΣΤΑ (29/12/2026). Το παράθυρο των μηνών
+// προχωρά κάθε μήνα (lib/seo/prothesmies.ts), άρα δεν γράφεται στο PAGE_PAIRS: το
+// «/prothesmies/2027-01» είναι το «/en/tax-deadlines/2027-01». Ποιος μήνας ανοίγει το
+// λένε οι δύο σελίδες, με την ίδια συνάρτηση. Εδώ μόνο η μορφή, χωρίς εισαγωγή του
+// φορολογικού ημερολογίου: το αρχείο φτάνει και στον περιηγητή.
+const MONTH_HUBS = { el: '/prothesmies', en: '/en/tax-deadlines' } as const;
+const monthOf = (path: string, from: Locale): string | null => {
+  const hub = `${MONTH_HUBS[from]}/`;
+  const key = path.startsWith(hub) ? path.slice(hub.length) : '';
+  return /^\d{4}-(?:0[1-9]|1[0-2])$/.test(key) ? `${MONTH_HUBS[from === 'el' ? 'en' : 'el']}/${key}` : null;
+};
+
 /** Η αγγλική διαδρομή μιας ελληνικής σελίδας, ή null αν δεν έχει. */
-export const enPathFor = (elPath: string): string | null => EL_TO_EN.get(clean(elPath)) ?? null;
+export const enPathFor = (elPath: string): string | null => EL_TO_EN.get(clean(elPath)) ?? monthOf(clean(elPath), 'el');
 
 /** Η ελληνική διαδρομή μιας αγγλικής σελίδας, ή null αν δεν έχει. */
-export const elPathFor = (enPath: string): string | null => EN_TO_EL.get(clean(enPath)) ?? null;
+export const elPathFor = (enPath: string): string | null => EN_TO_EL.get(clean(enPath)) ?? monthOf(clean(enPath), 'en');
 
 /**
  * Πού οδηγεί ο επιλογέας από τη σελίδα `path` προς τη γλώσσα `to`: στην

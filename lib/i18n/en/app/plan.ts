@@ -516,7 +516,7 @@ const FUNDING = (): Record<string, FundingEn> => ({
   'repair-loan': {
     title: 'Home improvement loan',
     what: 'A loan specifically for repair or renovation: smaller amounts and shorter terms than a purchase mortgage, with or without a mortgage pre-notation depending on the amount. Many banks give a lower rate when the renovation is an energy one.',
-    confirm: 'Rates, processing fees and limits vary by bank and by month. In the Loan tab you compare the instalment and the total cost before you go to the branch.',
+    confirm: 'Rates, processing fees and limits vary by bank and by month. In the Loan tab you compare the installment and the total cost before you go to the branch.',
   },
   'not-spiti-mou': {
     title: '“Spiti mou II” · not a renovation program',
@@ -690,7 +690,7 @@ const GUIDE_BASIS: Record<string, string> = {
 const GUIDE_TEXT: Record<GuideId, (v: GuideVars) => GuideText> = {
   enfia: v => ({
     title: v.amount != null ? `ENFIA ${v.year}: ${f.fe(Number(v.amount))}` : 'ENFIA is still due',
-    next: v.amount != null ? 'Pay the instalments as they fall due.' : 'Enter the amount from the assessment notice on the property.',
+    next: v.amount != null ? 'Pay the installments as they fall due.' : 'Enter the amount from the assessment notice on the property.',
     detail: `The tax falls on ownership, not on use: it runs even when the property earns nothing. ${GUIDE_BASIS[String(v.basis)] ?? ''}`.trim(),
   }),
   'e2-vacant': v => ({
@@ -724,7 +724,7 @@ const GUIDE_TEXT: Record<GuideId, (v: GuideVars) => GuideText> = {
     detail: 'Your lawyer and accountant will ask for proof of the lease and of the amount. Keep every demand with the date it was received.',
   }),
   'debt-instalments': v => ({
-    title: `Debts to AADE and e-EFKA: up to ${v.count} instalments`,
+    title: `Debts to AADE and e-EFKA: up to ${v.count} installments`,
     next: `Apply by ${f.date(String(v.applyBy))}.`,
     detail: 'It covers debts to the State, not to a bank or a servicer.',
   }),
@@ -856,8 +856,8 @@ export const PLAN_EN = {
   renovationAmount: 'Renovation amount',
   aMonthFor: 'a month for ',
   yearsTotalInterest: ' years · total interest ',
-  whatTheInstallmentIs: 'What the instalment is based on',
-  anIndicativeHomeImprovement: 'An indicative home improvement loan instalment at an assumed rate of ',
+  whatTheInstallmentIs: 'What the installment is based on',
+  anIndicativeHomeImprovement: 'An indicative home improvement loan installment at an assumed rate of ',
   over: ' over ',
   yearsTodaySRates: ' years. Today’s rates and fees are compared in the “',
   reference: 'Reference',

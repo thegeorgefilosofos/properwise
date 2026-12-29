@@ -96,8 +96,8 @@ export default function Page() {
     {
       id: 'enfia', over: '3. ENFIA', title: 'How is ENFIA calculated and paid?',
       body: <>
-        <p className="lg-p"><strong style={STRONG}>Example.</strong>{` A ${ENFIA_FLAT.sqm} m² flat on the third floor, ${ENFIA_FLAT.years} years old, with a zone price of ${f.feWhole(ENFIA_FLAT.price)} per m², has an ENFIA of about ${f.fe(ENFIA_FLAT.annual)} a year. The zone price is the official price per square metre of the area. The floor, the age and the total value of your properties count too. The guide `}<Link href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</Link> goes step by step and the <Link href="/en/enfia-calculator" className="lp-link" style={LINK}>ENFIA calculator</Link> gives the amount for a specific property.</p>
-        <p className="lg-p">{`The assessment is expected around ${longDateEn(issue.date)}. It is paid in one go or in up to ${ENFIA_INSTALMENTS} monthly instalments of at least ${f.feWhole(ENFIA_MIN_INSTALMENT)} each.`}</p>
+        <p className="lg-p"><strong style={STRONG}>Example.</strong>{` A ${ENFIA_FLAT.sqm} m² flat on the third floor, ${ENFIA_FLAT.years} years old, with a zone price of ${f.feWhole(ENFIA_FLAT.price)} per m², has an ENFIA of about ${f.fe(ENFIA_FLAT.annual)} a year. The zone price is the official price per square meter of the area. The floor, the age and the total value of your properties count too. The guide `}<Link href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</Link> goes step by step and the <Link href="/en/enfia-calculator" className="lp-link" style={LINK}>ENFIA calculator</Link> gives the amount for a specific property.</p>
+        <p className="lg-p">{`The assessment is expected around ${longDateEn(issue.date)}. It is paid in one go or in up to ${ENFIA_INSTALMENTS} monthly installments of at least ${f.feWhole(ENFIA_MIN_INSTALMENT)} each.`}</p>
         <p className="lg-p">If you are not tax-resident in Greece, you don’t get the discounts for low income, three or more children or disability, nor the small-settlement exemption (Articles 10, 13 and 17 of the Property Tax Code). You do get the automatic reduction, which depends only on the value of your property.</p>
         <p className="lg-p"><strong style={STRONG}>Is your E9 wrong?</strong>{` ${E9_FIX.en}`}</p>
       </>,
@@ -114,7 +114,7 @@ export default function Page() {
       id: 'deadlines', over: '5. Deadlines', title: 'Which deadlines does an owner abroad have?',
       body: <>
         <ul className="lg-ul">
-          <li><strong style={STRONG}>ENFIA:</strong>{` the assessment is issued around ${longDateEn(issue.date)}, then the instalments follow.`}</li>
+          <li><strong style={STRONG}>ENFIA:</strong>{` the assessment is issued around ${longDateEn(issue.date)}, then the installments follow.`}</li>
           <li><strong style={STRONG}>Income tax return:</strong>{` it is due by ${longDateEn(decl.date)}, with form E2 if the property is let.`}</li>
           <li><strong style={STRONG}>Form E9:</strong>{` it is filed only after a change, such as a purchase, a sale or an inheritance, by 31 January of the following year. The next deadline is ${longDateEn(e9.date)}.`}</li>
         </ul>
@@ -146,7 +146,7 @@ export default function Page() {
   return (
     <GuideShellEn share="en-guide-owning-from-abroad" el={ABROAD_GUIDE} path={PATH} h1={H1} description={DESC}
       about="Greek property taxes and deadlines for owners who live outside Greece"
-      quick={`Yes: living abroad, you still pay Greek taxes on your property in Greece. Every year you pay ENFIA, the property tax, on what you own on 1 January, in up to ${ENFIA_INSTALMENTS} instalments. If you let it, you also pay tax on the rent. You do it all online on myAADE, with a Greek tax number (AFM).`}
+      quick={`Yes: living abroad, you still pay Greek taxes on your property in Greece. Every year you pay ENFIA, the property tax, on what you own on 1 January, in up to ${ENFIA_INSTALMENTS} installments. If you let it, you also pay tax on the rent. You do it all online on myAADE, with a Greek tax number (AFM).`}
       glance={[
         { k: 'ENFIA', v: 'due wherever you live' },
         { k: 'Next assessment', v: `around ${longDateEn(issue.date)}` },
@@ -164,7 +164,7 @@ export default function Page() {
         E9_FIX.sourceEn,
         <><a href={ABROAD.fek188} {...EXT} hrefLang="el">Law 5355/2026, Article 16</a>{` (Government Gazette A 188/2026): ${pct(RATES.main)} for buyers resident outside the EU/EEA from ${f.date(FROM)}.`}</>,
         <><a href={ABROAD.law5100} {...EXT} hrefLang="el">Law 5100/2024, Article 64</a>{' (Government Gazette A 49/2024): Article 100 of the Migration Code, as replaced then; amended since.'}</>,
-        `ENFIA instalments and the yearly deadlines: the ${PRODUCT_NAME} tax calendar, with AADE’s announcements.`,
+        `ENFIA installments and the yearly deadlines: the ${PRODUCT_NAME} tax calendar, with AADE’s announcements.`,
       ]}
       faq={FAQ} faqTitle="What owners abroad ask"
       cta={{ title: 'ENFIA on your property', href: '/en/enfia-calculator', action: 'Estimate ENFIA',

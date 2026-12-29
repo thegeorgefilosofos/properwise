@@ -88,7 +88,7 @@ const FAQ: EnFaq[] = [
   },
   {
     q: 'What if the application is down on the last day?',
-    a: 'The landlord contacts AADE’s Taxpayer Service Centre, which records the request. The declaration is filed afterwards and the tax office (DOY) is told that the delay is not the taxpayer’s fault (Article 3(5)).',
+    a: 'The landlord contacts AADE’s Taxpayer Service Center, which records the request. The declaration is filed afterwards and the tax office (DOY) is told that the delay is not the taxpayer’s fault (Article 3(5)).',
   },
   {
     q: 'Why does the declaration matter to the tenant?',

@@ -246,14 +246,14 @@ function GuideBasis({ guide }: { guide: Guide }) {
  * προτάσεις, με τους αριθμούς από τη μηχανή όπως και το υπόλοιπο σώμα. Μόνο
  * σύμβολα σχεδίασης: απόσταση και γωνίες από το `T`, χρώματα από μεταβλητές.
  */
-export function GuideQuickAnswer({ children }: { children: ReactNode }) {
+export function GuideQuickAnswer({ children, label = 'Σύντομη απάντηση' }: { children: ReactNode; label?: string }) {
   // ΤΜΗΜΑ ΜΕ ΓΡΑΜΜΗ, ΟΧΙ ΚΟΥΤΙ (10/12/2026). Ήταν κάρτα με μπλε πλευρά σε
   // χρωματιστό φόντο· στη γλώσσα της αρχικής C είναι λεπτή γραμμή από πάνω,
   // ετικέτα σε αραιά κεφαλαία και η απάντηση λίγο μεγαλύτερη από το σώμα
   // (globals.css, `.gd-quick*`).
   return (
-    <section aria-label="Σύντομη απάντηση" className="gd-quick">
-      <div className="gd-quick-k">Σύντομη απάντηση</div>
+    <section aria-label={label} className="gd-quick">
+      <div className="gd-quick-k">{label}</div>
       <p className="gd-quick-p">{children}</p>
     </section>
   );

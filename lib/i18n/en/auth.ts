@@ -78,7 +78,7 @@ export const AUTH_EN = {
     oneMore: 'One more step',
     oauthConsent: ['Before you continue with ', ', you need to accept the Terms of use and read the Privacy Policy.'] as const,
     continue: 'Continue',
-    cancelling: 'Cancelling…', cancel: 'Cancel',
+    cancelling: 'Canceling…', cancel: 'Cancel',
     freshDeleted: 'If you cancel, the account that was just created is deleted.',
     mailTitle: 'Check your email',
     mailBody: (subscribe: boolean) =>

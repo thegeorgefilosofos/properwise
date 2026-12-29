@@ -278,7 +278,8 @@ function footFor(locale: Locale, entry: SignupEntry) {
       // ΤΟ ΑΠΟΡΡΗΤΟ ΜΙΑ ΦΟΡΑ (23/11/2026). Στα αγγλικά δεν υπάρχει σελίδα
       // μεθοδολογίας για πέμπτη γραμμή της Εμπιστοσύνης· το «Privacy» μένει
       // στη στήλη και φεύγει από τη γραμμή του τέλους, αντί να φαίνεται δύο φορές.
-      privacy: null as [string, string] | null,
+      // Στην κάτω γραμμή, όπως στα ελληνικά: η στήλη «Trust» έχει πέντε γραμμές.
+      privacy: enLinks([e.privacy])[0] ?? null,
       siteMap: enLinks([e.siteMap])[0] ?? null,
       social: e.social,
       cols: [
@@ -416,8 +417,8 @@ export function PublicFooter({ locale = 'el', home = false, entry = 'other' }: {
             {f.privacy && <>
             <Link href={f.privacy[0]} className="lp-link" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, whiteSpace: 'nowrap' }}>{f.privacy[1]}</Link>
             </>}
-            {/* Ο χάρτης και, μόνο στα ελληνικά, το «Τι νέο» (app/nea): οι στήλες έχουν ήδη πέντε γραμμές. */}
-            {[f.siteMap, locale === 'en' ? null : ['/nea', 'Τι νέο']].map(l => l && <Fragment key={l[0]}>
+            {/* Ο χάρτης και το «Τι νέο» (app/nea): οι στήλες έχουν ήδη πέντε γραμμές. */}
+            {[f.siteMap, locale === 'en' ? enLinks([CHROME_EN.foot.whatsNew])[0] : ['/nea', 'Τι νέο']].map(l => l && <Fragment key={l[0]}>
             <span className="po-foot-sep" aria-hidden="true"> · </span>
             <Link href={l[0]} className="lp-link" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, whiteSpace: 'nowrap' }}>{l[1]}</Link>
             </Fragment>)}

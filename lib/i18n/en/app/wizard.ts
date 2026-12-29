@@ -173,12 +173,12 @@ export const WIZARD_EN = {
   taxNoteRent: (annual: number) => `Indicative, for income of ${f.fe(annual)} a year.`,
   /** «11 instalments of 26,66€ and one of 26,74€.» (enfiaSplitParts). */
   split: (parts: { n: number; amount: number }[]) => {
-    const many = (n: number, a: number) => (n === 1 ? `one instalment of ${f.fe(a)}` : `${n} instalments of ${f.fe(a)}`);
+    const many = (n: number, a: number) => (n === 1 ? `one installment of ${f.fe(a)}` : `${n} installments of ${f.fe(a)}`);
     const [a, b] = parts;
     if (!a) return '';
     return b ? `${many(a.n, a.amount)} and one of ${f.fe(b.amount)}.` : `${many(a.n, a.amount)}.`;
   },
-  fromAmount: 'The instalments follow from the amount.',
+  fromAmount: 'The installments follow from the amount.',
   /** Η γραμμή κάτω από το ποσό: τίτλος και ημερομηνία από την ίδια την υποχρέωση. */
   row: (row: TaxDeadlineRow, o: { paidOff?: boolean; single?: boolean; head?: number; monthOnly?: boolean }): [string, string] | null => {
     const ob = row.ob;
@@ -186,7 +186,7 @@ export const WIZARD_EN = {
     const when = ob.confidence === 'statutory' && !o.monthOnly ? f.date(ob.date) : monthYearEn(ob.date);
     const title = o.head != null ? `ENFIA ${o.head}`
       : ob.kind === 'income-decl' ? 'Income tax return'
-      : o.paidOff ? (o.single ? obligationTitleEn(ob as TaxObligation) : 'Last instalment')
+      : o.paidOff ? (o.single ? obligationTitleEn(ob as TaxObligation) : 'Last installment')
       : `${obligationTitleEn(ob as TaxObligation)} ${row.amount != null ? f.fe(row.amount) : ''}`.trim();
     return [title, when];
   },
@@ -224,7 +224,7 @@ export const WIZARD_EN = {
     endBeforeStart: 'The end date can’t be before the start date.',
     needsDpa: 'The tenant’s details need the data processing agreement to be accepted.',
     notSaved: 'The property was saved, but the tenant wasn’t',
-    noInstalments: (err: string) => `The tenant was saved, but the rent instalments weren’t created. ${err}`,
+    noInstalments: (err: string) => `The tenant was saved, but the rent installments weren’t created. ${err}`,
   },
 };
 

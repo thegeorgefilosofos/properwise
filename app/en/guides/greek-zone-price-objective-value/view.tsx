@@ -71,7 +71,7 @@ const FAQ: EnFaq[] = [
   },
   {
     q: 'Is the zone price the same as the objective value?',
-    a: `No. The zone price is a price per square metre for the whole area. The objective value is the total amount for your own property: the zone price times the floor area, adjusted for its floor, age and position (Article 4(1) of ${LAW}).`,
+    a: `No. The zone price is a price per square meter for the whole area. The objective value is the total amount for your own property: the zone price times the floor area, adjusted for its floor, age and position (Article 4(1) of ${LAW}).`,
   },
   {
     q: 'Can I see what the price was in the past?',
@@ -96,7 +96,7 @@ const EXT = { target: '_blank', rel: 'noopener noreferrer', hrefLang: 'el', clas
 const STRONG = { color: 'var(--text-primary)' } as const;
 
 const QUICK = `Look it up on the official map, ${MAP_HOST}, by address. No login is needed. The zone price is the official price `
-  + 'per square metre of an area. Multiply it by the floor area, adjust it for the floor and the age of the building, and '
+  + 'per square meter of an area. Multiply it by the floor area, adjust it for the floor and the age of the building, and '
   + `you get the objective value of the property (Article 4 of ${LAW}).`;
 
 const SECTIONS = [
@@ -110,7 +110,7 @@ const SECTIONS = [
   {
     id: 'definitions', over: '2. Definitions', title: 'What are the zone price and the objective value?',
     body: <>
-      <p className="lg-p">{`The zone price (timi zonis) is the official price per square metre of an area. The Ministry of Finance divides the country into zones and sets one price for each. It is the starting point of the calculation, not the price homes sell for (Article 4(1) and (2) of ${LAW}).`}</p>
+      <p className="lg-p">{`The zone price (timi zonis) is the official price per square meter of an area. The Ministry of Finance divides the country into zones and sets one price for each. It is the starting point of the calculation, not the price homes sell for (Article 4(1) and (2) of ${LAW}).`}</p>
       <p className="lg-p">The objective value (antikeimeniki axia) is the value the Greek state works out for your own property: the zone price times the floor area, times a set of coefficients. A coefficient is a number that raises or lowers the value. It depends on the floor, the age, the quality of construction, the position in the city block and how commercial the street is.</p>
       <p className="lg-p"><strong style={STRONG}>Example.</strong>{` A ${ENFIA_FLAT.sqm} m² flat on the third floor, ${ENFIA_FLAT.years} years old, with a zone price of ${f.feWhole(EX_PRICE)}: ${ENFIA_FLAT.sqm} × ${f.feWhole(EX_PRICE)} × ${f.fn(EX_COEF.floor, 2)} (floor) × ${f.fn(EX_COEF.age, 2)} (age) = ${f.feWhole(ENFIA_FLAT.value)}. This is the value ENFIA uses for it (Article 6 of ${LAW}). For a sale or a parental gift, the calculation takes in more details: work it out on the official map.`}</p>
       <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`Some areas have no zone price. There, AADE, the Greek tax authority, sets a provisional value within ${OBJECTIVE.provisionalWorkdays} working days of your declaration. If you agree with it, you accept it by filing an amended declaration within ${OBJECTIVE.acceptMonths} months (Article 3(2)(a)).`}</div>
@@ -143,8 +143,8 @@ const SECTIONS = [
   {
     id: 'where-it-counts', over: '4. Uses', title: 'Where does the zone price count?',
     body: <>
-      <p className="lg-p">In almost every property tax. The objective value is the basis for the tax when a property changes hands: a sale (see <Link href="/en/property-purchase-costs" className="lp-link" style={LINK}>purchase costs</Link>), a <Link href="/en/guides/parental-gift-property-greece" className="lp-link" style={LINK}>parental gift</Link>, a donation or an <Link href="/en/guides/inheriting-property-in-greece" className="lp-link" style={LINK}>inheritance</Link> (Article 4(1)). In a sale, if the price paid is higher, the tax is worked out on the price paid. For ENFIA, the zone price decides how much tax you pay for each square metre.</p>
-      <p className="lg-p"><strong style={STRONG}>Example.</strong>{` With a zone price of ${f.feWhole(EX_PRICE)}, the ${ENFIA_FLAT.sqm} m² flat falls in the band from ${f.feWhole(EX_RANGE[0])} to ${f.feWhole(EX_RANGE[1])}. The base tax there is ${f.feRate(EX_TAX)} per square metre. With the floor, the age and the automatic reduction, its ENFIA comes to ${f.fe(ENFIA_FLAT.annual)} a year.`}</p>
+      <p className="lg-p">In almost every property tax. The objective value is the basis for the tax when a property changes hands: a sale (see <Link href="/en/property-purchase-costs" className="lp-link" style={LINK}>purchase costs</Link>), a <Link href="/en/guides/parental-gift-property-greece" className="lp-link" style={LINK}>parental gift</Link>, a donation or an <Link href="/en/guides/inheriting-property-in-greece" className="lp-link" style={LINK}>inheritance</Link> (Article 4(1)). In a sale, if the price paid is higher, the tax is worked out on the price paid. For ENFIA, the zone price decides how much tax you pay for each square meter.</p>
+      <p className="lg-p"><strong style={STRONG}>Example.</strong>{` With a zone price of ${f.feWhole(EX_PRICE)}, the ${ENFIA_FLAT.sqm} m² flat falls in the band from ${f.feWhole(EX_RANGE[0])} to ${f.feWhole(EX_RANGE[1])}. The base tax there is ${f.feRate(EX_TAX)} per square meter. With the floor, the age and the automatic reduction, its ENFIA comes to ${f.fe(ENFIA_FLAT.annual)} a year.`}</p>
       <p className="lg-p">The guide <Link href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</Link> shows the whole formula with worked examples.</p>
       <p className="lg-p">From 2027, the municipal charge on the electricity bill is based on the same value. It is called the Local Development Charge (Telos Topikis Anaptyxis).</p>
     </>,

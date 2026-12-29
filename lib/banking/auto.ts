@@ -28,7 +28,7 @@ export const eligible = (userId: string, env: Env): boolean =>
 
 export function settledMessage(list: readonly Settled[], lang: Locale): PushMessage {
   const total = fe(list.reduce((s, x) => s + x.amount, 0)), one = list.length === 1 ? list[0] : null;
-  if (lang === 'en') return { title: 'Rent received', body: `${one ? `${MONTHS_EN[one.month - 1] ?? ''} rent` : `${list.length} instalments`}, ${total}. Marked as paid.`.trim(), url: PUSH_URL, lang };
+  if (lang === 'en') return { title: 'Rent received', body: `${one ? `${MONTHS_EN[one.month - 1] ?? ''} rent` : `${list.length} installments`}, ${total}. Marked as paid.`.trim(), url: PUSH_URL, lang };
   const g = one ? MONTHS_GEN[one.month - 1] : '';
   return { title: 'Μπήκε το ενοίκιο', body: `${one ? `Ενοίκιο${g ? ` ${g}` : ''}` : `${list.length} δόσεις`}, ${total}. Σημειώθηκε ως πληρωμένο.`, url: PUSH_URL };
 }

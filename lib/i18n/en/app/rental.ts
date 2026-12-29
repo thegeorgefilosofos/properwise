@@ -15,14 +15,14 @@ const SEASON_OCC_EN: Record<Season, string> = { peak: 'Peak season', high: 'High
 
 export const RENTAL_EN = {
   // ── Χειροποίητα: εποχές, αργίες, παράγοντες, βήματα του καθαρού ──
-  calNote: 'Suggestions that don’t change your channels. The stronger the colour, the higher the price. Tap a day to see where it comes from.',
+  calNote: 'Suggestions that don’t change your channels. The stronger the color, the higher the price. Tap a day to see where it comes from.',
   months: MONTHS_EN,
   days: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as readonly string[],
   seasonLabel: { peak: 'Peak', high: 'High', mid: 'Mid', low: 'Low' } as Record<Season, string>,
   seasonPhrase: { peak: 'peak season', high: 'high season', mid: 'mid season', low: 'low season' } as Record<Season, string>,
   /** Ανά «ΜΜ-ΗΗ» του FIXED_HOLIDAYS. */
   holidays: {
-    '01-01': 'New Year’s Day', '01-06': 'Epiphany', '03-25': 'Independence Day', '05-01': 'Labour Day',
+    '01-01': 'New Year’s Day', '01-06': 'Epiphany', '03-25': 'Independence Day', '05-01': 'Labor Day',
     '08-15': 'Assumption Day', '10-28': 'Ochi Day', '12-25': 'Christmas Day', '12-26': 'Synaxis of the Theotokos',
     '12-31': 'New Year’s Eve',
   } as Record<string, string>,
@@ -51,7 +51,7 @@ export const RENTAL_EN = {
     municipal: `${municipalRate} of the gross, where the small-owner exemption doesn’t apply.`,
     shortfall: 'Owed to the state per night. As long as it isn’t recorded as collected from the guest, you pay it.',
     tax: 'Calculated on the GROSS, not on what’s left after expenses. That’s why it weighs more than people expect.',
-    net: negative ? 'Negative: expenses, levies and tax exceed the year’s income.' : 'Cash left after expenses, levies and tax. Loan instalments aren’t included.',
+    net: negative ? 'Negative: expenses, levies and tax exceed the year’s income.' : 'Cash left after expenses, levies and tax. Loan installments aren’t included.',
   } as Record<string, string>)[key],
   /** Η γραμμή του ΑΜΑ (lib/property/ama.ts, AMA_COPY), με τον αριθμό από το AMA_DEACTIVATED. */
   amaCopy: {
@@ -99,7 +99,7 @@ export const RENTAL_EN = {
   noRecordedStayShows: 'No recorded stay shows a platform commission, so it isn’t included in the calculation.',
   taxIsCalculatedOn: (p0: string | number, p1: string | number) => `Tax is calculated on ${p0} of the gross (presumptive deduction ${p1}) with the rental income scale, not on what’s left after expenses.`,
   taxIsCalculatedOn2: 'Tax is calculated on net profit, after expenses.',
-  enfiaAndLoanInstalments: (p0: string | number) => ` ENFIA and loan instalments aren’t included: the Income statement in ${p0} subtracts them.`,
+  enfiaAndLoanInstalments: (p0: string | number) => ` ENFIA and loan installments aren’t included: the Income statement in ${p0} subtracts them.`,
   suggestedPricePerNight: 'Suggested price per night from your own data and Greek seasonality. The prices are suggestions: you apply them yourself on your channels.',
   more: 'More',
   exportToExcelIn: 'Export to Excel (in Greek)',
@@ -173,7 +173,7 @@ export const RENTAL_EN = {
   withoutAnAmountBreakdown: ' without an amount breakdown into gross, commission and levy: the gross is an estimate until you fill in the breakdown.',
   youHave: 'You have ',
   recordedNightsAtThis: ' recorded nights at this property. Occupancy appears once ',
-  actualNightsInA: '+ actual nights in a season are collected. Below that the number would be a guess labelled as a measurement.',
+  actualNightsInA: '+ actual nights in a season are collected. Below that the number would be a guess labeled as a measurement.',
   // ── AmaStrip.tsx ──
   yourPropertiesCouldnT: 'Your properties couldn’t be read',
   theRegistryNumberWasn: 'The registry number wasn’t saved',
