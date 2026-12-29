@@ -1214,7 +1214,7 @@ export function EmptyState({ title, hint, action, icon, page, points }: { title:
         {icon && <span aria-hidden style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--text-tertiary)', flexShrink: 0 }}>{icon}</span>}
         <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-secondary)' }}>{title}</span>
       </div>
-      {hint && <div style={{ fontSize: 12, lineHeight: 1.6, textWrap: 'pretty' as const }}>{hint}</div>}
+      {hint && <div style={{ fontSize: 12, lineHeight: 1.6, textWrap: 'balance' as const }}>{hint}</div>}
       {action && <div style={{ marginTop: 14 }}>{action}</div>}
     </div>
   );
