@@ -30,6 +30,17 @@ export async function settleFromBank(
   // Ο ΠΛΗΡΩΤΗΣ ΕΙΝΑΙ ΣΤΟΙΧΕΙΟ ΤΡΙΤΟΥ (docs/legal/dpa.md §4, /terms#epexergasia):
   // χωρίς αποδοχή της σύμβασης επεξεργασίας δεν γράφεται ούτε η δόση ούτε η κίνηση.
   if (!(await ensureDpa(db))) return { ids: [], refused: 'dpa', rows: [] };
+  return writeSettlement(db, userId, list, method);
+}
+
+/**
+ * Η εγγραφή χωρίς την ερώτηση της σύμβασης. Μόνο για τον διακομιστή, που έχει
+ * ήδη δει την αποδοχή στα στοιχεία του χρήστη (lib/banking/rentSync.ts): εκεί δεν
+ * υπάρχει οθόνη να ρωτήσει.
+ */
+export async function writeSettlement(
+  db: bankStore.Db, userId: string, list: BankSettlement[], method: string,
+): Promise<{ ids: string[]; refused: SettleRefusal | null; rows: bankStore.BankMatch[] }> {
   const ok: string[] = [];
   for (const { payment, match } of list) {
     const { error } = await rentStore.markPaid(db, payment.id, payment.due_date, match.booked_on, method);

@@ -40,6 +40,7 @@ import { matchStatement, type AmountMismatch, type ExpectedRent, type MatchBy } 
 import { rentRf } from '@/lib/rent/reference';
 import { proofHtml } from './rentBankProof';
 import { openReport } from './reportPdf';
+import BankConnect, { BANK_ON } from './BankConnect';
 import { useReportBranding } from '@/lib/reportBranding';
 import { MONTHS_NOM } from '@/lib/core/months';
 import { athensToday } from '@/lib/core/time';
@@ -300,6 +301,8 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
           </div>
         </div>
       ))}
+
+      {BANK_ON && hasAccount && !edit && <BankConnect onChanged={onChanged} />}
 
       {error && <InfoBanner tone="warning">{error}</InfoBanner>}
 

@@ -319,7 +319,8 @@ Deno.serve(async (req) => {
       if (odErr) { console.error('[send-reminders] ληξιπρόθεσμες δόσεις:', odErr); skipped++; continue }
       // Μόνο δόσεις με non-null due_date αυστηρά πριν από σήμερα (belt-and-suspenders·
       // η .lt() ήδη αποκλείει NULL due_date στην Postgres).
-      const overdue = ((overdueRent || []) as RentPaymentsRow[]).filter(r => r.due_date != null && r.due_date < todayStr)
+      // Και όχι όσες ο ενοικιαστής δήλωσε πληρωμένες: περιμένουν επιβεβαίωση, όχι όχληση.
+      const overdue = ((overdueRent || []) as RentPaymentsRow[]).filter(r => r.due_date != null && r.due_date < todayStr && r.tenant_declared !== true)
       if (!overdue.length) continue
 
       const overdueIds = overdue.map(r => r.id)

@@ -79,3 +79,38 @@ export function needingAttention<T extends { state: ConsentState }>(cs: readonly
     .slice()
     .sort((a, b) => Number(a.state.usable) - Number(b.state.usable));
 }
+
+// ── Οι εγγραφές ──────────────────────────────────────────────────────────────
+// Τη γραμμή τη γράφει ο χρήστης με τη δική του ταυτότητα (RLS). Το αναγνωριστικό
+// του παρόχου (`bank_connection_refs`) το αγγίζει μόνο ο πελάτης υπηρεσίας.
+
+/** Νέα σύνδεση, ή η ίδια γραμμή ξανά αν υπάρχει ήδη για αυτή την τράπεζα. */
+export async function begin(db: Db, userId: string, c: { provider: AisProviderId; institutionId: string; institutionName: string }): Promise<{ id: string | null; error: string }> {
+  const live = await db.from(TABLE).select('id').eq('user_id', userId).eq('institution_id', c.institutionId).neq('status', 'revoked').maybeSingle();
+  if (live.error) return { id: null, error: live.error.message };
+  if (live.data) return { id: String(live.data.id), error: '' };
+  const { data, error } = await db.from(TABLE).insert({
+    user_id: userId, provider: c.provider, institution_id: c.institutionId, institution_name: c.institutionName, status: 'pending',
+  }).select('id').single();
+  return { id: data ? String(data.id) : null, error: error?.message ?? '' };
+}
+
+export interface ConnectionPatch { status?: ConnectionStatus; consent_expires_at?: string | null; last_sync_at?: string; last_error?: string | null }
+export const patch = (db: Db, userId: string, id: string, p: ConnectionPatch) =>
+  db.from(TABLE).update({ ...p, updated_at: new Date().toISOString() }).eq('id', id).eq('user_id', userId);
+
+/** ΜΟΝΟ με πελάτη υπηρεσίας (20261229130000): η συνάρτηση ζητά και τον κάτοχο. */
+export async function saveRef(service: Db, userId: string, id: string, externalRef: string): Promise<{ error: string }> {
+  const { data, error } = await service.rpc('bank_ref_save', { p_connection: id, p_user: userId, p_ref: externalRef });
+  return { error: error?.code ?? (data === true ? '' : 'not-owned') };
+}
+/** ΜΟΝΟ με πελάτη υπηρεσίας. Αποτυχία και «δεν υπάρχει» ξεχωρίζουν. */
+export async function refOf(service: Db, userId: string, id: string): Promise<{ ref: string | null; error: string }> {
+  const { data, error } = await service.rpc('bank_ref_of', { p_connection: id, p_user: userId });
+  return { ref: typeof data === 'string' && data ? data : null, error: error?.code ?? '' };
+}
+/** ΜΟΝΟ με πελάτη υπηρεσίας: ποιοι χρήστες έχουν ενεργή σύνδεση. */
+export async function activeUsers(service: Db): Promise<{ ids: string[]; error: string }> {
+  const { data, error } = await service.from(TABLE).select('user_id').eq('status', 'active').limit(1000);
+  return { ids: [...new Set((data ?? []).map(r => String(r.user_id)))], error: error?.code ?? '' };
+}

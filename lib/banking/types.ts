@@ -90,7 +90,7 @@ export interface ProviderTxn {
 }
 
 /**
- * Η ΔΙΕΠΑΦΗ ΤΟΥ ΠΑΡΟΧΟΥ. Τέσσερις ενέργειες, όσο λίγες γίνεται.
+ * Η ΔΙΕΠΑΦΗ ΤΟΥ ΠΑΡΟΧΟΥ. Εξι ενέργειες, όσο λίγες γίνεται.
  *
  * Καμία δεν επιστρέφει token και καμία δεν δέχεται διαπιστευτήρια χρήστη:
  * η πιστοποίηση γίνεται στην τράπεζα, μέσα από το `authUrl` που επιστρέφει το
@@ -107,6 +107,14 @@ export interface AisProvider {
    */
   startConnection(input: { institutionId: string; redirectUrl: string; reference: string }):
     Promise<{ externalRef: string; authUrl: string; consentExpiresAt: string | null }>;
+  /**
+   * Ο χρήστης γύρισε από την τράπεζα: ο κωδικός της επιστροφής γίνεται σύνδεση.
+   * Με `rentIban`, κρατιέται μόνο ο λογαριασμός είσπραξης αν υπάρχει ανάμεσά τους.
+   */
+  finishConnection(code: string, rentIban: string | null):
+    Promise<{ externalRef: string; consentExpiresAt: string | null; accounts: number; rentAccount: boolean }>;
+  /** Διακοπή και στην πλευρά της τράπεζας όπου γίνεται. */
+  close(externalRef: string): Promise<void>;
   /** Η κατάσταση μιας σύνδεσης, όπως τη βλέπει ο πάροχος. */
   connectionStatus(externalRef: string): Promise<{ status: ConnectionStatus; consentExpiresAt: string | null }>;
   /** Οι κινήσεις μιας σύνδεσης, από την ημερομηνία και μετά. */
