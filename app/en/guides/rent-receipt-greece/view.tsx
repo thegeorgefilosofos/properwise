@@ -150,7 +150,7 @@ const SECTIONS: readonly EnSection[] = [
   {
     id: 'template', over: '4. Template', title: 'How is it written? A rent receipt template',
     body: <>
-      <p className="lg-p">Copy the text, then print two copies, or fill it in and send it by email. For a tenant who reads Greek, the same template is in the <LocaleLink to="el" href={EL} className="lp-link">Greek version of this guide</LocaleLink>.</p>
+      <p className="lg-p">Copy the text, then print two copies, or fill it in and send it by email. For a tenant who reads Greek, the same template is in the <LocaleLink to="el" href={EL} className="lp-link" style={LINK}>Greek version of this guide</LocaleLink>.</p>
       <div className="lg-note">A general template for information. It does not replace advice from a lawyer or an accountant. Fill in the blanks and keep one copy for each side.</div>
       <LegalForm lines={RECEIPT} label="Rent receipt template" lang="en" />
     </>,
@@ -164,7 +164,7 @@ const SECTIONS: readonly EnSection[] = [
         <li><strong style={STRONG}>When a parent pays for a student,</strong> the payment reference or the receipt gives the tenant’s name, the month and the property.</li>
         <li><strong style={STRONG}>Keep receipts at least as long as the rent can be claimed.</strong>{` Claims for rent lapse ${YEARS}\u00a0years from the end of the year (Articles 250 and 253). For ${EX_YEAR} rent, that is until ${EX_UNTIL}.`}</li>
       </ul>
-      <p className="lg-p" style={{ marginTop: 16 }}>The state rent rebate is not worked out from receipts. It is based on the tenant’s income tax return.</p>
+      <p className="lg-p" style={{ marginTop: 16 }}>The state rent rebate is not worked out from receipts. It is based on the tenant’s income tax return. The amounts and the income limits are in the <Link href="/en/guides/rent-rebate-greece" className="lp-link" style={LINK}>rent rebate guide</Link>.</p>
     </>,
   },
   {

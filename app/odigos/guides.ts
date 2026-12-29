@@ -127,7 +127,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Η δήλωση πληροφοριακών στοιχείων μίσθωσης στο myAADE: ποιος την κάνει, τι χρειάζεται, '
         + 'η προθεσμία, η τροποποίηση, η σιωπηρή παράταση, η λύση και η αποδοχή του ενοικιαστή.',
     published: '2026-12-22',
-    updated: '2026-12-27',
+    updated: '2026-12-29',
     tools: ['/symplirosi-e2', '/ypologismos-forou-enoikion'],
     topic: 'enoikia',
     rules: ['guide-lease-pol1162', 'lease-declaration', 'info-declaration-fine'],
@@ -283,7 +283,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ποιος παίρνει την επιστροφή ενοικίου, με ποια όρια εισοδήματος και περιουσίας, '
         + 'πόση είναι και πότε πληρώνεται.',
     published: '2026-12-22',
-    updated: '2026-12-27',
+    updated: '2026-12-29',
     tools: ['/anaprosarmogi-enoikiou', '/ypologismos-forou-enoikion'],
     topic: 'enoikia',
     rules: ['rent-rebate', 'guide-lease-pol1162'],
@@ -394,7 +394,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Τι είναι το πρωτόκολλο παράδοσης και παραλαβής μισθίου, τι γράφει και τι προσέχουν '
         + 'ενοικιαστής και ιδιοκτήτης, με υπόδειγμα για την έναρξη και τη λήξη.',
     published: '2026-12-27',
-    updated: '2026-12-27',
+    updated: '2026-12-29',
     tools: ['/anaprosarmogi-enoikiou'],
     topic: 'enoikia',
     rules: ['civil-lease', 'guide-lease-pol1162'],
@@ -418,7 +418,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Το ΤΑΠ και ο φόρος ηλεκτροδοτούμενων χώρων γίνονται ένα τέλος. '
         + 'Ποιος το πληρώνει στη μίσθωση, πόσο είναι και ποιος απαλλάσσεται.',
     published: '2026-12-28',
-    updated: '2026-12-28',
+    updated: '2026-12-29',
     tools: ['/kathari-apodosi', '/sygkrisi-timologion-revmatos'],
     topic: 'enfia',
     rules: ['local-development-levy'],

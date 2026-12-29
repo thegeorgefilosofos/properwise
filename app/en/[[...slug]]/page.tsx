@@ -30,6 +30,9 @@ import * as guideGift from '../guides/parental-gift-property-greece/view';
 import * as guideZone from '../guides/greek-zone-price-objective-value/view';
 import * as guideReceipt from '../guides/rent-receipt-greece/view';
 import * as guideUnpaid from '../guides/tenant-not-paying-rent-greece/view';
+import * as guideRebate from '../guides/rent-rebate-greece/view';
+import * as guideHandover from '../guides/property-handover-report-greece/view';
+import * as guideLocalCharge from '../guides/local-development-charge-greece/view';
 import * as accountants from '../for-accountants/view';
 import * as enfia from '../enfia-calculator/view';
 import * as mortgage from '../mortgage-calculator/view';
@@ -135,6 +138,9 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   ['/en/guides/greek-zone-price-objective-value', { view: guideZone }],
   ['/en/guides/rent-receipt-greece', { view: guideReceipt }],
   ['/en/guides/tenant-not-paying-rent-greece', { view: guideUnpaid }],
+  ['/en/guides/rent-rebate-greece', { view: guideRebate }],
+  ['/en/guides/property-handover-report-greece', { view: guideHandover }],
+  ['/en/guides/local-development-charge-greece', { view: guideLocalCharge }],
   ['/en/guides/greek-property-tax-calendar', { view: guideCalendar }],
   ['/en/guides/commercial-rent-cap-greece-2026', { view: guideRentCap }],
   ['/en/guides/spiti-mou-3-greek-home-loan-program', { view: guideSpiti }],

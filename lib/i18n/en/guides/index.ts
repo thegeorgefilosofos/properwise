@@ -116,6 +116,21 @@ const GUIDES_EN: readonly EnGuide[] = [
     title: 'Your tenant in Greece is not paying: step by step',
     desc: 'Notice, eviction order and enforcement in order, with the earliest dates, the cost and how unpaid rent is kept out of your tax.',
   },
+  {
+    el: '/odigos/epistrofi-enoikiou', topic: 'enoikia',
+    title: 'Greece’s annual rent rebate for tenants',
+    desc: 'Who gets the yearly rent rebate, how much it is, when it is paid and what the lease declaration has to do with it.',
+  },
+  {
+    el: '/odigos/protokollo-paradosis-paralavis-misthiou', topic: 'enoikia',
+    title: 'Handover report for a rental in Greece, with a template',
+    desc: 'What a handover report records when the keys change hands, why both sides sign it and a template to copy.',
+  },
+  {
+    el: '/odigos/telos-topikis-anaptyxis', topic: 'enfia',
+    title: 'Greece’s Local Development Charge from 2027',
+    desc: 'Which municipal charges it replaces on the electricity bill, how it is worked out and who pays it.',
+  },
 ];
 
 /** Οι οδηγοί με αγγλική σελίδα, με τη διαδρομή της. */

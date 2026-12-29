@@ -43,6 +43,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "0spsraw",
     "alt": "ENFIA 2026: payment and installments"
   },
+  "en-guide-handover-report": {
+    "d": "0j8sbvy",
+    "alt": "Handover report for a rental in Greece, with a template"
+  },
   "en-guide-inheritance": {
     "d": "07hnvr2",
     "alt": "Inheriting property in Greece: tax, acceptance and deadlines"
@@ -50,6 +54,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-guide-lease-declaration": {
     "d": "0n1y3pn",
     "alt": "Declaring a lease in Greece on myAADE"
+  },
+  "en-guide-local-charge": {
+    "d": "1u2am5x",
+    "alt": "Greece’s Local Development Charge from 2027"
   },
   "en-guide-net-yield": {
     "d": "0f1vftw",
@@ -78,6 +86,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-guide-rent-cap": {
     "d": "0k7xmi9",
     "alt": "The cap on commercial rent increases"
+  },
+  "en-guide-rent-rebate": {
+    "d": "1cnmbip",
+    "alt": "Greece’s annual rent rebate for tenants"
   },
   "en-guide-rent-receipt": {
     "d": "05rl808",
@@ -203,7 +215,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Απόδειξη ενοικίου: πότε χρειάζεται, τι γράφει και υπόδειγμα"
   },
   "odigos-dilosi-misthosis-taxisnet": {
-    "d": "18z0wkv",
+    "d": "0mxzfwh",
     "alt": "Δήλωση μίσθωσης στο myAADE (Taxisnet): προθεσμία, αλλαγή και λύση"
   },
   "odigos-diorthosi-e9": {
@@ -227,7 +239,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ενοίκιο μέσω τράπεζας"
   },
   "odigos-epistrofi-enoikiou": {
-    "d": "0cu9873",
+    "d": "095rri5",
     "alt": "Επιστροφή ενοικίου: ποιος τη δικαιούται, πότε και πόση"
   },
   "odigos-forologia-enoikion-2026": {
@@ -267,7 +279,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Πώς υπολογίζεται ο ΕΝΦΙΑ"
   },
   "odigos-protokollo-paradosis-paralavis-misthiou": {
-    "d": "0izxsac",
+    "d": "1pyz592",
     "alt": "Πρωτόκολλο παράδοσης και παραλαβής μισθίου, με υπόδειγμα"
   },
   "odigos-spiti-mou-3-ti-allazei": {
@@ -275,7 +287,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει"
   },
   "odigos-telos-topikis-anaptyxis": {
-    "d": "14h7hy9",
+    "d": "1k66bog",
     "alt": "Τέλος Τοπικής Ανάπτυξης: ποιος το πληρώνει και πόσο"
   },
   "odigos-timi-zonis-antikeimeniki-axia": {

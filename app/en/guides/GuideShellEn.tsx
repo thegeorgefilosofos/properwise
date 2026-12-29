@@ -34,7 +34,7 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
   h1: string; description: string; about: string;
   intro: ReactNode; sections: readonly EnSection[]; sources: readonly ReactNode[];
   faq: readonly EnFaq[]; faqTitle: string;
-  cta: { title: string; href: string; action: string; body: ReactNode };
+  cta: { title: string; href: string; action: string; body: ReactNode; over?: string };
   /** Ο υπολογισμός απαντά στην ίδια ερώτηση με τον οδηγό; Αλλιώς ο σύνδεσμός του δεν μπαίνει πριν από το κείμενο. */
   early?: boolean;
   /** The answer-first summary (40 to 60 words), numbers from code, as in the Greek guides. */
@@ -129,7 +129,7 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
             <ul className="lg-ul">{sources.map((s, i) => <li key={i}>{refsOnly(s)}</li>)}</ul>
           </div>
           {/* `gd-end-cta`: από τα 1100 το κουμπί της στήλης οδηγεί ήδη στον ίδιο υπολογισμό. */}
-          <GuideCta over={S.calcOver} note={S.calcNote} title={cta.title} href={cta.href} action={cta.action}>{refsOnly(cta.body)}</GuideCta>
+          <GuideCta over={cta.over ?? S.calcOver} note={S.calcNote} title={cta.title} href={cta.href} action={cta.action}>{refsOnly(cta.body)}</GuideCta>
           <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
             <SectionHead over={S.faqOver} title={faqTitle} />
             <div style={{ borderBottom: '1px solid var(--border-subtle)' }}>
