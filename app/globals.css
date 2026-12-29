@@ -3941,7 +3941,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gl-figs { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .gl-figs > * { display: flex; flex-direction: column; justify-content: space-between; }
 @media (max-width: 560px) { .gl-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gl-figs > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
-.wiz-tenant-days { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+/* Τρεις ίσες στήλες: με τύλιγμα, στα 320 η τρίτη ημέρα έμενε μόνη σε δεύτερη σειρά. */
+.wiz-tenant-days { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wiz-tenant-days > span { grid-column: 1 / -1; font-size: var(--fs-note); color: var(--text-secondary); }
+.wiz-tenant-days > button { justify-content: center; padding-inline: 4px !important; white-space: nowrap; }
 
 /* ΤΟ ΔΙΑΚΡΙΤΙΚΟ ΧΩΡΙΣΜΑ ΑΝΑΜΕΣΑ ΣΕ ΔΥΟ ΣΤΗΛΕΣ ΠΟΥ ΕΙΝΑΙ ΔΥΟ ΘΕΜΑΤΑ.
    Η δήλωση στο myAADE και οι φθορές είναι ξεχωριστά πράγματα που κάθονται

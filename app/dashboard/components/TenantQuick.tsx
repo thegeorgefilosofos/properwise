@@ -48,6 +48,7 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField }: {
 }) {
   const W = useAppEn('wizard');
   const [tenantName, setTenantName] = useState(start?.tenantName ?? '');
+  const daysId = useId();
   const [leaseStart, setLeaseStart] = useState(start?.leaseStart ?? '');
   const [leaseEnd, setLeaseEnd] = useState(start?.leaseEnd ?? '');
   const [leaseCategory, setLeaseCategory] = useState<LeaseCategory | ''>(start?.leaseCategory ?? '');
@@ -107,7 +108,8 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField }: {
         <Field label={W ? W.tenant.end : tenantLabelOf('tenant.lease_end')}><DatePicker value={leaseEnd} onChange={v => { setLeaseEnd(v); setEndSuggested(false); onTyped(); }} /></Field>
         {/* Ο ΜΗΝΑΣ ΑΡΧΙΖΕΙ ΣΥΝΗΘΩΣ ΤΗΝ 1η: ένα πάτημα αντί για ημερολόγιο και ημέρα. Σβήνουν μόλις γραφτεί. */}
         {!leaseStart && (
-          <div role="group" aria-label={W ? W.tenant.start : tenantLabelOf('tenant.lease_start')} className="wiz-tenant-days">
+          <div role="group" aria-labelledby={daysId} className="wiz-tenant-days">
+            <span id={daysId}>{W ? W.tenant.commonStart : 'Συνηθισμένη έναρξη'}</span>
             {startChoices(athensToday()).map(d => (
               <ChipToggle key={d} on={false} size="lg" onClick={() => { setLeaseStart(d); suggestEnd(d, category); onTyped(); }}>{grDate(d)}</ChipToggle>
             ))}

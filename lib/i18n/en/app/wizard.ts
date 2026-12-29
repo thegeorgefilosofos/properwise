@@ -207,6 +207,7 @@ export const WIZARD_EN = {
     category: 'Lease type',
     categories: { residential: 'Residential', commercial: 'Commercial' } as Record<'residential' | 'commercial', string>,
     start: 'Lease start',
+    commonStart: 'Common start dates',
     end: 'Lease end',
     without: 'Save without a tenant',
     newTitle: 'New tenant', rent: 'Monthly rent', allFields: 'All details', save: 'Save', savingNow: 'Saving…', added: 'Tenant added',
