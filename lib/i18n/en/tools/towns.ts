@@ -28,7 +28,7 @@ export const TOWN_EN: Readonly<Record<number, string>> = {
   6097: 'Evrotas', 6098: 'Zagora – Mouresi|Pelion Pilio', 6099: 'Zagori', 6100: 'Zakynthos|Zante', 6101: 'Zacharo', 6102: 'Ziros', 6103: 'Zitsa',
   6104: 'Zografou', 6105: 'Igoumenitsa', 6106: 'Ilida|Elis Amaliada', 6107: 'Ilioupoli', 6108: 'Irakleia|Serres',
   6109: 'Irakleio (Attica)|Heraklion Neo', 6325: 'Heraklion (Crete)|Irakleio', 6110: 'Thasos', 6111: 'Thermaikos|Peraia', 6112: 'Thermi',
-  6113: 'Thermo', 6114: 'Thessaloniki|Salonica', 6115: 'Thiva|Thebes', 6116: 'Santorini|Thira', 6117: 'Iasmos', 6118: 'Ierapetra',
+  6113: 'Thermo', 6114: 'Thessaloniki|Salonica Toumba Triandria', 6115: 'Thiva|Thebes', 6116: 'Santorini|Thira Fira Oia Imerovigli Kamari Perissa', 6117: 'Iasmos', 6118: 'Ierapetra',
   6119: 'Mesolongi|Messolonghi Iera Poli', 6120: 'Ios', 6121: 'Ithaca|Ithaki', 6122: 'Ikaria', 6123: 'Ilion', 6124: 'Istiaia – Aidipsos',
   6125: 'Ioannina|Giannena', 6126: 'Kavala', 6127: 'Kaisariani', 6128: 'Kalavryta', 6129: 'Kalamaria', 6130: 'Kalamata', 6132: 'Kallithea',
   6133: 'Kalymnos', 6202: 'Kamena Vourla', 6134: 'Kantanos – Selino', 6135: 'Karditsa', 6136: 'Karpathos', 6137: 'Karpenisi', 6138: 'Karystos',
@@ -49,7 +49,7 @@ export const TOWN_EN: Readonly<Record<number, string>> = {
   100049235: 'South Corfu|Notia Kerkyra', 6218: 'South Kynouria|Notia Leonidio', 6219: 'South Pelion|Notio Pilio', 6220: 'Xanthi', 6221: 'Xiromero',
   6222: 'Xylokastro – Evrostini', 6223: 'Oinousses', 6224: 'Oichalia', 6225: 'Orestiada', 6227: 'Lasithi Plateau|Oropedio', 6228: 'Orchomenos',
   6229: 'Pangaio', 6230: 'Paiania', 6231: 'Paionia|Polykastro', 6232: 'Palaio Faliro', 6233: 'Palamas', 6234: 'Pallini', 6235: 'Paxos|Paxoi',
-  6236: 'Papagou – Cholargos', 6237: 'Paranesti', 6238: 'Parga', 6239: 'Paros', 6240: 'Patmos', 6241: 'Patras', 6242: 'Pavlos Melas|Stavroupoli',
+  6236: 'Papagou – Cholargos', 6237: 'Paranesti', 6238: 'Parga', 6239: 'Paros|Parikia', 6240: 'Patmos', 6241: 'Patras', 6242: 'Pavlos Melas|Stavroupoli',
   6243: 'Piraeus|Peiraias Pireas', 6244: 'Pella|Giannitsa', 6245: 'Penteli', 6246: 'Perama', 6247: 'Peristeri', 6248: 'Petroupoli', 6249: 'Pineios',
   6250: 'Platanias', 6251: 'Polygyros', 6252: 'Poros', 6253: 'Preveza', 6254: 'Prespes', 6255: 'Prosotsani', 6256: 'Pydna – Kolindros',
   6257: 'Pylaia – Chortiatis', 6258: 'Pyli', 6259: 'Pylos – Nestor', 6260: 'Pyrgos', 6261: 'Pogoni', 6262: 'Rafina – Pikermi', 6263: 'Rethymno',
@@ -62,4 +62,27 @@ export const TOWN_EN: Readonly<Record<number, string>> = {
   6303: 'Hydra|Ydra', 6304: 'Faistos|Phaistos', 6305: 'Farkadona', 6306: 'Farsala', 6308: 'Filiates', 6322: 'Filothei – Psychiko', 6309: 'Florina',
   6310: 'Folegandros', 6311: 'Fournoi Korseon', 6312: 'Fyli', 6313: 'Chaidari', 6314: 'Chalandri', 6315: 'Chalkidona', 6316: 'Chalki',
   6317: 'Chalkida', 6318: 'Chania', 6319: 'Hersonissos|Chersonisos', 6320: 'Chios', 6321: 'Psara', 6323: 'Oraiokastro', 6324: 'Oropos',
+};
+
+/**
+ * ΟΙΚΙΣΜΟΙ ΜΕ ΤΟ ΣΥΝΗΘΙΣΜΕΝΟ ΑΓΓΛΙΚΟ ΤΟΥΣ ΟΝΟΜΑ. Ο κατάλογος των ζωνών τους γράφει στη
+ * γενική («ΦΗΡΩΝ», «ΚΕΡΚΥΡΑΙΩΝ»). Κλειδί η λατινική γραφή του
+ * (`placeLatin`, lib/zones/latin.ts)· ό,τι λείπει φαίνεται όπως το γράφει ο κατάλογος.
+ */
+export const PLACE_EN: Readonly<Record<string, string>> = {
+  'Thessaloniki, district 3': 'Thessaloniki, district 3 (Ano Poli)', 'Thessaloniki, district 4': 'Thessaloniki, district 4 (Toumba)', Triandrias: 'Triandria',
+  'Zakynthou-Gaitaniou': 'Zakynthos Town and Gaitani', Nafpaktou: 'Nafpaktos', Evosmou: 'Evosmos', 'Evosmou (Epektasi)': 'Evosmos (extension)', 'Eleftheriou Kordeliou': 'Eleftherio Kordelio',
+  'Ag. Dimitriou': 'Agios Dimitrios', 'Agiou Dimitriou': 'Agios Dimitrios', 'Ag. Nikolaou': 'Agios Nikolaos', 'Agiou Nikolaou': 'Agios Nikolaos',
+  Kerkyraion: 'Corfu Town', Gouvion: 'Gouvia', 'Dasias-Ypsous': 'Dasia and Ipsos', Kanoniou: 'Kanoni', Kontokaliou: 'Kontokali', Benitson: 'Benitses', Kavou: 'Kavos',
+  Firon: 'Fira', Imerovigliou: 'Imerovigli', Kamariou: 'Kamari', Oias: 'Oia', Perissas: 'Perissa', Akrotiriou: 'Akrotiri', Mesarias: 'Messaria', Foinikias: 'Finikia',
+  Naousas: 'Naoussa', Paroikias: 'Parikia', Alykis: 'Aliki', 'Piso Leivadiou-Logara': 'Piso Livadi and Logaras', Naxou: 'Naxos Town', 'Ag. Annas': 'Agia Anna',
+  'Ag. Prokopiou': 'Agios Prokopios', Filotiou: 'Filoti', 'Plakas (Chora Milou)': 'Plaka', Adamanta: 'Adamas', Pollonion: 'Pollonia', Trypitis: 'Trypiti',
+  'Ano Syrou - Ermoupolis': 'Ermoupoli and Ano Syros', Choras: 'Chora', Gavriou: 'Gavrio', Batsiou: 'Batsi', 'Ano Meras': 'Ano Mera',
+  'Mykonou Paradosiakos Oikismos': 'Mykonos, traditional settlement', Vouliagmenis: 'Vouliagmeni', Varis: 'Vari', Voulas: 'Voula', 'Neas Erythraias': 'Nea Erythraia',
+  Ekalis: 'Ekali', 'Volou and Neas Ionias': 'Volos and Nea Ionia', Agrias: 'Agria', 'Neas Anchialou': 'Nea Anchialos', 'Irakleiou (and I Periochi Patelles)': 'Heraklion and Patelles',
+  'Neas Alikarnassou': 'Nea Alikarnassos', Ialysou: 'Ialysos', Archangelou: 'Archangelos', Ixias: 'Ixia', 'Limenas Chersonisou': 'Hersonissos port', 'Kato Gouvon': 'Kato Gouves',
+  'Neou Marmara': 'Neos Marmaras', Nikitis: 'Nikiti', Sartis: 'Sarti', Toronis: 'Toroni', 'Palaias Fokaias': 'Palaia Fokaia', Anavyssou: 'Anavyssos', Saronidos: 'Saronida',
+  'Kalyvion Thorikou': 'Kalyvia Thorikou', Nydriou: 'Nydri', Vasilikis: 'Vasiliki', 'Rethymnou and Atsipopoulou': 'Rethymno and Atsipopoulo', Aiginis: 'Aegina Town',
+  Tolou: 'Tolo', Kalamakiou: 'Kalamaki', Glyfadas: 'Glyfada', Kallitheas: 'Kallithea', 'Ag. Paraskevis': 'Agia Paraskevi', 'Agias Paraskevis': 'Agia Paraskevi',
+  Neapolis: 'Neapoli', 'Agias Marinas': 'Agia Marina',
 };

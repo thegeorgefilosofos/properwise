@@ -4,7 +4,7 @@
 // υπολογιστή της ίδιας σελίδας μαζί με όσα έγραψε ήδη ο επισκέπτης: η φόρμα διαβάζει
 // τη διεύθυνση μόνο στο άνοιγμα, γι' αυτό η σελίδα ανοίγει ξανά.
 import { ZoneFinder } from '@/components/ZoneFinder';
-import { TOWN_EN } from '@/lib/i18n/en/tools/towns';
+import { PLACE_EN, TOWN_EN } from '@/lib/i18n/en/tools/towns';
 import { ENFIA_PAGE_EN } from '@/lib/i18n/en/tools/enfia';
 
 const use = (eur: number) => {
@@ -14,5 +14,5 @@ const use = (eur: number) => {
 };
 
 export default function ZoneSearchEn() {
-  return <ZoneFinder lang="en" names={TOWN_EN} action={eur => <button type="button" onClick={() => use(eur)}>{ENFIA_PAGE_EN.zoneUse}</button>}/>;
+  return <ZoneFinder lang="en" names={TOWN_EN} places={PLACE_EN} action={eur => <button type="button" onClick={() => use(eur)}>{ENFIA_PAGE_EN.zoneUse}</button>}/>;
 }
