@@ -27,12 +27,15 @@ import { sameOrigin, ORIGIN_DENIED } from '@/lib/api/origin';
 import { createServiceClient, serviceClientError, SERVICE_CLIENT_LOG } from '@/lib/supabase/service';
 import { grantPortalUpload, readUploadAsk, type SlotClient } from '@/lib/portal/uploadSlot';
 import { grantPortalFile, isFileAsk, readFileAsk, type FileClient } from '@/lib/portal/fileGrant';
-import { isDeclaredAsk, notifyDeclared, readDeclaredAsk } from '@/lib/push/declared';
+import { autoSettle, WAIT } from '@/lib/banking/auto';
+import { SYNC_ON_DECLARE_MS } from '@/lib/banking/rentSync';
+import { isDeclaredAsk, notifyDeclared, ownerOfDeclared, readDeclaredAsk } from '@/lib/push/declared';
 import { sendPush, vapidKeys } from '@/lib/push/send';
 import { msgLocale } from '@/lib/i18n/locale';
 import { reportRoute } from '@/lib/observability/route';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 // Καμία αποθήκευση και κανένα ευρετήριο: η απάντηση κουβαλά διεύθυνση αρχείου.
 const NO_STORE = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' };
@@ -60,6 +63,13 @@ export async function POST(request: Request) {
   }
   const db = createServiceClient();
   if (declared) {
+    // Με συνδεδεμένη τράπεζα, πρώτα εκείνη: το IRIS μπαίνει σε δευτερόλεπτα και η
+    // δόση κλείνει μόνη της. Τότε η δήλωση δεν έχει πια τι να ειδοποιήσει.
+    const owner = await ownerOfDeclared(db, declared);
+    if (owner) {
+      const bank = await autoSettle(db, owner, SYNC_ON_DECLARE_MS, process.env, WAIT.declare);
+      if (bank.error) void reportRoute('api/portal/upload-url', 'rent sync', { status: 502, code: bank.error });
+    }
     const keys = vapidKeys(process.env);
     if (!('missing' in keys)) {
       const r = await notifyDeclared(db, declared, {

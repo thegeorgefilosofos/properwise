@@ -65,21 +65,36 @@ export interface DeclaredDeps {
 }
 
 /**
+ * Ο ιδιοκτήτης της δόσης, μόνο αν ο σύνδεσμος ζει και η δήλωση είναι φρέσκια. Από
+ * αυτό κρίνεται αν θα ρωτηθεί η τράπεζά του: χωρίς αληθινή δήλωση, ποτέ.
+ */
+export async function ownerOfDeclared(db: SupabaseClient, ask: DeclaredAsk, now = Date.now()): Promise<string | null> {
+  const f = await freshDeclared(db, ask, now);
+  return 'userId' in f ? f.userId : null;
+}
+
+type Fresh = { userId: string; month: number; amount: number } | { error?: string };
+async function freshDeclared(db: SupabaseClient, ask: DeclaredAsk, now: number): Promise<Fresh> {
+  const link = await portal.byToken(db, ask.token);
+  if (link.error) return { error: link.error.code || 'link' };
+  const l = link.data;
+  if (!l || l.active === false || (l.expires_at && Date.parse(l.expires_at) <= now)) return {};
+  const pay = await rent.declaredOne(db, ask.payment, l.property_id, l.tenant_id);
+  if (pay.error) return { error: pay.error.code || 'payment' };
+  const p = pay.data, at = Date.parse(p?.tenant_declared_at ?? ''), amount = Number(p?.amount);
+  if (!p || !(amount > 0) || !(now - at <= DECLARED_FRESH_MS)) return {};
+  return { userId: l.user_id, month: Number(p.period_month), amount };
+}
+
+/**
  * Στέλνει ή δεν στέλνει. Επιστρέφει σε πόσες συσκευές έφυγε· ο ενοικιαστής δεν
  * το μαθαίνει ποτέ (η διαδρομή απαντά πάντα το ίδιο).
  */
 export async function notifyDeclared(db: SupabaseClient, ask: DeclaredAsk, deps: DeclaredDeps): Promise<{ sent: number; error?: string }> {
-  const link = await portal.byToken(db, ask.token);
-  if (link.error) return { sent: 0, error: link.error.code || 'link' };
-  const l = link.data;
-  if (!l || l.active === false || (l.expires_at && Date.parse(l.expires_at) <= deps.now)) return { sent: 0 };
+  const f = await freshDeclared(db, ask, deps.now);
+  if (!('userId' in f)) return { sent: 0, ...(f.error ? { error: f.error } : {}) };
 
-  const pay = await rent.declaredOne(db, ask.payment, l.property_id, l.tenant_id);
-  if (pay.error) return { sent: 0, error: pay.error.code || 'payment' };
-  const p = pay.data, at = Date.parse(p?.tenant_declared_at ?? ''), amount = Number(p?.amount);
-  if (!p || !(amount > 0) || !(deps.now - at <= DECLARED_FRESH_MS)) return { sent: 0 };
-
-  const subs = await devicesOf(db, l.user_id);
+  const subs = await devicesOf(db, f.userId);
   if (subs.error) return { sent: 0, error: subs.error.code || 'subscriptions' };
   const rows = subs.rows;
   if (!rows.length) return { sent: 0 };
@@ -88,7 +103,7 @@ export async function notifyDeclared(db: SupabaseClient, ask: DeclaredAsk, deps:
   if (once.error) return { sent: 0, error: once.error.code || 'limit' };
   if (once.data !== true) return { sent: 0 };
 
-  const msg = declaredMessage({ month: Number(p.period_month), amount }, await deps.langOf(l.user_id));
+  const msg = declaredMessage(f, await deps.langOf(f.userId));
   const out = await Promise.all(rows.map(async sub => {
     const r = await deps.send(sub, msg);
     if (!r.sent && r.gone) await drop(db, sub.id);

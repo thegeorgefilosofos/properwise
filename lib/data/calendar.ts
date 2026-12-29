@@ -45,6 +45,7 @@ import { TAX_SOURCE_PREFIX } from '@/lib/tax/greekTaxCalendar';
 // Ο ΚΟΙΝΟΣ ΠΥΡΗΝΑΣ ΑΝΑΓΝΩΣΗΣ. Τα ψευδώνυμα δεν είναι καλαισθησία: το αρχείο
 // εξάγει ήδη δικό του `row()` — τον κατασκευαστή της γραμμής — και ονομάζει
 // `rows` τις παραμέτρους του γραψίματος.
+import { applyExdate, rentDueOccurrence } from '@/lib/calendar/rentDue';
 import { read, rows as readRows, row as readRow, type ReadResult } from './read';
 import { forInsertMany, forUpdate } from './notNull';
 
@@ -594,6 +595,20 @@ export async function bySource(
   // γραμμές έδιναν σφάλμα και η υπενθύμιση ενοικίου δεν ενημερωνόταν.
   return readRow<Partial<CalendarEventsRow>>(
     scoped(db, propertyId, columns).eq('source', source).order('recurring', { ascending: false, nullsFirst: false }).limit(1).maybeSingle());
+}
+
+/**
+ * Κλείνει ή ξανανοίγει την υπενθύμιση ενοικίου ενός μήνα (`recurrence_exdates`).
+ * Τη ζητούν οι οθόνες και η αυτόματη ανάγνωση της τράπεζας: ενοίκιο που μπήκε
+ * δεν επιτρέπεται να θυμίζεται.
+ */
+export async function setRentDuePaid(
+  db: Db, tenantId: string, propertyId: string, year: number, month: number, paid: boolean,
+): Promise<{ error: DbError | null }> {
+  const ev = await bySource(db, propertyId, `tenant:${tenantId}:rent_due`, 'id,event_date,recurrence_exdates');
+  if (!ev?.event_date || !ev.id) return { error: null };
+  const next = applyExdate(ev.recurrence_exdates as string[] | null, rentDueOccurrence(ev.event_date, year, month), paid);
+  return next ? update(db, ev.id, { recurrence_exdates: next }) : { error: null };
 }
 
 /**

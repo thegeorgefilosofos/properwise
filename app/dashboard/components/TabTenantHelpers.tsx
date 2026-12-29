@@ -12,7 +12,6 @@ import { navLabel } from '@/lib/nav/labels';
 import { createClient } from '@/lib/supabase/client';
 import * as calendar from '@/lib/data/calendar';
 import * as checklist from '@/lib/data/checklist';
-import { rentDueOccurrence, applyExdate } from '@/lib/calendar/rentDue';
 import { saved } from '@/components/dbWrite';
 import { hasLeft } from '@/lib/data/tenants';
 import { endLeaseReminders, syncLeaseDeclaration, syncLeaseTermination, DECLARATION_NOT_SAVED, RENT_NOT_ENDED, TERMINATION_NOT_SAVED } from './leaseReminders';
@@ -504,12 +503,7 @@ export async function setRentDueOccurrencePaid(
 ): Promise<void> {
   if (!tenantId) return;
   try {
-    const ev = await calendar.bySource(supabase, propertyId, `tenant:${tenantId}:rent_due`, 'id,event_date,recurrence_exdates');
-    if (!ev?.event_date || !ev.id) return;
-    const occ = rentDueOccurrence(ev.event_date, year, month);
-    const next = applyExdate(ev.recurrence_exdates as string[] | null, occ, paid);
-    if (!next) return; // δεν άλλαξε τίποτα
-    await saved('Η υπενθύμιση ενοικίου δεν ενημερώθηκε', calendar.update(supabase, ev.id, { recurrence_exdates: next }));
+    await saved('Η υπενθύμιση ενοικίου δεν ενημερώθηκε', calendar.setRentDuePaid(supabase, tenantId, propertyId, year, month, paid));
   } catch {
     /* best-effort */
   }

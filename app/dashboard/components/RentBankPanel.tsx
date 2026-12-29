@@ -40,6 +40,8 @@ import { matchStatement, type AmountMismatch, type ExpectedRent, type MatchBy } 
 import { rentRf } from '@/lib/rent/reference';
 import { proofHtml } from './rentBankProof';
 import { openReport } from './reportPdf';
+import { setRentDueOccurrencePaid } from './TabTenantHelpers';
+import BankConnect, { BANK_ON } from './BankConnect';
 import { useReportBranding } from '@/lib/reportBranding';
 import { MONTHS_NOM } from '@/lib/core/months';
 import { athensToday } from '@/lib/core/time';
@@ -128,6 +130,12 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
     tenantName: nameOf.get(p.tenant_id) || '', label: `${monthOf(p)} · ${nameOf.get(p.tenant_id) || ''}`,
   }));
 
+  /** Η υπενθύμιση του ημερολογίου ακολουθεί τη δόση, όπως στο «Πληρώθηκε». */
+  const remind = async (id: string, paid: boolean) => {
+    const p = payments.find(x => x.id === id);
+    if (p) await setRentDueOccurrencePaid(supabase, p.tenant_id, p.property_id, p.period_year, p.period_month, paid);
+  };
+
   /** Εξοφλεί και κρατά την κίνηση (lib/rent/settleFromBank.ts). Πρώτα η σύμβαση επεξεργασίας. */
   const apply = async (list: Pending[]): Promise<string[]> => {
     const { ids, refused, rows } = await settleFromBank(supabase, userId, list.map(({ p, line, by }) => ({
@@ -140,13 +148,14 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
     if (refused === 'dpa') { notifyError('Δεν καταχωρήθηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.'); return []; }
     if (refused === 'write') { notifyError('Δεν καταχωρήθηκε. Δοκίμασε ξανά.'); return []; }
     if (refused === 'proof') { notifyError('Η απόδειξη της τράπεζας δεν αποθηκεύτηκε, οπότε τίποτα δεν άλλαξε. Δοκίμασε ξανά.'); return []; }
+    for (const id of ids) await remind(id, true);
     setProofs(prev => { const n = new Map(prev); rows.forEach(r => n.set(r.rent_payment_id, r)); return n; });
     return ids;
   };
 
   const undo = async (ids: string[]) => {
-    await bankStore.removeMatches(supabase, ids);
-    for (const id of ids) await rentStore.markUnpaid(supabase, id);
+    // Η απόδειξη φεύγει μαζί, από τη βάση (20261229130000).
+    for (const id of ids) { await rentStore.markUnpaid(supabase, id); await remind(id, false); }
     setProofs(prev => { const n = new Map(prev); ids.forEach(id => n.delete(id)); return n; });
     setDone(0);
     onChanged();
@@ -159,9 +168,8 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
     if (r.needsMapping) { setText(raw); setHeaders(r.headers); setMap({ ...r.mapping, text: r.mapping.text.slice(0, 1) }); return; }
     setHeaders(null);
     if (!r.lines.length) { setError('Δεν βρέθηκαν κινήσεις στο αρχείο. Έλεγξε ότι είναι αντίγραφο κίνησης λογαριασμού.'); return; }
-    // Οι κινήσεις που εξόφλησαν ήδη δόση, στις ημερομηνίες του αρχείου.
-    const dates = r.lines.map(l => l.date).filter(Boolean).sort();
-    const seen = dates.length ? await bankStore.usedLineKeys(supabase, userId, dates[0], dates[dates.length - 1]) : { data: new Set<string>(), error: null };
+    // Οι κινήσεις που εξόφλησαν ήδη δόση, από αρχείο ή από τη συνδεδεμένη τράπεζα.
+    const seen = await bankStore.spentKeys(supabase, userId, r.lines);
     if (seen.error) { setError('Δεν διαβάστηκαν οι προηγούμενες αντιστοιχίσεις. Δοκίμασε ξανά.'); return; }
     const res = matchStatement(r.lines, expected(), seen.data);
     const byId = new Map(open.map(p => [p.id, p]));
@@ -300,6 +308,8 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
           </div>
         </div>
       ))}
+
+      {BANK_ON && hasAccount && !edit && <BankConnect onChanged={onChanged} />}
 
       {error && <InfoBanner tone="warning">{error}</InfoBanner>}
 
