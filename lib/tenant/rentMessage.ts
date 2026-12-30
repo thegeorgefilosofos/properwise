@@ -56,6 +56,8 @@ export interface RentMessage {
   portalUrl?: string | null;
   /** Τρόπος πληρωμής, για την απόδειξη. */
   method?: string | null;
+  /** Όσα μένουν από τη δόση, όταν μπήκε μόνο ένα μέρος της. */
+  rest?: number | null;
 }
 
 /**
@@ -156,7 +158,9 @@ export function rentReceipt(m: RentMessage): string {
   // κεφαλαίο («Τραπεζική κατάθεση») επειδή στην οθόνη στέκει μόνος του σε
   // στήλη. Το «, Τραπεζική κατάθεση.» στη μέση πρότασης διαβάζεται σαν λάθος.
   const way = how ? `, με ${how.charAt(0).toLocaleLowerCase('el-GR')}${how.slice(1)}` : '';
-  return `Έλαβα το ενοίκιο ${m.period}${where(m)}: ${fe(m.amount)}${way}.`
+  // Μέρος της δόσης: «έλαβα το ενοίκιο» θα έλεγε στον ενοικιαστή ότι δεν χρωστά.
+  const rest = m.rest && m.rest > 0 ? ` Μένουν ${fe(m.rest)}.` : '';
+  return `Έλαβα ${rest ? 'έναντι για το' : 'το'} ενοίκιο ${m.period}${where(m)}: ${fe(m.amount)}${way}.${rest}`
     + portalPart(m, 'plain');
 }
 

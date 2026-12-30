@@ -127,7 +127,7 @@ export const MUTATIONS = {
   // Ο τοπικός κανόνας του RentReceived έφυγε (#832): η στοίβαξη είναι πια ο κοινός
   // κανόνας της `.act-row`. Η μετάλλαξη φέρνει ξανά το νεκρό πλέγμα σε νέο αρχείο.
   'act-row-grid': { add: 'components/__mut_actrow__.tsx', content: tsx('    <style>{`.act-row:has(.rr-cta) { grid-template-columns: 1fr; }`}</style>') },
-  'form-spread-write': { file: 'app/dashboard/components/AddPropertyWizard.tsx', from: '.upsert({ ...settingsRow(settings), property_id', to: '.upsert({ ...settings, property_id' },
+  'form-spread-write': { file: 'app/dashboard/components/AddPropertyWizard.tsx', from: '.upsert({ ...settingsOut, property_id', to: '.upsert({ ...settings, property_id' },
   // Το README ξαναγράφει πλήθος με το χέρι: ακριβώς τα «130+ guard scripts» και
   // «250+ suites» που είχαν μείνει πίσω από τα 165 και τα 405 (04/11/2026).
   'readme-counts': { file: 'README.md', from: 'Ένας κανόνας που μετράει γίνεται κώδικας.', to: 'Ένας κανόνας που μετράει γίνεται κώδικας: 130+ φύλακες και 250+ σουίτες.' },
@@ -1162,6 +1162,15 @@ export const MUTATIONS = {
     { add: 'components/__mut_chart__.tsx', content: tsx("    <svg width=\"10\" height=\"10\"><circle\n      cx={4 * 2} cy={5} r=\"2\" /></svg>") },
     // Διαδρομή από συνάρτηση, σε δημόσια σελίδα.
     { add: 'app/__mut_chart__.tsx', content: tsx("    <svg width=\"10\" height=\"10\"><path d={line([1, 2, 3])} /></svg>") },
+  ] },
+  // Το αίτημα που δεν έφευγε ποτέ: σκέτο `void` (αυτούσιο το περιστατικό), σκέτη
+  // πρόταση σε πολλές γραμμές, και `void` μέσα σε συνάρτηση βέλους.
+  // Η Επισκόπηση ακούει πίνακα που η βάση δεν δημοσιεύει: όλο το κανάλι απορρίπτεται (30/12/2026).
+  'realtime-tables': { file: 'app/dashboard/components/OverviewTab.tsx', from: "table:'rent_payments',", to: "table:'bank_transactions'," },
+  'lazy-query': { every: [
+    { file: 'app/accountant/[token]/page.tsx', from: "{ p_owner: ownerId }).then(() => {});", to: "{ p_owner: ownerId });" },
+    { add: 'lib/data/__mut_lazy__.ts', content: "export function mut(db: { from: (t: string) => { delete: () => { eq: (a: string, b: string) => unknown } } }) {\n  db\n    .from('bills')\n    .delete()\n    .eq('id', 'x')\n}\n" },
+    { add: 'components/__mut_lazy__.tsx', content: "export const mut = (db: { rpc: (n: string) => unknown }) => () => void db.rpc('x')\n" },
   ] },
   'gradients': { every: [
     // Μέσα στον φάκελο των γραφημάτων, αλλά όχι σημάδι: η εξαίρεση είναι δύο αρχεία, όχι φάκελος.

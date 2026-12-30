@@ -557,7 +557,7 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
     });
     // Για τον έλεγχο ίδιου αριθμού (e2e:samenum:dash): το ποσό που λέει η πρόταση.
     setNoaFacts(isShortAcct || rentFromTarget || rentFig.uncollected <= 0 ? {} : { 'noa-rent-uncollected': fe(rentFig.uncollected) });
-    const acctProv = taxProvision(acctStmt, now.getMonth() + 1);
+    const acctProv = taxProvision(acctStmt);
     // Επιχειρηματική βραχυχρόνια: κανένα ποσό φόρου για να μη το πει η Νόα· το γιατί με τα ίδια λόγια με την οθόνη.
     const accountingLine = acctGross > 0 && isShortAcct && propContext.strBusiness
       ? `Λογιστική ${year} (βραχυχρόνια μίσθωση): μεικτά έσοδα ${eur(Math.round(acctStmt.grossIncome))}. ${STR_BUSINESS_LABELS.note()} Μην πεις ποσό φόρου ενοικίων για αυτό το ακίνητο.`

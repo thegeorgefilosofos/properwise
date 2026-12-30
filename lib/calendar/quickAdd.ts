@@ -282,9 +282,39 @@ export function parseQuickAdd(text: string, now: Date, lang: QuickAddLang = 'el'
   while (parts.length && W.connectives.has(norm(trimPunct(parts[0])))) parts.shift()
   while (parts.length && W.connectives.has(norm(trimPunct(parts[parts.length - 1])))) parts.pop()
 
+  // Το κόμμα πριν από την ημερομηνία που βγήκε δεν μένει να κρέμεται στον τίτλο.
   let title = parts.join(' ').replace(/\s+/g, ' ').trim()
+  if (date || time) title = title.replace(/[\s,;·–-]+$/, '')
   if (!title) title = safeText.replace(/\s+/g, ' ').trim()
   if (!title) title = W.event
 
   return { title, date, time }
+}
+
+/** Οι τιμές που είχε η φόρμα στο άνοιγμα και τι άλλαξε ο χρήστης με το χέρι. */
+export interface QuickAddState { baseDate: string; baseTime: string; dateByHand: boolean; timeByHand: boolean }
+
+/**
+ * Η ημερομηνία και η ώρα της φόρμας όσο γράφεται ο τίτλος. Ό,τι αναγνωρίζεται
+ * μπαίνει αμέσως στα πεδία, ώστε να φαίνεται πριν από την αποθήκευση· ό,τι όρισε
+ * ο χρήστης με το χέρι δεν αλλάζει.
+ */
+export function quickAddFields(
+  title: string, cur: { event_date: string; event_time: string }, s: QuickAddState, now: Date, lang: QuickAddLang = 'el',
+): { event_date: string; event_time: string } {
+  const qa = parseQuickAdd(title, now, lang)
+  return {
+    event_date: s.dateByHand ? cur.event_date : qa.date ?? s.baseDate,
+    event_time: s.timeByHand ? cur.event_time : qa.time ?? s.baseTime,
+  }
+}
+
+/** Ο τίτλος που αποθηκεύεται: χωρίς την ημερομηνία και την ώρα, εφόσον μπήκαν στα πεδία. */
+export function quickAddTitle(
+  form: { title: string; event_date: string; event_time: string }, now: Date, lang: QuickAddLang = 'el',
+): string {
+  const qa = parseQuickAdd(form.title, now, lang)
+  if (!qa.date && !qa.time) return form.title
+  const applied = (!qa.date || qa.date === form.event_date) && (!qa.time || qa.time === form.event_time)
+  return applied ? qa.title : form.title
 }

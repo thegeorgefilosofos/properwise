@@ -1,6 +1,7 @@
 // Τα λεκτικά της εισαγωγής από Excel. Το αγγλικό σχήμα είναι το ίδιο (lib/i18n/en/app/myaade.ts, `sheet`).
 import type { TemplateWords } from './sheetTemplate';
 import { FLOORS } from '@/lib/property/floors';
+import { PROPERTY_TYPE_LABELS, type PropertyType } from '@/lib/property/types';
 import { NOMOI } from '@/lib/property/nomoi';
 import type { Field } from '@/lib/sheetImport/columns';
 import type { SheetCounts } from '@/lib/sheetImport/rows';
@@ -32,8 +33,9 @@ export const SHEET_EL = {
   other: 'Άλλο φύλλο',
   noPropertyHead: 'Ποια στήλη δείχνει το ακίνητο;',
   summary: (c: SheetCounts) => list([
-    c.properties || !c.existing ? n(c.properties, 'νέο ακίνητο', 'νέα ακίνητα') : '',
+    c.properties || !(c.existing + c.asked) ? n(c.properties, 'νέο ακίνητο', 'νέα ακίνητα') : '',
     c.existing ? n(c.existing, 'ακίνητο που υπάρχει', 'ακίνητα που υπάρχουν') : '',
+    c.asked ? n(c.asked, 'ακίνητο θέλει απάντηση', 'ακίνητα θέλουν απάντηση') : '',
     c.tenants ? n(c.tenants, 'ενοικιαστής', 'ενοικιαστές') : '',
     c.leases ? n(c.leases, 'μίσθωση', 'μισθώσεις') : '',
   ].filter(Boolean)),
@@ -89,7 +91,8 @@ export const SHEET_EL = {
   },
   needsDpa: 'Για να καταχωρηθούν ενοικιαστές χρειάζεται η αποδοχή της σύμβασης επεξεργασίας.',
   saveFailed: 'Η εισαγωγή δεν αποθηκεύτηκε. Δοκίμασε ξανά.',
-  commit: 'Καταχώρηση', saving: 'Καταχώρηση…', finish: 'Τέλος',
+  commit: 'Καταχώρηση', saving: 'Καταχώρηση…', progress: (done: number, all: number) => `Καταχώρηση… ${done} από ${all}`,
+  kind: 'Τύπος', kindUnset: 'Δεν ορίστηκε', kindOf: (t: PropertyType) => PROPERTY_TYPE_LABELS[t], finish: 'Τέλος',
   saved: 'Καταχωρήθηκε', nothingNew: 'Τίποτα καινούργιο',
   doneText: (d: { created: number; filled: number; tenants: number }) => list([
     d.created ? n(d.created, 'νέο ακίνητο', 'νέα ακίνητα') : '',
@@ -108,7 +111,7 @@ export const SHEET_EL = {
     file: 'PROPERWISE-protypo-akiniton', sheet: 'Ακίνητα',
     title: 'Τα ακίνητά μου',
     sub: 'Μία γραμμή για κάθε ακίνητο. Όποιο κελί γίνει κίτρινο χρειάζεται συμπλήρωση.',
-    uses: ['Κατοικία', 'Επαγγελματική'], floors: FLOORS, regions: NOMOI, lists: 'Λίστες',
+    uses: ['Διαμέρισμα', 'Κατάστημα', 'Γραφείο', 'Μονοκατοικία', 'Μεζονέτα', 'Στούντιο', 'Αποθήκη', 'Θέση στάθμευσης', 'Οικόπεδο'], floors: FLOORS, regions: NOMOI, lists: 'Λίστες',
     groups: [
       { title: 'ΑΚΙΝΗΤΟ', columns: [
         { field: 'name', header: 'Ακίνητο', hint: 'Ένα σύντομο όνομα, διαφορετικό για κάθε ακίνητο.', example: 'Κολωνάκι', error: 'Αυτό το όνομα υπάρχει ήδη. Κάθε ακίνητο έχει το δικό του.' },
@@ -119,7 +122,7 @@ export const SHEET_EL = {
         { field: 'postcode', header: 'Τ.Κ.', hint: 'Τα 5 ψηφία του ταχυδρομικού κώδικα.', example: '10563', error: 'Ο Τ.Κ. έχει 5 ψηφία, για παράδειγμα 10563.' },
         { field: 'floor', header: 'Όροφος', hint: 'Επιλογή από τη λίστα.', example: '3ος', error: 'Ο όροφος επιλέγεται από τη λίστα του κελιού.' },
         { field: 'sqm', header: 'Τετραγωνικά', hint: 'Μόνο αριθμός.', example: '72', error: 'Εδώ γράφεται μόνο αριθμός, για παράδειγμα 72.' },
-        { field: 'use', header: 'Χρήση', hint: 'Επιλογή από τη λίστα.', example: 'Κατοικία', error: 'Η χρήση επιλέγεται από τη λίστα του κελιού.' },
+        { field: 'use', header: 'Χρήση', hint: 'Επιλογή από τη λίστα.', example: 'Διαμέρισμα', error: 'Η χρήση επιλέγεται από τη λίστα του κελιού.' },
         { field: 'atak', header: 'ΑΤΑΚ', hint: 'Τα 11 ψηφία από το Ε9. Κενό, αν δεν τον έχεις.', example: '11 ψηφία', error: 'Ο ΑΤΑΚ έχει 11 ψηφία και γράφεται στο Ε9.' },
       ] },
       { title: 'ΕΝΟΙΚΙΑΣΤΗΣ', columns: [

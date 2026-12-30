@@ -43,6 +43,7 @@ export const WIZARD_EN = {
   next: 'Continue',
   save: 'Save',
   saving: 'Saving…',
+  draftRent: 'The rent you entered in the calculator is already here.',
   draft: 'You’re picking up where you left off. The draft is kept in this tab only.',
 
   // ── Βήμα 1: τύπος και κατάσταση ──
@@ -58,6 +59,12 @@ export const WIZARD_EN = {
   amaPlaceholder: 'From myAADE',
   amaUnusual: (n: number) => `The number has ${n} digits, which is unusual. Check it on myAADE before you continue.`,
   amaNote: 'Required on every listing.',
+  amaConfirm: {
+    title: 'Is the AMA correct?',
+    body: (ama: string) => `The AMA “${ama}” has ${ama.length} ${ama.length === 1 ? 'digit' : 'digits'}, which is unusual. Check it on myAADE.`,
+    ok: 'Save as is',
+    back: 'Fix it',
+  },
   bulk: {
     sheet: 'Got your properties in Excel? Upload it',
     cta: 'Upload your E9',
@@ -171,7 +178,7 @@ export const WIZARD_EN = {
   taxEnfia: (y: number | null) => (y ? `ENFIA ${y}` : 'ENFIA'),
   taxHintRent: 'Enter the rent and your tax appears here.',
   taxHintEnfia: 'Enter the ENFIA from your assessment notice.',
-  taxNoteRent: (annual: number) => `Indicative, for income of ${f.fe(annual)} a year.`,
+  taxNoteRent: (annual: number, year: number) => `Indicative, for income of ${f.fe(annual)} in ${year}.`,
   /** «11 instalments of 26,66€ and one of 26,74€.» (enfiaSplitParts). */
   split: (parts: { n: number; amount: number }[]) => {
     const many = (n: number, a: number) => (n === 1 ? `one installment of ${f.fe(a)}` : `${n} installments of ${f.fe(a)}`);
@@ -194,6 +201,13 @@ export const WIZARD_EN = {
 
   // ── Μηνύματα ──
   nameMissing: 'Enter a name for the property.',
+  basicsProblem: {
+    atak: 'The ATAK has 11 digits. Complete it or leave it blank.',
+    postalCode: 'The postal code has 5 digits.',
+    yearBuilt: 'Check the year built.',
+    ownership: 'The ownership share is from 0 to 100%.',
+    ownerAfm: 'The owner’s AFM isn’t valid. Check the 9 digits.',
+  },
   powerPrefix: 'Electricity supply number: ',
   peaPrefix: 'PEA: ',
   notSaved: 'The property wasn’t saved',
@@ -239,7 +253,9 @@ export const WIZARD_EN = {
       full_name: 'Enter the tenant’s full name.',
       lease_category: 'Choose the lease type (residential or commercial).',
       rent_iban: 'Check the IBAN.',
-    } as Record<'full_name' | 'lease_category' | 'rent_iban', string>,
+      afm: 'The tenant’s AFM isn’t valid. Check the 9 digits.',
+      lease_end: 'The end date can’t be before the start date.',
+    } as Record<'full_name' | 'lease_category' | 'rent_iban' | 'afm' | 'lease_end', string>,
     endBeforeStart: 'The end date can’t be before the start date.',
     needsDpa: 'The tenant’s details need the data processing agreement to be accepted.',
     notSaved: 'The property was saved, but the tenant wasn’t',

@@ -84,6 +84,8 @@ export interface FieldContext {
   land?: boolean;
   /** Ποσοστό ιδιοκτησίας κάτω από 100%: υπάρχουν συνιδιοκτήτες να ονομαστούν. */
   shared?: boolean;
+  /** Ήταν μοιρασμένο όταν άνοιξε η φόρμα; Κρατά το ποσοστό στη θέση του όσο γράφεται. */
+  sharedAtOpen?: boolean;
 }
 
 export interface FieldRule {
@@ -383,7 +385,7 @@ export const PROPERTY_FIELDS: readonly FieldRule[] = [
   // 100 — και το ίδιο το ποσοστό καθόταν πίσω από το «Περισσότερα». Δηλαδή ο
   // χρήστης έβλεπε το αποτέλεσμα και όχι την αιτία και δεν είχε πού να τη
   // διορθώσει χωρίς να ψάξει.
-  { id: 'prop.ownership', label: 'Ποσοστό ιδιοκτησίας', why: 'Κόβει έσοδα, δαπάνες και φόρο στο δικό σου μερίδιο.', rare: c => c.shared !== true },
+  { id: 'prop.ownership', label: 'Ποσοστό ιδιοκτησίας', why: 'Κόβει έσοδα, δαπάνες και φόρο στο δικό σου μερίδιο.', rare: c => (c.sharedAtOpen ?? c.shared) !== true },
   { id: 'prop.value', label: 'Εμπορική αξία', why: 'Η απόδοση υπολογίζεται πάνω σε αυτήν όταν υπάρχει.', rare: true },
   { id: 'prop.purchase_price', label: 'Τιμή αγοράς', why: 'Βάση της υπεραξίας και της απόσβεσης, όταν έρθει η ώρα τους.', rare: true },
   { id: 'prop.purchase_date', label: 'Ημερομηνία αγοράς', why: 'Ορίζει την πρώτη χρήση και τον χρόνο κατοχής για την υπεραξία.', rare: true },

@@ -35,6 +35,7 @@ export const AUTH_EN = {
     noDeviceLink: 'Write to us from your account’s email',
     noDeviceSubject: 'Reset two-step verification',
     confirmedElsewhere: ['Your email is confirmed.', 'Log in with the email and password you signed up with.'] as const,
+    accountDeleted: 'Your account has been deleted.',
     confirmFailed: 'This link is no longer valid. If your email is already confirmed, just log in; otherwise, choose “Resend the confirmation email”.',
     needEmail: 'Enter your account email first.',
     resend: 'Resend the confirmation email',
@@ -49,6 +50,7 @@ export const AUTH_EN = {
   mfa: {
     ask: 'Enter the six-digit code from your authenticator app.',
     wrong: 'That code is not correct. Try again.',
+    moved: 'The connection changed. Try again.',
     stuck: 'We can’t complete the second step right now. Try again in a moment.',
   },
   signup: {

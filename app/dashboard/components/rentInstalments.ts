@@ -41,6 +41,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as rentStore from '@/lib/data/rent';
+import { isTeamProperty } from '@/lib/supabase/teamGuard';
 import type { InstalmentPeriod } from '@/lib/rent/frequency';
 import {
   expectedPeriods, tenantBaseRent, tenantServicesCharge, r2, type Tenant,
@@ -104,8 +105,16 @@ export interface SyncOutcome {
 export async function syncInstalments(
   db: SupabaseClient, t: Tenant, propertyId: string, userId: string,
 ): Promise<SyncOutcome> {
+  // Και οι δόσεις: ο συνεργάτης αλλάζει τα στοιχεία, η αποθήκευσή του δεν είναι αποτυχία.
+  if (isTeamProperty(propertyId)) return { requested: 0, error: '' };
   const rows = instalmentRows(t, propertyId, userId);
   if (!rows.length) return { requested: 0, error: '' };
   const { error } = await rentStore.upsertPeriods(db, rows, { ignoreDuplicates: true });
   return { requested: rows.length, error: error?.message || '' };
 }
+
+type LeaseMoney = Partial<Pick<Tenant, 'monthly_rent' | 'lease_start' | 'lease_end' | 'rent_due_day'>>;
+/** Άλλαξε κάτι από όσα γράφουν οι δόσεις; Σε ακίνητο της ομάδας αυτές μένουν όπως ήταν και η οθόνη το λέει. */
+export const movesInstalments = (before: LeaseMoney, after: LeaseMoney): boolean =>
+  Number(before.monthly_rent ?? 0) !== Number(after.monthly_rent ?? 0) || Number(before.rent_due_day ?? 1) !== Number(after.rent_due_day ?? 1)
+  || (before.lease_start ?? '').slice(0, 10) !== (after.lease_start ?? '').slice(0, 10) || (before.lease_end ?? '').slice(0, 10) !== (after.lease_end ?? '').slice(0, 10);

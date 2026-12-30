@@ -6,17 +6,22 @@
 //
 // ΤΙ ΜΕΝΕΙ ΕΛΛΗΝΙΚΟ, ΕΠΙΤΗΔΕΣ. Ό,τι γράφεται στη βάση (τίτλοι γεγονότων που
 // φτιάχνει ο συγχρονισμός, κατηγορίες δαπανών), τα αρχεία (.ics, Excel,
-// εκτύπωση) και ό,τι έρχεται από το lib/tax/** (ονόματα αργιών, φορολογικές
-// προθεσμίες): σημειώνονται `lang="el"` όπου φαίνονται.
+// εκτύπωση) και οι σημειώσεις από το lib/tax/**: σημειώνονται `lang="el"` όπου φαίνονται.
 // ═══════════════════════════════════════════════════════════════════════════
 import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { MONTHS_EN } from '@/lib/i18n/en/dates';
+import { taxEventTitleEn } from '@/lib/i18n/taxTitleEn';
+import { leaseTitleEn, holidayEn } from '@/lib/i18n/greekLineEn';
 
 const f = APP_FMT;
 const count = (n: number, one: string, many: string) => `${f.fn(n)} ${n === 1 ? one : many}`;
 const days = (n: number) => count(n, 'day', 'days');
 
 export const CALENDAR_EN = {
+  /** Ο τίτλος όπως φαίνεται: της φορολογικής προθεσμίας από το είδος της, κάθε άλλου όπως γράφτηκε. */
+  eventTitle: (e: { source?: string | null; title: string }) => taxEventTitleEn(e.source, e.title) ?? leaseTitleEn(e.source, e.title) ?? e.title,
+  /** Η αργία στα αγγλικά, από το ελληνικό της όνομα (lib/calendar/greekHolidays.ts). */
+  holidayName: holidayEn,
   /** Τα μηνύματα του `saved()` (χωρίς τελεία· τη βάζει το `failed`). */
   err: {
     imported: 'The events weren’t imported', expense: 'The expense wasn’t added to Expenses', moved: 'The move wasn’t saved',
@@ -46,7 +51,7 @@ export const CALENDAR_EN = {
   // TabCalendar
   noneInFile: 'No events were found in the file.',
   newShort: 'New',
-  lastUpdated: (time: string) => `Updated ${time}`,
+  lastUpdated: (at: Date) => `Updated ${at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`,
   /** Η πηγή της γραμμής στο φύλλο της ημέρας (lib/home/agenda.ts, `SOURCE_TAG_LABEL`). */
   sourceTag: { aade: 'AADE', lease: 'Lease', bill: 'Bill', loan: 'Loan', booking: 'Booking' } as Record<string, string>,
   imported: (n: number) => `Imported ${count(n, 'event', 'events')}.`,

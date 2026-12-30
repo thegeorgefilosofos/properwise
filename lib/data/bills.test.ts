@@ -5,9 +5,11 @@
 // και δύο τις έδιναν κατευθείαν στον κοινό πυρήνα του ημερολογίου. Μια ξεχασμένη
 // στήλη εκεί δεν βγάζει σφάλμα: βγάζει «undefined», που γίνεται μηδέν, που
 // γίνεται «φθηνό ακίνητο».
+import { isOwnKeyTaken } from '@/lib/supabase/writeResult';
+import * as expenseStore from './expenses';
 import {
   LEDGER_COLUMNS, PORTFOLIO_COLUMNS, paidFields,
-  ofProperty, ofProperties, ofUser, one, kwhHistory, add, markPaid,
+  ofProperty, ofProperties, ofUser, one, kwhHistory, add, addOnce, markPaid,
 } from './bills';
 
 let pass = 0, fail = 0;
@@ -31,6 +33,32 @@ ok('το χαρτοφυλάκιο προσθέτει το ακίνητο',
   ok('η πληρωμή γράφει χρόνο', typeof f.paid_at === 'string' && f.paid_at.length > 10);
   ok('δύο πληρωμές δεν μοιράζονται αντικείμενο', paidFields() !== paidFields());
 }
+
+// ── ΧΑΜΕΝΗ ΑΠΑΝΤΗΣΗ, ΔΕΥΤΕΡΟ ΠΑΤΗΜΑ: ΜΙΑ ΓΡΑΜΜΗ ──────────────────────────
+const onceChecks = (async () => {
+  for (const [name, code, message, wantUpdate] of [
+    ['πρώτη φορά', null, '', false],
+    ['ίδιο κλειδί', '23505', 'duplicate key value violates unique constraint "x_pkey"', true],
+    ['άλλος περιορισμός', '23505', 'duplicate key value violates unique constraint "uq_expenses_dedup"', false],
+  ] as const) {
+    const log: { op: string; v: Record<string, unknown>; id?: unknown }[] = [];
+    const db = { from: () => ({
+      insert: (v: Record<string, unknown>) => { log.push({ op: 'insert', v }); return Promise.resolve({ error: code ? { code, message } : null }) },
+      update: (v: Record<string, unknown>) => ({ eq: (_c: string, id: unknown) => { log.push({ op: 'update', v, id }); return Promise.resolve({ error: null }) } }),
+    }) } as unknown as Parameters<typeof add>[0];
+    for (const run of [
+      () => addOnce(db, 'p1', 'u1', { name: 'ΔΕΗ', amount: 12 }, 'id-1'),
+      () => expenseStore.addOnce(db, { amount: 12 }, 'id-1'),
+    ]) {
+      log.length = 0;
+      const { error } = await run();
+      ok(`${name}: στέλνει το δικό της αναγνωριστικό`, log[0].v.id === 'id-1');
+      ok(`${name}: ${wantUpdate ? 'γράφει στην ίδια γραμμή' : 'καμία δεύτερη εγγραφή'}`, wantUpdate ? log[1]?.op === 'update' && log[1].id === 'id-1' && log[1].v.amount === 12 && !error : log.length === 1);
+      ok(`${name}: το σφάλμα δεν κρύβεται`, !!error === (!!code && !wantUpdate));
+    }
+  }
+  ok('χωρίς σφάλμα δεν υπάρχει πιασμένο κλειδί', !isOwnKeyTaken(null));
+})();
 
 // ── Ψεύτικη βάση ──────────────────────────────────────────────────────────
 interface Call { columns: string; eq: [string, unknown][]; gte?: string; not?: boolean; order?: string; limit?: number; patch?: Record<string, unknown>; ins?: Record<string, unknown> }
@@ -117,7 +145,7 @@ async function asyncChecks() {
   }
 }
 
-void asyncChecks().then(() => {
+void Promise.all([asyncChecks(), onceChecks]).then(() => {
   console.log(fail === 0 ? `✓ bills: ${pass} έλεγχοι πέρασαν` : `✗ bills: ${fail} απέτυχαν από ${pass + fail}`);
   if (fail > 0) process.exit(1);
 });

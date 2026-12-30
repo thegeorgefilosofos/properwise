@@ -21,7 +21,7 @@ import { daysBetweenIso } from '@/lib/core/time';
 import { deadlineDate, deadlineRowOf, enfiaDeadline, isRented } from './firstTax';
 
 /** Οι ενέργειες της πρώτης ματιάς, με τη σειρά προτίμησης. */
-export type FirstAction = 'tenant' | 'enfia' | 'mydata' | 'scan';
+export type FirstAction = 'tenant' | 'stays' | 'enfia' | 'mydata' | 'scan';
 
 export interface FirstLook {
   enfia: {
@@ -59,7 +59,9 @@ export function firstLook(input: {
   const deadline = first ? { ...deadlineRowOf(first), date: deadlineDate(first), iso: first.date, days: daysBetweenIso(today, first.date), ob: first } : null;
 
   const actions: { key: FirstAction }[] = [];
-  if (statuses.some(isRented)) actions.push({ key: 'tenant' });
+  if (statuses.includes('rent_long')) actions.push({ key: 'tenant' });
+  // Στη βραχυχρόνια δεν υπάρχει ενοικιαστής: το πρώτο βήμα είναι οι διαμονές.
+  if (statuses.includes('rent_short')) actions.push({ key: 'stays' });
   if (amount === null) actions.push({ key: 'enfia' });
   if (input.mydata) actions.push({ key: 'mydata' });
   actions.push({ key: 'scan' });

@@ -70,7 +70,8 @@ export interface EnfiaInputs {
   share: number
 }
 
-const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0)
+// «50%» στο ποσοστό ιδιοκτησίας είναι 50: χωρίς αυτό διαβαζόταν ως ολόκληρο ακίνητο.
+const amount = (s: string): number => Math.max(0, parseAmount(String(s ?? '').replace(/%\s*$/, '')) ?? 0)
 
 /**
  * Τα πεδία του υπολογιστή σε στοιχεία της μηχανής· `null` όταν δεν βγαίνει

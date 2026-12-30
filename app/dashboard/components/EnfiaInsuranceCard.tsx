@@ -8,6 +8,7 @@
 // κρύβει για τη χρονιά (reminder_dismissals).
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useState } from 'react';
+import { teamSay } from '@/lib/core/dbError';
 import { ExternalLink, Check } from 'lucide-react';
 import { T, TT, Btn, fe, fd } from '@/components/Theme';
 import { notify, notifyError } from '@/components/Toast';
@@ -41,7 +42,7 @@ export default function EnfiaInsuranceCard({ userId, propType, settings, facts }
   const finish = async () => {
     setDone(d => [...(d ?? []), r.year]);
     const { error } = await markDone(supabase, userId, KIND, r.year);
-    if (error) { setDone(d => (d ?? []).filter(y => y !== r.year)); notifyError('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
+    if (error) { setDone(d => (d ?? []).filter(y => y !== r.year)); notifyError(teamSay(error) ?? 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
     notify(`Εντάξει, δεν θα το ξαναδείς για τον ΕΝΦΙΑ ${r.year}.`, {
       action: { label: 'Αναίρεση', onClick: () => { void undoDone(supabase, userId, KIND, r.year).then(() => setDone(d => (d ?? []).filter(y => y !== r.year))); } },
     });

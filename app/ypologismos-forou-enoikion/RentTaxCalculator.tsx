@@ -174,6 +174,8 @@ export function RentTaxCalculator({ today, cta }: {
       </ToolFields>
       <ToolClampNote notes={[
         amountNote(en ? E.monthly : 'Μηνιαίο ενοίκιο', monthly, en),
+        amountNote(en ? E.months : 'Μήνες ενοικίασης', months, en),
+        amount(months) > 0 && !Number.isInteger(amount(months)) && amount(months) <= MAX_MONTHS && (en ? `Whole months only: calculated with ${fn(r.months)}.` : `Μόνο ολόκληροι μήνες· υπολογίστηκαν ${fn(r.months)}.`),
         Math.round(amount(months)) > MAX_MONTHS && en && E.clamp(MAX_MONTHS),
         Math.round(amount(months)) > MAX_MONTHS && !en && `Μέγιστο ${MAX_MONTHS} μήνες· υπολογίστηκαν ${MAX_MONTHS}.`,
       ]}/>

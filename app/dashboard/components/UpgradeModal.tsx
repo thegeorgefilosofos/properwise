@@ -85,6 +85,7 @@ function NextProperty({ count, words: w, note, en, onClose, onManage }: {
             )}
           </div>
         )}
+        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55 }}>{w.payWith}</p>
         {note && <p style={{ margin: 0, fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.55, textWrap: 'pretty' }}>{note}</p>}
         <Btn variant="ghost" onClick={onManage}>{w.all}</Btn>
       </div>

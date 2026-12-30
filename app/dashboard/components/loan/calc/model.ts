@@ -155,6 +155,19 @@ export function areaGrossYield(area:string): { pct:number; label:string; note:st
   return { pct: GREECE_AVG_GROSS_YIELD, label: 'Εθνικός μέσος όρος', note: 'Μέση μεικτή απόδοση μακροχρόνιας μίσθωσης στην Ελλάδα.' }
 }
 
+// ── ΤΙ ΔΗΛΩΣΕ Ο ΧΡΗΣΤΗΣ ΓΙΑ ΤΟ ΑΚΙΝΗΤΟ ─────────────────────────────────────
+// Η αποθήκευση έγραφε τις προεπιλογές της φόρμας («Κατοικία 80 τ.μ., Αθήνα:
+// Κυψέλη», αξία 200.000€) σαν να τις είχε πληκτρολογήσει ο ιδιοκτήτης.
+export interface PropertyFields { propValue: string; sqm: string; propType: string; area: string }
+export function typedPropertyFacts(now: PropertyFields, preset: PropertyFields, sqmKnown: boolean): { value: number | undefined; notes: string | undefined } {
+  const typed = (k: keyof PropertyFields) => now[k] !== preset[k] && now[k] !== ''
+  const type = typed('propType') ? PROPERTY_TYPES.find(p => p.value === now.propType)?.label : ''
+  const sqm = Number(now.sqm) > 0 && (sqmKnown || typed('sqm')) ? `${now.sqm.replace('.', ',')} τ.μ.` : ''
+  const area = typed('area') ? AREA_OPTIONS.find(a => a.value === now.area)?.label : ''
+  const notes = [[type, sqm].filter(Boolean).join(' '), area].filter(Boolean).join(', ')
+  return { value: typed('propValue') && Number(now.propValue) > 0 ? Number(now.propValue) : undefined, notes: notes || undefined }
+}
+
 // Τα τέσσερα κελιά του σεναρίου γράφονται από ΜΙΑ συνάρτηση, οπότε το όνομα
 // βγαίνει από το πεδίο που ήδη λέει ποιο είναι. Χωρίς αυτό, ο αναγνώστης οθόνης
 // άκουγε τέσσερα «πλαίσιο κειμένου» ανά σενάριο και έξι σενάρια είναι εικοσιτέσσερα.

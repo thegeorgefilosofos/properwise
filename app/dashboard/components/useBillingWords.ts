@@ -63,7 +63,8 @@ export const fillWords = (s: string, v: Record<string, string | number>): string
 
 let pending: Promise<ClientBillingWords | null> | null = null;
 
-function load(): Promise<ClientBillingWords | null> {
+/** Οι λέξεις εκτός απόδοσης, για μήνυμα που γράφεται τη στιγμή μιας ενέργειας. */
+export function loadBillingWords(): Promise<ClientBillingWords | null> {
   if (!pending) {
     // Η εφαρμογή στα αγγλικά ζητά τα αγγλικά δίδυμα εκεί που υπάρχουν (lib/legal/billingWords.ts).
     const en = typeof document !== 'undefined' && document.documentElement.lang === 'en'
@@ -82,7 +83,7 @@ export function useBillingWords(): ClientBillingWords | null {
   const [words, setWords] = useState<ClientBillingWords | null>(null);
   useEffect(() => {
     let alive = true;
-    load().then(w => { if (alive) setWords(w); });
+    loadBillingWords().then(w => { if (alive) setWords(w); });
     return () => { alive = false; };
   }, []);
   return words;

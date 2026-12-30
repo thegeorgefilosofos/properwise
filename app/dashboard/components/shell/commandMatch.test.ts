@@ -5,7 +5,7 @@
 // «kwstas» και «kostas» για τον Κώστα, «deh» για τη ΔΕΗ. Αναζήτηση και
 // κείμενο περνούν από την ίδια μεταγραφή (shell/commandMatch.ts).
 // ═══════════════════════════════════════════════════════════════════════════
-import { queryAlternatives, matchScore } from './commandMatch'
+import { queryAlternatives, matchScore, foldedIncludes } from './commandMatch'
 
 let passed = 0, failed = 0
 const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed++; console.log('  ✗ ' + name) } }
@@ -36,6 +36,12 @@ ok('αρχή λέξης, όχι μέση: «δε» δεν βρίσκει «ιδ�
 ok('όλες οι λέξεις πρέπει να ταιριάζουν', !hits('papad nikol', 'Γιώργος Παπαδόπουλος'))
 ok('η υπόδειξη μετρά λιγότερο από τον τίτλο',
   matchScore({ label: 'ΔΕΗ', hint: 'Ακίνητο 1' }, queryAlternatives('deh')) > matchScore({ label: 'Ρεύμα', hint: 'ΔΕΗ' }, queryAlternatives('deh')))
+
+// Ο επιλογέας ακινήτου (PropertySwitcher): «περιέχει», χωρίς τόνους και κεφαλαία.
+ok('επιλογέας: χωρίς τόνους και κεφαλαία', foldedIncludes('Διαμέρισμα Κυψέλη', 'κυψελη') && foldedIncludes('Διαμέρισμα Κυψέλη', 'ΚΥΨΕΛΗ'))
+ok('επιλογέας: μέση λέξης', foldedIncludes('Διαμέρισμα Κυψέλη', 'ψελ'))
+ok('επιλογέας: λέξεις με άλλη σειρά', foldedIncludes('Στούντιο Πατησίων 12', '12 πατησιων'))
+ok('επιλογέας: άσχετο δεν ταιριάζει', !foldedIncludes('Διαμέρισμα Κυψέλη', 'πατησιων'))
 
 console.log(`shell/commandMatch: ${passed} ✓ · ${failed} ✗`)
 if (failed) process.exit(1)

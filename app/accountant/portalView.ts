@@ -7,7 +7,7 @@
 // πράξεις μέσα στο JSX· εδώ δοκιμάζονται (portalView.test.ts).
 // ═══════════════════════════════════════════════════════════════════════════
 import { roundHalfUp } from '@/lib/core/money';
-import { shareOf, type PortalExpense, type PropertyLine } from './statement';
+import { shareOf, portalCategory, type PortalExpense, type PropertyLine } from './statement';
 
 export const NO_CATEGORY = 'Χωρίς κατηγορία';
 
@@ -17,7 +17,7 @@ const cents = (n: number) => roundHalfUp(n, 2);
 export function expensesByCategory(expenses: readonly PortalExpense[]): [string, number][] {
   const m = new Map<string, number>();
   for (const e of expenses) {
-    const k = e.category?.trim() || NO_CATEGORY;
+    const k = portalCategory(e.category) || NO_CATEGORY;
     m.set(k, (m.get(k) ?? 0) + (Number(e.amount) || 0));
   }
   return [...m.entries()].map(([k, v]) => [k, cents(v)] as [string, number])
@@ -32,6 +32,26 @@ export function expensesByCategory(expenses: readonly PortalExpense[]): [string,
 export function taxisAmount(n: number): string {
   return cents(n).toFixed(2).replace('.', ',');
 }
+
+/**
+ * Οι μετρητές της λίστας, χωρίς τους μηδενικούς. Εγραφε «6 · Κανένας με εκκρεμότητες ·
+ * 0 έτοιμοι» πάνω από έξι κάρτες με τέσσερα κενά η καθεμία: μετρούσε μόνο όσα μπλοκάρουν.
+ */
+export function clientCounts(total: number, withGaps: number): string[] {
+  const ready = total - withGaps;
+  return [
+    total === 1 ? '1\u00a0πελάτης' : `${total}\u00a0πελάτες`,
+    ...(withGaps > 0 ? [`${withGaps}\u00a0με\u00a0ελλείψεις`] : []),
+    ...(ready > 0 ? [ready === 1 ? '1\u00a0έτοιμος' : `${ready}\u00a0έτοιμοι`] : []),
+  ];
+}
+
+/** Ο πελάτης απάντησε και το κενό μένει: η κάρτα λέει πότε, αντί να μοιάζει ότι δεν απάντησε ποτέ. */
+export const answeredLabel = (status: 'done' | 'dismissed', day: string): string =>
+  status === 'done' ? `Απάντησε στις ${day}` : `Είπε ότι δεν ισχύει στις ${day}`;
+
+/** Το μέλος χωρίς ανάθεση δεν έχει τι να προσθέσει: τον πελάτη τον δίνει ο υπεύθυνος. */
+export const NOT_ASSIGNED = 'Δεν σου έχει ανατεθεί πελάτης. Τον αναθέτει ο υπεύθυνος του γραφείου.';
 
 /** Μία γραμμή του πίνακα ανά ακίνητο: τα ποσά της, όπως στο Ε2. */
 export interface PropertyRow {

@@ -35,9 +35,12 @@ import { T, TT, Btn, IconBtn, RuntimeImg, lockScroll } from '@/components/Theme'
 import { Building2, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDashed, FileText, Lock, MapPin, Upload } from 'lucide-react';
 import { notifyError } from '@/components/Toast';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { useLocale } from '@/lib/i18n/useLocale';
+import { LOCALE_NAME, type Locale } from '@/lib/i18n/locale';
+import { switchAppLocale } from './switchAppLocale';
 import { MYAADE_ACCEPT, isPhotoFile } from '@/lib/myaade/accept';
 import { freeSlots } from '@/lib/myaade/planLimit';
-import { ONBOARD_CHOICES, manualDraft, missingPicks, onboardRows, pickAndFill, type OnboardPicks, type OnboardChoice } from '@/lib/myaade/onboard';
+import { ONBOARD_CHOICES, manualDraft, missingPicks, onboardRows, keepPicks, pickAndFill, type OnboardPicks, type OnboardChoice } from '@/lib/myaade/onboard';
 import type { Draft } from '@/lib/myaade/review';
 import { plural } from '@/lib/core/greek';
 import { fe } from '@/lib/core/format';
@@ -47,7 +50,8 @@ import { firstLook, type FirstAction } from '@/lib/onboarding/firstLook';
 import { MYDATA_ON } from '@/lib/mydata/flag';
 import { ASSISTANT_INITIAL, ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { MyaadeSteps, MYAADE_CSS } from './MyaadeSteps';
-import { InfoDot, TextInput } from './UIComponents';
+import { CustomSelect, InfoDot, TextInput } from './UIComponents';
+import { PROPERTY_TYPES, PROPERTY_TYPE_LABELS, type PropertyType } from '@/lib/property/types';
 import type { Failure, ReadStage } from './myaadeRead';
 import type { MyAadeImport } from '@/lib/myaade/types';
 
@@ -63,6 +67,7 @@ const FOUND_EL = ['Ακίνητα', 'Τ.μ.', 'Όροφοι'] as const;
 // ΜΟΝΟ Η ΕΝΕΡΓΕΙΑ (29/12/2026): η εξήγηση κάτω από καθεμία έκανε τρία βήματα εννέα γραμμές.
 const ACTION_EL: Record<FirstAction, string> = {
   tenant: 'Πρόσθεσε ενοικιαστή',
+  stays: 'Φέρε τις διαμονές',
   enfia: 'Γράψε τον ΕΝΦΙΑ',
   mydata: 'Σύνδεσε το myDATA',
   scan: 'Σάρωσε έναν λογαριασμό',
@@ -74,7 +79,7 @@ const TICK_MS = 180;
 type Step = 'start' | 'reading' | 'choose' | 'saving' | 'look';
 type FileView = { name: string; size: number; photo: boolean; url: string | null };
 /** Πού πάει ο χρήστης από την τρίτη οθόνη. Χωρίς τιμή: η Επισκόπηση. */
-export type FirstGo = 'tenant' | 'edit-enfia' | 'scan';
+export type FirstGo = 'tenant' | 'stays' | 'edit-enfia' | 'scan';
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -87,7 +92,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   /** Το όριο ακινήτων του πακέτου (`propertyLimit`). */
   limit: number;
   /** «Χωρίς Ε9»: ο υπάρχων οδηγός. */
-  onManual: () => void;
+  onManual: (address: string) => void;
   /** Το υπάρχον παράθυρο αναβάθμισης. */
   onUpgrade: () => void;
   /** Μετά την τρίτη οθόνη: το πρώτο νέο ακίνητο και, αν διάλεξε, το βήμα του. */
@@ -96,6 +101,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   extra?: ReactNode;
 }) {
   const E = useAppEn('shell');
+  const P = useAppEn('portfolio');
   const W = E?.empty.e9 ?? null;
   const supabase = useMemo(() => createClient(), []);
   const inputId = useId();
@@ -118,6 +124,8 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   // Η διεύθυνση του πρώτου δρόμου (`manualDraft`). `null` όσο το πεδίο δεν έχει ανοίξει.
   const [addr, setAddr] = useState<string | null>(null);
   // Ποιος από τους δύο ισότιμους δρόμους είναι ανοιχτός στην πρώτη οθόνη· `null`: δύο κάρτες.
+  /** Τι ακίνητο είναι, στον δρόμο της διεύθυνσης: από εδώ βγαίνουν ΕΝΦΙΑ και Ε2. */
+  const [propType, setPropType] = useState<PropertyType>('apartment');
   const [way, setWay] = useState<'address' | 'e9' | null>(null);
   const [source, setSource] = useState<'e9' | 'address'>('e9');
   const firstId = useRef<string | null>(null);
@@ -151,7 +159,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
 
   const toStart = () => {
     readSeq.current++;
-    setFile(null); setStage(null); setDrafts([]); setPicks({}); setFilledNote(false); setStep('start');
+    setFile(null); setStage(null); setDrafts([]); setPicks(p => keepPicks(source, p)); setFilledNote(false); setStep('start');
   };
 
   // ΤΟ ΚΕΝΟ ΤΗΣ ΛΙΣΤΑΣ ΕΙΝΑΙ ΜΕΤΡΗΜΕΝΟ: η οθόνη φαίνεται μόνο όταν τα ακίνητα
@@ -185,7 +193,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   const fromAddress = () => {
     if (!addr || addr.trim().length < 3) return;
     readSeq.current++;
-    setDoc(null); setDrafts([manualDraft(addr)]); setSource('address'); setPicks({}); setFilledNote(false); setFailure(null); setStep('choose');
+    setDoc(null); setDrafts([manualDraft(addr)]); setSource('address'); setPicks(p => keepPicks(source, p)); setFilledNote(false); setFailure(null); setStep('choose');
   };
 
   const shown = drafts.filter(d => d.include);
@@ -203,10 +211,17 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   const save = async () => {
     if (step !== 'choose' || !ready || (source === 'e9' && !doc)) return;
     setStep('saving');
+    // Χωρίς δίκτυο σκάει και η λήψη του κώδικα και η εγγραφή: η οθόνη γυρίζει
+    // στην επιλογή αντί να μένει στο «Αποθήκευση…».
+    try { await commit(); }
+    catch { setStep('choose'); notifyError(W ? W.failed : 'Δεν αποθηκεύτηκε τίποτα. Δοκίμασε ξανά.'); }
+  };
+
+  const commit = async () => {
     const { commitImport, commitManual } = await import('@/lib/myaade/commit');
     const rows = onboardRows(drafts, picks);
     if (source === 'address' || !doc) {
-      const one = await commitManual(supabase, userId, rows[0]);
+      const one = await commitManual(supabase, userId, { ...rows[0], propType });
       if (!one.id) { setStep('choose'); notifyError(one.limit ? (W ? W.notFit(1) : 'Δεν χωρά στο πακέτο.') : (W ? W.failed : 'Δεν αποθηκεύτηκε τίποτα. Δοκίμασε ξανά.')); return; }
       void track(supabase, PRODUCT_EVENTS.property_added, { count: 1 });
       firstId.current = one.id;
@@ -284,7 +299,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     const look = firstLook({ statuses, enfiaTotal, mydata: !!MydataConnect, today: athensToday() });
     const k = look.actions.length;
     const dl = look.deadline;
-    const goOf: Record<FirstAction, FirstGo | null> = { tenant: 'tenant', enfia: 'edit-enfia', scan: 'scan', mydata: null };
+    const goOf: Record<FirstAction, FirstGo | null> = { stays: 'stays', tenant: 'tenant', enfia: 'edit-enfia', scan: 'scan', mydata: null };
     return shell({}, (
       <div className="e9o-stack">
         {head(W ? W.addedTitle(shown.length) : shown.length === 1 ? 'Το ακίνητο μπήκε' : 'Τα ακίνητα μπήκαν', undefined, true)}
@@ -300,7 +315,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
             <div className="e9o-tile">
               <span className="e9o-tile-l">{dl.ob.confidence === 'statutory' ? (W ? W.inDays(dl.days).toUpperCase() : inDaysEl(dl.days)) : W ? W.deadlineLabel : 'ΠΡΟΘΕΣΜΙΑ'}</span>
               <span className="e9o-tile-v">{dl.date}</span>
-              <span className="e9o-tile-s">{dl.title}</span>
+              <span className="e9o-tile-s">{W ? W.deadlineTitle(dl.ob) || dl.title : dl.title}</span>
             </div>
           )}
         </div>
@@ -309,7 +324,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
               είναι ο τίτλος της λίστας (29/12/2026): πριν υπήρχε και «Τα πρώτα βήματα» από κάτω. */}
           <p className="e9o-noa" role="status">
             <span className="e9o-noa-dot" aria-hidden>{ASSISTANT_INITIAL}</span>
-            <span className="sr-only">{ASSISTANT_NAME}: </span>
+            <span className="sr-only">{E ? E.noaName : ASSISTANT_NAME}: </span>
             <strong>{W ? W.noaSay(k) : `Βρήκα ${k}\u00a0${plural(k, 'βήμα', 'βήματα')} για να ξεκινήσεις`}</strong>
           </p>
           <ol className="e9o-list" aria-label={W ? W.firstSteps : 'Τα πρώτα βήματα'}>
@@ -369,6 +384,12 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
                   </span>
                   {!typedAddr && <span className="e9o-ok" data-on={picked ? 'true' : 'false'} aria-hidden><Check size={14} strokeWidth={3} /></span>}
                 </div>
+                {typedAddr && (
+                  <div className="e9o-type">
+                    <CustomSelect ariaLabel={W ? W.typeQ : 'Τι ακίνητο είναι;'} value={propType} onChange={v => setPropType(v as PropertyType)}
+                      options={PROPERTY_TYPES.map(t => ({ value: t, label: P ? P.typeOf(t, PROPERTY_TYPE_LABELS[t]) : PROPERTY_TYPE_LABELS[t] }))} />
+                  </div>
+                )}
                 <p id={qId} className="e9o-q">{W ? W.useQ : 'Τι γίνεται με αυτό σήμερα;'}</p>
                 <div role="group" aria-labelledby={qId} className="e9o-seg">
                   {ONBOARD_CHOICES.map(k => (
@@ -439,7 +460,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   }
 
   // ── 1. Οι δύο δρόμοι στο πρώτο ακίνητο (και η αποτυχία της ανάγνωσης, στη ζώνη του Ε9) ──
-  return shell({ right: full ? <Later label={laterLabel} onClick={() => setFocus(false)} /> : undefined }, (
+  return shell({ left: <LangLink />, right: full ? <Later label={laterLabel} onClick={() => setFocus(false)} /> : undefined }, (
     <div className="e9o-stack">
       {input}
       {/* ΔΥΟ ΙΣΟΤΙΜΟΙ ΔΡΟΜΟΙ ΣΤΟ ΠΡΩΤΟ ΑΚΙΝΗΤΟ (26/12/2026, απόφαση ιδιοκτήτη). Ως τότε η
@@ -465,7 +486,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
             <TextInput label={W ? W.addrLabel : 'Διεύθυνση ακινήτου'} name="street-address" autoComplete="street-address" value={addr ?? ''} onChange={setAddr}
               placeholder={W ? W.addrPlaceholder : 'π.χ. Ερμού 12, Αθήνα'} />
             <Btn variant="primary" type="submit" field disabled={(addr ?? '').trim().length < 3}>{W ? W.go : 'Συνέχεια'}</Btn>
-            <Btn variant="ghost" onClick={onManual}>{W ? W.fullWizard : 'Άνοιξε τον πλήρη οδηγό'}</Btn>
+            <Btn variant="ghost" onClick={() => onManual((addr ?? '').trim())}>{W ? W.fullWizard : 'Άνοιξε τον πλήρη οδηγό'}</Btn>
           </form>
         )}
         {way !== 'e9' ? (
@@ -607,6 +628,7 @@ const E9O_CSS = `
 .e9o-facts{font-size:14px;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
 .e9o-ok{display:grid;place-items:center;flex-shrink:0;width:24px;height:24px;border-radius:999px;color:var(--accent-text);background:var(--accent);opacity:0;transform:scale(.5);transition:opacity 200ms ${OUT},transform 240ms ${OUT}}
 .e9o-ok[data-on="true"]{opacity:1;transform:none}
+.e9o-type{width:100%;max-width:320px;margin:0 auto}
 .e9o-q{margin:0;text-align:center;font-size:14px;font-weight:500;color:var(--text-secondary)}
 .e9o-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg-elevated)}
 .e9o-seg>button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;border-radius:9px;font-size:15px;font-weight:500;text-align:center;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color 160ms ${OUT},color 160ms ${OUT},box-shadow 160ms ${OUT}}
@@ -691,4 +713,20 @@ const E9O_CSS = `
 // του React θεωρεί ότι μια κλήση με όρισμα που αγγίζει ref διαβάζει το ref.
 function Later({ label, onClick, disabled = false }: { label: string; onClick: () => void; disabled?: boolean }) {
   return <button type="button" className="e9o-later" onClick={onClick} disabled={disabled}>{label}</button>;
+}
+
+// Η ΓΛΩΣΣΑ ΠΡΙΝ ΑΠΟ ΤΟ ΠΡΩΤΟ ΑΚΙΝΗΤΟ (30/12/2026). Η οθόνη καλύπτει όλη την εφαρμογή
+// και η ρύθμιση ήταν πίσω της: όποιος δεν διαβάζει ελληνικά έμενε εδώ. Το όνομα
+// της άλλης γλώσσας, γραμμένο στη δική της, όπως στον Λογαριασμό.
+function LangLink() {
+  const next: Locale = useLocale() === 'en' ? 'el' : 'en';
+  const [busy, setBusy] = useState(false);
+  const change = async () => {
+    setBusy(true);
+    if (!await switchAppLocale(next)) return;
+    setBusy(false);
+    // Στη γλώσσα που ζήτησε: αυτή διαβάζει.
+    notifyError(next === 'en' ? 'The language didn’t change. Try again.' : 'Η γλώσσα δεν άλλαξε. Δοκίμασε ξανά.');
+  };
+  return <button type="button" lang={next} className="e9o-later" onClick={() => void change()} disabled={busy}>{LOCALE_NAME[next]}</button>;
 }

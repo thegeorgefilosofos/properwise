@@ -22,6 +22,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { useAppEn } from '@/lib/i18n/appEn';
 import * as rentStore from '@/lib/data/rent';
 import * as bankStore from '@/lib/data/rentBank';
 import { T, Btn, InfoBanner, fe } from '@/components/Theme';
@@ -65,6 +66,9 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
   onChanged: () => void;
 }) {
   const [supabase] = useState(createClient);
+  const B = useAppEn('tenants')?.bank;
+  /** Ο μήνας της οθόνης. Η απόδειξη κρατά το ελληνικό `monthOf`. */
+  const monthOn = (p: Pick<RentPayment, 'period_month' | 'period_year'>) => (B ? B.month(p.period_month, p.period_year) : monthOf(p));
   const branding = useReportBranding(userId);
   const fileRef = useRef<HTMLInputElement>(null);
   const nameOf = useMemo(() => new Map(tenants.map(t => [t.id, t.full_name || ''])), [tenants]);
@@ -86,18 +90,18 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
   const startEdit = () => { setIban(payee?.iban || tenantIban); setName(payee?.beneficiary || ''); setIris(displayPhone(payee?.iris_phone)); setPayeeErr(''); setEdit(true); };
   const savePayee = async () => {
     const bad = ibanProblem(iban);
-    if (bad) { setPayeeErr(bad); return; }
-    if (!name.trim()) { setPayeeErr('Γράψε το όνομα του δικαιούχου, όπως είναι στην τράπεζα.'); return; }
+    if (bad) { setPayeeErr(B ? B.ibanBad : bad); return; }
+    if (!name.trim()) { setPayeeErr(B ? B.payeeMissing : 'Γράψε το όνομα του δικαιούχου, όπως είναι στην τράπεζα.'); return; }
     const badIris = irisProblem(iris);
-    if (badIris) { setPayeeErr(badIris); return; }
+    if (badIris) { setPayeeErr(B ? B.irisBad : badIris); return; }
     const iris_phone = irisMobile(iris);
     setSavingPayee(true);
     const { error } = await bankStore.savePayee(supabase, userId, iban, name, iris_phone);
     setSavingPayee(false);
-    if (error) { setPayeeErr('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
+    if (error) { setPayeeErr(B ? B.payeeFailed : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
     setPayee({ iban: iban.replace(/[\s-]+/g, '').toUpperCase(), beneficiary: name.trim(), iris_phone });
     setEdit(false);
-    notify('Ο λογαριασμός είσπραξης αποθηκεύτηκε.');
+    notify(B ? B.payeeSaved : 'Ο λογαριασμός είσπραξης αποθηκεύτηκε.');
   };
 
   // ── 3. Οι αποδείξεις των εξοφλημένων ─────────────────────────────────────
@@ -145,9 +149,9 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
         payer: line.payer || null, reference: line.text || null, matched_by: by, line_key: line.key,
       },
     })), METHOD);
-    if (refused === 'dpa') { notifyError('Δεν καταχωρήθηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.'); return []; }
-    if (refused === 'write') { notifyError('Δεν καταχωρήθηκε. Δοκίμασε ξανά.'); return []; }
-    if (refused === 'proof') { notifyError('Η απόδειξη της τράπεζας δεν αποθηκεύτηκε, οπότε τίποτα δεν άλλαξε. Δοκίμασε ξανά.'); return []; }
+    if (refused === 'dpa') { notifyError(B ? B.needsDpa : 'Δεν καταχωρήθηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.'); return []; }
+    if (refused === 'write') { notifyError(B ? B.failed : 'Δεν καταχωρήθηκε. Δοκίμασε ξανά.'); return []; }
+    if (refused === 'proof') { notifyError(B ? B.proofFailed : 'Η απόδειξη της τράπεζας δεν αποθηκεύτηκε, οπότε τίποτα δεν άλλαξε. Δοκίμασε ξανά.'); return []; }
     for (const id of ids) await remind(id, true);
     setProofs(prev => { const n = new Map(prev); rows.forEach(r => n.set(r.rent_payment_id, r)); return n; });
     return ids;
@@ -159,7 +163,7 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
     setProofs(prev => { const n = new Map(prev); ids.forEach(id => n.delete(id)); return n; });
     setDone(0);
     onChanged();
-    notify('Η αντιστοίχιση αναιρέθηκε.');
+    notify(B ? B.undone : 'Η αντιστοίχιση αναιρέθηκε.');
   };
 
   const run = async (raw: string, mapping?: Mapping) => {
@@ -167,10 +171,10 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
     const r = readStatement(raw, mapping);
     if (r.needsMapping) { setText(raw); setHeaders(r.headers); setMap({ ...r.mapping, text: r.mapping.text.slice(0, 1) }); return; }
     setHeaders(null);
-    if (!r.lines.length) { setError('Δεν βρέθηκαν κινήσεις στο αρχείο. Έλεγξε ότι είναι αντίγραφο κίνησης λογαριασμού.'); return; }
+    if (!r.lines.length) { setError(B ? B.noLines : 'Δεν βρέθηκαν κινήσεις στο αρχείο. Έλεγξε ότι είναι αντίγραφο κίνησης λογαριασμού.'); return; }
     // Οι κινήσεις που εξόφλησαν ήδη δόση, από αρχείο ή από τη συνδεδεμένη τράπεζα.
     const seen = await bankStore.spentKeys(supabase, userId, r.lines);
-    if (seen.error) { setError('Δεν διαβάστηκαν οι προηγούμενες αντιστοιχίσεις. Δοκίμασε ξανά.'); return; }
+    if (seen.error) { setError(B ? B.seenFailed : 'Δεν διαβάστηκαν οι προηγούμενες αντιστοιχίσεις. Δοκίμασε ξανά.'); return; }
     const res = matchStatement(r.lines, expected(), seen.data);
     const byId = new Map(open.map(p => [p.id, p]));
     const sure = res.matches.filter(m => m.sure).map(m => ({ p: byId.get(m.expectedId)!, line: m.line, by: m.by }));
@@ -187,19 +191,19 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
       if (ids.length) {
         setDone(ids.length);
         onChanged();
-        notify(ids.length === 1 ? 'Εξοφλήθηκε 1\u00a0μήνας από την κίνηση της τράπεζας.' : `Εξοφλήθηκαν ${ids.length}\u00a0μήνες από την κίνηση της τράπεζας.`,
-          { duration: UNDO_MS, action: { label: 'Αναίρεση', onClick: () => { void undo(ids); } } });
+        notify(B ? B.settled(ids.length) : ids.length === 1 ? 'Εξοφλήθηκε 1\u00a0μήνας από την κίνηση της τράπεζας.' : `Εξοφλήθηκαν ${ids.length}\u00a0μήνες από την κίνηση της τράπεζας.`,
+          { duration: UNDO_MS, action: { label: B ? B.undo : 'Αναίρεση', onClick: () => { void undo(ids); } } });
       }
     } else if (!ask.length && !leftRent.length && !res.mismatched.length && !res.already) {
-      setError('Το αρχείο δεν έχει πιστώσεις που να μοιάζουν με ενοίκιο.');
+      setError(B ? B.noRent : 'Το αρχείο δεν έχει πιστώσεις που να μοιάζουν με ενοίκιο.');
     }
   };
 
   const onFile = async (f: File) => {
-    if (f.size > MAX_SHEET_BYTES) { setError('Το αρχείο είναι πολύ μεγάλο για αντίγραφο κίνησης.'); return; }
+    if (f.size > MAX_SHEET_BYTES) { setError(B ? B.tooBig : 'Το αρχείο είναι πολύ μεγάλο για αντίγραφο κίνησης.'); return; }
     setBusy(true);
     try { await run(await statementText(f)); }
-    catch { setError('Το αρχείο δεν διαβάστηκε. Κατέβασε ξανά την κίνηση ως CSV ή Excel.'); }
+    catch { setError(B ? B.unread : 'Το αρχείο δεν διαβάστηκε. Κατέβασε ξανά την κίνηση ως CSV ή Excel.'); }
     finally { setBusy(false); }
   };
 
@@ -252,11 +256,11 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
   const meta = (l: StatementLine, amount = fe(l.amount)) => (
     <div style={small}>{grDate(l.date)} · <span style={{ fontFamily: T.font.num }}>{amount}</span>{(l.payer || l.text) ? ` · ${l.payer || l.text}` : ''}</div>
   );
-  const who = (p: RentPayment) => `${monthOf(p)}${tenants.length > 1 ? ` · ${nameOf.get(p.tenant_id)}` : ''}`;
+  const who = (p: RentPayment) => `${monthOn(p)}${tenants.length > 1 ? ` · ${nameOf.get(p.tenant_id)}` : ''}`;
   const hasAccount = !!(payee || tenantIban);
-  const opt = (h: string[]) => [{ value: '-1', label: 'Καμία' }, ...h.map((x, i) => ({ value: String(i), label: x || `Στήλη ${i + 1}` }))];
+  const opt = (h: string[]) => [{ value: '-1', label: B ? B.none : 'Καμία' }, ...h.map((x, i) => ({ value: String(i), label: x || (B ? B.column(i + 1) : `Στήλη ${i + 1}`) }))];
   const upload = (variant: 'secondary') => (
-    <Btn variant={variant} onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? 'Διαβάζεται…' : 'Ανέβασε κίνηση τράπεζας'}</Btn>
+    <Btn variant={variant} onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? (B ? B.reading : 'Διαβάζεται…') : (B ? B.upload : 'Ανέβασε κίνηση τράπεζας')}</Btn>
   );
 
   return (
@@ -266,44 +270,44 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
         {/* Το ανέβασμα στην κορυφή μόνο όταν υπάρχει λογαριασμός· πριν, πρώτα ο λογαριασμός. */}
         {payee !== undefined && !edit && hasAccount && upload('secondary')}
         <input ref={fileRef} type="file" accept=".csv,.txt,.xlsx,.xls,text/csv" style={{ display: 'none' }}
-          aria-label="Αντίγραφο κίνησης λογαριασμού" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void onFile(f); }} />
+          aria-label={B ? B.fileLabel : 'Αντίγραφο κίνησης λογαριασμού'} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void onFile(f); }} />
       </div>
 
       {/* Ο λογαριασμός είσπραξης: φόρμα, μία γραμμή όταν υπάρχει, ή μία κύρια ενέργεια όταν όχι. */}
       {payee !== undefined && (edit ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={small}>Ο λογαριασμός όπου πληρώνει ο ενοικιαστής. Το όνομα ακριβώς όπως το έχει η τράπεζα: η τράπεζα του ενοικιαστή το ελέγχει με τον IBAN.</div>
-          <TextInput label="IBAN είσπραξης" value={iban} onChange={v => { setIban(v); setPayeeErr(''); }} placeholder="GR..." mono inputMode="text" />
-          <TextInput label="Δικαιούχος" value={name} onChange={v => { setName(v); setPayeeErr(''); }} />
-          <TextInput label="Κινητό για IRIS (προαιρετικό)" value={iris} onChange={v => { setIris(v); setPayeeErr(''); }} placeholder="69…" inputMode="tel" />
-          <div style={small}>Για ιδιώτες που δεν νοικιάζουν μέσω επιχείρησης. Λαμβάνεις έως {fe(IRIS_DAY_MAX)} την ημέρα από όλους μαζί, στον λογαριασμό που έχεις συνδέσει με το IRIS.</div>
+          <div style={small}>{B ? B.intro : 'Ο λογαριασμός όπου πληρώνει ο ενοικιαστής. Το όνομα ακριβώς όπως το έχει η τράπεζα: η τράπεζα του ενοικιαστή το ελέγχει με τον IBAN.'}</div>
+          <TextInput label={B ? B.iban : 'IBAN είσπραξης'} value={iban} onChange={v => { setIban(v); setPayeeErr(''); }} placeholder="GR..." mono inputMode="text" />
+          <TextInput label={B ? B.payee : 'Δικαιούχος'} value={name} onChange={v => { setName(v); setPayeeErr(''); }} />
+          <TextInput label={B ? B.iris : 'Κινητό για IRIS (προαιρετικό)'} value={iris} onChange={v => { setIris(v); setPayeeErr(''); }} placeholder="69…" inputMode="tel" />
+          <div style={small}>{B ? B.irisHint(fe(IRIS_DAY_MAX)) : `Για ιδιώτες που δεν νοικιάζουν μέσω επιχείρησης. Λαμβάνεις έως ${fe(IRIS_DAY_MAX)} την ημέρα από όλους μαζί, στον λογαριασμό που έχεις συνδέσει με το IRIS.`}</div>
           {payeeErr && <div role="alert" style={{ color: 'var(--negative)', fontSize: 'var(--fs-base)', fontFamily: T.font.sans }}>{payeeErr}</div>}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <Btn variant="ghost" onClick={() => setEdit(false)}>Ακύρωση</Btn>
-            <Btn variant="primary" onClick={() => { void savePayee(); }} disabled={savingPayee}>{savingPayee ? 'Αποθήκευση…' : 'Αποθήκευση'}</Btn>
+            <Btn variant="ghost" onClick={() => setEdit(false)}>{B ? B.cancel : 'Ακύρωση'}</Btn>
+            <Btn variant="primary" onClick={() => { void savePayee(); }} disabled={savingPayee}>{savingPayee ? (B ? B.saving : 'Αποθήκευση…') : (B ? B.save : 'Αποθήκευση')}</Btn>
           </div>
         </div>
       ) : hasAccount ? (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <div style={{ minWidth: 0 }}>
-            <div style={small}>Λογαριασμός είσπραξης</div>
+            <div style={small}>{B ? B.account : 'Λογαριασμός είσπραξης'}</div>
             <div style={{ ...body, overflowWrap: 'anywhere' }}>
               <span style={{ fontFamily: T.font.num }}>{groupIban(payee?.iban || tenantIban)}</span>{payee?.beneficiary ? ` · ${payee.beneficiary}` : ''}
             </div>
             {payee?.iris_phone && <div style={small}>IRIS · <span style={{ fontFamily: T.font.num }}>{displayPhone(payee.iris_phone)}</span></div>}
           </div>
-          <Btn variant="ghost" onClick={startEdit}>{payee ? 'Αλλαγή' : 'Πρόσθεσε δικαιούχο'}</Btn>
+          <Btn variant="ghost" onClick={startEdit}>{payee ? (B ? B.change : 'Αλλαγή') : (B ? B.addPayee : 'Πρόσθεσε δικαιούχο')}</Btn>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ ...body, color: 'var(--text-secondary)' }}>Ο ενοικιαστής βλέπει πού να πληρώσει όταν οριστεί ο λογαριασμός.</div>
+          <div style={{ ...body, color: 'var(--text-secondary)' }}>{B ? B.empty : 'Ο ενοικιαστής βλέπει πού να πληρώσει όταν οριστεί ο λογαριασμός.'}</div>
           {/* `act-row` (αισθητική 95, 21/12/2026): στο τηλέφωνο τα δύο κουμπιά
               έπεφταν το ένα κάτω από το άλλο με το πλάτος του λεκτικού τους,
               δύο άνισα κουτιά. Τώρα μοιράζονται τη σειρά ή την πιάνουν ολόκληρη. */}
           <div className="act-row" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {/* Δευτερεύον (έλεγχος στοίχισης B4, 11/12/2026): η οθόνη των Ενοικιαστών
                 έχει ήδη ένα γεμάτο μπλε κουμπί, το «Νέος ενοικιαστής». */}
-            <Btn variant="secondary" onClick={startEdit}>Όρισε λογαριασμό είσπραξης</Btn>
+            <Btn variant="secondary" onClick={startEdit}>{B ? B.setAccount : 'Όρισε λογαριασμό είσπραξης'}</Btn>
             {upload('secondary')}
           </div>
         </div>
@@ -316,49 +320,49 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
       {/* Αγνωστες στήλες: ο ιδιοκτήτης δείχνει ποια είναι ποια, μία φορά. */}
       {headers && map && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={small}>Δεν αναγνωρίσαμε τις στήλες του αρχείου. Δείξε ποια είναι ποια:</div>
-          <SelectField label="Ημερομηνία" value={String(map.date)} onChange={v => setMap({ ...map, date: +v })} options={opt(headers)} />
-          <SelectField label="Ποσό" value={String(map.amount >= 0 ? map.amount : map.credit)} onChange={v => setMap({ ...map, amount: +v, credit: -1, debit: -1, sign: -1 })} options={opt(headers)} />
-          <SelectField label="Αιτιολογία" value={String(map.text[0] ?? -1)} onChange={v => setMap({ ...map, text: +v >= 0 ? [+v] : [] })} options={opt(headers)} />
-          <SelectField label="Πληρωτής" value={String(map.payer)} onChange={v => setMap({ ...map, payer: +v })} options={opt(headers)} />
+          <div style={small}>{B ? B.mapIntro : 'Δεν αναγνωρίσαμε τις στήλες του αρχείου. Δείξε ποια είναι ποια:'}</div>
+          <SelectField label={B ? B.date : 'Ημερομηνία'} value={String(map.date)} onChange={v => setMap({ ...map, date: +v })} options={opt(headers)} />
+          <SelectField label={B ? B.amount : 'Ποσό'} value={String(map.amount >= 0 ? map.amount : map.credit)} onChange={v => setMap({ ...map, amount: +v, credit: -1, debit: -1, sign: -1 })} options={opt(headers)} />
+          <SelectField label={B ? B.details : 'Αιτιολογία'} value={String(map.text[0] ?? -1)} onChange={v => setMap({ ...map, text: +v >= 0 ? [+v] : [] })} options={opt(headers)} />
+          <SelectField label={B ? B.payer : 'Πληρωτής'} value={String(map.payer)} onChange={v => setMap({ ...map, payer: +v })} options={opt(headers)} />
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Btn variant="secondary" onClick={() => { void run(text, map); }}>Διάβασε</Btn>
+            <Btn variant="secondary" onClick={() => { void run(text, map); }}>{B ? B.read : 'Διάβασε'}</Btn>
           </div>
         </div>
       )}
 
       {done > 0 && <div role="status" style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans }}>
-        {done === 1 ? 'Εξοφλήθηκε 1\u00a0μήνας.' : `Εξοφλήθηκαν ${done}\u00a0μήνες.`}
+        {B ? B.settled(done) : done === 1 ? 'Εξοφλήθηκε 1\u00a0μήνας.' : `Εξοφλήθηκαν ${done}\u00a0μήνες.`}
       </div>}
 
-      {already > 0 && <div style={small}>{already === 1 ? '1\u00a0κίνηση του αρχείου είχε ήδη καταχωρηθεί.' : `${already}\u00a0κινήσεις του αρχείου είχαν ήδη καταχωρηθεί.`}</div>}
+      {already > 0 && <div style={small}>{B ? B.already(already) : already === 1 ? '1\u00a0κίνηση του αρχείου είχε ήδη καταχωρηθεί.' : `${already}\u00a0κινήσεις του αρχείου είχαν ήδη καταχωρηθεί.`}</div>}
 
       {/* Η αναφορά βρέθηκε, το ποσό διαφέρει: δεν εξοφλείται, λέγεται μόνο. */}
       {mism.map(x => (
         <div key={x.line.key} style={unit}>
           <div style={body}>{x.expectedIds.map(id => byId.get(id)).filter((p): p is RentPayment => !!p).map(who).join(', ')}</div>
           {meta(x.line)}
-          <div style={small}>Άλλο ποσό από τη δόση (<span style={{ fontFamily: T.font.num }}>{fe(x.expected)}</span>), οπότε δεν καταχωρήθηκε.</div>
+          <div style={small}>{B ? B.otherAmount[0] : 'Άλλο ποσό από τη δόση ('}<span style={{ fontFamily: T.font.num }}>{fe(x.expected)}</span>{B ? B.otherAmount[1] : '), οπότε δεν καταχωρήθηκε.'}</div>
         </div>
       ))}
 
       {decide.map(x => (
         <div key={x.line.key} style={unit}>
-          <div style={body}>{monthOf(x.p)} · {nameOf.get(x.p.tenant_id)}</div>
+          <div style={body}>{monthOn(x.p)} · {nameOf.get(x.p.tenant_id)}</div>
           {meta(x.line)}
-          <div style={small}>Ίδιο ποσό, χωρίς αναφορά ή όνομα πληρωτή.</div>
+          <div style={small}>{B ? B.sameAmount : 'Ίδιο ποσό, χωρίς αναφορά ή όνομα πληρωτή.'}</div>
           <div style={acts}>
-            <Btn variant="ghost" onClick={() => reject(x)}>Όχι</Btn>
-            <Btn variant="secondary" onClick={() => { void confirm(x); }}>Σωστό</Btn>
+            <Btn variant="ghost" onClick={() => reject(x)}>{B ? B.no : 'Όχι'}</Btn>
+            <Btn variant="secondary" onClick={() => { void confirm(x); }}>{B ? B.yes : 'Σωστό'}</Btn>
           </div>
         </div>
       ))}
 
       {left.slice(0, 8).map(l => (
         <div key={l.key} style={unit}>
-          <div style={body}>{l.payer || l.text || 'Πίστωση'}</div>
+          <div style={body}>{l.payer || l.text || (B ? B.deposit : 'Πίστωση')}</div>
           {meta(l)}
-          <div style={small}>Ίδιο ποσό με ανοιχτό μήνα. Ποιον πληρώνει;</div>
+          <div style={small}>{B ? B.whose : 'Ίδιο ποσό με ανοιχτό μήνα. Ποιον πληρώνει;'}</div>
           <div style={acts}>
             {stillOpen.filter(p => Math.abs(p.amount - l.amount) <= 0.005).slice(0, 4).map(p => (
               <Btn key={p.id} variant="secondary" onClick={() => { void assign(l, p); }}>{who(p)}</Btn>
@@ -371,9 +375,9 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
         <div key={p.id} style={{ ...unit, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <div style={{ minWidth: 0 }}>
             <div style={body}>{who(p)}</div>
-            <div style={small}>Εξοφλήθηκε · <span style={{ fontFamily: T.font.num }}>{fe(p.amount)}</span></div>
+            <div style={small}>{B ? B.paid : 'Εξοφλήθηκε'} · <span style={{ fontFamily: T.font.num }}>{fe(p.amount)}</span></div>
           </div>
-          <Btn variant="ghost" onClick={() => printProof(p, proofs.get(p.id)!)}>Απόδειξη</Btn>
+          <Btn variant="ghost" onClick={() => printProof(p, proofs.get(p.id)!)}>{B ? B.proof : 'Απόδειξη'}</Btn>
         </div>
       ))}
     </section>

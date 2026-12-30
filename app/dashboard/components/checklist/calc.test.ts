@@ -131,6 +131,20 @@ const row = (o: Partial<ChecklistItemsRow> = {}): ChecklistItemsRow => ({
   ok('31 Ιανουαρίου συν τρίμηνο δίνει 30 Απριλίου', nextDueDate('2026-01-31', 'quarterly') === '2026-04-30')
   ok('η χρονιά γυρίζει σωστά', nextDueDate('2026-12-31', 'monthly') === '2027-01-31')
 
+  // Η αλυσίδα κρατά την αρχική ημέρα: 31/01, 28/02, 31/03, 30/04, 31/05.
+  {
+    let it = parseItem(row({ due_date: '2027-01-31', recurring: 'monthly' }))
+    const seen: string[] = []
+    for (let i = 0; i < 4; i++) {
+      const due = nextDueDate(it.due_date!, it.recurring, it._day)
+      seen.push(due)
+      it = parseItem(row(nextOccurrence(it, due) as Parameters<typeof row>[0]))
+    }
+    ok('το τέλος του μήνα δεν χάνεται στον Φεβρουάριο', seen.join() === '2027-02-28,2027-03-31,2027-04-30,2027-05-31')
+    ok('η προθεσμία που μετακίνησε ο χρήστης ισχύει', nextDueDate('2027-02-15', 'monthly', 31) === '2027-03-15')
+    ok('28 Φεβρουαρίου χωρίς μνήμη μένει 28', nextDueDate('2027-02-28', 'monthly') === '2027-03-28')
+  }
+
   const item = parseItem(row({
     note: serializeNote({ note: 'ν', subtasks: [{ id: '1', text: 'β', done: true }], comments: [{ id: 'c', text: 'σ', ts: 't' }], tags: ['Ασφάλεια'], ref: 'r', src: 's', who: 'owner', receipt: null }),
     actual_cost: 120, estimated_cost: 100,

@@ -7,6 +7,7 @@
 // πώλησης, ταμειακές ροές, ισοζύγιο. Παίρνουν ό,τι δείχνουν από την κατάσταση
 // της καρτέλας (useAccounting) και δεν γράφουν τίποτα μόνες τους.
 // ═══════════════════════════════════════════════════════════════════════════
+import AmountInput from '@/app/dashboard/components/AmountInput';
 import { T, fixedCols, Stat, widestOf, Segmented, fe } from '@/components/Theme'
 import { card, cardTitle, Fold, OutLink, Check } from './Bits'
 import type { AccountingProps, AccountingState } from './useAccounting'
@@ -316,7 +317,7 @@ export function TransferCostCard({
       <div style={{ display:'flex', alignItems:'center', gap:16, flexWrap:'wrap', marginBottom:14 }}>
         <label style={{ display:'flex', alignItems:'center', gap:8, fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily: T.font.sans }}>
           <span style={{ minWidth:96 }}>{W ? (xferSide==='buy' ? W.buyPrice : W.sellPrice) : xferSide==='buy'?'Τιμή αγοράς':'Τιμή πώλησης'}</span>
-          <input type="number" inputMode="numeric" min={0} value={xferPrice} onKeyDown={e=>{ if(e.key==='-'||e.key==='e'||e.key==='+') e.preventDefault() }} onChange={e=>setXferPrice(e.target.value===''?'':Math.max(0,Number(e.target.value)))} placeholder={(Number(prop?.value)||0)?String(Math.round(Number(prop?.value))):'0'}
+          <AmountInput value={xferPrice} onValue={v=>setXferPrice(v===''?'':Number(v))} placeholder={(Number(prop?.value)||0)?String(Math.round(Number(prop?.value))):'0'}
             onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>e.currentTarget.style.borderColor='var(--border-default)'}
             style={{ width:104, height:T.h.lg, padding:'10px 16px', borderRadius:10, border:'1px solid var(--border-default)', background:'var(--bg-surface)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
           <span style={{ color:'var(--text-tertiary)' }}>€</span>

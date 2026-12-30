@@ -14,6 +14,7 @@ import * as calendar from '@/lib/data/calendar';
 import * as checklist from '@/lib/data/checklist';
 import { saved } from '@/components/dbWrite';
 import { hasLeft } from '@/lib/data/tenants';
+import { isTeamProperty } from '@/lib/supabase/teamGuard';
 import { endLeaseReminders, syncLeaseDeclaration, syncLeaseTermination, DECLARATION_NOT_SAVED, RENT_NOT_ENDED, TERMINATION_NOT_SAVED } from './leaseReminders';
 
 // ─── Re-exports for TabTenant ─────────────────────────────────────────────────
@@ -29,6 +30,8 @@ export { SegmentControl };
 // επανεξαγωγή, ώστε οι δώδεκα οθόνες που τα εισάγουν να μην αλλάξουν γραμμή.
 import { serviceLinesFrom, servicesTenantCharge, servicesOwnerCost, type ServiceBy, type ServiceLine } from '@/lib/rent/services';
 import { days } from '@/lib/core/greek';
+import { roundHalfUp } from '@/lib/core/money';
+import { monthsPerInstalment } from '@/lib/rent/frequency';
 export { serviceLinesFrom, servicesTenantCharge, servicesOwnerCost };
 export type { ServiceBy, ServiceLine };
 export type LeaseType = 'monthly' | 'biannual' | 'annual' | '18months' | '24months' | '36months' | 'custom';
@@ -127,7 +130,10 @@ export const calcEnd = (start: string, type: LeaseType, days: number): string =>
   d.setUTCDate(1);
   d.setUTCMonth(d.getUTCMonth() + months);
   const lastOfTarget = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  d.setUTCDate(Math.min(day, lastOfTarget));
+  // Η ΤΕΛΕΥΤΑΙΑ ΗΜΕΡΑ, ΟΧΙ Η ΕΠΕΤΕΙΟΣ (30/12/2026). Τριετία από 01/10/2023 λήγει 30/09/2026,
+  // όπως γράφεται στα μισθωτήρια. Με 01/10/2026 ο Οκτώβριος έμοιαζε μισθωμένος και έβγαινε
+  // τριακοστή έβδομη δόση. Όταν η ημέρα δεν υπάρχει στον μήνα, η τελευταία του είναι ήδη το τέλος.
+  if (day <= lastOfTarget) d.setUTCDate(day - 1); else d.setUTCDate(lastOfTarget);
   return d.toISOString().slice(0, 10);
 };
 
@@ -297,6 +303,7 @@ export interface TenantScheduleInput {
   lease_start?: string | null;
   lease_end?: string | null;
   monthly_rent?: number | null;
+  payment_frequency?: PaymentFreq | null;
   deposit_amount?: number | null;
   /** Χωρίς αυτά η δήλωση λύσης δεν ξέρει αν ο μισθωτής έφυγε νωρίτερα. */
   move_out_date?: string | null;
@@ -319,17 +326,30 @@ export const nextAnniversaryISO = (anchor: string): string => {
   const now = new Date(); now.setHours(0, 0, 0, 0);
   let y = now.getFullYear();
   let cand = new Date(y, a.getMonth(), a.getDate());
+  // Η πρώτη επέτειος είναι έναν χρόνο ΜΕΤΑ την έναρξη: μίσθωση που αρχίζει σήμερα δεν αναπροσαρμόζεται σήμερα.
+  if (y <= a.getFullYear()) { y = a.getFullYear() + 1; cand = new Date(y, a.getMonth(), a.getDate()); }
   if (cand < now) { y += 1; cand = new Date(y, a.getMonth(), a.getDate()); }
   return isoOf(cand);
 };
 
-/** Επόμενη ημέρα-λήξης ενοικίου (dueDay του μήνα) από σήμερα. */
-export const nextRentDueISO = (dueDay: number): string => {
+/**
+ * Η επόμενη λήξη ενοικίου από σήμερα, με το βήμα της συχνότητας και ποτέ πριν από την
+ * έναρξη της μίσθωσης. Τριμηνιαία από 01/11 λήγει 01/02, όχι κάθε μήνα.
+ */
+export const nextRentDueISO = (dueDay: number, lease: { start?: string | null; freq?: PaymentFreq | null } = {}): string => {
   const now = new Date(); now.setHours(0, 0, 0, 0);
   const day = Math.min(Math.max(1, dueDay || 1), 28);
-  let cand = new Date(now.getFullYear(), now.getMonth(), day);
-  if (cand < now) cand = new Date(now.getFullYear(), now.getMonth() + 1, day);
-  return isoOf(cand);
+  const start = lease.start ? new Date(`${lease.start.slice(0, 10)}T00:00:00`) : null;
+  if (!start || Number.isNaN(start.getTime())) {
+    const cand = new Date(now.getFullYear(), now.getMonth(), day);
+    return isoOf(cand < now ? new Date(now.getFullYear(), now.getMonth() + 1, day) : cand);
+  }
+  const step = monthsPerInstalment(lease.freq);
+  for (let k = 0; ; k += step) {
+    const cand = new Date(start.getFullYear(), start.getMonth() + k, day);
+    const due = k === 0 && cand < start ? start : cand;
+    if (due >= now) return isoOf(due);
+  }
 };
 
 /**
@@ -360,9 +380,9 @@ export function tenantScheduleRows(
     events.push({
       source: key('rent_due'), category: 'financial',
       title: `Λήξη πληρωμής ενοικίου, ${name}`,
-      event_date: nextRentDueISO(opts.rentDueDay ?? 1),
-      amount: t.monthly_rent, recurring: true, recurring_interval: 'monthly',
-      notes: 'Μηνιαία υπενθύμιση είσπραξης. Κατέγραψε την πληρωμή στους «Ενοικιαστές», ενότητα «Πληρωμές».',
+      event_date: nextRentDueISO(opts.rentDueDay ?? 1, { start: t.lease_start, freq: t.payment_frequency }),
+      amount: roundHalfUp(t.monthly_rent * monthsPerInstalment(t.payment_frequency), 2), recurring: true, recurring_interval: t.payment_frequency ?? 'monthly',
+      notes: 'Υπενθύμιση είσπραξης. Κατέγραψε την πληρωμή στους «Ενοικιαστές», ενότητα «Πληρωμές».',
     });
   }
 
@@ -426,7 +446,8 @@ export function tenantScheduleRows(
     tasks.push({
       ...ckBase, template_id: key('aade_lease_decl'), category: 'legal', priority: 'high',
       recurring: 'none', due_date: declarationDeadline(t.lease_start.slice(0, 10)),
-      description: `ΑΑΔΕ, Δήλωση Πληροφοριακών Στοιχείων Μίσθωσης για ${name}`,
+      // Χωρίς το όνομα: τις εκκρεμότητες τις διαβάζει και το μέλος που δεν βλέπει ενοικιαστές.
+      description: 'ΑΑΔΕ, Δήλωση Πληροφοριακών Στοιχείων Μίσθωσης',
     });
   }
   // 7) Υπενθύμιση ανανέωσης/αποχώρησης ως εργασία (legal).
@@ -434,7 +455,7 @@ export function tenantScheduleRows(
     tasks.push({
       ...ckBase, template_id: key('lease_renew'), category: 'legal', priority: 'normal',
       recurring: 'none', due_date: shiftISO(t.lease_end, -45),
-      description: `Απόφαση ανανέωσης ή αποχώρησης μίσθωσης, ${name}`,
+      description: 'Απόφαση ανανέωσης ή αποχώρησης μίσθωσης',
     });
   }
 
@@ -450,7 +471,8 @@ export async function syncTenantSchedule(
   supabase: SupaClient, t: TenantScheduleInput, propertyId: string, userId: string,
   mode: 'save' | 'open' = 'open', opts: { rentDueDay?: number } = {},
 ): Promise<void> {
-  if (!t?.id) return;
+  // Ημερολόγιο και εκκρεμότητες ακινήτου της ομάδας τα γράφει μόνο ο ιδιοκτήτης (teamGuard.ts).
+  if (!t?.id || isTeamProperty(propertyId)) return;
   try {
     // ΟΠΟΙΟΣ ΕΦΥΓΕ ΔΕΝ ΞΑΝΑΠΑΙΡΝΕΙ ΥΠΕΝΘΥΜΙΣΕΙΣ ΕΝΟΙΚΙΟΥ. Η επεξεργασία ενός
     // προηγούμενου ενοικιαστή ξαναέγραφε τη μηνιαία σειρά του και τις λήξεις.

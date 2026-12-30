@@ -5,7 +5,7 @@
 // Transfer», European Payments Council). Είναι κείμενο σε γραμμές με σταθερή
 // σειρά. Μία γραμμή παραπάνω ή λιγότερο και η εφαρμογή της τράπεζας διαβάζει
 // τον IBAN ως όνομα. Γι' αυτό ελέγχεται κάθε γραμμή με τη θέση της.
-import { epcPayload, EPC_MAX_BYTES, beneficiaryFor } from './epcQr'
+import { epcPayload, EPC_MAX_BYTES, beneficiaryFor, requestIban } from './epcQr'
 import { makeRf } from './reference'
 
 let pass = 0, fail = 0
@@ -61,5 +61,10 @@ ok('όριο 331 byte σε UTF-8', new TextEncoder().encode(big).length <= EPC_M
   ok('κενό όνομα: κανένας', beneficiaryFor(IBAN, { iban: IBAN, beneficiary: '  ' }) === null)
 }
 
+{
+  const payee = { iban: 'GR1601101250000000012300695', beneficiary: 'Ονοματεπώνυμο Ιδιοκτήτη' }
+  ok('χωρίς IBAN ενοικιαστή: ο λογαριασμός είσπραξης', requestIban(null, payee) === payee.iban && requestIban('  ', payee) === payee.iban)
+  ok('ο IBAN του ενοικιαστή προηγείται', requestIban('GR99', payee) === 'GR99' && requestIban(null, null) === '')
+}
 console.log(`epcQr.test.ts: ${pass} passed, ${fail} failed`)
 if (fail) process.exit(1)

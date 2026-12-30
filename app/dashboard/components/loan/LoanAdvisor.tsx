@@ -170,7 +170,10 @@ export function LoanAdvisor({
             // υπολογιστής από πάνω έγραφε ότι μετά τα 5 χρόνια το επιτόκιο αλλάζει.
             const fixedYears = cs.fixedPeriod ?? cs.years
             const fixedAll = cs.rateType==='variable' ? false : fixedYears >= cs.years
-            const fixedNote = fixedAll
+            const fixedNote = !cs.fixedPeriod
+              // Το αποθηκευμένο δάνειο δεν κρατά για πόσα χρόνια ισχύει το σταθερό.
+              ? (LN ? LN.fixedPeriodUnknown : 'Σταθερό επιτόκιο. Δες στη σύμβαση για πόσα χρόνια ισχύει.')
+              : fixedAll
               ? (LN ? LN.aFixedInstalmentFor(fmtPct(market.euribor_3m)) : `Σταθερή δόση για όλη τη διάρκεια. Euribor τριμήνου ${fmtPct(market.euribor_3m)}, από το οποίο είσαι προστατευμένος.`)
               : (LN ? LN.fixedForYearsAfter(fixedYears, fmtPct(market.euribor_3m)) : `Σταθερό για ${fixedYears} χρόνια. Μετά ακολουθεί το Euribor (σήμερα ${fmtPct(market.euribor_3m)} τριμήνου), οπότε η δόση μπορεί να αλλάξει.`)
             const rateFix = issues.includes('Επιτόκιο') ? (LN ? LN.askThreeBanksFor(fp(0.10), fp(0.25)) : ` Ζήτησε γραπτές προσφορές από τρεις τράπεζες: μειώσεις ${fp(0.10)} έως ${fp(0.25)} είναι συνηθισμένες.`) : ''
@@ -201,8 +204,10 @@ export function LoanAdvisor({
                   // 70 καθόταν δίπλα σε «100 / 100 · Υγιές δάνειο», χωρίς πόντο να λείπει.
                   // Και πάνω από 70 η λέξη δεν είναι μομφή: η βαθμολογία δεν
                   // αφαιρεί τίποτα ως το 85, άρα η γραμμή λέει «εντός ορίων».
-                  title={LN ? LN.ltvTitle(fp(ltv), ltv>85 ? 'high' : ltv>70 ? 'ok' : 'low') : `Δάνειο προς αξία ${fp(ltv)}: ${ltv>85?'υψηλό, απαιτεί προσοχή':ltv>70?'εντός ορίων':'χαμηλό'}`}
-                  body={ltv>85
+                  title={!cs.propertyValue ? (LN ? LN.ltvMissing : 'Δάνειο προς αξία: λείπει η αξία του ακινήτου') : LN ? LN.ltvTitle(fp(ltv), ltv>85 ? 'high' : ltv>70 ? 'ok' : 'low') : `Δάνειο προς αξία ${fp(ltv)}: ${ltv>85?'υψηλό, απαιτεί προσοχή':ltv>70?'εντός ορίων':'χαμηλό'}`}
+                  body={!cs.propertyValue
+                    ? (LN ? LN.ltvMissingBody : 'Συμπλήρωσε την αξία στα στοιχεία του ακινήτου για να δεις πόσο της χρηματοδοτείς.')
+                    : ltv>85
                     ? (LN ? LN.youFinanceOfThe(fp(ltv), ltvFix) : `Χρηματοδοτείς το ${fp(ltv)} της αξίας. Οι τράπεζες είναι επιφυλακτικές πάνω από 80%.${ltvFix}`)
                     : LN ? LN.ownFunds(fmtEur(cs.propertyValue-cs.loanAmount), fp(100-ltv), ltv>70) : `Ίδια κεφάλαια ${fmtEur(cs.propertyValue-cs.loanAmount)}, δηλαδή ${fp(100-ltv)} της αξίας. ${ltv>70?'Εντός αποδεκτών ορίων.':'Ενισχύει τη διαπραγματευτική θέση.'}`}
                 />

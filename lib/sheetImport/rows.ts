@@ -13,6 +13,8 @@ import { atakDigits } from '@/lib/property/atak';
 import { BULK_MAX } from '@/lib/myaade/review';
 import { key, isBlank, money, date, afm, atak, phone, email, postcode, sqm, dueDay, floor } from './values';
 import type { Field, Sheet } from './columns';
+import { propTypeOf } from './propType';
+import type { PropertyType } from '@/lib/property/types';
 
 export interface SheetTenant { name: string; afm: string | null; phone: string | null; email: string | null }
 export interface SheetLease { rent: number | null; deposit: number | null; start: string | null; end: string | null; dueDay: number | null }
@@ -30,6 +32,8 @@ export interface SheetDraft {
   atak: string | null;
   /** Κατοικία ή επαγγελματική: τη θέλει κάθε μίσθωση. */
   commercial: boolean;
+  /** Από τη στήλη «Χρήση» ή το όνομα. `null` = δεν το λέει το φύλλο, μένει η προεπιλογή της βάσης. */
+  propType: PropertyType | null;
   tenant: SheetTenant | null;
   withTenant: boolean;
   lease: SheetLease;
@@ -96,6 +100,7 @@ function parseRow(line: number, get: Get): Parsed {
     draft: {
       lines: [line], name, address, atak: number,
       postcode: val('postcode', postcode), floor: val('floor', floor), sqm: val('sqm', sqm),
+      propType: propTypeOf(text('use'), given),
       commercial: COMMERCIAL.test(key(text('use'))) || (!text('use') && COMMERCIAL.test(key(given))),
       tenant: full ? { name: full, ...contact } : null,
       lease: { rent: val('rent', money), deposit: val('deposit', money), start, end, dueDay: val('dueDay', dueDay) },
@@ -111,7 +116,7 @@ const sameTenant = (a: SheetTenant | null, b: SheetTenant | null): boolean =>
 function join(a: SheetDraft, b: Parsed['draft']): void {
   a.lines.push(...b.lines);
   a.address ??= b.address; a.postcode ??= b.postcode; a.floor ??= b.floor; a.sqm ??= b.sqm; a.atak ??= b.atak;
-  a.commercial ||= b.commercial;
+  a.commercial ||= b.commercial; a.propType ??= b.propType;
   for (const u of b.unread) if (!a.unread.some(x => x.field === u.field && x.raw === u.raw)) a.unread.push(u);
   if (!sameTenant(a.tenant, b.tenant)) {
     // ΔΥΟ ΕΝΟΙΚΙΑΣΤΕΣ ΣΤΟ ΙΔΙΟ ΑΚΙΝΗΤΟ. Τώρα μένει όποιος έχει τη νεότερη έναρξη· ο άλλος γράφεται
@@ -134,16 +139,26 @@ function join(a: SheetDraft, b: Parsed['draft']): void {
 /** Ο αριθμός διαμερίσματος μετά τον αριθμό της οδού: «Κυψέλης 42/3» → «3». */
 const unitOf = (s: string | null | undefined): string => /\d{1,4}\s*\/\s*([\p{L}\d]+)/u.exec(String(s ?? ''))?.[1]?.toUpperCase() ?? '';
 
+/** Έχει δικό του όνομα, όχι τη διεύθυνση γραμμένη δεύτερη φορά; */
+const namedApart = (name: string, address: string | null): boolean => !!address && !key(address).startsWith(key(name)) && !key(name).startsWith(key(address));
+
 /**
- * Υπάρχει ήδη; Με ΑΤΑΚ ή με την ίδια ακριβώς γραφή ονόματος ή διεύθυνσης: ναι. Ίδια οδός και
- * αριθμός: ίσως, εκτός αν οι δύο γράφουν διαφορετικό διαμέρισμα.
+ * Υπάρχει ήδη; Με ΑΤΑΚ, με ίδιο όνομα ΚΑΙ διεύθυνση, ή με την ίδια ακριβώς γραφή ενός από τα δύο:
+ * ναι. Δύο διαμερίσματα της ίδιας διεύθυνσης με άλλα ονόματα είναι δύο ακίνητα: ρωτάμε. Ίδια οδός
+ * και αριθμός: ίσως, εκτός αν οι δύο γράφουν διαφορετικό διαμέρισμα.
  */
 export function matchRow(d: Pick<SheetDraft, 'name' | 'address' | 'atak'>, known: readonly KnownProperty[]): MatchResult {
   const m = matchProperty(d, known);
   if (m.status === 'exists') return m;
   const free = known.filter(k => !(d.atak && atakDigits(k.atak) && atakDigits(k.atak) !== d.atak));
   const byText = free.filter(k => key(k.name) === key(d.name) || (!!d.address && !!k.address && key(k.address) === key(d.address)));
-  if (byText.length === 1) return { status: 'exists', id: byText[0].id };
+  const both = byText.filter(k => key(k.name) === key(d.name) && key(k.address) === key(d.address));
+  if (both.length === 1) return { status: 'exists', id: both[0].id };
+  if (byText.length === 1) {
+    const k = byText[0];
+    const other = key(k.name) !== key(d.name) && namedApart(d.name, d.address) && namedApart(k.name, k.address);
+    return { status: other ? 'maybe' : 'exists', id: k.id };
+  }
   if (byText.length > 1) return { status: 'maybe', id: byText[0].id };
   if (m.status === 'maybe') {
     const k = known.find(x => x.id === m.id);
@@ -192,13 +207,15 @@ export const isNewDraft = (d: Pick<SheetDraft, 'match' | 'same'>): boolean => d.
 export const writesTenant = (d: SheetDraft, occupied: ReadonlySet<string>): boolean =>
   d.include && d.withTenant && !!d.tenant && !(d.match.status !== 'new' && !isNewDraft(d) && occupied.has(d.match.id));
 
-export interface SheetCounts { properties: number; existing: number; tenants: number; leases: number }
+const unanswered = (d: Pick<SheetDraft, 'match' | 'same'>): boolean => d.match.status === 'maybe' && d.same === null;
+export interface SheetCounts { properties: number; existing: number; tenants: number; leases: number; /** «Ίσως υπάρχει» χωρίς απάντηση: ούτε νέο ούτε γνωστό. */ asked: number }
 /** «3 ακίνητα, 3 ενοικιαστές, 3 μισθώσεις»: ακριβώς ό,τι θα γραφτεί. */
 export function countDrafts(drafts: readonly SheetDraft[], occupied: ReadonlySet<string>): SheetCounts {
   const chosen = drafts.filter(d => d.include), t = chosen.filter(d => writesTenant(d, occupied));
   return {
     properties: chosen.filter(isNewDraft).length,
-    existing: chosen.filter(d => !isNewDraft(d)).length,
+    existing: chosen.filter(d => !isNewDraft(d) && !unanswered(d)).length,
+    asked: chosen.filter(unanswered).length,
     tenants: t.length,
     leases: t.filter(d => d.lease.start !== null || d.lease.rent !== null).length,
   };

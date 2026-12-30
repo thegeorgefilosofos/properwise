@@ -191,8 +191,8 @@ near('σύνολο δαπανών', SUM_EXPENSE, 10091.7);
   const range = XLSX.utils.decode_range(ws['!ref'] as string);
   const cell = (r: number, c: number) => (ws[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
 
-  // Το φύλλο γράφει κωδικό στη στήλη A και ποσό στην F, ως κείμενο «1.234,56€».
-  const num = (v: unknown) => Number(String(v ?? '').replace(/[^\d,-]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
+  // Το φύλλο γράφει κωδικό στη στήλη A και ποσό στην F, ως αριθμό με μορφή ευρώ.
+  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
   const perAccount = new Map<string, number>();
   for (let r = range.s.r; r <= range.e.r; r++) {
     const code = String(cell(r, 0) ?? '');

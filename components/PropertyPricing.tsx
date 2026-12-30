@@ -95,6 +95,9 @@ export default function PropertyPricing({ locale = 'el', annualPill, chargeNote,
   const L = WORDS[locale], F = fmtFor(locale);
   const [cycle, setCycle] = useState<BillingCycle>('annual');
   const [count, setCount] = useState(3);
+  // Όσο γράφει ο χρήστης, το πεδίο κρατά αυτό που έγραψε. Με διόρθωση σε κάθε πλήκτρο το
+  // σβήσιμο γινόταν «1» και το «2» μετά «12»: τιμή για άλλο πλήθος ακινήτων.
+  const [typing, setTyping] = useState<string | null>(null);
   const uid = useId();
 
   const name = (id: PlanId) => copy[id].name;
@@ -115,7 +118,9 @@ export default function PropertyPricing({ locale = 'el', annualPill, chargeNote,
   };
   const href = (id: PlanId) => localHref(locale, withSignupEntry(id === 'free' ? '/signup' : `/signup?plan=${id}&cycle=${cycle}`, 'pricing'));
 
-  const all = SELLING.map(id => ({ id, value: priceForProperties(id, count, cycle) }));
+  // ΜΕ ΕΝΑ ΑΚΙΝΗΤΟ ΤΟ ΦΘΗΝΟΤΕΡΟ ΕΙΝΑΙ ΧΩΡΙΣ ΣΥΝΔΡΟΜΗ: η γραμμή έλεγε «49,90€» κάτω από
+  // μια κάρτα «Χωρίς συνδρομή» για το ίδιο πλήθος.
+  const all = [...(count <= PLANS.free.propertyCap ? [{ id: 'free' as PlanId, value: 0 as number | null }] : []), ...SELLING.map(id => ({ id, value: priceForProperties(id, count, cycle) }))];
   const best = all.filter(p => p.value !== null).sort((a, b) => (a.value as number) - (b.value as number))[0]?.id;
   // ΜΟΝΟ ΟΣΑ ΑΛΛΑΖΟΥΝ ΜΕ ΤΟ ΠΛΗΘΟΣ (έλεγχος σχεδίασης 10/12/2026): ένα πακέτο που
   // καλύπτει ήδη τα ακίνητα στη βάση του λέει την τιμή της κάρτας του· μένει μόνο
@@ -183,13 +188,14 @@ export default function PropertyPricing({ locale = 'el', annualPill, chargeNote,
         <h2 id={`${uid}-calc`} className="pp-h2">{L.calcTitle}</h2>
         {rule && <p className="pp-rule">{rule}</p>}
         <div className="pp-stepper">
-          <Btn variant="secondary" onClick={() => setCount(clamp(count - 1))} disabled={count <= 1} title={L.less}>
+          <Btn variant="secondary" onClick={() => { setTyping(null); setCount(clamp(count - 1)); }} disabled={count <= 1} title={L.less}>
             <span aria-hidden="true">−</span><span className="sr-only">{L.less}</span>
           </Btn>
-          <input type="number" inputMode="numeric" min={1} max={MAX_COUNT} value={count} aria-label={L.calcLabel}
-            onChange={e => setCount(clamp(Number(e.target.value)))}
+          <input type="number" inputMode="numeric" min={1} max={MAX_COUNT} value={typing ?? count} aria-label={L.calcLabel}
+            onChange={e => { setTyping(e.target.value); if (e.target.value.trim()) setCount(clamp(Number(e.target.value))); }}
+            onBlur={() => setTyping(null)}
             style={{ width: 84, height: T.h.lg, textAlign: 'center', fontSize: 18, fontWeight: 600, borderRadius: T.radius.inner, border: '1px solid var(--border-default)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }} />
-          <Btn variant="secondary" onClick={() => setCount(clamp(count + 1))} disabled={count >= MAX_COUNT} title={L.more}>
+          <Btn variant="secondary" onClick={() => { setTyping(null); setCount(clamp(count + 1)); }} disabled={count >= MAX_COUNT} title={L.more}>
             <span aria-hidden="true">+</span><span className="sr-only">{L.more}</span>
           </Btn>
         </div>

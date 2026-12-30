@@ -4,7 +4,7 @@
 // ξανά με το χέρι σε κείμενο· οι αριθμοί του πίνακα ελέγχουν ότι οι σταθερές
 // ΑΚΟΛΟΥΘΟΥΝ τη δεδομένη απόφαση.
 import { PLANS } from './plans';
-import { priceForProperties } from './pricing';
+import { extraPropertyCharge, priceForProperties } from './pricing';
 
 let p = 0, f = 0;
 const ok = (c: boolean, m: string) => { if (c) p++; else { f++; console.error('✗', m); } };
@@ -52,6 +52,19 @@ for (const id of ['owner', 'agency', 'office'] as const) {
     const m = priceForProperties(id, n, 'monthly', true), a = priceForProperties(id, n, 'annual', true);
     if (m !== null && a !== null) ok(Math.abs(a - m * 10) < 0.005, `${id} ${n}: ετήσια = 10 × μηνιαία`);
   }
+}
+
+// ── Τι λέγεται πριν από το επιπλέον ακίνητο ─────────────────────────────────
+{
+  const a = { plan: 'agency' as const, status: 'active', cycle: 'monthly' as const, freeSlots: 0 };
+  const inc = PLANS.agency.includedProperties;
+  eq(extraPropertyCharge({ ...a, count: inc }, true), null, 'μέσα στα περιλαμβανόμενα: τίποτα');
+  eq(extraPropertyCharge({ ...a, count: inc + 1 }, true), PLANS.agency.extraPropertyMonthly, 'το επόμενο: η τιμή του πακέτου');
+  eq(extraPropertyCharge({ ...a, count: inc + 1, cycle: 'annual' }, true), PLANS.agency.extraPropertyMonthly * 10, 'ετήσια: δέκα μήνες');
+  eq(extraPropertyCharge({ ...a, count: inc + 1, freeSlots: 1 }, true), null, 'θέση δώρου: τίποτα');
+  eq(extraPropertyCharge({ ...a, count: inc + 1, status: 'cancelled' }, true), null, 'χωρίς ανανέωση: τίποτα');
+  eq(extraPropertyCharge({ ...a, count: inc + 1, status: null }, true), null, 'χωρίς συνδρομή: τίποτα');
+  eq(extraPropertyCharge({ ...a, count: inc + 1 }, false), null, 'κλειστός διακόπτης: τίποτα');
 }
 
 // ── Δωρεάν και άκυρες εισόδους ──────────────────────────────────────────────

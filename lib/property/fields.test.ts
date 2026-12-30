@@ -317,5 +317,13 @@ const ctx = (o: Partial<FieldContext> = {}): FieldContext => ({
   ok('και η φόρμα της σάρωσης τυπώνει το hint του πεδίου', /hint=\{[^\n]*\bf\.hint\}/.test(scan));
 }
 
+// ═══ ΤΟ ΠΟΣΟΣΤΟ ΔΕΝ ΑΛΛΑΖΕΙ ΤΟΠΟ ΟΣΟ ΓΡΑΦΕΤΑΙ (30/12/2026) ═══════════════════
+{
+  const typing = ctx({ shared: true, sharedAtOpen: false });
+  eq('από το 100 στο 50: το ποσοστό μένει στη θέση του', fieldPlacement('prop.ownership', typing), 'more');
+  ok('οι συνιδιοκτήτες φαίνονται αμέσως', fieldPlacement('prop.co_owners', typing) !== 'hidden');
+  eq('ήδη μοιρασμένο: μπροστά', fieldPlacement('prop.ownership', ctx({ shared: true, sharedAtOpen: true })), 'core');
+}
+
 console.log(fail === 0 ? `✓ fields: ${pass} έλεγχοι πέρασαν` : `✗ fields: ${fail} απέτυχαν από ${pass + fail}`);
 if (fail > 0) process.exit(1);

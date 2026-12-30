@@ -12,6 +12,7 @@ import type { ReactNode } from 'react';
 import { T, Card, Btn, feAuto } from '@/components/Theme';
 import { PLANS, annualPerMonth, type PlanId } from '@/lib/billing/plans';
 import { PLAN_FEATURES } from '@/lib/billing/planFeatures';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 const LockIcon = ({ size = 22 }: { size?: number }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -31,10 +32,11 @@ const Check = () => (
 // οθόνης αγνοούν όνομα σε στοιχείο που δεν είναι τίποτα, οπότε η καρτέλα
 // ακουγόταν ανοιχτή. Ως κρυφό κείμενο γίνεται μέρος του ονόματος του κουμπιού.
 export function LockBadge() {
+  const E = useAppEn('shell');
   return (
-    <span title="Διαθέσιμο σε ανώτερο πακέτο"
+    <span title={E ? E.lockedTab : 'Διαθέσιμο σε ανώτερο πακέτο'}
       style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)', flexShrink: 0 }}>
-      <span className="sr-only">, κλειδωμένο</span>
+      <span className="sr-only">{E ? E.lock.locked : ', κλειδωμένο'}</span>
       <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
       </svg>
@@ -73,15 +75,16 @@ export function FeatureBtn({ locked, onUpgrade, onClick, children, variant = 'se
   );
 }
 
-export default function FeatureLock({ title, benefit, requiredPlan, currentPlanName, onManage }: {
+export default function FeatureLock({ title, benefit, requiredPlan, currentPlan, onManage }: {
   title: string;
   benefit: string;
   requiredPlan: PlanId;
-  currentPlanName?: string;
+  currentPlan?: PlanId;
   onManage: () => void;
 }) {
+  const E = useAppEn('shell')?.lock;
   const plan = PLANS[requiredPlan];
-  const perks = PLAN_FEATURES[requiredPlan].slice(0, 3);
+  const perks = E ? E.perks(requiredPlan) : PLAN_FEATURES[requiredPlan].slice(0, 3);
   return (
     <div style={{ fontFamily: T.font.sans, color: 'var(--text-primary)', maxWidth: 640 }}>
       <Card style={{ background: 'var(--surface-hero)', boxShadow: 'var(--highlight-inset), var(--elev-2)' }}>
@@ -91,7 +94,7 @@ export default function FeatureLock({ title, benefit, requiredPlan, currentPlanN
           </div>
           <div style={{ width: '100%' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', marginBottom: 10, border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill, padding: '4px 12px' }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>Πακέτο {plan.name}</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>{E ? E.plan(requiredPlan) : `Πακέτο ${plan.name}`}</span>
             </div>
             <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-primary)', margin: '0 0 8px', lineHeight: 1.2 }}>{title}</h2>
             <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', margin: '0 0 16px', lineHeight: 1.6 }}>{benefit}</p>
@@ -108,18 +111,18 @@ export default function FeatureLock({ title, benefit, requiredPlan, currentPlanN
 
             {/* Τιμή, δεύτερη και διακριτική */}
             <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16 }}>
-              {feAuto(plan.priceMonthly)} τον μήνα{plan.priceAnnual > 0 ? ` ή ${feAuto(plan.priceAnnual)} τον χρόνο (${feAuto(annualPerMonth(requiredPlan))} τον μήνα)` : ''}
+              {E ? E.price(requiredPlan) : <>{feAuto(plan.priceMonthly)} τον μήνα{plan.priceAnnual > 0 ? ` ή ${feAuto(plan.priceAnnual)} τον χρόνο (${feAuto(annualPerMonth(requiredPlan))} τον μήνα)` : ''}</>}
             </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-            <Btn variant="primary" onClick={onManage}>Δες τα πακέτα και αναβάθμισε</Btn>
-            {currentPlanName && (
-              <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Τρέχον πακέτο: {currentPlanName}</span>
+            <Btn variant="primary" onClick={onManage}>{E ? E.see : 'Δες τα πακέτα και αναβάθμισε'}</Btn>
+            {currentPlan && (
+              <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{E ? E.current(currentPlan) : `Τρέχον πακέτο: ${PLANS[currentPlan].name}`}</span>
             )}
           </div>
           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-            Χωρίς δέσμευση. Αλλάζεις πακέτο όποτε θέλεις.
+            {E ? E.noTie : 'Χωρίς δέσμευση. Αλλάζεις πακέτο όποτε θέλεις.'}
           </div>
         </div>
       </Card>

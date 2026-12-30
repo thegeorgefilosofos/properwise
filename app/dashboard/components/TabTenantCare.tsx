@@ -1,5 +1,6 @@
 'use client';
 
+import { monthsSettled } from '@/lib/rent/receipt';
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as expenses from '@/lib/data/expenses';
@@ -61,6 +62,7 @@ import {
   lastDayNextMonth,
   isFurnished,
   tenantBaseRent,
+  payStatus,
   tenantLines,
   tenantServicesCharge,
   msgDigits,
@@ -84,7 +86,8 @@ import {
   filledTenantIds,
 } from './TabTenantParts';
 import { days, plural } from '@/lib/core/greek';
-import { instalmentsPaid } from '@/lib/ui/countWords';
+import { instalmentsPaid, instalmentsOverdue } from '@/lib/ui/countWords';
+import { STATUS_LABEL } from '@/lib/core/status';
 import { useLoad } from '@/app/hooks/useLoad';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
@@ -121,8 +124,12 @@ export function DashboardView({ tenant, payments, propertyCount }:{ tenant:Tenan
   const totalTenant=tenantBaseRent(tenant)+servicesCharge;
   const ownerCosts=servicesOwnerCost(lines);
   const paidPay=payments.filter(p=>p.paid);
+  const settled=monthsSettled(payments);
   const unpaidAmt=payments.filter(p=>!p.paid).reduce((a,p)=>a+p.amount,0);
   const late=paidPay.filter(p=>(p.days_late||0)>0);
+  // «Καμία καθυστέρηση» μόνο όταν δεν υπάρχει και ληξιπρόθεσμη απλήρωτη δόση: το
+  // `days_late` γράφεται με την πληρωμή, οπότε δώδεκα απλήρωτες έβγαιναν συνεπείς.
+  const overdue=payments.filter(p=>payStatus(p)==='overdue');
   const avgLate=late.length?late.reduce((a,p)=>a+(p.days_late||0),0)/late.length:0;
   const annualRent=(tenant.monthly_rent||0)*12;
   const totalCosts=ownerCosts*12;
@@ -163,18 +170,20 @@ export function DashboardView({ tenant, payments, propertyCount }:{ tenant:Tenan
           </div>
         ):W?(
           <div style={{ fontSize:14, color:'var(--text-primary)', fontFamily:T.font.sans, lineHeight:1.8 }}>
-            <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{W.paidOf(paidPay.length,payments.length)}</strong>{W.paidTail}
+            <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{W.paidOf(settled.paid,settled.total)}</strong>{W.paidTail}
             {late.length>0
               ? <>, <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(late.length)}</strong>{W.lateCount}<strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(avgLate)}</strong>{plural(avgLate,W.dayTail,W.daysTail)}</>
-              : <>, {W.noLate}</>}
+              : overdue.length===0&&paidPay.length>0&&<>, {W.noLate}</>}
+            {overdue.length>0&&<>, <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(overdue.length)}</strong>{W.overdueTail}</>}
             {unpaidAmt>0&&<>, {W.owes}<strong style={{ color:'var(--negative)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmt(unpaidAmt)}</strong></>}
           </div>
         ):(
           <div style={{ fontSize:14, color:'var(--text-primary)', fontFamily:T.font.sans, lineHeight:1.8 }}>
-            <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(paidPay.length)} από {fn(payments.length)}</strong> {instalmentsPaid(payments.length)}
+            <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(settled.paid)} από {fn(settled.total)}</strong> {instalmentsPaid(settled.total)}
             {late.length>0
               ? <>, <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(late.length)}</strong> με καθυστέρηση, μέση καθυστέρηση <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(avgLate)}</strong> {plural(avgLate,'ημέρα','ημέρες')}</>
-              : <>, καμία καθυστέρηση</>}
+              : overdue.length===0&&paidPay.length>0&&<>, καμία καθυστέρηση</>}
+            {overdue.length>0&&<>, <strong style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fn(overdue.length)}</strong> {instalmentsOverdue(overdue.length)}</>}
             {unpaidAmt>0&&<>, εκκρεμεί <strong style={{ color:'var(--negative)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmt(unpaidAmt)}</strong></>}
           </div>
         )}
@@ -185,9 +194,11 @@ export function DashboardView({ tenant, payments, propertyCount }:{ tenant:Tenan
         <PaymentBars payments={payments}/>
         {payments.length>0&&(
           <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 120px), 1fr))', gap:10, marginTop:20 }}>
-            <KpiCard label={W?W.payments:'Πληρωμές'} value={`${paidPay.length}/${payments.length}`} color="var(--text-primary)"/>
-            <KpiCard label={W?W.rate:'Εξόφληση'} value={`${fp(((paidPay.length/payments.length)*100))}`} color="var(--text-primary)"/>
-            <KpiCard label={W?W.avgLate:'Μέση καθυστέρηση'} value={W?(avgLate>0?W.avgDays(fn(avgLate)):W.noDelay):avgLate>0?`${fn(avgLate)} ${plural(avgLate,'ημέρα','ημέρες')}`:'Χωρίς'} color={avgLate>7?'var(--warning)':'var(--positive)'}/>
+            <KpiCard label={W?W.payments:'Πληρωμές'} value={`${settled.paid}/${settled.total}`} color="var(--text-primary)"/>
+            <KpiCard label={W?W.rate:'Εξόφληση'} value={`${fp(((settled.paid/settled.total)*100))}`} color="var(--text-primary)"/>
+            {avgLate===0&&overdue.length>0
+              ? <KpiCard label={W?W.overdueCard:STATUS_LABEL.overdue} value={fn(overdue.length)} color="var(--negative)"/>
+              : <KpiCard label={W?W.avgLate:'Μέση καθυστέρηση'} value={W?(avgLate>0?W.avgDays(fn(avgLate)):W.noDelay):avgLate>0?`${fn(avgLate)} ${plural(avgLate,'ημέρα','ημέρες')}`:'Χωρίς'} color={avgLate>7?'var(--warning)':'var(--positive)'}/>}
             <KpiCard label={W?W.received:'Εισπραχθέντα'} value={fmt(totalReceived)} color="var(--text-primary)"/>
           </div>
         )}

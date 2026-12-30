@@ -1,4 +1,5 @@
 'use client'
+import AmountInput from '@/app/dashboard/components/AmountInput';
 import { useRef, useState } from 'react'
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { collectionModeReason } from '@/lib/tax/rentCollectionMode';
@@ -149,7 +150,7 @@ export function AccountingStart({ year, income, onIncome, onExpense }: {
 
 const KPI_TAXES = (year: number) => `Φόροι και τέλη ${year}`
 
-export default function TabAccounting({ propertyId, userId, profileType='individual', legalForm='individual', plan='free', status='rent_long', onNavigate, onAddExpense, onEditProperty, onOpenProperty }: AccountingProps & {
+export default function TabAccounting({ propertyId, userId, profileType='individual', legalForm='individual', plan='free', status='rent_long', onNavigate, onAddExpense, onEditProperty, onOpenProperty, reloadKey }: AccountingProps & {
   /** Ανοίγει άλλο ακίνητο σε καρτέλα: τα βήματα του «Έτοιμη για τον λογιστή» αφορούν όλο το χαρτοφυλάκιο. */
   onOpenProperty?: (propertyId: string, tab: string) => void
   /** Ανοίγει τη φόρμα νέας δαπάνης στις Δαπάνες, όχι μόνο την καρτέλα. */
@@ -182,13 +183,13 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
     doubleEntry, dossierExport, closing, lockErr, closingErr, printCertificate,
     officialRentCertificate, drift, lockYear, unlockYear, shareWithAccountant, revokeAccountantLink,
     exportBundle, strNotice, strNoticeSeen, setStrNoticeSeen,
-  } = useAccounting({ propertyId, userId, profileType, legalForm, plan, status, onNavigate })
+  } = useAccounting({ propertyId, userId, profileType, legalForm, plan, status, onNavigate, reloadKey })
   // Ο ΦΟΡΟΣ ΤΗΣ ΕΠΙΣΚΟΠΗΣΗΣ, ΑΠΟ ΤΗΝ ΙΔΙΑ ΣΥΝΑΡΤΗΣΗ (έλεγχος 18/11/2026). Η
   // Λογιστική φορολογεί τα ενοίκια που καταχωρήθηκαν· η Επισκόπηση όλη τη
   // χρονιά. Για ακίνητο με μίσθωση και καμία δόση ακόμη η μία έγραφε φόρο και η
   // άλλη 0,00€ χωρίς εξήγηση. Ο αριθμός της Επισκόπησης γράφεται εδώ με τη βάση
   // του, από την `propertyRentTax` μέσω του `usePropertyRentTax`, όχι ξανά.
-  const rentTaxYear = usePropertyRentTax(propertyId, userId, profileType, isIndividualTaxpayer(profileType, legalForm))
+  const rentTaxYear = usePropertyRentTax(propertyId, userId, profileType, isIndividualTaxpayer(profileType, legalForm), reloadKey)
   // Τα αγγλικά της κεφαλίδας, των μενού και του συνδέσμου λογιστή, ή `null` στα
   // ελληνικά. Οι αναφορές PDF και τα αρχεία μένουν ελληνικά· το λέει το μενού.
   const E = useAppEn('accounting')?.screen
@@ -210,7 +211,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
       statement, provision, reconciliation: reconLite,
       expectedTotal: rs.expectedTotal, collectedTotal: rs.collectedTotal, outstanding: rs.outstanding,
       enfiaEstimated,
-      branding,
+      ownerName: dossierExport.ownerName, ownershipPct: ownPct, branding,
     })
   }
 
@@ -225,7 +226,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
         statement, provision, reconciliation: reconLite,
         expectedTotal: rs.expectedTotal, collectedTotal: rs.collectedTotal, outstanding: rs.outstanding,
         enfiaEstimated,
-        branding,
+        ownerName: dossierExport.ownerName, ownershipPct: ownPct, branding,
       }, { supabase, userId })
     } catch { notifyError(failed(MSG.pdf)) }
     finally { setGenOfficial(false) }
@@ -672,7 +673,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               Πάνε μαζί — `po-just` στο κουτί που κρατά το κείμενο, `hy()` γύρω
               από το κείμενο. */}
           <p className="po-just" style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', margin:0, fontFamily: T.font.sans, lineHeight:1.6 }}>
-            {statement.strBusiness ? SB.note({ longTax: statement.incomeTax>0 }) : X ? X.howText({ business: businessMode, company: elpForm==='company', longTerm: regime==='individual_longterm', corporate: fpRate(CORPORATE_TAX_RATE_2026*100), rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), scale: scaleEn(year), share: myTaxShare!=null&&(consolidation?.count??0)>1, incomeTax: statement.incomeTax>0 ? [eur(statement.incomeTax), eur(statement.taxableIncome), pct(statement.effectiveRate)] : null, perMonth: year===athensYear()&&provision.perRemainingMonth>0 ? eur(provision.perRemainingMonth) : null, enfia: enfia>0, advance: provision.advanceTax>0 ? [eur(provision.advanceTax), eur(provision.firstYearTotal)] : null }) : hy(<>
+            {statement.strBusiness ? SB.note({ longTax: statement.incomeTax>0 }) : X ? X.howText({ business: businessMode, company: elpForm==='company', longTerm: regime==='individual_longterm', corporate: fpRate(CORPORATE_TAX_RATE_2026*100), rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), scale: scaleEn(year), share: myTaxShare!=null&&(consolidation?.count??0)>1, incomeTax: statement.incomeTax>0 ? [eur(statement.incomeTax), eur(statement.taxableIncome), pct(statement.effectiveRate)] : null, perMonth: year===athensYear()&&provision.incomeTaxMonthly>0 ? eur(provision.incomeTaxMonthly) : null, enfia: enfia>0, advance: provision.advanceTax>0 ? [eur(provision.advanceTax), eur(provision.firstYearTotal)] : null }) : hy(<>
             {businessMode
               ? (elpForm==='company' ? <>Σταθερός συντελεστής <strong style={{ color:'var(--text-primary)' }}>{fpRate(CORPORATE_TAX_RATE_2026*100)}</strong> στα καθαρά κέρδη, μετά από εκπιπτόμενα έξοδα, αποσβέσεις και τόκους.</> : <>Κλίμακα άρθρου 15 στα καθαρά κέρδη, μετά από εκπιπτόμενα έξοδα, εισφορές ΕΦΚΑ, αποσβέσεις και τόκους.</>)
               : (regime==='individual_longterm'
@@ -689,10 +690,10 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                 που δεν βγαίνει: 14,25% επί 11.400 δεν κάνει 1.710. Ο ιδιοκτήτης
                 που κάνει τον έλεγχο συμπεραίνει ότι ο φόρος είναι λάθος. */}
             {statement.incomeTax>0?<> Ο φόρος εισοδήματος βγαίνει {eur(statement.incomeTax)} σε φορολογητέο {eur(statement.taxableIncome)}, δηλαδή {pct(statement.effectiveRate)} των μεικτών εσόδων.</>:''}
-            {/* ΕΝΑ ΜΗΝΙΑΙΟ ΠΟΣΟ ΓΙΑ ΤΟ ΤΡΕΧΟΝ ΕΤΟΣ. Ο δείκτης από πάνω δεν γράφει
-                πια το ένα δωδέκατο: δίπλα σε αυτό ο χρήστης δεν ήξερε ποιο να
-                βάλει στην άκρη. Ο ΕΝΦΙΑ μένει έξω (βλ. taxProvision). */}
-            {year===athensYear()&&provision.perRemainingMonth>0?<> Για τον φόρο εισοδήματος, <strong style={{ color:'var(--text-primary)' }}>{eur(provision.perRemainingMonth)} τον μήνα</strong> ως τον Δεκέμβριο.{enfia>0?' Ο ΕΝΦΙΑ πληρώνεται χωριστά, εφάπαξ ή σε δόσεις ως τον Φεβρουάριο.':''}</>:''}
+            {/* ΕΝΑ ΜΗΝΙΑΙΟ ΠΟΣΟ ΓΙΑ ΤΟ ΤΡΕΧΟΝ ΕΤΟΣ: το ένα δωδέκατο. Μοιραζόταν στους
+                μήνες που έμεναν, οπότε τον Δεκέμβριο ζητούσε όλο τον φόρο σε έναν
+                μήνα, ενώ πληρώνεται μετά τη δήλωση. Ο ΕΝΦΙΑ μένει έξω (βλ. taxProvision). */}
+            {year===athensYear()&&provision.incomeTaxMonthly>0?<> Για τον φόρο εισοδήματος, <strong style={{ color:'var(--text-primary)' }}>{eur(provision.incomeTaxMonthly)} τον μήνα</strong>.{enfia>0?' Ο ΕΝΦΙΑ πληρώνεται χωριστά, εφάπαξ ή σε δόσεις ως τον Φεβρουάριο.':''}</>:''}
             {provision.advanceTax>0?<> Συν προκαταβολή {eur(provision.advanceTax)}, που πιστώνεται τον επόμενο χρόνο: σύνολο πρώτου έτους {eur(provision.firstYearTotal)}.</>:''}
             </>)}
           </p>
@@ -749,7 +750,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           {elpForm==='sole'&&(
             <div style={{ display:'flex', flexDirection:'column', gap: 4, minWidth:150 }}>
               <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>{X ? X.efka : 'Εισφορές ΕΦΚΑ / έτος'}</span>
-              <input aria-label={X ? X.efkaLabel : 'Εισφορές ΕΦΚΑ ανά έτος'} type="number" inputMode="numeric" min={0} value={ekfa} onChange={e=>updateEkfa(e.target.value===''?'':Math.max(0,Number(e.target.value)))} placeholder=""
+              <AmountInput aria-label={X ? X.efkaLabel : 'Εισφορές ΕΦΚΑ ανά έτος'} value={ekfa} onValue={v=>updateEkfa(v===''?'':Number(v))} placeholder=""
                 onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>e.currentTarget.style.borderColor='var(--border-default)'}
                 style={{ width:110, height:T.h.lg, padding:'10px 16px', borderRadius:10, border:'1px solid var(--border-default)', background:'var(--bg-elevated)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
               <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{X ? X.efkaNote : 'Εκπίπτουν και μειώνουν το ταμείο.'}</span>
@@ -895,7 +896,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                 <div key={i} style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'4px 10px', padding:'9px 0', borderBottom:i<arr.length-1?'1px solid var(--border-subtle)':'none' }}>
                   <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:46, flexShrink:0 }}>{e.date.slice(8,10)}/{e.date.slice(5,7)}</span>
                   {/* Στενή οθόνη: τα ποσά κατεβαίνουν σε δεύτερη σειρά αντί να κοπεί ή να σπάσει η περιγραφή. */}
-                  <span style={{ flex:'1 1 12ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans }} lang={X ? 'el' : undefined}>{moveLabel(e.description)}</span>
+                  <span style={{ flex:'1 1 12ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans }} lang={X && e.source === 'expense' ? 'el' : undefined}>{X ? X.moveLine(e.source, e.description) : moveLabel(e.description)}</span>
                   {/* Ποσό και υπόλοιπο μαζί, πάντα δεξιά: όταν δεν χωρούν, κατεβαίνουν μαζί. */}
                   <span style={{ display:'flex', alignItems:'center', gap:10, flexShrink:0, marginLeft:'auto' }}>
                     <span style={{ fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', fontVariantNumeric:'tabular-nums', fontFamily: T.font.sans, width:92, textAlign:'right' }}>{e.type==='income'?'+':'−'}{eur(e.amount)}</span>

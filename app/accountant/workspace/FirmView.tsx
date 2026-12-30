@@ -248,7 +248,7 @@ export default function FirmView() {
                             <Dots>{name ? `${m.email} · ` : ''}
                             {invited
                               ? (A ? A.invitedOn(fd(m.invitedAt)) : `Πρόσκληση στις ${fd(m.invitedAt)}`)
-                              : (A ? A.memberClients(m.clients, m.joinedAt ? fd(m.joinedAt) : null) : `${m.clients === 1 ? '1 πελάτης' : `${m.clients} πελάτες`}${m.joinedAt ? ` · από ${fd(m.joinedAt)}` : ''}`)}</Dots>
+                              : (A ? A.memberClients(m.role === 'manager' ? null : m.clients, m.joinedAt ? fd(m.joinedAt) : null) : `${m.role === 'manager' ? 'Όλοι οι πελάτες' : m.clients === 1 ? '1 πελάτης' : `${m.clients} πελάτες`}${m.joinedAt ? ` · από ${fd(m.joinedAt)}` : ''}`)}</Dots>
                           </p>
                         </div>
                         <div className="firm-role-side" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flex: '0 1 auto', minWidth: 0 }}>

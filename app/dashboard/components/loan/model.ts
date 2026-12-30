@@ -4,7 +4,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { fp } from '@/lib/core/format'
 import type { LoanCalcState } from '../TabLoanCalculator'
-import { type ComparisonProgram, fmtEur } from '../TabLoanData'
+import { type ComparisonProgram, type SavedLoan, calcMonthly, fmtEur } from '../TabLoanData'
 import { grDate } from '@/lib/core/format'
 
 // Οι τόνοι της κατανομής ανά δάνειο: σκαλιά αρκετά μακριά ώστε δύο γειτονικά
@@ -50,3 +50,26 @@ export const cellRate = (v:unknown):string => { const n = rateNum(v); return n==
 // `propType`/`area`, που αυτή η δήλωση δεν ήξερε — και επειδή η άλλη πλευρά ήταν
 // `any`, κανείς δεν το έμαθε ποτέ.
 export type CalcState = LoanCalcState;
+
+/**
+ * Το αποθηκευμένο δάνειο στο σχήμα που διαβάζει η ανάλυση.
+ *
+ * Ό,τι δεν αποθηκεύεται (εισόδημα, χρόνια σταθερού επιτοκίου) μένει κενό: η
+ * ανάλυση δεν το συμπληρώνει με τις προεπιλογές του υπολογιστή.
+ */
+export function savedLoanState(
+  loan: Pick<SavedLoan, 'amount' | 'rate' | 'rate_type' | 'years' | 'loan_type' | 'property_value'>,
+  propertyValue: number, borrowerType: CalcState['borrowerType'],
+): CalcState {
+  const monthly = calcMonthly(loan.amount, loan.rate, loan.years)
+  return {
+    loanType: loan.loan_type || 'purchase', borrowerType, loanAmount: loan.amount, years: loan.years,
+    rateType: loan.rate_type || 'fixed', effectiveRate: loan.rate, monthly,
+    totalInterest: Math.max(0, monthly * loan.years * 12 - loan.amount),
+    propertyValue: Number(loan.property_value) > 0 ? Number(loan.property_value) : propertyValue,
+  }
+}
+
+/** Ποιο δάνειο κρίνει η ανάλυση: το νεότερο ενεργό με ποσό και διάρκεια. */
+export const loanToAnalyse = <L extends Pick<SavedLoan, 'amount' | 'years' | 'status'>>(loans: readonly L[]): L | undefined =>
+  loans.find(l => (l.status ?? 'active') === 'active' && l.amount > 0 && l.years > 0)

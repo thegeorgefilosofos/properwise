@@ -6,6 +6,8 @@
 // με token (get_checkin_context / submit_checkin). Theme-aware, responsive.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { checkinProblem, CHECKIN_PROBLEM } from '@/lib/portal/checkinForm';
+import { athensToday } from '@/lib/core/time';
 import BrandMark from '@/components/BrandMark';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -59,7 +61,10 @@ export default function GuestCheckin() {
   }, [token, tries]);
 
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setErr(''); setSending(true);
+    e.preventDefault(); setErr('');
+    const bad = checkinProblem({ idNumber, nationality, birthDate, arrival, guests }, athensToday());
+    if (bad) { setErr(E ? E.problem[bad] : CHECKIN_PROBLEM[bad]); return; }
+    setSending(true);
     // Το `false` δεν λέει γιατί. Ονοματεπώνυμο και συγκατάθεση τα κρατά η φόρμα·
     // μένουν ο σύνδεσμος και το όριο ρυθμού, που τα ξεχωρίζει μια δεύτερη
     // ανάγνωση του συνδέσμου (lib/portal/checkinRefusal.ts). Το «Αποστολή…»
@@ -82,7 +87,7 @@ export default function GuestCheckin() {
     if (out === 'gone') { setState('notfound'); return; }
     // Το σφάλμα δικτύου λέει «ξαναδοκίμασε». Η άρνηση της βάσης έλεγε «κοίτα τα
     // στοιχεία» και στο όριο ρυθμού, όπου τα στοιχεία ήταν σωστά.
-    setErr(out === 'network'
+    setErr(out === 'invalid' ? (E ? E.invalid : CHECKIN_SAY.invalid) : out === 'network'
       ? (L ? L.noServer : 'Δεν φτάσαμε ως τον διακομιστή. Έλεγξε τη σύνδεση και δοκίμασε ξανά.')
       : out === 'limited' ? (E ? E.limited : CHECKIN_SAY.limited) : (E ? E.unknown : CHECKIN_SAY.unknown));
   };
@@ -163,12 +168,12 @@ export default function GuestCheckin() {
                       email δεν χωρά σε μισή στήλη και τύλιγε. */}
                   <div style={{ ...tileGrid(200, 14), alignItems: 'end' }}>
                     <div style={{ gridColumn: '1 / -1' }}><label htmlFor="ci-name" style={label}>{E ? E.fullName : 'Ονοματεπώνυμο *'}</label><input id="ci-name" required autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder={E ? E.fullNamePlaceholder : 'Όπως στην ταυτότητα/διαβατήριο'} style={field} /></div>
-                    <div><label htmlFor="ci-id" style={label}>{E ? E.idNumber : 'Αριθμός ταυτότητας / διαβατηρίου'}</label><input id="ci-id" value={idNumber} onChange={e => setIdNumber(e.target.value)} style={field} /></div>
-                    <div><label htmlFor="ci-nat" style={label}>{E ? E.nationality : 'Εθνικότητα'}</label><input id="ci-nat" value={nationality} onChange={e => setNationality(e.target.value)} placeholder={E ? E.nationalityPlaceholder : 'Ελληνική'} style={field} /></div>
+                    <div><label htmlFor="ci-id" style={label}>{E ? E.idNumber : 'Αριθμός ταυτότητας / διαβατηρίου *'}</label><input id="ci-id" required maxLength={40} value={idNumber} onChange={e => setIdNumber(e.target.value)} style={field} /></div>
+                    <div><label htmlFor="ci-nat" style={label}>{E ? E.nationality : 'Εθνικότητα *'}</label><input id="ci-nat" required maxLength={60} value={nationality} onChange={e => setNationality(e.target.value)} placeholder={E ? E.nationalityPlaceholder : 'Ελληνική'} style={field} /></div>
                     <div><label htmlFor="ci-birth" style={label}>{E ? E.birthDate : 'Ημερομηνία γέννησης'}</label><input id="ci-birth" type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} style={field} /></div>
                     <div><label htmlFor="ci-arrival" style={label}>{E ? E.arrival : 'Ημερομηνία άφιξης'}</label><input id="ci-arrival" type="date" value={arrival} onChange={e => setArrival(e.target.value)} style={field} /></div>
                     <div><label htmlFor="ci-phone" style={label}>{E ? E.phone : 'Τηλέφωνο (προαιρετικό)'}</label><input id="ci-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+30…" style={field} /></div>
-                    <div><label htmlFor="ci-guests" style={label}>{E ? E.guests : 'Αριθμός ατόμων'}</label><input id="ci-guests" inputMode="numeric" value={guests} onChange={e => setGuests(e.target.value.replace(/[^\d]/g, ''))} placeholder="2" style={field} /></div>
+                    <div><label htmlFor="ci-guests" style={label}>{E ? E.guests : 'Αριθμός ατόμων'}</label><input id="ci-guests" inputMode="numeric" value={guests} onChange={e => setGuests(e.target.value.replace(/[^\d]/g, '').slice(0, 2))} placeholder="2" style={field} /></div>
                     <div style={{ gridColumn: '1 / -1' }}><label htmlFor="ci-email" style={label}>{E ? E.email : 'Ηλεκτρονικό ταχυδρομείο (προαιρετικό)'}</label><input id="ci-email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} style={field} /></div>
                   </div>
                   {/* GDPR: ΔΥΟ ΒΑΣΕΙΣ, ΟΠΩΣ ΤΙΣ ΓΡΑΦΕΙ ΚΑΙ Η ΠΟΛΙΤΙΚΗ ΑΠΟΡΡΗΤΟΥ. Ολα

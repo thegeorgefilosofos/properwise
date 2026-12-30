@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, MoreHorizontal } from 'lucide-react';
 import { T, quietFocus } from '@/components/Theme';
 import { cssRect, cssViewW, cssViewH } from '@/lib/core/cssZoom';
+import { menuPlace, visibleBand } from '@/lib/ui/menuPlace';
 
 export interface ActionMenuItem {
   key: string;
@@ -95,6 +96,7 @@ export function ActionMenu({
   const [shown, setShown] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   // ΑΝΟΙΧΤΗΚΕ ΜΕ ΠΟΝΤΙΚΙ; Τότε το Escape που το κλείνει δεν ανάβει δαχτυλίδι
   // στο κουμπί: ο Chrome θεωρεί κάθε πλήκτρο «πλοήγηση με πληκτρολόγιο» και
   // άφηνε το «Καταχώρηση» με μπλε περίγραμμα ώσπου να γίνει κλικ αλλού.
@@ -145,7 +147,9 @@ export function ActionMenu({
   // ΚΑΙ ΤΟ ΥΨΟΣ ΕΧΕΙ ΟΡΙΟ. Το μενού της Λογιστικής έβγαινε 40 εικονοστοιχεία
   // κάτω από την οθόνη, δηλαδή οι δύο τελευταίες ενέργειες ήταν απάτητες χωρίς
   // να υπάρχει καμία ένδειξη ότι υπάρχουν. Το ανώτατο ύψος είναι ο χώρος ως την
-  // κάτω άκρη και ό,τι περισσεύει κυλά μέσα στο μενού.
+  // κάτω μπάρα και ό,τι περισσεύει κυλά μέσα στο μενού· αν δεν χωρά κάτω, ανοίγει
+  // επάνω (lib/ui/menuPlace.ts).
+  const itemCount = items.length;
   const place = useCallback(() => {
     const b = cssRect(btnRef.current);
     if (!b) return;
@@ -153,9 +157,15 @@ export function ActionMenu({
     const width = Math.min(MENU_MAX, Math.max(0, vw - 2 * EDGE));
     const wanted = align === 'left' ? b.left : b.right - width;
     const left = Math.min(Math.max(EDGE, wanted), vw - EDGE - width);
-    const top = b.bottom + GAP;
-    setPos({ top, left, width, maxHeight: Math.max(0, cssViewH() - top - EDGE) });
-  }, [align]);
+    // Μέσα σε παράθυρο οι μπάρες της εφαρμογής είναι από πίσω: δεν μετρούν.
+    const bare = !!btnRef.current?.closest('[role="dialog"]');
+    const bar = (sel: string) => (bare ? null : cssRect(document.querySelector(sel)));
+    const band = visibleBand(cssViewH(), { top: bar('.app-topbar'), bottom: bar('.bottom-nav') });
+    // Πριν αποδοθεί, το ύψος είναι εκτίμηση· στο επόμενο καρέ μετριέται.
+    const height = menuRef.current ? menuRef.current.scrollHeight + 2 : itemCount * 56 + 14;
+    const at = menuPlace({ button: b, height, ...band, gap: GAP, edge: EDGE });
+    setPos({ top: at.top, left, width, maxHeight: at.maxHeight });
+  }, [align, itemCount]);
 
   // Ο γονέας μαθαίνει κάθε αλλαγή, από όπου κι αν ήρθε (πάτημα, Escape, έξω).
   const openChange = useRef(onOpenChange);
@@ -169,7 +179,7 @@ export function ActionMenu({
   useEffect(() => {
     if (!open) return;
     // rAF and cleanup run outside the effect body, so no synchronous setState here.
-    const raf = requestAnimationFrame(() => setShown(true));
+    const raf = requestAnimationFrame(() => { place(); setShown(true); });
     const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -235,6 +245,7 @@ export function ActionMenu({
 
       {open && pos && (
         <div
+          ref={menuRef}
           role="menu"
           style={{
             position: 'fixed', top: pos.top, left: pos.left,

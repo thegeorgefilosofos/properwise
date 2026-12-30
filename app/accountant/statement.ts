@@ -25,9 +25,19 @@ import { taxLimitAsOf } from '@/lib/facts/taxLimits';
 import { fpRate, grDateOf } from '@/lib/core/format';
 import type { XlsxSheet } from '@/app/dashboard/components/exportXlsx';
 import { roundHalfUp } from '@/lib/core/money';
+import { categoryLabel } from '@/lib/expenses/taxonomy';
 import { propertyTypeLabel } from '@/lib/property/types';
 
 export interface PortalExpense { category: string; amount: number; date: string }
+
+/**
+ * Ο λογαριασμός κρατά κωδικό («electricity»), η δαπάνη συνήθως λέξη. Ο κωδικός γίνεται η
+ * λέξη της εφαρμογής· ό,τι έγραψε ο ιδιοκτήτης μένει όπως το έγραψε.
+ */
+export const portalCategory = (raw: string | null | undefined): string => {
+  const s = (raw ?? '').trim();
+  return /^[a-z_-]+$/.test(s) ? categoryLabel(s) : s;
+};
 
 export interface PortalStay {
   check_in: string | null; check_out: string | null; nights: number | null; total: number | null;
@@ -412,7 +422,7 @@ export function statementSheets(inp: StatementFileInput): XlsxSheet[] {
   };
 
   const expenseRows = lines.flatMap(l =>
-    (l.p.expenses || []).map(e => [l.p.name, e.date ? new Date(e.date) : null, e.category || 'Χωρίς κατηγορία', e.amount || 0]));
+    (l.p.expenses || []).map(e => [l.p.name, e.date ? new Date(e.date) : null, portalCategory(e.category) || 'Χωρίς κατηγορία', e.amount || 0]));
   const expenses: XlsxSheet = {
     name: 'Δαπάνες',
     title: `Δαπάνες χρήσης ${year}`,

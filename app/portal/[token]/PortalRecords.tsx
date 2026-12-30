@@ -15,11 +15,12 @@
 // Ουδέτερη φωνή, χωρίς «σου» (docs/org/fonitiko-yfos.md).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { payMethodIn } from '@/lib/rent/payMethods';
 import { useState, type ReactNode } from 'react';
 import { Download, FileText } from 'lucide-react';
 import { IconBtn, Badge, InfoBanner } from '@/components/Theme';
 import {
-  requestSteps, depositView, contactHref, receiptModel, receiptFileName, RECEIPT_EL, UNNAMED_DOC, PORTAL_RECORDS_EL,
+  requestSteps, depositView, contactHref, receiptModel, receiptFileName, restOf, RECEIPT_EL, UNNAMED_DOC, PORTAL_RECORDS_EL,
   type PaidItem, type RequestItem, type SharedDoc, type DepositInfo, type PortalMessage, type PortalContact, type ReceiptWords,
 } from '@/lib/portal/records';
 import type { PORTAL_RECORDS_EN } from '@/lib/i18n/en/recipients';
@@ -41,21 +42,22 @@ const words = (en?: typeof PORTAL_RECORDS_EN): Words => (en ?? PORTAL_RECORDS_EL
 // ═══ ΠΛΗΡΩΜΕΣ ═════════════════════════════════════════════════════════════
 // Μήνας αριστερά, ποσό δεξιά στη στήλη των ψηφίων, απόδειξη στο τέλος της
 // γραμμής. Από κάτω η ημερομηνία και ο τρόπος, όπως τα κατέγραψε ο ιδιοκτήτης.
-export function PaidHistory({ paid, receiptCtx, receiptWords, en, money, short, monthOf, order }: Common & {
+export function PaidHistory({ paid, due, receiptCtx, receiptWords, en, money, short, monthOf, order }: Common & {
   paid: PaidItem[];
-  receiptCtx: { propertyName: string; address: string | null; tenantName: string | null };
+  /** Οι απλήρωτες δόσεις: από εκεί φαίνεται ότι η απόδειξη είναι έναντι. */
+  due: readonly { year: number; month: number; amount: number }[];
+  receiptCtx: { propertyName: string; address: string | null; tenantName: string | null; landlord?: string | null };
   receiptWords?: ReceiptWords;
 }) {
   const W = words(en);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState('');
-  const download = async (p: PaidItem) => {
-    const key = `${p.year}-${p.month}`;
+  const download = async (p: PaidItem, key: string) => {
     setBusy(key); setErr('');
     try {
       // Το pdfmake φορτώνεται μόνο τώρα, όχι με τη σελίδα.
       const { generateReportPdf } = await import('@/lib/pdf/pdfReport');
-      const model = receiptModel(p, { ...receiptCtx, issuedAt: new Date().toISOString() }, receiptWords ?? RECEIPT_EL);
+      const model = receiptModel(p, { ...receiptCtx, rest: restOf(p, paid, due), issuedAt: new Date().toISOString() }, receiptWords ?? RECEIPT_EL);
       await generateReportPdf(model, receiptFileName(p, receiptCtx.propertyName));
     } catch {
       setErr(W.receiptFailed);
@@ -70,19 +72,19 @@ export function PaidHistory({ paid, receiptCtx, receiptWords, en, money, short, 
         <div className="tp-note">{W.paidEmpty}</div>
       ) : (
         <ul className="tp-list">
-          {paid.map(p => {
-            const key = `${p.year}-${p.month}`;
+          {paid.map((p, i) => {
+            const key = `${p.year}-${p.month}-${i}`;
             const period = monthOf(p.month, p.year);
             return (
               <li key={key} className="tp-item">
                 <div className="tp-item-main">
                   <span className="tp-item-title">{period}</span>
                   {(p.paid_on || p.method) && (
-                    <span className="tp-item-meta">{[p.paid_on ? short(p.paid_on) : '', p.method ?? ''].filter(Boolean).join(' · ')}</span>
+                    <span className="tp-item-meta">{[p.paid_on ? short(p.paid_on) : '', p.method ? payMethodIn(p.method, receiptWords?.methods) : ''].filter(Boolean).join(' · ')}</span>
                   )}
                 </div>
                 <span className="tp-item-amount tp-num">{money(p.amount)}</span>
-                <IconBtn size="md" label={`${W.receipt}: ${period}`} onClick={() => { void download(p); }} disabled={busy === key}>
+                <IconBtn size="md" label={`${W.receipt}: ${period}`} onClick={() => { void download(p, key); }} disabled={busy === key}>
                   <Download size={18} aria-hidden="true" />
                 </IconBtn>
               </li>

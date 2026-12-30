@@ -1,10 +1,16 @@
 // Το κινητό σε διεθνή μορφή και τα κανάλια του «Ζήτησέ το».
 // Τρέξε: npx tsx lib/core/phone.test.ts
-import { grMobileDigits, grMobileE164 } from './phone';
+import { grMobileDigits, grMobileE164, looksLikePhone } from './phone';
 import { askChannels, askHref, askText, askPhrase, greeting, askSentText } from '../accountant/ask';
 
 let pass = 0, fail = 0;
 const eq = (n: string, a: unknown, b: unknown) => { if (a === b) pass++; else { fail++; console.error(`✗ ${n}: πήρα ${JSON.stringify(a)}, ήθελα ${JSON.stringify(b)}`); } };
+
+// ── Τηλέφωνο επαφής ──
+for (const p of ['2101234567', '694 123 4567', '+30 210 1234567', '00306941234567', '+44 20 7946 0958', '11888', '166', '2101234567, 6941234567', '2101234567 εσωτ. 12'])
+  eq(`δεκτό: ${p}`, looksLikePhone(p), true);
+for (const p of ['690000', '69412345', '69412345678', 'κλήση το πρωί', '+30 694', '2101234567, 6900'+'00'])
+  eq(`όχι τηλέφωνο: ${p}`, looksLikePhone(p), false);
 
 // ── Κινητά ──
 eq('δέκα ψηφία', grMobileDigits('6941234567'), '306941234567');

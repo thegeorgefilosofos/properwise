@@ -18170,7 +18170,7 @@ var SHARE_IMAGE = {
 };
 
 // lib/core/greek.ts
-var stripMoney = (s) => String(s ?? "").replace(/[€\s ]/g, "").replace(/["']/g, "").trim();
+var stripMoney = (s) => String(s ?? "").replace(/ευρώ|ευρω|euros?|eur/gi, "").replace(/[€\s ]/g, "").replace(/["']/g, "").trim();
 function parseAmount(text) {
   let t2 = stripMoney(text ?? "");
   if (!t2 || !/\d/.test(t2)) return null;
@@ -18221,7 +18221,7 @@ var SPEC = { tm: "85", zoni: "1400", orofos: "second", palaiotita: "y26_plus", p
 
 // lib/tools/enfiaCarry.ts
 var ENFIA_KEYS = Object.keys(SPEC);
-var amount = (s) => Math.max(0, parseAmount(s) ?? 0);
+var amount = (s) => Math.max(0, parseAmount(String(s ?? "").replace(/%\s*$/, "")) ?? 0);
 function enfiaInputs(v) {
   const sqm = amount(v.tm);
   const price = amount(v.zoni);

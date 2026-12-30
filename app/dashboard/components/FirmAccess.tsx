@@ -15,12 +15,14 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { logActivity } from '@/lib/activity';
 import { T, TT, Btn, Modal, LinkBtn, Segmented, fd } from '@/components/Theme';
 import { CustomSelect } from './UIComponents';
 import { SetRow } from './SettingsKit';
 import { notify, notifyError } from '@/components/Toast';
 import { confirmDialog } from '@/components/confirmBus';
 import { athensToday, athensTime } from '@/lib/core/time';
+import { ensureDpa } from '@/lib/legal/dpa';
 import { FIRMS_CHANGED } from '@/lib/data/accountantLink';
 import {
   ownerFirms, setLevel, revokeFirm, firmDay, undoFirmDay, undoDaysFrom, inAthensDay, daySentence, reasonText, logLine,
@@ -62,8 +64,15 @@ export function FirmAccess({ embedded }: { embedded?: boolean } = {}) {
   }, [supabase, load]);
 
   const change = async (f: OwnerFirm, level: AccessLevel) => {
+    // ΧΩΡΙΣ ΤΗ ΣΥΜΒΑΣΗ Η ΒΑΣΗ ΑΡΝΕΙΤΑΙ ΚΑΘΕ ΚΑΤΑΧΩΡΗΣΗ ΤΟΥ ΓΡΑΦΕΙΟΥ (`firm_record:dpa`).
+    // Τη ζητά εδώ, από αυτόν που μπορεί να τη δεχτεί· με «Όχι τώρα» το επίπεδο μένει.
+    if (level !== 'read' && !(await ensureDpa(supabase))) {
+      notifyError(AC ? AC.levelNeedsDpa : 'Το επίπεδο δεν άλλαξε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.');
+      return;
+    }
     const r = await setLevel(supabase, f.firmId as string, level);
     if (!r.ok) { notifyError(AC ? AC.firmReason(r.reason) : reasonText(r.reason)); return; }
+    void logActivity(supabase, 'accountant_level', 'accountant', f.firmId as string, { name: f.firmName, level });
     notify(`${f.firmName}: ${AC ? AC.levels[level][0] : LEVEL_LABEL[level]}.`);
     await load();
   };
@@ -76,8 +85,10 @@ export function FirmAccess({ embedded }: { embedded?: boolean } = {}) {
     })) return;
     const r = await revokeFirm(supabase, f.firmId as string);
     if (!r.ok) { notifyError(AC ? AC.firmReason(r.reason) : reasonText(r.reason)); return; }
+    void logActivity(supabase, 'accountant_revoked', 'accountant', f.firmId as string, { name: f.firmName });
     notify((AC ? AC.accessRevoked : 'Η πρόσβαση ανακλήθηκε.'));
-    await load();
+    // Και η υπόλοιπη οθόνη (AccountantChoice) και αυτή η λίστα ξαναδιαβάζουν.
+    window.dispatchEvent(new Event(FIRMS_CHANGED));
   };
 
   if (failed) {

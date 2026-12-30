@@ -57,6 +57,8 @@ interface PortalData {
   payment_link: string | null;
   /** Ο λογαριασμός είσπραξης (20261208110000): ο IBAN του ενοικιαστή ή του ιδιοκτήτη και ο δικαιούχος. */
   payee?: { iban: string | null; beneficiary: string | null; iris?: string | null } | null;
+  /** Το όνομα του εκμισθωτή για την απόδειξη, όταν δεν έχει οριστεί λογαριασμός είσπραξης. */
+  landlord?: string | null;
 }
 
 const eur = (n: number | null) => (n == null ? feOr(null) : feAuto(n));
@@ -270,7 +272,7 @@ export default function TenantPortal() {
   const submitPin = async () => {
     if (pinChecking || !pin.trim()) return;
     setPinErr(''); setPinChecking(true);
-    const { data: d, error } = await supabase.rpc('get_portal_data', { p_token: token, p_pin: pin });
+    const { data: d, error } = await supabase.rpc('get_portal_data', { p_token: token, p_pin: pin.replace(/\s/g, '') });
     setPinChecking(false);
     if (error) { setPinErr(L ? L.noServer : 'Χωρίς σύνδεση με τον διακομιστή. Νέα προσπάθεια σε λίγο.'); return; }
     if (!d || (d as { locked?: boolean }).locked) {
@@ -279,7 +281,7 @@ export default function TenantPortal() {
       return;
     }
     applyData(d);
-    setOkPin(pin);
+    setOkPin(pin.replace(/\s/g, ''));
     setState('ok');
   };
 
@@ -424,10 +426,16 @@ export default function TenantPortal() {
       setErr(writeMsg(outcome, 'Το αίτημα δεν στάλθηκε. Νέα προσπάθεια σε λίγο.', E?.requestFailed ?? '', PORTAL_SAY.requestLimit, E?.requestLimit ?? ''));
       return;
     }
+    // Ο ιδιοκτήτης το μαθαίνει στο τηλέφωνο. Αν δεν φύγει, το αίτημα έχει ήδη γραφτεί.
+    void fetch('/api/portal/upload-url', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: JSON.stringify({ op: 'request', token }),
+    }).catch(() => {});
     photos.forEach(p => URL.revokeObjectURL(p.url));
     setPhotos([]); setPhotoNote('');
     setLostPhotos(lost);
     setPhotoLimitHit(limitHit);
+    // Το νέο αίτημα φαίνεται αμέσως στη λίστα, χωρίς ανανέωση.
+    setRec(r => ({ ...r, requests: [{ title: title.trim(), status: 'new', created_at: new Date().toISOString(), in_progress_at: null, resolved_at: null }, ...r.requests] }));
     setSent(true); setTitle(''); setDesc(''); setContact('');
   };
 
@@ -735,8 +743,8 @@ export default function TenantPortal() {
           // Ίδιο σχήμα με τις κάρτες πάνω: στο κινητό η σειρά βγαίνει από το
           // `order`, στον υπολογιστή από τη στήλη.
           const extra = leaseExtraRows({ deposit: rec.deposit, contact: rec.contact, en: R?.records, money, short: grDate });
-          const historyCard = <PaidHistory key="history" order={3} paid={rec.paid} en={R?.records} receiptWords={R?.receipt} money={money} short={grDate} monthOf={monthOf}
-            receiptCtx={{ propertyName: data.property.name, address: data.property.address, tenantName: data.tenant.name }} />;
+          const historyCard = <PaidHistory key="history" order={3} paid={rec.paid} due={data.due} en={R?.records} receiptWords={R?.receipt} money={money} short={grDate} monthOf={monthOf}
+            receiptCtx={{ propertyName: data.property.name, address: data.property.address, tenantName: data.tenant.name, landlord: data.payee?.beneficiary || data.landlord || null }} />;
           const messagesCard = <OwnerMessages key="messages" order={4} messages={rec.messages} en={R?.records} short={grDate} />;
           const statusCard = <RequestStatus key="requests" order={6} requests={rec.requests} en={R?.records} short={grDate} />;
           const docsCard = <SharedDocs key="documents" order={7} documents={rec.documents} token={token} pin={okPin} en={R?.records} short={grDate} />;

@@ -360,6 +360,7 @@ export default function SignupPage() {
       // με πακέτο και διάλεγε Google δεν έφτανε ποτέ στο ταμείο.
       // ΚΑΙ ΤΟ «next», με την ίδια σειρά που ισχύει παντού (continuation).
       if (oauth === 'login') {
+        if (A) await import('@/lib/auth/englishLogin').then(m => m.keepEnglish(supabase)).catch(() => {})
         if (meta.consent_terms_accepted_at) { await land(supabase, window.location.search); return }
         setFreshAccount(!!u.created_at && Date.now() - Date.parse(u.created_at) < FRESH_MS)
         setNeedsConsent(u.email ?? '')

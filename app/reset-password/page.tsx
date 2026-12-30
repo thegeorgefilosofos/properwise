@@ -15,6 +15,7 @@ import { localHref } from '@/lib/i18n/paths'
 import { useAuthEn } from '@/lib/i18n/authEn'
 import { useCaptcha } from '../useCaptcha'
 import { captchaOptions } from '@/lib/auth/captcha'
+import { emailProblem, EMAIL_MSG } from '@/lib/auth/emailCheck'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Επαναφορά κωδικού, δύο καταστάσεις:
@@ -98,7 +99,11 @@ export default function ResetPasswordPage() {
   }, [])
 
   async function sendReset(e: React.FormEvent) {
-    e.preventDefault(); setError(''); setLoading(true)
+    e.preventDefault(); setError('')
+    // Δικό μας μήνυμα, όπως στην εγγραφή, αντί για το αγγλικό πλαίσιο του περιηγητή.
+    const bad = emailProblem(email)
+    if (bad) { setError(A ? (bad === 'empty' ? A.signup.emailEmpty : A.signup.emailInvalid) : EMAIL_MSG[bad]); return }
+    setLoading(true)
     const supabase = await authClient()
     const redirectTo = `${window.location.origin}${localHref(locale, '/reset-password')}`
     const captchaToken = await captcha.token()
@@ -205,7 +210,7 @@ export default function ResetPasswordPage() {
               </div>
             )}
             <p className="af-c" style={subs}>{R ? R.intro : 'Στο email του λογαριασμού στέλνουμε σύνδεσμο για νέο κωδικό.'}</p>
-            <form method="post" onSubmit={sendReset} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <form method="post" noValidate onSubmit={sendReset} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
                 <label htmlFor="rp-email" style={label}>{A ? A.email : 'Ηλεκτρονικό ταχυδρομείο'}</label>
                 <input id="rp-email" name="email" autoComplete="email" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder={A ? A.emailPlaceholder : 'onoma@email.com'} style={field}

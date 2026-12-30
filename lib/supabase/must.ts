@@ -40,6 +40,7 @@ interface SupabaseOutcome<T> { data: T; error: DbError | null }
  */
 export async function must<T>(query: PromiseLike<SupabaseOutcome<T>>): Promise<T> {
   const { data, error } = await query;
-  if (error) throw new Error(error.code ? `${error.code}: ${error.message ?? ''}` : (error.message ?? 'Σφάλμα βάσης'));
+  // Το `details` ταξιδεύει μαζί: από εκεί αναγνωρίζεται η άρνηση της ομάδας (teamRefusalOf).
+  if (error) throw Object.assign(new Error(error.code ? `${error.code}: ${error.message ?? ''}` : (error.message ?? 'Σφάλμα βάσης')), { details: error.details ?? null });
   return data;
 }

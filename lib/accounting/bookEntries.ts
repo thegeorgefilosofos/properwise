@@ -20,8 +20,12 @@ import { declarableGrossOrTotal, type StayAmountLike } from '@/lib/clients/stayA
 import { derivedPlatformFees, monthsWithOwnPlatformFee, type DerivedExpense, type TaxStay } from '@/lib/tax/shortTermTax';
 import { buildLedger, type LedgerInput, type LedgerEntry } from './ledger';
 import { buildExport, movementsFromBook, type ExportFile } from './exportFormats';
+import { ownerShareOf, ownerShareOfAmount } from '@/lib/expenses/sharing';
+import { roundHalfUp } from '@/lib/core/money';
 
-export type BookRent = BookableRent;
+export type BookRent = BookableRent & { tenant_id?: string | null };
+/** Όνομα και ΑΦΜ ανά ενοικιαστή, για τον αντισυμβαλλόμενο της δόσης. */
+export type BookTenants = ReadonlyMap<string, { full_name?: string | null; afm?: string | null }>;
 export type BookStay = StayAmountLike & { channel?: string | null };
 export interface BookExpense {
   date: string | null;
@@ -33,36 +37,52 @@ export interface BookExpense {
   supplier_afm?: string | null;
   store_vendor?: string | null;
   vat_amount?: number | null;
+  paid_by?: string | null;
+  share_percent?: number | null;
 }
 
-/** Οι εγγραφές του βιβλίου, όλων των ετών. Η χρήση κόβεται μετά, με την ημερομηνία. */
+/**
+ * Οι εγγραφές του βιβλίου, όλων των ετών. Η χρήση κόβεται μετά, με την ημερομηνία.
+ *
+ * ΣΤΟ ΜΕΡΙΔΙΟ ΤΟΥ ΥΠΟΧΡΕΟΥ (30/12/2026). Σε ακίνητο 50% το Ε2 και η Κατάσταση
+ * αποτελεσμάτων έγραφαν 2.340,25€ και οι «Κινήσεις» του ίδιου φακέλου 4.680,50€. Το
+ * μερίδιο της δαπάνης με τον κανόνα της Λογιστικής (lib/expenses/sharing.ts).
+ */
 export function bookEntries(o: {
   rent: readonly BookRent[]; stays: readonly BookStay[]; expenses: readonly BookExpense[]; platformFees: readonly DerivedExpense[];
+  ownershipPct?: number | null; tenants?: BookTenants;
 }): LedgerInput[] {
+  const share = (full: number) => {
+    const amount = roundHalfUp(ownerShareOfAmount(full, o.ownershipPct), 2);
+    return amount === full ? { amount } : { amount, full };
+  };
   const out: LedgerInput[] = [];
   for (const p of o.rent) {
     if (p.paid && (p.amount || 0) > 0) {
-      out.push({ date: bookDate(p), type: 'income', category: 'Ενοίκιο', description: `Ενοίκιο ${MONTHS_SHORT[(p.period_month || 1) - 1]} ${p.period_year}`, amount: p.amount as number, source: 'rent' });
+      const t = p.tenant_id ? o.tenants?.get(p.tenant_id) : undefined;
+      out.push({ date: bookDate(p), type: 'income', category: 'Ενοίκιο', description: `Ενοίκιο ${MONTHS_SHORT[(p.period_month || 1) - 1]} ${p.period_year}`, ...share(p.amount as number), source: 'rent', ...(t ? { party: t.full_name ?? null, party_afm: t.afm ?? null } : {}) });
     }
   }
   for (const s of o.stays) {
     const g = declarableGrossOrTotal(s);
-    if (g > 0 && s.check_in) out.push({ date: s.check_in, type: 'income', category: 'Βραχυχρόνια', description: `Κράτηση ${s.channel || ''}`.trim(), amount: g, source: 'stay' });
+    if (g > 0 && s.check_in) out.push({ date: s.check_in, type: 'income', category: 'Βραχυχρόνια', description: `Κράτηση ${s.channel || ''}`.trim(), ...share(g), source: 'stay' });
   }
   for (const e of o.expenses) {
-    if ((e.amount || 0) > 0 && e.date) {
+    const full = e.amount || 0;
+    const mine = roundHalfUp(ownerShareOf({ amount: full, paid_by: e.paid_by ?? null, share_percent: e.share_percent }, o.ownershipPct), 2);
+    if (mine > 0 && e.date) {
       out.push({
-        date: e.date, type: 'expense', category: e.category || 'Δαπάνες', description: e.description || 'Δαπάνη', amount: e.amount as number, source: 'expense',
-        supplier_country: e.supplier_country, supply: e.supply, supplier_afm: e.supplier_afm, vendor: e.store_vendor, vat: e.vat_amount,
+        date: e.date, type: 'expense', category: e.category || 'Δαπάνες', description: e.description || 'Δαπάνη', amount: mine, ...(mine === full ? {} : { full }), source: 'expense',
+        supplier_country: e.supplier_country, supply: e.supply, supplier_afm: e.supplier_afm, vendor: e.store_vendor, vat: e.vat_amount == null || mine === full ? e.vat_amount : roundHalfUp(e.vat_amount * mine / full, 2),
       });
     }
   }
   // Η προμήθεια της κάθε κράτησης, δίπλα στο έσοδο της ίδιας κράτησης.
-  for (const f of o.platformFees) out.push({ date: f.date, type: 'expense', category: f.category, description: f.description, amount: f.amount, source: 'expense' });
+  for (const f of o.platformFees) out.push({ date: f.date, type: 'expense', category: f.category, description: f.description, ...share(f.amount), source: 'expense' });
   return out;
 }
 
-export interface PropertyBookInput { rent: readonly BookRent[]; stays: readonly BookStay[]; expenses: readonly BookExpense[] }
+export interface PropertyBookInput { rent: readonly BookRent[]; stays: readonly BookStay[]; expenses: readonly BookExpense[]; ownershipPct?: number | null; tenants?: BookTenants }
 
 /**
  * Το βιβλίο ΕΝΟΣ ακινήτου για τη χρήση, όπως στη Λογιστική. Οι προμήθειες

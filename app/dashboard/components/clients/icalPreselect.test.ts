@@ -18,7 +18,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { icalPreselect } from './model'
+import { icalPreselect, stayPreselect } from './model'
 
 let passed = 0, failed = 0
 const fails: string[] = []
@@ -38,11 +38,18 @@ ok('από το μενού, χωρίς ακίνητο, το πρώτο', icalPre
 ok('ακίνητο που δεν υπάρχει πια: το πρώτο', icalPreselect(props, 'gone') === 'p0')
 ok('χωρίς ακίνητα: κενό', icalPreselect([], 'p1') === '')
 
+// 1β. Νέα διαμονή: το ανοιχτό ακίνητο, αλλιώς το μοναδικό
+ok('νέα διαμονή: το ανοιχτό ακίνητο', stayPreselect(props, 'p1') === 'p1')
+ok('νέα διαμονή: το μοναδικό ακίνητο', stayPreselect([{ id: 'p0' }], null) === 'p0')
+ok('νέα διαμονή: με πολλά και κανένα ανοιχτό διαλέγει ο χρήστης', stayPreselect(props, null) === '')
+
 // 2. Αλυσίδα
 const card = /<ChannelConnectCard[\s\S]*?\/>/.exec(PAGE)?.[0] ?? ''
 ok('η κάρτα παίρνει το επιλεγμένο ακίνητο', /propertyId=\{selected\.id\}/.test(card))
 ok('το πάτημα κρατά το ίδιο ακίνητο', /onConnect=\{\(\) => \{ setConnectFor\(selected\.id\);/.test(card))
 ok('οι Επισκέπτες το παίρνουν', /<TabClients [^>]*connectPropertyId=\{connectFor\}/.test(PAGE))
+ok('οι Επισκέπτες ξέρουν το ανοιχτό ακίνητο', /<TabClients [^>]*openPropertyId=\{selected\.id\}/.test(PAGE))
+ok('και το δίνουν στη νέα διαμονή', /useClients\(\{[^}]*openPropertyId \}\)/.test(TAB) && /emptyStay\(stayPreselect\(props, openPropertyId\)\)/.test(HOOK))
 ok('οι Επισκέπτες ανοίγουν το παράθυρο σε αυτό', /openIcal\(connectPropertyId\)/.test(TAB))
 ok('το openIcal το δίνει στην επιλογή', /const openIcal = \(propertyId\?: string\)[\s\S]{0,300}setIcalPropertyId\(icalPreselect\(props, propertyId\)\)/.test(HOOK))
 

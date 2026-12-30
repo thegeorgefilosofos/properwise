@@ -181,7 +181,7 @@ async function main() {
       ok('εγγύηση με αποχώρηση σήμερα: αύριο, ώστε το πρώτο email να μη λέει «ληξιπρόθεσμο»', await dep(today) === athensDatePlus(1))
       ok('εγγύηση με μελλοντική αποχώρηση: στην ημέρα της', await dep('2099-06-10') === '2099-06-10')
       ok('εγγύηση που επιστράφηκε ή έκλεισε: δεν κουνιέται', await dep(today, {}, true) === '2099-12-31' && await dep(today, { status: 'paid' }) === '2099-12-31')
-      ok('αποχώρηση στο παρελθόν: δεν γίνεται «ληξιπρόθεσμη»', await dep('2025-06-10') === '2099-12-31')
+      ok('αποχώρηση στο παρελθόν: αύριο, όχι στην παλιά λήξη', await dep('2025-06-10') === athensDatePlus(1))
       const del = memDb({ calendar_events: [ev('dep', 'tenant:t1:deposit_return', '2099-12-31')] })
       await afterTenantDeleted(del.db, { id: 't1' }, 'p1', 'u1')
       ok('διαγραφή: η εγγύηση μένει', del.events.length === 1)

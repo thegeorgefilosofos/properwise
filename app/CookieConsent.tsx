@@ -75,7 +75,8 @@ export default function CookieConsent({ inline = false }: {
   const pathname = usePagePath();
   const inDashboard = pathname.startsWith('/dashboard');
   const recipientLang = useSyncExternalStore(noStore, docLang, serverLang);
-  const locale = isRecipientPath(pathname) ? recipientLang : localeOfPath(pathname);
+  // Και η εφαρμογή: η διεύθυνσή της δεν λέει γλώσσα, τη γράφει το layout της στο ίδιο `<html lang>`.
+  const locale = isRecipientPath(pathname) || inDashboard ? recipientLang : localeOfPath(pathname);
   const en = locale === 'en';
   const show = pending && !AUTH_PATHS.has(pathname) && (inline ? inDashboard : !inDashboard);
 

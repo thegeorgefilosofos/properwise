@@ -84,5 +84,13 @@ for (const bad of ['', 'abc', '-5', '0', '1e9', '600&next=//kako.gr', String(REN
   ok('ο οδηγός το δέχεται και κρατά τα υπόλοιπα', r.rent === '612.5' && r.sqm === '' && r.statusKey === 'rent_long')
 }
 
+// ΤΑ ΝΟΥΜΕΡΑ ΧΑΝΟΝΤΑΝ ΜΕΤΑ ΤΗ ΣΥΝΔΕΣΗ (30/12/2026): ο πίνακας διαβάζει τη διεύθυνση στη
+// φόρτωση της μονάδας (LAUNCH) και η πλοήγηση μέσα στο ίδιο έγγραφο έδειχνε ακόμη /login.
+{
+  const login = readFileSync('app/login/page.tsx', 'utf8')
+  ok('η σύνδεση φορτώνει τον πίνακα από την αρχή', !/router\.(push|replace)\(/.test(login.replace(/\/\/.*$/gm, '')) && (login.match(/hardNavigate\(afterSignIn\(\)\)/g) ?? []).length === 2)
+  ok('και το «Συνέχεια» του συνδεδεμένου', /<a href=\{next\}/.test(readFileSync('app/AlreadySignedIn.tsx', 'utf8')))
+}
+
 console.log(`rentCarry: ${passed} passed, ${failed} failed`)
 if (failed) { for (const f of fails) console.error('✗ ' + f); process.exit(1) }

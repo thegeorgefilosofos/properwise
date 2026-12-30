@@ -6,6 +6,7 @@
 // υποεργασιών, συντάκτης σχολίων, μενού εξαγωγών. Κανένα δεν ξέρει από βάση:
 // παίρνουν ό,τι δείχνουν και επιστρέφουν ό,τι άλλαξε.
 // ═══════════════════════════════════════════════════════════════════════════
+import AmountInput from '@/app/dashboard/components/AmountInput';
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { T, EmptyState, Btn, IconBtn } from '@/components/Theme'
@@ -46,6 +47,7 @@ export function FL({ children }: { children: React.ReactNode }) {
 // τη διαβάζει, ο αναγνώστης οθόνης ακούει «πλαίσιο κειμένου». Πέντε κλήσεις εδώ,
 // οπότε το όνομα γράφεται ρητά σε καθεμία αντί για συμφραζόμενα.
 export function Inp({ value, onChange, placeholder, type = 'text', min, ariaLabel }: { value: string; onChange: (v: string) => void; placeholder?: string; type?: 'text' | 'email' | 'tel' | 'url' | 'search' | 'number' | 'password'; min?: number; ariaLabel?: string }) {
+  if (type === 'number') return <AmountInput value={value} aria-label={ariaLabel} onValue={onChange} placeholder={placeholder} style={iStyle} />
   return <input type={type} min={min} value={value} aria-label={ariaLabel} onChange={e => onChange(e.target.value)} placeholder={placeholder} style={iStyle} />
 }
 // Ένα σημείο για όλα τα πεδία επιλογής της οθόνης. Ήταν ντόπιο <select>, δηλαδή

@@ -19,14 +19,14 @@
 // διαβάζει τη γλώσσα που διάλεξε.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
-import { LOCALE_META_KEY, LOCALE_NAME, type Locale } from '@/lib/i18n/locale';
+import { LOCALE_NAME, type Locale } from '@/lib/i18n/locale';
 import { useLocale } from '@/lib/i18n/useLocale';
-import { rememberAppLocale, useAppEn } from '@/lib/i18n/appEn';
+import { useAppEn } from '@/lib/i18n/appEn';
 import { notifyError } from '@/components/Toast';
 import { failed } from '@/lib/core/dbError';
 import { CustomSelect } from './UIComponents';
 import { SetRow } from './SettingsKit';
+import { switchAppLocale } from './switchAppLocale';
 
 const ORDER: Locale[] = ['el', 'en'];
 
@@ -40,14 +40,10 @@ export default function LanguageSetting() {
   async function choose(next: Locale) {
     if (next === current || busy) return;
     setBusy(true);
-    const { error } = await createClient().auth.updateUser({ data: { [LOCALE_META_KEY]: next } });
-    if (error) {
-      setBusy(false);
-      notifyError(X ? X.failed('The language didn’t change', error) : E ? E.failed : failed('Η γλώσσα δεν άλλαξε', error));
-      return;
-    }
-    rememberAppLocale(next);
-    window.location.reload();
+    const error = await switchAppLocale(next);
+    if (!error) return;
+    setBusy(false);
+    notifyError(X ? X.failed('The language didn’t change', error) : E ? E.failed : failed('Η γλώσσα δεν άλλαξε', error));
   }
 
   return (

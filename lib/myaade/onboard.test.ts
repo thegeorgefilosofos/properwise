@@ -9,7 +9,7 @@
 import { newPropertyRow, commitImport, type CommitRow } from './commit';
 import { buildDrafts } from './review';
 import { parseMyaadeLines } from './parse';
-import { ONBOARD_CHOICES, onboardRows, missingPicks, pickAndFill, manualDraft } from './onboard';
+import { ONBOARD_CHOICES, onboardRows, missingPicks, keepPicks, pickAndFill, manualDraft } from './onboard';
 import { readStatus } from '@/lib/property/status';
 import { fakeE9Lines } from '@/scripts/perf-bench/e9Fixture';
 import { makeFakeDb } from '@/scripts/e2e-money/fakeDb';
@@ -84,6 +84,8 @@ async function commitCheck() {
   ok('καταχώρηση: το πρώτο διαβάζεται «Βραχυχρόνια», όχι «Κενό»', readStatus(ins[0]) === 'rent_short', ins[0]);
   ok('καταχώρηση: το δεύτερο διαβάζεται «Ιδιοχρησία», όχι «Κενό»', readStatus(ins[1]) === 'own_use', ins[1]);
 }
+
+ok('πίσω και μπροστά: η απάντηση της διεύθυνσης μένει', keepPicks('address', { 1: 'rent_long' })[1] === 'rent_long' && Object.keys(keepPicks('e9', { 1: 'rent_long' })).length === 0);
 
 commitCheck().then(() => {
   console.log(fail === 0 ? `✓ πρώτη είσοδος από το Ε9: ${pass} έλεγχοι πέρασαν` : `✗ πρώτη είσοδος από το Ε9: ${fail} απέτυχαν από ${pass + fail}`);

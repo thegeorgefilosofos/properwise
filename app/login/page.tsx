@@ -3,16 +3,17 @@ import { Btn, LinkBtn } from '@/components/ThemeCore'
 import { T } from '@/components/tokens'
 import { useState, useEffect, useSyncExternalStore } from 'react'
 import { leaveDevice } from '@/lib/localPrivacy'
-import { useRouter } from 'next/navigation'
 import { authClient, mayHaveSession } from '@/lib/supabase/lazy';
-import { secondStepPending, MFA_SAY as MFA_SAY_EL } from '@/lib/auth/mfa';
+import { secondStepPending, verifyCode, MFA_SAY as MFA_SAY_EL } from '@/lib/auth/mfa';
 import Link from 'next/link'
 import AlreadySignedIn from '../AlreadySignedIn'
 import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
 import { IDENTITY } from '@/lib/legal/identity';
+import { hardNavigate } from '@/lib/core/navigate';
+import { emailProblem, EMAIL_MSG } from '@/lib/auth/emailCheck';
 import { continuation, carried } from '@/lib/auth/continuation';
-import { confirmFromQuery } from '@/lib/auth/confirmLanding';
+import { confirmFromQuery, deletedFromQuery, DELETED_SAY } from '@/lib/auth/confirmLanding';
 import type { Locale } from '@/lib/i18n/locale';
 import { localHref } from '@/lib/i18n/paths';
 import { useAuthEn } from '@/lib/i18n/authEn';
@@ -83,7 +84,6 @@ function OrDivider({ word = 'ή' }: { word?: string }) {
 }
 
 export default function LoginPage() {
-  const router = useRouter()
   // ── Η ΙΔΙΑ ΟΘΟΝΗ ΣΤΑ ΑΓΓΛΙΚΑ (/en/login) ───────────────────────────────
   // Ιδια ροή, ίδιοι έλεγχοι· αλλάζει μόνο το κείμενο (lib/i18n/en/auth.ts).
   // Το κείμενο το δίνει το layout του /en (lib/i18n/authEn.ts): εδώ `null`
@@ -154,21 +154,25 @@ export default function LoginPage() {
     setFactorId(device.id)
   }
 
+  /** Από το /en/login ανοίγει αγγλική εφαρμογή (lib/auth/englishLogin.ts). Κατεβαίνει μόνο εκεί. */
+  const openInEnglish = async (supabase: Awaited<ReturnType<typeof authClient>>) => {
+    if (A) await import('@/lib/auth/englishLogin').then(m => m.keepEnglish(supabase)).catch(() => {})
+  }
+
   /** Η επαλήθευση του εξαψήφιου. Επιτυχία σημαίνει συνεδρία «aal2». */
   async function verifySecondStep(e: React.FormEvent) {
     e.preventDefault()
     if (!factorId) return
     setVerifying(true); setError('')
     const supabase = await authClient()
-    const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId })
-    if (challengeError || !challenge) { setError(MFA_SAY.wrong); setVerifying(false); return }
-    const { error } = await supabase.auth.mfa.verify({ factorId, challengeId: challenge.id, code })
-    if (error) {
+    const r = await verifyCode(supabase.auth.mfa, factorId, code)
+    if (r !== 'ok') {
       // ΕΝΑ ΜΗΝΥΜΑ ΓΙΑ ΚΑΘΕ ΑΠΟΤΥΧΙΑ. Το «λάθος κωδικός» και το «έληξε η
-      // πρόκληση» δεν επιτρέπεται να ξεχωρίζουν από έξω.
-      setError(MFA_SAY.wrong); setCode(''); setVerifying(false); return
+      // πρόκληση» δεν επιτρέπεται να ξεχωρίζουν από έξω. Η αλλαγή δικτύου λέγεται.
+      setError(MFA_SAY[r]); setCode(''); setVerifying(false); return
     }
-    router.push(afterSignIn())
+    await openInEnglish(supabase)
+    hardNavigate(afterSignIn())
   }
 
   useEffect(() => {
@@ -245,6 +249,8 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(''); setUnconfirmed(false); setResent(false)
+    const bad = emailProblem(email)
+    if (bad) { setError(A ? (bad === 'empty' ? A.signup.emailEmpty : A.signup.emailInvalid) : EMAIL_MSG[bad]); return }
     setLoading(true)
     const supabase = await authClient()
     const captchaToken = await captcha.token()
@@ -277,8 +283,12 @@ export default function LoginPage() {
     // και μετρά την εγγραφή (lib/auth/finishSignup.ts). Αν τα ενημερωτικά δεν
     // γραφτούν, μένει η ασφαλής βάση του trigger, όπως στο app/auth/callback.
     if (!secondStepPending(levels)) {
+      await openInEnglish(supabase)
       if (elsewhereConfirm()) await import('@/lib/auth/finishSignup').then(m => m.finishSignup(supabase)).catch(() => {})
-      router.push(afterSignIn()); return
+      // ΠΛΗΡΗΣ ΦΟΡΤΩΣΗ, ΟΧΙ router.push (30/12/2026): ο πίνακας διαβάζει τα νούμερα του
+      // υπολογιστή από τη διεύθυνση στη φόρτωση της μονάδας (shell/nav.tsx, LAUNCH). Με
+      // πλοήγηση μέσα στο ίδιο έγγραφο έβλεπε ακόμη το /login και χάνονταν.
+      hardNavigate(afterSignIn()); return
     }
     await askSecondStep(supabase, MFA_SAY.stuck)
     setLoading(false)
@@ -382,6 +392,13 @@ export default function LoginPage() {
           </>)}
         </p>
 
+        {/* ΜΕΤΑ ΤΗ ΔΙΑΓΡΑΦΗ ΛΟΓΑΡΙΑΣΜΟΥ: η γυμνή φόρμα δεν έλεγε αν έγινε. */}
+        {!factorId && deletedFromQuery(query) && (
+          <p role="status" style={{ margin: '0 0 20px', padding: '12px 14px', borderRadius: T.radius.inner, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', fontSize: 13, lineHeight: 1.6, color: 'var(--positive-on-container)', fontWeight: 600 }}>
+            {L ? L.accountDeleted : DELETED_SAY}
+          </p>
+        )}
+
         {/* ΕΠΙΒΕΒΑΙΩΘΗΚΕ ΑΛΛΟΥ: μία θετική γραμμή και μία ενέργεια, η σύνδεση με
             τον κωδικό της εγγραφής. Χωρίς Google: ο λογαριασμός έγινε με email. */}
         {!factorId && confirmedElsewhere && (
@@ -402,7 +419,7 @@ export default function LoginPage() {
         <OrDivider word={A ? A.or : undefined} />
         </>)}
 
-        <form method="post" onSubmit={factorId ? verifySecondStep : handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form method="post" noValidate onSubmit={factorId ? verifySecondStep : handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {factorId ? (
             <div>
               <label htmlFor="login-mfa-code" className="po-field-label">{L ? L.code : 'Εξαψήφιος κωδικός'}</label>

@@ -89,6 +89,19 @@ export interface StayLike {
  */
 export const stayNights = nightsBetween;
 
+/**
+ * Οι διαμονές του ίδιου ακινήτου που πέφτουν πάνω στις ημέρες της νέας. Η ημέρα
+ * αναχώρησης είναι ελεύθερη για την επόμενη άφιξη. Χωρίς ακίνητο ή χωρίς τις δύο
+ * ημερομηνίες δεν κρίνεται τίποτα.
+ */
+export function overlappingStays<S extends { id: string; property_id: string | null; check_in: string | null; check_out: string | null }>(
+  stays: readonly S[], next: { id?: string; property_id: string; check_in: string; check_out: string },
+): S[] {
+  if (!next.property_id || !next.check_in || next.check_out <= next.check_in) return [];
+  return stays.filter(s => s.id !== next.id && s.property_id === next.property_id && !!s.check_in && !!s.check_out
+    && s.check_in.slice(0, 10) < next.check_out && next.check_in < s.check_out.slice(0, 10));
+}
+
 /** Συνολικό ποσό διαμονής: total αν δόθηκε, αλλιώς nights × nightly_rate. */
 export function stayTotal(s: StayLike): number {
   if (typeof s.total === 'number' && s.total > 0) return s.total;

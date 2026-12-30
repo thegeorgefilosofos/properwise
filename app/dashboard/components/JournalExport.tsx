@@ -34,12 +34,14 @@ import { downloadCsv } from '@/lib/core/download';
 import { failed } from '@/lib/core/dbError';
 import { monthEndIso } from '@/lib/core/time';
 import { roundHalfUp } from '@/lib/core/money';
+import { ownershipPctOf } from '@/lib/accounting/taxpayerIncome';
+import { ownExpense, ownLoanPayment, ownPart } from '@/lib/accounting/journalShare';
 import { useAppEn } from '@/lib/i18n/appEn';
 
 // Δόση δανείου (από περιγραφή/κατηγορία εξόδου) — ελληνικά & αγγλικά.
 const LOAN_RE = /δάνει|δόσ\w*\s*δάν|τοκοχρε|χρεολ|loan|installment|mortgage|στεγαστ/i;
 interface LoanRow { property_id: string | null; loan_amount: number | null; rate_type: string | null; fixed_rate: number | null; euribor: number | null; spread: number | null; years: number | null; start_date: string | null }
-interface ExpRow { property_id: string | null; date: string; amount: number | string | null; category: string | null; description: string | null }
+interface ExpRow { property_id: string | null; date: string; amount: number | string | null; category: string | null; description: string | null; paid_by?: string | null; share_percent?: number | null }
 type StayRow = TaxStay & { property_id?: string | null };
 const loanAnnualRate = (l: LoanRow) => l.rate_type === 'variable' ? (Number(l.euribor || 0) + Number(l.spread || 0)) : Number(l.fixed_rate || 0);
 // Τόκος της δόσης = υπόλοιπο κεφαλαίου πριν τη δόση × μηνιαίο επιτόκιο (clamped στο ποσό).
@@ -57,7 +59,7 @@ function loanInterestForPayment(l: LoanRow, isoDate: string, payment: number): n
 }
 
 type ExportFormat = JournalFormat | 'excel' | 'epsilon';
-interface Prop { id: string; name: string }
+interface Prop { id: string; name: string; ownership?: number | string | null }
 const FORMATS: { key: ExportFormat; label: string; hint: string; ext: string }[] = [
   { key: 'excel', label: 'Excel', hint: 'Πλήρες βιβλίο', ext: 'xlsx' },
   // Το φύλλο «Εγγραφές / Άρθρα» του Fast Import, με τα ονόματα πεδίων του
@@ -113,7 +115,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
     let alive = true;
     (async () => {
       setLoading(true);
-      const ps = await properties.list<Prop>(supabase, userId, { columns: 'id,name', orderBy: 'name' });
+      const ps = await properties.list<Prop>(supabase, userId, { columns: 'id,name,ownership', orderBy: 'name' });
       if (!alive) return;
       setProps(ps); setPropIds(prev => prev.size ? prev : new Set(ps.map(p => p.id))); setLoading(false);
     })();
@@ -140,6 +142,9 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
   // Άντληση + χτίσιμο ημερολογίου (κοινό για preview & download).
   const gather = async () => {
     const nameById = new Map(props.filter(p => propIds.has(p.id)).map(p => [p.id, p.name]));
+    // Κάθε ποσό στο μερίδιο του υπόχρεου, όπως στο πακέτο (lib/accounting/journalShare.ts).
+    const pcts = new Map(props.map(p => [p.id, ownershipPctOf(p)]));
+    const pctOf = (id: string | null | undefined) => pcts.get(String(id ?? '')) ?? 100;
     const from = `${year}-${String(month || 1).padStart(2, '0')}-01`;
     const to = month > 0 ? monthEndIso(year, month) : `${year}-12-31`;
     const [rentRes, expRes, loanRes, stayRes] = await Promise.all([
@@ -151,7 +156,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
       // lib/data/rent.ts. Οι στήλες είναι έξι αριθμοί ανά δόση: δώδεκα γραμμές
       // τον χρόνο ανά ακίνητο δεν είναι φορτίο που αξίζει λάθος βιβλίο.
       rentStore.ofPropertiesWithError(supabase, selIds, `property_id,${rentStore.LEDGER_COLUMNS}`, userId, { paid: true }),
-      expenseStore.inRangeWithError(supabase, selIds, from, to),
+      expenseStore.inRangeWithError(supabase, selIds, from, to, 'property_id,date,amount,category,description,paid_by,share_percent'),
       loanStore.ofUserWithError(supabase, userId),
       // ΟΙ ΔΙΑΜΟΝΕΣ ΕΡΧΟΝΤΑΙ ΑΠΟ ΟΛΟ ΤΟ ΧΑΡΤΟΦΥΛΑΚΙΟ ΚΑΙ ΚΟΒΟΝΤΑΙ ΕΔΩ.
       // Το `client_stays.property_id` είναι nullable (baseline:1882): ερώτημα
@@ -168,7 +173,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
     type RentRow = rentStore.BookableRent & { property_id: string | null };
     const incomes: IncomeRec[] = rentStore.collectedIn((rentData || []) as RentRow[], year, month).map(r => ({
       date: rentStore.bookDate(r),
-      amount: Number(r.amount) || 0, property: r.property_id ? nameById.get(r.property_id) : undefined,
+      amount: ownPart(Number(r.amount) || 0, pctOf(r.property_id)), property: r.property_id ? nameById.get(r.property_id) : undefined,
     }));
 
     // ── ΤΟ ΕΣΟΔΟ ΤΗΣ ΒΡΑΧΥΧΡΟΝΙΑΣ, ΠΟΥ ΕΛΕΙΠΕ ΟΛΟΚΛΗΡΟ ──────────────────────
@@ -190,7 +195,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
       return pid ? nameById.has(pid) : allSelected;
     });
     for (const s of stays) {
-      const amount = declarableGrossOrTotal(s);
+      const amount = ownPart(declarableGrossOrTotal(s), pctOf(s.property_id));
       if (amount <= 0) continue;
       const ch = s.channel ? (STAY_CHANNEL_LABELS[s.channel as StayChannel] || s.channel) : '';
       incomes.push({
@@ -215,9 +220,11 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
       if (amount && isLoan(e)) {
         const loan = loanFor(e.property_id);
         const interest = loan ? loanInterestForPayment(loan, e.date, amount) : 0;
-        loanPayments.push({ date: e.date, amount, interest, description: e.description || 'Δόση δανείου', property });
+        loanPayments.push({ date: e.date, ...ownLoanPayment({ ...e, amount }, interest, pctOf(e.property_id)), description: e.description || 'Δόση δανείου', property });
       } else {
-        expenses.push({ date: e.date, amount, category: e.category ?? undefined, description: e.description ?? undefined, property });
+        const own = ownExpense({ ...e, amount }, pctOf(e.property_id));
+        // Ό,τι πλήρωσε ο ενοικιαστής δεν είναι άρθρο του ιδιοκτήτη.
+        if (own !== 0 || amount === 0) expenses.push({ date: e.date, amount: own, category: e.category ?? undefined, description: e.description ?? undefined, property });
       }
     }
 
@@ -236,7 +243,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
     const ownFeeMonths = monthsWithOwnPlatformFee((expData || []) as ExpRow[]);
     for (const s of stays) {
       const property = s.property_id ? nameById.get(String(s.property_id)) : undefined;
-      for (const f of derivedPlatformFees([s], year, ownFeeMonths)) expenses.push({ ...f, property });
+      for (const f of derivedPlatformFees([s], year, ownFeeMonths)) expenses.push({ ...f, amount: ownPart(f.amount, pctOf(s.property_id)), property });
     }
     return buildJournal({ incomes, expenses, loanPayments });
   };

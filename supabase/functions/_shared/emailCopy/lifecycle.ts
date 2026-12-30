@@ -1,6 +1,7 @@
 import { emailShell, eyebrow, h, p, bullets, button, greeting, note, linkLine, senderIdentity } from '../emailTemplates.ts'
 import { eur } from '../format.ts'
 import { app, dash, esc, escAttr, has, packageName, NOTE, type CopyFn } from './kit.ts'
+import { ACCOUNTANT_SEES } from '../../../../lib/accountant/whatTheySee.ts'
 import { ACCOUNTANT_INVITE_RETENTION_DAYS } from '../accountantInvite.ts'
 import { SUPPORT_EMAIL } from '../sender.mjs'
 import { AREAS, LIABILITY_LINE, isArea } from '../../../../lib/legal/corrections.ts'
@@ -143,7 +144,7 @@ export const LIFECYCLE: Record<string, CopyFn> = {
           + ` Αν δεν απαντήσεις, η διεύθυνσή σου σβήνει από τις προσκλήσεις σε ${ACCOUNTANT_INVITE_RETENTION_DAYS} ημέρες. <a class="lnk" href="${escAttr(privacy)}" style="color:inherit;text-decoration:underline;">Πολιτική απορρήτου</a>`,
         bodyHtml: eyebrow('Αίτημα πρόσβασης') + h('Κάποιος ζητά να βλέπει τον φάκελό σου') + greeting(c.name)
           + p(`Ο λογαριασμός <b>${mail || 'ενός χρήστη'}</b>${claimed} ζητά να βλέπει τον φάκελο των ακινήτων σου στο PROPERWISE, μόνο για ανάγνωση.`)
-          + p('Αν δεχτείς, θα βλέπει ΑΦΜ, ακίνητα, μισθωτήρια, ενοίκια, δαπάνες και τα στοιχεία των ενοικιαστών σου. Μέχρι τότε δεν βλέπει τίποτα.')
+          + p(`Μέχρι να δεχτείς δεν βλέπει τίποτα. Μετά: ${ACCOUNTANT_SEES}`)
           + p('<b>Δέξου μόνο αν γνωρίζεις τον αποστολέα.</b> Αν δεν τον ξέρεις, αγνόησε το μήνυμα ή πάτα «Όχι» στη Λογιστική και δεν θα ξαναπάρεις πρόσκληση από αυτόν.')
           + button('Άνοιξε τη Λογιστική', `${app(c)}/dashboard?tab=accounting`)
           + note('Για να απαντήσεις, μπες με αυτή τη διεύθυνση. Την πρόσβαση την ανακαλείς όποτε θέλεις από τις Ρυθμίσεις.'),

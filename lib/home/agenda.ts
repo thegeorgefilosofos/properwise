@@ -116,6 +116,34 @@ export interface SetupLike {
   nav: string;
 }
 
+/**
+ * Η βλάβη που δήλωσε ο ενοικιαστής. Φαινόταν μόνο μέσα στον φάκελό του: ο ιδιοκτήτης
+ * δεν τη μάθαινε (εικονικοί πελάτες, 30/12/2026). Μία γραμμή, με τον τίτλο που έγραψε.
+ */
+export function faultAgenda(rows: readonly { title: string }[], en?: { title: (n: number) => string; note: (t: string) => string }): AgendaItem[] {
+  if (!rows.length) return [];
+  const n = rows.length, first = rows[0].title.trim();
+  return [{
+    key: 'tenant-fault', title: en ? en.title(n) : n === 1 ? 'Βλάβη από τον ενοικιαστή' : `${n} βλάβες από τον ενοικιαστή`,
+    note: en ? en.note(first) : first, due: null, daysLeft: null, pastDue: true,
+    action: { label: navLabel('tenant'), tab: 'tenant' }, origin: 'insight', weight: 100,
+  }];
+}
+
+/**
+ * Τα ανοιχτά αιτήματα του λογιστή. Φαίνονταν μόνο βαθιά στη Λογιστική και ο πελάτης δεν τα
+ * έβρισκε (30/12/2026). `asks`: οι φράσεις για τον πελάτη (lib/accountant/askClient.ts).
+ */
+export function askAgenda(asks: readonly string[], en?: { title: (n: number) => string }): AgendaItem[] {
+  const n = asks.length;
+  if (!n) return [];
+  return [{
+    key: 'accountant-ask', title: en ? en.title(n) : n === 1 ? 'Ζήτησε κάτι ο λογιστής σου' : `Ο λογιστής σου ζήτησε ${n} πράγματα`,
+    note: asks[0], due: null, daysLeft: null, pastDue: true,
+    action: { label: navLabel('accounting'), tab: 'accounting' }, origin: 'insight', weight: 90,
+  }];
+}
+
 // ── ΧΑΡΤΟΓΡΑΦΗΣΗ ΣΕ ΘΕΜΑΤΑ ───────────────────────────────────────────────
 // Εδώ κρίνεται τι είναι διπλότυπο. Γράφεται ρητά, με ονόματα που υπάρχουν
 // πραγματικά στις δύο μηχανές — όχι με ευρετικό ταίριασμα τίτλων, που θα έσπαγε

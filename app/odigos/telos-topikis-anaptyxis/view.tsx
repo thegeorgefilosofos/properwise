@@ -85,6 +85,7 @@ const BY_RATE = [...new Set(RATED.map(t => t.perMille as number))].sort((a, b) =
   .map(r => ({ rate: r, towns: RATED.filter(t => t.perMille === r).map(t => t.name) }));
 const RANGED = LEVY_TOWNS.filter(t => t.range !== null);
 const LOWEST = BY_RATE[0], HIGHEST = BY_RATE[BY_RATE.length - 1];
+const ABOVE_MAX = RATED.filter(t => (t.perMille ?? 0) > L.maxPerMille).length;
 const AT_MAX = RATED.filter(t => t.perMille === L.maxPerMille).length;
 const ABOVE = RATED.filter(t => (t.perMille as number) > L.maxPerMille).length;
 
@@ -351,7 +352,7 @@ export default function Page() {
   return (
     <GuideDoc description={DESC}
       guide={GUIDE} h1={H1}
-      quick={`Το Τέλος Τοπικής Ανάπτυξης το οφείλει ο ιδιοκτήτης. Αν το ρεύμα είναι στο όνομα του ενοικιαστή, το πληρώνει εκείνος με τον λογαριασμό και το αφαιρεί από το ενοίκιο, εκτός αν η σύμβαση ορίζει κάτι άλλο. Είναι ${MIN} έως ${MAX} της αξίας: για ${feWhole(EX_VALUE)}, από ${fe(EX.min)} έως\u00a0${fe(EX.max)} τον χρόνο.`}
+      quick={`Το Τέλος Τοπικής Ανάπτυξης το οφείλει ο ιδιοκτήτης. Αν το ρεύμα είναι στο όνομα του ενοικιαστή, το πληρώνει εκείνος με τον λογαριασμό και το αφαιρεί από το ενοίκιο, εκτός αν η σύμβαση ορίζει κάτι άλλο. Είναι ${MIN} έως ${MAX} της αξίας: για ${feWhole(EX_VALUE)}, από ${fe(EX.min)} έως\u00a0${fe(EX.max)} τον χρόνο.${ABOVE_MAX ? ' Λίγοι δήμοι έχουν αποφασίσει υψηλότερο.' : ''}`}
       // Η ΑΝΑΖΗΤΗΣΗ ΔΗΜΟΥ ΠΡΩΤΗ (30/12/2026). Γι' αυτήν έρχονται από τη Google και τα
       // κοινωνικά δίκτυα και στο κινητό ήταν στα 5.492 εικονοστοιχεία από τα 12.820.
       intro={<><section id="dimos" aria-labelledby="dimos-t" style={{ margin: '28px 0', scrollMarginTop: 96 }}>

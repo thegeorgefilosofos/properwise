@@ -74,7 +74,7 @@ for (const fn of ['declare_rent_payment', 'submit_maintenance_request']) {
   const call = at >= 0 ? PAGE.slice(at, PAGE.indexOf(');', at)) : ''
   ok(`${fn}: με τον κωδικό που δέχτηκε η βάση`, /okPin\s*$/.test(call.trim()))
 }
-ok('ο κωδικός κρατιέται μόλις τον δεχτεί η βάση', /applyData\(d\);\s*setOkPin\(pin\);/.test(PAGE))
+ok('ο κωδικός κρατιέται μόλις τον δεχτεί η βάση', /applyData\(d\);\s*setOkPin\(pin\.replace\(/.test(PAGE))
 ok('ο κωδικός δεν πάει σε αποθήκευση του περιηγητή', !/(localStorage|sessionStorage)[\s\S]{0,80}(pin|Pin)/.test(PAGE))
 
 // ── 4. Η ΜΕΤΑΝΑΣΤΕΥΣΗ ────────────────────────────────────────────────────

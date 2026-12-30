@@ -64,7 +64,7 @@ import { useLoad } from '@/app/hooks/useLoad'
 import { toggleIn } from '@/lib/core/toggleSet'
 import { propertyStatus } from '@/lib/facts/status';
 import { closedTaxRefs } from '@/lib/facts/deadlines';
-import { tasksCompleted, deleteTasksQuestion, tasksDeleted } from '@/lib/ui/countWords';
+import { tasksCompleted, deleteTasksQuestion, tasksDeleted, selectedWord } from '@/lib/ui/countWords';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { useChecklistLabels } from './checklist/useChecklistLabels'
 
@@ -80,7 +80,11 @@ const supabase = createSupabaseClient()
 
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-export default function TabChecklist({ propertyId, userId, embedded, profileType = 'individual' }: TabChecklistProps & { embedded?: boolean; profileType?: ProfileType }) {
+export default function TabChecklist({ propertyId, userId, embedded, profileType = 'individual', property }: TabChecklistProps & {
+  embedded?: boolean; profileType?: ProfileType;
+  /** Το ακίνητο όπως το ξέρει τώρα ο πίνακας: η κατάσταση αλλάζει από την κεφαλίδα με την οθόνη ανοιχτή. */
+  property?: StatusRow | null;
+}) {
   const K = useAppEn('checklist');
   const ER = useAppEn('errors');
   const onFail = (msg?: string) => (msg && ER ? (e: unknown) => ER.failed(msg, e) : undefined);
@@ -127,7 +131,11 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
   // ιδιώτης με κενό ακίνητο δεν βλέπει «δήλωση βραχυχρόνιας διαμονής», το φυσικό
   // πρόσωπο δεν βλέπει υποχρεώσεις επιχείρησης. Καμία τιμή δεν μαντεύεται —
   // όλες διαβάζονται από ό,τι έχει δηλώσει ο χρήστης.
-  const [statusRow, setStatusRow] = useState<StatusRow | null>(null)
+  // Η κατάσταση διαβαζόταν μόνο στο άνοιγμα: ακίνητο που γινόταν «Ανακαίνιση» με
+  // την οθόνη ανοιχτή έμενε με τις παλιές «Λίστες εργασιών», συχνά καμία, ως την
+  // ανανέωση. Το ακίνητο του πίνακα προηγείται.
+  const [readRow, setStatusRow] = useState<StatusRow | null>(null)
+  const statusRow = property ?? readRow
   const [legalForm, setLegalForm] = useState<string>('individual')
   const [bookkeeping, setBookkeeping] = useState<string>('none')
   const [propertyCount, setPropertyCount] = useState(1)
@@ -444,7 +452,7 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
         // πληρώθηκε δεν γίνεται απλήρωτο επειδή ξανάνοιξε μια εκκρεμότητα.
         if (item.calendar_event_id) await saved('Το ημερολόγιο δεν ενημερώθηκε', calendar.update(supabase, item.calendar_event_id, { status: 'paid' }), onFail(K?.theCalendarWasnT))
         if (item.recurring !== 'none' && item.due_date) {
-          const newDue = nextDueDate(item.due_date, item.recurring)
+          const newDue = nextDueDate(item.due_date, item.recurring, item._day)
           // Η επόμενη εμφάνιση ξεκινά ΧΩΡΙΣ παραστατικό και χωρίς πραγματικό
           // κόστος: το τιμολόγιο του περασμένου έτους δεν ισχύει για το επόμενο.
           const rec = await savedData<{ id?: string }>((K ? K.theNextRepeatWasn : 'Η επόμενη επανάληψη δεν δημιουργήθηκε'), checklist.addReturning(supabase, nextOccurrence(item, newDue)))
@@ -463,7 +471,7 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
     // Το αντίγραφο ΔΕΝ κληρονομεί ούτε το παραστατικό ούτε την ταυτότητα
     // υποχρέωσης: ένα τιμολόγιο ανήκει σε μία δαπάνη και δύο γραμμές με το ίδιο
     // `ref` θα σήμαιναν διπλή υποχρέωση.
-    if (!await saved('Η εργασία δεν αντιγράφηκε', checklist.addMany(supabase, [{ ...nextOccurrence(item, item.due_date), description: item.description + ' (αντίγραφο)', note: serializeNote({ note: '', subtasks: item._subtasks || [], comments: [], tags: item._tags || [], ref: null, src: item._src || null, who: item._who || null, receipt: null }), sort_order: (item.sort_order || 0) + 1 }]), onFail(K?.theTaskWasnT))) return
+    if (!await saved('Η εργασία δεν αντιγράφηκε', checklist.addMany(supabase, [{ ...nextOccurrence(item, item.due_date), description: item.description + ' (αντίγραφο)', note: serializeNote({ note: '', subtasks: item._subtasks || [], comments: [], tags: item._tags || [], ref: null, src: item._src || null, who: item._who || null, receipt: null, day: item._day || null }), sort_order: (item.sort_order || 0) + 1 }]), onFail(K?.theTaskWasnT))) return
     fetchAll(); notifyOk((K ? K.taskCopied : 'Η εργασία αντιγράφηκε'))
   }
 
@@ -633,7 +641,7 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
     // Επαναλαμβανόμενες: επόμενη εμφάνιση + φρέσκο κύκλωμα (ίδια λογική με τη μονή ολοκλήρωση).
     const recurring = chosen.filter(it => it.recurring !== 'none' && !!it.due_date)
     for (const item of recurring) {
-      const newDue = nextDueDate(item.due_date!, item.recurring)
+      const newDue = nextDueDate(item.due_date!, item.recurring, item._day)
       const rec = await savedData<{ id?: string }>((K ? K.theNextRepeatWasn : 'Η επόμενη επανάληψη δεν δημιουργήθηκε'), checklist.addReturning(supabase, nextOccurrence(item, newDue)))
       const recId = rec?.id
       if (recId && !isGeneratedRef(item._ref)) {
@@ -1046,7 +1054,7 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
       {selected.size > 0 && (
         <BulkActionBar
           count={selected.size}
-          countLabel={selected.size === filtered.length ? (K ? K.allSelected : 'όλα επιλεγμένα') : (K ? K.selected : 'επιλεγμένα')}
+          countLabel={selected.size === filtered.length ? (K ? K.allSelected : 'όλα επιλεγμένα') : (K ? K.selected : selectedWord(selected.size))}
           onClear={exitSelectMode}
           minWidth={520}
           actions={[

@@ -44,12 +44,48 @@ const POSITIVE_DECIMAL = /^(\d+\.?\d*|\.\d+)$/;
  * περνά ποτέ πάνω από το ανώτατο. (Το ΚΑΤΩΤΑΤΟ δεν θα ήταν: όποιος γράφει
  * «2026» περνά από το «2».)
  */
-export function acceptNumeric(raw: string, max?: number): string | null {
-  const v = raw.replace(',', '.').trim();
+export function acceptNumeric(raw: string, max?: number, kind: NumKind = 'rate'): string | null {
+  const v = kind === 'rate' ? raw.replace(',', '.').trim() : ungroup(raw, kind);
+  if (v === null) return null;
   if (v === '' || v === '.') return v;
   if (!POSITIVE_DECIMAL.test(v)) return null;
   if (max !== undefined && parseFloat(v) > max) return null;
   return v;
+}
+
+/**
+ * ═══ ΤΟ «1.200» ΕΙΝΑΙ ΧΙΛΙΑ ΔΙΑΚΟΣΙΑ ═══════════════════════════════════════
+ * ΜΕΤΡΗΜΕΝΟ (εικονικοί πελάτες, 30/12/2026): μίσθωμα «1.200» αποθηκευόταν 1,20€ και
+ * ο φόρος έβγαινε 2,05€ αντί για 2.220,00€. Ο Έλληνας γράφει τις χιλιάδες με τελεία.
+ *
+ *   rate    ποσοστό ή συντελεστής: κάθε σύμβολο είναι υποδιαστολή («3,125»)
+ *   number  τ.μ., κιλοβατώρες: η τελεία με τρία ψηφία μετά είναι χιλιάδες, το κόμμα υποδιαστολή
+ *   money   ευρώ: τρία ψηφία μετά από οποιοδήποτε σύμβολο είναι χιλιάδες, γιατί τα λεπτά είναι δύο
+ *
+ * Το «0,145» μένει δεκαδικό παντού: καμία χιλιάδα δεν αρχίζει με μηδέν.
+ */
+export type NumKind = 'rate' | 'number' | 'money';
+
+function ungroup(raw: string, kind: 'number' | 'money'): string | null {
+  const t = (kind === 'money' ? raw.replace(/€/g, '') : raw).replace(/\s/g, '');
+  if (!/^[\d.,]*$/.test(t)) return null;
+  const cut = Math.max(t.lastIndexOf('.'), t.lastIndexOf(','));
+  if (cut < 0) return t;
+  const sign = t[cut];
+  const int = t.slice(0, cut).replace(/[.,]/g, '');
+  const after = t.slice(cut + 1);
+  const twice = t.indexOf(sign) !== cut;
+  const both = t.includes('.') && t.includes(',');
+  // «1250,500» δεν είναι ενάμισι εκατομμύριο: πριν από χιλιάδες στέκουν το πολύ τρία ψηφία.
+  const groups = after.length === 3 && int.length <= 3 && Number(int) > 0 && !both && (sign === '.' || kind === 'money');
+  return twice || groups ? int + after : `${int}.${after}`;
+}
+
+/** Η τιμή όταν το πεδίο δεν γράφεται: «1.200,5». Τα δεκαδικά μένουν όσα είναι. */
+export function groupedDisplay(canonical: string): string {
+  const m = /^(\d+)(?:\.(\d+))?$/.exec(canonical.trim());
+  if (!m) return forDisplay(canonical);
+  return m[1].replace(/\B(?=(\d{3})+$)/g, '.') + (m[2] ? `,${m[2]}` : '');
 }
 
 /**
@@ -65,6 +101,9 @@ export function acceptNumeric(raw: string, max?: number): string | null {
  * σε ένα σημείο, ώστε να μη γεννηθεί ξανά τρίτη.
  */
 export const forDisplay = (canonical: string): string => canonical.replace('.', ',');
+
+/** Η εστίαση διαλέγει το περιεχόμενο μόνο αν δεν γράφτηκε ήδη κάτι: αλλιώς το δεύτερο πλήκτρο σβήνει το πρώτο. */
+export const selectOnFocus = (atFocus: string, now: string): boolean => now === atFocus || now === '';
 
 /** Το ανώτατο κάθε ποσοστού: πάνω από αυτό δεν είναι ποσοστό. */
 export const PCT_MAX = 100;

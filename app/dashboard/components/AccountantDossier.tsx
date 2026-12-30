@@ -42,6 +42,10 @@ import { exportAccountantDossier } from './sheets';
 import type { FixedAsset } from '@/lib/accounting/fixedAssets'
 import type { VatDeduction } from '@/lib/tax/myData'
 import { failed } from '@/lib/core/dbError';
+import { askForClient, ANSWER_SAY } from '@/lib/accountant/askClient';
+import { TAP_UNDO_MS } from './rentPaid';
+import { notify, notifyError } from '@/components/Toast';
+import { FIRMS_CHANGED } from '@/lib/data/accountantLink';
 import { openRequests, answerRequest, type OpenRequest } from '@/lib/data/accountant';
 import { aadeTitle } from '@/components/AadeLink';
 import { aadePath, AADE_DESTINATIONS } from '@/lib/tax/aade';
@@ -412,6 +416,8 @@ export interface DossierExportSource {
   /** Ο άνθρωπος, όχι το ακίνητο: το πεδίο «Φορολογούμενος» του φακέλου. */
   ownerName?: string
   ownerAfm?: string
+  /** Κάτω από 100, τα ποσά είναι στο μερίδιο και το βιβλίο το γράφει. */
+  ownershipPct?: number
   statementLines: AccountantStatementLine[]
   provisionMonthly: number
   strBusinessNote?: string
@@ -562,6 +568,7 @@ export default function AccountantDossier({
       propName: exportSource.propName,
       ownerName: exportSource.ownerName,
       ownerAfm: exportSource.ownerAfm,
+      ownershipPct: exportSource.ownershipPct,
       statementLines: exportSource.statementLines,
       provisionMonthly: exportSource.provisionMonthly,
       strBusinessNote: exportSource.strBusinessNote,
@@ -881,13 +888,27 @@ export default function AccountantDossier({
 function AccountantAsks() {
   const supabase = useMemo(() => createClient(), [])
   const D = useAppEn('accounting')?.dossier
+  const askEn = useAppEn('overview')?.agenda.ask.item
+  const say: Record<keyof typeof ANSWER_SAY, string> = D?.answer ?? ANSWER_SAY
   const [asks, setAsks] = useState<OpenRequest[]>([])
 
-  useEffect(() => { void openRequests(supabase).then(setAsks) }, [supabase])
+  // Με την ανάκληση του γραφείου φεύγει και το αίτημά του (20261230237000).
+  useEffect(() => {
+    let live = true
+    const read = () => { void openRequests(supabase).then(r => { if (live) setAsks(r) }) }
+    read()
+    window.addEventListener(FIRMS_CHANGED, read)
+    return () => { live = false; window.removeEventListener(FIRMS_CHANGED, read) }
+  }, [supabase])
 
   const answer = useCallback(async (id: string, status: 'done' | 'dismissed') => {
-    if (await answerRequest(supabase, id, status)) setAsks(a => a.filter(x => x.id !== id))
-  }, [supabase])
+    if (!await answerRequest(supabase, id, status)) { notifyError(say.failed); return }
+    setAsks(a => a.filter(x => x.id !== id))
+    // ΕΝΑ ΠΑΤΗΜΑ, ΜΕ ΔΡΟΜΟ ΠΙΣΩ, όπως το «Πληρώθηκε»: η γραμμή έφευγε χωρίς λέξη και χωρίς επιστροφή.
+    notify(say[status], { duration: TAP_UNDO_MS, action: { label: say.undo, onClick: () => {
+      void answerRequest(supabase, id, 'open').then(ok => { if (!ok) { notifyError(say.failed); return } void openRequests(supabase).then(setAsks) })
+    } } })
+  }, [supabase, say])
 
   if (asks.length === 0) return null
 
@@ -898,12 +919,12 @@ function AccountantAsks() {
       </p>
       <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0', display: 'grid', gap: 0 }}>
         {asks.map(a => (
-          <li key={a.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '9px 0', borderTop: '1px solid var(--border-subtle)' }}>
-            <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-              {a.item}
+          <li key={a.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px 12px', padding: '9px 0', borderTop: '1px solid var(--border-subtle)' }}>
+            <span style={{ flex: '1 1 220px', fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
+              {askForClient(a, askEn)}
               {a.note ? <span style={{ color: 'var(--text-tertiary)' }}>{` · ${a.note}`}</span> : null}
             </span>
-            <span style={{ display: 'flex', gap: 8 }}>
+            <span style={{ display: 'flex', flexShrink: 0, gap: 8 }}>
               <Btn variant="secondary" onClick={() => void answer(a.id, 'done')}>{D ? D.sent : 'Το έστειλα'}</Btn>
               {/* ghost για το «Δεν ισχύει»: ήταν επίτηδες πιο ήσυχο από το «Το έστειλα» δίπλα του */}
               <Btn variant="ghost" onClick={() => void answer(a.id, 'dismissed')}>{D ? D.notApplicable : 'Δεν ισχύει'}</Btn>

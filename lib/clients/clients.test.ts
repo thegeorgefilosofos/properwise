@@ -3,7 +3,7 @@
 import {
   isValidAfm, pipelineValue, dueActions,
   CLIENT_TYPES, CLIENT_TYPE_LABELS, PIPELINE_STAGES, STAGE_LABELS, STAGE_ORDER,
-  stayNights, stayTotal, clientStats, normalizePhone, clientMatches,
+  stayNights, overlappingStays, stayTotal, clientStats, normalizePhone, clientMatches,
   STAY_CHANNELS, STAY_CHANNEL_LABELS, NOTE_KINDS, NOTE_KIND_LABELS,
 } from './clients';
 
@@ -106,6 +106,17 @@ ok('empty query matches', clientMatches({ full_name: 'Άννα' }, '') === true)
 // ── ετικέτες πληρότητα ──
 ok('every channel has label', STAY_CHANNELS.every(c => typeof STAY_CHANNEL_LABELS[c] === 'string' && STAY_CHANNEL_LABELS[c].length > 0));
 ok('every note kind has label', NOTE_KINDS.every(k => typeof NOTE_KIND_LABELS[k] === 'string' && NOTE_KIND_LABELS[k].length > 0));
+
+// ── overlappingStays: δύο κρατήσεις στις ίδιες ημέρες ────────────────────────
+{
+  const st = (id: string, a: string | null, b: string | null, p: string | null = 'p1') => ({ id, property_id: p, check_in: a, check_out: b });
+  const have = [st('a', '2026-12-28', '2027-01-02'), st('b', '2027-01-05', '2027-01-08'), st('c', '2026-12-30', '2027-01-03', 'p2'), st('d', '2026-12-30', null)];
+  const hit = (a: string, b: string, id?: string, p = 'p1') => overlappingStays(have, { id, property_id: p, check_in: a, check_out: b }).map(s => s.id).join();
+  ok('επικάλυψη στο ίδιο ακίνητο', hit('2027-01-01', '2027-01-06') === 'a,b');
+  ok('άφιξη την ημέρα αναχώρησης δεν επικαλύπτει', hit('2027-01-02', '2027-01-05') === '');
+  ok('η ίδια διαμονή δεν συγκρούεται με τον εαυτό της', hit('2026-12-28', '2027-01-02', 'a') === '');
+  ok('χωρίς ακίνητο ή ημερομηνία δεν κρίνεται', hit('2026-12-30', '2027-01-01', undefined, '') === '' && hit('2026-12-30', '') === '');
+}
 
 // ── report ───────────────────────────────────────────────────────────────────
 console.log(`\nclients.ts — ${passed} passed, ${failed} failed (σύνολο ${passed + failed})`);

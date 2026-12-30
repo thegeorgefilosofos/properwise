@@ -55,13 +55,13 @@ const HEADERS: readonly [RegExp, Field | null, (readonly Field[])?][] = [
   [/^Τ Κ$|^ΤΚ$|ΤΑΧ(ΥΔΡΟΜΙΚΟΣ|ΥΔΡ)? ΚΩΔ|POSTAL|POSTCODE|ZIP/, 'postcode'],
   [/ΟΡΟΦ|FLOOR/, 'floor'],
   [/^(ΑΡΙΘΜΟΣ|ΑΡΙΘ|ΑΡΙΘΜ|ΑΡ|NUMBER|STREET NUMBER|(ΑΡΙΘΜΟΣ|ΑΡΙΘ|ΑΡ) ΟΔΟΥ)$/, 'number'],
-  [/ΔΙΕΥΘ|^ΟΔΟΣ|ADDRESS|STREET/, 'address'],
+  [/ΔΙΕΥΘ|^ΟΔΟΣ|ΟΝΟΜΑ(ΣΙΑ)? ΟΔΟΥ|ADDRESS|STREET/, 'address'],
   [/ΝΟΜΟΣ|ΠΕΡΙΦΕΡΕΙ|PREFECTURE|REGION|COUNTY/, 'region'],
   [/ΠΕΡΙΟΧ|ΠΟΛΗ|ΔΗΜΟΣ|CITY|AREA|TOWN/, 'area'],
   [/ΧΡΗΣΗ|ΤΥΠΟΣ|ΕΙΔΟΣ|ΚΑΤΗΓΟΡ|TYPE|^USE$/, 'use'],
   [/(?<!ΟΝΟΜΑΤ)ΕΠΩΝΥΜΟ$|^SURNAME|LAST NAME/, 'surname'],
   [/ΕΝΟΙΚΙΑΣΤ|ΜΙΣΘΩΤ|ΕΝΟΙΚΟΣ|TENANT|LESSEE|ΟΝΟΜΑΤΕΠΩΝ|FULL NAME/, 'tenant'],
-  [/ΑΚΙΝΗΤ|ΔΙΑΜΕΡ|ΚΑΤΟΙΚΙΑ|ΣΠΙΤΙ|PROPERT|APARTMENT|UNIT|^FLAT/, 'name'],
+  [/ΑΚΙΝΗΤ|ΔΙΑΜΕΡ|ΚΑΤΟΙΚΙΑ|ΣΠΙΤΙ|PROPERT|APARTMENT|UNIT|^FLAT|ΟΝΟΜΑΣΙΑ|ΠΡΟΣΩΝΥΜ|NICKNAME|^LABEL$|^ΜΟΝΑΔΑ$/, 'name'],
   [/^(ΜΙΚΡΟ )?ΟΝΟΜΑ$|^FIRST NAME|^NAME$|^ΤΙΤΛΟΣ$|^ΠΕΡΙΓΡΑΦΗ$/, 'firstname', ['name', 'tenant']],
   [/ΠΟΣΟ|ΑΞΙΑ|ΤΙΜΗ|ΕΥΡΩ|AMOUNT|PRICE|ΕΣΟΔ/, 'rent', ['rent', 'deposit']],
   [/ΗΜΕΡΟΜΗΝ|ΗΜ ΝΙΑ|ΗΜΝΙΑ|DATE/, 'start', ['start', 'end']],
@@ -93,7 +93,7 @@ function findHeader(table: readonly (readonly string[])[]): number {
 }
 
 const share = (cells: readonly string[], ok: (c: string) => boolean): number => (cells.length ? cells.filter(ok).length / cells.length : 0);
-const USE_WORDS = /ΚΑΤΟΙΚ|ΔΙΑΜΕΡ|ΚΑΤΑΣΤΗΜ|ΓΡΑΦΕΙ|ΑΠΟΘΗΚ|ΕΠΑΓΓΕΛΜ|ΜΟΝΟΚΑΤ|ΓΚΑΡΣ|ΣΤΟΥΝΤΙΟ|ΠΑΡΚΙΝΓΚ|RESIDEN|COMMERC|SHOP|OFFICE/;
+const USE_WORDS = /ΜΕΖΟΝΕΤ|ΟΙΚΟΠΕΔ|ΣΤΑΘΜΕΥΣ|ΚΑΤΟΙΚ|ΔΙΑΜΕΡ|ΚΑΤΑΣΤΗΜ|ΓΡΑΦΕΙ|ΑΠΟΘΗΚ|ΕΠΑΓΓΕΛΜ|ΜΟΝΟΚΑΤ|ΓΚΑΡΣ|ΣΤΟΥΝΤΙΟ|ΠΑΡΚΙΝΓΚ|RESIDEN|COMMERC|SHOP|OFFICE/;
 /** «Κυψέλης 42», «Κυψέλης 42/3»: γράμματα και μετά αριθμός. */
 const ADDRESS = /^[\p{L}][\p{L}\s.'’-]{2,}\s\d{1,4}/u;
 
@@ -122,6 +122,7 @@ export function readSheet(table: readonly (readonly string[])[]): Sheet {
   const body = table.map((cells, i) => ({ line: i + 1, cells: [...cells] })).slice(header + 1).filter(r => full(r.cells).length > 0);
   const width = table[0]?.length ?? 0;
   const columns: Column[] = [];
+  const guessed = new Set<Column>();
   for (let c = 0; c < width; c++) {
     const title = header >= 0 ? table[header][c].trim() : '';
     const cells = full(body.map(r => r.cells[c]));
@@ -131,9 +132,15 @@ export function readSheet(table: readonly (readonly string[])[]): Sheet {
     if (h) columns.push({ ...base, field: h[1], sure: !h[2], options: h[2] ?? [] });
     else {
       const g = byContent(cells);
-      columns.push({ ...base, field: g.field, sure: !g.options, options: g.options ?? [] });
+      const col: Column = { ...base, field: g.field, sure: !g.options, options: g.options ?? [] };
+      columns.push(col); guessed.add(col);
     }
   }
+  // Ο ΤΙΤΛΟΣ ΝΙΚΑ ΤΗ ΜΑΝΤΕΨΙΑ, ΟΠΟΙΑ ΣΤΗΛΗ ΚΙ ΑΝ ΕΙΝΑΙ ΠΡΩΤΗ. Στήλη με άγνωστο τίτλο και κελιά που
+  // έμοιαζαν με διεύθυνση έπαιρνε τη θέση της «Οδός» δίπλα της: όλα τα ακίνητα έμπαιναν με λάθος
+  // διεύθυνση χωρίς καμία ένδειξη (εικονικοί πελάτες, 30/12/2026).
+  const titled = new Set(columns.filter(c => c.sure && !guessed.has(c)).map(c => c.field));
+  for (const c of guessed) if (c.sure && c.field && titled.has(c.field)) c.field = null;
   settle(columns, body);
   return { header, columns, body };
 }

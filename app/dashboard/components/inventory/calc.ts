@@ -119,3 +119,16 @@ export const needsAction = (item: InventoryItem) => {
 // μητρώο του δέκα αντικείμενα με μηδενική ασφαλιστέα αξία και το μαθαίνει την
 // ημέρα της ζημιάς. Το κενό πεδίο λέει την αλήθεια: δεν το ξέρουμε ακόμη.
 export const blankIfZero = (n?: number | null) => (n ? String(n) : '');
+
+/**
+ * ΜΕΤΡΗΤΕΣ ΚΑΙ ΚΛΕΙΔΙΑ ΜΕΣΑ ΣΤΙΣ ΣΗΜΕΙΩΣΕΙΣ ΤΟΥ ΠΡΩΤΟΚΟΛΛΟΥ. Ο πίνακας δεν έχει δικές
+ * τους στήλες· γράφονται ως γραμμές με όνομα στο `notes` και τυπώνονται μαζί του.
+ * Ελληνικά πάντα, όπως το έντυπο που υπογράφεται.
+ */
+export function handoverNotes(p: { meters: string; keys: string; notes: string }): string {
+  return [
+    p.meters.trim() && `Ενδείξεις μετρητών: ${p.meters.trim()}`,
+    p.keys.trim() && `Κλειδιά: ${p.keys.trim()}`,
+    p.notes.trim(),
+  ].filter(Boolean).join('\n')
+}

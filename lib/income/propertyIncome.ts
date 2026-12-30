@@ -43,6 +43,8 @@ export interface IncomeRent {
   due_date?: string | null
   period_year?: number | null
   period_month?: number | null
+  /** Ποιανού μισθωτή είναι: δύο συγκάτοικοι έχουν δύο σειρές δόσεων. */
+  tenant_id?: string | null
 }
 
 export interface PropertyIncomeInput {

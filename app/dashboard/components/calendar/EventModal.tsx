@@ -10,7 +10,7 @@ import { fixedCols } from '@/components/tokens'
 import { AlertTriangle, FileText, Zap, ChevronDown, Clock, Info, CalendarPlus } from 'lucide-react'
 import { DatePicker, CustomSelect, NumberInput, Toggle } from '../UIComponents'
 import { holidayName, isWeekend } from '@/lib/calendar/greekHolidays'
-import { parseQuickAdd } from '@/lib/calendar/quickAdd'
+import { parseQuickAdd, quickAddFields } from '@/lib/calendar/quickAdd'
 import { buildInviteICS, inviteMailto, inviteWhatsApp, inviteViber, canInvite } from '@/lib/calendar/invite'
 import { downloadFile } from '@/lib/core/download'
 import { grDate } from '@/lib/core/format'
@@ -76,6 +76,10 @@ export function EventModal({ form, setForm, onSave, onClose, editing, saving, co
   // Ως effect του ΓΟΝΕΑ τρέχει μετά τα effects του παιδιού <Modal>, οπότε
   // κερδίζει την εστίαση αντί να τη χάνει. Ο διάλογος έχει ούτως ή άλλως
   // role="dialog" + aria-label, άρα ο αναγνώστης οθόνης ανακοινώνει και τα δύο.
+  // Η ημέρα και η ώρα που γράφονται στον τίτλο μπαίνουν μόνες τους στα πεδία: το
+  // «Προσθήκη» τις αγνοούσε όποτε δεν πατιόταν η γραμμή «Ορισμός».
+  const [quick,setQuick]=useState(()=>({baseDate:form.event_date,baseTime:form.event_time,dateByHand:false,timeByHand:false}))
+  const typeTitle=(title:string)=>setForm(f=>({...f,title,...(editing?{}:quickAddFields(title,f,quick,new Date(),C ? 'en' : 'el'))}))
   const titleRef=useRef<HTMLInputElement>(null)
   useEffect(()=>{ titleRef.current?.focus() },[])
   // Κάθε ετικέτα δεμένη στο πεδίο της. Ηταν <label> χωρίς `htmlFor`: φαινόταν
@@ -112,11 +116,11 @@ export function EventModal({ form, setForm, onSave, onClose, editing, saving, co
             όχι με `autoFocus` (το <Modal> την έπαιρνε πίσω). Το ύψος 48 έγινε
             T.h.lg — ήταν το μοναδικό χειριστήριο του παραθύρου εκτός κλίμακας·
             η έμφαση του τίτλου μένει στα 16/500, δηλαδή σε μέγεθος και βάρος. */}
-        <input ref={titleRef} id={fid('title')} value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))} onFocus={focus} onBlur={blur} placeholder={C ? C.modal.titlePh : 'Συντήρηση λέβητα, Παρασκευή 10:00'} style={{...fld, fontSize:16, fontWeight:500}}/>
+        <input ref={titleRef} id={fid('title')} value={form.title} onChange={e=>typeTitle(e.target.value)} onFocus={focus} onBlur={blur} placeholder={C ? C.modal.titlePh : 'Συντήρηση λέβητα, Παρασκευή 10:00'} style={{...fld, fontSize:16, fontWeight:500}}/>
         {(()=>{ if(editing)return null; const qa=parseQuickAdd(form.title, new Date(), C ? 'en' : 'el'); const hasExtra=!!(qa.date||qa.time)&&(qa.date!==form.event_date||qa.time!==(form.event_time||null)||qa.title!==form.title); if(!hasExtra)return null
           const dLbl=qa.date?`${localDay(qa.date).toLocaleDateString(C ? 'en-GB' : 'el-GR',{weekday:'short'})} ${grDate(qa.date)}`:''
           return (
-            <button onClick={()=>setForm(f=>({...f,title:qa.title,event_date:qa.date||f.event_date,event_time:qa.time||f.event_time}))} style={{ display:'flex', alignItems:'center', gap: 8, marginTop:8, padding:'7px 12px', borderRadius:10, border:'1px solid var(--accent-border)', background:'var(--accent-soft)', color:'var(--accent)', fontSize: 'var(--fs-base)', fontWeight:500, cursor:'pointer', fontFamily: T.font.sans, width:'100%', textAlign:'left' }}>
+            <button onClick={()=>{setQuick(q=>({...q,dateByHand:true,timeByHand:true}));setForm(f=>({...f,title:qa.title,event_date:qa.date||f.event_date,event_time:qa.time||f.event_time}))}} style={{ display:'flex', alignItems:'center', gap: 8, marginTop:8, padding:'7px 12px', borderRadius:10, border:'1px solid var(--accent-border)', background:'var(--accent-soft)', color:'var(--accent)', fontSize: 'var(--fs-base)', fontWeight:500, cursor:'pointer', fontFamily: T.font.sans, width:'100%', textAlign:'left' }}>
               <Zap size={13}/>{C ? C.modal.set : 'Ορισμός: '}{[dLbl,qa.time].filter(Boolean).join(' · ')}, «{qa.title}»
             </button>
           )
@@ -127,18 +131,18 @@ export function EventModal({ form, setForm, onSave, onClose, editing, saving, co
       <div style={{ display:'grid', gridTemplateColumns:'1fr 130px', gap:10 }}>
         <div>
           <span aria-hidden style={lbl}>{C ? C.modal.date : 'Ημερομηνία'}</span>
-          <DatePicker ariaLabel={C ? C.modal.date : 'Ημερομηνία'} value={form.event_date} onChange={v=>setForm(f=>({...f,event_date:v}))}/>
+          <DatePicker ariaLabel={C ? C.modal.date : 'Ημερομηνία'} value={form.event_date} onChange={v=>{setQuick(q=>({...q,dateByHand:true}));setForm(f=>({...f,event_date:v}))}}/>
         </div>
         <div>
           <span aria-hidden style={lbl}>{C ? C.modal.time : 'Ώρα'}</span>
-          <TimeField ariaLabel={C ? C.modal.time : 'Ώρα'} value={form.event_time} onChange={v=>setForm(f=>({...f,event_time:v}))}/>
+          <TimeField ariaLabel={C ? C.modal.time : 'Ώρα'} value={form.event_time} onChange={v=>{setQuick(q=>({...q,timeByHand:true}));setForm(f=>({...f,event_time:v}))}}/>
         </div>
       </div>
 
       {/* Έξυπνες ενδείξεις: αργία/ΣΚ + σύγκρουση */}
       {form.event_date&&(holidayName(form.event_date)||isWeekend(form.event_date))&&(
         <div style={{ display:'flex', alignItems:'center', gap:6, fontSize:12, color:'var(--accent)', fontFamily: T.font.sans, marginTop:-4 }}>
-          <Info size={13}/>{C ? (holidayName(form.event_date) ? <>{C.modal.holiday}<span lang="el">{holidayName(form.event_date)}</span></> : C.modal.weekend) : holidayName(form.event_date)?`Αργία: ${holidayName(form.event_date)}`:'Σαββατοκύριακο'}
+          <Info size={13}/>{C ? (holidayName(form.event_date) ? <>{C.modal.holiday}{C.holidayName(holidayName(form.event_date)!)}</> : C.modal.weekend) : holidayName(form.event_date)?`Αργία: ${holidayName(form.event_date)}`:'Σαββατοκύριακο'}
         </div>
       )}
       {form.event_time&&!!conflicts&&conflicts>0&&(

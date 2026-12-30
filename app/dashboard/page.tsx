@@ -63,9 +63,11 @@ import { useAccountLocale } from './components/shell/useAccountLocale';
 import { MYAADE_OPEN_EVENT, type MyaadeOpenDetail, type BulkFromScan } from './components/myaadeOpen';
 import { ACCOUNTANT_SEND_EVENT, focusAccountantSend, sendToAccountant } from './components/accountantSend';
 import { useAppointmentReminders } from './components/useAppointmentReminders';
+import { notify } from '@/components/Toast';
+import { OWNER_ADDS, TeamBanner, TeamInvites, TeamNoMoney, hidesMoney } from './components/TeamNotices';
 import FeatureLock, { LockBadge } from './components/FeatureLock';
 import { PLANS } from '@/lib/billing/plans';
-import { isTabAllowed, isTabPurchasable, canAddProperty, propertyPlan, hasFeature, planAtLeast, paidPlanForProfile, requiredPlanForFeature, propertyLimit, activeComp } from '@/lib/billing/entitlements';
+import { isTabAllowed, isTabPurchasable, propertyPlan, hasFeature, planAtLeast, paidPlanForProfile, requiredPlanForFeature, propertyLimit, activeComp } from '@/lib/billing/entitlements';
 
 // Η ΕΙΣΑΓΩΓΗ ΑΠΟ ΤΟ myAADE ΦΟΡΤΩΝΕΤΑΙ ΜΟΝΟ ΟΤΑΝ ΑΝΟΙΞΕΙ: ο αναλυτής και ο
 // αναγνώστης PDF δεν βαραίνουν την αρχική σελίδα του πίνακα.
@@ -104,7 +106,7 @@ const SCAN_PICK_ID = 'po-scan-pick';
 
 export default function Dashboard() {
   const {
-    user, properties, financeProperties, selected, setSelected, nav, setNav, handoverIntent,
+    user, properties, scoped, ownProperties, ownerId, team, shared, ownEnt, ownPlan, ownProfile, financeProperties, selected, setSelected, nav, setNav, handoverIntent,
     setHandoverIntent, navShowAll, loading, loadError, showAddModal, setShowAddModal,
     editProperty, setEditProperty, editFocus, setEditFocus, sidebarOpen, setSidebarOpen,
     announce, setAnnounce, cmdkOpen, setCmdkOpen, quickAddOpen, setQuickAddOpen, manualExpense,
@@ -170,8 +172,17 @@ export default function Dashboard() {
   const [handledMydata, setHandledMydata] = useState(0);
   // «Ο ενοικιαστής σου» ανοίγει τη σύντομη φόρμα, όχι την καρτέλα που έχει το κουμπί της φόρμας.
   const [quickTenant, setQuickTenant] = useState(false);
+  // Μετρά τις αποθηκεύσεις του οδηγού: η Λογιστική έχει δικό της αντίγραφο του ακινήτου και το ξαναδιαβάζει.
+  const [propertyEdits, setPropertyEdits] = useState(0);
+  /** Η διεύθυνση που γράφτηκε στην πρώτη οθόνη πριν από το «Άνοιξε τον πλήρη οδηγό». */
+  const [typedAddress, setTypedAddress] = useState('');
+  /** «Δες τα πακέτα»: ο Λογαριασμός ανοίγει πάνω στα πακέτα. */
+  const [plansOpen, setPlansOpen] = useState(false);
   const [fullTenant, setFullTenant] = useState<TenantForm | null>(null);
-  const openNewTenant = () => setQuickTenant(true);
+  // Οι νέες εγγραφές σε ακίνητο της ομάδας ανήκουν στον ιδιοκτήτη: η βάση τις αρνείται, άρα
+  // δεν ανοίγει σάρωση που ξοδεύει το όριο του μήνα ούτε φόρμα που δεν θα αποθηκευτεί.
+  const ownerAdds = () => { if (shared) notify(E ? E.ownerAdds : OWNER_ADDS, { tone: 'warning' }); return shared; };
+  const openNewTenant = () => { if (!ownerAdds()) setQuickTenant(true); };
   const openMydata = () => { setNav('finances'); setMydataNonce(n => n + 1); };
   const openMyaade = (file: File | null = null, fromScan: BulkFromScan | null = null) => { setMyaadeFile(file); setMyaadeFromScan(fromScan); setMyaadeOpen(true); };
   // Η σάρωση χωρίς ακίνητο: μόνο με μετρημένα άδεια λίστα, όχι στη φόρτωση ή σε σφάλμα.
@@ -358,8 +369,8 @@ export default function Dashboard() {
   // λουκέτο οδηγεί στην ίδια κλειδωμένη οθόνη της καρτέλας, με το πακέτο που
   // την ανοίγει. Στον ιδιώτη, που δεν την αγοράζει με κανένα πακέτο, δεν φαίνεται.
   const channelOpen = isTabAllowed(ent, 'clients');
-  const channelSlot = selected && user && isTabPurchasable(effProfileType, 'clients') && navVisible('clients')
-    ? <ChannelConnectCard key={`channel-${selected.id}`} userId={user.id} propertyId={selected.id} locked={!channelOpen}
+  const channelSlot = selected && user && !shared && isTabPurchasable(effProfileType, 'clients') && navVisible('clients')
+    ? <ChannelConnectCard key={`channel-${selected.id}`} userId={ownerId} propertyId={selected.id} locked={!channelOpen}
         onConnect={() => { setConnectFor(selected.id); setNav('clients'); }} onUpgrade={() => setNav('clients')} />
     : null;
 
@@ -417,6 +428,7 @@ export default function Dashboard() {
 
   const openScan = () => {
     setSidebarOpen(false);
+    if (ownerAdds()) return;
     // Χωρίς ακίνητο η Σάρωση έχει μόνο τη μαζική (Ε9, ΕΝΦΙΑ): ανοίγει όπως πριν.
     if (!selected) { if (scanNoProperty) setQuickAddOpen(true); return; }
     (document.getElementById(SCAN_PICK_ID) as HTMLInputElement | null)?.click();
@@ -441,7 +453,7 @@ export default function Dashboard() {
     if (p || selected) setNav(tab);
   };
 
-  const longTerm = selected && readStatus(selected) === 'rent_long' ? selected : properties.find(p => readStatus(p) === 'rent_long');
+  const longTerm = selected && readStatus(selected) === 'rent_long' ? selected : scoped.find(p => readStatus(p) === 'rent_long');
   const act = (id: string, label: string, keywords: string, action: () => void) =>
     ({ id: `act-${id}`, label, group: G.actions, keywords, action });
   const cmdItems: CommandItem[] = [
@@ -450,7 +462,7 @@ export default function Dashboard() {
     ...(selected ? [act('scan', CM.scan, CMD_KW.scan, () => openScan())] : []),
     ...(longTerm ? [act('rent', CM.collectRent, CMD_KW.rent, () => goProp(longTerm.id, 'tenant'))] : []),
     ...(selected ? [act('expense', CM.newExpense, CMD_KW.expense, () => { setNav('finances'); setManualExpense(n => n + 1); })] : []),
-    ...(MYDATA_ON && selected ? [{ id: 'act-mydata', label: 'myDATA', group: G.actions, keywords: 'mydata aade ααδε σύνδεση παραστατικά δαπάνες', action: () => openMydata() }] : []),
+    ...(MYDATA_ON && selected && !shared ? [{ id: 'act-mydata', label: 'myDATA', group: G.actions, keywords: 'mydata aade ααδε σύνδεση παραστατικά δαπάνες', action: () => openMydata() }] : []),
     // ΧΩΡΙΣ ΕΛΕΓΧΟ ΟΡΙΟΥ, ΕΠΙΤΗΔΕΣ: η εισαγωγή ταιριάζει και τα υπάρχοντα και
     // δείχνει η ίδια ποια νέα είναι «Εκτός πακέτου».
     // Το ίδιο όνομα με τη Νόα, που το λέει στον χρήστη (assistantPersona.ts).
@@ -478,7 +490,7 @@ export default function Dashboard() {
   // Κάθε γραμμή κρατά μόνο τον προορισμό της (`target`): το ακίνητο που είναι
   // ανοιχτό τη στιγμή του πατήματος το ξέρει η σελίδα, όχι η λίστα.
   const loadCmdEntities = async (): Promise<{ items: CommandItem[]; complete: boolean }> => {
-    const d = await loadCommandEntities(user.id);
+    const d = await loadCommandEntities(ownerId);
     const items: CommandItem[] = [
       ...d.tenants.map(t => ({ id: `ten-${t.id}`, label: String(t.full_name), propertyId: t.property_id, group: G.tenants,
         keywords: CMD_KW.tenant, target: { propertyId: t.property_id, tab: 'tenant' } })),
@@ -499,11 +511,11 @@ export default function Dashboard() {
   // Ο Λογαριασμός και το Πρόγραμμα πρόσκλησης, με ή χωρίς ακίνητο. Οι ενότητες
   // των Ρυθμίσεων που θέλουν ακίνητο κρύβονται με `propertyId: null`.
   // Η ίδια πρόταση για τη Σύγκριση, όπου κι αν κλειδώνει (Χαρτοφυλάκιο, Απόδοση).
-  const lockBenefit = E ? E.compare.lockShort(PLANS.owner.name) : `Απόδοση, δαπάνες και πάροχοι όλων των ακινήτων σε έναν πίνακα. Ξεκλειδώνει με το πακέτο ${PLANS.owner.name}.`;
+  const lockBenefit = E ? E.compare.lockShort(E.planName('owner')) : `Απόδοση, δαπάνες και πάροχοι όλων των ακινήτων σε έναν πίνακα. Ξεκλειδώνει με το πακέτο ${PLANS.owner.name}.`;
   const accountContent = (
     <>
-      {nav==='referral'  && <TabReferral userId={user.id} plan={plan} profileType={effProfileType}/>}
-      {nav==='settings'  && <TabSettings key={selected ? selected.id : 'account'} propertyId={selected?.id ?? null} userId={user.id} profileType={effProfileType} declaredType={profileType} onProfileChange={setProfileType} releaseFrom={effPlan} onPlanChanged={refreshPlan} planVersion={planVersion} onMydata={MYDATA_ON && selected ? openMydata : undefined}/>}
+      {nav==='referral'  && <TabReferral userId={user.id} plan={plan} profileType={ownProfile}/>}
+      {nav==='settings'  && <TabSettings key={selected ? selected.id : 'account'} propertyId={shared ? null : selected?.id ?? null} userId={user.id} profileType={ownProfile} declaredType={profileType} onProfileChange={setProfileType} releaseFrom={ownPlan} onPlanChanged={refreshPlan} planVersion={planVersion} openPlans={plansOpen} onPlansShown={()=>setPlansOpen(false)} onMydata={MYDATA_ON && selected && !shared ? openMydata : undefined}/>}
     </>
   );
 
@@ -728,7 +740,6 @@ export default function Dashboard() {
                 alertLabel={E ? E.overdueDot : 'Υπάρχουν εκπρόθεσμα'}
                 onSelect={(id)=>{ const p = properties.find(x=>x.id===id); if (p) switchProperty(p); }}
                 onAdd={()=>tryAddProperty()}
-                canAdd={canAddProperty(ent, properties.length)}
                 footer={(close) => (
                   <>
                     {/* ═══ ΕΝΑ ΗΣΥΧΟ ΜΕΝΟΥ, ΟΧΙ ΚΑΤΑΛΟΓΟΣ ═══════════════════════
@@ -839,15 +850,15 @@ export default function Dashboard() {
                   οδηγό. Τώρα: ανέβασε το Ε9, πες τι κάνει το καθένα, Επισκόπηση.
                   Ο οδηγός μένει πίσω από το «Χωρίς Ε9». Ο χαιρετισμός έφυγε: η
                   οθόνη λέει μόνο τι κάνεις τώρα. */}
-              <E9Onboard userId={user.id} limit={propertyLimit(ent)}
-                onManual={() => tryAddProperty('empty')}
+              <E9Onboard userId={user.id} limit={propertyLimit(ownEnt)}
+                onManual={address => { setTypedAddress(address); tryAddProperty('empty'); }}
                 onUpgrade={() => setShowUpgrade(true)}
                 // Το βήμα που πάτησε στην τρίτη οθόνη ανοίγει πάνω στο πρώτο ακίνητο.
                 onDone={async (firstId, go) => { const list = await fetchProperties(user.id); const p = list?.find(x => x.id === firstId) ?? list?.[0]; if (!p) return; setSelected(p);
                   setNav('overview');
-                  if (go === 'tenant') openNewTenant(); else if (go === 'scan') setQuickAddOpen(true); else if (go === 'edit-enfia') { setEditFocus('enfia'); setEditProperty(p); } }}
+                  if (go === 'tenant') openNewTenant(); else if (go === 'stays') setNav('clients'); else if (go === 'scan') setQuickAddOpen(true); else if (go === 'edit-enfia') { setEditFocus('enfia'); setEditProperty(p); } }}
                 // Τα αιτήματα λογιστή μέσα στη ροή, για να μη μένουν κρυμμένα πίσω της.
-                extra={<AccountantInvites userId={user.id} canShare={hasFeature(ent,'e2_export')} />} />
+                extra={<><TeamInvites onAccepted={() => fetchProperties(user.id)} /><AccountantInvites userId={user.id} canShare={hasFeature(ownEnt,'e2_export')} /></>} />
             </div>
           </div>
         ) : (
@@ -864,6 +875,7 @@ export default function Dashboard() {
               {/* Πέρα πέρα, με ενωτικό, σε κάθε παράγραφο της καρτέλας (26.09.2026). */}
               <Typesetter />
               <CookieConsent inline />
+              {shared && !ACCOUNT_LEVEL.has(nav) && <TeamBanner team={team} tab={nav} />}
               {up && (
                 // ΜΕΝΕΙ ΧΕΙΡΟΠΟΙΗΤΟ. Το γέμισμα «4px 4px 4px 0» ακουμπά το βελάκι
                 // στο αριστερό όριο του κειμένου της σελίδας· το `Btn` γράφει
@@ -876,27 +888,28 @@ export default function Dashboard() {
                   {backLabel}
                 </button>
               )}
+              {hidesMoney(team, navSafe) ? <>{navSafe === 'overview' && <TeamInvites onAccepted={() => fetchProperties(user.id)} />}<TeamNoMoney onOpenFile={() => setNav('documents')} /></> : <>
               {/* ΤΟ ΚΛΕΙΔΩΜΑ ΑΚΟΛΟΥΘΕΙ ΤΟΝ ΠΙΝΑΚΑ ΤΟΥ /paketa. Επαγγελματίας: η
                   συγκεντρωτική εικόνα. Ιδιοκτήτης+: η σύγκριση ακινήτων, που ο
                   πίνακας του δίνει, όποια κι αν είναι η κατάσταση του επιλεγμένου.
                   Κάτω από αυτό: λουκέτο στη σύγκριση, με το πακέτο που την ανοίγει. */}
               {navSafe==='portfolio' && (hasFeature(ent,'portfolio')
-                ? <PortfolioTab properties={properties} userId={user.id} onSelectProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav('overview'); } }} onChangeStatus={(id, k)=>updateStatus(k, id)}/>
+                ? <PortfolioTab properties={scoped} userId={ownerId} onOwnersChanged={()=>fetchProperties(user.id)} onSelectProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav('overview'); } }} onChangeStatus={(id, k)=>updateStatus(k, id)}/>
                 : isTabAllowed(ent,'comparison')
                   ? <div>
                       <SecHdr label={E ? E.compare.title : 'Σύγκριση ακινήτων'}/>
-                      {canCompare(properties)
-                        ? <TabComparison properties={properties} userId={user.id} onNavigate={(t)=>setNav(t)} profileType={effProfileType} legalForm={taxForm}/>
+                      {canCompare(scoped)
+                        ? <TabComparison properties={scoped} userId={ownerId} onNavigate={(t)=>setNav(t)} profileType={effProfileType} legalForm={taxForm}/>
                         : <p style={{fontSize:'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.55}}>{E ? E.compare.none : 'Η σύγκριση θέλει δύο ακίνητα ίδιου τύπου. Βάζει δίπλα-δίπλα ακίνητα ίδιας αγοράς.'}</p>}
                       {/* Η ΠΡΟΣΚΛΗΣΗ ΜΟΝΟ ΣΕ ΟΠΟΙΟΝ ΜΠΟΡΕΙ ΝΑ ΤΗ ΔΕΧΤΕΙ. Ο ιδιώτης
                           δεν αγοράζει το πακέτο της συγκεντρωτικής εικόνας με
                           κανένα πλάνο του προφίλ του· γι' αυτόν η γραμμή ήταν
                           υπόσχεση χωρίς δρόμο. */}
                       {planAtLeast(paidPlanForProfile(effProfileType), requiredPlanForFeature('portfolio')) && (
-                        <p style={{marginTop:T.sp.section,fontSize:'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,lineHeight:1.55}}>{E ? E.compare.portfolioIn(PLANS[requiredPlanForFeature('portfolio')].name) : `Η συγκεντρωτική εικόνα, με έσοδα και εκκρεμότητες όλων των ακινήτων σε μία λίστα, είναι στο πακέτο ${PLANS[requiredPlanForFeature('portfolio')].name}.`}</p>
+                        <p style={{marginTop:T.sp.section,fontSize:'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,lineHeight:1.55}}>{E ? E.compare.portfolioIn(E.planName(requiredPlanForFeature('portfolio'))) : `Η συγκεντρωτική εικόνα, με έσοδα και εκκρεμότητες όλων των ακινήτων σε μία λίστα, είναι στο πακέτο ${PLANS[requiredPlanForFeature('portfolio')].name}.`}</p>
                       )}
                     </div>
-                  : <FeatureLock title={E ? E.compare.lockTitle : 'Σύγκριση ακινήτων δίπλα-δίπλα'} benefit={lockBenefit} requiredPlan="owner" currentPlanName={PLANS[effPlan].name} onManage={()=>setNav('settings')} />)}
+                  : <FeatureLock title={E ? E.compare.lockTitle : 'Σύγκριση ακινήτων δίπλα-δίπλα'} benefit={lockBenefit} requiredPlan="owner" currentPlan={effPlan} onManage={()=>setNav('settings')} />)}
               {/* ═══ Ο ΠΙΝΑΚΑΣ ΤΗΣ ΔΟΚΙΜΗΣ, ΚΑΤΩ ΑΠΟ ΤΟ ΚΕΝΤΡΙΚΟ ΠΟΣΟ ═══════════
                   Η κατάστασή του ζει ΕΔΩ, γιατί είναι πλαίσιο του λογαριασμού
                   (τα βήματά του μετρούν ό,τι έχει ο ΧΡΗΣΤΗΣ). Η Επισκόπηση τον
@@ -918,13 +931,13 @@ export default function Dashboard() {
                   component που δεν υπάρχει πια και η React το αγνοεί. Το ίδιο
                   ισχύει για κάθε καρτέλα που φορτώνει δικά της δεδομένα. */}
               {navSafe==='overview'  && <OverviewTab key={selected.id} prop={selected}
-                startSlot={<><AccountantInvites userId={user.id} canShare={hasFeature(ent,'e2_export')} /><StartPanel state={startState} collapsed={startCollapsed} onToggle={toggleStartPanel}
+                startSlot={shared ? <TeamInvites onAccepted={() => fetchProperties(user.id)} /> : <><TeamInvites onAccepted={() => fetchProperties(user.id)} /><AccountantInvites userId={user.id} canShare={hasFeature(ownEnt,'e2_export')} /><StartPanel state={startState} collapsed={startCollapsed} onToggle={toggleStartPanel}
                   onNavigate={(t)=> t==='scan' ? openScan() : t==='add' ? tryAddProperty() : t==='edit-basics' ? (setEditFocus('basics'), setEditProperty(selected)) : t==='tenant-new' ? openNewTenant() : setNav(t)}
-                  onPreview={()=>setShowPreview(true)} /></>} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? openScan() : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : t==='mydata' ? openMydata() : t==='tenant-new' ? openNewTenant() : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm} simple={simple}
+                  onPreview={()=>setShowPreview(true)} /></>} agendaExclude={agendaCoveredByStart(startState)} properties={scoped} userId={ownerId} onNavigate={(t)=> t==='scan' ? openScan() : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : t==='mydata' ? openMydata() : t==='tenant-new' ? openNewTenant() : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm} simple={simple}
                 onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}
                 onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }} channelSlot={channelSlot}/>}
-              {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={openScan} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} mydataNonce={mydataNonce} handledMydataNonce={handledMydata} onMydataHandled={setHandledMydata} />}
-              {nav==='calendar'  && <Fragment key={calFocus ? `${calFocus.date}:${calFocus.n}` : 'cal'}><TabCalendar key={selected.id} focusDate={calFocus?.date} propertyId={selected.id} userId={user.id} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')} channelSlot={isShortTerm(selected) ? channelSlot : null}/></Fragment>}
+              {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={ownerId} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={openScan} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} mydataNonce={mydataNonce} handledMydataNonce={handledMydata} onMydataHandled={setHandledMydata} />}
+              {nav==='calendar'  && <Fragment key={calFocus ? `${calFocus.date}:${calFocus.n}` : 'cal'}><TabCalendar key={selected.id} focusDate={calFocus?.date} propertyId={selected.id} userId={ownerId} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')} channelSlot={isShortTerm(selected) ? channelSlot : null}/></Fragment>}
               {/* ═══ Η ΒΡΑΧΥΧΡΟΝΙΑ ΣΤΕΚΕΤΑΙ ΜΟΝΗ ΤΗΣ ═══════════════════════════
                   Ζούσε μέσα στην καρτέλα «Πελάτης», που απαιτεί πακέτο
                   Επαγγελματία. Ο ιδιώτης με ακίνητο σε Airbnb δεν έφτανε ΠΟΤΕ
@@ -932,8 +945,8 @@ export default function Dashboard() {
                   τον αφορούν περισσότερο από κάθε άλλο. Το πελατολόγιο μένει
                   επαγγελματικό εργαλείο· η βραχυχρόνια μίσθωση δεν είναι. */}
               {navSafe==='pricing'   && (<>
-                <AmaStrip userId={user.id} propertyId={selected.id}/>
-                <TabPricing key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} propertyRent={(selected.target_rent??undefined)} propertySqm={selected.sqm??undefined} profileType={effProfileType} legalForm={taxForm} onNavigate={(t)=>setNav(t)}/>
+                <AmaStrip userId={ownerId} propertyId={selected.id}/>
+                <TabPricing key={selected.id} propertyId={selected.id} userId={ownerId} propertyName={selected.name} propertyRent={(selected.target_rent??undefined)} propertySqm={selected.sqm??undefined} profileType={effProfileType} legalForm={taxForm} onNavigate={(t)=>setNav(t)}/>
               </>)}
               {/* Η ΚΕΦΑΛΙΔΑ ΤΗΣ ΑΞΙΟΠΟΙΗΣΗΣ ΕΦΥΓΕ ΑΠΟ ΕΔΩ. Γραφόταν δύο φορές:
                   εδώ ως «ΑΞΙΟΠΟΙΗΣΗ ΑΚΙΝΗΤΟΥ / Κενό· πώς θα μισθωθεί…» και
@@ -942,8 +955,8 @@ export default function Dashboard() {
                   εικονοστοιχεία και ο υπότιτλος του PLAN_SUB έλεγε ό,τι λέει
                   ήδη ο τίτλος της καρτέλας με καλύτερα λόγια. Η επικεφαλίδα ζει
                   μέσα στο component, όπως σε κάθε άλλη καρτέλα. */}
-              {navSafe==='plan'      && <TabPlan key={selected.id} propertyId={selected.id} userId={user.id} status={readStatus(selected)} property={selected}/>}
-              {navSafe==='tenant'    && <TabTenant key={selected.id} openNew={fullTenant} onNewOpened={()=>setFullTenant(null)} propertyId={selected.id} userId={user.id} plan={effPlan} profileType={effProfileType} legalForm={taxForm} onStartHandover={(tenantName,tenantPhone,type)=>{ setHandoverIntent({tenantName,tenantPhone,type}); setNav('inventory'); }}/>}
+              {navSafe==='plan'      && <TabPlan key={selected.id} propertyId={selected.id} userId={ownerId} status={readStatus(selected)} property={selected}/>}
+              {navSafe==='tenant'    && <TabTenant key={selected.id} openNew={fullTenant} onNewOpened={()=>setFullTenant(null)} propertyId={selected.id} userId={ownerId} plan={effPlan} profileType={effProfileType} legalForm={taxForm} onStartHandover={(tenantName,tenantPhone,type)=>{ setHandoverIntent({tenantName,tenantPhone,type}); setNav('inventory'); }}/>}
               {/* ═══ ΑΠΟΔΟΣΗ — ΜΙΑ ΚΑΡΤΕΛΑ ΓΙΑ ΜΙΑ ΕΡΩΤΗΣΗ ═══════════════════════
                   Τρεις καρτέλες απαντούσαν στο ίδιο πράγμα από τρεις μεριές:
                   «Αποδόσεις» (πόσο αποδίδει ΑΥΤΟ), «Σύγκριση» (πόσο αποδίδει σε
@@ -954,7 +967,7 @@ export default function Dashboard() {
                   η Σύγκριση μόνο με δεύτερο ακίνητο. Καμία υποκαρτέλα. */}
               {navSafe==='roi' && (
                 <>
-                  <TabRentROI key={selected.id} propertyId={selected.id} userId={user.id} propertyValue={selected.value??undefined} profileType={effProfileType} legalForm={taxForm} plan={effPlan}/>
+                  <TabRentROI key={selected.id} propertyId={selected.id} userId={ownerId} propertyValue={selected.value??undefined} profileType={effProfileType} legalForm={taxForm} plan={effPlan}/>
                   {/* ═══ ΤΟ «ΣΧΕΔΙΟ» ΗΤΑΝ ΕΔΩ ΚΑΙ ΔΕΝ ΤΟ ΕΒΛΕΠΕ ΚΑΝΕΙΣ ═══════════
                       Αποδιδόταν μέσα στην Απόδοση, με συνθήκη τις τέσσερις
                       καταστάσεις κενό / προς πώληση / ανακαίνιση / αμφισβητούμενο.
@@ -972,20 +985,21 @@ export default function Dashboard() {
                       στάθμευσης, η οθόνη τύπωνε τίτλο και υπότιτλο «2 ακίνητα
                       δίπλα-δίπλα» και από κάτω η ίδια η σύγκριση απαντούσε
                       «δεν υπάρχουν δύο ακίνητα ίδιου τύπου». */}
-                  {canCompare(properties) && (
+                  {canCompare(scoped) && (
                     <div style={{marginTop:T.sp.section}}>
                       <SecHdr label={E ? E.vsOtherProperties : 'Σε σχέση με τα υπόλοιπα ακίνητα'}/>
                       {isTabAllowed(ent,'comparison')
-                        ? <TabComparison properties={properties} userId={user.id} onNavigate={(t)=>setNav(t)} profileType={effProfileType} legalForm={taxForm}/>
-                        : <FeatureLock title={E ? E.compare.lockTitle : 'Σύγκριση ακινήτων δίπλα-δίπλα'} benefit={lockBenefit} requiredPlan="owner" currentPlanName={PLANS[effPlan].name} onManage={()=>setNav('settings')} />}
+                        ? <TabComparison properties={scoped} userId={ownerId} onNavigate={(t)=>setNav(t)} profileType={effProfileType} legalForm={taxForm}/>
+                        : <FeatureLock title={E ? E.compare.lockTitle : 'Σύγκριση ακινήτων δίπλα-δίπλα'} benefit={lockBenefit} requiredPlan="owner" currentPlan={effPlan} onManage={()=>setNav('settings')} />}
                     </div>
                   )}
                 </>
               )}
-              {nav==='loan'      && <TabLoan key={selected.id} propertyId={selected.id} userId={user.id} propertyValue={selected.value??undefined} propertySqm={selected.sqm??undefined} propertyYearBuilt={selected.year_built??undefined} profileType={effProfileType} plan={effPlan}/>}
-              {nav==='accounting'&& <TabAccounting key={selected.id} propertyId={selected.id} userId={user.id} profileType={effProfileType} legalForm={taxForm} plan={effPlan} status={readStatus(selected)} onNavigate={(t)=>setNav(t)} onAddExpense={()=>{ setNav('finances'); setManualExpense(n=>n+1); }} onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }} onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}/>}
-              {navSafe==='inventory' && <TabInventory key={selected.id} propertyId={selected.id} userId={user.id} profileType={effProfileType} handoverIntent={handoverIntent} onIntentConsumed={()=>setHandoverIntent(null)} properties={properties}/>}
-              {nav==='checklist' && <TabChecklist key={selected.id} propertyId={selected.id} userId={user.id} profileType={effProfileType}/>}
+              {nav==='loan'      && <TabLoan key={selected.id} propertyId={selected.id} userId={ownerId} propertyValue={selected.value??undefined} propertySqm={selected.sqm??undefined} propertyYearBuilt={selected.year_built??undefined} profileType={effProfileType} plan={effPlan}/>}
+              {nav==='accounting'&& <TabAccounting key={selected.id} reloadKey={propertyEdits} propertyId={selected.id} userId={ownerId} profileType={effProfileType} legalForm={taxForm} plan={effPlan} status={readStatus(selected)} onNavigate={(t)=>setNav(t)} onAddExpense={()=>{ setNav('finances'); setManualExpense(n=>n+1); }} onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }} onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}/>}
+              </>}
+              {navSafe==='inventory' && <TabInventory key={selected.id} propertyId={selected.id} userId={ownerId} profileType={effProfileType} handoverIntent={handoverIntent} onIntentConsumed={()=>setHandoverIntent(null)} properties={scoped}/>}
+              {nav==='checklist' && <TabChecklist key={selected.id} propertyId={selected.id} userId={ownerId} profileType={effProfileType} property={selected}/>}
               {/* Ο ΕΛΕΓΧΟΣ ΤΟΥ ΑΜΑ ΕΙΝΑΙ ΕΞΩ ΑΠΟ ΤΟ FeatureLock, ΣΚΟΠΙΜΑ.
                   Ο ΑΜΑ που λείπει ή δεν αναγράφεται στην αγγελία κλείνει την
                   καταχώρηση — 12.145 στάλθηκαν για απενεργοποίηση το 2025. Κανείς
@@ -993,10 +1007,10 @@ export default function Dashboard() {
                   κάτω κλειδώνει· η προειδοποίηση ποτέ. */}
               {navSafe==='clients'   && (
                 <>
-                  <AmaStrip userId={user.id} propertyId={selected.id}/>
+                  <AmaStrip userId={ownerId} propertyId={selected.id}/>
                   {isTabAllowed(ent,'clients')
-                    ? <TabClients userId={user.id} connectPropertyId={connectFor} onConnectConsumed={()=>setConnectFor(null)} onSelectProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav('overview'); } }}/>
-                    : <FeatureLock title={E ? E.clientsLock.title(tabName('clients')) : `${navLabel('clients')} και υποψήφιοι`} benefit={E ? E.clientsLock.benefit(PLANS.agency.name) : `Επισκέπτες, ιστορικό διαμονών και υποψήφιοι σε ένα σημείο. Ξεκλειδώνει με το πακέτο ${PLANS.agency.name}.`} requiredPlan="agency" currentPlanName={PLANS[effPlan].name} onManage={()=>setNav('settings')} />}
+                    ? <TabClients userId={ownerId} openPropertyId={selected.id} connectPropertyId={connectFor} onConnectConsumed={()=>setConnectFor(null)} onSelectProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav('overview'); } }}/>
+                    : <FeatureLock title={E ? E.clientsLock.title(tabName('clients')) : `${navLabel('clients')} και υποψήφιοι`} benefit={E ? E.clientsLock.benefit(E.planName('agency')) : `Επισκέπτες, ιστορικό διαμονών και υποψήφιοι σε ένα σημείο. Ξεκλειδώνει με το πακέτο ${PLANS.agency.name}.`} requiredPlan="agency" currentPlan={effPlan} onManage={()=>setNav('settings')} />}
                   {/* Η δυναμική τιμή ανά νύχτα αφορά ΜΟΝΟ βραχυχρόνια — δηλαδή
                       ακριβώς τους επισκέπτες αυτής της καρτέλας. Ως χωριστή
                       καρτέλα ήταν ένας προορισμός που κανείς δεν σκεφτόταν να
@@ -1015,13 +1029,13 @@ export default function Dashboard() {
                   στέλνει ο βοηθός— και οδηγεί εκεί που όντως είναι οι επαφές. */}
               {(nav==='documents' || nav==='contacts') && (
                 <>
-                  <TabDocuments key={selected.id} propertyId={selected.id} userId={user.id}/>
+                  <TabDocuments key={selected.id} propertyId={selected.id} userId={ownerId}/>
                   {/* Η επικεφαλίδα ζει ΜΕΣΑ στο component, μαζί με τις ενέργειές
                       της. Εδώ γραφόταν δεύτερη φορά και από κάτω το ίδιο το
                       component τύπωνε τίτλο σελίδας με υπότιτλο που έλεγε την
                       ίδια πρόταση με άλλες λέξεις. */}
                   <div style={{marginTop:T.sp.section}}>
-                    <TabContacts key={selected.id} propertyId={selected.id} userId={user.id} embedded profileType={effProfileType} properties={properties}/>
+                    <TabContacts key={selected.id} propertyId={selected.id} userId={ownerId} embedded profileType={effProfileType} properties={scoped}/>
                   </div>
                   {/* ΤΑ ΠΡΑΓΜΑΤΑ ΤΟΥ ΑΚΙΝΗΤΟΥ, ΜΑΖΙ ΜΕ ΤΑ ΧΑΡΤΙΑ ΚΑΙ ΤΟΥΣ
                       ΑΝΘΡΩΠΟΥΣ ΤΟΥ. Ο εξοπλισμός ήταν «εργαλείο» στην πλαϊνή
@@ -1074,7 +1088,7 @@ export default function Dashboard() {
       {/* Βοηθός ακινήτου, ορατός σε ΚΑΘΕ καρτέλα, πλωτό κουμπί κάτω δεξιά */}
       {selected&&user&&(
         <PropertyAssistant
-          propertyId={selected.id} userId={user.id}
+          propertyId={selected.id} userId={ownerId}
           propContext={{
             name: selected.name,
             propType: propertyTypeLabel(selected.prop_type)||undefined,
@@ -1087,9 +1101,9 @@ export default function Dashboard() {
             yearBuilt: selected.year_built||undefined, floor: selected.floor??undefined,
             ownership: selected.ownership!=null ? Number(selected.ownership) : undefined,
             postalCode: selected.postal_code||undefined,
-            strBusiness: isShortTerm(selected) && strBusinessFor({ props: properties, propertyId: selected.id, ownerClientIds: taxpayerScope(effProfileType, null), year: Number(athensToday().slice(0, 4)), individual: selected.client_id ? undefined : isIndividualTaxpayer(effProfileType, taxForm) }),
+            strBusiness: isShortTerm(selected) && strBusinessFor({ props: scoped, propertyId: selected.id, ownerClientIds: taxpayerScope(effProfileType, null), year: Number(athensToday().slice(0, 4)), individual: selected.client_id ? undefined : isIndividualTaxpayer(effProfileType, taxForm) }),
           }}
-          allProperties={properties.map(p=>({
+          allProperties={scoped.map(p=>({
             name: p.name, propType: propertyTypeLabel(p.prop_type)||undefined,
             value: p.value||undefined, targetRent: p.target_rent||undefined,
             sqm: p.sqm||undefined, status: statusLabelOf(p),
@@ -1104,8 +1118,8 @@ export default function Dashboard() {
           canNavigate={navVisible}
           // Κρίνει το ενεργό πακέτο. Από 14.12.2026 και ο δωρεάν «Ιδιοκτήτης»
           // έχει τη Νόα (FREE_QUESTIONS_PER_MONTH)· το κλείδωμα μένει για πακέτο με μηδέν.
-          assistantLocked={!hasAssistant(effPlan)}
-          planBrief={planBriefing(effPlan, plan, trial.active ? trial.daysLeft : undefined, activeComp(ent)?.plan ?? null)}
+          assistantLocked={!hasAssistant(ownPlan)}
+          planBrief={planBriefing(ownPlan, plan, trial.active ? trial.daysLeft : undefined, activeComp(ownEnt)?.plan ?? null)}
           onScan={openScan}
         />
       )}
@@ -1126,7 +1140,7 @@ export default function Dashboard() {
       )}
 
       <CommandPalette open={cmdkOpen} onClose={()=>setCmdkOpen(false)} items={cmdItems} load={loadCmdEntities}
-        loadKey={`${shellNonce}|${propsSig}`} propertyName={propName}
+        loadKey={`${shellNonce}|${ownerId}|${propsSig}`} propertyName={propName}
         order={cmdOrder} emptyGroups={[G.actions]}
         onTarget={(t)=>{ if (t.date) { const date = t.date; setCalFocus(c => ({ date, n: (c?.n ?? 0) + 1 })); } goProp(t.propertyId, t.tab); }} />
 
@@ -1159,7 +1173,7 @@ export default function Dashboard() {
             έλεγχο που ήταν στη μέση. Το ακίνητο της σάρωσης το κρατά το ίδιο το
             DocumentScan (`targetId`). Ξαναστήνεται μόνο στο πέρασμα από «χωρίς
             ακίνητο» σε «με ακίνητο», όπου υπάρχει μόνο η πρώτη οθόνη. */}
-        {user&&(selected||scanNoProperty)&&<DocumentScan key={selected ? 'property' : 'none'} propertyId={selected?.id ?? null} initialFile={scanBackFile ?? undefined} initialSniff={scanSniff} userId={user.id} properties={properties} onBusyChange={setScanBusy} onDirtyChange={setScanDirty}
+        {user&&(selected||scanNoProperty)&&<DocumentScan key={selected ? 'property' : 'none'} propertyId={selected?.id ?? null} initialFile={scanBackFile ?? undefined} initialSniff={scanSniff} userId={user.id} properties={ownProperties} onBusyChange={setScanBusy} onDirtyChange={setScanDirty}
           onManual={()=>{ closeQuickAdd(); setNav('finances'); setManualExpense(n=>n+1); }}
           onOpenAccounting={()=>{ closeQuickAdd(); setNav('accounting'); }}
           onBulkImport={(file, fromScan)=>{ closeQuickAdd(); setScanBackFile(null); openMyaade(file, fromScan ?? null); }}
@@ -1180,9 +1194,10 @@ export default function Dashboard() {
         // Η ΜΑΖΙΚΗ ΚΑΤΑΧΩΡΗΣΗ ΣΤΟ ΠΡΩΤΟ ΒΗΜΑ, ΠΑΝΤΑ (απόφαση ιδιοκτήτη 10/11/2026).
         // Ως τις 09/11 φαινόταν μόνο χωρίς κανένα ακίνητο· όποιος είχε ένα και
         // ήθελε να περάσει τα υπόλοιπα δεν έβρισκε δρόμο από εδώ.
+        initialAddress={typedAddress}
         onBulkImport={()=>{ setShowAddModal(false); setScanAfterAdd(false); dropEnfiaCarry(); openMyaade(); }}
         onSheetImport={()=>{ setShowAddModal(false); setScanAfterAdd(false); dropEnfiaCarry(); setSheetOpen(true); }}
-        hasProperties={properties.length > 0} otherProperties={effProfileType==='professional' ? undefined : properties}
+        hasProperties={ownProperties.length > 0} takenNames={ownProperties.map(p=>p.name)} otherProperties={ownProfile==='professional' ? undefined : ownProperties}
         onClose={()=>{setShowAddModal(false);setScanAfterAdd(false);dropEnfiaCarry();}} onSaved={async(id)=>{
         setShowAddModal(false);
         await commitEnfiaCarry(id);
@@ -1200,18 +1215,18 @@ export default function Dashboard() {
         // (e2e-tria-klik, δουλειά «add»). Η επεξεργασία δεν περνά από εδώ.
         else if (savedProp) { setSelected(savedProp); setNav('overview'); }
       }}/>}
-      {editProperty&&user&&<AddPropertyWizard userId={user.id} existing={editProperty} focus={editFocus} otherProperties={effProfileType==='professional' ? undefined : properties}
+      {editProperty&&user&&<AddPropertyWizard userId={editProperty.user_id} existing={editProperty} focus={editFocus} otherProperties={effProfileType==='professional' ? undefined : scoped}
         // Η επεξεργασία γυρίζει εκεί όπου άνοιξε: στην Επισκόπηση, που
         // ξαναδιαβάζει το ακίνητο και δείχνει τον φόρο με το νέο μίσθωμα.
         onClose={()=>{setEditProperty(null);setEditFocus(null);}}
-        onSaved={async()=>{setEditProperty(null);setEditFocus(null);await fetchProperties(user.id);}}/>}
+        onSaved={async()=>{setEditProperty(null);setEditFocus(null);await fetchProperties(user.id);setPropertyEdits(n=>n+1);}}/>}
       {/* Μετά την αποθήκευση, η καρτέλα του: εκεί φαίνονται αμέσως οι δόσεις που μόλις μπήκαν. */}
       {quickTenant&&user&&selected&&<NewTenantQuick key={selected.id} userId={user.id} property={selected}
         onClose={()=>setQuickTenant(false)} onSaved={()=>{ setQuickTenant(false); setNav('tenant'); }}
         onFull={form=>{ setQuickTenant(false); setFullTenant(form); setNav('tenant'); }}/>}
-      {sheetOpen&&<SheetImport userId={user.id} limit={propertyLimit(ent)} onUpgrade={()=>{ setSheetOpen(false); setShowUpgrade(true); }}
+      {sheetOpen&&<SheetImport userId={user.id} limit={propertyLimit(ownEnt)} onUpgrade={()=>{ setSheetOpen(false); setShowUpgrade(true); }}
         onClose={()=>setSheetOpen(false)} onSaved={async()=>{ await fetchProperties(user.id); }}/>}
-      {myaadeOpen&&<MyaadeImport userId={user.id} limit={propertyLimit(ent)} initialFile={myaadeFile ?? undefined}
+      {myaadeOpen&&<MyaadeImport userId={user.id} limit={propertyLimit(ownEnt)} initialFile={myaadeFile ?? undefined}
         fromScan={myaadeFromScan ?? undefined}
         // «ΣΑΡΩΣΕ ΤΟ ΩΣ ΕΓΓΡΑΦΟ»: πίσω στη Σάρωση με το ίδιο αρχείο, μόνο όταν η
         // σάρωση είχε ακίνητο (χωρίς ακίνητο ένα έγγραφο δεν έχει πού να μπει).
@@ -1221,7 +1236,7 @@ export default function Dashboard() {
         onSaved={async()=>{ await fetchProperties(user.id); }}
         // Οι δόσεις ζουν στο ημερολόγιο ακινήτου: χωρίς επιλεγμένο, το πρώτο της λίστας.
         onOpenCalendar={async()=>{ closeMyaade(); const list = await fetchProperties(user.id); if (!selected && list?.[0]) setSelected(list[0]); setNav('calendar'); }}/>}
-      {showUpgrade&&<UpgradeModal currentCount={properties.length} planId={propertyPlan(ent)} onClose={()=>setShowUpgrade(false)} onManage={()=>{setShowUpgrade(false);setNav('settings');}}/>}
+      {showUpgrade&&<UpgradeModal currentCount={ownProperties.length} planId={propertyPlan(ownEnt)} onClose={()=>setShowUpgrade(false)} onManage={()=>{setShowUpgrade(false);setPlansOpen(true);setNav('settings');}}/>}
       <DpaModal />
     </div>
   );

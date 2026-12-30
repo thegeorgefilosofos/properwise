@@ -9,6 +9,7 @@
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import type { PlanId } from '@/lib/billing/plans';
 import { FIRM_ACCESS_LOG_MONTHS } from '@/lib/legal/firms';
+import { ACCOUNTANT_SEES_EN } from '@/lib/accountant/whatTheySee';
 import type { OpenHint } from '@/lib/data/accountantLink';
 
 export const SETTINGS_EN = {
@@ -62,6 +63,7 @@ export const SETTINGS_EN = {
     emailPh: 'name@email.com',
     name: 'Name or business name',
     namePh: 'Your name',
+    notSet: 'Not set',
     emailSent: 'We sent a confirmation link to the new address.',
     nameFailed: 'The name wasn’t saved',
     nameLocked: 'The name can change once a month.',
@@ -91,7 +93,7 @@ export const SETTINGS_EN = {
   },
   accountant: {
     title: 'Accountant access',
-    desc: 'A read-only link gives your accountant your income and expenses for each year. No client list and no details of other people.',
+    desc: ACCOUNTANT_SEES_EN,
     /** Η ερώτηση πριν από τα δύο είδη πρόσβασης (AccountantAccessChoice). */
     choice: {
       question: 'Should your accountant only see, or also enter records?',
@@ -217,6 +219,7 @@ export const SETTINGS_EN = {
     ago: (n: number, unit: 'minute' | 'hour' | 'day') => `${n} ${unit}${n === 1 ? '' : 's'} ago`,
     admin: 'Admin',
     member: 'Member',
+    unknown: 'Another action on your account',
     actions: {
       password_changed: () => 'You changed your password',
       mfa_enabled: () => 'You turned on two-step verification',
@@ -228,6 +231,11 @@ export const SETTINGS_EN = {
       member_revoked: (email: string) => `You removed a member${email ? `: ${email}` : ''}`,
       member_edit_granted: (email: string) => `You gave edit rights${email ? `: ${email}` : ''}`,
       member_edit_revoked: (email: string) => `You removed edit rights${email ? `: ${email}` : ''}`,
+      member_left: (email: string) => `Left the team${email ? `: ${email}` : ''}`,
+      dpa_accepted: () => 'You accepted the data processing agreement',
+      property_deleted: (_email: string, _role: string, name: string) => `A property was deleted${name ? `: ${name}` : ''}`,
+      accountant_level: (_email: string, _role: string, name: string) => `You changed an accountant’s access${name ? `: ${name}` : ''}`,
+      accountant_revoked: (_email: string, _role: string, name: string) => `You revoked an accountant’s access${name ? `: ${name}` : ''}`,
       lease_declaration_submitted: (_email: string, _role: string, reference: string) => `You declared the lease on myAADE${reference ? `, declaration no. ${reference}` : ''}`,
     } as Record<string, (email: string, role: string, reference: string) => string>,
   },

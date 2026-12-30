@@ -3,6 +3,7 @@
 // Η ΕΠΙΣΚΟΠΗΣΗ: Η ΠΡΩΤΗ ΚΑΡΤΕΛΑ ΚΑΘΕ ΑΚΙΝΗΤΟΥ
 // ═══════════════════════════════════════════════════════════════════════════
 import { propertyTypeLabel } from '@/lib/property/types'
+import { teamSay } from '@/lib/core/dbError'
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import * as loanStore from '@/lib/data/loans'
@@ -20,6 +21,7 @@ import { readStatus, statusLabel as statusLabelOf, isShortTerm, isLet } from '@/
 import { enfiaDeadline, enfiaOutsidePlan } from '@/lib/onboarding/firstTax'
 import { taxpayerScope } from '@/lib/facts/taxpayer'
 import { ownershipPctOf } from '@/lib/accounting/taxpayerIncome'
+import { ownerShareOfAmount } from '@/lib/expenses/sharing'
 import { netAfterTax, enfiaNotRecorded } from '@/lib/accounting/net'
 import { type StayAmountLike } from '@/lib/clients/stayAmounts'
 import MonthlyFeedbackNudge from './MonthlyFeedbackNudge'
@@ -29,7 +31,7 @@ import { NET_HERO_LABEL } from '@/lib/facts/labels'
 import { mergeLedger } from '@/lib/expenses/ledger'
 import { useAppPreferences } from './useAppPreferences'
 import {
-  T, Btn, LinkBtn, SkeletonKPIs, Skeleton, SecHdr, InfoBanner, fp, feOr, fd, type KPIItem,
+  T, TT, Btn, LinkBtn, SkeletonKPIs, Skeleton, SecHdr, InfoBanner, fp, feOr, fd, type KPIItem,
 } from '@/components/Theme'
 import { FlatCards } from '@/components/ThemeCore'
 import { InfoHint } from './InfoHint'
@@ -79,7 +81,8 @@ import { ActionMenu } from '@/components/ActionMenu'
 import ForecastCard from './ForecastCard'
 import { forecast12, FORECAST_SHORT_NOTE_EL, type IncomeTaxStatement } from '@/lib/home/forecast12'
 import { cashPosition, payablesOfLedger } from '@/lib/home/cash'
-import { buildAgenda, attachAmounts, withCondition, declarationAgenda, loanTileNote, type AgendaItem, type SetupLike as SetupStep } from '@/lib/home/agenda'
+import { useAccountantAsks } from './useAccountantAsks'
+import { faultAgenda, askAgenda, buildAgenda, attachAmounts, withCondition, declarationAgenda, loanTileNote, type AgendaItem, type SetupLike as SetupStep } from '@/lib/home/agenda'
 import { declareMonth } from '@/lib/stays/declareMonth'
 import { onePerObligation, shownIds } from '@/lib/home/onePlace'
 import { isHouseType } from '@/lib/tax/shortTermTax'
@@ -103,7 +106,9 @@ import { MYDATA_ON } from '@/lib/mydata/flag'
 import { YearReadySkeleton } from './YearReadyMeter'
 import OwnerHome, { OverviewMore, type FourCellKey } from './OwnerHome'
 import { OWNER_HOME } from './ownerHomeCopy'
-import { ownerFour, ownerFourText, leaseMonthsIn } from '@/lib/home/ownerFour'
+import type { LeaseSpan } from '@/lib/facts/leaseYear'
+import { ownerFour, ownerFourText, ownShareLine, ownTaxNote } from '@/lib/home/ownerFour'
+import { yearIncomeShown } from '@/lib/facts/shownRent'
 import { isTabPurchasable } from '@/lib/billing/entitlements'
 import { fe as feMoney, grDate } from '@/lib/core/format'
 import { focusPackSend, ACCOUNTANT_SEND_LABEL } from './accountantSend'
@@ -268,7 +273,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // είσπραξη μέσω τράπεζας· με μετρητά ο φόρος στο 100% του ενοικίου. Ο χρήστης
   // το δηλώνει ήδη στην καρτέλα Ενοικιαστή (`tenants.e_payment`)· η κύρωση
   // περνά στον φόρο μόνο για χρήσεις από το 2027 (bankReceiptMatters(year)).
-  const [portfolioRents, setPortfolioRents] = useState<{ property_id:string; lease:number|null; target:number; viaBank:boolean }[]>([]);
+  const [portfolioRents, setPortfolioRents] = useState<{ property_id:string; lease:number|null; leases:LeaseSpan[]; target:number; viaBank:boolean }[]>([]);
   // Οι δόσεις και οι διαμονές ΟΛΩΝ των ακινήτων του έτους και οι καρτέλες
   // «Ιδιοκτήτης»: ο φόρος βγαίνει ανά φορολογούμενο, με τα έσοδα του κοινού
   // υπολογισμού (lib/accounting/taxpayerIncome.ts), όχι με το μηνιαίο × 12.
@@ -343,7 +348,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       // ΟΛΟ το χαρτοφυλάκιο: ο φόρος ενοικίων είναι προοδευτικός στο ΣΥΝΟΛΟ (Ε1),
       // οπότε δεν αρκούν τα δεδομένα του επιλεγμένου ακινήτου. Ίδια σειρά
       // προτεραιότητας με το resolveRent: μισθωτήριο → actual → target → ακίνητο.
-      tenantStore.ofUserWithError<TenRow & tenantStore.TenantStatus & OblTenant>(supabase,userId,'id,monthly_rent,property_id,e_payment,status,move_out_date,lease_start,lease_end'),
+      tenantStore.ofUserWithError<TenRow & tenantStore.TenantStatus & OblTenant>(supabase,userId,'id,monthly_rent,property_id,e_payment,payment_frequency,status,move_out_date,lease_start,lease_end'),
       supabase.from('rent_config').select('property_id,actual_rent,target_rent').in('property_id',propIds).eq('user_id',userId),
       // ΤΟ ΤΑΜΕΙΟ. Μόνο οι ΑΠΛΗΡΩΤΕΣ περίοδοι — οι πληρωμένες είναι ιστορικό και
       // ζουν στον Ενοικιαστή. Ό,τι δεν εμφανίζεται, δεν κατεβαίνει.
@@ -434,12 +439,13 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       const v = Number(t.monthly_rent)||0;
       if (v > (tenById.get(t.property_id)?.monthly ?? 0)) tenById.set(t.property_id, { monthly: v, viaBank: t.e_payment !== false });
     });
+    const spansOf = (pid: string) => tenantStore.leaseSpans(allTen.rows.filter(t => t.property_id === pid));
     setPortfolioRents(properties.map(p => {
       const rc = rcById.get(p.id);
       const fromTenant = tenById.get(p.id);
       // Χωρίς ενοικιαστή δεν υπάρχει δηλωμένος τρόπος είσπραξης: το ενοίκιο
       // είναι στόχος, όχι πραγματική είσπραξη και η προεπιλογή είναι τράπεζα.
-      return { property_id: p.id, lease: fromTenant?.monthly || null, target: targetMonthlyOf(rc, p.target_rent), viaBank: fromTenant?.viaBank ?? true };
+      return { property_id: p.id, lease: fromTenant?.monthly || null, leases: spansOf(p.id), target: targetMonthlyOf(rc, p.target_rent), viaBank: fromTenant?.viaBank ?? true };
     }));
     setPortfolioIncome({
       rents: allYearRents.rows, stays: allStays.rows,
@@ -683,9 +689,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   const taxInputs = new Map(properties.map(p => {
     const row = portfolioRents.find(r => r.property_id === p.id);
     return [p.id, p.id === prop.id
-      ? { rents: yearRents, stays: hostStays, leaseMonthly: tenant?.monthly_rent, targetMonthly: row?.target ?? prop.target_rent, viaBank: tenantFull?.e_payment !== false }
+      ? { rents: yearRents, stays: hostStays, leaseMonthly: tenant?.monthly_rent, leases: row?.leases, targetMonthly: row?.target ?? prop.target_rent, viaBank: tenantFull?.e_payment !== false }
       : { rents: portfolioIncome.rents.filter(r => r.property_id === p.id), stays: portfolioIncome.stays.filter(st => st.property_id === p.id),
-          leaseMonthly: row?.lease, targetMonthly: row?.target, viaBank: row?.viaBank ?? true }];
+          leaseMonthly: row?.lease, leases: row?.leases, targetMonthly: row?.target, viaBank: row?.viaBank ?? true }];
   }));
   const rentTax = propertyRentTax({ props: properties, propertyId: prop.id, ownerClientIds: taxpayerScope(profileType, portfolioIncome.owners), income: taxInputs, year, today: todayAthens, individual: isIndividualTaxpayer(profileType, legalForm) });
   const portfolioTax = rentTax.consolidated;
@@ -694,6 +700,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // Ο φόρος βγαίνει στο ποσοστό συνιδιοκτησίας· τα πλακίδια δείχνουν όλο το
   // ακίνητο, οπότε ο αριθμός ανάγεται στο ακίνητο με τον ίδιο συντελεστή.
   const estTax = rentTax.tax;
+  // Σε συνιδιοκτησία ο αριθμός είναι όλου του ακινήτου· δίπλα του λέγεται το μερίδιο του χρήστη.
+  const ownTax = ownershipPctOf(prop) < 100 ? ownerShareOfAmount(estTax, ownershipPctOf(prop)) : null;
   // ΒΡΑΧΥΧΡΟΝΙΑ ΠΟΥ ΕΙΝΑΙ ΕΠΙΧΕΙΡΗΜΑΤΙΚΟ ΕΙΣΟΔΗΜΑ (άρθρο 39Α ΚΦΕ, 27/12/2026): ο
   // φόρος της δεν υπολογίζεται. Κάθε καθαρό εδώ γράφει «πριν από τον φόρο
   // εισοδήματος» και καμία γραμμή δεν δείχνει φόρο 0,00€ (lib/facts/strBusiness.ts).
@@ -726,7 +734,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     individual: isIndividualTaxpayer(profileType, legalForm),
     propertyCount: shortTermCountOf(properties, prop.id, taxpayerScope(profileType, portfolioIncome.owners)),
   }) : 0;
-  const netParts = { municipal: yi.basis === 'stays' ? municipalOf(annualRent) : 0, income: annualRent, expenses: costs.recorded, fees: costs.stayFees, tax: estTax,
+  // ΤΑ ΕΣΟΔΑ ΤΗΣ ΧΡΟΝΙΑΣ, ΟΧΙ ΤΟ × 12: οι μήνες που μετρά και ο φόρος (lib/facts/shownRent.ts).
+  const yearIncome = yearIncomeShown(rentTax.income, annualRent);
+  const netParts = { municipal: yi.basis === 'stays' ? municipalOf(annualRent) : 0, income: yearIncome, expenses: costs.recorded, fees: costs.stayFees, tax: estTax,
     enfia: enfiaNotRecorded(enfiaNow.inUse.annual, yExp.entries) };
   const netYear = netAfterTax({ income: netParts.income, expenses: netParts.expenses, fees: netParts.fees, incomeTax: netParts.tax, propertyTaxes: netParts.enfia + netParts.municipal });
   const heroValue = heroIsNet ? netYear : projectedExpYear;
@@ -986,6 +996,15 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   const agendaObligations = EO
     ? computeObligations(prop, tenantFull, maint, now, taxProfileOf(prop), { leaseDeclaredAt: leaseDecl?.at ?? null, leaseDeclTenantId: leaseDecl?.tenantId, leaseDeclLeaseStart: leaseDecl?.leaseStart, closedTaxRefs: closedTax, closedLeaseDecls: closedDecls }, leavers, EO.obligations)
     : obligations;
+  // Οι βλάβες που δήλωσε ο ενοικιαστής από την πύλη και δεν έχει πιάσει ακόμη κανείς.
+  const [faults, setFaults] = useState<{ id: string; title: string }[]>([]);
+  useEffect(() => {
+    let live = true;
+    void createClient().from('maintenance_requests').select('id,title').eq('property_id', prop.id).eq('user_id', userId).eq('status', 'new').order('created_at')
+      .then(({ data }) => { if (live) setFaults(data ?? []); });
+    return () => { live = false; };
+  }, [prop.id, userId]);
+  const asks = useAccountantAsks(EO?.agenda.ask.item);
   const taskObligations = useMemo(
     () => tasks.filter(t => t.title).map(t => ({
       id: `task:${t.id}`,
@@ -1016,7 +1035,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     buildAgenda({ insights: insights.filter(i => trustedInsight(i.id, failedReads)),
                   obligations: [...agendaObligations.filter(o => trustedObligation(o, failedReads)), ...taskObligations],
                   // Η ληγμένη δήλωση διαμονής, από την ίδια μηχανή με την κάρτα «Δηλώσεις του μήνα».
-                  extra: declare ? declarationAgenda(declare, todayIso) : [],
+                  extra: [...(declare ? declarationAgenda(declare, todayIso) : []), ...faultAgenda(faults, EO?.agenda.fault), ...askAgenda(asks, EO?.agenda.ask)],
                   setup: setupSteps, today: todayIso,
                   horizonDays: prefs.agendaHorizonDays })
       // ── ΔΥΟ ΚΑΝΟΝΕΣ ΓΙΑ ΤΗΝ ΙΔΙΑ ΛΙΣΤΑ ────────────────────────────────
@@ -1087,7 +1106,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     if (!label) return;
     setClosedTax(prev => new Set(prev).add(it.key));
     const r = await markDone(supabase, { propertyId: prop.id, userId }, { source: it.key, title: it.title, date: it.due });
-    if (r.error) { reopen(it.key); notifyError(`Δεν σημειώθηκε: ${it.title}. Δοκίμασε ξανά.`); return; }
+    if (r.error) { reopen(it.key); notifyError(teamSay(r.error) ?? `Δεν σημειώθηκε: ${it.title}. Δοκίμασε ξανά.`); return; }
     const undo = r.undo;
     notify(`${label}: ${it.title}`, {
       duration: UNDO_MS,
@@ -1115,9 +1134,12 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   const four = ownerFour({
     year, today: todayAthens, let: isLet(prop), shortTerm: isShortTerm(prop),
     enfia: { annual: enfiaNow.annual, instalments: enfiaNow.instalments, source: enfiaNow.inUse.source },
-    rentTax: estTax, strBusiness: noTax, received: fi.received, expected: fi.expected,
-    // Μίσθωση που ξεκίνησε ή λήγει μέσα στη χρονιά: το «από» μετρά μόνο τους μήνες της.
-    leaseMonths: readStatus(prop) === 'rent_long' ? leaseMonthsIn(year, tenantFull?.lease_start, tenantFull?.lease_end) : undefined,
+    rentTax: estTax, ownTax, strBusiness: noTax,
+    // ΤΙ ΜΠΗΚΕ ΕΙΝΑΙ Ο,ΤΙ ΚΑΤΑΓΡΑΦΗΚΕ. Χωρίς καμία δόση το «ως σήμερα» του κοινού υπολογισμού είναι
+    // υπόθεση (μίσθωμα επί μήνες): έγραφε «Ενοίκια που μπήκαν 8.400,00€» σε μίσθωση που αρχίζει του χρόνου.
+    received: fi.source === 'estimate' ? 0 : fi.received,
+    // Το «από» με τους μήνες κάθε μίσθωσης, όσοι ενοικιαστές κι αν μένουν (lib/facts/leaseYear.ts).
+    expected: rentTax.income.basis === 'lease' ? rentTax.income.annual : fi.expected,
     unread: moneyGap,
   });
   const fourText = ownerFourText(four, { year, fe: feMoney, date: grDate }, EO ? 'en' : 'el');
@@ -1271,7 +1293,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       {simple && <CorrectionNotice rows={corrections} />}
       {simple && startSlot}
       {simple && isShortTerm(prop) && channelSlot}
-      {simple && isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} shownAbove={shownAbove} />}
+      {simple && isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} shownAbove={shownAbove} onImported={afterRent} />}
       <OverviewMore simple={simple} label={HC.more} hint={HC.moreHint}>
 
 
@@ -1331,6 +1353,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             : heroIsNet && <div className="ov-hero-num" style={{marginTop:4,fontFamily:T.font.num,fontSize:'clamp(28px,calc(7vw / var(--zoom, 1)),40px)',fontWeight:700,letterSpacing:'-0.02em',color:'var(--text-primary)',fontVariantNumeric:'tabular-nums',lineHeight:1.15}}>{moneyGap
             ? <span style={{fontFamily:T.font.sans,fontSize:'var(--fs-md)',fontWeight:600,color:'var(--text-secondary)',letterSpacing:0}}>{EO ? EO.hero.notLoaded : 'Δεν φορτώθηκε'}</span>
             : <span data-fact="net-year" data-fact-value={fmtEur(heroValue)}>{(EO ? EO.f.fe : fmtEur)(heroValue)}</span>}</div>}
+          {ownTax != null && heroIsNet && !moneyGap && !rentMissing && !enfiaMissing && (
+            <p style={{...TT.bodySm,color:'var(--text-secondary)',margin:'4px 0 0',fontVariantNumeric:'tabular-nums'}}>{ownShareLine(ownershipPctOf(prop), yearIncome, noTax ? null : estTax, EO ? EO.f.fe : fmtEur, !!EO)}</p>
+          )}
           {/* ΣΥΓΚΡΙΣΗ ΜΕ ΠΕΡΥΣΙ (benchmark αισθητικής #2): μόνο όταν υπάρχει περσινό
               καθαρό. Το κείμενο μελάνι· πράσινο ή κόκκινο μόνο το βέλος της κατεύθυνσης. */}
           {heroIsNet && !moneyGap && !rentMissing && yoyPct != null && (() => {
@@ -1376,7 +1401,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           {/* Ο ΦΟΡΟΣ ΤΟΥ ΠΡΩΤΟΥ ΑΚΙΝΗΤΟΥ ΜΕΝΕΙ, ΑΠΟ ΚΑΤΩ: ο ίδιος αριθμός που είδε στον
               οδηγό (ίδια `propertyRentTax`), όχι πια ως πρώτη εντύπωση. */}
           {taxHero && !rentMissing && !moneyGap && !heroIsNet && !noTax && (
-            <div style={{fontFamily:T.font.sans,fontSize:'var(--fs-sm)',color:'var(--text-secondary)',marginTop:4,fontVariantNumeric:'tabular-nums'}}>{EO ? EO.hero.taxLine(year, EO.f.fe(estTax)) : `Φόρος ενοικίων ${year} · ${fmtEur(estTax)}`}</div>
+            <div style={{fontFamily:T.font.sans,fontSize:'var(--fs-sm)',color:'var(--text-secondary)',marginTop:4,fontVariantNumeric:'tabular-nums'}}>{EO ? EO.hero.taxLine(year, EO.f.fe(estTax)) : `Φόρος ενοικίων ${year} · ${fmtEur(estTax)}`}{ownTaxNote(ownTax, EO ? EO.f.fe : fmtEur, !!EO)}</div>
           )}
           {/* ΧΩΡΙΣ ΓΡΑΜΜΗ ΩΡΑΣ (αξιολόγηση «πιο απλό», 29/11/2026). «Κυριακή
               29/11/2026, 19:18» κάτω από το ποσό: η ώρα δεν είναι πληροφορία· το
@@ -1566,7 +1591,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           Η πρώτη μόνο σε βραχυχρόνιο ακίνητο· η δεύτερη μόνο την εποχή της αίτησης
           (lib/home/enfiaInsurance.ts) και ως το «Έγινε». */}
       {!simple && isShortTerm(prop) && channelSlot}
-      {!simple && isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} shownAbove={shownAbove} />}
+      {!simple && isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} shownAbove={shownAbove} onImported={afterRent} />}
       <EnfiaInsuranceCard userId={userId} propType={prop.prop_type} settings={enfiaSettings} facts={enfiaFacts} />
 
       {/* ═══ ΤΟ ΖΕΥΓΟΣ ΓΡΑΦΗΜΑΤΩΝ ΕΦΥΓΕ ΑΠΟ ΕΔΩ ══════════════════════════
@@ -1642,7 +1667,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             // χρονιάς με τη μικρότερη λέξη που τη λέει — έσοδα, δαπάνες, φόρος,
             // καθαρό — και χωρούν σε μία γραμμή και στα 320. Η πηγή (φιλοξενία,
             // μίσθωση) και η «εκτίμηση» λέγονται στον υπότιτλο.
-            label: 'Έσοδα έτους', value:fmtEur(annualRent), fact: 'income-year',
+            label: 'Έσοδα έτους', value:fmtEur(yearIncome), fact: 'income-year',
             // ΣΤΟ ΒΡΑΧΥΧΡΟΝΙΟ ΟΧΙ «ΕΙΣΠΡΑΓΜΕΝΑ» (αξιολόγηση 2, Υ3). Το ποσό ως σήμερα
             // είναι το ΔΗΛΩΤΕΟ των διαμονών, με μέσα την προμήθεια που δεν μπήκε ποτέ
             // στον λογαριασμό· γραφόταν «εισπραγμένα ως σήμερα» και, δύο σειρές πιο
@@ -1650,7 +1675,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             // μένει η βάση της εκτίμησης· το δηλωτέο λέγεται μία φορά, στις Εισπράξεις.
             sub: `${incomeIsEstimate ? `${INCOME_LABELS.estimate} · ` : ''}${yi.basis === 'stays' ? YIELD_INCOME_SHORT_LABELS.stays : yi.received != null ? `${fmtEur(yi.received)} ${INCOME_LABELS.received}` : `${fmtEur(rent)} τον μήνα`}`,
             title: fromLease
-              ? `Το μηνιαίο μίσθωμα × 12 (${INCOME_LABELS.expected}). ${yi.received != null ? `${fmtEur(yi.received)} ${INCOME_LABELS.received}.` : 'Δεν έχει καταγραφεί δόση ακόμη.'} Ίδια βάση με το ${navLabel('portfolio')} και την ${navLabel('roi')}.`
+              ? `Οι μήνες της μίσθωσης μέσα στο ${year} (${INCOME_LABELS.expected}). ${yi.received != null ? `${fmtEur(yi.received)} ${INCOME_LABELS.received}.` : 'Δεν έχει καταγραφεί δόση ακόμη.'} Ίδια βάση με τον φόρο. Η ${navLabel('roi')} μετρά το μίσθωμα × 12.`
               : yi.basis === 'stays'
                 ? `Δηλωτέο ακαθάριστο του ${year}: ${fmtEur(inc.receivedToDate)} από διαμονές με άφιξη ως σήμερα και ${fmtEur(fi.booked)} από κρατήσεις που έχουν κλειστεί έως 31/12. ${fi.booked > 0 ? 'Είναι εκτίμηση: μια κράτηση μπορεί να ακυρωθεί.' : ''} Ίδια βάση με το ${navLabel('portfolio')}, την ${navLabel('roi')} και τον φόρο.`.replace(/  +/g, ' ')
                 : `Όσα εισπράχθηκαν το ${year} ως σήμερα (${fmtEur(inc.receivedToDate)}), σε ετήσιο ρυθμό: ${INCOME_LABELS.estimate}, όχι είσπραξη. Πληρωμένες δόσεις με ημερομηνία ως σήμερα. Ίδια βάση με το ${navLabel('portfolio')} και την ${navLabel('roi')}.` }
@@ -1689,7 +1714,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             hint: income && taxNote ? taxNote : undefined,
             // Η ΒΑΣΗ ΜΕ ΟΝΟΜΑ (18/11/2026): η Λογιστική δείχνει τον φόρο των
             // καταχωρημένων ενοικίων· εδώ είναι όλη η χρονιά και το λέει.
-            sub: rentTaxBasisLabel(rentTax.income.basis, year),
+            sub: rentTaxBasisLabel(rentTax.income.basis, year) + ownTaxNote(ownTax, fmtEur),
             // Η ΒΑΣΗ ΤΟΥ ΦΟΡΟΥ ΛΕΓΕΤΑΙ ΠΡΩΤΗ: η ίδια με το «Έσοδα έτους» και με τον
             // φόρο των Αποδόσεων και της Βραχυχρόνιας (lib/facts/rentTax).
             title:`Φόρος ${year} στα ${fmtEur(rentTax.income.annual)} του ακινήτου${yi.label ? ` (${yi.label})` : ''}. ` + (portfolioTax.count>1

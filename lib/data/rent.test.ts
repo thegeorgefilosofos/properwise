@@ -58,7 +58,7 @@ ok('η μηδενική γίνεται 1η', dueDateOf(2026, 5, 0) === '2026-05-
   ok('η ακύρωση σβήνει τις ημέρες', u.days_late === null);
 }
 
-ok('το κλειδί περιόδου είναι μισθωτής και μήνας', PERIOD_KEY === 'tenant_id,period_year,period_month');
+ok('το κλειδί περιόδου είναι μισθωτής και μήνας', PERIOD_KEY === 'tenant_id,period_year,period_month,part');
 
 // ── Ψεύτικη βάση ──────────────────────────────────────────────────────────
 interface Call { columns: string; eq: [string, unknown][]; order: [string, boolean][]; patch?: Record<string, unknown>; conflict?: string; del?: boolean; inIds?: unknown[] }
@@ -140,7 +140,8 @@ async function asyncChecks() {
   {
     const { db, calls } = fakeDb();
     markUnpaid(db, 'r1');
-    ok('η ακύρωση καθαρίζει και τις τέσσερις', Object.keys(calls[0].patch || {}).length === 4);
+    const patch = calls[0].patch || {};
+    ok('η ακύρωση καθαρίζει και τις τέσσερις και τη δήλωση του ενοικιαστή', Object.keys(patch).length === 6 && patch.tenant_declared === false && patch.tenant_declared_at === null);
   }
   {
     const { db, calls } = fakeDb();

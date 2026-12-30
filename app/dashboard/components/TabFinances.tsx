@@ -25,6 +25,7 @@
 import { navLabel } from '@/lib/nav/labels';
 import { useEffect, useState } from 'react';
 import { Btn, Segmented } from '@/components/Theme';
+import { useTeamRight } from './useTeamRight';
 import { Paper } from '@/components/Paper';
 import ExpenseLedger from './ExpenseLedger';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -113,6 +114,7 @@ export default function TabFinances({
   const [view, setViewState] = useState<View>(readView);
   // Τα αγγλικά των Δαπανών και το όνομα της καρτέλας, ή `null` στα ελληνικά.
   const E = useAppEn('expenses');
+  const right = useTeamRight();
   const S = useAppEn('shell');
   const tabName = S ? S.nav.finances : navLabel('finances');
   const setView = (v: View) => { setViewState(v); writeView(v); };
@@ -169,7 +171,8 @@ export default function TabFinances({
   ];
   const active: View | 'contracts' = contracts ? 'contracts' : view;
   // Η κύρια ενέργεια ζει στη σειρά των φίλτρων του καθολικού (ExpenseLedger, `newAction`).
-  const newExpense = (onNewExpense ?? onScan)
+  // Σε ακίνητο της ομάδας νέα δαπάνη γράφει μόνο ο ιδιοκτήτης.
+  const newExpense = (onNewExpense ?? onScan) && right === 'own'
     ? <Btn variant="primary" size="lg" className="fin-new" onClick={onNewExpense ?? onScan}>{E ? E.newExpense : 'Νέα δαπάνη'}</Btn>
     : null;
 

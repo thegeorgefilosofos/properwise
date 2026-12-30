@@ -30,9 +30,11 @@ export function usePropertyRentTax(
   propertyId: string, userId: string, profileType: 'individual' | 'professional' | undefined,
   /** `isIndividualTaxpayer(profileType, legalForm)`: η εταιρεία δεν έχει κλίμακα ενοικίων στη βραχυχρόνια. */
   individual = true,
+  /** Αλλάζει όταν αποθηκεύτηκε το ακίνητο: ο φόρος ξαναδιαβάζεται. */
+  reloadKey = 0,
 ): PropertyRentTax | null {
   const [result, setResult] = useState<{ key: string; tax: PropertyRentTax | null } | null>(null);
-  const key = `${propertyId}|${userId}|${profileType ?? ''}|${individual}`;
+  const key = `${propertyId}|${userId}|${profileType ?? ''}|${individual}|${reloadKey}`;
 
   const load = useCallback(async () => {
     const today = athensToday();
@@ -56,7 +58,7 @@ export function usePropertyRentTax(
         return [p.id, {
           rents: rents.filter(r => r.property_id === p.id),
           stays: stays.filter(st => st.property_id === p.id),
-          leaseMonthly: Number(t?.monthly_rent) || null,
+          leaseMonthly: Number(t?.monthly_rent) || null, leases: t?.leases,
           targetMonthly: targetMonthlyOf(rcById.get(p.id), p.target_rent),
           viaBank: t ? t.e_payment !== false : true,
         }];

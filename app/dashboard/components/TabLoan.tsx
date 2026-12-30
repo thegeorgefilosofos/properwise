@@ -33,6 +33,7 @@ import { useAppEn } from '@/lib/i18n/appEn'
 // Υπολογιστής διαβάζει ο ίδιος το πραγματικό ενοίκιο (rent_config) από τη βάση.
 export default function TabLoan({propertyId,userId,propertyValue,propertySqm,propertyYearBuilt,profileType='individual',plan='free'}:LoanProps) {
   const LN = useAppEn('loan');
+  const SH = useAppEn('shell');
   // «Χωρίς στοιχεία» συγκρίνεται στα ελληνικά· φαίνεται στη γλώσσα της οθόνης.
   const nr = (v: string) => (LN && v === NO_RATE ? LN.noData : v);
   const {
@@ -79,7 +80,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
           το μενού και τη Νόα: δεν επινοείται δεύτερο εδώ.
           Κρυφό ΟΠΤΙΚΑ, όχι από τον αναγνώστη — η οθόνη έχει ήδη τη δική της
           κεφαλίδα και δεν αλλάζει ούτε ένα εικονοστοιχείο. */}
-      <h1 className="sr-only">{navLabel('loan')}</h1>
+      <h1 className="sr-only">{SH ? SH.nav.loan : navLabel('loan')}</h1>
 
       {/* Header — compact, premium, ήσυχο. Χωρίς υπότιτλο πηγής: κάθε τιμή της
           λωρίδας λέει ήδη τη δική της περίοδο και η πηγή της στο `title`. */}

@@ -57,3 +57,12 @@ export function matchScore(it: { label: string; hint?: string; keywords?: string
   if (q.every(alts => hit(head, alts) || hit(rest, alts))) return 1;
   return 0;
 }
+
+/**
+ * Κάθε λέξη της αναζήτησης υπάρχει κάπου στο κείμενο ακόμη και στη μέση λέξης. Για
+ * σύντομες λίστες (επιλογέας ακινήτου), όπου το «περιέχει» δεν φέρνει άσχετα.
+ */
+export function foldedIncludes(text: string, q: string): boolean {
+  const hay = fold(text);
+  return q.trim().split(/\s+/).every(w => hay.includes(fold(w)));
+}
