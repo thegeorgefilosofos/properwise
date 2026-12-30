@@ -319,7 +319,8 @@ async function main() {
     ok('πρώτη είσοδος: ο τίτλος λέει τον σκοπό, όχι το έγγραφο', /<h1[^>]*>Το πρώτο σου ακίνητο<\/h1>/.test(el));
     ok('πρώτη είσοδος: καμία κάρτα δεν είναι δευτερεύουσα (κανένα «Δεν έχεις Ε9;», κανένα κύριο κουμπί πριν από την επιλογή)', !el.includes('Δεν έχεις Ε9') && !/<button[^>]*data-variant="primary"/.test(el));
     ok('πρώτη είσοδος: η επιλογή αρχείου του Ε9 υπάρχει στην οθόνη', /<input[^>]*type="file"/.test(el));
-    ok('πρώτη είσοδος: στα αγγλικά χωρίς ελληνικό γράμμα', !GREEK.test(en.replace(/<[^>]+>/g, ' ')));
+    ok('πρώτη είσοδος: στα αγγλικά χωρίς ελληνικό γράμμα', !GREEK.test(strip(en).replace(/<[^>]+>/g, ' ')));
+    ok('πρώτη είσοδος: η γλώσσα αλλάζει από την πρώτη οθόνη', /<button[^>]*lang="en"[^>]*>English</.test(el) && /<button[^>]*lang="el"[^>]*>Ελληνικά</.test(en));
     ok('πρώτη είσοδος: ίδια δομή στις δύο γλώσσες', (el.match(/<button/g) ?? []).length === (en.match(/<button/g) ?? []).length);
   }
 
@@ -917,13 +918,13 @@ async function main() {
   // ── Φάση 9: ο Λογαριασμός και η γρήγορη καταχώρηση ───────────────────
   const S9 = SETTINGS_EN;
   ok('ειδοποιήσεις συσκευής: κάθε λόγος στα αγγλικά', JSON.stringify(Object.keys(S9.device.reasons).sort()) === JSON.stringify(Object.keys(ENABLE_REASONS).sort()));
-  const acts = ['password_changed', 'mfa_enabled', 'mfa_disabled', 'signed_out_all', 'org_renamed', 'member_invited', 'member_role_changed', 'member_revoked', 'member_edit_granted', 'member_edit_revoked', 'lease_declaration_submitted'];
+  const acts = ['password_changed', 'mfa_enabled', 'mfa_disabled', 'signed_out_all', 'org_renamed', 'member_invited', 'member_role_changed', 'member_revoked', 'member_edit_granted', 'member_edit_revoked', 'member_left', 'dpa_accepted', 'property_deleted', 'accountant_level', 'accountant_revoked', 'lease_declaration_submitted'];
   for (const a of acts) {
     const row = { id: 'a', action: a, created_at: '2026-11-30T10:00:00Z', actor_email: null, metadata: { email: 'm@example.gr', role: 'admin', reference: '123' } } as never;
     const en = activityEn(S9.activity, row);
     ok(`δραστηριότητα «${a}»: αγγλικά`, en !== a && !GREEK.test(en) && activityLabel(row) !== a);
   }
-  ok('δραστηριότητα: άγνωστη ενέργεια, το κλειδί όπως στα ελληνικά', activityEn(S9.activity, { action: 'x_y', metadata: {} } as never) === 'x_y');
+  ok('δραστηριότητα: άγνωστη ενέργεια, ποτέ το κλειδί', !activityEn(S9.activity, { action: 'x_y', metadata: {} } as never).includes('x_y') && !activityLabel({ action: 'x_y', metadata: {} } as never).includes('x_y'));
   const writeEn = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(WriteToUs, { en: S9.writeUs })));
   const writeEl = renderToStaticMarkup(createElement(WriteToUs, {}));
   // Φάση 13: οι δύο φόρμες έχουν πια δικό τους λεξικό· τίποτα δεν μένει ελληνικό.

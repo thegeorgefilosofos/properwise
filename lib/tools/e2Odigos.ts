@@ -106,7 +106,7 @@ export function e2Guide(i: E2GuideInput): E2Guide {
     ? { ...base, grossIncome: own, incomeSource: 'own_use', lines: base.lines.map((l, k) => (k === 0 ? { ...l, gross: own, source: 'own_use' as const } : l)) }
     : base;
   const official = e2OfficialRows(property, row, 1)[0] ?? [];
-  const cells = E2_COLUMNS.map((c, k) => ({ no: c.no, label: c.label, value: official[k] === undefined || official[k] === null ? '' : String(official[k]) }));
+  const cells = E2_COLUMNS.map((c, k) => ({ no: c.no, label: c.label, value: official[k] === undefined || official[k] === null ? '' : typeof official[k] === 'number' ? String(official[k]).replace('.', ',') : String(official[k]) }));
   return { cells, e1: buildE1Summary([row]), gross: row.grossIncome, months: row.months };
 }
 

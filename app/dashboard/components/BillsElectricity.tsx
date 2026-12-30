@@ -1,5 +1,6 @@
 'use client';
 
+import AmountInput from '@/app/dashboard/components/AmountInput';
 import { useState, useMemo, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as billStore from '@/lib/data/bills';
@@ -671,11 +672,11 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
                     μήνα», δηλαδή ακίνητο που δεν καίει ρεύμα — αντί για «δεν
                     έχει συμπληρωθεί». Η ίδια αρχή με τα ποσά: το άγνωστο δεν
                     γράφεται μηδέν. */}
-                <input type="number" aria-label={`${m}, κιλοβατώρες`} min={0} value={kwhHistory[i] || ''} placeholder=""
+                <AmountInput kind="number" aria-label={`${m}, κιλοβατώρες`} value={kwhHistory[i] || ''} placeholder=""
                   style={histInputStyle(i === currentMonth, hoveredMonth === i)}
                   onMouseEnter={() => setHoveredMonth(i)} onMouseLeave={() => setHoveredMonth(null)}
-                  onChange={e => {
-                    const h = [...kwhHistory]; h[i] = e.target.value;
+                  onValue={v => {
+                    const h = [...kwhHistory]; h[i] = v;
                     setKwhHistory(h); save({ kwhHistory: h });
                   }}/>
               </div>

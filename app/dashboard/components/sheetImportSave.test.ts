@@ -7,6 +7,8 @@ import { tenantFormOf, propertyRowOf, hasPastRent, saveSheet, undoSheetTenant } 
 import { tenantFormProblem, tenantRow } from './TabTenantTypes';
 import { SHEET_EL } from './sheetImportWords';
 import { MYAADE_EN } from '@/lib/i18n/en/app/myaade';
+import { athensToday } from '@/lib/core/time';
+import type { TenantsRow } from '@/lib/supabase/tables';
 
 /** Έγκυρο ΑΦΜ που φτιάχνεται τη στιγμή της δοκιμής (guard-fixture-identities). */
 const AFM = (() => { const b = '09000004'; return b + String((([...b].reduce((a, c, i) => a + Number(c) * 2 ** (8 - i), 0)) % 11) % 10); })();
@@ -65,10 +67,35 @@ const main = async () => {
     eq(`καταχώρηση (πληρωμένα: ${paidSoFar})`, res.ok && [res.created.length, res.tenants, res.failures], [2, 1, []]);
     eq('καταγραφή ως φύλλο', (writes.find(w => w.table === 'myaade_imports')?.body as { kind: string }).kind, 'sheet');
     const rent = writes.filter(w => w.table === 'rent_payments' && w.op === 'upsert').map(w => w.body as { paid: boolean; paid_date?: string; due_date: string }[]);
-    eq('οι δόσεις γεννιούνται απλήρωτες', rent[0].length > 0 && rent[0].every(r => !r.paid), true);
-    eq('πληρωμένες στη λήξη τους μόνο αν το είπε ο χρήστης', rent[1]?.every(r => r.paid && r.paid_date === r.due_date) ?? false, paidSoFar);
+    const now = athensToday(), due = rent[0].filter(r => r.due_date <= now), later = rent[0].filter(r => r.due_date > now);
+    eq('μία εγγραφή δόσεων, οι μελλοντικές απλήρωτες', [rent.length, due.length > 0, later.every(r => !r.paid)], [1, true, true]);
+    eq('πληρωμένες στη λήξη τους μόνο αν το είπε ο χρήστης', due.every(r => r.paid && r.paid_date === r.due_date), paidSoFar);
     const log = writes.filter(w => w.table === 'myaade_imports' && w.op === 'update').pop()?.body as { replaced: { t: string; paid: number }[] };
     eq('η αναίρεση ξέρει τον ενοικιαστή και τις πληρωμές του', [log.replaced.length, log.replaced[0].t, log.replaced[0].paid > 0], [1, 'tenant', paidSoFar]);
+  }
+  // ΕΝΤΕΚΑ ΑΚΙΝΗΤΑ: λίγα αιτήματα, πρόοδος που φαίνεται (ήταν 26 ως 44 δευτερόλεπτα, ένα ένα).
+  const eleven = buildSheetDrafts(readSheet(toTable('Ακίνητο;Ενοικιαστής;Ενοίκιο;Έναρξη;Χρήση\n' + Array.from({ length: 11 }, (_, i) => `Διαμέρισμα ${i + 1};Ενοικιαστής ${'ΑΒΓΔΕΖΗΘΙΚΛ'[i]}Α;500;1/1/2025;Κατάστημα`).join('\n'))), [], 20).drafts;
+  {
+    const { db, writes } = recorder();
+    const steps: number[] = [];
+    const res = await saveSheet(db, { userId: 'u', drafts: eleven, found: 11, known: [], occupied: new Set(), paidSoFar: true, onProgress: d => steps.push(d) });
+    eq('έντεκα ακίνητα και ενοικιαστές', res.ok && [res.created.length, res.tenants, res.failures], [11, 11, []]);
+    const n = (t: string, op: string) => writes.filter(w => w.table === t && w.op === op).length;
+    eq('ένα αίτημα για τα ακίνητα, τρία για ενοικιαστές και δόσεις', [n('user_properties', 'insert'), n('tenants', 'insert'), n('rent_payments', 'upsert')], [1, 3, 3]);
+    eq('η πρόοδος: 0, 5, 10, 11', steps, [0, 5, 10, 11]);
+    eq('ο τύπος γράφεται', (writes.find(w => w.table === 'user_properties')?.body as { prop_type: string }[]).every(r => r.prop_type === 'shop'), true);
+  }
+  // Η ΕΙΣΑΓΩΓΗ ΚΟΠΗΚΕ: ο ενοικιαστής υπάρχει χωρίς δόσεις. Το ίδιο φύλλο τον συμπληρώνει, δεν τον παρακάμπτει.
+  {
+    const known = [{ id: 'p1', name: past[0].name, address: past[0].address, atak: null }];
+    const again = buildSheetDrafts(readSheet(toTable('Ακίνητο;Ενοικιαστής;Ενοίκιο;Έναρξη\nΟδός Παραδείγματος 1;Μαρία Παπαδοπούλου;500;1/1/2025')), known, 5).drafts;
+    const old = { id: 't-old', property_id: 'p1', full_name: 'Μαρία Παπαδοπούλου', monthly_rent: 500, lease_start: '2025-01-01', rent_due_day: 1 } as unknown as TenantsRow;
+    for (const [unfinished, want] of [[[old], [0, 1, 0, true]], [[{ ...old, full_name: 'Άλλος Άνθρωπος' }], [0, 0, 0, false]]] as const) {
+      const { db, writes } = recorder();
+      const res = await saveSheet(db, { userId: 'u', drafts: again, found: 1, known, occupied: new Set(['p1']), unfinished, paidSoFar: false });
+      const rent = writes.filter(w => w.table === 'rent_payments').flatMap(w => w.body as { tenant_id: string }[]);
+      eq('μισή εισαγωγή: δόσεις στον ίδιο ενοικιαστή, ποτέ δεύτερος', res.ok && [res.tenants, res.resumed, writes.filter(w => w.table === 'tenants').length, rent.length > 0 && rent.every(r => r.tenant_id === 't-old')], want);
+    }
   }
   eq('άλλες πληρωμές από όσες έγραψε η εισαγωγή: μένει', [await undoSheetTenant(fakeDb(3), 'u')({ t: 'tenant', id: 't', property_id: 'p', paid: 2 }), calls.length], [false, 0]);
   await undoSheetTenant(fakeDb(2), 'u')({ t: 'tenant', id: 't', property_id: 'p', paid: 2 });

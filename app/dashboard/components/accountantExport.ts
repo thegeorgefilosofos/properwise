@@ -20,7 +20,7 @@ import type {
   AccountantStatementLine, AccountantMovement,
 } from './accountantTypes';
 import { XLSX, setCell, autoWidths, wrapColumns, bannerRow, downloadWorkbook, printTitles, sheetFinish, workbookBytes, sectionSheet, moveSheetFirst } from './xlsxStyle';
-import { FMT, S, ROW, MARGINS, money, moneySigned, percent, type Cell } from './sheetFormat';
+import { FMT, S, ROW, MARGINS, percent, type Cell } from './sheetFormat';
 import { supplyLabel, reverseChargeVat, reverseCharge, VAT_STANDARD, type Supply } from '@/lib/tax/placeOfSupply';
 import {
   myDataHint, myDataCell, pendingGroups, EXPENSE_CLASS_LABEL, INVOICE_TYPE_LABEL,
@@ -65,6 +65,8 @@ export interface AccountantBundleInput {
   // δεν δανείζεται την τιμή του διπλανού.
   ownerName?: string;
   ownerAfm?: string;
+  /** Ποσοστό ιδιοκτησίας. Κάτω από 100, όλα τα ποσά είναι στο μερίδιο και γράφεται μία φορά. */
+  ownershipPct?: number;
   statementLines: AccountantStatementLine[];
   provisionMonthly: number;
   /** Επιχειρηματική βραχυχρόνια: γιατί λείπει ο φόρος εισοδήματος (lib/facts/strBusiness.ts). */
@@ -127,6 +129,17 @@ export interface DossierNarrative {
 const supplyCell = (s: string | null | undefined): string =>
   s === 'domestic' || s === 'intra_eu' || s === 'third_country' ? supplyLabel(s) : '';
 
+// ΤΑ ΠΟΣΑ ΕΙΝΑΙ ΑΡΙΘΜΟΙ ΜΕ ΜΟΡΦΗ ΕΥΡΩ (FMT.eur), ΟΠΩΣ ΣΤΟ exportXlsx.ts. Γράφονταν
+// ως κείμενο «2.110,00€», οπότε το SUM του λογιστή έβγαζε μηδέν.
+const amount = (n?: number | null): number => roundHalfUp(n ?? 0, 2);
+const eurCell = (n?: number | null): Cell => ({ v: amount(n), t: 'n', z: FMT.eur });
+/** Βάζει τη μορφή ευρώ σε όσα από τα κελιά `cols` της γραμμής έχουν αριθμό. */
+const eurRow = (ws: XLSX.WorkSheet, r: number, cols: readonly number[]) => {
+  for (const c of cols) {
+    const v = (ws[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
+    if (typeof v === 'number') setCell(ws, r, c, eurCell(v));
+  }
+};
 const toDate = (d: string): Date | string => { const t = new Date(d + 'T00:00:00'); return isNaN(t.getTime()) ? d : t; };
 /** Το φύλλο αναφοράς, ονομασμένο ΜΙΑ φορά: το φύλλο και η παραπομπή σε αυτό. */
 const COMBO_SHEET = 'Επιτρεπτοί συνδυασμοί ΑΑΔΕ';
@@ -290,7 +303,7 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
     ];
     const aoa: (string | number)[][] = [
       [`ΚΑΤΑΣΤΑΣΗ ΑΠΟΤΕΛΕΣΜΑΤΩΝ ΧΡΗΣΗΣ ${year}`],
-      [idLine],
+      [inp.ownershipPct != null && inp.ownershipPct < 100 ? `${idLine} · Ποσά στο μερίδιο ${percent(inp.ownershipPct)}` : idLine],
       [],
       ['ΑΠΟΤΕΛΕΣΜΑ ΧΡΗΣΗΣ'],
       ['Περιγραφή', 'Ποσό'],
@@ -310,7 +323,7 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
       const txtS = r.kind === 'result' ? S.totTxt : r.kind === 'subtotal' ? S.strongTxt : r.kind === 'memo' ? MEMO_TXT : S.txt;
       const numS = r.kind === 'result' ? S.totNum : r.kind === 'subtotal' ? S.strongNum : r.kind === 'memo' ? MEMO_NUM : S.num;
       setCell(ws, rr, 0, { s: txtS });
-      setCell(ws, rr, 1, { v: moneySigned(r.amount ?? 0), t: 's', s: numS }); // κείμενο «€» με κόμμα
+      setCell(ws, rr, 1, { ...eurCell(r.amount), s: numS });
     });
     ws['!cols'] = autoWidths(ws, { headRow: HR }).cols;
     ws['!margins'] = { ...MARGINS };
@@ -432,8 +445,8 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
       setCell(ws, r, C_COUNTRY, { s: CODE_TXT });
       setCell(ws, r, C_SUPPLY, { s: S.txt });
       if (C_MYDATA >= 0) setCell(ws, r, C_MYDATA, { s: S.txt });             // Χαρακτηρισμός myDATA
-      // Έσοδα/Έξοδα ως κείμενο «€» με κόμμα (ίδια εμφάνιση σε κάθε Excel).
-      for (const c of [C_IN, C_EX]) { const cell = ws[enc(r, c)] as Cell | undefined; if (cell && typeof cell.v === 'number') setCell(ws, r, c, { v: money(cell.v), t: 's', s: S.num }); else setCell(ws, r, c, { s: S.num }); }
+      // Έσοδα/Έξοδα ως αριθμοί, για να τα αθροίζει ο λογιστής.
+      for (const c of [C_IN, C_EX]) { const cell = ws[enc(r, c)] as Cell | undefined; if (cell && typeof cell.v === 'number') setCell(ws, r, c, { ...eurCell(cell.v), s: S.num }); else setCell(ws, r, c, { s: S.num }); }
     }
     // ΣΥΝΟΛΑ ΚΑΙ ΚΑΘΑΡΟ, ΜΕ ΤΗ ΓΡΑΜΜΗ ΝΑ ΤΡΕΧΕΙ ΠΕΡΑ ΠΕΡΑ. Στυλίζονταν μόνο οι
     // στήλες που είχαν κείμενο ή ποσό, οπότε η μεσαία γραμμή του συνόλου έσπαγε
@@ -444,13 +457,13 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
     // το αποτέλεσμα. Ήταν αντίστροφα εδώ και σωστά στην κατάσταση
     // αποτελεσμάτων: το ίδιο πάχος γραμμής έλεγε άλλο πράγμα σε κάθε φύλλο.
     for (let c = 0; c < NC; c++) setCell(ws, totalR, c, { s: c === C_IN || c === C_EX ? S.strongNum : S.strongTxt });
-    setCell(ws, totalR, C_IN, { v: money(sumIn), t: 's' });
-    setCell(ws, totalR, C_EX, { v: money(sumEx), t: 's' });
+    setCell(ws, totalR, C_IN, eurCell(sumIn));
+    setCell(ws, totalR, C_EX, eurCell(sumEx));
     // ΤΟ ΚΑΘΑΡΟ ΔΕΝ ΕΙΝΑΙ ΕΣΟΔΟ. Καθόταν κάτω από την επικεφαλίδα «Έσοδα» και
     // διαβαζόταν ως έσοδο· απλώνεται στις δύο στήλες των ποσών, γιατί είναι η
     // διαφορά τους και δεν ανήκει σε καμία.
     for (let c = 0; c < NC; c++) setCell(ws, netR, c, { s: c === C_IN || c === C_EX ? S.totNum : S.totTxt });
-    setCell(ws, netR, C_IN, { v: moneySigned(roundHalfUp((sumIn - sumEx), 2)), t: 's' });
+    setCell(ws, netR, C_IN, eurCell(sumIn - sumEx));
     (ws['!merges'] ||= []).push({ s: { r: netR, c: C_IN }, e: { r: netR, c: C_EX } });
     {
       const { cols, wrap } = autoWidths(ws, { headRow: HR, max: 56 });
@@ -540,11 +553,11 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
         head: moved
           ? ['Κωδικός', 'Ονομασία κατά τον νόμο', 'Αντιστοιχία ΕΓΛΣ', 'Κατηγορίες της χρονιάς', 'Κινήσεις', 'Ποσό']
           : ['Κωδικός', 'Ονομασία κατά τον νόμο', 'Αντιστοιχία ΕΓΛΣ'],
-        numeric: moved ? [4, 5] : [],
+        numeric: moved ? [4, 5] : [], formats: moved ? { 5: FMT.eur } : {},
         rows: ELP_ALL.map(a => {
           const u = per.get(a.code);
           if (!moved) return [a.code, a.name, eglsOf(a.code)];
-          return [a.code, a.name, eglsOf(a.code), u ? [...u.cats].join(', ') : '', u ? u.n : '', u ? money(u.v) : ''];
+          return [a.code, a.name, eglsOf(a.code), u ? [...u.cats].join(', ') : '', u ? u.n : '', u ? amount(u.v) : ''];
         }),
         notes: [
           ...(capitalised.length ? [`${capitalised.join(', ')}: ${CAPITALISATION_NOTE}`] : []),
@@ -590,11 +603,11 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
       const thisYear = rows.find(r => r.year === year);
       return [
         a.elp, a.name, a.source, a.acquired ? grDate(a.acquired) : '',
-        money(a.cost), a.land ? money(a.land) : '', money(depreciableBase(a)),
+        amount(a.cost), a.land ? amount(a.land) : '', amount(depreciableBase(a)),
         pct(a.rate),
-        thisYear ? money(thisYear.charge) : '',
-        last ? money(last.accumulated) : '',
-        money(closingValue(a, year)),
+        thisYear ? amount(thisYear.charge) : '',
+        last ? amount(last.accumulated) : '',
+        amount(closingValue(a, year)),
         // Η εκκρεμότητα λέει ΓΙΑΤΙ λείπει ο πίνακας. Ένα κενό χωρίς εξήγηση
         // διαβάζεται ως «δεν αποσβένεται», που είναι άλλο πράγμα.
         [missingFor(a), a.candidate ? 'Υποψήφιο για κεφαλαιοποίηση' : ''].filter(Boolean).join(' · '),
@@ -613,11 +626,11 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
       // μπορούσε να αποκλίνει από τα δύο που το ορίζουν.
       const base = t.cost - t.land;
       registry.push([
-        '', `Σύνολο ${t.code} ${t.name}`, '', '', money(t.cost), t.land ? money(t.land) : '', money(base), '',
+        '', `Σύνολο ${t.code} ${t.name}`, '', '', amount(t.cost), t.land ? amount(t.land) : '', amount(base), '',
         // Κενό και όχι «0,00€» όταν κανένα πάγιο της ομάδας δεν αποσβένεται:
         // το μηδέν διαβάζεται ως «δεν αποσβένεται», ενώ η αλήθεια είναι ότι
         // λείπει ο συντελεστής.
-        t.charge ? money(t.charge) : '', base - t.closing ? money(base - t.closing) : '', money(t.closing), '',
+        t.charge ? amount(t.charge) : '', base - t.closing ? amount(base - t.closing) : '', amount(t.closing), '',
       ]);
       subtotalRows.push(cursor); cursor++;
     }
@@ -628,15 +641,17 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
       closing: totals.reduce((s, t) => s + t.closing, 0),
     };
     const grandBase = grand.cost - grand.land;
-    registry.push(['', 'ΣΥΝΟΛΑ', '', '', money(grand.cost), grand.land ? money(grand.land) : '', money(grandBase), '',
-      grand.charge ? money(grand.charge) : '', grandBase - grand.closing ? money(grandBase - grand.closing) : '', money(grand.closing), '']);
+    registry.push(['', 'ΣΥΝΟΛΑ', '', '', amount(grand.cost), grand.land ? amount(grand.land) : '', amount(grandBase), '',
+      grand.charge ? amount(grand.charge) : '', grandBase - grand.closing ? amount(grandBase - grand.closing) : '', amount(grand.closing), '']);
     const grandRow = cursor;
+    // Οι στήλες ποσών του μητρώου· η 7 είναι ο συντελεστής.
+    const REG_EUR = [4, 5, 6, 8, 9, 10];
 
     // ── Ο πίνακας αποσβέσεων ανά έτος ────────────────────────────────────
     const scheduleRows: (string | number)[][] = [];
     for (const a of sorted) {
       for (const r of depreciationSchedule(a, year)) {
-        scheduleRows.push([a.elp, a.name, r.year, r.months, money(r.opening), money(r.charge), money(r.accumulated), money(r.closing)]);
+        scheduleRows.push([a.elp, a.name, r.year, r.months, amount(r.opening), amount(r.charge), amount(r.accumulated), amount(r.closing)]);
       }
     }
 
@@ -688,13 +703,16 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
       for (let c = 0; c < NC; c++) {
         setCell(ws, r, c, { s: c >= 4 && c <= 10 ? (strong ? S.strongNum : S.num) : (strong ? S.strongTxt : S.txt) });
       }
+      eurRow(ws, r, REG_EUR);
     }
     for (let c = 0; c < NC; c++) setCell(ws, grandRow, c, { s: c >= 4 && c <= 10 ? S.totNum : S.totTxt });
+    eurRow(ws, grandRow, REG_EUR);
     bannerRow(ws, schedHeadR - 1, NC, S.section);
     for (let c = 0; c < 8; c++) setCell(ws, schedHeadR, c, { s: S.head });
     ws['!rows'][schedHeadR] = { hpt: ROW.head };
     for (let r = schedR; r < schedR + scheduleRows.length; r++) {
       for (let c = 0; c < 8; c++) setCell(ws, r, c, { s: c >= 2 ? S.num : S.txt });
+      eurRow(ws, r, [4, 5, 6, 7]);
     }
     bannerRow(ws, lawHeadR - 1, NC, S.section);
     for (let c = 0; c < 6; c++) setCell(ws, lawHeadR, c, { s: S.head });
@@ -747,7 +765,7 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
     const sumRc = rows.reduce((t, e) => t + rcOf(e), 0);
     const totals = (label: string) => {
       const r: (string | number)[] = Array(NC).fill('');
-      r[3] = label; r[11] = money(sumVal); r[12] = money(sumRc);
+      r[3] = label; r[11] = amount(sumVal); r[12] = amount(sumRc);
       return r;
     };
     // Σύνολα ανά χαρακτηρισμό: η γραμμή που ζητά ο λογιστής όταν συμφωνεί τα
@@ -762,7 +780,7 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
       .sort((a, b) => (a[0] || 'ω').localeCompare(b[0] || 'ω'))
       .map(([k, v]) => [
         k ? CATEGORY_CODE[k as ExpenseClass] : '', k ? `${k} ${EXPENSE_CLASS_LABEL[k as ExpenseClass]}` : 'Χωρίς χαρακτηρισμό',
-        v.n, money(v.v),
+        v.n, amount(v.v),
       ]);
     const aoa: (string | number | Date)[][] = [
       [`ΧΑΡΑΚΤΗΡΙΣΜΟΙ myDATA ${year}`],
@@ -818,13 +836,14 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
       for (const c of [4, 5]) setCell(ws, r, c, { s: { ...S.txt, alignment: { horizontal: 'center', vertical: 'center' } } });
       for (const c of [11, 12]) {
         const cell = ws[encM(r, c)] as Cell | undefined;
-        if (cell && typeof cell.v === 'number') setCell(ws, r, c, { v: money(cell.v), t: 's', s: S.num });
+        if (cell && typeof cell.v === 'number') setCell(ws, r, c, { ...eurCell(cell.v), s: S.num });
         else setCell(ws, r, c, { s: S.num });
       }
     }
     const totR = last + 1;
     for (let c = 0; c <= 10; c++) setCell(ws, totR, c, { s: S.strongTxt });
     for (const c of [11, 12, 13]) setCell(ws, totR, c, { s: c === 13 ? S.strongTxt : S.strongNum });
+    eurRow(ws, totR, [11, 12]);
     // Οι πίνακες του έτους: επικεφαλίδα ενότητας, γραμμή στηλών, δεδομένα.
     const secA = totR + 2, headA = secA + 1;
     bannerRow(ws, secA, NC, S.section);
@@ -833,6 +852,7 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
       const r = headA + 1 + i;
       setCell(ws, r, 0, { s: S.txt }); setCell(ws, r, 1, { s: S.txt });
       setCell(ws, r, 2, { s: S.num }); setCell(ws, r, 3, { s: S.num });
+      eurRow(ws, r, [3]);
     }
     for (const r of [headA + 1 + classRows.length + 1, headA + 2 + classRows.length + 1]) bannerRow(ws, r, NC, S.sub);
     {
@@ -1068,11 +1088,11 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
           ...(papers.length ? [{
             title: 'ΤΑ ΧΑΡΤΙΑ ΠΟΥ ΣΥΝΟΔΕΥΟΥΝ ΤΟΝ ΦΑΚΕΛΟ',
             head: ['Α/Α', 'Αρχείο', 'Ημερομηνία', 'Εκδότης', 'ΑΦΜ', 'Κατηγορία', 'Αξία', 'Γραμμή στις «Κινήσεις»'],
-            numeric: [0, 4, 6, 7],
+            numeric: [0, 4, 6, 7], formats: { 6: FMT.eur },
             rows: papers.map(p => [
               p.label, p.file, p.paper.docDate ? grDate(p.paper.docDate) : '',
               p.paper.supplier || p.paper.title || '', p.paper.afm || '', p.paper.category || '',
-              Number.isFinite(Number(p.paper.amount)) && Number(p.paper.amount) !== 0 ? money(Number(p.paper.amount)) : '',
+              Number.isFinite(Number(p.paper.amount)) && Number(p.paper.amount) !== 0 ? amount(Number(p.paper.amount)) : '',
               p.row ?? '',
             ]),
             notes: [
@@ -1137,8 +1157,8 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
           ...(afmGroups.length ? [{
             title: `ΔΑΠΑΝΕΣ ΧΩΡΙΣ ΑΦΜ ΠΡΟΜΗΘΕΥΤΗ (${afmGroups.length})`,
             head: ['Κατηγορία', 'Δαπάνες', 'Αξία', 'Παράδειγμα'],
-            numeric: [1, 2],
-            rows: afmGroups.map(m => [m.category, m.count, money(m.amount), m.sample]),
+            numeric: [1, 2], formats: { 2: FMT.eur },
+            rows: afmGroups.map(m => [m.category, m.count, amount(m.amount), m.sample]),
             notes: ['Ο λογιστής δεν καταχωρεί δαπάνη χωρίς αντισυμβαλλόμενο. Το ΑΦΜ διαβάζεται μόνο του από τα παραστατικά που σαρώνονται στην εφαρμογή· για τις παραπάνω χρειάζεται το χαρτί ή το ΑΦΜ του εκδότη.'],
           }] : []),
           {
@@ -1209,11 +1229,11 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
             // Το πλήθος μπαίνει δίπλα στη λέξη του, όπου και ανήκει.
             title: 'ΣΥΝΟΛΑ ΕΤΟΥΣ',
             head: ['Κατηγορία', 'Ποσό'],
-            numeric: [1],
+            numeric: [1], formats: { 1: FMT.eur },
             rows: [
-              [`Έσοδα (${moves(income.length)})`, money(sum(income))],
-              [`Έξοδα (${moves(expenses.length)})`, money(sum(expenses))],
-              ['Καθαρό', money(sum(income) - sum(expenses))],
+              [`Έσοδα (${moves(income.length)})`, amount(sum(income))],
+              [`Έξοδα (${moves(expenses.length)})`, amount(sum(expenses))],
+              ['Καθαρό', amount(sum(income) - sum(expenses))],
             ],
             totals: [2],
           },
@@ -1299,7 +1319,8 @@ export function dossierFiles(inp: DossierExportInput): ZipFile[] {
   // Υπολογίζονται ΜΙΑ φορά και μοιράζονται σε τρία σημεία: τη στήλη των
   // κινήσεων, το φύλλο των δικαιολογητικών και τα ίδια τα ονόματα των αρχείων.
   const papers = filePapers(inp.attachments ?? [], book.map(e => ({
-    date: e.date, amount: e.amount, afm: afmCell(e) || null,
+    // Το χαρτί γράφει όλο το ποσό, το βιβλίο το μερίδιο.
+    date: e.date, amount: e.full ?? e.amount, afm: afmCell(e) || null,
   })));
 
   return [

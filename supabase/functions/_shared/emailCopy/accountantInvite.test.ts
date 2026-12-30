@@ -5,6 +5,7 @@
 // μας: δεν λέει «ο λογιστής σου», δείχνει την επιβεβαιωμένη διεύθυνση του
 // αποστολέα, το όνομα μόνο ως «δηλώνει» και ποτέ στο θέμα. Εχει υποσέλιδο
 // με πολιτική απορρήτου (εύρημα C).
+import { ACCOUNTANT_SEES } from '../../../../lib/accountant/whatTheySee.ts'
 import { readFileSync, readdirSync } from 'node:fs'
 import { LIFECYCLE } from './lifecycle.ts'
 import { ACCOUNTANT_INVITE_RETENTION_DAYS } from '../accountantInvite.ts'
@@ -23,7 +24,7 @@ ok('το θέμα έχει τη διεύθυνση, όχι το ελεύθερο
 ok('κανένα «ο λογιστής σου» σε θέμα ή κείμενο', !/λογιστής σου/i.test(out.subject + text))
 ok('το όνομα μόνο ως «δηλώνει»', text.includes('δηλώνει «ΑΑΔΕ Τμήμα Ελέγχου»'))
 ok('«Δέξου μόνο αν γνωρίζεις τον αποστολέα»', text.includes('Δέξου μόνο αν γνωρίζεις τον αποστολέα'))
-ok('λέει τι θα δει', text.includes('ΑΦΜ') && text.includes('μισθωτήρια'))
+ok('λέει τι θα δει', text.includes(ACCOUNTANT_SEES))
 ok('σύνδεσμος πολιτικής απορρήτου', /href="https:\/\/properwise\.gr\/privacy"/.test(out.html) && text.includes('Πολιτική απορρήτου'))
 ok('λέει πόσο κρατιέται η διεύθυνση, από τη σταθερά', text.includes(`${ACCOUNTANT_INVITE_RETENTION_DAYS} ημέρες`))
 ok('νομική βάση: έννομο συμφέρον, άρθρο 6§1στ', text.includes('έννομο συμφέρον') && text.includes('6§1στ'))

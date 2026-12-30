@@ -183,6 +183,19 @@ function leadMult(date: string, today?: string, booked?: Set<string>): number {
   return 1;
 }
 
+/**
+ * Η τιμή μέσα στα όρια του ιδιοκτήτη. Εφαρμόζεται ΜΕΤΑ τη στρογγύλευση στο
+ * πεντάευρο: με κατώτατο 42€ η πρόταση έβγαινε 40€.
+ */
+const clampPrice = (price: number, b: { min?: number; max?: number }): number => {
+  const top = b.max != null && b.max > 0 ? Math.min(price, b.max) : price;
+  return b.min != null && b.min > 0 ? Math.max(top, b.min) : top;
+};
+
+/** Τα δύο όρια αντιφάσκουν; Κενό (0) σημαίνει «χωρίς όριο». */
+export const boundsConflict = (min: number, max: number): boolean => min > 0 && max > 0 && max < min;
+export const BOUNDS_CONFLICT = 'Το ανώτατο όριο είναι κάτω από το κατώτατο. Διόρθωσέ το για να αποθηκευτεί.';
+
 const round5 = (x: number) => Math.max(1, Math.round(x / 5) * 5);
 
 /** Υπολογίζει προτεινόμενη τιμή για μία ημέρα, με πλήρη ανάλυση παραγόντων. */
@@ -236,14 +249,10 @@ export function priceForDate(date: string, opts: PricingOptions): DayPrice {
     source: 'οι δικές σου κρατήσεις ±3 ημέρες (χειροκίνητες και από iCal)',
   });
 
-  let price = opts.base * seasonMult * dowMult * holidayMult * lm * occ;
-
-  // Guardrails ιδιοκτήτη
-  if (opts.min != null && opts.min > 0) price = Math.max(price, opts.min);
-  if (opts.max != null && opts.max > 0) price = Math.min(price, opts.max);
+  const price = clampPrice(round5(opts.base * seasonMult * dowMult * holidayMult * lm * occ), opts);
 
   return {
-    date, dow, base: opts.base, price: round5(price), factors,
+    date, dow, base: opts.base, price, factors,
     season: monthSeason(m), isWeekend,
     isHoliday: !!holidayName, holidayName: holidayName || undefined,
     booked: !!opts.bookedDates?.has(date),
@@ -381,7 +390,7 @@ export interface Gap {
 }
 
 /** Εντοπίζει συνεχόμενα διαθέσιμα διαστήματα (κενά) προς πλήρωση, με προτεινόμενη τιμή. */
-export function findGaps(rows: DayPrice[], today?: string): Gap[] {
+export function findGaps(rows: DayPrice[], today?: string, bounds: { min?: number; max?: number } = {}): Gap[] {
   const gaps: Gap[] = [];
   let i = 0;
   while (i < rows.length) {
@@ -397,7 +406,7 @@ export function findGaps(rows: DayPrice[], today?: string): Gap[] {
     const soon = today ? (new Date(start).getTime() - new Date(today).getTime()) / 86400000 <= 14 : false;
     const hard = run.length <= 3 && prevBooked && nextBooked;
     const disc = hard ? 0.82 : soon ? 0.90 : 0.95; // μεγαλύτερη έκπτωση σε δύσκολα/κοντινά κενά
-    gaps.push({ start, end, nights: run.length, avgPrice: avg, fillPrice: Math.max(1, Math.round(avg * disc / 5) * 5), season: run[Math.floor(run.length / 2)].season, soon, hard });
+    gaps.push({ start, end, nights: run.length, avgPrice: avg, fillPrice: clampPrice(round5(avg * disc), bounds), season: run[Math.floor(run.length / 2)].season, soon, hard });
   }
   return gaps;
 }

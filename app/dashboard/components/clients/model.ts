@@ -51,7 +51,7 @@ export interface IcalFeed {
 export interface Checkin {
   id: string; full_name: string; created_at: string | null;
   id_number: string | null; nationality: string | null; birth_date: string | null;
-  phone: string | null; arrival_date: string | null;
+  phone: string | null; email: string | null; arrival_date: string | null;
   guests_count: number | null; accepts_rules: boolean | null;
 }
 
@@ -95,12 +95,18 @@ export interface StayForm {
   damages: boolean; damage_cost: string; damage_note: string; damage_item_id: string;
   notes: string;
 }
-export const emptyStay = (): StayForm => ({
-  property_id: '', check_in: '', check_out: '', nights: '', guests: '', nightly_rate: '',
+export const emptyStay = (propertyId = ''): StayForm => ({
+  property_id: propertyId, check_in: '', check_out: '', nights: '', guests: '', nightly_rate: '',
   channel: 'direct', gross_guest_paid: '', platform_fee: '', climate_levy: '',
   legacyTotal: '', basis: 'unknown', declared: false, declared_at: '',
   damages: false, damage_cost: '', damage_note: '', damage_item_id: '', notes: '',
 });
+
+/** Το ακίνητο μιας νέας διαμονής: το ανοιχτό, αλλιώς το μοναδικό. Με πολλά και
+ *  χωρίς ανοιχτό διαλέγει ο χρήστης: δεν μαντεύουμε σε ποιο έμεινε κάποιος. */
+export function stayPreselect(props: ReadonlyArray<{ id: string }>, open?: string | null): string {
+  return props.find(p => p.id === open)?.id || (props.length === 1 ? props[0].id : '');
+}
 
 /**
  * ΤΟ ΑΚΙΝΗΤΟ ΠΟΥ ΔΙΑΛΕΓΕΙ ΤΟ ΠΑΡΑΘΥΡΟ ΤΗΣ ΣΥΝΔΕΣΗΣ ΗΜΕΡΟΛΟΓΙΟΥ. Από την κάρτα

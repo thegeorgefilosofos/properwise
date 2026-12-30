@@ -4,7 +4,7 @@
 // Μπορεί να το πληκτρολογήσει, να το επικολλήσει από παλιό μήνυμα, ή να μείνει
 // από προηγούμενη έκδοση της εφαρμογής. Καμία τιμή δεν επιτρέπεται να ρίξει τον
 // πίνακα — και καμία δεν επιτρέπεται να μπει αυτούσια σε επόμενο σύνδεσμο.
-import { parseNavHash, formatNavHash, shouldPush, readLaunchShortcut, backTarget, navState } from './history'
+import { parseNavHash, formatNavHash, shouldPush, readLaunchShortcut, settleLaunch, backTarget, navState } from './history'
 
 let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
@@ -144,6 +144,21 @@ ok('αφαίρεση ακινήτου → εγγραφή', shouldPush(L('a', 'p'
   ok('ξένη κατάσταση ιστορικού → γονέας', backTarget('checklist', { foo: 'calendar' })?.history === false)
   ok('άκυρη καρτέλα στην κατάσταση → γονέας', backTarget('checklist', navState('<x>'))?.tab === 'overview')
   ok('ίδια καρτέλα στην κατάσταση → γονέας', backTarget('checklist', navState('checklist'))?.tab === 'overview')
+}
+
+// ── Ο ΔΡΟΜΟΛΟΓΗΤΗΣ ΞΑΝΑΓΡΑΦΕΙ ΤΗ ΔΙΕΥΘΥΝΣΗ ΤΗΣ ΕΚΚΙΝΗΣΗΣ (30/12/2026) ─────────
+{
+  const K = ['overview', 'accounting', 'finances']
+  const at = (search: string, hash = '') => ({ pathname: '/dashboard', search, hash })
+  ok('το ?tab= που ξαναγράφτηκε γίνεται hash', settleLaunch(at('?tab=accounting'), '#accounting', K) === '/dashboard#accounting')
+  ok('και χωρίς όσα κράτησε η φόρτωση (μαλακή πλοήγηση)', settleLaunch(at('?tab=accounting'), null, K) === '/dashboard#accounting')
+  ok('η διεύθυνση που έχασε και τα δύο παίρνει ό,τι ζητήθηκε', settleLaunch(at(''), '#accounting', K) === '/dashboard#accounting')
+  ok('όποιος διάλεξε ήδη καρτέλα μένει εκεί', settleLaunch(at('', '#finances'), '#accounting', K) === null)
+  ok('όλα στη θέση τους: καμία εγγραφή', settleLaunch(at('', '#accounting'), '#accounting', K) === null)
+  ok('χωρίς συντόμευση: καμία εγγραφή', settleLaunch(at('?utm_source=x'), null, K) === null)
+  ok('τα άλλα κλειδιά επιζούν', settleLaunch(at('?tab=accounting&utm_source=x'), null, K) === '/dashboard?utm_source=x#accounting')
+  ok('το action καθαρίζεται, το hash μένει', settleLaunch(at('?action=scan', '#finances'), null, K) === '/dashboard#finances')
+  ok('άγνωστη καρτέλα: καθαρίζεται χωρίς hash', settleLaunch(at('?tab=xyz'), null, K) === '/dashboard')
 }
 
 console.log(fail === 0 ? `✓ navHistory: ${pass} έλεγχοι πέρασαν` : `✗ navHistory: ${fail} απέτυχαν από ${pass + fail}`)

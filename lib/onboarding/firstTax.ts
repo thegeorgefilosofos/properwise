@@ -60,13 +60,15 @@ export const isRented = (s: PropertyStatus): boolean => s === 'rent_long' || s =
 
 /**
  * Ο φόρος ενοικίων ενός ακινήτου χωρίς ακόμη εισπράξεις: ο ίδιος υπολογισμός με
- * την Επισκόπηση, για έναν ιδιώτη με αυτό το ένα ακίνητο.
+ * την Επισκόπηση, για έναν ιδιώτη με αυτό το ένα ακίνητο. Μακροχρόνια μίσθωση που
+ * αρχίζει μέσα στη χρονιά μετρά μόνο τους μήνες της: από 01/12 είναι ένα ενοίκιο, όχι δώδεκα.
  */
-export function firstTaxOf(p: FirstTaxProperty, today: string, others: readonly TaxpayerPropInput[] = []): FirstTax {
+export function firstTaxOf(p: FirstTaxProperty, today: string, others: readonly TaxpayerPropInput[] = [], leaseStart?: string | null): FirstTax {
   const status = readStatus(p);
   const year = Number(today.slice(0, 4));
   const monthly = positive(p.target_rent);
-  const income = new Map([[p.id, { rents: [], stays: [], targetMonthly: monthly || null, viaBank: true }]]);
+  const months = status === 'rent_long' && leaseStart?.startsWith(`${year}-`) ? 13 - Number(leaseStart.slice(5, 7)) : 12;
+  const income = new Map([[p.id, { rents: [], stays: [], targetMonthly: monthly * (months / 12) || null, viaBank: true }]]);
   const r = propertyRentTax({ props: [p], propertyId: p.id, ownerClientIds: null, income, year, today });
   const enfia = positive(p.enfia);
   return {

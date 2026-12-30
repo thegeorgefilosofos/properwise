@@ -55,6 +55,16 @@ export function confirmFromQuery(search: string): Exclude<ConfirmOutcome, 'ok'> 
   return v === 'elsewhere' || v === 'failed' ? v : null
 }
 
+/** Η σύνδεση μετά τη διαγραφή του λογαριασμού: η οθόνη λέει ότι έγινε, στη γλώσσα της εφαρμογής. */
+export const deletedLanding = (en: boolean): string => `${en ? '/en' : ''}/login?account=deleted`
+
+export const DELETED_SAY = 'Ο λογαριασμός διαγράφηκε.'
+
+/** Ήρθε μόλις από διαγραφή λογαριασμού; */
+export function deletedFromQuery(search: string): boolean {
+  try { return new URLSearchParams(search).get('account') === 'deleted' } catch { return false }
+}
+
 /**
  * «Επιβεβαίωσα το email» στην καρτέλα της εγγραφής: η σύνδεση με τα στοιχεία
  * που μόλις γράφτηκαν. Η μη επιβεβαιωμένη διεύθυνση λέγεται χωριστά, γιατί

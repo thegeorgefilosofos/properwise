@@ -29,7 +29,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ExpensesRow } from '@/lib/supabase/tables';
-import type { DbError } from '@/lib/supabase/writeResult';
+import { isOwnKeyTaken, type DbError } from '@/lib/supabase/writeResult';
 import { classifyExpense } from '@/lib/expenses/classify';
 // ΤΟ `rows` ΠΑΙΡΝΕΙ ΨΕΥΔΩΝΥΜΟ: το αρχείο έχει ήδη δικό του `row()` (χτίζει τη
 // γραμμή προς τη βάση) και παραμέτρους με το όνομα `rows` στις εγγραφές.
@@ -345,6 +345,16 @@ export function markBillPaid(
   db: Db, billId: string,
 ): PromiseLike<{ data: { id: string }[] | null; error: { message?: string; code?: string } | null }> {
   return db.from(TABLE).update({ paid: true }).eq('bill_id', billId).select('id');
+}
+
+/**
+ * Μία γραμμή με αναγνωριστικό που έφτιαξε η φόρμα, όσες φορές κι αν σταλεί. Αν η
+ * πρώτη εγγραφή έγινε αλλά χάθηκε η απάντηση, η δεύτερη βρίσκει το κλειδί πιασμένο
+ * και γράφει πάνω στην ίδια γραμμή ό,τι δείχνει τώρα η φόρμα.
+ */
+export async function addOnce(db: Db, r: Partial<ExpenseRow>, id: string): Promise<{ error: DbError | null }> {
+  const { error } = await db.from(TABLE).insert({ ...r, id });
+  return isOwnKeyTaken(error) ? update(db, id, r) : { error };
 }
 
 /** Μία δαπάνη, με το αναγνωριστικό της πίσω. */

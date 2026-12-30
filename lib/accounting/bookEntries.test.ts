@@ -68,5 +68,28 @@ const expenses = [
   ok('χωρίς ακίνητα: κανένα αρχείο', accountantYearFile({ year: 2026, owner: 'Χ', formatId: null, properties: [] }) === null);
 }
 
+// ── Συνιδιοκτησία 50%: όλος ο φάκελος στο μερίδιο ─────────────────────────
+{
+  const lease = Array.from({ length: 11 }, (_, i) => ({ paid: true, amount: 425.5, paid_date: `2026-${String(i + 2).padStart(2, '0')}-01`, due_date: null, period_year: 2026, period_month: i + 2, tenant_id: 't' }));
+  const tenants = new Map([['t', { full_name: 'Ενοικιαστής Α', afm: '090000045' }]]);
+  const b = propertyBook({ rent: lease, stays: [], ownershipPct: 50, tenants, expenses: [
+    { date: '2026-02-10', amount: 124, category: 'Επισκευές', vat_amount: 24 },
+    { date: '2026-02-11', amount: 80, category: 'Επισκευές', paid_by: 'tenant' },
+    { date: '2026-02-12', amount: 100, category: 'Επισκευές', paid_by: 'co_owner', share_percent: 30 },
+  ] }, 2026);
+  const sum = (t: string) => Math.round(b.filter(x => x.type === t).reduce((s, x) => s + x.amount, 0) * 100) / 100;
+  ok('τα ενοίκια στο μερίδιο, όπως το Ε2', sum('income') === 2340.25);
+  ok('οι δαπάνες με τον κανόνα της Λογιστικής', sum('expense') === 92);
+  ok('ο ΦΠΑ ακολουθεί το μερίδιο', b.some(x => x.amount === 62 && x.vat === 12));
+  ok('το χαρτί ταιριάζει με όλο το ποσό', b.filter(x => x.type === 'income').every(x => x.full === 425.5));
+  const f = (formatId: string | null) => accountantYearFile({ year: 2026, owner: 'Ι. Δοκιμής', formatId, properties: [{ rent: lease, stays: [], expenses: [], ownershipPct: 50, tenants }] });
+  const csv = f(null);
+  ok('CSV: ο ενοικιαστής με το ΑΦΜ του', csv?.kind === 'csv' && csv.text.includes(';Ενοικιαστής Α;090000045;') && csv.text.includes('212,75') && !csv.text.includes('ΧΩΡΙΣ'));
+  const py = f('pylon_kiniseis');
+  ok('Pylon: το έσοδο μένει χωρίς συναλλασσόμενο', py?.kind === 'xlsx' && py.rows.some(r => r[3] === 'ΧΩΡΙΣ ΑΝΤΙΣΥΜΒΑΛΛΟΜΕΝΟ') && !py.rows.some(r => r[3] === 'Ενοικιαστής Α'));
+  const none = accountantYearFile({ year: 2026, owner: 'Χ', formatId: null, properties: [{ rent: lease, stays: [], expenses: [] }] });
+  ok('άγνωστος ενοικιαστής: τίποτα επινοημένο', none?.kind === 'csv' && none.text.includes('ΧΩΡΙΣ ΑΝΤΙΣΥΜΒΑΛΛΟΜΕΝΟ;000000000'));
+}
+
 console.log(`bookEntries: ${pass} ok, ${fail} λάθος`);
 if (fail) process.exit(1);

@@ -418,12 +418,19 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
     if (loadedSignature.current === null) loadedSignature.current = insSignature;
   }, [loading, insSignature]);
 
+  // ΟΤΙ ΕΚΚΡΕΜΕΙ ΓΡΑΦΕΤΑΙ ΣΤΗΝ ΕΞΟΔΟ (30/12/2026). Οποιος έγραφε τη λήξη και άλλαζε
+  // αμέσως οθόνη ή ακίνητο έχανε τη γραφή: ο καθαρισμός ακύρωνε τα 1200 χιλιοστά.
+  // Η εκκρεμότητα κρατά το δικό της `propertyId`, άρα πάει στο σωστό ακίνητο.
+  const pendingSync = useRef<(() => void) | null>(null);
+  useEffect(() => () => { const write = pendingSync.current; pendingSync.current = null; write?.(); }, [propertyId]);
+
   useEffect(() => {
     if (!propertyId || loading) return;
+    pendingSync.current = null;
     if (loadedSignature.current === null) return;        // δεν κατοχυρώθηκε ακόμη βάση
     if (insSignature === loadedSignature.current) return; // τίποτα δεν άλλαξε
     if (propertySyncTimer.current) clearTimeout(propertySyncTimer.current);
-    propertySyncTimer.current = setTimeout(async () => {
+    const write = async () => {
       // ΓΡΑΦΟΥΜΕ ΜΟΝΟ Ο,ΤΙ ΞΕΡΟΥΜΕ, ΠΟΤΕ null ΠΑΝΩ ΑΠΟ ΥΠΑΡΧΟΥΣΑ ΤΙΜΗ.
       //
       // Ο ΚΙΝΔΥΝΟΣ, ΣΥΓΚΕΚΡΙΜΕΝΑ: όταν το σαρωμένο ασφαλιστήριο ανήκει σε
@@ -440,7 +447,10 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
       if (!Object.keys(patch).length) return;
       const { error } = await properties.update(supabase, propertyId, patch, userId);
       setSyncError(!!error);
-    }, 1200); // debounce, αποφυγή write σε κάθε keystroke
+    };
+    pendingSync.current = () => { void write(); };
+    // debounce, αποφυγή write σε κάθε keystroke
+    propertySyncTimer.current = setTimeout(() => { pendingSync.current = null; void write(); }, 1200);
     return () => { if (propertySyncTimer.current) clearTimeout(propertySyncTimer.current); };
   }, [propertyId, loading, insSignature, insCompany?.label, insCost, insRenewalDate, supabase, userId]);
 
@@ -712,7 +722,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
           μετρούσε το «Άλλη Ασφαλιστική» (δεν είναι εταιρεία) και τις μάρκες
           Anytime και Magenta δίπλα στην Interamerican και τη Hellas Direct
           (βλ. `countInsurers`). */}
-      {detectedPropertyType && (
+      {show('insurance') && detectedPropertyType && (
         <div style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
           <span style={{ color: 'var(--text-secondary)' }}>
             Ανιχνεύθηκε τύπος ακινήτου: <strong style={{ color: 'var(--accent)' }}>{detectedPropertyType}</strong>, εμφανίζονται {countInsurers(relevantCompanies)} σχετικές ασφαλιστικές εταιρείες.
@@ -983,6 +993,8 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
           {(parseFloat(effectiveSqm) > 0 && parseFloat(insPropValue) > 0) && (
             <div style={{ marginBottom: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                {/* Χωρίς κανένα πρόγραμμα με τιμή δεν γράφεται «0 προγράμματα από 0 ασφαλιστικές». */}
+                {(quotesLoading || liveQuotes.length > 0) && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: quotesLoading ? 'var(--text-tertiary)' : liveQuotes.length > 0 ? 'var(--accent)' : 'var(--border-default)', flexShrink: 0, transition: 'background 0.3s' }}/>
                   <span title="Εκτιμήσεις ασφαλίστρων ανά εταιρεία και πρόγραμμα" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans }}>
@@ -998,6 +1010,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
                     Ενδεικτικές τιμές, όχι προσφορές
                   </span>
                 </div>
+                )}
                 <div style={{ display: 'flex', gap: 6 }}>
                   {/* chip-group: φίλτρο. Φιλτράρει τη λίστα των τιμών από κάτω,
                       δεν ρωτά τίποτα (scripts/guard-choice-chips.mjs). */}

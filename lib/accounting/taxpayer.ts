@@ -65,9 +65,18 @@ export function sameTaxpayer<T extends TaxpayerProperty>(
  * ΜΕΤΡΑ Η ΔΗΛΩΜΕΝΗ ΚΑΤΑΣΤΑΣΗ, ΟΧΙ ΟΙ ΔΙΑΜΟΝΕΣ. Ακίνητο που έφυγε από τη
  * βραχυχρόνια μέσα στη χρονιά δεν μετρά: ο νόμος λέει «εκμισθώνουν τρία (3) ή
  * περισσότερα ακίνητα» χωρίς να λέει πότε μέσα στο έτος. Το ερώτημα μένει ανοιχτό.
+ *
+ * ΕΠΑΓΓΕΛΜΑΤΙΑΣ ΧΩΡΙΣ ΚΑΡΤΕΛΕΣ «ΙΔΙΟΚΤΗΤΗΣ» (30/12/2026): τα ακίνητα χωρίς
+ * σύνδεση μετρούν ως του κατόχου, όπως όταν υπάρχουν καρτέλες για άλλα. Μετρούσε
+ * το καθένα μόνο του, οπότε με τρία βραχυχρόνια έβγαινε φόρος με την κλίμακα.
+ * Αφορά ΜΟΝΟ το πλήθος: η `sameTaxpayer` δεν ενώνει ποσά, για να μη μπει ξένο
+ * ενοίκιο στην κλίμακα κανενός. Ακίνητο με `client_id` που δεν ξέρουμε σε ποιον
+ * δείχνει (η λίστα είναι κενή ή δεν διαβάστηκε) μένει μόνο του.
  */
 export function shortTermCountOf(
   props: readonly (TaxpayerProperty & StatusRow)[], propertyId: string, ownerClientIds: ReadonlySet<string> | null,
 ): number {
-  return sameTaxpayer(props, propertyId, ownerClientIds).filter(p => readStatus(p) === 'rent_short').length
+  const unlinked = ownerClientIds?.size === 0 && props.some(p => p.id === propertyId && !p.client_id)
+  const mine = unlinked ? props.filter(p => !p.client_id) : sameTaxpayer(props, propertyId, ownerClientIds)
+  return mine.filter(p => readStatus(p) === 'rent_short').length
 }

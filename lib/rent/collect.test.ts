@@ -1,5 +1,5 @@
 // npx tsx lib/rent/collect.test.ts
-import { collectableLines, allViaBank, type CollectableRent } from './collect';
+import { collectableLines, uncollectedRent, allViaBank, type CollectableRent } from './collect';
 
 let p = 0, f = 0;
 const ok = (c: boolean, m: string) => { if (c) p++; else { f++; console.error('✗', m); } };
@@ -81,6 +81,21 @@ eq(collectableLines([r({ amount: null })], nameOf, TODAY).length, 0, 'ούτε �
   ok(!allViaBank(lines, id => id === 't1'), 'ΜΙΑ μίσθωση σε μετρητά αρκεί για να μην προεπιλεγεί η τράπεζα');
   ok(!allViaBank(lines, () => false), 'και με καμία, ασφαλώς όχι');
   ok(!allViaBank([], () => true), 'χωρίς γραμμές δεν υπάρχει ομοφωνία να δηλωθεί');
+}
+
+// ── Τα ανείσπρακτα σε ευρώ, σύνολο και ανά ακίνητο ──────────────────────────
+{
+  const rows: CollectableRent[] = [
+    { id: '1', property_id: 'a', amount: 500.1, due_date: '2026-10-01', paid: false },
+    { id: '2', property_id: 'a', amount: 500.2, due_date: '2026-11-01', paid: false },
+    { id: '3', property_id: 'b', amount: 300, due_date: '2026-11-01', paid: false },
+    { id: '4', property_id: 'b', amount: 300, due_date: '2026-10-01', paid: true },
+    { id: '5', property_id: 'b', amount: 300, due_date: '2027-01-01', paid: false },
+  ];
+  const u = uncollectedRent(collectableLines(rows, id => id, '2026-12-30'));
+  eq(u.total, 1300.3, 'σύνολο: ούτε πληρωμένες ούτε μελλοντικές');
+  eq(u.byProperty.get('a'), 1000.3, 'ανά ακίνητο');
+  eq(u.byProperty.get('b'), 300, 'το δεύτερο ακίνητο');
 }
 
 console.log(`\nrent/collect.ts — ${p} passed, ${f} failed`);

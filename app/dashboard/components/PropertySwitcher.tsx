@@ -33,6 +33,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { T } from '@/components/Theme';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { foldedIncludes } from './shell/commandMatch';
 
 export interface SwitchItem {
   id: string;
@@ -86,10 +87,9 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
   const searchable = items.length > SEARCH_FROM;
 
   const shown = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (!t) return items;
-    return items.filter(i =>
-      i.name.toLowerCase().includes(t) || (i.address || '').toLowerCase().includes(t));
+    // Τόνοι, κεφαλαία και greeklish δεν μετρούν, όπως στη μπάρα εντολών (⌘K).
+    if (!q.trim()) return items;
+    return items.filter(i => foldedIncludes(`${i.name} ${i.address || ''}`, q));
   }, [items, q]);
 
   // Το άνοιγμα ξεκινά ΠΑΝΤΑ από το ενεργό: το ↓ μετά το άνοιγμα πάει στο
@@ -163,7 +163,9 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
     width: 320, maxWidth: 'calc(calc(100vw / var(--zoom, 1)) - 32px)',
     background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)',
     borderRadius: T.radius.popup, boxShadow: 'var(--shadow-lg)',
-    maxHeight: 'calc(calc(100vh / var(--zoom, 1)) - 80px)', overflowY: 'auto', overscrollBehavior: 'contain',
+    // ΚΑΙ Η ΚΑΤΩ ΜΠΑΡΑ ΑΦΑΙΡΕΙΤΑΙ: στο τηλέφωνο σκέπαζε το «Διαγραφή ακινήτου» και
+    // δεν πατιόταν. Χωρίς μπάρα η μεταβλητή δεν υπάρχει και αφαιρείται μηδέν.
+    maxHeight: 'calc(100dvh / var(--zoom, 1) - 80px - var(--nav-h, 0px) - env(safe-area-inset-bottom, 0px))', overflowY: 'auto', overscrollBehavior: 'contain',
   };
 
   return (

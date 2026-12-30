@@ -23,6 +23,10 @@ export function settingsRow<T extends { [K in keyof T]: string | null | undefine
   return out;
 }
 
+/** Το αντίστροφο: η γραμμή της βάσης στη φόρμα, με το null ως ''. Μόνο τα πεδία της φόρμας. */
+export const settingsForm = <T extends object>(empty: T, row: Record<string, unknown>): T =>
+  Object.fromEntries(Object.entries(empty).map(([k, v]) => [k, row[k] ?? v])) as T;
+
 /** Υπάρχει κάτι να γραφτεί; Αλλιώς δεν φτιάχνουμε κενή γραμμή. */
 export const hasAnySetting = <T extends { [K in keyof T]: string | null | undefined }>(form: T): boolean =>
   Object.values(settingsRow(form)).some(v => v !== null);

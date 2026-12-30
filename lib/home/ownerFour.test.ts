@@ -1,6 +1,6 @@
 // Τεστ για τα τέσσερα της αρχικής του ιδιοκτήτη: ΕΝΦΙΑ, φόρος ενοικίων, ενοίκια, λογιστής.
 // Τα ποσά των παραδειγμάτων είναι είσοδοι· ό,τι ελέγχεται είναι το πώς διαβάζονται.
-import { ownerFour, ownerFourText, leaseMonthsIn } from './ownerFour'
+import { ownerFour, ownerFourText, leaseMonthsIn, ownShareLine } from './ownerFour'
 import { fe, grDate } from '../core/format'
 
 let passed = 0, failed = 0
@@ -57,6 +57,10 @@ ok('ΕΝΦΙΑ: η γραμμή λέει δόση, ημερομηνία και �
   t.enfia.note === `11η δόση ${grDate('2026-11-30')} · ${fe(10.79)}`)
 ok('φόρος: τίτλος', t.tax.title === 'Φόρος ενοικίων 2026')
 ok('φόρος: λέει ότι είναι εκτίμηση και για ποια δήλωση', t.tax.note === 'Εκτίμηση για τη δήλωση του 2027')
+const co = ownerFour({ ...base, rentTax: 3420, ownTax: 1710 })
+ok('συνιδιοκτησία: το μερίδιο δίπλα στο ποσό όλου του ακινήτου',
+  ownerFourText(co, { year: 2026, fe, date: grDate }).tax.note === `Εκτίμηση για τη δήλωση του 2027 · όλου του ακινήτου, δικός σου ${fe(1710)}`)
+ok('συνιδιοκτησία, αγγλικά', ownerFourText(co, { year: 2026, fe, date: grDate }, 'en').tax.note.endsWith(`whole property, your share ${fe(1710)}`))
 ok('ενοίκια: τίτλος', t.rent.title === 'Ενοίκια που μπήκαν')
 ok('ενοίκια: από πόσα', t.rent.note === `από ${fe(5400)} του 2026`)
 ok('ενοίκια: η τιμή γραμμένη με fe', t.rent.value === fe(3600))
@@ -98,6 +102,9 @@ ok('δεν διαβάστηκε: ο φόρος λέει ότι περιμένε�
 ok('δεν διαβάστηκε: τα ενοίκια το ίδιο', unread.rent.value === 'Δεν διαβάστηκε')
 ok('δεν διαβάστηκε: καμία μπάρα', ownerFour({ ...base, unread: true }).rent.share === null)
 ok('δεν διαβάστηκε: ο ΕΝΦΙΑ μένει (έρχεται από τα στοιχεία του ακινήτου)', unread.enfia.value === fe(129.5))
+
+ok('συνιδιοκτησία: το μερίδιο σε μία γραμμή', ownShareLine(50, 4680.5, 666.98, fe) === `Δικό σου 50%: έσοδα ${fe(2340.25)}, φόρος ${fe(333.49)}`)
+ok('το ίδιο στα αγγλικά, χωρίς φόρο', ownShareLine(33.33, 300, null, fe, true) === `Your 33.33%: income ${fe(99.99)}`)
 
 ok('κανένα κείμενο δεν λέει «βοηθός»', JSON.stringify(t).indexOf('βοηθ') < 0)
 

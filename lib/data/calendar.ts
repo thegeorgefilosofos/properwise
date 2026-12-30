@@ -611,6 +611,30 @@ export async function setRentDuePaid(
   return next ? update(db, ev.id, { recurrence_exdates: next }) : { error: null };
 }
 
+/** Το ίδιο για πολλές δόσεις μαζί: μία ανάγνωση και μία εγγραφή ανά υπενθύμιση, όχι δύο ανά δόση. */
+export async function setRentDuePaidMany(
+  db: Db, items: readonly { tenantId: string; propertyId: string; year: number; month: number }[],
+): Promise<{ error: DbError | null }> {
+  if (!items.length) return { error: null };
+  const sourceOf = (tenantId: string) => `tenant:${tenantId}:rent_due`;
+  const { rows, error } = await read<Pick<CalendarEventsRow, 'id' | 'source' | 'event_date' | 'recurrence_exdates' | 'recurring'>>(
+    db.from(TABLE).select('id,source,event_date,recurrence_exdates,recurring').in('source', [...new Set(items.map(i => sourceOf(i.tenantId)))]));
+  if (error) return { error };
+  const changed = [...new Set(items.map(i => sourceOf(i.tenantId)))].flatMap(source => {
+    // Η σειρά πρώτα, όπως στη `bySource`: η πληρωμένη ημέρα της κρατά την ίδια πηγή.
+    const own = rows.filter(r => r.source === source), ev = own.find(r => r.recurring) ?? own[0];
+    if (!ev?.event_date) return [];
+    let dates = ev.recurrence_exdates as string[] | null, moved = false;
+    for (const i of items) if (sourceOf(i.tenantId) === source) {
+      const next = applyExdate(dates, rentDueOccurrence(ev.event_date, i.year, i.month), true);
+      if (next) { dates = next; moved = true; }
+    }
+    return moved ? [{ id: ev.id, dates: dates ?? [] }] : [];
+  });
+  const done = await Promise.all(changed.map(c => update(db, c.id, { recurrence_exdates: c.dates })));
+  return { error: (done.find(d => d.error)?.error as DbError | undefined) ?? null };
+}
+
 /**
  * Το γεγονός μιας πηγής, με το σφάλμα ορατό. Το `bySource` γυρίζει `null` και
  * για «δεν υπάρχει» και για «δεν διαβάστηκε»· όποιος γράφει με βάση την

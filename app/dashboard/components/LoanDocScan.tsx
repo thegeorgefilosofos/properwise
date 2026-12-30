@@ -343,7 +343,8 @@ export default function LoanDocScan({ banks, euribor, defaultPropertyValue, onAp
         bank: best.bankName || ex?.bank || '', amount: needs.amount,
         rate: Number((best.effectiveRatePct ?? ex?.current_rate ?? 3.5).toFixed(2)),
         years: needs.years, rate_type: needs.ratePreference === 'variable' ? 'variable' : 'fixed',
-        property_value: needs.propertyValue, loan_type: needs.purpose,
+        // Μόνο αξία που γράφει το έγγραφο, όχι την προεπιλογή του υπολογιστή.
+        property_value: ex?.property_value || undefined, loan_type: needs.purpose,
         start_date: athensToday(), status: 'active',
         notes: `Από σάρωση στοιχείων δανειολήπτη${ex?.summary ? ` · ${ex.summary}` : ''}`,
       })

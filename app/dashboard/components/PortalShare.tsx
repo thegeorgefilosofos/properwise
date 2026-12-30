@@ -23,6 +23,7 @@ import { useLoad } from '@/app/hooks/useLoad';
 import { Toggle } from './UIComponents';
 import { confirmDialog } from '@/components/confirmBus';
 import PortalOwnerTools from './PortalOwnerTools';
+import { RENT_WORDS } from './rentWords';
 
 interface Req { id: string; title: string; description: string | null; contact: string | null; status: string; created_at: string; photos?: string[] | null; }
 
@@ -154,8 +155,9 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
   }, [propertyId, userId, supabase]);
 
   const saveLink = async () => {
-    setBusy(true);
     const v = payLink.trim();
+    if (v && !portalStore.normalPayLink(v)) { notifyError(RENT_WORDS.badPayLink); return; }
+    setBusy(true);
     const ok = await saved('Ο σύνδεσμος πληρωμής δεν αποθηκεύτηκε',
       portalStore.savePaymentLink(supabase, propertyId, userId, v));
     setBusy(false);
@@ -513,8 +515,8 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                       <div style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3, fontFamily: T.font.sans, fontWeight: 600, color: 'var(--text-tertiary)', marginBottom: 6 }}>Κωδικός προστασίας</div>
                       <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 8, lineHeight: 1.5 }}>Χωρίς αυτόν δεν ανοίγει η πύλη. Δώσ&apos; τον μόνο στον ενοικιαστή.</div>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        <input aria-label="Κωδικός PIN" value={pinInput} onChange={e => setPinInput(e.target.value)} inputMode="numeric" placeholder={pinSet ? 'Νέος κωδικός' : 'π.χ. 4 ψηφία'} style={{ flex: 1, minWidth: 140, background: 'var(--bg-base)', border: '1px solid var(--border-default)', borderRadius: T.radius.xs, padding: '9px 12px', fontSize: 12, color: 'var(--text-primary)', fontFamily: T.font.num, outline: 'none' }} />
-                        <Btn variant="primary" onClick={savePin} disabled={busy || !pinInput.trim()}>{pinSet ? 'Αλλαγή' : 'Ορισμός'}</Btn>
+                        <input aria-label="Κωδικός PIN" value={pinInput} onChange={e => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 8))} inputMode="numeric" placeholder={pinSet ? 'Νέος κωδικός' : '4 έως 8 ψηφία'} style={{ flex: 1, minWidth: 140, background: 'var(--bg-base)', border: '1px solid var(--border-default)', borderRadius: T.radius.xs, padding: '9px 12px', fontSize: 12, color: 'var(--text-primary)', fontFamily: T.font.num, outline: 'none' }} />
+                        <Btn variant="primary" onClick={savePin} disabled={busy || pinInput.length < 4}>{pinSet ? 'Αλλαγή' : 'Ορισμός'}</Btn>
                         {pinSet && <Btn variant="secondary" onClick={clearPin} disabled={busy}>Κατάργηση</Btn>}
                       </div>
                     </div>

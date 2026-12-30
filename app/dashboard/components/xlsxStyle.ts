@@ -11,7 +11,7 @@ import { downloadFile, safeFilename } from '@/lib/core/download';
 // ΤΟ ΚΑΘΑΡΟ ΣΤΥΛ ΖΕΙ ΔΙΠΛΑ ΚΑΙ ΔΕΝ ΞΑΝΑΕΞΑΓΕΤΑΙ ΑΠΟ ΕΔΩ. Μια επανεξαγωγή θα
 // έδινε στους πάντες έναν εύκολο δρόμο να πάρουν τη `money()` σέρνοντας μαζί
 // της τα 2,5 MB της βιβλιοθήκης — δηλαδή ακριβώς το σφάλμα που διορθώνεται.
-import { S, ROW, MARGINS, MARK_INDENT, type Cell } from './sheetFormat';
+import { FMT, S, ROW, MARGINS, MARK_INDENT, moneySigned, type Cell } from './sheetFormat';
 import { BRAND_MARK_PNG } from '@/lib/brand/mark';
 export { XLSX };
 
@@ -96,6 +96,8 @@ export function autoWidths(ws: XLSX.WorkSheet, opts: { headRow?: number; min?: n
   const text = (r: number, c: number): string => {
     const cell = ws[XLSX.utils.encode_cell({ r, c })] as Cell | undefined;
     if (!cell || cell.v == null) return '';
+    // Το ποσό μετριέται όπως φαίνεται («8.000,00€»), αλλιώς το Excel δείχνει «####».
+    if (typeof cell.v === 'number' && cell.z === FMT.eur) return moneySigned(cell.v);
     return cell.v instanceof Date ? 'dd/mm/yyyy' : String(cell.v);
   };
   const width: number[] = [];

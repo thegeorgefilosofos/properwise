@@ -1,5 +1,6 @@
 'use client';
 
+import AmountInput from '@/app/dashboard/components/AmountInput';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as expenses from '@/lib/data/expenses';
@@ -9,6 +10,7 @@ import { NumberInput, TextInput, DatePicker, CustomSelect } from './UIComponents
 import { T, fe, fd, fn, formGrid, fieldRow, fixedCols, InfoBanner, Card, EmptyState, fp, histInputStyle, ABSENT_SHORT, Bar, Btn, IconBtn } from '@/components/Theme';
 import { notifyOk } from '@/components/Toast';
 import { saved } from '@/components/dbWrite';
+import { useNarrow } from '@/components/useNarrow';
 import { HandCoins, BarChart3 } from 'lucide-react';
 import { athensToday } from '@/lib/core/time';
 import { MONTHS_SHORT } from '@/lib/core/months';
@@ -54,7 +56,7 @@ const COMMON_CATEGORIES: { key: string; label: string; payer: 'tenant' | 'owner'
 // Η γεωμετρία της στήλης του πεδίου, σε ένα σημείο: το πλάτος της στήλης και το
 // εσωτερικό περιθώριο του πεδίου. Το δεύτερο το χρειάζεται ΚΑΙ η επικεφαλίδα,
 // για να πέφτει πάνω από τα ψηφία και όχι πάνω από το περίγραμμα.
-const FIELD_COL = 150
+const FIELD_COL = 150, FIELD_COL_NARROW = 104
 const FIELD_PAD = 12
 // Το οριζόντιο γέμισμα κελιού της `.po-table` (globals.css) και το πλάτος της
 // στήλης του μεριδίου. Οι δύο σταθερές στήλες του πίνακα δηλώνονται ως
@@ -73,6 +75,8 @@ interface Props { propertyId: string; userId?: string; }
 
 export default function BillsCommon({ propertyId, userId = '' }: Props) {
   const supabase  = createClient();
+  const narrow    = useNarrow();
+  const pad       = narrow ? 8 : CELL_PAD;
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [mgmtType,     setMgmtType]     = useState('traditional');
@@ -134,7 +138,17 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [propertyId, userId]);
 
-  useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current); }, []);
+  // ΟΤΙ ΕΚΚΡΕΜΕΙ ΓΡΑΦΕΤΑΙ, ΔΕΝ ΠΕΤΙΕΤΑΙ (30/12/2026). Η έξοδος έκανε `clearTimeout` και
+  // ό,τι γράφτηκε στα τελευταία 800 χιλιοστά χανόταν σιωπηλά. Το ίδιο και η αλλαγή
+  // ακινήτου: η εκκρεμότητα ανήκει στο προηγούμενο και κρατά τον προορισμό της.
+  const pending = useRef<(() => void) | null>(null);
+  const flush = useCallback(() => {
+    if (saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null; }
+    const write = pending.current;
+    pending.current = null;
+    write?.();
+  }, []);
+  useEffect(() => flush, [flush, propertyId]);
 
   const FAILED = 'Οι ρυθμίσεις κοινοχρήστων δεν αποθηκεύτηκαν';
   const put = useCallback((patch: Record<string, unknown>, what = FAILED) =>
@@ -145,13 +159,14 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
   // πεδίο ποσού δεν αξίζει ένα αίτημα.
   const save = useCallback((patch: Record<string, unknown>) => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => { void put(patch); }, 800);
-  }, [put]);
+    pending.current = () => { void put(patch); };
+    saveTimer.current = setTimeout(flush, 800);
+  }, [put, flush]);
 
   // ══ ΚΑΙ Η ΑΝΑΜΟΝΗ ΑΚΥΡΩΝΟΤΑΝ ΑΠΟ ΤΗΝ ΕΞΟΔΟ, ΜΕ ΤΙΜΗΜΑ 1.800€ ══════════════
   // ΤΟ ΣΦΑΛΜΑ, ΒΗΜΑ ΒΗΜΑ. Το «Μεταφορά στις Δαπάνες» καταχωρεί την έκτακτη
   // δαπάνη ΑΜΕΣΩΣ κι μετά σημειώνει `transferredToExpenses: true` — μέσα από
-  // την ίδια αναμονή των 800 χιλιοστών. Το effect καθαρισμού από πάνω κάνει
+  // την ίδια αναμονή των 800 χιλιοστών. Το effect καθαρισμού από πάνω έκανε
   // `clearTimeout` στην αποπροσάρτηση. Οποιος πατούσε το κουμπί κι άλλαζε
   // αμέσως καρτέλα έχανε ΜΟΝΟ τη σημείωση: η δαπάνη των 1.800€ είχε ήδη γραφτεί.
   //
@@ -166,6 +181,7 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
   // πάνω παλιότερο στιγμιότυπο.
   const saveNow = useCallback((patch: Record<string, unknown>, what?: string) => {
     if (saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null; }
+    pending.current = null;
     return put(patch, what);
   }, [put]);
 
@@ -357,52 +373,53 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
           {/* ΤΟ ΕΛΑΧΙΣΤΟ ΠΛΑΤΟΣ ΒΓΑΙΝΕΙ ΑΠΟ ΤΙΣ ΣΤΗΛΕΣ, ΟΧΙ ΑΠΟ ΕΚΤΙΜΗΣΗ: 178 το
               πεδίο μαζί με τα γεμίσματα του κελιού, 138 το μερίδιο, 174 όσο θέλει
               η επικεφαλίδα «Βαρύνουν τον ενοικιαστή» σε δύο γραμμές. Κάτω από τα
-              490 ο πίνακας κυλά αντί να στριμωχτεί — στα 375 το πλέγμα άφηνε 12
-              εικονοστοιχεία στην ετικέτα της κατηγορίας. */}
+              490 ο πίνακας κυλά αντί να στριμωχτεί.
+              ΣΤΟ ΤΗΛΕΦΩΝΟ ΔΥΟ ΣΤΗΛΕΣ (30/12/2026): το μερίδιο γράφεται κάτω από την
+              κατηγορία. Με τρεις, είτε κοβόταν το πεδίο είτε έσπαγαν οι λέξεις. */}
           <div className="po-scroll-x">
-            <table className="po-table tbl-fixed" style={{ '--tbl-fs': 'var(--fs-sm)', '--tbl-min': '490px' }}>
+            <table className="po-table tbl-fixed" style={{ '--tbl-fs': 'var(--fs-sm)', '--tbl-min': narrow ? '0px' : '490px' }}>
               {/* Τα πλάτη του `gridTemplateColumns` ζουν πια εδώ. Το `tbl-fixed`
                   είναι απαραίτητο: χωρίς αυτό το `<colgroup>` είναι πρόταση και
                   το πλάτος το αποφασίζει το μακρύτερο λεκτικό της στήλης. */}
               <colgroup>
                 <col />
-                <col style={{ width: FIELD_COL + CELL_PAD * 2 }} />
-                <col style={{ width: SHARE_COL + CELL_PAD * 2 }} />
+                <col style={{ width: (narrow ? FIELD_COL_NARROW : FIELD_COL) + pad * 2 }} />
+                {!narrow && <col style={{ width: SHARE_COL + CELL_PAD * 2 }} />}
               </colgroup>
               <thead>
                 <tr>
-                  <th scope="col" style={{ color: 'var(--text-secondary)' }}>{payer === 'tenant' ? 'Βαρύνουν τον ενοικιαστή' : 'Βαρύνουν εσένα'}</th>
+                  <th scope="col" style={{ color: 'var(--text-secondary)', paddingInline: pad }}>{payer === 'tenant' ? 'Βαρύνουν τον ενοικιαστή' : 'Βαρύνουν εσένα'}</th>
                   {/* ═══ Η ΕΠΙΚΕΦΑΛΙΔΑ ΣΤΟΙΧΙΖΟΤΑΝ ΣΤΟ ΠΕΡΙΓΡΑΜΜΑ, Η ΤΙΜΗ ΣΤΟ ΜΕΛΑΝΙ
                       Τα ψηφία του πεδίου κάθονται 26 μέσα από την άκρη της στήλης:
                       14 το γέμισμα του κελιού και 12 του ίδιου του πεδίου. Με σκέτο
                       δεξιό στοίχισμα η ετικέτα πέφτει στα 14, δηλαδή πάνω από το
                       πλαίσιο κι όχι πάνω από τον αριθμό που τιτλοφορεί. Με άδεια
                       πεδία —η πρώτη εικόνα του χρήστη— διαβάζεται ως στραβή στοίχιση. */}
-                  <th scope="col" className="num" style={{ paddingRight: CELL_PAD + FIELD_PAD }}>Σύνολο κτιρίου</th>
-                  <th scope="col" className="num">Μερίδιο ακινήτου</th>
+                  <th scope="col" className="num" style={{ paddingLeft: pad, paddingRight: pad + FIELD_PAD }}>Σύνολο κτιρίου</th>
+                  {!narrow && <th scope="col" className="num">Μερίδιο ακινήτου</th>}
                 </tr>
               </thead>
               <tbody>
                 {rows.map(r => (
                   <tr key={r.key}>
-                    <th scope="row" style={{ ...CELL_MID, color: 'var(--text-primary)', fontWeight: 500 }}>{r.label}</th>
+                    <th scope="row" style={{ ...CELL_MID, paddingInline: pad, color: 'var(--text-primary)', fontWeight: 500 }}>{r.label}{narrow && r.myShare > 0 && <span style={{ display: 'block', marginTop: 2, fontSize: 'var(--fs-xs)', fontWeight: 400, color: 'var(--text-tertiary)' }}>μερίδιο {fe(r.myShare)}</span>}</th>
                     {/* ΤΟ ΣΚΟΥΡΟ «ΧΑΠΙ» ΕΓΙΝΕ ΠΕΔΙΟ. Ήταν `background: bg-base` με ακτίνα
                         σήματος: μέσα σε σκούρο θέμα διαβαζόταν ως τρύπα, όχι ως κουτί
                         που δέχεται γράψιμο και δεν έμοιαζε με κανένα άλλο πεδίο της
                         εφαρμογής. Ίδια επιφάνεια, ίδιο περίγραμμα, ίδια ακτίνα, ίδιο
                         δαχτυλίδι εστίασης με τα υπόλοιπα. */}
-                    <td style={CELL_MID}>
+                    <td style={{ ...CELL_MID, paddingInline: pad }}>
                       {/* ΤΟ `aria-label` ΜΕΝΕΙ. Το `th scope="row"` ονοματίζει το ΚΕΛΙ,
                           όχι το πεδίο μέσα του: σε λειτουργία φόρμας ο αναγνώστης οθόνης
                           ακούει σκέτο «πεδίο αριθμού». Και το «σε ευρώ» δεν γράφεται
                           πουθενά αλλού — αυτό το πεδίο δεν κουβαλά κατάληξη «€». */}
-                      <input
+                      <AmountInput
                         aria-label={`${r.label}, μηνιαίο σύνολο κτιρίου σε ευρώ`}
-                        type="number" min={0} inputMode="decimal" value={catData[r.key] ?? ''} onChange={e => sCat(r.key, e.target.value)}
+                        value={catData[r.key] ?? ''} onValue={v => sCat(r.key, v)}
                         className="po-field"
                         style={{ width: '100%', boxSizing: 'border-box', background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: `8px ${FIELD_PAD}px`, fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', textAlign: 'right', outline: 'none' }}/>
                     </td>
-                    <td className="num" style={{ ...CELL_MID, fontWeight: 600, color: r.myShare > 0 ? 'var(--text-primary)' : 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{r.myShare > 0 ? fe(r.myShare) : ''}</td>
+                    {!narrow && <td className="num" style={{ ...CELL_MID, fontWeight: 600, color: r.myShare > 0 ? 'var(--text-primary)' : 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{r.myShare > 0 ? fe(r.myShare) : ''}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -639,11 +656,10 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
                   για ετικέτα δίπλα σε ποσό. */}
               <label style={{ fontSize: 'var(--fs-xs)', color: i === currentMonth ? 'var(--accent)' : hoveredMonth === i ? 'var(--text-secondary)' : 'var(--text-tertiary)', display: 'block', marginBottom: 4, textAlign: 'center', fontFamily: T.font.sans, fontWeight: i === currentMonth ? 700 : 400, transition: 'color 0.15s' }}>
                 <span style={{ display: 'block', marginBottom: 4 }}>{m}</span>
-              <input
+              <AmountInput
                 aria-label={`${m}, ποσό σε ευρώ`}
-                type="number" min={0}
                 value={history[i]}
-                onChange={e => sHist(i, e.target.value)}
+                onValue={v => sHist(i, v)}
                 placeholder="€"
                 onMouseEnter={() => setHoveredMonth(i)}
                 onMouseLeave={() => setHoveredMonth(null)}

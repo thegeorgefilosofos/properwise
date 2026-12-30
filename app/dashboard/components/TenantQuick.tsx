@@ -34,6 +34,8 @@ const TENANT_PROBLEM = {
   full_name: 'Γράψε το ονοματεπώνυμο του ενοικιαστή.',
   lease_category: 'Διάλεξε είδος μίσθωσης: κατοικία ή επαγγελματική.',
   rent_iban: 'Έλεγξε τον IBAN.',
+  afm: 'Το ΑΦΜ του ενοικιαστή δεν είναι σωστό. Έλεγξε τα 9 ψηφία.',
+  lease_end: 'Η λήξη δεν μπορεί να είναι πριν από την έναρξη.',
 } as const;
 const tenantLabelOf = (id: string) => TENANT_FIELDS.find(f => f.id === id)?.label ?? id;
 
@@ -81,6 +83,11 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, ext
       : preview.past && pastPaid === null ? (W ? W.tenant.needsPaid : 'Πες μας αν έχουν πληρωθεί τα ενοίκια έως σήμερα.')
       : '';
   };
+  /** Πού φταίει, για την κύλιση του οδηγού: η ερώτηση των πληρωμών ή το πρώτο κενό του ενοικιαστή. */
+  const problemAt = () => {
+    const at = tenantFormProblem(form())?.field;
+    return at === 'full_name' ? 'tenant.name' : at === 'lease_category' ? 'tenant.category' : at || (leaseStart && leaseEnd && leaseEnd < leaseStart) ? 'tenant.dates' : 'tenant.paid';
+  };
   // Η ΛΗΞΗ ΠΡΟΤΕΙΝΕΤΑΙ ΜΟΝΟ ΣΕ ΚΑΤΟΙΚΙΑ και όσο δεν την έγραψε ο χρήστης: η ελάχιστη διάρκεια
   // του νόμου (lib/guides/leaseCivil.ts). Μίσθωση που την έχει περάσει μένει χωρίς πρόταση.
   const suggestEnd = (from: string, cat: string) => {
@@ -104,14 +111,14 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, ext
   const fields = (
     <>
       <div className="wiz-tenant-grid">
-        <div style={{ gridColumn: '1 / -1' }}>
+        <div data-field="tenant.name" style={{ gridColumn: '1 / -1' }}>
           <Field label={W ? W.tenant.name : 'Ονοματεπώνυμο ενοικιαστή'}>
             <input style={inputStyle} value={tenantName} onChange={e => { setTenantName(e.target.value); onTyped(); }} autoComplete="off" onFocus={onFocus} onBlur={onBlur} />
           </Field>
         </div>
         {rentField && <div style={{ gridColumn: '1 / -1' }}>{rentField}</div>}
         {!known && (
-          <div role="group" aria-labelledby={catId} style={{ gridColumn: '1 / -1' }}>
+          <div role="group" aria-labelledby={catId} data-field="tenant.category" style={{ gridColumn: '1 / -1' }}>
             <div id={catId} style={labelStyle}>{catLabel}</div>
             <Segmented fill label={catLabel} value={leaseCategory}
               onChange={v => { setLeaseCategory(v); suggestEnd(leaseStart, v); onTyped(); }}
@@ -119,7 +126,7 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, ext
           </div>
         )}
         <Field label={W ? W.tenant.start : tenantLabelOf('tenant.lease_start')}><DatePicker value={leaseStart} onChange={v => { setLeaseStart(v); suggestEnd(v, category); onTyped(); }} /></Field>
-        <Field label={W ? W.tenant.end : tenantLabelOf('tenant.lease_end')}><DatePicker value={leaseEnd} onChange={v => { setLeaseEnd(v); setEndSuggested(false); onTyped(); }} /></Field>
+        <div data-field="tenant.dates"><Field label={W ? W.tenant.end : tenantLabelOf('tenant.lease_end')}><DatePicker value={leaseEnd} onChange={v => { setLeaseEnd(v); setEndSuggested(false); onTyped(); }} /></Field></div>
         {/* Ο ΜΗΝΑΣ ΑΡΧΙΖΕΙ ΣΥΝΗΘΩΣ ΤΗΝ 1η: ένα πάτημα αντί για ημερολόγιο και ημέρα. Σβήνουν μόλις γραφτεί. */}
         {!leaseStart && (
           <div role="group" aria-labelledby={daysId} className="wiz-tenant-days">
@@ -133,7 +140,7 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, ext
         {extraFields}
       </div>
       {preview.past && typed && (
-        <div role="group" aria-labelledby={paidId} className="wiz-tenant-ask">
+        <div role="group" aria-labelledby={paidId} data-field="tenant.paid" className="wiz-tenant-ask">
           <div id={paidId} style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)' }}>{paidQ}</div>
           <Segmented fill label={paidQ} value={pastPaid === null ? '' : pastPaid ? 'yes' : 'no'}
             onChange={v => { setPastPaid(v === 'yes'); onTyped(); }} options={[{ value: 'yes', label: W ? W.tenant.paidYes : 'Ναι, όλα' }, { value: 'no', label: W ? W.tenant.paidNo : 'Όχι όλα' }]} />
@@ -160,7 +167,7 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, ext
     </section>
   );
   const draft: TenantDraft = { tenantName, leaseStart, leaseEnd, leaseCategory };
-  return { draft, typed, pastPaid, form, problem, fields, block, leaseStart, fill };
+  return { draft, typed, pastPaid, form, problem, problemAt, fields, block, leaseStart, fill };
 }
 
 /**

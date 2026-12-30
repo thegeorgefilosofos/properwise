@@ -33,7 +33,7 @@ export function amountNote(label: string, raw: string, en: boolean): string | fa
 export function percentNote(label: string, raw: string, min: number, max: number, en: boolean): string | false {
   const t = (raw ?? '').trim();
   if (!t) return false;
-  const n = parseAmount(t);
+  const n = parseAmount(t.replace(/%\s*$/, ''));
   let used: number | null = null;
   if (n === null) used = min > 0 ? max : min;
   else if (n > max) used = max;

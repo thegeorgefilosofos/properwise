@@ -285,7 +285,7 @@ async function getRentTax(ctx: ToolCtx, input: { year: number }): Promise<ToolOu
     return [p.id, {
       rents: rents.rows.filter(r => r.property_id === p.id),
       stays: stays.rows.filter(st => st.property_id === p.id),
-      leaseMonthly: Number(t?.monthly_rent) || null,
+      leaseMonthly: Number(t?.monthly_rent) || null, leases: t?.leases,
       targetMonthly: targetMonthlyOf(rcById.get(p.id), p.target_rent),
       viaBank: t ? t.e_payment !== false : true,
     }];

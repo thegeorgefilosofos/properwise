@@ -43,7 +43,8 @@ ok('η δοκιμή έχει πρόωρη πρόσβαση στο επίπεδο
 ok('η δοκιμή δεν είναι πρώτη στη σειρά', effectivePlan(fresh) !== FIRST_IN_LINE)
 ok('ο Συνεργάτης έχει προτεραιότητα', hasEarlyAccess(effectivePlan({ plan: 'free', partner: true, now })))
 const page = readFileSync('app/dashboard/page.tsx', 'utf8')
-ok('η οθόνη δίνει το ενεργό πακέτο, με τη δοκιμή', page.includes('releaseFrom={effPlan}'))
+ok('η οθόνη δίνει το ενεργό πακέτο, με τη δοκιμή', page.includes('releaseFrom={ownPlan}')
+  && readFileSync('app/dashboard/components/shell/useDashboard.ts', 'utf8').includes('const ownPlan = effectivePlan(ownEnt)'))
 
 // ── Η ΒΑΣΗ ΜΕΤΡΑ ΤΑ ΙΔΙΑ ────────────────────────────────────────────────────
 const dir = 'supabase/migrations'

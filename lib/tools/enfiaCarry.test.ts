@@ -143,6 +143,7 @@ ok('τα κλειδιά της συνέχειας είναι τα κλειδιά
   ok(`ίδιος ΕΝΦΙΑ σε ${compared} συνδυασμούς`, compared === 4 * 6 * Object.keys(ENFIA_FLOOR_COEF).length * 5 * 4)
 
   // Το παράδειγμα της σελίδας, με το ποσό του.
+  ok('«50%» είναι μισό ακίνητο, όχι ολόκληρο', enfiaInputs({ ...SPEC, pososto: '50%' })?.own === 50)
   const d = enfiaInputs(SPEC)!
   const s = enfiaCarrySettings(d, { sqm: 85, ownership: 100 }, YEAR)!
   ok('το παράδειγμα της σελίδας φτάνει ίδιο', enfiaYear({ ...ENFIA_DEFAULTS, ...s }, YEAR).annual === enfiaPublicEstimate(d)!.annual)

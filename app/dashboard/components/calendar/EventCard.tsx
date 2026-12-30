@@ -95,7 +95,7 @@ function AddToCalendarMenu({ event, onEdit, onDelete, onOpenChange, trigger, lea
       {open&&createPortal(
         <div ref={popRef} style={{ position:'fixed',top:pos.top,left:pos.left,transform:pos.up?'translateY(-100%)':'none',width:232,maxHeight:pos.maxH,overflowY:'auto',overscrollBehavior:'contain',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius: T.radius.popup,boxShadow:'var(--elev-3)',padding:6,zIndex:2000 }}>
           {/* Ο ΤΙΤΛΟΣ ΟΛΟΚΛΗΡΟΣ: στη γραμμή του τηλεφώνου κόβεται με «…», εδώ διαβάζεται. */}
-          {trigger&&<div className="cal-ev-menu-title" style={{ fontSize: 'var(--fs-base)', lineHeight: 1.4, fontWeight: 600, color:'var(--text-primary)', padding:'6px 12px', fontFamily: T.font.sans, overflowWrap:'break-word' }}>{event.title}</div>}
+          {trigger&&<div className="cal-ev-menu-title" style={{ fontSize: 'var(--fs-base)', lineHeight: 1.4, fontWeight: 600, color:'var(--text-primary)', padding:'6px 12px', fontFamily: T.font.sans, overflowWrap:'break-word' }}>{C ? C.eventTitle(event) : event.title}</div>}
           {lead&&lead.length>0&&<>
             {lead.map(it=>row(it.label,it.onClick,it.icon))}
             <div style={{ height:1,background:'var(--border-subtle)',margin:'6px 8px' }}/>
@@ -211,9 +211,9 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
               σαρωτής διάταξης να ξεχωρίζει το όνομα χωρίς ταβάνι μήκους από την
               ετικέτα που απλώς δεν χώρεσε. Ο τίτλος ανοίγει το μενού ενεργειών. */}
           {bulkMode
-            ? <span className="po-elide cal-ev-ttl">{event.title}</span>
+            ? <span className="po-elide cal-ev-ttl">{C ? C.eventTitle(event) : event.title}</span>
             : <AddToCalendarMenu event={event} onEdit={isAuto?undefined:onEdit} onDelete={onDelete} lead={lead}
-                trigger={<span className="po-elide cal-ev-ttl">{event.title}</span>}/>}
+                trigger={<span className="po-elide cal-ev-ttl">{C ? C.eventTitle(event) : event.title}</span>}/>}
           {event.recurring&&<span className="cal-ev-rec"><Tooltip text={C ? C.card.recurring : 'Επαναλαμβανόμενο'}><RotateCcw size={11} color="var(--text-tertiary)" style={{ flexShrink:0 }}/></Tooltip></span>}
         </div>
         {/* Κατηγορία, κατάσταση και οι σύνδεσμοι της γραμμής: μόνο στον υπολογιστή.
@@ -315,7 +315,7 @@ function SeriesCard({ group, onToggle, onEdit, onDelete, bulkMode, selectedIds, 
         <div className="cal-ev-main">
           {/* ΙΔΙΑ ΑΠΟΦΑΣΗ ΜΕ ΤΗΝ EventCard: η αποκοπή δηλώνεται με `.po-elide`. */}
           <button type="button" className="cal-ev-ttl-btn" onClick={()=>setOpen(o=>!o)} aria-expanded={open}>
-            <span className="po-elide cal-ev-ttl">{lead.title}</span>
+            <span className="po-elide cal-ev-ttl">{C ? C.eventTitle(lead) : lead.title}</span>
           </button>
           <p className="cal-ev-meta" style={{ fontSize: 'var(--fs-note)', fontFamily: T.font.sans, color:'var(--text-tertiary)', margin:'3px 0 0' }}>
             {metaLine(...(C ? [cadence ? C.cadence[CADENCE_KEY[cadence] ?? ''] ?? cadence : null, C.card.next(fmt(lead.event_date)), C.card.until(count, fmt(lastDate))] : [cadence, `επόμενη ${fmt(lead.event_date)}`, `${count} συνολικά έως ${fmt(lastDate)}`]))}

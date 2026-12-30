@@ -13,6 +13,7 @@
 // βλέπει ο ενοικιαστής στην οθόνη (lib/pdf/pdfReport.ts): δεν αποθηκεύεται
 // πουθενά και δεν έχει διεύθυνση.
 // ═══════════════════════════════════════════════════════════════════════════
+import { PAY_METHODS, payMethodIn } from '@/lib/rent/payMethods';
 import { fe, grDate } from '@/lib/core/format';
 import { roundHalfUp } from '@/lib/core/money';
 import { MONTHS_NOM } from '@/lib/core/months';
@@ -171,11 +172,18 @@ export interface ReceiptWords {
   docType: string;
   title: string;
   statement: string;
+  /** Μέρος της δόσης: πόσα μένουν ή, με `null`, ότι η δόση έκλεισε μαζί με τις άλλες πληρωμές. */
+  partStatement: (rest: string | null) => string;
   period: string;
   amount: string;
   paidOn: string;
   method: string;
   tenant: string;
+  landlord: string;
+  issued: string;
+  page: string;
+  /** Οι τρόποι πληρωμής σε άλλη γλώσσα· στα ελληνικά όπως γράφτηκαν. */
+  methods: readonly string[];
   property: string;
   disclaimer: string;
   months: readonly string[];
@@ -185,17 +193,29 @@ export const RECEIPT_EL: ReceiptWords = {
   docType: 'Απόδειξη πληρωμής ενοικίου',
   title: 'Απόδειξη πληρωμής ενοικίου',
   statement: 'Η δόση καταχωρήθηκε από τον ιδιοκτήτη ως εξοφλημένη.',
+  partStatement: rest => rest ? `Πληρωμή έναντι της δόσης. Μένουν ${rest}.` : 'Πληρωμή έναντι της δόσης. Μαζί με τις υπόλοιπες, η δόση έχει εξοφληθεί.',
   period: 'Περίοδος',
   amount: 'Ποσό',
   paidOn: 'Ημερομηνία πληρωμής',
   method: 'Τρόπος',
   tenant: 'Μισθωτής',
+  landlord: 'Εκμισθωτής',
+  issued: 'Ημερομηνία έκδοσης',
+  page: 'Σελίδα',
+  methods: PAY_METHODS,
   property: 'Ακίνητο',
   disclaimer: 'Η απόδειξη βγαίνει από τις καταχωρήσεις του ιδιοκτήτη στο PROPERWISE. Δεν είναι φορολογικό παραστατικό.',
   months: MONTHS_NOM,
 };
 
-export interface ReceiptContext { propertyName: string; address: string | null; tenantName: string | null; issuedAt: string }
+export interface ReceiptContext { propertyName: string; address: string | null; tenantName: string | null; landlord?: string | null; issuedAt: string; /** Όταν ο μήνας πληρώθηκε σε κομμάτια: πόσα μένουν. */ rest?: number | null }
+
+/** Μέρος της δόσης ή ολόκληρη; `null` για ολόκληρη, αλλιώς όσα του ίδιου μήνα μένουν απλήρωτα. */
+export function restOf(p: PaidItem, paid: readonly PaidItem[], due: readonly { year: number; month: number; amount: number }[]): number | null {
+  const same = (x: { year: number; month: number }) => x.year === p.year && x.month === p.month;
+  const open = due.filter(same);
+  return open.length || paid.filter(same).length > 1 ? roundHalfUp(open.reduce((t, x) => t + (Number(x.amount) || 0), 0), 2) : null;
+}
 
 const periodOf = (p: PaidItem, w: ReceiptWords) => `${w.months[p.month - 1] ?? ''} ${p.year}`.trim();
 
@@ -206,17 +226,19 @@ export function receiptModel(p: PaidItem, ctx: ReceiptContext, w: ReceiptWords):
     { label: w.amount, value: fe(p.amount), kind: 'result' },
   ];
   if (p.paid_on) rows.push({ label: w.paidOn, value: grDate(p.paid_on) });
-  if (p.method) rows.push({ label: w.method, value: p.method });
+  if (p.method) rows.push({ label: w.method, value: payMethodIn(p.method, w.methods) });
+  if (ctx.landlord) rows.push({ label: w.landlord, value: ctx.landlord });
   if (ctx.tenantName) rows.push({ label: w.tenant, value: ctx.tenantName });
-  rows.push({ label: w.property, value: [ctx.propertyName, ctx.address].filter(Boolean).join(' · ') });
+  rows.push({ label: w.property, value: [...new Set([ctx.propertyName, ctx.address].filter(Boolean))].join(' · ') });
   return {
+    issuer: ctx.landlord ?? '',
     docType: w.docType,
     title: `${w.title} · ${periodOf(p, w)}`,
     subtitle: ctx.propertyName,
     // Εκτός μητρώου επαλήθευσης: ο ενοικιαστής δεν εκδίδει έγγραφα στο όνομα
     // του ιδιοκτήτη. Χωρίς αριθμό εγγράφου και χωρίς QR.
-    meta: { id: '', issuedAt: ctx.issuedAt, verifyUrl: '' },
-    sections: [{ type: 'note', text: w.statement }, { type: 'rows', rows }],
+    meta: { id: '', issuedAt: ctx.issuedAt, verifyUrl: '', asOfLabel: w.issued, pageLabel: w.page },
+    sections: [{ type: 'note', text: ctx.rest == null ? w.statement : w.partStatement(ctx.rest > 0 ? fe(ctx.rest) : null) }, { type: 'rows', rows }],
     disclaimer: w.disclaimer,
   };
 }

@@ -1,9 +1,19 @@
 'use client';
 
+import * as calendar from '@/lib/data/calendar';
+import { roundHalfUp } from '@/lib/core/money';
+import RentMarkModal from './RentMarkModal';
+import { monthsSettled, receiptPart } from '@/lib/rent/receipt';
+import { depositView } from '@/lib/portal/records';
+import { RENT_WORDS } from './rentWords';
+import { DepositReturnModal } from './TenantEnd';
+import AmountInput from '@/app/dashboard/components/AmountInput';
+import * as billing from '@/lib/data/billing';
+import { firstFilled } from '@/lib/core/prefill';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { MAX_SCAN_MB, scanContentPart } from './scanDoc'
 import { qrDataUrl } from '@/lib/qr';
-import { epcPayload, beneficiaryFor } from '@/lib/rent/epcQr';
+import { epcPayload, beneficiaryFor, requestIban } from '@/lib/rent/epcQr';
 import { irisFor } from '@/lib/rent/iris';
 import * as rentBank from '@/lib/data/rentBank';
 import { rentRf } from '@/lib/rent/reference';
@@ -366,7 +376,7 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
                   υπολογισμό. Και η υπόδειξη έγραφε «3.5» με αγγλική υποδιαστολή,
                   μέσα σε εφαρμογή που γράφει παντού ελληνικό κόμμα. Το κενό
                   πεδίο μένει κενό και η υπόδειξη πάει από κάτω, με λέξεις. */}
-              <input aria-label={A?A.pctAria:'Ποσοστό αναπροσαρμογής'} type="number" min={0} value={customPct} onChange={e=>setCustomPct(e.target.value)} placeholder="" step="0.1"
+              <AmountInput kind="rate" aria-label={A?A.pctAria:'Ποσοστό αναπροσαρμογής'} value={customPct} onValue={setCustomPct} placeholder=""
                 style={{ ...selectStyle, border:'1px solid var(--border-default)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', fontSize:14 }}/>
               <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, marginTop: 4 }}>{A?A.pctHint:'Όπως το γράφει η σύμβαση, για παράδειγμα τρία και μισό.'}</div>
             </div>
@@ -514,7 +524,11 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
   const [busy,setBusy]=useState(false);
   const [addOpen,setAddOpen]=useState(false);
   const [payF,setPayF]=useState({period_month:new Date().getMonth()+1,period_year:new Date().getFullYear(),amount:'',method:'Τραπεζική κατάθεση' as PayMethod,paid:true,paid_date:todayISO(),notes:''});
-  const [mark,setMark]=useState<{p:RentPayment;method:PayMethod;receipt:string}|null>(null);
+  const [mark,setMark]=useState<RentPayment|null>(null);
+  /** Μήνες με μερική πληρωμή: το υπόλοιπό τους δεν ξαναγίνεται ολόκληρο ενοίκιο. */
+  const splitMonths=useMemo(()=>new Set(payments.filter(p=>(p.part??0)>0).map(p=>`${p.period_year}-${p.period_month}`)),[payments]);
+  const isSplit=(p:RentPayment)=>splitMonths.has(`${p.period_year}-${p.period_month}`);
+  const settled=useMemo(()=>monthsSettled(payments),[payments]);
   const [req,setReq]=useState<RentPayment|null>(null); // αίτημα πληρωμής (IBAN/QR/κοινοποίηση)
   const [copied,setCopied]=useState(false);
   // Ακριβώς οι δύο στήλες που διαβάζει το `propLabel()` — όχι όλη η γραμμή. Το
@@ -531,6 +545,14 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
   useEffect(()=>{ properties.one<{name:string;address:string|null}>(supabase, propertyId, 'name,address').then(setProp); },[propertyId,supabase]);
   // Ο λογαριασμός είσπραξης (rent_payee): το όνομα δικαιούχου του QR.
   const [payee,setPayee]=useState<rentBank.Payee|null>(null);
+  // ΠΟΙΟΣ ΕΚΜΙΣΘΩΝΕΙ. Η απόδειξη έγραφε «Εκμισθωτής: PROPERWISE» (30/12/2026). Επωνυμία
+  // αν την όρισε, αλλιώς το όνομα του λογαριασμού είσπραξης ή του προφίλ. Ποτέ το δικό μας.
+  const [profileName,setProfileName]=useState('');
+  useEffect(()=>{ let live=true; void billing.profile<{owner_name:string|null;full_name:string|null;company_name:string|null}>(supabase,userId,'owner_name,full_name,company_name').then(r=>{ if(live) setProfileName(firstFilled(r?.owner_name,r?.full_name,r?.company_name)); }); return ()=>{ live=false; }; },[supabase,userId]);
+  // Τελευταία επιλογή, το όνομα της εγγραφής: μόνο όταν ο συνδεδεμένος είναι ο ιδιοκτήτης, όχι μέλος της ομάδας του.
+  const [accountName,setAccountName]=useState('');
+  useEffect(()=>{ let live=true; void supabase.auth.getUser().then(({ data })=>{ if(live&&data.user?.id===userId) setAccountName(String(data.user.user_metadata?.full_name??'').trim()); }); return ()=>{ live=false; }; },[supabase,userId]);
+  const ownerName=firstFilled(payee?.beneficiary,profileName,accountName.includes('@')?'':accountName);
   useEffect(()=>{ let live=true; void rentBank.payee(supabase,userId).then(({ data })=>{ if(live) setPayee(data); }); return ()=>{ live=false; }; },[supabase,userId]);
 
   // ── Η ΠΥΛΗ ΤΟΥ ΜΙΣΘΩΤΗ, ΓΙΑ ΝΑ ΤΑΞΙΔΕΨΕΙ ΜΕ ΤΟ ΜΗΝΥΜΑ ────────────────────
@@ -610,7 +632,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
   const targetAmt=r2(baseRent+svcCharge);
   // Εκκρεμείς δόσεις με ποσό διαφορετικό από το τρέχον (π.χ. άλλαξε ενοίκιο ή υπηρεσίες).
   // Εξαιρούνται όσες δήλωσε ο μισθωτής — έχει δεσμευτεί σε εκείνο το ποσό.
-  const staleUnpaid=useMemo(()=>open.filter(p=>!p.tenant_declared && Math.round((p.amount||0)*100)!==Math.round(targetAmt*100)),[open,targetAmt]);
+  const staleUnpaid=useMemo(()=>open.filter(p=>!p.tenant_declared && !splitMonths.has(`${p.period_year}-${p.period_month}`) && Math.round((p.amount||0)*100)!==Math.round(targetAmt*100)),[open,targetAmt,splitMonths]);
   // Δόσεις που ο μισθωτής δήλωσε ως πληρωμένες μέσω πύλης — αναμένουν επιβεβαίωση είσπραξης.
   const declaredPending=useMemo(()=>open.filter(p=>p.tenant_declared),[open]);
   const syncUnpaidToTarget=async()=>{
@@ -631,12 +653,47 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
     await setRentDueOccurrencePaid(supabase,tenant.id,propertyId,p.period_year,p.period_month,true);
     onRefresh(); notifyOk(W?W.markedPaid:'Καταχωρήθηκε ως πληρωμένο');
   };
-  const doUnpay=async(p:RentPayment)=>{ if(!await sv('Η αναίρεση δεν αποθηκεύτηκε','undoNotSaved', rentStore.markUnpaid(supabase,p.id))) return; await setRentDueOccurrencePaid(supabase,tenant.id,propertyId,p.period_year,p.period_month,false); onRefresh(); };
+  // ΔΗΛΩΣΗ ΠΟΥ ΔΕΝ ΕΦΤΑΣΕ. Λάθος «Πλήρωσα» έμενε για πάντα «Δηλώθηκε» και στις δύο πλευρές.
+  const notReceived=async(p:RentPayment)=>{
+    if(!(await (E&&W?confirmDialog(E.ask(W.notReceivedAsk,W.notReceived,false)):confirmDialog(RENT_WORDS.notReceivedAsk,{confirmLabel:RENT_WORDS.notReceived})))) return;
+    if(await sv(RENT_WORDS.notReceivedFail,'undoNotSaved', rentStore.clearDeclared(supabase,p.id))) onRefresh();
+  };
+  const doPartial=async(p:RentPayment,amount:number,method:PayMethod,date:string,notes:string|null=null)=>{
+    if(!await sv(RENT_WORDS.partialFail,'paymentNotRecorded', rentStore.partialPayment(supabase,p.id,amount,date,method,notes))) return false;
+    onRefresh(); notifyOk(W?W.partialSaved(fmt(p.amount-amount)):RENT_WORDS.partialSaved(fmt(p.amount-amount)));
+    return true;
+  };
+  const doUnpay=async(p:RentPayment)=>{
+    if((p.part??0)>0){
+      const { data,error }=await rentStore.undoPartial(supabase,p.id);
+      if(error){ notifyError(fail(RENT_WORDS.undoFail,'undoNotSaved',error)); return; }
+      if(data===true){ onRefresh(); return; }
+    }
+    if(!await sv('Η αναίρεση δεν αποθηκεύτηκε','undoNotSaved', rentStore.markUnpaid(supabase,p.id))) return; await setRentDueOccurrencePaid(supabase,tenant.id,propertyId,p.period_year,p.period_month,false); onRefresh(); };
 
+  // Η διαγραφή μερικής πληρωμής γυρίζει το ποσό στο υπόλοιπο: σκέτο σβήσιμο θα μίκραινε το μίσθωμα του μήνα.
+  const removePay=async(p:RentPayment)=>{
+    if((p.part??0)>0){ const { data,error }=await rentStore.undoPartial(supabase,p.id); if(error||data===true) return { data:null,error }; }
+    return rentStore.remove(supabase,p.id);
+  };
   const savePay=async()=>{
     // Ήταν ΠΡΑΣΙΝΟ ενώ πρόκειται για σφάλμα επικύρωσης — το παλιό banner είχε έναν
     // μόνο τόνο για τα πάντα. Τώρα ο τόνος λέει την αλήθεια.
-    if(!payF.amount){notify(W?W.fillAmount:'Συμπλήρωσε ποσό',{tone:'warning'});return;}
+    const entered=roundHalfUp(Math.max(0,parseFloat(payF.amount)||0),2);
+    if(!(entered>0)){notify(W?W.fillAmount:'Συμπλήρωσε ποσό',{tone:'warning'});return;}
+    // Ο ΜΗΝΑΣ ΕΧΕΙ ΗΔΗ ΔΟΣΗ: λιγότερα από όσα οφείλονται είναι μερική πληρωμή, όχι νέα τιμή της δόσης.
+    const owed=payments.find(p=>p.period_year===payF.period_year&&p.period_month===payF.period_month&&!p.paid);
+    // ΧΩΡΙΣΜΕΝΟΣ ΜΗΝΑΣ: η εγγραφή από κάτω θα έγραφε πάνω στο υπόλοιπο και ο μήνας θα έβγαινε μεγαλύτερος.
+    if(owed&&payments.some(p=>p.period_year===payF.period_year&&p.period_month===payF.period_month&&p.id!==owed.id)){
+      if(!payF.paid||entered>owed.amount){ notify((W??RENT_WORDS).splitMonth(fmt(owed.amount)),{tone:'warning'}); return; }
+      if(entered===owed.amount){ setBusy(true); await doMarkPaid(owed,payF.method,'',payF.paid_date||todayISO()); setBusy(false); setAddOpen(false); return; }
+    }
+    if(payF.paid&&owed&&entered<owed.amount){
+      setBusy(true); const done=await doPartial(owed,entered,payF.method,payF.paid_date||todayISO(),payF.notes||null); setBusy(false);
+      if(done) setAddOpen(false);
+      return;
+    }
+    if(payments.some(p=>p.period_year===payF.period_year&&p.period_month===payF.period_month&&p.paid)&&!owed){ notify(W?W.monthPaid:RENT_WORDS.monthPaid,{tone:'warning'}); return; }
     setBusy(true);
     // «Πληρώθηκε» με σβησμένη ημερομηνία αποθηκευόταν ΑΠΛΗΡΩΤΗ, χωρίς λέξη:
     // το '' έστελνε τη ροή στα unpaidFields. Πληρωμή χωρίς ημερομηνία είναι σήμερα.
@@ -645,7 +702,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
     const{error:payErr}=await rentStore.upsertPeriod(supabase,{
       tenant_id:tenant.id,property_id:propertyId,user_id:userId,
       period_month:payF.period_month,period_year:payF.period_year,
-      amount:Math.max(0,parseFloat(payF.amount)),due_date:due,notes:payF.notes||null,
+      amount:entered,base_rent:roundHalfUp(Math.max(0,entered-svcCharge),2),services_charge:Math.min(entered,svcCharge),due_date:due,notes:payF.notes||null,
       ...(payF.paid&&paidDate ? rentStore.paidFields(due,paidDate,payF.method) : rentStore.unpaidFields()),
     });
     // Ίδιο σφάλμα, δεύτερο σημείο: η καταχώρηση πληρωμής απορριπτόταν και το
@@ -671,17 +728,16 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
 
   const printReceipt=(p:RentPayment)=>{
     const paidDate=p.paid_date?rDate(p.paid_date):ABSENT_DATE;
-    const landlord=branding?.companyName?brandName(branding):'PROPERWISE';
-    const num=`${p.period_year}-${String(p.period_month).padStart(2,'0')}`;
+    const { num, split, rest }=receiptPart(p,payments);
     const tenantLine=`${p.tenant_id?(tenant.full_name||''):''}${tenant.afm?` · ΑΦΜ ${tenant.afm}`:''}`;
     const html=reportHead(`Απόδειξη ενοικίου ${num}`)
       + `<body><div class="page">`
-      + reportHeader(branding, 'Απόδειξη ενοικίου', { rightLabel:'Αριθμός', rightValue:num, rightNote:`Έκδοση ${rDate()}` })
+      + reportHeader(branding, 'Απόδειξη ενοικίου', { rightLabel:'Αριθμός', rightValue:num, rightNote:`Έκδοση ${rDate()}`, issuer:ownerName })
       + `<h1>Απόδειξη είσπραξης ενοικίου</h1>`
-      + `<div class="sub">${rEsc(landlord)} · Περίοδος ${rEsc(monthLabel(p))}</div>`
+      + `<div class="sub">Περίοδος ${rEsc(monthLabel(p))}</div>`
       + reportSection('Στοιχεία απόδειξης')
       + `<table><tbody>`
-        + reportRow('Εκμισθωτής', landlord)
+        + (branding?.companyName||ownerName?reportRow('Εκμισθωτής', branding?.companyName?.trim()||ownerName):'')
         + reportRow('Μισθωτής', tenantLine)
         + (propLabel()?reportRow('Ακίνητο', propLabel()):'')
         + reportRow('Περίοδος', monthLabel(p))
@@ -689,12 +745,12 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
         + reportRow('Ημερομηνία πληρωμής', paidDate)
         + reportRow('Ποσό', rEur(p.amount), 'result')
       + `</tbody></table>`
-      + `<div class="note">Η παρούσα βεβαιώνει την είσπραξη του ανωτέρω ποσού για το μηνιαίο μίσθωμα της αναφερόμενης περιόδου.</div>`
+      + `<div class="note">${split?rEsc(RENT_WORDS.receiptPart(rest>0?fmt(rest):null)):'Η παρούσα βεβαιώνει την είσπραξη του ανωτέρω ποσού για το μίσθωμα της αναφερόμενης περιόδου.'}</div>`
       + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:56px">`
         + `<div style="border-top:1px solid ${RULE};padding-top:10px;font-size:11px;color:${INK_MUTED}"><div style="font-weight:600;margin-bottom:4px;color:${INK}">Ο εκμισθωτής</div><div style="height:36px"></div><div>Υπογραφή</div></div>`
         + `<div style="border-top:1px solid ${RULE};padding-top:10px;font-size:11px;color:${INK_MUTED}"><div style="font-weight:600;margin-bottom:4px;color:${INK}">Ο μισθωτής</div><div style="margin-bottom:2px;color:${INK}">${rEsc(tenant.full_name)}</div></div>`
       + `</div>`
-      + reportDisclaimer('Η παρούσα απόδειξη εκδόθηκε ηλεκτρονικά και βεβαιώνει την είσπραξη του μηνιαίου μισθώματος για την αναφερόμενη περίοδο.', branding)
+      + reportDisclaimer('Η παρούσα απόδειξη εκδόθηκε ηλεκτρονικά και βεβαιώνει μόνο το ποσό που αναγράφεται.', branding)
       + `</div></body></html>`;
     openReport(html);
   };
@@ -739,10 +795,10 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
     method: p.method,
   });
   const reminderText=(p:RentPayment)=>rentReminder(msgOf(p));
-  const receiptText=(p:RentPayment)=>rentReceipt(msgOf(p));
+  const receiptText=(p:RentPayment)=>rentReceipt({ ...msgOf(p), rest:receiptPart(p,payments).rest });
 
   // ── Αίτημα πληρωμής (IBAN / QR / κοινοποίηση) ──
-  const landlordName=branding?.companyName?brandName(branding):'Ιδιοκτήτης';
+  const landlordName=branding?.companyName?brandName(branding):ownerName||RENT_WORDS.landlord;
   // Πρότυπο EPC069-12 (lib/rent/epcQr.ts), με την αναφορά RF της δόσης, όπως
   // στην πύλη. Δεν είναι είσπραξη: προσυμπληρώνει τη μεταφορά για τον μισθωτή.
   // Ηταν γραμμένο εδώ με το χέρι, χωρίς έλεγχο IBAN ή ποσού και με την
@@ -750,18 +806,20 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
   // Δικαιούχος είναι ο κάτοχος του λογαριασμού (rent_payee), όχι η επωνυμία
   // των αναφορών ούτε «Ιδιοκτήτης»: η τράπεζα του μισθωτή ελέγχει όνομα και
   // IBAN μαζί. Χωρίς αυτόν, κανένα QR· ο IBAN μένει για αντιγραφή.
-  const qrName=beneficiaryFor(tenant.rent_iban,payee);
-  const epcFor=(p:RentPayment)=>tenant.rent_iban&&qrName?epcPayload({ name:qrName, iban:tenant.rent_iban, amount:p.amount, reference:rentRf(p.id,p.period_year,p.period_month) }):null;
+  const payIban=requestIban(tenant.rent_iban,payee);
+  const qrName=beneficiaryFor(payIban,payee);
+  const epcFor=(p:RentPayment)=>payIban&&qrName?epcPayload({ name:qrName, iban:payIban, amount:p.amount, reference:rentRf(p.id,p.period_year,p.period_month) }):null;
   // QR τοπικά: το IBAN και το ποσό της πληρωμής δεν φεύγουν σε εξωτερική υπηρεσία.
   const qrSrc=(data:string)=>qrDataUrl(data,{ size:240 });
-  const paymentRequestText=(p:RentPayment)=>rentRequest({ ...msgOf(p), iban: tenant.rent_iban, iris: irisFor(tenant.rent_iban,payee,p.amount), landlord: landlordName });
+  const paymentRequestText=(p:RentPayment)=>rentRequest({ ...msgOf(p), iban: payIban, iris: irisFor(tenant.rent_iban,payee,p.amount), landlord: landlordName });
 
   // ── Μηνιαία κατάσταση προς τον μισθωτή: «Τι περιλαμβάνει / τι χρεώνεται» ──
   const printStatement=(p:RentPayment)=>{
-    const landlord=branding?.companyName?brandName(branding):'PROPERWISE';
+    const landlord=landlordName;
     const num=`${p.period_year}-${String(p.period_month).padStart(2,'0')}`;
     const base=p.base_rent!=null?p.base_rent:tenantBaseRent(tenant);
-    const lines=tenantServiceLines(tenant);
+    // Η δόση δύο ή τριών μηνών έχει δύο ή τρεις φορές τις υπηρεσίες: 3 × 50€, όχι 50€.
+    const lines=tenantServiceLines(tenant).map(l=>({ ...l, amount:roundHalfUp(l.amount*monthsPerInstalment(tenant.payment_frequency),2) }));
     const svcTotal=lines.reduce((a,l)=>a+l.amount,0);
     const total=p.amount!=null?p.amount:base+svcTotal;
     const svcRows=lines.length
@@ -879,7 +937,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
         <KpiCard label={W?W.received:'Εισπραχθέντα'} value={fmt(received)} color="var(--text-primary)"/>
         <KpiCard label={`${W?W.overdue:'Ληξιπρόθεσμα'}${overdue.length?` (${fn(overdue.length)})`:''}`} value={fmt(arrearsTotal)} color={arrearsTotal>0?'var(--negative)':'var(--text-primary)'}/>
         <KpiCard label={W?W.pending:'Εκκρεμείς'} value={String(open.length)} color="var(--text-primary)"/>
-        <KpiCard label={W?W.count:'Δόσεις'} value={`${payments.filter(p=>p.paid).length}/${payments.length}`} color="var(--text-primary)"/>
+        <KpiCard label={W?W.count:'Δόσεις'} value={`${settled.paid}/${settled.total}`} color="var(--text-primary)"/>
       </div>
 
       <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
@@ -890,7 +948,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
           <div style={{ display:'flex', alignItems:'center', gap:8, marginLeft:'auto' }}>
             <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans }}>{W?W.dueDay:'Ημέρα λήξης'}</span>
             <div style={{ minWidth:88 }}>
-              <SelectField ariaLabel={W?W.dueDay:'Ημέρα λήξης'} value={String(rentDueDay)} onChange={v=>setRentDueDay(+v)}
+              <SelectField ariaLabel={W?W.dueDay:'Ημέρα λήξης'} value={String(rentDueDay)} onChange={v=>{ setRentDueDay(+v); void sv(RENT_WORDS.dueDayFail,'installmentsNotUpdated', tenantStore.update(supabase,tenant.id,{ rent_due_day:+v })); }}
                 options={Array.from({length:28},(_,i)=>i+1).map(d=>({ value:String(d), label:String(d) }))}/>
             </div>
           </div>
@@ -928,7 +986,10 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
                     <div style={{ fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', fontFamily:T.font.sans }}>{screenMonth(p)} · <span style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{fmt(p.amount)}</span></div>
                     {p.tenant_note&&<div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, marginTop:2, whiteSpace:'pre-wrap' as const }}>{p.tenant_note}</div>}
                   </div>
-                  <Btn variant="secondary" onClick={()=>setMark({p,method:'Τραπεζική κατάθεση',receipt:''})}>{W?W.confirmReceipt:'Επιβεβαίωση είσπραξης'}</Btn>
+                  <span className="act-row" style={{ display:'flex', gap:8 }}>
+                    <Btn variant="secondary" onClick={()=>setMark(p)}>{W?W.confirmReceipt:RENT_WORDS.arrived}</Btn>
+                    <Btn variant="ghost" onClick={()=>void notReceived(p)}>{W?W.notReceived:RENT_WORDS.notReceived}</Btn>
+                  </span>
                 </div>
               ))}
             </div>
@@ -986,6 +1047,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
                 <tr key={p.id}>
                   <td><strong style={{ fontFamily:T.font.sans }}>{E?E.monthShort(p.period_month-1):MONTHS_SHORT[p.period_month-1]}</strong> <span style={{ color:'var(--text-tertiary)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{p.period_year}</span></td>
                   <td className="num" style={{ fontWeight:600, color:'var(--text-primary)' }}>{fmt(p.amount)}
+                    {isSplit(p)?<span style={{ display:'block', fontSize: 'var(--fs-xs)', fontWeight:400, color:'var(--text-tertiary)', fontFamily:T.font.sans }}>{(p.part??0)>0&&p.paid?(W?W.partial:RENT_WORDS.partial):(W?W.rest:RENT_WORDS.rest)}</span>:null}
                     {p.services_charge&&p.services_charge>0?<span style={{ display:'block', fontSize: 'var(--fs-xs)', fontWeight:400, color:'var(--text-tertiary)', fontFamily:T.font.sans }}>{W?W.rentPlus(fmt(p.base_rent),fmt(p.services_charge)):<>ενοίκιο {fmt(p.base_rent)} + υπηρεσίες {fmt(p.services_charge)}</>}</span>:null}
                   </td>
                   <td><StatusPill p={p}/>{p.tenant_declared&&!p.paid?<span style={{ display:'block', marginTop:4, fontSize: 'var(--fs-xs)', color:'var(--warning)', fontFamily:T.font.sans, fontWeight:600 }}>{W?W.reportedByTenant:'Δηλώθηκε από τον ενοικιαστή'}</span>:null}</td>
@@ -1000,7 +1062,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
                         και θα άφηνε τη σειρά μισή στοιχισμένη. */}
                     <div style={{ display:'flex', gap:6, whiteSpace:'nowrap' }}>
                       {!p.paid
-                        ?<button style={s.btnSm} onClick={()=>setMark({p,method:'Τραπεζική κατάθεση',receipt:''})}>{W?W.markPaid:'Πληρωμένο'}</button>
+                        ?<button style={s.btnSm} onClick={()=>setMark(p)}>{W?W.markPaid:'Πληρωμένο'}</button>
                         :<button style={{ ...s.btnGhost, padding:'6px 10px', fontSize: 'var(--fs-xs)' }} onClick={()=>doUnpay(p)}>{W?W.undo:'Αναίρεση'}</button>}
                       {!p.paid&&canCollect&&<button style={{ ...s.btnGhost, padding:'6px 10px', fontSize: 'var(--fs-xs)' }} onClick={()=>{setCopied(false);setReq(p);}}>{W?W.request:'Αίτημα πληρωμής'}</button>}
                       <button style={{ ...s.btnGhost, padding:'6px 10px', fontSize: 'var(--fs-xs)' }} onClick={()=>printStatement(p)}>{W?W.statement:'Κατάσταση'}</button>
@@ -1012,7 +1074,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
                           ΤΗΛΕΦΩΝΟ. Οποιος ιδιοκτήτης είχε μόνο το email του μισθωτή
                           του δεν είχε ΚΑΝΕΝΑΝ τρόπο να στείλει υπενθύμιση από εδώ. */}
                       {tenant.email&&(p.paid||canCollect)&&<a href={`mailto:${tenant.email}?subject=${encodeURIComponent(rentSubject(periodGen(p)))}&body=${encodeURIComponent(p.paid?receiptText(p):reminderText(p))}`} style={{ ...s.btnGhost, padding:'6px 10px', fontSize: 'var(--fs-xs)', textDecoration:'none' }}>{W?W.email:'Ηλεκτρονικό ταχυδρομείο'}</a>}
-                      <button style={s.btnDng} onClick={async()=>{if(!(await (E&&W?confirmDialog(E.ask(W.delAsk,W.del,true)):confirmDialog('Διαγραφή πληρωμής;',{tone:'negative',confirmLabel:'Διαγραφή'}))))return;if(await sv('Η πληρωμή δεν διαγράφηκε','paymentNotDeleted',rentStore.remove(supabase,p.id)))onRefresh();}}>{W?W.del:'Διαγραφή'}</button>
+                      <button style={s.btnDng} onClick={async()=>{if(!(await (E&&W?confirmDialog(E.ask(W.delAsk,W.del,true)):confirmDialog('Διαγραφή πληρωμής;',{tone:'negative',confirmLabel:'Διαγραφή'}))))return;if(await sv('Η πληρωμή δεν διαγράφηκε','paymentNotDeleted',removePay(p)))onRefresh();}}>{W?W.del:'Διαγραφή'}</button>
                     </div>
                   </td>
                 </tr>
@@ -1028,18 +1090,8 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
           Ήταν χειρόγραφο παράθυρο: δικό του scrim, radius card αντί για modal,
           τίτλος 15/600 αντί για την κοινή κεφαλίδα και κανένα Escape, καμία
           επιστροφή εστίασης, κανένα κλείδωμα κύλισης του φόντου. */}
-      {mark&&(
-        <Modal open onClose={()=>setMark(null)} size="sm"
-          title={W?W.markTitle:'Σήμανση ως πληρωμένο'}
-          subtitle={`${screenMonth(mark.p)} · ${fmt(mark.p.amount)}`}
-          footer={<>
-            <Btn variant="secondary" onClick={()=>setMark(null)}>{W?W.cancel:'Ακύρωση'}</Btn>
-            <Btn variant="primary" onClick={async()=>{const mm=mark;setMark(null);await doMarkPaid(mm.p,mm.method,mm.receipt,todayISO());}}>{W?W.record:'Καταχώρηση'}</Btn>
-          </>}>
-          <SelectField label={W?W.method:'Τρόπος πληρωμής'} value={mark.method} onChange={v=>setMark(m=>m?{...m,method:v as PayMethod}:m)} options={methodOptions}/>
-          <TextInput label={W?W.receiptLink:'Σύνδεσμος απόδειξης (προαιρετικό)'} value={mark.receipt} onChange={v=>setMark(m=>m?{...m,receipt:v}:m)} placeholder="https://…"/>
-        </Modal>
-      )}
+      {mark&&<RentMarkModal title={`${screenMonth(mark)}: ${fmt(mark.amount)}`} owed={mark.amount} declaredAt={mark.tenant_declared_at} methods={methodOptions} onClose={()=>setMark(null)}
+        onSave={async v=>{ if(v.amount<mark.amount) await doPartial(mark,v.amount,v.method,v.date); else await doMarkPaid(mark,v.method,v.receipt,v.date); }}/>}
 
       {/* Αίτημα πληρωμής (IBAN / QR / κοινοποίηση) — κοινό Modal.
           Το χειρόγραφο έστηνε μόνο του maxHeight:'90vh' + overflowY· το Modal
@@ -1048,23 +1100,23 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
         <Modal open onClose={()=>setReq(null)} size="sm"
           title={W?W.request:'Αίτημα πληρωμής'}
           ariaLabel={W?W.request:'Αίτημα πληρωμής'}
-          subtitle={<>{screenMonth(req)} · {fmt(req.amount)}{req.services_charge&&req.services_charge>0?<span style={{ color:'var(--text-tertiary)' }}>{W?W.reqSub(fmt(req.base_rent),fmt(req.services_charge)):<> (ενοίκιο {fmt(req.base_rent)} + υπηρεσίες {fmt(req.services_charge)})</>}</span>:null}</>}
+          subtitle={<>{screenMonth(req)}: {fmt(req.amount)}{req.services_charge&&req.services_charge>0?<span style={{ color:'var(--text-tertiary)' }}>{W?W.reqSub(fmt(req.base_rent),fmt(req.services_charge)):<> (ενοίκιο {fmt(req.base_rent)} + υπηρεσίες {fmt(req.services_charge)})</>}</span>:null}</>}
           footer={<>
-            <Btn variant="secondary" onClick={()=>{const rp=req;setReq(null);setMark({p:rp,method:'Τραπεζική κατάθεση',receipt:''});}}>{W?W.markSettled:'Σήμανση εξόφλησης'}</Btn>
+            <Btn variant="secondary" onClick={()=>{const rp=req;setReq(null);setMark(rp);}}>{W?W.markSettled:'Σήμανση εξόφλησης'}</Btn>
             <Btn variant="primary" onClick={()=>setReq(null)}>{W?W.close:'Κλείσιμο'}</Btn>
           </>}>
-          {tenant.rent_iban?(
+          {payIban?(
             <>
               <div style={{ display:'flex', flexDirection:'column' as const, alignItems:'center' }}>
                 {epcFor(req)&&<RuntimeImg src={qrSrc(epcFor(req) as string)} alt={W?W.qrAlt:'QR πληρωμής'} width={200} height={200} style={{ borderRadius: T.radius.popup, border:'1px solid var(--border-subtle)', background:'var(--qr-paper)', padding:8 }}/>}
-                <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, marginTop:8, textAlign:'center' as const }}>{W?W.qrHint:'Σάρωση από την τραπεζική εφαρμογή για προσυμπλήρωση της μεταφοράς.'}</div>
+                {epcFor(req)&&<div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, marginTop:8, textAlign:'center' as const }}>{W?W.qrHint:'Σάρωση από την τραπεζική εφαρμογή για προσυμπλήρωση της μεταφοράς.'}</div>}
               </div>
               <div>
                 <div style={{ ...labelStyle, marginBottom:6 }}>{W?W.iban:'IBAN πληρωμής'}</div>
                 <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                  <div style={{ flex:1, fontFamily:T.font.mono, fontSize: 'var(--fs-base)', color:'var(--text-primary)', background:'var(--bg-elevated)', border:'1px solid var(--border-default)', borderRadius:T.radius.inner, padding:'10px 12px', wordBreak:'break-all' as const }}>{tenant.rent_iban}</div>
+                  <div style={{ flex:1, fontFamily:T.font.mono, fontSize: 'var(--fs-base)', color:'var(--text-primary)', background:'var(--bg-elevated)', border:'1px solid var(--border-default)', borderRadius:T.radius.inner, padding:'10px 12px', wordBreak:'break-all' as const }}>{payIban}</div>
                   {/* size lg γιατί κάθεται δίπλα στο κουτί του IBAN, που έχει ύψος πεδίου. */}
-                  <Btn variant="secondary" size="lg" onClick={async()=>{ const ok=await copyText(tenant.rent_iban||''); setCopied(ok); if(!ok) notifyError(W?W.copyFail:'Δεν έγινε η αντιγραφή. Επίλεξε και αντίγραψε το IBAN χειροκίνητα.'); }}>{W?(copied?W.copied:W.copy):copied?'Αντιγράφηκε':'Αντιγραφή'}</Btn>
+                  <Btn variant="secondary" size="lg" onClick={async()=>{ const ok=await copyText(payIban); setCopied(ok); if(!ok) notifyError(W?W.copyFail:'Δεν έγινε η αντιγραφή. Επίλεξε και αντίγραψε το IBAN χειροκίνητα.'); }}>{W?(copied?W.copied:W.copy):copied?'Αντιγράφηκε':'Αντιγραφή'}</Btn>
                 </div>
               </div>
             </>
@@ -1161,8 +1213,22 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
   const methodIdx=(PAY_METHODS as readonly string[]).indexOf(tenant.deposit_method||'');
   const methodLabel=E?(tenant.deposit_method?(methodIdx>=0?E.payMethods[methodIdx]:tenant.deposit_method):E.notSet):tenant.deposit_method||ABSENT;
   const fD=(d:string|null)=>E&&!d?E.noDate:fmtD(d);
+  const [returning,setReturning]=useState(false);
+  const returnModal=returning?<DepositReturnModal deposit={deposit} suggested={netReturn} onClose={()=>setReturning(false)} onSave={async(date,amount)=>{
+    if(!await sv('Η επιστροφή εγγύησης δεν καταχωρήθηκε','depositNotRecorded', tenantStore.update(supabase,tenant.id,{deposit_returned:true,deposit_return_date:date,deposit_return_amount:amount}))) return;
+    // Η υπενθύμιση «Επιστροφή εγγύησης» δεν έχει πια τι να θυμίσει.
+    await sv(RENT_WORDS.depositEventFail,'depositNotRecorded', calendar.clearSource(supabase,{ propertyId:tenant.property_id, userId:tenant.user_id },{ sources:[`tenant:${tenant.id}:deposit_return`] }));
+    setReturning(false); onReturned();
+  }}/>:null;
+  // Μετά την επιστροφή: πόσα γύρισαν και πόσα κρατήθηκαν. Ο υπολογισμός «σε κατοχή» έχει τελειώσει.
+  const back=depositView({ amount:deposit, returned:!!tenant.deposit_returned, return_date:tenant.deposit_return_date??null, return_amount:tenant.deposit_return_amount??null });
+  const returnRows=back?.returnAmount!=null&&<>
+    <DataRow label={W?W.gaveBack:RENT_WORDS.depositBack} value={fmt(back.returnAmount)}/>
+    {back.withheld!=null&&<DataRow label={W?W.kept:RENT_WORDS.depositKept} value={fmt(back.withheld)}/>}
+  </>;
   if(E&&W) return (
     <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap:16 }}>
+      {returnModal}
       <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
         <SectionTitle>{W.title}</SectionTitle>
         <DataRow label={W.amount} value={<span style={{ color:'var(--accent)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', fontWeight:700, fontSize:15 }}>{fmt(deposit)}</span>}/>
@@ -1170,10 +1236,11 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
         <DataRow label={W.paidOn} value={fD(tenant.deposit_paid_on)}/>
         <DataRow label={W.status} value={tenant.deposit_returned?<StatusBadge label={W.returned} color="var(--positive)" bg="var(--positive-dim)"/>:<StatusBadge label={W.held} color="var(--accent)" bg="var(--accent-dim)"/>}/>
         {tenant.deposit_returned&&tenant.deposit_return_date&&<DataRow label={W.returnDate} value={fD(tenant.deposit_return_date)}/>}
+        {returnRows}
         {!tenant.deposit_returned&&deposit>0&&(
           <div style={{ marginTop:14 }}>
             <Btn variant="secondary" field
-              onClick={async()=>{await sv('Η επιστροφή εγγύησης δεν καταχωρήθηκε','depositNotRecorded', tenantStore.update(supabase,tenant.id,{deposit_returned:true,deposit_return_date:todayISO(),deposit_return_amount:deposit}));onReturned();}}>
+              onClick={()=>setReturning(true)}>
               {W.markReturned}
             </Btn>
           </div>
@@ -1181,7 +1248,7 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
         <div style={{ marginTop:14, fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, lineHeight:1.6 }}>{W.notIncome}</div>
       </div>
 
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
+      {!tenant.deposit_returned&&<div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
         <SectionTitle>{W.whenTitle}</SectionTitle>
         <div style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.8, marginBottom:14 }}>
           {W.when[0]}{dueDate?<>(<strong style={{ color:'var(--text-primary)' }}>{fD(dueDate)}</strong>){tenant.move_out_date?W.when[1]:''}</>:W.when[2]}{W.when[3]}<strong style={{ color:'var(--text-primary)' }}>{W.when[4]}</strong>{W.when[5]}<strong style={{ color:'var(--text-primary)' }}>{W.when[6]}</strong>{W.when[7]}
@@ -1191,11 +1258,12 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
         <DataRow label={W.damages} value={<span style={{ color:chargeable>0?'var(--negative)':'var(--text-tertiary)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', fontWeight:600 }}>{chargeable>0?feSigned(-chargeable):fmt(0)}</span>}/>
         <DataRow label={W.net} value={<span style={{ color:'var(--positive)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', fontWeight:700, fontSize:15 }}>{fmt(netReturn)}</span>}/>
         <div style={{ marginTop:12, fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, lineHeight:1.6 }}>{W.netNote}</div>
-      </div>
+      </div>}
     </div>
   );
   return (
     <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap:16 }}>
+      {returnModal}
       <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
         <SectionTitle>Στοιχεία εγγύησης</SectionTitle>
         <DataRow label="Ποσό εγγύησης" value={<span style={{ color:'var(--accent)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', fontWeight:700, fontSize:15 }}>{fmt(deposit)}</span>}/>
@@ -1203,11 +1271,12 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
         <DataRow label="Ημερομηνία καταβολής" value={fmtD(tenant.deposit_paid_on)}/>
         <DataRow label="Κατάσταση" value={tenant.deposit_returned?<StatusBadge label="Επεστράφη" color="var(--positive)" bg="var(--positive-dim)"/>:<StatusBadge label="Σε κατοχή" color="var(--accent)" bg="var(--accent-dim)"/>}/>
         {tenant.deposit_returned&&tenant.deposit_return_date&&<DataRow label="Ημερομηνία επιστροφής" value={fmtD(tenant.deposit_return_date)}/>}
+        {returnRows}
         {/* Το πλάτος το δίνει το `field`· στο περιτύλιγμα μένει μόνο η απόσταση από τη σειρά από πάνω. */}
         {!tenant.deposit_returned&&deposit>0&&(
           <div style={{ marginTop:14 }}>
             <Btn variant="secondary" field
-              onClick={async()=>{await sv('Η επιστροφή εγγύησης δεν καταχωρήθηκε','depositNotRecorded', tenantStore.update(supabase,tenant.id,{deposit_returned:true,deposit_return_date:todayISO(),deposit_return_amount:deposit}));onReturned();}}>
+              onClick={()=>setReturning(true)}>
               Σήμανση ως επιστραμμένη
             </Btn>
           </div>
@@ -1217,7 +1286,7 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
         </div>
       </div>
 
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
+      {!tenant.deposit_returned&&<div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
         <SectionTitle>Πότε και υπό ποιους όρους επιστρέφεται</SectionTitle>
         <div style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.8, marginBottom:14 }}>
           Η εγγύηση επιστρέφεται στη λήξη της μίσθωσης {dueDate?<>(<strong style={{ color:'var(--text-primary)' }}>{fmtD(dueDate)}</strong>){tenant.move_out_date?', βάσει της ημερομηνίας αποχώρησης':''}</>:'(δεν έχει οριστεί ημερομηνία λήξης/αποχώρησης)'}, μετά από <strong style={{ color:'var(--text-primary)' }}>έλεγχο για φθορές</strong> και <strong style={{ color:'var(--text-primary)' }}>εξόφληση τυχόν εκκρεμών οφειλών</strong>.
@@ -1229,7 +1298,7 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
         <div style={{ marginTop:12, fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, lineHeight:1.6 }}>
           Ενδεικτικός υπολογισμός βάσει των εκκρεμών ενοικίων και των φθορών που έχεις σημειώσει ως χρεώσιμες στον ενοικιαστή. Ο τελικός συμψηφισμός γίνεται κατά την παράδοση.
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -1274,9 +1343,16 @@ export function RenewalView({ tenant, userId, comps, sqm }:{ tenant:Tenant; user
   const idxNow=rentIndexFor(athensMonth());
   const cpiPct=idxNow?idxNow.pct:null;
   const legalNew=cpiPct!==null?rent*(1+cpiPct/100):null;
+  // ΤΟ ΟΡΙΟ ΤΗΣ ΕΠΑΓΓΕΛΜΑΤΙΚΗΣ ΜΙΣΘΩΣΗΣ ΙΣΧΥΕΙ ΚΑΙ ΕΔΩ (άρθρο 96 ν. 5007/2022, rentAdjustment.ts). Η
+  // πρόταση έγραφε 1.265,00€ δίπλα στον υπολογιστή που σταματούσε στα 1.236,52€.
+  const cap=rentCapPct({ leaseCategory:tenant.lease_category, leaseStart:tenant.lease_start, effectiveDate:todayISO() });
+  const capped=(v:number)=>cap===null?v:Math.min(v,computeRentAdjustment({ currentRent:rent, method:'percent', percent:cap, capPct:cap }).newRent);
   // Η πρόταση που ΦΕΥΓΕΙ σε άλλον άνθρωπο: αγορά αν υπάρχει βάση, αλλιώς ΔΤΚ, αλλιώς τίποτα.
-  const suggested=hasMarket?Math.round(marketRent):(legalNew!==null?Math.round(legalNew):null);
-  const basis=hasMarket
+  const suggested=hasMarket?capped(Math.round(marketRent)):(legalNew!==null?capped(Math.round(legalNew)):null);
+  const hitCap=cap!==null&&suggested!==null&&suggested<Math.round(hasMarket?marketRent:legalNew??0);
+  const basis=hitCap
+    ?RENT_WORDS.capBasis(fp(cap))
+    :hasMarket
     ?`βάσει της μέσης τιμής ${fmt(avgPerSqm)}/τ.μ. στην περιοχή επί τα ${fn(sqm||0)} τ.μ. του ακινήτου`
     :`βάσει της ${idxNow?'':'δωδεκάμηνης '}μεταβολής του ΔΤΚ${idxNow?` για το δωδεκάμηνο ${indexPeriodLabel(idxNow.ym)}`:''}`;
   const phoneDigits=msgDigits(tenant.phone);

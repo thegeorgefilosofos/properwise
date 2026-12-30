@@ -17,6 +17,7 @@ export const missingInstalments = (n: number): string => plural(n,
   `Λείπουν ${fn(n)} μηνιαίες δόσεις της μίσθωσης και δεν δημιουργήθηκαν.`);
 
 export const instalmentsPaid = (n: number): string => plural(n, 'δόση πληρωμένη', 'δόσεις πληρωμένες');
+export const instalmentsOverdue = (n: number): string => plural(n, 'ληξιπρόθεσμη', 'ληξιπρόθεσμες');
 
 export const tasksCompleted = (n: number, again: number): string =>
   `${n} ${plural(n, 'εργασία ολοκληρώθηκε', 'εργασίες ολοκληρώθηκαν')}`
@@ -24,3 +25,6 @@ export const tasksCompleted = (n: number, again: number): string =>
 export const deleteTasksQuestion = (n: number): string => `Διαγραφή ${n} ${plural(n, 'εργασίας', 'εργασιών')};`;
 export const tasksDeleted = (n: number): string => `${n} ${plural(n, 'εργασία διαγράφηκε', 'εργασίες διαγράφηκαν')}`;
 export const eventsImported = (n: number): string => `${plural(n, 'Εισήχθη', 'Εισήχθησαν')} ${n} ${plural(n, 'γεγονός', 'γεγονότα')}.`;
+/** Ό,τι μετρήθηκε στη μπάρα επιλογής: «1 επιλεγμένο». */
+export const selectedWord = (n: number): string => plural(n, 'επιλεγμένο', 'επιλεγμένα');
+export const itemsWord = (n: number): string => plural(n, 'αντικείμενο', 'αντικείμενα');

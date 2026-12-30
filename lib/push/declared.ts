@@ -94,20 +94,55 @@ export async function notifyDeclared(db: SupabaseClient, ask: DeclaredAsk, deps:
   const f = await freshDeclared(db, ask, deps.now);
   if (!('userId' in f)) return { sent: 0, ...(f.error ? { error: f.error } : {}) };
 
-  const subs = await devicesOf(db, f.userId);
+  return pushOwner(db, f.userId, { kind: 'declpush', key: ask.payment }, lang => declaredMessage(f, lang), deps);
+}
+
+/** Μία ειδοποίηση στις συσκευές του ιδιοκτήτη, μία φορά την ημέρα ανά `once.key`. */
+async function pushOwner(
+  db: SupabaseClient, userId: string, limit: { kind: string; key: string }, message: (lang: Locale) => PushMessage, deps: DeclaredDeps,
+): Promise<{ sent: number; error?: string }> {
+  const subs = await devicesOf(db, userId);
   if (subs.error) return { sent: 0, error: subs.error.code || 'subscriptions' };
   const rows = subs.rows;
   if (!rows.length) return { sent: 0 };
 
-  const once = await db.rpc('allow_public_submit', { p_kind: 'declpush', p_token: ask.payment, p_limit: 1, p_window: '1 day' });
+  const once = await db.rpc('allow_public_submit', { p_kind: limit.kind, p_token: limit.key, p_limit: 1, p_window: '1 day' });
   if (once.error) return { sent: 0, error: once.error.code || 'limit' };
   if (once.data !== true) return { sent: 0 };
 
-  const msg = declaredMessage(f, await deps.langOf(f.userId));
+  const msg = message(await deps.langOf(userId));
   const out = await Promise.all(rows.map(async sub => {
     const r = await deps.send(sub, msg);
     if (!r.sent && r.gone) await drop(db, sub.id);
     return r.sent;
   }));
   return { sent: out.filter(Boolean).length };
+}
+
+// ── Η ΒΛΑΒΗ ΠΟΥ ΔΗΛΩΣΕ Ο ΕΝΟΙΚΙΑΣΤΗΣ (30/12/2026) ────────────────────────────
+// Το αίτημα γραφόταν και ο ιδιοκτήτης το μάθαινε μόνο αν άνοιγε τον φάκελο του
+// ενοικιαστή. Ίδιοι κανόνες με τη δήλωση: ζωντανός σύνδεσμος, αίτημα των τελευταίων
+// δέκα λεπτών από τον ίδιο σύνδεσμο, μία ειδοποίηση ανά αίτημα.
+export const isRequestAsk = (body: unknown): body is { op: 'request'; token: string } =>
+  !!body && typeof body === 'object' && (body as { op?: unknown }).op === 'request' && TOKEN_SHAPE.test(String((body as { token?: unknown }).token ?? ''));
+
+/** Ο τίτλος που έγραψε ο ενοικιαστής, σε μία σύντομη γραμμή. */
+export function requestMessage(title: string, lang: Locale): PushMessage {
+  const t = title.replace(/\s+/g, ' ').trim().slice(0, 80);
+  return lang === 'en'
+    ? { title: 'Your tenant reported a problem', body: t, url: PUSH_URL, lang }
+    : { title: 'Ο ενοικιαστής δήλωσε βλάβη', body: t, url: PUSH_URL };
+}
+
+export async function notifyRequest(db: SupabaseClient, token: string, deps: DeclaredDeps): Promise<{ sent: number; error?: string }> {
+  const link = await portal.byToken(db, token);
+  if (link.error) return { sent: 0, error: link.error.code || 'link' };
+  const l = link.data;
+  if (!l || l.active === false || (l.expires_at && Date.parse(l.expires_at) <= deps.now)) return { sent: 0 };
+  const { data, error } = await db.from('maintenance_requests').select('id,title,created_at')
+    .eq('property_id', l.property_id).eq('token', token).order('created_at', { ascending: false }).limit(1);
+  if (error) return { sent: 0, error: error.code || 'request' };
+  const r = (data as { id: string; title: string; created_at: string | null }[] | null)?.[0];
+  if (!r || !(deps.now - Date.parse(r.created_at ?? '') <= DECLARED_FRESH_MS)) return { sent: 0 };
+  return pushOwner(db, l.user_id, { kind: 'reqpush', key: r.id }, lang => requestMessage(r.title, lang), deps);
 }

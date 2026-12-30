@@ -6,7 +6,7 @@
 // έλεγχος εδώ θα ΕΠΕΦΤΕ πριν, γιατί το αρχείο που ελέγχει δεν υπήρχε.
 import {
   AAL2, MFA_SAY, aalOfToken, hasVerifiedFactor, secondStepPending, sessionNeedsSecondStep,
-  pendingTotpIds, totpFriendlyName,
+  pendingTotpIds, totpFriendlyName, verifyCode, MFA_IP_MISMATCH,
 } from './mfa'
 
 let pass = 0, fail = 0
@@ -128,5 +128,33 @@ ok('κανένα μήνυμα δεν είναι κενό', Object.values(MFA_SAY
   ok('όνομα με σύγκρουση: διαφορετικό', totpFriendlyName(true, new Date('2026-11-09T09:20:00Z')) === 'PROPERWISE 2026-11-09 09:20:00')
 }
 
+// ── ΤΟ ΔΙΚΤΥΟ ΑΛΛΑΞΕ ΑΝΑΜΕΣΑ ΣΕ ΠΡΟΚΛΗΣΗ ΚΑΙ ΕΠΑΛΗΘΕΥΣΗ (30/12/2026) ─────────
+async function network() {
+  const fake = (answers: (string | null)[]) => {
+    const seen: string[] = []
+    let n = 0
+    return { seen, mfa: {
+      challenge: async () => ({ data: { id: `ch${++n}` }, error: null }),
+      verify: async (p: { challengeId: string; code: string }) => {
+        seen.push(p.challengeId)
+        const code = answers[seen.length - 1]
+        return { error: code === null ? null : { code } }
+      },
+    } }
+  }
+  const once = fake([MFA_IP_MISMATCH, null])
+  eq('άλλαξε το δίκτυο μία φορά: περνά μόνο του', await verifyCode(once.mfa, 'f', '123456'), 'ok')
+  eq('με νέα πρόκληση, όχι την παλιά', once.seen.join(), 'ch1,ch2')
+  const twice = fake([MFA_IP_MISMATCH, MFA_IP_MISMATCH, null])
+  eq('δεύτερη φορά: το λέμε', await verifyCode(twice.mfa, 'f', '123456'), 'moved')
+  eq('δεν δοκιμάζει τρίτη', twice.seen.length, 2)
+  const wrong = fake(['mfa_verification_failed', null])
+  eq('ο λάθος κωδικός μένει λάθος', await verifyCode(wrong.mfa, 'f', '000000'), 'wrong')
+  eq('ο λάθος κωδικός δεν ξαναδοκιμάζεται', wrong.seen.length, 1)
+  eq('χωρίς πρόκληση: λάθος, όχι ατέρμονο', await verifyCode({ ...wrong.mfa, challenge: async () => ({ data: null, error: null }) }, 'f', '1'), 'wrong')
+}
+
+network().then(() => {
 console.log(fail === 0 ? `✓ auth/mfa: ${pass} έλεγχοι πέρασαν` : `✗ auth/mfa: ${fail} απέτυχαν από ${pass + fail}`)
 if (fail > 0) process.exit(1)
+})

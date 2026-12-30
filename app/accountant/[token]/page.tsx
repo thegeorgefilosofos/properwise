@@ -98,7 +98,8 @@ export default function AccountantPortal() {
   // από νέα καρτέλα, που η λίστα δεν έπιανε.
   useEffect(() => {
     // Το ιστορικό δεν σταματά την ανάγνωση: η άδεια κρίνεται ξανά στην `firm_client_data`.
-    if (ownerId) void supabase.rpc('firm_open_client', { p_owner: ownerId });
+    // Το αίτημα φεύγει μόνο με `.then`: το σκέτο `void` δεν το έστελνε ποτέ.
+    if (ownerId) void supabase.rpc('firm_open_client', { p_owner: ownerId }).then(() => {});
   }, [supabase, ownerId]);
 
   useEffect(() => {

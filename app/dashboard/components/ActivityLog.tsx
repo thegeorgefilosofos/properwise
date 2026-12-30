@@ -30,14 +30,14 @@ function relTime(iso: string, S?: ActEn | null): string {
   return fd(iso);
 }
 
-/** Ό,τι λέει το `activityLabel`, στα αγγλικά. Άγνωστη ενέργεια: το κλειδί της, όπως στα ελληνικά. */
+/** Ό,τι λέει το `activityLabel`, στα αγγλικά. Άγνωστη ενέργεια: γενική φράση, ποτέ το κλειδί. */
 export function activityEn(S: ActEn, row: ActivityRow): string {
   const m = row.metadata || {};
   const email = typeof m.email === 'string' ? m.email : '';
   const role = m.role === 'admin' ? S.admin : m.role === 'member' ? S.member : '';
-  const reference = typeof m.reference === 'string' ? m.reference : '';
+  const reference = typeof m.reference === 'string' ? m.reference : typeof m.name === 'string' ? m.name : '';
   const say = S.actions[row.action];
-  return say ? say(email, role, reference) : row.action;
+  return say ? say(email, role, reference) : S.unknown;
 }
 
 export default function ActivityLog() {

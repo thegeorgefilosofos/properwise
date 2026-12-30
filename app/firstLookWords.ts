@@ -11,7 +11,7 @@ import type { HomeCopy } from './homeCopy';
 
 export interface FirstLookWords {
   label: string; unit: string; placeholder: string;
-  tax: string; taxEmpty: string; taxSrc: string;
+  tax: string; taxEmpty: string; taxBad: string; taxSrc: string;
   next: string; nextTitle: string; nextWhen: string;
   /** [χωρίς ενοίκιο, με ενοίκιο] */
   folder: string; folderOf: readonly [string, string]; folderNote: readonly [string, string];
@@ -36,7 +36,7 @@ export function firstLookWords(c: HomeCopy, facts: FirstLookFacts, taxSrc: strin
   const r = facts.folder.withRent;
   return {
     label: f.label, unit: f.unit, placeholder: f.placeholder,
-    tax: f.tax(facts.year), taxEmpty: f.taxEmpty, taxSrc,
+    tax: f.tax(facts.year), taxEmpty: f.taxEmpty, taxBad: f.taxBad, taxSrc,
     next: f.next, nextTitle, nextWhen,
     // Πριν γραφτεί ενοίκιο ο φάκελος δεν μετρά ακόμη: «0 από 9» και «θέλει ακόμη 3
     // στοιχεία» διαβάζονταν ως εκκρεμότητα πριν καν ξεκινήσει ο επισκέπτης.

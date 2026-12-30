@@ -26,6 +26,7 @@
 //      προτροπή. Το πρωτότυπο κείμενο πάει στην κονσόλα, για όποιον το ψάχνει.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { TEAM_SAY } from './teamSay'
 import { PASSWORD_MIN_LABEL } from '@/lib/auth/password'
 import { captureError, worthReporting } from '@/lib/observability/report';
 /** Ο,τι επιστρέφει ο πελάτης Supabase ως σφάλμα, ή σκέτο Error. */
@@ -98,6 +99,25 @@ export function isPlanRequired(e: unknown): boolean {
   const d = asDb(e);
   return /\bplan_required\b/.test(`${d.message ?? ''} ${d.details ?? ''}`);
 }
+/**
+ * ΟΙ ΑΡΝΗΣΕΙΣ ΤΗΣ ΟΜΑΔΑΣ (lib/supabase/teamGuard.ts), με τον ίδιο κωδικό 42501. Ο
+ * συνεργάτης μαθαίνει αν του λείπει η επεξεργασία ή αν η ενέργεια είναι του ιδιοκτήτη.
+ */
+export const teamRefusalOf = (e: unknown): string | null => {
+  const d = asDb(e);
+  return /\bteam_[a-z_]+\b/.exec(`${d.details ?? ''} ${d.message ?? ''}`)?.[0] ?? null;
+};
+/**
+ * Η φράση της άρνησης ή `null`. Για τα σημεία με δικό τους μήνυμα: `teamSay(e) ?? '… Δοκίμασε ξανά.'`,
+ * γιατί στον συνεργάτη η δεύτερη προσπάθεια δεν θα πετύχει ποτέ. Το `message` του φύλακα είναι ήδη
+ * στη γλώσσα της εφαρμογής· ο κωδικός μένει στο `details` και δεν φτάνει ποτέ σε οθόνη.
+ */
+export const teamSay = (e: unknown): string | null => {
+  const code = teamRefusalOf(e);
+  if (!code) return null;
+  const said = asDb(e).message ?? '';
+  return said && !said.includes(code) ? said.replace(/^42501: /, '') : TEAM_SAY[code] ?? null;
+};
 export const PLAN_REQUIRED = 'Αυτή η ενέργεια ανοίγει σε ανώτερο πακέτο.';
 
 /**
@@ -106,6 +126,8 @@ export const PLAN_REQUIRED = 'Αυτή η ενέργεια ανοίγει σε �
  */
 export function dbReason(e: unknown): string | null {
   if (isPlanRequired(e)) return PLAN_REQUIRED;
+  const team = TEAM_SAY[teamRefusalOf(e) ?? ''];
+  if (team) return team;
   const d = asDb(e);
   const code = (d.code ?? '').toString().trim();
   if (code && BY_CODE[code]) return BY_CODE[code];
@@ -151,7 +173,7 @@ export function failed(what: string, e?: unknown): string {
   // υπάρχει ρυθμισμένος προορισμός· έχει επίσης δικό του φίλτρο επανάληψης (τρεις
   // φορές το ίδιο αποτύπωμα, διακόσια αποτυπώματα) ώστε ένας βρόχος που σκάει
   // να μη γεμίσει τη δωρεάν βαθμίδα σε ένα απόγευμα.
-  if (e !== undefined && worthReporting(e)) captureError(e, { failed: what });
+  if (e !== undefined && !teamRefusalOf(e) && worthReporting(e)) captureError(e, { failed: what });
   const base = what.trim().replace(/[.:·]+$/, '');
   return `${base}. ${dbReason(e) ?? RETRY}`;
 }

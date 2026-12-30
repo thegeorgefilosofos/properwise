@@ -8,11 +8,13 @@
 // φαίνεται». Εδώ είναι μόνο το πρώτο.
 // ═══════════════════════════════════════════════════════════════════════════
 import { athensToday } from '@/lib/core/time';
+import { isValidAfm } from '@/lib/core/greek';
 import { ibanProblem } from '@/lib/core/iban';
 import { normalizePhone } from '@/lib/clients/clients';
 import { instalmentPeriods, type InstalmentPeriod } from '@/lib/rent/frequency';
 import { ABSENT_DATE } from '@/components/Theme';
 import { roundHalfUp } from '@/lib/core/money';
+import { lastLeaseMonth } from '@/lib/facts/leaseYear';
 // ΟΙ ΔΥΟ ΣΥΝΑΡΤΗΣΕΙΣ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΟ lib/, ΟΧΙ ΑΠΟ ΤΟ ΑΡΧΕΙΟ ΤΩΝ ΟΘΟΝΩΝ.
 // Το TabTenantHelpers ξεκινά με 'use client'· αυτό εδώ είναι σχήματα και
 // κανόνες, που πρέπει να διαβάζονται και από τον διακομιστή. Τιμή που έρχεται
@@ -58,7 +60,7 @@ export interface Tenant {
   aade_lease_decl_ref:string|null;
   created_at:string;
 }
-export interface RentPayment { id:string; tenant_id:string; property_id:string; user_id:string; period_month:number; period_year:number; amount:number; base_rent:number|null; services_charge:number|null; paid:boolean; paid_date:string|null; days_late:number|null; notes:string|null; method:string|null; receipt_url:string|null; receipt_doc_id:string|null; due_date:string|null; tenant_declared:boolean|null; tenant_declared_at:string|null; tenant_note:string|null; created_at:string; }
+export interface RentPayment { id:string; tenant_id:string; property_id:string; user_id:string; period_month:number; period_year:number; /** 0 η δόση, 1 και πάνω ό,τι μπήκε ως μερική πληρωμή. */ part?:number; amount:number; base_rent:number|null; services_charge:number|null; paid:boolean; paid_date:string|null; days_late:number|null; notes:string|null; method:string|null; receipt_url:string|null; receipt_doc_id:string|null; due_date:string|null; tenant_declared:boolean|null; tenant_declared_at:string|null; tenant_note:string|null; created_at:string; }
 // Φθορές & επισκευές ανά ενοικιαστή (πίνακας tenant_damages).
 export interface TenantDamage { id:string; tenant_id:string; property_id:string; user_id:string; occurred_on:string|null; description:string; cost:number|null; charged_to_tenant:boolean; repaired:boolean; repaired_on:string|null; notes:string|null; created_at:string; }
 // Συγκρίσιμα αγοράς (rent_comparables) — μόνο τα πεδία που χρειάζεται η πρόταση.
@@ -70,9 +72,8 @@ export const DEPOSIT_METHODS = ['Μετρητά','Τραπεζική κατάθ�
 // Παράγωγη κατάσταση: «προηγούμενος» αν σημειώθηκε αποχώρηση ή status='past'.
 export const isPastTenant = (t:{status?:string|null;move_out_date?:string|null}) => t.status==='past' || !!t.move_out_date;
 
-// Τρόποι πληρωμής ενοικίου (ελληνικά, σταθερή σειρά).
-export const PAY_METHODS = ['Μετρητά','Τραπεζική κατάθεση','Ηλεκτρονική πληρωμή','Κάρτα'] as const;
-export type PayMethod = typeof PAY_METHODS[number];
+// Τρόποι πληρωμής ενοικίου: μία πηγή και για την πύλη.
+export { PAY_METHODS, type PayMethod } from '@/lib/rent/payMethods';
 
 // ── Συχνότητα εξόφλησης: μία πηγή για τις επιλογές ΚΑΙ τις ετικέτες ─────────
 // Οι τρεις τιμές ήταν γραμμένες κατευθείαν μέσα στο JSX του SelectField, ο
@@ -155,13 +156,13 @@ export function expectedPeriods(tenant:Tenant, rentDueDay:number):InstalmentPeri
   if(!tenant.lease_start||!tenant.monthly_rent||tenant.monthly_rent<=0) return [];
   const now=new Date(); now.setHours(0,0,0,0);
   // Όριο δημιουργίας: το νωρίτερο από αποχώρηση, λήξη μίσθωσης, ή τρέχων μήνας.
-  const caps=[now];
-  if(tenant.move_out_date){ const d=new Date(tenant.move_out_date+'T00:00:00'); if(!isNaN(d.getTime())) caps.push(d); }
-  if(tenant.lease_end){ const d=new Date(tenant.lease_end+'T00:00:00'); if(!isNaN(d.getTime())) caps.push(d); }
-  const last=caps.reduce((a,b)=>b<a?b:a);
+  // Μετά το τέλος κανένας μήνας παραπάνω: 15/12 έως 14/12 είναι δώδεκα δόσεις (`lastLeaseMonth`).
+  const caps=[now.getFullYear()*12+now.getMonth()];
+  for(const end of [tenant.move_out_date,tenant.lease_end]){ const m=end?lastLeaseMonth(tenant.lease_start,end):null; if(m!==null) caps.push(m); }
+  const last=Math.min(...caps);
   return instalmentPeriods({
     startISO: tenant.lease_start,
-    lastYear: last.getFullYear(), lastMonth: last.getMonth()+1,
+    lastYear: Math.floor(last/12), lastMonth: last%12+1,
     freq: tenant.payment_frequency, dueDay: rentDueDay,
   });
 }
@@ -260,10 +261,13 @@ export function tenantRow(form:ReturnType<typeof blank>, ids:{ propertyId:string
 // οθόνη υπολογιστή το μήνυμα έμενε εκτός οθόνης και το «Προσθήκη ενοικιαστή»
 // έμοιαζε να μην κάνει τίποτα. Τώρα ο έλεγχος λέει ΠΟΙΟ πεδίο φταίει, ώστε η
 // φόρμα να γράψει το μήνυμα δίπλα του και να το φέρει στην οθόνη.
-export type TenantFieldKey = 'full_name' | 'lease_category' | 'rent_iban';
-export function tenantFormProblem(form: { full_name: string; lease_category: string; rent_iban?: string }): { field: TenantFieldKey; msg: string } | null {
+export type TenantFieldKey = 'full_name' | 'afm' | 'lease_category' | 'lease_end' | 'rent_iban';
+export function tenantFormProblem(form: { full_name: string; lease_category: string; rent_iban?: string; afm?: string; lease_start?: string; lease_end?: string }): { field: TenantFieldKey; msg: string } | null {
   if (!form.full_name.trim()) return { field: 'full_name', msg: 'Το ονοματεπώνυμο είναι υποχρεωτικό' };
   if (!form.lease_category) return { field: 'lease_category', msg: 'Ο τύπος μίσθωσης (κατοικία ή επαγγελματική) είναι υποχρεωτικός' };
+  // Προαιρετικά, αλλά αν γραφτούν πρέπει να στέκουν: το ΑΦΜ τυπώνεται στο Ε2 και στη δήλωση μίσθωσης.
+  if (form.afm?.trim() && !isValidAfm(form.afm)) return { field: 'afm', msg: 'Το ΑΦΜ δεν είναι σωστό. Έλεγξε τα 9 ψηφία.' };
+  if (form.lease_start && form.lease_end && form.lease_end < form.lease_start) return { field: 'lease_end', msg: 'Η λήξη δεν μπορεί να είναι πριν από την έναρξη.' };
   // Ο IBAN είσπραξης είναι προαιρετικός· όταν γραφτεί, πάει στο QR και στην πύλη.
   const iban = form.rent_iban?.trim() ? ibanProblem(form.rent_iban) : null;
   if (iban) return { field: 'rent_iban', msg: iban };

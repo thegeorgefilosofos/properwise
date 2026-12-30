@@ -78,7 +78,7 @@ import { useAppEn } from '@/lib/i18n/appEn'
 
 const GUESTS_SHOWN = 12;
 
-export default function TabClients({ userId, onSelectProperty, connectPropertyId, onConnectConsumed }: ClientsProps) {
+export default function TabClients({ userId, onSelectProperty, openPropertyId, connectPropertyId, onConnectConsumed }: ClientsProps) {
   const G = useAppEn('guests');
   const SH = useAppEn('shell');
   const [allGuests, setAllGuests] = useState(false);
@@ -98,11 +98,11 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
     setNoteForm, setDocKindOf, docBusy, docFileRef, loadNotes, loadDocs, loadIcalFeeds, notes, docs,
     docMsg, notesFailed, docsFailed, docKind, propsByClient, propName, staysByClient, statsByClient,
     allStays, undeclaredByClient, filtered, kpis, openNew, openEdit, save, del, checkins,
-    checkinCopied, copyCheckinLink, parseEmail, saveEmailStay, linkProperty, unlinkProperty,
+    checkinCopied, checkinUrl, copyCheckinLink, parseEmail, saveEmailStay, linkProperty, unlinkProperty,
     openStayNew, openStayEdit, onStayDates, suggestLevy, saveStay, delStay, toggleDeclared,
     saveNote, delNote, onDocFile, delDoc, openIcal, parseIcalInput, fetchIcalFromUrl, saveIcalFeed,
     syncIcalNow, delIcalFeed, importIcal, exportCsv,
-  } = useClients({ userId, onSelectProperty })
+  } = useClients({ userId, onSelectProperty, openPropertyId })
 
   // Η ΚΑΡΤΑ «ΣΥΝΔΕΣΗ AIRBNB / BOOKING» (Επισκόπηση, Ημερολόγιο) ΑΝΟΙΓΕΙ ΤΗΝ ΙΔΙΑ ΡΟΗ.
   // Μία φορά ανά αίτημα, μόλις φορτωθούν τα ακίνητα: το παράθυρο διαλέγει το
@@ -571,7 +571,8 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
                 <div style={lbl}>{G ? G.arrivalDetails : 'Στοιχεία άφιξης'}</div>
                 <Btn variant="secondary" onClick={copyCheckinLink}>{checkinCopied ? (G ? G.linkCopied : 'Ο σύνδεσμος αντιγράφηκε') : (G ? G.copyLink : 'Αντιγραφή συνδέσμου')}</Btn>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, marginBottom: checkins.length ? 10 : 0 }}>{G ? G.theGuestFillsIn : 'Ο επισκέπτης συμπληρώνει μόνος του ταυτότητα, εθνικότητα και ώρα άφιξης πριν φτάσει.'}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, marginBottom: checkins.length ? 10 : 0 }}>{G ? G.theGuestFillsIn : 'Ο επισκέπτης συμπληρώνει μόνος του ταυτότητα, εθνικότητα και ημερομηνία άφιξης πριν φτάσει.'}</div>
+              {checkinUrl && <input readOnly className="po-field" value={checkinUrl} aria-label={G ? G.arrivalDetails : 'Στοιχεία άφιξης'} onFocus={e => e.currentTarget.select()} style={{ width: '100%', boxSizing: 'border-box', height: T.h.lg, padding: '0 14px', fontSize: 13, color: 'var(--text-secondary)', background: 'var(--bg-base)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, fontFamily: T.font.sans, marginTop: checkins.length ? 0 : 10, marginBottom: checkins.length ? 4 : 0 }} />}
               {checkins.map(ci => (
                 <div key={ci.id} style={{ background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 14px', marginTop: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
@@ -587,7 +588,7 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
                     <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{ci.created_at ? fd(ci.created_at) : (G ? G.noDate : ABSENT_DATE)}</span>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.5 }}>
-                    {[ci.id_number && (G ? G.id(ci.id_number) : `Ταυτότητα ${ci.id_number}`), ci.nationality, ci.birth_date && (G ? G.born(fd(ci.birth_date)) : `γεν. ${fd(ci.birth_date)}`), ci.phone, ci.arrival_date && (G ? G.arrival(fd(ci.arrival_date)) : `άφιξη ${fd(ci.arrival_date)}`), ci.guests_count && (G ? G.people(ci.guests_count) : `${ci.guests_count} άτομα`), ci.accepts_rules && (G ? G.acceptedTheHouseRules : 'αποδοχή κανόνων')].filter(Boolean).join(' · ')}
+                    {[ci.id_number && (G ? G.id(ci.id_number) : `Ταυτότητα ${ci.id_number}`), ci.nationality, ci.birth_date && (G ? G.born(fd(ci.birth_date)) : `γεν. ${fd(ci.birth_date)}`), ci.phone, ci.email, ci.arrival_date && (G ? G.arrival(fd(ci.arrival_date)) : `άφιξη ${fd(ci.arrival_date)}`), ci.guests_count && (G ? G.people(ci.guests_count) : `${ci.guests_count} άτομα`), ci.accepts_rules && (G ? G.acceptedTheHouseRules : 'αποδοχή κανόνων')].filter(Boolean).join(' · ')}
                   </div>
                 </div>
               ))}
@@ -629,7 +630,7 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
                       έφυγε, πόσες νύχτες· και από κάτω πόσα άτομα, από πού
                       ήρθε, πόσο η νύχτα. Δύο σειρές, μία ερώτηση η καθεμιά. */}
                   <div {...fixedCols(4, 14, 'start')}>
-                    <CustomSelect label={G ? G.property : 'Ακίνητο'} value={stayForm.property_id} onChange={v => setStayForm(f => ({ ...f, property_id: v }))} options={props.map(p => ({ value: p.id, label: p.name }))} placeholder={G ? G.noProperty : 'Χωρίς ακίνητο'} />
+                    <CustomSelect label={G ? G.property : 'Ακίνητο'} value={stayForm.property_id} onChange={v => setStayForm(f => ({ ...f, property_id: v }))} options={[{ value: '', label: G ? G.noProperty : 'Χωρίς ακίνητο' }, ...props.map(p => ({ value: p.id, label: p.name }))]} />
                     <DatePicker label={G ? G.arrival2 : 'Άφιξη'} value={stayForm.check_in} onChange={v => onStayDates({ check_in: v })} />
                     <DatePicker label={G ? G.departure : 'Αναχώρηση'} value={stayForm.check_out} onChange={v => onStayDates({ check_out: v })} />
                     {/* ΟΙ ΝΥΧΤΕΣ ΔΕΝ ΕΙΝΑΙ ΕΡΩΤΗΣΗ ΟΤΑΝ ΥΠΑΡΧΟΥΝ ΟΙ ΗΜΕΡΟΜΗΝΙΕΣ.

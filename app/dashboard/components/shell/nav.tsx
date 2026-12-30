@@ -7,7 +7,7 @@
 // κινητού και ποια καρτέλα ζητά μια συντόμευση της εφαρμογής στην εκκίνηση.
 // ═══════════════════════════════════════════════════════════════════════════
 import { NAV_LABELS, navLabel } from '@/lib/nav/labels'
-import { readLaunchShortcut } from '@/lib/nav/history'
+import { readLaunchShortcut, settleLaunch } from '@/lib/nav/history'
 import type { EnfiaCarry } from '@/lib/tools/enfiaCarry'
 import type { ToolSource } from '@/lib/tools/toolSources'
 import { CORE_TABS } from '@/lib/nav/disclosure'
@@ -49,10 +49,27 @@ function takeLaunchShortcut(): { scan: boolean; enfia: EnfiaCarry | null; rent: 
   if (!s.consumed) return { scan: false, enfia: null, rent: null, src: null };
   // Η διεύθυνση καθαρίζεται με replaceState: αλλιώς κάθε ανανέωση θα ξανάνοιγε
   // το παράθυρο σάρωσης και το «πίσω» θα κολλούσε στην ίδια συντόμευση.
+  wantedTab = s.hash;
   window.history.replaceState(null, '', window.location.pathname + s.search + (s.hash ?? window.location.hash));
   return { scan: s.scan, enfia: s.enfia, rent: s.rent, src: s.src };
 }
+// Η καρτέλα της εκκίνησης, ώσπου να εφαρμοστεί μία φορά (`applyLaunchTab`).
+let wantedTab: string | null = null;
 export const LAUNCH = takeLaunchShortcut();
+
+/**
+ * Βάζει την καρτέλα της συντόμευσης αφού στηθεί ο δρομολογητής του Next, που στην
+ * πρώτη απόδοση ξαναγράφει τη διεύθυνση της εκκίνησης (lib/nav/history.ts,
+ * settleLaunch). Καλείται από το useDashboard, μία φορά ανά άνοιγμα του πίνακα.
+ */
+export function applyLaunchTab(): void {
+  const url = settleLaunch(window.location, wantedTab, NAV_ORDER);
+  wantedTab = null;
+  if (url === null) return;
+  window.history.replaceState(null, '', url);
+  // Το `replaceState` δεν εκπέμπει popstate· χωρίς αυτό η οθόνη θα έμενε στην παλιά καρτέλα.
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
 
 // Εικονίδια πλοήγησης, καθαρή, γρήγορη οπτική αναγνώριση (ακόμη κι από άπειρο μάτι).
 // Τέσσερα κλειδιά έφυγαν από εδώ: comparison, bills, expenses και contacts. Δεν

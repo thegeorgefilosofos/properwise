@@ -24,9 +24,10 @@ eq('κάθε κατάσταση έχει λόγια', Object.values(INVITE_STATU
 eq('το όριο ανά λίστα στο κείμενο', INVITE_STATUS_LABEL.over_limit.includes(String(INVITE_BATCH)), true);
 
 // ── ΠΟΙΟΣ ΡΩΤΑ: Η ΔΙΕΥΘΥΝΣΗ, ΟΧΙ ΤΟ ΟΝΟΜΑ (έλεγχος 21/10/2026, εύρημα A) ────
-eq('η διεύθυνση πρώτα, το όνομα ως «δηλώνει»', inviteSender({ name: 'ΑΑΔΕ', email: 'x@y.gr' }), { who: 'x@y.gr', claimed: 'ΑΑΔΕ' });
-eq('χωρίς όνομα', inviteSender({ name: '', email: 'x@y.gr' }), { who: 'x@y.gr', claimed: '' });
-eq('όνομα ίδιο με τη διεύθυνση: όχι δύο φορές', inviteSender({ name: 'X@y.gr', email: 'x@y.gr' }), { who: 'x@y.gr', claimed: '' });
+eq('η διεύθυνση πρώτα, το όνομα ως «δηλώνει»', inviteSender({ name: 'ΑΑΔΕ', email: 'x@y.gr' }), { who: 'x@y.gr', firm: '', claimed: 'ΑΑΔΕ' });
+eq('το γραφείο πρώτο, χωρίς δεύτερο όνομα', inviteSender({ name: 'Νίκος', firm: ' Γραφείο Α ', email: 'x@y.gr' }), { who: 'x@y.gr', firm: 'Γραφείο Α', claimed: '' });
+eq('χωρίς όνομα', inviteSender({ name: '', email: 'x@y.gr' }), { who: 'x@y.gr', firm: '', claimed: '' });
+eq('όνομα ίδιο με τη διεύθυνση: όχι δύο φορές', inviteSender({ name: 'X@y.gr', email: 'x@y.gr' }), { who: 'x@y.gr', firm: '', claimed: '' });
 
 // ── Η ΑΡΝΗΣΗ ΕΧΕΙ ΟΝΟΜΑ ─────────────────────────────────────────────────────
 eq('plan_required → πακέτο', refusalOf({ message: 'plan_required', code: '42501' }), 'plan');

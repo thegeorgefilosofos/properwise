@@ -11,6 +11,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { leaveDevice } from '@/lib/localPrivacy';
 import { createClient } from '@/lib/supabase/client';
 import { hardNavigate } from '@/lib/core/navigate';
+import { deletedLanding } from '@/lib/auth/confirmLanding';
 import { shouldStop, leftoverText, type DeleteReport } from './deletionReport';
 import * as properties from '@/lib/data/properties';
 // Το προφίλ χρέωσης έχει ένα σπίτι: lib/data/billing.
@@ -35,6 +36,7 @@ import CalendarFeedRow from './CalendarFeedRow';
 import ActivityLog from './ActivityLog';
 import OrgTeam from './OrgTeam';
 import { exportAllData, FILES_NOT_IN_EXPORT } from '@/lib/dataExport';
+import { ACCOUNTANT_SEES } from '@/lib/accountant/whatTheySee';
 import * as accountantLink from '@/lib/data/accountantLink';
 import { confirmDialog } from '@/components/confirmBus';
 import { PLANS, normalizePlan, type PlanId, type BillingCycle } from '@/lib/billing/plans';
@@ -203,7 +205,7 @@ export function AccountantAccess({ userId, embedded }: { userId: string; embedde
     : link ? 'Καμία ενεργή πρόσβαση. Ο παλιός σύνδεσμος δεν απαντά.'
     : 'Καμία πρόσβαση δεν έχει δοθεί.';
 
-  const desc = L ? L.desc : 'Ένας σύνδεσμος μόνο ανάγνωσης δίνει στον λογιστή την εικόνα εσόδων και δαπανών ανά χρήση. Χωρίς πελατολόγιο και χωρίς στοιχεία τρίτων.';
+  const desc = L ? L.desc : ACCOUNTANT_SEES;
   const body = (
     <>
       {state && (
@@ -370,7 +372,7 @@ function DeleteAccount() {
     // Ο διακομιστής έσβησε τα πάντα· ο περιηγητής δεν μένει η τελευταία θέση
     // όπου επιβιώνουν προσωπικά δεδομένα τρίτων.
     leaveDevice();
-    hardNavigate('/login');
+    hardNavigate(deletedLanding(!!D));
   };
 
   /**
@@ -536,7 +538,11 @@ function IdentityRow({ label, value, empty, type = 'text', placeholder, locked =
 // τύπο παραστατικού σε «Απόδειξη», το πεδίο εξαφανιζόταν από την τιμολόγηση και
 // έμενε ορατό μόνο εδώ, οριστικά αμετάβλητο. Το στοιχείο ζει σε ένα σημείο:
 // εκεί που το γράφεις.
-function ProfileCard({ userId, email }: { userId: string; email: string }) {
+function ProfileCard({ userId, email, signupName }: {
+  userId: string; email: string;
+  /** Το όνομα της εγγραφής (user_metadata). Φαίνεται ώσπου να γραφτεί όνομα στο προφίλ, όπως στην πλαϊνή μπάρα. */
+  signupName: string;
+}) {
   const supabase = createClient();
   const P = useAppEn('settings')?.profile;
   const X = useAppEn('errors');
@@ -574,9 +580,9 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
   return (
     <Section label={P ? P.title : 'Προφίλ'}>
       <SetList>
-        <IdentityRow label={P ? P.email : 'Ηλεκτρονικό ταχυδρομείο'} value={email} empty={ABSENT}
+        <IdentityRow label={P ? P.email : 'Ηλεκτρονικό ταχυδρομείο'} value={email} empty={P ? P.notSet : ABSENT}
           type="email" placeholder={P ? P.emailPh : 'ονομα@email.com'} icon={<Mail size={16} />} onSave={saveEmail} />
-        <IdentityRow label={P ? P.name : 'Όνομα ή επωνυμία'} value={name} empty={ABSENT}
+        <IdentityRow label={P ? P.name : 'Όνομα ή επωνυμία'} value={name || signupName} empty={P ? P.notSet : ABSENT}
           placeholder={P ? P.namePh : 'Ονοματεπώνυμο'} locked={nameLocked} icon={<UserRound size={16} />} onSave={saveName}
           hint={P ? (nameLocked ? P.nameAgain(daysLeft) : P.nameLocked) : nameLocked
             ? `Το όνομα αλλάζει μία φορά τον μήνα. Ξανά σε ${daysLeft} ${daysLeft === 1 ? 'ημέρα' : 'ημέρες'}.`
@@ -593,7 +599,7 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
 // `declaredType` είναι αυτό που ΕΠΕΛΕΞΕ ο χρήστης. Ο επιλογέας δούλευε με το
 // πρώτο: δηλωμένος «Επαγγελματίας» χωρίς το πακέτο έβλεπε επιλεγμένο τον
 // «Ιδιώτη» και το πάτημά του δεν αποθήκευε τίποτα, γιατί «ήταν ήδη εκεί».
-export default function TabSettings({ propertyId, userId, profileType = 'individual', declaredType, onProfileChange, releaseFrom, onPlanChanged, planVersion = 0, onMydata }: {
+export default function TabSettings({ propertyId, userId, profileType = 'individual', declaredType, onProfileChange, releaseFrom, onPlanChanged, planVersion = 0, onMydata, openPlans = false, onPlansShown }: {
   /** `null`: λογαριασμός χωρίς ακίνητο. Οι ενότητες που θέλουν ακίνητο δεν αποδίδονται. */
   propertyId: string | null; userId: string; profileType?: ProfileType; declaredType?: ProfileType; onProfileChange?: (v: ProfileType) => void; releaseFrom?: PlanId;
   /** Το πακέτο άλλαξε από εδώ (δοκιμαστής, αλλαγή πακέτου): ο πίνακας ξαναδιαβάζει το δικό του. */
@@ -602,6 +608,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   planVersion?: number;
   /** Ανοίγει τη σύνδεση myDATA («Μόνος μου») στις Δαπάνες. Χωρίς αυτό η γραμμή «Συνδέσεις» δεν φαίνεται. */
   onMydata?: () => void;
+  /** Ηρθε από το «Δες τα πακέτα»: τα πακέτα ανοιχτά και μπροστά του. */
+  openPlans?: boolean; onPlansShown?: () => void;
 }) {
   const chosenType: ProfileType = declaredType ?? profileType;
   // Το αγγλικό λεξικό του Λογαριασμού, ή `null` στα ελληνικά (lib/i18n/appEn.tsx).
@@ -610,6 +618,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
 
   // Ταυτότητα λογαριασμού & χρέωσης
   const [accountEmail, setAccountEmail] = useState('');
+  const [signupName, setSignupName] = useState('');
   // Ημερομηνία δημιουργίας λογαριασμού: βάση για τη δωρεάν δοκιμή 30 ημερών.
   const [accountCreatedAt, setAccountCreatedAt] = useState<string | null>(null);
   // Η πηγή της δοκιμής (`app_metadata.trial`): η έρευνα ιδιοκτητών δίνει μεγαλύτερη.
@@ -640,8 +649,13 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
 
   // Ενιαία «Διαχείριση συνδρομής»: σύγκριση πλάνων + στοιχεία τιμολόγησης, σε μία
   // αποκάλυψη (κλειστή ως προεπιλογή, ώστε να μη μοιάζει με λίστα).
-  const [showManage, setShowManage] = useState(false);
+  const [showManage, setShowManage] = useState(openPlans);
   const manageRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!openPlans) return;
+    const t = setTimeout(() => { manageRef.current?.scrollIntoView({ block: 'start' }); onPlansShown?.(); }, 120);
+    return () => clearTimeout(t);
+  }, [openPlans, onPlansShown]);
   // Δεύτερος στόχος κύλισης, μέσα στην ίδια αποκάλυψη: η χρέωση. Χωρίς αυτόν,
   // κάθε CTA κατέληγε στην ΚΟΡΥΦΗ της ενότητας και το κουμπί που πατιέται από
   // τη μέση της σύγκρισης έστελνε τον χρήστη πίσω σε ό,τι μόλις διάβαζε.
@@ -658,6 +672,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setAccountEmail(data.user?.email || '');
+      setSignupName(String(data.user?.user_metadata?.full_name ?? '').trim());
       setAccountCreatedAt(data.user?.created_at ?? null);
       setTrialSource(data.user?.app_metadata?.trial ?? null);
     });
@@ -876,7 +891,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       <PaperHead title={E ? E.title : 'Λογαριασμός'} />
 
       {/* ── 1. ΠΡΟΦΙΛ ─────────────────────────────────────────────────── */}
-      <ProfileCard userId={userId} email={accountEmail} />
+      <ProfileCard userId={userId} email={accountEmail} signupName={signupName} />
 
       {/* ── 2. ΣΥΝΔΡΟΜΗ (hero) ────────────────────────────────────────── */}
       <Section label={E ? E.plan.label : 'Πακέτο'}>

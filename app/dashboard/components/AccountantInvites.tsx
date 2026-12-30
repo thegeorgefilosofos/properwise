@@ -5,6 +5,7 @@
 // Λογιστική ανοίγει μόνο με επιλεγμένο ακίνητο· χωρίς τη δεύτερη θέση ο πελάτης
 // χωρίς ακίνητο δεν έβρισκε πουθενά το «Αποδοχή» ή το «Όχι».
 
+import { ACCOUNTANT_SEES } from '@/lib/accountant/whatTheySee'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -56,7 +57,7 @@ export default function AccountantInvites({ userId, canShare }: { userId: string
   const answerFirm = async (f: FirmInvite, accept: boolean) => {
     if (accept && !await confirmDialog({
       title: I ? I.firmConfirmTitle(f.firm) : `Δίνεις πρόσβαση σε «${f.firm}»;`,
-      message: I ? I.firmConfirmBody : 'Θα βλέπει, μόνο για ανάγνωση, ό,τι έχει ο φάκελος: ΑΦΜ, ακίνητα, μισθωτήρια, ενοίκια, δαπάνες και τα στοιχεία των ενοικιαστών.\nΔέξου μόνο αν είναι ο λογιστής σου. Την πρόσβαση την ανακαλείς όποτε θέλεις από τις Ρυθμίσεις.',
+      message: I ? I.firmConfirmBody : `${ACCOUNTANT_SEES}\nΔέξου μόνο αν είναι ο λογιστής σου. Την πρόσβαση την ανακαλείς όποτε θέλεις από τις Ρυθμίσεις.`,
       confirmLabel: I ? I.confirm : 'Ναι, δώσε πρόσβαση',
     })) return
     setBusy(f.id)
@@ -76,7 +77,7 @@ export default function AccountantInvites({ userId, canShare }: { userId: string
     const { who } = inviteSender(inv)
     if (accept && !await confirmDialog({
       title: I ? I.confirmTitle(who) : `Να βλέπει ο λογαριασμός ${who} τον φάκελο;`,
-      message: I ? I.confirmBody : `Θα βλέπει, μόνο για ανάγνωση, ό,τι έχει ο φάκελος: ΑΦΜ, ακίνητα, μισθωτήρια, ενοίκια, δαπάνες και τα στοιχεία των ενοικιαστών.\nΔέξου μόνο αν γνωρίζεις τον αποστολέα. Την πρόσβαση την ανακαλείς όποτε θέλεις από τις Ρυθμίσεις.`,
+      message: I ? I.confirmBody : `${ACCOUNTANT_SEES}\nΔέξου μόνο αν γνωρίζεις τον αποστολέα. Την πρόσβαση την ανακαλείς όποτε θέλεις από τις Ρυθμίσεις.`,
       confirmLabel: I ? I.confirm : 'Ναι, δώσε πρόσβαση',
     })) return
     setBusy(inv.id)
@@ -123,10 +124,10 @@ export default function AccountantInvites({ userId, canShare }: { userId: string
         {I ? I.only : 'Δέξου μόνο αν γνωρίζεις τον αποστολέα. Η διεύθυνση είναι του λογαριασμού που ρωτά· το όνομα το έγραψε ο ίδιος.'}
       </p>
       <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0', display: 'grid', gap: 0 }}>
-        {invites.map(inv => { const { who, claimed } = inviteSender(inv); return (
+        {invites.map(inv => { const { who, firm: from, claimed } = inviteSender(inv); return (
           <li key={inv.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '9px 0', borderTop: '1px solid var(--border-subtle)', flexWrap: 'wrap' }}>
             <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.5, minWidth: 0, overflowWrap: 'anywhere' }}>
-              {who}
+              {from ? <><strong>{from}</strong>{` · ${who}`}</> : who}
               <span style={{ color: 'var(--text-tertiary)' }}>{I ? I.asks(claimed || null) : `${claimed ? ` · δηλώνει «${claimed}»` : ''} · ζητά να βλέπει τον φάκελο, μόνο για ανάγνωση`}</span>
               {!canShare && (
                 <span style={{ display: 'block', color: 'var(--text-tertiary)', fontSize: 'var(--fs-xs)' }}>

@@ -7,7 +7,8 @@
 // κάθε φράση πρέπει να στέκεται μόνη της, να είναι στον σωστό αριθμό και η
 // σειρά να βάζει μπροστά αυτό που όντως εμποδίζει.
 // ═══════════════════════════════════════════════════════════════════════════
-import { gapsOf, readinessOf, aadeStateOf, aadeStateLabel, gapKeyOf, joinRequests, type ClientCounts, type ClientPack } from './accountant';
+import { gapsOf, readinessOf, aadeStateOf, aadeStateLabel, gapKeyOf, joinRequests, askItemWithYear, askParts, answerFor, type ClientCounts, type ClientPack } from './accountant';
+import { askForClient } from '@/lib/accountant/askClient';
 
 let pass = 0, fail = 0;
 const fails: string[] = [];
@@ -142,6 +143,36 @@ eq('και το λέει με μία λέξη', readinessOf(gapsOf(base)).label,
   const placed = [...rows.flatMap(r => r.requests.map(q => q.id)), ...other.map(r => r.id)].sort();
   eq('κάθε αίτημα ακριβώς μία φορά', placed, ['q1', 'q2', 'q3', 'q4', 'q5']);
   eq('χωρίς αιτήματα: όλες οι γραμμές άδειες', joinRequests(gaps, []).rows.every(r => r.requests.length === 0), true);
+}
+
+// ── Η ΧΡΗΣΗ ΜΕΣΑ ΣΤΟ ΑΙΤΗΜΑ ΚΑΙ Η ΑΠΑΝΤΗΣΗ ΤΟΥ ΠΕΛΑΤΗ (30/12/2026) ───────────
+{
+  const item = askItemWithYear('25 δαπάνες χωρίς ΑΦΜ προμηθευτή', 2025);
+  eq('το έτος διαβάζεται πίσω', askParts(item), { text: '25 δαπάνες χωρίς ΑΦΜ προμηθευτή', year: 2025 });
+  eq('το κλειδί μένει ίδιο με το έτος', gapKeyOf(item), 'no_supplier_afm');
+  eq('παλιό αίτημα: χωρίς έτος', askParts('Δεν έχει συμπληρώσει ΑΦΜ').year, null);
+  const gap = [{ key: 'owner_afm', item: 'Δεν έχει συμπληρώσει ΑΦΜ', blocking: false }];
+  const rq = [{ id: 'a', item: askItemWithYear(gap[0].item, 2025), note: null, createdAt: '2026-12-01' }];
+  eq('ίδια χρήση: στη γραμμή του', joinRequests(gap, rq, 2025).rows[0].requests.length, 1);
+  eq('άλλη χρήση: στα άλλα, όχι χαμένο', [joinRequests(gap, rq, 2026).rows[0].requests.length, joinRequests(gap, rq, 2026).other.length], [0, 1]);
+  const ans = [
+    { item: gap[0].item, status: 'dismissed' as const, at: '2026-11-01' },
+    { item: askItemWithYear(gap[0].item, 2026), status: 'done' as const, at: '2026-12-05' },
+  ];
+  eq('η νεότερη απάντηση', answerFor('owner_afm', ans, 2026)?.at, '2026-12-05');
+  eq('απάντηση άλλης χρήσης δεν μετρά', answerFor('owner_afm', ans, 2025)?.at, '2026-11-01');
+  eq('χωρίς απάντηση', answerFor('pack', ans, 2026), null);
+
+  const at = '2026-12-10T09:00:00Z';
+  eq('δεύτερο πρόσωπο, με το έτος', askForClient({ item: askItemWithYear(gap[0].item, 2025), createdAt: at }), 'Συμπλήρωσε το ΑΦΜ σου για τη χρήση 2025');
+  eq('παλιό αίτημα: η χρήση της μέρας του', askForClient({ item: '3 δαπάνες χωρίς κατηγορία', createdAt: at }), 'Βάλε κατηγορία σε 3 δαπάνες του 2026');
+  eq('ένα', askForClient({ item: '1 ανείσπρακτο μίσθωμα', createdAt: at }), 'Σημείωσε αν εισπράχθηκε 1 μίσθωμα του 2026');
+  eq('ελεύθερο κείμενο: όπως γράφτηκε', askForClient({ item: 'Το συμβόλαιο αγοράς', createdAt: at }), 'Το συμβόλαιο αγοράς');
+  // Κάθε εκκρεμότητα έχει φράση για τον πελάτη: καμία σε τρίτο πρόσωπο.
+  for (const g of [...gapsOf({ ...base, properties: 0 }), ...gapsOf({ ...base, expenses: 0, uncategorised: 2, noSupplierAfm: 1, staysNoFee: 1, rentsUnpaid: 2, afm: null, e2: { aadeRows: 0, aadeChangedAt: null, packs: [] } })]) {
+    const say = askForClient({ item: g.item, createdAt: at });
+    eq(`«${g.key}» αλλάζει πρόσωπο`, say !== g.item && !/^(Δεν έχει|Καμία)/.test(say), true);
+  }
 }
 
 console.log(`\naccountant: ${fail === 0 ? `✓ ${pass} έλεγχοι` : `✗ ${fail} απέτυχαν από ${pass + fail}`}`);

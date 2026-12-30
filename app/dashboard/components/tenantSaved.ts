@@ -9,6 +9,7 @@
 // μηδενικό: ενοικιαστής χωρίς δόσεις και Επισκόπηση χωρίς ενοίκιο.
 // ═══════════════════════════════════════════════════════════════════════════
 import { saved } from '@/components/dbWrite';
+import { isTeamProperty } from '@/lib/supabase/teamGuard';
 import { syncTenantSchedule, type TenantScheduleInput } from './TabTenantHelpers';
 import { athensToday } from '@/lib/core/time';
 import { clearLeaseReminders, endLeaseReminders, moveDepositReturn, syncLeaseTermination, DEPOSIT_NOT_MOVED, REMINDERS_NOT_CLEARED, RENT_NOT_ENDED, TERMINATION_NOT_SAVED } from './leaseReminders';
@@ -21,9 +22,9 @@ import type { Tenant } from './TabTenantTypes';
 type Db = Parameters<typeof syncTenantSchedule>[0];
 
 /**
- * Μετά την εγγραφή: πρώτα το ημερολόγιο και οι εκκρεμότητες της μίσθωσης
- * (`syncTenantSchedule`), μετά οι ίδιες οι δόσεις (`syncInstalments`). Το
- * πρώτο γεμίζει υπενθυμίσεις· το δεύτερο τον πίνακα από τον οποίο βγαίνουν η
+ * Μετά την εγγραφή: πρώτα οι ίδιες οι δόσεις (`syncInstalments`), μετά το
+ * ημερολόγιο και οι εκκρεμότητες (`syncTenantSchedule`). Το δεύτερο γεμίζει
+ * υπενθυμίσεις· το πρώτο τον πίνακα από τον οποίο βγαίνουν η
  * ταμειακή θέση, η οφειλή, η Πύλη ενοικιαστή και το Ε2. Επιστρέφει το σφάλμα
  * των δόσεων, κενό όταν δεν υπάρχει: λέγεται, αλλά δεν ακυρώνει την αποθήκευση.
  */
@@ -32,8 +33,10 @@ export async function afterTenantSaved(
 ): Promise<string> {
   if (!row) return '';
   const t = row as TenantScheduleInput & Tenant;
-  if (t.id) await syncTenantSchedule(db, t, propertyId, userId, 'save', { rentDueDay: dueDay });
+  // ΠΡΩΤΑ ΤΑ ΧΡΗΜΑΤΑ. Αν κλείσει ο περιηγητής στη μέση, λείπουν υπενθυμίσεις και όχι δόσεις:
+  // με την ανάποδη σειρά έμενε ενοικιαστής χωρίς καμία (εικονικοί πελάτες, 30/12/2026).
   const { error } = await syncInstalments(db, t, propertyId, userId);
+  if (t.id) await syncTenantSchedule(db, t, propertyId, userId, 'save', { rentDueDay: dueDay });
   return error;
 }
 
@@ -79,6 +82,7 @@ export async function markPastPaid(db: Db, tenantId: string, today: string): Pro
 export async function afterTenantLeft(
   db: Db, t: { id: string; lease_end?: string | null; deposit_returned?: boolean | null }, moveOut: string, propertyId: string, userId: string,
 ): Promise<void> {
+  if (isTeamProperty(propertyId)) return;
   await saved(TERMINATION_NOT_SAVED,
     syncLeaseTermination(db, { id: t.id, lease_end: t.lease_end, move_out_date: moveOut, status: 'past' }, { propertyId, userId }));
   await saved(RENT_NOT_ENDED, endLeaseReminders(db, t.id, { propertyId, userId }, moveOut));
@@ -92,6 +96,7 @@ export async function afterTenantLeft(
 export async function afterTenantDeleted(
   db: Db, t: { id: string; move_out_date?: string | null }, propertyId: string, userId: string,
 ): Promise<void> {
+  if (isTeamProperty(propertyId)) return;
   const today = athensToday(), out = (t.move_out_date ?? '').slice(0, 10);
   const scope = { propertyId, userId };
   await saved(REMINDERS_NOT_CLEARED, clearLeaseReminders(db, t.id, scope));

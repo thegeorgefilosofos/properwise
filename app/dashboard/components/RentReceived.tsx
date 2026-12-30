@@ -50,7 +50,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { T, TT, Modal, Btn, InfoBanner, fieldRow, fe, fd } from '@/components/Theme';
 import { CustomSelect, DatePicker } from './UIComponents';
 import { PAY_METHODS, type PayMethod } from './TabTenantTypes';
-import { recordRentPaid } from './rentPaid';
+import { recordRentPaidMany, type PaidRef } from './rentPaid';
 import { leaseMethod } from '@/lib/home/rentTap';
 import { saved } from '@/components/dbWrite';
 import { notifyOk, notifyError } from '@/components/Toast';
@@ -132,26 +132,17 @@ export default function RentReceived({
   const record = async () => {
     if (!selected.length) return;
     setBusy(true);
-    // ΜΙΑ ΑΠΟΤΥΧΙΑ ΔΕΝ ΑΚΥΡΩΝΕΙ ΤΙΣ ΥΠΟΛΟΙΠΕΣ ΚΑΙ ΔΕΝ ΚΡΥΒΕΤΑΙ. Ο βρόχος
-    // προχωρά ως το τέλος και ο απολογισμός λέει πόσες μπήκαν: μια πρόωρη έξοδος
-    // θα άφηνε τον ιδιοκτήτη να νομίζει ότι δεν μπήκε καμία, ενώ οι μισές μπήκαν.
-    let done = 0;
-    for (const l of selected) {
-      const ref = l.rent;
-      if (!ref) continue;
-      // Η ΓΡΑΜΜΗ ΕΧΕΙ ΤΟΝ ΛΟΓΟ ΓΙΑ ΤΟ ΠΟΥ ΑΝΗΚΕΙ. Οταν έρχεται από ΕΝΑ ακίνητο,
-      // δεν κουβαλά τίποτα και ισχύουν τα δεδομένα της οθόνης· από το
-      // Χαρτοφυλάκιο, κάθε δόση ξέρει το δικό της ακίνητο και τη δική της μίσθωση.
-      // Η είσπραξη και η υπενθύμιση του ημερολογίου γράφονται μαζί, από το ίδιο
-      // σημείο με το «Πληρώθηκε» της αρχικής (rentPaid.ts).
-      const ok = await sv('Η είσπραξη δεν καταχωρήθηκε','receiptNotRecorded',
-        recordRentPaid(supabase, {
-          id: ref.id, due: l.due, year: ref.year, month: ref.month,
-          propertyId: ref.propertyId ?? propertyId, tenantId: ref.tenantId ?? tenantId,
-        }, paidDate, method));
-      if (!ok) continue;
-      done++;
-    }
+    // ΜΙΑ ΑΠΟΤΥΧΙΑ ΔΕΝ ΑΚΥΡΩΝΕΙ ΤΙΣ ΥΠΟΛΟΙΠΕΣ ΚΑΙ ΔΕΝ ΚΡΥΒΕΤΑΙ: ο απολογισμός λέει πόσες μπήκαν. Σε
+    // δέσμες και όχι μία μία: τρία αιτήματα ανά δόση κρατούσαν το παράθυρο ανοιχτό δεκάδες
+    // δευτερόλεπτα στα έντεκα ακίνητα (εικονικοί πελάτες, 30/12/2026).
+    // Η ΓΡΑΜΜΗ ΕΧΕΙ ΤΟΝ ΛΟΓΟ ΓΙΑ ΤΟ ΠΟΥ ΑΝΗΚΕΙ: από ΕΝΑ ακίνητο ισχύουν τα δεδομένα της οθόνης· από
+    // το Χαρτοφυλάκιο κάθε δόση ξέρει το δικό της ακίνητο και τη δική της μίσθωση.
+    const refs: PaidRef[] = selected.flatMap(l => (l.rent ? [{
+      id: l.rent.id, due: l.due, year: l.rent.year, month: l.rent.month,
+      propertyId: l.rent.propertyId ?? propertyId, tenantId: l.rent.tenantId ?? tenantId,
+    }] : []));
+    const { done, error } = await recordRentPaidMany(supabase, refs, paidDate, method);
+    if (error) await sv('Η είσπραξη δεν καταχωρήθηκε','receiptNotRecorded', Promise.resolve({ error }));
     setBusy(false);
     const note = W ? W.note(done, selected.length) : receiptNote(done, selected.length);
     if (done === 0) { notifyError(note); return; }

@@ -66,6 +66,11 @@ function nameControl(node: React.ReactNode, id: string, label: string): { node: 
       done = true; native = true;
       return cloneElement(el as React.ReactElement<Record<string, unknown>>, { id });
     }
+    // Το πεδίο ποσού αποδίδει ένα σκέτο <input> και του περνά ό,τι πάρει.
+    if ((el.type as { nativeField?: boolean }).nativeField) {
+      done = true; native = true;
+      return cloneElement(el as React.ReactElement<Record<string, unknown>>, { id });
+    }
     if (el.type === Fragment) {
       return cloneElement(el, undefined, Children.map(el.props.children, walk));
     }

@@ -22,7 +22,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { T, TT, Card, Btn, Skeleton } from '@/components/Theme';
 import { TextInput } from '@/app/dashboard/components/UIComponents';
-import { MFA_SAY, MFA_NAME_CONFLICT, pendingTotpIds, totpFriendlyName } from '@/lib/auth/mfa';
+import { MFA_SAY, MFA_NAME_CONFLICT, pendingTotpIds, totpFriendlyName, verifyCode } from '@/lib/auth/mfa';
 import { logActivity } from '@/lib/activity';
 import { PortalBar, PortalTitle, portalWrap } from '../Chrome';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -88,7 +88,7 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
   const [tries, setTries] = useState(0);
   const [copied, setCopied] = useState(false);
   const A = useAppEn('accountant');
-  const say = A ? { ask: A.mfaAsk, wrong: A.mfaWrong, stuck: A.mfaStuck } : MFA_SAY;
+  const say = A ? { ask: A.mfaAsk, wrong: A.mfaWrong, moved: A.mfaMoved, stuck: A.mfaStuck } : MFA_SAY;
 
   const copySecret = async (secret: string) => {
     try {
@@ -130,14 +130,11 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
     if (step.kind !== 'enroll' && step.kind !== 'challenge') return;
     if (code.length !== 6) { setErr(say.wrong); return; }
     setBusy(true); setErr('');
-    const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId: step.id });
-    const { error } = ch && !chErr
-      ? await supabase.auth.mfa.verify({ factorId: step.id, challengeId: ch.id, code })
-      : { error: chErr ?? new Error('challenge') };
+    const r = await verifyCode(supabase.auth.mfa, step.id, code);
     setBusy(false);
     // ΕΝΑ ΜΗΝΥΜΑ ΓΙΑ ΚΑΘΕ ΑΠΟΤΥΧΙΑ: «λάθος κωδικός» και «έληξε η πρόκληση»
-    // δεν ξεχωρίζουν από έξω (app/login/page.tsx).
-    if (error) { setErr(say.wrong); setCode(''); return; }
+    // δεν ξεχωρίζουν από έξω (app/login/page.tsx). Η αλλαγή δικτύου λέγεται.
+    if (r !== 'ok') { setErr(say[r]); setCode(''); return; }
     if (step.kind === 'enroll') void logActivity(supabase, 'mfa_enabled', 'security');
     onDone();
   };

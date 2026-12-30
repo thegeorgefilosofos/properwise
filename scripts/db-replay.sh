@@ -352,6 +352,13 @@ if ! ffout=$($PSQL -d posdb -f "$ROOT/scripts/db/firm-free-probe.sql" 2>&1); the
   exit 1
 fi
 probes=$((probes + $(echo "$ffout" | grep -c 'probe:' || true)))
+# Το ενοίκιο του μήνα βγαίνει χωρίς να ανοίξει κανείς οθόνη (20261230235000).
+if ! riout=$($PSQL -d posdb -f "$ROOT/scripts/db/rent-instalments-probe.sql" 2>&1); then
+  echo "🔴 Οι δόσεις ενοικίου δεν βγαίνουν όπως λέει η οθόνη:"
+  echo "$riout" | grep -m3 -E 'ERROR|ΔΟΣΕΙΣ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$riout" | grep -c 'probe:' || true)))
 # Ο πελάτης που γράφτηκε από τον σύνδεσμο του γραφείου (20261230220000).
 if ! frefout=$($PSQL -d posdb -f "$ROOT/scripts/db/firm-referral-probe.sql" 2>&1); then
   echo "🔴 Η πρόσκληση του γραφείου δεν κάνει όσα υπόσχεται:"
@@ -359,6 +366,13 @@ if ! frefout=$($PSQL -d posdb -f "$ROOT/scripts/db/firm-referral-probe.sql" 2>&1
   exit 1
 fi
 probes=$((probes + $(echo "$frefout" | grep -c 'probe:' || true)))
+# Τι βλέπει ο λογιστής για τον πελάτη του (20261230237000).
+if ! fcvout=$($PSQL -d posdb -f "$ROOT/scripts/db/firm-client-view-probe.sql" 2>&1); then
+  echo "🔴 Ο λογιστής δεν βλέπει τον πελάτη του όπως πρέπει:"
+  echo "$fcvout" | grep -m3 -E 'ERROR|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΔΙΑΡΡΟΗ|ΟΨΗ ΠΕΛΑΤΗ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$fcvout" | grep -c 'probe:' || true)))
 # myDATA μέσω λογιστή (20261123100000): δύο λογιστές, δύο πελάτες, ένας ξένος.
 # Μετά το rls-probe (διαβάζει το `probe.uid`), σε συναλλαγή που αναιρείται.
 if ! mdout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-probe.sql" 2>&1); then

@@ -312,7 +312,7 @@ async function main() {
       const o = user(db, 'free')
       const tok = `ck${++seq}`
       q(db, `insert into checkin_links(token, user_id, active, expires_at) values ('${tok}', '${o}', true, now() + interval '7 days')`)
-      const sql = `public.submit_checkin('${tok}', 'Επισκέπτης', 'AB1', 'GR', '1990-01-01', '69', 'g@x.gr', '2026-10-10', 2, true, true)`
+      const sql = `public.submit_checkin('${tok}', 'Επισκέπτης', 'AB1', 'GR', '1990-01-01', '69', 'g@x.gr', '${new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)}', 2, true, true)`
       const r = await race(db, iso, Array.from({ length: N }, () => ({ sql, role: 'anon' })))
       const g = num(db, `select count(*) from guest_checkins where token = '${tok}'`)
       const a = num(db, `select count(*) from portal_pin_attempts where token = 'checkin:${tok}'`)

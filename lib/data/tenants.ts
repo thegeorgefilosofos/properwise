@@ -28,6 +28,9 @@
 // `property_id`, στηριγμένες αποκλειστικά στην RLS. Όπου ο καλών ξέρει τον
 // χρήστη, το στρώμα προσθέτει το φίλτρο — δεύτερη κλειδαριά, όχι διακοσμητικό.
 // ═══════════════════════════════════════════════════════════════════════════
+import type { LeaseSpan } from '@/lib/facts/leaseYear';
+import { athensToday } from '@/lib/core/time';
+import { isPaymentFreq, monthsPerInstalment, type PaymentFreq } from '@/lib/rent/frequency';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { TenantsRow } from '@/lib/supabase/tables';
 import { read, type ReadResult } from './read';
@@ -167,6 +170,17 @@ export async function ofUserWithError<T = Partial<TenantsRow>>(
   return read<T>(limit ? q.limit(limit) : q);
 }
 
+type LeaseRow = TenantStatus & { id?: string | null; payment_frequency?: string | null; monthly_rent?: number | string | null; lease_start?: string | null; lease_end?: string | null };
+/** Οι μισθώσεις όσων μένουν ακόμη: έναρξη, λήξη, μίσθωμα. Όποιος έφυγε μετρά από τις δόσεις του. */
+export const leaseSpans = (rows: readonly LeaseRow[], today = athensToday()): LeaseSpan[] => rows
+  .filter(t => !hasLeft(t) && Number(t.monthly_rent) > 0)
+  .map(t => {
+    // ΕΛΗΞΕ ΚΑΙ ΜΕΝΕΙ. Χωρίς αποχώρηση το μίσθωμα τρέχει: με τη λήξη του χαρτιού ο φόρος έβγαινε μηδέν.
+    const held = !!t.lease_end && t.lease_end < today;
+    return { id: t.id ?? null, monthly: Number(t.monthly_rent), start: t.lease_start ?? null, end: held ? null : t.lease_end ?? null,
+      step: isPaymentFreq(t.payment_frequency ?? '') ? monthsPerInstalment(t.payment_frequency as PaymentFreq) : 1, held };
+  });
+
 /**
  * Ο τρέχων μισθωτής ΑΝΑ ΑΚΙΝΗΤΟ, σε έναν χάρτη.
  *
@@ -175,8 +189,10 @@ export async function ofUserWithError<T = Partial<TenantsRow>>(
  */
 export async function currentByProperty<T extends TenantStatus & { property_id?: string | null }>(
   db: Db, userId: string, columns: string,
-): Promise<Map<string, T>> {
-  const rows = await ofUser<T>(db, userId, withStatus(columns.includes('property_id') ? columns : `property_id,${columns}`));
+): Promise<Map<string, T & { leases: LeaseSpan[] }>> {
+  // ΚΑΙ ΟΙ ΜΙΣΘΩΣΕΙΣ ΤΟΥ ΑΚΙΝΗΤΟΥ: ο φόρος της χρονιάς μετρά τους μήνες τους (lib/facts/leaseYear.ts).
+  const want = new Set(['id', 'property_id', 'payment_frequency', 'monthly_rent', 'lease_start', 'lease_end', ...columns.split(',').map(c => c.trim())]);
+  const rows = await ofUser<T>(db, userId, withStatus([...want].join(',')));
   const byProperty = new Map<string, T[]>();
   for (const r of rows) {
     const pid = String(r.property_id || '');
@@ -184,10 +200,10 @@ export async function currentByProperty<T extends TenantStatus & { property_id?:
     const arr = byProperty.get(pid);
     if (arr) arr.push(r); else byProperty.set(pid, [r]);
   }
-  const out = new Map<string, T>();
+  const out = new Map<string, T & { leases: LeaseSpan[] }>();
   for (const [pid, list] of byProperty) {
     const first = sortCurrentFirst(list as (T & { lease_start?: string | null; created_at?: string | null })[])[0];
-    if (first) out.set(pid, first as T);
+    if (first) out.set(pid, { ...(first as T), leases: leaseSpans(list as unknown as LeaseRow[]) });
   }
   return out;
 }
@@ -289,6 +305,11 @@ export function addReturning(db: Db, propertyId: string, userId: string, patch: 
   return db.from(TABLE).insert({ ...patch, property_id: propertyId, user_id: userId }).select(columns).single();
 }
 
+/** Πολλοί νέοι ενοικιαστές με ένα αίτημα (φύλλο Excel), με τις γραμμές τους πίσω. */
+export function addManyReturning(db: Db, userId: string, rows: (TenantPatch & { property_id: string })[]) {
+  return db.from(TABLE).insert(rows.map(r => ({ ...r, user_id: userId }))).select('*');
+}
+
 export function update(db: Db, id: string, patch: TenantPatch) {
   return db.from(TABLE).update(patch).eq('id', id);
 }
@@ -327,6 +348,17 @@ function withStatus(columns: string): string {
 export async function occupiedProperties(db: Db, userId: string): Promise<{ ids: Set<string>; error: DbError | null }> {
   const res = await read<{ property_id: string } & TenantStatus>(db.from(TABLE).select('property_id,status,move_out_date').eq('user_id', userId));
   return { ids: new Set(res.rows.filter(t => !hasLeft(t)).map(t => t.property_id)), error: res.error };
+}
+
+/**
+ * Όσοι μένουν τώρα και έχουν μίσθωμα και έναρξη αλλά ΚΑΜΙΑ δόση: εισαγωγή που κόπηκε στη μέση.
+ * Η επόμενη εισαγωγή του ίδιου φύλλου τους συμπληρώνει. Σε σφάλμα κανένας: τότε απλώς δεν αγγίζονται.
+ */
+export async function withoutInstalments(db: Db, userId: string): Promise<TenantsRow[]> {
+  const res = await read<TenantsRow & { rent_payments: { id: string }[] }>(db.from(TABLE)
+    .select('*,rent_payments(id)').eq('user_id', userId).gt('monthly_rent', 0).not('lease_start', 'is', null)
+    .limit(1, { referencedTable: 'rent_payments' }));
+  return res.rows.filter(t => !hasLeft(t) && t.rent_payments?.length === 0).map(({ rent_payments: _none, ...t }) => t as TenantsRow);
 }
 
 /** Πόσοι ενοικιαστές υπάρχουν σε όλα τα ακίνητα του χρήστη, `null` όταν δεν διαβάστηκε. */

@@ -125,16 +125,17 @@ export function reportHead(title: string, extraCss = ''): string {
 }
 
 /** Επικεφαλίδα εγγράφου: σήμα brand (μόνο αυτό έγχρωμο) + δεξιά ημ. έκδοσης. */
-export function reportHeader(branding: ReportBranding | null | undefined, reportType: string, opts: { rightLabel?: string; rightValue?: string; rightNote?: string } = {}): string {
+export function reportHeader(branding: ReportBranding | null | undefined, reportType: string, opts: { rightLabel?: string; rightValue?: string; rightNote?: string; /** Ποιος εκδίδει, χωρίς επωνυμία: το όνομά του αντί για το σήμα μας. */ issuer?: string } = {}): string {
   const accent = reportAccent(branding);
+  const theirs = opts.issuer !== undefined && !branding?.companyName?.trim();
   const mark = brandLogoImg(branding, 34)
-    || `<div class="mark" style="background:${accent};color:#fff">${brandMarkSvg(22, '#ffffff')}</div>`;
+    || (theirs ? '' : `<div class="mark" style="background:${accent};color:#fff">${brandMarkSvg(22, '#ffffff')}</div>`);
   const contact = brandContactLine(branding);
   const rl = opts.rightLabel ?? 'Ημερομηνία έκδοσης';
   const rv = opts.rightValue ?? rDate();
   return `<div class="top">
     <div class="brand">${mark}<div>
-      <div class="bname">${brandName(branding)}</div>
+      <div class="bname">${theirs ? rEsc(opts.issuer) : brandName(branding)}</div>
       <div class="muted" style="font-size:11px">${rEsc(reportType)}</div>
       ${contact ? `<div class="muted" style="font-size: 11px;margin-top:2px">${contact}</div>` : ''}
     </div></div>

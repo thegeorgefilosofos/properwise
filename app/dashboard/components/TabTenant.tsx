@@ -1,4 +1,7 @@
 'use client';
+import { MoveOutModal } from './TenantEnd';
+import { RENT_WORDS } from './rentWords';
+import { tenantPreview } from '@/lib/onboarding/tenantPreview';
 import { overdueRentOf } from '@/lib/rent/due';
 
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
@@ -7,13 +10,14 @@ import { ensureDpa } from '@/lib/legal/dpa';
 import * as properties from '@/lib/data/properties';
 import * as tenantStore from '@/lib/data/tenants';
 import * as rentStore from '@/lib/data/rent';
-import { afterTenantSaved, afterTenantLeft, afterTenantDeleted } from './tenantSaved';
+import { afterTenantSaved, afterTenantLeft, afterTenantDeleted, markPastPaid } from './tenantSaved';
 import {
   s,
   fmt,
   fmtD,
   daysLeft,
   calcEnd,
+  leaseTermOf,
   ServicesEditor,
   serviceLinesFrom,
   LEASE_LABELS,
@@ -87,7 +91,9 @@ import {
   formFields,
   missingCritical,
 } from '@/lib/property/fields';
-import { failed } from '@/lib/core/dbError';
+import { failed, teamSay } from '@/lib/core/dbError';
+import { useTeamRight } from './useTeamRight';
+import { movesInstalments } from './rentInstalments';
 // Το Αρχείο έχει ένα σπίτι: lib/data/documents.
 import * as documents from '@/lib/data/documents';
 import {
@@ -221,6 +227,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const X=useAppEn('errors');
   const EOv=useAppEn('overview');
   /** Γραφή στη βάση με το σφάλμα στη γλώσσα της οθόνης. */
+  const right=useTeamRight();
   const sv=(el:string,k:string,q:Parameters<typeof saved>[1])=>saved(el,q,X&&E?(e:unknown)=>X.failed(E.err[k]??el,e):undefined);
   const fail=(el:string,k:string,e:unknown)=>X&&E?X.failed(E.err[k]??el,e):failed(el,e);
   /** Ημερομηνία πίνακα· η απουσία της στα αγγλικά. */
@@ -299,6 +306,8 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const [isForm,setIsForm]=useState(false);
   const [editId,setEditId]=useState<string|null>(null);
   const [form,setForm]=useState(blank());
+  /** Η φόρμα όπως άνοιξε για επεξεργασία: χωρίς αλλαγή, το κλείσιμο δεν ρωτά. */
+  const openedAs=useRef('');
   // ΤΙ ΕΚΡΥΒΕ ΤΟ `(k:string,v:any)`: ΚΑΙ τα δύο ορίσματα. Ένα `sf('lease_ends',…)`
   // πρόσθετε σιωπηλά νέο κλειδί στη φόρμα αντί να γράψει το υπάρχον και ένα
   // `sf('custom_lease_days','365')` έβαζε κείμενο σε αριθμητικό πεδίο. Τώρα το
@@ -307,7 +316,19 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const fieldNote=(k:TenantFieldKey)=>fieldErr?.field===k
     ? <div role="alert" style={{ marginTop:6, color:'var(--negative)', fontSize:'var(--fs-base)', fontFamily:T.font.sans, fontWeight:500, lineHeight:1.45 }}>{fieldErr.msg}</div>
     : null;
-  const sf=<K extends keyof TenantForm>(k:K,v:TenantForm[K])=>{ setForm(f=>({...f,[k]:v})); if(fieldErr?.field===k) setFieldErr(null); };
+  // Η ΛΗΞΗ ΑΛΛΑΖΕΙ ΜΟΝΟ ΟΤΑΝ Ο ΧΡΗΣΤΗΣ ΑΛΛΑΞΕΙ ΕΝΑΡΞΗ Ή ΔΙΑΡΚΕΙΑ. Βγαινε κατά την απόδοση από
+  // κάθε αλλαγή της φόρμας, άρα και από το άνοιγμά της: η «Επεξεργασία» για ένα ΑΦΜ έγραφε
+  // λήξη 01/06/2027 πάνω στην 31/05/2029 που είχε ο ιδιοκτήτης. Και η λήξη που γράφεται με
+  // το χέρι ξαναβρίσκει τη διάρκειά της, ώστε οι δύο να μη διαφωνούν ποτέ.
+  const sf=<K extends keyof TenantForm>(k:K,v:TenantForm[K])=>{
+    setForm(f=>{
+      const n={...f,[k]:v};
+      if((k==='lease_start'||k==='lease_type'||k==='custom_lease_days')&&n.lease_start&&n.lease_type&&n.lease_type!=='custom') n.lease_end=calcEnd(n.lease_start,n.lease_type as LeaseType,n.custom_lease_days);
+      if(k==='lease_end'&&n.lease_start&&n.lease_end&&n.lease_end>n.lease_start) Object.assign(n,leaseTermOf(n.lease_start,n.lease_end));
+      return n;
+    });
+    if(fieldErr?.field===k) setFieldErr(null);
+  };
   // Έγγραφα που ανέβηκαν μέσα από τη φόρμα (property-files + property_documents).
   const [formDocs,setFormDocs]=useState<{id:string;file_name:string;tag:'id'|'lease'}[]>([]);
   const [docBusy,setDocBusy]=useState(false);
@@ -317,17 +338,6 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   // Ντοσιέ (drawer)
   const [openId,setOpenId]=useState<string|null>(null);
   const [dossierTab,setDossierTab]=useState<DossierTab>('overview');
-
-  // Η ΛΗΞΗ ΒΓΑΙΝΕΙ ΑΠΟ ΤΗΝ ΕΝΑΡΞΗ ΚΑΙ ΤΟΝ ΤΥΠΟ, ΚΑΤΑ ΤΗΝ ΑΠΟΔΟΣΗ. Ηταν effect:
-  // ο χρήστης που διάλεγε «τριετία» έβλεπε για ένα καρέ την ΠΑΛΙΑ ημερομηνία
-  // λήξης δίπλα στον νέο τύπο, σε φόρμα που καταλήγει σε συμφωνητικό.
-  const leaseKey=`${form.lease_start}|${form.lease_type}|${form.custom_lease_days}`;
-  const [leaseSeen,setLeaseSeen]=useState(leaseKey);
-  if(leaseKey!==leaseSeen){
-    setLeaseSeen(leaseKey);
-    if(form.lease_start&&form.lease_type&&form.lease_type!=='custom')
-      sf('lease_end',calcEnd(form.lease_start,form.lease_type as LeaseType,form.custom_lease_days));
-  }
 
   const askNew=useRef(openNew);
   const tellOpened=useRef(onNewOpened);
@@ -485,7 +495,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   },[tenants,search,segment,overdueByTenant,segOn,searchOn]);
 
   // ── Φόρμα ────────────────────────────────────────────────────────────────────
-  const openAdd=()=>{ setForm({ ...blank(), ...propDefaults }); setFieldErr(null); setEditId(null); setFormDocs([]); setMoreOpen(false); setError(null); setIsForm(true); };
+  const openAdd=()=>{ openedAs.current=''; setForm({ ...blank(), ...propDefaults }); setFieldErr(null); setEditId(null); setFormDocs([]); setMoreOpen(false); setError(null); setIsForm(true); };
   // Κλείσιμο φόρμας με προστασία από ακούσια απώλεια δεδομένων.
   // Έγινε async γιατί ο κοινός διάλογος επιστρέφει Promise. Μετά τη μετατροπή σε
   // κοινό Modal δένεται σε ΤΕΣΣΕΡΑ σημεία: κλικ στο φόντο, το «×» της κεφαλίδας,
@@ -503,7 +513,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   // ποτέ το μήνυμα σφάλματος αν κάποια αποτύχει και νομίζει ότι ακύρωσε.
   const closeForm=async()=>{
     if(saving) return;
-    const dirty = !!(form.full_name.trim()||form.afm||form.phone||form.email||form.monthly_rent);
+    const dirty = !!(form.full_name.trim()||form.afm||form.phone||form.email||form.monthly_rent) && (formDocs.length>0 || JSON.stringify(form)!==openedAs.current);
     if(dirty && !(await (E?confirmDialog(E.ask(E.toast.closeUnsaved,'Close without saving')):confirmDialog('Τα στοιχεία που συμπλήρωσες θα χαθούν.',{confirmLabel:'Κλείσιμο χωρίς αποθήκευση'})))) return;
     setError(null); setFieldErr(null); setIsForm(false);
   };
@@ -551,7 +561,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       aade_lease_decl_ref:t.aade_lease_decl_ref||'',
     };
     // «Περισσότερα» ανοίγει μόνο αν ο χρήστης έχει όντως δεδομένα εκεί μέσα.
-    setForm(f); setFieldErr(null); setFormDocs([]); setMoreOpen(hasMoreData(f));
+    openedAs.current=JSON.stringify(f); setForm(f); setFieldErr(null); setFormDocs([]); setMoreOpen(hasMoreData(f));
     setEditId(t.id); setIsForm(true);
     // Επαναφόρτωση των εγγράφων που έχουν ήδη ανέβει για ΑΥΤΟΝ τον ενοικιαστή
     // (ταυτότητα, μισθωτήρια — και προηγούμενα με τον ίδιο ενοικιαστή).
@@ -629,13 +639,13 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       // Ενα σφάλμα σχήματος ή δικαιωμάτων είναι ΔΙΚΟ ΜΑΣ λάθος. Το λέμε, λέμε
       // ότι τα στοιχεία του δεν χάθηκαν και κρατάμε την τεχνική λεπτομέρεια για
       // όποιον μπορεί να κάνει κάτι μ’ αυτήν.
-      const friendly=E
+      const friendly=teamSay(err)??(E
         ? (/column|schema cache|does not exist/i.test(msg) ? E.toast.ourSchema(msg) : /row-level security|violates row-level/i.test(msg) ? E.toast.ourRls(msg) : E.toast.saveFailed(msg))
         : /column|schema cache|does not exist/i.test(msg)
         ? `Η αποθήκευση απέτυχε από δικό μας σφάλμα, όχι από κάτι που έκανες. Τα στοιχεία που έγραψες μένουν στην οθόνη. Τεχνική λεπτομέρεια: ${msg}`
         : /row-level security|violates row-level/i.test(msg)
         ? `Η αποθήκευση απέτυχε λόγω δικαιωμάτων, από δικό μας σφάλμα. Τα στοιχεία που έγραψες μένουν στην οθόνη. Τεχνική λεπτομέρεια: ${msg}`
-        : `Η αποθήκευση απέτυχε: ${msg}`;
+        : `Η αποθήκευση απέτυχε: ${msg}`);
       setError(friendly);setSaving(false);return;
     }
     // Ο ενοικιαστής αποθηκεύτηκε. Οι επόμενες δευτερεύουσες ενέργειες (σύνδεση
@@ -653,15 +663,25 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
     const instErr=await afterTenantSaved(supabase,savedRow,propertyId,userId,dueDay);
     if(instErr) notifyError(E?E.toast.noInstallments(instErr):`Ο ενοικιαστής αποθηκεύτηκε, αλλά οι δόσεις ενοικίου δεν δημιουργήθηκαν. ${instErr}`);
     setSaving(false);setIsForm(false);
-    notifyOk(E?(editId?E.toast.saved:E.toast.added):editId?'Αποθηκεύτηκε':'Ο ενοικιαστής προστέθηκε');
+    // Η ΜΙΣΘΩΣΗ ΤΡΕΧΕΙ ΗΔΗ: ό,τι ρωτά η σύντομη φόρμα, ρωτά και η πλήρης. Χωρίς αυτό μια
+    // τριετία έμπαινε με 17.760€ ληξιπρόθεσμα που είχαν πληρωθεί εδώ και καιρό.
+    // Και για τον τρέχοντα μήνα: έναρξη 01/12 έβγαζε στις 30/12 δόση με καθυστέρηση 29 ημερών, χωρίς ερώτηση.
+    if(!editId&&savedTenant?.id&&!instErr&&tenantPreview({ start:form.lease_start, end:form.lease_end, rent:parseFloat(form.monthly_rent)||null, today:todayISO(), dueDay }).past){
+      const Q=W?.tenant;
+      const allPaid=await confirmDialog(Q?Q.paidQ:RENT_WORDS.paidQ,{ confirmLabel:Q?Q.paidYes:RENT_WORDS.paidYes, cancelLabel:Q?Q.paidNo:RENT_WORDS.paidNo });
+      if(allPaid&&(await markPastPaid(supabase,savedTenant.id,todayISO()))===null) notifyError(Q?Q.notMarked:RENT_WORDS.notMarked);
+    }
+    if(right!=='own'&&editRow&&savedRow&&movesInstalments(editRow,savedRow as unknown as Tenant)) notify(E?E.toast.teamInstalments:RENT_WORDS.teamInstalments,{tone:'warning'});
+    else notifyOk(E?(editId?E.toast.saved:E.toast.added):editId?'Αποθηκεύτηκε':'Ο ενοικιαστής προστέθηκε');
     await refresh();
   };
 
-  const markMovedOut=async(t:Tenant)=>{
-    if(!(await (E?confirmDialog(E.ask(E.toast.moveOut(t.full_name),'Mark as moved out')):confirmDialog(`Σήμανση αποχώρησης για «${t.full_name}»; Θα μεταφερθεί στους προηγούμενους ενοικιαστές.`,{confirmLabel:'Σήμανση αποχώρησης'})))) return;
-    const out=todayISO();
+  const W=useAppEn('wizard');
+  const [leaving,setLeaving]=useState<Tenant|null>(null);
+  const markMovedOut=async(t:Tenant,out:string)=>{
     if(!await sv('Η αποχώρηση δεν καταχωρήθηκε','moveOutNotRecorded', tenantStore.markPast(supabase,t.id,out))) return;
     await afterTenantLeft(supabase,t,out,propertyId,userId);
+    setLeaving(null);
     notify(E?E.toast.movedOut:'Ο ενοικιαστής μεταφέρθηκε στο ιστορικό'); void refresh();
   };
   const delTenant=async(t:Tenant)=>{
@@ -799,7 +819,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
             { key:'decl', label:'Δήλωση μίσθωσης', onClick:()=>setDeclOpen(true) },
             { key:'xlsx', label:'Κατέβασε Excel', onClick:exportRoster },
           ].map(it=>E?{ ...it, label:E.menu[it.key][0] }:it)}/>
-          <Btn variant={lateByTenant.size>0?'secondary':'primary'} onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn>
+          {right==='own'&&<Btn variant={lateByTenant.size>0?'secondary':'primary'} onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn>}
         </div>:undefined}/>
 
       {segOn&&<TenantSummary {...summary} en={E?.summary}/>}
@@ -829,7 +849,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       {/* Η κενή κατάσταση στοιχίζεται αριστερά (components/Theme.tsx)· τα κουμπιά της
           ακολουθούν την ίδια ακμή αντί να κάθονται κεντραρισμένα κάτω από αριστερό κείμενο. */}
       {tenants.length===0?(
-        <EmptyState icon={<Users size={20}/>} title={E?E.empty[0]:'Κανένας ενοικιαστής ακόμη'} hint={E?E.empty[1]:'Με τον ενοικιαστή εδώ βλέπεις μίσθωση, ενοίκια, εγγύηση, φθορές και ανανέωση.'} action={<div style={{ display:'flex', gap:8, flexWrap:'wrap' as const }}><Btn variant="primary" onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn><Btn variant="secondary" onClick={()=>setLeaseOpen(true)}>{E?E.menu.lease[0]:'Σύνταξη μισθωτηρίου'}</Btn></div>}/>
+        <EmptyState icon={<Users size={20}/>} title={E?E.empty[0]:'Κανένας ενοικιαστής ακόμη'} hint={E?E.empty[1]:'Με τον ενοικιαστή εδώ βλέπεις μίσθωση, ενοίκια, εγγύηση, φθορές και ανανέωση.'} action={right==='own'&&<div style={{ display:'flex', gap:8, flexWrap:'wrap' as const }}><Btn variant="primary" onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn><Btn variant="secondary" onClick={()=>setLeaseOpen(true)}>{E?E.menu.lease[0]:'Σύνταξη μισθωτηρίου'}</Btn></div>}/>
       ):(
         <>
           {filtered.length===0?(
@@ -851,7 +871,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                     lead={avatar(t.full_name, 42)}
                     title={t.full_name}
                     sub={<>
-                      <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans }}>{E?(t.lease_start||t.lease_end?E.period(fD(t.lease_start),fD(t.lease_end)):E.noPeriod):t.lease_start||t.lease_end?`${fmtD(t.lease_start)} έως ${fmtD(t.lease_end)}`:'χωρίς περίοδο μίσθωσης'}</span>
+                      <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans }}>{E?(t.lease_start||t.lease_end?E.period(fD(t.lease_start),fD(t.move_out_date||t.lease_end)):E.noPeriod):t.lease_start||t.lease_end?`${fmtD(t.lease_start)} έως ${fmtD(t.move_out_date||t.lease_end)}`:'χωρίς περίοδο μίσθωσης'}</span>
                       {t.afm&&<span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{E?E.afm(t.afm):<>ΑΦΜ {t.afm}</>}</span>}
                     </>}
                     badges={<>
@@ -873,9 +893,9 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                             σπάνιες ενέργειες ζουν σε ήσυχο μενού· η διαγραφή μένει
                             κόκκινη ΜΕΣΑ του με κάδο και με το όνομα στο λεκτικό
                             και ζητά επιβεβαίωση όπως πριν. */}
-                        <ActionMenu iconOnly label={E?E.actionsFor(t.full_name):`Ενέργειες για ${t.full_name}`} items={[
+                        {right!=='read'&&<ActionMenu iconOnly label={E?E.actionsFor(t.full_name):`Ενέργειες για ${t.full_name}`} items={[
                           { key:'del', label:E?E.deleteTenant:`Διαγραφή ενοικιαστή`, description:t.full_name, danger:true, icon:<Trash2 size={15} aria-hidden="true"/>, onClick:()=>delTenant(t) },
-                        ]}/>
+                        ]}/>}
                       </div>
                     }>
                     {/* ΜΙΑ ΛΕΞΗ ΑΝΑ ΚΕΛΙ. «Μηνιαίο ενοίκιο» και «Ληξιπρόθεσμη οφειλή»
@@ -983,9 +1003,9 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                 </div>
               </div>
               <div className="tn-acts tn-acts-head">
-                <Btn variant="secondary" onClick={()=>openEditForm(dc)}>{E?E.dossier.edit:'Επεξεργασία'}</Btn>
+                {right!=='read'&&<Btn variant="secondary" onClick={()=>openEditForm(dc)}>{E?E.dossier.edit:'Επεξεργασία'}</Btn>}
                 {onStartHandover&&<Btn variant="secondary" onClick={()=>onStartHandover(dc.full_name||'', dc.phone||'', isPastTenant(dc)?'check_out':'check_in')}>{E?E.dossier.handover:'Πρωτόκολλο'}</Btn>}
-                {!isPastTenant(dc)&&<Btn variant="secondary" onClick={()=>markMovedOut(dc)}>{E?E.dossier.movedOut:'Αποχώρησε'}</Btn>}
+                {right!=='read'&&!isPastTenant(dc)&&<Btn variant="secondary" onClick={()=>setLeaving(dc)}>{E?E.dossier.movedOut:'Αποχώρησε'}</Btn>}
               </div>
             </div>
 
@@ -1082,6 +1102,8 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
           δίπλα στην αποθήκευση, όπου στέκουν οι δύο ενέργειες μαζί· η κεφαλίδα
           έχει πλέον το «×» του Modal, που καλεί το ίδιο closeForm (άρα και την
           ίδια προστασία από ακούσια απώλεια δεδομένων). */}
+      {/* ΜΕΤΑ ΤΗΝ ΚΑΡΤΕΛΑ, όπως η φόρμα: πιο πάνω άνοιγε από κάτω της και δεν έκλεινε τίποτα. */}
+      {leaving&&<MoveOutModal name={leaving.full_name} leaseStart={leaving.lease_start} onClose={()=>setLeaving(null)} onSave={d=>markMovedOut(leaving,d)}/>}
       {isForm&&(
         <Modal open onClose={closeForm} size="lg"
           title={E?(editId?E.form.edit:E.form.add):editId?'Επεξεργασία ενοικιαστή':'Νέος ενοικιαστής'}
@@ -1105,7 +1127,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
             <SectionTitle>{E?E.form.who:'Ποιος είναι ο ενοικιαστής'}</SectionTitle>
             <div className="form-row form-row-3">
               {show('tenant.full_name')&&<div id={tenantFieldId('full_name')}><TextInput label={`${lab('tenant.full_name')} *`} labelInfo={why('tenant.full_name')} value={form.full_name} onChange={v=>sf('full_name',v)}/>{fieldNote('full_name')}</div>}
-              {show('tenant.afm')&&<TextInput label={lab('tenant.afm')} labelInfo={why('tenant.afm')} value={form.afm} onChange={v=>sf('afm',v)}/>}
+              {show('tenant.afm')&&<div id={tenantFieldId('afm')}><TextInput label={lab('tenant.afm')} labelInfo={why('tenant.afm')} value={form.afm} onChange={v=>sf('afm',v)} inputMode="numeric"/>{fieldNote('afm')}</div>}
               {show('tenant.phone')&&<TextInput label={lab('tenant.phone')} labelInfo={why('tenant.phone')} value={form.phone} onChange={v=>sf('phone',v)}/>}
             </div>
 
@@ -1172,7 +1194,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
               {/* Η ΛΗΞΗ ΕΙΧΕ ΤΟ «ΓΙΑΤΙ» ΤΗΣ ΕΝΑΡΞΗΣ. Δύο πεδία δίπλα δίπλα, το
                   ίδιο κείμενο πίσω από τα δύο κυκλάκια· το ένα από τα δύο
                   έλεγε πράγμα που δεν αφορούσε το πεδίο του. */}
-              {show('tenant.lease_end')&&<DatePicker label={lab('tenant.lease_end')} labelInfo={why('tenant.lease_end')} value={form.lease_end} onChange={v=>sf('lease_end',v)}/>}
+              {show('tenant.lease_end')&&<div id={tenantFieldId('lease_end')}><DatePicker label={lab('tenant.lease_end')} labelInfo={why('tenant.lease_end')} value={form.lease_end} onChange={v=>sf('lease_end',v)}/>{fieldNote('lease_end')}</div>}
               {/* Η ΣΥΝΤΟΜΟΓΡΑΦΙΑ ΔΕΝ ΕΙΝΑΙ ΕΛΛΗΝΙΚΑ. Το «ημ.» απέφευγε την ερώτηση «ένα ή
                    πολλά;» και διαβαζόταν ως σύμβολο. Και η ετικέτα έλεγε ήδη «Ημέρες»,
                    δηλαδή η ίδια λέξη δύο φορές στο ίδιο πεδίο. */}

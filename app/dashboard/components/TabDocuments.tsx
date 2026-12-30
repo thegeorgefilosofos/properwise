@@ -308,6 +308,7 @@ export default function TabDocuments({
   propertyId, userId, embedded,
 }: Props & { embedded?: boolean }) {
   const AR = useAppEn('archive');
+  const SH = useAppEn('shell');
   // Το σφάλμα εγγραφής στα αγγλικά, με τον λόγο του (lib/i18n/en/app/errors.ts).
   const X = useAppEn('errors');
   const onFail = (msg?: string) => (msg && X ? (e: unknown) => X.failed(msg, e) : undefined);
@@ -961,7 +962,7 @@ export default function TabDocuments({
           Ο φάκελος του ακινήτου είναι ο όρος που χρησιμοποιεί ήδη η αγορά για
           ακριβώς αυτό: τα χαρτιά, οι άνθρωποι και τα πράγματά του. */}
       {!embedded && (
-        <PaperHead title={navLabel('documents')} sub={summary}
+        <PaperHead title={SH ? SH.nav.documents : navLabel('documents')} sub={summary}
           actions={headerActions}/>
       )}
 

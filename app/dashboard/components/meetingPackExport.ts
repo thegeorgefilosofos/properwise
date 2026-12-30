@@ -40,11 +40,12 @@ import { taxisnetSheet, sheetSummary, CHECK_LABEL, type TaxisnetSheet } from '@/
 import { accountantYearFile, type BookExpense, type BookRent, type BookStay } from '@/lib/accounting/bookEntries';
 import { ownerExportFormat } from '@/lib/data/exportPrefs';
 import * as rentStore from '@/lib/data/rent';
+import * as tenantStore from '@/lib/data/tenants';
 import * as expenseStore from '@/lib/data/expenses';
 import { accountantFileBytes } from './accountantFile';
 
 /** Οι στήλες της δαπάνης που χρειάζεται το βιβλίο (ίδιες με τη Λογιστική). */
-const BOOK_EXPENSE_COLUMNS = 'date,amount,category,description,supplier_country,supply,supplier_afm,store_vendor,vat_amount';
+const BOOK_EXPENSE_COLUMNS = 'date,amount,category,description,supplier_country,supply,supplier_afm,store_vendor,vat_amount,paid_by,share_percent';
 const YEAR_FILE_MISSING = 'Το αρχείο κινήσεων της χρονιάς δεν ετοιμάστηκε. Βγαίνει από τη Λογιστική της εφαρμογής.';
 
 /**
@@ -62,21 +63,25 @@ const YEAR_FILE_MISSING = 'Το αρχείο κινήσεων της χρονι�
  */
 async function yearFileFor(db: SupabaseClient, o: {
   userId: string; year: number; ownerAfm: string; ownerName: string | null;
-  propertyIds: readonly string[]; staysByProp: ReadonlyMap<string, readonly BookStay[]>;
+  propertyIds: readonly string[]; ownershipPct: readonly number[]; staysByProp: ReadonlyMap<string, readonly BookStay[]>;
 }): Promise<{ file: { filename: string; bytes: Uint8Array } | null; note: string | null }> {
   try {
-    const [pref, rent, ...expenses] = await Promise.all([
+    const [pref, tenants, rent, ...expenses] = await Promise.all([
       ownerExportFormat(db, o.userId),
-      rentStore.ofPropertiesWithError<BookRent & { property_id: string }>(db, [...o.propertyIds], `property_id,${rentStore.LEDGER_COLUMNS}`, o.userId),
+      tenantStore.ofUserWithError<{ id: string; full_name: string | null; afm: string | null }>(db, o.userId, 'id,full_name,afm'),
+      rentStore.ofPropertiesWithError<BookRent & { property_id: string }>(db, [...o.propertyIds], `property_id,tenant_id,${rentStore.LEDGER_COLUMNS}`, o.userId),
       ...o.propertyIds.map(id => expenseStore.ledgerWithError<BookExpense>(db, id, {
         userId: o.userId, from: `${o.year}-01-01`, to: `${o.year}-12-31`, columns: BOOK_EXPENSE_COLUMNS,
       })),
     ]);
     if (rent.error || expenses.some(e => e.error)) return { file: null, note: YEAR_FILE_MISSING };
+    // Χωρίς τους ενοικιαστές το αρχείο βγαίνει, με κενό αντισυμβαλλόμενο: δεν λείπει ποσό.
+    const byId = new Map(tenants.rows.map(t => [t.id, t]));
     const file = accountantYearFile({
       year: o.year, owner: o.ownerName || `ΑΦΜ ${o.ownerAfm}`, formatId: pref.format,
       properties: o.propertyIds.map((id, i) => ({
         rent: rent.rows.filter(r => r.property_id === id), stays: o.staysByProp.get(id) ?? [], expenses: expenses[i].rows,
+        ownershipPct: o.ownershipPct[i], tenants: byId,
       })),
     });
     return file ? { file: { filename: file.filename, bytes: accountantFileBytes(file) }, note: null } : { file: null, note: null };
@@ -367,6 +372,7 @@ export async function buildMeetingPack(db: SupabaseClient, req: MeetingPackReque
 
   const movements = await yearFileFor(db, {
     userId, year, ownerAfm, ownerName: req.ownerName, propertyIds: group.idx.map(i => loaded.properties[i].id),
+    ownershipPct: group.idx.map(i => loaded.rows[i].ownershipPct),
     staysByProp: loaded.staysByProp as ReadonlyMap<string, readonly BookStay[]>,
   });
   if (movements.note) paperNotes.push(movements.note);

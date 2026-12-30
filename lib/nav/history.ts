@@ -146,6 +146,27 @@ export function readLaunchShortcut(
   return { hash: next || null, scan: action === 'scan', enfia, rent, src, search: rest ? `?${rest}` : '', consumed };
 }
 
+/**
+ * Η διεύθυνση που πρέπει να γραφτεί αφού στηθεί ο δρομολογητής, ή `null` όταν όλα
+ * είναι στη θέση τους.
+ *
+ * ΓΙΑΤΙ ΔΕΥΤΕΡΗ ΦΟΡΑ. Το `/dashboard?tab=accounting` άνοιγε πάντα την Επισκόπηση
+ * (30/12/2026, 5 στις 5). Η μετάφραση γινόταν στη φόρτωση της μονάδας· ο δρομολογητής
+ * του Next όμως κρατά τη διεύθυνση της εκκίνησης και τη γράφει ξανά στην πρώτη
+ * απόδοση, οπότε το hash χανόταν. `wanted` είναι ό,τι ζητήθηκε στη φόρτωση: ισχύει
+ * μόνο όσο κανείς δεν έχει διαλέξει άλλη καρτέλα.
+ */
+export function settleLaunch(
+  at: { pathname: string; search: string; hash: string },
+  wanted: string | null,
+  known: readonly string[],
+): string | null {
+  const s = readLaunchShortcut(at.search, at.hash, known);
+  const hash = s.hash ?? (at.hash || wanted || '');
+  if (!s.consumed && hash === at.hash) return null;
+  return at.pathname + (s.consumed ? s.search : at.search) + hash;
+}
+
 // ═══ ΤΟ «ΠΙΣΩ» ΓΥΡΝΑ ΑΠΟ ΟΠΟΥ ΗΡΘΕΣ (feedback χρήστη #1, 23/11/2026) ════════
 //
 // Το κουμπί «‹ Επισκόπηση» στεκόταν πάνω από τον τίτλο κάθε καρτέλας, ενώ η

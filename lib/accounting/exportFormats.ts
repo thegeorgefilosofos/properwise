@@ -38,6 +38,9 @@ export interface BookLine {
   vendor?: string | null;
   /** Ο ΦΠΑ μέσα στο ποσό (`expenses.vat_amount`). */
   vat?: number | null;
+  /** Ο ενοικιαστής της δόσης, όταν είναι γνωστός. */
+  party?: string | null;
+  party_afm?: string | null;
 }
 
 /** Μία κίνηση, ουδέτερη ως προς τη μορφή. Κάθε μορφή τη γράφει με τον τρόπο της. */
@@ -82,7 +85,8 @@ const afmOr0 = (v: string | null | undefined) => {
 /**
  * Από το βιβλίο σε κινήσεις.
  *
- *   · ενοίκιο: «ΕΝΟΙΚΙΟ ν», χωρίς αντισυμβαλλόμενο, αιτιολογία ο εκμισθωτής,
+ *   · ενοίκιο: «ΕΝΟΙΚΙΟ ν», αντισυμβαλλόμενος ο ενοικιαστής όταν είναι γραμμένος
+ *     (ποτέ επινοημένος· το Pylon γράφει τα έσοδα χωρίς), αιτιολογία ο εκμισθωτής,
  *     ΦΠΑ μηδέν (όπως το παράδειγμα της μορφής)·
  *   · άλλο έσοδο (κράτηση): «ΕΣΟΔΟ ν», ίδια λογική·
  *   · δαπάνη: ο προμηθευτής και το ΑΦΜ του, καθαρή = σύνολο μείον ΦΠΑ. Αριθμός
@@ -95,7 +99,7 @@ export function movementsFromBook(book: readonly BookLine[], opts: { owner?: str
     const total = cents(Number(b.amount) || 0);
     if (b.type === 'income') {
       const doc = b.source === 'rent' ? `ΕΝΟΙΚΙΟ ${++rentNo}` : `ΕΣΟΔΟ ${++incomeNo}`;
-      return { kind: 'income', date: b.date, doc, counterparty: NO_PARTY, afm: NO_AFM, reason: owner || b.description, net: total, vat: 0, total };
+      return { kind: 'income', date: b.date, doc, counterparty: String(b.party ?? '').trim() || NO_PARTY, afm: afmOr0(b.party_afm), reason: owner || b.description, net: total, vat: 0, total };
     }
     const v = cents(Number(b.vat) || 0);
     const vat = v > 0 && v <= total ? v : 0;
@@ -125,7 +129,7 @@ function pylon(input: ExportInput): ExportFile {
     const ms = input.movements.filter(m => m.kind === g.kind);
     if (!ms.length) continue;
     rows.push([g.title]);
-    for (const m of ms) rows.push([`${m.date} 00:00:00`, '', m.doc, m.counterparty, m.afm, m.reason, m.net, m.vat, m.total]);
+    for (const m of ms) rows.push([`${m.date} 00:00:00`, '', m.doc, m.kind === 'income' ? NO_PARTY : m.counterparty, m.kind === 'income' ? NO_AFM : m.afm, m.reason, m.net, m.vat, m.total]);
   }
   return { kind: 'xlsx', sheet: 'Κινήσεις', rows, filename: `${safeFilename(`Κινήσεις Pylon ${input.year} ${input.owner}`)}.xlsx` };
 }

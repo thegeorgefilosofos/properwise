@@ -81,11 +81,12 @@ ok('χωρίς ενοίκιο, καμία δόση',
 // χρωστά ενοίκιο για πάντα και το «μου χρωστάνε» θα μεγάλωνε κάθε μήνα.
 {
   const left = instalmentRows(tenant({ move_out_date: monthsAgo(2) }), 'p1', 'u1')
-  ok('η αποχώρηση κόβει τις δόσεις', left.length === 2)
+  // Έφυγε την ημέρα που θα άρχιζε νέος μήνας: ο μήνας εκείνος δεν χρωστιέται.
+  ok('η αποχώρηση κόβει τις δόσεις', left.length === 1)
 }
 {
   const ended = instalmentRows(tenant({ lease_end: monthsAgo(1) }), 'p1', 'u1')
-  ok('η λήξη μίσθωσης κόβει τις δόσεις', ended.length === 3)
+  ok('η λήξη μίσθωσης κόβει τις δόσεις', ended.length === 2)
 }
 // Μελλοντική μίσθωση: υπογεγραμμένη, όχι ξεκινημένη. Καμία δόση για μήνα που
 // δεν ήρθε, αλλιώς η οφειλή θα εμφανιζόταν πριν καν μπει ο μισθωτής.
@@ -128,7 +129,7 @@ async function asyncChecks() {
     // `paid: false` πάνω σε δόση που έχει ήδη εισπραχθεί.
     ok('οι υπάρχουσες δόσεις δεν αγγίζονται', calls[0].opts?.ignoreDuplicates === true)
     ok('η σύγκρουση κρίνεται από το κλειδί περιόδου',
-      calls[0].opts?.onConflict === 'tenant_id,period_year,period_month')
+      calls[0].opts?.onConflict === 'tenant_id,period_year,period_month,part')
   }
   {
     const { db, calls } = fakeDb()

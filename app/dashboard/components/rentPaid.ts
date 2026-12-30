@@ -12,7 +12,9 @@
 // υπενθύμιση ανοιχτή, όπως η «Αναίρεση» του Ενοικιαστή.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { teamSay } from '@/lib/core/dbError';
 import * as rentStore from '@/lib/data/rent';
+import * as calendar from '@/lib/data/calendar';
 import { setRentDueOccurrencePaid } from './TabTenantHelpers';
 import { notify, notifyError } from '@/components/Toast';
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
@@ -40,6 +42,17 @@ export async function recordRentPaid(
     await setRentDueOccurrencePaid(db, ref.tenantId, ref.propertyId, ref.year, ref.month, true);
   }
   return { error: null };
+}
+
+/** Πολλές δόσεις από το ίδιο παράθυρο: ίδιες εγγραφές με το `recordRentPaid`, σε δέσμες. */
+export async function recordRentPaidMany(
+  db: SupabaseClient, refs: readonly PaidRef[], paidDate: string, method: string | null,
+): Promise<{ done: number; error: Awaited<ReturnType<typeof rentStore.markPaidMany>>['error'] }> {
+  const { done, error } = await rentStore.markPaidMany(db, refs, paidDate, method);
+  const paid = new Set(done);
+  await calendar.setRentDuePaidMany(db, refs.flatMap(r => (paid.has(r.id) && r.tenantId && r.propertyId && r.year && r.month
+    ? [{ tenantId: r.tenantId, propertyId: r.propertyId, year: r.year, month: r.month }] : []))).catch(() => ({ error: null }));
+  return { done: done.length, error };
 }
 
 /** Η αναίρεση: η δόση ξανά απλήρωτη, η υπενθύμιση ξανά ανοιχτή. */
@@ -73,7 +86,7 @@ export async function payFromTap(db: SupabaseClient, tap: RentTap, o: {
   const ref: PaidRef = { id: tap.id, due: tap.due, year: tap.year, month: tap.month, tenantId: tap.tenantId, propertyId: o.propertyId };
   const W = o.words;
   const r = await recordRentPaid(db, ref, o.today, leaseMethod(o.viaBank)).catch(() => ({ error: NET }));
-  if (r.error) { notifyError(W ? W.failed : 'Η είσπραξη δεν καταχωρήθηκε. Δοκίμασε ξανά.'); return false; }
+  if (r.error) { notifyError(teamSay(r.error) ?? (W ? W.failed : 'Η είσπραξη δεν καταχωρήθηκε. Δοκίμασε ξανά.')); return false; }
   // Μετριέται το ΠΛΗΘΟΣ των δόσεων, ποτέ τα ποσά τους (όπως στο παράθυρο).
   void track(db, PRODUCT_EVENTS.rent_recorded, { count: 1 });
   notify(W ? W.note(tap.month - 1) : rentTapNote(tap), {

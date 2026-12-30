@@ -97,7 +97,7 @@ console.log('\nΔιαδρομές που κοστίζουν χρήματα\n');
   eq('1. σημαδεύεται εισπραγμένη', w[0]?.payload?.paid, true);
   eq('1. με την ημερομηνία της οθόνης', w[0]?.payload?.paid_date, '2026-09-05');
   eq('1. με τον τρόπο της μίσθωσης', w[0]?.payload?.method, 'Τραπεζική κατάθεση');
-  eq('1. στη σωστή γραμμή', w[0]?.filters?.[0], ['eq', 'id', 'r-09']);
+  eq('1. στη σωστή γραμμή', w[0]?.filters?.[0], ['in', 'id', ['r-09']]);
   ok('1. καμία εξαίρεση στην οθόνη', s.errors.length === 0, s.errors[0]);
   await s.close();
 }
@@ -112,7 +112,7 @@ console.log('\nΔιαδρομές που κοστίζουν χρήματα\n');
   await settle(s.page);
   const w = await s.writes('rent_payments');
   eq('2. η προεπιλογή γράφει ΜΟΝΟ την αρχαιότερη', w.length, 1);
-  eq('2. και είναι όντως η αρχαιότερη', w[0]?.filters?.[0], ['eq', 'id', 'r-07']);
+  eq('2. και είναι όντως η αρχαιότερη', w[0]?.filters?.[0], ['in', 'id', ['r-07']]);
   await s.close();
 }
 
@@ -129,7 +129,7 @@ console.log('\nΔιαδρομές που κοστίζουν χρήματα\n');
   await settle(s.page);
   const w = await s.writes('rent_payments');
   eq('3. γράφονται και οι τρεις', w.length, 3);
-  eq('3. με τη σειρά της πίεσης', w.map(x => x.filters[0][2]), ['r-07', 'r-08', 'r-09']);
+  eq('3. με τη σειρά της πίεσης', w.flatMap(x => x.filters[0][2]), ['r-07', 'r-08', 'r-09']);
   ok('3. καμία δεν έμεινε απλήρωτη', w.every(x => x.payload.paid === true));
   const t = await s.toasts();
   ok('3. ο απολογισμός λέει τρεις', t.some(x => x.includes('Καταχωρήθηκαν 3 δόσεις')), JSON.stringify(t));

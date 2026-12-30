@@ -9,6 +9,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import * as properties from '@/lib/data/properties'
+import { assignOwner, ownerIdentity, planOwner } from '@/lib/data/owners'
 import * as stayStore from '@/lib/data/stays'
 // Η απογραφή έχει ένα σπίτι: lib/data/inventory.
 import * as inventory from '@/lib/data/inventory'
@@ -22,7 +23,7 @@ import { notifyError } from '@/components/Toast'
 import { saved, savedData } from '@/components/dbWrite'
 import { failed } from '@/lib/core/dbError'
 import {
-  stayNights, stayTotal, clientStats, normalizePhone, clientMatches, STAY_CHANNEL_LABELS,
+  stayNights, overlappingStays, stayTotal, clientStats, normalizePhone, clientMatches, STAY_CHANNEL_LABELS,
 } from '@/lib/clients/clients'
 import {
   declarableGross, hostPayout, isDeclared, awaitsDeclaration, amountBasis, type AmountBasis,
@@ -35,12 +36,14 @@ import { parseICal, guessChannel, icalToStayDrafts, stayKey, type ICalEvent } fr
 import { useLoad, type LoadTurn } from '@/app/hooks/useLoad'
 import {
   type Client, type Stay, type Note, type PropRow, type InvItem, type ClientDoc, type IcalFeed,
-  type Checkin, todayStr, isRecord, type FormState, emptyForm, type StayForm, emptyStay, icalPreselect,
+  type Checkin, todayStr, isRecord, type FormState, emptyForm, type StayForm, emptyStay, icalPreselect, stayPreselect,
 } from './model'
 import { useAppEn } from '@/lib/i18n/appEn'
 
 export type ClientsProps = {
   userId: string; onSelectProperty?: (id: string) => void;
+  /** Το ακίνητο που είναι ανοιχτό στην εφαρμογή: προεπιλογή κάθε νέας διαμονής. */
+  openPropertyId?: string | null;
   /**
    * Ανοίγει τη «Σύνδεση Airbnb / Booking» για αυτό το ακίνητο μόλις φορτωθεί η
    * καρτέλα: η κάρτα της Επισκόπησης και του Ημερολογίου οδηγεί εδώ, στην ίδια ροή.
@@ -50,7 +53,7 @@ export type ClientsProps = {
   onConnectConsumed?: () => void;
 }
 
-export function useClients({ userId }: ClientsProps) {
+export function useClients({ userId, openPropertyId }: ClientsProps) {
   const G = useAppEn('guests');
   const X = useAppEn('errors');
   const onFail = (msg?: string) => (msg && X ? (e: unknown) => X.failed(msg, e) : undefined);
@@ -71,6 +74,8 @@ export function useClients({ userId }: ClientsProps) {
   // αποθηκευμένη κατάσταση αντί για συμπέρασμα και μια αργοπορημένη απάντηση
   // του ΠΡΟΗΓΟΥΜΕΝΟΥ πελάτη προλάβαινε να γραφτεί πάνω στον νέο: ο ιδιοκτήτης
   // έβλεπε στοιχεία ταυτότητας άλλου επισκέπτη κάτω από άλλο όνομα.
+  /** Ο σύνδεσμος φαίνεται και στην οθόνη: όπου το πρόχειρο δεν επιτρέπεται, αντιγράφεται με το χέρι. */
+  const [checkinUrlOf, setCheckinUrlOf] = useState<{ clientId: string; url: string } | null>(null);
   const [checkinsOf, setCheckinsOf] = useState<{ clientId: string; rows: Checkin[] } | null>(null);
   const [copiedFor, setCopiedFor] = useState<string | null>(null);
   // Ποιο πρότυπο μηνύματος είναι επιλεγμένο. Πέντε πρότυπα επί τρία κουμπιά το
@@ -350,7 +355,8 @@ export function useClients({ userId }: ClientsProps) {
     // ιδιοκτήτη του έργου (βλ. DpaModal.tsx).
     if (!editing && !(await ensureDpa(supabase))) { setSaving(false); notifyError((G ? G.theEntryWasnT : 'Η καταχώρηση δεν αποθηκεύτηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.')); return; }
     const payload = {
-      user_id: userId, type: 'client', full_name: f.full_name.trim(),
+      // Ο ιδιοκτήτης μένει ιδιοκτήτης: με `client` χωνόταν το όνομά του από φόρο και καταστάσεις.
+      user_id: userId, type: editing?.type ?? 'client', full_name: f.full_name.trim(),
       phone: f.phone.trim() || null, email: f.email.trim() || null,
       notes: f.notes.trim() || null,
       updated_at: new Date().toISOString(),
@@ -387,10 +393,11 @@ export function useClients({ userId }: ClientsProps) {
 
   // Pre-check-in: φόρτωση υποβολών του ανοιχτού πελάτη + δημιουργία/αντιγραφή συνδέσμου
   const checkins = checkinsOf?.clientId === openId ? checkinsOf.rows : [];
+  const checkinUrl = checkinUrlOf?.clientId === openId ? checkinUrlOf.url : '';
   const checkinCopied = copiedFor !== null && copiedFor === openId;
   useEffect(() => {
     if (!openId) return;
-    supabase.from('guest_checkins').select('id,full_name,created_at,id_number,nationality,birth_date,phone,arrival_date,guests_count,accepts_rules').eq('client_id', openId).order('created_at', { ascending: false }).then(({ data }) => setCheckinsOf({ clientId: openId, rows: (data || []) as Checkin[] }));
+    supabase.from('guest_checkins').select('id,full_name,created_at,id_number,nationality,birth_date,phone,email,arrival_date,guests_count,accepts_rules').eq('client_id', openId).order('created_at', { ascending: false }).then(({ data }) => setCheckinsOf({ clientId: openId, rows: (data || []) as Checkin[] }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
   // Ο ΣΥΝΔΕΣΜΟΣ ΚΙ Η ΛΗΞΗ ΤΟΥ ΖΟΥΝ ΣΤΟ lib/data/checkinLink.ts, ΜΑΖΙ. Εδώ ήταν
@@ -400,10 +407,11 @@ export function useClients({ userId }: ClientsProps) {
     if (!openId) return;
     // Ο σύνδεσμος ζητά από τον επισκέπτη αριθμό ταυτότητας και ημερομηνία γέννησης.
     if (!(await ensureDpa(supabase))) { notifyError((G ? G.thePreArrivalLink : 'Ο σύνδεσμος προ-άφιξης δεν δημιουργήθηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.')); return; }
-    const propId = (propsByClient.get(openId) || [])[0]?.id || null;
+    const propId = (propsByClient.get(openId) || [])[0]?.id || (props.length === 1 ? props[0].id : null);
     const data = await savedData<{ token: string }>((G ? G.thePreArrivalLink2 : 'Ο σύνδεσμος προ-άφιξης δεν δημιουργήθηκε'),
       checkinLink.issue(supabase, userId, openId, propId, new Date()));
     if (!data?.token) return;
+    setCheckinUrlOf({ clientId: openId, url: checkinLink.checkinUrl(data.token) });
     // «ΑΝΤΙΓΡΑΦΗΚΕ» ΜΟΝΟ ΟΤΑΝ ΑΝΤΙΓΡΑΦΤΗΚΕ. Το `catch` κατάπινε την αποτυχία
     // του προχείρου κι το κουμπί έλεγε «Ο σύνδεσμος αντιγράφηκε» με άδειο
     // πρόχειρο — σε Safari χωρίς άδεια, ή σε σελίδα χωρίς ασφαλές πλαίσιο, ο
@@ -411,7 +419,7 @@ export function useClients({ userId }: ClientsProps) {
     try {
       await navigator.clipboard.writeText(checkinLink.checkinUrl(data.token));
     } catch {
-      notifyError((G ? G.theLinkDidnT : 'Ο σύνδεσμος δεν μπήκε στο πρόχειρο. Άνοιξε την καρτέλα του πελάτη κι αντίγραψέ τον από εκεί.'));
+      notifyError((G ? G.theLinkDidnT : 'Ο σύνδεσμος δεν μπήκε στο πρόχειρο. Αντίγραψέ τον από το πεδίο κάτω από το κουμπί.'));
       return;
     }
     setCopiedFor(openId); setTimeout(() => setCopiedFor(null), 2600);
@@ -495,15 +503,23 @@ export function useClients({ userId }: ClientsProps) {
     refresh();
   };
 
+  // Μαζί με τον σύνδεσμο ταξιδεύουν όνομα και ΑΦΜ ιδιοκτήτη (lib/data/owners.ts).
+  // ΑΦΜ γραμμένο με το χέρι δεν αλλάζει από εδώ: το αλλάζει ο «Ιδιοκτήτης» του Χαρτοφυλακίου, που ρωτά.
+  const relink = async (propId: string, clientId: string | null, greek: string, english?: string) => {
+    const owner = await ownerIdentity(supabase, userId, clientId);
+    const plan = owner.error ? { rows: [], clashes: [], error: owner.error } : await planOwner(supabase, userId, [propId], owner.identity);
+    const rows = plan.rows.filter(r => !plan.clashes.includes(r.property_id));
+    if (await saved(greek, plan.error ? Promise.resolve({ error: plan.error }) : assignOwner(supabase, userId, [propId], clientId, rows), onFail(english))) refresh();
+  };
   const linkProperty = async (clientId: string, propId: string) => {
-    if (await saved('Το ακίνητο δεν συνδέθηκε', properties.update(supabase, propId, { client_id: propId ? clientId : null }, userId), onFail(G?.thePropertyWasnT))) refresh();
+    await relink(propId, clientId, 'Το ακίνητο δεν συνδέθηκε', G?.thePropertyWasnT);
   };
   const unlinkProperty = async (propId: string) => {
-    if (await saved('Το ακίνητο δεν αποσυνδέθηκε', properties.update(supabase, propId, { client_id: null }, userId), onFail(G?.thePropertyWasnT2))) refresh();
+    await relink(propId, null, 'Το ακίνητο δεν αποσυνδέθηκε', G?.thePropertyWasnT2);
   };
 
   // ── Διαμονές ──────────────────────────────────────────────────────────────
-  const openStayNew = () => { setStayForm(emptyStay()); setStayFormOpen(true); };
+  const openStayNew = () => { setStayForm(emptyStay(stayPreselect(props, openPropertyId))); setStayFormOpen(true); };
   const openStayEdit = (s: Stay) => {
     setStayForm({
       id: s.id, property_id: s.property_id || '', check_in: s.check_in || '', check_out: s.check_out || '',
@@ -550,7 +566,15 @@ export function useClients({ userId }: ClientsProps) {
   }, [props]);
 
   const saveStay = async () => {
-    if (!openId) return;
+    if (!openId || savingStay) return;
+    // Διπλή κράτηση στις ίδιες ημέρες: το λέμε και αποφασίζει ο ιδιοκτήτης.
+    const clash = overlappingStays(stays, stayForm);
+    if (clash.length) {
+      const list = clash.slice(0, 3).map(s => `${grDate(s.check_in)} – ${grDate(s.check_out)}`).join('\n');
+      if (!(await confirmDialog(G
+        ? { title: G.stayOverlap, message: G.stayOverlapBody(clash.length, list), confirmLabel: G.saveAnyway, cancelLabel: G.changeDates }
+        : { title: 'Οι ημέρες είναι ήδη κλεισμένες', message: `Στο ίδιο ακίνητο ${clash.length === 1 ? 'υπάρχει ήδη διαμονή' : `υπάρχουν ήδη ${clash.length} διαμονές`}:\n${list}`, confirmLabel: 'Αποθήκευση έτσι', cancelLabel: 'Αλλαγή ημερομηνιών' }))) return;
+    }
     setSavingStay(true);
     const num = (s: string) => { const n = parseFloat(s); return isNaN(n) ? null : n; };
     const nights = parseInt(stayForm.nights, 10) || stayNights(stayForm.check_in, stayForm.check_out) || null;
@@ -825,7 +849,7 @@ export function useClients({ userId }: ClientsProps) {
     setNoteForm, setDocKindOf, docBusy, docFileRef, loadNotes, loadDocs, loadIcalFeeds, notes, docs,
     docMsg, notesFailed, docsFailed, docKind, propsByClient, propName, staysByClient, statsByClient,
     allStays, undeclaredByClient, filtered, kpis, openNew, openEdit, save, del, checkins,
-    checkinCopied, copyCheckinLink, parseEmail, saveEmailStay, linkProperty, unlinkProperty,
+    checkinCopied, checkinUrl, copyCheckinLink, parseEmail, saveEmailStay, linkProperty, unlinkProperty,
     openStayNew, openStayEdit, onStayDates, suggestLevy, saveStay, delStay, toggleDeclared,
     saveNote, delNote, onDocFile, delDoc, openIcal, parseIcalInput, fetchIcalFromUrl, saveIcalFeed,
     syncIcalNow, delIcalFeed, importIcal, exportCsv,

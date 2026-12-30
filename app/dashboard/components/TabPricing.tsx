@@ -56,7 +56,7 @@ import { NumberInput, WEEKDAYS_SHORT } from './UIComponents';
 import { exportPricingWorkbook } from './sheets';
 import {
   recommendPrices, summarize, suggestBase, suggestGuardrails, bookedDatesFromStays,
-  realizedAdr, findGaps, estimateSeasonalOccupancy, MIN_NIGHTS_FOR_OCCUPANCY, SEASON_PHRASE, SEASON_GENITIVE,
+  realizedAdr, findGaps, boundsConflict, BOUNDS_CONFLICT, estimateSeasonalOccupancy, MIN_NIGHTS_FOR_OCCUPANCY, SEASON_PHRASE, SEASON_GENITIVE,
   type DayPrice, type PricingStay, type Gap, type Season,
   FIXED_HOLIDAYS, HOLIDAY_SEASON, HOLIDAY_EASTER, type PriceFactor,
 } from '@/lib/pricing/dynamicPricing';
@@ -139,6 +139,7 @@ function factorEn(R: RentalEn, f: PriceFactor): string {
   if (f.key === 'season' && f.season) return R.factorSeason(R.seasonLabel[f.season]);
   return R.factor[f.key] ?? f.label;
 }
+const settingsKey = (v: { base: number; min: number; max: number; wknd: number; minStay: number }) => [v.base, v.min, v.max, v.wknd, v.minStay].join('|');
 const addDaysIso = (d: string, n: number) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 
 // ΓΙΑΤΙ ΕΞΩ ΑΠΟ ΤΟ COMPONENT. Γραμμένο μέσα στο σώμα του TabPricing, το
@@ -273,9 +274,23 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
   //
   // Οσο δεν ξέρουμε τι υπάρχει, ΔΕΝ ΓΡΑΦΟΥΜΕ. Ιδια απόφαση με την επωνυμία
   // αναφορών: η άρνηση είναι φθηνή, το σβήσιμο δεν ξεγίνεται.
+  const settingsRef = useRef({ base, min, max, wknd, minStay, touched, unread });
+  useEffect(() => { settingsRef.current = { base, min, max, wknd, minStay, touched, unread }; });
+  /** Οι τιμές όπως τις ξέρει η βάση· `null` πριν από την πρώτη ανάγνωση. */
+  const savedKey = useRef<string | null>(null);
+  useEffect(() => { savedKey.current = null; }, [userId, propertyId]);
   const loadSettings = useCallback(async () => {
     const { data, error } = await supabase.from('pricing_settings').select('*').eq('user_id', userId).eq('property_id', propertyId).maybeSingle();
     setUnread(!!error);
+    if (error) return;
+    // Η ανάγνωση δεν πατάει ό,τι πληκτρολογείται: η ζωντανή ενημέρωση γύριζε τα
+    // πεδία στην προηγούμενη τιμή ανάμεσα στο ψηφίο και στην αποθήκευσή του.
+    const cur = settingsRef.current;
+    if (savedKey.current !== null && cur.touched && settingsKey(cur) !== savedKey.current) return;
+    savedKey.current = data ? settingsKey({
+      base: Number(data.base ?? cur.base), min: Number(data.min_price ?? cur.min), max: Number(data.max_price ?? cur.max),
+      wknd: data.weekend_premium != null ? Math.round(Number(data.weekend_premium) * 100) : cur.wknd, minStay: Number(data.min_stay ?? cur.minStay),
+    }) : '';
     if (data) {
       if (data.base != null) setBase(Number(data.base));
       if (data.min_price != null) setMin(Number(data.min_price));
@@ -344,8 +359,6 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
   }
 
   // ── Αποθήκευση ρυθμίσεων (debounced) ──────────────────────────────────────
-  const settingsRef = useRef({ base, min, max, wknd, minStay, touched, unread });
-  useEffect(() => { settingsRef.current = { base, min, max, wknd, minStay, touched, unread }; });
   // Ο έλεγχος ζει ΕΔΩ, μαζί με το γράψιμο και όχι στον καλούντα: έτσι δεν
   // υπάρχει διαδρομή που να αποθηκεύει χωρίς να ρωτά αν αποθηκεύτηκε.
   const persist = useCallback((v: { base: number; min: number; max: number; wknd: number; minStay: number }) =>
@@ -353,24 +366,27 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
       user_id: userId, property_id: propertyId, base: v.base, min_price: v.min || null, max_price: v.max || null,
       weekend_premium: v.wknd / 100, min_stay: v.minStay, updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id,property_id' }), R && X ? (e: unknown) => X.failed(R.pricingWasnTSaved, e) : undefined), [userId, propertyId, supabase, R, X]);
+  // Ανώτατο κάτω από το κατώτατο δεν αποθηκεύεται: το μήνυμα είναι κάτω από τα πεδία.
+  const badBounds = boundsConflict(min, max);
   useEffect(() => {
-    if (unread || !touched || base <= 0) return;
+    if (unread || !touched || base <= 0 || badBounds) return;
     const t = setTimeout(async () => {
       // «Αποθηκεύτηκε» χωρίς έλεγχο είναι το χειρότερο μήνυμα που υπάρχει.
       if (!await persist({ base, min, max, wknd, minStay })) return;
+      savedKey.current = settingsKey({ base, min, max, wknd, minStay });
       // Το μήνυμα λέει ΤΙ ΙΣΧΥΕΙ, όχι τι θα κερδίσεις: η πρόβλεψη εσόδων έφυγε
       // επειδή ήταν ταυτολογία και μαζί της κάθε υπόσχεση ποσού.
       const range = `${fe(min || base)}–${fe(max || base)}`;
       setSaveNote((R ? R.savedNote(fe(base), range, fpRate(wknd), minStay) : `Αποθηκεύτηκε. Βάση ${fe(base)}, εύρος ${range}, Σαββατοκύριακο +${fpRate(wknd)}, ελάχιστη διαμονή ${minStay} ${minStay === 1 ? 'νύχτα' : 'νύχτες'}.`));
     }, 700);
     return () => clearTimeout(t);
-  }, [base, min, max, wknd, minStay, touched, unread, persist, R]);
+  }, [base, min, max, wknd, minStay, touched, unread, badBounds, persist, R]);
   // Το μήνυμα σβήνει διακριτικά μετά από λίγο — μένει «ζωντανό», όχι μόνιμο.
   useEffect(() => { if (!saveNote) return; const t = setTimeout(() => setSaveNote(null), 5200); return () => clearTimeout(t); }, [saveNote]);
   // Flush κατά την έξοδο: η τελευταία αλλαγή δεν χάνεται αν φύγεις μέσα στα 700ms.
   useEffect(() => () => {
     const v = settingsRef.current;
-    if (!v.unread && v.touched && v.base > 0) persist(v);
+    if (!v.unread && v.touched && v.base > 0 && !boundsConflict(v.min, v.max)) persist(v);
   }, [persist]);
 
   const bookedDates = useMemo(() => bookedDatesFromStays(stays), [stays]);
@@ -398,7 +414,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
   const occ = useMemo(() => estimateSeasonalOccupancy(stays), [stays]);
   // Ποσοστό προμήθειας από τα ΔΙΚΑ ΤΟΥ δεδομένα· null όταν δεν έχει καταγράψει.
   const feeRate = useMemo(() => platformFeeRate(stays), [stays]);
-  const gaps = useMemo(() => findGaps(rows, todayIso()), [rows]);
+  const gaps = useMemo(() => findGaps(rows, todayIso(), { min, max }), [rows, min, max]);
 
   // Οι εποχές που εμφανίζονται στο επιλεγμένο έτος, για τη μετρημένη πληρότητα.
   const seasonsShown = useMemo(() => {
@@ -619,8 +635,10 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
   // Ενέργεια: αντιγραφή κειμένου προσφοράς last minute.
   // Το «αντιγράφηκε» ΜΕΤΑ την αντιγραφή: το `writeText` είναι υπόσχεση και ο
   // φυλλομετρητής μπορεί να την αρνηθεί (χωρίς άδεια, χωρίς εστίαση, http).
+  // Το κείμενο γράφει την ημέρα αναχώρησης: «30/12 – 31/12 (2 νύχτες)» διαβάζεται ως μία.
+  const gapOut = (g: Gap) => addDaysIso(g.end, 1);
   const copyOffer = async (g: Gap) => {
-    const txt = (R ? R.offerText(fd(g.start), fd(g.end), g.nights, fe(g.fillPrice), minStay) : `Τελευταία διαθεσιμότητα ${fd(g.start)} – ${fd(g.end)} (${g.nights} ${g.nights === 1 ? 'νύχτα' : 'νύχτες'}) σε ειδική τιμή ${fe(g.fillPrice)} ανά νύχτα${minStay > 1 ? `, ελάχιστη διαμονή ${minStay} νύχτες` : ''}. Κλείσε τώρα, οι ημερομηνίες είναι περιορισμένες.`);
+    const txt = (R ? R.offerText(fd(g.start), fd(gapOut(g)), g.nights, fe(g.fillPrice), minStay) : `Τελευταία διαθεσιμότητα ${fd(g.start)} – ${fd(gapOut(g))} (${g.nights} ${g.nights === 1 ? 'νύχτα' : 'νύχτες'}) σε ειδική τιμή ${fe(g.fillPrice)} ανά νύχτα${minStay > 1 ? `, ελάχιστη διαμονή ${minStay} νύχτες` : ''}. Κλείσε τώρα, οι ημερομηνίες είναι περιορισμένες.`);
     try { await navigator.clipboard.writeText(txt); }
     catch { notifyError((R ? R.theTextWasnT : 'Το κείμενο δεν αντιγράφηκε. Ο φυλλομετρητής δεν έδωσε πρόσβαση στο πρόχειρο.')); return; }
     notifyOk((R ? R.offerTextCopied : 'Το κείμενο προσφοράς αντιγράφηκε'));
@@ -793,6 +811,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                 μονάδα της εφαρμογής. */}
             <NumberInput label={R ? R.minimumStay : 'Ελάχιστη διαμονή'} value={String(minStay)} onChange={v => mark(setMinStay)(Math.max(1, Number(v) || 1))} suffix={minStay === 1 ? (R ? R.night : 'νύχτα') : (R ? R.nights : 'νύχτες')} />
           </div>
+          {badBounds && <p role="alert" style={{ fontSize: 'var(--fs-note)', color: 'var(--negative)', margin: '0 0 6px' }}>{R ? R.maxBelowMin : BOUNDS_CONFLICT}</p>}
           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginBottom: 16, minHeight: 16 }}>
             {adr > 0 && <>{R ? R.averageActualPriceAdr : 'Μέση πραγματική τιμή (ADR): '}<strong style={{ color: 'var(--text-secondary)', fontFamily: T.font.num }}>{fe(adr)}</strong>{R ? R.nightFrom : '/νύχτα από '}{stays.length}{R ? R.stays : ' διαμονές. '}</>}
             {saveNote && <span style={{ color: 'var(--text-secondary)' }}>{saveNote}</span>}
@@ -878,7 +897,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                          <span style={{ whiteSpace: 'nowrap' }}>{fd(g.start)}{'\u2013'}{fd(g.end)}</span>
+                          <span style={{ whiteSpace: 'nowrap' }}>{fd(g.start)}{'\u2013'}{fd(gapOut(g))}</span>
                           {g.hard && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 500, color: 'var(--text-tertiary)' }}>{R ? R.hardGap : 'δύσκολο κενό'}</span>}
                           {g.soon && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 500, color: 'var(--text-tertiary)' }}>{R ? R.soon : 'άμεσα'}</span>}
                         </div>

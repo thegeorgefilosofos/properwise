@@ -87,7 +87,8 @@ export function ToastHost() {
       style={{
         position: 'fixed', left: '50%', bottom: 'var(--float-bottom)', transform: 'translateX(-50%)',
         zIndex: Z.toast, display: 'flex', flexDirection: 'column', alignItems: 'center',
-        gap: 8, pointerEvents: 'none', maxWidth: 'min(calc(92vw / var(--zoom, 1)), 460px)',
+        // `max-content`: με `left: 50%` το πλάτος έμενε στη μισή οθόνη και μια πρόταση γινόταν πέντε γραμμές.
+        gap: 8, pointerEvents: 'none', width: 'max-content', maxWidth: 'min(calc(92vw / var(--zoom, 1)), 460px)',
       }}
     >
       {items.map(t => (

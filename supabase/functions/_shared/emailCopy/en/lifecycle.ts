@@ -4,6 +4,7 @@ import { app, dash, esc, escAttr, has, type CopyFn } from '../kit.ts'
 import { ACCOUNTANT_INVITE_RETENTION_DAYS } from '../../accountantInvite.ts'
 import { SUPPORT_EMAIL } from '../../sender.mjs'
 import { shell, hi, packageNameEn, NOTE } from './kit.ts'
+import { ACCOUNTANT_SEES_EN } from '../../../../../lib/accountant/whatTheySee.ts'
 import { AREAS, LIABILITY_LINE, isArea, sourceOf } from '../../../../../lib/legal/corrections.ts'
 
 // ── Lifecycle, legal & transactions (twin of ../lifecycle.ts) ──────────────
@@ -99,7 +100,7 @@ export const LIFECYCLE: Record<string, CopyFn> = {
           + ` If you don’t reply, your address is erased from invitations in ${ACCOUNTANT_INVITE_RETENTION_DAYS} days. <a class="lnk" href="${escAttr(privacy)}" style="color:inherit;text-decoration:underline;">Privacy policy</a>`,
         bodyHtml: eyebrow('Access request') + h('Someone is asking to see your file') + hi(c)
           + p(`The account <b>${mail || 'of a user'}</b>${claimed} is asking to see the file of your properties on PROPERWISE, read-only.`)
-          + p('If you accept, they will see your tax number (AFM), properties, leases, rents, expenses and your tenants’ details. Until then they see nothing.')
+          + p(`Until you accept, they see nothing. After that: ${ACCOUNTANT_SEES_EN}`)
           + p('<b>Accept only if you know the sender.</b> If you don’t know them, ignore this message or tap “No” in Accounting and you won’t get another invitation from them.')
           + button('Open Accounting', `${app(c)}/dashboard?tab=accounting`)
           + note('To reply, sign in with this address. You can revoke access whenever you like from Settings.'),

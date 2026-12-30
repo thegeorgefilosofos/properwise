@@ -1,6 +1,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./env";
 import { withWriteSignal, announceShellWrite } from "./writeSignal";
+import { withTeamGuard } from "./teamGuard";
 
 // Σε build/prerender χωρίς .env.local (π.χ. CI) οι μεταβλητές λείπουν και
 // ο browser client θα πετούσε σφάλμα, ρίχνοντας το build. Δίνουμε ασφαλή
@@ -38,7 +39,7 @@ const KEY_FALLBACK = "public-anon-key-placeholder";
 const make = () => createBrowserClient(
   SUPABASE_URL || URL_FALLBACK,
   SUPABASE_ANON_KEY || KEY_FALLBACK,
-  { global: { fetch: withWriteSignal((input, init) => globalThis.fetch(input, init), announceShellWrite) } }
+  { global: { fetch: withWriteSignal(withTeamGuard((input, init) => globalThis.fetch(input, init)), announceShellWrite) } }
 );
 
 let browserClient: ReturnType<typeof make> | null = null;
