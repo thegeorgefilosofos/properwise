@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { payLink, groupIban, hasDue, splitAmount, dueState, overallState, amountsOf, dueHeadline, payTarget, payWay, ibanGroups, declaredParts } from './view'
+import { payLink, groupIban, hasDue, splitAmount, dueState, overallState, amountsOf, dueHeadline, payTarget, ibanGroups, declaredParts } from './view'
 import { PORTAL_EN } from '../i18n/en/recipients'
 
 let pass = 0, fail = 0
@@ -85,25 +85,9 @@ ok('το σπίτι πριν από το πλέγμα', at('place') < src.indexO
 // το ποσό· τα στοιχεία πληρωμής είναι η επόμενη κάρτα, ένα πάτημα μακριά.
 const moneyCard = src.slice(at('money'), at('pay'))
 ok('το «Πλήρωσα» στην κάρτα της οφειλής', src.indexOf("'Πλήρωσα'") < at('pay') && /actions\(only, true\)/.test(moneyCard) && /actions\(item, /.test(moneyCard))
-ok('το «Πληρωμή τώρα» δίπλα στο ποσό, πριν από την κάρτα πληρωμής', src.indexOf("'Πληρωμή τώρα'") > 0 && src.indexOf("'Πληρωμή τώρα'") < at('money'))
+ok('το «Πληρωμή τώρα» στην κάρτα πληρωμής', src.indexOf("'Πληρωμή τώρα'") > at('pay') && src.indexOf("'Πληρωμή τώρα'") < at('request'))
 ok('το «Πλήρωσε ενοίκιο» στην κάρτα πληρωμής', src.indexOf('<PayRent') > at('pay') && src.indexOf('<PayRent') < at('request'))
-// ΠΡΩΤΑ Η ΠΛΗΡΩΜΗ, ΜΕΤΑ ΤΟ «ΠΛΗΡΩΣΑ» (29/12/2026). Τα κουμπιά δεν αλλάζουν θέση
-// μετά την αντιγραφή: ένα διπλό πάτημα θα δήλωνε πληρωμή που δεν έγινε.
-ok('το κουμπί της πληρωμής πριν από το «Πλήρωσα», στην ίδια σειρά', src.indexOf("'Πληρωμή με IRIS'") > 0 && src.indexOf("'Πληρωμή με IRIS'") < src.indexOf("'Πλήρωσα')"))
-ok('μετά το πρώτο πάτημα κύριο γίνεται το «Πλήρωσα»', /const paidTone = started \|\| \(lead && !way\) \? 'primary'/.test(src) && /const payTone = lead && !started \? 'primary'/.test(src))
-ok('το επόμενο βήμα ανακοινώνεται', /role="status" className="tp-next"/.test(src))
-ok('αν ο περιηγητής αρνηθεί την αντιγραφή, φαίνονται τα στοιχεία', /if \(await copyText\(way, value\)\) \{ setStartedId\(id\); return; \}\s*const el = document\.getElementById\('portal-pay'\)/.test(src))
-{
-  const w = { link: null, iris: '6941234567', iban: 'GR16', amount: 650 }
-  ok('IRIS όταν υπάρχει κινητό και χωρά το ποσό', payWay(w) === 'iris')
-  ok('πάνω από το ημερήσιο όριο: IBAN', payWay({ ...w, amount: 1000.01 }) === 'iban')
-  ok('ακριβώς στο όριο: IRIS', payWay({ ...w, amount: 1000 }) === 'iris')
-  ok('σύνδεσμος του ιδιοκτήτη πρώτος', payWay({ ...w, link: 'https://x.gr' }) === 'link')
-  ok('χωρίς κινητό: IBAN', payWay({ ...w, iris: null }) === 'iban')
-  ok('σταθερό αντί για κινητό: IBAN', payWay({ ...w, iris: '2101234567' }) === 'iban')
-  ok('χωρίς κανέναν τρόπο: τίποτα', payWay({ link: null, iris: null, iban: null, amount: 650 }) === null)
-  ok('μηδενικό ποσό: τίποτα', payWay({ ...w, amount: 0 }) === null)
-}
+ok('«Πλήρωσα» κύριο, «Στοιχεία πληρωμής» δεύτερο', /variant=\{lead \? 'primary' : 'secondary'\}/.test(src) && /variant="secondary" onClick=\{\(\) => showPay/.test(src))
 ok('χωρίς οφειλή γράφεται «Καμία οφειλή» και το μηδέν', /'Καμία οφειλή'/.test(src) && /bigAmount\(due \? head\.amount : 0\)/.test(src))
 ok('ένας τρόπος πληρωμής, όχι δύο αντίγραφα', (src.match(/payNowNote/g) || []).length === 1)
 
@@ -178,7 +162,7 @@ ok(`καμία νεκρή λέξη στο PORTAL_EN (περισσεύουν: ${u
 // Οι συναρτήσεις από πάνω δεν λένε τίποτα αν η σελίδα δεν τις καλεί. Κάθε
 // έλεγχος εδώ κοκκίνισε με τη γραμμή της σελίδας γυρισμένη πίσω.
 ok('η κάρτα πληρωμής από το payTarget', /payTarget\(data\.due, payId\)/.test(src))
-ok('ο σύνδεσμος παρόχου μόνο σε δόση που δεν δηλώθηκε', src.indexOf('if (item.declared) return null') > 0 && src.indexOf('if (item.declared) return null') < src.indexOf("way === 'link' && link"))
+ok('ο σύνδεσμος παρόχου μόνο με μήνα προς πληρωμή', /\{link && payItem && \(/.test(src))
 ok('χωρίς μήνα προς πληρωμή: μόνο δικαιούχος και IBAN', /\{iban && !payItem && \(/.test(src))
 ok('η γραμμή «δηλώθηκε» από το dueHeadline', /head\.declared && \(/.test(src))
 ok('καμία σημείωση «Περιμένει» ανά μήνα: η ετικέτα λέει ποιος', !/E\.declared\b/.test(src) && !/'Περιμένει τον ιδιοκτήτη\.'/.test(src))

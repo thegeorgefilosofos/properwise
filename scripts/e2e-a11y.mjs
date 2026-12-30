@@ -27,7 +27,6 @@
 import { chromePath } from './lib/chrome.mjs';
 import { createRequire } from 'node:module'
 import { SEED_CONSENT } from './lib/consent.mjs'
-import { pool } from './lib/sweep.mjs'
 const require = createRequire(import.meta.url)
 let pkg
 try { pkg = require('playwright-core') }
@@ -68,15 +67,7 @@ const b = await chromium.launch({
   args: ['--no-sandbox'],
 })
 
-// ΠΑΡΑΛΛΗΛΑ (24/12/2026): οι σελίδες είναι ανεξάρτητες (δικό τους context
-// η καθεμία) και τρέχουν σε θέσεις του `pool` (scripts/lib/sweep.mjs). Το
-// `ok` μέσα κρατά τα αποτελέσματα κάθε σελίδας· μετρώνται μετά, στη σειρά της
-// λίστας. Τα 1.100 χιλιοστά μετά την πληκτρολόγηση ΜΕΝΟΥΝ: είναι η παύση
-// μετά την οποία η σελίδα ανακοινώνει το αποτέλεσμα (components/LiveResult.tsx),
-// δηλαδή συμπεριφορά του προϊόντος που ελέγχεται, όχι αναμονή φόρτωσης.
-for (const got of await pool(PAGES, async (pg) => {
-  const got = []
-  const ok = (n, c) => got.push([n, c])
+for (const pg of PAGES) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 }, locale: 'el-GR' })
   const p = await ctx.newPage()
   await p.addInitScript(SEED_CONSENT)
@@ -133,9 +124,6 @@ for (const got of await pool(PAGES, async (pg) => {
   let blind = 0
   for (let i = 0; i < n; i++) {
     const f = fields.nth(i)
-    // ΠΕΔΙΟ ΣΕ ΚΛΕΙΣΤΟ <details> (η αξία του εκκαθαριστικού στον ΕΝΦΙΑ): δεν παίρνει
-    // εστίαση ώσπου να ανοίξει· ο χρήστης του πληκτρολογίου το ανοίγει πρώτα.
-    await f.evaluate(el => { const d = el.closest('details'); if (d) d.open = true })
     await f.focus()
     // ΤΟ ΠΕΔΙΟ ΖΩΓΡΑΦΙΖΕΤΑΙ ΠΡΙΝ ΚΡΙΘΕΙ. Οι ενότητες της αρχικής έχουν
     // `content-visibility: auto`: έξω από την οθόνη δεν ζωγραφίζονται και η
@@ -165,8 +153,7 @@ for (const got of await pool(PAGES, async (pg) => {
   }
   ok(`${pg.what}: και τα ${n} πεδία δείχνουν την εστίαση${blind ? ` — ${blind} χωρίς σημάδι` : ''}`, blind === 0)
   await ctx.close()
-  return got
-}, { floor: 4 })) for (const [n, c] of got) ok(n, c)
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΟΙ ΣΕΛΙΔΕΣ ΣΥΝΔΕΣΗΣ ΚΑΙ ΕΓΓΡΑΦΗΣ

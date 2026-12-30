@@ -26,7 +26,6 @@
 // να γίνει.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { Dots } from '@/components/DotRow';
 import { useState, useEffect, useCallback, useMemo, useRef, useId, type ReactNode } from 'react';
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { createClient } from '@/lib/supabase/client';
@@ -909,7 +908,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
                         // Το `LinkBtn` κάθεται στη γραμμή κειμένου, όπως το «Αλλαγή».
                         <div key={m.key} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', fontSize: 'var(--fs-xs)', lineHeight: 1.6 }}>
                           <span style={{ ...TT.caption, lineHeight: 1.6, minWidth: 0 }}>
-                            <Dots>{E ? E.missingLine(nameIn(E, m), m.typicalAmount, E.cadence(m.everyMonths), shortDate(m.expectedDate)) : <>{entryName(m)}, συνήθως {fe(m.typicalAmount)} {cadenceLabel(m.everyMonths)} · αναμενόταν {shortDate(m.expectedDate)}</>}</Dots>
+                            {E ? E.missingLine(nameIn(E, m), m.typicalAmount, E.cadence(m.everyMonths), shortDate(m.expectedDate)) : <>{entryName(m)}, συνήθως {fe(m.typicalAmount)} {cadenceLabel(m.everyMonths)} · αναμενόταν {shortDate(m.expectedDate)}</>}
                           </span>
                           <LinkBtn onClick={() => {
                             setSeed({ id: m.key, what: entryName(m), date: m.expectedDate, slug: resolveCategory(m.category) || '' });
@@ -1008,14 +1007,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           έπιανε μόνη της μια σειρά όλου του πλάτους κάτω από τις καρτέλες. Τώρα
           κάθεται δεξιά του «Ανοιχτές | Όλες»· στον υπολογιστή μετά την αναζήτηση. */}
       {newAction != null && !adding && <div className="ledger-new">{newAction}</div>}
-      {/* ΑΝΟΙΧΤΗ ΦΟΡΜΑ: τίτλος αριστερά, «Ακύρωση» δεξιά, χωρίς αναζήτηση (28/12/2026).
-          Το πεδίο έψαχνε σε λίστα που δεν κοιτά κανείς όσο γράφει· σε άδειο
-          λογαριασμό έψαχνε σε τίποτα. */}
-      {adding && <div className="ledger-add-head">
-        <h2>{E ? E.newExpense : 'Νέα δαπάνη'}</h2>
-        <Btn size="lg" variant="ghost" onClick={() => { setSeed(undefined); setAdding(false); }}>{E ? E.cancel : 'Ακύρωση'}</Btn>
-      </div>}
-      {entries.length > 0 && !adding && <div className="ledger-search-row">
+      {(entries.length > 0 || adding) && <div className="ledger-search-row">
         {/* ΤΟ ΠΕΔΙΟ ΤΩΝ ΑΛΛΩΝ ΛΙΣΤΩΝ (17/11/2026): εικονίδιο, σχήμα χαπιού,
             εστίαση στο accent, όπως στους Ενοικιαστές και στο Αρχείο (`.po-search`).
             Η υπόδειξη λέει ΤΙ ψάχνεται· το «Αναζήτηση» ζει στην ετικέτα του
@@ -1034,9 +1026,9 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         </div>
         {/* ΜΙΑ «ΝΕΑ ΔΑΠΑΝΗ» ΣΤΗΝ ΟΘΟΝΗ. Όταν η καρτέλα έχει ήδη τη δική της στην
             κεφαλίδα (`onScan`, με τη χειροκίνητη καταχώρηση μέσα), εδώ μένει
-            μόνο το πεδίο. Η «Ακύρωση» ζει στην κεφαλίδα της φόρμας. */}
-        {!onScan && (
-          <Btn size="lg" variant="primary" onClick={() => { setSeed(undefined); setAdding(true); }}>{E ? E.newExpense : 'Νέα δαπάνη'}</Btn>
+            μόνο η «Ακύρωση» της ανοιχτής φόρμας, ως δευτερεύουσα. */}
+        {(adding || !onScan) && (
+          <Btn size="lg" variant={adding ? 'ghost' : onScan ? 'secondary' : 'primary'} onClick={() => { setSeed(undefined); setAdding(v => !v); }}>{E ? (adding ? E.cancel : E.newExpense) : adding ? 'Ακύρωση' : 'Νέα δαπάνη'}</Btn>
         )}
       </div>}
       </div>
@@ -1133,7 +1125,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
            λίστα και με γεμάτη. Ενα δεύτερο κουμπί στο κέντρο της οθόνης, που
            κάνει το ίδιο πράγμα και εξαφανίζεται μόλις μπει η πρώτη δαπάνη,
            ρωτούσε τον χρήστη ποιο από τα δύο είναι το σωστό. */
-        adding ? null : <EmptyState title={E ? E.none : 'Καμία δαπάνη ακόμη'} />
+        <EmptyState title={E ? E.none : 'Καμία δαπάνη ακόμη'} />
       // Ο τίτλος λέει ήδη ότι δεν βρέθηκε τίποτα. Ο υπότιτλος έλεγε το ίδιο με
       // άλλα λόγια· τώρα λέει ΤΙ αναζητήθηκε, που είναι το χρήσιμο.
       ) : months.length === 0 ? (
@@ -1722,7 +1714,7 @@ function QuickAdd({ propertyId, userId, seed, onDone }: { propertyId: string; us
   };
 
   return (
-    <Section>
+    <Section className="exp-edit">
       {/* ── ΤΑ ΠΕΔΙΑ ΕΧΟΥΝ ΦΥΣΙΚΟ ΠΛΑΤΟΣ ────────────────────────────────────
           Ήταν `repeat(auto-fit, minmax(160px, 1fr))`: σε οθόνη 1.500 το πεδίο
           του ποσού γινόταν 350 εικονοστοιχείων για τέσσερα ψηφία και ο
@@ -1792,7 +1784,7 @@ function QuickAdd({ propertyId, userId, seed, onDone }: { propertyId: string; us
             αλλάζει την ετικέτα εκείνου του πεδίου («Ημερομηνία» ή «Λήξη») και
             το αν η γραμμή γίνεται δαπάνη ή υποχρέωση: στην ίδια σειρά, η αιτία
             και το αποτέλεσμα φαίνονται μαζί. */}
-        <div className="qa-paid" style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0 }}>
           <span style={LAB}>{F ? F.paid : 'Πληρώθηκε'}</span>
           <div style={{ height: T.h.lg, display: 'flex', alignItems: 'center' }}>
             <Toggle on={paid} onChange={setPaid} ariaLabel={F ? F.paid : 'Πληρώθηκε'} />
@@ -1848,7 +1840,7 @@ function QuickAdd({ propertyId, userId, seed, onDone }: { propertyId: string; us
           δεξιά και τίποτα άλλο σε ολόκληρο το πλάτος. Η απλήρωτη δαπάνη ΔΕΝ
           γράφεται στις δαπάνες: γίνεται υποχρέωση με προθεσμία και αυτό είναι
           ακριβώς η πληροφορία που λείπει τη στιγμή της απόφασης. */}
-      <div className="qa-act" style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 16, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 16, flexWrap: 'wrap' }}>
         <span style={{ ...TT.caption, minWidth: 0, flex: '1 1 260px' }}>
           {F ? (paid ? F.paidNote : F.unpaidNote) : paid
             ? 'Μπαίνει στις δαπάνες του μήνα που διάλεξες.'

@@ -1,6 +1,5 @@
 'use client';
 
-import { Dots } from '@/components/DotRow';
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { T, TT, Btn, InfoBanner, Card, SecHdr, fixedCols, RuntimeImg, Skeleton } from '@/components/Theme';
@@ -188,7 +187,7 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
             </div>
             {/* Ηταν τρεις προτάσεις σε δική της παράγραφο. Οι περιορισμοί του
                 αρχείου είναι υποσημείωση, όχι οδηγία. */}
-            <div style={{ ...TT.caption, marginTop: 8 }}><Dots>{AC ? AC.pngJpgOrWebp : 'PNG, JPG ή WebP · έως 500 KB · μειώνεται αυτόματα'}</Dots></div>
+            <div style={{ ...TT.caption, marginTop: 8 }}>{AC ? AC.pngJpgOrWebp : 'PNG, JPG ή WebP · έως 500 KB · μειώνεται αυτόματα'}</div>
           </div>
 
           <div>

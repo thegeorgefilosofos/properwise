@@ -15,11 +15,10 @@ import * as stayStore from '@/lib/data/stays';
 import * as rentStore from '@/lib/data/rent';
 import * as tenantStore from '@/lib/data/tenants';
 import { type IncomeRent } from '@/lib/income/propertyIncome';
-import { shortTermCountOf } from '@/lib/accounting/taxpayer';
 import { taxpayerRentSources, ownershipPctOf, wholePropertyTax, type TaxpayerPropInput, type OtherPropertyIncome } from '@/lib/accounting/taxpayerIncome';
 import { taxpayerScope } from '@/lib/facts/taxpayer';
 import { targetMonthlyOf } from '@/lib/facts/taxIncome';
-import { propertyStatus, propertyStatusLabel, isLease, NOT_LET_NOTE, STR_BUSINESS_LABELS, YIELD_LABELS, YIELD_SHORT_LABELS, YIELD_PRE_TAX_SUB, yearExpenses, yieldCosts, yieldCostParts, netPreTaxLabel, MODELLED_COST_LABELS, rentIncome, yieldIncome, yieldPlatformFees, INCOME_LABELS, PLATFORM_FEE_LABELS, type PropertyStatus, type RentIncome } from '@/lib/facts';
+import { propertyStatus, propertyStatusLabel, isLease, NOT_LET_NOTE, YIELD_SHORT_LABELS, YIELD_PRE_TAX_SUB, yearExpenses, yieldCosts, yieldCostParts, netPreTaxLabel, MODELLED_COST_LABELS, rentIncome, yieldIncome, yieldPlatformFees, INCOME_LABELS, PLATFORM_FEE_LABELS, type PropertyStatus, type RentIncome } from '@/lib/facts';
 import type { CategorisedExpense } from '@/lib/tax/shortTermTax';
 import type { StayAmountLike } from '@/lib/clients/stayAmounts';
 import { type LedgerBill, type LedgerExpense } from '@/lib/expenses/ledger';
@@ -71,7 +70,6 @@ interface Props { propertyId: string; userId: string; propertyValue?: number; pr
 // απόδοσης έγραφε «4,2%» ενώ η διπλανή έγραφε «4,20%». Ένας μορφοποιητής.
 export default function TabRentROI({ propertyId, userId, propertyValue, profileType = 'individual', legalForm = 'individual', plan = 'free' }: Props) {
   const RO = useAppEn('returns');
-  const SB = RO ? RO.strBusiness : STR_BUSINESS_LABELS;
   const SH = useAppEn('shell');
   const G = useGlossary();
   const supabase = createClient();
@@ -410,14 +408,11 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
   const isHouse = isHouseType(pType);
   // Μερίδιο νυχτών σε υψηλή περίοδο: νησιά/τουριστικά συγκεντρώνουν τη ζήτηση στο καλοκαίρι.
   const highSeasonShare = (reg?.tags || []).some(t => t === 'island' || t === 'tourist') ? 0.85 : 0.6;
-  // Πόσα βραχυχρόνια θα έχει ο φορολογούμενος με αυτό μέσα: ίδια μέτρηση με κάθε οθόνη.
-  const strCount = shortTermCountOf(taxBase.props.filter(p => p.id !== propertyId || readStatus(p) === 'rent_short'), propertyId, taxpayerScope(profileType, taxBase.owners))
-    + (statusNow === 'rent_short' ? 0 : 1);
   const st = useMemo(() => shortTermEstimate({
     occupancyPct: occEff, adr: adrEff, cleaningPerStay: parseFloat(stClean) || 0,
-    platformFeePct: parseFloat(stFee) || 0, sqm: pSqm, isHouse, highSeasonShare, propertyCount: strCount, individual: individualPerson,
+    platformFeePct: parseFloat(stFee) || 0, sqm: pSqm, isHouse, highSeasonShare, propertyCount: 1, individual: individualPerson,
     levyChargedToGuest: levyToGuest,
-  }), [occEff, adrEff, stClean, stFee, pSqm, isHouse, highSeasonShare, individualPerson, levyToGuest, strCount]);
+  }), [occEff, adrEff, stClean, stFee, pSqm, isHouse, highSeasonShare, individualPerson, levyToGuest]);
 
   // Ενοποιημένα μεγέθη: το toggle μακροχρόνια/βραχυχρόνια αλλάζει πραγματικά τα έσοδα & κόστη.
   const useRecorded = !scenario && !!recorded && (recorded.source === 'rent' || recorded.source === 'stays');
@@ -475,21 +470,13 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
   // για το τρέχον ακίνητο, ώστε τα «τι θα γινόταν αν» να παραμένουν αληθινά) και
   // δείχνουμε το μερίδιο. Νομικό πρόσωπο: δεν ισχύει ενοποίηση φυσικού προσώπου.
   const taxYear = Number(athensToday().slice(0, 4));
-  // ΤΟ ΣΕΝΑΡΙΟ ΑΛΛΑΖΕΙ ΚΑΙ ΤΟ ΠΛΗΘΟΣ. Δηλωμένο μακροχρόνιο που δοκιμάζεται ως
-  // βραχυχρόνιο μετρά ως βραχυχρόνιο: με δύο ακόμη, το εισόδημα γίνεται επιχειρηματικό.
-  const taxProps = useMemo(() => taxBase.props.some(p => p.id === propertyId) ? taxBase.props : [{ id: propertyId }, ...taxBase.props], [taxBase, propertyId]);
-  const taxOwners = useMemo(() => taxpayerScope(profileType, taxBase.owners), [profileType, taxBase]);
-  const rentSources = useMemo(() => taxpayerRentSources({
-    props: taxProps, scenario: (statusNow === 'rent_short') !== (term === 'short'),
+  const portfolioTax = useMemo(() => consolidateRentTax(taxpayerRentSources({
+    props: taxBase.props.some(p => p.id === propertyId) ? taxBase.props : [{ id: propertyId }, ...taxBase.props],
     current: { id: propertyId, annualRent: grossAnnual, shortTerm: term === 'short', rentsPaidViaBank: rentsBank },
-    ownerClientIds: taxOwners, individual: individualPerson,
+    ownerClientIds: taxpayerScope(profileType, taxBase.owners),
     income: taxBase.income,
     year: taxYear, today: athensToday(),
-  }), [propertyId, grossAnnual, term, rentsBank, taxBase, taxProps, taxOwners, taxYear, statusNow, individualPerson]);
-  const portfolioTax = useMemo(() => consolidateRentTax(rentSources, undefined, taxYear), [rentSources, taxYear]);
-  // Επιχειρηματική βραχυχρόνια ιδιώτη: ο φόρος δεν υπολογίζεται (lib/facts/strBusiness.ts).
-  // Στον επαγγελματία ο φόρος βγαίνει ήδη στα κέρδη, πιο κάτω.
-  const strBusiness = !pro && !!rentSources[0].strBusiness;
+  }), undefined, taxYear), [propertyId, grossAnnual, term, rentsBank, taxBase, profileType, taxYear]);
 
   const annualTax = useMemo(() => {
     if (grossAnnual <= 0) return 0;
@@ -610,13 +597,13 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
   const breakEvenOcc = useMemo(() => {
     const ltGross = nRent * 12;
     if (ltGross <= 0) return null;
-    return breakEvenOccupancy(ltGross, { adr: adrEff, cleaningPerStay: parseFloat(stClean) || 0, platformFeePct: parseFloat(stFee) || 0, sqm: pSqm, isHouse, highSeasonShare, propertyCount: strCount, individual: individualPerson });
-  }, [nRent, adrEff, stClean, stFee, pSqm, isHouse, highSeasonShare, individualPerson, strCount]);
+    return breakEvenOccupancy(ltGross, { adr: adrEff, cleaningPerStay: parseFloat(stClean) || 0, platformFeePct: parseFloat(stFee) || 0, sqm: pSqm, isHouse, highSeasonShare, propertyCount: 1, individual: individualPerson });
+  }, [nRent, adrEff, stClean, stFee, pSqm, isHouse, highSeasonShare, individualPerson]);
 
   // Εξαγωγή επαγγελματικής αναφοράς PDF (μέσω παραθύρου εκτύπωσης· escape όλων των τιμών).
   // Το σώμα και των δύο αναφορών ζει στο roi/report.ts· εδώ μαζεύονται τα
   // στοιχεία της καρτέλας τη στιγμή του πατήματος, όπως τα έκλεινε το κλείσιμο.
-  const reportInput = (): RoiReport => ({ branding, pName, regimeLabel, term, reg, pSqm, grossAnnual, effOpex, annualTax, y, nAppr, nOpex, stCosts, stCostsLabel, consolidated, netLabel, grade, stRef, canInvest, deal, lev, holdYears, scenarios, breakEvenOcc, occEff, adrEff, nVal, nRent, apprTouched, apprRef, rentsBank, levyToGuest, portfolioTax, strBusinessNote: strBusiness ? STR_BUSINESS_LABELS.note({ longTax: annualTax > 0 }) : undefined, opexPctOfRent, ltv, loanRate, nLoanYears, nSellCosts, cmpYears, compare });
+  const reportInput = (): RoiReport => ({ branding, pName, regimeLabel, term, reg, pSqm, grossAnnual, effOpex, annualTax, y, nAppr, nOpex, stCosts, stCostsLabel, consolidated, netLabel, grade, stRef, canInvest, deal, lev, holdYears, scenarios, breakEvenOcc, occEff, adrEff, nVal, nRent, apprTouched, apprRef, rentsBank, levyToGuest, portfolioTax, opexPctOfRent, ltv, loanRate, nLoanYears, nSellCosts, cmpYears, compare });
   const printReport = () => printRoiReport(reportInput());
 
   // Επίσημο, τραπεζικού επιπέδου true-PDF (pdfmake): αριθμός εγγράφου, QR επαλήθευσης,
@@ -723,7 +710,7 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
               // της καθαρή απόδοση (αξιολόγηση 2, Υ4): η καθαρή ζει εδώ, με τη βάση της.
               costs.basis === 'estimated' && nVal > 0 ? (RO ? RO.withRecordedExpensesOnly(fp(netRecorded)) : `Μόνο με τα καταγεγραμμένα έξοδα: ${fp(netRecorded)}.`) : null,
             ].filter(Boolean).join(' ')} />} />
-          <GradeLine grade={grade} note={strBusiness ? SB.before + '.' : term === 'short'
+          <GradeLine grade={grade} note={term === 'short'
             ? (RO ? RO.comparedWithTheArea : `Σε σχέση με την τυπική βραχυχρόνια απόδοση της περιοχής, μετά τα λειτουργικά έξοδα και τον φόρο.`)
             : (RO ? RO.comparedWithTheArea2(reg?.label || RO.greece, fp(reg?.grossYield || GREECE_AVG_GROSS_YIELD)) : `Σε σχέση με τον μέσο όρο της περιοχής (${reg?.label || 'Ελλάδα'}, μεικτή ${fp(reg?.grossYield || GREECE_AVG_GROSS_YIELD)}), με βάση την καθαρή απόδοση και την ταμειακή ροή.`)} />
 
@@ -734,12 +721,10 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
                 την καθαρή η λέξη «απόδοση» εννοείται· στα 390 η ετικέτα
                 έσπαγε σε δύο γραμμές. Η εταιρεία πληρώνει φόρο μερίσματος μόνο
                 στη διανομή· ο υπολογισμός υποθέτει πλήρη διανομή και το λέει. */}
-            {strBusiness ? <Metric label={RO ? RO.afterTaxShort : YIELD_SHORT_LABELS.net_after_tax} value={SB.omitted}
-              info={<TermInfo term={RO ? RO.returnAfterTax : YIELD_LABELS.net_after_tax} text={SB.note({ longTax: annualTax > 0 })} />} />
-            : <Metric label={RO ? RO.afterTaxShort : YIELD_SHORT_LABELS.net_after_tax} value={fp(y.netYieldAfterTax)}
+            <Metric label={RO ? RO.afterTaxShort : YIELD_SHORT_LABELS.net_after_tax} value={fp(y.netYieldAfterTax)}
               facts={useRecorded && !pro ? { 'tax-year': fe(annualTax) } : undefined}
               sub={mkt(consolidated ? (RO ? RO.taxShare(fe(annualTax)) : `φόρος ενοικίων ${fe(annualTax)}`) : (RO ? RO.tax(fe(annualTax)) : `φόρος ${fe(annualTax)}`))}
-              info={<TermInfo term={RO ? RO.returnAfterTax : 'Απόδοση μετά τον φόρο'} text={[consolidated ? `${G.after_tax_yield} ${RO ? RO.consolidationNote : CONSOLIDATION_NOTE}` : G.after_tax_yield, pro && entity === 'company' ? (RO ? RO.taxWithFullProfit(taxYear) : `Φόρος ${taxYear} με πλήρη διανομή κερδών.`) : null].filter(Boolean).join(' ')} />} />}
+              info={<TermInfo term={RO ? RO.returnAfterTax : 'Απόδοση μετά τον φόρο'} text={[consolidated ? `${G.after_tax_yield} ${RO ? RO.consolidationNote : CONSOLIDATION_NOTE}` : G.after_tax_yield, pro && entity === 'company' ? (RO ? RO.taxWithFullProfit(taxYear) : `Φόρος ${taxYear} με πλήρη διανομή κερδών.`) : null].filter(Boolean).join(' ')} />} />
             {canInvest
               ? <Metric label={RO ? RO.returnOnEquity : 'Απόδοση ιδίων κεφαλαίων'} value={fpSigned(lev.cashOnCash)} sub={mkt(lev.cashOnCash >= 0 ? (RO ? RO.positiveLeverage : 'θετική μόχλευση') : (lev.positiveCarry ? (RO ? RO.positiveLeverageNegativeCash : 'θετική μόχλευση, αρνητική ροή') : (RO ? RO.negativeLeverage : 'αρνητική μόχλευση')))} info={<TermInfo term={RO ? RO.returnOnEquity : 'Απόδοση ιδίων κεφαλαίων'} text={G.cash_on_cash} />} />
               : term === 'short'
@@ -811,7 +796,7 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
 
         <TaxSection term={term} empty={empty} st={st} levyToGuest={levyToGuest} setLevyToGuest={setLevyToGuest}
           individualPerson={individualPerson} rentsBank={rentsBank} setRentsBank={setRentsBank} consolidated={consolidated}
-          portfolioTax={portfolioTax} annualTax={annualTax} propertyId={propertyId} taxYear={taxYear} strBusinessNote={strBusiness ? SB.note({ longTax: annualTax > 0 }) : undefined} />
+          portfolioTax={portfolioTax} annualTax={annualTax} propertyId={propertyId} taxYear={taxYear} />
         {/* Μοχλοί μεγιστοποίησης — επαγγελματίας (πλήρες) / ιδιώτης (μόνο βασικά) */}
         <LeversSection pro={pro} />
 

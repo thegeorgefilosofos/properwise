@@ -252,11 +252,12 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
   // σταθερά ήταν κοινή· ο κανόνας όχι. Τώρα κοινός είναι και ο κανόνας.
   const firstHomeTax = loanType==='first_home'&&!isCommercial
   // ΤΑ ΕΞΟΔΑ ΑΓΟΡΑΣ ΑΠΟ ΤΟ ΙΔΙΟ ΜΟΝΤΕΛΟ ΜΕ ΤΗ ΛΟΓΙΣΤΙΚΗ (19/10/2026): το
-  // `transferCosts`. Η προσημείωση δεν μετρά: το ποσό της το δίνει η τράπεζα.
+  // `transferCosts`, συν τα έξοδα της υποθήκης επί του δανείου (`loanPurchaseCosts`).
   const totalCosts = useMemo(()=>loanPurchaseCosts({
     value:PV, loanAmount:LA, firstHome:firstHomeTax, married:marital==='married', children:CH, newBuild:isNewBuilding, newBuildVat,
     agentPct:hasAgent?(parseFloat(agentPct)||null):null,
   }),[PV,LA,firstHomeTax,marital,CH,isNewBuilding,newBuildVat,hasAgent,agentPct])
+  const notaryCosts = totalCosts
   const AGNT = totalCosts.agent
   const fmaOwed  = totalCosts.tax
   const fmaSub = newBuildVat ? (LN ? LN.onThePriceInstead(fpRate(NEW_BUILD_VAT_RATE*100)) : `${fpRate(NEW_BUILD_VAT_RATE*100)} στο τίμημα, αντί για ΦΜΑ`)
@@ -522,7 +523,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
       {/* ΤΡΙΑ ΣΤΗΝ ΙΔΙΑ ΣΕΙΡΑ. Με «Αποθήκευση δανείου» και «+ Προσθήκη σεναρίου»
           το «⋯» έπεφτε μόνο του σε τρίτη σειρά στα 390. Η κάρτα λέει ήδη ότι
           πρόκειται για δάνειο· τα ουσιαστικά αρκούν και χωρούν από τα 320. */}
-      <div className="acts-fill" style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+      <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
         <Btn variant="primary" onClick={handleSave} disabled={saving} label={LN ? LN.saveLoanFull : CALC_ACTION_NAMES.save} title={LN ? LN.saveLoanFull : CALC_ACTION_NAMES.save}>{saving?(LN ? LN.saving : 'Αποθήκευση…'):(LN ? LN.saveLoan : 'Αποθήκευση')}</Btn>
         <Btn variant="secondary" onClick={addScen} label={LN ? LN.addScenarioFull : CALC_ACTION_NAMES.scenario} title={LN ? LN.addScenarioFull : CALC_ACTION_NAMES.scenario}>{LN ? LN.addScenario : '+ Σενάριο'}</Btn>
         <ActionMenu iconOnly label={LN ? LN.more : 'Περισσότερα'} align="left" items={[
@@ -570,7 +571,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
         exportAmortCsv={exportAmortCsv} amort={amort} hoverRow={hoverRow} setHoverRow={setHoverRow} loanType={loanType}
         propTypeLabel={propTypeLabel} isNewBuilding={isNewBuilding} propertyId={propertyId} borrower={borrower} SQM={SQM}
         areaLabel={areaLabel} fmaOwed={fmaOwed} fmaSub={fmaSub} newBuildVat={newBuildVat} totalCosts={totalCosts} hasAgent={hasAgent} AGNT={AGNT} agentPct={agentPct}
-        hoverCost={hoverCost} setHoverCost={setHoverCost} LA={LA}/>}
+        hoverCost={hoverCost} setHoverCost={setHoverCost} notaryCosts={notaryCosts} LA={LA}/>}
 
     </div>
   )

@@ -15,7 +15,7 @@ This document is the map. The authority is the SQL:
 > Reproducibility note: a fresh environment rebuilds **entirely from `migrations/`** —
 > the history is squashed into a production-schema baseline (`00000000000000_baseline.sql`
 > + storage/scheduling companions) and validated from scratch on the staging project on
-> every feature-branch push (see `../docs/infra/technical-readiness.md`).
+> every feature-branch push (see `../docs/infra/acquisition-readiness.md`).
 >
 > There used to be a second path documented here: `SETUP_ALL.sql`, described in this
 > file as "the one-shot bootstrap for a brand-new project via the SQL editor". The file

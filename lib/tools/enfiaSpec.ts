@@ -8,12 +8,5 @@
  * (lib/tools/enfiaCarry.ts), όπου τα ΚΛΕΙΔΙΑ ΤΟΥΣ είναι ο κατάλογος των
  * επιτρεπτών: ό,τι δεν είναι εδώ δεν περνά στον πίνακα. Το
  * app/ypologismos-enfia/spec.ts τα ξαναδίνει για όσους τα διάβαζαν από εκεί.
- *
- * `axia`: η φορολογητέα αξία ολόκληρου του ακινήτου από το εκκαθαριστικό, προαιρετική
- * (27/12/2026). Όταν υπάρχει, υπερισχύει του υπολογισμού του άρθρου 6.
  */
-export const SPEC = { tm: '85', zoni: '1400', orofos: 'second', palaiotita: 'y26_plus', pososto: '100', voith: '', axia: '' } as const;
-
-/** Η τιμή του `action` που ζητά τη συνέχεια του ΕΝΦΙΑ (lib/tools/enfiaCarry.ts). Εδώ, στο ελαφρύ
- *  αρχείο, ώστε η σελίδα εγγραφής να τη διαβάζει χωρίς τη μηχανή του ΕΝΦΙΑ. */
-export const ENFIA_ACTION = 'enfia'
+export const SPEC = { tm: '85', zoni: '1400', orofos: 'second', palaiotita: 'y26_plus', pososto: '100', voith: '' } as const;

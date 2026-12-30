@@ -1,17 +1,14 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fmtFor } from '@/lib/core/format';
 import { COMMERCIAL_RENT_CAP_2026 as CAP } from '@/lib/documents/rentAdjustment';
-import { COMMERCIAL_RENT_CAPS } from '@/lib/documents/rentCap';
-import { firstArticleEn, lawEn } from '@/lib/i18n/en/guides/cite';
 import { RENT_INDEX, RENT_INDEX_LATEST, CPI_SOURCE_URL, CPI_CONFIRMED_AT, rentAdjustmentPct } from '@/lib/market/cpi';
 import { adjustPlan } from '@/lib/tools/anaprosarmogi';
 import { RAISE_PAGE_EN, raiseFaqEn, monthEn, periodEn } from '@/lib/i18n/en/tools/raise';
 import { enToolLabel } from '@/lib/i18n/en/tools';
-import { ToolCta, SectionHead } from '../../PublicChrome';
+import { ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
@@ -27,7 +24,6 @@ const D = RAISE_PAGE_EN;
 const f = fmtFor('en');
 const CAP_YEAR = Number(CAP.from.slice(0, 4));
 const CAP_PCT = f.fpRate(CAP.pct);
-const CAP_LAST = COMMERCIAL_RENT_CAPS[COMMERCIAL_RENT_CAPS.length - 1];
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: D.title, description: D.description(CAP_PCT, CAP_YEAR), url: siteUrl(PATH), image: shareImage('en-rent-increase-calculator') });
@@ -48,8 +44,6 @@ const LATEST = RENT_INDEX[RENT_INDEX_LATEST];
 const LATEST_75 = rentAdjustmentPct(LATEST, true);
 
 const NUM = { color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' } as const;
-const PROSE = { fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 } as const;
-const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 const SRC_LINK = { color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 } as const;
 
 export default function Page() {
@@ -61,43 +55,19 @@ export default function Page() {
       simple: f.fe(EX_RES.rent * (1 + (EX_RES.pct / 100) * EX_RES.years)) },
   });
   // The answer first (22/12/2026), from the same index and cap as the calculator.
-  // Both cap periods together, like the Greek page: the text does not depend on the day it was rendered.
-  const today = athensToday();
   const quick = {
     q: 'How much can rent go up in Greece?',
     a: `As much as the lease says: a fixed rate, or ELSTAT’s consumer price index, which for an increase in ${monthEn(RENT_INDEX_LATEST)} `
-     + `is ${f.fpRate(LATEST)}. There is no general cap on residential rent. On existing commercial leases, the cap is ${CAP_PCT} `
-     + `from ${f.date(CAP.from)} to ${f.date(CAP_LAST.to)} (${COMMERCIAL_RENT_CAPS.map(c => `${firstArticleEn(c.law)} of ${lawEn(c.law)}`).join(' and ')}).`,
+     + `is ${f.fpRate(LATEST)}. There is no general cap on residential rent. On existing commercial leases, increases from `
+     + `${f.date(CAP.from)} to ${f.date(CAP.to)} are capped at ${CAP_PCT} (Article 59, Law 5255/2025).`,
   };
   const glance = [
     { k: 'CPI', v: f.fpRate(LATEST) },
-    { k: 'Commercial cap', v: CAP_PCT },
-    { k: 'Cap applies', v: `until ${f.date(CAP_LAST.to)}` },
+    { k: `Commercial cap ${CAP_YEAR}`, v: CAP_PCT },
+    { k: 'Cap applies', v: `until ${f.date(CAP.to)}` },
   ];
-  const after = (
-    <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
-      <SectionHead over={D.nextOver} title={D.nextTitle} />
-      <p style={PROSE}>
-        A higher rent also means more tax. The{' '}
-        <Link href="/en/rental-income-tax-calculator" className="lp-link" style={LINK}>rental income tax calculator</Link>{' '}
-        shows how much, with the year’s brackets. The{' '}
-        <Link href="/en/rental-yield-calculator" className="lp-link" style={LINK}>net yield calculator</Link>{' '}
-        shows what is left after tax, ENFIA (the annual property tax) and expenses. The guide{' '}
-        <Link href="/en/guides/net-rental-yield" className="lp-link" style={LINK}>Net rental yield on a Greek property</Link>{' '}
-        explains how it differs from gross yield.
-      </p>
-      <p style={{ ...PROSE, marginTop: 12 }}>
-        Buying with a loan? The{' '}
-        <Link href="/en/mortgage-calculator" className="lp-link" style={LINK}>mortgage calculator</Link>{' '}
-        shows the payment, the interest and how much your income lets you borrow. The{' '}
-        <Link href="/en/property-purchase-costs" className="lp-link" style={LINK}>purchase costs calculator</Link>{' '}
-        shows the transfer tax and the cash you need on top of the loan.
-      </p>
-    </section>
-  );
   return (
-    <ToolPageEn quick={quick} glance={glance} after={after}
-      foot={`ELSTAT ${f.date(CPI_CONFIRMED_AT)}\u00a0·\u00a0${COMMERCIAL_RENT_CAPS.map(c => lawEn(c.law)).join(' and ')}`} guide={{ href: '/en/guides/commercial-rent-cap-greece-2026', label: 'The guide: Greece’s commercial rent cap' }}
+    <ToolPageEn quick={quick} glance={glance} guide={{ href: '/en/guides/commercial-rent-cap-greece-2026', label: 'The guide: Greece’s commercial rent cap' }}
       path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description(CAP_PCT, CAP_YEAR)}
       h1={D.h1} lede={D.lede(CAP_PCT)}
       sources={{ kind: 'adjust', checked: CPI_CONFIRMED_AT, updated: PAGE_UPDATED[EL] }} faq={faq}>
@@ -112,7 +82,7 @@ export default function Page() {
         </span>
       </aside>
       <Suspense fallback={<div style={{ minHeight: 640 }} aria-hidden/>}>
-        <RaiseEn><AdjustCalculator today={today} cta={<ToolCta locale="en" tool="/anaprosarmogi-enoikiou" title={D.ctaTitle} body={D.ctaBody} />}/></RaiseEn>
+        <RaiseEn><AdjustCalculator today={athensToday()} cta={<ToolCta locale="en" title={D.ctaTitle} body={D.ctaBody} />}/></RaiseEn>
       </Suspense>
     </ToolPageEn>
   );

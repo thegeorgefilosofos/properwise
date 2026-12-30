@@ -446,8 +446,8 @@ const CATALOG: SourceCompany[] = [
       { id: 'axa_prem',   name: 'Home Protect Premium', status: 'unverified', covers: ['Πλήρης Κάλυψη + Σεισμός'], earthquake: true,  flood: true,  natural: true  },
     ] },
   // ══ ΤΑ «ΟΙΚΙΑ CLASSIC / EXTRA / PREMIUM» ΔΕΝ ΥΠΗΡΧΑΝ ═════════════════════
-  // Πηγή: https://www.ethnikiasfalistiki.gr/home-property, ανάγνωση
-  // 28/09/2026. Η επίσημη σελίδα έχει τα Full Home
+  // Πηγή: https://www.ethnikiasfalistiki.gr/home-property, ανάγνωση ομάδας Grok
+  // 28/09/2026 (ops.handoffs a41bd5b2, P2-2). Η επίσημη σελίδα έχει τα Full Home
   // Basic, Extra, Advance και Max. Η ΜΟΝΗ δημοσιευμένη τιμή: μόνιμη κατοικία
   // 80 τ.μ., Full Home Advance, ενδεικτικά 15€ τον μήνα, με απαλλαγές, εκπτώσεις
   // συστημάτων ασφαλείας και 15% νέου συμβολαίου. Και η διεύθυνση ήταν λάθος

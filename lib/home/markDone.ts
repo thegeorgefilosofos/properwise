@@ -18,8 +18,6 @@
 // αυτό το πάτημα.
 // ═══════════════════════════════════════════════════════════════════════════
 import * as calendar from '@/lib/data/calendar';
-import { isDeclaration } from '@/lib/calendar/onceOnDay';
-import { LEASE_DEADLINE, isTerminationSource } from '@/lib/calendar/leaseDeadlines';
 import type { DbError } from '@/lib/supabase/writeResult';
 
 export interface DoneTarget {
@@ -33,18 +31,19 @@ export interface DoneTarget {
 type Undo = () => Promise<{ error: DbError | null }>;
 export interface DoneResult { error: DbError | null; undo: Undo | null }
 
+/** Οι προθεσμίες που είναι πληρωμή. Οι υπόλοιπες θεσμικές είναι δηλώσεις. */
+const PAYMENT = /^tax:(enfia-(first|instalment|last)|income-instalment|str-climate-fee)\b/;
 /** Η έκδοση του εκκαθαριστικού δεν είναι πράξη του ιδιοκτήτη· δεν «γίνεται». */
 const NOT_OWNERS = /^tax:enfia-issue\b/;
 
 /**
  * Η λέξη του κουμπιού στη γραμμή της Εκκρεμότητας, ή `null` όταν η γραμμή δεν
- * κλείνει από εκεί. Κλείνουν οι θεσμικές προθεσμίες (`tax:`) και η δήλωση λύσης
- * μίσθωσης, γιατί αυτές κλείνουν από το Ημερολόγιο με τον ίδιο τρόπο.
+ * κλείνει από εκεί. Κλείνουν μόνο οι θεσμικές προθεσμίες (`tax:`), γιατί μόνο
+ * αυτές κλείνουν από το Ημερολόγιο με τον ίδιο τρόπο.
  */
 export function doneLabel(key: string): 'Πληρώθηκε' | 'Έγινε' | null {
-  if (isTerminationSource(key)) return 'Έγινε';
   if (!key.startsWith('tax:') || NOT_OWNERS.test(key)) return null;
-  return isDeclaration(key) ? 'Έγινε' : 'Πληρώθηκε';
+  return PAYMENT.test(key) ? 'Πληρώθηκε' : 'Έγινε';
 }
 
 const CLOSED = new Set(['paid', 'cancelled']);
@@ -63,10 +62,9 @@ export async function markDone(db: calendar.Db, scope: calendar.Scope, t: DoneTa
   }
 
   if (!t.date) return { error: NO_DATE, undo: null };
-  // Ό,τι γράφεται στο ημερολόγιο μένει ελληνικό, όποια γλώσσα κι αν έχει η οθόνη.
-  const { data, error: e } = await calendar.add(db, scope, t.source, isTerminationSource(t.source)
-    ? { title: LEASE_DEADLINE.lease_termination.title, notes: LEASE_DEADLINE.lease_termination.note, category: 'contract', priority: 'high', event_date: t.date, status: 'paid' }
-    : { title: t.title, category: 'tax', event_date: t.date, status: 'paid' });
+  const { data, error: e } = await calendar.add(db, scope, t.source, {
+    title: t.title, category: 'tax', event_date: t.date, status: 'paid',
+  });
   if (e || !data?.id) return { error: (e as DbError) ?? NO_DATE, undo: null };
   const id = data.id;
   return { error: null, undo: async () => calendar.remove(db, id) };

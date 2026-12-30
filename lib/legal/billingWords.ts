@@ -463,20 +463,6 @@ export const MYDATA_VIA_FIRM = 'myDATA πελάτη μέσω του γραφεί
 export const MYDATA_VIA_FIRM_EN = 'Client myDATA through the firm: no charge on any plan.';
 
 /**
- * Η ΠΡΟΣΚΛΗΣΗ ΤΟΥ ΛΟΓΙΣΤΗ ΠΡΟΣ ΤΟΝ ΠΕΛΑΤΗ ΤΟΥ (/logistis/<κωδικός> και το έτοιμο
- * μήνυμα για Viber, WhatsApp και email, 23/12/2026). Λέει μόνο το δωρεάν
- * πακέτο, από το PLANS: πόσα ακίνητα, χωρίς συνδρομή, χωρίς κάρτα. Απρόσωπη,
- * ώστε να στέκεται και στο μήνυμα του λογιστή (πληθυντικός) και στη σελίδα
- * (ενικός). Ούτε «δωρεάν» δίπλα σε πακέτο ούτε δοκιμή (κανόνας ιδιοκτήτη,
- * 02.11.2026). `null` όταν το πακέτο αποκτήσει τιμή: τότε δεν λέγεται τίποτα.
- */
-export const OWNER_INVITE_FREE: string | null = /*#__PURE__*/ (() => {
-  if (PLANS.free.priceMonthly !== 0) return null;
-  const n = PLANS.free.maxProperties;
-  return `Για ${n === 1 ? 'ένα ακίνητο' : `${n}\u00A0ακίνητα`} δεν χρειάζεται συνδρομή ούτε κάρτα.`;
-})();
-
-/**
  * Το δικαίωμα του νόμου για τον καταναλωτή, σε μία πρόταση για τα ψιλά του
  * τιμοκαταλόγου και του ταμείου. ΔΙΚΑΙΩΜΑ ΤΟΥ ΝΟΜΟΥ, ΟΧΙ ΠΑΡΟΧΗ ΜΑΣ (Ο-1).
  */
@@ -911,7 +897,7 @@ export const BILLING_SCREENS_EN = {
     renews: 'Renews on {date}',
     inTrial: 'In trial',
     active: 'Active',
-    cancelledRunning: 'The subscription has been canceled and runs until {date}. After that date the account continues on the no-subscription “{plan}” plan.',
+    cancelledRunning: 'The subscription has been cancelled and runs until {date}. After that date the account continues on the no-subscription “{plan}” plan.',
     cancelledOver: 'The subscription ended on {date}. The account continues on the no-subscription “{plan}” plan; choose a plan to get back what you had.',
     holding: 'You asked to change to {to}. You keep {from} until {date}, because you have already paid for it.',
     cycle: 'Billing cycle',
@@ -955,7 +941,7 @@ export const BILLING_SCREENS_EN = {
     redeemed: 'Code redeemed',
     redeemOffline: 'Redeeming did not finish. Check your connection.',
     testerSay: {
-      wrong: 'The code is not recognized.',
+      wrong: 'The code is not recognised.',
       tooMany: 'Too many attempts. Try again tomorrow.',
       server: 'Redeeming did not finish. The code may be correct; try again shortly.',
       origin: 'It did not go through. Refresh the page and try again.',
@@ -1001,7 +987,7 @@ export const BILLING_SCREENS_EN = {
     neverCash: 'Always in subscription months, never in cash.',
     friendStart: 'You start with a {n}-day trial',
     invitePro: 'For your property, I recommend PROPERWISE. It keeps your finances in order and prepares the details for your tax return correctly, so you don’t have to run around. {start}: {link}',
-    inviteIndividual: 'I organize my property with PROPERWISE and it has made life much easier: I scan bills and see taxes and returns. Take a look. {start}: {link}',
+    inviteIndividual: 'I organise my property with PROPERWISE and it has made life much easier: I scan bills and see taxes and returns. Take a look. {start}: {link}',
     subjectPro: 'Invitation to PROPERWISE for your clients’ properties',
     subjectIndividual: 'I recommend PROPERWISE for your property',
   },
@@ -1030,13 +1016,6 @@ export const pricingFromLine = (fromMonthly: number): string =>
 export const freePlanPrice = (locale: 'el' | 'en'): { price: string; line: string } | null =>
   PLANS.free.priceMonthly !== 0 ? null
     : locale === 'en' ? { price: 'Free', line: 'No subscription' } : { price: 'Δωρεάν', line: 'Χωρίς συνδρομή' };
-/**
- * Ο τίτλος της ενότητας τιμών στην αρχική (27/12/2026): η δήλωση του πακέτου
- * (`PLANS.free.tagline`) με σειρά λέξεων που χωρά σε μία γραμμή στο κινητό. Αν το
- * πακέτο αποκτήσει τιμή, επιστρέφει τη δήλωση του πακέτου, όπως είναι.
- */
-export const freePlanTitle = (locale: 'el' | 'en', tagline: string): string =>
-  PLANS.free.priceMonthly !== 0 ? tagline : locale === 'en' ? 'Free for one property' : 'Ένα ακίνητο χωρίς συνδρομή';
 /** Η ίδια γραμμή για την αγγλική αρχική (/en), με το ίδιο όρισμα. */
 export const pricingFromLineEn = (fromMonthly: number): string =>
   `For more properties or more questions to ${NOA_EN}, from ${fmtFor('en').fe(fromMonthly)} a month.`;

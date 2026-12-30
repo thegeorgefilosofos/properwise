@@ -43,7 +43,7 @@ import { atakDigits, isAtak } from '@/lib/property/atak';
 import { grDate } from '@/lib/core/format';
 import { athensToday, athensTime } from '@/lib/core/time';
 import { fillOnlyEmpty, type KnownProperty } from './match';
-import { planStatement, type ImportedTenant, type Replaced, type SettingsTotal } from './statement';
+import { planStatement, type Replaced, type SettingsTotal } from './statement';
 import { writeStatus, type PropertyStatus } from '@/lib/property/status';
 
 const TABLE = 'myaade_imports';
@@ -82,8 +82,8 @@ export const UNDOABLE_FIELDS = ['enfia', 'storage_sqm'] as const;
 
 export interface CommitInput {
   userId: string;
-  /** Από πού ήρθε: γράφεται στην καταγραφή της εισαγωγής. Λείπει = πράξη ΕΝΦΙΑ. `sheet` = φύλλο Excel (lib/sheetImport). */
-  kind?: 'enfia_act' | 'e9' | 'sheet';
+  /** Ποιο έγγραφο: γράφεται στην καταγραφή της εισαγωγής. Λείπει = πράξη ΕΝΦΙΑ. */
+  kind?: 'enfia_act' | 'e9';
   year: number | null;
   total: number | null;
   foundCount: number;
@@ -95,7 +95,7 @@ export interface CommitInput {
 }
 
 export type CommitOutcome =
-  | { ok: true; batchId: string; created: string[]; /** Το ακίνητο κάθε γραμμής, με τη σειρά τους· `null` = δεν γράφτηκε. */ ids: (string | null)[]; replaced: Replaced[]; filled: number; statement: 'inserted' | 'updated' | 'same' | 'none'; failures: string[] }
+  | { ok: true; batchId: string; created: string[]; filled: number; statement: 'inserted' | 'updated' | 'same' | 'none'; failures: string[] }
   | { ok: false; reason: 'daily_limit' | 'failed' };
 
 type Err = { message?: string | null; code?: string | null } | null;
@@ -230,7 +230,6 @@ export async function commitImport(db: SupabaseClient, input: CommitInput): Prom
 
   const failures: string[] = [];
   const created: string[] = [];
-  const ids: (string | null)[] = [];
   let filled = 0;
   let firstId: string | null = null;
   let limitHit = false;
@@ -238,7 +237,6 @@ export async function commitImport(db: SupabaseClient, input: CommitInput): Prom
   const extra = await undoableValues(db, input.userId, input.rows);
   const patched = new Set<string>();
   for (const r of input.rows) {
-    ids.push(r.existingId ?? null);
     if (r.existingId) {
       const known = input.known.find(k => k.id === r.existingId);
       firstId ??= r.existingId;
@@ -266,7 +264,6 @@ export async function commitImport(db: SupabaseClient, input: CommitInput): Prom
       continue;
     }
     created.push(res.data.id);
-    ids[ids.length - 1] = res.data.id;
     firstId ??= res.data.id;
   }
 
@@ -279,21 +276,14 @@ export async function commitImport(db: SupabaseClient, input: CommitInput): Prom
     if (s.error) failures.push(s.error);
   }
 
-  const undoable = [...replaced, ...filledProps];
-  const rec = await db.from(TABLE).update({ created_property_ids: created, document_id: documentId, replaced: undoable }).eq('id', batchId);
+  const rec = await db.from(TABLE).update({ created_property_ids: created, document_id: documentId, replaced: [...replaced, ...filledProps] }).eq('id', batchId);
   if (rec.error) failures.push('Η εισαγωγή δεν καταγράφηκε για αναίρεση· τα στοιχεία της αποθηκεύτηκαν.');
 
   // Με αναμονή: η επόμενη οθόνη δείχνει ήδη τις δόσεις με τα ποσά τους.
   const sync = await syncOwnerTaxDeadlines(db, input.userId);
   if (sync.error) failures.push('Οι προθεσμίες θα ενημερωθούν στον επόμενο συγχρονισμό.');
 
-  return { ok: true, batchId, created, ids, replaced: undoable, filled, statement, failures };
-}
-
-/** Γράφει στην καταγραφή όσα προστέθηκαν μετά τα ακίνητα (ενοικιαστές φύλλου), ώστε η αναίρεση να τα ξέρει. */
-export async function recordUndoable(db: SupabaseClient, batchId: string, replaced: readonly Replaced[]): Promise<boolean> {
-  const res = await db.from(TABLE).update({ replaced }).eq('id', batchId);
-  return !res.error;
+  return { ok: true, batchId, created, filled, statement, failures };
 }
 
 // ── Η ΑΝΑΙΡΕΣΗ ──────────────────────────────────────────────────────────────
@@ -351,20 +341,13 @@ export type UndoOutcome =
   | { ok: false; reason: 'expired' | 'failed' };
 
 /** Αναιρεί μια εισαγωγή: σβήνει ό,τι δημιούργησε και δεν άγγιξε κανείς, επιστρέφει τα ποσά. */
-export async function undoImport(
-  db: SupabaseClient, userId: string, batch: ImportBatch, now: Date = new Date(),
-  /** Σβήνει ενοικιαστή που έφερε η εισαγωγή. Χωρίς αυτήν ο ενοικιαστής μένει και μαζί του το ακίνητο. */
-  removeTenant?: (t: ImportedTenant) => Promise<boolean>,
-): Promise<UndoOutcome> {
+export async function undoImport(db: SupabaseClient, userId: string, batch: ImportBatch, now: Date = new Date()): Promise<UndoOutcome> {
   if (!canUndoImport(batch.created_at, batch.undone_at, now)) return { ok: false, reason: 'expired' };
   // ΠΡΩΤΑ η σήμανση: η πολιτική της βάσης κλείνει στις 24 ώρες, οπότε αν δεν
   // περάσει εδώ δεν σβήνεται τίποτα.
   const mark = await db.from(TABLE).update({ undone_at: now.toISOString() }).eq('id', batch.id).is('undone_at', null).select('id');
   if (mark.error) return { ok: false, reason: 'failed' };
   if (!(mark.data as unknown[] | null)?.length) return { ok: false, reason: 'expired' };
-
-  // Πρώτα οι ενοικιαστές: ακίνητο με ενοικιαστή θεωρείται δουλεμένο και δεν σβήνεται.
-  if (removeTenant) for (const r of batch.replaced) if (r.t === 'tenant') await removeTenant(r);
 
   let removed = 0, kept = 0;
   for (const id of batch.created_property_ids) {
@@ -374,7 +357,6 @@ export async function undoImport(
   }
   if (batch.document_id) await documents.remove(db, batch.document_id);
   for (const r of batch.replaced) {
-    if (r.t === 'tenant') continue;
     if (r.t === 'doc') await documents.update(db, [r.id], { amount: r.amount });
     else if (r.t === 'prop') {
       // Μόνο τα γνωστά πεδία: η γραμμή διαβάζεται από τη βάση, δεν της χαρίζεται στήλη.

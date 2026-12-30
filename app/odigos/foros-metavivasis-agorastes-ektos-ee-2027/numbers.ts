@@ -49,8 +49,11 @@ export const EXAMPLES = PRICES.map(price => {
   return { price, before, after, extra: after - before };
 });
 
-/** Η πηγή του κανόνα, από το μητρώο ισχύος. */
-export const SOURCE_URL = regulated('transfer-tax').source;
+/** Η εγγραφή του μητρώου: πηγή και κατάσταση ελέγχου, όπως είναι. */
+const RULE = regulated('transfer-tax');
+export const SOURCE_URL = RULE.source;
+export const TOOL_READ: string | null = RULE.checkedAt === null ? RULE.toolReadAt ?? null : null;
+export const HUMAN_CHECKED: string | null = RULE.checkedAt;
 
 /** Ο υπολογιστής ανοίγει με αγοραστή εκτός ΕΕ/ΕΟΧ και συμβόλαιο από την έναρξη. */
 export const CALC_QUERY = '?katoikia=ektos&symvolaio=apo';

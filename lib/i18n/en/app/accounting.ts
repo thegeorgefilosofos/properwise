@@ -17,7 +17,6 @@
 // (lib/i18n/en/app/format.ts). Ποσοστά, ψηφία και ονόματα πακέτων από τις
 // σταθερές τους, ποτέ με το χέρι.
 // ═══════════════════════════════════════════════════════════════════════════
-import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
 import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import { MONTHS_EN } from '@/lib/i18n/en/dates';
@@ -140,7 +139,7 @@ const READY_EN: YearReadyEn = {
 };
 
 type LockState = 'open' | 'locked' | 'drift' | 'unknown';
-type StatementOpts = { business: boolean; rate: string; dividend: string; enfia: 'declared' | 'lastYear' | 'estimate'; claimed: boolean; kind: string; strBusiness?: boolean };
+type StatementOpts = { business: boolean; rate: string; dividend: string; enfia: 'declared' | 'lastYear' | 'estimate'; claimed: boolean; kind: string };
 
 /** Οι γραμμές της κατάστασης αποτελεσμάτων (lib/accounting/statement.ts), ανά κλειδί. */
 const statementLine = (key: string, o: StatementOpts): string | undefined => ({
@@ -159,21 +158,19 @@ const statementLine = (key: string, o: StatementOpts): string | undefined => ({
   enfia: o.enfia === 'estimate' ? 'ENFIA (estimate)' : o.enfia === 'lastYear' ? 'ENFIA (last year’s amount)' : 'ENFIA',
   climate: 'Climate fee not collected',
   municipal: 'Visitors’ tax',
-  principal: o.business ? 'Loan principal' : 'Loan installments',
+  principal: o.business ? 'Loan principal' : 'Loan instalments',
   otherCash: 'Other cash expenses',
   uncollected: o.claimed ? 'Unpaid rent (claimed, not taxed)' : 'Unpaid rent',
   notYetDue: 'Due by 31/12',
-  longTax: STR_BUSINESS_EN.longTax,
-  netBeforeLoan: o.strBusiness ? STR_BUSINESS_EN.net : 'Net after tax',
-  netCash: o.strBusiness ? STR_BUSINESS_EN.netCash : 'Cash balance',
+  netBeforeLoan: 'Net after tax',
+  netCash: 'Cash balance',
 } as Record<string, string>)[key];
 
 /** Ο φόρος, η κατάσταση αποτελεσμάτων, η συμφωνία, οι κινήσεις και το κλείδωμα (TabAccounting). */
 const TAX_EN = {
-  strBusiness: STR_BUSINESS_EN,
   scale: (is2026: boolean, rates: string) => (is2026 ? `2026 scale (${rates})` : `scale up to 2025 (${rates})`),
   strTitle: (n: string) => `With ${n} short-term rental properties, the income counts as business income`,
-  strBody: (max: string) => `An individual with more than ${max} properties in short-term rental needs to register a business activity: the income is taxed as business income, VAT applies and the standard deduction doesn’t (Article 39A of the Income Tax Code, Law 5073/2023). AADE counts the properties with a registry number (AMA) under your tax number. That is why we don’t calculate income tax for the short-term rentals here. If you have already registered, if a property isn’t yours or its AMA has been deactivated, this may not apply to you. Talk to your accountant before your next tax return.`,
+  strBody: (max: string) => `An individual with more than ${max} properties in short-term rental needs to register a business activity: the income is taxed as business income, VAT applies and the standard deduction doesn’t (Article 39A of the Income Tax Code, Law 5073/2023). AADE counts the properties with a registry number (AMA) under your tax number. The tax on this tab is calculated as property income. If you have already registered, if a property isn’t yours or its AMA has been deactivated, this may not apply to you. Talk to your accountant before your next tax return.`,
   strDone: 'I’ve already sorted this',
   kpi: (propertyTaxes: boolean, year: number, business = false) => (propertyTaxes ? (business ? `Income tax and fees ${year}` : `Taxes and fees ${year}`) : `Income tax ${year}`),
   notIncluded: 'Not included: EFKA contributions, VAT, bookkeeping and your accountant’s fee.',
@@ -195,7 +192,7 @@ const TAX_EN = {
   bankRule: (from: string, rate: string) => `From ${from} (Law 5222/2025, Article 210; in force with AADE Decision A.1187/2026), residential rent must be collected by bank or electronic payment (deposit, IRIS, transfer). With cash you lose the ${rate} standard deduction and are taxed on 100% of the rent. For the 2025 and 2026 tax years the deduction applies however the rent is collected.`,
   yourAnswer: ' You changed this; your answer counts.',
   cash: 'Without bank collection, the tax is calculated on 100% of the rent.',
-  uncollectedRule: 'Unpaid rent isn’t taxed if, by the tax return deadline, a payment or eviction order or a court judgment has been issued, or a lawsuit has been filed and served (Article 39(4) of the Income Tax Code). Copies are submitted before the return. Check with your accountant.',
+  uncollectedRule: 'Unpaid rent isn’t taxed if a payment order was issued or a lawsuit filed by the tax return deadline (Article 39 of the Income Tax Code). Check with your accountant.',
   uncollected: [(amount: string) => `The unpaid rent (${amount}) has been `, 'claimed through the courts', ', so it isn’t taxed this year.'] as const,
   how: 'How the tax is worked out',
   howText: (p: { business: boolean; company: boolean; longTerm: boolean; corporate: string; rate: string; scale: string; share: boolean; incomeTax: string[] | null; perMonth: string | null; enfia: boolean; advance: string[] | null }) => {
@@ -204,7 +201,7 @@ const TAX_EN = {
       ? (p.company ? `A flat ${p.corporate} rate on net profit, after deductible expenses, depreciation and interest.` : 'The Article 15 scale on net profit, after deductible expenses, EFKA contributions, depreciation and interest.')
       : p.longTerm ? `A ${p.rate} standard deduction and the progressive ${p.scale}${share}.` : `A ${p.rate} standard deduction and the progressive ${p.scale} on gross income${share}. Actual expenses aren’t deductible.`;
     if (p.incomeTax) s += ` Income tax comes to ${p.incomeTax[0]} on taxable income of ${p.incomeTax[1]}, that is ${p.incomeTax[2]} of gross income.`;
-    if (p.perMonth) s += ` For income tax, set aside ${p.perMonth} a month until December.${p.enfia ? ' ENFIA is paid separately, in one go or in installments until February.' : ''}`;
+    if (p.perMonth) s += ` For income tax, set aside ${p.perMonth} a month until December.${p.enfia ? ' ENFIA is paid separately, in one go or in instalments until February.' : ''}`;
     if (p.advance) s += ` Plus an advance payment of ${p.advance[0]}, credited the following year: ${p.advance[1]} in total for the first year.`;
     return s;
   },
@@ -216,7 +213,7 @@ const TAX_EN = {
         : `Sole trader: the Article 15 scale (${p.soleFrom} to ${p.soleTo}) on net profit, after deductible expenses, EFKA, depreciation and interest, with a presumed minimum net income of ${p.minNet}${p.minNetYear ? ` (the ${p.minNetYear[0]} amount: the minimum wage for ${p.minNetYear[1]} hasn’t been announced)` : ''} and an advance tax payment of ${p.advanceSole}.`)
       : p.longTerm
         ? `Long-term rental by an individual: the income is taxed under Article 40, with a ${p.rate} standard deduction for repairs and maintenance. Other expenses, ENFIA and loan interest aren’t deductible.`
-        : `Short-term rental by an individual: property income, with a ${p.rate} standard deduction on gross income (Article 39 of the Income Tax Code). Actual expenses aren’t deductible. On top come the climate fee per night and the visitors’ tax where it applies.${p.strMax ? ` With more than ${p.strMax} properties in short-term rental, the business income rules apply.` : ''}`;
+        : `Short-term rental by an individual: property income, with a ${p.rate} standard deduction on gross income (Article 39 of the Income Tax Code). Actual expenses aren’t deductible. On top come the climate fee per night and the visitors’ tax where it applies.${p.strMax ? ` With more than ${p.strMax} properties in short-term rental, the business income rules apply and the tax here doesn’t follow them.` : ''}`;
     if (p.enfiaEstimate) s += ` ENFIA (${p.enfiaEstimate[0]}) is an estimate${p.enfiaEstimate[1] === 'form' ? ' from the form on the ENFIA line' : ` from the property’s recorded details: ${p.enfiaEstimate[1] === 'objective' ? 'objective value' : 'market value (you haven’t entered the objective value)'}, floor area, year built and floor`}. Enter last year’s or this year’s amount on the ENFIA line below.`;
     if (p.enfiaLastYear) s += ` ENFIA (${p.enfiaLastYear}) is last year’s amount that you entered. When this year’s assessment notice is out, enter it on the ENFIA line.`;
     if (p.enfiaBlock) s += ' ENFIA is missing from the estimate until you enter it on the ENFIA line below.';
@@ -238,8 +235,8 @@ const TAX_EN = {
   newBusinessNote: (first: string, usual: string) => `The first 3 years of activity: first bracket ${first} (instead of ${usual}) and the advance tax payment cut by 50%.`,
   recon: 'Rent reconciliation',
   details: 'Details',
-  stripNone: 'no installment',
-  stripSource: (year: number) => `Source: rent installments ${year}`,
+  stripNone: 'no instalment',
+  stripSource: (year: number) => `Source: rent instalments ${year}`,
   collected: 'Collected',
   noRent: (year: number) => `No rent recorded for ${year}.`,
   monthLabel: (id: string) => { const [y, m] = id.split('-').map(Number); return `${(MONTHS_EN[m - 1] ?? '').slice(0, 3)} ${y}`; },
@@ -325,7 +322,7 @@ const DOSSIER_EN = {
     e2_prefilled: 'The pre-filled form is often wrong; that is exactly why AADE lets you correct it. If you sign it without checking, the mistake becomes yours.',
     e2_prefilled_str: 'The platform reports gross amounts, before its fee. If you recorded what reached your account, the pre-filled form will show a bigger figure and will be right.',
     lease_declaration: 'If it wasn’t filed on time, the lease isn’t recognized and a fine applies.',
-    unpaid_rent: 'Unpaid rent isn’t taxed if, by the tax return deadline, a payment or eviction order or a court judgment has been issued, or a lawsuit has been filed and served (Article 39(4) of the Income Tax Code). Copies are submitted before the return. Check with your accountant.',
+    unpaid_rent: 'Unpaid rent isn’t taxed if a payment order was issued or a lawsuit filed by the tax return deadline (Article 39 of the Income Tax Code). Check with your accountant.',
     ama: 'It must appear on every listing on Airbnb and Booking.',
     platform_statements: 'Declare the gross amount, before the platform’s fee. The fee goes in as an expense and doesn’t reduce the income.',
     climate_levy: 'It isn’t your income. You hold it for the state and pay it over.',
@@ -438,7 +435,7 @@ const ADV_EN = {
   advisoryNote: 'Suggestions for information, not official advice.',
   advisoryHint: 'The suggestions don’t replace your accountant, lawyer or notary. For official conclusions and filings, ask a certified professional.',
   changes: 'What applies today',
-  changesCount: (n: number) => `${n === 1 ? 'One current rule' : `${n} current rules`} for your profile. The rules are in Greek.`,
+  changesCount: (n: number) => `${n === 1 ? 'One current rule' : `${n} current rules`} for your profile. The rules are in Greek, as published.`,
   effective: 'In force: ',
   ended: (date: string) => `Ended ${date}`,
   source: 'Source',

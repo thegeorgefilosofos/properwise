@@ -86,7 +86,7 @@ for (const [name, [lo, hi, t0, t1]] of Object.entries(LIM)) {
     if ([...text(s)[0]].length > 140) fails.push(`${s.where}: πρώτη γραμμή πάνω από 140 χαρακτήρες`);
     if (name !== 'LinkedIn' && !/δεδομένα επίδειξης/.test(s.text)) fails.push(`${s.where}: λείπει η σημείωση για τα δεδομένα επίδειξης`);
     if (name === 'Instagram' && !s.text.includes(S('audience').replace(/\.$/, ''))) fails.push(`${s.where}: λείπει η γραμμή κοινού`);
-    if (name === 'LinkedIn' && /\d/.test(s.text.replace(/Ε[129](?!\d)/g, ''))) fails.push(`${s.where}: ψηφίο (.claude/skills/anartisi/references/kanalia.md)`);
+    if (name === 'LinkedIn' && /\d/.test(s.text.replace(/Ε[129](?!\d)/g, ''))) fails.push(`${s.where}: ψηφίο (docs/org/prompts/08-linkedin.md)`);
   }
 }
 // Τα stories: τα κείμενα της οθόνης (COPY του stories.html) περνούν από τους ίδιους κανόνες και η ενότητα τα αναφέρει αυτούσια.

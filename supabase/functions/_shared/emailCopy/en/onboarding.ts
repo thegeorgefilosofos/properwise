@@ -179,12 +179,12 @@ export const ONBOARDING: Record<string, CopyFn> = {
     if (has(c.properties)) bits.push(`<b>${plural(c.properties, 'property', 'properties')}</b>`)
     if (has(c.collected)) bits.push(`<b>${eur(c.collected)}</b> of recorded collections`)
     const opening = bits.length
-      ? p(`In ${d} you have already organized ${bits.join(' and ')} in PROPERWISE. A good start.`)
+      ? p(`In ${d} you have already organised ${bits.join(' and ')} in PROPERWISE. A good start.`)
       : p('In just a few days you have already put in order things that used to be scattered. A good start.')
     return {
       subject: 'Your first week in numbers',
       html: shell({
-        preheader: 'See what you have already organized.',
+        preheader: 'See what you have already organised.',
         unsubUrl: c.unsubUrl,
         hero: has(c.collected) ? heroStat(eur(c.collected), 'collections') : (has(c.properties) ? heroStat(`${c.properties}`, c.properties === 1 ? 'property' : 'properties') : ''),
         bodyHtml: eyebrow('Summary') + h('A good start') + hi(c)

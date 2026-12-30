@@ -4,7 +4,6 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { MAX_SCAN_MB, scanContentPart } from './scanDoc'
 import { qrDataUrl } from '@/lib/qr';
 import { epcPayload, beneficiaryFor } from '@/lib/rent/epcQr';
-import { irisFor } from '@/lib/rent/iris';
 import * as rentBank from '@/lib/data/rentBank';
 import { rentRf } from '@/lib/rent/reference';
 import { createClient } from '@/lib/supabase/client';
@@ -24,7 +23,7 @@ import {
   RENT_INDEX, RENT_INDEX_LATEST, CPI_SOURCE_URL, rentIndexFor, rentAdjustmentPct,
   indexMonthLabel, indexPeriodLabel, cpiConfirmedLabel, cpiConfirmedDate,
 } from '@/lib/market/cpi';
-import { rentCapPct, computeRentAdjustment, COMMERCIAL_RENT_CAP_2026, COMMERCIAL_RENT_CAPS, commercialRentCapOn } from '@/lib/documents/rentAdjustment';
+import { rentCapPct, computeRentAdjustment, COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
 import { monthYearLabel, monthAcc } from '@/lib/core/months';
 import {
   Toggle,
@@ -51,20 +50,15 @@ import { useAppEn } from '@/lib/i18n/appEn';
 // κέλυφος των δημόσιων σελίδων, κάθε byte του μετρά σε κάθε διαδρομή· και ένα νέο
 // αρχείο που φορτώνει ο πελάτης γράφεται σε κάθε manifest στοιχείων πελάτη
 // (server-weight +1.633 bytes, 05/11/2026). Η φράση χρειάζεται μόνο εδώ. Το ίδιο άρθρο γράφει και το
-// adjustmentNoticeText, από το ίδιο COMMERCIAL_RENT_CAPS· η δοκιμή του rentAdjustment.test.ts κρατά τα δύο ίδια.
+// adjustmentNoticeText· η δοκιμή του rentAdjustment.test.ts κρατά τα δύο ίδια.
 // ═══════════════════════════════════════════════════════════════════════════
 
-/** Η περίοδος του ορίου για τον μήνα ισχύος «ΕΕΕΕ-ΜΜ»· χωρίς μήνα, του 2026. */
-const capPeriod = (ym?: string) => (ym ? commercialRentCapOn(`${ym}-01`) : null) ?? COMMERCIAL_RENT_CAPS[0];
+/** Η διάταξη του ορίου, σε γενική («του άρθρου …»). */
+export const COMMERCIAL_RENT_CAP_LAW = 'άρθρου 59 ν. 5255/2025';
 
-/**
- * «το όριο 3% του άρθρου 59 ν. 5255/2025 για το 2026»· με μήνα ισχύος του 2027,
- * «το όριο 3% του άρθρου 140 παρ. 1 ν. 5371/2026 για το 2027».
- */
-export const commercialCapPhrase = (pct: number = COMMERCIAL_RENT_CAP_2026.pct, ym?: string) => {
-  const c = capPeriod(ym);
-  return `το όριο ${fpRate(pct)} του ${c.law} για το ${c.from.slice(0, 4)}`;
-};
+/** «το όριο 3% του άρθρου 59 ν. 5255/2025 για το 2026». */
+export const commercialCapPhrase = (pct: number = COMMERCIAL_RENT_CAP_2026.pct) =>
+  `το όριο ${fpRate(pct)} του ${COMMERCIAL_RENT_CAP_LAW} για το ${COMMERCIAL_RENT_CAP_2026.from.slice(0, 4)}`;
 
 /**
  * «ΔΤΚ 3,80%: εφαρμόζεται το όριο 3% του άρθρου 59 ν. 5255/2025 για το 2026».
@@ -74,10 +68,9 @@ export const commercialCapPhrase = (pct: number = COMMERCIAL_RENT_CAP_2026.pct, 
  * @param basis «ΔΤΚ», «75% ΔΤΚ» ή «Ποσοστό σύμβασης»
  * @param pct   το ποσοστό πριν από το όριο, όπως το δίνει ο δείκτης ή ο όρος
  * @param cap   το όριο, από το `rentCapPct`
- * @param ym    ο μήνας ισχύος, για τη διάταξη του έτους του
  */
-export const capAppliedLine = (basis: string, pct: number, cap: number, ym?: string) =>
-  `${basis} ${fp(pct)}: εφαρμόζεται ${commercialCapPhrase(cap, ym)}`;
+export const capAppliedLine = (basis: string, pct: number, cap: number) =>
+  `${basis} ${fp(pct)}: εφαρμόζεται ${commercialCapPhrase(cap)}`;
 
 
 // ΤΟ «ΑΝΤΙΓΡΑΦΗΚΕ» ΕΡΧΕΤΑΙ ΜΕΤΑ ΤΗΝ ΑΝΤΙΓΡΑΦΗ, ΟΧΙ ΠΡΙΝ. Το `writeText` είναι
@@ -134,7 +127,6 @@ import {
   type PayMethod,
 } from './TabTenantTypes';
 import { days } from '@/lib/core/greek';
-import { missingInstalments } from '@/lib/ui/countWords';
 import { STATUS_LABEL, statusPill, type StatusKind } from '@/lib/core/status';
 import {
   SectionTitle,
@@ -171,7 +163,7 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
   const fmtDate=(d:string|null)=>A&&E?(d?E.longDate(d):E.noDate):d?new Date(d+'T00:00:00').toLocaleDateString('el-GR',{day:'2-digit',month:'long',year:'numeric'}):ABSENT_DATE;
   const srcLabel=()=>A?A.source(cpiConfirmedDate()):cpiConfirmedLabel();
   const idxLabel=(m:string)=>A?A.monthYear(m):indexMonthLabel(m);
-  const capPhraseL=(pct:number,m:string)=>{ const c=capPeriod(m); return A?A.capPhrase(fpRate(pct),c.law,c.from.slice(0,4)):commercialCapPhrase(pct,m); };
+  const capPhraseL=(pct:number)=>A?A.capPhrase(fpRate(pct),COMMERCIAL_RENT_CAP_LAW,COMMERCIAL_RENT_CAP_2026.from.slice(0,4)):commercialCapPhrase(pct);
   const rent=tenant.monthly_rent||0;
   const daysExp=tenant.lease_end?(daysUntil(tenant.lease_end) ?? 0):null;
   // ═══ ΙΔΙΟΣ ΔΕΙΚΤΗΣ ΜΕ ΤΟ ΠΑΡΑΘΥΡΟ ΤΗΣ ΑΝΑΠΡΟΣΑΡΜΟΓΗΣ (03/11/2026) ═══════
@@ -201,10 +193,10 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
   // που δείχνεται όταν ισχύει ή όταν το είδος της μίσθωσης δεν είναι γνωστό.
   const capIfCommercial=rentCapPct({ leaseCategory:'commercial', leaseStart:tenant.lease_start, effectiveDate:`${ym}-01` });
   const capNoteL=capIfCommercial===null||tenant.lease_category==='residential'||!A ? ''
-    : A.capNote(tenant.lease_category==='commercial', capPhraseL(capIfCommercial,ym));
+    : A.capNote(tenant.lease_category==='commercial', capPhraseL(capIfCommercial));
   const capNote=capIfCommercial===null||tenant.lease_category==='residential' ? ''
-    : tenant.lease_category==='commercial' ? ` Στην υφιστάμενη επαγγελματική μίσθωση ισχύει επιπλέον ${commercialCapPhrase(capIfCommercial, ym)}.`
-    : ` Για υφιστάμενη επαγγελματική μίσθωση ισχύει επιπλέον ${commercialCapPhrase(capIfCommercial, ym)}.`;
+    : tenant.lease_category==='commercial' ? ` Στην υφιστάμενη επαγγελματική μίσθωση ισχύει επιπλέον ${commercialCapPhrase(capIfCommercial)}.`
+    : ` Για υφιστάμενη επαγγελματική μίσθωση ισχύει επιπλέον ${commercialCapPhrase(capIfCommercial)}.`;
   // ═══ ΤΟ ΟΡΙΟ ΕΦΑΡΜΟΖΕΤΑΙ ΚΑΙ ΕΔΩ, ΜΕ ΤΙΣ ΙΔΙΕΣ ΣΥΝΑΡΤΗΣΕΙΣ (04/11/2026) ═══
   // Η καρτέλα υπολόγιζε `rent*(1+pct/100)` χωρίς όριο: επαγγελματική των
   // 1.500€ με ΔΤΚ 3,80% έβγαζε 1.557,00€ σε υπογεγραμμένη ειδοποίηση, ενώ ο
@@ -221,9 +213,9 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
   const newRent=res.newRent;
   const diff=res.increase;
   const basisWord=hasCustom?'Ποσοστό σύμβασης':share75?'75% ΔΤΚ':'ΔΤΚ';
-  const capLine=res.capped ? capAppliedLine(basisWord, pct, res.pctApplied, ym) : '';
+  const capLine=res.capped ? capAppliedLine(basisWord, pct, res.pctApplied) : '';
   const basisL=A?A.basis[hasCustom?'custom':share75?'cpi75':'cpi']:basisWord;
-  const capLineOf=(applied:number)=>A?A.capLine(basisL, fp(pct), capPhraseL(applied,ym)):capAppliedLine(basisWord, pct, applied, ym);
+  const capLineOf=(applied:number)=>A?A.capLine(basisL, fp(pct), capPhraseL(applied)):capAppliedLine(basisWord, pct, applied);
   const capLineL=res.capped ? capLineOf(res.pctApplied) : '';
   const isExpired=daysExp!==null&&daysExp<0;
   const isExpiring=daysExp!==null&&daysExp>=0&&daysExp<=60;
@@ -284,7 +276,7 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
   return (
     <div>
       {/* Εξήγηση ΔΤΚ */}
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)', marginBottom:16 }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24, marginBottom:16 }}>
         <SectionTitle>{A?A.whatTitle:'Τι είναι ο Δείκτης Τιμών Καταναλωτή (ΔΤΚ)'}</SectionTitle>
         <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', lineHeight:1.8, fontFamily:T.font.sans, marginBottom:14 }}>
           {A?<>{A.what[0]}<strong style={{ color:'var(--text-primary)' }}>{A.what[1]}</strong>{A.what[2]}{capNoteL}</>:<>Ο <strong style={{ color:'var(--text-primary)' }}>Δείκτης Τιμών Καταναλωτή (ΔΤΚ)</strong> είναι ο επίσημος δείκτης που χρησιμοποιεί η ΕΛΣΤΑΤ για να μετρήσει τη μεταβολή του κόστους ζωής σε ετήσια βάση. Το μίσθωμα αναπροσαρμόζεται όπως και όποτε ορίζει ο όρος αναπροσαρμογής του μισθωτηρίου, που λέει το ποσοστό ή τον δείκτη και τη συχνότητα.{capNote}</>}
@@ -321,7 +313,7 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
           στήλες των 384,5 · στα 1024 οι δύο των 457,5. Το τηλέφωνο δεν αλλάζει
           καθόλου: στα 320, 390, 430 μετρήθηκε ταυτόσημο με πριν. */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap:16 }}>
-        <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
+        <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
           <SectionTitle>{A?A.calc:'Υπολογιστής αναπροσαρμογής'}</SectionTitle>
 
           <div style={{ background:'var(--bg-elevated)', borderRadius:T.radius.inner, padding:'16px 18px', marginBottom:T.sp.lg }}>
@@ -422,7 +414,7 @@ export function RentAdjustView({ tenant, userId, initialYm }:{ tenant:Tenant; us
 
               {needsType&&ifCommercial&&(
                 <div className="po-just" style={{ background:'var(--warning-dim)', border:'1px solid color-mix(in srgb, var(--warning) 26%, transparent)', borderLeft:'3px solid var(--warning)', borderRadius:T.radius.inner, padding:'11px 14px', marginBottom:14, fontSize:12, color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.6 }}>
-                  {A?A.needsType(fe(newRent),capLineOf(ifCommercial.pctApplied),fe(ifCommercial.newRent)):hy(<>{`Δεν έχει οριστεί αν η μίσθωση είναι κατοικίας ή επαγγελματική. Για κατοικία το νέο μίσθωμα είναι ${fe(newRent)}. Αν είναι υφιστάμενη επαγγελματική, ${capAppliedLine(basisWord, pct, ifCommercial.pctApplied, ym)} και το νέο μίσθωμα είναι ${fe(ifCommercial.newRent)}. Όρισε τον τύπο μίσθωσης στα στοιχεία του ενοικιαστή για να εκτυπωθεί η ειδοποίηση.`}</>)}
+                  {A?A.needsType(fe(newRent),capLineOf(ifCommercial.pctApplied),fe(ifCommercial.newRent)):hy(<>{`Δεν έχει οριστεί αν η μίσθωση είναι κατοικίας ή επαγγελματική. Για κατοικία το νέο μίσθωμα είναι ${fe(newRent)}. Αν είναι υφιστάμενη επαγγελματική, ${capAppliedLine(basisWord, pct, ifCommercial.pctApplied)} και το νέο μίσθωμα είναι ${fe(ifCommercial.newRent)}. Όρισε τον τύπο μίσθωσης στα στοιχεία του ενοικιαστή για να εκτυπωθεί η ειδοποίηση.`}</>)}
                 </div>
               )}
               {/* Το περιτύλιγμα κρατά ΜΟΝΟ την απόσταση από τα επόμενα: το Btn δεν δέχεται style. */}
@@ -754,7 +746,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
   const epcFor=(p:RentPayment)=>tenant.rent_iban&&qrName?epcPayload({ name:qrName, iban:tenant.rent_iban, amount:p.amount, reference:rentRf(p.id,p.period_year,p.period_month) }):null;
   // QR τοπικά: το IBAN και το ποσό της πληρωμής δεν φεύγουν σε εξωτερική υπηρεσία.
   const qrSrc=(data:string)=>qrDataUrl(data,{ size:240 });
-  const paymentRequestText=(p:RentPayment)=>rentRequest({ ...msgOf(p), iban: tenant.rent_iban, iris: irisFor(tenant.rent_iban,payee,p.amount), landlord: landlordName });
+  const paymentRequestText=(p:RentPayment)=>rentRequest({ ...msgOf(p), iban: tenant.rent_iban, landlord: landlordName });
 
   // ── Μηνιαία κατάσταση προς τον μισθωτή: «Τι περιλαμβάνει / τι χρεώνεται» ──
   const printStatement=(p:RentPayment)=>{
@@ -877,30 +869,28 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
       {/* KPI strip */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 120px), 1fr))', gap:10, marginBottom:16 }}>
         <KpiCard label={W?W.received:'Εισπραχθέντα'} value={fmt(received)} color="var(--text-primary)"/>
-        <KpiCard label={`${W?W.overdue:'Ληξιπρόθεσμα'}${overdue.length?` (${fn(overdue.length)})`:''}`} value={fmt(arrearsTotal)} color={arrearsTotal>0?'var(--negative)':'var(--text-primary)'}/>
+        <KpiCard label={W?W.overdue:'Ληξιπρόθεσμα'} value={fmt(arrearsTotal)} sub={W?W.installments(overdue.length):`${fn(overdue.length)} ${overdue.length===1?'δόση':'δόσεις'}`} color={arrearsTotal>0?'var(--negative)':'var(--text-primary)'}/>
         <KpiCard label={W?W.pending:'Εκκρεμείς'} value={String(open.length)} color="var(--text-primary)"/>
         <KpiCard label={W?W.count:'Δόσεις'} value={`${payments.filter(p=>p.paid).length}/${payments.length}`} color="var(--text-primary)"/>
       </div>
 
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
-        {/* Τίτλος και ημέρα λήξης στις δύο άκρες· οι τρεις ενέργειες ίσες σε μία
-            γραμμή (`.tn-acts`, globals.css). */}
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16, gap:12, flexWrap:'wrap' as const }}>
-          <SectionTitle flush>{W?W.title:'Καρτέλα ενοικίου'}</SectionTitle>
-          <div style={{ display:'flex', alignItems:'center', gap:8, marginLeft:'auto' }}>
-            <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans }}>{W?W.dueDay:'Ημέρα λήξης'}</span>
-            <div style={{ minWidth:88 }}>
-              <SelectField ariaLabel={W?W.dueDay:'Ημέρα λήξης'} value={String(rentDueDay)} onChange={v=>setRentDueDay(+v)}
-                options={Array.from({length:28},(_,i)=>i+1).map(d=>({ value:String(d), label:String(d) }))}/>
+          <SectionTitle>{W?W.title:'Καρτέλα ενοικίου'}</SectionTitle>
+          <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' as const }}>
+            <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+              <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans }}>{W?W.dueDay:'Ημέρα λήξης'}</span>
+              <div style={{ minWidth:88 }}>
+                <SelectField ariaLabel={W?W.dueDay:'Ημέρα λήξης'} value={String(rentDueDay)} onChange={v=>setRentDueDay(+v)}
+                  options={Array.from({length:28},(_,i)=>i+1).map(d=>({ value:String(d), label:String(d) }))}/>
+              </div>
             </div>
-          </div>
-          <div className="tn-acts">
             {/* Χωρίς size lg: το ExportButton της ίδιας σειράς είναι κανονικό ύψος κουμπιού
                 και τα τρία δικά μας ζυγίζουν μαζί του. */}
-            <Btn variant="secondary" onClick={()=>fileRef.current?.click()} label={W?W.scanFull:'Σάρωση απόδειξης'}>{W?W.scan:'Σάρωση'}</Btn>
+            <Btn variant="secondary" onClick={()=>fileRef.current?.click()}>{W?W.scan:'Σάρωσε απόδειξη'}</Btn>
             <input ref={fileRef} type="file" accept="image/*,application/pdf" style={{ display:'none' }} onChange={e=>{const f=e.target.files?.[0];if(f)runScan(f);e.target.value='';}}/>
-            <ExportButton disabled={payments.length===0} onClick={exportPaymentsXlsx} label={W?W.export:'Excel'} title={W?W.exportTitle:undefined}/>
-            <Btn variant="secondary" onClick={()=>setAddOpen(v=>!v)}>{W?(addOpen?W.close:W.add):addOpen?'Κλείσιμο':'Καταχώρηση'}</Btn>
+            <ExportButton disabled={payments.length===0} onClick={exportPaymentsXlsx} label={W?W.export:undefined} title={W?W.exportTitle:undefined}/>
+            <Btn variant="secondary" onClick={()=>setAddOpen(v=>!v)}>{W?(addOpen?W.close:W.add):addOpen?'Κλείσιμο':'+ Καταχώρηση'}</Btn>
           </div>
         </div>
         {/* Μόνο στα αγγλικά: τι μένει ελληνικό και γιατί. */}
@@ -908,7 +898,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
 
         {lazyFailed&&missing.length>0&&<InfoBanner tone="warning">
           <div style={{ display:'flex', alignItems:'center', gap:12, flexWrap:'wrap' as const }}>
-            <span style={{ flex:1, minWidth:200 }}>{W?W.missing(missing.length):missingInstalments(missing.length)}</span>
+            <span style={{ flex:1, minWidth:200 }}>{W?W.missing(missing.length):<>Λείπουν {fn(missing.length)} μηνιαίες δόσεις της μίσθωσης και δεν δημιουργήθηκαν.</>}</span>
             <Btn variant="secondary" onClick={generateNow} disabled={busy}>{busy?'…':W?W.generate:'Ξαναδοκίμασε'}</Btn>
           </div>
         </InfoBanner>}
@@ -979,7 +969,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
              ενέργειες, που είναι εφτά στήλες παρακάτω. */
           <div className="po-table-box" style={{ marginTop:14 }}>
            <div className="po-scroll-x">
-            <table className="po-table pin-1 tn-ledger" style={{ '--tbl-min': '820px', '--row-bg': 'var(--bg-surface)' }}>
+            <table className="po-table pin-1" style={{ '--tbl-min': '820px', '--row-bg': 'var(--bg-surface)' }}>
               <thead><tr>{(W?W.cols:['Περίοδος','Ποσό','Κατάσταση','Τρόπος','Ημερομηνία πληρωμής','Λήξη','Ενέργειες']).map((h,i)=><th key={i} scope="col" style={{ textAlign: i===1 ? ('right' as const) : undefined }}>{h}</th>)}</tr></thead>
             <tbody>
               {sorted.map(p=>(
@@ -998,7 +988,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
                         συνδέσμους και με τη «Διαγραφή» που κρατούν την ίδια πυκνότητα. Το Btn
                         στα 36 ύψος με γέμισμα 9×18 θα φάρδαινε τη στήλη ενεργειών
                         και θα άφηνε τη σειρά μισή στοιχισμένη. */}
-                    <div style={{ display:'flex', gap:6, whiteSpace:'nowrap' }}>
+                    <div style={{ display:'flex', gap:6, flexWrap:'wrap' as const }}>
                       {!p.paid
                         ?<button style={s.btnSm} onClick={()=>setMark({p,method:'Τραπεζική κατάθεση',receipt:''})}>{W?W.markPaid:'Πληρωμένο'}</button>
                         :<button style={{ ...s.btnGhost, padding:'6px 10px', fontSize: 'var(--fs-xs)' }} onClick={()=>doUnpay(p)}>{W?W.undo:'Αναίρεση'}</button>}
@@ -1163,7 +1153,7 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
   const fD=(d:string|null)=>E&&!d?E.noDate:fmtD(d);
   if(E&&W) return (
     <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap:16 }}>
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
         <SectionTitle>{W.title}</SectionTitle>
         <DataRow label={W.amount} value={<span style={{ color:'var(--accent)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', fontWeight:700, fontSize:15 }}>{fmt(deposit)}</span>}/>
         <DataRow label={W.method} value={methodLabel}/>
@@ -1181,7 +1171,7 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
         <div style={{ marginTop:14, fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, lineHeight:1.6 }}>{W.notIncome}</div>
       </div>
 
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
         <SectionTitle>{W.whenTitle}</SectionTitle>
         <div style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.8, marginBottom:14 }}>
           {W.when[0]}{dueDate?<>(<strong style={{ color:'var(--text-primary)' }}>{fD(dueDate)}</strong>){tenant.move_out_date?W.when[1]:''}</>:W.when[2]}{W.when[3]}<strong style={{ color:'var(--text-primary)' }}>{W.when[4]}</strong>{W.when[5]}<strong style={{ color:'var(--text-primary)' }}>{W.when[6]}</strong>{W.when[7]}
@@ -1196,7 +1186,7 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
   );
   return (
     <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap:16 }}>
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
         <SectionTitle>Στοιχεία εγγύησης</SectionTitle>
         <DataRow label="Ποσό εγγύησης" value={<span style={{ color:'var(--accent)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', fontWeight:700, fontSize:15 }}>{fmt(deposit)}</span>}/>
         <DataRow label="Τρόπος καταβολής" value={methodLabel}/>
@@ -1217,7 +1207,7 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
         </div>
       </div>
 
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
         <SectionTitle>Πότε και υπό ποιους όρους επιστρέφεται</SectionTitle>
         <div style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.8, marginBottom:14 }}>
           Η εγγύηση επιστρέφεται στη λήξη της μίσθωσης {dueDate?<>(<strong style={{ color:'var(--text-primary)' }}>{fmtD(dueDate)}</strong>){tenant.move_out_date?', βάσει της ημερομηνίας αποχώρησης':''}</>:'(δεν έχει οριστεί ημερομηνία λήξης/αποχώρησης)'}, μετά από <strong style={{ color:'var(--text-primary)' }}>έλεγχο για φθορές</strong> και <strong style={{ color:'var(--text-primary)' }}>εξόφληση τυχόν εκκρεμών οφειλών</strong>.
@@ -1300,7 +1290,7 @@ export function RenewalView({ tenant, userId, comps, sqm }:{ tenant:Tenant; user
           1440 δύο των 457,5 αμετάβλητο. Κόστος: το ύψος του πλέγματος στα 768
           πάει από 250,5 σε 377 · το ύψος κύλισης του φύλλου από 4634 σε 4761. */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap:16, marginBottom:16 }}>
-        <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
+        <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
           <SectionTitle>{N?N.cpiTitle:'Με βάση τον ΔΤΚ'}</SectionTitle>
           <DataRow label={N?N.current:'Τρέχον μίσθωμα'} value={<span style={{ fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', fontWeight:700 }}>{fmt(rent)}</span>}/>
           {legalNew!==null&&cpiPct!==null
@@ -1316,7 +1306,7 @@ export function RenewalView({ tenant, userId, comps, sqm }:{ tenant:Tenant; user
             {E&&N?<>{N.cpiNote[0]}<strong>{N.cpiNote[1]}</strong>{N.cpiNote[2]}{E.adjust.source(cpiConfirmedDate())}.</>:hy(<>Ετήσια αναπροσαρμογή βάσει ΔΤΚ, <strong>εφόσον προβλέπεται στη σύμβαση</strong>. Δεν είναι πλαφόν: για το 2026 δεν ισχύει γενικό κρατικό όριο στα ενοίκια κατοικίας. {cpiConfirmedLabel()}.</>)}
           </div>
         </div>
-        <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
+        <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
           <SectionTitle>{N?N.marketTitle:'Με βάση την αγορά / περιοχή'}</SectionTitle>
           {hasMarket?(
             <>
@@ -1350,7 +1340,7 @@ export function RenewalView({ tenant, userId, comps, sqm }:{ tenant:Tenant; user
       </div>
 
       {/* Πρόταση ανανέωσης προς αποστολή */}
-      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)', marginBottom:16 }}>
+      <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24, marginBottom:16 }}>
         <SectionTitle>{N?N.proposal:'Πρόταση ανανέωσης προς αποστολή'}</SectionTitle>
         {suggested===null?(
           N?<InfoBanner tone="neutral">{N.noBasis}</InfoBanner>:<InfoBanner tone="neutral">Δεν υπάρχει βάση για πρόταση ποσού: ούτε τιμή ανά τ.μ. από συγκρίσιμα, ούτε επιβεβαιωμένος ΔΤΚ. Δώσε ποσοστό στον υπολογιστή πιο κάτω για να συντάξεις ειδοποίηση.</InfoBanner>

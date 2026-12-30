@@ -16,7 +16,6 @@ import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
 import { grDate } from '@/lib/core/format';
 import { monthGen, monthShort } from '@/lib/core/months';
 import { T } from '@/components/tokens';
-import DotRow from '@/components/DotRow';
 import { SectionHead, WRAP, WRAP_PAD } from '../PublicChrome';
 import { LINK_STYLE } from '../linkStyle';
 import { BackLink } from '../BackLink';
@@ -79,12 +78,8 @@ export function GuideMain({ children, rail }: { children: ReactNode; rail?: Guid
 
 type GuideRailProps = {
   sections: readonly GuideSection[];
-  /**
-   * Ο υπολογισμός του οδηγού, ο ίδιος με το `GuideCta` πιο κάτω. Με `note` η γραμμή
-   * κάτω από το κουμπί αλλάζει: όταν η δράση δεν είναι υπολογισμός αλλά άλλος οδηγός,
-   * το «Στη συσκευή, χωρίς εγγραφή» δεν περιγράφει αυτό που ανοίγει.
-   */
-  cta: { href: string; action: string; note?: string };
+  /** Ο υπολογισμός του οδηγού, ο ίδιος με το `GuideCta` πιο κάτω. */
+  cta: { href: string; action: string };
   /**
    * «Με μια ματιά»: τα τρία ως πέντε νούμερα που ψάχνει όποιος ανοίγει τον
    * οδηγό, ΑΠΟ ΤΟΝ ΚΩΔΙΚΑ (lib/tax/**, lib/billing/**), ποτέ γραμμένα στο χέρι.
@@ -140,7 +135,7 @@ export function ReadingRail({ items, cta, glance, words, foot }: {
 }
 
 function GuideRail({ sections, cta, glance, guide }: GuideRailProps) {
-  return <ReadingRail items={[...sections, SOURCES_SECTION]} cta={cta} glance={glance} words={cta.note ? { ...RAIL_EL, note: cta.note } : RAIL_EL}
+  return <ReadingRail items={[...sections, SOURCES_SECTION]} cta={cta} glance={glance} words={RAIL_EL}
     foot={guide ? glanceFoot(guide) : undefined} />;
 }
 
@@ -178,18 +173,19 @@ export function GuideUpdated({ guide }: { guide: Guide }) {
     // ΜΙΑ ΓΡΑΜΜΗ (κριτική σχεδίασης, 10/12/2026): υπογραφή, ημερομηνία, πηγές.
     // Η νομική βάση και ο έλεγχος των κανόνων κατέβηκαν στην «Τεκμηρίωση».
     <div className="gd-meta">
-      {/* ΚΑΘΕ ΚΟΜΜΑΤΙ ΟΛΟΚΛΗΡΟ ΣΤΗ ΣΕΙΡΑ ΤΟΥ (25/12/2026). Με αδιάσπαστα κενά γύρω
-          από τη «·» η γραμμή έσπαγε στα 390 μέσα στο «Τελευταία / ενημέρωση».
-          Η `DotRow` σπάει μόνο ανάμεσα στα κομμάτια και κρύβει τη «·» της
-          αλλαγής σειράς: ούτε στο τέλος ούτε στην αρχή της. */}
       <p>
-        <DotRow>
-          {GUIDE_AUTHOR}
-          <>Τελευταία ενημέρωση{'\u00a0'}<time dateTime={guide.updated}>{grDate(guide.updated)}</time></>
-          {/* Η ημέρα ελέγχου των πηγών, μόνο όταν ο οδηγός τη δηλώνει. */}
-          {guide.checkedAt && <>Έλεγχος πηγών{'\u00a0'}<time dateTime={guide.checkedAt}>{grDate(guide.checkedAt)}</time></>}
-          <a href={`#${SOURCES_SECTION.id}`} className="lp-link" style={META_LINK}>Πηγές</a>
-        </DotRow>
+        {GUIDE_AUTHOR}{'\u00a0·\u00a0'}
+        Τελευταία ενημέρωση{'\u00a0'}<time dateTime={guide.updated}>{grDate(guide.updated)}</time>
+        {/* Η ημέρα ελέγχου των πηγών, μόνο όταν ο οδηγός τη δηλώνει. */}
+        {guide.checkedAt && <>
+          {'\u00a0·\u00a0'}
+          Έλεγχος πηγών <time dateTime={guide.checkedAt}>{grDate(guide.checkedAt)}</time>
+        </>}
+        {/* Η «·» ΟΥΤΕ ΣΤΗΝ ΑΡΧΗ ΟΥΤΕ ΣΤΟ ΤΕΛΟΣ ΤΗΣ ΣΕΙΡΑΣ: στο κινητό έμενε μόνη της
+            στην αρχή της δεύτερης γραμμής, μετά στο τέλος της πρώτης. Αδιάσπαστα
+            κενά και από τις δύο πλευρές (lib/ui/metaLine.ts, 16/12/2026). */}
+        {'\u00a0·\u00a0'}
+        <a href={`#${SOURCES_SECTION.id}`} className="lp-link" style={META_LINK}>Πηγές</a>
       </p>
     </div>
   );
@@ -246,14 +242,14 @@ function GuideBasis({ guide }: { guide: Guide }) {
  * προτάσεις, με τους αριθμούς από τη μηχανή όπως και το υπόλοιπο σώμα. Μόνο
  * σύμβολα σχεδίασης: απόσταση και γωνίες από το `T`, χρώματα από μεταβλητές.
  */
-export function GuideQuickAnswer({ children, label = 'Σύντομη απάντηση' }: { children: ReactNode; label?: string }) {
+export function GuideQuickAnswer({ children }: { children: ReactNode }) {
   // ΤΜΗΜΑ ΜΕ ΓΡΑΜΜΗ, ΟΧΙ ΚΟΥΤΙ (10/12/2026). Ήταν κάρτα με μπλε πλευρά σε
   // χρωματιστό φόντο· στη γλώσσα της αρχικής C είναι λεπτή γραμμή από πάνω,
   // ετικέτα σε αραιά κεφαλαία και η απάντηση λίγο μεγαλύτερη από το σώμα
   // (globals.css, `.gd-quick*`).
   return (
-    <section aria-label={label} className="gd-quick">
-      <div className="gd-quick-k">{label}</div>
+    <section aria-label="Σύντομη απάντηση" className="gd-quick">
+      <div className="gd-quick-k">Σύντομη απάντηση</div>
       <p className="gd-quick-p">{children}</p>
     </section>
   );
@@ -388,16 +384,14 @@ export function GuideTable({ caption, head, rows, min }: {
  * υπολογισμών κάτω από το κουμπί.
  */
 
-export function GuideCta({ title, href, action, children, over = 'Υπολογισμός', note = CALC_NOTE }: {
+export function GuideCta({ title, href, action, children }: {
   title: string; href: string; action: string; children: ReactNode;
-  /** Η ετικέτα πάνω από τον τίτλο και η γραμμή κάτω από το κουμπί, όταν η δράση δεν είναι υπολογισμός. */
-  over?: string; note?: string;
 }) {
   return (
     // `gd-end-cta`: στην οθόνη με τη στήλη το κουμπί της στήλης οδηγεί ήδη στον
     // ίδιο υπολογισμό· η κάρτα μένει για το κινητό (globals.css).
     <section className="po-tool-more gd-end-cta" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
-      <SectionHead over={over} title={title} />
+      <SectionHead over="Υπολογισμός" title={title} />
       <div style={{
         padding: 'clamp(16px, 4vw, 22px)', borderRadius: T.radius.card,
         border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)',
@@ -417,7 +411,7 @@ export function GuideCta({ title, href, action, children, over = 'Υπολογι
           {action}
         </Link>
         <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--text-tertiary)' }}>
-          {note}
+          {CALC_NOTE}
         </p>
       </div>
     </section>
@@ -517,11 +511,6 @@ export function guideJsonLd({ guide, headline, description, about, faq }: {
       organizationNode(),
       {
         '@type': 'Article',
-        // ΤΑΥΤΟΤΗΤΑ ΤΟΥ ΑΡΘΡΟΥ (έλεγχος SEO, AEO και AIO 23/12/2026): ο μόνος κόμβος
-        // του οδηγού χωρίς `@id` και `url`. Με αυτά μια μηχανή ταυτίζει το άρθρο με τη
-        // διεύθυνση που παραθέτει και άλλη σελίδα μπορεί να το αναφέρει.
-        '@id': `${url}#article`,
-        url,
         headline,
         description,
         inLanguage: 'el',

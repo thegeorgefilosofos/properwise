@@ -17,18 +17,15 @@
 // app/siteCatalog.test.ts, που βάζει τις διευθύνσεις δίπλα στο sitemap().
 // ═══════════════════════════════════════════════════════════════════════════
 import { PUBLIC_TOOLS, TOOLS_HUB } from '@/lib/core/publicTools';
-import { PROTHESMIES_PATH, deadlinesOfMonth, monthLabel, monthPath, monthPathEn, upcomingMonths } from '@/lib/seo/prothesmies';
+import { PROTHESMIES_PATH, deadlinesOfMonth, monthLabel, monthPath, upcomingMonths } from '@/lib/seo/prothesmies';
 import { enPathFor } from '@/lib/i18n/paths';
 import { enToolLabel } from '@/lib/i18n/en/tools';
-import { monthLabelEn } from '@/lib/i18n/en/deadlines';
 import { enGuides } from '@/lib/i18n/en/guides';
-import { topicEn } from '@/lib/i18n/en/topics';
 import { LISTED_GUIDES } from './odigos/guides';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from './thema/hubs';
 import { SYGKRISI_PATH, SYGKRISI_LABEL } from './sygkrisi-excel-myaade/path';
 import { NEA_PATH, NEA_LABEL } from './nea/path';
 import { TYPOS_PATH, TYPOS_LABEL, PRESS_EN_LABEL } from './typos/path';
-import { SPITI3_PATH, SPITI3_LABEL, SPITI3_EN_LABEL } from './spiti-mou-3/path';
 
 // Η σύγκριση με το Excel και το myAADE ζει σε δικό της φύλλο (app/sygkrisi-excel-myaade/path.ts).
 export { SYGKRISI_PATH, SYGKRISI_INTERNAL, SYGKRISI_LABEL } from './sygkrisi-excel-myaade/path';
@@ -42,6 +39,12 @@ export const XARTIS_PATH = '/xartis';
  * όποιον τη ζητήσει απευθείας στο /xartis.
  */
 export const XARTIS_INTERNAL = '/en/_xartis';
+/**
+ * Η έρευνα ιδιοκτητών (/erevna) από τον ίδιο διανομέα, χωρίς δική της συνάρτηση.
+ * ΔΕΝ μπαίνει στον κατάλογο: είναι καμπάνια, όχι σελίδα για αναζήτηση.
+ */
+export const EREVNA_INTERNAL = '/en/_erevna';
+
 export type MapGroupId = 'arxiki' | 'ergaleia' | 'odigoi' | 'prothesmies' | 'logistes' | 'logariasmos' | 'nomika';
 
 /** Μία σελίδα του χάρτη, με τα δύο ονόματά της. */
@@ -78,9 +81,8 @@ const NAMED = {
   '/terms': ['Όροι χρήσης', 'Terms of use'],
   [XARTIS_PATH]: ['Χάρτης ιστότοπου', 'Site map'],
   [METHOD_PATH]: [METHOD_LABEL, 'How we calculate'],
-  [NEA_PATH]: [NEA_LABEL, 'What’s new'],
+  [NEA_PATH]: [NEA_LABEL, "What's new"],
   [TYPOS_PATH]: [TYPOS_LABEL, PRESS_EN_LABEL],
-  [SPITI3_PATH]: [SPITI3_LABEL, SPITI3_EN_LABEL],
 } as const satisfies Record<string, readonly [string, string]>;
 type Named = keyof typeof NAMED;
 
@@ -108,8 +110,6 @@ function contentGroups(today: string, dateOf: DateOf): MapGroup[] {
           const en = enPathFor(t.href);
           return { path: t.href, label: t.label, desc: t.desc, updated: dateOf(t.href), en: en ? { path: en, label: enToolLabel(t.href) } : null };
         }),
-        // Ο έλεγχος του «Σπίτι μου ΙΙΙ» (23/12/2026): δίγλωσσος, εκτός PUBLIC_TOOLS.
-        named(SPITI3_PATH, dateOf),
       ],
     },
     {
@@ -118,7 +118,8 @@ function contentGroups(today: string, dateOf: DateOf): MapGroup[] {
         named('/odigos', dateOf, true),
         // ΟΙ ΚΟΜΒΟΙ ΘΕΜΑΤΟΣ (17/11/2026), αμέσως μετά τον κόμβο των οδηγών: κάθε
         // ένας μαζεύει οδηγούς και υπολογιστές ενός ερωτήματος (app/thema/hubs.ts).
-        ...HUBS.map(h => ({ path: hubPath(h), label: h.label, desc: h.desc, updated: dateOf(hubPath(h)), en: { path: topicEn(h.slug).href, label: topicEn(h.slug).label } })),
+        // Μόνο ελληνικοί, όπως οι μήνες των προθεσμιών.
+        ...HUBS.map(h => ({ path: hubPath(h), label: h.label, desc: h.desc, updated: dateOf(hubPath(h)), en: null })),
         ...LISTED_GUIDES.map(g => {
           const en = EN_GUIDE.get(g.href);
           return { path: g.href, label: g.title, desc: g.desc, updated: dateOf(g.href), en: en ? { path: en.href, label: en.title } : null };
@@ -129,7 +130,7 @@ function contentGroups(today: string, dateOf: DateOf): MapGroup[] {
       id: 'prothesmies', title: 'Προθεσμίες ανά μήνα', titleEn: 'Tax deadlines',
       entries: [
         named(PROTHESMIES_PATH, dateOf, true),
-        ...upcomingMonths(today).map(m => ({ path: monthPath(m), label: monthLabel(m), updated: dateOf(monthPath(m)), deadlines: deadlinesOfMonth(m).length, en: { path: monthPathEn(m), label: monthLabelEn(m) } })),
+        ...upcomingMonths(today).map(m => ({ path: monthPath(m), label: monthLabel(m), updated: dateOf(monthPath(m)), deadlines: deadlinesOfMonth(m).length, en: null })),
       ],
     },
     { id: 'logistes', title: 'Για λογιστές', titleEn: 'For accountants', entries: [named('/logistes', dateOf)] },

@@ -51,8 +51,6 @@ import { useAccounting, type AccountingProps } from './accounting/useAccounting'
 import { usePropertyRentTax } from './usePropertyRentTax'
 import { navLabel } from '@/lib/nav/labels'
 import { TAX_BASIS_LABELS, rentTaxBasisLabel } from '@/lib/facts/labels'
-import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness'
-import { isIndividualTaxpayer } from '@/lib/accounting/taxProfile'
 import {
   TaxScaleCard, ConsolidationCard, AdvisoryCard, ChangesCard, TransferCostCard, CashFlowFold,
   TrialBalanceFold,
@@ -147,8 +145,6 @@ export function AccountingStart({ year, income, onIncome, onExpense }: {
   )
 }
 
-const KPI_TAXES = (year: number) => `Φόροι και τέλη ${year}`
-
 export default function TabAccounting({ propertyId, userId, profileType='individual', legalForm='individual', plan='free', status='rent_long', onNavigate, onAddExpense, onEditProperty, onOpenProperty }: AccountingProps & {
   /** Ανοίγει άλλο ακίνητο σε καρτέλα: τα βήματα του «Έτοιμη για τον λογιστή» αφορούν όλο το χαρτοφυλάκιο. */
   onOpenProperty?: (propertyId: string, tab: string) => void
@@ -176,7 +172,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
     allStays, isShort, regime, ownPct, isCoOwned, enfiaLoading, enfiaNow, enfia, enfiaSource,
     enfiaEstimated, enfiaState, enfiaBlock, rentAccruedYear, collection, bankMatters, rentsBank,
     expensesYear, billsYear, expensesTotal, deductibleTotal, loanInterestYear, businessMode,
-    inventoryDepr, grossIncome, uncollectedRent, consolidation, myTaxShare, portfolio, strIncomeBusiness, minNetIncome,
+    inventoryDepr, grossIncome, uncollectedRent, consolidation, myTaxShare, portfolio, minNetIncome,
     taxRows, statement, advisory, relevantChanges, xferEffectivePrice, xfer, provMonth, provision,
     cash, book, recentLedger, trial, jTotals, recon, rs, maxCash, dossierProps, dossier,
     doubleEntry, dossierExport, closing, lockErr, closingErr, printCertificate,
@@ -188,12 +184,11 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // χρονιά. Για ακίνητο με μίσθωση και καμία δόση ακόμη η μία έγραφε φόρο και η
   // άλλη 0,00€ χωρίς εξήγηση. Ο αριθμός της Επισκόπησης γράφεται εδώ με τη βάση
   // του, από την `propertyRentTax` μέσω του `usePropertyRentTax`, όχι ξανά.
-  const rentTaxYear = usePropertyRentTax(propertyId, userId, profileType, isIndividualTaxpayer(profileType, legalForm))
+  const rentTaxYear = usePropertyRentTax(propertyId, userId, profileType)
   // Τα αγγλικά της κεφαλίδας, των μενού και του συνδέσμου λογιστή, ή `null` στα
   // ελληνικά. Οι αναφορές PDF και τα αρχεία μένουν ελληνικά· το λέει το μενού.
   const E = useAppEn('accounting')?.screen
   const X = useAppEn('accounting')?.tax
-  const SB = X ? X.strBusiness : STR_BUSINESS_LABELS
   const X0 = useAppEn('accounting')
   // Η κλίμακα της χρονιάς στα αγγλικά, από τα ίδια κλιμάκια με το ελληνικό `bracketsLabelForYear`.
   const scaleEn = (y: number) => { const b = rentalBracketsForYear(y); return X ? X.scale(b === RENTAL_TAX_BRACKETS_2026, b.map(r => fn(r.rate*100)).join('/')) : '' }
@@ -556,13 +551,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           γράφεται ήσυχα (`muted`) ώστε να μη διαβάζεται ως οικονομία. Το
           ελάχιστο τεκμαρτό του άρθρου 28Α ΜΕΤΡΑ ήδη στην ατομική (useAccounting,
           `presumptiveMinIncome`) και λέγεται κι αυτό. */}
-      {statement.strBusiness ? (
-        // ΚΑΜΙΑ ΚΛΙΜΑΚΑ ΕΝΟΙΚΙΩΝ ΣΤΗΝ ΕΠΙΧΕΙΡΗΜΑΤΙΚΗ ΒΡΑΧΥΧΡΟΝΙΑ (άρθρο 39Α ΚΦΕ): ό,τι
-        // ξέρουμε (ΕΝΦΙΑ, τέλη) και δίπλα, ορατό, ότι ο φόρος εισοδήματος λείπει και γιατί.
-        <Kpi label={provision.annualTaxTotal>0 ? (X ? X.kpi(true, year) : KPI_TAXES(year)) : SB.tax(year)} value={provision.annualTaxTotal>0 ? eur(provision.annualTaxTotal) : SB.omitted}
-          hot={taxHot} onHover={setTaxHot} warn={SB.note({ longTax: statement.incomeTax>0 })} note={`${X ? X.recorded(year) : TAX_BASIS_LABELS.recorded(year)}.`} />
-      ) : (
-      <Kpi label={X ? X.kpi(provision.propertyTaxes>0, year, businessMode) : provision.propertyTaxes>0 ? (businessMode ? `Φόρος εισοδήματος και τέλη ${year}` : KPI_TAXES(year)) : `Φόρος εισοδήματος ${year}`} value={eur(provision.annualTaxTotal)}
+      <Kpi label={X ? X.kpi(provision.propertyTaxes>0, year, businessMode) : provision.propertyTaxes>0 ? (businessMode ? `Φόρος εισοδήματος και τέλη ${year}` : `Φόροι και τέλη ${year}`) : `Φόρος εισοδήματος ${year}`} value={eur(provision.annualTaxTotal)}
         hot={taxHot} onHover={setTaxHot} muted={businessMode}
         // Η ΕΠΙΦΥΛΑΞΗ ΤΗΣ ΕΠΙΧΕΙΡΗΣΗΣ ΜΕΝΕΙ ΟΡΑΤΗ, ΟΧΙ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ: χωρίς αυτήν ο
         // μικρότερος αριθμός διαβάζεται ως οικονομία (αξιολόγηση λογιστή, 20/10/2026).
@@ -592,7 +581,6 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               πελάτη, η παραδοχή λέγεται δίπλα στο νούμερο. */}
           {' Ο φόρος υπολογίζεται για έναν φορολογούμενο.'}
         </>} />
-      )}
 
       {/* Κατάσταση Αποτελεσμάτων + Πρόβλεψη φόρου */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap:16 }}>
@@ -607,7 +595,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                       13,5 δίπλα σε ποσό 14: το τελευταίο μέγεθος της εφαρμογής που
                       δεν ανήκε σε καμία κλίμακα· προσπαθούσε να πει «σχεδόν 14».
                       Την έμφαση τη λέει ήδη το βάρος, 600 έναντι 400. */}
-                  <span style={{ flex:1, fontSize:strong?14:13, fontFamily: T.font.sans, fontWeight:strong?600:400, color:l.kind==='result'?'var(--text-primary)':'var(--text-secondary)' }}>{X ? X.line(l.key, { business: businessMode, rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), dividend: fpRate(DIVIDEND_WITHHOLDING_RATE*100), enfia: enfiaEstimated ? 'estimate' : enfiaSource==='lastYear' ? 'lastYear' : 'declared', claimed: claimedUncollected, kind: l.kind, strBusiness: statement.strBusiness }) ?? l.label : l.label}</span>
+                  <span style={{ flex:1, fontSize:strong?14:13, fontFamily: T.font.sans, fontWeight:strong?600:400, color:l.kind==='result'?'var(--text-primary)':'var(--text-secondary)' }}>{X ? X.line(l.key, { business: businessMode, rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), dividend: fpRate(DIVIDEND_WITHHOLDING_RATE*100), enfia: enfiaEstimated ? 'estimate' : enfiaSource==='lastYear' ? 'lastYear' : 'declared', claimed: claimedUncollected, kind: l.kind }) ?? l.label : l.label}</span>
                   <span className="po-fig" data-tone={l.kind==='result'?(l.amount>=0?'accent':'negative'):undefined} data-fact={l.key==='uncollected'?'rent-uncollected':l.key==='notYetDue'?'rent-not-yet-due':undefined} data-fact-value={l.key==='uncollected'||l.key==='notYetDue'?fe(l.amount):undefined} style={{ fontSize:strong?14:13, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', fontWeight:strong?700:500 }}>{/* Μηδενικός φόρος γράφεται «0,00€», όχι «−0,00€»: το μείον λέει «αφαιρείται κάτι». */}{feSigned(l.negative && l.amount ? -l.amount : l.amount)}</span>
                 </div>
               )
@@ -672,7 +660,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               Πάνε μαζί — `po-just` στο κουτί που κρατά το κείμενο, `hy()` γύρω
               από το κείμενο. */}
           <p className="po-just" style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', margin:0, fontFamily: T.font.sans, lineHeight:1.6 }}>
-            {statement.strBusiness ? SB.note({ longTax: statement.incomeTax>0 }) : X ? X.howText({ business: businessMode, company: elpForm==='company', longTerm: regime==='individual_longterm', corporate: fpRate(CORPORATE_TAX_RATE_2026*100), rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), scale: scaleEn(year), share: myTaxShare!=null&&(consolidation?.count??0)>1, incomeTax: statement.incomeTax>0 ? [eur(statement.incomeTax), eur(statement.taxableIncome), pct(statement.effectiveRate)] : null, perMonth: year===athensYear()&&provision.perRemainingMonth>0 ? eur(provision.perRemainingMonth) : null, enfia: enfia>0, advance: provision.advanceTax>0 ? [eur(provision.advanceTax), eur(provision.firstYearTotal)] : null }) : hy(<>
+            {X ? X.howText({ business: businessMode, company: elpForm==='company', longTerm: regime==='individual_longterm', corporate: fpRate(CORPORATE_TAX_RATE_2026*100), rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), scale: scaleEn(year), share: myTaxShare!=null&&(consolidation?.count??0)>1, incomeTax: statement.incomeTax>0 ? [eur(statement.incomeTax), eur(statement.taxableIncome), pct(statement.effectiveRate)] : null, perMonth: year===athensYear()&&provision.perRemainingMonth>0 ? eur(provision.perRemainingMonth) : null, enfia: enfia>0, advance: provision.advanceTax>0 ? [eur(provision.advanceTax), eur(provision.firstYearTotal)] : null }) : hy(<>
             {businessMode
               ? (elpForm==='company' ? <>Σταθερός συντελεστής <strong style={{ color:'var(--text-primary)' }}>{fpRate(CORPORATE_TAX_RATE_2026*100)}</strong> στα καθαρά κέρδη, μετά από εκπιπτόμενα έξοδα, αποσβέσεις και τόκους.</> : <>Κλίμακα άρθρου 15 στα καθαρά κέρδη, μετά από εκπιπτόμενα έξοδα, εισφορές ΕΦΚΑ, αποσβέσεις και τόκους.</>)
               : (regime==='individual_longterm'
@@ -704,7 +692,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               {X ? X.info({ business: businessMode, company: elpForm==='company', longTerm: regime==='individual_longterm', corporate: fpRate(CORPORATE_TAX_RATE_2026*100), advanceCompany: fpRate(ADVANCE_TAX_RATE_COMPANY*100), dividend: fpRate(DIVIDEND_WITHHOLDING_RATE*100), soleFrom: fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100), soleTo: fpRate(BUSINESS_INCOME_BRACKETS_2026[BUSINESS_INCOME_BRACKETS_2026.length-1].rate*100), minNet: eur(minNetIncome.amount), minNetYear: minNetIncome.sourceYear!==year ? [minNetIncome.sourceYear, year] : null, advanceSole: fpRate(advanceTaxRate('sole', false, year)*100), rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), strMax: strNotice ? fn(STR_INDIVIDUAL_MAX_PROPERTIES) : null, enfiaEstimate: enfiaEstimated&&provision.propertyTaxes>0 ? [eur(enfia), enfiaNow.estimateFrom==='facts' ? (enfiaNow.estimateBasis==='objective' ? 'objective' : 'market') : 'form'] : null, enfiaLastYear: enfiaSource==='lastYear'&&provision.propertyTaxes>0 ? eur(enfia) : null, enfiaBlock: !!enfiaBlock }) : <>
               {businessMode
                 ? (elpForm==='company' ? `Νομικό πρόσωπο: ${fpRate(CORPORATE_TAX_RATE_2026*100)} επί των καθαρών κερδών (μετά από εκπιπτόμενα έξοδα, αποσβέσεις κτιρίου και εξοπλισμού, καθώς και τόκους), συν προκαταβολή φόρου ${fpRate(ADVANCE_TAX_RATE_COMPANY*100)} και ${fpRate(DIVIDEND_WITHHOLDING_RATE*100)} φόρος στη διανομή μερίσματος.` : `Ατομική επιχείρηση: κλίμακα άρθρου 15 (${fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100)} έως ${fpRate(BUSINESS_INCOME_BRACKETS_2026[BUSINESS_INCOME_BRACKETS_2026.length-1].rate*100)}) επί των καθαρών κερδών, μετά από εκπιπτόμενα έξοδα, ΕΦΚΑ, αποσβέσεις και τόκους, με τεκμαρτό ελάχιστο καθαρό εισόδημα ${eur(minNetIncome.amount)}${minNetIncome.sourceYear!==year?` (ποσό ${minNetIncome.sourceYear}: για το ${year} δεν έχει ανακοινωθεί κατώτατος μισθός)`:''} και προκαταβολή φόρου ${fpRate(advanceTaxRate('sole', false, year)*100)}.`)
-                : (regime==='individual_longterm' ? `Μακροχρόνια μίσθωση φυσικού προσώπου: το εισόδημα φορολογείται κατά το άρθρο 40, με τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)} για επισκευές και συντήρηση. Οι λοιπές δαπάνες, ο ΕΝΦΙΑ και οι τόκοι δανείου δεν εκπίπτουν.` : `Βραχυχρόνια μίσθωση φυσικού προσώπου: εισόδημα ακινήτων, με τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)} στα μεικτά (άρθρο 39 ΚΦΕ). Οι πραγματικές δαπάνες δεν εκπίπτουν. Επιπλέον το τέλος ανθεκτικότητας ανά διανυκτέρευση και το τέλος παρεπιδημούντων όπου ισχύει.${strNotice?` Με περισσότερα από ${fn(STR_INDIVIDUAL_MAX_PROPERTIES)} ακίνητα σε βραχυχρόνια ισχύουν οι κανόνες του επιχειρηματικού εισοδήματος.`:''}`)}
+                : (regime==='individual_longterm' ? `Μακροχρόνια μίσθωση φυσικού προσώπου: το εισόδημα φορολογείται κατά το άρθρο 40, με τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)} για επισκευές και συντήρηση. Οι λοιπές δαπάνες, ο ΕΝΦΙΑ και οι τόκοι δανείου δεν εκπίπτουν.` : `Βραχυχρόνια μίσθωση φυσικού προσώπου: εισόδημα ακινήτων, με τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)} στα μεικτά (άρθρο 39 ΚΦΕ). Οι πραγματικές δαπάνες δεν εκπίπτουν. Επιπλέον το τέλος ανθεκτικότητας ανά διανυκτέρευση και το τέλος παρεπιδημούντων όπου ισχύει.${strNotice?` Με περισσότερα από ${fn(STR_INDIVIDUAL_MAX_PROPERTIES)} ακίνητα σε βραχυχρόνια ισχύουν οι κανόνες του επιχειρηματικού εισοδήματος και ο φόρος εδώ δεν τους ακολουθεί.`:''}`)}
               {/* Η πρόταση απαριθμούσε ΔΥΟ στοιχεία («αξία και τ.μ.»)
                   ενώ η εκτίμηση διαβάζει πλέον ΤΕΣΣΕΡΑ. Ο ιδιοκτήτης που
                   συμπλήρωσε έτος κατασκευής ή όροφο έβλεπε το νούμερο να
@@ -982,7 +970,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
             σταθερή `BUSINESS_INCOME_ROWS_2026`, που ΔΕΝ τον ακολουθεί: εκεί το
             «2026» δεν είναι επανάληψη, είναι η μόνη προειδοποίηση ότι ο πίνακας
             δείχνει άλλη χρονιά από αυτήν που διάλεξε ο χρήστης. */}
-        {statement.strBusiness && !(statement.incomeTax>0) ? null : !(businessMode&&elpForm==='company') ? (
+        {!(businessMode&&elpForm==='company') ? (
           <TaxScaleCard
             businessMode={businessMode} taxRows={taxRows} statement={statement} hoverBracket={hoverBracket}
             setHoverBracket={setHoverBracket}
@@ -1024,7 +1012,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
             τίποτα. */}
         {mode==='professional'&&(
           <ConsolidationCard
-            elp={elp} consolOpen={consolOpen} setConsolOpen={setConsolOpen} portfolio={portfolio} strIncomeBusiness={strIncomeBusiness} year={year}
+            elp={elp} consolOpen={consolOpen} setConsolOpen={setConsolOpen} portfolio={portfolio} year={year}
             propertyId={propertyId} deductibleTotal={deductibleTotal} expensesTotal={expensesTotal}
             inventoryDepr={inventoryDepr} loanInterestYear={loanInterestYear}
           />

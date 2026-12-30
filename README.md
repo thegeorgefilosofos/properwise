@@ -5,364 +5,410 @@
   <img src="public/brand/properwise-logotypo-skouro.png" alt="PROPERWISE" width="300">
 </picture>
 
-### Χαρτιά, φόροι και ενοίκια του ακινήτου σου σε τάξη.
+<sub>Η γραφειοκρατία του ακινήτου στην Ελλάδα, σε μία εφαρμογή.</sub>
 
-Για ιδιώτες ιδιοκτήτες ακινήτων στην Ελλάδα και για τον λογιστή τους.
+### The paperwork of owning property in Greece, kept by one app.
 
-[properwise.gr](https://properwise.gr) · [Υπολογιστές](https://properwise.gr/ergaleia) · [Οδηγοί](https://properwise.gr/odigos) · [Για ενοικιαστές](https://properwise.gr/thema/enoikiastes) · [Για λογιστές](https://properwise.gr/logistes) · [Εμπιστοσύνη](https://properwise.gr/trust) · [English](https://properwise.gr/en)
+[**properwise.gr**](https://properwise.gr) · [English](https://properwise.gr/en) · [For accountants](https://properwise.gr/en/for-accountants) · [Calculators](https://properwise.gr/en/tools) · [Pricing](https://properwise.gr/en/pricing) · [Trust](https://properwise.gr/en/trust)
+
+[![Production health after the latest release](https://github.com/thegeorgefilosofos/properwise/actions/workflows/health.yml/badge.svg?branch=main&event=push)](.github/workflows/health.yml)
+[![Source-available, all rights reserved](https://img.shields.io/badge/licence-source--available-555)](#license)
 
 <br/>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/phones-dark.png">
-  <img src="docs/readme/phones.png" alt="Τρεις οθόνες του PROPERWISE σε κινητό: η χρονιά του ακινήτου με το καθαρό ποσό μετά τον φόρο, η σάρωση ενός λογαριασμού ρεύματος πριν από την καταχώρηση και μια απάντηση της Νόα με πίνακα και πηγές" width="880">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.png">
+  <img src="docs/readme/hero.png" alt="PROPERWISE on a laptop and a phone: the owner's overview with the year's net result and the next tax deadlines, and a scanned electricity bill being filed" width="880">
 </picture>
 
-<sub>Πραγματικές οθόνες της εφαρμογής με δείγμα δεδομένων, όπως τις βγάζει το `scripts/readme/screens.mjs` από τα ίδια της τα συστατικά. Καμία δεν είναι σχέδιο.</sub>
+<sub>The app's own components with sample data, in the theme your GitHub uses. Interface in Greek.</sub>
 
 </div>
 
-> **In English, in short.** PROPERWISE is a web app for private property owners
-> in Greece. A photo of a bill, a lease or a receipt becomes a record; rental
-> income tax, ΕΝΦΙΑ and every deadline follow from it, and the accountant gets a
-> year that is ready to file. This repository holds the whole product: the
-> Next.js site and app, the Supabase schema and edge functions, the tax engine,
-> and the guards and CI that keep them correct. The code is **source-available,
-> not open source**: published for reading, all rights reserved, no licence
-> granted. Report vulnerabilities privately, as [`SECURITY.md`](SECURITY.md)
-> describes. The rest of this file is in Greek, the working language of the
-> repository; [`docs/GLOSSARY.md`](docs/GLOSSARY.md) explains the Greek terms.
+> **Source-available, not open source.** This code is proprietary and published
+> for reading only. All rights are reserved and no licence is granted to use,
+> copy, modify or distribute it, except as GitHub's Terms of Service allow
+> (viewing and forking on GitHub). The production service, which holds customer
+> data, runs at [properwise.gr](https://properwise.gr). Report vulnerabilities
+> privately, as described in [`SECURITY.md`](SECURITY.md).
 
-**Περιεχόμενα:** [Το προϊόν](#το-προϊόν) · [Για ποιον είναι](#για-ποιον-είναι) · [Τι έχει το αποθετήριο](#τι-έχει-το-αποθετήριο) ·
-[Αρχιτεκτονική](#αρχιτεκτονική) · [Σωστοί αριθμοί](#σωστοί-αριθμοί) ·
-[Ποιότητα](#πώς-κρατιέται-η-ποιότητα) · [Ασφάλεια](#ασφάλεια) ·
-[Τοπική εκτέλεση](#τοπική-εκτέλεση) · [Ανάπτυξη](#από-το-pr-στην-παραγωγή) ·
-[Κανόνες](#κανόνες-του-αποθετηρίου) · [Τεκμηρίωση](#τεκμηρίωση) · [Άδεια](#άδεια)
+**Contents:** [The problem](#the-problem) · [What it does](#what-it-does) ·
+[Architecture](#architecture) · [Correct numbers](#tax-and-legal-correctness) ·
+[Security](#security) · [How quality is held](#how-quality-is-held) ·
+[Local development](#local-development) · [CI/CD](#cicd) ·
+[Layout](#repository-layout) · [Docs](#documentation) · [Contributing](#contributing) · [License](#license)
 
-## Το προϊόν
+## The problem
 
-Το PROPERWISE είναι εφαρμογή ιστού για τον ιδιώτη που έχει ένα ή περισσότερα
-ακίνητα στην Ελλάδα και για τον λογιστή του. Ο ιδιοκτήτης φωτογραφίζει έναν
-λογαριασμό, ένα μισθωτήριο ή μια απόδειξη και το έγγραφο γίνεται εγγραφή: έσοδα,
-έξοδα, ενοικιαστές, φόρος ενοικίων, ΕΝΦΙΑ και προθεσμίες ενημερώνονται από την
-ίδια εγγραφή, ώσπου ο λογιστής να παραλάβει μια χρονιά έτοιμη για δήλωση. Οι
-δημόσιοι υπολογιστές και οι οδηγοί δουλεύουν χωρίς λογαριασμό και τρέχουν τον
-ίδιο κώδικα με την εφαρμογή. Ο δημόσιος ιστότοπος και η εφαρμογή διαβάζονται
-στα ελληνικά και στα αγγλικά (`lib/i18n/`).
+A Greek landlord with a single flat deals with the same state systems as a
+small business. Every lease is declared to ΑΑΔΕ, the tax authority, and
+repeated on form Ε2 with the yearly return. ΕΝΦΙΑ, the property tax, arrives as
+an act in myAADE and is paid in instalments. Short stays need a registry number
+and their own declarations. Utility bills, repair receipts, common charges and
+platform payouts pile up in email, on paper and in photos on a phone.
 
-Τι κάνει, με μία γραμμή το καθένα:
+When tax season opens, the accountant asks for all of it, sorted, and works out
+the tax from whatever turns up.
 
-- **Σάρωση εγγράφου.** Φωτογραφία ή PDF γίνεται πρόχειρο που ο ιδιοκτήτης
-  ελέγχει και επιβεβαιώνει (`lib/billing/scanPrompt.ts`). Τίποτα δεν
-  αποθηκεύεται πριν από την επιβεβαίωση.
-- **Φόρος και προθεσμίες.** Φόρος ενοικίων, ΕΝΦΙΑ με τις δόσεις του, βραχυχρόνια
-  μίσθωση και ημερολόγιο υποχρεώσεων, από τον ίδιο κώδικα με τους δημόσιους
-  υπολογιστές (`lib/tax/`, `lib/facts/`).
-- **Ενοίκια και ενοικιαστές.** Καρτέλα ανά μίσθωση, οφειλές, εγγυήσεις,
-  αποδείξεις, πύλη ενοικιαστή και αναπροσαρμογή μισθώματος
-  (`lib/documents/rentAdjustment.ts`).
-- **Εισαγωγή από το myAADE.** Η πράξη ΕΝΦΙΑ διαβάζεται στον περιηγητή με
-  αναλυτές κανόνων, χωρίς μοντέλο (`lib/myaade/`).
-- **Χώρος λογιστικού γραφείου.** Ο ιδιοκτήτης ορίζει το επίπεδο πρόσβασης, βλέπει
-  κάθε αλλαγή του γραφείου και την ανακαλεί (`docs/ARCHITECTURE.md`, ενότητα
-  «Accountant and firm accounts»).
-- **Νόα.** Απαντά από τα στοιχεία του ίδιου του ιδιοκτήτη και ανοίγει την οθόνη
-  που κάνει τη δουλειά. Οι απαντήσεις της βαθμολογούνται σε σταθερό σύνολο
-  ερωτήσεων (`npm run noa:eval`).
-- **Διακομιστής MCP (έρχεται).** Οι ίδιες συναρτήσεις υπολογισμού, μόνο για
-  ανάγνωση, ώστε ένα μοντέλο να απαντά με την πηγή του αριθμού (`lib/mcp/`,
-  `supabase/functions/mcp`). Ο κώδικας είναι εδώ· στον ιστότοπο η δυνατότητα
-  σημειώνεται ακόμη «Σύντομα» (`app/nea/entries.ts`).
+PROPERWISE turns each document into a record the moment it arrives, keeps every
+deadline in one calendar and gives the accountant a direct view of the year:
+photograph a bill, a lease or a receipt, and income, expenses, tenants, tax and
+deadlines follow, until the accountant gets a year that is ready to file.
 
-Ο κατάλογος των δημόσιων υπολογιστών ζει στο `lib/core/publicTools.ts`. Κάθε
-υπολογιστής παραδίδει στην εγγραφή ό,τι έγραψε ο επισκέπτης και τη λέξη της
-πηγής του (`lib/tools/toolCarry.ts`), ώστε το πρώτο ακίνητο να μη ξεκινά από
-κενή φόρμα.
+## What it does
 
-<table>
-<tr>
-<td width="50%">
+### One photo, filed in four places
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/scan-dark.png">
-  <img src="docs/readme/scan.png" alt="Η σάρωση ενός λογαριασμού στο κινητό και οι δαπάνες όπου καταλήγει η εγγραφή">
+  <img src="docs/readme/scan.png" alt="Left: a scanned electricity bill with property, document type and folder already chosen. Right: the expenses screen it feeds" width="880">
 </picture>
-</td>
-<td width="50%">
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/scan-flow-dark.webp">
+  <img src="docs/readme/scan-flow.webp" alt="A loop of four real screens: the overview, the scan sheet, the draft filled in from an electricity bill, and the expenses it lands in" width="400">
+</picture>
+<br/><sub>The flow, screen by screen: overview, scan, check the draft, filed. The reading step returns the bench's fixed sample.</sub>
+</p>
+
+A photo or PDF of a bill, receipt, lease or tax document is read by the model
+and turned into a draft: provider, period, amount, due date, property and
+folder. The owner checks it and confirms with one tap. The same record updates
+bills, expenses, the calendar and the property folder. Professionals' receipts
+get their expense category from the work described on them
+(`lib/billing/scanPrompt.ts`).
+
+### Tax and deadlines that come to you
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/tax-dark.png">
-  <img src="docs/readme/tax.png" alt="Η Επισκόπηση και η Λογιστική στο κινητό: η χρονιά του ακινήτου και ό,τι χρειάζεται ο λογιστής">
+  <img src="docs/readme/tax.png" alt="Left: the owner's overview with the year's net result after tax and what is due next. Right: the accounting tab showing how much of the tax return is already prepared" width="880">
 </picture>
-</td>
-</tr>
-<tr>
-<td align="center"><sub>Από τη φωτογραφία στην εγγραφή</sub></td>
-<td align="center"><sub>Η χρονιά του ακινήτου και ο φάκελος του λογιστή</sub></td>
-</tr>
-</table>
 
-## Για ποιον είναι
+Rental income tax, ΕΝΦΙΑ and its instalments, the short-stay registry and every
+other deadline the owner has, month by month, in the calendar and as phone
+notifications. The accounting tab says how much of the return is already
+covered by the owner's own data and what is still missing. Every figure comes
+from the same calculators as the public tools (`lib/tax/`, `lib/facts/`).
 
-| Ποιος | Τι βρίσκει | Πού ξεκινά |
-|---|---|---|
-| **Ιδιοκτήτης** με ένα ή περισσότερα ακίνητα | Λογαριασμό που κρατά ΕΝΦΙΑ, ενοίκια, έγγραφα και προθεσμίες. Ένα ακίνητο δεν θέλει συνδρομή (`lib/billing/plans.ts`). | [properwise.gr](https://properwise.gr) |
-| **Λογιστής ή λογιστικό γραφείο** | Χώρο γραφείου με τους πελάτες του και τη χρονιά καθενός έτοιμη για δήλωση. | [Για λογιστές](https://properwise.gr/logistes) |
-| **Ενοικιαστής** | Υπολογιστές και οδηγούς χωρίς εγγραφή και, όταν τον καλέσει ο ιδιοκτήτης, την πύλη ενοικιαστή με σύνδεσμο. Δικός του λογαριασμός δεν υπάρχει σήμερα. | [Για ενοικιαστές](https://properwise.gr/thema/enoikiastes) |
-| **Όποιος υπολογίζει πριν αποφασίσει** | Δημόσιους υπολογιστές που τρέχουν τον ίδιο κώδικα με την εφαρμογή, στη συσκευή του. | [Υπολογιστές](https://properwise.gr/ergaleia) |
+### Rent and tenants
 
-## Τι έχει το αποθετήριο
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/rent-dark.png">
+  <img src="docs/readme/rent.png" alt="Left: a tenant with current rent, overdue balance and deposit. Right: recording January rent across several properties in one step" width="880">
+</picture>
 
-| Διαδρομή | Τι ζει εκεί |
-|---|---|
-| `app/` | Next.js App Router: δημόσιος ιστότοπος, `/en`, σύνδεση, διαδρομές API. |
-| `app/dashboard/` | Η εφαρμογή του συνδεδεμένου χρήστη. |
-| `app/portal/` · `app/accountant/` · `app/checkin/` · `app/imerologio/` · `app/plirosa/` | Σύνδεσμοι με διακριτικό για ενοικιαστές, λογιστές και επισκέπτες. |
-| `components/` | Κοινά συστατικά πάνω σε ένα στρώμα tokens (`app/globals.css`). |
-| `lib/` | Η λογική του πεδίου, με τις δοκιμές δίπλα σε κάθε αρχείο: `tax/`, `billing/`, `accounting/`, `documents/`, `facts/`, `myaade/`, `mcp/`, `legal/`, `i18n/` και άλλα. |
-| `supabase/migrations/` | Το σχήμα της βάσης. Το CI το χτίζει από το μηδέν. |
-| `supabase/functions/` | Συναρτήσεις άκρης (Deno) και οι κοινές τους ενότητες στο `_shared`. |
-| `scripts/` | Φύλακες, καστάνιες, σαρωτές περιηγητή, αναπαραγωγή βάσης, γεννήτριες. |
-| `data/` | Μητρώα πηγών για τιμές και λογιστικούς κανόνες. |
-| `docs/` | Αρχιτεκτονική, βάση, υποδομή, επιδόσεις, νομικά και συμμόρφωση. |
-| `.claude/skills/` | Οι γραπτές διαδικασίες που ακολουθούν οι πράκτορες κώδικα. |
+A ledger per lease, overdue balances, deposits, receipts and a tenant portal.
+Rent for many properties is recorded in one step. Rent adjustment follows a
+fixed rate or the ΕΛΣΤΑΤ consumer price index, with the commercial-lease cap
+where it applies, and produces a signed notice for the tenant
+(`lib/documents/rentAdjustment.ts`).
 
-## Αρχιτεκτονική
+### Straight from myAADE
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/myaade-dark.png">
+  <img src="docs/readme/myaade.png" alt="Importing the ΕΝΦΙΑ act from myAADE: properties found, the yearly total and instalments, and which ones are new" width="880">
+</picture>
+
+The ΕΝΦΙΑ act downloaded from myAADE is read in the browser, in a web worker,
+by rule-based parsers written against the real forms. No model is involved.
+Properties are matched to the ones already in the account, the tax becomes
+instalments in the calendar, and nothing is saved until the owner confirms
+(`lib/myaade/`).
+
+### A portal for accounting firms
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/accountants-dark.png">
+  <img src="docs/readme/accountants.png" alt="Left: an accounting firm's client list with what is missing per client. Right: the owner's view of the firm, its access level and a revoke link" width="880">
+</picture>
+
+Owners give their accounting firm access and choose how far it goes:
+read only, upload documents, or keep the books on their behalf. Firm members
+work under roles and must use two-step verification. The firm sees what is
+missing from each client and asks for it inside the app, without a phone call.
+The owner sees every change the firm made, can undo what was written today or
+yesterday, and can revoke access at any time
+([/for-accountants](https://properwise.gr/en/for-accountants)).
+
+### Public calculators, and the same engine for Claude and ChatGPT
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/calculator-dark.png">
+  <img src="docs/readme/calculator.png" alt="The public ΕΝΦΙΑ calculator on a laptop and a phone: square metres, zone price, floor and age in, the yearly tax, the next instalment and every coefficient out" width="880">
+</picture>
+
+The public calculators for ΕΝΦΙΑ, rental tax, short-term against long-term
+letting, rent adjustment, purchase costs, mortgages and yield run the same code
+as the app, show each coefficient and cite the law and the date it was checked.
+They work without an account and compute on the device.
+
+The same functions are published as a read-only
+[Model Context Protocol](https://modelcontextprotocol.io) server at
+`https://properwise.gr/api/mcp` (Streamable HTTP, no authentication), so Claude
+and ChatGPT can answer Greek property questions from them, with the source and
+a link that opens the same result on the site. Vercel only rewrites the path
+(`next.config.ts`); the server is a Supabase edge function
+(`supabase/functions/mcp`) bundled from `lib/mcp/` by
+`scripts/build-mcp-edge.mjs`. It holds no keys and reads no database.
+
+### And more
+
+Noa answers in Greek from the owner's own numbers, by text or voice, and opens
+the screen that does the job; her answers are scored against a fixed question
+set (`npm run noa:eval`). Tariff comparison that shows when each price was last
+checked, mortgage tracking, iCal sync with short-stay platforms, a portfolio
+view for managers, co-owner splits and Excel export. The public site is
+bilingual, Greek first and English under `/en`; the app itself is Greek.
+
+<sub>Every image here comes in light and dark and follows your GitHub theme. The app screens are the app's own components rendered from the bench in `scripts/perf-bench/`, with sample data; the calculator is the production build of the public page. Regenerate all of them with `node scripts/perf-bench/build-mobile.mjs && node scripts/readme/screens.mjs` (the header of that script shows how to include the calculator).</sub>
+
+## Architecture
 
 ```mermaid
 flowchart TB
-    Browser["Περιηγητής<br/>δημόσιος ιστότοπος · εφαρμογή · σύνδεσμοι με διακριτικό"]
-    AI["Πελάτες MCP"]
-    Next["Next.js στο Vercel<br/>σελίδες · διαδρομές API · rewrite του /api/mcp"]
-    Model["Anthropic API<br/>σάρωση · Νόα"]
+    Browser["Browser<br/>public site · app · token links"]
+    AI["Claude · ChatGPT<br/>MCP clients"]
+    Next["Next.js on Vercel<br/>pages · API routes · /api/mcp rewrite"]
+    Model["Anthropic API<br/>scan · Noa"]
     subgraph Supabase
         direction TB
-        PG[("Postgres<br/>RLS σε κάθε πίνακα")]
-        Edge["Συναρτήσεις άκρης"]
-        MCP["Συνάρτηση mcp<br/>μόνο ανάγνωση"]
-        Cron["pg_cron και pg_net"]
+        PG[("Postgres<br/>RLS on every table")]
+        Edge["Edge functions<br/>email · push · iCal · myDATA · rates"]
+        MCP["mcp edge function<br/>read-only calculators"]
+        Cron["pg_cron → pg_net"]
     end
     GH["GitHub Actions"]
 
-    Browser -->|"δημόσιο κλειδί και συνεδρία"| PG
+    Browser -->|"public key + session"| PG
     Browser --> Next
     AI --> Next
-    Next -->|"rewrite"| MCP
-    Next -->|"κλειδί μόνο στον διακομιστή"| Model
-    Next -->|"ρόλος υπηρεσίας, λίγες διαδρομές"| PG
+    Next -->|"rewrite, no code of its own"| MCP
+    Next -->|"server-only key"| Model
+    Next -->|"service role, few routes"| PG
     Cron --> Edge
-    Edge -->|"ρόλος υπηρεσίας"| PG
-    GH -.->|"μεταναστεύσεις · συναρτήσεις"| Supabase
+    Edge -->|"service role"| PG
+    GH -.->|"migrations · functions"| Supabase
 ```
 
-- **Στοίβα.** Next.js 16 (App Router), React 19 και TypeScript στο Vercel.
-  Supabase για Postgres, αποθήκευση αρχείων, ταυτοποίηση και συναρτήσεις άκρης σε
-  Deno, με `pg_cron` για τα χρονοδιαγράμματα. Anthropic API για την ανάγνωση
-  εγγράφων και για τη Νόα. Resend για email. Αναφορά σφαλμάτων στο Sentry χωρίς
-  SDK (`lib/observability/report.ts`). Οι εκδόσεις γράφονται στο `package.json`.
-- **Η λογική του πεδίου ζει στο `lib/`.** Οι σελίδες, ο διακομιστής MCP και οι
-  συναρτήσεις άκρης καλούν τις ίδιες συναρτήσεις, οπότε ένας αριθμός δεν μπορεί
-  να διαφέρει ανάμεσα στον δημόσιο ιστότοπο και στην εφαρμογή. Το `lib/` δεν
-  είναι ακόμη ανεξάρτητο από το Next σε όλα του τα αρχεία: το
-  `docs/ARCHITECTURE.md` τα ονομάζει στην ενότητα «Known debt».
-- **Δύο όρια εμπιστοσύνης.** Ο περιηγητής φτάνει στη βάση μόνο με το δημόσιο
-  κλειδί και τη συνεδρία του χρήστη, άρα κάθε ανάγνωση και κάθε εγγραφή την
-  κρίνει η Row-Level Security. Η προνομιακή δουλειά τρέχει σε συναρτήσεις άκρης
-  και στις λίγες διαδρομές διακομιστή που η RLS δεν μπορεί να κρίνει (webhooks,
-  σύνδεσμοι με διακριτικό). Ο πελάτης με ρόλο υπηρεσίας εισάγεται μόνο από
-  αρχεία διακομιστή (`lib/supabase/service.ts`).
-- **Στατικές δημόσιες σελίδες, εφαρμογή ανά αίτημα.** Η αρχική, οι υπολογιστές,
-  οι οδηγοί και τα νομικά κείμενα προαποδίδονται και σερβίρονται από το CDN. Ο
-  πίνακας, η σύνδεση, η εγγραφή, το ταμείο και κάθε σελίδα με διακριτικό
-  αποδίδονται ανά αίτημα. Ο κατάλογος γράφεται μία φορά, στο
-  `lib/security/staticCsp.ts`. Μια δοκιμή κόβει τη σελίδα που δεν ανήκει σε
-  καμία από τις δύο ομάδες.
-- **Το βάρος του διακομιστή έχει όριο.** Τα bytes κάθε ανάπτυξης μετρώνται από
-  το παραγωγικό χτίσιμο και επιτρέπεται μόνο να κατεβαίνουν
-  (`npm run perf:server`, `docs/perf/server.json`). Γι' αυτό ο διακομιστής MCP
-  τρέχει ως συνάρτηση άκρης και το Vercel απλώς προωθεί το αίτημα
-  (`next.config.ts`).
+- **Stack.** Next.js (App Router) and TypeScript on Vercel; Supabase for
+  Postgres, storage, auth and Deno edge functions, with pg_cron for schedules;
+  the Anthropic API for reading documents and for Noa; Resend for email;
+  Sentry for error reports, sent without an SDK.
+- **Domain logic outside the framework.** Tax, billing, accounting, documents
+  and parsers live in `lib/` as plain TypeScript with tests next to each file.
+  Pages, the MCP server and the edge functions call the same functions, so a
+  number on the public site, in the app and in a Claude answer cannot drift.
+- **Two trust boundaries.** The browser reaches Postgres only with the public
+  key and the user's session, so Row-Level Security decides every read and
+  write. Privileged work runs in edge functions and in the few server routes
+  RLS cannot judge (webhooks, token links); the service client may only be
+  imported from server files (`lib/supabase/service.ts`, held by a guard).
+- **Server weight is budgeted.** Each deployment's traced server bytes are
+  measured from the production build and may only go down
+  (`npm run perf:server`, `docs/perf/server.json`). That budget is why the MCP
+  server runs as an edge function and not as a Vercel route.
 
-Περισσότερα: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) covers layers, data flow, auth,
+billing, calendar sync, Noa, firm accounts and known debt.
 
-## Σωστοί αριθμοί
+## Tax and legal correctness
 
-Ένας λάθος φόρος που δείχνεται με βεβαιότητα είναι χειρότερος από κανέναν.
+A wrong tax figure shown with confidence is worse than none. The rules:
 
-- **Οι αριθμοί βγαίνουν από τον κώδικα.** Φόρος, ΕΝΦΙΑ, προθεσμίες και τιμές
-  υπολογίζονται στο `lib/tax/` και στο `lib/billing/`. Κάθε μέγεθος ορίζεται μία
-  φορά στο `lib/facts/` ([`docs/facts.md`](docs/facts.md)). Ψηφίο γραμμένο με το
-  χέρι σε κείμενο ή σε εικόνα είναι εύρημα αξιολόγησης (`AGENTS.md`).
-- **Κάθε ρυθμιζόμενη τιμή έχει πηγή και λήξη.** Το `lib/legal/validity.ts`
-  καταγράφει από πού προέρχεται (ΦΕΚ, απόφαση ΑΑΔΕ, σελίδα υπουργείου), ως πότε
-  ισχύει και πότε την έλεγξε άνθρωπος. Ο `scripts/guard-validity.mjs` κόβει ό,τι
-  έληξε ή λήγει σύντομα.
-- **Οι επίσημες πηγές παρακολουθούνται.** Προγραμματισμένες ροές ελέγχουν τις
-  εκδόσεις των εντύπων της ΑΑΔΕ, τον δείκτη της ΕΛΣΤΑΤ, τις τιμές των τιμολογίων
-  και την ισχύ των φορολογικών δεδομένων. Η ροή έρευνας ανοίγει ζήτημα για
-  άνθρωπο όταν κάτι άλλαξε. Δεν αλλάζει κώδικα.
-- **Οι εκτιμήσεις λέγονται εκτιμήσεις.** Οι υπολογιστές δηλώνουν ότι δεν είναι η
-  επίσημη εκκαθάριση ούτε φορολογική συμβουλή.
+- **Numbers come from code, never from prose.** Tax, ΕΝΦΙΑ, deadline and price
+  figures are computed in `lib/tax/` and `lib/billing/`; each figure is
+  defined once in `lib/facts/` and shown everywhere with the same label
+  ([`docs/facts.md`](docs/facts.md)). A digit typed by hand into copy or an
+  image in such a place is a guard failure and a review finding (`AGENTS.md`).
+- **Every regulated value carries its source and an expiry.**
+  `lib/legal/validity.ts` registers each one with where it lives, the law or
+  official page it comes from (ΦΕΚ, ΑΑΔΕ decision, ministry page), how long it
+  holds (`validTo`) and when a person last checked it (`checkedAt`). A value
+  read only by a tool keeps `checkedAt` empty and is marked unchecked, never
+  "checked". `scripts/guard-validity.mjs` fails when something has expired,
+  expires within 45 days or has gone unchecked for a year.
+- **Official sources are watched.** Scheduled workflows check ΑΑΔΕ form
+  editions, the ΕΛΣΤΑΤ index, tariff prices and tax-data validity; a research
+  workflow reads ΑΑΔΕ, ΦΕΚ and ministry pages against the registries and opens
+  an issue for a person when something changed. It never edits code.
+- **Protected paths.** `lib/tax/**`, `lib/billing/greekTax.ts`,
+  `lib/billing/enfia.ts`, `lib/legal/validity.ts`, `supabase/migrations/**`,
+  `docs/legal/**`, `docs/compliance/**`, `data/**`, `docs/perf/*.json` and
+  `.github/workflows/**` change only with a cited source or a measurement in the
+  pull request.
+- **Estimates say so.** Calculators state that they are estimates, not the
+  official assessment and not tax advice, and the app tells the owner where the
+  official figure is.
 
-## Πώς κρατιέται η ποιότητα
+## Security
 
-Ένας κανόνας που μετράει γίνεται κώδικας. Κάθε γραμμή λέει πού επιβάλλεται.
+- **Row-Level Security on every table**, written to the conventions in
+  [`docs/db/rls-conventions.md`](docs/db/rls-conventions.md) and executed in
+  CI: `npm run db:replay` asks, as tenant A, for tenant B's rows
+  (`scripts/db/rls-probe.sql`).
+- **Two-step verification where it matters.** Accounting-firm members must use
+  it, and an administrator with a second factor must complete it (`aal2`)
+  before admin policies apply. The rule lives in the database
+  (`private.mfa_satisfied()` in restrictive policies), not only in the UI.
+- **No TAXISnet credentials, ever.** The app never asks for them and never
+  files on the owner's behalf. The myAADE ΕΝΦΙΑ act is a PDF the owner
+  downloads, parsed on the device.
+- **myDATA keys.** An owner's own myDATA key is stored encrypted in Supabase
+  Vault, and only after ΑΑΔΕ has accepted it; a rejected key is deleted. An
+  accounting firm's key is not stored, and a firm's import runs only when the
+  firm starts it (`supabase/functions/mydata-sync/README.md`).
+- **Strict CSP.** A per-request nonce with `strict-dynamic`, no inline scripts
+  (`proxy.ts`). Webhooks are verified in constant time.
+- **Secrets stay server-side.** Server keys may only be read from server files
+  (held by guards); CI scans the diff for secrets and the built client bundle
+  for server keys. Signed-in and token-link pages are `noindex`
+  (`lib/seo/noindex.ts`).
+- **No tracking.** No advertising or analytics cookies; traffic is measured
+  anonymously and without cookies.
 
-| Κανόνας | Πού επιβάλλεται |
+Reporting: [`SECURITY.md`](SECURITY.md). Findings accepted on purpose, with
+the reason: [`docs/security-known-accepted.md`](docs/security-known-accepted.md).
+
+## How quality is held
+
+Rules that matter are code, not convention. Each line below names the place
+where the rule is enforced.
+
+| Rule | Where it is enforced |
 |---|---|
-| **Φύλακες που αποδεικνύουν ότι πιάνουν κάτι** | Το `npm run guards` βρίσκει και τρέχει κάθε `scripts/guard-*.mjs`, χωρίς κατάλογο προς ενημέρωση. Κάθε φύλακας έχει μια μετάλλαξη στο `scripts/lib/mutations.mjs` που ξαναφέρνει το σφάλμα του. Το `npm run guards:verify` απαιτεί να κοκκινίσει και αποτυγχάνει όταν ένας φύλακας δεν έχει μετάλλαξη. |
-| **Καστάνιες που μόνο κατεβαίνουν** | Χρέος lint (`lint:ratchet`), ωμά χρώματα (`color:ratchet`), οπτικά ελαττώματα (`optiki:ratchet`), βάρος σελίδας πελάτη (`docs/perf/budget.json`) και βάρος διακομιστή (`docs/perf/server.json`). |
-| **Η βάση, εκτελεσμένη** | Το `npm run db:replay` χτίζει κάθε μετανάστευση σε πραγματικό Postgres, ξαναπαίζει τις εγγραφές της εφαρμογής ως συνδεδεμένος χρήστης (`scripts/db/write-flows.ts`) και δοκιμάζει την RLS ανάμεσα σε διαφορετικούς λογαριασμούς (`scripts/db/rls-probe.sql`). |
-| **Δοκιμές δίπλα στον κώδικα** | Το `npm test` (`scripts/test.mjs`) βρίσκει κάθε `*.test.ts` και το τρέχει σε δική του διεργασία με `TZ=UTC`. Κάθε διόρθωση ξεκινά από δοκιμή που είναι κόκκινη στον παλιό κώδικα (`.claude/skills/kokkini-dokimi/`). |
-| **Διάταξη σε πραγματικές μηχανές** | Σαρωτές περιηγητή (`scripts/e2e-*.mjs`) σε Chromium και WebKit, σε σκούρο και φωτεινό θέμα: οριζόντια κύλιση, επικαλύψεις, στόχοι αφής, στοίχιση, πληκτρολόγιο, προσβασιμότητα. |
-| **Η παραγωγή, υπό παρακολούθηση** | Έλεγχος υγείας μετά από κάθε κυκλοφορία, ημερήσια σάρωση ασφαλείας, εβδομαδιαίος έλεγχος ποιότητας, μηνιαία δοκιμή επαναφοράς αντιγράφου και επιτήρηση του νυχτερινού αντιγράφου. |
+| **Guards that prove themselves** | Every `scripts/guard-*.mjs` is discovered and run by `npm run guards`; nothing to register. Each one has a mutation in `scripts/lib/mutations.mjs` that injects the exact bug it exists for, and `npm run guards:verify` requires it to turn red. A guard that cannot fail does not merge. |
+| **Ratchets that only go down** | Lint debt (`lint:ratchet`), raw colours (`color:ratchet`), visual defects (`optiki:ratchet`), client page weight (`docs/perf/budget.json`), server bundle weight (`docs/perf/server.json`) and the design scale. A raise needs an explicit, explained baseline change. |
+| **Layout on real engines** | Browser scanners over a matrix of phones, tablets and desktops, in Chromium and in WebKit, dark and light: horizontal scroll, overlaps, tap targets, alignment, label heights, number columns, keyboard reach, accessibility. |
+| **The database, executed** | `npm run db:replay` builds every migration on a real Postgres, replays the app's own writes as an authenticated user (`scripts/db/write-flows.ts`) and probes Row-Level Security across tenants (`scripts/db/rls-probe.sql`). |
+| **Tests next to the code** | `npm test` discovers every `*.test.ts` and runs each in its own process under `TZ=UTC`. Bug fixes start from a test that is red on the old code (`.claude/skills/kokkini-dokimi/`). |
+| **Production, watched** | Scheduled checks for tax-data validity, ΑΑΔΕ form editions, the ΕΛΣΤΑΤ index and price freshness; a daily security sweep, a weekly quality pass, a monthly restore drill and a watchdog on the nightly backup. |
 
-**Μέτρησέ το μόνος σου.** Το README δεν γράφει πλήθη: γερνούν με το επόμενο PR
-και ο `scripts/guard-readme-counts.mjs` τα κρατά έξω. Οι εντολές τυπώνουν το
-τρέχον νούμερο:
+**Measure it yourself.** This README states no counts on purpose: counts
+written here went stale, and `scripts/guard-readme-counts.mjs` keeps them out.
+Each of these prints the current figure:
 
 ```bash
-ls scripts/guard-*.mjs | wc -l          # φύλακες
-git ls-files '*.test.ts' | wc -l        # αρχεία δοκιμών
-ls supabase/migrations/*.sql | wc -l    # μεταναστεύσεις
-ls .github/workflows/*.yml | wc -l      # ροές
-npm run perf:server                     # βάρος διακομιστή απέναντι στο όριό του
+ls scripts/guard-*.mjs | wc -l                 # guards
+git ls-files '*.test.ts' '*.test.tsx' | wc -l  # test files
+ls supabase/migrations/*.sql | wc -l           # migrations
+ls .github/workflows/*.yml | wc -l             # workflows
+npm run perf:server                            # server weight against its budget
 ```
 
-## Ασφάλεια
+## Local development
 
-- **Row-Level Security σε κάθε πίνακα**, με τις συμβάσεις του
-  [`docs/db/rls-conventions.md`](docs/db/rls-conventions.md). Το CI την εκτελεί:
-  το `npm run db:replay` ζητά, ως ένας λογαριασμός, τις γραμμές ενός άλλου.
-- **Δεύτερο βήμα εκεί που μετράει.** Τα μέλη λογιστικού γραφείου το
-  χρησιμοποιούν υποχρεωτικά. Ο κανόνας ζει στη βάση
-  (`private.mfa_satisfied()` σε περιοριστικές πολιτικές), στον διαμεσολαβητή
-  (`proxy.ts`) και στις διαδρομές API (`lib/auth/secondStep.ts`).
-- **Ποτέ κωδικοί TAXISnet.** Η εφαρμογή δεν τους ζητά και δεν υποβάλλει τίποτα
-  για λογαριασμό του ιδιοκτήτη. Η πράξη ΕΝΦΙΑ είναι PDF που κατεβάζει ο ίδιος
-  και αναλύεται στη συσκευή του.
-- **Κλειδιά myDATA.** Το κλειδί του ιδιοκτήτη αποθηκεύεται κρυπτογραφημένο και
-  μόνο αφού το δεχτεί η ΑΑΔΕ. Το κλειδί λογιστικού γραφείου δεν αποθηκεύεται
-  (`supabase/functions/mydata-sync/README.md`).
-- **Πολιτική ασφάλειας περιεχομένου (CSP), δύο εκδοχές για τα σενάρια.** Ισχύει
-  στην παραγωγή και ορίζεται στο `proxy.ts`.
-  - Σελίδες με στοιχεία χρήστη (πίνακας, σύνδεση, εγγραφή, ταμείο, σελίδες με
-    διακριτικό) και κάθε διεύθυνση εκτός του στατικού καταλόγου: nonce ανά
-    αίτημα με `strict-dynamic` και κατακερματισμοί για τα σενάρια του `<head>`.
-    Κανένα άλλο ενσωματωμένο σενάριο δεν εκτελείται.
-  - Στατικές δημόσιες σελίδες (αρχική, υπολογιστές, οδηγοί, νομικά):
-    `script-src 'self' 'unsafe-inline'`, γιατί μια προαποδομένη σελίδα δεν έχει
-    αίτημα για να πάρει nonce. Εξωτερικά σενάρια φορτώνονται μόνο από το ίδιο
-    origin. Το κόστος γράφεται ρητά: σε αυτές τις σελίδες η CSP δεν κόβει ένα
-    ενσωματωμένο σενάριο που θα έφτανε στο HTML. Δεν δείχνουν δεδομένα χρήστη
-    και δεν έχουν φόρμα που στέλνει στοιχεία.
-  - Οι υπόλοιπες οδηγίες είναι ίδιες και στις δύο: `frame-ancestors 'none'`,
-    `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` και ονομαστικός
-    κατάλογος προορισμών στο `connect-src`.
-- **Τα μυστικά μένουν στον διακομιστή.** Το CI σαρώνει το αποθετήριο για μυστικά
-  και το χτισμένο πακέτο του πελάτη για κλειδιά διακομιστή. Τα webhooks
-  επαληθεύονται με σύγκριση σταθερού χρόνου. Οι σελίδες συνδεδεμένου χρήστη και
-  οι σελίδες με διακριτικό είναι `noindex` (`lib/seo/noindex.ts`).
-
-Αναφορά ευπάθειας: [`SECURITY.md`](SECURITY.md). Ευρήματα που έγιναν δεκτά με
-αιτιολόγηση: [`docs/security-known-accepted.md`](docs/security-known-accepted.md).
-
-## Τοπική εκτέλεση
-
-Node 22 (`.nvmrc`), όπως στο CI.
+Node 22 (`.nvmrc`), as in CI.
 
 ```bash
 npm ci
-cp .env.example .env.local      # συμπλήρωσε τα κλειδιά Supabase και παρόχων που έχεις
+cp .env.example .env.local      # fill in the Supabase and provider keys you have
 npm run dev                     # http://localhost:3000
 ```
 
-Οι δημόσιες σελίδες και οι υπολογιστές δουλεύουν χωρίς κλειδιά. Η εφαρμογή του
-συνδεδεμένου χρήστη θέλει έργο Supabase. Κάθε μεταβλητή εξηγείται στο
-`.env.example` και στο [`CONTRIBUTING.md`](CONTRIBUTING.md#environment-variables).
+The public pages and calculators work without keys; the signed-in app needs a
+Supabase project. Every variable is documented in `.env.example` and in
+[`CONTRIBUTING.md`](CONTRIBUTING.md#environment-variables).
 
-Οι έλεγχοι του CI, τοπικά:
+> This project tracks a fast-moving Next.js release. Read the bundled guides in
+> `node_modules/next/dist/docs/` before touching framework code; see
+> [`AGENTS.md`](AGENTS.md). After a squash merge, restack the branch with
+> `bash scripts/rebranch.sh`.
+
+The checks CI runs, locally:
 
 ```bash
-npm run check                   # typecheck, lint:ratchet, test, guards· σταματά στην πρώτη αποτυχία
-npm run guards:verify           # κάθε φύλακας κοκκινίζει στη μετάλλαξή του
-npm run build                   # παραγωγικό χτίσιμο
-npm run perf:server             # βάρος διακομιστή (μετά το χτίσιμο)
-npm run db:replay               # μεταναστεύσεις, εγγραφές και RLS (θέλει initdb, pg_ctl, psql)
-npm run e2e                     # σαρωτές των δημόσιων υπολογιστών, με playwright-core
+npm run check                   # typecheck, lint ratchet, tests, guards; stops at the first failure
+npm run guards:verify           # each guard turns red on its own mutation
+npm run build                   # production build
+npm run perf:server             # server weight against docs/perf/server.json (after a build)
+npm run db:replay               # migrations, writes and RLS on Postgres 16
 ```
 
-Μη διοχετεύεις έλεγχο σε άλλη εντολή: το `npm run guards | tail` επιστρέφει τον
-κωδικό εξόδου του `tail`. Γράψε σε αρχείο:
-`npm run guards > guards.txt 2>&1; echo $?`.
+Never pipe a check: `npm run guards | tail` reports the exit code of `tail`.
+Redirect to a file instead: `npm run guards > guards.txt 2>&1; echo $?`.
 
-Το έργο ακολουθεί έκδοση του Next.js με αλλαγές που σπάνε παλιότερες συνήθειες.
-Πριν αγγίξεις κώδικα του πλαισίου, διάβασε τους οδηγούς στο
-`node_modules/next/dist/docs/` ([`AGENTS.md`](AGENTS.md)).
-
-## Από το PR στην παραγωγή
-
-| Ροή | Πότε | Τι κάνει |
-|---|---|---|
-| `ci.yml` | κάθε PR προς το `main` | Σάρωση μυστικών, έλεγχος εξαρτήσεων, lint, τύποι (εφαρμογή και Deno), φύλακες και μεταλλάξεις, αναπαραγωγή βάσης, δοκιμές, παραγωγικό χτίσιμο, σάρωση του πακέτου και σαρωτές περιηγητή. Η εργασία «All green» περνά μόνο όταν πέρασαν όλες οι άλλες. |
-| `supabase-deploy.yml` | push που αγγίζει μεταναστεύσεις, συναρτήσεις ή τη ρύθμισή τους | Τα κλαδιά `claude/**` πάνε στο staging και το `main` στην παραγωγή. |
-| Vercel | push στο `main` | Η εφαρμογή χτίζεται από το Git. Το `vercel.json` παραλείπει το χτίσιμο όταν η αλλαγή αγγίζει μόνο `docs`, `scripts`, `supabase` ή αρχεία `.md`. Το `vercel-deploy.yml` είναι η χειροκίνητη εναλλακτική. |
-| `health.yml` | push στο `main` | Υγεία της παραγωγής αμέσως μετά την κυκλοφορία. |
-| `db-backup.yml` · `backup-watchdog.yml` · `backup-restore-drill.yml` | καθημερινά και μηνιαία | Κρυπτογραφημένο αντίγραφο της βάσης, ειδοποίηση όταν λείπει και δοκιμή επαναφοράς σε προσωρινό Postgres. |
-| `security-daily.yml` · `weekly-quality.yml` | προγραμματισμένα | Σάρωση ασφαλείας και έλεγχος ποιότητας της παραγωγής. |
-| `validity.yml` · `aade-editions.yml` · `elstat-cpi.yml` · `price-freshness.yml` · `research.yml` | προγραμματισμένα | Ισχύς φορολογικών δεδομένων, εκδόσεις εντύπων, δείκτης ενοικίων, τιμές και έρευνα επίσημων πηγών. |
-| `db-types.yml` | αλλαγή σχήματος στο `main` | Ανοίγει PR με τους τύπους της βάσης. |
-| `noa-quality.yml` | με το χέρι | Μετρά τις απαντήσεις της Νόα στο σύνολο ποιότητας. |
-| `grok-gefyra.yml` | ετικέτα σε ζήτημα | Ένας πράκτορας δουλεύει το ζήτημα και ανοίγει PR που περνά από τον ίδιο έλεγχο. |
-
-Το Dependabot ενημερώνει τα πακέτα npm και τα Actions μέσα από τον ίδιο έλεγχο
-(`.github/dependabot.yml`).
-
-## Κανόνες του αποθετηρίου
-
-- **Κλαδί και PR.** Κάθε αλλαγή φτάνει στο `main` με pull request που έχει
-  πράσινο το «All green». Αυτό είναι σήμερα σύμβαση της ομάδας, όχι κανόνας
-  που επιβάλλει το GitHub: το ruleset του `main` υπάρχει αλλά είναι
-  απενεργοποιημένο και το αποθετήριο δέχεται κάθε τρόπο συγχώνευσης. Η
-  ενεργοποίησή του είναι ανοιχτή εκκρεμότητα
-  ([`docs/infra/technical-readiness.md`](docs/infra/technical-readiness.md)).
-- **Squash.** Τα PR συγχωνεύονται με squash, πάλι ως σύμβαση. Μετά από κάθε συγχώνευση το κλαδί
-  ξαναστήνεται με `bash scripts/rebranch.sh`, αλλιώς το επόμενο PR του βγαίνει
-  με σύγκρουση.
-- **PR με σύγκρουση δεν τρέχει CI.** Δεν βγαίνει κόκκινο, απλώς δεν ξεκινά.
-  Μοιάζει με έλεγχο που αργεί (`AGENTS.md`).
-- **Προστατευμένες διαδρομές.** `lib/tax/**`, `lib/billing/greekTax.ts`,
-  `lib/billing/enfia.ts`, `lib/legal/validity.ts`, `supabase/migrations/**`,
-  `docs/legal/**`, `docs/compliance/**`, `data/**`, `docs/perf/*.json` και
-  `.github/workflows/**` αλλάζουν μόνο με πηγή (ΦΕΚ, νόμος, απόφαση ΑΑΔΕ) ή με
-  μέτρηση στην περιγραφή του PR.
-- **Τα λόγια της χρέωσης έχουν μία πηγή.** Ό,τι λέγεται για δοκιμή, κάρτα ή
-  χρέωση γράφεται μόνο στο `lib/legal/billingWords.ts`.
-- **Αξιολόγηση που αναφέρει μόνο ό,τι σπάει**, με αρχείο, γραμμή και βαθμό
-  βεβαιότητας (`AGENTS.md`, «Review guidelines»).
-- **Κανόνας που μετράει γίνεται φύλακας** με μετάλλαξη που αποδεικνύει ότι
-  κοκκινίζει ([`.claude/skills/fylakas/SKILL.md`](.claude/skills/fylakas/SKILL.md)).
-  Όρια και βάσεις σύγκρισης δεν ανεβαίνουν για να πρασινίσει το CI.
-
-Εγκατάσταση, έλεγχοι και πολιτική γλώσσας: [`CONTRIBUTING.md`](CONTRIBUTING.md).
-
-## Τεκμηρίωση
-
-| Έγγραφο | Τι καλύπτει |
+| Script | What it does |
 |---|---|
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Στρώματα, ροή δεδομένων, ταυτοποίηση, χρέωση, συγχρονισμός, Νόα, λογιστικά γραφεία, γνωστό χρέος |
-| [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Οι ελληνικοί όροι του πεδίου και των εργαλείων, στα αγγλικά |
-| [`supabase/README.md`](supabase/README.md) | Το σχήμα της βάσης |
-| [`docs/db/rls-conventions.md`](docs/db/rls-conventions.md) · [`docs/db/security-and-automation.md`](docs/db/security-and-automation.md) | Το μοντέλο RLS, η στάση ασφαλείας και οι αυτοματισμοί |
-| [`docs/infra/runbook.md`](docs/infra/runbook.md) · [`docs/infra/staging-setup.md`](docs/infra/staging-setup.md) · [`docs/infra/migrations.md`](docs/infra/migrations.md) | Αναπτύξεις, μυστικά, αντίγραφα, περιστατικά, staging, μεταναστεύσεις |
-| [`docs/infra/technical-readiness.md`](docs/infra/technical-readiness.md) | Τι ελέγχει μια τεχνική αξιολόγηση, πού φαίνεται και τι μένει ανοιχτό |
-| [`docs/perf/README.md`](docs/perf/README.md) | Πώς μετρώνται το βάρος και η ταχύτητα |
-| [`docs/facts.md`](docs/facts.md) | Κάθε μέγεθος, η συνάρτησή του και οι οθόνες του |
-| [`docs/compliance/`](docs/compliance) · [`docs/legal/`](docs/legal) | Εκτίμηση αντικτύπου, υπεργολάβοι επεξεργασίας, νομικά κείμενα |
+| `dev` · `build` · `start` | Next.js development server, production build and production server. |
+| `check` | `typecheck`, `lint:ratchet`, `test` and `guards` in that order. |
+| `test` | Every `*.test.ts` and the messaging verifiers (`scripts/test.mjs`). |
+| `guards` · `guards:verify` | Every `scripts/guard-*.mjs`, then each guard against its own mutation. |
+| `db:replay` | Migrations, the app's writes and RLS probes on a local Postgres 16 (needs `initdb`, `pg_ctl` and `psql`). |
+| `e2e` · `e2e:*` | Browser suites through `playwright-core` and a local Chromium. Some need `npm run dev` running; others build their own bench first. |
 
-## Άδεια
+## CI/CD
 
-Δεν υπάρχει άδεια ανοιχτού κώδικα. Ο κώδικας δημοσιεύεται για ανάγνωση και όλα
-τα δικαιώματα διατηρούνται ([`LICENSE`](LICENSE)).
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | every pull request to `main` | Secret scan, dependency audit, lint ratchet, typecheck (app and Deno), guards and their mutations, db-replay, tests, production build, bundle secret scan, then the browser suites. One gate job, «All green», must pass. |
+| `supabase-deploy.yml` | push touching migrations, functions or their config | Migrations and edge functions: `claude/**` to staging, `main` to production, with a failure alert. |
+| `vercel-deploy.yml` | by hand | Uploads the code with the Vercel CLI and builds it on Vercel, for when a deployment cannot start from Git. |
+| `db-backup.yml` · `backup-watchdog.yml` | daily | Encrypted database dump, and periodically the users' files, to a private storage bucket; a later job raises an alert when the latest one is missing. |
+| `backup-restore-drill.yml` | monthly, or by hand | Downloads the latest sealed backup, checks it against its manifest, decrypts it, restores it into a throwaway Postgres and compares row counts of the key tables. |
+| `security-daily.yml` · `weekly-quality.yml` | scheduled | Security sweep and a production quality pass. |
+| `health.yml` | push to `main` | Production health right after a release; between releases the `health-check` edge function runs from pg_cron. |
+| `validity.yml` · `aade-editions.yml` · `elstat-cpi.yml` · `price-freshness.yml` | scheduled | Tax-data validity, ΑΑΔΕ form editions, the rent index, tariff prices. |
+| `research.yml` | scheduled, per topic | Reads official sources against the repository's registries; a confirmed change becomes an issue for a person. Runs within a monthly budget. |
+| `db-types.yml` | schema change on `main` | Opens a pull request with regenerated database types. |
+| `grok-gefyra.yml` | the `claude` label on an issue | An agent works the issue and opens a pull request, which goes through the same gate; a person merges. |
+
+A pull request with a merge conflict runs no CI at all; it looks pending, not
+red. Dependabot keeps npm packages and Actions current through the same gate.
+
+## Repository layout
+
+| Path | What lives there |
+|---|---|
+| `app/` | Next.js App Router: public site, `/en`, auth, API routes. |
+| `app/dashboard/` | The signed-in app. |
+| `app/portal/` · `app/accountant/` · `app/checkin/` · `app/imerologio/` · `app/plirosa/` | Token-gated links for tenants, accountants and guests. |
+| `components/` | Shared UI on one token layer (`app/globals.css`). |
+| `lib/` | Domain logic, framework-free and unit-tested: `tax/`, `billing/`, `accounting/`, `documents/`, `facts/`, `myaade/`, `mcp/`, `legal/`, `i18n/` and more. |
+| `supabase/migrations/` | The schema, rebuilt from scratch in CI. |
+| `supabase/functions/` | Edge functions (Deno) and their `_shared` modules. |
+| `scripts/` | Guards, ratchets, browser scanners, db-replay, generators, the README screens. |
+| `data/` | Source registries for prices and accounting rules, and the energy regulator's published tariff data. |
+| `docs/` | Engineering, database, infrastructure, performance, legal and org notes. |
+
+## Documentation
+
+| Document | Covers |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layers, data flow, auth, billing, sync, Noa, firm accounts, known debt |
+| [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Greek domain and tooling terms in English |
+| [`supabase/README.md`](supabase/README.md) | Schema reference |
+| [`docs/db/rls-conventions.md`](docs/db/rls-conventions.md) · [`docs/db/security-and-automation.md`](docs/db/security-and-automation.md) | Row-Level Security model, security posture and automation |
+| [`docs/infra/runbook.md`](docs/infra/runbook.md) · [`docs/infra/staging-setup.md`](docs/infra/staging-setup.md) · [`docs/infra/migrations.md`](docs/infra/migrations.md) | Deploys, secrets, backups, incidents, staging, migrations |
+| [`docs/infra/acquisition-readiness.md`](docs/infra/acquisition-readiness.md) | Technical due-diligence checklist |
+| [`docs/perf/README.md`](docs/perf/README.md) | How weight and speed are measured |
+| [`docs/facts.md`](docs/facts.md) | Every figure, its function and its screens |
+| [`docs/mcp/katalogos.md`](docs/mcp/katalogos.md) | The MCP server's directory listing material (Greek and English) |
+| [`docs/org/apofaseis.md`](docs/org/apofaseis.md) | Owner decisions, dated, newest first (Greek) |
+| [`.claude/skills/fylakas/SKILL.md`](.claude/skills/fylakas/SKILL.md) | How to write a guard (Greek) |
+
+## Contributing
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md) has setup, checks, protected paths and the
+language policy. In short:
+
+- Work on a branch and open a pull request; `main` accepts nothing else. A
+  ruleset requires the «All green» gate and blocks force pushes.
+- Every PR gets an independent review that reports only what can break, with
+  file, line and confidence (`AGENTS.md`, "Review guidelines").
+- A person squash-merges. Nobody merges their own PR. After a merge, restack
+  with `bash scripts/rebranch.sh`.
+- A rule that matters becomes a guard with a mutation that proves it fails;
+  baselines and budgets are never raised to make CI green.
+
+## License
+
+No open-source licence. The code is published for reading; all rights are
+reserved, as the notice at the top says. There is no `LICENSE` file on
+purpose.
 
 ---
 
-<div align="center"><sub>© PROPERWISE. Με επιφύλαξη παντός δικαιώματος.</sub></div>
+<div align="center"><sub>© PROPERWISE. All rights reserved. Source-available; no licence granted.</sub></div>

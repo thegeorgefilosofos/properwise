@@ -257,36 +257,12 @@ export async function oneOfUser<T = Partial<RentPaymentsRow>>(
   return { row: (data as T | null) ?? null, error: error as DbError | null };
 }
 
-/** Η δόση που δήλωσε πληρωμένη ο ενοικιαστής, μόνο αν ανήκει στον σύνδεσμό του. */
-export async function declaredOne(db: Db, id: string, propertyId: string, tenantId: string | null): Promise<{
-  data: Pick<RentPaymentsRow, 'amount' | 'period_month' | 'tenant_declared_at'> | null; error: { code?: string } | null;
-}> {
-  let q = db.from('rent_payments').select('amount,period_month,tenant_declared_at')
-    .eq('id', id).eq('property_id', propertyId).eq('paid', false).eq('tenant_declared', true);
-  if (tenantId) q = q.eq('tenant_id', tenantId);
-  const { data, error } = await q.maybeSingle();
-  return { data, error };
-}
-
 /** Είσπραξη, με ό,τι τη συνοδεύει (παραστατικό, έγγραφο). */
 export function markPaid(
   db: Db, id: string, dueDate: string | null | undefined, paidDate: string,
   method: string | null, extra: RentPatch = {},
 ) {
   return db.from(TABLE).update({ ...extra, ...paidFields(dueDate, paidDate, method) }).eq('id', id);
-}
-
-/**
- * Είσπραξη μόνο αν η δόση είναι ακόμη απλήρωτη. Για ό,τι γράφει από λίστα που
- * μπορεί να πάλιωσε: η τράπεζα την έκλεισε στο μεταξύ και μια δεύτερη εγγραφή θα
- * άλλαζε ημερομηνία και θα τη γύριζε πίσω αν αποτύγχανε το επόμενο βήμα.
- */
-export async function markPaidIfOpen(
-  db: Db, id: string, dueDate: string | null | undefined, paidDate: string, method: string | null,
-): Promise<{ changed: boolean; error: DbError | null }> {
-  const { data, error } = await db.from(TABLE).update(paidFields(dueDate, paidDate, method))
-    .eq('id', id).not('paid', 'is', true).select('id');
-  return { changed: !!data?.length, error: error as DbError | null };
 }
 
 /** Ακύρωση είσπραξης. */
@@ -305,17 +281,6 @@ export function updateMany(db: Db, ids: string[], patch: RentPatch) {
 /** Δημιουργία ή ενημέρωση της δόσης ενός μήνα. Το κλειδί έρχεται από εδώ. */
 export function upsertPeriod(db: Db, row: RentPatch, opts: { ignoreDuplicates?: boolean } = {}) {
   return db.from(TABLE).upsert(row, { onConflict: PERIOD_KEY, ...opts });
-}
-
-/** Οι απλήρωτες δόσεις ενός ενοικιαστή με λήξη ως την ημέρα `until`, με το κλειδί τους (εισαγωγή από φύλλο). */
-export function dueUnpaidOfTenant(db: Db, tenantId: string, until: string): Promise<ReadResult<RentPaymentsRow>> {
-  return read<RentPaymentsRow>(db.from(TABLE).select('*').eq('tenant_id', tenantId).eq('paid', false).lte('due_date', until));
-}
-
-/** Πόσες δόσεις ενός ενοικιαστή είναι πληρωμένες. `null` όταν η μέτρηση απέτυχε. */
-export async function paidCountOfTenant(db: Db, tenantId: string): Promise<number | null> {
-  const { count, error } = await db.from(TABLE).select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('paid', true);
-  return error ? null : count ?? 0;
 }
 
 /** Πολλές περίοδοι μαζί, για τη γέννηση του προγράμματος μιας μίσθωσης. */

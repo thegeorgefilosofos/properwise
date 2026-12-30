@@ -51,9 +51,7 @@ ok('ασφάλεια: η γραμμή λέει ότι αφορά μόνο όσα
 // ── Τα φορολογικά όρια από το μητρώο ισχύος ────────────────────────────────
 for (const g of Object.keys(TAX_LIMIT_GROUPS) as (keyof typeof TAX_LIMIT_GROUPS)[]) {
   const a = taxLimitAsOf(g);
-  // Μία εγγραφή χωρίς `checkedAt` κάνει όλη την ομάδα χωρίς ημερομηνία (taxLimitAsOf).
-  const dates = TAX_LIMIT_GROUPS[g].map(id => regulated(id).checkedAt);
-  const oldest = dates.includes(null) ? null : dates.sort()[0];
+  const oldest = TAX_LIMIT_GROUPS[g].map(id => regulated(id).checkedAt).sort()[0];
   ok(`${g}: ο παλαιότερος έλεγχος της ομάδας`, a.checkedAt === oldest, { got: a.checkedAt, oldest });
   ok(`${g}: πηγή από το μητρώο`, a.url === regulated(TAX_LIMIT_GROUPS[g][0]).source);
   // Η ημερομηνία είναι ανθρώπινος έλεγχος του κανόνα και το λέει· η πηγή είναι

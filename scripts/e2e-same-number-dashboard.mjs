@@ -169,23 +169,6 @@ for (const v of VIEWS) {
     ok(`${v.name}: η καθαρή των Αποδόσεων που διαφέρει από τις καταγραφές λέγεται «Εκτιμώμενη»`,
       !differs || /^Εκτιμώμενη/.test(roiNet.label), `Αποδόσεις «${roiNet.label}» ${roiNet.value} · μόνο με καταγραφές ${recNet}`);
   } else ok(`${v.name}: η καθαρή εμφανίζεται στις Αποδόσεις`, false, JSON.stringify({ roiNet, recNet }));
-  // ── ΤΡΙΑ ΒΡΑΧΥΧΡΟΝΙΑ: ΚΑΜΙΑ ΟΘΟΝΗ ΜΕ ΦΟΡΟ ΕΝΟΙΚΙΩΝ ΚΑΙ ΚΑΘΕ ΟΘΟΝΗ ΛΕΕΙ ΓΙΑΤΙ ──
-  // Άρθρο 39Α ΚΦΕ (lib/facts/strBusiness.ts, 27/12/2026): ο πάγκος με `str=3`
-  // έχει τρία βραχυχρόνια και ένα μακροχρόνιο.
-  for (const scene of ['overview', 'pricing', 'roi', 'accounting', 'compare', 'budget']) {
-    const p = await ctx.newPage();
-    await p.goto(`${benchUrl(scene, 4)}&str=3`, { waitUntil: 'networkidle' });
-    await p.waitForTimeout(1200);
-    const r = await p.evaluate(() => ({
-      tax: [...document.querySelectorAll('[data-fact="tax-year"]')].map(e => e.getAttribute('data-fact-value')),
-      // Τα μαλακά ενωτικά του συλλαβιστή δεν είναι γράμματα.
-      text: (document.querySelector('.app-content')?.innerText || '').replace(/\u00AD/g, '').replace(/\s+/g, ' '),
-    }));
-    await p.close();
-    ok(`${v.name}: ${scene} με τρία βραχυχρόνια, κανένα ποσό φόρου ενοικίων`, r.tax.length === 0, r.tax.join(' · '));
-    // Ο Προϋπολογισμός γράφει καθαρό βραχυχρόνιας μόνο σε μήνα με διαμονές.
-    if (scene !== 'budget') ok(`${v.name}: ${scene} με τρία βραχυχρόνια, γράφει «πριν από τον φόρο εισοδήματος»`, /πριν από τον φόρο εισοδήματος/i.test(r.text));
-  }
   await ctx.close();
 }
 await browser.close();

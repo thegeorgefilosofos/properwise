@@ -21,7 +21,7 @@ const EARLY_REST = PLAN_ORDER.filter(p => hasEarlyAccess(p) && p !== FIRST_IN_LI
 const list = (xs: string[]) => (xs.length <= 1 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 const KIND_WORD: Record<string, string> = {
-  document: 'Document', tenant: 'Tenant', bill: 'Bill', rent: 'Rent received', expense: 'Expense', event: 'Installment',
+  document: 'Document', tenant: 'Tenant', bill: 'Bill', rent: 'Rent received', expense: 'Expense', event: 'Instalment',
 };
 const FIELD_WORD: Record<string, string> = {
   amount: 'amount', date: 'date', doc_date: 'date', issue_date: 'issue date', due_date: 'due date',

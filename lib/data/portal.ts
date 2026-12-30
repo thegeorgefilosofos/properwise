@@ -41,13 +41,6 @@ export async function link(db: Db, propertyId: string, userId: string): Promise<
     .eq('property_id', propertyId).eq('user_id', userId).maybeSingle());
 }
 
-/** Ο σύνδεσμος από το κουπόνι του, για τον διακομιστή. ΜΟΝΟ με πελάτη υπηρεσίας. */
-export type TokenLink = Pick<PortalLinksRow, 'property_id' | 'user_id' | 'tenant_id' | 'active' | 'expires_at'>;
-export async function byToken(db: Db, token: string): Promise<{ data: TokenLink | null; error: DbError | null }> {
-  const { data, error } = await db.from(TABLE).select('property_id,user_id,tenant_id,active,expires_at').eq('token', token).maybeSingle();
-  return { data: (data as TokenLink | null) ?? null, error: error as DbError | null };
-}
-
 /** Η διεύθυνση πληρωμής που δείχνει η πύλη στον μισθωτή. */
 export function savePaymentLink(
   db: Db, propertyId: string, userId: string, value: string,

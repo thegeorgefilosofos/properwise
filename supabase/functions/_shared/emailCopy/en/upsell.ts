@@ -76,7 +76,7 @@ export const UPSELL: Record<string, CopyFn> = {
 
   value_left: (c) => {
     const proof = has(c.collected)
-      ? p(`Through PROPERWISE you have already organized <b>${eur(c.collected)}</b> in collections. Imagine the same clear picture in your bookkeeping, taxes and reports.`)
+      ? p(`Through PROPERWISE you have already organised <b>${eur(c.collected)}</b> in collections. Imagine the same clear picture in your bookkeeping, taxes and reports.`)
       : p('You use part of what PROPERWISE offers. The rest is waiting, ready to save you time.')
     return { subject: 'You’re leaving value unused', html: shell({
       preheader: 'See what is left untapped in your plan.',

@@ -9,7 +9,7 @@
 // έπρεπε — ή, χειρότερα, κόβεται με κωδικό που έπρεπε να περάσει και δεν
 // καταλαβαίνει γιατί, γιατί η λίστα του δείχνει όλα πράσινα.
 // ═══════════════════════════════════════════════════════════════════════════
-import { checkPassword, passwordMissing, PASSWORD_RULE, PASSWORD_RULES_ATTR, PASSWORD_MIN_LENGTH, PASSWORD_MIN_LABEL, PASSWORD_MSG, suggestPassword } from './password';
+import { checkPassword, passwordMissing, PASSWORD_RULE, PASSWORD_RULES_ATTR, PASSWORD_MIN_LENGTH, PASSWORD_MIN_LABEL, PASSWORD_MSG } from './password';
 
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean) => { if (cond) { pass++ } else { fail++; console.error('✗ ' + name) } };
@@ -89,16 +89,6 @@ ok('ποτέ κόμμα πριν από «και»', ['kalimeraaa', 'kalimera202
 // Ο κανόνας λέγεται ΠΡΙΝ από την πληκτρολόγηση, με τον αριθμό από τη σταθερά.
 ok('ο κανόνας λέει το πραγματικό ελάχιστο', PASSWORD_RULE.includes(String(PASSWORD_MIN_LENGTH)));
 ok('ο κανόνας χωρίς κόμμα πριν από «και»', !/,\sκαι/.test(PASSWORD_RULE));
-// Ο έτοιμος κωδικός περνά ΠΑΝΤΑ τον κανόνα και δεν επαναλαμβάνεται.
-{
-  const many = Array.from({ length: 2000 }, () => suggestPassword());
-  ok('ο προτεινόμενος περνά τον κανόνα, 2000 στους 2000', many.every(p => checkPassword(p).ok && passwordMissing(p) === ''));
-  ok('ο προτεινόμενος δεν επαναλαμβάνεται', new Set(many).size === many.length);
-  // Κάθε ψηφίο βγαίνει περίπου το ίδιο συχνά: 8.000 ψηφία, αναμενόμενα 800 το καθένα.
-  const digits = many.flatMap(p => [...p.slice(-4)]);
-  ok('ο προτεινόμενος: ψηφία χωρίς προτίμηση', [...'0123456789'].every(d => { const n = digits.filter(x => x === d).length; return n > 620 && n < 980; }));
-  ok('ο προτεινόμενος διαβάζεται', many.every(p => /^[A-Z][a-z]{3}-[a-z]{4}-[a-z]{4}-\d{4}$/.test(p)));
-}
 // Η γεννήτρια κωδικών του iOS διαβάζει το passwordrules: ίδιο ελάχιστο, ίδιες κλάσεις.
 ok('passwordrules: ίδιο ελάχιστο και οι τέσσερις κλάσεις',
   PASSWORD_RULES_ATTR.includes(`minlength: ${PASSWORD_MIN_LENGTH}`) && ['lower', 'upper', 'digit', 'special'].every(k => PASSWORD_RULES_ATTR.includes(`required: ${k}`)));

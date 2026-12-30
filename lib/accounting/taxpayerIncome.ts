@@ -15,11 +15,8 @@
 // του κοινού υπολογισμού (propertyIncome). Το τρέχον ακίνητο δίνεται απ' έξω,
 // ώστε η οθόνη να φορολογεί τον αριθμό που δείχνει.
 // ═══════════════════════════════════════════════════════════════════════════
-import { sameTaxpayer, shortTermCountOf, taxpayerOf, ACCOUNT_HOLDER, type TaxpayerProperty } from './taxpayer'
-import { isStrBusinessIncome } from '../billing/greekTax'
-import { rentIncomeOf } from '../rent/split'
-import { roundHalfUp } from '../core/money'
-import { readStatus, writeStatus, type PropertyStatus, type StatusRow } from '../property/status'
+import { sameTaxpayer, type TaxpayerProperty } from './taxpayer'
+import { readStatus, type StatusRow } from '../property/status'
 import { taxIncomeOf, type TaxIncomeRow } from '../facts/taxIncome'
 import { ownerShareOfAmount } from '../expenses/sharing'
 import type { RentSource } from '../billing/consolidate'
@@ -63,68 +60,26 @@ export interface TaxpayerSourcesInput {
   props: readonly TaxpayerPropInput[]
   /** Το ακίνητο της οθόνης, με τον αριθμό που δείχνει η ίδια. */
   current: RentSource
-  /** Η οθόνη δοκιμάζει άλλο είδος μίσθωσης για το τρέχον (Αποδόσεις): μετρά αυτό, όχι η δηλωμένη κατάσταση. */
-  scenario?: boolean
   /** Οι καρτέλες «Ιδιοκτήτης» του Πελατολογίου· `null` για ιδιώτη. */
   ownerClientIds: ReadonlySet<string> | null
   income: ReadonlyMap<string, OtherPropertyIncome>
   year: number
   today: string
-  /**
-   * Φυσικό πρόσωπο ο κάτοχος του λογαριασμού (`isIndividualTaxpayer`)· χωρίς
-   * τιμή, ναι. Για ακίνητο ιδιοκτήτη-πελάτη δεν μετρά: ο φορολογούμενος είναι ο πελάτης.
-   */
-  individual?: boolean
 }
 
-/**
- * ΤΟ ΜΕΡΟΣ ΠΟΥ ΜΕΝΕΙ ΣΤΗΝ ΚΛΙΜΑΚΑ ΕΝΟΙΚΙΩΝ, ΟΤΑΝ Η ΒΡΑΧΥΧΡΟΝΙΑ ΕΙΝΑΙ ΕΠΙΧΕΙΡΗΜΑΤΙΚΗ.
- *
- * Το άρθρο 39Α ΚΦΕ μιλά για «το εισόδημα που αποκτούν από βραχυχρόνια μίσθωση».
- * Τα μισθώματα μιας μακροχρόνιας μίσθωσης του ίδιου ακινήτου μέσα στη χρονιά
- * μένουν εισόδημα από ακίνητη περιουσία. Δηλωμένο βραχυχρόνιο: οι δόσεις που
- * έχουν καταχωρηθεί για το έτος, πληρωμένες ή όχι (δεδουλευμένα, όπως στη
- * Λογιστική). Κάθε άλλη κατάσταση: η κοινή βάση, χωρίς τις διαμονές.
- */
-export function longTermPartOf(status: PropertyStatus, row: TaxIncomeRow | undefined, year: number, today: string): number {
-  if (status !== 'rent_short') return taxIncomeOf(status, { ...row, stays: [] }, year, today).annual
-  return roundHalfUp((row?.rents ?? []).filter(r => (r.period_year ?? year) === year).reduce((s, r) => s + rentIncomeOf(r), 0), 2)
-}
-
-/** Είναι επιχειρηματικό το εισόδημα βραχυχρόνιας του φορολογούμενου του `propertyId`; */
-export function strBusinessFor(i: Pick<TaxpayerSourcesInput, 'props' | 'ownerClientIds' | 'year' | 'individual'> & { propertyId: string }): boolean {
-  const cur = i.props.find(p => p.id === i.propertyId)
-  const holder = !i.ownerClientIds || !cur || taxpayerOf(cur, i.ownerClientIds) === ACCOUNT_HOLDER
-  return isStrBusinessIncome({
-    year: i.year, shortTermCount: shortTermCountOf(i.props, i.propertyId, i.ownerClientIds),
-    individual: holder ? i.individual : undefined,
-  })
-}
-
-/**
- * Οι πηγές ενοικίου του φορολογούμενου του τρέχοντος ακινήτου, για τον
- * `consolidateRentTax`. Όταν η βραχυχρόνια είναι επιχειρηματικό εισόδημα, τα
- * βραχυχρόνια σημαίνονται `strBusiness` και στην κλίμακα μπαίνει μόνο το
- * μακροχρόνιο μέρος τους (`longTermPartOf`), συνήθως μηδέν.
- */
+/** Οι πηγές ενοικίου του φορολογούμενου του τρέχοντος ακινήτου, για τον `consolidateRentTax`. */
 export function taxpayerRentSources(i: TaxpayerSourcesInput): RentSource[] {
-  const cur = i.props.find(p => p.id === i.current.id)
-  // Το σενάριο των Αποδόσεων αλλάζει το είδος μίσθωσης του τρέχοντος, άρα και το πλήθος.
-  const curShort = !!i.current.shortTerm
-  const props = i.scenario ? i.props.map(p => p === cur ? { ...p, ...writeStatus(curShort ? 'rent_short' : 'rent_long') } : p) : i.props
-  const business = strBusinessFor({ ...i, props, propertyId: i.current.id })
-  const sourceOf = (id: string, status: PropertyStatus, annual: number, shortTerm: boolean, pct: number, viaBank: boolean): RentSource => {
-    const strBusiness = business && shortTerm
+  const mine = sameTaxpayer(i.props, i.current.id, i.ownerClientIds)
+  const others = mine.filter(p => p.id !== i.current.id).map(p => {
+    const o = i.income.get(p.id)
+    const inc = taxIncomeOf(readStatus(p), o, i.year, i.today)
     return {
-      id, shortTerm, rentsPaidViaBank: viaBank,
-      annualRent: ownerShareOfAmount(strBusiness ? (i.scenario && id === i.current.id ? 0 : longTermPartOf(status, i.income.get(id), i.year, i.today)) : annual, pct),
-      ...(strBusiness ? { strBusiness } : null),
+      id: p.id,
+      annualRent: ownerShareOfAmount(inc.annual, ownershipPctOf(p)),
+      shortTerm: readStatus(p) === 'rent_short' || inc.basis === 'stays',
+      rentsPaidViaBank: o?.viaBank ?? true,
     }
-  }
-  const others = sameTaxpayer(i.props, i.current.id, i.ownerClientIds).filter(p => p.id !== i.current.id).map(p => {
-    const o = i.income.get(p.id), status = readStatus(p)
-    const inc = taxIncomeOf(status, o, i.year, i.today)
-    return sourceOf(p.id, status, inc.annual, status === 'rent_short' || inc.basis === 'stays', ownershipPctOf(p), o?.viaBank ?? true)
   })
-  return [sourceOf(i.current.id, readStatus(cur), i.current.annualRent, curShort, ownershipPctOf(cur), i.current.rentsPaidViaBank ?? true), ...others]
+  const cur = i.props.find(p => p.id === i.current.id)
+  return [{ ...i.current, annualRent: ownerShareOfAmount(i.current.annualRent, ownershipPctOf(cur)) }, ...others]
 }

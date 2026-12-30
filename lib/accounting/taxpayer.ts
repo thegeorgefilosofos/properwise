@@ -17,8 +17,6 @@
 // σύνδεση ή με σύνδεση σε άλλο τύπο ανήκει στον κάτοχο του λογαριασμού.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { readStatus, type StatusRow } from '../property/status'
-
 /** Κλειδί για τα ακίνητα του ίδιου του κατόχου του λογαριασμού. */
 export const ACCOUNT_HOLDER = '__self__'
 
@@ -50,24 +48,4 @@ export function sameTaxpayer<T extends TaxpayerProperty>(
   const current = props.find(p => p.id === propertyId)
   const key = current ? taxpayerOf(current, ownerClientIds) : ACCOUNT_HOLDER
   return props.filter(p => taxpayerOf(p, ownerClientIds) === key)
-}
-
-/**
- * ΠΟΣΑ ΒΡΑΧΥΧΡΟΝΙΑ ΕΧΕΙ Ο ΦΟΡΟΛΟΓΟΥΜΕΝΟΣ ΤΟΥ `propertyId`: Η ΜΟΝΗ ΜΕΤΡΗΣΗ (27/12/2026).
- *
- * Τρεις οθόνες μετρούσαν με τρεις τρόπους. Η Λογιστική μετρούσε τα ακίνητα του
- * φορολογούμενου από την κατάστασή τους· η Τιμολόγηση, η Πληρότητα και ο
- * Προϋπολογισμός μετρούσαν στη βάση το `rental_mode = 'short_term'` όλου του
- * λογαριασμού: έχαναν τα παλιά ακίνητα με σκέτο `status_detail = 'seasonal'` και
- * ένωναν ιδιοκτήτες-πελάτες. Από αυτό το πλήθος κρέμεται πλέον αν υπάρχει φόρος
- * ενοικίων, οπότε βγαίνει μόνο από εδώ.
- *
- * ΜΕΤΡΑ Η ΔΗΛΩΜΕΝΗ ΚΑΤΑΣΤΑΣΗ, ΟΧΙ ΟΙ ΔΙΑΜΟΝΕΣ. Ακίνητο που έφυγε από τη
- * βραχυχρόνια μέσα στη χρονιά δεν μετρά: ο νόμος λέει «εκμισθώνουν τρία (3) ή
- * περισσότερα ακίνητα» χωρίς να λέει πότε μέσα στο έτος. Το ερώτημα μένει ανοιχτό.
- */
-export function shortTermCountOf(
-  props: readonly (TaxpayerProperty & StatusRow)[], propertyId: string, ownerClientIds: ReadonlySet<string> | null,
-): number {
-  return sameTaxpayer(props, propertyId, ownerClientIds).filter(p => readStatus(p) === 'rent_short').length
 }

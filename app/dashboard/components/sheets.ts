@@ -35,11 +35,6 @@ export const downloadXlsx = async (
   ...a: Args<typeof import('./exportXlsx')['downloadXlsx']>
 ) => (await import('./exportXlsx')).downloadXlsx(...a);
 
-/** Το πρότυπο της εισαγωγής από Excel. */
-export const downloadSheetTemplate = async (
-  ...a: Args<typeof import('./sheetTemplate')['downloadSheetTemplate']>
-) => (await import('./sheetTemplate')).downloadSheetTemplate(...a);
-
 /** Κατέβασμα έτοιμου βιβλίου εργασίας. */
 export const downloadWorkbook = async (
   ...a: Args<typeof import('./xlsxStyle')['downloadWorkbook']>

@@ -173,8 +173,7 @@ for (const books of ['single_entry', 'double_entry'] as const) {
 {
   const r = requirementsFor(ctx({ statuses: ['disputed'] }));
   ok('δικαστικά έγγραφα', ids(r).includes('legal_docs'));
-  // Κρίνει η ΕΚΔΟΣΗ της διαταγής, όχι η αίτηση (άρθρο 39 παρ. 4 ΚΦΕ).
-  ok('η σειρά των ενεργειών λέγεται', traps(r).some(t => t.trap.includes('πότε εκδόθηκε η διαταγή')));
+  ok('η σειρά των ενεργειών λέγεται', traps(r).some(t => t.trap.includes('ημερομηνία κατάθεσης')));
 }
 
 // ═══ ΠΟΛΛΑ ΑΚΙΝΗΤΑ, ΔΙΑΦΟΡΕΤΙΚΕΣ ΚΑΤΑΣΤΑΣΕΙΣ ════════════════════════════

@@ -36,7 +36,6 @@ import * as billing from '@/lib/data/billing';
 import { readEnfiaCounts } from '@/lib/calendar/enfiaTotals';
 import { enfiaYear, ENFIA_DEFAULTS, type EnfiaSettings } from '@/lib/facts/enfia';
 import { propertyRentTax } from '@/lib/facts/rentTax';
-import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
 import { taxpayerScope } from '@/lib/facts/taxpayer';
 import { targetMonthlyOf } from '@/lib/facts/taxIncome';
 import { greekPropertyTaxObligations, taxProfileOf, CONFIDENCE_LABEL, type PropertyTaxProfile, type TaxObligation } from '@/lib/tax/greekTaxCalendar';
@@ -299,10 +298,7 @@ async function getRentTax(ctx: ToolCtx, input: { year: number }): Promise<ToolOu
   const c = r.consolidated;
   const nameOf = new Map(props.rows.map(p => [p.id, p.name]));
   const shares = c.perProperty.filter(s => s.annualRent > 0);
-  // ΤΑ ΒΡΑΧΥΧΡΟΝΙΑ ΤΟΥ ΑΡΘΡΟΥ 39Α ΔΕΝ ΕΧΟΥΝ ΠΟΣΟ ΦΟΡΟΥ: λέγεται ποια είναι και γιατί.
-  const strNote = r.strBusinessIds.length
-    ? `${r.strBusinessIds.map(id => nameOf.get(id) ?? id).join(', ')}: ${STR_BUSINESS_LABELS.note()}` : '';
-  if (!shares.length) return { text: strNote || `Φόρος ενοικίων ${year}: ${NO_RECORD}` };
+  if (!shares.length) return { text: `Φόρος ενοικίων ${year}: ${NO_RECORD}` };
   const calc: NoaCalcRow[] = [
     { label: 'Μεικτά ενοίκια', value: fe(c.totalAnnualRent) },
     { label: 'Φορολογητέο', value: fe(c.totalTaxable) },
@@ -315,7 +311,6 @@ async function getRentTax(ctx: ToolCtx, input: { year: number }): Promise<ToolOu
       `Φόρος ενοικίων ${year}: ${fe(c.totalTax)}`,
       `Μεικτά: ${fe(c.totalAnnualRent)}`, `Φορολογητέο: ${fe(c.totalTaxable)}`,
       ...shares.map(s => `${nameOf.get(s.id) ?? s.id}: μεικτά ${fe(s.annualRent)}, φόρος ${fe(s.taxShare)}`),
-      strNote,
       r.income.estimated ? 'Το εισόδημα της χρονιάς είναι εν μέρει εκτίμηση (προβολή ή στόχος).' : '',
     ].filter(Boolean).join('\n'),
     source: { id: `renttax:${year}`, kind: 'record', label: `Ενοίκια ${year}`, title: `Εισόδημα από ενοίκια ${year}`, fields, open: { tab: 'accounting', label: 'Άνοιγμα στη Λογιστική' } },

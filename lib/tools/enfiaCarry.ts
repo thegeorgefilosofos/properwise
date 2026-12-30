@@ -29,11 +29,11 @@
 // ξαναβγάζει ακριβώς το ποσό του υπολογιστή (`enfiaCarrySettings`). Αλλιώς δεν
 // γράφεται τίποτα: καλύτερα κενή φόρμα παρά άλλο ποσό με την υπογραφή μας.
 // ═══════════════════════════════════════════════════════════════════════════
-import { ENFIA_ACTION, SPEC } from './enfiaSpec'
+import { SPEC } from './enfiaSpec'
 import { readTool, toolQuery, type ToolValues } from './permalink'
 import { parseAmount } from '@/lib/core/greek'
 import {
-  estimateENFIA, taxableValueArt6, zoneKeyFromPricePerSqm, enfiaFloorKeyFromValue, ENFIA_FLOOR_COEF, ENFIA_AGE_BANDS,
+  estimateENFIA, zoneKeyFromPricePerSqm, enfiaFloorKeyFromValue, ENFIA_FLOOR_COEF, ENFIA_AGE_BANDS,
   type ENFIAResult,
 } from '@/lib/billing/enfia'
 import { enfiaFromSettings } from '@/lib/facts/enfiaForm'
@@ -41,7 +41,7 @@ import type { EnfiaSettings } from '@/lib/facts/enfia'
 import { HOME } from '@/lib/auth/redirect'
 
 /** Η τιμή του `action` που ζητά τη συνέχεια από τον υπολογιστή ΕΝΦΙΑ. */
-export { ENFIA_ACTION }
+export const ENFIA_ACTION = 'enfia'
 
 /** Τα μόνα κλειδιά που περνούν από τον υπολογιστή στον πίνακα. */
 export const ENFIA_KEYS = Object.keys(SPEC) as (keyof typeof SPEC)[]
@@ -60,13 +60,8 @@ export interface EnfiaInputs {
   own: number
   /** Βοηθητικοί χώροι, τ.μ. */
   aux: number
-  /**
-   * Φορολογητέα αξία ολόκληρου του ακινήτου και το μερίδιο του ιδιοκτήτη. Βγαίνει
-   * από το άρθρο 6 ν. 5219/2025 (`taxableValueArt6`) ή, όταν ο επισκέπτης έχει το
-   * εκκαθαριστικό, είναι αυτή που έγραψε.
-   */
+  /** Αξία ολόκληρου του ακινήτου (τ.μ. × τιμή ζώνης) και το μερίδιο του ιδιοκτήτη. */
   value: number
-  valueFrom: 'article6' | 'statement'
   share: number
 }
 
@@ -88,15 +83,11 @@ export function enfiaInputs(v: EnfiaValues): EnfiaInputs | null {
   // Κενό ή μηδέν σημαίνει ολόκληρο: το άδειο πεδίο γράφεται «0» στη διεύθυνση
   // (lib/tools/permalink.ts) και δεν επιτρέπεται να μηδενίσει τον φόρο.
   const own = Math.min(100, Math.max(1, amount(v.pososto) || 100))
-  const aux = amount(v.voith)
-  // Η ΟΛΟΚΛΗΡΗ αξία κρίνει τον πρόσθετο φόρο και το ΜΕΡΙΔΙΟ τη μείωση και την
-  // προσαύξηση (η μέτρηση στο app/ypologismos-enfia/EnfiaCalculator.tsx).
-  const stated = amount(v.axia ?? '')
-  const value = stated || taxableValueArt6({ sqm, auxSqm: aux, pricePerSqm: price, floor: v.orofos, ageKey: v.palaiotita })
-  return {
-    sqm, price, zone, floor: v.orofos, age: v.palaiotita, own, aux, value,
-    valueFrom: stated ? 'statement' : 'article6', share: value * (own / 100),
-  }
+  // Αντικειμενική αξία κατά προσέγγιση: τ.μ. × τιμή ζώνης. Η ΟΛΟΚΛΗΡΗ αξία
+  // κρίνει τον πρόσθετο φόρο και το ΜΕΡΙΔΙΟ τη μείωση και την προσαύξηση (η
+  // εξήγηση και η μέτρηση στο app/ypologismos-enfia/EnfiaCalculator.tsx).
+  const value = sqm * price
+  return { sqm, price, zone, floor: v.orofos, age: v.palaiotita, own, aux: amount(v.voith), value, share: value * (own / 100) }
 }
 
 /** Ο ΕΝΦΙΑ του υπολογιστή για αυτά τα στοιχεία. */
@@ -160,7 +151,6 @@ const VALID: Record<keyof typeof SPEC, (s: string) => boolean> = {
   // Ποσοστό: έως 100. Το 0 είναι το άδειο πεδίο της διεύθυνσης (= ολόκληρο).
   pososto: s => isAmount(s) && (parseAmount(s) ?? 0) <= 100,
   voith: isAmount,
-  axia: isAmount,
 }
 
 /**
@@ -189,14 +179,13 @@ export function readEnfiaCarry(params: URLSearchParams): EnfiaCarry | null {
 
 /**
  * Ο όροφος του υπολογιστή στην ετικέτα του οδηγού, μόνο όπου η αντιστοίχιση
- * είναι ένα προς ένα. Το «6ος και άνω» είναι πολλοί όροφοι στον οδηγό: δεν
- * μαντεύουμε ποιος, το πεδίο μένει κενό.
+ * είναι ένα προς ένα. Το «4ος και 5ος» και το «6ος και άνω» είναι δύο ορόφοι ο
+ * καθένας στον οδηγό: δεν μαντεύουμε ποιος, το πεδίο μένει κενό.
  * Η επιστροφή ελέγχεται (enfiaCarry.test.ts): η ετικέτα ξαναδιαβάζεται από τη
  * μηχανή στο ΙΔΙΟ κλειδί.
  */
 const WIZARD_FLOOR: Partial<Record<string, string>> = {
   basement: 'Υπόγειο', ground: 'Ισόγειο', first: '1ος', second: '2ος', third: '3ος',
-  fourth: '4ος', fifth: '5ος',
 }
 
 /** Ό,τι προσυμπληρώνει ο οδηγός προσθήκης ακινήτου. */
@@ -211,8 +200,11 @@ export function enfiaCarryWizard(i: EnfiaInputs): EnfiaWizardInitial {
   }
 }
 
-/** Αριθμός ως κείμενο για πεδίο φόρμας, στο λεπτό και χωρίς ουρές κινητής υποδιαστολής. */
-const field = (n: number): string => String(Math.round(n * 100) / 100)
+/** Αριθμός ως κείμενο για πεδίο φόρμας, χωρίς ουρές κινητής υποδιαστολής. */
+const field = (n: number): string => {
+  const r = Math.round(n * 100) / 100
+  return Math.abs(r - n) < 1e-9 ? String(r) : String(n)
+}
 
 /** Τα στοιχεία του ακινήτου όπως αποθηκεύτηκαν από τον οδηγό. */
 export interface SavedFacts { sqm?: number | string | null; ownership?: number | string | null }

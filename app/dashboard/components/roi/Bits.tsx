@@ -39,7 +39,7 @@ export const toolNote: React.CSSProperties = { fontSize: 'var(--fs-xs)', color: 
 // ΟΙ ΣΤΗΛΕΣ ΑΠΟ ΤΟ ΠΛΑΤΟΣ, ΟΧΙ ΚΑΡΦΩΜΕΝΕΣ ΣΕ ΔΥΟ. Στα 320 η δεύτερη στήλη
 // έμενε ~80 και το «Επανεπένδυση» έβγαινε έξω από την κάρτα· τώρα κάθε
 // στοιχείο θέλει 140, οπότε στα 320 πάνε ένα κάτω από το άλλο.
-export const roiFoot: React.CSSProperties = { display: 'grid', textAlign: 'center', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '6px 20px', paddingTop: 10, borderTop: '1px solid var(--border-subtle)' };
+export const roiFoot: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '6px 20px', paddingTop: 10, borderTop: '1px solid var(--border-subtle)' };
 export const roiGrow: React.CSSProperties = { flex: '1 0 12px' };
 // Η κεφαλίδα της κάρτας έχει το ύψος του κουμπιού που μπορεί να κάθεται δίπλα
 // της, ώστε οι τίτλοι δύο καρτών να είναι στην ίδια γραμμή με ή χωρίς αυτό.

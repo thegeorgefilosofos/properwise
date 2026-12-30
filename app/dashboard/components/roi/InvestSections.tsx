@@ -8,7 +8,6 @@
 // (μόχλευση, συναλλαγή, σενάρια) γίνονται επίσης στην καρτέλα, μία φορά, γιατί
 // τους διαβάζουν και τα πλακίδια και οι δύο αναφορές.
 // ═══════════════════════════════════════════════════════════════════════════
-import { Dots } from '@/components/DotRow';
 import { T, fe, fp, fn, fixedCols, Tile, widestOf, Btn } from '@/components/Theme';
 import { NumberInput, fieldLabelStyle, SegmentControl } from '../UIComponents';
 import type { CompoundResult, DealResult, LeverageResult } from '@/lib/market/returns';
@@ -380,7 +379,7 @@ export function SensitivitySection({ scenarios, term, breakEvenOcc }: {
                 <tr key={s.key} style={{ background: s.key === 'base' ? 'var(--bg-elevated)' : undefined }}>
                   <th scope="row" style={s.key === 'base' ? { background: 'var(--bg-elevated)' } : undefined}>
                     <p style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', margin: 0, fontFamily: SANS }}>{RO ? RO.sensLabel[s.key] ?? s.label : s.label}</p>
-                    <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '1px 0 0', fontFamily: SANS }}><Dots>{RO ? sensNoteEn(RO, s.key) ?? s.note : s.note}</Dots></p>
+                    <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '1px 0 0', fontFamily: SANS }}>{RO ? sensNoteEn(RO, s.key) ?? s.note : s.note}</p>
                   </th>
                   {/* Η κεφαλίδα της γραμμής πιάνει δύο γραμμές, το ποσό μία:
                       με στοίχιση στην κορυφή —την προεπιλογή του `.po-table`—

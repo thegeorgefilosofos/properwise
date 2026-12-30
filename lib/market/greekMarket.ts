@@ -37,20 +37,9 @@ export const MARKET_DATA_ASOF = 'Ιούλιος 2026'
 // ζωή στις ζώνες της αναστολής). Επαληθεύτηκε 06/10/2026.
 //
 // ΤΟ ΕΥΡΟΣ ΑΥΤΟΥΣΙΟ ΑΠΟ ΤΟΥΣ ΟΔΗΓΟΥΣ: Α΄ Δημοτική Κοινότητα Θεσσαλονίκης, από
-// 01/07/2026. Οι οδηγοί (vraxyxronia-ama-prodiagrafes-2026,
+// 01/07/2026 έως 31/12/2026. Οι οδηγοί (vraxyxronia-ama-prodiagrafes-2026,
 // airbnb-takk-2026) γράφουν το μέτρο από αυτή τη σταθερά και το
 // lib/market/redZones.test.ts ελέγχει ότι το updates2026.ts λέει το ίδιο.
-//
-// Η ΛΗΞΗ ΚΑΙ ΤΩΝ ΔΥΟ ΖΩΝΩΝ ΕΙΝΑΙ ΠΛΕΟΝ 31/12/2027 (26/12/2026). ΚΥΑ 216515 ΕΞ
-// 2026, ΦΕΚ Β΄ 7842/23.12.2026, άρθρο μόνο (σελ. 84632): «Από την 1η Ιανουαρίου
-// 2025 έως την 31η Δεκεμβρίου 2027 δεν επιτρέπεται η εγγραφή για πρώτη φορά στο
-// Μητρώο Ακινήτων Βραχυχρόνιας Διαμονής για ακίνητα που βρίσκονται στο 1ο, 2ο
-// και 3ο Δημοτικό Διαμέρισμα του Δήμου Αθηναίων και από την 1η Ιουλίου 2026 έως
-// την 31η Δεκεμβρίου 2027 δεν επιτρέπεται η εγγραφή για πρώτη φορά […] για
-// ακίνητα που βρίσκονται στην Α’ Δημοτική Κοινότητα του Δήμου Θεσσαλονίκης.»
-// Ισχύς από τη δημοσίευση. Διαβάστηκε 26.12.2026 ΑΠΟ ΕΡΓΑΛΕΙΟ (pdftotext) στο
-// PDF του api.et.gr. Ήταν 31/12/2026 και στις δύο σταθερές.
-const STR_FREEZE_EXTENSION = { extension: 'ΚΥΑ 216515 ΕΞ 2026', fek: 'ΦΕΚ Β΄ 7842/23.12.2026', to: '2027-12-31' } as const
 const THESS_LAW = 'ν. 5313/2026'
 const THESS_ARTICLE = '5 παρ. 2'
 export const THESS_STR_FREEZE = {
@@ -59,16 +48,13 @@ export const THESS_STR_FREEZE = {
   /** Η ίδια, στη γενική: «πάγωμα …». */
   areaGen: 'Α΄ Δημοτικής Κοινότητας Θεσσαλονίκης',
   from: '2026-07-01',
-  to: STR_FREEZE_EXTENSION.to,
+  to: '2026-12-31',
   provision: 'άρθρο 111 παρ. 2Β ν. 4446/2016',
   /** Το άρθρο του ν. 5313/2026 που πρόσθεσε τις παρ. 2Β και 2Γ, χωρίς τη λέξη «άρθρο». */
   article: THESS_ARTICLE,
   law: THESS_LAW,
   addedBy: `άρθρο ${THESS_ARTICLE} ${THESS_LAW}`,
   fek: 'ΦΕΚ Α΄ 102/25.06.2026',
-  /** Η ΚΥΑ που παρέτεινε τη λήξη και το ΦΕΚ της. */
-  extension: STR_FREEZE_EXTENSION.extension,
-  extensionFek: STR_FREEZE_EXTENSION.fek,
   circular: 'Ο.3029/2026',
 } as const
 
@@ -79,22 +65,21 @@ export const THESS_STR_FREEZE = {
 // κάθε σημείο θα έλεγε άλλο. ΠΗΓΗ, όπως την έχουν ήδη οι οδηγοί και το
 // lib/legal/validity.ts (`str-freeze`): άρθρο 111 παρ. 2Α ν. 4446/2016, όπως
 // προστέθηκε με το άρθρο 29 παρ. 1 ν. 5162/2024· παράταση ως 31.12.2026 με την
-// ΚΥΑ 225563 ΕΞ 2025 (ΦΕΚ Β΄ 7200/31.12.2025) και ως 31.12.2027 με την ΚΥΑ
-// 216515 ΕΞ 2026 (`STR_FREEZE_EXTENSION`, πιο πάνω). Ο οδηγός ΑΜΑ τη διαβάζει
-// ήδη (δημοσιεύτηκε 27/10/2026).
+// ΚΥΑ 225563 ΕΞ 2025 (ΦΕΚ Β΄ 7200/31.12.2025). Ίδια τιμή με πριν· καμία αλλαγή
+// κανόνα. Ο οδηγός ΑΜΑ τη διαβάζει ήδη (δημοσιεύτηκε 27/10/2026).
 export const ATHENS_STR_FREEZE = {
   /** Η περιοχή, όπως τη γράφουν οι οδηγοί: «στο …». */
   area: '1ο, 2ο και 3ο δημοτικό διαμέρισμα της Αθήνας',
-  to: STR_FREEZE_EXTENSION.to,
+  to: '2026-12-31',
   provision: 'άρθρο 111 παρ. 2Α ν. 4446/2016',
   addedBy: 'άρθρο 29 παρ. 1 ν. 5162/2024',
-  extension: STR_FREEZE_EXTENSION.extension,
-  fek: STR_FREEZE_EXTENSION.fek,
+  extension: 'ΚΥΑ 225563 ΕΞ 2025',
+  fek: 'ΦΕΚ Β΄ 7200/31.12.2025',
 } as const
 
 /** Η προειδοποίηση των δεδομένων αγοράς, από την ίδια σταθερά με τους οδηγούς. */
 const THESS_FREEZE_NOTE =
-  `Στην ${THESS_STR_FREEZE.area} δεν γράφεται ακίνητο για πρώτη φορά στο Μητρώο Βραχυχρόνιας από ${grDate(THESS_STR_FREEZE.from)} έως ${grDate(THESS_STR_FREEZE.to)} (${THESS_STR_FREEZE.law}, παράταση με την ${THESS_STR_FREEZE.extension}). Έλεγξε σε ποια ανήκει το ακίνητο.`
+  `Στην ${THESS_STR_FREEZE.area} δεν δίνεται νέος ΑΜΑ για βραχυχρόνια από ${grDate(THESS_STR_FREEZE.from)} έως ${grDate(THESS_STR_FREEZE.to)} (${THESS_STR_FREEZE.law}). Έλεγξε σε ποια ανήκει το ακίνητο.`
 
 // ── Απόδοση/τιμές ανά περιοχή (μακροχρόνια μίσθωση, μεικτή απόδοση) ──────────
 export type RegionTag = 'metro' | 'airport' | 'port' | 'island' | 'city' | 'suburb' | 'center' | 'tourist'
@@ -320,7 +305,7 @@ export interface ShortTermStat {
 // ΜΟΝΟ την Α΄ Δημοτική Κοινότητα· το προφίλ `thess` το δανείζονται και άλλες πόλεις
 // (ST_ALIAS στο app/dashboard/components/roi/model.ts), οπότε όποιος τη διαβάσει κρίνει με το ακριβές κλειδί.
 export const SHORT_TERM: ShortTermStat[] = [
-  { key: 'ath_center', label: 'Κέντρο Αθήνας', occupancy: 58, adr: 76, annualRevenue: 16000, grossYield: 8, longTermYield: 5.0, redZone: true, note: `Στο ${ATHENS_STR_FREEZE.area} δεν γράφεται ακίνητο για πρώτη φορά στο Μητρώο Βραχυχρόνιας ως ${grDate(ATHENS_STR_FREEZE.to)}. Έλεγξε σε ποιο ανήκει το ακίνητο.` },
+  { key: 'ath_center', label: 'Κέντρο Αθήνας', occupancy: 58, adr: 76, annualRevenue: 16000, grossYield: 8, longTermYield: 5.0, redZone: true, note: `Στο ${ATHENS_STR_FREEZE.area} δεν δίνεται νέος ΑΜΑ ως ${grDate(ATHENS_STR_FREEZE.to)}. Έλεγξε σε ποιο ανήκει το ακίνητο.` },
   { key: 'ath_riviera', label: 'Αθηναϊκή Ριβιέρα', occupancy: 55, adr: 70, annualRevenue: 14000, grossYield: 6, longTermYield: 3.8, note: 'Εκτός κόκκινης ζώνης· επιτρέπονται νέα μητρώα ακινήτων· βασικός διαφοροποιητής έναντι του κέντρου.' },
   { key: 'thess', label: 'Θεσσαλονίκη', occupancy: 62, adr: 62, annualRevenue: 14000, grossYield: 7, longTermYield: 4.4, redZone: true, note: THESS_FREEZE_NOTE },
   { key: 'mykonos_santorini', label: 'Μύκονος / Σαντορίνη', occupancy: 62, adr: 221, annualRevenue: 50000, grossYield: 5, longTermYield: 3.5, note: 'Τεράστια έσοδα, με μέση τιμή Αυγούστου πάνω από 360,00€ τη νύχτα, αλλά πολύ υψηλή τιμή αγοράς, άρα η % απόδοση μέτρια. Ακραία εποχικότητα, πέντε με έξι μήνες.' },

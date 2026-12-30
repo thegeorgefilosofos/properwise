@@ -38,7 +38,7 @@ export function e9Line(): E9Line {
 
 export interface EnfiaStep {
   year: number; annual: number; sqm: number;
-  zoneTax: number; floorCoef: number; ageCoef: number; facadeCoef: number; reductionPct: number;
+  zoneTax: number; floorCoef: number; ageCoef: number; reductionPct: number;
 }
 
 /** Ο ΕΝΦΙΑ του παραδείγματος για τη χρονιά, με τους παράγοντες του κύριου φόρου. */
@@ -46,14 +46,14 @@ export function enfiaStep(year: number): EnfiaStep {
   const d = demoEnfia(year);
   return {
     year, annual: d.result.annual, sqm: DEMO_PROPERTY.sqm,
-    zoneTax: d.zoneTax, floorCoef: d.floorCoef, ageCoef: d.ageCoef, facadeCoef: d.facadeCoef, reductionPct: d.result.reductionPct,
+    zoneTax: d.zoneTax, floorCoef: d.floorCoef, ageCoef: d.ageCoef, reductionPct: d.result.reductionPct,
   };
 }
 
 /** Οι τιμές της ανάλυσης του βήματος 2, με τη γραφή του υπολογιστή ΕΝΦΙΑ
- *  (app/ypologismos-enfia): τετραγωνικά, βασικός φόρος ζώνης ανά τ.μ., οι τρεις
+ *  (app/ypologismos-enfia): τετραγωνικά, βασικός φόρος ζώνης ανά τ.μ., οι δύο
  *  συντελεστές και η αυτόματη μείωση, όταν υπάρχει. */
-export interface EnfiaValues { sqm: string; zoneTax: string; floor: string; age: string; facade: string; reduction: string | null }
+export interface EnfiaValues { sqm: string; zoneTax: string; floor: string; age: string; reduction: string | null }
 
 export function enfiaValues(s: EnfiaStep, locale: 'el' | 'en'): EnfiaValues {
   const unit = locale === 'el' ? 'τ.μ.' : 'm²';
@@ -65,7 +65,6 @@ export function enfiaValues(s: EnfiaStep, locale: 'el' | 'en'): EnfiaValues {
     zoneTax: `${f.feRate(s.zoneTax)}/${unit}`,
     floor: f.fn(s.floorCoef, 2),
     age: f.fn(s.ageCoef, 2),
-    facade: f.fn(s.facadeCoef, 2),
     reduction: s.reductionPct > 0 ? `\u2212${f.fpRate(s.reductionPct)}` : null,
   };
 }

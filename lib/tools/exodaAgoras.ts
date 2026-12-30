@@ -6,19 +6,29 @@
 //
 // ΔΥΟ ΕΙΔΗ ΓΡΑΜΜΗΣ· Η ΔΙΑΦΟΡΑ ΤΟΥΣ ΦΑΙΝΕΤΑΙ:
 //
-//   · ΑΠΟ ΤΟΝ ΝΟΜΟ. Φόρος μεταβίβασης, ΦΠΑ νεόδμητου, τέλη Κτηματολογίου, κλίμακα
-//     συμβολαιογράφου, ΦΠΑ των υπηρεσιών. Οι συντελεστές ΔΕΝ γράφονται εδώ: έρχονται
-//     από το lib/accounting/transfer.ts, το ίδιο αρχείο που χρησιμοποιούν το Δάνειο και
+//   · ΑΠΟ ΤΟΝ ΝΟΜΟ. Φόρος μεταβίβασης, ΦΠΑ νεόδμητου, ΦΠΑ των υπηρεσιών. Οι συντελεστές ΔΕΝ γράφονται εδώ: έρχονται από το
+//     lib/accounting/transfer.ts, το ίδιο αρχείο που χρησιμοποιούν το Δάνειο και
 //     η Λογιστική. Κάθε γραμμή κουβαλά το κλειδί της πηγής της (`source`).
 //
-//   · ΑΠΟ ΤΟΝ ΧΡΗΣΤΗ. Μεσιτική αμοιβή, δικηγόρος, λοιπά: ελεύθερη συμφωνία, χωρίς
-//     τιμή στον νόμο. Ξεκινούν από μηδέν και όσα μένουν μηδέν λέγονται ρητά («δεν
-//     περιλαμβάνεται»), ώστε το σύνολο να μη διαβαστεί ως πλήρες όταν δεν είναι.
+//   · ΑΠΟ ΤΟΝ ΧΡΗΣΤΗ. Τέλη Κτηματολογίου, μεσιτική αμοιβή, συμβολαιογράφος,
+//     δικηγόρος, λοιπά. Δεν
+//     βρέθηκε επίσημη πηγή που να ορίζει ποσό ή ποσοστό που μπορούμε να
+//     επαληθεύσουμε, οπότε ο υπολογιστής ΔΕΝ βάζει δικό του αριθμό: ξεκινούν
+//     από μηδέν και όσα μένουν μηδέν λέγονται ρητά («δεν περιλαμβάνεται»), ώστε
+//     το σύνολο να μη διαβαστεί ως πλήρες όταν δεν είναι.
 //
-// ΚΤΗΜΑΤΟΛΟΓΙΟ ΚΑΙ ΣΥΜΒΟΛΑΙΟΓΡΑΦΟΣ ΥΠΟΛΟΓΙΖΟΝΤΑΙ (27/12/2026). Ως τότε έμεναν μηδέν
-// γιατί το ΦΕΚ «δεν άνοιξε από κανέναν δρόμο»: διαβάστηκαν το ΦΕΚ Β΄ 64/2026 (τέλη) και
-// τα ΦΕΚ Β΄ 13/2012 και 2170/2015 (αμοιβές). Ποσό γραμμένο από τον χρήστη υπερισχύει:
-// είναι η προσφορά του.
+// ΤΙ ΔΕΝ ΧΡΗΣΙΜΟΠΟΙΕΙΤΑΙ ΑΠΟ ΤΟ transfer.ts ΚΑΙ ΓΙΑΤΙ. Η `transferCosts` βάζει
+// κλίμακα συμβολαιογράφου (σημειωμένη εκεί «ΔΕΝ ΕΠΑΛΗΘΕΥΤΗΚΕ»), πάγιο
+// Κτηματολογίου 20€ και πιστοποιητικά 400€ (και τα δύο «ενδεικτικά») και
+// δικηγόρο 0,5%. Σε δημόσια σελίδα που γράφει πηγή δίπλα σε κάθε γραμμή αυτά
+// δεν στέκουν, οπότε εδώ καλούνται μόνο τα επαληθευμένα κομμάτια:
+// `transferTaxOn`, `firstHomeExemption` και οι σταθερές των συντελεστών.
+//
+// ΤΟ ΤΕΛΟΣ ΚΤΗΜΑΤΟΛΟΓΙΟΥ ΔΕΝ ΥΠΟΛΟΓΙΖΕΤΑΙ (27/10/2026). Το 5‰ του
+// `CADASTRE_RATE` (ΚΥΑ 2/2026, ΦΕΚ Β΄ 64/2026) βρέθηκε μόνο σε αποσπάσματα
+// τρίτων και σε σχέδιο διαβούλευσης· το ΦΕΚ δεν άνοιξε από κανέναν δρόμο. Ώσπου
+// να επαληθευτεί στο επίσημο κείμενο, το ποσό το γράφει ο χρήστης, όπως τη
+// δίνει η υπηρεσία υπολογισμού κτηματολογικών τελών.
 //
 // ΔΥΟ ΒΑΣΕΙΣ, ΟΧΙ ΜΙΑ. Ο φόρος μεταβίβασης επιβάλλεται στη μεγαλύτερη από
 // τίμημα και αντικειμενική (άρθρο 25 παρ. 1 ν. 5219/2025). Ο ΦΠΑ του νεόδμητου
@@ -27,7 +37,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { centsOr0 } from '@/lib/core/money'
 import {
-  transferTaxOn, firstHomeExemption, transferTaxRateFor, cadastreFee, notaryFee, TRANSFER_TAX_RATE, NEW_BUILD_VAT_RATE, SERVICES_VAT_RATE,
+  transferTaxOn, firstHomeExemption, transferTaxRateFor, TRANSFER_TAX_RATE, NEW_BUILD_VAT_RATE, SERVICES_VAT_RATE,
   type BuyerTaxResidence,
 } from '@/lib/accounting/transfer'
 
@@ -35,7 +45,7 @@ import {
  * Η ημέρα που ελέγχθηκαν οι πηγές της σελίδας στο κείμενο των ΦΕΚ. Είναι η
  * «Τελευταία ενημέρωση» της σελίδας και του χάρτη (app/pageUpdated.ts).
  */
-export const PURCHASE_SOURCES_CHECKED = '2026-12-27'
+export const PURCHASE_SOURCES_CHECKED = '2026-10-27'
 
 /** Τι αγοράζεται, όπως το ξεχωρίζει ο νόμος για τον φόρο. */
 export type BuyKind =
@@ -47,7 +57,7 @@ export type BuyKind =
   | 'newVat'
 
 /** Από πού βγαίνει μια γραμμή. Η οθόνη το γράφει με λέξεις και σύνδεσμο. */
-export type SourceKey = 'transferTax' | 'nonEuTransferTax' | 'newBuildVat' | 'servicesVat' | 'cadastre' | 'notaryScale' | 'user'
+export type SourceKey = 'transferTax' | 'nonEuTransferTax' | 'newBuildVat' | 'servicesVat' | 'user'
 
 export interface PurchaseInput {
   /** Το τίμημα του συμβολαίου. */
@@ -61,14 +71,12 @@ export interface PurchaseInput {
   children?: number
   /** Μεσιτική αμοιβή, ποσοστό του τιμήματος χωρίς ΦΠΑ (π.χ. 2 για 2%). */
   agentPct?: number
-  /** Αμοιβή συμβολαιογράφου χωρίς ΦΠΑ, όπως στην προσφορά του. Κενό: η κλίμακα του ΦΕΚ. */
+  /** Αμοιβή συμβολαιογράφου χωρίς ΦΠΑ, όπως στην προσφορά του. */
   notaryNet?: number
   /** Αμοιβή δικηγόρου χωρίς ΦΠΑ, όπως συμφωνήθηκε. */
   lawyerNet?: number
-  /** Τέλη Κτηματολογίου όπως τα δίνει η υπηρεσία. Κενό: τα τέλη του ΦΕΚ. */
+  /** Τέλη Κτηματολογίου όπως τα δίνει ο υπολογισμός του Κτηματολογίου. */
   cadastre?: number
-  /** Λειτουργεί Κτηματολόγιο στην περιοχή (6‰) ή ακόμη υποθηκοφυλακείο (5‰); Default ναι. */
-  cadastreOperates?: boolean
   /** Λοιπά έξοδα όπως τα πληρώνεις (πιστοποιητικά, μηχανικός, εκτίμηση). */
   other?: number
   /** Το ποσό του δανείου, για τα μετρητά που μένουν εκτός δανείου. */
@@ -107,9 +115,7 @@ export interface PurchaseResult {
   nonEuRate: boolean
   lines: PurchaseLine[]
   /** Οι γραμμές του χρήστη που έμειναν μηδέν: δεν περιλαμβάνονται στο σύνολο. */
-  missing: Array<'agent' | 'lawyer'>
-  /** Λειτουργεί Κτηματολόγιο: κρίνει το ποσοστό των τελών. */
-  cadastreOperates: boolean
+  missing: Array<'cadastre' | 'agent' | 'notary' | 'lawyer'>
   total: number
   /** Τα έξοδα ως ποσοστό του τιμήματος (0 έως 1). */
   costShare: number
@@ -150,10 +156,9 @@ export function purchaseCosts(input: PurchaseInput): PurchaseResult {
     lines.push({ key: 'vat', amount: centsOr0(price * NEW_BUILD_VAT_RATE), source: 'newBuildVat' })
   }
   const missing: PurchaseResult['missing'] = []
-  const cadastreOperates = input.cadastreOperates !== false
   const cadastre = pos(input.cadastre)
   if (cadastre > 0) lines.push({ key: 'cadastre', amount: cadastre, source: 'user' })
-  else if (taxBase > 0) lines.push({ key: 'cadastre', amount: cadastreFee(taxBase, { operates: cadastreOperates }), source: 'cadastre' })
+  else missing.push('cadastre')
 
   const agentNet = centsOr0(price * (pos(input.agentPct) / 100))
   const notaryNet = pos(input.notaryNet)
@@ -161,7 +166,7 @@ export function purchaseCosts(input: PurchaseInput): PurchaseResult {
   if (agentNet > 0) lines.push({ key: 'agent', amount: withVat(agentNet), net: agentNet, source: 'servicesVat' })
   else missing.push('agent')
   if (notaryNet > 0) lines.push({ key: 'notary', amount: withVat(notaryNet), net: notaryNet, source: 'servicesVat' })
-  else if (taxBase > 0) lines.push({ key: 'notary', amount: withVat(notaryFee(taxBase)), net: notaryFee(taxBase), source: 'notaryScale' })
+  else missing.push('notary')
   if (lawyerNet > 0) lines.push({ key: 'lawyer', amount: withVat(lawyerNet), net: lawyerNet, source: 'servicesVat' })
   else missing.push('lawyer')
   const other = pos(input.other)
@@ -171,7 +176,7 @@ export function purchaseCosts(input: PurchaseInput): PurchaseResult {
   const loan = Math.min(pos(input.loan), price)
   const downPayment = centsOr0(price - loan)
   return {
-    price, taxBase, transferTaxApplies, exemption, transferTaxRate: transferTaxApplies ? transferTaxRate : 0, nonEuRate, lines, missing, cadastreOperates, total,
+    price, taxBase, transferTaxApplies, exemption, transferTaxRate: transferTaxApplies ? transferTaxRate : 0, nonEuRate, lines, missing, total,
     costShare: price > 0 ? total / price : 0,
     loan, downPayment, cashNeeded: centsOr0(downPayment + total),
   }

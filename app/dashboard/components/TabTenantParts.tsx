@@ -9,7 +9,7 @@
 // σήμαινε άνοιγμα ενός αρχείου τριών χιλιάδων γραμμών.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { T, EmptyState, ChipToggle } from '@/components/Theme';
+import { T, EmptyState, fn, ChipToggle } from '@/components/Theme';
 import { BarChart3, Check, Clock, X } from 'lucide-react';
 import { statusColor } from '@/lib/core/status';
 import { daysLeft, s as sty } from './TabTenantHelpers';
@@ -18,7 +18,6 @@ import { fieldDecision, type FieldContext, type FieldDecision } from '@/lib/prop
 import { InfoDot, fieldLabelStyle } from './UIComponents';
 import type { RentPayment, Tenant } from './TabTenantTypes';
 import { days } from '@/lib/core/greek';
-import { missingForDeclaration } from '@/lib/ui/countWords';
 import { useAppEn } from '@/lib/i18n/appEn';
 import type { TenantsEn } from '@/lib/i18n/en/app/tenants';
 
@@ -44,10 +43,9 @@ export const InfoBlock = ({ title, children, tone }: { title: string; children: 
 // δέκα στιγμές, κεφαλαία και με αραίωση, δηλαδή στο πιο δυσανάγνωστο συνδυασμό
 // που υπάρχει. Δεν είχαν μετρηθεί ποτέ επειδή η φόρμα ζει πίσω από κουμπί και
 // καμία σκηνή του πάγκου δεν την άνοιγε.
-/** `flush`: δίπλα σε πεδίο, χωρίς κάτω περιθώριο, ώστε να ζυγίζουν στην ίδια ευθεία. */
-export function SectionTitle({ children, info, flush }: { children: React.ReactNode; info?: string; flush?: boolean }) {
+export function SectionTitle({ children, info }: { children: React.ReactNode; info?: string }) {
   return (
-    <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:flush?0:12 }}>
+    <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:12 }}>
       <span style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3, color:'var(--text-secondary)', fontFamily:T.font.sans, fontWeight: 600 }}>{children}</span>
       {info&&<InfoDot text={info} label={typeof children==='string'?children:undefined}/>}
     </div>
@@ -147,17 +145,12 @@ export const labelOf = (id:string):string => fieldDecision(id, tenantFieldCtx(tr
 // στεγάσουν 15 πεδία συντηρήσεων και 9 μετρητών· με ελεύθερες γραμμές δεν
 // χρειάζονται. Το «ποιος πληρώνει» είναι πλέον τρεις επιλογές, όχι δρομέας.
 
-/**
- * ΑΡΙΘΜΟΣ ΚΑΙ ΕΤΙΚΕΤΑ, ΣΤΟ ΚΕΝΤΡΟ ΤΟΥ ΚΟΥΤΙΟΥ (απόφαση ιδιοκτήτη, 27/12/2026). Ήταν
- * αριστερά και πάνω: μια γειτονική κάρτα με τρίτη γραμμή ψήλωνε τη σειρά και το
- * περιεχόμενο κρεμόταν. Δύο γραμμές σε κάθε κάρτα, ποτέ τρεις: το πλήθος μπαίνει στην
- * ετικέτα. Οι αριθμοί μιας σειράς κάθονται έτσι στην ίδια ευθεία.
- */
-export function KpiCard({ label, value, color='var(--text-primary)' }: { label:string; value:string; color?:string }) {
+export function KpiCard({ label, value, color='var(--text-primary)', sub }: { label:string; value:string; color?:string; sub?:string }) {
   return (
-    <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.inner, padding:'16px 8px', minHeight:84, minWidth:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', textAlign:'center', gap:8 }}>
-      <div style={{ fontSize:20, fontWeight:700, color, fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', letterSpacing:'-0.02em', lineHeight:1, whiteSpace:'nowrap' }}>{value}</div>
-      <div style={{ fontWeight:600, fontSize:'var(--fs-sm)', lineHeight:1.25, color:'var(--text-secondary)', fontFamily:T.font.sans, textWrap:'balance' }}>{label}</div>
+    <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.inner, padding:'16px 14px', display:'flex', flexDirection:'column', gap:4 }}>
+      <div style={{ fontSize:'18px', fontWeight:700, color, fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', letterSpacing:'-0.5px', lineHeight:1 }}>{value}</div>
+      {sub && <div style={{ fontSize:'10px', color:'var(--text-secondary)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', fontWeight:600 }}>{sub}</div>}
+      <div style={{ fontWeight: 600, fontSize: 'var(--fs-sm)', color:'var(--text-secondary)', fontFamily:T.font.sans, marginTop:2 }}>{label}</div>
     </div>
   );
 }
@@ -271,9 +264,9 @@ export function MissingCriticalBar({ missing, en }:{ missing:FieldDecision[];
        γιατί ζει δίπλα στο πεδίο, εκεί που χρησιμεύει. */
     <div style={{ background:'var(--warning-dim)', border:'1px solid color-mix(in srgb, var(--warning) 26%, transparent)', borderLeft:'3px solid var(--warning)', borderRadius:T.radius.inner, padding:'12px 16px', marginBottom:16, fontSize:12, fontFamily:T.font.sans, lineHeight:1.6 }}>
       <span style={{ fontWeight:600, color:'var(--warning)' }}>
-        {en?en.head(missing.length):missingForDeclaration(missing.length)}
+        {en?en.head(missing.length):<>Λείπουν {fn(missing.length)} στοιχεία που χρειάζεται η δήλωση:</>}
       </span>{' '}
-      <span style={{ color:'var(--text-secondary)' }}>{missing.map(m=>en?.fields[m.id]?.[0]??m.label).join(', ')}</span>
+      <span style={{ color:'var(--text-secondary)' }}>{missing.map(m=>en?.fields[m.id]?.[0]??m.label).join(' · ')}</span>
     </div>
   );
 }
@@ -347,7 +340,7 @@ export const filledTenantIds = (t:{full_name?:string|null;afm?:string|null;lease
 type Lateness = 'ontime' | 'late' | 'unpaid'
 const LATENESS: Record<Lateness, { color: string; label: string; Icon: typeof Check }> = {
   ontime: { color: statusColor('paid'),    label: 'Εμπρόθεσμη',      Icon: Check },
-  late:   { color: statusColor('partial'), label: 'Εκπρόθεσμη',     Icon: Clock },
+  late:   { color: statusColor('partial'), label: 'Με καθυστέρηση',  Icon: Clock },
   unpaid: { color: statusColor('overdue'), label: 'Απλήρωτη',        Icon: X },
 }
 const latenessOf = (p: RentPayment): Lateness => !p.paid ? 'unpaid' : (p.days_late || 0) > 0 ? 'late' : 'ontime'
@@ -387,8 +380,7 @@ export function PaymentBars({ payments }:{payments:RentPayment[]}) {
           </div>
         ))}
       </div>
-      {/* Μία γραμμή, στο κέντρο: στα 390 η τρίτη ετικέτα έπεφτε μόνη της από κάτω. */}
-      <div style={{ display:'flex', flexWrap:'wrap' as const, justifyContent:'center', gap:'10px clamp(6px, 3vw - 3px, 20px)', marginTop:14 }}>
+      <div style={{ display:'flex', flexWrap:'wrap' as const, gap:'10px 16px', marginTop:12 }}>
         {(Object.keys(LATENESS) as Lateness[]).map(k=>({ ...LATENESS[k], label:W?W[k]:LATENESS[k].label })).map(({color,label,Icon})=>(
           <div key={label} style={{ display:'flex', alignItems:'center', gap: 4 }}>
             <span style={{ width:14, height:14, borderRadius:3, background:color, flexShrink:0, display:'inline-flex', alignItems:'center', justifyContent:'center', color:'var(--on-tone)' }}>

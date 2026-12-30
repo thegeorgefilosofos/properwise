@@ -147,7 +147,7 @@ export default function Page() {
           παρακάτω, ώστε να μην μπορεί να πει άλλα η σελίδα και άλλα το σχήμα. */}
       <JsonLd data={jsonLd} />
 
-      <PublicHeader current="ergaleia" entry="calculator" />
+      <PublicHeader />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
@@ -162,9 +162,9 @@ export default function Page() {
             ώστε το κείμενο από κάτω να μην αναπηδήσει μόλις φορτώσει. */}
         <Suspense fallback={<div style={{ minHeight: 460 }} aria-hidden/>}>
           <ApodosiCalculator year={year} today={athensToday()} cta={
-            <ToolCta tool="/kathari-apodosi"
-              title="Η απόδοση με τα πραγματικά σου έξοδα"
-              body="Το ενοίκιο που έγραψες περνά στο πρώτο ακίνητο και κάθε νέα δαπάνη αλλάζει την απόδοση."
+            <ToolCta
+              title="Η απόδοση για όλα τα ακίνητα, χωρίς ξαναϋπολογισμό"
+              body="Το PROPERWISE κρατά ενοίκια, ΕΝΦΙΑ και δαπάνες ανά ακίνητο και δείχνει ποιο αποδίδει, ποιο σε βαραίνει."
             />
           }/>
         </Suspense>
@@ -224,7 +224,7 @@ export default function Page() {
         </ToolRead>
       </main>
 
-      <PublicFooter entry="calculator" />
+      <PublicFooter />
     </div>
   );
 }

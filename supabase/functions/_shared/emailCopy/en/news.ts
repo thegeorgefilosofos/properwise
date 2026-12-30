@@ -8,13 +8,13 @@ import { shell, hi, NOTE } from './kit.ts'
 export const NEWS: Record<string, CopyFn> = {
 
   news_rate_move: (c) => {
-    const ctx = c.summaryText ? p(esc(c.summaryText)) : p('Market interest rates have moved. If you have a variable-rate loan or are thinking of borrowing, this change affects your installment.')
+    const ctx = c.summaryText ? p(esc(c.summaryText)) : p('Market interest rates have moved. If you have a variable-rate loan or are thinking of borrowing, this change affects your instalment.')
     return { subject: c.headline ? esc(c.headline) : 'Interest rates have moved. See what it means for you', html: shell({
-      preheader: 'A market move that touches your installment.', unsubUrl: c.unsubUrl,
+      preheader: 'A market move that touches your instalment.', unsubUrl: c.unsubUrl,
       bodyHtml: eyebrow('News') + h('Interest rates have moved') + hi(c)
         + ctx
-        + p('In PROPERWISE you compare <b>bank rates</b>, work out the new installment with your own data and see whether <b>refinancing</b> pays.')
-        + button('See the effect on your installment', dash(c))
+        + p('In PROPERWISE you compare <b>bank rates</b>, work out the new instalment with your own data and see whether <b>refinancing</b> pays.')
+        + button('See the effect on your instalment', dash(c))
         + note('Indicative, based on public market data. Not a binding bank offer.'),
     }) }
   },

@@ -119,8 +119,8 @@ for (const g of LISTED_GUIDES) {
   const html = renderToStaticMarkup(createElement(Methodology));
   const t = text(html);
   ok('/methodologia: κάθε κανόνας του μητρώου στον πίνακα', REGULATED.every(r => t.includes(r.label)));
-  ok('/methodologia: κάθε κανόνας με την ημέρα που διαβάστηκε η πηγή του', REGULATED.every(r => { const d = r.checkedAt ?? r.toolReadAt; return !d || html.includes(`dateTime="${d}"`); }));
-  ok('/methodologia: λέει την πηγή και την ημέρα, όχι ποιος τη διάβασε ούτε ότι έλεγξε δικηγόρος', t.includes('Πηγή διαβασμένη στις') && !/ανθρώπινο έλεγχο|από άνθρωπο|εργαλείου|έλεγχος από δικηγόρο/.test(t));
+  ok('/methodologia: κάθε ανθρώπινος έλεγχος με την ημερομηνία του', REGULATED.filter(r => r.checkedAt).every(r => html.includes(`dateTime="${r.checkedAt}"`)));
+  ok('/methodologia: ό,τι διάβασε μόνο εργαλείο δεν λέγεται ελεγμένο', REGULATED.some(r => !r.checkedAt) ? t.includes('Χωρίς ανθρώπινο έλεγχο') : true);
   ok('/methodologia: σύνδεσμος σε κάθε κόμβο θέματος', HUBS.every(h => html.includes(`href="${hubPath(h)}"`)));
   ok('/methodologia: μόνο η διεύθυνση υποστήριξης, καμία προσωπική', [...t.matchAll(/[\w.+-]+@[\w.-]+/g)].every(m => m[0] === IDENTITY.supportEmail));
   ok('/methodologia: Article με εκδότη τον οργανισμό', html.includes('"Article"') && html.includes('"publisher"'));

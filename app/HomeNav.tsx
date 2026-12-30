@@ -10,7 +10,6 @@ import PubThemeSwitch from './PubThemeSwitch';
 import PublicMenu from './PublicMenu';
 import { publicMenuGroups } from './PublicChrome';
 import { HOW_ID } from './homeAnchors';
-import { TOOLS_HUB } from '@/lib/core/publicTools';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΚΕΦΑΛΙΔΑ ΤΗΣ ΑΡΧΙΚΗΣ, ΕΚΔΟΧΗ B (απόφαση ιδιοκτήτη, 10/12/2026)
@@ -33,17 +32,17 @@ import { TOOLS_HUB } from '@/lib/core/publicTools';
 const arrow = <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 
 const COPY = {
-  el: { how: 'Πώς δουλεύει', calcs: 'Υπολογισμοί', pricing: 'Τιμές', accountants: 'Για λογιστές', guides: 'Οδηγοί', login: 'Σύνδεση', start: 'Ξεκίνα', menu: 'Μενού', dark: undefined as string | undefined, home: 'Αρχική PROPERWISE', nav: 'Κύρια πλοήγηση' },
+  el: { how: 'Πώς δουλεύει', pricing: 'Τιμές', accountants: 'Για λογιστές', guides: 'Οδηγοί', login: 'Σύνδεση', start: 'Ξεκίνα', menu: 'Μενού', dark: undefined as string | undefined, home: 'Αρχική PROPERWISE', nav: 'Κύρια πλοήγηση' },
   // «Sign up», όχι «Start» (22/12/2026): ως τα 1100 το κουμπί δείχνει μόνο αυτή
   // τη λέξη και το Lighthouse έβγαζε το /en με SEO 92 για σύνδεσμο χωρίς
   // περιγραφή (link-text). Φυλάει το app/homeNav.test.ts.
-  en: { how: 'How it works', calcs: 'Calculators', pricing: 'Pricing', accountants: 'For accountants', guides: 'Guides', login: 'Log in', start: 'Sign up', menu: CHROME_EN.menu, dark: CHROME_EN.dark, home: 'PROPERWISE home', nav: 'Main navigation' },
+  en: { how: 'How it works', pricing: 'Pricing', accountants: 'For accountants', guides: 'Guides', login: 'Log in', start: 'Sign up', menu: CHROME_EN.menu, dark: CHROME_EN.dark, home: 'PROPERWISE home', nav: 'Main navigation' },
 } as const;
 
 /** Η σελίδα της κεφαλίδας που διαβάζει ο επισκέπτης: σημειώνεται με `aria-current`. */
-export type NavCurrent = 'paketa' | 'logistes' | 'odigos' | 'ergaleia';
+export type NavCurrent = 'paketa' | 'logistes' | 'odigos';
 
-export function HomeNav({ locale, loggedIn = false, dashboard, home = false, current, entry = 'home', signup }: {
+export function HomeNav({ locale, loggedIn = false, dashboard, home = false, current, entry = 'home' }: {
   locale: Locale;
   loggedIn?: boolean;
   /** Το λεκτικό του κουμπιού προς τον πίνακα, όταν υπάρχει συνεδρία. */
@@ -52,27 +51,16 @@ export function HomeNav({ locale, loggedIn = false, dashboard, home = false, cur
   home?: boolean;
   current?: NavCurrent;
   entry?: SignupEntry;
-  /**
-   * Άλλο κουμπί εγγραφής από το γενικό: η σελίδα των λογιστών ανοίγει τον
-   * λογαριασμό γραφείου, όπως το κουμπί της σελίδας της (26/12/2026). Η
-   * διεύθυνση γράφεται όπως είναι, χωρίς μετάφραση: η φόρμα του γραφείου
-   * υπάρχει μόνο στα ελληνικά.
-   */
-  signup?: { href: string; label: string; short: string };
 }) {
   const en = locale === 'en';
   const t = COPY[locale];
   const href = (p: string) => (en ? localHref('en', p) : p);
   const how = home ? `#${HOW_ID[locale]}` : `${en ? '/en' : '/'}#${HOW_ID[locale]}`;
-  // ΟΙ ΥΠΟΛΟΓΙΣΜΟΙ ΣΤΗΝ ΚΕΦΑΛΙΔΑ (26/12/2026). Είναι ο πρώτος λόγος που φτάνει
-  // κάποιος εδώ από την αναζήτηση και στον υπολογιστή δεν είχαν σύνδεσμο: μόνο
-  // η τελευταία ενότητα της αρχικής και το υποσέλιδο οδηγούσαν σε αυτούς.
   const links: [string, string, NavCurrent?][] = [
     [how, t.how],
-    [href(TOOLS_HUB.href), t.calcs, 'ergaleia'],
-    [href('/odigos'), t.guides, 'odigos'],
     [href('/paketa'), t.pricing, 'paketa'],
     [href('/logistes'), t.accountants, 'logistes'],
+    [href('/odigos'), t.guides, 'odigos'],
   ];
   // Ένα λεκτικό σε κάθε σελίδα, «Ξεκίνα χωρίς συνδρομή», από την ίδια πηγή
   // (lib/billing/trialOffer.ts): χωρίς «δωρεάν», όπως ζητούν οι κανόνες των σελίδων.
@@ -93,13 +81,13 @@ export function HomeNav({ locale, loggedIn = false, dashboard, home = false, cur
           <a href="/dashboard" className="hn-btn">{dashboard}{arrow}</a>
         ) : (<>
           <Link href={href('/login')} className="hn-link hn-login">{t.login}</Link>
-          <Link href={signup ? signup.href : href(withSignupEntry('/signup', entry))} className="hn-btn">
+          <Link href={href(withSignupEntry('/signup', entry))} className="hn-btn">
             {/* Το σύντομο «Ξεκίνα» ως τα 1100 (.hn-cta-s, HomeStyles): στα 1024 το πλήρες περνούσε την ακμή. */}
-            <span className="hn-cta-l">{signup ? signup.label : cta}</span><span className="hn-cta-s">{signup ? signup.short : t.start}</span>{arrow}
+            <span className="hn-cta-l">{cta}</span><span className="hn-cta-s">{t.start}</span>{arrow}
           </Link>
         </>)}
         <span className="hn-menu">
-          <PublicMenu current={current} groups={publicMenuGroups(locale, loggedIn, links.filter(([, , k]) => k !== 'ergaleia').map(([h, l]) => [h, l] as const))} label={t.menu} themeLabel={t.dark} />
+          <PublicMenu current={current} groups={publicMenuGroups(locale, loggedIn, links.map(([h, l]) => [h, l] as const))} label={t.menu} themeLabel={t.dark} />
         </span>
       </nav>
     </header>

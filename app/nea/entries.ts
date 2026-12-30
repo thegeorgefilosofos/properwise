@@ -23,23 +23,6 @@ import { MYDATA_ON } from '@/lib/mydata/flag';
 export type NeaTag = 'Διαθέσιμο' | 'Σύντομα';
 
 /**
- * Η ΑΓΓΛΙΚΗ ΚΑΡΤΑ ΔΙΠΛΑ ΣΤΗΝ ΕΛΛΗΝΙΚΗ (29/12/2026, /en/whats-new). Υποχρεωτική στον τύπο
- * `Launch`: νέα ανακοίνωση χωρίς αγγλικά δεν περνά ούτε τον έλεγχο τύπων ούτε το
- * app/nea/view.test.ts. Ο σύνδεσμος δείχνει στην αγγλική σελίδα του ίδιου `href`.
- */
-export interface LaunchEn {
-  when: string | null;
-  title: string;
-  text: string | null;
-  gains: readonly string[];
-  /** Το κείμενο του συνδέσμου· υπάρχει όταν υπάρχει και ο ελληνικός. */
-  linkLabel?: string;
-}
-
-/** Το σήμα στα αγγλικά. */
-export const TAG_EN: Readonly<Record<NeaTag, string>> = { 'Διαθέσιμο': 'Available', 'Σύντομα': 'Coming soon' };
-
-/**
  * Τα εργαλεία του διακομιστή, με τη σειρά του lib/mcp/server.ts (`registerTool`).
  * Δεν τυπώνονται: δίνουν το πλήθος της κάρτας και το app/nea/view.test.ts τα
  * κρατά ίδια με τον διακομιστή.
@@ -62,7 +45,6 @@ export interface Launch {
   /** Τρεις φράσεις, 2 έως 6 λέξεις η καθεμία. */
   gains: readonly string[];
   link?: { href: string; label: string };
-  en: LaunchEn;
 }
 
 /**
@@ -83,20 +65,6 @@ export const MCP_TOOL_LABEL: Readonly<Record<string, string>> = {
   find_guide: 'Οδηγοί',
 };
 
-/** Τα ίδια ονόματα στα αγγλικά, για το /en/whats-new. */
-export const MCP_TOOL_LABEL_EN: Readonly<Record<string, string>> = {
-  enfia_estimate: 'ENFIA',
-  rental_tax_estimate: 'Rental income tax',
-  short_term_rental_estimate: 'Short-term rental',
-  rental_yield_estimate: 'Net yield',
-  mortgage_estimate: 'Mortgage payment',
-  renovation_tax_credit: 'Renovation credit',
-  electricity_tariff_compare: 'Electricity tariffs',
-  spiti_mou_3_status: 'Spiti mou III',
-  tax_deadlines: 'Deadlines',
-  find_guide: 'Guides',
-};
-
 /**
  * «Επιβεβαιωμένη» γιατί κάθε απάντηση φέρει την πηγή και την ημερομηνία ανθρώπινου
  * ελέγχου του μητρώου ισχύος (lib/legal/validity.ts, `checkedAt`). Όταν μία ομάδα κανόνων
@@ -104,8 +72,6 @@ export const MCP_TOOL_LABEL_EN: Readonly<Record<string, string>> = {
  * (app/nea/view.tsx). Χωρίς κόμμα μπροστά (ιδιοκτήτης 21/12/2026: μία γραμμή, χωρίς κόμμα).
  */
 export const sourceWords = (verified: boolean) => (verified ? 'με επιβεβαιωμένη πηγή' : 'με πηγή');
-/** Το ίδιο στα αγγλικά, με την ίδια συνθήκη. */
-export const sourceWordsEn = (verified: boolean) => (verified ? 'with a verified source' : 'with the source');
 
 // Συγχωνεύτηκε στις 21/12/2026· κυκλοφορία τον Ιανουάριο, η υποβολή στους
 // καταλόγους της Anthropic και της OpenAI εκκρεμεί (docs/mcp/katalogos.md).
@@ -121,13 +87,6 @@ export const MCP: Launch = {
   // ανοίγει τον ίδιο υπολογισμό στον δημόσιο υπολογιστή, όχι λογαριασμό.
   gains: ['Πηγή σε κάθε ποσό', 'Χωρίς νέα εφαρμογή', 'Σύνδεσμος για να το ελέγξεις'],
   link: { href: '/ergaleia', label: `Δες τους ${MCP_TOOLS.length} υπολογισμούς` },
-  en: {
-    when: 'January 2027',
-    title: 'The first Greek MCP for property management',
-    text: `The ${MCP_TOOLS.length} PROPERWISE property calculations inside your chats in Claude and ChatGPT.`,
-    gains: ['A source for every amount', 'No new app to install', 'A link to check the result'],
-    linkLabel: `See the ${MCP_TOOLS.length} calculations`,
-  },
 };
 
 export const MYDATA: Launch = {
@@ -141,13 +100,6 @@ export const MYDATA: Launch = {
   gains: ['Τα παραστατικά έρχονται μόνα τους', 'Με κλειδί ή μέσω λογιστή', 'Καταχώρηση με ένα πάτημα'],
   // Η ενότητα §mydata της Πολιτικής απορρήτου υπάρχει μόνο με ανοιχτή σημαία.
   link: MYDATA_ON ? { href: '/privacy#mydata', label: 'Τι βλέπουμε και τι όχι' } : undefined,
-  en: {
-    when: null,
-    title: 'Direct connection to AADE’s myDATA',
-    text: 'The first property management platform with a direct connection to myDATA, the electronic books of the Greek tax authority AADE.',
-    gains: ['Expense documents arrive by themselves', 'With your key or your accountant', 'Recorded in one tap'],
-    ...(MYDATA_ON && { linkLabel: 'What we see and what we don’t' }),
-  },
 };
 
 /** Η λωρίδα απόδειξης κάτω από την κορυφή: μόνο γεγονότα του κώδικα, κανένα πλήθος χρηστών. */
@@ -155,13 +107,6 @@ export const PROOF: readonly string[] = [
   `${MCP_TOOLS.length} υπολογισμοί`,
   'Πηγή σε κάθε απάντηση',
   'Κωδικούς TAXISnet δεν ζητάμε',
-];
-
-/** Η ίδια λωρίδα στα αγγλικά, γεγονός προς γεγονός. */
-export const PROOF_EN: readonly string[] = [
-  `${MCP_TOOLS.length} calculations`,
-  'A source with every answer',
-  'No TAXISnet credentials required',
 ];
 
 export const LAUNCHES: readonly Launch[] = [MCP, MYDATA];

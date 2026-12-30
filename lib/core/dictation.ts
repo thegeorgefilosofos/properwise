@@ -159,7 +159,7 @@ export function errorMessage(error: DictationError, opts: { lang?: string; forma
       case 'no-speech': return 'I did not hear anything. Tap the microphone and speak.'
       case 'no-mic': return 'No microphone found. Connect one and try again.'
       case 'network': return 'Dictation needs an internet connection. Try again in a moment.'
-      case 'language': return 'Your browser cannot recognize this language.'
+      case 'language': return 'Your browser cannot recognise this language.'
       case 'unsupported': return 'Your browser does not support dictation. Try Chrome, Edge or Safari.'
       case 'other': return 'Dictation stopped unexpectedly. Try again.'
     }

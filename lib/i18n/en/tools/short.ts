@@ -6,7 +6,6 @@
 // σταθερές του lib/billing. Οσα η ελληνική σελίδα γράφει με το χέρι (ΦΠΑ, όριο
 // τετραγωνικών) εδώ λέγονται χωρίς αριθμό.
 // ═══════════════════════════════════════════════════════════════════════════
-import { VACANT_TERMS, VACANT_WINDOW } from '@/lib/accounting/updates2026';
 import { STR_INDIVIDUAL_MAX_PROPERTIES, MUNICIPAL_ACCOM_TAX_RATE, CLIMATE_LEVY_FROM_2025 } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { fmtFor } from '@/lib/core/format';
@@ -53,9 +52,9 @@ export const SHORT_EN = {
   yours: 'yours', nights: (n: string) => `${n} nights`,
   notLead: 'What it assumes and what it doesn’t.',
   not: (firstLevyYear: number, flatHigh: string, flatLow: string, houseHigh: string, houseLow: string) =>
-    `It assumes an individual with up to ${word(STR_INDIVIDUAL_MAX_PROPERTIES)} properties who provides no services beyond bed linen: a ${f.fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} standard deduction and no municipal visitor fee, as AADE’s short-term rental FAQ states. The law itself does not state this exemption explicitly. `
-    + `From ${word(STR_INDIVIDUAL_MAX_PROPERTIES + 1)} properties and up, the activity becomes a business: different brackets, no deduction, plus the ${f.fpRate(MUNICIPAL_ACCOM_TAX_RATE * 100)} municipal visitor fee, VAT and business bookkeeping. `
-    + `The climate crisis resilience fee uses the amounts in force from ${firstLevyYear}: ${flatHigh} and ${flatLow} per night for apartments, ${houseHigh} and ${houseLow} for large detached houses, with the high season from April to October (Article 44 of Law 5177/2025). `
+    `It assumes an individual with up to ${word(STR_INDIVIDUAL_MAX_PROPERTIES)} properties who provides no services beyond bed linen: a ${f.fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} standard deduction and no municipal accommodation tax, as AADE’s short-term rental FAQ states. The law itself does not state this exemption explicitly. `
+    + `From ${word(STR_INDIVIDUAL_MAX_PROPERTIES + 1)} properties and up, the activity becomes a business: different brackets, no deduction, plus the ${f.fpRate(MUNICIPAL_ACCOM_TAX_RATE * 100)} municipal accommodation tax, VAT and business bookkeeping. `
+    + `The climate crisis resilience fee uses the amounts in force from ${firstLevyYear}: ${flatHigh} and ${flatLow} per night for apartments, ${houseHigh} and ${houseLow} for large detached houses, with the high season from April to October (Law 5162/2024). `
     + 'Not included: ENFIA, insurance, furniture and equipment, gaps for renovation, the owner’s time.',
   amaOver: 'Before deciding',
   amaTitle: 'Short-term rentals: AMA “red zones” and non-transferable registration',
@@ -68,18 +67,14 @@ export const SHORT_PAGE_EN = {
   h1: 'Short-term or long-term rental: which leaves you more in Greece',
   description: 'Short-term let or long-term lease in Greece? Compare what each leaves after income tax, the resilience fee and platform fees, and the break-even.',
   lede: 'What each option leaves you with after Greek tax, the climate crisis resilience fee, the platform fee and running costs, and the occupancy at which short-term starts to pay.',
-  guideOver: 'The guide', guideTitle: 'The fee and the tax on short-term rentals',
-  nextOver: 'What comes next', nextTitle: 'Income tax and ENFIA are worked out separately',
   ctaTitle: 'Whichever you choose, the costs need keeping in order.',
-  ctaBody: 'The monthly rent you entered carries over to the first property in your account, and the figures for form E2 (the Greek schedule of property income) are prepared for the accountant.',
+  ctaBody: 'PROPERWISE keeps rents, bills and expenses per property and prepares the figures for form E2 (the Greek schedule of property income) for the accountant.',
 };
 
-/** `freeze`: πού και ως πότε ισχύει η αναστολή (lib/i18n/en/guides/strRules.ts), από τη σελίδα ώστε να μη φτάνει στον πελάτη. */
-export function shortFaqEn(rules: { freeze: string; dayCap: { days: number; islandDays: number; islandPopulation: number }; vat: string }) {
+export function shortFaqEn() {
   const x = {
     deduction: f.fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100),
     levyHigh: f.feWhole(CLIMATE_LEVY_FROM_2025.small.high), levyLow: f.feWhole(CLIMATE_LEVY_FROM_2025.small.low),
-    vacantUntil: f.date(VACANT_WINDOW.split('–')[1].split('/').reverse().join('-')),
   };
   return [
     {
@@ -88,35 +83,15 @@ export function shortFaqEn(rules: { freeze: string; dayCap: { days: number; isla
     },
     {
       q: 'What is the climate crisis resilience fee?',
-      a: `A fee per night that guests pay and you pass on to the state. For apartments it is ${x.levyHigh} per night from April to October and ${x.levyLow} in the other months. Larger detached houses pay more. It is not your income and does not reduce what you keep. It does raise what the guest pays, and with it how your price compares with others.`,
+      a: `A fee per night that guests pay and you pass on to the state. For apartments it is ${x.levyHigh} per night from April to October and ${x.levyLow} in the other months; larger detached houses pay more.`,
     },
     {
       q: 'What is break-even occupancy?',
       a: 'The share of nights a year the property must be booked for short-term to leave you as much as a long-term lease, after all costs. Below it, a long-term lease leaves more.',
     },
     {
-      q: 'Can I deduct the platform fee?',
-      a: `Not as an individual who declares the income as rent. Tax is worked out on the gross amount minus the ${x.deduction} standard deduction, whatever the platform kept. You pay tax on money you never received, so the platform fee counts twice in the comparison.`,
-    },
-    {
-      q: 'Why is the result different from price times 365?',
-      a: 'Because that sum leaves out five things: occupancy, the resilience fee, the platform fee, running costs (cleaning, supplies, electricity, water, internet) and the move into a higher tax bracket. In a long-term lease the tenant pays the running costs.',
-    },
-    {
-      q: 'Is there a limit on days per year?',
-      a: `Not in general. A short-term rental is a let of up to 59 days with no services beyond bed linen. That limit applies to each let on its own, not to the year. The law allows ministries to set a yearly limit of ${rules.dayCap.days} days in specific areas, or ${rules.dayCap.islandDays} on islands with fewer than ${f.fn(rules.dayCap.islandPopulation)} residents (Article 111(8) of Law 4446/2016).`,
-    },
-    {
-      q: 'What do I gain by switching from short-term to long-term?',
-      a: `Tax-free rent for ${VACANT_TERMS.months} months, if the home is up to ${VACANT_TERMS.maxSqm} m², was let only short-term the year before and the new lease is for at least ${VACANT_TERMS.minLeaseYears} years. The lease must be signed by ${x.vacantUntil} and the past short-term lets must have been declared. Going back to short-term ends the exemption (Article 72(91) of the Income Tax Code, Article 13 of Law 5355/2026).`,
-    },
-    {
-      q: `What changes from ${word(STR_INDIVIDUAL_MAX_PROPERTIES + 1)} properties?`,
-      a: `The whole regime, not only the rate. With ${word(STR_INDIVIDUAL_MAX_PROPERTIES + 1)} or more properties on short-term let, an individual has to register a business. The income is taxed on the business brackets instead of the rental ones and the ${x.deduction} standard deduction is lost. The municipal visitor fee of ${f.fpRate(MUNICIPAL_ACCOM_TAX_RATE * 100)} is owed, VAT of ${rules.vat} is charged on the rent and on that fee, and accounting books are kept. This calculator covers an individual with up to ${word(STR_INDIVIDUAL_MAX_PROPERTIES)} properties. According to AADE’s FAQ, an individual with up to ${word(STR_INDIVIDUAL_MAX_PROPERTIES)} and no registered business does not owe the visitor fee. The law itself does not state this exemption.`,
-    },
-    {
-      q: 'Is short-term letting allowed everywhere?',
-      a: `No. Every short-term rental needs a number (AMA) from the registry kept by AADE, the tax authority. ${rules.freeze} Check the zone before you decide.`,
+      q: 'Is a registration number required?',
+      a: 'Yes. Every short-term rental in Greece needs an AMA number from the AADE registry, and new registrations are suspended in some central zones of Athens and Thessaloniki.',
     },
   ];
 }

@@ -129,14 +129,6 @@ export async function all<T = Partial<ChecklistItemsRow>>(
   return readRows<T>(q.order('sort_order').order('created_at'));
 }
 
-/** Η εκκρεμότητα που γεννήθηκε από ένα πρότυπο, με την κατάσταση και τον δεσμό της στο ημερολόγιο. */
-export async function byTemplateWithError(
-  db: Db, propertyId: string, userId: string, templateId: string,
-): Promise<ReadResult<Pick<ChecklistItemsRow, 'id' | 'status' | 'calendar_event_id' | 'due_date'>>> {
-  return read<Pick<ChecklistItemsRow, 'id' | 'status' | 'calendar_event_id' | 'due_date'>>(db.from(TABLE).select('id,status,calendar_event_id,due_date')
-    .eq('property_id', propertyId).eq('user_id', userId).eq('template_id', templateId));
-}
-
 /**
  * Τα `template_id` με πρόθεμα, με το σφάλμα ορατό. Το μαζικό «Βάλ’ τα στις
  * Εκκρεμότητες» (TabPlan) δεν προσφέρεται όσο δεν ξέρει τι υπάρχει ήδη.

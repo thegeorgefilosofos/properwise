@@ -268,7 +268,7 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
         {/* Η συμπτυγμένη μορφή ΔΕΝ αποδίδει τον τίτλο «Νόα · Προτάσεις», οπότε ο
             υπότιτλος έμενε χωρίς υποκείμενο: «Διαβάζει τα δεδομένα σου» — ποιος;
             Εδώ μπαίνει η εκδοχή που κουβαλά το όνομα μαζί της. */}
-        <span style={{ ...TT.caption, fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', textWrap: 'balance' }}>{K ? K.suggestionsTeaser : suggestionsTeaser()}</span>
+        <span style={{ ...TT.caption, fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', textWrap: 'pretty', maxWidth: '34ch' }}>{K ? K.suggestionsTeaser : suggestionsTeaser()}</span>
         <LinkBtn onClick={() => { setCollapsed(false); generateSuggestions(); }}>{collapsed && visibleSuggestions.length > 0 ? (K ? K.seeTheSuggestions(visibleSuggestions.length) : `Δες τις προτάσεις (${visibleSuggestions.length})`) : (K ? K.seeWhatSComing : 'Δες τι έρχεται')}</LinkBtn>
       </div>
     );

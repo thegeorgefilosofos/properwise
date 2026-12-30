@@ -333,19 +333,6 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
       check(`${app}: ελληνικά στο email: τίποτα δεν στάλθηκε`, await p.evaluate(() => window.__signups ?? 0) === 0);
       await ctx.close();
     }
-    // Έτοιμος κωδικός με ένα πάτημα: πριν από την πληκτρολόγηση και μετά την απόρριψη.
-    for (const first of ['', 'kalimera']) {
-      const { ctx, p, sub } = await open(ua);
-      await p.locator('#su-email').fill('maria@gmail.com');
-      if (first) { await p.locator('#su-password').fill(first); await sub().click(); }
-      await p.getByRole('button', { name: 'Πρότεινέ μου έναν' }).click({ timeout: 2000 }).catch(() => {});
-      const got = await p.locator('#su-password').inputValue();
-      check(`${app}: έτοιμος κωδικός${first ? ' μετά την απόρριψη' : ''}: γράφεται στο πεδίο`, /^[A-Z][a-z]{3}-[a-z]{4}-[a-z]{4}-\d{4}$/.test(got), got);
-      check(`${app}: έτοιμος κωδικός${first ? ' μετά την απόρριψη' : ''}: φαίνεται, για να τον κρατήσει`, await p.locator('#su-password').getAttribute('type') === 'text' && await p.locator('#su-pw-given').isVisible());
-      await sub().click();
-      check(`${app}: έτοιμος κωδικός${first ? ' μετά την απόρριψη' : ''}: η εγγραφή φεύγει με την πρώτη`, await sent(p));
-      await ctx.close();
-    }
     // Κωδικός χωρίς σύμβολο, κωδικός με ελληνικά: τι λείπει, δίπλα στο πεδίο, με εστίαση.
     for (const [pw, want] of [['Kalimera2026', /Λείπει ένα σύμβολο/], ['Καλημέρα2026!', /ελληνικά γράμματα/]]) {
       const { ctx, p, sub } = await open(ua);

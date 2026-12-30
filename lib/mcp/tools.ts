@@ -108,7 +108,6 @@ export interface EnfiaArgs {
   age: string;
   ownership_pct?: number;
   aux_sqm?: number;
-  taxable_value?: number;
 }
 
 /** Τα πεδία της φόρμας (`?tm=…&zoni=…`) για αυτά τα ορίσματα. */
@@ -116,7 +115,6 @@ export function enfiaValues(a: EnfiaArgs): Record<keyof typeof ENFIA_SPEC, strin
   return {
     tm: field(a.sqm), zoni: field(a.zone_price), orofos: a.floor, palaiotita: a.age,
     pososto: field(a.ownership_pct ?? 100), voith: a.aux_sqm ? field(a.aux_sqm) : '',
-    axia: a.taxable_value ? field(a.taxable_value) : '',
   };
 }
 
@@ -321,7 +319,7 @@ export function spitiMou3Status(today: string) {
       open: s.acceptsApplications,
       opens_on: SPITI_MOU_3_OPENING.opensOn,
       opens_on_ref: SPITI_MOU_3_OPENING.ref,
-      last_checked: SPITI_MOU_3_OPENING.readOn,
+      last_checked: SPITI_MOU_3_OPENING.checkedAt,
       deadline: K.applicationDeadline.value,
       contract_deadline: K.contractDeadline.value,
     },
@@ -457,7 +455,7 @@ export interface RenoArgs { services_eur: number; materials_eur: number; yearly_
 
 export function renoValues(a: RenoArgs): RenoFields {
   const taxes = a.yearly_income_tax_eur ?? [];
-  const out = { ypiresies: field(a.services_eur), ylika: field(a.materials_eur), pososto: RENO_SPEC.pososto } as RenoFields;
+  const out = { ypiresies: field(a.services_eur), ylika: field(a.materials_eur) } as RenoFields;
   RENO_TAX_KEYS.forEach((k, n) => { out[k] = taxes[n] === undefined ? RENO_SPEC[k] : field(taxes[n]); });
   return out;
 }

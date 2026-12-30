@@ -29,10 +29,10 @@ const REASON: Record<string, string> = {
   property: 'This property does not belong to this client.',
   type: 'PDF, JPG and PNG are accepted.',
   size: 'The file is larger than 50 MB.',
-  no_loan: 'The property has no loan. An installment can only be recorded against an existing loan.',
+  no_loan: 'The property has no loan. An instalment can only be recorded against an existing loan.',
   already_paid: 'It is already marked as paid.',
   future: 'The payment date cannot be in the future.',
-  not_payable: 'This is not an installment that closes with a payment.',
+  not_payable: 'This is not an instalment that closes with a payment.',
   paid_at: 'Enter when the bill was paid.',
   amount: 'Enter the amount paid.',
   too_late: 'More than 24 hours have passed. Only the owner can remove it now.',
@@ -66,13 +66,13 @@ export const ACCOUNTANT_EN = {
   // ── Χωρίς σύνδεση ──────────────────────────────────────────────────────
   noAccount: 'No account',
   signInTitle: 'All your clients in one list',
-  signInMeta: 'With an account you see every owner who authorized you, and what each one is missing, without keeping one link per client.',
+  signInMeta: 'With an account you see every owner who authorised you, and what each one is missing, without keeping one link per client.',
   signIn: 'Sign in',
 
   // ── Η λίστα ────────────────────────────────────────────────────────────
   title: 'Your clients',
   whoAria: 'Who you see',
-  whoYouSee: 'You only see the clients who have authorized the firm. Access ends at once when the client revokes it or when you leave the firm.',
+  whoYouSee: 'You only see the clients who have authorised the firm. Access ends at once when the client revokes it or when you leave the firm.',
   firmLink: (team: boolean) => (team ? 'The firm' : 'My firm'),
   stuck: (n: number) => (n === 0 ? 'None with open items' : `${n} with open items`),
   readyCount: (n: number) => `${n} ready`,
@@ -250,8 +250,8 @@ export const ACCOUNTANT_EN = {
     document: 'Document',
     bill: 'Bill payment',
     rent: 'Rent received',
-    tax: 'Tax installment',
-    loan: 'Loan installment',
+    tax: 'Tax instalment',
+    loan: 'Loan instalment',
     tenant: 'Tenant',
   },
   accessAction: {
@@ -273,7 +273,7 @@ export const ACCOUNTANT_EN = {
   firmFailed: 'The firm’s details did not load. That does not mean they are missing; we just got no answer.',
   newFirm: 'New firm',
   firmDetailsTitle: 'The firm’s details',
-  firmDetailsMeta: 'The name is shown to the owners who authorize you and to the members you invite.',
+  firmDetailsMeta: 'The name is shown to the owners who authorise you and to the members you invite.',
   creating: 'Creating…',
   createFirm: 'Create firm',
   saved: 'The firm’s details were saved.',
@@ -311,7 +311,7 @@ export const ACCOUNTANT_EN = {
   afmBad: 'The AFM is not valid. Check the digits.',
 
   // ── Νέα εγγραφή για πελάτη (FirmEntry) ─────────────────────────────────
-  itemLabel: { bill: 'Bill', rent: 'Rent', tax: 'Tax installment', loan: 'Loan installment' } as Record<string, string>,
+  itemLabel: { bill: 'Bill', rent: 'Rent', tax: 'Tax instalment', loan: 'Loan instalment' } as Record<string, string>,
   docSaved: 'The document was saved in the client’s Files.',
   tenantSaved: 'The tenant was added.',
   paymentMarked: 'The payment was recorded.',
@@ -393,41 +393,6 @@ export const ACCOUNTANT_EN = {
   inAppHint: 'The client sees it in their Accounting.',
   message: 'The message',
   messageGreek: 'Your client receives the request in Greek.',
-
-  // ── Ο σύνδεσμος για πελάτες (ClientLink, 23/12/2026) ───────────────────
-  // Ίδιο σχήμα με το CLIENT_LINK_EL (app/accountant/workspace/clientLinkWords.ts).
-  // Το μήνυμα προς τον πελάτη και η σελίδα που ανοίγει μένουν ελληνικά.
-  clientLink: {
-    title: 'Your link for clients',
-    intro: 'One link and one QR code for all your clients; nothing of theirs shows until they give you access.',
-    linkLabel: 'The link',
-    copy: 'Copy',
-    copied: 'Link copied',
-    share: 'Share',
-    preview: 'What your client sees',
-    viber: 'Viber',
-    whatsapp: 'WhatsApp',
-    email: 'Email',
-    qrAlt: 'QR code with your link for clients',
-    qrDownload: 'Download PNG',
-    qrFile: 'qr-client-invitation.png',
-    qrNote: 'For print, the office or the folder.',
-    message: 'The ready message (in Greek, for your clients)',
-    messageCopy: 'Copy message',
-    messageCopied: 'Message copied',
-    firmShown: (name: string) => `Your client sees “Your accountant invites you” and the name “${name}”.`,
-    firmHidden: 'Your firm’s name shows to clients once the firm accepts the processing terms.',
-    pairTip: 'With an email invitation from the card below, a client who signs up with that address joins your list with one “Accept”.',
-    results: 'How your invitations are doing',
-    byLink: (joined: number, active: number) =>
-      joined === 0 ? 'By link: no sign-ups yet.'
-        : `By link: ${plural(joined, 'sign-up', 'sign-ups')}, ${active} with a property and a document.`,
-    byEmail: (sent: number, accepted: number, waiting: number) =>
-      sent === 0 ? 'By email: no invitations yet.'
-        : `By email: ${plural(sent, 'invitation', 'invitations')}, ${accepted} accepted, ${waiting} waiting.`,
-    resultsNote: 'Who signed up is not shown: a client joins your list when they give you access.',
-    failed: 'The link was not ready. Try again shortly.',
-  },
 
   // ── Πρόσκληση πελατών με email (BulkInvite) ────────────────────────────
   inviteClients: 'Invite clients',

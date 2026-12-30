@@ -304,7 +304,7 @@ export const creemPort: MerchantPort = {
   name: MERCHANT_NAMES.creem,
   site: 'https://www.creem.io/',
   logo: CREEM_LOGO,
-  // MERCHANT OF RECORD: πουλά στο δικό του όνομα (απόφαση ιδιοκτήτη 21/10/2026).
+  // MERCHANT OF RECORD: πουλά στο δικό του όνομα (απόφαση George 21/10/2026).
   // Τα στοιχεία και οι πηγές τους: lib/legal/merchant.ts, MOR_SELLERS.
   sellerOfRecord: MOR_SELLERS.creem,
 

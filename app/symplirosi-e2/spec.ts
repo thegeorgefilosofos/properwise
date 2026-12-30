@@ -9,7 +9,7 @@ import { declarationYear } from '@/lib/core/declarationYear';
 
 export const SPEC = {
   etos: '', typos: 'apartment', xrisi: 'lease', misthosi: 'residential',
-  enoikio: '600', apo: '1', eos: '12', pososto: '100', tm: '70', orofos: '', axia: '',
+  enoikio: '600', apo: '1', eos: '12', pososto: '100', tm: '70', orofos: '',
 } as const;
 
 export const PATH = '/symplirosi-e2';

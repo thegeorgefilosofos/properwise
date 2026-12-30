@@ -42,7 +42,7 @@ export default function StatusGuideCard({ status, disputeKind, enfia, sqm, propT
     const s = it.source;
     if (!s.asOf) return PL ? PL.toBeConfirmed : 'Προς επιβεβαίωση';
     const d = grDate(s.asOf);
-    if (s.by === 'tool') return PL ? PL.readByTool(d) : `Πηγή διαβασμένη στις ${d}`;
+    if (s.by === 'tool') return PL ? PL.readByTool(d) : `Διαβάστηκε ${d}, χωρίς ανθρώπινο έλεγχο ακόμη`;
     return PL ? PL.checked(d) : `Ελέγχθηκε ${d}`;
   };
 

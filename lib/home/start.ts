@@ -28,11 +28,6 @@
 // όταν το ακίνητο έχει διεύθυνση και εμβαδόν, δηλαδή από πραγματικά δεδομένα,
 // όχι από δήλωση. Χωρίς ακίνητο δεν έχει τι να ανοίξει, οπότε δεν έχει κουμπί.
 //
-// Ο ΕΝΟΙΚΙΑΣΤΗΣ, ΑΜΕΣΩΣ ΜΕΤΑ ΤΟ ΑΚΙΝΗΤΟ (29/12/2026). Σε νοικιασμένο ακίνητο είναι το βήμα που
-// βγάζει δόσεις, υπενθυμίσεις και αποδείξεις και δεν το ζητούσε κανείς: κανένας λογαριασμός δεν
-// είχε ενοικιαστή. Παίρνει τη θέση του παραστατικού ώστε τα βήματα να μένουν τέσσερα· το
-// παραστατικό το ζητά η ατζέντα («setup:expense»).
-//
 // ΠΟΤΕ ΦΕΥΓΕΙ. Όταν κλείσουν και τα τρία, ή όταν λήξει η δοκιμή. Και στις δύο
 // περιπτώσεις μόνος του, χωρίς να το ζητήσει κανείς: ένας πίνακας υποδοχής που
 // μένει για πάντα γίνεται διαφήμιση μέσα στο προϊόν που ήδη πληρώνεται.
@@ -47,14 +42,10 @@ export interface StartSignals {
   calendarLinked: boolean;
   /** Το ακίνητο που βλέπει έχει διεύθυνση και εμβαδόν. Χωρίς τιμή: όχι. */
   basicsDone?: boolean;
-  /** Το ακίνητο που βλέπει είναι σε μακροχρόνια μίσθωση: έχει ενοικιαστή να γραφτεί. */
-  rented?: boolean;
-  /** Υπάρχει ενοικιαστής σε κάποιο ακίνητο του χρήστη. */
-  hasTenant?: boolean;
 }
 
 export interface StartStep {
-  key: 'property' | 'tenant' | 'basics' | 'document' | 'deadlines';
+  key: 'property' | 'basics' | 'document' | 'deadlines';
   /** Ονοματική φράση, όχι προστακτική — η προστακτική ανήκει στο κουμπί. */
   title: string;
   hint: string;
@@ -109,16 +100,6 @@ export interface StartInput extends StartSignals {
  */
 export function startSteps(sig: StartSignals): StartStep[] {
   const has = sig.properties > 0;
-  const tenantStep: StartStep = {
-    key: 'tenant',
-    title: 'Ο ενοικιαστής σου',
-    hint: 'Με το όνομα και την έναρξη της μίσθωσης γράφονται οι δόσεις του ενοικίου.',
-    done: has && !!sig.hasTenant,
-    nav: 'tenant-new',
-    cta: 'Καταχώρηση',
-    agendaKey: 'setup:tenant',
-  };
-  const rented = has && !!sig.rented;
   return [
     {
       key: 'property',
@@ -128,7 +109,6 @@ export function startSteps(sig: StartSignals): StartStep[] {
       nav: 'add',
       cta: 'Προσθήκη',
     },
-    ...(rented ? [tenantStep] : []),
     {
       key: 'basics',
       title: 'Τα βασικά του ακινήτου',
@@ -139,15 +119,15 @@ export function startSteps(sig: StartSignals): StartStep[] {
       blocked: !has,
       agendaKey: 'setup:details',
     },
-    ...(rented ? [] : [{
-      key: 'document' as const,
+    {
+      key: 'document',
       title: 'Ένα παραστατικό, σαρωμένο',
       hint: 'Η δαπάνη καταχωρείται αυτόματα ανά ΑΦΜ και κατηγορία.',
       done: sig.documents > 0,
       nav: 'scan',
       cta: 'Σάρωση',
       agendaKey: 'setup:expense',
-    }]),
+    },
     {
       key: 'deadlines',
       title: 'Οι προθεσμίες στο κινητό σου',

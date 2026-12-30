@@ -29,8 +29,6 @@
 //    ενδεικτικός. Τον φόρο τον βγάζει ο λογιστής, όχι εμείς.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { Dots } from '@/components/DotRow';
-import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -237,7 +235,7 @@ export default function AccountantPortal() {
         {state === 'failed' && (
           <Card style={{ marginTop: 32, textAlign: 'center' }}>
             <div style={{ ...TT.h2, marginBottom: 6 }}>{LINK_SAY.offlineTitle}</div>
-            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 720, margin: '0 auto 16px', textWrap: 'balance' }}>
+            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 460, margin: '0 auto 16px' }}>
               {LINK_SAY.offlineBody}
             </div>
             <Btn variant="primary" onClick={() => setTries(t => t + 1)}>{LINK_SAY.retry}</Btn>
@@ -249,7 +247,7 @@ export default function AccountantPortal() {
             <div style={{ ...TT.h2, marginBottom: 6 }}>{fresh?.limited === 'link' ? LINK_SAY.limitedTitle : LINK_SAY.limitedBadTitle}</div>
             {/* Χωρίς κουμπί επανάληψης: το όριο λύνεται μόνο του σε λίγα λεπτά
                 και ένα κουμπί θα καλούσε σε περισσότερες κλήσεις μέσα στο ίδιο παράθυρο. */}
-            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 720, margin: '0 auto', textWrap: 'balance' }}>
+            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 460, margin: '0 auto' }}>
               {fresh?.limited === 'link' ? LINK_SAY.limitedBody : LINK_SAY.limitedBadBody}
             </div>
           </Card>
@@ -258,7 +256,7 @@ export default function AccountantPortal() {
         {state === 'notfound' && (
           <Card style={{ marginTop: 32, textAlign: 'center' }}>
             <div style={{ ...TT.h2, marginBottom: 6 }}>{ownerId ? 'Ο φάκελος δεν είναι πια ανοιχτός' : LINK_SAY.notFoundTitle}</div>
-            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 720, margin: '0 auto', textWrap: 'balance' }}>
+            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 460, margin: '0 auto' }}>
               {/* Η ΑΝΑΚΛΗΣΗ ΚΟΒΕΙ ΑΜΕΣΩΣ ΚΑΙ ΤΟ ΛΕΜΕ ΕΤΣΙ. Δεν υπάρχει «ως τη λήξη». */}
               {ownerId
                 ? 'Ο ιδιοκτήτης ανακάλεσε την πρόσβαση ή ο λογαριασμός δεν είναι πια μέλος του γραφείου που τον βλέπει.'
@@ -270,7 +268,7 @@ export default function AccountantPortal() {
         {state === 'secondStep' && (
           <Card style={{ marginTop: 32, textAlign: 'center' }}>
             <div style={{ ...TT.h2, marginBottom: 6 }}>Λείπει η επαλήθευση δύο βημάτων</div>
-            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 720, margin: '0 auto 16px', textWrap: 'balance' }}>
+            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 460, margin: '0 auto 16px' }}>
               Οι φάκελοι των πελατών ανοίγουν μόνο σε μέλη γραφείου με εφαρμογή επαλήθευσης. Ρυθμίζεται μία φορά.
             </div>
             <Btn variant="primary" href="/accountant/workspace">Ενεργοποίηση</Btn>
@@ -286,11 +284,13 @@ export default function AccountantPortal() {
                  ΑΝΑΜΕΣΑ ΤΟΥΣ (11/12/2026). Το κενό μετά το «·» ήταν ΜΕΣΑ στο
                  κομμάτι με `nowrap`, οπότε η γραμμή δεν είχε πού να σπάσει και
                  στα 390 ξεχείλιζε 153 εικ. δεξιά. Τώρα το κενό μένει έξω. */
-              meta={<Dots>{[
+              meta={[
                 `Χρήση 01/01/${year} έως 31/12/${year}`,
                 props.length === 1 ? '1\u00A0ακίνητο' : `${props.length}\u00A0ακίνητα`,
                 `Έκδοση ${issued}`,
-              ].join(' · ')}</Dots>}
+              ].map((part, i, all) => (
+                <span key={part}><span style={{ whiteSpace: 'nowrap' }}>{part}{i < all.length - 1 ? ' ·' : ''}</span>{i < all.length - 1 ? ' ' : ''}</span>
+              ))}
               right={props.length > 0 ? (
                 /* ΤΟ ΑΡΧΕΙΟ ΕΙΝΑΙ ΤΟ ΠΑΡΑΔΟΤΕΟ, ΑΡΑ ΚΑΘΕΤΑΙ ΣΤΗΝ ΤΑΥΤΟΤΗΤΑ ΤΟΥ ΕΓΓΡΑΦΟΥ. */
                 <span className="po-noprint">
@@ -364,7 +364,7 @@ export default function AccountantPortal() {
                           <tr key={`${i}-${r.name}`}>
                             <th scope="row">
                               <span className="acp-name">{r.name}</span>
-                              <span className={r.missingAtak ? 'acp-sub acp-warn' : 'acp-sub'}><Dots>{ident}</Dots></span>
+                              <span className={r.missingAtak ? 'acp-sub acp-warn' : 'acp-sub'}>{ident}</span>
                               {x.p.address && <span className="acp-sub">{x.p.address}</span>}
                             </th>
                             {hasRent && (
@@ -434,7 +434,7 @@ export default function AccountantPortal() {
               <Card>
                 <div className="acp-tax">
                   <h2 style={{ ...label, color: 'var(--text-secondary)' }}>Ενδεικτικός φόρος εισοδήματος</h2>
-                  <span className="acp-tax-v">{est.strBusiness && !(estTax > 0) ? STR_BUSINESS_LABELS.omitted : feAuto(estTax)}</span>
+                  <span className="acp-tax-v">{feAuto(estTax)}</span>
                 </div>
                 {(() => {
                   const note = taxNote(est, year, totals.hasShare);
@@ -485,7 +485,7 @@ export default function AccountantPortal() {
               <p style={{ ...meta, textAlign: 'center', margin: `${T.sp.xl}px 0 0` }}>{PORTAL_LOG_NOTICE}</p>
             )}
             <p style={{ ...meta, textAlign: 'center', margin: `${ownerId ? T.sp.xl : T.sp.xs}px 0 0` }}>
-              <Dots>Με το PROPERWISE · μόνο για ανάγνωση · <a href="/privacy" className="tap-link" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)' }}>Απόρρητο</a></Dots>
+              Με το PROPERWISE · μόνο για ανάγνωση · <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)' }}>Απόρρητο</a>
             </p>
           </>
         )}
@@ -543,7 +543,7 @@ function PortalStyles() {
 .acp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0 0 ${T.sp.lg}px; border-radius: ${T.radius.card}px; overflow: hidden;
   border: 1px solid var(--border-subtle); background: var(--bg-surface); }
 ${/* Οι τρίχες ανάμεσα στα κελιά από δεξί και κάτω περίγραμμα, κρυμμένο στην άκρη: χωρίς κενό 1 εικ. */''}
-.acp-kpi { display: grid; text-align: center; gap: ${T.sp.xs}px; padding: ${T.sp.md}px ${T.sp.lg}px; margin: 0 -1px -1px 0; border-right: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); min-width: 0; }
+.acp-kpi { display: grid; gap: ${T.sp.xs}px; padding: ${T.sp.md}px ${T.sp.lg}px; margin: 0 -1px -1px 0; border-right: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); min-width: 0; }
 .acp-kpi-l { font-size: var(--fs-note); color: var(--text-tertiary); }
 .acp-kpi-v { font-family: ${T.font.num}; font-size: 22px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
 .acp-gaps { list-style: none; margin: ${T.sp.sm}px 0 0; padding: 0; }

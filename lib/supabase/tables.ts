@@ -69,7 +69,6 @@ export interface AccountantInvitesRow {
   created_at: string;
   sent_at: string;
   answered_at: string | null;
-  accepted_owner: string | null;
 }
 
 export interface AccountantLinkOpensRow {
@@ -195,7 +194,6 @@ export interface BankConnectionRefsRow {
   connection_id: string | null;
   external_ref: string;
   created_at: string;
-  read_through: string | null;
 }
 
 export interface BankConnectionsRow {
@@ -551,27 +549,6 @@ export interface ContactsRow {
   email: string | null;
   notes: string | null;
   created_at: string | null;
-}
-
-export interface CorrectionReadsRow {
-  user_id: string;
-  correction_id: string;
-  read_at: string;
-}
-
-export interface CorrectionsRow {
-  id: string | null;
-  published_at: string;
-  area: string;
-  rule_ids: string[];
-  summary_el: string;
-  summary_en: string;
-  source: string;
-  source_url: string | null;
-  created_by: string;
-  created_at: string;
-  source_en: string | null;
-  send_email: boolean | null;
 }
 
 export interface CronSecretsRow {
@@ -1543,13 +1520,6 @@ export interface ReferralCodesRow {
   created_at: string | null;
 }
 
-export interface ReferralFriendCodesRow {
-  user_id: string | null;
-  code: string;
-  expires_at: string;
-  created_at: string;
-}
-
 export interface ReferralPartnersRow {
   user_id: string;
   earned_at: string | null;
@@ -1656,7 +1626,6 @@ export interface RentPayeeRow {
   user_id: string | null;
   iban: string;
   beneficiary: string;
-  iris_phone: string | null;
   updated_at: string;
 }
 
@@ -1685,7 +1654,6 @@ export interface RentPaymentsRow {
   paid: boolean | null;
   paid_date: string | null;
   days_late: number | null;
-  bank_rejected: string[] | null;
 }
 
 export interface ReportBrandingRow {
@@ -1724,7 +1692,6 @@ export interface SignupFunnelRow {
   mobile: boolean;
   n: number;
   entry: string | null;
-  page: string | null;
 }
 
 export interface StayListingLinksRow {
@@ -1978,26 +1945,6 @@ export interface WithdrawalRequestsRow {
   status: string;
 }
 
-export interface ZoneAreasRow {
-  id: number | null;
-  name: string;
-  municipality: string;
-  community: string;
-  hint: string;
-  name_key: string;
-  search: string;
-}
-
-export interface ZonePricesRow {
-  code: number | null;
-  area_id: number;
-  letter: string;
-  is_linear: boolean;
-  position: number;
-  eur_per_sqm: number;
-  bounds: string | null;
-}
-
 /** Όνομα πίνακα → τύπος γραμμής, για γενικούς βοηθούς. */
 export interface Tables {
   account_deletion_incidents: AccountDeletionIncidentsRow;
@@ -2038,8 +1985,6 @@ export interface Tables {
   client_stays: ClientStaysRow;
   clients: ClientsRow;
   contacts: ContactsRow;
-  correction_reads: CorrectionReadsRow;
-  corrections: CorrectionsRow;
   cron_secrets: CronSecretsRow;
   e2_prefilled: E2PrefilledRow;
   email_campaigns: EmailCampaignsRow;
@@ -2104,7 +2049,6 @@ export interface Tables {
   provider_verifications: ProviderVerificationsRow;
   push_subscriptions: PushSubscriptionsRow;
   referral_codes: ReferralCodesRow;
-  referral_friend_codes: ReferralFriendCodesRow;
   referral_partners: ReferralPartnersRow;
   referral_rewards: ReferralRewardsRow;
   referrals: ReferralsRow;
@@ -2130,6 +2074,4 @@ export interface Tables {
   user_feedback: UserFeedbackRow;
   user_properties: UserPropertiesRow;
   withdrawal_requests: WithdrawalRequestsRow;
-  zone_areas: ZoneAreasRow;
-  zone_prices: ZonePricesRow;
 }

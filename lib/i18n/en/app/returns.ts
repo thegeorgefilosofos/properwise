@@ -8,7 +8,6 @@
 // πηγές και οι σημειώσεις των περιοχών μένουν ελληνικά με `lang="el"`. Οι
 // αναφορές PDF μένουν ελληνικές. Αριθμοί μόνο από τον κώδικα.
 // ═══════════════════════════════════════════════════════════════════════════
-import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
 
 const PLATFORM_FEE_EN = {
   fromStays: 'platform commissions from stays',
@@ -18,7 +17,6 @@ const PLATFORM_FEE_EN = {
 };
 
 export const RETURNS_EN = {
-  strBusiness: STR_BUSINESS_EN,
   // ── Χειροποίητα: οι ετικέτες του lib, το γλωσσάριο, τα σενάρια ──
   greece: 'Greece',
   notLetNote: 'The property isn’t let, so no rental income or return is calculated.',
@@ -40,7 +38,7 @@ export const RETURNS_EN = {
   verdict: { good: 'Above the market average', ok: 'Close to the market average', low: 'Below the average; the weight is on appreciation' } as Record<string, string | undefined>,
   bench: { deposit: 'Fixed-term deposit', bond: 'Greek 10-year bond', gold: 'Gold', athex: 'Athens Stock Exchange', sp500: 'S&P 500', inflation: 'Inflation' } as Record<string, string | undefined>,
   benchSub: { sp500: 'in euros, accumulating', inflation: 'reference' } as Record<string, string | undefined>,
-  sensLabel: { bad: 'Unfavorable', base: 'Base', good: 'Favorable' } as Record<string, string | undefined>,
+  sensLabel: { bad: 'Unfavourable', base: 'Base', good: 'Favourable' } as Record<string, string | undefined>,
   sensBase: 'current assumptions',
   sensShift: (rate: string, appr: string) => `interest rate ${rate} · appreciation ${appr}`,
   yearsN: (n: number) => `${n} ${n === 1 ? 'year' : 'years'}`,
@@ -62,7 +60,7 @@ export const RETURNS_EN = {
     platform_fee: 'The commission short-term rental platforms (Airbnb, Booking) keep as a percentage of each booking. It reduces net income and has to be included in the net yield.',
     compound: 'The growth in total return when net cash flows are reinvested instead of spent, earning interest on interest. The result depends on the reinvestment rate and the time horizon.',
     leverage: 'Financing part of the investment with borrowed money. It is positive when the net yield is above the loan’s interest rate (it boosts the return on equity) and negative when the cost of the loan is above the net yield.',
-    cash_flow: 'The net amount left from rental income after all operating expenses and the loan installment (interest and principal). A positive flow means the property pays for itself.',
+    cash_flow: 'The net amount left from rental income after all operating expenses and the loan instalment (interest and principal). A positive flow means the property pays for itself.',
     equity: 'The investor’s own capital: the down payment plus purchase costs (notary, transfer tax, agent). It grows gradually as the loan is repaid and the property appreciates.',
     sensitivity: 'A method that looks at how the return changes when key assumptions change: occupancy, price per night, interest rate, appreciation. It shows the critical risk factors and the range of possible outcomes.',
     break_even: 'The occupancy at which income equals all costs (here, the net income of a long-term rental). Below that level, short-term rental falls short of long-term rental.',
@@ -70,7 +68,7 @@ export const RETURNS_EN = {
     auction: 'A forced property auction held online on the eauction.gr platform, before a notary. A route to buying property often below market value, with particular legal and procedural risk.',
     irr: 'Internal rate of return (IRR): the annual return that brings the present value of all cash flows (initial investment, annual flows, sale proceeds) to zero. It includes the time value of money and the exit; the standard measure for comparing investments.',
     npv: 'Net present value (NPV): today’s value of all future cash flows, discounted at a required rate of return. A positive NPV means the investment returns more than the discount rate.',
-    dscr: 'Debt service coverage ratio (DSCR): net operating income divided by the annual loan installment. A ratio above one means the income covers the debt; banks usually want a comfortable margin above that.',
+    dscr: 'Debt service coverage ratio (DSCR): net operating income divided by the annual loan instalment. A ratio above one means the income covers the debt; banks usually want a comfortable margin above that.',
     equity_multiple: 'Equity multiple: all the money returned (annual flows plus sale proceeds) divided by the equity invested. A multiple of two means the starting capital doubled over the holding horizon.',
   } as Record<string, string>,
   pending: 'Pending',
@@ -106,7 +104,7 @@ export const RETURNS_EN = {
   areaAverage: 'Area average',
   incomeTheMonthlyRent: (p0: string | number) => `Income: rent × 12\u00a0·\u00a0${p0} received so far`,
   incomeSoFarAnd: (p0: string | number, p1: string | number, p2: string | number) => `Income ${p0}: ${p1}\u00a0·\u00a0${p2} booked`,
-  incomeFromTheInstalments: 'Income from this year’s installments, at an annual rate.',
+  incomeFromTheInstalments: 'Income from this year’s instalments, at an annual rate.',
   aScenarioWithThe: 'A scenario, not the recorded income.',
   backToTheRecorded: 'Recorded income',
   comparedWithTheArea: 'Compared with the area’s typical short-term return, after operating expenses and tax.',
@@ -141,7 +139,7 @@ export const RETURNS_EN = {
   indicativeValueEstimateFor: 'Value estimate',
   sqM: (p0: string | number) => ` (${p0} sq m)`,
   indicativeValueEstimate: 'Indicative value estimate',
-  anIndicativeCalculationThe: 'An indicative calculation: the average price per square meter in the area, times the square meters and the property-type factor. It doesn’t replace the official value or a certified valuer’s estimate. Use it as a starting point and adjust it for the real condition, floor and position of the property.',
+  anIndicativeCalculationThe: 'An indicative calculation: the average price per square metre in the area, times the square metres and the property-type factor. It doesn’t replace the official value or a certified valuer’s estimate. Use it as a starting point and adjust it for the real condition, floor and position of the property.',
   use: 'Use',
   shortTermParameters: 'Short-term',
   occupancyAndPriceFrom: (p0: string | number) => `from ${p0} nights, 12 months`,
@@ -326,15 +324,15 @@ export const RETURNS_EN = {
   everyEuroOnceThe: 'Every euro once: the paid bill and its expense are the same event. The same calculation as Expenses and the Budget.',
   fixedCostsPerMonth: 'Fixed costs per month',
   theAverageMonthOf: 'The average month of recurring expenses, from what was actually recorded this year. It is part of the year’s expenses, so it isn’t subtracted separately.',
-  loanInstalmentMonth: 'Loan installment (month)',
+  loanInstalmentMonth: 'Loan instalment (month)',
   theRepaymentOfThe: 'The repayment of the property’s active loans, from amount, interest rate and term. A paid-off loan doesn’t count.',
   taxShareYear: 'Tax for this property (year)',
   rentalTaxIsProgressive: 'Rental tax is progressive on ALL of your properties (E1), not per property. This shows each property’s share of the one tax.',
   netPerMonthEstimate: 'Net per month (estimate)',
-  anEstimateRentMinus: 'An estimate: rent minus the average month of expenses, minus the monthly tax share, minus the installment of active loans. The average month comes from the span of your history, not a fixed year, so it doesn’t appear until there are two months of expenses. It doesn’t include one-off costs.',
-  rentPerSquareMetre: 'Rent per square meter',
+  anEstimateRentMinus: 'An estimate: rent minus the average month of expenses, minus the monthly tax share, minus the instalment of active loans. The average month comes from the span of your history, not a fixed year, so it doesn’t appear until there are two months of expenses. It doesn’t include one-off costs.',
+  rentPerSquareMetre: 'Rent per square metre',
   monthlyRentDividedBy: 'Monthly rent divided by the floor area. The only fair comparison between properties of different sizes: a larger property earns more anyway.',
-  expensesPerSquareMetre: 'Expenses per square meter',
+  expensesPerSquareMetre: 'Expenses per square metre',
   expensesThisYearDivided: 'Expenses this year divided by the floor area. It shows whether a property costs more because it is expensive to maintain or simply because it is larger.',
   costPerEuroOf: 'Cost per euro of income',
   howMuchYouSpend: 'How much you spend for each euro that comes in: the average month of expenses divided by the monthly rent. It depends on neither size nor value, so it compares what the others don’t. Here lower IS better, because the ratio assumes there is income.',

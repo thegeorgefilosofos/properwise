@@ -64,7 +64,6 @@ import { useLoad } from '@/app/hooks/useLoad'
 import { toggleIn } from '@/lib/core/toggleSet'
 import { propertyStatus } from '@/lib/facts/status';
 import { closedTaxRefs } from '@/lib/facts/deadlines';
-import { tasksCompleted, deleteTasksQuestion, tasksDeleted } from '@/lib/ui/countWords';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { useChecklistLabels } from './checklist/useChecklistLabels'
 
@@ -641,20 +640,20 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
         if (c) await saved('Η επανάληψη δεν συνδέθηκε με το ημερολόγιο', checklist.linkEvent(supabase, recId, c), onFail(K?.theRepeatWasnT))
       }
     }
-    setSelected(new Set()); fetchAll(); notifyOk((K ? K.tasksCompleted(count, recurring.length) : tasksCompleted(count, recurring.length)))
+    setSelected(new Set()); fetchAll(); notifyOk((K ? K.tasksCompleted(count, recurring.length) : `${count} εργασίες ολοκληρώθηκαν${recurring.length ? `, ${recurring.length} επαναπρογραμματίστηκαν` : ''}`))
   }
   const bulkDelete = async () => {
     const count = selected.size; if (!count) return
     // Ίδια ερώτηση, ίδιο primitive με τη μονή διαγραφή. Πριν, οι δύο διαγραφές
     // της ΙΔΙΑΣ οθόνης ρωτούσαν με δύο χωριστά χειρόγραφα παράθυρα — ίδιο
     // εικονίδιο, ίδια πρόταση, δύο αντίγραφα κώδικα που μπορούσαν να αποκλίνουν.
-    if (!await confirmDialog({ title: (K ? K.deleteTasks(count) : deleteTasksQuestion(count)), message: (K ? K.thisCanTBe : 'Αυτή η ενέργεια δεν αναιρείται.'), confirmLabel: (K ? K.delete : 'Διαγραφή'), tone: 'negative' })) return
+    if (!await confirmDialog({ title: (K ? K.deleteTasks(count) : `Διαγραφή ${count} εργασιών;`), message: (K ? K.thisCanTBe : 'Αυτή η ενέργεια δεν αναιρείται.'), confirmLabel: (K ? K.delete : 'Διαγραφή'), tone: 'negative' })) return
     const chosen = [...selected].map(id => items.find(it => it.id === id)).filter((it): it is ChecklistItem => !!it)
     const calIds = chosen.map(it => it.calendar_event_id).filter((c): c is string => !!c)
     if (calIds.length) await saved('Τα γεγονότα ημερολογίου δεν διαγράφηκαν', calendar.remove(supabase, calIds), onFail(K?.theCalendarEventsWeren2))
     // Οι δαπάνες ΔΕΝ διαγράφονται μαζί: έχουν παραστατικό, δηλαδή συνέβησαν.
     if (!await saved('Οι εργασίες δεν διαγράφηκαν', checklist.removeMany(supabase, [...selected]), onFail(K?.theTasksWerenT2))) return
-    setSelected(new Set()); fetchAll(); notify((K ? K.tasksDeleted(count) : tasksDeleted(count)))
+    setSelected(new Set()); fetchAll(); notify((K ? K.tasksDeleted(count) : `${count} εργασίες διαγράφηκαν`))
   }
 
   // Οι αριθμοί βγαίνουν από το checklist/calc.ts, όπου τους πιάνουν δοκιμές.

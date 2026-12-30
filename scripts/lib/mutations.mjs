@@ -31,7 +31,7 @@ export const MUTATIONS = {
   // public.corrections. Και μια δήλωση «διόρθωση» που δείχνει σε μετάβαση χωρίς τη γραμμή.
   'corrections-log': { every: [
     { file: 'lib/billing/enfia.ts', from: 'export const ENFIA_AUX_COEF = 0.10', to: 'export const ENFIA_AUX_COEF = 0.12' },
-    { file: 'lib/legal/correctionsLedger.json', from: '"values": "9b01b6adbbdc21a1",\n      "because": "correction",\n      "migration": "20261227150000_oi_diorthoseis_enfia_kai_e9_xoris_email.sql"', to: '"values": "9b01b6adbbdc21a1",\n      "because": "correction",\n      "migration": "20261225160000_i_trofodosia_tis_ekt_xanadokimazei.sql"' },
+    { file: 'lib/legal/correctionsLedger.json', from: '"values": "d716423716977805",\n      "because": "not_correction",', to: '"values": "d716423716977805",\n      "because": "correction", "migration": "20261222130000_oi_diorthoseis_ftanoun_se_osous_aforoun.sql",' },
   ] },
   // Ψηφία φόρου γραμμένα με το χέρι στη γνώση της Νόας (10/12/2026).
   'persona-tax-digits': { file: 'app/dashboard/components/assistantPersona.ts', from: 'Ισχύει τεκμαρτή έκπτωση χωρίς παραστατικά·', to: 'Ισχύει τεκμαρτή έκπτωση 5% έως 12.000€ χωρίς παραστατικά·' },
@@ -51,7 +51,8 @@ export const MUTATIONS = {
     { add: 'app/dashboard/components/assistant/__mut_noa_tap__.ts', content: "export const auto = (runAction: (a: unknown, k?: boolean) => void, a: unknown) => { setTimeout(() => runAction(a, true), 0) }\n" },
     { file: 'app/dashboard/components/assistant/model.ts', from: "new Set<Action['type']>(['go', 'scan', 'reach'])", to: "new Set<Action['type']>(['go', 'scan', 'reach', 'expense'])" },
   ] },
-  // Στο τηλέφωνο η Νόα δεν αιωρείται (απόφαση 11/12/2026). Πέντε σφάλματα, το καθένα με τη δική του απόδειξη:
+  // Στο τηλέφωνο η Νόα δεν αιωρείται (απόφαση ιδιοκτήτη 11/12/2026: «τίποτα πάνω σε
+  // τίποτα, ούτε στην κύλιση»). Πέντε σφάλματα, το καθένα με τη δική του απόδειξη:
   // το πλωτό κουμπί ξανά στο τηλέφωνο, άλλο όριο τηλεφώνου, λωρίδα 64 πίσω στο
   // CSS, φαρδύτερη άδεια ζώνη στο e2e και η Νόα έξω από το «Μενού».
   'noa-phone': { every: [
@@ -130,7 +131,7 @@ export const MUTATIONS = {
   'form-spread-write': { file: 'app/dashboard/components/AddPropertyWizard.tsx', from: '.upsert({ ...settingsRow(settings), property_id', to: '.upsert({ ...settings, property_id' },
   // Το README ξαναγράφει πλήθος με το χέρι: ακριβώς τα «130+ guard scripts» και
   // «250+ suites» που είχαν μείνει πίσω από τα 165 και τα 405 (04/11/2026).
-  'readme-counts': { file: 'README.md', from: 'Ένας κανόνας που μετράει γίνεται κώδικας.', to: 'Ένας κανόνας που μετράει γίνεται κώδικας: 130+ φύλακες και 250+ σουίτες.' },
+  'readme-counts': { file: 'README.md', from: 'Rules that matter are code, not convention.', to: 'Rules that matter are code, not convention: 130+ guard scripts and 250+ suites.' },
   // Οθόνη που ξαναπαίρνει τη μέση ετήσια μεταβολή για αναπροσαρμογή (03/11/2026).
   'rent-adjust-basis': { file: 'app/dashboard/components/TabTenantMoney.tsx', from: "{label:'Νομική βάση',value:'Όρος μισθωτηρίου'}", to: "{label:'Νομική βάση',value:'Αρ. 288 ΑΚ'}" },
   'law-abbrev': { add: 'components/__mut_law__.tsx', content: tsx('    <p>Άρθρο 59 ν.5255/2025</p>') },
@@ -778,8 +779,6 @@ export const MUTATIONS = {
   // Οι τρεις καστάνιες τυποποίησης. Καθεμιά μετρά ΠΛΗΘΟΣ, οπότε η μετάλλαξη
   // είναι μία παράβαση παραπάνω από το όριο: το ελάχιστο που πρέπει να πιάσει.
   'space-scale': { add: 'components/__mut__.tsx', content: tsx("    <div style={{ padding: 3, gap: 9 }}>Α</div>") },
-  // Το TodayPanel ξανά με `<style jsx>`: ακριβώς το φύλλο που άφηνε γυμνές τις γραμμές του.
-  'styled-jsx': { add: 'components/__mut__.tsx', content: tsx("    <div className=\"x\"><style jsx>{`.x { color: red; }`}</style></div>") },
   'z-layers': { add: 'components/__mut__.tsx', content: tsx("    <div style={{ zIndex: 12345 }}>Α</div>") },
   'hand-buttons': { add: 'components/__mut__.tsx', content: tsx("    <button style={{ padding: 4 }}>Α</button>") },
   'surface-scale': { add: 'components/__mut__.tsx', content: tsx("    <div style={{ height: 33, boxShadow: '0 2px 4px rgba(0,0,0,0.2)' }}>Α</div>") },

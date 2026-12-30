@@ -341,9 +341,9 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   .fc-step :global(.po-ico:focus:not(:focus-visible)) { outline: none; box-shadow: none; }
   .fc-step-month { text-align: center; font-family: ${T.font.sans}; font-size: var(--fs-base); font-weight: 700; color: var(--text-primary); }
   .fc-figs { margin: 8px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .fc-figs > div { min-width: 0; text-align: center; }
+  .fc-figs > div { min-width: 0; }
   .fc-figs dt {
-    display: flex; align-items: center; justify-content: center; gap: 8px; font-family: ${T.font.sans}; font-size: var(--fs-xs); color: var(--text-tertiary);
+    display: flex; align-items: center; gap: 8px; font-family: ${T.font.sans}; font-size: var(--fs-xs); color: var(--text-tertiary);
   }
   .fc-figs dd {
     margin: 2px 0 0; font-family: ${T.font.num}; font-size: var(--fs-base); font-weight: 600; color: var(--text-primary);

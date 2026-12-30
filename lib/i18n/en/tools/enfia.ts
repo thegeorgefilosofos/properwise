@@ -16,8 +16,7 @@ export const ENFIA_FLOOR_EN: Record<FloorKey, string> = {
   first: '1st floor',
   second: '2nd floor',
   third: '3rd floor',
-  fourth: '4th floor',
-  fifth: '5th floor',
+  fourth: '4th or 5th floor',
   fifth_plus: '6th floor or higher',
 };
 
@@ -28,8 +27,7 @@ export const ENFIA_FLOOR_SHORT_EN: Record<FloorKey, string> = {
   first: '1st',
   second: '2nd',
   third: '3rd',
-  fourth: '4th',
-  fifth: '5th',
+  fourth: '4th or 5th',
   fifth_plus: '6th or higher',
 };
 
@@ -75,19 +73,16 @@ export const ENFIA_EN = {
   annual: 'ENFIA per year',
   dock: 'Breakdown',
   perMonth: 'Per month',
-  nextDue: (date: string) => `Next installment, due ${date}`,
-  perInstalment: (n: number) => `Per installment, ${n} installments`,
+  nextDue: (date: string) => `Next instalment, due ${date}`,
+  perInstalment: (n: number) => `Per instalment, ${n} instalments`,
   sayMonthly: (a: string, m: string) => `ENFIA ${a} a year, ${m} a month.`,
-  sayInstalments: (a: string, n: number, i: string) => `ENFIA ${a} a year, in ${n} installments of ${i}.`,
+  sayInstalments: (a: string, n: number, i: string) => `ENFIA ${a} a year, in ${n} instalments of ${i}.`,
   sayOnce: (a: string) => `ENFIA ${a} a year, paid at once.`,
-  value: 'Taxable value (estimate)', valueStated: 'Taxable value, from the assessment',
-  more: 'Do you have the assessment notice?', stated: 'Property value',
-  statedHint: 'Enter the value the assessment gives for the whole property. Without it, we work it out from what you entered.',
+  value: 'Objective value of the property (estimate)',
   yourShare: (pct: string) => `Ownership share (${pct})`,
   zoneTax: 'Base zone tax',
   floorCoef: 'Floor coefficient',
   ageCoef: 'Age coefficient',
-  facadeCoef: 'Frontage coefficient (one)',
   basic: 'Main building tax',
   auxRow: (c: string) => `Ancillary spaces (coefficient ${c}, no floor coefficient)`,
   extra: (t: string) => `Additional tax (value above ${t})`,
@@ -95,15 +90,15 @@ export const ENFIA_EN = {
   reduction: (pct: string, b: string | null) => `Automatic reduction ${pct}${b ? ` (property up to ${b})` : ''}`,
   notIncludedLead: 'What it doesn’t include.',
   notIncluded: (relief: string | null) =>
-    `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ''}, or special features such as a detached house, a second frontage, a commercial street or surplus land. The value is worked out for an apartment with one frontage on a residential street. Eligibility for a reduction or exemption is confirmed by an accountant.`,
+    `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ''}, or the special coefficients for plots and frontage. Eligibility for a reduction or exemption is confirmed by an accountant.`,
   estimate: 'It is an estimate to give you the order of magnitude, not tax advice.',
-  caption: (n: number, year: number) => n === 1 ? `The ${year} installment` : `The ${n} installments of ${year}`,
-  upcoming: 'Upcoming installments',
-  colNo: 'Installment', colDue: 'Due', colAmount: 'Amount',
+  caption: (n: number, year: number) => n === 1 ? `The ${year} instalment` : `The ${n} instalments of ${year}`,
+  upcoming: 'Upcoming instalments',
+  colNo: 'Instalment', colDue: 'Due', colAmount: 'Amount',
   next: 'next', past: 'past due',
-  onlyNext: 'Upcoming only', all: (n: number) => `All ${n} installments`,
+  onlyNext: 'Upcoming only', all: (n: number) => `All ${n} instalments`,
   schedule: (max: number, min: string, year: number, confirmed: boolean) =>
-    `ENFIA is paid at once or in up to ${max} monthly installments, the last one at the latest in February of the following year, as the law provides. Each installment must be at least ${min}, so for a small amount there are fewer installments. The exact dates are on the assessment; ${confirmed ? `for ${year} they are those in the table, the last working day of each month.` : `for ${year} they have not been announced, and the table shows the last working day of each month, as in recent years.`} The last installment takes the rounding difference, so the installments add up exactly to the annual amount.`,
+    `ENFIA is paid at once or in up to ${max} monthly instalments, the last one at the latest in February of the following year, as the law provides. Each instalment must be at least ${min}, so for a small amount there are fewer instalments. The exact dates are on the assessment; ${confirmed ? `for ${year} they are those in the table, the last working day of each month.` : `for ${year} they have not been announced, and the table shows the last working day of each month, as in recent years.`} The last instalment takes the rounding difference, so the instalments add up exactly to the annual amount.`,
 };
 
 /** Η μείωση των μικρών οικισμών (lib/tools/enfiaRelief.ts), στα αγγλικά. Ιδια πηγή, ίδιοι αριθμοί. */
@@ -121,27 +116,13 @@ export function smallSettlementReliefEn(year: number): string | null {
 
 // ── Η σελίδα (app/en/enfia-calculator) ─────────────────────────────────────
 export const ENFIA_PAGE_EN = {
-  title: (year: number) => `ENFIA calculator ${year}: Greece property tax for your property`,
+  title: (year: number) => `ENFIA calculator ${year}: Greek property tax for your property`,
   h1: (year: number) => `ENFIA ${year}: Greek property tax, estimated per property`,
   description: 'Estimate ENFIA, Greece’s annual property tax, from floor area, zone price, floor and building age, with every step of the calculation. No sign-up.',
   lede: 'ENFIA is Greece’s annual tax on real estate. It depends on the floor area, the zone price, the floor and the age of the building.',
-  ctaTitle: 'A reminder before every installment',
-  ctaBody: 'What you entered here carries over to the first property in your account, and every installment comes as a reminder before it falls due.',
-  officialOver: 'The official amount', officialTitle: 'Where do you find the ENFIA you actually owe?',
-  official: ['It is on the assessment notice from AADE, the Greek tax authority. Sign in to ', ' with TAXISnet credentials and go to '] as const,
-  officialEnd: '. There you find the assessment, the installments and the payment ID, the code that tells the bank which tax you are paying.',
-  /** Τα ελληνικά βήματα τα δίνει το AADE_DESTINATIONS.enfia (lib/tax/aade.ts), όπως φαίνονται στην οθόνη. Εδώ τι σημαίνουν. */
-  officialSteps: ' (Applications, Popular applications, Form E9 and ENFIA)',
-  zoneOver: 'Zone price', zoneTitle: 'How do you find the zone price of your property?',
-  zoneBody: ['The Ministry of Finance sets one price per square meter for each zone. Search for your area below or enter the address on the ', 'official map', '. The guide ', 'Zone price and objective value in Greece', ' explains what the price means.'] as const,
-  zoneOpen: 'Search the zone price by area', zoneUse: 'Use it in the calculation',
-  guideOver: 'The full guide', guideTitle: 'Where each coefficient comes from',
-  guideBody: ['The guide ', 'How ENFIA is calculated', ' explains each coefficient with examples in euros. The ', 'tax deadlines for property owners', ' show which installment is due this month.'] as const,
-  nextOver: 'After ENFIA', nextTitle: 'The tax on rent is worked out separately',
-  nextBody: ['ENFIA is a tax on owning property. It is not deducted from rental income, so you pay both. For a property you let, use the ', 'rental income tax calculator',
-    '. For holiday lets, compare ', 'short-term and long-term rental', '. To see whether the property is worth what it costs, the ', 'net yield calculator', ' puts the tax, ENFIA and the expenses on one page.'] as const,
-  buyBody: ['If you are buying with a loan, the ', 'mortgage calculator', ' shows the monthly payment, the interest and how much your income allows you to borrow. The ', 'purchase costs calculator',
-    ' shows the transfer tax and the cash you need on top of the loan.'] as const,
+  ctaTitle: 'A reminder before every instalment',
+  ctaBody: 'What you entered here carries over to the first property in your account, and every instalment comes as a reminder before it falls due.',
+  official: ['The official amount is on the AADE assessment. On ', ', with TAXISnet credentials: '] as const,
 };
 
 export function enfiaFaqEn(year: number, f: {
@@ -152,8 +133,8 @@ export function enfiaFaqEn(year: number, f: {
   return [
     {
       q: 'How is ENFIA calculated?',
-      a: 'The main building tax is the floor area times the base tax of the zone, times the floor, age and frontage coefficients, times the ownership share. On top of that come the automatic reduction, which depends on the total taxable value of the real estate, and the surcharge, if that value exceeds '
-        + `${f.surcharge}. The taxable value is the floor area times the zone price, adjusted for the floor, the size and the age of the building (Article 6 of the Property Tax Code).`,
+      a: 'The main building tax is the floor area times the base tax of the zone, times the floor coefficient, times the age coefficient, times the ownership share. On top of that come the automatic reduction, which depends on the total value of the real estate, and the surcharge, if that value exceeds '
+        + `${f.surcharge}.`,
     },
     {
       q: 'Where is the zone price shown?',
@@ -168,8 +149,8 @@ export function enfiaFaqEn(year: number, f: {
     },
     {
       q: 'Who is exempt from ENFIA or pays less?',
-      a: `Within income and property limits: nothing to pay for families with three or more children and for people with a disability of 80% or more, and ${f.lowIncome} off the whole family’s ENFIA for low incomes. Both require tax residence in Greece. `
-        + `An insured home gets ${f.insurance} off (${f.insuranceOver.pct} for a value above ${f.insuranceOver.above}). `
+      a: `Yes, with criteria: a ${f.lowIncome} reduction for low income on a main home; a full exemption for families with three or more children, large families and people with a disability of 80% or more, subject to income and property limits; `
+        + `a ${f.insurance} reduction for an insured home (${f.insuranceOver.pct} for a value above ${f.insuranceOver.above}). `
         + (f.small ? `${f.small.charAt(0).toUpperCase()}${f.small.slice(1)} also applies. ` : '')
         + 'The calculator does not apply them, because they depend on details not entered here. Eligibility for any of these legal reductions or exemptions is confirmed by an accountant.',
     },

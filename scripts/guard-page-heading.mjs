@@ -27,11 +27,8 @@ import { join, dirname, relative } from 'node:path'
 // και το `<GuideShellEn` (app/en/guides/GuideShellEn.tsx) κάθε αγγλικού οδηγού.
 // Το `<HomeLanding` (app/HomeLanding.tsx) αποδίδει το `<h1>` της αρχικής, στο / και στο /en.
 // Το `<AccountantsView` (app/logistes/AccountantsView.tsx) αποδίδει το `<h1>` του /logistes και του /en/for-accountants.
-// Το `<InviteView` (app/logistis/InviteView.tsx) αποδίδει το `<h1>` της πρόσκλησης /logistis/<κωδικός>.
-// Το `<TopicPageEn` (app/en/topics/TopicPageEn.tsx) αποδίδει το `<h1>` των αγγλικών σελίδων θέματος και το
-// `<NeaPage` (app/nea/view.tsx) του /nea και του /en/whats-new.
 // Το `<PaperHead` (components/Paper.tsx) αποδίδει το `<h1>` των οθονών του συστήματος «Χαρτί».
-const SHELLS = ['<PageTitle', '<PaperHead', '<LegalShell', '<LegalLayout', '<AlreadySignedIn', '<PortalTitle', '<ToolPageEn', '<GuideShellEn', '<HomeLanding', '<AccountantsView', '<InviteView', '<TopicPageEn', '<NeaPage']
+const SHELLS = ['<PageTitle', '<PaperHead', '<LegalShell', '<LegalLayout', '<AlreadySignedIn', '<PortalTitle', '<ToolPageEn', '<GuideShellEn', '<HomeLanding', '<AccountantsView']
 
 /**
  * Οθόνες που ΔΕΝ είναι σελίδες με δικό τους όνομα και ο λόγος τους.
@@ -41,8 +38,6 @@ const EXEMPT = {
   'app/dashboard/page.tsx': 'κέλυφος του πίνακα· την επικεφαλίδα τη δίνει η ενεργή καρτέλα',
   'app/dashboard/components/TabBoundary.tsx': 'όριο σφάλματος γύρω από την καρτέλα· δεν είναι οθόνη',
   'app/en/[[...slug]]/page.tsx': 'διανομέας του /en· την επικεφαλίδα τη δίνει το `view.tsx` κάθε σελίδας, που ελέγχεται μόνο του',
-  'app/en/guides/[[...slug]]/page.tsx': 'διανομέας των αγγλικών οδηγών· την επικεφαλίδα τη δίνει το `view.tsx` κάθε οδηγού, που ελέγχεται μόνο του',
-  'app/ana/[[...slug]]/page.tsx': 'διανομέας των σελίδων ανά αίτημα· την επικεφαλίδα τη δίνει το `view.tsx` κάθε σελίδας',
 }
 
 /**

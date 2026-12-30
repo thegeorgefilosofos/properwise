@@ -31,13 +31,13 @@ import {
 } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import {
-  ENFIA_ZONE_TAX, ENFIA_AGE_BANDS, ENFIA_WEALTH_REDUCTION, ENFIA_FACADE_COEF, ENFIA_SURCHARGE_THRESHOLD,
+  ENFIA_ZONE_TAX, ENFIA_AGE_BANDS, ENFIA_WEALTH_REDUCTION, ENFIA_SURCHARGE_THRESHOLD,
 } from '@/lib/billing/enfia';
 import { ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT } from '@/lib/tools/enfiaSchedule';
 import {
   RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO, RENO_39B_LAW, RENO_39B_MATERIALS_SHARE,
 } from '@/lib/accounting/renovation39b';
-import { COMMERCIAL_RENT_CAP_2026 as RENT_CAP, rentCap2027 } from '@/lib/documents/rentCap';
+import { COMMERCIAL_RENT_CAP_2026 as RENT_CAP } from '@/lib/documents/rentCap';
 import { CLIMATE_LEVY_AREA_SQM } from '@/lib/billing/climateLevyCategories';
 import { LISTED_GUIDES, guidesForTool } from '@/app/odigos/guides';
 import { enGuides } from '@/lib/i18n/en/guides';
@@ -83,11 +83,11 @@ function figures(): string[] {
     '',
     '### ΕΝΦΙΑ',
     '',
-    `- Κύριος φόρος κτίσματος: τετραγωνικά × βασικός φόρος ζώνης (${feRate(Math.min(...zones))} έως ${feRate(Math.max(...zones))} ανά τ.μ.) × συντελεστής ορόφου × συντελεστής παλαιότητας (${fn(Math.min(...ages), 2)} έως ${fn(Math.max(...ages), 2)}) × συντελεστής πρόσοψης (${fn(ENFIA_FACADE_COEF[0], 2)} έως ${fn(ENFIA_FACADE_COEF[2], 2)}) × ποσοστό ιδιοκτησίας.`,
-    `- Αυτόματη μείωση: ${wealth.join('· ')}. Μετρά η φορολογητέα αξία του άρθρου 6 ν. 5219/2025: τετραγωνικά × τιμή ζώνης, διορθωμένα για πρόσοψη, όροφο, επιφάνεια και παλαιότητα.`,
+    `- Κύριος φόρος κτίσματος: τετραγωνικά × βασικός φόρος ζώνης (${feRate(Math.min(...zones))} έως ${feRate(Math.max(...zones))} ανά τ.μ.) × συντελεστής ορόφου × συντελεστής παλαιότητας (${fn(Math.min(...ages), 2)} έως ${fn(Math.max(...ages), 2)}) × ποσοστό ιδιοκτησίας.`,
+    `- Αυτόματη μείωση: ${wealth.join('· ')}.`,
     `- Προσαύξηση για συνολική αξία πάνω από ${feWhole(ENFIA_SURCHARGE_THRESHOLD)}.`,
     `- Πληρωμή: έως ${ENFIA_INSTALMENTS} μηνιαίες δόσεις, καθεμία τουλάχιστον ${feWhole(ENFIA_MIN_INSTALMENT)}. Το επίσημο ποσό είναι στο εκκαθαριστικό της ΑΑΔΕ.`,
-    '- Νομική βάση: άρθρα 6, 11, 13 και 15 του Κώδικα Φορολογίας Περιουσίας (ν. 5219/2025, ΦΕΚ Α΄ 130/2025).',
+    '- Νομική βάση: ν. 4223/2013, όπως κωδικοποιήθηκε στον ν. 5219/2025 (Κώδικας Φορολογίας Περιουσίας).',
     link('/ypologismos-enfia'),
     guide('/odigos/pos-ypologizetai-o-enfia'),
     '',
@@ -110,7 +110,7 @@ function figures(): string[] {
     '### Αναπροσαρμογή ενοικίου',
     '',
     '- Κατοικία: χωρίς γενικό κρατικό πλαφόν· η αύξηση γίνεται όπως ορίζει η σύμβαση (σταθερό ποσοστό ή ΔΤΚ της ΕΛΣΤΑΤ).',
-    `- Υφιστάμενες επαγγελματικές μισθώσεις: αναπροσαρμογή έως ${fpRate(RENT_CAP.pct)} από ${grDate(RENT_CAP.from)} έως ${grDate(RENT_CAP.to)} (άρθρο 96 ν. 5007/2022, όπως το διαμόρφωσε το άρθρο 59 ν. 5255/2025). ${rentCap2027()}`,
+    `- Υφιστάμενες επαγγελματικές μισθώσεις: αναπροσαρμογή έως ${fpRate(RENT_CAP.pct)} από ${grDate(RENT_CAP.from)} έως ${grDate(RENT_CAP.to)} (άρθρο 96 ν. 5007/2022, όπως ισχύει μετά το άρθρο 59 ν. 5255/2025).`,
     link('/anaprosarmogi-enoikiou'),
     guide('/odigos/plafon-3-emporikes-misthoseis-2026'),
     '',

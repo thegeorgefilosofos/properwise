@@ -7,9 +7,9 @@
 // Η ΠΡΟΕΠΙΛΟΓΗ ΕΙΝΑΙ ΠΑΡΑΔΕΙΓΜΑ ΚΑΙ ΤΟ ΛΕΕΙ. Τίμημα 200.000€ με δάνειο
 // 150.000€: το ίδιο ποσό δανείου με την προεπιλογή του υπολογιστή στεγαστικού,
 // ώστε ο σύνδεσμος από το ένα εργαλείο στο άλλο να συνεχίζει το ίδιο σενάριο.
-// Μεσίτης, δικηγόρος και λοιπά ξεκινούν από μηδέν: είναι ελεύθερη συμφωνία.
-// Κτηματολόγιο και συμβολαιογράφος ξεκινούν ΚΕΝΑ (27/12/2026): κενό σημαίνει «με τα
-// ποσά του ΦΕΚ», γραμμένο ποσό σημαίνει «η προσφορά που έχω».
+// Κτηματολόγιο, μεσίτης, συμβολαιογράφος, δικηγόρος και λοιπά ξεκινούν από
+// μηδέν: δεν έχουν
+// επαληθευμένη επίσημη πηγή, οπότε ο υπολογιστής δεν γράφει δικό του ποσό.
 // ═══════════════════════════════════════════════════════════════════════════
 import { parseAmount } from '@/lib/core/greek';
 import { NON_EU_BUYER_TRANSFER_TAX } from '@/lib/accounting/transfer';
@@ -25,7 +25,7 @@ export const SPEC = {
   timi: '200000', antikeimeniki: '', neodmito: 'oxi', anastoli: 'nai',
   katoikia: 'ee', symvolaio: 'apo', art42: 'oxi',
   proti: 'oxi', gamos: 'oxi', paidia: '0',
-  ktim: 'nai', ktimatologio: '', mesitis: '0', symvolaiografos: '', dikigoros: '0', alla: '0',
+  ktimatologio: '0', mesitis: '0', symvolaiografos: '0', dikigoros: '0', alla: '0',
   daneio: '150000',
 } as const;
 
@@ -49,7 +49,7 @@ export function purchaseInputOf(v: Readonly<Record<keyof typeof SPEC, string>>):
   return {
     price: amount(v.timi), objective: amount(v.antikeimeniki), kind,
     firstHome: v.proti === 'nai', married: v.gamos === 'nai', children: Math.floor(amount(v.paidia)),
-    cadastre: amount(v.ktimatologio), cadastreOperates: v.ktim !== 'oxi', agentPct: amount(v.mesitis), notaryNet: amount(v.symvolaiografos), lawyerNet: amount(v.dikigoros),
+    cadastre: amount(v.ktimatologio), agentPct: amount(v.mesitis), notaryNet: amount(v.symvolaiografos), lawyerNet: amount(v.dikigoros),
     other: amount(v.alla), loan: amount(v.daneio),
     buyerTaxResidence: v.katoikia === 'ektos' ? 'non_eu' : 'eu',
     contractDate: v.symvolaio === 'prin' ? dayBefore(NON_EU_BUYER_TRANSFER_TAX.from) : NON_EU_BUYER_TRANSFER_TAX.from,

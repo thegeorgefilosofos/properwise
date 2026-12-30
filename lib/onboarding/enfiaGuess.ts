@@ -34,7 +34,6 @@ export function enfiaGuess(f: EnfiaGuessFacts): number | null {
   const r = estimateENFIAFromFacts({
     value: pos(f.objValue) || pos(f.value), sqm: pos(f.sqm), yearBuilt: f.yearBuilt || null,
     floor: f.floor || null, taxYear: f.year, propType: f.propType, ownershipPct: pos(f.ownership) || 100,
-    objective: pos(f.objValue) > 0,
   });
   return r && r.annual > 0 ? roundHalfUp(r.annual, 2) : null;
 }

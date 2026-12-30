@@ -25,36 +25,20 @@ export const deadlineTitleEn = (d: MonthDeadline): string => obligationTitleEn(d
 /** Ο τίτλος μιας υποχρέωσης του ημερολογίου, από το είδος της (όχι από το ελληνικό `title`). */
 export const obligationTitleEn = (o: TaxObligation): string => taxTitleEn(o);
 
-/** «ENFIA, short-term rentals and tax returns»: μόνο όσα έχει ο μήνας, από το είδος των προθεσμιών του. */
-function topicsOf(rows: readonly MonthDeadline[]): string {
-  const has = (re: RegExp) => rows.some(d => re.test(d.obligation.kind));
-  const t = [has(/^enfia-/) && 'ENFIA', has(/^str-/) && 'short-term rentals', has(/^(e9|income-decl|income-autofile)$/) && 'tax returns', has(/^income-instalment$/) && 'income tax']
-    .filter((x): x is string => !!x);
-  return t.length < 2 ? t.join('') : `${t.slice(0, -1).join(', ')} and ${t[t.length - 1]}`;
-}
-
 export const DEADLINES_EN = {
   hub: 'Tax deadlines for property owners in Greece',
   title: (a: string, b: string) => `Greek property tax deadlines: ${a} and ${b}`,
   description: (n: number, a: string, b: string) =>
     `The ${n} deadlines for property owners in Greece in ${a} and ${b}: ENFIA, short-term rentals and tax returns, each with its official source.`,
-  intro: 'What falls due this month and next for anyone who owns property in Greece: ENFIA (the annual property tax), tax returns and, for short-term rentals, the monthly obligations. Dates come from the app’s tax calendar, with the official source next to each. AADE is the Greek tax authority and myAADE is its online portal.',
-  // Η ΣΕΛΙΔΑ ΕΝΟΣ ΜΗΝΑ (/en/tax-deadlines/2027-01), το ζεύγος του /prothesmies/2027-01.
-  monthTitle: (m: string) => `Greek property tax deadlines in ${m}`,
-  monthDescription: (rows: readonly MonthDeadline[], m: string) =>
-    `${rows.length === 1 ? 'The one deadline' : `The ${rows.length} deadlines`} for property owners in Greece in ${m}, covering ${topicsOf(rows)}. Each with its official source.`,
-  monthIntro: (m: string, past: boolean) =>
-    `What ${past ? 'fell' : 'falls'} due in ${m} for anyone who owns property in Greece, in date order. ENFIA is the annual property tax and AADE is the tax authority. The dates come from the app’s tax calendar, with the official source next to each.`,
-  ahead: 'Coming months', nowAndNext: 'This month and next',
-  nav: { nav: 'Other months', prev: 'Previous', next: 'Next', month: 'month' },
+  intro: 'What falls due this month and next for anyone who owns property in Greece: ENFIA (the annual property tax), tax returns and, for short-term rentals, the monthly obligations. Dates come from the app’s tax calendar, with the official source next to each. AADE is the Greek tax authority; myAADE is its online portal.',
   none: 'The calendar has no owner deadline this month.',
   caption: (m: string) => `Deadlines in ${m}`,
   obligation: 'Obligation', by: 'Due',
   shortOnly: 'Short-term rentals only', everyone: 'Every owner', anyLet: 'Anyone who lets property', longOnly: 'Long-term rentals only',
   confidence: { statutory: 'Date set by law', announced: 'Last year’s date' } as Record<MonthDeadline['obligation']['confidence'], string>,
   source: 'Official source',
-  fewer: 'If your amount is small, there are fewer installments; check your assessment notice.',
+  fewer: 'If your amount is small, there are fewer instalments; check your assessment notice.',
   ctaTitle: 'Reminders that come on their own',
-  ctaBody: 'The app adds these deadlines to your property’s calendar and reminds you by email or phone notification, with the installment amount when it knows it.',
+  ctaBody: 'The app adds these deadlines to your property’s calendar and reminds you by email or phone notification, with the instalment amount when it knows it.',
   more: ['What ENFIA comes to is worked out by the ', 'ENFIA calculator', ', and the tax on your rent by the ', 'rental income tax calculator', '.'] as const,
 };

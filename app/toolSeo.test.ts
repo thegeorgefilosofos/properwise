@@ -22,7 +22,7 @@
 //
 // Τα ποσά που ελέγχονται με τιμή είναι όσα έδωσε ο ιδιοκτήτης με την πηγή τους:
 // 12.000€ ενοίκιο του 2026 → 1.710€ φόρος (κλίμακα ν.5246/2025, τεκμαρτή
-// έκπτωση άρθρο 39 ΚΦΕ) και κτίριο του 1925, 80 τ.μ. → 67,87€ ΕΝΦΙΑ 2026
+// έκπτωση άρθρο 39 ΚΦΕ) και κτίριο του 1925, 80 τ.μ. → 67,20€ ΕΝΦΙΑ 2026
 // (συντελεστής 0,60, άρθρο 11 ν.5219/2025). Τα υπόλοιπα συγκρίνονται με τη μηχανή.
 // ═══════════════════════════════════════════════════════════════════════════
 import { existsSync, readFileSync } from 'node:fs';
@@ -35,7 +35,7 @@ import { incomeYearFor } from '@/lib/core/declarationYear';
 import { readTool } from '@/lib/tools/permalink';
 import { rentalIncomeTax, rentalBracketsForYear, FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
 import { presumptiveDeductionRateForYear } from '@/lib/billing/presumptive';
-import { estimateENFIA, taxableValueArt6, zoneKeyFromPricePerSqm, enfiaAgeCoef } from '@/lib/billing/enfia';
+import { estimateENFIA, zoneKeyFromPricePerSqm, enfiaAgeCoef } from '@/lib/billing/enfia';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { SPEC as RENT_SPEC } from './ypologismos-forou-enoikion/spec';
 import { SPEC as ENFIA_SPEC } from './ypologismos-enfia/spec';
@@ -203,7 +203,7 @@ const metaOf = (mod: object): Meta => {
     const v = readTool(ENFIA_SPEC, params(e.href));
     const sqm = amount(v.tm), price = amount(v.zoni), zone = zoneKeyFromPricePerSqm(price);
     const own = Math.min(100, Math.max(1, amount(v.pososto) || 100));
-    const value = taxableValueArt6({ sqm, auxSqm: amount(v.voith), pricePerSqm: price, floor: v.orofos, ageKey: v.palaiotita });
+    const value = sqm * price;
     const r = zone ? estimateENFIA({ sqm, auxSqm: amount(v.voith), zone, floor: v.orofos, age: v.palaiotita, ownership: own,
       totalValue: value * (own / 100), propertyValue: value }) : null;
     ok(`ΕΝΦΙΑ: το παράδειγμα ${i + 1} υπολογίζεται στη φόρμα`, !!r);
@@ -214,7 +214,7 @@ const metaOf = (mod: object): Meta => {
     // Ο ΚΑΝΟΝΑΣ ΤΟΥ ΜΕΡΟΥΣ 2 ΠΟΥ ΖΗΤΗΣΕ Ο ΙΔΙΟΚΤΗΤΗΣ: κτίριο του 1925, 80 τ.μ.
     if (v.palaiotita === 'over100' && sqm === 80 && v.orofos === 'ground' && year === 2026) {
       ok('ΕΝΦΙΑ: το κτίριο άνω των 100 ετών παίρνει 0,60', enfiaAgeCoef(v.palaiotita) === 0.6);
-      ok(`ΕΝΦΙΑ: 80 τ.μ. του 1925 δίνουν 67,87€ (βρέθηκε ${fe(r.annual)})`, Math.abs(r.annual - 67.87) < 0.005);
+      ok(`ΕΝΦΙΑ: 80 τ.μ. του 1925 δίνουν 67,20€ (βρέθηκε ${fe(r.annual)})`, Math.abs(r.annual - 67.2) < 0.005);
     }
   }
   ok('ΕΝΦΙΑ: το ένα παράδειγμα είναι το κτίριο άνω των 100 ετών', ex.some(e => readTool(ENFIA_SPEC, params(e.href)).palaiotita === 'over100'));

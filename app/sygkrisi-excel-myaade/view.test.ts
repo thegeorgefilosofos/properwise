@@ -8,7 +8,6 @@
 //   3. Η σελίδα: ένα H1, κανονική διεύθυνση προς τον εαυτό της, σχήμα με τον
 //      οργανισμό, `FAQPage` με ακριβώς τις ορατές ερωτήσεις.
 //   4. Οι αριθμοί από τον κώδικα: όνομα πακέτου, ακίνητα και σαρώσεις από το PLANS.
-//   6. Η αγγλική (/en/excel-myaade-comparison): ίδιες γραμμές, ίδιες ερωτήσεις, ίδια τιμή.
 //   5. Ό,τι δεν υπάρχει δεν γράφεται: ούτε myDATA (σημαία κλειστή) ούτε εφαρμογή
 //      κινητού. Ελληνικό κείμενο με τους κανόνες του ιδιοκτήτη.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -18,8 +17,7 @@ import { readFileSync } from 'node:fs';
 import type { Metadata } from 'next';
 import { SITE } from '@/lib/core/site';
 import { PLANS, FREE_SCANS_PER_MONTH } from '@/lib/billing/plans';
-import { pricingFromLine, pricingFromLineEn } from '@/lib/legal/billingWords';
-import * as enPage from '../en/excel-myaade-comparison/view';
+import { pricingFromLine } from '@/lib/legal/billingWords';
 import sitemap from '../sitemap';
 import { siteCatalog, catalogEntries } from '../siteCatalog';
 import { SYGKRISI_PATH, SYGKRISI_INTERNAL } from '../siteCatalogCore';
@@ -85,19 +83,6 @@ async function main() {
     ok('χωρίς μακριά παύλα', !t.includes(String.fromCharCode(0x2014)));
     ok('χωρίς «δωρεάν» γραμμένο με το χέρι', !/δωρεάν/i.test(t));
     ok('χωρίς «σου» και «σας»', !/(^|[^\p{L}])(σου|σας)(?!\p{L})/u.test(t));
-
-    // ── 6. Η ΑΓΓΛΙΚΗ ΣΕΛΙΔΑ ───────────────────────────────────────────────────
-    const inMain = (h: string) => /<main\b[\s\S]*<\/main>/.exec(h)?.[0] ?? '';
-    const en = inMain(renderToStaticMarkup(createElement(enPage.default)));
-    const el = inMain(html);
-    const et = visible(en);
-    const count = (h: string, re: RegExp) => (h.match(re) ?? []).length;
-    ok(`en: ίδιες γραμμές πίνακα (${count(en, /<tr\b/g)})`, count(en, /<tr\b/g) > 1 && count(en, /<tr\b/g) === count(el, /<tr\b/g));
-    ok('en: ίδιο πλήθος ερωτήσεων και ενοτήτων', count(en, /class="lp-faq"/g) === count(el, /class="lp-faq"/g) && count(en, /<h2\b/g) === count(el, /<h2\b/g));
-    ok(`en: καμία ελληνική λέξη (${/\S*\p{Script=Greek}+\S*/u.exec(et)?.[0] ?? 'καμία'})`, et.length > 0 && !/\p{Script=Greek}/u.test(et));
-    ok('en: η τιμή εκκίνησης από το ίδιο πακέτο', et.includes(pricingFromLineEn(PLANS.owner.priceMonthly)));
-    ok('en: canonical προς τον εαυτό της', (enPage.metadata.alternates as { canonical?: string } | undefined)?.canonical === `${SITE}/en/excel-myaade-comparison`);
-    ok('en: οι σύνδεσμοι μένουν στα αγγλικά', [...en.matchAll(/href="(\/[^"]*)"/g)].every(x => x[1].startsWith('/en')));
   }
 
   if (fail) { console.error(`✗ sygkrisi: ${fail} απέτυχαν από ${pass + fail}`); process.exit(1); }

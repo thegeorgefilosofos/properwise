@@ -30,11 +30,6 @@ export const HUB_ROOT = '/thema';
 /** Η εσωτερική ρίζα όπου τους ξαναγράφει το next.config.ts (δεν είναι σελίδα). */
 export const HUB_INTERNAL = '/en/_thema';
 
-/** Η σελίδα «Για ενοικιαστές»: κόμβος του καταλόγου με σταθερή διεύθυνση, γιατί τη δείχνουν
- *  η αρχική, το μενού και το υποσέλιδο (app/thema/hubs.test.ts κρατά το slug στον κατάλογο). */
-export const TENANTS_SLUG = 'enoikiastes';
-export const TENANTS_PATH = `${HUB_ROOT}/${TENANTS_SLUG}`;
-
 export interface TopicHub {
   /** Το τελευταίο κομμάτι της διεύθυνσης: /thema/<slug>. */
   slug: string;
@@ -72,12 +67,11 @@ export const HUBS: readonly TopicHub[] = [
       '/odigos/enoikio-meso-trapezas',
       '/odigos/ekptosi-forou-anakainisis',
       '/odigos/plafon-3-emporikes-misthoseis-2026',
-      '/odigos/o-enoikiastis-den-plironei',
       '/odigos/dilosi-misthosis-taxisnet',
       '/odigos/epistrofi-enoikiou',
     ],
     tools: ['/ypologismos-forou-enoikion', '/symplirosi-e2', '/anaprosarmogi-enoikiou', '/ypologismos-ekptosis-anakainisis', '/kathari-apodosi'],
-    rules: ['rental-brackets', 'presumptive-deduction', 'vacant-rental-exemption', 'lease-declaration', 'rent-adjustment-cap', 'lease-return-order', 'renovation-39b', 'rent-rebate'],
+    rules: ['rental-brackets', 'presumptive-deduction', 'vacant-rental-exemption', 'lease-declaration', 'rent-adjustment-cap', 'renovation-39b', 'rent-rebate'],
     updated: '2026-11-17',
   },
   {
@@ -92,12 +86,10 @@ export const HUBS: readonly TopicHub[] = [
       '/odigos/forologikes-prothesmies-idioktiton',
       '/odigos/timi-zonis-antikeimeniki-axia',
       '/odigos/e9-dilosi-stoixeion-akiniton',
-      '/odigos/diorthosi-e9',
-      '/odigos/telos-topikis-anaptyxis',
       '/odigos/akinito-stin-ellada-apo-to-exoteriko',
     ],
     tools: ['/ypologismos-enfia'],
-    rules: ['enfia-coefficients', 'enfia-thresholds', 'enfia-relief-criteria', 'enfia-instalments', 'income-tax-instalments', 'property-register-e9', 'local-development-levy'],
+    rules: ['enfia-coefficients', 'enfia-thresholds', 'enfia-relief-criteria', 'enfia-instalments', 'income-tax-instalments', 'property-register-e9'],
     updated: '2026-11-17',
   },
   {
@@ -110,30 +102,6 @@ export const HUBS: readonly TopicHub[] = [
     tools: ['/vraxyxronia-i-makroxronia', '/ypologismos-forou-enoikion'],
     rules: ['str-registry', 'str-freeze', 'climate-levy', 'municipal-accommodation-tax', 'rental-brackets'],
     updated: '2026-11-17',
-  },
-  // ΓΙΑ ΟΠΟΙΟΝ ΝΟΙΚΙΑΖΕΙ (26/12/2026). Ο ενοικιαστής είχε δύο υπολογιστές και δύο
-  // οδηγούς που τον αφορούν και καμία σελίδα που να του τα μαζεύει· η μέτρηση
-  // (lib/analytics/signupPage.ts) περίμενε ήδη αυτή τη διεύθυνση και έδινε 404.
-  // Τελευταίος στον κατάλογο επίτηδες: ο σύνδεσμος «Θέμα» κάθε οδηγού δείχνει
-  // στον ΠΡΩΤΟ κόμβο του και δεν αλλάζει.
-  {
-    slug: TENANTS_SLUG,
-    label: 'Για ενοικιαστές',
-    title: 'Για ενοικιαστές: αύξηση ενοικίου, επιστροφή, ρεύμα',
-    desc: 'Για όποιον νοικιάζει σπίτι: πόσο αυξάνεται το ενοίκιο, ποιος παίρνει την επιστροφή ενοικίου και ποιο τιμολόγιο ρεύματος συμφέρει, με υπολογιστές και πηγές.',
-    topic: 'enoikia',
-    guides: [
-      '/odigos/eggyisi-enoikiou',
-      '/odigos/koinoxrista-polykatoikias',
-      '/odigos/protokollo-paradosis-paralavis-misthiou',
-      '/odigos/apodeixi-enoikiou',
-      '/odigos/epistrofi-enoikiou',
-      '/odigos/enoikio-meso-trapezas',
-      '/odigos/telos-topikis-anaptyxis',
-    ],
-    tools: ['/anaprosarmogi-enoikiou', '/sygkrisi-timologion-revmatos'],
-    rules: ['rent-rebate', 'rent-adjustment-cap', 'lease-declaration', 'civil-lease', 'building-charges', 'lease-return-order', 'bed-letting-fine'],
-    updated: '2026-12-30',
   },
 ];
 

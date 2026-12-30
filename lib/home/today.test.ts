@@ -37,11 +37,6 @@ ok('δόση με προθεσμία πέρα από τον ορίζοντα: ό
 ok('δόση χωρίς προθεσμία, του μήνα: σήμερα',
   todayActions({ today: TODAY, rentTap: { ...TAP, due: null }, lateRent: [], agenda: [], doneable: taxDone }).length === 1);
 
-{
-  const r = todayActions({ today: '2026-12-01', rentTap: { ...TAP, due: '2026-12-28', declared: true }, lateRent: [LATE('r10', -44)], agenda: [], doneable: taxDone });
-  ok('δηλωμένη από τον ενοικιαστή: πρώτη, ακόμη και πριν από τον ορίζοντα', keys(r).join() === 'rent:r12,rent:late');
-}
-
 // ── Τα ανείσπρακτα ──────────────────────────────────────────────────────────
 {
   const r = todayActions({ today: TODAY, rentTap: null, lateRent: [LATE('r10', -44, 600), LATE('r11', -14, 620)], agenda: [], doneable: taxDone });

@@ -3,7 +3,6 @@
 // κληρονομούσε από τη ρίζα ευρετηρίαση και `canonical: "/"`. Ο λόγος και η μία
 // δήλωση ζουν στο lib/seo/noindex.ts. Χωρίς τίτλο, επίτηδες: η καρτέλα μένει
 // όπως ήταν.
-import DocLang from '@/components/DocLang';
 import { requestLocale } from '@/lib/i18n/serverLocale';
 import { AppLocaleProvider } from '@/lib/i18n/appEn';
 
@@ -12,6 +11,5 @@ export { NOINDEX as metadata } from '@/lib/seo/noindex';
 // Η γλώσσα του χώρου, όπως στον πίνακα (app/dashboard/layout.tsx): από την
 // επιλογή του χρήστη, μέσω του proxy.ts (φάση 8).
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  // Το `DocLang` πρώτο: γράφει τη γλώσσα στο `<html lang>` πριν ενυδατωθεί ο πίνακας.
-  return <><DocLang /><AppLocaleProvider locale={await requestLocale()}>{children}</AppLocaleProvider></>;
+  return <AppLocaleProvider locale={await requestLocale()}>{children}</AppLocaleProvider>;
 }

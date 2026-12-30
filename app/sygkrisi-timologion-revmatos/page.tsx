@@ -121,7 +121,7 @@ export default function Page() {
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
 
-      <PublicHeader current="ergaleia" entry="calculator" />
+      <PublicHeader />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
@@ -136,7 +136,7 @@ export default function Page() {
             την ξανακρίνει (PowerCompare). */}
         <Suspense fallback={<div style={{ minHeight: 640 }} aria-hidden/>}>
           <PowerCompare serverToday={athensToday()} cta={
-            <ToolCta tool="/sygkrisi-timologion-revmatos"
+            <ToolCta
               title="Με τους πραγματικούς λογαριασμούς, όχι με εκτίμηση"
               body="Στο PROPERWISE οι λογαριασμοί ρεύματος κάθε ακινήτου μένουν στο ακίνητο και η ίδια σύγκριση τρέχει με τις δικές τους κιλοβατώρες."
             />
@@ -186,7 +186,7 @@ export default function Page() {
         </ToolRead>
       </main>
 
-      <PublicFooter entry="calculator" />
+      <PublicFooter />
     </div>
   );
 }

@@ -28,9 +28,7 @@ import { useAccountantDossier } from './AccountantDossier'
 import { useYearReady, YearReadyMeter, YearReadySkeleton } from './YearReadyMeter'
 import { useAppEn } from '@/lib/i18n/appEn'
 
-export default function HomeYearReady({ userId, properties, profileType = 'individual', legalForm = 'individual', hasLoan = false, onFix, refreshKey = 0, justPaid = null, currentId, attention = true }: {
-  /** Η γραμμή προσοχής του μετρητή (YearReadyMeter). Ο απλός χώρος την αφήνει στο «Επόμενο βήμα». */
-  attention?: boolean
+export default function HomeYearReady({ userId, properties, profileType = 'individual', legalForm = 'individual', hasLoan = false, onFix, refreshKey = 0, justPaid = null, currentId }: {
   userId: string
   /** Το ακίνητο της οθόνης: τα βήματα των άλλων μαζεύονται σε μία γραμμή. */
   currentId?: string
@@ -86,5 +84,5 @@ export default function HomeYearReady({ userId, properties, profileType = 'indiv
   // σίγουρος αλλά λάθος αριθμός είναι χειρότερος από κανέναν.
   if (failed || r.failed || dossier.errorKind === 'load') return null
   if (!loaded || !dossier.loaded || !r.loaded) return <YearReadySkeleton compact />
-  return <YearReadyMeter r={r} onFix={onFix} compact currentId={currentId} attention={attention} label={E ? E.meter.yours : 'Φορολογική χρονιά'} />
+  return <YearReadyMeter r={r} onFix={onFix} compact currentId={currentId} label={E ? E.meter.yours : 'Φορολογική χρονιά'} />
 }

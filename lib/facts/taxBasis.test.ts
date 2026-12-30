@@ -61,7 +61,7 @@ ok('Α2. Λογιστική: κανένα καταχωρημένο έσοδο α
   const ov = src('app/dashboard/components/OverviewTab.tsx')
   ok('Γ1. Επισκόπηση: το πλακίδιο του φόρου γράφει τη βάση του', /fact: 'tax-year',[\s\S]{0,400}sub: rentTaxBasisLabel\(rentTax\.income\.basis, year\)/.test(ov))
   const acc = src('app/dashboard/components/TabAccounting.tsx')
-  ok('Γ2. Λογιστική: ο φόρος της Επισκόπησης από τον `usePropertyRentTax`', /usePropertyRentTax\(propertyId, userId, profileType, isIndividualTaxpayer\(profileType, legalForm\)\)/.test(acc))
+  ok('Γ2. Λογιστική: ο φόρος της Επισκόπησης από τον `usePropertyRentTax`', /usePropertyRentTax\(propertyId, userId, profileType\)/.test(acc))
   ok('Γ3. Λογιστική: γράφεται με την ετικέτα της βάσης του', /rentTaxBasisLabel\(rentTaxYear\.income\.basis, year\)\}: \{eur\(rentTaxYear\.tax\)\}/.test(acc))
   ok('Γ4. Λογιστική: ο δικός της φόρος λέει τη δική του βάση', acc.includes('TAX_BASIS_LABELS.recorded(year)'))
   ok('Γ5. Λογιστική: δεν ξαναϋπολογίζει τον φόρο της Επισκόπησης', !/propertyRentTax\(/.test(acc))

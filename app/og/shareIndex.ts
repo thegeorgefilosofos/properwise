@@ -15,10 +15,6 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "0q4357s",
     "alt": "Estimate ENFIA on your Greek property"
   },
-  "en-excel-myaade-comparison": {
-    "d": "0n9ahoy",
-    "alt": "Excel, myAADE or PROPERWISE"
-  },
   "en-for-accountants": {
     "d": "1yvx9yh",
     "alt": "Your clients’ rent and form E2, in Excel"
@@ -31,22 +27,6 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "1kitcmq",
     "alt": "Airbnb tax in Greece in 2026"
   },
-  "en-guide-building-charges": {
-    "d": "04eww7w",
-    "alt": "Building charges in Greece: who pays what"
-  },
-  "en-guide-deposit": {
-    "d": "1kyskgq",
-    "alt": "Rental deposit in Greece"
-  },
-  "en-guide-e9": {
-    "d": "0a4f7qf",
-    "alt": "Form E9: Greece’s property register for tax"
-  },
-  "en-guide-e9-correction": {
-    "d": "1j1berk",
-    "alt": "Correcting form E9: wrong floor area and past years"
-  },
   "en-guide-enfia": {
     "d": "1m34lnl",
     "alt": "How ENFIA is calculated"
@@ -54,22 +34,6 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-guide-enfia-payment": {
     "d": "0spsraw",
     "alt": "ENFIA 2026: payment and installments"
-  },
-  "en-guide-handover-report": {
-    "d": "0j8sbvy",
-    "alt": "Handover report for a rental in Greece, with a template"
-  },
-  "en-guide-inheritance": {
-    "d": "07hnvr2",
-    "alt": "Inheriting property in Greece: tax, acceptance and deadlines"
-  },
-  "en-guide-lease-declaration": {
-    "d": "0n1y3pn",
-    "alt": "Declaring a lease in Greece on myAADE"
-  },
-  "en-guide-local-charge": {
-    "d": "1u2am5x",
-    "alt": "Greece’s Local Development Charge from 2027"
   },
   "en-guide-net-yield": {
     "d": "0f1vftw",
@@ -83,10 +47,6 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "00y2ox1",
     "alt": "Owning property in Greece from abroad"
   },
-  "en-guide-parental-gift": {
-    "d": "1dci3s6",
-    "alt": "Gifting property to your children in Greece"
-  },
   "en-guide-renovation-credit": {
     "d": "197jvnc",
     "alt": "Greek renovation tax credit"
@@ -98,14 +58,6 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-guide-rent-cap": {
     "d": "0k7xmi9",
     "alt": "The cap on commercial rent increases"
-  },
-  "en-guide-rent-rebate": {
-    "d": "1cnmbip",
-    "alt": "Greece’s annual rent rebate for tenants"
-  },
-  "en-guide-rent-receipt": {
-    "d": "05rl808",
-    "alt": "Rent receipts in Greece, with a template"
   },
   "en-guide-rental-income-tax": {
     "d": "05kfv4s",
@@ -123,14 +75,6 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "1u5rski",
     "alt": "Greek property tax calendar"
   },
-  "en-guide-tenant-not-paying": {
-    "d": "0o06hsq",
-    "alt": "Your tenant in Greece is not paying: step by step"
-  },
-  "en-guide-zone-price": {
-    "d": "1msj49w",
-    "alt": "Zone price and objective value in Greece"
-  },
   "en-guides": {
     "d": "0kpulo2",
     "alt": "Greek property tax and costs, in plain English"
@@ -139,16 +83,12 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "c": {
       "kind": "page",
       "over": "",
-      "title": "Property paperwork, taxes and rent, kept in order.",
+      "title": "Better decisions for every property.",
       "chips": [],
       "path": "/en",
       "home": "en"
     },
-    "alt": "PROPERWISE: Property paperwork, taxes and rent, kept in order."
-  },
-  "en-methodology": {
-    "d": "147fq6h",
-    "alt": "Where every number on PROPERWISE comes from"
+    "alt": "PROPERWISE: Better decisions for every property."
   },
   "en-mortgage-calculator": {
     "d": "0dznavg",
@@ -182,10 +122,6 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "1g913a7",
     "alt": "Short-term or long-term rental in Greece"
   },
-  "en-spiti-mou-3": {
-    "d": "0voj3xa",
-    "alt": "Do I qualify for Spiti mou III?"
-  },
   "en-tax-deadlines": {
     "d": "0ll4j9y",
     "alt": "Tax deadlines for property owners in Greece"
@@ -193,22 +129,6 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-tools": {
     "d": "0t6plpa",
     "alt": "Calculators for property owners in Greece"
-  },
-  "en-topic-enfia-property-tax": {
-    "d": "0nipxxj",
-    "alt": "ENFIA 2026: calculation, installments and deadlines"
-  },
-  "en-topic-greek-rental-income-tax": {
-    "d": "0ils1iw",
-    "alt": "Tax on rent in Greece 2026: rates, deduction and form E2"
-  },
-  "en-topic-renting-a-home-in-greece": {
-    "d": "16mfw5p",
-    "alt": "Renting a home in Greece: increases, rebate and electricity"
-  },
-  "en-topic-short-term-rental-greece": {
-    "d": "0pupnp3",
-    "alt": "Short-term rental in Greece 2026: AMA, fees and tax"
   },
   "en-trust": {
     "d": "07gaoar",
@@ -231,115 +151,87 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ενοίκια και Ε2 των πελατών σε Excel"
   },
   "methodologia": {
-    "d": "1c2jb2w",
+    "d": "1v3wjtf",
     "alt": "Από πού βγαίνει κάθε αριθμός του PROPERWISE"
   },
   "odigos": {
-    "d": "1gwl7ve",
+    "d": "16bblwe",
     "alt": "Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση"
   },
   "odigos-airbnb-takk-2026": {
-    "d": "1q0d07i",
+    "d": "1ov09i0",
     "alt": "Φορολογία Airbnb 2026"
   },
   "odigos-akinito-stin-ellada-apo-to-exoteriko": {
-    "d": "1bo446c",
-    "alt": "Κάτοικος εξωτερικού με ακίνητο στην Ελλάδα"
-  },
-  "odigos-apodeixi-enoikiou": {
-    "d": "0rfmw7c",
-    "alt": "Απόδειξη ενοικίου: πότε χρειάζεται, τι γράφει και υπόδειγμα"
+    "d": "0wmyb97",
+    "alt": "Ακίνητο στην Ελλάδα, ιδιοκτήτης στο εξωτερικό"
   },
   "odigos-dilosi-misthosis-taxisnet": {
-    "d": "0mxzfwh",
-    "alt": "Δήλωση μίσθωσης στο myAADE (Taxisnet): προθεσμία, αλλαγή και λύση"
-  },
-  "odigos-diorthosi-e9": {
-    "d": "067n2kw",
-    "alt": "Διόρθωση Ε9: λάθος τετραγωνικά, ΕΝΦΙΑ και έτη 2014–2026 χωρίς πρόστιμα"
+    "d": "019h2ax",
+    "alt": "Δήλωση μίσθωσης στο Taxisnet: προθεσμία, τροποποίηση και λύση"
   },
   "odigos-e9-dilosi-stoixeion-akiniton": {
-    "d": "1fmr1lb",
+    "d": "1l6m0te",
     "alt": "Ε9: τι είναι, πότε υποβάλλεται και πώς διορθώνεται"
   },
-  "odigos-eggyisi-enoikiou": {
-    "d": "02jls8v",
-    "alt": "Εγγύηση ενοικίου: πόση είναι και πότε επιστρέφεται"
-  },
   "odigos-ekptosi-forou-anakainisis": {
-    "d": "0txgetk",
+    "d": "0wiqmve",
     "alt": "Έκπτωση φόρου για ανακαίνιση"
   },
   "odigos-enfia-2026-pliromi-doseis-pistopoiitiko": {
-    "d": "0oim2tu",
+    "d": "086c6ci",
     "alt": "ΕΝΦΙΑ 2026: πληρωμή, δόσεις, πιστοποιητικό και οριστικοποίηση"
   },
   "odigos-enoikio-meso-trapezas": {
-    "d": "0r9d83a",
+    "d": "1b80hn3",
     "alt": "Ενοίκιο μέσω τράπεζας"
   },
   "odigos-epistrofi-enoikiou": {
-    "d": "095rri5",
+    "d": "1gs79ko",
     "alt": "Επιστροφή ενοικίου: ποιος τη δικαιούται, πότε και πόση"
   },
   "odigos-forologia-enoikion-2026": {
-    "d": "0c96t4l",
+    "d": "0vjr733",
     "alt": "Φορολογία ενοικίων 2026"
   },
   "odigos-forologikes-prothesmies-idioktiton": {
-    "d": "0dffh5p",
+    "d": "193xj6e",
     "alt": "Φορολογικές προθεσμίες ιδιοκτήτη"
   },
   "odigos-foros-metavivasis-agorastes-ektos-ee-2027": {
-    "d": "0u16etf",
+    "d": "1lzafx2",
     "alt": "Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ"
   },
   "odigos-goniki-paroxi-akinitou": {
-    "d": "1l9vuwi",
+    "d": "1rb01jh",
     "alt": "Γονική παροχή ακινήτου: φόρος, αφορολόγητο και διαδικασία"
   },
   "odigos-kathari-apodosi-akinitou": {
-    "d": "0y2fmbn",
+    "d": "174clzc",
     "alt": "Καθαρή απόδοση ακινήτου"
   },
   "odigos-klironomia-akinitou": {
-    "d": "0tbu4v8",
+    "d": "1h1s0lv",
     "alt": "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες"
   },
-  "odigos-koinoxrista-polykatoikias": {
-    "d": "0oqq7sa",
-    "alt": "Κοινόχρηστα: ποιος πληρώνει τι"
-  },
-  "odigos-o-enoikiastis-den-plironei": {
-    "d": "1uhrgyk",
-    "alt": "Ο ενοικιαστής δεν πληρώνει: τι κάνεις βήμα βήμα"
-  },
   "odigos-plafon-3-emporikes-misthoseis-2026": {
-    "d": "02h2z0c",
-    "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026 και 2027"
+    "d": "0lf0pxs",
+    "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026"
   },
   "odigos-pos-ypologizetai-o-enfia": {
-    "d": "1w5zyt7",
+    "d": "0bv3cqx",
     "alt": "Πώς υπολογίζεται ο ΕΝΦΙΑ"
   },
-  "odigos-protokollo-paradosis-paralavis-misthiou": {
-    "d": "1pyz592",
-    "alt": "Πρωτόκολλο παράδοσης και παραλαβής μισθίου, με υπόδειγμα"
-  },
   "odigos-spiti-mou-3-ti-allazei": {
-    "d": "03cmmfd",
+    "d": "05ntbix",
     "alt": "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει"
   },
-  "odigos-telos-topikis-anaptyxis": {
-    "d": "013e7xe",
-    "alt": "Τέλος Τοπικής Ανάπτυξης: ποιος το πληρώνει και πόσο"
-  },
   "odigos-timi-zonis-antikeimeniki-axia": {
-    "d": "1as5fyw",
+    "d": "0p0jtw6",
     "alt": "Τιμή ζώνης και αντικειμενική αξία: πώς τη βρίσκω"
   },
   "odigos-vraxyxronia-ama-prodiagrafes-2026": {
-    "d": "00c7e5n",
+    "d": "064wfq2",
     "alt": "Βραχυχρόνια μίσθωση 2026: ΑΜΑ, αναστολή και προδιαγραφές"
   },
   "paketa": {
@@ -349,10 +241,6 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "prothesmies": {
     "d": "0folx2h",
     "alt": "Οι προθεσμίες του ιδιοκτήτη, μήνα μήνα"
-  },
-  "spiti-mou-3": {
-    "d": "115z3kz",
-    "alt": "Δικαιούμαι το Σπίτι μου ΙΙΙ;"
   },
   "sygkrisi-excel-myaade": {
     "d": "0c4jgwf",
@@ -367,15 +255,11 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ε2: τι γράφεται σε κάθε στήλη"
   },
   "thema-enfia": {
-    "d": "15irrct",
+    "d": "0pgs3cb",
     "alt": "ΕΝΦΙΑ 2026: υπολογισμός, δόσεις και προθεσμίες"
   },
-  "thema-enoikiastes": {
-    "d": "19x1oem",
-    "alt": "Για ενοικιαστές: αύξηση ενοικίου, επιστροφή, ρεύμα"
-  },
   "thema-forologia-enoikion": {
-    "d": "1xlr0ot",
+    "d": "1albqhg",
     "alt": "Φορολογία ενοικίων 2026: κλίμακα, έκπτωση και Ε2"
   },
   "thema-vraxyxronia-misthosi": {

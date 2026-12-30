@@ -1,6 +1,5 @@
 // Η σελίδα είναι `'use client'` και δεν μπορεί να δηλώσει μεταδεδομένα· το
 // layout του διακομιστή τα δίνει. Εκτός ευρετηρίου: είναι φόρμα, όχι περιεχόμενο.
-import { perRequest } from '@/lib/security/perRequest';
 import { noindexPage } from '@/lib/seo/noindex';
 import AuthFrame from '../AuthFrame';
 
@@ -15,8 +14,6 @@ export const metadata = noindexPage('Επαναφορά κωδικού', 'Νέο
 // (app/AuthFrame.tsx), ίδια με το αγγλικό (RESET_NOTE_EN).
 const RESET_NOTE = 'Με τον νέο κωδικό αποσυνδέονται οι άλλες συσκευές του λογαριασμού. Ακίνητα, έγγραφα και κινήσεις μένουν ως έχουν.';
 
-export default async function Layout({ children }: { children: React.ReactNode }) {
-  // Απόδοση ανά αίτημα, για το nonce της CSP (lib/security/perRequest.ts).
-  await perRequest();
+export default function Layout({ children }: { children: React.ReactNode }) {
   return <AuthFrame locale="el" note={RESET_NOTE}>{children}</AuthFrame>;
 }

@@ -31,4 +31,4 @@ tooling beyond the dashboards you already have.
 - Enable **MFA on the Supabase account and the GitHub account** themselves.
 - Enable the Supabase org **audit log** and least-privilege dashboard access.
 - Turn on GitHub **secret scanning + push protection** so a secret can't be
-  committed in the first place.
+  committed in the first place (see `docs/ops/owner-setup-guide.md`).

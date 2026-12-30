@@ -92,13 +92,13 @@ export function instalmentPeriods(opts: {
   // έτος 1900) θα γεννούσε χιλιάδες γραμμές στη βάση πριν προλάβει να δει
   // κανείς την οθόνη. Πενήντα χρόνια μηνιαίων δόσεων είναι το ανώτατο εύλογο.
   let guard = 0;
-  // Η ΠΡΩΤΗ ΔΟΣΗ ΔΕΝ ΛΗΓΕΙ ΠΡΙΝ ΑΡΧΙΣΕΙ Η ΜΙΣΘΩΣΗ (29/12/2026). Με έναρξη 24/11 και ημέρα πληρωμής
-  // 1η, η δόση του Νοεμβρίου έληγε 01/11: ο νέος ενοικιαστής εμφανιζόταν την ίδια μέρα με
-  // «Καθυστέρηση 23 ημερών». Αλλάζει μόνο η λήξη της πρώτης· περίοδος και ποσό μένουν.
-  const from = opts.startISO.slice(0, 10);
   while (y * 12 + mo <= lastKey && guard++ < 600) {
-    const due = `${y}-${String(mo + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    out.push({ year: y, month: mo + 1, months: step, due_date: due < from ? from : due });
+    out.push({
+      year: y,
+      month: mo + 1,
+      months: step,
+      due_date: `${y}-${String(mo + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+    });
     mo += step;
     while (mo > 11) { mo -= 12; y++; }
   }

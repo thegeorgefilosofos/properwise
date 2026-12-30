@@ -82,8 +82,7 @@ ok('Ι και ΙΙ: κανένα κελί με «άτοκο» ή «επιδότ�
 
 // ── (γ) Η σελίδα και το FAQPage ──
 const FAQ = faq('2026-10-19');
-ok('4 έως 7 ερωτήσεις', FAQ.length >= 4 && FAQ.length <= 7);
-ok('λέει τι γίνεται όταν τελειώσουν τα χρήματα', FAQ.some(f => f.a.includes('με τη σειρά')));
+ok('4 έως 6 ερωτήσεις', FAQ.length >= 4 && FAQ.length <= 6);
 ok('η ερώτηση για το ΙΙΙ απαντά με την πρόταση της σταθεράς', FAQ[0].a.startsWith(spitiMou3Line()));
 ok('καμία απάντηση δεν λέει «Αναμένεται ΚΥΑ» ή «όχι ακόμη ΦΕΚ»', FAQ.every(f => !/Αναμένεται ΚΥΑ|όχι ακόμη ΦΕΚ/.test(f.a)));
 ok('χωρίς κόμμα πριν από «και»', FAQ.every(f => !/,\s+και\s/.test(f.a)));
@@ -94,17 +93,8 @@ const html = unescape(plain(renderToStaticMarkup(Page()))).replace(/\u00a0/g, ' 
 ok('η σελίδα δεν έχει πια το πλαίσιο «ανακοίνωση, όχι ακόμη ΦΕΚ»', !html.includes('όχι ακόμη ΦΕΚ') && !html.includes('Αναμένεται ΚΥΑ'));
 for (const l of spitiMou3TermLines()) ok(`ο κατάλογος όρων γράφει: ${l.label}`, html.includes(l.text) && html.includes(l.ref));
 ok('γραμμή «Πηγή» με το ΦΕΚ του Εθνικού Τυπογραφείου', html.includes('Πηγή: ') && html.includes(`href="${SPITI_MOU_3_KYA.url}"`) && html.includes(SPITI_MOU_3_KYA.label));
-ok('η σελίδα λέει από πότε ισχύει η ΚΥΑ', html.includes(`ισχύει από τις ${grDate(SPITI_MOU_3_KYA.publishedOn)}`));
-ok('το όριο δόσης δεν αφορά τα κρατικά προγράμματα', html.includes('εξαιρούνται από αυτό το όριο') && !html.includes('με ή χωρίς'));
+ok('η σελίδα λέει πότε διαβάστηκε η ΚΥΑ', html.includes(`διαβάστηκε στις ${grDate(SPITI_MOU_3_KYA.toolReadAt)}`));
 ok('σύνδεσμος στον υπολογιστή στεγαστικού', html.includes('href="/ypologismos-stegastikou-daneiou"'));
-// Ο ΟΔΗΓΟΣ ΣΤΕΛΝΕΙ ΣΤΟΝ ΕΛΕΓΧΟ (23/12/2026). Η ανάρτηση ρωτούσε «Δικαιούμαι;» και
-// ο οδηγός δεν είχε κανέναν σύνδεσμο στον έλεγχο κριτηρίων: η μόνη δράση ήταν η δόση.
-{
-  const quickEnd = html.indexOf('</section>', html.indexOf('Σύντομη απάντηση'));
-  const firstCheck = html.indexOf('href="/spiti-mou-3"');
-  ok('σύνδεσμος στον έλεγχο αμέσως μετά τη σύντομη απάντηση', firstCheck > 0 && firstCheck < html.indexOf('<h2', quickEnd));
-  ok('η δράση του οδηγού είναι ο έλεγχος', (html.match(/href="\/spiti-mou-3"/g) ?? []).length >= 2);
-}
 ok('η υπογραφή της ομάδας', html.includes('Ομάδα PROPERWISE'));
 const ld = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
   .map(m => JSON.parse(m[1]) as { '@graph'?: { '@type': string; mainEntity?: { name: string }[] }[] });

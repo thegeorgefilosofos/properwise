@@ -160,7 +160,7 @@ ok('χωρίς ποσό εκκαθαριστικού: «εκτίμηση» στ�
 const engine = (f: Parameters<typeof estimateENFIAFromFacts>[0]) => estimateENFIAFromFacts({ taxYear: YEAR, ...f })!.annual;
 const BOTH = { value: 180000, objValue: 96000, sqm: 90, yearBuilt: 2000, floor: '2ος', propType: 'apartment' };
 const efObj = enfiaYear(ENFIA_DEFAULTS, YEAR, BOTH);
-ok('με αντικειμενική: η εκτίμηση βγαίνει από αυτήν', efObj.estimate === engine({ ...BOTH, value: 96000, objective: true }), `${efObj.estimate} ≠ ${engine({ ...BOTH, value: 96000 })}`);
+ok('με αντικειμενική: η εκτίμηση βγαίνει από αυτήν', efObj.estimate === engine({ ...BOTH, value: 96000 }), `${efObj.estimate} ≠ ${engine({ ...BOTH, value: 96000 })}`);
 ok('με αντικειμενική: βάση «objective», ετικέτα «εκτίμηση»', efObj.estimateBasis === 'objective' && efObj.label === ENFIA_LABELS.estimate, `${efObj.estimateBasis} ${efObj.label}`);
 const efMkt = enfiaYear(ENFIA_DEFAULTS, YEAR, { value: 180000, sqm: 90 });
 ok('μόνο εμπορική: βάση «market» και η ετικέτα το λέει', efMkt.estimate > 0 && efMkt.estimateBasis === 'market' && efMkt.label === ENFIA_LABELS.estimateMarket, `${efMkt.estimateBasis} ${efMkt.label}`);
@@ -190,27 +190,30 @@ ok('αποθήκη πολυκατοικίας: ο βοηθητικός δρόμ�
 // τ.μ. στο ισόγειο. Η Λογιστική, η Επισκόπηση και η Νόα διαβάζουν αυτό το ποσό
 // από εδώ.
 //
-// Η ΚΑΡΤΕΛΑ ΔΕΝ ΞΕΡΕΙ ΤΗΝ ΤΙΜΗ ΖΩΝΗΣ, ΤΗ ΒΓΑΖΕΙ ΑΝΑΠΟΔΑ (27/12/2026). Η αντικειμενική
-// του άρθρου 6 παρ. 8.1 ν. 5219/2025 έχει ήδη μέσα της όροφο (ισόγειο 0,90) και
-// παλαιότητα (26+ έτη 0,60): 56.000 / (80 × 0,90 × 0,60) = 1.296€/τ.μ., συντελεστής
-// ζώνης 2,80. Ως τότε η τιμή έβγαινε 56.000 / 80 = 700€ και το σπίτι έπεφτε στο 2,00.
-// 1925: 80 × 2,80 × 0,60 × 1,01 = 135,74€, μείον 30% = 95,02€.
-// 1927: 80 × 2,80 × 0,80 × 1,01 = 180,99€, μείον 30% = 126,69€.
-// Χωρίς έτος δεν ξέρουμε τι να διαιρέσουμε: μένει αξία ÷ τ.μ.
+// ΕΙΝΑΙ ΕΚΤΙΜΗΣΗ ΚΑΙ ΥΠΟΕΚΤΙΜΑ ΤΑ ΠΑΛΙΑ ΚΤΙΡΙΑ. Η καρτέλα δεν ξέρει την τιμή
+// ζώνης· τη βγάζει ως αντικειμενική ÷ τ.μ. (lib/billing/enfia.ts). Η
+// αντικειμενική του άρθρου 6 παρ. 8.1 ν.5219/2025 έχει όμως ήδη μέσα της Σ.
+// Παλαιότητας 0,60 για 26+ έτη και Σ. Ορόφου ισογείου 0,90 έως 1,30, οπότε
+// εδώ η τιμή ζώνης βγαίνει 700€ (συντελεστής 2,00) ενώ η πραγματική είναι
+// 56.000 / (80 × Σ.Ο. × 0,60) = 897€ έως 1.296€ (συντελεστής 2,80). Κατά τον
+// νόμο: 80 × 2,80 × 0,60 × 0,70 = 94,08€ για το 1925 και 125,44€ για το 1927.
+// Η καρτέλα δίνει 67,20€ και 89,60€. Πριν από το 0,60 έδινε 112,00€ για το
+// 1925. Μέρος του ανοιχτού σημείου της τιμής ζώνης (lib/billing/enfia.test.ts):
+// οι γραμμές από κάτω κλειδώνουν την τρέχουσα εκτίμηση, όχι το ποσό του νόμου.
 const OLD_CARD = { objValue: 56000, sqm: 80, floor: 'Ισόγειο', propType: 'apartment' };
-ok('καρτέλα του 1925: τιμή ζώνης από το άρθρο 6 ανάποδα, 95,02€', enfiaYear(ENFIA_DEFAULTS, YEAR, { ...OLD_CARD, yearBuilt: 1925 }).estimate === 95.02,
+ok('καρτέλα του 1925, εκτίμηση με τιμή ζώνης από αντικειμενική ÷ τ.μ.: 67,20€', enfiaYear(ENFIA_DEFAULTS, YEAR, { ...OLD_CARD, yearBuilt: 1925 }).estimate === 67.2,
   `${enfiaYear(ENFIA_DEFAULTS, YEAR, { ...OLD_CARD, yearBuilt: 1925 }).estimate}`);
-ok('καρτέλα του 1927, ίδια εκτίμηση με 0,8: 126,69€', enfiaYear(ENFIA_DEFAULTS, YEAR, { ...OLD_CARD, yearBuilt: 1927 }).estimate === 126.69);
-ok('καρτέλα χωρίς έτος: ουδέτερο 1,00 → 113,12€', enfiaYear(ENFIA_DEFAULTS, YEAR, OLD_CARD).estimate === 113.12);
+ok('καρτέλα του 1927, ίδια εκτίμηση με 0,8: 89,60€', enfiaYear(ENFIA_DEFAULTS, YEAR, { ...OLD_CARD, yearBuilt: 1927 }).estimate === 89.6);
+ok('καρτέλα χωρίς έτος: ουδέτερο 1,00 → 112,00€', enfiaYear(ENFIA_DEFAULTS, YEAR, OLD_CARD).estimate === 112);
 
 // ── ΠΡΟΫΠΟΛΟΓΙΣΜΟΣ ΚΑΙ ΛΟΓΙΣΤΙΚΗ ΔΙΑΒΑΖΟΥΝ ΤΗ ΦΟΡΜΑ ΜΕ ΤΗΝ ΙΔΙΑ ΣΥΝΑΡΤΗΣΗ ──
 // Ο Προϋπολογισμός έβαζε «2ος όροφος» όταν ο όροφος έλειπε: 90 τ.μ., ζώνη
-// 751 έως 1.500, 26+ ετών, χωρίς όροφο, έβγαινε 1% πάνω εκεί από ό,τι στη
+// 751 έως 1.500, 26+ ετών, χωρίς όροφο, έβγαινε 254,52€ εκεί και 252,00€ στη
 // Λογιστική. Το άγνωστο είναι 1,00 (lib/billing/enfia.ts).
 const FORM_NO_FLOOR = { ...ENFIA_DEFAULTS, enfiaSqm: '90', enfiaZone: '751_1500', enfiaAge: 'y26_plus' };
-ok('φόρμα χωρίς όροφο: 90 × 2,80 × 1,01 (πρόσοψη) = 254,52€, όχι 257,07€', enfiaFromSettings(FORM_NO_FLOOR, YEAR, null)?.annual === 254.52);
+ok('φόρμα χωρίς όροφο: 252,00€, όχι 254,52€', enfiaFromSettings(FORM_NO_FLOOR, YEAR, null)?.annual === 252);
 ok('ίδιο ποσό με τη Λογιστική', enfiaYear(FORM_NO_FLOOR, YEAR, {}).annual === enfiaFromSettings(FORM_NO_FLOOR, YEAR, null)?.annual);
-ok('κατεστραμμένες μειώσεις δεν ρίχνουν την οθόνη', enfiaFromSettings({ ...FORM_NO_FLOOR, enfiaReductions: 'insurance' }, YEAR, null)?.annual === 254.52);
+ok('κατεστραμμένες μειώσεις δεν ρίχνουν την οθόνη', enfiaFromSettings({ ...FORM_NO_FLOOR, enfiaReductions: 'insurance' }, YEAR, null)?.annual === 252);
 {
   const budget = readFileSync('app/dashboard/components/budget/useBudget.ts', 'utf8');
   ok('ο Προϋπολογισμός δεν έχει δική του κλήση στη μηχανή', !/estimateENFIA\(/.test(budget) && budget.includes('enfiaFromSettings('));

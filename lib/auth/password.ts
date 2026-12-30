@@ -132,35 +132,3 @@ export function passwordMissing(pw: string): string {
     out.push('Τα ελληνικά γράμματα δεν μετρούν ως γράμματα.')
   return out.join(' ')
 }
-
-// ═══ ΕΤΟΙΜΟΣ ΚΩΔΙΚΟΣ ΜΕ ΕΝΑ ΠΑΤΗΜΑ (30/12/2026) ══════════════════════════════
-// Το χωνί της 30/12, η πρώτη μέρα με κίνηση από το Facebook: 34 άνοιξαν την
-// εγγραφή, 10 απορρίψεις, καμία υποβολή. Μέσα στο Facebook δεν υπάρχει γεννήτρια κωδικών
-// (Safari, Chrome) ούτε Google, οπότε ο κανόνας γράφεται όλος με το δάχτυλο.
-
-/** Τα δύο λεκτικά του, δίπλα στον κανόνα που αντικαθιστούν. */
-export const PASSWORD_SUGGEST = { ask: 'Πρότεινέ μου έναν', keep: 'Κράτησέ τον κάπου. Αλλάζει όποτε θέλεις με το email σου.' } as const
-
-/**
- * Κωδικός που διαβάζεται και γράφεται: «Mira-kosu-fena-4728». Έξι συλλαβές από
- * 16 × 5 και τέσσερα ψηφία, περίπου 51 bit, με την τυχαιότητα του προγράμματος
- * περιήγησης. Περνά τον κανόνα πάντα: κεφαλαίο, πεζά, ψηφία και παύλα.
- */
-export function suggestPassword(): string {
-  // Χωρίς τα c, l, q, w, x που μπερδεύονται στην ανάγνωση.
-  const word = () => ['bdfghjkmnprstvyz', 'aeiou', 'bdfghjkmnprstvyz', 'aeiou'].map(pick).join('');
-  const first = word();
-  return `${first[0].toUpperCase()}${first.slice(1)}-${word()}-${word()}-${[1, 2, 3, 4].map(() => pick('0123456789')).join('')}`;
-}
-
-/**
- * Ένας χαρακτήρας από το πολύ δεκαέξι, όλοι με ίση πιθανότητα: τέσσερα τυχαία bit
- * και, αν πέσουν έξω από το σύνολο, ξανά. Το υπόλοιπο διαίρεσης (`%`) θα έβγαζε τους
- * πρώτους λίγο συχνότερα (CodeQL, js/biased-cryptographic-random).
- */
-function pick(from: string): string {
-  for (;;) {
-    const at = crypto.getRandomValues(new Uint8Array(1))[0] & 15;
-    if (at < from.length) return from[at];
-  }
-}

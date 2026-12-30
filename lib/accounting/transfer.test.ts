@@ -1,5 +1,5 @@
 // Τεστ για το κόστος αγοράς/πώλησης ακινήτου (lib/accounting/transfer.ts).
-import { transferCosts, transferTaxOn, firstHomeExemption, TRANSFER_TAX_RATE, TRANSFER_TAX_MAIN_RATE, MUNICIPAL_SURCHARGE_RATE, CADASTRE_RATE, CADASTRE_BOOK_RATE, CADASTRE_FIXED, cadastreFee, notaryFee, NEW_BUILD_VAT_SUSPENDED_UNTIL, NON_EU_BUYER_TRANSFER_TAX, transferTaxRateFor } from './transfer'
+import { transferCosts, transferTaxOn, firstHomeExemption, TRANSFER_TAX_RATE, TRANSFER_TAX_MAIN_RATE, MUNICIPAL_SURCHARGE_RATE, CADASTRE_RATE, CADASTRE_FIXED, NEW_BUILD_VAT_SUSPENDED_UNTIL, NON_EU_BUYER_TRANSFER_TAX, transferTaxRateFor } from './transfer'
 
 let passed = 0, failed = 0
 function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
@@ -11,9 +11,7 @@ const near = (a: number, b: number, eps = 0.5) => Math.abs(a - b) <= eps
   const tax = r.lines.find(l => l.key === 'transferTax')!
   ok('buy: transfer tax 3,09%', near(tax.amount, 200000 * TRANSFER_TAX_RATE))
   ok('buy: has notary', r.lines.some(l => l.key === 'notary'))
-  ok('buy: has cadastre', near(r.lines.find(l => l.key === 'cadastre')!.amount, 200000 * (CADASTRE_RATE + CADASTRE_BOOK_RATE) + CADASTRE_FIXED) && near(cadastreFee(200000), 1223) && near(cadastreFee(200000, { operates: false }), 1023) && near(cadastreFee(150000, { gift: true }), 1382))
-  // ΚΥΑ 111376/2011 και 72386/2015: 10.000€ → 100€, 120.000€ → 980€, 200.000€ → 1.540€, 3 εκ. → 18.830€.
-  ok('buy: κλίμακα συμβολαιογράφου του ΦΕΚ', [[10000, 100], [120000, 980], [200000, 1540], [150000, 1190], [3000000, 18830], [0, 0]].every(([v, f]) => near(notaryFee(v), f)))
+  ok('buy: has cadastre', near(r.lines.find(l => l.key === 'cadastre')!.amount, 200000 * CADASTRE_RATE + CADASTRE_FIXED))
   ok('buy: cashOut = price + costs', near(r.cashOut!, 200000 + r.totalCosts))
   ok('buy: costPct reasonable (4–8%)', r.costPct > 0.04 && r.costPct < 0.08)
   ok('buy: no agent line by default', !r.lines.some(l => l.key === 'agent'))

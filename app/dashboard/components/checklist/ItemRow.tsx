@@ -142,7 +142,7 @@ export function ItemRow({ item, allItems, onToggle, onEdit, onDelete, onAddToCal
         </span>
         {item.due_date && (
           <span style={{ flexShrink: 0, maxWidth: '100%', fontSize: 'var(--fs-sm)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: overdue && !done ? 'var(--text-primary)' : due !== null && due <= 3 && due >= 0 && !done ? 'var(--warning)' : 'var(--text-tertiary)', fontWeight: overdue && !done ? 600 : due !== null && due <= 3 && !done ? 700 : 400 }}>
-            {fmtDate(item.due_date)}{overdue && !done && due !== null ? (K ? K.overdue2(K.dueText(due) ?? '') : `\u00a0· ${(dueText(due) ?? '').replace(/ /g, '\u00a0')}`) : ''}{!overdue && due !== null && due <= 3 && due >= 0 && !done ? ` · ${K ? K.dueText(due) : dueText(due)}` : ''}
+            {fmtDate(item.due_date)}{overdue && !done && due !== null ? (K ? K.overdue2(K.dueText(due) ?? '') : ` · έληξε ${dueText(due)}`) : ''}{!overdue && due !== null && due <= 3 && due >= 0 && !done ? ` · ${K ? K.dueText(due) : dueText(due)}` : ''}
           </span>
         )}
         {item.assigned_contact_name && (

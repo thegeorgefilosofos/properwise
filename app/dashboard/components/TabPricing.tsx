@@ -36,7 +36,7 @@ import * as expenses from '@/lib/data/expenses'
 import * as calendar from '@/lib/data/calendar'
 import { AadePill } from '@/components/AadeLink';
 import { InfoHint } from './InfoHint';
-import { Disclosure, T, PageTitle, KPIGrid, InfoBanner, Btn, Segmented, SecHdr, EmptyState, Skeleton, SkeletonKPIs, LinkBtn, fe, feWhole, fd, fp, fn, pressable, formGrid, fieldRow, Bar, ABSENT_SHORT } from '@/components/Theme';
+import { T, PageTitle, KPIGrid, InfoBanner, Btn, Segmented, SecHdr, EmptyState, Skeleton, SkeletonKPIs, LinkBtn, fe, feWhole, fd, fp, fn, pressable, formGrid, fieldRow, Bar, ABSENT_SHORT } from '@/components/Theme';
 import { navLabel } from '@/lib/nav/labels';
 import { isTabPurchasable } from '@/lib/billing/entitlements';
 import { shortTermYearSummary, isHouseType } from '@/lib/tax/shortTermTax';
@@ -61,7 +61,6 @@ import {
   FIXED_HOLIDAYS, HOLIDAY_SEASON, HOLIDAY_EASTER, type PriceFactor,
 } from '@/lib/pricing/dynamicPricing';
 import { MUNICIPAL_ACCOM_TAX_RATE } from '@/lib/billing/greekTax';
-import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
 import type { RentalEn } from '@/lib/i18n/en/app/rental';
 import { guestPriceBreakdown } from '@/lib/tax/shortTermTax';
 import { platformFeeRate, type StayAmountLike } from '@/lib/clients/stayAmounts';
@@ -293,7 +292,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
     const [exp, bil, count] = await Promise.all([
       expenses.ledger(supabase, propertyId, { userId }),
       billStore.ofProperty(supabase, propertyId, billStore.LEDGER_COLUMNS, userId),
-      properties.shortTermCountFor(supabase, userId, propertyId, profileType),
+      properties.countShortTerm(supabase, userId),
     ]);
     // ΚΑΘΕ ΕΥΡΩ ΜΙΑ ΦΟΡΑ. Ο πληρωμένος λογαριασμός και η δαπάνη του είναι το ΙΔΙΟ
     // γεγονός: αθροίζοντας και τα δύο, τα λειτουργικά έξοδα θα έβγαιναν διπλά και
@@ -302,7 +301,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
     // Δαπάνες και ο Προϋπολογισμός — αλλιώς δύο οθόνες μετράνε αλλιώς το ίδιο.
     setOpex(ledgerYearTotal(bil as LedgerBill[], (exp || []) as LedgerExpense[], nowYear));
     setPropCount(Math.max(1, count || 1));
-  }, [propertyId, userId, nowYear, supabase, profileType]);
+  }, [propertyId, userId, nowYear, supabase]);
 
   // Ποια κενά έχουν ήδη υπενθύμιση στο Ημερολόγιο (για toggle προσθήκη/αφαίρεση).
   const loadGapEvents = useCallback(async () => {
@@ -463,7 +462,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
       // Οι νύχτες είναι όλου του ιστορικού, όχι μόνο του έτους: γι' αυτό δεν
       // γράφεται έτος, που θα τις διάβαζε ως νύχτες του τρέχοντος έτους.
       sub: occMeasure
-        ? (R ? R.bookedOfNightsIn(fn(occMeasure.booked), fn(occMeasure.open)) : `${fn(occMeasure.booked)} από ${fn(occMeasure.open)} νύχτες`)
+        ? (R ? R.bookedOfNightsIn(fn(occMeasure.booked), fn(occMeasure.open)) : `${fn(occMeasure.booked)} κλεισμένες από ${fn(occMeasure.open)} νύχτες, στους μήνες με κρατήσεις`)
         : (R ? R.atLeastNightsPer(MIN_NIGHTS_FOR_OCCUPANCY) : `Χρειάζονται τουλάχιστον ${MIN_NIGHTS_FOR_OCCUPANCY} νύχτες ανά εποχή`),
     },
   ], [sum, base, measuredOcc, occMeasure, R]);
@@ -473,7 +472,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
   // βραχυχρόνια, χωρίς συνιδιοκτησία και χωρίς φορολογούμενο: στον πάγκο
   // 1.588,44€ εδώ, 1.758,04€ στις Αποδόσεις, για το ίδιο ακίνητο και έτος.
   // Τώρα ο φόρος βγαίνει από την `propertyRentTax` (lib/facts/rentTax.ts).
-  const rentTax = usePropertyRentTax(propertyId, userId, profileType, isIndividualTaxpayer(profileType, legalForm));
+  const rentTax = usePropertyRentTax(propertyId, userId, profileType);
 
   // ═══ Ο ΦΟΡΟΣ ΕΙΣΟΔΗΜΑΤΟΣ ΑΠΟ ΤΗΝ ΙΔΙΑ ΠΗΓΗ ΜΕ ΤΗΝ ΑΠΟΔΟΣΗ ═══════════════
   // Το `taxSummary.incomeTax` φορολογεί ΜΟΝΟ αυτό το ακίνητο με την κλίμακα
@@ -494,11 +493,6 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
           : (R ? R.businessIncomeScaleOn : 'Κλίμακα επιχειρηματικής δραστηριότητας στα καθαρά κέρδη, μετά τα έξοδα, όπως στην Απόδοση.'),
         onGross: false,
       };
-    }
-    // ΤΡΙΑ Ή ΠΕΡΙΣΣΟΤΕΡΑ ΒΡΑΧΥΧΡΟΝΙΑ: το εισόδημα είναι επιχειρηματικό (άρθρο 39Α
-    // ΚΦΕ) και η κλίμακα ενοικίων δεν ισχύει. Κανένα ποσό εδώ, εξήγηση από κάτω.
-    if (taxSummary.businessIncome) {
-      return { amount: 0, onGross: false, note: undefined as string | undefined, label: '' };
     }
     // Όσο φορτώνει ή αν απέτυχε η ανάγνωση των άλλων ακινήτων: ο φόρος μόνο
     // αυτού, με ετικέτα που το λέει.
@@ -689,11 +683,12 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
      εικονοστοιχεία πριν από τα ποσά της στήλης από κάτω της. Τώρα είναι η
      πρώτη γραμμή της ίδιας στήλης και η πρόταση λέει μόνο νύχτες και εποχή.
      Στη λεπτομέρεια ημέρας η τιμή γράφεται ήδη από πάνω, οπότε εκεί δεν μπαίνει. */
-  const priceLine = (date: string, price: number, end?: string) => {
+  const priceLine = (date: string, price: number, end?: string, showPrice = false) => {
     const b = guestPriceBreakdown(date, price, { sqm: propertySqm ?? null, isHouse, platformFeeRate: feeRate });
     const change = levyChange(date, end);
     const after = change ? guestPriceBreakdown(change.date, price, { sqm: propertySqm ?? null, isHouse, platformFeeRate: feeRate }) : null;
     const steps: MoneyStep[] = [
+      ...(showPrice ? [{ key: 'price', label: (R ? `${R.suggestedPrice3}${R.night2}` : 'Προτεινόμενη τιμή/νύχτα'), amount: price, kind: 'in' as const }] : []),
       { key: 'levy', label: (R ? R.climateResilienceLevy : 'Τέλος ανθεκτικότητας'), amount: b.climateLevy, kind: 'out' },
       { key: 'gross', label: (R ? R.declarableGross : 'Δηλωτέο ακαθάριστο'), amount: b.declarableGross, kind: 'total' },
     ];
@@ -727,11 +722,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
       : (R ? R.noRecordedStayShows : 'Η προμήθεια της πλατφόρμας δεν φαίνεται σε καμία καταγεγραμμένη διαμονή, οπότε δεν μπαίνει στον υπολογισμό.'));
   // Η βάση του φόρου της χρονιάς, πίσω από το ⓘ του «Τι μένει σε εσένα». Ηταν
   // υποσημείωση κάτω από τη στήλη, με τα ποσοστά από τον κώδικα όπως και τώρα.
-  // Ο φόρος λείπει από τη στήλη όταν το εισόδημα είναι επιχειρηματικό· το γιατί γράφεται ορατό.
-  const taxLeftOut = taxSummary.businessIncome && profileType !== 'professional';
-  const SB = R ? R.strBusiness : STR_BUSINESS_LABELS;
-  const strBusinessNote = SB.why({ company: !isIndividualTaxpayer(profileType, legalForm) });
-  const taxBasisNote = taxLeftOut ? strBusinessNote : (tax.onGross
+  const taxBasisNote = (tax.onGross
     ? (R ? R.taxIsCalculatedOn(TAX_BASE_PCT, DEDUCTION_PCT) : `Ο φόρος υπολογίζεται στο ${TAX_BASE_PCT} των ακαθάριστων (τεκμαρτή έκπτωση ${DEDUCTION_PCT}) με την κλίμακα ενοικίων, όχι στο υπόλοιπο μετά τα έξοδα.`)
     : (R ? R.taxIsCalculatedOn2 : 'Ο φόρος υπολογίζεται στα καθαρά κέρδη, μετά τα έξοδα.'))
     + (R ? R.enfiaAndLoanInstalments(SH ? SH.nav.accounting : navLabel('accounting')) : ` Δεν περιλαμβάνονται ο ΕΝΦΙΑ και οι δόσεις δανείου: τα αφαιρεί η Κατάσταση αποτελεσμάτων στη ${navLabel('accounting')}.`);
@@ -901,11 +892,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                     </div>
                     {/* Και εδώ, όχι μόνο στη λεπτομέρεια ημέρας: η τιμή προσφοράς
                         είναι ακριβώς η στιγμή που ο χρήστης υπολογίζει «τι βγάζω». */}
-                    {/* ΜΙΑ ΓΡΑΜΜΗ, Η ΠΡΑΞΗ ΑΠΟ ΚΑΤΩ (29/12/2026): πέντε γραμμές ανά κενό έσπρωχναν
-                        το ημερολόγιο τιμών δύο οθόνες κάτω. Φαίνεται η τιμή· η πράξη ανοίγει. */}
-                    <Disclosure lazy className="po-disc-flat" summary={R ? `${R.suggestedPrice3}${R.night2}` : 'Προτεινόμενη τιμή/νύχτα'} meta={fe(g.fillPrice)} style={{ marginTop: 8 }}>
-                      {priceLine(g.start, g.fillPrice, g.end)}
-                    </Disclosure>
+                    {priceLine(g.start, g.fillPrice, g.end, true)}
                   </div>
                 ))}
               </div>
@@ -917,7 +904,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
             {/* «Σκούρη» ίσχυε μόνο στο φωτεινό θέμα· στο σκοτεινό η ακριβότερη
                 ημέρα είναι η πιο φωτεινή. Η ένταση ισχύει και στα δύο. */}
             <SecHdr label={R ? R.priceCalendar : 'Ημερολόγιο τιμών'} info={<InfoHint label={R ? R.howToReadIt : 'Πώς διαβάζεται'}>{R ? R.calNote : PRICE_CAL_NOTE}</InfoHint>}
-              right={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'stretch' }}>
+              right={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 {pastCount > 0 && <Btn variant="secondary" size="lg" onClick={() => setShowPast(v => !v)}>{showPast ? (R ? R.hidePreviousMonths : 'Κρύψε προηγούμενους μήνες') : (R ? R.showPreviousMonths(pastCount) : `Δείξε προηγούμενους μήνες (${pastCount})`)}</Btn>}
                 <Segmented label={R ? R.year : 'Έτος'} value={String(pyear)} onChange={v => setPyear(Number(v))}
                         options={[nowYear, nowYear + 1].map(y => ({ value: String(y), label: String(y) }))} />
@@ -1066,8 +1053,8 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                 );
               })}
             </div>
-            <div style={{ display: 'flex', gap: '4px 16px', flexWrap: 'wrap', justifyContent: 'center', marginTop: 14, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', alignItems: 'center' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 44, height: 10, borderRadius: 3, background: 'linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), var(--accent))' }} />{R ? R.pricePerNightLow : 'χαμηλή έως υψηλή τιμή'}</span>
+            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 14, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', alignItems: 'center' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 44, height: 10, borderRadius: 3, background: 'linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), var(--accent))' }} />{R ? R.pricePerNightLow : 'τιμή ανά νύχτα, από χαμηλή σε υψηλή'}</span>
               {/* «υψηλή ζήτηση» έφυγε: το σημάδι δηλώνει ΑΡΓΙΑ, που είναι
                   ημερολογιακό γεγονός. Δεδομένο ζήτησης δεν έχουμε. */}
               <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 4, height: 4, borderRadius: T.radius.pill, background: 'var(--accent)' }} />{R ? R.holiday : 'αργία'}</span>
@@ -1173,7 +1160,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
 
               {/* Για τον έλεγχο «ίδιος αριθμός σε κάθε οθόνη»: ο φόρος και τα
                   ακαθάριστα του έτους, όπως γράφονται στη στήλη από κάτω. */}
-              {rentTax != null && profileType !== 'professional' && !taxLeftOut && <span hidden data-fact="tax-year" data-fact-value={fe(tax.amount)} />}
+              {rentTax != null && profileType !== 'professional' && <span hidden data-fact="tax-year" data-fact-value={fe(tax.amount)} />}
               <span hidden data-fact="income-year" data-fact-value={fe(taxSummary.grossRevenue)} />
               <MoneySteps scale="lead" steps={cashflow.steps.map(st => ({
                 ...st,
@@ -1183,7 +1170,6 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                 // έτους» της Επισκόπησης και τον φόρο (lib/facts/income, κανόνας 3).
                 ...(st.key === 'gross' ? { label: (R ? R.grossWithBookedReservations(nowYear) : `Ακαθάριστα ${nowYear}, με τις κλεισμένες κρατήσεις`) } : null),
                 ...(st.key === 'tax' ? { label: tax.label, note: tax.note ?? (R ? R.calculatedOnOfThe(TAX_BASE_PCT, DEDUCTION_PCT) : `Υπολογίζεται στο ${TAX_BASE_PCT} των ακαθάριστων (τεκμαρτή έκπτωση ${DEDUCTION_PCT}), όχι στο υπόλοιπο μετά τα έξοδα.`) } : null),
-                ...(st.key === 'net' && taxLeftOut ? { label: SB.left } : null),
                 negative: st.kind === 'total' && cashflow.net < 0,
               }))} />
 
@@ -1191,8 +1177,6 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
               {cashflow.keptPct != null && cashflow.net > 0 && (
                 <Bar pct={cashflow.keptPct} track="var(--bg-overlay)" label={R ? R.shareLeftForYou : 'Μερίδιο που σου μένει'} style={{ marginTop: 14 }} />
               )}
-
-              {taxLeftOut && <p style={{ margin: '14px 0 0', fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.6 }}>{strBusinessNote}</p>}
 
               {/* Η ΕΚΤΙΜΗΣΗ ΜΕΝΕΙ ΟΡΑΤΗ. Η βάση του φόρου και τι δεν περιλαμβάνεται
                   ζουν στο ⓘ της κεφαλίδας (αξιολόγηση σχεδίασης 3)· ότι τα

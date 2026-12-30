@@ -316,17 +316,7 @@ for (const scene of RUN) for (const state of [{ name: '', act: null }, ...(STATE
   // εστιάζει μόνη της ένα πεδίο (αναζήτηση, πρώτο πεδίο φόρμας), η υπογραφή του
   // «πριν» γραφόταν ΜΕ την εστίαση επάνω και η σύγκριση έβγαινε ίδια: ο έλεγχος
   // ανέφερε ως τυφλό ένα πεδίο που δείχνει κανονικά την εστίασή του.
-  // ΚΑΙ ΝΑ ΕΧΕΙ ΣΒΗΣΕΙ. Το περίγραμμα φεύγει με μετάβαση: αμέσως μετά το blur το πεδίο
-  // έχει ακόμη τη μορφή της εστίασης και σε αργό μηχάνημα η φωτογραφία την έπιανε
-  // (propEditBasics, 27/12/2026). Περιμένει να τελειώσουν οι μεταβάσεις, όχι χρόνο.
-  await page.evaluate(async () => {
-    document.activeElement?.blur?.()
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
-    await Promise.race([
-      Promise.allSettled(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished)),
-      new Promise(r => setTimeout(r, 1500)),
-    ])
-  })
+  await page.evaluate(() => (document.activeElement)?.blur?.())
   const before = await page.evaluate((sigSrc) => {
     const fn = new Function('return ' + sigSrc)()
     const out = {}

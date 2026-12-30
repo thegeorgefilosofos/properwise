@@ -9,13 +9,10 @@ import * as loanStore from '@/lib/data/loans';
 import * as rentStore from '@/lib/data/rent';
 import * as stayStore from '@/lib/data/stays';
 import { type IncomeRent } from '@/lib/income/propertyIncome';
-import { type OtherPropertyIncome } from '@/lib/accounting/taxpayerIncome';
+import { ownershipPctOf, type OtherPropertyIncome } from '@/lib/accounting/taxpayerIncome';
 import { taxpayerScope } from '@/lib/facts/taxpayer';
 import { taxIncomeOf, targetMonthlyOf } from '@/lib/facts/taxIncome';
-import { propertyRentTax, type PropertyRentTax } from '@/lib/facts/rentTax';
-import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
-import { isIndividualTaxpayer } from '@/lib/accounting/taxProfile';
-import type { LegalForm } from '@/lib/accounting/dossier';
+import { propertyRentTax } from '@/lib/facts/rentTax';
 import type { StayAmountLike } from '@/lib/clients/stayAmounts';
 // Οι ρυθμίσεις ανά ενότητα έχουν ένα σπίτι: lib/data/settings.
 import * as settings from '@/lib/data/settings';
@@ -51,7 +48,7 @@ interface Property {
   // Για τον φόρο ανά φορολογούμενο και στο ποσοστό του, όπως η Επισκόπηση.
   client_id?: string | null; ownership?: string | null;
 }
-interface Props { properties: Property[]; userId: string; onNavigate?: (tab: string) => void; profileType?: 'individual' | 'professional'; legalForm?: LegalForm; }
+interface Props { properties: Property[]; userId: string; onNavigate?: (tab: string) => void; profileType?: 'individual' | 'professional'; }
 
 interface Agg {
   /** Δαπάνες του έτους, κάθε ευρώ ΜΙΑ φορά (από τον κοινό πυρήνα). */
@@ -134,10 +131,8 @@ const greekList = (parts: readonly string[]): string =>
   parts.length <= 1 ? (parts[0] || '')
   : `${parts.slice(0, -1).join(', ')} και ${parts[parts.length - 1]}`;
 
-export default function TabComparison({ properties, userId, onNavigate, profileType, legalForm = 'individual' }: Props) {
-  const individual = isIndividualTaxpayer(profileType ?? 'individual', legalForm);
+export default function TabComparison({ properties, userId, onNavigate, profileType }: Props) {
   const RO = useAppEn('returns');
-  const SB = RO ? RO.strBusiness : STR_BUSINESS_LABELS;
   const SH = useAppEn('shell');
   const supabase = createClient();
   // Ο ΔΕΙΚΤΗΣ ΦΟΡΤΩΣΗΣ ΒΓΑΙΝΕΙ ΑΠΟ ΤΟ ΠΟΙΩΝ ΑΚΙΝΗΤΩΝ ΕΙΝΑΙ ΤΑ ΣΥΓΚΕΝΤΡΩΤΙΚΑ.
@@ -318,21 +313,24 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
   // έβλεπε έναν φορολογούμενο με τα ενοίκια και των δύο· ο συνιδιοκτήτης του
   // 50% φορολογούνταν στο 100%. Ίδιος υπολογισμός με την Επισκόπηση.
   const taxOf = useMemo(() => {
-    const out = new Map<string, PropertyRentTax>();
+    const out = new Map<string, number>();
     for (const p of properties) {
       out.set(p.id, propertyRentTax({
         props: properties, propertyId: p.id, ownerClientIds: taxpayerScope(profileType, taxIn.owners),
-        income: taxIn.income, year: taxYear, today: athensToday(), individual,
-      }));
+        income: taxIn.income, year: taxYear, today: athensToday(),
+      }).tax);
     }
     return out;
-  }, [properties, taxIn, taxYear, profileType, individual]);
+  }, [properties, taxIn, taxYear, profileType]);
   // Το σύνολο του λογαριασμού, για τη σημείωση της εξαγωγής. Με ιδιοκτήτες
   // πελάτες δεν υπάρχει ένα σύνολο: η σημείωση το λέει χωρίς ποσό.
   const oneTaxpayer = taxpayerScope(profileType, taxIn.owners) === null;
-  // Με έναν φορολογούμενο η ενοποίηση είναι ήδη μέσα στον φόρο κάθε ακινήτου:
-  // δεύτερος υπολογισμός εδώ θα ξανάβαζε στην κλίμακα τα βραχυχρόνια του άρθρου 39Α.
-  const portfolioTax = taxOf.get(properties[0]?.id)?.consolidated ?? consolidateRentTax([]);
+  const portfolioTax = useMemo(() => consolidateRentTax(properties.map(p => ({
+    id: p.id,
+    annualRent: rentOf(p) * 12 * ownershipPctOf(p) / 100,
+    shortTerm: readStatus(p) === 'rent_short',
+    rentsPaidViaBank: agg[p.id]?.viaBank ?? true,
+  })), undefined, taxYear), [properties, rentOf, agg, taxYear]);
 
   if (!group) {
     // Δύο διαφορετικές ελλείψεις, δύο διαφορετικές απαντήσεις: άλλο «δεν έχεις
@@ -386,12 +384,9 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
     //
     // Χωρίς αρκετό ιστορικό δεν βγαίνει μέσος μήνας, άρα δεν βγαίνει «Καθαρό»:
     // η γραμμή σωπαίνει αντί να επαινέσει ακίνητο για δαπάνες που δεν μετρήθηκαν.
-    // Επιχειρηματική βραχυχρόνια: ο φόρος δεν υπολογίζεται και το καθαρό είναι πριν από αυτόν.
-    const rt = taxOf.get(p.id);
-    const strBusiness = !!rt?.strBusiness;
-    const taxShare = strBusiness && !(rt!.tax > 0) ? null : rt?.tax ?? 0;
+    const taxShare = taxOf.get(p.id) ?? 0;
     const netMonthly = rent > 0 && a.expensesMonthly != null
-      ? rent - a.expensesMonthly - (taxShare ?? 0) / 12 - a.loanMonthly
+      ? rent - a.expensesMonthly - taxShare / 12 - a.loanMonthly
       : null;
     return {
       p, sqm, expensesYTD: a.expensesYTD, expensesMonthly: a.expensesMonthly,
@@ -399,12 +394,9 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
       loanMonthly: a.loanMonthly,
       value: value > 0 ? value : null,
       rent: rent > 0 ? rent : null,
-      perSqm, grossYield, netMonthly, taxShare, strBusiness,
+      perSqm, grossYield, netMonthly, taxShare,
     };
   });
-
-  const anyBusiness = rowsData.some(r => r.strBusiness);
-  const mixedTax = anyBusiness && rowsData.some(r => !r.strBusiness);
 
   // ── ΤΟ ΚΕΝΟ ΔΕΝ ΕΙΝΑΙ ΜΗΔΕΝ ─────────────────────────────────────────────────
   // Ο πίνακας γέμιζε «0,00€» και «0,0%» για κάθε ακίνητο χωρίς καταχωρημένη αξία
@@ -453,11 +445,7 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
      * τις άλλες δύο, σε οθόνη που ο ίδιος ο τίτλος της προειδοποιεί για
      * λανθασμένα συμπεράσματα.
      */
-    perSize?: true;
-    /** Τι γράφει ένα κενό κελί, όταν το κενό έχει λόγο. */
-    empty?: (r: typeof rowsData[number]) => string | null;
-    /** Στα επιχειρηματικά βραχυχρόνια το ποσό είναι πριν από τον φόρο. */
-    preTax?: true }[] = [
+    perSize?: true }[] = [
     { label: (RO ? RO.monthlyRent2 : 'Μηνιαίο ενοίκιο'), get: r => r.rent, fmt: n => fe(n), dir: 'high',
       tip: (RO ? RO.fromTheLeaseIf : 'Από το μισθωτήριο· αν δεν υπάρχει, ο στόχος ενοικίου του ακινήτου.') },
     { label: (RO ? RO.grossYield2 : 'Μεικτή απόδοση'), get: r => r.grossYield, fmt: n => fp(n), dir: 'high',
@@ -472,9 +460,9 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
     // ιδιοκτήτης οφείλει να βλέπει πόσο από το καθαρό το τρώει.
     { label: (RO ? RO.loanInstalmentMonth : 'Δόση δανείου (μήνας)'), get: r => r.loanMonthly > 0 ? r.loanMonthly : null, fmt: n => fe(n), dir: 'none',
       tip: (RO ? RO.theRepaymentOfThe : 'Το τοκοχρεολύσιο των ενεργών δανείων του ακινήτου, από ποσό, επιτόκιο και διάρκεια. Ξεπληρωμένο δάνειο δεν μετράει.') },
-    { label: (RO ? RO.taxShareYear : 'Φόρος γι’ αυτό το ακίνητο (έτος)'), get: r => r.taxShare, empty: r => r.strBusiness ? SB.omitted : null, fmt: n => fe(n), dir: 'none',
+    { label: (RO ? RO.taxShareYear : 'Φόρος γι’ αυτό το ακίνητο (έτος)'), get: r => r.taxShare, fmt: n => fe(n), dir: 'none',
       tip: (RO ? RO.rentalTaxIsProgressive : 'Ο φόρος ενοικίων είναι προοδευτικός στο ΣΥΝΟΛΟ των ακινήτων (Ε1), όχι ανά ακίνητο. Εδώ φαίνεται το μερίδιο κάθε ακινήτου από τον ένα φόρο.') },
-    { label: (RO ? RO.netPerMonthEstimate : 'Καθαρό ανά μήνα (εκτίμηση)'), get: r => r.netMonthly, preTax: true, fmt: n => fe(n), dir: 'high',
+    { label: (RO ? RO.netPerMonthEstimate : 'Καθαρό ανά μήνα (εκτίμηση)'), get: r => r.netMonthly, fmt: n => fe(n), dir: 'high',
       tip: (RO ? RO.anEstimateRentMinus : 'Εκτίμηση: ενοίκιο μείον ο μέσος μήνας δαπανών, μείον το μηνιαίο μερίδιο φόρου, μείον η δόση των ενεργών δανείων. Ο μέσος μήνας βγαίνει από το εύρος του ιστορικού, όχι από σταθερό δωδεκάμηνο, γι\u2019 αυτό δεν εμφανίζεται πριν υπάρχουν δύο μήνες δαπανών. Δεν περιλαμβάνει έκτακτα.') },
     // ── ΟΙ ΤΡΕΙΣ ΓΡΑΜΜΕΣ ΠΟΥ ΔΕΝ ΕΞΑΡΤΩΝΤΑΙ ΑΠΟ ΜΕΓΕΘΟΣ ───────────────────
     { label: (RO ? RO.rentPerSquareMetre : 'Ενοίκιο ανά τετραγωνικό'), perSize: true, get: r => perSqmOf(r.rent, r.sqm), fmt: n => fe(n), dir: 'high',
@@ -504,7 +492,7 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
   // Η «Μεικτή απόδοση» εμφανιζόταν με παύλα ΚΑΙ στις δύο στήλες: μια ολόκληρη
   // σειρά πίνακα για να ανακοινώσει ότι δεν ξέρουμε τίποτα. Η απουσία λέγεται
   // με απουσία — η γραμμή δεν αποδίδεται καθόλου.
-  const metrics = allMetrics.filter(m => rowsData.some(r => m.get(r) != null || m.empty?.(r) != null));
+  const metrics = allMetrics.filter(m => rowsData.some(r => m.get(r) != null));
   // ΤΟ ΜΗΔΕΝ ΣΕ ΟΛΑ ΔΕΝ ΕΙΝΑΙ ΣΥΓΚΡΙΣΗ. Χωρίς κανένα ενοίκιο και καμία δαπάνη
   // φέτος, ο πίνακας έβγαζε τέσσερις γραμμές «0,00€» σε κάθε στήλη (το μηδέν
   // περνά το φίλτρο από πάνω) και η λεζάντα μιλούσε για «δίκαιη σύγκριση».
@@ -525,7 +513,7 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
   // κάθε γραμμή που δεν έχει στοιχείο σε κανένα ακίνητο, οπότε και οι δύο
   // μπορούν να μιλούν για γραμμές που δεν υπάρχουν στην οθόνη. Χτίζονται από τα
   // ίδια τα δεδομένα και σβήνουν όταν δεν έχουν αντικείμενο.
-  const marked   = metrics.filter(m => m.dir !== 'none' && !(m.preTax && mixedTax));
+  const marked   = metrics.filter(m => m.dir !== 'none');
   const costRows = metrics.filter(m => m.dir === 'none');
   const fairRows = metrics.filter(m => m.perSize);
 
@@ -533,8 +521,7 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
   // έχει «τη χαμηλότερη» δαπάνη επειδή τυχαίνει να είναι κενό το κελί του — και
   // σε ισοπαλία δεν αναδεικνύεται κανένα, γιατί δεν υπάρχει καλύτερο.
   const bestId = (m: typeof metrics[number]): string | null => {
-    // Καθαρό πριν και καθαρό μετά τον φόρο δεν συγκρίνονται: κανένα «καλύτερο».
-    if (m.dir === 'none' || (m.preTax && mixedTax)) return null;
+    if (m.dir === 'none') return null;
     const vals = rowsData.map(r => ({ id: r.p.id, v: m.get(r) })).filter((x): x is { id: string; v: number } => x.v != null);
     if (vals.length < 2) return null;
     const win = vals.reduce((best, x) => ((m.dir === 'high' ? x.v > best.v : x.v < best.v) ? x : best));
@@ -564,7 +551,7 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
       r.p.name, statusLabel(r.p as StatusRow) || r.p.prop_type || '',
       c(r.value), r.sqm > 0 ? r.sqm : '', c(r.perSqm), c(r.rent), c(r.rent == null ? null : r.rent * 12),
       r.grossYield ?? '', r.recurringMonthly, r.expensesYTD, r.loanMonthly,
-      c(r.netMonthly), c(r.netMonthly == null ? null : r.netMonthly * 12), c(r.taxShare),
+      c(r.netMonthly), c(r.netMonthly == null ? null : r.netMonthly * 12), r.taxShare,
     ]);
     // Η γραμμή ΣΥΝΟΛΟ δεν γράφεται εδώ: την προσθέτει ο κοινός exporter ως
     // ζωντανό SUM. Γραμμένη και στα δύο σημεία, θα μετριόταν δύο φορές.
@@ -573,14 +560,13 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
     // λογιστή χωρίς αυτή είναι ακριβώς η παραπλανητική σύγκριση που θέλαμε να
     // αποφύγουμε — μόνο που τώρα δεν υπάρχει οθόνη να την εξηγήσει.
     const notes = [
-      oneTaxpayer && !portfolioTax.count ? '' : oneTaxpayer
+      oneTaxpayer
         ? `${CONSOLIDATION_NOTE} Συνολικά ${portfolioTax.count} ακίνητα με εισόδημα, ενοίκια ${money(portfolioTax.totalAnnualRent)}, φόρος ${money(portfolioTax.totalTax)}.`
         : `${CONSOLIDATION_NOTE} Ο φόρος υπολογίζεται χωριστά για κάθε ιδιοκτήτη του Πελατολογίου.`,
       oneTaxpayer && rowsData.length < portfolioTax.count
         ? `Προσοχή: το αρχείο περιέχει ${rowsData.length} από τα ${portfolioTax.count} ακίνητα με εισόδημα (εξάγεται η ομάδα που εμφανίζεται στην οθόνη). Το άθροισμα της στήλης φόρου είναι μέρος του συνολικού φόρου, όχι ο συνολικός φόρος.`
         : '',
       group.warning || '',
-      anyBusiness ? `${STR_BUSINESS_LABELS.note({ company: !individual })}${mixedTax ? ` ${STR_BUSINESS_LABELS.mixed}` : ''}` : '',
     ];
     downloadTableXlsx(`Σύγκριση ακινήτων ${athensToday()}`, {
       title: 'Σύγκριση ακινήτων', headers: cols, rows, notes,
@@ -738,7 +724,7 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
                           {/* Ήταν παύλα. Σε στήλη αριθμών η παύλα δεν έχει
                               υποδιαστολή, δεν στοιχίζεται με τίποτα και τρυπάει
                               τη γραμμή. Η λέξη το λέει και διαβάζεται. */}
-                          {v == null ? <span style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)' }}>{m.empty?.(r) ?? (RO ? RO.pending : ABSENT_SHORT)}</span> : m.fmt(v)}
+                          {v == null ? <span style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)' }}>{RO ? RO.pending : ABSENT_SHORT}</span> : m.fmt(v)}
                         </td>
                       );
                     })}
@@ -768,7 +754,6 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
             {(RO ? RO.isTheBestValue(RO.list(marked.map(m => `“${m.label}”`))) : ` η καλύτερη τιμή σε ${greekList(marked.map(m => `«${m.label}»`))}. `)}
           </>)}
           {(RO ? RO.whereAFigureIs(RO.pending) : `«${ABSENT_SHORT}» όπου λείπει στοιχείο.`)}
-          {anyBusiness && ` ${SB.note({ company: !individual })}${mixedTax ? ` ${SB.mixed}` : ''}`}
           {extra && <>{' '}<LinkBtn tone="quiet" expanded={noteOpen} onClick={() => setNoteOpen(o => !o)}>{noteOpen ? (RO ? RO.less : 'Λιγότερα') : (RO ? RO.more : 'Περισσότερα')}</LinkBtn></>}
           {extra && noteOpen && (
             <span style={{ display: 'block', marginTop: 4 }}>

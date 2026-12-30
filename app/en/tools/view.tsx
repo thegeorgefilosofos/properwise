@@ -39,7 +39,7 @@ export default function Page() {
           breadcrumbJsonLd([{ name: H.crumb, path: PATH }], HOME_CRUMB_EN),
         ],
       }} />
-      <PublicHeader locale="en" current="ergaleia" entry="calculator" />
+      <PublicHeader locale="en" />
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
@@ -51,7 +51,7 @@ export default function Page() {
             items={g.tools.map(item)} cta={H.cta} />
         ))}
       </main>
-      <PublicFooter locale="en" entry="calculator" />
+      <PublicFooter locale="en" />
     </div>
   );
 }

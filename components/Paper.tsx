@@ -25,7 +25,6 @@
 //   .ds-objects               το πλέγμα των αντικειμένων: η μόνη κάρτα, ΕΝΑ αντικείμενο που πατιέται
 //   <ChartFrame>/<SourceLine>  role="img", περίληψη, πηγή, πίνακας «Δεδομένα»
 // ═══════════════════════════════════════════════════════════════════════════
-import { Dots } from '@/components/DotRow';
 import { useId, type ReactNode } from 'react';
 import { Disclosure } from './Theme';
 import { FlatCards } from './ThemeCore';
@@ -169,7 +168,7 @@ export function Row({ label, meta, value, tone, lead, strong, onClick, href, end
       {lead != null && <span className="ds-row-lead" aria-hidden="true">{lead}</span>}
       <span className="ds-row-main">
         <span className="ds-row-label" data-strong={strong || undefined}>{label}</span>
-        {meta != null && meta !== false && meta !== '' && <span className="ds-row-meta"><Dots>{meta}</Dots></span>}
+        {meta != null && meta !== false && meta !== '' && <span className="ds-row-meta">{meta}</span>}
       </span>
       {(value != null || end || showChev) && (
         <span className="ds-row-end">

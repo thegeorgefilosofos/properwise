@@ -63,12 +63,6 @@ export async function all(db: Db): Promise<ReadResult<SendRow>> {
   return readAll<SendRow>((from, to) => db.from(TABLE).select(SEND_COLUMNS).order('user_id').order('id').range(from, to));
 }
 
-/** Οι συσκευές ενός χρήστη, για ειδοποίηση της στιγμής. ΜΟΝΟ με πελάτη υπηρεσίας. */
-export async function devicesOf(db: Db, userId: string): Promise<{ rows: SendRow[]; error: DbError | null }> {
-  const { data, error } = await db.from(TABLE).select(SEND_COLUMNS).eq('user_id', userId);
-  return { rows: (data as SendRow[] | null) ?? [], error: error as DbError | null };
-}
-
 /** Η αποστολή πέτυχε: σημειώνεται η ώρα και μηδενίζονται οι αποτυχίες. */
 export function markSent(db: Db, id: string): PromiseLike<{ error: DbError | null }> {
   return db.from(TABLE).update({ last_sent_at: new Date().toISOString(), failures: 0 }).eq('id', id);

@@ -22,8 +22,8 @@ export function AccountantsStyles() {
 .ac-sec { padding: var(--hm-sec) 0 0; scroll-margin-top: 72px; }
 .ac-over { margin: 0 0 14px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
 .ac-h2 { margin: 0 0 20px; font-size: clamp(28px, 3vw, 40px); font-weight: 600; letter-spacing: -0.042em; line-height: 1.1; color: var(--text-primary); text-wrap: balance; }
-.ac-p { margin: 0 0 16px; font-size: 16px; line-height: 1.6; color: var(--text-secondary); max-width: 40em; text-wrap: pretty; }
-.ac-fine { margin: 16px 0 0; font-size: 14px; line-height: 1.6; color: var(--text-tertiary); text-wrap: pretty; }
+.ac-p { margin: 0 0 16px; font-size: 16px; line-height: 1.6; color: var(--text-secondary); max-width: 34em; text-wrap: pretty; }
+.ac-fine { margin: 16px 0 0; font-size: 14px; line-height: 1.6; color: var(--text-tertiary); max-width: 46em; text-wrap: pretty; }
 .ac-head { margin: 0 0 40px; max-width: 46em; }
 .ac-head .ac-h2 { margin: 0; }
 .ac-head .ac-p { margin: 16px 0 0; }
@@ -38,7 +38,7 @@ ${/* Η ΤΙΜΗ ΣΕ ΔΥΟ ΣΤΗΛΕΣ: τίτλος αριστερά, οι �
 ${/* ── HERO: τίτλος και κουμπί αριστερά, το παράθυρο του παραδείγματος δεξιά ── */''}
 .ac-hero { padding: clamp(36px, 5vw, 72px) 0 0; }
 .ac-hero-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: center; }
-.ac-h1 { margin: 0; font-size: clamp(28px, 3vw, 44px); line-height: 1.08; font-weight: 600; letter-spacing: -0.05em; color: var(--text-primary); text-wrap: balance; }
+.ac-h1 { margin: 0; font-size: clamp(34px, 3.6vw, 52px); line-height: 1.04; font-weight: 600; letter-spacing: -0.05em; color: var(--text-primary); text-wrap: balance; }
 .ac-lede { margin: 24px 0 32px; font-size: 16px; line-height: 1.6; color: var(--text-secondary); max-width: 34em; text-wrap: pretty; }
 .ac-ctas { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; }
 .ac-cta { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 26px; border-radius: 999px;
@@ -107,34 +107,6 @@ ${/* ── ΤΟ ΓΡΑΦΕΙΟ: οι γραμμές σε μία στήλη κα
 .ac-inv-bar { height: 6px; margin: 10px 0 8px; border-radius: 999px; overflow: hidden; background: var(--border-subtle); }
 .ac-inv-bar > span { display: block; height: 100%; background: var(--text-primary); }
 .ac-inv-togo { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; }
-
-${/* ── Ο ΣΥΝΔΕΣΜΟΣ ΓΙΑ ΠΕΛΑΤΕΣ: η κάρτα του λογιστή και η σελίδα του πελάτη ── */''}
-.ac-link-two { align-items: stretch; }
-.ac-cl-url { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 8px 12px; border-radius: 10px;
-  box-shadow: inset 0 0 0 1px var(--border-default); font-size: 14px; line-height: 1.4; color: var(--text-secondary); }
-.ac-cl-url > span { white-space: nowrap; }
-.ac-cl-code { padding: 2px 8px; border-radius: 10px; font-family: ${T.font.mono}; font-weight: 600; letter-spacing: .02em; color: var(--text-primary);
-  background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
-.ac-cl-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
-.ac-cl-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 600;
-  color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border-default); white-space: nowrap; }
-@media (max-width: 1279px) { .ac-cl-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ac-cl-preview { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--accent); }
-.ac-cl-qr { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--hm-hair); }
-.ac-cl-qr-side { display: grid; justify-items: start; gap: 8px; min-width: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
-.ac-cl-msg { margin: 6px 0 0; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--text-primary) 4%, transparent);
-  font-size: 14px; line-height: 1.55; color: var(--text-secondary); white-space: pre-line; overflow-wrap: anywhere; }
-${/* Η σελίδα του πελάτη σε στενό παράθυρο, όπως στο κινητό του. */''}
-.ac-phone { max-width: 440px; width: 100%; justify-self: center; }
-.ac-phone-body { padding: 24px 22px 20px; }
-.ac-phone .iv-h1 { font-size: clamp(28px, 3vw, 34px); }
-.ac-phone .iv-from-v { font-size: 16px; }
-.ac-phone .ac-lede { font-size: 15px; margin: 16px 0 20px; }
-.ac-phone .ac-cta { min-height: 48px; padding: 0 22px; font-size: 15px; }
-.ac-phone .ac-trust { font-size: 13px; }
-.ac-link-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; margin-top: 40px; border-top: 0; }
-.ac-link-rows > div { grid-template-columns: minmax(0, 1fr); gap: 4px; border-bottom: 0; border-top: 1px solid var(--hm-rule); padding: 18px 0 0; }
-@media (max-width: 767px) { .ac-link-rows { grid-template-columns: minmax(0, 1fr); } .ac-link-rows > div { padding: 16px 0; } }
 
 ${/* ── ΤΑ ΕΞΙ ΠΟΥ ΠΑΙΡΝΕΙ Ο ΛΟΓΙΣΤΗΣ ΚΑΙ ΟΙ ΤΕΣΣΕΡΙΣ ΕΓΓΥΗΣΕΙΣ ─────────────── */''}
 .ac-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }

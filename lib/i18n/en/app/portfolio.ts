@@ -8,7 +8,7 @@
 import type { PropertyType } from '@/lib/property/types';
 import { NET_LABELS } from '@/lib/facts/labels';
 
-export const PROPERTY_TYPES_EN: Record<PropertyType, string> = {
+const TYPES: Record<PropertyType, string> = {
   apartment: 'Apartment', house: 'House', maisonette: 'Maisonette', studio: 'Studio', villa: 'Villa',
   office: 'Office', shop: 'Shop', warehouse: 'Commercial storage unit', land: 'Plot of land',
   parking: 'Parking space', storage: 'Storage room', other: 'Other',
@@ -22,13 +22,13 @@ export const PORTFOLIO_EN = {
   netYield: 'Net yield before tax',
   noOwner: 'No owner',
   /** Ο τύπος του ακινήτου από το κλειδί του· ό,τι δεν αναγνωρίζεται μένει όπως ήρθε. */
-  typeOf: (key: string | null, fallback: string) => (key && key in PROPERTY_TYPES_EN ? PROPERTY_TYPES_EN[key as PropertyType] : key ? fallback : 'Property'),
+  typeOf: (key: string | null, fallback: string) => (key && key in TYPES ? TYPES[key as PropertyType] : key ? fallback : 'Property'),
   // ── PortfolioTab.tsx ──
   property: 'Property',
   declarableGrossFromThe: (p0: string | number) => `Declarable gross from the stays recorded this year: what guests paid minus the climate resilience fee. The same figure as in “Pricing” and on form E2.${p0}`,
-  anEstimateNotMoney: (p0: string | number, p1: string | number, p2: string | number) => `An estimate, not money received: monthly rent × ${p0} ${p1} gone by. There is no rent installment recorded for ${p2}.`,
-  receivedOfDueTo: (p0: string | number, p1: string | number) => `Received ${p0} of ${p1} due to date, based on the installments you have recorded.`,
-  fromTheRentInstallments: 'From the rent installments you have recorded and marked as received.',
+  anEstimateNotMoney: (p0: string | number, p1: string | number, p2: string | number) => `An estimate, not money received: monthly rent × ${p0} ${p1} gone by. There is no rent instalment recorded for ${p2}.`,
+  receivedOfDueTo: (p0: string | number, p1: string | number) => `Received ${p0} of ${p1} due to date, based on the instalments you have recorded.`,
+  fromTheRentInstallments: 'From the rent instalments you have recorded and marked as received.',
   nightsInAvailableDays: (p0: string | number, p1: string | number, p2: string | number) => `${p0} nights in ${p1} available days; the same calculation as “Occupancy” on the Overview. Available = the months from the first to the last booking of the year.${p2}`,
   theTaskWasnT: 'The task wasn’t added',
   taskAddedTo: (p0: string | number, p1: string | number) => `Task added to ${p0} ${p1}`,
@@ -53,9 +53,8 @@ export const PORTFOLIO_EN = {
   toDate: 'to date',
   averageOccupancyShortTerm: (p0: string | number) => `Average occupancy, ${p0} short-term`,
   occupancy: 'Occupancy',
-  /** Η πληρότητα του συνόλου μετρά μόνο τα βραχυχρόνια· το πλήθος τους κάτω από το ποσοστό. */
-  shortOccupancy: 'Occupancy',
-  shortCount: (n: number) => `${n} short-term`,
+  /** Η πληρότητα του συνόλου μετρά μόνο τα βραχυχρόνια· το πλήθος τους στην ετικέτα. */
+  shortOccupancy: (n: number) => `Short-term occupancy (${n})`,
   nightsOverDays: 'nights over available days',
   averageShortTerm: (p0: string | number) => `average, ${p0} short-term`,
   across: (p0: string | number, p1: string | number) => `across ${p0} ${p1}`,
@@ -83,7 +82,7 @@ export const PORTFOLIO_EN = {
   tasksAfter: (p0: string | number, p1: string | number, p2: string | number) => `${p0}${p1} ${p2}`,
   nothingOpen: 'Nothing open',
   occupancy2: (p0: string | number) => ` · Occupancy ${p0}`,
-  whereNoRentInstallment: 'Where no rent installment is recorded, the amount is an estimate and is marked next to it.',
+  whereNoRentInstallment: 'Where no rent instalment is recorded, the amount is an estimate and is marked next to it.',
   allSelected: 'all selected',
   selected: 'selected',
   selectAll2: (p0: string | number) => `Select all (${p0})`,

@@ -35,8 +35,6 @@ import { ToolNumField, ToolFields, ToolHero, ToolLedger, ToolStats, TOOL_LABEL, 
 import LiveResult from '@/components/LiveResult';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
-import { ToolCtaHref } from '@/app/ToolCtaLink';
-import { toolRentHref } from '@/lib/tools/toolCarry';
 import { SPEC } from './spec';
 
 const PATH = '/kathari-apodosi';
@@ -314,9 +312,7 @@ export function ApodosiCalculator({ year, today, cta }: {
 
       <ToolPaperFoot path={path} spec={SPEC} values={v}/>
 
-      {/* ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΟ ΕΝΟΙΚΙΟ ΚΑΙ ΤΗΝ ΠΗΓΗ (lib/tools/toolCarry.ts): το πρώτο
-          ακίνητο ανοίγει με το μίσθωμα γραμμένο. Με το παράδειγμα της σελίδας, μόνο η πηγή. */}
-      <ToolCtaHref.Provider value={localHref(locale, toolRentHref(PATH, v.enoikio, SPEC.enoikio))}>{cta}</ToolCtaHref.Provider>
+      {cta}
     </div>
   );
 }

@@ -73,17 +73,6 @@ const appMark = (pathname: string) => {
   new Function('localStorage', 'document', 'location', A11Y_INIT_SCRIPT)({ getItem: () => null }, { documentElement: el }, { pathname });
   return el.attrs.get(APP_ATTR) === '1';
 };
-// ── Η ΤΗΛΕΟΡΑΣΗ ΑΝΑΓΝΩΡΙΖΕΤΑΙ, Ο ΥΠΟΛΟΓΙΣΤΗΣ ΚΑΙ ΤΟ ΚΙΝΗΤΟ ΟΧΙ (28/12/2026) ────────
-const tvMark = (userAgent: string) => {
-  const el = fakeEl();
-  new Function('localStorage', 'document', 'location', 'navigator', A11Y_INIT_SCRIPT)({ getItem: () => null }, { documentElement: el }, { pathname: '/' }, { userAgent });
-  return el.attrs.get('data-tv') === '1';
-};
-for (const ua of ['Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 TV Safari/537.36', 'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36', 'Mozilla/5.0 (Linux; Android 11; BRAVIA 4K) Chrome/120', 'Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7) Chrome/110'])
-  ok(`τηλεόραση: ${ua.slice(13, 45)}`, tvMark(ua));
-for (const ua of ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.0 Safari/605.1.15', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari/604.1', 'Mozilla/5.0 (Linux; Android 14; SM-S918B) Chrome/140 Mobile', 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) Chrome/140'])
-  ok(`όχι τηλεόραση: ${ua.slice(13, 45)}`, !tvMark(ua));
-
 const cases: A11yPrefs[] = [
   A11Y_DEFAULTS,
   { text: 'large', contrast: false, motion: 'system', speakAmounts: false },

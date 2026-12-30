@@ -44,8 +44,6 @@ export interface DeadlineEvent {
 export interface DeadlineTask {
   id: string; property_id?: string | null;
   description?: string | null; due_date?: string | null; note?: string | null;
-  /** Το γεγονός του ημερολογίου που την αντιπροσωπεύει, όταν υπάρχει. */
-  calendar_event_id?: string | null;
 }
 
 export interface DeadlineBill {
@@ -170,7 +168,6 @@ export function deadlineItems(s: DeadlineSources): FeedItem[] {
     if (!src.startsWith('tax:')) continue;
     (isClosedStatus(e.status) ? closedTax : eventTax).add(src);
   }
-  const eventIds = new Set(s.events.map(e => e.id));
   const rentProps = new Set(s.rent.filter(r => !r.paid && inWindow(day(r.due_date))).map(r => String(r.property_id || '')));
 
   // Η ΙΔΙΑ ΘΕΣΜΙΚΗ ΠΡΟΘΕΣΜΙΑ ΣΕ ΔΥΟ ΑΚΙΝΗΤΑ ΕΙΝΑΙ ΜΙΑ (lib/calendar/taxOnce).
@@ -194,8 +191,6 @@ export function deadlineItems(s: DeadlineSources): FeedItem[] {
   for (const t of s.tasks) {
     const { note, ref } = taskNoteOf(t.note);
     if (ref && (eventTax.has(ref) || closedTax.has(ref))) continue;
-    // Δεμένη με γεγονός που διαβάσαμε: το λέει ήδη εκείνο, ανοιχτό ή κλειστό.
-    if (t.calendar_event_id && eventIds.has(t.calendar_event_id)) continue;
     push(`task-${t.id}@properwise`, day(t.due_date),
       text(t.description) + at(t.property_id), note);
   }

@@ -145,8 +145,8 @@ component της, τη συνάρτηση του `lib/` που βγάζει το
 ## Τα κείμενα κοινοποίησης
 
 Στο `share-copy.md`, μία ενότητα ανά κανάλι: **Instagram, LinkedIn, YouTube, X,
-TikTok**. Πριν γράψεις, διάβασε την ενότητα του καναλιού στο
-`.claude/skills/anartisi/references/kanalia.md`. Για το YouTube
+TikTok**. Πριν γράψεις, διάβασε το prompt του καναλιού στο `docs/org/prompts/`
+(`08-linkedin.md`, `09-meta.md`, `11-x.md`, `13-tiktok.md`). Για το YouTube
 ακολούθησε τη μορφή που βγάζει το `scripts/marketing/shorts/texts.ts`. Τα όρια
 μηκών είναι το `LIMITS` του `scripts/marketing/shorts/qa.ts`· τα όρια για LinkedIn
 και X γράφονται στο `references/schedio.md`.

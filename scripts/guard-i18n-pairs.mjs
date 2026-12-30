@@ -52,15 +52,7 @@ const REWRITES = existsSync('next.config.ts') ? readFileSync('next.config.ts', '
 const PATTERNS = [...REWRITES.matchAll(/source: "(\/[a-z0-9-]+)\/:slug"/g)].map(m => m[1] + '/')
 const rewritten = (route) => REWRITES.includes(`source: "${route}"`)
   || PATTERNS.some(p => route.startsWith(p) && !route.slice(p.length).includes('/'))
-// Και με φάκελο παραμέτρου (29/12/2026): το /thema/enfia αποδίδεται από το
-// app/thema/[thema]/view.tsx, ένα αρχείο για όλους τους κόμβους θέματος.
-const paramView = (route) => {
-  const parent = join(dirOf(route), '..')
-  if (!rewritten(route) || !existsSync(parent)) return null
-  const hit = readdirSync(parent).filter(n => /^\[[a-z]+\]$/.test(n)).map(n => join(parent, n, 'view.tsx')).find(f => existsSync(f))
-  return hit && !existsSync(dirOf(route)) ? hit : null
-}
-const pageOf = (route) => (isEn(route) ? null : paramView(route)) ?? join(dirOf(route), isEn(route) || (rewritten(route) && !existsSync(join(dirOf(route), 'page.tsx'))) ? 'view.tsx' : 'page.tsx')
+const pageOf = (route) => join(dirOf(route), isEn(route) || (rewritten(route) && !existsSync(join(dirOf(route), 'page.tsx'))) ? 'view.tsx' : 'page.tsx')
 // Σελίδα noindex (π.χ. η επαναφορά κωδικού) δεν δηλώνει hreflang: δεν
 // ευρετηριάζεται σε καμία γλώσσα. Αρκεί να είναι noindex και οι ΔΥΟ πλευρές.
 const metaOk = (route, call) => [pageOf(route), join(dirOf(route), isEn(route) ? 'frame.tsx' : 'layout.tsx')]
@@ -76,8 +68,6 @@ for (const { el, en } of pairs) {
 }
 
 const DISPATCH = 'app/en/[[...slug]]/page.tsx'
-// Οι αγγλικοί οδηγοί έχουν δικό τους διανομέα (29/12/2026, βάρος συνάρτησης).
-const DISPATCH_GUIDES = 'app/en/guides/[[...slug]]/page.tsx'
 function enPages(dir = 'app/en', base = '/en') {
   const out = []
   if (!existsSync(dir)) return out
@@ -85,7 +75,7 @@ function enPages(dir = 'app/en', base = '/en') {
     const full = join(dir, name)
     if (statSync(full).isDirectory()) out.push(...enPages(full, `${base}/${name}`))
     else if (name === 'view.tsx') out.push(base)
-    else if (name === 'page.tsx' && full !== DISPATCH && full !== DISPATCH_GUIDES) {
+    else if (name === 'page.tsx' && full !== DISPATCH) {
       problems.push(`${full}: αγγλική σελίδα ως δική της διαδρομή — γίνεται view.tsx και μπαίνει στο ${DISPATCH}`)
     }
   }
@@ -95,14 +85,11 @@ const known = new Set(pairs.map(p => p.en))
 for (const route of enPages()) {
   if (!known.has(route)) problems.push(`${pageOf(route)}: αγγλική σελίδα χωρίς ζεύγος στο ${MAP}`)
 }
-// Οι αγγλικές σελίδες με φόρμα λογαριασμού ή συνεδρία αποδίδονται ανά αίτημα
-// από τον δεύτερο διανομέα (lib/security/staticCsp.ts): ο κατάλογος είναι η
-// ένωση των τριών.
-const DISPATCH_PER_REQUEST = 'app/ana/[[...slug]]/page.tsx'
-const dispatched = new Set([DISPATCH, DISPATCH_GUIDES, DISPATCH_PER_REQUEST].filter(f => existsSync(f)).flatMap(f =>
-  [...readFileSync(f, 'utf8').matchAll(/\[\s*'(\/en[^']*)'\s*,\s*\{\s*view:/g)].map(m => m[1])))
+const dispatched = existsSync(DISPATCH)
+  ? new Set([...readFileSync(DISPATCH, 'utf8').matchAll(/\[\s*'(\/en[^']*)'\s*,\s*\{\s*view:/g)].map(m => m[1]))
+  : new Set()
 for (const en of known) {
-  if (!dispatched.has(en)) problems.push(`${DISPATCH}: «${en}» δεν είναι στον κατάλογο σελίδων (ούτε στο ${DISPATCH_GUIDES}) — η διεύθυνση δίνει 404`)
+  if (!dispatched.has(en)) problems.push(`${DISPATCH}: «${en}» δεν είναι στον κατάλογο σελίδων — η διεύθυνση δίνει 404`)
 }
 for (const en of dispatched) {
   if (!known.has(en)) problems.push(`${DISPATCH}: «${en}» χωρίς ζεύγος στο ${MAP}`)

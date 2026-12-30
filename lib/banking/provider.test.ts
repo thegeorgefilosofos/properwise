@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import {
   AisNotConfiguredError, CREDENTIAL_ENV, PROVIDER_ENV,
-  aisConfigError, configuredProviderId, getAisProvider, isPilot,
+  aisConfigError, configuredProviderId, getAisProvider,
 } from './provider';
 import { AIS_PROVIDERS } from './types';
 
@@ -33,20 +33,17 @@ ok('λείπουν και τα δύο, λέγονται και τα δύο', CRE
 
 // Πλήρης ρύθμιση, αλλά προσαρμογέας δεν υπάρχει. Το μήνυμα ΔΕΝ κρύβεται πίσω
 // από «τεχνικό πρόβλημα»: λέει ότι λείπει η τεκμηρίωση του παρόχου.
-const other = { ...full, [PROVIDER_ENV]: 'tink' };
-const noAdapter = aisConfigError(other);
+const noAdapter = aisConfigError(full);
 ok('χωρίς προσαρμογέα, το λέει', noAdapter.includes('προσαρμογέας'));
-ok('χωρίς προσαρμογέα, ονομάζει τον πάροχο', noAdapter.includes('tink'));
+ok('χωρίς προσαρμογέα, ονομάζει τον πάροχο', noAdapter.includes('enablebanking'));
 ok('εξηγεί γιατί δεν γράφεται από εικασία', noAdapter.includes('εικασία'));
 ok('δεν είναι έτοιμο', noAdapter !== '');
-ok('με κλειδιά, το Enable Banking είναι έτοιμο', aisConfigError(full) === '' && getAisProvider(full).id === 'enablebanking');
-ok('πιλοτικός μόνο όποιος γράφεται', isPilot('u1', { AIS_PILOT_USERS: 'u0, u1' }) && !isPilot('u2', { AIS_PILOT_USERS: 'u0,u1' }) && !isPilot('', { AIS_PILOT_USERS: '' }) && !isPilot('u1', {}));
 
 // ── Η ΑΡΝΗΣΗ ΕΙΝΑΙ ΘΟΡΥΒΩΔΗΣ ──────────────────────────────────────────────
 // Πάροχος που γυρίζει κενές λίστες θα έδειχνε «καμία κίνηση» — ψέμα με τη
 // μορφή άδειας οθόνης.
 let threw = '';
-try { getAisProvider(other); } catch (e) { threw = e instanceof AisNotConfiguredError ? e.message : 'λάθος τύπος'; }
+try { getAisProvider(full); } catch (e) { threw = e instanceof AisNotConfiguredError ? e.message : 'λάθος τύπος'; }
 ok('η κλήση σκάει αντί να γυρίσει κενό', threw === noAdapter);
 
 let threwEmpty = false;

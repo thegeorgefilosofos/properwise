@@ -44,7 +44,6 @@ import * as properties from '@/lib/data/properties';
 import { reminderOccurrences, isIncomeInstalmentSource, type Recurrable } from '@/lib/calendar/recurrence';
 import { onceOnDay, payableReminder } from '@/lib/calendar/onceOnDay';
 import * as calendar from '@/lib/data/calendar';
-import { isClosedStatus } from '@/lib/facts/deadlines';
 import * as checklist from '@/lib/data/checklist';
 import * as bills from '@/lib/data/bills';
 import * as rent from '@/lib/data/rent';
@@ -64,11 +63,6 @@ import { msgLocale } from '@/lib/i18n/locale';
 import { runWeeklyDigest } from '@/lib/digest/weeklyRun';
 import { weeklyDeps } from '@/lib/digest/weeklyLoad';
 import { SITE } from '@/lib/core/site';
-import { aisConfigError } from '@/lib/banking/provider';
-import { autoSettle, WAIT } from '@/lib/banking/auto';
-import { SYNC_EVERY_MS } from '@/lib/banking/rentSync';
-import { waitsForConfirm, type Declaration } from '@/lib/rent/declaredQuiet';
-import { activeUsers } from '@/lib/data/bankConnections';
 
 /**
  * Πόσο πίσω κοιτά η ειδοποίηση.
@@ -135,24 +129,6 @@ export async function POST(request: Request) {
     if (usage.failed || usage.codes.length) void reportRoute('api/push', 'usage: properties not reported', { status: usage.failed ? 502 : 207, code: usage.codes.join(',').slice(0, 60) || null });
   }
 
-  // ── ΤΑ ΕΝΟΙΚΙΑ ΠΟΥ ΕΙΔΕ Η ΤΡΑΠΕΖΑ (29/12/2026) ────────────────────────────
-  // Πριν από τις ειδοποιήσεις: δόση που μπήκε χθες το βράδυ δεν επιτρέπεται να
-  // χτυπήσει σήμερα ως ληξιπρόθεσμη. Χωρίς ρυθμισμένο πάροχο δεν ρωτά ούτε τη βάση.
-  const bank = { users: 0, settled: 0, failed: 0 };
-  if (aisConfigError(process.env) === '') {
-    const connected = await activeUsers(db);
-    if (connected.error) void reportRoute('api/push', 'rent sync: connections not read', { status: 502, code: connected.error });
-    // Οι ειδοποιήσεις δεν περιμένουν αργές τράπεζες: όσοι δεν χώρεσαν είναι πρώτοι αύριο.
-    const stop = Date.now() + WAIT.morningAll;
-    for (const id of connected.ids) {
-      if (Date.now() >= stop) { log(`τράπεζα: ${connected.ids.length - bank.users} μένουν για την επόμενη φορά`); break; }
-      const r = await autoSettle(db, id, SYNC_EVERY_MS, process.env, WAIT.morning);
-      bank.users++; bank.settled += r.settled.length; if (r.error) bank.failed++;
-    }
-    log(`τράπεζα: ${bank.users} συνδεδεμένοι · ${bank.settled} δόσεις πληρώθηκαν · ${bank.failed} χωρίς απάντηση`);
-    if (bank.failed) void reportRoute('api/push', 'rent sync: some banks not read', { status: 207 });
-  }
-
   const keys = vapidKeys(process.env);
   if ('missing' in keys) {
     log(`λείπει το ${keys.missing}`);
@@ -197,13 +173,11 @@ export async function POST(request: Request) {
       // ειδοποιούσε μόνο την πρώτη της ημερομηνία.
       calendar.ofUserWithSeries<DeadlineEvent & Recurrable>(db, userId, from, to,
         'id,property_id,title,event_date,amount,notes,status,source,recurring,recurring_interval,recurrence_until,recurrence_count,recurrence_exdates'),
-      checklist.openOfUser<DeadlineTask>(db, userId, 'id,property_id,description,due_date,note,calendar_event_id'),
+      checklist.openOfUser<DeadlineTask>(db, userId, 'id,property_id,description,due_date,note'),
       bills.ofUser<DeadlineBill>(db, userId, 'id,property_id,name,type,amount,due_date,paid',
         { unpaid: true, dueFrom: from, dueTo: to }),
-      // Οσες δήλωσε ο ενοικιαστής σωπαίνουν λίγες ημέρες: ο ιδιοκτήτης ειδοποιήθηκε
-      // τη στιγμή της δήλωσης (lib/push/declared.ts) και τις έχει πρώτες στο «Σήμερα».
-      rent.ofUser<DeadlineRent & Declaration>(db, userId, 'id,property_id,amount,due_date,paid,period_year,period_month,tenant_declared,tenant_declared_at',
-        { unpaid: true, dueFrom: from, dueTo: to }).then(rs => rs.filter(r => !waitsForConfirm(r, Date.now()))),
+      rent.ofUser<DeadlineRent>(db, userId, 'id,property_id,amount,due_date,paid,period_year,period_month',
+        { unpaid: true, dueFrom: from, dueTo: to }),
     ]);
 
     // Οι εμφανίσεις της σειράς με τους κανόνες του ημερολογίου· ληξιπρόθεσμο
@@ -217,12 +191,8 @@ export async function POST(request: Request) {
     const events: DeadlineEvent[] = [...occ.overdue.filter(e => e.event_date >= from), ...occ.upcoming]
       .filter(e => !onceOnDay(e) || e.event_date === today)
       .filter(e => !isIncomeInstalmentSource(e.source));
-    // Εκκρεμότητα δεμένη με γεγονός που έκλεισε («Πλήρωσα», Ημερολόγιο) δεν χτυπά:
-    // τα κλειστά δεν φτάνουν ως τη `deadlineItems`, οπότε κρίνονται εδώ.
-    const closedIds = new Set(eventRead.rows.filter(e => isClosedStatus(e.status)).map(e => e.id));
-    const openTasks = tasks.filter(t => !t.calendar_event_id || !closedIds.has(t.calendar_event_id));
     const msg = dailyPush(
-      deadlineItems({ properties: props, events, tasks: openTasks, bills: unpaidBills, rent: dues, from, to, lang }),
+      deadlineItems({ properties: props, events, tasks, bills: unpaidBills, rent: dues, from, to, lang }),
       today,
       lang,
     );

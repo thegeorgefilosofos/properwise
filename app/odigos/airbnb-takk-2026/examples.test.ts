@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import {
   APARTMENT, LARGE_HOUSE, SPLIT_APARTMENT, SPLIT_LARGE_HOUSE, YEAR_NIGHTS, yearLevy, INCOME_EXAMPLE, EXAMPLE_SQM,
 } from './examples';
-import { STR_FREEZE_SOLD } from '../strRules';
 import { isHighSeasonMonth, rentalBracketsForYear } from '@/lib/billing/greekTax';
 
 let passed = 0, failed = 0;
@@ -59,7 +58,7 @@ ok('κλίμακα 2026: 12.000 / 24.000 / 36.000 με 15 / 25 / 35 / 45%',
 {
   const page = readFileSync('app/odigos/airbnb-takk-2026/view.tsx', 'utf8');
   ok('η σελίδα δεν εξαιρεί πια κανέναν οδηγό', /<RelatedGuides current=\{GUIDE\} \/>/.test(page) && !page.includes('RELATED_EXCLUDE'));
-  ok('η σελίδα λέει τη μεταβίβαση εν ζωή, όχι την κληρονομιά', page.includes('STR_FREEZE_SOLD') && STR_FREEZE_SOLD.includes('πουλήσεις ή το χαρίσεις') && STR_FREEZE_SOLD.includes('κληρονομιά δεν διαγράφεται'));
+  ok('η σελίδα λέει τη μεταβίβαση εν ζωή, όχι την κληρονομιά', page.includes('η κληρονομική διαδοχή δεν εμπίπτει'));
   ok('η σύγκριση δείχνει στο εργαλείο', page.includes('href="/vraxyxronia-i-makroxronia"'));
 }
 

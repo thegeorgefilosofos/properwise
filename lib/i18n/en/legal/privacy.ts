@@ -12,7 +12,7 @@
 // δίπλα σε πακέτο. Το περιεχόμενο είναι το ίδιο.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { LegalSection } from '@/app/legal-shell';
-import { IDENTITY, identityIsPublished, BRAND_LOCATION, POLICY_VERSION } from '@/lib/legal/identity';
+import { IDENTITY, identityIsPublished, POLICY_VERSION } from '@/lib/legal/identity';
 import { activeSubprocessors, plannedSubprocessors, BACKUP_RETENTION_DAYS } from '@/lib/legal/subprocessors';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { FREE_QUESTIONS_PER_MONTH } from '@/lib/billing/plans';
@@ -30,7 +30,7 @@ import { MYDATA_LOG_MONTHS, MYDATA_DECIDED_DAYS, MYDATA_PAUSE_DAYS, MYDATA_PENDI
 import { OUTBOX_SCRUB_DAYS, OUTBOX_DELETE_DAYS, NOTIFICATION_LOG_MONTHS } from '@/lib/legal/logsRetention';
 import { SUGGESTIONS_EVENTS, SUGGESTIONS_EXPENSES } from '@/supabase/functions/_shared/smartSuggestionsInput';
 import { PAYER_MAX, REFERENCE_MAX } from '@/lib/data/rentBank';
-import { subprocessorLineEn, subprocessorNameEn, TRANSFER_SAFEGUARDS_EN } from './common';
+import { identityPendingEn, subprocessorLineEn, subprocessorNameEn, TRANSFER_SAFEGUARDS_EN } from './common';
 
 export const PRIVACY_EN = {
   title: 'Privacy Policy',
@@ -47,7 +47,7 @@ export function privacySectionsEn(): LegalSection[] {
     { h: 'Data controller', part: 'A. Who we are', p: [
       identityIsPublished()
         ? `The controller of the data described here is ${IDENTITY.legalName}, at ${IDENTITY.address}, tax number (AFM) ${IDENTITY.afm}, which operates the “${IDENTITY.tradeName}” service (“we” or “the Service”). Full identity details are published on the “About us” page.`
-        : `The controller of the data described here is ${IDENTITY.tradeName}, ${BRAND_LOCATION.en} (“we” or “the Service”). For any personal data matter, write to ${mail}.`,
+        : `The controller of the data described here is the operator of PROPERWISE (“we” or “the Service”). ${identityPendingEn()} They will be published on the “About us” page; until then, for any personal data matter, write to ${mail}.`,
       `For any matter about your personal data, or to exercise your rights, write to us at ${mail}. Where your data is stored and who processes it is also set out on the “About us” page.`,
       `We have not appointed a Data Protection Officer (DPO). Article 37 GDPR requires one where the core activity consists of large-scale systematic monitoring or the processing of special categories of data, and neither describes the Service. If that changes, we will appoint a DPO and publish their details here. Until then, the point of contact for any personal data matter is ${mail}.`,
     ] },
@@ -62,7 +62,7 @@ export function privacySectionsEn(): LegalSection[] {
       'Contribution to community data: only if you turn it on yourself under “Account” · “Data and privacy”, basic figures about your properties (area, type, floor area, price) contribute anonymously to aggregate market statistics. The switch is off by default; we record when you turned it on, so that consent can be demonstrated (Article 7(1) GDPR), and you can turn it off whenever you like.',
       'Technical and usage data: the sign-in session cookies (Supabase), preferences kept in your browser’s local storage (localStorage) and basic technical logs for security and stability (see the section “Cookies and similar technologies”).',
       'Bills you forward by email: the sender, the subject and the bill details read from the message, without its text (see the section “Bills you forward by email”).',
-      'Rent paid by bank transfer: the collection account (IBAN, beneficiary and, if you enter it, a mobile number for IRIS) you set and, for each instalment settled by a transaction in the statement you upload, the details of that transaction only (see the section “Rent paid by bank transfer”).',
+      'Rent paid by bank transfer: the collection account (IBAN and beneficiary) you set and, for each instalment settled by a transaction in the statement you upload, the details of that transaction only (see the section “Rent paid by bank transfer”).',
       'Booking sync (iCal): if you add a property’s calendar link from Airbnb, Booking or another channel, we keep the link and our server downloads it regularly. From each booking we keep only the check-in and check-out dates, the channel and its identifier in the calendar, with no name or other details of the guest.',
       'If you are an accountant: the file format you chose for your clients. Only a client who has you connected at that moment can see it, so that the files they download come out in that format. It is deleted with your account.',
     ] },
@@ -91,7 +91,7 @@ export function privacySectionsEn(): LegalSection[] {
     { h: 'Public portals (tenant, guest, accountant)', labelled: true, p: [
       'The Service provides “portal” links that need no account, which you create and share yourself:',
     ], list: [
-      'Tenant portal: a link you give your tenant, with a PIN if you set one. The tenant sees the rent due and the payment method you set (for payment by bank transfer, the collection IBAN, the beneficiary’s name and the IRIS mobile number if you entered it), reports a payment and sends a maintenance request, with photos if they wish. Only you see what they send. You are the controller towards them; we act on your behalf.',
+      'Tenant portal: a link you give your tenant, with a PIN if you set one. The tenant sees the rent due and the payment method you set (for payment by bank transfer, the collection IBAN and the beneficiary’s name), reports a payment and sends a maintenance request, with photos if they wish. Only you see what they send. You are the controller towards them; we act on your behalf.',
       'Guest pre-arrival portal (pre-check-in): your guest fills in their stay details (full name, ID card or passport number, nationality, date of birth) and, if they wish, phone and email. The details the law requires for the stay declaration are requested by you as host, to fulfil your legal obligation (Article 6(1)(c) GDPR). Phone and email are optional and are given with the guest’s consent (Article 6(1)(a)), for communication about the booking. Their confirmation is recorded with a timestamp and only you see the details. You are the controller towards the guest; we act on your behalf.',
       'Accountant portal: a read-only link you give your accountant. It shows, by property and by year, itemised expenses (category, amount, date), stays (dates, nights, turnover), the current monthly rent, the address and the ATAK property number. It does not expose names or contact details of tenants, clients or guests. If your accountant has a firm account, see also “Accounting and tax firms”.',
       'Calendar link: a private address you add yourself to the calendar on your phone or computer. It shows, read-only, the deadlines of your properties (events, bills falling due, rent instalments, pending items). Anyone with the address sees these deadlines, without being able to change anything.',
@@ -182,7 +182,6 @@ export function privacySectionsEn(): LegalSection[] {
       'the documents and photos you scan',
     ], after: [
       'The myAADE import (adding properties in bulk from the E9 or the ENFIA assessment) reads the PDF file only on your device. The file is not sent and not stored. If you upload a photo of the document instead of the PDF, the photo is sent through our server to the AI provider, as with document scanning, so that the properties can be read; the photo is not stored. We keep only the details you confirm (properties and, from the assessment, the ENFIA amount). The tax number (AFM) on the document is not stored. If, from document scanning, you choose “Keep a copy in the folder”, the file or photo is stored in full in the property’s folder, with everything it shows, including the tax number (AFM), like any document you upload. To support undo and the daily limit, we keep the fact that the import happened, with nothing from the file’s content.',
-      'The Excel import reads the spreadsheet only on your device. The file is not sent and not stored. We keep only the rows you confirm: properties, tenants and leases, as if you had typed them in yourself.',
       `The “Noa · Suggestions” card under a property’s “To-dos”, when you press “See what’s coming”, sends the same provider, through our server, the property’s details (name, type, floor area, value, target rent, address, heating, energy class), up to ${SUGGESTIONS_EVENTS} of its calendar events (title, category, amount, date, recurrence, status), its bills (name, amount, category, whether paid, due date) and its ${SUGGESTIONS_EXPENSES} most recent expenses (description, amount, category, date). It sends no details of tenants, clients or contacts, other than what you have written yourself in an event title, bill name or expense description. It counts towards the same limit as questions to Noa. A suggestion goes into the calendar only if you add it.`,
       'The phone numbers and tax numbers (AFM) of your clients and contacts are not sent to the AI provider; the provider sees only whether they exist. If you type a number in your question yourself, it goes with the question, and the app sends only the name of the person it matches. This is also third-party data; if you do not want it transferred, do not use Noa or document scanning.',
       'We do not use your data to train models. The AI provider is contractually bound not to train models.',
@@ -209,7 +208,7 @@ export function privacySectionsEn(): LegalSection[] {
       'Where it comes from: from the statement you upload yourself. The file is read on your device and the other transactions of the account are not stored. We do not connect to your bank account and we do not move money.',
       'Roles: for the payer’s details you are the controller and we act as processor on your behalf (Article 28 GDPR), under the “Processing agreement for third-party data” in the Terms of Use. We do not collect these details from the payer but from you, so you provide the payer with the information required by Article 14 GDPR.',
       'How long we keep it: for as long as the rent instalment exists. The details are deleted with it or with your account.',
-      'Collection account: the collection IBAN, the beneficiary name and, if you enter it, the IRIS mobile number are shown on the tenant portal to anyone who has the link (and the PIN, if you have set one).',
+      'Collection account: the collection IBAN and beneficiary name you set are shown on the tenant portal to anyone who has the link (and the PIN, if you have set one).',
     ] },
     { h: 'Recipients and processors', part: 'C. Where it goes, how long it stays, how it is protected', p: [
       'We do not sell your data. We share it only with the providers below, and the role of each is stated. A processor acts only on our behalf and on our instructions. An independent controller decides for itself about the data it receives, and its own privacy policy applies to that data.',

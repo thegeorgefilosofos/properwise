@@ -2,15 +2,14 @@
   "_": "Αποτύπωμα των τιμών κάθε αρχείου κανόνων και η δήλωση της τελευταίας αλλαγής τους. Το ελέγχει το scripts/guard-corrections-log.mjs· τι γράφεται εδώ, το λέει η κεφαλή του.",
   "files": {
     "lib/billing/enfia.ts": {
-      "values": "9b01b6adbbdc21a1",
-      "because": "correction",
-      "migration": "20261227150000_oi_diorthoseis_enfia_kai_e9_xoris_email.sql"
+      "values": "d716423716977805",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
     },
     "lib/billing/greekTax.ts": {
-      "values": "e108e38590c91a36",
-      "because": "correction",
-      "migration": "20261227160000_i_diorthosi_tis_vrachychronias_xoris_email.sql",
-      "reason": "Πίνακας τέλους ανθεκτικότητας για το 2024 (CLIMATE_LEVY_2024) και υψηλή περίοδος από τον Μάρτιο: άρθρο 30 ν. 5073/2023, ΦΕΚ Α΄ 204/11.12.2023, σελ. 6363. Ως τις 27/12/2026 οι διαμονές του 2024 έβγαιναν με τα ποσά του 2025."
+      "values": "b6212f4c9fdbdb6c",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
     },
     "lib/tax/aade.ts": {
       "values": "66e6e2bfaea00022",
@@ -38,9 +37,9 @@
       "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
     },
     "lib/tax/greekTaxCalendar.ts": {
-      "values": "de7fac22b3b5a6e4",
-      "because": "correction",
-      "migration": "20261227150000_oi_diorthoseis_enfia_kai_e9_xoris_email.sql"
+      "values": "927847a8ba172063",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
     },
     "lib/tax/leaseDeclaration.ts": {
       "values": "3c3dd5cdb37800ca",
@@ -68,10 +67,9 @@
       "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
     },
     "lib/tax/shortTermTax.ts": {
-      "values": "6499c755b252f3e4",
-      "because": "correction",
-      "migration": "20261227160000_i_diorthosi_tis_vrachychronias_xoris_email.sql",
-      "reason": "Με τρία ή περισσότερα βραχυχρόνια ακίνητα ή με εταιρεία το εισόδημα είναι επιχειρηματικό και η κλίμακα ενοικίων δεν ισχύει: άρθρο 39Α ΚΦΕ, άρθρο 27 ν. 5073/2023, ΦΕΚ Α΄ 204/11.12.2023, σελ. 6360. Το τέλος του 2024 με τον δικό του πίνακα (άρθρο 30, σελ. 6363)."
+      "values": "c163db3953d653e3",
+      "because": "not_correction",
+      "reason": "Αρχική καταγραφή των τιμών στις 22/12/2026, όπως ήταν στο main (dcd1af5). Καμία τιμή δεν άλλαξε."
     }
   }
 }

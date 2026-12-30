@@ -6,24 +6,27 @@
 // (app/toolSeo.test.ts) ανοίγει κάθε παράδειγμα στον υπολογιστή και συγκρίνει.
 //
 // ΤΑ ΠΟΣΑ ΒΓΑΙΝΟΥΝ ΑΠΟ ΤΗΝ ΙΔΙΑ ΚΛΗΣΗ ΜΕ ΤΟ EnfiaCalculator.tsx (13.10.2026):
-// `estimateENFIA` με ιδιοκτησία 100%, χωρίς βοηθητικούς χώρους και με τη φορολογητέα
-// αξία του άρθρου 6. Εδώ γράφονται μόνο τα στοιχεία των δύο
+// `estimateENFIA` με ιδιοκτησία 100%, χωρίς βοηθητικούς χώρους και αξία ίση με
+// τα τετραγωνικά επί την τιμή ζώνης. Εδώ γράφονται μόνο τα στοιχεία των δύο
 // ακινήτων· ο συντελεστής, η μείωση και το ετήσιο ποσό είναι της μηχανής, με
 // τους δύο κανόνες των παλιών κτιρίων του Μέρους 2 (0,8 και 0,60, άρθρο 11
 // ν. 5219/2025, πηγή στο lib/billing/enfia.ts).
 //
 // ΓΙΑΤΙ ΑΥΤΑ ΤΑ ΔΥΟ ΑΚΙΝΗΤΑ. Το πρώτο είναι το συνηθισμένο διαμέρισμα· το
 // δεύτερο είναι το κτίριο του 1925 με τα 80 τ.μ. που έδωσε ο ιδιοκτήτης για το
-// 0,60. Η αξία τους βγαίνει από το άρθρο 6 ν. 5219/2025 (`taxableValueArt6`), με
-// τα ακριβή έτη του κτιρίου.
+// 0,60. Και στα δύο η αξία τ.μ. × τιμή ζώνης μένει κάτω από το πρώτο όριο της
+// μείωσης, όπως και η φορολογητέα αξία του άρθρου 6 ΚΦΠ με τον Σ. Παλαιότητας
+// 0,60: η μείωση βγαίνει ίδια με όποια από τις δύο αξίες κι αν κριθεί. Με
+// μεγαλύτερη τιμή ζώνης οι δύο αξίες μπορούν να πέσουν σε άλλο κλιμάκιο (το
+// ανοιχτό ερώτημα της τιμής ζώνης του Μέρους 2, που περιμένει απόφαση).
 //
 // Η ΠΑΛΑΙΟΤΗΤΑ ΑΠΟ ΤΟ ΕΤΟΣ ΑΝΕΓΕΡΣΗΣ, ΜΕ ΤΗ ΣΥΝΑΡΤΗΣΗ ΤΗΣ ΜΗΧΑΝΗΣ. Τον ΕΝΦΙΑ
 // του 2026 το 1925 είναι «άνω των 100 ετών»· το κλιμάκιο ακολουθεί τη χρονιά
 // της σελίδας χωρίς να ξαναγραφτεί.
 // ═══════════════════════════════════════════════════════════════════════════
 import {
-  estimateENFIA, taxableValueArt6, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYearBuilt, enfiaAgeChoices,
-  enfiaFloorCoef, enfiaAgeCoef, ENFIA_ZONE_TAX, ENFIA_FACADE_COEF, ENFIA_DEFAULT_FACADES,
+  estimateENFIA, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYearBuilt, enfiaAgeChoices,
+  enfiaFloorCoef, enfiaAgeCoef, ENFIA_ZONE_TAX,
 } from '@/lib/billing/enfia';
 import { ENFIA_FLOOR_SHORT } from '@/lib/billing/enfiaFloors';
 import { enfiaLedger, enfiaWealthBracketLimit } from '@/lib/tools/enfiaLedger';
@@ -47,7 +50,7 @@ export function enfiaExamples(year: number) {
   return EXAMPLES.map(e => {
     const zone = zoneKeyFromPricePerSqm(e.zonePrice);
     const age = enfiaAgeKeyFromYearBuilt(e.built, year);
-    const value = taxableValueArt6({ sqm: e.sqm, pricePerSqm: e.zonePrice, floor: e.floor, ageYears: year - e.built });
+    const value = e.sqm * e.zonePrice;
     const r = zone && age
       ? estimateENFIA({ sqm: e.sqm, auxSqm: 0, zone, floor: e.floor, age, ownership: 100, totalValue: value, propertyValue: value })
       : null;
@@ -60,7 +63,6 @@ export function enfiaExamples(year: number) {
       zoneTax: ENFIA_ZONE_TAX[zone] ?? 0,
       floorCoef: enfiaFloorCoef(e.floor),
       ageCoef: enfiaAgeCoef(age),
-      facadeCoef: ENFIA_FACADE_COEF[ENFIA_DEFAULT_FACADES],
       ledger: enfiaLedger(r),
       reductionPct: r.reductionPct,
       bracket: enfiaWealthBracketLimit(value),

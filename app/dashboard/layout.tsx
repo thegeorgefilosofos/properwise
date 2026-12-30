@@ -7,13 +7,11 @@
 // Η ΓΛΩΣΣΑ ΤΗΣ ΕΦΑΡΜΟΓΗΣ: ό,τι έγραψε το proxy.ts από την επιλογή του χρήστη
 // (lib/i18n/locale.ts, appLocale), η ίδια ανάγνωση με το `<html lang>` της
 // ρίζας. Ο πάροχος τη δίνει στο `useLocale()` και στο `useAppEn()`.
-import DocLang from '@/components/DocLang';
 import { requestLocale } from '@/lib/i18n/serverLocale';
 import { AppLocaleProvider } from '@/lib/i18n/appEn';
 
 export { NOINDEX as metadata } from '@/lib/seo/noindex';
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  // Το `DocLang` πρώτο: γράφει τη γλώσσα στο `<html lang>` πριν ενυδατωθεί ο πίνακας.
-  return <><DocLang /><AppLocaleProvider locale={await requestLocale()}>{children}</AppLocaleProvider></>;
+  return <AppLocaleProvider locale={await requestLocale()}>{children}</AppLocaleProvider>;
 }

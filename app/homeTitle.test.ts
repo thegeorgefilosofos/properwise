@@ -12,7 +12,6 @@
 import { readFileSync } from 'node:fs';
 import { HOME_HERO, HOME_TITLE, HOME_TITLE_LINES, HOME_TAB_TITLE, SHARE_IMAGE, PRODUCT_NAME } from '@/lib/core/site';
 import { SHARE_CARDS } from './og/shareCards';
-import { homeCopy } from './homeCopy';
 
 let passed = 0, failed = 0;
 const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed++; console.error('✗ ' + name); } };
@@ -20,26 +19,13 @@ const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed+
 // Ο τίτλος ζει σε ένα σημείο (HOME_HERO, επιλογή του ιδιοκτήτη 10/12/2026).
 const WANT = HOME_HERO.el.h1.join(' ');
 ok('ο τίτλος έχει δύο γραμμές', HOME_HERO.el.h1.length === 2 && HOME_HERO.en.h1.length === 2);
-// ΤΙ ΕΙΝΑΙ ΚΑΙ ΓΙΑ ΠΟΙΟΝ (26/12/2026, έλεγχος χωνιού με έγκριση του ιδιοκτήτη). Ως τότε
-// «Καλύτερες αποφάσεις για κάθε ακίνητο.» (10/12/2026): δεν έλεγε τι κάνει το προϊόν.
-ok('ο ελληνικός τίτλος', HOME_HERO.el.h1.join(' ') === 'Χαρτιά, φόροι και ενοίκια του ακινήτου σου σε τάξη.');
-ok('ο αγγλικός τίτλος', HOME_HERO.en.h1.join(' ') === 'Property paperwork, taxes and rent, kept in order.');
-// Στον υπολογιστή κάθε γραμμή μένει ολόκληρη (nowrap) μέσα στη στήλη των 640.
-ok('κάθε γραμμή του τίτλου έως 25 χαρακτήρες', [...HOME_HERO.el.h1, ...HOME_HERO.en.h1].every(l => [...l].length <= 25));
-ok('ο τίτλος δεν είναι το παλιό σύνθημα', !/αποφάσεις|decisions/i.test([...HOME_HERO.el.h1, ...HOME_HERO.en.h1].join(' ')));
+// Η διατύπωση του ιδιοκτήτη (10/12/2026): στο ακίνητο, όχι στον αναγνώστη.
+ok('ο ελληνικός τίτλος', HOME_HERO.el.h1.join(' ') === 'Καλύτερες αποφάσεις για κάθε ακίνητο.');
+ok('ο αγγλικός τίτλος, ουδέτερος', HOME_HERO.en.h1.join(' ') === 'Better decisions for every property.');
 // Στον υπολογιστή η αλλαγή γραμμής πέφτει ανάμεσα στα δύο κομμάτια: κανένα δεν
 // τελειώνει σε άρθρο, πρόθεση ή «κάθε/every».
 const DANGLING = /(?:^|\s)(?:ο|η|το|οι|τα|τον|την|τη|του|της|των|τους|τις|για|σε|στο|στην|με|από|κάθε|a|an|the|for|of|to|every)$/iu;
 ok('καμία γραμμή του τίτλου δεν τελειώνει σε άρθρο', [...HOME_HERO.el.h1, ...HOME_HERO.en.h1].every(l => !DANGLING.test(l.trim())));
-// ΚΑΘΕ ΤΙΤΛΟΣ ΕΝΟΤΗΤΑΣ ΣΕ ΜΙΑ ΓΡΑΜΜΗ ΣΤΟ ΚΙΝΗΤΟ (27/12/2026, απόφαση ιδιοκτήτη): το μέγεθος
-// ακολουθεί το πλάτος της οθόνης (HomeStyles) και χωρά ως 28 χαρακτήρες.
-for (const l of ['el', 'en'] as const) {
-  const c = homeCopy(l);
-  const heads = [c.calcs.h, c.panel.title, c.demo.h, c.steps.title, c.proof.h, c.accountant.h, c.pricing.title, c.faq.title, c.close.h];
-  const long = heads.filter(h => [...h].length > 28);
-  ok(`${l}: κάθε τίτλος ενότητας ως 28 χαρακτήρες: ${long.join(' | ')}`, long.length === 0);
-  ok(`${l}: το κουμπί της κάρτας χωρά σε μία γραμμή`, [...c.first.cta].length <= 24 && [...c.cta].length <= 24);
-}
 ok('η καρτέλα έχει δικό της τίτλο', HOME_TAB_TITLE === 'Διαχείριση ακινήτων, φόρων και προθεσμιών');
 ok('ο τίτλος', HOME_TITLE === WANT);
 ok('οι δύο γραμμές του κάνουν τον τίτλο', HOME_TITLE_LINES.join(' ') === WANT);

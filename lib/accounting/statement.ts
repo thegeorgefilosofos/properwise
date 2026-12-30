@@ -25,7 +25,6 @@ import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive'
 import { roundHalfUp } from '../core/money';
 import { netAfterTax } from './net'
 import { NET_LABELS } from '../facts/labels'
-import { STR_BUSINESS_LABELS } from '../facts/strBusiness'
 
 const cents = (n: number): number => roundHalfUp((Number.isFinite(n) ? n : 0), 2)
 const pos = (n: number): number => Math.max(0, cents(n))
@@ -111,14 +110,6 @@ export interface StatementInput {
   /** Ρητός φόρος εισοδήματος (π.χ. μερίδιο του προοδευτικού φόρου χαρτοφυλακίου,
    *  Ε1). Αν δοθεί, υπερισχύει του εσωτερικού υπολογισμού. */
   overrideIncomeTax?: number
-  /**
-   * Βραχυχρόνια που είναι επιχειρηματικό εισόδημα (άρθρο 39Α ΚΦΕ) σε φυσικό
-   * πρόσωπο χωρίς βιβλία εδώ: ο φόρος της δεν υπολογίζεται. Φεύγουν οι γραμμές
-   * της κλίμακας ενοικίων και κάθε καθαρό γράφει «πριν από τον φόρο
-   * εισοδήματος». Το `overrideIncomeTax` είναι τότε ο φόρος των μακροχρόνιων
-   * ενοικίων του ακινήτου, αν υπήρξαν.
-   */
-  strBusiness?: boolean
 }
 
 /** Η πηγή του ποσού ΕΝΦΙΑ, με τη σειρά αξιοπιστίας του `enfiaInUse`. */
@@ -156,8 +147,6 @@ export interface IncomeStatement {
   dividendTax: number
   /** Πραγματικός (μέσος) συντελεστής φόρου εισοδήματος. */
   effectiveRate: number
-  /** Ο φόρος της βραχυχρόνιας λείπει (`StatementInput.strBusiness`): η οθόνη το λέει, δεν δείχνει 0. */
-  strBusiness?: boolean
   /** Λοιποί φόροι/τέλη ακινήτου (ΕΝΦΙΑ + ΤΑΚΚ + παρεπιδημούντων) — εκτός φόρου εισ. */
   propertyTaxes: number
   /** Λογιστικό καθαρό αποτέλεσμα μετά φόρου εισοδήματος (πριν φόρους ακινήτου/δάνειο). */
@@ -174,7 +163,6 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   const regime = input.regime
   const gross = pos(input.grossIncome)
   const business = regime === 'business'
-  const strBusiness = !business && !!input.strBusiness
   // Τεκμαρτή έκπτωση 5% για φυσικό πρόσωπο (άρθρο 39 §4 ΚΦΕ): ισχύει στη μακροχρόνια
   // ΚΑΙ στη βραχυχρόνια χωρίς υπηρεσίες (εισόδημα ακίνητης περιουσίας) — ίδια βάση με
   // το lib/tax/shortTermTax. Δεν ισχύει για επιχείρηση (ΕΛΠ).
@@ -199,7 +187,7 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   // Το εισόδημα που φορολογείται (φυσικό πρόσωπο) είναι τα μεικτά μείον τα διεκδικημένα
   // ανείσπρακτα· η τεκμαρτή 5% έκπτωση υπολογίζεται πάνω σε αυτό.
   const taxableGross = business ? gross : pos(gross - uncollectedReliefBase)
-  const presumptive = business || strBusiness ? 0 : cents(taxableGross * presumptiveRate)
+  const presumptive = business ? 0 : cents(taxableGross * presumptiveRate)
 
   // Πραγματική επιχειρηματική βάση (καθαρό κέρδος): μεικτά μείον όλες τις εκπτώσεις.
   // Χρησιμοποιείται για το ΛΟΓΙΣΤΙΚΟ καθαρό αποτέλεσμα, ώστε να ΜΗΝ επηρεάζεται από
@@ -212,8 +200,6 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
     taxable = businessBase
     // Τεκμαρτό ελάχιστο καθαρό εισόδημα ελεύθερου επαγγελματία (ατομική).
     if (!company && input.presumptiveMinIncome != null) taxable = Math.max(taxable, pos(input.presumptiveMinIncome))
-  } else if (strBusiness) {
-    taxable = 0
   } else {
     taxable = pos(taxableGross - presumptive)
   }
@@ -288,19 +274,15 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   } else if (presumptive > 0) {
     lines.push({ key: 'presumptive', label: `Τεκμαρτή έκπτωση ${fp(presumptiveRate * 100)}`, amount: presumptive, kind: 'deduction', negative: true })
   }
-  if (!strBusiness) {
-    lines.push({ key: 'taxable', label: 'Φορολογητέο εισόδημα', amount: taxable, kind: 'subtotal' })
-    lines.push({ key: 'incomeTax', label: 'Φόρος εισοδήματος', amount: incomeTax, kind: 'tax', negative: true })
-  } else if (incomeTax > 0) {
-    lines.push({ key: 'longTax', label: STR_BUSINESS_LABELS.longTax, amount: incomeTax, kind: 'tax', negative: true })
-  }
+  lines.push({ key: 'taxable', label: 'Φορολογητέο εισόδημα', amount: taxable, kind: 'subtotal' })
+  lines.push({ key: 'incomeTax', label: 'Φόρος εισοδήματος', amount: incomeTax, kind: 'tax', negative: true })
   if (dividendTax > 0) lines.push({ key: 'dividendTax', label: 'Φόρος μερισμάτων (5% στη διανομή)', amount: dividendTax, kind: 'tax', negative: true })
   // ΤΟ «ΚΑΘΑΡΟ» ΤΟΥ ΦΥΣΙΚΟΥ ΠΡΟΣΩΠΟΥ ΗΤΑΝ ΚΑΘΑΡΟ ΜΟΝΟ ΑΠΟ ΤΟΝ ΦΟΡΟ. Η γραμμή
   // έλεγε «Καθαρό αποτέλεσμα (μετά φόρου)» και από κάτω της ακολουθούσαν ΕΝΦΙΑ,
   // ΤΑΚΚ και δαπάνες: ο ιδιοκτήτης διάβαζε ως καθαρό ένα ποσό που δεν του
   // έμενε. Για την επιχείρηση το αποτέλεσμα είναι όντως μετά τις δαπάνες (τις
   // έχει ήδη αφαιρέσει η βάση), οπότε εκεί ο όρος μένει.
-  if (!strBusiness) lines.push({ key: 'netProfit', label: business ? 'Καθαρό αποτέλεσμα (μετά φόρου)' : 'Έσοδα μετά τον φόρο εισοδήματος', amount: netProfit, kind: business ? 'result' : 'subtotal' })
+  lines.push({ key: 'netProfit', label: business ? 'Καθαρό αποτέλεσμα (μετά φόρου)' : 'Έσοδα μετά τον φόρο εισοδήματος', amount: netProfit, kind: business ? 'result' : 'subtotal' })
   if (propertyTaxes > 0) {
     if (enfia > 0) lines.push({ key: 'enfia', label: ENFIA_LINE_LABEL[input.enfiaBasis ?? 'declared'], amount: enfia, kind: 'tax', negative: true })
     // Το όνομα λέει ΓΙΑΤΙ είναι κόστος: το τέλος το πληρώνει ο επισκέπτης και
@@ -317,15 +299,15 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   // Χωρίς δάνειο το «πριν από δάνειο» ΕΙΝΑΙ το ταμειακό υπόλοιπο: δεύτερη γραμμή
   // με το ίδιο ποσό δεν λέει τίποτα.
   if (!business && loanPrincipal > 0) {
-    lines.push({ key: 'netBeforeLoan', label: strBusiness ? STR_BUSINESS_LABELS.net : NET_LABELS.el.afterTax, amount: netBeforeLoan, kind: 'result' })
+    lines.push({ key: 'netBeforeLoan', label: NET_LABELS.el.afterTax, amount: netBeforeLoan, kind: 'result' })
     lines.push({ key: 'principal', label: 'Δόσεις δανείου', amount: loanPrincipal, kind: 'deduction', negative: true })
   }
-  lines.push({ key: 'netCash', label: strBusiness ? STR_BUSINESS_LABELS.netCash : 'Ταμειακό υπόλοιπο', amount: netCash, kind: 'result' })
+  lines.push({ key: 'netCash', label: 'Ταμειακό υπόλοιπο', amount: netCash, kind: 'result' })
 
   return {
     regime, grossIncome: gross, presumptiveDeduction: presumptive, deductibleExpenses: itemized,
     depreciation, interest, taxableIncome: taxable, incomeTax, advanceTax, dividendTax, effectiveRate: effRate,
-    propertyTaxes, netProfit, netBeforeLoan, netCash, lines, ...(strBusiness ? { strBusiness } : null),
+    propertyTaxes, netProfit, netBeforeLoan, netCash, lines,
   }
 }
 

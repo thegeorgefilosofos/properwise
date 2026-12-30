@@ -177,12 +177,3 @@ export function isIndexedMonth(key: string, today: string): boolean {
 
 /** Η διαδρομή της σελίδας ενός μήνα. */
 export const monthPath = (key: string): string => `${PROTHESMIES_PATH}/${key}`;
-
-/**
- * Οι ίδιες σελίδες στα αγγλικά (app/en/tax-deadlines). Ίδιο παράθυρο, ίδιες
- * προθεσμίες: αλλάζει μόνο η διαδρομή. Την αντιστοιχία των δύο γλωσσών την κάνει
- * το lib/i18n/paths.ts με τον ίδιο κανόνα· το app/en/tax-deadlines/months.test.ts
- * κρατά τα δύο ίδια.
- */
-export const DEADLINES_EN_PATH = '/en/tax-deadlines';
-export const monthPathEn = (key: string): string => `${DEADLINES_EN_PATH}/${key}`;

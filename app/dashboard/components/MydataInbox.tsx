@@ -32,7 +32,6 @@
 // σβήνει ποτέ από εδώ. Επανέκδοση του ίδιου λογαριασμού δένεται στην ίδια
 // δαπάνη από τη βάση, χωρίς ειδοποίηση.
 // ═══════════════════════════════════════════════════════════════════════════
-import { Dots } from '@/components/DotRow';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { T, TT, Card, SecHdr, Btn, ChipToggle, fieldRow, fd } from '@/components/Theme';
@@ -301,8 +300,8 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
               <div key={d.id} style={{ display: 'grid', gap: 8, padding: '12px 14px', minWidth: 0, borderRadius: T.radius.card, background: 'var(--warning-soft)', border: '1px solid var(--warning-border)' }}>
                 <span style={{ ...TT.body, fontWeight: 600, color: 'var(--warning-on-container)' }}>{mine ? 'Θέλει έλεγχο' : 'Ακυρώθηκε από τον εκδότη'}</span>
                 <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
-                  <Dots>{displayName(d)} · {d.title} · {fd(d.issue_date)} · {centsLabel(Number(d.gross_cents), d.is_credit)}</Dots>
-                  {mine ? 'Ο εκδότης το ακύρωσε. Ήταν δεμένο με χειροκίνητη δαπάνη, που θέλει έλεγχο στις Δαπάνες.' : 'Είχε καταχωρηθεί ως δαπάνη.'}
+                  {displayName(d)} · {d.title}{' '}· {fd(d.issue_date)} · {centsLabel(Number(d.gross_cents), d.is_credit)}.
+                  {mine ? ' Ο εκδότης το ακύρωσε. Ήταν δεμένο με χειροκίνητη δαπάνη, που θέλει έλεγχο στις Δαπάνες.' : ' Είχε καταχωρηθεί ως δαπάνη.'}
                 </span>
                 <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {mine ? (
@@ -373,7 +372,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
               {twin && (
                 <div role="group" aria-label="Δαπάνη που μοιάζει" style={{ display: 'grid', gap: 8, padding: '10px 12px', borderRadius: T.radius.inner, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
                   <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
-                    <Dots>Μοιάζει με υπάρχουσα δαπάνη: {twin.vendor || twin.description} · {fe(Number(twin.amount))} · {fd(twin.date)}</Dots>
+                    Μοιάζει με υπάρχουσα δαπάνη: {twin.vendor || twin.description} · {fe(Number(twin.amount))} · {fd(twin.date)}
                   </p>
                   <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <Btn variant="secondary" onClick={() => void same(d, twin)} disabled={busyHere}>Είναι η ίδια</Btn>

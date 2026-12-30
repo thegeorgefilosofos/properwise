@@ -20,10 +20,9 @@
 // lib/data/accountant.ts κρίνει, εδώ μόνο στοιχίζεται. Ο ίδιος κανόνας για
 // κάθε πελάτη, γραμμένος μία φορά και δοκιμασμένος χωριστά.
 // ═══════════════════════════════════════════════════════════════════════════
-import { Dots } from '@/components/DotRow';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Card, Btn, Skeleton, Chip, ChipToggle, EmptyState, Modal, Disclosure } from '@/components/Theme';
+import { T, TT, Card, Btn, Skeleton, Chip, ChipToggle, EmptyState, Modal } from '@/components/Theme';
 import { TextInput, CustomSelect } from '@/app/dashboard/components/UIComponents';
 import { ActionMenu } from '@/components/ActionMenu';
 import {
@@ -56,7 +55,6 @@ import E2PrefilledImport, { type KnownProperty } from '@/app/dashboard/component
 import { loadStatements, downloadAll, downloadPacks, bundleMode, lastMove, type BulkClient, type ClientStatement, type PackRef } from '../bulk';
 import { readZipEntry } from '@/lib/accounting/zip';
 import BulkInvite from './BulkInvite';
-import ClientLink from './ClientLink';
 import FirmReward from './FirmReward';
 import ExportFormatCard from './ExportFormatCard';
 import dynamic from 'next/dynamic';
@@ -135,12 +133,6 @@ function ItemRow({ text, note, children, fill }: { text: React.ReactNode; note?:
       )}
     </li>
   );
-}
-
-/** Ένα εργαλείο της πύλης: ανοιχτό όσο η λίστα είναι άδεια, μία γραμμή όταν υπάρχουν πελάτες. */
-function ToolRow({ folded, title, children }: { folded: boolean; title: string; children: React.ReactNode }) {
-  if (!folded) return <>{children}</>;
-  return <Disclosure className="acc-tool po-noprint" summary={title}>{children}</Disclosure>;
 }
 
 export default function AccountantWorkspace() {
@@ -676,7 +668,7 @@ export default function AccountantWorkspace() {
         <Card key={i.id} gap={false} className="po-noprint">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap' }}>
             <p style={{ fontSize: 'var(--fs-md)', margin: 0, color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-              <Dots><strong>{i.firmName}</strong>{A ? A.invitedTail(i.role) : ` · πρόσκληση στο γραφείο. Ρόλος: ${ROLE_LABEL[i.role]}.`}</Dots>
+              <strong>{i.firmName}</strong>{A ? A.invitedTail(i.role) : ` · πρόσκληση στο γραφείο. Ρόλος: ${ROLE_LABEL[i.role]}.`}
             </p>
             <div className="act-row" style={{ display: 'flex', gap: T.sp.sm }}>
               <Btn variant="secondary" onClick={() => void reply(i.id, false)} disabled={replying !== null}>{A ? A.decline : 'Απόρριψη'}</Btn>
@@ -731,29 +723,10 @@ export default function AccountantWorkspace() {
           ΑΦΜ, χωρίς πακέτο (20261221170000), οπότε η κάρτα φαίνεται και στον
           λογαριασμό γραφείου. Τη δεύτερη άρνηση, αν λείπει κάτι, τη λέει η
           ίδια η κάρτα με τα λόγια της βάσης. Η ανταμοιβή μόνο σε μέλος γραφείου. */}
-      {/* ΠΡΩΤΑ ΟΙ ΠΕΛΑΤΕΣ (29/12/2026). Ο σύνδεσμος, το QR, η πρόσκληση με email, το
-          myDATA και η μορφή αρχείων έπιαναν δύο οθόνες τηλεφώνου πάνω από τον πρώτο
-          πελάτη, σε κάθε επίσκεψη. Με πελάτες γίνονται τρεις γραμμές που ανοίγουν·
-          χωρίς πελάτες μένουν ανοιχτά, γιατί τότε είναι η πρώτη κίνηση. Κλειστά
-          μένουν στημένα: το myDATA κρατά το κλειδί μόνο όσο ζει η κάρτα του. */}
-      <ToolRow folded={rows === null || ordered.length > 0} title={A ? A.inviteClients : 'Πρόσκληση πελατών'}>
-        {firm && <FirmReward db={supabase} label={label} />}
-        {/* Ο ΣΥΝΔΕΣΜΟΣ ΠΡΙΝ ΑΠΟ ΤΟ EMAIL (23/12/2026): ένας σύνδεσμος και ένα QR για
-            Viber, WhatsApp και email, χωρίς τη διεύθυνση κάθε πελάτη. Η πρόσκληση
-            με email μένει από κάτω, για όσους η διεύθυνση είναι ήδη γνωστή. */}
-        {me && <ClientLink db={supabase} userId={me.id} firmName={firm?.name ?? null} firmTerms={!!firm && termsGap(firm) === null} label={label} />}
-        <BulkInvite db={supabase} label={label} />
-      </ToolRow>
-      {MydataCard && me && (
-        <ToolRow folded={rows === null || ordered.length > 0} title={A ? 'myDATA' : 'Σύνδεση myDATA'}>
-          <MydataCard db={supabase} userId={me.id} onSecondStep={() => setSecondStep(true)} />
-        </ToolRow>
-      )}
-      {me && (
-        <ToolRow folded={rows === null || ordered.length > 0} title={A ? A.clientFiles : 'Αρχεία πελατών'}>
-          <ExportFormatCard db={supabase} userId={me.id} />
-        </ToolRow>
-      )}
+      {firm && <FirmReward db={supabase} label={label} />}
+      <BulkInvite db={supabase} label={label} />
+      {MydataCard && me && <MydataCard db={supabase} userId={me.id} onSecondStep={() => setSecondStep(true)} />}
+      {me && <ExportFormatCard db={supabase} userId={me.id} />}
       </>}
 
       {/* ΤΑ ΦΙΛΤΡΑ ΤΟΥ ΓΡΑΦΕΙΟΥ, ΜΙΑ ΣΕΙΡΑ CHIPS (design-audit-3 §Πύλη 2· «πιο
@@ -795,7 +768,7 @@ export default function AccountantWorkspace() {
 .bulk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:${T.sp.xs}px ${T.sp.lg}px}
 .bulk-pick{display:flex;align-items:center;gap:${T.sp.md}px;flex:1 1 320px;min-width:0}
 .bulk-acts{display:flex;align-items:center;gap:${T.sp.sm}px;margin-left:auto}
-@media (max-width:560px){.bulk-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-left:0;--btn-pad:9px 6px}.bulk-acts>:first-child{grid-column:1/-1}}`}</style>
+@media (max-width:560px){.bulk-acts{width:100%;margin-left:0}.bulk-acts>*{flex:1 1 auto}}`}</style>
           <div className="bulk-bar">
             <div className="bulk-pick">
               <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
@@ -924,8 +897,8 @@ export default function AccountantWorkspace() {
                         τον έχει. Το email ενός υπευθύνου σπάει όπου χρειάζεται
                         (`anywhere`), αντί να πέφτει μόνο του σε δεύτερη σειρά. */}
                     <p style={{ ...metaLine, overflowWrap: 'anywhere' }}>
-                      <Dots>{lastMove(c.lastActivity, undefined, A?.move)}
-                      {team && ` · ${(c.assignees ?? []).length === 0 ? (A ? A.unassigned : 'χωρίς υπεύθυνο') : (c.assignees ?? []).map(a => memberName(a.userId, a.name)).join(', ')}`}</Dots>
+                      {lastMove(c.lastActivity, undefined, A?.move)}
+                      {team && ` · ${(c.assignees ?? []).length === 0 ? (A ? A.unassigned : 'χωρίς υπεύθυνο') : (c.assignees ?? []).map(a => memberName(a.userId, a.name)).join(', ')}`}
                     </p>
                     {/* ΤΟ ΜΗΔΕΝ ΔΕΝ ΓΡΑΦΕΤΑΙ ΩΣ ΠΟΣΟ. Πελάτης χωρίς καμία
                         καταχώρηση δεν έχει έσοδα «0,00€»: δεν έχει μέτρηση. Και

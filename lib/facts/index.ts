@@ -17,6 +17,5 @@ export * from './enfia';
 export * from './taxpayer';
 export * from './taxIncome';
 export * from './rentTax';
-export * from './strBusiness';
 export * from './deadlines';
 export * from './completeness';

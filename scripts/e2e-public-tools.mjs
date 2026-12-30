@@ -21,7 +21,6 @@
 //     npm i -D playwright-core
 // ═══════════════════════════════════════════════════════════════════════════
 import { chromePath } from './lib/chrome.mjs';
-import { pool, still } from './lib/sweep.mjs';
 import { plain } from './lib/plain-text.mjs';
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
@@ -35,7 +34,7 @@ let pass=0, fail=0
 const ok=(n,c)=>{ if(c) pass++; else { fail++; console.log('  ✗ '+n) } }
 
 async function page(ctx, path){ const p=await ctx.newPage(); await p.goto(B+path,{waitUntil:'networkidle'});
-  await p.getByRole('button',{name:/κατάλαβα/i}).click().catch(()=>{}); await still(p); return p }
+  await p.getByRole('button',{name:/κατάλαβα/i}).click().catch(()=>{}); await p.waitForTimeout(300); return p }
 const num = t => Number(String(t).replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.'))
 // ΟΙ ΕΤΙΚΕΤΕΣ ΔΕΝ ΕΙΝΑΙ ΠΙΑ ΚΕΦΑΛΑΙΑ (PR #509): το innerText έδινε «ΦΟΡΟΣ» επειδή
 // το CSS έκανε uppercase και τώρα δίνει «Φόρος». Ο έλεγχος ψάχνει την ετικέτα σε
@@ -60,13 +59,13 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   // χρονιάς. Δεν ήταν σφάλμα της σελίδας: ήταν έλεγχος που είχε μείνει πίσω και
   // κατηγορούσε σωστό κώδικα. Τώρα διαλέγει ΡΗΤΑ χρονιά και ελέγχει ΚΑΙ ΤΙΣ ΔΥΟ
   // κλίμακες, που είναι και το πιο επικίνδυνο σημείο του υπολογιστή.
-  const year = async y => { await p.getByRole('button', { name: new RegExp('^' + y) }).click(); await still(p) }
+  const year = async y => { await p.getByRole('button', { name: new RegExp('^' + y) }).click(); await p.waitForTimeout(250) }
 
   // Η ΠΡΟΕΠΙΛΟΓΗ ΒΓΑΙΝΕΙ ΠΛΕΟΝ ΑΠΟ ΤΗ ΣΗΜΕΡΙΝΗ ΗΜΕΡΟΜΗΝΙΑ (RentTaxCalculator,
   // `openingYear`): από τον Αύγουστο είναι το τρέχον έτος. Ο έλεγχος δεν
   // στηρίζεται σε αυτήν· διαλέγει ρητά το 2025 πριν από το πρώτο νούμερο.
   await year(2025)
-  await inputs.nth(0).fill('1200'); await still(p)
+  await inputs.nth(0).fill('1200'); await p.waitForTimeout(250)
   // 1.200 × 12 = 14.400 · φορολογητέο 13.680
   //   2025: 12.000×15% + 1.680×35% = 1.800 + 588 = 2.388
   //   2026: 12.000×15% + 1.680×25% = 1.800 + 420 = 2.220
@@ -75,13 +74,13 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   ok('…και με την κλίμακα 2026 → 2.220 € (το ενδιάμεσο 25%)', await read() === 2220)
   await year(2025)
 
-  await inputs.nth(1).fill('6'); await still(p)
+  await inputs.nth(1).fill('6'); await p.waitForTimeout(250)
   ok('…και για 6 μήνες → 1.026 € (ίδιο ετήσιο)', await read() === 1026)
 
-  await inputs.nth(0).fill('0'); await still(p)
+  await inputs.nth(0).fill('0'); await p.waitForTimeout(250)
   ok('μηδενικό ενοίκιο → 0 €', await read() === 0)
 
-  await inputs.nth(0).fill('δεν ξέρω'); await still(p)
+  await inputs.nth(0).fill('δεν ξέρω'); await p.waitForTimeout(250)
   const junk = await read()
   ok('σκουπίδια στο πεδίο δεν σπάνε τη σελίδα', junk === 0)
   ok('…και δεν εμφανίζεται NaN', !(await p.locator('body').innerText().then(plain)).includes('NaN'))
@@ -91,12 +90,12 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   // 1.250,50 × 12 = 15.006 · φορολογητέο 14.255,70
   //   2025: 12.000×15% + 2.255,70×35% = 1.800 + 789,50 = 2.589,50
   //   2026: 12.000×15% + 2.255,70×25% = 1.800 + 563,93 = 2.363,93
-  await inputs.nth(0).fill('1.250,50'); await inputs.nth(1).fill('12'); await still(p)
+  await inputs.nth(0).fill('1.250,50'); await inputs.nth(1).fill('12'); await p.waitForTimeout(300)
   ok('ελληνική γραφή «1.250,50» → 2.589,50 € (κλίμακα 2025)', Math.abs((await read()) - 2589.50) < 0.02)
   await year(2026)
   ok('…και 2.363,93 € με την κλίμακα 2026', Math.abs((await read()) - 2363.93) < 0.02)
 
-  ok('υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href^="/signup?"][href*="from=calculator"]').count() > 0)
+  ok('υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href="/signup"]').count() > 0)
   await ctx.close()
 }
 
@@ -108,7 +107,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
     const txt = await p.locator('body').innerText().then(plain)
     const m = fold(txt).match(/ΕΝΦΙΑ ΕΤΗΣΙΩΣ\s*\n\s*([\d.,]+)\s*€/); return m ? num(m[1]) : null
   }
-  ok('αρχική κατάσταση δείχνει 169,95 € (85τμ, ζώνη 1400)', Math.abs((await read()) - 169.95) < 0.02)
+  ok('αρχική κατάσταση δείχνει 180,28 € (85τμ, ζώνη 1400)', Math.abs((await read()) - 180.28) < 0.02)
 
   const inputs = p.locator('input')
   await inputs.nth(0).fill('120'); await inputs.nth(1).fill('3200')
@@ -119,7 +118,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   const pick = async (i, optionLabel) => {
     await p.locator('[role="combobox"]').nth(i).click()
     await p.locator('[role="option"]', { hasText: optionLabel }).first().click()
-    await still(p)
+    await p.waitForTimeout(150)
   }
   await pick(0, 'Ισόγειο')
   // ΤΟ ΚΛΕΙΔΙ ΑΛΛΑΞΕ ΟΤΑΝ Η ΚΛΙΜΑΚΑ ΠΗΡΕ ΤΗΝ ΕΚΤΗ ΖΩΝΗ. Ο νόμος έχει ΕΞΙ ζώνες
@@ -127,14 +126,12 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   // συντελεστή της προηγούμενης ζώνης. Ο συντελεστής της πρώτης ζώνης (1,25)
   // δεν άλλαξε, άρα ούτε το αναμενόμενο ποσό.
   await pick(1, 'Έως 4 έτη')
-  // 120 × 7,60 × 1,25 × 1,01 (πρόσοψη) = 1.151,40€. Αξία του άρθρου 6: 120 × 3.200 × 0,90 × 1,05 × 0,90
-  // = 326.592€, μείωση 10%: 1.036,26€.
-  await still(p)
-  ok('120τμ / ζώνη 3200 / ισόγειο / νεόδμητο → 1.036,26 €', Math.abs((await read()) - 1036.26) < 0.02)
+  await p.waitForTimeout(300)
+  ok('120τμ / ζώνη 3200 / ισόγειο / νεόδμητο → 1.026 €', Math.abs((await read()) - 1026) < 0.02)
 
-  await inputs.nth(2).fill('50'); await still(p)
+  await inputs.nth(2).fill('50'); await p.waitForTimeout(300)
   const half = await read()
-  ok('50% ιδιοκτησία μειώνει το ποσό', half < 1036.26)
+  ok('50% ιδιοκτησία μειώνει το ποσό', half < 1026)
 
   // ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΗΝ ΕΚΤΙΜΗΣΗ (lib/tools/enfiaCarry.ts). Ηταν σκέτο
   // «/signup»: ο επισκέπτης έφτιαχνε λογαριασμό και ο οδηγός ρωτούσε από την
@@ -146,7 +143,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   ok('…με τα πεδία όπως είναι τώρα', carried.get('tm') === '120' && carried.get('zoni') === '3200'
      && carried.get('orofos') === 'ground' && carried.get('palaiotita') === 'y0_4' && carried.get('pososto') === '50')
 
-  await inputs.nth(1).fill('0'); await still(p)
+  await inputs.nth(1).fill('0'); await p.waitForTimeout(300)
   const txt = await p.locator('body').innerText().then(plain)
   ok('χωρίς τιμή ζώνης δεν δείχνει ψεύτικο αποτέλεσμα', txt.includes('Η εκτίμηση εμφανίζεται με τα τετραγωνικά και την τιμή ζώνης'))
   ok('πουθενά NaN', !txt.includes('NaN'))
@@ -187,27 +184,27 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   // Με άλλα 20.000 € ενοίκια, ο φόρος ΤΟΥ ΑΚΙΝΗΤΟΥ ανεβαίνει σε 2.293 €:
   // 26.980 φορολογητέο συνολικά μείον 19.000 χωρίς αυτό.
   const inputs = p.locator('input')
-  await inputs.nth(5).fill('20000'); await still(p)
+  await inputs.nth(5).fill('20000'); await p.waitForTimeout(300)
   ok('τα άλλα ενοίκια ανεβάζουν τον φόρο στα 2.293,00 €', Math.abs((await eur('Φόρος εισοδήματος')) - 2293) < 0.02)
   // καθαρά 8.400 − 2.293 = 6.107 · 6.107 / 200.000 = 3,0535%
   ok('και η απόδοση μετά τον φόρο πέφτει από 3,60% σε 3,05%', Math.abs((await pct(NET)) - 3.05) < 0.01)
   ok('η μεικτή δεν αλλάζει, γιατί δεν ξέρει τίποτα', Math.abs((await pct('ΜΕΙΚΤΗ ΑΠΟΔΟΣΗ')) - 4.20) < 0.01)
-  await inputs.nth(5).fill('0'); await still(p)
+  await inputs.nth(5).fill('0'); await p.waitForTimeout(250)
 
   // ── ΧΩΡΙΣ ΑΞΙΑ ΔΕΝ ΓΡΑΦΕΤΑΙ ΠΟΣΟΣΤΟ ────────────────────────────────────
-  await inputs.nth(0).fill('0'); await still(p)
+  await inputs.nth(0).fill('0'); await p.waitForTimeout(300)
   const body0 = await p.locator('body').innerText().then(plain)
   ok('χωρίς αξία δεν εμφανίζεται απόδοση', !new RegExp(NET + '\\s*\\n\\s*\\d').test(fold(body0)) && !/ΚΑΘΑΡΗ ΑΠΟΔΟΣΗ\s*\n\s*\d/.test(fold(body0)))
   ok('…και δεν εμφανίζεται Infinity ή NaN', !/Infinity|NaN/.test(body0))
-  await inputs.nth(0).fill('200000'); await still(p)
+  await inputs.nth(0).fill('200000'); await p.waitForTimeout(250)
 
   // ── ΣΚΟΥΠΙΔΙΑ ΣΤΟ ΠΕΔΙΟ ────────────────────────────────────────────────
-  await inputs.nth(1).fill('δεν ξέρω'); await still(p)
+  await inputs.nth(1).fill('δεν ξέρω'); await p.waitForTimeout(300)
   const bodyJunk = await p.locator('body').innerText().then(plain)
   ok('σκουπίδια δεν σπάνε τη σελίδα', !/Infinity|NaN/.test(bodyJunk))
   ok('και το ακίνητο που δεν αποδίδει δεν βγάζει αρνητικά χρόνια', bodyJunk.includes('Δεν αποσβένεται'))
 
-  ok('υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href^="/signup?"][href*="from=calculator"]').count() > 0)
+  ok('υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href="/signup"]').count() > 0)
   await ctx.close()
 }
 
@@ -216,10 +213,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
 // της αγοράς όταν η βάση απαντά και κενό όταν δεν απαντά (τοπικό build). Τα
 // αναμενόμενα δεν επιτρέπεται να εξαρτώνται από το τι έγραψε η ΕΚΤ τον μήνα.
 //   150.000€, 3,5%, 25 έτη · r = 0,035/12 · (1+r)^300 ≈ 2,39588
-//   δόση = 150.000 × r × 2,39588 / 1,39588 ≈ 750,94€
-//   τόκοι από τη δόση ΟΠΩΣ ΦΑΙΝΕΤΑΙ (app/ypologismos-stegastikou-daneiou/shownPlan.ts,
-//   23/12/2026): 750,94 × 300 − 150.000 = 225.282,00 − 150.000 = 75.282,00€.
-//   Ηταν 75.280,61€ από τη δόση πριν από τη στρογγυλοποίηση· δεν έκλεινε με το χέρι.
+//   δόση = 150.000 × r × 2,39588 / 1,39588 ≈ 750,94€ · τόκοι ≈ 75.280,61€
 //   καθαρό 2.000€, πρώτη φορά: δόση έως 1.000€ · δάνειο έως ≈ 199.751€
 {
   const ctx = await b.newContext({ viewport:{width:1280,height:1100}, locale:'el-GR' })
@@ -230,44 +224,39 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
     return m ? num(m[1]) : null
   }
   ok('δόση 150.000 € στο 3,5% για 25 έτη → 750,94 €', Math.abs((await eur('ΜΗΝΙΑΙΑ ΔΟΣΗ')) - 750.94) < 0.02)
-  {
-    const monthly = await eur('ΜΗΝΙΑΙΑ ΔΟΣΗ'), interest = await eur('ΣΥΝΟΛΟ ΤΟΚΩΝ')
-    ok('…και τόκοι 75.282,00 € (750,94 × 300 − 150.000)', Math.abs(interest - 75282) < 0.005)
-    ok('…οι τόκοι κλείνουν με τη δόση που φαίνεται, στο λεπτό',
-      monthly != null && interest != null && Math.round(monthly * 100) * 300 - 15_000_000 === Math.round(interest * 100))
-  }
+  ok('…και τόκοι 75.280,61 €', Math.abs((await eur('ΣΥΝΟΛΟ ΤΟΚΩΝ')) - 75280.61) < 0.02)
   ok('καθαρό 2.000 € την πρώτη φορά → δάνειο έως 199.751 €', Math.abs((await eur('ΔΑΝΕΙΟ ΕΩΣ')) - 199751) < 0.02)
   ok('…με δόση έως 1.000 €', Math.abs((await eur('ΔΟΣΗ ΕΩΣ')) - 1000) < 0.02)
 
   // ── ΟΧΙ ΠΡΩΤΗ ΦΟΡΑ: ΤΟ ΟΡΙΟ ΠΕΦΤΕΙ ΣΤΟ 40% ─────────────────────────────
   // Μέσα στην ομάδα «Πρώτο στεγαστικό;»: η σελίδα έχει και τον έλεγχο του
   // «Σπίτι μου ΙΙΙ» με δικά του «Όχι» (22/12/2026).
-  await p.getByRole('group', { name: 'Πρώτο στεγαστικό;' }).getByRole('button', { name: /^Όχι$/ }).click(); await still(p)
+  await p.getByRole('group', { name: 'Πρώτο στεγαστικό;' }).getByRole('button', { name: /^Όχι$/ }).click(); await p.waitForTimeout(250)
   ok('όχι πρώτη φορά → δόση έως 800 €', Math.abs((await eur('ΔΟΣΗ ΕΩΣ')) - 800) < 0.02)
 
   // ── ΚΥΜΑΙΝΟΜΕΝΟ: EURIBOR ΣΥΝ ΠΕΡΙΘΩΡΙΟ ──────────────────────────────────
   // 2,5 + 1 = 3,5%: η ίδια δόση με το σταθερό από πάνω.
-  await p.getByRole('button', { name: /^Κυμαινόμενο$/ }).click(); await still(p)
+  await p.getByRole('button', { name: /^Κυμαινόμενο$/ }).click(); await p.waitForTimeout(250)
   await p.getByLabel('Euribor', { exact: true }).fill('2,5')
-  await p.getByLabel('Περιθώριο τράπεζας').fill('1'); await still(p)
+  await p.getByLabel('Περιθώριο τράπεζας').fill('1'); await p.waitForTimeout(300)
   ok('κυμαινόμενο 2,5% + 1% → η ίδια δόση 750,94 €', Math.abs((await eur('ΜΗΝΙΑΙΑ ΔΟΣΗ')) - 750.94) < 0.02)
   const floating = await p.locator('body').innerText().then(plain)
   ok('…και λέει τι γίνεται αν ανέβει το Euribor', floating.includes('Αν ανέβει μία μονάδα'))
 
   // ── ΧΩΡΙΣ ΕΠΙΤΟΚΙΟ ΔΕΝ ΒΓΑΙΝΕΙ ΔΟΣΗ ΜΕ ΜΗΔΕΝ ────────────────────────────
-  await p.getByLabel('Περιθώριο τράπεζας').fill(''); await still(p)
+  await p.getByLabel('Περιθώριο τράπεζας').fill(''); await p.waitForTimeout(300)
   const noRate = await p.locator('body').innerText().then(plain)
   ok('χωρίς περιθώριο δεν εμφανίζεται δόση', !/ΜΗΝΙΑΙΑ ΔΟΣΗ\s*\n\s*\d/.test(fold(noRate)) && noRate.includes('Η δόση υπολογίζεται με το Euribor'))
-  await p.getByRole('button', { name: /^Σταθερό$/ }).click(); await still(p)
+  await p.getByRole('button', { name: /^Σταθερό$/ }).click(); await p.waitForTimeout(250)
 
   // ── ΣΚΟΥΠΙΔΙΑ ───────────────────────────────────────────────────────────
-  await p.getByLabel('Ποσό δανείου').fill('δεν ξέρω'); await still(p)
+  await p.getByLabel('Ποσό δανείου').fill('δεν ξέρω'); await p.waitForTimeout(300)
   const junk = await p.locator('body').innerText().then(plain)
   ok('σκουπίδια στο ποσό δεν σπάνε τη σελίδα', !/Infinity|NaN/.test(junk))
   ok('…και ζητούν ποσό', junk.includes('Η δόση χρειάζεται ποσό'))
 
   ok('η τιμή αγοράς ή η απουσία της λέγεται πάνω από τη φόρμα', fold(junk).includes('ΜΕΣΟ ΕΠΙΤΟΚΙΟ ΑΓΟΡΑΣ'))
-  ok('υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href^="/signup?"][href*="from=calculator"]').count() > 0)
+  ok('υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href="/signup"]').count() > 0)
   await ctx.close()
 }
 
@@ -313,26 +302,26 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
 
     // 3.600 τον χρόνο είναι 300 τον μήνα: ίδια κορυφή.
     await p.getByRole('button', { name: 'Τον χρόνο' }).click()
-    await p.locator('input').first().fill('3600'); await still(p)
+    await p.locator('input').first().fill('3600'); await p.waitForTimeout(300)
     const t1 = await text(p)
     ok('ρεύμα: 3.600 τον χρόνο δίνουν την ίδια κορυφή με 300 τον μήνα', num(fold(t1).match(HERO)?.[1] ?? 'x') === hero)
     await p.getByRole('button', { name: 'Τον μήνα' }).click()
-    await p.locator('input').first().fill('300'); await still(p)
+    await p.locator('input').first().fill('300'); await p.waitForTimeout(250)
 
     // Το χρώμα φιλτράρει: στα σταθερά, μόνο ΜΠΛΕ.
     await p.locator('[role="combobox"]').first().click()
     await p.locator('[role="option"]', { hasText: 'Σταθερά (μπλε)' }).first().click()
-    await still(p)
+    await p.waitForTimeout(250)
     const badges = await p.locator('li.tariff-row span[title]').allInnerTexts()
     ok('ρεύμα: τα σταθερά δείχνουν μόνο μπλε', badges.length > 0 && badges.every(x => x.trim() === 'ΜΠΛΕ'))
   }
 
-  await p.locator('input').first().fill('0'); await still(p)
+  await p.locator('input').first().fill('0'); await p.waitForTimeout(300)
   const tz = await text(p)
   ok('ρεύμα: χωρίς κατανάλωση ζητά τον αριθμό', tz.includes('Το κόστος κάθε τιμολογίου υπολογίζεται με την κατανάλωση'))
-  await p.locator('input').first().fill('δεν ξέρω'); await still(p)
+  await p.locator('input').first().fill('δεν ξέρω'); await p.waitForTimeout(300)
   ok('ρεύμα: σκουπίδια χωρίς NaN ή Infinity', !/NaN|Infinity/.test(await text(p)))
-  ok('ρεύμα: υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href^="/signup?"][href*="from=calculator"]').count() > 0)
+  ok('ρεύμα: υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href="/signup"]').count() > 0)
   await ctx.close()
 
   // ── ΤΟ ΡΟΛΟΙ ΜΕΤΑ ΤΟ ΚΑΤΩΦΛΙ: ΚΑΝΕΝΑ ΟΝΟΜΑ, ΚΑΜΙΑ ΣΕΙΡΑ ───────────────────
@@ -354,14 +343,8 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
 }
 
 // ── Προσβασιμότητα & responsive και στα δύο ───────────────────────────────
-// ΠΑΡΑΛΛΗΛΑ (24/12/2026): είκοσι οκτώ ανεξάρτητες φορτώσεις σε θέσεις του
-// `pool` (scripts/lib/sweep.mjs). Το `ok` μέσα κρατά τα αποτελέσματα κάθε
-// συνδυασμού· μετρώνται μετά, στη σειρά της λίστας.
-const RESPONSIVE = ['/ypologismos-forou-enoikion','/ypologismos-enfia','/kathari-apodosi','/vraxyxronia-i-makroxronia','/ypologismos-stegastikou-daneiou','/sygkrisi-timologion-revmatos','/anaprosarmogi-enoikiou']
-  .flatMap(path => [360, 390, 768, 1440].map(w => [path, w]))
-for (const seen of await pool(RESPONSIVE, async ([path, w]) => {
-    const seen = []
-    const ok = (n, c) => seen.push([n, c])
+for (const path of ['/ypologismos-forou-enoikion','/ypologismos-enfia','/kathari-apodosi','/vraxyxronia-i-makroxronia','/ypologismos-stegastikou-daneiou','/sygkrisi-timologion-revmatos','/anaprosarmogi-enoikiou']) {
+  for (const w of [360, 390, 768, 1440]) {
     const ctx = await b.newContext({ viewport:{width:w,height:900}, locale:'el-GR', isMobile:w<700 })
     const p = await page(ctx, path)
     const m = await p.evaluate(() => ({
@@ -379,8 +362,8 @@ for (const seen of await pool(RESPONSIVE, async ([path, w]) => {
     ok(`${path} @${w}: κάθε πεδίο έχει ετικέτα`, m.unlabelled === 0)
     if (w===1440){ ok(`${path}: ακριβώς ένα h1`, m.h1===1); ok(`${path}: δομημένο σχήμα`, m.jsonld===1) }
     await ctx.close()
-    return seen
-}, { floor: 4 })) for (const [n, c] of seen) ok(n, c)
+  }
+}
 
 // ── Το middleware δεν ζητά σύνδεση ────────────────────────────────────────
 for (const path of ['/ypologismos-forou-enoikion','/ypologismos-enfia','/kathari-apodosi','/vraxyxronia-i-makroxronia','/ypologismos-stegastikou-daneiou','/sygkrisi-timologion-revmatos','/anaprosarmogi-enoikiou']) {

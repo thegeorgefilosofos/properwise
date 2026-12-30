@@ -33,12 +33,13 @@ import { progress, yearly, orderCats, suggestTarget, nameToCommit, hiddenSpend, 
 import { monthShort } from '@/lib/core/months';
 import { athensToday } from '@/lib/core/time';
 import { overdueWord, pendingWord, overWord, sumCents } from '@/lib/expenses/attention';
-import { STR_BUSINESS_FROM, STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
+import { STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax';
 import { YIELD_SHORT_LABELS, YIELD_PRE_TAX_SUB } from '@/lib/facts/labels';
 import { useAppEn } from '@/lib/i18n/appEn';
 import type { BudgetEn } from '@/lib/i18n/en/app/budget';
 
 /** Από πόσα βραχυχρόνια και πάνω η εκμίσθωση είναι επιχειρηματική (39Α ΚΦΕ). */
+const STR_BUSINESS_FROM = STR_INDIVIDUAL_MAX_PROPERTIES + 1;
 
 // ── Η ΔΙΑΤΑΞΗ ΔΥΟ ΣΤΗΛΩΝ ΚΡΙΝΕΤΑΙ ΑΠΟ ΤΟ ΠΛΑΤΟΣ, ΜΙΑ ΦΟΡΑ ─────────────────────
 // Η δεξιά στήλη δεν είναι αντίγραφο της αριστερής: εκεί ζουν το ετήσιο και οι
@@ -71,11 +72,10 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const b = useBudget({ propertyId, userId, profileType });
   // Η ΑΓΓΛΙΚΗ ΟΘΟΝΗ (lib/i18n/en/app/budget.ts). Στα ελληνικά `null`.
   const B = useAppEn('budget');
-  const SB = B ? B.strBusiness : STR_BUSINESS_LABELS;
   const payerText = (p: string) => (B ? B.payers[(PAYERS as readonly string[]).indexOf(p)] ?? p : p);
   const {
     isPro, budgets, catMonth, overBudget, _curYm, income, loanMonthly, rentalMode, strNights, fixed, yearEnd, viewYear, monthItems,
-    invReturns, strPropCount, strBusiness, taxPctAuto, loading, saving,
+    invReturns, strPropCount, taxPctAuto, loading, saving,
     demoBusy, setMonthOffset, collapsed, toggleCollapse, updateBudget, labelOverrides, activeCats, hiddenBaseCats,
     catBudget, masterBudget, addCategory, removeCategory, restoreCategory, demoIds, demo, setDemo,
     removeDemo, renameCategory, catText, excludedMap, excludeItem, unexcludeItem, patchExcl, exclAmountOf, catForecast,
@@ -210,16 +210,14 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   // στον μήνα» (δαπάνες έναντι στόχου) γίνεται υπογραμμή με τη ράβδο του.
   const cashHero = isCurMonth && (hasIncome || heroFixed + loanMonthly > 0);
   const cashTitle = hasIncome ? (isPro ? (B ? B.cashLabel.pro : 'Ταμειακή ροή του μήνα') : (B ? B.cashLabel.owner : 'Διαθέσιμο του μήνα')) : (B ? B.cashLabel.cost : 'Μηνιαίο κόστος ακινήτου');
-  // Χωρίς φόρο βραχυχρόνιας και χωρίς ποσοστό που έγραψε ο ίδιος: καμία γραμμή «κράτηση 0,00€».
-  const noTaxReserve = strBusiness && !!waterfall && !(waterfall.taxReserve > 0);
   const cashInfo = B ? `${hasIncome
     ? B.cashInfo.income(rentalMode === 'short_term', feAuto(income), listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`)))
     : B.cashInfo.costs(listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`)))} ${hasIncome
-    ? (noTaxReserve ? `${SB.before}.` : waterfall ? B.cashInfo.waterfall : B.cashInfo.rent)
+    ? (waterfall ? B.cashInfo.waterfall : B.cashInfo.rent)
     : B.cashInfo.fixed}` : `${hasIncome
     ? `${rentalMode === 'short_term' ? 'Εισπράξεις' : 'Ενοίκιο'} ${feAuto(income)}${parts.length ? ` μείον ${listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`))}` : ''}.`
     : `${listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`))}.`} ${hasIncome
-    ? (noTaxReserve ? `${SB.before}. Ενδεικτικό.` : waterfall ? 'Εισπράξεις μετά την προμήθεια και την εκτίμηση φόρου, μείον πάγια και δόση δανείου. Ενδεικτικό.' : 'Ενοίκιο του μήνα μείον πάγια και δόση δανείου, προ φόρου. Ενδεικτικό.')
+    ? (waterfall ? 'Εισπράξεις μετά την προμήθεια και την εκτίμηση φόρου, μείον πάγια και δόση δανείου. Ενδεικτικό.' : 'Ενοίκιο του μήνα μείον πάγια και δόση δανείου, προ φόρου. Ενδεικτικό.')
     : 'Τα πάγια του μήνα (ρεύμα, νερό, θέρμανση, τηλέφωνο, ασφάλεια, συνδρομές, κοινόχρηστα) και η δόση του δανείου.'}`;
   // Οι τρεις γραμμές αθροίζουν ακριβώς στο `safeRaw` (useBudget): καθαρές
   // εισπράξεις μείον πάγια μείον δόση.
@@ -657,7 +655,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
         { l: B ? B.wf.platform : 'Προμήθεια πλατφόρμας', v: -waterfall.platformFee, sub: true },
         { l: B ? B.wf.climate : 'Τέλος ανθεκτικότητας', v: waterfall.climateFee == null ? null : -waterfall.climateFee, sub: true },
         ...(waterfall.management > 0 ? [{ l: B ? B.wf.mgmt : 'Διαχείριση', v: -waterfall.management, sub: true }] : []),
-        ...(noTaxReserve ? [] : [{ l: B ? B.wf.tax : 'Κράτηση φόρου (εκτίμηση)', v: -waterfall.taxReserve, sub: true }]),
+        { l: B ? B.wf.tax : 'Κράτηση φόρου (εκτίμηση)', v: -waterfall.taxReserve, sub: true },
       ].map(r => (
         <div key={r.l} className="bud-kv" style={{ color: r.sub ? 'var(--text-secondary)' : 'var(--text-primary)' }}>
           <span>{r.l}</span>
@@ -665,17 +663,16 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
         </div>
       ))}
       <div className="bud-kv" style={{ borderTop: '1px solid var(--border-subtle)', marginTop: T.sp.sm, paddingTop: T.sp.sm, color: 'var(--text-primary)', fontWeight: 600 }}>
-        <span>{noTaxReserve ? SB.net : waterfall.climateFee == null ? (B ? B.netNoFee : 'Καθαρό (χωρίς το τέλος)') : (B ? B.net : 'Καθαρό')}</span><span className="bud-num">{feSigned(waterfall.net)}</span>
+        <span>{waterfall.climateFee == null ? (B ? B.netNoFee : 'Καθαρό (χωρίς το τέλος)') : (B ? B.net : 'Καθαρό')}</span><span className="bud-num">{feSigned(waterfall.net)}</span>
       </div>
       <div style={{ ...TT.caption, marginTop: T.sp.sm }}>
         {waterfall.netPerNight != null ? <>{B ? B.netPerNight : 'Καθαρό ανά διανυκτέρευση '}<span className="bud-num">{feSigned(waterfall.netPerNight)}</span> · </> : null}{B ? B.margin : 'Περιθώριο '}<span className="bud-num">{fpSigned(waterfall.marginPct)}</span>
       </div>
-      {noTaxReserve && <p style={{ ...TT.caption, margin: `${T.sp.sm}px 0 0` }}>{SB.why()}</p>}
       <div className="bud-assume">
         {([
           { l: B ? B.assume.platform : 'Προμήθεια πλατφόρμας %', raw: budgets.strPlatformPct ?? '15', val: strPlatformPct, key: 'strPlatformPct' },
           { l: B ? B.assume.mgmt : 'Διαχείριση %', raw: budgets.strMgmtPct ?? '0', val: strMgmtPct, key: 'strMgmtPct' },
-          { l: B ? B.assume.tax : 'Συντελεστής φόρου %', raw: budgets.strTaxPct ?? String(strBusiness ? 0 : taxPctAuto ?? 15), val: strTaxPct, key: 'strTaxPct' },
+          { l: B ? B.assume.tax : 'Συντελεστής φόρου %', raw: budgets.strTaxPct ?? String(taxPctAuto ?? 15), val: strTaxPct, key: 'strTaxPct' },
         ]).map(a => <NumberInput key={a.key} label={a.l} value={a.raw} onChange={v => updateBudget(a.key, v)} suffix="%" min={0} max={100} />)}
       </div>
     </Section>

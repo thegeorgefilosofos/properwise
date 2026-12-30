@@ -311,14 +311,7 @@ async function main() {
     const en = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(E9Onboard, props)));
     const words = (h: string) => h.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length;
     ok('πρώτη είσοδος: ο τίτλος ως οκτώ λέξεις', words(el.match(/<h1[^>]*>(.*?)<\/h1>/)?.[1] ?? 'x '.repeat(9)) <= 8);
-    // ΔΥΟ ΙΣΟΤΙΜΟΙ ΔΡΟΜΟΙ (26/12/2026). Ως τότε η δοκιμή ζητούσε το «Διάλεξε αρχείο» και το
-    // «Πού βρίσκω το Ε9;» στην πρώτη οθόνη και τη διεύθυνση ως τρίτη, από κάτω. Τώρα: δύο
-    // κάρτες της ίδιας κλάσης, η διεύθυνση πρώτη, κανένα γεμάτο κουμπί πριν διαλέξει ο χρήστης.
-    const ways = [...el.matchAll(/<button[^>]*class="e9o-row e9o-row-card"[^>]*data-way="(\w+)"/g)].map(m => m[1]);
-    ok('πρώτη είσοδος: δύο ίδιες κάρτες, η διεύθυνση πρώτη και το Ε9 δεύτερο', ways.join() === 'address,e9' && el.indexOf('Γράψε τη διεύθυνση') < el.indexOf('Ανέβασε το Ε9'));
-    ok('πρώτη είσοδος: ο τίτλος λέει τον σκοπό, όχι το έγγραφο', /<h1[^>]*>Το πρώτο σου ακίνητο<\/h1>/.test(el));
-    ok('πρώτη είσοδος: καμία κάρτα δεν είναι δευτερεύουσα (κανένα «Δεν έχεις Ε9;», κανένα κύριο κουμπί πριν από την επιλογή)', !el.includes('Δεν έχεις Ε9') && !/<button[^>]*data-variant="primary"/.test(el));
-    ok('πρώτη είσοδος: η επιλογή αρχείου του Ε9 υπάρχει στην οθόνη', /<input[^>]*type="file"/.test(el));
+    ok('πρώτη είσοδος: ελληνικά, κουμπί, «Πού βρίσκω» και η διεύθυνση', el.includes('Διάλεξε αρχείο') && el.includes('Πού βρίσκω το Ε9;') && el.includes('Γράψε μια διεύθυνση'));
     ok('πρώτη είσοδος: στα αγγλικά χωρίς ελληνικό γράμμα', !GREEK.test(en.replace(/<[^>]+>/g, ' ')));
     ok('πρώτη είσοδος: ίδια δομή στις δύο γλώσσες', (el.match(/<button/g) ?? []).length === (en.match(/<button/g) ?? []).length);
   }
@@ -620,7 +613,7 @@ async function main() {
   ok('αγγλικό λεξικό ενοικιαστή χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(TENANTS_EN)));
   ok('τακτικό αριθμητικό της ημέρας πληρωμής', TENANTS_EN.form.dueDay(1) === '1st' && TENANTS_EN.form.dueDay(2) === '2nd' && TENANTS_EN.form.dueDay(11) === '11th' && TENANTS_EN.form.dueDay(23) === '23rd');
   ok('η γραμμή ενοικίου από τη δόση', TENANTS_EN.received.line(2026, 1) === 'Rent for January 2026');
-  ok('το κουμπί καταχώρησης με το ποσό όπως στα ελληνικά', TENANTS_EN.received.recordLabel(2, '1.234,50€') === 'Record 2 installments · 1.234,50€');
+  ok('το κουμπί καταχώρησης με το ποσό όπως στα ελληνικά', TENANTS_EN.received.recordLabel(2, '1.234,50€') === 'Record 2 instalments · 1.234,50€');
   const tenantRow = {
     id: 't1', property_id: 'p1', user_id: 'u1', full_name: 'Μαρία Παπαδοπούλου', email: 'm@example.com', phone: '6900000000',
     profession: null, afm: null, id_doc_type: null, id_doc_number: null, iban: null, notes: null,

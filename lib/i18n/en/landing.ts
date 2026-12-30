@@ -82,7 +82,7 @@ export function faqEn() {
     { q: `How many ${NOA} questions does each plan include?`, a: `The no-subscription “${name('free')}” plan includes ${aiLimitsFor('free').perMonth} questions a month. Subscriptions range from ${aiLimitsFor('owner').perMonth} (${name('owner')}) to ${aiLimitsFor('office').perMonth} (${name('office')}), renewed on the 1st, with a daily limit from ${aiLimitsFor('owner').perDay} to ${aiLimitsFor('office').perDay}.` },
     { q: 'What happens to the data after cancellation?', a: w.lapsedRetentionShort },
     { q: 'Does it work on mobile?', a: 'Yes, on phone, tablet and desktop. It can be added to the home screen as an app.' },
-    { q: 'How does sign-up work?', a: 'With Google or email. The first property needs only an address or the E9 from myAADE.' },
+    { q: 'How does sign-up work?', a: 'With Google or email. The first property needs only the E9 or a few basic details. Demo data is available for a first look.' },
   ];
 }
 

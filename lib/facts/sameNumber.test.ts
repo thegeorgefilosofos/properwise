@@ -114,7 +114,7 @@ const yi = yieldIncome(fi)
 {
   const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
   const pricing = src('app/dashboard/components/TabPricing.tsx')
-  ok('Δ1. η Βραχυχρόνια παίρνει τον φόρο από την propertyRentTax', /usePropertyRentTax\(propertyId, userId, profileType, isIndividualTaxpayer\(profileType, legalForm\)\)/.test(pricing) && !/consolidateRentTax\(/.test(pricing))
+  ok('Δ1. η Βραχυχρόνια παίρνει τον φόρο από την propertyRentTax', /usePropertyRentTax\(propertyId, userId, profileType\)/.test(pricing) && !/consolidateRentTax\(/.test(pricing))
   ok('Δ2. η Βραχυχρόνια δεν φορολογεί τα άλλα ακίνητα με rent_config × 12', !/annualRent: monthly \* 12/.test(pricing))
   const hook = src('app/dashboard/components/usePropertyRentTax.ts')
   ok('Δ3. το usePropertyRentTax καλεί την propertyRentTax', /propertyRentTax\(\{/.test(hook))
@@ -124,7 +124,7 @@ const yi = yieldIncome(fi)
   ok('Δ5. ο Προϋπολογισμός βγάζει το καθαρό προ δόσης από το lib/facts',
     /investmentReturns\(\{ annualIncome: yiYear\.annual, annualOpEx: yieldCost\.total/.test(budget) && /yieldIncome\(fiYear\)/.test(budget))
   const roi = src('app/dashboard/components/TabRentROI.tsx')
-  ok('Δ6. οι Αποδόσεις φορολογούν με τα άλλα ακίνητα από την taxpayerRentSources', /const rentSources = useMemo\(\(\) => taxpayerRentSources\(/.test(roi) && /consolidateRentTax\(rentSources,/.test(roi))
+  ok('Δ6. οι Αποδόσεις φορολογούν με τα άλλα ακίνητα από την taxpayerRentSources', /consolidateRentTax\(taxpayerRentSources\(/.test(roi))
 }
 
 console.log(`\nsameNumber: ${passed} πέρασαν, ${failed} απέτυχαν`)

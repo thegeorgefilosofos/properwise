@@ -12,13 +12,11 @@ import { track, PRODUCT_EVENTS, paidProps } from '@/lib/analytics/events'
 import * as feedStore from '@/lib/data/calendarFeed'
 import * as properties from '@/lib/data/properties'
 import * as tenantStore from '@/lib/data/tenants'
-import { isSeries, payOccurrence } from '@/lib/calendar/payOccurrence'
 import * as billStore from '@/lib/data/bills'
 import * as loanStore from '@/lib/data/loans'
 import { loanInstalment } from '@/lib/loans/shape'
 import { roundHalfUp } from '@/lib/core/money'
 import { athensToday } from '@/lib/core/time'
-import { eventsImported } from '@/lib/ui/countWords'
 import { derivedDeadlines, mergeDerived, completionRows, sourceTag, type DerivedEvent } from '@/lib/home/agenda'
 import { derivedRow } from '@/lib/calendar/derivedWrite'
 import { readTaxInputs } from '@/lib/calendar/taxSync'
@@ -88,10 +86,6 @@ import { grDate } from '@/lib/core/format'
 import { cssRect, cssViewW, cssViewH } from '@/lib/core/cssZoom'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { useNarrow } from '@/components/useNarrow'
-
-// Η «Αργότερα» έφτανε τις 39 γραμμές, τρεις οθόνες τηλεφώνου κάτω από ό,τι λήγει τώρα.
-// Ως οκτώ ανοίγει μόνη της· πάνω από εκεί μένει κλειστή, με το πλήθος της στον τίτλο.
-const LATER_OPEN_MAX = 8
 
 /** Τα παράγωγα που γράφονται αυτή τη στιγμή: ένα πάτημα, μία γραμμή. */
 const PERSISTING=new Set<string>()
@@ -176,7 +170,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       // νούμερο: είναι συγκεκριμένο.
       if(!await saved('Τα γεγονότα δεν εισήχθησαν', calendar.insert(supabase,rows), onFail('imported'))) return
       await load()
-      notifyOk(C ? C.imported(rows.length) : eventsImported(rows.length))
+      notifyOk(C ? C.imported(rows.length) : `Εισήχθησαν ${rows.length} γεγονότα.`)
     }catch{ notifyError(C ? C.fileUnread : 'Το αρχείο δεν διαβάστηκε.') }
   }
   // Η ΓΡΑΜΜΗ ΓΕΝΝΙΕΤΑΙ ΠΛΕΟΝ ΜΕ ΤΟΝ ΛΟΓΑΡΙΑΣΜΟ (20260821160000), ΟΠΟΤΕ ΕΔΩ
@@ -483,12 +477,12 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       if(ns==='paid') void track(supabase, PRODUCT_EVENTS.paid_marked, paidProps('app'))
       await load(); return
     }
-    // ΜΙΑ ΗΜΕΡΑ ΣΕΙΡΑΣ ΚΛΕΙΝΕΙ ΜΟΝΗ ΤΗΣ. ΤΟ ΙΔΙΟ Η ΠΡΩΤΗ (lib/calendar/payOccurrence.ts). Η
-    // πρώτη είναι η ίδια η γραμμή της σειράς: `paid` πάνω της έκλεινε κάθε επόμενο μήνα.
-    const series=e._virtual?events.find(x=>x.id===e._seriesId):isSeries(e)&&e.status!=='paid'?e:undefined
-    if(e._virtual&&!series) return
-    if(series){
-      if(!await saved('Η ολοκλήρωση δεν αποθηκεύτηκε', payOccurrence(supabase,series,e.event_date), onFail('completion'))) return
+    // Ολοκλήρωση εικονικής εμφάνισης → απόσπασέ την ως «πληρωμένη» + εξαίρεσέ την από τη σειρά.
+    if(e._virtual&&e._seriesId){
+      const base=events.find(x=>x.id===e._seriesId); if(!base)return
+      if(!await saved('Η ολοκλήρωση δεν αποθηκεύτηκε', calendar.insert(supabase,[calendar.row({propertyId:base.property_id,userId:base.user_id},base.source||'manual',{title:base.title,category:base.category,event_date:e.event_date,event_time:base.event_time||null,duration_minutes:base.duration_minutes||null,amount:base.amount??null,priority:base.priority,status:'paid',notes:base.notes||null,attachment_url:base.attachment_url||null})]), onFail('completion'))) return
+      const ex=Array.from(new Set([...(base.recurrence_exdates||[]),e.event_date]))
+      await saved('Η ημέρα δεν αφαιρέθηκε από τη σειρά', calendar.update(supabase,base.id,{recurrence_exdates:ex}), onFail('dayRemoved'))
       void track(supabase, PRODUCT_EVENTS.paid_marked, paidProps('app'))
       await load(); return
     }
@@ -561,9 +555,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
     const picked=events.filter(e=>selectedIds.has(e.id))
     let failed=0
     for(const d of picked.filter(e=>e._derived)) if(!await persistDerived(d,{status:'paid'})) failed++
-    const single=picked.filter(e=>!e._derived)
-    for(const s of single.filter(e=>isSeries(e)&&e.status!=='paid')) if((await payOccurrence(supabase,s,s.event_date)).error) failed++
-    const ids=single.filter(e=>!isSeries(e)).map(e=>e.id)
+    const ids=picked.filter(e=>!e._derived).map(e=>e.id)
     if(failed) notifyError(C ? C.notSaved : MSG.notSavedRetry)
     if(ids.length&&await saved('Τα γεγονότα δεν σημειώθηκαν ως πληρωμένα', calendar.updateMany(supabase,ids,{status:'paid'}), onFail('bulkPaid')))
       void track(supabase, PRODUCT_EVENTS.paid_marked, paidProps('app'))
@@ -972,7 +964,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
           {pastNotices.length>0&&<Section title={C ? C.sections[1] : 'Περασμένες υπενθυμίσεις'} color="var(--text-secondary)" events={pastNotices} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} desc bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {thisWeek.length>0&&<Section title={C ? C.sections[2] : 'Επόμενες 7 ημέρες'} color="var(--accent)" events={thisWeek} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {thisMonth.length>0&&<Section title={C ? C.sections[3] : 'Σε 8 ως 30 ημέρες'} color="var(--text-secondary)" events={thisMonth} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
-          {later.length>0&&<Section title={C ? C.sections[4] : 'Αργότερα'} color="var(--text-secondary)" events={later} collapsed={later.length>LATER_OPEN_MAX} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
+          {later.length>0&&<Section title={C ? C.sections[4] : 'Αργότερα'} color="var(--text-secondary)" events={later} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {done.length>0&&<Section title={C ? C.sections[5] : 'Ολοκληρωμένα και ακυρωμένα'} color="var(--text-tertiary)" events={done} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} collapsed desc bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {/* ΧΩΡΙΣ ΥΠΟΔΕΙΞΕΙΣ (minimal, 15/12/2026): η ατζέντα δεν έχει ημέρες να
               πατηθούν, το «Νέο» είναι από πάνω και ο τίτλος του φίλτρου λέει ήδη ότι

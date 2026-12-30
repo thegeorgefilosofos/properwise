@@ -9,7 +9,7 @@
 // πάντα στο πρώτο βήμα, μένει.
 // ═══════════════════════════════════════════════════════════════════════════
 import { FileStack } from 'lucide-react';
-import { Btn, LinkBtn } from '@/components/Theme';
+import { Btn } from '@/components/Theme';
 import { useAppEn } from '@/lib/i18n/appEn';
 
 // ΠΡΩΤΗ ΚΑΙ ΚΥΡΙΑ (feedback χρήστη, Κυριάκος, 29/11/2026). Ως τότε ήταν μια
@@ -25,15 +25,12 @@ import { useAppEn } from '@/lib/i18n/appEn';
 // εισαγωγή (lib/myaade/match.ts): τα ψάχνει με τον ΑΤΑΚ ή τη διεύθυνση. ΔΕΝ
 // υπόσχεται «ποτέ διπλό»: ακίνητο χωρίς ΑΤΑΚ και με άλλη γραφή διεύθυνσης
 // φαίνεται νέο· η λίστα της εισαγωγής το δείχνει πριν από κάθε καταχώρηση.
-// ΤΟ ΦΥΛΛΟ EXCEL (28/12/2026) είναι ο δεύτερος δρόμος: όποιος κρατά ήδη πίνακα με τους
-// ενοικιαστές του δεν ξεκινά από το Ε9, που έχει μόνο τα ακίνητα.
-export function BulkImportCard({ onStart, onSheet, hasProperties = false, primary = true }: { onStart: () => void; onSheet?: () => void; hasProperties?: boolean; primary?: boolean }) {
+export function BulkImportCard({ onStart, hasProperties = false, primary = true }: { onStart: () => void; hasProperties?: boolean; primary?: boolean }) {
   const B = useAppEn('wizard')?.bulk;
   return (
     <div className="bulk-wrap bulk-hero">
       <Btn variant={primary ? 'primary' : 'secondary'} size="lg" field onClick={onStart}><FileStack size={16} aria-hidden />{B ? B.cta : 'Ανέβασε το Ε9'}</Btn>
       <p className="bulk-note">{B ? B.note : 'PDF ή φωτογραφία. Βρίσκουμε τα ακίνητα μόνοι μας.'}</p>
-      {onSheet && <p className="bulk-note"><LinkBtn onClick={onSheet}>{B ? B.sheet : 'Έχεις τα ακίνητα σε Excel; Ανέβασέ το'}</LinkBtn></p>}
       {hasProperties && <p className="bulk-note">{B ? B.known : 'Όσα έχεις ήδη τα ψάχνουμε με τον ΑΤΑΚ ή τη διεύθυνση.'}</p>}
       <p className="bulk-or"><span>{B ? B.or : 'ή συμπλήρωσε με το χέρι'}</span></p>
     </div>

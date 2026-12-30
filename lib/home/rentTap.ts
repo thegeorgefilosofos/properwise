@@ -28,8 +28,6 @@ export interface TapPeriod {
   period_year: number | null;
   period_month: number | null;
   tenant_id?: string | null;
-  /** Ο ενοικιαστής πάτησε «Πλήρωσα» στην πύλη του. */
-  tenant_declared?: boolean | null;
 }
 
 /** Η δόση που γράφεται με το «Πληρώθηκε». */
@@ -42,8 +40,6 @@ export interface RentTap {
   tenantId: string | null;
   /** «Ενοίκιο Νοεμβρίου». */
   label: string;
-  /** Ο ενοικιαστής τη δήλωσε πληρωμένη και περιμένει επιβεβαίωση. */
-  declared?: true;
 }
 
 const monthGen = (m: number) => (m >= 1 && m <= 12 ? MONTHS_GEN[m - 1] : '');
@@ -75,29 +71,6 @@ export function rentDueThisMonth(periods: readonly TapPeriod[], today: string): 
   }
   hits.sort((a, b) => String(a.due ?? '').localeCompare(String(b.due ?? '')));
   return hits[0] ?? null;
-}
-
-/**
- * Η ΔΟΣΗ ΠΟΥ Ο ΕΝΟΙΚΙΑΣΤΗΣ ΔΗΛΩΣΕ ΠΛΗΡΩΜΕΝΗ (29/12/2026), η παλαιότερη. Ως τότε
- * η δήλωση φαινόταν μόνο μέσα στον φάκελό του, ενώ η αρχική έγραφε «Έληξε» για
- * δόση που είχε πληρωθεί. Προηγείται από κάθε άλλη: το χρήμα έχει μάλλον φύγει
- * και λείπει μόνο ένα πάτημα. Καμία δόση δεν γράφεται πληρωμένη από τη δήλωση.
- */
-export function rentDeclared(periods: readonly TapPeriod[]): RentTap | null {
-  let best: RentTap | null = null;
-  const at = (t: RentTap) => t.year * 12 + t.month;
-  for (const p of periods) {
-    if (p.paid === true || p.tenant_declared !== true || !p.id) continue;
-    const amount = typeof p.amount === 'number' ? p.amount : Number.parseFloat(String(p.amount ?? ''));
-    const year = p.period_year ?? Number(p.due_date?.slice(0, 4)), month = p.period_month ?? Number(p.due_date?.slice(5, 7));
-    if (!Number.isFinite(amount) || amount <= 0 || !year || !month) continue;
-    const t: RentTap = {
-      id: p.id, amount, due: p.due_date, year, month, tenantId: p.tenant_id ?? null,
-      label: monthGen(month) ? `Ενοίκιο ${monthGen(month)}` : 'Ενοίκιο', declared: true,
-    };
-    if (!best || at(t) < at(best)) best = t;
-  }
-  return best;
 }
 
 /** Η παλαιότερη ληξιπρόθεσμη δόση, με τις ημέρες καθυστέρησης. */

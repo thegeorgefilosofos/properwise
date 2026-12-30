@@ -40,7 +40,7 @@ import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
 
 const TITLE = 'Πώς υπολογίζουμε: η μηχανή, οι πηγές και ο έλεγχος';
 const DESC = 'Από πού βγαίνει κάθε συντελεστής, όριο και προθεσμία του PROPERWISE: μία πηγή στον κώδικα, '
-  + 'το μητρώο ισχύος με τον νόμο και η ημέρα που διαβάστηκε η πηγή.';
+  + 'το μητρώο ισχύος με τον νόμο και η ημέρα ελέγχου από άνθρωπο.';
 const URL = siteUrl(METHOD_PATH);
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('methodologia') });
@@ -53,7 +53,7 @@ const P = { fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margi
 
 export default function Page() {
   const rows = allRuleRows();
-  const gazette = rows.filter(r => r.source.startsWith('ΦΕΚ')).length;
+  const human = rows.filter(r => r.checkedAt).length;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -61,7 +61,6 @@ export default function Page() {
       {
         '@type': 'Article',
         '@id': `${URL}#article`,
-        url: URL,
         headline: TITLE,
         description: DESC,
         inLanguage: 'el',
@@ -82,7 +81,8 @@ export default function Page() {
   const aside = <>
     <FactCard title="Το μητρώο με μια ματιά" facts={[
       { k: 'Κανόνες στο μητρώο', v: String(rows.length) },
-      { k: 'Με σύνδεσμο στο ΦΕΚ', v: String(gazette) },
+      { k: 'Με έλεγχο από άνθρωπο', v: String(human) },
+      { k: 'Μόνο ανάγνωση εργαλείου', v: String(rows.length - human) },
       { k: 'Ειδοποίηση πριν από τη λήξη', v: days(WARN_DAYS) },
       { k: 'Επανέλεγχος το αργότερο σε', v: months(RECHECK_MONTHS) },
     ]} note="Τα πλήθη διαβάζονται από το μητρώο τη στιγμή που ανοίγει η σελίδα." />
@@ -97,7 +97,7 @@ export default function Page() {
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
-      <PublicHeader entry="guide" />
+      <PublicHeader />
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(24px,3.4vw,40px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
         <Crumbs trail={[]} current={METHOD_LABEL} />
         <TwoCol asideLabel="Σύνοψη του μητρώου" aside={aside} main={<>
@@ -108,7 +108,7 @@ export default function Page() {
           <Byline updated={METHOD_UPDATED} anchor={{ href: '#mitroo', label: 'Το μητρώο' }} />
           <p style={{ ...P, fontSize: 18, color: 'var(--text-primary)' }}>
             Κάθε αριθμός στο PROPERWISE βγαίνει από τον ίδιο κώδικα που υπολογίζει στην εφαρμογή και κάθε
-            κανόνας έχει γραμμένη δίπλα του την επίσημη πηγή του και την ημέρα που διαβάστηκε.
+            κανόνας έχει γραμμένη δίπλα του την επίσημη πηγή του και, όπου τον έχει ελέγξει άνθρωπος, την ημέρα του ελέγχου.
           </p>
           <Section id="mia-pigi" over="Η μηχανή" title="Μία πηγή για κάθε αριθμό">
             <p style={P}>
@@ -128,8 +128,8 @@ export default function Page() {
           </Section>
         </>} />
 
-        <Section id="mitroo" over="Το μητρώο ισχύος" title="Ως πότε ισχύει κάθε κανόνας και από πού βγαίνει"
-          lede={`Οι κλίμακες, τα όρια και τα τέλη ισχύουν για ορισμένο διάστημα. Για κάθε ρυθμιζόμενο μέγεθος η εφαρμογή κρατά ως πότε ισχύει, πού ζει στη μηχανή, την επίσημη πηγή του (ΦΕΚ, νόμο ή απόφαση της ΑΑΔΕ) και την ημέρα που διαβάστηκε. Αυτόματος έλεγχος ειδοποιεί ${days(WARN_DAYS)} πριν λήξει ένας κανόνας και όταν περάσουν ${months(RECHECK_MONTHS)} χωρίς νέο έλεγχο.`}>
+        <Section id="mitroo" over="Το μητρώο ισχύος" title="Ως πότε ισχύει κάθε κανόνας και ποιος τον έλεγξε"
+          lede={`Οι κλίμακες, τα όρια και τα τέλη ισχύουν για ορισμένο διάστημα. Για κάθε ρυθμιζόμενο μέγεθος η εφαρμογή κρατά ως πότε ισχύει, πού ζει στη μηχανή, την επίσημη πηγή του (ΦΕΚ, νόμο ή απόφαση της ΑΑΔΕ) και την ημέρα που το έλεγξε άνθρωπος. Αυτόματος έλεγχος ειδοποιεί ${days(WARN_DAYS)} πριν λήξει ένας κανόνας και όταν περάσουν ${months(RECHECK_MONTHS)} χωρίς ανθρώπινο έλεγχο.`}>
           <div className="th-folds">
             {groups.map((g, i) => (
               <Fold key={g.title} title={g.title} open={i === 0} meta={rulesMeta(g.rows)}>
@@ -148,12 +148,13 @@ export default function Page() {
                 ιστότοπου και δεν αλλάζει για διορθώσεις ύφους.
               </li>
               <li style={{ ...P, margin: `0 0 ${T.sp.md}px` }}>
-                <strong style={{ color: 'var(--text-primary)' }}>Πηγή διαβασμένη.</strong> Η ημέρα που διαβάστηκε το επίσημο κείμενο
-                του κανόνα και συγκρίθηκε με όσα υπολογίζει η μηχανή.
+                <strong style={{ color: 'var(--text-primary)' }}>Έλεγχος.</strong> Η ημέρα που άνθρωπος άνοιξε την επίσημη πηγή
+                και επιβεβαίωσε τον κανόνα. Όταν τον έχει διαβάσει μόνο εργαλείο, η σελίδα γράφει «Χωρίς ανθρώπινο έλεγχο» και
+                την ημέρα της ανάγνωσης.
               </li>
               <li style={{ ...P, margin: 0 }}>
-                Μετρά πάντα ο νόμος που ισχύει την ημέρα της πράξης. Πριν υπογράψεις ή δηλώσεις κάτι, ρώτησε λογιστή ή
-                δικηγόρο.
+                Καμία από τις δύο δεν είναι έλεγχος από δικηγόρο ή λογιστή. Δεν έχει γίνει τέτοιος έλεγχος και η σελίδα δεν το
+                υπονοεί.
               </li>
             </ul>
           </Section>
@@ -178,7 +179,7 @@ export default function Page() {
           </div>
         </div>
       </main>
-      <PublicFooter entry="guide" />
+      <PublicFooter />
     </div>
   );
 }

@@ -39,7 +39,6 @@ const probe = `
 import { existsSync, readdirSync } from 'node:fs'
 import * as sm from '../app/sitemap'
 import { SITE } from '../lib/core/site'
-import { monthViewEn } from '../app/en/tax-deadlines/months'
 const sitemap = ((sm as any).default?.default ?? (sm as any).default) as () => { url: string }[]
 const out: { path: string; file: string | null; desc: string | null }[] = []
 for (const row of sitemap()) {
@@ -64,9 +63,6 @@ for (const row of sitemap()) {
       : null)
     if (md && typeof md.description === 'string') { file = f; desc = md.description; break }
   }
-  // Οι αγγλικοί μήνες δεν έχουν φάκελο: τους βγάζει ο κανόνας του app/en/tax-deadlines/months.tsx.
-  const month = desc === null ? await (monthViewEn as any)(path) : undefined
-  if (month) { const md = month.metadata ?? await month.generateMetadata?.(); if (typeof md?.description === 'string') { file = 'app/en/tax-deadlines/months.tsx'; desc = md.description } }
   out.push({ path, file, desc })
 }
 process.stdout.write(JSON.stringify(out))

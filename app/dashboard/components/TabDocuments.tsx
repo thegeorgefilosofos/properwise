@@ -2,7 +2,7 @@
 
 import { useNarrow } from '@/components/useNarrow';
 import { ActionMenu } from '@/components/ActionMenu';
-import { Fragment, useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as expenses from '@/lib/data/expenses';
 import * as billStore from '@/lib/data/bills';
@@ -1297,7 +1297,7 @@ function FileCard({ i, a }: { i: Item; a: FileActions }) {
         )}
       </div>
       <div style={{ padding: '9px 11px' }}>
-        <div className="arc-filename" title={i.title} style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-primary)' }}>{shownName(i).split('_').map((s, k) => <Fragment key={k}>{k > 0 && <>_<wbr /></>}{s}</Fragment>)}</div>
+        <div className="arc-filename" title={i.title} style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-primary)' }}>{shownName(i)}</div>
         {i.originalName && <div className="po-elide" title={i.originalName} style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>{AR ? AR.original : 'Αρχικό: '}{i.originalName}</div>}
         {/* Προέλευση σε δική της γραμμή, κάτω από τον τίτλο· ποσό και ημερομηνία
             στην επόμενη, με ίσα ψηφία και χωρίς αλλαγή γραμμής. Ετσι κανένα από

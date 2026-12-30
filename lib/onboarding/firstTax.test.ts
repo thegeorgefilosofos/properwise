@@ -47,10 +47,9 @@ for (const st of ['rent_long', 'rent_short'] as const) {
     ok(`${st} ${Y}: η δήλωση του ${Y + 1}`, !!o && o.kind === 'income-decl' && o.id === `income-decl-${Y + 1}`);
     ok(`${st} ${Y}: ημερομηνία μέσα στο ${Y + 1}`, !!o && o.date.startsWith(`${Y + 1}-`));
     const row = taxDeadlineRow(st, Y);
-    // Η 15η Ιουλίου είναι του νόμου (ΚΦΕ άρθρο 67 παρ. 3, ν. 5162/2024 άρθρο 84): ολόκληρη η
-    // ημερομηνία, όχι μόνο ο μήνας (27/12/2026).
-    ok(`${st} ${Y}: προθεσμία του νόμου`, !!o && o.confidence === 'statutory');
-    ok(`${st} ${Y}: ολόκληρη η ημερομηνία του ${Y + 1}`, !!row && !!o && row.date === deadlineDate(o) && row.date.endsWith(`/07/${Y + 1}`));
+    // Η δήλωση ανακοινώνεται κάθε χρόνο: μόνο μήνας και έτος, ποτέ μέρα (r4).
+    ok(`${st} ${Y}: ανακοινώσιμη προθεσμία`, !!o && o.confidence === 'announced');
+    ok(`${st} ${Y}: μήνας και έτος του ${Y + 1}, χωρίς μέρα`, !!row && !!o && row.date === monthYearLabel(o.date.slice(0, 7)) && row.date.endsWith(` ${Y + 1}`) && !/\\d{2}\//.test(row.date));
     ok(`${st} ${Y}: σύντομος τίτλος, όχι ΕΝΦΙΑ, όχι δόση`, !!row && row.title === 'Δήλωση φόρου εισοδήματος' && !/ΕΝΦΙΑ|δόση|Ε1/.test(row.title));
   }
 }
@@ -59,7 +58,7 @@ for (const st of ['rent_long', 'rent_short'] as const) {
 {
   const t2 = firstTaxOf({ id: 'p9', ...writeStatus('rent_long'), target_rent: 600 }, TODAY);
   const row = taxDeadlineRow('rent_long', t2.year);
-  ok('13/11/2026: φόρος του 2026, γραμμή στο 2027', t2.year === 2026 && !!row && row.date === '15/07/2027' && row.id === 'income-decl-2027');
+  ok('13/11/2026: φόρος του 2026, γραμμή στο 2027', t2.year === 2026 && !!row && row.date === 'Ιούλιος 2027' && row.id === 'income-decl-2027');
 }
 // ── Η ΑΚΡΙΒΕΙΑ ΤΗΣ ΗΜΕΡΟΜΗΝΙΑΣ (r4): του νόμου ολόκληρη, ανακοινώσιμη μόνο μήνας ──
 ok('προθεσμία του νόμου: ηη/μμ/εεεε', deadlineDate({ date: '2027-07-30', confidence: 'statutory' }) === '30/07/2027');

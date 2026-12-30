@@ -13,9 +13,7 @@
 // πλέγμα τριών στηλών και οι ερωτήσεις δύο. Τα πλέγματα ζουν στο globals.css
 // (`.th-*`).
 // ═══════════════════════════════════════════════════════════════════════════
-import { PRODUCT_NAME, TEAM_NAME } from '@/lib/core/site';
-import { longDateEn } from '@/lib/i18n/en/dates';
-import type { Locale } from '@/lib/i18n/locale';
+import { TEAM_NAME } from '@/lib/core/site';
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
@@ -60,24 +58,22 @@ export function Crumbs({ trail, current, home = ['/', 'Αρχική', 'Διαδ�
 }
 
 /** «Κείμενο · Τελευταία ενημέρωση · άγκυρα», όπως η κεφαλίδα των οδηγών (ηη/μμ/εεεε). */
-export function Byline({ updated, checked, anchor, locale = 'el' }: {
+export function Byline({ updated, checked, anchor }: {
   updated: string;
   /** Ο παλαιότερος ανθρώπινος έλεγχος των ορίων που δείχνει η σελίδα· χωρίς αυτόν δεν γράφεται. */
   checked?: string | null;
   anchor?: { href: string; label: string };
-  locale?: Locale;
 }) {
-  const en = locale === 'en';
   return (
     <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text-tertiary)', margin: `0 0 ${T.sp.xl}px` }}>
       {/* Η «·» ΔΕΝ ΜΕΝΕΙ ΠΟΤΕ ΣΤΗΝ ΑΚΡΗ (έλεγχος βαθμολόγησης, 16/12/2026). Αδιάσπαστα
           κενά γύρω της, όπως στο lib/ui/metaLine.ts· η γραμμή σπάει μέσα στα
           κομμάτια και η ημερομηνία μένει με την ετικέτα της. */}
-      {en ? `Text: the ${PRODUCT_NAME} team` : `Κείμενο: ${AUTHOR}`}{'\u00a0·\u00a0'}
-      {en ? 'Last updated ' : 'Τελευταία ενημέρωση: '}<time dateTime={updated} style={{ whiteSpace: 'nowrap' }}>{en ? longDateEn(updated) : grDate(updated)}</time>
+      {`Κείμενο: ${AUTHOR}`}{'\u00a0·\u00a0'}
+      Τελευταία ενημέρωση:{'\u00a0'}<time dateTime={updated}>{grDate(updated)}</time>
       {checked && <>
         {'\u00a0·\u00a0'}
-        {en ? 'Sources read ' : 'Έλεγχος ορίων: '}<time dateTime={checked} style={{ whiteSpace: 'nowrap' }}>{en ? longDateEn(checked) : grDate(checked)}</time>
+        Έλεγχος ορίων:{'\u00a0'}<time dateTime={checked}>{grDate(checked)}</time>
       </>}
       {anchor && <>
         {'\u00a0·\u00a0'}
@@ -249,10 +245,10 @@ const SUMMARY = {
  * προσβάσιμο χωρίς JavaScript και το κείμενο της απάντησης μένει στη σελίδα:
  * το `FAQPage` του σχήματος έχει ακριβώς αυτές τις ερωτήσεις.
  */
-export function FaqGrid({ id, title, faq, over = 'Συχνές ερωτήσεις' }: { id: string; title: string; faq: readonly FaqItem[]; over?: string }) {
+export function FaqGrid({ id, title, faq }: { id: string; title: string; faq: readonly FaqItem[] }) {
   return (
     <section aria-labelledby={`${id}-h`} id={id} style={{ marginTop: SECTION_GAP, scrollMarginTop: 80 }}>
-      <div id={`${id}-h`}><SectionHead over={over} title={title} /></div>
+      <div id={`${id}-h`}><SectionHead over="Συχνές ερωτήσεις" title={title} /></div>
       <div className="th-faq">
         {faq.map((f, i) => (
           <details key={f.q} className="lp-faq" open={i === 0}>
@@ -274,10 +270,13 @@ export function FaqGrid({ id, title, faq, over = 'Συχνές ερωτήσει�
   );
 }
 
-/** «6 κανόνες με την πηγή τους»: η γραμμή μιας ομάδας του μητρώου. */
-export function rulesMeta(rows: readonly unknown[]): string {
+/** «6 κανόνες · όλοι με έλεγχο από άνθρωπο»: η γραμμή μιας ομάδας του μητρώου. */
+export function rulesMeta(rows: readonly { checkedAt: string | null }[]): string {
   const n = rows.length;
-  return n === 1 ? '1 κανόνας με την πηγή του' : `${n} κανόνες με την πηγή τους`;
+  const checked = rows.filter(r => r.checkedAt).length;
+  const all = n === 1 ? 'με έλεγχο από άνθρωπο' : 'όλοι με έλεγχο από άνθρωπο';
+  const some = checked === 0 ? 'χωρίς ανθρώπινο έλεγχο' : `${checked} με έλεγχο από άνθρωπο`;
+  return `${n} ${n === 1 ? 'κανόνας' : 'κανόνες'} · ${checked === n ? all : some}`;
 }
 
 /** Μια ομάδα που ανοίγει, με τίτλο και σύνοψη στη γραμμή της (το μητρώο της μεθοδολογίας). */

@@ -17,7 +17,6 @@
 // και την προεπισκόπηση μέσα στον οδηγό, πριν από την αποθήκευση.
 // ═══════════════════════════════════════════════════════════════════════════
 import { propertyRentTax } from '@/lib/facts/rentTax';
-import { strBusinessFor, type TaxpayerPropInput } from '@/lib/accounting/taxpayerIncome';
 import { readStatus, type PropertyStatus, type StatusRow } from '@/lib/property/status';
 import { taxProfileOfStatus } from '@/lib/facts/deadlines';
 import { greekPropertyTaxObligations, type TaxObligation } from '@/lib/tax/greekTaxCalendar';
@@ -43,8 +42,6 @@ export interface FirstTax {
   annual: number;
   /** Ο φόρος ενοικίων της χρονιάς, όλου του ακινήτου, όπως στην Επισκόπηση. */
   tax: number;
-  /** Μαζί με τα άλλα του ιδιώτη η βραχυχρόνια είναι επιχειρηματική: το `tax` δεν ισχύει και δεν δείχνεται. */
-  strBusiness: boolean;
   /** Ο ΕΝΦΙΑ που δήλωσε ο χρήστης, ανά έτος· `null` χωρίς τιμή. */
   enfia: number | null;
   year: number;
@@ -62,7 +59,7 @@ export const isRented = (s: PropertyStatus): boolean => s === 'rent_long' || s =
  * Ο φόρος ενοικίων ενός ακινήτου χωρίς ακόμη εισπράξεις: ο ίδιος υπολογισμός με
  * την Επισκόπηση, για έναν ιδιώτη με αυτό το ένα ακίνητο.
  */
-export function firstTaxOf(p: FirstTaxProperty, today: string, others: readonly TaxpayerPropInput[] = []): FirstTax {
+export function firstTaxOf(p: FirstTaxProperty, today: string): FirstTax {
   const status = readStatus(p);
   const year = Number(today.slice(0, 4));
   const monthly = positive(p.target_rent);
@@ -72,7 +69,6 @@ export function firstTaxOf(p: FirstTaxProperty, today: string, others: readonly 
   return {
     status, rented: isRented(status), monthly,
     annual: r.income.annual, tax: r.tax,
-    strBusiness: status === 'rent_short' && strBusinessFor({ props: [p, ...others.filter(o => o.id !== p.id)], propertyId: p.id, ownerClientIds: null, year }),
     enfia: enfia > 0 ? enfia : null, year,
   };
 }

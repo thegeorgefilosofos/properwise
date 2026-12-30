@@ -12,7 +12,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { grUpper } from '@/lib/core/format';
-import { SectionHead } from './PublicChrome';
+import { SectionHead, READING } from './PublicChrome';
 
 /** Μία κάρτα κόμβου: ετικέτα, τίτλος, περιγραφή και η ένδειξη της ενέργειας. */
 export interface HubItem {
@@ -38,7 +38,7 @@ export function HubSection({ id, title, lede, items, cta }: {
         <SectionHead title={title} />
       </div>
       {lede && (
-        <p className="po-just" style={{ fontSize: 15, lineHeight: 1.65, color: 'var(--text-secondary)', margin: '-6px 0 clamp(18px,2.4vw,24px)', textWrap: 'pretty' }}>
+        <p className="po-just" style={{ fontSize: 15, lineHeight: 1.65, color: 'var(--text-secondary)', margin: '-6px 0 clamp(18px,2.4vw,24px)', maxWidth: READING }}>
           {lede}
         </p>
       )}

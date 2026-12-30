@@ -88,7 +88,7 @@ export const SEASONAL: Record<string, CopyFn> = {
       hero: heroStat(`${percent(o.pct)}`, 'discount'),
       bodyHtml: eyebrow('Summer season') + h('The season is starting. Let’s go together') + hi(c)
         + p('Summer brings bookings, guest changeovers and running expenses. PROPERWISE syncs Airbnb and Booking, records the income and keeps your calendar clean.')
-        + p(`Go into the season organized, with <b>${percent(o.pct)}</b> off the upgrade.`)
+        + p(`Go into the season organised, with <b>${percent(o.pct)}</b> off the upgrade.`)
         + codeLine(o)
         + button(`Start with ${percent(o.pct)}`, dash(c))
         + note(NOTE.cancel),

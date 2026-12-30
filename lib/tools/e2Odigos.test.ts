@@ -35,19 +35,6 @@ const own = e2Guide({ year: 2025, propType: 'apartment', use: 'own_use' });
 eq(col(own, 17), E2_USE.ownUse, 'ιδιοχρησιμοποίηση');
 eq(own.e1.lines.length, 0, 'ιδιοχρησιμοποίηση: κανένας κωδικός');
 
-// ── Αποθήκη και στάθμευση σε ιδιώτη: 741, όχι 105 (Α.1062/2026 παρ. 24 α΄) ──────
-const park = (cat: 'residential' | 'commercial', t = 'parking') => e2Guide({ year: 2026, propType: t, use: 'lease', leaseCategory: cat, monthly: 80 }).e1.lines.map(l => [l.code, l.spouseCode]);
-eq(park('residential'), [['741', '742']], 'στάθμευση σε ιδιώτη');
-eq(park('residential', 'warehouse'), [['741', '742']], 'αποθήκη σε ιδιώτη');
-eq(park('commercial'), [['105', '106']], 'στάθμευση σε επιχείρηση');
-eq(e2Guide({ year: 2026, propType: 'shop', use: 'lease', leaseCategory: 'residential', monthly: 80 }).e1.lines[0].code, '105', 'κατάστημα: πάντα 105');
-
-// ── Κατάστημα που χρησιμοποιεί ο ίδιος: 3% της αντικειμενικής στη στ. 15 (παρ. 24 δ΄) ──
-const ownShop = e2Guide({ year: 2026, propType: 'shop', use: 'own_use', objectiveValue: 80_000, ownershipPct: 50 });
-eq([ownShop.gross, col(ownShop, 13), col(ownShop, 15), col(ownShop, 17)], [1200, '', '1200', E2_USE.ownUse], '80.000 × 3% × 50%');
-eq(ownShop.e1.lines.map(l => l.code), ['145'], 'Ε1: 145');
-eq(e2Guide({ year: 2026, propType: 'apartment', use: 'own_use', objectiveValue: 80_000 }).gross, 0, 'κατοικία: χωρίς τεκμαρτό στο Ε2');
-
 // ── Διάστημα έξω από το έτος ──────────────────────────────────────────────
 const later = e2Guide({ year: 2025, propType: 'apartment', use: 'lease', monthly: 500, from: '2026-02-01' });
 eq(later.gross, 0, 'μίσθωση που αρχίζει μετά το έτος: μηδέν ακαθάριστο');

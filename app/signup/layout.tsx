@@ -12,7 +12,6 @@
 // Περιτυλίγει τη φόρμα με τον πάροχο των όρων χρέωσης και με το περίγραμμα
 // των δύο στηλών (βλ. πιο κάτω).
 // ═══════════════════════════════════════════════════════════════════════════
-import { perRequest } from '@/lib/security/perRequest';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { siteUrl } from '@/lib/core/site';
@@ -73,9 +72,7 @@ const ctas = Object.fromEntries([
 // καμία κατάσταση, που κατέβαινε ως JS για να ξαναγίνει το HTML που είχε ήδη
 // στείλει ο διακομιστής. Εδώ αποδίδεται μία φορά· η σελίδα κρατά μόνο το
 // <main>, δηλαδή ό,τι έχει κατάσταση. Το DOM είναι το ίδιο με πριν.
-export default async function SignupLayout({ children }: { children: ReactNode }) {
-  // Απόδοση ανά αίτημα, για το nonce της CSP (lib/security/perRequest.ts).
-  await perRequest();
+export default function SignupLayout({ children }: { children: ReactNode }) {
   const words = billingWords();
   return (
     <PlanTermsProvider value={{ planTerms: words.signupPlanTerms, surveyBadge: SURVEY_TRIAL_WORDS.signupBadge, ctas }}>

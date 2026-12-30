@@ -26,11 +26,11 @@
 //    checkbox: η επιβεβαίωση παλιώνει όταν αλλάζεις αγγελία.
 //
 // ΚΑΙ ΠΟΤΕ ΠΙΣΩ ΑΠΟ PAYWALL. «Ποτέ δεν χρεώνουμε για να δει κάποιος ότι έχει
-// πρόβλημα». Ο έλεγχος είναι καθαρή λογική χωρίς καμία
+// πρόβλημα» (docs/STRATEGY.md §3). Ο έλεγχος είναι καθαρή λογική χωρίς καμία
 // εξάρτηση από πλάνο ή entitlement, ώστε καμία οθόνη να μη μπορεί να τον κρύψει.
 // ═══════════════════════════════════════════════════════════════════════════
 import { readStatus, type StatusRow } from './status';
-import { STR_INDIVIDUAL_MAX_PROPERTIES, isStrBusinessIncome } from '@/lib/billing/greekTax';
+import { STR_INDIVIDUAL_MAX_PROPERTIES, STR_BUSINESS_RULE_FROM_YEAR } from '@/lib/billing/greekTax';
 import { fn } from '@/lib/core/format';
 
 export type AmaState =
@@ -156,9 +156,10 @@ export function strBusinessNotice(o: {
   shortTermCount: number; individual: boolean; filesAsBusiness: boolean; year: number;
 }): { title: string; body: string } | null {
   if (!o.individual || o.filesAsBusiness) return null;
-  if (!isStrBusinessIncome(o)) return null;
+  if (o.year < STR_BUSINESS_RULE_FROM_YEAR) return null;
+  if (!(o.shortTermCount > STR_INDIVIDUAL_MAX_PROPERTIES)) return null;
   return {
     title: `Με ${fn(o.shortTermCount)} ακίνητα σε βραχυχρόνια το εισόδημα είναι επιχειρηματικό`,
-    body: `Όταν ένα φυσικό πρόσωπο έχει περισσότερα από ${fn(STR_INDIVIDUAL_MAX_PROPERTIES)} ακίνητα σε βραχυχρόνια μίσθωση, χρειάζεται έναρξη εργασιών: το εισόδημα φορολογείται ως επιχειρηματικό, υπάγεται σε ΦΠΑ και δεν ισχύει η τεκμαρτή έκπτωση (άρθρο 39Α ΚΦΕ, ν. 5073/2023). Η ΑΑΔΕ μετρά τα ακίνητα με ΑΜΑ στο ΑΦΜ του ιδιοκτήτη. Γι’ αυτό εδώ δεν υπολογίζουμε φόρο εισοδήματος για τα βραχυχρόνια. Αν έχεις ήδη κάνει έναρξη, αν κάποιο ακίνητο δεν είναι δικό σου ή αν ο ΑΜΑ του έχει διακοπεί, ο έλεγχος μπορεί να μη σε αφορά. Μίλησε με τον λογιστή πριν από την επόμενη δήλωση.`,
+    body: `Όταν ένα φυσικό πρόσωπο έχει περισσότερα από ${fn(STR_INDIVIDUAL_MAX_PROPERTIES)} ακίνητα σε βραχυχρόνια μίσθωση, χρειάζεται έναρξη εργασιών: το εισόδημα φορολογείται ως επιχειρηματικό, υπάγεται σε ΦΠΑ και δεν ισχύει η τεκμαρτή έκπτωση (άρθρο 39Α ΚΦΕ, ν. 5073/2023). Η ΑΑΔΕ μετρά τα ακίνητα με ΑΜΑ στο ΑΦΜ του ιδιοκτήτη. Ο φόρος σε αυτή την καρτέλα υπολογίζεται ως εισόδημα από ακίνητα. Αν έχεις ήδη κάνει έναρξη, αν κάποιο ακίνητο δεν είναι δικό σου ή αν ο ΑΜΑ του έχει διακοπεί, ο έλεγχος μπορεί να μη σε αφορά. Μίλησε με τον λογιστή πριν από την επόμενη δήλωση.`,
   };
 }

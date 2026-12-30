@@ -4,7 +4,6 @@
 // Η ΣΥΝΔΕΣΗ ΔΕΝ ΕΥΡΕΤΗΡΙΑΖΕΤΑΙ. Είναι στον χάρτη με προτεραιότητα 0,5 επειδή
 // υπάρχει, όχι επειδή θέλουμε να τη βρίσκει κανείς από αναζήτηση: όποιος
 // ψάχνει «PROPERWISE» πρέπει να φτάνει στην αρχική, όχι σε φόρμα εισόδου.
-import { perRequest } from '@/lib/security/perRequest';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { siteUrl } from '@/lib/core/site';
@@ -26,8 +25,6 @@ export const metadata: Metadata = {
 // Η σελίδα είναι `'use client'` και κρατά μόνο το <main>. Κεφαλίδα, χαρτί
 // σχεδίου και γραμμή εμπιστοσύνης είναι στο app/AuthFrame.tsx, κοινά με την
 // εγγραφή και την επαναφορά, στις δύο γλώσσες.
-export default async function LoginLayout({ children }: { children: ReactNode }) {
-  // Απόδοση ανά αίτημα, για το nonce της CSP (lib/security/perRequest.ts).
-  await perRequest();
+export default function LoginLayout({ children }: { children: ReactNode }) {
   return <AuthFrame locale="el">{children}</AuthFrame>;
 }

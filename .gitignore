@@ -43,6 +43,8 @@ dev.log
 *.tsbuildinfo
 next-env.d.ts
 
+# Generated preview (regenerate via docs/marketing/console/gen-messages-preview.ts)
+docs/marketing/console/messages-preview.html
 
 # Supabase CLI local state (contains project-ref / pooler-url — must not be committed)
 supabase/.temp/
@@ -106,6 +108,18 @@ docs/marketing/**/*.mp4
 docs/marketing/**/*.webp
 docs/marketing/**/*.gif
 
+# Την ίδια μέρα: τα εσωτερικά έγγραφα (βαθμολογήσεις, αξιολογήσεις, έλεγχοι με
+# ημερομηνία, μηνύματα προς τον συντονιστή) ζουν έξω από το αποθετήριο.
+/docs/VATHMOLOGIA-*.md
+/docs/AUDIT-2026-07.md
+/docs/ASSESSMENT-2026-08.md
+/docs/NYXTA-2026-08-24.md
+/docs/ELEGCHOS-2026-08-14.md
+/docs/APOTIMISI-2026-08-25.md
+/docs/APOTIMISI-MARKAS-2026-09-14.md
+/docs/org/MINYMA-STON-CEO.md
+/docs/org/PROMPT-ENG-2026-09-14.md
+/docs/org/GROK-SYNDESI.md
 
 # Τα πραγματικά PDF του myAADE, μόνο τοπικά (lib/myaade, guard-fixture-identities)
 local-samples/

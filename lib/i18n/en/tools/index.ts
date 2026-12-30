@@ -13,7 +13,7 @@ const TOOL_EN: Record<string, { label: string; desc: string; gives: string }> = 
   '/ypologismos-enfia': {
     label: 'ENFIA property tax',
     desc: 'The annual ENFIA on a Greek property, from its size, zone price, floor and age.',
-    gives: 'Annual amount, next installment and a factor-by-factor breakdown',
+    gives: 'Annual amount, next instalment and a factor-by-factor breakdown',
   },
   '/ypologismos-ekptosis-anakainisis': {
     label: 'Renovation tax credit',

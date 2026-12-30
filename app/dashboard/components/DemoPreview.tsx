@@ -101,7 +101,7 @@ export default function DemoPreview({ open, onClose, onAddProperty }: {
             από το demoEnfia, δηλαδή από τη μηχανή ΕΝΦΙΑ της εφαρμογής. */}
         <div style={{ ...TT.caption, marginTop: 4 }}>
           ΕΝΦΙΑ {fe(enfia.result.annual)}: {DEMO_PROPERTY.sqm} τ.μ. × {fe(enfia.zoneTax)} βασικός φόρος ζώνης
-          (τιμή ζώνης {fe(enfia.pricePerSqm)} ανά τ.μ.) × {fn(enfia.floorCoef, 2)} όροφος × {fn(enfia.ageCoef, 2)} παλαιότητα × {fn(enfia.facadeCoef, 2)} πρόσοψη
+          ({fe(enfia.pricePerSqm)} ανά τ.μ.) × {fn(enfia.floorCoef, 2)} όροφος × {fn(enfia.ageCoef, 2)} παλαιότητα
           = {fe(enfia.result.subtotal)}, μείον {fpRate(enfia.result.reductionPct)} μείωση.
         </div>
         {late && (

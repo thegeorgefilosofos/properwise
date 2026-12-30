@@ -13,7 +13,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { type ReportBranding } from '@/lib/reportBranding'
 import type { IncomeStatement, TaxProvision } from '@/lib/accounting/statement'
-import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness'
 import { issueDocument } from '@/lib/documents/issue'
 import { generateReportPdf, pEur, pSigned, type PdfReportModel, type PdfSection, type PdfRow } from '@/lib/pdf/pdfReport'
 import type { createClient } from '@/lib/supabase/client'
@@ -65,8 +64,7 @@ const RECON_CSS = `
 const DISCLAIMER = 'Ενημερωτικό έγγραφο, όχι επίσημη φορολογική δήλωση. Τα ποσά είναι ενδεικτικά· επιβεβαίωσέ τα με τον λογιστή ή στο myAADE.'
 
 /** Ό,τι πρέπει να διαβάσει ο λογιστής πριν πιστέψει τα νούμερα. */
-const disclaimerOf = (c: AccountingReportCtx): string => (c.statement.strBusiness ? `${STR_BUSINESS_LABELS.note({ longTax: c.statement.incomeTax > 0 })} ` : '') + baseDisclaimer(c)
-const baseDisclaimer = (c: AccountingReportCtx): string => c.enfiaEstimated
+const disclaimerOf = (c: AccountingReportCtx): string => c.enfiaEstimated
   ? `${DISCLAIMER} Ο ΕΝΦΙΑ είναι αυτόματη εκτίμηση από την αξία και τα τ.μ., όχι ποσό από εκκαθαριστικό.`
   : DISCLAIMER
 
@@ -99,8 +97,9 @@ export function printAccountingReport(c: AccountingReportCtx): void {
 
   <div class="kpis">
     ${reportKpi('Μεικτά έσοδα', rEur(c.statement.grossIncome))}
-    ${reportKpi('Φόρος εισοδήματος', c.statement.strBusiness ? STR_BUSINESS_LABELS.omitted : rEur(c.statement.incomeTax))}
-    ${c.statement.strBusiness ? reportKpi(STR_BUSINESS_LABELS.netCash, rSigned(c.statement.netCash)) : reportKpi(netProfitLabel(c.statement), rSigned(c.statement.netProfit)) + reportKpi('Πρόβλεψη φόρου / μήνα', rEur(c.provision.monthly))}
+    ${reportKpi('Φόρος εισοδήματος', rEur(c.statement.incomeTax))}
+    ${reportKpi(netProfitLabel(c.statement), rSigned(c.statement.netProfit))}
+    ${reportKpi('Πρόβλεψη φόρου / μήνα', rEur(c.provision.monthly))}
   </div>
 
   ${reportSection(`Κατάσταση αποτελεσμάτων ${c.year}`)}
@@ -108,7 +107,7 @@ export function printAccountingReport(c: AccountingReportCtx): void {
 
   ${reportSection('Πρόβλεψη φόρου')}
   <table><tbody>
-    ${!c.statement.strBusiness || c.provision.incomeTax > 0 ? stRow(c.statement.strBusiness ? STR_BUSINESS_LABELS.longTax : 'Φόρος εισοδήματος (έτους)', c.provision.incomeTax, 'row') : ''}
+    ${stRow('Φόρος εισοδήματος (έτους)', c.provision.incomeTax, 'row')}
     ${c.provision.propertyTaxes > 0 ? stRow('Φόροι και τέλη ακινήτου (έτους)', c.provision.propertyTaxes, 'row') : ''}
     ${stRow('Σύνολο προς πρόβλεψη', c.provision.annualTaxTotal, 'subtotal')}
     ${stRow('Ισόποσα ανά μήνα', c.provision.monthly, 'row')}
@@ -151,9 +150,9 @@ export async function downloadOfficialAccountingReport(c: AccountingReportCtx, o
   const sections: PdfSection[] = [
     { type: 'kpis', title: 'Σύνοψη χρήσης', items: [
       { label: 'Μεικτά έσοδα', value: pEur(s.grossIncome) },
-      { label: 'Φόρος εισοδήματος', value: s.strBusiness ? STR_BUSINESS_LABELS.omitted : pEur(s.incomeTax) },
-      ...(s.strBusiness ? [{ label: STR_BUSINESS_LABELS.netCash, value: pSigned(s.netCash) }]
-        : [{ label: netProfitLabel(s), value: pSigned(s.netProfit) }, { label: 'Πρόβλεψη φόρου / μήνα', value: pEur(p.monthly) }]),
+      { label: 'Φόρος εισοδήματος', value: pEur(s.incomeTax) },
+      { label: netProfitLabel(s), value: pSigned(s.netProfit) },
+      { label: 'Πρόβλεψη φόρου / μήνα', value: pEur(p.monthly) },
     ] },
     { type: 'rows', title: `Κατάσταση αποτελεσμάτων ${c.year}`, rows: s.lines.map(l => ({
       label: l.label,
@@ -161,7 +160,7 @@ export async function downloadOfficialAccountingReport(c: AccountingReportCtx, o
       kind: stKind(l.kind),
     })) },
     { type: 'rows', title: 'Πρόβλεψη φόρου', rows: [
-      ...(!s.strBusiness || p.incomeTax > 0 ? [{ label: s.strBusiness ? STR_BUSINESS_LABELS.longTax : 'Φόρος εισοδήματος (έτους)', value: pEur(p.incomeTax) }] : []),
+      { label: 'Φόρος εισοδήματος (έτους)', value: pEur(p.incomeTax) },
       ...(p.propertyTaxes > 0 ? [{ label: 'Φόροι και τέλη ακινήτου (έτους)', value: pEur(p.propertyTaxes) }] : []),
       { label: 'Σύνολο προς πρόβλεψη', value: pEur(p.annualTaxTotal), kind: 'sub' as const },
       { label: 'Ισόποσα ανά μήνα', value: pEur(p.monthly) },

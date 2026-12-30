@@ -1,18 +1,27 @@
 import type { Metadata } from 'next';
+import type { ComponentType, ReactNode } from 'react';
 import { notFound } from 'next/navigation';
-import { monthKeysEn, monthViewEn } from '../tax-deadlines/months';
-import { prerenderedKey } from '@/lib/security/staticCsp';
-import { entryMetadata, entryPage, type Entry } from '../dispatch';
 import * as home from '../view';
 import * as tools from '../tools/view';
 import * as pricing from '../pricing/view';
 import * as privacy from '../privacy/view';
 import * as terms from '../terms/view';
 import * as trust from '../trust/view';
-import * as topicRent from '../topics/greek-rental-income-tax/view';
-import * as topicEnfia from '../topics/enfia-property-tax/view';
-import * as topicShort from '../topics/short-term-rental-greece/view';
-import * as topicTenants from '../topics/renting-a-home-in-greece/view';
+import * as withdrawal from '../withdrawal/view';
+import * as guides from '../guides/view';
+import * as guideEnfia from '../guides/how-enfia-is-calculated/view';
+import * as guideNetYield from '../guides/net-rental-yield/view';
+import * as guideRentalTax from '../guides/greek-rental-income-tax-2026/view';
+import * as guideAirbnb from '../guides/airbnb-tax-greece-2026/view';
+import * as guideStr from '../guides/short-term-rental-registry-greece/view';
+import * as guideEnfiaPay from '../guides/enfia-payment-instalments-certificate/view';
+import * as guideReno from '../guides/renovation-tax-credit-greece/view';
+import * as guideBank from '../guides/rent-paid-through-a-bank/view';
+import * as guideCalendar from '../guides/greek-property-tax-calendar/view';
+import * as guideRentCap from '../guides/commercial-rent-cap-greece-2026/view';
+import * as guideSpiti from '../guides/spiti-mou-3-greek-home-loan-program/view';
+import * as guideNonEu from '../guides/greece-transfer-tax-non-eu-buyers-2027/view';
+import * as guideAbroad from '../guides/owning-property-in-greece-from-abroad/view';
 import * as accountants from '../for-accountants/view';
 import * as enfia from '../enfia-calculator/view';
 import * as mortgage from '../mortgage-calculator/view';
@@ -24,17 +33,14 @@ import * as shortLong from '../short-term-vs-long-term-rental/view';
 import * as raise from '../rent-increase-calculator/view';
 import * as e2 from '../form-e2-guide/view';
 import * as power from '../electricity-tariffs/view';
-import * as spiti3En from '../spiti-mou-3-eligibility/view';
 import * as deadlines from '../tax-deadlines/view';
 import * as siteMap from '../sitemap/view';
 import * as siteMapEl from '../../xartis/view';
-import { XARTIS_INTERNAL, SYGKRISI_INTERNAL } from '../../siteCatalogCore';
+import { XARTIS_INTERNAL, EREVNA_INTERNAL, SYGKRISI_INTERNAL } from '../../siteCatalogCore';
 import * as method from '../../methodologia/view';
+import * as erevna from '../../erevna/view';
 import * as sygkrisi from '../../sygkrisi-excel-myaade/view';
 import * as nea from '../../nea/view';
-import * as methodology from '../methodology/view';
-import * as whatsNew from '../whats-new/view';
-import * as comparison from '../excel-myaade-comparison/view';
 import * as typos from '../../typos/view';
 import * as press from '../press/view';
 import { NEA_INTERNAL } from '../../nea/path';
@@ -58,18 +64,15 @@ import * as g16 from '../../odigos/goniki-paroxi-akinitou/view';
 import * as g17 from '../../odigos/klironomia-akinitou/view';
 import * as g18 from '../../odigos/foros-metavivasis-agorastes-ektos-ee-2027/view';
 import * as g19 from '../../odigos/akinito-stin-ellada-apo-to-exoteriko/view';
-import * as g20 from '../../odigos/protokollo-paradosis-paralavis-misthiou/view';
-import * as g21 from '../../odigos/apodeixi-enoikiou/view';
-import * as g22 from '../../odigos/diorthosi-e9/view';
-import * as g23 from '../../odigos/telos-topikis-anaptyxis/view';
-import * as g24 from '../../odigos/o-enoikiastis-den-plironei/view';
-import * as g25 from '../../odigos/eggyisi-enoikiou/view';
-import * as g26 from '../../odigos/koinoxrista-polykatoikias/view';
 import { TYPOS_INTERNAL } from '../../typos/path';
-import * as spiti3 from '../../spiti-mou-3/view';
-import { SPITI3_INTERNAL } from '../../spiti-mou-3/path';
 import { hubView } from '../../thema/[thema]/view';
 import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
+import * as login from '../login/view';
+import * as loginFrame from '../login/frame';
+import * as signup from '../signup/view';
+import * as signupFrame from '../signup/frame';
+import * as reset from '../reset-password/view';
+import * as resetFrame from '../reset-password/frame';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΟΛΟ ΤΟ /en ΕΙΝΑΙ ΜΙΑ ΣΥΝΑΡΤΗΣΗ ΣΤΟΝ ΔΙΑΚΟΜΙΣΤΗ, ΟΧΙ ΔΕΚΑΕΝΝΕΑ
@@ -81,13 +84,10 @@ import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
 // `npm run perf:server` (docs/perf/server.json). Ιδια λύση με τις κάρτες
 // κοινοποίησης (app/og/share.ts): πολλές σελίδες, μία διαδρομή.
 //
-// ΣΤΑΤΙΚΕΣ ΟΣΕΣ ΔΕΝ ΕΧΟΥΝ ΣΥΝΕΔΡΙΑ (26/12/2026). Ως τότε ΟΛΕΣ αποδίδονταν ανά
-// αίτημα, γιατί η CSP είχε nonce παντού (proxy.ts): κάθε επίσκεψη σε οδηγό
-// έτρεχε αυτή τη συνάρτηση. Τώρα το `generateStaticParams` προαποδίδει κάθε
-// σελίδα του καταλόγου. Οι φόρμες λογαριασμού, η υπαναχώρηση και η έρευνα
-// κρατούν το nonce τους και πέρασαν σε δεύτερο διανομέα, που αποδίδει ανά
-// αίτημα (app/ana/[[...slug]]/page.tsx): μια διαδρομή που προαποδίδει δεν
-// μπορεί να αποδώσει ανά αίτημα ούτε μία από τις σελίδες της.
+// ΓΙΑΤΙ ΟΧΙ ΣΤΑΤΙΚΕΣ ΣΕΛΙΔΕΣ. Η CSP έχει nonce ανά αίτημα (proxy.ts), που
+// θέλει απόδοση στον διακομιστή· μια στατική σελίδα θα είχε σενάρια χωρίς
+// nonce, μπλοκαρισμένα. Και ούτως ή άλλως μια προαποδομένη διαδρομή κρατά το
+// ίχνος της (βλ. /robots.txt, /og/[slug]).
 //
 // ΚΑΘΕ ΣΕΛΙΔΑ ΜΕΝΕΙ ΣΤΟΝ ΦΑΚΕΛΟ ΤΗΣ: `view.tsx` αντί για `page.tsx` και
 // `frame.tsx` αντί για `layout.tsx`. Φάκελος χωρίς `page.tsx` δεν είναι
@@ -96,18 +96,32 @@ import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
 // ΚΑΙ εδώ ΚΑΙ στο PAGE_PAIRS του lib/i18n/paths.ts.
 // ═══════════════════════════════════════════════════════════════════════════
 
-const PAGES = new Map<string, Entry>([
+type Meta = { metadata?: Metadata; generateMetadata?: () => Metadata | Promise<Metadata> };
+type View = Meta & { default: ComponentType };
+type Frame = Meta & { default: ComponentType<{ children: ReactNode }> };
+
+const PAGES = new Map<string, { view: View; frame?: Frame }>([
   ['/en', { view: home }],
   ['/en/tools', { view: tools }],
   ['/en/pricing', { view: pricing }],
   ['/en/privacy', { view: privacy }],
   ['/en/terms', { view: terms }],
   ['/en/trust', { view: trust }],
-  // ΟΙ ΑΓΓΛΙΚΟΙ ΟΔΗΓΟΙ (/en/guides) έχουν δικό τους διανομέα (29/12/2026): app/en/guides/[[...slug]]/page.tsx.
-  ['/en/topics/greek-rental-income-tax', { view: topicRent }],
-  ['/en/topics/enfia-property-tax', { view: topicEnfia }],
-  ['/en/topics/short-term-rental-greece', { view: topicShort }],
-  ['/en/topics/renting-a-home-in-greece', { view: topicTenants }],
+  ['/en/withdrawal', { view: withdrawal }],
+  ['/en/guides', { view: guides }],
+  ['/en/guides/how-enfia-is-calculated', { view: guideEnfia }],
+  ['/en/guides/net-rental-yield', { view: guideNetYield }],
+  ['/en/guides/greek-rental-income-tax-2026', { view: guideRentalTax }],
+  ['/en/guides/airbnb-tax-greece-2026', { view: guideAirbnb }],
+  ['/en/guides/short-term-rental-registry-greece', { view: guideStr }],
+  ['/en/guides/enfia-payment-instalments-certificate', { view: guideEnfiaPay }],
+  ['/en/guides/renovation-tax-credit-greece', { view: guideReno }],
+  ['/en/guides/rent-paid-through-a-bank', { view: guideBank }],
+  ['/en/guides/greek-property-tax-calendar', { view: guideCalendar }],
+  ['/en/guides/commercial-rent-cap-greece-2026', { view: guideRentCap }],
+  ['/en/guides/spiti-mou-3-greek-home-loan-program', { view: guideSpiti }],
+  ['/en/guides/greece-transfer-tax-non-eu-buyers-2027', { view: guideNonEu }],
+  ['/en/guides/owning-property-in-greece-from-abroad', { view: guideAbroad }],
   ['/en/for-accountants', { view: accountants }],
   ['/en/enfia-calculator', { view: enfia }],
   ['/en/mortgage-calculator', { view: mortgage }],
@@ -119,18 +133,16 @@ const PAGES = new Map<string, Entry>([
   ['/en/rent-increase-calculator', { view: raise }],
   ['/en/form-e2-guide', { view: e2 }],
   ['/en/electricity-tariffs', { view: power }],
-  ['/en/spiti-mou-3-eligibility', { view: spiti3En }],
   ['/en/tax-deadlines', { view: deadlines }],
   ['/en/sitemap', { view: siteMap }],
   ['/en/press', { view: press }],
-  ['/en/methodology', { view: methodology }],
-  ['/en/whats-new', { view: whatsNew }],
-  ['/en/excel-myaade-comparison', { view: comparison }],
   // Ο ΕΛΛΗΝΙΚΟΣ ΧΑΡΤΗΣ, ΞΑΝΑΓΡΑΜΜΕΝΟΣ ΕΔΩ (next.config.ts): μία συνάρτηση λιγότερη.
   [XARTIS_INTERNAL, { view: siteMapEl }],
   // ΟΙ ΚΟΜΒΟΙ ΘΕΜΑΤΟΣ ΚΑΙ Η ΜΕΘΟΔΟΛΟΓΙΑ (17/11/2026), με τον ίδιο τρόπο: ελληνικές
   // σελίδες χωρίς δική τους συνάρτηση, ένας κόμβος για κάθε γραμμή του καταλόγου.
   [METHOD_INTERNAL, { view: method }],
+  // Η ΕΡΕΥΝΑ ΙΔΙΟΚΤΗΤΩΝ (06/12/2026), με τον ίδιο τρόπο: next.config.ts, `EREVNA_INTERNAL`.
+  [EREVNA_INTERNAL, { view: erevna }],
   // Η ΣΥΓΚΡΙΣΗ ΜΕ ΤΟ EXCEL ΚΑΙ ΤΟ myAADE (14/12/2026), με τον ίδιο τρόπο: `SYGKRISI_INTERNAL`.
   [SYGKRISI_INTERNAL, { view: sygkrisi }],
   // ΤΟ «ΤΙ ΝΕΟ» (21/12/2026), με τον ίδιο τρόπο: `NEA_INTERNAL` στο app/nea/path.ts.
@@ -160,43 +172,26 @@ const PAGES = new Map<string, Entry>([
     ['klironomia-akinitou', g17],
     ['foros-metavivasis-agorastes-ektos-ee-2027', g18],
     ['akinito-stin-ellada-apo-to-exoteriko', g19],
-    ['protokollo-paradosis-paralavis-misthiou', g20],
-    ['apodeixi-enoikiou', g21],
-    ['diorthosi-e9', g22],
-    ['telos-topikis-anaptyxis', g23],
-    ['o-enoikiastis-den-plironei', g24],
-    ['eggyisi-enoikiou', g25],
-    ['koinoxrista-polykatoikias', g26],
   ] as const).map(([slug, view]) => [`${GUIDE_INTERNAL}/${slug}`, { view }] as const),
   // «ΓΙΑ ΤΟΝ ΤΥΠΟ» (22/12/2026), με τον ίδιο τρόπο: `TYPOS_INTERNAL` στο app/typos/path.ts.
   [TYPOS_INTERNAL, { view: typos }],
-  // «ΔΙΚΑΙΟΥΜΑΙ ΤΟ ΣΠΙΤΙ ΜΟΥ ΙΙΙ;» (23/12/2026), με τον ίδιο τρόπο: `SPITI3_INTERNAL`.
-  [SPITI3_INTERNAL, { view: spiti3 }],
   ...HUBS.map(h => [hubInternal(h), { view: hubView(h) }] as const),
+  ['/en/login', { view: login, frame: loginFrame }],
+  ['/en/signup', { view: signup, frame: signupFrame }],
+  ['/en/reset-password', { view: reset, frame: resetFrame }],
 ]);
 
 type Props = { params: Promise<{ slug?: string[] }> };
 
 async function entry(params: Props['params']) {
   const { slug } = await params;
-  const path = ['/en', ...(slug ?? [])].join('/');
-  // Οι μήνες των προθεσμιών δεν είναι στον κατάλογο: το παράθυρό τους προχωρά κάθε μήνα
-  // (app/en/tax-deadlines/months.tsx). Μήνας έξω από αυτό δίνει 404, όπως στα ελληνικά.
-  const month = monthViewEn(path);
-  const page: Entry | undefined = PAGES.get(path) ?? (month && { view: month });
+  const page = PAGES.get(['/en', ...(slug ?? [])].join('/'));
   if (!page) notFound();
   return page;
 }
 
-/**
- * Ολες οι σελίδες του καταλόγου προαποδίδονται. Σελίδα με συνεδρία ή φόρμα
- * λογαριασμού ΔΕΝ μπαίνει εδώ αλλά στον δεύτερο διανομέα
- * (app/ana/[[...slug]]/page.tsx): το lib/security/staticCsp.test.ts το ελέγχει.
- */
-export function generateStaticParams(): { slug: string[] }[] {
-  // Σελίδα ανά αίτημα σε αυτόν τον κατάλογο σταματά το χτίσιμο, αντί να βγει χωρίς το nonce της.
-  return [...PAGES.keys(), ...monthKeysEn()].map(key => ({ slug: prerenderedKey(key).split('/').slice(2) }));
-}
+const metaOf = async (m?: Meta): Promise<Metadata> =>
+  (m?.generateMetadata ? await m.generateMetadata() : m?.metadata) ?? {};
 
 // Ο,τι έκανε ο Next με layout και σελίδα: τα πεδία της σελίδας νικούν.
 // Οι αγγλικές σελίδες με ημερομηνίες (η χρήση στο /en/for-accountants) ανανεώνονται
@@ -204,9 +199,14 @@ export function generateStaticParams(): { slug: string[] }[] {
 export const revalidate = 86400;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return entryMetadata(await entry(params));
+  const { view, frame } = await entry(params);
+  return { ...(await metaOf(frame)), ...(await metaOf(view)) };
 }
 
 export default async function Page({ params }: Props) {
-  return entryPage(await entry(params));
+  const { view, frame } = await entry(params);
+  const V = view.default;
+  if (!frame) return <V />;
+  const F = frame.default;
+  return <F><V /></F>;
 }

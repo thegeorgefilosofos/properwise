@@ -293,7 +293,7 @@ export const PROVIDERS: ProviderGroup[] = [
       // FIX: πάγιο myHome EnterTwo αναπροσαρμόστηκε → 9,00€ (επιβεβαιωμένο, Ιούλιος 2026)
       { id: 'dei_entertwo', priceStatus: 'verified', priceMonth: 'Δεκεμβρίου 2026', raaey: 'power-residential:139', name: 'myHome EnterTwo', badge: 'ΜΠΛΕ', type: 'fixed', kwh_day: 0.145, kwh_night: 0.095, fixed: 8, fixed_ebill: null, undiscounted: { day: 0.145, night: 0.095, fixed: 8 }, contract_months: 24, no_fixed: false, vat: 6, segment: 'residential', desc: 'Σταθερή τιμή. Σύμβαση 24 μηνών.' },
       // ══ ΣΕΠΤΕΜΒΡΙΟΣ 2026, ΑΠΟ ΤΑ ΤΙΜΟΛΟΓΙΑ ΤΗΣ ΔΕΗ ══════════════════════════
-      // Πηγή: λήψη 28/09/2026, από τα
+      // Πηγή: ops.handoffs a41bd5b2 (ομάδα Grok, P1-6, λήψη 28/09/2026), από τα
       // PDF της ΔΕΗ. Ο υπόλοιπος κατάλογος μένει στον έλεγχο του Αυγούστου· γι'
       // αυτό το data/price-sources.json γράφει τα τρία ξεχωριστά.
       //   myHome Online  https://www.dei.gr/media/fbqfayfk/myhome-online-0826.pdf (08.26)
@@ -376,7 +376,7 @@ export const PROVIDERS: ProviderGroup[] = [
       // ── Πράσινο (Γ1 Ειδικό) ───────────────────────────────────────────────
       // Πηγή: https://heron.gr/energy/electricity/gia-to-spiti/basic-home/ (Οκτώβριος
       // 2026). Η τελική προμήθεια 0,14760 δεν άλλαξε· αλλάζει μόνο ο μήνας.
-      // Ανάγνωση στις 04/10/2026.
+      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
       { id: 'heron_basic', priceStatus: 'verified', priceMonth: 'Δεκεμβρίου 2026', raaey: 'power-residential:207', name: 'Basic Home (Γ1 Πράσινο)', badge: 'ΠΡΑΣΙΝΟ', type: 'variable', kwh_day: 0.29883, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.37128, fixed: 5 }, conditions: { price: 'Συνέπεια' }, contract_months: 6, no_fixed: false, vat: 6, segment: 'residential', desc: 'Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας.' },
       { id: 'heron_ena', priceMonth: 'Αυγούστου 2026',            name: 'Ε.ΝΑ (Virtual Net Metering)', badge: 'VNM',   type: 'vnm',      kwh_day: 0.1290,  kwh_night: null, flat_monthly: null, fixed: 7.00,  fixed_ebill: null, contract_months: 0, no_fixed: false, vat: 6, segment: 'residential', desc: 'Εικονική Καθαρή Μέτρηση. Συμμετοχή σε κοινό φωτοβολταϊκό. Χωρίς δέσμευση.' },
       // ── Επαγγελματικά ──────────────────────────────────────────────────
@@ -453,7 +453,7 @@ export const PROVIDERS: ProviderGroup[] = [
       // (Οκτώβριος 2026). Πρώτες 100 kWh 0,225 (το 0,347 διαγραμμένο), από την
       // 101η 0,347, πάγιο 5€. Πριν: 0,1988 ενιαία, πάγιο 6,80€ (Αύγουστος). Η
       // σελίδα δεν γράφει αν η τιμή έχει ΦΠΑ· ο κατάλογος κρατά τον κοινό κανόνα.
-      // Ανάγνωση στις 04/10/2026.
+      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
       { id: 'zen_start', priceStatus: 'verified', priceMonth: 'Δεκεμβρίου 2026', raaey: 'power-residential:171', name: 'Power Home Start (Ειδικό)', badge: 'ΠΡΑΣΙΝΟ', type: 'variable', kwh_day: 0.275, kwh_night: null, kwh_tier2: 0.399, tier2_threshold: 100, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.399, tier2: 0.399, fixed: 5 }, conditions: { price: 'Συνέπεια' }, contract_months: 0, no_fixed: false, vat: 6, segment: 'residential', desc: 'Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας.' },
       // ── ZeNergy, all-in πακέτα, ΟΛΑ τα 5 μεγέθη ─────────────────────────
       // FIX: πριν υπήρχε μόνο 1 πακέτο (49€). Επιβεβαιωμένο 5μελές σύστημα.
@@ -474,7 +474,7 @@ export const PROVIDERS: ProviderGroup[] = [
       // Πηγή: https://energy.elin.gr/media/oo5iuudf/anartisi_timon_power_on-home_green.pdf
       // Η γραμμή του Οκτωβρίου είναι κενή· τελευταίος γεμάτος μήνας ο Σεπτέμβριος
       // 2026, τελική 0,22536 ημέρα και νύχτα, πάγιο 5€. Πριν: 0,1640, πάγιο 7,10€.
-      // Ανάγνωση στις 04/10/2026.
+      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
       { id: 'elin_power_green', priceStatus: 'verified', priceMonth: 'Δεκεμβρίου 2026', raaey: 'power-residential:152', name: 'Power On! Home Green', badge: 'ΠΡΑΣΙΝΟ', type: 'variable', kwh_day: 0.34315, kwh_night: null, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.34315, fixed: 5 }, contract_months: 0, no_fixed: false, vat: 6, segment: 'residential', desc: 'Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας.' },
       { id: 'elin_blue', priceMonth: 'Αυγούστου 2026',        name: 'Home Blue Fixed',       badge: 'ΜΠΛΕ',    type: 'fixed',    kwh_day: 0.1480, kwh_night: null, flat_monthly: null, fixed: 9.90, fixed_ebill: null, contract_months: 12, no_fixed: false, vat: 6, segment: 'residential', desc: 'Σταθερό 12μηνο.' },
       // ── Επαγγελματικά ──────────────────────────────────────────────────
@@ -490,7 +490,7 @@ export const PROVIDERS: ProviderGroup[] = [
       // περιέχουν και ρυθμιζόμενες χρεώσεις: δεν μπαίνουν στο πεδίο προμήθειας.
       // Η βάση 0,1550 δεν έχει πεδίο στον κατάλογο (δύο τιμές ανά τιμολόγιο).
       // Πριν: 0,1861 χωρίς πάγιο (Αύγουστος).
-      // Ανάγνωση στις 04/10/2026.
+      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
       { id: 'volton_green', priceStatus: 'verified', priceMonth: 'Δεκεμβρίου 2026', raaey: 'power-residential:99', name: 'Volton Green Ειδικό', badge: 'ΠΡΑΣΙΝΟ', type: 'variable', kwh_day: 0.32877, kwh_night: null, flat_monthly: null, fixed: 4.9, fixed_ebill: null, undiscounted: { day: 0.359, fixed: 4.9 }, conditions: { price: 'Συνέπεια' }, contract_months: 0, no_fixed: false, vat: 6, segment: 'residential', desc: 'Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας.' },
       { id: 'volton_blue', priceStatus: 'verified', priceMonth: 'Δεκεμβρίου 2026', raaey: 'power-residential:112', notAvailable: true, name: 'Volton Blue Flat 18M', badge: 'ΜΠΛΕ', type: 'fixed', kwh_day: 0.14501, kwh_night: null, flat_monthly: null, fixed: 9.9, fixed_ebill: null, undiscounted: { day: 0.23, fixed: 18 }, conditions: { price: 'Έκπτωση συνέπειας 36,95%', fixed: 'Έκπτωση συνέπειας 45%' }, contract_months: 12, no_fixed: false, vat: 6, segment: 'residential', desc: 'Σταθερή τιμή. Σύμβαση 12 μηνών.' },
       // ── Επαγγελματικά ──────────────────────────────────────────────────
@@ -525,7 +525,7 @@ export const PROVIDERS: ProviderGroup[] = [
       // (Οκτώβριος 2026, χωρίς ΦΠΑ). 0,179 οι πρώτες 100 kWh, 0,339 από την 101η,
       // πάγιο 5€. Υποσημείωση της σελίδας: έκπτωση βάσης 0,16697 στις πρώτες 100
       // και 0,00697 στις υπόλοιπες, ήδη μέσα στις δύο τιμές. Πριν: 0,159 / 0,2155.
-      // Ανάγνωση στις 04/10/2026.
+      // Ανάγνωση της ομάδας Grok στις 04/10/2026, οδηγία ιδιοκτήτη 04/10/2026.
       { id: 'enrw_special', priceStatus: 'verified', priceMonth: 'Δεκεμβρίου 2026', raaey: 'power-residential:2', name: 'Ειδικό Οικιακό', badge: 'ΠΡΑΣΙΝΟ', type: 'variable', kwh_day: 0.259, kwh_night: null, kwh_tier2: 0.399, tier2_threshold: 100, flat_monthly: null, fixed: 5, fixed_ebill: null, undiscounted: { day: 0.259, tier2: 0.399, fixed: 5 }, contract_months: 0, no_fixed: false, vat: 6, segment: 'residential', desc: 'Ειδικό τιμολόγιο, η τιμή ανακοινώνεται κάθε 1η του μήνα. Αορίστου διάρκειας.' },
       // ── Επαγγελματικά ──────────────────────────────────────────────────
       { id: 'enrw_saver_biz', priceStatus: 'verified', priceMonth: 'Δεκεμβρίου 2026', raaey: 'power-business:30', name: 'Reward Saver for Business', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', kwh_day: 0.319, kwh_night: null, flat_monthly: null, fixed: 0, fixed_ebill: null, undiscounted: { day: 0.389, fixed: 0 }, conditions: { price: 'Έκπτωση Συνέπειας 0,070€/kWh' }, contract_months: 12, no_fixed: true, vat: 6, segment: 'business', desc: 'Κυμαινόμενη τιμή. Σύμβαση 12 μηνών.' },

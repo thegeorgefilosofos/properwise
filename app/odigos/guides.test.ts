@@ -5,7 +5,7 @@
 // έλεγχος κρατά ότι κάθε εργαλείο δείχνει τους οδηγούς του και ότι οι «Σχετικοί
 // οδηγοί» μοιράζουν τους συνδέσμους, ώστε κανένας οδηγός να μη μένει ορφανός.
 import { readFileSync } from 'node:fs';
-import { GUIDES, LISTED_GUIDES, GUIDE_GROUPS, guidesForTool, relatedGuides } from './guides';
+import { GUIDES, LISTED_GUIDES, guidesForTool, relatedGuides } from './guides';
 import { HIDDEN_GUIDES } from './hidden';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 
@@ -67,19 +67,6 @@ for (const g of GUIDES) {
 }
 const least = Math.min(...LISTED_GUIDES.map(g => inbound.get(g.href)!));
 ok(`κανένας οδηγός του καταλόγου δεν παίρνει λιγότερους από 3 συνδέσμους από άλλους οδηγούς (ελάχιστο ${least})`, least >= 3);
-
-// ── Οι ομάδες του κόμβου /odigos (27/12/2026) ───────────────────────────
-// Κάθε οδηγός του καταλόγου σε ακριβώς μία ομάδα: νέος οδηγός που δεν μπήκε σε
-// ομάδα δεν θα φαινόταν στον κόμβο. Οδηγός σε δύο ομάδες θα έβγαζε δύο κάρτες με το ίδιο id.
-{
-  const grouped = GUIDE_GROUPS.flatMap(x => x.guides);
-  ok('ομάδες: κανένας οδηγός δύο φορές', new Set(grouped).size === grouped.length);
-  ok('ομάδες: όλοι οι οδηγοί του καταλόγου και μόνο αυτοί',
-    JSON.stringify([...grouped].sort()) === JSON.stringify(LISTED_GUIDES.map(g => g.href).sort()));
-  ok('ομάδες: καμία άδεια', GUIDE_GROUPS.every(x => x.guides.length > 0));
-  // Ο κόμβος /ergaleia δείχνει στις τρεις παλιές άγκυρες.
-  for (const id of ['thema-enoikia', 'thema-enfia', 'thema-agora']) ok(`ομάδες: η άγκυρα ${id} υπάρχει`, GUIDE_GROUPS.some(x => x.id === id));
-}
 
 // ── Κεφαλίδα και υποσέλιδο ───────────────────────────────────────────────
 const chrome = readFileSync('app/PublicChrome.tsx', 'utf8');

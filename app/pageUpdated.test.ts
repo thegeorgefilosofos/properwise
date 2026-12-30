@@ -47,7 +47,7 @@ import { renderToStaticMarkup as html } from 'react-dom/server';
 import { ToolSources } from './PublicChrome';
 import { E2_GUIDE_CHECKED } from '@/lib/tools/e2Odigos';
 import { MORTGAGE_PAGE_UPDATED } from '@/lib/tools/stegastiko';
-import { RENO_PAGE_UPDATED } from '@/lib/tools/renoDate';
+import { regulated } from '@/lib/legal/validity';
 import { HUBS, hubPath, METHOD_PATH } from './thema/hubs';
 import { hubUpdated, METHOD_UPDATED } from './thema/hubDates';
 import { HubPage } from './thema/HubPage';
@@ -75,14 +75,14 @@ const SOURCED: Partial<Record<DatedPage, { from: string; iso: string | null }>> 
   '/anaprosarmogi-enoikiou': { from: 'CPI_CONFIRMED_AT', iso: CPI_CONFIRMED_AT },
   '/exoda-agoras-akinitou': { from: 'PURCHASE_SOURCES_CHECKED', iso: PURCHASE_SOURCES_CHECKED },
   '/ypologismos-stegastikou-daneiou': { from: 'MORTGAGE_PAGE_UPDATED', iso: MORTGAGE_PAGE_UPDATED },
-  '/ypologismos-ekptosis-anakainisis': { from: 'RENO_PAGE_UPDATED', iso: RENO_PAGE_UPDATED },
+  '/ypologismos-ekptosis-anakainisis': { from: "regulated('renovation-39b').checkedAt", iso: regulated('renovation-39b').checkedAt },
   '/symplirosi-e2': { from: 'E2_GUIDE_CHECKED', iso: E2_GUIDE_CHECKED },
   '/trust': { from: 'POLICY_DATE', iso: POLICY_DATE },
   '/privacy': { from: 'POLICY_DATE', iso: POLICY_DATE },
   '/terms': { from: 'POLICY_DATE', iso: POLICY_DATE },
 };
 /** Οι γραμμές με το χέρι: μόνο σελίδες που δεν τυπώνουν ημερομηνία ενημέρωσης. */
-const MANUAL: readonly DatedPage[] = ['/', '/paketa', '/signup', '/logistes', '/sygkrisi-excel-myaade', '/nea', '/typos', '/spiti-mou-3'];
+const MANUAL: readonly DatedPage[] = ['/', '/paketa', '/signup', '/logistes', '/sygkrisi-excel-myaade', '/nea', '/typos'];
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
@@ -125,7 +125,6 @@ const pageOf = (path: string): string =>
     : path === '/nea' ? 'app/nea/view.tsx'
     : path.startsWith('/odigos/') && existsSync(`app${path}/view.tsx`) ? `app${path}/view.tsx`
     : path === '/typos' ? 'app/typos/view.tsx'
-    : path === '/spiti-mou-3' ? 'app/spiti-mou-3/view.tsx'
     : HUB_BY_PATH.has(path) ? 'app/thema/[thema]/view.tsx'
     : /^\/prothesmies\/\d{4}-\d{2}$/.test(path) ? 'app/prothesmies/[mina]/page.tsx'
     // Οδηγός χωρίς page.tsx: τον αποδίδει ο διανομέας (app/odigos/GuideDoc.tsx).

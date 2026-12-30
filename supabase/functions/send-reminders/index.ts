@@ -11,7 +11,6 @@ import { senderFrom, REPLY_TO } from '../_shared/sender.mjs'
 // Ο ΕΝΦΙΑ ΕΙΝΑΙ ΕΝΑ ΕΚΚΑΘΑΡΙΣΤΙΚΟ, ΟΧΙ ΕΝΑ ΑΝΑ ΑΚΙΝΗΤΟ. Οι προθεσμίες γράφονται
 // πλέον μόνες τους σε κάθε ακίνητο· ο ίδιος κανόνας με τη συνδρομή και το push
 // κρατά μία γραμμή ανά `tax:<id>`, ώστε δύο διαμερίσματα να μη δίνουν δύο email.
-import { waitsForConfirm } from '../../../lib/rent/declaredQuiet.ts'
 import { oneTaxCopy } from '../../../lib/calendar/taxOnce.ts'
 // Οι σειρές αναπτύσσονται με την ΙΔΙΑ λογική που δείχνει το ημερολόγιο.
 import { reminderOccurrences, reminderKey, reminderAllowed, incomeSameDayFallback, isIncomeInstalmentSource } from '../../../lib/calendar/recurrence.ts'
@@ -320,8 +319,7 @@ Deno.serve(async (req) => {
       if (odErr) { console.error('[send-reminders] ληξιπρόθεσμες δόσεις:', odErr); skipped++; continue }
       // Μόνο δόσεις με non-null due_date αυστηρά πριν από σήμερα (belt-and-suspenders·
       // η .lt() ήδη αποκλείει NULL due_date στην Postgres).
-      // Και όχι όσες ο ενοικιαστής δήλωσε πληρωμένες τις τελευταίες ημέρες.
-      const overdue = ((overdueRent || []) as RentPaymentsRow[]).filter(r => r.due_date != null && r.due_date < todayStr && !waitsForConfirm(r, Date.now()))
+      const overdue = ((overdueRent || []) as RentPaymentsRow[]).filter(r => r.due_date != null && r.due_date < todayStr)
       if (!overdue.length) continue
 
       const overdueIds = overdue.map(r => r.id)

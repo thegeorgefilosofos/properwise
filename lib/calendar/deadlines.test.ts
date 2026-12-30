@@ -30,7 +30,7 @@ ok(deadlineItems(full)[1].note === '87,45€', 'το ποσό μπαίνει ω�
 {
   const tax = { id: 'e9', property_id: 'p1', title: 'ΕΝΦΙΑ, 4η δόση', event_date: '2026-11-30', amount: 123.45, notes: 'Ελληνική σημείωση', source: 'tax:enfia-instalment-2026-4' };
   const en = deadlineItems({ ...full, events: [...full.events, tax], lang: 'en' });
-  eq(en.map(i => i.title).join('|'), 'Rent|ΔΕΗ|Αλλαγή κλειδαριάς|Συντήρηση καυστήρα|ENFIA: 4th installment',
+  eq(en.map(i => i.title).join('|'), 'Rent|ΔΕΗ|Αλλαγή κλειδαριάς|Συντήρηση καυστήρα|ENFIA: 4th instalment',
     'EN: ενοίκιο και φόρος στα αγγλικά, ό,τι έγραψε ο χρήστης όπως το έγραψε');
   eq(en[4].note, '123,45€', 'EN: η ελληνική σημείωση του φόρου φεύγει, το ποσό μένει σε ελληνική μορφή');
   eq(JSON.stringify(deadlineItems({ ...full, lang: 'el' })), JSON.stringify(deadlineItems(full)), 'ελληνικά: ίδια με χωρίς γλώσσα');

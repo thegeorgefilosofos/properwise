@@ -22,7 +22,7 @@ export const CALENDAR_EN = {
     imported: 'The events weren’t imported', expense: 'The expense wasn’t added to Expenses', moved: 'The move wasn’t saved',
     series: 'The series wasn’t updated', exception: 'The change for that day wasn’t saved', dayRemoved: 'The day wasn’t removed from the series',
     cutDate: 'The series wasn’t cut at the right date', newSeries: 'The new series wasn’t created', completion: 'The completion wasn’t saved',
-    status: 'The status wasn’t saved', restClosed: 'The other installments weren’t closed', expenseRemoved: 'The expense wasn’t deleted',
+    status: 'The status wasn’t saved', restClosed: 'The other instalments weren’t closed', expenseRemoved: 'The expense wasn’t deleted',
     deleted: 'The event wasn’t deleted', seriesDeleted: 'The series wasn’t deleted', cut: 'The series wasn’t cut',
     bulkPaid: 'The events weren’t marked as paid', bulkDeleted: 'The events weren’t deleted',
   } as Record<string, string>,
@@ -52,7 +52,7 @@ export const CALENDAR_EN = {
   imported: (n: number) => `Imported ${count(n, 'event', 'events')}.`,
   fileUnread: 'The file couldn’t be read.',
   notSaved: 'The event wasn’t saved. Try again.',
-  allPaid: ['Was all the tax paid?', (n: number) => `If you paid in one go, the other installments of the same return close too (${f.fn(n)}). If you pay in installments, leave them open.`, 'Close the others', 'I pay in installments'] as const,
+  allPaid: ['Was all the tax paid?', (n: number) => `If you paid in one go, the other instalments of the same return close too (${f.fn(n)}). If you pay in instalments, leave them open.`, 'Close the others', 'I pay in instalments'] as const,
   delExpense: ['Delete the expense too?', 'The payment had also been added to the property’s expenses from the reminder.', 'Delete expense'] as const,
   delOne: 'Delete event?',
   delMany: (n: number) => `Delete ${count(n, 'event', 'events')}?`,
@@ -83,7 +83,7 @@ export const CALENDAR_EN = {
   copied: 'Copied', copy: 'Copy',
   sub: {
     title: 'Live subscription',
-    subtitle: 'Connect once and your calendar updates by itself, in Google, Apple or Outlook. It carries all your properties: events, bills coming due, rent installments and to-dos with a deadline.',
+    subtitle: 'Connect once and your calendar updates by itself, in Google, Apple or Outlook. It carries all your properties: events, bills coming due, rent instalments and to-dos with a deadline.',
     creating: 'Creating the link…',
     link: 'Subscription link',
     linkHint: 'A personal link: it shows all your properties, with the event names. Don’t share it.',
@@ -93,7 +93,7 @@ export const CALENDAR_EN = {
   },
   feed: {
     title: 'Deadlines calendar',
-    desc: 'Bills, rent installments, to-dos and events, in your phone’s or computer’s calendar. You add it once and it updates by itself.',
+    desc: 'Bills, rent instalments, to-dos and events, in your phone’s or computer’s calendar. You add it once and it updates by itself.',
     unavailable: 'Your account doesn’t have a calendar address yet.',
     hint: 'Anyone with the address can read your deadlines. They can’t change anything, and you can cancel it here at any time. It also expires by itself.',
     rotateHint: 'The current address stops answering at once, on every device where it was added.',
@@ -137,7 +137,7 @@ export const CALENDAR_EN = {
     leases: { label: 'Rent and leases', unit: (n: number) => count(n, 'tenant', 'tenants'), empty: 'No tenants yet' },
     bookings: { label: 'Bookings', unit: (n: number) => count(n, 'booking', 'bookings'), empty: 'No bookings yet' },
     tax: { label: 'Tax (AADE)', unit: (n: number) => count(n, 'deadline', 'deadlines'), empty: 'No deadlines coming up' },
-    loans: { label: 'Loan installments', unit: (n: number) => count(n, 'loan', 'loans'), empty: 'You haven’t added a loan' },
+    loans: { label: 'Loan instalments', unit: (n: number) => count(n, 'loan', 'loans'), empty: 'You haven’t added a loan' },
     bills: { label: 'Bills', unit: (n: number) => count(n, 'bill', 'bills'), empty: 'You haven’t added a bill' },
     maintenance: { label: 'Maintenance', unit: (n: number) => count(n, 'job', 'jobs'), empty: 'No maintenance jobs' },
   } as Record<string, { label: string; unit: (n: number) => string; empty: string }>,
@@ -150,7 +150,7 @@ export const CALENDAR_EN = {
   updated: (n: number) => `Updated · ${f.fn(n)}`,
   dimNote: 'The faded sources don’t have data to pull in yet. As soon as you add the first entry, they light up by themselves.',
   taxNote: 'Tax deadlines come in by themselves, every morning and whenever you change the property. “Tax (AADE)” here refreshes them at once.',
-  taxBasis: 'They are based on AADE’s framework (ENFIA issue and installments, returns), in Greek. Double-check:',
+  taxBasis: 'They are based on AADE’s framework (ENFIA issue and instalments, returns), in Greek. Double-check:',
 };
 
 export type CalendarEn = typeof CALENDAR_EN;

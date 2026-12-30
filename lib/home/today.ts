@@ -74,9 +74,8 @@ export function todayActions(input: TodayInput): TodayAction[] {
   const tap = input.rentTap;
   if (tap) {
     const d = daysFromToday(tap.due, input.today);
-    // Δηλωμένη από τον ενοικιαστή: ανεβαίνει πάντα και μπροστά, όσο μακριά κι αν λήγει.
-    if (tap.declared || d == null || d <= horizon) {
-      out.push({ a: { kind: 'rent-tap', key: `rent:${tap.id}`, tap, daysLeft: d }, overdue: !!tap.declared || (d != null && d < 0), days: d ?? 0, money: true, order: tap.declared ? -1 : order++ });
+    if (d == null || d <= horizon) {
+      out.push({ a: { kind: 'rent-tap', key: `rent:${tap.id}`, tap, daysLeft: d }, overdue: d != null && d < 0, days: d ?? 0, money: true, order: order++ });
     }
   }
 

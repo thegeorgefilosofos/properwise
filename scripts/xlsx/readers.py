@@ -48,8 +48,6 @@ def main(out):
         # ΚΑΘΕ ΦΥΛΛΟ ΜΕ ΖΩΝΗ ΤΙΤΛΟΥ ΚΟΥΒΑΛΑ ΤΟ ΣΗΜΑ, ΑΚΡΙΒΩΣ ΕΝΑ.
         sheets, marked, bad = 0, 0, []
         for ws in wb.worksheets:
-            if ws.sheet_state != 'visible':
-                continue  # κρυφό φύλλο με τιμές λίστας: δεν το βλέπει κανείς
             sheets += 1
             n = len(getattr(ws, '_images', []))
             if n == 1:

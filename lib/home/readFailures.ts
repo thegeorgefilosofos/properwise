@@ -102,12 +102,11 @@ export const trustedInsight = (id: string, failed: readonly string[]): boolean =
 
 /**
  * Οι υποχρεώσεις βγαίνουν από ΠΑΡΟΥΣΙΑ δεδομένων (μίσθωση, ασφάλεια,
- * συντήρηση): μια αποτυχία τις κρύβει, δεν τις επινοεί. Εξαίρεση όσες σβήνουν
- * όταν ΚΛΕΙΣΟΥΝ: οι δηλώσεις μίσθωσης και λύσης και οι φορολογικές προθεσμίες.
+ * συντήρηση): μια αποτυχία τις κρύβει, δεν τις επινοεί. Εξαίρεση οι δύο που
+ * σβήνουν όταν ΚΛΕΙΣΟΥΝ: η δήλωση μίσθωσης και οι φορολογικές προθεσμίες.
  */
 export function trustedObligation(o: { id: string; category?: string }, failed: readonly string[]): boolean {
   if (o.category === 'tax') return !failed.includes(TAX_DEADLINES_AREA)
-  if (o.id === 'lease_decl') return !failed.includes(LEASE_DECL_AREA) && !failed.includes(TAX_DEADLINES_AREA)
-  if (o.id.startsWith('lease_termination')) return !failed.includes(TAX_DEADLINES_AREA)
+  if (o.id === 'lease_decl') return !failed.includes(LEASE_DECL_AREA)
   return true
 }

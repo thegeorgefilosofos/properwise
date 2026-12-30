@@ -25,7 +25,7 @@ import {
   loadMemories, addMemory, removeMemory, clearMemories,
   normalizeBookTime, resolveBookDate, KNOWLEDGE_PACKS, packsFor,
   ACTION_TAB, actionReachable, planBriefing,
-  actionAllowed, SETUP_ACTIONS, SETUP_CONTEXT, historyId, STABLE_KNOWLEDGE,
+  actionAllowed, SETUP_ACTIONS, SETUP_CONTEXT, historyId,
 } from './assistantPersona';
 import { noaLines } from '@/lib/assistant/noaAddress';
 const SETUP_REFUSAL = noaLines(false).setupRefusal;
@@ -1076,32 +1076,6 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   // Το Χαρτοφυλάκιο ανοίγει με πακέτο ιδιώτη· η συγκεντρωτική εικόνα με επαγγελματικό.
   ok('χαρτοφυλάκιο: η λέξη-κλειδί με το σωστό πακέτο', p.includes(`«χαρτοφυλάκιο»/«xartofylakio» ανοίγουν με «${PLANS[TAB_MIN_PLAN.portfolio].name}» (η συγκεντρωτική εικόνα με «${PLANS[FEATURE_MIN_PLAN.portfolio].name}»)`));
   ok('ύφος: καμία παύλη «—» στην ταυτότητα', !/ταυτότητα — |καθαρά — /.test(p));
-}
-
-// ── myDATA: Η ΝΟΑ ΔΕΝ ΤΟ ΔΙΑΒΑΖΕΙ (έλεγχος 23/12/2026) ───────────────────────
-// Η σύνδεση myDATA τρέχει στη συνάρτηση `mydata-sync` και γράφει στα
-// Εισερχόμενα· κανένα εργαλείο της Νόας δεν φτάνει στην ΑΑΔΕ. Χωρίς ρητή γραμμή
-// στη γνώση της, το μοντέλο απαντούσε στο «έφερες τα παραστατικά από το
-// myDATA;» με εικασία. Εδώ φυλάγεται ότι το λέει καθαρά και ότι κανένα εργαλείο
-// ούτε καμία φράση της γνώσης δεν της δίνει τέτοια ικανότητα.
-{
-  const k = STABLE_KNOWLEDGE;
-  ok('myDATA: η γνώση λέει ρητά ότι η Νόα δεν διαβάζει το myDATA', k.includes('ΔΕΝ διαβάζεις το myDATA'));
-  ok('myDATA: και ότι δεν μιλά με την ΑΑΔΕ', /ΔΕΝ διαβάζεις το myDATA και δεν μιλάς με την ΑΑΔΕ/.test(k));
-  ok('myDATA: καμία φράση που της δίνει πρόσβαση', !/(μπορείς|μπορεί η Νόα|θα) (να )?(διαβάσεις|δεις|φέρεις|ελέγξεις|τραβήξεις)[^.]{0,40}myDATA/i.test(k));
-  ok('myDATA: πού βρίσκει ο χρήστης ό,τι ήρθε', /myDATA[^\n]*Εισερχόμενα/.test(k));
-  const toolsSrc = readFileSync('lib/assistant/tools.ts', 'utf8');
-  ok('myDATA: κανένα εργαλείο της Νόας δεν αγγίζει myDATA ή ΑΑΔΕ', !/mydata|mydatapi|aade\.gr/i.test(toolsSrc));
-}
-
-// ── Οι κενές γραμμές της απάντησης μένουν (29/12/2026) ──────────────────────
-// Ο καθαρισμός των κωδικών έκανε κάθε «\n\n» ένα κενό: οι παράγραφοι κολλούσαν
-// και το πρώτο βήμα μιας αριθμημένης λίστας έμπαινε μέσα στην πρόταση από πάνω.
-{
-  const r = parseAction('Το ενοίκιο έληξε.\n\n1. Στείλε εξώδικο.\n2. Περίμενε.\n\nΤέλος. [[go:tenant]]', 'p1');
-  ok('παράγραφοι: οι κενές γραμμές μένουν', r.clean === 'Το ενοίκιο έληξε.\n\n1. Στείλε εξώδικο.\n2. Περίμενε.\n\nΤέλος.');
-  ok('παράγραφοι: ο κωδικός στη μέση δεν αφήνει διπλό κενό', parseAction('Δες [[go:tenant]] τώρα.', 'p1').clean === 'Δες τώρα.');
-  ok('παράγραφοι: ο κωδικός σε δική του γραμμή δεν αφήνει κενό', parseAction('Α.\n\n[[go:tenant]]\n\nΒ.', 'p1').clean === 'Α.\n\nΒ.');
 }
 
 console.log(`\nassistantPersona.ts, ${passed} passed, ${failed} failed (σύνολο ${passed + failed})`);

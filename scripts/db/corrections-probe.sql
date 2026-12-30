@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
---  ΟΙ ΔΙΟΡΘΩΣΕΙΣ ΦΤΑΝΟΥΝ ΣΕ ΟΣΟΥΣ ΑΦΟΡΟΥΝ, ΜΙΑ ΦΟΡΑ (20261222130000, 20261222140000, 20261227150000, 20261227160000)
+--  ΟΙ ΔΙΟΡΘΩΣΕΙΣ ΦΤΑΝΟΥΝ ΣΕ ΟΣΟΥΣ ΑΦΟΡΟΥΝ, ΜΙΑ ΦΟΡΑ (20261222130000, 20261222140000)
 -- ─────────────────────────────────────────────────────────────────────────
 --  «Αν βρεθεί λάθος δικό μας, το διορθώνουμε και σε ειδοποιούμε.» Εδώ, σε
 --  πραγματικό Postgres και σε κλώνο (scripts/db-replay.sh), γιατί γράφει:
@@ -88,8 +88,6 @@ begin
   insert into public.tenants (user_id, full_name) values (p, 'Ενοικιαστής');
   insert into public.loans (user_id) values (l);
 
-  -- Οι πραγματικές διορθώσεις των μεταβάσεων δεν μετρούν στα αναμενόμενα (η συναλλαγή αναιρείται).
-  delete from public.corrections;
   insert into public.corrections (id, published_at, area, summary_el, summary_en, source, source_url, created_by) values
     (c_enfia, now() - interval '2 days', 'enfia', 'Ο ΕΝΦΙΑ οικοπέδου διορθώθηκε.', 'Plot ENFIA was corrected.', 'ν. 4223/2013', 'https://www.aade.gr/', 'probe'),
     (c_rent,  now() - interval '2 days', 'rent_tax', 'Η κλίμακα ενοικίων διορθώθηκε.', 'Rental brackets were corrected.', 'ν. 5246/2025', null, 'probe'),
@@ -111,8 +109,6 @@ begin
   exception when check_violation then null;
   end;
   update public.corrections set source_en = 'Law 4223/2013' where id = c_enfia;
-  -- Προεπιλογή: καμία διόρθωση δεν φεύγει με email (20261227150000).
-  if exists (select 1 from public.corrections where send_email) then raise exception 'ΔΙΟΡΘΩΣΕΙΣ: διόρθωση με email χωρίς ρητή επιλογή'; end if;
   begin
     update public.corrections set source_en = '   ' where id = c_rent;
     raise exception 'ΔΙΟΡΘΩΣΕΙΣ: κενή αγγλική πηγή πέρασε τον περιορισμό';
@@ -189,14 +185,6 @@ begin
   if v_n <> 0 then raise exception 'ΔΙΟΡΘΩΣΕΙΣ: email μπήκε στην ουρά με emails_live = 0 (%)', v_n; end if;
   update public.cron_secrets set secret = '1' where name = 'emails_live';
   raise notice 'probe: κανένα email διόρθωσης πριν ανοίξει το emails_live';
-
-  -- ── Email: μόνο όσες το ζητούν ρητά ─────────────────────────────────────
-  v_n := public.correction_notice_enqueue();
-  if v_n <> 0 or exists (select 1 from public.email_outbox where copy_id = 'correction_notice') then
-    raise exception 'ΔΙΟΡΘΩΣΕΙΣ: email χωρίς send_email (%)', v_n;
-  end if;
-  update public.corrections set send_email = true;
-  raise notice 'probe: χωρίς send_email καμία διόρθωση δεν μπαίνει στην ουρά';
 
   -- ── Email: ένα ανά διόρθωση και χρήστη, ποτέ δεύτερο ────────────────────
   v_n := public.correction_notice_enqueue();

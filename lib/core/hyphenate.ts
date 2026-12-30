@@ -392,11 +392,6 @@ const REF_RULES: Array<[RegExp, string]> = [
   [/ · /g, `${NB}· `],
   // · οι αγγλικοί οδηγοί: «100» στο τέλος γραμμής και «m²» στην επόμενη.
   [/(\d) (?=(?:m²|sq m|nights?|months?|years?|days?)(?!\p{L}))/gu, `$1${NB}`],
-  // · Η ΑΓΓΛΙΚΗ ΠΑΡΑΠΟΜΠΗ ΚΑΙ Η ΗΜΕΡΟΜΗΝΙΑ (29/12/2026), όπως το «άρθρο 39» πιο πάνω:
-  //   «Article» / «1(1)», «Law» / «5219/2025», «form» / «E9», «15» / «September».
-  [/\b(Articles?|Law|Laws|Section|Category|[Ff]orm|p\.|pp\.)[ \t]+(?=[\dA-E])/g, `$1${NB}`],
-  [/\bGazette ([A-D])[ \t]+(?=\d)/g, `Gazette $1${NB}`],
-  [/(\d) (?=(?:January|February|March|April|May|June|July|August|September|October|November|December)\b)/g, `$1${NB}`],
   // · «Article 39(3)(a)»: ο περιηγητής σπάει ανάμεσα σε «)» και «(»· στα 320
   //   το «(a)» έπεφτε στην επόμενη γραμμή. Μόνο όταν οι παρενθέσεις ακουμπούν.
   [/(?<=\d\))(?=\([\p{L}\d]{1,3}\))/gu, WJ],

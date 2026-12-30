@@ -26,9 +26,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { UserPropertiesRow } from '@/lib/supabase/tables';
 // ΤΟ `row` ΠΑΙΡΝΕΙ ΨΕΥΔΩΝΥΜΟ: το αρχείο έχει ήδη παραμέτρους με το όνομα `row`
 // στις εγγραφές (`add`).
-import { shortTermCountOf, type TaxpayerProperty } from '@/lib/accounting/taxpayer';
-import { taxpayerScope } from '@/lib/facts/taxpayer';
-import type { StatusRow } from '@/lib/property/status';
 import { read, readOne, row as readRow, type ReadResult, type ReadOneResult } from './read';
 import { forInsert } from './notNull';
 
@@ -153,22 +150,12 @@ export function query<T = Record<string, unknown>>(db: Db, userId: string, colum
   return db.from(TABLE).select<string, T>(columns).eq('user_id', userId);
 }
 
-/**
- * Πόσα βραχυχρόνια έχει ο φορολογούμενος αυτού του ακινήτου, με την ίδια μέτρηση
- * παντού (`shortTermCountOf`). Ηταν ερώτημα στο `rental_mode = 'short_term'` όλου
- * του λογαριασμού: έχανε όσα κρατούν σκέτο `status_detail = 'seasonal'` και
- * ένωνε ιδιοκτήτες-πελάτες. Σε σφάλμα ανάγνωσης 0, όπως πριν.
- */
-export async function shortTermCountFor(
-  db: Db, userId: string, propertyId: string, profileType: 'individual' | 'professional' | undefined,
-): Promise<number> {
-  const [props, owners] = await Promise.all([
-    read<TaxpayerProperty & StatusRow>(db.from(TABLE).select('id,rental_mode,status_detail,client_id').eq('user_id', userId)),
-    profileType === 'professional'
-      ? db.from('clients').select('id').eq('user_id', userId).eq('type', 'owner') : Promise.resolve({ data: null, error: null }),
-  ]);
-  const ownerIds = owners.data ? new Set((owners.data as { id: string }[]).map(r => r.id)) : null;
-  return shortTermCountOf(props.rows, propertyId, taxpayerScope(profileType, ownerIds));
+/** Πόσα ακίνητα του χρήστη είναι σε βραχυχρόνια μίσθωση. */
+export async function countShortTerm(db: Db, userId: string): Promise<number> {
+  const { count: n } = await db.from(TABLE)
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId).eq('rental_mode', 'short_term');
+  return n ?? 0;
 }
 
 /**

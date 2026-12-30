@@ -94,7 +94,7 @@ export const LIFECYCLE: Record<string, CopyFn> = {
         preheader: 'Accept only if you know the sender.',
         footerNote: `You received this message because the account ${mail || 'of a user'} entered this address in PROPERWISE.${who ? ` ${esc(who)}.` : ''}`
           + ' Legal basis: the sender’s legitimate interest in contacting you about the file of your properties (Article 6(1)(f) GDPR).'
-          + ' You can object. If you have an account, answering “No” in Accounting means you won’t get another invitation from this sender; we keep only your address to honor that, until you delete your account.'
+          + ' You can object. If you have an account, answering “No” in Accounting means you won’t get another invitation from this sender; we keep only your address to honour that, until you delete your account.'
           + ` With or without an account, reply to this message or write to <a class="lnk" href="mailto:${escAttr(SUPPORT_EMAIL)}" style="color:inherit;text-decoration:underline;">${esc(SUPPORT_EMAIL)}</a>: you won’t get an invitation from any sender again and we keep only a fingerprint of your address, not the address itself.`
           + ` If you don’t reply, your address is erased from invitations in ${ACCOUNTANT_INVITE_RETENTION_DAYS} days. <a class="lnk" href="${escAttr(privacy)}" style="color:inherit;text-decoration:underline;">Privacy policy</a>`,
         bodyHtml: eyebrow('Access request') + h('Someone is asking to see your file') + hi(c)

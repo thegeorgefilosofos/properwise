@@ -16,7 +16,7 @@ import { athensToday } from '@/lib/core/time';
 import { fe, feWhole, fn } from '@/lib/core/format';
 import {
   renovationCredit, RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_MATERIALS_SHARE,
-  RENO_39B_TO, RENO_39B_LAW,
+  RENO_39B_FROM, RENO_39B_TO, RENO_39B_LAW, RENO_39B_KYA, RENO_39B_KYA_NOTE,
 } from '@/lib/accounting/renovation39b';
 import { regulated } from '@/lib/legal/validity';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
@@ -31,7 +31,6 @@ import { ToolRead } from '../ToolRead';
 import type { GlanceFact } from '../Glance';
 import { RenoCalculator } from './RenoCalculator';
 import { PATH } from './spec';
-import { RENO_RULES_FAQ } from './faq';
 
 const URL = siteUrl(PATH);
 const CHECKED = regulated('renovation-39b').checkedAt;
@@ -65,7 +64,12 @@ const FAQ: FaqItem[] = [
     a: `Τα υλικά μετρούν έως ${SHARE} της αξίας των υπηρεσιών. Με υπηρεσίες ${feWhole(EX.services)}, μετρούν υλικά έως `
      + `${fe(R.materialsCounted)}.`,
   },
-  ...RENO_RULES_FAQ,
+  {
+    q: 'Για ποιες δαπάνες ισχύει η έκπτωση φόρου ανακαίνισης;',
+    a: `Για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}, με τιμολόγιο στο ΑΦΜ του ιδιοκτήτη, ηλεκτρονική πληρωμή `
+     + `και πάροχο με φορολογική κατοικία ή μόνιμη εγκατάσταση στην Ελλάδα (${RENO_39B_KYA}). Δεν εκπίπτει `
+     + `ταυτόχρονα ως επιχειρηματική δαπάνη. ${RENO_39B_KYA_NOTE}`,
+  },
   TOOL_PRIVACY_FAQ,
 ];
 
@@ -92,7 +96,7 @@ export default function Page() {
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
-      <PublicHeader current="ergaleia" entry="calculator" />
+      <PublicHeader />
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -101,7 +105,7 @@ export default function Page() {
 
         <Suspense fallback={<div style={{ minHeight: 560 }} aria-hidden/>}>
           <RenoCalculator today={today} cta={
-            <ToolCta tool="/ypologismos-ekptosis-anakainisis" title="Η έκπτωση σε κάθε δήλωση, χωρίς ξαναϋπολογισμό"
+            <ToolCta title="Η έκπτωση σε κάθε δήλωση, χωρίς ξαναϋπολογισμό"
               body="Το PROPERWISE κρατά τα τιμολόγια της ανακαίνισης στο ακίνητο, ελέγχει αν πληρώθηκαν ηλεκτρονικά και τα δίνει έτοιμα στον λογιστή κάθε χρόνο."/>
           }/>
         </Suspense>
@@ -131,8 +135,8 @@ export default function Page() {
           <p className="po-just" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>{hy(<>
             Ο υπολογιστής δίνει το ποσό· ο οδηγός{' '}
             <Link href={guide.href} className="lp-link" style={LINK}>{guide.title}</Link>{' '}
-            εξηγεί ποιες εργασίες είναι επιλέξιμες, τι γράφει η απόδειξη και πότε συμφέρει η
-            επιδότηση αντί για την έκπτωση. Τι μένει από το ενοίκιο μετά τον φόρο το δείχνει ο{' '}
+            εξηγεί ποιες εργασίες είναι επιλέξιμες, τι ζητά η ΑΑΔΕ για τα τιμολόγια και πώς συνδυάζεται με το
+            πρόγραμμα επιδότησης. Τι μένει από το ενοίκιο μετά τον φόρο το δείχνει ο{' '}
             <Link href="/ypologismos-forou-enoikion" className="lp-link" style={LINK}>υπολογισμός φόρου ενοικίων</Link>.
           </>)}</p>
           <ToolOnwardLinks />
@@ -141,7 +145,7 @@ export default function Page() {
         <ToolGuides tool="/ypologismos-ekptosis-anakainisis" />
         </ToolRead>
       </main>
-      <PublicFooter entry="calculator" />
+      <PublicFooter />
     </div>
   );
 }

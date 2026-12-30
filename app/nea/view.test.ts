@@ -13,8 +13,6 @@
 //      Νόα· «Σύντομα» όσο η σημαία είναι κλειστή· κανένα ποσό στα Εισερχόμενα.
 //   6. Το «απ’ όσο γνωρίζουμε» αφαιρέθηκε με απόφαση ιδιοκτήτη (21/12/2026)· ο
 //      ισχυρισμός του myDATA φαίνεται αμέσως κάτω από τον τίτλο, όχι σε μετα-δεδομένα.
-//   8. Τα αγγλικά (/en/whats-new) δίπλα στα ελληνικά: κάθε ανακοίνωση με αγγλική κάρτα
-//      ίδιου σχήματος, καμία ελληνική λέξη στην αγγλική σελίδα.
 //   7. Ένα μπλε κουμπί, προς την εγγραφή με `?from=nea`. Ελληνικά με τους κανόνες.
 // ═══════════════════════════════════════════════════════════════════════════
 import { createElement, type ComponentType } from 'react';
@@ -32,10 +30,7 @@ import { siteCatalog, catalogEntries } from '../siteCatalog';
 import { PublicFooter } from '../PublicChrome';
 import { PAGE_UPDATED } from '../pageUpdated';
 import { NEA_PATH, NEA_INTERNAL, NEA_UPDATED } from './path';
-import { LAUNCHES, MCP, MYDATA, MCP_TOOLS, MCP_TOOL_LABEL, MCP_TOOL_LABEL_EN, PROOF, PROOF_EN, sourceWords, sourceWordsEn, TAG_EN } from './entries';
-import * as enPage from '../en/whats-new/view';
-import { fmtFor } from '@/lib/core/format';
-import { signupCtaEn } from '@/lib/billing/trialOffer';
+import { LAUNCHES, MCP, MYDATA, MCP_TOOLS, MCP_TOOL_LABEL, PROOF, sourceWords } from './entries';
 import { TRADEMARKS, VERIFIED } from './view';
 import { taxLimitAsOf } from '@/lib/facts/taxLimits';
 import { DEMO_PROPERTY, demoExpenses } from '@/lib/demo/sample';
@@ -134,31 +129,6 @@ async function main() {
   ok('ΕΝΦΙΑ με κεφαλαία', !/ενφια/i.test(t.replace(/ΕΝΦΙΑ/g, '')));
   ok('χωρίς κόμμα πριν από «και»', !/,\s*(και|κι)(?!\p{L})/u.test(t));
   ok('χωρίς μακριά παύλα', !t.includes(String.fromCharCode(0x2014)));
-
-  // ── 8. ΤΑ ΑΓΓΛΙΚΑ ΔΙΠΛΑ ΣΤΑ ΕΛΛΗΝΙΚΑ ─────────────────────────────────────────
-  const GREEK = /\p{Script=Greek}/u;
-  for (const l of LAUNCHES) {
-    const e = l.en as typeof l.en | undefined;
-    ok(`en «${l.id}»: υπάρχει αγγλική κάρτα`, !!e);
-    if (!e) continue;
-    ok(`en «${l.id}»: τίτλος, κείμενο και τρεις φράσεις των 2 έως 6 λέξεων, χωρίς ελληνικά`, !!e.title && !!e.text === !!l.text
-      && e.gains.length === l.gains.length && e.gains.every(g => { const n = g.split(/\s+/).length; return n >= 2 && n <= 6; })
-      && ![e.title, e.text ?? '', e.when ?? '', e.linkLabel ?? '', ...e.gains].some(x => GREEK.test(x)));
-    ok(`en «${l.id}»: ημερομηνία και σύνδεσμος όπου έχουν και τα ελληνικά, με το ίδιο έτος`,
-      !!e.when === !!l.when && !!e.linkLabel === !!l.link && /\d{4}/.exec(e.when ?? '')?.[0] === /\d{4}/.exec(l.when ?? '')?.[0]);
-  }
-  ok('en: κάθε εργαλείο και κάθε σήμα έχει όνομα', MCP_TOOLS.every(id => !!MCP_TOOL_LABEL_EN[id]) && Object.keys(MCP_TOOL_LABEL_EN).length === MCP_TOOLS.length && LAUNCHES.every(l => !!TAG_EN[l.tag]));
-  ok('en: η λωρίδα απόδειξης με τα ίδια γεγονότα', PROOF_EN.length === PROOF.length && PROOF_EN[0] === `${MCP_TOOLS.length} calculations`);
-  const enHtml = renderToStaticMarkup(createElement(enPage.default));
-  const main = /<main\b[\s\S]*<\/main>/.exec(enHtml)?.[0] ?? '';
-  const et = visible(main);
-  ok(`en: καμία ελληνική λέξη στη σελίδα (${/\S*\p{Script=Greek}+\S*/u.exec(et)?.[0] ?? 'καμία'})`, main.length > 0 && !GREEK.test(et));
-  ok('en: ίδιες κάρτες με την ίδια σειρά, ένα H1', [...main.matchAll(/<article id="([a-z0-9-]+)"/g)].map(x => x[1]).join() === shown.join() && (enHtml.match(/<h1\b/g) ?? []).length === 1);
-  ok(`en: το ποσό από την ίδια μηχανή (${fmtFor('en').fe(r.annual)})`, et.includes(fmtFor('en').fe(r.annual)));
-  ok('en: «verified» με την ίδια συνθήκη', et.includes(sourceWordsEn(VERIFIED)) && !sourceWordsEn(false).includes('verified'));
-  ok('en: το κουμπί των αγγλικών σελίδων προς /en/signup?from=nea', new RegExp(`href="/en/signup\\?from=nea"[^>]*>${signupCtaEn()}<`).test(main));
-  ok('en: canonical προς τον εαυτό της', (enPage.metadata.alternates as { canonical?: string } | undefined)?.canonical === `${SITE}/en/whats-new`);
-  ok('en: οι σύνδεσμοι μένουν στα αγγλικά', [...main.matchAll(/href="(\/[^"]*)"/g)].every(x => x[1].startsWith('/en')));
 
   if (fail) { console.error(`✗ nea: ${fail} απέτυχαν από ${pass + fail}`); process.exit(1); }
   console.log(`✓ nea: ${pass} έλεγχοι πέρασαν`);

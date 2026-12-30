@@ -13,7 +13,7 @@ export const CONTACTS_EN = {
   groups: {
     advisors: 'Advisors', authorities: 'Public services', electricity: 'Energy and water', telecom: 'Phone and internet',
     banks: 'Banks and finance', insurance: 'Insurance companies', real_estate: 'Agents and valuation', technical: 'Technicians and trades',
-    outdoor: 'Outdoor areas and services', tenants: 'Tenants and neighbors', others: 'Others',
+    outdoor: 'Outdoor areas and services', tenants: 'Tenants and neighbours', others: 'Others',
   } as Record<string, string | undefined>,
   roles: {
     accountant: 'Accountant', lawyer: 'Lawyer', notary: 'Notary',
@@ -32,7 +32,7 @@ export const CONTACTS_EN = {
     tiles: 'Tiler / Marble', aluminum: 'Aluminium / Window frames', locksmith: 'Locksmith', welder: 'Metalworker / Welder', elevator: 'Lift',
     solar: 'Solar / Photovoltaics', insulation: 'Insulation', roofing: 'Roof / Roofing', alarm: 'Alarm / CCTV', network: 'Networks / Telephony', general_tech: 'Handyman',
     gardener: 'Gardener', pool: 'Pool maintenance', pest: 'Pest control', cleaning: 'Cleaning', cleaning_ext: 'Outdoor cleaning', security: 'Security / Guarding',
-    tenant: 'Tenant', prev_tenant: 'Former tenant', neighbor: 'Neighbor', other: 'Other',
+    tenant: 'Tenant', prev_tenant: 'Former tenant', neighbor: 'Neighbour', other: 'Other',
   } as Record<string, string>,
   /** Τα πεδία της επαφής (CONTACT_FIELDS): όνομα και «γιατί το ζητάμε». */
   fields: {
@@ -152,7 +152,7 @@ export const CONTACTS_EN = {
   contactAndPayments: 'Contact and payments',
   acceptsPaymentWithIris: 'Accepts payment with IRIS',
   partnerDetails: 'Partner details',
-  centralHeatingSpecialist: 'Central heating specializt',
+  centralHeatingSpecialist: 'Central heating specialist',
   streetNumberTown: 'Street, number, town',
   aSpecificProperty: 'A specific property',
   property: 'Property',
