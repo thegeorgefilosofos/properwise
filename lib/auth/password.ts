@@ -85,3 +85,82 @@ export function checkPassword(pw: string): PasswordResult {
   const score = checks.filter(c => c.ok).length
   return { checks, score, ok: score === checks.length && !common, common }
 }
+
+// ═══ Ο ΚΑΝΟΝΑΣ ΛΕΓΕΤΑΙ ΠΡΙΝ, Η ΑΠΟΡΡΙΨΗ ΛΕΕΙ ΤΙ ΛΕΙΠΕΙ (23/12/2026) ═════════
+// Το χωνί της 23/12: κινητό, ένα «invalid» στην πρώτη υποβολή και καμία
+// δεύτερη. Ο κανόνας φαινόταν μόνο ΑΦΟΥ γραφτεί ο πρώτος χαρακτήρας και η
+// απόρριψη έλεγε «δεν πληροί όλες τις προϋποθέσεις» κάτω από λίστα πέντε
+// γραμμών. Ο κανόνας του διακομιστή δεν αλλάζει από εδώ (η Auth τον επιβάλλει,
+// βλ. την κεφαλίδα): αλλάζει μόνο το πότε και το πώς λέγεται.
+
+/** Ο κανόνας σε μία πρόταση, ορατός κάτω από το πεδίο πριν από την πληκτρολόγηση. */
+export const PASSWORD_RULE = `Τουλάχιστον ${PASSWORD_MIN_LENGTH} χαρακτήρες με κεφαλαίο και πεζό λατινικό γράμμα, αριθμό και σύμβολο.`
+
+/**
+ * Για τη γεννήτρια κωδικών του Safari και του iCloud Keychain (`passwordrules`):
+ * ο κωδικός που προτείνει το iPhone περνά τον κανόνα με την πρώτη.
+ */
+export const PASSWORD_RULES_ATTR = `minlength: ${PASSWORD_MIN_LENGTH}; required: lower; required: upper; required: digit; required: special;`
+
+/** Τι λείπει, στην ονομαστική, για το «Λείπει …». */
+const MISSING: Record<string, string> = {
+  lower: 'ένα πεζό λατινικό γράμμα (a–z)',
+  upper: 'ένα κεφαλαίο λατινικό γράμμα (A–Z)',
+  digit: 'ένας αριθμός',
+  symbol: 'ένα σύμβολο, π.χ. ! ή #',
+}
+
+/** «α», «α και β», «α, β και γ»: ποτέ κόμμα πριν από το «και». */
+const joinKai = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} και ${xs[xs.length - 1]}`
+
+/**
+ * Η απόρριψη σε μία ή δύο προτάσεις που λένε ΤΙ να προστεθεί. Κενό όταν ο
+ * κωδικός περνά τον κανόνα (ο έλεγχος διαρροής έρχεται μετά, χωριστά).
+ */
+export function passwordMissing(pw: string): string {
+  if (!pw) return 'Χρειάζεται κωδικός.'
+  const r = checkPassword(pw)
+  if (r.ok) return ''
+  if (r.common) return PASSWORD_MSG.common
+  const out: string[] = []
+  const short = PASSWORD_MIN_LENGTH - pw.length
+  if (short > 0) out.push(short === 1 ? 'Χρειάζεται ακόμη ένας χαρακτήρας.' : `Χρειάζονται ακόμη ${short} χαρακτήρες.`)
+  const missing = r.checks.filter(c => !c.ok && c.key !== 'len').map(c => MISSING[c.key])
+  if (missing.length) out.push(`${missing.length === 1 ? 'Λείπει' : 'Λείπουν'} ${joinKai(missing)}.`)
+  // Ελληνικά γράμματα και λείπει λατινικό: εκεί κολλάει όποιος γράφει «Καλημέρα».
+  if (/[\u0370-\u03ff\u1f00-\u1fff]/.test(pw) && r.checks.some(c => !c.ok && (c.key === 'lower' || c.key === 'upper')))
+    out.push('Τα ελληνικά γράμματα δεν μετρούν ως γράμματα.')
+  return out.join(' ')
+}
+
+// ═══ ΕΤΟΙΜΟΣ ΚΩΔΙΚΟΣ ΜΕ ΕΝΑ ΠΑΤΗΜΑ (30/12/2026) ══════════════════════════════
+// Το χωνί της 30/12, η πρώτη μέρα με κίνηση από το Facebook: 34 άνοιξαν την
+// εγγραφή, 10 απορρίψεις, καμία υποβολή. Μέσα στο Facebook δεν υπάρχει γεννήτρια κωδικών
+// (Safari, Chrome) ούτε Google, οπότε ο κανόνας γράφεται όλος με το δάχτυλο.
+
+/** Τα δύο λεκτικά του, δίπλα στον κανόνα που αντικαθιστούν. */
+export const PASSWORD_SUGGEST = { ask: 'Πρότεινέ μου έναν', keep: 'Κράτησέ τον κάπου. Αλλάζει όποτε θέλεις με το email σου.' } as const
+
+/**
+ * Κωδικός που διαβάζεται και γράφεται: «Mira-kosu-fena-4728». Έξι συλλαβές από
+ * 16 × 5 και τέσσερα ψηφία, περίπου 51 bit, με την τυχαιότητα του προγράμματος
+ * περιήγησης. Περνά τον κανόνα πάντα: κεφαλαίο, πεζά, ψηφία και παύλα.
+ */
+export function suggestPassword(): string {
+  // Χωρίς τα c, l, q, w, x που μπερδεύονται στην ανάγνωση.
+  const word = () => ['bdfghjkmnprstvyz', 'aeiou', 'bdfghjkmnprstvyz', 'aeiou'].map(pick).join('');
+  const first = word();
+  return `${first[0].toUpperCase()}${first.slice(1)}-${word()}-${word()}-${[1, 2, 3, 4].map(() => pick('0123456789')).join('')}`;
+}
+
+/**
+ * Ένας χαρακτήρας από το πολύ δεκαέξι, όλοι με ίση πιθανότητα: τέσσερα τυχαία bit
+ * και, αν πέσουν έξω από το σύνολο, ξανά. Το υπόλοιπο διαίρεσης (`%`) θα έβγαζε τους
+ * πρώτους λίγο συχνότερα (CodeQL, js/biased-cryptographic-random).
+ */
+function pick(from: string): string {
+  for (;;) {
+    const at = crypto.getRandomValues(new Uint8Array(1))[0] & 15;
+    if (at < from.length) return from[at];
+  }
+}
