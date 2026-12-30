@@ -14,10 +14,11 @@
 // τι κερδίζει που εκεί είναι και οι ειδοποιήσεις.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { useEffect, useState } from 'react';
 import { T } from '@/components/tokens';
 import { Btn, RuntimeImg } from '@/components/Theme';
 import { navLabel } from '@/lib/nav/labels';
-import { INSTALL_EN } from '@/lib/i18n/en/install';
+import type { INSTALL_EN } from '@/lib/i18n/en/install';
 
 /** Το εικονίδιο της «Κοινής χρήσης» του Safari: κουτί με βέλος προς τα πάνω. */
 function ShareGlyph() {
@@ -40,8 +41,11 @@ interface InstallBannerProps {
 
 /** Η γλώσσα από το `<html lang>`: το PwaProvider ζει έξω από τον πίνακα και δεν έχει τον πάροχό του. */
 export default function InstallBanner({ mode, onInstall, onDismiss, note = '', busy = false }: InstallBannerProps) {
-  const E = document.documentElement.lang === 'en' ? INSTALL_EN : null;
+  const en = document.documentElement.lang === 'en';
+  const [E, setE] = useState<typeof INSTALL_EN | null>(null);
+  useEffect(() => { if (en) import('@/lib/i18n/en/install').then(m => setE(m.INSTALL_EN), () => {}); }, [en]);
   const k = mode === 'notify' ? 0 : 1;
+  if (en && !E) return null;
   const asks = mode !== 'ios';
   // Κάθεται εκεί που κάθεται κάθε πλωτό στοιχείο (Toast, MonthlyFeedbackNudge).
   // Με 16px από το κάτω άκρο και z-index 900, στο κινητό έπεφτε πάνω στην κάτω
