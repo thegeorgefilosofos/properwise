@@ -15,8 +15,8 @@
 // όταν η δουλειά ΕΓΙΝΕ: η εγγραφή έφτασε στη βάση ή φάνηκε το «Καταχωρήθηκε».
 // Μια διαδρομή που δεν φτάνει στο τέλος της είναι αποτυχία, όχι «0 πατήματα».
 //
-// ΤΟ ΤΑΒΑΝΙ ΕΙΝΑΙ 3 ΚΑΙ ΜΙΑ ΕΞΑΙΡΕΣΗ ΜΕ ΟΝΟΜΑ. Η προσθήκη ακινήτου μετρά 5 (ο
-// οδηγός ζητά κατάσταση, «Συνέχεια», «Αποθήκευση») και η διόρθωσή της είναι
+// ΤΟ ΤΑΒΑΝΙ ΕΙΝΑΙ 3 ΚΑΙ ΜΙΑ ΕΞΑΙΡΕΣΗ ΜΕ ΟΝΟΜΑ. Η προσθήκη ακινήτου μετρά 4 (ο
+// οδηγός ζητά «Συνέχεια», «Αποθήκευση») και η διόρθωσή της είναι
 // πρόταση στο docs/ux/tria-klik.md, όχι αλλαγή εδώ. Το ταβάνι της είναι το
 // μετρημένο: δεν ανεβαίνει, κατεβαίνει όταν μπει η πρόταση.
 //
@@ -143,11 +143,11 @@ async function open(device, task = {}) {
 // λιγότερο: δεν χρειάζεται ποτέ τον επιλογέα ακινήτου.
 const TASKS = [
   {
-    id: 'add', name: 'Πρόσθεσε ακίνητο', cap: 5,
+    id: 'add', name: 'Πρόσθεσε ακίνητο', cap: 4,
     run: async ({ page, tap }) => {
       await tap(page.locator('.topbar-main').getByRole('button', { name: 'Ακίνητο 1' }), 'επιλογέας ακινήτου (μπάρα)');
       await tap(page.getByRole('button', { name: 'Προσθήκη ακινήτου' }), '«Προσθήκη ακινήτου»');
-      await tap(page.getByText('Ενοικιαστής με συμβόλαιο'), 'κατάσταση «Μακροχρόνια μίσθωση»');
+      // Η «Μακροχρόνια μίσθωση» ανοίγει ήδη επιλεγμένη (lib/onboarding/steps.ts, DEFAULT_STATUS).
       await tap(page.getByRole('button', { name: 'Συνέχεια' }), '«Συνέχεια»');
       await page.locator('input[type=number]').first().fill('500');
       await tap(page.getByRole('button', { name: 'Αποθήκευση' }), '«Αποθήκευση» (το μίσθωμα πληκτρολογείται)');
@@ -295,7 +295,7 @@ TASKS.push(
     // Ο ΠΡΩΤΟΣ ΕΝΟΙΚΙΑΣΤΗΣ (29/12/2026). Κανένας λογαριασμός δεν είχε ενοικιαστή. ΠΡΙΝ: η τρίτη οθόνη
     // άφηνε σε άδεια καρτέλα, «Νέος ενοικιαστής» και φόρμα με 13 πεδία. Τώρα το ίδιο πάτημα ανοίγει
     // τη σύντομη φόρμα (NewTenantQuick). Από μηδέν ως τις δόσεις στη βάση.
-    id: 'first-tenant', name: 'Νέος λογαριασμός: ως τον πρώτο ενοικιαστή', cap: 9, query: '?empty=1&dpa=accepted', ready: 'Το πρώτο σου ακίνητο',
+    id: 'first-tenant', name: 'Νέος λογαριασμός: ως τον πρώτο ενοικιαστή', cap: 8, query: '?empty=1&dpa=accepted', ready: 'Το πρώτο σου ακίνητο',
     run: async ({ page, tap }) => {
       await tap(page.getByRole('button', { name: /Γράψε τη διεύθυνση/ }), '«Γράψε τη διεύθυνση»');
       await page.getByLabel('Διεύθυνση ακινήτου').fill('Οδός Παραδείγματος 12, Αθήνα');
@@ -306,8 +306,8 @@ TASKS.push(
       const box = page.getByRole('dialog', { name: 'Νέος ενοικιαστής' });
       await box.getByLabel('Ονοματεπώνυμο ενοικιαστή').fill('Ενοικιαστής Δοκιμής');
       await box.getByLabel('Μηνιαίο μίσθωμα').fill('650');
-      await tap(box.getByRole('button', { name: /^Έναρξη μίσθωσης/ }), 'πεδίο «Έναρξη μίσθωσης»');
-      await tap(page.getByRole('dialog', { name: /^Ημερολόγιο/ }).locator('[aria-current="date"], [data-today]').or(page.getByRole('dialog', { name: /^Ημερολόγιο/ }).getByRole('button', { name: 'Σήμερα', exact: true })), 'η ημέρα στο ημερολόγιο');
+      // ΕΝΑ ΠΑΤΗΜΑ ΑΝΤΙ ΓΙΑ ΔΥΟ (29/12/2026): οι συνηθισμένες ημέρες κάτω από το πεδίο.
+      await tap(box.locator('.wiz-tenant-days button').nth(1), 'η σημερινή ημέρα κάτω από την «Έναρξη μίσθωσης»');
       await page.waitForTimeout(200);
       // Η διεύθυνση δεν λέει τι ακίνητο είναι, οπότε ρωτιέται το είδος.
       await tap(box.getByRole('button', { name: 'Κατοικία', exact: true }).or(box.getByRole('radio', { name: 'Κατοικία', exact: true })), '«Κατοικία»');

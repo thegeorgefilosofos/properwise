@@ -41,9 +41,9 @@
 // Μένουν: όνομα, τηλέφωνο/email, κανάλι, ημερομηνίες, ποσά, φθορές, δήλωση.
 // Cross-property (ανά χρήστη). Χρώμα μόνο σε γνήσια σήματα.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Users, SearchX } from 'lucide-react';
-import { T, PageTitle, KPIGrid, Badge, InfoBanner, Btn, IconBtn, ChipToggle, LinkBtn, EmptyState, Skeleton, SkeletonKPIs, SecHdr, Modal, SideSheet, fe, fd, fp, ABSENT_DATE, fixedCols, RecordCard, StatStrip } from '@/components/Theme';
+import { T, PageTitle, KPIGrid, Badge, InfoBanner, Btn, IconBtn, ChipToggle, LinkBtn, EmptyState, Skeleton, SkeletonKPIs, SecHdr, Modal, SideSheet, fe, fd, fp, ABSENT_DATE, fixedCols } from '@/components/Theme';
 import { hy } from '@/components/Hyphen';
 import { NumberInput, TextInput, CustomSelect, DatePicker, Textarea, Toggle } from './UIComponents';
 import MonthColumns from './charts/MonthColumns';
@@ -76,9 +76,12 @@ import { useClients, type ClientsProps } from './clients/useClients'
 import { EmailStayModal, IcalImportModal } from './clients/ImportModals'
 import { useAppEn } from '@/lib/i18n/appEn'
 
+const GUESTS_SHOWN = 12;
+
 export default function TabClients({ userId, onSelectProperty, connectPropertyId, onConnectConsumed }: ClientsProps) {
   const G = useAppEn('guests');
   const SH = useAppEn('shell');
+  const [allGuests, setAllGuests] = useState(false);
   // Κανάλια, είδη σχολίων και εγγράφων: η τιμή μένει, μόνο φαίνεται αγγλικά.
   const chanLabel = (ch: string | null | undefined, fallback: string) => (G ? G.channels[ch || 'other'] ?? fallback : fallback);
   const chanOptions = G ? channelOptions.map(o => ({ ...o, label: G.channels[o.value] ?? o.label })) : channelOptions;
@@ -116,8 +119,6 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
   const inp: React.CSSProperties = { background: 'var(--bg-base)', border: '1px solid var(--border-control)', borderRadius: T.radius.xs, padding: '10px 16px', color: 'var(--text-primary)', fontSize: 14, height: T.h.lg, width: '100%', outline: 'none', boxSizing: 'border-box', fontFamily: T.font.sans };
   const lbl: React.CSSProperties = { fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', display: 'block', marginBottom: 8, fontFamily: T.font.sans };
   const msgLink: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', minHeight: T.h.sm, fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', padding: '3px 9px', borderRadius: T.radius.pill, border: '1px solid var(--border-subtle)', background: 'var(--accent-soft)', whiteSpace: 'nowrap' };
-  // Chip επικοινωνίας (ίδιο ύφος με msgLink, με inline εικονίδιο).
-  const contactChip: React.CSSProperties = { ...msgLink, display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' };
   const fGrid: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 14 };
   // Επικεφαλίδα ενότητας φόρμας (καθαρή, με τελεία accent και λεπτή γραμμή). Απλή
   // συνάρτηση που επιστρέφει JSX (όχι component) ώστε να μη χάνουν focus τα πεδία.
@@ -157,6 +158,8 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
   // Πλαίσιο για τα πρότυπα μηνυμάτων: πελάτης + πρώτο συνδεδεμένο ακίνητο + πιο
   // πρόσφατη διαμονή (τα dcStays είναι σε φθίνουσα σειρά, άρα [0] = πιο πρόσφατη).
   // Οι νύχτες, όταν και οι δύο ημερομηνίες υπάρχουν: αφαίρεση, όχι ερώτηση.
+  // Οι πρώτοι δώδεκα· τα σύνολα του έτους από κάτω δεν θάβονται πίσω από σαράντα γραμμές.
+  const listed = allGuests || search.trim() || undeclaredOnly ? filtered : filtered.slice(0, GUESTS_SHOWN);
   const derivedNights = stayNights(stayForm.check_in, stayForm.check_out) || null;
   const dcFirstProp = dc ? (propsByClient.get(dc.id) || [])[0] : undefined;
   const msgCtx = dc ? { clientName: dc.full_name, propertyName: dcFirstProp?.name, address: undefined, checkIn: dcStays[0]?.check_in, checkOut: dcStays[0]?.check_out } : null;
@@ -224,76 +227,41 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
         // έβλεπε ΛΕΥΚΟ ΧΩΡΟ και κανέναν τρόπο να καταλάβει ότι φταίει το φίλτρο.
         <EmptyState icon={<SearchX size={20} />} title={G ? G.noGuestsFound : 'Δεν βρέθηκαν επισκέπτες'} hint={G ? G.tryADifferentSearch : 'Δοκίμασε διαφορετική αναζήτηση ή καθάρισε τα φίλτρα.'} action={<Btn variant="secondary" onClick={() => { setSearch(''); setUndeclaredOnly(false); }}>{G ? G.clearFilters : 'Καθαρισμός φίλτρων'}</Btn>} />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 14 }}>
-          {filtered.map(c => {
-            const linked = propsByClient.get(c.id) || [];
+        // ΜΙΑ ΓΡΑΜΜΗ ΑΝΑ ΕΠΙΣΚΕΠΤΗ (29/12/2026). Κάθε κάρτα έπιανε 180 εικονοστοιχεία για τέσσερα
+        // νούμερα, που σχεδόν πάντα περιγράφουν μία διαμονή: σαράντα επισκέπτες ήταν δέκα οθόνες
+        // στο τηλέφωνο. Εδώ ποιος, πότε, πόσες νύχτες, πόσα και τι λείπει. Τα υπόλοιπα, η
+        // επικοινωνία και η διαγραφή ζουν στην καρτέλα του, ένα πάτημα μακριά.
+        <ul className="gl-list">
+          {listed.map(c => {
             const st = statsByClient.get(c.id) || clientStats([]);
             const cStays = staysByClient.get(c.id) || [];
             const undeclared = undeclaredByClient.get(c.id) || 0;
             const unresolved = cStays.filter(needsAmountReview).length;
+            const when = st.lastVisit ? fd(st.lastVisit) : st.nextArrival ? `${G ? G.nextArrival : 'επόμενη άφιξη '}${fd(st.nextArrival)}` : '';
             return (
-              <RecordCard key={c.id} onOpen={() => setOpenId(c.id)} openLabel={(G ? G.openRecord(c.full_name) : `Άνοιγμα καρτέλας: ${c.full_name}`)}
-                lead={avatar(c.full_name, 42)}
-                title={c.full_name}
-                sub={st.lastVisit ? <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{G ? G.lastVisit : 'τελ. επίσκεψη '}{fd(st.lastVisit)}</span>
-                  : st.nextArrival ? <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{G ? G.nextArrival : 'επόμενη άφιξη '}{fd(st.nextArrival)}</span> : null}
-                badges={<>
-                  {undeclared > 0 && <Badge>{G ? G.undeclaredN(undeclared) : undeclaredLabel(undeclared)}</Badge>}
-                  {unresolved > 0 && <Badge tone="warning">{G ? G.amountToConfirm : 'Ποσό προς επιβεβαίωση'}</Badge>}
-                  {st.hasDamage && <Badge>{G ? G.damage : 'Φθορές'}</Badge>}
-                </>}
-                actions={
-                  // Το σταμάτημα της φυσαλίδας μένει στο περιτύλιγμα: το κλικ δεν
-                  // πρέπει να φτάσει στην κάρτα, που ανοίγει το ντοσιέ.
-                  <span onClick={e => e.stopPropagation()} style={{ display: 'inline-flex' }}>
-                    <IconBtn label={G ? G.deleteGuest : 'Διαγραφή πελάτη'} title={G ? G.delete : 'Διαγραφή'} onClick={() => del(c)}>
-                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                    </IconBtn>
-                  </span>
-                }>
-
-                {/* Λωρίδα στατιστικών: το βυθισμένο well του βιβλίου. Οι ετικέτες
-                    ΔΕΝ κόβονται πια — η λωρίδα κρατά λιγότερες στήλες όταν στενεύει. */}
-                {st.stayCount > 0 ? (
-                  <StatStrip items={[
-                    { label: (G ? G.stays : 'Διαμονές'), value: String(st.stayCount) },
-                    { label: (G ? G.nights : 'Νύχτες'), value: String(st.nights) },
-                    { label: (G ? G.gross : 'Ακαθάριστα'), value: fe(totals(cStays).revenue), strong: true, title: (G ? G.declarableGrossWithoutThe : 'Δηλωτέο ακαθάριστο, χωρίς το τέλος ανθεκτικότητας') },
-                    { label: (G ? G.averageNight : 'Μέση νύχτα'), value: fe(st.adr), title: (G ? G.declarableGrossDividedBy : 'Δηλωτέο ακαθάριστο διά τις νύχτες') },
-                  ]} />
-                ) : (
-                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{G ? G.noRecordedStays : 'Χωρίς καταγεγραμμένες διαμονές'}</div>
-                )}
-                {/* Επικοινωνία: compact chips */}
-                {(c.phone || c.email) && (
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                    {c.phone && <a onClick={e => e.stopPropagation()} href={`tel:${c.phone}`} style={contactChip}>
-                      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z" /></svg>
-                      {c.phone}
-                    </a>}
-                    {c.email && <a onClick={e => e.stopPropagation()} href={`mailto:${c.email}`} style={contactChip}>
-                      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
-                      <span className="po-elide">{c.email}</span>
-                    </a>}
-                    {/* WhatsApp και Viber ΔΕΝ επαναλαμβάνονται εδώ. Ζουν στην
-                        καρτέλα του επισκέπτη, μαζί με τα πρότυπα μηνυμάτων —
-                        δηλαδή εκεί που ξέρεις ΤΙ θα στείλεις. Στο πλέγμα με
-                        δώδεκα κάρτες ήταν σαράντα οκτώ σύνδεσμοι επικοινωνίας. */}
-                  </div>
-                )}
-
-                {linked.length > 0 && (
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingTop: 2 }}>
-                    {linked.map(p => (
-                      <button key={p.id} onClick={e => { e.stopPropagation(); onSelectProperty?.(p.id); }} title={(G ? G.open(p.name) : `Άνοιγμα: ${p.name}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-xs)', padding: '4px 9px', borderRadius: T.radius.chip, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', cursor: 'pointer', fontFamily: T.font.sans }}>
-                        <svg aria-hidden="true" width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9.5 12 3l9 6.5" /><path d="M5 10v10h14V10" /></svg>{p.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </RecordCard>
+              <li key={c.id} className="gl-row">
+                <button type="button" className="gl-open" aria-label={(G ? G.openRecord(c.full_name) : `Άνοιγμα καρτέλας: ${c.full_name}`)} onClick={() => setOpenId(c.id)} />
+                {avatar(c.full_name, 36)}
+                <div className="gl-who">
+                  <span className="gl-name po-elide" title={c.full_name}>{c.full_name}</span>
+                  <span className="gl-sub">{st.stayCount > 0 ? [when, st.nights === 1 ? `1\u00a0${G ? G.night : 'νύχτα'}` : `${st.nights}\u00a0${(G ? G.nights3 : ' νύχτες').trim()}`].filter(Boolean).join(' · ') : (G ? G.noRecordedStays : 'Χωρίς καταγεγραμμένες διαμονές')}</span>
+                </div>
+                <div className="gl-end">
+                  {st.stayCount > 0 && <span className="gl-sum" title={G ? G.declarableGrossWithoutThe : 'Δηλωτέο ακαθάριστο, χωρίς το τέλος ανθεκτικότητας'}>{fe(totals(cStays).revenue)}</span>}
+                  {(undeclared > 0 || unresolved > 0 || st.hasDamage) && <span className="gl-tags">
+                    {undeclared > 0 && <Badge>{G ? G.undeclaredN(undeclared) : undeclaredLabel(undeclared)}</Badge>}
+                    {unresolved > 0 && <Badge tone="warning">{G ? G.amountToConfirm : 'Ποσό προς επιβεβαίωση'}</Badge>}
+                    {st.hasDamage && <Badge>{G ? G.damage : 'Φθορές'}</Badge>}
+                  </span>}
+                </div>
+              </li>
             );
           })}
+        </ul>
+      )}
+      {listed.length < filtered.length && (
+        <div style={{ marginTop: 12 }}>
+          <Btn variant="secondary" onClick={() => setAllGuests(true)}>{G ? G.showAllGuests(filtered.length) : `Όλοι οι επισκέπτες (${filtered.length})`}</Btn>
         </div>
       )}
 
@@ -529,7 +497,7 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
           header={
             // Avatar + όνομα + σήματα συμμόρφωσης + ενέργεια.
             // Καμία βαθμολογία, κανένα VIP, καμία «μαύρη λίστα».
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               {avatar(dc.full_name, 52)}
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -537,7 +505,7 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
                   {dcUndeclared > 0 && <Badge>{G ? G.undeclaredN(dcUndeclared) : undeclaredLabel(dcUndeclared)}</Badge>}
                 </div>
               </div>
-              <Btn variant="secondary" onClick={() => openEdit(dc)}>{G ? G.editDetails : 'Επεξεργασία στοιχείων'}</Btn>
+              <ActionMenu iconOnly label={G ? G.more : 'Περισσότερα'} items={[{ key: 'edit', label: G ? G.editDetails : 'Επεξεργασία στοιχείων', onClick: () => openEdit(dc) }, { key: 'delete', label: G ? G.deleteGuest : 'Διαγραφή πελάτη', danger: true, onClick: () => { void del(dc); } }]} />
             </div>
           }>
 
@@ -546,7 +514,7 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
                 προσωπικού χαρακτήρα που δεν προκαλούσαν καμία ενέργεια. Ό,τι
                 χρειάζεται ο οικοδεσπότης μένει στην ιδιωτική σημείωση, χωρίς
                 ετικέτα κατηγορίας. */}
-            <div style={{ background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: 14 }}>
+            {(dc.phone || dc.email || dc.notes?.trim()) && <div style={{ background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: 14 }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 10 }}>
                 {([
                   [(G ? G.phone : 'Τηλέφωνο'), dc.phone ? <a href={`tel:${dc.phone}`} style={{ color: 'var(--text-primary)', textDecorationLine: 'underline', textUnderlineOffset: 3, textDecorationThickness: 1 }}>{dc.phone}</a> : null],
@@ -565,7 +533,7 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
                 </div>
               )}
               {dc.notes && dc.notes.trim() && <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border-subtle)', fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.6 }}>{dc.notes}</div>}
-            </div>
+            </div>}
 
             {/* Συνδεδεμένα ακίνητα (ο έλεγχος σύνδεσης ζει εδώ, όχι στην κάρτα) */}
             <div>
@@ -627,24 +595,12 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
 
             {/* Αναλυτικά: μόνο όταν υπάρχουν διαμονές (αλλιώς περιττά μηδενικά).
                 Τα ποσά είναι διακριτά: ακαθάριστο ≠ payout ≠ τι πλήρωσε ο επισκέπτης. */}
-            {/* ═══ ΤΕΣΣΕΡΑ ΑΝΑ ΣΕΙΡΑ, ΜΕΤΡΗΜΕΝΑ ΣΤΟ ΠΛΑΤΟΣ ΤΟΥ ΦΥΛΛΟΥ ══════════════
-                Εδώ ζούσε δικό του `auto-fit` με ελάχιστο 116: οκτώ πλακίδια
-                έβγαιναν πέντε και τρία, με τη μισή δεύτερη σειρά άδεια· κάθε
-                κουτί έμενε 108 εικονοστοιχεία σε ΚΑΘΕ πλάτος οθόνης.
-
-                ΚΑΙ ΤΟ `.tile-row` ΔΕΝ ΕΙΝΑΙ Η ΑΠΑΝΤΗΣΗ ΕΔΩ, όσο κι αν είναι η
-                κοινή κλάση: τα σπασίματά του κοιτούν το πλάτος της ΟΘΟΝΗΣ, ενώ
-                αυτό το πλέγμα ζει μέσα σε πλαϊνό φύλλο σταθερού πλάτους. Στα
-                1.440 έδινε πέντε στήλες των 108 και στα 1.024 τρεις των 204,
-                δηλαδή όσο μεγάλωνε η οθόνη τόσο ΣΤΕΝΕΥΑΝ τα κουτιά.
-
-                Το φύλλο δίνει 711 εικονοστοιχεία περιεχομένου, δηλαδή στήλες
-                των 144: η μακρύτερη ετικέτα («Τελευταία επίσκεψη», 146) τυλίγει
-                σε δεύτερη γραμμή και τα αδέλφια του πλέγματος ισοϋψώνονται μαζί
-                της. Τέσσερις είναι ο αριθμός που ζητά η ίδια η οθόνη: οκτώ
-                πλακέτες σε δύο γεμάτες σειρές. */}
+            {/* ΤΡΙΑ ΑΝΑ ΣΕΙΡΑ, ΔΥΟ ΣΤΟ ΤΗΛΕΦΩΝΟ (`.gl-figs`). Οχι το κοινό `.tile-row`: τα
+                σπασίματά του κοιτούν την ΟΘΟΝΗ και αυτό το πλέγμα ζει σε φύλλο σταθερού
+                πλάτους, οπότε όσο μεγάλωνε η οθόνη τόσο στένευαν τα κουτιά. Μία ανά σειρά
+                στο τηλέφωνο έσπρωχνε τις διαμονές μία οθόνη πιο κάτω. */}
             {dcStats.stayCount > 0 && (
-              <div {...fixedCols(4, 10, 'stretch')}>
+              <div className="gl-figs">
                 {statTile((G ? G.gross : 'Ακαθάριστα'), fe(dcTotals.revenue), { title: (G ? G.declarableGrossWhatThe : 'Δηλωτέο ακαθάριστο: τι πλήρωσε ο επισκέπτης μείον το τέλος ανθεκτικότητας. Η προμήθεια ΔΕΝ αφαιρείται.') })}
                 {dcTotals.platformFees > 0 && statTile((G ? G.commissions : 'Προμήθειες'), fe(dcTotals.platformFees), { title: PLATFORM_FEE_NOTE })}
                 {dcTotals.climateLevy > 0 && statTile((G ? G.climateResilienceLevy : 'Τέλος ανθεκτικότητας'), fe(dcTotals.climateLevy), { title: (G ? G.collectedOnBehalfOf : 'Εισπράχθηκε για λογαριασμό του κράτους. Δεν είναι έσοδό σου.') })}
@@ -654,10 +610,8 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
                     λίστα από πίσω. Ηταν «Μέση τιμή νύχτας» εδώ: ίδιο νούμερο, δύο
                     ονόματα, σε δύο οθόνες που ανοίγουν η μία την άλλη. */}
                 {statTile((G ? G.averageNight : 'Μέση νύχτα'), fe(dcStats.adr), { title: (G ? G.declarableGrossDividedBy : 'Δηλωτέο ακαθάριστο διά τις νύχτες') })}
-                {/* Η παύλα σε θέση τιμής δεν λέει «καμία»· λέει «κάτι έσπασε».
-                    Η πλακέτα εμφανίζεται μόνο όταν υπάρχει ημερομηνία να δείξει. */}
-                {dcStats.lastVisit && statTile((G ? G.lastVisit2 : 'Τελευταία επίσκεψη'), fd(dcStats.lastVisit))}
-                {dcUndeclared > 0 && statTile((G ? G.undeclared : 'Αδήλωτες'), String(dcUndeclared), { title: (G ? G.staysThatEndedWithout : 'Διαμονές που τελείωσαν χωρίς δήλωση βραχυχρόνιας διαμονής στην ΑΑΔΕ') })}
+                {/* ΟΙ ΑΔΗΛΩΤΕΣ ΚΑΙ Η ΤΕΛΕΥΤΑΙΑ ΕΠΙΣΚΕΨΗ ΛΕΓΟΝΤΑΙ ΗΔΗ (29/12/2026): το σήμα δίπλα στο
+                    όνομα και οι ημερομηνίες των διαμονών από κάτω. Εξι πλακίδια, γεμάτες σειρές. */}
                 {dcStats.damageTotal > 0 && statTile((G ? G.damage : 'Φθορές'), fe(dcStats.damageTotal))}
               </div>
             )}
@@ -869,7 +823,7 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
                               {declared && s.declared_at && <><span style={{ color: 'var(--text-tertiary)' }}>·</span><span style={{ color: 'var(--text-secondary)' }}>{G ? G.declared : 'δηλώθηκε '}{fd(s.declared_at)}</span></>}
                             </div>
                           </div>
-                          <div style={{ textAlign: 'right' }}>
+                          <div style={{ textAlign: 'right', marginLeft: 'auto' }}>
                             <div style={{ fontSize: 14, fontWeight: 700, fontFamily: T.font.num }}>{fe(gross ?? stayTotal(s))}</div>
                             <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{gross != null ? (G ? G.declarableGross4 : 'δηλωτέο ακαθάριστο') : (G ? G.amountUnclear : 'ποσό απροσδιόριστο')}</div>
                             {pay != null && pay !== gross && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num }}>{fe(pay)}{G ? G.forYou : ' σε εσένα'}</div>}

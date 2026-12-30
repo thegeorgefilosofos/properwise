@@ -591,6 +591,10 @@ export default function AccountantDossier({
   const M = A?.meter
   const steps = meter ? groupRentGaps(meter.r.items, n => (M ? M.rentGroup(n) : `${n}\u00a0ακίνητα με μήνες χωρίς είσπραξη`)) : []
   const next = meter && !meter.r.ready ? steps[0] : undefined
+  // ΚΑΘΕ ΧΑΡΤΙ ΜΙΑ ΦΟΡΑ (29/12/2026). Τα δικαιολογητικά που ζητά η ανοιχτή ομάδα «Χρειάζεται
+  // από εσένα» γράφονταν και ως βήματα λίγο πιο πάνω: ίδια λόγια, δύο σειρές, δύο κινήσεις.
+  const asked = new Set((!compact || listOpen) && sections.owner ? groups.filter(g => g.who === 'owner').flatMap(g => g.items.map(i => `doc:${i.id}`)) : [])
+  const otherSteps = (next ? steps.slice(1) : steps).filter(i => !asked.has(i.key))
   // Το myDATA και η προσθήκη ακινήτου λέγονται ήδη με ρήμα: το κουμπί είναι η
   // ίδια η φράση και η γραμμή από πάνω δεν την επαναλαμβάνει.
   const nextSelf = !!next && (next.fix === 'mydata' || next.key === 'no_properties')
@@ -705,9 +709,9 @@ export default function AccountantDossier({
 
         {/* ΤΑ ΒΗΜΑΤΑ ΠΟΥ ΜΕΝΟΥΝ, ΣΥΜΠΑΓΗ, ΚΑΤΩ ΑΠΟ ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ. Το πολύ τρία,
             ό,τι κοστίζει περισσότερο πρώτο· ένα πάτημα πάει στη διόρθωση. */}
-        {meter && steps.length > (next ? 1 : 0) && (
+        {meter && otherSteps.length > 0 && (
           <div className="acd-steps" style={{ margin: '14px 0 0', borderTop: '1px solid var(--border-subtle)' }}>
-            <ReadyList items={next ? steps.slice(1) : steps} onFix={meter.onFix} />
+            <ReadyList items={otherSteps} onFix={meter.onFix} />
           </div>
         )}
 

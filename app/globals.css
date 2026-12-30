@@ -3924,6 +3924,28 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .cl-row-kind, .cl-row-main, .cl-row-act { flex: 1 1 100%; margin-left: 0; }
 }
 
+/* Η ΛΙΣΤΑ ΕΠΙΣΚΕΠΤΩΝ: μία γραμμή ο καθένας. Ολη η γραμμή πατιέται (`.gl-open`). */
+.gl-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border-subtle); }
+.gl-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border-bottom: 1px solid var(--border-subtle); }
+.gl-open { position: absolute; inset: 0; padding: 0; background: none; border: none; border-radius: 10px; cursor: pointer; }
+.gl-open:focus { outline: none; }
+.gl-open:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.gl-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gl-name { font-size: var(--fs-md); font-weight: 600; color: var(--text-primary); }
+.gl-sub { font-size: var(--fs-note); color: var(--text-secondary); }
+.gl-end { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.gl-sum { font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.gl-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+@media (min-width: 768px) { .gl-end { flex-direction: row-reverse; align-items: center; gap: 16px; } .gl-sum { min-width: 96px; text-align: right; } }
+@media (hover: hover) { .gl-row:hover .gl-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } }
+.gl-figs { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gl-figs > * { display: flex; flex-direction: column; justify-content: space-between; }
+@media (max-width: 560px) { .gl-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gl-figs > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* Τρεις ίσες στήλες: με τύλιγμα, στα 320 η τρίτη ημέρα έμενε μόνη σε δεύτερη σειρά. */
+.wiz-tenant-days { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wiz-tenant-days > span { grid-column: 1 / -1; font-size: var(--fs-note); color: var(--text-secondary); }
+.wiz-tenant-days > button { justify-content: center; padding-inline: 4px !important; white-space: nowrap; }
+
 /* ΤΟ ΔΙΑΚΡΙΤΙΚΟ ΧΩΡΙΣΜΑ ΑΝΑΜΕΣΑ ΣΕ ΔΥΟ ΣΤΗΛΕΣ ΠΟΥ ΕΙΝΑΙ ΔΥΟ ΘΕΜΑΤΑ.
    Η δήλωση στο myAADE και οι φθορές είναι ξεχωριστά πράγματα που κάθονται
    δίπλα δίπλα: χωρίς γραμμή διαβάζονται ως μία λίστα διακοπτών. Μία κάθετη
