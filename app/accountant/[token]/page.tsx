@@ -482,7 +482,7 @@ export default function AccountantPortal() {
                     περιμένει έτοιμος στον χώρο (lib/accountant/pendingClient.ts). */}
                 {back
                   ? <Btn variant="secondary" href="/accountant/workspace">Οι πελάτες</Btn>
-                  : <Btn variant="secondary" onClick={() => { keepPendingClient(localStorage, token); hardNavigate(FIRM_SIGNUP_PATH); }}>Λογαριασμός γραφείου</Btn>}
+                  : <Btn variant="secondary" onClick={() => { keepPendingClient(token); hardNavigate(FIRM_SIGNUP_PATH); }}>Λογαριασμός γραφείου</Btn>}
               </div>
             )}
 

@@ -9,25 +9,31 @@
 //
 // ΣΤΟΝ ΠΕΡΙΗΓΗΤΗ ΚΑΙ ΟΧΙ ΣΤΗ ΔΙΕΥΘΥΝΣΗ: ο σύνδεσμος ανοίγει στοιχεία πελάτη
 // και δεν γράφεται σε ιστορικό εγγραφής, επισκεψιμότητα ή email επιβεβαίωσης.
-// Σβήνει μόλις διαβαστεί και δεν ισχύει μετά από επτά ημέρες.
+// Σβήνει μόλις διαβαστεί και στην αποσύνδεση (lib/localPrivacy.ts) και δεν ισχύει
+// μετά από μία ημέρα: σε κοινό υπολογιστή δεν περιμένει τον επόμενο λογιστή.
 // ═══════════════════════════════════════════════════════════════════════════
-const KEY = 'properwise.accountant.pendingClient';
-const KEEP_MS = 7 * 86_400_000;
+export const PENDING_CLIENT_KEY = 'properwise.accountant.pendingClient';
+const KEY = PENDING_CLIENT_KEY;
+const KEEP_MS = 86_400_000;
 const TOKEN = /^[A-Za-z0-9_-]{8,128}$/;
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+// Με κλειστή αποθήκευση και η ίδια η ανάγνωση του `localStorage` πετά σφάλμα:
+// γι' αυτό διαβάζεται μέσα στο `try` και όχι από τον καλούντα.
+const device = (): Store => localStorage;
 
-export function keepPendingClient(store: Store, token: string, now = Date.now()): void {
+export function keepPendingClient(token: string, now = Date.now(), store: () => Store = device): void {
   if (!TOKEN.test(token)) return;
-  try { store.setItem(KEY, JSON.stringify({ token, at: now })); } catch { /* ιδιωτική περιήγηση */ }
+  try { store().setItem(KEY, JSON.stringify({ token, at: now })); } catch { /* ιδιωτική περιήγηση */ }
 }
 
 /** Διαβάζει μία φορά και σβήνει. `''` όταν δεν υπάρχει, έληξε ή δεν διαβάζεται. */
-export function takePendingClient(store: Store, now = Date.now()): string {
+export function takePendingClient(now = Date.now(), store: () => Store = device): string {
   try {
-    const raw = store.getItem(KEY);
+    const s = store();
+    const raw = s.getItem(KEY);
     if (!raw) return '';
-    store.removeItem(KEY);
+    s.removeItem(KEY);
     const v = JSON.parse(raw) as { token?: unknown; at?: unknown };
     const fresh = typeof v.at === 'number' && now - v.at >= 0 && now - v.at < KEEP_MS;
     return fresh && typeof v.token === 'string' && TOKEN.test(v.token) ? v.token : '';

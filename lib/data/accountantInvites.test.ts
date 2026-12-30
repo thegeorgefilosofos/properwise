@@ -5,7 +5,7 @@
 // μοιάζει με διεύθυνση· τα διπλά και τα άκυρα τα λέει η βάση γραμμή γραμμή.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { readFileSync, readdirSync } from 'node:fs';
-import { parseEmailList, uniqueCount, INVITE_STATUS_LABEL, INVITE_BATCH, INVITE_LIMITS, invitesLeft, allowanceLine, refusalOf, inviteSender, withdrawInvite, inviteClients, firmInviteForMe, acceptFirmInvite } from './accountantInvites';
+import { parseEmailList, uniqueCount, INVITE_STATUS_LABEL, INVITE_BATCH, INVITE_LIMITS, invitesLeft, allowanceLine, refusalOf, inviteSender, withdrawInvite, inviteClients, firmInviteForMe, answerFirmInvite } from './accountantInvites';
 
 let pass = 0, fail = 0;
 function eq(name: string, got: unknown, want: unknown) {
@@ -87,7 +87,7 @@ async function asyncChecks() {
   eq('γραφείο: καμία πρόσκληση', await firmInviteForMe(rpc(null)), null);
   eq('γραφείο: χωρίς όνομα δεν ρωτά κανείς', await firmInviteForMe(rpc({ id: 'r1', firm: ' ' })), null);
   eq('γραφείο: η βάση δεν απάντησε', await firmInviteForMe(rpc(null, { message: 'timeout' })), null);
-  eq('αποδοχή: μόνο με ρητό ok', [await acceptFirmInvite(rpc({ ok: true }), 'r1'), await acceptFirmInvite(rpc({ ok: false, reason: 'no_link' }), 'r1')], [true, false]);
+  eq('αποδοχή: μόνο με ρητό ok', [await answerFirmInvite(rpc({ ok: true }), 'r1', true), await answerFirmInvite(rpc({ ok: false, reason: 'no_link' }), 'r1', true)], [true, false]);
   const r = await inviteClients(db, ['a@x.gr']);
   eq('αποστολή χωρίς πακέτο: λέει γιατί', [r.failed, r.refusal], [true, 'plan']);
 }

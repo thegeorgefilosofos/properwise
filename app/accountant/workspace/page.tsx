@@ -314,7 +314,7 @@ export default function AccountantWorkspace() {
     if (!firmReady || rows === null) return;
     let alive = true;
     Promise.resolve().then(() => {
-      const t = alive ? takePendingClient(localStorage) : '';
+      const t = alive ? takePendingClient() : '';
       if (!t) return;
       setToken(siteUrl(`/accountant/${t}`));
       setNotice(A ? A.pendingClient : 'Ο πελάτης που είχες ανοίξει.');

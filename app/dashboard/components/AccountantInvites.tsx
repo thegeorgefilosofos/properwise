@@ -9,7 +9,7 @@ import { useAppEn } from '@/lib/i18n/appEn'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { T, Btn } from '@/components/Theme'
-import { invitesForMe, answerInvite, inviteSender, firmInviteForMe, acceptFirmInvite, closeFirmInvite, REFERRAL_SAVED_EVENT, type ReceivedInvite, type FirmInvite } from '@/lib/data/accountantInvites'
+import { invitesForMe, answerInvite, inviteSender, firmInviteForMe, answerFirmInvite, REFERRAL_SAVED_EVENT, type ReceivedInvite, type FirmInvite } from '@/lib/data/accountantInvites'
 import { confirmDialog } from '@/components/confirmBus'
 import * as accountantLink from '@/lib/data/accountantLink'
 import { MFA_REQUIRED } from '@/lib/auth/mfa'
@@ -65,10 +65,8 @@ export default function AccountantInvites({ userId, canShare }: { userId: string
         const link = await accountantLink.issue(supabase, userId)
         if (link === MFA_REQUIRED) { notifyError(I ? I.mfa : accountantLink.MFA_LINK_SAY); return }
         if (!link?.live) { notifyError(I ? I.linkNotCreated : 'Ο σύνδεσμος για τον λογιστή δεν δημιουργήθηκε'); return }
-        if (!await acceptFirmInvite(supabase, f.id)) { notifyError(I ? I.acceptFailed : 'Η αποδοχή δεν ολοκληρώθηκε'); return }
-        // Αν ανακαλέσει αργότερα, η ίδια κάρτα δεν ξαναρωτά.
-        await closeFirmInvite(supabase, f.id)
-      } else if (!await closeFirmInvite(supabase, f.id)) { notifyError(I ? I.replyFailed : 'Η απάντηση δεν στάλθηκε'); return }
+      }
+      if (!await answerFirmInvite(supabase, f.id, accept)) { notifyError(I ? (accept ? I.acceptFailed : I.replyFailed) : accept ? 'Η αποδοχή δεν ολοκληρώθηκε' : 'Η απάντηση δεν στάλθηκε'); return }
       setFirm(null)
       if (accept) notify(I ? I.firmAccepted : 'Η πρόσβαση δόθηκε, μόνο για ανάγνωση')
     } finally { setBusy('') }

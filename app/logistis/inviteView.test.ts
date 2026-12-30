@@ -40,7 +40,8 @@ ok('στιγμιότυπο: χωρίς συνδέσμους', !demo.includes('<a
 // ── Βήματα και εγγυήσεις από τις πηγές ─────────────────────────────────────
 ok('το τρίτο βήμα λέει το κουμπί της Λογιστικής όπως είναι', INVITE_STEPS[2].d.includes(`«${ACCOUNTANT_COPY_LABEL}»`))
 ok('η διάρκεια του συνδέσμου από τον κώδικα', INVITE_GUARDS.some(g => g.d.includes(`${ACCOUNTANT_LINK_DAYS}\u00A0ημέρες`)))
-ok('με γραφείο: ένα πάτημα, χωρίς αντιγραφή συνδέσμου', INVITE_STEPS_FIRM[2].d.includes('«Αποδοχή»') && !INVITE_STEPS_FIRM[2].d.includes('σύνδεσμο'))
+ok('με γραφείο: όποιος έχει ήδη λογαριασμό μαθαίνει τον δικό του δρόμο', /ήδη λογαριασμό.*σύνδεσμο από τη Λογιστική/.test(INVITE_STEPS_FIRM[2].d))
+ok('με γραφείο: ένα πάτημα', INVITE_STEPS_FIRM[2].d.includes('«Αποδοχή»'))
 const words = JSON.stringify([INVITE_PAGE, INVITE_STEPS, INVITE_STEPS_FIRM, INVITE_GUARDS])
 ok('κανένα κόμμα πριν από «και»', !/,\s+κα[ιί][\s,.]/.test(words))
 ok('καμία μεγάλη παύλα', !words.includes('\u2014'))

@@ -224,9 +224,6 @@ export async function answerInvite(db: Db, id: string, accept: boolean): Promise
 
 // ── Ο ΠΕΛΑΤΗΣ ΠΟΥ ΗΡΘΕ ΑΠΟ ΤΟΝ ΣΥΝΔΕΣΜΟ ΤΟΥ ΓΡΑΦΕΙΟΥ (20261230220000) ─────────
 
-/** Στο προφίλ του πελάτη: σε ποια πρόσκληση γραφείου έχει ήδη απαντήσει. */
-export const FIRM_INVITE_ANSWERED = 'firm_invite_answered';
-
 /**
  * Το συμβάν μετά την εγγραφή της σύστασης. Στην πρώτη φόρτωση ο πίνακας
  * γράφει τη σύσταση και η κάρτα διαβάζει την ίδια στιγμή: χωρίς αυτό η
@@ -248,14 +245,11 @@ export async function firmInviteForMe(db: Db): Promise<FirmInvite | null> {
   }
 }
 
-/** Δίνει πρόσβαση στο γραφείο. Θέλει ζωντανό σύνδεσμο (`accountantLink.issue`) πρώτα. */
-export async function acceptFirmInvite(db: Db, id: string): Promise<boolean> {
-  const { data, error } = await db.rpc('firm_referral_accept', { p_id: id });
+/**
+ * «Αποδοχή» ή «Όχι». Η αποδοχή θέλει ζωντανό σύνδεσμο (`accountantLink.issue`)
+ * πρώτα. Η βάση κρατά την απάντηση· το γραφείο δεν μαθαίνει το «Όχι».
+ */
+export async function answerFirmInvite(db: Db, id: string, accept: boolean): Promise<boolean> {
+  const { data, error } = await db.rpc('firm_referral_answer', { p_id: id, p_accept: accept });
   return !error && (data as { ok?: boolean } | null)?.ok === true;
-}
-
-/** Η απάντηση μένει στον λογαριασμό του πελάτη· το γραφείο δεν τη μαθαίνει. */
-export async function closeFirmInvite(db: Db, id: string): Promise<boolean> {
-  const { error } = await db.auth.updateUser({ data: { [FIRM_INVITE_ANSWERED]: id } });
-  return !error;
 }
