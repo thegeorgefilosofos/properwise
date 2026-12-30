@@ -23336,6 +23336,8 @@ var PAGE_PAIRS = [
   ["/thema/vraxyxronia-misthosi", "/en/topics/short-term-rental-greece"],
   ["/thema/enoikiastes", "/en/topics/renting-a-home-in-greece"],
   ["/logistes", "/en/for-accountants"],
+  // Ο έλεγχος «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (app/en/spiti-mou-3-eligibility/view.tsx).
+  ["/spiti-mou-3", "/en/spiti-mou-3-eligibility"],
   // Ο χάρτης ιστότοπου για τον άνθρωπο (app/xartis/SiteMapView.tsx).
   ["/xartis", "/en/sitemap"],
   // Τα στοιχεία της οντότητας για τον Τύπο (app/typos/PressView.tsx).

@@ -8,7 +8,12 @@
 import type { ShareCard } from './shareCards';
 import { LANDING_EN } from '@/lib/i18n/en/landing';
 import { enTools } from '@/lib/i18n/en/tools';
+import { SPITI_MOU_3_TERMS as K3, SPITI_MOU_3_KYA } from '@/lib/loans/spitiMou3';
+import { fmtFor } from '@/lib/core/format';
+import { SPITI3_EN_PATH, SPITI3_EN_LABEL } from '../spiti-mou-3/path';
 import { HOME_CARD } from './homeShare';
+
+const f = fmtFor('en');
 
 export const EN_SHARE_CARDS: Record<string, ShareCard> = {
   // Το σχέδιο του hero, όπως η ελληνική αρχική (app/og/homeFrame.tsx), με το
@@ -82,6 +87,9 @@ export const EN_SHARE_CARDS: Record<string, ShareCard> = {
     chips: ['Tax residence', 'Start date', 'Article 42', 'Worked examples'], path: '/en/guides/greece-transfer-tax-non-eu-buyers-2027' },
   'en-guide-owning-from-abroad': { kind: 'page', over: 'Guide', title: 'Owning property in Greece from abroad',
     chips: ['Tax number', 'ENFIA', 'Rental income', 'Deadlines'], path: '/en/guides/owning-property-in-greece-from-abroad' },
+  // Τα ίδια όρια της ΚΥΑ με την ελληνική κάρτα (`SPITI3_CHIPS`, shareCards.ts).
+  'en-spiti-mou-3': { kind: 'calc', over: `Decision ${SPITI_MOU_3_KYA.number.replace(/\s*\u0395\u039e\s*/, '/')}`, title: SPITI3_EN_LABEL,
+    chips: [`Age ${K3.ageMin.value} to ${K3.ageMax.value}`, `Loan up to ${f.feWhole(K3.maxAmount.value)}`, `Home up to ${f.feWhole(K3.maxPropertyValue.value)}`], path: SPITI3_EN_PATH },
   'en-guide-spiti-mou-3': { kind: 'page', over: 'Guide', title: 'Spiti mou III: what changes',
     chips: ['Spiti mou I', 'Spiti mou II', 'What is official', 'Payment limit'], path: '/en/guides/spiti-mou-3-greek-home-loan-program' },
   'en-topic-greek-rental-income-tax': { kind: 'page', over: 'Topic', title: 'Tax on rent in Greece 2026: rates, deduction and form E2',

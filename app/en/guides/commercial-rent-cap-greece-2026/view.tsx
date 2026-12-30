@@ -179,9 +179,16 @@ export default function Page() {
           <li>Read the rent review clause: a percentage or an index, and the month it applies.</li>
           <li>{`Work out the rent under the clause and compare it with the previous year’s rent × ${CAP_FACTOR} (${PERIODS.map(p => `the ${p.base} rent for ${p.year}`).join(', ')}). Keep the lower of the two.`}</li>
           <li>The <Link href="/en/rent-increase-calculator" className="lp-link" style={LINK}>rent increase calculator</Link>{' does the comparison for you and shows the rent year by year, with the cap where it applies.'}</li>
-          <li>{`Charge the right amount. The Digital Transaction Duty of ${STAMP} is worked out on the rent: on ${f.feWhole(R.newRent)} it is ${stamp(R.newRent)} a month, instead of ${stamp(R.uncappedRent)} on ${f.feWhole(R.uncappedRent)}. It isn’t owed if the lease has lawfully opted into VAT. The landlord declares and pays it. Residential leases don’t carry it.`}</li>
+          <li>Charge the lower of the two amounts.</li>
           <li>If the clause is worded unclearly or you are considering an exemption, check with a lawyer or an accountant before you send the notice to the tenant.</li>
         </ul>
+      </>,
+    },
+    {
+      id: 'transaction-duty', over: '7. The duty', title: 'What is the Digital Transaction Duty on commercial leases?',
+      body: <>
+        <p className="lg-p">{`The Digital Transaction Duty is ${STAMP} of the rent on a commercial lease. It replaced stamp duty, at the same rate (Article 6 of Law 5177/2025). In the example, on ${f.feWhole(R.newRent)} it is ${stamp(R.newRent)} a month, instead of ${stamp(R.uncappedRent)} on ${f.feWhole(R.uncappedRent)}. It isn’t owed if the lease has lawfully opted into VAT.`}</p>
+        <p className="lg-p">The landlord declares and pays it. Residential leases don’t carry it.</p>
       </>,
     },
   ];
@@ -193,9 +200,10 @@ export default function Page() {
       sections={sections}
       sources={[
         `Cap of ${CAP_PCT} on the ${BASE_YEAR} rent for increases on existing commercial leases (Presidential Decree 34/1995), from ${FROM} to ${TO} · Article 59 of Law 5255/2025 · Article 96 of Law 5007/2022.`,
-        `Outside the cap: residential leases and landlords that are real estate investment companies, companies majority-owned by alternative investment funds, shopping center operators of at least 15,000 m² or companies wholly owned by the state, with their subsidiaries (Article 96(2) of Law 5007/2022). New leases signed in ${YEAR} are not excluded explicitly; their exclusion is the prevailing reading.`,
+        `Outside the cap: residential leases and landlords that are real estate investment companies, companies majority-owned by alternative investment funds, shopping center operators of at least 15,000 m² or companies wholly owned by the state, with their subsidiaries (Article 96(2) of Law 5007/2022, Government Gazette A 241/23.12.2022). New leases signed in ${YEAR} are not excluded explicitly; their exclusion is the prevailing reading.`,
         rentCap2027En(longDateEn),
-        `Digital Transaction Duty of ${STAMP} on the rent of a commercial lease, replacing stamp duty at the same rate · Article 6 of Law 5177/2025.`,
+        `Digital Transaction Duty of ${STAMP} on the rent of a commercial lease, replacing stamp duty at the same rate · Article 6 of Law 5177/2025. Residential leases and who pays: Article 6(2) and (3) (Government Gazette A 21/14.02.2025).`,
+        'Leases with no rent review clause: Article 7(2), (3) and (5) of Presidential Decree 34/1995 (Government Gazette A 30/10.02.1995).',
         `Rent increases linked to the consumer price index: the twelve-month change or ${CPI_SHARE} of it, as the lease specifies (ELSTAT monthly release).`,
       ]}
       faq={FAQ} faqTitle="What people ask about the cap"

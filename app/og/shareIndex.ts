@@ -174,6 +174,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "1g913a7",
     "alt": "Short-term or long-term rental in Greece"
   },
+  "en-spiti-mou-3": {
+    "d": "0voj3xa",
+    "alt": "Do I qualify for Spiti mou III?"
+  },
   "en-tax-deadlines": {
     "d": "0ll4j9y",
     "alt": "Tax deadlines for property owners in Greece"

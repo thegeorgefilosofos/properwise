@@ -195,7 +195,10 @@ export function ToolActions<S extends ToolSpec>(
  * επισκέπτη. Ιδια συμπεριφορά με το `ToolActions`: φύλλο του συστήματος στο
  * κινητό, αντιγραφή στον υπολογιστή, ορατός σύνδεσμος όταν το πρόχειρο είναι κλειστό.
  */
-export function ShareLinkButton({ url, title }: { url: string; title: string }) {
+export const SHARE_LINK_EL = { share: 'Κοινοποίηση', copy: 'Αντιγραφή συνδέσμου', copied: 'Ο σύνδεσμος αντιγράφηκε', field: 'Ο σύνδεσμος της σελίδας' };
+export type ShareLinkWords = typeof SHARE_LINK_EL;
+
+export function ShareLinkButton({ url, title, words: w = SHARE_LINK_EL }: { url: string; title: string; words?: ShareLinkWords }) {
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState<string | null>(null);
   const canShare = useSyncExternalStore(noSubscribe, shareSheet, () => false);
@@ -218,11 +221,11 @@ export function ShareLinkButton({ url, title }: { url: string; title: string }) 
     <>
       <Btn onClick={share}>
         <IconLink/>
-        {canShare ? 'Κοινοποίηση' : copied ? 'Ο σύνδεσμος αντιγράφηκε' : 'Αντιγραφή συνδέσμου'}
+        {canShare ? w.share : copied ? w.copied : w.copy}
       </Btn>
-      <span role="status" className="sr-only">{copied ? 'Ο σύνδεσμος αντιγράφηκε' : ''}</span>
+      <span role="status" className="sr-only">{copied ? w.copied : ''}</span>
       {manual !== null && (
-        <input readOnly value={manual} onFocus={e => e.currentTarget.select()} autoFocus aria-label="Ο σύνδεσμος της σελίδας"
+        <input readOnly value={manual} onFocus={e => e.currentTarget.select()} autoFocus aria-label={w.field}
           style={{
             flexBasis: '100%', gridColumn: '1 / -1', width: '100%', height: T.h.md, padding: '0 12px',
             borderRadius: T.radius.btn, border: '1px solid var(--border-default)',

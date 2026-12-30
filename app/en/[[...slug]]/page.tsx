@@ -24,6 +24,7 @@ import * as shortLong from '../short-term-vs-long-term-rental/view';
 import * as raise from '../rent-increase-calculator/view';
 import * as e2 from '../form-e2-guide/view';
 import * as power from '../electricity-tariffs/view';
+import * as spiti3En from '../spiti-mou-3-eligibility/view';
 import * as deadlines from '../tax-deadlines/view';
 import * as siteMap from '../sitemap/view';
 import * as siteMapEl from '../../xartis/view';
@@ -116,6 +117,7 @@ const PAGES = new Map<string, Entry>([
   ['/en/rent-increase-calculator', { view: raise }],
   ['/en/form-e2-guide', { view: e2 }],
   ['/en/electricity-tariffs', { view: power }],
+  ['/en/spiti-mou-3-eligibility', { view: spiti3En }],
   ['/en/tax-deadlines', { view: deadlines }],
   ['/en/sitemap', { view: siteMap }],
   ['/en/press', { view: press }],

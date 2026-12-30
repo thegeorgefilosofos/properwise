@@ -9,7 +9,8 @@ import { utmLink, SHARE_UTM } from '@/lib/analytics/utmLink';
  * στο /ypologismos-stegastikou-daneiou#spiti-mou-3: το # δεν φτάνει στον
  * διακομιστή, οπότε η προεπισκόπηση σε Facebook, LinkedIn και WhatsApp ήταν
  * του υπολογιστή δόσης. Από τον διανομέα του /en, χωρίς δική της συνάρτηση
- * (next.config.ts, rewrites). Μόνο ελληνική: το πρόγραμμα είναι ελληνικό.
+ * (next.config.ts, rewrites). Με αγγλική από 30/12/2026: το πρόγραμμα το ζητούν και
+ * κάτοικοι Ελλάδας που δεν διαβάζουν ελληνικά.
  */
 export const SPITI3_PATH = '/spiti-mou-3';
 export const SPITI3_INTERNAL = '/en/_spiti-mou-3';
@@ -19,3 +20,6 @@ export const SPITI3_LABEL = 'Δικαιούμαι το Σπίτι μου ΙΙΙ;
 const SPITI3_CAMPAIGN = 'spiti-mou-3';
 /** Ο σύνδεσμος του κουμπιού «Κοινοποίηση»: η σελίδα χωρίς τα στοιχεία του επισκέπτη, με utm. */
 export const SPITI3_SHARE_URL = utmLink(SITE + SPITI3_PATH, { ...SHARE_UTM, campaign: SPITI3_CAMPAIGN });
+export const SPITI3_EN_PATH = '/en/spiti-mou-3-eligibility';
+export const SPITI3_EN_LABEL = 'Do I qualify for Spiti mou III?';
+export const SPITI3_EN_SHARE_URL = utmLink(SITE + SPITI3_EN_PATH, { ...SHARE_UTM, campaign: SPITI3_CAMPAIGN });

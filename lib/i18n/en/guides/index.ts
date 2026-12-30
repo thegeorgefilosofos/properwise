@@ -157,6 +157,8 @@ export const GUIDE_SHELL_EN = {
   sources: 'Sources',
   toc: 'In this guide',
   sourcesTitle: 'Legal basis and sources',
+  basis: 'Legal basis',
+  method: 'How we calculate',
   faqOver: 'FAQ',
   calcOver: 'Calculate',
   calcNote: 'On the device, with no sign-up required.',
