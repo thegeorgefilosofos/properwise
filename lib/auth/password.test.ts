@@ -94,6 +94,9 @@ ok('ο κανόνας χωρίς κόμμα πριν από «και»', !/,\sκ
   const many = Array.from({ length: 2000 }, () => suggestPassword());
   ok('ο προτεινόμενος περνά τον κανόνα, 2000 στους 2000', many.every(p => checkPassword(p).ok && passwordMissing(p) === ''));
   ok('ο προτεινόμενος δεν επαναλαμβάνεται', new Set(many).size === many.length);
+  // Κάθε ψηφίο βγαίνει περίπου το ίδιο συχνά: 8.000 ψηφία, αναμενόμενα 800 το καθένα.
+  const digits = many.flatMap(p => [...p.slice(-4)]);
+  ok('ο προτεινόμενος: ψηφία χωρίς προτίμηση', [...'0123456789'].every(d => { const n = digits.filter(x => x === d).length; return n > 620 && n < 980; }));
   ok('ο προτεινόμενος διαβάζεται', many.every(p => /^[A-Z][a-z]{3}-[a-z]{4}-[a-z]{4}-\d{4}$/.test(p)));
 }
 // Η γεννήτρια κωδικών του iOS διαβάζει το passwordrules: ίδιο ελάχιστο, ίδιες κλάσεις.

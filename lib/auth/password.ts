@@ -148,10 +148,19 @@ export const PASSWORD_SUGGEST = { ask: 'Πρότεινέ μου έναν', keep:
  */
 export function suggestPassword(): string {
   // Χωρίς τα c, l, q, w, x που μπερδεύονται στην ανάγνωση.
-  const C = 'bdfghjkmnprstvyz', V = 'aeiou';
-  // Δεκαέξι bit ανά επιλογή: η απόκλιση του υπολοίπου μένει κάτω από 1 στις 10.000 για σύμφωνα και φωνήεντα.
-  const r = crypto.getRandomValues(new Uint16Array(16));
-  const word = (i: number) => C[r[i] % 16] + V[r[i + 1] % 5] + C[r[i + 2] % 16] + V[r[i + 3] % 5];
-  const w = word(0);
-  return `${w[0].toUpperCase()}${w.slice(1)}-${word(4)}-${word(8)}-${[12, 13, 14, 15].map(i => r[i] % 10).join('')}`;
+  const word = () => pick('bdfghjkmnprstvyz') + pick('aeiou') + pick('bdfghjkmnprstvyz') + pick('aeiou');
+  const first = word();
+  return `${first[0].toUpperCase()}${first.slice(1)}-${word()}-${word()}-${[1, 2, 3, 4].map(() => pick('0123456789')).join('')}`;
+}
+
+/**
+ * Ένας χαρακτήρας από το πολύ δεκαέξι, όλοι με ίση πιθανότητα: τέσσερα τυχαία bit
+ * και, αν πέσουν έξω από το σύνολο, ξανά. Το υπόλοιπο διαίρεσης (`%`) θα έβγαζε τους
+ * πρώτους λίγο συχνότερα (CodeQL, js/biased-cryptographic-random).
+ */
+function pick(from: string): string {
+  for (;;) {
+    const at = crypto.getRandomValues(new Uint8Array(1))[0] & 15;
+    if (at < from.length) return from[at];
+  }
 }
