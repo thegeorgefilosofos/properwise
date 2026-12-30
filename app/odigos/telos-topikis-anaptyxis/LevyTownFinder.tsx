@@ -46,6 +46,7 @@ const CSS = `
 .ltf-nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:${T.sp.lg}px;margin:${T.sp.lg}px 0 0}
 .ltf-nums dt{font-size:13px;color:var(--text-secondary)}
 .ltf-nums dd{margin:2px 0 0;font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2;color:var(--text-primary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ltf-nums-wide{grid-template-columns:minmax(0,1fr)}
 .ltf-note{margin:${T.sp.md}px 0 0;font-size:14px;line-height:1.55;color:var(--text-secondary);text-wrap:pretty}
 .ltf-links{display:flex;flex-wrap:wrap;gap:${T.sp.md}px;margin-top:${T.sp.lg}px}
 .ltf-links a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:${T.radius.pill}px;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--text-primary);font-size:14px;font-weight:600;text-decoration:none}
@@ -76,8 +77,9 @@ const WORDS = {
     none: 'Δεν υπάρχει δήμος με αυτό το όνομα. Δοκίμασε την έδρα του, για παράδειγμα «Πάτρα».',
     perMille: 'Συντελεστής 2027', yearly: 'Ποσό τον χρόνο', decision: 'Η απόφαση του δήμου', search: 'Αναζήτηση στη Διαύγεια',
     above: (max: string) => `Ξεπερνά το ${max} με την εξαίρεση που προβλέπει ο νόμος.`,
-    inside: 'Ο συντελεστής γράφεται μέσα στην απόφαση. Ορισμένοι δήμοι έχουν διαφορετικό ανά δημοτική ενότητα.',
-    missing: (iso: string) => `Έως τις ${EL.date(iso)} δεν βρέθηκε απόφαση με αυτό το θέμα. Η αναζήτηση δείχνει αν αναρτήθηκε από τότε.`,
+    to: 'έως', units: 'Αλλάζει ανά δημοτική ενότητα. Ο δικός σου γράφεται μέσα στην απόφαση.',
+    proposal: 'Έχει αναρτηθεί μόνο η εισήγηση. Τον συντελεστή τον ορίζει το δημοτικό συμβούλιο.', draft: 'Η εισήγηση',
+    missing: (iso: string) => `Έως τις ${EL.date(iso)} δεν βρέθηκε αναρτημένος συντελεστής. Χωρίς απόφαση, το αργότερο έως τις ${EL.date(LOCAL_LEVY.fallbackUntil)} εισπράττεται μόνο το ποσό του παλιού ΤΑΠ.`,
   },
   en: {
     f: EN, rate: (n: number) => perMilleText(n).replace(',', '.'), hrefLang: 'el',
@@ -85,8 +87,9 @@ const WORDS = {
     none: 'No municipality has this name. Try its main town, for example “Patras”.',
     perMille: '2027 rate', yearly: 'Amount per year', decision: 'The decision (in Greek)', search: 'Search Diavgeia (in Greek)',
     above: (max: string) => `This is above ${max}, under the exception in the law.`,
-    inside: 'The rate is written in the decision. Some municipalities have a different rate for each municipal unit.',
-    missing: (iso: string) => `By ${longDateEn(iso)}, no decision on this subject had been found. The search shows whether one has been published since then.`,
+    to: 'to', units: 'The rate differs by municipal unit. Yours is written in the decision.',
+    proposal: 'Only the proposal has been published. The municipal council sets the rate.', draft: 'The proposal (in Greek)',
+    missing: (iso: string) => `By ${longDateEn(iso)}, no published rate had been found. Without a decision, until ${longDateEn(LOCAL_LEVY.fallbackUntil)} at the latest only the old TAP amount is collected.`,
   },
 } as const;
 type Words = (typeof WORDS)[keyof typeof WORDS];
@@ -94,7 +97,7 @@ type Words = (typeof WORDS)[keyof typeof WORDS];
 /** Το κείμενο κάτω από το όνομα του δήμου, όταν δεν υπάρχει καθαρός συντελεστής ή χρειάζεται εξήγηση. */
 function note(t: LevyTown, readAt: string, w: Words): string {
   if (t.perMille !== null) return t.perMille > LOCAL_LEVY.maxPerMille ? w.above(w.rate(LOCAL_LEVY.maxPerMille)) : '';
-  return t.ada ? w.inside : w.missing(readAt);
+  return t.range ? w.units : t.ada ? w.proposal : w.missing(readAt);
 }
 
 /** Η αναζήτηση στα αγγλικά ονόματα («Όνομα|άλλες γραφές»): κάθε λέξη που γράφτηκε αρχίζει μια λέξη του δήμου. */
@@ -138,7 +141,10 @@ export function LevyTownFinder({ initialValue, lang = 'el', names }: {
     else if (e.key === 'Enter') { e.preventDefault(); choose(hits[Math.min(at, hits.length - 1)]); }
   };
   const amount = parseAmount(value);
-  const yearly = town?.perMille != null && amount && amount > 0 ? localLevy(amount, town.perMille) : null;
+  // Ένας συντελεστής ή δύο άκρα: η οθόνη γράφει «0,50‰» ή «0,50‰ έως 0,70‰».
+  const rates = !town ? [] : town.range ?? (town.perMille !== null ? [town.perMille] : []);
+  const yearly = amount && amount > 0 ? rates.map(r => localLevy(amount, r)) : [];
+  const span = (parts: string[]) => parts.join(` ${w.to} `);
   const why = town && data ? note(town, data.LEVY_TOWNS_READ_AT, w) : '';
   const none = open && !!data && text.trim().length > 1 && !hits.length;
   const EXT = { target: '_blank', rel: 'noopener noreferrer', hrefLang: w.hrefLang } as const;
@@ -160,7 +166,7 @@ export function LevyTownFinder({ initialValue, lang = 'el', names }: {
                 {hits.map((t, i) => (
                   <li key={t.uid} id={`${id}-o${i}`} role="option" aria-selected={i === Math.min(at, hits.length - 1)}
                     onMouseDown={e => e.preventDefault()} onClick={() => choose(t)}>
-                    <span>{nameOf(t)}</span><span>{t.perMille !== null ? w.rate(t.perMille) : ''}</span>
+                    <span>{nameOf(t)}</span><span>{t.perMille !== null ? w.rate(t.perMille) : t.range ? span(t.range.map(w.rate)) : ''}</span>
                   </li>
                 ))}
               </ul>
@@ -180,15 +186,15 @@ export function LevyTownFinder({ initialValue, lang = 'el', names }: {
         {town && (
           <div className="ltf-out">
             <p className="ltf-town">{w.of(nameOf(town))}</p>
-            {town.perMille !== null && (
-              <dl className="ltf-nums">
-                <div><dt>{w.perMille}</dt><dd>{w.rate(town.perMille)}</dd></div>
-                {yearly !== null && <div><dt>{w.yearly}</dt><dd>{w.f.fe(yearly)}</dd></div>}
+            {rates.length > 0 && (
+              <dl className={`ltf-nums${town.range ? ' ltf-nums-wide' : ''}`}>
+                <div><dt>{w.perMille}</dt><dd>{span(rates.map(w.rate))}</dd></div>
+                {yearly.length > 0 && <div><dt>{w.yearly}</dt><dd>{span(yearly.map(n => w.f.fe(n)))}</dd></div>}
               </dl>
             )}
             {why && <p className="ltf-note">{why}</p>}
             <div className="ltf-links">
-              {town.ada && <a href={diavgeiaUrl(town.ada)} {...EXT}>{w.decision}<ExternalLink size={15} aria-hidden="true" /></a>}
+              {town.ada && <a href={diavgeiaUrl(town.ada)} {...EXT}>{rates.length ? w.decision : w.draft}<ExternalLink size={15} aria-hidden="true" /></a>}
               <a href={diavgeiaSearchUrl(town.uid)} {...EXT}>{w.search}<ExternalLink size={15} aria-hidden="true" /></a>
             </div>
           </div>
