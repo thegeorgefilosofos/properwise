@@ -382,7 +382,7 @@ export function PaymentBars({ payments }:{payments:RentPayment[]}) {
       </div>
       <div style={{ display:'flex', gap: 4 }}>
         {last12.map((p,i)=>(
-          <div key={i} style={{ flex:'1 1 0', minWidth:0, display:'flex', justifyContent:'center', fontSize:'var(--fs-xs)', color:'var(--text-tertiary)', textAlign:'center' as const, fontFamily:T.font.sans }}>
+          <div key={i} style={{ flex:'1 1 0', minWidth:0, display:'flex', justifyContent:'center', fontSize:'clamp(11px, 2.5vw, var(--fs-xs))', color:'var(--text-tertiary)', textAlign:'center' as const, fontFamily:T.font.sans }}>
             {mon(p.period_month)}
           </div>
         ))}

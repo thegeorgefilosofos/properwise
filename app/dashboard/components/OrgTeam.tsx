@@ -23,6 +23,7 @@ import { T, Btn, ChipToggle, Segmented, Chip, EmptyState, Skeleton, settingsFiel
 import { Users } from 'lucide-react';
 import { logActivity } from '@/lib/activity';
 import { confirmDialog } from '@/components/confirmBus';
+import { notifyOk } from '@/components/Toast';
 import { isPlanRequired } from '@/lib/core/dbError';
 import { PLANS } from '@/lib/billing/plans';
 import { PROFESSIONAL_MIN_PLAN } from '@/lib/billing/entitlements';
@@ -324,6 +325,8 @@ export default function OrgTeam({ userId }: { userId: string }) {
     setMemberBusy(false);
     if (!ok) { setMemberError(AC ? AC.leaveFailed : 'Η αποχώρηση δεν ολοκληρώθηκε. Δοκίμασε ξανά.'); return; }
     setMine(xs => xs.filter(x => x.orgId !== m.orgId));
+    // Η ανανέωση της λίστας κλείνει την ενότητα: το μήνυμα μένει για να πει ότι έγινε.
+    notifyOk(AC ? AC.leftTeam : 'Έφυγες από την ομάδα.');
     window.dispatchEvent(new Event(teamStore.TEAM_CHANGED));
   };
 

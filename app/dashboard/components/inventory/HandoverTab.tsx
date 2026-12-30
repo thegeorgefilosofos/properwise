@@ -330,7 +330,7 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
                       <Badge label={h.handover_type==='check_in'?(IV ? IV.moveIn2 : 'Είσοδος'):(IV ? IV.moveOut2 : 'Έξοδος')} color="var(--text-secondary)"/>
                       <p style={{fontSize: 'var(--fs-base)',fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)'}}>{h.tenant_name}</p>
                     </div>
-                    <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{fmtDate(h.handover_date)}{h.tenant_phone?` · ${h.tenant_phone}`:''} · {snap.length}{IV ? IV.items5(snap.length) : ` ${itemsWord(snap.length)}`}{(()=>{const ph=snap.filter(s=>s.condition_photo).length;return ph>0?(IV ? IV.photosN(ph) : ` · ${ph} ${ph===1?'φωτογραφία':'φωτογραφίες'}`):''})()}</p>
+                    <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{fmtDate(h.handover_date)}{h.tenant_phone?` · ${h.tenant_phone}`:''}{'\u00a0·\u00a0'}{snap.length}{IV ? IV.items5(snap.length) : ` ${itemsWord(snap.length)}`}{(()=>{const ph=snap.filter(s=>s.condition_photo).length;return ph>0?(IV ? IV.photosN(ph) : ` · ${ph} ${ph===1?'φωτογραφία':'φωτογραφίες'}`):''})()}</p>
                   </div>
                   <div style={{display:'flex',gap:8,alignItems:'center'}}>
                     {bad>0&&<Badge label={(IV ? IV.problems(bad) : `${bad} προβλήματα`)} color="var(--negative)"/>}

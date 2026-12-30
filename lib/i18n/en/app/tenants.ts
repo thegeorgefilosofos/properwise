@@ -247,6 +247,7 @@ export const TENANTS_EN = {
     ourRls: (msg: string) => `Saving failed because of a permissions error on our side. What you entered is still on the screen. Technical detail: ${msg}`,
     saveFailed: (msg: string) => `Saving failed: ${msg}`,
     unknown: 'Unknown error',
+    teamInstalments: 'Saved. The owner’s installments don’t change by themselves.',
     noInstallments: (err: string) => `The tenant was saved, but the rent installments weren’t created. ${err}`,
     saved: 'Saved',
     added: 'Tenant added',

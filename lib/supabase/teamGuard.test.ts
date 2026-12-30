@@ -1,6 +1,6 @@
 import { teamRefusal, withTeamGuard, teamRight, isTeamProperty, setTeamScope, EDITOR_TABLES, type TeamScope } from './teamGuard';
 import { must } from './must';
-import { syncInstalments } from '../../app/dashboard/components/rentInstalments';
+import { syncInstalments, movesInstalments } from '../../app/dashboard/components/rentInstalments';
 import { scopeOf, type TeamOrg } from '../data/team';
 import { dbReason, failed, teamSay } from '../core/dbError';
 import { dbReasonEn } from '../i18n/en/app/errors';
@@ -75,6 +75,9 @@ void (async () => {
   eq('δόσεις σε ακίνητο της ομάδας: καμία εγγραφή, κανένα σφάλμα', [await syncInstalments(db, lease, 'p-edit', 'o'), asked], [{ requested: 0, error: '' }, 0]);
   eq('δόσεις σε δικό μου: ζητούνται', (await syncInstalments(db, lease, 'p-mine', 'me')).requested > 0, true);
   setTeamScope(null);
+  const was = { monthly_rent: 500, lease_start: '2026-01-01', lease_end: null, rent_due_day: 1 } as never;
+  eq('τηλέφωνο: οι δόσεις δεν αφορούν', movesInstalments(was, { ...(was as object), phone: '69' } as never), false);
+  eq('ενοίκιο ή λήξη: το λέμε', [movesInstalments(was, { ...(was as object), monthly_rent: 520 } as never), movesInstalments(was, { ...(was as object), lease_end: '2027-01-01' } as never)], [true, true]);
   await f(URL_ + 'expenses?id=eq.1');
   eq('η ανάγνωση φεύγει', sent, 1);
   console.log(fail ? `✗ teamGuard: ${fail} απέτυχαν από ${pass + fail}` : `✓ teamGuard: ${pass} έλεγχοι πέρασαν`);

@@ -416,6 +416,8 @@ export interface DossierExportSource {
   /** Ο άνθρωπος, όχι το ακίνητο: το πεδίο «Φορολογούμενος» του φακέλου. */
   ownerName?: string
   ownerAfm?: string
+  /** Κάτω από 100, τα ποσά είναι στο μερίδιο και το βιβλίο το γράφει. */
+  ownershipPct?: number
   statementLines: AccountantStatementLine[]
   provisionMonthly: number
   strBusinessNote?: string
@@ -566,6 +568,7 @@ export default function AccountantDossier({
       propName: exportSource.propName,
       ownerName: exportSource.ownerName,
       ownerAfm: exportSource.ownerAfm,
+      ownershipPct: exportSource.ownershipPct,
       statementLines: exportSource.statementLines,
       provisionMonthly: exportSource.provisionMonthly,
       strBusinessNote: exportSource.strBusinessNote,

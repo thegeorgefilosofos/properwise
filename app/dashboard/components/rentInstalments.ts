@@ -112,3 +112,9 @@ export async function syncInstalments(
   const { error } = await rentStore.upsertPeriods(db, rows, { ignoreDuplicates: true });
   return { requested: rows.length, error: error?.message || '' };
 }
+
+type LeaseMoney = Partial<Pick<Tenant, 'monthly_rent' | 'lease_start' | 'lease_end' | 'rent_due_day'>>;
+/** Άλλαξε κάτι από όσα γράφουν οι δόσεις; Σε ακίνητο της ομάδας αυτές μένουν όπως ήταν και η οθόνη το λέει. */
+export const movesInstalments = (before: LeaseMoney, after: LeaseMoney): boolean =>
+  Number(before.monthly_rent ?? 0) !== Number(after.monthly_rent ?? 0) || Number(before.rent_due_day ?? 1) !== Number(after.rent_due_day ?? 1)
+  || (before.lease_start ?? '').slice(0, 10) !== (after.lease_start ?? '').slice(0, 10) || (before.lease_end ?? '').slice(0, 10) !== (after.lease_end ?? '').slice(0, 10);

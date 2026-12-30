@@ -324,7 +324,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
               είναι ο τίτλος της λίστας (29/12/2026): πριν υπήρχε και «Τα πρώτα βήματα» από κάτω. */}
           <p className="e9o-noa" role="status">
             <span className="e9o-noa-dot" aria-hidden>{ASSISTANT_INITIAL}</span>
-            <span className="sr-only">{ASSISTANT_NAME}: </span>
+            <span className="sr-only">{E ? E.noaName : ASSISTANT_NAME}: </span>
             <strong>{W ? W.noaSay(k) : `Βρήκα ${k}\u00a0${plural(k, 'βήμα', 'βήματα')} για να ξεκινήσεις`}</strong>
           </p>
           <ol className="e9o-list" aria-label={W ? W.firstSteps : 'Τα πρώτα βήματα'}>

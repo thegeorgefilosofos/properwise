@@ -143,6 +143,7 @@ export const ACCOUNT_EN = {
   leaveTeam: 'Leave',
   leaveAskTitle: (org: string) => (org ? `Leave the team “${org}”?` : 'Leave the team?'),
   leaveAskBody: 'You won’t see its properties any more. To rejoin, you need a new invitation.',
+  leftTeam: 'You left the team.',
   leaveFailed: 'Leaving didn’t finish. Try again.',
   aMemberAskedYou: 'A member asked you to upgrade the subscription.',
   gotIt: 'Got it',

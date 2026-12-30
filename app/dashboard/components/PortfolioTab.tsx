@@ -993,7 +993,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
           κυλά. Η προειδοποίηση της εκτίμησης μένει στο σώμα, δηλαδή ΠΑΝΩ από τα
           κουμπιά όπως και πριν: διαβάζεται πριν φύγει το αρχείο. */}
       <Modal open={showStatements} onClose={() => setShowStatements(false)} size="md"
-        title={PO ? PO.ownerStatements : 'Καταστάσεις ιδιοκτήτη'} subtitle={(PO ? PO.incomeExpensesAndNet2(year) : `Έσοδα, δαπάνες και καθαρό ανά ακίνητο · ${year}`)}
+        title={PO ? PO.ownerStatements : 'Καταστάσεις ιδιοκτήτη'} subtitle={(PO ? PO.incomeExpensesAndNet2(year) : `Έσοδα, δαπάνες και καθαρό ανά ακίνητο\u00a0·\u00a0${year}`)}
         footer={stmt ? <>
           <Btn variant="secondary" onClick={officialStatement} disabled={genOfficial}><ShieldCheck size={14} />{genOfficial ? (PO ? PO.creating : 'Δημιουργία…') : (PO ? PO.officialPdf : 'Επίσημο PDF')}</Btn>
           {/* Λεγόταν κι αυτό «Εξαγωγή Excel», όπως το κουμπί της κεφαλίδας

@@ -110,7 +110,7 @@ export const PORTFOLIO_EN = {
   checkTheAirConditioners: 'Check the air conditioners',
   category: 'Category',
   priority: 'Priority',
-  incomeExpensesAndNet2: (p0: string | number) => `Income, expenses and net per property · ${p0}`,
+  incomeExpensesAndNet2: (p0: string | number) => `Income, expenses and net per property\u00a0·\u00a0${p0}`,
   officialPdf: 'Official PDF',
   statementInExcel: 'Statement in Excel',
   owner2: 'Owner',

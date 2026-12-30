@@ -446,7 +446,8 @@ export function tenantScheduleRows(
     tasks.push({
       ...ckBase, template_id: key('aade_lease_decl'), category: 'legal', priority: 'high',
       recurring: 'none', due_date: declarationDeadline(t.lease_start.slice(0, 10)),
-      description: `ΑΑΔΕ, Δήλωση Πληροφοριακών Στοιχείων Μίσθωσης για ${name}`,
+      // Χωρίς το όνομα: τις εκκρεμότητες τις διαβάζει και το μέλος που δεν βλέπει ενοικιαστές.
+      description: 'ΑΑΔΕ, Δήλωση Πληροφοριακών Στοιχείων Μίσθωσης',
     });
   }
   // 7) Υπενθύμιση ανανέωσης/αποχώρησης ως εργασία (legal).
@@ -454,7 +455,7 @@ export function tenantScheduleRows(
     tasks.push({
       ...ckBase, template_id: key('lease_renew'), category: 'legal', priority: 'normal',
       recurring: 'none', due_date: shiftISO(t.lease_end, -45),
-      description: `Απόφαση ανανέωσης ή αποχώρησης μίσθωσης, ${name}`,
+      description: 'Απόφαση ανανέωσης ή αποχώρησης μίσθωσης',
     });
   }
 

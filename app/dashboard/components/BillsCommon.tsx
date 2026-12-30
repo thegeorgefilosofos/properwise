@@ -56,14 +56,14 @@ const COMMON_CATEGORIES: { key: string; label: string; payer: 'tenant' | 'owner'
 // Η γεωμετρία της στήλης του πεδίου, σε ένα σημείο: το πλάτος της στήλης και το
 // εσωτερικό περιθώριο του πεδίου. Το δεύτερο το χρειάζεται ΚΑΙ η επικεφαλίδα,
 // για να πέφτει πάνω από τα ψηφία και όχι πάνω από το περίγραμμα.
-const FIELD_COL = 150, FIELD_COL_NARROW = 100
+const FIELD_COL = 150, FIELD_COL_NARROW = 104
 const FIELD_PAD = 12
 // Το οριζόντιο γέμισμα κελιού της `.po-table` (globals.css) και το πλάτος της
 // στήλης του μεριδίου. Οι δύο σταθερές στήλες του πίνακα δηλώνονται ως
 // «περιεχόμενο συν τα δύο γεμίσματα», ώστε να κρατήσουν ΑΚΡΙΒΩΣ το πλάτος που
 // είχαν ως στήλες πλέγματος με κενό 14.
 const CELL_PAD  = 14
-const SHARE_COL = 110, SHARE_COL_NARROW = 74
+const SHARE_COL = 110
 // Η `.po-table` στοιχίζει κάθε κελί στην ΚΟΡΥΦΗ — σωστό για κείμενο πολλών
 // γραμμών, λάθος όπου δίπλα στην ετικέτα κάθεται πεδίο. Μετρημένο: η ετικέτα
 // ξεκινά 10 κάτω από την κορυφή του κελιού και τα ψηφία του πεδίου 19, δηλαδή
@@ -76,6 +76,7 @@ interface Props { propertyId: string; userId?: string; }
 export default function BillsCommon({ propertyId, userId = '' }: Props) {
   const supabase  = createClient();
   const narrow    = useNarrow();
+  const pad       = narrow ? 8 : CELL_PAD;
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [mgmtType,     setMgmtType]     = useState('traditional');
@@ -372,41 +373,42 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
           {/* ΤΟ ΕΛΑΧΙΣΤΟ ΠΛΑΤΟΣ ΒΓΑΙΝΕΙ ΑΠΟ ΤΙΣ ΣΤΗΛΕΣ, ΟΧΙ ΑΠΟ ΕΚΤΙΜΗΣΗ: 178 το
               πεδίο μαζί με τα γεμίσματα του κελιού, 138 το μερίδιο, 174 όσο θέλει
               η επικεφαλίδα «Βαρύνουν τον ενοικιαστή» σε δύο γραμμές. Κάτω από τα
-              490 ο πίνακας κυλά αντί να στριμωχτεί — στα 375 το πλέγμα άφηνε 12
-              εικονοστοιχεία στην ετικέτα της κατηγορίας. */}
+              490 ο πίνακας κυλά αντί να στριμωχτεί.
+              ΣΤΟ ΤΗΛΕΦΩΝΟ ΔΥΟ ΣΤΗΛΕΣ (30/12/2026): το μερίδιο γράφεται κάτω από την
+              κατηγορία. Με τρεις, είτε κοβόταν το πεδίο είτε έσπαγαν οι λέξεις. */}
           <div className="po-scroll-x">
-            <table className="po-table tbl-fixed" style={{ '--tbl-fs': 'var(--fs-sm)', '--tbl-min': narrow ? '330px' : '490px' }}>
+            <table className="po-table tbl-fixed" style={{ '--tbl-fs': 'var(--fs-sm)', '--tbl-min': narrow ? '0px' : '490px' }}>
               {/* Τα πλάτη του `gridTemplateColumns` ζουν πια εδώ. Το `tbl-fixed`
                   είναι απαραίτητο: χωρίς αυτό το `<colgroup>` είναι πρόταση και
                   το πλάτος το αποφασίζει το μακρύτερο λεκτικό της στήλης. */}
               <colgroup>
                 <col />
-                <col style={{ width: (narrow ? FIELD_COL_NARROW : FIELD_COL) + CELL_PAD * 2 }} />
-                <col style={{ width: (narrow ? SHARE_COL_NARROW : SHARE_COL) + CELL_PAD * 2 }} />
+                <col style={{ width: (narrow ? FIELD_COL_NARROW : FIELD_COL) + pad * 2 }} />
+                {!narrow && <col style={{ width: SHARE_COL + CELL_PAD * 2 }} />}
               </colgroup>
               <thead>
                 <tr>
-                  <th scope="col" style={{ color: 'var(--text-secondary)' }}>{payer === 'tenant' ? 'Βαρύνουν τον ενοικιαστή' : 'Βαρύνουν εσένα'}</th>
+                  <th scope="col" style={{ color: 'var(--text-secondary)', paddingInline: pad }}>{payer === 'tenant' ? 'Βαρύνουν τον ενοικιαστή' : 'Βαρύνουν εσένα'}</th>
                   {/* ═══ Η ΕΠΙΚΕΦΑΛΙΔΑ ΣΤΟΙΧΙΖΟΤΑΝ ΣΤΟ ΠΕΡΙΓΡΑΜΜΑ, Η ΤΙΜΗ ΣΤΟ ΜΕΛΑΝΙ
                       Τα ψηφία του πεδίου κάθονται 26 μέσα από την άκρη της στήλης:
                       14 το γέμισμα του κελιού και 12 του ίδιου του πεδίου. Με σκέτο
                       δεξιό στοίχισμα η ετικέτα πέφτει στα 14, δηλαδή πάνω από το
                       πλαίσιο κι όχι πάνω από τον αριθμό που τιτλοφορεί. Με άδεια
                       πεδία —η πρώτη εικόνα του χρήστη— διαβάζεται ως στραβή στοίχιση. */}
-                  <th scope="col" className="num" style={{ paddingRight: CELL_PAD + FIELD_PAD }}>Σύνολο κτιρίου</th>
-                  <th scope="col" className="num">Μερίδιο ακινήτου</th>
+                  <th scope="col" className="num" style={{ paddingLeft: pad, paddingRight: pad + FIELD_PAD }}>Σύνολο κτιρίου</th>
+                  {!narrow && <th scope="col" className="num">Μερίδιο ακινήτου</th>}
                 </tr>
               </thead>
               <tbody>
                 {rows.map(r => (
                   <tr key={r.key}>
-                    <th scope="row" style={{ ...CELL_MID, color: 'var(--text-primary)', fontWeight: 500 }}>{r.label}</th>
+                    <th scope="row" style={{ ...CELL_MID, paddingInline: pad, color: 'var(--text-primary)', fontWeight: 500 }}>{r.label}{narrow && r.myShare > 0 && <span style={{ display: 'block', marginTop: 2, fontSize: 'var(--fs-xs)', fontWeight: 400, color: 'var(--text-tertiary)' }}>μερίδιο {fe(r.myShare)}</span>}</th>
                     {/* ΤΟ ΣΚΟΥΡΟ «ΧΑΠΙ» ΕΓΙΝΕ ΠΕΔΙΟ. Ήταν `background: bg-base` με ακτίνα
                         σήματος: μέσα σε σκούρο θέμα διαβαζόταν ως τρύπα, όχι ως κουτί
                         που δέχεται γράψιμο και δεν έμοιαζε με κανένα άλλο πεδίο της
                         εφαρμογής. Ίδια επιφάνεια, ίδιο περίγραμμα, ίδια ακτίνα, ίδιο
                         δαχτυλίδι εστίασης με τα υπόλοιπα. */}
-                    <td style={CELL_MID}>
+                    <td style={{ ...CELL_MID, paddingInline: pad }}>
                       {/* ΤΟ `aria-label` ΜΕΝΕΙ. Το `th scope="row"` ονοματίζει το ΚΕΛΙ,
                           όχι το πεδίο μέσα του: σε λειτουργία φόρμας ο αναγνώστης οθόνης
                           ακούει σκέτο «πεδίο αριθμού». Και το «σε ευρώ» δεν γράφεται
@@ -417,7 +419,7 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
                         className="po-field"
                         style={{ width: '100%', boxSizing: 'border-box', background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: `8px ${FIELD_PAD}px`, fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', textAlign: 'right', outline: 'none' }}/>
                     </td>
-                    <td className="num" style={{ ...CELL_MID, fontWeight: 600, color: r.myShare > 0 ? 'var(--text-primary)' : 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{r.myShare > 0 ? fe(r.myShare) : ''}</td>
+                    {!narrow && <td className="num" style={{ ...CELL_MID, fontWeight: 600, color: r.myShare > 0 ? 'var(--text-primary)' : 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{r.myShare > 0 ? fe(r.myShare) : ''}</td>}
                   </tr>
                 ))}
               </tbody>

@@ -12184,9 +12184,10 @@ div.oh-hit { padding-right: var(--ds-s3); }
 /* Η ΠΡΟΣΚΛΗΣΗ ΕΓΚΑΤΑΣΤΑΣΗΣ ΔΕΝ ΣΚΕΠΑΖΕΙ ΔΟΥΛΕΙΑ (30/12/2026). Στο iPhone έβγαινε στην
    πρώτη είσοδο πάνω από το «Ανέβασε το Ε9» και το «Γράψε τη διεύθυνση». Περιμένει όσο
    δεν υπάρχει ακίνητο ή είναι ανοιχτό ένα παράθυρο. */
-body:has(.e9o) .pwa-float, body:has([aria-modal="true"]) .pwa-float { display: none; }
-/* Και όσο είναι ανοιχτό μενού ή υπάρχει επιλογή: σκέπαζε ό,τι μόλις ζητήθηκε. */
-body:has([aria-haspopup][aria-expanded="true"]) .pwa-float, body:has(.po-bulk) .pwa-float { display: none; }
+body:has(.e9o) .pwa-float, body:has([aria-modal="true"]) .pwa-float { display: none !important; }
+/* `!important`: η κάρτα γράφει το `display` ενσωματωμένο και νικούσε κάθε κανόνα από εδώ.
+   Και όσο είναι ανοιχτό μενού ή υπάρχει επιλογή: σκέπαζε ό,τι μόλις ζητήθηκε. */
+body:has([aria-haspopup][aria-expanded="true"]) .pwa-float, body:has(.po-bulk) .pwa-float { display: none !important; }
 @media (max-width: 768px) {
   .po-bulk > :first-child { flex: 1 1 auto !important; border-right: 0 !important; }
   .po-bulk-acts { order: 3; flex: 1 0 100% !important; border-top: 1px solid var(--border-subtle); }
