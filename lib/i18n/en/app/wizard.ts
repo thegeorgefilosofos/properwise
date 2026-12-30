@@ -17,6 +17,7 @@ import { monthYearEn } from '@/lib/i18n/en/dates';
 import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
 import type { TaxDeadlineRow } from '@/lib/onboarding/firstTax';
 import type { TaxObligation } from '@/lib/tax/greekTaxCalendar';
+import type { LeaseReadWords } from '@/lib/tenant/leaseWords';
 import type { PropertyType } from '@/lib/property/types';
 
 const f = APP_FMT;
@@ -212,7 +213,21 @@ export const WIZARD_EN = {
     without: 'Save without a tenant',
     newTitle: 'New tenant', rent: 'Monthly rent', allFields: 'All details', save: 'Save', savingNow: 'Saving…', added: 'Tenant added',
     scan: 'Fill in from the lease', scanHint: 'Photo or PDF. It is read with AI and you check it before saving.',
-    scanOk: 'Filled in from the lease. Check it before you save.', scanOther: 'This doesn’t look like a lease. Fill in the four details here.',
+    scanOk: 'Filled in from the lease. Check every field below before you save.', scanOther: 'This doesn’t look like a lease. Fill in the four details here.',
+    read: {
+      afm: 'Tenant’s tax number', deposit: 'Deposit', dueDay: 'Rent due day',
+      badAfm: 'The tax number wasn’t read clearly. Type it in from the lease.',
+      afmWrong: 'The tax number isn’t valid. Correct it or leave it empty.',
+      nextStep: s => `From ${f.date(s.from)} the rent becomes ${f.fe(s.rent)}. It changes by itself.`,
+      laterSteps: l => `Then ${l.map(s => `${f.fe(s.rent)} from ${f.date(s.from)}`).join(', ')}. Saved in the tenant’s notes.`,
+      others: l => `${l.length === 1 ? 'Second tenant' : 'Other tenants'}: ${l.map(p => p.name).join(', ')}. Saved in the notes.`,
+      otherProperty: atak => `The lease has ATAK ${atak}, which differs from this property’s. Is it for another property?`,
+      expired: end => `This lease ended on ${f.date(end)}. If it continues, enter the new end date.`,
+      note: n => `Not saved, but the lease says: ${n}`,
+      page: 'Add another page',
+    } satisfies LeaseReadWords as LeaseReadWords,
+    stepsFailed: 'The tenant was saved, but the rent changes weren’t. Check the amounts on the tenant’s page.',
+    paidNoHint: 'After saving, you mark which ones have been paid.',
     scanWords: { busy: 'Reading…', big: (mb: number) => `The file is too large (limit ${mb} MB).`, unread: 'The document wasn’t read clearly. Try a sharper photo or a PDF.' },
     needsRent: 'Enter the monthly rent.', needsStart: 'Choose the lease start.', failed: 'The tenant wasn’t saved. Try again.',
     minYears: (years: number) => `Ends after ${years} years, the minimum for a home.`,
