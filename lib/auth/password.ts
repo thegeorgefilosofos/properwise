@@ -148,7 +148,7 @@ export const PASSWORD_SUGGEST = { ask: 'Πρότεινέ μου έναν', keep:
  */
 export function suggestPassword(): string {
   // Χωρίς τα c, l, q, w, x που μπερδεύονται στην ανάγνωση.
-  const word = () => pick('bdfghjkmnprstvyz') + pick('aeiou') + pick('bdfghjkmnprstvyz') + pick('aeiou');
+  const word = () => ['bdfghjkmnprstvyz', 'aeiou', 'bdfghjkmnprstvyz', 'aeiou'].map(pick).join('');
   const first = word();
   return `${first[0].toUpperCase()}${first.slice(1)}-${word()}-${word()}-${[1, 2, 3, 4].map(() => pick('0123456789')).join('')}`;
 }
