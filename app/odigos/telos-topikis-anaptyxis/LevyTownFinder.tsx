@@ -51,6 +51,9 @@ const CSS = `
 .ltf-links{display:flex;flex-wrap:wrap;gap:${T.sp.md}px;margin-top:${T.sp.lg}px}
 .ltf-links a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:${T.radius.pill}px;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--text-primary);font-size:14px;font-weight:600;text-decoration:none}
 .ltf-links a:hover{border-color:var(--border-strong,var(--text-tertiary))}
+.ltf-next{margin-top:${T.sp.lg}px;padding-top:${T.sp.lg}px;border-top:1px solid var(--border-subtle)}
+.ltf-next p{margin:0 0 ${T.sp.md}px;font-size:15px;line-height:1.55;color:var(--text-secondary);text-wrap:pretty}
+.ltf-next a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:${T.radius.pill}px;font-size:15px;font-weight:700;text-decoration:none}
 .ltf-all{margin-top:16px;max-width:680px;border:1px solid var(--border-subtle);border-radius:${T.radius.card}px;background:var(--bg-elevated)}
 .ltf-all > summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 ${T.sp.xl}px;font-size:15px;font-weight:600;color:var(--text-primary);cursor:pointer;list-style:none}
 .ltf-all > summary::-webkit-details-marker{display:none}
@@ -111,10 +114,16 @@ function findLatin(towns: readonly LevyTown[], names: Readonly<Record<number, st
   }).sort((a, b) => a.score - b.score || names[a.t.uid].localeCompare(names[b.t.uid], 'en')).slice(0, max).map(x => x.t);
 }
 
-export function LevyTownFinder({ initialValue, lang = 'el', names }: {
+export function LevyTownFinder({ initialValue, lang = 'el', names, next }: {
   initialValue: number; lang?: keyof typeof WORDS;
   /** Τα αγγλικά ονόματα ανά κωδικό δήμου («Όνομα|άλλες γραφές για την αναζήτηση»). */
   names?: Readonly<Record<number, string>>;
+  /**
+   * Το επόμενο βήμα, αφού βρεθεί ο δήμος (30/12/2026: ως τότε η οθόνη τελείωνε στη
+   * Διαύγεια και έστελνε τον αναγνώστη έξω). Το κουμπί το γράφει η σελίδα από το
+   * lib/billing/trialOffer.ts, ώστε τα πακέτα να μη φορτώνονται στη συσκευή.
+   */
+  next?: { text: string; action: string; href: string };
 }) {
   const w: Words = WORDS[lang];
   const nameOf = (t: LevyTown) => names?.[t.uid]?.split('|')[0] ?? t.name;
@@ -197,6 +206,12 @@ export function LevyTownFinder({ initialValue, lang = 'el', names }: {
               {town.ada && <a href={diavgeiaUrl(town.ada)} {...EXT}>{rates.length ? w.decision : w.draft}<ExternalLink size={15} aria-hidden="true" /></a>}
               <a href={diavgeiaSearchUrl(town.uid)} {...EXT}>{w.search}<ExternalLink size={15} aria-hidden="true" /></a>
             </div>
+            {next && (
+              <div className="ltf-next">
+                <p>{next.text}</p>
+                <a href={next.href} className="lp-cta lp-primary lp-press">{next.action}</a>
+              </div>
+            )}
           </div>
         )}
       </div>

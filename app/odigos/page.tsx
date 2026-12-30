@@ -10,6 +10,7 @@
 // Είναι και SEO κέρδος: CollectionPage/ItemList που δένει τους τέσσερις οδηγούς
 // σε μία οικογένεια. Server Component, καμία εξάρτηση από 'use client'.
 // ═══════════════════════════════════════════════════════════════════════════
+import { GuideNext } from './GuideParts';
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
@@ -163,6 +164,7 @@ export default function Page() {
         {GROUPS.map(t => (
           <HubSection key={t.id} id={t.id} title={t.title} lede={t.lede} items={t.guides} />
         ))}
+        <div style={{ marginTop: 'clamp(40px,5vw,60px)' }}><GuideNext guide={{ href: '/odigos' }} /></div>
       </main>
 
       <PublicFooter entry="guide" />

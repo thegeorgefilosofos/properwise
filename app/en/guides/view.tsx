@@ -1,3 +1,4 @@
+import { GuideNext } from '../../odigos/GuideParts';
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
@@ -55,6 +56,7 @@ export default function Page() {
         <p style={{ margin: 'clamp(28px,4vw,40px) 0 0', fontSize: 14, color: 'var(--text-tertiary)' }}>
           {guides.length < LISTED_GUIDES.length ? D.more : D.allInGreek}{' '}<LocaleLink to="el" href="/odigos" className="lp-link">{D.greekHub}</LocaleLink>
         </p>
+        <div style={{ marginTop: 'clamp(40px,5vw,60px)' }}><GuideNext guide={{ href: '/odigos' }} locale="en" /></div>
       </main>
       <PublicFooter locale="en" entry="guide" />
     </div>

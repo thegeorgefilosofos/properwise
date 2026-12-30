@@ -42,7 +42,7 @@ type PowerEn = NonNullable<ToolEn['power']>['E'];
 const PATH = '/sygkrisi-timologion-revmatos';
 
 /** Πόσα τιμολόγια φαίνονται πριν ζητηθούν τα υπόλοιπα, όπως στον πίνακα ελέγχου. */
-const VISIBLE = 12;
+const VISIBLE = 6;
 
 const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
 const noSubscribe = () => () => {};
@@ -320,6 +320,8 @@ export function PowerCompare({ serverToday, cta }: {
 
       <ToolActions path={path} spec={SPEC} values={v}/>
 
+      {cta}
+
       {/* ── ΤΙ ΜΕΤΡΑΕΙ ΤΟ ΠΟΣΟ ΚΑΙ ΤΙ ΟΧΙ ─────────────────────────────────────
           Γράφει ΑΚΡΙΒΩΣ ό,τι κάνει ο τύπος του lib/energy/tariff.ts: προμήθεια,
           ΕΤΜΕΑΡ, ΦΠΑ 6%. Οτιδήποτε άλλο θα ήταν υπόσχεση που ο υπολογισμός δεν
@@ -348,7 +350,6 @@ export function PowerCompare({ serverToday, cta }: {
 
       <ToolPaperFoot path={path} spec={SPEC} values={v}/>
 
-      {cta}
     </div>
   );
 }

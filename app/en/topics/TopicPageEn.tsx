@@ -44,13 +44,13 @@ import { topicEn } from '@/lib/i18n/en/topics';
 import { rulesMetaEn } from '@/lib/i18n/en/rules';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../../PublicChrome';
 import { HubLink } from '../../HubParts';
-import { GuideQuickAnswer } from '../../odigos/GuideParts';
+import { GuideNext, GuideQuickAnswer } from '../../odigos/GuideParts';
 import { LateRebateNote } from '../../odigos/epistrofi-enoikiou/LateRebateNote';
 import { RuleList } from '../../thema/RuleList';
 import { Crumbs, Section, Byline, TwoCol, FactCard, LinkBox, CardGrid, FaqGrid, Fold, type CardItem, type Fact, type FaqItem } from '../../thema/parts';
 import { ruleRows } from '../../thema/rules';
 import { hubUpdated } from '../../thema/hubDates';
-import { HUBS, METHOD_PATH, TENANTS_SLUG, hubBySlug, type TopicHub } from '../../thema/hubs';
+import { hubPath, HUBS, METHOD_PATH, TENANTS_SLUG, hubBySlug, type TopicHub } from '../../thema/hubs';
 import { Month } from '../tax-deadlines/shell';
 
 const f = fmtFor('en');
@@ -469,6 +469,7 @@ export function TopicPageEn({ slug }: { slug: string }) {
           </h1>
           <Byline locale="en" updated={hubUpdated(hub)} checked={taxLimitAsOf(c.limits).checkedAt} anchor={{ href: '#legal-basis', label: 'Legal basis' }} />
           <GuideQuickAnswer label="Short answer">{c.answer}</GuideQuickAnswer>
+          {slug !== TENANTS_SLUG && <GuideNext guide={{ href: hubPath(hub) }} locale="en" />}
           {slug === TENANTS_SLUG && <LateRebateNote today={athensToday()} lang="en" compact />}
           <p style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0, textWrap: 'pretty' }}>{c.lede}</p>
         </>} />
@@ -494,6 +495,7 @@ export function TopicPageEn({ slug }: { slug: string }) {
             </Section>
           </div>
         ) : <div className="th-split">{legal}{faq}</div>}
+        {slug === TENANTS_SLUG && <div style={{ marginTop: T.sp.xxl }}><GuideNext guide={{ href: hubPath(hub) }} locale="en" /></div>}
       </main>
 
       <PublicFooter locale="en" entry="guide" />

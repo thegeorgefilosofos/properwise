@@ -485,7 +485,7 @@ export default function AccountantPortal() {
               <p style={{ ...meta, textAlign: 'center', margin: `${T.sp.xl}px 0 0` }}>{PORTAL_LOG_NOTICE}</p>
             )}
             <p style={{ ...meta, textAlign: 'center', margin: `${ownerId ? T.sp.xl : T.sp.xs}px 0 0` }}>
-              <Dots>Με το PROPERWISE · μόνο για ανάγνωση · <a href="/privacy" className="tap-link" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)' }}>Απόρρητο</a></Dots>
+              <Dots><a href="/logistes" className="tap-link" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)' }}>Με το PROPERWISE</a> · μόνο για ανάγνωση · <a href="/privacy" className="tap-link" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)' }}>Απόρρητο</a></Dots>
             </p>
           </>
         )}

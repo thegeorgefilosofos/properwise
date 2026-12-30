@@ -39,7 +39,7 @@ import { MIDA_USE } from '@/lib/guides/kfd';
 import { E1_4D2 } from '@/lib/accounting/e1Codes';
 import { STR_MAX_PROPERTIES, STR_BUSINESS_PROPERTIES } from '../strText';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer, GuideNext,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem, type GlanceFact,
 } from '../GuideParts';
 
@@ -275,6 +275,7 @@ export default function Page() {
         </h1>
         <GuideUpdated guide={GUIDE} />
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+        <GuideNext guide={GUIDE} tool={{ href: '/ypologismos-forou-enoikion', action: 'Υπολογισμός του φόρου ενοικίων' }} />
         <GuideToc sections={Object.values(S)} />
 
         {/* ΧΩΡΙΣ ΕΙΣΑΓΩΓΗ ΠΟΥ ΞΑΝΑΛΕΕΙ ΤΗΝ ΑΠΑΝΤΗΣΗ (27/12/2026). Η παράγραφος εδώ

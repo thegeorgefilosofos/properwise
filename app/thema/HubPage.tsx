@@ -48,7 +48,7 @@ import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
 import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
 import { HubLink } from '../HubParts';
-import { GuideQuickAnswer } from '../odigos/GuideParts';
+import { GuideNext, GuideQuickAnswer } from '../odigos/GuideParts';
 import { LISTED_GUIDES } from '../odigos/guides';
 import { enfiaInstalmentRule, enfiaInstalmentDates } from '../odigos/enfiaText';
 import { STR_MAX_PROPERTIES, STR_BUSINESS_PROPERTIES, STR_BUSINESS_PROPERTIES_OR_MORE } from '../odigos/strText';
@@ -561,6 +561,7 @@ export function HubPage({ hub }: { hub: TopicHub }) {
           </h1>
           <Byline updated={updated} checked={taxLimitAsOf(c.limits).checkedAt} anchor={{ href: '#nomiki-vasi', label: 'Νομική βάση' }} />
           <GuideQuickAnswer>{c.answer}</GuideQuickAnswer>
+          {hub.slug !== TENANTS_SLUG && <GuideNext guide={{ href: hubPath(hub) }} />}
           {hub.slug === TENANTS_SLUG && <LateRebateNote today={athensToday()} compact />}
           <p style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0, textWrap: 'pretty' }}>{c.lede}</p>
         </>} />
@@ -596,6 +597,7 @@ export function HubPage({ hub }: { hub: TopicHub }) {
             <FaqGrid id="syxnes-erotiseis" title={hub.label} faq={c.faq} />
           </div>
         )}
+        {hub.slug === TENANTS_SLUG && <div style={{ marginTop: T.sp.xxl }}><GuideNext guide={{ href: hubPath(hub) }} /></div>}
       </main>
 
       <PublicFooter entry="guide" />

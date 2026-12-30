@@ -37,7 +37,7 @@ import { guideAt } from '../guides';
 import { LAW_5219_PDF, LAW_5246_PDF } from '../fek';
 import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq,
-  GuideQuickAnswer, RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem, type GlanceFact,
+  GuideQuickAnswer, GuideNext, RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem, type GlanceFact,
 } from '../GuideParts';
 import { enfiaInstalmentRule, enfiaInstalmentDates, E9_FIX } from '../enfiaText';
 import { EnfiaExamples } from '../../ypologismos-enfia/Examples';
@@ -297,6 +297,7 @@ export default function Page() {
               ένα μοντέλο λέει για ποιο έτος ισχύει και από ποιον νόμο βγαίνει. */}
           {`Ο ΕΝΦΙΑ ${year} ενός κτίσματος ξεκινά από τον κύριο φόρο: ${FORMULA.map(t => t.toLowerCase()).join(' × ')} (άρθρο 11 ν. 5219/2025). Από αυτόν αφαιρείται αυτόματη μείωση έως ${pct(WEALTH_MAX)}, ανάλογα με τη συνολική αξία των ακινήτων σου. Αφαιρούνται και όσες απαλλαγές δικαιούσαι.`}
         </GuideQuickAnswer>
+        <GuideNext guide={GUIDE} tool={{ href: '/ypologismos-enfia', action: 'Υπολογισμός του ΕΝΦΙΑ' }} />
         {/* Το ευρετήριο ακριβώς κάτω από τη γραμμή της ημερομηνίας: στο κινητό
             ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
         <GuideToc sections={Object.values(S)} />

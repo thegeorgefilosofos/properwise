@@ -14,6 +14,7 @@
 // υπολογισμούς». Τα θέματα και η σειρά τους είναι κοινά με τον κόμβο των
 // οδηγών (lib/core/topics.ts) και η σύνθεση κοινή (app/HubParts.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
+import { GuideNext } from '../odigos/GuideParts';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { T } from '@/components/tokens';
@@ -118,6 +119,7 @@ export default function Page() {
         {GROUPS.map(g => (
           <HubSection key={g.id} id={g.id} title={g.title} lede={g.lede} items={g.tools.map(item)} cta="Υπολόγισε" />
         ))}
+        <div style={{ marginTop: 'clamp(40px,5vw,60px)' }}><GuideNext guide={{ href: '/ergaleia' }} entry="calculator" /></div>
       </main>
 
       <PublicFooter entry="calculator" />

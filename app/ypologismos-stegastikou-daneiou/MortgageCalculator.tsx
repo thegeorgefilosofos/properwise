@@ -263,6 +263,8 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
 
       <ToolActions path={path} spec={SPEC} values={v}/>
 
+      {cta}
+
       {/* ── Η ΑΠΟΣΒΕΣΗ ΑΝΑ ΕΤΟΣ ──────────────────────────────────────────
           Πέντε χρόνια στην οθόνη, όλα με ένα πάτημα και όλα στο χαρτί. Ο
           πίνακας κλείνει: τα κεφάλαια αθροίζουν στο ποσό του δανείου. */}
@@ -373,7 +375,6 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
 
       <ToolPaperFoot path={path} spec={SPEC} values={v}/>
 
-      {cta}
     </div>
   );
 }

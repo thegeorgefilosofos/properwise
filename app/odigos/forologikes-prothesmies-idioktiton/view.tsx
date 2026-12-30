@@ -36,7 +36,7 @@ import { monthGen } from '@/lib/core/months';
 import { enfiaInstalmentRule, enfiaInstalmentDates, E9_FIX } from '../enfiaText';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer, GuideNext,
   RelatedGuides, guideJsonLd, LINK_STYLE, longDate, dayMonth, dateCells, type GuideFaqItem,
 } from '../GuideParts';
 
@@ -210,6 +210,7 @@ export default function Page() {
         </h1>
         <GuideUpdated guide={GUIDE} />
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+        <GuideNext guide={GUIDE} tool={{ href: '/prothesmies', action: 'Όλες οι προθεσμίες' }} />
         <GuideToc sections={Object.values(S)} />
 
         {/* ΧΩΡΙΣ ΕΙΣΑΓΩΓΗ ΠΟΥ ΞΑΝΑΛΕΕΙ ΤΗΝ ΑΠΑΝΤΗΣΗ (27/12/2026). Η πρώτη παράγραφος
