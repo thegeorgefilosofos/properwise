@@ -113,6 +113,14 @@ const FAQ: EnFaq[] = [
     a: 'The law says that references to TAP are read as references to the new charge in laws, administrative acts and court decisions (Article 447(3)). It does not mention private leases. The safe solution is a written agreement between landlord and tenant that names the Local Development Charge (Telos Topikis Anaptyxis).',
   },
   {
+    q: 'Which floor area is used, the one on E9 or the one on the electricity bill?',
+    a: 'The one in the municipality’s own register, from the declaration you filed with it. The municipality can check it and ask the tax office and the Cadastre for the floor area (Articles 395(1) and 743). If it differs from your title deed, correct it with a declaration to the municipality. Changing E9, the property declaration to the tax office, is not enough.',
+  },
+  {
+    q: 'Do storage rooms and parking spaces count?',
+    a: 'The law applies the charge to the total value of each property and does not exempt storage rooms or parking spaces. It exempts the common areas of an apartment building, even if they have electricity (Article 392(1) and (3)). It says nothing specific about a ground-floor parking space with exclusive use, so ask your municipality.',
+  },
+  {
     q: 'Why is the new charge on a bill for electricity used in 2026?',
     a: `What counts is the date the bill is issued, not the period of use. The charge applies to bills issued after ${FROM} (Article 448(1), as in force since 23 December 2026).`,
   },
