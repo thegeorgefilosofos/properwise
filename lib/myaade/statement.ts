@@ -25,8 +25,12 @@ export interface StatementRow { id: string; property_id: string; amount: number 
 /** Το «Σύνολο εκκαθαριστικού» ενός ακινήτου, όπως ζει στις ρυθμίσεις `services`. */
 export interface SettingsTotal { propertyId: string; data: Record<string, unknown> }
 
+/** Ενοικιαστής που δημιούργησε η εισαγωγή από φύλλο. `paid`: πόσες δόσεις σημείωσε η ίδια ως πληρωμένες. */
+export type ImportedTenant = { t: 'tenant'; id: string; property_id: string; paid: number };
+
 /** Ό,τι χρειάζεται η αναίρεση για να επιστρέψει ένα ποσό. */
 export type Replaced =
+  | ImportedTenant
   | { t: 'doc'; id: string; amount: number | null }
   | { t: 'set'; property_id: string; total: string; year: string }
   // Κενό πεδίο υπάρχοντος ακινήτου που συμπλήρωσε η εισαγωγή (commit.ts,

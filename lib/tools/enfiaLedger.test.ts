@@ -59,7 +59,7 @@ const cents = (n: number) => Math.round(n * 100)
   // 85 τ.μ. + 10 τ.μ. αποθήκη, ζώνη 3,70, 2ος, 21 ετών (1,05), αξία 170.000€.
   const r = estimateENFIA({ sqm: 85, auxSqm: 10, zone: '1501_2500', floor: 'second', age: 'y20_25', totalValue: 170000, propertyValue: 170000 })!
   const l = enfiaLedger(r)
-  ok('γραμμή κύριου φόρου 333,53€', l.basic === 333.53)
+  ok('γραμμή κύριου φόρου 336,86€ (85 × 3,70 × 1,01 × 1,05 × 1,01)', l.basic === 336.86)
   ok('γραμμή βοηθητικών χώρων 3,89€', l.auxiliary === 3.89)
   ok('κύριος + βοηθητικός − μείωση = ετήσιο', cents(l.basic) + cents(l.auxiliary) - cents(l.reduction) === cents(r.annual))
   ok('χωρίς βοηθητικούς η γραμμή είναι μηδέν', enfiaLedger({ basic: 10, extra: 0, supplementary: 0, reductionPct: 0, annual: 10 }).auxiliary === 0)
@@ -76,17 +76,17 @@ const cents = (n: number) => Math.round(n * 100)
 
 // ── ΤΑ ΠΑΛΙΑ ΚΤΙΡΙΑ ΣΤΟ ΧΑΡΤΙ (13.10.2026) ────────────────────────────────
 // Κτίριο άνω των 100 ετών (0,60, άρθρο 11 ν.5219/2025), 80 τ.μ., ισόγειο,
-// τιμή ζώνης 700€: κύριος φόρος 96,00€, μείωση 28,80€, ετήσιο 67,20€. Οι
+// τιμή ζώνης 700€: κύριος φόρος 96,96€ με μία πρόσοψη, μείωση 29,09€, ετήσιο 67,87€. Οι
 // γραμμές του χαρτιού κλείνουν στο λεπτό, όπως και στα κλιμάκια ετών.
 {
   const value = 80 * 700
   const r = estimateENFIA({ sqm: 80, zone: zoneKeyFromPricePerSqm(700)!, floor: 'ground', age: 'over100', totalValue: value, propertyValue: value })!
   const l = enfiaLedger(r)
-  ok('άνω των 100 ετών: 96,00 − 28,80 = 67,20', l.basic === 96 && l.reduction === 28.8 && r.annual === 67.2)
+  ok('άνω των 100 ετών: 96,96 − 29,09 = 67,87', l.basic === 96.96 && l.reduction === 29.09 && r.annual === 67.87)
   const p = estimateENFIA({ sqm: 90, zone: zoneKeyFromPricePerSqm(1000)!, floor: 'second', age: 'pre1930', totalValue: 90_000, propertyValue: 90_000 })!
   const lp = enfiaLedger(p)
-  ok('πριν από το 1930, 90 τ.μ., 2ος, ζώνη 1.000€: οι γραμμές κλείνουν στο 142,53',
-     p.annual === 142.53 && cents(lp.basic) - cents(lp.reduction) === cents(p.annual))
+  ok('πριν από το 1930, 90 τ.μ., 2ος, ζώνη 1.000€: οι γραμμές κλείνουν στο 143,95',
+     p.annual === 143.95 && cents(lp.basic) - cents(lp.reduction) === cents(p.annual))
 }
 
 // ── ΤΟ ΟΡΙΟ ΤΟΥ ΚΛΙΜΑΚΙΟΥ ΤΗΣ ΑΥΤΟΜΑΤΗΣ ΜΕΙΩΣΗΣ ────────────────────────────

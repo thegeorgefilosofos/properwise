@@ -40,7 +40,7 @@ import { subscriptionsMonthly } from '@/lib/expenses/subscriptions'
 // Ο ΕΝΦΙΑ διαβάζεται από την ίδια απόφαση με την καρτέλα Υπηρεσίες.
 import { enfiaInUse, atticaMainlandFromPostcode } from '@/lib/billing/enfia'
 import { enfiaFromSettings } from '@/lib/facts/enfiaForm'
-import { climateLevyRates, isHighSeasonMonth, rentalBracketsForYear } from '@/lib/billing/greekTax'
+import { climateLevyRates, isHighSeasonMonth, rentalBracketsForYear, isStrBusinessIncome } from '@/lib/billing/greekTax'
 import { isHouseType } from '@/lib/tax/shortTermTax'
 import { useLoad } from '@/app/hooks/useLoad'
 import { useRemembered } from '@/components/useRememberedFlag'
@@ -104,6 +104,8 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
   // Απόδοση επένδυσης (μόνο επαγγελματίας) και πλήθος βραχυχρόνιων ακινήτων (μόνο ιδιώτης, όριο 3+).
   const [invReturns,   setInvReturns]   = useState<(InvestmentReturns & { onPurchase: boolean }) | null>(null);
   const [strPropCount, setStrPropCount] = useState(0);
+  // Ο φόρος της βραχυχρόνιας δεν υπολογίζεται (άρθρο 39Α ΚΦΕ, lib/facts/strBusiness.ts).
+  const [strBusiness,  setStrBusiness]  = useState(false);
   // ── Ο ΣΥΝΤΕΛΕΣΤΗΣ ΤΗΣ ΚΡΑΤΗΣΗΣ ΦΟΡΟΥ ΒΓΑΙΝΕΙ ΑΠΟ ΤΑ ΚΛΙΜΑΚΙΑ, ΟΧΙ ΑΠΟ ΤΟ 15 ──
   // Το «15%» ήταν το ΠΡΩΤΟ κλιμάκιο γραμμένο ως προεπιλογή για κάθε εισόδημα.
   // Σε ακαθάριστα 30.000€ η κλίμακα δίνει 15% ως 12.000, 25% ως 24.000 και 35%
@@ -474,8 +476,13 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
         .reduce((s: number, l) => s + interestForYear(l.amount, l.rate, Number(l.years) || 0, 1), 0);
       const regime: 'individual_longterm' | 'individual_shortterm' | 'business' =
         isPro ? 'business' : rMode === 'short_term' ? 'individual_shortterm' : 'individual_longterm';
+      // ΤΟ ΠΛΗΘΟΣ ΠΡΙΝ ΑΠΟ ΤΟΝ ΦΟΡΟ: κρίνει αν υπάρχει κλίμακα ενοικίων για τα βραχυχρόνια.
+      const strCount = !isPro && userId ? await properties.shortTermCountFor(supabase, userId, propertyId, 'individual') : 0;
+      setStrPropCount(strCount);
+      const strBiz = !isPro && rMode === 'short_term' && isStrBusinessIncome({ year: y, shortTermCount: strCount });
+      setStrBusiness(strBiz);
       let taxTargetAnnual = 0;
-      if (annualGross > 0) {
+      if (annualGross > 0 && !strBiz) {
         const stmt = incomeStatement({
           regime, taxYear: y, grossIncome: annualGross,
           otherCashExpenses: annualOpex,
@@ -529,12 +536,6 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
         });
       } else {
         setInvReturns(null);
-      }
-      // ── Όριο 3+ βραχυχρόνιων (μόνο ιδιώτης) — προειδοποίηση επιχειρηματικής δραστηριότητας ──
-      if (!isPro && userId) {
-        setStrPropCount(await properties.countShortTerm(supabase, userId));
-      } else {
-        setStrPropCount(0);
       }
     } catch (e) {
       // Ο,ΤΙ ΚΙ ΑΝ ΕΣΠΑΣΕ, ΤΟ ΛΕΜΕ. Πριν έβγαινε μήνυμα για «αποδόσεις» ενώ
@@ -924,7 +925,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
   const isSTR          = rentalMode === 'short_term';
   const strPlatformPct = budgetVal(budgets.strPlatformPct, 15);
   const strMgmtPct     = budgetVal(budgets.strMgmtPct, 0);
-  const strTaxPct      = budgetVal(budgets.strTaxPct, taxPctAuto ?? 15);
+  const strTaxPct      = budgetVal(budgets.strTaxPct, strBusiness ? 0 : taxPctAuto ?? 15);
   // ── ΤΕΛΟΣ ΑΝΘΕΚΤΙΚΟΤΗΤΑΣ: ΜΙΑ πηγή ──────────────────────────────────────────
   // Εδώ καλούνταν τοπικό climateFeePerNight() του budgetPro.ts, που επέστρεφε
   // 1,50€/νύχτα υψηλή περίοδο. Η πηγή αλήθειας (lib/billing/greekTax.ts) λέει
@@ -989,7 +990,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
   return {
     isPro, budgets, actuals, monthTotals, catMonth, income, incomeYtd, loanMonthly, rentalMode,
     propSqm, strNights, fixed, yearEnd, viewYear, monthItems, catBreakdown, openCats, setOpenCats, invReturns,
-    strPropCount, taxPctAuto, loading, saving, hoverCat, setHoverCat, delCatHover, setDelCatHover,
+    strPropCount, strBusiness, taxPctAuto, loading, saving, hoverCat, setHoverCat, delCatHover, setDelCatHover,
     newCatName, setNewCatName, hoverRec, setHoverRec, hoverWeek, setHoverWeek, coarse, exclAmtDraft,
     setExclAmtDraft, addingCat, setAddingCat, ledgerNoteSeen, dismissLedgerNote, showSettings,
     setShowSettings, demoBusy, setMonthOffset, collapsed, toggleCollapse, loadData, updateBudget,

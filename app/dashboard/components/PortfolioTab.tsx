@@ -664,8 +664,8 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
             // σε γραμμές που γράφουν «Δεν ισχύει» διαβαζόταν ως πληρότητα όλου
             // του χαρτοφυλακίου· μετρά μόνο τα βραχυχρόνια με διαμονές.
             <div className="tn-sum-row">
-              <span className="tn-sum-name">{PO ? PO.shortOccupancy(shortRows.length) : `Πληρότητα βραχυχρόνιων (${shortRows.length})`}</span>
-              <span className="pf-sum-line"><span className="tn-sum-val">{fpWhole(avgOcc)}</span><small className="pf-sum-note pf-opt">{PO ? PO.nightsOverDays : 'νύχτες στις διαθέσιμες ημέρες'}</small></span>
+              <span className="tn-sum-name">{PO ? PO.shortOccupancy : 'Πληρότητα'}</span>
+              <span className="pf-sum-line"><span className="tn-sum-val">{fpWhole(avgOcc)}</span><small className="pf-sum-note" title={PO ? PO.nightsOverDays : 'νύχτες στις διαθέσιμες ημέρες'}>{PO ? PO.shortCount(shortRows.length) : `σε ${shortRows.length} ${shortRows.length === 1 ? 'βραχυχρόνιο' : 'βραχυχρόνια'}`}</small></span>
             </div>
           )}
           {/* ΑΝΕΞΟΦΛΗΤΕΣ, ΟΧΙ «ΕΚΚΡΕΜΟΤΗΤΕΣ» (αξιολόγηση 2, Υ1). Η λέξη είναι το όνομα
@@ -831,7 +831,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
             <StatStrip items={[
               { label: r.revenueEstimated ? (PO ? PO.incomeEstimate : 'Έσοδα, εκτίμηση') : (PO ? PO.income : 'Έσοδα'), value: eur(r.revenue), title: revenueTitle(r) },
               { label: (PO ? PO.expenses : 'Δαπάνες'), value: eur(r.expenses) },
-              { label: (PO ? PO.net : NET_LABELS.el.preTax), value: eur(r.net), strong: true },
+              { label: (PO ? PO.net : NET_LABELS.el.preTaxCell), title: PO ? undefined : NET_LABELS.el.preTax, value: eur(r.net), strong: true },
             ]} />
             {/* ΟΙ ΔΥΟ ΣΤΗΛΕΣ ΠΟΥ ΕΛΕΙΠΑΝ ΑΠΟ ΤΗΝ ΚΑΡΤΑ. Ο πίνακας του υπολογιστή
                 έχει «Ανεξόφλητες» και «Πληρότητα»· στο τηλέφωνο η κάρτα έδειχνε

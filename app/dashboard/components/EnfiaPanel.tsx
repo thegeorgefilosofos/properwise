@@ -50,6 +50,7 @@
 
 import { useAppEn } from '@/lib/i18n/appEn'
 import { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { createClient } from '@/lib/supabase/client';
 // Οι ρυθμίσεις ανά ενότητα έχουν ένα σπίτι: lib/data/settings.
 import * as settings from '@/lib/data/settings';
@@ -63,7 +64,7 @@ import { AppAsOfNote } from './AppAsOfNote';
 import { taxLimitAsOf, taxLimitPending } from '@/lib/facts/taxLimits';
 import {
   ENFIA_REDUCTIONS, ENFIA_FLOOR_COEF, enfiaReductionInForce, enfiaReductionRate, enfiaAgeChoices,
-  ENFIA_SURCHARGE_THRESHOLD, ENFIA_EXTRA_TAX_FREE, ENFIA_ZONE_TAX,
+  ENFIA_SURCHARGE_THRESHOLD, ENFIA_EXTRA_TAX_FREE, ENFIA_ZONE_TAX, zoneKeyFromPricePerSqm,
 } from '@/lib/billing/enfia';
 import { ENFIA_FLOOR_LABEL } from '@/lib/billing/enfiaFloors';
 import { ENFIA_UNKNOWN as UNKNOWN, type EnfiaState } from './useEnfia';
@@ -83,6 +84,8 @@ const zoneLabel = (k: string): string => {
   if (o) return `Πάνω από ${feWhole(Number(o[1]))} ανά τετραγωνικό`;
   return k;
 };
+// Η αναζήτηση περιοχής κατεβαίνει όταν ανοίξει, όχι με την καρτέλα.
+const ZoneFinder = dynamic(() => import('@/components/ZoneFinder').then(m => m.ZoneFinder), { ssr: false });
 const ZONE_OPTIONS = [
   { value: UNKNOWN, label: 'Δεν γνωρίζω ακόμη' },
   ...Object.keys(ENFIA_ZONE_TAX).map(k => ({ value: k, label: zoneLabel(k) })),
@@ -333,6 +336,7 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
   // αποτυχία η πρόταση απλώς δεν εμφανίζεται: δεν αλλάζει κανένα ποσό.
   const supabase = createClient();
   const [insured, setInsured] = useState(false);
+  const [zoneOpen, setZoneOpen] = useState(false);
   useEffect(() => {
     if (!propertyId) return;
     let live = true;
@@ -610,6 +614,17 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
             <CustomSelect label={N ? N.zone : 'Τιμή ζώνης'} value={s.enfiaZone} onChange={v => upd({ enfiaZone: v })} options={N ? zoneOptionsEn(N) : ZONE_OPTIONS}/>
             <CustomSelect label={N ? N.floor : 'Όροφος'} value={s.enfiaFloor} onChange={v => upd({ enfiaFloor: v })} options={N ? floorOptionsEn(N) : FLOOR_OPTIONS}/>
           </div>
+          {/* Ο κατάλογος των ζωνών είναι στα ελληνικά, όπως τον γράφει το ΦΕΚ. */}
+          {!N && (
+            <div style={{ marginTop: T.sp.md }}>
+              <LinkBtn onClick={() => setZoneOpen(o => !o)} expanded={zoneOpen}>{zoneOpen ? 'Κλείσιμο αναζήτησης' : 'Δεν ξέρεις την τιμή ζώνης;'}</LinkBtn>
+              {zoneOpen && (
+                <div style={{ marginTop: T.sp.md }}>
+                  <ZoneFinder action={eur => <button type="button" onClick={() => { const k = zoneKeyFromPricePerSqm(eur); if (k) upd({ enfiaZone: k }); setZoneOpen(false); }}>Χρήση στην εκτίμηση</button>}/>
+                </div>
+              )}
+            </div>
+          )}
           <div {...fixedCols(3, 14)} style={{ ...fixedCols(3, 14).style, marginTop: 14 }}>
             <CustomSelect label={N ? N.ageLabel : 'Παλαιότητα'} value={now.ageKey} onChange={v => upd({ enfiaAge: v })} options={N ? ageOptionsEn(N, enfiaYear) : ageOptions(enfiaYear)}/>
             <NumberInput label={N ? N.totalValue : 'Συνολική αξία όλων των ακινήτων'} value={s.enfiaTotalVal} onChange={v => upd({ enfiaTotalVal: v })} suffix="€"
@@ -709,7 +724,7 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
             </div>
           ) : (
             <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: T.sp.lg, paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
-              {N ? N.needs : 'Χρειάζονται εμβαδόν και τιμή ζώνης. Το εμβαδόν το βρίσκεις στο Ε9, την τιμή ζώνης στον χάρτη αντικειμενικών αξιών.'}
+              {N ? N.needs : 'Χρειάζονται εμβαδόν και τιμή ζώνης. Το εμβαδόν το βρίσκεις στο Ε9, την τιμή ζώνης με το όνομα της περιοχής σου.'}
               {now.estimateFrom === 'facts' && now.estimate > 0 && (
                 <>{N ? N.meanwhile(now.estimateBasis ?? 'market', fe(now.estimate)) : <> Ως τότε η εκτίμηση βγαίνει από {FACTS_BASIS[now.estimateBasis ?? 'market']} και τα τετραγωνικά του ακινήτου: {fe(now.estimate)}.</>}</>
               )}

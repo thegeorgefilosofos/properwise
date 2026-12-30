@@ -10,13 +10,17 @@ let p = 0, f = 0;
 const ok = (c: boolean, m: string) => { if (c) p++; else { f++; console.error('✗', m); } };
 
 /** Διπλός της βάσης: καταγράφει κάθε εγγραφή, ανά πίνακα. */
-function fakeDb(meta: Record<string, unknown>, fail: Partial<Record<string, boolean>> = {}) {
+function fakeDb(meta: Record<string, unknown>, fail: Partial<Record<string, boolean>> = {}, open = true) {
   const writes: string[] = [];
   const done = (table: string) => ({ error: fail[table] ? { message: 'boom' } : null });
   const db = {
     auth: { getUser: async () => ({ data: { user: { id: 'u1', user_metadata: meta } }, error: null }) },
     from: (table: string) => ({
-      update: () => ({ eq: async () => { writes.push(`update:${table}`); return done(table); } }),
+      update: () => ({ eq: () => {
+        writes.push(`update:${table}`);
+        const all = async () => ({ ...done(table), data: open ? [{ id: 'r1' }] : [] });
+        return { not: () => ({ select: all }), then: (a: (x: unknown) => unknown) => all().then(a) };
+      } }),
       insert: async () => { writes.push(`insert:${table}`); return done(table); },
     }),
   };
@@ -52,6 +56,11 @@ const LIST: BankSettlement[] = [{
     const r = await settleFromBank(db, 'u1', LIST, 'Τραπεζική κατάθεση');
     ok(r.refused === 'proof' && r.ids.length === 0, 'χωρίς απόδειξη: τίποτα δεν εξοφλείται');
     ok(writes.filter(w => w === 'update:rent_payments').length === 2, 'χωρίς απόδειξη: η δόση γυρίζει πίσω');
+  }
+  {
+    const { db, writes } = fakeDb({ dpa_version: DPA_VERSION }, {}, false);
+    const r = await settleFromBank(db, 'u1', LIST, 'Τραπεζική κατάθεση');
+    ok(r.ids.length === 0 && !writes.includes('insert:rent_bank_matches') && writes.length === 1, 'δόση που έκλεισε στο μεταξύ: ούτε δεύτερη απόδειξη ούτε γύρισμα πίσω');
   }
 
   console.log(`\nrent/settleFromBank.ts — ${p} passed, ${f} failed`);

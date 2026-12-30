@@ -25,9 +25,10 @@ import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { feWhole, fpRate, grDate } from '@/lib/core/format';
 import {
-  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_2_OUTCOME, SPITI_MOU_3, SPITI_MOU_3_INTEREST, SPITI_MOU_LEGAL, spitiMouClosedSentence,
+  SPITI_MOU, SPITI_MOU_1, SPITI_MOU_2_OUTCOME, SPITI_MOU_3, SPITI_MOU_3_INTEREST, SPITI_MOU_LEGAL,
 } from '@/lib/loans/recommend';
-import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K3, spitiMou3Line, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
+import { SPITI_MOU_3_CALL, SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K3, spitiMou3Line, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
+import { BOG_LIMITS_LAW, BOG_LIMITS_URL } from '@/lib/loans/dstiLimit';
 import { programDateLabel } from '@/lib/loans/programStatus';
 import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
 import { shareImage } from '../../og/share';
@@ -38,6 +39,7 @@ import {
   RelatedGuides, guideJsonLd, LINK_STYLE,
 } from '../GuideParts';
 import { COMPARISON, NAME_2, PROGRAM_NAMES, checkedLine, faq, incomeChangeLine, nowSteps, outcomeLine, pendingLines, type Cell } from './content';
+import { SPITI3_PATH, SPITI3_LABEL } from '../../spiti-mou-3/path';
 
 const GUIDE = guideAt('/odigos/spiti-mou-3-ti-allazei');
 const H1 = `${SPITI_MOU_3.name}: δικαιούχοι, όροι και τι αλλάζει`;
@@ -50,10 +52,13 @@ const DESC = `${SPITI_MOU_3.name} με την ΚΥΑ ${SPITI_MOU_3_KYA.number}: 
 // (lib/loans/spitiMou3.ts), ίδιους με τον υπολογιστή και τη Νόα.
 const QUICK = `Το «${SPITI_MOU_3.name}» δίνει στεγαστικό με κρατική στήριξη σε όσους είναι ${K3.ageMin.value} έως ${K3.ageMax.value}\u00a0ετών, `
   + `με εισόδημα ${feWhole(K3.incomeMin.value)} έως ${feWhole(K3.incomeSingle.value)} για τον άγαμο (${feWhole(K3.incomeMarriedBase.value)} για ζευγάρι, `
-  + `συν ${feWhole(K3.incomeMarriedPerChild.value)} ανά παιδί). Δάνειο έως ${fpRate(K3.maxLtvPct.value)} της αξίας και ${feWhole(K3.maxAmount.value)}, `
-  + `για κατοικία έως ${feWhole(K3.maxPropertyValue.value)} (ΚΥΑ ${SPITI_MOU_3_KYA.number}).`;
+  + `συν ${feWhole(K3.incomeMarriedPerChild.value)} ανά παιδί). Το δάνειο φτάνει έως το ${fpRate(K3.maxLtvPct.value)} της αξίας, το πολύ ${feWhole(K3.maxAmount.value)}, `
+  + `για κατοικία αξίας έως ${feWhole(K3.maxPropertyValue.value)} (ΚΥΑ ${SPITI_MOU_3_KYA.number}).`;
 const URL = siteUrl(GUIDE.href);
 const CALC = { href: '/ypologismos-stegastikou-daneiou', action: 'Υπολογισμός της δόσης του στεγαστικού' } as const;
+// Ο ΕΛΕΓΧΟΣ ΚΡΙΤΗΡΙΩΝ ΕΙΝΑΙ Η ΔΡΑΣΗ ΤΟΥ ΟΔΗΓΟΥ (23/12/2026). Ο αναγνώστης ρωτά
+// «δικαιούμαι;»· η δόση έρχεται μετά. Η δόση μένει σύνδεσμος στο κείμενο.
+const CHECK = { href: SPITI3_PATH, action: 'Έλεγχος κριτηρίων' } as const;
 
 export const metadata: Metadata = publicMetadata({
   title: TITLE, description: DESC, url: URL, type: 'article', image: shareImage('odigos-spiti-mou-3-ti-allazei'),
@@ -63,12 +68,14 @@ export const metadata: Metadata = publicMetadata({
 // τέλος, για όποιον συγκρίνει (17/12/2026). Τα id μένουν ίδια: σύνδεσμοι προς
 // #spiti-mou-1 κ.λπ. δεν σπάνε.
 const S = {
-  three: { id: 'spiti-mou-3', over: '1. Το νέο', title: `${SPITI_MOU_3.name}: οι όροι της ΚΥΑ` },
-  pending: { id: 'ti-ekkremei', over: '2. Εκκρεμότητες', title: 'Τι μένει ως την έναρξη' },
-  now: { id: 'apo-simera', over: '3. Από σήμερα', title: 'Τι μπορείς να κάνεις τώρα' },
-  compare: { id: 'sygkrisi', over: '4. Σύγκριση', title: 'Ι, ΙΙ και ΙΙΙ ανά κριτήριο' },
-  one: { id: 'spiti-mou-1', over: '5. Το πρώτο', title: `${SPITI_MOU_1.name}: τι ίσχυε` },
-  two: { id: 'spiti-mou-2', over: '6. Το δεύτερο', title: `${NAME_2}: τι ίσχυε` },
+  // ΟΙ ΛΕΞΕΙΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΣΤΙΣ ΕΠΙΚΕΦΑΛΙΔΕΣ (27/12/2026): «προϋποθέσεις»,
+  // «εισοδηματικά κριτήρια», «πότε ξεκινάει», «Σπίτι μου 3» δεν ήταν σε καμία.
+  three: { id: 'spiti-mou-3', over: '1. Το νέο', title: `${SPITI_MOU_3.name}: ποιες είναι οι προϋποθέσεις και τα εισοδηματικά κριτήρια;` },
+  pending: { id: 'ti-ekkremei', over: '2. Έναρξη', title: 'Πότε ξεκινάει το Σπίτι μου 3;' },
+  now: { id: 'apo-simera', over: '3. Από σήμερα', title: 'Τι μπορείς να κάνεις τώρα;' },
+  compare: { id: 'sygkrisi', over: '4. Σύγκριση', title: `Σε τι διαφέρει το ${SPITI_MOU_3.name} από το Ι και το ΙΙ;` },
+  one: { id: 'spiti-mou-1', over: '5. Το πρώτο', title: `Τι ίσχυε στο ${SPITI_MOU_1.name};` },
+  two: { id: 'spiti-mou-2', over: '6. Το δεύτερο', title: `Τι ίσχυε στο ${NAME_2};` },
 } as const;
 
 const STRONG = { color: 'var(--text-primary)' } as const;
@@ -99,7 +106,6 @@ function ExtLink({ href, children }: { href: string; children: string }) {
 export default function Page() {
   const today = athensToday();
   const FAQ = faq(today);
-  const closed = spitiMouClosedSentence(today);
   const jsonLd = guideJsonLd({
     guide: GUIDE, headline: H1, description: DESC, faq: FAQ,
     about: `Στεγαστικά προγράμματα ${SPITI_MOU_1.name}, ${NAME_2} και ${SPITI_MOU_3.name}`,
@@ -112,10 +118,10 @@ export default function Page() {
     <>{`${P1.name}: ${P1.legalBasis}. `}<ExtLink href={P1.sources.portal}>stegasi.gov.gr</ExtLink>{' · '}<ExtLink href={P1.sources.qa}>ερωτήσεις και απαντήσεις της ΕΑΤ</ExtLink>{' · '}<ExtLink href={P1.sources.terms}>ανακοίνωση της ΔΥΠΑ για τους όρους</ExtLink>{' · '}<ExtLink href={P1.sources.opening}>έναρξη αιτήσεων</ExtLink>{' · '}<ExtLink href={P1.sources.closing}>λήξη αιτήσεων</ExtLink>.</>,
     <>{`${NAME_2}: ${SPITI_MOU_LEGAL.kya}, όπως τροποποιήθηκε, τελευταία για το εισόδημα και τις προθεσμίες με την ${SPITI_MOU_LEGAL.incomeAmendment}. `}<ExtLink href={SPITI_MOU_LEGAL.sources.kya}>ΚΥΑ στην ΕΑΤ</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.incomeAmendment}>ανακοίνωση των υπουργείων για τη διεύρυνση</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.portal}>stegasi.gov.gr</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.certificate}>βεβαίωση επιλεξιμότητας στο gov.gr</ExtLink>.</>,
     <>{`${P3.name}, ανακοίνωση: `}<ExtLink href={P3.sources.announcement}>ομιλία του πρωθυπουργού στη ΔΕΘ</ExtLink>{' · '}<ExtLink href={P3.sources.pressConference}>συνέντευξη Τύπου</ExtLink>{' · '}<ExtLink href={P3.sources.hdb}>δελτίο Τύπου της ΕΑΤ</ExtLink>{' · '}<ExtLink href={P3.sources.measures}>εξειδίκευση των μέτρων</ExtLink>.</>,
-    <>{`${P3.name}, όροι: ${KYA.label}, «${KYA.title}». `}<ExtLink href={KYA.url}>ΦΕΚ στο Εθνικό Τυπογραφείο</ExtLink>{` · ανάγνωση στις ${grDate(KYA.toolReadAt)}.`}</>,
+    <>{`${P3.name}, όροι: ${KYA.label}, «${KYA.title}». `}<ExtLink href={KYA.url}>ΦΕΚ στο Εθνικό Τυπογραφείο</ExtLink>{' · '}<ExtLink href={SPITI_MOU_3_CALL.programUrl}>σελίδα του προγράμματος στην ΕΑΤ</ExtLink>{' · '}<ExtLink href={SPITI_MOU_3_CALL.url}>πρόσκληση της ΕΑΤ προς τις τράπεζες</ExtLink>{`, ${grDate(SPITI_MOU_3_CALL.publishedOn)}.`}</>,
     <>{`${NAME_2}, απολογισμός: `}<ExtLink href={SPITI_MOU_2_OUTCOME.source.url}>{SPITI_MOU_2_OUTCOME.source.label}</ExtLink>{` · έλεγχος στις ${grDate(SPITI_MOU_2_OUTCOME.checkedAt)}.`}</>,
     <>{'Εκδήλωση ενδιαφέροντος: '}{SPITI_MOU_3_INTEREST.banks.map((b, i) => <span key={b.url}>{i > 0 && ' · '}<ExtLink href={b.url}>{`σελίδα της ${b.nameGen}`}</ExtLink></span>)}{` · έλεγχος στις ${grDate(SPITI_MOU_3_INTEREST.checkedAt)}.`}</>,
-    'Όριο δόσης: ΠΕΕ 227/1/08.03.2024 της Τράπεζας της Ελλάδος, ισχύει από 01/01/2025.',
+    <>{'Όριο δόσης στα συνηθισμένα στεγαστικά, από 01/01/2025: '}<ExtLink href={BOG_LIMITS_URL}>{BOG_LIMITS_LAW}</ExtLink>.</>,
   ];
 
   return (
@@ -123,20 +129,33 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: CALC }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: CHECK }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
         <GuideUpdated guide={GUIDE} />
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+        {/* Από την ανάρτηση στον έλεγχο με ένα πάτημα, στην πρώτη οθόνη του κινητού. */}
+        <p style={{ margin: '14px 0 0' }}>
+          <Link href={CHECK.href} className="po-noprint" style={{
+            display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 18px',
+            borderRadius: T.radius.pill, border: '1px solid var(--border-default)', background: 'var(--bg-elevated)',
+            color: 'var(--text-primary)', fontSize: 15, fontWeight: 600, textDecoration: 'none',
+          }}>
+            {/* Μία γραμμή στα 320: η πλήρης ερώτηση έσπαγε στη μέση του ονόματος. */}
+            Δικαιούμαι; Έλεγχος κριτηρίων
+          </Link>
+        </p>
         <GuideToc sections={Object.values(S)} />
 
-        <p className="lg-p">{spitiMou3Line()}</p>
-        {closed && <p className="lg-p">{closed}</p>}
+        {/* ΔΥΟ ΠΑΡΑΓΡΑΦΟΙ ΑΝΤΙ ΓΙΑ ΤΕΣΣΕΡΙΣ ΚΟΦΤΕΣ (27/12/2026): πρώτα τι είναι, μετά
+            πού βρίσκεται. Η πρόταση για το κλείσιμο του «Σπίτι μου ΙΙ» υπάρχει στην
+            ενότητα 6 και στις συχνές ερωτήσεις. */}
         <p className="lg-p">
-          {`Το «${SPITI_MOU_3.name}» (γράφεται και «Σπίτι μου 3») είναι ο τρίτος κύκλος των στεγαστικών με κρατική στήριξη. Ο οδηγός γράφει τους όρους όπως τους ορίζει η ΚΥΑ, με το άρθρο δίπλα σε καθέναν, τι μένει ως την έναρξη και πώς συγκρίνονται με το Ι και το ΙΙ.`}
+          {`Το «${SPITI_MOU_3.name}» (γράφεται και «Σπίτι μου 3») είναι ο τρίτος κύκλος των στεγαστικών με κρατική στήριξη. Ο οδηγός παραθέτει τους όρους όπως τους ορίζει η ΚΥΑ, με το άρθρο δίπλα σε καθέναν, τι μένει ως την έναρξη και πώς συγκρίνονται με το Ι και το ΙΙ.`}
         </p>
+        <p className="lg-p">{spitiMou3Line()}</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{checkedLine()}</div>
 
         {/* 1. Σπίτι μου ΙΙΙ: οι όροι, ένας ανά γραμμή, από το spitiMou3.ts */}
@@ -161,6 +180,7 @@ export default function Page() {
 
         {/* 2. Τι μένει ως την έναρξη */}
         <H2 {...S.pending} />
+        <p className="lg-p">{'Ως την έναρξη των αιτήσεων μένουν τέσσερα:'}</p>
         <ul className="lg-ul">
           {pendingLines().map(l => <li key={l}>{l}</li>)}
         </ul>
@@ -175,6 +195,10 @@ export default function Page() {
           <Link href={CALC.href} className="lp-link" style={LINK_STYLE}>υπολογιστής στεγαστικού</Link>
           {' δείχνει τη δόση με τα σημερινά επιτόκια των τραπεζών. Δόση με το πρόγραμμα θα βγει όταν δημοσιευτούν τα επιτόκια των τραπεζών που συμμετέχουν.'}
         </p>
+        <p className="lg-p">
+          {'Εκτός από το δάνειο, η αγορά έχει φόρο μεταβίβασης, συμβολαιογράφο και άλλα έξοδα: τα δείχνουν τα '}
+          <Link href="/exoda-agoras-akinitou" className="lp-link" style={LINK_STYLE}>έξοδα αγοράς ακινήτου</Link>.
+        </p>
 
         {/* 4. Σύγκριση */}
         <H2 {...S.compare} />
@@ -188,7 +212,8 @@ export default function Page() {
             {/* 620, ΟΧΙ 680 (21/12/2026): η στήλη του οδηγού στην οθόνη με τη δεξιά
                 στήλη είναι 640· με 680 ο πίνακας κυλούσε μέσα της και έκοβε το ΙΙΙ. */}
             <table className="po-table tbl-fixed" style={{ '--tbl-min': '620px' } as CSSProperties}>
-              <caption>{`${PROGRAM_NAMES.join(', ')}: τα κριτήρια ένα προς ένα`}</caption>
+              {/* Το όνομα κάθε προγράμματος δεν σπάει σε δύο γραμμές: «Σπίτι μου» / «ΙΙΙ». */}
+              <caption>{`${PROGRAM_NAMES.map(n => n.replace(/ /g, '\u00A0')).join(', ')}: τα κριτήρια ένα προς ένα`}</caption>
               {/* Ίσες στήλες για τα τρία προγράμματα: με αυτόματο πλάτος το ΙΙΙ, με
                   τα πιο σύντομα κελιά, στένευε και έσπαγε κάθε δεύτερη λέξη. */}
               <colgroup><col style={{ width: '19%' }} />{PROGRAM_NAMES.map(n => <col key={n} style={{ width: '27%' }} />)}</colgroup>
@@ -232,8 +257,8 @@ export default function Page() {
 
         <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
-        <GuideCta title="Η δόση ενός συγκεκριμένου δανείου" href={CALC.href} action={CALC.action}>
-          {'Με ποσό, διάρκεια και εισόδημα, ο υπολογιστής δείχνει τη δόση, τους τόκους κάθε χρονιάς και πόσο δάνειο αντιστοιχεί στο όριο της Τράπεζας της Ελλάδος.'}
+        <GuideCta title={SPITI3_LABEL} href={CHECK.href} action={CHECK.action}>
+          {'Με ηλικία, εισόδημα και τα στοιχεία του ακινήτου, ο έλεγχος δείχνει ποια κριτήρια της ΚΥΑ καλύπτεις, με το άρθρο δίπλα σε καθένα. Χωρίς εγγραφή.'}
         </GuideCta>
 
         <GuideFaq title={`Ό,τι ρωτούν για το ${P3.name}`} faq={FAQ} />
@@ -245,7 +270,7 @@ export default function Page() {
         </div>
       </GuideMain>
 
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

@@ -28,7 +28,7 @@ export function PaymentsBadge({ locale = 'el' }: { locale?: Locale } = {}) {
   const { live, securedBy, securedByLead, seller } = locale === 'en' ? billingWordsEn() : billingWords();
   if (!live || !securedBy) return null;
   const m = merchant();
-  // Ο ΠΩΛΗΤΗΣ ΔΙΠΛΑ ΣΤΙΣ ΤΙΜΕΣ (απόφαση George 21/10/2026): ο επισκέπτης
+  // Ο ΠΩΛΗΤΗΣ ΔΙΠΛΑ ΣΤΙΣ ΤΙΜΕΣ (απόφαση ιδιοκτήτη 21/10/2026): ο επισκέπτης
   // μαθαίνει από ποιον αγοράζει πριν πατήσει «αγορά».
   return (
     <div style={{ display: 'grid', justifyItems: 'center' }}>

@@ -30,6 +30,7 @@
 
 import type { createClient } from '@/lib/supabase/client';
 import { captureError } from '@/lib/observability/report';
+import { toolSource } from '@/lib/tools/toolSources';
 type SupaClient = ReturnType<typeof createClient>;
 
 /**
@@ -48,6 +49,13 @@ export const PRODUCT_EVENTS = {
    * δευτερόλεπτα από την πρώτη οθόνη, πόσα ακίνητα, από Ε9 ή διεύθυνση).
    */
   onboarding_started: 'onboarding_started',
+  /**
+   * Ο λογαριασμός έφτασε στον πίνακα από το «Ξεκίνα» ενός δημόσιου υπολογιστή
+   * (lib/tools/toolCarry.ts, 26/12/2026). Απαντά στο «ποιος υπολογιστής φέρνει
+   * εγγραφές», που το ανώνυμο χωνί της εγγραφής δεν ξέρει: εκεί γράφεται μόνο
+   * «calculator». Φορτίο: `toolArrivedProps`, μόνο λέξεις καταλόγου.
+   */
+  tool_arrived: 'tool_arrived',
   e9_parsed: 'e9_parsed',
   /** Άνοιξε ο οδηγός νέου ακινήτου· `from` από πού (`WIZARD_FROM`). */
   wizard_opened: 'wizard_opened',
@@ -139,6 +147,22 @@ export type OnboardingStep =
   | { event: typeof PRODUCT_EVENTS.wizard_opened; from: WizardFrom }
   | { event: typeof PRODUCT_EVENTS.wizard_closed; step: number }
   | { event: typeof PRODUCT_EVENTS.scan_opened };
+
+/** Τι κουβάλησε ο υπολογιστής στον λογαριασμό: τα πεδία του ΕΝΦΙΑ, το ενοίκιο ή τίποτα. */
+export const TOOL_CARRIED = ['enfia', 'rent', 'none'] as const;
+
+/**
+ * Το φορτίο του `tool_arrived`: η λέξη του υπολογιστή (κλειστός κατάλογος,
+ * lib/tools/toolCarry.ts), τι κουβάλησε και αν ο λογαριασμός δεν είχε ακόμη
+ * ακίνητο. Κανένα ποσό: το ενοίκιο και τα τετραγωνικά δεν γράφονται ποτέ εδώ.
+ */
+export function toolArrivedProps(p: { tool: string; carried: typeof TOOL_CARRIED[number]; first: boolean }): EventProps {
+  return {
+    tool: toolSource(p.tool) ?? 'other',
+    carried: (TOOL_CARRIED as readonly string[]).includes(p.carried) ? p.carried : 'none',
+    first: p.first === true,
+  };
+}
 
 /** Από πού ήρθε η πρώτη ματιά: από το Ε9 ή από μία διεύθυνση. */
 export const FIRST_VALUE_PATHS = ['e9', 'address'] as const;

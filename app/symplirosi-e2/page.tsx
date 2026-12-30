@@ -14,8 +14,7 @@ import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fe } from '@/lib/core/format';
 import { e2Guide } from '@/lib/tools/e2Odigos';
-import { E2_USE } from '@/lib/billing/e2';
-import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
+import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, WRAP, WRAP_PAD } from '../PublicChrome';
 import { ToolGuides } from '../odigos/ToolGuides';
 import { guideAt } from '../odigos/guides';
 import { hy } from '@/components/Hyphen';
@@ -26,6 +25,7 @@ import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
 import { ToolRead } from '../ToolRead';
 import { E2Calculator } from './E2Calculator';
 import { PATH } from './spec';
+import { FAQ } from './faq';
 
 const URL = siteUrl(PATH);
 const H1 = 'Συμπλήρωση Ε2 ανά στήλη';
@@ -39,25 +39,6 @@ export const metadata: Metadata = publicMetadata({ title: TITLE, description: DE
 const YEAR = Number(PAGE_UPDATED[PATH].slice(0, 4)) - 1;
 const HOME = e2Guide({ year: YEAR, propType: 'apartment', use: 'lease', leaseCategory: 'residential', monthly: 600, from: `${YEAR}-03-01`, ownershipPct: 50 });
 const SHOP = e2Guide({ year: YEAR, propType: 'shop', use: 'lease', leaseCategory: 'commercial', monthly: 1000 });
-
-type FaqItem = { q: string; a: string };
-const FAQ: FaqItem[] = [
-  {
-    q: 'Τι γράφεται για κενό ή ιδιοχρησιμοποιούμενο ακίνητο;',
-    a: `Στη στήλη 17 «${E2_USE.vacant}» για το κενό ή «${E2_USE.ownUse}» για ιδιοχρήση, χωρίς μίσθωμα και χωρίς κωδικό στο Ε1.`,
-  },
-  {
-    q: 'Πώς δηλώνεται η βραχυχρόνια μίσθωση στο Ε2;',
-    a: `Στη στήλη 17 γράφεται «${E2_USE.shortTerm}» και το ακαθάριστο είναι το άθροισμα των διαμονών, όχι μηνιαίο μίσθωμα. `
-     + 'Ο οδηγός αυτός δεν τις ζητά· τα καθαρά της τα δείχνει η σύγκριση βραχυχρόνιας και μακροχρόνιας μίσθωσης.',
-  },
-  {
-    q: 'Πού γράφονται οι δαπάνες του ακινήτου;',
-    a: 'Πουθενά στο Ε2. Η τεκμαρτή έκπτωση των δαπανών εφαρμόζεται μόνη της στην εκκαθάριση. Οι δαπάνες ανακαίνισης '
-     + 'που δίνουν μείωση φόρου δηλώνονται χωριστά, στους δικούς τους κωδικούς του Ε1.',
-  },
-  TOOL_PRIVACY_FAQ,
-];
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 
@@ -77,7 +58,7 @@ export default function Page() {
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
-      <PublicHeader />
+      <PublicHeader current="ergaleia" entry="calculator" />
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -86,8 +67,8 @@ export default function Page() {
 
         <Suspense fallback={<div style={{ minHeight: 720 }} aria-hidden/>}>
           <E2Calculator today={today} cta={
-            <ToolCta title="Όλο το Ε2, έτοιμο για τον λογιστή"
-              body="Το PROPERWISE γεμίζει το Ε2 για όλα τα ακίνητα από τις μισθώσεις και τις εισπράξεις, με όλους τους μισθωτές και τα διαστήματα· το δίνει έτοιμο στον λογιστή."/>
+            <ToolCta tool="/symplirosi-e2" title="Όλο το Ε2, έτοιμο για τον λογιστή"
+              body="Το μίσθωμα που έγραψες περνά στο πρώτο ακίνητο. Το Ε2 όλων των ακινήτων γεμίζει από τις μισθώσεις και τις εισπράξεις και φτάνει έτοιμο στον λογιστή."/>
           }/>
         </Suspense>
 
@@ -125,7 +106,7 @@ export default function Page() {
         <ToolGuides tool="/symplirosi-e2" />
         </ToolRead>
       </main>
-      <PublicFooter />
+      <PublicFooter entry="calculator" />
     </div>
   );
 }

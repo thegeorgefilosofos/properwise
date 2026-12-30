@@ -66,7 +66,7 @@ export const CHECKLIST_EN = {
   /** Ο λόγος κάθε προτεινόμενου προτύπου, ανά κλειδί. */
   smartReason: { checkin: 'A tenant was found: a checklist for handing over the property', maintenance: 'No maintenance tasks yet', legal: 'Insurance policy, energy certificate (PEA), engineer’s certificate' } as Record<string, string | undefined>,
   // ── TabChecklist.tsx ──
-  theLoanInstalmentDidn: 'The loan instalment didn’t load. Try refreshing.',
+  theLoanInstalmentDidn: 'The loan installment didn’t load. Try refreshing.',
   enfiaWasnTMarked: 'ENFIA wasn’t marked as paid',
   weCouldnTCheck: 'We couldn’t check whether ENFIA was paid. Try refreshing.',
   theToDoWasn: 'The to-do wasn’t added to the calendar',

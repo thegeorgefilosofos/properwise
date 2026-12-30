@@ -75,6 +75,14 @@ export type OgFrame = {
   path?: string;
 };
 
+/**
+ * ΚΑΜΙΑ ΛΕΞΗ ΜΟΝΗ ΣΤΗΝ ΤΕΛΕΥΤΑΙΑ ΓΡΑΜΜΗ (23/12/2026). Η κάρτα του οδηγού για το
+ * «Σπίτι μου ΙΙΙ» έσπαγε «…τι ίσχυε και τι / αλλάζει»: μία λέξη στη δεύτερη
+ * γραμμή, στη μικρογραφία του κινητού. Οι δύο τελευταίες λέξεις δένονται με
+ * αδιάσπαστο κενό· ο τίτλος που χωρά σε μία γραμμή μένει ίδιος.
+ */
+export const noOrphan = (title: string): string => title.replace(/ (\S+)$/, '\u00a0$1');
+
 const mark = (size: number, fill: string) => (
   <svg aria-hidden="true" width={size} height={size} viewBox={BRAND_VIEWBOX} fill={fill} fillRule="nonzero">
     {BRAND_PATHS.shape.map((d: string) => <path key={d} d={d} />)}
@@ -125,7 +133,7 @@ export function ogFrame({ kicker, title, chips = [], path = '' }: OgFrame) {
             display: 'flex', flexDirection: 'column',
             fontSize: long ? 58 : 68, fontWeight: 800, lineHeight: 1.08, letterSpacing: '-0.025em', maxWidth: 1000,
           }}>
-            <div style={{ display: 'flex' }}>{title}</div>
+            <div style={{ display: 'flex' }}>{noOrphan(title)}</div>
           </div>
           {chips.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: T.sp.md, marginTop: T.sp.section }}>

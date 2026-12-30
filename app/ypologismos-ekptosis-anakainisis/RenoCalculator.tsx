@@ -10,7 +10,7 @@ import { useId, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { fn, fmtFor } from '@/lib/core/format';
 import {
-  RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_MATERIALS_SHARE, RENO_39B_FROM, RENO_39B_TO, RENO_39B_KYA_NOTE,
+  RENO_39B_YEARS, RENO_39B_MATERIALS_SHARE, RENO_39B_FROM, RENO_39B_TO, RENO_39B_KYA_NOTE,
 } from '@/lib/accounting/renovation39b';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
 import { ToolNumField, ToolFields, ToolHero, ToolLedger } from '@/app/ToolParts';
@@ -41,14 +41,14 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
   // Τα αγγλικά έρχονται από τον πάροχο του /en (lib/i18n/toolEn.ts)· εδώ δεν
   // εισάγεται κανένα αγγλικό λεξικό, ώστε να μην κατεβαίνει στα ελληνικά.
   const { en: X, locale } = useToolDict('reno'), en = X !== undefined, E = (X?.E ?? NO_EN) as NonNullable<ToolEn['reno']>['E'], path = localHref(locale, PATH);
-  const { fe } = fmtFor(locale);
+  const { fe, fpRate } = fmtFor(locale);
   const [v, set] = useToolState(SPEC, path);
-  const ids = { ypiresies: useId(), ylika: useId(), f: [useId(), useId(), useId(), useId(), useId()] };
+  const ids = { ypiresies: useId(), ylika: useId(), pososto: useId(), f: [useId(), useId(), useId(), useId(), useId()] };
 
   // Η ανάγνωση των πεδίων ζει στο lib/tools/reno.ts, κοινή με τον διακομιστή MCP.
-  const { services, materials, taxes, anyTax, r } = renoFromFields(v);
+  const { services, materials, ownership, taxes, anyTax, r } = renoFromFields(v);
   const ready = services > 0;
-  const capped = r.eligible > RENO_39B_CAP;
+  const capped = r.eligible > r.cap;
   const materialsCut = materials > r.materialsCounted;
 
   return (
@@ -59,6 +59,8 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
             hint={en ? E.servicesHint : 'Αμοιβές τεχνιτών και συνεργείων, με τιμολόγιο στο ΑΦΜ του ιδιοκτήτη και ηλεκτρονική πληρωμή.'}/>
           <ToolNumField id={ids.ylika} label={en ? E.materials : 'Υλικά'} value={v.ylika} onChange={x => set('ylika', x)} unit="€"
             hint={en ? E.materialsHint : `Μετρούν έως ${SHARE_TEXT} της αξίας των υπηρεσιών.`}/>
+          <ToolNumField id={ids.pososto} label={en ? E.ownership : 'Ποσοστό ιδιοκτησίας'} value={v.pososto} onChange={x => set('pososto', x)} unit="%"
+            hint={en ? E.ownershipHint : 'Το όριο ακολουθεί το μερίδιό σου. Με το μισό ακίνητο δικό σου γίνεται το μισό.'}/>
         </ToolFields>
       </Group>
 
@@ -74,10 +76,12 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
       <ToolPaper title={en ? E.paper : 'Έκπτωση φόρου ανακαίνισης'} on={today} inputs={en ? [
         { k: E.services, v: fe(services) },
         { k: E.materials, v: fe(materials) },
+        { k: E.ownership, v: fpRate(ownership) },
         ...taxes.map((t, i) => ({ k: E.taxYear(i + 1), v: t === null ? E.notGiven : fe(t) })),
       ] : [
         { k: 'Υπηρεσίες', v: fe(services) },
         { k: 'Υλικά', v: fe(materials) },
+        { k: 'Ποσοστό ιδιοκτησίας', v: fpRate(ownership) },
         ...taxes.map((t, i) => ({ k: `Φόρος έτους ${i + 1}`, v: t === null ? 'δεν δόθηκε' : fe(t) })),
       ]}/>
 
@@ -88,21 +92,21 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
         ) : (
           <>
             <ToolHero primary={{ label: en ? E.total : 'Μείωση φόρου συνολικά', value: fe(anyTax ? (r.applied ?? 0) : r.total) }}
-              secondary={[{ label: en ? E.perYear : 'Τον χρόνο', value: fe(r.perYear) }, { label: en ? E.eligible : 'Επιλέξιμη δαπάνη', value: fe(Math.min(r.eligible, RENO_39B_CAP)) }]}/>
+              secondary={[{ label: en ? E.perYear : 'Τον χρόνο', value: fe(r.perYear) }, { label: en ? E.eligible : 'Επιλέξιμη δαπάνη', value: fe(Math.min(r.eligible, r.cap)) }]}/>
             <LiveResult say={en ? E.say(fe(anyTax ? (r.applied ?? 0) : r.total), fe(r.perYear)) : `Μείωση φόρου ${fe(anyTax ? (r.applied ?? 0) : r.total)}, ${fe(r.perYear)} τον χρόνο για ${fn(RENO_39B_YEARS)} έτη.`}/>
             <div style={{ marginTop: 20 }}>
               <ToolLedger rows={en ? [
                 { k: E.services, v: fe(services) },
                 { k: materialsCut ? E.counted : E.materials, v: fe(r.materialsCounted) },
                 { k: capped ? costRowLabel(true, true) : E.eligible, v: fe(r.eligible) },
-                capped && { k: E.cap, v: fe(RENO_39B_CAP), kind: 'param' as const },
+                capped && { k: ownership < 100 ? E.capShare(fpRate(ownership)) : E.cap, v: fe(r.cap), kind: 'param' as const },
                 { k: E.equal, v: fe(r.total) },
                 { k: E.shares, v: fe(r.perYear), kind: 'total' as const },
               ] : [
                 { k: 'Υπηρεσίες', v: fe(services) },
                 { k: materialsCut ? `Υλικά που μετρούν (έως ${SHARE_TEXT} των υπηρεσιών)` : 'Υλικά', v: fe(r.materialsCounted) },
                 { k: costRowLabel(capped, false), v: fe(r.eligible) },
-                capped && { k: `Ανώτατο όριο, για όλα τα έτη`, v: fe(RENO_39B_CAP), kind: 'param' as const },
+                capped && { k: ownership < 100 ? `Ανώτατο όριο για το ${fpRate(ownership)}` : 'Ανώτατο όριο, για όλα τα έτη', v: fe(r.cap), kind: 'param' as const },
                 { k: 'Μείωση φόρου, ίση με τη δαπάνη', v: fe(r.total) },
                 { k: `Ανά έτος, σε ${fn(RENO_39B_YEARS)} ίσα μερίδια`, v: fe(r.perYear), kind: 'total' as const },
               ]}/>

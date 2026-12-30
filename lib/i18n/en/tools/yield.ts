@@ -33,11 +33,16 @@ export const YIELD_PAGE_EN = {
   h1: 'Net rental yield: what a Greek property really earns',
   description: 'Gross and net rental yield on a property in Greece, after income tax at your own bracket, ENFIA and running costs. With the breakdown. No sign-up.',
   lede: 'Gross yield is the rent over the value. Net yield is what is left after tax, ENFIA (Greece’s annual property tax) and expenses.',
-  ctaTitle: 'Comparing more than one property?',
-  ctaBody: 'PROPERWISE tracks actual rent, expenses and taxes for every property you own, so the yield you see is the one you got.',
+  nextOver: 'What comes next', nextTitle: 'The two amounts the calculation needs',
+  ctaTitle: 'The yield with your actual expenses',
+  ctaBody: 'The rent you entered carries over to the first property in your account, and every expense you record changes the yield.',
 };
 
-export function yieldFaqEn(x: { deduction: string; scale: string; year: number }) {
+export function yieldFaqEn(x: {
+  deduction: string; scale: string; year: number;
+  /** Το ίδιο παράδειγμα με τη σύντομη απάντηση: μόνο του και πάνω σε άλλα ενοίκια. */
+  ex: { rent: string; alone: string; other: string; onTop: string; diff: string };
+}) {
   return [
     {
       q: 'What is the difference between gross and net yield?',
@@ -49,11 +54,28 @@ export function yieldFaqEn(x: { deduction: string; scale: string; year: number }
     },
     {
       q: 'Why does other rent matter?',
-      a: 'Greek rental income is taxed on the owner’s total from all properties. Rent from another property fills the lower brackets first, so the rent from this one is taxed at a higher rate.',
+      a: 'Greek rental income is taxed on the owner’s total from all properties. Rent from another property fills the lower brackets first, so the rent from this one is taxed at a higher rate. '
+        + `A flat with ${x.ex.rent} of rent a year costs ${x.ex.alone} in tax if it is the only one and ${x.ex.onTop} if ${x.ex.other} is already declared from others. Same flat, a difference of ${x.ex.diff} a year.`,
     },
     {
       q: 'Which property value should I enter?',
       a: 'What the property is worth today, or what you would pay for it. Not the objective value used for ENFIA, which is usually lower than the market price.',
+    },
+    {
+      q: 'Which expenses are taken off for net yield?',
+      a: `Maintenance and repairs, insurance, the building charges that fall on the owner and any management fee. Use what you actually spend. The ${x.deduction} standard deduction only lowers the tax and is not an estimate of your real costs. The calculator already applies it.`,
+    },
+    {
+      q: 'Does it include a rise in the property’s value?',
+      a: 'No. It covers only the cash the property brings in over the year. A change in value is not income until the property is sold, and nobody can predict it. The calculator leaves it out.',
+    },
+    {
+      q: 'Where do I find the ENFIA for the property?',
+      a: 'On the ENFIA assessment issued by AADE, the tax authority. If you do not have it to hand, the ENFIA calculator estimates it from the floor area and the zone price.',
+    },
+    {
+      q: 'Does the calculation work for short-term rentals?',
+      a: 'No. A short-term rental has a resilience fee per night, a platform fee that an individual cannot deduct, running costs for every stay and its own limits before it counts as a business. The short-term or long-term calculator compares the two.',
     },
   ];
 }

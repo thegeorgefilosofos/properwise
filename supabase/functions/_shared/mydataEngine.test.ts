@@ -322,6 +322,75 @@ void (async () => {
       ok('17 H4: το σημείο συνέχισης κρατά το dateTo', cB.resume?.dateTo === '2026-11-23')
     }
 
+    // ── 17β. Συνέχεια που κράτησε πάνω από ένα τρέξιμο: δεύτερο πέρασμα με ταβάνι ─
+    // Το dateTo της συνέχισης είναι παγωμένο (17). Οσο κρατά η συνέχεια, ένα
+    // παραστατικό με ΗΜΕΡΟΜΗΝΙΑ ΕΚΔΟΣΗΣ μετά το παγωμένο dateTo (εδώ 24/11)
+    // παίρνει ΜΑΡΚ (250) μικρότερο από ένα παραστατικό της 23/11 που διαβιβάστηκε
+    // αργότερα (300). Το ερώτημα δεν το επιστρέφει ποτέ και, αν ο ΜΑΡΚ πάει στο
+    // 300, δεν ξαναζητείται ποτέ: χάνεται σιωπηλά. Η διόρθωση: πριν προχωρήσει ο
+    // ΜΑΡΚ, ένα δεύτερο πέρασμα από τον ίδιο ΜΑΡΚ με `maxMark` = 300 και σημερινό
+    // dateTo. Κανένα νέο παραστατικό δεν μπαίνει κάτω από το 300 (ο ΜΑΡΚ δίνεται
+    // αύξων στη διαβίβαση), άρα το δεύτερο πέρασμα είναι σταθερό σύνολο.
+    {
+      const invAt = (mark: string, date: string) => `<invoice><mark>${mark}</mark>` +
+        `<issuer><vatNumber>099000049</vatNumber><country>GR</country><branch>0</branch></issuer>` +
+        `<counterpart><vatNumber>${C}</vatNumber><country>GR</country><branch>0</branch></counterpart>` +
+        `<invoiceHeader><series>Α</series><aa>${mark}</aa><issueDate>${date}</issueDate><invoiceType>2.1</invoiceType><currency>EUR</currency></invoiceHeader>` +
+        `<invoiceSummary><totalNetValue>10.00</totalNetValue><totalVatAmount>2.40</totalVatAmount><totalWithheldAmount>0.00</totalWithheldAmount>` +
+        `<totalFeesAmount>0.00</totalFeesAmount><totalStampDutyAmount>0.00</totalStampDutyAmount><totalOtherTaxesAmount>0.00</totalOtherTaxesAmount>` +
+        `<totalDeductionsAmount>0.00</totalDeductionsAmount><totalGrossValue>12.40</totalGrossValue></invoiceSummary></invoice>`
+      const tok = '<continuationToken><nextPartitionKey>P</nextPartitionKey><nextRowKey>R</nextRowKey></continuationToken>'
+      const pageOf = (body: string, more = false) => `<RequestedDoc xmlns="http://www.aade.gr/myDATA/invoice/v1.0">${more ? tok : ''}<invoicesDoc>${body}</invoicesDoc></RequestedDoc>`
+      const day1 = () => new Date('2026-11-23T10:00:00Z'), day2 = () => new Date('2026-11-24T10:00:00Z')
+      const f = await startFakeAade({ plan: { [C]: [
+        pageOf(invAt('100', '2026-11-23'), true),          // μέρα 1: μία σελίδα και κόβεται
+        pageOf(invAt('300', '2026-11-23')),                // μέρα 2: η συνέχεια τελειώνει
+        pageOf(invAt('250', '2026-11-24') + invAt('300', '2026-11-23')), // το δεύτερο πέρασμα
+      ] } })
+      try {
+        const cC = consent('c', C)
+        const m = memoryStore([cC])
+        await runClient(deps(f.url, m.store, { now: day1, maxPages: 1 }), 'acc1', 'c', CREDS, 'acc1')
+        ok('17β: μέρα 1: έμεινε συνέχεια με dateTo 23/11', cC.resume?.dateTo === '2026-11-23' && cC.lastMark === '0')
+        const r = await runClient(deps(f.url, m.store, { now: day2 }), 'acc1', 'c', CREDS, 'acc1')
+        ok('17β: το 250 (έκδοση 24/11, ΜΑΡΚ κάτω από το 300) δεν χάνεται', m.docs.has(`${C}:250`))
+        ok('17β: ο ΜΑΡΚ προχωρά στο 300 μόνο μετά το δεύτερο πέρασμα', cC.lastMark === '300' && cC.resume === null && r.ok && r.error === null)
+        const v = f.requests[2]?.query
+        ok('17β: το δεύτερο πέρασμα: ίδιος ΜΑΡΚ, maxMark 300, σημερινό dateTo, χωρίς συνέχεια',
+          !!v && v.mark === '0' && v.maxMark === '300' && v.dateTo === '24/11/2026' && v.dateFrom === '01/01/2025' && !('nextPartitionKey' in v))
+        ok('17β: κανένα διπλό (το 300 ήρθε δύο φορές)', m.docs.size === 3 && r.added === 2)
+      } finally { await f.close() }
+
+      // Ενα τρέξιμο, μία μέρα, χωρίς αποθηκευμένη συνέχεια: καμία επιπλέον κλήση.
+      const g = await startFakeAade({ plan: { [C]: [pageOf(invAt('100', '2026-11-23'), true), pageOf(invAt('300', '2026-11-23'))] } })
+      try {
+        const cC = consent('c', C)
+        const m = memoryStore([cC])
+        await runClient(deps(g.url, m.store, { now: day1 }), 'acc1', 'c', CREDS, 'acc1')
+        ok('17β: χωρίς συνέχεια από πριν: δύο αιτήματα, όχι τρία', g.requests.length === 2 && cC.lastMark === '300' && !('maxMark' in g.requests[1].query))
+      } finally { await g.close() }
+
+      // Το δεύτερο πέρασμα κόβεται: συνεχίζει με το ίδιο ταβάνι. Κι αν η ΑΑΔΕ
+      // αγνοήσει το maxMark, ο ΜΑΡΚ δεν ξεπερνά το ταβάνι.
+      const h = await startFakeAade({ plan: { [C]: [
+        pageOf(invAt('250', '2026-11-24'), true),
+        pageOf(invAt('300', '2026-11-23') + invAt('400', '2026-11-24')),
+      ] } })
+      try {
+        const cC = consent('c', C)
+        cC.resume = { partitionKey: '', rowKey: '', fromMark: '0', maxMark: '300', dateTo: '2026-11-24', capMark: null, block: false, verify: '300' }
+        const m = memoryStore([cC])
+        await runClient(deps(h.url, m.store, { now: day2, maxPages: 1 }), 'acc1', 'c', CREDS, 'acc1')
+        const q0 = h.requests[0]?.query
+        ok('17β: το δεύτερο πέρασμα από αποθηκευμένη κατάσταση: maxMark, χωρίς κενή συνέχεια', !!q0 && q0.maxMark === '300' && !('nextPartitionKey' in q0))
+        ok('17β: κομμένο δεύτερο πέρασμα: κρατά το ταβάνι στη συνέχεια', cC.resume?.verify === '300' && cC.resume?.partitionKey === 'P' && cC.lastMark === '0')
+        await runClient(deps(h.url, m.store, { now: day2 }), 'acc1', 'c', CREDS, 'acc1')
+        const q1 = h.requests[1]?.query
+        ok('17β: η συνέχεια του δεύτερου περάσματος κρατά maxMark', !!q1 && q1.maxMark === '300' && q1.nextPartitionKey === 'P')
+        ok('17β: η ΑΑΔΕ αγνόησε το maxMark (400): ο ΜΑΡΚ μένει στο ταβάνι 300', cC.lastMark === '300' && cC.resume === null)
+      } finally { await h.close() }
+    }
+
     // ── 18. Ε2: τίποτα για αργότερα ─────────────────────────────────────────
     {
       const m = memoryStore([consent('a', A)])

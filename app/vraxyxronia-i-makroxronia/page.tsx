@@ -17,6 +17,8 @@
 // Κόστος λειτουργίας: μηδέν. Υπολογισμός στη συσκευή, καμία εγγραφή.
 // ═══════════════════════════════════════════════════════════════════════════
 import { STR_FEE_EXEMPTION_FAQ_ONLY } from '../odigos/strText';
+import { STR_DAY_CAP_TEXT, STR_FREEZE_WHERE } from '../odigos/strRules';
+import { VACANT_TERMS, VACANT_WINDOW } from '@/lib/accounting/updates2026';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -52,7 +54,7 @@ const QUICK = {
   a: 'Η βραχυχρόνια συμφέρει πάνω από την πληρότητα ισορροπίας, μετά από φόρο και έξοδα. '
    + `Με ${feWhole(EX_IN.monthlyRent)} τον μήνα η μακροχρόνια αφήνει ${fe(EX.long.net)}· με `
    + `${feWhole(EX_IN.nightlyPrice)} τη βραδιά η βραχυχρόνια την περνά `
-   + (EX.breakEvenPct === null ? 'σε καμία πληρότητα.' : `από ${fpWhole(EX.breakEvenPct)} πληρότητα.`)
+   + (EX.breakEvenPct === null ? 'σε καμία πληρότητα.' : `από ${fpWhole(Math.ceil(EX.breakEvenPct))} πληρότητα.`)
    + ' Με τα δικά σου ποσά ο υπολογιστής βρίσκει το δικό σου όριο.',
 };
 
@@ -94,11 +96,14 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Υπάρχει όριο ημερών τον χρόνο;',
-    a: 'Όχι. Βραχυχρόνια θεωρείται κάθε μίσθωση διάρκειας έως και 59 ημερών, σε επιπλωμένο ακίνητο '
-     + 'και χωρίς παροχή υπηρεσιών πέρα από τα κλινοσκεπάσματα. Το '
-     + 'όριο των 59 ημερών αφορά τη διάρκεια της ΚΑΘΕ μίσθωσης, όχι το σύνολο των ημερών που '
-     + 'μπορεί να μισθώνεται το ακίνητο μέσα στο έτος. Ισχύει από 01/01/2024, ανεξάρτητα από το αν '
-     + 'η κράτηση έγινε μέσω πλατφόρμας ή απευθείας.',
+    a: 'Γενικό όχι. Βραχυχρόνια είναι μίσθωση έως 59 ημερών χωρίς υπηρεσίες πέρα από τα κλινοσκεπάσματα· το όριο '
+     + `αφορά κάθε μίσθωση χωριστά, όχι το σύνολο του έτους. ${STR_DAY_CAP_TEXT}`,
+  },
+  {
+    q: 'Τι κερδίζω αν γυρίσω από βραχυχρόνια σε μακροχρόνια;',
+    a: `Ενοίκιο χωρίς φόρο για ${VACANT_TERMS.months} μήνες, αν το σπίτι είναι έως ${VACANT_TERMS.maxSqm} τ.μ., την προηγούμενη χρονιά δόθηκε μόνο για βραχυχρόνια `
+     + `και το νέο συμβόλαιο είναι τουλάχιστον ${VACANT_TERMS.minLeaseYears} ετών. Το συμβόλαιο υπογράφεται έως τις ${VACANT_WINDOW.split('–')[1]} και οι παλιές βραχυχρόνιες `
+     + 'μισθώσεις πρέπει να έχουν δηλωθεί. Αν γυρίσεις σε βραχυχρόνια, η απαλλαγή σταματά (άρθρο 72 παρ. 91 ΚΦΕ, άρθρο 13 ν. 5355/2026).',
   },
   {
     q: 'Τι αλλάζει από τα τρία ακίνητα και πάνω;',
@@ -111,11 +116,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Επιτρέπεται η βραχυχρόνια παντού;',
-    // Το «από τρία ακίνητα και πάνω» το λέει ήδη η προηγούμενη ερώτηση, σχεδόν
-    // με τις ίδιες λέξεις· εδώ μένει μόνο η παραπομπή.
-    a: 'Όχι παντού. Ισχύουν περιορισμοί νέων εγγραφών στο Μητρώο Βραχυχρόνιας Διαμονής σε '
-     + 'ορισμένες περιοχές. Η ζώνη ελέγχεται πριν από την απόφαση. Για το τι αλλάζει με τον αριθμό '
-     + 'των ακινήτων, βλ. την προηγούμενη ερώτηση.',
+    a: `Όχι παντού. ${STR_FREEZE_WHERE} Έλεγξε τη ζώνη πριν αποφασίσεις.`,
   },
   TOOL_PRIVACY_FAQ,
 ];
@@ -143,7 +144,7 @@ export default function Page() {
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
 
-      <PublicHeader />
+      <PublicHeader current="ergaleia" entry="calculator" />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
@@ -160,9 +161,9 @@ export default function Page() {
             έχανε το SEO για το οποίο υπάρχει. */}
         <Suspense fallback={<div style={{ minHeight: 480 }} aria-hidden/>}>
           <ShortVsLongCalculator today={athensToday()} amaRule={AMA_RULE} cta={
-            <ToolCta
+            <ToolCta tool="/vraxyxronia-i-makroxronia"
               title="Με όποια μίσθωση, τα έξοδα σε τάξη"
-              body="Το PROPERWISE κρατά ενοίκια, λογαριασμούς και δαπάνες ανά ακίνητο και ετοιμάζει τα στοιχεία του Ε2 για τον λογιστή."
+              body="Το ενοίκιο που έγραψες περνά στο πρώτο ακίνητο και τα στοιχεία του Ε2 ετοιμάζονται για τον λογιστή."
             />
           }/>
         </Suspense>
@@ -226,7 +227,7 @@ export default function Page() {
         </ToolRead>
       </main>
 
-      <PublicFooter />
+      <PublicFooter entry="calculator" />
     </div>
   );
 }

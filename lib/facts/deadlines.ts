@@ -38,6 +38,7 @@ import {
 } from '@/lib/tax/greekTaxCalendar';
 import type { EventDraft, EventStatus } from '@/lib/data/calendar';
 import { daysBetweenIso } from '@/lib/core/time';
+import { isTerminationSource } from '@/lib/calendar/leaseDeadlines';
 import { enfiaInstalments } from '@/lib/tools/enfiaSchedule';
 
 /**
@@ -126,6 +127,7 @@ export interface TaxCarrierTask { note?: string | null; ref?: string | null; sta
 /**
  * Οι θεσμικές προθεσμίες (`tax:<id>`) που έκλεισαν, σε όποιον πίνακα κι αν
  * έκλεισαν. Γεγονός ημερολογίου με κλειστή κατάσταση ή εκκρεμότητα κλειστή.
+ * Μαζί τους και η δήλωση λύσης μίσθωσης, που κλείνει με το ίδιο «Έγινε».
  */
 export function closedTaxRefs(
   events: readonly TaxCarrierEvent[] = [], tasks: readonly TaxCarrierTask[] = [],
@@ -133,7 +135,7 @@ export function closedTaxRefs(
   const out = new Set<string>();
   for (const e of events) {
     const src = String(e.source ?? '');
-    if (src.startsWith('tax:') && isClosedStatus(e.status)) out.add(src);
+    if ((src.startsWith('tax:') || isTerminationSource(src)) && isClosedStatus(e.status)) out.add(src);
   }
   for (const t of tasks) {
     const ref = t.ref ?? taskNoteOf(t.note).ref;

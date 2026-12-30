@@ -15,8 +15,8 @@
 // όταν η δουλειά ΕΓΙΝΕ: η εγγραφή έφτασε στη βάση ή φάνηκε το «Καταχωρήθηκε».
 // Μια διαδρομή που δεν φτάνει στο τέλος της είναι αποτυχία, όχι «0 πατήματα».
 //
-// ΤΟ ΤΑΒΑΝΙ ΕΙΝΑΙ 3 ΚΑΙ ΜΙΑ ΕΞΑΙΡΕΣΗ ΜΕ ΟΝΟΜΑ. Η προσθήκη ακινήτου μετρά 5 (ο
-// οδηγός ζητά κατάσταση, «Συνέχεια», «Αποθήκευση») και η διόρθωσή της είναι
+// ΤΟ ΤΑΒΑΝΙ ΕΙΝΑΙ 3 ΚΑΙ ΜΙΑ ΕΞΑΙΡΕΣΗ ΜΕ ΟΝΟΜΑ. Η προσθήκη ακινήτου μετρά 4 (ο
+// οδηγός ζητά «Συνέχεια», «Αποθήκευση») και η διόρθωσή της είναι
 // πρόταση στο docs/ux/tria-klik.md, όχι αλλαγή εδώ. Το ταβάνι της είναι το
 // μετρημένο: δεν ανεβαίνει, κατεβαίνει όταν μπει η πρόταση.
 //
@@ -143,11 +143,11 @@ async function open(device, task = {}) {
 // λιγότερο: δεν χρειάζεται ποτέ τον επιλογέα ακινήτου.
 const TASKS = [
   {
-    id: 'add', name: 'Πρόσθεσε ακίνητο', cap: 5,
+    id: 'add', name: 'Πρόσθεσε ακίνητο', cap: 4,
     run: async ({ page, tap }) => {
       await tap(page.locator('.topbar-main').getByRole('button', { name: 'Ακίνητο 1' }), 'επιλογέας ακινήτου (μπάρα)');
       await tap(page.getByRole('button', { name: 'Προσθήκη ακινήτου' }), '«Προσθήκη ακινήτου»');
-      await tap(page.getByText('Ενοικιαστής με συμβόλαιο'), 'κατάσταση «Μακροχρόνια μίσθωση»');
+      // Η «Μακροχρόνια μίσθωση» ανοίγει ήδη επιλεγμένη (lib/onboarding/steps.ts, DEFAULT_STATUS).
       await tap(page.getByRole('button', { name: 'Συνέχεια' }), '«Συνέχεια»');
       await page.locator('input[type=number]').first().fill('500');
       await tap(page.getByRole('button', { name: 'Αποθήκευση' }), '«Αποθήκευση» (το μίσθωμα πληκτρολογείται)');
@@ -220,7 +220,10 @@ const TASKS = [
       // φύλλο. Ενα πάτημα παραπάνω, μέσα στο ταβάνι των τριών.
       if (device.id === 'phone') await tap(page.locator('.bottom-nav').getByRole('button', { name: /^Περισσότερα/ }), '«Περισσότερα» (κάτω μπάρα)');
       await tap(page.locator('.app-sidebar').getByRole('button', { name: 'Λογιστική' }), device.id === 'phone' ? '«Λογιστική» (φύλλο)' : '«Λογιστική» (πλαϊνή μπάρα)');
-      await tap(page.getByRole('button', { name: 'Αποστολή στον λογιστή', exact: true }), '«Αποστολή στον λογιστή» στο πακέτο');
+      // ΤΟ ΚΟΥΜΠΙ ΛΕΓΕΤΑΙ «Στείλε στον λογιστή» ΑΠΟ ΤΙΣ 16/12/2026 (accountantSend.ts,
+      // ένα όνομα για κάθε νόημα). Η λαβή «Αποστολή στον λογιστή» δεν έβρισκε πια
+      // τίποτα· εδώ ζητείται το κουμπί της γραμμής του ΑΦΜ, όποιο όνομα κι αν έχει.
+      await tap(page.locator('.mp-actions').getByRole('button', { name: /στον λογιστή/ }), '«Στείλε στον λογιστή» στο πακέτο');
     },
     // ΤΕΛΟΣ ΕΔΩ ΕΙΝΑΙ «Η ΑΠΟΣΤΟΛΗ ΞΕΚΙΝΗΣΕ ΧΩΡΙΣ ΑΛΛΟ ΠΑΤΗΜΑ». Το εξώφυλλο PDF του
     // πακέτου δεν τελειώνει μέσα στον πάγκο (η γραμμή μένει στο «Αποστέλλεται»),
@@ -267,18 +270,20 @@ const TASKS = [
 const firstLookShown = async ({ page, writes }) => (await writes()).some(w => /^(insert|upsert):user_properties$/.test(w))
   && await page.getByText(/^Βρήκα \d+\s/).first().waitFor({ timeout: 5000 }).then(() => true);
 const FIRST_RUN = async ({ page, tap, pick }) => {
-  await pick(page.getByRole('button', { name: 'Διάλεξε αρχείο' }), '«Διάλεξε αρχείο» (οθόνη 1)');
+  // Από 26/12/2026 η πρώτη οθόνη έχει δύο ισότιμες κάρτες· η κάρτα του Ε9 ανοίγει την
+  // επιλογή αρχείου με το ίδιο πάτημα, όσα πατήματα είχε και το «Διάλεξε αρχείο».
+  await pick(page.getByRole('button', { name: /Ανέβασε το Ε9/ }), '«Ανέβασε το Ε9» (οθόνη 1, ανοίγει την επιλογή αρχείου)');
   await tap(page.getByRole('button', { name: 'Νοικιάζεται', exact: true }), '«Νοικιάζεται» στο πρώτο ακίνητο (συμπληρώνει και το δεύτερο)');
   await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (οθόνη 2)');
 };
 TASKS.push(
-  { id: 'first', name: 'Πρώτη είσοδος: από το Ε9 στην πρώτη ματιά', cap: 4, query: '?empty=1', ready: 'Ξεκίνα από ένα έγγραφο',
+  { id: 'first', name: 'Πρώτη είσοδος: από το Ε9 στην πρώτη ματιά', cap: 4, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
     run: FIRST_RUN, done: firstLookShown },
   {
     // ΧΩΡΙΣ Ε9: μία διεύθυνση γίνεται η ίδια κάρτα και φτάνει στην ίδια πρώτη ματιά.
-    id: 'first-address', name: 'Πρώτη είσοδος χωρίς Ε9: μία διεύθυνση', cap: 4, query: '?empty=1', ready: 'Ξεκίνα από ένα έγγραφο',
+    id: 'first-address', name: 'Πρώτη είσοδος χωρίς Ε9: μία διεύθυνση', cap: 4, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
     run: async ({ page, tap }) => {
-      await tap(page.getByRole('button', { name: /Γράψε μια διεύθυνση/ }), '«Γράψε μια διεύθυνση»');
+      await tap(page.getByRole('button', { name: /Γράψε τη διεύθυνση/ }), '«Γράψε τη διεύθυνση»');
       await page.getByLabel('Διεύθυνση ακινήτου').fill('Οδός Παραδείγματος 12, Αθήνα');
       await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (η διεύθυνση πληκτρολογείται)');
       await tap(page.getByRole('button', { name: 'Μένω εκεί', exact: true }), '«Μένω εκεί»');
@@ -287,10 +292,34 @@ TASKS.push(
     done: firstLookShown,
   },
   {
+    // Ο ΠΡΩΤΟΣ ΕΝΟΙΚΙΑΣΤΗΣ (29/12/2026). Κανένας λογαριασμός δεν είχε ενοικιαστή. ΠΡΙΝ: η τρίτη οθόνη
+    // άφηνε σε άδεια καρτέλα, «Νέος ενοικιαστής» και φόρμα με 13 πεδία. Τώρα το ίδιο πάτημα ανοίγει
+    // τη σύντομη φόρμα (NewTenantQuick). Από μηδέν ως τις δόσεις στη βάση.
+    id: 'first-tenant', name: 'Νέος λογαριασμός: ως τον πρώτο ενοικιαστή', cap: 8, query: '?empty=1&dpa=accepted', ready: 'Το πρώτο σου ακίνητο',
+    run: async ({ page, tap }) => {
+      await tap(page.getByRole('button', { name: /Γράψε τη διεύθυνση/ }), '«Γράψε τη διεύθυνση»');
+      await page.getByLabel('Διεύθυνση ακινήτου').fill('Οδός Παραδείγματος 12, Αθήνα');
+      await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια»');
+      await tap(page.getByRole('button', { name: 'Νοικιάζεται', exact: true }), '«Νοικιάζεται»');
+      await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (οθόνη 2)');
+      await tap(page.getByRole('button', { name: /Πρόσθεσε ενοικιαστή/ }), '«Πρόσθεσε ενοικιαστή» (οθόνη 3)');
+      const box = page.getByRole('dialog', { name: 'Νέος ενοικιαστής' });
+      await box.getByLabel('Ονοματεπώνυμο ενοικιαστή').fill('Ενοικιαστής Δοκιμής');
+      await box.getByLabel('Μηνιαίο μίσθωμα').fill('650');
+      // ΕΝΑ ΠΑΤΗΜΑ ΑΝΤΙ ΓΙΑ ΔΥΟ (29/12/2026): οι συνηθισμένες ημέρες κάτω από το πεδίο.
+      await tap(box.locator('.wiz-tenant-days button').nth(1), 'η σημερινή ημέρα κάτω από την «Έναρξη μίσθωσης»');
+      await page.waitForTimeout(200);
+      // Η διεύθυνση δεν λέει τι ακίνητο είναι, οπότε ρωτιέται το είδος.
+      await tap(box.getByRole('button', { name: 'Κατοικία', exact: true }).or(box.getByRole('radio', { name: 'Κατοικία', exact: true })), '«Κατοικία»');
+      await tap(box.getByRole('button', { name: 'Αποθήκευση', exact: true }), '«Αποθήκευση»');
+    },
+    done: async ({ writes }) => { const w = await writes(); return w.some(x => x === 'insert:tenants') && w.some(x => /:rent_payments$/.test(x)); },
+  },
+  {
     // myDATA ΑΠΟ ΤΗΝ ΠΡΩΤΗ ΜΑΤΙΑ. Η πρώτη είσοδος γίνεται χωρίς μέτρηση· μετριέται
     // από το «Σύνδεσε το myDATA» ως τα πρώτα παραστατικά. Ονομα χρήστη και κλειδί
     // πληκτρολογούνται. Ο έλεγχος στην ΑΑΔΕ γίνεται με το ίδιο «Σύνδεση».
-    id: 'mydata-first', name: 'myDATA από την πρώτη είσοδο', cap: 3, query: '?empty=1', ready: 'Ξεκίνα από ένα έγγραφο',
+    id: 'mydata-first', name: 'myDATA από την πρώτη είσοδο', cap: 3, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
     run: async (s) => {
       const { page, tap } = s;
       await FIRST_RUN({ ...s, tap: async (l) => { await l.first().click({ timeout: 8000 }); await page.waitForTimeout(350); }, pick: async (l) => { const c = page.waitForEvent('filechooser', { timeout: 8000 }); await l.first().click({ timeout: 8000 }); await c; await page.waitForTimeout(350); } });
@@ -327,9 +356,110 @@ TASKS.push(
   },
 );
 
+// ── Ο ΚΥΡΙΟΣ ΠΕΛΑΤΗΣ: ΙΔΙΟΚΤΗΤΗΣ ΕΝΟΣ ΣΠΙΤΙΟΥ ΣΤΟΝ ΑΠΛΟ ΧΩΡΟ (23/12/2026) ────────
+// Ο πάγκος πιο πάνω είναι γραφείο (Επαγγελματίας): κρατά ολόκληρο τον χώρο του
+// και οι δουλειές του δεν αλλάζουν. Εδώ ο ιδιώτης με ΕΝΑ ακίνητο σε μακροχρόνια
+// μίσθωση και «Ιδιοκτήτης με Νόα» (`?seg=owner`, scripts/perf-bench/klik.tsx):
+// η αρχική ανοίγει με τα τέσσερα και ένα επόμενο βήμα (OwnerHome.tsx).
+//
+// ΠΡΙΝ, μετρημένο με τον ίδιο πάγκο πάνω στον κώδικα του main (697b6b1):
+//   φόρος και ΕΝΦΙΑ της χρονιάς   0 / 0 (στην κορυφή, μέσα στον καταρράκτη)
+//   ενοίκιο του μήνα              1 / 1 («Πληρώθηκε» στο «Σήμερα»)
+//   ανείσπρακτα                   2 / 2 («Ανείσπρακτα ενοίκια» → «Καταχώρηση»)
+//   αποστολή στον λογιστή         3 / 2 (τηλέφωνο από τα «Περισσότερα»)
+//   πρόσκληση ενοικιαστή          3 / 3 και επικόλληση σε άλλη εφαρμογή
+//                                 («Πύλη ενοικιαστή» → «Ενεργοποίηση πύλης» → «Κοινοποίηση»)
+const OWNER = { query: '?seg=owner', ready: 'Επόμενο βήμα' };
+const inView = (sel) => async ({ page }) => page.evaluate(q => {
+  const el = document.querySelector(q);
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+}, sel);
+TASKS.push(
+  {
+    id: 'owner-tax', name: 'Ιδιοκτήτης: ο φόρος ενοικίων και ο ΕΝΦΙΑ της χρονιάς', cap: 0, ...OWNER,
+    run: async () => {},
+    // Και τα δύο ποσά μέσα στην πρώτη οθόνη, χωρίς πάτημα και χωρίς κύλιση.
+    done: async (s) => await inView('.oh-cell[data-cell="tax"] .oh-v')(s) && await inView('.oh-cell[data-cell="enfia"] .oh-v')(s),
+  },
+  {
+    id: 'owner-rent', name: 'Ιδιοκτήτης: το ενοίκιο του μήνα πληρώθηκε', cap: 1, ...OWNER,
+    run: async ({ page, tap }) => {
+      // Στο κελί «Ενοίκια που μπήκαν», ακόμη κι όταν το «Επόμενο βήμα» είναι τα
+      // παλιότερα ανείσπρακτα (τρεις μήνες χωρίς είσπραξη σε αυτόν τον πάγκο).
+      await tap(page.locator('.oh-cell[data-cell="rent"]').getByRole('button', { name: /^Πληρώθηκε: / }), '«Πληρώθηκε» στο κελί των ενοικίων');
+    },
+    done: async ({ writes }) => (await writes()).some(w => /:rent_payments$/.test(w)),
+  },
+  {
+    id: 'owner-arrears', name: 'Ιδιοκτήτης: τα ανείσπρακτα μπήκαν', cap: 2, ...OWNER,
+    run: async ({ page, tap }) => {
+      // Το επόμενο βήμα αυτού του ιδιοκτήτη: μία γραμμή, ένα παράθυρο, μία καταχώρηση για όλα.
+      await tap(page.locator('.oh-next').getByRole('button', { name: /^Ανείσπρακτ/ }), '«Ανείσπρακτα ενοίκια» (επόμενο βήμα)');
+      await tap(page.locator('.rr-cta'), '«Καταχώρηση» στο παράθυρο της είσπραξης');
+    },
+    done: async ({ writes }) => (await writes()).some(w => /:rent_payments$/.test(w)),
+  },
+  {
+    id: 'owner-accountant', name: 'Ιδιοκτήτης: στείλε στον λογιστή', cap: 2, ...OWNER,
+    run: async ({ page, tap }) => {
+      await tap(page.locator('.oh-send'), '«Στείλε στον λογιστή» (αρχική)');
+      // Η αρχική ανοίγει τη Λογιστική· το πακέτο του ΑΦΜ στέλνεται από τη γραμμή του.
+      await tap(page.locator('.mp-actions').getByRole('button', { name: /στον λογιστή/ }), '«Στείλε στον λογιστή» στο πακέτο');
+    },
+    done: async ({ page }) => page.getByText(/Το πακέτο στάλθηκε|Αποστέλλεται/).first().waitFor({ timeout: 15000 }).then(() => true),
+  },
+  {
+    id: 'owner-invite', name: 'Ιδιοκτήτης: πρόσκληση ενοικιαστή (Viber)', cap: 2, ...OWNER,
+    run: async ({ page, tap }) => {
+      // Ο σύνδεσμος viber:// δεν ανοίγει εφαρμογή στον πάγκο: το πάτημα μετριέται
+      // και ο προορισμός του κρατιέται για τον έλεγχο, χωρίς να φύγει η σελίδα.
+      await page.evaluate(() => document.addEventListener('click', e => {
+        const a = e.target instanceof Element ? e.target.closest('a[data-channel]') : null;
+        if (a) { window.__invite = a.getAttribute('href'); e.preventDefault(); }
+      }, true));
+      await tap(page.getByRole('button', { name: 'Πρόσκληση ενοικιαστή', exact: true }), '«Πρόσκληση ενοικιαστή» (αρχική)');
+      await tap(page.locator('a[data-channel="viber"]'), '«Viber» (το μήνυμα με τον σύνδεσμο ανοίγει έτοιμο)');
+    },
+    done: async ({ page, writes }) => (await writes()).some(w => w === 'insert:portal_links')
+      && await page.evaluate(() => /^viber:\/\/forward\?text=.*%2Fportal%2Fbenchportal/.test(window.__invite || '')),
+  },
+  {
+    id: 'owner-tool', name: 'Ιδιοκτήτης: άνοιξε ένα εργαλείο (Δαπάνες)', cap: 3, ...OWNER,
+    run: async ({ page, tap, device }) => {
+      if (device.id === 'phone') await tap(page.locator('.bottom-nav').getByRole('button', { name: /^Περισσότερα/ }), '«Περισσότερα» (κάτω μπάρα)');
+      await tap(page.locator('.app-sidebar [data-nav="tools"]'), '«Περισσότερα εργαλεία»');
+      await tap(page.locator('[data-tool="finances"] .tools-open'), '«Δαπάνες»');
+    },
+    done: async ({ page }) => page.getByRole('heading', { name: 'Δαπάνες', level: 1 }).first().waitFor({ timeout: 8000 }).then(() => true),
+  },
+  {
+    // ΤΟ ΚΑΡΦΙΤΣΩΜΑ ΓΡΑΦΕΤΑΙ ΚΑΙ ΑΝΑΙΡΕΙΤΑΙ: οι Δαπάνες μπαίνουν στη μπάρα, η
+    // επιλογή φτάνει στη βάση (onboarding_progress) και η πινέζα τις ξαναβγάζει.
+    id: 'owner-pin', name: 'Ιδιοκτήτης: καρφίτσωσε τις Δαπάνες στη μπάρα', cap: 3, ...OWNER,
+    run: async ({ page, tap, device }) => {
+      if (device.id === 'phone') await tap(page.locator('.bottom-nav').getByRole('button', { name: /^Περισσότερα/ }), '«Περισσότερα» (κάτω μπάρα)');
+      await tap(page.locator('.app-sidebar [data-nav="tools"]'), '«Περισσότερα εργαλεία»');
+      await tap(page.locator('[data-tool="finances"] .tools-pin'), 'πινέζα «Δαπάνες»');
+    },
+    done: async ({ page, writes }) => {
+      const wrote = (await writes()).some(w => w === 'upsert:onboarding_progress');
+      const pinned = await page.locator('.app-sidebar [data-nav="finances"]').count() === 1;
+      // Και πίσω: η ίδια πινέζα τις βγάζει (δεν μετρά στα πατήματα της δουλειάς).
+      await page.locator('[data-tool="finances"] .tools-pin').click();
+      await page.waitForTimeout(350);
+      const unpinned = await page.locator('.app-sidebar [data-nav="finances"]').count() === 0;
+      return wrote && pinned && unpinned;
+    },
+  },
+);
+
 let pass = 0, fail = 0;
 const results = [];
-for (const task of TASKS) {
+// KLIK_ONLY=owner-rent,owner-tax: μόνο αυτές οι δουλειές, για όποιον ψάχνει μία.
+const ONLY = (process.env.KLIK_ONLY || '').split(',').filter(Boolean);
+for (const task of TASKS.filter(t => !ONLY.length || ONLY.includes(t.id))) {
   const row = { task };
   for (const device of DEVICES) {
     const s = await open(device, task);

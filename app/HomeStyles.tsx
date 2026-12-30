@@ -34,8 +34,8 @@ ${/* ── HERO: ΤΟ ΑΚΡΙΒΕΣ ΣΧΕΔΙΟ ─────────�
 .hc-hero-in { position: relative; display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 0 clamp(24px, 3vw, 48px); align-items: center; }
 .hc-copy { position: relative; z-index: 1; }
 .hc-kicker { display: flex; align-items: center; gap: 12px; margin: 0 0 28px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
-.hc-h1 { margin: 0; font-size: clamp(38px, 3.75vw, 56px); line-height: 1.02; font-weight: 600; letter-spacing: -0.05em; color: var(--text-primary); text-wrap: balance; }
-.hc-lede { margin: 28px 0 36px; font-size: 16px; line-height: 1.6; color: var(--text-secondary); text-wrap: pretty; }
+.hc-h1 { margin: 0; font-size: clamp(38px, 3.5vw, 52px); line-height: 1.02; font-weight: 600; letter-spacing: -0.05em; color: var(--text-primary); text-wrap: balance; }
+.hc-lede { margin: 28px 0 32px; font-size: 16px; line-height: 1.6; color: var(--text-secondary); text-wrap: pretty; }
 .hm-ctas { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; }
 .hm-cta {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 28px;
@@ -50,6 +50,55 @@ ${/* ── HERO: ΤΟ ΑΚΡΙΒΕΣ ΣΧΕΔΙΟ ─────────�
 }
 .hm-cta:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 3px; }
 :root[data-pub="dark"] .hm-cta { background: var(--cta-strong); color: var(--cta-strong-text); }
+${/* Η ΠΡΩΤΗ ΜΑΤΙΑ (app/HeroFirstLook.tsx, 23/12/2026). Η κάρτα στη θέση του
+   κουμπιού: ένα πεδίο, τρεις γραμμές, ένα κουμπί. Ίδια γλώσσα με την κάρτα
+   «Δοκίμασε» (.hd-*): λευκό φύλλο πάνω στο χαρτί του πλέγματος, χωρίς χρώμα
+   εκτός από το κουμπί. Τα ποσά δεν σπάνε ποτέ (nowrap, tabular). */''}
+.fl-card { position: relative; max-width: 560px; padding: 20px 22px 18px; border-radius: 18px; background: var(--bg-surface);
+  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 16px 32px -12px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 48px 96px -32px color-mix(in srgb, var(--shadow-ink) 18%, transparent); }
+:root[data-pub="dark"] .fl-card { background: var(--bg-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent), 0 32px 80px -24px color-mix(in srgb, var(--shadow-ink) 70%, transparent); }
+${/* ΕΝΑ ΜΠΛΕ ΚΟΥΜΠΙ ΣΤΗΝ ΠΡΩΤΗ ΟΘΟΝΗ. Το κουμπί της κεφαλίδας είναι ήσυχο
+   περίγραμμα σε κάθε δημόσια σελίδα (.hn-btn, app/globals.css)· το μπλε το
+   κρατά μόνο το «Αποθήκευσέ το». */''}
+.fl-ask { display: grid; gap: 10px; margin: 0; }
+.fl-label { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.012em; color: var(--text-primary); }
+.fl-box { display: flex; align-items: center; height: 56px; border-radius: 12px; background: var(--bg-base); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 18%, transparent); transition: box-shadow var(--hm-fast) var(--hm-ease); }
+:root[data-pub="dark"] .fl-box { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+.fl-box:focus-within { box-shadow: inset 0 0 0 2px var(--text-primary); }
+.fl-input { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0 8px 0 16px; border: 0; background: transparent; font-family: inherit; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--text-primary); outline: none; }
+${/* ΜΙΑ ΕΝΔΕΙΞΗ ΕΣΤΙΑΣΗΣ, ΓΥΡΩ ΑΠΟ ΟΛΟ ΤΟ ΠΕΔΙΟ. Ο γενικός κανόνας «input:focus-visible»
+   (globals.css) είναι ισχυρότερος από το .fl-input και ζωγράφιζε δεύτερο, μπλε πλαίσιο μόνο
+   γύρω από τον αριθμό, πάνω στη μονάδα. Η εστίαση φαίνεται από το .fl-box/.hd-box. */''}
+.fl-box .fl-input:focus-visible, .hd-box .hd-input:focus-visible { outline: none; }
+.fl-input::placeholder { color: var(--text-tertiary); font-weight: 500; opacity: 1; }
+.fl-unit { flex: none; padding-right: 16px; font-size: 14px; color: var(--text-tertiary); white-space: nowrap; }
+.fl-rows { margin: 16px 0 0; border-top: 1px solid var(--hm-hair); }
+.fl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--hm-hair); }
+.fl-row dd { margin: 0; }
+.fl-k { grid-column: 1; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-secondary); }
+.fl-n { grid-column: 2; font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-primary); text-align: right; }
+.fl-wait { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--text-tertiary); }
+.fl-src { grid-column: 1 / -1; margin-top: 4px; font-size: 12.5px; line-height: 18px; color: var(--text-tertiary); text-wrap: balance; }
+.fl-bar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 4px 0 8px; }
+.fl-bar i { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text-primary) 12%, transparent); transition: background-color var(--hm-fast) var(--hm-ease); }
+.fl-bar i[data-done] { background: var(--text-primary); }
+.fl-go { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; margin-top: 18px; }
+.fl-cta { min-height: 52px; padding: 0 24px; font-size: 16px; }
+.fl-cta-t { text-wrap: balance; text-align: center; }
+.fl-e9 { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--text-secondary); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--text-secondary) 40%, transparent); text-underline-offset: 3px; white-space: nowrap; }
+@media (hover: hover) { .fl-e9:hover { color: var(--text-primary); text-decoration-color: currentColor; } }
+.fl-e9:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; border-radius: 4px; }
+.fl-note { margin: 6px 0 0; font-size: 12.5px; line-height: 18px; color: var(--text-tertiary); text-wrap: balance; }
+${/* Οι δύο άλλες πόρτες: ερώτηση και σύνδεσμος στην ίδια γραμμή, μία γραμμή η καθεμία. */''}
+.fl-others { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--hm-hair); display: flex; flex-wrap: wrap; gap: 0 24px; }
+.fl-others li { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 6px; min-height: 44px; font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+@media (max-width: 640px) {
+  .fl-card { padding: 16px 16px 16px; border-radius: 16px; }
+  .fl-label { font-size: 16px; }
+  .fl-go { flex-direction: column; align-items: stretch; text-align: center; gap: 4px; }
+  .fl-others { flex-direction: column; }
+  .fl-cta { width: 100%; padding: 10px 20px; line-height: 1.3; }
+}
 .hm-trust { margin: 18px 0 0; font-size: 14px; line-height: 1.6; color: var(--text-tertiary); -webkit-hyphens: none; hyphens: none; }
 .hm-trust-line { display: inline-block; white-space: nowrap; }
 
@@ -102,7 +151,7 @@ ${/* Η ΧΑΡΑΞΗ: μία φορά, από τη βάση προς την τα
 }
 :root[data-motion="reduce"] .hc-axo { animation: none; }
 
-${/* Οι ετικέτες πηγής και η ετικέτα κεφαλίδας των καρτών του πάνελ. */''}
+${/* Οι ετικέτες πηγής του φύλλου του hero και η ετικέτα κεφαλίδας των βημάτων. */''}
 .hc-short { display: none; }
 .hc-cap { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
 .hc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -110,79 +159,43 @@ ${/* Οι ετικέτες πηγής και η ετικέτα κεφαλίδα�
   background: color-mix(in srgb, var(--text-primary) 4%, transparent); box-shadow: inset 0 0 0 1px var(--hm-hair); }
 .hc-chip-e9 { color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
 
-${/* ── ΤΟ ΠΑΝΕΛ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ────────────────────────────────────────────
-   Παράθυρο με γραμμή τίτλου, πλαϊνή στήλη και τρεις κάρτες. Μία σκιά που
-   πέφτει από πάνω· κανένα χρώμα πέρα από το μπλε του συνδέσμου και της πηγής. */''}
-.hc-win { margin: 0; border-radius: 16px; overflow: hidden; background: var(--bg-surface); text-align: left;
-  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 16px 32px -12px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 48px 96px -32px color-mix(in srgb, var(--shadow-ink) 20%, transparent); }
-:root[data-pub="dark"] .hc-win { background: var(--bg-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent), 0 32px 80px -24px color-mix(in srgb, var(--shadow-ink) 70%, transparent); }
-.hc-wbar { height: 48px; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 18px; border-bottom: 1px solid var(--hm-hair); font-size: 13px; color: var(--text-tertiary); }
-.hc-wmark { color: var(--text-primary); display: flex; }
-.hc-crumb { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.hc-crumb b { color: var(--text-primary); font-weight: 600; }
-.hc-grow { flex: 1; }
-.hc-search { display: flex; align-items: center; gap: 8px; height: 30px; width: 220px; padding: 0 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--hm-hair); }
-.hc-search kbd { margin-left: auto; font: 600 11px/1 inherit; font-family: inherit; color: var(--text-tertiary); }
-.hc-wbody { display: grid; grid-template-columns: 212px minmax(0, 1fr); }
-.hc-wside { padding: 14px 10px 24px; border-right: 1px solid var(--hm-hair); background: color-mix(in srgb, var(--text-primary) 1.5%, transparent); }
-.hc-it { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--text-secondary); }
-.hc-it svg { color: var(--text-tertiary); }
-.hc-it.hc-on { background: color-mix(in srgb, var(--text-primary) 5%, transparent); color: var(--text-primary); font-weight: 600; }
-.hc-it.hc-on svg { color: var(--text-primary); }
-.hc-sec { margin: 18px 10px 6px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
-.hc-pr { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hc-pr i { width: 6px; height: 6px; border-radius: 2px; flex: none; background: color-mix(in srgb, var(--text-primary) 22%, transparent); }
-.hc-pr.hc-on { color: var(--text-primary); font-weight: 600; } .hc-pr.hc-on i { background: var(--text-primary); }
-.hc-wmain { padding: 26px 30px 30px; min-width: 0; }
-.hc-phead { display: flex; align-items: center; gap: 16px; }
-.hc-thumb { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 12px; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 4%, transparent); box-shadow: inset 0 0 0 1px var(--hm-hair); }
-.hc-ptitle { min-width: 0; }
-.hc-ptitle b { display: block; font-size: 21px; line-height: 26px; font-weight: 600; letter-spacing: -0.025em; color: var(--text-primary); }
-.hc-ptitle > span { display: block; margin-top: 2px; font-size: 13px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-.hc-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--text-primary) 4.5%, transparent); font-size: 13px; font-weight: 500; color: var(--text-secondary); }
-.hc-tabs span { height: 28px; padding: 0 12px; display: grid; place-items: center; border-radius: 7px; white-space: nowrap; }
-.hc-tabs span.hc-on { background: var(--bg-surface); color: var(--text-primary); font-weight: 600; box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 8%, transparent); }
-:root[data-pub="dark"] .hc-tabs span.hc-on { background: color-mix(in srgb, var(--text-primary) 10%, var(--bg-elevated)); }
-.hc-kgrid { margin-top: 24px; display: grid; grid-template-columns: 1.3fr 1.1fr 1fr; gap: 14px; }
-.hc-k { min-width: 0; border-radius: 12px; padding: 18px 20px 20px; box-shadow: inset 0 0 0 1px var(--hm-hair); }
-:root[data-pub="dark"] .hc-k { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 13%, transparent); }
-.hc-cap-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.hc-how { position: relative; display: inline-flex; align-items: center; min-height: 44px; margin: -15px 0; text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap; }
-.hc-how:hover { text-decoration: underline; text-underline-offset: 3px; }
-.hc-kn { margin-top: 10px; font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
-.hc-kn small { margin-left: 6px; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--text-tertiary); }
-.hc-ks { margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.hc-lines { margin-top: 16px; border-top: 1px solid var(--hm-hair); }
-.hc-lines div { display: flex; justify-content: space-between; gap: 8px; min-height: 32px; align-items: center; font-size: 13px; color: var(--text-secondary); border-bottom: 1px solid var(--hm-hair); font-variant-numeric: tabular-nums; }
-.hc-lines div:last-child { border-bottom: 0; color: var(--text-primary); font-weight: 600; }
-.hc-lines b { font-weight: inherit; color: inherit; white-space: nowrap; }
-.hc-due { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; height: 24px; padding: 0 9px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
-.hc-due i { width: 6px; height: 6px; border-radius: 50%; background: var(--warning); }
-.hc-dl { margin-top: 16px; border-top: 1px solid var(--hm-hair); }
-.hc-dl div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px; min-height: 32px; align-items: center; font-size: 13px; color: var(--text-secondary); border-bottom: 1px solid var(--hm-hair); font-variant-numeric: tabular-nums; }
-.hc-dl div:last-child { border-bottom: 0; }
-.hc-dl span:first-child { color: var(--text-tertiary); }
-.hc-dl div { padding: 7px 0; }
-${/* Ο τίτλος της προθεσμίας αναδιπλώνεται κάτω από τον εαυτό του, δίπλα στην
-   ημερομηνία: με αποσιωπητικά έχανε τη δόση στα 1280 και στα 320. */''}
-.hc-dl div { grid-template-columns: 84px minmax(0, 1fr); align-items: baseline; }
-.hc-bars { margin-top: 20px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; align-items: end; }
-.hc-bars span { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--text-tertiary); }
-${/* Οι μήνες που εισπράχθηκαν μέσα στη χρήση: το μπλε σε χαμηλή αδιαφάνεια. Ο
-   Δεκέμβριος, που εισπράχθηκε τον Ιανουάριο, γεμάτος ουδέτερος τόνος (όχι
-   διαγράμμιση), ίδιος με το τετράγωνο του υπομνήματος. Στο σκούρο πιο φωτεινά. */''}
-.hc-bars i { display: block; width: 100%; border-radius: 3px; background: color-mix(in srgb, var(--accent) 36%, transparent); }
-:root[data-pub="dark"] .hc-bars i { background: color-mix(in srgb, var(--accent) 62%, transparent); }
-.hc-bars .hc-out i, .hc-legendk i { background: color-mix(in srgb, var(--text-primary) 40%, transparent); }
-:root[data-pub="dark"] :is(.hc-bars .hc-out i, .hc-legendk i) { background: color-mix(in srgb, var(--text-primary) 58%, transparent); }
-.hc-legendk { margin-top: 14px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-.hc-legendk i { width: 8px; height: 8px; border-radius: 2px; }
 
 ${/* ── ΕΝΑΣ ΡΥΘΜΟΣ ΓΙΑ ΚΑΘΕ ΕΝΟΤΗΤΑ ───────────────────────────────────────
    Ίδιο κάθετο κενό, ίδια κεφαλίδα: το «πάνω από τον τίτλο» σε μικρά γράμματα,
    ο τίτλος και 40 ως το περιεχόμενο. */''}
 .hm-sec { position: relative; padding: var(--hm-sec) 0 0; }
-.hc-panel-sec { padding-top: clamp(24px, 3vw, 40px); }
+${/* ΟΙ ΥΠΟΛΟΓΙΣΜΟΙ ΧΩΡΙΣ ΕΓΓΡΑΦΗ: τέσσερις ίσες κάρτες σε μία σειρά στον υπολογιστή,
+   δύο και δύο στο tablet, μία στήλη στο κινητό. Λεπτό περίγραμμα, καμία απόχρωση:
+   το μπλε μένει για το κύριο κουμπί. Η ενέργεια στη βάση, στο ίδιο ύψος σε όλη τη σειρά. */''}
+${/* ΤΙΤΛΟΣ ΚΑΙ ΚΕΙΜΕΝΟ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (απόφαση ιδιοκτήτη, 28/12/2026): ίδια γραμμή βάσης,
+   ο τίτλος στην αριστερή άκρη των καρτών, το κείμενο στη δεξιά. */''}
+.hk-head { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 clamp(24px, 4vw, 64px); align-items: last baseline; margin: 0 0 28px; }
+@media (min-width: 961px) { .hk-head .hm-p { max-width: none; text-align: right; text-wrap: balance; font-size: clamp(15px, 1.3vw, 18px); } }
+.hk-head .hm-h2, .hk-head .hm-p { margin: 0; }
+.hk-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.hk-grid > li { display: flex; }
+.hk-card { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 20px 20px 16px; border-radius: 14px; background: var(--bg-surface); box-shadow: inset 0 0 0 1px var(--hm-hair); text-decoration: none; transition: box-shadow var(--hm-fast) var(--hm-ease); }
+:root[data-pub="dark"] .hk-card { background: var(--bg-elevated); }
+@media (hover: hover) { .hk-card:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 32%, transparent); } .hk-card:hover .hk-go svg { transform: translateX(3px); } }
+.hk-card:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.hk-t { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); text-wrap: balance; }
+.hk-d { font-size: 14px; line-height: 20px; color: var(--text-secondary); text-wrap: pretty; }
+.hk-go { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 10px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.hk-go svg { width: 14px; height: 14px; transition: transform var(--hm-fast) var(--hm-ease); }
+.hk-all { margin-top: 12px; }
+@media (min-width: 1101px) and (max-width: 1360px) { .hk-t { font-size: 16px; letter-spacing: -0.03em; } }
+@media (max-width: 1100px) { .hk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 960px) { .hk-head { grid-template-columns: minmax(0, 1fr); row-gap: 14px; margin-bottom: 24px; } }
+/* Στο κινητό κάθε υπολογισμός είναι μία γραμμή: όνομα και βέλος. Με την περιγραφή
+   και το «Υπολόγισε» οι τέσσερις κάρτες έπιαναν πάνω από μισή οθόνη η καθεμία
+   σειρά και η αρχική περνούσε το όριο ύψους της (scripts/e2e-landing.mjs). */
+@media (max-width: 560px) {
+  .hk-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .hk-card { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+  .hk-d, .hk-go-t { display: none; }
+  .hk-go { margin-top: 0; padding-top: 0; }
+  .hk-go svg { width: 16px; height: 16px; }
+}
 .hc-head { margin: 0 0 40px; }
 .hc-head .hm-h2 { margin: 0; }
 .hm-over { margin: 0 0 14px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
@@ -335,45 +348,43 @@ ${/* ── ΚΑΝΟΝΕΣ ΚΑΙ ΑΣΦΑΛΕΙΑ: κείμενο αριστε�
 }
 @media (max-width: 479px) { .hm-spec > div { grid-template-columns: minmax(0, 1fr); } }
 
-${/* ── Ο ΛΟΓΙΣΤΗΣ: κείμενο και τηλέφωνο πάνω σε φύλλο με το ίδιο χαρτί σχεδίου
-   του hero. Το φύλλο κόβει το τηλέφωνο αμέσως κάτω από το κουμπί και τη σημείωσή
-   του: το ύψος είναι κλάσμα του πλάτους του τηλεφώνου (--hm-w), οπότε δεν μένει
-   άδειο κάτω μισό σε κανένα πλάτος. */''}
+${/* ── Ο ΛΟΓΙΣΤΗΣ: κείμενο και, δίπλα του, η οθόνη «Λογιστική» της εφαρμογής ως
+   πραγματικό στιγμιότυπο σε πλαίσιο τηλεφώνου (app/HomePhones.tsx). */''}
 .hm-feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
-.hm-plate { position: relative; display: grid; justify-items: center; align-items: start; height: calc(clamp(28px, 2.6vw, 36px) + var(--hm-w) * var(--hm-crop)); padding-top: clamp(28px, 2.6vw, 36px); border-radius: 24px; overflow: clip;
-  background-color: color-mix(in srgb, var(--text-primary) 2%, transparent);
-  background-image: var(--grid-paper); background-size: var(--grid-cell) var(--grid-cell); background-position: -1px -1px;
-  box-shadow: inset 0 0 0 1px var(--hm-hair);
-  -webkit-mask-image: linear-gradient(180deg, black calc(100% - 20px), transparent); mask-image: linear-gradient(180deg, black calc(100% - 20px), transparent); }
-.hm-plate::before { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 40%, transparent 40%, var(--bg-base) 100%); pointer-events: none; }
-.hm-plate > * { position: relative; }
+.hm-feat-shot { display: grid; justify-items: center; }
+/* Στο κινητό το τηλέφωνο του λογιστή δείχνει το πάνω μέρος της οθόνης πάνω από
+   μια λεπτή γραμμή: ολόκληρο πρόσθετε μία οθόνη ύψος κάτω από τρία τηλέφωνα. */
+@media (max-width: 760px) {
+  .hm-feat-shot { align-items: start; max-height: 320px; overflow: hidden; border-bottom: 1px solid var(--hm-hair); }
+  /* Η σκιά κοβόταν στις άκρες του κουτιού και έγραφε ένα γκρίζο ορθογώνιο. */
+  .hm-feat-shot .hp-img, :root[data-pub="dark"] .hm-feat-shot .hp-img { filter: none; }
+}
 
-${/* ── ΤΟ ΤΗΛΕΦΩΝΟ ───────────────────────────────────────────────────────
-   Αναλογίες iPhone (1 : 2,06), πλαίσιο 3 %, μία σκιά από φως από πάνω. */''}
-.hm-phone-wrap { margin: 0; position: relative; display: grid; place-items: center; }
-.hm-phone { position: relative; width: var(--hm-w); aspect-ratio: 1 / 2.06; }
-.hm-phone-body { position: absolute; inset: 0; border-radius: calc(var(--hm-w) * .17); padding: calc(var(--hm-w) * .032); background: color-mix(in srgb, var(--brand-ink) 70%, var(--shadow-ink));
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text-tertiary) 55%, transparent), 0 0 0 1px color-mix(in srgb, var(--text-primary) 8%, transparent), 0 32px 64px -24px color-mix(in srgb, var(--shadow-ink) 34%, transparent); }
-:root[data-pub="dark"] .hm-phone-body { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text-primary) 30%, transparent), 0 0 0 1px color-mix(in srgb, var(--text-primary) 20%, transparent), 0 32px 64px -24px color-mix(in srgb, var(--shadow-ink) 60%, transparent); }
-.hm-screen { position: relative; height: 100%; border-radius: calc(var(--hm-w) * .14); overflow: hidden; background: var(--bg-base); color: var(--text-primary); display: flex; flex-direction: column; font-size: 13px; line-height: 1.35; text-align: left; letter-spacing: 0; zoom: .84; }
-.hm-status { position: absolute; top: 14px; left: 26px; right: 22px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); z-index: 3; font-variant-numeric: tabular-nums; }
-.hm-status-r { display: inline-flex; align-items: flex-end; gap: 2px; }
-.hm-status-r i { display: block; width: 3px; border-radius: 1px; background: currentColor; }
-.hm-status-r i:nth-child(1) { height: 5px; } .hm-status-r i:nth-child(2) { height: 7px; } .hm-status-r i:nth-child(3) { height: 9px; }
-.hm-status-r b { display: block; width: 20px; height: 10px; margin-left: 5px; border-radius: 3px; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); padding: 1.5px; background: currentColor; background-clip: content-box; }
-.hm-island { position: absolute; top: 11px; left: 50%; width: 28%; height: 24px; transform: translateX(-50%); border-radius: 999px; background: color-mix(in srgb, var(--brand-ink) 70%, var(--shadow-ink)); z-index: 3; }
-.hm-appbar { padding: 46px 18px 10px; background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle); }
-.hm-appbar-t { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
-.hm-appbar-s { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
-.hm-sc-body { flex: 1; display: flex; flex-direction: column; gap: 9px; padding: 12px 12px 0; overflow: hidden; }
-.hm-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 11px 12px; box-shadow: var(--elev-1); }
-.hm-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
-.hm-row b { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hm-row-line { border-top: 1px solid var(--border-subtle); }
-.hm-grow { flex: 1; min-width: 0; white-space: normal; overflow-wrap: break-word; }
-.hm-muted { color: var(--text-tertiary); }
-.hm-note { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; color: var(--text-tertiary); text-align: center; }
-.hm-btn { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-weight: 700; font-size: 13px; }
+${/* ── ΟΙ ΟΘΟΝΕΣ ΤΗΣ ΕΦΑΡΜΟΓΗΣ: ΠΡΑΓΜΑΤΙΚΑ ΣΤΙΓΜΙΟΤΥΠΑ ΣΕ ΠΛΑΙΣΙΟ ΤΗΛΕΦΩΝΟΥ (26/12/2026) ──
+   Ως τότε η αρχική ζωγράφιζε την εφαρμογή σε HTML (ένα «παράθυρο» και ένα τηλέφωνο
+   με κάρτες). Τώρα δείχνει τις ίδιες τις οθόνες, όπως τις βγάζει ο πάγκος με δείγμα
+   δεδομένων (scripts/readme/screens.mjs). Κάθε εικόνα έχει ρητό πλάτος και ύψος,
+   φορτώνει όταν πλησιάσει στην οθόνη και υπάρχει σε φωτεινή και σκούρα εκδοχή·
+   φαίνεται εκείνη του θέματος της σελίδας. Η σκιά είναι της σελίδας, όχι της εικόνας. */''}
+.hp-shot { margin: 0; display: grid; justify-items: center; gap: 20px; }
+.hp-img { display: block; width: 278px; max-width: 100%; height: auto; filter: drop-shadow(0 24px 32px color-mix(in srgb, var(--shadow-ink) 16%, transparent)); }
+:root[data-pub="dark"] .hp-img { filter: drop-shadow(0 24px 40px color-mix(in srgb, var(--shadow-ink) 60%, transparent)); }
+.hp-dark { display: none; }
+:root[data-pub="dark"] .hp-light { display: none; }
+:root[data-pub="dark"] .hp-dark { display: block; }
+.hp-cap { max-width: 278px; text-align: center; }
+.hp-cap b { display: block; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
+.hp-cap span { display: block; margin-top: 4px; font-size: 14px; line-height: 21px; color: var(--text-secondary); text-wrap: pretty; }
+.hp-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px clamp(24px, 4vw, 64px); max-width: 1040px; margin-inline: auto; }
+.hp-note { margin: 28px 0 0; text-align: center; font-size: 13px; line-height: 20px; color: var(--text-tertiary); }
+${/* Στο κινητό οι τρεις οθόνες γίνονται σειρά που κυλά στο πλάι και σταματά σε κάθε
+   οθόνη: κάθε μία μένει σε μέγεθος που διαβάζεται και η σελίδα δεν μακραίνει. */''}
+@media (max-width: 820px) {
+  .hp-row { display: flex; gap: 16px; max-width: none; margin-inline: calc(-1 * var(--pub-gutter)); padding: 0 var(--pub-gutter) 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pub-gutter); scrollbar-width: none; }
+  .hp-row::-webkit-scrollbar { display: none; }
+  .hp-row > li { flex: 0 0 min(278px, 78%); scroll-snap-align: start; }
+}
+
 
 ${/* ── Η ΤΙΜΗ ΜΕ ΜΙΑ ΜΑΤΙΑ ─────────────────────────────────────────────── */''}
 .hm-price { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(48px, 6vw, 96px); align-items: center; }
@@ -386,7 +397,9 @@ ${/* ΟΙ ΓΡΑΜΜΕΣ ΤΩΝ ΠΑΚΕΤΩΝ ΣΕ ΕΝΑ ΠΛΕΓΜΑ (subgrid
 ${/* Η ΤΙΜΗ ΣΕ ΔΥΟ ΣΤΗΛΕΣ: ποσό δεξιά, μονάδα σε σταθερό πλάτος. Το ποσό και η μονάδα
    μοιράζονται τη γραμμή βάσης, ώστε το «Δωρεάν» να κάθεται όπως το «4,99€». */''}
 .hm-plan-price { display: grid; grid-template-columns: minmax(max-content, 1fr) 2.7em; align-items: baseline; justify-self: stretch; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hm-plan-amt { text-align: right; }
+${/* ΤΟ «ΑΠΟ» ΣΕ ΜΙΑ ΕΥΘΕΙΑ (απόφαση ιδιοκτήτη, 27/12/2026): στην αριστερή ακμή της στήλης
+   σε κάθε πακέτο, το ποσό στη δεξιά. Πριν ακολουθούσε το ποσό και στο 4,99€ έμπαινε πιο μέσα. */''}
+.hm-plan-amt { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .hm-plan-from { font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
 .hm-plan-unit { text-align: left; padding-left: 4px; font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
 ${/* Η ΜΠΑΡΑ ΜΕΣΑ ΣΤΗ ΓΡΑΜΜΗ: κάθε γραμμή έχει εσοχή 12, οπότε η μπάρα και η απόχρωση
@@ -421,8 +434,8 @@ ${/* Στο κέντρο, ως 720: στα 1440 το κείμενο αριστε
 .hm-final .hm-ctas { justify-content: center; }
 
 ${/* ── ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ ─────────────────────────────────────────
-   Εμφανίζεται όταν το σχέδιο του hero έχει φύγει από την οθόνη και κρύβεται
-   όσο φαίνεται το κλείσιμο, που έχει το ίδιο κουμπί. Δύο χρονολόγια προβολής,
+   Εμφανίζεται όταν η κάρτα του hero, που έχει το ίδιο κουμπί, φεύγει από την
+   οθόνη. Χρονολόγιο προβολής,
    χωρίς JavaScript. */''}
 .hm-sticky { display: none; }
 @media (max-width: 640px) {
@@ -431,7 +444,7 @@ ${/* ── ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ ─────�
   .hm-root footer { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
   @supports (animation-timeline: view()) {
     .hm-root { timeline-scope: --hm-stage; }
-    .hc-sheet { view-timeline-name: --hm-stage; }
+    .fl-card { view-timeline-name: --hm-stage; }
     ${/* Μένει ως το τέλος: το κλείσιμο δεν έχει πια δικό του κουμπί εγγραφής. */''}
     .hm-sticky { animation: hmSticky linear both; animation-timeline: --hm-stage; animation-range: exit 60% exit 100%; }
   }
@@ -468,18 +481,21 @@ ${/* ΩΣ ΤΑ 1100 ΤΟ HERO ΣΤΟΙΒΑΖΕΤΑΙ ΚΑΙ ΤΟ ΠΑΝΕΛ ΧΑ
    ακμή, η ετικέτα έσπαγε και οι ετικέτες πηγής στοιβάζονταν. Το πάνελ έκοβε
    κείμενο με αποσιωπητικά· χωρίς την πλαϊνή στήλη οι κάρτες πάνε 2+1. */''}
 @media (max-width: 1100px) {
-  .hc-search { display: none; }
-  .hc-tabs span:nth-child(n+3) { display: none; }
   .hc-hero-in { grid-template-columns: minmax(0, 1fr); }
-  .hc-sheet { margin-top: 40px; }
-  .hc-hero { --grid-fade: 80% 40% at 50% 70%; }
-  .hc-wbody { grid-template-columns: minmax(0, 1fr); }
-  .hc-wside { display: none; }
-  .hc-kgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hc-kgrid > :last-child { grid-column: 1 / -1; }
+  ${/* ΤΟ ΚΤΙΡΙΟ ΠΑΝΩ ΑΠΟ ΤΗΝ ΚΑΡΤΑ (απόφαση ιδιοκτήτη, 27/12/2026): το κείμενο διαλύεται
+     στο πλέγμα του hero και το σχέδιο μπαίνει ανάμεσα στον υπότιτλο και στην κάρτα. Όλα
+     στο κέντρο: μία στήλη με αριστερό κείμενο άφηνε τη δεξιά μισή οθόνη άδεια. */''}
+  .hc-copy { display: contents; }
+  .hc-copy > .fl-card, .hc-copy > .hm-ctas, .hc-copy > .hm-trust { order: 2; justify-self: center; }
+  .hc-copy > .fl-card { width: 100%; }
+  .hc-sheet { order: 1; margin: 0; }
+  .hc-kicker { justify-content: center; }
+  .hc-h1, .hc-lede, .hm-trust { text-align: center; }
+  .hc-lede { margin-bottom: 20px; }
+  .hc-hero { --grid-fade: 90% 34% at 50% 34%; }
 }
-${/* Στοιβαγμένο, το σχέδιο θα έπιανε όλο το πλάτος και 800 ύψος: ταβάνι 360. */''}
-@media (min-width: 641px) and (max-width: 1100px) { .hc-draw { height: 360px; aspect-ratio: auto; display: flex; justify-content: center; } .hc-axo { width: auto; aspect-ratio: 45.68 / 37.37; } }
+${/* Στοιβαγμένο, το σχέδιο θα έπιανε όλο το πλάτος και 800 ύψος: ταβάνι 300. */''}
+@media (min-width: 641px) and (max-width: 1100px) { .hc-draw { height: 300px; margin: 0 0 20px; aspect-ratio: auto; display: flex; justify-content: center; } .hc-axo { width: auto; aspect-ratio: 45.68 / 37.37; } }
 @media (max-width: 960px) {
   .hm-feat, .hm-price { grid-template-columns: minmax(0, 1fr); }
   .hc-br { display: none; }
@@ -487,24 +503,14 @@ ${/* Στοιβαγμένο, το σχέδιο θα έπιανε όλο το π�
 @media (max-width: 640px) {
   .hc-hero { padding-top: 28px; }
   .hc-kicker { margin-bottom: 18px; font-size: 11px; }
-  ${/* Στο μέγεθος αυτό το «Καλύτερες αποφάσεις» και το «για κάθε ακίνητο.» χωρούν
-     από μία γραμμή στα 320–640: κανένα «ακίνητο.» μόνο του, κανένα «για» ή «κάθε» στο τέλος. */''}
-  .hc-h1 { font-size: clamp(28px, 8.6vw, 42px); }
-  .hc-lede { margin: 18px 0 26px; }
+  ${/* Στο μέγεθος αυτό το «Χαρτιά, φόροι και ενοίκια» και το «του ακινήτου σου σε τάξη.»
+     χωρούν από μία γραμμή στα 320–640: κανένα «τάξη.» μόνο του, κανένα «του» ή «σε» στο τέλος. */''}
+  .hc-h1 { font-size: clamp(24px, 7vw, 42px); }
+  .hc-lede { margin: 14px 0 8px; }
   .hm-cta { width: 100%; }
-  .hc-sheet { margin-top: 32px; }
-  .hc-draw { margin: 8px -6px 0; }
+  .hc-draw { height: clamp(176px, 52vw, 260px); aspect-ratio: auto; display: flex; justify-content: center; margin: 0 0 12px; }
+  .hc-axo { width: auto; aspect-ratio: 45.68 / 37.37; }
   .hc-long { display: none; } .hc-short { display: inline; }
-  .hc-wbar { height: 44px; padding: 0 14px; }
-  .hc-wmain { padding: 18px 16px 18px; }
-  .hc-tabs { display: none; }
-  .hc-thumb { width: 44px; height: 44px; border-radius: 10px; }
-  .hc-ptitle b { font-size: 17px; line-height: 22px; }
-  .hc-ptitle > span { font-size: 12px; }
-  .hc-kgrid { grid-template-columns: minmax(0, 1fr); margin-top: 18px; gap: 10px; }
-  .hc-kn { font-size: 30px; line-height: 34px; }
-  .hm-plate { --hm-w: 256px; --hm-crop: 1.26; border-radius: 20px; }
-  .hm-screen { zoom: .86; }
 }
 ${/* ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ: ΔΙΚΗ ΤΟΥ ΕΝΟΤΗΤΑ, ΚΑΤΩ ΑΠΟ ΤΟ ΠΑΝΕΛ (κύμα 2) ─────
    Δύο στήλες: ο τίτλος με μία γραμμή και το κουμπί, δίπλα η κάρτα. Κάτω από
@@ -515,7 +521,7 @@ ${/* ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ: ΔΙΚΗ ΤΟΥ ΕΝΟΤ
    scripts/e2e-landing.mjs). */''}
 .hd-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); grid-template-rows: 1fr auto auto 1fr; grid-template-areas: ". card" "text card" "cta card" ". card"; gap: 0 clamp(32px, 6vw, 96px); align-items: start; }
 .hd-text { grid-area: text; } .hd-card { grid-area: card; } .hd-cta { grid-area: cta; align-self: start; }
-.hd-text .hm-p { margin-bottom: 16px; }
+.hd-text .hm-p { margin-bottom: 16px; max-width: 38em; }
 .hd-card { position: relative; min-width: 0; padding: 16px 20px 18px; border-radius: 16px; background: var(--bg-surface); container-type: inline-size;
   box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 16px 32px -12px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 48px 96px -32px color-mix(in srgb, var(--shadow-ink) 20%, transparent); }
 :root[data-pub="dark"] .hd-card { background: var(--bg-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent), 0 32px 80px -24px color-mix(in srgb, var(--shadow-ink) 70%, transparent); }
@@ -554,6 +560,57 @@ ${/* ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ: ΔΙΚΗ ΤΟΥ ΕΝΟΤ
   .hd-label { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
   .hd-net .hd-n { font-size: 30px; line-height: 34px; }
 }
+${/* ── ΣΤΟ ΚΙΝΗΤΟ ΚΑΙ ΣΤΗΝ ΤΑΜΠΛΕΤΑ: ΕΝΑΣ ΑΞΟΝΑΣ, ΤΟ ΚΕΝΤΡΟ (27/12/2026) ─────────
+   Στη μία στήλη κάθε κεφαλίδα ενότητας (ετικέτα, τίτλος, παράγραφος, σύνδεσμος) και κάθε
+   λεζάντα στέκονται στο κέντρο· ό,τι είναι πίνακας (ετικέτα και ποσό, ερωτήσεις, πακέτα)
+   πιάνει όλο το πλάτος, από άκρη σε άκρη. Τίποτα δεν στοιχίζεται μόνο αριστερά.
+   ΚΑΘΕ ΤΙΤΛΟΣ ΕΝΟΤΗΤΑΣ ΣΕ ΜΙΑ ΓΡΑΜΜΗ: ως 28 χαρακτήρες (app/homeTitle.test.ts) και
+   μέγεθος που ακολουθεί το πλάτος της οθόνης. */''}
+@media (max-width: 960px) {
+  .hc-head, .hk-head, .hd-text, .hm-proof-text, .hm-feat-text, .hm-price > div:first-child { text-align: center; }
+  .hm-sec .hm-h2, .hm-final .hm-h2 { font-size: clamp(21px, 6.7vw, 36px); max-width: none; white-space: nowrap; letter-spacing: -0.045em; line-height: 1.15; }
+  .hm-sec .hm-h2 { margin-bottom: 14px; }
+  .hm-over { margin-bottom: 10px; }
+  .hc-head { margin-bottom: 28px; }
+  .hm-p, .hm-fine { margin-inline: auto; text-wrap: balance; }
+  .hk-all, .hm-spec-more { display: flex; justify-content: center; }
+  .hd-card { justify-self: center; }
+  .hd-cta { justify-self: stretch; justify-content: center; }
+  .hd-note { text-align: center; text-wrap: balance; }
+  .hk-head .hm-h2 { margin-bottom: 0; }
+  .hk-head .hm-p { margin-inline: auto; }
+  .lp-band-head { text-align: center; }
+  .hm-root .lp-faq-more > summary { display: flex; justify-content: center; }
+  .hs-flow .hm-step-d { max-width: none; }
+}
+@media (max-width: 760px) {
+  .hs-flow .hm-step-t, .hs-flow .hm-step-d { padding: 0; text-align: center; text-wrap: balance; }
+  .hs-flow .hm-step-t { font-size: clamp(17px, 4.7vw, 20px); }
+  .hs-flow .hm-step-d { max-width: 28em; justify-self: center; }
+}
+@media (max-width: 1100px) {
+  .fl-label, .fl-note { text-align: center; }
+  .fl-go, .fl-others, .fl-others li { justify-content: center; }
+}
+@media (max-width: 640px) {
+  .fl-src { font-size: 12px; }
+  .hd-src { text-wrap: balance; }
+  .fl-cta-t { white-space: nowrap; }
+  .fl-note span { display: inline-block; }
+  .fl-others { align-items: center; }
+  ${/* ΚΑΘΕ ΥΠΟΤΙΤΛΟΣ ΔΥΟ ΓΡΑΜΜΕΣ (απόφαση ιδιοκτήτη, 27/12/2026): σύντομο κείμενο και
+     μέγεθος που ακολουθεί το πλάτος. Το φυλάει το scripts/e2e-landing.mjs. */''}
+  .hm-p, .hs-flow .hm-step-d { font-size: clamp(13px, 4vw, 16px); }
+  .hc-lede { font-size: clamp(12.5px, 3.9vw, 16px); }
+  .hm-fine { font-size: clamp(11.5px, 3.05vw, 14px); }
+  ${/* Η πρώτη οθόνη στέκεται στο κέντρο και φαίνονται οι γειτονικές της. */''}
+  .hp-row { padding-inline: calc((100vw - min(278px, 78vw)) / 2); }
+  .hp-row > li { flex-basis: min(278px, 78vw); scroll-snap-align: center; }
+}
+${/* Η ετικέτα «Προτείνεται» πέφτει κάτω από το όνομα και ξεκινά στην ίδια ευθεία. */''}
+@media (max-width: 440px) { .hm-plan-name .hm-pill { display: block; width: fit-content; margin: 4px 0 0; } }
+@media (max-width: 359px) { .hm-root .hm-cta { padding-inline: 12px; font-size: 15px; } }
+@media (max-width: 479px) { .hm-spec > div { justify-items: center; text-align: center; } }
 `}</style>
   );
 }

@@ -34,6 +34,7 @@ import { MEASURE, CONTRAST_BUG } from './rendered/contrast.mjs';
 import { NO_CARET, FOCUSABLE, measureFocus } from './rendered/focus.mjs';
 import { abortIfStyleless } from './lib/served-css.mjs';
 import { installPaint } from './lib/paint.mjs';
+import { pool, still, benchReady } from './lib/sweep.mjs';
 
 import { readFileSync } from 'node:fs';
 const PROVE = process.argv.includes('--prove');
@@ -90,105 +91,120 @@ await abortIfStyleless(browser, BASE);
 // ΤΟ ΙΔΙΟ ΠΕΙΡΑΜΑ ΧΩΡΙΣ ΤΟΝ `installPaint` ΕΒΓΑΛΕ 72 ΕΥΡΗΜΑΤΑ. Ολα ψεύτικα:
 // στοιχεία πιασμένα στη μέση της κίνησης αποκάλυψης. Οποιος μετρά διάταξη
 // χωρίς να παγώσει πρώτα την κίνηση, μετρά τον χρόνο του, όχι τη σελίδα.
+// ═══ ΠΑΡΑΛΛΗΛΑ, ΜΕ ΤΗΝ ΑΝΑΦΟΡΑ ΣΤΗ ΣΕΙΡΑ ΤΗΣ ΛΙΣΤΑΣ (24/12/2026) ═══════════
+// ΤΟ ΒΗΜΑ ΚΡΑΤΟΥΣΕ 15–18΄, ΣΧΕΔΟΝ ΤΟ ΜΙΣΟ ΤΟΥ «Rendered checks». 536
+// φορτώσεις, μία τη φορά, η καθεμία με `networkidle` (μισό δευτερόλεπτο
+// ησυχίας δικτύου) και μετά σταθερό ύπνο: 250 χιλιοστά στις σελίδες, 1.500
+// στον πάγκο, 60 + 140 σε κάθε στοιχείο της εστίασης. Το job έφτασε τα 40–45΄
+// σε όριο 45΄ και ακυρωνόταν. Τώρα κάθε συνδυασμός είναι μία δουλειά στο
+// `pool` του scripts/lib/sweep.mjs και ο ύπνος έγινε ερώτηση στη σελίδα
+// (`still`, `benchReady`: γραμματοσειρές, κινήσεις, DOM ακίνητο). Οι
+// συνδυασμοί, οι μετρήσεις και τα όρια είναι ΟΙ ΙΔΙΟΙ. Η αναφορά τυπώνεται
+// στη σειρά της λίστας, όχι στη σειρά που τελείωσαν, ώστε δύο εκτελέσεις να
+// συγκρίνονται γραμμή προς γραμμή.
+const FLOOR = { floor: 4 };
+/** Κάθε δουλειά κρατά τη δική της αναφορά· τυπώνεται μετά, στη σειρά. */
+const flush = (logs) => { for (const log of logs) for (const [title, rows] of log) { if (title === null) console.log(rows); else report(title, rows); } };
+const layoutRows = (r) => [
+  ...r.bleed.map(x => `ξεφεύγει: ${x}`), ...r.small.map(x => `στόχος < 44: ${x}`),
+  ...r.tiny.map(x => `κείμενο < 11px: ${x}`), ...r.clipped.map(x => `κόβεται: ${x}`),
+  ...r.overlap.map(x => `επικάλυψη: ${x}`),
+];
+
 console.log('\n╔═══ ΔΙΑΤΑΞΗ ═══════════════════════════════════════════════');
-for (const [sname, w, h] of SIZES) {
+const layoutJobs = [
+  ...SIZES.flatMap(([sname, w, h]) => PUBLIC.map(path => ({ sname, w, h, path }))),
+  ...SIZES.filter(s => s[1] <= 1280).flatMap(([sname, w, h]) => BENCH.map(c => ({ sname, w, h, c }))),
+];
+flush(await pool(layoutJobs, async ({ sname, w, h, path, c }) => {
+  const log = [];
   const touch = w < 1024;
-  for (const path of PUBLIC) {
-    // Το .lp-reveal οδηγείται από την κύλιση· με σβηστή κίνηση η διάταξη είναι
-    // ακίνητη και μετρήσιμη. Είναι πραγματική διαδρομή χρήστη, όχι παράκαμψη.
-    const p = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: w < 700, reducedMotion: 'reduce' });
-    await p.addInitScript(installPaint);
-    try {
+  // Το .lp-reveal οδηγείται από την κύλιση· με σβηστή κίνηση η διάταξη είναι
+  // ακίνητη και μετρήσιμη. Είναι πραγματική διαδρομή χρήστη, όχι παράκαμψη.
+  const p = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: w < 700, reducedMotion: 'reduce' });
+  await p.addInitScript(installPaint);
+  try {
+    if (path) {
       await p.goto(BASE + path, { waitUntil: 'networkidle', timeout: 30000 });
       await dismissConsent(p);
-      await p.waitForTimeout(250);
-      if (PROVE) { await p.addStyleTag({ content: LAYOUT_BUG }); await p.waitForTimeout(120); }
-      const r = await p.evaluate(AUDIT, { vw: w, touch });
-      const rows = [
-        ...r.bleed.map(x => `ξεφεύγει: ${x}`), ...r.small.map(x => `στόχος < 44: ${x}`),
-        ...r.tiny.map(x => `κείμενο < 11px: ${x}`), ...r.clipped.map(x => `κόβεται: ${x}`),
-        ...r.overlap.map(x => `επικάλυψη: ${x}`),
-      ];
-      report(`${sname} ${w}×${h} · ${path}`, rows);
-    } catch (e) { console.log(`  ! ${path} @${w}: ${e.message.slice(0, 70)}`); }
-    await p.close();
-  }
-}
-for (const [sname, w, h] of SIZES.filter(s => s[1] <= 1280)) {
-  const touch = w < 1024;
-  for (const c of BENCH) {
-    const p = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: w < 700, reducedMotion: 'reduce' });
-    await p.addInitScript(installPaint);
-    try {
+      await still(p);
+    } else {
       await p.goto(benchUrl(c, 30), { waitUntil: 'load', timeout: 30000 });
-      await p.waitForTimeout(1500);
-      if (PROVE) { await p.addStyleTag({ content: LAYOUT_BUG }); await p.waitForTimeout(120); }
-      const r = await p.evaluate(AUDIT, { vw: w, touch });
-      const rows = [
-        ...r.bleed.map(x => `ξεφεύγει: ${x}`), ...r.small.map(x => `στόχος < 44: ${x}`),
-        ...r.tiny.map(x => `κείμενο < 11px: ${x}`), ...r.clipped.map(x => `κόβεται: ${x}`),
-        ...r.overlap.map(x => `επικάλυψη: ${x}`),
-      ];
-      report(`${sname} ${w}×${h} · πάγκος ${c}`, rows);
-    } catch (e) { console.log(`  ! πάγκος ${c} @${w}: ${e.message.slice(0, 70)}`); }
-    await p.close();
+      await benchReady(p);
+    }
+    if (PROVE) { await p.addStyleTag({ content: LAYOUT_BUG }); await still(p); }
+    const r = await p.evaluate(AUDIT, { vw: w, touch });
+    log.push([path ? `${sname} ${w}×${h} · ${path}` : `${sname} ${w}×${h} · πάγκος ${c}`, layoutRows(r)]);
+  } catch (e) {
+    log.push([null, path ? `  ! ${path} @${w}: ${e.message.slice(0, 70)}` : `  ! πάγκος ${c} @${w}: ${e.message.slice(0, 70)}`]);
   }
-}
+  await p.close();
+  return log;
+}, FLOOR));
 
 // ═══ 2. ΑΝΤΙΘΕΣΗ, ΣΤΑ ΔΥΟ ΘΕΜΑΤΑ ═══════════════════════════════════════════
 console.log('\n╔═══ ΑΝΤΙΘΕΣΗ ═════════════════════════════════════════════');
 let onGradient = 0;
-for (const [mode, label] of [['dark', 'σκούρο'], ['light', 'φωτεινό']]) {
-  for (const path of PUBLIC) {
+const contrastJobs = [['dark', 'σκούρο'], ['light', 'φωτεινό']].flatMap(([mode, label]) => [
+  ...PUBLIC.map(path => ({ mode, label, path })),
+  ...BENCH.map(c => ({ mode, label, c })),
+]);
+flush(await pool(contrastJobs, async ({ mode, label, path, c }) => {
+  const log = [];
+  if (path) {
     const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     await p.addInitScript(m => { try { localStorage.setItem('pos_mode', m); localStorage.setItem('pos_mode_set', '1'); } catch { /* κλειστή αποθήκη */ } }, mode);
     try {
       await p.goto(BASE + path, { waitUntil: 'networkidle', timeout: 30000 });
       await dismissConsent(p);
       if (PROVE) await p.addStyleTag({ content: CONTRAST_BUG });
-      await p.waitForTimeout(300);
+      await still(p);
       const { rows, skipped } = await p.evaluate(MEASURE);
       onGradient += skipped;
-      report(`${label} · ${path}`, rows.map(x => `${x.ratio}:1 (θέλει ${x.need}) ${x.size}px ${x.fg} σε ${x.bg} «${x.t}»`));
-    } catch (e) { console.log(`  ! ${path} [${label}]: ${e.message.slice(0, 70)}`); }
+      log.push([`${label} · ${path}`, rows.map(x => `${x.ratio}:1 (θέλει ${x.need}) ${x.size}px ${x.fg} σε ${x.bg} «${x.t}»`)]);
+    } catch (e) { log.push([null, `  ! ${path} [${label}]: ${e.message.slice(0, 70)}`]); }
     await p.close();
-  }
-  for (const c of BENCH) {
+  } else {
     const p = await browser.newPage({ viewport: { width: 390, height: 900 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     try {
       await p.goto(benchUrl(c), { waitUntil: 'load', timeout: 30000 });
+      await benchReady(p);
       if (mode === 'light') await p.evaluate(() => document.documentElement.setAttribute('data-mode', 'light'));
       if (PROVE) await p.addStyleTag({ content: CONTRAST_BUG });
-      await p.waitForTimeout(1200);
+      await still(p);
       const { rows, skipped } = await p.evaluate(MEASURE);
       onGradient += skipped;
-      report(`${label} · πάγκος ${c}`, rows.map(x => `${x.ratio}:1 (θέλει ${x.need}) ${x.size}px «${x.t}»`));
-    } catch (e) { console.log(`  ! πάγκος ${c} [${label}]: ${e.message.slice(0, 70)}`); }
+      log.push([`${label} · πάγκος ${c}`, rows.map(x => `${x.ratio}:1 (θέλει ${x.need}) ${x.size}px «${x.t}»`)]);
+    } catch (e) { log.push([null, `  ! πάγκος ${c} [${label}]: ${e.message.slice(0, 70)}`]); }
     await p.close();
   }
-}
+  return log;
+}, FLOOR));
 
 // ═══ 3. ΕΣΤΙΑΣΗ, ΣΕ ΕΙΚΟΝΟΣΤΟΙΧΕΙΑ ═════════════════════════════════════════
 console.log('\n╔═══ ΕΣΤΙΑΣΗ ══════════════════════════════════════════════');
 let checked = 0;
-for (const [url, name] of [...PUBLIC.map(x => [BASE + x, x]), ...BENCH.map(c => [benchUrl(c, 8), 'πάγκος ' + c])]) {
+const focusJobs = [...PUBLIC.map(x => [BASE + x, x]), ...BENCH.map(c => [benchUrl(c, 8), 'πάγκος ' + c])];
+flush(await pool(focusJobs, async ([url, name]) => {
+  const log = [];
   const file = url.startsWith('file:');
   const p = await browser.newPage({ viewport: { width: 1100, height: 900 }, reducedMotion: 'reduce' });
   const bad = [];
   try {
     await p.goto(url, { waitUntil: file ? 'load' : 'networkidle', timeout: 30000 });
     await p.addStyleTag({ content: NO_CARET });
-    if (file) await p.waitForTimeout(1500);
-    else { await dismissConsent(p); await p.waitForTimeout(300); }
+    if (file) await benchReady(p);
+    else { await dismissConsent(p); await still(p); }
     for (const h of (await p.$$(FOCUSABLE)).slice(0, 30)) {
       const r = await measureFocus(p, h, { focus: !PROVE });
       checked++;
       if (r) bad.push(r);
     }
-  } catch (e) { console.log(`  ! ${name}: ${e.message.slice(0, 70)}`); }
-  report(name, bad);
+  } catch (e) { log.push([null, `  ! ${name}: ${e.message.slice(0, 70)}`]); }
+  log.push([name, bad]);
   await p.close();
-}
+  return log;
+}, FLOOR));
 
 await browser.close();
 const head = `${findings} ευρήματα · ${onGradient} κείμενα πάνω σε εικόνα, αμέτρητα · ${checked} στοιχεία ελέγχθηκαν για εστίαση`;

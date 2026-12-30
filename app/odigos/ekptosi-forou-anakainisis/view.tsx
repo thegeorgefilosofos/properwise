@@ -30,15 +30,17 @@
 //
 // Server Component για SEO και ταχύτητα. Καμία εξάρτηση από 'use client'.
 // ═══════════════════════════════════════════════════════════════════════════
+import Link from 'next/link';
+import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
-import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
+import { athensToday } from '@/lib/core/time';
 import { feWhole, fn, fpRate } from '@/lib/core/format';
-import { ANAK_NAME, ANAK_KYA, ANAK_KYA_AMEND, ANAK_KYA_AMEND2, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_OTHER_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT } from '@/lib/accounting/anakainisi2026';
+import { ANAK_NAME, ANAK_KYA, ANAK_KYA_AMEND, ANAK_KYA_AMEND2, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_OTHER_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_FUNDING_CALL, ANAK_FUNDING_CLOSED_FROM, ANAK_FUNDING_CLOSED_TO, ANAK_HREF, ANAK_RENT_FIXED_YEARS, ANAK_WORKS_BY, ANAK_WORKS_MONTHS, ANAK_YEARS, anakFundingLine, anakStatusText } from '@/lib/accounting/anakainisi2026';
 import {
-  renovationCredit, RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO,
-  RENO_39B_LAW, RENO_39B_KYA, RENO_39B_OLD_RATE, RENO_39B_MATERIALS_SHARE,
+  renovationCap, renovationCredit, RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO,
+  RENO_39B_LAW, RENO_39B_KYA, RENO_39B_KYA_BASE, RENO_39B_OLD_RATE, RENO_39B_MATERIALS_SHARE,
   RENO_39B_EXTENSION, RENO_39B_KYA_NOTE,
 } from '@/lib/accounting/renovation39b';
 import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
@@ -49,11 +51,6 @@ import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem, type GlanceFact,
 } from '../GuideParts';
-
-// Ο σύνδεσμος του προγράμματος ζει σε ένα σημείο, στη βάση γνώσης. Αν η εγγραφή
-// χαθεί, το build σπάει εδώ αντί να βγει σελίδα με νεκρό σύνδεσμο.
-const ANAKAINIZO_HREF = REGULATORY_UPDATES_2026.find(u => u.id === 'anakainizo-2026')?.sourceHref;
-if (!ANAKAINIZO_HREF) throw new Error('Λείπει ο σύνδεσμος της εγγραφής anakainizo-2026 στο updates2026.ts');
 
 const CAP = feWhole(RENO_39B_CAP);
 const PER_YEAR = feWhole(RENO_39B_PER_YEAR);
@@ -91,7 +88,7 @@ export const metadata: Metadata = publicMetadata({ title: TITLE, description: DE
 const FAQ: GuideFaqItem[] = [
   {
     q: `Είναι η έκπτωση φόρου ανακαίνισης ${OLD_PCT} της δαπάνης;`,
-    a: `Όχι πια. Το ${OLD_PCT} ίσχυε για δαπάνες 2020 έως 2022. Για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO} `
+    a: `Όχι. Το ${OLD_PCT} ίσχυε για δαπάνες 2020 έως 2022. Για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO} `
      + `η μείωση φόρου ισούται με την επιλέξιμη δαπάνη, έως ${CAP} συνολικά για όλα τα έτη.`,
   },
   {
@@ -101,8 +98,18 @@ const FAQ: GuideFaqItem[] = [
   },
   {
     q: 'Μετρά δαπάνη που πληρώθηκε με μετρητά;',
-    a: 'Όχι. Η δαπάνη πληρώνεται ηλεκτρονικά (κάρτα, έμβασμα ή άμεση πληρωμή) και συνοδεύεται '
-     + 'από τιμολόγιο στο ΑΦΜ του φορολογούμενου. Πληρωμή με μετρητά σημαίνει καμία έκπτωση, όσο σωστό κι αν είναι το παραστατικό.',
+    a: 'Όχι. Όσα πληρώθηκαν με μετρητά δεν μετρούν, όσο σωστή κι αν είναι η απόδειξη. '
+     + 'Πλήρωσε με κάρτα ή με μεταφορά από τον λογαριασμό σου.',
+  },
+  {
+    q: 'Τι πρέπει να γράφει η απόδειξη ή το τιμολόγιο;',
+    a: 'Το όνομα και το ΑΦΜ σου, τον αριθμό του ακινήτου στο Ε9 (ΑΤΑΚ) και χωριστά την εργασία και τα υλικά. '
+     + `Χωρίς ΑΤΑΚ η δαπάνη δεν αναγνωρίζεται: ${RENO_39B_KYA_BASE}, άρθρο 4.`,
+  },
+  {
+    q: 'Μπορώ να πάρω και επιδότηση και έκπτωση φόρου για την ίδια ανακαίνιση;',
+    a: 'Όχι, ή το ένα ή το άλλο. Αν το κτίριο μπει σε πρόγραμμα επιδότησης, όπως το «Ανακαινίζω» ή το «Εξοικονομώ», '
+     + 'οι δαπάνες δεν δίνουν έκπτωση φόρου (άρθρο 39Β παρ. 1 ΚΦΕ).',
   },
   {
     q: 'Πόσα υλικά μετρούν στην έκπτωση φόρου ανακαίνισης;',
@@ -112,16 +119,16 @@ const FAQ: GuideFaqItem[] = [
   {
     q: 'Είναι το ίδιο με το «Ανακαινίζω 2026»;',
     a: `Όχι. Το «Ανακαινίζω 2026» (η δράση ${ANAK_NAME}) είναι επιχορήγηση ${ANAK_RATES_TEXT}, `
-     + `${ANAK_CAP_TEXT}. ${ANAK_STATUS_TEXT}. Η έκπτωση του άρθρου 39Β μειώνει τον φόρο εισοδήματος.`,
+     + `${ANAK_CAP_TEXT}. ${anakFundingLine(athensToday())}. Η έκπτωση του άρθρου 39Β μειώνει τον φόρο εισοδήματος.`,
   },
 ];
 
 // Οι πηγές και η νομική βάση, ορατές όπως στα εργαλεία (E-E-A-T).
 const SOURCES: string[] = [
-  `Έκπτωση φόρου δαπανών ανακαίνισης: ${RENO_39B_LAW}, ισχύς από ${RENO_39B_FROM} · μείωση φόρου ίση με την επιλέξιμη δαπάνη · ανώτατο ${CAP} για όλα τα έτη, ισόποσα σε ${RENO_39B_YEARS} έτη · υλικά έως το 1/${MAT_DIV} της αξίας των υπηρεσιών · ηλεκτρονική πληρωμή και παραστατικά στο ΑΦΜ του ιδιοκτήτη.`,
+  `Έκπτωση φόρου δαπανών ανακαίνισης: ${RENO_39B_LAW}, ισχύς από ${RENO_39B_FROM} · μείωση φόρου ίση με την επιλέξιμη δαπάνη · ανώτατο ${CAP} για όλα τα έτη, ισόποσα σε ${RENO_39B_YEARS} έτη · υλικά έως το 1/${MAT_DIV} της αξίας των υπηρεσιών · ηλεκτρονική πληρωμή.`,
   `${RENO_39B_EXTENSION} (παρ. 14 άρθρου 66 ν. 4646/2019): δαπάνες έως ${RENO_39B_TO}.`,
-  `${RENO_39B_KYA}: προϋποθέσεις παρόχων και παραστατικών, αποκλεισμός της ίδιας δαπάνης ως\u00a0επιχειρηματικής.`,
-  `${ANAK_NAME} («Ανακαινίζω 2026»): ${ANAK_KYA}, όπως τροποποιήθηκε με την ${ANAK_KYA_AMEND} και την ${ANAK_KYA_AMEND2} · επιχορήγηση ${ANAK_RATES_TEXT} · η επιχορήγηση φτάνει ${ANAK_CAP_TEXT}, ${ANAK_OTHER_TEXT}.`,
+  `${RENO_39B_KYA_BASE}: ποιοι τη δικαιούνται, ποιες εργασίες μετρούν, τι γράφει η απόδειξη. Τροποποιήθηκε με την ${RENO_39B_KYA}.`,
+  `${ANAK_NAME} («Ανακαινίζω 2026»): ${ANAK_KYA}, όπως τροποποιήθηκε με την ${ANAK_KYA_AMEND} και την ${ANAK_KYA_AMEND2}. Αιτήσεις για κλειστές κατοικίες ${ANAK_FUNDING_CLOSED_FROM} έως ${ANAK_FUNDING_CLOSED_TO}: ${ANAK_FUNDING_CALL}. Οδηγός Εφαρμογής και Συχνές Ερωτήσεις του ΤΕΕ στο anakainisi.tee.gov.gr.`,
 ];
 
 // Οι ενότητες τροφοδοτούν ΚΑΙ τις κεφαλίδες ΚΑΙ τα περιεχόμενα: μία πηγή.
@@ -129,12 +136,12 @@ const SOURCES: string[] = [
 // ιδιοκτήτης στην αναζήτηση ή σε ένα μοντέλο, ώστε η ενότητα που ακολουθεί να
 // είναι η απάντηση. Τα id μένουν ίδια: οι σύνδεσμοι προς #orio κ.λπ. δεν σπάνε.
 const S = {
-  what: { id: 'ti-einai', over: '1. Η έκπτωση', title: 'Τι μειώνει το άρθρο 39Β;' },
+  what: { id: 'ti-einai', over: '1. Η έκπτωση', title: 'Ποιος δικαιούται την έκπτωση φόρου ανακαίνισης;' },
   limit: { id: 'orio', over: '2. Το όριο', title: 'Πόση είναι η μείωση φόρου το πολύ;' },
-  terms: { id: 'proypotheseis', over: '3. Προϋποθέσεις', title: 'Ποιες δαπάνες μετρούν;' },
+  terms: { id: 'proypotheseis', over: '3. Προϋποθέσεις', title: 'Ποιες εργασίες μετρούν και με ποιες προϋποθέσεις;' },
   example: { id: 'paradeigma', over: '4. Παράδειγμα', title: 'Πώς υπολογίζεται σε δύο ανακαινίσεις;' },
-  confirm: { id: 'ti-allazei', over: '5. Τι επιβεβαιώνεται', title: 'Ως πότε ισχύει η έκπτωση;' },
-  grant: { id: 'anakainizo', over: '6. Άλλο πρόγραμμα', title: 'Σε τι διαφέρει από το «Ανακαινίζω»;' },
+  confirm: { id: 'ti-allazei', over: '5. Διάρκεια', title: 'Ως πότε ισχύει η έκπτωση;' },
+  grant: { id: 'anakainizo', over: '6. Επιδότηση', title: 'Έκπτωση φόρου ή επιδότηση «Ανακαινίζω»;' },
 } as const;
 
 /** Ο υπολογισμός του οδηγού: ο υπολογιστής της ίδιας έκπτωσης (ως 21/12/2026 έδειχνε την καθαρή απόδοση). */
@@ -155,7 +162,7 @@ const GLANCE: readonly GlanceFact[] = [
  */
 const QUICK = `Για δαπάνες ανακαίνισης από ${RENO_39B_FROM} έως ${RENO_39B_TO}, το άρθρο 39Β ΚΦΕ (ν. 4172/2013, όπως ισχύει μετά τον ν. 5073/2023) `
   + `μειώνει τον φόρο εισοδήματος κατά ποσό ίσο με την επιλέξιμη δαπάνη, έως ${CAP} συνολικά, ισόποσα σε ${RENO_39B_YEARS}\u00a0έτη `
-  + `(το πολύ ${PER_YEAR} τον χρόνο). Προϋπόθεση: ηλεκτρονική πληρωμή και τιμολόγιο στο ΑΦΜ.`;
+  + `(το πολύ ${PER_YEAR} τον χρόνο). Πληρώνεις ηλεκτρονικά και η απόδειξη γράφει τα στοιχεία σου και τον ΑΤΑΚ του\u00a0ακινήτου.`;
 
 export default function Page() {
   const jsonLd = guideJsonLd({
@@ -185,34 +192,47 @@ export default function Page() {
         {/* 1. Τι είναι */}
         <H2 {...S.what} />
         <p className="lg-p">
-          {'Η διάταξη αφορά δαπάνες ενεργειακής, λειτουργικής και αισθητικής αναβάθμισης κτιρίων. Δεν αφαιρεί τη δαπάνη από το εισόδημα: μειώνει τον ίδιο τον φόρο. Σε κάθε έτος η μείωση δεν ξεπερνά τον φόρο που αναλογεί.'}
+          {'Τη δικαιούται ο ιδιοκτήτης που πλήρωσε την ανακαίνιση, όπως και όποιος έχει επικαρπία (χρησιμοποιεί το σπίτι ή παίρνει το ενοίκιο) ή ψιλή κυριότητα (του ανήκει, χωρίς να το χρησιμοποιεί)· όχι ο ενοικιαστής. Δεν μειώνει το εισόδημα που δηλώνεις: μειώνει τον ίδιο τον φόρο.'}
         </p>
+        <ul className="lg-ul">
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Αν το ακίνητο έχει κι άλλον ιδιοκτήτη,'}</strong>{` το ανώτατο ποσό ακολουθεί το μερίδιό σου. Με 50% γίνεται ${feWhole(renovationCap(50))}. Με επικαρπία ή ψιλή κυριότητα ακολουθεί την αξία του δικαιώματος.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Για έργα στα κοινόχρηστα'}</strong>{' μετρούν τα χιλιοστά σου, με βεβαίωση του διαχειριστή.'}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Ό,τι περισσεύει μια χρονιά χάνεται.'}</strong>{' Δεν επιστρέφεται, δεν πάει στην επόμενη χρονιά ούτε στον σύζυγο.'}</li>
+        </ul>
+        <p className="lg-p" style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-tertiary)' }}>{`${RENO_39B_KYA_BASE}, άρθρα 1 και 2.`}</p>
 
         {/* 2. Το όριο */}
         <H2 {...S.limit} />
         <p className="lg-p">
-          {`Τα ${CAP} είναι ταυτόχρονα η μέγιστη επιλέξιμη δαπάνη και η μέγιστη μείωση φόρου, για όλα τα έτη μαζί. Μοιρασμένα σε ${RENO_39B_YEARS} έτη κάνουν το πολύ ${PER_YEAR} τον χρόνο. Όποιος υπολογίζει με το παλιό ${OLD_PCT} βλέπει το πολύ ${feWhole(RENO_39B_CAP * OLD_RATE)}, δηλαδή ${OLD_TIMES} φορές λιγότερα από όσα δικαιούται.`}
+          {`Τα ${CAP} είναι ταυτόχρονα η μέγιστη επιλέξιμη δαπάνη (όση μετρά για την έκπτωση) και η μέγιστη μείωση φόρου, για όλα τα έτη μαζί. Μοιρασμένα σε ${RENO_39B_YEARS} έτη κάνουν το πολύ ${PER_YEAR} τον χρόνο. Όποιος υπολογίζει με το παλιό ${OLD_PCT} βλέπει το πολύ ${feWhole(RENO_39B_CAP * OLD_RATE)}, δηλαδή ${OLD_TIMES} φορές λιγότερα από όσα δικαιούται.`}
         </p>
         <p className="lg-p">
-          {`Δαπάνη πάνω από το όριο δεν αυξάνει τη μείωση. Μια ανακαίνιση με επιλέξιμη δαπάνη ${feWhole(OVER)} δίνει κι αυτή το πολύ ${feWhole(R_OVER.total)}. Ούτε η μείωση ενός έτους ξεπερνά τον φόρο του: με ετήσιο φόρο κάτω από ${PER_YEAR}, η μείωση του έτους κόβεται στο ύψος του φόρου.`}
+          {`Δαπάνη πάνω από το όριο δεν αυξάνει τη μείωση. Μια ανακαίνιση με επιλέξιμη δαπάνη ${feWhole(OVER)} δίνει κι αυτή το πολύ ${feWhole(R_OVER.total)}. Ούτε η μείωση ενός έτους ξεπερνά τον φόρο του: με ετήσιο φόρο κάτω από ${PER_YEAR}, η μείωση του έτους περιορίζεται στο ποσό του φόρου.`}
         </p>
 
         {/* 3. Προϋποθέσεις */}
         <H2 {...S.terms} />
+        <p className="lg-p">{'Μετρούν έργα που εξοικονομούν ενέργεια ή βελτιώνουν το σπίτι, σε κτίριο κάθε χρήσης:'}</p>
         <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Ηλεκτρονική πληρωμή.'}</strong>{' Κάρτα, έμβασμα ή άμεση πληρωμή. Δαπάνη που πληρώθηκε με μετρητά δεν μετρά, όσο σωστό κι αν είναι το παραστατικό.'}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Παραστατικά στο όνομα του φορολογούμενου.'}</strong>{' Τιμολόγιο στο ΑΦΜ του για κάθε εργασία και κάθε αγορά υλικών.'}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Ενέργεια:'}</strong>{' θερμομόνωση, κουφώματα και τζάμια, θέρμανση και ψύξη, ηλιακός ή άλλο ζεστό νερό από ανανεώσιμες πηγές, φωτοβολταϊκά για δική σου κατανάλωση με ή χωρίς μπαταρία, αερισμός με ανάκτηση θερμότητας, φωτισμός κοινόχρηστων χώρων.'}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Το ίδιο το σπίτι:'}</strong>{' υδραυλικά, ηλεκτρολογικά, στέγη, τοίχοι και βάψιμο, δάπεδα, τέντες και σκίαστρα, ανελκυστήρας, σημείο φόρτισης αυτοκινήτου.'}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Δεν μετρούν'}</strong>{' από το 2025 συστήματα ορυκτών καυσίμων, όπως λέβητες και καυστήρες πετρελαίου ή αερίου.'}</li>
+        </ul>
+        <p className="lg-p">{'Οι προϋποθέσεις ισχύουν όλες μαζί:'}</p>
+        <ul className="lg-ul">
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Ηλεκτρονική πληρωμή.'}</strong>{' Με κάρτα ή με μεταφορά από λογαριασμό, μέσα στην ίδια χρονιά. Όσα πληρώθηκαν με μετρητά δεν μετρούν, όσο σωστή κι αν είναι η απόδειξη.'}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Απόδειξη ή τιμολόγιο με τα στοιχεία σου.'}</strong>{' Γράφει το όνομα και το ΑΦΜ σου, τον αριθμό του ακινήτου στο Ε9 (ΑΤΑΚ) και χωριστά την εργασία και τα υλικά. Χωρίς ΑΤΑΚ η δαπάνη δεν αναγνωρίζεται· στα κοινόχρηστα αρκεί η διεύθυνση.'}</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>{'Πάροχος εγκατεστημένος στην Ελλάδα.'}</strong>{' Το συνεργείο ή ο προμηθευτής έχει φορολογική κατοικία ή μόνιμη εγκατάσταση στην Ελλάδα.'}</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>{`Υλικά έως το 1/${MAT_DIV} των υπηρεσιών.`}</strong>{` Η αξία των υλικών λαμβάνεται υπόψη μόνο έως το 1/${MAT_DIV} της αξίας των υπηρεσιών. Ό,τι περισσεύει μένει εκτός.`}</li>
         </ul>
         <p className="lg-p">
-          {'Τιμολόγια και αποδεικτικά πληρωμής φυλάσσονται ανά ακίνητο από την πρώτη μέρα. Αυτά ζητά ο λογιστής όταν φτάσει η δήλωση.'}
+          {`Κράτησε τις αποδείξεις και τα αποδεικτικά πληρωμής από την πρώτη μέρα: θα τα ζητήσει ο λογιστής στη δήλωση. Οι εργασίες και οι προϋποθέσεις είναι στα άρθρα 3 και 4 της ${RENO_39B_KYA_BASE.replace(/ \(.*$/, '')}, όπως ισχύει μετά την ${RENO_39B_KYA.replace(/^ΚΥΑ | \(.*$/g, '')}.`}
         </p>
 
         {/* 4. Παράδειγμα */}
         <H2 {...S.example} />
         <p className="lg-p">
-          {`Ανακαίνιση διαμερίσματος με ${feWhole(EX1.services)} εργασία και ${feWhole(EX1.materials)} υλικά, όλα πληρωμένα ηλεκτρονικά και τιμολογημένα στο ΑΦΜ του ιδιοκτήτη.`}
+          {`Ανακαίνιση διαμερίσματος με ${feWhole(EX1.services)} εργασία και ${feWhole(EX1.materials)} υλικά, όλα πληρωμένα ηλεκτρονικά, από τον μοναδικό ιδιοκτήτη.`}
         </p>
         <ul className="lg-ul">
           <li><strong style={{ color: 'var(--text-primary)' }}>{'Όριο υλικών:'}</strong>{` ${feWhole(EX1.services)} / ${MAT_DIV} = ${feWhole(EX1.services * RENO_39B_MATERIALS_SHARE)}. Τα υλικά είναι ${feWhole(EX1.materials)}, άρα μετρούν ολόκληρα.`}</li>
@@ -220,7 +240,7 @@ export default function Page() {
           <li><strong style={{ color: 'var(--text-primary)' }}>{`Μείωση φόρου: ${feWhole(R1.total)},`}</strong>{` δηλαδή ${feWhole(R1.perYear)} τον χρόνο για ${RENO_39B_YEARS} έτη, εφόσον ο φόρος κάθε έτους φτάνει.`}</li>
         </ul>
         <p className="lg-p">
-          {`Τώρα άλλη αναλογία: ${feWhole(EX2.services)} εργασία και ${feWhole(EX2.materials)} υλικά, σύνολο ${feWhole(EX2.services + EX2.materials)}.`}
+          {`Με άλλη αναλογία εργασίας και υλικών: ${feWhole(EX2.services)} εργασία και ${feWhole(EX2.materials)} υλικά, σύνολο ${feWhole(EX2.services + EX2.materials)}.`}
         </p>
         <ul className="lg-ul">
           <li><strong style={{ color: 'var(--text-primary)' }}>{'Όριο υλικών:'}</strong>{` ${feWhole(EX2.services)} / ${MAT_DIV} = ${feWhole(R2.materialsCounted)}. Τα υλικά είναι ${feWhole(EX2.materials)}, άρα μετρούν μόνο τα ${feWhole(R2.materialsCounted)}.`}</li>
@@ -239,7 +259,7 @@ export default function Page() {
           {`Ο κανόνας ισχύει για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}. ${RENO_39B_KYA_NOTE} Πριν από την ανάθεση της εργασίας, δύο πράγματα επιβεβαιώνονται με τον λογιστή:`}
         </p>
         <ul className="lg-ul">
-          <li>{`Ότι η δαπάνη πέφτει μέσα στο παράθυρο. Μετρά η ημερομηνία του τιμολογίου και της πληρωμής· εργασία που τιμολογείται μετά τις ${RENO_39B_TO} δεν μετρά, εκτός αν δοθεί νέα παράταση.`}</li>
+          <li>{`Ότι η δαπάνη πέφτει μέσα στο διάστημα που ορίζει ο νόμος. Εργασία που γίνεται και πληρώνεται μετά τις ${RENO_39B_TO} δεν μετρά, εκτός αν δοθεί νέα παράταση.`}</li>
           <li>{`Ότι ο φόρος κάθε έτους φτάνει για να απορροφήσει έως ${PER_YEAR} τον χρόνο. Η μείωση δεν ξεπερνά τον φόρο κάθε έτους και ό,τι περισσεύει δεν επιστρέφεται.`}</li>
         </ul>
         <p className="lg-p">
@@ -248,20 +268,60 @@ export default function Page() {
 
         {/* 6. Ανακαινίζω */}
         <H2 {...S.grant} />
+        {/* ΠΙΝΑΚΑΣ ΑΝΤΙ ΓΙΑ ΤΟΙΧΟ (27/12/2026). Η παράγραφος ήταν 150 λέξεις γεμάτες
+            αριθμούς· τώρα οι δύο ρυθμίσεις στέκονται δίπλα δίπλα. Κάθε κελί είναι η
+            ίδια φράση από τις ίδιες σταθερές (renovation39b.ts, anakainisi2026.ts). */}
         <p className="lg-p">
-          {`Το «Ανακαινίζω 2026», δηλαδή η δράση ${ANAK_NAME}, είναι επιχορήγηση, όχι μείωση φόρου. Καλύπτει ${ANAK_SCOPE_TEXT}. Η επιχορήγηση είναι ${ANAK_RATES_TEXT}. Δίνεται ${ANAK_CAP_TEXT}, ${ANAK_OTHER_TEXT}. ${ANAK_OBLIGATION_TEXT}.`}
+          <strong style={{ color: 'var(--text-primary)' }}>{'Ή το ένα ή το άλλο.'}</strong>{` Αν το κτίριο μπει σε πρόγραμμα επιδότησης, όπως το «Ανακαινίζω» ή το «Εξοικονομώ», οι δαπάνες δεν δίνουν έκπτωση φόρου. Διάλεξε πριν ξεκινήσεις. Το «Ανακαινίζω 2026», δηλαδή η δράση ${ANAK_NAME}, είναι επιχορήγηση: χρήματα που δεν επιστρέφονται, όσο τηρείς τους όρους.`}
         </p>
-        <p className="lg-p">
-          {`${ANAK_STATUS_TEXT}. Στα επιδοτούμενα προγράμματα οι δαπάνες πριν από την ένταξη συνήθως δεν είναι επιλέξιμες, οπότε πρώτα η έγκριση και μετά η εργασία. Ισχύουν οι όροι όπως τους ορίζουν τα ΦΕΚ της ενότητας 7· οι ανακοινώσεις για το δεύτερο στάδιο δημοσιεύονται στη `}
-          <a href={ANAKAINIZO_HREF} target="_blank" rel="noopener noreferrer" className="lp-link" style={LINK_STYLE}>{'σελίδα της δράσης στο stegasi.gov.gr'}</a>
-          {'.'}
+        <div className="po-table-box" style={{ marginTop: 14 }}>
+          <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
+            <table className="po-table po-stack" style={{ '--tbl-min': '320px' } as CSSProperties}>
+              <caption>{`Έκπτωση φόρου του άρθρου 39Β και δράση ${ANAK_NAME}`}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{'Σημείο'}</th>
+                  <th scope="col">{'Έκπτωση φόρου άρθρου 39Β'}</th>
+                  <th scope="col">{ANAK_NAME}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {([
+                  ['Τι είναι', 'Μείωση του φόρου εισοδήματος.', 'Επιχορήγηση.'],
+                  ['Τι καλύπτει', 'Έργα που εξοικονομούν ενέργεια ή βελτιώνουν το σπίτι, σε κτίριο κάθε χρήσης.', `${ANAK_SCOPE_TEXT.charAt(0).toUpperCase()}${ANAK_SCOPE_TEXT.slice(1)}.`],
+                  ['Πόσο', `Ποσό ίσο με την επιλέξιμη δαπάνη, έως ${CAP} συνολικά, ισόποσα σε ${RENO_39B_YEARS}\u00a0έτη.`, `Επιχορήγηση ${ANAK_RATES_TEXT}. Δίνεται ${ANAK_CAP_TEXT}, ${ANAK_OTHER_TEXT}.`],
+                  ['Τι δεσμεύει', 'Ηλεκτρονική πληρωμή και απόδειξη με το ΑΦΜ σου και τον ΑΤΑΚ.', `${ANAK_OBLIGATION_TEXT}.`],
+                ] as const).map(([k, a, b]) => (
+                  <tr key={k}>
+                    <th scope="row">{k}</th>
+                    <td className="po-stack-full" data-label="Έκπτωση φόρου άρθρου 39Β">{a}</td>
+                    <td className="po-stack-full" data-label={ANAK_NAME}>{b}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p className="lg-p" style={{ marginTop: 16 }}>
+          {`${anakStatusText(athensToday())}. Αιτήσεις, Οδηγός Εφαρμογής και Συχνές Ερωτήσεις είναι στην `}
+          <a href={ANAK_HREF} target="_blank" rel="noopener noreferrer" className="lp-link" style={LINK_STYLE}>{'πύλη του Τεχνικού Επιμελητηρίου'}</a>
+          {`: ${ANAK_FUNDING_CALL}.`}
         </p>
+        <p className="lg-p">{'Πριν ζητήσεις επιδότηση:'}</p>
+        <ul className="lg-ul">
+          <li>{'Μετρά η σειρά: οι αιτήσεις κατατάσσονται με ημέρα και ώρα, ώσπου να τελειώσουν τα χρήματα.'}</li>
+          <li>{'Πρώτα η έγκριση, μετά τα έργα. Όσα πληρώσεις πριν από την απόφαση υπαγωγής δεν επιδοτούνται, εκτός από το πιστοποιητικό ενεργειακής απόδοσης και την Ηλεκτρονική Ταυτότητα Κτιρίου.'}</li>
+          <li>{`Τα έργα τελειώνουν σε ${ANAK_WORKS_MONTHS} μήνες από την υπαγωγή και όχι μετά τις ${ANAK_WORKS_BY}. Το σπίτι ανεβαίνει τουλάχιστον μία ενεργειακή κατηγορία.`}</li>
+          <li>{'Σπίτι γραμμένο στο Μητρώο Βραχυχρόνιας Διαμονής δεν γίνεται δεκτό.'}</li>
+          <li>{`Αν το μεταβιβάσεις μέσα στα ${ANAK_YEARS} χρόνια, επιστρέφεις όλη την επιδότηση. Αν το νοικιάσεις, το ενοίκιο δεν ανεβαίνει τα ${ANAK_RENT_FIXED_YEARS} πρώτα χρόνια.`}</li>
+        </ul>
 
         {/* 7. Πηγές / νομική βάση */}
         <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
         <GuideCta title="Η μείωση για τη δική σου ανακαίνιση" href={CALC.href} action={CALC.action}>
-          {'Με την εργασία, τα υλικά και τον φόρο κάθε έτους, ο υπολογιστής δείχνει την επιλέξιμη δαπάνη και τη μείωση κάθε έτους.'}
+          {'Με την εργασία, τα υλικά και τον φόρο κάθε έτους, ο υπολογιστής δείχνει την επιλέξιμη δαπάνη και τη μείωση κάθε έτους. Τι κάνει η ανακαίνιση στην απόδοση το δείχνει η '}
+          <Link href="/kathari-apodosi" className="lp-link" style={LINK_STYLE}>καθαρή απόδοση</Link>.
         </GuideCta>
 
         {/* Συχνές ερωτήσεις */}
@@ -275,7 +335,7 @@ export default function Page() {
         </div>
       </GuideMain>
 
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

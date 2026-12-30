@@ -3,7 +3,7 @@
 // ΤΟ ΤΑΞΙΔΙ ΠΟΥ ΔΙΟΡΘΩΝΕΤΑΙ. Η οθόνη «Συμβόλαια» άνοιγε με έξι κλειστά chips και
 // τη γραμμή «Διάλεξε κατηγορία για να δεις το συμβόλαιό σου»: τρία κλικ και μια
 // άδεια οθόνη πριν ο ιδιοκτήτης δει οτιδήποτε δικό του.
-import { contractOverview, contractKindOf, totalMonthly, CONTRACT_KINDS, CONTRACT_EMPTY_HINT } from './overview'
+import { contractOverview, contractKindOf, totalMonthly, CONTRACT_KINDS, CONTRACT_EMPTY_HINT, CONTRACT_LABEL, CONTRACT_CHIP } from './overview'
 import type { LedgerEntry } from '../expenses/ledger'
 
 let pass = 0, fail = 0
@@ -47,6 +47,24 @@ const CUR = ['2026-04', '2026-05', '2026-06', '2026-07']
   ok('το ρεύμα είναι γνωστό', cards[0].known)
   ok('τα υπόλοιπα όχι', cards.slice(1).every(c => !c.known))
   ok('και τα άγνωστα δεν εφευρίσκουν ποσό', cards.slice(1).every(c => c.monthly === null))
+}
+
+// ═══ Η ΣΕΙΡΑ ΕΙΝΑΙ Η ΣΗΜΑΣΙΑ (24/12/2026) ═══════════════════════════════
+// Πρώτα οι λογαριασμοί που έρχονται σε κάθε σπίτι και κοστίζουν περισσότερο
+// (ρεύμα, νερό, θέρμανση), μετά ό,τι μοιράζεται η πολυκατοικία, μετά τα
+// συμβόλαια με πάροχο που διαλέγεις, στο τέλος τα προαιρετικά και τα λοιπά.
+eq('η σειρά της οθόνης, κατά σημασία', [...CONTRACT_KINDS],
+  ['electricity', 'water', 'gas', 'common', 'internet', 'insurance', 'subscriptions', 'services'])
+// ΟΙ ΟΚΤΩ «ΠΡΟΣΘΕΣΕ» ΣΕ ΜΙΑ ΓΡΑΜΜΗ. Με τα πλήρη ονόματα («Θέρμανση και φυσικό
+// αέριο», «Τέλη και λοιπές υπηρεσίες») έπιαναν 1.140 εικονοστοιχεία και
+// έσπαγαν σε δύο σειρές. Το κουμπί λέει μία-δύο λέξεις· το πλήρες όνομα μένει
+// στον τίτλο του πάνελ που ανοίγει και στο όνομα του κουμπιού για τον αναγνώστη.
+{
+  const chips = CONTRACT_KINDS.map(k => CONTRACT_CHIP[k])
+  ok(`κάθε κουμπί ως 12 χαρακτήρες (${Math.max(...chips.map(c => c.length))})`, chips.every(c => c.length > 0 && c.length <= 12))
+  eq('κανένα δύο φορές', new Set(chips).size, CONTRACT_KINDS.length)
+  ok('κάθε σύντομο είναι αρχή του πλήρους ή λέξη του', CONTRACT_KINDS.every(k =>
+    CONTRACT_LABEL[k].toLocaleLowerCase('el').includes(CONTRACT_CHIP[k].toLocaleLowerCase('el'))))
 }
 
 // ═══ Η ΚΑΘΕ ΚΕΝΗ ΚΑΡΤΑ ΛΕΕΙ ΤΟ ΔΙΚΟ ΤΗΣ ═══════════════════════════════

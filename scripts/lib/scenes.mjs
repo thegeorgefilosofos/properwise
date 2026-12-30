@@ -15,11 +15,11 @@
 export const SCENES = [
   'overview', 'portfolio', 'cash', 'rent', 'inbox', 'ledger', 'finances', 'checklist',
   'modal', 'select', 'compare', 'loan', 'loanAdvisor', 'pricing', 'bills', 'contacts',
-  'wizard', 'propEdit', 'propEditBasics', 'propEditMoney', 'roi', 'roi-pro', 'tenant', 'scan', 'scanReview', 'accounting', 'accounting-pro', 'accounting-owner',
+  'wizard', 'tenantQuick', 'propEdit', 'propEditBasics', 'propEditMoney', 'roi', 'roi-pro', 'tenant', 'scan', 'scanReview', 'accounting', 'accounting-pro', 'accounting-owner',
   'budget', 'budgetPro',
   'calendar', 'calendarDay', 'clients', 'documents', 'inventory', 'settings', 'settingsPro',
   'billing', 'branding', 'referral', 'referralPro', 'plan', 'planReno', 'planSale',
-  'myaade', 'myaadeReview', 'myaadeDone', 'myaadeError',
+  'myaade', 'myaadeReview', 'myaadeDone', 'myaadeError', 'sheetPick', 'sheetAsk', 'sheetReview',
   // Η μαζική καταχώρηση από Ε9 ή πράξη ΕΝΦΙΑ (09/11/2026).
   'bulkWizard', 'bulkE9', 'bulkMany', 'bulkPlan', 'bulkWrongDoc',
   // Τα λογιστικά γραφεία (scripts/perf-bench/firms.tsx).
@@ -36,6 +36,8 @@ export const SCENES = [
   'overviewFirmNotice',
   // Η Επισκόπηση με «Διόρθωση» (CorrectionNotice.tsx, lib/legal/corrections.ts).
   'overviewCorrection',
+  // Η αρχική του ιδιοκτήτη στον απλό χώρο: τα τέσσερα και το επόμενο βήμα (OwnerHome.tsx).
+  'overviewOwner',
   // «Σήμερα» στην κορυφή της Επισκόπησης, με τις τρεις μορφές γραμμής (η ήρεμη γραμμή, todayCalm, είναι πολύ λίγο κείμενο για σκηνή).
   'todayActions',
   // myDATA μέσω λογιστή (scripts/perf-bench/mydata.tsx): η κάρτα του λογιστή σε

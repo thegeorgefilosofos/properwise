@@ -33,7 +33,7 @@ export const CHROME_EN = {
     start: 'Start',
   },
   foot: {
-    about: ['ENFIA, rents and deadlines for every property in Greece.', 'For owners, property managers and accountants.'] as [string, string],
+    about: ['ENFIA, rents and deadlines in Greece.', 'For owners, managers and accountants.'] as [string, string],
     product: 'Product', home: 'Home', pricing: 'Plans and pricing', accountants: 'For accountants', faq: 'FAQ',
     guides: 'Guides',
     // Τα ίδια τέσσερα θέματα με την ελληνική στήλη (app/PublicChrome.tsx,
@@ -50,12 +50,14 @@ export const CHROME_EN = {
     trust: 'Trust',
     trustLinks: [
       ['/trust', 'About us'],
-      ['/privacy', 'Privacy'],
+      ['/methodologia', 'How we calculate'],
       ['/terms', 'Terms of use'],
       ['/trust#epikoinonia', 'Contact'],
     ] as L[],
+    privacy: ['/privacy', 'Privacy'] as L,
     withdraw: 'Withdraw from your contract here',
     siteMap: ['/xartis', 'Site map'] as L,
+    whatsNew: ['/nea', 'What’s new'] as L,
     social: (net: string, newTab: boolean) => newTab ? `PROPERWISE on ${net} (opens in a new tab)` : `PROPERWISE on ${net}`,
   },
 };

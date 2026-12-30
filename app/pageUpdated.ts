@@ -46,7 +46,7 @@ import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { PURCHASE_SOURCES_CHECKED } from '@/lib/tools/exodaAgoras';
 import { E2_GUIDE_CHECKED } from '@/lib/tools/e2Odigos';
 import { MORTGAGE_PAGE_UPDATED } from '@/lib/tools/stegastiko';
-import { regulated } from '@/lib/legal/validity';
+import { RENO_PAGE_UPDATED } from '@/lib/tools/renoDate';
 
 /** Μητρώο χωρίς ημερομηνία ελέγχου σπάει το χτίσιμο, δεν γίνεται σιωπηλά «καμία». */
 function checked(iso: string | null, what: string): string {
@@ -61,9 +61,8 @@ const TOOL_LIMIT = { '/ypologismos-forou-enoikion': 'rent', '/ypologismos-enfia'
 export type StampedTool = keyof typeof TOOL_LIMIT;
 
 /** Ο έλεγχος των ορίων ενός υπολογιστή: η «Νομική βάση» ελέγχθηκε τότε. */
-export function limitsChecked(path: StampedTool): string {
-  const k = TOOL_LIMIT[path];
-  return checked(taxLimitAsOf(k).checkedAt, k);
+export function limitsChecked(path: StampedTool): string | null {
+  return taxLimitAsOf(TOOL_LIMIT[path]).checkedAt;
 }
 
 /** Η τελευταία αλλαγή περιεχομένου (σελίδα ή μηχανή), ή `null` όταν δεν έχει οριστεί. */
@@ -74,7 +73,9 @@ export function contentUpdated(path: StampedTool): string | null {
 /** Η ημερομηνία της σελίδας: η νεότερη από τον έλεγχο των ορίων και την αλλαγή περιεχομένου. */
 function toolDate(path: StampedTool): string {
   const c = contentUpdated(path), l = limitsChecked(path);
-  return c && c > l ? c : l;
+  // Ομάδα που η πηγή της μόλις άλλαξε δεν έχει ακόμη `checkedAt` στο μητρώο: τότε
+  // μετρά η αλλαγή περιεχομένου. Χωρίς καμία από τις δύο το build σπάει.
+  return checked(c && (!l || c > l) ? c : l, path);
 }
 
 export const PAGE_UPDATED = {
@@ -95,6 +96,9 @@ export const PAGE_UPDATED = {
   '/nea': '2026-12-21',
   // Για τον Τύπο: ίδια με το TYPOS_UPDATED του app/typos/path.ts (το ελέγχει το app/typos/view.test.ts).
   '/typos': '2026-12-22',
+  // «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (app/spiti-mou-3/view.tsx): μέσος όρος τριετίας και χωριστή ερώτηση για
+  // παιδί με αναπηρία (27/12/2026).
+  '/spiti-mou-3': '2026-12-27',
   // Τα έξοδα αγοράς: η ημέρα που ελέγχθηκαν οι πηγές τους στο κείμενο των ΦΕΚ,
   // από τη μηχανή τους. Ο φόρος μεταβίβασης έχει και δικό του μητρώο ισχύος
   // (`transfer-tax`, lib/legal/validity.ts), όχι κλειδί στο lib/facts/taxLimits.
@@ -105,8 +109,8 @@ export const PAGE_UPDATED = {
   // πλαίσιο των πηγών, όπως οι άλλοι υπολογιστές. Το μέσο επιτόκιο κρατά τη
   // δική του ημερομηνία δίπλα στην τιμή.
   '/ypologismos-stegastikou-daneiou': MORTGAGE_PAGE_UPDATED,
-  // ── Η ΕΚΠΤΩΣΗ ΑΝΑΚΑΙΝΙΣΗΣ: Ο ΕΛΕΓΧΟΣ ΤΟΥ ΜΗΤΡΩΟΥ ΙΣΧΥΟΣ (renovation-39b) ───────
-  '/ypologismos-ekptosis-anakainisis': checked(regulated('renovation-39b').checkedAt, 'renovation-39b'),
+  // ── Η ΕΚΠΤΩΣΗ ΑΝΑΚΑΙΝΙΣΗΣ: Η ΤΕΛΕΥΤΑΙΑ ΑΛΛΑΓΗ ΤΗΣ ΣΕΛΙΔΑΣ (lib/tools/reno.ts) ────
+  '/ypologismos-ekptosis-anakainisis': RENO_PAGE_UPDATED,
   // ── ΤΟ Ε2: ΟΙ ΠΗΓΕΣ ΤΟΥ ΟΔΗΓΟΥ (lib/tools/e2Odigos.ts) ───────────────────────
   '/symplirosi-e2': E2_GUIDE_CHECKED,
 

@@ -96,7 +96,12 @@ export function useYearReady({ userId, year, properties, rent, docs }: {
  * ήσυχες γραμμές (η αρχική). Χωρίς αυτό, όλα γραμμές (η Λογιστική, που έχει
  * δικό της κύριο κουμπί). Το `aside` κάθεται δεξιά από τη γραμμή.
  */
-export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true, label: labelIn, compact = false, currentId }: {
+export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true, label: labelIn, compact = false, currentId, attention = true }: {
+  /**
+   * Η γραμμή προσοχής της σύντομης μορφής. Στον απλό χώρο το ίδιο βήμα το λέει ήδη
+   * το «Επόμενο βήμα» από κάτω· δύο φορές το ίδιο, σε δύο σημεία, είναι θόρυβος.
+   */
+  attention?: boolean
   r: YearReady
   onFix: (item: ReadyItem) => void
   primary?: boolean
@@ -111,7 +116,7 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
 }) {
   const E = useAppEn('accounting')?.meter
   const label = labelIn ?? (E ? E.label : 'Έτοιμη για τον λογιστή')
-  if (compact) return <YearReadyCompact r={r} onFix={onFix} label={label} currentId={currentId} />
+  if (compact) return <YearReadyCompact r={r} onFix={onFix} label={label} currentId={currentId} attention={attention} />
   const [first, ...rest] = r.items
   const rows = primary ? rest : r.items
   const list = <ReadyList items={rows} onFix={onFix} />
@@ -154,8 +159,8 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
 // η χρονιά σε μία κλειστή σειρά με μικρό δακτύλιο. Ανοιχτή, δείχνει όλα τα
 // βήματα, πρώτα αυτού του ακινήτου, μετά των άλλων. Κανένα βήμα δεν χάνεται.
 // ═══════════════════════════════════════════════════════════════════════════
-function YearReadyCompact({ r, onFix, label, currentId }: {
-  r: YearReady; onFix: (item: ReadyItem) => void; label: string; currentId?: string
+function YearReadyCompact({ r, onFix, label, currentId, attention: withAttention = true }: {
+  r: YearReady; onFix: (item: ReadyItem) => void; label: string; currentId?: string; attention?: boolean
 }) {
   const E = useAppEn('accounting')?.meter
   const [open, setOpen] = useState(false)
@@ -163,7 +168,7 @@ function YearReadyCompact({ r, onFix, label, currentId }: {
   const others = r.items.filter(i => i.propertyId && i.propertyId !== currentId)
   const otherCount = new Set(others.map(i => i.propertyId)).size
   const direct = mine[0] ?? (others.length === 1 ? others[0] : undefined)
-  const attention = direct
+  const attention = !withAttention ? null : direct
     ? { text: direct.label, act: () => onFix(direct) }
     : otherCount > 0
       ? { text: E ? E.othersNeed(otherCount) : otherCount === 1 ? '1 ακίνητο θέλει προσοχή' : `${otherCount} ακίνητα θέλουν προσοχή`, act: () => setOpen(true) }

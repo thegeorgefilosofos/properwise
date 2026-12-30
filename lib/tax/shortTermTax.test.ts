@@ -52,6 +52,16 @@ ok('μονοκατοικία >80τμ → εξαίρεση (0)', shortTermYearSum
 // η ιδιότητα/αριθμός ακινήτων, όχι τα τ.μ.)
 ok('διαμέρισμα >80τμ φυσ. πρόσωπο → εξαίρεση (0)', shortTermYearSummary(stays, 2026, { sqm: 120 }).municipalTax === 0);
 // άνω των 2 ακινήτων → όχι εξαίρεση (0,5% × 1500 = 7,5), ανεξαρτήτως τ.μ.
+// ΤΡΙΑ Ή ΠΕΡΙΣΣΟΤΕΡΑ: επιχειρηματικό εισόδημα (άρθρο 39Α ΚΦΕ, ν. 5073/2023 άρθρο
+// 27, ΦΕΚ Α΄ 204/2023 σελ. 6360). Η κλίμακα ενοικίων και το 5% δεν ισχύουν.
+{
+  const biz = shortTermYearSummary(stays, 2026, { sqm: 60, propertyCount: 3 });
+  ok('3 ακίνητα → επιχειρηματικό, χωρίς φόρο με κλίμακα ενοικίων', biz.businessIncome === true && biz.incomeTax === 0 && biz.effectiveRate === 0);
+  ok('εταιρεία με ένα → επιχειρηματικό', shortTermYearSummary(stays, 2026, { propertyCount: 1, individual: false }).businessIncome === true);
+  const two = shortTermYearSummary(stays, 2026, { sqm: 60, propertyCount: 2 });
+  ok('2 ακίνητα → κλίμακα ενοικίων', two.businessIncome === false && two.incomeTax > 0);
+  ok('πριν το 2024 ο κανόνας δεν ίσχυε', shortTermYearSummary(stays, 2023, { propertyCount: 3 }).businessIncome === false);
+}
 ok('>2 ακίνητα → 0,5% = 7,5', shortTermYearSummary(stays, 2026, { sqm: 60, propertyCount: 3 }).municipalTax === 7.5);
 // ΣΤΟ ΧΕΡΙ: μεικτά 1.500 → φορολογητέα βάση 1.500 × 0,95 = 1.425· κλιμάκιο 15%
 // (≤12.000) → φόρος 1.425 × 0,15 = 213,75. Τέλος παρεπ. 1.500 × 0,005 = 7,50.
@@ -60,9 +70,9 @@ ok('>2 ακίνητα → 0,5% = 7,5', shortTermYearSummary(stays, 2026, { sqm: 
 // ανάλυση). Το ακαθάριστο των 1.500 έχει το τέλος ΜΕΣΑ και δεν υπάρχει
 // καταγεγραμμένη είσπραξη (collectedLevy = 0), ενώ οφείλονται 52€. Άρα το
 // ακάλυπτο ΤΑΚΚ είναι 52 και φεύγει από τα καθαρά — μία φορά, όχι δύο.
-// Καθαρά = 1.500 − 213,75 − 7,50 − 52 = 1.226,75.
+// Με 3 ακίνητα ο φόρος δεν υπολογίζεται (επιχειρηματικό): 1.500 − 7,50 − 52 = 1.440,50.
 const sumMuni = shortTermYearSummary(stays, 2026, { sqm: 60, propertyCount: 3 });
-ok('net αφαιρεί τέλος παρεπ.', near(sumMuni.net, 1226.75));
+ok('net αφαιρεί τέλος παρεπ.', near(sumMuni.net, 1440.5));
 ok('ακάλυπτο ΤΑΚΚ = 52 (οφείλεται 52, εισπράχθηκε 0)', sumMuni.levyShortfall === 52 && sum.levyShortfall === 52);
 ok('φόρος = κλίμακα(95% × 1500), τεκμαρτή έκπτωση 5%', near(sum.incomeTax, rentalIncomeTax(1500 * 0.95)) && near(sum.incomeTax, 213.75));
 // Χωρίς τέλος παρεπ. (εξαίρεση): 1.500 − 213,75 − 52 = 1.234,25.
@@ -142,9 +152,9 @@ ok('καθαρά = 823,20 — το ΤΑΚΚ ΜΙΑ φορά, όχι δύο', nea
 ok('καθαρά = τι πλήρωσε ο επισκέπτης − ΤΑΚΚ − φόρος', near(lo.net, 1000 - 40 - lo.incomeTax));
 ok('τα καθαρά ΔΕΝ είναι 783,20 (διπλή αφαίρεση ΤΑΚΚ)', !near(lo.net, 783.20));
 ok('τίποτα ακάλυπτο: οφείλονται 40, εισπράχθηκαν 40', lo.levyShortfall === 0);
-// Με τέλος παρεπιδημούντων (3 ακίνητα): 960 × 0,005 = 4,80 → 960 − 136,80 − 4,80 = 818,40
+// Με τέλος παρεπιδημούντων (3 ακίνητα): 960 × 0,005 = 4,80 → 960 − 4,80 = 955,20, πριν από τον φόρο
 const loMuni = shortTermYearSummary(levyOnce, 2026, { sqm: 60, propertyCount: 3 });
-ok('τέλος παρεπ. = 4,80 και αφαιρείται μία φορά', loMuni.municipalTax === 4.80 && near(loMuni.net, 818.40));
+ok('τέλος παρεπ. = 4,80 και αφαιρείται μία φορά', loMuni.municipalTax === 4.80 && near(loMuni.net, 955.20));
 
 // ═══ ΚΑΙ Η ΑΝΤΙΘΕΤΗ ΤΡΥΠΑ: ΤΟ ΤΕΛΟΣ ΠΟΥ ΔΕΝ ΧΡΕΩΘΗΚΕ ΠΟΤΕ ══════════════════
 // Η πρώτη διόρθωση έσβησε το `− levy` υποθέτοντας ότι το τέλος είναι ΠΑΝΤΑ ήδη
@@ -292,7 +302,14 @@ ok('η προμήθεια δεν αγγίζει το δηλωτέο ακαθάρ
     check_in: '2024-06-01', check_out: '2024-06-05', nights: 4,
     gross_guest_paid: 400, climate_levy: 8, channel: 'booking',
   }];
-  ok('χρήση 2024 → το καθεστώς του τέλους σημαδεύεται', shortTermYearSummary(st, 2024).levyRegimeAssumed === true);
+  // Άρθρο 30 ν. 5073/2023 (ΦΕΚ Α΄ 204/11.12.2023, σελ. 6363): 1,50€ και 0,50€·
+  // μονοκατοικία άνω των 80 τ.μ. 10€ και 4€· υψηλή περίοδος από τον ΜΑΡΤΙΟ.
+  ok('χρήση 2024: 4 νύχτες Ιουνίου = 6€', shortTermYearSummary(st, 2024).levy === 6);
+  ok('χρήση 2024: μονοκατοικία 120 τ.μ. = 40€', shortTermYearSummary(st, 2024, { sqm: 120, isHouse: true }).levy === 40);
+  const mar: TaxStay[] = [{ check_in: '2024-03-10', check_out: '2024-03-14', nights: 4, gross_guest_paid: 400, channel: 'booking' }];
+  ok('χρήση 2024: ο Μάρτιος είναι υψηλή περίοδος', shortTermYearSummary(mar, 2024).levy === 6);
+  ok('χρήση 2024 → δεν σημαδεύεται, έχει τον δικό της πίνακα', shortTermYearSummary(st, 2024).levyRegimeAssumed === false);
+  ok('χρήση 2023 → σημαδεύεται', shortTermYearSummary(st, 2023).levyRegimeAssumed === true);
   ok('χρήση 2025 → δεν σημαδεύεται', shortTermYearSummary(st, 2025).levyRegimeAssumed === false);
   ok('χρήση 2026 → δεν σημαδεύεται', shortTermYearSummary(st, 2026).levyRegimeAssumed === false);
 }

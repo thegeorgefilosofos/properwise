@@ -30,6 +30,7 @@
 import { rentalIncomeTax, marginalRate, rentalBracketsForYear } from '@/lib/billing/greekTax'
 import { presumptiveDeductionRateForYear } from '@/lib/billing/presumptive'
 import { parseAmount } from '@/lib/core/greek'
+import { roundHalfUp } from '@/lib/core/money'
 
 export interface YieldInput {
   /** Αξία του ακινήτου σήμερα, ή το τίμημα που θα δώσεις. */
@@ -109,8 +110,11 @@ export function propertyYield(input: YieldInput): YieldResult {
   const taxable = gross * (1 - rate)
   const otherTaxable = other * (1 - rate)
 
-  const tax = marginalTaxOn(taxable, otherTaxable, input.year)
-  const net = gross - tax - enfia - expenses
+  // ΣΤΟ ΛΕΠΤΟ, ΟΠΩΣ ΤΟΝ ΓΡΑΦΕΙ Η ΑΝΑΛΥΣΗ (έλεγχος υπολογιστών, 23/12/2026):
+  // 113€ × 6 έδιναν φόρο 96,615 και καθαρά που δεν έβγαιναν από την αφαίρεση
+  // των ποσών της οθόνης. Τα καθαρά είναι πια ακριβώς ενοίκιο − φόρος − ΕΝΦΙΑ − δαπάνες.
+  const tax = roundHalfUp(marginalTaxOn(taxable, otherTaxable, input.year), 2)
+  const net = roundHalfUp(gross - tax - enfia - expenses, 2)
 
   const grossYield = value > 0 ? gross / value : null
   const netYield = value > 0 ? net / value : null

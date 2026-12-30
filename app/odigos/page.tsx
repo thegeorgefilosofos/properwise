@@ -18,8 +18,7 @@ import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChr
 import { HubSection, HubLink } from '../HubParts';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
-import { LISTED_GUIDES, type GuideTopic } from './guides';
-import { TOPICS, topicAnchor } from '@/lib/core/topics';
+import { LISTED_GUIDES, GUIDE_GROUPS, guideAt } from './guides';
 import { PUBLIC_TOOLS, TOOLS_HUB } from '@/lib/core/publicTools';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
 import { FEED_PATH } from '@/lib/seo/feed';
@@ -29,7 +28,9 @@ import { FEED_PATH } from '@/lib/seo/feed';
 // Ίδιος στο H1, στο CollectionPage και στην κάρτα κοινοποίησης (app/og/share.ts).
 const TITLE = 'Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση';
 // Ο ορατός τίτλος, σύντομος (10/12/2026), όπως στο /ergaleia.
-const H1 = 'Οδηγοί για ιδιοκτήτες ακινήτων';
+// ΚΑΙ ΟΙ ΕΝΟΙΚΙΑΣΤΕΣ (27/12/2026): ο κόμβος έχει οδηγούς γι’ αυτούς (επιστροφή ενοικίου,
+// «Σπίτι μου») και ο τίτλος μιλούσε μόνο σε ιδιοκτήτες.
+const H1 = 'Οδηγοί για ιδιοκτήτες και ενοικιαστές';
 // ΕΛΕΓΕ ΤΕΣΣΕΡΑ ΘΕΜΑΤΑ ΕΝΩ ΟΙ ΟΔΗΓΟΙ ΕΙΝΑΙ ΠΕΡΙΣΣΟΤΕΡΟΙ. Η περιγραφή γράφτηκε
 // για τους πρώτους τέσσερις και έμεινε ίδια όσο ο κατάλογος μεγάλωνε· στα
 // αποτελέσματα αναζήτησης ο κόμβος έκρυβε τους μισούς. Το πλήθος έρχεται από
@@ -38,8 +39,8 @@ const H1 = 'Οδηγοί για ιδιοκτήτες ακινήτων';
 // (`LISTED_GUIDES`): ο οδηγός εκτός καταλόγου (`unlisted`, guides.ts) δεν
 // μπαίνει ούτε στις κάρτες ούτε στο ItemList.
 const DESC =
-  `${LISTED_GUIDES.length} οδηγοί για ιδιοκτήτες: φόρος ενοικίων, ΕΝΦΙΑ, βραχυχρόνια, μισθώσεις, κληρονομιά, `
-  + 'γονική παροχή και στεγαστικό. Με πηγές και παραδείγματα σε ευρώ.';
+  `${LISTED_GUIDES.length} οδηγοί για ιδιοκτήτες και ενοικιαστές: φόρος ενοικίων, επιστροφή ενοικίου, ΕΝΦΙΑ, βραχυχρόνια, `
+  + 'κληρονομιά και στεγαστικό. Με πηγές και παραδείγματα.';
 const URL = siteUrl('/odigos');
 
 // ═══ ΟΙ ΟΜΑΔΕΣ ΤΟΥ ΚΟΜΒΟΥ (27.10.2026) ════════════════════════════════════
@@ -61,31 +62,37 @@ const tool = (href: string, text: string) => {
   return <HubLink href={t.href}>{text}</HubLink>;
 };
 
-// Τα ονόματα και η σειρά των θεμάτων ζουν στο lib/core/topics.ts, κοινά με τον
-// κόμβο των εργαλείων· εδώ μόνο η εισαγωγή του κάθε θέματος για τους οδηγούς.
-const LEDES: Record<GuideTopic, ReactNode> = {
-  // ΜΙΑ ΠΡΟΤΑΣΗ ΑΝΑ ΘΕΜΑ (10/12/2026): οι κάρτες από κάτω λένε τα υπόλοιπα.
-  enoikia: <>
-    Η φορολογία του ενοικίου, η τεκμαρτή έκπτωση, το όριο αναπροσαρμογής και η βραχυχρόνια, με τον{' '}
-    {tool('/ypologismos-forou-enoikion', 'υπολογισμό φόρου ενοικίων')} και τη{' '}
-    {tool('/vraxyxronia-i-makroxronia', 'σύγκριση βραχυχρόνιας και μακροχρόνιας')} για τα ποσά.
+// ΟΜΑΔΕΣ ΜΕ ΒΑΣΗ ΤΗΝ ΚΑΤΑΣΤΑΣΗ ΤΟΥ ΑΝΑΓΝΩΣΤΗ (27/12/2026). Τα ονόματα, η σειρά και οι
+// οδηγοί κάθε ομάδας ζουν στο `GUIDE_GROUPS` (guides.ts)· εδώ μόνο η εισαγωγή της
+// καθεμιάς, με τον υπολογιστή της. ΜΙΑ ΠΡΟΤΑΣΗ ΑΝΑ ΟΜΑΔΑ (10/12/2026): οι κάρτες
+// από κάτω λένε τα υπόλοιπα.
+const LEDES: Record<string, ReactNode> = {
+  'thema-enoikiastes': <>
+    Για ενοικιαστές και φοιτητές, με τον{' '}
+    {tool('/ypologismos-stegastikou-daneiou', 'υπολογισμό στεγαστικού δανείου')} για όποιον θέλει να αγοράσει.
   </>,
-  enfia: <>
-    Ο ΕΝΦΙΑ, οι δόσεις του, οι προθεσμίες της χρονιάς και η έκπτωση ανακαίνισης, με τον{' '}
+  'thema-enoikia': <>
+    Από τη δήλωση της μίσθωσης ως το καθαρό ποσό, με τον{' '}
+    {tool('/ypologismos-forou-enoikion', 'υπολογισμό φόρου ενοικίων')}.
+  </>,
+  'thema-vraxyxronia': <>
+    Πρώτα οι κανόνες και μετά το κόστος, με τη{' '}
+    {tool('/vraxyxronia-i-makroxronia', 'σύγκριση βραχυχρόνιας και μακροχρόνιας')}.
+  </>,
+  'thema-enfia': <>
+    Από τη δήλωση στην πληρωμή, με τον{' '}
     {tool('/ypologismos-enfia', 'υπολογισμό ΕΝΦΙΑ')} για ένα συγκεκριμένο ακίνητο.
   </>,
-  agora: <>
-    Η δόση, τα προγράμματα «Σπίτι μου» και η καθαρή απόδοση, με τον{' '}
-    {tool('/ypologismos-stegastikou-daneiou', 'υπολογισμό στεγαστικού δανείου')}, την{' '}
-    {tool('/kathari-apodosi', 'καθαρή απόδοση')} και τη{' '}
-    {tool('/sygkrisi-timologion-revmatos', 'σύγκριση τιμολογίων ρεύματος')}.
+  'thema-agora': <>
+    Αγορά, γονική παροχή, κληρονομιά και ιδιοκτήτες στο εξωτερικό, με τα{' '}
+    {tool('/exoda-agoras-akinitou', 'έξοδα αγοράς ακινήτου')}.
   </>,
 };
 
-/** Οι οδηγοί κάθε θέματος, με τη σειρά του καταλόγου· θέμα χωρίς οδηγό δεν εμφανίζεται. */
-const GROUPS = TOPICS
-  .map(t => ({ id: t.id, title: t.title, lede: LEDES[t.id], guides: LISTED_GUIDES.filter(g => g.topic === t.id) }))
-  .filter(t => t.guides.length > 0);
+/** Οι ομάδες με τους οδηγούς τους, στη σειρά του `GUIDE_GROUPS` (η πληρότητά τους ελέγχεται στο guides.test.ts). */
+const GROUPS = GUIDE_GROUPS.map(x => ({ id: x.id, title: x.title, lede: LEDES[x.id], guides: x.guides.map(guideAt) }));
+/** Οι οδηγοί με τη σειρά που τους δείχνει ο κόμβος. */
+const SHOWN = GROUPS.flatMap(x => x.guides);
 
 
 const BASE_META = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('odigos') });
@@ -108,7 +115,7 @@ const jsonLd = {
       url: URL,
       mainEntity: {
         '@type': 'ItemList',
-        itemListElement: LISTED_GUIDES.map((g, i) => ({
+        itemListElement: SHOWN.map((g, i) => ({
           '@type': 'ListItem',
           position: i + 1,
           url: siteUrl(g.href),
@@ -154,11 +161,11 @@ export default function Page() {
             του θέματος είναι H2 και ο τίτλος κάθε κάρτας H3, ώστε το διάγραμμα
             επικεφαλίδων να λέει θέμα και οδηγό. */}
         {GROUPS.map(t => (
-          <HubSection key={t.id} id={topicAnchor(t.id)} title={t.title} lede={t.lede} items={t.guides} />
+          <HubSection key={t.id} id={t.id} title={t.title} lede={t.lede} items={t.guides} />
         ))}
       </main>
 
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

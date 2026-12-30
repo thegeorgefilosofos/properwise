@@ -17,6 +17,7 @@ import { reportHead, reportHeader, reportSection, reportRow, reportKpi, reportDi
 import { generateReportPdf, pEur, pSigned, pPct, type PdfReportModel, type PdfSection, type PdfRow } from '@/lib/pdf/pdfReport';
 import { issueDocument } from '@/lib/documents/issue';
 import { INK_FAINT, INK_MUTED } from '@/lib/print/ink';
+import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
 import { fpRate, grDateOf } from '@/lib/core/format';
 import { FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT } from '@/lib/billing/greekTax';
 import { breakEvenText, type SensitivityRow } from './model';
@@ -32,14 +33,16 @@ export interface RoiReport {
   canInvest: boolean; deal: DealResult; lev: LeverageResult; holdYears: string; scenarios: SensitivityRow[];
   breakEvenOcc: number | null; occEff: number; adrEff: number; nVal: number; nRent: number;
   apprTouched: boolean; apprRef: { pct: number; fromYear: number; toYear: number; years: number };
-  rentsBank: boolean; levyToGuest: boolean; portfolioTax: ConsolidatedRentTax; opexPctOfRent: number;
+  rentsBank: boolean; levyToGuest: boolean;
+  /** Επιχειρηματική βραχυχρόνια: ο φόρος δεν υπολογίζεται και η αναφορά γράφει το γιατί. */
+  strBusinessNote?: string; portfolioTax: ConsolidatedRentTax; opexPctOfRent: number;
   ltv: string; loanRate: string; nLoanYears: number; nSellCosts: number;
   cmpYears: string; compare: ComparisonRow[];
 }
 
 // Εξαγωγή επαγγελματικής αναφοράς PDF (μέσω παραθύρου εκτύπωσης· escape όλων των τιμών).
 export function printRoiReport(r: RoiReport): void {
-  const { branding, pName, regimeLabel, term, reg, pSqm, grossAnnual, effOpex, annualTax, y, nAppr, nOpex, stCosts, stCostsLabel, consolidated, netLabel, grade, stRef, canInvest, deal, lev, holdYears, scenarios, breakEvenOcc, occEff, adrEff, nVal, nRent, apprTouched, apprRef, rentsBank, levyToGuest, portfolioTax, opexPctOfRent, ltv, loanRate, nLoanYears, nSellCosts, cmpYears, compare } = r;
+  const { branding, pName, regimeLabel, term, reg, pSqm, grossAnnual, effOpex, annualTax, y, nAppr, nOpex, stCosts, stCostsLabel, consolidated, netLabel, grade, stRef, canInvest, deal, lev, holdYears, scenarios, breakEvenOcc, occEff, adrEff, nVal, nRent, apprTouched, apprRef, rentsBank, levyToGuest, portfolioTax, strBusinessNote, opexPctOfRent, ltv, loanRate, nLoanYears, nSellCosts, cmpYears, compare } = r;
   const name = pName.trim() || 'Ακίνητο';
   const num2 = (n: number) => fn(n, 2);
   // Παράγωγα μεγέθη κατάστασης αποτελεσμάτων.
@@ -58,15 +61,15 @@ export function printRoiReport(r: RoiReport): void {
     R('Λειτουργικά έξοδα ακινήτου', rSigned(-nOpex)),
     ...(term === 'short' && stCosts > 0 ? [R(stCostsLabel, rSigned(-stCosts))] : []),
     R('Καθαρά λειτουργικά έσοδα (NOI)', rEur(noi), 'sub'),
-    R(consolidated ? 'Μερίδιο φόρου εισοδήματος (προοδευτικός στο σύνολο των ακινήτων)' : 'Φόρος εισοδήματος', rSigned(-annualTax)),
-    R('Καθαρό αποτέλεσμα μετά τον φόρο', rEur(afterTax), 'result'),
+    ...(strBusinessNote && !(annualTax > 0) ? [] : [R(strBusinessNote ? STR_BUSINESS_LABELS.longTax : consolidated ? 'Μερίδιο φόρου εισοδήματος (προοδευτικός στο σύνολο των ακινήτων)' : 'Φόρος εισοδήματος', rSigned(-annualTax))]),
+    R(strBusinessNote ? STR_BUSINESS_LABELS.net : 'Καθαρό αποτέλεσμα μετά τον φόρο', rEur(afterTax), 'result'),
   ].join('');
 
   // Δείκτες απόδοσης.
   const yieldRows = [
     R('Μεικτή απόδοση', rPct(y.grossYield)),
     R(netLabel, rPct(y.netYield)),
-    R(YIELD_LABELS.net_after_tax, rPct(y.netYieldAfterTax)),
+    R(YIELD_LABELS.net_after_tax, strBusinessNote ? STR_BUSINESS_LABELS.omitted : rPct(y.netYieldAfterTax)),
     R('Εκτιμώμενη ετήσια ανατίμηση', rPct(nAppr)),
     R('Ενδεικτική συνολική απόδοση (καθαρή + ανατίμηση)', rPct(totalReturn), 'sub'),
     R('Βαθμός απόδοσης', `${grade.grade} · ${grade.score}/100`, 'sub'),
@@ -114,7 +117,7 @@ export function printRoiReport(r: RoiReport): void {
     ...(term === 'short'
       ? [`Τέλος ανθεκτικότητας: ${levyToGuest ? 'χρεώνεται στον επισκέπτη, δεν βαραίνει τα καθαρά' : 'δεν χρεώνεται στον επισκέπτη, βγαίνει από την τσέπη του ιδιοκτήτη'}`]
       : []),
-    ...(consolidated ? [`Φόρος: μερίδιο από τον προοδευτικό φόρο ${portfolioTax.count} ακινήτων (σύνολο ενοικίων ${rEur(portfolioTax.totalAnnualRent)}, συνολικός φόρος ${rEur(portfolioTax.totalTax)})`] : []),
+    ...(strBusinessNote ? [strBusinessNote] : consolidated ? [`Φόρος: μερίδιο από τον προοδευτικό φόρο ${portfolioTax.count} ακινήτων (σύνολο ενοικίων ${rEur(portfolioTax.totalAnnualRent)}, συνολικός φόρος ${rEur(portfolioTax.totalTax)})`] : []),
     `Λειτουργικά έξοδα: ${rPct(opexPctOfRent)} των εσόδων (${rEur(effOpex)})`,
     ...(canInvest ? [`Χρηματοδότηση: δάνειο ${rPct(parseFloat(ltv) || 0)} της αξίας, επιτόκιο ${rPct(parseFloat(loanRate) || 0)}, διάρκεια ${nLoanYears} έτη, ορίζοντας κατοχής ${parseInt(holdYears)} έτη, κόστη πώλησης ${rPct(nSellCosts)} (πλευρά πωλητή)`] : []),
     `Δεδομένα αναφοράς αγοράς: ${MARKET_DATA_ASOF}`,
@@ -155,7 +158,7 @@ export function printRoiReport(r: RoiReport): void {
 // Το `genOfficial` και το μήνυμα αποτυχίας μένουν στην καρτέλα: εδώ μια
 // αποτυχία πετά προς τα έξω, όπως πετούσε μέσα στο `try` της.
 export async function officialRoiReport(supabase: Parameters<typeof issueDocument>[0], r: RoiReport): Promise<void> {
-  const { branding, pName, regimeLabel, term, reg, pSqm, grossAnnual, effOpex, annualTax, y, nAppr, nOpex, stCosts, stCostsLabel, consolidated, netLabel, grade, stRef, canInvest, deal, lev, holdYears, scenarios, breakEvenOcc, occEff, adrEff, nVal, nRent, apprTouched, apprRef, rentsBank, levyToGuest, portfolioTax, opexPctOfRent, ltv, loanRate, nLoanYears, nSellCosts, cmpYears, compare } = r;
+  const { branding, pName, regimeLabel, term, reg, pSqm, grossAnnual, effOpex, annualTax, y, nAppr, nOpex, stCosts, stCostsLabel, consolidated, netLabel, grade, stRef, canInvest, deal, lev, holdYears, scenarios, breakEvenOcc, occEff, adrEff, nVal, nRent, apprTouched, apprRef, rentsBank, levyToGuest, portfolioTax, strBusinessNote, opexPctOfRent, ltv, loanRate, nLoanYears, nSellCosts, cmpYears, compare } = r;
   const name = pName.trim() || 'Ακίνητο';
   const num2 = (n: number) => fn(n, 2);
   const noi = grossAnnual - effOpex;            // καθαρά λειτουργικά έσοδα
@@ -193,7 +196,7 @@ export async function officialRoiReport(supabase: Parameters<typeof issueDocumen
   ...(term === 'short'
     ? [`Τέλος ανθεκτικότητας: ${levyToGuest ? 'χρεώνεται στον επισκέπτη, δεν βαραίνει τα καθαρά' : 'δεν χρεώνεται στον επισκέπτη, βγαίνει από την τσέπη του ιδιοκτήτη'}`]
     : []),
-    ...(consolidated ? [`Φόρος: μερίδιο από τον προοδευτικό φόρο ${portfolioTax.count} ακινήτων (σύνολο ενοικίων ${pEur(portfolioTax.totalAnnualRent)}, συνολικός φόρος ${pEur(portfolioTax.totalTax)})`] : []),
+    ...(strBusinessNote ? [strBusinessNote] : consolidated ? [`Φόρος: μερίδιο από τον προοδευτικό φόρο ${portfolioTax.count} ακινήτων (σύνολο ενοικίων ${pEur(portfolioTax.totalAnnualRent)}, συνολικός φόρος ${pEur(portfolioTax.totalTax)})`] : []),
     `Λειτουργικά έξοδα: ${pPct(opexPctOfRent)} των εσόδων (${pEur(effOpex)})`,
     ...(canInvest ? [`Χρηματοδότηση: δάνειο ${pPct(parseFloat(ltv) || 0)} της αξίας, επιτόκιο ${pPct(parseFloat(loanRate) || 0)}, διάρκεια ${nLoanYears} έτη, ορίζοντας κατοχής ${parseInt(holdYears)} έτη, κόστη πώλησης ${pPct(nSellCosts)} (πλευρά πωλητή)`] : []),
     `Δεδομένα αναφοράς αγοράς: ${MARKET_DATA_ASOF}`,
@@ -213,13 +216,13 @@ export async function officialRoiReport(supabase: Parameters<typeof issueDocumen
       { label: 'Λειτουργικά έξοδα ακινήτου', value: pSigned(-nOpex) },
       ...(term === 'short' && stCosts > 0 ? [{ label: stCostsLabel, value: pSigned(-stCosts) }] : []),
       { label: 'Καθαρά λειτουργικά έσοδα (NOI)', value: pEur(noi), kind: 'sub' },
-      { label: consolidated ? 'Μερίδιο φόρου εισοδήματος (προοδευτικός στο σύνολο των ακινήτων)' : 'Φόρος εισοδήματος', value: pSigned(-annualTax) },
-      { label: 'Καθαρό αποτέλεσμα μετά τον φόρο', value: pEur(afterTax), kind: 'result' },
+      ...(strBusinessNote && !(annualTax > 0) ? [] : [{ label: strBusinessNote ? STR_BUSINESS_LABELS.longTax : consolidated ? 'Μερίδιο φόρου εισοδήματος (προοδευτικός στο σύνολο των ακινήτων)' : 'Φόρος εισοδήματος', value: pSigned(-annualTax) }]),
+      { label: strBusinessNote ? STR_BUSINESS_LABELS.net : 'Καθαρό αποτέλεσμα μετά τον φόρο', value: pEur(afterTax), kind: 'result' },
     ] },
     { type: 'rows', title: 'Δείκτες απόδοσης', rows: [
       { label: 'Μεικτή απόδοση', value: pPct(y.grossYield) },
       { label: netLabel, value: pPct(y.netYield) },
-      { label: YIELD_LABELS.net_after_tax, value: pPct(y.netYieldAfterTax) },
+      { label: YIELD_LABELS.net_after_tax, value: strBusinessNote ? STR_BUSINESS_LABELS.omitted : pPct(y.netYieldAfterTax) },
       { label: 'Εκτιμώμενη ετήσια ανατίμηση', value: pPct(nAppr) },
       { label: 'Ενδεικτική συνολική απόδοση (καθαρή + ανατίμηση)', value: pPct(totalReturn), kind: 'sub' },
       { label: 'Βαθμός απόδοσης', value: `${grade.grade} · ${grade.score}/100`, kind: 'sub' },

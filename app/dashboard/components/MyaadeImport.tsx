@@ -49,6 +49,7 @@ import type { MyAadeImport } from '@/lib/myaade/types';
 import { CenterState, DoneView, DropZone, MyaadeSteps, Note, PropertyRow, ReadProgress, SelectAll, MYAADE_CSS, type DoneSummary } from './MyaadeSteps';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { ATAK_DIGITS } from '@/lib/property/atak';
+import { undoSheetTenant } from './sheetImportSave';
 
 // Το διάβασμα και οι αρνήσεις ζουν στο myaadeRead.ts, κοινά με την πρώτη είσοδο (E9Onboard.tsx).
 type Step = 'pick' | 'reading' | 'review' | 'saving' | 'done';
@@ -302,7 +303,7 @@ export default function MyaadeImport({ userId, limit, onUpgrade, onClose, onSave
   const undo = async (batch: ImportBatch | null) => {
     if (!batch) return;
     setStatus(undoingText);
-    const res = await undoImport(supabase, userId, batch);
+    const res = await undoImport(supabase, userId, batch, new Date(), undoSheetTenant(supabase, userId));
     setStatus('');
     if (!res.ok) {
       notifyError(res.reason === 'expired' ? (M ? M.undoExpired(IMPORT_UNDO_HOURS) : `Η αναίρεση ισχύει ${IMPORT_UNDO_HOURS} ώρες από την εισαγωγή.`) : (M ? M.undoFailed : 'Η αναίρεση δεν ολοκληρώθηκε. Δοκίμασε ξανά.'));

@@ -13,6 +13,7 @@
 // από πίσω, το αγγλικό τον παραλείπει και στέλνει στην πηγή.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { LEASE_RETURN } from '@/lib/guides/leaseReturn';
 import {
   RENO_GROUPS, vacancyCost,
   type Plan, type Step, type Option, type Rule, type Funding, type Verify,
@@ -24,7 +25,7 @@ import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39
 import { RENO_KYA_NOTE_EN } from '@/lib/i18n/en/tools/reno';
 import {
   ANAK_KYA, ANAK_PCT_I, ANAK_PCT_II, ANAK_PCT_I_MAX, ANAK_PCT_II_MAX, ANAK_PER_SQM, ANAK_CAP, ANAK_MAX_SQM,
-  ANAK_MAX_SQM_LARGE_FAMILY, ANAK_PERMIT_BY, ANAK_ENERGY_CLASS, ANAK_YEARS, ANAK_ELIGIBILITY_OPEN_TO, ANAK_ELIGIBILITY_CLOSED_TO,
+  ANAK_MAX_SQM_LARGE_FAMILY, ANAK_PERMIT_BY, ANAK_ENERGY_CLASS, ANAK_YEARS, ANAK_ELIGIBILITY_OPEN_TO, ANAK_ELIGIBILITY_CLOSED_TO, ANAK_FUNDING_CLOSED_FROM, ANAK_FUNDING_CLOSED_TO,
 } from '@/lib/accounting/anakainisi2026';
 import { AGENT_RATE_DEFAULT, SERVICES_VAT_RATE, transferCosts } from '@/lib/accounting/transfer';
 import { kyaWithGazetteEn, greekLetterEn } from '@/lib/i18n/en/guides/cite';
@@ -72,15 +73,15 @@ const STEPS: Record<string, StepEn> = {
   },
   'dis-rent-demand': {
     title: 'Send a written demand',
-    detail: 'In writing, with proof of receipt; an extrajudicial notice served by a court bailiff is the safe way. It sets a deadline and puts a date on the story.',
+    detail: `Served by a court bailiff. The application for an eviction order is filed at the earliest ${LEASE_RETURN.arrearsNoticeDays} days after service (Article 637 of the Code of Civil Procedure).`,
     when: 'Before any court action',
     cost: 'It costs a fraction of a lawsuit and very often settles the matter without court.',
   },
   'dis-rent-legal': {
-    title: 'File the court action before the tax return',
-    detail: 'A payment order, an eviction order or a lawsuit; which one is for the lawyer to judge, based on the amount and the time.',
-    when: 'BEFORE the tax return is filed for the year the unpaid rent belongs to',
-    cost: 'If it is filed afterwards, the unpaid rent is taxed as if you had received it. You pay tax on money you never got.',
+    title: 'An order issued or a lawsuit served before the tax return',
+    detail: 'A payment or eviction order must have been issued; a lawsuit must have been served. An application on its own isn’t enough. Which route fits is for the lawyer to judge.',
+    when: 'By the tax return deadline for the year the unpaid rent belongs to',
+    cost: 'If it happens afterwards, the unpaid rent is taxed as if you had received it. You pay tax on money you never got.',
   },
   'dis-rent-declare': {
     title: 'Declare the unpaid rent in its own column',
@@ -103,7 +104,7 @@ const STEPS: Record<string, StepEn> = {
     title: 'Ask today how much time you have',
     detail: 'The deadline to renounce runs from when you learned of the death and that you are an heir, not from the funeral, and it is short.',
     when: 'Before anything else',
-    cost: 'Once it passes, it doesn’t come back. You inherit the debts along with the property.',
+    cost: 'Once it passes, it doesn’t come back: the estate counts as accepted, together with its debts.',
   },
   'dis-inh-docs': {
     title: 'Gather the inheritance papers',
@@ -266,7 +267,7 @@ const STEPS: Record<string, StepEn> = {
   },
   'sale-certs': {
     title: 'Gather the certificates for the contract',
-    detail: 'ENFIA certificate, tax clearance, the municipal TAP certificate, a certificate of no unpaid building fees, and social security clearance where required.',
+    detail: 'ENFIA certificate, tax clearance, a certificate of no unpaid building fees, and social security clearance where required.',
     when: 'Before you book the signing',
     cost: 'Each one has its own issuing time and its own validity. Gathered at the last minute, they postpone the contract.',
   },
@@ -505,7 +506,7 @@ const FUNDING = (): Record<string, FundingEn> => ({
   anakainizo: {
     title: '“Anakainizo 2026” · grant for renovating old homes',
     what: `A grant of ${pct(ANAK_PCT_I)} (income category I) or ${pct(ANAK_PCT_II)} (category II), with increases up to ${pct(ANAK_PCT_I_MAX)} and ${pct(ANAK_PCT_II_MAX)}, up to ${f.feWhole(ANAK_PER_SQM)} per m² of main space and up to ${f.feWhole(ANAK_CAP)} per home, including VAT. It covers homes with main spaces up to ${f.fn(ANAK_MAX_SQM)} m² (${f.fn(ANAK_MAX_SQM_LARGE_FAMILY)} m² for large families who will live there), a building permit up to ${ANAK_PERMIT_BY} and energy class ${greekLetterEn(ANAK_ENERGY_CLASS)} or lower: closed homes that will be lived in by the owner or let long-term as a primary residence, and homes the applicant already lives in as a primary residence; ${ANAK_KYA_EN}.`,
-    confirm: `The eligibility certificate closed on ${ANAK_ELIGIBILITY_OPEN_TO} for owner-occupied homes and on ${ANAK_ELIGIBILITY_CLOSED_TO} for closed ones. Only those who already have a certificate apply for funding; the certificate isn’t approval and eligibility is checked again. If you don’t have a certificate, don’t plan the renovation around the grant before a new round is announced.`,
+    confirm: `The eligibility certificate closed on ${ANAK_ELIGIBILITY_OPEN_TO} for owner-occupied homes and on ${ANAK_ELIGIBILITY_CLOSED_TO} for closed ones. Funding applications for closed homes: ${ANAK_FUNDING_CLOSED_FROM} to ${ANAK_FUNDING_CLOSED_TO}, on anakainisi.tee.gov.gr. Only those who already have a certificate apply for funding; the certificate isn’t approval and eligibility is checked again. If you don’t have a certificate, don’t plan the renovation around the grant before a new round is announced.`,
   },
   'tax-credit': {
     title: 'Tax credit for upgrade costs',
@@ -515,7 +516,7 @@ const FUNDING = (): Record<string, FundingEn> => ({
   'repair-loan': {
     title: 'Home improvement loan',
     what: 'A loan specifically for repair or renovation: smaller amounts and shorter terms than a purchase mortgage, with or without a mortgage pre-notation depending on the amount. Many banks give a lower rate when the renovation is an energy one.',
-    confirm: 'Rates, processing fees and limits vary by bank and by month. In the Loan tab you compare the instalment and the total cost before you go to the branch.',
+    confirm: 'Rates, processing fees and limits vary by bank and by month. In the Loan tab you compare the installment and the total cost before you go to the branch.',
   },
   'not-spiti-mou': {
     title: '“Spiti mou II” · not a renovation program',
@@ -689,7 +690,7 @@ const GUIDE_BASIS: Record<string, string> = {
 const GUIDE_TEXT: Record<GuideId, (v: GuideVars) => GuideText> = {
   enfia: v => ({
     title: v.amount != null ? `ENFIA ${v.year}: ${f.fe(Number(v.amount))}` : 'ENFIA is still due',
-    next: v.amount != null ? 'Pay the instalments as they fall due.' : 'Enter the amount from the assessment notice on the property.',
+    next: v.amount != null ? 'Pay the installments as they fall due.' : 'Enter the amount from the assessment notice on the property.',
     detail: `The tax falls on ownership, not on use: it runs even when the property earns nothing. ${GUIDE_BASIS[String(v.basis)] ?? ''}`.trim(),
   }),
   'e2-vacant': v => ({
@@ -714,8 +715,8 @@ const GUIDE_TEXT: Record<GuideId, (v: GuideVars) => GuideText> = {
   }),
   'uncollected-rent': v => ({
     title: 'Unpaid rent: untaxed only with court action',
-    next: `A payment order or a lawsuit through a lawyer by ${f.date(String(v.by))}.`,
-    detail: `Unpaid rent isn’t taxed if a payment order was issued or a lawsuit filed by the tax return deadline (Article 39 of the Income Tax Code). Check with your accountant. On form E2 it goes in its own column.${v.announced ? ' The date is the expected one from the tax calendar.' : ''}`,
+    next: `An order issued or a lawsuit served by ${f.date(String(v.by))}.`,
+    detail: `Unpaid rent isn’t taxed if, by the tax return deadline, a payment or eviction order or a court judgment has been issued, or a lawsuit has been filed and served (Article 39(4) of the Income Tax Code). Copies are submitted before the return. Check with your accountant. On form E2 it goes in its own column.${v.announced ? ' The date is the expected one from the tax calendar.' : ''}`,
   }),
   evidence: () => ({
     title: 'The evidence in the Folder',
@@ -723,7 +724,7 @@ const GUIDE_TEXT: Record<GuideId, (v: GuideVars) => GuideText> = {
     detail: 'Your lawyer and accountant will ask for proof of the lease and of the amount. Keep every demand with the date it was received.',
   }),
   'debt-instalments': v => ({
-    title: `Debts to AADE and e-EFKA: up to ${v.count} instalments`,
+    title: `Debts to AADE and e-EFKA: up to ${v.count} installments`,
     next: `Apply by ${f.date(String(v.applyBy))}.`,
     detail: 'It covers debts to the State, not to a bank or a servicer.',
   }),
@@ -744,7 +745,7 @@ const GUIDE_LAW_EN: Record<GuideId, string> = {
   'e2-vacant': 'Instructions 2 and 8 of form E2 (F-01.002, 2026 edition)',
   'vacant-exemption': 'Income Tax Code art. 72 para. 91, Law 5355/2026 art. 13 para. 2 (Gazette A 188/2026)',
   'enfia-insurance': 'AADE decision A.1005/2026',
-  'uncollected-rent': 'Income Tax Code art. 39 para. 4 (Law 4172/2013), as in force',
+  'uncollected-rent': 'Income Tax Code art. 39 para. 4 (Law 4172/2013), added by Law 4346/2015 art. 11',
   evidence: 'Lease information declaration (AADE)',
   'debt-instalments': 'Law 5354/2026 art. 35 (Gazette A 184/2026)',
   'reno-39b': 'Income Tax Code art. 39B (Law 4172/2013), as replaced by Law 5073/2023. Extension: Law 5355/2026 art. 18 (Gazette A 188/2026)',
@@ -762,7 +763,7 @@ export const PLAN_EN = {
   whatAppliesToYou: 'What applies to you',
   source: 'Source',
   checked: (date: string) => `Checked ${date}`,
-  readByTool: (date: string) => `Read ${date}, not yet checked by a person`,
+  readByTool: (date: string) => `Source read ${date}`,
   toBeConfirmed: 'To be confirmed',
   whyAndSource: (title: string) => `Why and source: ${title}`,
   /** Για τον έλεγχο πληρότητας (plan.test.ts): κάθε id του σχεδίου έχει αγγλικό κείμενο. */
@@ -855,8 +856,8 @@ export const PLAN_EN = {
   renovationAmount: 'Renovation amount',
   aMonthFor: 'a month for ',
   yearsTotalInterest: ' years · total interest ',
-  whatTheInstallmentIs: 'What the instalment is based on',
-  anIndicativeHomeImprovement: 'An indicative home improvement loan instalment at an assumed rate of ',
+  whatTheInstallmentIs: 'What the installment is based on',
+  anIndicativeHomeImprovement: 'An indicative home improvement loan installment at an assumed rate of ',
   over: ' over ',
   yearsTodaySRates: ' years. Today’s rates and fees are compared in the “',
   reference: 'Reference',

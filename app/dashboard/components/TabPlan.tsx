@@ -62,6 +62,7 @@
 // ακίνητο, χωρίς να απαιτείται νέος πίνακας στη βάση.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { Dots } from '@/components/DotRow';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronRight, Pencil } from 'lucide-react';
 import { T, TT, Btn, Card, SecHdr, PageTitle, Disclosure, fixedCols, feAuto, pageShell, Bar } from '@/components/Theme';
@@ -1024,7 +1025,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
               <li key={o.id} style={{ padding: '10px 0', borderTop: i === 0 ? 'none' : '1px solid var(--border-subtle)' }}>
                 <RowTitle state="plain" text={o.title}
                   hint={{ label: (PL ? PL.whatItMeans3(o.title) : `Τι σημαίνει: ${o.title}`), body: <Tip lead={o.payoff} rows={[[(PL ? PL.suitsYouIf : 'Ταιριάζει αν'), o.fits], [(PL ? PL.whatYouPay : 'Τι πληρώνεις'), o.cost]]} /> }} />
-                <div style={{ ...TT.caption, marginTop: 4 }}>{PL ? PL.effort3 : 'Κόπος: '}{PL ? PL.effort[o.effort] : EFFORT_LABEL[o.effort]}{PL ? PL.risk3 : ' · Ρίσκο: '}{PL ? PL.risk[o.risk] : RISK_LABEL[o.risk]}{PL ? PL.time2 : ' · Χρόνος: '}{o.speed}
+                <div style={{ ...TT.caption, marginTop: 4 }}><Dots>{PL ? PL.effort3 : 'Κόπος: '}{PL ? PL.effort[o.effort] : EFFORT_LABEL[o.effort]}{PL ? PL.risk3 : ' · Ρίσκο: '}{PL ? PL.risk[o.risk] : RISK_LABEL[o.risk]}{PL ? PL.time2 : ' · Χρόνος: '}{o.speed}</Dots>
                 </div>
               </li>
             ))}

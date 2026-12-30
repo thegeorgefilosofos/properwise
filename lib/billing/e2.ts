@@ -12,7 +12,7 @@ import { fe } from '@/lib/core/format';
 import { rentIncomeOf, servicesOf, hasRentSplit } from '@/lib/rent/split';
 import { leaseEndOf } from '@/lib/data/tenants';
 import { e2PowerSupply } from '@/lib/property/powerSupply';
-import { e1CodeFor, e1PropertyClass, E1_CLASS_LABEL, E1_4D2_SOURCE, E1_UNKNOWN_TYPE } from '@/lib/accounting/e1Codes';
+import { e1CodeFor, e1PropertyClass, isStorageOrParking, E1_CLASS_LABEL, E1_4D2_SOURCE, E1_UNKNOWN_TYPE } from '@/lib/accounting/e1Codes';
 import { readCoOwners } from '@/lib/property/coOwners';
 import { E2_POWER_SUPPLY_DIGITS } from '@/lib/property/powerSupply';
 import { roundHalfUp } from '../core/money';
@@ -98,6 +98,7 @@ export const E2_USE = {
   homeLease: 'Μακροχρόνια μίσθωση κατοικίας',
   businessLease: 'Μίσθωση επαγγελματικού χώρου',
   landLease: 'Μίσθωση γης',
+  storageLease: 'Μίσθωση αποθήκης ή στάθμευσης σε ιδιώτη',
   anyLease: 'Μίσθωση ακινήτου',
   shortTerm: 'Βραχυχρόνια μίσθωση (άρθρο 39Α ΚΦΕ)',
   free: 'Δωρεάν παραχώρηση (άρθρο 39 ΚΦΕ)',
@@ -109,6 +110,7 @@ export const E2_USE = {
 function leaseUse(propType: string | null, leaseCategory: string | null | undefined): string {
   const cls = e1PropertyClass(propType);
   if (cls === 'land') return E2_USE.landLease;
+  if (leaseCategory === 'residential' && isStorageOrParking(propType)) return E2_USE.storageLease;
   if (cls && cls !== 'home') return E2_USE.businessLease;
   if (leaseCategory === 'commercial') return E2_USE.businessLease;
   if (cls === 'home' || leaseCategory === 'residential') return E2_USE.homeLease;
@@ -164,7 +166,9 @@ export type E2IncomeSource = 'rent' | 'own_use' | 'none';
 
 export interface E2Row { atak: string; address: string; ownerAfm: string; ownershipPct: number; leaseKind: string; months: number; incomeCategory: string; grossIncome: number; incomeSource: E2IncomeSource; flags: string[];
   /** Ο τύπος του ακινήτου, για τον κωδικό του πίνακα 4Δ2 (lib/accounting/e1Codes.ts). */
-  propType?: string | null; }
+  propType?: string | null;
+  /** Κάθε μίσθωση του έτους δηλώθηκε μη επαγγελματική: αποθήκη και στάθμευση πάνε στον 741 (`E1_NO_DUTY`). */
+  toIndividual?: boolean; }
 
 /**
  * Μία γραμμή του Πίνακα I: μία μίσθωση ενός ακινήτου μέσα στο έτος, ή μία
@@ -474,6 +478,7 @@ export function buildE2Row(
   const lead = lines.find(l => l.gross > 0) ?? lines[0];
   return {
     atak: p.atak || '', address, ownerAfm: ownerAfm || '', ownershipPct, propType: p.prop_type,
+    toIndividual: leases.length > 0 && leases.every(l => l.lease_category === 'residential'),
     leaseKind: lead?.kind.code ? `${lead.kind.code} ${lead.kind.label}` : '',
     months: Math.min(12, Math.max(monthSet.size, estimatedMonths)),
     incomeCategory: e2IncomeCategory(p.prop_type, shortTerm ? 'seasonal' : p.status_detail),
@@ -529,7 +534,7 @@ export function buildE1Summary(rows: E2Row[]): E1Summary {
   for (const r of rows) {
     if (!(r.grossIncome > 0)) continue
     if (r.incomeSource !== 'rent' && r.incomeSource !== 'own_use') continue
-    const m = e1CodeFor(r.propType ?? CATEGORY_TYPE[r.incomeCategory] ?? null, r.incomeSource === 'own_use' ? 'own_use' : 'lease')
+    const m = e1CodeFor(r.propType ?? CATEGORY_TYPE[r.incomeCategory] ?? null, r.incomeSource === 'own_use' ? 'own_use' : 'lease', r.toIndividual)
     if (!m.ok && !m.flagged) { ownUse += r.grossIncome; continue }
     const line: E1CodeLine = m.ok
       ? { code: m.code.code, spouseCode: m.code.spouseCode, label: m.code.label, category: E1_CLASS_LABEL[m.cls], amount: 0 }

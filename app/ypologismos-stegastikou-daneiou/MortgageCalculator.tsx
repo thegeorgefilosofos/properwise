@@ -43,6 +43,7 @@ import LiveResult from '@/components/LiveResult';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
 import { SPEC } from './spec';
+import { shownPlan } from './shownPlan';
 
 const PATH = '/ypologismos-stegastikou-daneiou';
 
@@ -119,10 +120,11 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
   // Η ανάγνωση των πεδίων ζει στο lib/tools/stegastiko.ts, κοινή με τον διακομιστή MCP.
   const { kind, loan, yearsTyped, years, typedRate, rate, income, debts, firstTime } = mortgageInputs(v);
 
-  const plan = useMemo(() => (rate === null ? null : mortgagePlan(loan, rate, years)), [loan, rate, years]);
+  // Τα σύνολα από τη δόση όπως φαίνεται (./shownPlan.ts): δόση × δόσεις = κεφάλαιο + τόκοι.
+  const plan = useMemo(() => (rate === null ? null : shownPlan(mortgagePlan(loan, rate, years))), [loan, rate, years]);
   // ΤΟ ΚΥΜΑΙΝΟΜΕΝΟ ΜΕ ΜΙΑ ΜΟΝΑΔΑ ΠΑΡΑΠΑΝΩ: όχι πρόβλεψη, ένα «τι αν» με
   // στρογγυλό βήμα, ώστε η αβεβαιότητα να φαίνεται σε ευρώ και όχι σε επίθετα.
-  const plus1 = useMemo(() => (kind === 'floating' && rate !== null ? mortgagePlan(loan, rate + RATE_SHOCK, years) : null), [kind, loan, rate, years]);
+  const plus1 = useMemo(() => (kind === 'floating' && rate !== null ? shownPlan(mortgagePlan(loan, rate + RATE_SHOCK, years)) : null), [kind, loan, rate, years]);
 
   const cap = useMemo(() => (rate === null || years <= 0 ? null : borrowingCapacity({
     incomeMonthly: income, firstTimeBuyer: firstTime, existingMonthlyDebt: debts,
@@ -322,7 +324,7 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
               hint={en ? E.debtsHint : 'Καταναλωτικά, κάρτες, άλλο στεγαστικό.'}/>
             <ToolSeg label={en ? E.first : 'Πρώτο στεγαστικό;'} value={v.proti} onChange={x => set('proti', x)}
               options={en ? [{ value: 'nai', label: E.yes }, { value: 'oxi', label: E.no }] : [{ value: 'nai', label: 'Ναι' }, { value: 'oxi', label: 'Όχι' }]}
-              hint={en ? E.firstHint(fpRate(DSTI_LIMIT.firstTimeBuyer * 100), fpRate(DSTI_LIMIT.other * 100)) : `Όλες οι δόσεις μαζί έως ${fpRate(DSTI_LIMIT.firstTimeBuyer * 100)} του καθαρού εισοδήματος την πρώτη φορά· έως ${fpRate(DSTI_LIMIT.other * 100)} με ήδη ακίνητο ή προηγούμενο στεγαστικό.`}/>
+              hint={en ? E.firstHint(fpRate(DSTI_LIMIT.firstTimeBuyer * 100), fpRate(DSTI_LIMIT.other * 100)) : `Όλες οι δόσεις μαζί έως ${fpRate(DSTI_LIMIT.firstTimeBuyer * 100)} του καθαρού εισοδήματος αν δεν έχεις πάρει ποτέ στεγαστικό· έως ${fpRate(DSTI_LIMIT.other * 100)} αν έχεις, ακόμη κι αν εξοφλήθηκε.`}/>
           </ToolFields>
         </Group>
 

@@ -7,8 +7,7 @@
 // loan/calc/model.test.ts χωρίς περιηγητή.
 // ═══════════════════════════════════════════════════════════════════════════
 import { fp, feWhole } from '@/lib/core/format'
-import { firstHomeExemption, transferCosts, notaryFee, type TransferResult } from '@/lib/accounting/transfer'
-import { mortgageCosts, type MortgageCosts } from '@/lib/loans/mortgageCosts'
+import { firstHomeExemption, transferCosts, type TransferResult } from '@/lib/accounting/transfer'
 import { LOAN_TYPES, BORROWER_PROFILES, rateRange, type LoanType, type RateType, type BorrowerType } from '../../TabLoanData'
 import { greekWhen, MONTH_MEAN } from '@/lib/market/ecb'
 import { monthGen } from '@/lib/core/months'
@@ -36,9 +35,9 @@ export const PROPERTY_TYPES = [
 // έγραφε 1.520€ / 950€ και η Λογιστική 1.984€ / 1.020€.
 //
 // Τώρα: τα έξοδα της αγοράς είναι το `transferCosts` (lib/accounting/transfer.ts),
-// το ίδιο με τη Λογιστική. Τα έξοδα της υποθήκης, που υπάρχουν μόνο με δάνειο,
-// είναι το `mortgageCosts` (lib/loans/mortgageCosts.ts), επί του κεφαλαίου του
-// δανείου και με τη σήμανση «εκτίμηση». Αυτό το αρχείο μόνο τα συνθέτει.
+// το ίδιο με τη Λογιστική. Η προσημείωση της τράπεζας δεν μπαίνει στο σύνολο: το
+// ποσό της δεν έχει επίσημη πηγή (lib/loans/mortgageCosts.ts) και η οθόνη λέει να
+// το ζητήσεις από την τράπεζα.
 export interface LoanPurchaseInput {
   value: number; loanAmount: number
   firstHome: boolean; married: boolean; children: number; newBuild: boolean
@@ -50,10 +49,8 @@ export interface LoanPurchaseInput {
 export interface LoanPurchaseCosts {
   tax: number; notary: number; landReg: number; legal: number; agent: number; other: number
   total: number; downpayment: number; totalCash: number
-  breakdown: { l: string; v: number }[]
   /** Οι γραμμές της αγοράς, όπως τις δίνει το `transferCosts`. */
   purchase: TransferResult
-  mortgage: MortgageCosts
 }
 export function loanPurchaseCosts(i: LoanPurchaseInput): LoanPurchaseCosts {
   const value = Math.max(0, i.value || 0)
@@ -64,18 +61,12 @@ export function loanPurchaseCosts(i: LoanPurchaseInput): LoanPurchaseCosts {
     useAgent: i.agentPct != null, agentRatePct: i.agentPct ?? undefined, useLawyer: true,
   })
   const line = (k: string) => purchase.lines.find(l => l.key === k)?.amount ?? 0
-  const mortgage = mortgageCosts(loan, notaryFee(value))
-  const total = purchase.totalCosts + mortgage.total
+  const total = purchase.totalCosts
   return {
-    tax: line('transferTax') + line('vat'), notary: line('notary') + mortgage.deed, landReg: line('cadastre'),
-    legal: line('lawyer'), agent: line('agent'), other: line('certs') + mortgage.registration,
+    tax: line('transferTax') + line('vat'), notary: line('notary'), landReg: line('cadastre'),
+    legal: line('lawyer'), agent: line('agent'), other: line('certs'),
     total, downpayment: value - loan, totalCash: value - loan + total,
-    // Μένει αυτό που ΜΟΝΟ εδώ φαίνεται: πώς σπάει η αμοιβή του συμβολαιογράφου.
-    breakdown: [
-      { l: 'Συμβολαιογραφικά αγοράς', v: line('notary') },
-      { l: 'Συμβολαιογραφικά υποθήκης (εκτίμηση)', v: mortgage.deed },
-    ],
-    purchase, mortgage,
+    purchase,
   }
 }
 

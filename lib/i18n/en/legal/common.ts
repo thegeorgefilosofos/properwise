@@ -6,16 +6,16 @@
 // διατύπωση ανά πάροχο. Αν ο κατάλογος αποκτήσει πάροχο χωρίς αγγλική
 // διατύπωση, το lib/i18n/en/legal/common.test.ts κοκκινίζει.
 // ═══════════════════════════════════════════════════════════════════════════
-import { IDENTITY, type LegalIdentity } from '@/lib/legal/identity';
+import { IDENTITY, BRAND_LOCATION, identityIsPublished, type LegalIdentity } from '@/lib/legal/identity';
 import { BACKUP_RETENTION_DAYS, PUSH_SERVICES, type Subprocessor, type SubprocessorRole } from '@/lib/legal/subprocessors';
 import { billingWordsEn } from '@/lib/legal/billingWords';
 import { inboundDomain } from '@/lib/inbound/address';
 
-/** Η ίδια πρόταση με το `identityPendingSentence`, στα αγγλικά. */
-export const identityPendingEn = (id: LegalIdentity = IDENTITY): string =>
-  id.kind === 'natural'
-    ? `${id.tradeName} is operated by a natural person. Their full name, address and tax number (AFM) have not been published yet.`
-    : `${id.tradeName} is operated by a company. Its name, registered office and tax number (AFM) have not been published yet.`;
+/** Η ίδια πρόταση με το `identityStatement`, στα αγγλικά. */
+export const identityStatementEn = (id: LegalIdentity = IDENTITY): string =>
+  identityIsPublished(id)
+    ? `${id.tradeName} is operated by ${id.legalName}, ${id.address}, tax number (AFM) ${id.afm}. For anything, write to ${id.supportEmail}.`
+    : `${id.tradeName} operates from ${BRAND_LOCATION.en}. For anything, write to ${id.supportEmail}.`;
 
 const ROLE_EN: Record<SubprocessorRole, string> = {
   processor: 'processor',

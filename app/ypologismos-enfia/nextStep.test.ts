@@ -16,7 +16,7 @@ const at = (s: string) => src.indexOf(s)
 const cta = at('<ToolCtaHref.Provider')
 ok('η πρόσκληση υπάρχει μία φορά', cta > 0 && src.indexOf('<ToolCtaHref.Provider', cta + 1) === -1)
 ok('μετά τον πίνακα των δόσεων', at('<Instalments ') > 0 && at('<Instalments ') < cta)
-ok('πριν από το «Τι δεν περιλαμβάνει»', cta < at('<details className="enfia-not"'))
+ok('πριν από το «Τι δεν περιλαμβάνει»', cta < at('Τι δεν περιλαμβάνει η εκτίμηση'))
 ok('και πριν από το υποσέλιδο του χαρτιού', cta < at('<ToolPaperFoot'))
 
 const page = readFileSync('app/ypologismos-enfia/page.tsx', 'utf8')

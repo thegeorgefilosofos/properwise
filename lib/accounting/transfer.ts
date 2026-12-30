@@ -82,8 +82,32 @@ export const NEW_BUILD_VAT_RATE = 0.24        // ΦΠΑ νεόδμητων (σε
 // κοκκινίζει όταν περάσουν — αλλά δεν ήξερε γι' αυτήν. Δύο αντίγραφα, το ένα
 // φυλασσόμενο και το άλλο όχι: την επομένη της παράτασης θα άλλαζε το ένα.
 export const NEW_BUILD_VAT_SUSPENDED_UNTIL = grDate(regulated('new-build-vat-suspension').validTo)
-export const CADASTRE_RATE = 0.005            // αναλογικό τέλος Κτηματολογίου 5‰ (ΚΥΑ ΦΕΚ Β'64/13-1-2026)· +1‰ σε περιοχές με ενεργό κτηματολογικό βιβλίο
-export const CADASTRE_FIXED = 20              // πάγιο τέλος εγγραφής (ενδεικτικό)
+// ═══ ΤΕΛΗ ΚΤΗΜΑΤΟΛΟΓΙΟΥ, ΑΠΟ ΤΟ ΦΕΚ (27/12/2026) ═════════════════════════════
+// ΚΥΑ 2/2026, άρθρο 3 (ΦΕΚ Β΄ 64/13.01.2026, σελ. 428-429), από 13/01/2026:
+//   · αγοραπωλησία: «πάγιο τέλος τριών (3) ευρώ» (παρ. 3), «πέντε χιλιοστά (5 %ο) επί
+//     της αξίας του ακινήτου» (παρ. 4 α΄), «Πάγιο τέλος είκοσι (20) ευρώ» (παρ. 4 γ΄)·
+//   · γονική παροχή και δωρεά: πάγιο δώδεκα (12) ευρώ (παρ. 2), «οκτώ χιλιοστά (8 %ο)»
+//     (παρ. 4 β΄) και τα ίδια είκοσι·
+//   · εγγραφή στο κτηματολογικό βιβλίο του άρθρου 10 ν. 2664/1998, δηλαδή όπου
+//     λειτουργεί Κτηματολόγιο: «προσαυξάνεται κατά ποσοστό ενός χιλιοστού (1%ο)» (παρ. 4 δ΄).
+// ΤΟ ΣΦΑΛΜΑ. Η μηχανή έβαζε 5‰ και πάγιο 20€: για 200.000€ όπου λειτουργεί
+// Κτηματολόγιο 1.020€ αντί για 1.223€.
+export const CADASTRE_RATE = 0.005
+export const CADASTRE_GIFT_RATE = 0.008
+/** Η προσαύξηση όπου λειτουργεί Κτηματολόγιο. */
+export const CADASTRE_BOOK_RATE = 0.001
+export const CADASTRE_FIXED = 23              // 3€ + 20€
+export const CADASTRE_GIFT_FIXED = 32         // 12€ + 20€
+/** Το ΦΕΚ των τελών, για τον σύνδεσμο της πηγής. */
+export const CADASTRE_FEK = 'https://api.et.gr/apiFEK/2/2026/64/pdf'
+
+/** Τα τέλη εγγραφής της μεταβίβασης. Χωρίς στοιχείο: περιοχή όπου λειτουργεί Κτηματολόγιο. */
+export function cadastreFee(value: number, o: { operates?: boolean; gift?: boolean } = {}): number {
+  const v = pos(value)
+  if (v <= 0) return 0
+  const rate = (o.gift ? CADASTRE_GIFT_RATE : CADASTRE_RATE) + (o.operates === false ? 0 : CADASTRE_BOOK_RATE)
+  return centsOr0(v * rate + (o.gift ? CADASTRE_GIFT_FIXED : CADASTRE_FIXED))
+}
 export const AGENT_RATE_DEFAULT = 0.02        // μεσιτική αμοιβή (ανά πλευρά)
 export const CAPITAL_GAINS_RATE = 0.15        // φόρος υπεραξίας (σε αναστολή)
 // Απαλλαγή πρώτης κατοικίας (όρια αντικειμενικής αξίας, αγορά κατοικίας, ν. 1078/1980).
@@ -101,35 +125,40 @@ export const FIRST_HOME_EXEMPTION_CHILD_THIRD_PLUS = 30000 // +30.000€ για 
 // μοντέλα για το ίδιο έξοδο. Η κλίμακα του Δανείου ζει πλέον εδώ και την
 // καλούν και οι δύο, με ΦΠΑ 24% όπως κάθε υπηρεσία της αγοράς σε αυτό το αρχείο.
 //
-// ΠΗΓΗ: ΔΕΝ ΕΠΑΛΗΘΕΥΤΗΚΕ (19/10/2026). Η κλίμακα αντιστοιχεί στην ΥΑ 111376/2011
-// (ΦΕΚ Β΄ 13/11.01.2012) για τις αμοιβές των συμβολαιογράφων, με το πρώτο
-// κλιμάκιο 0,80% όπως το έφερε η τροποποίηση (ΥΑ 72386/2015, ΦΕΚ Β΄ 2170/2015).
-// Το επίσημο κείμενο (et.gr) δεν άνοιξε από το περιβάλλον ανάπτυξης: τα κλιμάκια
-// 0,80% και 0,70% βρέθηκαν μόνο σε αποσπάσματα αναζήτησης, τα 0,65% και 0,60%
-// και η κατώτατη αμοιβή όχι. TODO(δεν βρέθηκε): έλεγχος στο ΦΕΚ. Ως τότε η
-// οθόνη τη λέει «εκτίμηση».
+// ΠΗΓΗ, ΑΠΟ ΤΟ ΦΕΚ (27/12/2026). ΚΥΑ 111376/2011, άρθρο 1 παρ. 1 α΄ (ΦΕΚ Β΄
+// 13/11.01.2012, σελ. 151): «πάγια αμοιβή είκοσι (20) ευρώ και αναλογική αμοιβή» στη
+// μεγαλύτερη αξία, με το πρώτο κλιμάκιο 0,80% από την ΚΥΑ 72386/2015 (ΦΕΚ Β΄
+// 2170/09.10.2015). Κάθε πρόσθετο φύλλο 5€ και κάθε φύλλο αντιγράφου 4€ δεν μπαίνουν εδώ:
+// δεν ξέρουμε πόσα φύλλα έχει το συμβόλαιο. Κατώτατη αμοιβή 200€ δεν υπάρχει στο ΦΕΚ.
 export const NOTARY_FEE_BANDS: readonly { upTo: number; rate: number }[] = [
-  { upTo: 120000, rate: 0.008 }, { upTo: 380000, rate: 0.007 },
-  { upTo: 2000000, rate: 0.0065 }, { upTo: Infinity, rate: 0.006 },
+  { upTo: 120_000, rate: 0.008 }, { upTo: 380_000, rate: 0.007 }, { upTo: 2_000_000, rate: 0.0065 },
+  { upTo: 5_000_000, rate: 0.0055 }, { upTo: 8_000_000, rate: 0.005 }, { upTo: 10_000_000, rate: 0.004 },
+  { upTo: 12_000_000, rate: 0.003 }, { upTo: 20_000_000, rate: 0.0025 }, { upTo: Infinity, rate: 0.001 },
 ]
-export const NOTARY_FEE_MIN = 200
+export const NOTARY_FEE_FIXED = 20
+/** Το ΦΕΚ της κλίμακας, για τον σύνδεσμο της πηγής. */
+export const NOTARY_FEK = 'https://api.et.gr/apiFEK/2/2012/13/pdf'
 
-/** Η αναλογική αμοιβή του συμβολαιογράφου επί της αξίας, ΧΩΡΙΣ ΦΠΑ. Εκτίμηση. */
+/** Πάγια και αναλογική αμοιβή του συμβολαιογράφου στην αξία, ΧΩΡΙΣ ΦΠΑ και χωρίς πρόσθετα φύλλα. */
 export function notaryFee(value: number): number {
-  let fee = 0, prev = 0
+  let fee = NOTARY_FEE_FIXED, prev = 0
   const v = pos(value)
+  if (v <= 0) return 0
   for (const b of NOTARY_FEE_BANDS) {
     const chunk = Math.min(v, b.upTo) - prev
     if (chunk <= 0) break
     fee += chunk * b.rate
     prev = b.upTo
   }
-  return v > 0 ? centsOr0(Math.max(fee, NOTARY_FEE_MIN)) : 0
+  return centsOr0(fee)
 }
 
 const pct = (r: number): string => `${fn(r * 100, Number.isInteger(r * 1000) ? 1 : 2)}%`
 /** Η σημείωση της γραμμής, από τις ίδιες σταθερές: κανένα ποσοστό γραμμένο με το χέρι. */
-export const NOTARY_NOTE = `Εκτίμηση: κλιμακωτή αμοιβή ${pct(NOTARY_FEE_BANDS[0].rate)} έως ${pct(NOTARY_FEE_BANDS[NOTARY_FEE_BANDS.length - 1].rate)} συν ΦΠΑ ${fn(VAT * 100)}%. Το τελικό ποσό το δίνει ο συμβολαιογράφος.`
+export const NOTARY_NOTE = `${fe(NOTARY_FEE_FIXED)} πάγια και κλιμακωτό ποσοστό, ${pct(NOTARY_FEE_BANDS[0].rate)} για τις πρώτες ${fe(NOTARY_FEE_BANDS[0].upTo)} της αξίας, συν ΦΠΑ ${fn(VAT * 100)}% (ΦΕΚ Β΄ 13/2012 και 2170/2015). Τα επιπλέον φύλλα και τα αντίγραφα χρεώνονται χωριστά: ζήτησε προσφορά.`
+
+/** Η σημείωση των τελών Κτηματολογίου, από τις ίδιες σταθερές. */
+export const CADASTRE_NOTE = `${fn((CADASTRE_RATE + CADASTRE_BOOK_RATE) * 1000)}‰ της αξίας και ${fe(CADASTRE_FIXED)} πάγια, όπου λειτουργεί Κτηματολόγιο. Όπου λειτουργεί ακόμη υποθηκοφυλακείο, ${fn(CADASTRE_RATE * 1000)}‰ (ΦΕΚ Β΄ 64/2026).`
 
 /** Ο ΦΠΑ των υπηρεσιών της αγοράς (συμβολαιογράφος, μεσίτης, δικηγόρος). */
 export const SERVICES_VAT_RATE = VAT
@@ -254,11 +283,11 @@ export function transferCosts(input: TransferInput): TransferResult {
         note: nonEu ? `Αγοραστής φορολογικός κάτοικος εκτός ΕΕ/ΕΟΧ: ${fn(NON_EU_BUYER_TRANSFER_TAX.mainRate * 100)}% συν ${fn(MUNICIPAL_SURCHARGE_RATE * 100)}% υπέρ δήμων, για οριστικά συμβόλαια από ${grDate(NON_EU_BUYER_TRANSFER_TAX.from)} (άρθρο 27 παρ. 1Α ΚΦΠερ).`
           : input.firstHome ? `Μετά απαλλαγή πρώτης κατοικίας έως ${fe(Math.round(exemption))}.` : 'Επί της μεγαλύτερης μεταξύ τιμήματος και αντικειμενικής.' })
     }
-    // Συμβολαιογραφικά (κλιμακωτά ~0,8% + ΦΠΑ), δικηγόρος, μεσίτης, Κτηματολόγιο, πιστοποιητικά.
+    // Συμβολαιογραφικά (κλίμακα του ΦΕΚ και ΦΠΑ), δικηγόρος, μεσίτης, Κτηματολόγιο, πιστοποιητικά.
     lines.push({ key: 'notary', label: 'Συμβολαιογραφικά', amount: centsOr0(notaryFee(taxBase) * (1 + VAT)), note: NOTARY_NOTE })
     if (input.useLawyer) lines.push({ key: 'lawyer', label: 'Δικηγόρος', amount: centsOr0(taxBase * ((input.lawyerRatePct ?? 0.5) / 100) * (1 + VAT)), note: 'Προαιρετικός, έλεγχος τίτλων/βαρών.' })
     if (input.useAgent) lines.push({ key: 'agent', label: 'Μεσιτική αμοιβή', amount: centsOr0(price * ((input.agentRatePct ?? AGENT_RATE_DEFAULT * 100) / 100) * (1 + VAT)), note: 'Ενδεικτικά 2% + ΦΠΑ.' })
-    lines.push({ key: 'cadastre', label: 'Τέλη Κτηματολογίου', amount: centsOr0(taxBase * CADASTRE_RATE + CADASTRE_FIXED), note: 'Αναλογικό 5‰ + πάγιο (ΦΕΚ Β\'64/2026). Σε περιοχές με ενεργό κτηματολόγιο ~6‰.' })
+    lines.push({ key: 'cadastre', label: 'Τέλη Κτηματολογίου', amount: cadastreFee(taxBase), note: CADASTRE_NOTE })
     lines.push({ key: 'certs', label: 'Πιστοποιητικά και παράβολα', amount: CERTS_COST, note: 'Ενδεικτικό πάγιο.' })
 
     const totalCosts = centsOr0(lines.reduce((s, l) => s + l.amount, 0))

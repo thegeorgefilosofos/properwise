@@ -20,6 +20,7 @@
 // όλα στο lib/accounting/dossier.ts, δοκιμασμένα. Εδώ μόνο η εικόνα τους.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { glueDots } from '@/lib/ui/metaLine';
 import { ACCOUNTANT_SEND_ID } from './accountantSend'
 import dynamic from 'next/dynamic'
 import { useState, useEffect, useMemo, useRef, useCallback, useId } from 'react'
@@ -275,16 +276,16 @@ function Row({ r, checked, onToggle, attribute, fromData, inWait = false }: {
                 ? 'Από τα στοιχεία των ακινήτων.'
                 : `Λείπει από τα στοιχεία: ${(fromData.missingFor ?? []).join(', ')}. Συμπλήρωσέ το στα στοιχεία του ακινήτου.`}</p>
             )}
-            {attribute && r.forProperties && r.forProperties.length > 0 && <p>{D ? D.forProps(r.forProperties.join(', ')) : <>Για: {r.forProperties.join(', ')}</>}</p>}
+            {attribute && r.forProperties && r.forProperties.length > 0 && <p>{D ? D.forProps(r.forProperties.join(', ')) : <>Για: {r.forProperties.map(n => n.replace(/ (?=\d+$)/, '\u00a0')).join(', ')}</>}</p>}
             {/* ΤΟ «ΠΟΥ» ΕΙΝΑΙ ΔΡΟΜΟΣ ΚΑΙ ΓΡΑΦΕΤΑΙ ΙΔΙΑ ΠΑΝΤΟΥ: η διαδρομή ως κείμενο και
                 ο σύνδεσμος ως ενέργεια στο τέλος της. */}
             {(r.aade || r.source) && (
               <p>
-                {D ? <>{D.where}{r.aade ? <span lang="el">{aadePath(r.aade)}</span> : D.source[r.id] ?? r.source}</> : <>Πού: {r.aade ? aadePath(r.aade) : r.source}</>}
+                {D ? <>{D.where}{r.aade ? <span lang="el">{glueDots(aadePath(r.aade))}</span> : D.source[r.id] ?? r.source}</> : <>Πού: {glueDots((r.aade ? aadePath(r.aade) : r.source) ?? '')}</>}
                 {r.aade && (
                   // Αδιάσπαστο κενό ΠΡΙΝ από την τελεία: αν ο σύνδεσμος πέσει στην
                   // επόμενη σειρά, η τελεία μένει στο τέλος της προηγούμενης.
-                  <>{'\u00a0· '}<a className="po-tap-inline" href={AADE_DESTINATIONS[r.aade].url} target="_blank" rel="noopener noreferrer" title={aadeTitle(r.aade)}
+                  <>{'\u00a0·\u00a0'}<a className="po-tap-inline" href={AADE_DESTINATIONS[r.aade].url} target="_blank" rel="noopener noreferrer" title={aadeTitle(r.aade)}
                     style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>{D ? D.openMyaade : 'Άνοιξε στο myAADE'}</a></>
                 )}
               </p>
@@ -306,8 +307,7 @@ function Row({ r, checked, onToggle, attribute, fromData, inWait = false }: {
 }
 
 // ═══ ΟΙ ΟΜΑΔΕΣ ΔΙΠΛΩΝΟΥΝ ΚΑΙ ΘΥΜΟΥΝΤΑΙ ═══════════════════════════════════════
-// Ο ιδιοκτήτης (14/11/2026): «να κάνω minimise το "Το κάνει ο λογιστής", το
-// "Χρειάζεται από εσένα"». Είκοσι γραμμές ανοιχτές η μία κάτω από την άλλη
+// (14/11/2026) Είκοσι γραμμές ανοιχτές η μία κάτω από την άλλη
 // έκαναν την καρτέλα τοίχο. Κάθε ομάδα είναι πλέον μία σειρά: τίτλος, μετρητής,
 // βέλος. Ανοιχτή εξ αρχής μόνο η ομάδα που ζητά ενέργεια από τον χρήστη· η
 // επιλογή του μένει στον περιηγητή του, ανά χρήστη (όχι στη βάση: είναι
@@ -414,6 +414,7 @@ export interface DossierExportSource {
   ownerAfm?: string
   statementLines: AccountantStatementLine[]
   provisionMonthly: number
+  strBusinessNote?: string
   book: AccountantMovement[]
   /** Παρόν μόνο για όποιον όντως χαρακτηρίζει έξοδα στο myDATA. */
   myData?: { vat: VatDeduction }
@@ -563,6 +564,7 @@ export default function AccountantDossier({
       ownerAfm: exportSource.ownerAfm,
       statementLines: exportSource.statementLines,
       provisionMonthly: exportSource.provisionMonthly,
+      strBusinessNote: exportSource.strBusinessNote,
       book: exportSource.book,
       myData: exportSource.myData,
       assets: exportSource.assets,
@@ -589,6 +591,10 @@ export default function AccountantDossier({
   const M = A?.meter
   const steps = meter ? groupRentGaps(meter.r.items, n => (M ? M.rentGroup(n) : `${n}\u00a0ακίνητα με μήνες χωρίς είσπραξη`)) : []
   const next = meter && !meter.r.ready ? steps[0] : undefined
+  // ΚΑΘΕ ΧΑΡΤΙ ΜΙΑ ΦΟΡΑ (29/12/2026). Τα δικαιολογητικά που ζητά η ανοιχτή ομάδα «Χρειάζεται
+  // από εσένα» γράφονταν και ως βήματα λίγο πιο πάνω: ίδια λόγια, δύο σειρές, δύο κινήσεις.
+  const asked = new Set((!compact || listOpen) && sections.owner ? groups.filter(g => g.who === 'owner').flatMap(g => g.items.map(i => `doc:${i.id}`)) : [])
+  const otherSteps = (next ? steps.slice(1) : steps).filter(i => !asked.has(i.key))
   // Το myDATA και η προσθήκη ακινήτου λέγονται ήδη με ρήμα: το κουμπί είναι η
   // ίδια η φράση και η γραμμή από πάνω δεν την επαναλαμβάνει.
   const nextSelf = !!next && (next.fix === 'mydata' || next.key === 'no_properties')
@@ -633,6 +639,11 @@ export default function AccountantDossier({
         {/* Η ΕΞΗΓΗΣΗ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ ΤΟΥ ΤΙΤΛΟΥ (αξιολόγηση «πιο απλό», 29/11/2026).
             «Τα 2 από τα 8 τα βγάζουμε ήδη…» ήταν δική του παράγραφος κάτω από τη
             μπάρα, σε κάθε άνοιγμα. Τα ίδια λόγια, ίδια πηγή, ένα πάτημα μακριά. */}
+        {/* Η ΠΡΟΟΔΟΣ ΚΑΙ ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ ΣΤΗΝ ΙΔΙΑ ΣΕΙΡΑ (24/12/2026). Το κουμπί
+            καθόταν κάτω από τη φράση, με εσοχή 54: τρεις σειρές για μία
+            απόφαση. Τώρα δακτύλιος και φράση αριστερά, το κουμπί δεξιά, στο
+            κέντρο τους· στο τηλέφωνο από κάτω, σε όλο το πλάτος. */}
+        <div className="acd-lead">
         {(() => {
           const summary = D ? D.summary(appReturnDone, appReturnWaiting, counts.total) : [
             appReturnDone > 0 ? `${appReturnDone === 1 ? `Το ένα από τα ${counts.total} το βγάζουμε` : `Τα ${appReturnDone} από τα ${counts.total} τα βγάζουμε`} ήδη από τα δεδομένα.` : '',
@@ -641,7 +652,7 @@ export default function AccountantDossier({
               : (appReturnWaiting === 1 ? `Το ένα από τα ${counts.total} θα το βγάλουμε` : `Τα ${appReturnWaiting} από τα ${counts.total} θα τα βγάλουμε`)} μόλις καταχωρήσεις έσοδα και έξοδα.` : '',
           ].filter(Boolean).join(' ')
           return (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '12px 0 0' }}>
+            <div className="acd-progress" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             {meter && <div role="img" aria-label={M ? M.ring(meter.r.done, meter.r.total) : `${meter.r.done} από ${meter.r.total} έτοιμα`} style={{ display: 'inline-flex' }}><Ring ratio={meter.r.ratio} ready={meter.r.ready} /></div>}
             <p style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em', lineHeight: 1.45, margin: 0 }}>
               {/* ΕΝΑΣ ΑΡΙΘΜΟΣ: πόσα μένουν. Το «για τον λογιστή» το λέει ήδη η γραμμή
@@ -665,10 +676,11 @@ export default function AccountantDossier({
             </Btn>
           </div>
         )}
+        </div>
 
         {/* Η ΜΠΑΡΑ ΜΕΝΕΙ ΜΟΝΟ ΧΩΡΙΣ ΜΕΤΡΗΤΗ: με μετρητή ο δακτύλιος λέει την πρόοδο. */}
         {!meter && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0 0' }}>
           <Bar pct={pct} height={4} track="var(--bg-elevated)" label={D ? D.bar(counts.done, counts.total) : `Έτοιμα για τη δήλωση: ${counts.done} από ${counts.total}`} style={{ flex: 1 }} />
         </div>
         )}
@@ -697,9 +709,9 @@ export default function AccountantDossier({
 
         {/* ΤΑ ΒΗΜΑΤΑ ΠΟΥ ΜΕΝΟΥΝ, ΣΥΜΠΑΓΗ, ΚΑΤΩ ΑΠΟ ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ. Το πολύ τρία,
             ό,τι κοστίζει περισσότερο πρώτο· ένα πάτημα πάει στη διόρθωση. */}
-        {meter && steps.length > (next ? 1 : 0) && (
+        {meter && otherSteps.length > 0 && (
           <div className="acd-steps" style={{ margin: '14px 0 0', borderTop: '1px solid var(--border-subtle)' }}>
-            <ReadyList items={next ? steps.slice(1) : steps} onFix={meter.onFix} />
+            <ReadyList items={otherSteps} onFix={meter.onFix} />
           </div>
         )}
 

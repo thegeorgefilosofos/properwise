@@ -11,6 +11,8 @@
 //     και `rentCapPct` (lib/documents/rentAdjustment.ts), όπως τα εφαρμόζει η
 //     ειδοποίηση της εφαρμογής και τα εξηγεί ο οδηγός του πλαφόν. Νομική βάση
 //     άρθρο 59 ν. 5255/2025 · άρθρο 96 ν. 5007/2022 (lib/accounting/updates2026.ts).
+//   · Το όριο του 2027: `COMMERCIAL_RENT_CAP_2027` και η πρόταση `rentCap2027`
+//     (lib/documents/rentCap.ts), άρθρο 140 παρ. 1 ν. 5371/2026, ΦΕΚ Α΄ 221/23.12.2026.
 //   · Κατοικία χωρίς γενικό κρατικό πλαφόν το 2026, αύξηση μόνο με ρητό όρο ή
 //     νέα συμφωνία: ο οδηγός του πλαφόν και το TabTenantCare.tsx, ίδια διατύπωση.
 //   · Ο ΔΤΚ, το 75% και η στρογγυλοποίησή του: lib/market/cpi.ts (μηνιαίο
@@ -21,7 +23,6 @@
 //
 // Server Component για SEO/ταχύτητα· μόνο ο υπολογιστής είναι πελάτης.
 // ═══════════════════════════════════════════════════════════════════════════
-import { notYetPublished } from '@/lib/legal/nextYear';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -30,6 +31,7 @@ import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fe, feWhole, fpRate, grDate } from '@/lib/core/format';
 import { COMMERCIAL_RENT_CAP_2026 as CAP } from '@/lib/documents/rentAdjustment';
+import { COMMERCIAL_RENT_CAPS, rentCap2027, rentCapSecondYear, rentCapLawNom } from '@/lib/documents/rentCap';
 import {
   RENT_INDEX, RENT_INDEX_LATEST, CPI_SOURCE_URL, CPI_CONFIRMED_AT, rentAdjustmentPct, indexMonthAcc, indexPeriodLabel,
 } from '@/lib/market/cpi';
@@ -52,12 +54,15 @@ const CAP_YEAR = Number(CAP.from.slice(0, 4));
 const CAP_PCT = fpRate(CAP.pct);
 
 const H1 = 'Αναπροσαρμογή ενοικίου: υπολογισμός με ποσοστό ή ΔΤΚ';
-const TITLE = 'Υπολογισμός αναπροσαρμογής ενοικίου με ποσοστό ή ΔΤΚ ΕΛΣΤΑΤ';
+// «ΑΥΞΗΣΗ ΕΝΟΙΚΙΟΥ» ΜΠΡΟΣΤΑ (26/12/2026). Η αυτόματη συμπλήρωση της Google δίνει
+// «αύξηση ενοικίου ποσοστό / νόμος / βάση πληθωρισμού»· η σελίδα έλεγε μόνο
+// «αναπροσαρμογή». Η επίσημη λέξη μένει δίπλα της, εδώ και στην επικεφαλίδα.
+const TITLE = 'Αύξηση ενοικίου: υπολογισμός αναπροσαρμογής με ποσοστό ή ΔΤΚ';
 // Κάτω από 160 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει.
 // Με την τιμή του δείκτη (22/12/2026): η απάντηση φαίνεται ήδη στο αποτέλεσμα αναζήτησης.
 const DESC =
   `Υπολογίζει το νέο ενοίκιο με τον όρο της σύμβασης ή τον ΔΤΚ (${fpRate(RENT_INDEX[RENT_INDEX_LATEST])} για τον `
-  + `${indexMonthAcc(RENT_INDEX_LATEST)}) και το όριο ${CAP_PCT} των επαγγελματικών μισθώσεων του ${CAP_YEAR}.`;
+  + `${indexMonthAcc(RENT_INDEX_LATEST)}) και το όριο ${CAP_PCT} των επαγγελματικών μισθώσεων του ${CAP_YEAR} και ${CAP_YEAR + 1}.`;
 
 export const metadata: Metadata = publicMetadata({
   title: TITLE, description: DESC, url: URL, image: shareImage('anaprosarmogi-enoikiou'),
@@ -86,12 +91,13 @@ const FAQ: FaqItem[] = [
   // Το «Πόσο μπορεί να αυξηθεί το ενοίκιο κατοικίας;» το λέει πια η σύντομη
   // απάντηση στην αρχή του κειμένου (`quickFor`, 21/12/2026).
   {
-    q: `Τι ισχύει στην επαγγελματική μίσθωση το ${CAP_YEAR};`,
+    q: `Τι ισχύει στην επαγγελματική μίσθωση το ${CAP_YEAR} και ${CAP_YEAR + 1};`,
     a: `Στις υφιστάμενες επαγγελματικές μισθώσεις του ΠΔ 34/1995 η αναπροσαρμογή από ${grDate(CAP.from)} έως `
      + `${grDate(CAP.to)} δεν ξεπερνά το ${CAP_PCT} επί του μισθώματος του ${CAP_YEAR - 1}. Με μίσθωμα ${feWhole(EX_COM.rent)} `
      + `και όρο ${fpRate(EX_COM.pct)}, το νέο μίσθωμα είναι ${fe(COM.rows[0].to)} και όχι ${fe(COM.rows[0].uncapped)}. `
-     + `${notYetPublished(CAP_YEAR + 1)} Το όριο δεν ισχύει `
-     + `για τους εκμισθωτές που εξαιρεί ο νόμος ούτε, κατά την κρατούσα ερμηνεία, σε νέα μίσθωση του ${CAP_YEAR}.`,
+     + 'Το όριο δεν ισχύει '
+     + `για τους εκμισθωτές που εξαιρεί ο νόμος ούτε, κατά την κρατούσα ερμηνεία, σε νέα μίσθωση του ${CAP_YEAR}. `
+     + `${rentCap2027()} ${rentCapSecondYear()}`,
     link: { href: PLAFON.href, label: `Οδηγός: ${PLAFON.title}` },
   },
   {
@@ -138,30 +144,28 @@ function IndexNote() {
 
 /**
  * Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (21/12/2026), με τον δείκτη της ΕΛΣΤΑΤ και το όριο των
- * επαγγελματικών από τις σταθερές. Το όριο λήγει στις CAP.to: από την επομένη η
- * πρόταση μιλά σε αόριστο και λέει τι ισχύει για το επόμενο έτος.
+ * επαγγελματικών από τις σταθερές. ΚΑΙ ΟΙ ΔΥΟ ΠΕΡΙΟΔΟΙ ΜΑΖΙ (27/12/2026): η σελίδα
+ * είναι στατική, χωρίς ανανέωση, οπότε κείμενο δεμένο στη σημερινή ημέρα θα έγραφε
+ * και τον Ιανουάριο «είναι έως 31/12/2026».
  */
-function quickFor(today: string) {
-  const live = today <= CAP.to;
-  return {
-    q: 'Πόσο αυξάνεται το ενοίκιο με την αναπροσαρμογή;',
-    a: `Όσο ορίζει η σύμβαση: σταθερό ποσοστό ή τον ΔΤΚ της ΕΛΣΤΑΤ, που για αναπροσαρμογή τον ${indexMonthAcc(RENT_INDEX_LATEST)} `
-     + `είναι ${fpRate(LATEST)}. Για κατοικία δεν υπάρχει γενικό πλαφόν. Στις υφιστάμενες επαγγελματικές μισθώσεις η αύξηση από ${grDate(CAP.from)} `
-     + `έως ${grDate(CAP.to)} ${live ? 'είναι' : 'ήταν'} το πολύ ${CAP_PCT} (άρθρο 59 ν. 5255/2025).`
-     + (live ? '' : ` ${notYetPublished(CAP_YEAR + 1)}`),
-  };
-}
+const CAP_LAST = COMMERCIAL_RENT_CAPS[COMMERCIAL_RENT_CAPS.length - 1];
+const CAP_LAWS = COMMERCIAL_RENT_CAPS.map(rentCapLawNom).join(' και ');
+const QUICK = {
+  q: 'Πόσο αυξάνεται το ενοίκιο με την αναπροσαρμογή;',
+  a: `Όσο ορίζει η σύμβαση: σταθερό ποσοστό ή τον ΔΤΚ της ΕΛΣΤΑΤ, που για αναπροσαρμογή τον ${indexMonthAcc(RENT_INDEX_LATEST)} `
+   + `είναι ${fpRate(LATEST)}. Για κατοικία δεν υπάρχει γενικό πλαφόν. Στις υφιστάμενες επαγγελματικές μισθώσεις η αύξηση από ${grDate(CAP.from)} `
+   + `έως ${grDate(CAP_LAST.to)} είναι έως ${CAP_PCT} (${CAP_LAWS}).`,
+};
 
 // Ο ΔΤΚ και το 75% του τα λέει ήδη η γραμμή πάνω από τη φόρμα (IndexNote).
 const GLANCE: readonly GlanceFact[] = [
   { k: 'ΔΤΚ', v: fpRate(LATEST) },
-  { k: `Πλαφόν επαγγελματικών ${CAP_YEAR}`, v: CAP_PCT },
-  { k: 'Ισχύει', v: `έως ${grDate(CAP.to)}` },
+  { k: 'Πλαφόν επαγγελματικών', v: CAP_PCT },
+  { k: 'Ισχύει', v: `έως ${grDate(CAP_LAST.to)}` },
 ];
 
 export default function Page() {
   const today = athensToday();
-  const QUICK = quickFor(today);
   const yieldGuide = guideAt('/odigos/kathari-apodosi-akinitou');
   const jsonLd = toolJsonLd({ name: 'Υπολογισμός αναπροσαρμογής ενοικίου', url: URL, description: DESC, faq: FAQ });
 
@@ -169,14 +173,14 @@ export default function Page() {
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
 
-      <PublicHeader />
+      <PublicHeader current="ergaleia" entry="calculator" />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
-        <ToolLede>Το νέο μίσθωμα με τον όρο της σύμβασης, ο πίνακας ανά έτος και το όριο {CAP_PCT} όπου ισχύει.</ToolLede>
+        <ToolLede>Αύξηση ενοικίου με ποσοστό ή ΔΤΚ: το νέο μίσθωμα ανά έτος και το όριο {CAP_PCT} όπου ισχύει.</ToolLede>
 
         <IndexNote />
 
@@ -184,9 +188,9 @@ export default function Page() {
             αυτό ολόκληρη η σελίδα βγαίνει από τη στατική απόδοση. */}
         <Suspense fallback={<div style={{ minHeight: 640 }} aria-hidden/>}>
           <AdjustCalculator today={today} cta={
-            <ToolCta
-              title="Η αναπροσαρμογή έτοιμη κάθε χρόνο"
-              body="Το PROPERWISE κρατά το μίσθωμα κάθε μίσθωσης, θυμίζει πότε έρχεται η αναπροσαρμογή και ετοιμάζει την ειδοποίηση προς τον μισθωτή με το σωστό ποσό."
+            <ToolCta tool="/anaprosarmogi-enoikiou"
+              title="Υπενθύμιση όταν έρθει η επόμενη αναπροσαρμογή"
+              body="Το μίσθωμα που έγραψες περνά στο πρώτο ακίνητο και η ειδοποίηση προς τον μισθωτή ετοιμάζεται με το σωστό ποσό."
             />
           }/>
         </Suspense>
@@ -194,7 +198,7 @@ export default function Page() {
         <ToolSources kind="adjust" checked={CPI_CONFIRMED_AT} updated={PAGE_UPDATED[PATH]} />
 
         <ToolRead quick={QUICK} glance={GLANCE}
-          foot={`ΕΛΣΤΑΤ ${grDate(CPI_CONFIRMED_AT)}\u00a0·\u00a0ν. 5255/2025`}
+          foot={`ΕΛΣΤΑΤ ${grDate(CPI_CONFIRMED_AT)}\u00a0·\u00a0${COMMERCIAL_RENT_CAPS.map(c => c.law.slice(c.law.indexOf('ν. '))).join(' και ')}`}
           link={{ href: PLAFON.href, label: `Ο οδηγός: ${PLAFON.title}` }}>
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
@@ -241,7 +245,7 @@ export default function Page() {
         </ToolRead>
       </main>
 
-      <PublicFooter />
+      <PublicFooter entry="calculator" />
     </div>
   );
 }

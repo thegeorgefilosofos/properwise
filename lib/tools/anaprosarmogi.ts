@@ -2,7 +2,7 @@
 // ΑΝΑΠΡΟΣΑΡΜΟΓΗ ΕΝΟΙΚΙΟΥ ΑΝΑ ΕΤΟΣ: η μηχανή του δημόσιου υπολογιστή
 // ─────────────────────────────────────────────────────────────────────────
 // ΚΑΝΕΝΑΣ ΝΕΟΣ ΚΑΝΟΝΑΣ ΕΔΩ. Ο υπολογισμός μιας αναπροσαρμογής, το πλαφόν των
-// επαγγελματικών μισθώσεων του 2026 και η στρογγυλοποίηση στο λεπτό ζουν στο
+// επαγγελματικών μισθώσεων ανά έτος και η στρογγυλοποίηση στο λεπτό ζουν στο
 // lib/documents/rentAdjustment.ts (`computeRentAdjustment`, `rentCapPct`), τα
 // ίδια που γράφουν την υπογεγραμμένη ειδοποίηση της εφαρμογής. Ο δείκτης, το
 // 75% και η στρογγυλοποίησή του στο δέκατο ζουν στο lib/market/cpi.ts. Εδώ
@@ -15,7 +15,8 @@
 // το ποσοστό που έγραψε ο χρήστης και σημαδεύεται ως υπόθεση. Δεν
 // κληρονομείται ο δείκτης άλλου μήνα, δεν προβλέπεται κανένας.
 // ═══════════════════════════════════════════════════════════════════════════
-import { computeRentAdjustment, rentCapPct, COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
+import { computeRentAdjustment, rentCapPct } from '@/lib/documents/rentAdjustment';
+import { commercialRentCapNear } from '@/lib/documents/rentCap';
 import { RENT_INDEX, rentAdjustmentPct } from '@/lib/market/cpi';
 
 export type LeaseKind = 'residential' | 'commercial';
@@ -44,7 +45,8 @@ export interface AdjustPlanInput {
   years: number;
   /**
    * Μόνο για επαγγελματική: η μίσθωση υπογράφηκε πριν από την έναρξη του
-   * ορίου (υφιστάμενη). Νέα μίσθωση του 2026 δεν έχει όριο.
+   * ορίου που καλύπτει την πρώτη αναπροσαρμογή (υφιστάμενη). Νέα μίσθωση
+   * εκείνου του έτους δεν έχει όριο μέσα σε αυτό.
    */
   existingLease: boolean;
 }
@@ -102,9 +104,11 @@ export function adjustPlan(i: AdjustPlanInput): AdjustPlan {
   const rows: AdjustRow[] = [];
   if (!(i.rent > 0) || !YM.test(i.startYm)) return { rows, final: Math.max(0, i.rent || 0), assumed: false, cappedAny: false };
   const years = clampYears(i.years);
-  // Νέα επαγγελματική μίσθωση: έναρξη την πρώτη μέρα του ορίου, οπότε η
-  // `rentCapPct` τη βγάζει εκτός, με τον ίδιο κανόνα που εφαρμόζει η εφαρμογή.
-  const leaseStart = i.existingLease ? null : COMMERCIAL_RENT_CAP_2026.from;
+  // Νέα επαγγελματική μίσθωση: έναρξη την πρώτη μέρα του ορίου που καλύπτει
+  // την πρώτη αναπροσαρμογή, οπότε η `rentCapPct` τη βγάζει εκτός εκείνου του
+  // έτους, με τον ίδιο κανόνα που εφαρμόζει η εφαρμογή. Στο επόμενο έτος του
+  // ορίου η ίδια μίσθωση είναι πια υφιστάμενη.
+  const leaseStart = i.existingLease ? null : commercialRentCapNear(`${i.startYm}-01`).from;
   let rent = i.rent;
   for (let n = 1; n <= years; n++) {
     const ym = ymPlusYears(i.startYm, n - 1);

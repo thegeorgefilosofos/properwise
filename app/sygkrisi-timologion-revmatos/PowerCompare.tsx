@@ -93,6 +93,8 @@ export function PowerCompare({ serverToday, cta }: {
   // Η ανάγνωση των πεδίων ζει στο lib/tools/revma.ts, κοινή με τον διακομιστή MCP.
   const input = useMemo(() => powerInput(v), [v]);
   const { period, colour, ebill, nightPct: nightIn } = input;
+  /** Οι τιμές είναι προηγούμενου μήνα: το λέει η γραμμή πάνω από τη σειρά (27/12/2026). */
+  const oldMonth = today.slice(0, 7) > TARIFFS_VERIFIED.slice(0, 7);
   const r = useMemo(() => comparePower(input, new Date(`${today}T12:00:00`)), [input, today]);
 
   const hasUsage = r.kwhMonthly > 0;
@@ -161,11 +163,12 @@ export function PowerCompare({ serverToday, cta }: {
             σωστή τον Αύγουστο διαβάζεται ως σωστή και τον Δεκέμβριο. */}
         {en ? <p style={{ margin: '0 0 16px', fontSize: 13, lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
           <strong style={{ color: 'var(--text-primary)' }}>{E.updated}</strong>. {E.source}{E.catalogue(r.fresh.canRank)}
-          {r.recommend && E.rankUntil(date(r.rankUntil))}
+          {r.recommend && E.rankUntil(date(r.rankUntil))}{oldMonth && E.newMonth}
         </p> : <p style={{ margin: '0 0 16px', fontSize: 13, lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
           <strong style={{ color: 'var(--text-primary)' }}>{PRICES_UPDATED_LINE}</strong>. Πηγή: {PRICES_SOURCE}.
           Τιμές {CATALOGUE_MONTH_GEN}, εκτός όπου γράφεται άλλος μήνας{r.fresh.canRank ? '· μόνο αυτές μπαίνουν στη σειρά.' : '.'}
           {r.recommend && <> Η σειρά ισχύει έως τις {fdLong(r.rankUntil)}· μετά, αν δεν ενημερωθούν οι τιμές, ο πίνακας μένει ενδεικτικός.</>}
+          {oldMonth && ' Τα πράσινα αλλάζουν κάθε 1η του μήνα: οι νέες τιμές μπαίνουν τις πρώτες ημέρες του.'}
         </p>}
 
         {!hasUsage ? (

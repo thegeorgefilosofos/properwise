@@ -28,9 +28,11 @@ type PropRow = TaxpayerPropInput & { target_rent: number | null };
 /** `null` όσο φορτώνει ή όταν μια ανάγνωση απέτυχε: η οθόνη δεν δείχνει μισό φόρο. */
 export function usePropertyRentTax(
   propertyId: string, userId: string, profileType: 'individual' | 'professional' | undefined,
+  /** `isIndividualTaxpayer(profileType, legalForm)`: η εταιρεία δεν έχει κλίμακα ενοικίων στη βραχυχρόνια. */
+  individual = true,
 ): PropertyRentTax | null {
   const [result, setResult] = useState<{ key: string; tax: PropertyRentTax | null } | null>(null);
-  const key = `${propertyId}|${userId}|${profileType ?? ''}`;
+  const key = `${propertyId}|${userId}|${profileType ?? ''}|${individual}`;
 
   const load = useCallback(async () => {
     const today = athensToday();
@@ -61,12 +63,12 @@ export function usePropertyRentTax(
       }));
       const ownerIds = owners.data ? new Set((owners.data as { id: string }[]).map(r => r.id)) : null;
       setResult({ key, tax: propertyRentTax({
-        props, propertyId, ownerClientIds: taxpayerScope(profileType, ownerIds), income, year, today,
+        props, propertyId, ownerClientIds: taxpayerScope(profileType, ownerIds), income, year, today, individual,
       }) });
     } catch {
       setResult({ key, tax: null });
     }
-  }, [key, propertyId, userId, profileType]);
+  }, [key, propertyId, userId, profileType, individual]);
 
   useLoad(load);
   return result?.key === key ? result.tax : null;

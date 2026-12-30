@@ -16,7 +16,13 @@ import { Btn } from '@/components/ThemeCore';
 // σε έντυπο θα έφευγαν με την αντιγραφή και θα έσπαγαν λέξεις στο email.
 // ═══════════════════════════════════════════════════════════════════════════
 
-export function LegalForm({ lines, label }: { lines: readonly string[]; label: string }) {
+const WORDS = {
+  el: { copy: 'Αντιγραφή εντύπου', copied: 'Αντιγράφηκε', done: 'Το έντυπο αντιγράφηκε' },
+  en: { copy: 'Copy the template', copied: 'Copied', done: 'The template has been copied' },
+} as const;
+
+export function LegalForm({ lines, label, lang = 'el' }: { lines: readonly string[]; label: string; lang?: keyof typeof WORDS }) {
+  const w = WORDS[lang];
   const [copied, setCopied] = useState(false);
   const pre = useRef<HTMLPreElement>(null);
   const text = lines.join('\n');
@@ -44,8 +50,8 @@ export function LegalForm({ lines, label }: { lines: readonly string[]; label: s
     <figure className="lg-form-box">
       <pre ref={pre} className="lg-form" aria-label={label}>{text}</pre>
       <figcaption className="lg-form-actions">
-        <Btn onClick={copy}>{copied ? 'Αντιγράφηκε' : 'Αντιγραφή εντύπου'}</Btn>
-        <span role="status" className="sr-only">{copied ? 'Το έντυπο αντιγράφηκε' : ''}</span>
+        <Btn onClick={copy}>{copied ? w.copied : w.copy}</Btn>
+        <span role="status" className="sr-only">{copied ? w.done : ''}</span>
       </figcaption>
     </figure>
   );

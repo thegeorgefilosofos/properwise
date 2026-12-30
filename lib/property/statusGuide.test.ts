@@ -128,7 +128,8 @@ const by = (xs: GuideItem[], id: string) => xs.find(x => x.id === id);
   }
   // Η ημερομηνία είναι του μητρώου, όχι επινοημένη.
   const e = all.find(x => x.id === 'enfia');
-  eq('ΕΝΦΙΑ: η ημερομηνία ελέγχου του μητρώου ισχύος', e?.source.asOf, regulated('enfia-coefficients').checkedAt);
+  const ec = regulated('enfia-coefficients');
+  eq('ΕΝΦΙΑ: η ημερομηνία του μητρώου ισχύος', e?.source.asOf, ec.checkedAt ?? ec.toolReadAt);
   const ve = all.find(x => x.id === 'vacant-exemption');
   eq('απαλλαγή: ανάγνωση εργαλείου, όχι ανθρώπου', [ve?.source.asOf, ve?.source.by], [regulated('vacant-rental-exemption').toolReadAt, 'tool']);
 }

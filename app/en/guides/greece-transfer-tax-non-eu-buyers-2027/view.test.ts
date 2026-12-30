@@ -86,7 +86,7 @@ englishNumbers('owning from abroad', textOf(render(Abroad())));
 const strings = Object.values(BUY_EN).flatMap(v => typeof v === 'string' ? [v] : Array.isArray(v) ? v.filter(x => typeof x === 'string') : []);
 englishNumbers('BUY_EN', strings.join(' | '));
 englishNumbers('BUY_EN functions', [BUY_EN.suspendedHint('1 January 2027'), BUY_EN.say('€1', '€2')].join(' | '));
-englishNumbers('purchase FAQ', buyFaqEn({ vatUntil: '31 December 2027', nonEu: { price: '€200,000.00', tax: '€30,900.00', eu: '€6,180.00' } }).map(x => `${x.q} ${x.a}`).join(' | '));
+englishNumbers('purchase FAQ', buyFaqEn({ vatUntil: '31 December 2027', nonEu: { price: '€200,000.00', tax: '€30,900.00', eu: '€6,180.00' }, cadastre: { price: '€200,000', book: '€1,223.00', old: '€1,023.00' }, notary: { gross: '€1,909.60' } }).map(x => `${x.q} ${x.a}`).join(' | '));
 const nonEuResult = purchaseCosts(purchaseInputOf({ ...SPEC, katoikia: 'ektos', symvolaio: 'apo' }));
 englishNumbers('purchase ledger', textOf(render(createElement('div', null,
   ...ledgerRowsEn(nonEuResult, 2).map((r, i) => createElement('p', { key: i }, r.k, ' ', r.v, ' ', r.sub ?? null))))));

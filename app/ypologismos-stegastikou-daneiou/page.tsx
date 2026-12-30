@@ -30,7 +30,7 @@ import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { athensParts, athensToday } from '@/lib/core/time';
 import { fe, feWhole, fn, fp, fpRate } from '@/lib/core/format';
-import { DSTI_LIMIT } from '@/lib/loans/affordability';
+import { BOG_LIMITS_LAW, DSTI_LIMIT, LOAN_LEVY_PCT } from '@/lib/loans/dstiLimit';
 import { spitiMouOpen, spitiMouClosedSentence, SPITI_MOU, SPITI_MOU_3, spitiMou3Line } from '@/lib/loans/recommend';
 import { SPITI_MOU_3_TERMS, SPITI_MOU_3_KYA } from '@/lib/loans/spitiMou3';
 import { Spiti3Check } from './Spiti3Check';
@@ -49,6 +49,8 @@ import { ToolLedger } from '../ToolParts';
 import { PAGE_UPDATED } from '../pageUpdated';
 import { guideAt } from '../odigos/guides';
 import { MortgageCalculator } from './MortgageCalculator';
+import { shownPlan } from './shownPlan';
+import { levyFaq, OWN_FUNDS_FAQ } from './extraFaq';
 import { readMortgageMarket } from './marketRates';
 
 // Μία ώρα το πολύ: η τροφοδοσία γράφει κάθε πρωί και η σελίδα δεν σερβίρει τη
@@ -91,15 +93,15 @@ export async function generateMetadata(): Promise<Metadata> {
 // παραλλαγές τους: συντομότερη και μακρύτερη διάρκεια, ένα βήμα ποσού και το
 // έτος στο οποίο γράφεται το υπόλοιπο. Κανένα ψηφίο δεν γράφεται στο κείμενο.
 const EX = { amount: 150_000, rate: 3.5, years: 25, income: 2_000, shorter: 20, longer: 30, step: 10_000, checkpoint: 10 };
-const EX_PLAN = mortgagePlan(EX.amount, EX.rate, EX.years);
+const EX_PLAN = shownPlan(mortgagePlan(EX.amount, EX.rate, EX.years));
 /** Ο τύπος της δόσης, κομμάτι κομμάτι: μηνιαίο επιτόκιο, δόσεις, συντελεστής ανατοκισμού. */
 const EX_R = EX.rate / 100 / 12;
 const EX_Q = Math.pow(1 + EX_R, EX_PLAN.months);
 /** Το ίδιο δάνειο με το Euribor ψηλότερα κατά `RATE_SHOCK`, όπως το σενάριο της κάρτας. */
-const EX_SHOCK = mortgagePlan(EX.amount, EX.rate + RATE_SHOCK, EX.years);
-const EX_SHORT = mortgagePlan(EX.amount, EX.rate, EX.shorter);
-const EX_LONG = mortgagePlan(EX.amount, EX.rate, EX.longer);
-const EX_STEP = mortgagePlan(EX.step, EX.rate, EX.years);
+const EX_SHOCK = shownPlan(mortgagePlan(EX.amount, EX.rate + RATE_SHOCK, EX.years));
+const EX_SHORT = shownPlan(mortgagePlan(EX.amount, EX.rate, EX.shorter));
+const EX_LONG = shownPlan(mortgagePlan(EX.amount, EX.rate, EX.longer));
+const EX_STEP = shownPlan(mortgagePlan(EX.step, EX.rate, EX.years));
 const EX_LEFT = EX_PLAN.schedule[EX.checkpoint - 1]?.balance ?? 0;
 /** Το παράδειγμα ανοιχτό στη φόρμα, με τα πεδία της διεύθυνσης του υπολογιστή. */
 const EX_HREF = `${PATH}?${new URLSearchParams({
@@ -111,6 +113,8 @@ const EX_CAP = borrowingCapacity({
 });
 const FIRST = fpRate(DSTI_LIMIT.firstTimeBuyer * 100);
 const OTHER = fpRate(DSTI_LIMIT.other * 100);
+/** Το ίδιο δάνειο με την εισφορά του ν. 128/1975 πάνω στο επιτόκιο: πόσα αλλάζει η δόση. */
+const EX_LEVY = shownPlan(mortgagePlan(EX.amount, EX.rate + LOAN_LEVY_PCT, EX.years));
 
 // Η ΑΠΑΝΤΗΣΗ ΣΤΗΝ ΑΡΧΗ ΤΟΥ ΚΕΙΜΕΝΟΥ (22/12/2026), από το ίδιο παράδειγμα της
 // μηχανής με τις συχνές ερωτήσεις και τα όρια της ΤτΕ (app/ToolRead.tsx).
@@ -118,7 +122,7 @@ const QUICK = {
   q: 'Πόση είναι η δόση ενός στεγαστικού δανείου;',
   a: `Η δόση μένει ίδια κάθε μήνα όσο το επιτόκιο είναι σταθερό. Με επιτόκιο ${fp(EX.rate)}, δάνειο ${feWhole(EX.amount)} για ${EX.years}\u00a0χρόνια έχει δόση `
    + `${fe(EX_PLAN.monthly)} και ${fe(EX_PLAN.totalInterest)} τόκους συνολικά. Όλες οι δόσεις μαζί φτάνουν έως ${FIRST} του καθαρού `
-   + `εισοδήματος την πρώτη φορά και ${OTHER} στις άλλες (ΤτΕ).`,
+   + `εισοδήματος αν δεν έχεις ξαναπάρει στεγαστικό και έως ${OTHER} αν έχεις (Τράπεζα της Ελλάδος).`,
 };
 
 /** Οι ερωτήσεις, με την κατάσταση του προγράμματος όπως είναι σήμερα. */
@@ -130,13 +134,15 @@ function faq(today: string): FaqItem[] {
     {
       q: 'Πόσο δάνειο επιτρέπει ο μισθός;',
       a: 'Η Τράπεζα της Ελλάδος βάζει όριο στη δόση: όλες οι δόσεις μαζί έως '
-       + `${FIRST} του καθαρού εισοδήματος για όσους δανείζονται πρώτη φορά και ${OTHER} για τους υπόλοιπους `
-       + '(ΠΕΕ 227/1/08.03.2024, από 01/01/2025). Το κριτήριο είναι αν ο δανειολήπτης δανείζεται πρώτη φορά, όχι αν είναι η '
-       + `πρώτη του κατοικία. Με καθαρό ${feWhole(EX.income)} τον μήνα, την πρώτη φορά, η δόση φτάνει ως `
+       + `${FIRST} του καθαρού εισοδήματος αν δεν έχεις πάρει ποτέ στεγαστικό δάνειο και έως ${OTHER} αν έχεις `
+       + `(${BOG_LIMITS_LAW}, από 01/01/2025). Μετρά το παλιό δάνειο, όχι το σπίτι. `
+       + `Με καθαρό ${feWhole(EX.income)} τον μήνα, την πρώτη φορά, η δόση φτάνει ως `
        + `${feWhole(EX_CAP.maxMonthly)}: με ${fp(EX.rate)} σε ${EX.years} χρόνια αυτό είναι δάνειο έως ${feWhole(EX_CAP.maxLoan)}. `
-       + 'Είναι ταβάνι, όχι έγκριση. Η τράπεζα κρίνει και την ίδια συμμετοχή, τη σταθερότητα του '
+       + 'Δεν είναι έγκριση: η τράπεζα κρίνει και την ίδια συμμετοχή, τη σταθερότητα του '
        + 'εισοδήματος και το ιστορικό πληρωμών.',
     },
+    OWN_FUNDS_FAQ,
+    levyFaq(fe(EX_LEVY.monthly), SPITI_MOU_3.name),
     {
       q: 'Σταθερό ή κυμαινόμενο επιτόκιο στο στεγαστικό;',
       a: 'Στο σταθερό η δόση δεν αλλάζει όσο διαρκεί η σταθερή περίοδος της σύμβασης. Στο κυμαινόμενο '
@@ -234,7 +240,7 @@ export default async function Page() {
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
 
-      <PublicHeader />
+      <PublicHeader current="ergaleia" entry="calculator" />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
@@ -249,7 +255,7 @@ export default async function Page() {
             αυτό ολόκληρη η σελίδα βγαίνει από τη στατική απόδοση. */}
         <Suspense fallback={<div style={{ minHeight: 560 }} aria-hidden/>}>
           <MortgageCalculator market={market} today={today} exampleRate={EX.rate} cta={
-            <ToolCta
+            <ToolCta tool="/ypologismos-stegastikou-daneiou"
               title="Το υπόλοιπο του δανείου, κάθε μήνα"
               body="Το PROPERWISE κρατά το δάνειο μαζί με το ακίνητο: τη δόση, το υπόλοιπο και τους τόκους κάθε χρονιάς. Δεν εγκρίνει δάνεια και δεν μιλά για λογαριασμό καμίας τράπεζας."
             />
@@ -289,10 +295,16 @@ export default async function Page() {
             'Το στεγαστικό αποπληρώνεται τοκοχρεολυτικά: η δόση είναι ίδια κάθε μήνα και κάθε δόση έχει δύο κομμάτια. '
             + 'Το ένα είναι ο τόκος του μήνα πάνω στο υπόλοιπο του δανείου. Το άλλο είναι κεφάλαιο, που μειώνει το υπόλοιπο. '
             + 'Επειδή το υπόλοιπο πέφτει, ο τόκος μικραίνει από μήνα σε μήνα ενώ το κομμάτι του κεφαλαίου μεγαλώνει.')}</p>
-          <p className="po-just" style={PROSE}>{hy(
+          <details className="lp-faq">
+            <summary style={{ cursor: 'pointer', listStyle: 'none', padding: '17px 0', fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+              Ο τύπος
+              <span className="lp-plus" style={{ color: 'var(--accent)', fontSize: 20, fontWeight: T.weight.body, lineHeight: 1, transition: 'transform .2s', flexShrink: 0 }}>+</span>
+            </summary>
+            <p className="po-just" style={PROSE}>{hy(
             'Η δόση βγαίνει από τρία στοιχεία: το κεφάλαιο, το μηνιαίο επιτόκιο r (το ετήσιο διά δώδεκα) και τον αριθμό των δόσεων n (τα έτη επί δώδεκα). '
             + 'Με q τον συντελεστή ανατοκισμού όλης της διάρκειας, δηλαδή το «ένα συν r» υψωμένο στη δύναμη n, '
             + 'η δόση είναι το κεφάλαιο επί r επί q, διά το q μειωμένο κατά ένα. Είναι ο τύπος της σταθερής δόσης (annuity) που χρησιμοποιεί και ο υπολογιστής.')}</p>
+          </details>
         </section>
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
@@ -349,7 +361,7 @@ export default async function Page() {
           </ul>
           <p className="po-just" style={{ ...PROSE, marginTop: 12 }}>{hy(
             `Πόσο ψηλά μπορεί να φτάσει η δόση το ορίζει ο δείκτης δόσης προς εισόδημα: όλες οι δόσεις μαζί έως ${FIRST} του καθαρού εισοδήματος `
-            + `για όσους δανείζονται πρώτη φορά και ${OTHER} για τους υπόλοιπους. Ο υπολογιστής τον εφαρμόζει στο εισόδημα που\u00a0συμπληρώνεται.`)}</p>
+            + `αν δεν έχεις πάρει ποτέ στεγαστικό και έως ${OTHER} αν έχεις. Ο υπολογιστής τον εφαρμόζει στο εισόδημα που\u00a0συμπληρώνεται.`)}</p>
         </section>
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
@@ -406,7 +418,7 @@ export default async function Page() {
         </ToolRead>
       </main>
 
-      <PublicFooter />
+      <PublicFooter entry="calculator" />
     </div>
   );
 }

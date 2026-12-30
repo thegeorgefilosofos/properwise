@@ -2,7 +2,7 @@
 // /sygkrisi-excel-myaade: ΓΙΑΤΙ ΟΧΙ ΑΠΛΩΣ EXCEL Ή ΤΟ myAADE (14/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
 // ΓΙΑΤΙ ΥΠΑΡΧΕΙ (απόφαση ιδιοκτήτη 14/12/2026). Η ερώτηση που κάνει ο
-// ιδιοκτήτης πριν από τα πακέτα. Η θέση από το docs/STRATEGY.md: το myAADE
+// ιδιοκτήτης πριν από τα πακέτα. Η θέση: το myAADE
 // δίνει το Ε2 προσυμπληρωμένο· το PROPERWISE είναι η ανεξάρτητη απόδειξη που το
 // ελέγχει. Το Excel κρατά ό,τι του γραφτεί αλλά δεν ξέρει κανόνα.
 //
@@ -171,7 +171,7 @@ export default function Page() {
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
-      <PublicHeader />
+      <PublicHeader entry="guide" />
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(24px,3.4vw,40px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
         <Crumbs trail={[]} current={SYGKRISI_LABEL} />
         <TwoCol asideLabel={`Το πακέτο «${FREE.name}»`} aside={aside} main={<>
@@ -192,7 +192,7 @@ export default function Page() {
           lede="Το ίδιο θέμα σε κάθε γραμμή, με ό,τι κάνει σήμερα το καθένα.">
           <div className="po-table-box" style={{ marginTop: 14 }}>
             <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
-              <table className="po-table tbl-fixed" style={{ '--tbl-min': '680px' } as CSSProperties}>
+              <table className="po-table po-stack po-stack-cmp tbl-fixed" style={{ '--tbl-min': '680px' } as CSSProperties}>
                 <caption>{`myAADE, Excel και ${PRODUCT_NAME}: θέμα προς θέμα`}</caption>
                 <colgroup><col style={{ width: '19%' }} /><col style={{ width: '25%' }} /><col style={{ width: '25%' }} /><col style={{ width: '31%' }} /></colgroup>
                 <thead>
@@ -207,9 +207,9 @@ export default function Page() {
                   {ROWS.map(r => (
                     <tr key={r.topic}>
                       <th scope="row">{r.topic}</th>
-                      <td>{r.aade}</td>
-                      <td>{r.excel}</td>
-                      <td>{r.app}</td>
+                      <td className="po-stack-full" data-label="myAADE">{r.aade}</td>
+                      <td className="po-stack-full" data-label="Excel">{r.excel}</td>
+                      <td className="po-stack-full" data-label={PRODUCT_NAME}>{r.app}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -259,7 +259,7 @@ export default function Page() {
           ελέγχει και την υποβάλλει ο λογιστής ή ο ίδιος ο φορολογούμενος.
         </p>
       </main>
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

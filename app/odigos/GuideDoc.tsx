@@ -29,7 +29,7 @@ export const GUIDE_INTERNAL = '/en/_odigos';
 /** Μια ενότητα με το σώμα της. */
 export type DocSection = GuideSection & { body: ReactNode };
 
-export function GuideDoc({ guide, h1, description, quick, intro, sections, sources, cta, faqTitle, faq, about, glance, fine }: {
+export function GuideDoc({ guide, h1, description, notice, quick, intro, sections, sources, cta, faqTitle, faq, about, glance, fine }: {
   guide: Guide;
   h1: string;
   /**
@@ -38,13 +38,16 @@ export function GuideDoc({ guide, h1, description, quick, intro, sections, sourc
    * σε κάθε εργαλείο· η σελίδα τη γράφει από τις σταθερές της. Ιδια με το `metadata`.
    */
   description?: string;
+  /** Προθεσμία που τρέχει τώρα, πριν από την απάντηση. Μόνο όσο αφορά κάποιον. */
+  notice?: ReactNode;
   /** Η απάντηση στην ερώτηση της αναζήτησης, δύο ή τρεις προτάσεις. */
   quick: string;
   /** Μία ή δύο παράγραφοι πριν από την πρώτη ενότητα. */
   intro: ReactNode;
   sections: readonly DocSection[];
   sources: ReactNode[];
-  cta: { title: string; href: string; action: string; text: string };
+  /** `over` και `note`: μόνο όταν η δράση του οδηγού δεν είναι υπολογισμός (δες `GuideCta`). */
+  cta: { title: string; href: string; action: string; text: string; over?: string; note?: string };
   faqTitle: string;
   faq: GuideFaqItem[];
   /** Το θέμα του άρθρου στο δομημένο σχήμα. */
@@ -60,12 +63,13 @@ export function GuideDoc({ guide, h1, description, quick, intro, sections, sourc
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: heads, cta: { href: cta.href, action: cta.action }, glance, guide }}>
+      <GuideMain rail={{ sections: heads, cta: { href: cta.href, action: cta.action, note: cta.note }, glance, guide }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {h1}
         </h1>
         <GuideUpdated guide={guide} />
+        {notice}
         <GuideQuickAnswer>{quick}</GuideQuickAnswer>
         <GuideToc sections={heads} />
         {intro}
@@ -79,7 +83,7 @@ export function GuideDoc({ guide, h1, description, quick, intro, sections, sourc
 
         <GuideSources over={`${sections.length + 1}. Τεκμηρίωση`} sources={sources} guide={guide} />
 
-        <GuideCta title={cta.title} href={cta.href} action={cta.action}>{cta.text}</GuideCta>
+        <GuideCta title={cta.title} href={cta.href} action={cta.action} over={cta.over} note={cta.note}>{cta.text}</GuideCta>
 
         <GuideFaq title={faqTitle} faq={faq} />
 
@@ -90,7 +94,7 @@ export function GuideDoc({ guide, h1, description, quick, intro, sections, sourc
         </div>
       </GuideMain>
 
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

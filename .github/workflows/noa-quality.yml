@@ -1,0 +1,104 @@
+name: "Νόα: σετ ποιότητας"
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ΤΟ ΠΡΟΒΛΗΜΑ ΠΟΥ ΛΥΝΕΙ
+# Το σετ ποιότητας της Νόα (npm run noa:quality) έχει δύο μισά. Το ντετερμινιστικό
+# τρέχει παντού. Το άλλο στέλνει κάθε ερώτηση στο μοντέλο και θέλει κλειδί, που
+# υπάρχει μόνο εδώ ως μυστικό. Χωρίς αυτή τη ροή, μια αλλαγή στη φωνή ή στο
+# prompt της Νόα συγχωνεύεται χωρίς να έχει διαβάσει κανείς ούτε μία πραγματική
+# απάντηση.
+#
+# ΤΙ ΚΑΝΕΙ
+# Μόνο με το χέρι (workflow_dispatch), ποτέ σε πρόγραμμα, push ή pull request.
+# Ξεκλειδώνει το κλαδί που δίνεις, τρέχει το σετ και γράφει την αναφορά στη
+# σύνοψη της εκτέλεσης, στο αρχείο καταγραφής και ως συνημμένο 14 ημερών.
+# Κοκκινίζει όταν λείπει το κλειδί ή όταν απέτυχε κλήση: πράσινο σημαίνει ότι
+# μετρήθηκε με μοντέλο, όχι ότι οι βαθμοί είναι καλοί. Τους βαθμούς τους
+# διαβάζει άνθρωπος.
+#
+# ΤΙ ΔΕΝ ΚΑΝΕΙ
+# Δεν αλλάζει κώδικα, δεν σχολιάζει, δεν ανοίγει ζήτημα. Δεν αγγίζει βάση ούτε
+# παραγωγή: οι ερωτήσεις τρέχουν πάνω στο ψεύτικο ακίνητο του σετ
+# (lib/assistant/eval/qualitySet.ts), χωρίς εργαλεία και χωρίς δεδομένα χρήστη.
+#
+# ΚΟΣΤΟΣ
+# Μία κλήση ανά ερώτηση, με κοινό πρόθεμα σε cache. Χρεώνεται στο ίδιο κλειδί
+# Console με τους βοηθούς έρευνας (research.yml) και μετρά στο όριό του.
+# Λεπτά δρομέα: μία δουλειά ανά πάτημα, κανένα cron.
+# ═══════════════════════════════════════════════════════════════════════════
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Κλαδί ή commit που θα μετρηθεί'
+        type: string
+        required: true
+        default: main
+      only:
+        description: 'Μόνο αυτές οι ερωτήσεις (id χωρισμένα με κόμμα). Κενό: όλες.'
+        type: string
+        required: false
+        default: ''
+      app_lang:
+        description: 'Γλώσσα της εφαρμογής'
+        type: choice
+        options: [el, en]
+        default: el
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noa-quality
+  cancel-in-progress: false
+
+jobs:
+  poiotita:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      # Οι είσοδοι περνούν ως μεταβλητές περιβάλλοντος και ελέγχονται πριν
+      # φτάσουν στη γραμμή εντολών: ποτέ ${{ }} μέσα σε `run`.
+      - name: Σετ ποιότητας
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ONLY: ${{ inputs.only }}
+          APP_LANG: ${{ inputs.app_lang }}
+        run: |
+          if [ ! -f scripts/noa-quality.ts ]; then
+            echo "Το κλαδί δεν έχει το scripts/noa-quality.ts."; exit 1
+          fi
+          case "$ONLY" in *[!A-Za-z0-9_,-]*) echo "Μη έγκυρα id."; exit 1 ;; esac
+          case "$APP_LANG" in el|en) ;; *) echo "Μη έγκυρη γλώσσα."; exit 1 ;; esac
+          set -- --out-dir "$RUNNER_TEMP/noa-quality" --app-lang "$APP_LANG"
+          if [ -n "$ONLY" ]; then set -- "$@" --only "$ONLY"; fi
+          KODIKOS=0
+          npx tsx scripts/noa-quality.ts "$@" > "$RUNNER_TEMP/noa-quality.log" 2>&1 || KODIKOS=$?
+          cat "$RUNNER_TEMP/noa-quality.log"
+          echo "κωδικός: $KODIKOS"
+          for f in "$RUNNER_TEMP"/noa-quality/*.md; do
+            [ -f "$f" ] && { echo "::group::Αναφορά"; cat "$f"; echo "::endgroup::"; head -c 900000 "$f" >> "$GITHUB_STEP_SUMMARY"; }
+          done
+          if [ "$KODIKOS" = "2" ]; then echo "Δεν μετρήθηκε με μοντέλο: λείπει το μυστικό ANTHROPIC_API_KEY."; fi
+          exit "$KODIKOS"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: noa-quality
+          path: ${{ runner.temp }}/noa-quality/
+          retention-days: 14
+          if-no-files-found: warn

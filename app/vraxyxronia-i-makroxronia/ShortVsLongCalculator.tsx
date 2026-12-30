@@ -37,6 +37,8 @@ import { SPEC } from './spec';
 import { roundHalfUp } from '@/lib/core/money';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
+import { ToolCtaHref } from '@/app/ToolCtaLink';
+import { toolRentHref } from '@/lib/tools/toolCarry';
 const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
 
 
@@ -402,11 +404,11 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
           {STR_FEE_EXEMPTION_FAQ_ONLY} Από{' '}
           <strong>τρία και πάνω</strong> η δραστηριότητα γίνεται επιχειρηματική: άλλη κλίμακα,
           καμία έκπτωση, συν τέλος παρεπιδημούντων 0,5%, ΦΠΑ 13% και βιβλία ΕΛΠ. Το τέλος
-          ανθεκτικότητας υπολογίζεται με τα ποσά που ισχύουν από το {FIRST_YEAR_CURRENT_LEVY} και για το 2026:{' '}
+          ανθεκτικότητας υπολογίζεται με τα ποσά που ισχύουν από το {FIRST_YEAR_CURRENT_LEVY}, χωρίς ημερομηνία λήξης:{' '}
           {feWhole(LEVY.small.high)} και {feWhole(LEVY.small.low)} τη διανυκτέρευση για
           διαμερίσματα, {feWhole(LEVY.large.high)} και {feWhole(LEVY.large.low)} για
           μονοκατοικίες άνω των 80 τ.μ., με υψηλή περίοδο Απρίλιο ως Οκτώβριο
-          (ν. 5162/2024). Απ’ έξω: ΕΝΦΙΑ, ασφάλιση, έπιπλα και εξοπλισμός, κενά
+          (άρθρο 44 ν. 5177/2025). Απ’ έξω: ΕΝΦΙΑ, ασφάλιση, έπιπλα και εξοπλισμός, κενά
           ανακαίνισης, ο χρόνος του ιδιοκτήτη. <EstimateNote /></>}
         </p>
       </div>
@@ -451,7 +453,9 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
 
       {/* Χωρίς λειτουργίες βραχυχρόνιας: δεν έχουν ανοίξει ακόμη και η
           πρόσκληση δεν υπόσχεται ό,τι δεν υπάρχει. */}
-      {cta}
+      {/* ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΟ ΕΝΟΙΚΙΟ ΚΑΙ ΤΗΝ ΠΗΓΗ (lib/tools/toolCarry.ts): το πρώτο
+          ακίνητο ανοίγει με το μίσθωμα γραμμένο. Με το παράδειγμα της σελίδας, μόνο η πηγή. */}
+      <ToolCtaHref.Provider value={localHref(locale, toolRentHref(PATH, v.enoikio, SPEC.enoikio))}>{cta}</ToolCtaHref.Provider>
     </div>
   );
 }

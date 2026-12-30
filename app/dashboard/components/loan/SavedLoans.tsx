@@ -287,7 +287,7 @@ export function SavedLoans({ savedLoans, exportSavedLoans, deleteLoan }: Pick<Lo
               return (
                 <div className={grid.className} style={{...grid.style,paddingTop:12,borderTop:'1px solid var(--border-subtle)'}}>
                   {meta.map(([k,v,strong])=>(
-                    <div key={k} style={{minWidth:0}}>
+                    <div key={k} style={{minWidth:0,textAlign:'center'}}>
                       <p style={{...labelStyle,marginBottom:2}}>{k}</p>
                       <p style={{fontSize: 'var(--fs-note)',color:strong?'var(--text-primary)':'var(--text-secondary)',fontWeight:strong?600:400,fontFamily:T.font.sans,fontVariantNumeric:'tabular-nums'}}>{v}</p>
                     </div>

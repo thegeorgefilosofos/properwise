@@ -47,6 +47,7 @@ import { TAP, TAP_INLINE, tinyTargets } from './lib/tap-targets.mjs'
 import { installPaint } from './lib/paint.mjs'
 import { MODE, applyMode } from './lib/bench-mode.mjs'
 import { SEED_CONSENT } from './lib/consent.mjs'
+import { pool } from './lib/sweep.mjs'
 
 let pass = 0, fail = 0
 const ok = (n, c) => { if (c) pass++; else { fail++; console.log('  ✗ ' + n) } }
@@ -69,7 +70,14 @@ for (const d of DEVICES) {
   // ό,τι κι αν λέει το BENCH_MODE: αλλιώς η ίδια καστάνια θα συγκρινόταν
   // άλλοτε με σκούρο κι άλλοτε με φωτεινό και η διαφορά δεν θα διαβαζόταν.
   await applyMode(ctx)
-  for (const path of PAGES) {
+  // ΠΑΡΑΛΛΗΛΑ (24/12/2026): οι σελίδες κάθε συσκευής είναι ανεξάρτητες και
+  // τρέχουν σε θέσεις του `pool` (scripts/lib/sweep.mjs). Το `ok` εδώ μέσα
+  // κρατά τα αποτελέσματα κάθε σελίδας· μετρώνται μετά, στη σειρά της λίστας.
+  // Η μέτρηση καρέ πιο κάτω μένει ΜΟΝΗ της: μετρά χρόνο, άρα θέλει ήσυχο
+  // επεξεργαστή.
+  const perPage = await pool(PAGES, async (path) => {
+    const seen = []
+    const ok = (n, c) => seen.push([n, c])
     const p = await ctx.newPage()
   await p.addInitScript(installPaint)
     await p.goto(B + path, { waitUntil: 'networkidle' })
@@ -85,7 +93,9 @@ for (const d of DEVICES) {
         if (!scrolls) continue
         // Οσα κυλούν ΕΠΙΤΗΔΕΣ οριζόντια το δηλώνουν με κλάση.
         if (el.classList.contains('po-scroll-x') || el.classList.contains('lp-plans')
-          || el.classList.contains('lp-aud') || el.classList.contains('lp-duo')) continue
+          || el.classList.contains('lp-aud') || el.classList.contains('lp-duo')
+          // Οι τρεις οθόνες κινητού της αρχικής: σειρά με scroll-snap κάτω από 820px.
+          || el.classList.contains('hp-row')) continue
         if (el.scrollWidth > el.clientWidth + 1) {
           out.push({ sel: el.className || el.tagName, by: el.scrollWidth - el.clientWidth })
         }
@@ -170,7 +180,9 @@ for (const d of DEVICES) {
     ok(`${d.name} ${path}: κάθε στόχος αφής ${TAP}px${tiny.length ? ' — ' + tiny.slice(0, 6).join(', ') + (tiny.length > 6 ? ` (+${tiny.length - 6})` : '') : ''}`, tiny.length === 0)
 
     await p.close()
-  }
+    return seen
+  }, { floor: 4 })
+  for (const seen of perPage) for (const [n, c] of seen) ok(n, c)
   await ctx.close()
 }
 
@@ -253,7 +265,7 @@ for (const d of DEVICES) {
     const box = document.querySelector('.pf-cards')
     if (!box || !box.checkVisibility()) return { missing: true, tableShown }
     const cards = [...box.children].filter(c => c.checkVisibility())
-    const stats = cards.map(c => (c.textContent || '').match(/Έσοδα|Δαπάνες|Καθαρό/g)?.length || 0)
+    const stats = cards.map(c => (c.textContent || '').match(/Έσοδα|Δαπάνες|Προ φόρου/g)?.length || 0)
     const outside = cards.filter(c => { const b = c.getBoundingClientRect(); return b.left < 0 || b.right > vw + 0.5 }).length
     const clipped = cards.flatMap(c => [...c.querySelectorAll('*')])
       .filter(el => el.children.length === 0 && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible')
@@ -263,7 +275,7 @@ for (const d of DEVICES) {
   ok(`χαρτοφυλάκιο 375: ο πίνακας κρύβεται`, !r.tableShown)
   ok(`χαρτοφυλάκιο 375: οι κάρτες υπάρχουν στον πάγκο`, !r.missing)
   ok(`χαρτοφυλάκιο 375: μία κάρτα ανά ακίνητο (${r.n})`, r.n > 0)
-  ok(`χαρτοφυλάκιο 375: Έσοδα, Δαπάνες, Καθαρό σε κάθε κάρτα`, (r.stats || []).every(k => k === 3))
+  ok(`χαρτοφυλάκιο 375: Έσοδα, Δαπάνες, Προ φόρου σε κάθε κάρτα`, (r.stats || []).every(k => k === 3))
   ok(`χαρτοφυλάκιο 375: καμία κάρτα έξω από την οθόνη (${r.outside})`, r.outside === 0)
   ok(`χαρτοφυλάκιο 375: τίποτα κομμένο${r.clipped?.length ? ' — ' + r.clipped.slice(0, 4).join(', ') : ''}`, (r.clipped || []).length === 0)
   await ctx.close()

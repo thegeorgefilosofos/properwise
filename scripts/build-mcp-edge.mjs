@@ -69,7 +69,10 @@ export async function bundleEngine() {
     logLevel: 'silent',
     plugins: [replace],
   })
-  return out.outputFiles[0].text
+  // ΟΙ ΔΙΑΔΡΟΜΕΣ ΔΕΝ ΕΞΑΡΤΩΝΤΑΙ ΑΠΟ ΤΟΝ ΔΙΣΚΟ (29/12/2026, #911). Σε αντίγραφο εργασίας
+  // με το node_modules ως σύνδεσμο, το esbuild γράφει «../άλλος-φάκελος/node_modules/…»:
+  // το αρχείο περνούσε τοπικά και κοκκίνιζε στο CI.
+  return out.outputFiles[0].text.replace(/(?:\.\.\/)+(?:[^\s"'()/]+\/)*?node_modules\//g, 'node_modules/')
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]

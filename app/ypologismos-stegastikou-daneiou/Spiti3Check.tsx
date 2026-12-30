@@ -10,32 +10,42 @@
 // ΕΛΑΦΡΥ ΕΠΙΤΗΔΕΣ. Ο διακομιστής έχει ~170 KB περιθώριο ως το όριο του
 // docs/perf/server.json: μόνο τα κοινά κομμάτια των υπολογιστών (ToolParts,
 // LiveResult) και το spitiMou3.ts, χωρίς κατάσταση στη διεύθυνση και χωρίς
-// λεξικό αγγλικών. Η σελίδα είναι μόνο ελληνική.
+// λεξικό αγγλικών. Τα αγγλικά φτάνουν ως `words` από τον πάροχο της σελίδας /en
+// (app/en/mortgage-calculator/spiti3.tsx), οπότε η ελληνική σελίδα δεν τα κατεβάζει.
 //
 // ΤΟ ΕΙΣΟΔΗΜΑ ΕΙΝΑΙ ΤΟ ΦΟΡΟΛΟΓΗΤΕΟ ΤΗΣ ΔΗΛΩΣΗΣ. Η ΚΥΑ μετρά το ετήσιο
 // φορολογητέο του τελευταίου φορολογικού έτους, οικογενειακό για ζευγάρι
 // (άρθρο 3 παρ. 3 περ. α΄). Ο μηνιαίος μισθός επί δώδεκα δεν είναι αυτό· η
 // βοήθεια του πεδίου το λέει.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
+import { Btn } from '@/components/ThemeCore';
 import { ToolFields, ToolNumField, ToolSeg, ToolHint, TOOL_LABEL, TOOL_FIELD } from '@/app/ToolParts';
 import LiveResult from '@/components/LiveResult';
+import { ShareLinkButton, SHARE_LINK_EL } from '@/app/ToolShare';
+import { SPITI3_SHARE_URL, SPITI3_LABEL } from '@/app/spiti-mou-3/path';
+import { SPEC as LOAN_SPEC } from './spec';
+import { toolQuery } from '@/lib/tools/permalink';
 import { parseAmount } from '@/lib/core/greek';
-import { feWhole, fn } from '@/lib/core/format';
+import { feWhole, fn, fpRate } from '@/lib/core/format';
 import {
-  SPITI_MOU_3_TERMS as K, spitiMou3Check, spitiMou3MaxLoan, spitiMou3SuitableHomeSqm,
-  type Household, type SpitiMou3Input, type CheckState,
+  SPITI_MOU_3_TERMS as K, spitiMou3Check, spitiMou3MaxLoan, spitiMou3SuitableHomeSqm, spitiMou3IncomeLimit,
+  type Household, type SpitiMou3Input, type SpitiMou3CheckRow, type CheckState,
 } from '@/lib/loans/spitiMou3';
 
 export type YesNo = '' | 'nai' | 'oxi';
 export type Spiti3Fields = {
   age: string; household: Household; partnerAge: string; children: string; income: string;
-  value: string; sqm: string; built: string; owns: YesNo; disability: YesNo;
+  /** Μέσος όρος τριετίας· το πεδίο φαίνεται μόνο όταν το εισόδημα ξεπερνά το όριο. */
+  incomeAvg3: string;
+  value: string; sqm: string; built: string; owns: YesNo;
+  /** Του ίδιου· του παιδιού είναι χωριστό, γιατί αλλάζει άλλο κριτήριο. */
+  disability: YesNo; childDisability: YesNo;
 };
 export const EMPTY_FIELDS: Spiti3Fields = {
-  age: '', household: 'single', partnerAge: '', children: '', income: '',
-  value: '', sqm: '', built: '', owns: '', disability: 'oxi',
+  age: '', household: 'single', partnerAge: '', children: '', income: '', incomeAvg3: '',
+  value: '', sqm: '', built: '', owns: '', disability: 'oxi', childDisability: 'oxi',
 };
 
 const num = (s: string): number | undefined => {
@@ -53,14 +63,55 @@ export function spiti3Input(f: Spiti3Fields): SpitiMou3Input {
   const lim = spitiMou3SuitableHomeSqm({ married, children, disability67 });
   return {
     age: num(f.age), partnerAge: married ? num(f.partnerAge) : undefined,
-    household: f.household, children, income: num(f.income),
+    household: f.household, children, income: num(f.income), incomeAvg3: num(f.incomeAvg3),
     propertyValue: num(f.value), sqm: num(f.sqm), builtYear: num(f.built),
     ownedHomeSqm: f.owns === 'nai' ? lim + 1 : f.owns === 'oxi' ? 0 : undefined,
-    disability67, disabled: disability67, firstHome: true,
+    disability67, childDisability67: children > 0 && f.childDisability === 'nai',
+    disabled: disability67, firstHome: true,
   };
 }
 
-const STATE_WORD: Record<CheckState, string> = { pass: 'Καλύπτεται', fail: 'Δεν καλύπτεται', unknown: 'Θέλει επιβεβαίωση' };
+/** Ο έλεγχος σε λέξεις. Μόνο λέξεις: τα όρια και η κρίση είναι του spitiMou3.ts. */
+const WORDS_EL = {
+  state: { pass: 'Καλύπτεται', fail: 'Δεν καλύπτεται', unknown: 'Θέλει επιβεβαίωση' } as Record<CheckState, string>,
+  privacy: 'Χωρίς εγγραφή. Ό,τι γράφεις μένει στη συσκευή σου και δεν αποθηκεύεται πουθενά.',
+  yes: 'Ναι', no: 'Όχι',
+  you: 'Εσύ και το νοικοκυριό', household: 'Οικογενειακή κατάσταση',
+  single: 'Άγαμος', married: 'Ζευγάρι', singleParent: 'Μονογονέας',
+  householdHint: 'Ζευγάρι είναι και το σύμφωνο συμβίωσης. Διαζευγμένος χωρίς παιδιά μετρά ως άγαμος.',
+  age: 'Ηλικία έως 31/12', ageHint: 'Όσα χρόνια κλείνεις μέσα στο έτος της αίτησης.', yearsUnit: 'έτη', yearsPad: 40,
+  partner: 'Ηλικία του άλλου', partnerHint: 'Για ζευγάρι αρκεί ο ένας στο όριο.',
+  children: 'Παιδιά', childrenHint: 'Τα εξαρτώμενα τέκνα.',
+  income: 'Φορολογητέο εισόδημα',
+  incomeHint: 'Το ετήσιο φορολογητέο του τελευταίου έτους, από το εκκαθαριστικό της δήλωσης· οικογενειακό για ζευγάρι. Όχι ο μηνιαίος μισθός επί δώδεκα.',
+  avg: 'Μέσος όρος τριών ετών',
+  avgHint: (limit: number) => `Το τελευταίο έτος ξεπερνά τα ${feWhole(limit)}. Πρόσθεσε το φορολογητέο των τριών τελευταίων ετών και διαίρεσε διά τρία: αν βγαίνει έως το όριο, το κριτήριο καλύπτεται.`,
+  disability: `Έχεις αναπηρία ${fpRate(K.disabilityPct.value)} και άνω;`,
+  disabilityHint: 'Αλλάζει το όριο της παλαιότητας και της κατοικίας που έχεις ήδη.',
+  childDisability: `Παιδί με αναπηρία ${fpRate(K.disabilityPct.value)} και άνω;`,
+  childDisabilityHint: 'Αλλάζει μόνο το όριο της παλαιότητας του κτιρίου.',
+  property: 'Το ακίνητο', value: 'Αξία ακινήτου', valueHint: 'Όπως στο συμβόλαιο.',
+  sqm: 'Κύριοι χώροι', sqmHint: 'Χωρίς αποθήκη και πάρκινγκ.', sqmUnit: 'τ.μ.',
+  built: 'Έτος κατασκευής', builtHint: 'Με οικοδομική άδεια, δύο χρόνια μετά την έκδοσή της.',
+  owns: (limit: number) => `Έχεις ήδη κατοικία πάνω από ${fn(limit)}\u00a0τ.μ.;`,
+  ownsHint: `Κύριοι χώροι όλων των κατοικιών σου. Το όριο είναι ${fn(K.suitableHomeBaseSqm.value)}\u00a0τ.μ., συν ${fn(K.suitableHomeSpouseSqm.value)} για σύζυγο, `
+    + `${fn(K.suitableHomeFirstChildrenSqm.value)} για καθένα από τα δύο πρώτα παιδιά και ${fn(K.suitableHomeNextChildSqm.value)} από το τρίτο.`,
+  result: 'Τα κριτήρια της ΚΥΑ με τα στοιχεία σου',
+  failed: (n: number) => n === 1 ? 'Δεν καλύπτεται ένα κριτήριο της ΚΥΑ.' : `Δεν καλύπτονται ${fn(n)} κριτήρια της ΚΥΑ.`,
+  open: (n: number) => `${n === 1 ? 'Ένα κριτήριο θέλει' : `${fn(n)} κριτήρια θέλουν`} ακόμη στοιχεία.`,
+  all: 'Καλύπτονται όλα τα κριτήρια της ΚΥΑ.',
+  eur: (n: number) => feWhole(n),
+  loanUpTo: 'Δάνειο έως', forValue: `για αυτή την αξία (${K.maxAmount.ref}).`,
+  bankDecides: 'Η κρίση είναι της τράπεζας.',
+  notOpen: 'Οι αιτήσεις δεν έχουν ανοίξει ακόμη· την τελική κρίση την κάνει η τράπεζα.',
+  payment: (n: number) => `Η δόση για ${feWhole(n)}`, loanPath: '/ypologismos-stegastikou-daneiou',
+  shareUrl: SPITI3_SHARE_URL, shareTitle: SPITI3_LABEL as string, shareWords: SHARE_LINK_EL,
+  /** Η γραμμή του κριτηρίου· στα ελληνικά όπως τη γράφει η `spitiMou3Check`. */
+  row: (c: SpitiMou3CheckRow, _i: SpitiMou3Input): Pick<SpitiMou3CheckRow, 'label' | 'detail' | 'ref' | 'note'> => c,
+  subsidy: `Με αυτή την οικογενειακή κατάσταση η ΚΥΑ προβλέπει επιδότηση ${fn(K.rateSubsidyShare.value * 100)}% των τόκων του μέρους της τράπεζας (${K.rateSubsidyShare.ref}).`,
+};
+export type Spiti3Words = typeof WORDS_EL;
+
 const STATE_COLOR: Record<CheckState, string> = { pass: 'var(--positive)', fail: 'var(--negative)', unknown: 'var(--text-tertiary)' };
 
 function Mark({ state }: { state: CheckState }) {
@@ -79,78 +130,107 @@ function Mark({ state }: { state: CheckState }) {
   );
 }
 
-const YES_NO = [{ value: 'oxi' as const, label: 'Όχι' }, { value: 'nai' as const, label: 'Ναι' }];
+/**
+ * Η δόση για το ανώτατο δάνειο της ΚΥΑ: ο υπολογιστής με το ποσό συμπληρωμένο.
+ * Χωρίς αξία ακινήτου δεν υπάρχει ποσό να δείξει.
+ */
+export function spiti3LoanHref(maxLoan: number, path = WORDS_EL.loanPath): string | null {
+  if (!(maxLoan > 0)) return null;
+  return `${path}${toolQuery(LOAN_SPEC, { ...LOAN_SPEC, poso: String(Math.round(maxLoan)) })}`;
+}
 
-export function Spiti3Check({ today }: { today: string }) {
+export function Spiti3Check({ today, cta, words: w = WORDS_EL }: {
+  today: string;
+  /** Οι λέξεις σε άλλη γλώσσα· χωρίς αυτές, ελληνικά. */
+  words?: Spiti3Words;
+  /**
+   * Η μία μπλε δράση της σελίδας, κάτω από το αποτέλεσμα. Μόνο όπου η σελίδα
+   * δεν έχει ήδη άλλη (στον υπολογιστή δόσης την έχει η φόρμα του δανείου).
+   */
+  cta?: ReactNode;
+}) {
   const [f, setF] = useState<Spiti3Fields>(EMPTY_FIELDS);
   const set = <Key extends keyof Spiti3Fields>(k: Key) => (v: Spiti3Fields[Key]) => setF(x => ({ ...x, [k]: v }));
-  const ids = { age: useId(), partner: useId(), children: useId(), income: useId(), value: useId(), sqm: useId(), built: useId(), builtHint: useId() };
+  const ids = { age: useId(), partner: useId(), children: useId(), income: useId(), avg: useId(), value: useId(), sqm: useId(), built: useId(), builtHint: useId() };
 
+  const YES_NO = [{ value: 'oxi' as const, label: w.no }, { value: 'nai' as const, label: w.yes }];
   const input = useMemo(() => spiti3Input(f), [f]);
   const r = useMemo(() => spitiMou3Check(input, today), [input, today]);
   // Το ποσό και η διάρκεια είναι του υπολογιστή από πάνω· εδώ γράφεται μόνο το
   // ανώτατο δάνειο για την αξία που δόθηκε.
-  const rows = r.checks.filter(c => c.id !== 'amount' && c.id !== 'years');
+  const rows = r.checks.filter(c => c.id !== 'amount' && c.id !== 'years').map(c => ({ id: c.id, state: c.state, ...w.row(c, input) }));
   const failed = rows.filter(c => c.state === 'fail');
   const open = rows.filter(c => c.state === 'unknown');
   const verdict: CheckState = failed.length ? 'fail' : open.length ? 'unknown' : 'pass';
   const maxLoan = input.propertyValue ? spitiMou3MaxLoan(input.propertyValue) : 0;
-  const homeLim = spitiMou3SuitableHomeSqm({ married: f.household === 'married', children: input.children ?? 0, disability67: input.disability67 });
+  const loanHref = spiti3LoanHref(maxLoan, w.loanPath);
+  const children = input.children ?? 0;
+  const incomeLim = spitiMou3IncomeLimit(f.household, children);
+  const overIncome = (input.income ?? 0) > incomeLim;
+  const homeLim = spitiMou3SuitableHomeSqm({ married: f.household === 'married', children, disability67: input.disability67 });
 
-  const headline = verdict === 'fail'
-    ? (failed.length === 1 ? 'Δεν καλύπτεται ένα κριτήριο της ΚΥΑ.' : `Δεν καλύπτονται ${fn(failed.length)} κριτήρια της ΚΥΑ.`)
-    : verdict === 'unknown'
-    ? `${open.length === 1 ? 'Ένα κριτήριο θέλει' : `${fn(open.length)} κριτήρια θέλουν`} ακόμη στοιχεία.`
-    : 'Καλύπτονται όλα τα κριτήρια της ΚΥΑ.';
+  const headline = verdict === 'fail' ? w.failed(failed.length) : verdict === 'unknown' ? w.open(open.length) : w.all;
   const say = verdict === 'fail' ? `${headline} ${failed.map(c => c.label).join('. ')}.` : headline;
 
   return (
     <div style={{ fontFamily: T.font.sans }}>
+      {/* Η ΥΠΟΣΧΕΣΗ ΠΡΙΝ ΑΠΟ ΤΗΝ ΠΡΩΤΗ ΕΡΩΤΗΣΗ (23/12/2026). Ο επισκέπτης έρχεται
+          από ανάρτηση και η πρώτη οθόνη ζητά ηλικία και εισόδημα: λέμε πρώτα
+          ότι δεν θέλει λογαριασμό και ότι τίποτα δεν φεύγει από τη συσκευή. */}
+      <p style={{ margin: '0 0 16px', fontSize: 'var(--fs-base)', lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+        {w.privacy}
+      </p>
       <fieldset className="po-tool-controls" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <legend style={{ padding: 0, margin: '0 0 12px', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-          Εσύ και το νοικοκυριό
+          {w.you}
         </legend>
         <ToolFields>
-          <ToolSeg label="Οικογενειακή κατάσταση" value={f.household} onChange={set('household')} options={[
-            { value: 'single', label: 'Άγαμος' }, { value: 'married', label: 'Ζευγάρι' }, { value: 'single_parent', label: 'Μονογονέας' },
-          ]} hint="Ζευγάρι είναι και το σύμφωνο συμβίωσης. Διαζευγμένος χωρίς παιδιά μετρά ως άγαμος." />
-          <ToolNumField id={ids.age} label="Ηλικία έως 31/12" value={f.age} onChange={set('age')} mode="numeric" unit="έτη" unitPad={40}
-            hint="Όσα χρόνια κλείνεις μέσα στο έτος της αίτησης." />
+          <ToolSeg label={w.household} value={f.household} onChange={set('household')} options={[
+            { value: 'single', label: w.single }, { value: 'married', label: w.married }, { value: 'single_parent', label: w.singleParent },
+          ]} hint={w.householdHint} />
+          <ToolNumField id={ids.age} label={w.age} value={f.age} onChange={set('age')} mode="numeric" unit={w.yearsUnit} unitPad={w.yearsPad}
+            hint={w.ageHint} />
           {f.household === 'married' && (
-            <ToolNumField id={ids.partner} label="Ηλικία του άλλου" value={f.partnerAge} onChange={set('partnerAge')} mode="numeric" unit="έτη" unitPad={40}
-              hint="Για ζευγάρι αρκεί ο ένας στο όριο." />
+            <ToolNumField id={ids.partner} label={w.partner} value={f.partnerAge} onChange={set('partnerAge')} mode="numeric" unit={w.yearsUnit} unitPad={w.yearsPad}
+              hint={w.partnerHint} />
           )}
-          <ToolNumField id={ids.children} label="Παιδιά" value={f.children} onChange={set('children')} mode="numeric"
-            hint="Τα εξαρτώμενα τέκνα." />
-          <ToolNumField id={ids.income} label="Φορολογητέο εισόδημα" value={f.income} onChange={set('income')} unit="€" span={2}
-            hint="Το ετήσιο φορολογητέο του τελευταίου έτους, από το εκκαθαριστικό της δήλωσης· οικογενειακό για ζευγάρι. Όχι ο μηνιαίος μισθός επί δώδεκα." />
-          <ToolSeg label="ΑμεΑ με αναπηρία από 67%" value={f.disability} onChange={set('disability')} options={YES_NO}
-            hint="Ο ίδιος ή παιδί. Αλλάζει το όριο της παλαιότητας και της κατοικίας που έχεις ήδη." />
+          <ToolNumField id={ids.children} label={w.children} value={f.children} onChange={set('children')} mode="numeric"
+            hint={w.childrenHint} />
+          <ToolNumField id={ids.income} label={w.income} value={f.income} onChange={set('income')} unit="€" span={2}
+            hint={w.incomeHint} />
+          {overIncome && (
+            <ToolNumField id={ids.avg} label={w.avg} value={f.incomeAvg3} onChange={set('incomeAvg3')} unit="€" span={2}
+              hint={w.avgHint(incomeLim)} />
+          )}
+          <ToolSeg label={w.disability} value={f.disability} onChange={set('disability')} options={YES_NO}
+            hint={w.disabilityHint} />
+          {children > 0 && (
+            <ToolSeg label={w.childDisability} value={f.childDisability} onChange={set('childDisability')} options={YES_NO}
+              hint={w.childDisabilityHint} />
+          )}
         </ToolFields>
       </fieldset>
 
       <fieldset className="po-tool-controls" style={{ border: 0, padding: 0, margin: `${T.sp.xl}px 0 0`, minWidth: 0 }}>
         <legend style={{ padding: 0, margin: '0 0 12px', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-          Το ακίνητο
+          {w.property}
         </legend>
         <ToolFields>
-          <ToolNumField id={ids.value} label="Αξία ακινήτου" value={f.value} onChange={set('value')} unit="€"
-            hint="Όπως στο συμβόλαιο." />
-          <ToolNumField id={ids.sqm} label="Κύριοι χώροι" value={f.sqm} onChange={set('sqm')} mode="numeric" unit="τ.μ." unitPad={44}
-            hint="Χωρίς αποθήκη και πάρκινγκ." />
+          <ToolNumField id={ids.value} label={w.value} value={f.value} onChange={set('value')} unit="€"
+            hint={w.valueHint} />
+          <ToolNumField id={ids.sqm} label={w.sqm} value={f.sqm} onChange={set('sqm')} mode="numeric" unit={w.sqmUnit} unitPad={44}
+            hint={w.sqmHint} />
           <div>
-            <label htmlFor={ids.built} style={TOOL_LABEL}>Έτος κατασκευής</label>
+            <label htmlFor={ids.built} style={TOOL_LABEL}>{w.built}</label>
             <input id={ids.built} inputMode="numeric" maxLength={4} value={f.built} onChange={e => set('built')(e.target.value.replace(/\D/g, ''))}
               aria-describedby={ids.builtHint} style={{ ...TOOL_FIELD, paddingRight: 14 }} />
-            <ToolHint id={ids.builtHint}>Με οικοδομική άδεια, δύο χρόνια μετά την έκδοσή της.</ToolHint>
+            <ToolHint id={ids.builtHint}>{w.builtHint}</ToolHint>
           </div>
-          <ToolSeg label={`Έχεις ήδη κατοικία πάνω από ${fn(homeLim)}\u00a0τ.μ.;`} value={f.owns} onChange={set('owns')} options={YES_NO}
-            hint={`Κύριοι χώροι όλων των κατοικιών σου. Το όριο είναι ${fn(K.suitableHomeBaseSqm.value)}\u00a0τ.μ., συν ${fn(K.suitableHomeSpouseSqm.value)} για σύζυγο, `
-              + `${fn(K.suitableHomeFirstChildrenSqm.value)} για καθένα από τα δύο πρώτα παιδιά και ${fn(K.suitableHomeNextChildSqm.value)} από το τρίτο.`} />
+          <ToolSeg label={w.owns(homeLim)} value={f.owns} onChange={set('owns')} options={YES_NO} hint={w.ownsHint} />
         </ToolFields>
       </fieldset>
 
-      <section aria-label="Τα κριτήρια της ΚΥΑ με τα στοιχεία σου" className="po-tool-result" style={{
+      <section aria-label={w.result} className="po-tool-result" style={{
         marginTop: 20, padding: 'clamp(18px, 4vw, 26px)', borderRadius: T.radius.card,
         background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', boxShadow: 'var(--well-inset)',
       }}>
@@ -161,9 +241,24 @@ export function Spiti3Check({ today }: { today: string }) {
         </div>
         <LiveResult say={say} />
         <p style={{ margin: '10px 0 0 32px', fontSize: 'var(--fs-base)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-          {maxLoan > 0 ? <>Δάνειο έως <strong style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{feWhole(maxLoan)}</strong> για αυτή την αξία ({K.maxAmount.ref}). </> : null}
-          {r.acceptsApplications ? 'Η κρίση είναι της τράπεζας.' : 'Οι αιτήσεις δεν έχουν ανοίξει ακόμη· την τελική κρίση την κάνει η τράπεζα.'}
+          {maxLoan > 0 ? <>{w.loanUpTo} <strong style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{w.eur(maxLoan)}</strong> {w.forValue} </> : null}
+          {r.acceptsApplications ? w.bankDecides : w.notOpen}
         </p>
+
+        {/* ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ (23/12/2026). Η κάρτα τελείωνε στη λίστα των κριτηρίων
+            και κανένα κουμπί. Δύο δρόμοι, ουδέτεροι, αμέσως κάτω από την απάντηση
+            και πριν από τη λίστα, ώστε να φαίνονται μαζί με αυτήν στο κινητό: η
+            δόση για το δάνειο που βγήκε και ο σύνδεσμος της σελίδας για όποιον
+            άλλον ενδιαφέρεται, χωρίς τα στοιχεία του επισκέπτη. Η μπλε δράση, αν
+            υπάρχει, είναι της σελίδας (`cta`). */}
+        {/* Μία ομάδα ίσων πλατών (`sp3-actions`, globals.css): στοιβαγμένες στο
+            κινητό, δίπλα δίπλα όπου χωρούν, χωρίς αναδίπλωση μέσα στο κουμπί. */}
+        <div className="po-noprint sp3-actions" style={{ margin: '14px 0 0 32px' }}>
+          {loanHref && verdict !== 'fail' && (
+            <Btn href={loanHref}>{w.payment(maxLoan)}</Btn>
+          )}
+          <ShareLinkButton url={w.shareUrl} title={w.shareTitle} words={w.shareWords} />
+        </div>
 
         <ul style={{ listStyle: 'none', margin: '18px 0 0', padding: 0, borderTop: '1px solid var(--border-subtle)' }}>
           {rows.map(c => (
@@ -173,20 +268,23 @@ export function Spiti3Check({ today }: { today: string }) {
                 {/* Η κατάσταση πάντα στη δική της γραμμή κάτω από τον τίτλο: δίπλα του
                     έπεφτε άλλοτε στην ίδια γραμμή κι άλλοτε στην επόμενη. */}
                 <span style={{ display: 'block', fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.45, textWrap: 'pretty' }}>{c.label}</span>
-                <span style={{ display: 'block', marginTop: 2, fontSize: 12, fontWeight: 600, lineHeight: 1.5, color: STATE_COLOR[c.state] }}>{STATE_WORD[c.state]}</span>
+                <span style={{ display: 'block', marginTop: 2, fontSize: 12, fontWeight: 600, lineHeight: 1.5, color: STATE_COLOR[c.state] }}>{w.state[c.state]}</span>
                 <div style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
                   {c.state === 'unknown' ? c.ref : `${c.detail} · ${c.ref}`}
                 </div>
+                {c.note && <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{c.note}</div>}
               </div>
             </li>
           ))}
         </ul>
         {r.rateSubsidy && (
           <p style={{ margin: '14px 0 0', fontSize: 'var(--fs-base)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-            {`Με αυτή την οικογενειακή κατάσταση η ΚΥΑ προβλέπει επιδότηση ${fn(K.rateSubsidyShare.value * 100)}% των τόκων του μέρους της τράπεζας (${K.rateSubsidyShare.ref}).`}
+            {w.subsidy}
           </p>
         )}
       </section>
+
+      {cta}
     </div>
   );
 }

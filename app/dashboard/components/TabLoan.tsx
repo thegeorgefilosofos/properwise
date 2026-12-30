@@ -87,7 +87,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
           Με κέντρο, ο τίτλος των 16 και η λωρίδα των επιτοκίων των 13 κάθονταν
           7 εικονοστοιχεία ψηλότερα ο ένας από τον άλλον στα 1024 και στα 1440·
           το 13/18 ήταν το μόνο γέμισμα της οθόνης εκτός κλίμακας. */}
-      <div style={{...cardStyle,padding:`${T.sp.md}px ${T.sp.lg}px`,display:'flex',alignItems:'baseline',gap:T.sp.lg,flexWrap:'wrap'}}>
+      <div style={{...cardStyle,padding:`${T.sp.md}px ${T.sp.lg}px`,display:'flex',alignItems:'baseline',gap:T.sp.md,flexWrap:'wrap'}}>
         <div style={{minWidth:0}}>
           <p style={{fontSize:16,color:'var(--text-primary)',fontWeight:700,fontFamily: T.font.sans,letterSpacing:'-0.02em'}}>{LN ? LN.mortgage : 'Στεγαστικό δάνειο'}</p>
         </div>
@@ -105,7 +105,15 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
 
             ΚΑΙ ΤΟ ΦΩΤΙΣΜΑ ΣΤΟ ΠΕΡΑΣΜΑ ΤΟΥ ΚΕΡΣΟΡΑ ΕΦΥΓΕ. Αλλαζε φόντο σε κάτι
             που δεν πατιέται και δεν ανοίγει τίποτα: κίνηση χωρίς προορισμό. */}
-        <div style={{display:'flex',flexWrap:'wrap',alignItems:'baseline',gap:'6px 20px',marginLeft:'auto',minWidth:0}}>
+        {/* ΚΑΘΕ ΤΙΜΗ ΜΙΑ ΣΤΗΛΗ, ΣΕ ΔΥΟ ΓΡΑΜΜΕΣ (24/12/2026). Ετικέτα, τιμή και
+            ημερομηνία ήταν μία σειρά με κενό 6 μέσα στο ζευγάρι και 20 ανάμεσα:
+            «…μέσος όρος Νοεμβρίου Euribor μηνός…» και «ΤτΕ μέσο 3,21% 01/10/2026»
+            διαβάζονταν σαν μία κολλημένη πρόταση, γιατί η ημερομηνία του ενός και
+            η ετικέτα του επόμενου είχαν το ίδιο χρώμα και το ίδιο βάρος. Τώρα
+            πλέγμα κάτω από τον τίτλο: στήλες ίσου πλάτους, ετικέτα και τιμή στην
+            ίδια γραμμή, η περίοδος μόνη από κάτω, λεπτή γραμμή ανάμεσα· στο
+            τηλέφωνο 2×2 (ή τρεις στήλες χωρίς το μέσο της ΤτΕ). */}
+        <div className="loan-rates" data-n={market.bog_housing_new ? 4 : 3}>
           {[
             {l:(LN ? LN.n3MonthEuribor : 'Euribor τριμήνου'),v:market.euribor_3m,k:'euribor_3m' as const},
             {l:(LN ? LN.n1MonthEuribor : 'Euribor μηνός'),v:market.euribor_1m,k:'euribor_1m' as const},
@@ -135,9 +143,10 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                Οταν η τιμή δεν έχει ταυτότητα (πριν από το πρώτο πέρασμα της
                τροφοδοσίας) δεν γράφεται τίποτα στη θέση της: ούτε παύλα ούτε
                «σήμερα». Η απουσία λέγεται με απουσία. */
-            <span key={item.l} style={{display:'inline-flex',alignItems:'baseline',gap:6,whiteSpace:'nowrap' as const}}>
+            <span key={item.l} className="loan-rate">
               <span style={{fontSize: 'var(--fs-base)', lineHeight: 1.3,color:'var(--text-tertiary)',fontWeight:600,fontFamily: T.font.sans}}>{item.l}</span>
-              <span style={{fontSize: 'var(--fs-base)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:ratesPending?'var(--border-default)':ratesMissing||!Number.isFinite(item.v)?'var(--text-tertiary)':'var(--text-primary)',fontWeight:ratesMissing||!Number.isFinite(item.v)?500:700,letterSpacing:'-0.01em'}}>
+              <span className="loan-rate-v">
+              <span style={{fontSize: 'var(--ds-fs-head)',lineHeight: 1.3,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:ratesPending?'var(--border-default)':ratesMissing||!Number.isFinite(item.v)?'var(--text-tertiary)':'var(--text-primary)',fontWeight:ratesMissing||!Number.isFinite(item.v)?500:700,letterSpacing:'-0.01em'}}>
                 {ratesPending?'…':ratesMissing||!Number.isFinite(item.v)?(LN ? LN.notAvailable : 'Μη διαθέσιμο'):fmtPct(item.v)}
               </span>
               {/* ΤΑ ΣΤΟΙΧΕΙΑ ΤΗΣ ΕΚΤ ΔΕΝ ΓΡΑΦΟΝΤΑΙ «ΕΚΤΙΜΗΣΗ». Η λεζάντα βγαίνει από
@@ -151,6 +160,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                   {note.text}
                 </span>
               )}
+              </span>
             </span>
           ))}
         </div>

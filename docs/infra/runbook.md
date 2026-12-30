@@ -136,7 +136,7 @@ The reference procedure (executed once for a `.env.local` that had been committe
 ## Related docs
 
 `security-and-automation.md` · `rls-conventions.md` · `security-audit-2026-07.md` ·
-`acquisition-readiness.md` · `../../supabase/README.md`
+`technical-readiness.md` · `../../supabase/README.md`
 
 ## Η τροφοδοσία επιτοκίων: πώς ελέγχεται ότι ζει
 

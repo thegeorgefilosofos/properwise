@@ -19,15 +19,18 @@ import * as propertyStore from '@/lib/data/properties'
 import { countChanged, reportPropertyCount } from '@/lib/billing/usageClient'
 import * as documentStore from '@/lib/data/documents'
 import * as feedStore from '@/lib/data/calendarFeed'
+import * as tenantStore from '@/lib/data/tenants'
 import { syncOwnerTaxDeadlines } from '@/lib/calendar/taxSync'
 import * as settingsStore from '@/lib/data/settings'
 import { enfiaCarrySettings, type EnfiaCarry } from '@/lib/tools/enfiaCarry'
+import { rentDraftKey, rentWizardDraft } from '@/lib/tools/rentCarry'
+import { writeDraft } from '@/lib/ui/dismiss'
 import { athensToday } from '@/lib/core/time'
 // Το προφίλ χρέωσης έχει ένα σπίτι: lib/data/billing.
 import * as billing from '@/lib/data/billing'
 import { readFirmReward } from '@/lib/billing/firmReward'
 import type { User } from '@supabase/supabase-js'
-import { writeStatus, type PropertyStatus } from '@/lib/property/status'
+import { readStatus, writeStatus, type PropertyStatus } from '@/lib/property/status'
 import type { OwnerContext } from '@/lib/property/visibility'
 import { LEGAL_FORMS, type LegalForm } from '@/lib/accounting/dossier'
 import { confirmDialog, confirmDiscard } from '@/components/ConfirmDialog'
@@ -40,10 +43,12 @@ import {
 } from '@/lib/billing/entitlements'
 import { PLANS, normalizePlan } from '@/lib/billing/plans'
 import { reveal, sanitizeRevealed, coreTabs, type DisclosureSignals } from '@/lib/nav/disclosure'
+import { workspaceOf, pin, unpin, pinsOf, withPins } from '@/lib/nav/workspace'
+import { isShortTerm } from '@/lib/property/status'
 import { startPanel } from '@/lib/home/start'
 import { saved } from '@/components/dbWrite'
 import { logActivity } from '@/lib/activity'
-import { trackOnboarding, PRODUCT_EVENTS, type WizardFrom } from '@/lib/analytics/events'
+import { track, trackOnboarding, PRODUCT_EVENTS, toolArrivedProps, type WizardFrom } from '@/lib/analytics/events'
 import type { Property } from './model'
 import { NAV_ITEMS, LAUNCH } from './nav'
 import { useInventoryAlerts, useChecklistAlerts } from './alerts'
@@ -89,6 +94,11 @@ export function useDashboard() {
   // Καθρέφτης του revealedTabs για σύγχρονη ανάγνωση/γράψιμο μέσα σε effect —
   // αποτρέπει το «τελευταίο γράψιμο κερδίζει» σε γρήγορη διαδοχή πλοηγήσεων.
   const revealedRef = useRef<string[]>([]);
+  // Οι πινέζες του απλού χώρου (lib/nav/workspace.ts): στην ίδια στήλη, με πρόθεμα
+  // `pin:`, ξεχωριστά από ό,τι απλώς άνοιξε ο χρήστης. Κάθε εγγραφή της στήλης
+  // γράφει ΚΑΙ τα δύο, ώστε η μία να μη σβήνει ποτέ την άλλη.
+  const [pinnedTabs, setPinnedTabs] = useState<string[]>([]);
+  const pinsRef = useRef<string[]>([]);
   // Ζωντανός μόνο όσο είναι mounted το component. ΔΕΝ μηδενίζεται σε κάθε αλλαγή
   // καρτέλας (αυτό ακριβώς ακύρωνε τις ενημερώσεις πριν).
   const mountedRef = useRef(true);
@@ -136,7 +146,7 @@ export function useDashboard() {
   // ── Ο ΠΙΝΑΚΑΣ «ΑΠΟ ΠΟΥ ΞΕΚΙΝΑΣ» ─────────────────────────────────────────
   // Τα σήματα διαβάζονται ΜΙΑ φορά, μαζί με τα υπόλοιπα counts της εκκίνησης:
   // ο πίνακας δεν δικαιολογεί δικό του ερώτημα σε κάθε φόρτωση της Επισκόπησης.
-  const [startSignals, setStartSignals] = useState({ documents: 0, calendarLinked: false });
+  const [startSignals, setStartSignals] = useState({ documents: 0, calendarLinked: false, hasTenant: false });
   const [startCollapsed, setStartCollapsed] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [scanAfterAdd, setScanAfterAdd] = useState(false);// «Σάρωση εγγράφου» της υποδοχής: σάρωση μόλις αποθηκευτεί το ακίνητο
@@ -265,6 +275,9 @@ export function useDashboard() {
     properties: properties.length,
     documents: startSignals.documents,
     calendarLinked: startSignals.calendarLinked,
+    // Ο ενοικιαστής ζητιέται μόνο σε ακίνητο που τον έχει (lib/home/start.ts).
+    rented: !!selected && readStatus(selected) === 'rent_long',
+    hasTenant: startSignals.hasTenant,
     // Τα βασικά του ακινήτου που βλέπει: διεύθυνση και εμβαδόν (lib/home/start.ts).
     basicsDone: !!selected?.address?.trim() && Number(selected?.sqm) > 0,
     trialActive: trial.active,
@@ -280,22 +293,23 @@ export function useDashboard() {
   // δεν ξετσεκάρει βήμα που είχε ήδη γίνει.
   const refreshStartSignals = useCallback(async () => {
     if (!user) return;
-    const [docCount, feedRes] = await Promise.all([
+    const [docCount, feedRes, tenantCount] = await Promise.all([
       documentStore.countOfUser(supabase, user.id),
       feedStore.feed(supabase, user.id),
+      tenantStore.countOfUser(supabase, user.id),
     ]);
     setStartSignals(cur => {
-      const next = { documents: Math.max(cur.documents, docCount || 0), calendarLinked: cur.calendarLinked || feedStore.feedConnected(feedRes.row) };
-      return next.documents === cur.documents && next.calendarLinked === cur.calendarLinked ? cur : next;
+      const next = { documents: Math.max(cur.documents, docCount || 0), calendarLinked: cur.calendarLinked || feedStore.feedConnected(feedRes.row), hasTenant: cur.hasTenant || !!tenantCount };
+      return next.documents === cur.documents && next.calendarLinked === cur.calendarLinked && next.hasTenant === cur.hasTenant ? cur : next;
     });
   }, [user, supabase]);
   const startPrimed = useRef(false);
   useEffect(() => {
-    if (!user || nav !== 'overview' || quickAddOpen || !startState.visible) return;
+    if (!user || nav !== 'overview' || quickAddOpen || showAddModal || !startState.visible) return;
     // Την πρώτη φορά τα μέτρησε ήδη η `init`.
     if (!startPrimed.current) { startPrimed.current = true; return; }
     void refreshStartSignals();
-  }, [user, nav, quickAddOpen, startState.visible, refreshStartSignals]);
+  }, [user, nav, quickAddOpen, showAddModal, startState.visible, refreshStartSignals]);
 
   const toggleStartPanel = (next: boolean) => {
     setStartCollapsed(next);
@@ -335,10 +349,21 @@ export function useDashboard() {
     signals: { ...navSignals, openTasks: checklistAlerts },
   }), [effProfileType, revealedTabs, showAllTabsPref, navSignals, checklistAlerts]);
 
+  // ── Ο ΑΠΛΟΣ ΧΩΡΟΣ ΤΟΥ ΙΔΙΟΚΤΗΤΗ (lib/nav/workspace.ts, 23/12/2026) ──────────
+  // Ο ιδιώτης βλέπει στη μπάρα τις πέντε δουλειές του και τα υπόλοιπα στα
+  // «Περισσότερα εργαλεία». Ο επαγγελματίας κρατά ολόκληρο τον χώρο του. Η
+  // βραχυχρόνια κρίνεται από τα ακίνητα που έχει, όχι από μαντεψιά.
+  const workspace = workspaceOf(effProfileType);
+  const shortTermOwner = properties.some(p => isShortTerm(p));
+
   // Κάθε επίσκεψη σε καρτέλα την αποκαλύπτει μόνιμα — από όπου κι αν ήρθε
   // (μενού, ⌘K, βοηθός, πλακίδιο Επισκόπησης). Ένα σημείο, καμία διαρροή.
+  // ΟΧΙ ΣΤΟΝ ΑΠΛΟ ΧΩΡΟ: εκεί η ίδια στήλη κρατά ό,τι καρφίτσωσε ο χρήστης και
+  // ένα άνοιγμα από τα «Περισσότερα εργαλεία» δεν είναι καρφίτσωμα. Αλλιώς κάθε
+  // επίσκεψη θα ξαναγέμιζε τη μπάρα που μόλις αδειάσαμε.
   useEffect(() => {
     if (!navPrefsLoaded || !user) return;
+    if (workspace === 'simple') return;
     // Καταγράφουμε ΚΑΘΕ επίσκεψη σε μη-βασική καρτέλα, ακόμη κι όταν είναι ήδη
     // ορατή. Παλιότερα βγαίναμε νωρίς αν η καρτέλα φαινόταν — που με ενεργό το
     // «Δες όλες τις καρτέλες» ισχύει ΠΑΝΤΑ, οπότε τίποτα δεν καταγραφόταν και
@@ -352,7 +377,7 @@ export function useDashboard() {
     const next = reveal(revealedRef.current, nav);
     revealedRef.current = next;
     const tab = nav;
-    supabase.from('onboarding_progress').upsert({ user_id: user.id, revealed_tabs: next }, { onConflict: 'user_id' })
+    supabase.from('onboarding_progress').upsert({ user_id: user.id, revealed_tabs: withPins(next, pinsRef.current) }, { onConflict: 'user_id' })
       .then(({ error }) => {
         if (error) {
           // ΠΡΟΣΟΧΗ στην επαναφορά: μια αποτυχία ΔΕΝ επιτρέπεται να σβήσει καρτέλα
@@ -372,7 +397,33 @@ export function useDashboard() {
         }
       });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nav, navPrefsLoaded, user, effProfileType]);
+  }, [nav, navPrefsLoaded, user, effProfileType, workspace]);
+
+  // ── ΚΑΡΦΙΤΣΩΜΑ ΣΤΗ ΜΠΑΡΑ, ΜΕ ΑΝΑΙΡΕΣΗ ─────────────────────────────────────
+  // Αλλάζει αμέσως στην οθόνη και γράφεται στη βάση· αν η εγγραφή αποτύχει,
+  // γυρίζει πίσω και το λέει (`saved`). Ο ref κρατά τη σειρά δύο γρήγορων
+  // πατημάτων, όπως στην αποκάλυψη παραπάνω.
+  // ΜΟΝΟ ΑΦΟΥ ΔΙΑΒΑΣΤΟΥΝ ΟΙ ΠΡΟΤΙΜΗΣΕΙΣ. Πριν από αυτό (ή αν η ανάγνωση έπεσε)
+  // οι refs είναι κενοί και μία πινέζα θα έγραφε πάνω από όσες υπάρχουν ήδη.
+  const setPinned = (id: string, on: boolean) => {
+    if (!navPrefsLoaded || navPrefsFailed) {
+      notify('Οι προτιμήσεις της μπάρας δεν έχουν διαβαστεί ακόμη. Δοκίμασε ξανά σε λίγο.', { tone: 'warning' });
+      return;
+    }
+    const before = pinsRef.current;
+    const next = on ? pin(before, id) : unpin(before, id);
+    if (next === before) return;
+    pinsRef.current = next;
+    setPinnedTabs(next);
+    if (!user) return;
+    void saved(on ? 'Το εργαλείο δεν μπήκε στη μπάρα' : 'Το εργαλείο δεν βγήκε από τη μπάρα',
+      supabase.from('onboarding_progress').upsert({ user_id: user.id, revealed_tabs: withPins(revealedRef.current, next) }, { onConflict: 'user_id' }))
+      .then(ok => {
+        if (ok || !mountedRef.current || pinsRef.current !== next) return;
+        pinsRef.current = before;
+        setPinnedTabs(before);
+      });
+  };
 
   // Μία πηγή αλήθειας για το «απλοποιημένο μενού»: το κουμπί στην μπάρα και ο
   // διακόπτης στις Ρυθμίσεις γράφουν εδώ, ώστε η αλλαγή να φαίνεται αμέσως.
@@ -528,7 +579,7 @@ export function useDashboard() {
         // 'contacts' δεν ρωτήθηκε ποτέ. Οι Επαφές αποδίδονται ως ενότητα μέσα
         // στο Αρχείο και ο μόνος δρόμος στο nav==='contacts' (ο βοηθός) κρίνεται
         // από το tabDecision. Πέντε COUNT έγιναν τέσσερα, ίδια ακριβώς οθόνη.
-        const [{ data: ob, error: obErr }, { count, error: countErr }, { count: docCount }, loanRes, invRes, feedRes] = await Promise.all([
+        const [{ data: ob, error: obErr }, { count, error: countErr }, { count: docCount }, loanRes, invRes, feedRes, tenantCount] = await Promise.all([
           supabase.from('onboarding_progress').select('revealed_tabs, nav_show_all, start_collapsed').eq('user_id', user.id).maybeSingle(),
           cnt('user_properties'),
           cnt('property_documents'),
@@ -539,8 +590,9 @@ export function useDashboard() {
           // διάβασε τη συνδρομή (lib/home/start.ts). Τα φορολογικά γεγονότα
           // δεν είναι πια σήμα, γιατί γράφονται μόνα τους με το πρώτο ακίνητο.
           feedStore.feed(supabase, user.id),
+          tenantStore.countOfUser(supabase, user.id),
         ]);
-        setStartSignals({ documents: docCount || 0, calendarLinked: feedStore.feedConnected(feedRes.row) });
+        setStartSignals({ documents: docCount || 0, calendarLinked: feedStore.feedConnected(feedRes.row), hasTenant: !!tenantCount });
         // ΑΓΝΩΣΤΟ ΔΕΝ ΣΗΜΑΙΝΕΙ ΜΗΔΕΝ. Αποτυχημένη μέτρηση γυρίζει `count: null`
         // και το `|| 0` θα άνοιγε τον οδηγό σε ιδιοκτήτη με ακίνητα. Μόνο
         // μετρημένο μηδέν τον ανοίγει.
@@ -549,7 +601,20 @@ export function useDashboard() {
         // μόλις έγραψε τα στοιχεία του ακινήτου του· το καλωσόρισμα θα τον ρωτούσε
         // «από πού ξεκινάς» για κάτι που έχει ήδη ξεκινήσει. Μόνο σε λογαριασμό
         // χωρίς ακίνητα: όποιος έχει ήδη, δεν ανοίγει οδηγό που δεν ζήτησε.
+        // ΠΟΙΟΣ ΥΠΟΛΟΓΙΣΤΗΣ ΕΦΕΡΕ ΤΟΝ ΛΟΓΑΡΙΑΣΜΟ (lib/tools/toolCarry.ts). Μία φορά,
+        // στην εκκίνηση που κουβαλά την πηγή: η διεύθυνση έχει ήδη καθαριστεί.
+        if (LAUNCH.src) void track(supabase, PRODUCT_EVENTS.tool_arrived, toolArrivedProps({
+          tool: LAUNCH.src, carried: LAUNCH.enfia ? 'enfia' : LAUNCH.rent !== null ? 'rent' : 'none', first: !countErr && count === 0,
+        }));
         if (LAUNCH.enfia && !countErr && count === 0) { setShowAddModal(true); void trackOnboarding(supabase, { event: PRODUCT_EVENTS.wizard_opened, from: 'other' }); }
+        // ΤΟ ΕΝΟΙΚΙΟ ΤΗΣ ΑΡΧΙΚΗΣ (lib/tools/rentCarry.ts). Ο οδηγός ανοίγει με το
+        // μίσθωμα γραμμένο: γράφεται ΜΟΝΟ αυτό στο πρόχειρό του, πριν ανοίξει,
+        // και ο οδηγός το διαβάζει όπως κάθε πρόχειρο. Ίδιοι όροι με τον ΕΝΦΙΑ.
+        else if (LAUNCH.rent !== null && !countErr && count === 0) {
+          writeDraft(rentDraftKey(user.id), rentWizardDraft(LAUNCH.rent));
+          setShowAddModal(true);
+          void trackOnboarding(supabase, { event: PRODUCT_EVENTS.wizard_opened, from: 'other' });
+        }
         // Η ΣΥΝΤΟΜΕΥΣΗ «ΣΑΡΩΣΗ» ΧΩΡΙΣ ΑΚΙΝΗΤΟ ΔΕΝ ΕΚΑΝΕ ΤΙΠΟΤΑ (20.10.2026). Το
         // παράθυρο της σάρωσης ανοίγει μόνο με επιλεγμένο ακίνητο, οπότε όποιος
         // πατούσε το εικονίδιο της εφαρμογής σε άδειο λογαριασμό έβλεπε την
@@ -584,6 +649,9 @@ export function useDashboard() {
           const loadedTabs = sanitizeRevealed(rec?.revealed_tabs, NAV_ITEMS.map(i => i.id));
           revealedRef.current = loadedTabs;
           setRevealedTabs(loadedTabs);
+          const loadedPins = pinsOf(rec?.revealed_tabs);
+          pinsRef.current = loadedPins;
+          setPinnedTabs(loadedPins);
           setNavShowAll(!!rec?.nav_show_all);
           setNavPrefsLoaded(true);
         }
@@ -807,5 +875,6 @@ export function useDashboard() {
     startState, toggleStartPanel, effProfileType, ownerCtx, showAllTabsPref, disclosure,
     setNavShowAllPref, showAllTabs, fetchProperties, tryAddProperty, openWizard, updateStatus, deleteProperty,
     scanBusy, setScanBusy, setScanDirty, closeQuickAdd, requestCloseQuickAdd, signOut, enfiaCarry, dropEnfiaCarry, commitEnfiaCarry,
+    workspace, shortTermOwner, pinnedTabs, setPinned,
   }
 }

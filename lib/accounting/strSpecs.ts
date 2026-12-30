@@ -45,6 +45,8 @@ import { grDate } from '@/lib/core/format';
  * εργασία νόμου και ο οδηγός έγραφαν «Από το 2026» και «ν. 5073/2023».
  */
 export const STR_SPECS_LAW = 'άρθρο 3 ν. 5170/2025';
+/** Η ίδια πράξη σε γενική, για το «του άρθρου 3 …»: το «του άρθρο 3» έβγαινε στη σύντομη απάντηση του οδηγού. */
+export const STR_SPECS_LAW_GEN = STR_SPECS_LAW.replace('άρθρο', 'άρθρου');
 export const STR_SPECS_FEK = 'ΦΕΚ Α΄ 6/20.01.2025';
 export const STR_SPECS_FROM: string = grDate('2025-10-01');
 

@@ -97,7 +97,8 @@ eq('κακογραμμένη λίστα κοκκινίζει και στην α�
 // που το PR δεν άγγιξε. Τη λήξη την κρίνει ο ημερήσιος έλεγχος.
 eq('το scripts/audit-allowlist.json είναι καλογραμμένο', schemaProblems(real), []);
 ok('όλες οι εξαιρέσεις είναι μόνο ανάπτυξης', real.advisories.every((e: { scope: string }) => e.scope === 'dev'));
-eq('η εξαίρεση του braces καλύπτει τη σημερινή αναφορά', kinds(decide({ full, prod: clean, allowlist: real, today: '2026-10-07' })), []);
+// Από 28/12/2026 το braces δεν αναφέρεται πια και η λίστα είναι άδεια: κάθε νέα εγγραφή θέλει ζωντανή αδυναμία.
+eq('η λίστα δεν κρατά εγγραφή χωρίς αδυναμία', kinds(decide({ full: clean, prod: clean, allowlist: real, today: '2026-12-28' })), []);
 
 console.log(`\naudit-check: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -176,8 +176,19 @@ function wrappedBy(src, at, tag) {
 // Το τύλιγμα αναγνωρίζεται πλέον και ως ΚΛΗΣΗ με ανοιχτή παρένθεση και η
 // απόδειξη μεγάλωσε ανάλογα: το <StepBody> πρέπει να τυλίγει κάθε γραμμή σε
 // «<Field label=». Αν κάποιος το βγάλει από εκεί, η εξαίρεση πέφτει ολόκληρη.
-const WRAPPERS = { 'app/dashboard/components/AddPropertyWizard.tsx': ['Field', 'row'] }
-const PROOF = [/cloneElement/, /htmlFor=/, /<Field label=\{r\.label/]
+//
+// ── ΤΟ <Field> ΖΕΙ ΣΕ ΔΙΚΟ ΤΟΥ ΑΡΧΕΙΟ (29/12/2026) ──────────────────────────
+// Το μοιράζονται ο οδηγός και η σύντομη φόρμα ενοικιαστή. Η απόδειξη διαβάζεται
+// εκεί όπου γράφεται και ισχύει μόνο για αρχείο που το εισάγει από εκεί.
+const FIELD_HOME = 'app/dashboard/components/wizardFields.tsx'
+const WRAPPERS = {
+  'app/dashboard/components/AddPropertyWizard.tsx': { names: ['Field', 'row'], proof: [/<Field label=\{r\.label/] },
+  'app/dashboard/components/TenantQuick.tsx': { names: ['Field'], proof: [] },
+  'app/dashboard/components/NewTenantQuick.tsx': { names: ['Field'], proof: [] },
+}
+const IMPORTS_FIELD = /import \{[^}]*\bField\b[^}]*\} from '\.\/wizardFields'/
+const fieldNames = existsSync(FIELD_HOME)
+  && [/cloneElement\(/, /htmlFor=/, /export function Field\(/].every(p => p.test(strip(readFileSync(FIELD_HOME, 'utf8'))))
 
 /**
  * Είναι το σημείο `at` ΜΕΣΑ στην παρένθεση μιας κλήσης `name(`;
@@ -208,7 +219,8 @@ for (const f of findSources()) {
     }
   }
   if (!f.endsWith('.tsx')) continue
-  const wrapper = PROOF.every(p => p.test(src)) ? WRAPPERS[f] : undefined
+  const w0 = WRAPPERS[f]
+  const wrapper = w0 && fieldNames && IMPORTS_FIELD.test(src) && w0.proof.every(p => p.test(src)) ? w0.names : undefined
   for (const el of NATIVE) {
     for (const { tag, line, at } of tagsOf(src, el)) {
       if (NO_NAME_NEEDED.test(tag) || HIDDEN_FROM_AT.test(tag) || NATIVE_NAMED(tag)) continue

@@ -110,7 +110,7 @@ ok('αφαίρεση ακινήτου → εγγραφή', shouldPush(L('a', 'p'
   ok('χωρίς πεδία → καμία εκτίμηση', e2.enfia === null && e2.consumed && e2.search === '')
 
   const e3 = readLaunchShortcut('?utm_source=x&action=enfia&tm=90&next=%2F%2Fkako.gr&plan=pro', '', KNOWN)
-  ok('ξένα κλειδιά δεν μπαίνουν στο φορτίο', !!e3.enfia && Object.keys(e3.enfia.values).join() === 'tm,zoni,orofos,palaiotita,pososto,voith')
+  ok('ξένα κλειδιά δεν μπαίνουν στο φορτίο', !!e3.enfia && Object.keys(e3.enfia.values).join() === 'tm,zoni,orofos,palaiotita,pososto,voith,axia')
   ok('…και μένουν στη διεύθυνση όπως κάθε ξένο κλειδί', e3.search === '?utm_source=x&next=%2F%2Fkako.gr&plan=pro')
 
   for (const bad of ['tm=%2F%2Fkako.gr', 'tm=https%3A%2F%2Fkako.gr', 'tm=javascript%3Aalert(1)', 'orofos=constructor',

@@ -31,7 +31,9 @@ import { isReferralCode } from '@/lib/referral/code';
 import { oauthPatch, signupData } from '@/lib/auth/signupConsent'
 import { applyNews, newsParam, pendingNews, type NewsChoice } from '@/lib/auth/signupNews'
 import { usePlanTerms, useSurveyBadge, useSignupCta } from './PlanTerms'
-import { SIGNUP_VALUE } from '../trustLine'
+import { SIGNUP_POINTS, SIGNUP_CARRIED } from '../trustLine'
+import { ENFIA_ACTION } from '@/lib/tools/enfiaSpec'
+import { RENT_ACTION } from '@/lib/tools/rentCarry'
 import { isSurveyCode, SURVEY_CODE_PARAM } from '@/lib/erevna/code'
 import { localeOfPath, metaLocale, LOCALE_META_KEY, type Locale } from '@/lib/i18n/locale'
 import { useCaptcha } from '../useCaptcha'
@@ -257,6 +259,19 @@ export default function SignupPage() {
   // λέγεται μόνο στις τιμές και δίπλα στο κουμπί «Ξεκίνα χωρίς συνδρομή» διάβαζε σαν
   // αντίφαση. Μένει μόνο το σήμα της έρευνας, που εξηγεί γιατί ήρθε ο επισκέπτης.
   const eyebrow = surveyCode && !A && surveyBadge ? surveyBadge : null
+  // Οι τρεις γραμμές κάτω από τον τίτλο. Με ποσό από υπολογιστή στη συνέχεια
+  // (`action=rent` ή `action=enfia`) η δεύτερη λέει ότι το ποσό περιμένει.
+  const carriedKind = (() => {
+    const next = continuation(query)
+    const action = new URLSearchParams(next.slice(next.indexOf('?') + 1)).get('action')
+    return next.includes('?') && action === RENT_ACTION ? 'rent' as const : next.includes('?') && action === ENFIA_ACTION ? 'enfia' as const : null
+  })()
+  const lang = A ? 'en' : 'el'
+  const valuePoints = [
+    SIGNUP_POINTS[lang][0],
+    carriedKind ? SIGNUP_CARRIED[carriedKind][lang] : SIGNUP_POINTS[lang][1],
+    `${(A ? A.plans.free : PLANS.free).tagline}.`,
+  ]
   // ΤΟ ΠΑΚΕΤΟ ΠΟΥ ΔΙΑΛΕΞΕ Ο ΕΠΙΣΚΕΠΤΗΣ ΣΤΟΝ ΤΙΜΟΚΑΤΑΛΟΓΟ. Φτάνει ως `?plan=`
   // από την κάρτα που πάτησε. Χωρίς αυτό, η μόνη απόφαση που πήρε στην αρχική
   // σελίδα χανόταν στη μετάβαση και η εγγραφή ξεκινούσε σαν να μην είχε
@@ -940,9 +955,12 @@ export default function SignupPage() {
                   10/12/2026 φαινόταν μόνο στο κινητό, όπου κρυβόταν το σκούρο
                   πάνελ· το πάνελ έφυγε (app/AuthFrame.tsx), οπότε φαίνεται σε
                   κάθε πλάτος. Όχι στο γραφείο: δεν καταχωρεί δικά του ακίνητα. */}
-              {!firm && <p className="af-c" style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '-12px 0 20px' }}>
-                {SIGNUP_VALUE[A ? 'en' : 'el']}
-              </p>}
+              {/* ΤΡΕΙΣ ΓΡΑΜΜΕΣ (26/12/2026): τι κρατά ο λογαριασμός, πώς μπαίνει το πρώτο
+                  ακίνητο (ή ότι όσα έγραψε ο επισκέπτης στον υπολογιστή τον περιμένουν)
+                  και ότι ένα ακίνητο δεν θέλει συνδρομή, με τη λέξη των πακέτων. */}
+              {!firm && <ul className="af-c" style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 4, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '-12px 0 20px' }}>
+                {valuePoints.map(p => <li key={p}>{p}</li>)}
+              </ul>}
               {/* Η ΕΦΑΡΜΟΓΗ ΕΙΝΑΙ ΕΛΛΗΝΙΚΗ: η αγγλική εγγραφή το λέει πριν, ήσυχα. */}
               {S && <p className="af-c" style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '-14px 0 24px' }}>{S.appLanguage}</p>}
 

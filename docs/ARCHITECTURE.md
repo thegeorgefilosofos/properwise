@@ -74,7 +74,7 @@ One folder per domain. The ones a newcomer meets first:
 | `lib/legal/` | Merchant identity, the billing wording source, subprocessors, validity of regulated values, the enforcement deadline engine (`enforcement/`). |
 | `lib/assistant/` | Noa: identity, model choice, upstream error handling, evaluation set. |
 | `lib/myaade/` | Rule-based parsers for documents downloaded from myAADE. |
-| `lib/i18n/` | Locale handling and the English copy of public pages. |
+| `lib/i18n/` | Locale handling and the English copy of the public pages and of the app (`appEn.tsx`). |
 | `lib/core/` | Formatting, dates, downloads, site URL. |
 
 `lib/` is not framework-free. See [Known debt](#known-debt).
@@ -164,8 +164,14 @@ flowchart LR
 - **Firm members always need the second step**: for an active member of an
   accounting firm the database requires `aal2`, with or without a factor
   (`supabase/migrations/20261104150000_to_grafeio_krinetai_os_prosopo.sql`).
-- `proxy.ts` also sets a per-request CSP nonce with `strict-dynamic` in
-  production.
+- `proxy.ts` sets the Content-Security-Policy in production, in two forms for
+  scripts. Pages rendered per request (the dashboard, login, signup,
+  checkout, token pages and any URL outside the static list) get a
+  per-request nonce with `strict-dynamic`. Prerendered public pages (home,
+  calculators, guides, legal texts) get `script-src 'self' 'unsafe-inline'`,
+  because a prerendered page has no request to take a nonce from. The list of
+  static pages is written once, in `lib/security/staticCsp.ts`, and a test
+  fails for any page that belongs to neither group.
 
 ## Billing
 
@@ -277,17 +283,27 @@ Rules that hold at every level, enforced in SQL
 
 ## CI and scheduled checks
 
-- `ci.yml` runs on every pull request to `main`. Six jobs run in parallel:
+- `ci.yml` runs on every pull request to `main`. Eight jobs run in parallel:
   `verify` (security scan, audit, lint ratchet, typecheck for the app and the
   Deno functions, guards and their mutations, ratchets, db-replay, tests,
-  build, bundle secret scan) and the browser jobs `rendered`, `scans`,
-  `scans-light`, `layout` and `layout-webkit`. Only `gate` has `needs:`; it
-  waits for all six and passes only if all of them passed.
+  build, bundle secret scan) and the browser jobs `rendered`, `scans-1`,
+  `scans-2`, `scans-light-1`, `scans-light-2`, `layout` and `layout-webkit`.
+  Only `gate` has `needs:`; it waits for all eight and passes only if all of
+  them passed.
 - A PR with a merge conflict runs no CI; see the rebranch rule in
   `CONTRIBUTING.md`.
-- Scheduled workflows: tax-data validity, ΑΑΔΕ form editions, the ΕΛΣΤΑΤ
-  rent index, price freshness, a daily security sweep, a weekly production
-  quality pass, backups and a backup watchdog.
+- Scheduled workflows: tax-data validity (`validity.yml`), ΑΑΔΕ form editions
+  (`aade-editions.yml`), the ΕΛΣΤΑΤ rent index (`elstat-cpi.yml`), price
+  freshness (`price-freshness.yml`), research on official sources that opens
+  issues for a human (`research.yml`), a daily security sweep
+  (`security-daily.yml`), a weekly production quality pass
+  (`weekly-quality.yml`), the nightly backup, its watchdog and a monthly
+  restore drill (`db-backup.yml`, `backup-watchdog.yml`,
+  `backup-restore-drill.yml`).
+- Not scheduled: `db-types.yml` (opens a PR with the database types when the
+  schema changes on `main`), `noa-quality.yml` (manual: scores Noa's answers
+  on the quality set), `grok-gefyra.yml` (runs when an issue is labelled) and
+  `vercel-deploy.yml` (manual fallback for the Git deployment).
 - `health.yml` is not scheduled: it runs on push to `main` and on
   `workflow_dispatch`. Between releases the `health-check` edge function runs
   from pg_cron.
@@ -315,9 +331,8 @@ Stated plainly so that nobody builds on a wrong assumption.
   `lib/billing/morWebhook.ts`, `lib/supabase/server.ts`,
   `lib/observability/route.ts`, `lib/i18n/useLocale.ts`,
   `lib/i18n/serverLocale.ts`) and `lib/seo/noindex.ts` has a type import from
-  `'next'`. The README's
-  repository layout still describes `lib/` as framework-free; that line is
-  out of date.
+  `'next'`. The README says the same: `lib/` holds the domain logic but is
+  not yet independent of Next in every file.
 - **`lib/billing/` mixes concerns**: subscription billing and property tax
   maths share one folder.
 - **The data layer is partial.** Only the tables listed in
@@ -330,5 +345,5 @@ Stated plainly so that nobody builds on a wrong assumption.
 - **Large client page.** `app/dashboard/page.tsx` is one client component
   that holds the tab shell and much of its state.
 - **Language.** Most comments, guard messages and internal docs are Greek.
-  The language policy in `CONTRIBUTING.md` sets English for new comments and
-  translates the rest gradually.
+  The language policy in `CONTRIBUTING.md` asks new comments to match the
+  file they are in and does not accept PRs that only translate.

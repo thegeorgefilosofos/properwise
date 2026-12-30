@@ -94,8 +94,25 @@ ok('κατασκευή 2009: περνά', state({ ...BASE, builtYear: 2009 }, 'b
 ok('κατασκευή 2010: όχι', state({ ...BASE, builtYear: 2010 }, 'built') === 'fail')
 ok('κατασκευή 2015 με ΑμεΑ 67%: περνά', state({ ...BASE, builtYear: 2015, disability67: true }, 'built') === 'pass')
 ok('κατασκευή 2023 με ΑμεΑ 67%: όχι', state({ ...BASE, builtYear: 2023, disability67: true }, 'built') === 'fail')
+// Παιδί με αναπηρία 67%: αλλάζει μόνο η παλαιότητα (άρθρο 4 παρ. 2.4). Η βάση των
+// 70 τ.μ. είναι «δικαιούχου με ποσοστό αναπηρίας» (άρθρο 5 παρ. 1 περ. στ΄).
+{
+  const child: SpitiMou3Input = { ...BASE, household: 'married', partnerAge: 30, children: 1, childDisability67: true }
+  ok('παιδί με αναπηρία: κατασκευή 2015 περνά', state({ ...child, builtYear: 2015 }, 'built') === 'pass')
+  ok('παιδί με αναπηρία: σπίτι 95 τ.μ. περνά', state({ ...child, ownedHomeSqm: 95 }, 'home') === 'pass')
+  ok('παιδί με αναπηρία: σπίτι 110 τ.μ. όχι', state({ ...child, ownedHomeSqm: 110 }, 'home') === 'fail')
+  ok('ο ίδιος με αναπηρία: σπίτι 110 τ.μ. περνά', state({ ...child, childDisability67: false, disability67: true, ownedHomeSqm: 110 }, 'home') === 'pass')
+  ok('παιδί με αναπηρία: δεν δίνει επιδότηση τόκων', spitiMou3Check(child).rateSubsidy === false)
+}
 ok('εισόδημα ακριβώς 25.000: περνά', state({ ...BASE, income: 25_000 }, 'income') === 'pass')
-ok('εισόδημα 25.001: όχι', state({ ...BASE, income: 25_001 }, 'income') === 'fail')
+// ΤΟ ΣΦΑΛΜΑ (27/12/2026): άγαμος με 27.000€ έβγαινε «Δεν καλύπτεται». Η ΚΥΑ, άρθρο 3
+// παρ. 3 περ. α΄ (σελ. 83850-83851), πάνω από το όριο μετρά τον μέσο όρο τριετίας.
+ok('εισόδημα 25.001 χωρίς μέσο όρο: άγνωστο, όχι «όχι»', state({ ...BASE, income: 25_001 }, 'income') === 'unknown')
+ok('...και λέει τι μετρά', /μέσος όρος/.test(spitiMou3Check({ ...BASE, income: 27_000 }).checks.find(c => c.id === 'income')?.note ?? ''))
+ok('εισόδημα 27.000 με μέσο όρο 24.000: περνά', state({ ...BASE, income: 27_000, incomeAvg3: 24_000 }, 'income') === 'pass')
+ok('εισόδημα 27.000 με μέσο όρο ακριβώς 25.000: περνά', state({ ...BASE, income: 27_000, incomeAvg3: 25_000 }, 'income') === 'pass')
+ok('εισόδημα 27.000 με μέσο όρο 25.001: όχι', state({ ...BASE, income: 27_000, incomeAvg3: 25_001 }, 'income') === 'fail')
+ok('ο μέσος όρος δεν σώζει το κατώτατο', state({ ...BASE, income: 9_999, incomeAvg3: 12_000 }, 'income') === 'fail')
 ok('εισόδημα ακριβώς 10.000: περνά', state({ ...BASE, income: 10_000 }, 'income') === 'pass')
 ok('εισόδημα 9.999: όχι', state({ ...BASE, income: 9_999 }, 'income') === 'fail')
 ok('δάνειο 90% της αξίας: περνά', state({ ...BASE, amount: 180_000 }, 'amount') === 'pass')

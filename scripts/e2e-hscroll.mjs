@@ -28,6 +28,7 @@ import pkg from 'playwright-core';
 import { chromePath } from './lib/chrome.mjs';
 import { PUBLIC, BASE } from './rendered/targets.mjs';
 import { MODE } from './lib/bench-mode.mjs';
+import { pool, still } from './lib/sweep.mjs';
 const { chromium } = pkg;
 
 // Τα πλάτη όπου ζει ο κόσμος: τηλέφωνο, φάμπλετ, μισή οθόνη, ταμπλέτα, φορητός.
@@ -48,18 +49,28 @@ const findings = [];
 const overlaps = [];
 let checked = 0;
 
+// ΠΑΡΑΛΛΗΛΑ (24/12/2026). Διακόσιες εξήντα φορτώσεις (26 × 10), μία τη φορά, με 150
+// χιλιοστά ύπνου η καθεμία: τέσσερα λεπτά σε ένα «Rendered checks» που
+// ακυρωνόταν στο όριο των 45΄. Ενα context ανά πλάτος, όπως πριν· κάθε σελίδα
+// του είναι μία δουλειά στο `pool` (scripts/lib/sweep.mjs) και ο ύπνος έγινε
+// `still`. Τα ευρήματα μπαίνουν στη σειρά της λίστας, όχι όπως τελείωσαν.
+const ctxs = [];
 for (const w of WIDTHS) {
   // ΣΚΟΠΙΜΑ ΧΩΡΙΣ `isMobile`. Δες τον λόγο 1 στην κεφαλίδα.
   const ctx = await browser.newContext({ viewport: { width: w, height: 900 } });
   await ctx.addInitScript(m => {
     try { localStorage.setItem('pos_mode', m); localStorage.setItem('pos_mode_set', '1'); } catch { /* κλειστή αποθήκη */ }
   }, MODE);
-  const page = await ctx.newPage();
-  for (const path of PUBLIC) {
+  ctxs.push(ctx);
+}
+const jobs = WIDTHS.flatMap((w, k) => PUBLIC.map(path => ({ w, path, ctx: ctxs[k] })));
+const results = await pool(jobs, async ({ w, path, ctx }) => {
+    const page = await ctx.newPage();
+    const got = { ok: false, x: 0, clash: [], err: '' };
     try {
       await page.goto(BASE + path, { waitUntil: 'networkidle', timeout: 45000 });
-      await page.waitForTimeout(150);
-      checked++;
+      await still(page);
+      got.ok = true;
       const x = await page.evaluate(async () => {
         // Η ΜΟΝΗ ΕΡΩΤΗΣΗ ΠΟΥ ΜΕΤΡΑΕΙ: αν σπρώξω, φεύγει;
         window.scrollTo(9999, 0);
@@ -68,7 +79,7 @@ for (const w of WIDTHS) {
         window.scrollTo(0, 0);
         return sx;
       });
-      if (x > 0) findings.push({ w, path, x });
+      got.x = x;
       // ΚΑΙ ΚΑΝΕΝΑΣ ΑΡΙΘΜΟΣ ΔΕΝ ΠΑΤΑ ΠΑΝΩ ΣΕ ΑΛΛΟΝ (04.10.2026). Στα 601 ως 900
       // το «+1.020,00€» της βραχυχρόνιας ξεχείλιζε από τη στήλη του πάνω στο
       // «Μακροχρόνια, καθαρά» χωρίς να κυλά τίποτα: η σελίδα έμενε στη θέση της
@@ -89,13 +100,21 @@ for (const w of WIDTHS) {
         }
         return out;
       });
-      for (const c of clash) overlaps.push({ w, path, c });
+      got.clash = clash;
     } catch (e) {
-      console.log(`  ! ${w}px ${path}: ${e.message.slice(0, 60)}`);
+      got.err = `  ! ${w}px ${path}: ${e.message.slice(0, 60)}`;
     }
-  }
-  await ctx.close();
-}
+    await page.close();
+    return got;
+}, { floor: 4 });
+results.forEach((got, i) => {
+  const { w, path } = jobs[i];
+  if (got.ok) checked++;
+  if (got.x > 0) findings.push({ w, path, x: got.x });
+  for (const c of got.clash) overlaps.push({ w, path, c });
+  if (got.err) console.log(got.err);
+});
+for (const ctx of ctxs) await ctx.close();
 await browser.close();
 
 if (overlaps.length) {

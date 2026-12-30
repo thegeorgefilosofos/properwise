@@ -33,6 +33,15 @@ export const SECRET_PATH =
   /^\/(portal|accountant|checkin|verify|imerologio|unsubscribe|reset-password|epivevaiosi-email|plirosa|doro|auth)\//;
 
 /**
+ * Ο ΣΥΝΔΕΣΜΟΣ ΠΡΟΣΚΛΗΣΗΣ ΤΟΥ ΛΟΓΙΣΤΗ (/logistis/<κωδικός>, 23/12/2026). Δεν
+ * είναι μυστικό, γιατί ο λογιστής τον μοιράζεται, αλλά ο κωδικός δείχνει ποιο
+ * γραφείο τον έστειλε. Μετρά ως ΜΙΑ σελίδα για όλα τα γραφεία: φεύγει η λέξη
+ * `kodikos` στη θέση του κωδικού, οπότε η μέτρηση λέει πόσες φορές άνοιξε μια
+ * πρόσκληση και από ποιο κανάλι (utm), ποτέ ποιου γραφείου.
+ */
+const ONE_PAGE: readonly [RegExp, string][] = [[/^\/logistis\/.*/, '/logistis/kodikos']];
+
+/**
  * Η διεύθυνση για τη μέτρηση: origin, μονοπάτι και μόνο τα utm. `null` όταν η
  * σελίδα δεν μετριέται ή η διεύθυνση δεν διαβάζεται.
  */
@@ -40,6 +49,7 @@ export function analyticsUrl(raw: string): string | null {
   let u: URL;
   try { u = new URL(raw); } catch { return null; }
   if (SECRET_PATH.test(u.pathname)) return null;
+  for (const [re, page] of ONE_PAGE) if (re.test(u.pathname)) u.pathname = page;
   const keep = new URLSearchParams();
   for (const k of UTM_KEYS) {
     const v = u.searchParams.get(k);

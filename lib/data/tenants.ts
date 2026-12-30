@@ -323,6 +323,18 @@ function withStatus(columns: string): string {
   return [...asked].join(',');
 }
 
+/** Τα ακίνητα του χρήστη όπου μένει κάποιος τώρα. Τα ρωτά η εισαγωγή από φύλλο, για να μη γράψει δεύτερο ενοικιαστή. */
+export async function occupiedProperties(db: Db, userId: string): Promise<{ ids: Set<string>; error: DbError | null }> {
+  const res = await read<{ property_id: string } & TenantStatus>(db.from(TABLE).select('property_id,status,move_out_date').eq('user_id', userId));
+  return { ids: new Set(res.rows.filter(t => !hasLeft(t)).map(t => t.property_id)), error: res.error };
+}
+
+/** Πόσοι ενοικιαστές υπάρχουν σε όλα τα ακίνητα του χρήστη, `null` όταν δεν διαβάστηκε. */
+export async function countOfUser(db: Db, userId: string): Promise<number | null> {
+  const { count, error } = await db.from(TABLE).select('id', { count: 'exact', head: true }).eq('user_id', userId);
+  return error ? null : count ?? 0;
+}
+
 /**
  * Πόσες γραμμές έχει ένα ακίνητο, χωρίς να κατεβεί καμία. `null` όταν η
  * μέτρηση απέτυχε: άγνωστο δεν σημαίνει μηδέν. Τη ρωτά η αναίρεση της
