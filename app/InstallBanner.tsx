@@ -17,7 +17,7 @@
 import { T } from '@/components/tokens';
 import { Btn, RuntimeImg } from '@/components/Theme';
 import { navLabel } from '@/lib/nav/labels';
-import { AppLocaleProvider, useAppEn } from '@/lib/i18n/appEn';
+import { INSTALL_EN } from '@/lib/i18n/en/install';
 
 /** Το εικονίδιο της «Κοινής χρήσης» του Safari: κουτί με βέλος προς τα πάνω. */
 function ShareGlyph() {
@@ -38,19 +38,10 @@ interface InstallBannerProps {
   busy?: boolean;
 }
 
-/**
- * Η γλώσσα από το `<html lang>`: το PwaProvider ζει έξω από τον πίνακα και δεν έχει
- * τον πάροχό του. Το αγγλικό λεξικό κατεβαίνει μόνο σε αγγλική εφαρμογή.
- */
-export default function InstallBanner(p: InstallBannerProps) {
-  const en = document.documentElement.lang === 'en';
-  return <AppLocaleProvider locale={en ? 'en' : 'el'}><Banner {...p} en={en} /></AppLocaleProvider>;
-}
-
-function Banner({ mode, onInstall, onDismiss, note = '', busy = false, en }: InstallBannerProps & { en: boolean }) {
-  const shell = useAppEn('shell'), E = shell?.install;
+/** Η γλώσσα από το `<html lang>`: το PwaProvider ζει έξω από τον πίνακα και δεν έχει τον πάροχό του. */
+export default function InstallBanner({ mode, onInstall, onDismiss, note = '', busy = false }: InstallBannerProps) {
+  const E = document.documentElement.lang === 'en' ? INSTALL_EN : null;
   const k = mode === 'notify' ? 0 : 1;
-  if (en && !E) return null;
   const asks = mode !== 'ios';
   // Κάθεται εκεί που κάθεται κάθε πλωτό στοιχείο (Toast, MonthlyFeedbackNudge).
   // Με 16px από το κάτω άκρο και z-index 900, στο κινητό έπεφτε πάνω στην κάτω
@@ -71,7 +62,7 @@ function Banner({ mode, onInstall, onDismiss, note = '', busy = false, en }: Ins
       </div>
       {mode === 'notify' ? (
         <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          {E ? E.notify(shell.nav.settings) : `Για ό,τι λήγει: ΕΝΦΙΑ, ενοίκια που δεν μπήκαν, συμβόλαια και λογαριασμοί. Τις κλείνεις όποτε θέλεις από την καρτέλα «${navLabel('settings')}».`}
+          {E ? E.notify('Account') : `Για ό,τι λήγει: ΕΝΦΙΑ, ενοίκια που δεν μπήκαν, συμβόλαια και λογαριασμοί. Τις κλείνεις όποτε θέλεις από την καρτέλα «${navLabel('settings')}».`}
         </p>
       ) : mode === 'prompt' ? (
         <p className="po-just" style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
