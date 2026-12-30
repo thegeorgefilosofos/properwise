@@ -15,6 +15,7 @@ import { SHARE_INDEX } from './shareIndex';
 import { HOME_CARD, HOME_SHARE_IMAGE, homeYear } from './homeShare';
 import { ogVersion, ogUrl } from './version';
 import { homeWords, homeProof } from './homeFrame';
+import { noOrphan } from './frame';
 import { axoSvg } from './axo';
 import { brotliDecompressSync } from 'node:zlib';
 import { AXO_PACKED, AXO_PACKED_VIEWBOX } from './axoPacked';
@@ -101,6 +102,12 @@ ok('το συμπιεσμένο σχέδιο είναι ακριβώς το σχ
   brotliDecompressSync(Buffer.from(AXO_PACKED, 'base64')).toString('utf8') === AXO_BODY && AXO_PACKED_VIEWBOX === AXO_VIEWBOX);
 ok('η κάρτα δεν φέρνει το ασυμπίεστο σχέδιο', !files.includes('app/HomeAxoSvg.ts'));
 ok('το σχέδιο κρατά τη διαγράμμιση της σκιάς', svg.includes('url(#hcax-hatch)') && svg.includes('<pattern'));
+
+// ── (ε) ΚΑΜΙΑ ΛΕΞΗ ΜΟΝΗ ΣΤΗΝ ΤΕΛΕΥΤΑΙΑ ΓΡΑΜΜΗ ΤΟΥ ΤΙΤΛΟΥ (23/12/2026) ─────────
+// Η κάρτα του οδηγού «Σπίτι μου ΙΙΙ» έσπαγε «…και τι / αλλάζει» στη μικρογραφία.
+ok('οι δύο τελευταίες λέξεις δένονται', noOrphan('Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει') === 'Σπίτι μου ΙΙΙ: τι ίσχυε και τι\u00a0αλλάζει');
+ok('μία λέξη μένει όπως είναι', noOrphan('Οδηγοί') === 'Οδηγοί');
+ok('η κάρτα ζωγραφίζει τον τίτλο χωρίς ορφανή', code('app/og/frame.tsx').includes('{noOrphan(title)}'));
 
 console.log(failed === 0 ? `✓ og/version: ${passed} έλεγχοι πέρασαν` : `✗ og/version: ${failed} απέτυχαν από ${passed + failed}`);
 if (failed > 0) process.exit(1);

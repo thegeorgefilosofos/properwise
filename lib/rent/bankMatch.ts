@@ -82,19 +82,31 @@ const SKELETON: Array<[RegExp, string]> = [
   [/v/g, 'f'], [/ng/g, 'g'], [/gk/g, 'g'], [/(.)\1+/g, '$1'],
 ];
 
-function wordKey(w: string): string {
+function sound(w: string): string {
   let s = w;
   for (const [re, to] of DIGRAPH) s = s.replace(re, to);
   s = [...s].map(ch => LETTER[ch] ?? ch).join('');
   for (const [re, to] of SKELETON) s = s.replace(re, to);
   return s.replace(/[^a-z0-9]/g, '');
 }
+const words = (name: string): string[] => String(name ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ς/g, 'σ')
+  .split(/[^\p{L}\p{N}]+/u).map(sound).filter(w => w.length >= 3);
+
+/**
+ * Το ίδιο πρόσωπο με το καθημερινό και το βαφτιστικό του: ο ιδιοκτήτης γράφει
+ * «Γιώργος», η τράπεζα «ΓΕΩΡΓΙΟΣ». Πρώτο το επίσημο. Μόνο ζεύγη που δεν σημαίνουν
+ * και άλλο όνομα· το επώνυμο εξακολουθεί να χρειάζεται.
+ */
+const SAME_NAME = [
+  'Γεώργιος Γιώργος Yiorgos Giorgos George', 'Ιωάννης Γιάννης Yiannis Yannis Giannis', 'Κωνσταντίνος Κώστας Κωστής Ντίνος Constantinos Costas', 'Δημήτριος Δημήτρης Μήτσος Dimitrios Dimitris',
+  'Νικόλαος Νίκος Νικόλας', 'Αθανάσιος Θανάσης Νάσος', 'Παναγιώτης Πάνος Τάκης', 'Βασίλειος Βασίλης', 'Χρήστος Christos', 'Ευάγγελος Βαγγέλης', 'Αντώνιος Αντώνης', 'Αναστάσιος Τάσος Αναστάσης',
+  'Σπυρίδων Σπύρος', 'Εμμανουήλ Μανώλης Μάνος', 'Μιχαήλ Μιχάλης', 'Γρηγόριος Γρηγόρης', 'Ελευθέριος Λευτέρης', 'Στυλιανός Στέλιος', 'Θεόδωρος Θοδωρής', 'Απόστολος Αποστόλης', 'Ευστάθιος Στάθης', 'Χαράλαμπος Μπάμπης Χάρης', 'Ηλίας Λιάς',
+  'Αικατερίνη Κατερίνα', 'Βασιλική Βάσω Βίκυ', 'Ευαγγελία Εύα Λίτσα', 'Γεωργία Τζωρτζίνα', 'Παναγιώτα Γιώτα', 'Κωνσταντίνα Ντίνα', 'Δήμητρα Μιμή', 'Αναστασία Νατάσα Τασούλα', 'Ειρήνη Ρένα', 'Αγγελική Αγγέλα Κική',
+];
+const FORMAL = new Map(SAME_NAME.flatMap(row => { const [first, ...rest] = words(row); return rest.map(x => [x, first] as [string, string]); }));
 
 /** Οι λέξεις ενός ονόματος ως λατινικός σκελετός, χωρίς τόνους, σε σταθερή σειρά. */
-function tokens(name: string): string[] {
-  return String(name ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ς/g, 'σ')
-    .split(/[^\p{L}\p{N}]+/u).map(wordKey).filter(w => w.length >= 3);
-}
+const tokens = (name: string): string[] => words(name).map(w => FORMAL.get(w) ?? w);
 
 /**
  * Ο πληρωτής είναι ο ενοικιαστής; Χρειάζονται δύο κοινές λέξεις, ή μία όταν
@@ -103,15 +115,24 @@ function tokens(name: string): string[] {
 export function samePayer(tenantName: string, payer: string): boolean {
   const t = new Set(tokens(tenantName)), p = new Set(tokens(payer));
   if (!t.size || !p.size) return false;
-  let shared = 0;
-  for (const w of t) if (p.has(w)) shared++;
+  const shared = common(t, p);
   return shared >= 1 && shared >= Math.min(2, t.size, p.size);
 }
+const common = (a: ReadonlySet<string>, b: ReadonlySet<string>) => [...a].filter(w => b.has(w)).length;
 
 /** Ολο το όνομα του ενοικιαστή μέσα στο κείμενο της κίνησης. */
 function nameInText(tenantName: string, text: string): boolean {
   const t = tokens(tenantName), x = new Set(tokens(text));
   return t.length >= 2 && t.every(w => x.has(w));
+}
+
+/**
+ * Πόσες λέξεις του ονόματος έχει η κίνηση. Οταν η τράπεζα δεν δίνει πληρωτή,
+ * μετρά μόνο ολόκληρο το όνομα μέσα στο κείμενο· μία λέξη εκεί δεν λέει τίποτα.
+ */
+export function sharedWords(tenantName: string, l: Pick<StatementLine, 'payer' | 'text'>): number {
+  const t = new Set(tokens(tenantName));
+  return l.payer.trim() ? common(t, new Set(tokens(l.payer))) : nameInText(tenantName, l.text) ? t.size : 0;
 }
 
 // ── Ποσά και ημέρες ─────────────────────────────────────────────────────────

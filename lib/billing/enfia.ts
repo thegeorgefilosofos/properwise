@@ -1,7 +1,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // ΕΝΦΙΑ — υπολογισμός κύριου φόρου κτισμάτων + προσαύξησης + εκπτώσεων.
-// Καθαρές συναρτήσεις. Οι πίνακες είναι ΤΟΥ ΝΟΜΟΥ (άρθρο 4 ν.4223/2013, όπως
-// αντικαταστάθηκε από τα άρθρα 43-46 ν.4916/2022, ΦΕΚ Α΄65/28.3.2022). Παραμένει
+// Καθαρές συναρτήσεις. Οι πίνακες είναι ΤΟΥ ΝΟΜΟΥ (άρθρα 6, 10, 11, 13 και 15 του
+// Κώδικα Φορολογίας Περιουσίας, ν. 5219/2025, ΦΕΚ Α΄ 130/18.07.2025, που κατάργησε
+// με το άρθρο 124 τα άρθρα 1 έως 8 ν. 4223/2013). Παραμένει
 // ΕΚΤΙΜΗΣΗ (η ζώνη επιλέγεται σε κλιμάκιο, όχι ακριβής αντικειμενική)· το ακριβές
 // ποσό εκκαθαρίζεται από την ΑΑΔΕ.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -10,7 +11,7 @@ import { cents } from '../core/money'
 import { feWhole, fn } from '../core/format'
 
 // Πίνακας Συντελεστή Βασικού Φόρου (ΣΒΦ) κτισμάτων ανά Τιμή Ζώνης (€/τ.μ.).
-// Άρθρο 43 ν.4916/2022 (Ενότητα Α΄, παρ. 2, περ. α΄).
+// Άρθρο 11, Ενότητα Α΄, παρ. 2, περ. α΄ ν. 5219/2025 (σελ. 3230).
 export const ENFIA_ZONE_TAX: Record<string, number> = {
   '0_750': 2.00, '751_1500': 2.80, '1501_2500': 3.70, '2501_3000': 4.50,
   '3001_3500': 7.60, '3501_4000': 9.20, '4001_4500': 11.10, '4501_5000': 13.40, 'over_5000': 16.20,
@@ -31,8 +32,25 @@ export const ENFIA_AUX_COEF = 0.10
 // Συντελεστής ορόφου (άρθρο 4, δεν τροποποιήθηκε από τον ν.4916/2022):
 // υπόγειο 0,98· ισόγειο & 1ος 1,00· 2ος-3ος 1,01· 4ος-5ος 1,02· 6ος+ 1,03.
 export const ENFIA_FLOOR_COEF: Record<string, number> = {
-  basement: 0.98, ground: 1.00, first: 1.00, second: 1.01, third: 1.01, fourth: 1.02, fifth_plus: 1.03,
+  basement: 0.98, ground: 1.00, first: 1.00, second: 1.01, third: 1.01, fourth: 1.02,
+  // Ο 5ος ΕΧΕΙ ΔΙΚΟ ΤΟΥ ΚΛΕΙΔΙ (27/12/2026). Στον κύριο φόρο είναι 1,02 όπως ο 4ος,
+  // στην αξία του άρθρου 6 όμως ο 4ος έχει 1,15 και ο 5ος 1,20 (`taxableValueArt6`).
+  fifth: 1.02, fifth_plus: 1.03,
 }
+// ═══ ΠΡΟΣΟΨΗ ΚΤΙΣΜΑΤΟΣ: 1,01 ΓΙΑ ΜΙΑ ΠΡΟΣΟΨΗ (27/12/2026) ════════════════════════
+// ΤΟ ΣΦΑΛΜΑ, ΟΠΩΣ ΗΤΑΝ. Ο κύριος φόρος έβγαινε από τέσσερις όρους και η οθόνη έγραφε
+// ότι ο συντελεστής πρόσοψης «δεν περιλαμβάνεται». Ο νόμος τον έχει μέσα στο
+// γινόμενο: άρθρο 11 Ενότητα Α΄ παρ. 2 περ. στ΄ ν. 5219/2025 (ΦΕΚ Α΄ 130/18.07.2025,
+// σελ. 3231): 1 για μηδέν προσόψεις, 1,01 για κτίριο με μία, 1,02 με δύο ή περισσότερες. «Ο
+// συντελεστής πρόσοψης δεν εφαρμόζεται στους βοηθητικούς χώρους» και στα ειδικά κτίρια.
+//
+// Χωρίς στοιχείο μετρά ΜΙΑ πρόσοψη, η συνηθισμένη περίπτωση κτιρίου σε δρόμο· ίδια
+// παραδοχή με την αξία του άρθρου 6. Κάθε εκτίμηση έβγαινε 1% κάτω από τον νόμο.
+/** Σ. Πρόσοψης του κύριου φόρου: καμία πρόσοψη, μία, δύο και πάνω. */
+export const ENFIA_FACADE_COEF = [1.00, 1.01, 1.02] as const
+/** Πόσες προσόψεις υποθέτει η εκτίμηση όταν δεν δίνονται. */
+export const ENFIA_DEFAULT_FACADES = 1
+
 // ═══ ΠΑΛΑΙΟΤΗΤΑ ΚΤΙΣΜΑΤΟΣ ══════════════════════════════════════════════════
 // Ο νόμος ορίζει ΕΞΙ κλιμάκια· ο πίνακας υλοποιούσε ΠΕΝΤΕ. Το «15-19 έτη»
 // (συντελεστής 1,10) έλειπε και το «10_20» τα κατάπινε και τα δύο στο 1,15.
@@ -280,9 +298,8 @@ const flat = (s: string): string =>
  * Άγνωστο ή ασαφές («Δώμα / Ρετιρέ» — δεν ξέρουμε ποιος όροφος είναι) → null.
  *
  * ΠΡΟΣΟΧΗ ΣΤΟ 5: ο νόμος δίνει 1,02 στον 4ο ΚΑΙ στον 5ο και 1,03 από τον 6ο και
- * πάνω. Το κλειδί `fifth_plus` του πίνακα κρατά το 1,03, άρα ο 5ος όροφος
- * αντιστοιχίζεται στο `fourth` (1,02): το όνομα του κλειδιού είναι του πίνακα,
- * ο συντελεστής είναι του νόμου. Η εύκολη αντιστοίχιση 5 → `fifth_plus` θα
+ * πάνω. Το κλειδί `fifth_plus` του πίνακα κρατά το 1,03, άρα ο 5ος όροφος πάει
+ * στο δικό του `fifth` (1,02). Η εύκολη αντιστοίχιση 5 → `fifth_plus` θα
  * χρέωνε 1% παραπάνω ακριβώς στον όροφο που ο νόμος βάζει στο 1,02.
  */
 export function enfiaFloorKeyFromValue(floor: string | number | null | undefined): string | null {
@@ -304,16 +321,19 @@ export function enfiaFloorKeyFromValue(floor: string | number | null | undefined
   if (n === 1) return 'first'
   if (n === 2) return 'second'
   if (n === 3) return 'third'
-  if (n <= 5) return 'fourth'
+  if (n === 4) return 'fourth'
+  if (n === 5) return 'fifth'
   return 'fifth_plus'
 }
-// ── ΤΑ ΕΙΣΟΔΗΜΑΤΙΚΑ ΚΑΙ ΕΠΙΦΑΝΕΙΑΚΑ ΟΡΙΑ ΤΩΝ ΕΚΠΤΩΣΕΩΝ ΤΟΥ ΑΡΘΡΟΥ 7 ───────────
+// ── ΤΑ ΕΙΣΟΔΗΜΑΤΙΚΑ ΚΑΙ ΕΠΙΦΑΝΕΙΑΚΑ ΟΡΙΑ ΤΩΝ ΕΚΠΤΩΣΕΩΝ ΤΟΥ ΑΡΘΡΟΥ 13 ──────────
 // Ζούσαν μόνο μέσα στις σημειώσεις του ENFIA_REDUCTIONS και γραμμένα με το χέρι
 // στον οδηγό «Πώς υπολογίζεται ο ΕΝΦΙΑ».
 //
-// ΠΗΓΗ. ν.4223/2013 άρθρο 7 (ΦΕΚ Α΄ 287/31.12.2013), όπως ισχύει, που
-// κωδικοποιήθηκε στο άρθρο 17 του Κώδικα Φορολογίας Περιουσίας, ν.5219/2025
-// (ΦΕΚ Α΄ 130/18.07.2025):
+// ΠΗΓΗ. Κώδικας Φορολογίας Περιουσίας, άρθρο 13 παρ. 1 και 2, ν. 5219/2025 (ΦΕΚ
+// Α΄ 130/18.07.2025, σελ. 3236, #page=26). Ως τις 27/12/2026 έγραφε άρθρο 17 και
+// ετικέτα «κύρια κατοικία»: η έκπτωση δίνεται «επί του φόρου που προσδιορίστηκε»
+// στον φορολογούμενο, τον σύζυγο και τα εξαρτώμενα τέκνα, σε όλα τα ακίνητά τους.
+// Και για τις δύο όλοι «είναι φορολογικοί κάτοικοι Ελλάδας».
 //   παρ. 1, μείωση 50%: συνολικό φορολογητέο οικογενειακό εισόδημα έως 9.000€,
 //          προσαυξημένο κατά 1.000€ για τον/τη σύζυγο και κάθε εξαρτώμενο μέλος,
 //          συνολική επιφάνεια κτισμάτων έως 150 τ.μ. και συνολική αξία ακίνητης
@@ -325,18 +345,19 @@ export function enfiaFloorKeyFromValue(floor: string | number | null | undefined
 //   παρ. 2, μείωση 100%: οικογένειες με τρία ή περισσότερα εξαρτώμενα τέκνα ή
 //          με μέλος με αναπηρία ≥80%, εισόδημα έως 12.000€ προσαυξημένο κατά
 //          1.000€ ανά μέλος, κτίσματα έως 150 τ.μ.
-// Επιβεβαιώθηκαν 07/10/2026 σε αποσπάσματα δευτερογενών πηγών για τον ΕΝΦΙΑ
-// 2026 (ΠΟΜΙΔΑ, taxheaven). Ούτε το κείμενο του άρθρου ούτε η αντιστοίχιση
-// παραγράφων του ν.5219/2025 διαβάστηκαν από το πρωτογενές ΦΕΚ (βλ.
-// property_tax_code στο data/accounting-sources.json).
-// Τα τρία όρια αξίας της παρ. 1 επιβεβαιώθηκαν 07/10/2026 με την ίδια μέθοδο,
-// σε αποσπάσματα αναζήτησης από taxheaven.gr (Άρθρο 7 ν.4223/2013), ethnos.gr
-// («ΑΑΔΕ: Τα κριτήρια για απαλλαγή ή έκπτωση 50% στον ΕΝΦΙΑ») και newmoney.gr.
 // Μητρώο: lib/legal/validity.ts (enfia-relief-criteria).
 /** Μείωση 50% χαμηλού εισοδήματος: εισόδημα έως 9.000€ + 1.000€ ανά μέλος. */
 const LOW_INCOME_LIMIT = { base: 9_000, perMember: 1_000 } as const
 /** Απαλλαγή 100% (τρίτεκνοι/πολύτεκνοι, αναπηρία ≥80%): εισόδημα έως 12.000€ + 1.000€ ανά μέλος. */
 const FULL_RELIEF_INCOME_LIMIT = { base: 12_000, perMember: 1_000 } as const
+/**
+ * ΤΟ ΕΛΑΧΙΣΤΟ ΑΣΦΑΛΙΣΜΕΝΟ ΚΕΦΑΛΑΙΟ ΑΝΑ Τ.Μ. για τη μείωση της ασφαλισμένης κατοικίας
+ * (άρθρο 10 παρ. 5 του Κώδικα): η ασφάλιση καλύπτει όλη την αξία ανακατασκευής, που η
+ * Α.1005/2026 (ΦΕΚ Β΄ 86/14.01.2026, σελ. 734) «ορίζεται σε χίλια (1.000) ευρώ ανά
+ * τετραγωνικό μέτρο. Ειδικά για τα έτη 2024 έως και 2026 […] εννιακόσια (900) ευρώ».
+ */
+export const ENFIA_INSURED_PER_SQM = { throughYear: 2026, before: 900, after: 1_000 } as const
+
 /** Ανώτατη συνολική επιφάνεια κτισμάτων και για τις δύο. */
 const RELIEF_MAX_BUILDING_SQM = 150
 /**
@@ -422,7 +443,7 @@ const SMALL_SETTLEMENT_POPULATION_2027 = {
 export const settlementPopulationCriteria = (p: { base: number; border: number; borderAreas: string }): string =>
   `με πληθυσμό έως ${fn(p.base)} κατοίκους (έως ${fn(p.border)} ${p.borderAreas})`
 
-// Εκπτώσεις/απαλλαγές κύριου φόρου (άρθρο 7 ν.4223/2013), ΕΠΙΠΛΕΟΝ της αυτόματης
+// Εκπτώσεις/απαλλαγές (άρθρα 10, 13 και 17 ν. 5219/2025), ΕΠΙΠΛΕΟΝ της αυτόματης
 // μείωσης ανά συνολική αξία. Ο χρήστης επιλέγει όσες πληροί (με κριτήρια, βλ. note).
 export const ENFIA_REDUCTIONS: {
   key: string; label: string; pct: number; note: string
@@ -537,15 +558,137 @@ export const ENFIA_REDUCTIONS: {
    */
   populationFrom?: { year: number; population: { base: number; border: number; borderAreas: string } }
 }[] = [
-  { key: 'low_income', label: 'Χαμηλό εισόδημα (κύρια κατοικία)', pct: 50, incomeLimit: LOW_INCOME_LIMIT, maxBuildingSqm: RELIEF_MAX_BUILDING_SQM, valueLimits: LOW_INCOME_VALUE_LIMITS, note: `Μείωση 50% με κριτήρια: ${reliefCriteria(LOW_INCOME_LIMIT, RELIEF_MAX_BUILDING_SQM)}, ${valueCriteria(LOW_INCOME_VALUE_LIMITS)}` },
+  { key: 'low_income', label: 'Χαμηλό εισόδημα', pct: 50, incomeLimit: LOW_INCOME_LIMIT, maxBuildingSqm: RELIEF_MAX_BUILDING_SQM, valueLimits: LOW_INCOME_VALUE_LIMITS, note: `Μείωση 50% με κριτήρια: ${reliefCriteria(LOW_INCOME_LIMIT, RELIEF_MAX_BUILDING_SQM)}, ${valueCriteria(LOW_INCOME_VALUE_LIMITS)}` },
   // Το κλειδί κρατά το «2026» επειδή είναι αποθηκευμένο στις επιλογές των χρηστών.
   { key: 'small_settlement_2026', label: 'Κύρια κατοικία μικρού οικισμού', pct: 50, sinceYear: 2026, pctFrom: { year: 2027, pct: 100 }, maxHomeValue: 400_000, excludesAtticaMainland: true, population: SMALL_SETTLEMENT_POPULATION, populationFrom: { year: 2027, population: SMALL_SETTLEMENT_POPULATION_2027 }, note: `Αυτόματη μείωση 50% το 2026 για οικισμούς ${settlementPopulationCriteria(SMALL_SETTLEMENT_POPULATION)}· πλήρης απαλλαγή από το 2027 για οικισμούς ${settlementPopulationCriteria(SMALL_SETTLEMENT_POPULATION_2027)}. Αξία κατοικίας ≤400.000€. Δεν ισχύει στην Περιφέρεια Αττικής, εκτός από την Π.Ε. Νήσων.` },
   { key: 'large_family', label: 'Τρίτεκνοι / Πολύτεκνοι', pct: 100, incomeLimit: FULL_RELIEF_INCOME_LIMIT, maxBuildingSqm: RELIEF_MAX_BUILDING_SQM, note: `100% απαλλαγή με κριτήρια: ${reliefCriteria(FULL_RELIEF_INCOME_LIMIT, RELIEF_MAX_BUILDING_SQM)}` },
   { key: 'disability', label: 'Αναπηρία ≥80%', pct: 100, note: '100% απαλλαγή με τα ίδια εισοδηματικά/περιουσιακά κριτήρια' },
   { key: 'insurance', label: 'Ασφαλισμένη κατοικία', pct: 20, pctOver: { above: 500_000, pct: 10 }, note: '20% (αξία ≤500.000€) ή 10% (>500.000€), κάλυψη σεισμού+πυρκαγιάς+πλημμύρας ≥3 μήνες' },
 ]
-// Αυτόματη μείωση κύριου φόρου ανά συνολική αξία ακίνητης περιουσίας (άρθρο 7 §2Α,
-// άρθρο 46 ν.4916/2022) — ισχύει για ΟΛΑ τα φυσικά πρόσωπα.
+// ═══ Η ΦΟΡΟΛΟΓΗΤΕΑ ΑΞΙΑ ΤΟΥ ΑΡΘΡΟΥ 6: ΑΥΤΗ ΚΡΙΝΕΙ ΜΕΙΩΣΗ ΚΑΙ ΠΡΟΣΑΥΞΗΣΗ ═══════
+// ΤΟ ΣΦΑΛΜΑ, ΟΠΩΣ ΗΤΑΝ (ως 27/12/2026). Ο δημόσιος υπολογιστής, το εργαλείο του
+// MCP και τα παραδείγματα των οδηγών έκριναν την αυτόματη μείωση, τον πρόσθετο
+// φόρο και την προσαύξηση με αξία «τ.μ. × τιμή ζώνης». Ο νόμος ζητά άλλη: άρθρο 13
+// παρ. 3 → άρθρο 11 Ενότητα Ε΄ παρ. 3: «Για τον υπολογισμό της συνολικής αξίας της
+// περιουσίας εφαρμόζεται το άρθρο 6» (ν. 5219/2025, ΦΕΚ Α΄ 130/18.07.2025).
+// Μετρημένο, μαζί με τον συντελεστή πρόσοψης: 90 τ.μ., 2.000€/τ.μ., 12 ετών, 3ος
+// όροφος: 309,42€ αντί για 292,99€· 110 τ.μ., 3.200€/τ.μ., 3 ετών, 6ος: 968,71€ αντί
+// για 1.118,71€. Το λάθος πήγαινε και προς τα πάνω και προς τα κάτω.
+//
+// ΠΗΓΗ. Άρθρο 6 παρ. 8.1 έως 8.1.6, σελ. 3217-3218 (σελίδες 7-8 του PDF, sha256
+// a7440f27…bcfc): αξία κατοικίας = τιμή ζώνης × επιφάνεια × Σ. Πρόσοψης ×
+// Σ. Ορόφου × Σ. Επιφάνειας × Σ. Παλαιότητας × Σ. Ειδικών Συνθηκών.
+//
+// ΤΙ ΔΕΝ ΞΕΡΟΥΜΕ ΚΑΙ ΤΙ ΥΠΟΘΕΤΟΥΜΕ, ΓΡΑΜΜΕΝΟ ΣΤΗΝ ΟΘΟΝΗ. Ο Συντελεστής
+// Εμπορικότητας είναι της οδού και δεν τον ξέρει ο ιδιοκτήτης: χωρίς αυτόν μετρά η
+// πρώτη βαθμίδα (κάτω από 1,5) και μία πρόσοψη. Το υπόλοιπο οικοπέδου (παρ. 8.3)
+// δεν μπαίνει. Όποιος έχει το εκκαθαριστικό γράφει την αξία που τυπώνει εκείνο.
+//
+// ΤΑ ΕΤΗ ΕΧΟΥΝ ΑΛΛΑ ΟΡΙΑ ΕΔΩ: 1-5, 6-10, 11-15, 16-20, 21-25, 26 και άνω, ενώ ο
+// πίνακας του κύριου φόρου κόβει στα 4, 9, 14, 19, 25. Με έτη κατασκευής (`ageYears`)
+// ο συντελεστής είναι ακριβής. Η δημόσια φόρμα ξέρει μόνο το κλιμάκιο (`ageKey`):
+// μετρά ο συντελεστής των περισσότερων ετών του. Στα 5, 10, 15 και 20 έτη ακριβώς ο
+// νόμος δίνει το ένα σκαλί πιο πάνω.
+
+/** Συντελεστής Εμπορικότητας της οδού, στις τέσσερις βαθμίδες της παρ. 8.1.2. */
+export type EnfiaCommerciality = 'under1_5' | 'under3' | 'under5' | 'from5'
+/** Σ. Ορόφου ανά βαθμίδα εμπορικότητας (παρ. 8.1.2 περ. α΄ έως δ΄). */
+const ART6_FLOOR: Record<EnfiaCommerciality, Readonly<Record<string, number>>> = {
+  under1_5: { basement: 0.60, ground: 0.90, first: 1.00, second: 1.05, third: 1.10, fourth: 1.15, fifth: 1.20, fifth_plus: 1.25 },
+  under3: { basement: 0.60, ground: 1.20, first: 1.10, second: 1.05, third: 1.10, fourth: 1.15, fifth: 1.20, fifth_plus: 1.25 },
+  under5: { basement: 0.60, ground: 1.25, first: 1.15, second: 1.10, third: 1.10, fourth: 1.15, fifth: 1.20, fifth_plus: 1.25 },
+  from5: { basement: 0.60, ground: 1.30, first: 1.20, second: 1.15, third: 1.15, fourth: 1.15, fifth: 1.20, fifth_plus: 1.25 },
+}
+/** Σ. Επιφάνειας κύριων χώρων (παρ. 8.1.3), «μικρότερη ή ίση». */
+const ART6_AREA: readonly { upTo: number; coef: number }[] = [
+  { upTo: 25, coef: 1.05 }, { upTo: 100, coef: 1.00 }, { upTo: 200, coef: 1.05 },
+  { upTo: 300, coef: 1.10 }, { upTo: 500, coef: 1.20 }, { upTo: Infinity, coef: 1.30 },
+]
+/** Σ. Παλαιότητας (παρ. 8.1.4). Κάτω από ένα έτος δεν ορίζεται μείωση: 1,00. */
+const ART6_AGE: readonly { upTo: number; coef: number }[] = [
+  { upTo: 0, coef: 1.00 }, { upTo: 5, coef: 0.90 }, { upTo: 10, coef: 0.80 }, { upTo: 15, coef: 0.75 },
+  { upTo: 20, coef: 0.70 }, { upTo: 25, coef: 0.65 }, { upTo: Infinity, coef: 0.60 },
+]
+/** Τα περισσότερα έτη κάθε κλιμακίου του κύριου φόρου, στον πίνακα της παρ. 8.1.4. */
+const ART6_AGE_OF_BAND: Readonly<Record<string, number>> = { y0_4: 4, y5_9: 9, y10_14: 14, y15_19: 19, y20_25: 25 }
+/** Σ. Πρόσοψης (παρ. 8.1.1): καμία, μία, δύο και πάνω. */
+const ART6_FACADE = [0.80, 1.00, 1.05] as const
+/** Σ. Ειδικών Συνθηκών (παρ. 8.1.5). */
+const ART6_SPECIAL = { listed: 0.80, expropriated: 0.75, unfinished: 0.40 } as const
+/** Οι βοηθητικοί χώροι μετρούν με το 20% του εμβαδού τους (παρ. 8.1.6). */
+const ART6_AUX_SHARE = 0.20
+
+const step = (t: readonly { upTo: number; coef: number }[], n: number): number => t.find(b => n <= b.upTo)!.coef
+
+export interface TaxableValueInput {
+  sqm: number
+  pricePerSqm: number
+  auxSqm?: number
+  floor?: string | null
+  /** Έτη του κτιρίου, όταν είναι γνωστά· προηγούνται του `ageKey`. */
+  ageYears?: number | null
+  /** Κλιμάκιο παλαιότητας του κύριου φόρου (`ENFIA_AGE_BANDS`), όταν λείπουν τα έτη. */
+  ageKey?: string | null
+  /** Χωρίς τιμή: κάτω από 1,5, η συνηθισμένη οδός κατοικιών. */
+  commerciality?: EnfiaCommerciality
+  facades?: 0 | 1 | 2
+  special?: keyof typeof ART6_SPECIAL
+}
+
+/** Οι συντελεστές του άρθρου 6 παρ. 8.1, ένας ένας: ο οδηγός τους γράφει δίπλα στην αξία. */
+export function art6Coefs(i: Omit<TaxableValueInput, 'pricePerSqm' | 'auxSqm'>): { facade: number; floor: number; area: number; age: number; special: number } {
+  const f = ART6_FLOOR[i.commerciality ?? 'under1_5'][enfiaFloorKeyFromValue(i.floor) ?? '']
+  // Άγνωστος όροφος ή παλαιότητα: 1,00, όπως σε κάθε πίνακα αυτού του αρχείου.
+  const key = normalizeEnfiaAgeKey(i.ageKey)
+  const age = i.ageYears != null && Number.isFinite(i.ageYears) ? step(ART6_AGE, Math.max(0, Math.floor(i.ageYears)))
+    : !key ? 1.00 : step(ART6_AGE, ART6_AGE_OF_BAND[key] ?? Infinity)
+  return {
+    facade: ART6_FACADE[i.facades ?? ENFIA_DEFAULT_FACADES], floor: typeof f === 'number' ? f : 1.00,
+    area: step(ART6_AREA, i.sqm), age, special: i.special ? ART6_SPECIAL[i.special] : 1,
+  }
+}
+/** Το γινόμενό τους: τι πολλαπλασιάζει την τιμή ζώνης. */
+function art6Factor(i: Parameters<typeof art6Coefs>[0]): number {
+  const c = art6Coefs(i)
+  return c.facade * c.floor * c.area * c.age * c.special
+}
+
+/** Η φορολογητέα αξία ΟΛΟΚΛΗΡΗΣ της κατοικίας για τον ΕΝΦΙΑ (άρθρο 6 παρ. 8.1), χωρίς υπόλοιπο οικοπέδου. */
+export function taxableValueArt6(i: TaxableValueInput): number {
+  const sqm = Math.max(0, Number(i.sqm) || 0), price = Math.max(0, Number(i.pricePerSqm) || 0)
+  if (!sqm || !price) return 0
+  const area = sqm + Math.max(0, Number(i.auxSqm) || 0) * ART6_AUX_SHARE
+  return cents(price * area * art6Factor({ ...i, sqm }))
+}
+
+/**
+ * Η ΤΙΜΗ ΖΩΝΗΣ ΑΠΟ ΤΗΝ ΑΝΤΙΚΕΙΜΕΝΙΚΗ ΑΞΙΑ, ΑΝΑΠΟΔΑ ΑΠΟ ΤΟ ΑΡΘΡΟ 6 (27/12/2026).
+ *
+ * ΤΟ ΣΦΑΛΜΑ. Η καρτέλα του ακινήτου δεν έχει τιμή ζώνης· η εκτίμηση την έβγαζε ως
+ * αντικειμενική ÷ τ.μ. Η αντικειμενική όμως έχει ήδη μέσα της όροφο και παλαιότητα
+ * (0,60 στα 26+ έτη), οπότε η τιμή έβγαινε ως 40% χαμηλότερη και το σπίτι έπεφτε σε
+ * φθηνότερη ζώνη: 80 τ.μ. του 1925 με αντικειμενική 56.000€ έβγαζε 700€/τ.μ. αντί
+ * για 1.296€/τ.μ.
+ *
+ * `null` όταν λείπει ο όροφος ή το έτος: χωρίς αυτά δεν ξέρουμε τι να διαιρέσουμε.
+ */
+export function enfiaZonePriceFromObjective(f: {
+  objValue: number; sqm: number; floor?: string | number | null; yearBuilt?: number | string | null; taxYear?: number | null
+}): number | null {
+  const sqm = Number(f.sqm) || 0, value = Number(f.objValue) || 0
+  const floor = enfiaFloorKeyFromValue(f.floor)
+  const calcYear = Math.floor(Number(f.taxYear) || 0) || currentEnfiaYear()
+  if (sqm <= 0 || value <= 0 || !floor || !enfiaAgeKeyFromYearBuilt(f.yearBuilt, calcYear)) return null
+  return value / (sqm * art6Factor({ sqm, floor, ageYears: calcYear - Math.floor(Number(f.yearBuilt)) }))
+}
+
+/** Επαγγελματική στέγη: άλλοι συντελεστές αξίας (άρθρο 6 παρ. 8.2), που δεν υπάρχουν εδώ. */
+const isBusinessSpace = (propType: string | null | undefined): boolean =>
+  /office|shop|store|commercial|hotel|γραφει|καταστημ|επαγγελμ|ξενοδοχ/.test(flat(String(propType ?? '')))
+
+// Αυτόματη μείωση κύριου φόρου ανά συνολική αξία ακίνητης περιουσίας (άρθρο 13
+// παρ. 3 ν.5219/2025, πρώην άρθρο 7 §2Α ν.4223/2013) — ισχύει για ΟΛΑ τα φυσικά
+// πρόσωπα. Η αξία είναι του άρθρου 6 (`taxableValueArt6`).
 export const ENFIA_WEALTH_REDUCTION: { limit: number; pct: number }[] = [
   { limit: 100_000, pct: 30 }, { limit: 150_000, pct: 25 }, { limit: 250_000, pct: 20 },
   { limit: 300_000, pct: 15 }, { limit: 400_000, pct: 10 }, { limit: Infinity, pct: 0 },
@@ -691,9 +834,11 @@ export interface ENFIAInput {
   zone: string
   floor?: string
   age?: string
+  /** Προσόψεις του κτιρίου (0, 1, 2 και πάνω)· χωρίς τιμή, μία. */
+  facades?: 0 | 1 | 2
   ownership?: number   // ποσοστό ιδιοκτησίας (0–100)
   totalValue?: number  // συνολική αξία ακίνητης περιουσίας (για μείωση & προσαύξηση)
-  propertyValue?: number // αντικειμενική αξία ΤΟΥ ακινήτου (για Ενότητα Γ, >400.000€)
+  propertyValue?: number // φορολογητέα αξία ΤΟΥ ακινήτου (για Ενότητα Γ, >400.000€)
   reductions?: string[]
   /** Ηπειρωτική Αττική (`atticaMainlandFromPostcode`)· `null`/κενό όταν δεν ξέρουμε. */
   atticaMainland?: boolean | null
@@ -734,8 +879,8 @@ export function estimateENFIA(input: ENFIAInput): ENFIAResult | null {
   // μαντεύει πρέπει να μαντεύει ΟΥΔΕΤΕΡΑ· αν η μαντεψιά έχει φορά, ο χρήστης
   // βάζει στην άκρη λάθος ποσό και δεν έχει τρόπο να το δει.
   const basic = sqm * ENFIA_ZONE_TAX[input.zone] *
-    enfiaFloorCoef(input.floor) * enfiaAgeCoef(input.age) * (ownership / 100)
-  // Βοηθητικοί χώροι: ΧΩΡΙΣ συντελεστή ορόφου (ν.4223/2013 άρθρο 4). Η σειρά
+    enfiaFloorCoef(input.floor) * enfiaAgeCoef(input.age) * ENFIA_FACADE_COEF[input.facades ?? ENFIA_DEFAULT_FACADES] * (ownership / 100)
+  // Βοηθητικοί χώροι: ΧΩΡΙΣ συντελεστή ορόφου (άρθρο 11 Ενότητα Α΄ ν. 5219/2025). Η σειρά
   // των πράξεων είναι αυτή του τύπου· 10 × 3,70 × 1,05 × 0,10 = 3,885 → 3,89€.
   const auxiliary = aux * ENFIA_ZONE_TAX[input.zone] * enfiaAgeCoef(input.age) * ENFIA_AUX_COEF * (ownership / 100)
   const totalVal = Number(input.totalValue) || 0
@@ -867,8 +1012,9 @@ export function enfiaIsAuxiliary(propType: string | null | undefined): boolean {
 
 /**
  * Αυτόματη εκτίμηση ΕΝΦΙΑ από τα βασικά στοιχεία του ακινήτου (αξία + τ.μ.),
- * όταν δεν υπάρχει χειροκίνητος υπολογισμός. Παράγει τιμή ζώνης = αξία/τ.μ.
- * (προσέγγιση αντικειμενικής) και εφαρμόζει την αυτόματη μείωση ανά συνολική αξία.
+ * όταν δεν υπάρχει χειροκίνητος υπολογισμός. Η τιμή ζώνης βγαίνει από την
+ * αντικειμενική με τους συντελεστές του άρθρου 6 (`objective`)· με εμπορική αξία, ή
+ * χωρίς όροφο και έτος, είναι αξία/τ.μ. Εφαρμόζει την αυτόματη μείωση ανά συνολική αξία.
  * ΔΕΝ εφαρμόζει τις εξαρτώμενες από κριτήρια εκπτώσεις (κύρια κατοικία κ.λπ.).
  * Επιστρέφει null αν λείπουν δεδομένα.
  *
@@ -911,6 +1057,8 @@ export function estimateENFIAFromFacts(facts: {
   // ενός πρόσθετου φόρου και μιας προσαύξησης που ΔΕΝ οφείλει καθόλου: η δική
   // του περιουσία είναι 300.000€ και δεν φτάνει σε κανένα από τα δύο όρια.
   ownershipPct?: number | null
+  /** Η `value` είναι η αντικειμενική αξία: η τιμή ζώνης βγαίνει με `enfiaZonePriceFromObjective`. */
+  objective?: boolean
 }): ENFIAResult | null {
   // Πρώτα ο τύπος: αν ο πίνακας των κτισμάτων δεν ισχύει, δεν υπάρχει εκτίμηση.
   if (enfiaTypeBlock(facts.propType)) return null
@@ -918,7 +1066,9 @@ export function estimateENFIAFromFacts(facts: {
   const sqm = Number(facts.sqm) || 0
   const value = Number(facts.value) || 0
   if (sqm <= 0 || value <= 0) return null
-  const zone = zoneKeyFromPricePerSqm(value / sqm)
+  const zonePrice = facts.objective && !auxOnly && !isBusinessSpace(facts.propType)
+    ? enfiaZonePriceFromObjective({ objValue: value, sqm, floor: facts.floor, yearBuilt: facts.yearBuilt, taxYear: facts.taxYear }) : null
+  const zone = zoneKeyFromPricePerSqm(zonePrice ?? value / sqm)
   if (!zone) return null
   // Άγνωστο πεδίο → `undefined`, που η estimateENFIA το διαβάζει ως 1,00.
   const age = enfiaAgeKeyFromYearBuilt(facts.yearBuilt, facts.taxYear) ?? undefined
@@ -931,7 +1081,7 @@ export function estimateENFIAFromFacts(facts: {
   // ΣΥΝΟΛΙΚΗ ΠΕΡΙΟΥΣΙΑ του ανθρώπου, που είναι το μερίδιό του. Μονο-ακίνητη
   // εκτίμηση: άλλο ακίνητο δεν ξέρουμε.
   // ΑΠΟΘΗΚΗ Ή ΘΕΣΗ ΣΤΑΘΜΕΥΣΗΣ ΩΣ ΧΩΡΙΣΤΟ ΑΚΙΝΗΤΟ: ολόκληρο το εμβαδόν είναι
-  // βοηθητικός χώρος (ν.4223/2013 άρθρο 4, συντελεστής 0,10, χωρίς όροφο). Η
+  // βοηθητικός χώρος (άρθρο 11 ν. 5219/2025, συντελεστής 0,10, χωρίς όροφο). Η
   // τιμή ζώνης βγαίνει με την ίδια προσέγγιση αξία ÷ τ.μ. όπως σε κάθε άλλο
   // τύπο· η αξία του ακινήτου μετρά στη μείωση, γιατί είναι η αξία του.
   return estimateENFIA({

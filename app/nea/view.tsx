@@ -1,8 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // /nea: ΤΙ ΝΕΟ ΣΤΟ PROPERWISE (21/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
-// ΣΕΛΙΔΑ ΚΥΚΛΟΦΟΡΙΑΣ, ΛΙΓΑ ΛΟΓΙΑ (ιδιοκτήτης 21/12/2026: «προσεγμένα, λίγα λόγια, πιο
-// πολύ σχεδιαστικό»). Η κορυφή: διάγραμμα (Claude, το σήμα μας, ChatGPT), τίτλος, μία
+// ΣΕΛΙΔΑ ΚΥΚΛΟΦΟΡΙΑΣ, ΛΙΓΑ ΛΟΓΙΑ (21/12/2026). Η κορυφή: διάγραμμα (Claude, το σήμα μας, ChatGPT), τίτλος, μία
 // γραμμή χωρίς κόμμα, ένα κουμπί. Από κάτω ένα παράθυρο συνομιλίας: η ερώτηση του
 // ανθρώπου, η απάντηση με το εργαλείο που κλήθηκε, το ποσό, η υπόθεση του παραδείγματος,
 // η πηγή και ο σύνδεσμος. Αμέσως κάτω τρία γεγονότα (`PROOF`). Μετά δύο κάρτες με
@@ -43,9 +42,11 @@
 // μόνο χωρίς μειωμένη κίνηση. Σε ηρεμία η σελίδα είναι ολόκληρη.
 //
 // ΧΩΡΙΣ ΔΙΚΗ ΤΗΣ ΣΥΝΑΡΤΗΣΗ, όπως το /sygkrisi-excel-myaade: το next.config.ts την
-// ξαναγράφει στο `NEA_INTERNAL` του διανομέα του /en. ΜΟΝΟ ΕΛΛΗΝΙΚΑ: αγγλική εκδοχή
-// θα ήθελε δίδυμο για κάθε φράση του billingWords· αν χρειαστεί, `view.tsx` στο
-// app/en/whats-new και ζεύγος στο PAGE_PAIRS.
+// ξαναγράφει στο `NEA_INTERNAL` του διανομέα του /en.
+//
+// ΔΥΟ ΓΛΩΣΣΕΣ, ΜΙΑ ΣΥΝΘΕΣΗ (29/12/2026). Η `NeaPage` παίρνει τις λέξεις της από πάνω:
+// τα ελληνικά είναι το `WORDS_EL` εδώ, τα αγγλικά το `NEA_EN` (lib/i18n/en/whatsNew.ts)
+// που δίνει το app/en/whats-new/view.tsx. Οι κάρτες και στις δύο από το entries.ts.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -53,14 +54,16 @@ import Link from 'next/link';
 import { T } from '@/components/tokens';
 import BrandMark from '@/components/BrandMark';
 import { siteUrl, SITE, PRODUCT_NAME } from '@/lib/core/site';
-import { fe, fn, grDate } from '@/lib/core/format';
+import { fmtFor, grDate } from '@/lib/core/format';
+import { localHref } from '@/lib/i18n/paths';
+import type { Locale } from '@/lib/i18n/locale';
 import { TRY_FREE_CTA } from '@/lib/legal/billingWords';
 import { SPEC as ENFIA_EXAMPLE } from '@/lib/tools/enfiaSpec';
 import { enfiaInputs, enfiaPublicEstimate } from '@/lib/tools/enfiaCarry';
 import { taxLimitAsOf } from '@/lib/facts/taxLimits';
 import { DEMO_PROPERTY, demoExpenses } from '@/lib/demo/sample';
 import { categoryLabel } from '@/lib/expenses/taxonomy';
-import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
+import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
 import { publicMetadata } from '../publicMetadata';
@@ -73,7 +76,6 @@ const ENFIA_PATH = '/ypologismos-enfia';
 const TITLE = `Τι νέο στο ${PRODUCT_NAME}: MCP και σύνδεση με το myDATA`;
 const DESC = `Οι υπολογισμοί για ακίνητα σε Claude και ChatGPT, με ${MCP_TOOLS.length} εργαλεία και πηγή σε κάθε απάντηση. `
   + 'Και απευθείας σύνδεση με το myDATA της ΑΑΔΕ για τα παραστατικά.';
-const H1 = 'Τα ακίνητά σου μέσα στο ChatGPT και στο Claude.';
 /** Οι ομάδες κανόνων που απαντά το MCP με πηγή από το μητρώο ισχύος (lib/mcp/tools.ts, `provenance`). */
 export const VERIFIED = (['enfia', 'rent', 'short', 'yield'] as const).every(g => taxLimitAsOf(g).checkedAt !== null);
 /** Η γραμμή των εμπορικών σημάτων (απόφαση ιδιοκτήτη 21/12/2026). */
@@ -85,21 +87,54 @@ export const TRADEMARKS = `Τα Claude και ChatGPT είναι εμπορικ�
  * ΑΦΜ και ΜΑΡΚ: το sample.ts δεν γράφει ΑΦΜ προμηθευτή, επίτηδες. Χωρίς ημερομηνία:
  * οι ημερομηνίες του δείγματος (Απρίλιος, Μάιος) φαίνονταν παλιές σε σελίδα «Τι νέο».
  */
-const INBOX_ISSUER: Readonly<Record<string, string>> = { electricity: 'Πάροχος ενέργειας', water: 'Πάροχος ύδρευσης' };
-function inboxExample() {
+function inboxExample(w: NeaWords) {
   const year = Number(NEA_UPDATED.slice(0, 4));
-  return demoExpenses(year).filter(e => e.category in INBOX_ISSUER).map(e => ({
-    issuer: INBOX_ISSUER[e.category], what: e.description, amount: e.amount, cat: categoryLabel(e.category),
+  return demoExpenses(year).filter(e => e.category in w.issuer).map(e => ({
+    issuer: w.issuer[e.category], what: w.docWhat(e.category, e.description), amount: e.amount, cat: w.category(e.category),
   }));
 }
+
+/** Οι ελληνικές λέξεις της σελίδας. Τα αγγλικά έχουν τα ίδια κλειδιά (τύπος `NeaWords`). */
+const WORDS_EL = {
+  locale: 'el' as Locale,
+  path: NEA_PATH as string,
+  label: NEA_LABEL as string,
+  title: TITLE, desc: DESC,
+  listName: `${NEA_LABEL} στο ${PRODUCT_NAME}`,
+  h1: 'Τα ακίνητά σου μέσα στο ChatGPT και στο Claude.',
+  sub: `Ρωτάς και απαντά το ${PRODUCT_NAME} ${sourceWords(VERIFIED)}.`,
+  cta: TRY_FREE_CTA as string,
+  trademarks: TRADEMARKS as string,
+  tag: (t: NeaTag): string => t,
+  toolLabel: MCP_TOOL_LABEL,
+  proof: PROOF, proofAria: 'Με μια ματιά',
+  example: 'Παράδειγμα',
+  // Η συνομιλία του παραδείγματος.
+  chatAria: 'Παράδειγμα συνομιλίας', chat: 'Συνομιλία', tool: 'Εκτίμηση ΕΝΦΙΑ', comes: 'Ο ΕΝΦΙΑ σου βγαίνει:', perYear: 'τον χρόνο', compose: 'Γράψε μια ερώτηση',
+  sqm: (n: string) => `${n}\u00a0τ.μ.`,
+  question: (sqm: string) => `Πόσο ΕΝΦΙΑ θα πληρώσω για διαμέρισμα ${sqm};`,
+  assume: (price: string) => `Με τιμή ζώνης ${price}/τ.μ.`,
+  what: (sqm: string) => `ΕΝΦΙΑ · ${sqm}`,
+  source: (name: string, _url: string | undefined, checked: string | null) => (checked ? `Πηγή: ${name} · ελέγχθηκε ${grDate(checked)}` : `Πηγή: ${name}`),
+  // Η σύνδεση MCP.
+  server: 'Διακομιστής MCP', tools: (n: number) => `${n} εργαλεία`, toolsAria: 'Τα εργαλεία της σύνδεσης', more: (n: number) => `+${n} ακόμη`,
+  answerExample: 'Παράδειγμα απάντησης', everyAnswer: 'Κάθε απάντηση: ποσό, πηγή και σύνδεσμος',
+  // Τα Εισερχόμενα.
+  issuer: { electricity: 'Πάροχος ενέργειας', water: 'Πάροχος ύδρευσης' } as Readonly<Record<string, string>>,
+  docWhat: (_category: string, description: string): string => description,
+  category: (slug: string): string => categoryLabel(slug),
+  from: 'Από το myDATA', toCheck: (n: number) => `${n} για έλεγχο`, property: 'Ακίνητο', propertyName: DEMO_PROPERTY.name as string, categoryField: 'Κατηγορία',
+  record: 'Καταχώρηση', original: 'Το πρωτότυπο μένει στο myDATA',
+};
+export type NeaWords = typeof WORDS_EL;
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL });
 
 /** Το σήμα: «Διαθέσιμο» γεμάτο μελάνι, «Σύντομα» με διακεκομμένο περίγραμμα. Κανένα μπλε. */
-function Tag({ tag, when }: { tag: NeaTag; when?: string | null }) {
+function Tag({ tag, when, w }: { tag: NeaTag; when?: string | null; w: NeaWords }) {
   return (
     <span className="nea-tagline">
-      <span className="nea-tag" data-tag={tag === 'Διαθέσιμο' ? 'on' : 'soon'}>{tag}</span>
+      <span className="nea-tag" data-tag={tag === 'Διαθέσιμο' ? 'on' : 'soon'}>{w.tag(tag)}</span>
       {when && <span>{when}</span>}
     </span>
   );
@@ -110,20 +145,21 @@ const Check = () => (
 );
 
 /** Το παράδειγμα του υπολογιστή ΕΝΦΙΑ, όπως θα το απαντούσε το `enfia_estimate`. */
-function enfiaExample() {
+function enfiaExample(w: NeaWords) {
+  const { fe, fn } = fmtFor(w.locale);
   const i = enfiaInputs(ENFIA_EXAMPLE);
   const r = i ? enfiaPublicEstimate(i) : null;
   if (!r) return null;
   const src = taxLimitAsOf('enfia');
-  const sqm = `${fn(Number(ENFIA_EXAMPLE.tm))}\u00a0τ.μ.`;
+  const sqm = w.sqm(fn(Number(ENFIA_EXAMPLE.tm)));
   return {
-    question: `Πόσο ΕΝΦΙΑ θα πληρώσω για διαμέρισμα ${sqm};`,
+    question: w.question(sqm),
     // Η υπόθεση του παραδείγματος, ήσυχα μέσα στην απάντηση: χωρίς τιμή ζώνης το ποσό
     // δεν βγαίνει, άρα λέγεται ποια χρησιμοποιήθηκε.
-    assume: `Με τιμή ζώνης ${fe(Number(ENFIA_EXAMPLE.zoni))}/τ.μ.`,
-    what: `ΕΝΦΙΑ · ${sqm}`,
+    assume: w.assume(fe(Number(ENFIA_EXAMPLE.zoni))),
+    what: w.what(sqm),
     annual: fe(r.annual),
-    source: src.checkedAt ? `Πηγή: ${src.source} · ελέγχθηκε ${grDate(src.checkedAt)}` : `Πηγή: ${src.source}`,
+    source: w.source(src.source, src.url, src.checkedAt),
     checked: !!src.checkedAt,
   };
 }
@@ -153,21 +189,25 @@ function Diagram() {
   );
 }
 
+/** Το κείμενο μιας ανακοίνωσης στη γλώσσα της σελίδας. */
+const copyOf = (l: Launch, locale: Locale) => (locale === 'en' ? l.en : { when: l.when, title: l.title, text: l.text, gains: l.gains, linkLabel: l.link?.label });
+
 /** Μία κάρτα: εικόνα πάνω, από κάτω σήμα, τίτλος, μία πρόταση και τρία σημάδια. */
-function Card({ l, visual }: { l: Launch; visual: ReactNode }) {
+function Card({ l, visual, w }: { l: Launch; visual: ReactNode; w: NeaWords }) {
+  const c = copyOf(l, w.locale);
   // Έξι σειρές που στοιχίζονται με τη διπλανή κάρτα (subgrid): εικόνα, σήμα, τίτλος,
   // πρόταση, σημάδια, σύνδεσμος. Η σειρά του συνδέσμου μένει και όταν λείπει.
   return (
     <article id={l.id} className="nea-card" aria-labelledby={`${l.id}-h`}>
       <div className="nea-card-v po-grid po-grid-stage">{visual}</div>
-      <Tag tag={l.tag} when={l.when} />
-      <h2 id={`${l.id}-h`} className="nea-h2">{l.title}</h2>
-      <p className="nea-text">{l.text}</p>
+      <Tag tag={l.tag} when={c.when} w={w} />
+      <h2 id={`${l.id}-h`} className="nea-h2">{c.title}</h2>
+      <p className="nea-text">{c.text}</p>
       <ul className="nea-gains">
-        {l.gains.map(g => <li key={g}><Check />{g}</li>)}
+        {c.gains.map(g => <li key={g}><Check />{g}</li>)}
       </ul>
       <div className="nea-card-f">
-        {l.link && <Link href={l.link.href} className="po-link po-tap nea-more">{l.link.label}<Arrow /></Link>}
+        {l.link && <Link href={localHref(w.locale, l.link.href)} className="po-link po-tap nea-more">{c.linkLabel}<Arrow /></Link>}
       </div>
     </article>
   );
@@ -185,45 +225,46 @@ const TOOLS_ON_PHONE = 3;
  * εργαλεία του με ανθρώπινα ονόματα και ένα παράδειγμα απάντησης. Χωρίς διακόπτη
  * «ενεργό»: κυκλοφορεί τον Ιανουάριο. Ουδέτερο πλαίσιο, κανένα σήμα τρίτου.
  */
-function Connector({ call }: { call: { what: string; value: string } | null }) {
+function Connector({ call, w }: { call: { what: string; value: string } | null; w: NeaWords }) {
   return (
     <div className="nea-mock nea-conn">
       <p className="nea-mock-h">
         <span className="nea-conn-app"><span className="nea-conn-logo" aria-hidden="true"><BrandMark size={18} /></span>
-          <span><b>{PRODUCT_NAME}</b><small>Διακομιστής MCP</small></span></span>
-        <span className="nea-ex">{`${MCP_TOOLS.length} εργαλεία`}</span>
+          <span><b>{PRODUCT_NAME}</b><small>{w.server}</small></span></span>
+        <span className="nea-ex">{w.tools(MCP_TOOLS.length)}</span>
       </p>
-      <ul className="nea-tools" aria-label="Τα εργαλεία της σύνδεσης">
-        {MCP_TOOLS.map(id => <li key={id}>{MCP_TOOL_LABEL[id]}</li>)}
-        <li className="nea-tools-more">{`+${MCP_TOOLS.length - TOOLS_ON_PHONE} ακόμη`}</li>
+      <ul className="nea-tools" aria-label={w.toolsAria}>
+        {MCP_TOOLS.map(id => <li key={id}>{w.toolLabel[id]}</li>)}
+        <li className="nea-tools-more">{w.more(MCP_TOOLS.length - TOOLS_ON_PHONE)}</li>
       </ul>
       {call && (
         <div className="nea-call">
-          <span><small>Παράδειγμα απάντησης</small>{call.what}</span>
+          <span><small>{w.answerExample}</small>{call.what}</span>
           <b className="nea-num">{call.value}</b>
         </div>
       )}
-      <p className="nea-mock-f"><Check />Κάθε απάντηση: ποσό, πηγή και σύνδεσμος</p>
+      <p className="nea-mock-f"><Check />{w.everyAnswer}</p>
     </div>
   );
 }
 
 /** Τα Εισερχόμενα: δύο πλήρεις γραμμές, όπως στο MydataInbox, με την ένδειξη «Παράδειγμα». */
-function Inbox() {
-  const docs = inboxExample();
+function Inbox({ w }: { w: NeaWords }) {
+  const { fe } = fmtFor(w.locale);
+  const docs = inboxExample(w);
   const [open, next] = docs;
   if (!open) return null;
   return (
     <div className="nea-mock nea-inbox">
-      <p className="nea-mock-h nea-inbox-h"><span><b>Από το myDATA</b><small>{`${docs.length} για έλεγχο`}</small></span><span className="nea-ex">Παράδειγμα</span></p>
+      <p className="nea-mock-h nea-inbox-h"><span><b>{w.from}</b><small>{w.toCheck(docs.length)}</small></span><span className="nea-ex">{w.example}</span></p>
       <div className="nea-doc">
         <p className="nea-doc-top"><b>{open.issuer}</b><b className="nea-num">{fe(open.amount)}</b></p>
         <p className="nea-doc-sub">{open.what}</p>
         <div className="nea-doc-f">
-          <span className="nea-field"><small>Ακίνητο</small>{DEMO_PROPERTY.name}</span>
-          <span className="nea-field"><small>Κατηγορία</small>{open.cat}</span>
+          <span className="nea-field"><small>{w.property}</small>{w.propertyName}</span>
+          <span className="nea-field"><small>{w.categoryField}</small>{open.cat}</span>
         </div>
-        <span className="nea-doc-b" aria-hidden="true">Καταχώρηση</span>
+        <span className="nea-doc-b" aria-hidden="true">{w.record}</span>
       </div>
       {next && (
         <div className="nea-doc nea-doc-closed">
@@ -231,29 +272,35 @@ function Inbox() {
           <p className="nea-doc-sub">{next.what}</p>
         </div>
       )}
-      <p className="nea-mock-f"><Check />Το πρωτότυπο μένει στο myDATA</p>
+      <p className="nea-mock-f"><Check />{w.original}</p>
     </div>
   );
 }
 
 export default function Page() {
-  const ex = enfiaExample();
+  return <NeaPage w={WORDS_EL} />;
+}
+
+export function NeaPage({ w }: { w: NeaWords }) {
+  const URL = siteUrl(w.path);
+  const en = w.locale === 'en';
+  const ex = enfiaExample(w);
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       organizationNode(),
       {
-        '@type': 'WebPage', '@id': `${URL}#webpage`, url: URL, name: TITLE, description: DESC, inLanguage: 'el',
+        '@type': 'WebPage', '@id': `${URL}#webpage`, url: URL, name: w.title, description: w.desc, inLanguage: w.locale,
         isPartOf: { '@id': `${SITE}/#website` }, publisher: ORG_REF, dateModified: NEA_UPDATED,
         mainEntity: { '@id': `${URL}#list` },
       },
-      { '@id': `${URL}#breadcrumb`, ...breadcrumbJsonLd([{ name: NEA_LABEL, path: NEA_PATH }]) },
+      { '@id': `${URL}#breadcrumb`, ...breadcrumbJsonLd([{ name: w.label, path: w.path }], ...(en ? [HOME_CRUMB_EN] : [])) },
       {
-        '@type': 'ItemList', '@id': `${URL}#list`, name: `${NEA_LABEL} στο ${PRODUCT_NAME}`, numberOfItems: LAUNCHES.length,
+        '@type': 'ItemList', '@id': `${URL}#list`, name: w.listName, numberOfItems: LAUNCHES.length,
         itemListElement: LAUNCHES.map((l, i) => ({
           '@type': 'ListItem', position: i + 1, url: `${URL}#${l.id}`,
-          item: { '@type': 'CreativeWork', name: l.title, description: [l.text, l.gains.join(' · ')].filter(Boolean).join(' '), inLanguage: 'el', publisher: ORG_REF },
+          item: { '@type': 'CreativeWork', name: copyOf(l, w.locale).title, description: [copyOf(l, w.locale).text, copyOf(l, w.locale).gains.join(' · ')].filter(Boolean).join(' '), inLanguage: w.locale, publisher: ORG_REF },
         })),
       },
     ],
@@ -263,55 +310,55 @@ export default function Page() {
     <div className="po-tool-page nea" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
       <NeaStyles />
-      <PublicHeader />
+      <PublicHeader locale={w.locale} entry="guide" />
       <main data-nohy="">
         <section className="po-grid po-grid-band nea-hero" aria-labelledby="nea-h1">
           <div style={{ ...WRAP, padding: `0 ${WRAP_PAD}` }}>
             <Diagram />
-            <h1 id="nea-h1" className="nea-h1">{H1}</h1>
-            <p className="nea-sub">{`Ρωτάς και απαντά το ${PRODUCT_NAME} ${sourceWords(VERIFIED)}.`}</p>
+            <h1 id="nea-h1" className="nea-h1">{w.h1}</h1>
+            <p className="nea-sub">{w.sub}</p>
             <div className="nea-cta">
-              <Link href="/signup?from=nea" className="lp-cta lp-primary nea-btn">{TRY_FREE_CTA}</Link>
+              <Link href={localHref(w.locale, '/signup?from=nea')} className="lp-cta lp-primary nea-btn">{w.cta}</Link>
             </div>
 
             {ex && (
-              <figure className="nea-chat" aria-label="Παράδειγμα συνομιλίας">
-                <p className="nea-chat-bar"><span>Συνομιλία</span><span className="nea-ex">Παράδειγμα</span></p>
+              <figure className="nea-chat" aria-label={w.chatAria}>
+                <p className="nea-chat-bar"><span>{w.chat}</span><span className="nea-ex">{w.example}</span></p>
                 <div className="nea-chat-body">
                   <p className="nea-q">{ex.question}</p>
                   <div className="nea-ans">
                     <span className="nea-ai" aria-hidden="true">AI</span>
                     <div className="nea-ans-b">
-                      <p className="nea-tool"><span className="nea-tool-m" aria-hidden="true"><BrandMark size={12} /></span><b>{PRODUCT_NAME}</b><span>Εκτίμηση ΕΝΦΙΑ</span></p>
-                      <p className="nea-ans-l">Ο ΕΝΦΙΑ σου βγαίνει:</p>
-                      <p className="nea-ans-v"><span className="nea-num">{ex.annual}</span><span>τον χρόνο</span></p>
+                      <p className="nea-tool"><span className="nea-tool-m" aria-hidden="true"><BrandMark size={12} /></span><b>{PRODUCT_NAME}</b><span>{w.tool}</span></p>
+                      <p className="nea-ans-l">{w.comes}</p>
+                      <p className="nea-ans-v"><span className="nea-num">{ex.annual}</span><span>{w.perYear}</span></p>
                       <p className="nea-ans-a">{ex.assume}</p>
                       <p className="nea-ans-f">
                         <span className="nea-src">{ex.checked && <Check />}{ex.source}</span>
-                        <Link href={ENFIA_PATH} className="nea-open"><span className="nea-mono">properwise.gr<wbr />{ENFIA_PATH}</span><Arrow /></Link>
+                        <Link href={localHref(w.locale, ENFIA_PATH)} className="nea-open"><span className="nea-mono">properwise.gr<wbr />{localHref(w.locale, ENFIA_PATH)}</span><Arrow /></Link>
                       </p>
                     </div>
                   </div>
                 </div>
-                <p className="nea-compose" aria-hidden="true"><span>Γράψε μια ερώτηση</span><span className="nea-send"><Arrow /></span></p>
+                <p className="nea-compose" aria-hidden="true"><span>{w.compose}</span><span className="nea-send"><Arrow /></span></p>
               </figure>
             )}
 
-            <ul className="nea-proof" aria-label="Με μια ματιά">
-              {PROOF.map(p => <li key={p}><Check />{p}</li>)}
+            <ul className="nea-proof" aria-label={w.proofAria}>
+              {w.proof.map(p => <li key={p}><Check />{p}</li>)}
             </ul>
           </div>
         </section>
 
         <div style={{ ...WRAP, padding: `0 ${WRAP_PAD}` }}>
           <section className="nea-cards" aria-label="Οι δύο ανακοινώσεις">
-            <Card l={MCP} visual={<Connector call={ex && { what: ex.what, value: ex.annual }} />} />
-            <Card l={MYDATA} visual={<Inbox />} />
+            <Card l={MCP} w={w} visual={<Connector w={w} call={ex && { what: ex.what, value: ex.annual }} />} />
+            <Card l={MYDATA} w={w} visual={<Inbox w={w} />} />
           </section>
-          <p className="nea-tm">{TRADEMARKS}</p>
+          <p className="nea-tm">{w.trademarks}</p>
         </div>
       </main>
-      <PublicFooter />
+      <PublicFooter locale={w.locale} entry="guide" />
     </div>
   );
 }

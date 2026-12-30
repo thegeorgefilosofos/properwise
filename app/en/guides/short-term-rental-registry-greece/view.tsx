@@ -8,8 +8,12 @@ import { STR_SPECS_FEK, STR_SPECS_FROM } from '@/lib/accounting/strSpecs';
 import { gazetteEn, lawEn, kyaEn, articleEn } from '@/lib/i18n/en/guides/cite';
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
+import {
+  ATHENS_AREA_EN as ATHENS_AREA, STR_DECLARATION_LATE_EN, STR_DECLARATION_MISSING_EN, STR_FINE_SHORT_EN, STR_FREEZE_KEPT_EN, STR_FREEZE_SOLD_EN,
+  STR_ZONE_FINE_EN, THESS_AREA_EN as THESS_AREA,
+} from '@/lib/i18n/en/guides/strRules';
+import { STR_FINE } from '@/lib/legal/strRules';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
-import { notYetPublishedEn } from '@/lib/legal/nextYear';
 
 // Ο οδηγός «Βραχυχρόνια 2026: ΑΜΑ και προδιαγραφές» στα αγγλικά. Ημερομηνίες,
 // ζώνες και παραπομπές από τις ίδιες σταθερές με τον ελληνικό
@@ -19,19 +23,14 @@ const EL = '/odigos/vraxyxronia-ama-prodiagrafes-2026';
 const TAX_GUIDE = '/en/guides/airbnb-tax-greece-2026';
 const f = fmtFor('en');
 
-// ΤΑ ΠΡΟΣΤΙΜΑ ΔΕΝ ΕΧΟΥΝ ΣΤΑΘΕΡΑ ΣΤΟ lib. Ο ελληνικός οδηγός τα γράφει στο
-// κείμενο («5.000€», «50%»), από τα άρθρα που παραθέτει: 111 παρ. 5 περ. α΄
-// ν. 4446/2016 και άρθρο 3 παρ. 5–6 ν. 5170/2025. Εδώ τα ίδια ποσά, μία φορά.
-const MIN_FINE = 5_000;
-const GROSS_SHARE = 50;
-const FINE = f.feWhole(MIN_FINE);
-const SHARE = f.fpRate(GROSS_SHARE);
+// Τα πρόστιμα της εγγραφής και της δήλωσης από το lib/legal/strRules.ts. Το
+// πρόστιμο των προδιαγραφών (άρθρο 3 παρ. 5 ν. 5170/2025) δεν έχει σταθερά στο lib.
+const SPECS_FINE = 5_000;
+const FINE = f.feWhole(SPECS_FINE);
 
 /** «01/10/2025» (όπως το δίνει το strSpecs) → «1 Oct 2025». */
 const fromGreekDate = (d: string) => { const [dd, mm, yyyy] = d.split('/'); return f.date(`${yyyy}-${mm}-${dd}`); };
 const SPECS_FROM = fromGreekDate(STR_SPECS_FROM);
-const ATHENS_AREA = 'the 1st, 2nd and 3rd municipal districts of Athens';
-const THESS_AREA = 'the 1st Municipal Community of Thessaloniki';
 const ATHENS_TO = f.date(ATHENS.to);
 const THESS_FROM = f.date(THESS.from);
 const THESS_TO = f.date(THESS.to);
@@ -41,15 +40,16 @@ const H1 = 'Greek short-term rental registry (AMA) and safety rules, 2026';
 const DESC = 'Greek short-term rentals in 2026: the freeze on new AMA numbers in central Athens, why the AMA doesn’t transfer, safety requirements and fines.';
 
 export function generateMetadata(): Metadata {
-  return publicMetadata({ title: 'Greek short-term rental registry (AMA) and requirements, 2026', description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-str-registry') });
+  return publicMetadata({ title: 'AMA number in Greece: short-term rental registry and rules, 2026', description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-str-registry') });
 }
 
 const FAQ: EnFaq[] = [
   { q: 'Does short-term letting continue after buying an apartment with an AMA in central Athens?', a: `Not with the seller’s AMA. In ${ATHENS_AREA}, where new registrations are frozen until ${ATHENS_TO}, a sale removes the property from the registry, and the new owner can’t register it again while the freeze lasts.` },
-  { q: 'Does the same apply to a gift or an inheritance?', a: 'To a gift, yes: it is a transfer between living persons, like a sale. In the freeze zones the property is removed from the registry and the recipient can’t register it again while the restriction lasts. Inheritance is not covered by that removal. For a specific case, an accountant or notary has the answer.' },
-  { q: 'Is having an AMA enough, or must it appear in the listing?', a: `It must appear in every listing, on Airbnb, Booking or any other platform. Not showing the AMA is penalized like not registering: a fine of ${SHARE} of the year’s gross income, at least ${FINE}, doubled for a new violation within a year of the fine being imposed.` },
+  { q: 'Does the same apply to a gift or an inheritance?', a: 'To a gift, yes: it is a lifetime transfer, like a sale. In the freeze zones the property is removed from the registry and the recipient can’t register it again while the restriction lasts. Inheritance is not covered by that removal. For a specific case, an accountant or notary has the answer.' },
+  { q: 'Is having an AMA enough, or must it appear in the listing?', a: `It must appear in every listing, on Airbnb, Booking or any other platform. Not showing the AMA is penalized like not registering: a fine of ${STR_FINE_SHORT_EN}, doubled for a new violation within a year of the fine being imposed.` },
+  { q: 'What is the fine for short-term letting in central Athens without an AMA?', a: `In a freeze zone the fine is higher: ${STR_ZONE_FINE_EN}` },
   { q: 'What is the fine for a missing safety requirement?', a: `${FINE}. If a new inspection within a year of the fine being served finds another violation, the fine doubles; for each further identical violation it quadruples.` },
-  { q: 'What is filed every month?', a: 'The Short-Term Stay Declaration for the previous month’s departures, by the 20th. You also pay over to AADE the climate crisis resilience fee you collected, by the end of the following month.' },
+  { q: 'What is filed every month?', a: 'You file the Short-Term Stay Declaration for the previous month’s departures by the 20th. You also pay over to AADE the climate crisis resilience fee you collected, by the end of the following month.' },
 ];
 
 const P = { color: 'var(--text-primary)' } as const;
@@ -58,35 +58,37 @@ const taxGuide = <Link href={TAX_GUIDE} className="lp-link" style={LINK}>Airbnb 
 
 // The answer first (22/12/2026), 40 to 60 words, dates from the same constants as the Greek guide.
 const QUICK = 'Every Greek short-term rental needs an AADE registry number (AMA), shown in each listing. '
-  + `In ${ATHENS_AREA} no new AMA numbers are issued until ${ATHENS_TO}, and an AMA cannot pass to a buyer. `
+  + `In ${ATHENS_AREA} first-time registration is frozen until ${ATHENS_TO}. An AMA cannot pass to a buyer. `
   + `Since ${SPECS_FROM}, every property must meet the requirements of Law 5170/2025 or face a ${FINE} fine.`;
 
 export default function Page() {
   const sections = [
     {
-      id: 'registry', over: '1. The registry', title: 'The Short-Term Rental Registry and the AMA number',
+      id: 'registry', over: '1. The registry', title: 'What is the AMA number and how do you get one?',
       body: <>
         <p className="lg-p">Every property let short-term is registered in AADE’s Short-Term Rental Property Registry and receives a property registry number (AMA). The property’s manager registers it, separately for each property, online on myAADE (AADE’s portal).</p>
+        <p className="lg-p">If all the apartments in a building are let short-term, the building counts as tourist accommodation: it needs a Special Operating License (the Ministry of Tourism permit) or a notification. Whoever already has that license does not get an AMA and shows the license number in the listing instead.</p>
         <p className="lg-p">Registering is not enough. The AMA must appear prominently in every listing of the property, on Airbnb, Booking or any other platform, and in any other advertising. The current obligations are collected on the <a href={GOV_SHORT_TERM} target="_blank" rel="noopener noreferrer" className="lp-link" style={LINK}>short-term rental page on gov.gr</a>.</p>
       </>,
     },
     {
-      id: 'freeze', over: '2. Athens and Thessaloniki', title: `Freeze on new registrations until the end of ${ATHENS.to.slice(0, 4)}`,
+      id: 'freeze', over: '2. Athens and Thessaloniki', title: 'Where are new registrations frozen?',
       body: <>
-        <p className="lg-p">{`In ${ATHENS_AREA}, new registrations are frozen until ${ATHENS_TO}. No new AMA is issued there. The measure was introduced by Law 5162/2024 and extended by ${kyaEn(ATHENS.extension)}.`}</p>
-        <p className="lg-p">{`In ${THESS_AREA} a similar freeze applies: from ${THESS_FROM} to ${THESS_TO} no property can be registered there for the first time. The measure was introduced by ${lawEn(THESS.law)}. ${notYetPublishedEn(Number(THESS.to.slice(0, 4)) + 1)}`}</p>
+        <p className="lg-p">{`In ${ATHENS_AREA}, a property that was never in the registry cannot be registered until ${ATHENS_TO}. What counts is whether it was registered before 2025. The measure was introduced by Law 5162/2024 and extended by ${kyaEn(ATHENS.extension)}.`}</p>
+        <p className="lg-p">{`In ${THESS_AREA} a similar freeze applies: from ${THESS_FROM} to ${THESS_TO} no property can be registered there for the first time. The measure was introduced by ${lawEn(THESS.law)} and extended by ${kyaEn(THESS.extension)} (${gazetteEn(THESS.extensionFek)}).`}</p>
+        <p className="lg-p">{`${STR_FREEZE_KEPT_EN} ${STR_FREEZE_SOLD_EN}`}</p>
         <p className="lg-p">Before a new registration or a purchase, check which municipal district the property belongs to. The freeze covers new registrations; what happens to a property that already has an AMA when it changes owner is explained in the next section.</p>
       </>,
     },
     {
-      id: 'transfer', over: '3. Before you buy', title: 'Why the AMA doesn’t transfer',
+      id: 'transfer', over: '3. Before you buy', title: 'Does the AMA pass to a buyer?',
       body: <>
-        <p className="lg-p">The AMA does not pass to a new owner with the property. The registration is made by the property’s manager, so a new owner who wants to keep letting short-term needs a registration of their own. In the freeze zones the law goes further: on a sale or a gift, that is, a transfer between living persons, the property is removed from the registry and a new registration is not allowed while the restriction lasts. Inheritance is not covered by that removal.</p>
-        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`For buyers: if you buy in central Athens or in ${THESS_AREA} counting on short-term rental income, the seller’s AMA doesn’t pass to you and you can’t register again while the freeze lasts (in Athens until ${ATHENS_TO}, in Thessaloniki until ${THESS_TO}). “Has an AMA” in a sale listing gives you no right to short-term letting. Check the zone before you commit.`}</div>
+        <p className="lg-p">The AMA does not pass to a new owner with the property. The registration is made by the property’s manager, so a new owner who wants to keep letting short-term needs a registration of their own. In the freeze zones the law goes further: on a sale or a gift, that is, a lifetime transfer, the property is removed from the registry and a new registration is not allowed while the restriction lasts. Inheritance is not covered by that removal.</p>
+        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`For buyers: if you buy in central Athens or in ${THESS_AREA} counting on short-term rental income, the seller’s AMA doesn’t pass to you and you can’t register again while the freeze lasts (${ATHENS.to === THESS.to ? `in both cities until ${ATHENS_TO}` : `in Athens until ${ATHENS_TO}, in Thessaloniki until ${THESS_TO}`}). “Has an AMA” in a sale listing gives you no right to short-term letting. Check the zone before you commit.`}</div>
       </>,
     },
     {
-      id: 'requirements', over: '4. Suitability', title: 'What the property must have',
+      id: 'requirements', over: '4. Suitability', title: 'What safety rules must the property meet?',
       body: <>
         <p className="lg-p">Every short-term rental must meet suitability requirements. It must have:</p>
         <ul className="lg-ul">
@@ -101,20 +103,23 @@ export default function Page() {
       </>,
     },
     {
-      id: 'fines', over: '5. Penalties', title: 'The fines',
+      id: 'fines', over: '5. Penalties', title: 'What are the fines?',
       body: <>
         <ul className="lg-ul">
-          <li><strong style={P}>Not registering, or not showing the AMA in the listing:</strong>{` a fine of ${SHARE} of the year’s gross income, at least ${FINE}. It doubles for a new violation within a year of the fine being imposed.`}</li>
+          <li><strong style={P}>Not registering, or not showing the AMA in the listing:</strong>{` a fine of ${STR_FINE_SHORT_EN}. It doubles for a new violation within a year of the fine being imposed. From the day the violation is found you have ${STR_FINE.complyDays} days to comply.`}</li>
+          <li><strong style={P}>Short-term letting in a freeze zone, with a property that cannot be registered:</strong>{` a fine of ${STR_ZONE_FINE_EN}`}</li>
+          <li><strong style={P}>A Short-Term Stay Declaration that is missing or has wrong amounts:</strong>{` ${STR_DECLARATION_MISSING_EN}.`}</li>
+          <li><strong style={P}>A Short-Term Stay Declaration filed late:</strong>{` ${STR_DECLARATION_LATE_EN}.`}</li>
           <li><strong style={P}>Breaching the suitability requirements, or refusing entry for an inspection:</strong>{` a fine of ${FINE}. It doubles for a new violation within a year of the fine being served, and quadruples for each further identical violation.`}</li>
         </ul>
-        <p className="lg-p">{`The ${SHARE} fine also applies to a property that is registered but doesn’t show its AMA in the listing.`}</p>
+        <p className="lg-p">The first fine also applies to a property that is registered but doesn’t show its AMA in the listing.</p>
       </>,
     },
     {
-      id: 'monthly', over: '6. Every month', title: 'The monthly obligations',
+      id: 'monthly', over: '6. Every month', title: 'What do you file every month?',
       body: <>
         <ul className="lg-ul">
-          <li><strong style={P}>Short-Term Stay Declaration on myAADE:</strong> for each month’s departures, by the 20th of the following month.</li>
+          <li><strong style={P}>Short-Term Stay Declaration on myAADE:</strong> you file it for each month’s departures, by the 20th of the following month.</li>
           <li><strong style={P}>Climate crisis resilience fee:</strong> what you collected from guests is paid over to AADE every month, by the end of the following month.</li>
         </ul>
         <p className="lg-p">Confirm the exact date of each deadline on myAADE. The per-night fee amounts and income tax are covered in the guide {taxGuide}.</p>
@@ -130,10 +135,12 @@ export default function Page() {
       sections={sections}
       sources={[
         `Freeze on new registrations in the 1st, 2nd and 3rd municipal districts of Athens: Article 111(2A) of Law 4446/2016 as added by Article 29(1) of Law 5162/2024 · extended until ${ATHENS_TO} by ${kyaEn(ATHENS.extension)} (${gazetteEn(ATHENS.fek)}).`,
-        `Freeze on new registrations in ${THESS_AREA} from ${THESS_FROM} to ${THESS_TO}: Article 111(2B) of Law 4446/2016 ${THESS_BASIS}.`,
+        `Freeze on new registrations in ${THESS_AREA} from ${THESS_FROM} to ${THESS_TO}: Article 111(2B) of Law 4446/2016 ${THESS_BASIS} · extended until ${THESS_TO} by ${kyaEn(THESS.extension)} (${gazetteEn(THESS.extensionFek)}).`,
         `Removal from the registry on a transfer between living persons (for value or as a gift) in the freeze zones: Article 111(2C) of Law 4446/2016 ${THESS_BASIS}.`,
-        'Registration per property and display of the AMA on every platform and advertising medium: Article 111(2) of Law 4446/2016 · Decision POL.1187/2017 (Government Gazette B 4232/04.12.2017), as in force.',
-        `Fine for not registering or not showing the AMA: Article 111(5)(a) of Law 4446/2016, as replaced by Law 5073/2023 (Government Gazette A 204/11.12.2023) · ${SHARE} of the tax year’s gross income, at least ${FINE}, doubled for a new violation within one year of the fine being imposed.`,
+        'Registration per property and display of the AMA on every platform and advertising medium: Article 111(2) and (3) of Law 4446/2016 · Decision POL.1187/2017 (Government Gazette B 4232/04.12.2017), as in force.',
+        'Fines for registration, the AMA in the listing and the Short-Term Stay Declaration: Article 111(5) of Law 4446/2016, as replaced by Law 5073/2023 (Government Gazette A 204/11.12.2023).',
+        `Fines in the freeze zones: Article 111(2A) and (2B) of Law 4446/2016 (${lawEn(THESS.law)}, ${gazetteEn(THESS.fek)}).`,
+        'New number on inheritance or change of manager: AADE circular E.2049/2025.',
         `Suitability requirements: Article 3 of Law 5170/2025 (${gazetteEn(STR_SPECS_FEK)}), cases a to d, from ${SPECS_FROM} · implementing details: Ministry of Tourism circular 19567/25.09.2025.`,
         `Fines for breaching the requirements: Article 3 of Law 5170/2025, paragraphs 5 and 6 · ${FINE}, doubled for a new violation within one year, quadrupled for each further one · on-site inspection by Ministry of Tourism staff (para. 2).`,
         'Short-Term Stay Declaration: by the 20th of the month after departure (AADE FAQ, 23.09.2025) · payment of the climate crisis resilience fee: by the last day of the following month (Article 44(4) of Law 5177/2025, Government Gazette A 21/14.02.2025; formerly Article 53 of Law 4389/2016, codified and repealed by Article 63 of Law 5177/2025).',

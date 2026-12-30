@@ -4,8 +4,10 @@ import { sessionNeedsSecondStep } from "@/lib/auth/mfa";
 import { loginSearch } from "@/lib/auth/continuation";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/env";
 import { resilientFetch } from "@/lib/supabase/resilientFetch";
-import { LOCALE_COOKIE, LOCALE_HEADER, SUGGEST_HEADER, localeOfPath, isRecipientPath, recipientLocale, isAppPath, appLocale } from "@/lib/i18n/locale";
+import { LOCALE_COOKIE, LOCALE_HEADER, PER_REQUEST_PREFIX, publicPathOf, localeOfPath, isRecipientPath, recipientLocale, isAppPath, appLocale } from "@/lib/i18n/locale";
 import { enPathFor, elPathFor } from "@/lib/i18n/paths";
+import { isStaticPublicPath, sessionHomeInternal } from "@/lib/security/staticCsp";
+import { HEAD_SCRIPTS } from "@/app/headScripts";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -21,10 +23,51 @@ const isProd = process.env.NODE_ENV === "production";
 const TURNSTILE_ORIGIN = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '').trim()
   ? " https://challenges.cloudflare.com" : "";
 
-function buildCsp(nonce: string): string {
+// ═══════════════════════════════════════════════════════════════════════════
+// ΔΥΟ ΠΟΛΙΤΙΚΕΣ ΓΙΑ ΤΑ ΣΕΝΑΡΙΑ, ΜΙΑ ΓΙΑ ΟΛΑ ΤΑ ΑΛΛΑ (26/12/2026)
+// ─────────────────────────────────────────────────────────────────────────
+// ΤΙ ΕΣΠΑΓΕ. Το nonce ανά αίτημα έμπαινε σε ΚΑΘΕ σελίδα. Nonce σημαίνει
+// απόδοση ανά αίτημα: η αρχική, οι οδηγοί και οι υπολογιστές δεν έμεναν ποτέ
+// στο CDN και κάθε επίσκεψη έτρεχε συνάρτηση (όριο Active CPU εξαντλημένο).
+//
+// ΟΙ ΣΕΛΙΔΕΣ ΜΕ ΣΤΟΙΧΕΙΑ ΧΡΗΣΤΗ ΚΡΑΤΟΥΝ ΤΟ NONCE, όπως ήταν: πίνακας, σύνδεση,
+// εγγραφή, ταμείο, σελίδες με διακριτικό, κάθε σελίδα εκτός του καταλόγου
+// lib/security/staticCsp.ts. Η μόνη προσθήκη είναι οι κατακερματισμοί των
+// σεναρίων του <head> (app/headScripts.ts): η ρίζα δεν διαβάζει πια το αίτημα
+// για να τα σημαδέψει με το nonce, οπότε ο περιηγητής τα αναγνωρίζει από το
+// ίδιο τους το κείμενο. Κατακερματισμός και nonce είναι ισοδύναμη εμπιστοσύνη:
+// κανένα άλλο ενσωματωμένο σενάριο δεν περνά.
+//
+// ΟΙ ΣΤΑΤΙΚΕΣ ΔΗΜΟΣΙΕΣ ΣΕΛΙΔΕΣ ΠΑΙΡΝΟΥΝ `'self' 'unsafe-inline'`. Μια
+// προαποδομένη σελίδα του App Router κουβαλά ενσωματωμένα σενάρια του Next με
+// το περιεχόμενό της (`self.__next_f.push(...)`), διαφορετικά σε κάθε σελίδα
+// και σε κάθε αναγέννηση: ούτε nonce χωρά (δεν υπάρχει αίτημα) ούτε σταθερός
+// κατάλογος κατακερματισμών. Είναι η πολιτική «Without Nonces» του οδηγού CSP
+// του Next. Εξωτερικά σενάρια μόνο από το δικό μας origin, όπως πριν. Τι
+// χάνεται: σε αυτές τις σελίδες ένα ενσωματωμένο σενάριο που θα κατάφερνε να
+// γραφτεί στο HTML δεν θα κοβόταν από την CSP. Ολες οι άλλες οδηγίες μένουν
+// ίδιες και στις δύο.
+// ═══════════════════════════════════════════════════════════════════════════
+const STATIC_SCRIPT_SRC = "script-src 'self' 'unsafe-inline'";
+
+/** Οι κατακερματισμοί των σεναρίων του <head>, μία φορά ανά εκκίνηση (Web Crypto: edge και node). */
+let headHashes: Promise<string> | null = null;
+function headScriptHashes(): Promise<string> {
+  return (headHashes ??= Promise.all(HEAD_SCRIPTS.map(async (code) => {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+    let bin = "";
+    for (const b of new Uint8Array(digest)) bin += String.fromCharCode(b);
+    return `'sha256-${btoa(bin)}'`;
+  })).then((h) => h.join(" ")));
+}
+
+const nonceScriptSrc = (nonce: string, hashes: string): string =>
+  `script-src 'self' 'nonce-${nonce}' ${hashes} 'strict-dynamic'${TURNSTILE_ORIGIN}`;
+
+function buildCsp(scriptSrc: string): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${TURNSTILE_ORIGIN}`,
+    scriptSrc,
     "style-src 'self' 'unsafe-inline'",
     // ΠΡΟΣΟΧΗ — αυτό ΔΕΝ καλύπτει τα εκτυπώσιμα έγγραφα. Οι γεννήτριες αναφορών
     // ανοίγουν `window.open('')` και γράφουν HTML σε έγγραφο `about:blank`: δεν
@@ -80,7 +123,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
   // Το ίδιο για τους κόμβους θέματος και τη μεθοδολογία (app/thema/hubs.ts).
-  // Και η έρευνα ιδιοκτητών (app/erevna/view.tsx).
+  // Και η παλιά εσωτερική διεύθυνση της έρευνας ιδιοκτητών (ως τις 26/12/2026
+  // την απέδιδε ο διανομέας του /en· τώρα ο δεύτερος, app/ana).
   if (pagePath === "/en/_erevna") {
     const url = request.nextUrl.clone();
     url.pathname = "/erevna";
@@ -110,9 +154,21 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/typos";
     return NextResponse.redirect(url, 308);
   }
+  // Και ο έλεγχος «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (app/spiti-mou-3/view.tsx).
+  if (pagePath === "/en/_spiti-mou-3") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/spiti-mou-3";
+    return NextResponse.redirect(url, 308);
+  }
   if (pagePath === "/en/_methodologia" || pagePath.startsWith("/en/_thema/")) {
     const url = request.nextUrl.clone();
     url.pathname = pagePath === "/en/_methodologia" ? "/methodologia" : pagePath.replace("/en/_thema/", "/thema/");
+    return NextResponse.redirect(url, 308);
+  }
+  // Και ο δεύτερος διανομέας, των σελίδων ανά αίτημα (app/ana/[[...slug]]/page.tsx).
+  if (pagePath === PER_REQUEST_PREFIX || pagePath.startsWith(PER_REQUEST_PREFIX + "/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = publicPathOf(pagePath);
     return NextResponse.redirect(url, 308);
   }
   const chosen = request.cookies.get(LOCALE_COOKIE)?.value;
@@ -139,34 +195,53 @@ export async function proxy(request: NextRequest) {
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
   const nonce = btoa(bin);
-  const csp = isProd ? buildCsp(nonce) : "";
+  // Στατική δημόσια σελίδα ή σελίδα ανά αίτημα (nonce): η ίδια απόφαση που
+  // κρίνει και την προαπόδοση (lib/security/staticCsp.ts). Ο,τι δεν είναι στον
+  // στατικό κατάλογο παίρνει nonce. Το ίδιο η διεύθυνση που δεν υπάρχει.
+  //
+  // Η ΑΡΧΙΚΗ ΕΧΕΙ ΔΥΟ ΕΚΔΟΧΕΣ. Ο ανώνυμος παίρνει την προαποδομένη· όποιος
+  // κουβαλά cookie συνεδρίας παίρνει, στην ίδια διεύθυνση, την εκδοχή που
+  // ρωτά τη συνεδρία και αποδίδεται ανά αίτημα, με nonce (lib/security/staticCsp.ts).
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-"));
+  const sessionHome = hasAuthCookie && request.method === "GET" ? sessionHomeInternal(pagePath) : undefined;
+  const staticPage = !sessionHome && isStaticPublicPath(pagePath);
+  const csp = !isProd ? ""
+    : buildCsp(staticPage ? STATIC_SCRIPT_SRC : nonceScriptSrc(nonce, await headScriptHashes()));
 
   // Περνάμε το nonce + το CSP στα request headers ώστε το Next να «περάσει» το
   // nonce στα δικά του inline scripts κατά το render.
   const requestHeaders = new Headers(request.headers);
-  // Η ρίζα (app/layout.tsx) γράφει από εδώ το `<html lang>` και την πρόταση
-  // «View in English». Η κεφαλίδα ΓΡΑΦΕΤΑΙ ΠΑΝΤΑ, ώστε να μην την ορίζει ο
-  // επισκέπτης στέλνοντάς τη μόνος του.
+  // Οι σελίδες που αποδίδονται ανά αίτημα διαβάζουν από εδώ τη γλώσσα τους
+  // (lib/i18n/serverLocale.ts, components/DocLang.tsx). Η κεφαλίδα ΓΡΑΦΕΤΑΙ
+  // ΠΑΝΤΑ, ώστε να μην την ορίζει ο επισκέπτης στέλνοντάς τη μόνος του. Η
+  // πρόταση «View in English» δεν περνά πια από εδώ: την κρίνει ο περιηγητής
+  // (app/headScripts.ts), ώστε η σελίδα να μην εξαρτάται από το αίτημα.
   requestHeaders.set(LOCALE_HEADER, pageLocale);
-  requestHeaders.delete(SUGGEST_HEADER);
-  // Η αγγλική διαδρομή της σελίδας, μόνο όσο ο επισκέπτης δεν έχει διαλέξει
-  // γλώσσα. Αν ο περιηγητής του μιλά ελληνικά το κρίνει η ρίζα.
-  const suggestEn = pageLocale === "el" && !chosen ? enPathFor(pagePath) : null;
-  if (suggestEn) requestHeaders.set(SUGGEST_HEADER, suggestEn);
-  if (isProd) {
+  // ΤΟ NONCE ΜΟΝΟ ΣΤΙΣ ΣΕΛΙΔΕΣ ΑΝΑ ΑΙΤΗΜΑ. Σε στατική σελίδα δεν υπάρχει
+  // απόδοση να το γράψει· και αν η σελίδα αναγεννηθεί με αφορμή αυτό το
+  // αίτημα, δεν πρέπει να βρει nonce να ψήσει μέσα στο αποθηκευμένο HTML.
+  if (isProd && !staticPage) {
     requestHeaders.set("x-nonce", nonce);
     requestHeaders.set("Content-Security-Policy", csp);
+  } else {
+    // Ούτε ο επισκέπτης το ορίζει στέλνοντάς το μόνος του.
+    requestHeaders.delete("x-nonce");
+    requestHeaders.delete("Content-Security-Policy");
   }
 
-  let supabaseResponse = NextResponse.next({ request: { headers: requestHeaders } });
+  const pass = () => {
+    if (!sessionHome) return NextResponse.next({ request: { headers: requestHeaders } });
+    const url = request.nextUrl.clone();
+    url.pathname = sessionHome;
+    return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+  };
+  let supabaseResponse = pass();
 
   // Άγγιξε το Supabase auth ΜΟΝΟ αν το αίτημα κουβαλά auth cookie (sb-*). Χωρίς
   // cookie ο χρήστης είναι σίγουρα ασύνδετος, οπότε γλιτώνουμε ένα round-trip στο
   // auth σε κάθε ανώνυμη επίσκεψη (π.χ. στη landing). Η λογική redirect μένει ίδια.
-  const hasAuthCookie = request.cookies
-    .getAll()
-    .some((c) => c.name.startsWith("sb-"));
-
   let user = null;
   // ── ΤΟ ΔΕΥΤΕΡΟ ΒΗΜΑ ΠΟΥ ΧΡΩΣΤΑΕΙ Η ΣΥΝΕΔΡΙΑ ─────────────────────────────
   // ΓΙΑΤΙ ΔΕΝ ΑΡΚΕΙ Η ΟΘΟΝΗ ΣΥΝΔΕΣΗΣ. Εκεί ο έλεγχος ζει σε κώδικα που τρέχει
@@ -192,7 +267,7 @@ export async function proxy(request: NextRequest) {
             cookiesToSet.forEach(({ name, value }) =>
               request.cookies.set(name, value)
             );
-            supabaseResponse = NextResponse.next({ request: { headers: requestHeaders } });
+            supabaseResponse = pass();
             cookiesToSet.forEach(({ name, value, options }) =>
               supabaseResponse.cookies.set(name, value, options)
             );
@@ -263,6 +338,9 @@ export async function proxy(request: NextRequest) {
     "/nea",
     // «Για τον Τύπο» (22/12/2026): τα στοιχεία της οντότητας, από τον διανομέα του /en.
     "/typos",
+    // «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (23/12/2026): ο έλεγχος κριτηρίων των αναρτήσεων,
+    // από τον διανομέα του /en, χωρίς σύνδεση όπως οι υπολογιστές.
+    "/spiti-mou-3",
     // ΟΔΗΓΟΣ-ΠΥΛΩΝΑΣ. Δωρεάν περιεχόμενο που εξηγεί τη φορολογία ενοικίων 2026
     // και δένει με τον υπολογιστή· απαντά ΠΡΙΝ την εγγραφή, όπως τα εργαλεία.
     // Οι ίδιοι οι οδηγοί περνούν με πρόθεμα, πιο κάτω.
@@ -329,6 +407,9 @@ export async function proxy(request: NextRequest) {
     || pathname.startsWith("/plirosa/")
     // Η αποδοχή του δώρου της κλήρωσης αξιολόγησης: το διακριτικό είναι το κλειδί.
     || pathname.startsWith("/doro/")
+    // Η πρόσκληση του λογιστή προς τον πελάτη του (app/logistis/[code]): ο
+    // πελάτης δεν έχει ακόμη λογαριασμό· η σελίδα στέλνει στην εγγραφή.
+    || pathname.startsWith("/logistis/")
     // ── ΚΑΘΕ ΟΔΗΓΟΣ ΕΙΝΑΙ ΔΗΜΟΣΙΟΣ, ΟΧΙ ΜΟΝΟ ΟΣΟΙ ΘΥΜΗΘΗΚΑΜΕ ─────────────────
     // Οι πέντε οδηγοί του δεύτερου κύματος (27.09.2026) μπήκαν στον κατάλογο
     // και στον χάρτη του ιστότοπου και γύριζαν 307 προς το /login: ο κατάλογος
@@ -340,6 +421,11 @@ export async function proxy(request: NextRequest) {
     // Οι κόμβοι θέματος (17/11/2026, app/thema/hubs.ts): δημόσιοι όπως οι οδηγοί που μαζεύουν.
     || pathname.startsWith("/thema/")
     || pathname.startsWith("/en/")
+    // Ο δεύτερος διανομέας (app/ana/[[...slug]]/page.tsx): οι σελίδες του είναι
+    // οι δημόσιες φόρμες του /en, η έρευνα και η αρχική. Η διεύθυνση δεν
+    // φτάνει ποτέ ως εδώ (ανακατευθύνεται πιο πάνω)· δηλώνεται για τον φύλακα
+    // των δημόσιων διαδρομών.
+    || pathname.startsWith("/ana/")
     // Η διπλή συναίνεση της διεύθυνσης υπενθυμίσεων φτάνει σε ΤΡΙΤΟ πρόσωπο που
     // δεν έχει λογαριασμό. Χωρίς αυτή τη γραμμή ο σύνδεσμος επιβεβαίωσης
     // γυρνούσε σε οθόνη εισόδου και ο έλεγχος που μπήκε για να προστατεύει

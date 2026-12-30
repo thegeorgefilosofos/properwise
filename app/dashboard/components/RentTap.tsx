@@ -35,12 +35,14 @@ export default function RentTap({ tap, onPaid, onDetails, busy = false, late, pr
   primary?: boolean;
 }) {
   const C = useAppEn('overview')?.cash.tap;
-  if (late != null) return (
+  // Δηλωμένη από τον ενοικιαστή: ίδια σειρά, χωρίς κόκκινο. Η καθυστέρηση δεν ισχύει
+  // πια με βεβαιότητα· λείπει μόνο η επιβεβαίωση.
+  if (late != null || tap.declared) return (
     <div className="rent-tap rent-tap-late" style={{ display: 'flex', flexDirection: 'column', gap: T.sp.sm }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', columnGap: T.sp.md, alignItems: 'baseline' }}>
         <span style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-md)', color: 'var(--text-primary)', minWidth: 0 }}>{C ? C.label(tap.month - 1) : tap.label}</span>
         <span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 'var(--fs-md)', color: 'var(--text-primary)', textAlign: 'right', whiteSpace: 'nowrap' }}>{fe(tap.amount)}</span>
-        <span style={{ gridColumn: '1 / -1', fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--negative)' }}>{C ? C.late(late) : lateWords(late, fn)}</span>
+        <span style={{ gridColumn: '1 / -1', fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 600, color: tap.declared ? 'var(--text-secondary)' : 'var(--negative)' }}>{tap.declared ? (C ? C.declared : 'Ο ενοικιαστής δήλωσε ότι πλήρωσε') : C ? C.late(late ?? 0) : lateWords(late ?? 0, fn)}</span>
       </div>
       {/* `act-row` (νοικοκύρεμα, 21/12/2026): στο τηλέφωνο δύο ίσα κελιά, όχι
           κουμπί αριστερά και λέξη να αιωρείται δίπλα του. */}

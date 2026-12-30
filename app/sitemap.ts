@@ -58,7 +58,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: base + PROTHESMIES_PATH, lastModified: PROTHESMIES_UPDATED, changeFrequency: 'daily', priority: 0.7 },
     ...upcomingMonths(athensToday()).map(m => ({ url: base + monthPath(m), lastModified: PROTHESMIES_UPDATED, changeFrequency: 'monthly' as const, priority: 0.6 })),
     // Οδηγοί-πυλώνες: εξηγούν τον κανόνα και δένουν με τον υπολογιστή. Χτίζουν
-    // topical authority (βλ. docs/marketing/seo-strategy). Η ΗΜΕΡΟΜΗΝΙΑ ΕΙΝΑΙ
+    // topical authority. Η ΗΜΕΡΟΜΗΝΙΑ ΕΙΝΑΙ
     // ΤΟ ΜΟΝΟ ΣΗΜΑ ΠΟΥ ΔΙΑΒΑΖΕΙ Η GOOGLE: το `changeFrequency` και το
     // `priority` τα αγνοεί, το `lastModified` όχι. Έρχεται από τον ίδιο
     // κατάλογο που τυπώνει την ημερομηνία στον οδηγό.
@@ -88,6 +88,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { ...at('/nea'), changeFrequency: 'weekly', priority: 0.5 },
     // Για τον Τύπο (22/12/2026): τα σταθερά στοιχεία της οντότητας, με την αγγλική του.
     { ...at('/typos'), changeFrequency: 'monthly', priority: 0.4 },
+    // «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (23/12/2026): ο έλεγχος κριτηρίων, όσο το πρόγραμμα τρέχει.
+    { ...at('/spiti-mou-3'), changeFrequency: 'weekly', priority: 0.7 },
     { ...at('/privacy'), changeFrequency: 'yearly', priority: 0.3 },
     { ...at('/terms'), changeFrequency: 'yearly', priority: 0.3 },
     // Ο χάρτης για τον άνθρωπο (16/11/2026): οι ίδιες σελίδες σε ομάδες, από

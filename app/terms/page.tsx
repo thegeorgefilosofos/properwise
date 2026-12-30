@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { LegalShell } from '../legal-shell';
-import { IDENTITY, identityIsPublished, identityPendingSentence, POLICY_UPDATED, POLICY_VERSION } from '@/lib/legal/identity';
+import { IDENTITY, identityIsPublished, identityStatement, POLICY_UPDATED, POLICY_VERSION } from '@/lib/legal/identity';
 // ΟΙ ΤΙΜΕΣ ΤΩΝ ΟΡΩΝ ΗΤΑΝ ΓΡΑΜΜΕΝΕΣ ΜΕ ΤΟ ΧΕΡΙ, ΚΑΙ ΕΙΧΑΝ ΗΔΗ ΑΠΟΚΛΙΝΕΙ. Το
 // «Ιδιοκτήτης» έγραφε 39€ τον χρόνο ενώ η μία πηγή λέει 42,90€: ο επισκέπτης
 // έβλεπε μία τιμή στον τιμοκατάλογο και άλλη στο κείμενο που δεσμεύει. Σε
@@ -175,7 +175,7 @@ export default function TermsPage() {
         ] },
         { h: 'Πληρωμές και τιμολόγηση', p: [
           words.chargingToday,
-          // Ο ΠΩΛΗΤΗΣ ΚΑΙ ΟΙ ΟΡΟΙ ΤΟΥ (απόφαση George 21/10/2026): lib/legal/billingWords.ts.
+          // Ο ΠΩΛΗΤΗΣ ΚΑΙ ΟΙ ΟΡΟΙ ΤΟΥ (απόφαση ιδιοκτήτη 21/10/2026): lib/legal/billingWords.ts.
           ...(words.seller ? [`${words.seller.line} ${words.seller.termsLabel}: ${words.seller.termsUrl}`] : []),
           ...(words.contractParties ? [words.contractParties] : []),
           words.cardData,
@@ -252,7 +252,7 @@ export default function TermsPage() {
           'παραβιάζεις νόμους ή δικαιώματα τρίτων, ή να καταχωρείς δεδομένα τους χωρίς νόμιμη βάση,',
           'επιχειρείς μη εξουσιοδοτημένη πρόσβαση, υπερφόρτωση ή παρέμβαση στην ασφάλεια των συστημάτων,',
           // Η ΠΡΟΣΚΛΗΣΗ ΠΕΛΑΤΩΝ ΣΤΕΛΝΕΙ EMAIL ΣΕ ΤΡΙΤΟΥΣ ΑΠΟ ΤΟ ΔΙΚΟ ΜΑΣ DOMAIN
-          // (έγκριση George 21/10/2026). Τα όρια από το lib/data/accountantInvites.ts,
+          // (έγκριση ιδιοκτήτη 21/10/2026). Τα όρια από το lib/data/accountantInvites.ts,
           // που ελέγχεται απέναντι στη βάση.
           'στέλνεις αιτήματα πρόσβασης σε φάκελο σε ανθρώπους με τους οποίους δεν έχεις επαγγελματική σχέση ή για να αποσπάσεις στοιχεία με παραπλάνηση,',
           'χρησιμοποιείς πρόσβαση σε λογαριασμό πελάτη πέρα από το επίπεδο ή τον σκοπό για τον οποίο δόθηκε, ή μετά την ανάκλησή της,',
@@ -452,7 +452,7 @@ export default function TermsPage() {
       ]}
       disclaimer={identityIsPublished()
         ? 'Σημείωση: Οι παρόντες Όροι έχουν συνταχθεί σύμφωνα με το ελληνικό και ευρωπαϊκό δίκαιο προστασίας του καταναλωτή. Τα πλήρη στοιχεία του φορέα λειτουργίας βρίσκονται στη σελίδα «Ποιοι είμαστε».'
-        : `Σημείωση: Οι παρόντες Όροι έχουν συνταχθεί σύμφωνα με το ελληνικό και ευρωπαϊκό δίκαιο προστασίας του καταναλωτή. ${identityPendingSentence()} Θα δημοσιευθούν στη σελίδα «Ποιοι είμαστε»· μέχρι τότε, για κάθε θέμα γράψε στο ${IDENTITY.supportEmail}.`}
+        : `Σημείωση: Οι παρόντες Όροι έχουν συνταχθεί σύμφωνα με το ελληνικό και ευρωπαϊκό δίκαιο προστασίας του καταναλωτή. ${identityStatement()}`}
     />
   );
 }

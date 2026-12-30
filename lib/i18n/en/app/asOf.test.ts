@@ -24,7 +24,9 @@ for (const f of facts) {
   ok(`αγγλικά χωρίς ελληνικά: ${line}`, !GREEK.test(line), line)
 }
 const enfia = asOfLine(taxLimitAsOf('enfia'), en)
-ok('κανόνες: «Rules checked dd/mm/yyyy · Source: …»', /^Rules checked \d{2}\/\d{2}\/\d{4} · Source: \S/.test(enfia), enfia)
+ok('κανόνες με πηγή ΦΕΚ, χωρίς ημερομηνία: σκέτη η πηγή', enfia.replace(/\u00a0/g, ' ') === 'Source: Government Gazette A 130/2025', enfia)
+const rent = asOfLine(taxLimitAsOf('rent'), en)
+ok('κανόνες: «Rules checked dd/mm/yyyy · Source: …»', /^Rules checked \d{2}\/\d{2}\/\d{4} · Source: \S/.test(rent), rent)
 ok('τιμές: «Last updated …»', /^Last updated \d{2}\/\d{2}\/\d{4} · Source: RAAEY/.test(asOfLine(PRICE_FACTS.electricity, en)))
 ok('χωρίς ημερομηνία: το λέει', /^No check date/.test(asOfLine(telecomAsOf('hol', 'HOL'), en)))
 
@@ -33,11 +35,8 @@ ok('χωρίς ημερομηνία: το λέει', /^No check date/.test(asOfL
 // τίτλος της είναι αυτός που μεταφράστηκε: αν αλλάξει στο μητρώο, ο έλεγχος
 // κοκκινίζει ώστε να αλλάξει και ο αγγλικός (lib/i18n/en/app/shell.ts).
 const TRANSLATED_FROM: Record<string, string> = {
-  'rental-brackets': 'Επιβεβαίωση ότι η κλίμακα φόρου ενοικίων δεν αλλάζει το 2027 (το νομοσχέδιο της ΔΕΘ δεν την αγγίζει, κατά τον φάκελο ελέγχου)',
   'business-brackets': 'Νομοσχέδιο με τα μέτρα της 90ής ΔΕΘ για τα έτη 2026 και 2027',
-  'enfia-coefficients': 'Απόφαση για τις αντικειμενικές αξίες και τις ζώνες του 2027',
   'enfia-thresholds': 'Νομοσχέδιο με τα μέτρα της 90ής ΔΕΘ για τα έτη 2026 και 2027',
-  'climate-levy': 'Ποσά του ΤΑΚΚ για το 2027',
 }
 const ids = [...new Set(Object.values(TAX_LIMIT_GROUPS).flat())]
 for (const id of ids) {

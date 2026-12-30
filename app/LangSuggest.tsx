@@ -5,7 +5,7 @@
 // Ο περιηγητής που δεν μιλά καθόλου ελληνικά, σε ελληνική σελίδα με αγγλικό
 // ζεύγος, βλέπει μία διακριτική γραμμή στα αγγλικά. Δεν τον πάμε μόνοι μας:
 // η Google ζητά η ίδια διεύθυνση να δίνει την ίδια σελίδα σε όλους. Το αν θα
-// φανεί το κρίνει το proxy.ts (κεφαλίδα x-pw-suggest-en).
+// φανεί το κρίνει το σενάριο του <head> (app/headScripts.ts).
 //
 // Και οι δύο κινήσεις θυμούνται την επιλογή (cookie `pw_lang`): «English»
 // μεταφέρει και κρατά στα αγγλικά, το «×» λέει «μένω στα ελληνικά» και η
@@ -13,10 +13,20 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useState } from 'react';
 import { rememberLocale } from './LangSwitcher';
+import { usePagePath } from '@/lib/i18n/usePagePath';
+import { isAppPath, isRecipientPath, localeOfPath } from '@/lib/i18n/locale';
+import { enPathFor } from '@/lib/i18n/paths';
 
-export default function LangSuggest({ href }: { href: string }) {
+// ΓΡΑΦΕΤΑΙ ΠΑΝΤΑ, ΦΑΙΝΕΤΑΙ ΜΟΝΟ ΣΕ ΟΠΟΙΟΝ ΑΦΟΡΑ (26/12/2026). Το αν θα φανεί το
+// έκρινε ο διακομιστής από το αίτημα και γι' αυτό καμία σελίδα δεν έμενε
+// στατική. Τώρα η γραμμή υπάρχει στο HTML κάθε ελληνικής σελίδας με αγγλικό
+// ζεύγος, κρυμμένη (globals.css) και την ανοίγει το σενάριο του <head> πριν τη
+// ζωγραφική (app/headScripts.ts): ίδιος κανόνας, καμία μετατόπιση περιεχομένου.
+export default function LangSuggest() {
+  const path = usePagePath();
   const [shown, setShown] = useState(true);
-  if (!shown) return null;
+  const href = localeOfPath(path) === 'el' && !isAppPath(path) && !isRecipientPath(path) ? enPathFor(path) : null;
+  if (!shown || !href) return null;
   return (
     <div lang="en" role="region" aria-label="Language" className="po-noprint pw-lang-suggest">
       <p>

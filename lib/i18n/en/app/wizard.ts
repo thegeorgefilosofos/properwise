@@ -7,9 +7,11 @@
 // «energy performance certificate (PEA)», «assessment notice», «instalment».
 //
 // ΟΙ ΤΙΜΕΣ ΠΟΥ ΑΠΟΘΗΚΕΥΟΝΤΑΙ ΜΕΝΟΥΝ ΙΔΙΕΣ. Ο όροφος γράφεται στη βάση με τις
-// ελληνικές λέξεις του (FLOOR_OPTS)· εδώ αλλάζει μόνο η ετικέτα, με τη σειρά τους.
+// ελληνικές λέξεις του (FLOORS)· εδώ αλλάζει μόνο η ετικέτα, με τη σειρά τους.
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
+import { FLOORS_EN } from '@/lib/i18n/en/app/places';
+import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
 import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { monthYearEn } from '@/lib/i18n/en/dates';
 import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
@@ -26,6 +28,7 @@ const TYPES: Record<PropertyType, string> = {
 };
 
 export const WIZARD_EN = {
+  strBusiness: STR_BUSINESS_EN,
   newTitle: 'New property',
   editTitle: 'Edit property',
   /** Οι καρτέλες της επεξεργασίας (EDIT_STEPS). */
@@ -55,6 +58,7 @@ export const WIZARD_EN = {
   amaUnusual: (n: number) => `The number has ${n} digits, which is unusual. Check it on myAADE before you continue.`,
   amaNote: 'Required on every listing.',
   bulk: {
+    sheet: 'Got your properties in Excel? Upload it',
     cta: 'Upload your E9',
     note: 'PDF or photo. We find the properties for you.',
     known: 'We match the ones you already have by ATAK or address.',
@@ -112,8 +116,8 @@ export const WIZARD_EN = {
   peaBad: 'The expiry date can’t be before the issue date.',
   peaNote: (days: readonly number[]) => `As printed on the certificate. We set reminders ${days.join(' and ')} days before it expires and on the day itself.`,
   postalPlaceholder: 'e.g. 10431',
-  /** Οι όροφοι, με τη σειρά του FLOOR_OPTS. Η τιμή που αποθηκεύεται μένει ελληνική. */
-  floors: ['Basement', 'Semi-basement', 'Ground floor', 'Raised ground floor', 'Mezzanine', '1st floor', '2nd floor', '3rd floor', '4th floor', '5th floor', '6th floor', '7th floor and above', 'Top floor or roof apartment'],
+  /** Οι όροφοι, με τη σειρά του FLOORS. Η τιμή που αποθηκεύεται μένει ελληνική. */
+  floors: FLOORS_EN,
   heating: {
     autonomous_gas: 'Own boiler, natural gas', central_gas: 'Central, natural gas',
     autonomous_oil: 'Own boiler, heating oil', central_oil: 'Central, heating oil',
@@ -169,12 +173,12 @@ export const WIZARD_EN = {
   taxNoteRent: (annual: number) => `Indicative, for income of ${f.fe(annual)} a year.`,
   /** «11 instalments of 26,66€ and one of 26,74€.» (enfiaSplitParts). */
   split: (parts: { n: number; amount: number }[]) => {
-    const many = (n: number, a: number) => (n === 1 ? `one instalment of ${f.fe(a)}` : `${n} instalments of ${f.fe(a)}`);
+    const many = (n: number, a: number) => (n === 1 ? `one installment of ${f.fe(a)}` : `${n} installments of ${f.fe(a)}`);
     const [a, b] = parts;
     if (!a) return '';
     return b ? `${many(a.n, a.amount)} and one of ${f.fe(b.amount)}.` : `${many(a.n, a.amount)}.`;
   },
-  fromAmount: 'The instalments follow from the amount.',
+  fromAmount: 'The installments follow from the amount.',
   /** Η γραμμή κάτω από το ποσό: τίτλος και ημερομηνία από την ίδια την υποχρέωση. */
   row: (row: TaxDeadlineRow, o: { paidOff?: boolean; single?: boolean; head?: number; monthOnly?: boolean }): [string, string] | null => {
     const ob = row.ob;
@@ -182,7 +186,7 @@ export const WIZARD_EN = {
     const when = ob.confidence === 'statutory' && !o.monthOnly ? f.date(ob.date) : monthYearEn(ob.date);
     const title = o.head != null ? `ENFIA ${o.head}`
       : ob.kind === 'income-decl' ? 'Income tax return'
-      : o.paidOff ? (o.single ? obligationTitleEn(ob as TaxObligation) : 'Last instalment')
+      : o.paidOff ? (o.single ? obligationTitleEn(ob as TaxObligation) : 'Last installment')
       : `${obligationTitleEn(ob as TaxObligation)} ${row.amount != null ? f.fe(row.amount) : ''}`.trim();
     return [title, when];
   },
@@ -198,24 +202,30 @@ export const WIZARD_EN = {
   // ── «Ποιος το νοικιάζει;» ──
   tenant: {
     title: 'Who rents it?',
-    optional: 'Optional',
-    named: (name: string) => `Tenant: ${name}`,
-    intro: 'Optional. Tax number, deposit and the lease itself go in the tenant’s file.',
+    intro: 'You can also fill this in later.',
     name: 'Tenant’s full name',
     category: 'Lease type',
     categories: { residential: 'Residential', commercial: 'Commercial' } as Record<'residential' | 'commercial', string>,
     start: 'Lease start',
+    commonStart: 'Common start dates',
     end: 'Lease end',
-    later: 'Later',
+    without: 'Save without a tenant',
+    newTitle: 'New tenant', rent: 'Monthly rent', allFields: 'All details', save: 'Save', savingNow: 'Saving…', added: 'Tenant added',
+    needsRent: 'Enter the monthly rent.', needsStart: 'Choose the lease start.', failed: 'The tenant wasn’t saved. Try again.',
+    minYears: (years: number) => `Ends after ${years} years, the minimum for a home.`,
+    paidQ: 'Has all rent up to today been paid?', paidYes: 'Yes, all', paidNo: 'Not all',
+    needsPaid: 'Tell us whether rent up to today has been paid.',
+    notMarked: 'The tenant was saved, but past payments weren’t marked as paid.',
+    next: 'Next rent',
     problem: {
-      full_name: 'Enter the tenant’s full name, or tap “Later”.',
+      full_name: 'Enter the tenant’s full name.',
       lease_category: 'Choose the lease type (residential or commercial).',
       rent_iban: 'Check the IBAN.',
     } as Record<'full_name' | 'lease_category' | 'rent_iban', string>,
     endBeforeStart: 'The end date can’t be before the start date.',
-    needsDpa: 'The tenant’s details need the data processing agreement to be accepted. “Later” saves only the property.',
+    needsDpa: 'The tenant’s details need the data processing agreement to be accepted.',
     notSaved: 'The property was saved, but the tenant wasn’t',
-    noInstalments: (err: string) => `The tenant was saved, but the rent instalments weren’t created. ${err}`,
+    noInstalments: (err: string) => `The tenant was saved, but the rent installments weren’t created. ${err}`,
   },
 };
 

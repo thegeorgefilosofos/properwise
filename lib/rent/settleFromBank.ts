@@ -32,9 +32,10 @@ export async function settleFromBank(
   if (!(await ensureDpa(db))) return { ids: [], refused: 'dpa', rows: [] };
   const ok: string[] = [];
   for (const { payment, match } of list) {
-    const { error } = await rentStore.markPaid(db, payment.id, payment.due_date, match.booked_on, method);
+    const { changed, error } = await rentStore.markPaidIfOpen(db, payment.id, payment.due_date, match.booked_on, method);
     if (error) break;
-    ok.push(payment.id);
+    // Οποια έκλεισε στο μεταξύ μένει όπως είναι, με τη δική της απόδειξη.
+    if (changed) ok.push(payment.id);
   }
   if (!ok.length) return { ids: [], refused: 'write', rows: [] };
   const rows = list.filter(x => ok.includes(x.payment.id)).map(x => x.match);

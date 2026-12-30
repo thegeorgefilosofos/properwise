@@ -1,12 +1,12 @@
 import type { ObligationsEn } from '@/lib/i18n/en/app/overview';
 import { fe } from '@/lib/core/format';
-import { declarationDeadline } from '@/lib/tax/leaseDeclaration';
+import { LEASE_DEADLINE, leaseDeadlineSource, leaseDeclDue, legacyTerminationSource, terminationDue } from '@/lib/calendar/leaseDeadlines';
 import {
   taxEventSource, taxObligationNotes,
   TAX_EVENT_CATEGORY, type PropertyTaxProfile, type TaxObligation,
 } from '@/lib/tax/greekTaxCalendar';
 import { athensToday } from '@/lib/core/time';
-import { nextTaxObligations, daysFrom, DEADLINE_LOOKBACK_DAYS } from '@/lib/facts/deadlines';
+import { nextTaxObligations, daysFrom, isClosedStatus, DEADLINE_LOOKBACK_DAYS } from '@/lib/facts/deadlines';
 import type { Who } from '@/lib/accounting/dossier';
 import type { StatusRow } from '@/lib/property/status';
 import { declaredForLease } from './leaseFlow';
@@ -129,6 +129,24 @@ export interface OblDone {
    * ξαναεμφανίζεται εδώ· στη θέση της έρχεται η επόμενη.
    */
   closedTaxRefs?: ReadonlySet<string>;
+  /**
+   * Η ημερομηνία της δήλωσης νέας μίσθωσης που έκλεισε στο ημερολόγιο, ανά πηγή
+   * (`closedLeaseDecls`). Με ημερομηνία, γιατί ο ίδιος μισθωτής που ανανεώνει
+   * θέλει νέα δήλωση: το κλείσιμο της προηγούμενης δεν την κλείνει.
+   */
+  closedLeaseDecls?: ReadonlyMap<string, string>;
+}
+
+/** Οι δηλώσεις νέας μίσθωσης που έκλεισαν στο ημερολόγιο: πηγή και ημερομηνία. */
+export function closedLeaseDecls(
+  rows: readonly { source?: string | null; status?: string | null; event_date?: string | null }[],
+): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const r of rows) {
+    const src = String(r.source ?? ''), d = dayOf(r.event_date);
+    if (d && src.endsWith(':lease_decl') && isClosedStatus(r.status) && d > (out.get(src) ?? '')) out.set(src, d);
+  }
+  return out;
 }
 
 export function computeObligations(
@@ -211,19 +229,20 @@ export function computeObligations(
   const declaredForThisLease = declaredForLease(
     done.leaseDeclaredAt ? { at: done.leaseDeclaredAt, tenantId: done.leaseDeclTenantId, leaseStart: done.leaseDeclLeaseStart } : null,
     { tenantId: tenant?.id, leaseStart: tenant?.lease_start });
-  if (tenant?.lease_start && !declaredForThisLease) {
-    if (dayOf(tenant.lease_start)) {
+  const declSource = tenant?.id ? leaseDeadlineSource(tenant.id, 'lease_decl') : 'obligations:lease_decl';
+  const closedInCalendar = (done.closedLeaseDecls?.get(declSource) ?? '') >= (dayOf(tenant?.lease_start) || '9');
+  if (tenant && !declaredForThisLease && !closedInCalendar) {
+    const deadline = leaseDeclDue(tenant);
+    if (deadline) {
       // ΜΙΑ πηγή αλήθειας με τη μηχανή της δήλωσης (lib/tax/leaseDeclaration):
       // τέλος του ΕΠΟΜΕΝΟΥ μήνα από την έναρξη — όχι «ίδια μέρα επόμενου μήνα»,
       // που έδειχνε προθεσμία έως και δύο εβδομάδες νωρίτερα από την πραγματική.
-      const deadline = declarationDeadline(tenant.lease_start.slice(0, 10));
       const du = daysFrom(todayISO, deadline) ?? 0;
       // Δείξ' το μόνο αν είναι πρόσφατη έναρξη ή επικείμενη προθεσμία.
       if (du >= -30 && du <= 60) push({
-        id: 'lease_decl', source: 'obligations:lease_decl', date: deadline,
+        id: 'lease_decl', source: declSource, date: deadline,
         category: 'contract', priority: 'high', who: 'owner',
-        title: 'Δήλωση Πληροφοριακών Στοιχείων Μίσθωσης (ΑΑΔΕ)',
-        note: 'Κάθε νέα ή τροποποιημένη μίσθωση δηλώνεται ηλεκτρονικά στην ΑΑΔΕ εντός του επόμενου μήνα από την έναρξη.',
+        ...LEASE_DEADLINE.lease_decl,
         ...W?.leaseDecl,
       });
     }
@@ -241,21 +260,20 @@ export function computeObligations(
   // `declarationDeadline` με τη δήλωση έναρξης.
   const seenLeaver = new Set<string>();
   for (const t of [tenant, ...leavers]) {
-    const moveOut = (t?.move_out_date || '').slice(0, 10);
-    const end = (t?.lease_end || '').slice(0, 10);
-    if (!t || !/^\d{4}-\d{2}-\d{2}$/.test(moveOut) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || moveOut >= end) continue;
-    const key = t.id || `${moveOut}:${end}`;
+    const deadline = t ? terminationDue(t) : null;
+    if (!t || !deadline) continue;
+    const key = t.id || `${dayOf(t.move_out_date)}:${dayOf(t.lease_end)}`;
     if (seenLeaver.has(key)) continue;
     seenLeaver.add(key);
-    const deadline = declarationDeadline(moveOut);
+    // Κλειστή στο ημερολόγιο ή με το «Έγινε»: δεν ξαναζητείται.
+    const source = t.id ? leaseDeadlineSource(t.id, 'lease_termination') : 'obligations:lease_termination';
+    if (done.closedTaxRefs?.has(source) || (t.id && done.closedTaxRefs?.has(legacyTerminationSource(t.id)))) continue;
     const du = daysFrom(todayISO, deadline) ?? 0;
     if (du < -30 || du > 60) continue;
     push({
       id: t.id ? `lease_termination:${t.id}` : 'lease_termination',
-      source: t.id ? `tenant:${t.id}:lease_termination` : 'obligations:lease_termination',
-      date: deadline, category: 'contract', priority: 'high', who: 'owner',
-      title: 'Δήλωση λύσης μίσθωσης στην ΑΑΔΕ',
-      note: 'Ο μισθωτής έφυγε πριν από τη λήξη της μίσθωσης. Η λύση δηλώνεται ηλεκτρονικά στην ΑΑΔΕ ως το τέλος του επόμενου μήνα από την αποχώρηση, αλλιώς η μίσθωση μένει ενεργή στο myAADE.',
+      source, date: deadline, category: 'contract', priority: 'high', who: 'owner',
+      ...LEASE_DEADLINE.lease_termination,
       ...W?.leaseTermination,
     });
   }

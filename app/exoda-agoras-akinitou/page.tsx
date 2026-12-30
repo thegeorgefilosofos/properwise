@@ -14,8 +14,9 @@
 //     Κώδικας ΦΠΑ (ΦΕΚ Α΄ 162/2024), άρθρα 24, 26, 70· προθεσμία από το άρθρο
 //     17 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026), που διαδέχθηκε το άρθρο 12
 //     ν. 5246/2025· και το μητρώο ισχύος (`new-build-vat-suspension`)·
-//   · τέλη Κτηματολογίου: ΔΕΝ υπολογίζονται. Το 5‰ της ΚΥΑ 2/2026 (ΦΕΚ Β΄
-//     64/2026) δεν επαληθεύτηκε στο επίσημο κείμενο· τα γράφει ο χρήστης.
+//   · τέλη Κτηματολογίου: ΚΥΑ 2/2026, άρθρο 3 (ΦΕΚ Β΄ 64/13.01.2026)·
+//   · αμοιβή συμβολαιογράφου: ΚΥΑ 111376/2011 (ΦΕΚ Β΄ 13/2012) και 72386/2015
+//     (ΦΕΚ Β΄ 2170/2015). Διαβάστηκαν στα ΦΕΚ στις 27/12/2026.
 //
 // Η σελίδα είναι Server Component (για SEO και ταχύτητα)· μόνο ο υπολογιστής
 // είναι πελάτης και ο υπολογισμός γίνεται στη συσκευή.
@@ -28,8 +29,10 @@ import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fe, feWhole, fpRate } from '@/lib/core/format';
 import {
-  TRANSFER_TAX_RATE, NEW_BUILD_VAT_SUSPENDED_UNTIL, firstHomeExemption,
+  TRANSFER_TAX_RATE, NEW_BUILD_VAT_SUSPENDED_UNTIL, firstHomeExemption, cadastreFee, notaryFee,
+  CADASTRE_FIXED, NOTARY_FEE_FIXED, NOTARY_FEE_BANDS, SERVICES_VAT_RATE,
 } from '@/lib/accounting/transfer';
+import { FIRST_HOME } from '@/lib/guides/inheritanceGift';
 import { purchaseCosts } from '@/lib/tools/exodaAgoras';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
 import { ToolGuides } from '../odigos/ToolGuides';
@@ -42,13 +45,13 @@ import { toolJsonLd, ToolByline } from '../toolSeo';
 import { ToolRead } from '../ToolRead';
 import { PurchaseCostsCalculator } from './PurchaseCostsCalculator';
 import { SPEC, PATH, purchaseInputOf } from './spec';
-import { ledgerRows, MAIN_PCT, MUNICIPAL_PCT, VAT_PCT, SERVICES_VAT_PCT } from './lines';
+import { ledgerRows, MAIN_PCT, MUNICIPAL_PCT, VAT_PCT, CADASTRE_PM, CADASTRE_BOOK_PM, NOTARY_TOP_PCT } from './lines';
 
 const URL = siteUrl(PATH);
 const TOTAL_PCT = fpRate(TRANSFER_TAX_RATE * 100);
-const TITLE = 'Έξοδα αγοράς ακινήτου: φόρος μεταβίβασης και όλα τα κόστη';
+const TITLE = 'Έξοδα αγοράς ακινήτου: υπολογισμός με φόρο μεταβίβασης και τέλη';
 const DESC = `Φόρος μεταβίβασης (${TOTAL_PCT}), ΦΠΑ νεόδμητου, τέλη, αμοιβές και πόσα μετρητά θέλει η αγορά `
-  + 'εκτός δανείου, με την πηγή κάθε ποσού. Χωρίς εγγραφή.';
+  + 'με δάνειο, με την πηγή κάθε ποσού. Χωρίς εγγραφή.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('exoda-agoras-akinitou') });
@@ -61,6 +64,8 @@ const PROSE = { fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', m
 const SINGLE = firstHomeExemption({ married: false });
 const MARRIED = firstHomeExemption({ married: true });
 const KID = firstHomeExemption({ married: false, children: 1 }) - SINGLE;
+/** Τα ποσά του οικοπέδου: άρθρο 41 παρ. 1β, ίδια με του άρθρου 76 για κληρονομιά και γονική παροχή. */
+const PLOT = FIRST_HOME.plot;
 const THIRD_KID = firstHomeExemption({ married: false, children: 3 }) - firstHomeExemption({ married: false, children: 2 });
 
 // ΤΟ ΛΥΜΕΝΟ ΠΑΡΑΔΕΙΓΜΑ ΕΙΝΑΙ Η ΠΡΟΕΠΙΛΟΓΗ ΤΗΣ ΦΟΡΜΑΣ, ΑΠΟ ΤΗΝ ΙΔΙΑ ΜΗΧΑΝΗ.
@@ -70,44 +75,45 @@ const EX = purchaseCosts(purchaseInputOf(SPEC));
 // λυμένο παράδειγμα με τις συχνές ερωτήσεις (app/ToolRead.tsx).
 const QUICK = {
   q: 'Πόσα είναι τα έξοδα αγοράς ακινήτου;',
-  a: `Ο φόρος μεταβίβασης είναι ${TOTAL_PCT} της φορολογητέας αξίας και τον πληρώνει ο αγοραστής· στο νεόδμητο μπαίνει `
-   + `ΦΠΑ ${VAT_PCT}, εκτός αν έχει ανασταλεί. Η πρώτη κατοικία απαλλάσσεται έως ${feWhole(SINGLE)} για τον άγαμο. `
-   + `Τίμημα ${fe(EX.price)} με δάνειο ${fe(EX.loan)} θέλει ${fe(EX.cashNeeded)} μετρητά, πριν από τέλη και αμοιβές.`,
+  a: `Για σπίτι ${feWhole(EX.price)} τα έξοδα είναι ${fe(EX.total)}, πριν από μεσίτη και δικηγόρο. Με δάνειο ${feWhole(EX.loan)} χρειάζεσαι `
+   + `${fe(EX.cashNeeded)} μετρητά. Το μεγαλύτερο έξοδο είναι ο φόρος μεταβίβασης, ${TOTAL_PCT} της αξίας. Στην πρώτη κατοικία `
+   + `απαλλάσσεται ο άγαμος έως ${feWhole(SINGLE)}. Στο νεόδμητο μπαίνει ΦΠΑ ${VAT_PCT}, εκτός αν έχει ανασταλεί.`,
 };
 
 function faq(vatUntil: string): { q: string; a: string }[] {
   return [
     {
       q: 'Πόσος είναι ο φόρος μεταβίβασης ακινήτου;',
-      a: `${MAIN_PCT} επί της φορολογητέας αξίας, δηλαδή της μεγαλύτερης από το τίμημα και την αντικειμενική αξία, `
-       + `συν πρόσθετος φόρος ${MUNICIPAL_PCT} επί του φόρου υπέρ των Δήμων: συνολικά ${TOTAL_PCT} της αξίας. `
-       + 'Τον πληρώνει ο αγοραστής (ν. 5219/2025, άρθρα 24, 25 και 27).',
+      a: `Συνολικά ${TOTAL_PCT}: ${MAIN_PCT} στη μεγαλύτερη από το τίμημα και την αντικειμενική αξία, συν ${MUNICIPAL_PCT} του φόρου για τους Δήμους. `
+       + `Τον πληρώνει ο αγοραστής, ολόκληρο πριν από την υπογραφή (ν. 5219/2025, άρθρα 24 έως 29). `
+       + 'Προσύμφωνο σε συμβολαιογράφο κρατά τον συντελεστή της ημέρας του, αν το οριστικό γίνει μέσα σε δύο χρόνια (άρθρο 26). '
+       + 'Για αγοραστή εκτός ΕΕ/ΕΟΧ αυτό δεν είναι ξεκάθαρο: δες τον οδηγό του 15%. Χαρτόσημο δεν πληρώνεις.',
     },
     {
       q: 'Ποια είναι τα όρια της απαλλαγής πρώτης κατοικίας;',
-      a: `Για αγορά κατοικίας η αξία απαλλάσσεται έως ${feWhole(SINGLE)} για τον άγαμο και έως ${feWhole(MARRIED)} `
-       + `για τον έγγαμο ή το μέρος συμφώνου συμβίωσης, συν ${feWhole(KID)} για καθένα από τα δύο πρώτα τέκνα και `
-       + `${feWhole(THIRD_KID)} για το τρίτο και κάθε επόμενο (ν. 5219/2025, άρθρο 41). Πάνω από το όριο ο φόρος `
-       + 'υπολογίζεται μόνο στη διαφορά. Η απαλλαγή έχει προϋποθέσεις: ανάμεσά τους να μην υπάρχει ήδη κατοικία '
-       + 'που καλύπτει τις στεγαστικές ανάγκες της οικογένειας και να διατηρηθεί το ακίνητο τουλάχιστον πέντε χρόνια (άρθρα 40 και 44).',
+      a: `Σπίτι: ${feWhole(SINGLE)} για άγαμο, ${feWhole(MARRIED)} για έγγαμο ή με σύμφωνο συμβίωσης. Κάθε παιδί προσθέτει `
+       + `${feWhole(KID)}, από το τρίτο ${feWhole(THIRD_KID)}. Οικόπεδο: ${feWhole(PLOT.unmarried)} ή ${feWhole(PLOT.married)}, συν `
+       + `${feWhole(PLOT.firstTwoChildren)} ή ${feWhole(PLOT.thirdOnward)} ανά παιδί. Φόρο πληρώνεις μόνο στη διαφορά. Δίνεται μία φορά, `
+       + 'αν δεν έχεις σπίτι που καλύπτει την οικογένεια και δεν αγοράζεις από γονιό, παιδί ή σύζυγο. '
+       + 'Δεν πουλάς για πέντε χρόνια. Αν ζεις στο εξωτερικό, εγκαθίστασαι στην Ελλάδα μέσα σε δύο (άρθρα 40 έως 44).',
     },
     {
       q: 'Οφείλεται ΦΠΑ σε νεόδμητο;',
-      a: `Στην αγορά νεόδμητου από κατασκευαστή ο ΦΠΑ είναι ${VAT_PCT} στο τίμημα (Κώδικας ΦΠΑ, άρθρα 24 και 26). `
-       + `Με αίτηση του κατασκευαστή η εφαρμογή του ΦΠΑ αναστέλλεται έως ${vatUntil} και οφείλεται φόρος μεταβίβασης `
-       + 'αντί για ΦΠΑ (άρθρο 70, μετά το άρθρο 17 του ν. 5355/2026). Αν ο πωλητής έχει υπαχθεί στην αναστολή, το γνωρίζει ο ίδιος.',
+      a: `Από κατασκευαστή ο ΦΠΑ είναι ${VAT_PCT} στο τίμημα (Κώδικας ΦΠΑ, άρθρα 24 και 26). Αν ο κατασκευαστής έχει ζητήσει `
+       + `αναστολή, έως ${vatUntil} οφείλεται φόρος μεταβίβασης αντί για ΦΠΑ (άρθρο 70, μετά το άρθρο 17 του ν. 5355/2026). `
+       + 'Ρώτησέ τον και ζήτα να γραφτεί στο συμβόλαιο.',
     },
     {
       q: 'Πόσα είναι τα τέλη του Κτηματολογίου;',
-      a: 'Ο υπολογιστής δεν βάζει δικό του ποσό για τα τέλη του Κτηματολογίου, '
-       + 'γιατί ο συντελεστής δεν επαληθεύτηκε στο επίσημο κείμενο: συμπληρώνεται το ποσό που δίνει το Κτηματολόγιο '
-       + 'ή ο συμβολαιογράφος.',
+      a: `${CADASTRE_BOOK_PM} της αξίας όπου λειτουργεί Κτηματολόγιο, ${CADASTRE_PM} όπου λειτουργεί υποθηκοφυλακείο και ${fe(CADASTRE_FIXED)} πάγια. `
+       + `Για σπίτι ${feWhole(EX.price)}: ${fe(cadastreFee(EX.price))} ή ${fe(cadastreFee(EX.price, { operates: false }))} (ΦΕΚ Β΄ 64/2026).`,
     },
     {
-      q: 'Πόσο κοστίζουν μεσίτης, συμβολαιογράφος και δικηγόρος;',
-      a: 'Ο υπολογιστής δεν βάζει δικό του ποσό για αυτές τις αμοιβές: δεν βρέθηκε επίσημη πηγή που να '
-       + 'επαληθεύεται για ποσό ή ποσοστό. Τα ποσά των προσφορών συμπληρώνονται χωρίς ΦΠΑ και ο υπολογιστής '
-       + `προσθέτει ΦΠΑ ${SERVICES_VAT_PCT}. Όσα μένουν μηδέν λέγονται κάτω από την ανάλυση.`,
+      q: 'Πόσο κοστίζουν συμβολαιογράφος, μεσίτης και δικηγόρος;',
+      a: `Ο συμβολαιογράφος έχει κλίμακα: ${fe(NOTARY_FEE_FIXED)} πάγια και ποσοστό που μικραίνει όσο ανεβαίνει η αξία, ${NOTARY_TOP_PCT} για τις `
+       + `πρώτες ${feWhole(NOTARY_FEE_BANDS[0].upTo)}. Για σπίτι ${feWhole(EX.price)} είναι ${fe(notaryFee(EX.price) * (1 + SERVICES_VAT_RATE))} με ΦΠΑ `
+       + '(ΦΕΚ Β΄ 13/2012 και 2170/2015), χωρίς τα επιπλέον φύλλα και τα αντίγραφα: ζήτησε προσφορά. '
+       + 'Μεσίτης και δικηγόρος δεν έχουν τιμή στον νόμο.',
     },
     TOOL_PRIVACY_FAQ,
   ];
@@ -122,7 +128,7 @@ export default function Page() {
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={jsonLd} />
 
-      <PublicHeader />
+      <PublicHeader current="ergaleia" entry="calculator" />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
@@ -135,7 +141,7 @@ export default function Page() {
             αυτό ολόκληρη η σελίδα βγαίνει από τη στατική απόδοση. */}
         <Suspense fallback={<div style={{ minHeight: 900 }} aria-hidden/>}>
           <PurchaseCostsCalculator today={today} vatUntil={NEW_BUILD_VAT_SUSPENDED_UNTIL} cta={
-            <ToolCta
+            <ToolCta tool="/exoda-agoras-akinitou"
               title="Τα έξοδα, το δάνειο και το ακίνητο μαζί"
               body="Το PROPERWISE κρατά τα έξοδα της αγοράς, το δάνειο και τα παραστατικά του ακινήτου σε ένα σημείο, έτοιμα για τον λογιστή."
             />
@@ -150,13 +156,13 @@ export default function Page() {
             Η προεπιλογή της φόρμας, από την ίδια μηχανή και την ίδια ανάλυση
             (`ledgerRows`): ό,τι διαβάζεται εδώ είναι ό,τι δείχνει η φόρμα. */}
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
-          <SectionHead over="Λυμένο παράδειγμα" title={`${fe(EX.price)} τίμημα, ${fe(EX.total)} φόρος μεταβίβασης`} />
+          <SectionHead over="Λυμένο παράδειγμα" title={`${fe(EX.price)} τίμημα, ${fe(EX.total)} έξοδα αγοράς`} />
           <p className="po-just" style={{ ...PROSE, marginBottom: 16 }}>{hy(
             `Μεταχειρισμένη κατοικία με τίμημα ${fe(EX.price)} και αντικειμενική αξία όχι μεγαλύτερη από το τίμημα, χωρίς απαλλαγή πρώτης κατοικίας.`)}</p>
           <ToolLedger rows={ledgerRows(EX, 0)}/>
           <p className="po-just" style={{ ...PROSE, marginTop: 16 }}>{hy(<>
-            Με δάνειο {fe(EX.loan)} χρειάζονται {fe(EX.cashNeeded)} σε μετρητά, πριν από τα τέλη του
-            Κτηματολογίου και τις αμοιβές μεσίτη, συμβολαιογράφου και δικηγόρου. Τη δόση του δανείου τη δείχνει ο{' '}
+            Με δάνειο {fe(EX.loan)} χρειάζονται {fe(EX.cashNeeded)} σε μετρητά, πριν από την αμοιβή μεσίτη και
+            δικηγόρου. Τη δόση του δανείου τη δείχνει ο{' '}
             <Link href={`/ypologismos-stegastikou-daneiou?poso=${EX.loan}`} className="lp-link" style={LINK}>υπολογισμός στεγαστικού δανείου</Link>.
           </>)}</p>
         </section>
@@ -197,7 +203,7 @@ export default function Page() {
         </ToolRead>
       </main>
 
-      <PublicFooter />
+      <PublicFooter entry="calculator" />
     </div>
   );
 }

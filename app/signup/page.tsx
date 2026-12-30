@@ -16,7 +16,7 @@ import GoogleButton, { useEmailFirst } from '../GoogleButton'
 import { countSignupStep } from '@/lib/analytics/signupFunnel'
 import MailSent from '../MailSent'
 import { emailProblem, suggestEmail, normalizeEmail, EMAIL_MSG } from '@/lib/auth/emailCheck'
-import { checkPassword, passwordMissing, PASSWORD_MIN_HINT, PASSWORD_MIN_LABEL, PASSWORD_MIN_LENGTH, PASSWORD_MSG, PASSWORD_RULE, PASSWORD_RULES_ATTR } from '@/lib/auth/password'
+import { checkPassword, passwordMissing, PASSWORD_MIN_HINT, PASSWORD_MIN_LABEL, PASSWORD_MIN_LENGTH, PASSWORD_MSG, PASSWORD_RULE, PASSWORD_RULES_ATTR, PASSWORD_SUGGEST, suggestPassword } from '@/lib/auth/password'
 import { hy } from '@/components/Hyphen'
 import { SAY, failed as failedEl } from '@/lib/core/dbError';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
@@ -31,7 +31,9 @@ import { isReferralCode } from '@/lib/referral/code';
 import { oauthPatch, signupData } from '@/lib/auth/signupConsent'
 import { applyNews, newsParam, pendingNews, type NewsChoice } from '@/lib/auth/signupNews'
 import { usePlanTerms, useSurveyBadge, useSignupCta } from './PlanTerms'
-import { SIGNUP_VALUE } from '../trustLine'
+import { SIGNUP_POINTS, SIGNUP_CARRIED } from '../trustLine'
+import { ENFIA_ACTION } from '@/lib/tools/enfiaSpec'
+import { RENT_ACTION } from '@/lib/tools/rentCarry'
 import { isSurveyCode, SURVEY_CODE_PARAM } from '@/lib/erevna/code'
 import { localeOfPath, metaLocale, LOCALE_META_KEY, type Locale } from '@/lib/i18n/locale'
 import { useCaptcha } from '../useCaptcha'
@@ -257,6 +259,19 @@ export default function SignupPage() {
   // λέγεται μόνο στις τιμές και δίπλα στο κουμπί «Ξεκίνα χωρίς συνδρομή» διάβαζε σαν
   // αντίφαση. Μένει μόνο το σήμα της έρευνας, που εξηγεί γιατί ήρθε ο επισκέπτης.
   const eyebrow = surveyCode && !A && surveyBadge ? surveyBadge : null
+  // Οι τρεις γραμμές κάτω από τον τίτλο. Με ποσό από υπολογιστή στη συνέχεια
+  // (`action=rent` ή `action=enfia`) η δεύτερη λέει ότι το ποσό περιμένει.
+  const carriedKind = (() => {
+    const next = continuation(query)
+    const action = new URLSearchParams(next.slice(next.indexOf('?') + 1)).get('action')
+    return next.includes('?') && action === RENT_ACTION ? 'rent' as const : next.includes('?') && action === ENFIA_ACTION ? 'enfia' as const : null
+  })()
+  const lang = A ? 'en' : 'el'
+  const valuePoints = [
+    SIGNUP_POINTS[lang][0],
+    carriedKind ? SIGNUP_CARRIED[carriedKind][lang] : SIGNUP_POINTS[lang][1],
+    `${(A ? A.plans.free : PLANS.free).tagline}.`,
+  ]
   // ΤΟ ΠΑΚΕΤΟ ΠΟΥ ΔΙΑΛΕΞΕ Ο ΕΠΙΣΚΕΠΤΗΣ ΣΤΟΝ ΤΙΜΟΚΑΤΑΛΟΓΟ. Φτάνει ως `?plan=`
   // από την κάρτα που πάτησε. Χωρίς αυτό, η μόνη απόφαση που πήρε στην αρχική
   // σελίδα χανόταν στη μετάβαση και η εγγραφή ξεκινούσε σαν να μην είχε
@@ -280,6 +295,8 @@ export default function SignupPage() {
   const [signingOut, setSigningOut] = useState(false)
   const [show, setShow] = useState(false)
   const [pwTouched, setPwTouched] = useState(false)
+  // Ο έτοιμος κωδικός: φαίνεται γραμμένος, για να τον κρατήσει όποιος τον πήρε.
+  const [pwGiven, setPwGiven] = useState('')
   const [resent, setResent] = useState(false)
   /** Γιατί δεν ξαναστάλθηκε. Κενό όσο δεν έχει αποτύχει. */
   const [resendErr, setResendErr] = useState('')
@@ -763,12 +780,16 @@ export default function SignupPage() {
         {newsBox(`${id}-product`, 'product', S ? S.newsProduct : 'Ενημερώσεις για νέες λειτουργίες', `${id}-hint`)}
         {newsBox(`${id}-market`, 'market', S ? S.newsMarket : 'Ενημερωτικό για την αγορά ακινήτων', `${id}-hint`)}
         <p id={`${id}-hint`} style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '2px 0 0 28px', textWrap: 'pretty' }}>
-          {S ? S.newsHint : 'Προαιρετικά. Σταματούν με ένα πάτημα σε κάθε email.'}
+          {S ? S.newsHint : 'Σταματούν με ένα πάτημα σε κάθε email.'}
         </p>
       </div>
     </details>
   )
   const FIELD_ERR: React.CSSProperties = { fontSize: 13, color: 'var(--negative-on-container)', margin: '6px 0 0', lineHeight: 1.5 }
+  // Ένα πάτημα στη θέση πέντε κανόνων (lib/auth/password.ts).
+  const pwSuggest = (
+    <LinkBtn className="po-tap-inline" onClick={() => { const p = suggestPassword(); setPassword(p); setPwGiven(p); setShow(true) }}>{S ? S.pwSuggest : PASSWORD_SUGGEST.ask}</LinkBtn>
+  )
   const errorBox: React.CSSProperties = { background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '12px 14px', fontSize: 13, color: 'var(--negative)' }
   const focus = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.currentTarget.style.borderColor = 'var(--accent)' }
   const blur = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.currentTarget.style.borderColor = 'var(--border-default)' }
@@ -940,9 +961,12 @@ export default function SignupPage() {
                   10/12/2026 φαινόταν μόνο στο κινητό, όπου κρυβόταν το σκούρο
                   πάνελ· το πάνελ έφυγε (app/AuthFrame.tsx), οπότε φαίνεται σε
                   κάθε πλάτος. Όχι στο γραφείο: δεν καταχωρεί δικά του ακίνητα. */}
-              {!firm && <p className="af-c" style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '-12px 0 20px' }}>
-                {SIGNUP_VALUE[A ? 'en' : 'el']}
-              </p>}
+              {/* ΤΡΕΙΣ ΓΡΑΜΜΕΣ (26/12/2026): τι κρατά ο λογαριασμός, πώς μπαίνει το πρώτο
+                  ακίνητο (ή ότι όσα έγραψε ο επισκέπτης στον υπολογιστή τον περιμένουν)
+                  και ότι ένα ακίνητο δεν θέλει συνδρομή, με τη λέξη των πακέτων. */}
+              {!firm && <ul className="af-c" style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 4, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '-12px 0 20px' }}>
+                {valuePoints.map(p => <li key={p}>{p}</li>)}
+              </ul>}
               {/* Η ΕΦΑΡΜΟΓΗ ΕΙΝΑΙ ΕΛΛΗΝΙΚΗ: η αγγλική εγγραφή το λέει πριν, ήσυχα. */}
               {S && <p className="af-c" style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '-14px 0 24px' }}>{S.appLanguage}</p>}
 
@@ -1134,7 +1158,7 @@ export default function SignupPage() {
                     <input id="su-password" name="new-password" autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...{ passwordrules: PASSWORD_RULES_ATTR }}
                       type={show ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} readOnly={loading} placeholder={A ? A.passwordHint : PASSWORD_MIN_HINT} required minLength={PASSWORD_MIN_LENGTH}
                       aria-invalid={!!pwMsg || undefined}
-                      aria-describedby={[pwMsg ? 'su-pw-err' : '', (password || pwTouched) ? 'su-pw-req' : 'su-pw-rule'].filter(Boolean).join(' ')}
+                      aria-describedby={[pwMsg ? 'su-pw-err' : '', !(password || pwTouched) ? 'su-pw-rule' : pwGiven === password && password ? 'su-pw-given' : 'su-pw-req'].filter(Boolean).join(' ')}
                       style={{ ...field, paddingRight: 48 }} onFocus={focus} onBlur={e => { blur(e); setPwTouched(true) }} />
                     <PasswordEye show={show} onToggle={() => setShow(s => !s)} />
                   </div>
@@ -1152,11 +1176,14 @@ export default function SignupPage() {
                   {/* Ο ΚΑΝΟΝΑΣ ΛΕΓΕΤΑΙ ΠΡΙΝ ΑΠΟ ΤΟΝ ΠΡΩΤΟ ΧΑΡΑΚΤΗΡΑ (23/12/2026). Ηταν
                       μόνο «Από 10 χαρακτήρες» στο placeholder και τα άλλα τέσσερα
                       φαίνονταν αφού άρχιζε η πληκτρολόγηση ή μετά την απόρριψη. */}
-                  {pwMsg && <p id="su-pw-err" role="alert" style={FIELD_ERR}>{pwMsg}</p>}
+                  {pwMsg && <p id="su-pw-err" role="alert" style={FIELD_ERR}>{pwMsg} {pwSuggest}</p>}
                   {!(password || pwTouched) && (
-                    <p id="su-pw-rule" data-nohy="" style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '6px 0 0', lineHeight: 1.5, textWrap: 'pretty' }}>{S ? S.pwRule : PASSWORD_RULE}</p>
+                    <p id="su-pw-rule" data-nohy="" style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '6px 0 0', lineHeight: 1.5, textWrap: 'pretty' }}>{S ? S.pwRule : PASSWORD_RULE} {pwSuggest}</p>
                   )}
-                  {(password || pwTouched) && PasswordStrength && <PasswordStrength password={password} id="su-pw-req" onLeaked={setLeakedPw} />}
+                  {pwGiven && pwGiven === password && (
+                    <p id="su-pw-given" role="status" style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '6px 0 0', lineHeight: 1.5, textWrap: 'pretty' }}>{S ? S.pwKeep : PASSWORD_SUGGEST.keep}</p>
+                  )}
+                  {(password || pwTouched) && !(pwGiven && pwGiven === password) && PasswordStrength && <PasswordStrength password={password} id="su-pw-req" onLeaked={setLeakedPw} />}
                 </div>
 
                 {error && (

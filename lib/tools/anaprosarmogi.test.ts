@@ -10,6 +10,7 @@
 import { adjustPlan, ymPlusYears, officialIndex, clampYears, YEARS_MAX, type AdjustPlanInput } from './anaprosarmogi'
 import { RENT_INDEX } from '@/lib/market/cpi'
 import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment'
+import { COMMERCIAL_RENT_CAP_2027 } from '@/lib/documents/rentCap'
 
 let passed = 0, failed = 0
 function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
@@ -56,22 +57,38 @@ ok('Α. μήνας χωρίς ανακοίνωση: null, δεν κληρονο�
   ok('Γ. 333,33 με 1,5% = 338,33', q.final === 338.33)
 }
 
-// ═══ Δ. ΕΠΑΓΓΕΛΜΑΤΙΚΗ: ΠΛΑΦΟΝ ΜΟΝΟ ΜΕΣΑ ΣΤΟ 2026 ══════════════════════════
+// ═══ Δ. ΕΠΑΓΓΕΛΜΑΤΙΚΗ: ΠΛΑΦΟΝ ΜΕΣΑ ΣΤΟ 2026 ΚΑΙ ΣΤΟ 2027 ══════════════════
+// Το 2027 έχει όριο: άρθρο 140 παρ. 1 ν. 5371/2026 (ΦΕΚ Α΄ 221/23.12.2026, σελ.
+// 9934), «από την 1η Ιανουαρίου 2027 έως και την 31η Δεκεμβρίου 2027 … τρία
+// τοις εκατό (3%), κατά ανώτατο όριο, επί του μισθώματος του έτους 2026».
 // Όρος 5%, μίσθωμα 1.500€, υφιστάμενη μίσθωση, πρώτη αναπροσαρμογή 01/2026:
-// 2026 → 1.500 × 1,03 = 1.545,00 (όριο) · 2027 → 1.545 × 1,05 = 1.622,25 ·
-// 2028 → 1.622,25 × 1,05 = 1.703,3625 → 1.703,36
+// 2026 → 1.500 × 1,03 = 1.545,00 (όριο) · 2027 → 1.545 × 1,03 = 1.591,35 (όριο) ·
+// 2028 → 1.591,35 × 1,05 = 1.670,9175 → 1.670,92 (χωρίς όριο: καμία πράξη για το 2028)
 const CAP = COMMERCIAL_RENT_CAP_2026.pct
+const CAP27 = COMMERCIAL_RENT_CAP_2027.pct
 {
   const p = adjustPlan({ ...BASE, lease: 'commercial', rent: 1500, pct: 5, startYm: '2026-01' })
-  ok('Δ. 1.500€, όρος 5%: 1.545,00 · 1.622,25 · 1.703,36', same(tos(p), [1545, 1622.25, 1703.36]))
+  ok('Δ. 1.500€, όρος 5%: 1.545,00 · 1.591,35 · 1.670,92', same(tos(p), [1545, 1591.35, 1670.92]))
   ok(`Δ. το 2026 κόβεται στο ${CAP}%`, p.rows[0].capped && p.rows[0].appliedPct === CAP && p.rows[0].uncapped === 1575)
-  ok('Δ. το 2027 δεν έχει όριο', p.rows[1].capPct === null && !p.rows[1].capped && p.rows[1].appliedPct === 5)
+  ok(`Δ. το 2027 κόβεται στο ${CAP27}%`, p.rows[1].capPct === CAP27 && p.rows[1].capped && p.rows[1].appliedPct === CAP27 && p.rows[1].uncapped === 1622.25)
+  ok('Δ. το 2028 δεν έχει όριο', p.rows[2].capPct === null && !p.rows[2].capped && p.rows[2].appliedPct === 5)
   ok('Δ. σημαία ορίου', p.cappedAny)
   // Ο όρος της σελίδας του οδηγού: 1.500 με 5% → έως 1.545 (άρθρο 59 ν.5255/2025).
   const dec = adjustPlan({ ...BASE, lease: 'commercial', rent: 1500, pct: 5, startYm: '2026-12', years: 1 })
   ok('Δ. Δεκέμβριος 2026: ακόμη μέσα στο όριο', dec.final === 1545)
   const jan27 = adjustPlan({ ...BASE, lease: 'commercial', rent: 1500, pct: 5, startYm: '2027-01', years: 1 })
-  ok('Δ. Ιανουάριος 2027: εκτός ορίου', jan27.final === 1575 && !jan27.cappedAny)
+  // 1.500 × 1,03 = 1.545,00 και όχι 1.500 × 1,05 = 1.575,00 (άρθρο 140 παρ. 1 ν. 5371/2026).
+  ok('Δ. Ιανουάριος 2027: μέσα στο όριο, 1.545,00 και όχι 1.575,00', jan27.final === 1545 && jan27.cappedAny && jan27.rows[0].uncapped === 1575)
+  const dec27 = adjustPlan({ ...BASE, lease: 'commercial', rent: 1500, pct: 5, startYm: '2027-12', years: 1 })
+  ok('Δ. Δεκέμβριος 2027: ακόμη μέσα στο όριο', dec27.final === 1545)
+  const jan28 = adjustPlan({ ...BASE, lease: 'commercial', rent: 1500, pct: 5, startYm: '2028-01', years: 1 })
+  ok('Δ. Ιανουάριος 2028: εκτός ορίου', jan28.final === 1575 && !jan28.cappedAny)
+  const fresh27 = adjustPlan({ ...BASE, lease: 'commercial', rent: 1500, pct: 5, startYm: '2027-06', years: 1, existingLease: false })
+  ok('Δ. νέα μίσθωση του 2027: χωρίς όριο', fresh27.final === 1575 && !fresh27.cappedAny)
+  // Ο ίδιος κανόνας ένα έτος μετά: η νέα μίσθωση του 2026 είναι υφιστάμενη το 2027.
+  // 2026 → 1.500 × 1,05 = 1.575,00 · 2027 → 1.575 × 1,03 = 1.622,25 (όριο)
+  const fresh26 = adjustPlan({ ...BASE, lease: 'commercial', rent: 1500, pct: 5, startYm: '2026-06', years: 2, existingLease: false })
+  ok('Δ. νέα μίσθωση του 2026: χωρίς όριο το 2026, με όριο το 2027', same(tos(fresh26), [1575, 1622.25]) && !fresh26.rows[0].capped && fresh26.rows[1].capped)
   const fresh = adjustPlan({ ...BASE, lease: 'commercial', rent: 1500, pct: 5, startYm: '2026-06', years: 1, existingLease: false })
   ok('Δ. νέα μίσθωση του 2026: χωρίς όριο', fresh.final === 1575 && !fresh.cappedAny)
   const low = adjustPlan({ ...BASE, lease: 'commercial', rent: 1500, pct: 2, startYm: '2026-06', years: 1 })

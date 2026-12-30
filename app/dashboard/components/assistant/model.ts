@@ -21,6 +21,8 @@ interface PropContext {
   statusKey?: PropertyStatus;
   /** Για τον ΕΝΦΙΑ του έτους (lib/facts/enfia.ts), ο ίδιος με την Επισκόπηση και τη Λογιστική. */
   enfia?: number; yearBuilt?: number; floor?: string | number; ownership?: number; postalCode?: string;
+  /** Η βραχυχρόνια του ακινήτου είναι επιχειρηματικό εισόδημα (άρθρο 39Α ΚΦΕ): κανένας φόρος ενοικίων. */
+  strBusiness?: boolean;
 }
 interface PropSummary { name: string; propType?: string; value?: number; targetRent?: number; sqm?: number; status?: string; }
 export interface Props {

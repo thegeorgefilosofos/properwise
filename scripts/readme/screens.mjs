@@ -22,6 +22,14 @@
 // production server, with the defaults the page itself fills in. It is drawn
 // only when README_SITE points at that server; otherwise it is left as is.
 //
+// The same real screens also go on the home page (26/12/2026): four single
+// iPhones on a transparent ground, in both themes, as WebP at 1x and 2x
+// (public/home/phone-*.webp, list in app/homePhones.ts). They replace the
+// hand-built mock screens the home page used to draw in HTML.
+//
+// README_ONLY=phones,home limits the run to the named outputs (panel names,
+// `scan-flow`, `home`), so one new panel does not rewrite every image.
+//
 // Run:  node scripts/perf-bench/build-mobile.mjs
 //       node scripts/readme/screens.mjs [out]
 //       npm run build && npx next start -p 3111 &
@@ -40,6 +48,10 @@ const BENCH = join(ROOT, '.perf-bench/mobile.html');
 if (!fs.existsSync(BENCH)) throw new Error('Missing bench: node scripts/perf-bench/build-mobile.mjs');
 const OUT = resolve(process.argv[2] || join(ROOT, 'docs/readme'));
 fs.mkdirSync(OUT, { recursive: true });
+/** The home page's phones. With an explicit [out] they land beside it, for a dry run. */
+const HOME_OUT = process.argv[2] ? join(OUT, 'home') : join(ROOT, 'public/home');
+const ONLY = process.env.README_ONLY?.split(',').map(x => x.trim()).filter(Boolean);
+const want = name => !ONLY || ONLY.includes(name);
 
 // ── Names ────────────────────────────────────────────────────────────────
 // The bench keeps a deliberately long first title (it tests truncation) and
@@ -204,11 +216,12 @@ const PHONE_VH = Math.round(PHONE_VW * 852 / 393) - PHONE_SB;
 const LAPTOP_VW = 1040;
 
 /** One bench screen, captured at its final width (CSS px of the panel) at 2x. */
-async function screen(scene, { device, width, prep, vw = LAPTOP_VW, mode = 'light', tap }) {
+async function screen(scene, { device, width, prep, vw = LAPTOP_VW, mode = 'light', tap, query = '', init }) {
   const vp = device === 'phone' ? { width: PHONE_VW, height: PHONE_VH } : { width: vw, height: Math.round(vw * 10 / 16) };
   const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 * width / vp.width, locale: 'el-GR', colorScheme: mode });
   const p = await ctx.newPage();
-  await p.goto(`file://${BENCH}?c=${scene}&n=${N_PROPS}`, { waitUntil: 'networkidle' });
+  if (init) await p.addInitScript(init[0], init[1]);
+  await p.goto(`file://${BENCH}?c=${scene}&n=${N_PROPS}${query}`, { waitUntil: 'networkidle' });
   await p.evaluate(m => document.documentElement.setAttribute('data-mode', m), mode);
   await p.waitForTimeout(1200);
   if (prep) await prep(p);
@@ -400,6 +413,13 @@ const macAndPhone = (lap, ph) => {
   const x0 = Math.round((PW - (m.baseW + p.W - overlap)) / 2);
   return { h, html: `${macbook(lap, { x: x0, y: PAD + Math.round((h - 2 * PAD - m.H) / 2) })}${iphone(ph, { x: x0 + m.baseW - overlap, y: h - PAD - p.H })}` };
 };
+const threePhones = (a, b, c, gap = 40) => {
+  const boxes = [a, b, c].map(phoneBox);
+  const h = Math.ceil(Math.max(...boxes.map(x => x.H)) + 2 * PAD);
+  let x = Math.round((PW - boxes.reduce((n, v) => n + v.W, 0) - 2 * gap) / 2);
+  const html = [a, b, c].map((shot, i) => { const out = iphone(shot, { x, y: PAD }); x += boxes[i].W + gap; return out; }).join('');
+  return { h, html };
+};
 const macOnly = lap => {
   const m = macBox(lap);
   return { h: Math.ceil(m.H + 2 * PAD), html: macbook(lap, { x: Math.round((PW - m.baseW) / 2), y: PAD }) };
@@ -434,37 +454,74 @@ const noExportCard = async p => {
     if (box && box !== document.body) box.style.display = 'none';
   });
 };
+// Noa's answer: the sample conversation the chat scanner uses (invented
+// figures for two properties), stored as the device's history before the first
+// paint and opened the way every screen of the app opens it.
+const NOA_CHAT = [
+  { role: 'user', text: 'Ποιο ακίνητο μου αφήνει περισσότερα φέτος;' },
+  {
+    role: 'assistant',
+    text: 'Το Κουκάκι σου αφήνει περισσότερα φέτος: **6.229,50€** καθαρά, έναντι 5.700,00€ για το Παγκράτι.\n\n'
+      + '| Ακίνητο | Ενοίκια | Δαπάνες | Καθαρά |\n|---|---|---|---|\n'
+      + '| Κουκάκι | 7.440,00€ | 1.210,50€ | 6.229,50€ |\n'
+      + '| Παγκράτι | 6.000,00€ | 300,00€ | 5.700,00€ |\n'
+      + '| Σύνολο | 13.440,00€ | 1.510,50€ | 11.929,50€ |\n\n'
+      + 'Επόμενο βήμα: άνοιξε τη Σύγκριση για να δεις και τον φόρο ανά ακίνητο.',
+    sources: [
+      { id: 'renttax:2026', kind: 'record', label: 'Ενοίκια 2026', title: 'Εισόδημα από ενοίκια 2026', fields: [{ label: 'Ακίνητα', value: '2' }] },
+      { id: 'law:rental-brackets', kind: 'law', label: 'Κλίμακα φόρου ενοικίων', title: 'Κλίμακα φόρου εισοδήματος από ακίνητα', href: 'https://www.aade.gr/polites/eisodima' },
+      { id: 'deadlines:a:b', kind: 'record', label: 'Φορολογικό ημερολόγιο' },
+    ],
+  },
+];
+const NOA = {
+  query: `&noa=1&noaName=${encodeURIComponent(PROPS[1])}`,
+  init: [hist => { try { localStorage.clear(); localStorage.setItem('pa_hist_p1', hist); } catch { /* private window */ } }, JSON.stringify(NOA_CHAT)],
+  prep: async p => {
+    await p.evaluate(() => window.dispatchEvent(new CustomEvent('pos:ask', { detail: {} })));
+    await p.waitForSelector('.pa-panel', { timeout: 5000 });
+    await p.waitForTimeout(900);
+  },
+};
 /** Every panel in one theme. The file name carries `-dark` for the dark one. */
 async function panelsIn(mode) {
   const o = { mode };
-  const shots = {
-    heroLap: await screen('overview', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW, ...o }),
-    heroPh: await screen('scanReview', { device: 'phone', width: 210, prep: sheet, ...o }),
-    scan: await screen('scanReview', { device: 'phone', width: PHONE_W, prep: sheet, ...o }),
-    ledger: await screen('finances', { device: 'phone', width: PHONE_W, ...o }),
-    today: await screen('overview', { device: 'phone', width: PHONE_W, ...o }),
-    books: await screen('accounting', { device: 'phone', width: PHONE_W, ...o }),
-    tenant: await screen('tenant', { device: 'phone', width: PHONE_W, prep: longTerm, ...o }),
-    rent: await screen('rent', { device: 'phone', width: PHONE_W, prep: async p => { await longTerm(p); await sheet(p); }, ...o }),
-    aade: await screen('myaadeReview', { device: 'laptop', width: MAC_W, prep: sheet, ...o }),
-    firmLap: await screen('firmWorkspace', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW, prep: noExportCard, ...o }),
-    firmPh: await screen('firmOwner', { device: 'phone', width: 210, ...o }),
+  // Each shot is taken only when a wanted panel asks for it (README_ONLY):
+  // one stale scene must not stop a run that does not draw it.
+  const defs = {
+    heroLap: () => screen('overview', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW, ...o }),
+    heroPh: () => screen('scanReview', { device: 'phone', width: 210, prep: sheet, ...o }),
+    scan: () => screen('scanReview', { device: 'phone', width: PHONE_W, prep: sheet, ...o }),
+    ledger: () => screen('finances', { device: 'phone', width: PHONE_W, ...o }),
+    today: () => screen('overview', { device: 'phone', width: PHONE_W, ...o }),
+    books: () => screen('accounting', { device: 'phone', width: PHONE_W, ...o }),
+    tenant: () => screen('tenant', { device: 'phone', width: PHONE_W, prep: longTerm, ...o }),
+    rent: () => screen('rent', { device: 'phone', width: PHONE_W, prep: async p => { await longTerm(p); await sheet(p); }, ...o }),
+    aade: () => screen('myaadeReview', { device: 'laptop', width: MAC_W, prep: sheet, ...o }),
+    firmLap: () => screen('firmWorkspace', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW, prep: noExportCard, ...o }),
+    firmPh: () => screen('firmOwner', { device: 'phone', width: 210, ...o }),
+    // Three phones side by side: at 210 each they keep the panel's margins.
+    todayS: () => screen('overview', { device: 'phone', width: 210, ...o }),
+    noaS: () => screen('overview', { device: 'phone', width: 210, ...NOA, ...o }),
+    calcLap: () => sitePage('/ypologismos-enfia', { device: 'laptop', width: MAC_W_PAIR, vw: 1180, ...o }),
+    calcPh: () => sitePage('/ypologismos-enfia', { device: 'phone', width: 210, ...o }),
   };
-  if (SITE) {
-    shots.calcLap = await sitePage('/ypologismos-enfia', { device: 'laptop', width: MAC_W_PAIR, vw: 1180, ...o });
-    shots.calcPh = await sitePage('/ypologismos-enfia', { device: 'phone', width: 210, ...o });
-  }
+  const taken = {};
+  const shot = async name => (taken[name] ??= await defs[name]());
   const list = {
-    hero: macAndPhone(shots.heroLap, shots.heroPh),
-    scan: twoPhones(shots.scan, shots.ledger),
-    tax: twoPhones(shots.today, shots.books),
-    rent: twoPhones(shots.tenant, shots.rent),
-    myaade: macOnly(shots.aade),
-    accountants: macAndPhone(shots.firmLap, shots.firmPh),
-    ...(SITE ? { calculator: macAndPhone(shots.calcLap, shots.calcPh) } : {}),
+    hero: async () => macAndPhone(await shot('heroLap'), await shot('heroPh')),
+    scan: async () => twoPhones(await shot('scan'), await shot('ledger')),
+    tax: async () => twoPhones(await shot('today'), await shot('books')),
+    rent: async () => twoPhones(await shot('tenant'), await shot('rent')),
+    myaade: async () => macOnly(await shot('aade')),
+    accountants: async () => macAndPhone(await shot('firmLap'), await shot('firmPh')),
+    phones: async () => threePhones(await shot('todayS'), await shot('heroPh'), await shot('noaS')),
+    ...(SITE ? { calculator: async () => macAndPhone(await shot('calcLap'), await shot('calcPh')) } : {}),
   };
   const sfx = mode === 'dark' ? '-dark' : '';
-  return Object.fromEntries(Object.entries(list).map(([k, v]) => [`${k}${sfx}`, { ...v, theme: mode }]));
+  const out = {};
+  for (const [k, make] of Object.entries(list)) if (want(k)) out[`${k}${sfx}`] = { ...await make(), theme: mode };
+  return out;
 }
 const panels = { ...await panelsIn('light'), ...await panelsIn('dark') };
 
@@ -473,6 +530,7 @@ const tmp = join(OUT, '.tmp.html');
 const page = await browser.newPage({ viewport: { width: PW, height: 600 }, deviceScaleFactor: 2 });
 const problems = [];
 for (const [name, { h, html, theme = 'light' }] of Object.entries(panels)) {
+  if (!want(name.replace(/-dark$/, ''))) continue;
   C = THEMES[theme];
   fs.writeFileSync(tmp, panel(h, html));
   await page.setViewportSize({ width: PW, height: h });
@@ -513,7 +571,7 @@ const FLOW = [
 const TAP = 0.45;
 const FADE = 0.35;
 const FPS = 15;
-for (const mode of ['light', 'dark']) {
+for (const mode of want('scan-flow') ? ['light', 'dark'] : []) {
   C = THEMES[mode];
   const dir = fs.mkdtempSync(join(OUT, '.flow-'));
   const stills = [];
@@ -552,6 +610,46 @@ for (const mode of ['light', 'dark']) {
   if (r.status !== 0) problems.push(`scan-flow ${mode}: ffmpeg exited ${r.status}`);
   else console.log(`${file.split('/').pop()}  ${FLOW_W * 2}px  ${total.toFixed(1)} s  ${Math.round(fs.statSync(file).size / 1024)} KB`);
   fs.rmSync(dir, { recursive: true, force: true });
+}
+
+// ── The home page's phones · public/home/phone-<name>(-dark)(@2x).webp ────
+// One iPhone per file on a transparent ground: the page lays them out and
+// picks the theme. The screen is captured at the exact size it lands on at 2x;
+// the 1x file is the same picture halved. `app/homePhones.ts` carries the
+// width and height the page writes on each <img>, and a test keeps the two in step.
+const HOME_PHONE = 248;
+const HOME_SHOTS = {
+  overview: { scene: 'overview' },
+  scan: { scene: 'scanReview', prep: sheet },
+  noa: { scene: 'overview', ...NOA },
+  accounting: { scene: 'accounting' },
+};
+if (want('home')) {
+  fs.mkdirSync(HOME_OUT, { recursive: true });
+  const sizes = {};
+  for (const mode of ['light', 'dark']) {
+    C = THEMES[mode];
+    for (const [name, { scene, ...opts }] of Object.entries(HOME_SHOTS)) {
+      const shot = await screen(scene, { device: 'phone', width: HOME_PHONE, mode, ...opts });
+      const box = phoneBox(shot);
+      // Room for the frame's own shadow: none is drawn on the transparent
+      // ground (the page adds its own), so the margin is only the side buttons.
+      const M = 4;
+      const w = Math.ceil(box.W + 2 * M), h = Math.ceil(box.H + 2 * M);
+      fs.writeFileSync(tmp, `<!doctype html><html><head><meta charset="utf-8"><style>${css()}.phone{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.floor{display:none}</style></head>
+<body><div style="position:relative;width:${w}px;height:${h}px">${iphone(shot, { x: M, y: M })}</div></body></html>`);
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto(`file://${tmp}`, { waitUntil: 'load' });
+      const buf = await page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: w, height: h } });
+      const base = `phone-${name}${mode === 'dark' ? '-dark' : ''}`;
+      await sharp(buf).webp({ quality: 86, alphaQuality: 90, effort: 6 }).toFile(join(HOME_OUT, `${base}@2x.webp`));
+      await sharp(buf).resize(w, h).webp({ quality: 88, alphaQuality: 90, effort: 6 }).toFile(join(HOME_OUT, `${base}.webp`));
+      if (sizes[name] && (sizes[name].w !== w || sizes[name].h !== h)) problems.push(`home ${name}: the two themes differ in size`);
+      sizes[name] = { w, h };
+      console.log(`${base}.webp  ${w}x${h}  ${Math.round(fs.statSync(join(HOME_OUT, `${base}.webp`)).size / 1024)} KB · @2x ${Math.round(fs.statSync(join(HOME_OUT, `${base}@2x.webp`)).size / 1024)} KB`);
+    }
+  }
+  console.log(`home sizes: ${JSON.stringify(sizes)}`);
 }
 
 fs.rmSync(tmp, { force: true });

@@ -537,12 +537,13 @@ export function useClients({ userId }: ClientsProps) {
     if (!nights || !f.check_in) return 0;
     const p = props.find(x => x.id === f.property_id);
     const isHouse = isHouseType(p?.prop_type);
-    const r = climateLevyRates(p?.sqm ?? null, isHouse);
     // Ανά νύχτα, με τον μήνα της κάθε νύχτας (μια διαμονή μπορεί να αλλάζει περίοδο).
     let sum = 0;
     const d = new Date(f.check_in + 'T00:00:00Z');
     for (let i = 0; i < nights; i++) {
-      sum += isHighSeasonMonth(d.getUTCMonth()) ? r.high : r.low;
+      // Τα ποσά του έτους της νύχτας: το 2024 είχε δικό του πίνακα.
+      const r = climateLevyRates(p?.sqm ?? null, isHouse, d.getUTCFullYear());
+      sum += isHighSeasonMonth(d.getUTCMonth(), d.getUTCFullYear()) ? r.high : r.low;
       d.setUTCDate(d.getUTCDate() + 1);
     }
     return sum;

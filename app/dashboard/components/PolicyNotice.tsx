@@ -16,6 +16,7 @@
 // εμφανίζεται μετά η γενική γραμμή της τρέχουσας έκδοσης.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { Dots } from '@/components/DotRow';
 import { sendToAccountant, ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { localHref } from '@/lib/i18n/paths'
@@ -99,12 +100,12 @@ export default function PolicyNotice() {
     <section aria-label={aria} className="policy-toast">
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: 0 }}>
-          <strong style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{title}</strong>{' '}
+          <Dots><strong style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{title}</strong>{' '}
           {/* `po-tap-inline`: μέσα σε πρόταση, άρα τα 44 της αφής από ψευδοστοιχείο
               και όχι από δάπεδο ύψους που θα άνοιγε τη γραμμή (app/globals.css). */}
           <LinkBtn className="po-tap-inline" tone="quiet" onClick={() => setOpen(o => !o)}>{open ? (P ? P.hide : 'Απόκρυψη') : (P ? P.open : 'Τι άλλαξε')}</LinkBtn>
           {' · '}
-          <LinkBtn className="po-tap-inline" onClick={onOk}>{P ? P.ok : 'Εντάξει'}</LinkBtn>
+          <LinkBtn className="po-tap-inline" onClick={onOk}>{P ? P.ok : 'Εντάξει'}</LinkBtn></Dots>
         </p>
         {open && more}
       </div>

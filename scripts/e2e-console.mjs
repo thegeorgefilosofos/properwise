@@ -40,6 +40,7 @@ import { chromium } from 'playwright-core'
 import { chromePath } from './lib/chrome.mjs'
 import { applyMode, MODE } from './lib/bench-mode.mjs'
 import { SEED_CONSENT } from './lib/consent.mjs'
+import { pool, still, benchReady } from './lib/sweep.mjs'
 
 const BASE = process.env.E2E_BASE || 'http://localhost:3100'
 const BENCH = process.cwd() + '/.perf-bench/mobile.html'
@@ -65,7 +66,10 @@ let views = 0
 
 async function listen(ctx, url, label, { status = 200, type = false, bench = false } = {}) {
   const p = await ctx.newPage()
-  const add = (kind, text) => found.push(`${label}  ${kind}: ${String(text).replace(/\s+/g, ' ').slice(0, 220)}`)
+  // Κάθε όψη κρατά τα δικά της μηνύματα· μπαίνουν στο `found` στη σειρά της
+  // λίστας, όχι όπως τελείωσαν οι παράλληλες σελίδες.
+  const mine = []
+  const add = (kind, text) => mine.push(`${label}  ${kind}: ${String(text).replace(/\s+/g, ' ').slice(0, 220)}`)
   const expected404 = (u) => status === 404 && u === url
   p.on('console', m => {
     const loc = m.location()?.url || ''
@@ -77,18 +81,19 @@ async function listen(ctx, url, label, { status = 200, type = false, bench = fal
   p.on('response', r => { if (r.status() >= 400 && !expected404(r.url())) add('HTTP ' + r.status(), r.url().replace(BASE, '')) })
   const res = await p.goto(url, { waitUntil: bench ? 'load' : 'networkidle', timeout: 60000 })
   if (!bench && res?.status() !== status) add('κατάσταση', `${res?.status()} αντί για ${status}`)
-  if (bench) await p.waitForTimeout(900)
+  if (bench) await benchReady(p)
   if (type) {
     const input = p.locator('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):visible').first()
     if (await input.count()) { await input.fill('125000'); await p.keyboard.press('Tab') }
     else add('έλεγχος', 'ο υπολογιστής δεν έχει ορατό πεδίο: η πληκτρολόγηση δεν δοκιμάστηκε')
     const sw = p.locator('main [role=switch]:visible').first()
     if (await sw.count()) await sw.click()
-    await p.waitForTimeout(400)
+    await still(p)
   }
   for (const c of await p.evaluate(() => window.__csp || [])) add('CSP', c)
   views++
   await p.close()
+  return mine
 }
 
 for (const w of WIDTHS) {
@@ -100,8 +105,14 @@ for (const w of WIDTHS) {
   await ctx.route(/^https:\/\/[^/]+\.supabase\.co\//, r => r.fulfill({
     status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' },
   }))
-  for (const pg of PAGES) await listen(ctx, BASE + pg.path, `${pg.path}@${w}`, pg)
-  for (const s of SCENES) await listen(ctx, `file://${BENCH}?c=${s}&n=6`, `πάγκος:${s}@${w}`, { bench: true })
+  // ΠΑΡΑΛΛΗΛΑ (24/12/2026): τρέχει ΔΥΟ φορές στο «Rendered checks» (σκούρο,
+  // φωτεινό), που ακυρωνόταν στο όριο των 45΄. Οι όψεις είναι ανεξάρτητες·
+  // ο ύπνος μετά τη φόρτωση και την πληκτρολόγηση έγινε `benchReady`/`still`.
+  const views_ = [
+    ...PAGES.map(pg => [BASE + pg.path, `${pg.path}@${w}`, pg]),
+    ...SCENES.map(s => [`file://${BENCH}?c=${s}&n=6`, `πάγκος:${s}@${w}`, { bench: true }]),
+  ]
+  for (const mine of await pool(views_, ([url, label, o]) => listen(ctx, url, label, o), { floor: 4 })) found.push(...mine)
   await ctx.close()
 }
 await browser.close()

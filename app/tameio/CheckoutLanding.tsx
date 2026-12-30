@@ -227,7 +227,7 @@ export default function CheckoutLanding({ priceFromWord, firstCharge, moneyBack,
             {/* ΤΟ ΣΗΜΑ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ, ΟΧΙ ΣΤΑ ΠΑΚΕΤΑ ΜΟΝΟ. Εδώ ρωτά ο πελάτης «πού
                 θα δώσω την κάρτα μου»: ένα κλικ πριν ανοίξει η σελίδα του εμπόρου. */}
             {securedBy && <div style={{ textAlign: 'center' }}><SecuredBy text={securedBy} href={securedHref} lead={securedLead} logo={securedLogo} /></div>}
-            {/* Ο ΠΩΛΗΤΗΣ ΠΡΙΝ ΑΠΟ ΤΗΝ ΠΛΗΡΩΜΗ (απόφαση George 21/10/2026): από ποιον
+            {/* Ο ΠΩΛΗΤΗΣ ΠΡΙΝ ΑΠΟ ΤΗΝ ΠΛΗΡΩΜΗ (απόφαση ιδιοκτήτη 21/10/2026): από ποιον
                 αγοράζεις, ποιος εκδίδει την απόδειξη και οι όροι του. */}
             <SellerLine seller={seller} />
             <TrialLink />

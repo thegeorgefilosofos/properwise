@@ -18,7 +18,7 @@
 //
 // Server Component για SEO/ταχύτητα. Καμία εξάρτηση από 'use client'.
 // ═══════════════════════════════════════════════════════════════════════════
-import { ENFIA_CODIFIED } from '../fek';
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
 import { siteUrl, PRODUCT_NAME } from '@/lib/core/site';
@@ -29,7 +29,7 @@ import {
 } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { propertyYield } from '@/lib/tools/apodosi';
-import { estimateENFIA, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears } from '@/lib/billing/enfia';
+import { estimateENFIA, taxableValueArt6, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears } from '@/lib/billing/enfia';
 import { ENFIA_FLOOR_LABEL } from '@/lib/billing/enfiaFloors';
 import { ratePct } from '../taxText';
 import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
@@ -38,7 +38,7 @@ import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
-  RelatedGuides, guideJsonLd, type GuideFaqItem,
+  RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 
 const H1 = 'Καθαρή απόδοση ακινήτου: τι μένει μετά από φόρους και έξοδα';
@@ -59,11 +59,12 @@ const EX_MONTHLY = 700;
 // Ο ΕΝΦΙΑ ΑΠΟ ΤΗ ΜΗΧΑΝΗ, ΟΧΙ ΑΠΟ ΤΟ ΧΕΡΙ (20/10/2026). Ήταν «500€» γραμμένο εδώ,
 // ενώ η `estimateENFIA` δίνει για το ίδιο διαμέρισμα 343,81€ και ο οδηγός ΕΝΦΙΑ
 // 309,42€ για 180.000€: ο αναγνώστης των δύο οδηγών έβλεπε ΕΝΦΙΑ κατά 45%
-// μεγαλύτερο. Υποθέσεις: 100 τ.μ. × 2.000€ τιμή ζώνης = η αξία του παραδείγματος.
+// μεγαλύτερο. Η μείωση κρίνεται με τη φορολογητέα αξία του άρθρου 6 (27/12/2026).
 const EX_ENFIA_INPUT = { sqm: 100, zonePrice: 2_000, years: 12, floor: 'third' } as const;
+const EX_TAXABLE = taxableValueArt6({ sqm: EX_ENFIA_INPUT.sqm, pricePerSqm: EX_ENFIA_INPUT.zonePrice, floor: EX_ENFIA_INPUT.floor, ageYears: EX_ENFIA_INPUT.years });
 const EX_ENFIA = estimateENFIA({
   sqm: EX_ENFIA_INPUT.sqm, zone: zoneKeyFromPricePerSqm(EX_ENFIA_INPUT.zonePrice)!, floor: EX_ENFIA_INPUT.floor,
-  age: enfiaAgeKeyFromYears(EX_ENFIA_INPUT.years)!, totalValue: EX_VALUE, propertyValue: EX_VALUE,
+  age: enfiaAgeKeyFromYears(EX_ENFIA_INPUT.years)!, totalValue: EX_TAXABLE, propertyValue: EX_TAXABLE,
 })!.annual;
 const EX_EXPENSES = 800;
 /** Ακαθάριστα ενοίκια από άλλα ακίνητα, για τον οριακό φόρο της σημείωσης. */
@@ -129,8 +130,8 @@ const FAQ: GuideFaqItem[] = [
     // τους κλίμακα (βλ. τον οδηγό φορολογίας ενοικίων).
     q: 'Γιατί ο φόρος εξαρτάται από τα άλλα ενοίκια;',
     a: 'Η κλίμακα των ενοικίων είναι προοδευτική και εφαρμόζεται στο σύνολο των ενοικίων '
-     + 'του ιδιοκτήτη, όχι στον μισθό ή στη σύνταξη. Ο φόρος που φέρνει ένα ακίνητο είναι επομένως ο '
-     + 'φόρος με αυτό μείον τον φόρο χωρίς αυτό, δηλαδή στο οριακό του κλιμάκιο, '
+     + 'του ιδιοκτήτη, όχι στον μισθό ή στη σύνταξη. Ο φόρος που προσθέτει ένα ακίνητο είναι επομένως ο '
+     + 'φόρος με αυτό μείον τον φόρο χωρίς αυτό: υπολογίζεται στο ανώτερο κλιμάκιο που φτάνει ο ιδιοκτήτης, '
      + 'όχι σαν να ήταν το μόνο εισόδημα.',
   },
   {
@@ -146,7 +147,7 @@ const FAQ: GuideFaqItem[] = [
   },
   {
     q: 'Σε πόσα χρόνια αποσβένεται το ακίνητο;',
-    a: `Κατά προσέγγιση, η αξία διά τα καθαρά ετήσια έσοδα. Με καθαρά ${feWhole(BASE.net)} σε ακίνητο `
+    a: `Κατά προσέγγιση, σε όσα χρόνια δίνει η αξία διά τα καθαρά ετήσια έσοδα. Με καθαρά ${feWhole(BASE.net)} σε ακίνητο `
      + `${feWhole(EX_VALUE)}, περίπου ${PAYBACK} χρόνια, χωρίς να υπολογιστούν ανατίμηση ή πληθωρισμός. `
      + 'Είναι δείκτης σύγκρισης και δεν προβλέπει τιμές.',
   },
@@ -156,7 +157,7 @@ const FAQ: GuideFaqItem[] = [
 const SOURCES: string[] = [
   `Φόρος εισοδήματος: κλίμακα ενοικίων ${FIRST_YEAR_NEW_BRACKETS} (ν. 5246/2025) · τεκμαρτή έκπτωση ${DEDUCTION} (άρθρο 39 παρ. 3 περ. α΄ ΚΦΕ) · η προϋπόθεση τραπεζικής είσπραξης (άρθρο 210 ν. 5222/2025, ΦΕΚ Α΄ 134/28.07.2025) ξεκινά την ${BANK_FROM} (απόφαση ΑΑΔΕ Α.1187/2026, ΦΕΚ Β΄ 5590/17.09.2026).`,
   `Τόκοι καταθέσεων: παρακράτηση φόρου ${DEPOSIT_TAX} στην πηγή (άρθρο 64 ν. 4172/2013)· το ${DEPOSIT_NET} είναι ${DEPOSIT_GROSS} × (1 − ${DEPOSIT_TAX}).`,
-  `ΕΝΦΙΑ: φόρος κατοχής, που δεν υπολογίζεται από το εισόδημα · άρθρο 4 ν. 4223/2013, όπως ισχύει με τον ν. 4916/2022, ${ENFIA_CODIFIED}.`,
+  'ΕΝΦΙΑ: φόρος κατοχής, που δεν υπολογίζεται από το εισόδημα · άρθρο 11 του Κώδικα Φορολογίας Περιουσίας (ν. 5219/2025, ΦΕΚ Α΄ 130/18.07.2025).',
   // Μόνο η διάταξη: η λίστα κάθεται κάτω από τον τίτλο «Νομική βάση και πηγές».
   // Η πρόταση για το πώς υπολογίζει ο πίνακας ελέγχου πήγε στο «Υπολόγισε».
   'Η κλίμακα εφαρμόζεται στο σύνολο του εισοδήματος από ακίνητα (άρθρο 40 παρ. 4 ν. 4172/2013)· γι’ αυτό ο φόρος ενός ακινήτου μετριέται ως η διαφορά που προσθέτει στον συνολικό φόρο.',
@@ -164,10 +165,11 @@ const SOURCES: string[] = [
 
 // Οι ενότητες τροφοδοτούν ΚΑΙ τις κεφαλίδες ΚΑΙ τα περιεχόμενα — μία πηγή.
 const S = {
-  gap: { id: 'meikti-kathari', over: '1. Η διαφορά', title: 'Μεικτή και καθαρή απόδοση' },
-  costs: { id: 'epivarynseis', over: '2. Τι τη μικραίνει', title: 'Φόρος, ΕΝΦΙΑ, δαπάνες' },
-  example: { id: 'paradeigma', over: '3. Παράδειγμα', title: 'Ένα διαμέρισμα, βήμα βήμα' },
-  payback: { id: 'aposvesi', over: '4. Απόσβεση', title: 'Σε πόσα χρόνια γυρίζει η αξία' },
+  // ΤΡΕΙΣ ΕΝΟΤΗΤΕΣ ΜΕ ΕΡΩΤΗΣΗ (27/12/2026). Οι δύο πρώτες ήταν δύο προτάσεις και τρεις
+  // κουκκίδες δίπλα σε ένα μεγάλο παράδειγμα· ενώθηκαν σε μία, με τον τύπο σε μία γραμμή.
+  gap: { id: 'meikti-kathari', over: '1. Η διαφορά', title: 'Σε τι διαφέρει η μεικτή από την καθαρή απόδοση;' },
+  example: { id: 'paradeigma', over: '2. Παράδειγμα', title: 'Πώς υπολογίζεται η καθαρή απόδοση; Παράδειγμα' },
+  payback: { id: 'aposvesi', over: '3. Απόσβεση', title: 'Σε πόσα χρόνια αποσβένεται το ακίνητο;' },
 } as const;
 
 export default function Page() {
@@ -192,7 +194,7 @@ export default function Page() {
 
         {/* Εισαγωγή */}
         <p className="lg-p">
-          {`«Απόδοση ${pctOf(BASE.grossYield)}»: ενοίκιο επί δώδεκα, διά την αξία. Αυτή είναι η μεικτή απόδοση, δηλαδή τα χρήματα πριν περάσουν από τη ΔΟΥ, πριν πληρωθεί ο ΕΝΦΙΑ και πριν αλλάξει ο θερμοσίφωνας. Είναι το νούμερο που ο ιδιοκτήτης συγκρίνει, λανθασμένα, με το επιτόκιο μιας προθεσμιακής κατάθεσης. Εκεί η τράπεζα παρακρατά ${DEPOSIT_TAX} φόρο στην πηγή, οπότε ένα ${DEPOSIT_GROSS} φτάνει στον λογαριασμό ως ${DEPOSIT_NET}· στο ενοίκιο τον φόρο, τον ΕΝΦΙΑ και τα έξοδα τα αφαιρεί ο ίδιος ο ιδιοκτήτης, αργότερα.`}
+          {`Η «απόδοση ${pctOf(BASE.grossYield)}» βγαίνει από το ενοίκιο επί δώδεκα, διά την αξία του ακινήτου. Αυτή είναι η μεικτή απόδοση, δηλαδή τα χρήματα πριν από τον φόρο, τον ΕΝΦΙΑ και τις επισκευές. Είναι το νούμερο που ο ιδιοκτήτης συγκρίνει, λανθασμένα, με το επιτόκιο μιας προθεσμιακής κατάθεσης. Εκεί η τράπεζα παρακρατά ${DEPOSIT_TAX} φόρο στην πηγή, οπότε ένα ${DEPOSIT_GROSS} φτάνει στον λογαριασμό ως ${DEPOSIT_NET}· στο ενοίκιο τον φόρο, τον ΕΝΦΙΑ και τα έξοδα τα αφαιρεί ο ίδιος ο ιδιοκτήτης, αργότερα.`}
         </p>
         <p className="lg-p">
           {'Ο οδηγός δείχνει, με πηγές, τι μένει πραγματικά καθαρό: τη μεικτή απόδοση μείον τον φόρο στο πραγματικό κλιμάκιο, τον ΕΝΦΙΑ και τις δαπάνες.'}
@@ -204,47 +206,54 @@ export default function Page() {
           {'Η μεικτή απόδοση αγνοεί κάθε επιβάρυνση, γι’ αυτό είναι πάντα μεγαλύτερη από την καθαρή. Ο ιδιοκτήτης που τη συγκρίνει με έναν τόκο κατάθεσης βγάζει λάθος συμπέρασμα: τον φόρο του τόκου τον κρατά η τράπεζα πριν πιστώσει τον λογαριασμό, ενώ το ενοίκιο έρχεται ολόκληρο και τα βάρη του φαίνονται μήνες μετά.'}
         </p>
 
-        {/* 2. Τι τη μικραίνει */}
-        <H2 {...S.costs} />
+        {/* Ο ΤΥΠΟΣ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (27/12/2026): ο ορισμός υπήρχε μόνο ως πρόταση. */}
+        <div className="lg-note lg-note-tip gd-formula" data-nohy="" style={{ marginTop: 12 }}>
+          <strong style={{ color: 'var(--text-primary)' }}>
+            {'Καθαρή απόδοση = (ετήσιο\u00a0ενοίκιο − φόρος\u00a0εισοδήματος − ΕΝΦΙΑ − δαπάνες) ÷ αξία\u00a0ακινήτου'}
+          </strong>
+        </div>
+        <p className="lg-p gd-lead" style={{ marginTop: 16 }}>{'Τρία μεγέθη τη μειώνουν:'}</p>
         <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Ο φόρος, στο πραγματικό κλιμάκιο.'}</strong>{' Το ακίνητο φορολογείται με τον συντελεστή του κλιμακίου στο οποίο φτάνουν τα ενοίκια που ήδη δηλώνονται.'}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Ο ΕΝΦΙΑ.'}</strong>{' Φόρος κατοχής: οφείλεται κάθε χρόνο, ακόμη και με το ακίνητο κενό.'}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Οι δαπάνες.'}</strong>{' Συντήρηση, ασφάλιση, κοινόχρηστα που βαρύνουν τον ιδιοκτήτη. Μετρούν και οι μήνες χωρίς ενοικιαστή, γιατί μειώνουν το ετήσιο μίσθωμα.'}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Ο φόρος.'}</strong>{' Υπολογίζεται με τον συντελεστή που φτάνουν όλα τα ενοίκιά σου μαζί. Η κλίμακα είναι στον οδηγό '}<Link href="/odigos/forologia-enoikion-2026" className="lp-link" style={LINK_STYLE}>Φορολογία ενοικίων</Link>{'. Αν το σπίτι ήταν κλειστό ή σε βραχυχρόνια μίσθωση, ίσως ισχύει '}<Link href="/odigos/forologia-enoikion-2026#apallagi" className="lp-link" style={LINK_STYLE}>απαλλαγή για τρία χρόνια</Link>{'.'}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Ο ΕΝΦΙΑ.'}</strong>{' Είναι φόρος κατοχής: οφείλεται κάθε χρόνο, ακόμη και με το ακίνητο κενό. Πώς βγαίνει το δείχνει ο οδηγός '}<Link href="/odigos/pos-ypologizetai-o-enfia" className="lp-link" style={LINK_STYLE}>Πώς υπολογίζεται ο ΕΝΦΙΑ</Link>{'.'}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Οι δαπάνες.'}</strong>{' Είναι η συντήρηση, η ασφάλιση και τα κοινόχρηστα που βαρύνουν τον ιδιοκτήτη. Μετρούν και οι μήνες χωρίς ενοικιαστή, γιατί μειώνουν το ετήσιο μίσθωμα.'}</li>
         </ul>
 
-        {/* 3. Παράδειγμα */}
+        {/* 2. Παράδειγμα */}
         <H2 {...S.example} />
         <p className="lg-p">
-          {`Διαμέρισμα ${fn(EX_ENFIA_INPUT.sqm)} τ.μ. αξίας ${feWhole(EX_VALUE)} (τιμή ζώνης ${feWhole(EX_ENFIA_INPUT.zonePrice)}/τ.μ., ${EX_ENFIA_INPUT.years} ετών, ${ENFIA_FLOOR_LABEL[EX_ENFIA_INPUT.floor].toLowerCase()}), με μηνιαίο μίσθωμα ${feWhole(EX_MONTHLY)} όλο τον χρόνο, ΕΝΦΙΑ ${fe(EX_ENFIA)} (όπως τον βγάζει ο υπολογισμός ΕΝΦΙΑ) και δαπάνες ${feWhole(EX_EXPENSES)}. Πρώτα ο φόρος:`}
+          {`Διαμέρισμα ${fn(EX_ENFIA_INPUT.sqm)} τ.μ. αξίας ${feWhole(EX_VALUE)} (τιμή ζώνης ${feWhole(EX_ENFIA_INPUT.zonePrice)}/τ.μ., ${EX_ENFIA_INPUT.years} ετών, ${ENFIA_FLOOR_LABEL[EX_ENFIA_INPUT.floor].toLowerCase()}), με μηνιαίο μίσθωμα ${feWhole(EX_MONTHLY)} όλο τον χρόνο, ΕΝΦΙΑ ${fe(EX_ENFIA)} (όπως τον βγάζει ο `}
+          <Link href="/ypologismos-enfia" className="lp-link" style={LINK_STYLE}>υπολογισμός ΕΝΦΙΑ</Link>
+          {`) και δαπάνες ${feWhole(EX_EXPENSES)}. Πρώτα υπολογίζεται ο φόρος:`}
         </p>
         <ul className="lg-ul">
           <li><strong style={{ color: 'var(--text-primary)' }}>{'Ακαθάριστα ενοίκια:'}</strong>{` ${feWhole(EX_MONTHLY)} × 12 = ${feWhole(BASE.gross)}.`}</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>{`Τεκμαρτή έκπτωση ${DEDUCTION}:`}</strong>{` −${feWhole(BASE.deduction)}, οπότε φορολογητέο ${feWhole(BASE.taxable)}.`}</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>{`Φόρος, ως μοναδικό εισόδημα από ακίνητα (κλιμάκιο ${ratePct(BASE.marginal)}):`}</strong>{` ${fn(BASE.taxable)} × ${ratePct(BASE.marginal)} = ${feWhole(BASE.tax)}.`}</li>
         </ul>
-        <p className="lg-p">{'Μετά τα καθαρά:'}</p>
+        <p className="lg-p">{'Μετά υπολογίζονται τα καθαρά:'}</p>
         <ul className="lg-ul">
           <li>{`${fe(BASE.gross)} − ${fe(BASE.tax)} (φόρος) − ${fe(BASE.enfia)} (ΕΝΦΙΑ) − ${fe(BASE.expenses)} (δαπάνες) = `}<strong style={{ color: 'var(--text-primary)' }}>{`${fe(BASE.net)} καθαρά.`}</strong></li>
           <li><strong style={{ color: 'var(--text-primary)' }}>{'Μεικτή απόδοση:'}</strong>{` ${fn(BASE.gross)} / ${fn(EX_VALUE)} = ${pctOf(BASE.grossYield)}.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Καθαρή απόδοση: ${fn(BASE.net)} / ${fn(EX_VALUE)} = ${pctOf(BASE.netYield)}.`}</strong>{` Χάσμα ${GAP} ποσοστιαίες μονάδες.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{`Καθαρή απόδοση: ${fn(BASE.net)} / ${fn(EX_VALUE)} = ${pctOf(BASE.netYield)}.`}</strong>{` Η διαφορά από τη μεικτή είναι ${GAP} ποσοστιαίες μονάδες.`}</li>
         </ul>
 
         {/* Οριακός φόρος. ΑΚΑΘΑΡΙΣΤΑ ΚΑΙ ΦΟΡΟΛΟΓΗΤΕΑ, ΡΗΤΑ. Το «12.000€ από άλλα
             ακίνητα» δεν έλεγε ποιο από τα δύο· όποιος το διάβαζε ως φορολογητέο
             και έβαζε όλα τα 7.980€ στο 25% έβγαζε 1.995€ αντί για 1.935€. */}
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>
-          {`Ο φόρος ενός ακινήτου εξαρτάται από τα υπόλοιπα ενοίκια: μετριέται στο οριακό κλιμάκιο του ιδιοκτήτη. Το ίδιο διαμέρισμα, όταν εισπράττονται ήδη ${feWhole(EX_OTHER_GROSS)} ακαθάριστα από άλλα ακίνητα (${feWhole(OTHER_TAXABLE)} φορολογητέα), περνά κυρίως στο κλιμάκιο ${ratePct(STACKED_MAIN.rate)}: ${STACKED_SPLIT}, δηλαδή ${feWhole(STACKED.tax)} φόρος αντί για ${feWhole(BASE.tax)}. Τα καθαρά πέφτουν στα ${feWhole(STACKED.net)} και η καθαρή απόδοση στο ${pctOf(STACKED.netYield)}. Γι’ αυτό δύο ιδιοκτήτες με πανομοιότυπο ακίνητο κρατούν\u00a0διαφορετικά.`}
+          {`Ο φόρος ενός ακινήτου εξαρτάται από τα υπόλοιπα ενοίκια: υπολογίζεται στο ανώτερο κλιμάκιο που φτάνει ο ιδιοκτήτης. Το ίδιο διαμέρισμα, όταν εισπράττονται ήδη ${feWhole(EX_OTHER_GROSS)} ακαθάριστα από άλλα ακίνητα (${feWhole(OTHER_TAXABLE)} φορολογητέα), περνά κυρίως στο κλιμάκιο ${ratePct(STACKED_MAIN.rate)}: ${STACKED_SPLIT}, δηλαδή ${feWhole(STACKED.tax)} φόρος αντί για ${feWhole(BASE.tax)}. Τα καθαρά πέφτουν στα ${feWhole(STACKED.net)} και η καθαρή απόδοση στο ${pctOf(STACKED.netYield)}. Γι’ αυτό δύο ιδιοκτήτες με πανομοιότυπο ακίνητο κρατούν διαφορετικό καθαρό\u00a0ποσό.`}
         </div>
 
 
-        {/* 4. Απόσβεση */}
+        {/* 3. Απόσβεση */}
         <H2 {...S.payback} />
         <p className="lg-p">
-          {`Ενδεικτικός δείκτης σύγκρισης: η αξία διά τα καθαρά ετήσια έσοδα. Στο παράδειγμα, ${fn(EX_VALUE)} / ${fn(BASE.net)} ≈ ${PAYBACK} χρόνια, με τα σημερινά καθαρά και χωρίς να υπολογιστούν ανατίμηση ή πληθωρισμός. Βάζει το ακίνητο δίπλα σε άλλες επιλογές, στην ίδια μονάδα· δεν προβλέπει τιμές.`}
+          {`Ένας ενδεικτικός δείκτης σύγκρισης είναι η αξία διά τα καθαρά ετήσια έσοδα. Στο παράδειγμα, ${fn(EX_VALUE)} / ${fn(BASE.net)} ≈ ${PAYBACK} χρόνια, με τα σημερινά καθαρά και χωρίς να υπολογιστούν ανατίμηση ή πληθωρισμός. Ο δείκτης επιτρέπει να συγκρίνεις το ακίνητο με άλλες τοποθετήσεις στην ίδια μονάδα μέτρησης· δεν προβλέπει τιμές.`}
         </p>
 
         {/* 5. Πηγές / νομική βάση */}
-        <GuideSources over="5. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
+        <GuideSources over="4. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
         <GuideCta title="Η καθαρή απόδοση ενός συγκεκριμένου ακινήτου" href="/kathari-apodosi" action="Υπολογισμός της καθαρής απόδοσης">
           {`Ο υπολογισμός καθαρής απόδοσης δέχεται τα πραγματικά νούμερα, με τον φόρο στο σωστό κλιμάκιο. Με τον ίδιο τρόπο υπολογίζει και ο πίνακας ελέγχου του ${PRODUCT_NAME}.`}
@@ -261,7 +270,7 @@ export default function Page() {
         </div>
       </GuideMain>
 
-      <PublicFooter />
+      <PublicFooter entry="guide" />
     </div>
   );
 }

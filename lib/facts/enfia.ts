@@ -109,8 +109,8 @@ export function enfiaForYear(s: EnfiaSettings, year: number, facts: EnfiaFacts =
   });
   const atticaMainland = atticaMainlandFromPostcode(facts.postalCode);
   const detailed = enfiaFromSettings(s, year, atticaMainland, facts.yearBuilt);
-  // Η ΑΝΤΙΚΕΙΜΕΝΙΚΗ ΠΡΙΝ ΑΠΟ ΤΗΝ ΕΜΠΟΡΙΚΗ. Η μηχανή βγάζει την τιμή ζώνης ως
-  // αξία ÷ τ.μ. και τα όρια (μείωση, Ενότητα Γ) τα κρίνει ο νόμος στην
+  // Η ΑΝΤΙΚΕΙΜΕΝΙΚΗ ΠΡΙΝ ΑΠΟ ΤΗΝ ΕΜΠΟΡΙΚΗ. Η μηχανή βγάζει την τιμή ζώνης από την
+  // αξία (`enfiaZonePriceFromObjective`) και τα όρια (μείωση, Ενότητα Γ) τα κρίνει ο νόμος στην
   // αντικειμενική. Η εκτίμηση έπαιρνε την εμπορική και αγνοούσε την αντικειμενική
   // που έγραψε ο χρήστης· σε διαμέρισμα 90 τ.μ. με 180.000€ εμπορική και
   // 96.000€ αντικειμενική έβγαζε άλλο κλιμάκιο μείωσης. Και όποιος είχε μόνο
@@ -120,7 +120,7 @@ export function enfiaForYear(s: EnfiaSettings, year: number, facts: EnfiaFacts =
   const mkt = Number(facts.value) > 0 ? Number(facts.value) : 0;
   const fromFacts = detailed ? null : estimateENFIAFromFacts({
     value: obj || mkt, sqm: facts.sqm, yearBuilt: facts.yearBuilt, floor: facts.floor,
-    taxYear: year, propType: facts.propType, ownershipPct: facts.ownershipPct,
+    taxYear: year, propType: facts.propType, ownershipPct: facts.ownershipPct, objective: obj > 0,
   });
   const estimate = detailed?.annual ?? fromFacts?.annual ?? 0;
 

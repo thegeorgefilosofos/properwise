@@ -15,7 +15,7 @@ import type { TopicHub } from './hubs';
  * μαζί με το κείμενο της σελίδας, ποτέ με το χτίσιμο. Ο πίνακας του μητρώου
  * ισχύος που δείχνει η σελίδα έχει την ημερομηνία ελέγχου σε κάθε γραμμή.
  */
-export const METHOD_UPDATED = '2026-11-17';
+export const METHOD_UPDATED = '2026-12-27';
 
 // Μόνο οι οδηγοί του καταλόγου: κόμβος δεν δείχνει οδηγό εκτός καταλόγου.
 const GUIDE_DATE = new Map(LISTED_GUIDES.map(g => [g.href, g.updated]));

@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { SUPABASE_URL } from "./lib/supabase/env";
+import { perRequestRewrites } from "./lib/security/staticCsp";
 import { ogFrameHash } from "./lib/core/ogFrameHash";
 
 // ── Εκτός ευρετηρίου ─────────────────────────────────────────────────────────
@@ -45,6 +46,17 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // ── ΧΩΡΙΣ CDN ΜΠΡΟΣΤΑ, ΚΑΜΙΑ `stale-while-revalidate` ΣΤΟΝ ΠΕΡΙΗΓΗΤΗ (26/12/2026) ──
+  // Οι δημόσιες σελίδες προαποδίδονται και ο Next τις στέλνει με
+  // `s-maxage=…, stale-while-revalidate=…`, οδηγία για CDN. Η Vercel την
+  // καταναλώνει στο δίκτυό της και δεν τη δίνει στον περιηγητή. Ο σκέτος
+  // `next start` (CI, τοπικά) τη δίνει αυτούσια: το Chromium σερβίρει τότε
+  // μπαγιάτικη προφόρτωση και ανοίγει ανανέωση παρασκηνίου που δεν κλείνει,
+  // και το `networkidle` των σαρώσεων έληγε στα 30″ (e2e-same-number,
+  // e2e-golden-tools). Εκτός Vercel το `expireTime` μηδενίζεται, οπότε ο Next
+  // δεν γράφει καθόλου `stale-while-revalidate`. Στη Vercel (VERCEL=1 στο
+  // χτίσιμο) μένει η προεπιλογή.
+  ...(process.env.VERCEL ? {} : { expireTime: 0 }),
   // ── ΚΑΜΙΑ ΚΕΦΑΛΙΔΑ ΠΟΥ ΛΕΕΙ ΜΕ ΤΙ ΕΙΝΑΙ ΧΤΙΣΜΕΝΟΣ Ο ΙΣΤΟΤΟΠΟΣ ───────────────
   // Η παραγωγή έστελνε `x-powered-by: Next.js` σε κάθε απάντηση (έλεγχος
   // 19/10/2026). Δεν βοηθά κανέναν επισκέπτη και δίνει στον σαρωτή ευπαθειών
@@ -205,9 +217,11 @@ const nextConfig: NextConfig = {
       // στο app/thema/hubs.ts). Slug που δεν είναι στον κατάλογο δίνει 404.
       { source: "/thema/:slug", destination: "/en/_thema/:slug" },
       { source: "/methodologia", destination: "/en/_methodologia" },
-      // Η ΕΡΕΥΝΑ ΙΔΙΟΚΤΗΤΩΝ (06/12/2026): ίδιος διανομέας, καμία νέα συνάρτηση
-      // (`EREVNA_INTERNAL` στο app/siteCatalogCore.ts).
-      { source: "/erevna", destination: "/en/_erevna" },
+      // ΟΙ ΣΕΛΙΔΕΣ ΑΝΑ ΑΙΤΗΜΑ ΤΟΥ ΔΕΥΤΕΡΟΥ ΔΙΑΝΟΜΕΑ (26/12/2026): η έρευνα, οι
+      // αγγλικές φόρμες λογαριασμού και η αγγλική υπαναχώρηση. Ο διανομέας του
+      // /en προαποδίδει και δεν μπορεί να αποδώσει ανά αίτημα· αυτές κρατούν το
+      // nonce τους (lib/security/staticCsp.ts, app/ana/[[...slug]]/page.tsx).
+      ...perRequestRewrites(),
       // Η ΣΥΓΚΡΙΣΗ ΜΕ ΤΟ EXCEL ΚΑΙ ΤΟ myAADE (14/12/2026): ίδιος διανομέας, καμία νέα
       // συνάρτηση (`SYGKRISI_INTERNAL` στο app/siteCatalogCore.ts).
       { source: "/sygkrisi-excel-myaade", destination: "/en/_sygkrisi-excel-myaade" },
@@ -221,6 +235,9 @@ const nextConfig: NextConfig = {
       { source: "/odigos/:slug", destination: "/en/_odigos/:slug" },
       // «Για τον Τύπο» (22/12/2026), με τον ίδιο τρόπο (`TYPOS_INTERNAL` στο app/typos/path.ts).
       { source: "/typos", destination: "/en/_typos" },
+      // «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (23/12/2026), με τον ίδιο τρόπο: η διεύθυνση
+      // των αναρτήσεων, με δική της κάρτα (`SPITI3_INTERNAL` στο app/spiti-mou-3/path.ts).
+      { source: "/spiti-mou-3", destination: "/en/_spiti-mou-3" },
       // Η ΕΠΙΒΕΒΑΙΩΣΗ ΤΗΣ ΝΟΑΣ (10/12/2026): η ίδια συνάρτηση με το /api/anthropic,
       // καμία νέα (app/api/anthropic/confirm.ts). Μία ακόμη θα ζύγιζε 1,95 MB.
       { source: "/api/noa/confirm", destination: "/api/anthropic?noa=confirm" },

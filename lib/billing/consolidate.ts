@@ -77,6 +77,12 @@ export interface RentSource {
   shortTerm?: boolean
   /** Εισπράττεται μέσω τράπεζας; Default true. */
   rentsPaidViaBank?: boolean
+  /**
+   * Τα έσοδα βραχυχρόνιας του ακινήτου είναι επιχειρηματικά (άρθρο 39Α ΚΦΕ) και
+   * δεν είναι μέσα στο `annualRent`: εκεί μένει μόνο ό,τι φορολογείται με την
+   * κλίμακα ενοικίων. Το γράφει μόνο η `taxpayerRentSources`.
+   */
+  strBusiness?: boolean
 }
 
 export interface ConsolidatedShare {

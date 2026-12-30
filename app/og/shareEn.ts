@@ -8,7 +8,12 @@
 import type { ShareCard } from './shareCards';
 import { LANDING_EN } from '@/lib/i18n/en/landing';
 import { enTools } from '@/lib/i18n/en/tools';
+import { SPITI_MOU_3_TERMS as K3, SPITI_MOU_3_KYA } from '@/lib/loans/spitiMou3';
+import { fmtFor } from '@/lib/core/format';
+import { SPITI3_EN_PATH, SPITI3_EN_LABEL } from '../spiti-mou-3/path';
 import { HOME_CARD } from './homeShare';
+
+const f = fmtFor('en');
 
 export const EN_SHARE_CARDS: Record<string, ShareCard> = {
   // Το σχέδιο του hero, όπως η ελληνική αρχική (app/og/homeFrame.tsx), με το
@@ -36,6 +41,10 @@ export const EN_SHARE_CARDS: Record<string, ShareCard> = {
     chips: ['Each column', 'E1 code', 'Vacant or own use', 'Your share'], path: '/en/form-e2-guide' },
   'en-electricity-tariffs': { kind: 'calc', over: 'Comparison', title: 'Electricity tariffs in Greece, for your usage',
     chips: ['Fixed (blue)', 'Special (green)', 'Variable (yellow)', 'Per month'], path: '/en/electricity-tariffs' },
+  'en-methodology': { kind: 'page', over: 'How we calculate', title: 'Where every number on PROPERWISE comes from',
+    chips: ['One source per rule', 'Register of rules', 'Law and Gazette'], path: '/en/methodology' },
+  'en-excel-myaade-comparison': { kind: 'page', over: 'Comparison', title: 'Excel, myAADE or PROPERWISE',
+    chips: ['Form E2 check', 'ENFIA and deadlines', 'Accountant’s file'], path: '/en/excel-myaade-comparison' },
   'en-tax-deadlines': { kind: 'page', over: 'Deadlines', title: 'Tax deadlines for property owners in Greece',
     chips: ['ENFIA', 'Tax return', 'Short-term rentals', 'Official sources'], path: '/en/tax-deadlines' },
   'en-guide-airbnb-tax': { kind: 'page', over: 'Guide', title: 'Airbnb tax in Greece in 2026',
@@ -46,6 +55,32 @@ export const EN_SHARE_CARDS: Record<string, ShareCard> = {
     chips: ['Installment dates', 'Paying on myAADE', 'ENFIA certificate', 'Finalization'], path: '/en/guides/enfia-payment-instalments-certificate' },
   'en-guide-renovation-credit': { kind: 'page', over: 'Guide', title: 'Greek renovation tax credit',
     chips: ['Article 39B', 'Cap', 'Electronic payment', 'Materials limit'], path: '/en/guides/renovation-tax-credit-greece' },
+  'en-guide-lease-declaration': { kind: 'page', over: 'Guide', title: 'Declaring a lease in Greece on myAADE',
+    chips: ['Deadline', 'Tenant acceptance', 'Changes', 'Late filing'], path: '/en/guides/declare-a-lease-in-greece' },
+  'en-guide-e9': { kind: 'page', over: 'Guide', title: 'Form E9: Greece’s property register for tax',
+    chips: ['When to file', 'What it lists', 'ENFIA', 'Corrections'], path: '/en/guides/greek-form-e9' },
+  'en-guide-e9-correction': { kind: 'page', over: 'Guide', title: 'Correcting form E9: wrong floor area and past years',
+    chips: ['Wrong floor area', 'ENFIA', 'Past years', 'Penalties'], path: '/en/guides/correct-form-e9' },
+  'en-guide-inheritance': { kind: 'page', over: 'Guide', title: 'Inheriting property in Greece: tax, acceptance and deadlines',
+    chips: ['Tax by relationship', 'First home', 'Accept or renounce', 'Deadlines'], path: '/en/guides/inheriting-property-in-greece' },
+  'en-guide-parental-gift': { kind: 'page', over: 'Guide', title: 'Gifting property to your children in Greece',
+    chips: ['Exempt amount', 'First home', 'Steps', 'Example'], path: '/en/guides/parental-gift-property-greece' },
+  'en-guide-zone-price': { kind: 'page', over: 'Guide', title: 'Zone price and objective value in Greece',
+    chips: ['Zone price', 'Objective value', 'Where to find it', 'Challenge'], path: '/en/guides/greek-zone-price-objective-value' },
+  'en-guide-rent-receipt': { kind: 'page', over: 'Guide', title: 'Rent receipts in Greece, with a template',
+    chips: ['When it is needed', 'What it states', 'Bank payments', 'Template'], path: '/en/guides/rent-receipt-greece' },
+  'en-guide-tenant-not-paying': { kind: 'page', over: 'Guide', title: 'Your tenant in Greece is not paying: step by step',
+    chips: ['Notice', 'Eviction order', 'Cost', 'Unpaid rent tax'], path: '/en/guides/tenant-not-paying-rent-greece' },
+  'en-guide-deposit': { kind: 'page', over: 'Guide', title: 'Rental deposit in Greece',
+    chips: ['How much', 'Deductions', 'When it returns', 'Templates'], path: '/en/guides/rental-deposit-greece' },
+  'en-guide-building-charges': { kind: 'page', over: 'Guide', title: 'Building charges in Greece: who pays what',
+    chips: ['Tenant or owner', 'Shares', 'Heating', 'Empty apartment'], path: '/en/guides/shared-building-charges-greece' },
+  'en-guide-rent-rebate': { kind: 'page', over: 'Guide', title: 'Greece’s annual rent rebate for tenants',
+    chips: ['Who gets it', 'How much', 'When', 'Conditions'], path: '/en/guides/rent-rebate-greece' },
+  'en-guide-handover-report': { kind: 'page', over: 'Guide', title: 'Handover report for a rental in Greece, with a template',
+    chips: ['Meters', 'Keys', 'Condition', 'Template'], path: '/en/guides/property-handover-report-greece' },
+  'en-guide-local-charge': { kind: 'page', over: 'Guide', title: 'Greece’s Local Development Charge from 2027',
+    chips: ['What it replaces', 'How it is set', 'Who pays', 'From when'], path: '/en/guides/local-development-charge-greece' },
   'en-guide-rent-bank': { kind: 'page', over: 'Guide', title: 'Rent through a bank in Greece',
     chips: ['Standard deduction', 'Start date', 'IRIS', 'Cost in euros'], path: '/en/guides/rent-paid-through-a-bank' },
   'en-guide-tax-calendar': { kind: 'page', over: 'Guide', title: 'Greek property tax calendar',
@@ -56,8 +91,19 @@ export const EN_SHARE_CARDS: Record<string, ShareCard> = {
     chips: ['Tax residence', 'Start date', 'Article 42', 'Worked examples'], path: '/en/guides/greece-transfer-tax-non-eu-buyers-2027' },
   'en-guide-owning-from-abroad': { kind: 'page', over: 'Guide', title: 'Owning property in Greece from abroad',
     chips: ['Tax number', 'ENFIA', 'Rental income', 'Deadlines'], path: '/en/guides/owning-property-in-greece-from-abroad' },
+  // Τα ίδια όρια της ΚΥΑ με την ελληνική κάρτα (`SPITI3_CHIPS`, shareCards.ts).
+  'en-spiti-mou-3': { kind: 'calc', over: `Decision ${SPITI_MOU_3_KYA.number.replace(/\s*\u0395\u039e\s*/, '/')}`, title: SPITI3_EN_LABEL,
+    chips: [`Age ${K3.ageMin.value} to ${K3.ageMax.value}`, `Loan up to ${f.feWhole(K3.maxAmount.value)}`, `Home up to ${f.feWhole(K3.maxPropertyValue.value)}`], path: SPITI3_EN_PATH },
   'en-guide-spiti-mou-3': { kind: 'page', over: 'Guide', title: 'Spiti mou III: what changes',
     chips: ['Spiti mou I', 'Spiti mou II', 'What is official', 'Payment limit'], path: '/en/guides/spiti-mou-3-greek-home-loan-program' },
+  'en-topic-greek-rental-income-tax': { kind: 'page', over: 'Topic', title: 'Tax on rent in Greece 2026: rates, deduction and form E2',
+    chips: ['Brackets', 'Standard deduction', 'Form E2', 'Calculators'], path: '/en/topics/greek-rental-income-tax' },
+  'en-topic-enfia-property-tax': { kind: 'page', over: 'Topic', title: 'ENFIA 2026: calculation, installments and deadlines',
+    chips: ['Calculation', 'Installments', 'Certificate', 'Deadlines'], path: '/en/topics/enfia-property-tax' },
+  'en-topic-short-term-rental-greece': { kind: 'page', over: 'Topic', title: 'Short-term rental in Greece 2026: AMA, fees and tax',
+    chips: ['AMA number', 'Requirements', 'Resilience fee', 'Income tax'], path: '/en/topics/short-term-rental-greece' },
+  'en-topic-renting-a-home-in-greece': { kind: 'page', over: 'Topic', title: 'Renting a home in Greece: increases, rebate and electricity',
+    chips: ['Rent increase', 'Rent rebate', 'Electricity', 'Your rights'], path: '/en/topics/renting-a-home-in-greece' },
   'en-for-accountants': { kind: 'page', over: 'For accountants', title: 'Your clients’ rent and form E2, in Excel',
     chips: ['One link', 'Form E2 in Excel', 'All clients', 'What is missing'], path: '/en/for-accountants' },
   'en-trust': { kind: 'page', over: 'Trust', title: 'Who we are and where your data goes',

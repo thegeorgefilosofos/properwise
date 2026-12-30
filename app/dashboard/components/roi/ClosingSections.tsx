@@ -31,11 +31,13 @@ import { useAppEn } from '@/lib/i18n/appEn';
     μέσω τράπεζας μένει μαζί τους, γιατί είναι φορολογική παραδοχή. */
 export function TaxSection({
   term, empty, st, levyToGuest, setLevyToGuest, individualPerson, rentsBank, setRentsBank,
-  consolidated, portfolioTax, annualTax, propertyId, taxYear,
+  consolidated, portfolioTax, annualTax, propertyId, taxYear, strBusinessNote,
 }: {
   term: 'long' | 'short'; empty: boolean; st: ShortTermResult; levyToGuest: boolean; setLevyToGuest: SetState<boolean>;
   individualPerson: boolean; rentsBank: boolean; setRentsBank: SetState<boolean>; consolidated: boolean;
   portfolioTax: ConsolidatedRentTax; annualTax: number; propertyId: string; taxYear: number;
+  /** Επιχειρηματική βραχυχρόνια: η εξήγηση στη θέση της κλίμακας ενοικίων. */
+  strBusinessNote?: string;
 }) {
   const RO = useAppEn('returns');
   const asOfLine = useAsOfLine();
@@ -103,9 +105,9 @@ export function TaxSection({
     {!empty && (
       <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
         <span style={{ display: 'block', fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: SANS, marginBottom: 10 }}>{RO ? RO.taxAssumptions : 'Φορολογικές παραδοχές'}</span>
-        <Toggle checked={rentsBank} onChange={setRentsBank}
+        {!strBusinessNote && <Toggle checked={rentsBank} onChange={setRentsBank}
           label={RO ? RO.rentIsCollectedThrough : 'Τα ενοίκια εισπράττονται μέσω τράπεζας'}
-          note={PRESUMPTIVE_RULE} />
+          note={PRESUMPTIVE_RULE} />}
         {/* Η ΔΕΥΤΕΡΗ ΠΑΡΑΔΟΧΗ ΗΤΑΝ ΚΑΡΦΩΜΕΝΗ ΚΑΙ ΑΟΡΑΤΗ, ΟΠΩΣ ΗΤΑΝ ΚΑΙ Η
             ΠΡΩΤΗ. Η οθόνη αφαιρούσε ολόκληρο το ΤΑΚΚ από τα καθαρά, ενώ η
             Λογιστική αφαιρεί μόνο όσο δεν εισπράχθηκε: δύο αλήθειες για το
@@ -119,7 +121,7 @@ export function TaxSection({
           </div>
         )}
         <p className="po-prose po-just" style={{ margin: '10px 0 0', fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', fontFamily: SANS }}>
-          {hy(<>{consolidated
+          {hy(<>{strBusinessNote ?? (consolidated
             ? <>{CONSOLIDATION_NOTE}{RO ? RO.yourPortfolio : ' Το χαρτοφυλάκιο: '}<strong style={{ color: 'var(--text-primary)' }}>{portfolioTax.count}{RO ? RO.properties : ' ακίνητα'}</strong>{RO ? RO.withRentsOf : ' με ενοίκια '}{fe(portfolioTax.totalAnnualRent)}{RO ? RO.andTotalTaxOf : ' και συνολικό φόρο '}{fe(portfolioTax.totalTax)}{RO ? RO.averageRate : ' (μέσος συντελεστής '}{fp(portfolioTax.effectiveRate * 100)}{RO ? RO.marginal : ', οριακός '}{fp(portfolioTax.marginalRate * 100)}{RO ? RO.thisPropertySShare : '). Το μερίδιο αυτού του ακινήτου είναι '}<strong style={{ color: 'var(--text-primary)' }}>{fe(annualTax)}</strong>{RO ? RO.calculatedOnItsOwn : '. Αν υπολογιζόταν μόνο του, θα έδειχνε '}{fe(portfolioTax.perProperty.find(p => p.id === propertyId)?.standaloneTax ?? 0)}{RO ? RO.whichIsLessThan : ', δηλαδή λιγότερα από την πραγματικότητα.'}</>
             : <>{/* Μένει ο ΔΙΚΟΣ ΣΟΥ συντελεστής, που είναι το νούμερο της
                    απόφασης. Η κλίμακα είναι πίνακας αναφοράς: τη βλέπεις
@@ -129,7 +131,7 @@ export function TaxSection({
                 <InfoHint label={(RO ? RO.theRentalIncomeScale(taxYear) : `Η κλίμακα ενοικίων ${taxYear}`)}>
                   <span style={{ display: 'block' }}>{RO ? RO.taxIsCalculatedWith : 'Ο φόρος υπολογίζεται με την προοδευτική κλίμακα ενοικίων '}{taxYear}{RO ? RO.onAllOfYour : ', στο σύνολο των ενοικίων: '}{bracketsSentence(rentalBracketsForYear(taxYear))}.</span>
                   <span style={{ display: 'block', marginTop: 6, color: 'var(--text-tertiary)' }}>{asOfLine(taxLimitAsOf('rent'))}</span>
-                </InfoHint></>}</>)}
+                </InfoHint></>)}</>)}
         </p>
       </div>
     )}

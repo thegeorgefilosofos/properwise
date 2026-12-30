@@ -26,6 +26,7 @@ import { enfiaSignupHref } from '@/lib/tools/enfiaCarry';
 import { SPEC as ENFIA_SPEC } from '@/lib/tools/enfiaSpec';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { parseAmount } from '@/lib/core/greek';
+import { heroRent, subscribeHeroRent } from './heroRent';
 
 /** Οι λέξεις της κάρτας, έτοιμες για τη χρονιά και τη γλώσσα (app/homeCopy.ts). */
 export interface HomeDemoWords {
@@ -99,6 +100,18 @@ export function HomeDemo({ words: w, year, locale, carry }: { words: HomeDemoWor
   const links = useMemo(() => homeDemoLinks(v, year), [v, year]);
   const edited = KEYS.some(k => amount(v[k]) !== amount(HOME_DEMO_SPEC[k]));
   const enfia = useTween(d.enfia), tax = useTween(d.tax), net = useTween(d.net);
+
+  // ΤΟ ΕΝΟΙΚΙΟ ΤΟΥ HERO (app/HeroFirstLook.tsx): όταν ο επισκέπτης το γράψει
+  // εκεί, η κάρτα το βρίσκει γραμμένο. Η σελίδα δεν δείχνει δύο ενοίκια.
+  // Η αλλαγή διαβάζεται στην απόδοση (όχι σε effect): ένα πέρασμα, χωρίς δεύτερο.
+  const hero = useSyncExternalStore(subscribeHeroRent, heroRent, () => null);
+  const [seenHero, setSeenHero] = useState<number | null>(null);
+  if (hero !== seenHero) {
+    setSeenHero(hero);
+    // Σβήστηκε στο hero: η κάρτα γυρνά στο παράδειγμα, όχι στο μισό ποσό.
+    if (hero !== null) setV(p => ({ ...p, enoikio: fn(hero, Number.isInteger(hero) ? 0 : 2) }));
+    else if (seenHero !== null) setV(p => ({ ...p, enoikio: show(HOME_DEMO_SPEC.enoikio) }));
+  }
 
   // Το κουμπί παίρνει τα πεδία του ΕΝΦΙΑ μόνο όταν άλλαξαν (εξήγηση στην κεφαλίδα).
   useEffect(() => {

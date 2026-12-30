@@ -8,7 +8,7 @@
 // appLocale). Το layout του τη δηλώνει εδώ, ώστε κάθε κοινό component
 // (`fmtFor(useLocale())`) να ακολουθεί χωρίς να ξέρει πού βρίσκεται.
 import { createContext, useContext } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePagePath } from './usePagePath';
 import { localeOfPath, type Locale } from './locale';
 
 /** Η γλώσσα που δηλώνει μια σελίδα χωρίς ζεύγος /en (η εφαρμογή). */
@@ -16,6 +16,6 @@ export const LocaleOverrideContext = createContext<Locale | null>(null);
 
 export function useLocale(): Locale {
   const override = useContext(LocaleOverrideContext);
-  const path = usePathname();
+  const path = usePagePath();
   return override ?? localeOfPath(path);
 }

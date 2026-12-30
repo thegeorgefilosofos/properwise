@@ -2,8 +2,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // myDATA: ΔΥΟ ΔΡΟΜΟΙ ΣΕ ΜΙΑ ΟΘΟΝΗ· ΟΙ ΔΥΟ ΣΕ ΛΙΓΑ ΠΑΤΗΜΑΤΑ (7/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
-// Ο ιδιοκτήτης (7/12/2026, PR #690): «να μπορεί να μπεις και με τους δυο
-// τρόπους […] και με λογιστή και μόνος, να είναι 10/10». Μέσα στα «Εισερχόμενα»
+// Ο χρήστης συνδέεται μόνος του ή μέσω του λογιστή του. Μέσα στα «Εισερχόμενα»
 // των Δαπανών, πάνω από τα «Από το myDATA»:
 //
 //   «Μόνος μου»          Βήμα 1: όνομα χρήστη και κλειδί ΑΑΔΕ, «Έλεγχος σύνδεσης»
@@ -36,6 +35,7 @@
 // αποδοχή. Κάθε κατάσταση σε μία πρόταση και μία λεπτομέρεια, ουδέτερη φωνή
 // (lib/mydata/stateCopy.ts), με ένα σήμα ανά τόνο (StateRow).
 // ═══════════════════════════════════════════════════════════════════════════
+import { Dots } from '@/components/DotRow';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { T, TT, Btn, ChipToggle, LinkBtn, formGrid } from '@/components/Theme';
@@ -570,7 +570,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
 
       {isSelf && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.sm, flexWrap: 'wrap', borderTop: '1px solid var(--border-subtle)', paddingTop: T.sp.xs }}>
-          {stored ? <p style={{ ...TT.caption, margin: 0 }}>{MYDATA_KEY_LINE}</p> : <span />}
+          {stored ? <p style={{ ...TT.caption, margin: 0 }}><Dots>{MYDATA_KEY_LINE}</Dots></p> : <span />}
           <Btn variant="ghost" onClick={() => void disconnect()} disabled={busy !== null}>{busy === 'off' ? 'Αποσύνδεση…' : 'Αποσύνδεση'}</Btn>
         </div>
       )}

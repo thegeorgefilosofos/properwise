@@ -11,10 +11,10 @@ export const REFERRAL: Record<string, CopyFn> = {
     return { subject: 'Recommend PROPERWISE to a property owner', html: shell({
       preheader: 'With every active referral, you gain too.',
       unsubUrl: c.unsubUrl,
-      bodyHtml: eyebrow('Referral programme') + h('Share something that helps you') + hi(c)
+      bodyHtml: eyebrow('Referral program') + h('Share something that helps you') + hi(c)
         + p(`Know someone with property who still struggles with notes and receipts? Recommend PROPERWISE to them. When they start, you earn ${reward}; they start with the trial, like every new account.`)
         + code
-        + button('See the referral programme', dash(c))
+        + button('See the referral program', dash(c))
         + note('The reward is secured once the new owner adds a property and scans their first document. It is credited to your subscription.'),
     }) }
   },
@@ -24,7 +24,7 @@ export const REFERRAL: Record<string, CopyFn> = {
     return { subject: 'Your invitation link is waiting', html: shell({
       preheader: 'With every active referral, you gain too.',
       unsubUrl: c.unsubUrl,
-      bodyHtml: eyebrow('Referral programme') + h('Someone will be grateful to you') + hi(c)
+      bodyHtml: eyebrow('Referral program') + h('Someone will be grateful to you') + hi(c)
         + p('The best recommendations come from people we trust. If PROPERWISE has made life easier for you, it may do the same for someone close to you.')
         + code
         + button('Send an invitation', dash(c))
@@ -52,7 +52,7 @@ export const REFERRAL: Record<string, CopyFn> = {
     return { subject: 'Your referral has just been activated', html: shell({
       preheader: 'Good news from your invitation.',
       unsubUrl: c.unsubUrl,
-      bodyHtml: eyebrow('Referral programme') + h('Some good news') + hi(c)
+      bodyHtml: eyebrow('Referral program') + h('Some good news') + hi(c)
         + p(`${who} started actively with PROPERWISE thanks to you.${reward}`)
         + p('A referral like yours means a lot to us. Thank you for sharing something that helps you.')
         + button('See your referrals', dash(c))

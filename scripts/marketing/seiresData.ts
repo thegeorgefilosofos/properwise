@@ -12,7 +12,7 @@ import { SPEC as SVL } from '../../app/vraxyxronia-i-makroxronia/spec';
 import { SPEC as RENT } from '../../app/ypologismos-forou-enoikion/spec';
 import { rentalIncomeTax, RENTAL_TAX_BRACKETS_2025, RENTAL_TAX_BRACKETS_2026, FIRST_YEAR_NEW_BRACKETS } from '../../lib/billing/greekTax';
 import { presumptiveDeductionRateForYear } from '../../lib/billing/presumptive';
-import { ENFIA_ZONE_TAX, ENFIA_AGE_BANDS, estimateENFIA, enfiaAgeCoef, enfiaFloorCoef, zoneKeyFromPricePerSqm } from '../../lib/billing/enfia';
+import { ENFIA_ZONE_TAX, ENFIA_AGE_BANDS, estimateENFIA, taxableValueArt6, enfiaAgeCoef, enfiaFloorCoef, zoneKeyFromPricePerSqm } from '../../lib/billing/enfia';
 import { ENFIA_FLOOR_LABEL, ENFIA_FLOOR_SHORT } from '../../lib/billing/enfiaFloors';
 import { enfiaWealthBracketLimit } from '../../lib/tools/enfiaLedger';
 import { SPEC as ENFIA } from '../../app/ypologismos-enfia/spec';
@@ -120,7 +120,7 @@ export function enfiaExample() {
   if (own !== 100) throw new Error('Το παράδειγμα του ΕΝΦΙΑ δεν είναι πλήρης κυριότητα· ο τύπος θέλει και το ποσοστό.');
   const zone = zoneKeyFromPricePerSqm(price);
   if (!zone) throw new Error('Η τιμή ζώνης του παραδείγματος δεν αντιστοιχεί σε ζώνη.');
-  const value = sqm * price, share = value * own / 100;
+  const value = taxableValueArt6({ sqm, pricePerSqm: price, floor: ENFIA.orofos, ageKey: ENFIA.palaiotita }), share = value * own / 100;
   const r = estimateENFIA({ sqm, auxSqm: 0, zone, floor: ENFIA.orofos, age: ENFIA.palaiotita, ownership: own, totalValue: share, propertyValue: value });
   if (!r) throw new Error('Ο ΕΝΦΙΑ του παραδείγματος δεν βγαίνει.');
   if (r.auxiliary || r.extra || r.supplementary) throw new Error('Ο ΕΝΦΙΑ του παραδείγματος έχει γραμμή που ο τύπος του reel δεν δείχνει.');

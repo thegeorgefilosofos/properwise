@@ -27,8 +27,8 @@ import { BRAND_DARK_BG, BRAND_MARK_INK } from '@/components/BrandMark';
 import { OG_LIGHT } from '@/lib/core/ogColors';
 import { FACEBOOK_URL, INSTAGRAM_URL, LINKEDIN_URL, SITE_HOST, SOCIAL_PROFILES, YOUTUBE_URL, siteUrl } from '@/lib/core/site';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
-import { IDENTITY, identityPendingSentence } from '@/lib/legal/identity';
-import { identityPendingEn } from '@/lib/i18n/en/legal/common';
+import { IDENTITY, identityStatement } from '@/lib/legal/identity';
+import { identityStatementEn } from '@/lib/i18n/en/legal/common';
 import { monthYearEn } from '@/lib/i18n/en/legal/ui';
 import { MONTHS_NOM } from '@/lib/core/months';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
@@ -138,13 +138,13 @@ const COPY = {
     download: 'Λήψη',
     contactOver: 'Επικοινωνία', contactTitle: 'Για ερωτήσεις και διορθώσεις',
     contactText: 'Ερωτήσεις του Τύπου και διορθώσεις σε στοιχείο αυτής της σελίδας:',
-    pending: identityPendingSentence(),
+    operator: identityStatement(),
     social: 'Τα επίσημα κανάλια',
   },
   en: {
     path: PRESS_EN_PATH, crumb: PRESS_EN_LABEL, home: ['/en', 'Home', 'Breadcrumb'] as const,
     title: 'Press: facts about PROPERWISE',
-    description: 'What PROPERWISE is in one sentence, who it is for, its products, how the name is written, logos, colours and press contact.',
+    description: 'What PROPERWISE is in one sentence, who it is for, its products, how the name is written, logos, colors and press contact.',
     h1: 'PROPERWISE for the press',
     what: WHAT_EN,
     more: `${KEEPS_EN} The calculators and guides are open to everyone without sign-up. Every rate, threshold and deadline comes from the code with its official source.`,
@@ -157,8 +157,8 @@ const COPY = {
     note: 'No user counts and no ratings: only what can be checked on the site.',
     linksTitle: 'How we work',
     links: [
-      { href: '/en/trust', label: 'About us' }, { href: '/methodologia', label: 'How we calculate (Greek)' },
-      { href: '/en/sitemap', label: 'Site map' },
+      { href: '/en/trust', label: 'About us' }, { href: '/en/methodology', label: 'How we calculate' },
+      { href: '/en/whats-new', label: 'What’s new' }, { href: '/en/sitemap', label: 'Site map' },
     ],
     whoOver: 'Who it is for', whoTitle: 'Three people, one property',
     who: [
@@ -171,8 +171,8 @@ const COPY = {
       { name: 'Calculators', href: '/en/tools', count: `${tools} calculators`, text: 'ENFIA, rental income tax, net yield, mortgage, purchase costs and electricity, without sign-up. Every result states its legal basis.' },
       { name: 'Guides', href: '/en/guides', count: `${enGuides().length} guides in English`, text: 'Rental income tax, ENFIA, short-term letting and deadlines, with the source of every rule and the date it was updated.' },
       { name: ASSISTANT_NAME_EN, href: null, count: 'Inside the app', text: `${ASSISTANT_NAME_EN} is the AI of ${IDENTITY.tradeName}: it answers questions about the user’s properties, amounts and deadlines.` },
-      { name: 'MCP for Claude and ChatGPT', href: '/nea', count: MCP_STATUS.en, text: `The ${calls} ${IDENTITY.tradeName} calculations inside the chat, at ${MCP_URL}. Read-only, no account and no personal data.`, claim: MCP_CLAIM.en },
-      { name: 'Accountant programme', href: '/en/for-accountants', count: 'For firms', text: 'The owner sends the accountant one link with rent, expenses and E2 per tax number. The accountant exports it to Excel.' },
+      { name: 'MCP for Claude and ChatGPT', href: '/en/whats-new', count: MCP_STATUS.en, text: `The ${calls} ${IDENTITY.tradeName} calculations inside the chat, at ${MCP_URL}. Read-only, no account and no personal data.`, claim: MCP_CLAIM.en },
+      { name: 'Accountant program', href: '/en/for-accountants', count: 'For firms', text: 'The owner sends the accountant one link with rent, expenses and E2 per tax number. The accountant exports it to Excel.' },
     ],
     nameOver: 'The name', nameTitle: 'How it is written',
     name: [
@@ -181,13 +181,13 @@ const COPY = {
       ['Also seen as', `${BRAND_ALT_NAMES.join(', ')}. In running text, ${IDENTITY.tradeName}.`],
       ['The AI', `${ASSISTANT_NAME_EN}, in Greek ${ASSISTANT_NAME}.`],
     ],
-    colorOver: 'Colours', colorTitle: 'The palette',
+    colorOver: 'Colors', colorTitle: 'The palette',
     logoOver: 'Logo', logoTitle: 'Files to download',
     logoLede: 'SVG is the original and scales without loss. The logo and mark PNGs keep transparency; the icons have their own background. Dark goes on light backgrounds, white on dark.',
     download: 'Download',
     contactOver: 'Contact', contactTitle: 'Questions and corrections',
     contactText: 'Press questions and corrections to anything on this page:',
-    pending: identityPendingEn(),
+    operator: identityStatementEn(),
     social: 'Official channels',
   },
 } as const;
@@ -340,7 +340,7 @@ export function PressView({ locale, heading }: { locale: Locale; heading: ReactN
                 {c.contactText}{' '}
                 <a href={`mailto:${IDENTITY.supportEmail}`} className="lp-link" style={LINK_STYLE}>{IDENTITY.supportEmail}</a>
               </p>
-              <p style={{ ...P, fontSize: 15, marginTop: 8 }}>{c.pending}</p>
+              <p style={{ ...P, fontSize: 15, marginTop: 8 }}>{c.operator}</p>
             </div>
             <div>
               <h3 style={{ ...H3, fontSize: 15, marginBottom: 4 }}>{c.social}</h3>

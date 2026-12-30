@@ -28,6 +28,17 @@ export const CONTRACTS_EN = {
     subscriptions: 'Subscriptions',
     services: 'Fees and other services',
   } as Record<ContractKind, string>,
+  /** Το σύντομο όνομα στο κουμπί «Add» (CONTRACT_CHIP). */
+  chip: {
+    electricity: 'Electricity',
+    water: 'Water',
+    gas: 'Heating',
+    common: 'Building',
+    internet: 'Internet',
+    insurance: 'Insurance',
+    subscriptions: 'Subscriptions',
+    services: 'Fees',
+  } as Record<ContractKind, string>,
   /** Τι μπαίνει σε κάθε άδεια κατηγορία (CONTRACT_EMPTY_HINT). */
   emptyHint: {
     electricity: 'Add an electricity bill and we read the provider, tariff, usage and contract terms from it.',

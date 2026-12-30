@@ -25,6 +25,24 @@ export const FOCUSABLE =
   'input:not([type=hidden]), select, textarea, [tabindex="0"], [role="checkbox"], [role="button"][tabindex]';
 
 /**
+ * ΑΝΤΙ ΓΙΑ 60 ΚΑΙ 140 ΧΙΛΙΟΣΤΑ ΥΠΝΟΥ ΣΕ ΚΑΘΕ ΣΤΟΙΧΕΙΟ (24/12/2026). Ο ύπνος
+ * δεν ρωτούσε τίποτα: αρκούσε σε ήσυχο μηχάνημα και ήταν στοίχημα σε
+ * φορτωμένο, όπου μια μετάβαση εστίασης τελειώνει αργότερα. Εδώ ρωτάμε:
+ * τελείωσε κάθε πεπερασμένη κίνηση ή μετάβαση (ένα δαχτυλίδι εστίασης που
+ * σβήνει μέσα είναι μετάβαση) και ζωγραφίστηκαν δύο κάδρα. Η φωτογραφία
+ * βγαίνει από την τελική εικόνα, όχι από τη μέση της.
+ */
+const calm = (page) => page.evaluate(async () => {
+  const moving = document.getAnimations().filter(a =>
+    a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity);
+  await Promise.race([
+    Promise.all(moving.map(a => a.finished.catch(() => {}))),
+    new Promise(r => setTimeout(r, 2000)),
+  ]);
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+});
+
+/**
  * Μετρά ένα στοιχείο. Επιστρέφει `null` όταν δεν αξίζει να μετρηθεί.
  *
  * @param focus αν false, ΔΕΝ εστιάζεται τίποτα: η μετάλλαξη που αποδεικνύει
@@ -35,7 +53,7 @@ export async function measureFocus(page, handle, { focus = true } = {}) {
     && el.getBoundingClientRect().width > 6 && el.getBoundingClientRect().height > 6);
   if (!ok) return null;
   await handle.evaluate(el => el.scrollIntoView({ block: 'center' }));
-  await page.waitForTimeout(60);
+  await calm(page);
   const box = await handle.boundingBox();
   if (!box) return null;
   // Λίγος αέρας γύρω, ώστε να πιαστεί και δαχτυλίδι που κάθεται απ' έξω.
@@ -48,7 +66,7 @@ export async function measureFocus(page, handle, { focus = true } = {}) {
   if (clip.width < 2 || clip.height < 2) return null;
   const before = await page.screenshot({ clip });
   if (focus) await handle.evaluate(el => el.focus({ focusVisible: true }));
-  await page.waitForTimeout(140);
+  await calm(page);
   const after = await page.screenshot({ clip });
   await handle.evaluate(el => el.blur && el.blur());
   const invisible = before.length === after.length && before.equals(after);

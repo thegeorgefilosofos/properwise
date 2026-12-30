@@ -92,9 +92,27 @@ Deno.serve(async (req: Request) => {
 
   const previous: Provenance = (last?.provenance ?? {}) as Provenance
 
-  // ── 2. Ενα πέρασμα πάνω από όλες τις σειρές ────────────────────────────────
-  const { fresh, problems } = await fetchLatest(now.toISOString())
+  // ── 2. Ενα πέρασμα πάνω από ό,τι ΛΕΙΠΕΙ ΣΗΜΕΡΑ ────────────────────────────
+  // Η ΕΚΤ είναι κατά διαστήματα αργή (25/12/2026: 0 από 10 στις 08:00 UTC, 8 από
+  // 10 στις 14:32, 10 από 10 στις 14:36). Η εργασία τρέχει πλέον τρεις φορές τη
+  // μέρα και κάθε πέρασμα ζητά μόνο όσα δεν έχουν έρθει σήμερα, την παλαιότερη
+  // σειρά πρώτη (lib/market/ecb.ts, `pendingSeries`). Ο,τι ήρθε μένει άθικτο.
+  const { fresh, problems, kept } = await fetchLatest(now.toISOString(), undefined, { previous })
   for (const p of problems) console.warn('δεν ήρθε:', p)
+
+  // ΤΙΠΟΤΑ ΔΕΝ ΕΛΕΙΠΕ: καμία κλήση στην πηγή, καμία νέα γραμμή. Η γραμμή της
+  // ημέρας υπάρχει ήδη, με όλες τις τιμές της· ένα αντίγραφό της με νέα σφραγίδα
+  // δεν θα έλεγε κάτι καινούριο. Οι προθεσμίες των προγραμμάτων έτρεξαν στο
+  // πέρασμα που έφερε τις τιμές.
+  if (kept.length === ECB_SERIES.length) {
+    const response = {
+      success: true, partial: false, timestamp: now.toISOString(), month,
+      fetched: 0, kept: kept.length, expected: ECB_SERIES.length, problems: [],
+      note: 'όλες οι σειρές είχαν ήδη έρθει σήμερα· καμία κλήση στην πηγή',
+    }
+    console.log('Done:', JSON.stringify(response, null, 2))
+    return new Response(JSON.stringify(response), { headers: { 'Content-Type': 'application/json' } })
+  }
 
   const provenance = nextProvenance(previous, fresh)
   const stale = staleKeys(provenance, today)
@@ -172,14 +190,17 @@ Deno.serve(async (req: Request) => {
   // ήταν `{"success":true,"fetched":6,"expected":10}`: τα στοιχεία υπήρχαν, αλλά
   // η πρώτη λέξη που διαβάζει κανείς έλεγε το αντίθετο. Τώρα `success` σημαίνει
   // «γράφτηκε και ήρθαν όλα»· το `partial` λέει ρητά την ενδιάμεση περίπτωση.
+  // ΟΣΑ ΗΡΘΑΝ ΤΩΡΑ ΚΑΙ ΟΣΑ ΕΙΧΑΝ ΗΡΘΕΙ ΣΗΜΕΡΑ. Το πέρασμα των 08:30 που φέρνει
+  // τις δύο σειρές που έλειπαν κλείνει τη μέρα: «ήρθαν όλα», όχι «2 από 10».
   const fetchedCount = Object.keys(fresh).length
-  const partial = fetchedCount < ECB_SERIES.length
+  const partial = fetchedCount + kept.length < ECB_SERIES.length
   const response = {
     success: !rateErr && !partial,
     partial,
     timestamp: now.toISOString(),
     month,
     fetched: fetchedCount,
+    kept: kept.length,
     // Ο ΚΑΤΑΛΟΓΟΣ, ΟΧΙ Η ΤΑΥΤΟΤΗΤΑ. Η ταυτότητα κρατά και ό,τι δεν ήρθε σήμερα,
     // οπότε «8 από 8» έβγαινε και όταν ο κατάλογος είχε δέκα σειρές.
     expected: ECB_SERIES.length,

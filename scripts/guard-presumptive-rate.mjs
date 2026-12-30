@@ -45,6 +45,7 @@ const UNRELATED = [
   'app/dashboard/components/insurance/catalog.ts', // συντελεστής παλαιότητας
   'app/dashboard/components/loan/calc/charts.tsx', // stopOpacity σε SVG (το donut του υπολογιστή δανείου)
   'app/HomeAxoSvg.ts',                        // συντεταγμένες του αξονομετρικού της αρχικής (scripts/render-hero-axo.mjs)
+  'lib/guides/levyTowns.ts',                  // συντελεστές δήμων τοις χιλίοις (0,95‰), από τις αποφάσεις τους
 ]
 
 const LITERAL = /(?<![\d.\w])0?\.95(?![\d])/

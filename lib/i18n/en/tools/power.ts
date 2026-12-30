@@ -105,6 +105,7 @@ export const POWER_EN = {
   updated: `Last updated: ${f.date(RAAEY_READ_AT)}`,
   source: 'Source: the comparison tool of RAAEY (energycost.gr).',
   catalogue: (ranked: boolean) => ` Prices for ${CATALOGUE_MONTH}, unless another month is shown${ranked ? '; only those are ranked.' : '.'}`,
+  newMonth: ' Green tariffs change on the 1st of every month: new prices are added in the first days of the month.',
   rankUntil: (d: string) => ` The ranking holds until ${d}; after that, if prices aren’t updated, the table stays indicative.`,
   empty: 'The cost on each tariff is calculated from usage.',
   noneRanked: (kwh: string) => `In this type, no tariff can be ranked for ${kwh}. The reason is shown under each one.`,
@@ -137,6 +138,9 @@ export const POWER_EN = {
   scopeEnd: ' to give you the order of magnitude; before you sign, confirm the price on the provider’s page.',
 };
 
+/** Ο μήνας των τιμών του καταλόγου στα αγγλικά, για το «At a glance». */
+export const POWER_MONTH_EN = CATALOGUE_MONTH;
+
 export const POWER_PAGE_EN = {
   // 13.11.2026: 201 impressions at position 5.0, CTR 2% (Search Console, 3 months).
   // The old title ran to 65 characters and was cut; the query words now lead.
@@ -146,6 +150,9 @@ export const POWER_PAGE_EN = {
   lede: 'The cost per month and per year on every electricity tariff, for a given usage in kWh. Prices come from RAAEY, Greece’s energy regulator, which labels tariffs blue (fixed), green (special, priced monthly) and yellow (variable).',
   ctaTitle: 'With actual bills, not an estimate',
   ctaBody: 'In PROPERWISE you keep the electricity bills of each property, and the same comparison runs on their actual kWh.',
+  nextOver: 'And next', nextTitle: 'When the owner pays for electricity',
+  nextBody: ['In a short-term rental, the owner pays for electricity, water and internet. The ', 'short-term and long-term rental comparison',
+    ' counts them as fixed costs and shows the occupancy from which short-term rental pays off. The ', 'net yield calculator', ' shows what is left of the rent after tax, ENFIA (the annual property tax) and expenses.'] as const,
 };
 
 export function powerFaqEn(x: { vat: string; etmear: string; maxAgeDays: number }) {

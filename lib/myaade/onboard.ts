@@ -14,7 +14,7 @@ import type { PropertyStatus } from '@/lib/property/status';
 import { commitRowOf, type Draft } from './review';
 import type { CommitRow } from './commit';
 
-/** Οι τέσσερις επιλογές, με τη σειρά της οθόνης: νοικιάζω, Airbnb, άδειο, μένω εγώ. */
+/** Οι τέσσερις επιλογές, με τη σειρά της οθόνης: νοικιάζω, βραχυχρόνια, άδειο, μένω εγώ. */
 export const ONBOARD_CHOICES = ['rent_long', 'rent_short', 'vacant', 'own_use'] as const satisfies readonly PropertyStatus[];
 export type OnboardChoice = (typeof ONBOARD_CHOICES)[number];
 

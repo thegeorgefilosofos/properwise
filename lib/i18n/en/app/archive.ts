@@ -129,7 +129,7 @@ export const ARCHIVE_EN = {
   nameProviderOrAmount: 'Name, provider or amount',
   searchTheFileBy: 'Search the file by name, provider, amount or year',
   clearSearch: 'Clear search',
-  fileOrganisation: 'File organisation',
+  fileOrganisation: 'File organization',
   months: 'Months',
   foldersTitle: 'Folders',
   folderView: 'Folder view',

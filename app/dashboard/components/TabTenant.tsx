@@ -7,7 +7,7 @@ import { ensureDpa } from '@/lib/legal/dpa';
 import * as properties from '@/lib/data/properties';
 import * as tenantStore from '@/lib/data/tenants';
 import * as rentStore from '@/lib/data/rent';
-import { afterTenantSaved } from './tenantSaved';
+import { afterTenantSaved, afterTenantLeft, afterTenantDeleted } from './tenantSaved';
 import {
   s,
   fmt,
@@ -138,6 +138,7 @@ import {
   RenewalView,
 } from './TabTenantMoney';
 import { DashboardView, CommView, LegalTaxView, DamagesView, MaintenanceView } from './TabTenantCare';
+import { isIndividualTaxpayer } from '@/lib/accounting/taxProfile';
 import { usePropertyRentTax } from './usePropertyRentTax';
 import { useLoad, type LoadTurn } from '@/app/hooks/useLoad';
 import { plural } from '@/lib/core/greek';
@@ -147,7 +148,7 @@ import { navLabel } from '@/lib/nav/labels';
 import { cleanDigits } from '@/lib/property/powerSupply';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { athensToday } from '@/lib/core/time';
-import { rentDueThisMonth, rentOverdueOldest, type RentTap as Tap, type OverdueTap } from '@/lib/home/rentTap';
+import { rentDeclared, rentDueThisMonth, rentOverdueOldest, type RentTap as Tap, type OverdueTap } from '@/lib/home/rentTap';
 import RentTap from './RentTap';
 import RentBankPanel from './RentBankPanel';
 import { payFromTap } from './rentPaid';
@@ -212,7 +213,7 @@ export async function purgeTenant(io: {
 // ─── Main Export ──────────────────────────────────────────────────────────────
 type DossierTab='overview'|'lease'|'condition'|'legal'|'comm'|'docs';
 
-export default function TabTenant({ propertyId, userId, onStartHandover, plan='free', profileType }:TabTenantProps) {
+export default function TabTenant({ propertyId, userId, onStartHandover, plan='free', profileType, legalForm='individual', openNew=null, onNewOpened }:TabTenantProps) {
   const supabase=createClient();
   // Τα αγγλικά της καρτέλας και του κελύφους, ή `null` στα ελληνικά.
   const E=useAppEn('tenants');
@@ -229,7 +230,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const why=(id:string)=>(E?E.fields[id]?.[1]:undefined)??whyOf(id);
   // Ο φόρος του ακινήτου για το «Νομικά και Φόρος», με την ίδια βάση και την
   // ίδια ενοποίηση με την Επισκόπηση (lib/facts/rentTax.ts).
-  const rentTax=usePropertyRentTax(propertyId,userId,profileType);
+  const rentTax=usePropertyRentTax(propertyId,userId,profileType,isIndividualTaxpayer(profileType??'individual',legalForm));
   const branding=useReportBranding(userId);
   // Ψηφιακό μισθωτήριο: σύνταξη, υπογραφή και των δύο μερών, επαληθεύσιμο PDF.
   const [leaseOpen,setLeaseOpen]=useState(false);
@@ -328,6 +329,8 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       sf('lease_end',calcEnd(form.lease_start,form.lease_type as LeaseType,form.custom_lease_days));
   }
 
+  const askNew=useRef(openNew);
+  const tellOpened=useRef(onNewOpened);
   // Η ΠΑΛΙΑ ΑΠΑΝΤΗΣΗ ΔΕΝ ΓΡΑΦΕΙ. Με αλλαγή ακινήτου ή δύο ανανεώσεις στη σειρά,
   // η φόρτωση του προηγούμενου μπορούσε να απαντήσει ΤΕΛΕΥΤΑΙΑ και να γράψει
   // τους ενοικιαστές του κάτω από το νέο ακίνητο. Το `turn` το λέει.
@@ -354,7 +357,15 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
     setPropName((own as {name?:string|null}|null)?.name ?? '');
     {
       const o=own as {prop_type?:string|null;status_detail?:string|null;rental_mode?:string|null;target_rent?:number|null}|null;
-      setPropDefaults(tenantDefaults(o?{ propType:o.prop_type, status:propertyStatus(o), targetRent:o.target_rent }:null));
+      const defaults=tenantDefaults(o?{ propType:o.prop_type, status:propertyStatus(o), targetRent:o.target_rent }:null);
+      setPropDefaults(defaults);
+      // ΜΙΑ ΦΟΡΑ ΑΝΑ ΑΙΤΗΜΑ: το κέλυφος το σβήνει μόλις ανοίξει η φόρμα.
+      const given=askNew.current;
+      if(given){
+        askNew.current=null;
+        tellOpened.current?.();
+        if(!list.some(t=>!isPastTenant(t))){ setForm({ ...defaults, ...given }); setIsForm(true); }
+      }
     }
     setPropSqm(Number.isFinite(sq)&&sq>0?sq:null);
     setPropertyCount(Math.max(1, pc||1));
@@ -408,8 +419,9 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const tapByTenant=useMemo(()=>{
     const m=new Map<string,Tap>();
     for(const t of currentTenants){
-      const tap=rentDueThisMonth(payments.filter(p=>p.tenant_id===t.id),todayA);
-      if(tap&&tap.id!==tapGone) m.set(t.id,tap);
+      const own=payments.filter(p=>p.tenant_id===t.id&&p.id!==tapGone);
+      const tap=rentDeclared(own)??rentDueThisMonth(own,todayA);
+      if(tap) m.set(t.id,tap);
     }
     return m;
   },[currentTenants,payments,todayA,tapGone]);
@@ -421,11 +433,13 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const lateByTenant=useMemo(()=>{
     const m=new Map<string,OverdueTap>();
     for(const t of currentTenants){
+      // Οσο περιμένει δήλωση του ενοικιαστή, η κάρτα ζητά εκείνη την επιβεβαίωση.
+      if(tapByTenant.get(t.id)?.declared) continue;
       const o=rentOverdueOldest(payments.filter(p=>p.tenant_id===t.id),todayA);
       if(o&&o.id!==tapGone) m.set(t.id,o);
     }
     return m;
-  },[currentTenants,payments,todayA,tapGone]);
+  },[currentTenants,payments,todayA,tapGone,tapByTenant]);
   const payTap=async(t:Tenant,tap:Tap)=>{
     setTapGone(tap.id);
     const ok=await payFromTap(supabase,tap,{
@@ -645,7 +659,9 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
 
   const markMovedOut=async(t:Tenant)=>{
     if(!(await (E?confirmDialog(E.ask(E.toast.moveOut(t.full_name),'Mark as moved out')):confirmDialog(`Σήμανση αποχώρησης για «${t.full_name}»; Θα μεταφερθεί στους προηγούμενους ενοικιαστές.`,{confirmLabel:'Σήμανση αποχώρησης'})))) return;
-    if(!await sv('Η αποχώρηση δεν καταχωρήθηκε','moveOutNotRecorded', tenantStore.markPast(supabase,t.id,todayISO()))) return;
+    const out=todayISO();
+    if(!await sv('Η αποχώρηση δεν καταχωρήθηκε','moveOutNotRecorded', tenantStore.markPast(supabase,t.id,out))) return;
+    await afterTenantLeft(supabase,t,out,propertyId,userId);
     notify(E?E.toast.movedOut:'Ο ενοικιαστής μεταφέρθηκε στο ιστορικό'); void refresh();
   };
   const delTenant=async(t:Tenant)=>{
@@ -658,6 +674,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       removeFiles:paths=>supabase.storage.from('lease-documents').remove(paths),
     }, E&&X?{ refused:E.toast.purge, failed:X.failed, notDeleted:E.toast.notDeleted, nothingDeleted:E.toast.nothingDeleted, filesLeft:E.toast.filesLeft }:undefined);
     if(!res.ok){notifyError(res.error);return;}
+    await afterTenantDeleted(supabase,t,propertyId,userId);
     if(openId===t.id) setOpenId(null);
     if(res.filesError) notifyError(res.filesError);
     else notify(E?E.toast.deleted:'Ο ενοικιαστής διαγράφηκε');
@@ -965,9 +982,9 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                   {dc.phone&&<span style={{ fontSize:12, color:'var(--text-secondary)' }}>{dc.phone}</span>}
                 </div>
               </div>
-              <div style={{ display:'flex', gap:8, flexShrink:0, flexWrap:'wrap' as const, justifyContent:'flex-end' }}>
+              <div className="tn-acts tn-acts-head">
                 <Btn variant="secondary" onClick={()=>openEditForm(dc)}>{E?E.dossier.edit:'Επεξεργασία'}</Btn>
-                {onStartHandover&&<Btn variant="secondary" onClick={()=>onStartHandover(dc.full_name||'', dc.phone||'', isPastTenant(dc)?'check_out':'check_in')}>{E?E.dossier.handover:'Πρωτόκολλο παράδοσης'}</Btn>}
+                {onStartHandover&&<Btn variant="secondary" onClick={()=>onStartHandover(dc.full_name||'', dc.phone||'', isPastTenant(dc)?'check_out':'check_in')}>{E?E.dossier.handover:'Πρωτόκολλο'}</Btn>}
                 {!isPastTenant(dc)&&<Btn variant="secondary" onClick={()=>markMovedOut(dc)}>{E?E.dossier.movedOut:'Αποχώρησε'}</Btn>}
               </div>
             </div>
@@ -1009,7 +1026,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
           {dossierTab==='comm'&&<CommView tenant={dc} propertyId={propertyId} userId={userId}/>}
           {dossierTab==='docs'&&(
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap:16 }}>
-              <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
+              <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
                 <SectionTitle>{E?E.dossier.leasePdf:'Μισθωτήριο (PDF)'}</SectionTitle>
                 {dc.lease_doc_name?(
                   <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-accent)', borderRadius:T.radius.inner, padding:20 }}>
@@ -1039,7 +1056,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                   </div>
                 )}
               </div>
-              <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:24 }}>
+              <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>
                 <SectionTitle>{E?E.dossier.external:'Εξωτερικός σύνδεσμος'}</SectionTitle>
                 {dc.lease_doc_external_url?(
                   <div>

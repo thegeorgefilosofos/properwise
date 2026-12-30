@@ -68,6 +68,7 @@ import BillsBudget from '@/app/dashboard/components/BillsBudget';
 // μόνη που κανένας έλεγχος δεν κοίταζε ποτέ: ζει μέσα σε παράθυρο που ανοίγει
 // με πάτημα, οπότε καμία σκηνή του πάγκου δεν την αποδίδει.
 import AddPropertyWizard from '@/app/dashboard/components/AddPropertyWizard';
+import NewTenantQuick from '@/app/dashboard/components/NewTenantQuick';
 // ΤΑ ΔΥΟ ΠΑΡΑΘΥΡΑ ΠΟΥ ΜΙΚΡΥΝΑΝ ΧΩΡΙΣ ΝΑ ΜΕΤΡΗΘΟΥΝ. Η φόρμα ενοικιαστή ήταν 860
 // και η γρήγορη προσθήκη 820· η κλίμακα των τεσσάρων τα έφερε και τα δύο στα
 // 760. Καμία σκηνή δεν τα απέδιδε, οπότε η αλλαγή ήταν απόφαση χωρίς μέτρηση.
@@ -123,6 +124,7 @@ import { ConfirmHost } from '@/components/ConfirmDialog';
 import { ToastHost } from '@/components/Toast';
 import { createClient } from '@/lib/supabase/client';
 import MyaadeImport from '@/app/dashboard/components/MyaadeImport';
+import SheetImport from '@/app/dashboard/components/SheetImport';
 import { wrongDoc } from '@/app/dashboard/components/myaadeRead';
 import { CenterState, DoneView, MYAADE_CSS } from '@/app/dashboard/components/MyaadeSteps';
 import { parseEnfiaAct } from '@/lib/myaade/enfiaAct';
@@ -145,7 +147,7 @@ declare global {
 const params = new URLSearchParams(location.search);
 const n = Number(params.get('n') || 200);
 const which = params.get('c') || 'portfolio';
-const bench = portfolio(n);
+const bench = portfolio(n, Number(params.get('str')) || 0);
 
 // Τα εισερχόμενα δεν βγαίνουν από το `portfolio()`: το InboundInbox διαβάζει
 // τον δικό του πίνακα και χωρίς γραμμές δεν αποδίδει τίποτα (by design).
@@ -205,6 +207,23 @@ const bulkDoc = (n: number) => {
   return r.status === 'ok' ? r.doc : undefined;
 };
 
+const BENCH_RATES = (() => {
+  const ECB = 'Ευρωπαϊκή Κεντρική Τράπεζα', BOG = 'ΕΚΤ, στοιχεία Τράπεζας της Ελλάδος', F = '2026-10-19T08:00:02.509Z';
+  const ON = 'ισχύει από την τελευταία μεταβολή', MEAN = 'μέσος όρος μήνα', NEW = 'νέες χορηγήσεις';
+  const MIR = (k: string) => `https://data.ecb.europa.eu/data/datasets/MIR/MIR.M.GR.B.A2C.${k}.R.A.2250.EUR.N`;
+  const p = (asOf: string, basis: string, value: number, source: string, url = 'https://data.ecb.europa.eu') => ({ url, asOf, basis, value, source, fetchedAt: F });
+  return {
+    id: 135, ecb_dfl: 2.0, ecb_rate: 2.15, euribor_1m: 1.9, euribor_3m: 2.04, euribor_6m: 2.1, euribor_12m: 2.2, bog_housing_new: 3.21, bog_housing_stock: 3.4,
+    source_bog: 'ΕΚΤ, νέες χορηγήσεις 01/10/2026', source_euribor: 'ΕΚΤ, μέσος όρος μήνα 01/11/2026', rate_changed: false, updated_at: '2026-11-23T08:00:04.1+00:00',
+    provenance: {
+      ecb_dfl: p('2025-06-11', ON, 2.0, ECB), ecb_rate: p('2025-06-11', ON, 2.15, ECB),
+      euribor_1m: p('2026-11-01', MEAN, 1.9, ECB), euribor_3m: p('2026-11-01', MEAN, 2.04, ECB),
+      euribor_6m: p('2026-11-01', MEAN, 2.1, ECB), euribor_12m: p('2026-11-01', MEAN, 2.2, ECB),
+      bog_housing_new: p('2026-10-01', NEW, 3.21, BOG, MIR('A')), bog_housing_stock: p('2026-10-01', NEW, 3.4, BOG, MIR('I')), bog_housing_floating: p('2026-10-01', NEW, 3.3, BOG, MIR('F')),
+    },
+  };
+})();
+
 const respond: Responder = (call) => {
   if (call.op !== 'select') return { data: null, error: null };
   // Η αγγλική πηγή της διόρθωσης ζει στον πίνακα (20261222140000), όχι στη my_corrections.
@@ -229,6 +248,13 @@ const respond: Responder = (call) => {
   if (firmRows) return firmRows;
   const mydataRows = mydataRespond(which, call.table, call.filters);
   if (mydataRows) return { data: call.single && Array.isArray(mydataRows.data) ? (mydataRows.data[0] ?? null) : mydataRows.data, error: null };
+  // `&rates=1`: μία γραμμή επιτοκίων όπως της παραγωγής (app/hooks/marketRates.test.ts),
+  // για να φανεί η λωρίδα «Euribor · ΕΚΤ · ΤτΕ» με τις ημερομηνίες της.
+  if (params.get('rates') === '1' && call.table === 'market_rates') return { data: BENCH_RATES, error: null };
+  // `&noafm=1`: κανένα ΑΦΜ ιδιοκτήτη, για τη σημείωση του πακέτου στη Λογιστική.
+  if (params.get('noafm') === '1' && call.table === 'property_settings') {
+    return { data: (bench.rows.property_settings ?? []).map(r => ({ ...(r as Record<string, unknown>), owner_afm: null })), error: null };
+  }
   const rows = bench.rows[call.table];
   if (!rows) return { data: call.single ? null : [], error: null };
   const kept = which === 'portfolio' ? rows : applyEq(rows, call.filters);
@@ -640,6 +666,10 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // πλέον σε κάθε νέα καταχώρηση (10/11/2026)· η σκηνή δείχνει τη μακρύτερη
   // εκδοχή της, με ακίνητα, ώστε οι σαρωτές να κρίνουν και τη δεύτερη πρόταση.
   bulkWizard: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} onBulkImport={() => {}} hasProperties />,
+  // Η εισαγωγή από Excel: άδεια, με ερώτηση στήλης και έτοιμη για έλεγχο.
+  sheetPick: () => <SheetImport userId="u1" limit={3} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} />,
+  sheetAsk: () => <SheetImport userId="u1" limit={5} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialText={'Διεύθυνση;Ενοικιαστής;Ποσό;Έναρξη\nΟδός Παραδείγματος 42/3;Μαρία Παπαδοπούλου;650;1/9/2025'} />,
+  sheetReview: () => <SheetImport userId="u1" limit={5} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialText={'Ακίνητο;Όροφος;τ.μ.;Ενοικιαστής;ΑΦΜ;Κινητό;Ενοίκιο;Εγγύηση;Έναρξη;Λήξη\nΟδός Παραδείγματος 42/3;3;72;Μαρία Παπαδοπούλου;123456789;6900000000;650;1300;1/9/2025;31/8/2028\nΟδός Παραδείγματος 42/4;4;58;Νίκος Νικολάου;;6911111111;540,50;;1/1/2026;31/12/2028\nΚατάστημα Δοκιμής;Ισόγειο;95;Καφέ Δοκιμή ΟΕ;;;1.200;2.400;1/1/2024;'} />,
   bulkE9: () => <MyaadeImport userId="u1" limit={3} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(3)} />,
   bulkMany: () => <MyaadeImport userId="u1" limit={Infinity} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(23)} />,
   bulkPlan: () => <MyaadeImport userId="u1" limit={1} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(3)} />,
@@ -665,6 +695,8 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   overviewNews: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewFirmNotice: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewCorrection: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
+  // Ο απλός χώρος του ιδιώτη (lib/nav/workspace.ts): η ίδια Επισκόπηση, με τα τέσσερα πρώτα.
+  overviewOwner: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} simple />,
   // myDATA στην Επισκόπηση: χωρίς σύνδεση (κάρτα) και με σύνδεση (γραμμή).
   mydataOverviewNone: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   mydataOverviewConnected: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
@@ -681,7 +713,8 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // ήταν αόρατο στον πάγκο. Εδώ μπαίνει το πραγματικό κέλυφος.
   finances: () => <TabFinances propertyId="p0" userId="u1" propertyName="Στούντιο Κουκάκι" onScan={() => {}} />,
   checklist: () => <TabChecklist propertyId="p0" userId="u1" />,
-  compare: () => <TabComparison properties={comparePair as never} userId="u1" />,
+  // Με `str` όλα τα ακίνητα του λογαριασμού, ίδιου τύπου: ο κανόνας των τριών βραχυχρόνιων τα μετρά όλα.
+  compare: () => <TabComparison properties={(params.get('str') ? (bench.rows.user_properties as object[]).map(p => ({ ...p, prop_type: 'apartment' })) : comparePair) as never} userId="u1" />,
   loan: () => <LoanScene />,
   // ══ Η ΣΥΜΒΟΥΛΕΥΤΙΚΗ ΔΑΝΕΙΟΥ ΔΕΝ ΕΙΧΕ ΜΕΤΡΗΘΕΙ ΠΟΤΕ ══════════════════════
   // Η σκηνή «loan» στήνει ΜΟΝΟ τον υπολογιστή. Ολο το υπόλοιπο της καρτέλας —
@@ -692,6 +725,9 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   loanAdvisor: () => <TabLoan propertyId="p0" userId="u1" propertyValue={185000} propertySqm={78} propertyYearBuilt={1998} />,
   pricing: () => <TabPricing propertyId="p0" userId="u1" propertyName="Στούντιο Κουκάκι" propertySqm={42} />,
   bills: () => <TabBills propertyId="p0" userId="u1" />,
+  // Ακίνητο χωρίς κανένα συμβόλαιο: και οι οκτώ κατηγορίες στη σειρά «Πρόσθεσε».
+  // Για στιγμιότυπα, όχι στο scripts/lib/scenes.mjs.
+  billsEmpty: () => <TabBills propertyId="p9" userId="u1" />,
   // «ΤΑΙΡΙΑΖΕΙ ΜΕ ΤΟ ΕΚΚΑΘΑΡΙΣΤΙΚΟ» (21/12/2026): ο πίνακας ΕΝΦΙΑ με φετινό ποσό
   // ΚΑΙ φόρμα εκτίμησης. Το ποσό του `enfiaSame` είναι η εκτίμηση της ίδιας της
   // μηχανής για τη φόρμα, οπότε η σκηνή δείχνει «Ίδιο ποσό»· το `enfiaDiffer`
@@ -720,6 +756,8 @@ const VIEWS: Record<string, () => React.ReactElement> = {
     </div>
   ),
   wizard: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} />,
+  // Ο πρώτος ενοικιαστής σε μία οθόνη, από την πρώτη ματιά και την Επισκόπηση.
+  tenantQuick: () => <NewTenantQuick userId="u1" property={{ id: 'p0', name: 'Οδός Παραδείγματος 12', prop_type: null, target_rent: 650 }} onClose={() => {}} onSaved={() => {}} onFull={() => {}} />,
   // Η ΟΘΟΝΗ ΤΟΥ ΑΚΙΝΗΤΟΥ: τα στοιχεία του, όπως ανοίγουν από το «Επεξεργασία
   // στοιχείων» της μπάρας, στις τρεις καρτέλες τους.
   propEdit: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} existing={PROP_EDIT as never} />,
@@ -750,7 +788,9 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   tenant: () => <TabTenant propertyId="p1" userId="u1" onStartHandover={() => {}} />,
   scan: () => (
     <Modal open onClose={() => {}} size="lg" title="Σάρωση εγγράφου">
-      <DocumentScan propertyId="p0" userId="u1" properties={BENCH_PROPS} onSaved={async () => {}} onBusyChange={() => {}} onManual={() => {}} />
+      {/* `&bulk=1`: και η πέμπτη επιλογή, «Πολλά ακίνητα από Ε9 ή ΕΝΦΙΑ», όπως στην εφαρμογή. */}
+      <DocumentScan propertyId="p0" userId="u1" properties={BENCH_PROPS} onSaved={async () => {}} onBusyChange={() => {}} onManual={() => {}}
+        onBulkImport={params.get('bulk') === '1' ? () => {} : undefined} />
     </Modal>
   ),
   scanReview: () => <ScanReviewScene />,
@@ -923,7 +963,7 @@ const withNoa = params.get('noa') === '1' && !portal;
 // Και ο υποδοχέας επιβεβαίωσης, όπως στο app/layout.tsx: χωρίς αυτόν το «Να
 // φύγουν οι αλλαγές;» του οδηγού (19/10/2026) δεν θα εμφανιζόταν ποτέ εδώ.
 const scene = withNoa
-  ? <><Typesetter /><JustifyPolish /><View /><ConfirmHost /><PropertyAssistant propertyId="p1" userId="u1" propContext={{ name: 'Ακίνητο 2' }} onNavigate={() => {}} onScan={() => {}} assistantLocked={params.get('locked') === '1'} /></>
+  ? <><Typesetter /><JustifyPolish /><View /><ConfirmHost /><PropertyAssistant propertyId={params.get('noaProp') || 'p1'} userId="u1" propContext={{ name: params.get('noaName') || 'Ακίνητο 2' }} onNavigate={() => {}} onScan={() => {}} assistantLocked={params.get('locked') === '1'} /></>
   : <><Typesetter /><JustifyPolish /><View /><ConfirmHost /></>;
 // ═══ Η ΑΓΓΛΙΚΗ ΕΦΑΡΜΟΓΗ (`&lang=en`) ═════════════════════════════════════════
 // Οπως τη στήνει το app/dashboard/layout.tsx για όποιον διάλεξε English: η

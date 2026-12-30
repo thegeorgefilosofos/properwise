@@ -19,8 +19,8 @@
 // <a>, όχι <Link>): το `<html lang>` το γράφει η ρίζα στον διακομιστή και μια
 // πλοήγηση πελάτη θα κρατούσε τη γλώσσα της προηγούμενης σελίδας.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type CSSProperties, type ReactNode } from 'react';
+import { usePagePath } from '@/lib/i18n/usePagePath';
 import {
   LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_NAME, LOCALE_SHORT, localeOfPath, type Locale,
 } from '@/lib/i18n/locale';
@@ -68,7 +68,7 @@ export default function LangSwitcher({ place, here }: {
    */
   here?: Locale;
 }) {
-  const pathname = usePathname() ?? '/';
+  const pathname = usePagePath();
   const current = here ?? localeOfPath(pathname);
   // Κενό href: ο ίδιος ο σύνδεσμος της σελίδας, με το ερώτημά του.
   const hrefOf = (to: Locale) => (here ? '' : pathIn(pathname, to));
@@ -171,8 +171,8 @@ function LangPopover({ place, current, hrefOf }: {
  * («Read the Greek version»): χωρίς το cookie, το proxy.ts θα γύριζε τον
  * επισκέπτη που έχει διαλέξει αγγλικά πίσω στην αγγλική σελίδα.
  */
-export function LocaleLink({ to, href, className, children }: {
-  to: Locale; href: string; className?: string; children: ReactNode;
+export function LocaleLink({ to, href, className, style, children }: {
+  to: Locale; href: string; className?: string; style?: CSSProperties; children: ReactNode;
 }) {
-  return <a href={href} lang={to} hrefLang={to} className={className} onClick={() => rememberLocale(to)}>{children}</a>;
+  return <a href={href} lang={to} hrefLang={to} className={className} style={style} onClick={() => rememberLocale(to)}>{children}</a>;
 }

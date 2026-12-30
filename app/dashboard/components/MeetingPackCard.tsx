@@ -108,7 +108,10 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
   };
 
   return (
-    <div className={bare ? 'mp-bare' : undefined} style={bare ? { marginTop: 14 } : card}>
+    // ΡΥΘΜΟΣ ΤΗΣ ΚΛΙΜΑΚΑΣ (24/12/2026): 24 από ό,τι προηγείται (μπάρα, κουμπί
+    // επόμενου βήματος), 16 πάνω και κάτω σε κάθε ΑΦΜ. Ηταν 14 και 12· η
+    // σημείωση «Το πακέτο βγαίνει ανά ΑΦΜ…» κολλούσε στα κουμπιά από κάτω.
+    <div className={bare ? 'mp-bare' : undefined} style={bare ? { marginTop: 24 } : card}>
       {!bare && <>
         <p style={eyebrow}>{E ? E.eyebrow(year) : <>Πακέτο για τον λογιστή · {year}</>}</p>
         <p style={{ ...TT.bodySm, margin: '8px 0 0' }}>{E ? E.contents : PACK_CONTENTS}</p>
@@ -116,7 +119,7 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
       {ownersFailed ? (
         <p role="alert" style={{ ...TT.caption, color: 'var(--negative)', margin: '12px 0 0' }}>{E ? E.ownersFailed : 'Τα ΑΦΜ των ακινήτων δεν διαβάστηκαν. Άνοιξε ξανά τη Λογιστική σε λίγο.'}</p>
       ) : owners === null ? null : owners.length === 0 ? (
-        <p style={{ ...TT.caption, margin: '12px 0 0' }}>
+        <p className="mp-note" style={{ ...TT.caption, lineHeight: 1.5, margin: bare ? 0 : '12px 0 0', textWrap: 'pretty' }}>
           {E ? E.noOwners : 'Το πακέτο βγαίνει ανά ΑΦΜ υπόχρεου. Όρισε το ΑΦΜ του ιδιοκτήτη στην '}<EditDetailsLink properties={dossier.properties} onEdit={onEditProperty} />.
         </p>
       ) : (
@@ -125,7 +128,7 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
             const st = status.find(s => s.ownerAfm === o.afm);
             const running = busy?.afm === o.afm;
             return (
-              <div key={o.afm} className="mp-owner" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '12px 0', borderTop: '1px solid var(--border-subtle)' }}>
+              <div key={o.afm} className="mp-owner" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '16px 0', borderTop: '1px solid var(--border-subtle)' }}>
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <div style={{ ...TT.body, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{E ? E.afm(o.afm) : <>ΑΦΜ {o.afm}</>}</div>
                   <div style={{ ...TT.caption, marginTop: 4 }}>
