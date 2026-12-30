@@ -61,6 +61,7 @@ export const RENTAL_EN = {
   } as Record<'missing' | 'unconfirmed' | 'ok', { title: string; body: string }>,
   amaMissing: (year: number, deactivated: string) => `The property is a short-term rental, so it needs a Property Registry Number (AMA) from the Short-term Stay Property Register (myAADE). In ${year}, ${deactivated} listings were sent for deactivation because the AMA was missing or invalid (AADE figures).`,
   // ── TabPricing.tsx ──
+  maxBelowMin: 'The maximum is below the minimum. Fix it to save your prices.',
   pricingWasnTSaved: 'Pricing wasn’t saved',
   savedNote: (p0: string, p1: string, p2: string, p3: number) => `Saved. Base ${p0}, range ${p1}, weekend +${p2}, minimum stay ${p3} ${p3 === 1 ? 'night' : 'nights'}.`,
   averagePricePerNight: 'Average price per night',

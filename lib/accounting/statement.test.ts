@@ -120,13 +120,10 @@ const near = (a: number, b: number, eps = 0.02) => Math.abs(a - b) <= eps
 // ── Πρόβλεψη φόρου ──────────────────────────────────────────────────────────
 {
   const st = incomeStatement({ regime: 'individual_longterm', grossIncome: 24000, enfia: 600 })
-  const p = taxProvision(st, 1)
+  const p = taxProvision(st)
   ok('provision annual = tax + property taxes', near(p.annualTaxTotal, st.incomeTax + 600))
   ok('provision monthly = annual/12', near(p.monthly, p.annualTaxTotal / 12))
-  const p7 = taxProvision(st, 7)
-  ok('provision per remaining month higher mid-year', p7.perRemainingMonth > p.perRemainingMonth)
-  ok('provision remaining months from July = 6', near(p7.perRemainingMonth, st.incomeTax / 6))
-  ok('provision per remaining month leaves ENFIA out', near(p.perRemainingMonth, st.incomeTax / 12))
+  ok('μηνιαίος φόρος εισοδήματος = ένα δωδέκατο, χωρίς ΕΝΦΙΑ', near(p.incomeTaxMonthly, st.incomeTax / 12))
 }
 
 // ── Ενοποίηση: φόρος στο ΑΘΡΟΙΣΜΑ, όχι ανά ακίνητο ──────────────────────────
@@ -209,7 +206,7 @@ const near = (a: number, b: number, eps = 0.02) => Math.abs(a - b) <= eps
   ok('first-3-years advance halved (27.5%)', near(soleNew.advanceTax, soleNew.incomeTax * 0.275))
   const ind = incomeStatement({ regime: 'individual_longterm', grossIncome: 30000 })
   ok('individual has no advance tax', ind.advanceTax === 0)
-  const prov = taxProvision(sole, 1)
+  const prov = taxProvision(sole)
   ok('provision exposes advance tax', near(prov.advanceTax, sole.advanceTax))
   ok('firstYearTotal = annual + advance', near(prov.firstYearTotal, prov.annualTaxTotal + prov.advanceTax))
 }

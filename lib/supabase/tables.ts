@@ -1656,8 +1656,8 @@ export interface RentPayeeRow {
   user_id: string | null;
   iban: string;
   beneficiary: string;
-  iris_phone: string | null;
   updated_at: string;
+  iris_phone: string | null;
 }
 
 export interface RentPaymentsRow {
@@ -1686,6 +1686,7 @@ export interface RentPaymentsRow {
   paid_date: string | null;
   days_late: number | null;
   bank_rejected: string[] | null;
+  part: number | null;
 }
 
 export interface ReportBrandingRow {

@@ -7,6 +7,7 @@
 // έφτανε σε άδεια καρτέλα και μετά σε φόρμα που άρχιζε με «Λείπουν 5 στοιχεία». Εδώ τα τέσσερα που
 // βγάζουν δόσεις· η πλήρης φόρμα ανοίγει από το ίδιο παράθυρο με ό,τι έχει ήδη γραφτεί.
 // ═══════════════════════════════════════════════════════════════════════════
+import AmountInput from '@/app/dashboard/components/AmountInput';
 import { useId, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Btn, Modal } from '@/components/Theme';
@@ -46,8 +47,8 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
     rentField: (
       <Field label={W ? W.tenant.rent : 'Μηνιαίο μίσθωμα'}>
         <div className="wiz-suffix">
-          <input style={{ ...numInputStyle, paddingRight: 36 }} type="number" min={0} inputMode="decimal" value={rent}
-            onChange={e => { setRent(e.target.value); typed(); }} onFocus={onFocus} onBlur={onBlur} />
+          <AmountInput style={{ ...numInputStyle, paddingRight: 36 }} value={rent}
+            onValue={v => { setRent(v); typed(); }} onFocus={onFocus} onBlur={onBlur} />
           <span aria-hidden>€</span>
         </div>
       </Field>

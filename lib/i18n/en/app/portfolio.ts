@@ -18,9 +18,21 @@ export const PORTFOLIO_EN = {
   sub: 'Income, expenses and yield for each property, side by side',
   /** Η στήλη «Ανεξόφλητες» (UNPAID_LABEL του lib/facts). */
   unpaid: 'Unpaid',
+  /** Ενοίκια που έληξαν και δεν εισπράχθηκαν (CASH_LABELS.owedToMe). */
+  uncollected: 'Unpaid rent',
   /** YIELD_LABELS.net_pre_tax. */
   netYield: 'Net yield before tax',
   noOwner: 'No owner',
+  ownerAssign: {
+    title: 'Owner',
+    sub: (n: number) => (n === 1 ? 'For the property you selected.' : `For the ${n} properties you selected.`),
+    newOwner: 'New owner', none: 'No owner', name: 'Full name or business name', afm: 'AFM (optional)', afmShort: 'AFM',
+    needsName: 'Enter the owner’s name.', badAfm: 'The owner’s AFM isn’t valid. Check the 9 digits.',
+    notSaved: 'The owner wasn’t saved',
+    saved: (n: number) => (n === 1 ? 'Owner saved for the property' : `Owner saved for ${n} properties`),
+    cancel: 'Cancel', save: 'Save', saving: 'Saving…',
+    how: 'To set an owner, select properties in the table and press “Owner”.',
+  },
   /** Ο τύπος του ακινήτου από το κλειδί του· ό,τι δεν αναγνωρίζεται μένει όπως ήρθε. */
   typeOf: (key: string | null, fallback: string) => (key && key in PROPERTY_TYPES_EN ? PROPERTY_TYPES_EN[key as PropertyType] : key ? fallback : 'Property'),
   // ── PortfolioTab.tsx ──
@@ -74,12 +86,12 @@ export const PORTFOLIO_EN = {
   nA: 'N/A',
   unpaidCount: (p0: string | number, p1: string | number, p2: string | number) => `${p0} ${p1}, ${p2}`,
   none: 'None',
-  overdueOrUrgent: (p0: string | number, p1: string | number) => `${p0} ${p1} overdue or urgent`,
+  overdueOrUrgent: (p0: string | number, p1: string | number) => `${p0} open ${p1}`,
   open: (p0: string | number, p1: string | number) => `Open ${p0}: ${p1}`,
   select2: (p0: string | number) => `Select ${p0}`,
   incomeEstimate: 'Income, estimate',
   unpaidCount2: (p0: string | number, p1: string | number, p2: string | number) => `${p0} ${p1}, ${p2}`,
-  overdueOrUrgent2: (p0: string | number, p1: string | number) => `${p0} ${p1} overdue or urgent`,
+  overdueOrUrgent2: (p0: string | number, p1: string | number) => `${p0} open ${p1}`,
   tasksAfter: (p0: string | number, p1: string | number, p2: string | number) => `${p0}${p1} ${p2}`,
   nothingOpen: 'Nothing open',
   occupancy2: (p0: string | number) => ` · Occupancy ${p0}`,

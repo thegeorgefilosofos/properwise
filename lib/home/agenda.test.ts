@@ -9,6 +9,7 @@ import { dueHeading, groupByDue,
   buildAgenda, attachAmounts, obligationSubject, insightSubject, overdueCount, dueLabel, shortNote,
   type InsightLike, type ObligationLike, type SetupLike,
   derivedDeadlines, mergeDerived, sourceTag, overdueTag, declarationAgenda, loanTileNote, completionRows,
+  askAgenda,
 } from './agenda'
 import { taxEventsToWrite } from '@/lib/facts/deadlines'
 import { expandRecurring } from '@/lib/calendar/recurrence'
@@ -559,6 +560,14 @@ ok('και ο μετρητής δεν σκάει', overdueCount([]) === 0)
   ok('χωρίς νύχτες τον προηγούμενο μήνα: 0,00€', z.find(x => x.key === 'tax:str-climate-fee-2026-11')!.amount?.value === 0)
   const fut = z.find(x => x.key === 'tax:str-climate-fee-2026-12')!
   ok('το τέλος του επόμενου μήνα: ενέργεια προς τις διαμονές', !fut.amount && fut.action?.tab === 'clients')
+}
+
+// 10. ΤΟ ΑΙΤΗΜΑ ΤΟΥ ΛΟΓΙΣΤΗ ΦΤΑΝΕΙ ΣΤΗΝ ΑΡΧΙΚΗ (30/12/2026).
+{
+  ok('χωρίς αιτήματα, καμία γραμμή', askAgenda([]).length === 0)
+  const [one] = buildAgenda({ today: '2026-12-30', extra: askAgenda(['Συμπλήρωσε το ΑΦΜ σου για τη χρήση 2026']) })
+  ok('οδηγεί στη Λογιστική και λέει τι', one.action?.tab === 'accounting' && one.note.includes('2026'))
+  ok('πολλά μαζί, μία γραμμή', askAgenda(['α', 'β', 'γ']).length === 1 && askAgenda(['α', 'β', 'γ'])[0].title.includes('3 πράγματα'))
 }
 
 console.log(fail === 0 ? `✓ agenda: ${pass} έλεγχοι πέρασαν` : `✗ agenda: ${fail} απέτυχαν από ${pass + fail}`)

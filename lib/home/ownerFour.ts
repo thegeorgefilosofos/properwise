@@ -32,6 +32,8 @@ export interface OwnerFourInput {
   };
   /** Ο φόρος ενοικίων του έτους για αυτό το ακίνητο, όπως τον βγάζει η μηχανή. */
   rentTax: number;
+  /** Ο φόρος του μεριδίου του χρήστη, μόνο σε συνιδιοκτησία: το `rentTax` είναι όλου του ακινήτου. */
+  ownTax?: number | null;
   /** Βραχυχρόνια που είναι επιχειρηματικό εισόδημα: ο φόρος δεν υπολογίζεται και το λέει (lib/facts/strBusiness.ts). */
   strBusiness?: boolean;
   /** Όσα μπήκαν ως σήμερα. */
@@ -64,7 +66,7 @@ export function leaseMonthsIn(year: number, start: string | null | undefined, en
 
 export interface OwnerFour {
   enfia: { amount: number | null; missing: boolean; paidOff: boolean; next: { no: number; date: string; amount: number } | null; single: boolean; source: 'declared' | 'lastYear' | 'estimate' | 'none' };
-  tax: { amount: number; let: boolean; unread: boolean; strBusiness: boolean };
+  tax: { amount: number; own: number | null; let: boolean; unread: boolean; strBusiness: boolean };
   rent: { kind: 'rent' | 'stays' | 'none'; amount: number | null; expected: number | null; share: number | null; unread: boolean };
 }
 
@@ -88,7 +90,7 @@ export function ownerFour(i: OwnerFourInput): OwnerFour {
       single: plan.length === 1,
       source: i.enfia.source ?? 'declared',
     },
-    tax: { amount: money(i.rentTax), let: earning, unread, strBusiness: !!i.strBusiness },
+    tax: { amount: money(i.rentTax), own: i.ownTax != null && money(i.ownTax) > 0 ? i.ownTax : null, let: earning, unread, strBusiness: !!i.strBusiness },
     rent: earning
       ? { kind: i.shortTerm ? 'stays' : 'rent', amount: received, expected: expected > 0 ? expected : null,
           share: expected > 0 && !unread ? Math.min(1, received / expected) : null, unread }
@@ -98,6 +100,10 @@ export function ownerFour(i: OwnerFourInput): OwnerFour {
 
 export interface FourCell { title: string; value: string; note: string }
 export interface FourText { enfia: FourCell; tax: FourCell; rent: FourCell }
+
+/** Σε συνιδιοκτησία, πίσω από τον φόρο όλου του ακινήτου· κενό με 100%. */
+export const ownTaxNote = (own: number | null, fe: (n: number) => string, en = false): string =>
+  own == null ? '' : en ? ` · whole property, your share ${fe(own)}` : ` · όλου του ακινήτου, δικός σου ${fe(own)}`;
 
 /** Οι λέξεις των κελιών. Ο μορφοποιητής ποσών και ημερομηνιών έρχεται από τον καλώντα. */
 export function ownerFourText(
@@ -127,6 +133,7 @@ export function ownerFourText(
     : r.expected != null
       ? (en ? `of ${f.fe(r.expected)} for ${y}` : `από ${f.fe(r.expected)} του ${y}`)
       : (en ? `So far in ${y}` : `Ως σήμερα, ${y}`);
+  const own = ownTaxNote(m.tax.own, f.fe, en);
   const unreadValue = en ? 'Not read' : 'Δεν διαβάστηκε';
   const unreadNote = en ? 'Try again from the card below' : 'Δοκίμασε ξανά από την κάρτα από κάτω';
   return {
@@ -139,7 +146,7 @@ export function ownerFourText(
       title: en ? `Rental income tax ${y}` : `Φόρος ενοικίων ${y}`,
       value: m.tax.unread ? unreadValue : f.fe(m.tax.amount),
       note: m.tax.unread ? unreadNote : m.tax.let
-        ? (en ? `Estimate for the ${y + 1} tax return` : `Εκτίμηση για τη δήλωση του ${y + 1}`)
+        ? (en ? `Estimate for the ${y + 1} tax return` : `Εκτίμηση για τη δήλωση του ${y + 1}`) + own
         : (en ? 'No rent, no rental income tax' : 'Χωρίς ενοίκιο δεν υπάρχει φόρος ενοικίων'),
     },
     rent: r.unread

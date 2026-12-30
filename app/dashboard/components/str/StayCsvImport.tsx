@@ -24,6 +24,7 @@ import * as stayStore from '@/lib/data/stays';
 import { listingLinks, saveListingLinks, applyImport } from '@/lib/data/strImport';
 import { isShortTerm } from '@/lib/property/status';
 import type { Property } from '../shell/model';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 const CHANNEL: Record<'airbnb' | 'booking', string> = { airbnb: 'Airbnb', booking: 'Booking.com' };
 const SHOWN = 5;
@@ -48,6 +49,7 @@ export default function StayCsvImport({ file, properties, userId, supabase, defa
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const E = useAppEn('overview')?.stayCsv;
   const [parsed, setParsed] = useState<PlatformCsvResult | null>(null);
   const [remembered, setRemembered] = useState<Record<string, string>>({});
   const [existing, setExisting] = useState<Existing[]>([]);
@@ -88,47 +90,47 @@ export default function StayCsvImport({ file, properties, userId, supabase, defa
     const res = await applyImport(supabase, userId, parsed.format, plan);
     if (res.error) {
       setBusy(false);
-      notifyError('Οι διαμονές δεν καταχωρήθηκαν. Δοκίμασε ξανά.');
+      notifyError(E ? E.failed : 'Οι διαμονές δεν καταχωρήθηκαν. Δοκίμασε ξανά.');
       return;
     }
     // Η απάντηση μένει για την επόμενη φορά. Αν ο πίνακας λείπει ακόμη, η
     // εισαγωγή έγινε κανονικά· απλώς θα ξαναρωτήσουμε.
     await saveListingLinks(supabase, userId, parsed.format, Object.fromEntries(
       listings.filter(l => auto[l]?.how !== 'remembered' && assignments[l]).map(l => [l, assignments[l]!])));
-    notify(`Καταχωρήθηκε: ${res.inserted + res.updated} ${res.inserted + res.updated === 1 ? 'διαμονή' : 'διαμονές'}`, { tone: 'positive' });
+    notify(E ? E.saved(res.inserted + res.updated) : `Καταχωρήθηκε: ${res.inserted + res.updated} ${res.inserted + res.updated === 1 ? 'διαμονή' : 'διαμονές'}`, { tone: 'positive' });
     setBusy(false);
     onSaved();
   };
 
-  const title = parsed?.format ? `Εισαγωγή από ${CHANNEL[parsed.format]}` : 'Εισαγωγή κρατήσεων';
+  const title = E ? E.title(parsed?.format ? CHANNEL[parsed.format] : null) : parsed?.format ? `Εισαγωγή από ${CHANNEL[parsed.format]}` : 'Εισαγωγή κρατήσεων';
   const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: T.sp.md, fontVariantNumeric: 'tabular-nums' };
 
   return (
-    <Modal open onClose={onClose} title={title} subtitle="Το αρχείο διαβάζεται στη συσκευή. Ονόματα επισκεπτών δεν κρατάμε."
+    <Modal open onClose={onClose} title={title} subtitle={E ? E.subtitle : 'Το αρχείο διαβάζεται στη συσκευή. Ονόματα επισκεπτών δεν κρατάμε.'}
       footer={(
         <div style={{ display: 'flex', gap: T.sp.sm, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-          <Btn variant="ghost" onClick={onClose}>{parsed?.error ? 'Κλείσιμο' : 'Ακύρωση'}</Btn>
-          {!parsed?.error && <Btn variant="primary" onClick={save} disabled={!ready || busy}>{busy ? 'Καταχωρώ…' : 'Καταχώρηση'}</Btn>}
+          <Btn variant="ghost" onClick={onClose}>{parsed?.error ? (E ? E.close : 'Κλείσιμο') : (E ? E.cancel : 'Ακύρωση')}</Btn>
+          {!parsed?.error && <Btn variant="primary" onClick={save} disabled={!ready || busy}>{busy ? (E ? E.saving : 'Καταχωρώ…') : (E ? E.save : 'Καταχώρηση')}</Btn>}
         </div>
       )}>
       {!parsed ? (
-        <p style={{ ...TT.bodySm, margin: 0 }}>Διαβάζω το αρχείο…</p>
+        <p style={{ ...TT.bodySm, margin: 0 }}>{E ? E.reading : 'Διαβάζω το αρχείο…'}</p>
       ) : parsed.error ? (
-        <InfoBanner tone="warning">{ERRORS[parsed.error]}</InfoBanner>
+        <InfoBanner tone="warning">{E ? E.errors[parsed.error] : ERRORS[parsed.error]}</InfoBanner>
       ) : (
         <>
           {asking.map(l => (
-            <CustomSelect key={l} label={`Ποιο ακίνητο είναι το «${l || 'χωρίς όνομα'}»;`} value={chosen[l] || ''}
-              onChange={v => setChosen(c => ({ ...c, [l]: v }))} options={options} placeholder="Διάλεξε ακίνητο" />
+            <CustomSelect key={l} label={E ? E.which(l) : `Ποιο ακίνητο είναι το «${l || 'χωρίς όνομα'}»;`} value={chosen[l] || ''}
+              onChange={v => setChosen(c => ({ ...c, [l]: v }))} options={options} placeholder={E ? E.pick : 'Διάλεξε ακίνητο'} />
           ))}
           <dl style={{ display: 'grid', gap: T.sp.sm, margin: 0 }}>
-            <div style={row}><dt>Διαμονές</dt><dd style={{ margin: 0 }}>{sum.count} · {sum.nights} {sum.nights === 1 ? 'νύχτα' : 'νύχτες'}</dd></div>
-            <div style={row}><dt>Ακαθάριστα</dt><dd style={{ margin: 0, fontWeight: 600 }}>{fe(sum.gross)}</dd></div>
-            <div style={row}><dt>Προμήθεια {CHANNEL[channel]}</dt><dd style={{ margin: 0 }}>{fe(sum.fee)}</dd></div>
-            {sum.taxesWithheld > 0 && <div style={row}><dt>Φόροι που κράτησε η πλατφόρμα</dt><dd style={{ margin: 0 }}>{fe(sum.taxesWithheld)}</dd></div>}
+            <div style={row}><dt>{E ? E.stays : 'Διαμονές'}</dt><dd style={{ margin: 0 }}>{E ? E.count(sum.count, sum.nights) : `${sum.count} · ${sum.nights} ${sum.nights === 1 ? 'νύχτα' : 'νύχτες'}`}</dd></div>
+            <div style={row}><dt>{E ? E.gross : 'Ακαθάριστα'}</dt><dd style={{ margin: 0, fontWeight: 600 }}>{fe(sum.gross)}</dd></div>
+            <div style={row}><dt>{E ? E.fee(CHANNEL[channel]) : `Προμήθεια ${CHANNEL[channel]}`}</dt><dd style={{ margin: 0 }}>{fe(sum.fee)}</dd></div>
+            {sum.taxesWithheld > 0 && <div style={row}><dt>{E ? E.withheld : 'Φόροι που κράτησε η πλατφόρμα'}</dt><dd style={{ margin: 0 }}>{fe(sum.taxesWithheld)}</dd></div>}
             {/* ΕΝΑΣ ΑΡΙΘΜΟΣ ΜΕ ΒΑΡΟΣ: το ακαθάριστο, που πάει στο Ε2. Το καθαρό είναι
                 ό,τι μπήκε στον λογαριασμό, μετά από γραμμή. */}
-            <div style={{ ...row, borderTop: '1px solid var(--border-subtle)', paddingTop: T.sp.sm }}><dt>Καθαρά</dt><dd style={{ margin: 0 }}>{fe(sum.net)}</dd></div>
+            <div style={{ ...row, borderTop: '1px solid var(--border-subtle)', paddingTop: T.sp.sm }}><dt>{E ? E.net : 'Καθαρά'}</dt><dd style={{ margin: 0 }}>{fe(sum.net)}</dd></div>
           </dl>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: T.sp.xs, ...TT.bodySm }}>
             {parsed.stays.slice(0, SHOWN).map(s => (
@@ -137,16 +139,16 @@ export default function StayCsvImport({ file, properties, userId, supabase, defa
                 <span>{fe(s.gross)}</span>
               </li>
             ))}
-            {parsed.stays.length > SHOWN && <li style={{ color: 'var(--text-tertiary)' }}>και {parsed.stays.length - SHOWN} ακόμη</li>}
+            {parsed.stays.length > SHOWN && <li style={{ color: 'var(--text-tertiary)' }}>{E ? E.more(parsed.stays.length - SHOWN) : `και ${parsed.stays.length - SHOWN} ακόμη`}</li>}
           </ul>
           {parsed.skipped > 0 && (
             <p style={{ ...TT.caption, margin: 0 }}>
-              {parsed.skipped === 1 ? 'Μία κράτηση χωρίς ποσό ή ημερομηνίες δεν περνά' : `${parsed.skipped} κρατήσεις χωρίς ποσό ή ημερομηνίες δεν περνούν`}, π.χ. ακυρωμένη με πλήρη επιστροφή.
+              {E ? E.skipped(parsed.skipped) : <>{parsed.skipped === 1 ? 'Μία κράτηση χωρίς ποσό ή ημερομηνίες δεν περνά' : `${parsed.skipped} κρατήσεις χωρίς ποσό ή ημερομηνίες δεν περνούν`}, π.χ. ακυρωμένη με πλήρη επιστροφή.</>}
             </p>
           )}
           {parsed.coHostPayouts > 0 && (
             <p style={{ ...TT.caption, margin: 0 }}>
-              {parsed.coHostPayouts === 1 ? 'Μία πληρωμή συνδιαχειριστή δεν μετράει στο εισόδημα' : `${parsed.coHostPayouts} πληρωμές συνδιαχειριστή δεν μετράνε στο εισόδημα`}.
+              {E ? E.coHost(parsed.coHostPayouts) : <>{parsed.coHostPayouts === 1 ? 'Μία πληρωμή συνδιαχειριστή δεν μετράει στο εισόδημα' : `${parsed.coHostPayouts} πληρωμές συνδιαχειριστή δεν μετράνε στο εισόδημα`}.</>}
             </p>
           )}
         </>

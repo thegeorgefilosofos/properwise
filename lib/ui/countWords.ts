@@ -17,6 +17,7 @@ export const missingInstalments = (n: number): string => plural(n,
   `Λείπουν ${fn(n)} μηνιαίες δόσεις της μίσθωσης και δεν δημιουργήθηκαν.`);
 
 export const instalmentsPaid = (n: number): string => plural(n, 'δόση πληρωμένη', 'δόσεις πληρωμένες');
+export const instalmentsOverdue = (n: number): string => plural(n, 'ληξιπρόθεσμη', 'ληξιπρόθεσμες');
 
 export const tasksCompleted = (n: number, again: number): string =>
   `${n} ${plural(n, 'εργασία ολοκληρώθηκε', 'εργασίες ολοκληρώθηκαν')}`

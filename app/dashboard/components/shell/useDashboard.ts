@@ -17,6 +17,8 @@ import { endSession, SIGN_OUT_FAILED } from '@/lib/auth/endSession'
 import { anyKeptUnsaved } from '../keptDrafts'
 import { navLabel } from '@/lib/nav/labels'
 import * as propertyStore from '@/lib/data/properties'
+import * as teamStore from '@/lib/data/team'
+import { setTeamScope } from '@/lib/supabase/teamGuard'
 import { countChanged, reportPropertyCount } from '@/lib/billing/usageClient'
 import * as documentStore from '@/lib/data/documents'
 import * as feedStore from '@/lib/data/calendarFeed'
@@ -27,6 +29,8 @@ import { enfiaCarrySettings, type EnfiaCarry } from '@/lib/tools/enfiaCarry'
 import { rentDraftKey, rentWizardDraft } from '@/lib/tools/rentCarry'
 import { writeDraft } from '@/lib/ui/dismiss'
 import { athensToday } from '@/lib/core/time'
+import { formatNavHash, parseNavHash } from '@/lib/nav/history'
+import { lastProperty, pickProperty, rememberProperty } from '@/lib/property/lastSelected'
 // Το προφίλ χρέωσης έχει ένα σπίτι: lib/data/billing.
 import * as billing from '@/lib/data/billing'
 import { readFirmReward } from '@/lib/billing/firmReward'
@@ -40,9 +44,12 @@ import { notify, notifyError, notifyOk } from '@/components/Toast'
 import { PLAN_COLUMNS, CHECKOUT_RETURN_SAY, planFieldsFromRow, planReadApplies, pollUntil, subscriptionArrived, takeAddAfterCheckout, takeCheckoutReturn, type PlanProfileRow } from '@/lib/billing/planRefresh'
 import { clearHistory as clearAssistantHistory } from '../assistantPersona'
 import {
-  effectivePlan, canAddProperty, planAtLeast, trialState, PROFESSIONAL_MIN_PLAN, type EntitlementInput,
+  effectivePlan, activeBonusSlots, canAddProperty, planAtLeast, trialState, PROFESSIONAL_MIN_PLAN, type EntitlementInput,
 } from '@/lib/billing/entitlements'
-import { PLANS, normalizePlan } from '@/lib/billing/plans'
+import { PLANS, normalizePlan, type BillingCycle, type PlanId } from '@/lib/billing/plans'
+import { extraPropertyCharge } from '@/lib/billing/pricing'
+import { loadBillingWords } from '../useBillingWords'
+import { feAuto } from '@/components/Theme'
 import { reveal, sanitizeRevealed, coreTabs, type DisclosureSignals } from '@/lib/nav/disclosure'
 import { workspaceOf, pin, unpin, pinsOf, withPins } from '@/lib/nav/workspace'
 import { isShortTerm } from '@/lib/property/status'
@@ -51,12 +58,25 @@ import { saved } from '@/components/dbWrite'
 import { logActivity } from '@/lib/activity'
 import { track, trackOnboarding, PRODUCT_EVENTS, toolArrivedProps, type WizardFrom } from '@/lib/analytics/events'
 import type { Property } from './model'
-import { NAV_ITEMS, LAUNCH } from './nav'
+import { NAV_ITEMS, LAUNCH, applyLaunchTab } from './nav'
 import { useInventoryAlerts, useChecklistAlerts } from './alerts'
 
 
 /** Η πλατφόρμα δεν αλλάζει όσο είναι ανοιχτή η σελίδα: καμία συνδρομή. */
 const KBD_NEVER_CHANGES = () => () => {};
+
+// ΤΟ ΕΝΔΕΚΑΤΟ ΑΚΙΝΗΤΟ ΧΡΕΩΝΕΤΑΙ ΚΑΙ ΔΕΝ ΤΟ ΕΛΕΓΕ ΚΑΝΕΙΣ (30/12/2026). Το πακέτο
+// περιλαμβάνει κάποια ακίνητα και τα επόμενα χρεώνονται στην ανανέωση. Λέγεται πριν
+// από την καταχώρηση και μετά από μαζική εισαγωγή. Λέξεις μόνο από το billingWords,
+// ποσό από το pricing.ts· όσο δεν χρεώνεται τίποτα, δεν λέγεται τίποτα.
+type Subscribed = { plan: PlanId; status: string | null | undefined; cycle: BillingCycle; freeSlots: number };
+async function sayExtraCharge(sub: Subscribed | null, count: number) {
+  const each = sub && extraPropertyCharge({ ...sub, count });
+  if (!sub || each === null) return;
+  const w = await loadBillingWords();
+  if (!w?.live || !w.nextProperty || !w.chargeNote) return;
+  notify(`${w.nextProperty.extra}: ${feAuto(each)} ${sub.cycle === 'annual' ? w.nextProperty.perYear : w.nextProperty.perMonth}. ${w.chargeNote}`, { duration: 12000 });
+}
 
 export function useDashboard() {
   // Το αγγλικό λεξικό του κελύφους, ή `null` στα ελληνικά (lib/i18n/appEn.tsx).
@@ -69,14 +89,35 @@ export function useDashboard() {
   const [properties, setProperties] = useState<Property[]>([]);
   // Για την ουρά των εισερχομένων: φέρνει μηνύματα ΟΛΩΝ των ακινήτων και ο
   // χρήστης διαλέγει πού γράφεται το καθένα.
-  const financeProperties = properties.map(p => ({ id: p.id, name: p.name }));
   const [selected, setSelected] = useState<Property | null>(null);
+  // ── ΤΑ ΑΚΙΝΗΤΑ ΤΗΣ ΟΜΑΔΑΣ (lib/data/team.ts) ───────────────────────────────
+  // Στη λίστα μπαίνουν και όσα μου ανέθεσαν. Από εκεί και πέρα ό,τι δείχνει ο πίνακας
+  // για το ακίνητο διαβάζεται με τον κάτοχό του (`ownerId`) και αθροίζει μόνο τα δικά
+  // του (`scoped`). Τα όρια του πακέτου μετρούν μόνο όσα είναι δικά μου (`ownProperties`).
+  const [teams, setTeams] = useState<teamStore.TeamOrg[]>([]);
+  const teamsRef = useRef<teamStore.TeamOrg[]>([]);
+  const meId = user?.id ?? '';
+  const { ownerId, team, props: scoped } = useMemo(() => teamStore.scopeOf(selected, meId, properties, teams), [selected, meId, properties, teams]);
+  const ownProperties = useMemo(() => properties.filter(p => p.user_id === meId), [properties, meId]);
+  const shared = !!selected && !!meId && ownerId !== meId;
+  useEffect(() => {
+    if (!meId) return;
+    setTeamScope({
+      me: meId,
+      foreign: new Map(properties.filter(p => p.user_id !== meId).map(p => [p.id, !!teams.find(t => t.owner_user_id === p.user_id)?.can_edit])),
+      active: shared ? { canEdit: !!team?.can_edit } : null,
+    });
+    return () => setTeamScope(null);
+  }, [meId, properties, teams, shared, team]);
+  const financeProperties = scoped.map(p => ({ id: p.id, name: p.name }));
   // Η ΚΑΡΤΕΛΑ ΕΙΝΑΙ ΤΟΠΟΘΕΣΙΑ. Ήταν `useState`, οπότε η διεύθυνση έμενε
   // `/dashboard` όσο βαθιά κι αν πήγαινε ο χρήστης: το «πίσω» του περιηγητή τον
   // έβγαζε από την εφαρμογή αντί να τον γυρίσει καρτέλα, η ανανέωση τον πετούσε
   // στην Επισκόπηση και δεν μπορούσε να στείλει σύνδεσμο ούτε σελιδοδείκτη.
   // Ίδια διεπαφή — κανένα από τα είκοσι `setNav` δεν άλλαξε.
   const [nav, setNav] = useNavHistory('overview');
+  // Μετά τα effects του δρομολογητή, που έρχονται τελευταία στην ίδια απόδοση.
+  useEffect(() => { const t = setTimeout(applyLaunchTab, 0); return () => clearTimeout(t); }, []);
   // ΤΟ ΙΣΤΟΡΙΚΟ ΠΛΟΗΓΗΣΗΣ ΕΦΥΓΕ ΑΠΟ ΕΔΩ. Κρατούσε την προηγούμενη καρτέλα για
   // να τη δείχνει ο σύνδεσμος επιστροφής — τρία hooks και μια κατάσταση που
   // παρήγαγε κύκλους ανάμεσα σε καρτέλες που παραπέμπουν η μία στην άλλη.
@@ -251,7 +292,7 @@ export function useDashboard() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const { alertCount: inventoryAlerts, itemCount: inventoryItems, alertsUnknown: inventoryAlertsUnknown } = useInventoryAlerts(selected?.id||null, user?.id||null);
+  const { alertCount: inventoryAlerts, itemCount: inventoryItems, alertsUnknown: inventoryAlertsUnknown } = useInventoryAlerts(selected?.id||null, user ? ownerId : null);
   const checklistAlerts = useChecklistAlerts(selected?.id||null);
   /** Οσες εκκρεμότητες ΞΕΡΟΥΜΕ: από την Απογραφή κι από τη Λίστα εργασιών. */
   const pendingCount = inventoryAlerts + checklistAlerts;
@@ -262,18 +303,24 @@ export function useDashboard() {
 
   // Δικαιώματα συνδρομής: το «ενεργό» πλάνο ορίζει τι βλέπεις (βασικό πλάνο,
   // ανυψωμένο από ενεργούς δωρεάν μήνες ή ιδιότητα Συνεργάτη).
-  const ent: EntitlementInput = { plan, profileType, partner: isPartner, firmReward, compPlan, compUntil, trialUsedAt, holdPlan, holdUntil, bonusProperties: bonusProps, bonusUntil, createdAt: user?.created_at ?? null,
+  const ownEnt: EntitlementInput = { plan, profileType, partner: isPartner, firmReward, compPlan, compUntil, trialUsedAt, holdPlan, holdUntil, bonusProperties: bonusProps, bonusUntil, createdAt: user?.created_at ?? null,
     // Η πηγή της δοκιμής (έρευνα ιδιοκτητών): τη γράφει η βάση στο app_metadata.
     trialSource: user?.app_metadata?.trial ?? null };
+  // ΣΕ ΑΚΙΝΗΤΟ ΤΗΣ ΟΜΑΔΑΣ ΙΣΧΥΕΙ ΤΟ ΠΑΚΕΤΟ ΚΑΙ Η ΦΟΡΟΛΟΓΙΑ ΤΟΥ ΙΔΙΟΚΤΗΤΗ. Με τα δικά
+  // μου, ένα μέλος χωρίς συνδρομή θα έβλεπε λουκέτα πάνω σε όσα πλήρωσε εκείνος και
+  // τον φόρο μιας εταιρείας υπολογισμένο ως ιδιώτη.
+  const ownerProfile: 'individual' | 'professional' = team?.owner_profile_type === 'professional' ? 'professional' : 'individual';
+  const ent: EntitlementInput = team ? { plan: team.owner_plan, profileType: ownerProfile } : ownEnt;
   const effPlan = effectivePlan(ent);
+  const viewForm: LegalForm = team ? (LEGAL_FORMS.find(f => f === team.owner_legal_form) ?? 'individual') : taxForm;
 
   // ── ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΤΟΥ ΠΙΝΑΚΑ ΥΠΟΔΟΧΗΣ ──────────────────────────────────
   // Η ΔΟΚΙΜΗ ΡΩΤΙΕΤΑΙ ΑΠΟ ΤΗΝ ΙΔΙΑ ΠΗΓΗ ΜΕ ΤΟ ΠΛΑΝΟ. Ένας δεύτερος υπολογισμός
   // «είναι σε δοκιμή;» εδώ θα διαφωνούσε με το `effectivePlan` την ημέρα που θα
   // άλλαζε ο ορισμός — και ο χρήστης θα έβλεπε πίνακα δοκιμής με πληρωμένο πλάνο.
-  const trial = trialState(ent);
+  const trial = trialState(ownEnt);
   const startState = startPanel({
-    properties: properties.length,
+    properties: ownProperties.length,
     documents: startSignals.documents,
     calendarLinked: startSignals.calendarLinked,
     // Ο ενοικιαστής ζητιέται μόνο σε ακίνητο που τον έχει (lib/home/start.ts).
@@ -323,13 +370,17 @@ export function useDashboard() {
   // χρήστης βλέπει ΜΟΝΟ την εμπειρία «Ιδιώτη» — δεν εμφανίζονται καθόλου οι
   // επαγγελματικές καρτέλες (η αλλαγή τρόπου στις Ρυθμίσεις παραπέμπει σε αναβάθμιση).
   const proEligible = planAtLeast(effPlan, PROFESSIONAL_MIN_PLAN);
-  const effProfileType: 'individual' | 'professional' = proEligible ? profileType : 'individual';
+  const effProfileType: 'individual' | 'professional' = !proEligible ? 'individual' : team ? ownerProfile : profileType;
+
+  // Ο λογαριασμός μου (Ρυθμίσεις, πρόσκληση, όριο της Νόας) δεν αλλάζει με το ακίνητο που κοιτώ.
+  const ownPlan = effectivePlan(ownEnt);
+  const ownProfile: 'individual' | 'professional' = planAtLeast(ownPlan, PROFESSIONAL_MIN_PLAN) ? profileType : 'individual';
 
   // ── ΤΙ ΑΦΟΡΑ ΑΥΤΟΝ ΤΟΝ ΧΡΗΣΤΗ ────────────────────────────────────────────
   // Τα τρία κριτήρια, μαζεμένα σε ένα αντικείμενο: νομική μορφή και ΟΛΑ τα ακίνητα
   // (η κατάσταση του επιλεγμένου δίνεται χωριστά, ανά απόφαση). Καμία μαντεψιά εδώ —
   // η λογική ζει στο lib/property/visibility.ts.
-  const ownerCtx: OwnerContext = useMemo(() => ({ legalForm: taxForm, properties }), [taxForm, properties]);
+  const ownerCtx: OwnerContext = useMemo(() => ({ legalForm: viewForm, properties: scoped }), [viewForm, scoped]);
 
   // «Δείξε μου τα πάντα»: ρητή επιλογή του χρήστη. Fail-open: αν οι προτιμήσεις δεν
   // διαβάστηκαν (σφάλμα δικτύου), δείχνουμε τα πάντα. Καλύτερα ένα γεμάτο μενού παρά
@@ -355,7 +406,7 @@ export function useDashboard() {
   // «Περισσότερα εργαλεία». Ο επαγγελματίας κρατά ολόκληρο τον χώρο του. Η
   // βραχυχρόνια κρίνεται από τα ακίνητα που έχει, όχι από μαντεψιά.
   const workspace = workspaceOf(effProfileType);
-  const shortTermOwner = properties.some(p => isShortTerm(p));
+  const shortTermOwner = scoped.some(p => isShortTerm(p));
 
   // Κάθε επίσκεψη σε καρτέλα την αποκαλύπτει μόνιμα — από όπου κι αν ήρθε
   // (μενού, ⌘K, βοηθός, πλακίδιο Επισκόπησης). Ένα σημείο, καμία διαρροή.
@@ -443,6 +494,7 @@ export function useDashboard() {
   // εδώ προστίθενται μόνο όσες κρατά ο πίνακας (τύπος προφίλ, νομική μορφή).
   /** Ανεβαίνει σε κάθε νέα ανάγνωση μετά από αλλαγή: οι Ρυθμίσεις ξαναδιαβάζουν το δικό τους. */
   const [planVersion, setPlanVersion] = useState(0);
+  const subRef = useRef<Subscribed | null>(null);
   const loadPlan = useCallback(async (uid: string): Promise<(PlanProfileRow & { profile_type?: string|null; legal_form?: string|null }) | null> => {
     const outcome = await billing.profileOutcome<PlanProfileRow & { profile_type?: string|null; legal_form?: string|null }>(supabase, uid, `${PLAN_COLUMNS}, profile_type, legal_form`);
     // Σφάλμα ανάγνωσης: καμία εγγραφή στην οθόνη (planReadApplies). Ενα σφάλμα
@@ -451,6 +503,9 @@ export function useDashboard() {
     const data = outcome.data;
     if (!mountedRef.current) return data;
     const f = planFieldsFromRow(data);
+    // Η συνδρομή όπως χρεώνεται, όχι το πακέτο που ισχύει: δωρεάν μήνες δεν χρεώνουν ακίνητα.
+    subRef.current = { plan: normalizePlan(data?.plan), status: data?.subscription_status, cycle: data?.billing_cycle === 'annual' ? 'annual' : 'monthly',
+      freeSlots: activeBonusSlots({ bonusProperties: f.bonusProperties, bonusUntil: f.bonusUntil }) };
     setPlan(f.plan); setCompPlan(f.compPlan); setCompUntil(f.compUntil); setTrialUsedAt(f.trialUsedAt);
     setHoldPlan(f.holdPlan); setHoldUntil(f.holdUntil); setBonusProps(f.bonusProperties); setBonusUntil(f.bonusUntil);
     setProfileType(data?.profile_type === 'professional' ? 'professional' : 'individual');
@@ -508,7 +563,10 @@ export function useDashboard() {
     // κενό χαρτοφυλάκιο: ο ιδιοκτήτης τριών ακινήτων, με κακό δίκτυο ή ληγμένο
     // token, έβλεπε «Καλωσήρθες — πρόσθεσε το πρώτο σου ακίνητο». Το χειρότερο
     // δεν είναι η λάθος οθόνη· είναι ότι πιστεύει πως έχασε τα δεδομένα του.
-    const { rows: props, error } = await propertyStore.listWithError<Property>(supabase, uid, { columns: '*', orderBy: 'created_at' });
+    const { rows: props, error } = await propertyStore.visibleWithError<Property>(supabase, uid,
+      // Αν δεν διαβαστεί η ομάδα, μένει ό,τι ξέραμε: ένα σφάλμα δικτύου δεν βγάζει κανέναν από αυτήν.
+      teamStore.mine(supabase).then(t => { if (t) { teamsRef.current = t; setTeams(t); } return teamsRef.current.map(x => x.owner_user_id); }),
+      { columns: '*', orderBy: 'created_at' });
     if (error) { setLoadError(true); return null; }
     setLoadError(false);
     setProperties(props);
@@ -517,14 +575,30 @@ export function useDashboard() {
     // διαγραφή) τελειώνει εδώ. Οταν το πλήθος αλλάξει, ο διακομιστής το μετρά
     // και το στέλνει (lib/billing/usageClient.ts). Δεν περιμένει, δεν σταματά
     // τίποτα· με κλειστό διακόπτη δεν φεύγει αίτημα.
-    if (countChanged(seenCount.current, props.length)) reportPropertyCount();
-    seenCount.current = props.length;
-    if (props.length > 0 && !selected) setSelected(props[0]);
+    const ownCount = props.filter(p => p.user_id === uid).length;
+    if (countChanged(seenCount.current, ownCount)) reportPropertyCount();
+    if (seenCount.current !== null && ownCount > seenCount.current + 1) void sayExtraCharge(subRef.current, ownCount);
+    seenCount.current = ownCount;
+    // Η ΑΝΑΝΕΩΣΗ ΑΝΟΙΓΕΙ ΤΟ ΙΔΙΟ ΑΚΙΝΗΤΟ. Πρώτα ό,τι ορίζει η διεύθυνση, μετά το
+    // τελευταίο που είχε ανοιχτό σε αυτή τη συσκευή (lib/property/lastSelected.ts).
+    if (props.length > 0 && !selected) setSelected(pickProperty(props, parseNavHash(window.location.hash, '').propertyId, lastProperty(uid)));
     else if (selected) setSelected(props.find(p => p.id === selected.id) || props[0] || null);
     // Η λίστα επιστρέφεται για όποιον θέλει να διαλέξει ΑΜΕΣΩΣ ένα ακίνητο
     // που μόλις γράφτηκε (οδηγός → σάρωση), χωρίς να περιμένει την απόδοση.
     return props;
   }, [selected, supabase]);
+
+  // Κάθε αλλαγή ακινήτου γράφεται στη συσκευή. Αν η διεύθυνση κουβαλά άλλο ακίνητο,
+  // διορθώνεται στη θέση της: αλλιώς η ανανέωση θα γύριζε σε εκείνο που άφησε.
+  const selectedId = selected?.id, userId = user?.id;
+  useEffect(() => {
+    if (!selectedId || !userId) return;
+    rememberProperty(userId, selectedId);
+    const at = parseNavHash(window.location.hash, '');
+    if (at.tab && at.propertyId && at.propertyId !== selectedId) {
+      window.history.replaceState(window.history.state, '', formatNavHash({ tab: at.tab, propertyId: selectedId }));
+    }
+  }, [selectedId, userId]);
 
   // ── ΟΙ ΦΟΡΟΛΟΓΙΚΕΣ ΠΡΟΘΕΣΜΙΕΣ ΔΕΝ ΠΕΡΙΜΕΝΟΥΝ ΚΟΥΜΠΙ ───────────────────────
   // Γράφονται από τον ΕΝΑ συγχρονισμό (lib/calendar/taxSync.ts): κάθε πρωί από
@@ -572,8 +646,7 @@ export function useDashboard() {
       // Μετατροπή κερδισμένων μηνών referral σε ενεργή δωρεάν πρόσβαση (server-verified,
       // idempotent). Εφαρμόζεται για την επόμενη φόρτωση· δεν είναι gameable από τον client.
       supabase.rpc('sync_comp_from_referrals').then(() => {});
-      // Αυτόματη αποδοχή προσκλήσεων οργανισμού για το email του χρήστη (idempotent).
-      supabase.rpc('accept_org_invites_for_me').then(() => {});
+      // Η πρόσκληση σε ομάδα δεν γίνεται πια δεκτή μόνη της: ρωτά η κάρτα TeamInvites.
       // Καλωσόρισμα πρώτης χρήσης: μόνο για νέο χρήστη (χωρίς ακίνητα) που δεν
       // έχει ξαναδεί το onboarding (πρόοδος στη βάση, όχι μόνο τοπικά).
       // Το `finally` εγγυάται ότι ο δείκτης φόρτωσης κλείνει ΠΑΝΤΑ: αν κάποιο
@@ -696,7 +769,7 @@ export function useDashboard() {
 
   // Προσθήκη ακινήτου με έλεγχο ορίου πλάνου: αν έφτασες το όριο, δείξε αναβάθμιση.
   const tryAddProperty = (from: WizardFrom = 'other') => {
-    if (canAddProperty(ent, properties.length)) openWizard(from);
+    if (canAddProperty(ownEnt, ownProperties.length)) { openWizard(from); void sayExtraCharge(subRef.current, ownProperties.length + 1); }
     else setShowUpgrade(true);
   };
 
@@ -731,8 +804,19 @@ export function useDashboard() {
   const updateStatus = async (status: PropertyStatus, id?: string): Promise<boolean> => {
     const pid = id ?? selected?.id;
     if (!pid||!user) return false;
+    // ΕΝΑ ΠΑΤΗΜΑ ΕΚΡΥΒΕ ΤΟΝ ΕΝΟΙΚΙΑΣΤΗ. Η καρτέλα του έφευγε, οι δόσεις και οι υπενθυμίσεις
+    // έμεναν (εικονικοί πελάτες, 30/12/2026). Οποιος μένει ακόμη, λέγεται πριν από την αλλαγή.
+    if (status !== 'rent_long') {
+      const t = await tenantStore.current<{ full_name?: string | null }>(supabase, pid, 'full_name');
+      if (t && !tenantStore.hasLeft(t as tenantStore.TenantStatus)) {
+        const who = t.full_name?.trim() || (E ? 'Someone' : 'Ένας ενοικιαστής');
+        const go = await (E ? confirmDialog(E.confirmStatus(who), { title: E.dialog.confirmTitle, confirmLabel: E.confirmStatusLabel, cancelLabel: E.dialog.cancel })
+          : confirmDialog(`Στο ακίνητο υπάρχει ενοικιαστής: ${who}.\n\nΑν έφυγε, γράψε πρώτα την αποχώρηση στην καρτέλα «Ενοικιαστές». Αλλιώς τα ενοίκια και οι υπενθυμίσεις συνεχίζουν.`, { confirmLabel: 'Αλλαγή κατάστασης' }));
+        if (!go) return false;
+      }
+    }
     if (!await saved('Η κατάσταση του ακινήτου δεν άλλαξε',
-      propertyStore.update(supabase, pid, writeStatus(status), user.id))) return false;
+      propertyStore.update(supabase, pid, writeStatus(status), properties.find(x => x.id === pid)?.user_id ?? user.id))) return false;
     setStatusDropdown(false);
     // Βραχυχρόνια ↔ μακροχρόνια αλλάζει τις προθεσμίες: οι μηνιαίες δηλώσεις
     // μπαίνουν ή φεύγουν τώρα, όχι αύριο το πρωί.
@@ -749,13 +833,18 @@ export function useDashboard() {
     // οπότε «πλήθος ακινήτων» σήμαινε πάντα «τη στιγμή του κλικ». Ο νέος διάλογος δεν
     // παγώνει τίποτα — αν το μετρούσαμε μετά το await και εν τω μεταξύ φορτωνόταν άλλο
     // ακίνητο, ο οδηγός «νέα καταχώρηση» θα άνοιγε (ή δεν θα άνοιγε) άστοχα.
-    const wasLast = properties.length <= 1;
+    const holder = properties.find(x => x.id === pid)?.user_id ?? user.id;
+    const wasLast = ownProperties.length <= 1 && holder === user.id;
     // ── ΟΤΑΝ ΣΒΗΝΕΙΣ ΞΕΝΟ ΑΚΙΝΗΤΟ, ΤΟ ΞΕΡΕΙΣ ΠΡΙΝ ΤΟ ΠΑΤΗΣΕΙΣ ─────────────
     // Ενα μέλος οργανισμού με δικαίωμα επεξεργασίας μπορεί να σβήσει ακίνητο
     // ΤΟΥ ΙΔΙΟΚΤΗΤΗ: η πολιτική del_user_properties το επιτρέπει ρητά. Ο
     // διάλογος έλεγε τα ίδια λόγια και στις δύο περιπτώσεις, σαν να ήταν δικό
     // του. Δεν αφαιρούμε το δικαίωμα που έδωσε ο ιδιοκτήτης· λέμε τι είναι.
-    const mine = (properties.find(x => x.id === pid)?.user_id ?? user.id) === user.id;
+    const mine = holder === user.id;
+    if (!mine && !teams.find(t => t.owner_user_id === holder)?.can_edit) {
+      notifyError(E ? E.teamReadOnly : 'Στο ακίνητο της ομάδας έχεις μόνο ανάγνωση.');
+      return;
+    }
     const ok = await (E ? confirmDialog(E.confirmDelete(name, mine), {
       tone: 'negative', title: E.dialog.confirmTitle, confirmLabel: E.confirmDeleteLabel, cancelLabel: E.dialog.cancel,
     }) : confirmDialog(
@@ -792,7 +881,7 @@ export function useDashboard() {
     // Το ακίνητο είναι η τελευταία γραμμή που φεύγει. Αν μείνει, ο χρήστης το
     // βλέπει άδειο στη λίστα και νομίζει ότι κάτι χάλασε μόνο του.
     if (!await saved('Το ακίνητο δεν διαγράφηκε',
-      propertyStore.remove(supabase, pid, user.id))) return;
+      propertyStore.remove(supabase, pid, holder))) return;
     // Σβήσε τη συνομιλία/μνήμη του βοηθού για το συγκεκριμένο ακίνητο (τοπικά στον browser).
     try { clearAssistantHistory(pid); } catch {}
     if (selected?.id === pid) setSelected(null);
@@ -870,12 +959,12 @@ export function useDashboard() {
   };
 
   return {
-    user, properties, financeProperties, selected, setSelected, nav, setNav, handoverIntent,
+    user, properties, scoped, ownProperties, ownerId, team, shared, ownEnt, ownPlan, ownProfile, financeProperties, selected, setSelected, nav, setNav, handoverIntent,
     setHandoverIntent, navShowAll, loading, loadError, showAddModal, setShowAddModal,
     statusDropdown, setStatusDropdown, editProperty, setEditProperty, editFocus, setEditFocus, sidebarOpen, setSidebarOpen,
     announce, setAnnounce, cmdkOpen, setCmdkOpen, quickAddOpen, setQuickAddOpen, manualExpense,
     setManualExpense, handledExpense, setHandledExpense, startCollapsed, showPreview, setShowPreview,
-    scanAfterAdd, setScanAfterAdd, plan, planVersion, refreshPlan, profileType, setProfileType, taxForm, showUpgrade, setShowUpgrade,
+    scanAfterAdd, setScanAfterAdd, plan, planVersion, refreshPlan, profileType, setProfileType, taxForm: viewForm, showUpgrade, setShowUpgrade,
     kbdHint, inventoryItems, checklistAlerts, pendingCount, pendingUnknown, ent, effPlan, trial,
     startState, toggleStartPanel, effProfileType, ownerCtx, showAllTabsPref, disclosure,
     setNavShowAllPref, showAllTabs, fetchProperties, tryAddProperty, openWizard, updateStatus, deleteProperty,

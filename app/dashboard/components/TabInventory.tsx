@@ -922,7 +922,7 @@ export default function TabInventory({propertyId,userId,profileType='individual'
               ? [{key:'single',label:(IV ? IV.addOneItem : 'Μεμονωμένη εισαγωγή'),description:(IV ? IV.addASingleItem : 'Ένα αντικείμενο, με το χέρι.'),onClick:()=>{setEditingItem(null);setFormManual(true);setShowItemForm(true)}}]
               : []),
             {key:'bulk',label:(IV ? IV.bulkImport : 'Μαζική εισαγωγή'),description:(IV ? IV.pasteAListOr : 'Επικόλλησε λίστα ή αρχείο και μπαίνουν όλα μαζί.'),onClick:()=>setShowBulkImport(true)},
-            {key:'hand',label:(IV ? IV.handoverRecord : 'Πρωτόκολλο παράδοσης'),description:(IV ? IV.theEquipmentSCondition : 'Κατάσταση εξοπλισμού στην είσοδο ή στην έξοδο του ενοικιαστή.'),onClick:()=>setPage('handover'),disabled:items.length===0},
+            {key:'hand',label:(IV ? IV.handoverRecord : 'Πρωτόκολλο παράδοσης'),description:(IV ? IV.theEquipmentSCondition : 'Κατάσταση εξοπλισμού στην είσοδο ή στην έξοδο του ενοικιαστή.'),onClick:()=>setPage('handover')},
             // Η αντιγραφή ζούσε ΚΑΙ ως κουμπί στην καθολική μπάρα του ακινήτου
             // (με δικό της modal) ΚΑΙ ως επιλογή στην άδεια κατάσταση εδώ. Δύο
             // δρόμοι για την ίδια πράξη, ο ένας ορατός μόνο όταν δεν έχεις τίποτα.
@@ -939,7 +939,7 @@ export default function TabInventory({propertyId,userId,profileType='individual'
           Δεν δείχνουμε άδεια φόρμα 28 πεδίων σε κάποιον που μένει στο σπίτι του ή
           που το έχει κλειστό. Λέμε ΓΙΑΤΙ δεν την βλέπει και πού δηλώνεται η
           επίπλωση — δεν του ζητάμε να το ξαναδηλώσει εδώ. */}
-      {!loading && !inventoryApplies && (
+      {!loading && !inventoryApplies && page==='main' && (
         <EmptyState
           icon={<Archive size={20}/>}
           /* Ο ΤΙΤΛΟΣ ΕΒΑΖΕ ΤΗΝ ΚΑΤΑΣΤΑΣΗ ΣΤΗ ΘΕΣΗ ΤΟΥ ΟΝΟΜΑΤΟΣ: «Δεν υπάρχει
@@ -967,22 +967,18 @@ export default function TabInventory({propertyId,userId,profileType='individual'
           action={<>
             {status==='rent_long' && <Btn variant="primary" onClick={()=>{ window.location.hash = formatNavHash({ tab:'tenant', propertyId }) }}>{IV ? IV.open2 : 'Άνοιγμα: '}{navLabel('tenant')}</Btn>}
             <Btn onClick={()=>{setEditingItem(null);setFormManual(true);setShowItemForm(true)}}>{IV ? IV.addAnItem : 'Νέο αντικείμενο'}</Btn>
+            {/* Μετρητές και κλειδιά παραδίδονται και σε ακίνητο χωρίς έπιπλα. */}
+            <Btn onClick={()=>setPage('handover')}>{IV ? IV.handoverRecord : 'Πρωτόκολλο παράδοσης'}</Btn>
           </>}
         />
       )}
 
-      {!loading&&inventoryApplies&&(items.length===0
+      {!loading&&inventoryApplies&&page==='main'&&(items.length===0
         ? <div className="card" style={{textAlign:'center',padding:'clamp(40px,calc(7vw / var(--zoom, 1)),68px) 24px',marginTop:8}}>
-            {handoverSeed&&(
-              <div style={{display:'flex',alignItems:'center',gap:10,textAlign:'left',maxWidth:520,margin:'0 auto 24px',padding:'12px 16px',background:'var(--accent-soft)',border:'1px solid var(--accent-border)',borderRadius:T.radius.inner}}>
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-                <p style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.5}}>{IV ? IV.forTheHandoverRecord : 'Για το πρωτόκολλο παράδοσης'}{handoverSeed.tenantName?<>{IV ? IV.of : ' του '}<strong style={{color:'var(--text-primary)'}}>{handoverSeed.tenantName}</strong></>:''}{IV ? IV.firstAddTheProperty : ' χρειάζεται πρώτα ο εξοπλισμός του ακινήτου· η κατάστασή του καταγράφεται μετά, σε κάθε παράδοση ή παραλαβή.'}</p>
-              </div>
-            )}
             <div style={{width:64,height:64,borderRadius: T.radius.modal,background:'var(--accent-soft)',border:'1px solid var(--accent-border)',color:'var(--accent)',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 18px'}}>
               <svg aria-hidden="true" width={30} height={30} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"><path d="M21 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2"/><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M10 12h4"/></svg>
             </div>
-            <p style={{fontSize:20,fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)',letterSpacing:'-0.01em',marginBottom:8}}>{handoverSeed?(IV ? IV.addEquipmentFirst : 'Πρώτα ο εξοπλισμός'):(IV ? IV.startRecording : 'Έναρξη καταγραφής')}</p>
+            <p style={{fontSize:20,fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)',letterSpacing:'-0.01em',marginBottom:8}}>{IV ? IV.startRecording : 'Έναρξη καταγραφής'}</p>
             {/* ═══ ΔΥΟ ΔΡΟΜΟΙ ΚΑΙ Ο ΔΕΥΤΕΡΟΣ ΕΙΝΑΙ ΤΟ ΧΕΡΙ ══════════════════════
                 ΤΙ ΕΛΕΙΠΕ. Το μόνο κύριο κουμπί έλεγε «Φωτογράφισε αντικείμενο»
                 και όποιος δεν είχε τι να φωτογραφήσει —παλιό έπιπλο, καναπές,
@@ -1017,7 +1013,7 @@ export default function TabInventory({propertyId,userId,profileType='individual'
               {otherProps.length>0&&<BulkPicker label={IV ? IV.copyFromProperty : 'Αντιγραφή από ακίνητο'} icon={<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>} options={otherProps.map(p=>p.label)} onPick={label=>{const p=otherProps.find(x=>x.label===label);if(p)cloneFromProperty(p.id)}}/>}
             </div>
           </div>
-        : page==='handover' ? null : (
+        : (
             // ΚΑΝΕΝΑ ΜΗΔΕΝΙΚΟ ΠΛΑΚΙΔΙΟ. Ρεύμα εμφανίζεται μόνο όταν υπάρχει
             // μετρημένη κατανάλωση, κόστος αντικατάστασης μόνο όταν έχει δηλωθεί
             // έστω μία φορά. Ένα πλακίδιο που γράφει «0,00€» δεν λέει «δεν
@@ -1039,11 +1035,13 @@ export default function TabInventory({propertyId,userId,profileType='individual'
           )
       )}
 
-      {!loading && items.length>0 && page==='handover' && (
+      {/* ΚΑΙ ΧΩΡΙΣ ΑΝΤΙΚΕΙΜΕΝΑ. Ακίνητο χωρίς έπιπλα παραδίδεται κι αυτό: ζητούσε πρώτα ένα
+          αντικείμενο για να ανοίξει το πρωτόκολλο. */}
+      {!loading && page==='handover' && (
         <div>
           {/* Το κενό των 16 ήταν στο ίδιο το κουμπί· περνά στον γονέα, γιατί το Btn κρατά μόνο τη δική του γεωμετρία. */}
           <div style={{marginBottom:16}}>
-            <Btn onClick={()=>setPage('main')}>
+            <Btn onClick={()=>{setPage('main');setHandoverSeed(null)}}>
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>{IV ? IV.backToFurnitureAnd : 'Πίσω στα έπιπλα και τον εξοπλισμό'}</Btn>
           </div>
           <HandoverTab items={items} handovers={handovers} propertyId={propertyId} userId={userId} onSaved={fetchData} seed={handoverSeed}/>

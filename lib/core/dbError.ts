@@ -98,6 +98,16 @@ export function isPlanRequired(e: unknown): boolean {
   const d = asDb(e);
   return /\bplan_required\b/.test(`${d.message ?? ''} ${d.details ?? ''}`);
 }
+/**
+ * ΟΙ ΑΡΝΗΣΕΙΣ ΤΗΣ ΟΜΑΔΑΣ (lib/supabase/teamGuard.ts), με τον ίδιο κωδικό 42501. Ο
+ * συνεργάτης μαθαίνει αν του λείπει η επεξεργασία ή αν η ενέργεια είναι του ιδιοκτήτη.
+ */
+const TEAM_SAY: Record<string, string> = {
+  team_read_only: 'Στο ακίνητο της ομάδας έχεις μόνο ανάγνωση.',
+  team_no_insert: 'Νέες εγγραφές σε ακίνητο της ομάδας προσθέτει μόνο ο ιδιοκτήτης.',
+  team_owner_only: 'Αυτό το αλλάζει μόνο ο ιδιοκτήτης του ακινήτου.',
+};
+export const teamRefusalOf = (e: unknown): string | null => /\bteam_[a-z_]+\b/.exec(asDb(e).message ?? '')?.[0] ?? null;
 export const PLAN_REQUIRED = 'Αυτή η ενέργεια ανοίγει σε ανώτερο πακέτο.';
 
 /**
@@ -106,6 +116,8 @@ export const PLAN_REQUIRED = 'Αυτή η ενέργεια ανοίγει σε �
  */
 export function dbReason(e: unknown): string | null {
   if (isPlanRequired(e)) return PLAN_REQUIRED;
+  const team = TEAM_SAY[teamRefusalOf(e) ?? ''];
+  if (team) return team;
   const d = asDb(e);
   const code = (d.code ?? '').toString().trim();
   if (code && BY_CODE[code]) return BY_CODE[code];
@@ -151,7 +163,7 @@ export function failed(what: string, e?: unknown): string {
   // υπάρχει ρυθμισμένος προορισμός· έχει επίσης δικό του φίλτρο επανάληψης (τρεις
   // φορές το ίδιο αποτύπωμα, διακόσια αποτυπώματα) ώστε ένας βρόχος που σκάει
   // να μη γεμίσει τη δωρεάν βαθμίδα σε ένα απόγευμα.
-  if (e !== undefined && worthReporting(e)) captureError(e, { failed: what });
+  if (e !== undefined && !teamRefusalOf(e) && worthReporting(e)) captureError(e, { failed: what });
   const base = what.trim().replace(/[.:·]+$/, '');
   return `${base}. ${dbReason(e) ?? RETRY}`;
 }

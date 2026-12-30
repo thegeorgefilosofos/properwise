@@ -28,7 +28,7 @@ import { MARKET_DATA_ASOF } from '@/lib/market/greekMarket'
 // φάκελο loan/calc/. Η σύγκριση τραπεζών και η Συμβουλευτική δεν ήταν ποτέ εδώ:
 // ζουν στο TabLoan και στο loan/LoanAdvisor.
 import {
-  PROPERTY_TYPES, isNewBuildType, loanPurchaseCosts, presetsFor, AREA_OPTIONS, areaGrossYield,
+  PROPERTY_TYPES, isNewBuildType, loanPurchaseCosts, presetsFor, AREA_OPTIONS, areaGrossYield, typedPropertyFacts,
   NATURAL_BORROWERS, BUSINESS_BORROWERS,
 } from './loan/calc/model'
 import { Section } from './loan/calc/Bits'
@@ -60,6 +60,9 @@ export interface LoanCalcState {
   fixedPeriod?:number
   sqm?:number; propType?:string; area?:string
   incomeMonthly?:number; marital?:'single'|'married'|'single_parent'; children?:number
+  /** Άλλαξε κάποιο πεδίο από την προεπιλογή του. Όσο όχι, οι αριθμοί είναι της
+   *  φόρμας και όχι του χρήστη, άρα δεν κρύβουν το αποθηκευμένο δάνειο. */
+  edited?:boolean
 }
 
 // Πάνω από αυτό το δάνειο προς αξία οι τράπεζες σταματούν να δανείζουν: το
@@ -157,6 +160,9 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
     if(applied.marital) setMarital(applied.marital)
     if(applied.children!=null) setChildren(String(Math.round(applied.children)))
   }
+  // Οι προεπιλογές με τις οποίες άνοιξε η φόρμα: το μέτρο για το τι έγραψε ο χρήστης.
+  const [start, setStart] = useState(()=>({loanAmount,propValue,sqm,propType,area,rate,years,rateType,loanType,sqmKnown:!!initial?.sqm}))
+  const edited = !!applied || loanAmount!==start.loanAmount || propValue!==start.propValue || rate!==start.rate || years!==start.years || rateType!==start.rateType || loanType!==start.loanType
   const [remBal,      setRemBal]      = useState('100000')
   const [remYears,    setRemYears]    = useState('20')
   const [curRate,     setCurRate]     = useState('4.0')
@@ -361,24 +367,26 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
   // πέρασμα απόδοσης σε κάθε πληκτρολόγηση. Το React δεν εγγυάται καν πότε
   // τρέχει ένα useMemo. Ίδιες εξαρτήσεις, σωστό εργαλείο.
   useEffect(()=>{
-    onStateChange?.({loanType,borrowerType:borrower,loanAmount:LA,years:Y,rateType,effectiveRate:effRate,monthly,totalInterest:totalInt,propertyValue:PV,fixedPeriod:Number(fixedPeriod)||undefined,sqm:SQM,propType,area,incomeMonthly:INC,marital,children:Number(children)||0})
+    onStateChange?.({loanType,borrowerType:borrower,loanAmount:LA,years:Y,rateType,effectiveRate:effRate,monthly,totalInterest:totalInt,propertyValue:PV,fixedPeriod:Number(fixedPeriod)||undefined,sqm:SQM,propType,area,incomeMonthly:INC,marital,children:Number(children)||0,edited})
     // Το `onStateChange` λείπει σκόπιμα: οι γονείς το περνούν ως ανώνυμη
     // συνάρτηση, οπότε αλλάζει ταυτότητα σε κάθε render και θα έκανε τον βρόχο
     // ατέρμονο. Ό,τι στέλνουμε εξαρτάται μόνο από τα παρακάτω.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[loanType,borrower,LA,Y,rateType,effRate,monthly,totalInt,PV,fixedPeriod,SQM,propType,area,INC,marital,children])
+  },[loanType,borrower,LA,Y,rateType,effRate,monthly,totalInt,PV,fixedPeriod,SQM,propType,area,INC,marital,children,edited])
 
   const bankName = bankId==='custom'?customBank:banks.find(b=>b.id===bankId)?.name||''
   const areaLabel = AREA_OPTIONS.find(a=>a.value===area)?.label||''
   const propTypeLabel = PROPERTY_TYPES.find(p=>p.value===propType)?.label||''
 
-  function applyPreset(p:ReturnType<typeof presetsFor>[number]){setLoanAmount(p.values.loanAmount);setPropValue(p.values.propValue);setSqm(p.values.sqm);setRate(p.values.rate);setYears(p.values.years);setRateType(p.values.rateType);setLoanType(p.values.loanType);setBorrower(p.values.borrower);setFixedPeriod(p.values.fixedPeriod);setPropType(p.values.propType);setArea(p.values.area);setActivePreset(p.id)}
+  // Το έτοιμο σενάριο συμπληρώνει και ακίνητο: ούτε αυτό το έγραψε ο χρήστης.
+  function applyPreset(p:ReturnType<typeof presetsFor>[number]){setStart(s=>({...s,propValue:p.values.propValue,sqm:p.values.sqm,propType:p.values.propType,area:p.values.area,sqmKnown:false}));setLoanAmount(p.values.loanAmount);setPropValue(p.values.propValue);setSqm(p.values.sqm);setRate(p.values.rate);setYears(p.values.years);setRateType(p.values.rateType);setLoanType(p.values.loanType);setBorrower(p.values.borrower);setFixedPeriod(p.values.fixedPeriod);setPropType(p.values.propType);setArea(p.values.area);setActivePreset(p.id)}
   function addScen(){setScenarios(s=>[...s,{id:Date.now().toString(),label:(LN ? LN.scenario(s.length+1) : `Σενάριο ${s.length+1}`),amount:LA,rate:effRate,years:Y,rateType}])}
   function updScen<K extends keyof LoanScenario>(id:string,f:K,v:LoanScenario[K]){setScenarios(s=>s.map(x=>x.id===id?{...x,[f]:v}:x))}
   function delScen(id:string){setScenarios(s=>s.filter(x=>x.id!==id))}
   function applyScen(s:LoanScenario){setLoanAmount(String(s.amount));setRate(String(s.rateType==='variable'?s.rate-market.euribor_3m:s.rate));setYears(String(s.years));setRateType(s.rateType);setActivePreset(null)}
   // Επαναφορά όλων των βασικών πεδίων στις προεπιλογές (χωρίς reload σελίδας).
   function resetAll(){
+    setStart({loanAmount:initial?.loanAmount||'150000',propValue:initial?.propValue||'185000',sqm:initial?.sqm||'80',propType:'residence',area:'attica_center_std',rate:'3.50',years:'25',rateType:'fixed',loanType:'purchase',sqmKnown:!!initial?.sqm})
     setLoanAmount(initial?.loanAmount||'150000');setPropValue(initial?.propValue||'185000');setSqm(initial?.sqm||'80')
     setPropType('residence');setArea('attica_center_std');setRate('3.50');setYears('25')
     setRateType('fixed');setLoanType('purchase');setBorrower('individual')
@@ -396,7 +404,9 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
   // στο μήνυμα αποτυχίας. Το μήνυμα το λέει πλέον μόνο το `onSaveLoan`, που
   // ξέρει τι έγινε (loan/saveFlow.ts). Το `finally` ξεκλειδώνει το κουμπί και
   // όταν η κλήση πετάξει.
-  async function handleSave(){setSaving(true);try{await onSaveLoan({bank:bankName.trim(),loan_type:loanType,amount:LA,property_value:PV,rate:effRate,rate_type:rateType,years:Y,start_date:startDate,status:'active',notes:`${propTypeLabel} ${SQM} τ.μ., ${areaLabel}`})}finally{setSaving(false)}}
+  //
+  // Από το ακίνητο γράφεται μόνο ό,τι δήλωσε ο χρήστης (typedPropertyFacts).
+  async function handleSave(){const own=typedPropertyFacts({propValue,sqm,propType,area},start,start.sqmKnown);setSaving(true);try{await onSaveLoan({bank:bankName.trim(),loan_type:loanType,amount:LA,property_value:own.value,rate:effRate,rate_type:rateType,years:Y,start_date:startDate,status:'active',notes:own.notes})}finally{setSaving(false)}}
 
   // ── Ημερομηνία δόσης i (1..n) με βάση την έναρξη ──────────────────────────────
   // 02.10.2026: ήταν `new Date(έτος, μήνας + i, μέρα)`, που για έναρξη 31.8

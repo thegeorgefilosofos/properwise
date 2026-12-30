@@ -64,9 +64,23 @@ function updatePlan(table: string): string | undefined {
 // πίνακας /paketa θα υπόσχεται άλλο από αυτό που ανοίγει η καρτέλα.
 const CRM = requiredPlanForTab('clients')
 eq('καρτέλα και δυνατότητα «Πελατολόγιο»: ίδιο πακέτο', requiredPlanForFeature('clients'), CRM)
-for (const t of ['clients', 'client_notes', 'client_documents', 'client_stays']) {
+for (const t of ['client_notes', 'client_documents']) {
   eq(`${t}: εισαγωγή με το πακέτο της καρτέλας`, insertPlan(t), CRM)
   eq(`${t}: ενημέρωση με το πακέτο της καρτέλας`, updatePlan(t), CRM)
+}
+eq('clients: ενημέρωση με το πακέτο της καρτέλας', updatePlan('clients'), CRM)
+// Η ΕΙΣΑΓΩΓΗ ΤΗΣ ΠΛΑΤΦΟΡΜΑΣ ΣΕ ΚΑΘΕ ΠΑΚΕΤΟ (20261230236000): μόνο ο ανώνυμος επισκέπτης
+// του καναλιού και οι διαμονές του. Τα ονόματα είναι αυτά που γράφει το strImport.ts.
+{
+  const sql = latestWith('create policy plan_ins_client_stays on public.client_stays')
+  const names = /select p_name in \(([^)]*)\)/.exec(sql)?.[1] ?? ''
+  const src = readFileSync('lib/data/strImport.ts', 'utf8')
+  const used = [...(/const CHANNEL_CLIENT[^{]*\{([^}]*)\}/.exec(src)?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1])
+  eq('clients: εισαγωγή με το πακέτο ή ο ανώνυμος του καναλιού',
+    sql.includes(`>= public.plan_rank('${CRM}')\n    or (type = 'client' and private.is_channel_client_name(full_name) and afm is null and phone is null and email is null));`), true)
+  eq('client_stays: εισαγωγή και ενημέρωση με το πακέτο ή του καναλιού',
+    sql.split(`>= public.plan_rank('${CRM}') or private.is_channel_stay(client_id))`).length - 1, 3)
+  eq('τα ονόματα του καναλιού είναι του κώδικα', used.length > 0 && used.every(n => names.includes(`'${n}'`)), true)
 }
 
 // ── Η ΟΜΑΔΑ ────────────────────────────────────────────────────────────────

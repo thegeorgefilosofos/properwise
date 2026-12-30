@@ -3,7 +3,7 @@
 // Η ΟΘΟΝΗ ΤΟΥ ΠΕΛΑΤΗ ΣΤΗΝ ΠΥΛΗ: ό,τι υπολογιζόταν μέσα στο JSX βγαίνει εδώ και
 // δοκιμάζεται. Οι δαπάνες ανά κατηγορία (ήταν reduce μέσα στο map της σελίδας),
 // το ποσό όπως επικολλάται στο TAXISnet και οι στήλες του πίνακα ανά ακίνητο.
-import { expensesByCategory, taxisAmount, propertyRows, afmChangedLine, NO_CATEGORY } from './portalView';
+import { expensesByCategory, taxisAmount, propertyRows, afmChangedLine, clientCounts, answeredLabel, NO_CATEGORY } from './portalView';
 import { propertyLines, statementTotals, type PortalProperty } from './statement';
 
 let pass = 0, fail = 0;
@@ -19,6 +19,14 @@ const cats = expensesByCategory([
 ok('μεγαλύτερη πρώτη', cats[0][0] === 'Ασφάλιστρα');
 ok('άθροισμα στο λεπτό, όχι 100.30000000000001', cats[1][0] === 'Συντήρηση' && cats[1][1] === 100.3);
 ok('κενή κατηγορία γίνεται «Χωρίς κατηγορία»', cats[2][0] === NO_CATEGORY && cats[2][1] === 5);
+ok('ο κωδικός λογαριασμού ενώνεται με τη λέξη της δαπάνης', JSON.stringify(expensesByCategory([
+  { category: 'electricity', amount: 45.5, date: '' }, { category: 'Ρεύμα', amount: 120.4, date: '' },
+])) === JSON.stringify([['Ρεύμα', 165.9]]));
+const count = (t: number, g: number) => clientCounts(t, g).join(' · ').replace(/\u00a0/g, ' ');
+ok('έξι με κενά: κανένα «κανένας» και κανένα μηδέν', count(6, 6) === '6 πελάτες · 6 με ελλείψεις');
+ok('μερικοί έτοιμοι', count(3, 2) === '3 πελάτες · 2 με ελλείψεις · 1 έτοιμος');
+ok('ένας, έτοιμος', count(1, 0) === '1 πελάτης · 1 έτοιμος');
+ok('η απάντηση με ημερομηνία', answeredLabel('done', '30/12/2026') === 'Απάντησε στις 30/12/2026');
 ok('κενή λίστα', expensesByCategory([]).length === 0);
 ok('ίσα ποσά: αλφαβητικά, σταθερή σειρά', (() => {
   const t = expensesByCategory([{ category: 'Ρεύμα', amount: 10, date: '' }, { category: 'Νερό', amount: 10, date: '' }]);

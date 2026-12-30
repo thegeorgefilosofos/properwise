@@ -7,7 +7,7 @@
 // μήνυμα υπάρχει μόνο στα ελληνικά. Φτάνει με το λεξικό της οθόνης (appEn).
 // ═══════════════════════════════════════════════════════════════════════════
 import { captureError, worthReporting } from '@/lib/observability/report';
-import { isPlanRequired } from '@/lib/core/dbError';
+import { isPlanRequired, teamRefusalOf } from '@/lib/core/dbError';
 import { PASSWORD_MIN_LENGTH } from '@/lib/auth/password';
 
 export const BY_CODE_EN: Record<string, string> = {
@@ -43,9 +43,18 @@ const BY_TEXT_EN: [RegExp, string][] = [
 export const PLAN_REQUIRED_EN = 'This action opens on a higher plan.';
 export const RETRY_EN = 'Try again.';
 
+/** Οι αρνήσεις της ομάδας, ίδιες με το lib/core/dbError.ts. */
+const TEAM_SAY_EN: Record<string, string> = {
+  team_read_only: 'You can only view this team property.',
+  team_no_insert: 'Only the owner can add new entries to a team property.',
+  team_owner_only: 'Only the property’s owner can change this.',
+};
+
 /** Ο λόγος στα αγγλικά, ή `null` όταν δεν αναγνωρίζεται. */
 export function dbReasonEn(e: unknown): string | null {
   if (isPlanRequired(e)) return PLAN_REQUIRED_EN;
+  const team = TEAM_SAY_EN[teamRefusalOf(e) ?? ''];
+  if (team) return team;
   const d = e && typeof e === 'object' ? (e as { code?: string | null; message?: string | null; details?: string | null }) : { message: typeof e === 'string' ? e : null };
   const code = (d.code ?? '').toString().trim();
   if (code && BY_CODE_EN[code]) return BY_CODE_EN[code];
@@ -57,7 +66,7 @@ export function dbReasonEn(e: unknown): string | null {
 
 /** «Τι δεν έγινε. Γιατί.» στα αγγλικά: `failedEn('The language didn’t change', error)`. */
 export function failedEn(what: string, e?: unknown): string {
-  if (e !== undefined && worthReporting(e)) captureError(e, { failed: what });
+  if (e !== undefined && !teamRefusalOf(e) && worthReporting(e)) captureError(e, { failed: what });
   return `${what.trim().replace(/[.:·]+$/, '')}. ${dbReasonEn(e) ?? RETRY_EN}`;
 }
 

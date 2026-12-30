@@ -1,0 +1,76 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// ΤΟ ΜΙΣΘΩΜΑ ΤΗΣ ΧΡΟΝΙΑΣ: ΜΟΝΟ ΟΙ ΜΗΝΕΣ ΤΗΣ ΜΙΣΘΩΣΗΣ
+// ─────────────────────────────────────────────────────────────────────────
+// ΜΕΤΡΗΜΕΝΟ (εικονικοί πελάτες, 30/12/2026). Η βάση του φόρου ήταν το μίσθωμα × 12,
+// όποτε κι αν άρχισε η μίσθωση: από 01/03 με 550,50€ η Επισκόπηση έγραφε έσοδα
+// 6.606,00€ και φόρο 941,36€ αντί για 5.505,00€ και 784,46€. Με έναρξη τον
+// επόμενο χρόνο έγραφε και πάλι δώδεκα μήνες.
+//
+// ΤΟ ΔΕΔΟΥΛΕΥΜΕΝΟ ΤΟΥ ΕΤΟΥΣ, όπως το δηλώνει το Ε2 (βλ. taxIncome.ts):
+//   1. κάθε δόση του έτους, πληρωμένη ή όχι, με το δικό της ποσό. Έτσι η αύξηση
+//      μέσα στη χρονιά και ο προηγούμενος ενοικιαστής μετρούν με ό,τι οφειλόταν·
+//   2. οι μήνες της μίσθωσης χωρίς δόση ακόμη (οι επόμενοι), με το σημερινό
+//      μίσθωμα και μόνο από την έναρξη ως τη λήξη.
+// ═══════════════════════════════════════════════════════════════════════════
+import { rentIncomeOf } from '@/lib/rent/split';
+import { roundHalfUp } from '@/lib/core/money';
+import { instalmentStep, type IncomeRent } from '@/lib/income/propertyIncome';
+
+export interface LeaseSpan {
+  monthly: number;
+  /** ISO. Χωρίς έναρξη, από τον Ιανουάριο. */
+  start?: string | null;
+  /** ISO. Χωρίς λήξη, ως τον Δεκέμβριο. */
+  end?: string | null;
+}
+
+const DAY = /^(\d{4})-(\d{2})-(\d{2})/;
+const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+/**
+ * Ο τελευταίος μισθωτικός μήνας, ως «έτος × 12 + μήνας − 1». Μίσθωση από 15/12 ως 14/12
+ * έχει δώδεκα μήνες, όχι δεκατρείς: νέος μήνας αρχίζει μόνο αν η ημέρα της έναρξης
+ * πέφτει ΠΡΙΝ από τη λήξη. Ισχύει και για λήξη γραμμένη στην ίδια ημέρα («01/10»).
+ */
+export function lastLeaseMonth(start: string, end: string): number | null {
+  const s = DAY.exec(start), e = DAY.exec(end);
+  if (!s || !e) return null;
+  const from = Number(s[1]) * 12 + Number(s[2]) - 1;
+  const to = Number(e[1]) * 12 + Number(e[2]) - 1;
+  const starts = Math.min(Number(s[3]), lastDay(Number(e[1]), Number(e[2])));
+  return Math.max(from, Number(e[3]) > starts ? to : to - 1);
+}
+
+/** Οι μήνες (1 έως 12) του έτους που πιάνει μία μίσθωση. */
+export function leaseMonthsOf(l: LeaseSpan, year: number): number[] {
+  const s = DAY.exec(l.start ?? '');
+  const from = s ? Number(s[1]) * 12 + Number(s[2]) - 1 : year * 12;
+  const e = DAY.exec(l.end ?? '');
+  const to = !e ? year * 12 + 11 : (s ? lastLeaseMonth(l.start as string, l.end as string) : Number(e[1]) * 12 + Number(e[2]) - 1) ?? year * 12 + 11;
+  const out: number[] = [];
+  for (let k = Math.max(from, year * 12); k <= Math.min(to, year * 12 + 11); k++) out.push((k % 12) + 1);
+  return out;
+}
+
+/** Το μίσθωμα που αναλογεί στο έτος, όλου του ακινήτου. */
+export function leaseYearIncome(i: { rents: readonly IncomeRent[]; leases: readonly LeaseSpan[]; year: number }): number {
+  const rents = i.rents.filter(r => (r.period_year ?? i.year) === i.year);
+  const monthOf = (r: IncomeRent) => Number(r.period_month) || 0;
+  const step = instalmentStep(rents.map(monthOf));
+  const covered = new Set<number>();
+  let sum = 0;
+  for (const r of rents) {
+    const amount = rentIncomeOf(r);
+    sum += amount;
+    // Μία μόνο τριμηνιαία δόση στο έτος δεν δείχνει βήμα: το λέει το ποσό της.
+    const times = i.leases.map(l => amount / l.monthly).find(k => Math.abs(k - 2) < 0.01 || Math.abs(k - 3) < 0.01);
+    const span = Math.max(step, times ? Math.round(times) : 1);
+    const m = monthOf(r);
+    if (m >= 1) for (let k = m; k < m + span && k <= 12; k++) covered.add(k);
+  }
+  for (const l of i.leases) {
+    if (!(l.monthly > 0)) continue;
+    sum += l.monthly * leaseMonthsOf(l, i.year).filter(m => !covered.has(m)).length;
+  }
+  return roundHalfUp(sum, 2);
+}

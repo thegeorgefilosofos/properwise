@@ -1,4 +1,6 @@
 'use client';
+import { MoveOutModal } from './TenantEnd';
+import { RENT_WORDS } from './rentWords';
 import { overdueRentOf } from '@/lib/rent/due';
 
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
@@ -7,13 +9,14 @@ import { ensureDpa } from '@/lib/legal/dpa';
 import * as properties from '@/lib/data/properties';
 import * as tenantStore from '@/lib/data/tenants';
 import * as rentStore from '@/lib/data/rent';
-import { afterTenantSaved, afterTenantLeft, afterTenantDeleted } from './tenantSaved';
+import { afterTenantSaved, afterTenantLeft, afterTenantDeleted, markPastPaid } from './tenantSaved';
 import {
   s,
   fmt,
   fmtD,
   daysLeft,
   calcEnd,
+  leaseTermOf,
   ServicesEditor,
   serviceLinesFrom,
   LEASE_LABELS,
@@ -307,7 +310,19 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const fieldNote=(k:TenantFieldKey)=>fieldErr?.field===k
     ? <div role="alert" style={{ marginTop:6, color:'var(--negative)', fontSize:'var(--fs-base)', fontFamily:T.font.sans, fontWeight:500, lineHeight:1.45 }}>{fieldErr.msg}</div>
     : null;
-  const sf=<K extends keyof TenantForm>(k:K,v:TenantForm[K])=>{ setForm(f=>({...f,[k]:v})); if(fieldErr?.field===k) setFieldErr(null); };
+  // Η ΛΗΞΗ ΑΛΛΑΖΕΙ ΜΟΝΟ ΟΤΑΝ Ο ΧΡΗΣΤΗΣ ΑΛΛΑΞΕΙ ΕΝΑΡΞΗ Ή ΔΙΑΡΚΕΙΑ. Βγαινε κατά την απόδοση από
+  // κάθε αλλαγή της φόρμας, άρα και από το άνοιγμά της: η «Επεξεργασία» για ένα ΑΦΜ έγραφε
+  // λήξη 01/06/2027 πάνω στην 31/05/2029 που είχε ο ιδιοκτήτης. Και η λήξη που γράφεται με
+  // το χέρι ξαναβρίσκει τη διάρκειά της, ώστε οι δύο να μη διαφωνούν ποτέ.
+  const sf=<K extends keyof TenantForm>(k:K,v:TenantForm[K])=>{
+    setForm(f=>{
+      const n={...f,[k]:v};
+      if((k==='lease_start'||k==='lease_type'||k==='custom_lease_days')&&n.lease_start&&n.lease_type&&n.lease_type!=='custom') n.lease_end=calcEnd(n.lease_start,n.lease_type as LeaseType,n.custom_lease_days);
+      if(k==='lease_end'&&n.lease_start&&n.lease_end&&n.lease_end>n.lease_start) Object.assign(n,leaseTermOf(n.lease_start,n.lease_end));
+      return n;
+    });
+    if(fieldErr?.field===k) setFieldErr(null);
+  };
   // Έγγραφα που ανέβηκαν μέσα από τη φόρμα (property-files + property_documents).
   const [formDocs,setFormDocs]=useState<{id:string;file_name:string;tag:'id'|'lease'}[]>([]);
   const [docBusy,setDocBusy]=useState(false);
@@ -317,17 +332,6 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   // Ντοσιέ (drawer)
   const [openId,setOpenId]=useState<string|null>(null);
   const [dossierTab,setDossierTab]=useState<DossierTab>('overview');
-
-  // Η ΛΗΞΗ ΒΓΑΙΝΕΙ ΑΠΟ ΤΗΝ ΕΝΑΡΞΗ ΚΑΙ ΤΟΝ ΤΥΠΟ, ΚΑΤΑ ΤΗΝ ΑΠΟΔΟΣΗ. Ηταν effect:
-  // ο χρήστης που διάλεγε «τριετία» έβλεπε για ένα καρέ την ΠΑΛΙΑ ημερομηνία
-  // λήξης δίπλα στον νέο τύπο, σε φόρμα που καταλήγει σε συμφωνητικό.
-  const leaseKey=`${form.lease_start}|${form.lease_type}|${form.custom_lease_days}`;
-  const [leaseSeen,setLeaseSeen]=useState(leaseKey);
-  if(leaseKey!==leaseSeen){
-    setLeaseSeen(leaseKey);
-    if(form.lease_start&&form.lease_type&&form.lease_type!=='custom')
-      sf('lease_end',calcEnd(form.lease_start,form.lease_type as LeaseType,form.custom_lease_days));
-  }
 
   const askNew=useRef(openNew);
   const tellOpened=useRef(onNewOpened);
@@ -653,15 +657,23 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
     const instErr=await afterTenantSaved(supabase,savedRow,propertyId,userId,dueDay);
     if(instErr) notifyError(E?E.toast.noInstallments(instErr):`Ο ενοικιαστής αποθηκεύτηκε, αλλά οι δόσεις ενοικίου δεν δημιουργήθηκαν. ${instErr}`);
     setSaving(false);setIsForm(false);
+    // Η ΜΙΣΘΩΣΗ ΤΡΕΧΕΙ ΗΔΗ: ό,τι ρωτά η σύντομη φόρμα, ρωτά και η πλήρης. Χωρίς αυτό μια
+    // τριετία έμπαινε με 17.760€ ληξιπρόθεσμα που είχαν πληρωθεί εδώ και καιρό.
+    if(!editId&&savedTenant?.id&&!instErr&&form.lease_start&&form.lease_start.slice(0,7)<todayISO().slice(0,7)){
+      const Q=W?.tenant;
+      const allPaid=await confirmDialog(Q?Q.paidQ:RENT_WORDS.paidQ,{ confirmLabel:Q?Q.paidYes:RENT_WORDS.paidYes, cancelLabel:Q?Q.paidNo:RENT_WORDS.paidNo });
+      if(allPaid&&(await markPastPaid(supabase,savedTenant.id,todayISO()))===null) notifyError(Q?Q.notMarked:RENT_WORDS.notMarked);
+    }
     notifyOk(E?(editId?E.toast.saved:E.toast.added):editId?'Αποθηκεύτηκε':'Ο ενοικιαστής προστέθηκε');
     await refresh();
   };
 
-  const markMovedOut=async(t:Tenant)=>{
-    if(!(await (E?confirmDialog(E.ask(E.toast.moveOut(t.full_name),'Mark as moved out')):confirmDialog(`Σήμανση αποχώρησης για «${t.full_name}»; Θα μεταφερθεί στους προηγούμενους ενοικιαστές.`,{confirmLabel:'Σήμανση αποχώρησης'})))) return;
-    const out=todayISO();
+  const W=useAppEn('wizard');
+  const [leaving,setLeaving]=useState<Tenant|null>(null);
+  const markMovedOut=async(t:Tenant,out:string)=>{
     if(!await sv('Η αποχώρηση δεν καταχωρήθηκε','moveOutNotRecorded', tenantStore.markPast(supabase,t.id,out))) return;
     await afterTenantLeft(supabase,t,out,propertyId,userId);
+    setLeaving(null);
     notify(E?E.toast.movedOut:'Ο ενοικιαστής μεταφέρθηκε στο ιστορικό'); void refresh();
   };
   const delTenant=async(t:Tenant)=>{
@@ -780,6 +792,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   return (
     <div style={{ fontFamily:T.font.sans, color:'var(--text-primary)' }}>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+      {leaving&&<MoveOutModal name={leaving.full_name} leaseStart={leaving.lease_start} onClose={()=>setLeaving(null)} onSave={d=>markMovedOut(leaving,d)}/>}
 
       {error&&<div style={{ background:'var(--negative-dim)', border:'1px solid var(--negative-border)', borderLeft:'3px solid var(--negative)', borderRadius:T.radius.inner, padding:'11px 18px', marginBottom:14, color:'var(--negative)', fontSize: 'var(--fs-base)', fontFamily:T.font.sans, fontWeight:500, display:'flex', justifyContent:'space-between', alignItems:'center' }}><span>{error}</span><IconBtn label={E?E.closeError:'Κλείσιμο μηνύματος σφάλματος'} tone="danger" onClick={()=>setError(null)}><span style={{ fontSize:18, lineHeight:1 }}>×</span></IconBtn></div>}
 
@@ -985,7 +998,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
               <div className="tn-acts tn-acts-head">
                 <Btn variant="secondary" onClick={()=>openEditForm(dc)}>{E?E.dossier.edit:'Επεξεργασία'}</Btn>
                 {onStartHandover&&<Btn variant="secondary" onClick={()=>onStartHandover(dc.full_name||'', dc.phone||'', isPastTenant(dc)?'check_out':'check_in')}>{E?E.dossier.handover:'Πρωτόκολλο'}</Btn>}
-                {!isPastTenant(dc)&&<Btn variant="secondary" onClick={()=>markMovedOut(dc)}>{E?E.dossier.movedOut:'Αποχώρησε'}</Btn>}
+                {!isPastTenant(dc)&&<Btn variant="secondary" onClick={()=>setLeaving(dc)}>{E?E.dossier.movedOut:'Αποχώρησε'}</Btn>}
               </div>
             </div>
 
@@ -1105,7 +1118,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
             <SectionTitle>{E?E.form.who:'Ποιος είναι ο ενοικιαστής'}</SectionTitle>
             <div className="form-row form-row-3">
               {show('tenant.full_name')&&<div id={tenantFieldId('full_name')}><TextInput label={`${lab('tenant.full_name')} *`} labelInfo={why('tenant.full_name')} value={form.full_name} onChange={v=>sf('full_name',v)}/>{fieldNote('full_name')}</div>}
-              {show('tenant.afm')&&<TextInput label={lab('tenant.afm')} labelInfo={why('tenant.afm')} value={form.afm} onChange={v=>sf('afm',v)}/>}
+              {show('tenant.afm')&&<div id={tenantFieldId('afm')}><TextInput label={lab('tenant.afm')} labelInfo={why('tenant.afm')} value={form.afm} onChange={v=>sf('afm',v)} inputMode="numeric"/>{fieldNote('afm')}</div>}
               {show('tenant.phone')&&<TextInput label={lab('tenant.phone')} labelInfo={why('tenant.phone')} value={form.phone} onChange={v=>sf('phone',v)}/>}
             </div>
 
@@ -1172,7 +1185,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
               {/* Η ΛΗΞΗ ΕΙΧΕ ΤΟ «ΓΙΑΤΙ» ΤΗΣ ΕΝΑΡΞΗΣ. Δύο πεδία δίπλα δίπλα, το
                   ίδιο κείμενο πίσω από τα δύο κυκλάκια· το ένα από τα δύο
                   έλεγε πράγμα που δεν αφορούσε το πεδίο του. */}
-              {show('tenant.lease_end')&&<DatePicker label={lab('tenant.lease_end')} labelInfo={why('tenant.lease_end')} value={form.lease_end} onChange={v=>sf('lease_end',v)}/>}
+              {show('tenant.lease_end')&&<div id={tenantFieldId('lease_end')}><DatePicker label={lab('tenant.lease_end')} labelInfo={why('tenant.lease_end')} value={form.lease_end} onChange={v=>sf('lease_end',v)}/>{fieldNote('lease_end')}</div>}
               {/* Η ΣΥΝΤΟΜΟΓΡΑΦΙΑ ΔΕΝ ΕΙΝΑΙ ΕΛΛΗΝΙΚΑ. Το «ημ.» απέφευγε την ερώτηση «ένα ή
                    πολλά;» και διαβαζόταν ως σύμβολο. Και η ετικέτα έλεγε ήδη «Ημέρες»,
                    δηλαδή η ίδια λέξη δύο φορές στο ίδιο πεδίο. */}

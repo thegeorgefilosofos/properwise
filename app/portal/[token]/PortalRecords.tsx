@@ -15,6 +15,7 @@
 // Ουδέτερη φωνή, χωρίς «σου» (docs/org/fonitiko-yfos.md).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { payMethodIn } from '@/lib/rent/payMethods';
 import { useState, type ReactNode } from 'react';
 import { Download, FileText } from 'lucide-react';
 import { IconBtn, Badge, InfoBanner } from '@/components/Theme';
@@ -43,7 +44,7 @@ const words = (en?: typeof PORTAL_RECORDS_EN): Words => (en ?? PORTAL_RECORDS_EL
 // γραμμής. Από κάτω η ημερομηνία και ο τρόπος, όπως τα κατέγραψε ο ιδιοκτήτης.
 export function PaidHistory({ paid, receiptCtx, receiptWords, en, money, short, monthOf, order }: Common & {
   paid: PaidItem[];
-  receiptCtx: { propertyName: string; address: string | null; tenantName: string | null };
+  receiptCtx: { propertyName: string; address: string | null; tenantName: string | null; landlord?: string | null };
   receiptWords?: ReceiptWords;
 }) {
   const W = words(en);
@@ -78,7 +79,7 @@ export function PaidHistory({ paid, receiptCtx, receiptWords, en, money, short, 
                 <div className="tp-item-main">
                   <span className="tp-item-title">{period}</span>
                   {(p.paid_on || p.method) && (
-                    <span className="tp-item-meta">{[p.paid_on ? short(p.paid_on) : '', p.method ?? ''].filter(Boolean).join(' · ')}</span>
+                    <span className="tp-item-meta">{[p.paid_on ? short(p.paid_on) : '', p.method ? payMethodIn(p.method, receiptWords?.methods) : ''].filter(Boolean).join(' · ')}</span>
                   )}
                 </div>
                 <span className="tp-item-amount tp-num">{money(p.amount)}</span>

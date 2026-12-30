@@ -20,7 +20,7 @@ import { reportHead, reportHeader, reportDisclaimer, openReportAsync, rEsc, rDat
 import { INK, INK_FAINT, INK_MUTED, PAPER_ALT, RULE } from '@/lib/print/ink'
 import { athensToday } from '@/lib/core/time'
 import { CONDITIONS, CONDITION_COLOR, conditionLabel, type InventoryItem, type InventoryHandover, type HandoverIntent } from './model'
-import { fmtDate } from './calc'
+import { fmtDate, handoverNotes } from './calc'
 import { Badge, SectionLabel, labelStyle } from './Bits'
 import { MSG, SAY, failed } from '@/lib/core/dbError'
 import { useAppEn } from '@/lib/i18n/appEn'
@@ -37,8 +37,16 @@ const HANDOVER_CSS = `
   table.grid td{padding:8px;border:1px solid ${RULE};color:${INK_MUTED};font-size:12px}
   .shot{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid ${RULE}}
   .shot-at{font-size: 11px;color:${INK_FAINT}}
+  .hnotes{margin-top:18px;font-size:12px;line-height:1.6;color:${INK_MUTED};white-space:pre-line}
   .sig{margin-top:48px;display:flex;gap:60px;break-inside:avoid}
   .sig-box{flex:1;border-top:2px solid ${INK};padding-top:8px;font-size:11px;color:${INK_MUTED}}
+`
+
+// Στα 390 το όνομα έδειχνε «Κλι…» και οι παρατηρήσεις είχαν 28 εικονοστοιχεία: τέσσερις
+// στήλες σε πλάτος για δύο. Στο τηλέφωνο κατάσταση και παρατηρήσεις παίρνουν δική τους σειρά.
+const ROW_CSS = `
+  .hov-row{display:grid;grid-template-columns:44px minmax(0,1.4fr) 150px minmax(0,1.6fr);gap:14px;align-items:center}
+  @media (max-width:640px){.hov-row{grid-template-columns:44px minmax(0,1fr);gap:10px 12px}.hov-row>:nth-child(n+3){grid-column:1/-1;min-width:0}}
 `
 
 // Πλέγμα καρτών με φωτογραφία: η έκθεση προς τον ασφαλιστή είναι φωτογραφική
@@ -53,7 +61,8 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
   const [type,setType] = useState<'check_in'|'check_out'>('check_in')
   const [tenantName,setTenantName] = useState(''); const [tenantPhone,setTenantPhone] = useState('')
   const [handoverDate,setHandoverDate] = useState(''); const [notes,setNotes] = useState('')
-  const nameId = useId(); const phoneId = useId(); const notesId = useId()
+  const [meters,setMeters] = useState(''); const [keys,setKeys] = useState('')
+  const nameId = useId(); const phoneId = useId(); const notesId = useId(); const metersId = useId(); const keysId = useId()
   const [itemConds,setItemConds] = useState<Record<string,{condition:string;notes:string;photo?:string}>>({})
   const [saving,setSaving] = useState(false)
   const [uploadingId,setUploadingId] = useState<string|null>(null)
@@ -99,7 +108,9 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
   }
   // Prefill από deep-link (καρτέλα ενοικιαστή): άνοιξε νέο πρωτόκολλο με το
   // όνομα, το τηλέφωνο και τον τύπο έτοιμα.
-  const [seedSeen,setSeedSeen]=useState<number|null>(seed?.n??null)
+  // Ξεκινά κενό: η καρτέλα προσαρτάται μαζί με τα στοιχεία και με `seed.n` εδώ η
+  // προσυμπλήρωση δεν έτρεχε ποτέ.
+  const [seedSeen,setSeedSeen]=useState<number|null>(null)
   if(seed&&seed.n!==seedSeen){
     setSeedSeen(seed.n)
     setMode('new')
@@ -112,9 +123,9 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
     setSaving(true)
     const nowIso=new Date().toISOString()
     const snap = items.map(i=>({item_id:i.id,name:i.name,category:i.category,condition_at_handover:itemConds[i.id]?.condition||i.condition,condition_notes:itemConds[i.id]?.notes||'',photo_url:i.photo_url||'',condition_photo:itemConds[i.id]?.photo||'',captured_at:itemConds[i.id]?.photo?nowIso:''}))
-    const {error} = await supabase.from('inventory_handovers').insert({property_id:propertyId,user_id:userId,handover_type:type,tenant_name:tenantName,tenant_phone:tenantPhone,handover_date:handoverDate||athensToday(),notes,items_snapshot:snap})
+    const {error} = await supabase.from('inventory_handovers').insert({property_id:propertyId,user_id:userId,handover_type:type,tenant_name:tenantName,tenant_phone:tenantPhone,handover_date:handoverDate||athensToday(),notes:handoverNotes({meters,keys,notes}),items_snapshot:snap})
     if(error){notifyError((IV && X ? X.failed(IV.theHandoverRecordWasn, error) : failed('Το πρωτόκολλο δεν αποθηκεύτηκε', error)));setSaving(false);return}
-    setMode('list');onSaved();setSaving(false)
+    setNotes('');setMeters('');setKeys('');setMode('list');onSaved();setSaving(false)
   }
   // ΤΟ ΠΡΩΤΟΚΟΛΛΟ ΕΙΝΑΙ ΕΝΤΥΠΟ ΠΟΥ ΥΠΟΓΡΑΦΕΤΑΙ, άρα κρατά πλέγμα με περιγράμματα
   // αντί για το ύφος λογιστικής κατάστασης — αυτό είναι πραγματική διαφορά
@@ -136,9 +147,10 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
       + `
     <h1>${rEsc(h.tenant_name)}</h1>
     <div class="sub">${[h.tenant_phone, fmtDate(h.handover_date)].filter(Boolean).map(x=>rEsc(String(x))).join(' · ')}</div>
-    <table class="grid"><thead><tr><th>Αντικείμενο</th><th>Κατηγορία</th><th>Κατάσταση</th><th>Παρατηρήσεις</th><th>Φωτογραφία κατάστασης</th></tr></thead><tbody>
+    ${snap.length?`<table class="grid"><thead><tr><th>Αντικείμενο</th><th>Κατηγορία</th><th>Κατάσταση</th><th>Παρατηρήσεις</th><th>Φωτογραφία κατάστασης</th></tr></thead><tbody>
     ${snap.map(s=>`<tr><td>${rEsc(s.name)}</td><td>${rEsc(s.category)}</td><td>${rEsc(conditionLabel(s.condition_at_handover))}</td><td>${rEsc(s.condition_notes||ABSENT)}</td><td>${s.condition_photo&&urls[s.condition_photo]?`<img src="${rEsc(urls[s.condition_photo])}" class="shot"/>${s.captured_at?`<br><span class="shot-at">${rEsc(fmtDate(s.captured_at))}</span>`:''}`:s.condition_photo?'Η φωτογραφία δεν φορτώθηκε· άνοιξε ξανά την εκτύπωση':rEsc(ABSENT)}</td></tr>`).join('')}
-    </tbody></table>
+    </tbody></table>`:''}
+    ${h.notes?`<div class="hnotes">${rEsc(h.notes)}</div>`:''}
     <div class="sig"><div class="sig-box">Υπογραφή ιδιοκτήτη</div><div class="sig-box">Υπογραφή ενοικιαστή</div><div class="sig-box">Ημερομηνία</div></div>
     ${reportDisclaimer('Πρωτόκολλο παράδοσης και παραλαβής εξοπλισμού. Ισχύει με τις υπογραφές και των δύο μερών.')}
     </div></body></html>`
@@ -221,7 +233,7 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
   }
   if(mode==='new') return (
     <div style={{display:'flex',flexDirection:'column',gap:20}}>
-      <style>{`@keyframes invSpin{to{transform:rotate(360deg)}}`}</style>
+      <style>{`@keyframes invSpin{to{transform:rotate(360deg)}}${ROW_CSS}`}</style>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
         <p style={{fontSize:18,fontWeight:400,fontFamily:T.font.sans,color:'var(--text-primary)'}}>{IV ? IV.newHandoverRecord2 : 'Νέο πρωτόκολλο παράδοσης'}</p>
         <Btn variant="secondary" onClick={()=>setMode('list')}>{IV ? IV.back2 : 'Πίσω'}</Btn>
@@ -245,14 +257,17 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
         <div><label htmlFor={nameId} style={labelStyle}>{IV ? IV.fullName : 'Ονοματεπώνυμο *'}</label><TextInput id={nameId} value={tenantName} onChange={setTenantName} placeholder={IV ? IV.exampleIoannisPapadopoulos : 'Παράδειγμα: Ιωάννης Παπαδόπουλος'}/></div>
         <div><label htmlFor={phoneId} style={labelStyle}>{IV ? IV.phone : 'Τηλέφωνο'}</label><TextInput id={phoneId} value={tenantPhone} onChange={setTenantPhone} placeholder="6912345678"/></div>
         <div><label style={labelStyle}>{IV ? IV.date2 : 'Ημερομηνία'}</label><DatePicker value={handoverDate} onChange={setHandoverDate}/></div>
+        <div><label htmlFor={metersId} style={labelStyle}>{IV ? IV.meterReadings : 'Ενδείξεις μετρητών'}</label><TextInput id={metersId} value={meters} onChange={setMeters} placeholder={IV ? IV.meterExample : 'Ρεύμα 12345, νερό 678'}/></div>
+        <div><label htmlFor={keysId} style={labelStyle}>{IV ? IV.keys : 'Κλειδιά'}</label><TextInput id={keysId} value={keys} onChange={setKeys} placeholder={IV ? IV.keysExample : '2 εισόδου, 1 αποθήκης'}/></div>
         <div><label htmlFor={notesId} style={labelStyle}>{IV ? IV.notes : 'Σημειώσεις'}</label><TextInput dictation id={notesId} value={notes} onChange={setNotes} placeholder={IV ? IV.generalRemarks : 'Γενικές παρατηρήσεις…'}/></div>
       </div>
-      <div>
+      {/* Ακίνητο χωρίς έπιπλα: το πρωτόκολλο γράφει μετρητές, κλειδιά και σημειώσεις. */}
+      {items.length>0&&<div>
         <SectionLabel label={IV ? IV.conditionOfItems : 'Κατάσταση αντικειμένων'} right={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{items.length}{IV ? IV.items5 : ' αντικείμενα'}</span>}/>
         <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily:T.font.sans,margin:'-4px 0 10px',lineHeight:1.5}}>{IV ? IV.tapTheThumbnailTo : 'Πάτησε τη μικρογραφία για να τραβήξεις '}<strong style={{color:'var(--text-secondary)'}}>{IV ? IV.photoOfTheCurrent : 'φωτογραφία της τρέχουσας κατάστασης'}</strong>{IV ? IV.itSTimeStamped : ', χρονοσφραγίζεται και μπαίνει στο εκτυπώσιμο πρωτόκολλο ως απόδειξη.'}</p>
         <div style={{display:'flex',flexDirection:'column',gap:8}}>
           {items.map(item=>(
-            <div key={item.id} style={{display:'grid',gridTemplateColumns:'44px minmax(0,1.4fr) 150px minmax(0,1.6fr)',gap:14,alignItems:'center',padding:'10px 14px',background:'var(--bg-elevated)',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)'}}>
+            <div key={item.id} className="hov-row" style={{padding:'10px 14px',background:'var(--bg-elevated)',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)'}}>
               {(()=>{const cp=itemConds[item.id]?.photo;const busy=uploadingId===item.id;return (
                 <label title={cp?(IV ? IV.conditionPhotoTapTo : 'Φωτογραφία κατάστασης (πάτησε για αλλαγή)'):(IV ? IV.takeAPhotoOf : 'Τράβα φωτογραφία της τρέχουσας κατάστασης')} style={{position:'relative',width:44,height:44,borderRadius:10,overflow:'hidden',flexShrink:0,cursor:'pointer',display:'block',border:cp?'2px solid var(--accent)':'1px solid var(--border-subtle)'}}>
                   {cp
@@ -275,7 +290,7 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
             </div>
           ))}
         </div>
-      </div>
+      </div>}
       <div style={{display:'flex',justifyContent:'flex-end',gap:10}}>
         <Btn variant="secondary" onClick={()=>setMode('list')}>{IV ? IV.cancel2 : 'Ακύρωση'}</Btn>
         <Btn variant="primary" onClick={handleSave} disabled={saving}>
@@ -321,6 +336,7 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
                     <Btn variant="secondary" onClick={()=>printHandover(h)}>{IV ? IV.print : 'Εκτύπωση'}</Btn>
                   </div>
                 </div>
+                {h.notes&&<p style={{margin:'8px 0 0',marginBottom:bad>0?12:0,fontSize:'var(--fs-xs)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.5,whiteSpace:'pre-line',overflowWrap:'anywhere'}}>{h.notes}</p>}
                 {bad>0&&(
                   <div style={{padding:'8px 12px',background:'var(--negative-dim)',borderRadius: T.radius.chip,border:'1px solid var(--negative-border)'}}>
                     {snap.filter(s=>s.condition_at_handover==='Κακή'||s.condition_at_handover==='Εκτός Λειτουργίας').map((s,i)=>(

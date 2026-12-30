@@ -31,7 +31,7 @@ const wizardMount = page.slice(page.indexOf('{showAddModal&&user&&<AddPropertyWi
 ok('ο οδηγός νέου ακινήτου βρέθηκε στη σελίδα', wizardMount.length > 0);
 ok('το onBulkImport δίνεται χωρίς όρο', /onBulkImport=\{\(\)=>/.test(wizardMount));
 ok('το onBulkImport δεν εξαρτάται από properties.length', !/onBulkImport=\{properties\.length/.test(wizardMount));
-ok('ο οδηγός ξέρει αν υπάρχουν ήδη ακίνητα', /hasProperties=\{properties\.length > 0\}/.test(wizardMount));
+ok('ο οδηγός ξέρει αν υπάρχουν ήδη ακίνητα', /hasProperties=\{ownProperties\.length > 0\}/.test(wizardMount));
 const editMount = page.slice(page.indexOf('{editProperty&&user&&<AddPropertyWizard'));
 ok('η επεξεργασία ακινήτου δεν παίρνει μαζική καταχώρηση', !/onBulkImport/.test(editMount.slice(0, editMount.indexOf('/>}'))));
 ok('στον οδηγό η κάρτα κρύβεται στην επεξεργασία', wizard.includes('{!isEdit && onBulkImport && <BulkImportCard'));

@@ -11,6 +11,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { FLOORS_EN, NOMOI_EN } from '@/lib/i18n/en/app/places';
+import { PROPERTY_TYPES_EN } from '@/lib/i18n/en/app/portfolio';
+import type { PropertyType } from '@/lib/property/types';
 import type { TemplateWords } from '@/app/dashboard/components/sheetTemplate';
 
 const f = APP_FMT;
@@ -274,7 +276,8 @@ export const MYAADE_EN = {
     },
     needsDpa: 'To add tenants you need to accept the data processing agreement.',
     saveFailed: 'The import wasn’t saved. Try again.',
-    commit: 'Save', saving: 'Saving…', finish: 'Done',
+    commit: 'Save', saving: 'Saving…', progress: (done: number, all: number) => `Saving… ${done} of ${all}`,
+    kind: 'Type', kindUnset: 'Not set', kindOf: (t: PropertyType) => PROPERTY_TYPES_EN[t], finish: 'Done',
     saved: 'Saved', nothingNew: 'Nothing new',
     doneText: (d: { created: number; filled: number; tenants: number }) => [
       d.created ? n_(d.created, 'new property', 'new properties') : '',
@@ -293,7 +296,7 @@ export const MYAADE_EN = {
       file: 'PROPERWISE-property-template', sheet: 'Properties',
       title: 'My properties',
       sub: 'One row per property. Fill in any cell that turns yellow.',
-      uses: ['Residential', 'Commercial'], floors: FLOORS_EN, regions: NOMOI_EN, lists: 'Lists',
+      uses: ['Apartment', 'Shop', 'Office', 'Detached house', 'Maisonette', 'Studio', 'Storage room', 'Parking space', 'Plot of land'], floors: FLOORS_EN, regions: NOMOI_EN, lists: 'Lists',
       groups: [
         { title: 'PROPERTY', columns: [
           { field: 'name', header: 'Property', hint: 'A short name, different for each property.', example: 'Kolonaki', error: 'That name is already used. Each property needs its own.' },
@@ -304,7 +307,7 @@ export const MYAADE_EN = {
           { field: 'postcode', header: 'Postcode', hint: 'The 5 digits of the postcode.', example: '10563', error: 'A postcode has 5 digits, for example 10563.' },
           { field: 'floor', header: 'Floor', hint: 'Choose from the list.', example: '3rd floor', error: 'Choose the floor from the list in the cell.' },
           { field: 'sqm', header: 'Size (sqm)', hint: 'Numbers only.', example: '72', error: 'Enter a number only, for example 72.' },
-          { field: 'use', header: 'Use', hint: 'Choose from the list.', example: 'Residential', error: 'Choose the use from the list in the cell.' },
+          { field: 'use', header: 'Use', hint: 'Choose from the list.', example: 'Apartment', error: 'Choose the use from the list in the cell.' },
           { field: 'atak', header: 'ATAK', hint: 'The 11 digits from your E9. Leave blank if you don’t have it.', example: '11 digits', error: 'An ATAK has 11 digits. You’ll find it on your E9.' },
         ] },
         { title: 'TENANT', columns: [

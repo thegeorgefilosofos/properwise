@@ -1629,6 +1629,9 @@ function QuickAdd({ propertyId, userId, seed, onDone }: { propertyId: string; us
   // πουθενά στη χειροκίνητη καταχώρηση. Βλ. AfmField παραπάνω.
   const [afm, setAfm] = useState('');
   const [saving, setSaving] = useState(false);
+  // Ένα αναγνωριστικό ανά άνοιγμα της φόρμας: αν χαθεί η απάντηση, το δεύτερο
+  // πάτημα γράφει στην ίδια γραμμή και δεν φτιάχνει δεύτερη δαπάνη.
+  const [rowId] = useState(() => crypto.randomUUID());
   const first = useRef<HTMLInputElement>(null);
 
   useEffect(() => { first.current?.focus(); }, []);
@@ -1681,7 +1684,7 @@ function QuickAdd({ propertyId, userId, seed, onDone }: { propertyId: string; us
         //
         // Ο πυρήνας (lib/expenses/ledger.ts) ήδη ξέρει τι είναι: απλήρωτος
         // λογαριασμός που μετράει στην ημερομηνία λήξης του.
-        const { error } = await billStore.add(supabase, propertyId, userId, {
+        const { error } = await billStore.addOnce(supabase, propertyId, userId, {
           name: what.trim(),
           amount: amt,
           category: slug || 'other',
@@ -1689,14 +1692,14 @@ function QuickAdd({ propertyId, userId, seed, onDone }: { propertyId: string; us
           paid: false,
           recurring: false,
           ...sharing,
-        });
+        }, rowId);
         if (error) throw error;
       } else {
         // Η ΟΜΑΔΑ ΕΙΝΑΙ ΤΟ ΠΕΔΙΟ ΠΟΥ ΚΡΙΝΕΙ ΤΗΝ ΕΚΠΤΩΣΗ ΚΑΙ ΔΕΝ ΓΡΑΦΟΤΑΝ. Η
         // κύρια, διαφημισμένη διαδρομή καταχώρησης παρήγαγε δαπάνες με κενή
         // ομάδα — που το isGroupDeductible θεωρεί ΜΗ εκπεστέες. Την παράγει
         // πλέον το στρώμα, από την κατηγορία, για κάθε οθόνη το ίδιο.
-        const { error } = await expenseStore.insert(supabase, [{
+        const { error } = await expenseStore.addOnce(supabase, {
           ...expenseStore.row({ propertyId, userId }, {
             description: what.trim(),
             amount: amt,
@@ -1708,7 +1711,7 @@ function QuickAdd({ propertyId, userId, seed, onDone }: { propertyId: string; us
             supplier_afm: afm.trim() ? afmDigits(afm) : null,
           }),
           ...sharing,
-        }]);
+        }, rowId);
         if (error) throw error;
       }
       // Πρώτη δαπάνη: το σκαλί όπου η εφαρμογή παύει να είναι άδεια φόρμα.

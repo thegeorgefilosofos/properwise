@@ -24,6 +24,20 @@ export function grMobileDigits(raw: string | null | undefined): string | null {
   return /^3069\d{8}$/.test(d) ? d : null;
 }
 
+/**
+ * Μοιάζει με τηλέφωνο επαφής; Δέκα ψηφία, διεθνής αριθμός με «+» ή «00», ή
+ * σύντομος αριθμός εξυπηρέτησης έως πέντε ψηφία (166, 11888). Δύο αριθμοί στο ίδιο
+ * πεδίο κρίνονται χωριστά· ό,τι ακολουθεί με γράμματα («εσωτ. 12») δεν μετρά.
+ */
+export function looksLikePhone(raw: string): boolean {
+  const parts = raw.split(/[,;/]/).map(p => p.replace(/\p{L}.*$/u, '').trim()).filter(Boolean);
+  return parts.length > 0 && parts.every(p => {
+    const digits = p.replace(/\D/g, '');
+    if (/^(\+|00)/.test(p)) return digits.length >= 8 && digits.length <= 15;
+    return digits.length === 10 || (digits.length === 12 && digits.startsWith('30')) || (digits.length >= 3 && digits.length <= 5);
+  });
+}
+
 /** Το ίδιο, με «+» μπροστά (για `sms:` και για ανάγνωση). */
 export function grMobileE164(raw: string | null | undefined): string | null {
   const d = grMobileDigits(raw);

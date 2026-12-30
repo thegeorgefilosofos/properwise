@@ -6,7 +6,7 @@
 // όπου ξεκίνησε η εγγραφή. Ο πάροχος έχει ήδη επιβεβαιώσει τη διεύθυνση· λείπει
 // μόνο το κλειδί PKCE του πρώτου προγράμματος. Εδώ κρίνεται ότι αυτή η
 // περίπτωση ξεχωρίζει από την αποτυχία και ότι η συνέχεια δεν χάνεται.
-import { confirmOutcome, confirmLanding, confirmFromQuery, continueOutcome } from './confirmLanding'
+import { confirmOutcome, confirmLanding, confirmFromQuery, continueOutcome, deletedLanding, deletedFromQuery } from './confirmLanding'
 
 let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
@@ -23,6 +23,11 @@ ok('αποτυχία: η γνωστή διεύθυνση, αμετάβλητη',
 ok('αλλού: σύνδεση με θετικό μήνυμα', confirmLanding('elsewhere', '/dashboard') === '/login?confirm=elsewhere')
 ok('αλλού: η συνέχεια ταξιδεύει (ταμείο, οδηγός ΕΝΦΙΑ)',
   confirmLanding('elsewhere', '/tameio?plan=solo&cycle=annual') === `/login?confirm=elsewhere&next=${encodeURIComponent('/tameio?plan=solo&cycle=annual')}`)
+
+// ── ΜΕΤΑ ΤΗ ΔΙΑΓΡΑΦΗ ΛΟΓΑΡΙΑΣΜΟΥ ─────────────────────────────────────────────
+ok('διαγραφή: σύνδεση στη γλώσσα της εφαρμογής', deletedLanding(false).startsWith('/login?') && deletedLanding(true).startsWith('/en/login?'))
+ok('διαγραφή: η σύνδεση τη διαβάζει', [false, true].every(en => deletedFromQuery(new URL(deletedLanding(en), 'https://x.gr').search)))
+ok('διαγραφή: τίποτα άλλο', !deletedFromQuery('') && !deletedFromQuery('?account=1') && !deletedFromQuery('?confirm=failed'))
 
 // ── ΤΙ ΔΙΑΒΑΖΕΙ Η ΣΥΝΔΕΣΗ ──────────────────────────────────────────────────
 ok('διαβάζει το αλλού', confirmFromQuery('?confirm=elsewhere&next=%2Fdashboard') === 'elsewhere')

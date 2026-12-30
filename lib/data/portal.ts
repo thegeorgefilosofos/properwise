@@ -48,11 +48,21 @@ export async function byToken(db: Db, token: string): Promise<{ data: TokenLink 
   return { data: (data as TokenLink | null) ?? null, error: error as DbError | null };
 }
 
+/**
+ * «viva.gr/pay/x» → «https://viva.gr/pay/x». Η πύλη δείχνει μόνο https (`payLink`,
+ * lib/portal/view.ts): σύνδεσμος χωρίς αυτό αποθηκευόταν και δεν φαινόταν ποτέ.
+ */
+export function normalPayLink(value: string): string | null {
+  const v = value.trim().replace(/^http:\/\//i, 'https://');
+  if (!v) return null;
+  return /^https:\/\//i.test(v) ? v.replace(/^https/i, 'https') : /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
+}
+
 /** Η διεύθυνση πληρωμής που δείχνει η πύλη στον μισθωτή. */
 export function savePaymentLink(
   db: Db, propertyId: string, userId: string, value: string,
 ): PromiseLike<{ error: DbError | null }> {
-  return db.from(TABLE).update({ payment_link: value.trim() || null })
+  return db.from(TABLE).update({ payment_link: normalPayLink(value) })
     .eq('property_id', propertyId).eq('user_id', userId);
 }
 

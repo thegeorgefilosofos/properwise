@@ -13,6 +13,7 @@ import { failed } from '@/lib/core/dbError';
 import { displayPhone } from '@/lib/core/greek';
 import { BRAND_MARK_DATA_URL } from '@/lib/brand/mark';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { emailProblem, normalizeEmail, EMAIL_MSG } from '@/lib/auth/emailCheck';
 
 const MAX_LOGO_BYTES = 500_000;
 
@@ -30,6 +31,7 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
   const [accent, setAccent] = useState(DEFAULT_ACCENT);
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [emailLeft, setEmailLeft] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -95,12 +97,17 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
     reader.readAsDataURL(file);
   };
 
+  // Η διεύθυνση τυπώνεται σε επίσημο PDF: λάθος εδώ σημαίνει έγγραφο στο οποίο κανείς
+  // δεν μπορεί να απαντήσει. Κενό επιτρέπεται, το πεδίο είναι προαιρετικό.
+  const badEmail = email.trim() ? emailProblem(email) : null;
+
   const save = async () => {
+    if (badEmail) { setEmailLeft(true); return; }
     setSaving(true); setError('');
     const { error: err } = await supabase.from('report_branding').upsert({
       user_id: userId, enabled, company_name: companyName.trim() || null,
       logo_url: logoUrl || null, accent_color: sanitizeAccent(accent),
-      phone: phone.trim() || null, email: email.trim() || null, updated_at: new Date().toISOString(),
+      phone: phone.trim() || null, email: normalizeEmail(email) || null, updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id' });
     setSaving(false);
     if (err) { setError((AC && ER ? ER.failed(AC.theBrandingWasnT, err) : failed('Η επωνυμία δεν αποθηκεύτηκε', err))); return; }
@@ -127,7 +134,7 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
   }
 
   const previewName = companyName.trim() || (AC ? AC.yourBusinessName : 'Η επωνυμία σου');
-  const contact = [displayPhone(phone), email.trim()].filter(Boolean).join(' · ');
+  const contact = [displayPhone(phone), badEmail ? '' : email.trim()].filter(Boolean).join(' · ');
 
   // ═══════════════════════════════════════════════════════════════════════
   // ΤΕΣΣΕΡΙΣ ΚΑΡΤΕΣ ΓΙΑ ΜΙΑ ΡΥΘΜΙΣΗ
@@ -170,7 +177,10 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
         <div {...fixedCols(3, 14, 'start', '', 1)}>
           <TextInput label={AC ? AC.businessOrOfficeName : 'Επωνυμία ή όνομα γραφείου'} value={companyName} onChange={setCompanyName} placeholder={AC ? AC.realEstateOffice : 'Γραφείο ακινήτων'} />
           <TextInput label={AC ? AC.contactPhone : 'Τηλέφωνο επικοινωνίας'} value={phone} onChange={setPhone} placeholder="210 0000000" />
-          <TextInput label={AC ? AC.contactEmail : 'Ηλεκτρονικό ταχυδρομείο επικοινωνίας'} value={email} onChange={setEmail} placeholder="info@example.gr" />
+          <div onBlur={() => setEmailLeft(true)}>
+            <TextInput label={AC ? AC.contactEmail : 'Ηλεκτρονικό ταχυδρομείο επικοινωνίας'} value={email} onChange={setEmail} placeholder="info@example.gr" />
+            {emailLeft && badEmail && <p role="alert" style={{ ...TT.caption, margin: '6px 0 0', color: 'var(--negative)' }}>{AC ? AC.contactEmailInvalid : EMAIL_MSG[badEmail]}</p>}
+          </div>
         </div>
 
         <div style={line} />

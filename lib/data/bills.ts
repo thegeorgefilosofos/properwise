@@ -21,6 +21,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BillsRow } from '@/lib/supabase/tables';
+import { isOwnKeyTaken, type DbError } from '@/lib/supabase/writeResult';
 import { read, rows, row, type ReadResult } from './read';
 
 const TABLE = 'bills';
@@ -152,14 +153,30 @@ export async function kwhHistory<T = Partial<BillsRow>>(
 
 // ── ΕΓΓΡΑΦΗ ────────────────────────────────────────────────────────────────
 
+/**
+ * Η στήλη `type` είναι NOT NULL χωρίς προεπιλογή. Οποιος δεν τη γράφει έπαιρνε σκέτο «Δεν
+ * αποθηκεύτηκε»: κάθε απλήρωτη δαπάνη από τη φόρμα χανόταν (εικονικοί πελάτες, 30/12/2026).
+ */
+const withType = (patch: BillPatch): BillPatch => ({ ...patch, type: patch.type || patch.category || 'other' });
+
 export function add(db: Db, propertyId: string, userId: string, patch: BillPatch) {
-  return db.from(TABLE).insert({ ...patch, property_id: propertyId, user_id: userId });
+  return db.from(TABLE).insert({ ...withType(patch), property_id: propertyId, user_id: userId });
+}
+
+/**
+ * Μία γραμμή με αναγνωριστικό που έφτιαξε η φόρμα, όσες φορές κι αν σταλεί. Αν η
+ * πρώτη εγγραφή έγινε αλλά χάθηκε η απάντηση, η δεύτερη βρίσκει το κλειδί πιασμένο
+ * και γράφει πάνω στην ίδια γραμμή ό,τι δείχνει τώρα η φόρμα.
+ */
+export async function addOnce(db: Db, propertyId: string, userId: string, patch: BillPatch, id: string): Promise<{ error: DbError | null }> {
+  const { error } = await add(db, propertyId, userId, { ...patch, id });
+  return isOwnKeyTaken(error) ? update(db, id, patch) : { error };
 }
 
 export function addReturning(
   db: Db, propertyId: string, userId: string, patch: BillPatch, columns = 'id',
 ): PromiseLike<{ data: { id: string } | null; error: { message?: string; code?: string } | null }> {
-  return db.from(TABLE).insert({ ...patch, property_id: propertyId, user_id: userId }).select(columns).single();
+  return db.from(TABLE).insert({ ...withType(patch), property_id: propertyId, user_id: userId }).select(columns).single();
 }
 
 export function update(db: Db, id: string, patch: BillPatch) {

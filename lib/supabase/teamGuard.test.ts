@@ -1,0 +1,60 @@
+import { teamRefusal, withTeamGuard, EDITOR_TABLES, type TeamScope } from './teamGuard';
+import { scopeOf, type TeamOrg } from '../data/team';
+import { dbReason } from '../core/dbError';
+import { dbReasonEn } from '../i18n/en/app/errors';
+import { readFileSync, readdirSync } from 'node:fs';
+
+let pass = 0, fail = 0;
+const eq = (what: string, got: unknown, want: unknown) => {
+  if (JSON.stringify(got) === JSON.stringify(want)) { pass++; return; }
+  fail++; console.log(`✗ ${what}\n   βγήκε ${JSON.stringify(got)}\n   ήθελε ${JSON.stringify(want)}`);
+};
+const URL_ = 'https://x.supabase.co/rest/v1/';
+const ro: TeamScope = { me: 'me', foreign: new Map([['p-read', false], ['p-edit', true]]), active: { canEdit: false } };
+const ed: TeamScope = { ...ro, active: { canEdit: true } };
+const own: TeamScope = { ...ro, active: null };
+const r = (s: TeamScope | null, m: string, path: string, body?: unknown) => teamRefusal(s, m, URL_ + path, body === undefined ? undefined : JSON.stringify(body));
+
+eq('χωρίς ομάδα δεν υπάρχει φύλακας', r(null, 'PATCH', 'expenses?property_id=eq.p-read'), null);
+eq('ανάγνωση περνά πάντα', r(ro, 'GET', 'expenses?property_id=eq.p-read'), null);
+eq('μόνο ανάγνωση: η αλλαγή αρνείται', r(ro, 'PATCH', 'expenses?property_id=eq.p-read&user_id=eq.o'), 'team_read_only');
+eq('μόνο ανάγνωση, μόνο με id γραμμής', r(ro, 'DELETE', 'expenses?id=eq.42'), 'team_read_only');
+eq('μόνο ανάγνωση: το ίδιο το ακίνητο', r(ro, 'PATCH', 'user_properties?id=eq.p-read'), 'team_read_only');
+eq('δικό μου ακίνητο με ξένο ανοιχτό περνά', r(ro, 'PATCH', 'user_properties?id=eq.p-mine&user_id=eq.me'), null);
+eq('δική μου γραμμή με ξένο ανοιχτό περνά', r(ro, 'PATCH', 'tenants?id=eq.7&user_id=eq.me'), null);
+eq('επεξεργασία: υπάρχουσα δαπάνη περνά', r(ed, 'PATCH', 'expenses?property_id=eq.p-edit'), null);
+eq('επεξεργασία: το ημερολόγιο είναι του ιδιοκτήτη', r(ed, 'PATCH', 'calendar_events?id=eq.9'), 'team_owner_only');
+eq('νέα γραμμή με το δικό μου όνομα σε ξένο ακίνητο', r(own, 'POST', 'expenses', { user_id: 'me', property_id: 'p-edit' }), 'team_no_insert');
+eq('δέσμη με μία ξένη γραμμή', r(own, 'POST', 'expenses?columns=a', [{ property_id: 'p-mine' }, { property_id: 'p-read' }]), 'team_no_insert');
+eq('νέα γραμμή σε δικό μου', r(ed, 'POST', 'expenses', { user_id: 'me', property_id: 'p-mine' }), null);
+eq('οι προτιμήσεις μου δεν αγγίζονται', r(ro, 'POST', 'onboarding_progress?on_conflict=user_id', { user_id: 'me' }), null);
+
+// Οι πίνακες του συνεργάτη είναι ακριβώς όσοι έχουν πολιτική αλλαγής στη βάση.
+{
+  const dir = 'supabase/migrations/';
+  const sql = readFileSync(dir + readdirSync(dir).find(f => f.startsWith('20261030110000'))!, 'utf8');
+  const upd = [...sql.matchAll(/create policy upd_(\w+)[\s\S]*?;/gi)].filter(x => x[0].includes('org_editor_owner_ids')).map(x => x[1]).sort();
+  eq('EDITOR_TABLES = πολιτικές upd_* με org_editor_owner_ids', [...EDITOR_TABLES].sort(), upd);
+}
+
+for (const code of ['team_read_only', 'team_no_insert', 'team_owner_only']) {
+  const e = { code: '42501', message: code };
+  eq(`${code}: λέει τον δικό του λόγο`, dbReason(e) !== dbReason({ code: '42501' }) && dbReasonEn(e) !== dbReasonEn({ code: '42501' }), true);
+}
+
+const team = { org_id: 'g', org_name: 'Γραφείο', owner_user_id: 'o', can_edit: true } as TeamOrg;
+const props = [{ id: 'a', user_id: 'me' }, { id: 'b', user_id: 'o' }, { id: 'c', user_id: 'o' }];
+eq('δικό μου: ο κάτοχος είμαι εγώ, χωρίς ομάδα', scopeOf(props[0], 'me', props, [team]), { ownerId: 'me', team: null, props: [props[0]] });
+eq('της ομάδας: κάτοχος ο ιδιοκτήτης, μόνο τα δικά του', scopeOf(props[1], 'me', props, [team]), { ownerId: 'o', team, props: [props[1], props[2]] });
+eq('χωρίς επιλογή: τα δικά μου', scopeOf(null, 'me', props, [team]).ownerId, 'me');
+
+void (async () => {
+  let sent = 0;
+  const f = withTeamGuard((async () => { sent++; return new Response('[]'); }) as typeof fetch, () => ro);
+  const res = await f(URL_ + 'expenses?id=eq.1', { method: 'PATCH', body: '{}' });
+  eq('η άρνηση δεν φεύγει στο δίκτυο', [sent, res.status, (await res.json() as { code: string }).code], [0, 403, '42501']);
+  await f(URL_ + 'expenses?id=eq.1');
+  eq('η ανάγνωση φεύγει', sent, 1);
+  console.log(fail ? `✗ teamGuard: ${fail} απέτυχαν από ${pass + fail}` : `✓ teamGuard: ${pass} έλεγχοι πέρασαν`);
+  if (fail) process.exit(1);
+})();

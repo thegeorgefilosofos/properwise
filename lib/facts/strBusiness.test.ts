@@ -79,5 +79,19 @@ const scale = (gross: number) => rentalIncomeTax(gross * (1 - PRESUMPTIVE_DEDUCT
   ok('διαχειρίστρια εταιρεία: ο ιδιοκτήτης δεν γίνεται εταιρεία', !tax(props, rows, 'C', { owners, individual: false }).strBusiness)
 }
 
+// ── ΕΠΑΓΓΕΛΜΑΤΙΑΣ ΧΩΡΙΣ ΚΑΡΤΕΛΕΣ «ΙΔΙΟΚΤΗΤΗΣ» (30/12/2026) ─────────────────
+{
+  const none = new Set<string>(), rows = { A: stays(1000), B: stays(1000), C: stays(1000), L: lease(650), M: lease(650) }
+  const three = [short('A'), short('B'), short('C')]
+  ok('τρία του κατόχου: κανένας φόρος ενοικίων', three.every(p => { const r = tax(three, rows, p.id, { owners: none }); return r.strBusiness && r.tax === 0 }))
+  ok('δύο του κατόχου: μένει η κλίμακα', !tax(three.slice(0, 2), rows, 'A', { owners: none }).strBusiness)
+  // Σύνδεση που δεν ξέρουμε πού δείχνει (π.χ. η λίστα δεν διαβάστηκε): δεν ενώνεται.
+  const linked = [short('A', { client_id: 'x' }), short('B', { client_id: 'y' }), short('C', { client_id: 'z' })]
+  ok('τρία με σύνδεση, άγνωστοι ιδιοκτήτες: καμία ένωση', linked.every(p => !tax(linked, rows, p.id, { owners: none }).strBusiness))
+  ok('τα συνδεδεμένα δεν μετρούν στα ασύνδετα', !tax([short('A'), short('B'), linked[2]], rows, 'A', { owners: none }).strBusiness)
+  // ΜΟΝΟ ΤΟ ΠΛΗΘΟΣ: τα μακροχρόνια δεν ανεβάζουν κλιμάκιο το ένα του άλλου.
+  ok('τα μακροχρόνια μένουν χωριστά στην κλίμακα', tax([long('L'), long('M')], rows, 'L', { owners: none }).consolidated.count === 1)
+}
+
 console.log(failed ? `✗ ${failed} απέτυχαν, ${passed} πέρασαν` : `✓ ${passed}`)
 if (failed) process.exit(1)

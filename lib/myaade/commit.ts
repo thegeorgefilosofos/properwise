@@ -45,6 +45,8 @@ import { athensToday, athensTime } from '@/lib/core/time';
 import { fillOnlyEmpty, type KnownProperty } from './match';
 import { planStatement, type ImportedTenant, type Replaced, type SettingsTotal } from './statement';
 import { writeStatus, type PropertyStatus } from '@/lib/property/status';
+import type { PropertyType } from '@/lib/property/types';
+import { isOwnKeyTaken, type DbError } from '@/lib/supabase/writeResult';
 
 const TABLE = 'myaade_imports';
 
@@ -75,6 +77,8 @@ export interface CommitRow {
    * στο νέο ακίνητο, με το `writeStatus`. Λείπει = η προεπιλογή της βάσης.
    */
   status?: PropertyStatus | null;
+  /** Ο τύπος που διάλεξε ο χρήστης. Χωρίς αυτόν η βάση γράφει «Κατοικία», ακόμη και σε κατάστημα. */
+  propType?: PropertyType | null;
 }
 
 /** Τα πεδία που η αναίρεση ξαναδειάζει στο υπάρχον ακίνητο, αν τα συμπλήρωσε η εισαγωγή. */
@@ -115,6 +119,7 @@ export function newPropertyRow(userId: string, r: CommitRow, clientId: string | 
   if (r.yearBuilt && Number.isInteger(r.yearBuilt) && r.yearBuilt >= 1800 && r.yearBuilt <= 2100) row.year_built = r.yearBuilt;
   if (r.storageSqm && r.storageSqm > 0) row.storage_sqm = r.storageSqm;
   if (r.enfia && r.enfia > 0) row.enfia = r.enfia;
+  if (r.propType) row.prop_type = r.propType;
   // ΟΧΙ ΣΙΩΠΗΛΑ «ΚΕΝΟ»: η επιλογή του χρήστη με τις δύο στήλες μαζί.
   if (r.status) Object.assign(row, writeStatus(r.status));
   return row;
@@ -237,6 +242,15 @@ export async function commitImport(db: SupabaseClient, input: CommitInput): Prom
   const filledProps: Replaced[] = [];
   const extra = await undoableValues(db, input.userId, input.rows);
   const patched = new Set<string>();
+  // ΤΟ ΦΥΛΛΟ ΓΡΑΦΕΙ ΤΑ ΑΚΙΝΗΤΑ ΤΟΥ ΜΕ ΕΝΑ ΑΙΤΗΜΑ. Ένα ένα ήθελαν δεκάδες δευτερόλεπτα και όποιος
+  // έκλεινε τη σελίδα έμενε με τα μισά. Τα `id` είναι δικά μας: αν η απάντηση χαθεί και
+  // ξαναγραφούν ένα ένα, η βάση αναγνωρίζει όσα υπάρχουν ήδη.
+  const fresh = new Map<CommitRow, string>();
+  if (input.kind === 'sheet' && typeof globalThis.crypto?.randomUUID === 'function') {
+    for (const r of input.rows) if (!r.existingId) fresh.set(r, crypto.randomUUID());
+  }
+  const together = fresh.size > 1
+    && !(await properties.addMany(db, [...fresh].map(([r, id]) => ({ ...newPropertyRow(input.userId, r, input.clientId ?? null), id })))).error;
   for (const r of input.rows) {
     ids.push(r.existingId ?? null);
     if (r.existingId) {
@@ -258,8 +272,11 @@ export async function commitImport(db: SupabaseClient, input: CommitInput): Prom
       }
       continue;
     }
+    const own = fresh.get(r);
+    if (together && own) { created.push(own); ids[ids.length - 1] = own; firstId ??= own; continue; }
     if (limitHit) { failures.push(`Το «${r.name}» δεν προστέθηκε: το πακέτο δεν χωρά άλλο ακίνητο.`); continue; }
-    const res = await properties.add(db, newPropertyRow(input.userId, r, input.clientId ?? null));
+    let res = await properties.add(db, { ...newPropertyRow(input.userId, r, input.clientId ?? null), ...(own ? { id: own } : {}) });
+    if (own && isOwnKeyTaken(res.error as DbError | null)) res = { data: { id: own }, error: null };
     if (res.error || !res.data) {
       limitHit = isPropertyLimit(res.error);
       failures.push(limitHit ? `Το «${r.name}» δεν προστέθηκε: το πακέτο δεν χωρά άλλο ακίνητο.` : `Το «${r.name}» δεν προστέθηκε.`);

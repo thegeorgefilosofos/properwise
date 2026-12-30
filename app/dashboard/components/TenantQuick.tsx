@@ -33,6 +33,8 @@ const TENANT_PROBLEM = {
   full_name: 'Γράψε το ονοματεπώνυμο του ενοικιαστή.',
   lease_category: 'Διάλεξε είδος μίσθωσης: κατοικία ή επαγγελματική.',
   rent_iban: 'Έλεγξε τον IBAN.',
+  afm: 'Το ΑΦΜ του ενοικιαστή δεν είναι σωστό. Έλεγξε τα 9 ψηφία.',
+  lease_end: 'Η λήξη δεν μπορεί να είναι πριν από την έναρξη.',
 } as const;
 const tenantLabelOf = (id: string) => TENANT_FIELDS.find(f => f.id === id)?.label ?? id;
 

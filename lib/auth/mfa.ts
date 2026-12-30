@@ -66,6 +66,7 @@ export const MFA_REQUIRED = 'mfa_required';
 export const MFA_SAY = {
   ask: 'Χρειάζεται ο εξαψήφιος κωδικός της εφαρμογής επαλήθευσης.',
   wrong: 'Ο κωδικός δεν είναι σωστός.',
+  moved: 'Η σύνδεση άλλαξε. Δοκίμασε ξανά.',
   stuck: 'Το δεύτερο βήμα δεν ολοκληρώνεται αυτή τη στιγμή. Νέα δοκιμή σε λίγο.',
 } as const;
 
@@ -94,6 +95,31 @@ export function pendingTotpIds(
   list: { all?: readonly { id: string; factor_type?: string; status?: string }[] } | null | undefined,
 ): string[] {
   return (list?.all ?? []).filter(f => f.factor_type === 'totp' && f.status !== 'verified').map(f => f.id);
+}
+
+/** Ο κωδικός του Supabase όταν η διεύθυνση δικτύου άλλαξε ανάμεσα σε πρόκληση και επαλήθευση. */
+export const MFA_IP_MISMATCH = 'mfa_ip_address_mismatch';
+
+interface MfaApi {
+  challenge(p: { factorId: string }): Promise<{ data: { id: string } | null; error: { code?: string } | null }>;
+  verify(p: { factorId: string; challengeId: string; code: string }): Promise<{ error: { code?: string } | null }>;
+}
+
+/**
+ * Ο εξαψήφιος, με νέα πρόκληση όταν άλλαξε το δίκτυο.
+ *
+ * ΣΩΣΤΟΣ ΚΩΔΙΚΟΣ ΔΙΑΒΑΖΟΤΑΝ ΛΑΘΟΣ. Το κινητό που περνά από WiFi σε δεδομένα αλλάζει
+ * διεύθυνση και το Supabase αρνείται πριν κοιτάξει τον κωδικό. Μία νέα προσπάθεια με
+ * τον ίδιο κωδικό· αν αποτύχει κι αυτή για τον ίδιο λόγο, το λέμε (`moved`).
+ */
+export async function verifyCode(mfa: MfaApi, factorId: string, code: string): Promise<'ok' | 'wrong' | 'moved'> {
+  for (let i = 0; ; i++) {
+    const { data: ch, error: chErr } = await mfa.challenge({ factorId });
+    const error = ch && !chErr ? (await mfa.verify({ factorId, challengeId: ch.id, code })).error : chErr ?? {};
+    if (!error) return 'ok';
+    if (error.code !== MFA_IP_MISMATCH) return 'wrong';
+    if (i > 0) return 'moved';
+  }
 }
 
 /** Ο κωδικός του Supabase όταν υπάρχει ήδη συσκευή με το ίδιο όνομα. */

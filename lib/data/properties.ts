@@ -30,7 +30,7 @@ import { shortTermCountOf, type TaxpayerProperty } from '@/lib/accounting/taxpay
 import { taxpayerScope } from '@/lib/facts/taxpayer';
 import type { StatusRow } from '@/lib/property/status';
 import { read, readOne, row as readRow, type ReadResult, type ReadOneResult } from './read';
-import { forInsert } from './notNull';
+import { forInsert, forInsertMany } from './notNull';
 
 const TABLE = 'user_properties';
 
@@ -129,6 +129,25 @@ export async function listWithError<T = PropertyCard>(
 }
 
 /**
+ * Τα ακίνητά μου και, από κάτω, όσα μου δείχνουν οι ομάδες μου (lib/data/team.ts).
+ *
+ * Οι κάτοχοι γράφονται ρητά και η RLS κόβει όσα δεν μου ανατέθηκαν: δύο κλειδαριές,
+ * όπως στην κορυφή. Αν δεν διαβαστούν τα ξένα, τα δικά μου δείχνονται κανονικά.
+ */
+export async function visibleWithError<T extends { user_id: string }>(
+  db: Db, userId: string, ownerIds: PromiseLike<string[]>,
+  opts: { columns?: string; orderBy?: string } = {},
+): Promise<ReadResult<T>> {
+  const [mine, owners] = await Promise.all([listWithError<T>(db, userId, opts), ownerIds]);
+  const others = owners.filter(id => id !== userId);
+  if (mine.error || others.length === 0) return mine;
+  let q = db.from(TABLE).select(opts.columns ?? CARD_COLUMNS).in('user_id', others);
+  if (opts.orderBy) q = q.order(opts.orderBy, { ascending: true });
+  const shared = await read<T>(q);
+  return { rows: [...mine.rows, ...shared.rows], error: null };
+}
+
+/**
  * ΟΛΑ τα ακίνητα, σε σελίδες ταξινομημένες κατά αναγνωριστικό. ΜΟΝΟ για τον
  * πελάτη υπηρεσίας του πρωινού προγράμματος (app/api/push): ο πελάτης
  * του περιηγητή βλέπει ούτως ή άλλως μόνο τα δικά του. Με σελίδα από το
@@ -216,11 +235,23 @@ export function update(
   return userId ? q.eq('user_id', userId) : q;
 }
 
+/** Ο ιδιοκτήτης-πελάτης σε ένα ή περισσότερα ακίνητα, με ένα αίτημα. `null` = δικά μου. */
+export function setOwner(
+  db: Db, userId: string, ids: string[], clientId: string | null,
+): PromiseLike<{ error: { message?: string; code?: string } | null }> {
+  return db.from(TABLE).update({ client_id: clientId }).in('id', ids).eq('user_id', userId);
+}
+
 /** Νέο ακίνητο, με το αναγνωριστικό του πίσω. */
 export function add(
   db: Db, row: PropertyPatch,
 ): PromiseLike<{ data: { id: string } | null; error: { message?: string; code?: string } | null }> {
   return db.from(TABLE).insert(forInsert(TABLE, row)).select('id').single();
+}
+
+/** Πολλά νέα ακίνητα με ένα αίτημα. Τα `id` τα δίνει ο καλών, ώστε μια επανάληψη να μη γράψει δεύτερα. */
+export function addMany(db: Db, rows: PropertyPatch[]): PromiseLike<{ error: { message?: string; code?: string } | null }> {
+  return db.from(TABLE).insert(forInsertMany(TABLE, rows), { defaultToNull: false });
 }
 
 /** Διαγραφή ακινήτου. Ο χρήστης δίνεται πάντα: εδώ δεν υπάρχει «δεν τον ξέρω». */

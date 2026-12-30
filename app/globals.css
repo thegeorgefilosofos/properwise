@@ -10264,6 +10264,8 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    δύο γραμμές στο τηλέφωνο· με κέντρο, το 19% καθόταν εννιά εικονοστοιχεία
    χαμηλότερα από το ποσό δίπλα του. Από κάτω, τα ποσά μιας σειράς ευθυγραμμίζονται. */
 .pf-sum .tn-sum-row { align-content: end; }
+/* Με τα «Ανείσπρακτα» τα κουτιά γίνονται πέντε: το μονό τελευταίο πιάνει όλη τη σειρά. */
+@media (max-width: 899px) { .pf-sum .tn-sum-rows > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 @media (max-width: 420px) { .pf-sum-more { display: none; } .pf-sum-note { white-space: nowrap; } }
 .pf-sum .tn-sum-row[data-tone="warning"] .pf-sum-note { color: var(--warning-on-container); }
 .pf-sum .tn-sum-big { margin-top: 4px; }
@@ -11639,6 +11641,19 @@ a.corr-src { color: var(--text-primary); text-decoration-line: underline; text-u
   .bottom-nav-item { padding-left: 0; padding-right: 0; font-size: 11px; letter-spacing: 0; min-width: 0; }
   /* Πλάτος ανά ετικέτα, όχι πέμπτα: το «Ημερολόγιο» θέλει 64, το «Μενού» 35. */
   .bottom-nav-item { flex: 1 1 auto; }
+}
+/* ΚΑΙ ΜΕ ΜΕΓΑΛΟ ΚΕΙΜΕΝΟ. Το media query δεν ξέρει τη μεγέθυνση του «Μεγέθους
+   κειμένου»: στα 390 με «Πολύ μεγάλο» η μπάρα έχει 312 και οι ετικέτες
+   κολλούσαν («ΕπισκόπησηΗμερολόγιο»). Το ίδιο όριο των 360 επί 1,25 και επί 1,125. */
+@media (max-width: 449px) {
+  :root[data-text="xlarge"] .bottom-nav-item { flex: 1 1 auto; padding-left: 0; padding-right: 0; font-size: 11px; letter-spacing: 0; }
+  :root[data-text="xlarge"] .bn-long { display: none; }
+  :root[data-text="xlarge"] .bn-short { display: inline; }
+}
+@media (max-width: 404px) {
+  :root[data-text="large"] .bottom-nav-item { flex: 1 1 auto; padding-left: 0; padding-right: 0; font-size: 11px; letter-spacing: 0; }
+  :root[data-text="large"] .bn-long { display: none; }
+  :root[data-text="large"] .bn-short { display: inline; }
 }
 /* Στην ταμπλέτα το περιεχόμενο κρατά 24 στο πλάι: η μπάρα το ίδιο, μία αριστερή άκρη. */
 @media (min-width: 641px) and (max-width: 768px) {

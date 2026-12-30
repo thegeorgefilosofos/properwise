@@ -1,5 +1,6 @@
 'use client';
 
+import AmountInput from '@/app/dashboard/components/AmountInput';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as expenses from '@/lib/data/expenses';
@@ -134,7 +135,17 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [propertyId, userId]);
 
-  useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current); }, []);
+  // ΟΤΙ ΕΚΚΡΕΜΕΙ ΓΡΑΦΕΤΑΙ, ΔΕΝ ΠΕΤΙΕΤΑΙ (30/12/2026). Η έξοδος έκανε `clearTimeout` και
+  // ό,τι γράφτηκε στα τελευταία 800 χιλιοστά χανόταν σιωπηλά. Το ίδιο και η αλλαγή
+  // ακινήτου: η εκκρεμότητα ανήκει στο προηγούμενο και κρατά τον προορισμό της.
+  const pending = useRef<(() => void) | null>(null);
+  const flush = useCallback(() => {
+    if (saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null; }
+    const write = pending.current;
+    pending.current = null;
+    write?.();
+  }, []);
+  useEffect(() => flush, [flush, propertyId]);
 
   const FAILED = 'Οι ρυθμίσεις κοινοχρήστων δεν αποθηκεύτηκαν';
   const put = useCallback((patch: Record<string, unknown>, what = FAILED) =>
@@ -145,13 +156,14 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
   // πεδίο ποσού δεν αξίζει ένα αίτημα.
   const save = useCallback((patch: Record<string, unknown>) => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => { void put(patch); }, 800);
-  }, [put]);
+    pending.current = () => { void put(patch); };
+    saveTimer.current = setTimeout(flush, 800);
+  }, [put, flush]);
 
   // ══ ΚΑΙ Η ΑΝΑΜΟΝΗ ΑΚΥΡΩΝΟΤΑΝ ΑΠΟ ΤΗΝ ΕΞΟΔΟ, ΜΕ ΤΙΜΗΜΑ 1.800€ ══════════════
   // ΤΟ ΣΦΑΛΜΑ, ΒΗΜΑ ΒΗΜΑ. Το «Μεταφορά στις Δαπάνες» καταχωρεί την έκτακτη
   // δαπάνη ΑΜΕΣΩΣ κι μετά σημειώνει `transferredToExpenses: true` — μέσα από
-  // την ίδια αναμονή των 800 χιλιοστών. Το effect καθαρισμού από πάνω κάνει
+  // την ίδια αναμονή των 800 χιλιοστών. Το effect καθαρισμού από πάνω έκανε
   // `clearTimeout` στην αποπροσάρτηση. Οποιος πατούσε το κουμπί κι άλλαζε
   // αμέσως καρτέλα έχανε ΜΟΝΟ τη σημείωση: η δαπάνη των 1.800€ είχε ήδη γραφτεί.
   //
@@ -166,6 +178,7 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
   // πάνω παλιότερο στιγμιότυπο.
   const saveNow = useCallback((patch: Record<string, unknown>, what?: string) => {
     if (saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null; }
+    pending.current = null;
     return put(patch, what);
   }, [put]);
 
@@ -396,9 +409,9 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
                           όχι το πεδίο μέσα του: σε λειτουργία φόρμας ο αναγνώστης οθόνης
                           ακούει σκέτο «πεδίο αριθμού». Και το «σε ευρώ» δεν γράφεται
                           πουθενά αλλού — αυτό το πεδίο δεν κουβαλά κατάληξη «€». */}
-                      <input
+                      <AmountInput
                         aria-label={`${r.label}, μηνιαίο σύνολο κτιρίου σε ευρώ`}
-                        type="number" min={0} inputMode="decimal" value={catData[r.key] ?? ''} onChange={e => sCat(r.key, e.target.value)}
+                        value={catData[r.key] ?? ''} onValue={v => sCat(r.key, v)}
                         className="po-field"
                         style={{ width: '100%', boxSizing: 'border-box', background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: `8px ${FIELD_PAD}px`, fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', textAlign: 'right', outline: 'none' }}/>
                     </td>
@@ -639,11 +652,10 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
                   για ετικέτα δίπλα σε ποσό. */}
               <label style={{ fontSize: 'var(--fs-xs)', color: i === currentMonth ? 'var(--accent)' : hoveredMonth === i ? 'var(--text-secondary)' : 'var(--text-tertiary)', display: 'block', marginBottom: 4, textAlign: 'center', fontFamily: T.font.sans, fontWeight: i === currentMonth ? 700 : 400, transition: 'color 0.15s' }}>
                 <span style={{ display: 'block', marginBottom: 4 }}>{m}</span>
-              <input
+              <AmountInput
                 aria-label={`${m}, ποσό σε ευρώ`}
-                type="number" min={0}
                 value={history[i]}
-                onChange={e => sHist(i, e.target.value)}
+                onValue={v => sHist(i, v)}
                 placeholder="€"
                 onMouseEnter={() => setHoveredMonth(i)}
                 onMouseLeave={() => setHoveredMonth(null)}

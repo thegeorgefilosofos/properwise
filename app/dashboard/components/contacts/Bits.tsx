@@ -2,6 +2,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // ΤΑ ΜΙΚΡΑ ΚΟΜΜΑΤΙΑ ΤΩΝ ΕΠΑΦΩΝ: ΠΕΔΙΑ, ΕΠΙΚΕΦΑΛΙΔΕΣ, ΕΤΙΚΕΤΕΣ, ΚΟΥΜΠΙΑ
 // ═══════════════════════════════════════════════════════════════════════════
+import AmountInput from '@/app/dashboard/components/AmountInput';
 import { useState, useContext, createContext, type ElementType } from 'react'
 import { X, Copy } from 'lucide-react'
 import { InfoDot } from '../UIComponents'
@@ -61,6 +62,7 @@ const FieldName = createContext<string | undefined>(undefined);
 
 export function Inp({ value, onChange, placeholder, type = 'text', min, ariaLabel }: { value: string; onChange: (v: string) => void; placeholder?: string; type?: 'text' | 'email' | 'tel' | 'url' | 'search' | 'number' | 'password'; min?: number; ariaLabel?: string }) {
   const named = useContext(FieldName);
+  if (type === 'number') return <AmountInput value={value} aria-label={ariaLabel ?? named} onValue={onChange} placeholder={placeholder} style={iStyle} onFocus={e => { e.target.style.borderColor = 'var(--accent)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-dim)' }} onBlur={e => { e.target.style.borderColor = 'var(--border-default)'; e.target.style.boxShadow = 'none' }} />
   return <input type={type} min={min} value={value} aria-label={ariaLabel ?? named} onChange={e => onChange(e.target.value)} placeholder={placeholder} style={iStyle} onFocus={e => { e.target.style.borderColor = 'var(--accent)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-dim)' }} onBlur={e => { e.target.style.borderColor = 'var(--border-default)'; e.target.style.boxShadow = 'none' }} />
 }
 export function Txt({ value, onChange, placeholder, rows = 4, ariaLabel }: { value: string; onChange: (v: string) => void; placeholder?: string; rows?: number; ariaLabel?: string }) {
@@ -81,18 +83,19 @@ export function Txt({ value, onChange, placeholder, rows = 4, ariaLabel }: { val
 // Πάει στο κυκλάκι, όπως κάθε εξήγηση της εφαρμογής. Το κείμενο δεν χάνεται
 // ούτε για τον αναγνώστη οθόνης: το `InfoDot` το γράφει σε κρυφό κόμβο που
 // ανακοινώνεται με το κουμπί του.
-export function CField({ d, required, children }: { d?: FieldDecision; required?: boolean; children: React.ReactNode }) {
+export function CField({ d, required, error, onLeave, children }: { d?: FieldDecision; required?: boolean; error?: string | null; onLeave?: () => void; children: React.ReactNode }) {
   const C = useAppEn('contacts');
   if (!d) return null
   const label = C?.fields[d.id]?.[0] ?? d.label
   const why = (C ? C.fields[d.id]?.[1] : undefined) ?? d.why
   return (
-    <div>
+    <div onBlur={onLeave}>
       <FL>{label}{required || d.critical ? ' *' : ''}{!d.selfEvident && why ? <InfoDot text={why} /> : null}</FL>
       {/* Η ετικέτα που μόλις γράφτηκε ταξιδεύει και ΜΕΣΑ στο πεδίο, ως όνομα για
           τον αναγνώστη οθόνης. Το `why` δεν μπαίνει: είναι περιγραφή, όχι όνομα·
           ένα όνομα δύο προτάσεων ακούγεται σε κάθε εστίαση. */}
       <FieldName.Provider value={label}>{children}</FieldName.Provider>
+      {error && <p role="alert" style={{ margin: '6px 0 0', fontSize: 'var(--fs-xs)', lineHeight: 1.45, color: 'var(--negative)', fontFamily: T.font.sans }}>{error}</p>}
     </div>
   )
 }

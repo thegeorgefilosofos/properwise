@@ -279,6 +279,28 @@ export const OVERVIEW_EN = {
     overdueTag: (date: string) => `Overdue since ${date}`,
     /** Η ληγμένη δήλωση διαμονής (lib/home/agenda.ts, `declarationAgenda`). */
     declareOverdue: (n: number) => `Short-term stay declaration, ${n} ${n === 1 ? 'stay' : 'stays'}`,
+    /** Η βλάβη που δήλωσε ο ενοικιαστής (lib/home/agenda.ts, `faultAgenda`). */
+    fault: { title: (n: number) => (n === 1 ? 'Problem reported by your tenant' : `${n} problems reported by your tenant`), note: (t: string) => t },
+    /** Τα αιτήματα του λογιστή (lib/home/agenda.ts, `askAgenda` · lib/accountant/askClient.ts). */
+    ask: {
+      title: (n: number) => (n === 1 ? 'Your accountant asked for something' : `Your accountant asked for ${n} things`),
+      item: (key: string, y: number, n: number): string | null => {
+        const of = (one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
+        switch (key) {
+          case 'no_properties': return 'Add your properties';
+          case 'no_expenses': return `Add your ${y} expenses`;
+          case 'uncategorised': return `Choose a category for ${of('expense', 'expenses')} from ${y}`;
+          case 'no_supplier_afm': return `Add the supplier’s AFM to ${of('expense', 'expenses')} from ${y}`;
+          case 'stays_no_fee': return `Add the platform commission to ${of('booking', 'bookings')} from ${y}`;
+          case 'rents_unpaid': return `Mark whether ${of('rent payment', 'rent payments')} from ${y} came in`;
+          case 'owner_afm': return `Add your AFM for tax year ${y}`;
+          case 'aade_e2': return `Upload your prefilled E2 for ${y}`;
+          case 'aade_diff': return `Check the differences with your prefilled E2 for ${y}`;
+          case 'pack': return `Send your ${y} file to your accountant`;
+          default: return null;
+        }
+      },
+    },
     today: 'today', tomorrow: 'tomorrow', now: 'now',
     /** Οι επικεφαλίδες των ομάδων ανά ημερομηνία (lib/home/agenda.ts, dueHeading). */
     groups: { late: 'Overdue', now: 'Now', none: 'No date', today: 'Today', tomorrow: 'Tomorrow', inDays: (n: number) => `In ${n}\u00a0days`, ago: (n: number) => (n === 1 ? '1\u00a0day ago' : `${n}\u00a0days ago`) },
@@ -373,6 +395,43 @@ export const OVERVIEW_EN = {
     missingAmount: 'no amount yet',
     /** Το κουμπί της γραμμής «Ανείσπρακτα ενοίκια»: ανοίγει την είσπραξη. */
     collect: 'Collect',
+  },
+  /** «Δηλώσεις του μήνα» και η εισαγωγή CSV (str/DeclareMonthCard.tsx, str/StayCsvImport.tsx). */
+  declare: {
+    title: 'This month’s declarations',
+    none: 'No stay is waiting to be declared.',
+    stay: (overdue: boolean, date: string) => `Stay declaration\u00a0·\u00a0${overdue ? 'was due' : 'due'} ${date}`,
+    more: (n: number) => `and ${n} more`,
+    levy: (month0: number, nights: number) => `Climate resilience fee for ${MONTHS_EN[month0]}\u00a0·\u00a0${nights} ${nights === 1 ? 'night' : 'nights'}`,
+    until: (date: string) => `due ${date}`,
+    fileLabel: 'Bookings file from Airbnb or Booking.com',
+    importCsv: 'Import Airbnb CSV',
+    mark: 'Mark as submitted',
+    notMarked: 'The declarations weren’t marked. Try again.',
+    openPortal: (portal: string) => `Open ${portal}`,
+  },
+  stayCsv: {
+    errors: {
+      empty: 'The file is empty.',
+      'unknown-format': 'We didn’t recognize the file. Download your Earnings from Airbnb as CSV (or Payouts from Booking.com) and upload it as is.',
+      'no-stays': 'The file has no bookings with dates.',
+      reservations: 'This is the Reservations file, which doesn’t include the commission. Download your Earnings from Airbnb as CSV.',
+      currency: 'The amounts in the file aren’t in euros. Download the file in euros and upload it again.',
+    } as Record<string, string>,
+    title: (channel: string | null) => (channel ? `Import from ${channel}` : 'Import bookings'),
+    subtitle: 'The file is read on your device. We don’t keep guest names.',
+    failed: 'The stays weren’t added. Try again.',
+    saved: (n: number) => `Added: ${n} ${n === 1 ? 'stay' : 'stays'}`,
+    close: 'Close', cancel: 'Cancel', saving: 'Adding…', save: 'Add',
+    reading: 'Reading the file…',
+    which: (listing: string) => `Which property is “${listing || 'no name'}”?`,
+    pick: 'Choose a property',
+    stays: 'Stays',
+    count: (n: number, nights: number) => `${n} · ${nights} ${nights === 1 ? 'night' : 'nights'}`,
+    gross: 'Gross', fee: (channel: string) => `${channel} commission`, withheld: 'Taxes withheld by the platform', net: 'Net',
+    more: (n: number) => `and ${n} more`,
+    skipped: (n: number) => `${n === 1 ? 'One booking without an amount or dates is left out' : `${n} bookings without an amount or dates are left out`}, for example one canceled with a full refund.`,
+    coHost: (n: number) => `${n === 1 ? 'One co-host payout doesn’t count' : `${n} co-host payouts don’t count`} as income.`,
   },
   start: {
     title: 'Where to start',

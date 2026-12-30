@@ -1,6 +1,6 @@
 // Αυστηρά τεστ για την ανάλυση ελληνικού quick-add (quickAdd.ts).
 // Τρέξε: npx tsx lib/calendar/quickAdd.test.ts
-import { parseQuickAdd, type QuickAddResult } from './quickAdd'
+import { parseQuickAdd, quickAddFields, quickAddTitle, type QuickAddResult } from './quickAdd'
 
 let passed = 0, failed = 0
 const fails: string[] = []
@@ -141,6 +141,21 @@ ok('null input δεν πετάει', (() => { try { const r = parseQuickAdd(null
   ok('el: «Friday» δεν είναι ημερομηνία', p('Service Friday').date === null)
   ok('el: ίδιο με ρητό el', JSON.stringify(parseQuickAdd('Ραντεβού μάστορα 25/3 στις 6', NOW, 'el')) === JSON.stringify(p('Ραντεβού μάστορα 25/3 στις 6')))
   ok('el: κενό → Γεγονός', p('').title === 'Γεγονός')
+}
+
+// ── Η ΗΜΕΡΟΜΗΝΙΑ ΤΟΥ ΤΙΤΛΟΥ ΜΠΑΙΝΕΙ ΜΟΝΗ ΤΗΣ ΣΤΗ ΦΟΡΜΑ ─────────────────────────
+{
+  const t = 'Ραντεβού με λογιστή, Παρασκευή 11:30'
+  const base = { baseDate: '2026-07-10', baseTime: '', dateByHand: false, timeByHand: false }
+  const cur = { event_date: '2026-07-10', event_time: '' }
+  const f = quickAddFields(t, cur, base, NOW)
+  ok('χωρίς πάτημα: Παρασκευή 11:30', f.event_date === p(t).date && f.event_date !== base.baseDate && f.event_time === '11:30')
+  ok('ο τίτλος μένει καθαρός, χωρίς κόμμα στο τέλος', quickAddTitle({ title: t, ...f }, NOW) === 'Ραντεβού με λογιστή')
+  ok('σβήνεται η ημέρα από τον τίτλο: γυρίζει η αρχική', quickAddFields('Ραντεβού', f, base, NOW).event_date === base.baseDate)
+  const hand = quickAddFields(t, { event_date: '2026-08-20', event_time: '' }, { ...base, dateByHand: true }, NOW)
+  ok('η ημερομηνία με το χέρι δεν αλλάζει', hand.event_date === '2026-08-20' && hand.event_time === '11:30')
+  ok('τότε ο τίτλος μένει όπως γράφτηκε', quickAddTitle({ title: t, ...hand }, NOW) === t)
+  ok('απλός τίτλος δεν αλλάζει', quickAddTitle({ title: 'Συντήρηση λέβητα,', ...cur }, NOW) === 'Συντήρηση λέβητα,')
 }
 
 // ── report ───────────────────────────────────────────────────────────────────

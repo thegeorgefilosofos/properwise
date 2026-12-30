@@ -9,6 +9,7 @@
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import type { PlanId } from '@/lib/billing/plans';
 import { FIRM_ACCESS_LOG_MONTHS } from '@/lib/legal/firms';
+import { ACCOUNTANT_SEES_EN } from '@/lib/accountant/whatTheySee';
 import type { OpenHint } from '@/lib/data/accountantLink';
 
 export const SETTINGS_EN = {
@@ -62,6 +63,7 @@ export const SETTINGS_EN = {
     emailPh: 'name@email.com',
     name: 'Name or business name',
     namePh: 'Your name',
+    notSet: 'Not set',
     emailSent: 'We sent a confirmation link to the new address.',
     nameFailed: 'The name wasn’t saved',
     nameLocked: 'The name can change once a month.',
@@ -91,7 +93,7 @@ export const SETTINGS_EN = {
   },
   accountant: {
     title: 'Accountant access',
-    desc: 'A read-only link gives your accountant your income and expenses for each year. No client list and no details of other people.',
+    desc: ACCOUNTANT_SEES_EN,
     /** Η ερώτηση πριν από τα δύο είδη πρόσβασης (AccountantAccessChoice). */
     choice: {
       question: 'Should your accountant only see, or also enter records?',

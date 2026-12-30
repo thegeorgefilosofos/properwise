@@ -16,8 +16,8 @@ import { must } from '@/lib/supabase/must'
 import { saved } from '@/components/dbWrite'
 import { toLoanRow } from '@/lib/loans/shape'
 import { programStatus, PROGRAM_ORDER } from '@/lib/loans/programStatus'
-import { loanEventTitle, UNSET_BANK } from '../calendar/model'
-import { notifyOk, notifyError } from '@/components/Toast'
+import { loanEventTitle } from '../calendar/model'
+import { notify, notifyOk, notifyError } from '@/components/Toast'
 import { useAppEn } from '@/lib/i18n/appEn'
 import type { PlanId } from '@/lib/billing/plans'
 import { confirmDialog } from '@/components/confirmBus'
@@ -32,12 +32,12 @@ import {
 } from '../TabLoanData'
 import type { AppliedLoan } from '../LoanDocScan'
 import { athensToday, daysUntil } from '@/lib/core/time'
-import { instalmentDates } from '@/lib/core/monthStep'
+import { loanScheduleSource, upcomingInstalments } from '@/lib/loans/schedule'
 import { saveLoanFlow, loanSaveSuccessText, SCHEDULE_FAILED_AFTER_SAVE } from './saveFlow'
 import { grDate } from '@/lib/core/format'
 import { fd } from '@/components/tokens'
 import { failed } from '@/lib/core/dbError'
-import type { CalcState } from './model'
+import { savedLoanState, loanToAnalyse, type CalcState } from './model'
 
 // Ενοποιημένη ροή: ένας υπολογιστής στην κορυφή + έξυπνες πτυσσόμενες ενότητες.
 // Μία ανοιχτή τη φορά, ώστε να παραμένει καθαρό — όχι «σούπερ μάρκετ» με καρτέλες.
@@ -67,7 +67,6 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
   // σειρά). Δεν χρησιμοποιούμε flex «order» — προκαλούσε ασυμφωνία DOM/διάταξης
   // και το scroll «πηδούσε» προς τα πάνω κατά το άνοιγμα μιας ενότητας.
   const calcRef = useRef<HTMLDivElement>(null)
-  const scrollToCalc = ()=>calcRef.current?.scrollIntoView({behavior:'smooth',block:'start'})
   // Ο φακός του Υπολογιστή. Ζει εδώ και όχι μέσα του, γιατί ο «Οδηγός» της
   // Συμβουλευτικής παραπέμπει στα «Απαραίτητα έγγραφα» — και μια παραπομπή που
   // δεν μπορεί να ανοίξει τον προορισμό της είναι κείμενο, όχι διαδρομή.
@@ -75,6 +74,8 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
   const lensRef = useRef<HTMLDivElement>(null)
   // Ανοιχτός εξ ορισμού· κλείνει μόνο όταν φορτωθεί αποθηκευμένο δάνειο (πιο κάτω).
   const [calcOpen,setCalcOpen] = useState(true)
+  // Ανοίγει και τον Υπολογιστή: διπλωμένος, δεν έδειχνε το επιτόκιο που μόλις εφαρμόστηκε.
+  const scrollToCalc = ()=>{setCalcOpen(true);calcRef.current?.scrollIntoView({behavior:'smooth',block:'start'})}
   const openCalcDocs = ()=>{
     // Ο Οδηγός μπορεί να στείλει εδώ ενώ ο Υπολογιστής είναι διπλωμένος: πρώτα
     // ανοίγει η ενότητα, αλλιώς ο φακός δεν έχει πού να εμφανιστεί.
@@ -128,11 +129,20 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
   const BANKS: ComparisonBank[]       = useMemo(()=>liveBanks.length ? mergeBanks(liveBanks) : BANKS_NORM,[liveBanks])
   const PROGRAMS: ComparisonProgram[] = useMemo(()=>livePrograms.length ? programsWithLive(livePrograms) : PROGRAMS_NORM,[livePrograms])
 
-  const [calcState,setCalcState] = useState<CalcState>({
+  const [calcInput,setCalcState] = useState<CalcState>({
     loanType:'purchase',borrowerType:'individual',loanAmount:initAmount,
     years:25,rateType:'fixed',effectiveRate:3.5,
     monthly:calcMonthly(initAmount,3.5,25),totalInterest:0,propertyValue:initValue,
   })
+  // Η ΑΝΑΛΥΣΗ ΚΡΙΝΕΙ ΤΟ ΔΑΝΕΙΟ ΠΟΥ ΕΧΕΙΣ. Μετά από ανανέωση ο Υπολογιστής είναι
+  // διπλωμένος με τις προεπιλογές του (150.000€, 25 χρόνια, 3,5%) και η ανάλυση
+  // βαθμολογούσε εκείνες κάτω από το αποθηκευμένο δάνειο. Σενάριο κρίνει μόνο
+  // όσο ο Υπολογιστής είναι ανοιχτός και κάτι έχει αλλάξει μέσα του.
+  const ownValue = propertyValue && propertyValue > 0 ? Math.round(propertyValue) : 0
+  const ownLoan = loanToAnalyse(savedLoans)
+  const calcState: CalcState = ownLoan && !(calcOpen && calcInput.edited)
+    ? savedLoanState(ownLoan, ownValue, calcInput.borrowerType)
+    : calcInput
 
   // ── ΤΟ `userId` ΕΛΕΙΠΕ ΑΠΟ ΤΙΣ ΕΞΑΡΤΗΣΕΙΣ ΚΑΙ Η ΑΝΑΓΝΩΣΗ ΤΟ ΧΡΗΣΙΜΟΠΟΙΕΙ ──
   // Η `loadSaved` διαβάζει με `(supabase, propertyId, userId)` και το εφέ άκουγε
@@ -171,11 +181,13 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
     // εφόσον το δάνειο είναι ενεργό — ώστε να συμψηφίζεται με το υπόλοιπο app.
     const active = (loan.status ?? 'active') === 'active'
     const { amount, rate, years } = loan
+    const start = loan.start_date || athensToday()
     const r = await saveLoanFlow({
-      add: () => must(loanStore.add(supabase,propertyId,userId,toLoanRow(loan))),
+      add: () => must(loanStore.add(supabase,propertyId,userId,toLoanRow({ ...loan, property_value: loan.property_value || ownValue || undefined }))),
       reload: loadSaved,
-      schedule: active && amount && rate && years
-        ? () => handleSaveCal(calcMonthly(amount, rate, years), years, loan.start_date || athensToday(), loan.bank || '', amount, true)
+      // Δάνειο που έχει ήδη λήξει δεν έχει δόσεις να μπουν στο Ημερολόγιο.
+      schedule: active && amount && rate && years && upcomingInstalments(start, years, athensToday(), 1).length
+        ? () => handleSaveCal(calcMonthly(amount, rate, years), years, start, loan.bank || '', amount, true)
         : null,
     })
     if (r.outcome === 'loan_failed') { notifyError(LN && X ? X.failed(LN.loanNotSaved, r.error) : failed('Το δάνειο δεν αποθηκεύτηκε', r.error)); return }
@@ -184,13 +196,15 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
   }
   async function handleSaveCal(monthly:number,years:number,startDate:string,bankName:string,loanAmount?:number,silent=false):Promise<boolean>{
     const events:calendar.EventDraft[]=[]
-    const n=Math.min(years*12,60)
+    // Μόνο οι επόμενες: ένα παλιό δάνειο γέμιζε το ημερολόγιο με 60 εκπρόθεσμες.
+    const dates=upcomingInstalments(startDate||athensToday(),years,athensToday())
+    if(!dates.length){ notify(LN ? LN.noUpcomingInstalments : 'Το δάνειο δεν έχει επόμενες δόσεις'); return false }
     // Ξεχωριστή, ιδιότυπη πηγή ανά τράπεζα → idempotent (δεν διπλογράφεται στο
     // ξαναπάτημα, ούτε μπερδεύεται με χειροκίνητα γεγονότα). Ρητές δόσεις, όχι
     // recurring, ώστε να μη διπλασιάζονται από την ανάπτυξη επαναλαμβανόμενων.
     // Ίδιο κλειδί πηγής και ίδιος τίτλος με τη γεννήτρια του Ημερολογίου: αν
     // αποκλίνουν, οι δύο δρόμοι φτιάχνουν ΔΥΟ σειρές για το ίδιο δάνειο.
-    const src='loan_schedule:'+((bankName.trim()===UNSET_BANK?'':bankName.trim())||'γενικό').toLowerCase().replace(/\s+/g,'_').slice(0,40)
+    const src=loanScheduleSource(bankName)
     const title=loanEventTitle(bankName)
     // Οι σημειώσεις κρατούν ποιο δάνειο και τι ποσό, για συμψηφισμό/αναγνώριση.
     const note=`Δόση ${fmtEur(monthly)} τον μήνα${loanAmount?` · Δάνειο ${fmtEur(loanAmount)}`:''}${bankName?` · ${bankName}`:''}`
@@ -198,7 +212,7 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
     // έμπαιναν στο ημερολόγιο μία μέρα ΝΩΡΙΤΕΡΑ από την πραγματική τους.
     // 02.10.2026: και έναρξη στις 29 ως 31 υπερχείλιζε στον επόμενο μήνα (31.9
     // γινόταν 1.10). Οι ημερομηνίες βγαίνουν από την έναρξη με κλείδωμα.
-    for(const ev of instalmentDates(startDate,n)){
+    for(const ev of dates){
       events.push({title,category:'financial',event_date:ev,amount:Math.round(monthly),priority:'high',notes:note})
     }
     // Οι δόσεις γράφονται πρώτα και οι παλιές σβήνονται μετά: αν σπάσει κάτι στη
@@ -208,7 +222,7 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
     // Όταν η κλήση έρχεται από την αποθήκευση δανείου, λέει ότι το δάνειο
     // γράφτηκε.
     if(!await saved(silent?SCHEDULE_FAILED_AFTER_SAVE:'Οι δόσεις δεν αποθηκεύτηκαν στο ημερολόγιο',calendar.replaceSource(supabase,{propertyId,userId},{source:src},events),onFail(LN?(silent?LN.scheduleFailedAfterSave:LN.scheduleFailed):undefined))) return false
-    if(!silent) notifyOk(LN ? LN.scheduleSaved(n) : `${n} δόσεις αποθηκεύτηκαν στο «Ημερολόγιο»`)
+    if(!silent) notifyOk(LN ? LN.scheduleSaved(dates.length) : `${dates.length} δόσεις αποθηκεύτηκαν στο «Ημερολόγιο»`)
     return true
   }
   // 02.10.2026: επιστρέφει αν γράφτηκε. Ο υπολογιστής έβγαζε δεύτερο «Η δόση
@@ -221,6 +235,16 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
   async function deleteLoan(id:string){
     if(!(await confirmDialog(LN ? LN.deleteLoanQ : 'Διαγραφή δανείου;',{tone:'negative',confirmLabel:LN ? LN.deleteLoan : 'Διαγραφή δανείου'})))return
     if(!await saved('Το δάνειο δεν διαγράφηκε',loanStore.remove(supabase,id),onFail(LN?.loanNotDeleted))) return
+    // Μαζί φεύγουν και οι δόσεις του από το Ημερολόγιο. Δύο δάνεια της ίδιας
+    // τράπεζας μοιράζονται κλειδί: τότε οι δόσεις ξαναγράφονται για όποιο μένει.
+    const gone = savedLoans.find(l=>l.id===id)
+    if(gone){
+      const src = loanScheduleSource(gone.bank)
+      const twin = loanToAnalyse(savedLoans.filter(l=>l.id!==id && loanScheduleSource(l.bank)===src))
+      if(twin?.rate && twin.start_date && upcomingInstalments(twin.start_date,twin.years,athensToday(),1).length)
+        await handleSaveCal(calcMonthly(twin.amount,twin.rate,twin.years),twin.years,twin.start_date,twin.bank||'',twin.amount)
+      else await saved('Το δάνειο διαγράφηκε αλλά οι δόσεις του έμειναν στο Ημερολόγιο',calendar.clearSource(supabase,{propertyId,userId},{source:src}),onFail(LN?.scheduleNotCleared))
+    }
     await loadSaved()
   }
 

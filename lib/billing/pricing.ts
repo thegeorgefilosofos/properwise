@@ -116,3 +116,21 @@ export function shownPrice(
   if (cycle === 'monthly') return { perMonth: total, annual: null, count: n };
   return { perMonth: roundHalfUp(total / 12, 2), annual: total, count: n };
 }
+
+/**
+ * Πόσο προσθέτει στην ανανέωση κάθε ακίνητο πάνω από όσα περιλαμβάνει το πακέτο, ή
+ * `null` όταν δεν προσθέτει τίποτα: κλειστός διακόπτης, συνδρομή που δεν θα
+ * ανανεωθεί (ίδιες καταστάσεις με το `REPORTED_STATUSES` του usage.ts), πλήθος μέσα
+ * στα περιλαμβανόμενα ή σε θέσεις δώρου. Η οθόνη λέει τότε τίποτα.
+ */
+export function extraPropertyCharge(
+  a: { plan: PlanId; status: string | null | undefined; cycle: BillingCycle; count: number; freeSlots: number },
+  perProperty: boolean = PER_PROPERTY_BILLING_LIVE,
+): number | null {
+  if (!perProperty || !['active', 'past_due'].includes((a.status || '').trim())) return null;
+  if (extraPropertiesOf(a.plan, a.count - a.freeSlots) === 0) return null;
+  const from = PLANS[a.plan].includedProperties;
+  const more = priceForProperties(a.plan, from + 1, a.cycle, true);
+  const base = priceForProperties(a.plan, from, a.cycle, true);
+  return more === null || base === null || more <= base ? null : roundHalfUp(more - base, 2);
+}

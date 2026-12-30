@@ -50,10 +50,10 @@ export const INCOME_COLUMNS = `${LEDGER_COLUMNS},base_rent,services_charge`;
 /**
  * Το κλειδί μοναδικότητας μιας δόσης.
  *
- * ΜΙΑ ΔΟΣΗ ΑΝΑ ΜΙΣΘΩΤΗ ΑΝΑ ΜΗΝΑ. Ήταν γραμμένο ως κείμενο σε δύο σημεία· ένα
+ * ΜΙΑ ΔΟΣΗ ΑΝΑ ΜΙΣΘΩΤΗ ΑΝΑ ΜΗΝΑ, `part` 0. Μεγαλύτερο `part` έχει μόνο ό,τι μπήκε ως μερική πληρωμή. Ήταν γραμμένο ως κείμενο σε δύο σημεία· ένα
  * τυπογραφικό δεν βγάζει σφάλμα, βγάζει δεύτερη γραμμή για τον ίδιο μήνα.
  */
-export const PERIOD_KEY = 'tenant_id,period_year,period_month';
+export const PERIOD_KEY = 'tenant_id,period_year,period_month,part';
 
 export interface Outcome { data: null; error: { message?: string; code?: string } | null }
 
@@ -244,7 +244,11 @@ export function paidFields(dueDate: string | null | undefined, paidDate: string,
 }
 
 /** Και οι τέσσερις πίσω στο απλήρωτο. Καμία δεν επιβιώνει της ακύρωσης. */
-export const unpaidFields = () => ({ paid: false, paid_date: null, method: null, days_late: null });
+export const unpaidFields = () => ({ paid: false, paid_date: null, method: null, days_late: null, tenant_declared: false, tenant_declared_at: null });
+
+/** «Δεν ήρθε»: η δήλωση του ενοικιαστή φεύγει, η δόση μένει απλήρωτη. */
+export const clearDeclared = (db: Db, id: string) =>
+  db.from(TABLE).update({ tenant_declared: false, tenant_declared_at: null }).eq('id', id).eq('paid', false);
 
 /**
  * Μία δόση, ΜΟΝΟ αν ανήκει στον χρήστη. Για την επιβεβαίωση ενέργειας της
@@ -289,6 +293,16 @@ export async function markPaidIfOpen(
   return { changed: !!data?.length, error: error as DbError | null };
 }
 
+/**
+ * Μπήκε μέρος της δόσης: γράφεται ως δική του πληρωμένη γραμμή του ίδιου μήνα και το
+ * υπόλοιπο μένει απλήρωτο (20261230235500). Σε μία συναλλαγή, για να μη χαθεί λεπτό.
+ */
+export const partialPayment = (db: Db, id: string, amount: number, paidDate: string, method: string | null, notes: string | null = null) =>
+  db.rpc('rent_partial_payment', { p_id: id, p_amount: amount, p_paid_date: paidDate, p_method: method, p_notes: notes });
+
+/** Αναίρεση μερικής πληρωμής: το ποσό γυρίζει στο υπόλοιπο. `false` όταν δεν υπάρχει ανοιχτό υπόλοιπο. */
+export const undoPartial = (db: Db, id: string) => db.rpc('rent_partial_undo', { p_id: id });
+
 /** Ακύρωση είσπραξης. */
 export function markUnpaid(db: Db, id: string) {
   return db.from(TABLE).update(unpaidFields()).eq('id', id);
@@ -310,6 +324,23 @@ export function upsertPeriod(db: Db, row: RentPatch, opts: { ignoreDuplicates?: 
 /** Οι απλήρωτες δόσεις ενός ενοικιαστή με λήξη ως την ημέρα `until`, με το κλειδί τους (εισαγωγή από φύλλο). */
 export function dueUnpaidOfTenant(db: Db, tenantId: string, until: string): Promise<ReadResult<RentPaymentsRow>> {
   return read<RentPaymentsRow>(db.from(TABLE).select('*').eq('tenant_id', tenantId).eq('paid', false).lte('due_date', until));
+}
+
+/**
+ * Η ίδια κατάθεση σε πολλές δόσεις: ένα αίτημα για όσες έχουν τις ίδιες ημέρες καθυστέρησης, όχι ένα
+ * για καθεμία. Επιστρέφει ποιες γράφτηκαν· μια ομάδα που απέτυχε δεν ακυρώνει τις άλλες.
+ */
+export async function markPaidMany(
+  db: Db, rows: readonly { id: string; due: string | null }[], paidDate: string, method: string | null,
+): Promise<{ done: string[]; error: DbError | null }> {
+  const groups = new Map<string, { fields: ReturnType<typeof paidFields>; ids: string[] }>();
+  for (const r of rows) {
+    const fields = paidFields(r.due, paidDate, method), k = String(fields.days_late);
+    const g = groups.get(k) ?? { fields, ids: [] };
+    g.ids.push(r.id); groups.set(k, g);
+  }
+  const res = await Promise.all([...groups.values()].map(async g => ({ ids: g.ids, error: (await updateMany(db, g.ids, g.fields)).error as DbError | null })));
+  return { done: res.filter(r => !r.error).flatMap(r => r.ids), error: res.find(r => r.error)?.error ?? null };
 }
 
 /** Πόσες δόσεις ενός ενοικιαστή είναι πληρωμένες. `null` όταν η μέτρηση απέτυχε. */

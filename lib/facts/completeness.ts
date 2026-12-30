@@ -29,6 +29,7 @@
 //     δεν έμεινε κανένα κενό στα δεδομένα (`gaps`). Η φράση το λέει όποτε
 //     λείπουν μόνο δεδομένα.
 // ═══════════════════════════════════════════════════════════════════════════
+import { isAtak } from '@/lib/property/atak';
 import {
   requirementsFor, readiness,
   type DossierContext, type DossierProperty, type Readiness, type Requirement,
@@ -97,7 +98,7 @@ function fromData(id: string, input: CompletenessInput): string[] | null {
   if (id === 'atak') {
     const ps = input.properties;
     if (!ps.length || ps.some(p => p.atak === undefined)) return null;
-    return ps.filter(p => !has(p.atak)).map(p => p.name);
+    return ps.filter(p => !isAtak(p.atak)).map(p => p.name);
   }
   if (id === 'ama') {
     const ps = input.properties.filter(p => yearStatuses(p).includes('rent_short'));

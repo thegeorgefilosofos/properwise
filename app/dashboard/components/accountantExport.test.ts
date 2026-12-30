@@ -15,8 +15,7 @@
 //
 // ΤΙ ΕΛΕΓΧΕΤΑΙ ΚΑΙ ΓΙΑΤΙ ΑΥΤΟ:
 //   · οι επικεφαλίδες, ονομαστικά και στη σειρά τους
-//   · ότι κάθε ποσό είναι ΚΕΙΜΕΝΟ με «€» και κόμμα, όχι γυμνός αριθμός —
-//     αλλιώς κάθε Excel το δείχνει με τη δική του τοπική μορφή
+//   · ότι κάθε ποσό είναι ΑΡΙΘΜΟΣ με μορφή ευρώ: ως κείμενο δεν αθροίζεται
 //   · ότι τα σύνολα κάθονται κάτω από τη σωστή στήλη
 //   · ότι το άθροισμα είναι το άθροισμα, όχι κάτι κοντινό
 // ═══════════════════════════════════════════════════════════════════════════
@@ -25,7 +24,10 @@ import { type AccountantMovement } from './accountantTypes';
 import { filePapers } from '@/lib/accounting/dossierFiles';
 import { buildRegister } from '@/lib/accounting/fixedAssets';
 import { XLSX, workbookBytes } from './xlsxStyle';
-import { type Cell } from './sheetFormat';
+import { FMT, moneySigned, type Cell } from './sheetFormat';
+
+/** Το κελί όπως το διαβάζει ο λογιστής: ο αριθμός με μορφή ευρώ γράφεται «650,00€». */
+const seen = (c: Cell | undefined) => (typeof c?.v === 'number' && c.z === FMT.eur ? moneySigned(c.v) : c?.v);
 import { unzipSync, strFromU8 } from 'fflate';
 import { supplyLabel } from '@/lib/tax/placeOfSupply';
 
@@ -55,7 +57,7 @@ const ws = wb.Sheets['Κινήσεις 2026'];
 ok('το φύλλο κινήσεων υπάρχει', !!ws);
 
 const at = (r: number, c: number): Cell | undefined => ws[XLSX.utils.encode_cell({ r, c })] as Cell | undefined;
-const val = (r: number, c: number) => at(r, c)?.v;
+const val = (r: number, c: number) => seen(at(r, c));
 
 // Η γραμμή των επικεφαλίδων είναι η τέταρτη (τίτλος, ταυτότητα, κενό, header).
 const HR = 3;
@@ -85,10 +87,10 @@ eq('η νεότερη τελευταία', val(HR + BOOK.length, 3), 'Microsoft 
 // μορφή: ο λογιστής με αγγλικά Windows βλέπει «88.50» εκεί που ο πελάτης του
 // βλέπει «88,50». Το κείμενο κλειδώνει τη μορφή στο αρχείο.
 const income = at(HR + 1, C_IN);
-ok('το έσοδο είναι κείμενο', income?.t === 's');
-ok(`το έσοδο γράφεται με κόμμα και ευρώ (${String(income?.v)})`, /^650,00\s?€$/.test(String(income?.v)));
+ok('το έσοδο είναι αριθμός με μορφή ευρώ, για να αθροίζεται', income?.t === 'n' && income?.v === 650 && income?.z === FMT.eur);
+ok(`το έσοδο γράφεται με κόμμα και ευρώ (${String(seen(income))})`, /^650,00\s?€$/.test(String(seen(income))));
 const expense = at(HR + 2, C_EX);
-ok(`το έξοδο γράφεται με κόμμα και ευρώ (${String(expense?.v)})`, /^88,50\s?€$/.test(String(expense?.v)));
+ok(`το έξοδο γράφεται με κόμμα και ευρώ (${String(seen(expense))})`, /^88,50\s?€$/.test(String(seen(expense))));
 ok('το κελί εσόδου μιας δαπάνης μένει κενό', !val(HR + 2, C_IN));
 
 // ── ΟΙ ΔΥΟ ΝΕΕΣ ΣΤΗΛΕΣ ──────────────────────────────────────────────────────
@@ -166,7 +168,7 @@ ok('τίποτα δεν ξέμεινε στη στήλη της χώρας', !va
   // Η γέφυρα με το ΕΓΛΣ είναι του Παραρτήματος Ε, όχι δική μας.
   eq('με την αντιστοιχία του Παραρτήματος Ε', row('64.02')[2], '62.00, 62.01');
   eq('το ρεύμα της χρονιάς κάθεται εκεί', row('64.02')[3], 'Ρεύμα');
-  ok('με πλήθος και ποσό', row('64.02')[4] === '1' && /88,50/.test(row('64.02')[5]));
+  ok('με πλήθος και ποσό', row('64.02')[4] === '1' && row('64.02')[5] === '88.5');
   eq('και το ενοίκιο στα άλλα λειτουργικά έσοδα', row('71.04')[3], 'Ενοίκια');
   // Λογαριασμός που δεν κινήθηκε υπάρχει, αλλά δεν λέει ψέματα: κενά κελιά,
   // ούτε μηδενικά που θα διαβάζονταν ως «μετρήθηκε και βγήκε μηδέν».
@@ -180,7 +182,7 @@ ok('τίποτα δεν ξέμεινε στη στήλη της χώρας', !va
 {
   const empty = buildWorkbook({ year: 2026, propName: 'Χωρίς κινήσεις', statementLines: [], provisionMonthly: 0, book: [] });
   const e = empty.Sheets['Κινήσεις 2026'];
-  const ev = (r: number, c: number) => (e[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
+  const ev = (r: number, c: number) => seen(e[XLSX.utils.encode_cell({ r, c })] as Cell | undefined);
   eq('το λέει με λόγια', ev(HR + 1, C_LABEL), 'Καμία καταγεγραμμένη κίνηση για το 2026');
   eq('και τα σύνολα πέφτουν μία γραμμή πιο κάτω', ev(HR + 2, C_LABEL), 'ΣΥΝΟΛΑ');
   ok('με μηδενικά που είναι όντως μηδενικά', /^0,00\s?€$/.test(String(ev(HR + 2, C_IN))));
@@ -207,7 +209,7 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
     statementLines: [], provisionMonthly: 0, book: BOOK, myData: { vat: 'none' },
   });
   const s9 = w9.Sheets['Κινήσεις 2026'];
-  const v9 = (r: number, c: number) => (s9[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
+  const v9 = (r: number, c: number) => seen(s9[XLSX.utils.encode_cell({ r, c })] as Cell | undefined);
   eq('δέκα επικεφαλίδες, με τον χαρακτηρισμό πριν τα ποσά', H9.map((_, c) => v9(HR, c)), H9);
   ok('καμία ενδέκατη στήλη', v9(HR, H9.length) === undefined);
   // Το έσοδο δεν χαρακτηρίζεται: το παραστατικό του το εκδίδει ο ιδιοκτήτης.
@@ -252,7 +254,7 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
   const w = buildWorkbook({ year: 2026, propName: 'Χ', statementLines: [], provisionMonthly: 0, book: BOOK3, myData: { vat: 'none' } });
   const m = w.Sheets['Χαρακτηρισμοί myDATA'];
   ok('με myDATA, υπάρχει', !!m);
-  const mv = (r: number, c: number) => (m[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
+  const mv = (r: number, c: number) => seen(m[XLSX.utils.encode_cell({ r, c })] as Cell | undefined);
   const H = ['Α/Α', 'Ημερομηνία', 'Κατηγορία', 'Περιγραφή', 'ΑΦΜ προμηθευτή', 'Χώρα', 'Τόπος παροχής',
     'Τύπος παραστατικού', 'Κωδικός', 'Χαρακτηρισμός', 'Επιτρεπτοί κωδικοί Ε3', 'Αξία παραστατικού',
     'ΦΠΑ αντίστροφης χρέωσης 24%', 'Εκκρεμότητα'];
@@ -423,7 +425,7 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
   const valuesOf = (source: string): string[] => {
     const [, a, b] = source.match(/\$B\$(\d+):\$B\$(\d+)/) ?? [];
     return Array.from({ length: Number(b) - Number(a) + 1 },
-      (_, i) => String((cb[`B${Number(a) + i}`] as Cell | undefined)?.v ?? ''));
+      (_, i) => String(seen(cb[`B${Number(a) + i}`] as Cell | undefined) ?? ''));
   };
   {
     const values = valuesOf(listAt('J')?.source ?? '');
@@ -531,7 +533,7 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
     const cellAt = (r: number, c: number) => sheet[XLSX.utils.encode_cell({ r, c })] as Cell | undefined;
     const textAt = (r: number, c: number) => {
       const x = cellAt(r, c);
-      return !x || x.v == null ? '' : x.v instanceof Date ? 'dd/mm/yyyy' : String(x.v);
+      return !x || x.v == null ? '' : x.v instanceof Date ? 'dd/mm/yyyy' : String(seen(x));
     };
     for (let r = range.s.r; r <= range.e.r; r++) {
       let filled = 0;
@@ -563,12 +565,12 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
 
   const bare = buildWorkbook({ year: 2026, propName: 'Χ', statementLines: [], provisionMonthly: 0, book: BOOK });
   const bareWs = bare.Sheets['Κινήσεις 2026'];
-  const bareHead = HEADER.map((_, c) => (bareWs[XLSX.utils.encode_cell({ r: HR, c })] as Cell | undefined)?.v);
+  const bareHead = HEADER.map((_, c) => seen(bareWs[XLSX.utils.encode_cell({ r: HR, c })] as Cell | undefined));
   eq('χωρίς χαρτιά, καμία στήλη «Παραστατικό»', bareHead.includes('Παραστατικό'), false);
 
   const w = buildWorkbook({ year: 2026, propName: 'Χ', statementLines: [], provisionMonthly: 0, book: BOOK }, papers);
   const s2 = w.Sheets['Κινήσεις 2026'];
-  const v2 = (r: number, c: number) => (s2[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
+  const v2 = (r: number, c: number) => seen(s2[XLSX.utils.encode_cell({ r, c })] as Cell | undefined);
   const H2 = ['Α/Α', 'Ημερομηνία', 'Κατηγορία', 'Περιγραφή', 'Παραστατικό', 'ΑΦΜ προμηθευτή', 'Χώρα', 'Τόπος παροχής', 'Έσοδα', 'Έξοδα'];
   eq('με χαρτιά, δέκα στήλες στη σειρά τους', H2.map((_, c) => v2(HR, c)), H2);
   ok('και καμία παραπάνω', v2(HR, H2.length) === undefined);
@@ -652,7 +654,7 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
     const out: string[] = [];
     for (let r = range.s.r; r <= range.e.r; r++)
       for (let c = range.s.c; c <= range.e.c; c++) {
-        const v = (sh[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
+        const v = seen(sh[XLSX.utils.encode_cell({ r, c })] as Cell | undefined);
         if (v != null && String(v) !== '') out.push(String(v));
       }
     return out;
@@ -699,7 +701,7 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
     const range = XLSX.utils.decode_range(sh['!ref'] as string);
     for (let r = range.s.r; r <= range.e.r; r++)
       for (let c = range.s.c; c <= range.e.c; c++) {
-        const v = (sh[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
+        const v = seen(sh[XLSX.utils.encode_cell({ r, c })] as Cell | undefined);
         if (v != null && String(v) !== '') bareSummary.push(String(v));
       }
   }
@@ -727,7 +729,7 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
   const w = buildWorkbook({ ...base, assets, buildingFraction: 0.6 });
   const m = w.Sheets['Μητρώο παγίων'];
   ok('με πάγια, υπάρχει', !!m);
-  const mv = (r: number, c: number) => (m[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
+  const mv = (r: number, c: number) => seen(m[XLSX.utils.encode_cell({ r, c })] as Cell | undefined);
   const H = ['Λογαριασμός', 'Πάγιο', 'Πηγή', 'Ημερομηνία κτήσης', 'Αξία κτήσης', 'Οικόπεδο', 'Αποσβεστέα βάση',
     'Συντελεστής', 'Απόσβεση 2026', 'Σωρευμένες 31/12/2026', 'Αναπόσβεστη 31/12/2026', 'Εκκρεμότητα'];
   eq('οι δώδεκα επικεφαλίδες', H.map((_, c) => mv(HR + 1, c)), H);
@@ -755,7 +757,7 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
     const range = XLSX.utils.decode_range(m['!ref'] as string);
     for (let r = range.s.r; r <= range.e.r; r++)
       for (let c = range.s.c; c <= range.e.c; c++) {
-        const v = (m[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
+        const v = seen(m[XLSX.utils.encode_cell({ r, c })] as Cell | undefined);
         if (v != null) all.push(String(v));
       }
   }
@@ -798,7 +800,7 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
   const empty = buildWorkbook({ year: 2026, propName: 'Χωρίς κινήσεις', statementLines: [], provisionMonthly: 0, book: [] });
   const ws = empty.Sheets['Λογαριασμοί ΕΛΠ'];
   const range = XLSX.utils.decode_range(ws['!ref'] as string);
-  const at = (r: number, c: number) => (ws[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
+  const at = (r: number, c: number) => seen(ws[XLSX.utils.encode_cell({ r, c })] as Cell | undefined);
   let headRow = -1;
   for (let r = range.s.r; r <= range.e.r && headRow < 0; r++) if (at(r, 0) === 'Κωδικός') headRow = r;
   ok('ο χάρτης λογαριασμών υπάρχει και χωρίς κινήσεις', headRow >= 0);
@@ -808,7 +810,7 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
   const full = buildWorkbook({ year: 2026, propName: 'Με κινήσεις', statementLines: [], provisionMonthly: 0, book: BOOK });
   const fw = full.Sheets['Λογαριασμοί ΕΛΠ'];
   const frange = XLSX.utils.decode_range(fw['!ref'] as string);
-  const fat = (r: number, c: number) => (fw[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
+  const fat = (r: number, c: number) => seen(fw[XLSX.utils.encode_cell({ r, c })] as Cell | undefined);
   let fhead = -1;
   for (let r = frange.s.r; r <= frange.e.r && fhead < 0; r++) if (fat(r, 0) === 'Κωδικός') fhead = r;
   eq('με κινήσεις, η έκτη στήλη είναι το ποσό', fat(fhead, 5), 'Ποσό');
@@ -832,7 +834,7 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
   });
   const ws = full.Sheets['Σύνοψη'];
   const range = XLSX.utils.decode_range(ws['!ref'] as string);
-  const at = (r: number, c: number) => (ws[XLSX.utils.encode_cell({ r, c })] as Cell | undefined)?.v;
+  const at = (r: number, c: number) => seen(ws[XLSX.utils.encode_cell({ r, c })] as Cell | undefined);
   let head = -1;
   for (let r = range.s.r; r <= range.e.r; r++) if (at(r, 0) === 'Φύλλο') head = r;
   ok('η Σύνοψη έχει κατάλογο φύλλων', head >= 0);
@@ -862,7 +864,7 @@ eq('τα πλάτη στηλών είναι όσα και οι στήλες', (w
     for (let r = range.s.r; r <= range.e.r; r++) {
       const c = sheet[XLSX.utils.encode_cell({ r, c: 0 })] as Cell | undefined;
       if (String(c?.v ?? '') === field) {
-        return String((sheet[XLSX.utils.encode_cell({ r, c: 1 })] as Cell | undefined)?.v ?? '');
+        return String(seen(sheet[XLSX.utils.encode_cell({ r, c: 1 })] as Cell | undefined) ?? '');
       }
     }
     return '';

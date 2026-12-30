@@ -38,14 +38,14 @@ import FirmView from './FirmView';
 import SecondStep from './SecondStep';
 import RequestSheet, { type AskTarget } from './RequestSheet';
 import { PortalBar, PortalTitle, portalWrap } from '../Chrome';
-import { afmChangedLine } from '../portalView';
+import { afmChangedLine, answeredLabel, clientCounts, NOT_ASSIGNED } from '../portalView';
 import { InfoHint } from '@/app/dashboard/components/InfoHint';
 import { useAppEn } from '@/lib/i18n/appEn';
 
 /** Ποιους βλέπει ο λογιστής. Πίσω από το ⓘ του τίτλου «Οι πελάτες σου». */
 const WHO_YOU_SEE = 'Στη λίστα είναι μόνο οι πελάτες που έχουν εξουσιοδοτήσει το γραφείο. Η πρόσβαση λήγει αμέσως με την ανάκλησή της από τον πελάτη ή με την αποχώρηση του μέλους από το γραφείο.';
 import { Users, Filter } from 'lucide-react';
-import { claim, clients, clientData, request, withdrawRequest, dropClient, gapsOf, readinessOf, aadeStateOf, aadeStateLabel, joinRequests, type ClientCounts } from '@/lib/data/accountant';
+import { claim, clients, clientData, request, withdrawRequest, dropClient, gapsOf, readinessOf, aadeStateOf, aadeStateLabel, joinRequests, answerFor, askItemWithYear, type ClientCounts } from '@/lib/data/accountant';
 import { fileBytes } from '@/lib/data/e2Prefilled';
 import { PACK_FILES } from '@/lib/accounting/meetingPack';
 import { downloadFile } from '@/lib/core/download';
@@ -269,12 +269,15 @@ export default function AccountantWorkspace() {
     }
     // ΤΟ ΤΙΚ ΤΗΣ ΕΓΓΡΑΦΗΣ ΜΕΤΡΑ ΚΑΙ ΜΕΤΑ ΤΟ ΔΕΥΤΕΡΟ ΒΗΜΑ. Στην πρώτη επίσκεψη η βάση
     // αρνιόταν την αποδοχή (λείπει ακόμη ο εξαψήφιος) και ο λογιστής ξαναέβλεπε την
-    // ίδια ερώτηση. Μόνο για την έκδοση που ισχύει, μόνο για όποιον την έχει δεχτεί.
-    if (current && termsGap(current)) {
+    // ίδια ερώτηση. Μόνο για την έκδοση που ισχύει και μόνο για τον Υπεύθυνο, που τη
+    // δέχτηκε για το γραφείο του. Ισχύει και όταν το γραφείο υπάρχει ήδη από πριν.
+    if (current && canManage(current.role) && termsGap(current)) {
       const { data, error } = await supabase.auth.getUser();
       if (!error && data.user?.user_metadata?.firm_terms_version === FIRM_TERMS_VERSION && (await acceptFirmTerms(supabase)).ok) {
         const again = await myFirm(supabase);
         if (again.ok) current = again.data;
+        // Η λίστα διαβάστηκε πριν από την αποδοχή, άρα κενή: ξαναδιαβάζεται.
+        setRows(null);
       }
     }
     setSecondStep(false);
@@ -361,7 +364,7 @@ export default function AccountantWorkspace() {
   // Ένα αίτημα ανά στοιχείο: ο πελάτης τα βλέπει και τα κλείνει ένα ένα στη
   // Λογιστική του, ακόμη κι όταν ο λογιστής τα ζήτησε με ένα μήνυμα.
   const ask = async (t: AskTarget, note: string | undefined, items: AskTarget['items']): Promise<boolean> => {
-    const done = await Promise.all(items.map(i => request(supabase, t.ownerId, i.item, note)));
+    const done = await Promise.all(items.map(i => request(supabase, t.ownerId, askItemWithYear(i.item, year), note)));
     if (done.some(d => !d)) { await load(year); return false; }
     await load(year);
     return true;
@@ -503,8 +506,7 @@ export default function AccountantWorkspace() {
   const activeMembers = firm?.members.filter(m => m.status === 'active' && m.userId) ?? [];
   // ΤΑ ΦΙΛΤΡΑ: ΟΛΑ ΣΤΗ ΣΕΙΡΑ Ή ΕΝΑ ΑΝΑ ΣΕΙΡΑ, ΠΟΤΕ ΔΥΟ ΚΑΙ ΕΝΑ ΜΟΝΟ ΤΟΥ.
 
-  const stuck = ordered.filter(x => x.ready.blocking > 0).length;
-  const done = ordered.filter(x => x.gaps.length === 0).length;
+  const missing = ordered.filter(x => x.gaps.length > 0).length;
 
   const bulk = useCallback((): BulkClient[] =>
     (rows ?? []).map(c => ({ ownerId: c.ownerId, name: c.name })), [rows]);
@@ -533,7 +535,8 @@ export default function AccountantWorkspace() {
     const ready = Array.from(m?.values() ?? []);
     const n = await downloadAll(ready, year, new Date().toLocaleDateString('el-GR'));
     setBusy(null);
-    setNotice(A ? A.books(n) : n === 0
+    // Σε μήνυμα της οθόνης: το `notice` φαίνεται μόνο μέσα στη φόρμα «Νέος πελάτης».
+    (n === 0 ? notifyError : notify)(A ? A.books(n) : n === 0
       ? 'Κανένα βιβλίο δεν είναι διαθέσιμο για αυτή τη χρήση.'
       : n === 1 ? 'Κατέβηκε ένα βιβλίο.' : `Κατέβηκαν ${n} βιβλία.`);
   };
@@ -557,7 +560,7 @@ export default function AccountantWorkspace() {
     setPackProgress('');
     const how = r.mode === 'one' ? 'σε ένα zip' : 'ένας ένας, γιατί μαζί ξεπερνούν το όριο του ενός αρχείου';
     const lost = r.failed.length ? ` Δεν κατέβηκαν: ${r.failed.join(', ')}.` : '';
-    setNotice(A ? A.packsDone(r.done, r.mode === 'one' ? 'one' : 'each', r.failed) : r.done === 0
+    (r.done === 0 ? notifyError : notify)(A ? A.packsDone(r.done, r.mode === 'one' ? 'one' : 'each', r.failed) : r.done === 0
       ? `Κανένας φάκελος δεν κατέβηκε.${lost}`
       : `${r.done === 1 ? 'Κατέβηκε 1 φάκελος' : `Κατέβηκαν ${r.done} φάκελοι`} ${how}.${lost}`);
   };
@@ -575,6 +578,15 @@ export default function AccountantWorkspace() {
   if (view === 'firm') return secondStep === false || email === null ? <FirmView /> : <main style={{ ...wrap, padding: '64px 24px' }} />;
 
   if (email === undefined) return <main style={{ ...wrap, padding: '64px 24px' }} />;
+
+  // Η ΦΟΡΜΑ «ΝΕΟΣ ΠΕΛΑΤΗΣ» ΑΝΑΒΟΣΒΗΝΕ ΠΡΙΝ ΑΠΟ ΤΟ ΔΕΥΤΕΡΟ ΒΗΜΑ. Ωσπου να πει η βάση αν
+  // λείπει, δείχνεται μόνο ότι φορτώνει.
+  if (email !== null && secondStep === null) return (
+    <div className="po-floor" style={{ background: 'var(--bg-base)', minHeight: '100vh' }}>
+      <PortalBar />
+      <main style={wrap} aria-busy="true"><Skeleton rows={3} h={54} /></main>
+    </div>
+  );
 
   if (email === null) {
     return (
@@ -654,10 +666,7 @@ export default function AccountantWorkspace() {
             <>
               {ordered.length > 0 && (
                 <span style={{ display: 'block' }}>
-                  {`${rows?.length ?? 0} · `}
-                  <strong style={{ color: stuck > 0 ? 'var(--text-primary)' : 'inherit' }}>
-                    {A ? A.stuck(stuck) : stuck === 0 ? 'Κανένας με εκκρεμότητες' : stuck === 1 ? '1\u00a0με\u00a0εκκρεμότητες' : `${stuck}\u00a0με\u00a0εκκρεμότητες`}
-                  </strong>{` · ${A ? A.readyCount(done) : done === 1 ? '1\u00a0έτοιμος' : `${done}\u00a0έτοιμοι`}`}
+                  {(A ? A.counts : clientCounts)(ordered.length, missing).join(' · ')}
                 </span>
               )}
             </>
@@ -799,7 +808,7 @@ export default function AccountantWorkspace() {
           μέλη, μένει επιλογέας στην ίδια σειρά. Μόνο με δεύτερο μέλος. */}
       {team && (rows?.length ?? 0) > 0 && (
         <div className="po-noprint" role="group" aria-label={A ? A.filtersAria : 'Φίλτρα πελατών'} style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flexWrap: 'wrap', marginBottom: T.sp.md }}>
-          <ChipToggle size="lg" on={scope === 'mine'} onClick={() => { setScope(scope === 'mine' ? 'all' : 'mine'); setPicked(new Set()); }}>{A ? A.mine : 'Ανατεθειμένοι'}</ChipToggle>
+          <ChipToggle size="lg" on={scope === 'mine'} onClick={() => { setScope(scope === 'mine' ? 'all' : 'mine'); setPicked(new Set()); }}>{A ? A.mine : 'Δικοί μου'}</ChipToggle>
           <ChipToggle size="lg" on={status === 'blocked'} onClick={() => { setStatus(status === 'blocked' ? 'all' : 'blocked'); setPicked(new Set()); }}>{A ? A.blocked : 'Με εκκρεμότητες'}</ChipToggle>
           <ChipToggle size="lg" on={status === 'ready'} onClick={() => { setStatus(status === 'ready' ? 'all' : 'ready'); setPicked(new Set()); }}>{A ? A.ready : 'Έτοιμοι'}</ChipToggle>
           {manager && (
@@ -896,7 +905,7 @@ export default function AccountantWorkspace() {
         </div>
       ) : rows.length === 0 ? (
         <EmptyState page icon={<Users size={20} />} title={A ? A.emptyTitle : 'Κανένας πελάτης στη λίστα'}
-          hint={A ? A.emptyHint : 'Ο ιδιοκτήτης στέλνει τον σύνδεσμο που βγάζει από τη Λογιστική του, στον φάκελο για τον λογιστή. Επικολλάται στο «Νέος πελάτης».'} />
+          hint={firm && !manager ? (A ? A.notAssigned : NOT_ASSIGNED) : A ? A.emptyHint : 'Ο ιδιοκτήτης στέλνει τον σύνδεσμο που βγάζει από τη Λογιστική του, στον φάκελο για τον λογιστή. Επικολλάται στο «Νέος πελάτης».'} />
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: T.sp.md }}>
           {listed.length === 0 && (
@@ -1015,7 +1024,7 @@ export default function AccountantWorkspace() {
                     σε μία στήλη δεξιά· τα αιτήματα έρχονται από τη βάση μόνο
                     (joinRequests), όχι από μνήμη της οθόνης. */}
                 {(() => {
-                  const { rows: gapRows, other } = joinRequests(gaps, c.requests);
+                  const { rows: gapRows, other } = joinRequests(gaps, c.requests, year);
                   const st = aadeStateOf(c.e2);
                   const packs = c.e2?.packs.filter(p => p.filePath) ?? [];
                   // Η κατάσταση της σύγκρισης λέγεται εδώ μόνο όταν ΔΕΝ είναι ήδη εκκρεμότητα.
@@ -1052,10 +1061,13 @@ export default function AccountantWorkspace() {
                           {A ? A.askAll(open.length) : `Αίτημα για όλα (${open.length})`}
                         </Btn>
                       ) : undefined}>
-                        {gapRows.map(({ gap: g, requests: rq }) => (
+                        {gapRows.map(({ gap: g, requests: rq }) => {
+                          const ans = rq.length === 0 ? answerFor(g.key, c.answered, year) : null;
+                          return (
                           <ItemRow key={g.key}
                             text={<span style={{ color: g.blocking ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: g.blocking ? 600 : 400 }}>{A ? A.gap(g.key, c, st) : g.item}</span>}
-                            note={rq[0]?.note ? `«${rq[0].note}»` : undefined} fill={rq.length === 0}>
+                            note={rq[0]?.note ? `«${rq[0].note}»` : undefined} fill={rq.length === 0 && !ans}>
+                            {ans && <Chip>{(A ? A.answered : answeredLabel)(ans.status, fd(ans.at))}</Chip>}
                             {rq.length > 0 && asked(rq[0].createdAt)}
                             {act && rq.length > 0 && withdraw(rq.map(r => r.id))}
                             {act && rq.length === 0 && !together && (
@@ -1068,7 +1080,8 @@ export default function AccountantWorkspace() {
                             {act && g.key === 'aade_e2' && upload(A ? A.uploadIt : 'Ανέβασμα')}
                             {act && g.key === 'aade_diff' && upload(A ? A.uploadNew : 'Νέο ανέβασμα')}
                           </ItemRow>
-                        ))}
+                          );
+                        })}
                       </CardSection>
                       );
                     })()}

@@ -11,6 +11,8 @@ import { greekWhen, MONTH_MEAN } from '@/lib/market/ecb';
 import { monthGen } from '@/lib/core/months';
 import { regionByKey, GREECE_AVG_GROSS_YIELD } from '@/lib/market/greekMarket';
 import { LOAN_TYPES } from '../../TabLoanData';
+import { savedLoanState, loanToAnalyse } from '../model';
+import { typedPropertyFacts } from './model';
 import { transferCosts, transferTaxOn, notaryFee, firstHomeExemption } from '@/lib/accounting/transfer';
 import {
   loanPurchaseCosts, areaGrossYield, euriborPeriod, presetsFor, AREA_OPTIONS, LOAN_TYPE_OPTIONS, PROP_TYPE_OPTIONS,
@@ -90,6 +92,27 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
   ok('νεόδμητο σε αναστολή: ΦΜΑ 6.180€', susp.tax === 6180)
   ok('δύο επιλογές νεόδμητου στον τύπο ακινήτου', isNewBuildType('new_residence') && isNewBuildType('new_residence_vat') && !isNewBuildType('residence'))
   ok('η επιλογή με ΦΠΑ υπάρχει στη λίστα', PROPERTY_TYPES.some(p => p.value === 'new_residence_vat'))
+}
+
+// ── ΟΙ ΠΡΟΕΠΙΛΟΓΕΣ ΔΕΝ ΑΠΟΘΗΚΕΥΟΝΤΑΙ ΣΑΝ ΝΑ ΤΙΣ ΕΓΡΑΨΕ Ο ΧΡΗΣΤΗΣ ─────────────
+{
+  const def = { propValue: '200000', sqm: '80', propType: 'residence', area: 'attica_center_std' }
+  const none = typedPropertyFacts(def, def, false)
+  ok('ανέγγιχτη φόρμα: ούτε αξία ούτε «80 τ.μ., Κυψέλη»', none.value === undefined && none.notes === undefined)
+  ok('τα τ.μ. του ακινήτου γράφονται', typedPropertyFacts({ ...def, sqm: '95' }, { ...def, sqm: '95' }, true).notes === '95 τ.μ.')
+  const own = typedPropertyFacts({ propValue: '180000', sqm: '62.5', propType: 'store', area: 'larissa' }, def, false)
+  ok('ό,τι δήλωσε γράφεται', own.value === 180000 && own.notes === 'Κατάστημα / Γραφείο 62,5 τ.μ., Λάρισα')
+}
+
+// ── Η ΑΝΑΛΥΣΗ ΔΙΑΒΑΖΕΙ ΤΟ ΑΠΟΘΗΚΕΥΜΕΝΟ ΔΑΝΕΙΟ ───────────────────────────────
+{
+  const base = { rate: 3, rate_type: 'fixed' as const, loan_type: 'purchase' as const, property_value: 0 }
+  const s = savedLoanState({ ...base, amount: 90000, years: 20 }, 130000, 'individual')
+  ok('ποσό, διάρκεια και επιτόκιο του δανείου', s.loanAmount === 90000 && s.years === 20 && s.effectiveRate === 3)
+  ok('η αξία πέφτει στου ακινήτου, όχι σε προεπιλογή', s.propertyValue === 130000 && savedLoanState({ ...base, amount: 1, years: 1 }, 0, 'individual').propertyValue === 0)
+  ok('εισόδημα και σταθερή περίοδος μένουν άγνωστα', s.incomeMonthly === undefined && s.fixedPeriod === undefined)
+  const pick = loanToAnalyse([{ amount: 5, years: 5, status: 'closed' }, { amount: 0, years: 5, status: 'active' }, { amount: 7, years: 5, status: 'active' }])
+  ok('κρίνεται το ενεργό με ποσό', pick?.amount === 7 && loanToAnalyse([]) === undefined)
 }
 
 console.log(fail ? `✗ loan/calc/model: ${fail} απέτυχαν από ${pass + fail}` : `✓ loan/calc/model: ${pass} έλεγχοι πέρασαν`);

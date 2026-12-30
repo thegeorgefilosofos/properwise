@@ -319,3 +319,9 @@ export async function fetchSupplierDocs(afm: string, propertyId: string) {
     supabase, propertyId, digitsOf(afm), 'id,title,category,doc_date,issue_date,amount,file_path')
 }
 export interface SupplierDoc { id: string; title: string | null; category: string | null; doc_date: string | null; issue_date: string | null; amount: number | null; file_path: string }
+
+/** Τι λέει η φόρμα κάτω από το πεδίο όταν ο αριθμός δεν στέκει. */
+export const FIELD_SAY = {
+  badAfm: 'Το ΑΦΜ δεν είναι σωστό. Έλεγξε τα 9 ψηφία.',
+  badPhone: 'Το τηλέφωνο θέλει 10 ψηφία. Αριθμός εξωτερικού γράφεται με + μπροστά.',
+}

@@ -2,7 +2,7 @@
 import {
   orthodoxEaster, holidayFor, realizedAdr, suggestBase, recommendPrices, priceForDate,
   summarize, suggestGuardrails, bookedDatesFromStays, SEASON_LABELS, indicativeMonthly,
-  findGaps, estimateSeasonalOccupancy, MIN_NIGHTS_FOR_OCCUPANCY,
+  findGaps, boundsConflict, estimateSeasonalOccupancy, MIN_NIGHTS_FOR_OCCUPANCY,
 } from './dynamicPricing';
 import * as pricing from './dynamicPricing';
 
@@ -147,6 +147,15 @@ ok('τιμές στο [0,1]', (() => {
 })());
 
 // ── labels ──────────────────────────────────────────────────────────────────
+// ── ΤΑ ΟΡΙΑ ΤΟΥ ΙΔΙΟΚΤΗΤΗ ΙΣΧΥΟΥΝ ΠΑΝΤΟΥ (κατώτατο 42€, πρόταση 40€) ────────
+{
+  const b = { min: 42, max: 63 };
+  const r = recommendPrices('2026-01-01', 365, { base: 45, ...b, bookedDates: new Set(['2026-06-04']) });
+  ok('τιμή ημέρας μέσα στα όρια', r.every(d => d.price >= 42 && d.price <= 63));
+  ok('τιμή πλήρωσης μέσα στα όρια', findGaps(r, '2026-01-01', b).every(x => x.fillPrice >= 42 && x.fillPrice <= 63));
+}
+ok('ανώτατο κάτω από κατώτατο: σύγκρουση', boundsConflict(80, 60) && !boundsConflict(60, 80) && !boundsConflict(60, 60));
+ok('χωρίς όριο δεν υπάρχει σύγκρουση', !boundsConflict(80, 0) && !boundsConflict(0, 60));
 ok('season labels', SEASON_LABELS.peak === 'Αιχμή' && SEASON_LABELS.low === 'Χαμηλή');
 
 console.log(`\ndynamicPricing — ${passed} passed, ${failed} failed (σύνολο ${passed + failed})`);

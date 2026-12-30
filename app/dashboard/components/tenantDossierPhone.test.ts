@@ -21,13 +21,18 @@ ok(`ενικός: ${one}`, one.startsWith('Λείπει 1 στοιχείο πο�
 ok(`πληθυντικός: ${two}`, two.startsWith('Λείπουν 2 στοιχεία που χρειάζεται η δήλωση:'))
 ok('τα ονόματα χωρίζονται με κόμμα, όχι με τελεία που μένει σε άκρη γραμμής', two.endsWith('ΑΦΜ, Λήξη'))
 
-const pay = (id: string, paid: boolean, days_late: number) => ({ id, tenant_id: 't1', amount: 450, paid, days_late, period_year: 2026, period_month: 1, due_date: '2026-01-05' })
+const pay = (id: string, paid: boolean, days_late: number, due_date = '2026-01-05') => ({ id, tenant_id: 't1', amount: 450, paid, days_late, period_year: 2026, period_month: 1, due_date })
 const view = (payments: unknown[]) => {
   const html = text(renderToStaticMarkup(createElement(DashboardView, { tenant: { id: 't1', full_name: 'Μ', monthly_rent: 450 } as never, payments: payments as never, propertyCount: 1 })))
   return html.slice(html.indexOf('Πώς πληρώνει') + 12, html.indexOf('Ιστορικό πληρωμών'))
 }
-const clean = view([pay('a', true, 0), pay('b', false, 0)])
+const clean = view([pay('a', true, 0), pay('b', false, 0, '2099-01-05')])
 ok(`«Πώς πληρώνει» χωρίς τελείες: ${clean}`, clean.length > 0 && !clean.includes('·') && clean.startsWith('1 από 2 δόσεις πληρωμένες, καμία καθυστέρηση, εκκρεμεί 450'))
+// Οι απλήρωτες που πέρασαν δεν είναι «καμία καθυστέρηση»: το `days_late` γράφεται μόνο με την πληρωμή.
+const unpaid = view(Array.from({ length: 12 }, (_, i) => pay(`u${i}`, false, 0)))
+ok(`δώδεκα απλήρωτες: ${unpaid}`, unpaid.startsWith('0 από 12 δόσεις πληρωμένες, 12 ληξιπρόθεσμες, εκκρεμεί') && !unpaid.includes('καμία'))
+const future = view([pay('f', false, 0, '2099-01-05')])
+ok(`καμία πληρωμή ακόμη: ούτε έπαινος ούτε ληξιπρόθεσμο: ${future}`, !future.includes('καθυστέρηση') && !future.includes('ληξιπρόθεσμ'))
 const late = view([pay('a', true, 1)])
 ok(`μία ημέρα στον ενικό: ${late}`, late === '1 από 1 δόση πληρωμένη, 1 με καθυστέρηση, μέση καθυστέρηση 1 ημέρα')
 

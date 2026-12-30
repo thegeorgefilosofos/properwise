@@ -61,7 +61,7 @@ export function EventDetails({ event, interactive = false, header = true }: {
       {header && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, lineHeight: 1.4, color: 'var(--text-primary)', textWrap: 'balance' }}>{event.title}</span>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, lineHeight: 1.4, color: 'var(--text-primary)', textWrap: 'balance' }}>{C ? C.eventTitle(event) : event.title}</span>
             {event.amount != null && event.amount > 0 && (
               <span style={{ flexShrink: 0, fontSize: 14, fontWeight: 600, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }}>{fe(event.amount)}</span>
             )}
@@ -69,9 +69,9 @@ export function EventDetails({ event, interactive = false, header = true }: {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12, color: 'var(--text-secondary)' }}>
             <span style={{ fontVariantNumeric: 'tabular-nums' }}>{grDate(event.event_date)}{event.event_time ? ` · ${event.event_time}` : ''}</span>
             <span aria-hidden style={{ color: 'var(--text-tertiary)' }}>·</span>
-            <span style={{ fontWeight: d <= 1 ? 600 : 400, color: d < 0 || d <= 1 ? 'var(--text-primary)' : 'var(--text-secondary)' }}>{dueTextStart(d)}</span>
+            <span style={{ fontWeight: d <= 1 ? 600 : 400, color: d < 0 || d <= 1 ? 'var(--text-primary)' : 'var(--text-secondary)' }}>{C ? C.dueStart(d) : dueTextStart(d)}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 'auto', color: 'var(--text-tertiary)' }}>
-              <span aria-hidden style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: cat.color }} />{cat.label}
+              <span aria-hidden style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: cat.color }} />{C ? C.cat[event.category] ?? cat.label : cat.label}
             </span>
           </div>
         </div>

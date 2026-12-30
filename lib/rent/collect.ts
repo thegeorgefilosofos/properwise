@@ -100,3 +100,15 @@ export function allViaBank(
   const ids = lines.map(l => l.rent?.tenantId).filter((t): t is string => !!t);
   return ids.length > 0 && ids.every(viaBank);
 }
+
+/** Τα ανείσπρακτα ενοίκια σε ευρώ, σύνολο και ανά ακίνητο, από τις δόσεις του `collectableLines`. */
+export function uncollectedRent(lines: readonly CashLine[]): { total: number; byProperty: Map<string, number> } {
+  const byProperty = new Map<string, number>();
+  let total = 0;
+  for (const l of lines) {
+    total += l.amount;
+    const id = l.rent?.propertyId;
+    if (id) byProperty.set(id, Math.round(((byProperty.get(id) ?? 0) + l.amount) * 100) / 100);
+  }
+  return { total: Math.round(total * 100) / 100, byProperty };
+}

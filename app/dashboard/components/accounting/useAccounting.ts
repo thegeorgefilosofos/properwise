@@ -107,9 +107,11 @@ const rentByMonth = (rows:{ period_year?:number|null; period_month?:number|null;
   return w
 }
 
-export type AccountingProps = { propertyId:string; userId:string; profileType?:'individual'|'professional'; legalForm?:DossierLegalForm; plan?:PlanId; status?:PropertyStatus; onNavigate?:(tab:string)=>void }
+export type AccountingProps = { propertyId:string; userId:string; profileType?:'individual'|'professional'; legalForm?:DossierLegalForm; plan?:PlanId; status?:PropertyStatus; onNavigate?:(tab:string)=>void
+  /** Αλλάζει όταν αποθηκεύτηκαν στοιχεία ακινήτου έξω από την καρτέλα (οδηγός): όλα ξαναδιαβάζονται. */
+  reloadKey?:number }
 
-export function useAccounting({ propertyId, userId, profileType='individual', legalForm='individual', plan='free', onNavigate }: AccountingProps) {
+export function useAccounting({ propertyId, userId, profileType='individual', legalForm='individual', plan='free', onNavigate, reloadKey=0 }: AccountingProps) {
   const supabase = createClient()
   const branding = useReportBranding(userId)
   const [reportBuilderOpen, setReportBuilderOpen] = useState(false)
@@ -404,7 +406,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
       setOwnerClientIds(ocR.error ? null : new Set(((ocR.data || []) as { id: string }[]).map(c=>c.id)))
     }catch(_){ if(alive) setReadFailed(true) /* διατηρούμε ό,τι ήδη έχει φορτωθεί· το UI δεν κολλάει */ }
     finally{ if(alive) setLoading(false) }
-  })(); return ()=>{ alive = false } },[propertyId,userId,refreshKey,supabase])
+  })(); return ()=>{ alive = false } },[propertyId,userId,refreshKey,reloadKey,supabase])
 
   // ΩΜΟ `rental_mode` ΕΧΑΝΕ ΤΑ ΒΡΑΧΥΧΡΟΝΙΑ ΑΚΙΝΗΤΑ. Όσα σημάνθηκαν πριν από τη
   // μετάβαση κρατούν `status_detail: 'seasonal'` χωρίς `rental_mode` — και το
@@ -806,7 +808,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
 
   // Πρόβλεψη: για τρέχον έτος με βάση τον τρέχοντα μήνα· για κλεισμένο/μελλοντικό, ισόποσα στους 12.
   const provMonth = year===athensYear() ? athensNow().getMonth()+1 : 1
-  const provision = useMemo(()=>taxProvision(statement, provMonth),[statement,provMonth])
+  const provision = useMemo(()=>taxProvision(statement),[statement])
 
   // Το γιατί, για τα αρχεία που πάνε στον λογιστή: ελληνικά, όπως όλο το αρχείο.
   const strBusinessNote = statement.strBusiness ? STR_BUSINESS_LABELS.note({ longTax: statement.incomeTax > 0 }) : undefined

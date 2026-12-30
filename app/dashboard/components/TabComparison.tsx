@@ -11,6 +11,7 @@ import * as stayStore from '@/lib/data/stays';
 import { type IncomeRent } from '@/lib/income/propertyIncome';
 import { type OtherPropertyIncome } from '@/lib/accounting/taxpayerIncome';
 import { taxpayerScope } from '@/lib/facts/taxpayer';
+import type { LeaseSpan } from '@/lib/facts/leaseYear';
 import { taxIncomeOf, targetMonthlyOf } from '@/lib/facts/taxIncome';
 import { propertyRentTax, type PropertyRentTax } from '@/lib/facts/rentTax';
 import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
@@ -63,6 +64,8 @@ interface Agg {
   /** Η μηνιαία δόση των ΕΝΕΡΓΩΝ δανείων του ακινήτου. Μηδέν χωρίς δάνειο. */
   loanMonthly: number;
   monthlyRent: number;
+  /** Οι μισθώσεις που τρέχουν, για τον φόρο της χρονιάς (lib/facts/leaseYear.ts). */
+  leases?: LeaseSpan[];
   /** Ο ενοικιαστής εισπράττεται μέσω τράπεζας; Χωρίς δήλωση, ναι. */
   viaBank: boolean;
   budgetMonthly: number;
@@ -268,7 +271,7 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
     // χειρόγραφη επιλογή «ο πρώτος της λίστας» με σύνολο `rentSeen` — ο τέταρτος
     // ορισμός του «τρέχων», ο σιωπηλός.
     for (const [id, t] of currentTenants) {
-      if (m[id]) { m[id].monthlyRent = Number(t.monthly_rent) || 0; m[id].viaBank = t.e_payment !== false; }
+      if (m[id]) { m[id].monthlyRent = Number(t.monthly_rent) || 0; m[id].leases = t.leases; m[id].viaBank = t.e_payment !== false; }
     }
     // ΤΑ ΕΣΟΔΑ ΤΟΥ ΦΟΡΟΥ ΚΑΙ ΤΗΣ ΑΠΟΔΟΣΗΣ, ΜΕ ΤΗ ΒΑΣΗ ΤΗΣ ΕΠΙΣΚΟΠΗΣΗΣ (19/10/2026).
     // Εδώ μετρούσαν οι δόσεις σε ετήσιο ρυθμό (`propertyIncome`), εκεί το
@@ -281,7 +284,7 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
       income.set(p.id, {
         rents: yrRents.filter(r => r.property_id === p.id),
         stays: allStays.filter(st => st.property_id === p.id),
-        leaseMonthly: m[p.id].monthlyRent || null,
+        leaseMonthly: m[p.id].monthlyRent || null, leases: m[p.id].leases,
         targetMonthly: targetMonthlyOf(rcById.get(p.id), p.target_rent),
         viaBank: m[p.id].viaBank,
       });

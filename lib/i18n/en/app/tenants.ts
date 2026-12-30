@@ -81,7 +81,16 @@ export const TENANTS_EN = {
   strBusiness: STR_BUSINESS_EN,
   fields: FIELDS,
   /** Οι τιμές που μένουν ελληνικές στη βάση, με την ίδια σειρά (PAY_METHODS, DEPOSIT_METHODS). */
-  payMethods: ['Cash', 'Bank transfer', 'Electronic payment', 'Card'] as readonly string[],
+  /** Αποχώρηση και επιστροφή εγγύησης (TenantEnd.tsx). */
+  end: {
+    cancel: 'Cancel', save: 'Record',
+    moveOutTitle: 'Tenant move-out', moveOutDate: 'Move-out date',
+    moveOutNote: 'They move to past tenants and rent stops on that day.',
+    beforeStart: 'The move-out can’t be before the lease starts.',
+    depositTitle: 'Deposit return', depositAmount: 'Amount returned', depositDate: 'Return date',
+    depositNote: 'The suggested amount is the deposit minus unpaid installments and damages charged.',
+  },
+  payMethods: ['Cash', 'Bank transfer', 'Electronic payment', 'Card', 'IRIS'] as readonly string[],
   /** ID_DOCS, με την ίδια σειρά. */
   idDocs: ['Police ID card', 'Passport', 'Military ID card', 'Student pass', 'Other'] as readonly string[],
   furnishing: { empty: 'Unfurnished', furnished: 'Furnished', turnkey: 'Turnkey (everything included)' } as Record<string, string>,
@@ -221,7 +230,6 @@ export const TENANTS_EN = {
     noInstallments: (err: string) => `The tenant was saved, but the rent installments weren’t created. ${err}`,
     saved: 'Saved',
     added: 'Tenant added',
-    moveOut: (name: string) => `Mark “${name}” as moved out? They move to past tenants.`,
     movedOut: 'The tenant moved to the history',
     del: (name: string) => `Delete “${name}” for good? Their payments, which count toward income, their damages and the uploaded lease are deleted with them.`,
     delLabel: 'Delete for good',
@@ -276,7 +284,7 @@ export const TENANTS_EN = {
     parkingExtra: 'Charged separately',
     parkingPrice: 'Monthly price',
     perksHint: 'Storage room, garden…',
-    errors: { full_name: 'The full name is required', lease_category: 'The type of lease (residential or commercial) is required' } as Record<string, string>,
+    errors: { full_name: 'The full name is required', afm: 'The AFM isn’t valid. Check the 9 digits.', lease_end: 'The end date can’t be before the start date.', lease_category: 'The type of lease (residential or commercial) is required' } as Record<string, string>,
   },
 
   /** Ο επεξεργαστής υπηρεσιών (ServicesEditor). */
@@ -339,6 +347,8 @@ export const TENANTS_EN = {
     dayTail: ' day',
     daysTail: ' days',
     noLate: 'never late',
+    overdueTail: ' overdue',
+    overdueCard: 'Overdue installments',
     owes: 'owed ',
     history: 'Payment history, last 12 months',
     payments: 'Payments',
@@ -375,6 +385,14 @@ export const TENANTS_EN = {
     declared: (n: number) => `${count(n, 'payment', 'payments')} reported by the tenant`,
     declaredBody: 'The tenant reported a payment through the tenant portal. Confirm you received it to record it as paid.',
     confirmReceipt: 'Confirm receipt',
+    notReceived: 'Not received',
+    amountIn: 'Amount received',
+    partialRest: (rest: string) => `${rest} stays unpaid.`,
+    partialSaved: (rest: string) => `Recorded. ${rest} left to pay`,
+    partial: 'partial payment',
+    rest: 'balance',
+    monthPaid: 'This month is already paid. To change it, undo the payment first.',
+    notReceivedAsk: 'The payment didn’t arrive? The installment goes back to owed, for the tenant too.',
     stale: (n: number, target: string, split: string) => `${count(n, 'pending installment doesn’t', 'pending installments don’t')} match the current amount (${target}${split}).`,
     split: (rent: string, services: string) => `: rent ${rent} + services ${services}`,
     updatePending: 'Update pending',

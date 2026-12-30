@@ -90,6 +90,8 @@ begin
 
   -- Οι πραγματικές διορθώσεις των μεταβάσεων δεν μετρούν στα αναμενόμενα (η συναλλαγή αναιρείται).
   delete from public.corrections;
+  -- Τα ακίνητα υπήρχαν πριν από τη διόρθωση· αυτό που μπήκε μετά δεν είδε ποτέ λάθος ποσό (20261230236000).
+  update public.user_properties set created_at = now() - interval '50 days' where user_id in (p, s, n, l, u, d);
   insert into public.corrections (id, published_at, area, summary_el, summary_en, source, source_url, created_by) values
     (c_enfia, now() - interval '2 days', 'enfia', 'Ο ΕΝΦΙΑ οικοπέδου διορθώθηκε.', 'Plot ENFIA was corrected.', 'ν. 4223/2013', 'https://www.aade.gr/', 'probe'),
     (c_rent,  now() - interval '2 days', 'rent_tax', 'Η κλίμακα ενοικίων διορθώθηκε.', 'Rental brackets were corrected.', 'ν. 5246/2025', null, 'probe'),

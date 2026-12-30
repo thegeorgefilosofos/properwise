@@ -61,6 +61,8 @@ export interface PdfDocMeta {
   issuedAt: string;          // ISO timestamp
   verifyUrl: string;         // δημόσιο URL επαλήθευσης· κενό = εκτός μητρώου
   checksum?: string;         // αποτύπωμα sha256 του μητρώου (lib/documents/issue.ts)
+  /** «Σελίδα» στο υποσέλιδο, σε έγγραφο άλλης γλώσσας. */
+  pageLabel?: string;
   asOfLabel?: string;        // default «Ημερομηνία έκδοσης»
   asOfValue?: string;        // default = pDate(issuedAt)
   note?: string;             // π.χ. «Χρήση 2025» / «Περίοδος αναφοράς»
@@ -381,7 +383,7 @@ export function buildDocDefinition(model: PdfReportModel): Node {
         {
           columns: [
             { text: footLine, fontSize: 7.5, color: INK_FAINT },
-            { text: `Σελίδα ${currentPage} / ${pageCount}`, alignment: 'right', fontSize: 7.5, color: INK_FAINT },
+            { text: `${model.meta.pageLabel ?? 'Σελίδα'} ${currentPage} / ${pageCount}`, alignment: 'right', fontSize: 7.5, color: INK_FAINT },
           ], margin: [0, 6, 0, 0],
         },
         ...(model.meta.verifyUrl
@@ -413,8 +415,7 @@ export async function generateReportPdf(model: PdfReportModel, filename: string)
 /** Ίδιο PDF, αλλά ως Blob — για αρχειοθέτηση στα έγγραφα του ακινήτου. */
 export async function reportPdfBlob(model: PdfReportModel): Promise<Blob> {
   const pdfMake = await loadPdfMake();
-  return new Promise<Blob>((resolve, reject) => {
-    try { pdfMake.createPdf(buildDocDefinition(model)).getBlob((b: Blob) => resolve(b)); }
-    catch (e) { reject(e instanceof Error ? e : new Error('pdf')); }
-  });
+  // ΤΟ pdfmake 0.3 ΕΠΙΣΤΡΕΦΕΙ ΥΠΟΣΧΕΣΗ ΚΑΙ ΑΓΝΟΕΙ ΤΟ CALLBACK. Με τη γραφή του 0.2 το «Πακέτο λογιστή»
+  // έμενε για πάντα στο «Ετοιμάζεται» (εικονικοί πελάτες, 30/12/2026).
+  return pdfMake.createPdf(buildDocDefinition(model)).getBlob();
 }

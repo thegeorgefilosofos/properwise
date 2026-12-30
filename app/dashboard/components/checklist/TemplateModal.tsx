@@ -98,7 +98,8 @@ export function TemplateModal({ onSelect, onLoadObligations, onClose, ctx, pendi
           {pending.length > 0 && <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M9 18l6-6-6-6"/></svg>}
         </button>
       </div>
-      <div>
+      {/* Επικεφαλίδα χωρίς τίποτα από κάτω διαβάζεται σαν να μη φόρτωσε. */}
+      {entries.length > 0 && <div>
         <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 10 }}>{K ? K.taskLists : 'Λίστες εργασιών'}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: 10 }}>
           {entries.map(([key, t]) => {
@@ -131,7 +132,7 @@ export function TemplateModal({ onSelect, onLoadObligations, onClose, ctx, pendi
             )
           })}
         </div>
-      </div>
+      </div>}
     </Modal>
   )
 }

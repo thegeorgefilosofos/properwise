@@ -4,7 +4,7 @@
 // από πού βγαίνουν ο μήνας και το ποσό. Ψεύτικη βάση, κανένα δίκτυο.
 import { readFileSync } from 'node:fs';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { declaredMessage, isDeclaredAsk, notifyDeclared, readDeclaredAsk, DECLARED_FRESH_MS } from './declared';
+import { declaredMessage, isDeclaredAsk, isRequestAsk, notifyDeclared, notifyRequest, readDeclaredAsk, DECLARED_FRESH_MS } from './declared';
 import type { PushMessage } from './message';
 
 let pass = 0, fail = 0;
@@ -17,9 +17,11 @@ const LINK: Row = { token: TOKEN, property_id: 'p1', user_id: 'u1', tenant_id: '
 const RENT: Row = { id: PAY, property_id: 'p1', tenant_id: 't1', paid: false, tenant_declared: true, tenant_declared_at: '2026-12-29T11:59:00Z', amount: 650, period_month: 12 };
 const SUB: Row = { id: 's1', user_id: 'u1', endpoint: 'https://fcm.googleapis.com/x', p256dh: 'a', auth: 'b', last_sent_at: null, failures: 0 };
 
-function base(t: { link?: Row; rent?: Row; subs?: Row[]; allow?: boolean } = {}) {
+const REQ: Row = { id: 'r1', property_id: 'p1', token: TOKEN, title: 'Στάζει  ο θερμοσίφωνας', created_at: '2026-12-29T11:59:00Z' };
+
+function base(t: { req?: Row; link?: Row; rent?: Row; subs?: Row[]; allow?: boolean } = {}) {
   const tables: Record<string, Row[]> = {
-    portal_links: [{ ...LINK, ...t.link }], rent_payments: [{ ...RENT, ...t.rent }], push_subscriptions: t.subs ?? [SUB],
+    portal_links: [{ ...LINK, ...t.link }], rent_payments: [{ ...RENT, ...t.rent }], push_subscriptions: t.subs ?? [SUB], maintenance_requests: [{ ...REQ, ...t.req }],
   };
   const calls: string[] = [], dropped: unknown[] = [];
   const db = {
@@ -28,6 +30,7 @@ function base(t: { link?: Row; rent?: Row; subs?: Row[]; allow?: boolean } = {})
       const q = {
         select: () => q, delete: () => { del = true; return q; },
         eq: (k: string, v: unknown) => { if (del) dropped.push(v); rows = rows.filter(r => r[k] === v); return q; },
+        order: () => q, limit: () => q,
         maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
         then: (f: (r: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(f),
       };
@@ -46,7 +49,20 @@ async function run(t: Parameters<typeof base>[0] = {}, gone = false) {
   return { ...b, r, msgs };
 }
 
+async function runReq(t: Parameters<typeof base>[0] = {}) {
+  const b = base(t), msgs: PushMessage[] = [];
+  const r = await notifyRequest(b.db, TOKEN, { now: NOW, langOf: async () => 'el', send: async (_s, m) => { msgs.push(m); return { sent: true }; } });
+  return { ...b, r, msgs };
+}
+
 async function main() {
+  // Η βλάβη: ίδιοι κανόνες με τη δήλωση πληρωμής.
+  const req = await runReq();
+  ok('βλάβη: μία ειδοποίηση με τον τίτλο του ενοικιαστή', req.r.sent === 1 && req.msgs[0]?.body === 'Στάζει ο θερμοσίφωνας' && req.msgs[0]?.title === 'Ο ενοικιαστής δήλωσε βλάβη');
+  ok('βλάβη: μία φορά ανά αίτημα', req.calls.join() === 'allow_public_submit:reqpush:r1:1');
+  ok('βλάβη: παλιό αίτημα, νεκρός σύνδεσμος, άλλος σύνδεσμος: τίποτα', (await runReq({ req: { created_at: '2026-12-29T10:00:00Z' } })).msgs.length === 0
+    && (await runReq({ link: { active: false } })).msgs.length === 0 && (await runReq({ req: { token: 'x' } })).msgs.length === 0);
+  ok('βλάβη: μόνο με κουπόνι σωστής μορφής', isRequestAsk({ op: 'request', token: TOKEN }) && !isRequestAsk({ op: 'request', token: 'x' }) && !isRequestAsk({ op: 'declared', token: TOKEN }));
   const good = await run();
   ok('φρέσκια δήλωση: μία ειδοποίηση', good.r.sent === 1 && good.msgs.length === 1);
   ok('ο μήνας και το ποσό από τη βάση', /Δεκεμβρίου/.test(good.msgs[0]?.body ?? '') && /650,00€/.test(good.msgs[0]?.body ?? ''));

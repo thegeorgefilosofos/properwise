@@ -10,6 +10,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { PropertyStatus } from '@/lib/property/status';
 import { ASSISTANT_NAME_EN } from '@/lib/i18n/en/noa';
+import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
+import { feAuto } from '@/lib/core/format';
+import { PLANS, annualPerMonth, type PlanId } from '@/lib/billing/plans';
 import type { AsOfCopy } from '@/lib/facts/prices';
 import { sourceRef } from '@/lib/facts/taxLimits';
 
@@ -133,6 +136,20 @@ export const SHELL_EN = {
     body: 'Everything inside the property, with its value, its warranty and the handover record.',
   },
   lockedTab: 'Available on a higher plan',
+  planName: (id: PlanId) => PLAN_COPY_EN[id].name,
+  /** Η κάρτα και το λουκέτο του FeatureLock.tsx. Τιμές μόνο από το PLANS. */
+  lock: {
+    locked: ', locked',
+    plan: (id: PlanId) => `${PLAN_COPY_EN[id].name} plan`,
+    perks: (id: PlanId) => PLAN_COPY_EN[id].features.slice(0, 3),
+    price: (id: PlanId) => {
+      const p = PLANS[id];
+      return `${feAuto(p.priceMonthly)} a month${p.priceAnnual > 0 ? ` or ${feAuto(p.priceAnnual)} a year (${feAuto(annualPerMonth(id))} a month)` : ''}`;
+    },
+    see: 'See the plans and upgrade',
+    current: (id: PlanId) => `Current plan: ${PLAN_COPY_EN[id].name}`,
+    noTie: 'No commitment. Change plans whenever you want.',
+  },
   fewerTabs: 'Fewer tabs',
   fewerTabsTitle: 'Hides the tabs you don’t need right now. Nothing is lost: they come back with one click.',
   allTabs: 'All tabs',
@@ -248,6 +265,7 @@ export const SHELL_EN = {
       foundTitle: 'Here’s what we found',
       foundLead: (n: number) => n === 1 ? 'One property in your E9.' : `${n} properties in your E9.`,
       useQ: 'How is it used today?',
+      typeQ: 'What kind of property is it?',
       uses: { rent_long: 'Rented', rent_short: 'Short-term', vacant: 'Empty', own_use: 'I live here' },
       filled: 'Same answer for the rest. Change any that differ.',
       lookTitle: (n: number) => n === 1 ? 'Your property' : 'Your properties',
@@ -263,6 +281,7 @@ export const SHELL_EN = {
       firstSteps: 'First steps',
       actions: {
         tenant: 'Add your tenant',
+        stays: 'Bring in your stays',
         enfia: 'Add the ENFIA amount',
         mydata: 'Connect myDATA',
         scan: 'Scan a bill',
@@ -273,6 +292,8 @@ export const SHELL_EN = {
   back: (tab: string) => `Back: ${tab}`,
   mainNav: 'Main navigation',
   activeProperty: (name: string) => `Active property: ${name}`,
+  ownerAdds: 'Only the owner can add new entries to a team property.',
+  teamReadOnly: 'You can only view this team property.',
   /** Η αναζήτηση (⌘K). */
   cmdk: {
     sheet: 'Import properties from Excel',
@@ -333,6 +354,10 @@ export const SHELL_EN = {
     `Delete the property “${name}” for good?\n\n`
     + `Everything linked to it will be deleted (income, expenses, bills, tenant, loans, inventory, documents, stays), together with the history of your conversations with ${ASSISTANT_NAME_EN} about it. This can’t be undone.`
     + (mine ? '' : '\n\nThe property isn’t yours: it belongs to the owner who added you to the team. The deletion is written to their log under your name.'),
+  /** Αλλαγή κατάστασης με ενοικιαστή που μένει ακόμη. */
+  confirmStatus: (tenant: string) =>
+    `${tenant} is still listed as the tenant.\n\nIf they have moved out, record the move-out in the “Tenants” tab first. Otherwise their rent and reminders keep running.`,
+  confirmStatusLabel: 'Change status',
   confirmDeleteLabel: 'Delete for good',
   unsavedScan: 'The scan is done and its details haven’t been saved yet.',
   /** Τα κουμπιά των διαλόγων (components/confirmBus.ts) όταν τα ζητά το κέλυφος. */

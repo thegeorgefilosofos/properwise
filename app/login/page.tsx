@@ -4,7 +4,7 @@ import { T } from '@/components/tokens'
 import { useState, useEffect, useSyncExternalStore } from 'react'
 import { leaveDevice } from '@/lib/localPrivacy'
 import { authClient, mayHaveSession } from '@/lib/supabase/lazy';
-import { secondStepPending, MFA_SAY as MFA_SAY_EL } from '@/lib/auth/mfa';
+import { secondStepPending, verifyCode, MFA_SAY as MFA_SAY_EL } from '@/lib/auth/mfa';
 import Link from 'next/link'
 import AlreadySignedIn from '../AlreadySignedIn'
 import PasswordEye from '../PasswordEye'
@@ -13,7 +13,7 @@ import { IDENTITY } from '@/lib/legal/identity';
 import { hardNavigate } from '@/lib/core/navigate';
 import { emailProblem, EMAIL_MSG } from '@/lib/auth/emailCheck';
 import { continuation, carried } from '@/lib/auth/continuation';
-import { confirmFromQuery } from '@/lib/auth/confirmLanding';
+import { confirmFromQuery, deletedFromQuery, DELETED_SAY } from '@/lib/auth/confirmLanding';
 import type { Locale } from '@/lib/i18n/locale';
 import { localHref } from '@/lib/i18n/paths';
 import { useAuthEn } from '@/lib/i18n/authEn';
@@ -160,13 +160,11 @@ export default function LoginPage() {
     if (!factorId) return
     setVerifying(true); setError('')
     const supabase = await authClient()
-    const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId })
-    if (challengeError || !challenge) { setError(MFA_SAY.wrong); setVerifying(false); return }
-    const { error } = await supabase.auth.mfa.verify({ factorId, challengeId: challenge.id, code })
-    if (error) {
+    const r = await verifyCode(supabase.auth.mfa, factorId, code)
+    if (r !== 'ok') {
       // ΕΝΑ ΜΗΝΥΜΑ ΓΙΑ ΚΑΘΕ ΑΠΟΤΥΧΙΑ. Το «λάθος κωδικός» και το «έληξε η
-      // πρόκληση» δεν επιτρέπεται να ξεχωρίζουν από έξω.
-      setError(MFA_SAY.wrong); setCode(''); setVerifying(false); return
+      // πρόκληση» δεν επιτρέπεται να ξεχωρίζουν από έξω. Η αλλαγή δικτύου λέγεται.
+      setError(MFA_SAY[r]); setCode(''); setVerifying(false); return
     }
     hardNavigate(afterSignIn())
   }
@@ -386,6 +384,13 @@ export default function LoginPage() {
             <Link href={`${localHref(locale, '/signup')}${carry}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>{L ? L.create : 'Δημιουργία λογαριασμού'}</Link>
           </>)}
         </p>
+
+        {/* ΜΕΤΑ ΤΗ ΔΙΑΓΡΑΦΗ ΛΟΓΑΡΙΑΣΜΟΥ: η γυμνή φόρμα δεν έλεγε αν έγινε. */}
+        {!factorId && deletedFromQuery(query) && (
+          <p role="status" style={{ margin: '0 0 20px', padding: '12px 14px', borderRadius: T.radius.inner, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', fontSize: 13, lineHeight: 1.6, color: 'var(--positive-on-container)', fontWeight: 600 }}>
+            {L ? L.accountDeleted : DELETED_SAY}
+          </p>
+        )}
 
         {/* ΕΠΙΒΕΒΑΙΩΘΗΚΕ ΑΛΛΟΥ: μία θετική γραμμή και μία ενέργεια, η σύνδεση με
             τον κωδικό της εγγραφής. Χωρίς Google: ο λογαριασμός έγινε με email. */}

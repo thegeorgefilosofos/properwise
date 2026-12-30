@@ -13,6 +13,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as rentStore from '@/lib/data/rent';
+import * as calendar from '@/lib/data/calendar';
 import { setRentDueOccurrencePaid } from './TabTenantHelpers';
 import { notify, notifyError } from '@/components/Toast';
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
@@ -40,6 +41,17 @@ export async function recordRentPaid(
     await setRentDueOccurrencePaid(db, ref.tenantId, ref.propertyId, ref.year, ref.month, true);
   }
   return { error: null };
+}
+
+/** Πολλές δόσεις από το ίδιο παράθυρο: ίδιες εγγραφές με το `recordRentPaid`, σε δέσμες. */
+export async function recordRentPaidMany(
+  db: SupabaseClient, refs: readonly PaidRef[], paidDate: string, method: string | null,
+): Promise<{ done: number; error: Awaited<ReturnType<typeof rentStore.markPaidMany>>['error'] }> {
+  const { done, error } = await rentStore.markPaidMany(db, refs, paidDate, method);
+  const paid = new Set(done);
+  await calendar.setRentDuePaidMany(db, refs.flatMap(r => (paid.has(r.id) && r.tenantId && r.propertyId && r.year && r.month
+    ? [{ tenantId: r.tenantId, propertyId: r.propertyId, year: r.year, month: r.month }] : []))).catch(() => ({ error: null }));
+  return { done: done.length, error };
 }
 
 /** Η αναίρεση: η δόση ξανά απλήρωτη, η υπενθύμιση ξανά ανοιχτή. */

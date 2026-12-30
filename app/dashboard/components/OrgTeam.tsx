@@ -21,6 +21,7 @@ import * as properties from '@/lib/data/properties';
 import { T, Btn, ChipToggle, Segmented, Chip, EmptyState, Skeleton, settingsField, ABSENT } from '@/components/Theme';
 import { Users } from 'lucide-react';
 import { logActivity } from '@/lib/activity';
+import { confirmDialog } from '@/components/confirmBus';
 import { isPlanRequired } from '@/lib/core/dbError';
 import { PLANS } from '@/lib/billing/plans';
 import { PROFESSIONAL_MIN_PLAN } from '@/lib/billing/entitlements';
@@ -100,7 +101,7 @@ function RoleChip({ role }: { role: Role }) {
 
 function StatusChip({ status }: { status: Status }) {
   const AC = useAppEn('account');
-  const label = status === 'active' ? (AC ? AC.active : 'Ενεργό') : status === 'invited' ? (AC ? AC.invited : 'Προσκεκλημένο') : (AC ? AC.revoked : 'Ανακλήθηκε');
+  const label = status === 'active' ? (AC ? AC.active : 'Ενεργό') : status === 'invited' ? (AC ? AC.invited : 'Προσκεκλημένο') : (AC ? AC.revoked : 'Δεν δέχτηκε');
   return <Chip tone="neutral">{label}</Chip>;
 }
 
@@ -280,7 +281,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
     } catch { /* σιωπηλά */ }
     setInviteNote(mailed
       ? (AC ? AC.anInvitationWasSent(email) : `Στάλθηκε πρόσκληση με email στο ${email}.`)
-      : (AC ? AC.memberWasAddedThey(email) : `Το μέλος ${email} προστέθηκε. Αποκτά πρόσβαση μόλις συνδεθεί με αυτό το email.`));
+      : (AC ? AC.memberWasAddedThey(email) : `Το μέλος ${email} προστέθηκε. Αποκτά πρόσβαση μόλις συνδεθεί με αυτό το email και πατήσει «Αποδοχή».`));
     setInviteEmail('');
     await loadMembers(org.id);
     setInviting(false);
@@ -289,6 +290,11 @@ export default function OrgTeam({ userId }: { userId: string }) {
 
   const revoke = async (email: string) => {
     if (!org) return;
+    if (!await confirmDialog({
+      title: AC ? AC.removeAskTitle(email) : `Να αφαιρεθεί το μέλος ${email};`,
+      message: AC ? AC.removeAskBody : 'Χάνει αμέσως την πρόσβαση στα ακίνητά σου. Ό,τι έχει αλλάξει μένει.',
+      confirmLabel: AC ? AC.remove : 'Αφαίρεση', cancelLabel: AC ? AC.cancel : 'Ακύρωση', tone: 'negative',
+    })) return;
     setRowBusy(email); setRowError(null);
     const { error } = await supabase.rpc('revoke_org_member', { p_email: email });
     if (error) setRowError((AC ? AC.removingDidnTFinish : 'Η αφαίρεση δεν ολοκληρώθηκε.'));
@@ -692,7 +698,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
             {inviteNote}
           </div>
         )}
-        <div style={{ ...descStyle, marginTop: 10 }}>{AC ? AC.weSendAnInvitation : 'Στέλνουμε πρόσκληση με email. Το μέλος αποκτά πρόσβαση μόλις δημιουργήσει λογαριασμό με το ίδιο email και ξεκινά με δικαίωμα ανάγνωσης. Την επεξεργασία επιτρέπει ο ιδιοκτήτης από τη στήλη «Πρόσβαση».'}</div>
+        <div style={{ ...descStyle, marginTop: 10 }}>{AC ? AC.weSendAnInvitation : 'Στέλνουμε πρόσκληση με email. Το μέλος συνδέεται με το ίδιο email, πατά «Αποδοχή» και ξεκινά με δικαίωμα ανάγνωσης. Την επεξεργασία επιτρέπει ο ιδιοκτήτης από τη στήλη «Πρόσβαση».'}</div>
       </section>
 
       {/* ── Επεξήγηση ρόλων (μία γραμμή) ─────────────────────────────── */}

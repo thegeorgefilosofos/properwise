@@ -2892,7 +2892,7 @@ begin
   raise notice 'probe: το δώρο παίρνει τα όρια του πακέτου του εκτός δεξαμενής· η δοκιμή, το δώρο που έληξε και ο δοκιμαστής όπως πριν';
 end $probe$;
 
--- ── ΤΟ CHECK-IN ΜΕΤΡΑ ΤΡΕΙΣ ΤΗΝ ΩΡΑ ΜΟΝΟ ΣΕ ΖΩΝΤΑΝΟ ΣΥΝΔΕΣΜΟ ─────────
+-- ── ΤΟ CHECK-IN ΜΕΤΡΑ ΔΩΔΕΚΑ ΤΗΝ ΩΡΑ ΜΟΝΟ ΣΕ ΖΩΝΤΑΝΟ ΣΥΝΔΕΣΜΟ ─────────
 -- Σειριακά εδώ· οι είκοσι ταυτόχρονες στο scripts/test-ai-units-concurrency.mjs.
 do $probe$
 declare
@@ -2906,14 +2906,19 @@ begin
     (tok, o, true, now() + interval '7 days'),
     ('probe-checkin-off', o, false, null),
     ('probe-checkin-old', o, true, now() - interval '1 minute');
-  for i in 1..5 loop
-    if public.submit_checkin(tok, 'Επισκέπτης ' || i, 'AB123', 'GR', '1990-01-01', '69', 'g@x.gr', '2026-10-10', 2, true, true) then
+  for i in 1..14 loop
+    if public.submit_checkin(tok, 'Επισκέπτης ' || i, 'AB123', 'GR', '1990-01-01', '69', 'g@x.gr', (current_date + 7)::text, 2, true, true) then
       ok_ := ok_ + 1;
     end if;
   end loop;
-  if ok_ <> 3 or (select count(*) from public.guest_checkins where token = tok) <> 3 then
-    raise exception 'Το check-in πέρασε % φορές την ώρα αντί για 3', ok_;
+  if ok_ <> 12 or (select count(*) from public.guest_checkins where token = tok) <> 12 then
+    raise exception 'Το check-in πέρασε % φορές την ώρα αντί για 12', ok_;
   end if;
+  delete from public.portal_pin_attempts where token = 'checkin:' || tok;
+  begin
+    perform public.submit_checkin(tok, 'Χ', 'Χ', 'GR', (current_date + 1)::text, '', '', '', 1, true, true);
+    raise exception 'Το check-in δέχτηκε γέννηση στο μέλλον';
+  exception when invalid_parameter_value then null; end;
   if public.submit_checkin('probe-checkin-off', 'Χ', 'Χ', 'GR', '', '', '', '', 1, true, true)
      or public.submit_checkin('probe-checkin-old', 'Χ', 'Χ', 'GR', '', '', '', '', 1, true, true)
      or public.submit_checkin('probe-checkin-none', 'Χ', 'Χ', 'GR', '', '', '', '', 1, true, true) then
@@ -2927,7 +2932,7 @@ begin
   delete from public.portal_pin_attempts where token = 'checkin:' || tok;
   delete from public.checkin_links where user_id = o;
   delete from auth.users where id = o;
-  raise notice 'probe: το check-in δέχεται τρεις την ώρα και τίποτα σε νεκρό σύνδεσμο';
+  raise notice 'probe: το check-in δέχεται δώδεκα την ώρα και τίποτα σε νεκρό σύνδεσμο';
 end $probe$;
 
 -- ── ΤΑ ΕΞΙ ΚΕΙΜΕΝΑ ΦΕΥΓΟΥΝ ΠΡΑΓΜΑΤΙΚΑ ────────────────────────────────────
@@ -3947,6 +3952,23 @@ begin
       values (f, cid, date '2026-07-01', date '2026-07-03', 2);
     raise exception 'ΔΙΑΡΡΟΗ ΠΑΚΕΤΟΥ: ο δωρεάν έγραψε διαμονή';
   exception when insufficient_privilege then null;
+  end;
+  -- Ο ανώνυμος επισκέπτης του καναλιού και οι διαμονές του μπαίνουν σε κάθε πακέτο (20261230236000)·
+  -- με στοιχείο προσώπου, όχι.
+  begin
+    insert into public.clients(user_id, type, full_name, phone) values (f, 'client', 'Κρατήσεις Airbnb', '6900000000');
+    raise exception 'ΔΙΑΡΡΟΗ ΠΑΚΕΤΟΥ: ο δωρεάν έγραψε στοιχεία προσώπου κάτω από το όνομα του καναλιού';
+  exception when insufficient_privilege then null;
+  end;
+  declare ch uuid; st uuid;
+  begin
+    insert into public.clients(user_id, type, full_name) values (f, 'client', 'Κρατήσεις Airbnb') returning id into ch;
+    insert into public.client_stays(user_id, client_id, check_in, check_out, nights) values (f, ch, date '2026-07-01', date '2026-07-03', 2) returning id into st;
+    update public.client_stays set nights = 2 where id = st;
+    get diagnostics k = row_count;
+    if k <> 1 then raise exception 'Η διαμονή της πλατφόρμας δεν ενημερώνεται στον δωρεάν'; end if;
+    delete from public.client_stays where id = st;
+    delete from public.clients where id = ch;
   end;
   begin
     insert into public.organizations(owner_user_id, name) values (f, 'Δεύτερο γραφείο');
@@ -5367,4 +5389,129 @@ begin
   delete from public.provider_verifications where afm = '090000045';
   delete from public.app_admins where email = 'pv-admin@probe.test';
   raise notice 'probe: ο διαχειριστής που επαλήθευσε σβήνεται, η επαλήθευση μένει χωρίς όνομα';
+end $probe$;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Η ΟΜΑΔΑ ΑΠΟ ΤΗΝ ΠΡΟΣΚΛΗΣΗ ΩΣ ΤΗΝ ΑΦΑΙΡΕΣΗ (20261230238000)
+-- ─────────────────────────────────────────────────────────────────────────
+-- Τα ερωτήματα είναι αυτά που στέλνει η οθόνη: `my_team` και μετά ακίνητα και
+-- γραμμές με το `user_id` του ΙΔΙΟΚΤΗΤΗ (lib/data/team.ts). Πριν απαντήσει, ο
+-- προσκεκλημένος δεν βλέπει τίποτα· μετά βλέπει· ο ξένος ποτέ· όποιος βγει, παύει.
+-- ═══════════════════════════════════════════════════════════════════════════
+reset role;
+set session "probe.uid" = '';
+do $probe$
+declare
+  o  uuid := '7e7e7e7e-0000-4000-8000-000000000001';
+  oa uuid := '7e7e7e7e-0000-4000-8000-0000000000c1';
+  pa uuid := '7e7e7e7e-0000-4000-8000-0000000000a1';
+begin
+  insert into auth.users(id, email, created_at) values
+    (o, 'team-owner@probe.test', now() - interval '400 days'),
+    ('7e7e7e7e-0000-4000-8000-000000000002', 'team-member@probe.test', now() - interval '400 days'),
+    ('7e7e7e7e-0000-4000-8000-000000000003', 'team-no@probe.test', now() - interval '400 days'),
+    ('7e7e7e7e-0000-4000-8000-000000000004', 'team-stranger@probe.test', now() - interval '400 days');
+  insert into public.billing_profiles(user_id, plan, trial_used_at, profile_type, legal_form) values (o, 'agency', now(), 'professional', 'company')
+    on conflict (user_id) do update set plan = 'agency', trial_used_at = now(), profile_type = 'professional', legal_form = 'company';
+  insert into public.user_properties(id, user_id, name) values (pa, o, 'Ομάδα Α');
+  insert into public.tenants(property_id, user_id, full_name, monthly_rent) values (pa, o, 'Μισθωτής ομάδας', 500);
+  insert into public.expenses(user_id, property_id, amount, description, category, date) values (o, pa, 10, 'Ομάδα δαπάνη', 'other', current_date);
+  insert into public.organizations(id, owner_user_id, name) values (oa, o, 'Γραφείο δοκιμής');
+  insert into public.organization_members(org_id, email, role, status) values
+    (oa, 'team-member@probe.test', 'member', 'invited'), (oa, 'team-no@probe.test', 'member', 'invited');
+end $probe$;
+
+set role authenticated;
+do $probe$
+declare
+  o  uuid := '7e7e7e7e-0000-4000-8000-000000000001';
+  me uuid := '7e7e7e7e-0000-4000-8000-000000000002';
+  oa uuid := '7e7e7e7e-0000-4000-8000-0000000000c1';
+  pa uuid := '7e7e7e7e-0000-4000-8000-0000000000a1';
+  r record; n int; i int;
+begin
+  -- Ο ξένος: ούτε πρόσκληση ούτε ομάδα ούτε γραμμή. Δεν απαντά για άλλον.
+  perform set_config('probe.uid', '7e7e7e7e-0000-4000-8000-000000000004', false);
+  select (select count(*) from public.my_org_invites()) + (select count(*) from public.my_team())
+       + (select count(*) from public.user_properties where user_id = o) + (select count(*) from public.expenses where user_id = o) into n;
+  if n <> 0 then raise exception 'ΔΙΑΡΡΟΗ ΟΜΑΔΑΣ: ο ξένος βλέπει % γραμμές', n; end if;
+  if public.answer_org_invite(oa, true) then raise exception 'ΔΙΑΡΡΟΗ ΟΜΑΔΑΣ: ο ξένος αποδέχτηκε πρόσκληση άλλου'; end if;
+
+  -- Ο προσκεκλημένος βλέπει την πρόσκληση και τίποτε άλλο πριν απαντήσει.
+  perform set_config('probe.uid', me::text, false);
+  select * into r from public.my_org_invites();
+  if r.org_id is distinct from oa or r.org_name <> 'Γραφείο δοκιμής' or r.inviter <> 'team-owner@probe.test' then raise exception 'Η πρόσκληση δεν φαίνεται σωστά: %', r; end if;
+  select (select count(*) from public.my_team()) + (select count(*) from public.user_properties where user_id = o) into n;
+  if n <> 0 then raise exception 'ΔΙΑΡΡΟΗ ΟΜΑΔΑΣ: ο προσκεκλημένος βλέπει πριν αποδεχτεί'; end if;
+
+  -- «Όχι»: η πρόσκληση φεύγει, πρόσβαση δεν ανοίγει, δεύτερη απάντηση δεν περνά.
+  perform set_config('probe.uid', '7e7e7e7e-0000-4000-8000-000000000003', false);
+  if not public.answer_org_invite(oa, false) then raise exception 'Το «Όχι» δεν γράφτηκε'; end if;
+  if public.answer_org_invite(oa, true) then raise exception 'ΔΙΑΡΡΟΗ ΟΜΑΔΑΣ: μετά το «Όχι» πέρασε αποδοχή χωρίς νέα πρόσκληση'; end if;
+  select (select count(*) from public.my_org_invites()) + (select count(*) from public.user_properties where user_id = o) into n;
+  if n <> 0 then raise exception 'Μετά το «Όχι» φαίνονται ακόμη % γραμμές', n; end if;
+
+  -- «Αποδοχή»: η ομάδα, το ακίνητο και οι γραμμές του, με το user_id του ιδιοκτήτη.
+  perform set_config('probe.uid', me::text, false);
+  if not public.answer_org_invite(oa, true) then raise exception 'Η «Αποδοχή» δεν γράφτηκε'; end if;
+  select * into r from public.my_team();
+  if r.owner_user_id is distinct from o or r.can_edit or r.owner_plan <> 'agency' or r.owner_legal_form is distinct from 'company' then raise exception 'Η my_team λέει: %', r; end if;
+  select count(*) into n from public.user_properties where user_id = any (array[me, o]);
+  select count(*) into i from public.expenses e join public.tenants t on t.property_id = e.property_id and t.user_id = o where e.property_id = pa and e.user_id = o;
+  if n <> 1 or i <> 1 then raise exception 'Το μέλος βλέπει % ακίνητα και % γραμμές αντί για 1 και 1', n, i; end if;
+
+  -- Ανάγνωση: η αλλαγή δεν πιάνει γραμμή (και δεν σκάει, γι' αυτό σταματά η οθόνη).
+  update public.expenses set amount = 99 where property_id = pa;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'ΔΙΑΡΡΟΗ ΟΜΑΔΑΣ: μέλος μόνο με ανάγνωση άλλαξε % δαπάνες', n; end if;
+end $probe$;
+
+-- Ο ιδιοκτήτης δίνει επεξεργασία· το μέλος αλλάζει υπάρχουσα γραμμή, δεν γράφει νέα στο όνομα του ιδιοκτήτη.
+set session "probe.uid" = '7e7e7e7e-0000-4000-8000-000000000001';
+do $probe$ begin perform public.set_member_edit('team-member@probe.test', true); end $probe$;
+set session "probe.uid" = '7e7e7e7e-0000-4000-8000-000000000002';
+do $probe$
+declare o uuid := '7e7e7e7e-0000-4000-8000-000000000001'; pa uuid := '7e7e7e7e-0000-4000-8000-0000000000a1'; n int;
+begin
+  update public.expenses set amount = 11 where property_id = pa and user_id = o;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'Το μέλος με επεξεργασία δεν άλλαξε τη δαπάνη (% γραμμές)', n; end if;
+  begin
+    insert into public.expenses(user_id, property_id, amount, description, category, date) values (o, pa, 1, 'Νέα στο όνομα άλλου', 'other', current_date);
+    raise exception 'ΔΙΑΡΡΟΗ ΟΜΑΔΑΣ: μέλος έγραψε νέα δαπάνη στο όνομα του ιδιοκτήτη';
+  exception when insufficient_privilege then null;
+  end;
+end $probe$;
+
+-- Χωρίς οικονομικά η νομική μορφή δεν δίνεται· μετά την αφαίρεση δεν μένει τίποτα.
+set session "probe.uid" = '7e7e7e7e-0000-4000-8000-000000000001';
+update public.organization_members set can_view_financials = false where email = 'team-member@probe.test';
+set session "probe.uid" = '7e7e7e7e-0000-4000-8000-000000000002';
+do $probe$
+begin
+  if (select t.owner_legal_form from public.my_team() t) is not null then raise exception 'ΔΙΑΡΡΟΗ ΟΜΑΔΑΣ: μέλος χωρίς οικονομικά μαθαίνει τη νομική μορφή'; end if;
+end $probe$;
+set session "probe.uid" = '7e7e7e7e-0000-4000-8000-000000000001';
+do $probe$ begin perform public.revoke_org_member('team-member@probe.test'); end $probe$;
+set session "probe.uid" = '7e7e7e7e-0000-4000-8000-000000000002';
+do $probe$
+declare o uuid := '7e7e7e7e-0000-4000-8000-000000000001'; n int;
+begin
+  select (select count(*) from public.my_team()) + (select count(*) from public.my_org_invites())
+       + (select count(*) from public.user_properties where user_id = o) + (select count(*) from public.tenants where user_id = o)
+       + (select count(*) from public.expenses where user_id = o) into n;
+  if n <> 0 then raise exception 'ΔΙΑΡΡΟΗ ΟΜΑΔΑΣ: όποιος αφαιρέθηκε βλέπει ακόμη % γραμμές', n; end if;
+  raise notice 'probe: πρόσκληση, «Όχι», «Αποδοχή», ανάγνωση, επεξεργασία και αφαίρεση μέλους, με τα ερωτήματα της οθόνης';
+end $probe$;
+
+reset role;
+set session "probe.uid" = '';
+do $probe$
+begin
+  if has_function_privilege('anon', 'public.my_team()', 'execute') or has_function_privilege('anon', 'public.my_org_invites()', 'execute')
+     or has_function_privilege('anon', 'public.answer_org_invite(uuid, boolean)', 'execute') then raise exception 'ΔΙΑΡΡΟΗ ΟΜΑΔΑΣ: ο ανώνυμος καλεί συνάρτηση της ομάδας'; end if;
+  perform public.erase_account('7e7e7e7e-0000-4000-8000-000000000002');
+  perform public.erase_account('7e7e7e7e-0000-4000-8000-000000000003');
+  perform public.erase_account('7e7e7e7e-0000-4000-8000-000000000004');
+  perform public.erase_account('7e7e7e7e-0000-4000-8000-000000000001');
 end $probe$;

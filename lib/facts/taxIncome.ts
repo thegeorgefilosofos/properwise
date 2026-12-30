@@ -16,8 +16,9 @@
 // ΚΦΕ). Το λένε ήδη τα lib/billing/e2Reconcile.ts (κωδικός `unpaid`),
 // lib/billing/e2.ts (στ. 16) και lib/accounting/statement.ts (§4). Άρα μια δόση
 // που καθυστερεί δεν μικραίνει τον φόρο. Η βάση είναι:
-//   1. ΜΕ ΜΙΣΘΩΣΗ ΚΑΙ ΜΙΣΘΩΜΑ: το συμφωνημένο μίσθωμα × 12 («αναμενόμενα με
-//      βάση τη μίσθωση»), όχι οι δόσεις σε ετήσιο ρυθμό.
+//   1. ΜΕ ΜΙΣΘΩΣΗ ΚΑΙ ΜΙΣΘΩΜΑ: ό,τι οφείλεται για τους μήνες της μίσθωσης μέσα
+//      στο έτος (lib/facts/leaseYear.ts, 30/12/2026). Σε μίσθωση που πιάνει όλη τη
+//      χρονιά είναι το μίσθωμα × 12· όχι οι δόσεις σε ετήσιο ρυθμό.
 //   2. ΜΕ ΔΙΑΜΟΝΕΣ: δεν υπάρχει συμβόλαιο έτους. Τα δηλωτέα ως σήμερα σε ετήσιο
 //      ρυθμό, εκτίμηση μέσα στη χρονιά.
 //   3. ΜΕ ΔΟΣΕΙΣ ΧΩΡΙΣ ΜΙΣΘΩΜΑ ΤΡΕΧΟΝΤΟΣ ΕΝΟΙΚΙΑΣΤΗ: οι δόσεις σε ετήσιο ρυθμό, εκτίμηση.
@@ -27,8 +28,8 @@
 //      έτος, χωρίς προβολή. Ο ενοικιαστής που έφυγε τον Ιούνιο δηλώνεται για
 //      όσα πλήρωσε· νέα δόση δεν έρχεται (lib/facts/income, κανόνας 1).
 //
-// Οι 1–3 είναι ακριβώς ο `yieldIncome`: η απόδοση και ο φόρος πατούν στο ίδιο
-// έσοδο, οπότε το πλακίδιο «Έσοδα» και ο φόρος δίπλα του δεν διαφωνούν.
+// Οι 2 και 3 είναι ο `yieldIncome`. Η ΑΠΟΔΟΣΗ μένει στο μίσθωμα × 12, γιατί ρωτά
+// τι αποδίδει το ακίνητο με τους όρους του· ο φόρος ρωτά τι οφείλεται φέτος.
 //
 // ΤΙ ΔΕΝ ΚΑΝΕΙ. Δεν αγγίζει κλίμακες, έκπτωση ή ενοποίηση: αυτά ζουν στα
 // lib/billing/greekTax.ts και lib/billing/consolidate.ts. Δίνει μόνο το ποσό
@@ -39,6 +40,7 @@ import type { IncomeRent } from '@/lib/income/propertyIncome';
 import type { StayAmountLike } from '@/lib/clients/stayAmounts';
 import { roundHalfUp } from '@/lib/core/money';
 import { rentIncome, yieldIncome } from './income';
+import { leaseYearIncome, type LeaseSpan } from './leaseYear';
 import { isLease, type PropertyStatus } from './status';
 
 export interface TaxIncomeInput {
@@ -49,6 +51,8 @@ export interface TaxIncomeInput {
   today: string;
   /** Το μηνιαίο μίσθωμα του τρέχοντος ενοικιαστή. */
   leaseMonthly?: number | null;
+  /** Οι μισθώσεις που τρέχουν, με έναρξη και λήξη. Χωρίς αυτές, μίσθωμα × 12. */
+  leases?: readonly LeaseSpan[] | null;
   /** Ο στόχος ενοικίου του ακινήτου: μόνο ως εκτίμηση, κανόνας 4. */
   targetMonthly?: number | null;
 }
@@ -76,6 +80,9 @@ export function annualIncomeForTax(i: TaxIncomeInput): TaxIncome {
     return fi.received > 0 ? { annual: fi.received, basis: 'received', estimated: false } : NONE;
   }
   const yi = yieldIncome(fi);
+  if (yi.basis === 'lease' && i.leases?.length) {
+    return { annual: leaseYearIncome({ rents: i.rents, leases: i.leases, year: i.year }), basis: 'lease', estimated: yi.estimated };
+  }
   if (yi.basis !== 'none') return { annual: yi.annual, basis: yi.basis, estimated: yi.estimated };
   const target = Number(i.targetMonthly) || 0;
   return target > 0 ? { annual: roundHalfUp(target * 12, 2), basis: 'target', estimated: true } : NONE;
@@ -87,6 +94,8 @@ export interface TaxIncomeRow {
   stays?: readonly StayAmountLike[];
   /** Το μίσθωμα του τρέχοντος ενοικιαστή (`tenants.monthly_rent`). */
   leaseMonthly?: number | null;
+  /** Οι μισθώσεις που τρέχουν (`tenantStore.leaseSpans`). */
+  leases?: readonly LeaseSpan[] | null;
   /** Ο στόχος του ακινήτου (`user_properties.target_rent`). */
   targetMonthly?: number | null;
   /** Εισπράττεται μέσω τράπεζας; Χωρίς δήλωση, ναι. */
@@ -97,7 +106,7 @@ export interface TaxIncomeRow {
 export function taxIncomeOf(status: PropertyStatus, row: TaxIncomeRow | undefined, year: number, today: string): TaxIncome {
   return annualIncomeForTax({
     status, rents: row?.rents ?? [], stays: row?.stays ?? [], year, today,
-    leaseMonthly: row?.leaseMonthly, targetMonthly: row?.targetMonthly,
+    leaseMonthly: row?.leaseMonthly, leases: row?.leases, targetMonthly: row?.targetMonthly,
   });
 }
 

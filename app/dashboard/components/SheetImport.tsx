@@ -38,7 +38,9 @@ import { toTable } from '@/lib/sheetImport/table';
 import { readSheet, openQuestions, answer, FIELDS, type Field, type Sheet } from '@/lib/sheetImport/columns';
 import { buildSheetDrafts, countDrafts, isNewDraft, writesTenant, type SheetDraft } from '@/lib/sheetImport/rows';
 import * as cell from '@/lib/sheetImport/values';
-import { saveSheet, hasPastRent, undoSheetTenant } from './sheetImportSave';
+import { saveSheet, hasPastRent, stillOccupied, undoSheetTenant } from './sheetImportSave';
+import type { TenantsRow } from '@/lib/supabase/tables';
+import { PROPERTY_TYPES, type PropertyType } from '@/lib/property/types';
 import { SHEET_EL } from './sheetImportWords';
 import { downloadSheetTemplate } from './sheets';
 
@@ -85,7 +87,10 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
   const [paid, setPaid] = useState<'' | 'yes' | 'no'>('');
   const [showCols, setShowCols] = useState(false);
   const [known, setKnown] = useState<KnownProperty[] | null>(null);
-  const [occupied, setOccupied] = useState<ReadonlySet<string>>(new Set());
+  const [taken, setTaken] = useState<ReadonlySet<string>>(new Set());
+  /** Ενοικιαστές χωρίς δόσεις από εισαγωγή που κόπηκε: αυτό το φύλλο τους συμπληρώνει. */
+  const [unfinished, setUnfinished] = useState<TenantsRow[]>([]);
+  const [progress, setProgress] = useState<[number, number] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [left, setLeft] = useState<number | null>(null);
   const [undoable, setUndoable] = useState<ImportBatch | null>(null);
@@ -103,17 +108,27 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
       tenantsData.occupiedProperties(supabase, userId),
       importsLeft(supabase, userId),
       lastUndoable(supabase, userId),
-    ]).then(([list, ten, n, last]) => {
+      tenantsData.withoutInstalments(supabase, userId),
+    ]).then(([list, ten, n, last, open]) => {
       if (!live) return;
       // ΧΩΡΙΣ ΤΙΣ ΔΥΟ ΛΙΣΤΕΣ ΔΕΝ ΔΙΑΒΑΖΕΤΑΙ ΦΥΛΛΟ: κάθε ακίνητο θα έβγαινε νέο και κάθε μίσθωση διπλή.
       setLoadFailed(!!list.error || !!ten.error);
       setKnown(list.error ? [] : list.rows);
-      setOccupied(ten.ids);
+      setTaken(ten.ids); setUnfinished(open);
       setLeft(n); setUndoable(last);
     });
     return () => { live = false; };
   }, [supabase, userId, tick]);
 
+  // ΟΣΟ ΓΡΑΦΕΤΑΙ, Η ΣΕΛΙΔΑ ΡΩΤΑ ΠΡΙΝ ΚΛΕΙΣΕΙ: μια διακοπή αφήνει ακίνητα χωρίς ενοικιαστή.
+  useEffect(() => {
+    if (step !== 'saving') return;
+    const stop = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', stop);
+    return () => window.removeEventListener('beforeunload', stop);
+  }, [step]);
+
+  const occupied = useMemo(() => stillOccupied(drafts, taken, unfinished), [drafts, taken, unfinished]);
   const slots = freeSlots(limit, known?.length ?? 0);
   const build = (s: Sheet) => {
     const r = buildSheetDrafts(s, known ?? [], slots);
@@ -175,7 +190,8 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
     if (blocker) { showBlocker(); return; }
     if (counts.tenants > 0 && !(await ensureDpa(supabase))) { notifyError(S.needsDpa); return; }
     setStep('saving');
-    const res = await saveSheet(supabase, { userId, drafts, found: info.total, known: known ?? [], occupied, paidSoFar: paid === 'yes' });
+    const res = await saveSheet(supabase, { userId, drafts, found: info.total, known: known ?? [], occupied: taken, unfinished, paidSoFar: paid === 'yes', onProgress: (d, all) => setProgress([d, all]) });
+    setProgress(null);
     if (!res.ok) {
       setStep('review');
       if (res.reason === 'daily_limit') setLeft(0);
@@ -184,7 +200,7 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
     }
     for (const f of res.failures) notifyError(f);
     if (res.created.length) void propertiesData.count(supabase, userId).then(n => track(supabase, n >= 2 ? PRODUCT_EVENTS.second_property_added : PRODUCT_EVENTS.property_added, { count: n }));
-    setDone({ created: res.created.length, filled: res.filled, tenants: res.tenants });
+    setDone({ created: res.created.length, filled: res.filled, tenants: res.tenants + res.resumed });
     setStep('done');
     await onSaved();
     setTick(t => t + 1);
@@ -214,7 +230,7 @@ export default function SheetImport({ userId, limit, onUpgrade, onClose, onSaved
     <Modal open onClose={() => { if (!busy) onClose(); }} size="md" title={S.title}
       footerInfo={step === 'review' && blocker ? <span id={reasonId}>{blocker.text}</span> : step === 'done' && undoable ? S.undoUntil(undoUntilLabel(undoable.created_at)) : undefined}
       footer={step === 'review' || step === 'saving'
-        ? <Btn variant="primary" onClick={() => void save()} disabled={step === 'saving'} describedBy={blocker ? reasonId : undefined}>{step === 'saving' ? S.saving : S.commit}</Btn>
+        ? <Btn variant="primary" onClick={() => void save()} disabled={step === 'saving'} describedBy={blocker ? reasonId : undefined}>{step === 'saving' ? (progress ? S.progress(...progress) : S.saving) : S.commit}</Btn>
         : step === 'done' ? <>
           {undoable && <Btn variant="ghost" onClick={() => void undo(undoable)} disabled={busy}>{S.undo}</Btn>}
           <Btn variant="primary" onClick={onClose}>{S.finish}</Btn>
@@ -323,7 +339,7 @@ function DraftRow({ d, known, occupied, S, mixed, forceOpen, onPatch }: {
   const L = d.lease, t = d.tenant;
   const place = [
     d.address && d.address !== d.name ? <span key="a" lang="el">{d.address}</span> : null,
-    d.floor ? S.floor(S.floors[(FLOORS as readonly string[]).indexOf(d.floor)] ?? d.floor) : null, d.sqm ? S.sqm(d.sqm) : null, d.atak ? S.atak(d.atak) : null,
+    d.propType ? S.kindOf(d.propType) : null, d.floor ? S.floor(S.floors[(FLOORS as readonly string[]).indexOf(d.floor)] ?? d.floor) : null, d.sqm ? S.sqm(d.sqm) : null, d.atak ? S.atak(d.atak) : null,
   ].filter(Boolean);
   const leased = !!t && d.withTenant && !taken;
   const lease = leased ? [
@@ -367,6 +383,8 @@ function DraftRow({ d, known, occupied, S, mixed, forceOpen, onPatch }: {
         <div className="mya-fields">
           <div className="mya-span"><TextInput label={S.field.name} value={d.name} onChange={v => onPatch({ name: v })} /></div>
           <div className="mya-span"><TextInput label={S.field.address} value={d.address ?? ''} onChange={v => onPatch({ address: v || null })} /></div>
+          {isNewDraft(d) && <CustomSelect label={S.kind} value={d.propType ?? ''} placeholder={S.kindUnset} onChange={v => onPatch({ propType: (v || null) as PropertyType | null })}
+            options={PROPERTY_TYPES.map(t => ({ value: t, label: S.kindOf(t) }))} />}
           <NumberInput label={S.field.sqm} suffix={S.m2} value={num(d.sqm)} onChange={v => onPatch({ sqm: toNum(v) })} />
           <CustomSelect label={S.field.floor} value={d.floor ?? ''} placeholder={S.choose} onChange={v => onPatch({ floor: v || null })} options={FLOORS.map((f, i) => ({ value: f, label: S.floors[i] }))} />
         </div>

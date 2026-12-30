@@ -37,6 +37,8 @@ export interface ClientCounts {
    * ζητήθηκε ούτε πότε, ούτε επιτρέπει να παρθεί πίσω.
    */
   requests: SentRequest[];
+  /** Τι απάντησε ο πελάτης τελευταία, ένα ανά στοιχείο (20261230237000). Λείπει σε παλιότερη γραφή. */
+  answered?: AnsweredRequest[];
   /**
    * Μπορώ να ενεργήσω για αυτόν τον πελάτη (αίτημα, Ε2, φάκελος); Ο Συνεργάτης
    * του γραφείου διαβάζει μόνο (20261104120000). Λείπει σε παλιότερη γραφή.
@@ -145,6 +147,9 @@ export interface SentRequest {
   createdAt: string;
 }
 
+/** Αίτημα που απάντησε ο πελάτης: «το έστειλα» (`done`) ή «δεν ισχύει» (`dismissed`). */
+export interface AnsweredRequest { item: string; status: 'done' | 'dismissed'; at: string }
+
 /** Μια εκκρεμότητα, όπως θα τη διάβαζε ο ιδιοκτήτης στο τηλέφωνο. */
 export interface Gap {
   /** Σταθερό κλειδί, ώστε το ίδιο αίτημα να μη γράφεται δύο φορές. */
@@ -229,7 +234,7 @@ const ITEM_KEY: [RegExp, string][] = [
   [/^Καμία καταχωρημένη δαπάνη για τη χρήση$/, 'no_expenses'],
   [/^\d+ δαπάν(?:η|ες) χωρίς κατηγορία$/, 'uncategorised'],
   [/^\d+ δαπάν(?:η|ες) χωρίς ΑΦΜ προμηθευτή$/, 'no_supplier_afm'],
-  [/^\d+ κρατήσ(?:η|εις) πλατφόρμας χωρίς προμήθεια$/, 'stays_no_fee'],
+  [/^\d+ (?:κράτηση|κρατήσεις) πλατφόρμας χωρίς προμήθεια$/, 'stays_no_fee'],
   [/^\d+ ανείσπρακτ(?:ο μίσθωμα|α μισθώματα)$/, 'rents_unpaid'],
   [/^Δεν έχει συμπληρώσει ΑΦΜ$/, 'owner_afm'],
   [/^Δεν έχει ανέβει το προσυμπληρωμένο Ε2$/, 'aade_e2'],
@@ -237,8 +242,17 @@ const ITEM_KEY: [RegExp, string][] = [
   [/^Δεν έχει στείλει τον φάκελο για τον λογιστή$/, 'pack'],
 ];
 
+// Η ΧΡΗΣΗ ΤΑΞΙΔΕΥΕΙ ΜΕΣΑ ΣΤΟ ΑΙΤΗΜΑ. Ο πίνακας δεν έχει στήλη για το έτος και ο πελάτης
+// δεν ήξερε για ποια χρονιά του ζητούν τον φάκελο.
+const YEAR_TAIL = / · χρήση (\d{4})$/;
+export const askItemWithYear = (item: string, year: number): string => `${item.trim()} · χρήση ${year}`;
+export function askParts(item: string): { text: string; year: number | null } {
+  const t = item.trim(), m = YEAR_TAIL.exec(t);
+  return m ? { text: t.slice(0, m.index), year: Number(m[1]) } : { text: t, year: null };
+}
+
 export function gapKeyOf(item: string): string | null {
-  const t = item.trim();
+  const t = askParts(item).text;
   return ITEM_KEY.find(([re]) => re.test(t))?.[1] ?? null;
 }
 
@@ -254,12 +268,20 @@ export interface GapRow { gap: Gap; requests: SentRequest[] }
  * της βάσης: κάθε αίτημα κάθεται στη γραμμή της εκκρεμότητάς του· μόνο όσα
  * δεν αντιστοιχούν σε καμία σημερινή εκκρεμότητα πάνε στα «άλλα».
  */
-export function joinRequests(gaps: readonly Gap[], requests: readonly SentRequest[]): { rows: GapRow[]; other: SentRequest[] } {
+export function joinRequests(gaps: readonly Gap[], requests: readonly SentRequest[], year?: number): { rows: GapRow[]; other: SentRequest[] } {
+  // Αίτημα άλλης χρήσης δεν κλείνει τη γραμμή αυτής: πάει στα «άλλα», με το έτος του.
+  const sameYear = (r: SentRequest) => { const y = askParts(r.item).year; return y === null || year === undefined || y === year; };
   const newest = [...requests].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
   const keys = new Set(gaps.map(g => g.key));
-  const rows = gaps.map(gap => ({ gap, requests: newest.filter(r => gapKeyOf(r.item) === gap.key) }));
-  const other = newest.filter(r => { const k = gapKeyOf(r.item); return !k || !keys.has(k); }).reverse();
+  const rows = gaps.map(gap => ({ gap, requests: newest.filter(r => sameYear(r) && gapKeyOf(r.item) === gap.key) }));
+  const other = newest.filter(r => { const k = gapKeyOf(r.item); return !k || !keys.has(k) || !sameYear(r); }).reverse();
   return { rows, other };
+}
+
+/** Η νεότερη απάντηση του πελάτη για μια εκκρεμότητα που μένει ανοιχτή, ή `null`. */
+export function answerFor(key: string, answered: readonly AnsweredRequest[] | undefined, year: number): AnsweredRequest | null {
+  const of = (answered ?? []).filter(a => { const y = askParts(a.item).year; return gapKeyOf(a.item) === key && (y === null || y === year); });
+  return of.reduce<AnsweredRequest | null>((best, a) => (!best || a.at > best.at ? a : best), null);
 }
 
 /** Πόσο έτοιμος είναι ο φάκελός του, σε μία λέξη που δεν κρύβει τίποτα. */
@@ -361,10 +383,10 @@ export async function dropClient(db: Db, ownerId: string): Promise<boolean> {
 }
 
 /** Η άλλη πλευρά: ποιος λογιστής βλέπει τα δικά μου. */
-export async function myAccountants(db: Db): Promise<{ accountantId: string; name: string; linkedAt: string }[]> {
+export async function myAccountants(db: Db): Promise<{ accountantId: string; name: string; firmName?: string | null; linkedAt: string }[]> {
   const { data, error } = await db.rpc('my_accountants');
   if (error || !Array.isArray(data)) return [];
-  return data as { accountantId: string; name: string; linkedAt: string }[];
+  return data as { accountantId: string; name: string; firmName?: string | null; linkedAt: string }[];
 }
 
 // ── Η ΠΛΕΥΡΑ ΤΟΥ ΙΔΙΟΚΤΗΤΗ ─────────────────────────────────────────────────
@@ -389,7 +411,8 @@ export async function openRequests(db: Db): Promise<OpenRequest[]> {
       .order('created_at'),
     myAccountants(db),
   ]);
-  const nameOf = new Map(who.map(a => [a.accountantId, a.name]));
+  // Το γραφείο πρώτα: ο πελάτης ξέρει το γραφείο του, όχι ποιο μέλος πάτησε το κουμπί.
+  const nameOf = new Map(who.map(a => [a.accountantId, a.firmName || a.name]));
   return (data ?? []).map(r => ({
     id: r.id as string,
     item: r.item as string,

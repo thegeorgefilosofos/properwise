@@ -130,8 +130,22 @@ const RECUR_MONTHS: Readonly<Record<Recurring, number>> = {
   none: 0, monthly: 1, quarterly: 3, yearly: 12,
 }
 
-export function nextDueDate(due: string, recurring: Recurring): string {
-  return addCalendarMonths(due, RECUR_MONTHS[recurring]) ?? due
+/**
+ * Η ΑΡΧΙΚΗ ΗΜΕΡΑ ΔΕΝ ΧΑΝΕΤΑΙ ΣΤΟΝ ΦΕΒΡΟΥΑΡΙΟ (30/12/2026). Κάθε εμφάνιση μετρούσε από
+ * την προηγούμενη: 31/01, 28/02 και μετά 28/03 για πάντα. Το `day` είναι η ημέρα
+ * από την οποία ξεκίνησε η εργασία και ταξιδεύει στη σημείωση. Μετρά μόνο όσο η
+ * προθεσμία κάθεται στο τέλος του μήνα· αν ο χρήστης τη μετακινήσει, ισχύει η νέα.
+ */
+const monthLength = (iso: string): number =>
+  new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0)).getUTCDate()
+export function anchorDay(due: string, day?: number | null): number {
+  const d = Number(due.slice(8, 10))
+  return day && day > d && day <= 31 && d === monthLength(due) ? day : d
+}
+export function nextDueDate(due: string, recurring: Recurring, day?: number | null): string {
+  const next = addCalendarMonths(due, RECUR_MONTHS[recurring])
+  if (!next || recurring === 'none') return next ?? due
+  return next.slice(0, 8) + String(Math.min(anchorDay(due, day), monthLength(next))).padStart(2, '0')
 }
 // ── Η σημείωση ως φάκελος ──────────────────────────────────────────────────
 // Η στήλη `note` κρατά JSON (__cv:2) με τη σημείωση, τις υπο-εργασίες, τα σχόλια
@@ -144,6 +158,8 @@ export function nextDueDate(due: string, recurring: Recurring): string {
 export interface NotePayload {
   note: string; subtasks: SubTask[]; comments: Comment[]; tags: string[]
   ref?: string | null; src?: string | null; who?: Who | null; receipt?: ItemReceipt | null
+  /** Η αρχική ημέρα του μήνα μιας επαναλαμβανόμενης εργασίας (`anchorDay`). */
+  day?: number | null
 }
 // ΤΟ ΜΟΝΟ ΣΗΜΕΙΟ ΠΟΥ ΓΡΑΜΜΗ ΒΑΣΗΣ ΓΙΝΕΤΑΙ ΕΚΚΡΕΜΟΤΗΤΑ ΟΘΟΝΗΣ.
 // Η βάση δέχεται κενό σε στήλες που η οθόνη θεωρεί δεδομένες (ακίνητο, χρήστης,
@@ -192,10 +208,10 @@ export function parseItem(row: ChecklistItemsRow): ChecklistItem {
     if (p?.__cv === 2) return {
       ...item, note: p.note || null,
       _subtasks: p.subtasks || [], _comments: p.comments || [], _tags: p.tags || [],
-      _ref: p.ref || null, _src: p.src || null, _who: p.who || null, _receipt: p.receipt || null,
+      _ref: p.ref || null, _src: p.src || null, _who: p.who || null, _receipt: p.receipt || null, _day: Number(p.day) || null,
     }
   } catch {}
-  return { ...item, _subtasks: [], _comments: [], _tags: [], _ref: null, _src: null, _who: null, _receipt: null }
+  return { ...item, _subtasks: [], _comments: [], _tags: [], _ref: null, _src: null, _who: null, _receipt: null, _day: null }
 }
 export function serializeNote(d: NotePayload) {
   return JSON.stringify({ __cv: 2, ...d })
@@ -237,13 +253,13 @@ export function nextOccurrence(item: ChecklistItem, due: string | null): Record<
     property_id: item.property_id, user_id: item.user_id,
     description: item.description, category: item.category, priority: item.priority,
     recurring: item.recurring, due_date: due, status: 'pending', completed: false,
-    note: serializeNote({ note: '', subtasks: [], comments: [], tags: item._tags || [], ref: null, src: item._src || null, who: item._who || null, receipt: null }),
+    note: serializeNote({ note: '', subtasks: [], comments: [], tags: item._tags || [], ref: null, src: item._src || null, who: item._who || null, receipt: null, day: item.due_date ? anchorDay(item.due_date, item._day) : null }),
     estimated_cost: item.estimated_cost, actual_cost: 0, template_id: item.template_id, sort_order: item.sort_order,
   }
 }
 /** Ό,τι δεν επεξεργάζεται η φόρμα αλλά ΔΕΝ επιτρέπεται να χαθεί σε μια αποθήκευση. */
-export function carryOver(item?: ChecklistItem | null): Pick<NotePayload, 'ref' | 'src' | 'who' | 'receipt'> {
-  return { ref: item?._ref || null, src: item?._src || null, who: item?._who || null, receipt: item?._receipt || null }
+export function carryOver(item?: ChecklistItem | null): Pick<NotePayload, 'ref' | 'src' | 'who' | 'receipt' | 'day'> {
+  return { ref: item?._ref || null, src: item?._src || null, who: item?._who || null, receipt: item?._receipt || null, day: item?._day || null }
 }
 // ΤΟ `actual_cost` ΔΕΝ ΕΙΝΑΙ ΠΕΔΙΟ ΤΗΣ ΦΟΡΜΑΣ, ΕΠΙΤΗΔΕΣ. Μπαίνει μόνο από
 // σαρωμένο παραστατικό (ItemReceipt). Πληκτρολογημένο ποσό χωρίς συνημμένο είναι

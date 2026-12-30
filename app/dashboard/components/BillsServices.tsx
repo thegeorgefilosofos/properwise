@@ -1,5 +1,6 @@
 'use client';
 
+import AmountInput from '@/app/dashboard/components/AmountInput';
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as expenseStore from '@/lib/data/expenses';
@@ -377,9 +378,9 @@ export default function BillsServices({ propertyId, userId = '' }: Props) {
                 {/* Ο υπολογισμένος μήνας μπαίνει ως placeholder, όχι ως τιμή: ο
                     χρήστης βλέπει τι ξέρει η εφαρμογή και το πεδίο μένει άδειο
                     ώστε ό,τι πληκτρολογήσει να είναι ρητά δικό του. */}
-                <input aria-label={`${mo}, ποσό σε ευρώ`} type="number" min={0}
+                <AmountInput aria-label={`${mo}, ποσό σε ευρώ`}
                   value={(s.dimotikaHistory || [])[i] || ''}
-                  onChange={e => updHistory(i, e.target.value)}
+                  onValue={v => updHistory(i, v)}
                   placeholder={dimotikaMonths[i].origin === 'derived' && dimotikaMonths[i].amount != null ? String(Math.round(dimotikaMonths[i].amount as number)) : '€'}
                   onMouseEnter={() => setHoveredMonth(i)} onMouseLeave={() => setHoveredMonth(null)}
                   onFocus={() => setHoveredMonth(i)} onBlur={() => setHoveredMonth(null)}

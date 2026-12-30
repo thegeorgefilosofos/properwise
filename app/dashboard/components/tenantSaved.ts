@@ -19,9 +19,9 @@ import type { Tenant } from './TabTenantTypes';
 type Db = Parameters<typeof syncTenantSchedule>[0];
 
 /**
- * Μετά την εγγραφή: πρώτα το ημερολόγιο και οι εκκρεμότητες της μίσθωσης
- * (`syncTenantSchedule`), μετά οι ίδιες οι δόσεις (`syncInstalments`). Το
- * πρώτο γεμίζει υπενθυμίσεις· το δεύτερο τον πίνακα από τον οποίο βγαίνουν η
+ * Μετά την εγγραφή: πρώτα οι ίδιες οι δόσεις (`syncInstalments`), μετά το
+ * ημερολόγιο και οι εκκρεμότητες (`syncTenantSchedule`). Το δεύτερο γεμίζει
+ * υπενθυμίσεις· το πρώτο τον πίνακα από τον οποίο βγαίνουν η
  * ταμειακή θέση, η οφειλή, η Πύλη ενοικιαστή και το Ε2. Επιστρέφει το σφάλμα
  * των δόσεων, κενό όταν δεν υπάρχει: λέγεται, αλλά δεν ακυρώνει την αποθήκευση.
  */
@@ -30,8 +30,10 @@ export async function afterTenantSaved(
 ): Promise<string> {
   if (!row) return '';
   const t = row as TenantScheduleInput & Tenant;
-  if (t.id) await syncTenantSchedule(db, t, propertyId, userId, 'save', { rentDueDay: dueDay });
+  // ΠΡΩΤΑ ΤΑ ΧΡΗΜΑΤΑ. Αν κλείσει ο περιηγητής στη μέση, λείπουν υπενθυμίσεις και όχι δόσεις:
+  // με την ανάποδη σειρά έμενε ενοικιαστής χωρίς καμία (εικονικοί πελάτες, 30/12/2026).
   const { error } = await syncInstalments(db, t, propertyId, userId);
+  if (t.id) await syncTenantSchedule(db, t, propertyId, userId, 'save', { rentDueDay: dueDay });
   return error;
 }
 

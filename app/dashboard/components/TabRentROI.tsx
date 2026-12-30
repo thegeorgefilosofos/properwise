@@ -271,7 +271,7 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
             return [x.id, {
               rents: allYrRents.filter(r => r.property_id === x.id),
               stays: allSts.filter(st => st.property_id === x.id),
-              leaseMonthly: Number(t?.monthly_rent) || null,
+              leaseMonthly: Number(t?.monthly_rent) || null, leases: t?.leases,
               targetMonthly: targetMonthlyOf(cfg, x.target_rent),
               viaBank: t ? t.e_payment !== false : true,
             }];

@@ -71,8 +71,17 @@ export const statusNeedsMore = (s: PropertyStatus | null | undefined): boolean =
  * Το όνομα που παίρνει το νέο ακίνητο όταν ο χρήστης δεν έγραψε δικό του: η
  * διεύθυνση, αν υπάρχει, αλλιώς ο τύπος («Διαμέρισμα»). Αλλάζει από τα
  * «Βασικά στοιχεία» όποτε θέλει.
+ *
+ * ΔΥΟ ΑΚΙΝΗΤΑ ΔΕΝ ΠΑΙΡΝΟΥΝ ΤΟ ΙΔΙΟ ΟΝΟΜΑ (30/12/2026): δύο «Στούντιο» δεν
+ * ξεχώριζαν στον επιλογέα. Το δεύτερο γίνεται «Στούντιο 2». Η διεύθυνση τελειώνει
+ * ήδη σε αριθμό, γι' αυτό παίρνει παρένθεση: «Σόλωνος 12 (2)».
  */
-export function defaultPropertyName(typeLabel: string, address?: string | null): string {
+export function defaultPropertyName(typeLabel: string, address?: string | null, taken: readonly string[] = []): string {
   const a = (address ?? '').trim();
-  return a || typeLabel;
+  const base = a || typeLabel;
+  const used = new Set(taken.map(n => n.trim().toLocaleLowerCase('el')));
+  const nth = (n: number) => (n === 1 ? base : a ? `${base} (${n})` : `${base} ${n}`);
+  let n = 1;
+  while (used.has(nth(n).toLocaleLowerCase('el'))) n++;
+  return nth(n);
 }

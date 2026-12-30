@@ -17,6 +17,7 @@
 // (lib/i18n/en/app/format.ts). Ποσοστά, ψηφία και ονόματα πακέτων από τις
 // σταθερές τους, ποτέ με το χέρι.
 // ═══════════════════════════════════════════════════════════════════════════
+import { ACCOUNTANT_SEES_EN } from '@/lib/accountant/whatTheySee';
 import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
 import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
@@ -204,7 +205,7 @@ const TAX_EN = {
       ? (p.company ? `A flat ${p.corporate} rate on net profit, after deductible expenses, depreciation and interest.` : 'The Article 15 scale on net profit, after deductible expenses, EFKA contributions, depreciation and interest.')
       : p.longTerm ? `A ${p.rate} standard deduction and the progressive ${p.scale}${share}.` : `A ${p.rate} standard deduction and the progressive ${p.scale} on gross income${share}. Actual expenses aren’t deductible.`;
     if (p.incomeTax) s += ` Income tax comes to ${p.incomeTax[0]} on taxable income of ${p.incomeTax[1]}, that is ${p.incomeTax[2]} of gross income.`;
-    if (p.perMonth) s += ` For income tax, set aside ${p.perMonth} a month until December.${p.enfia ? ' ENFIA is paid separately, in one go or in installments until February.' : ''}`;
+    if (p.perMonth) s += ` Income tax works out to ${p.perMonth} a month.${p.enfia ? ' ENFIA is paid separately, in one go or in installments until February.' : ''}`;
     if (p.advance) s += ` Plus an advance payment of ${p.advance[0]}, credited the following year: ${p.advance[1]} in total for the first year.`;
     return s;
   },
@@ -514,7 +515,7 @@ const JOURNAL_EN = {
 /** Τα αιτήματα πρόσβασης λογιστή (AccountantInvites). Συγκατάθεση: πιστή απόδοση. */
 const INVITES_EN = {
   confirmTitle: (who: string) => `Let the account ${who} see your file?`,
-  confirmBody: 'It will see, read-only, everything in your file: tax number, properties, leases, rent, expenses and your tenants’ details.\nAccept only if you know the sender. You can withdraw access at any time in Settings.',
+  confirmBody: `${ACCOUNTANT_SEES_EN}\nAccept only if you know the sender. You can withdraw access at any time in Settings.`,
   confirm: 'Yes, give access',
   mfa: 'Giving your accountant access needs two-step verification. Turn it on in your Account, under Security, and try again.',
   linkNotCreated: 'The link for your accountant wasn’t created.',
@@ -531,7 +532,7 @@ const INVITES_EN = {
   firmTitle: (firm: string) => `Invitation from “${firm}”`,
   firmNote: 'If you accept, the firm sees your file, read-only.',
   firmConfirmTitle: (firm: string) => `Give “${firm}” access?`,
-  firmConfirmBody: 'The firm will see, read-only, everything in your file: tax number, properties, leases, rent, expenses and your tenants’ details.\nAccept only if this is your accountant. You can withdraw access at any time in Settings.',
+  firmConfirmBody: `${ACCOUNTANT_SEES_EN}\nAccept only if this is your accountant. You can withdraw access at any time in Settings.`,
   firmAccepted: 'Access given, read-only',
 };
 

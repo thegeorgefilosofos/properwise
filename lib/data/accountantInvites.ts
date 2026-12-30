@@ -188,16 +188,18 @@ export async function withdrawInvite(db: Db, id: string): Promise<boolean> {
  * λογαριασμού που τη στέλνει· το `name` το έγραψε ο ίδιος (μπορεί να λείπει)
  * και δεν αποδεικνύει τίποτα.
  */
-export interface ReceivedInvite { id: string; name: string; email: string; sentAt: string }
+export interface ReceivedInvite { id: string; name: string; firm?: string | null; email: string; sentAt: string }
 
 /**
- * Ποιος ρωτά, όπως τον δείχνει η οθόνη: πρώτα η διεύθυνση (δεν επινοείται)
- * και δίπλα το όνομα ως «δηλώνει». Καθαρή συνάρτηση.
+ * Ποιος ρωτά, όπως τον δείχνει η οθόνη. Το γραφείο πρώτα, όταν υπάρχει: αυτό ξέρει
+ * ο πελάτης, όχι το email του λογιστή. Η διεύθυνση μένει πάντα δίπλα του, γιατί δεν
+ * επινοείται· χωρίς γραφείο, το όνομα μπαίνει ως «δηλώνει». Καθαρή συνάρτηση.
  */
-export function inviteSender(inv: Pick<ReceivedInvite, 'name' | 'email'>): { who: string; claimed: string } {
+export function inviteSender(inv: Pick<ReceivedInvite, 'name' | 'email' | 'firm'>): { who: string; firm: string; claimed: string } {
   const name = String(inv.name ?? '').trim();
   const email = String(inv.email ?? '').trim();
-  return { who: email || 'Άγνωστος αποστολέας', claimed: name && name.toLowerCase() !== email.toLowerCase() ? name : '' };
+  const firm = String(inv.firm ?? '').trim();
+  return { who: email || 'Άγνωστος αποστολέας', firm, claimed: !firm && name && name.toLowerCase() !== email.toLowerCase() ? name : '' };
 }
 
 /** Ποιοι λογιστές ζήτησαν πρόσβαση στη δική μου διεύθυνση. */

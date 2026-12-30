@@ -232,6 +232,8 @@ export const CONTACTS_EN = {
   remove: 'Remove',
   uploading: 'Uploading…',
   addFilePdfDoc: '+ Add file (PDF, DOC, JPG, Excel)',
+  badAfm: 'The AFM isn’t correct. Check the 9 digits.',
+  badPhone: 'The phone number needs 10 digits. Write a number from abroad with a + in front.',
   contactQr: 'Contact QR',
   scanToSaveThe: 'Scan to save the details',
   close: 'Close',

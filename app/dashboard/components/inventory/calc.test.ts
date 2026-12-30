@@ -14,7 +14,7 @@ import { athensToday } from '@/lib/core/time'
 import { addMonths as addCalendarMonths } from '@/lib/loans/progress'
 import {
   warrantyStatus, needsAction, daysUntil, addMonths, calcAgeDisplay,
-  calcMonthlyKwh, calcMonthlyCost, hasEnergy, blankIfZero, fmtDate, topConsumers,
+  calcMonthlyKwh, calcMonthlyCost, hasEnergy, blankIfZero, fmtDate, topConsumers, handoverNotes,
 } from './calc'
 import type { InventoryItem } from './model'
 
@@ -120,6 +120,12 @@ const inDays = (n: number) => {
   ok('χωρίς τιμή: η δεύτερη στην αναλογία των kWh', Math.abs(none[1].pct - 100 * calcMonthlyKwh(small) / calcMonthlyKwh(big)) < 0.01)
   const priced = topConsumers([small, big], 0.2)
   ok('με τιμή: η ίδια σειρά με το κόστος', priced[0].item.name === 'Μεγάλο' && priced[0].pct === 100)
+}
+
+// ── Μετρητές και κλειδιά στις σημειώσεις του πρωτοκόλλου ─────────────────
+{
+  ok('τρεις γραμμές με όνομα', handoverNotes({ meters: 'Ρεύμα 12345 ', keys: '3', notes: 'όλα καλά' }) === 'Ενδείξεις μετρητών: Ρεύμα 12345\nΚλειδιά: 3\nόλα καλά')
+  ok('ό,τι δεν γράφτηκε, λείπει', handoverNotes({ meters: ' ', keys: '', notes: 'όλα καλά' }) === 'όλα καλά')
 }
 
 console.log(`inventory/calc.test.ts: ${passed} passed, ${failed} failed`)

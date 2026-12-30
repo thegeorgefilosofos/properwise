@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom';
 import { Btn, IconBtn, Segmented } from '@/components/ThemeCore';
 import { T, localDay } from '@/components/tokens';
 import { Z } from '@/components/tokens';
-import { acceptNumeric, forDisplay } from '@/lib/core/numInput';
+import { acceptNumeric, forDisplay, type NumKind } from '@/lib/core/numInput';
 import { athensToday, isoYear, isoMonth } from '@/lib/core/time';
 import { MONTHS_SHORT, DAY_NAMES_MIN } from '@/lib/core/months';
 import { fn } from '@/lib/core/format';
@@ -397,6 +397,9 @@ export function NumberInput({
   min = 0, max, disabled, className, optional,
 }: NumberInputProps) {
   const [focused, setFocused] = useState(false);
+  // Χιλιάδες υπάρχουν σε ποσά και μεγέθη, όχι σε ποσοστά (lib/core/numInput.ts).
+  const kind: NumKind = suffix === '%' || suffix === '‰' || (max !== undefined && max <= 100) ? 'rate'
+    : !suffix || suffix.startsWith('€') || prefix === '€' ? 'money' : 'number';
   // ═══ ΤΟ ΠΡΟΧΕΙΡΟ ΥΠΑΡΧΕΙ ΜΟΝΟ ΟΣΟ ΓΡΑΦΕΙ Ο ΧΡΗΣΤΗΣ ══════════════════════
   // ΤΙ ΗΤΑΝ: μια δεύτερη κατάσταση που κρατούσε αντίγραφο της τιμής του γονέα,
   // και ένα effect που τα ξανασυγχρόνιζε μετά από κάθε απόδοση. Δηλαδή σε ΚΑΘΕ
@@ -424,10 +427,12 @@ export function NumberInput({
     // αναπροσαρμογή, κατανομή) δέχονταν πλην και γράμματα. Τώρα και τα δύο
     // περνούν από την ίδια `acceptNumeric` (lib/core/numInput.ts), οπότε μια
     // διόρθωση εδώ φτάνει παντού.
-    const normalized = acceptNumeric(raw, max);
+    const normalized = acceptNumeric(raw, max, kind);
     if (normalized === null) return;
-    // Η οθόνη παίρνει κόμμα, ο γονέας τελεία: μία τιμή, δύο αναγνώστες.
-    if (normalized === '' || normalized === '.') { setLocal(forDisplay(normalized)); return; }
+    // Η οθόνη κρατά ό,τι γράφτηκε («1.200»), ο γονέας παίρνει τον αριθμό (1200). Στα
+    // ποσοστά η τελεία γίνεται κόμμα αμέσως: εκεί δεν υπάρχουν χιλιάδες.
+    const typed = kind === 'rate' ? forDisplay(normalized) : raw;
+    if (normalized === '' || normalized === '.') { setLocal(typed); return; }
     const n = parseFloat(normalized);
     // ΤΟ ΚΑΤΩΤΑΤΟ ΟΡΙΟ ΔΕΝ ΚΡΙΝΕΤΑΙ ΣΤΟ ΚΑΘΕ ΠΛΗΚΤΡΟ. Όποιος γράφει «2026» περνά
     // πρώτα από το «2», το «20» και το «202» — και τα τρία είναι μικρότερα από το
@@ -436,7 +441,7 @@ export function NumberInput({
     // διορθωθεί και στη διάρκεια δανείου (min 3) δεν γράφονταν τα 10, 15, 20, 25.
     // Το `min` ζει στο `handleBlur`, που κάνει clamp μία φορά, στο τέλος. Το
     // αρνητικό δεν χρειάζεται όριο: δεν είναι καν έγκυρος χαρακτήρας πια.
-    setLocal(forDisplay(normalized));
+    setLocal(typed);
     if (!isNaN(n)) onChange(normalized);
   };
 
@@ -452,7 +457,7 @@ export function NumberInput({
     // `onChange` στον γονέα με την ίδια τιμή, ή με το `min` σε κενό πεδίο:
     // η φόρμα σημειωνόταν «αλλαγμένη» και το προαιρετικό κενό γινόταν «0».
     if (draft === null) return;
-    const n = parseFloat(local.replace(',', '.'));
+    const n = parseFloat(acceptNumeric(local, undefined, kind) ?? '');
     // Το πρόχειρο ΣΒΗΝΕΙ και στις δύο διαδρομές: η τιμή που μένει είναι αυτή
     // που μόλις στάλθηκε στον γονέα και από εκεί θα ξαναδιαβαστεί. Αν έμενε,
     // το πεδίο θα κρατούσε τη δική του εκδοχή ακόμη κι όταν ο γονέας άλλαζε

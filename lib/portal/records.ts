@@ -13,6 +13,7 @@
 // βλέπει ο ενοικιαστής στην οθόνη (lib/pdf/pdfReport.ts): δεν αποθηκεύεται
 // πουθενά και δεν έχει διεύθυνση.
 // ═══════════════════════════════════════════════════════════════════════════
+import { PAY_METHODS, payMethodIn } from '@/lib/rent/payMethods';
 import { fe, grDate } from '@/lib/core/format';
 import { roundHalfUp } from '@/lib/core/money';
 import { MONTHS_NOM } from '@/lib/core/months';
@@ -176,6 +177,11 @@ export interface ReceiptWords {
   paidOn: string;
   method: string;
   tenant: string;
+  landlord: string;
+  issued: string;
+  page: string;
+  /** Οι τρόποι πληρωμής σε άλλη γλώσσα· στα ελληνικά όπως γράφτηκαν. */
+  methods: readonly string[];
   property: string;
   disclaimer: string;
   months: readonly string[];
@@ -190,12 +196,16 @@ export const RECEIPT_EL: ReceiptWords = {
   paidOn: 'Ημερομηνία πληρωμής',
   method: 'Τρόπος',
   tenant: 'Μισθωτής',
+  landlord: 'Εκμισθωτής',
+  issued: 'Ημερομηνία έκδοσης',
+  page: 'Σελίδα',
+  methods: PAY_METHODS,
   property: 'Ακίνητο',
   disclaimer: 'Η απόδειξη βγαίνει από τις καταχωρήσεις του ιδιοκτήτη στο PROPERWISE. Δεν είναι φορολογικό παραστατικό.',
   months: MONTHS_NOM,
 };
 
-export interface ReceiptContext { propertyName: string; address: string | null; tenantName: string | null; issuedAt: string }
+export interface ReceiptContext { propertyName: string; address: string | null; tenantName: string | null; landlord?: string | null; issuedAt: string }
 
 const periodOf = (p: PaidItem, w: ReceiptWords) => `${w.months[p.month - 1] ?? ''} ${p.year}`.trim();
 
@@ -206,7 +216,8 @@ export function receiptModel(p: PaidItem, ctx: ReceiptContext, w: ReceiptWords):
     { label: w.amount, value: fe(p.amount), kind: 'result' },
   ];
   if (p.paid_on) rows.push({ label: w.paidOn, value: grDate(p.paid_on) });
-  if (p.method) rows.push({ label: w.method, value: p.method });
+  if (p.method) rows.push({ label: w.method, value: payMethodIn(p.method, w.methods) });
+  if (ctx.landlord) rows.push({ label: w.landlord, value: ctx.landlord });
   if (ctx.tenantName) rows.push({ label: w.tenant, value: ctx.tenantName });
   rows.push({ label: w.property, value: [ctx.propertyName, ctx.address].filter(Boolean).join(' · ') });
   return {
@@ -215,7 +226,7 @@ export function receiptModel(p: PaidItem, ctx: ReceiptContext, w: ReceiptWords):
     subtitle: ctx.propertyName,
     // Εκτός μητρώου επαλήθευσης: ο ενοικιαστής δεν εκδίδει έγγραφα στο όνομα
     // του ιδιοκτήτη. Χωρίς αριθμό εγγράφου και χωρίς QR.
-    meta: { id: '', issuedAt: ctx.issuedAt, verifyUrl: '' },
+    meta: { id: '', issuedAt: ctx.issuedAt, verifyUrl: '', asOfLabel: w.issued, pageLabel: w.page },
     sections: [{ type: 'note', text: w.statement }, { type: 'rows', rows }],
     disclaimer: w.disclaimer,
   };

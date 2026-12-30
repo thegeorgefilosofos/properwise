@@ -42,6 +42,7 @@ export interface ChecklistItem {
   /** Ποιος την κάνει, στο λεξιλόγιο του φακέλου του λογιστή. */
   _who?: Who | null
   _receipt?: ItemReceipt | null
+  _day?: number | null
 }
 export interface Contact { id: string; full_name: string; role: string; phone?: string | null; property_id?: string | null }
 export interface SmartSuggestion { title: string; reason: string; templateKey: string }

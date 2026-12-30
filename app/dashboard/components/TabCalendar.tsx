@@ -14,6 +14,7 @@ import * as properties from '@/lib/data/properties'
 import * as tenantStore from '@/lib/data/tenants'
 import { isSeries, payOccurrence } from '@/lib/calendar/payOccurrence'
 import * as billStore from '@/lib/data/bills'
+import { quickAddTitle } from '@/lib/calendar/quickAdd'
 import * as loanStore from '@/lib/data/loans'
 import { loanInstalment } from '@/lib/loans/shape'
 import { roundHalfUp } from '@/lib/core/money'
@@ -111,6 +112,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   // Τα αγγλικά του Ημερολογίου, ή `null` στα ελληνικά. Ό,τι γράφεται στη βάση
   // (τίτλοι, κατηγορίες δαπανών) και τα αρχεία (.ics, Excel, εκτύπωση) μένουν ελληνικά.
   const C = useAppEn('calendar')
+  const SH = useAppEn('shell')
   const CX = useAppEn('errors')
   const onFail = (k: string) => (C && CX ? (e: unknown) => CX.failed(C.err[k] ?? k, e) : undefined)
   const [events,setEvents]=useState<CalEvent[]>([])
@@ -372,8 +374,10 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
     const endMode:FormState['recurrence_end_mode']=e.recurrence_until?'until':e.recurrence_count?'count':'none'
     setForm({title:e.title,category:e.category,event_date:e.event_date,event_time:e.event_time||'',duration:e.duration_minutes?String(e.duration_minutes):'',amount:e.amount?.toString()||'',priority:e.priority,status:e.status,recurring:e.recurring,recurring_interval:e.recurring_interval||'monthly',recurrence_end_mode:endMode,recurrence_until:e.recurrence_until||'',recurrence_count:e.recurrence_count?String(e.recurrence_count):'',notes:e.notes||'',attachment_url:e.attachment_url||'',phone:e.contact_phone||'',email:e.contact_email||'',add_expense:false});setShowModal(true)
   }
+  // Στο νέο γεγονός η ημέρα και η ώρα έχουν ήδη μπει στα πεδία: φεύγουν από τον τίτλο.
+  const formTitle=()=>editingEvent?form.title:quickAddTitle(form,new Date(),C ? 'en' : 'el')
   function buildPayload():calendar.EventRow{
-    return calendar.row({propertyId,userId},'manual',{title:form.title,category:form.category,event_date:form.event_date,event_time:form.event_time||null,duration_minutes:form.duration?parseInt(form.duration):null,amount:form.amount?parseFloat(form.amount):null,priority:form.priority,status:form.status,recurring:form.recurring,recurring_interval:form.recurring?form.recurring_interval:null,recurrence_until:form.recurring&&form.recurrence_end_mode==='until'&&form.recurrence_until?form.recurrence_until:null,recurrence_count:form.recurring&&form.recurrence_end_mode==='count'&&form.recurrence_count?parseInt(form.recurrence_count):null,notes:form.notes||null,attachment_url:form.attachment_url||null,contact_phone:form.phone||null,contact_email:form.email||null})
+    return calendar.row({propertyId,userId},'manual',{title:formTitle(),category:form.category,event_date:form.event_date,event_time:form.event_time||null,duration_minutes:form.duration?parseInt(form.duration):null,amount:form.amount?parseFloat(form.amount):null,priority:form.priority,status:form.status,recurring:form.recurring,recurring_interval:form.recurring?form.recurring_interval:null,recurrence_until:form.recurring&&form.recurrence_end_mode==='until'&&form.recurrence_until?form.recurrence_until:null,recurrence_count:form.recurring&&form.recurrence_end_mode==='count'&&form.recurrence_count?parseInt(form.recurrence_count):null,notes:form.notes||null,attachment_url:form.attachment_url||null,contact_phone:form.phone||null,contact_email:form.email||null})
   }
   // Κύκλωμα: το κόστος ενός γεγονότος μπορεί να γίνει και εκκρεμής δαπάνη (προϋπολογισμός/δαπάνες).
   async function maybeCreateExpense(){
@@ -387,7 +391,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
     // η τιμή 'general' δεν υπάρχει καν στην ταξινομία: ασφάλιστρο καταχωρημένο
     // από εδώ έπαυε να εκπίπτει. Την παράγει πλέον το στρώμα, από την κατηγορία.
     await saved('Η δαπάνη δεν καταχωρήθηκε στις δαπάνες',
-      expenses.insert(supabase,[expenses.row({propertyId,userId},{amount:amt,description:form.title,date:form.event_date,category:catMap[form.category]||'Λοιπά έξοδα',paid:form.status==='paid'})]), onFail('expense'))
+      expenses.insert(supabase,[expenses.row({propertyId,userId},{amount:amt,description:formTitle(),date:form.event_date,category:catMap[form.category]||'Λοιπά έξοδα',paid:form.status==='paid'})]), onFail('expense'))
   }
   // Μετακίνηση με σύρσιμο (drag): αλλάζει ημερομηνία (και ώρα σε προβολή ωρών). Οι
   // εικονικές εμφανίσεις σειράς ΔΕΝ σύρονται (θα άλλαζαν όλη τη σειρά αμφίσημα).
@@ -783,7 +787,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       {/* ΣΤΟ ΤΗΛΕΦΩΝΟ ΤΟ «ΝΕΟ» ΚΑΙ ΤΟ «⋯» ΣΤΗ ΣΕΙΡΑ ΤΩΝ ΟΨΕΩΝ (επαναξιολόγηση PR 747).
           Κάτω από τον τίτλο το «+ Νέο» έπιανε μόνο του μια ολόκληρη σειρά και το
           «⋯» έμενε ξεκρέμαστο δίπλα στα τσιπ που τύλιγαν. Τώρα: όψεις, «Νέο», «⋯». */}
-      <PaperHead title={navLabel('calendar')} actions={narrow ? undefined : newBtn} />
+      <PaperHead title={SH ? SH.nav.calendar : navLabel('calendar')} actions={narrow ? undefined : newBtn} />
       {channelSlot}
 
       {/* Toolbar — καθαρή, ένα πρωτεύον κουμπί· τα δευτερεύοντα σε ένα ήσυχο μενού */}

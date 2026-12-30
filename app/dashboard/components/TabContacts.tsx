@@ -25,6 +25,7 @@ import { MSG, SAY, failed } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
 import { toggleIn } from '@/lib/core/toggleSet';
 import {
+  FIELD_SAY,
   supabase, type ContactExtra, type Contact, type TabContactsProps, type SortMode,
   type ViewMode, GROUPS, ROLE_META, roleMeta, ROLE_SELECT_OPTIONS, roleLabelIn, parseContact, serializeNotes,
   EMPTY_EXTRA, EMPTY_FORM, isOverdue, digitsOf, isOtherRole, roleToSave,
@@ -43,6 +44,8 @@ import {
 } from './contacts/ContactCard'
 import { Dictation } from '@/components/dictation/MicButton'
 import { useAppEn } from '@/lib/i18n/appEn'
+import { isValidAfm } from '@/lib/core/greek'
+import { looksLikePhone } from '@/lib/core/phone'
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function TabContacts({ propertyId, userId, embedded, profileType = 'individual', properties = [] }: TabContactsProps) {
@@ -64,6 +67,8 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
   const [editContact, setEditContact] = useState<Contact | null>(null)
   const [form, setForm] = useState({ ...EMPTY_FORM, extra: { ...EMPTY_EXTRA } })
   const [saving, setSaving] = useState(false)
+  // Ποια πεδία άφησε ο χρήστης: το λάθος λέγεται όταν τελειώσει, όχι στο πρώτο ψηφίο.
+  const [left, setLeft] = useState<Partial<Record<'afm' | 'phone' | 'phone2', boolean>>>({})
   const [search, setSearch] = useState('')
   const [filterGroup, setFilterGroup] = useState('all')
   const [filterScope, setFilterScope] = useState<'all' | 'portfolio' | 'property'>('all')
@@ -144,7 +149,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
   }
 
   const openEdit = (c: Contact) => { const known = !!ROLE_META[c.role]; setRoleOther(known ? '' : (c.role || '')); setEditContact(c); setForm({ full_name: c.full_name, role: known ? c.role : 'other', phone: c.phone || '', email: c.email || '', freeNotes: c._freeNotes || '', extra: { ...EMPTY_EXTRA, ...(c._extra || {}), tags: c._extra?.tags || [], notes_log: c._extra?.notes_log || [], files: c._extra?.files || [] } }); setError(null); setShowMore(!!(c._extra?.tags?.length || c._extra?.notes_log?.length || c._extra?.files?.length || c._extra?.iban || c._extra?.next_appointment)); setShowModal(true) }
-  const closeModal = () => { setShowModal(false); setEditContact(null); setError(null) }
+  const closeModal = () => { setShowModal(false); setEditContact(null); setError(null); setLeft({}) }
   // ── ΦΡΟΥΡΑ «ΜΗΝ ΚΛΕΙΣΕΙΣ ΟΣΟ ΑΠΟΘΗΚΕΥΕΙ» ────────────────────────────────
   // Το χειρόγραφο παράθυρο έκλεινε ΜΟΝΟ από το «×» και την «Ακύρωση». Το Modal
   // προσθέτει Escape και κλικ στο φόντο, δηλαδή δύο νέους τρόπους να φύγεις στη
@@ -212,8 +217,17 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
     setSaving(false); setDup(null); closeModal(); fetchContacts(); notifyOk((C ? C.contactAdded : 'Η επαφή προστέθηκε'))
   }
 
+  // Λάθος ΑΦΜ δεν ταιριάζει ποτέ με παραστατικό και λειψό τηλέφωνο δεν καλείται.
+  // Και τα δύο αποθηκεύονταν χωρίς λέξη· το κενό πεδίο μένει δεκτό.
+  const badAfm = !!form.extra.afm?.trim() && !isValidAfm(form.extra.afm)
+  const badPhone = !!form.phone.trim() && !looksLikePhone(form.phone)
+  const badPhone2 = !!form.extra.phone2?.trim() && !looksLikePhone(form.extra.phone2)
+  const say = C ?? FIELD_SAY
+  const leave = (k: 'afm' | 'phone' | 'phone2') => setLeft(l => (l[k] ? l : { ...l, [k]: true }))
+
   const handleSave = async () => {
     if (!form.full_name.trim()) { setError(SAY.nameRequired); return }
+    if (badAfm || badPhone || badPhone2) { setLeft({ afm: true, phone: true, phone2: true }); if (badPhone2) setShowMore(true); return }
     if (!editContact) { const d = findDuplicate(); if (d) { setDup(d); return } }
     await persist(editContact ? 'update' : 'insert')
   }
@@ -752,13 +766,13 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
                     options={ROLE_SELECT_OPTIONS.filter(o => !o.disabled).map(o => ({ value: o.value, label: C ? C.roles[o.value] ?? o.label : o.label }))} />
                   {isOtherRole(form.role) && <div style={{ marginTop: 10 }}><Inp value={roleOther} onChange={setRoleOther} placeholder={C ? C.category : 'Κατηγορία'} /></div>}
                 </CField>
-                <CField d={cf('contact.phone')}>
+                <CField d={cf('contact.phone')} onLeave={() => leave('phone')} error={left.phone && badPhone ? say.badPhone : null}>
                   <Inp value={form.phone} onChange={v => setForm(f => ({ ...f, phone: v }))} placeholder="2101234567" />
                 </CField>
                 {/* ΤΟ ΑΦΜ ΕΙΝΑΙ CORE. Είναι το μόνο πεδίο που συνδέει την επαφή με τα
                     παραστατικά της: χωρίς αυτό το ταίριασμα γίνεται με το όνομα και
                     αστοχεί σε κάθε «Συντήρηση — Παπαδόπουλος». */}
-                <CField d={cf('contact.afm')}>
+                <CField d={cf('contact.afm')} onLeave={() => leave('afm')} error={left.afm && badAfm ? say.badAfm : null}>
                   <Inp value={form.extra.afm || ''} onChange={v => setExtra('afm', v.replace(/\D/g, '').slice(0, 9))} placeholder="123456789" />
                 </CField>
               </div>
@@ -780,7 +794,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
                     <CField d={cf('contact.email')}>
                       <Inp value={form.email} onChange={v => setForm(f => ({ ...f, email: v }))} placeholder="info@example.gr" />
                     </CField>
-                    <CField d={cf('contact.mobile')}>
+                    <CField d={cf('contact.mobile')} onLeave={() => leave('phone2')} error={left.phone2 && badPhone2 ? say.badPhone : null}>
                       <Inp value={form.extra.phone2 || ''} onChange={v => setExtra('phone2', v)} placeholder="6941234567" />
                     </CField>
                   </div>

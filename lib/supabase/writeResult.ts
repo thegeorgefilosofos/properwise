@@ -46,3 +46,8 @@ export function writeErrorMessage(what: string, error: DbError | null | undefine
   const code = (error.code || '').trim();
   return code ? `${subject}. ${RETRY} (κωδικός ${code})` : `${subject}. ${RETRY}`;
 }
+
+/** Το αναγνωριστικό της ίδιας της γραμμής υπάρχει ήδη (πρωτεύον κλειδί), όχι
+ *  κάποιος άλλος μοναδικός περιορισμός: η γραμμή έχει γραφτεί από πριν. */
+export const isOwnKeyTaken = (error: DbError | null | undefined): boolean =>
+  error?.code === '23505' && /_pkey\b/.test(error.message ?? '');

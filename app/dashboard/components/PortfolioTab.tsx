@@ -21,7 +21,7 @@ import { portfolioOccupancy } from '@/lib/stays/occupancy';
 import { fpWhole } from '@/lib/core/format';
 import { T, PageTitle, Badge, Btn, ExportButton, EmptyState, InfoBanner, SecHdr, SelectBox, SkeletonKPIs, Skeleton, fe, fp, fixedCols, ABSENT_SHORT, Modal, TT, Stat, RecordCard, StatStrip } from '@/components/Theme';
 import { statusLabel, readStatus, BY_KEY, type StatusRow, type PropertyStatus } from '@/lib/property/status';
-import { NET_LABELS } from '@/lib/facts/labels';
+import { NET_LABELS, CASH_LABELS } from '@/lib/facts/labels';
 import { propertyTypeLabel } from '@/lib/property/types';
 import { yearOccupancy } from '@/lib/clients/reports';
 import { rentIncome, propertyStatus, isLease, yearExpensesOf, YIELD_LABELS, UNPAID_LABEL } from '@/lib/facts';
@@ -43,11 +43,12 @@ import { issueDocument } from '@/lib/documents/issue';
 import { generateReportPdf, pEur, pSigned, type PdfReportModel, type PdfSection } from '@/lib/pdf/pdfReport';
 import { ShieldCheck, Building2, FileText, Download } from 'lucide-react';
 import { ActionMenu } from '@/components/ActionMenu';
+import OwnerAssign from './OwnerAssign';
 import { InfoHint } from './InfoHint';
 import { notifyOk, notifyError } from '@/components/Toast';
 import { failed, MSG } from '@/lib/core/dbError';
 import RentReceived from './RentReceived';
-import { collectableLines, allViaBank, type CollectableRent } from '@/lib/rent/collect';
+import { collectableLines, uncollectedRent, allViaBank, type CollectableRent } from '@/lib/rent/collect';
 import { useLoad } from '@/app/hooks/useLoad';
 import { toggleIn } from '@/lib/core/toggleSet';
 import { Dictation } from '@/components/dictation/MicButton';
@@ -63,6 +64,8 @@ interface Props {
   properties: PropLite[]; userId: string; onSelectProperty: (id: string) => void;
   /** Αλλάζει τη ΔΗΛΩΜΕΝΗ κατάσταση ενός ακινήτου από το σήμα «Κενό, με έσοδα» (useDashboard). */
   onChangeStatus?: (id: string, status: PropertyStatus) => Promise<boolean> | void;
+  /** Άλλαξε ο ιδιοκτήτης ακινήτων: η λίστα του πίνακα κρατά το `client_id` που ορίζει τον φόρο. */
+  onOwnersChanged?: () => Promise<unknown>;
 }
 
 const eur = fe;
@@ -89,20 +92,22 @@ interface Row {
   /** Δεδουλευμένα μισθώματα ως σήμερα, από τις καταχωρημένες δόσεις (0 αν δεν υπάρχουν). */
   rentExpected: number;
   occupancy: number | null; overbooked: boolean; nights: number;
-  /** Ανεξόφλητες καταχωρήσεις (λογαριασμοί και δαπάνες) και εργασίες που θέλουν προσοχή: δύο μεγέθη, δύο ονόματα. */
+  /** Ανεξόφλητες καταχωρήσεις (λογαριασμοί και δαπάνες) και ανοιχτές εργασίες: δύο μεγέθη, δύο ονόματα. */
   unpaid: number; tasks: number;
   /** Ο ΠΑΡΟΝΟΜΑΣΤΗΣ της πληρότητας, ώστε το ποσοστό να μπορεί να εξηγηθεί. */
   availableDays: number;
   /** Πόσα ΕΥΡΩ οφείλονται — το πλήθος μόνο του δεν λέει αν χρωστάς 60€ ή 1.800€. */
   owed: number;
+  /** Ενοίκια που έληξαν και δεν εισπράχθηκαν: οι ίδιες δόσεις με την «Είσπραξη ενοικίων». */
+  uncollected: number;
   value: number; annualRevenue: number; annualExpenses: number;
   /** Σε μίσθωση: μόνο αυτά μπαίνουν στην απόδοση χαρτοφυλακίου (lib/market/portfolio). */
   leased: boolean;
 }
 
-type SortKey = 'name' | 'revenue' | 'net' | 'occupancy' | 'owed' | 'tasks';
+type SortKey = 'name' | 'revenue' | 'net' | 'occupancy' | 'owed' | 'uncollected' | 'tasks';
 
-export default function PortfolioTab({ properties, userId, onSelectProperty, onChangeStatus }: Props) {
+export default function PortfolioTab({ properties, userId, onSelectProperty, onChangeStatus, onOwnersChanged }: Props) {
   const PO = useAppEn('portfolio');
   const SH = useAppEn('shell');
   const ER = useAppEn('errors');
@@ -138,7 +143,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
   type TenantRow = Pick<TenantsRow, 'property_id' | 'monthly_rent'>;
   type ChkRow = Pick<ChecklistItemsRow, 'property_id' | 'status' | 'priority' | 'due_date'>;
   type PropOwnerRow = Pick<UserPropertiesRow, 'id' | 'client_id'>;
-  type ClientRow = Pick<ClientsRow, 'id' | 'full_name'>;
+  type ClientRow = Pick<ClientsRow, 'id' | 'full_name' | 'type'> & { afm: string | null };
 
   const [stays, setStays] = useState<StayRow[]>([]);
   const [bills, setBills] = useState<BillRow[]>([]);
@@ -171,6 +176,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
   // Μαζικές ενέργειες σε επιλεγμένα ακίνητα
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [showBulk, setShowBulk] = useState(false);
+  const [assignOwner, setAssignOwner] = useState(false);
   const [bulkDesc, setBulkDesc] = useState('');
   const [bulkCat, setBulkCat] = useState('maintenance');
   const [bulkPriority, setBulkPriority] = useState('normal');
@@ -193,6 +199,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
   const collectable = useMemo(
     () => collectableLines(collectRows, propertyName, athensToday()),
     [collectRows, propertyName]);
+  const uncollectedOf = useMemo(() => uncollectedRent(collectable), [collectable]);
   const collectViaBank = useMemo(
     () => allViaBank(collectable, id => leases.find(l => l.id === id)?.e_payment === true),
     [collectable, leases]);
@@ -208,7 +215,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
       tenantStore.currentByProperty<TenantRow & { property_id: string }>(supabase, userId, 'monthly_rent'),
       checklist.openOfUser<ChkRow>(supabase, userId, `property_id,${checklist.AGENDA_COLUMNS}`),
       propertyStore.list<{ id: string; client_id: string | null }>(supabase, userId, { columns: 'id,client_id' }),
-      supabase.from('clients').select('id,full_name').eq('user_id', userId),
+      supabase.from('clients').select('id,full_name,type,afm').eq('user_id', userId),
       // Οι ΚΑΤΑΓΕΓΡΑΜΜΕΝΕΣ δόσεις ενοικίου της χρήσης — από εδώ βγαίνει το έσοδο
       // της μακροχρόνιας, ίδια πηγή με ReportBuilder/OwnerSplit/Λογιστική.
       rentStore.ofUser<RentPay>(supabase, userId, `property_id,${rentStore.INCOME_COLUMNS}`, { year }),
@@ -345,7 +352,10 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
       const owedEntries = ledgerUnpaid(ofYear);
       const unpaid = owedEntries.length;
       const owed = ledgerTotal(owedEntries);
-      const chkAtt = chk.filter(c => c.property_id === p.id && ((c.due_date && new Date(c.due_date).getTime() < nowMs) || c.priority === 'critical')).length;
+      // ΚΑΘΕ ΑΝΟΙΧΤΗ ΕΡΓΑΣΙΑ (30/12/2026). Μετρούσαν μόνο οι εκπρόθεσμες και οι κρίσιμες
+      // κάτω από τη λέξη «Εκκρεμότητες»: η καρτέλα έδειχνε δώδεκα και εδώ καμία.
+      const openTasks = chk.filter(c => c.property_id === p.id).length;
+      const uncollected = uncollectedOf.byProperty.get(p.id) ?? 0;
       // ── Η ΑΠΟΔΟΣΗ ΔΙΑΙΡΟΥΣΕ ΔΥΟ ΔΙΑΦΟΡΕΤΙΚΕΣ ΒΑΣΕΙΣ ─────────────────────
       //
       // Ο αριθμητής ήταν `rent × 12`, όπου το `rent` βγαίνει από το
@@ -371,11 +381,11 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
       return {
         id: p.id, name: p.name, typeLabel: propertyTypeLabel(p.prop_type) || 'Ακίνητο', typeKey: p.prop_type ?? null, statusKey: readStatus(p as StatusRow), mode, statusLabel: declaredStatus,
         revenue, expenses, expensesYear, net: revenue - expenses, revenueEstimated, staysUnresolved, rentExpected,
-        occupancy, overbooked, nights, availableDays: occ.availableDays, unpaid, tasks: chkAtt, owed,
+        occupancy, overbooked, nights, availableDays: occ.availableDays, unpaid, tasks: openTasks, owed, uncollected,
         value: p.value || 0, annualRevenue, annualExpenses, leased: isLease(fi.status),
       };
     });
-  }, [properties, stays, bills, exp, rentByTenant, rentPays, chk, year, today, monthsElapsed, nowMs]);
+  }, [properties, stays, bills, exp, rentByTenant, rentPays, chk, uncollectedOf, year, today, monthsElapsed]);
 
   // Ακίνητο εκτός μίσθωσης (κενό, ιδιοχρησία, προς πώληση) δεν έχει ρυθμό
   // εσόδων: μέσα στον μέσο έριχνε την απόδοση με την αξία και τις δαπάνες του.
@@ -404,6 +414,12 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
   const anyTasks = rows.some(r => r.tasks > 0);
   // Πόσα ευρώ οφείλονται σε ΟΛΟ το χαρτοφυλάκιο — το νούμερο που κρίνει τι κάνεις σήμερα.
   const totalOwed = rows.reduce((s, r) => s + r.owed, 0);
+  // ΑΝΕΙΣΠΡΑΚΤΑ ΕΝΟΙΚΙΑ ΣΕ ΕΥΡΩ (30/12/2026). Με 66 απλήρωτες δόσεις η σύνοψη έγραφε
+  // «Ανεξόφλητες 0,00€» και τα ενοίκια φαίνονταν μόνο ως πλήθος πάνω σε κουμπί.
+  const totalUncollected = uncollectedOf.total;
+  const lateRentProps = rows.filter(r => r.uncollected > 0).length;
+  const uncollectedLabel = PO ? PO.uncollected : CASH_LABELS.owedToMe;
+  const totalTasks = chk.filter(c => properties.some(p => p.id === c.property_id)).length;
   const shortRows = rows.filter(r => r.occupancy != null);
   // ═══ ΝΥΧΤΕΣ ΔΙΑ ΔΙΑΘΕΣΙΜΕΣ ΗΜΕΡΕΣ, ΟΧΙ ΜΕΣΟΣ ΟΡΟΣ ΠΟΣΟΣΤΩΝ (κύμα 1) ════════
   // Ο μέσος όρος έδινε στο στούντιο με δύο διαθέσιμους μήνες το ίδιο βάρος με
@@ -466,6 +482,13 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
     clients.forEach(c => m.set(c.id, c.full_name));
     return m;
   }, [clients]);
+
+  const ownerClients = useMemo(() => clients.filter(c => c.type === 'owner').sort((a, b) => a.full_name.localeCompare(b.full_name, 'el')), [clients]);
+  const selectedOwner = useMemo(() => {
+    const ids = new Set([...selected].map(id => ownerByProp.get(id) ?? null));
+    return ids.size === 1 ? [...ids][0] : null;
+  }, [selected, ownerByProp]);
+  const ownerNameOf = (id: string): string | null => clientName.get(ownerByProp.get(id) ?? '') ?? null;
 
   const NO_OWNER = '__none__';
   interface OwnerGroup { id: string; name: string; rows: Row[]; revenue: number; expenses: number; net: number; }
@@ -566,8 +589,8 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
   const fieldStyle: CSSProperties = { width: '100%', padding: '10px 16px', borderRadius: T.radius.xs, border: '1px solid var(--border-control)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontFamily: T.font.sans, fontSize: 14, outline: 'none' };
 
   const exportCsv = () => {
-    const head = ['Ακίνητο', 'Τύπος', 'Κατάσταση', 'Έσοδα ως σήμερα', 'Βάση εσόδων', 'Δαπάνες ως σήμερα', `${NET_LABELS.el.preTax} ως σήμερα`, 'Πληρότητα %', 'Διαθέσιμες ημέρες', 'Νύχτες', UNPAID_LABEL, `${UNPAID_LABEL} (€)`, navLabel('checklist')];
-    const lines: (string | number)[][] = sorted.map(r => [r.name, r.typeLabel, r.statusLabel, r.revenue, revenueBasis(r), r.expenses, r.net, r.occupancy ?? '', r.occupancy != null ? r.availableDays : '', r.nights, r.unpaid, r.owed, r.tasks]);
+    const head = ['Ακίνητο', 'Τύπος', 'Κατάσταση', 'Έσοδα ως σήμερα', 'Βάση εσόδων', 'Δαπάνες ως σήμερα', `${NET_LABELS.el.preTax} ως σήμερα`, 'Πληρότητα %', 'Διαθέσιμες ημέρες', 'Νύχτες', `${CASH_LABELS.owedToMe} (€)`, UNPAID_LABEL, `${UNPAID_LABEL} (€)`, navLabel('checklist')];
+    const lines: (string | number)[][] = sorted.map(r => [r.name, r.typeLabel, r.statusLabel, r.revenue, revenueBasis(r), r.expenses, r.net, r.occupancy ?? '', r.occupancy != null ? r.availableDays : '', r.nights, r.uncollected, r.unpaid, r.owed, r.tasks]);
     downloadTableXlsx(`Χαρτοφυλάκιο ${year}`, {
       title: 'Χαρτοφυλάκιο', subject: String(year), headers: head, rows: lines,
     });
@@ -595,7 +618,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
           πλάτους: 150 εικονοστοιχεία κουμπιών πριν από τον πρώτο αριθμό. Οι
           δύο σπάνιες (καταστάσεις ιδιοκτήτη, Excel) μπαίνουν στο «Περισσότερα»,
           όπως στις Επαφές· η είσπραξη μένει η μία μπλε ενέργεια. */}
-      <PageTitle title={PO ? PO.portfolio : 'Χαρτοφυλάκιο'} sub={(PO ? PO.countYear(properties.length, properties.length === 1 ? 'property' : 'properties', year) : `${properties.length} ${properties.length === 1 ? 'ακίνητο' : 'ακίνητα'} · ${year}`)}
+      <PageTitle title={PO ? PO.portfolio : 'Χαρτοφυλάκιο'} sub={(PO ? PO.countYear(properties.length, properties.length === 1 ? 'property' : 'properties', year) : `${properties.length} ${properties.length === 1 ? 'ακίνητο' : 'ακίνητα'} · ${year}`) + (totalTasks > 0 ? (PO ? PO.tasksAfter(' · ', totalTasks, totalTasks === 1 ? 'to-do' : 'to-dos') : ` · ${totalTasks} ${totalTasks === 1 ? 'εκκρεμότητα' : 'εκκρεμότητες'}`) : '')}
         right={<>
           <ActionMenu label={PO ? PO.more : 'Περισσότερα'} items={[
             { key: 'statements', label: (PO ? PO.ownerStatements : 'Καταστάσεις ιδιοκτήτη'), description: (PO ? PO.incomeExpensesAndNet : 'Έσοδα, δαπάνες και καθαρό ανά ιδιοκτήτη, σε PDF ή Excel.'), icon: <FileText size={15} aria-hidden="true" />, onClick: openStatements },
@@ -639,7 +662,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
           ποσά όσο χρειάζεται για να χωρέσει το μακρύτερο (`--pf-chars`), όλα στο
           ίδιο μέγεθος, πάντα ολόκληρα, με τα λεπτά τους. */}
       <section className="tn-sum pf-sum" aria-label={PO ? PO.portfolioSummary : 'Σύνοψη χαρτοφυλακίου'}
-        style={{ ['--pf-chars' as string]: Math.max(eur(totalRevenue).length, eur(totalExpenses).length, eur(totalOwed).length, avgOcc != null ? fpWhole(avgOcc).length : 0) }}>
+        style={{ ['--pf-chars' as string]: Math.max(eur(totalRevenue).length, eur(totalExpenses).length, eur(totalOwed).length, eur(totalUncollected).length, avgOcc != null ? fpWhole(avgOcc).length : 0) }}>
         <div className="tn-sum-hero">
           {/* Η ΓΕΦΥΡΑ ΠΡΟΣ ΤΟ ΑΛΛΟ «ΚΑΘΑΡΟ» (εύρημα 18): η Επισκόπηση δείχνει άλλη
               βάση και άλλο διάστημα. Πίσω από το ⓘ, που ανοίγει και με δάχτυλο: ως
@@ -666,6 +689,12 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
             <div className="tn-sum-row">
               <span className="tn-sum-name">{PO ? PO.shortOccupancy : 'Πληρότητα'}</span>
               <span className="pf-sum-line"><span className="tn-sum-val">{fpWhole(avgOcc)}</span><small className="pf-sum-note" title={PO ? PO.nightsOverDays : 'νύχτες στις διαθέσιμες ημέρες'}>{PO ? PO.shortCount(shortRows.length) : `σε ${shortRows.length} ${shortRows.length === 1 ? 'βραχυχρόνιο' : 'βραχυχρόνια'}`}</small></span>
+            </div>
+          )}
+          {totalUncollected > 0 && (
+            <div className="tn-sum-row" data-tone="warning">
+              <span className="tn-sum-name">{uncollectedLabel}</span>
+              <span className="pf-sum-line"><span className="tn-sum-val">{eur(totalUncollected)}</span><small className="pf-sum-note">{PO ? PO.across(lateRentProps, lateRentProps === 1 ? 'property' : 'properties') : `σε ${lateRentProps} ${lateRentProps === 1 ? 'ακίνητο' : 'ακίνητα'}`}</small></span>
             </div>
           )}
           {/* ΑΝΕΞΟΦΛΗΤΕΣ, ΟΧΙ «ΕΚΚΡΕΜΟΤΗΤΕΣ» (αξιολόγηση 2, Υ1). Η λέξη είναι το όνομα
@@ -746,6 +775,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
                 <Th label={PO ? PO.expenses : 'Δαπάνες'} align="right" />
                 <Th label={PO ? PO.net : NET_LABELS.el.preTax} k="net" sort={sort} asc={asc} onSort={toggleSort} />
                 <Th label={PO ? PO.occupancy : 'Πληρότητα'} k="occupancy" sort={sort} asc={asc} onSort={toggleSort} />
+                {totalUncollected > 0 && <Th label={uncollectedLabel} k="uncollected" sort={sort} asc={asc} onSort={toggleSort} />}
                 <Th label={PO ? PO.unpaid : UNPAID_LABEL} k="owed" sort={sort} asc={asc} onSort={toggleSort} />
                 {anyTasks && <Th label={SH ? SH.nav.checklist : navLabel('checklist')} k="tasks" sort={sort} asc={asc} onSort={toggleSort} />}
                 <th style={{ width: 40 }} />
@@ -762,7 +792,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
                   </td>
                   <td className="pf-pin-2" style={{ padding: '13px 14px' }}>
                     <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{r.name}</div>
-                    <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{PO ? PO.typeOf(r.typeKey, r.typeLabel) : r.typeLabel}</div>
+                    <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{[PO ? PO.typeOf(r.typeKey, r.typeLabel) : r.typeLabel, ownerNameOf(r.id)].filter(Boolean).join(' · ')}</div>
                   </td>
                   <td style={{ padding: '13px 14px' }}>
                     {/* Η κατάσταση είναι ΟΝΟΜΑ, όχι κρίση: το «Κενό» δεν είναι
@@ -778,6 +808,9 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
                   {r.occupancy != null
                     ? <Num v={fpWhole(r.occupancy)} title={occupancyTitle(r)} fact={{ name: 'occ-year', property: r.id }} />
                     : <td style={{ padding: '13px 14px', textAlign: 'right', fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{r.mode === 'short' ? ABSENT_SHORT : (PO ? PO.nA : 'Δεν ισχύει')}</td>}
+                  {totalUncollected > 0 && (
+                    <td style={{ padding: '13px 14px', textAlign: 'right', fontFamily: T.font.num, fontSize: 12, color: 'var(--warning-on-container)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{r.uncollected > 0 ? eur(r.uncollected) : null}</td>
+                  )}
                   <td style={{ padding: '13px 14px', textAlign: 'right' }}>
                     {r.owed > 0
                       ? (
@@ -795,7 +828,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
                   {anyTasks && (
                     <td style={{ padding: '13px 14px', textAlign: 'right' }}>
                       {r.tasks > 0
-                        ? <span className="pf-pending" title={(PO ? PO.overdueOrUrgent(r.tasks, r.tasks === 1 ? 'to-do' : 'to-dos') : `${r.tasks} ${r.tasks === 1 ? 'εκκρεμότητα' : 'εκκρεμότητες'} με προθεσμία που πέρασε ή κρίσιμη`)}>{r.tasks}</span>
+                        ? <span className="pf-pending" title={(PO ? PO.overdueOrUrgent(r.tasks, r.tasks === 1 ? 'to-do' : 'to-dos') : `${r.tasks} ${r.tasks === 1 ? 'ανοιχτή εκκρεμότητα' : 'ανοιχτές εκκρεμότητες'}`)}>{r.tasks}</span>
                         // ΤΙΠΟΤΑ ΑΝΤΙ ΓΙΑ «ΚΑΜΙΑ» (benchmark αισθητικής #19, 21/12/2026): η στήλη
                         // διαβάζεται ως πίνακας κατάστασης· μόνο ό,τι θέλει προσοχή γράφεται.
                         : null}
@@ -818,15 +851,16 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
           Η ταξινόμηση που διάλεξες στον πίνακα ισχύει και εδώ. */}
       <div className="pf-cards">
         {sorted.map(r => (
-          <RecordCard key={r.id} onOpen={() => onSelectProperty(r.id)} openLabel={(PO ? PO.open(r.name, [r.owed > 0 ? `${PO.unpaid} ${eur(r.owed)}` : null, r.tasks > 0 ? `${r.tasks} ${r.tasks === 1 ? 'to-do' : 'to-dos'}` : null, r.owed <= 0 && r.tasks === 0 ? 'Nothing open' : null, r.occupancy != null ? `Occupancy ${fpWhole(r.occupancy)}` : null].filter(Boolean).join(' · ')) : `Άνοιγμα ${r.name}: ${[
+          <RecordCard key={r.id} onOpen={() => onSelectProperty(r.id)} openLabel={(PO ? PO.open(r.name, [r.uncollected > 0 ? `${PO.uncollected} ${eur(r.uncollected)}` : null, r.owed > 0 ? `${PO.unpaid} ${eur(r.owed)}` : null, r.tasks > 0 ? `${r.tasks} ${r.tasks === 1 ? 'to-do' : 'to-dos'}` : null, r.uncollected <= 0 && r.owed <= 0 && r.tasks === 0 ? 'Nothing open' : null, r.occupancy != null ? `Occupancy ${fpWhole(r.occupancy)}` : null].filter(Boolean).join(' · ')) : `Άνοιγμα ${r.name}: ${[
+                r.uncollected > 0 ? `${CASH_LABELS.owedToMe} ${eur(r.uncollected)}` : null,
                 r.owed > 0 ? `${UNPAID_LABEL} ${eur(r.owed)}` : null,
                 r.tasks > 0 ? `${r.tasks} ${r.tasks === 1 ? 'εκκρεμότητα' : 'εκκρεμότητες'}` : null,
-                r.owed <= 0 && r.tasks === 0 ? 'Τίποτα ανοιχτό' : null,
+                r.uncollected <= 0 && r.owed <= 0 && r.tasks === 0 ? 'Τίποτα ανοιχτό' : null,
                 r.occupancy != null ? `Πληρότητα ${fpWhole(r.occupancy)}` : null,
               ].filter(Boolean).join(' · ')}`)}
             lead={<SelectBox checked={selected.has(r.id)} onChange={() => toggleSelect(r.id)} label={(PO ? PO.select2(r.name) : `Επιλογή ${r.name}`)} />}
             title={r.name}
-            sub={<span style={{ ...TT.caption }}>{PO ? PO.typeOf(r.typeKey, r.typeLabel) : r.typeLabel}</span>}
+            sub={<span style={{ ...TT.caption }}>{[PO ? PO.typeOf(r.typeKey, r.typeLabel) : r.typeLabel, ownerNameOf(r.id)].filter(Boolean).join(' · ')}</span>}
             badges={<StatusBadge r={r} onChange={onChangeStatus} />}>
             <StatStrip items={[
               { label: r.revenueEstimated ? (PO ? PO.incomeEstimate : 'Έσοδα, εκτίμηση') : (PO ? PO.income : 'Έσοδα'), value: eur(r.revenue), title: revenueTitle(r) },
@@ -849,6 +883,13 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
                   οθόνης τα ακούει ολόκληρα στο όνομα της κάρτας (`openLabel`). */}
               <span className="pf-card-line">
                 <span className="pf-card-text">
+                {r.uncollected > 0 && (
+                  <span>
+                    {`${uncollectedLabel} `}
+                    <span style={{ fontFamily: T.font.num, fontWeight: 600, color: 'var(--warning-on-container)', fontVariantNumeric: 'tabular-nums' }}>{eur(r.uncollected)}</span>
+                    {r.owed > 0 && ' · '}
+                  </span>
+                )}
                 {r.owed > 0 && (
                   <span title={(PO ? PO.unpaidCount2(r.unpaid, r.unpaid === 1 ? 'unpaid' : 'unpaid', eur(r.owed)) : `${r.unpaid} ${r.unpaid === 1 ? 'ανεξόφλητη' : 'ανεξόφλητες'}, ${eur(r.owed)}`)}>
                     {`${PO ? PO.unpaid : UNPAID_LABEL} `}
@@ -856,11 +897,11 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
                   </span>
                 )}
                 {r.tasks > 0 && (
-                  <span className={r.owed > 0 ? 'pf-card-more' : undefined} title={(PO ? PO.overdueOrUrgent2(r.tasks, r.tasks === 1 ? 'to-do' : 'to-dos') : `${r.tasks} ${r.tasks === 1 ? 'εκκρεμότητα' : 'εκκρεμότητες'} με προθεσμία που πέρασε ή κρίσιμη`)}>
-                    {(PO ? PO.tasksAfter(r.owed > 0 ? ' · ' : '', r.tasks, r.tasks === 1 ? 'to-do' : 'to-dos') : `${r.owed > 0 ? ' · ' : ''}${r.tasks} ${r.tasks === 1 ? 'εκκρεμότητα' : 'εκκρεμότητες'}`)}
+                  <span className={r.owed > 0 || r.uncollected > 0 ? 'pf-card-more' : undefined} title={(PO ? PO.overdueOrUrgent2(r.tasks, r.tasks === 1 ? 'to-do' : 'to-dos') : `${r.tasks} ${r.tasks === 1 ? 'ανοιχτή εκκρεμότητα' : 'ανοιχτές εκκρεμότητες'}`)}>
+                    {(PO ? PO.tasksAfter(r.owed > 0 || r.uncollected > 0 ? ' · ' : '', r.tasks, r.tasks === 1 ? 'to-do' : 'to-dos') : `${r.owed > 0 || r.uncollected > 0 ? ' · ' : ''}${r.tasks} ${r.tasks === 1 ? 'εκκρεμότητα' : 'εκκρεμότητες'}`)}
                   </span>
                 )}
-                {r.owed <= 0 && r.tasks === 0 && (PO ? PO.nothingOpen : 'Τίποτα ανοιχτό')}
+                {r.uncollected <= 0 && r.owed <= 0 && r.tasks === 0 && (PO ? PO.nothingOpen : 'Τίποτα ανοιχτό')}
                 {r.occupancy != null && <span className="pf-card-occ">{(PO ? PO.occupancy2(fpWhole(r.occupancy)) : ` · Πληρότητα ${fpWhole(r.occupancy)}`)}</span>}
                 </span>
               </span>
@@ -886,9 +927,16 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
             // το ✕ δεξιά του: δύο κουμπιά για μία ενέργεια, δίπλα-δίπλα. Μένει
             // η επιλογή όλων, που είναι η μόνη που προσθέτει κάτι.
             ...(allSelected ? [] : [{ label: (PO ? PO.selectAll2(rows.length) : `Επιλογή όλων (${rows.length})`), onClick: toggleAll }]),
+            { label: (PO ? PO.ownerAssign.title : 'Ιδιοκτήτης'), onClick: () => setAssignOwner(true) },
             { label: (PO ? PO.newTaskForSelected : 'Νέα εργασία σε επιλεγμένα'), onClick: () => setShowBulk(true), tone: 'accent' as const },
           ]}
         />
+      )}
+
+      {assignOwner && (
+        <OwnerAssign userId={userId} propertyIds={[...selected]} owners={ownerClients} current={selectedOwner}
+          onClose={() => setAssignOwner(false)}
+          onSaved={async () => { clearSelection(); await Promise.all([load(), onOwnersChanged?.()]); }} />
       )}
 
       {/* Modal: νέα εργασία σε επιλεγμένα ακίνητα */}
@@ -954,6 +1002,10 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
         <CustomSelect ariaLabel={PO ? PO.owner2 : 'Ιδιοκτήτης'} value={stmt?.id || ''} onChange={setStmtOwner}
           options={owners.map(o => ({ value: o.id, label: (PO ? PO.ownerOption(o.id === NO_OWNER ? PO.noOwner : o.name, o.rows.length, o.rows.length === 1 ? 'property' : 'properties') : `${o.name} · ${o.rows.length} ${o.rows.length === 1 ? 'ακίνητο' : 'ακίνητα'}`) }))} />
 
+        {/* Από πού ορίζεται ο ιδιοκτήτης: χωρίς τη γραμμή, όλα μένουν στο «Χωρίς ιδιοκτήτη» και κανείς δεν βρίσκει το γιατί. */}
+        {owners.some(o => o.id === NO_OWNER) && (
+          <p style={{ ...TT.bodySm, color: 'var(--text-secondary)', margin: 0 }}>{PO ? PO.ownerAssign.how : 'Για να ορίσεις ιδιοκτήτη, διάλεξε ακίνητα στον πίνακα και πάτα «Ιδιοκτήτης».'}</p>
+        )}
         {stmt && (
           <>
             <div style={{ overflowX: 'auto' }}>
