@@ -41,6 +41,7 @@ import * as bills from '@/lib/data/bills';
 import * as rent from '@/lib/data/rent';
 import { deadlineItems, scopeToProperty, type DeadlineProperty, type DeadlineEvent, type DeadlineTask, type DeadlineBill, type DeadlineRent } from '@/lib/calendar/deadlines';
 import { buildCalendarFeed } from '@/lib/calendar/feed';
+import { PUBLIC_FEED, publicFeed } from '@/lib/calendar/publicFeed';
 import { athensDatePlus } from '@/lib/core/time';
 import { siteUrl } from '@/lib/core/site';
 
@@ -65,6 +66,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   // Η διεύθυνση τελειώνει σε `.ics` ώστε οι πελάτες ημερολογίου να την
   // αναγνωρίζουν ως αρχείο. Το κουπόνι είναι ό,τι μένει.
   const raw = (await params).token.replace(/\.ics$/i, '').toLowerCase();
+  // ΟΙ ΠΡΟΘΕΣΜΙΕΣ ΟΛΩΝ, ΧΩΡΙΣ ΚΟΥΠΟΝΙ (30/12/2026): μόνο το φορολογικό ημερολόγιο,
+  // κανένα στοιχείο χρήστη, καμία ανάγνωση βάσης (lib/calendar/publicFeed.ts).
+  if (raw === PUBLIC_FEED) {
+    return new Response(publicFeed(athensDatePlus(0), new Date()), { status: 200, headers: {
+      'Content-Type': 'text/calendar; charset=utf-8',
+      'Content-Disposition': 'inline; filename="prothesmies-properwise.ics"',
+      'Cache-Control': 'public, max-age=3600, s-maxage=21600',
+      'X-Robots-Tag': 'noindex, nofollow',
+    } });
+  }
   // ΔΥΟ ΜΗΚΗ, ΜΙΑ ΜΟΡΦΗ. Τα κουπόνια του πίνακα είναι 64 δεκαεξαδικά ψηφία (δύο
   // uuid); ο έλεγχος δέχεται και μικρότερα ώστε να μη σπάσει αν αλλάξει η
   // προεπιλογή, αλλά ΤΙΠΟΤΑ που δεν είναι δεκαεξαδικό δεν φτάνει στη βάση.

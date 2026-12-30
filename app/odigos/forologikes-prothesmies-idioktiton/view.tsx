@@ -16,6 +16,7 @@
 //
 // Server Component για SEO/ταχύτητα. Καμία εξάρτηση από 'use client'.
 // ═══════════════════════════════════════════════════════════════════════════
+import { CalendarSubscribe } from '../../CalendarSubscribe';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
@@ -211,6 +212,7 @@ export default function Page() {
         <GuideUpdated guide={GUIDE} />
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
         <GuideNext guide={GUIDE} tool={{ href: '/prothesmies', action: 'Όλες οι προθεσμίες' }} />
+        <CalendarSubscribe />
         <GuideToc sections={Object.values(S)} />
 
         {/* ΧΩΡΙΣ ΕΙΣΑΓΩΓΗ ΠΟΥ ΞΑΝΑΛΕΕΙ ΤΗΝ ΑΠΑΝΤΗΣΗ (27/12/2026). Η πρώτη παράγραφος
