@@ -14,6 +14,7 @@ import { shareImage } from '../../../og/share';
 import { topBracketFrom } from '../../../odigos/taxText';
 import { LAW_5246_PDF, LAW_5222_PDF } from '../../../odigos/fek';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
+import { AnswerGrid } from '../../../AnswerTable';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο οδηγός «Ενοίκιο μέσω τράπεζας» στα αγγλικά
@@ -163,12 +164,14 @@ export default function Page() {
       id: 'example', over: '6. Example', title: `What is the ${DEDUCTION} worth in euros?`,
       body: <>
         <p className="lg-p">{`An apartment let for ${f.feWhole(EX.monthly)} a month all year, the only income from property, with the ${FIRST_YEAR_NEW_BRACKETS} brackets:`}</p>
-        <ul className="lg-ul">
-          <li><strong style={STRONG}>Gross rent:</strong>{` ${f.feWhole(EX.monthly)} × 12 = ${f.feWhole(EX.gross)}.`}</li>
-          <li><strong style={STRONG}>Collected through a bank:</strong>{` ${TAXED} is taxable, or ${f.feWhole(EX.taxable)}. Tax: ${f.feWhole(EX.taxable)} × ${pct(EX.rate)} = ${f.feWhole(EX.tax)}.`}</li>
-          <li><strong style={STRONG}>Collected in cash:</strong>{` all of it is taxable, or ${f.feWhole(EX.gross)}. Tax: ${f.feWhole(EX.gross)} × ${pct(EX.rateCash)} = ${f.feWhole(EX.taxCash)}.`}</li>
-          <li><strong style={STRONG}>{`Difference: ${f.feWhole(EX.diff)} a year.`}</strong>{` That is the ${f.feWhole(EX.deduction)} deduction taxed at ${pct(EX.rateCash)}. Tax as a share of gross rent rises from ${f.fpRate(EX.eff)} to ${f.fpRate(EX.effCash)}.`}</li>
-        </ul>
+        <AnswerGrid caption={`Rent of ${f.feWhole(EX.monthly)} a month, ${FIRST_YEAR_NEW_BRACKETS} brackets`} head={['Calculation', 'Through a bank', 'In cash']} rows={[
+          ['Yearly rent', f.feWhole(EX.gross), f.feWhole(EX.gross)],
+          ['Taxable income', `${f.feWhole(EX.taxable)} (${TAXED})`, `${f.feWhole(EX.gross)} (100%)`],
+          ['Rate', pct(EX.rate), pct(EX.rateCash)],
+          ['Tax', f.feWhole(EX.tax), f.feWhole(EX.taxCash)],
+          ['Tax as a share of rent', f.fpRate(EX.eff), f.fpRate(EX.effCash)],
+        ]} />
+        <p className="lg-p"><strong style={STRONG}>{`Cash costs ${f.feWhole(EX.diff)} more a year.`}</strong>{` That is the ${f.feWhole(EX.deduction)} deduction taxed at ${pct(EX.rateCash)}.`}</p>
         <p className="lg-p">{`The cost grows with the bracket. With rent of ${f.feWhole(EX_HIGH.monthly)} a month (${f.feWhole(EX_HIGH.gross)} gross), taxable income is ${f.feWhole(EX_HIGH.taxable)} with the deduction and ${f.feWhole(EX_HIGH.gross)} without it. The tax goes from ${f.feWhole(EX_HIGH.tax)} to ${f.feWhole(EX_HIGH.taxCash)}, ${f.feWhole(EX_HIGH.diff)} more: the ${f.feWhole(EX_HIGH.deduction)} deduction is now taxed at ${pct(EX_HIGH.rateCash)}.`}</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`The amounts use the ${FIRST_YEAR_NEW_BRACKETS} brackets. If the brackets change for ${FIRST_YEAR_NEW_BRACKETS + 1} income, the amounts change too. With other rents, the lost deduction is taxed at the owner’s marginal bracket.`}</div>
       </>,

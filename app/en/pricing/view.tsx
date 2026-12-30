@@ -7,6 +7,7 @@ import { trialOfferShortEn, TRIAL_POOL_LINE_EN } from '@/lib/billing/trialOffer'
 import { billingWordsEn, PRICES_VAT_EN, CANCEL_ANYTIME_EN, BILLING_FACTS_TITLE_EN } from '@/lib/legal/billingWords';
 import { BillingFacts } from '@/components/BillingFacts';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
+import { organizationNode, pageNode } from '@/lib/seo/organization';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import { PRICING_EN } from '@/lib/i18n/en/pages';
 import type { PlanWords } from '@/components/PropertyPricing';
@@ -36,7 +37,8 @@ export default function Page() {
       <JsonLd data={{
         '@context': 'https://schema.org',
         '@graph': [
-          { '@type': 'WebPage', name: PRICING_EN.title, description: PRICING_EN.description, url: URL, inLanguage: 'en' },
+          organizationNode(),
+          { ...pageNode('WebPage', URL, 'en'), name: PRICING_EN.title, description: PRICING_EN.description },
           breadcrumbJsonLd([{ name: PRICING_EN.crumb, path: PATH }], HOME_CRUMB_EN),
         ],
       }} />

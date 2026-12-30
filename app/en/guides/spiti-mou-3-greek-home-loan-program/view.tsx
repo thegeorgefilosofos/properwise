@@ -155,8 +155,9 @@ const STEPS = [
 ];
 
 const H1 = `${N3}: who qualifies, the terms and what changes`;
-const DESC = `Greece’s ${N3} home loan: age ${K.ageMin.value} to ${K.ageMax.value}, loans up to ${f.feWhole(K.maxAmount.value)} `
-  + `for homes up to ${f.feWhole(K.maxPropertyValue.value)}, the income limits and what changes from ${N2}.`;
+const DESC =
+  `Greece’s ${N3} home loan covers ages ${K.ageMin.value} to ${K.ageMax.value}, loans up to ${f.feWhole(K.maxAmount.value)} `
+  + `and homes up to ${f.feWhole(K.maxPropertyValue.value)}. See the income limits and terms.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-spiti-mou-3') });

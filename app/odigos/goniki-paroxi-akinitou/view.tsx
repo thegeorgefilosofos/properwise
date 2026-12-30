@@ -39,8 +39,9 @@ const GUIDE = guideAt('/odigos/goniki-paroxi-akinitou');
 const H1 = GUIDE.title;
 
 // Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): συντελεστής και αφορολόγητο από το lib/guides/inheritanceGift.ts.
-const DESC = `Γονική παροχή σε παιδί: φόρος ${fpRate(PARENTAL_A.rate * 100)} μόνο πάνω από ${feWhole(PARENTAL_A.taxFree)}, από τον ίδιο γονιό. `
-  + 'Απαλλαγή πρώτης κατοικίας, δωρεά σε εγγόνια και τα βήματα ως το συμβόλαιο.';
+const DESC =
+  `Στη γονική παροχή ο φόρος είναι ${fpRate(PARENTAL_A.rate * 100)} μόνο πάνω από ${feWhole(PARENTAL_A.taxFree)} από τον ίδιο γονιό. `
+  + 'Δες την απαλλαγή πρώτης κατοικίας, τα έξοδα και τα βήματα.';
 
 export const metadata: Metadata = publicMetadata({
   title: H1, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-goniki-paroxi-akinitou'),

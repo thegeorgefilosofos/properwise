@@ -88,8 +88,9 @@ const LOWEST = BY_RATE[0], HIGHEST = BY_RATE[BY_RATE.length - 1];
 const AT_MAX = RATED.filter(t => t.perMille === L.maxPerMille).length;
 const ABOVE = RATED.filter(t => (t.perMille as number) > L.maxPerMille).length;
 
-const DESC = `Από τους λογαριασμούς ρεύματος του ${L.billsIssuedAfter.slice(0, 4)} το ΤΑΠ και ο φόρος ηλεκτροδοτούμενων χώρων `
-  + 'γίνονται ένα τέλος. Ποιος το οφείλει στη μίσθωση και πόσο είναι.';
+const DESC =
+  `Στους λογαριασμούς ρεύματος του ${L.billsIssuedAfter.slice(0, 4)} το ΤΑΠ και ο φόρος ηλεκτροδοτούμενων χώρων `
+  + 'γίνονται ένα τέλος. Δες ποιος πληρώνει και πόσο.';
 
 export const metadata: Metadata = publicMetadata({
   title: H1, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-telos-topikis-anaptyxis'),

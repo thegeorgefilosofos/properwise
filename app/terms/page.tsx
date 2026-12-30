@@ -98,7 +98,7 @@ const REWARD_PLAN = {
 
 export const metadata: Metadata = publicMetadata({
   title: 'Όροι χρήσης · PROPERWISE',
-  description: `Οι όροι της συνδρομής στο PROPERWISE: τιμές, δοκιμή ${TRIAL_DAYS} ημερών, υπαναχώρηση, ακύρωση και τα δικαιώματά σου.`,
+  description: `Διάβασε τους όρους της συνδρομής στο PROPERWISE: τιμές, δοκιμή ${TRIAL_DAYS} ημερών, υπαναχώρηση, ακύρωση και όλα τα δικαιώματά σου.`,
   url: siteUrl('/terms'),
 });
 

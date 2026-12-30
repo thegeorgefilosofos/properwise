@@ -35,7 +35,7 @@ import { subprocessorLineEn, subprocessorNameEn, TRANSFER_SAFEGUARDS_EN } from '
 export const PRIVACY_EN = {
   title: 'Privacy Policy',
   metaTitle: 'Privacy Policy · PROPERWISE',
-  description: 'What data PROPERWISE collects, why, where it is stored, who processes it and what rights you have.',
+  description: 'What data PROPERWISE collects about you and your property, why, where it is stored, who processes it and what rights you have.',
   intro: 'What data we collect, for what purpose, on what legal basis, who we share it with and what rights you have. Written under the General Data Protection Regulation (GDPR, Regulation (EU) 2016/679) and Greek Law 4624/2019.',
   version: POLICY_VERSION,
 };

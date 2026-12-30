@@ -75,9 +75,9 @@ export const MORTGAGE_EN = {
 };
 
 export const MORTGAGE_PAGE_EN = {
-  title: (year: number) => `Greek mortgage calculator ${year}: payment and how much to borrow`,
+  title: (year: number) => `Greek mortgage calculator ${year}: payment and loan size`,
   h1: 'Greek mortgage calculator: monthly payment and how much to borrow',
-  description: 'Monthly payment, total interest and the largest mortgage your income allows under the Bank of Greece limit. Market rates from the ECB. No sign-up.',
+  description: 'See the monthly payment, total interest and the largest loan your income allows under the Bank of Greece limit, with market rates from the ECB.',
   lede: 'Monthly payment and total interest for a fixed or floating rate, and the largest loan the Bank of Greece limit allows for a given income.',
   market: 'Average market rate',
   avg: 'Average rate on new mortgages in Greece', newLoans: 'New mortgages in Greece',
@@ -155,7 +155,10 @@ export const spiti3LineEn = (): string => `The terms are set by ${SPITI3_KYA_EN}
 
 /** Οι ερωτήσεις του ελέγχου /en/spiti-mou-3-eligibility, ίδιες με της ελληνικής σελίδας. */
 export const spiti3FaqEn = (): { q: string; a: string }[] => [
-  { q: 'When do applications for Spiti mou III open?', a: spiti3LineEn() },
+  {
+    q: 'What home can I buy with the program?',
+    a: `A home worth up to ${f.feWhole(K.maxPropertyValue.value)}, with up to ${K.maxSqm.value} m² of main rooms, built by ${f.date(K.builtBy.value)}. The limits change with more than ${K.sqmBonusAboveChildren.value} children or a disability of ${f.fpRate(K.disabilityPct.value)} or more (Article 4 of the decision).`,
+  },
   {
     q: 'How much does the program lend?',
     a: `Up to ${f.fpRate(K.maxLtvPct.value)} of the value and no more than ${f.feWhole(K.maxAmount.value)}, for a home worth up to ${f.feWhole(K.maxPropertyValue.value)} (${refEn(K.maxAmount.ref)} of the decision). The rest comes from your own funds.`,

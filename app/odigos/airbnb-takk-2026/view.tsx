@@ -101,10 +101,10 @@ const ATHENS_TO = grDate(ATHENS.to);
 
 const SMALL = CLIMATE_LEVY_FROM_2025.small;
 const LARGE = CLIMATE_LEVY_FROM_2025.large;
-const TITLE = `Τέλος ανθεκτικότητας 2026 Airbnb: ${eur(SMALL.low)} έως ${eur(LARGE.high)} τη βραδιά`;
+const TITLE = `Φορολογία Airbnb 2026: τέλος ανθεκτικότητας ${eur(SMALL.low)} έως ${eur(LARGE.high)}`;
 const DESC =
-  `Τέλος ανθεκτικότητας διαμερίσματος: ${eur(SMALL.high)} τη βραδιά Απρίλιο έως Οκτώβριο, `
-  + `${eur(SMALL.low)} τον χειμώνα. Πώς δηλώνεται στο myAADE και πώς φορολογείται το Airbnb.`;
+  `Σε διαμέρισμα το τέλος ανθεκτικότητας είναι ${eur(SMALL.high)} τη βραδιά Απρίλιο έως Οκτώβριο και `
+  + `${eur(SMALL.low)} τον χειμώνα. Δες πώς δηλώνεται και τι φόρο έχει το Airbnb.`;
 const SQM = CLIMATE_LEVY_AREA_SQM;
 const rates = (id: ClimateLevyCategory) => CLIMATE_LEVY_CATEGORIES.find(c => c.id === id)!.rates;
 const TOURIST_SMALL = rates('tourist-small');

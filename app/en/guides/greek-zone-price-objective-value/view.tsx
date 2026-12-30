@@ -51,7 +51,8 @@ const FORMS_EN: Record<(typeof APAA_FORMS)[number]['code'], { code: string; kind
 };
 
 const H1 = 'Zone price and objective value in Greece';
-const DESC = `What the zone price is, how to find it on ${MAP_HOST}, how it leads to a property’s objective value and how to challenge that value within ${OBJECTIVE.appealDays} days.`;
+const DESC =
+  `The zone price sets a property’s objective value in Greece. See how to find it on ${MAP_HOST} and how to challenge the value within ${OBJECTIVE.appealDays} days.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-zone-price') });
@@ -95,8 +96,8 @@ const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }
 const EXT = { target: '_blank', rel: 'noopener noreferrer', hrefLang: 'el', className: 'lp-link', style: LINK } as const;
 const STRONG = { color: 'var(--text-primary)' } as const;
 
-const QUICK = `Look it up on the official map, ${MAP_HOST}, by address. No login is needed. The zone price is the official price `
-  + 'per square meter of an area. Multiply it by the floor area, adjust it for the floor and the age of the building, and '
+const QUICK = `The zone price is the official price per square meter of an area in Greece. You find it by address on the official map, ${MAP_HOST}, `
+  + 'with no login. Multiply it by the floor area, adjust it for the floor and the age of the building, and '
   + `you get the objective value of the property (Article 4 of ${LAW}).`;
 
 const SECTIONS = [

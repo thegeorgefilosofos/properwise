@@ -33,6 +33,7 @@ import { publicMetadata } from '../publicMetadata';
 import { toolAppNode, toolBreadcrumb } from '../toolSeo';
 import { organizationNode } from '@/lib/seo/organization';
 import { ApodosiCalculator } from './ApodosiCalculator';
+import { YieldAnswers } from './Answers';
 import { rentalIncomeTax } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement';
 import { feWhole } from '@/lib/core/format';
@@ -52,12 +53,12 @@ const EX_ALONE = rentalIncomeTax(exTaxable(EX_RENT));
 const EX_ON_TOP = rentalIncomeTax(exTaxable(EX_RENT + EX_OTHER)) - rentalIncomeTax(exTaxable(EX_OTHER));
 
 // Το ερώτημα μπροστά (έλεγχος SEO 14/12/2026): «υπολογισμός απόδοσης ακινήτου».
-const TITLE = 'Καθαρή απόδοση ακινήτου: υπολογισμός μετά φόρων και ΕΝΦΙΑ';
+const TITLE = 'Καθαρή απόδοση ακινήτου: υπολογισμός με φόρο και ΕΝΦΙΑ';
 // Ως 155 χαρακτήρες, όσα δείχνει το αποτέλεσμα αναζήτησης: τα 230 της πρώτης
 // γραφής κόβονταν πάνω στο «δικό σου κλιμάκιο», δηλαδή στο διαφοροποιό.
 const DESC =
-  'Πόσο αποδίδει το ακίνητό σου μετά τον φόρο, τον ΕΝΦΙΑ και τις δαπάνες. '
-  + 'Μεικτή και καθαρή απόδοση, με τον φόρο στο δικό σου κλιμάκιο. Χωρίς εγγραφή.';
+  'Υπολόγισε πόσο αποδίδει το ακίνητό σου μετά τον φόρο, τον ΕΝΦΙΑ και τις δαπάνες. '
+  + 'Βλέπεις μεικτή και καθαρή απόδοση, με το δικό σου κλιμάκιο.';
 const URL = siteUrl('/kathari-apodosi');
 
 // Ο τίτλος είναι απόλυτος και η εικόνα κοινοποίησης μπαίνει πάντα (publicMetadata).
@@ -172,6 +173,8 @@ export default function Page() {
         <ToolSources kind="yield" checked={limitsChecked('/kathari-apodosi')} updated={PAGE_UPDATED['/kathari-apodosi']} />
 
         <ToolRead quick={QUICK} glance={GLANCE} link={{ href: GUIDE.href, label: `Ο οδηγός: ${GUIDE.title}` }}>
+
+          <YieldAnswers year={year} />
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν πριν αγοράσουν" />

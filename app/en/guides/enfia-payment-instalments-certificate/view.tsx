@@ -54,7 +54,7 @@ const H1 = `ENFIA ${YEAR}: payment, installments and the certificate`;
 // «HOW TO PAY … ONLINE» (26/12/2026): ο κόσμος γράφει «how to pay enfia tax online»
 // και «pay enfia online»· ο τίτλος έλεγε μόνο «payment».
 const TITLE = `How to pay ENFIA ${YEAR} online: installments and the certificate`;
-const DESC = `When each ${YEAR} ENFIA installment is due, where to click on myAADE to pay, how to get an ENFIA certificate for a sale and who finalizes it, with sources.`;
+const DESC = `See when each ${YEAR} ENFIA installment is due, how to pay on myAADE, how to get an ENFIA certificate for a sale and who finalizes it.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-enfia-payment') });

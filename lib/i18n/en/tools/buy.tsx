@@ -150,9 +150,9 @@ export const BUY_EN = {
 };
 
 export const BUY_PAGE_EN = {
-  title: 'Property buying costs in Greece: transfer tax, VAT and fees',
+  title: 'Cost of buying property in Greece: transfer tax and fees',
   h1: 'Buying property in Greece: what it costs on top of the price',
-  description: 'Transfer tax, VAT on new builds, notary, agent and land registry fees, and how much cash you need on top of the loan. With the source of every amount.',
+  description: 'See what you pay on top of the price: transfer tax, VAT on new builds, notary, agent and land registry fees, plus the cash you need with a loan.',
   lede: 'Transfer tax or VAT, fees and how much cash you need besides the loan, with the legal source under every line.',
   exampleOver: 'Worked example',
   nextOver: 'What comes next', nextTitle: 'After the purchase: payment, ENFIA and yield',
@@ -160,7 +160,7 @@ export const BUY_PAGE_EN = {
   ctaBody: 'PROPERWISE keeps the purchase costs with the property and the loan, so the yield starts from the actual purchase cost.',
 };
 
-export function buyFaqEn(x: { vatUntil: string; nonEu: { price: string; tax: string; eu: string }; cadastre: { price: string; book: string; old: string }; notary: { gross: string } }) {
+export function buyFaqEn(x: { vatUntil: string; gains: { until: string; rate: string }; nonEu: { price: string; tax: string; eu: string }; cadastre: { price: string; book: string; old: string }; notary: { gross: string } }) {
   return [
     {
       q: 'What is the transfer tax for a buyer resident outside the EU/EEA?',
@@ -193,6 +193,10 @@ export function buyFaqEn(x: { vatUntil: string; nonEu: { price: string; tax: str
     {
       q: 'When do you pay the transfer tax?',
       a: 'In full before you sign, together with the tax return, not in installments (Articles 28 and 29 of Law 5219/2025). A notarial preliminary contract keeps the tax rate of the day it was signed if the final contract follows within two years (Article 26); for buyers outside the EU/EEA see the guide on the 15% rate.',
+    },
+    {
+      q: 'Do you pay capital gains tax when you sell property in Greece?',
+      a: `Not until ${x.gains.until}, if you sell as an individual. The ${x.gains.rate} capital gains tax is suspended (Income Tax Code, Article 72(33), as amended by Article 13(1) of Law 5355/2026, Government Gazette A 188/13.11.2026). The transfer tax is paid by the buyer, not the seller.`,
     },
   ];
 }

@@ -19,9 +19,10 @@ import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChr
 import { HubSection, HubLink } from '../HubParts';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
-import { LISTED_GUIDES, GUIDE_GROUPS, guideAt } from './guides';
+import { LISTED_GUIDES, GUIDES_UPDATED, GUIDE_GROUPS, guideAt } from './guides';
 import { PUBLIC_TOOLS, TOOLS_HUB } from '@/lib/core/publicTools';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
+import { organizationNode, pageNode } from '@/lib/seo/organization';
 import { FEED_PATH } from '@/lib/seo/feed';
 
 // Ο ΚΟΜΒΟΣ ΔΕΝ ΕΙΝΑΙ ΜΟΝΟ ΦΟΡΟΙ (απόφαση ιδιοκτήτη 20/10/2026): έχει πια στεγαστικό,
@@ -40,7 +41,7 @@ const H1 = 'Οδηγοί για ιδιοκτήτες και ενοικιαστέ
 // (`LISTED_GUIDES`): ο οδηγός εκτός καταλόγου (`unlisted`, guides.ts) δεν
 // μπαίνει ούτε στις κάρτες ούτε στο ItemList.
 const DESC =
-  `${LISTED_GUIDES.length} οδηγοί για ιδιοκτήτες και ενοικιαστές: φόρος ενοικίων, επιστροφή ενοικίου, ΕΝΦΙΑ, βραχυχρόνια, `
+  `${LISTED_GUIDES.length} οδηγοί για ιδιοκτήτη και ενοικιαστή: φόρος ενοικίων, ΕΝΦΙΑ, μισθωτήριο, βραχυχρόνια, `
   + 'κληρονομιά και στεγαστικό. Με πηγές και παραδείγματα.';
 const URL = siteUrl('/odigos');
 
@@ -109,11 +110,12 @@ export const metadata: Metadata = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
+    organizationNode(),
     {
-      '@type': 'CollectionPage',
+      ...pageNode('CollectionPage', URL, 'el'),
       name: TITLE,
       description: DESC,
-      url: URL,
+      dateModified: GUIDES_UPDATED,
       mainEntity: {
         '@type': 'ItemList',
         itemListElement: SHOWN.map((g, i) => ({

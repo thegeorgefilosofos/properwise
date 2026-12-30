@@ -25,7 +25,7 @@ import { incomeYearFor } from '@/lib/core/declarationYear';
 import { toolQuery } from '@/lib/tools/permalink';
 import { bracketSlices, rateScale, ratePct } from '../odigos/taxText';
 import { SPEC } from './spec';
-import { fe } from '@/lib/core/format';
+import { fe, feWhole } from '@/lib/core/format';
 
 const PATH = '/ypologismos-forou-enoikion';
 
@@ -42,8 +42,9 @@ export const rentH1 = (year: number): string =>
 // με την αναζήτηση και λέει αμέσως τι παίρνεις: αποτέλεσμα χωρίς εγγραφή.
 // ΚΑΙ Η «ΚΛΙΜΑΚΑ» (26/12/2026): η αυτόματη συμπλήρωση δίνει «φόρος ενοικίων κλίμακα»
 // και «φορος ενοικιων 2026 κλιμακα»· ο τίτλος δεν είχε τη λέξη.
+// ΣΤΟ ΠΛΑΤΟΣ (30/12/2026): με το «άμεσα, χωρίς εγγραφή» έβγαινε 622 εικονοστοιχεία και κοβόταν.
 export const rentTitle = (year: number): string =>
-  `Υπολογισμός φόρου ενοικίων ${year} με κλίμακα: άμεσα, χωρίς εγγραφή`;
+  `Υπολογισμός φόρου ενοικίων ${year}: κλίμακα και παράδειγμα`;
 
 /**
  * Η περιγραφή για τη μηχανή αναζήτησης, με την ίδια χρονιά με τον τίτλο. Ήταν
@@ -57,8 +58,9 @@ export const rentTitle = (year: number): string =>
 // περιγραφή, ώστε το αποτέλεσμα αναζήτησης να λέει ήδη έναν φόρο σε ευρώ.
 export const rentDesc = (year: number): string => {
   const ex = rentExample(year);
-  return `Φόρος ενοικίων με την κλίμακα του ${year}: ${rateScale(rentalBracketsForYear(year))}, μετά την τεκμαρτή έκπτωση `
-    + `${ratePct(ex.rate)}. Π.χ. ${fe(ex.gross)} ενοίκιο τον χρόνο: φόρος ${fe(ex.tax)}. Χωρίς εγγραφή.`;
+  const b = rentalBracketsForYear(year);
+  return `Με ενοίκιο ${feWhole(ex.gross)} τον χρόνο ο φόρος είναι ${feWhole(ex.tax)}. Υπολόγισε τον δικό σου με την κλίμακα του ${year}, `
+    + `${ratePct(b[0].rate)} έως ${ratePct(b[b.length - 1].rate)}, μετά από έκπτωση ${ratePct(ex.rate)}.`;
 };
 
 /**
@@ -83,15 +85,15 @@ const MONTHS = 12;
  * Το λυμένο παράδειγμα της χρονιάς, με τη διεύθυνση που το ανοίγει στον
  * υπολογιστή. Η είσπραξη είναι μέσω τράπεζας, όπως η προεπιλογή της φόρμας.
  */
-export function rentExample(year: number) {
+export function rentExample(year: number, monthly: number = MONTHLY) {
   const brackets = rentalBracketsForYear(year);
-  const gross = MONTHLY * MONTHS;
+  const gross = monthly * MONTHS;
   const rate = presumptiveDeductionRateForYear(year, true);
   const taxable = gross * (1 - rate);
   const tax = rentalIncomeTax(taxable, brackets);
   return {
-    monthly: MONTHLY, months: MONTHS, gross, rate, deduction: gross - taxable, taxable, tax, net: gross - tax,
+    monthly, months: MONTHS, gross, rate, deduction: gross - taxable, taxable, tax, net: gross - tax,
     slices: bracketSlices(taxable, brackets),
-    href: PATH + toolQuery(SPEC, { ...SPEC, enoikio: String(MONTHLY), mines: String(MONTHS), etos: String(year) }),
+    href: PATH + toolQuery(SPEC, { ...SPEC, enoikio: String(monthly), mines: String(MONTHS), etos: String(year) }),
   };
 }

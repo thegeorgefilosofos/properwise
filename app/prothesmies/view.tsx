@@ -13,8 +13,9 @@ import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { grDate } from '@/lib/core/format';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
+import { organizationNode, pageNode } from '@/lib/seo/organization';
 import {
-  PROTHESMIES_PATH, deadlinesOfMonth, hasMonthPage, monthLabel, monthPath, shiftMonth, upcomingMonths,
+  PROTHESMIES_PATH, PROTHESMIES_UPDATED, deadlinesOfMonth, hasMonthPage, monthLabel, monthPath, shiftMonth, upcomingMonths,
 } from '@/lib/seo/prothesmies';
 import { PublicHeader, PublicFooter, JsonLd, ToolCta, WRAP, WRAP_PAD } from '../PublicChrome';
 import { MonthDeadlines, isEnfiaInstalment } from './MonthDeadlines';
@@ -32,14 +33,17 @@ export function prothesmiesJsonLd({ name, description, path, months, crumbs }: {
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      organizationNode(),
       {
-        '@type': 'CollectionPage', name, description, url: siteUrl(path), inLanguage: 'el',
+        ...pageNode('CollectionPage', siteUrl(path), 'el'), name, description, dateModified: PROTHESMIES_UPDATED,
+        // ΟΙ ΕΠΙΣΗΜΕΣ ΠΗΓΕΣ ΣΤΟ `citation`, ΟΧΙ ΣΤΟ `url` ΤΗΣ ΛΙΣΤΑΣ (30/12/2026): το `ListItem.url`
+        // είναι σελίδα του ιστότοπου· εδώ έδειχνε σε aade.gr, με την ίδια διεύθυνση σε πολλές γραμμές.
+        citation: [...new Set(items.map(d => d.obligation.official_url))],
         mainEntity: {
           '@type': 'ItemList',
           itemListElement: items.map((d, i) => ({
             '@type': 'ListItem', position: i + 1,
             name: `${grDate(d.obligation.date)} · ${d.obligation.title}`,
-            url: d.obligation.official_url,
           })),
         },
       },

@@ -24,6 +24,7 @@ import { hy } from '@/components/Hyphen';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { EnfiaCalculator } from './EnfiaCalculator';
+import { EnfiaAnswers } from './Answers';
 import { smallSettlementRelief } from '@/lib/tools/enfiaRelief';
 import { PAGE_UPDATED, limitsChecked } from '../pageUpdated';
 import { ENFIA_AGE_BANDS, ENFIA_PRE_YEAR, ENFIA_CENTURY_YEARS, ENFIA_REDUCTIONS, ENFIA_SURCHARGE_THRESHOLD, ENFIA_ZONE_TAX, ENFIA_WEALTH_REDUCTION, enfiaOldBuildingYears } from '@/lib/billing/enfia';
@@ -42,12 +43,12 @@ import { SPEC } from './spec';
 // την 1.1.2027 ο τίτλος στη Google θα έλεγε 2026 πάνω από πίνακα του 2027.
 // CTR 13.11.2026: 4,2% σε θέση 7,7 (Search Console, τρίμηνο). Ο τίτλος λέει τι
 // παίρνεις αμέσως· η περιγραφή έχει κι αυτή τη χρονιά του τίτλου.
-const titleFor = (year: number) => `Υπολογισμός ΕΝΦΙΑ ${year}: άμεσο αποτέλεσμα, χωρίς εγγραφή`;
+const titleFor = (year: number) => `Υπολογισμός ΕΝΦΙΑ ${year}: πόσο πληρώνεις ανά ακίνητο`;
 // Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): ο τύπος και το εύρος του φόρου ζώνης,
 // από τις ίδιες σταθερές με τη σύντομη απάντηση πιο κάτω.
 const descFor = (year: number) =>
-  `Ο ΕΝΦΙΑ ${year}: τετραγωνικά επί φόρο ζώνης ${ZONE_RANGE}/τ.μ., επί συντελεστές ορόφου και παλαιότητας, `
-  + `μείον έως ${WEALTH_MAX}. Αμέσως, χωρίς εγγραφή.`;
+  `Υπολόγισε τον ΕΝΦΙΑ ${year} με τετραγωνικά, ζώνη, όροφο και παλαιότητα. `
+  + `Ο φόρος είναι ${ZONE_RANGE} ανά τ.μ., με μείωση έως ${WEALTH_MAX}.`;
 const PATH = '/ypologismos-enfia';
 const URL = siteUrl(PATH);
 
@@ -212,6 +213,8 @@ export default function Page() {
         <ToolRead quick={QUICK} glance={GLANCE}
           foot={'Πηγή: ν.\u00a05219/2025 (ΦΕΚ\u00a0Α΄\u00a0130/2025)'}
           link={{ href: '/odigos/pos-ypologizetai-o-enfia', label: 'Ο οδηγός του ΕΝΦΙΑ' }}>
+
+          <EnfiaAnswers year={year} />
 
         {/* ΤΑ ΔΥΟ ΠΑΡΑΔΕΙΓΜΑΤΑ ΜΕΤΑΚΟΜΙΣΑΝ ΣΤΟΝ ΟΔΗΓΟ (10/12/2026, κριτική
             σχεδίασης): ο υπολογιστής κρατά τη φόρμα και το αποτέλεσμα. Ζουν στο

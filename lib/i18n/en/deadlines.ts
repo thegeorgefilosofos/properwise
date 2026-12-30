@@ -35,14 +35,18 @@ function topicsOf(rows: readonly MonthDeadline[]): string {
 
 export const DEADLINES_EN = {
   hub: 'Tax deadlines for property owners in Greece',
-  title: (a: string, b: string) => `Greek property tax deadlines: ${a} and ${b}`,
+  // Η χρονιά μία φορά όταν είναι ίδια: με δύο, Σεπτέμβριος και Οκτώβριος κόβονταν στη Google.
+  title: (a: string, b: string) => `Greek property tax deadlines: ${a.slice(-4) === b.slice(-4) ? a.slice(0, -5) : a} and ${b}`,
   description: (n: number, a: string, b: string) =>
-    `The ${n} deadlines for property owners in Greece in ${a} and ${b}: ENFIA, short-term rentals and tax returns, each with its official source.`,
+    `The ${n} deadlines for property owners in Greece in ${a} and ${b}, with the date, who it applies to and the official source.`,
   intro: 'What falls due this month and next for anyone who owns property in Greece: ENFIA (the annual property tax), tax returns and, for short-term rentals, the monthly obligations. Dates come from the app’s tax calendar, with the official source next to each. AADE is the Greek tax authority and myAADE is its online portal.',
   // Η ΣΕΛΙΔΑ ΕΝΟΣ ΜΗΝΑ (/en/tax-deadlines/2027-01), το ζεύγος του /prothesmies/2027-01.
   monthTitle: (m: string) => `Greek property tax deadlines in ${m}`,
-  monthDescription: (rows: readonly MonthDeadline[], m: string) =>
-    `${rows.length === 1 ? 'The one deadline' : `The ${rows.length} deadlines`} for property owners in Greece in ${m}, covering ${topicsOf(rows)}. Each with its official source.`,
+  monthDescription: (rows: readonly MonthDeadline[], m: string) => {
+    const t = topicsOf(rows), n = rows.length;
+    return `Property owners in Greece have ${n === 1 ? 'one deadline' : `${n} deadlines`} in ${m}${/,| and /.test(t) || n === 1 ? ': ' : n === 2 ? ', both for ' : ', all for '}${t}. `
+      + (t.includes(',') ? 'See dates and sources.' : 'See when each is due and who it applies to.');
+  },
   monthIntro: (m: string, past: boolean) =>
     `What ${past ? 'fell' : 'falls'} due in ${m} for anyone who owns property in Greece, in date order. ENFIA is the annual property tax and AADE is the tax authority. The dates come from the app’s tax calendar, with the official source next to each.`,
   ahead: 'Coming months', nowAndNext: 'This month and next',

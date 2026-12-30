@@ -55,8 +55,8 @@ export const RENO_EN = {
 export const RENO_PAGE_EN = {
   title: `Greek renovation tax credit calculator: up to ${f.feWhole(RENO_39B_CAP)}`,
   h1: 'Greek renovation tax credit: how much it cuts income tax',
-  description: `Renovation work cuts your Greek income tax by what you spend, up to ${f.feWhole(RENO_39B_CAP)} over ${YEARS} years `
-    + `(${f.feWhole(RENO_39B_PER_YEAR)} a year), with materials up to ${SHARE} of services. No sign-up.`,
+  description: `See how much a renovation cuts your Greek income tax: up to ${f.feWhole(RENO_39B_CAP)} over ${YEARS} years, or `
+    + `${f.feWhole(RENO_39B_PER_YEAR)} a year. Materials count for up to ${SHARE} of services.`,
   lede: `Greek income tax falls by what you spend on renovation services, up to ${f.feWhole(RENO_39B_CAP)} over ${YEARS} years, under Article 39B of the Income Tax Code.`,
   ctaTitle: 'Keep the invoices where you can find them.',
   ctaBody: 'PROPERWISE keeps renovation invoices with the property and reminds you which year’s credit is coming up.',

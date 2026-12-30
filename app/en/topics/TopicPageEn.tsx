@@ -52,6 +52,8 @@ import { ruleRows } from '../../thema/rules';
 import { hubUpdated } from '../../thema/hubDates';
 import { hubPath, HUBS, METHOD_PATH, TENANTS_SLUG, hubBySlug, type TopicHub } from '../../thema/hubs';
 import { Month } from '../tax-deadlines/shell';
+import { HubTable } from '../../thema/HubTable';
+import { enfiaFlat, FLAT } from '../../ypologismos-enfia/seo';
 
 const f = fmtFor('en');
 const HOME = ['/en', 'Home', 'Breadcrumb'] as const;
@@ -209,6 +211,12 @@ const COPY: Record<string, TopicBody> = {
         link: { href: en('/odigos/pos-ypologizetai-o-enfia'), label: 'The guide to how ENFIA is calculated' },
       },
       {
+        q: 'How much is ENFIA on an 80 m² apartment?',
+        a: `About ${f.fe(enfiaFlat(80, 1_200, ENFIA_YEAR))} for ${ENFIA_YEAR}, with a zone price of ${f.feWhole(1_200)} per m², on the second floor, ${FLAT.years} years old and with no other property. `
+          + `With a zone price of ${f.feWhole(3_000)} the same apartment pays ${f.fe(enfiaFlat(80, 3_000, ENFIA_YEAR))}.`,
+        link: { href: en('/ypologismos-enfia'), label: 'Work it out for your property' },
+      },
+      {
         q: `In how many installments is ENFIA ${ENFIA_YEAR} paid?`,
         a: `In one go or in ${ENFIA_RULE} ${ENFIA_DATES}`,
         link: { href: en('/odigos/enfia-2026-pliromi-doseis-pistopoiitiko'), label: 'The guide to payment, installments and the certificate' },
@@ -255,12 +263,6 @@ const COPY: Record<string, TopicBody> = {
         q: 'What is the fine for a short-term rental without an AMA?',
         a: `The fine is ${STR_FINE_SHORT_EN}. In the zones of the freeze it is higher: ${STR_ZONE_FINE_EN}`,
         link: { href: en('/odigos/vraxyxronia-ama-prodiagrafes-2026'), label: 'All the fines for short-term rentals' },
-      },
-      {
-        q: 'How much is the resilience fee per night?',
-        a: `For a short-term rental apartment or a detached house up to ${SQM} m²: ${eur(LEVY.small.high)} from April to October and ${eur(LEVY.small.low)} from November to March. `
-          + `For a detached house over ${SQM} m²: ${eur(LEVY.large.high)} and ${eur(LEVY.large.low)}. The guest pays it. The host collects it and pays it over to AADE.`,
-        link: { href: en('/odigos/airbnb-takk-2026'), label: 'The Airbnb tax guide' },
       },
       {
         q: 'How is short-term rental income taxed?',
@@ -478,6 +480,8 @@ export function TopicPageEn({ slug }: { slug: string }) {
           <CardGrid items={[...guides, ...tools]} />
         </Section>
 
+        <HubTable slug={slug} locale="en" />
+
         {c.extra && (
           <Section id={c.extra.id} over={c.extra.over} title={c.extra.title}>
             <div style={{ display: 'grid', gap: T.sp.md }}>{c.extra.body}</div>
@@ -487,7 +491,7 @@ export function TopicPageEn({ slug }: { slug: string }) {
         {month ? (
           <div className="th-split">
             <div>{legal}{faq}</div>
-            <Section id="deadlines" over="Deadlines" title="What is due next">
+            <Section id="deadlines" over="Deadlines" title="What is due next?">
               <Month month={month} today={athensToday()} heading="h3" linkTitle flush />
               <p style={{ margin: `${T.sp.sm}px 0 0`, fontSize: 15 }}>
                 <Link href={en(PROTHESMIES_PATH)} className="lp-link po-tap" style={TAP_LINK}>All deadlines, month by month</Link>

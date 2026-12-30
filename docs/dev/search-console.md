@@ -46,6 +46,19 @@
 5. **Σύνδεση με Analytics, αν υπάρχει.** Δεν είναι απαραίτητο· η Search Console
    στέκεται μόνη της.
 
+## Το Bing, από την ίδια εγγραφή
+
+Το Bing τροφοδοτεί το Copilot. Δεν θέλει δεύτερη επαλήθευση:
+
+1. **bing.com/webmasters** · «Import from Google Search Console» · διάλεξε το
+   `properwise.gr`. Έρχονται μαζί η επαλήθευση και ο χάρτης.
+2. «Sitemaps» · επιβεβαίωσε ότι υπάρχει το `https://properwise.gr/sitemap.xml`.
+3. Μετά από δημοσίευση με νέες ή αλλαγμένες σελίδες: `node scripts/indexnow.mjs --live --send`.
+   Χωρίς `--send` τυπώνει το αίτημα και δεν στέλνει τίποτα.
+
+Χωρίς εισαγωγή, η επαλήθευση γίνεται με την ετικέτα `msvalidate.01` από τη
+μεταβλητή `NEXT_PUBLIC_BING_SITE_VERIFICATION` (`app/layout.tsx`).
+
 ## Τι να ελέγχεις μετά
 
 - **Κάλυψη**: κάθε σελίδα του sitemap πρέπει να είναι «Ευρετηριασμένη». Ό,τι δεν

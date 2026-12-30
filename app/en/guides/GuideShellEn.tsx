@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
-import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
+import { organizationNode, ORG_REF, WEBSITE_ID, shareImageNode } from '@/lib/seo/organization';
 import { fmtFor } from '@/lib/core/format';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { GUIDE_SHELL_EN as S, enGuides } from '@/lib/i18n/en/guides';
@@ -83,7 +83,7 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
           organizationNode(),
           {
             // Ταυτότητα του άρθρου, όπως στους ελληνικούς οδηγούς (app/jsonLdNodes.test.ts).
-            '@type': 'Article', '@id': `${siteUrl(path)}#article`, url: siteUrl(path), headline: h1, description, inLanguage: 'en', image: siteUrl(shareImage(share).url),
+            '@type': 'Article', '@id': `${siteUrl(path)}#article`, url: siteUrl(path), headline: h1, description, inLanguage: 'en', image: shareImageNode(siteUrl(shareImage(share).url)),
             datePublished: guide.published, dateModified: guide.updated, mainEntityOfPage: siteUrl(path),
             isPartOf: { '@id': WEBSITE_ID }, author: ORG_REF, publisher: ORG_REF,
             about: { '@type': 'Thing', name: about },

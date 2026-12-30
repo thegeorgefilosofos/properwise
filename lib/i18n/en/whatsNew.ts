@@ -26,8 +26,8 @@ export function whatsNewWords(verified: boolean): NeaWords {
     path: WHATS_NEW_PATH,
     label: 'What’s new',
     title: `What’s new on ${PRODUCT_NAME}: MCP and myDATA`,
-    desc: `Property calculations inside Claude and ChatGPT: ${MCP_TOOLS.length} tools and a source with every answer. `
-      + 'Plus a direct connection to myDATA, AADE’s electronic books.',
+    desc: `Run Greek property calculations inside Claude and ChatGPT, with ${MCP_TOOLS.length} tools and a source in every answer. `
+      + 'You can also connect myDATA.',
     listName: `What’s new on ${PRODUCT_NAME}`,
     h1: 'Your Greek property inside ChatGPT and Claude.',
     sub: `You ask and ${PRODUCT_NAME} answers ${sourceWordsEn(verified)}.`,

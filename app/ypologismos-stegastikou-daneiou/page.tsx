@@ -49,6 +49,7 @@ import { ToolLedger } from '../ToolParts';
 import { PAGE_UPDATED } from '../pageUpdated';
 import { guideAt } from '../odigos/guides';
 import { MortgageCalculator } from './MortgageCalculator';
+import { LoanAnswers } from './Answers';
 import { shownPlan } from './shownPlan';
 import { levyFaq, OWN_FUNDS_FAQ } from './extraFaq';
 import { readMortgageMarket } from './marketRates';
@@ -265,6 +266,8 @@ export default async function Page() {
         <ToolSources kind="loan" checked={null} updated={PAGE_UPDATED[PATH]} />
 
         <ToolRead quick={QUICK} link={{ href: SPITI_GUIDE.href, label: `Ο οδηγός: ${SPITI_GUIDE.title}` }}>
+
+          <LoanAnswers rate={EX.rate} />
 
         {/* ── «ΔΙΚΑΙΟΥΜΑΙ ΤΟ ΣΠΙΤΙ ΜΟΥ ΙΙΙ;» (22/12/2026) ───────────────────────
             Τα κριτήρια της ΚΥΑ 214590 ΕΞ 2026 με τα στοιχεία του επισκέπτη, ένα

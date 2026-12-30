@@ -72,7 +72,7 @@ const WITHDRAW_CONFIRM_EN = 'Confirm withdrawal';
 export const TERMS_EN = {
   title: 'Terms of use',
   metaTitle: 'Terms of use · PROPERWISE',
-  description: `The terms of a PROPERWISE subscription: prices, the ${TRIAL_DAYS}-day trial, withdrawal, cancellation and your rights.`,
+  description: `Read the terms of a PROPERWISE subscription: prices, the ${TRIAL_DAYS}-day trial, withdrawal, cancellation and your rights as a subscriber.`,
   intro: 'By creating an account you enter into a contract with us and accept these Terms. They are written as simply as possible, with respect for your rights as a consumer. We suggest you read them before you start.',
 };
 

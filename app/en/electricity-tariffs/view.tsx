@@ -6,13 +6,14 @@ import { athensToday } from '@/lib/core/time';
 import { fmtFor } from '@/lib/core/format';
 import { TARIFFS_MAX_AGE_DAYS, TARIFFS_VERIFIED } from '@/lib/energy/catalogue';
 import { ETMEAR, ELECTRICITY_VAT_PCT } from '@/lib/energy/tariff';
-import { POWER_MONTH_EN, POWER_PAGE_EN, powerFaqEn } from '@/lib/i18n/en/tools/power';
+import { POWER_EN, POWER_MONTH_EN, POWER_PAGE_EN, powerFaqEn } from '@/lib/i18n/en/tools/power';
 import { enToolLabel } from '@/lib/i18n/en/tools';
 import { SectionHead, ToolCta } from '../../PublicChrome';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
 import { ToolPageEn } from '../ToolPageEn';
+import { PowerAnswers } from '../../sygkrisi-timologion-revmatos/Answers';
 import { PowerCompare, PowerEn } from '../lazy';
 
 // Η σύγκριση τιμολογίων ρεύματος στα αγγλικά: ο ίδιος κατάλογος, ο ίδιος
@@ -48,7 +49,7 @@ export default function Page() {
     { k: 'Network charges', v: 'same for every supplier' },
   ];
   return (
-    <ToolPageEn quick={quick} glance={glance} foot="Source: RAAEY, energycost.gr" path={PATH} name={D.h1} label={enToolLabel(EL)} description={D.description}
+    <ToolPageEn answers={<PowerAnswers today={athensToday()} en={{ month: POWER_MONTH_EN, colour: POWER_EN.colour }} locale="en" />} quick={quick} glance={glance} foot="Source: RAAEY, energycost.gr" path={PATH} name={D.h1} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede} sources={{ kind: 'power', checked: PAGE_UPDATED[EL] }} faq={faq}
       after={
         <section className="po-tool-more" style={MORE}>

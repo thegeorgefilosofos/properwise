@@ -15,6 +15,7 @@ import { shareImage } from '../../../og/share';
 import { EXT } from '../../../odigos/GuideDoc';
 import type { GlanceFact } from '../../../odigos/GuideParts';
 import { GuideShellEn, type EnFaq, type EnSection } from '../GuideShellEn';
+import { AnswerGrid } from '../../../AnswerTable';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο οδηγός «Ε9: τι είναι και πότε υποβάλλεται» στα αγγλικά
@@ -109,11 +110,12 @@ const SECTIONS: readonly EnSection[] = [
     body: <>
       <p className="lg-p">{`You file it once, for the year you first acquire a right in property. After that you file it for every change: a purchase, a sale, a parental gift, a donation, an inheritance, or a usufruct being created or ended. A change is declared by ${BY} of the following year, that day included (Article 2(2), (3) and (8)).`}</p>
       <p className="lg-p"><strong style={STRONG}>Example.</strong>{` For a purchase on ${longDateEn(EX_BUY)}, the E9 for the change is filed by ${longDateEn(EX_DUE)}, because ${BY} falls on a Sunday.`}</p>
-      <ul className="lg-ul">
-        <li><strong style={STRONG}>With a deed.</strong>{` The notary, the public official who draws up property deeds, files the declaration within ${E9.notaryDays}\u00a0days, unless the parties expressly state that they will file it themselves. A notary who fails to do so is fined ${f.feWhole(E9.notaryFine)} (Article 2(6)).`}</li>
-        <li><strong style={STRONG}>With an inheritance.</strong>{` If the period for renouncing the inheritance has not ended by ${BY}, the declaration is filed by the last working day of the month after that period ends (Article 2(8)).`}</li>
-        <li><strong style={STRONG}>Before a sale or a parental gift.</strong>{' The person transferring the property updates its details in the system before the transfer, donation or parental gift tax return is filed. The same applies before an inheritance tax return (Article 2(11)).'}</li>
-      </ul>
+      <AnswerGrid text caption="Who files form E9, and when" head={['Case', 'Who files', 'When']} rows={[
+        ['Purchase or other deed', 'The notary, who draws up the deed, unless you expressly state that you will file it yourself', `Within ${E9.notaryDays}\u00a0days (Article 2(6))`],
+        ['Inheritance', 'The heir', `By ${BY}. If the period for renouncing has not ended by then, by the last working day of the month after it ends (Article 2(8))`],
+        ['Before a sale, donation or parental gift', 'The person transferring the property', 'Before the tax return for the transfer (Article 2(11))'],
+      ]} />
+      <p className="lg-p">{`A notary who fails to file it is fined ${f.feWhole(E9.notaryFine)}. The property’s details are also updated before an inheritance tax return.`}</p>
     </>,
   },
   {

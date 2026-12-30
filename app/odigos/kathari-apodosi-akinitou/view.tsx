@@ -22,7 +22,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
 import { siteUrl, PRODUCT_NAME } from '@/lib/core/site';
-import { fe, fp, feWhole, fn, grDateOf } from '@/lib/core/format';
+import { fe, fp, feWhole, fn, grDateOf, feSigned } from '@/lib/core/format';
 import {
   FIRST_YEAR_NEW_BRACKETS, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, rentalBracketsForYear,
   DEPOSIT_INTEREST_WITHHOLDING_RATE,
@@ -40,14 +40,15 @@ import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer, GuideNext,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
+import { AnswerGrid } from '../../AnswerTable';
 
 const H1 = 'Καθαρή απόδοση ακινήτου: τι μένει μετά από φόρους και έξοδα';
 const TITLE = H1;
 // Κάτω από 160 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει.
 // Η επιφύλαξη «ενδεικτικός» μένει στο σώμα της σελίδας.
 const DESC =
-  'Καθαρή απόδοση ακινήτου: από τη μεικτή απόδοση αφαιρούνται ο φόρος στο πραγματικό '
-  + 'κλιμάκιο, ο ΕΝΦΙΑ και οι δαπάνες. Με παράδειγμα σε ευρώ και πηγές.';
+  'Από τη μεικτή απόδοση αφαιρούνται ο φόρος στο κλιμάκιό σου, ο ΕΝΦΙΑ και οι δαπάνες. '
+  + 'Δες τι μένει καθαρά, με παράδειγμα σε ευρώ και πηγές.';
 const GUIDE = guideAt('/odigos/kathari-apodosi-akinitou');
 const URL = siteUrl(GUIDE.href);
 
@@ -225,19 +226,20 @@ export default function Page() {
         <p className="lg-p">
           {`Διαμέρισμα ${fn(EX_ENFIA_INPUT.sqm)} τ.μ. αξίας ${feWhole(EX_VALUE)} (τιμή ζώνης ${feWhole(EX_ENFIA_INPUT.zonePrice)}/τ.μ., ${EX_ENFIA_INPUT.years} ετών, ${ENFIA_FLOOR_LABEL[EX_ENFIA_INPUT.floor].toLowerCase()}), με μηνιαίο μίσθωμα ${feWhole(EX_MONTHLY)} όλο τον χρόνο, ΕΝΦΙΑ ${fe(EX_ENFIA)} (όπως τον βγάζει ο `}
           <Link href="/ypologismos-enfia" className="lp-link" style={LINK_STYLE}>υπολογισμός ΕΝΦΙΑ</Link>
-          {`) και δαπάνες ${feWhole(EX_EXPENSES)}. Πρώτα υπολογίζεται ο φόρος:`}
+          {`) και δαπάνες ${feWhole(EX_EXPENSES)}: μένουν ${fe(BASE.net)} τον χρόνο, δηλαδή καθαρή απόδοση ${pctOf(BASE.netYield)}.`}
         </p>
-        <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Ακαθάριστα ενοίκια:'}</strong>{` ${feWhole(EX_MONTHLY)} × 12 = ${feWhole(BASE.gross)}.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Τεκμαρτή έκπτωση ${DEDUCTION}:`}</strong>{` −${feWhole(BASE.deduction)}, οπότε φορολογητέο ${feWhole(BASE.taxable)}.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Φόρος, ως μοναδικό εισόδημα από ακίνητα (κλιμάκιο ${ratePct(BASE.marginal)}):`}</strong>{` ${fn(BASE.taxable)} × ${ratePct(BASE.marginal)} = ${feWhole(BASE.tax)}.`}</li>
-        </ul>
-        <p className="lg-p">{'Μετά υπολογίζονται τα καθαρά:'}</p>
-        <ul className="lg-ul">
-          <li>{`${fe(BASE.gross)} − ${fe(BASE.tax)} (φόρος) − ${fe(BASE.enfia)} (ΕΝΦΙΑ) − ${fe(BASE.expenses)} (δαπάνες) = `}<strong style={{ color: 'var(--text-primary)' }}>{`${fe(BASE.net)} καθαρά.`}</strong></li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Μεικτή απόδοση:'}</strong>{` ${fn(BASE.gross)} / ${fn(EX_VALUE)} = ${pctOf(BASE.grossYield)}.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Καθαρή απόδοση: ${fn(BASE.net)} / ${fn(EX_VALUE)} = ${pctOf(BASE.netYield)}.`}</strong>{` Η διαφορά από τη μεικτή είναι ${GAP} ποσοστιαίες μονάδες.`}</li>
-        </ul>
+        <AnswerGrid caption={`Από τη μεικτή στην καθαρή απόδοση, φόρος ${EX_YEAR}`} head={['Βήμα', 'Υπολογισμός', 'Αποτέλεσμα']} rows={[
+          ['Ετήσιο ενοίκιο', `${feWhole(EX_MONTHLY)} × 12`, fe(BASE.gross)],
+          [`Τεκμαρτή έκπτωση ${DEDUCTION}`, `${feWhole(BASE.gross)} × ${DEDUCTION}`, feSigned(-BASE.deduction)],
+          ['Φορολογητέο', 'ενοίκιο μείον έκπτωση', fe(BASE.taxable)],
+          ['Φόρος εισοδήματος', `${feWhole(BASE.taxable)} × ${ratePct(BASE.marginal)}`, feSigned(-BASE.tax)],
+          ['ΕΝΦΙΑ', 'από τον υπολογισμό ΕΝΦΙΑ', feSigned(-BASE.enfia)],
+          ['Δαπάνες', 'παραδοχή του παραδείγματος', feSigned(-BASE.expenses)],
+          ['Μένουν τον χρόνο', 'ενοίκιο μείον φόρο, ΕΝΦΙΑ και δαπάνες', fe(BASE.net)],
+          ['Μεικτή απόδοση', `${fn(BASE.gross)} / ${fn(EX_VALUE)}`, pctOf(BASE.grossYield)],
+          ['Καθαρή απόδοση', `${fn(BASE.net)} / ${fn(EX_VALUE)}`, pctOf(BASE.netYield)],
+        ]} />
+        <p className="lg-p">{`Η διαφορά της καθαρής από τη μεικτή είναι ${GAP} ποσοστιαίες μονάδες. Ο φόρος υποθέτει ότι το διαμέρισμα είναι το μοναδικό εισόδημα από ακίνητα.`}</p>
 
         {/* Οριακός φόρος. ΑΚΑΘΑΡΙΣΤΑ ΚΑΙ ΦΟΡΟΛΟΓΗΤΕΑ, ΡΗΤΑ. Το «12.000€ από άλλα
             ακίνητα» δεν έλεγε ποιο από τα δύο· όποιος το διάβαζε ως φορολογητέο

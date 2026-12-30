@@ -17,6 +17,7 @@ import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 // Ο κανόνας ΑΜΑ διαβάζεται εδώ στον server και περνά στον υπολογιστή ως δεδομένα.
 const AMA_RULE = REGULATORY_UPDATES_2026.find(u => u.id === 'ama-red-zones');
 import { ToolPageEn } from '../ToolPageEn';
+import { ShortAnswers } from '../../vraxyxronia-i-makroxronia/Answers';
 import { compareShortVsLong, shortVsLongInput } from '@/lib/tools/shortVsLong';
 import { fmtFor } from '@/lib/core/format';
 import { SPEC } from '../../vraxyxronia-i-makroxronia/spec';
@@ -76,7 +77,7 @@ export default function Page() {
     </>
   );
   return (
-    <ToolPageEn quick={QUICK} glance={GLANCE} after={after} guide={{ href: '/en/guides/airbnb-tax-greece-2026', label: 'The guide: Airbnb tax in Greece' }}
+    <ToolPageEn answers={<ShortAnswers locale="en" />} quick={QUICK} glance={GLANCE} after={after} guide={{ href: '/en/guides/airbnb-tax-greece-2026', label: 'The guide: Airbnb tax in Greece' }}
       path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede} lawYear={athensParts().year}
       sources={{ kind: 'short', checked: limitsChecked(EL), updated: PAGE_UPDATED[EL] }} faq={faq}>

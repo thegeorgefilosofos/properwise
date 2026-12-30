@@ -46,8 +46,9 @@ const H1 = `${SPITI_MOU_3.name}: δικαιούχοι, όροι και τι αλ
 // Τίτλος αναζήτησης 50–60 χαρακτήρων (23/12/2026): το H1 μόνο του ήταν 46.
 const TITLE = `${SPITI_MOU_3.name}: δικαιούχοι, όροι, δάνειο και τι αλλάζει`;
 // Κάτω από 160 χαρακτήρες.
-const DESC = `${SPITI_MOU_3.name} με την ΚΥΑ ${SPITI_MOU_3_KYA.number}: ηλικία έως ${K3.ageMax.value}, δάνειο έως `
-  + `${feWhole(K3.maxAmount.value)} για κατοικία έως ${feWhole(K3.maxPropertyValue.value)}, όρια εισοδήματος και τι αλλάζει από το ${NAME_2}.`;
+const DESC =
+  `Το ${SPITI_MOU_3.name} δίνει δάνειο έως ${feWhole(K3.maxAmount.value)} για κατοικία έως ${feWhole(K3.maxPropertyValue.value)}, `
+  + `σε ηλικίες έως ${K3.ageMax.value}. Δες τα όρια εισοδήματος και τι αλλάζει από το ${NAME_2}.`;
 // Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (22/12/2026), 40 με 60 λέξεις, από τους όρους της ΚΥΑ
 // (lib/loans/spitiMou3.ts), ίδιους με τον υπολογιστή και τη Νόα.
 const QUICK = `Το «${SPITI_MOU_3.name}» δίνει στεγαστικό με κρατική στήριξη σε όσους είναι ${K3.ageMin.value} έως ${K3.ageMax.value}\u00a0ετών, `

@@ -12,6 +12,7 @@ import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
 import { RenoCalculator } from '../lazy';
 import { ToolPageEn } from '../ToolPageEn';
+import { RenoAnswers } from '../../ypologismos-ekptosis-anakainisis/Answers';
 import RenoEn from './en';
 
 // Η έκπτωση φόρου ανακαίνισης στα αγγλικά: ο ίδιος υπολογιστής, οι ίδιες πηγές
@@ -30,7 +31,7 @@ export function generateMetadata(): Metadata {
 
 export default function Page() {
   return (
-    <ToolPageEn quick={D.quick} glance={D.glance} guide={{ href: '/en/guides/renovation-tax-credit-greece', label: 'The guide: Greek renovation tax credit' }}
+    <ToolPageEn answers={<RenoAnswers locale="en" />} quick={D.quick} glance={D.glance} guide={{ href: '/en/guides/renovation-tax-credit-greece', label: 'The guide: Greek renovation tax credit' }}
       path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede} lawYear={athensParts().year}
       sources={{ kind: 'reno', checked: regulated('renovation-39b').checkedAt, updated: PAGE_UPDATED[EL] }} faq={renoFaqEn()}

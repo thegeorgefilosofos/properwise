@@ -14,6 +14,7 @@ import { longDateEn } from '@/lib/i18n/en/dates';
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
+import { AnswerGrid } from '../../../AnswerTable';
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 
@@ -26,7 +27,7 @@ const pctOf = (r: number | null) => f.fp((r ?? 0) * 100);
 const rate = (r: number) => f.fpRate(r * 100);
 
 const H1 = 'Net rental yield in Greece: what is left after tax and costs';
-const DESC = 'Gross versus net rental yield on a Greek property: income tax at the owner’s own bracket, ENFIA and running costs, with a worked example in euros.';
+const DESC = 'See what is left of the rent on a Greek property after income tax at your own bracket, ENFIA and running costs, with a worked example in euros.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-net-yield') });
@@ -111,17 +112,18 @@ export default function Page() {
       id: 'example', over: '2. Example', title: 'How do you calculate net yield? A worked example',
       body: <>
         <p className="lg-p">{`An apartment of ${f.fn(EX_ENFIA_INPUT.sqm)} m² worth ${f.feWhole(EX_VALUE)} (zone price ${f.feWhole(EX_ENFIA_INPUT.zonePrice)}/m², ${EX_ENFIA_INPUT.years} years old, ${ENFIA_FLOOR_EN[EX_ENFIA_INPUT.floor]}), let for ${f.feWhole(EX_MONTHLY)} a month all year. ENFIA is ${f.fe(EX_ENFIA)}, as the `}<Link href="/en/enfia-calculator" className="lp-link" style={LINK}>ENFIA calculator</Link>{` gives it, and expenses are ${f.feWhole(EX_EXPENSES)}. The ${FIRST_YEAR_NEW_BRACKETS} brackets apply and the rent is paid through a bank. First, the tax:`}</p>
-        <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>Gross rent:</strong>{` ${f.feWhole(EX_MONTHLY)} × 12 = ${f.feWhole(BASE.gross)}.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Standard deduction ${DEDUCTION}:`}</strong>{` −${f.feWhole(BASE.deduction)}, so taxable income is ${f.feWhole(BASE.taxable)}.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Tax, as the only rental income (bracket ${rate(BASE.marginal)}):`}</strong>{` ${f.fn(BASE.taxable)} × ${rate(BASE.marginal)} = ${f.feWhole(BASE.tax)}.`}</li>
-        </ul>
-        <p className="lg-p">Then, what is left:</p>
-        <ul className="lg-ul">
-          <li>{`${f.fe(BASE.gross)} − ${f.fe(BASE.tax)} (tax) − ${f.fe(BASE.enfia)} (ENFIA) − ${f.fe(BASE.expenses)} (expenses) = `}<strong style={{ color: 'var(--text-primary)' }}>{`${f.fe(BASE.net)} net.`}</strong></li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>Gross yield:</strong>{` ${f.fn(BASE.gross)} / ${f.fn(EX_VALUE)} = ${pctOf(BASE.grossYield)}.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Net yield: ${f.fn(BASE.net)} / ${f.fn(EX_VALUE)} = ${pctOf(BASE.netYield)}.`}</strong>{` A gap of ${GAP} percentage points.`}</li>
-        </ul>
+        <AnswerGrid caption="From gross to net yield" head={['Step', 'Calculation', 'Result']} rows={[
+          ['Yearly rent', `${f.feWhole(EX_MONTHLY)} × 12`, f.fe(BASE.gross)],
+          [`Standard deduction ${DEDUCTION}`, `${f.feWhole(BASE.gross)} × ${DEDUCTION}`, f.feSigned(-BASE.deduction)],
+          ['Taxable income', 'rent minus deduction', f.fe(BASE.taxable)],
+          ['Income tax', `${f.feWhole(BASE.taxable)} × ${rate(BASE.marginal)}`, f.feSigned(-BASE.tax)],
+          ['ENFIA', 'from the ENFIA calculator', f.feSigned(-BASE.enfia)],
+          ['Expenses', 'assumed for the example', f.feSigned(-BASE.expenses)],
+          ['Left each year', 'rent minus tax, ENFIA and expenses', f.fe(BASE.net)],
+          ['Gross yield', `${f.fn(BASE.gross)} / ${f.fn(EX_VALUE)}`, pctOf(BASE.grossYield)],
+          ['Net yield', `${f.fn(BASE.net)} / ${f.fn(EX_VALUE)}`, pctOf(BASE.netYield)],
+        ]} />
+        <p className="lg-p">{`Net yield is ${GAP} percentage points below gross. The tax assumes this is the owner’s only rental income.`}</p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>
           {`The tax on one property depends on your other rent. Take the same apartment and an owner who already collects ${f.feWhole(EX_OTHER_GROSS)} a year gross from other properties (${f.feWhole(OTHER_TAXABLE)} taxable). Most of this rent now falls in the ${rate(STACKED_MAIN.rate)} bracket: ${STACKED_SPLIT}. The tax is ${f.feWhole(STACKED.tax)} instead of ${f.feWhole(BASE.tax)}. What is left drops to ${f.feWhole(STACKED.net)} and the net yield to ${pctOf(STACKED.netYield)}. That is why two owners of identical properties keep different amounts.`}
         </div>

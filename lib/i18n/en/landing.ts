@@ -33,8 +33,8 @@ export const LANDING_EN = {
   // ίδιος με τον ελληνικό. Ο `title` μένει για την καρτέλα και την αναζήτηση.
   titleLines: HOME_HERO.en.h1,
   description:
-    'Rent, expenses, ENFIA, form E2 and tax deadlines for every property in Greece, with the source next to every amount. '
-    + 'Scan a bill and approve the entry.',
+    'Keep rent, expenses, ENFIA, form E2 and tax deadlines for every property in Greece in one place, '
+    + 'with the source next to every amount.',
   appLanguage: APP_LANGUAGE_EN,
 };
 

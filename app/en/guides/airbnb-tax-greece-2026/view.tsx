@@ -76,7 +76,8 @@ const LEVY_LABEL: Record<ClimateLevyCategory, string> = {
 
 const H1 = `Airbnb tax in Greece in ${FIRST_YEAR_NEW_BRACKETS}: the resilience fee, income tax and local fees`;
 // Χωρίς χρονιά και ημερομηνία γραμμένες με το χέρι (έλεγχος SEO 14/12/2026).
-const DESC = `How much the climate crisis resilience fee is per night in ${FIRST_YEAR_NEW_BRACKETS}, with summer and winter rates, how it is filed on myAADE and how Airbnb income is taxed.`;
+const DESC =
+  `See the climate crisis resilience fee per night in ${FIRST_YEAR_NEW_BRACKETS}, summer and winter, how to file it on myAADE and how Airbnb income is taxed in Greece.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: `Airbnb tax in Greece ${FIRST_YEAR_NEW_BRACKETS}: resilience fee, income tax, filing`, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-airbnb-tax') });

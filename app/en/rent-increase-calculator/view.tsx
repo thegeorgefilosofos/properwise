@@ -17,6 +17,7 @@ import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
 import { AdjustCalculator } from '../lazy';
 import { ToolPageEn } from '../ToolPageEn';
+import { RaiseAnswers } from '../../anaprosarmogi-enoikiou/Answers';
 import RaiseEn from './en';
 
 // Η αναπροσαρμογή ενοικίου στα αγγλικά: ο ίδιος υπολογιστής, ο ίδιος ΔΤΚ, τα
@@ -96,7 +97,7 @@ export default function Page() {
     </section>
   );
   return (
-    <ToolPageEn quick={quick} glance={glance} after={after}
+    <ToolPageEn answers={<RaiseAnswers month={monthEn(RENT_INDEX_LATEST)} locale="en" />} quick={quick} glance={glance} after={after}
       foot={`ELSTAT ${f.date(CPI_CONFIRMED_AT)}\u00a0·\u00a0${COMMERCIAL_RENT_CAPS.map(c => lawEn(c.law)).join(' and ')}`} guide={{ href: '/en/guides/commercial-rent-cap-greece-2026', label: 'The guide: Greece’s commercial rent cap' }}
       path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description(CAP_PCT, CAP_YEAR)}
       h1={D.h1} lede={D.lede(CAP_PCT)}

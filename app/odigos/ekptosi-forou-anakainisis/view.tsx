@@ -77,8 +77,8 @@ const WINDOW_YEAR = RENO_39B_TO.slice(-4);
 const TITLE = `Έκπτωση φόρου ανακαίνισης έως ${WINDOW_YEAR}: ${CAP} σε ${RENO_39B_YEARS}\u00a0έτη`;
 // Κάτω από 160 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει.
 const DESC =
-  `Η μείωση φόρου για ανακαίνιση ισούται με τη δαπάνη, έως ${CAP} σε ${RENO_39B_YEARS} έτη, `
-  + `για δαπάνες έως ${RENO_39B_TO}. Προϋποθέσεις, υλικά, πληρωμή και παράδειγμα.`;
+  `Ο φόρος μειώνεται όσο κόστισε η ανακαίνιση, έως ${CAP} σε ${RENO_39B_YEARS}\u00a0έτη, `
+  + `για δαπάνες έως ${RENO_39B_TO}. Δες προϋποθέσεις, πληρωμή και παράδειγμα.`;
 const GUIDE = guideAt('/odigos/ekptosi-forou-anakainisis');
 const URL = siteUrl(GUIDE.href);
 

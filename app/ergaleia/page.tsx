@@ -22,12 +22,14 @@ import { siteUrl } from '@/lib/core/site';
 import { PUBLIC_TOOLS, TOOLS_HUB, type PublicTool } from '@/lib/core/publicTools';
 import { TOPICS, topicAnchor, type TopicId } from '@/lib/core/topics';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
+import { organizationNode, pageNode } from '@/lib/seo/organization';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
 import { HubSection, HubLink, type HubItem } from '../HubParts';
+import { SPITI3_LABEL, SPITI3_PATH } from '../spiti-mou-3/path';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 
-const TITLE = 'Εργαλεία για ιδιοκτήτες ακινήτων: φόρος, ΕΝΦΙΑ, δόση';
+const TITLE = 'Υπολογισμοί για ιδιοκτήτες ακινήτων: φόρος, ΕΝΦΙΑ, δόση';
 // Ο ορατός τίτλος, σύντομος (10/12/2026). Ο τίτλος της αναζήτησης κρατά τις
 // λέξεις-κλειδιά· στο H1 διαβάζονταν σαν λίστα λέξεων.
 const H1 = 'Υπολογισμοί για ιδιοκτήτες';
@@ -35,7 +37,7 @@ const H1 = 'Υπολογισμοί για ιδιοκτήτες';
 // που θα έμενε πίσω με τον επόμενο υπολογιστή.
 const DESC =
   `${PUBLIC_TOOLS.length} υπολογισμοί για ιδιοκτήτες ακινήτων, χωρίς εγγραφή: φόρος ενοικίων, ΕΝΦΙΑ, `
-  + 'βραχυχρόνια μίσθωση, στεγαστικό δάνειο, απόδοση και τιμολόγια ρεύματος.';
+  + 'έξοδα αγοράς, δόση στεγαστικού, απόδοση και τιμές ρεύματος.';
 const URL = siteUrl(TOOLS_HUB.href);
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('ergaleia') });
@@ -56,7 +58,8 @@ const LEDES: Record<TopicId, ReactNode> = {
     {guides('enfia', 'οδηγούς για τον ΕΝΦΙΑ')}.
   </>,
   agora: <>
-    Δόση, καθαρή απόδοση και κόστος ρεύματος, με τα προγράμματα «Σπίτι μου» στους{' '}
+    Δόση, καθαρή απόδοση και κόστος ρεύματος, με τον έλεγχο{' '}
+    <HubLink href={SPITI3_PATH}>«{SPITI3_LABEL}»</HubLink> και τους{' '}
     {guides('agora', 'οδηγούς για την αγορά')}.
   </>,
 };
@@ -80,12 +83,11 @@ const ORDERED = GROUPS.flatMap(g => g.tools);
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
+    organizationNode(),
     {
-      '@type': 'CollectionPage',
+      ...pageNode('CollectionPage', URL, 'el'),
       name: TITLE,
       description: DESC,
-      url: URL,
-      inLanguage: 'el',
       mainEntity: {
         '@type': 'ItemList',
         itemListElement: ORDERED.map((t, i) => ({

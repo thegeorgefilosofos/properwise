@@ -18,6 +18,7 @@ import { RentTaxCalculator } from '../lazy';
 import { LAW_5222_PDF, LAW_5246_PDF } from '../../odigos/fek';
 import { rentPageYear, rentExample } from '../../ypologismos-forou-enoikion/seo';
 import { ToolPageEn } from '../ToolPageEn';
+import { RentAnswers } from '../../ypologismos-forou-enoikion/Answers';
 import RentEn from './en';
 
 // Ο υπολογιστής φόρου ενοικίων στα αγγλικά. Ο ίδιος υπολογιστής (locale από τη
@@ -137,7 +138,7 @@ export default function Page() {
     </>
   );
   return (
-    <ToolPageEn quick={quick} glance={glance} guide={{ href: '/en/guides/greek-rental-income-tax-2026', label: 'The guide: Greek rental income tax' }}
+    <ToolPageEn answers={<RentAnswers year={year} locale="en" />} quick={quick} glance={glance} guide={{ href: '/en/guides/greek-rental-income-tax-2026', label: 'The guide: Greek rental income tax' }}
       path={PATH} name={D.title(year)} label={enToolLabel(EL)} description={D.description(year)}
       h1={D.h1(year)} lede={D.lede(deduction)} lawYear={year}
       sources={{ kind: 'rent', checked: limitsChecked(EL), updated: PAGE_UPDATED[EL] }} faq={faq} after={after}>

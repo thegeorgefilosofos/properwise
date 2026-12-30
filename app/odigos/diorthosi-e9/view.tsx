@@ -55,11 +55,12 @@ const IN_FORCE = grDate(E9_CORRECTIONS.inForceFrom);
 const UNTIL = 'το τέλος του τέταρτου μήνα από την έναρξη της παραγωγικής λειτουργίας του Μητρώου Ιδιοκτησίας και Διαχείρισης Ακινήτων';
 
 // Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ: τα έτη της ρύθμισης από τη σταθερά της.
-const DESC = `Διορθώσεις Ε9 των ετών ${YEARS_RANGE} χωρίς τόκους και πρόστιμα, για περιορισμένο χρόνο. `
-  + 'Τροποποιητική δήλωση, λάθος τετραγωνικά και τι αλλάζει στον ΕΝΦΙΑ.';
+const DESC =
+  `Διορθώνεις το Ε9 των ετών ${YEARS_RANGE} χωρίς τόκους και πρόστιμα, για περιορισμένο χρόνο. `
+  + 'Δες τα βήματα και τι αλλάζει στον ΕΝΦΙΑ.';
 
 export const metadata: Metadata = publicMetadata({
-  title: H1, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-diorthosi-e9'),
+  title: `Διόρθωση Ε9: λάθος τετραγωνικά και έτη ${YEARS_RANGE}`, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-diorthosi-e9'),
 });
 
 const BY = `${E9.changeBy.day} ${monthGen(E9.changeBy.month - 1)}`;

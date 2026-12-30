@@ -1,13 +1,16 @@
 import { GuideNext } from '../../odigos/GuideParts';
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
-import { TOPICS, topicAnchor } from '@/lib/core/topics';
+import { TOPICS, topicAnchor, type TopicId } from '@/lib/core/topics';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
+import { organizationNode, pageNode } from '@/lib/seo/organization';
 import { enTools, TOPIC_EN, type EnTool } from '@/lib/i18n/en/tools';
 import { TOOLS_HUB_EN as H } from '@/lib/i18n/en/pages';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../../PublicChrome';
-import { HubSection, type HubItem } from '../../HubParts';
+import { HubSection, HubLink, type HubItem } from '../../HubParts';
+import { SPITI3_EN_LABEL, SPITI3_EN_PATH } from '../../spiti-mou-3/path';
 import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 
@@ -19,8 +22,12 @@ const TOOLS = enTools();
 export const metadata: Metadata = publicMetadata({ title: H.title, description: H.description(TOOLS.length), url: URL, image: shareImage('en-tools') });
 
 const item = (t: EnTool): HubItem => ({ href: t.href, kicker: H.kicker, title: t.label, desc: t.desc, out: t.gives, outLabel: H.gives });
+/** Η αγορά δείχνει και τον έλεγχο κριτηρίων, όπως το /ergaleia: είχε έναν μόνο σύνδεσμο κειμένου. */
+const ledeOf = (id: TopicId): ReactNode => id === 'agora'
+  ? <>{H.ledes.agora} For the state-backed first-home loan, see <HubLink href={SPITI3_EN_PATH}>{SPITI3_EN_LABEL}</HubLink></>
+  : H.ledes[id];
 const GROUPS = [
-  ...TOPICS.map(t => ({ id: topicAnchor(t.id), title: TOPIC_EN[t.id], lede: H.ledes[t.id] as string | undefined, tools: TOOLS.filter(x => x.topic === t.id) })),
+  ...TOPICS.map(t => ({ id: topicAnchor(t.id), title: TOPIC_EN[t.id], lede: ledeOf(t.id), tools: TOOLS.filter(x => x.topic === t.id) })),
   { id: 'thema-alla', title: H.other, lede: undefined, tools: TOOLS.filter(x => !x.topic) },
 ].filter(g => g.tools.length > 0);
 
@@ -30,8 +37,9 @@ export default function Page() {
       <JsonLd data={{
         '@context': 'https://schema.org',
         '@graph': [
+          organizationNode(),
           {
-            '@type': 'CollectionPage', name: H.title, description: H.description(TOOLS.length), url: URL, inLanguage: 'en',
+            ...pageNode('CollectionPage', URL, 'en'), name: H.title, description: H.description(TOOLS.length),
             mainEntity: {
               '@type': 'ItemList',
               itemListElement: GROUPS.flatMap(g => g.tools).map((t, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl(t.href), name: t.label })),

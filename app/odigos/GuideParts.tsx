@@ -12,7 +12,7 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { siteUrl, TEAM_NAME } from '@/lib/core/site';
-import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
+import { organizationNode, ORG_REF, WEBSITE_ID, shareImageNode } from '@/lib/seo/organization';
 import { grDate } from '@/lib/core/format';
 import { monthGen, monthShort } from '@/lib/core/months';
 import { T } from '@/components/tokens';
@@ -561,7 +561,7 @@ export function guideJsonLd({ guide, headline, description, about, faq }: {
         headline,
         description,
         inLanguage: 'el',
-        image: siteUrl(guideShareImageUrl(guide)),
+        image: shareImageNode(siteUrl(guideShareImageUrl(guide))),
         datePublished: guide.published,
         dateModified: guide.updated,
         mainEntityOfPage: url,

@@ -38,7 +38,7 @@ const GUIDE = guideAt('/odigos/o-enoikiastis-den-plironei');
 const H1 = GUIDE.title;
 
 export const metadata: Metadata = publicMetadata({
-  title: H1, description: GUIDE.desc, url: siteUrl(GUIDE.href), type: 'article',
+  title: 'Ο ενοικιαστής δεν πληρώνει: εξώδικο, διαταγή και έξωση', description: GUIDE.desc, url: siteUrl(GUIDE.href), type: 'article',
   image: shareImage('odigos-o-enoikiastis-den-plironei'),
 });
 
@@ -238,7 +238,7 @@ export default function Page() {
   return (
     <GuideDoc
       guide={GUIDE} h1={H1}
-      quick={`Στείλε εξώδικο με δικαστικό επιμελητή. Αν περάσουν ${NOTICE} χωρίς πληρωμή, ο δικηγόρος σου ζητά διαταγή απόδοσης του ακινήτου. Εκτελείται το νωρίτερο ${ENFORCE} μετά την επίδοσή της (άρθρα 637 και 640 ΚΠολΔ). Με εξώδικο στις ${grDate(EX_SERVED)}, η αίτηση κατατίθεται από τις ${grDate(EX.apply)}.`}
+      quick={`Όταν ο ενοικιαστής δεν πληρώνει, στέλνεις εξώδικο με δικαστικό επιμελητή. Αν περάσουν ${NOTICE} χωρίς πληρωμή, ο δικηγόρος σου ζητά διαταγή απόδοσης του ακινήτου. Εκτελείται το νωρίτερο ${ENFORCE} μετά την επίδοσή της (άρθρα 637 και 640 ΚΠολΔ). Με εξώδικο στις ${grDate(EX_SERVED)}, η αίτηση κατατίθεται από τις ${grDate(EX.apply)}.`}
       intro={null}
       sections={SECTIONS}
       sources={SOURCE_LINES}

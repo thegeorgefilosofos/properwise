@@ -14,6 +14,7 @@ import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
 import { ToolPageEn } from '../ToolPageEn';
+import { E2Answers } from '../../symplirosi-e2/Answers';
 import { E2Calculator, E2En } from '../lazy';
 
 // Ο οδηγός Ε2 στα αγγλικά: η ίδια μηχανή, τα ίδια παραδείγματα με τον
@@ -54,7 +55,7 @@ export default function Page() {
      + `The amount goes to code ${HOME.e1.lines[0]?.code} on form E1 (${HOME.e1.lines[0]?.spouseCode} for a spouse).`,
   };
   return (
-    <ToolPageEn quick={quick} guide={{ href: '/en/guides/greek-rental-income-tax-2026', label: 'The guide: Greek rental income tax' }}
+    <ToolPageEn answers={<E2Answers locale="en" />} quick={quick} guide={{ href: '/en/guides/greek-rental-income-tax-2026', label: 'The guide: Greek rental income tax' }}
       path={PATH} name={D.h1} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede} sources={{ kind: 'e2', checked: null, updated: PAGE_UPDATED[EL] }} faq={faq}
       after={

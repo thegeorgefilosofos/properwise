@@ -13,4 +13,4 @@ export const TYPOS_LABEL = 'Για τον Τύπο';
 export const PRESS_EN_PATH = '/en/press';
 export const PRESS_EN_LABEL = 'Press';
 /** Η ημέρα της τελευταίας ουσιαστικής αλλαγής· ίδια με το app/pageUpdated.ts (app/typos/view.test.ts). */
-export const TYPOS_UPDATED = '2026-12-22';
+export const TYPOS_UPDATED = '2026-12-30';

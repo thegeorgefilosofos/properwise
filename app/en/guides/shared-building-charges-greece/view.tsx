@@ -29,7 +29,7 @@ const STUDY_YEAR = HEATING_STUDY_FROM.slice(0, 4);
 
 const H1 = 'Building charges in Greece: who pays what';
 const TITLE = 'Building charges in Greece (koinochrista): who pays what';
-const DESC = 'Who pays for cleaning, heating, the elevator and the reserve fund in a Greek apartment building, how the shares work and what an empty apartment owes.';
+const DESC = 'See who pays for cleaning, heating, the elevator and the reserve fund in a Greek apartment building and what an empty apartment owes.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-building-charges') });

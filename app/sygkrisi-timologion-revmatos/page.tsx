@@ -33,6 +33,7 @@ import { publicMetadata } from '../publicMetadata';
 import { toolAppNode, toolBreadcrumb } from '../toolSeo';
 import { organizationNode } from '@/lib/seo/organization';
 import { PowerCompare } from './PowerCompare';
+import { PowerAnswers } from './Answers';
 import { PAGE_UPDATED } from '../pageUpdated';
 
 // Τίτλος ως 60 και περιγραφή ως 155 χαρακτήρες, όσα δείχνει η αναζήτηση.
@@ -42,8 +43,8 @@ import { PAGE_UPDATED } from '../pageUpdated';
 // Το έτος από την ημερομηνία ελέγχου του καταλόγου, όχι γραμμένο με το χέρι (20.10.2026).
 const TITLE = `Σύγκριση τιμολογίων ρεύματος ${TARIFFS_VERIFIED.slice(0, 4)}: ποιο βγαίνει φθηνότερο`;
 const DESC =
-  'Τι θα πλήρωνες τον μήνα με κάθε τιμολόγιο ρεύματος: σταθερά, κυμαινόμενα, πράσινα. '
-  + 'Με τις κιλοβατώρες σου και την ημερομηνία ελέγχου των τιμών.';
+  'Γράψε τις κιλοβατώρες σου και δες τι θα πλήρωνες τον μήνα με κάθε σταθερό, κυμαινόμενο '
+  + 'ή πράσινο τιμολόγιο ρεύματος. Με ημερομηνία ελέγχου.';
 const URL = siteUrl('/sygkrisi-timologion-revmatos');
 
 // Ο τίτλος είναι απόλυτος και η εικόνα κοινοποίησης μπαίνει πάντα (publicMetadata).
@@ -146,6 +147,8 @@ export default function Page() {
         <ToolSources kind="power" checked={PAGE_UPDATED['/sygkrisi-timologion-revmatos']} />
 
         <ToolRead quick={QUICK} glance={GLANCE} foot={`Πηγή: ${PRICES_SOURCE}`}>
+
+          <PowerAnswers today={athensToday()} />
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν πριν αλλάξουν πάροχο" />

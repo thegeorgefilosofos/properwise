@@ -45,7 +45,8 @@ const LAW_1703 = lawEn(SOURCES.law1703.cite);
 const LAW_2235 = lawEn(SOURCES.law2235.cite);
 
 const H1 = 'Handover report for a rental in Greece, with a template';
-const DESC = `What a rental handover report records at the start and end of a lease in Greece, who bears wear and tear, the ${MONTHS}-month limit on damage claims and two templates.`;
+const DESC =
+  `See what a rental handover report records at the start and end of a lease in Greece and the ${MONTHS}-month limit on damage claims, with two templates.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-handover-report') });

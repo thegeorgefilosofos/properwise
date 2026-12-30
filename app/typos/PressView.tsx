@@ -41,7 +41,7 @@ import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChr
 import { LINK_STYLE } from '../linkStyle';
 import { LISTED_GUIDES } from '../odigos/guides';
 import { MCP, MCP_TOOLS } from '../nea/entries';
-import { MCP_CLAIM, MCP_PATH } from '@/lib/mcp/claim';
+import { MCP_PATH } from '@/lib/mcp/claim';
 import { Crumbs, Section, TwoCol, FactCard } from '../thema/parts';
 import { PRESS_EN_LABEL, PRESS_EN_PATH, TYPOS_LABEL, TYPOS_PATH, TYPOS_UPDATED } from './path';
 
@@ -122,7 +122,7 @@ const COPY = {
       { name: 'Υπολογιστές', href: '/ergaleia', count: `${tools} υπολογιστές`, text: 'ΕΝΦΙΑ, φόρος ενοικίων, καθαρή απόδοση, στεγαστικό, έξοδα αγοράς και ρεύμα, χωρίς εγγραφή. Κάθε αποτέλεσμα γράφει τη νομική του βάση.' },
       { name: 'Οδηγοί', href: '/odigos', count: `${guides} οδηγοί`, text: 'Φορολογία ενοικίων, ΕΝΦΙΑ, βραχυχρόνια μίσθωση και προθεσμίες, με την πηγή κάθε κανόνα και την ημερομηνία ενημέρωσης.' },
       { name: ASSISTANT_NAME, href: null, count: 'Μέσα στην εφαρμογή', text: `Η ${ASSISTANT_NAME} είναι η τεχνητή νοημοσύνη του ${IDENTITY.tradeName}: απαντά σε ερωτήσεις για τα ακίνητα, τα ποσά και τις προθεσμίες του χρήστη.` },
-      { name: 'MCP για Claude και ChatGPT', href: '/nea', count: MCP_STATUS.el, text: `Οι ${calls} υπολογισμοί του ${IDENTITY.tradeName} μέσα στη συνομιλία, από τη διεύθυνση ${MCP_URL}. Μόνο ανάγνωση, χωρίς λογαριασμό και χωρίς προσωπικά στοιχεία.`, claim: MCP_CLAIM.el },
+      { name: 'MCP για Claude και ChatGPT', href: '/nea', count: MCP_STATUS.el, text: `Οι ${calls} υπολογισμοί του ${IDENTITY.tradeName} μέσα στη συνομιλία, από τη διεύθυνση ${MCP_URL}. Μόνο ανάγνωση, χωρίς λογαριασμό και χωρίς προσωπικά στοιχεία.` },
       { name: 'Πρόγραμμα για λογιστές', href: '/logistes', count: 'Για γραφεία', text: 'Ο ιδιοκτήτης στέλνει στον λογιστή έναν σύνδεσμο με ενοίκια, δαπάνες και Ε2 ανά ΑΦΜ. Ο λογιστής τα παίρνει σε Excel.' },
     ],
     nameOver: 'Το όνομα', nameTitle: 'Πώς γράφεται',
@@ -171,7 +171,7 @@ const COPY = {
       { name: 'Calculators', href: '/en/tools', count: `${tools} calculators`, text: 'ENFIA, rental income tax, net yield, mortgage, purchase costs and electricity, without sign-up. Every result states its legal basis.' },
       { name: 'Guides', href: '/en/guides', count: `${enGuides().length} guides in English`, text: 'Rental income tax, ENFIA, short-term letting and deadlines, with the source of every rule and the date it was updated.' },
       { name: ASSISTANT_NAME_EN, href: null, count: 'Inside the app', text: `${ASSISTANT_NAME_EN} is the AI of ${IDENTITY.tradeName}: it answers questions about the user’s properties, amounts and deadlines.` },
-      { name: 'MCP for Claude and ChatGPT', href: '/en/whats-new', count: MCP_STATUS.en, text: `The ${calls} ${IDENTITY.tradeName} calculations inside the chat, at ${MCP_URL}. Read-only, no account and no personal data.`, claim: MCP_CLAIM.en },
+      { name: 'MCP for Claude and ChatGPT', href: '/en/whats-new', count: MCP_STATUS.en, text: `The ${calls} ${IDENTITY.tradeName} calculations inside the chat, at ${MCP_URL}. Read-only, no account and no personal data.` },
       { name: 'Accountant program', href: '/en/for-accountants', count: 'For firms', text: 'The owner sends the accountant one link with rent, expenses and E2 per tax number. The accountant exports it to Excel.' },
     ],
     nameOver: 'The name', nameTitle: 'How it is written',
@@ -283,7 +283,6 @@ export function PressView({ locale, heading }: { locale: Locale; heading: ReactN
                 </div>
                 <div style={{ flex: '1 1 320px' }}>
                   <p style={{ ...P, fontSize: 15 }}>{p.text}</p>
-                  {'claim' in p && <p style={{ ...P, fontSize: 15, marginTop: 8, color: 'var(--text-primary)', fontWeight: 600 }}>{p.claim}</p>}
                 </div>
               </li>
             ))}

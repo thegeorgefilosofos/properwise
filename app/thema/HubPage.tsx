@@ -49,6 +49,8 @@ import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
 import { HubLink } from '../HubParts';
 import { GuideNext, GuideQuickAnswer } from '../odigos/GuideParts';
+import { enfiaFlat, FLAT } from '../ypologismos-enfia/seo';
+import { HubTable } from './HubTable';
 import { LISTED_GUIDES } from '../odigos/guides';
 import { enfiaInstalmentRule, enfiaInstalmentDates } from '../odigos/enfiaText';
 import { STR_MAX_PROPERTIES, STR_BUSINESS_PROPERTIES, STR_BUSINESS_PROPERTIES_OR_MORE } from '../odigos/strText';
@@ -256,6 +258,12 @@ const COPY: Record<string, HubCopy> = {
         link: { href: '/odigos/pos-ypologizetai-o-enfia', label: 'Ο οδηγός για το πώς υπολογίζεται ο ΕΝΦΙΑ' },
       },
       {
+        q: 'Πόσο ΕΝΦΙΑ πληρώνει ένα διαμέρισμα 80\u00a0τ.μ.;',
+        a: `Περίπου ${fe(enfiaFlat(80, 1_200, ENFIA_YEAR))} για το ${ENFIA_YEAR}, με τιμή ζώνης ${feWhole(1_200)} ανά τ.μ., στον 2ο όροφο, ${FLAT.years}\u00a0ετών και χωρίς άλλο ακίνητο. `
+          + `Με τιμή ζώνης ${feWhole(3_000)} το ίδιο διαμέρισμα πληρώνει ${fe(enfiaFlat(80, 3_000, ENFIA_YEAR))}.`,
+        link: { href: '/ypologismos-enfia', label: 'Ο υπολογισμός για το δικό σου ακίνητο' },
+      },
+      {
         q: `Σε πόσες δόσεις πληρώνεται ο ΕΝΦΙΑ ${ENFIA_YEAR};`,
         a: `Εφάπαξ ή σε ${enfiaInstalmentRule(ENFIA_YEAR)} ${enfiaInstalmentDates(ENFIA_YEAR)}`,
         link: { href: '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko', label: 'Ο οδηγός πληρωμής, δόσεων και πιστοποιητικού' },
@@ -307,13 +315,6 @@ const COPY: Record<string, HubCopy> = {
         q: 'Τι πρόστιμο έχει η βραχυχρόνια χωρίς ΑΜΑ;',
         a: `Πρόστιμο ${STR_FINE_SHORT}. Στις ζώνες της αναστολής είναι μεγαλύτερο: ${STR_ZONE_FINE_TEXT}`,
         link: { href: '/odigos/vraxyxronia-ama-prodiagrafes-2026', label: 'Όλα τα πρόστιμα της βραχυχρόνιας' },
-      },
-      {
-        q: 'Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση;',
-        a: `Για διαμέρισμα βραχυχρόνιας ή μονοκατοικία έως ${SQM} τ.μ.: ${eur(LEVY.small.high)} από Απρίλιο έως Οκτώβριο `
-          + `και ${eur(LEVY.small.low)} από Νοέμβριο έως Μάρτιο. Για μονοκατοικία άνω των ${SQM} τ.μ.: ${eur(LEVY.large.high)} `
-          + `και ${eur(LEVY.large.low)} αντίστοιχα. Το πληρώνει ο επισκέπτης· ο οικοδεσπότης το εισπράττει και το αποδίδει στην ΑΑΔΕ.`,
-        link: { href: '/odigos/airbnb-takk-2026', label: 'Ο οδηγός φορολογίας Airbnb 2026' },
       },
       {
         q: 'Πώς φορολογείται το εισόδημα από βραχυχρόνια μίσθωση;',
@@ -570,6 +571,8 @@ export function HubPage({ hub }: { hub: TopicHub }) {
           <CardGrid items={[...guides, ...tools]} />
         </Section>
 
+        <HubTable slug={hub.slug} />
+
         {c.extra && (
           <Section id={c.extra.id} over={c.extra.over} title={c.extra.title}>
             <div style={{ display: 'grid', gap: T.sp.md }}>{c.extra.body}</div>
@@ -583,7 +586,7 @@ export function HubPage({ hub }: { hub: TopicHub }) {
               {legal}
               <FaqGrid id="syxnes-erotiseis" title={hub.label} faq={c.faq} />
             </div>
-            <Section id="prothesmies" over="Προθεσμίες" title="Τι λήγει στη συνέχεια">
+            <Section id="prothesmies" over="Προθεσμίες" title="Τι λήγει στη συνέχεια;">
               <MonthDeadlines month={month} heading="h3" linkTitle flush />
               <p style={{ margin: `${T.sp.sm}px 0 0`, fontSize: 15 }}>
                 <Link href={PROTHESMIES_PATH} className="lp-link po-tap" style={TAP_LINK}>Όλες οι προθεσμίες, μήνα με μήνα</Link>

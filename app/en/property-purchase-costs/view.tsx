@@ -16,7 +16,8 @@ import { PurchaseCostsCalculator } from '../lazy';
 import { SPEC, purchaseInputOf } from '../../exoda-agoras-akinitou/spec';
 import { purchaseCosts } from '@/lib/tools/exodaAgoras';
 import { ToolPageEn } from '../ToolPageEn';
-import { TRANSFER_TAX_RATE, NEW_BUILD_VAT_RATE, SERVICES_VAT_RATE, firstHomeExemption, cadastreFee, notaryFee } from '@/lib/accounting/transfer';
+import { BuyAnswers } from '../../exoda-agoras-akinitou/Answers';
+import { CAPITAL_GAINS_RATE, TRANSFER_TAX_RATE, NEW_BUILD_VAT_RATE, SERVICES_VAT_RATE, firstHomeExemption, cadastreFee, notaryFee } from '@/lib/accounting/transfer';
 import BuyEn from './en';
 
 // The answer first (22/12/2026): the same constants and worked example as the Greek page.
@@ -70,9 +71,9 @@ export default function Page() {
   const tax = (r: ReturnType<typeof purchaseCosts>) => f.fe(r.lines.find(l => l.key === 'transferTax')?.amount ?? 0);
   const eu = purchaseCosts(purchaseInputOf(SPEC)), nonEu = purchaseCosts(purchaseInputOf({ ...SPEC, katoikia: 'ektos', symvolaio: 'apo' }));
   return (
-    <ToolPageEn quick={QUICK} after={AFTER} path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description}
+    <ToolPageEn answers={<BuyAnswers locale="en" />} quick={QUICK} after={AFTER} path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede} lawYear={athensParts().year}
-      sources={{ kind: 'buy', checked: null, updated: PAGE_UPDATED[EL] }} faq={buyFaqEn({ vatUntil, nonEu: { price: f.fe(nonEu.price), tax: tax(nonEu), eu: tax(eu) },
+      sources={{ kind: 'buy', checked: null, updated: PAGE_UPDATED[EL] }} faq={buyFaqEn({ vatUntil, gains: { until: f.date(regulated('capital-gains-suspension').validTo), rate: f.fpRate(CAPITAL_GAINS_RATE * 100) }, nonEu: { price: f.fe(nonEu.price), tax: tax(nonEu), eu: tax(eu) },
         cadastre: { price: f.feWhole(eu.price), book: f.fe(cadastreFee(eu.price)), old: f.fe(cadastreFee(eu.price, { operates: false })) },
         notary: { gross: f.fe(notaryFee(eu.price) * (1 + SERVICES_VAT_RATE)) } })}>
       <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>

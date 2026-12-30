@@ -15,7 +15,7 @@
     },
     "app/anaprosarmogi-enoikiou/page.tsx": {
       "primary": 0,
-      "words": 367
+      "words": 365
     },
     "app/checkin/[token]/page.tsx": {
       "primary": 2,
@@ -147,15 +147,15 @@
     },
     "app/ergaleia/page.tsx": {
       "primary": 0,
-      "words": 92
+      "words": 91
     },
     "app/exoda-agoras-akinitou/page.tsx": {
       "primary": 0,
-      "words": 448
+      "words": 447
     },
     "app/kathari-apodosi/page.tsx": {
       "primary": 0,
-      "words": 386
+      "words": 384
     },
     "app/login/page.tsx": {
       "primary": 1,
@@ -171,7 +171,7 @@
     },
     "app/odigos/page.tsx": {
       "primary": 0,
-      "words": 119
+      "words": 117
     },
     "app/offline/page.tsx": {
       "primary": 0,
@@ -195,7 +195,7 @@
     },
     "app/prothesmies/[mina]/page.tsx": {
       "primary": 0,
-      "words": 44
+      "words": 26
     },
     "app/prothesmies/page.tsx": {
       "primary": 0,
@@ -215,7 +215,7 @@
     },
     "app/symplirosi-e2/page.tsx": {
       "primary": 0,
-      "words": 175
+      "words": 174
     },
     "app/tameio/page.tsx": {
       "primary": 1,
@@ -247,7 +247,7 @@
     },
     "app/ypologismos-ekptosis-anakainisis/page.tsx": {
       "primary": 0,
-      "words": 224
+      "words": 222
     },
     "app/ypologismos-enfia/page.tsx": {
       "primary": 0,

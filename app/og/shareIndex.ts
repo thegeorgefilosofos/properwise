@@ -195,8 +195,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Calculators for property owners in Greece"
   },
   "en-topic-enfia-property-tax": {
-    "d": "0nipxxj",
-    "alt": "ENFIA 2026: calculation, installments and deadlines"
+    "d": "09mbkqp",
+    "alt": "ENFIA in Greece: calculation, installments and deadlines"
   },
   "en-topic-greek-rental-income-tax": {
     "d": "0ils1iw",
@@ -207,8 +207,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Renting a home in Greece: increases, rebate and electricity"
   },
   "en-topic-short-term-rental-greece": {
-    "d": "0pupnp3",
-    "alt": "Short-term rental in Greece 2026: AMA, fees and tax"
+    "d": "0sks4k8",
+    "alt": "Short-term rental in Greece: AMA number, fees and tax"
   },
   "en-trust": {
     "d": "07gaoar",
@@ -243,7 +243,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Φορολογία Airbnb 2026"
   },
   "odigos-akinito-stin-ellada-apo-to-exoteriko": {
-    "d": "1bo446c",
+    "d": "0qab6pk",
     "alt": "Κάτοικος εξωτερικού με ακίνητο στην Ελλάδα"
   },
   "odigos-apodeixi-enoikiou": {
@@ -367,8 +367,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ε2: τι γράφεται σε κάθε στήλη"
   },
   "thema-enfia": {
-    "d": "15irrct",
-    "alt": "ΕΝΦΙΑ 2026: υπολογισμός, δόσεις και προθεσμίες"
+    "d": "0lqutzs",
+    "alt": "ΕΝΦΙΑ: υπολογισμός, δόσεις, πιστοποιητικό, προθεσμίες"
   },
   "thema-enoikiastes": {
     "d": "19x1oem",
@@ -379,8 +379,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Φορολογία ενοικίων 2026: κλίμακα, έκπτωση και Ε2"
   },
   "thema-vraxyxronia-misthosi": {
-    "d": "1pu1d6b",
-    "alt": "Βραχυχρόνια μίσθωση 2026: ΑΜΑ, τέλη και φόρος"
+    "d": "1h7kknx",
+    "alt": "Βραχυχρόνια μίσθωση: ΑΜΑ, τέλος ανθεκτικότητας, φόρος"
   },
   "trust": {
     "d": "0ap5f8p",
