@@ -93,6 +93,7 @@ import {
 } from '@/lib/property/fields';
 import { failed, teamSay } from '@/lib/core/dbError';
 import { useTeamRight } from './useTeamRight';
+import { movesInstalments } from './rentInstalments';
 // Το Αρχείο έχει ένα σπίτι: lib/data/documents.
 import * as documents from '@/lib/data/documents';
 import {
@@ -305,6 +306,8 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const [isForm,setIsForm]=useState(false);
   const [editId,setEditId]=useState<string|null>(null);
   const [form,setForm]=useState(blank());
+  /** Η φόρμα όπως άνοιξε για επεξεργασία: χωρίς αλλαγή, το κλείσιμο δεν ρωτά. */
+  const openedAs=useRef('');
   // ΤΙ ΕΚΡΥΒΕ ΤΟ `(k:string,v:any)`: ΚΑΙ τα δύο ορίσματα. Ένα `sf('lease_ends',…)`
   // πρόσθετε σιωπηλά νέο κλειδί στη φόρμα αντί να γράψει το υπάρχον και ένα
   // `sf('custom_lease_days','365')` έβαζε κείμενο σε αριθμητικό πεδίο. Τώρα το
@@ -492,7 +495,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   },[tenants,search,segment,overdueByTenant,segOn,searchOn]);
 
   // ── Φόρμα ────────────────────────────────────────────────────────────────────
-  const openAdd=()=>{ setForm({ ...blank(), ...propDefaults }); setFieldErr(null); setEditId(null); setFormDocs([]); setMoreOpen(false); setError(null); setIsForm(true); };
+  const openAdd=()=>{ openedAs.current=''; setForm({ ...blank(), ...propDefaults }); setFieldErr(null); setEditId(null); setFormDocs([]); setMoreOpen(false); setError(null); setIsForm(true); };
   // Κλείσιμο φόρμας με προστασία από ακούσια απώλεια δεδομένων.
   // Έγινε async γιατί ο κοινός διάλογος επιστρέφει Promise. Μετά τη μετατροπή σε
   // κοινό Modal δένεται σε ΤΕΣΣΕΡΑ σημεία: κλικ στο φόντο, το «×» της κεφαλίδας,
@@ -510,7 +513,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   // ποτέ το μήνυμα σφάλματος αν κάποια αποτύχει και νομίζει ότι ακύρωσε.
   const closeForm=async()=>{
     if(saving) return;
-    const dirty = !!(form.full_name.trim()||form.afm||form.phone||form.email||form.monthly_rent);
+    const dirty = !!(form.full_name.trim()||form.afm||form.phone||form.email||form.monthly_rent) && (formDocs.length>0 || JSON.stringify(form)!==openedAs.current);
     if(dirty && !(await (E?confirmDialog(E.ask(E.toast.closeUnsaved,'Close without saving')):confirmDialog('Τα στοιχεία που συμπλήρωσες θα χαθούν.',{confirmLabel:'Κλείσιμο χωρίς αποθήκευση'})))) return;
     setError(null); setFieldErr(null); setIsForm(false);
   };
@@ -558,7 +561,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       aade_lease_decl_ref:t.aade_lease_decl_ref||'',
     };
     // «Περισσότερα» ανοίγει μόνο αν ο χρήστης έχει όντως δεδομένα εκεί μέσα.
-    setForm(f); setFieldErr(null); setFormDocs([]); setMoreOpen(hasMoreData(f));
+    openedAs.current=JSON.stringify(f); setForm(f); setFieldErr(null); setFormDocs([]); setMoreOpen(hasMoreData(f));
     setEditId(t.id); setIsForm(true);
     // Επαναφόρτωση των εγγράφων που έχουν ήδη ανέβει για ΑΥΤΟΝ τον ενοικιαστή
     // (ταυτότητα, μισθωτήρια — και προηγούμενα με τον ίδιο ενοικιαστή).
@@ -668,7 +671,8 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       const allPaid=await confirmDialog(Q?Q.paidQ:RENT_WORDS.paidQ,{ confirmLabel:Q?Q.paidYes:RENT_WORDS.paidYes, cancelLabel:Q?Q.paidNo:RENT_WORDS.paidNo });
       if(allPaid&&(await markPastPaid(supabase,savedTenant.id,todayISO()))===null) notifyError(Q?Q.notMarked:RENT_WORDS.notMarked);
     }
-    notifyOk(E?(editId?E.toast.saved:E.toast.added):editId?'Αποθηκεύτηκε':'Ο ενοικιαστής προστέθηκε');
+    if(right!=='own'&&editRow&&savedRow&&movesInstalments(editRow,savedRow as unknown as Tenant)) notify(E?E.toast.teamInstalments:RENT_WORDS.teamInstalments,{tone:'warning'});
+    else notifyOk(E?(editId?E.toast.saved:E.toast.added):editId?'Αποθηκεύτηκε':'Ο ενοικιαστής προστέθηκε');
     await refresh();
   };
 
