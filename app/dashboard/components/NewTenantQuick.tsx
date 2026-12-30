@@ -16,6 +16,8 @@ import { failed } from '@/lib/core/dbError';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { TENANT_NEEDS_DPA, useTenantFields, writeTenant, type TenantForm } from './TenantQuick';
 import { Field, numInputStyle, onBlur, onFocus } from './wizardFields';
+import ScanButton from './ScanButton';
+import { leaseDraft } from '@/lib/tenant/leaseDraft';
 
 const num = (s: string) => { const v = parseFloat(s.replace(',', '.')); return Number.isFinite(v) && v > 0 ? v : null; };
 
@@ -31,12 +33,16 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
   const [rent, setRent] = useState(property.target_rent && property.target_rent > 0 ? String(property.target_rent) : '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  /** Όσα διάβασε το μισθωτήριο και δεν έχουν πεδίο εδώ (ΑΦΜ, εγγύηση, ημέρα πληρωμής). */
+  const [more, setMore] = useState<Partial<TenantForm>>({});
+  /** Τι έγινε με το χαρτί: διαβάστηκε, ή δεν ήταν μισθωτήριο. */
+  const [read, setRead] = useState<'' | 'ok' | 'other'>('');
   const errorId = useId();
   const typed = () => setError('');
   // Στο τηλέφωνο το σφάλμα γράφεται κάτω από την άκρη της οθόνης: έρχεται μπροστά.
   const showError = (el: HTMLParagraphElement | null) => { el?.scrollIntoView({ block: 'nearest' }); };
   const lease = useTenantFields({
-    propType: property.prop_type, rent: num(rent), onTyped: typed,
+    propType: property.prop_type, rent: num(rent), onTyped: typed, more,
     rentField: (
       <Field label={W ? W.tenant.rent : 'Μηνιαίο μίσθωμα'}>
         <div className="wiz-suffix">
@@ -47,6 +53,18 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
       </Field>
     ),
   });
+
+  // ΤΟ ΜΙΣΘΩΤΗΡΙΟ ΓΕΜΙΖΕΙ ΤΗ ΦΟΡΜΑ (30/12/2026). Το όνομα, τα ποσά και οι ημερομηνίες
+  // είναι ήδη γραμμένα στο χαρτί που έχει ο ιδιοκτήτης. Τίποτα δεν αποθηκεύεται πριν
+  // το δει και πατήσει «Αποθήκευση».
+  const fromLease = (doc: Parameters<typeof leaseDraft>[0]) => {
+    const d = leaseDraft(doc);
+    if (!d) { setRead('other'); return; }
+    lease.fill({ tenantName: d.name, leaseStart: d.start, leaseEnd: d.end });
+    if (d.rent) setRent(d.rent);
+    setMore(d.more);
+    setRead('ok');
+  };
 
   const close = async () => { if (!saving && (!lease.typed || await confirmDiscard())) onClose(); };
   const save = async () => {
@@ -74,6 +92,14 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
         <Btn variant="primary" disabled={saving} onClick={() => void save()}>{saving ? (W ? W.tenant.savingNow : 'Αποθήκευση…') : W ? W.tenant.save : 'Αποθήκευση'}</Btn>
       </>}>
       <form className="wiz-tenant" data-plain="" noValidate aria-describedby={error ? errorId : undefined} onSubmit={e => { e.preventDefault(); void save(); }}>
+        <div style={{ marginBottom: 16 }}>
+          <ScanButton label={W ? W.tenant.scan : 'Συμπλήρωση από το μισθωτήριο'} words={W?.tenant.scanWords} onExtract={fromLease}
+            hint={read === 'ok' ? (W ? W.tenant.scanOk : 'Συμπληρώθηκε από το μισθωτήριο. Έλεγξέ το πριν το αποθηκεύσεις.')
+              : read === 'other' ? (W ? W.tenant.scanOther : 'Αυτό δεν μοιάζει με μισθωτήριο. Συμπλήρωσε τα τέσσερα στοιχεία εδώ.')
+              : (W ? W.tenant.scanHint : 'Φωτογραφία ή PDF. Διαβάζεται με AI και το ελέγχεις πριν αποθηκευτεί.')} />
+          {/* Ο αναγνώστης οθόνης ακούει ότι η φόρμα γέμισε. */}
+          <span role="status" className="sr-only">{read === 'ok' ? (W ? W.tenant.scanOk : 'Συμπληρώθηκε από το μισθωτήριο.') : ''}</span>
+        </div>
         {lease.fields}
         {error && <p key={error} ref={showError} id={errorId} role="alert" className="wiz-tenant-err">{error}</p>}
         {/* Το Enter σε πεδίο αποθηκεύει, όπως σε κάθε φόρμα. */}

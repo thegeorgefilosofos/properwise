@@ -39,12 +39,14 @@ const tenantLabelOf = (id: string) => TENANT_FIELDS.find(f => f.id === id)?.labe
 export interface TenantDraft { tenantName: string; leaseStart: string; leaseEnd: string; leaseCategory: LeaseCategory | '' }
 export type TenantForm = ReturnType<typeof blank>;
 
-export function useTenantFields({ propType, rent, start, onTyped, rentField }: {
+export function useTenantFields({ propType, rent, start, onTyped, rentField, more }: {
   propType: string | null | undefined; rent: number | null; start?: Partial<TenantDraft>;
   /** Σε κάθε αλλαγή: ο γονιός καθαρίζει το σφάλμα του. */
   onTyped: () => void;
   /** Το πεδίο του ενοικίου, όταν το παράθυρο δεν το έχει ήδη αλλού. */
   rentField?: ReactNode;
+  /** Ό,τι άλλο διάβασε το μισθωτήριο (ΑΦΜ, εγγύηση, ημέρα πληρωμής): γράφεται μαζί. */
+  more?: Partial<TenantForm>;
 }) {
   const W = useAppEn('wizard');
   const [tenantName, setTenantName] = useState(start?.tenantName ?? '');
@@ -67,7 +69,7 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField }: {
   // εδώ. Η διάρκεια βγάζει ακριβώς τη λήξη που γράφτηκε (`leaseTermOf`).
   const form = (): TenantForm => ({
     ...blank(), ...tenantDefaults({ propType, status: 'rent_long', targetRent: rent }),
-    full_name: tenantName, lease_category: category, lease_start: leaseStart, lease_end: leaseEnd, ...leaseTermOf(leaseStart, leaseEnd),
+    full_name: tenantName, lease_category: category, lease_start: leaseStart, lease_end: leaseEnd, ...leaseTermOf(leaseStart, leaseEnd), ...more,
   });
   const problem = (): string => {
     const p = tenantFormProblem(form());
@@ -83,6 +85,15 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField }: {
     const end = from && cat === 'residential' ? calcEnd(from, '36months', 0) : '';
     const ok = !!end && end > athensToday();
     setLeaseEnd(ok ? end : ''); setEndSuggested(ok);
+  };
+
+  /** Από το μισθωτήριο στη φόρμα: γράφεται μόνο ό,τι διαβάστηκε· τα υπόλοιπα μένουν. */
+  const fill = (d: Partial<TenantDraft>) => {
+    if (d.tenantName) setTenantName(d.tenantName);
+    if (d.leaseStart) setLeaseStart(d.leaseStart);
+    if (d.leaseEnd) { setLeaseEnd(d.leaseEnd); setEndSuggested(false); }
+    else if (d.leaseStart) suggestEnd(d.leaseStart, category);
+    onTyped();
   };
 
   const paidQ = W ? W.tenant.paidQ : 'Έχουν πληρωθεί τα ενοίκια έως σήμερα;';
@@ -144,7 +155,7 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField }: {
     </section>
   );
   const draft: TenantDraft = { tenantName, leaseStart, leaseEnd, leaseCategory };
-  return { draft, typed, pastPaid, form, problem, fields, block, leaseStart };
+  return { draft, typed, pastPaid, form, problem, fields, block, leaseStart, fill };
 }
 
 /**
