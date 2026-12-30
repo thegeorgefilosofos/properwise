@@ -23,6 +23,8 @@ import * as guideInherit from '../inheriting-property-in-greece/view';
 import * as guideGift from '../parental-gift-property-greece/view';
 import * as guideZone from '../greek-zone-price-objective-value/view';
 import * as guideReceipt from '../rent-receipt-greece/view';
+import * as guideDeposit from '../rental-deposit-greece/view';
+import * as guideCharges from '../shared-building-charges-greece/view';
 import * as guideUnpaid from '../tenant-not-paying-rent-greece/view';
 import * as guideRebate from '../rent-rebate-greece/view';
 import * as guideHandover from '../property-handover-report-greece/view';
@@ -57,6 +59,8 @@ const PAGES = new Map<string, Entry>([
   ['/en/guides/parental-gift-property-greece', { view: guideGift }],
   ['/en/guides/greek-zone-price-objective-value', { view: guideZone }],
   ['/en/guides/rent-receipt-greece', { view: guideReceipt }],
+  ['/en/guides/rental-deposit-greece', { view: guideDeposit }],
+  ['/en/guides/shared-building-charges-greece', { view: guideCharges }],
   ['/en/guides/tenant-not-paying-rent-greece', { view: guideUnpaid }],
   ['/en/guides/rent-rebate-greece', { view: guideRebate }],
   ['/en/guides/property-handover-report-greece', { view: guideHandover }],

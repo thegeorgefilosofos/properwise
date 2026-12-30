@@ -23,7 +23,7 @@ import { T } from '@/components/tokens';
 import { Btn } from '@/components/ThemeCore';
 import { ToolFields, ToolNumField, ToolSeg, ToolHint, TOOL_LABEL, TOOL_FIELD } from '@/app/ToolParts';
 import LiveResult from '@/components/LiveResult';
-import { ShareLinkButton } from '@/app/ToolShare';
+import { ShareLinkButton, SHARE_LINK_EL } from '@/app/ToolShare';
 import { SPITI3_SHARE_URL, SPITI3_LABEL } from '@/app/spiti-mou-3/path';
 import { SPEC as LOAN_SPEC } from './spec';
 import { toolQuery } from '@/lib/tools/permalink';
@@ -105,8 +105,7 @@ const WORDS_EL = {
   bankDecides: 'Η κρίση είναι της τράπεζας.',
   notOpen: 'Οι αιτήσεις δεν έχουν ανοίξει ακόμη· την τελική κρίση την κάνει η τράπεζα.',
   payment: (n: number) => `Η δόση για ${feWhole(n)}`, loanPath: '/ypologismos-stegastikou-daneiou',
-  /** `null`: χωρίς κουμπί κοινοποίησης. Το `ShareLinkButton` γράφει μόνο ελληνικά. */
-  shareUrl: SPITI3_SHARE_URL as string | null, shareTitle: SPITI3_LABEL as string,
+  shareUrl: SPITI3_SHARE_URL, shareTitle: SPITI3_LABEL as string, shareWords: SHARE_LINK_EL,
   /** Η γραμμή του κριτηρίου· στα ελληνικά όπως τη γράφει η `spitiMou3Check`. */
   row: (c: SpitiMou3CheckRow, _i: SpitiMou3Input): Pick<SpitiMou3CheckRow, 'label' | 'detail' | 'ref' | 'note'> => c,
   subsidy: `Με αυτή την οικογενειακή κατάσταση η ΚΥΑ προβλέπει επιδότηση ${fn(K.rateSubsidyShare.value * 100)}% των τόκων του μέρους της τράπεζας (${K.rateSubsidyShare.ref}).`,
@@ -258,7 +257,7 @@ export function Spiti3Check({ today, cta, words: w = WORDS_EL }: {
           {loanHref && verdict !== 'fail' && (
             <Btn href={loanHref}>{w.payment(maxLoan)}</Btn>
           )}
-          {w.shareUrl && <ShareLinkButton url={w.shareUrl} title={w.shareTitle} />}
+          <ShareLinkButton url={w.shareUrl} title={w.shareTitle} words={w.shareWords} />
         </div>
 
         <ul style={{ listStyle: 'none', margin: '18px 0 0', padding: 0, borderTop: '1px solid var(--border-subtle)' }}>

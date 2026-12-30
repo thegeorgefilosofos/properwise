@@ -31,7 +31,7 @@ export const PUBLIC = [
   // Οι κόμβοι θέματος και η μεθοδολογία (17/11/2026, app/thema/hubs.ts).
   '/thema/forologia-enoikion', '/thema/enfia', '/thema/vraxyxronia-misthosi', '/methodologia',
   // Ο έλεγχος «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (23/12/2026): η διεύθυνση των αναρτήσεων.
-  '/spiti-mou-3',
+  '/spiti-mou-3', '/en/spiti-mou-3-eligibility',
   ...EN_PUBLIC,
 ];
 

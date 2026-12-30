@@ -62,6 +62,8 @@ export const PAGE_PAIRS = [
   ['/odigos/timi-zonis-antikeimeniki-axia', '/en/guides/greek-zone-price-objective-value'],
   ['/odigos/apodeixi-enoikiou', '/en/guides/rent-receipt-greece'],
   ['/odigos/o-enoikiastis-den-plironei', '/en/guides/tenant-not-paying-rent-greece'],
+  ['/odigos/eggyisi-enoikiou', '/en/guides/rental-deposit-greece'],
+  ['/odigos/koinoxrista-polykatoikias', '/en/guides/shared-building-charges-greece'],
   ['/odigos/epistrofi-enoikiou', '/en/guides/rent-rebate-greece'],
   ['/odigos/protokollo-paradosis-paralavis-misthiou', '/en/guides/property-handover-report-greece'],
   ['/odigos/telos-topikis-anaptyxis', '/en/guides/local-development-charge-greece'],
@@ -71,6 +73,8 @@ export const PAGE_PAIRS = [
   ['/thema/vraxyxronia-misthosi', '/en/topics/short-term-rental-greece'],
   ['/thema/enoikiastes', '/en/topics/renting-a-home-in-greece'],
   ['/logistes', '/en/for-accountants'],
+  // Ο έλεγχος «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (app/en/spiti-mou-3-eligibility/view.tsx).
+  ['/spiti-mou-3', '/en/spiti-mou-3-eligibility'],
   // Ο χάρτης ιστότοπου για τον άνθρωπο (app/xartis/SiteMapView.tsx).
   ['/xartis', '/en/sitemap'],
   // Τα στοιχεία της οντότητας για τον Τύπο (app/typos/PressView.tsx).

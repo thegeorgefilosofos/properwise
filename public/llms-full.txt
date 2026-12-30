@@ -147,6 +147,14 @@
 - Πηγή: stegasi.gov.gr (https://stegasi.gov.gr/), ΦΕΚ Β΄ 7749/2026 (https://api.et.gr/apiFEK/2/2026/7749/pdf) · έλεγχος κανόνων 08/09/2026
 - Υπολογισμοί: Δόση στεγαστικού (https://properwise.gr/ypologismos-stegastikou-daneiou), Έξοδα αγοράς ακινήτου (https://properwise.gr/exoda-agoras-akinitou)
 
+### Εγγύηση ενοικίου: πόση είναι και πότε επιστρέφεται
+
+- https://properwise.gr/odigos/eggyisi-enoikiou
+- Τι ισχύει για το ποσό και την επιστροφή, τι μπορεί να κρατήσει ο ιδιοκτήτης και τι όχι. Με υπολογισμό, όρο για το μισθωτήριο και έτοιμο αίτημα.
+- Τελευταία ενημέρωση: 30/12/2026
+- Πηγή: ΦΕΚ Α΄ 164/1984 (https://api.et.gr/apiFEK/1/1984/164/pdf#page=31)
+- Υπολογισμοί: Αναπροσαρμογή ενοικίου (https://properwise.gr/anaprosarmogi-enoikiou)
+
 ### Επιστροφή ενοικίου: ποιος τη δικαιούται, πότε και πόση
 
 - https://properwise.gr/odigos/epistrofi-enoikiou
@@ -203,6 +211,14 @@
 - Πηγή: ΦΕΚ Α΄ 188/2026 (https://api.et.gr/apiFEK/1/2026/188/pdf), ΦΕΚ Α΄ 58/2024 (https://api.et.gr/apiFEK/1/2024/58/pdf), ΦΕΚ Α΄ 130/2025 (https://api.et.gr/apiFEK/1/2025/130/pdf#page=4)
 - Υπολογισμοί: ΕΝΦΙΑ (https://properwise.gr/ypologismos-enfia)
 
+### Κοινόχρηστα: ποιος πληρώνει τι
+
+- https://properwise.gr/odigos/koinoxrista-polykatoikias
+- Ποιος πληρώνει καθαριότητα, θέρμανση, ανελκυστήρα και αποθεματικό, πώς βγαίνουν τα χιλιοστά και τι οφείλει ένα κλειστό διαμέρισμα.
+- Τελευταία ενημέρωση: 30/12/2026
+- Πηγή: ΦΕΚ Α΄ 4/1929 (https://api.et.gr/apiFEK/1/1929/4/pdf#page=4), ΦΕΚ Α΄ 164/1984 (https://api.et.gr/apiFEK/1/1984/164/pdf#page=31)
+- Υπολογισμοί: Καθαρή απόδοση (https://properwise.gr/kathari-apodosi)
+
 ### Απόδειξη ενοικίου: πότε χρειάζεται, τι γράφει και υπόδειγμα
 
 - https://properwise.gr/odigos/apodeixi-enoikiou
@@ -250,9 +266,9 @@
 - [ΕΝΦΙΑ](https://properwise.gr/ypologismos-enfia): Ο ΕΝΦΙΑ του ακινήτου από τα τετραγωνικά, την τιμή ζώνης, τον όροφο και την παλαιότητα. Δίνει: Ετήσιο ποσό, επόμενη δόση και ανάλυση ανά συντελεστή. Οδηγός: https://properwise.gr/odigos/pos-ypologizetai-o-enfia, https://properwise.gr/odigos/forologikes-prothesmies-idioktiton, https://properwise.gr/odigos/enfia-2026-pliromi-doseis-pistopoiitiko, https://properwise.gr/odigos/timi-zonis-antikeimeniki-axia, https://properwise.gr/odigos/e9-dilosi-stoixeion-akiniton, https://properwise.gr/odigos/goniki-paroxi-akinitou, https://properwise.gr/odigos/klironomia-akinitou, https://properwise.gr/odigos/akinito-stin-ellada-apo-to-exoteriko, https://properwise.gr/odigos/diorthosi-e9
 - [Έκπτωση φόρου ανακαίνισης](https://properwise.gr/ypologismos-ekptosis-anakainisis): Πόσο μειώνεται ο φόρος εισοδήματος για υπηρεσίες ανακαίνισης, ανά έτος και συνολικά, με το όριο κάθε έτους. Δίνει: Έκπτωση ανά έτος, συνολικό όφελος και όριο. Οδηγός: https://properwise.gr/odigos/ekptosi-forou-anakainisis
 - [Φορολογία ενοικίων](https://properwise.gr/ypologismos-forou-enoikion): Ο φόρος των ενοικίων με την κλίμακα του έτους και την τεκμαρτή έκπτωση. Δίνει: Φόρος, καθαρά ανά μήνα και κλίμακα βήμα βήμα. Οδηγός: https://properwise.gr/odigos/forologia-enoikion-2026, https://properwise.gr/odigos/dilosi-misthosis-taxisnet, https://properwise.gr/odigos/forologikes-prothesmies-idioktiton, https://properwise.gr/odigos/enoikio-meso-trapezas, https://properwise.gr/odigos/ekptosi-forou-anakainisis, https://properwise.gr/odigos/epistrofi-enoikiou, https://properwise.gr/odigos/akinito-stin-ellada-apo-to-exoteriko, https://properwise.gr/odigos/apodeixi-enoikiou, https://properwise.gr/odigos/o-enoikiastis-den-plironei
-- [Καθαρή απόδοση](https://properwise.gr/kathari-apodosi): Μεικτή και καθαρή απόδοση ακινήτου μετά τον φόρο, τον ΕΝΦΙΑ και τις δαπάνες. Δίνει: Μεικτή και καθαρή απόδοση με όλα τα κόστη. Οδηγός: https://properwise.gr/odigos/forologia-enoikion-2026, https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/plafon-3-emporikes-misthoseis-2026, https://properwise.gr/odigos/ekptosi-forou-anakainisis, https://properwise.gr/odigos/telos-topikis-anaptyxis
+- [Καθαρή απόδοση](https://properwise.gr/kathari-apodosi): Μεικτή και καθαρή απόδοση ακινήτου μετά τον φόρο, τον ΕΝΦΙΑ και τις δαπάνες. Δίνει: Μεικτή και καθαρή απόδοση με όλα τα κόστη. Οδηγός: https://properwise.gr/odigos/forologia-enoikion-2026, https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/plafon-3-emporikes-misthoseis-2026, https://properwise.gr/odigos/ekptosi-forou-anakainisis, https://properwise.gr/odigos/koinoxrista-polykatoikias, https://properwise.gr/odigos/telos-topikis-anaptyxis
 - [Βραχυχρόνια ή μακροχρόνια](https://properwise.gr/vraxyxronia-i-makroxronia): Τα καθαρά της βραχυχρόνιας και της μακροχρόνιας μίσθωσης, με φόρο, τέλος ανθεκτικότητας και προμήθεια. Δίνει: Τα καθαρά των δύο μισθώσεων δίπλα δίπλα. Οδηγός: https://properwise.gr/odigos/airbnb-takk-2026, https://properwise.gr/odigos/vraxyxronia-ama-prodiagrafes-2026, https://properwise.gr/odigos/forologikes-prothesmies-idioktiton
-- [Αναπροσαρμογή ενοικίου](https://properwise.gr/anaprosarmogi-enoikiou): Το νέο μίσθωμα με ποσοστό ή ΔΤΚ της ΕΛΣΤΑΤ, ανά έτος, με το όριο των επαγγελματικών μισθώσεων όπου ισχύει. Δίνει: Νέο μίσθωμα για κάθε έτος της μίσθωσης. Οδηγός: https://properwise.gr/odigos/plafon-3-emporikes-misthoseis-2026, https://properwise.gr/odigos/epistrofi-enoikiou, https://properwise.gr/odigos/apodeixi-enoikiou, https://properwise.gr/odigos/protokollo-paradosis-paralavis-misthiou
+- [Αναπροσαρμογή ενοικίου](https://properwise.gr/anaprosarmogi-enoikiou): Το νέο μίσθωμα με ποσοστό ή ΔΤΚ της ΕΛΣΤΑΤ, ανά έτος, με το όριο των επαγγελματικών μισθώσεων όπου ισχύει. Δίνει: Νέο μίσθωμα για κάθε έτος της μίσθωσης. Οδηγός: https://properwise.gr/odigos/plafon-3-emporikes-misthoseis-2026, https://properwise.gr/odigos/eggyisi-enoikiou, https://properwise.gr/odigos/epistrofi-enoikiou, https://properwise.gr/odigos/apodeixi-enoikiou, https://properwise.gr/odigos/protokollo-paradosis-paralavis-misthiou
 - [Ε2: συμπλήρωση εντύπου](https://properwise.gr/symplirosi-e2): Τι γράφεται σε κάθε στήλη του Ε2 για ένα ακίνητο και σε ποιον κωδικό του Ε1 πηγαίνει το ποσό. Δίνει: Το Ε2 στήλη προς στήλη με τους κωδικούς του Ε1. Οδηγός: https://properwise.gr/odigos/forologia-enoikion-2026, https://properwise.gr/odigos/dilosi-misthosis-taxisnet, https://properwise.gr/odigos/o-enoikiastis-den-plironei
 - [Έξοδα αγοράς ακινήτου](https://properwise.gr/exoda-agoras-akinitou): Φόρος μεταβίβασης, ΦΠΑ νεόδμητου, τέλη, αμοιβές και πόσα μετρητά χρειάζονται εκτός δανείου, με την πηγή κάθε ποσού. Δίνει: Σύνολο εξόδων και μετρητά εκτός δανείου. Οδηγός: https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/spiti-mou-3-ti-allazei, https://properwise.gr/odigos/timi-zonis-antikeimeniki-axia, https://properwise.gr/odigos/goniki-paroxi-akinitou, https://properwise.gr/odigos/klironomia-akinitou, https://properwise.gr/odigos/akinito-stin-ellada-apo-to-exoteriko, https://properwise.gr/odigos/foros-metavivasis-agorastes-ektos-ee-2027
 - [Δόση στεγαστικού](https://properwise.gr/ypologismos-stegastikou-daneiou): Μηνιαία δόση, τόκοι και πόσο στεγαστικό δάνειο επιτρέπει το εισόδημα. Δίνει: Μηνιαία δόση, σύνολο τόκων και μέγιστο δάνειο. Οδηγός: https://properwise.gr/odigos/kathari-apodosi-akinitou, https://properwise.gr/odigos/spiti-mou-3-ti-allazei
@@ -283,6 +299,8 @@ PROPERWISE is a web app for managing property in Greece, built for owners, prope
 - [Zone price and objective value in Greece](https://properwise.gr/en/guides/greek-zone-price-objective-value): What the zone price is, how it leads to a property’s objective value, where to find it and how to challenge it.
 - [Rent receipts in Greece, with a template](https://properwise.gr/en/guides/rent-receipt-greece): When a tenant can ask for a rent receipt, what it states, what applies when rent is paid through a bank and a template to copy.
 - [Your tenant in Greece is not paying: step by step](https://properwise.gr/en/guides/tenant-not-paying-rent-greece): Notice, eviction order and enforcement in order, with the earliest dates, the cost and how unpaid rent is kept out of your tax.
+- [Rental deposit in Greece: amount and return](https://properwise.gr/en/guides/rental-deposit-greece): What a landlord can ask for and keep, when the deposit is returned and what to do if it isn’t, with templates and a calculator.
+- [Building charges in Greece: who pays what](https://properwise.gr/en/guides/shared-building-charges-greece): Who pays for cleaning, heating, the elevator and the reserve fund, how the shares work and what an empty apartment owes.
 - [Greece’s annual rent rebate for tenants](https://properwise.gr/en/guides/rent-rebate-greece): Who gets the yearly rent rebate, how much it is, when it is paid and what the lease declaration has to do with it.
 - [Handover report for a rental in Greece, with a template](https://properwise.gr/en/guides/property-handover-report-greece): What a handover report records when the keys change hands, why both sides sign it and a template to copy.
 - [Greece’s Local Development Charge from 2027](https://properwise.gr/en/guides/local-development-charge-greece): Which municipal charges it replaces on the electricity bill, how it is worked out and who pays it.

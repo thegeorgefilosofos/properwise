@@ -15,6 +15,7 @@ import { longDateEn } from '@/lib/i18n/en/dates';
 import { kyaWithGazetteEn, lawsIn, firstArticleEn } from '@/lib/i18n/en/guides/cite';
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
+import { SPITI3_EN_PATH, SPITI3_EN_LABEL } from '../../../spiti-mou-3/path';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -280,7 +281,7 @@ export default function Page() {
         <>{'Payment limit on ordinary mortgages, from 1 January 2025: '}<Ext href={BOG_LIMITS_URL}>Bank of Greece Executive Committee Act 227/1/08.03.2024 (Government Gazette B 1716/15.03.2024)</Ext>{'.'}</>,
       ]}
       faq={FAQ} faqTitle={`What people ask about ${N3}`}
-      cta={{ title: 'The payment on a specific loan', href: CALC, action: 'Calculate the mortgage payment',
-        body: 'Enter the amount, term and income. The calculator shows the payment, each year’s interest and how much loan fits the Bank of Greece limit.' }} />
+      cta={{ title: SPITI3_EN_LABEL, href: SPITI3_EN_PATH, action: 'Check the criteria',
+        body: <>Enter your age, income and the property’s details. The check shows which criteria of the decision you meet, with the article next to each. No sign-up. For the monthly payment, use the <Link href={CALC} className="lp-link" style={LINK}>mortgage calculator</Link>.</> }} />
   );
 }

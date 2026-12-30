@@ -41,6 +41,9 @@ export const ApodosiCalculator = dynamic(() => import('../kathari-apodosi/Apodos
 export const RenoCalculator = dynamic(() => import('../ypologismos-ekptosis-anakainisis/RenoCalculator').then(m => m.RenoCalculator));
 export const PurchaseCostsCalculator = dynamic(() => import('../exoda-agoras-akinitou/PurchaseCostsCalculator').then(m => m.PurchaseCostsCalculator));
 
+// Ο μικρός υπολογισμός των οδηγών εγγύησης και κοινοχρήστων.
+export const GuideSum = dynamic(() => import('../odigos/GuideSum').then(m => m.GuideSum));
+
 // Ο πίνακας των πακέτων και οι τιμές ανά ακίνητο (/en/pricing).
 export const PlanMatrix = dynamic(() => import('@/components/PlanMatrix').then(m => m.PlanMatrix));
 export const PropertyPricing = dynamic(() => import('@/components/PropertyPricing'));

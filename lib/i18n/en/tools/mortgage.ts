@@ -12,6 +12,7 @@ import { fmtFor } from '@/lib/core/format';
 import { BOG_EXCEPTION_SHARE, LOAN_LEVY_PCT, LTV_LIMIT } from '@/lib/loans/dstiLimit';
 import { SPITI_MOU_3_KYA, SPITI_MOU_3_OPENING, SPITI_MOU_3_TERMS as K, spitiMou3IncomeLimit, spitiMou3MaxSqm, spitiMou3SuitableHomeSqm } from '@/lib/loans/spitiMou3';
 import { longDateEn } from '@/lib/i18n/en/dates';
+import { SPITI3_EN_LABEL, SPITI3_EN_SHARE_URL } from '@/app/spiti-mou-3/path';
 import type { Spiti3Words } from '@/app/ypologismos-stegastikou-daneiou/Spiti3Check';
 
 const f = fmtFor('en');
@@ -130,7 +131,7 @@ export function mortgageFaqEn(x: {
     },
     {
       q: 'When do applications for Spiti mou III open?',
-      a: `The start will be announced by the Hellenic Development Bank and the banks. As of ${longDateEn(SPITI_MOU_3_OPENING.readOn)} it had not been announced. The terms are set by ${SPITI3_KYA_EN}. `
+      a: `${spiti3LineEn()} `
         + `The loan is up to ${f.fpRate(K.maxLtvPct.value)} of the value and no more than ${f.feWhole(K.maxAmount.value)}, for a home worth up to ${f.feWhole(K.maxPropertyValue.value)}. You can check the criteria on this page.`,
     },
     {
@@ -146,7 +147,24 @@ export function mortgageFaqEn(x: {
 // τα στοιχεία της φόρμας, γιατί η `spitiMou3Check` τις επιστρέφει στα ελληνικά.
 
 /** «ΕΞ» με κωδικούς: ο φύλακας του αγγλικού κειμένου δεν δέχεται ελληνικά στην πηγή. */
-export const SPITI3_KYA_EN = `Joint Ministerial Decision ${SPITI_MOU_3_KYA.number.replace(/\s*\u0395\u039e\s*/, '/')} (Government Gazette B ${SPITI_MOU_3_KYA.fek.replace(/^\S+\s*/, '')})`;
+export const SPITI3_DECISION_EN = `Joint Ministerial Decision ${SPITI_MOU_3_KYA.number.replace(/\s*\u0395\u039e\s*/, '/')}`;
+export const SPITI3_KYA_EN = `${SPITI3_DECISION_EN} (Government Gazette B ${SPITI_MOU_3_KYA.fek.replace(/^\S+\s*/, '')})`;
+
+/** Η κατάσταση του προγράμματος στα αγγλικά, ό,τι λέει η `spitiMou3Line`. */
+export const spiti3LineEn = (): string => `The terms are set by ${SPITI3_KYA_EN}. The Hellenic Development Bank and the banks will announce the day applications open. As of ${longDateEn(SPITI_MOU_3_OPENING.readOn)} it had not been announced. Approvals run until ${longDateEn(K.applicationDeadline.value)}.`;
+
+/** Οι ερωτήσεις του ελέγχου /en/spiti-mou-3-eligibility, ίδιες με της ελληνικής σελίδας. */
+export const spiti3FaqEn = (): { q: string; a: string }[] => [
+  { q: 'When do applications for Spiti mou III open?', a: spiti3LineEn() },
+  {
+    q: 'How much does the program lend?',
+    a: `Up to ${f.fpRate(K.maxLtvPct.value)} of the value and no more than ${f.feWhole(K.maxAmount.value)}, for a home worth up to ${f.feWhole(K.maxPropertyValue.value)} (${refEn(K.maxAmount.ref)} of the decision). The rest comes from your own funds.`,
+  },
+  {
+    q: 'Is what I enter stored?',
+    a: 'No. The check runs on your device. Nothing is sent or stored. You don’t need an email address or an account.',
+  },
+];
 
 const GR_POINT: Record<string, string> = { '\u03b1': 'a', '\u03b2': 'b', '\u03b3': 'c', '\u03b4': 'd', '\u03b5': 'e', '\u03c3\u03c4': 'f', '\u03b6': 'g', '\u03b7': 'h', '\u03b8': 'i', '\u03b9': 'j' };
 /** «άρθρο 3 παρ. 3 περ. α΄» → «Article 3 para. 3 point (a)», όπως στον αγγλικό οδηγό. */
@@ -190,7 +208,8 @@ export const SPITI3_EN: Spiti3Words = {
   bankDecides: 'The bank decides.',
   notOpen: 'Applications have not opened yet. The bank makes the final decision.',
   payment: n => `The payment for ${f.feWhole(n)}`, loanPath: '/en/mortgage-calculator',
-  shareUrl: null, shareTitle: 'Do I qualify for Spiti mou III?',
+  shareUrl: SPITI3_EN_SHARE_URL, shareTitle: SPITI3_EN_LABEL,
+  shareWords: { share: 'Share', copy: 'Copy link', copied: 'Link copied', field: 'The page link' },
   row: (c, i) => {
     const ref = refEn(c.ref);
     const children = Math.max(0, i.children ?? 0);

@@ -182,7 +182,7 @@ const SECTIONS = [
         <li><strong style={STRONG}>Threaten the tenant.</strong> This is punishable too (Article 330).</li>
         <li><strong style={STRONG}>Keep the tenant’s belongings.</strong> Even in an eviction, the tenant collects them or they are put into safekeeping.</li>
       </ul>
-      <p className="lg-p" style={{ marginTop: 16 }}><strong style={STRONG}>What about the deposit?</strong>{' First check what the lease says. If it says that the deposit can’t be set off against rent, ask your lawyer before you keep it.'}</p>
+      <p className="lg-p" style={{ marginTop: 16 }}><strong style={STRONG}>What about the deposit?</strong>{' First check what the lease says. If it says that the deposit can’t be set off against rent, ask your lawyer before you keep it. The rest is in '}<Link href="/en/guides/rental-deposit-greece" className="lp-link" style={LINK}>Rental deposit in Greece</Link>.</p>
     </>,
   },
   {

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
+import Link from 'next/link';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
@@ -12,6 +13,7 @@ import { guideAt, relatedGuides, LISTED_GUIDES } from '../../odigos/guides';
 import { hubsOfGuide } from '../../thema/hubs';
 import { topicEn } from '@/lib/i18n/en/topics';
 import { ruleRows, distinctSources } from '../../thema/rules';
+import { ruleSourceEn } from '@/lib/i18n/en/rules';
 import { shareImage, type ShareSlug } from '../../og/share';
 import { GuideCta, GuideH2, ReadingRail, type GlanceFact } from '../../odigos/GuideParts';
 import { refsOnly } from '@/components/Hyphen';
@@ -25,6 +27,9 @@ import { refsOnly } from '@/components/Hyphen';
 export type EnSection = { id: string; over: string; title: string; body: ReactNode };
 export type EnFaq = { q: string; a: string };
 
+/** «tax-free» σε μία γραμμή: ο συνδέτης λέξεων (U+2060) μετά το ενωτικό, όπως στο ToolPageEn. */
+const whole = (s: string) => s.replace(/(?<=\p{L})-(?=\p{L})/gu, '-\u2060');
+const META = { color: 'var(--text-secondary)', fontWeight: 500 } as const;
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 /** Όσοι και στο ελληνικό «Διάβασε ακόμη» (GuideParts, `RELATED_MAX`). */
 const RELATED_MAX = 4;
@@ -65,6 +70,13 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
   // υπολογισμό, αμέσως μετά τη σύντομη απάντηση ή την εισαγωγή: όχι δεύτερο
   // μπλε κουμπί, όχι νέο στυλ. Στατικό στο HTML, οπότε δεν μετακινεί τίποτα.
   const next = <p className="lg-p"><a href={cta.href} className="lp-link po-tap" style={LINK}>{cta.action}</a></p>;
+  const list = (
+    <ol className="lg-toc-list">
+      {toc.map((s, i) => <li key={s.id}><a href={`#${s.id}`}><span className="lg-toc-n">{i + 1}</span>{s.title}</a></li>)}
+    </ol>
+  );
+  // Οι επίσημες πηγές των κανόνων του οδηγού, όπως η γραμμή `GuideBasis` των ελληνικών.
+  const basis = distinctSources(ruleRows(guide.rules));
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <JsonLd data={{
@@ -114,10 +126,9 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
           )}
           {quick && early && next}
           <nav aria-label={S.toc} className="lg-toc" style={{ marginTop: 'clamp(24px,3vw,32px)' }}>
-            <div className="lg-toc-h">{S.toc}</div>
-            <ol className="lg-toc-list">
-              {toc.map((s, i) => <li key={s.id}><a href={`#${s.id}`}><span className="lg-toc-n">{i + 1}</span>{s.title}</a></li>)}
-            </ol>
+            {/* Πτυσσόμενα στο κινητό, ανοιχτά πάνω από τα 640, όπως το `GuideToc` των ελληνικών (30/12/2026). */}
+            <details className="lg-toc-m"><summary>{S.toc}</summary>{list}</details>
+            <div className="lg-toc-d"><div className="lg-toc-h">{S.toc}</div>{list}</div>
           </nav>
           {/* Οι παραπομπές, οι μονάδες και η «·» δεν σπάνε στη γραμμή (`bindRefs`),
               όπως στους ελληνικούς οδηγούς (`GuideMain`). Χωρίς ενωτικά. */}
@@ -125,11 +136,20 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
           {!quick && early && next}
           {sections.map(s => (
             <section key={s.id}>
-              <GuideH2 id={s.id} over={s.over} title={s.title} />
+              <GuideH2 id={s.id} over={s.over} title={whole(s.title)} />
               {refsOnly(s.body)}
             </section>
           ))}
           <GuideH2 id="sources" over={`${sections.length + 1}. ${S.sources}`} title={S.sourcesTitle} />
+          <div className="gd-meta gd-basis">
+            <p>
+              {S.basis}{': '}
+              {basis.map((x, i) => (
+                <Fragment key={x.source}>{i > 0 && ', '}<a href={x.href} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={META}>{ruleSourceEn(x.href)}</a></Fragment>
+              ))}
+              {'\u00a0·\u00a0'}<Link href="/en/methodology" className="lp-link" style={META}>{S.method}</Link>
+            </p>
+          </div>
           <div className="po-tool-sources" style={{ display: 'block' }}>
             <ul className="lg-ul">
               {sources.map((s, i) => <li key={i}>{refsOnly(s)}</li>)}

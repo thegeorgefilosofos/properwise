@@ -123,6 +123,8 @@ export const HUBS: readonly TopicHub[] = [
     desc: 'Για όποιον νοικιάζει σπίτι: πόσο αυξάνεται το ενοίκιο, ποιος παίρνει την επιστροφή ενοικίου και ποιο τιμολόγιο ρεύματος συμφέρει, με υπολογιστές και πηγές.',
     topic: 'enoikia',
     guides: [
+      '/odigos/eggyisi-enoikiou',
+      '/odigos/koinoxrista-polykatoikias',
       '/odigos/protokollo-paradosis-paralavis-misthiou',
       '/odigos/apodeixi-enoikiou',
       '/odigos/epistrofi-enoikiou',
@@ -130,8 +132,8 @@ export const HUBS: readonly TopicHub[] = [
       '/odigos/telos-topikis-anaptyxis',
     ],
     tools: ['/anaprosarmogi-enoikiou', '/sygkrisi-timologion-revmatos'],
-    rules: ['rent-rebate', 'rent-adjustment-cap', 'lease-declaration', 'civil-lease', 'lease-return-order', 'bed-letting-fine'],
-    updated: '2026-12-27',
+    rules: ['rent-rebate', 'rent-adjustment-cap', 'lease-declaration', 'civil-lease', 'building-charges', 'lease-return-order', 'bed-letting-fine'],
+    updated: '2026-12-30',
   },
 ];
 

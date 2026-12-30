@@ -22760,6 +22760,20 @@ var REGULATED = [
     recheck: "Τα άρθρα 424, 575, 581, 592, 599, 601 έως 603 και 611 ΑΚ, η παραγραφή των άρθρων 250 και 253, η ελάχιστη τριετία του άρθρου 2 παρ. 1 ν. 1703/1987 και τυχόν νέο όριο εγγύησης."
   },
   {
+    id: "building-charges",
+    label: "Κοινόχρηστα πολυκατοικίας: κανονισμός, κοινά βάρη και θέρμανση",
+    where: "lib/guides/buildingCharges.ts",
+    validFrom: "1929-01-09",
+    validTo: null,
+    // ν. 3741/1929 άρθρα 4, 5, 6 και 13 (ΦΕΚ Α΄ 4/09.01.1929, σελ. 28–29) και π.δ. 27.9/7.11.1985
+    // (ΦΕΚ Δ΄ 631/07.11.1985). Το σχέδιο «Κώδικα Ιδιοκτησίας» δεν υπάρχει σε κανένα φύλλο Α΄ του
+    // 2026 (1 έως 232, ανάγνωση 30/12/2026).
+    source: "https://api.et.gr/apiFEK/1/1929/4/pdf#page=4",
+    checkedAt: null,
+    toolReadAt: "2026-12-30",
+    recheck: "Αν δημοσιεύτηκε ο νέος Κώδικας Ιδιοκτησίας (οριζόντια ιδιοκτησία, διαχειριστής, αποθεματικό, απλήρωτα κοινόχρηστα) και τι αλλάζει στους οδηγούς για κοινόχρηστα και εγγύηση."
+  },
+  {
     id: "lease-return-order",
     label: "Διαταγή απόδοσης μισθίου: απλήρωτο ενοίκιο και λήξη της μίσθωσης",
     where: "lib/guides/leaseReturn.ts",
@@ -23118,6 +23132,17 @@ var GUIDES = [
     topic: "agora",
     rules: ["loan-program-income-limits", "spiti-mou-3"]
   },
+  {
+    href: "/odigos/eggyisi-enoikiou",
+    kicker: "Ενοίκια",
+    title: "Εγγύηση ενοικίου: πόση είναι και πότε επιστρέφεται",
+    desc: "Τι ισχύει για το ποσό και την επιστροφή, τι μπορεί να κρατήσει ο ιδιοκτήτης και τι όχι. Με υπολογισμό, όρο για το μισθωτήριο και έτοιμο αίτημα.",
+    published: "2026-12-30",
+    updated: "2026-12-30",
+    tools: ["/anaprosarmogi-enoikiou"],
+    topic: "enoikia",
+    rules: ["civil-lease"]
+  },
   // ── Πέμπτο κύμα (22/12/2026). Τα έξι θέματα (η δήλωση μίσθωσης πιο πάνω, πριν από τον ΑΜΑ) που ψάχνει συχνότερα ο ιδιοκτήτης
   // και δεν είχαν οδηγό. Οι αριθμοί ζουν στο lib/guides/**, με το άρθρο δίπλα σε
   // κάθε τιμή· οι πηγές στο lib/guides/sources.ts. Χωρίς `page.tsx`: τους
@@ -23217,6 +23242,17 @@ var GUIDES = [
     tools: ["/ypologismos-enfia"],
     topic: "enfia",
     rules: ["e9-corrections-2014-2026", "info-declaration-fine", "property-register-e9", "enfia-coefficients"]
+  },
+  {
+    href: "/odigos/koinoxrista-polykatoikias",
+    kicker: "Ενοίκια",
+    title: "Κοινόχρηστα: ποιος πληρώνει τι",
+    desc: "Ποιος πληρώνει καθαριότητα, θέρμανση, ανελκυστήρα και αποθεματικό, πώς βγαίνουν τα χιλιοστά και τι οφείλει ένα κλειστό διαμέρισμα.",
+    published: "2026-12-30",
+    updated: "2026-12-30",
+    tools: ["/kathari-apodosi"],
+    topic: "enoikia",
+    rules: ["building-charges", "civil-lease"]
   },
   {
     href: "/odigos/apodeixi-enoikiou",
@@ -23327,6 +23363,8 @@ var PAGE_PAIRS = [
   ["/odigos/timi-zonis-antikeimeniki-axia", "/en/guides/greek-zone-price-objective-value"],
   ["/odigos/apodeixi-enoikiou", "/en/guides/rent-receipt-greece"],
   ["/odigos/o-enoikiastis-den-plironei", "/en/guides/tenant-not-paying-rent-greece"],
+  ["/odigos/eggyisi-enoikiou", "/en/guides/rental-deposit-greece"],
+  ["/odigos/koinoxrista-polykatoikias", "/en/guides/shared-building-charges-greece"],
   ["/odigos/epistrofi-enoikiou", "/en/guides/rent-rebate-greece"],
   ["/odigos/protokollo-paradosis-paralavis-misthiou", "/en/guides/property-handover-report-greece"],
   ["/odigos/telos-topikis-anaptyxis", "/en/guides/local-development-charge-greece"],
@@ -23336,6 +23374,8 @@ var PAGE_PAIRS = [
   ["/thema/vraxyxronia-misthosi", "/en/topics/short-term-rental-greece"],
   ["/thema/enoikiastes", "/en/topics/renting-a-home-in-greece"],
   ["/logistes", "/en/for-accountants"],
+  // Ο έλεγχος «Δικαιούμαι το Σπίτι μου ΙΙΙ;» (app/en/spiti-mou-3-eligibility/view.tsx).
+  ["/spiti-mou-3", "/en/spiti-mou-3-eligibility"],
   // Ο χάρτης ιστότοπου για τον άνθρωπο (app/xartis/SiteMapView.tsx).
   ["/xartis", "/en/sitemap"],
   // Τα στοιχεία της οντότητας για τον Τύπο (app/typos/PressView.tsx).
@@ -23486,6 +23526,18 @@ var GUIDES_EN = [
     topic: "enoikia",
     title: "Your tenant in Greece is not paying: step by step",
     desc: "Notice, eviction order and enforcement in order, with the earliest dates, the cost and how unpaid rent is kept out of your tax."
+  },
+  {
+    el: "/odigos/eggyisi-enoikiou",
+    topic: "enoikia",
+    title: "Rental deposit in Greece: amount and return",
+    desc: "What a landlord can ask for and keep, when the deposit is returned and what to do if it isn’t, with templates and a calculator."
+  },
+  {
+    el: "/odigos/koinoxrista-polykatoikias",
+    topic: "enoikia",
+    title: "Building charges in Greece: who pays what",
+    desc: "Who pays for cleaning, heating, the elevator and the reserve fund, how the shares work and what an empty apartment owes."
   },
   {
     el: "/odigos/epistrofi-enoikiou",

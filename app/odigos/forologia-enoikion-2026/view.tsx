@@ -290,7 +290,7 @@ export default function Page() {
           head={['Εισόδημα', 'Συντελεστής']} min="280px" rows={SCALE} />
         <ul className="lg-ul" style={{ marginTop: 16 }}>
           <li><strong style={{ color: 'var(--text-primary)' }}>{'Η φορολόγηση είναι κλιμακωτή:'}</strong>{' κάθε τμήμα του φορολογητέου εισοδήματος φορολογείται με τον δικό του συντελεστή.'}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Δεν υπάρχει αφορολόγητο όριο, όπως στους μισθούς:'}</strong>{` από το πρώτο ευρώ ισχύει το ${ratePct(NEW[0].rate)}.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{'Δεν υπάρχει αφορολόγητο όριο όπως στους μισθούς:'}</strong>{` από το πρώτο ευρώ ισχύει το ${ratePct(NEW[0].rate)}.`}</li>
           <li>{`Το φορολογητέο ποσό είναι συνήθως το ${TAXED_SHARE} των ακαθάριστων μισθωμάτων (δες την επόμενη ενότητα).`}</li>
         </ul>
         <p className="lg-p">
