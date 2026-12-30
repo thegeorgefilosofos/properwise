@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
@@ -145,7 +145,7 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
             <p>
               {S.basis}{': '}
               {basis.map((x, i) => (
-                <span key={x.source}>{i > 0 && ', '}<a href={x.href} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={META}>{ruleSourceEn(x.href)}</a></span>
+                <Fragment key={x.source}>{i > 0 && ', '}<a href={x.href} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={META}>{ruleSourceEn(x.href)}</a></Fragment>
               ))}
               {'\u00a0·\u00a0'}<Link href="/en/methodology" className="lp-link" style={META}>{S.method}</Link>
             </p>
