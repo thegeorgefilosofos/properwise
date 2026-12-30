@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { InviteHero, INVITE_PAGE, type InviteCopy } from './InviteView'
-import { INVITE_STEPS, INVITE_GUARDS } from './inviteWords'
+import { INVITE_STEPS, INVITE_STEPS_FIRM, INVITE_GUARDS } from './inviteWords'
 import { OWNER_INVITE_FREE } from '@/lib/legal/billingWords'
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink'
 import { ACCOUNTANT_COPY_LABEL } from '@/app/dashboard/components/accountantSend'
@@ -40,7 +40,9 @@ ok('στιγμιότυπο: χωρίς συνδέσμους', !demo.includes('<a
 // ── Βήματα και εγγυήσεις από τις πηγές ─────────────────────────────────────
 ok('το τρίτο βήμα λέει το κουμπί της Λογιστικής όπως είναι', INVITE_STEPS[2].d.includes(`«${ACCOUNTANT_COPY_LABEL}»`))
 ok('η διάρκεια του συνδέσμου από τον κώδικα', INVITE_GUARDS.some(g => g.d.includes(`${ACCOUNTANT_LINK_DAYS}\u00A0ημέρες`)))
-const words = JSON.stringify([INVITE_PAGE, INVITE_STEPS, INVITE_GUARDS])
+ok('με γραφείο: όποιος έχει ήδη λογαριασμό μαθαίνει τον δικό του δρόμο', /ήδη λογαριασμό.*σύνδεσμο από τη Λογιστική/.test(INVITE_STEPS_FIRM[2].d))
+ok('με γραφείο: ένα πάτημα', INVITE_STEPS_FIRM[2].d.includes('«Αποδοχή»'))
+const words = JSON.stringify([INVITE_PAGE, INVITE_STEPS, INVITE_STEPS_FIRM, INVITE_GUARDS])
 ok('κανένα κόμμα πριν από «και»', !/,\s+κα[ιί][\s,.]/.test(words))
 ok('καμία μεγάλη παύλα', !words.includes('\u2014'))
 ok('ψηφία μόνο από τον κώδικα (τα ονόματα των εντύπων εξαιρούνται)', !/\d/.test(JSON.stringify([INVITE_PAGE, INVITE_STEPS]).replace(/Ε\d/g, '')))

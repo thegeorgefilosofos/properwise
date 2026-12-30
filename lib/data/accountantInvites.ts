@@ -221,3 +221,35 @@ export async function answerInvite(db: Db, id: string, accept: boolean): Promise
   if (error) return { ok: false, reason: 'error' };
   return (data ?? { ok: false, reason: 'error' }) as { ok: boolean; reason?: string };
 }
+
+// ── Ο ΠΕΛΑΤΗΣ ΠΟΥ ΗΡΘΕ ΑΠΟ ΤΟΝ ΣΥΝΔΕΣΜΟ ΤΟΥ ΓΡΑΦΕΙΟΥ (20261230220000) ─────────
+
+/**
+ * Το συμβάν μετά την εγγραφή της σύστασης. Στην πρώτη φόρτωση ο πίνακας
+ * γράφει τη σύσταση και η κάρτα διαβάζει την ίδια στιγμή: χωρίς αυτό η
+ * πρόσκληση θα εμφανιζόταν μόνο στη δεύτερη επίσκεψη.
+ */
+export const REFERRAL_SAVED_EVENT = 'pos:referral-saved';
+
+/** Το γραφείο που κάλεσε τον συνδεδεμένο. Μόνο το όνομά του, κανένα στοιχείο προσώπου. */
+export interface FirmInvite { id: string; firm: string }
+
+/** `null` όταν δεν υπάρχει, έχει απαντηθεί ή η βάση δεν απάντησε: ξαναφαίνεται στο επόμενο άνοιγμα. */
+export async function firmInviteForMe(db: Db): Promise<FirmInvite | null> {
+  try {
+    const { data, error } = await db.rpc('my_firm_referral');
+    const d = data as Partial<FirmInvite> | null;
+    return !error && d && typeof d.id === 'string' && typeof d.firm === 'string' && d.firm.trim() ? { id: d.id, firm: d.firm.trim() } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * «Αποδοχή» ή «Όχι». Η αποδοχή θέλει ζωντανό σύνδεσμο (`accountantLink.issue`)
+ * πρώτα. Η βάση κρατά την απάντηση· το γραφείο δεν μαθαίνει το «Όχι».
+ */
+export async function answerFirmInvite(db: Db, id: string, accept: boolean): Promise<boolean> {
+  const { data, error } = await db.rpc('firm_referral_answer', { p_id: id, p_accept: accept });
+  return !error && (data as { ok?: boolean } | null)?.ok === true;
+}

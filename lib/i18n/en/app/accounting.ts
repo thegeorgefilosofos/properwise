@@ -527,6 +527,12 @@ const INVITES_EN = {
   locked: (id: PlanId) => `The link for your accountant comes with the “${plan(id)}” plan and above.`,
   accept: 'Accept',
   no: 'No',
+  // Το γραφείο από τον σύνδεσμο του οποίου γράφτηκε (20261230220000).
+  firmTitle: (firm: string) => `Invitation from “${firm}”`,
+  firmNote: 'If you accept, the firm sees your file, read-only.',
+  firmConfirmTitle: (firm: string) => `Give “${firm}” access?`,
+  firmConfirmBody: 'The firm will see, read-only, everything in your file: tax number, properties, leases, rent, expenses and your tenants’ details.\nAccept only if this is your accountant. You can withdraw access at any time in Settings.',
+  firmAccepted: 'Access given, read-only',
 };
 
 export const ACCOUNTING_EN = {

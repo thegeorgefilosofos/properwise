@@ -66,8 +66,10 @@ export const ACCOUNTANT_EN = {
   // ── Χωρίς σύνδεση ──────────────────────────────────────────────────────
   noAccount: 'No account',
   signInTitle: 'All your clients in one list',
-  signInMeta: 'With an account you see every owner who authorized you, and what each one is missing, without keeping one link per client.',
+  signInMeta: 'Every owner who gave you access, and what each one is missing.',
   signIn: 'Sign in',
+  signUp: 'Firm account',
+  pendingClient: 'The client you had open.',
 
   // ── Η λίστα ────────────────────────────────────────────────────────────
   title: 'Your clients',
@@ -417,7 +419,7 @@ export const ACCOUNTANT_EN = {
     messageCopied: 'Message copied',
     firmShown: (name: string) => `Your client sees “Your accountant invites you” and the name “${name}”.`,
     firmHidden: 'Your firm’s name shows to clients once the firm accepts the processing terms.',
-    pairTip: 'With an email invitation from the card below, a client who signs up with that address joins your list with one “Accept”.',
+    pairTip: 'A client who signs up through your link joins your list with one “Accept”.',
     results: 'How your invitations are doing',
     byLink: (joined: number, active: number) =>
       joined === 0 ? 'By link: no sign-ups yet.'

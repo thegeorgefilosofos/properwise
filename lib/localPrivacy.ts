@@ -22,6 +22,7 @@ export const PERSONAL_KEY_PREFIXES = [
   'pa_hist_',          // συνομιλίες βοηθού: ονόματα ενοικιαστών, ΑΦΜ, ποσά
   'po_owner_split_',   // κατανομή συνιδιοκτητών: ονοματεπώνυμα και ΑΦΜ
   'po_draft_',         // πρόχειρα φορμών (sessionStorage, lib/ui/dismiss.ts): ονόματα και ΑΦΜ
+  'properwise.accountant.pendingClient', // σύνδεσμος προς φάκελο πελάτη (lib/accountant/pendingClient.ts)
 ] as const;
 
 /** Σβήνει από τη συσκευή ό,τι τοπικό περιέχει προσωπικά δεδομένα.
