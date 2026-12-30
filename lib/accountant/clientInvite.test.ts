@@ -64,6 +64,7 @@ const free = OWNER_INVITE_FREE
 const m = inviteMessage({ url, firm: 'Γραφείο Παράδειγμα', free, now: morning })
 ok('ξεκινά με τον χαιρετισμό της ώρας', m.startsWith('Καλημέρα,\n') && inviteMessage({ url, now: evening }).startsWith('Καλησπέρα,\n'))
 ok('λέει το προϊόν', m.includes(PRODUCT_NAME))
+ok('με γραφείο που δέχτηκε τους όρους: «Αποδοχή», όχι σύνδεσμος πίσω', inviteMessage({ url, now: morning, oneTap: true }).includes('«Αποδοχή»') && !inviteMessage({ url, now: morning, oneTap: true }).includes('μου στέλνετε') && m.includes('μου στέλνετε'))
 ok('η τιμή από το billingWords, αυτούσια', free !== null && m.includes(free!))
 ok('χωρίς φράση τιμής: καμία τιμή γραμμένη εδώ', !/συνδρομ|κάρτα|δωρε/.test(inviteMessage({ url, free: null, now: morning })))
 ok('το αρχείο δεν εισάγει το billingWords: η φράση έρχεται ως όρισμα', !readFileSync('lib/accountant/clientInvite.ts', 'utf8').includes("from '@/lib/legal/billingWords'"))

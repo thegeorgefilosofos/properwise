@@ -47,6 +47,9 @@ import { linkLoad, LINK_SAY, isRateLimited, rateLimitScope } from '@/lib/portal/
 import { PORTAL_LOG_NOTICE } from '@/lib/data/accountantLink';
 import { clientData } from '@/lib/data/accountant';
 import { athensToday } from '@/lib/core/time';
+import { hardNavigate } from '@/lib/core/navigate';
+import { keepPendingClient } from '@/lib/accountant/pendingClient';
+import { FIRM_SIGNUP_PATH } from '@/lib/auth/accountKind';
 import {
   propertyLines, statementTotals, statementGaps, statementSheets, indicativeTax, taxNote,
   type PortalData,
@@ -472,9 +475,14 @@ export default function AccountantPortal() {
             {!ownerId && (
               <div className="po-noprint acp-more">
                 <p style={{ ...TT.body, color: 'var(--text-secondary)', margin: 0 }}>
-                  Με λογαριασμό γραφείου όλοι οι πελάτες φαίνονται σε μία λίστα, με ό,τι λείπει από τον καθένα. Εκεί κατεβαίνει και ο φάκελος που στέλνει ο πελάτης, με τη σύγκριση του Ε2 με την ΑΑΔΕ.
+                  Με λογαριασμό γραφείου όλοι οι πελάτες φαίνονται σε μία λίστα, με ό,τι λείπει από τον καθένα. Εκεί κατεβαίνει και ο φάκελος που στέλνουν.
                 </p>
-                <Btn variant="secondary" href="/accountant/workspace">Οι πελάτες</Btn>
+                {/* Χωρίς σύνδεση, κατευθείαν στην εγγραφή του γραφείου: το κουμπί
+                    έβγαζε σε οθόνη που είχε μόνο «Σύνδεση». Ο πελάτης αυτός
+                    περιμένει έτοιμος στον χώρο (lib/accountant/pendingClient.ts). */}
+                {back
+                  ? <Btn variant="secondary" href="/accountant/workspace">Οι πελάτες</Btn>
+                  : <Btn variant="secondary" onClick={() => { keepPendingClient(localStorage, token); hardNavigate(FIRM_SIGNUP_PATH); }}>Λογαριασμός γραφείου</Btn>}
               </div>
             )}
 

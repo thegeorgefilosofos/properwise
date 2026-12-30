@@ -10,6 +10,9 @@
 /** Η τιμή της παραμέτρου που ανοίγει τη φόρμα του γραφείου. */
 export const FIRM_KIND_PARAM = 'firm';
 
+/** Η εγγραφή ανοιχτή στη φόρμα του γραφείου. */
+export const FIRM_SIGNUP_PATH = `/signup?kind=${FIRM_KIND_PARAM}`;
+
 /** `'firm'` μόνο για `?kind=firm`· αλλιώς `null`, δηλαδή η προεπιλογή της φόρμας. */
 export function accountKindFromParam(v: string | null | undefined): 'firm' | null {
   return v?.trim() === FIRM_KIND_PARAM ? 'firm' : null;

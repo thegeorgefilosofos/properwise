@@ -92,9 +92,10 @@ export default function ClientLink({ db, userId, firmName, firmTerms, label }: {
   const retry = () => { setReady('loading'); void read().then(apply); };
 
   const free = words?.ownerInviteFree ?? null;
-  const h = useMemo(() => shareHrefs({ code, firm: firmName, free }), [code, firmName, free]);
+  const oneTap = firmTerms && !!firmName;
+  const h = useMemo(() => shareHrefs({ code, firm: firmName, free, oneTap }), [code, firmName, free, oneTap]);
   const parts = useMemo(() => linkParts(h?.link), [h]);
-  const message = useMemo(() => inviteMessage({ url: clientInviteUrl(code) ?? '', firm: firmName, free }), [code, firmName, free]);
+  const message = useMemo(() => inviteMessage({ url: clientInviteUrl(code) ?? '', firm: firmName, free, oneTap }), [code, firmName, free, oneTap]);
 
   const copy = async (text: string, done: string) => {
     try { await navigator.clipboard.writeText(text); notify(done); }
@@ -168,9 +169,9 @@ export default function ClientLink({ db, userId, firmName, firmTerms, label }: {
             </div>
           </div>
 
-          <p style={{ ...TT.bodySm, margin: `${T.sp.md}px 0 0`, color: 'var(--text-secondary)' }}>{W.pairTip}</p>
-          <p style={{ ...small, marginTop: T.sp.xs }}>
-            {firmTerms && firmName ? (A ? A.clientLink.firmShown(firmName) : CLIENT_LINK_EL.firmShown(firmName)) : W.firmHidden}
+          {oneTap && <p style={{ ...TT.bodySm, margin: `${T.sp.md}px 0 0`, color: 'var(--text-secondary)' }}>{W.pairTip}</p>}
+          <p style={{ ...small, marginTop: oneTap ? T.sp.xs : T.sp.md }}>
+            {oneTap ? (A ? A.clientLink.firmShown(firmName) : CLIENT_LINK_EL.firmShown(firmName)) : W.firmHidden}
           </p>
 
           <div style={{ marginTop: T.sp.sm }}>

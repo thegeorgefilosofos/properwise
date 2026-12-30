@@ -165,7 +165,7 @@ export default function Page() {
     heroLink: ['Πώς έρχονται οι πελάτες', '#syndesmos'],
     link: {
       id: 'syndesmos', over: 'Για τους πελάτες', h: 'Ένας σύνδεσμος και ένα QR για όλους',
-      p: [`Για Viber, WhatsApp ή email, με έτοιμο μήνυμα. Την πρόσβαση τη δίνει ο ίδιος ο πελάτης.`, OWNER_INVITE_FREE].filter(Boolean).join(' '),
+      p: [`Για Viber, WhatsApp ή email, με έτοιμο μήνυμα. Ο πελάτης δίνει πρόσβαση με ένα «Αποδοχή».`, OWNER_INVITE_FREE].filter(Boolean).join(' '),
       rows: [],
       win: {
         label: `Παράδειγμα: ${CLIENT_LINK_EL.title}`,
@@ -174,7 +174,7 @@ export default function Page() {
         channels: [CLIENT_LINK_EL.copy, CLIENT_LINK_EL.viber, CLIENT_LINK_EL.whatsapp, CLIENT_LINK_EL.email], preview: CLIENT_LINK_EL.preview,
         qrText: clientInviteUrl(EXAMPLE_CODE, 'qr') ?? '', qrAlt: CLIENT_LINK_EL.qrAlt, qrNote: CLIENT_LINK_EL.qrNote, qrDownload: CLIENT_LINK_EL.qrDownload,
         message: CLIENT_LINK_EL.message,
-        messageText: inviteMessage({ url: clientInviteUrl(EXAMPLE_CODE) ?? '', firm: EXAMPLE_FIRM, free: OWNER_INVITE_FREE, now: EXAMPLE_MORNING }),
+        messageText: inviteMessage({ url: clientInviteUrl(EXAMPLE_CODE) ?? '', firm: EXAMPLE_FIRM, free: OWNER_INVITE_FREE, now: EXAMPLE_MORNING, oneTap: true }),
         firmLine: CLIENT_LINK_EL.firmShown(EXAMPLE_FIRM),
         source: 'Παράδειγμα, από τον κώδικα της οθόνης.',
       },

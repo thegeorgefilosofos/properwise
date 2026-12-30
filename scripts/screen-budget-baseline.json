@@ -3,11 +3,11 @@
   "files": {
     "app/accountant/[token]/page.tsx": {
       "primary": 3,
-      "words": 266
+      "words": 258
     },
     "app/accountant/workspace/page.tsx": {
       "primary": 6,
-      "words": 463
+      "words": 460
     },
     "app/ana/[[...slug]]/page.tsx": {
       "primary": 0,
@@ -163,7 +163,7 @@
     },
     "app/logistes/page.tsx": {
       "primary": 0,
-      "words": 983
+      "words": 982
     },
     "app/logistis/[code]/page.tsx": {
       "primary": 0,

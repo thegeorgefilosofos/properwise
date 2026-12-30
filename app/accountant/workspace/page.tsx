@@ -69,6 +69,9 @@ import { notify, notifyError } from '@/components/Toast';
 import { confirmDialog } from '@/components/confirmBus';
 import { fe, fd } from '@/components/Theme';
 import { useRememberedFlag } from '@/components/useRememberedFlag';
+import { takePendingClient } from '@/lib/accountant/pendingClient';
+import { FIRM_SIGNUP_PATH } from '@/lib/auth/accountKind';
+import { siteUrl } from '@/lib/core/site';
 
 // ΤΑ ΤΟΥ ΓΡΑΦΕΙΟΥ ΦΟΡΤΩΝΟΝΤΑΙ ΜΟΝΟ ΣΤΟΝ ΠΕΡΙΗΓΗΤΗ. Η όψη του γραφείου ανοίγει
 // από το `?view=firm` και η καταχώρηση από κλικ: ο διακομιστής δεν αποδίδει
@@ -302,6 +305,23 @@ export default function AccountantWorkspace() {
     });
     return () => { alive = false; };
   }, [supabase, email, year, secondStep]);
+
+  // Ο ΠΕΛΑΤΗΣ ΑΠΟ ΤΟΝ ΟΠΟΙΟ ΗΡΘΕ, ΕΤΟΙΜΟΣ ΣΤΟ ΠΕΔΙΟ. Μόλις ανοίξει ο χώρος (γραφείο
+  // με αποδεκτούς όρους), μία φορά. Την προσθήκη την πατά ο λογιστής.
+  const firmReady = !!firm && termsGap(firm) === null;
+  const listEmpty = rows !== null && rows.length === 0;
+  useEffect(() => {
+    if (!firmReady || rows === null) return;
+    let alive = true;
+    Promise.resolve().then(() => {
+      const t = alive ? takePendingClient(localStorage) : '';
+      if (!t) return;
+      setToken(siteUrl(`/accountant/${t}`));
+      setNotice(A ? A.pendingClient : 'Ο πελάτης που είχες ανοίξει.');
+      if (!listEmpty) setAddOpen(true);
+    });
+    return () => { alive = false; };
+  }, [firmReady, rows, listEmpty, A]);
 
   // ΑΠΟ ΤΟΝ ΣΥΝΔΕΣΜΟ, ΟΧΙ ΜΟΝΟ ΑΠΟ ΤΟ TOKEN. Ο ιδιοκτήτης στέλνει ολόκληρη τη
   // διεύθυνση· το να ζητάμε από τον λογιστή να ψαλιδίσει το τελευταίο κομμάτι
@@ -557,9 +577,14 @@ export default function AccountantWorkspace() {
           <PortalTitle
             over={A ? A.noAccount : 'Χωρίς λογαριασμό'}
             title={A ? A.signInTitle : 'Όλοι οι πελάτες σε μία λίστα'}
-            meta={A ? A.signInMeta : 'Με λογαριασμό γραφείου φαίνεται μαζί κάθε ιδιοκτήτης που έδωσε πρόσβαση και τι λείπει από τον καθένα, χωρίς έναν σύνδεσμο ανά πελάτη.'}
+            meta={A ? A.signInMeta : 'Κάθε ιδιοκτήτης που έδωσε πρόσβαση και τι λείπει από τον καθένα.'}
           />
-          <Btn variant="primary" href="/login?next=/accountant/workspace">{A ? A.signIn : 'Σύνδεση'}</Btn>
+          {/* ΚΑΙ ΕΓΓΡΑΦΗ, ΟΧΙ ΜΟΝΟ ΣΥΝΔΕΣΗ: ο λογιστής που φτάνει εδώ από την
+              πύλη ενός πελάτη συνήθως δεν έχει ακόμη λογαριασμό. */}
+          <div className="act-row" style={{ display: 'flex', gap: T.sp.sm, flexWrap: 'wrap' }}>
+            <Btn variant="primary" href="/login?next=/accountant/workspace">{A ? A.signIn : 'Σύνδεση'}</Btn>
+            <Btn variant="secondary" href={FIRM_SIGNUP_PATH}>{A ? A.signUp : 'Λογαριασμός γραφείου'}</Btn>
+          </div>
         </main>
       </div>
     );

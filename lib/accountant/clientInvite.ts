@@ -88,13 +88,16 @@ export function inviteSubject(): string {
  * τα αιτήματα (ask.ts). Η τιμή (`free`) είναι το `OWNER_INVITE_FREE` του
  * billingWords, αυτούσιο· χωρίς αυτό η γραμμή λέει μόνο την εμπιστοσύνη. Η εμπιστοσύνη από τη
  * γραμμή της αρχικής, ο χαιρετισμός της ώρας από το ask.ts. Υπογραφή μόνο με
- * όνομα γραφείου· χωρίς αυτό, καμία κενή γραμμή στο τέλος.
+ * όνομα γραφείου· χωρίς αυτό, καμία κενή γραμμή στο τέλος. Το `oneTap` μόνο για
+ * γραφείο με αποδεκτούς όρους: μόνο αυτό εμφανίζεται στον πελάτη με «Αποδοχή».
  */
-export function inviteMessage(o: { url: string; firm?: string | null; free?: string | null; now?: Date }): string {
+export function inviteMessage(o: { url: string; firm?: string | null; free?: string | null; now?: Date; oneTap?: boolean }): string {
   const lines = [
     greeting(o.now),
     `για να ετοιμάσουμε πιο εύκολα τη δήλωση των ακινήτων σας, σας προσκαλώ στο ${PRODUCT_NAME}. `
-      + 'Περνάτε εκεί ενοίκια και δαπάνες και μου στέλνετε από τη Λογιστική έναν σύνδεσμο, μόνο για ανάγνωση.',
+      + (o.oneTap
+        ? 'Περνάτε εκεί ενοίκια και δαπάνες και με ένα «Αποδοχή» τα βλέπω κι εγώ, μόνο για ανάγνωση.'
+        : 'Περνάτε εκεί ενοίκια και δαπάνες και μου στέλνετε από τη Λογιστική έναν σύνδεσμο, μόνο για ανάγνωση.'),
     [o.free, TRUST_LINE.el[0]].filter(Boolean).join(' '),
     o.url,
   ];
@@ -105,10 +108,10 @@ export function inviteMessage(o: { url: string; firm?: string | null; free?: str
 export interface ShareHrefs { link: string; qr: string; whatsapp: string; viber: string; email: string }
 
 /** Οι σύνδεσμοι κάθε καναλιού· καθαρός σύνδεσμος στα μηνύματα, utm μόνο στο QR. `null` για άκυρο κωδικό. */
-export function shareHrefs(o: { code: string | null | undefined; firm?: string | null; free?: string | null; now?: Date }): ShareHrefs | null {
+export function shareHrefs(o: { code: string | null | undefined; firm?: string | null; free?: string | null; now?: Date; oneTap?: boolean }): ShareHrefs | null {
   const link = clientInviteUrl(o.code);
   if (!link) return null;
-  const msg = inviteMessage({ url: link, firm: o.firm, free: o.free, now: o.now });
+  const msg = inviteMessage({ url: link, firm: o.firm, free: o.free, now: o.now, oneTap: o.oneTap });
   return {
     link,
     qr: clientInviteUrl(o.code, 'qr')!,

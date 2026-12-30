@@ -26,7 +26,7 @@ import { PublicFooter } from '../../PublicChrome';
 import { MailLink } from '../../legal-shell';
 import { AccountantsStyles } from '../../logistes/AccountantsStyles';
 import { InviteView, InviteStyles } from '../InviteView';
-import { INVITE_STEPS, INVITE_GUARDS } from '../inviteWords';
+import { INVITE_STEPS, INVITE_STEPS_FIRM, INVITE_GUARDS } from '../inviteWords';
 
 // Η ΣΕΛΙΔΑ ΚΡΑΤΙΕΤΑΙ ΠΕΝΤΕ ΛΕΠΤΑ ΑΝΑ ΚΩΔΙΚΟ. Δημόσια διαδρομή χωρίς σύνδεση: χωρίς
 // κράτηση κάθε άνοιγμα θα ήταν τρία ερωτήματα με τον πελάτη υπηρεσίας. Αν το
@@ -53,7 +53,7 @@ export default async function Page({ params }: { params: Promise<{ code: string 
           <BrandMark size={26} />{PRODUCT_NAME}
         </Link>
       </header>
-      <InviteView c={c} steps={INVITE_STEPS} guards={INVITE_GUARDS} fine={billingWords().afterTrialShort}
+      <InviteView c={c} steps={c.firm ? INVITE_STEPS_FIRM : INVITE_STEPS} guards={INVITE_GUARDS} fine={billingWords().afterTrialShort}
         supportEmail={IDENTITY.supportEmail} mail={<MailLink to={IDENTITY.supportEmail} />} hyphen={x => hy(x)} />
       <div style={{ height: 'clamp(56px,7vw,88px)' }} />
       <PublicFooter />
