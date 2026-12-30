@@ -117,6 +117,16 @@ const GUIDES_EN: readonly EnGuide[] = [
     desc: 'Notice, eviction order and enforcement in order, with the earliest dates, the cost and how unpaid rent is kept out of your tax.',
   },
   {
+    el: '/odigos/eggyisi-enoikiou', topic: 'enoikia',
+    title: 'Rental deposit in Greece: amount and return',
+    desc: 'What a landlord can ask for and keep, when the deposit is returned and what to do if it isn’t, with templates and a calculator.',
+  },
+  {
+    el: '/odigos/koinoxrista-polykatoikias', topic: 'enoikia',
+    title: 'Building charges in Greece: who pays what',
+    desc: 'Who pays for cleaning, heating, the elevator and the reserve fund, how the shares work and what an empty apartment owes.',
+  },
+  {
     el: '/odigos/epistrofi-enoikiou', topic: 'enoikia',
     title: 'Greece’s annual rent rebate for tenants',
     desc: 'Who gets the yearly rent rebate, how much it is, when it is paid and what the lease declaration has to do with it.',

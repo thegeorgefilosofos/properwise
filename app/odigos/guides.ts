@@ -269,6 +269,18 @@ export const GUIDES: readonly Guide[] = [
     topic: 'agora',
     rules: ['loan-program-income-limits', 'spiti-mou-3'],
   },
+  {
+    href: '/odigos/eggyisi-enoikiou',
+    kicker: 'Ενοίκια',
+    title: 'Εγγύηση ενοικίου: πόση είναι και πότε επιστρέφεται',
+    desc: 'Τι ισχύει για το ποσό και την επιστροφή, τι μπορεί να κρατήσει ο ιδιοκτήτης και τι όχι. '
+        + 'Με υπολογισμό, όρο για το μισθωτήριο και έτοιμο αίτημα.',
+    published: '2026-12-30',
+    updated: '2026-12-30',
+    tools: ['/anaprosarmogi-enoikiou'],
+    topic: 'enoikia',
+    rules: ['civil-lease'],
+  },
   // ── Πέμπτο κύμα (22/12/2026). Τα έξι θέματα (η δήλωση μίσθωσης πιο πάνω, πριν από τον ΑΜΑ) που ψάχνει συχνότερα ο ιδιοκτήτης
   // και δεν είχαν οδηγό. Οι αριθμοί ζουν στο lib/guides/**, με το άρθρο δίπλα σε
   // κάθε τιμή· οι πηγές στο lib/guides/sources.ts. Χωρίς `page.tsx`: τους
@@ -376,6 +388,18 @@ export const GUIDES: readonly Guide[] = [
     rules: ['e9-corrections-2014-2026', 'info-declaration-fine', 'property-register-e9', 'enfia-coefficients'],
   },
   {
+    href: '/odigos/koinoxrista-polykatoikias',
+    kicker: 'Ενοίκια',
+    title: 'Κοινόχρηστα: ποιος πληρώνει τι',
+    desc: 'Ποιος πληρώνει καθαριότητα, θέρμανση, ανελκυστήρα και αποθεματικό, πώς βγαίνουν τα χιλιοστά '
+        + 'και τι οφείλει ένα κλειστό διαμέρισμα.',
+    published: '2026-12-30',
+    updated: '2026-12-30',
+    tools: ['/kathari-apodosi'],
+    topic: 'enoikia',
+    rules: ['building-charges', 'civil-lease'],
+  },
+  {
     href: '/odigos/apodeixi-enoikiou',
     kicker: 'Ενοίκια',
     title: 'Απόδειξη ενοικίου: πότε χρειάζεται, τι γράφει και υπόδειγμα',
@@ -457,6 +481,8 @@ const listed = (g: Guide): boolean => !g.unlisted;
  */
 export const GUIDE_GROUPS: readonly { id: string; title: string; guides: readonly string[] }[] = [
   { id: 'thema-enoikiastes', title: 'Νοικιάζω σπίτι', guides: [
+    '/odigos/eggyisi-enoikiou',
+    '/odigos/koinoxrista-polykatoikias',
     '/odigos/protokollo-paradosis-paralavis-misthiou',
     '/odigos/apodeixi-enoikiou',
     '/odigos/epistrofi-enoikiou',

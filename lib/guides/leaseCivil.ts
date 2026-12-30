@@ -79,6 +79,10 @@ export const LAW_1703_UNTIL = '1997-06-30';
 export const CIVIL_PAGES = {
   limitation: 14,
   payment: 23,
+  /** Άρθρα 340, 341 και 345: όχληση, δήλη ημέρα, τόκος (σελ. 1927). */
+  default: 19,
+  /** Άρθρα 440 και 441: συμψηφισμός (σελ. 1932). */
+  setOff: 24,
   leaseStart: 31,
   leaseDuties: 32,
   leaseEnd: 33,

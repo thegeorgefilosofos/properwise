@@ -31,6 +31,14 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "1kitcmq",
     "alt": "Airbnb tax in Greece in 2026"
   },
+  "en-guide-building-charges": {
+    "d": "04eww7w",
+    "alt": "Building charges in Greece: who pays what"
+  },
+  "en-guide-deposit": {
+    "d": "1kyskgq",
+    "alt": "Rental deposit in Greece"
+  },
   "en-guide-e9": {
     "d": "0a4f7qf",
     "alt": "Form E9: Greece’s property register for tax"
@@ -227,7 +235,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Από πού βγαίνει κάθε αριθμός του PROPERWISE"
   },
   "odigos": {
-    "d": "1hnu45e",
+    "d": "1gwl7ve",
     "alt": "Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση"
   },
   "odigos-airbnb-takk-2026": {
@@ -253,6 +261,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "odigos-e9-dilosi-stoixeion-akiniton": {
     "d": "1fmr1lb",
     "alt": "Ε9: τι είναι, πότε υποβάλλεται και πώς διορθώνεται"
+  },
+  "odigos-eggyisi-enoikiou": {
+    "d": "02jls8v",
+    "alt": "Εγγύηση ενοικίου: πόση είναι και πότε επιστρέφεται"
   },
   "odigos-ekptosi-forou-anakainisis": {
     "d": "0txgetk",
@@ -293,6 +305,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "odigos-klironomia-akinitou": {
     "d": "0tbu4v8",
     "alt": "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες"
+  },
+  "odigos-koinoxrista-polykatoikias": {
+    "d": "0oqq7sa",
+    "alt": "Κοινόχρηστα: ποιος πληρώνει τι"
   },
   "odigos-o-enoikiastis-den-plironei": {
     "d": "1uhrgyk",
@@ -355,7 +371,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "ΕΝΦΙΑ 2026: υπολογισμός, δόσεις και προθεσμίες"
   },
   "thema-enoikiastes": {
-    "d": "0rfd8d4",
+    "d": "19x1oem",
     "alt": "Για ενοικιαστές: αύξηση ενοικίου, επιστροφή, ρεύμα"
   },
   "thema-forologia-enoikion": {

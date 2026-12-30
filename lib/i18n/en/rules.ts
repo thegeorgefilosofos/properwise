@@ -51,6 +51,7 @@ export const RULE_LABEL_EN: Readonly<Record<string, string>> = {
   'inheritance-gift-tax': 'Tax on inheritance, gifts and parental gifts',
   'inheritance-renunciation': 'Accepting or renouncing an inheritance and liability for its debts',
   'civil-lease': 'Leases in the Civil Code: handover, return, receipt and time limits',
+  'building-charges': 'Shared building charges: building rules, common costs and heating',
   'lease-return-order': 'Eviction order: unpaid rent and the end of a lease',
   'bed-letting-fine': 'Letting single beds: fines',
   'e9-corrections-2014-2026': 'Correcting form E9 for 2014 to 2026 without tax, interest or penalties',

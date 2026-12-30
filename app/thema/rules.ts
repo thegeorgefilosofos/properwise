@@ -87,7 +87,7 @@ const AREAS: readonly { title: string; titleEn: string; ids: readonly string[] }
   { title: 'Φόρος εισοδήματος', titleEn: 'Income tax', ids: ['rental-brackets', 'presumptive-deduction', 'vacant-rental-exemption', 'renovation-39b', 'income-tax-instalments', 'deposit-interest-withholding', 'business-brackets', 'self-employed-min-income', 'advance-tax', 'depreciation-rates'] },
   { title: 'ΕΝΦΙΑ', titleEn: 'ENFIA', ids: ['enfia-coefficients', 'enfia-thresholds', 'enfia-relief-criteria', 'enfia-instalments'] },
   { title: 'Βραχυχρόνια μίσθωση', titleEn: 'Short-term rental', ids: ['str-registry', 'str-freeze', 'climate-levy', 'municipal-accommodation-tax'] },
-  { title: 'Μισθώσεις', titleEn: 'Leases', ids: ['lease-declaration', 'rent-adjustment-cap', 'cpi-index'] },
+  { title: 'Μισθώσεις', titleEn: 'Leases', ids: ['lease-declaration', 'rent-adjustment-cap', 'cpi-index', 'building-charges'] },
   { title: 'Αγορά, δάνεια και προγράμματα', titleEn: 'Buying, loans and programs', ids: ['loan-programs', 'loan-program-income-limits', 'spiti-mou-3', 'transfer-tax', 'vat-rates', 'new-build-vat-suspension', 'capital-gains-suspension'] },
   { title: 'Προστασία ιδιοκτήτη', titleEn: 'Owner protection', ids: ['enforcement-kpold-5221', 'enforcement-sources', 'debt-120-doseis', 'servicer-5354', 'bilateral-63a'] },
 ];

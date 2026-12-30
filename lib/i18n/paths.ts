@@ -62,6 +62,8 @@ export const PAGE_PAIRS = [
   ['/odigos/timi-zonis-antikeimeniki-axia', '/en/guides/greek-zone-price-objective-value'],
   ['/odigos/apodeixi-enoikiou', '/en/guides/rent-receipt-greece'],
   ['/odigos/o-enoikiastis-den-plironei', '/en/guides/tenant-not-paying-rent-greece'],
+  ['/odigos/eggyisi-enoikiou', '/en/guides/rental-deposit-greece'],
+  ['/odigos/koinoxrista-polykatoikias', '/en/guides/shared-building-charges-greece'],
   ['/odigos/epistrofi-enoikiou', '/en/guides/rent-rebate-greece'],
   ['/odigos/protokollo-paradosis-paralavis-misthiou', '/en/guides/property-handover-report-greece'],
   ['/odigos/telos-topikis-anaptyxis', '/en/guides/local-development-charge-greece'],
