@@ -1,4 +1,5 @@
 // npx tsx lib/billing/entitlements.test.ts
+import { TRIAL_ONE_PROPERTY_FROM } from './plans';
 import {
   livePlan,
   ALLOWED_PLANS, FEATURE_MIN_PLAN, TAB_MIN_PLAN, PROFESSIONAL_ONLY_TABS,
@@ -242,6 +243,20 @@ ok(canAddProperty(compOwner, 10) === false, 'comp owner σταματά στα 10
   ok(effectivePlan(mk(5, { profileType: 'professional' })) === 'owner', 'δοκιμή επαγγελματία → ΕΠΙΣΗΣ owner (όχι agency)');
   ok(propertyLimit(mk(5, { profileType: 'professional' })) === 10, 'το όριο δοκιμής είναι 10, όσο και του server');
   ok(effectivePlan(mk(40)) === 'free', 'μετά τη λήξη → free');
+
+  // ── ΤΟ ΔΕΥΤΕΡΟ ΑΚΙΝΗΤΟ ΘΕΛΕΙ ΣΥΝΔΡΟΜΗ ΚΑΙ ΣΤΗ ΔΟΚΙΜΗ (30/12/2026) ──────────
+  {
+    const from = Date.parse(TRIAL_ONE_PROPERTY_FROM);
+    const at = (ms: number, extra = {}) => ({ createdAt: new Date(ms).toISOString(), now: from + 3 * DAY, ...extra });
+    ok(propertyLimit(at(from - 1)) === 10, 'λογαριασμός πριν από την αλλαγή: 10 ως το τέλος της δοκιμής');
+    ok(propertyLimit(at(from)) === 1 && !canAddProperty(at(from), 1), 'νέος λογαριασμός σε δοκιμή: το δεύτερο θέλει συνδρομή');
+    ok(canAddProperty(at(from), 0), 'το πρώτο μπαίνει χωρίς συνδρομή');
+    ok(effectivePlan(at(from)) === 'owner', 'οι δυνατότητες της δοκιμής δεν αλλάζουν');
+    ok(propertyLimit(at(from, { plan: 'owner', trialUsedAt: new Date(from).toISOString() })) === 10, 'με συνδρομή: 10');
+    ok(propertyLimit(at(from, { compPlan: 'owner', compUntil: new Date(from + 9 * DAY).toISOString() })) === 10, 'δωρεάν μήνες: όπως πριν');
+    ok(propertyLimit(at(from, { partner: true })) === 50 && propertyLimit(at(from, { firmReward: true })) === 50, 'συνεργάτης και γραφείο: όπως πριν');
+    ok(propertyLimit(at(from, { bonusProperties: 1, bonusUntil: new Date(from + 9 * DAY).toISOString() })) === 2, 'θέση από πρόσκληση: ένα παραπάνω');
+  }
 
   // Η δοκιμή δεν υποβαθμίζει ποτέ πληρωμένο πλάνο.
   ok(effectivePlan(mk(40, { plan: 'agency' })) === 'agency', 'πληρωμένο agency μένει agency μετά τη δοκιμή');

@@ -16,7 +16,7 @@
 // και να το μοιράζονται client (UI gating) και server (RLS/trigger έχει δικό του).
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { PLANS, propertyAllowance, PLAN_ORDER, TRIAL_DAYS, SURVEY_TRIAL_DAYS, TRIAL_SOURCE_SURVEY, BILLING_CYCLES, normalizePlan, type PlanId, type BillingCycle } from './plans';
+import { PLANS, propertyAllowance, PLAN_ORDER, TRIAL_DAYS, TRIAL_ONE_PROPERTY_FROM, SURVEY_TRIAL_DAYS, TRIAL_SOURCE_SURVEY, BILLING_CYCLES, normalizePlan, type PlanId, type BillingCycle } from './plans';
 import { pastDueUntil } from './subscription';
 
 export type ProfileType = 'individual' | 'professional';
@@ -477,7 +477,18 @@ export function propertyLimit(input: EntitlementInput): number {
   // στη βάση και μένει μηδέν — διαδρομή αγοράς δεν υπήρξε ποτέ και η πρόταση
   // αποσύρθηκε. Το `enforce_property_limit` εξακολουθεί να την προσθέτει,
   // οπότε τα δύο όρια συμφωνούν όσο είναι μηδέν.
-  return propertyAllowance(effectivePlan(input)) + activeBonusSlots(input);
+  return propertyAllowance(propertyPlan(input)) + activeBonusSlots(input);
+}
+
+/**
+ * Το πακέτο που κρίνει ΠΟΣΑ ακίνητα χωρούν. Για λογαριασμούς από το
+ * `TRIAL_ONE_PROPERTY_FROM` η δοκιμή δίνει δυνατότητες, όχι δεύτερο ακίνητο· συνδρομή,
+ * δωρεάν μήνες, συνεργάτης και ανταμοιβή γραφείου μετρούν κανονικά. Ο ίδιος κανόνας
+ * ζει στην `enforce_property_limit` της βάσης.
+ */
+export function propertyPlan(input: EntitlementInput): PlanId {
+  const born = input.createdAt ? Date.parse(input.createdAt) : NaN;
+  return born >= Date.parse(TRIAL_ONE_PROPERTY_FROM) ? effectivePlan({ ...input, createdAt: null }) : effectivePlan(input);
 }
 
 export function canAddProperty(input: EntitlementInput, currentCount: number): boolean {

@@ -36,7 +36,7 @@ import { LEGAL_FORMS, type LegalForm } from '@/lib/accounting/dossier'
 import { confirmDialog, confirmDiscard } from '@/components/ConfirmDialog'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { notify, notifyError, notifyOk } from '@/components/Toast'
-import { PLAN_COLUMNS, CHECKOUT_RETURN_SAY, planFieldsFromRow, planReadApplies, pollUntil, subscriptionArrived, takeCheckoutReturn, type PlanProfileRow } from '@/lib/billing/planRefresh'
+import { PLAN_COLUMNS, CHECKOUT_RETURN_SAY, planFieldsFromRow, planReadApplies, pollUntil, subscriptionArrived, takeAddAfterCheckout, takeCheckoutReturn, type PlanProfileRow } from '@/lib/billing/planRefresh'
 import { clearHistory as clearAssistantHistory } from '../assistantPersona'
 import {
   effectivePlan, canAddProperty, planAtLeast, trialState, PROFESSIONAL_MIN_PLAN, type EntitlementInput,
@@ -465,6 +465,14 @@ export function useDashboard() {
     if (mountedRef.current) setPlanVersion(v => v + 1);
   }, [user, loadPlan]);
 
+  // ΑΠΟ ΠΟΥ ΑΝΟΙΞΕ Ο ΟΔΗΓΟΣ. Το σκαλί `wizard_opened` γράφεται εδώ, τη στιγμή
+  // που ο οδηγός πράγματι ανοίγει: όταν το πακέτο δεν επιτρέπει άλλο ακίνητο
+  // ανοίγει η αναβάθμιση και δεν μετρά.
+  const openWizard = (from: WizardFrom) => {
+    setShowAddModal(true);
+    void trackOnboarding(supabase, { event: PRODUCT_EVENTS.wizard_opened, from });
+  };
+
   /**
    * Μετά το ταμείο: περίμενε τη συνδρομή με όριο και πες την αλήθεια.
    *
@@ -475,8 +483,10 @@ export function useDashboard() {
   const awaitCheckout = async (uid: string, first: Promise<PlanProfileRow | null>) => {
     const arrivedSay = (row: PlanProfileRow | null) =>
       CHECKOUT_RETURN_SAY.arrived(PLANS[normalizePlan(planFieldsFromRow(row).plan)].name);
+    // Από το «Προσθήκη ακινήτου» στο ταμείο και πίσω στον οδηγό (UpgradeModal).
+    const add = takeAddAfterCheckout();
     const firstRow = await first.catch(() => null);
-    if (subscriptionArrived(firstRow)) { notifyOk(arrivedSay(firstRow)); return; }
+    if (subscriptionArrived(firstRow)) { notifyOk(arrivedSay(firstRow)); if (add) openWizard('other'); return; }
     notify(CHECKOUT_RETURN_SAY.waiting);
     const r = await pollUntil({
       read: () => loadPlan(uid),
@@ -485,7 +495,7 @@ export function useDashboard() {
       waitFirst: true,
     });
     if (!mountedRef.current) return;
-    if (r.arrived) { setPlanVersion(v => v + 1); notifyOk(arrivedSay(r.row)); }
+    if (r.arrived) { setPlanVersion(v => v + 1); notifyOk(arrivedSay(r.row)); if (add) openWizard('other'); }
     else notify(CHECKOUT_RETURN_SAY.late, { duration: 0 });
   };
 
@@ -683,13 +693,6 @@ export function useDashboard() {
   }, []);
 
   // Προσθήκη ακινήτου με έλεγχο ορίου πλάνου: αν έφτασες το όριο, δείξε αναβάθμιση.
-  // ΑΠΟ ΠΟΥ ΑΝΟΙΞΕ Ο ΟΔΗΓΟΣ. Το σκαλί `wizard_opened` γράφεται εδώ, τη στιγμή
-  // που ο οδηγός πράγματι ανοίγει: όταν το πακέτο δεν επιτρέπει άλλο ακίνητο
-  // ανοίγει η αναβάθμιση και δεν μετρά.
-  const openWizard = (from: WizardFrom) => {
-    setShowAddModal(true);
-    void trackOnboarding(supabase, { event: PRODUCT_EVENTS.wizard_opened, from });
-  };
   const tryAddProperty = (from: WizardFrom = 'other') => {
     if (canAddProperty(ent, properties.length)) openWizard(from);
     else setShowUpgrade(true);

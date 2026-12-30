@@ -51,7 +51,7 @@ eq('η ανταμοιβή: το πακέτο του επαγγελματία', F
   eq('όριο γραφείου: όχι πάνω από της δοκιμής', INVITE_LIMITS.freeFirmPerDay <= INVITE_LIMITS.trialPerDay, true);
 }
 {
-  const rank = latest('create or replace function public.user_plan_rank(');
+  const rank = latest('create or replace function private.plan_rank_of(');
   eq('user_plan_rank: η ανταμοιβή του γραφείου ανεβάζει στο ίδιο πακέτο',
     /if private\.firm_reward_earned\(p_uid\) then\s*\n\s*v_rank := greatest\(v_rank, public\.plan_rank\('(\w+)'\)\);/.exec(rank)?.[1],
     FIRM_REWARD_PLAN);

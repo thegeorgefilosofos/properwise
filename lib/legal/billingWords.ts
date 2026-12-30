@@ -1099,6 +1099,30 @@ export const PER_PROPERTY_CHARGE_EN = 'The base price is charged at purchase and
 // `{…}` με τα αγγλικά (app/dashboard/components/billingChargeWords.test.ts).
 // Φτάνουν στον περιηγητή από το /api/billing/words ως `chargeWords`.
 // ═══════════════════════════════════════════════════════════════════════════
+/**
+ * ΤΟ ΔΕΥΤΕΡΟ ΑΚΙΝΗΤΟ, ΣΕ ΕΝΑ ΒΗΜΑ (30/12/2026). Το παράθυρο που βλέπει όποιος δεν
+ * έχει συνδρομή όταν πάει να προσθέσει ακίνητο πάνω από το πρώτο (UpgradeModal).
+ * Η τιμή έρχεται από το lib/billing/pricing.ts για τα ακίνητα που θα έχει.
+ */
+export const NEXT_PROPERTY_WORDS = /*#__PURE__*/ (() => ({
+  title: 'Από το δεύτερο ακίνητο, με συνδρομή',
+  lead: `Πακέτο «${PLANS.owner.name}», έως ${PLANS.owner.propertyCap}\u00A0ακίνητα.`,
+  perMonth: 'τον μήνα', perYear: 'τον χρόνο',
+  forCount: 'για {n}\u00A0ακίνητα',
+  today: 'Χρέωση σήμερα', extra: 'Κάθε επιπλέον, στην ανανέωση',
+  cycle: 'Χρέωση', monthly: 'Μηνιαία', annual: 'Ετήσια',
+  pay: 'Συνέχεια στην πληρωμή', all: 'Όλα τα πακέτα', later: 'Όχι τώρα',
+}))();
+export const NEXT_PROPERTY_WORDS_EN: Record<keyof typeof NEXT_PROPERTY_WORDS, string> = /*#__PURE__*/ (() => ({
+  title: 'From the second property, with a subscription',
+  lead: `“${planEn('owner')}” plan, up to ${PLANS.owner.propertyCap}\u00A0properties.`,
+  perMonth: 'a month', perYear: 'a year',
+  forCount: 'for {n}\u00A0properties',
+  today: 'Charged today', extra: 'Each additional one, at renewal',
+  cycle: 'Billing', monthly: 'Monthly', annual: 'Annual',
+  pay: 'Continue to payment', all: 'All plans', later: 'Not now',
+}))();
+
 export const SUBSCRIPTION_CHARGE_WORDS = {
   payByCard: 'Πληρωμή με κάρτα',
   trialChange: 'Καμία χρέωση σήμερα. Η πρώτη χρέωση γίνεται {when}, στη νέα τιμή.',

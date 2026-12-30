@@ -11,7 +11,7 @@
 // σφάλμα πουθενά. Αυτό ακριβώς συνέβη όταν μπήκε το `solo` και γι' αυτό η
 // αντιστοιχία γράφεται εδώ ρητά, με τους αριθμούς του migration.
 import { readFileSync, readdirSync } from 'node:fs'
-import { PLANS, PLAN_ORDER, normalizePlan, type PlanId } from './plans'
+import { PLANS, PLAN_ORDER, TRIAL_ONE_PROPERTY_FROM, TRIAL_ONE_PROPERTY_FROM_DAY, normalizePlan, type PlanId } from './plans'
 import { planAtLeast, FEATURE_MIN_PLAN, ALLOWED_PLANS, TRIAL_PLAN } from './entitlements'
 
 let pass = 0, fail = 0
@@ -58,7 +58,14 @@ for (const id of PLAN_ORDER) {
 // ΜΕΣΑ στη δοκιμή του, δηλαδή ακριβώς στις πρώτες του μέρες.
 ok('η δοκιμή δίνει «Ιδιοκτήτης»', TRIAL_PLAN === 'owner')
 ok('και ο «Ιδιοκτήτης» είναι επίπεδο 2', DB_RANK[TRIAL_PLAN] === 2)
-ok('δηλαδή 10 ακίνητα στη δοκιμή', DB_MAX_PROPERTIES[DB_RANK[TRIAL_PLAN]] === 10)
+// Το δεύτερο ακίνητο θέλει συνδρομή για λογαριασμούς από αυτή τη στιγμή: ίδια σε πελάτη και βάση.
+{
+  const sql = readFileSync(`${MIG_DIR}/20261230200000_to_deftero_akinito_thelei_syndromi.sql`, 'utf8')
+  const at = /trial_one_property_from\(\)[\s\S]*?timestamptz '([^']+)'/.exec(sql)?.[1] ?? ''
+  ok('και το κείμενο των Όρων λέει την ίδια ημέρα', new Date(Date.parse(TRIAL_ONE_PROPERTY_FROM) + 2 * 3600e3).toISOString().slice(0, 10) === TRIAL_ONE_PROPERTY_FROM_DAY)
+  ok('η έναρξη του κανόνα είναι ίδια σε βάση και οθόνη', Date.parse(at.replace(' ', 'T') + ':00') === Date.parse(TRIAL_ONE_PROPERTY_FROM))
+}
+ok('δηλαδή 10 ακίνητα στη δοκιμή, για όσους ξεκίνησαν πριν', DB_MAX_PROPERTIES[DB_RANK[TRIAL_PLAN]] === 10)
 
 // ── ΤΟ «ΕΝΑ ΑΚΙΝΗΤΟ» ────────────────────────────────────────────────────────
 ok('υπάρχει', !!PLANS.solo)

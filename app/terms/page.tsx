@@ -7,7 +7,8 @@ import { IDENTITY, identityIsPublished, identityStatement, POLICY_UPDATED, POLIC
 // νομικό κείμενο αυτό δεν είναι ασυνέπεια, είναι έκθεση. Διαβάζονται από το
 // PLANS, με τον ίδιο μορφοποιητή που τυπώνει κάθε ποσό της εφαρμογής.
 import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
-import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH } from '@/lib/billing/plans';
+import { grDate } from '@/lib/core/format';
+import { PLANS, TRIAL_ONE_PROPERTY_FROM_DAY, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH } from '@/lib/billing/plans';
 import { firstPlanWith } from '@/lib/billing/planFeatures';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN, PARTNER_MIN_PLAN } from '@/lib/billing/entitlements';
@@ -151,7 +152,7 @@ export default function TermsPage() {
           // πρόταση είναι πλέον η ΙΔΙΑ με της αρχικής (TRIAL_OFFER), με τους
           // αριθμούς από τις σταθερές και την κοινή δεξαμενή. Το δώρο έχει τα
           // όρια του πακέτου του από τη 20261112170000.
-          `${TRIAL_OFFER} Η δοκιμή δίνεται μία φορά ανά λογαριασμό. Το ίδιο όριο και το ίδιο απόθεμα ισχύουν για τον συνεργάτη, όσο δεν έχει σε ισχύ μήνες χωρίς χρέωση. Οι μήνες χωρίς χρέωση του προγράμματος πρόσκλησης και το δώρο της κλήρωσης δεν αντλούν από το απόθεμα: έχουν τα όρια του πακέτου τους. Το πακέτο που επέλεξες κατά την εγγραφή ισχύει από την ενεργοποίηση της συνδρομής.`,
+          `${TRIAL_OFFER} Για το δεύτερο ακίνητο χρειάζεται συνδρομή. Λογαριασμός που άνοιξε πριν από ${grDate(TRIAL_ONE_PROPERTY_FROM_DAY)} έχει ως το τέλος της δοκιμής του έως ${PLANS.owner.propertyCap}\u00A0ακίνητα. Η δοκιμή δίνεται μία φορά ανά λογαριασμό. Το ίδιο όριο και το ίδιο απόθεμα ισχύουν για τον συνεργάτη, όσο δεν έχει σε ισχύ μήνες χωρίς χρέωση. Οι μήνες χωρίς χρέωση του προγράμματος πρόσκλησης και το δώρο της κλήρωσης δεν αντλούν από το απόθεμα: έχουν τα όρια του πακέτου τους. Το πακέτο που επέλεξες κατά την εγγραφή ισχύει από την ενεργοποίηση της συνδρομής.`,
           // ΟΙ ΔΥΟ ΚΑΤΕΥΘΥΝΣΕΙΣ ΤΗΣ ΑΛΛΑΓΗΣ ΕΧΟΥΝ ΕΝΤΕΛΩΣ ΔΙΑΦΟΡΕΤΙΚΗ
           // ΟΙΚΟΝΟΜΙΑ ΚΑΙ ΚΑΜΙΑ ΑΠΟ ΤΙΣ ΔΥΟ ΔΕΝ ΕΙΝΑΙ ΠΡΟΦΑΝΗΣ. Χωρίς αυτή
           // την παράγραφο, ο πελάτης που υποβαθμίζεται περιμένει επιστροφή

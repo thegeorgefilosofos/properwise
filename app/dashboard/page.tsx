@@ -65,7 +65,7 @@ import { ACCOUNTANT_SEND_EVENT, focusAccountantSend, sendToAccountant } from './
 import { useAppointmentReminders } from './components/useAppointmentReminders';
 import FeatureLock, { LockBadge } from './components/FeatureLock';
 import { PLANS } from '@/lib/billing/plans';
-import { isTabAllowed, isTabPurchasable, canAddProperty, hasFeature, planAtLeast, paidPlanForProfile, requiredPlanForFeature, propertyLimit, activeComp } from '@/lib/billing/entitlements';
+import { isTabAllowed, isTabPurchasable, canAddProperty, propertyPlan, hasFeature, planAtLeast, paidPlanForProfile, requiredPlanForFeature, propertyLimit, activeComp } from '@/lib/billing/entitlements';
 
 // Η ΕΙΣΑΓΩΓΗ ΑΠΟ ΤΟ myAADE ΦΟΡΤΩΝΕΤΑΙ ΜΟΝΟ ΟΤΑΝ ΑΝΟΙΞΕΙ: ο αναλυτής και ο
 // αναγνώστης PDF δεν βαραίνουν την αρχική σελίδα του πίνακα.
@@ -1221,7 +1221,7 @@ export default function Dashboard() {
         onSaved={async()=>{ await fetchProperties(user.id); }}
         // Οι δόσεις ζουν στο ημερολόγιο ακινήτου: χωρίς επιλεγμένο, το πρώτο της λίστας.
         onOpenCalendar={async()=>{ closeMyaade(); const list = await fetchProperties(user.id); if (!selected && list?.[0]) setSelected(list[0]); setNav('calendar'); }}/>}
-      {showUpgrade&&<UpgradeModal currentCount={properties.length} planId={effPlan} onClose={()=>setShowUpgrade(false)} onManage={()=>{setShowUpgrade(false);setNav('settings');}}/>}
+      {showUpgrade&&<UpgradeModal currentCount={properties.length} planId={propertyPlan(ent)} onClose={()=>setShowUpgrade(false)} onManage={()=>{setShowUpgrade(false);setNav('settings');}}/>}
       <DpaModal />
     </div>
   );

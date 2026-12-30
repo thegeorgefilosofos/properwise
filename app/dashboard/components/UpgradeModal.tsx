@@ -16,11 +16,81 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { IDENTITY } from '@/lib/legal/identity';
-import { PLANS, PLAN_ORDER, SOLD_PLANS, normalizePlan, planForCount, annualPerMonth, type PlanId } from '@/lib/billing/plans';
+import { PLANS, PLAN_ORDER, SOLD_PLANS, normalizePlan, planForCount, annualPerMonth, type BillingCycle, type PlanId } from '@/lib/billing/plans';
 import { PLAN_FEATURES } from '@/lib/billing/planFeatures';
 import { paidPlanForProfile } from '@/lib/billing/entitlements';
-import { T, feAuto, Btn, Modal } from '@/components/Theme';
+import { useState } from 'react';
+import { T, feAuto, Btn, Modal, Segmented } from '@/components/Theme';
+import { priceForProperties, shownPrice, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
+import { markAddAfterCheckout } from '@/lib/billing/planRefresh';
+import { notifyError } from '@/components/Toast';
+import { useBillingWords, fillWords } from './useBillingWords';
 import { hy } from '@/components/Hyphen';
+
+/**
+ * ΑΠΟ ΤΟ «ΠΡΟΣΘΗΚΗ» ΣΤΟ ΤΑΜΕΙΟ ΜΕ ΕΝΑ ΠΑΤΗΜΑ (30/12/2026). Το παράθυρο έδειχνε
+ * τέσσερα πακέτα και έστελνε στις Ρυθμίσεις, όπου ο χρήστης ξαναδιάλεγε και
+ * ξαναπατούσε. Όποιος δεν έχει συνδρομή βλέπει εδώ την τιμή για τα ακίνητα που θα
+ * έχει και ανοίγει κατευθείαν το ταμείο του εμπόρου. Η κάρτα δίνεται εκεί, ποτέ σε
+ * εμάς. Οι λέξεις από το lib/legal/billingWords.ts, η τιμή από το pricing.ts.
+ */
+function NextProperty({ count, words: w, note, en, onClose, onManage }: {
+  count: number; words: NonNullable<ReturnType<typeof useBillingWords>>['nextProperty'] & object;
+  note: string | null | undefined; en: boolean; onClose: () => void; onManage: () => void;
+}) {
+  const [cycle, setCycle] = useState<BillingCycle>('monthly');
+  const [busy, setBusy] = useState(false);
+  const plan = PLANS.owner;
+  const price = shownPrice('owner', cycle, count);
+  const go = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/billing/checkout?plan=owner&cycle=${cycle}${en ? '&lang=en' : ''}`);
+      const body = await res.json().catch(() => ({})) as { url?: string | null; error?: string };
+      if (body.url) { markAddAfterCheckout(); window.location.href = body.url; return; }
+      if (body.error) notifyError(body.error);
+    } catch { /* η κάρτα της συνδρομής λέει τι συμβαίνει */ }
+    setBusy(false);
+    onManage();
+  };
+  const line = { display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.6 } as const;
+  const num = { flexShrink: 0, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)', fontWeight: 600 } as const;
+  return (
+    <Modal open onClose={onClose} size="sm" title={w.title}
+      footer={<>
+        <Btn size="lg" onClick={onClose}>{w.later}</Btn>
+        <Btn variant="primary" size="lg" onClick={() => void go()} disabled={busy}>{w.pay}</Btn>
+      </>}>
+      <div style={{ display: 'grid', gap: 16, fontFamily: T.font.sans }}>
+        <p style={{ margin: 0, fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+          {w.lead}
+        </p>
+        <Segmented fill label={w.cycle} value={cycle} onChange={setCycle}
+          options={[{ value: 'monthly', label: w.monthly }, { value: 'annual', label: w.annual }]} />
+        {price && (
+          <div>
+            <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0 8px' }}>
+              <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+                {feAuto(price.annual ?? price.perMonth)}
+              </span>
+              <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)' }}>
+                {cycle === 'annual' ? w.perYear : w.perMonth}{price.count ? ` ${fillWords(w.forCount, { n: price.count })}` : ''}
+              </span>
+            </div>
+            {PER_PROPERTY_BILLING_LIVE && (
+              <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
+                <div style={line}><span>{w.today}</span><span style={num}>{feAuto(cycle === 'annual' ? plan.priceAnnual : plan.priceMonthly)}</span></div>
+                <div style={line}><span>{w.extra}</span><span style={num}>{feAuto((priceForProperties('owner', 2, cycle) ?? 0) - (cycle === 'annual' ? plan.priceAnnual : plan.priceMonthly))}</span></div>
+              </div>
+            )}
+          </div>
+        )}
+        {note && <p style={{ margin: 0, fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.55, textWrap: 'pretty' }}>{note}</p>}
+        <Btn variant="ghost" onClick={onManage}>{w.all}</Btn>
+      </div>
+    </Modal>
+  );
+}
 
 export default function UpgradeModal({ currentCount, planId, onClose, onManage }: {
   currentCount: number;
@@ -29,6 +99,11 @@ export default function UpgradeModal({ currentCount, planId, onClose, onManage }
   onManage: () => void;
 }) {
   const current = normalizePlan(planId);
+  const words = useBillingWords();
+  if (current === 'free' && words?.live && words.nextProperty && currentCount < PLANS.owner.propertyCap) {
+    return <NextProperty count={Math.max(2, currentCount + 1)} words={words.nextProperty} note={words.chargeNote}
+      en={typeof document !== 'undefined' && document.documentElement.lang === 'en'} onClose={onClose} onManage={onManage} />;
+  }
   // Η ΠΡΟΤΑΣΗ ΕΙΝΑΙ ΤΟ ΠΑΚΕΤΟ ΠΟΥ ΧΩΡΑΕΙ ΤΟ ΕΠΟΜΕΝΟ ΑΚΙΝΗΤΟ. Παλιότερα
   // περιοριζόταν στα πακέτα του τρόπου χρήσης και ο Ιδιώτης στα 3 ακίνητα
   // στελνόταν πρώτα να αλλάξει τρόπο. Από 28.09.2026 κάθε πακέτο αγοράζεται

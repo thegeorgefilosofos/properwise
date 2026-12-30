@@ -15,7 +15,7 @@
 import type { LegalSection } from '@/app/legal-shell';
 import { IDENTITY, identityIsPublished } from '@/lib/legal/identity';
 import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
-import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH, type PlanId } from '@/lib/billing/plans';
+import { PLANS, TRIAL_ONE_PROPERTY_FROM_DAY, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH, type PlanId } from '@/lib/billing/plans';
 import { firstPlanWith } from '@/lib/billing/planFeatures';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { TRIAL_PLAN, EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN, PARTNER_MIN_PLAN } from '@/lib/billing/entitlements';
@@ -113,7 +113,7 @@ export function termsSectionsEn(): LegalSection[] {
     ] },
     { h: 'Subscription, prices and trial', part: 'B. Subscription and money', p: [
       `The “${name('free')}” plan is provided at no charge, without a subscription: ${propertiesFor('free')}, the tax tools, ${SCAN_LIMITS.free} document scans and ${FREE_QUESTIONS_PER_MONTH} questions to Noa a month. There are three subscriptions, with no minimum term. ${PER_PROPERTY_BILLING_LIVE ? 'Each has a base price that includes some properties and a charge for every extra property.' : 'Each has a monthly price and a property limit.'} “${name('owner')}”, with Noa and ${scanAllowanceEn(SCAN_LIMITS.owner)}: ${priceModel('owner')}. “${name('agency')}”, with team management: ${priceModel('agency')}. “${name('office')}”: ${priceModel('office')}.${PER_PROPERTY_BILLING_LIVE ? ` ${PER_PROPERTY_CHARGE_EN}` : ''} Annual billing costs ${ANNUAL_PAID_MONTHS} times the monthly amount. The prices shown apply to consumers in Greece and include the applicable VAT; for customers outside Greece, VAT follows their country. In every case, you see the amount you will be charged at checkout before you confirm, and the VAT breakdown appears on the receipt.`,
-      `${trialOfferEn(name(TRIAL_PLAN))} The trial is given once per account. The same limit and the same allowance apply to a partner while they have no months without charge in force. Months without charge from the referral programme and the prize-draw gift do not draw on the allowance: they have the limits of their plan. The plan you chose at sign-up applies from the activation of the subscription.`,
+      `${trialOfferEn(name(TRIAL_PLAN))} A second property needs a subscription. An account opened before ${fmtFor('en').date(TRIAL_ONE_PROPERTY_FROM_DAY)} may have up to ${PLANS.owner.propertyCap} properties until its trial ends. The trial is given once per account. The same limit and the same allowance apply to a partner while they have no months without charge in force. Months without charge from the referral programme and the prize-draw gift do not draw on the allowance: they have the limits of their plan. The plan you chose at sign-up applies from the activation of the subscription.`,
       words.planChange,
       words.afterTrial,
       `${words.paymentMethodAsked} No charge is ever made using details you have not given yourself for that purpose.`,
