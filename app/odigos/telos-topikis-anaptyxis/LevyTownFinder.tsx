@@ -13,9 +13,12 @@
 // ΣΤΑ ΑΓΓΛΙΚΑ (lang="en") η σελίδα δίνει και τα ονόματα των δήμων ανά κωδικό. Η
 // αναζήτηση δέχεται κάθε λατινική γραφή («Halandri», «Chalandri») και τα ελληνικά.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { T } from '@/components/tokens';
+import { ShareLinkButton, SHARE_LINK_EL } from '@/app/ToolShare';
+import { utmLink, SHARE_UTM } from '@/lib/analytics/utmLink';
+import { siteUrl } from '@/lib/core/site';
 import { fmtFor } from '@/lib/core/format';
 import { latinWords } from '@/lib/zones/latin';
 import { parseAmount } from '@/lib/core/greek';
@@ -50,6 +53,7 @@ const CSS = `
 .ltf-note{margin:${T.sp.md}px 0 0;font-size:14px;line-height:1.55;color:var(--text-secondary);text-wrap:pretty}
 .ltf-links{display:flex;flex-wrap:wrap;gap:${T.sp.md}px;margin-top:${T.sp.lg}px}
 .ltf-links a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:${T.radius.pill}px;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--text-primary);font-size:14px;font-weight:600;text-decoration:none}
+.ltf-links button{min-height:44px;padding:0 16px!important;border-radius:${T.radius.pill}px!important;border-color:var(--border-default)!important;background:var(--bg-surface)!important;font-size:14px!important;font-weight:600!important}
 .ltf-links a:hover{border-color:var(--border-strong,var(--text-tertiary))}
 .ltf-next{margin-top:${T.sp.lg}px;padding-top:${T.sp.lg}px;border-top:1px solid var(--border-subtle)}
 .ltf-next p{margin:0 0 ${T.sp.md}px;font-size:15px;line-height:1.55;color:var(--text-secondary);text-wrap:pretty}
@@ -68,14 +72,14 @@ const CSS = `
   .ltf-all dl > div{grid-template-columns:72px minmax(0,1fr);gap:${T.sp.md}px}
   .ltf{padding:${T.sp.lg}px}
   .ltf-fields{grid-template-columns:minmax(0,1fr)}
-  .ltf-links a{flex:1 1 100%}
+  .ltf-links a,.ltf-links button{flex:1 1 100%}
 }
 `;
 
 const EL = fmtFor('el'), EN = fmtFor('en');
 const WORDS = {
   el: {
-    f: EL, rate: perMilleText, hrefLang: undefined,
+    f: EL, rate: perMilleText, hrefLang: undefined, path: '/odigos/telos-topikis-anaptyxis', aYear: 'τον χρόνο', share: SHARE_LINK_EL,
     town: 'Ο δήμος σου', hint: 'π.χ. Ζωγράφου', list: 'Δήμοι', value: 'Αξία ακινήτου', of: (n: string) => `Δήμος ${n}`,
     none: 'Δεν υπάρχει δήμος με αυτό το όνομα. Δοκίμασε την έδρα του, για παράδειγμα «Πάτρα».',
     perMille: 'Συντελεστής 2027', yearly: 'Ποσό τον χρόνο', decision: 'Η απόφαση του δήμου', search: 'Αναζήτηση στη Διαύγεια',
@@ -85,7 +89,8 @@ const WORDS = {
     missing: (iso: string) => `Έως τις ${EL.date(iso)} δεν βρέθηκε αναρτημένος συντελεστής. Χωρίς απόφαση, το αργότερο έως τις ${EL.date(LOCAL_LEVY.fallbackUntil)} εισπράττεται μόνο το ποσό του παλιού ΤΑΠ.`,
   },
   en: {
-    f: EN, rate: (n: number) => perMilleText(n).replace(',', '.'), hrefLang: 'el',
+    f: EN, rate: (n: number) => perMilleText(n).replace(',', '.'), hrefLang: 'el', path: '/en/guides/local-development-charge-greece', aYear: 'a year',
+    share: { share: 'Share', copy: 'Copy link', copied: 'Link copied', field: 'The page link' },
     town: 'Your municipality', hint: 'e.g. Zografou', list: 'Municipalities', value: 'Property value', of: (n: string) => `Municipality of ${n}`,
     none: 'No municipality has this name. Try its main town, for example “Patras”.',
     perMille: '2027 rate', yearly: 'Amount per year', decision: 'The decision (in Greek)', search: 'Search Diavgeia (in Greek)',
@@ -149,6 +154,22 @@ export function LevyTownFinder({ initialValue, lang = 'el', names, next }: {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAt(i => (i + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length); }
     else if (e.key === 'Enter') { e.preventDefault(); choose(hits[Math.min(at, hits.length - 1)]); }
   };
+  // Ο ΣΥΝΔΕΣΜΟΣ ΜΕ ΤΟΝ ΔΗΜΟ (30/12/2026): ο ιδιοκτήτης στέλνει στον ενοικιαστή το
+  // ποσό έτοιμο. `dimos` = ο κωδικός του δήμου, `axia` = η αξία. Τίποτα προσωπικό.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const uid = Number(q.get('dimos'));
+    if (!uid) return;
+    asked.current = true;
+    void import('@/lib/guides/levyTowns').then(d => {
+      setData(d);
+      const t = d.LEVY_TOWNS.find(x => x.uid === uid);
+      if (!t) return;
+      setTown(t); setText(names?.[t.uid]?.split('|')[0] ?? t.name);
+      const v = parseAmount(q.get('axia') ?? '');
+      if (v && v > 0) setValue(w.f.feWhole(v).replace('€', ''));
+    }, () => { asked.current = false; });
+  }, [names, w]);
   const amount = parseAmount(value);
   // Ένας συντελεστής ή δύο άκρα: η οθόνη γράφει «0,50‰» ή «0,50‰ έως 0,70‰».
   const rates = !town ? [] : town.range ?? (town.perMille !== null ? [town.perMille] : []);
@@ -205,6 +226,8 @@ export function LevyTownFinder({ initialValue, lang = 'el', names, next }: {
             <div className="ltf-links">
               {town.ada && <a href={diavgeiaUrl(town.ada)} {...EXT}>{rates.length ? w.decision : w.draft}<ExternalLink size={15} aria-hidden="true" /></a>}
               <a href={diavgeiaSearchUrl(town.uid)} {...EXT}>{w.search}<ExternalLink size={15} aria-hidden="true" /></a>
+              {yearly.length > 0 && <ShareLinkButton words={w.share} title={`${w.of(nameOf(town))}: ${span(yearly.map(n => w.f.fe(n)))} ${w.aYear}`}
+                url={utmLink(`${siteUrl(w.path)}?dimos=${town.uid}&axia=${amount}`, { ...SHARE_UTM, campaign: 'telos-topikis' })} />}
             </div>
             {next && (
               <div className="ltf-next">

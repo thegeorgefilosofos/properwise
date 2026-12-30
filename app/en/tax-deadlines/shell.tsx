@@ -5,6 +5,7 @@
 // πλοήγηση μηνών και ίδιο σχήμα (ItemList). Οι προθεσμίες από το ίδιο
 // lib/seo/prothesmies.ts, οι τίτλοι τους από το lib/i18n/taxTitleEn.ts.
 // ═══════════════════════════════════════════════════════════════════════════
+import { CalendarSubscribe } from '../../CalendarSubscribe';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { T } from '@/components/tokens';
@@ -98,6 +99,7 @@ export function DeadlinesPageEn({ heading, name, description, path, intro, month
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         {heading}
         <p style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0, textWrap: 'pretty' }}>{intro}</p>
+        <CalendarSubscribe en />
 
         {months.map(m => <Month key={m} month={m} today={today} linkTitle={!nav} />)}
         {items.some(isEnfiaInstalment) && (

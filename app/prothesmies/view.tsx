@@ -6,6 +6,7 @@
 // την επίσημη πηγή ως διεύθυνση. Οχι Event: μια προθεσμία δεν είναι εκδήλωση
 // με τόπο· η Google δεν δείχνει τέτοια ως αποτέλεσμα εκδήλωσης.
 // ═══════════════════════════════════════════════════════════════════════════
+import { CalendarSubscribe } from '../CalendarSubscribe';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { T } from '@/components/tokens';
@@ -113,6 +114,7 @@ export function ProthesmiesPage({ heading, intro, months, today, nav, jsonLd }: 
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         {heading}
         <p className="po-just" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>{intro}</p>
+        <CalendarSubscribe />
 
         {months.map(m => <MonthDeadlines key={m} month={m} linkTitle={!nav} />)}
         {/* Η σημείωση για τις λιγότερες δόσεις, μία φορά ανά σελίδα. */}

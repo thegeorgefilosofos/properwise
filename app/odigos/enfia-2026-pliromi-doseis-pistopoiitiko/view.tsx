@@ -30,6 +30,7 @@
 //
 // Server Component για SEO/ταχύτητα. Καμία εξάρτηση από 'use client'.
 // ═══════════════════════════════════════════════════════════════════════════
+import { CalendarSubscribe } from '../../CalendarSubscribe';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
@@ -218,6 +219,7 @@ export default function Page() {
             : `Ο ΕΝΦΙΑ ${YEAR} θα πληρώνεται εφάπαξ ή σε έως ${N} μηνιαίες δόσεις. Οι δόσεις αναμένονται από τις ${grDate(FIRST)} έως τις ${grDate(LAST)}. Πληρώνεις από το web banking της τράπεζάς σου με την Ταυτότητα Οφειλής, τον κωδικό που γράφει το εκκαθαριστικό σου στο ${PORTAL.portal}.`}
         </GuideQuickAnswer>
         <GuideNext guide={GUIDE} tool={{ href: '/ypologismos-enfia', action: 'Έλεγχος του ποσού' }} />
+        <CalendarSubscribe />
         <GuideToc sections={Object.values(S)} />
 
         <p className="lg-p">
