@@ -405,6 +405,9 @@ export interface ScannedDoc {
   lease_end?:   string;
   deposit?:     number;
   afm?:         string;
+  /** Οι υπόλοιποι ενοικιαστές και τα διαστήματα με άλλο ποσό (lib/tenant/leaseDraft.ts). */
+  co_tenants?: { name?: string; afm?: string }[];
+  rent_steps?: { from?: string; rent?: number }[];
 
   // τίτλος / συμβόλαιο / ακίνητο
   // Συνιδιοκτήτες με ποσοστά (από τίτλο/συμβόλαιο) — για την «Κατανομή σε ιδιοκτήτες».
