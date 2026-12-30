@@ -27,6 +27,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { Dots } from '@/components/DotRow';
+import { teamSay } from '@/lib/core/dbError';
 import { useState, useEffect, useCallback, useMemo, useRef, useId, type ReactNode } from 'react';
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { createClient } from '@/lib/supabase/client';
@@ -538,7 +539,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
       if (u.removeExpenseIds.length) { const { error } = await expenseStore.remove(supabase, u.removeExpenseIds); if (error) throw error; }
       for (const id of u.unpayExpenseIds) { const { error } = await expenseStore.update(supabase, id, { paid: false }); if (error) throw error; }
       setJustPaid(prev => { const n = new Set(prev); if (r.billId) n.delete(`b:${r.billId}`); if (r.expenseId) n.delete(`x:${r.expenseId}`); return n; });
-    } catch { notifyError(E ? E.undoFailed : 'Η αναίρεση δεν έγινε. Δοκίμασε ξανά.'); }
+    } catch (err) { notifyError(teamSay(err) ?? (E ? E.undoFailed : 'Η αναίρεση δεν έγινε. Δοκίμασε ξανά.')); }
     await load();
   };
 
@@ -585,7 +586,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         action: { label: E ? E.undo : 'Αναίρεση', onClick: () => { void undoPaid(record); } },
       });
       await load();
-    } catch { notifyError(E ? E.notSaved : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); }
+    } catch (err) { notifyError(teamSay(err) ?? (E ? E.notSaved : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')); }
     finally { setBusy(null); }
   };
 
@@ -1491,7 +1492,7 @@ function EditExpense({ row, userId, counts, onCountsChange, onClose, onSaved }: 
       notify(EX ? EX.savedOk : 'Αποθηκεύτηκε');
       onClose();
       await onSaved();
-    } catch { notifyError(EX ? EX.notSaved : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); }
+    } catch (err) { notifyError(teamSay(err) ?? (EX ? EX.notSaved : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')); }
     finally { setSaving(false); }
   };
 
@@ -1720,7 +1721,7 @@ function QuickAdd({ propertyId, userId, seed, onDone }: { propertyId: string; us
       void track(supabase, PRODUCT_EVENTS.expense_added, { source: 'manual' });
       notify(F ? (paid ? F.recorded : F.recordedPending) : paid ? 'Καταχωρήθηκε' : 'Καταχωρήθηκε ως εκκρεμής υποχρέωση');
       onDone();
-    } catch { notifyError(EX ? EX.notSaved : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); }
+    } catch (err) { notifyError(teamSay(err) ?? (EX ? EX.notSaved : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')); }
     finally { setSaving(false); }
   };
 

@@ -360,7 +360,8 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
             // απόφαση «μία ή δύο γραμμές» έπαιρνε στενά μηνύματα για φαρδιά.
             const holFont='600 11px '+T.font.sans
             const widestHol=weekDates.reduce((mx,d)=>{
-              const n=d?holidayName(d):null
+              const g=d?holidayName(d):null
+              const n=g&&C?C.holidayName(g):g
               return n?Math.max(mx,textWidth(n,holFont)):mx
             },0)
             const holLines=colInner>0?Math.ceil(widestHol/colInner):1
@@ -377,7 +378,8 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
               const isSelected=!!day&&!!selectedDate&&dateStr===selectedDate
               const hasOverdue=dayEvents.some(isOverdue)
               const dayAmt=dayEvents.filter(e=>e.amount&&e.status==='pending').reduce((s,e)=>s+(e.amount||0),0)
-              const hol=day?holidayName(dateStr):null
+              const holEl=day?holidayName(dateStr):null
+              const hol=holEl&&C?C.holidayName(holEl):holEl
               const wknd=day?isWeekend(dateStr):false
               // ═══ ΤΟ «ΣΗΜΕΡΑ» ΛΕΓΟΤΑΝ ΔΥΟ ΦΟΡΕΣ ═════════════════════════════
               // Ολόκληρο το κελί έπαιρνε `--accent-dim` ΚΑΙ ο αριθμός έπαιρνε

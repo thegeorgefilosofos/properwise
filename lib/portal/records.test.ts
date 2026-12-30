@@ -5,7 +5,7 @@
 // μηνύματα και τρόπος επικοινωνίας. Η σελίδα διαβάζει ό,τι έστειλε η βάση
 // αμυντικά (παλιά βάση χωρίς τα κλειδιά, λάθος τύποι), δεν γεννά κανένα ποσό
 // με το χέρι και δεν φτιάχνει σύνδεσμο από τιμή που δεν στέκει.
-import { readRecords, requestSteps, depositView, contactHref, receiptModel, receiptFileName, RECEIPT_EL, PORTAL_RECORDS_EL } from './records'
+import { readRecords, requestSteps, depositView, contactHref, receiptModel, receiptFileName, restOf, RECEIPT_EL, PORTAL_RECORDS_EL } from './records'
 import { PORTAL_RECORDS_EN, PORTAL_RECEIPT_EN } from '../i18n/en/recipients'
 import { fe, grDate } from '../core/format'
 
@@ -107,6 +107,20 @@ const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.er
   const noDate = JSON.stringify(receiptModel({ ...p, paid_on: null, method: null }, ctx, RECEIPT_EL))
   ok('χωρίς ημερομηνία ή τρόπο: οι γραμμές δεν γράφονται κενές', !noDate.includes('"value":""'))
   ok('όνομα αρχείου χωρίς επικίνδυνους χαρακτήρες', receiptFileName(p, 'Σπίτι/Α:1') === 'Apodeixi_2026-11_Σπίτι_Α_1')
+}
+
+// ── 7β. ΜΕΡΟΣ ΤΗΣ ΔΟΣΗΣ, ΕΚΜΙΣΘΩΤΗΣ, ΔΙΕΥΘΥΝΣΗ (30/12/2026) ─────────────────────
+{
+  const p = { year: 2026, month: 10, amount: 299.5, paid_on: null, method: null }
+  const ctx = { propertyName: 'Οδός 47', address: 'Οδός 47', tenantName: null, landlord: 'Ονομα Επώνυμο', issuedAt: '2026-12-30T10:00:00Z' }
+  const due = [{ year: 2026, month: 10, amount: 400.5 }, { year: 2026, month: 11, amount: 700 }]
+  ok('ό,τι μένει μετρά μόνο τον ίδιο μήνα', restOf(p, [p], due) === 400.5)
+  ok('δύο πληρωμές, τίποτα ανοιχτό: έναντι με μηδέν υπόλοιπο', restOf(p, [p, { ...p, amount: 400.5 }], []) === 0)
+  ok('μία ολόκληρη πληρωμή', restOf(p, [p], [due[1]]) === null)
+  const m = receiptModel(p, { ...ctx, rest: 400.5 }, RECEIPT_EL), text = JSON.stringify(m)
+  ok('το μέρος δεν λέγεται εξόφληση', !text.includes('ως εξοφλημένη') && text.includes(fe(400.5)))
+  ok('η κεφαλίδα έχει τον εκμισθωτή', m.issuer === 'Ονομα Επώνυμο')
+  ok('η ίδια διεύθυνση μία φορά', !text.includes('Οδός 47 · Οδός 47'))
 }
 
 // ── 8. ΤΑ ΑΓΓΛΙΚΑ ΛΕΝΕ ΤΑ ΙΔΙΑ ────────────────────────────────────────────────

@@ -65,6 +65,8 @@ export interface AccountantBundleInput {
   // δεν δανείζεται την τιμή του διπλανού.
   ownerName?: string;
   ownerAfm?: string;
+  /** Ποσοστό ιδιοκτησίας. Κάτω από 100, όλα τα ποσά είναι στο μερίδιο και γράφεται μία φορά. */
+  ownershipPct?: number;
   statementLines: AccountantStatementLine[];
   provisionMonthly: number;
   /** Επιχειρηματική βραχυχρόνια: γιατί λείπει ο φόρος εισοδήματος (lib/facts/strBusiness.ts). */
@@ -301,7 +303,7 @@ export function buildWorkbook(inp: AccountantBundleInput, papers: readonly Filed
     ];
     const aoa: (string | number)[][] = [
       [`ΚΑΤΑΣΤΑΣΗ ΑΠΟΤΕΛΕΣΜΑΤΩΝ ΧΡΗΣΗΣ ${year}`],
-      [idLine],
+      [inp.ownershipPct != null && inp.ownershipPct < 100 ? `${idLine} · Ποσά στο μερίδιο ${percent(inp.ownershipPct)}` : idLine],
       [],
       ['ΑΠΟΤΕΛΕΣΜΑ ΧΡΗΣΗΣ'],
       ['Περιγραφή', 'Ποσό'],
@@ -1317,7 +1319,8 @@ export function dossierFiles(inp: DossierExportInput): ZipFile[] {
   // Υπολογίζονται ΜΙΑ φορά και μοιράζονται σε τρία σημεία: τη στήλη των
   // κινήσεων, το φύλλο των δικαιολογητικών και τα ίδια τα ονόματα των αρχείων.
   const papers = filePapers(inp.attachments ?? [], book.map(e => ({
-    date: e.date, amount: e.amount, afm: afmCell(e) || null,
+    // Το χαρτί γράφει όλο το ποσό, το βιβλίο το μερίδιο.
+    date: e.date, amount: e.full ?? e.amount, afm: afmCell(e) || null,
   })));
 
   return [

@@ -9,6 +9,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import * as properties from '@/lib/data/properties'
+import { assignOwner, ownerIdentity, planOwner } from '@/lib/data/owners'
 import * as stayStore from '@/lib/data/stays'
 // Η απογραφή έχει ένα σπίτι: lib/data/inventory.
 import * as inventory from '@/lib/data/inventory'
@@ -354,7 +355,8 @@ export function useClients({ userId, openPropertyId }: ClientsProps) {
     // ιδιοκτήτη του έργου (βλ. DpaModal.tsx).
     if (!editing && !(await ensureDpa(supabase))) { setSaving(false); notifyError((G ? G.theEntryWasnT : 'Η καταχώρηση δεν αποθηκεύτηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.')); return; }
     const payload = {
-      user_id: userId, type: 'client', full_name: f.full_name.trim(),
+      // Ο ιδιοκτήτης μένει ιδιοκτήτης: με `client` χωνόταν το όνομά του από φόρο και καταστάσεις.
+      user_id: userId, type: editing?.type ?? 'client', full_name: f.full_name.trim(),
       phone: f.phone.trim() || null, email: f.email.trim() || null,
       notes: f.notes.trim() || null,
       updated_at: new Date().toISOString(),
@@ -501,11 +503,19 @@ export function useClients({ userId, openPropertyId }: ClientsProps) {
     refresh();
   };
 
+  // Μαζί με τον σύνδεσμο ταξιδεύουν όνομα και ΑΦΜ ιδιοκτήτη (lib/data/owners.ts).
+  // ΑΦΜ γραμμένο με το χέρι δεν αλλάζει από εδώ: το αλλάζει ο «Ιδιοκτήτης» του Χαρτοφυλακίου, που ρωτά.
+  const relink = async (propId: string, clientId: string | null, greek: string, english?: string) => {
+    const owner = await ownerIdentity(supabase, userId, clientId);
+    const plan = owner.error ? { rows: [], clashes: [], error: owner.error } : await planOwner(supabase, userId, [propId], owner.identity);
+    const rows = plan.rows.filter(r => !plan.clashes.includes(r.property_id));
+    if (await saved(greek, plan.error ? Promise.resolve({ error: plan.error }) : assignOwner(supabase, userId, [propId], clientId, rows), onFail(english))) refresh();
+  };
   const linkProperty = async (clientId: string, propId: string) => {
-    if (await saved('Το ακίνητο δεν συνδέθηκε', properties.update(supabase, propId, { client_id: propId ? clientId : null }, userId), onFail(G?.thePropertyWasnT))) refresh();
+    await relink(propId, clientId, 'Το ακίνητο δεν συνδέθηκε', G?.thePropertyWasnT);
   };
   const unlinkProperty = async (propId: string) => {
-    if (await saved('Το ακίνητο δεν αποσυνδέθηκε', properties.update(supabase, propId, { client_id: null }, userId), onFail(G?.thePropertyWasnT2))) refresh();
+    await relink(propId, null, 'Το ακίνητο δεν αποσυνδέθηκε', G?.thePropertyWasnT2);
   };
 
   // ── Διαμονές ──────────────────────────────────────────────────────────────

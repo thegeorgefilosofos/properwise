@@ -33,8 +33,9 @@ export const SHEET_EL = {
   other: 'Άλλο φύλλο',
   noPropertyHead: 'Ποια στήλη δείχνει το ακίνητο;',
   summary: (c: SheetCounts) => list([
-    c.properties || !c.existing ? n(c.properties, 'νέο ακίνητο', 'νέα ακίνητα') : '',
+    c.properties || !(c.existing + c.asked) ? n(c.properties, 'νέο ακίνητο', 'νέα ακίνητα') : '',
     c.existing ? n(c.existing, 'ακίνητο που υπάρχει', 'ακίνητα που υπάρχουν') : '',
+    c.asked ? n(c.asked, 'ακίνητο θέλει απάντηση', 'ακίνητα θέλουν απάντηση') : '',
     c.tenants ? n(c.tenants, 'ενοικιαστής', 'ενοικιαστές') : '',
     c.leases ? n(c.leases, 'μίσθωση', 'μισθώσεις') : '',
   ].filter(Boolean)),

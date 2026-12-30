@@ -180,6 +180,26 @@ export const TENANTS_EN = {
   history: ['Tenant history', 'Monthly rent for each lease'],
   /** Ο τίτλος της κάρτας «Ενοίκιο: πληρωμή μέσω τράπεζας» (RentBankPanel). */
   bankCard: 'Rent: bank transfer payment',
+  /** Η ίδια κάρτα, το σώμα της. Η απόδειξη της τράπεζας μένει στα ελληνικά. */
+  bank: {
+    month: (m: number, y: number) => `${MONTHS_EN[m - 1] ?? ''} ${y}`,
+    ibanBad: 'Check the IBAN. A Greek IBAN starts with GR and has 27 characters.', irisBad: 'Check the IRIS mobile number. It has 10 digits and starts with 69.',
+    payeeMissing: 'Enter the account holder’s name as the bank has it.', payeeFailed: 'Not saved. Try again.', payeeSaved: 'The collection account was saved.',
+    needsDpa: 'Not recorded: you need to accept the data processing agreement.', failed: 'Not recorded. Try again.', proofFailed: 'The bank proof wasn’t saved, so nothing changed. Try again.',
+    undone: 'The match was undone.', noLines: 'No transactions were found in the file. Check that it is an account statement.', seenFailed: 'The previous matches couldn’t be read. Try again.',
+    settled: (n: number) => `${count(n, 'month', 'months')} paid, from the bank statement.`, undo: 'Undo', noRent: 'The file has no deposits that look like rent.',
+    tooBig: 'The file is too large for an account statement.', unread: 'The file couldn’t be read. Download the statement again as CSV or Excel.',
+    none: 'None', column: (i: number) => `Column ${i}`, reading: 'Reading…', upload: 'Upload bank statement', fileLabel: 'Account statement',
+    intro: 'The account your tenant pays into. Enter the name exactly as the bank has it: the tenant’s bank checks it against the IBAN.',
+    iban: 'IBAN for rent', payee: 'Account holder', iris: 'Mobile number for IRIS (optional)',
+    irisHint: (max: string) => `For individuals who don’t rent through a business. You can receive up to ${max} a day in total, in the account linked to IRIS.`,
+    cancel: 'Cancel', saving: 'Saving…', save: 'Save', account: 'Collection account', change: 'Change', addPayee: 'Add account holder',
+    empty: 'Your tenant sees where to pay once you set the account.', setAccount: 'Set collection account',
+    mapIntro: 'We didn’t recognize the columns in the file. Show us which is which:', date: 'Date', amount: 'Amount', details: 'Details', payer: 'Payer', read: 'Read',
+    already: (n: number) => `${count(n, 'transaction', 'transactions')} in the file had already been recorded.`,
+    otherAmount: ['A different amount from the installment (', '), so it wasn’t recorded.'], sameAmount: 'Same amount, with no reference or payer name.', no: 'No', yes: 'Correct',
+    deposit: 'Deposit', whose: 'Same amount as an open month. Whose payment is it?', paid: 'Paid', proof: 'Receipt',
+  },
 
   // ── Η σύνοψη ────────────────────────────────────────────────────────────
   summary: {
@@ -384,7 +404,7 @@ export const TENANTS_EN = {
     missing: (n: number) => `${count(n, 'monthly installment is', 'monthly installments are')} missing from the lease and couldn’t be created.`,
     declared: (n: number) => `${count(n, 'payment', 'payments')} reported by the tenant`,
     declaredBody: 'The tenant reported a payment through the tenant portal. Confirm you received it to record it as paid.',
-    confirmReceipt: 'Confirm receipt',
+    confirmReceipt: 'Received',
     notReceived: 'Not received',
     amountIn: 'Amount received',
     partialRest: (rest: string) => `${rest} stays unpaid.`,
@@ -467,6 +487,8 @@ export const TENANTS_EN = {
     returned: 'Returned',
     held: 'Held',
     returnDate: 'Return date',
+    gaveBack: 'You returned',
+    kept: 'You kept',
     markReturned: 'Mark as returned',
     notIncome: 'The deposit isn’t your income: it isn’t part of your gross rent and isn’t taxed. You hold it and give it back.',
     whenTitle: 'When and on what terms it is returned',

@@ -1,4 +1,4 @@
-import { existingOwner, ownerProblem, saveOwner, type OwnerRow } from './owners';
+import { existingOwner, ownerProblem, ownerSettingsPlan, saveOwner, type OwnerRow } from './owners';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 let pass = 0, fail = 0;
@@ -14,6 +14,19 @@ eq('ίδιο όνομα, άλλο ΑΦΜ: άλλο πρόσωπο', existingOwne
 eq('χωρίς όνομα', ownerProblem(' ', A), 'name');
 eq('λάθος ΑΦΜ', ownerProblem('Α', '123456789'), 'afm');
 eq('χωρίς ΑΦΜ περνά', ownerProblem('Α', ''), null);
+
+// Το ΑΦΜ του ιδιοκτήτη φτάνει στα στοιχεία του ακινήτου, από όπου το διαβάζουν Ε2 και πακέτο.
+const g = owners[0], m = owners[1];
+const at = (owner_name: string | null, owner_afm: string | null, previous: OwnerRow | null = null) => [{ property_id: 'p', owner_name, owner_afm, previous }];
+const row = (owner_name: string | null, owner_afm: string | null) => [{ property_id: 'p', owner_name, owner_afm }];
+eq('κενά στοιχεία: γράφονται', ownerSettingsPlan(at(null, null), g), { rows: row(g.full_name, A), clashes: [] });
+eq('άλλο ΑΦΜ με το χέρι: ρωτά', ownerSettingsPlan(at('Άλλος', B), g), { rows: row(g.full_name, A), clashes: ['p'] });
+eq('του προηγούμενου ιδιοκτήτη: αλλάζει χωρίς ερώτηση', ownerSettingsPlan(at(g.full_name, A, g), { full_name: 'Νίκος', afm: B }), { rows: row('Νίκος', B), clashes: [] });
+eq('ο νέος χωρίς ΑΦΜ: φεύγει του προηγούμενου', ownerSettingsPlan(at(g.full_name, A, g), m), { rows: row(m.full_name, null), clashes: [] });
+eq('χωρίς ΑΦΜ αλλά ίδιο όνομα: το γραμμένο μένει', ownerSettingsPlan(at('ΜΑΡΙΑ ΗΛΙΑ', B), m), { rows: [], clashes: [] });
+eq('χωρίς ιδιοκτήτη: σβήνει του προηγούμενου', ownerSettingsPlan(at(g.full_name, A, g), null), { rows: row(null, null), clashes: [] });
+eq('χωρίς ιδιοκτήτη: το γραμμένο με το χέρι μένει', ownerSettingsPlan(at('Άλλος', B, g), null), { rows: [], clashes: [] });
+eq('ίδιος ξανά: καμία εγγραφή', ownerSettingsPlan(at(g.full_name, A, g), g), { rows: [], clashes: [] });
 
 const writes: unknown[] = [];
 const db = { from: () => ({

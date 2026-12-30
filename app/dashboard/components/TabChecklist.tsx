@@ -64,7 +64,7 @@ import { useLoad } from '@/app/hooks/useLoad'
 import { toggleIn } from '@/lib/core/toggleSet'
 import { propertyStatus } from '@/lib/facts/status';
 import { closedTaxRefs } from '@/lib/facts/deadlines';
-import { tasksCompleted, deleteTasksQuestion, tasksDeleted } from '@/lib/ui/countWords';
+import { tasksCompleted, deleteTasksQuestion, tasksDeleted, selectedWord } from '@/lib/ui/countWords';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { useChecklistLabels } from './checklist/useChecklistLabels'
 
@@ -1054,7 +1054,7 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
       {selected.size > 0 && (
         <BulkActionBar
           count={selected.size}
-          countLabel={selected.size === filtered.length ? (K ? K.allSelected : 'όλα επιλεγμένα') : (K ? K.selected : 'επιλεγμένα')}
+          countLabel={selected.size === filtered.length ? (K ? K.allSelected : 'όλα επιλεγμένα') : (K ? K.selected : selectedWord(selected.size))}
           onClear={exitSelectMode}
           minWidth={520}
           actions={[

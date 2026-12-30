@@ -18,6 +18,7 @@
 import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as properties from '@/lib/data/properties';
+import * as teamStore from '@/lib/data/team';
 import { T, Btn, ChipToggle, Segmented, Chip, EmptyState, Skeleton, settingsField, ABSENT } from '@/components/Theme';
 import { Users } from 'lucide-react';
 import { logActivity } from '@/lib/activity';
@@ -105,11 +106,6 @@ function StatusChip({ status }: { status: Status }) {
   return <Chip tone="neutral">{label}</Chip>;
 }
 
-function AccessChip({ canEdit }: { canEdit: boolean }) {
-  const AC = useAppEn('account');
-  return <Chip tone="neutral">{canEdit ? (AC ? AC.edit : 'Επεξεργασία') : (AC ? AC.read : 'Ανάγνωση')}</Chip>;
-}
-
 export default function OrgTeam({ userId }: { userId: string }) {
   const AC = useAppEn('account');
   const supabase = createClient();
@@ -128,13 +124,11 @@ export default function OrgTeam({ userId }: { userId: string }) {
   // έκαναν τίποτα. Ο λόγος λέγεται και η οθόνη δεν υπόσχεται ενέργεια.
   const [loadError, setLoadError] = useState<null | 'read' | 'plan'>(null);
 
-  // Όψη: ιδιοκτήτης (διαχείριση) ή μέλος (προβολή + αιτήματα)
-  const [mode, setMode] = useState<'owner' | 'member' | null>(null);
-  const [me, setMe] = useState<Membership | null>(null);
+  // Οι ομάδες όπου είμαι μέλος· η δική μου ομάδα είναι το `org`.
+  const [mine, setMine] = useState<Membership[]>([]);
   const [memberBusy, setMemberBusy] = useState(false);
   const [memberError, setMemberError] = useState<string | null>(null);
   const [editSent, setEditSent] = useState(false);
-  const [upgradeSent, setUpgradeSent] = useState(false);
 
   // Όνομα οργανισμού (inline-editable)
   const [editingName, setEditingName] = useState(false);
@@ -212,28 +206,18 @@ export default function OrgTeam({ userId }: { userId: string }) {
       // Τώρα η άγνωστη κατάσταση λέγεται καθαρά και δεν εμφανίζεται κουμπί.
       if (mineError) { setLoadError('read'); setLoading(false); return; }
 
-      const memberRow = (mine as MyRow[] | null)?.find(r => r.role !== 'owner');
-      if (memberRow) {
-        // ── ΟΨΗ ΜΕΛΟΥΣ: χωρίς ensure_organization (δεν δημιουργούμε φανταστικό οργανισμό)
+      const memberRows = ((mine as MyRow[] | null) ?? []).filter(r => r.role !== 'owner');
+      if (memberRows.length) {
         const { data: orgRow } = await supabase
-          .from('organizations')
-          .select('name, owner_user_id')
-          .eq('id', memberRow.org_id)
-          .maybeSingle();
+          .from('organizations').select('id, name').in('id', memberRows.map(r => r.org_id));
         if (!active) return;
-        setMe({
-          orgId: memberRow.org_id,
-          orgName: ((orgRow?.name as string | null) ?? '').trim(),
-          role: memberRow.role,
-          canEdit: !!memberRow.can_edit,
-          editRequestedAt: memberRow.edit_requested_at,
-        });
-        setMode('member');
-        setLoading(false);
-        return;
+        const nameOf = new Map(((orgRow ?? []) as { id: string; name: string | null }[]).map(o => [o.id, (o.name ?? '').trim()]));
+        setMine(memberRows.map(r => ({ orgId: r.org_id, orgName: nameOf.get(r.org_id) ?? '', role: r.role, canEdit: !!r.can_edit, editRequestedAt: r.edit_requested_at })));
       }
 
-      // 2) ── ΟΨΗ ΙΔΙΟΚΤΗΤΗ
+      // 2) ── ΟΨΗ ΙΔΙΟΚΤΗΤΗ ΚΑΙ ΓΙΑ ΤΟ ΜΕΛΟΣ. Όποιος δεχόταν πρόσκληση αλλού έχανε τη
+      //    διαχείριση της δικής του ομάδας (εικονικοί πελάτες, 30/12/2026). Χωρίς πακέτο η
+      //    συνάρτηση δεν φτιάχνει οργανισμό και μένει μόνη η όψη του μέλους.
       const { data, error } = await supabase.rpc('ensure_organization');
       if (!active) return;
       if (error || !data) { setLoadError(isPlanRequired(error) ? 'plan' : 'read'); setLoading(false); return; }
@@ -241,7 +225,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
       setOrg(o);
       setNameDraft(o?.name ?? '');
       await loadMembers(o.id);
-      if (active) { setMode('owner'); setLoading(false); }
+      if (active) setLoading(false);
     })();
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -281,7 +265,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
     } catch { /* σιωπηλά */ }
     setInviteNote(mailed
       ? (AC ? AC.anInvitationWasSent(email) : `Στάλθηκε πρόσκληση με email στο ${email}.`)
-      : (AC ? AC.memberWasAddedThey(email) : `Το μέλος ${email} προστέθηκε. Αποκτά πρόσβαση μόλις συνδεθεί με αυτό το email και πατήσει «Αποδοχή».`));
+      : (AC ? AC.memberWasAddedThey(email) : `Η πρόσκληση για ${email} καταχωρήθηκε. Αποκτά πρόσβαση μόλις συνδεθεί με αυτό το email και πατήσει «Αποδοχή».`));
     setInviteEmail('');
     await loadMembers(org.id);
     setInviting(false);
@@ -328,13 +312,19 @@ export default function OrgTeam({ userId }: { userId: string }) {
     setEditSent(true);
   };
 
-  // Μέλος: ζητά αναβάθμιση συνδρομής
-  const requestUpgrade = async () => {
+  // Μέλος: φεύγει από την ομάδα
+  const leave = async (m: Membership) => {
+    if (!await confirmDialog({
+      title: AC ? AC.leaveAskTitle(m.orgName) : m.orgName ? `Αποχώρηση από την ομάδα «${m.orgName}»;` : 'Αποχώρηση από την ομάδα;',
+      message: AC ? AC.leaveAskBody : 'Δεν θα βλέπεις πια τα ακίνητά της. Για να ξαναμπείς, χρειάζεται νέα πρόσκληση.',
+      confirmLabel: AC ? AC.leaveTeam : 'Αποχώρηση', cancelLabel: AC ? AC.cancel : 'Ακύρωση', tone: 'negative',
+    })) return;
     setMemberBusy(true); setMemberError(null);
-    const { error } = await supabase.rpc('request_org_upgrade');
+    const ok = await teamStore.leave(supabase, m.orgId);
     setMemberBusy(false);
-    if (error) { setMemberError((AC ? AC.theRequestWasnT : 'Το αίτημα δεν στάλθηκε.')); return; }
-    setUpgradeSent(true);
+    if (!ok) { setMemberError(AC ? AC.leaveFailed : 'Η αποχώρηση δεν ολοκληρώθηκε. Δοκίμασε ξανά.'); return; }
+    setMine(xs => xs.filter(x => x.orgId !== m.orgId));
+    window.dispatchEvent(new Event(teamStore.TEAM_CHANGED));
   };
 
   // Σκελετός στη θέση του γυμνού «Φόρτωση…»: το σχήμα της λίστας μελών είναι
@@ -347,6 +337,33 @@ export default function OrgTeam({ userId }: { userId: string }) {
       </div>
     );
   }
+
+  // ═══ ΟΨΗ ΜΕΛΟΥΣ ═══════════════════════════════════════════════════════════
+  // ΧΩΡΙΣ «ΖΗΤΗΣΕ ΑΝΑΒΑΘΜΙΣΗ». Από το 20260723100000 η βάση δεν αφήνει μέλος να αγγίξει τον
+  // οργανισμό του ιδιοκτήτη: η οθόνη έλεγε «στάλθηκε» και δεν έφευγε τίποτα.
+  const memberView = mine.length > 0 && (
+    <section className="acc-section">
+      <div style={subLabel}>{AC ? AC.teamsYouAreIn : 'Ομάδες όπου είσαι μέλος'}</div>
+      {mine.map(me => (
+        <div key={me.orgId} data-team-membership style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 12 }}>
+          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+            <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: T.font.sans, color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
+              {me.orgName || (AC ? AC.unnamedTeam : 'Ομάδα χωρίς όνομα')}
+            </div>
+            <div style={descStyle}>
+              {me.canEdit ? (AC ? AC.youHaveEditRights : 'Έχεις δικαιώματα επεξεργασίας στο χαρτοφυλάκιο.')
+                : me.editRequestedAt || editSent ? (AC ? AC.theEditRequestWas : 'Το αίτημα επεξεργασίας στάλθηκε στον ιδιοκτήτη.')
+                : (AC ? AC.youCanOnlyView : 'Έχεις μόνο ανάγνωση.')}
+            </div>
+          </div>
+          {!me.canEdit && !me.editRequestedAt && !editSent && <Btn variant="secondary" onClick={requestEdit} disabled={memberBusy}>{AC ? AC.requestEditRights : 'Ζήτησε επεξεργασία'}</Btn>}
+          <Btn variant="secondary" onClick={() => void leave(me)} disabled={memberBusy}>{AC ? AC.leaveTeam : 'Αποχώρηση'}</Btn>
+        </div>
+      ))}
+      {memberError && <div style={errStyle}>{memberError}</div>}
+    </section>
+  );
+  if (memberView && !org) return memberView;
 
   // Χωρίς οργανισμό και χωρίς το πακέτο: η `ensure_organization` δεν φτιάχνει
   // νέο. Όποιος ΕΧΕΙ ήδη οργανισμό τον βλέπει κανονικά και βγάζει μέλη χωρίς
@@ -372,67 +389,12 @@ export default function OrgTeam({ userId }: { userId: string }) {
     );
   }
 
-  // ═══ ΟΨΗ ΜΕΛΟΥΣ ═══════════════════════════════════════════════════════════
-  if (mode === 'member' && me) {
-    const editPending = !me.canEdit && (me.editRequestedAt != null || editSent);
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-
-        {/* ── Ο οργανισμός σου ─────────────────────────────────────────── */}
-        <section className="acc-section">
-          <div style={subLabel}>{AC ? AC.yourOrganization : 'Ο οργανισμός σου'}</div>
-          <div style={{
-            marginTop: 12, fontSize: 15, fontWeight: 600, fontFamily: T.font.sans, color: 'var(--text-primary)',
-          }}>
-            {me.orgName ? (AC ? AC.youAreAMember(me.orgName) : `Είσαι μέλος του οργανισμού: ${me.orgName}`) : (AC ? AC.youAreAMember2 : 'Είσαι μέλος ενός οργανισμού.')}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-            <RoleChip role={me.role} />
-            <AccessChip canEdit={me.canEdit} />
-          </div>
-        </section>
-
-        {/* ── Δικαιώματα επεξεργασίας ──────────────────────────────────── */}
-        <section className="acc-section" style={{ animationDelay: '60ms' }}>
-          <div style={subLabel}>{AC ? AC.editRights : 'Δικαιώματα επεξεργασίας'}</div>
-          <div style={descStyle}>{AC ? AC.yourAccessToThe : 'Η πρόσβασή σου στο χαρτοφυλάκιο του οργανισμού.'}</div>
-          <div style={{ marginTop: 12 }}>
-            {me.canEdit ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--positive)', fontFamily: T.font.sans }}>
-                <span style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--positive)', flexShrink: 0 }} />{AC ? AC.youHaveEditRights : 'Έχεις δικαιώματα επεξεργασίας στο χαρτοφυλάκιο.'}</div>
-            ) : editPending ? (
-              <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{AC ? AC.theEditRequestWas : 'Το αίτημα επεξεργασίας στάλθηκε στον ιδιοκτήτη.'}</div>
-            ) : (
-              <Btn variant="secondary" onClick={requestEdit} disabled={memberBusy}>{AC ? AC.requestEditRights : 'Ζήτησε δικαιώματα επεξεργασίας'}</Btn>
-            )}
-          </div>
-        </section>
-
-        {/* ── Αναβάθμιση συνδρομής ─────────────────────────────────────── */}
-        <section className="acc-section" style={{ animationDelay: '120ms' }}>
-          <div style={subLabel}>{AC ? AC.subscriptionUpgrade : 'Αναβάθμιση συνδρομής'}</div>
-          <div style={descStyle}>{AC ? AC.askTheOwnerTo : 'Ζήτησε από τον ιδιοκτήτη να αναβαθμίσει τη συνδρομή του οργανισμού.'}</div>
-          <div style={{ marginTop: 12 }}>
-            {upgradeSent ? (
-              <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{AC ? AC.theRequestWasSent : 'Το αίτημα στάλθηκε στον ιδιοκτήτη.'}</div>
-            ) : (
-              <Btn variant="secondary" onClick={requestUpgrade} disabled={memberBusy}>{AC ? AC.requestASubscriptionUpgrade : 'Ζήτησε αναβάθμιση συνδρομής'}</Btn>
-            )}
-          </div>
-        </section>
-
-        {memberError && <div style={errStyle}>{memberError}</div>}
-
-        {/* ── Ειλικρινής σημείωση (μία γραμμή) ─────────────────────────── */}
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, fontFamily: T.font.sans, paddingTop: 2 }}>{AC ? AC.editingTurnsOnOnly : 'Η επεξεργασία ενεργοποιείται μόνο αφού ο ιδιοκτήτης εγκρίνει το αίτημα.'}</div>
-      </div>
-    );
-  }
-
   const nameEmpty = !org?.name?.trim();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+
+      {memberView}
 
       {/* ── Αίτημα αναβάθμισης από μέλος ──────────────────────────────── */}
       {org?.upgrade_requested_at && (
@@ -520,14 +482,16 @@ export default function OrgTeam({ userId }: { userId: string }) {
                   τελευταίες έμεναν άδειες, το email κοβόταν και τα πλακάκια
                   απλώνονταν μακριά το ένα από το άλλο. Πρόσβαση, δικαιώματα και
                   αφαίρεση κάθονται στη σειρά κάτω από το μέλος τους, εκεί που ήταν
-                  ήδη τα δικαιώματα. Κάτω από 460 ο πίνακας κυλά μέσα στο πλαίσιο. */}
-              <table className="po-table tbl-fixed" style={{ ['--tbl-min' as string]: '460px' } as CSSProperties}>
+                  ήδη τα δικαιώματα. Στο κινητό (`.org-t`, globals.css) ρόλος
+                  και κατάσταση πέφτουν κάτω από το email: η τρίτη στήλη έμενε έξω
+                  από την οθόνη, μαζί με το «Δεν δέχτηκε». */}
+              <table className="po-table tbl-fixed org-t">
                 <caption>{AC ? AC.organizationMembers : 'Μέλη του οργανισμού'}</caption>
                 {/* Η πρώτη στήλη μένει αδήλωτη: παίρνει ό,τι περισσεύει. */}
                 <colgroup>
                   <col />
                   <col style={{ width: 136 }} />
-                  <col style={{ width: 136 }} />
+                  <col style={{ width: 160 }} />
                 </colgroup>
                 <thead>
                   <tr>
@@ -592,7 +556,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
                           ίδια σειρά, πρώτα, η πρόσβαση και η αφαίρεση του μέλους. */}
                       {canAct && (
                         <tr>
-                          <td colSpan={3} style={{ paddingTop: 0, paddingBottom: 12 }}>
+                          <td colSpan={3} className="org-acts" style={{ paddingTop: 0, paddingBottom: 12 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
                               {m.edit_requested_at && !m.can_edit ? (
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -685,7 +649,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
             value={inviteEmail}
             onChange={e => { setInviteEmail(e.target.value); if (inviteError) setInviteError(null); if (inviteNote) setInviteNote(null); }}
             onKeyDown={e => { if (e.key === 'Enter') void invite(); }}
-            placeholder={AC ? AC.theMemberSEmail : 'Ηλεκτρονικό ταχυδρομείο του μέλους'}
+            placeholder={AC ? AC.theMemberSEmail : 'π.χ. maria@example.gr'}
             style={{ ...fieldStyle, flex: 1, minWidth: 220 }}
           />
           <Btn variant="primary" onClick={invite} disabled={inviting || !inviteEmail.trim()}>

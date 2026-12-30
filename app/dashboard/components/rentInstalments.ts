@@ -41,6 +41,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as rentStore from '@/lib/data/rent';
+import { isTeamProperty } from '@/lib/supabase/teamGuard';
 import type { InstalmentPeriod } from '@/lib/rent/frequency';
 import {
   expectedPeriods, tenantBaseRent, tenantServicesCharge, r2, type Tenant,
@@ -104,6 +105,8 @@ export interface SyncOutcome {
 export async function syncInstalments(
   db: SupabaseClient, t: Tenant, propertyId: string, userId: string,
 ): Promise<SyncOutcome> {
+  // Και οι δόσεις: ο συνεργάτης αλλάζει τα στοιχεία, η αποθήκευσή του δεν είναι αποτυχία.
+  if (isTeamProperty(propertyId)) return { requested: 0, error: '' };
   const rows = instalmentRows(t, propertyId, userId);
   if (!rows.length) return { requested: 0, error: '' };
   const { error } = await rentStore.upsertPeriods(db, rows, { ignoreDuplicates: true });

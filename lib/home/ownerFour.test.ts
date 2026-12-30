@@ -1,6 +1,6 @@
 // Τεστ για τα τέσσερα της αρχικής του ιδιοκτήτη: ΕΝΦΙΑ, φόρος ενοικίων, ενοίκια, λογιστής.
 // Τα ποσά των παραδειγμάτων είναι είσοδοι· ό,τι ελέγχεται είναι το πώς διαβάζονται.
-import { ownerFour, ownerFourText, leaseMonthsIn } from './ownerFour'
+import { ownerFour, ownerFourText, leaseMonthsIn, ownShareLine } from './ownerFour'
 import { fe, grDate } from '../core/format'
 
 let passed = 0, failed = 0
@@ -102,6 +102,9 @@ ok('δεν διαβάστηκε: ο φόρος λέει ότι περιμένε�
 ok('δεν διαβάστηκε: τα ενοίκια το ίδιο', unread.rent.value === 'Δεν διαβάστηκε')
 ok('δεν διαβάστηκε: καμία μπάρα', ownerFour({ ...base, unread: true }).rent.share === null)
 ok('δεν διαβάστηκε: ο ΕΝΦΙΑ μένει (έρχεται από τα στοιχεία του ακινήτου)', unread.enfia.value === fe(129.5))
+
+ok('συνιδιοκτησία: το μερίδιο σε μία γραμμή', ownShareLine(50, 4680.5, 666.98, fe) === `Δικό σου 50%: έσοδα ${fe(2340.25)}, φόρος ${fe(333.49)}`)
+ok('το ίδιο στα αγγλικά, χωρίς φόρο', ownShareLine(33.33, 300, null, fe, true) === `Your 33.33%: income ${fe(99.99)}`)
 
 ok('κανένα κείμενο δεν λέει «βοηθός»', JSON.stringify(t).indexOf('βοηθ') < 0)
 

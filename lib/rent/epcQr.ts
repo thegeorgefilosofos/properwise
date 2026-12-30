@@ -84,6 +84,10 @@ export function beneficiaryFor(
   return name && payee && ibanCompact(iban) === ibanCompact(payee.iban) ? name : null;
 }
 
+/** Ο IBAN του αιτήματος: του ενοικιαστή αν έχει δικό του, αλλιώς ο λογαριασμός είσπραξης, όπως στην πύλη. */
+export const requestIban = (tenantIban: string | null | undefined, payee: { iban: string } | null | undefined): string =>
+  tenantIban?.trim() || payee?.iban?.trim() || '';
+
 /**
  * Το μέγεθος του QR στην πύλη σε εικονοστοιχεία CSS και η ζώνη ησυχίας σε
  * modules (4, ISO/IEC 18004). Με 240 και το μεγαλύτερο QR που χωρά στα 331

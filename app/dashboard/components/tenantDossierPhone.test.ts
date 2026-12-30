@@ -40,5 +40,9 @@ const tab = readFileSync(join(__dirname, 'TabTenant.tsx'), 'utf8')
 const row = tab.slice(0, tab.indexOf('onClick={()=>openEditForm(dc)}')).split('\n').at(-2) ?? ''
 ok('οι τρεις ενέργειες του φακέλου σε μία γραμμή, με ίσο πλάτος στο κινητό (.tn-acts)', /className="tn-acts tn-acts-head"/.test(row) && /\.tn-acts \{ flex: 1 1 100%; display: grid; grid-auto-flow: column/.test(readFileSync(join(__dirname, '../../globals.css'), 'utf8')))
 
+ok('η αποχώρηση και η φόρμα αποδίδονται μετά την καρτέλα, άρα από πάνω της',
+  tab.indexOf('<MoveOutModal') > tab.indexOf('</SideSheet>') && tab.indexOf('{isForm&&(') > tab.indexOf('</SideSheet>'))
+ok('η πλήρης φόρμα ρωτά για τα περασμένα με τον κανόνα της σύντομης', /!instErr&&tenantPreview\(/.test(tab))
+
 console.log(`tenantDossierPhone: ${pass} ✓ · ${fail} ✗`)
 if (fail) process.exit(1)

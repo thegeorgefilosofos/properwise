@@ -18,6 +18,9 @@ import { issueDocument } from '@/lib/documents/issue'
 import { generateReportPdf, pEur, pSigned, type PdfReportModel, type PdfSection, type PdfRow } from '@/lib/pdf/pdfReport'
 import type { createClient } from '@/lib/supabase/client'
 import { INK, INK_MUTED } from '@/lib/print/ink';
+import { ownerShareOfAmount } from '@/lib/expenses/sharing'
+import { roundHalfUp } from '@/lib/core/money'
+import { fpRate } from '@/lib/core/format'
 import {
   reportHead, reportHeader, reportSection, reportKpi, reportDisclaimer,
   openReport, rEsc, rEur, rSigned, rDate,
@@ -48,7 +51,29 @@ export interface AccountingReportCtx {
    */
   enfiaEstimated?: boolean
   branding?: ReportBranding | null
+  /** Ο υπόχρεος, όπως στα στοιχεία του ακινήτου. */
+  ownerName?: string
+  /** Ποσοστό ιδιοκτησίας. Κάτω από 100 και η συμφωνία ενοικίων γράφεται στο μερίδιο. */
+  ownershipPct?: number
 }
+
+/**
+ * ΕΝΑ ΕΓΓΡΑΦΟ, ΜΙΑ ΒΑΣΗ (30/12/2026). Σε ακίνητο 50% η αναφορά έγραφε έσοδα 2.340,25€ και
+ * πιο κάτω «Εισπράχθηκαν 4.680,50€». Τώρα όλα στο μερίδιο και το ποσοστό στην κεφαλίδα.
+ */
+export function onOwnShare(c: AccountingReportCtx): AccountingReportCtx {
+  const pct = c.ownershipPct
+  if (pct == null || pct >= 100) return c
+  const own = (n: number) => roundHalfUp(ownerShareOfAmount(n, pct), 2)
+  return { ...c, expectedTotal: own(c.expectedTotal), collectedTotal: own(c.collectedTotal), outstanding: own(c.outstanding),
+    reconciliation: c.reconciliation.map(r => ({ ...r, paid: own(r.paid), expected: own(r.expected) })) }
+}
+
+/** Κάτω από τον τίτλο: ποιος, με τι ποσοστό, τι και πότε. */
+export const reportSubtitle = (c: AccountingReportCtx): string[] => [
+  c.ownerName?.trim() ?? '', c.ownershipPct != null && c.ownershipPct < 100 ? `μερίδιο ${fpRate(c.ownershipPct)}` : '',
+  c.regimeLabel, `Χρήση ${c.year}`, c.address ?? '',
+].filter(Boolean)
 
 // Η στήλη κατάστασης της συμφωνίας ενοικίων και το κενό κάτω από τον υπότιτλο:
 // τα μόνα δύο πράγματα αυτού του εγγράφου που δεν τα έχει κανένα άλλο. Το κενό
@@ -70,7 +95,8 @@ const baseDisclaimer = (c: AccountingReportCtx): string => c.enfiaEstimated
   ? `${DISCLAIMER} Ο ΕΝΦΙΑ είναι αυτόματη εκτίμηση από την αξία και τα τ.μ., όχι ποσό από εκκαθαριστικό.`
   : DISCLAIMER
 
-export function printAccountingReport(c: AccountingReportCtx): void {
+export function printAccountingReport(whole: AccountingReportCtx): void {
+  const c = onOwnShare(whole)
   // Γραμμή κατάστασης αποτελεσμάτων: κανονική / υποσύνολο (έντονο) / αποτέλεσμα
   // (λογιστική γραμμή με μαύρη άνω γραμμή). Αρνητικά με σφιχτό «−».
   const stRow = (label: string, amount: number, kind: string, negative?: boolean) => {
@@ -95,7 +121,7 @@ export function printAccountingReport(c: AccountingReportCtx): void {
       })
     + `
   <h1>${rEsc(c.propName)}</h1>
-  <div class="sub">${[c.regimeLabel, `Χρήση ${c.year}`, c.address].filter(Boolean).map(x => rEsc(String(x))).join(' · ')}</div>
+  <div class="sub">${reportSubtitle(c).map(x => rEsc(x)).join(' · ')}</div>
 
   <div class="kpis">
     ${reportKpi('Μεικτά έσοδα', rEur(c.statement.grossIncome))}
@@ -144,7 +170,8 @@ type SB = ReturnType<typeof createClient>
  * PDF (pdfmake) με αρ. εγγράφου, QR επαλήθευσης και per-page footer. Καταχωρείται
  * στο μητρώο εγγράφων ώστε να είναι επαληθεύσιμο δημόσια στο /verify/<id>.
  */
-export async function downloadOfficialAccountingReport(c: AccountingReportCtx, o: { supabase: SB; userId: string }): Promise<void> {
+export async function downloadOfficialAccountingReport(whole: AccountingReportCtx, o: { supabase: SB; userId: string }): Promise<void> {
+  const c = onOwnShare(whole)
   const s = c.statement, p = c.provision
   const stKind = (k: string): PdfRow['kind'] => (k === 'result' ? 'result' : k === 'subtotal' ? 'sub' : 'normal')
 
@@ -186,7 +213,7 @@ export async function downloadOfficialAccountingReport(c: AccountingReportCtx, o
 
   const model: PdfReportModel = {
     branding: c.branding, docType: 'Λογιστική αναφορά', title: c.propName,
-    subtitle: [c.regimeLabel, `Χρήση ${c.year}`, c.address].filter(Boolean).join(' · '),
+    subtitle: reportSubtitle(c).join(' · '),
     meta: { id: issued.id, issuedAt: issued.issuedAt, verifyUrl: issued.verifyUrl, checksum: issued.checksum, note: `Χρήση ${c.year}` },
     sections, disclaimer: disclaimerOf(c),
   }

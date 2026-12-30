@@ -154,6 +154,11 @@ export default function LoginPage() {
     setFactorId(device.id)
   }
 
+  /** Από το /en/login ανοίγει αγγλική εφαρμογή (lib/auth/englishLogin.ts). Κατεβαίνει μόνο εκεί. */
+  const openInEnglish = async (supabase: Awaited<ReturnType<typeof authClient>>) => {
+    if (A) await import('@/lib/auth/englishLogin').then(m => m.keepEnglish(supabase)).catch(() => {})
+  }
+
   /** Η επαλήθευση του εξαψήφιου. Επιτυχία σημαίνει συνεδρία «aal2». */
   async function verifySecondStep(e: React.FormEvent) {
     e.preventDefault()
@@ -166,6 +171,7 @@ export default function LoginPage() {
       // πρόκληση» δεν επιτρέπεται να ξεχωρίζουν από έξω. Η αλλαγή δικτύου λέγεται.
       setError(MFA_SAY[r]); setCode(''); setVerifying(false); return
     }
+    await openInEnglish(supabase)
     hardNavigate(afterSignIn())
   }
 
@@ -277,6 +283,7 @@ export default function LoginPage() {
     // και μετρά την εγγραφή (lib/auth/finishSignup.ts). Αν τα ενημερωτικά δεν
     // γραφτούν, μένει η ασφαλής βάση του trigger, όπως στο app/auth/callback.
     if (!secondStepPending(levels)) {
+      await openInEnglish(supabase)
       if (elsewhereConfirm()) await import('@/lib/auth/finishSignup').then(m => m.finishSignup(supabase)).catch(() => {})
       // ΠΛΗΡΗΣ ΦΟΡΤΩΣΗ, ΟΧΙ router.push (30/12/2026): ο πίνακας διαβάζει τα νούμερα του
       // υπολογιστή από τη διεύθυνση στη φόρτωση της μονάδας (shell/nav.tsx, LAUNCH). Με

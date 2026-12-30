@@ -1,7 +1,7 @@
 // Αυστηρά τεστ για το καθολικό λογιστικό + τη συμφωνία (ledger.ts).
 // Τρέξε: npx tsx lib/accounting/ledger.test.ts
 import {
-  buildLedger, profitAndLoss, cashflowByYear, reconcile, reconSummary,
+  buildLedger, profitAndLoss, cashflowByYear, reconcile, reconcileMonths, reconSummary,
   type LedgerInput, type Expected, type Actual,
 } from './ledger'
 
@@ -427,6 +427,18 @@ const today = '2026-07-11'
   const act: Actual[] = [{ refId: 'a', date: '2026-06-03', amount: 1500, paid: true }]
   const sum = reconSummary(reconcile(exp, act, today))
   ok('τα ανείσπρακτα δεν συμψηφίζονται μεταξύ μισθωτών', sum.outstanding === 1000)
+}
+
+// ΜΕΡΙΚΗ ΠΛΗΡΩΜΗ ΚΑΙ ΔΥΟ ΕΝΟΙΚΙΑΣΤΕΣ (30/12/2026): 400€ από 700€ γράφονταν «800€, Πληρώθηκε».
+{
+  const row = (period_month: number, amount: number, paid: boolean) => ({ period_month, amount, paid, due_date: `2026-${String(period_month).padStart(2, '0')}-01` })
+  const rows = reconcileMonths([row(10, 400, true), row(10, 300, false), row(11, 500, true), row(11, 450, true), row(12, 700, false)], 2026, '2026-12-30', m => `μ${m}`)
+  ok('ένα κελί ανά μήνα', rows.map(r => r.expected.id).join() === '2026-10,2026-11,2026-12')
+  ok('ο μήνας με υπόλοιπο είναι μερικός', rows[0].status === 'partial' && rows[0].paidAmount === 400 && rows[0].expected.amount === 700)
+  ok('δύο ενοικιαστές αθροίζονται', rows[1].status === 'paid' && rows[1].paidAmount === 950)
+  const sum = reconSummary(rows)
+  ok('σύνολο 1.350 από 2.350, μένουν 1.000', sum.collectedTotal === 1350 && sum.expectedTotal === 2350 && sum.outstanding === 1000)
+  ok('τίποτα πληρωμένο: ληξιπρόθεσμο', rows[2].status === 'overdue')
 }
 
 console.log(`\nledger.ts — ${passed} passed, ${failed} failed (σύνολο ${passed + failed})`)

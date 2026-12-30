@@ -32,10 +32,12 @@ const OK: Record<BasicsProblem, (v: string, year: number) => boolean> = {
 };
 
 /** Το πρώτο πεδίο που άλλαξε και δεν στέκει, ή `null`. */
-export function basicsProblem(now: BasicsFields, before: BasicsFields, year: number): BasicsProblem | null {
+/** Η βάση δίνει null στα κενά της: μετρά ως κενό. */
+type Loose = { [K in keyof BasicsFields]: string | null | undefined };
+export function basicsProblem(now: Loose, before: Loose, year: number): BasicsProblem | null {
   for (const k of Object.keys(OK) as BasicsProblem[]) {
-    const v = now[k].trim();
-    if (v && v !== before[k].trim() && !OK[k](v, year)) return k;
+    const v = (now[k] ?? '').trim();
+    if (v && v !== (before[k] ?? '').trim() && !OK[k](v, year)) return k;
   }
   return null;
 }

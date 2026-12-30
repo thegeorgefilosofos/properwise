@@ -11,7 +11,7 @@
 // Εδώ το βιβλίο παράγεται ΠΡΑΓΜΑΤΙΚΑ και ξανα-ανοίγεται από τα byte του. Ό,τι
 // ελέγχεται είναι ό,τι θα δει ο παραλήπτης.
 import { downloadXlsx } from './exportXlsx'
-import { downloadTableXlsx } from './exportCsv'
+import { downloadTableXlsx, kindFromHeader } from './exportCsv'
 import { XLSX } from './xlsxStyle'
 import { captureDownloads } from '@/lib/core/downloadCapture.testkit'
 import { unzipSync } from 'fflate'
@@ -169,6 +169,10 @@ void (async () => {
       sheetXml.indexOf('<drawing ') > sheetXml.indexOf('<pageMargins')
       && sheetXml.endsWith('</worksheet>'))
   }
+
+  // Η κατάσταση ιδιοκτήτη έβγαινε χωρίς σύνολο κάτω από το «Καθαρό» (30/12/2026).
+  for (const h of ['Δαπάνες ως σήμερα', 'Καθαρό ως σήμερα', 'Καθαρό προ φόρου ως σήμερα', 'Ανείσπρακτα (€)']) eq(`«${h}» είναι ποσό`, kindFromHeader(h), 'eur')
+  eq('«Βάση εσόδων» μένει κείμενο', kindFromHeader('Βάση εσόδων'), 'text')
 
   console.log(fail === 0 ? `✓ exportXlsx: ${pass} έλεγχοι πέρασαν` : `✗ exportXlsx: ${fail} απέτυχαν από ${pass + fail}`)
   if (fail > 0) process.exit(1)

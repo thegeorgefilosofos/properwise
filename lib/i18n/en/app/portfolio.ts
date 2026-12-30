@@ -31,6 +31,8 @@ export const PORTFOLIO_EN = {
     notSaved: 'The owner wasn’t saved',
     saved: (n: number) => (n === 1 ? 'Owner saved for the property' : `Owner saved for ${n} properties`),
     cancel: 'Cancel', save: 'Save', saving: 'Saving…',
+    replace: 'Replace',
+    clash: (n: number) => (n === 1 ? 'One property has a different owner AFM on file. Replace it?' : `${n} properties have a different owner AFM on file. Replace it?`),
     how: 'To set an owner, select properties in the table and press “Owner”.',
   },
   /** Ο τύπος του ακινήτου από το κλειδί του· ό,τι δεν αναγνωρίζεται μένει όπως ήρθε. */
@@ -99,7 +101,7 @@ export const PORTFOLIO_EN = {
   allSelected: 'all selected',
   selected: 'selected',
   selectAll2: (p0: string | number) => `Select all (${p0})`,
-  newTaskForSelected: 'New task for selected',
+  newTaskForSelected: 'New task for selected', newTaskShort: 'New task',
   oneIdenticalTaskIs: (p0: string | number, p1: string | number) => `One identical task is created for ${p0} ${p1}.`,
   cancel: 'Cancel',
   creating: 'Creating…',

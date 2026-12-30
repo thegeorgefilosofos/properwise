@@ -145,7 +145,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   // Η ΑΝΑΖΗΤΗΣΗ ΤΗΣ ΚΑΡΤΕΛΑΣ ΕΦΥΓΕ (κύμα 1): το ⌘K βρίσκει ήδη γεγονότα από
   // κάθε οθόνη και το πεδίο εδώ ήταν τρίτο σχήμα στη σειρά εργαλείων.
   /** Πότε διαβάστηκαν τελευταία φορά γεγονότα και παράγωγες προθεσμίες. */
-  const [lastRead,setLastRead]=useState<string|null>(null)
+  const [lastRead,setLastRead]=useState<Date|null>(null)
   const [bulkMode,setBulkMode]=useState(false)
   const [selectedIds,setSelectedIds]=useState<Set<string>>(new Set())
   const [showMenu,setShowMenu]=useState(false)
@@ -268,7 +268,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       })
       derived=tax.error ? all.filter(d=>d.tag!=='aade') : all
     }catch{ /* Χωρίς τα παράγωγα μένει ό,τι είναι αποθηκευμένο, όπως πριν. */ }
-    setLastRead(new Date().toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'}))
+    setLastRead(new Date())
     return mergeDerived(stored,derived).map(e=>('_derived' in e ? toCal(e as DerivedEvent) : e as CalEvent))
   }
   async function load() {
@@ -994,7 +994,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       {/* ΜΙΑ ΓΡΑΜΜΗ ΑΝΤΙ ΓΙΑ ΕΞΙ ΚΟΥΜΠΙΑ «ΤΡΑΒΑ» (κύμα 1). Οι προθεσμίες της ΑΑΔΕ,
           το ενοίκιο, οι δόσεις και οι απλήρωτοι λογαριασμοί μπαίνουν μόνα τους σε
           κάθε άνοιγμα· η γραμμή λέει πότε. */}
-      {!loading&&lastRead&&<p className="cal-updated">{C ? C.lastUpdated(lastRead) : `Ενημέρωση ${lastRead}`}</p>}
+      {!loading&&lastRead&&<p className="cal-updated">{C ? C.lastUpdated(lastRead) : `Ενημέρωση ${lastRead.toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'})}`}</p>}
 
       <style>{`
         .cal-chip-btn {

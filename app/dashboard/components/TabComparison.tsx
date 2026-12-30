@@ -13,6 +13,7 @@ import { type OtherPropertyIncome } from '@/lib/accounting/taxpayerIncome';
 import { taxpayerScope } from '@/lib/facts/taxpayer';
 import type { LeaseSpan } from '@/lib/facts/leaseYear';
 import { taxIncomeOf, targetMonthlyOf } from '@/lib/facts/taxIncome';
+import { monthlyRentShown } from '@/lib/facts/shownRent';
 import { propertyRentTax, type PropertyRentTax } from '@/lib/facts/rentTax';
 import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
 import { isIndividualTaxpayer } from '@/lib/accounting/taxProfile';
@@ -312,11 +313,13 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
   // γίνεται πάνω σε ΟΛΑ τα ακίνητα του χρήστη, όχι μόνο σε αυτά της ομάδας που
   // κοιτάζει — αλλιώς ο φόρος θα άλλαζε κάθε φορά που πατά άλλη καρτέλα ομάδας.
   //
-  // Το μηνιαίο κάθε ακινήτου: το ετήσιο της `annualIncomeForTax` διά 12, η ίδια
-  // βάση με τον φόρο της διπλανής γραμμής και με την απόδοση της Επισκόπησης.
+  // Το μηνιαίο κάθε ακινήτου είναι το μίσθωμα της μίσθωσης, όπως στην απόδοση της
+  // Επισκόπησης· ο φόρος της διπλανής γραμμής μετρά τους μήνες της χρονιάς.
   const taxYear = Number(athensToday().slice(0, 4));
-  const rentOf = useCallback((p: Property) =>
-    taxIncomeOf(readStatus(p), taxIn.income.get(p.id), taxYear, athensToday()).annual / 12, [taxIn, taxYear]);
+  const rentOf = useCallback((p: Property) => {
+    const row = taxIn.income.get(p.id);
+    return monthlyRentShown(taxIncomeOf(readStatus(p), row, taxYear, athensToday()), row?.leaseMonthly);
+  }, [taxIn, taxYear]);
   // ΑΝΑ ΦΟΡΟΛΟΓΟΥΜΕΝΟ, ΣΤΟ ΠΟΣΟΣΤΟ ΤΟΥ. Ο επαγγελματίας με δύο ιδιοκτήτες
   // έβλεπε έναν φορολογούμενο με τα ενοίκια και των δύο· ο συνιδιοκτήτης του
   // 50% φορολογούνταν στο 100%. Ίδιος υπολογισμός με την Επισκόπηση.

@@ -34,6 +34,7 @@ import * as billing from '@/lib/data/billing';
 import * as expenses from '@/lib/data/expenses';
 import * as tenants from '@/lib/data/tenants';
 import * as bills from '@/lib/data/bills';
+import { ownerOnNewProperties } from '@/lib/data/owners';
 import { read } from '@/lib/data/read';
 import { ENFIA_TITLE, archiveCategoryFor } from '@/lib/billing/documents';
 import { syncOwnerTaxDeadlines } from '@/lib/calendar/taxSync';
@@ -286,6 +287,9 @@ export async function commitImport(db: SupabaseClient, input: CommitInput): Prom
     ids[ids.length - 1] = res.data.id;
     firstId ??= res.data.id;
   }
+
+  // Ο ιδιοκτήτης της πράξης και στα στοιχεία του ακινήτου: από εκεί τον διαβάζουν Ε2 και πακέτο.
+  if (input.clientId && created.length && (await ownerOnNewProperties(db, input.userId, created, input.clientId)).error) failures.push('Το ΑΦΜ του ιδιοκτήτη δεν γράφτηκε στα νέα ακίνητα.');
 
   let statement: 'inserted' | 'updated' | 'same' | 'none' = 'none';
   let documentId: string | null = null;

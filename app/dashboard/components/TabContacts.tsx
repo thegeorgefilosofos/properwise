@@ -46,6 +46,7 @@ import { Dictation } from '@/components/dictation/MicButton'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { isValidAfm } from '@/lib/core/greek'
 import { looksLikePhone } from '@/lib/core/phone'
+import { emailProblem, normalizeEmail, EMAIL_MSG } from '@/lib/auth/emailCheck'
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function TabContacts({ propertyId, userId, embedded, profileType = 'individual', properties = [] }: TabContactsProps) {
@@ -68,7 +69,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
   const [form, setForm] = useState({ ...EMPTY_FORM, extra: { ...EMPTY_EXTRA } })
   const [saving, setSaving] = useState(false)
   // Ποια πεδία άφησε ο χρήστης: το λάθος λέγεται όταν τελειώσει, όχι στο πρώτο ψηφίο.
-  const [left, setLeft] = useState<Partial<Record<'afm' | 'phone' | 'phone2', boolean>>>({})
+  const [left, setLeft] = useState<Partial<Record<'afm' | 'phone' | 'phone2' | 'email', boolean>>>({})
   const [search, setSearch] = useState('')
   const [filterGroup, setFilterGroup] = useState('all')
   const [filterScope, setFilterScope] = useState<'all' | 'portfolio' | 'property'>('all')
@@ -196,12 +197,12 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       const mergedExtra = { ...(target._extra || {}), ...cleanExtra(form.extra) }
       const mergedNotes = [target._freeNotes, form.freeNotes].filter(Boolean).join('\n').trim()
       const mergedRole = (finalRole && finalRole !== 'other') ? finalRole : target.role
-      const { error: e } = await contactStore.update(supabase, target.id, { full_name: name || target.full_name, role: mergedRole, phone: form.phone.trim() || target.phone, email: form.email.trim() || target.email, notes: serializeNotes(mergedExtra, mergedNotes) })
+      const { error: e } = await contactStore.update(supabase, target.id, { full_name: name || target.full_name, role: mergedRole, phone: form.phone.trim() || target.phone, email: normalizeEmail(form.email) || target.email, notes: serializeNotes(mergedExtra, mergedNotes) })
       if (e) { setError((C && ER ? ER.failed(C.theContactWasnT, e) : failed('Η επαφή δεν αποθηκεύτηκε', e))); setSaving(false); return }
       await syncContactReminder(target.id, name || target.full_name)
       setSaving(false); setDup(null); closeModal(); fetchContacts(); notifyOk((C ? C.contactsMerged : 'Οι επαφές συγχωνεύθηκαν')); return
     }
-    const payload = { full_name: name, role: finalRole, phone: form.phone.trim() || null, email: form.email.trim() || null, notes: serializeNotes(form.extra, form.freeNotes) }
+    const payload = { full_name: name, role: finalRole, phone: form.phone.trim() || null, email: normalizeEmail(form.email) || null, notes: serializeNotes(form.extra, form.freeNotes) }
     if (mode === 'update' && editContact) {
       const { error: e } = await contactStore.update(supabase, editContact.id, payload)
       if (e) { setError((C && ER ? ER.failed(C.theContactWasnT, e) : failed('Η επαφή δεν αποθηκεύτηκε', e))); setSaving(false); return }
@@ -222,12 +223,14 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
   const badAfm = !!form.extra.afm?.trim() && !isValidAfm(form.extra.afm)
   const badPhone = !!form.phone.trim() && !looksLikePhone(form.phone)
   const badPhone2 = !!form.extra.phone2?.trim() && !looksLikePhone(form.extra.phone2)
+  // «lathos@» σωζόταν και το «Ηλεκτρονικό ταχυδρομείο» άνοιγε μήνυμα που δεν φεύγει ποτέ.
+  const badEmail = form.email.trim() ? emailProblem(form.email) : null
   const say = C ?? FIELD_SAY
-  const leave = (k: 'afm' | 'phone' | 'phone2') => setLeft(l => (l[k] ? l : { ...l, [k]: true }))
+  const leave = (k: 'afm' | 'phone' | 'phone2' | 'email') => setLeft(l => (l[k] ? l : { ...l, [k]: true }))
 
   const handleSave = async () => {
     if (!form.full_name.trim()) { setError(SAY.nameRequired); return }
-    if (badAfm || badPhone || badPhone2) { setLeft({ afm: true, phone: true, phone2: true }); if (badPhone2) setShowMore(true); return }
+    if (badAfm || badPhone || badPhone2 || badEmail) { setLeft({ afm: true, phone: true, phone2: true, email: true }); if (badPhone2 || badEmail) setShowMore(true); return }
     if (!editContact) { const d = findDuplicate(); if (d) { setDup(d); return } }
     await persist(editContact ? 'update' : 'insert')
   }
@@ -791,7 +794,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   <SecHead>{C ? C.contactAndPayments : 'Επικοινωνία και πληρωμές'}</SecHead>
                   <div {...fieldRow(190, 16, { alignItems: 'start' })}>
-                    <CField d={cf('contact.email')}>
+                    <CField d={cf('contact.email')} onLeave={() => leave('email')} error={left.email && badEmail ? (C ? C.badEmail : EMAIL_MSG[badEmail]) : null}>
                       <Inp value={form.email} onChange={v => setForm(f => ({ ...f, email: v }))} placeholder="info@example.gr" />
                     </CField>
                     <CField d={cf('contact.mobile')} onLeave={() => leave('phone2')} error={left.phone2 && badPhone2 ? say.badPhone : null}>

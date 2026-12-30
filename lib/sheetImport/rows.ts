@@ -207,13 +207,15 @@ export const isNewDraft = (d: Pick<SheetDraft, 'match' | 'same'>): boolean => d.
 export const writesTenant = (d: SheetDraft, occupied: ReadonlySet<string>): boolean =>
   d.include && d.withTenant && !!d.tenant && !(d.match.status !== 'new' && !isNewDraft(d) && occupied.has(d.match.id));
 
-export interface SheetCounts { properties: number; existing: number; tenants: number; leases: number }
+const unanswered = (d: Pick<SheetDraft, 'match' | 'same'>): boolean => d.match.status === 'maybe' && d.same === null;
+export interface SheetCounts { properties: number; existing: number; tenants: number; leases: number; /** «Ίσως υπάρχει» χωρίς απάντηση: ούτε νέο ούτε γνωστό. */ asked: number }
 /** «3 ακίνητα, 3 ενοικιαστές, 3 μισθώσεις»: ακριβώς ό,τι θα γραφτεί. */
 export function countDrafts(drafts: readonly SheetDraft[], occupied: ReadonlySet<string>): SheetCounts {
   const chosen = drafts.filter(d => d.include), t = chosen.filter(d => writesTenant(d, occupied));
   return {
     properties: chosen.filter(isNewDraft).length,
-    existing: chosen.filter(d => !isNewDraft(d)).length,
+    existing: chosen.filter(d => !isNewDraft(d) && !unanswered(d)).length,
+    asked: chosen.filter(unanswered).length,
     tenants: t.length,
     leases: t.filter(d => d.lease.start !== null || d.lease.rent !== null).length,
   };

@@ -12,6 +12,7 @@
 // υπενθύμιση ανοιχτή, όπως η «Αναίρεση» του Ενοικιαστή.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { teamSay } from '@/lib/core/dbError';
 import * as rentStore from '@/lib/data/rent';
 import * as calendar from '@/lib/data/calendar';
 import { setRentDueOccurrencePaid } from './TabTenantHelpers';
@@ -85,7 +86,7 @@ export async function payFromTap(db: SupabaseClient, tap: RentTap, o: {
   const ref: PaidRef = { id: tap.id, due: tap.due, year: tap.year, month: tap.month, tenantId: tap.tenantId, propertyId: o.propertyId };
   const W = o.words;
   const r = await recordRentPaid(db, ref, o.today, leaseMethod(o.viaBank)).catch(() => ({ error: NET }));
-  if (r.error) { notifyError(W ? W.failed : 'Η είσπραξη δεν καταχωρήθηκε. Δοκίμασε ξανά.'); return false; }
+  if (r.error) { notifyError(teamSay(r.error) ?? (W ? W.failed : 'Η είσπραξη δεν καταχωρήθηκε. Δοκίμασε ξανά.')); return false; }
   // Μετριέται το ΠΛΗΘΟΣ των δόσεων, ποτέ τα ποσά τους (όπως στο παράθυρο).
   void track(db, PRODUCT_EVENTS.rent_recorded, { count: 1 });
   notify(W ? W.note(tap.month - 1) : rentTapNote(tap), {

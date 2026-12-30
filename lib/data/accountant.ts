@@ -422,10 +422,10 @@ export async function openRequests(db: Db): Promise<OpenRequest[]> {
   }));
 }
 
-/** «Το έστειλα» ή «δεν ισχύει». Το κείμενο του αιτήματος δεν το αγγίζει. */
-export async function answerRequest(db: Db, id: string, status: 'done' | 'dismissed'): Promise<boolean> {
+/** «Το έστειλα», «δεν ισχύει» ή η αναίρεσή τους (`open`). Το κείμενο του αιτήματος δεν το αγγίζει. */
+export async function answerRequest(db: Db, id: string, status: 'done' | 'dismissed' | 'open'): Promise<boolean> {
   const { error } = await db.from('accountant_requests')
-    .update({ status, resolved_at: new Date().toISOString() })
+    .update({ status, resolved_at: status === 'open' ? null : new Date().toISOString() })
     .eq('id', id);
   return !error;
 }

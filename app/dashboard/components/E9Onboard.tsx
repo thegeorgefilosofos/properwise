@@ -40,7 +40,7 @@ import { LOCALE_NAME, type Locale } from '@/lib/i18n/locale';
 import { switchAppLocale } from './switchAppLocale';
 import { MYAADE_ACCEPT, isPhotoFile } from '@/lib/myaade/accept';
 import { freeSlots } from '@/lib/myaade/planLimit';
-import { ONBOARD_CHOICES, manualDraft, missingPicks, onboardRows, pickAndFill, type OnboardPicks, type OnboardChoice } from '@/lib/myaade/onboard';
+import { ONBOARD_CHOICES, manualDraft, missingPicks, onboardRows, keepPicks, pickAndFill, type OnboardPicks, type OnboardChoice } from '@/lib/myaade/onboard';
 import type { Draft } from '@/lib/myaade/review';
 import { plural } from '@/lib/core/greek';
 import { fe } from '@/lib/core/format';
@@ -159,7 +159,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
 
   const toStart = () => {
     readSeq.current++;
-    setFile(null); setStage(null); setDrafts([]); setPicks({}); setFilledNote(false); setStep('start');
+    setFile(null); setStage(null); setDrafts([]); setPicks(p => keepPicks(source, p)); setFilledNote(false); setStep('start');
   };
 
   // ΤΟ ΚΕΝΟ ΤΗΣ ΛΙΣΤΑΣ ΕΙΝΑΙ ΜΕΤΡΗΜΕΝΟ: η οθόνη φαίνεται μόνο όταν τα ακίνητα
@@ -193,7 +193,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   const fromAddress = () => {
     if (!addr || addr.trim().length < 3) return;
     readSeq.current++;
-    setDoc(null); setDrafts([manualDraft(addr)]); setSource('address'); setPicks({}); setFilledNote(false); setFailure(null); setStep('choose');
+    setDoc(null); setDrafts([manualDraft(addr)]); setSource('address'); setPicks(p => keepPicks(source, p)); setFilledNote(false); setFailure(null); setStep('choose');
   };
 
   const shown = drafts.filter(d => d.include);
@@ -315,7 +315,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
             <div className="e9o-tile">
               <span className="e9o-tile-l">{dl.ob.confidence === 'statutory' ? (W ? W.inDays(dl.days).toUpperCase() : inDaysEl(dl.days)) : W ? W.deadlineLabel : 'ΠΡΟΘΕΣΜΙΑ'}</span>
               <span className="e9o-tile-v">{dl.date}</span>
-              <span className="e9o-tile-s">{dl.title}</span>
+              <span className="e9o-tile-s">{W ? W.deadlineTitle(dl.ob) || dl.title : dl.title}</span>
             </div>
           )}
         </div>

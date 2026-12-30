@@ -14,6 +14,8 @@ ok('έτος', p({ yearBuilt: '3025' }) === 'yearBuilt' && p({ yearBuilt: '85' }
 ok('ποσοστό', p({ ownership: '150' }) === 'ownership' && p({ ownership: '0' }) === 'ownership' && p({ ownership: '33.333' }) === null);
 ok('ΑΦΜ', p({ ownerAfm: '123456789' }) === 'ownerAfm' && p({ ownerAfm: '090000045' }) === null);
 ok('παλιά τιμή που δεν άλλαξε δεν εμποδίζει', p({ atak: '999' }, { ...empty, atak: '999' }) === null);
+const nul = { atak: null, postalCode: null, yearBuilt: null, ownership: '100', ownerAfm: null };
+ok('το null της βάσης είναι κενό', basicsProblem(nul, nul, 2026) === null && basicsProblem({ ...nul, ownerAfm: '123456789' }, nul, 2026) === 'ownerAfm');
 ok('το κείμενο λέει τα ψηφία του κώδικα', BASICS_PROBLEM.atak.includes(`${ATAK_DIGITS} ψηφία`));
 console.log(`${n - fail} πέρασαν, ${fail} απέτυχαν`);
 if (fail) process.exit(1);

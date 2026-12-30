@@ -9499,6 +9499,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .wiz-scrim input::placeholder { color: var(--text-tertiary); opacity: 1; }
 /* Χωρίς λαβή: το φύλλο δεν σέρνεται, οπότε η λαβή υποσχόταν κίνηση που δεν υπάρχει. */
 .wiz-scrim .po-modal-grip { display: none; }
+/* Το σφάλμα του οδηγού ζει στο υποσέλιδο, πάντα ορατό πάνω από το κουμπί. */
+.wiz-foot-error {
+  display: grid; gap: 10px; justify-items: start; padding: 10px 14px;
+  background: var(--negative-soft); border: 1px solid var(--negative-border); border-radius: 10px;
+  font-size: var(--fs-base); color: var(--negative);
+}
 
 /* Η ράγα: κολλημένη στην κορυφή του σώματος που κυλά. Το σώμα έχει γέμισμα 24·
    η ράγα το απορροφά (αρνητικό περιθώριο) ώστε η επιφάνειά της να καλύπτει
@@ -12179,3 +12185,26 @@ div.oh-hit { padding-right: var(--ds-s3); }
    πρώτη είσοδο πάνω από το «Ανέβασε το Ε9» και το «Γράψε τη διεύθυνση». Περιμένει όσο
    δεν υπάρχει ακίνητο ή είναι ανοιχτό ένα παράθυρο. */
 body:has(.e9o) .pwa-float, body:has([aria-modal="true"]) .pwa-float { display: none; }
+/* Και όσο είναι ανοιχτό μενού ή υπάρχει επιλογή: σκέπαζε ό,τι μόλις ζητήθηκε. */
+body:has([aria-haspopup][aria-expanded="true"]) .pwa-float, body:has(.po-bulk) .pwa-float { display: none; }
+@media (max-width: 768px) {
+  .po-bulk > :first-child { flex: 1 1 auto !important; border-right: 0 !important; }
+  .po-bulk-acts { order: 3; flex: 1 0 100% !important; border-top: 1px solid var(--border-subtle); }
+  .po-bulk-acts > button { min-width: 0; white-space: normal !important; line-height: 1.25; }
+  .po-bulk-x { border-left: 0 !important; }
+  .pf-stmt :is(th, td) { padding-inline: 4px !important; }
+  .pf-stmt td { font-size: var(--fs-sm) !important; }
+}
+/* Τα μέλη της ομάδας: κάτω από 560 κάθε μέλος είναι μία στήλη, χωρίς οριζόντια κύλιση. */
+.org-t { --tbl-min: 460px; }
+@media (max-width: 560px) {
+  .org-t { --tbl-min: 0px; display: block; }
+  .org-t > :is(caption, tbody) { display: block; }
+  .org-t > thead { display: none; }
+  .org-t tr { display: flex; flex-wrap: wrap; align-items: center; }
+  .org-t :is(th[scope="row"], .org-acts) { flex: 1 0 100%; min-width: 0; }
+  .org-t :is(th, td) { border-bottom: 0 !important; padding-inline: 14px; }
+  .org-t tr:has(> th) + tr:has(> th), .org-t tr:has(> .org-acts) + tr { border-top: 1px solid var(--border-subtle); }
+  .org-t tr > td:not(.org-acts) { padding-top: 0; }
+  .org-t tr > td + td:not(.org-acts) { padding-left: 0; }
+}

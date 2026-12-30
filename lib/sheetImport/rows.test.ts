@@ -45,7 +45,7 @@ eq('χωρίς στήλη κρίνει η πρώτη λέξη του ονόμα�
 // ── Οι γραμμές ──
 const H = 'Ακίνητο;Ενοικιαστής;ΑΦΜ;Ενοίκιο;Έναρξη;Λήξη\n';
 const three = run(H + `Κυψέλης 42/3;Μαρία Παπαδοπούλου;${AFM};650;1/9/2025;31/8/2028\nΚυψέλης 42/4;Νίκος Νικολάου;;700;1/1/2026;31/12/2028\nΚατάστημα Πατησίων 10;Καφέ ΟΕ;;1.200,50;1/1/2024;`);
-eq('τρία ακίνητα, τρεις ενοικιαστές, τρεις μισθώσεις', countDrafts(three.drafts, new Set()), { properties: 3, existing: 0, tenants: 3, leases: 3 });
+eq('τρία ακίνητα, τρεις ενοικιαστές, τρεις μισθώσεις', countDrafts(three.drafts, new Set()), { properties: 3, existing: 0, asked: 0, tenants: 3, leases: 3 });
 eq('το όνομα μένει όπως γράφτηκε', three.drafts[0].name, 'Κυψέλης 42/3');
 eq('κατάστημα: επαγγελματική', three.drafts.map(d => d.commercial), [false, false, true]);
 eq('ποσό με δεκαδικά', three.drafts[2].lease.rent, 1200.5);
@@ -69,7 +69,8 @@ const flats: KnownProperty[] = [{ id: 'a1', name: 'Α1', address: 'Ερμού 5,
 eq('δύο διαμερίσματα στην ίδια διεύθυνση: ίδιο όνομα και διεύθυνση υπάρχει', run('Ονομασία;Οδός\nΑ1;Ερμού 5, Αθήνα\nΑ2;Ερμού 5, Αθήνα\nΑ3;Ερμού 5, Αθήνα', flats).drafts.map(d => d.match), [{ status: 'exists', id: 'a1' }, { status: 'exists', id: 'a2' }, { status: 'maybe', id: 'a1' }]);
 eq('τρίτο διαμέρισμα με άλλο όνομα δεν ενώνεται σιωπηλά με το ένα που υπάρχει', run('Ονομασία;Οδός\nΑ3;Ερμού 5, Αθήνα', [flats[0]]).drafts[0].match, { status: 'maybe', id: 'a1' });
 eq('ΑΤΑΚ υπάρχει', st(`ΑΤΑΚ;Ακίνητο;Ενοίκιο\n${ATAK};Άλλο όνομα;650`), ['exists:k2']);
-eq('σε ακίνητο με ενοικιαστή δεν γράφεται δεύτερος', countDrafts(run('Ακίνητο;Ενοικιαστής;Ενοίκιο\nΚυψέλης 42/3;Μαρία Π;650', known).drafts, new Set(['k1'])), { properties: 0, existing: 1, tenants: 0, leases: 0 });
+eq('σε ακίνητο με ενοικιαστή δεν γράφεται δεύτερος', countDrafts(run('Ακίνητο;Ενοικιαστής;Ενοίκιο\nΚυψέλης 42/3;Μαρία Π;650', known).drafts, new Set(['k1'])), { properties: 0, existing: 1, asked: 0, tenants: 0, leases: 0 });
+eq('«ίσως υπάρχει» χωρίς απάντηση δεν μετρά ως γνωστό', countDrafts(run('Ακίνητο;Ενοίκιο\nΚυψέλης 42;650', known).drafts, new Set()), { properties: 0, existing: 0, asked: 1, tenants: 0, leases: 0 });
 eq('το πακέτο χωρά ένα: φαίνονται όλα, επιλέγεται ένα', run('Ακίνητο;Ενοίκιο\nΑ1;1\nΒ1;2\nΓ1;3', [], 1).drafts.map(d => d.include), [true, false, false]);
 const many = run('Ακίνητο;Ενοίκιο\n' + Array.from({ length: 25 }, (_, i) => `Διαμέρισμα ${i + 1};500`).join('\n'), [], Infinity);
 eq('πάνω από 20: τα πρώτα 20 και το σύνολο', [many.drafts.length, many.total], [20, 25]);

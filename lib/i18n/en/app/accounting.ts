@@ -17,6 +17,7 @@
 // (lib/i18n/en/app/format.ts). Ποσοστά, ψηφία και ονόματα πακέτων από τις
 // σταθερές τους, ποτέ με το χέρι.
 // ═══════════════════════════════════════════════════════════════════════════
+import { bookLineEn } from '@/lib/i18n/greekLineEn';
 import { ACCOUNTANT_SEES_EN } from '@/lib/accountant/whatTheySee';
 import { STR_BUSINESS_EN } from '@/lib/i18n/en/app/strBusiness';
 import { APP_FMT } from '@/lib/i18n/en/app/format';
@@ -254,6 +255,8 @@ const TAX_EN = {
   recent: 'Recent transactions',
   noMoves: (year: number) => `No transactions for ${year}.`,
   cols: ['Date', 'Description', 'Amount', 'Balance'],
+  /** Η κίνηση που έγραψε η εφαρμογή· η δαπάνη μένει όπως τη γράφει ο χρήστης. */
+  moveLine: bookLineEn,
   balanceAfter: 'Balance after the transaction',
   enfiaMeta: (source: string, amount: string) => (source === 'none' ? 'Enter the amount' : source === 'estimate' ? `${amount} · estimate` : source === 'lastYear' ? `${amount} · last year` : amount),
   advanced: 'Advanced tools',
@@ -411,6 +414,12 @@ const DOSSIER_EN = {
   asked: (n: number) => (n === 1 ? 'Your accountant asked for' : `Your accountant asked for ${n} things`),
   sent: 'I sent it',
   notApplicable: 'Doesn’t apply',
+  answer: {
+    done: 'Your accountant sees that you sent it.',
+    dismissed: 'Your accountant sees that it doesn’t apply.',
+    undo: 'Undo',
+    failed: 'Your answer wasn’t saved. Try again.',
+  },
 };
 
 /**

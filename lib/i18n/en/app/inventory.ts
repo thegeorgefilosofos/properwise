@@ -292,7 +292,7 @@ export const INVENTORY_EN = {
   keys: 'Keys',
   keysExample: '2 for the entrance, 1 for storage',
   conditionOfItems: 'Condition of items',
-  items5: ' items',
+  items5: (n: number) => (n === 1 ? ' item' : ' items'),
   tapTheThumbnailTo: 'Tap the thumbnail to take a ',
   photoOfTheCurrent: 'photo of the current condition',
   itSTimeStamped: '; it’s time-stamped and goes into the printable record as evidence.',

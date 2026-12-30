@@ -178,7 +178,7 @@ export const WIZARD_EN = {
   taxEnfia: (y: number | null) => (y ? `ENFIA ${y}` : 'ENFIA'),
   taxHintRent: 'Enter the rent and your tax appears here.',
   taxHintEnfia: 'Enter the ENFIA from your assessment notice.',
-  taxNoteRent: (annual: number) => `Indicative, for income of ${f.fe(annual)} a year.`,
+  taxNoteRent: (annual: number, year: number) => `Indicative, for income of ${f.fe(annual)} in ${year}.`,
   /** «11 instalments of 26,66€ and one of 26,74€.» (enfiaSplitParts). */
   split: (parts: { n: number; amount: number }[]) => {
     const many = (n: number, a: number) => (n === 1 ? `one installment of ${f.fe(a)}` : `${n} installments of ${f.fe(a)}`);

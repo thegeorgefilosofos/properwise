@@ -43,7 +43,7 @@
     },
     "app/dashboard/components/TabChecklist.tsx": {
       "primary": 2,
-      "words": 324
+      "words": 323
     },
     "app/dashboard/components/TabClients.tsx": {
       "primary": 5,
@@ -115,7 +115,7 @@
     },
     "app/dashboard/components/TabTenantMoney.tsx": {
       "primary": 4,
-      "words": 1284
+      "words": 1277
     },
     "app/dashboard/components/TabTenantParts.tsx": {
       "primary": 0,

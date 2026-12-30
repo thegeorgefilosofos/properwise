@@ -27,6 +27,11 @@ export interface LedgerInput {
   /** Ο προμηθευτής και ο ΦΠΑ της δαπάνης, για το αρχείο του λογιστή (lib/accounting/exportFormats.ts). */
   vendor?: string | null
   vat?: number | null
+  /** Ο ενοικιαστής της δόσης, όταν τον ξέρουμε. Χωριστά από τον προμηθευτή: άλλη στήλη. */
+  party?: string | null
+  party_afm?: string | null
+  /** Το ποσό όλου του ακινήτου, όταν το `amount` είναι μερίδιο: με αυτό ταιριάζει το χαρτί. */
+  full?: number
 }
 
 export interface LedgerEntry extends LedgerInput {
@@ -231,6 +236,34 @@ export function reconcile(expected: Expected[], actual: Actual[], today: string)
     else status = 'unpaid'
     return { expected: e, paidAmount, status, shortfall }
   })
+}
+
+/**
+ * Μία γραμμή ανά μήνα, με αθροίσματα. Ο μήνας έχει πάνω από μία δόση όταν πληρώθηκε εν
+ * μέρει ή όταν μένουν δύο ενοικιαστές: με δύο γραμμές η λωρίδα έδειχνε μόνο την τελευταία.
+ */
+export function reconcileMonths(
+  rents: readonly { period_month: number; amount: number; paid: boolean; due_date?: string | null }[],
+  year: number, today: string, label: (month: number) => string,
+): ReconRow[] {
+  const months = new Map<number, { sum: number; paid: number; due: string }>()
+  for (const r of rents) {
+    const m = r.period_month
+    if (!(m >= 1 && m <= 12)) continue
+    const at = months.get(m) ?? { sum: 0, paid: 0, due: '' }
+    const amount = safeAmount(r.amount)
+    at.sum += amount
+    if (r.paid) at.paid += amount
+    else {
+      const due = r.due_date || `${year}-${String(m).padStart(2, '0')}-01`
+      if (!at.due || due < at.due) at.due = due
+    }
+    months.set(m, at)
+  }
+  const list = [...months].sort((a, b) => a[0] - b[0])
+  return reconcile(
+    list.map(([m, v]) => ({ id: `${year}-${m}`, date: v.due || `${year}-${String(m).padStart(2, '0')}-01`, amount: cents(v.sum), label: label(m) })),
+    list.map(([m, v]) => ({ refId: `${year}-${m}`, amount: cents(v.paid), paid: v.paid > 0 })), today)
 }
 
 export function reconSummary(rows: ReconRow[]): {

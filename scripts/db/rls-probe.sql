@@ -5492,7 +5492,24 @@ begin
   if (select t.owner_legal_form from public.my_team() t) is not null then raise exception 'ΔΙΑΡΡΟΗ ΟΜΑΔΑΣ: μέλος χωρίς οικονομικά μαθαίνει τη νομική μορφή'; end if;
 end $probe$;
 set session "probe.uid" = '7e7e7e7e-0000-4000-8000-000000000001';
-do $probe$ begin perform public.revoke_org_member('team-member@probe.test'); end $probe$;
+do $probe$ begin perform public.revoke_org_member('team-member@probe.test'); perform public.invite_org_member('team-member@probe.test', 'member'); end $probe$;
+-- Η αποχώρηση: ο ξένος και ο ιδιοκτήτης δεν σβήνουν τίποτα, το μέλος μόνο τη δική του γραμμή.
+do $probe$
+declare oa uuid := (select id from public.organizations where owner_user_id = '7e7e7e7e-0000-4000-8000-000000000001');
+        n int := (select count(*) from public.organization_members where org_id = oa) - 1;
+begin
+  if public.leave_org(oa) then raise exception 'Ο ιδιοκτήτης έφυγε από τη δική του ομάδα'; end if;
+  perform set_config('probe.uid', '7e7e7e7e-0000-4000-8000-000000000004', false);
+  if public.leave_org(oa) then raise exception 'ΔΙΑΡΡΟΗ ΟΜΑΔΑΣ: ξένος έσβησε γραμμή με την αποχώρηση'; end if;
+  perform set_config('probe.uid', '7e7e7e7e-0000-4000-8000-000000000002', false);
+  if public.leave_org(oa) then raise exception 'Αποχώρηση πριν από την αποδοχή: η πρόσκληση απαντιέται με «Όχι»'; end if;
+  if not public.answer_org_invite(oa, true) then raise exception 'Η νέα αποδοχή δεν γράφτηκε'; end if;
+  if not public.leave_org(oa) then raise exception 'Το μέλος δεν έφυγε'; end if;
+  if public.leave_org(oa) then raise exception 'Δεύτερη αποχώρηση έσβησε κάτι'; end if;
+  perform set_config('probe.uid', '7e7e7e7e-0000-4000-8000-000000000001', false);
+  if (select count(*) from public.organization_members where org_id = oa) <> n then raise exception 'Η αποχώρηση άγγιξε και άλλη γραμμή'; end if;
+  if (select count(*) from public.activity_log where user_id = '7e7e7e7e-0000-4000-8000-000000000001' and action = 'member_left') <> 1 then raise exception 'Ο ιδιοκτήτης δεν βλέπει την αποχώρηση'; end if;
+end $probe$;
 set session "probe.uid" = '7e7e7e7e-0000-4000-8000-000000000002';
 do $probe$
 declare o uuid := '7e7e7e7e-0000-4000-8000-000000000001'; n int;
@@ -5509,6 +5526,7 @@ set session "probe.uid" = '';
 do $probe$
 begin
   if has_function_privilege('anon', 'public.my_team()', 'execute') or has_function_privilege('anon', 'public.my_org_invites()', 'execute')
+     or has_function_privilege('anon', 'public.leave_org(uuid)', 'execute')
      or has_function_privilege('anon', 'public.answer_org_invite(uuid, boolean)', 'execute') then raise exception 'ΔΙΑΡΡΟΗ ΟΜΑΔΑΣ: ο ανώνυμος καλεί συνάρτηση της ομάδας'; end if;
   perform public.erase_account('7e7e7e7e-0000-4000-8000-000000000002');
   perform public.erase_account('7e7e7e7e-0000-4000-8000-000000000003');

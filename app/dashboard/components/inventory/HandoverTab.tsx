@@ -21,6 +21,7 @@ import { INK, INK_FAINT, INK_MUTED, PAPER_ALT, RULE } from '@/lib/print/ink'
 import { athensToday } from '@/lib/core/time'
 import { CONDITIONS, CONDITION_COLOR, conditionLabel, type InventoryItem, type InventoryHandover, type HandoverIntent } from './model'
 import { fmtDate, handoverNotes } from './calc'
+import { itemsWord } from '@/lib/ui/countWords'
 import { Badge, SectionLabel, labelStyle } from './Bits'
 import { MSG, SAY, failed } from '@/lib/core/dbError'
 import { useAppEn } from '@/lib/i18n/appEn'
@@ -263,7 +264,7 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
       </div>
       {/* Ακίνητο χωρίς έπιπλα: το πρωτόκολλο γράφει μετρητές, κλειδιά και σημειώσεις. */}
       {items.length>0&&<div>
-        <SectionLabel label={IV ? IV.conditionOfItems : 'Κατάσταση αντικειμένων'} right={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{items.length}{IV ? IV.items5 : ' αντικείμενα'}</span>}/>
+        <SectionLabel label={IV ? IV.conditionOfItems : 'Κατάσταση αντικειμένων'} right={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{items.length}{IV ? IV.items5(items.length) : ` ${itemsWord(items.length)}`}</span>}/>
         <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily:T.font.sans,margin:'-4px 0 10px',lineHeight:1.5}}>{IV ? IV.tapTheThumbnailTo : 'Πάτησε τη μικρογραφία για να τραβήξεις '}<strong style={{color:'var(--text-secondary)'}}>{IV ? IV.photoOfTheCurrent : 'φωτογραφία της τρέχουσας κατάστασης'}</strong>{IV ? IV.itSTimeStamped : ', χρονοσφραγίζεται και μπαίνει στο εκτυπώσιμο πρωτόκολλο ως απόδειξη.'}</p>
         <div style={{display:'flex',flexDirection:'column',gap:8}}>
           {items.map(item=>(
@@ -329,7 +330,7 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
                       <Badge label={h.handover_type==='check_in'?(IV ? IV.moveIn2 : 'Είσοδος'):(IV ? IV.moveOut2 : 'Έξοδος')} color="var(--text-secondary)"/>
                       <p style={{fontSize: 'var(--fs-base)',fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)'}}>{h.tenant_name}</p>
                     </div>
-                    <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{fmtDate(h.handover_date)}{h.tenant_phone?` · ${h.tenant_phone}`:''} · {snap.length}{IV ? IV.items5 : ' αντικείμενα'}{(()=>{const ph=snap.filter(s=>s.condition_photo).length;return ph>0?(IV ? IV.photosN(ph) : ` · ${ph} ${ph===1?'φωτογραφία':'φωτογραφίες'}`):''})()}</p>
+                    <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{fmtDate(h.handover_date)}{h.tenant_phone?` · ${h.tenant_phone}`:''} · {snap.length}{IV ? IV.items5(snap.length) : ` ${itemsWord(snap.length)}`}{(()=>{const ph=snap.filter(s=>s.condition_photo).length;return ph>0?(IV ? IV.photosN(ph) : ` · ${ph} ${ph===1?'φωτογραφία':'φωτογραφίες'}`):''})()}</p>
                   </div>
                   <div style={{display:'flex',gap:8,alignItems:'center'}}>
                     {bad>0&&<Badge label={(IV ? IV.problems(bad) : `${bad} προβλήματα`)} color="var(--negative)"/>}

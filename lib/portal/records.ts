@@ -172,6 +172,8 @@ export interface ReceiptWords {
   docType: string;
   title: string;
   statement: string;
+  /** Μέρος της δόσης: πόσα μένουν ή, με `null`, ότι η δόση έκλεισε μαζί με τις άλλες πληρωμές. */
+  partStatement: (rest: string | null) => string;
   period: string;
   amount: string;
   paidOn: string;
@@ -191,6 +193,7 @@ export const RECEIPT_EL: ReceiptWords = {
   docType: 'Απόδειξη πληρωμής ενοικίου',
   title: 'Απόδειξη πληρωμής ενοικίου',
   statement: 'Η δόση καταχωρήθηκε από τον ιδιοκτήτη ως εξοφλημένη.',
+  partStatement: rest => rest ? `Πληρωμή έναντι της δόσης. Μένουν ${rest}.` : 'Πληρωμή έναντι της δόσης. Μαζί με τις υπόλοιπες, η δόση έχει εξοφληθεί.',
   period: 'Περίοδος',
   amount: 'Ποσό',
   paidOn: 'Ημερομηνία πληρωμής',
@@ -205,7 +208,14 @@ export const RECEIPT_EL: ReceiptWords = {
   months: MONTHS_NOM,
 };
 
-export interface ReceiptContext { propertyName: string; address: string | null; tenantName: string | null; landlord?: string | null; issuedAt: string }
+export interface ReceiptContext { propertyName: string; address: string | null; tenantName: string | null; landlord?: string | null; issuedAt: string; /** Όταν ο μήνας πληρώθηκε σε κομμάτια: πόσα μένουν. */ rest?: number | null }
+
+/** Μέρος της δόσης ή ολόκληρη; `null` για ολόκληρη, αλλιώς όσα του ίδιου μήνα μένουν απλήρωτα. */
+export function restOf(p: PaidItem, paid: readonly PaidItem[], due: readonly { year: number; month: number; amount: number }[]): number | null {
+  const same = (x: { year: number; month: number }) => x.year === p.year && x.month === p.month;
+  const open = due.filter(same);
+  return open.length || paid.filter(same).length > 1 ? roundHalfUp(open.reduce((t, x) => t + (Number(x.amount) || 0), 0), 2) : null;
+}
 
 const periodOf = (p: PaidItem, w: ReceiptWords) => `${w.months[p.month - 1] ?? ''} ${p.year}`.trim();
 
@@ -219,15 +229,16 @@ export function receiptModel(p: PaidItem, ctx: ReceiptContext, w: ReceiptWords):
   if (p.method) rows.push({ label: w.method, value: payMethodIn(p.method, w.methods) });
   if (ctx.landlord) rows.push({ label: w.landlord, value: ctx.landlord });
   if (ctx.tenantName) rows.push({ label: w.tenant, value: ctx.tenantName });
-  rows.push({ label: w.property, value: [ctx.propertyName, ctx.address].filter(Boolean).join(' · ') });
+  rows.push({ label: w.property, value: [...new Set([ctx.propertyName, ctx.address].filter(Boolean))].join(' · ') });
   return {
+    issuer: ctx.landlord ?? '',
     docType: w.docType,
     title: `${w.title} · ${periodOf(p, w)}`,
     subtitle: ctx.propertyName,
     // Εκτός μητρώου επαλήθευσης: ο ενοικιαστής δεν εκδίδει έγγραφα στο όνομα
     // του ιδιοκτήτη. Χωρίς αριθμό εγγράφου και χωρίς QR.
     meta: { id: '', issuedAt: ctx.issuedAt, verifyUrl: '', asOfLabel: w.issued, pageLabel: w.page },
-    sections: [{ type: 'note', text: w.statement }, { type: 'rows', rows }],
+    sections: [{ type: 'note', text: ctx.rest == null ? w.statement : w.partStatement(ctx.rest > 0 ? fe(ctx.rest) : null) }, { type: 'rows', rows }],
     disclaimer: w.disclaimer,
   };
 }

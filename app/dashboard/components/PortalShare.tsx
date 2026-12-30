@@ -23,6 +23,7 @@ import { useLoad } from '@/app/hooks/useLoad';
 import { Toggle } from './UIComponents';
 import { confirmDialog } from '@/components/confirmBus';
 import PortalOwnerTools from './PortalOwnerTools';
+import { RENT_WORDS } from './rentWords';
 
 interface Req { id: string; title: string; description: string | null; contact: string | null; status: string; created_at: string; photos?: string[] | null; }
 
@@ -154,8 +155,9 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
   }, [propertyId, userId, supabase]);
 
   const saveLink = async () => {
-    setBusy(true);
     const v = payLink.trim();
+    if (v && !portalStore.normalPayLink(v)) { notifyError(RENT_WORDS.badPayLink); return; }
+    setBusy(true);
     const ok = await saved('Ο σύνδεσμος πληρωμής δεν αποθηκεύτηκε',
       portalStore.savePaymentLink(supabase, propertyId, userId, v));
     setBusy(false);

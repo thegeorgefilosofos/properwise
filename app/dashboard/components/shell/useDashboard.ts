@@ -23,6 +23,7 @@ import { countChanged, reportPropertyCount } from '@/lib/billing/usageClient'
 import * as documentStore from '@/lib/data/documents'
 import * as feedStore from '@/lib/data/calendarFeed'
 import * as tenantStore from '@/lib/data/tenants'
+import { confirmLeavesLong } from '../statusAsk'
 import { syncOwnerTaxDeadlines } from '@/lib/calendar/taxSync'
 import * as settingsStore from '@/lib/data/settings'
 import { enfiaCarrySettings, type EnfiaCarry } from '@/lib/tools/enfiaCarry'
@@ -81,6 +82,7 @@ async function sayExtraCharge(sub: Subscribed | null, count: number) {
 export function useDashboard() {
   // Το αγγλικό λεξικό του κελύφους, ή `null` στα ελληνικά (lib/i18n/appEn.tsx).
   const E = useAppEn('shell')
+  const teamWords = useAppEn('errors')?.team
   const supabase = createClient();
   // Ο χρήστης έρχεται από `supabase.auth.getUser()` — έχει δικό του τύπο. Με
   // `any` κανένα από τα ~30 σημεία που διαβάζουν `user.id`/`user.email`/
@@ -106,9 +108,10 @@ export function useDashboard() {
       me: meId,
       foreign: new Map(properties.filter(p => p.user_id !== meId).map(p => [p.id, !!teams.find(t => t.owner_user_id === p.user_id)?.can_edit])),
       active: shared ? { canEdit: !!team?.can_edit } : null,
+      say: teamWords,
     });
     return () => setTeamScope(null);
-  }, [meId, properties, teams, shared, team]);
+  }, [meId, properties, teams, shared, team, teamWords]);
   const financeProperties = scoped.map(p => ({ id: p.id, name: p.name }));
   // Η ΚΑΡΤΕΛΑ ΕΙΝΑΙ ΤΟΠΟΘΕΣΙΑ. Ήταν `useState`, οπότε η διεύθυνση έμενε
   // `/dashboard` όσο βαθιά κι αν πήγαινε ο χρήστης: το «πίσω» του περιηγητή τον
@@ -587,6 +590,13 @@ export function useDashboard() {
     // που μόλις γράφτηκε (οδηγός → σάρωση), χωρίς να περιμένει την απόδοση.
     return props;
   }, [selected, supabase]);
+  // Αποχώρηση από ομάδα στις Ρυθμίσεις: τα ακίνητά της φεύγουν από τη λίστα αμέσως.
+  useEffect(() => {
+    if (!meId) return;
+    const again = () => { void fetchProperties(meId); };
+    window.addEventListener(teamStore.TEAM_CHANGED, again);
+    return () => window.removeEventListener(teamStore.TEAM_CHANGED, again);
+  }, [meId, fetchProperties]);
 
   // Κάθε αλλαγή ακινήτου γράφεται στη συσκευή. Αν η διεύθυνση κουβαλά άλλο ακίνητο,
   // διορθώνεται στη θέση της: αλλιώς η ανανέωση θα γύριζε σε εκείνο που άφησε.
@@ -806,15 +816,7 @@ export function useDashboard() {
     if (!pid||!user) return false;
     // ΕΝΑ ΠΑΤΗΜΑ ΕΚΡΥΒΕ ΤΟΝ ΕΝΟΙΚΙΑΣΤΗ. Η καρτέλα του έφευγε, οι δόσεις και οι υπενθυμίσεις
     // έμεναν (εικονικοί πελάτες, 30/12/2026). Οποιος μένει ακόμη, λέγεται πριν από την αλλαγή.
-    if (status !== 'rent_long') {
-      const t = await tenantStore.current<{ full_name?: string | null }>(supabase, pid, 'full_name');
-      if (t && !tenantStore.hasLeft(t as tenantStore.TenantStatus)) {
-        const who = t.full_name?.trim() || (E ? 'Someone' : 'Ένας ενοικιαστής');
-        const go = await (E ? confirmDialog(E.confirmStatus(who), { title: E.dialog.confirmTitle, confirmLabel: E.confirmStatusLabel, cancelLabel: E.dialog.cancel })
-          : confirmDialog(`Στο ακίνητο υπάρχει ενοικιαστής: ${who}.\n\nΑν έφυγε, γράψε πρώτα την αποχώρηση στην καρτέλα «Ενοικιαστές». Αλλιώς τα ενοίκια και οι υπενθυμίσεις συνεχίζουν.`, { confirmLabel: 'Αλλαγή κατάστασης' }));
-        if (!go) return false;
-      }
-    }
+    if (!await confirmLeavesLong(supabase, pid, status, E)) return false;
     if (!await saved('Η κατάσταση του ακινήτου δεν άλλαξε',
       propertyStore.update(supabase, pid, writeStatus(status), properties.find(x => x.id === pid)?.user_id ?? user.id))) return false;
     setStatusDropdown(false);

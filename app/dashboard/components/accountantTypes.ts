@@ -20,6 +20,8 @@ export interface AccountantMovement {
    * αντισυμβαλλόμενο: κενό εδώ σημαίνει ένα τηλεφώνημα στον ιδιοκτήτη.
    */
   supplier_afm?: string | null;
+  /** Το ποσό όλου του ακινήτου, όταν το `amount` είναι μερίδιο. */
+  full?: number;
 }
 /**
  * ΜΙΑ ΜΕΤΑΤΡΟΠΗ ΚΑΘΟΛΙΚΟΥ ΣΕ ΚΙΝΗΣΗ, ΓΙΑ ΟΛΑ ΤΑ ΚΟΥΜΠΙΑ.
@@ -32,11 +34,11 @@ export interface AccountantMovement {
  */
 export function toMovement(e: {
   date: string; type: 'income' | 'expense'; category: string; description: string; amount: number;
-  supplier_country?: string | null; supply?: string | null; supplier_afm?: string | null;
+  supplier_country?: string | null; supply?: string | null; supplier_afm?: string | null; full?: number;
 }): AccountantMovement {
   return {
     date: e.date, type: e.type, category: e.category, description: e.description, amount: e.amount,
     supplier_country: e.supplier_country ?? null, supply: e.supply ?? null,
-    supplier_afm: e.supplier_afm ?? null,
+    supplier_afm: e.supplier_afm ?? null, ...(e.full == null ? {} : { full: e.full }),
   };
 }

@@ -38,6 +38,15 @@ export async function answer(db: Db, orgId: string, accept: boolean): Promise<bo
   return !error && data === true;
 }
 
+/** Το σήμα «άλλαξαν οι ομάδες μου»: ο πίνακας ξαναδιαβάζει ποια ακίνητα φαίνονται. */
+export const TEAM_CHANGED = 'po:team-changed';
+
+/** Αποχώρηση από ομάδα (`leave_org`, 20261230239800). `false` όταν δεν γράφτηκε. */
+export async function leave(db: Db, orgId: string): Promise<boolean> {
+  const { data, error } = await db.rpc('leave_org', { p_org: orgId });
+  return !error && data === true;
+}
+
 interface Owned { user_id: string }
 
 /** Τι βλέπει ο πίνακας για ένα ακίνητο: ο κάτοχος, η ομάδα (αν δεν είναι δικό μου) και τα ακίνητα του ίδιου κατόχου. */

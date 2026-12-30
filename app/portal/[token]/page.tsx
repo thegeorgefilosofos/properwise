@@ -57,6 +57,8 @@ interface PortalData {
   payment_link: string | null;
   /** Ο λογαριασμός είσπραξης (20261208110000): ο IBAN του ενοικιαστή ή του ιδιοκτήτη και ο δικαιούχος. */
   payee?: { iban: string | null; beneficiary: string | null; iris?: string | null } | null;
+  /** Το όνομα του εκμισθωτή για την απόδειξη, όταν δεν έχει οριστεί λογαριασμός είσπραξης. */
+  landlord?: string | null;
 }
 
 const eur = (n: number | null) => (n == null ? feOr(null) : feAuto(n));
@@ -741,8 +743,8 @@ export default function TenantPortal() {
           // Ίδιο σχήμα με τις κάρτες πάνω: στο κινητό η σειρά βγαίνει από το
           // `order`, στον υπολογιστή από τη στήλη.
           const extra = leaseExtraRows({ deposit: rec.deposit, contact: rec.contact, en: R?.records, money, short: grDate });
-          const historyCard = <PaidHistory key="history" order={3} paid={rec.paid} en={R?.records} receiptWords={R?.receipt} money={money} short={grDate} monthOf={monthOf}
-            receiptCtx={{ propertyName: data.property.name, address: data.property.address, tenantName: data.tenant.name, landlord: data.payee?.beneficiary || null }} />;
+          const historyCard = <PaidHistory key="history" order={3} paid={rec.paid} due={data.due} en={R?.records} receiptWords={R?.receipt} money={money} short={grDate} monthOf={monthOf}
+            receiptCtx={{ propertyName: data.property.name, address: data.property.address, tenantName: data.tenant.name, landlord: data.payee?.beneficiary || data.landlord || null }} />;
           const messagesCard = <OwnerMessages key="messages" order={4} messages={rec.messages} en={R?.records} short={grDate} />;
           const statusCard = <RequestStatus key="requests" order={6} requests={rec.requests} en={R?.records} short={grDate} />;
           const docsCard = <SharedDocs key="documents" order={7} documents={rec.documents} token={token} pin={okPin} en={R?.records} short={grDate} />;

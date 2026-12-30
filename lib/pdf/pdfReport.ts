@@ -70,6 +70,8 @@ export interface PdfDocMeta {
 
 export interface PdfReportModel {
   branding?: ReportBranding | null;
+  /** Έγγραφο άλλου, όχι δικό μας: το όνομά του στην κεφαλίδα, χωρίς το σήμα μας. Κενό = μόνο ο τύπος. */
+  issuer?: string;
   docType: string;           // «Λογιστική αναφορά»
   title: string;             // «Λογιστική αναφορά ακινήτου»
   subtitle?: string;
@@ -289,7 +291,7 @@ export function buildDocDefinition(model: PdfReportModel): Node {
   // το `reportAccent` γυρίζει το προεπιλεγμένο μπλε· μια γαλάζια γραμμή σε
   // βεβαίωση ενοικίου δεν είναι επωνυμία κανενός — είναι διακόσμηση.
   const accent = model.branding?.enabled ? reportAccent(model.branding) : HEAVY_RULE;
-  const name = brandDisplayName(model.branding);
+  const name = model.issuer !== undefined && !model.branding?.companyName?.trim() ? model.issuer : brandDisplayName(model.branding);
   const contact = [model.branding?.phone?.trim(), model.branding?.email?.trim()].filter(Boolean).join(' · ');
   const asOfLabel = model.meta.asOfLabel ?? 'Ημερομηνία έκδοσης';
   const asOfValue = model.meta.asOfValue ?? pDate(model.meta.issuedAt);
@@ -304,12 +306,14 @@ export function buildDocDefinition(model: PdfReportModel): Node {
   const logo = model.branding?.logoUrl && /^data:image\//.test(model.branding.logoUrl) ? model.branding.logoUrl : '';
   const mark: Node = { image: logo || BRAND_MARK_DATA_URL, fit: [34, 34], width: 34 };
 
+  const ownMark = !!logo || model.issuer === undefined;
+
   const brandBlock: Node = {
     columns: [
-      { width: 34, stack: [mark] },
+      ...(ownMark ? [{ width: 34, stack: [mark] }] : []),
       {
-        width: '*', margin: [11, 0, 0, 0], stack: [
-          { text: name, bold: true, fontSize: 13, color: accent },
+        width: '*', margin: [ownMark ? 11 : 0, 0, 0, 0], stack: [
+          ...(name ? [{ text: name, bold: true, fontSize: 13, color: accent }] : []),
           { text: model.docType, color: INK_MUTED, fontSize: 10, margin: [0, 1, 0, 0] },
           ...(contact ? [{ text: contact, color: INK_MUTED, fontSize: 9, margin: [0, 1, 0, 0] }] : []),
         ],
@@ -373,7 +377,7 @@ export function buildDocDefinition(model: PdfReportModel): Node {
   return {
     pageSize: 'A4',
     pageMargins: [40, 44, 40, 62],
-    info: { title: `${model.title} — ${name}`, author: name, creator: 'PROPERWISE', subject: model.docType },
+    info: { title: name ? `${model.title} — ${name}` : model.title, author: name, creator: 'PROPERWISE', subject: model.docType },
     content,
     defaultStyle: { font: 'Roboto', fontSize: 10.5, color: INK, lineHeight: 1.25 },
     footer: (currentPage: number, pageCount: number): Node => ({

@@ -1,10 +1,11 @@
 'use client'
 // «Ιδιοκτήτης» στα επιλεγμένα ακίνητα του Χαρτοφυλακίου: υπάρχων ή νέος. Γράφει το
-// `client_id`, με το οποίο ομαδοποιούν φόρος, ΕΝΦΙΑ και καταστάσεις (lib/data/owners.ts).
+// `client_id`, με το οποίο ομαδοποιούν φόρος, ΕΝΦΙΑ και καταστάσεις, μαζί με το όνομα και
+// το ΑΦΜ που διαβάζουν το Ε2 και το πακέτο του λογιστή (lib/data/owners.ts).
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import * as propertyStore from '@/lib/data/properties'
-import { ownerProblem, saveOwner, type OwnerRow } from '@/lib/data/owners'
+import { afmDigits } from '@/lib/core/greek'
+import { assignOwner, existingOwner, ownerProblem, planOwner, saveOwner, type OwnerRow } from '@/lib/data/owners'
 import { Btn, Modal, InfoBanner } from '@/components/Theme'
 import { notifyOk } from '@/components/Toast'
 import { failed } from '@/lib/core/dbError'
@@ -28,7 +29,11 @@ export default function OwnerAssign({ userId, propertyIds, owners, current, onCl
   const [afm, setAfm] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // Πόσα ακίνητα έχουν άλλο ΑΦΜ, γραμμένο με το χέρι: αλλάζει μόνο με δεύτερο πάτημα.
+  const [clash, setClash] = useState(0)
   const n = propertyIds.length
+
+  const edited = () => { setError(''); setClash(0) }
 
   const save = async () => {
     const bad = pick === NEW ? ownerProblem(name, afm) : null
@@ -38,13 +43,18 @@ export default function OwnerAssign({ userId, propertyIds, owners, current, onCl
     }
     setSaving(true); setError('')
     const fail = (e: unknown) => { setSaving(false); setError(O && ER ? ER.failed(O.notSaved, e) : failed('Ο ιδιοκτήτης δεν αποθηκεύτηκε', e)) }
+    const known = pick === NEW ? existingOwner(owners, name, afm) : owners.find(o => o.id === pick) ?? null
+    const next = pick === NONE ? null : { full_name: known?.full_name ?? name, afm: known?.afm || afmDigits(afm) || null }
+    const plan = await planOwner(supabase, userId, propertyIds, next)
+    if (plan.error) { fail(plan.error); return }
+    if (plan.clashes.length > 0 && clash === 0) { setSaving(false); setClash(plan.clashes.length); return }
     let id: string | null = pick === NONE ? null : pick
     if (pick === NEW) {
       const w = await saveOwner(supabase, userId, owners, name, afm)
       if (!w.id) { fail(w.error); return }
       id = w.id
     }
-    const { error: e } = await propertyStore.setOwner(supabase, userId, propertyIds, id)
+    const { error: e } = await assignOwner(supabase, userId, propertyIds, id, plan.rows)
     if (e) { fail(e); return }
     await onSaved()
     notifyOk(O ? O.saved(n) : n === 1 ? 'Ο ιδιοκτήτης αποθηκεύτηκε στο ακίνητο' : `Ο ιδιοκτήτης αποθηκεύτηκε σε ${n}\u00a0ακίνητα`)
@@ -56,9 +66,9 @@ export default function OwnerAssign({ userId, propertyIds, owners, current, onCl
       subtitle={O ? O.sub(n) : n === 1 ? 'Για το ακίνητο που διάλεξες.' : `Για τα ${n}\u00a0ακίνητα που διάλεξες.`}
       footer={<>
         <Btn variant="secondary" onClick={onClose} disabled={saving}>{O ? O.cancel : 'Ακύρωση'}</Btn>
-        <Btn variant="primary" onClick={() => void save()} disabled={saving}>{saving ? (O ? O.saving : 'Αποθήκευση…') : (O ? O.save : 'Αποθήκευση')}</Btn>
+        <Btn variant="primary" onClick={() => void save()} disabled={saving}>{saving ? (O ? O.saving : 'Αποθήκευση…') : clash > 0 ? (O ? O.replace : 'Αντικατάσταση') : (O ? O.save : 'Αποθήκευση')}</Btn>
       </>}>
-      <CustomSelect ariaLabel={O ? O.title : 'Ιδιοκτήτης'} value={pick} onChange={v => { setPick(v); setError('') }}
+      <CustomSelect ariaLabel={O ? O.title : 'Ιδιοκτήτης'} value={pick} onChange={v => { setPick(v); edited() }}
         options={[
           ...owners.map(o => ({ value: o.id, label: o.full_name, ...(o.afm ? { description: `${O ? O.afmShort : 'ΑΦΜ'} ${o.afm}` } : {}) })),
           { value: NEW, label: O ? O.newOwner : 'Νέος ιδιοκτήτης' },
@@ -66,12 +76,13 @@ export default function OwnerAssign({ userId, propertyIds, owners, current, onCl
         ]} />
       {pick === NEW && <>
         <Field label={O ? O.name : 'Ονοματεπώνυμο ή επωνυμία'}>
-          <input aria-label={O ? O.name : 'Ονοματεπώνυμο ή επωνυμία'} style={inputStyle} value={name} onChange={e => { setName(e.target.value); setError('') }} onFocus={onFocus} onBlur={onBlur} autoComplete="off" />
+          <input aria-label={O ? O.name : 'Ονοματεπώνυμο ή επωνυμία'} style={inputStyle} value={name} onChange={e => { setName(e.target.value); edited() }} onFocus={onFocus} onBlur={onBlur} autoComplete="off" />
         </Field>
         <Field label={O ? O.afm : 'ΑΦΜ (προαιρετικό)'}>
-          <input aria-label={O ? O.afm : 'ΑΦΜ (προαιρετικό)'} style={numInputStyle} inputMode="numeric" value={afm} onChange={e => { setAfm(e.target.value); setError('') }} onFocus={onFocus} onBlur={onBlur} autoComplete="off" />
+          <input aria-label={O ? O.afm : 'ΑΦΜ (προαιρετικό)'} style={numInputStyle} inputMode="numeric" value={afm} onChange={e => { setAfm(e.target.value); edited() }} onFocus={onFocus} onBlur={onBlur} autoComplete="off" />
         </Field>
       </>}
+      {clash > 0 && <InfoBanner tone="warning">{O ? O.clash(clash) : clash === 1 ? 'Στα στοιχεία ενός ακινήτου είναι γραμμένο άλλο ΑΦΜ ιδιοκτήτη. Να αντικατασταθεί;' : `Στα στοιχεία ${clash}\u00a0ακινήτων είναι γραμμένο άλλο ΑΦΜ ιδιοκτήτη. Να αντικατασταθεί;`}</InfoBanner>}
       {error && <InfoBanner tone="warning">{error}</InfoBanner>}
     </Modal>
   )

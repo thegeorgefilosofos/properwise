@@ -4,12 +4,15 @@
 // Η πρόσκληση γινόταν δεκτή μόνη της στην πρώτη σύνδεση (20261230238000).
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { TEAM_SAY } from '@/lib/core/teamSay'
 import * as teamStore from '@/lib/data/team'
-import { T, Btn } from '@/components/Theme'
+import { EyeOff } from 'lucide-react'
+import { T, Btn, EmptyState } from '@/components/Theme'
+import { navLabel } from '@/lib/nav/labels'
 import { notifyError, notifyOk } from '@/components/Toast'
 import { useAppEn } from '@/lib/i18n/appEn'
 
-export const OWNER_ADDS = 'Νέες εγγραφές σε ακίνητο της ομάδας προσθέτει μόνο ο ιδιοκτήτης.'
+export const OWNER_ADDS = TEAM_SAY.team_no_insert
 
 /** Δεν πιάνει χώρο όταν δεν υπάρχει πρόσκληση, όπως και τα αιτήματα λογιστή. */
 export function TeamInvites({ onAccepted }: { onAccepted: () => Promise<unknown> }) {
@@ -55,6 +58,17 @@ export function TeamInvites({ onAccepted }: { onAccepted: () => Promise<unknown>
 /** Οι καρτέλες που η βάση δείχνει μόνο στον ιδιοκτήτη: χωρίς τη φράση, το άδειο θα έμοιαζε με «δεν υπάρχει τίποτα». */
 const OWNER_ONLY_TABS: ReadonlySet<string> = new Set(['calendar', 'pricing'])
 
+/** Οθόνες που χωρίς οικονομικά γέμιζαν μηδενικά: «0,00€» και «Κανένας ενοικιαστής ακόμη» που δεν ισχύουν. */
+const MONEY_TABS: ReadonlySet<string> = new Set(['overview', 'portfolio', 'tenant', 'finances', 'accounting', 'loan', 'roi'])
+export const hidesMoney = (team: teamStore.TeamOrg | null, tab: string): boolean => !!team && !team.can_view_financials && MONEY_TABS.has(tab)
+
+export function TeamNoMoney({ onOpenFile }: { onOpenFile: () => void }) {
+  const N = useAppEn('account')?.teamNotices
+  return <EmptyState page icon={<EyeOff size={20} />} title={N ? N.hiddenTitle : 'Δεν φαίνονται σε εσένα'}
+    hint={N ? N.hiddenHint : 'Ο ιδιοκτήτης κρατά κρυφά τα οικονομικά και τους ενοικιαστές. Αν τα χρειάζεσαι, ζήτησέ του πρόσβαση.'}
+    action={<Btn variant="secondary" onClick={onOpenFile}>{N ? N.openFile : navLabel('documents')}</Btn>} />
+}
+
 export function TeamBanner({ team, tab }: { team: teamStore.TeamOrg | null; tab: string }) {
   const N = useAppEn('account')?.teamNotices
   if (!team) return null
@@ -66,7 +80,7 @@ export function TeamBanner({ team, tab }: { team: teamStore.TeamOrg | null; tab:
   return (
     <p data-team-banner style={{ margin: '0 0 16px', fontSize: 'var(--fs-note)', lineHeight: 1.5, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>
       {N ? N.of(team.org_name) : team.org_name ? `Ακίνητο της ομάδας «${team.org_name}».` : 'Ακίνητο της ομάδας σου.'} {say}{' '}
-      {!team.can_view_financials && (N ? N.noMoney : 'Τα οικονομικά και οι ενοικιαστές δεν φαίνονται σε εσένα.')}
+      {!team.can_view_financials && !hidesMoney(team, tab) && (N ? N.noMoney : 'Τα οικονομικά και οι ενοικιαστές δεν φαίνονται σε εσένα.')}
     </p>
   )
 }

@@ -35,6 +35,7 @@ export function activityLabel(row: ActivityRow): string {
   const m = row.metadata || {};
   const email = typeof m.email === 'string' ? m.email : '';
   const role = m.role === 'admin' ? 'Διαχειριστής' : m.role === 'member' ? 'Μέλος' : '';
+  const name = typeof m.name === 'string' ? m.name : '';
   const reference = typeof m.reference === 'string' ? m.reference : '';
   switch (row.action) {
     case 'password_changed':    return 'Άλλαξες τον κωδικό πρόσβασης';
@@ -47,11 +48,17 @@ export function activityLabel(row: ActivityRow): string {
     case 'member_revoked':      return `Αφαίρεσες μέλος${email ? `: ${email}` : ''}`;
     case 'member_edit_granted': return `Έδωσες δικαίωμα επεξεργασίας${email ? `: ${email}` : ''}`;
     case 'member_edit_revoked': return `Αφαίρεσες δικαίωμα επεξεργασίας${email ? `: ${email}` : ''}`;
+    case 'member_left':         return `Έφυγε από την ομάδα${email ? `: ${email}` : ''}`;
+    case 'dpa_accepted':        return 'Αποδέχτηκες τη σύμβαση επεξεργασίας δεδομένων';
+    case 'property_deleted':    return `Διαγράφηκε ακίνητο${name ? `: ${name}` : ''}`;
+    case 'accountant_level':    return `Άλλαξες την πρόσβαση λογιστή${name ? `: ${name}` : ''}`;
+    case 'accountant_revoked':  return `Ανακάλεσες την πρόσβαση λογιστή${name ? `: ${name}` : ''}`;
     // Το κλειδί γραφόταν από τη Δήλωση μίσθωσης χωρίς περιγραφή εδώ, οπότε το
     // `default` τύπωνε σε ελληνική οθόνη το ωμό `lease_declaration_submitted`.
     // Δεν φάνηκε ποτέ επειδή η ίδια η εγγραφή δεν περνούσε τη RLS.
     case 'lease_declaration_submitted':
       return `Δήλωσες τη μίσθωση στο myAADE${reference ? `, αρ. δήλωσης ${reference}` : ''}`;
-    default:                    return row.action;
+    // Ποτέ ο κωδικός: ό,τι λείπει από εδώ το κοκκινίζει το lib/activity.test.ts.
+    default:                    return 'Άλλη ενέργεια στον λογαριασμό';
   }
 }

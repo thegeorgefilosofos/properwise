@@ -428,6 +428,7 @@ declare
   j json;
 begin
   insert into public.user_properties(id, user_id, name) values (pc, a, 'Σπίτι Γ');
+  update auth.users set raw_user_meta_data = '{"full_name":"Ονομα Εγγραφής"}' where id = a;
   insert into public.tenants(id, property_id, user_id, full_name, monthly_rent, lease_start, deposit_amount)
     values (tc, pc, a, 'Ενοικιαστής Γ', 500, current_date - 30, 1000);
   insert into public.rent_payments(user_id, property_id, tenant_id, period_year, period_month, amount, paid, paid_date, payment_date)
@@ -451,11 +452,22 @@ begin
   j := public.portal_document_path('probeportal2unbound0000000000000', null, 'e2e2e2e2-0000-4000-8000-0000000000d5');
   if (j ->> 'ok')::boolean then raise exception 'ΔΙΑΡΡΟΗ: αδέσμευτος σύνδεσμος κατεβάζει έγγραφο'; end if;
 
+  if (j ->> 'landlord') is not null then raise exception 'ΔΙΑΡΡΟΗ: αδέσμευτος σύνδεσμος δίνει το όνομα του ιδιοκτήτη'; end if;
+
   -- Δεμένος, ο ίδιος σύνδεσμος δίνει τα δικά του.
   update public.portal_links set tenant_id = tc where token = 'probeportal2unbound0000000000000';
   j := public.get_portal_data('probeportal2unbound0000000000000', null);
   if json_array_length(j -> 'paid') <> 1 or json_array_length(j -> 'documents') <> 1 then
     raise exception 'Ο δεμένος σύνδεσμος δεν δίνει τα στοιχεία του ενοικιαστή του: %', j;
+  end if;
+
+  -- Ο εκμισθωτής της απόδειξης: όνομα εγγραφής, μετά προφίλ. Ποτέ email ή αριθμός.
+  if (public.get_portal_data('probeportal2unbound0000000000000', null) ->> 'landlord') is distinct from 'Ονομα Εγγραφής' then
+    raise exception 'Η απόδειξη της πύλης δεν ξέρει ποιος εκμισθώνει: %', j ->> 'landlord';
+  end if;
+  update auth.users set raw_user_meta_data = '{"full_name":"owner@example.com"}' where id = a;
+  if (public.get_portal_data('probeportal2unbound0000000000000', null) ->> 'landlord') is not null then
+    raise exception 'ΔΙΑΡΡΟΗ: το email του ιδιοκτήτη βγήκε ως όνομα εκμισθωτή';
   end if;
   raise notice 'probe: αδέσμευτος σύνδεσμος δεν δίνει ιστορικό, βλάβες, έγγραφα, εγγύηση ή μηνύματα· δεμένος τα δίνει';
 end $probe$;

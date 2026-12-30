@@ -211,7 +211,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
       statement, provision, reconciliation: reconLite,
       expectedTotal: rs.expectedTotal, collectedTotal: rs.collectedTotal, outstanding: rs.outstanding,
       enfiaEstimated,
-      branding,
+      ownerName: dossierExport.ownerName, ownershipPct: ownPct, branding,
     })
   }
 
@@ -226,7 +226,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
         statement, provision, reconciliation: reconLite,
         expectedTotal: rs.expectedTotal, collectedTotal: rs.collectedTotal, outstanding: rs.outstanding,
         enfiaEstimated,
-        branding,
+        ownerName: dossierExport.ownerName, ownershipPct: ownPct, branding,
       }, { supabase, userId })
     } catch { notifyError(failed(MSG.pdf)) }
     finally { setGenOfficial(false) }
@@ -896,7 +896,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                 <div key={i} style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'4px 10px', padding:'9px 0', borderBottom:i<arr.length-1?'1px solid var(--border-subtle)':'none' }}>
                   <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:46, flexShrink:0 }}>{e.date.slice(8,10)}/{e.date.slice(5,7)}</span>
                   {/* Στενή οθόνη: τα ποσά κατεβαίνουν σε δεύτερη σειρά αντί να κοπεί ή να σπάσει η περιγραφή. */}
-                  <span style={{ flex:'1 1 12ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans }} lang={X ? 'el' : undefined}>{moveLabel(e.description)}</span>
+                  <span style={{ flex:'1 1 12ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans }} lang={X && e.source === 'expense' ? 'el' : undefined}>{X ? X.moveLine(e.source, e.description) : moveLabel(e.description)}</span>
                   {/* Ποσό και υπόλοιπο μαζί, πάντα δεξιά: όταν δεν χωρούν, κατεβαίνουν μαζί. */}
                   <span style={{ display:'flex', alignItems:'center', gap:10, flexShrink:0, marginLeft:'auto' }}>
                     <span style={{ fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', fontVariantNumeric:'tabular-nums', fontFamily: T.font.sans, width:92, textAlign:'right' }}>{e.type==='income'?'+':'−'}{eur(e.amount)}</span>

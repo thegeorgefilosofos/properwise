@@ -3,7 +3,7 @@
 // ΤΑ ΠΕΔΙΑ ΠΟΥ ΚΑΤΑΛΗΓΟΥΝ ΣΕ ΥΠΟΓΕΓΡΑΜΜΕΝΟ PDF. Εδώ κλειδώνει ότι κανένα
 // αρνητικό, κανένα γράμμα και κανένα ποσοστό πάνω από 100 δεν φτάνει ποτέ σε
 // έγγραφο — και, εξίσου σημαντικό, ότι το «0,» δεν μπλοκάρει τα δεκαδικά.
-import { acceptNumeric, groupedDisplay, PCT_MAX } from './numInput';
+import { acceptNumeric, groupedDisplay, PCT_MAX, selectOnFocus } from './numInput';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
@@ -51,6 +51,7 @@ for (const [raw, want] of [
 ok('ποσό: πλην και γράμματα δεν περνούν', m('-300') === null && m('12ε') === null && m('1e5') === null);
 ok('τ.μ.: 1.200 είναι χίλια διακόσια, 45,125 δεκαδικό', n('1.200') === '1200' && n('45,125') === '45.125' && n('85,5') === '85.5');
 ok('ποσοστό: 3,125 μένει δεκαδικό', acceptNumeric('3,125') === '3.125' && acceptNumeric('3.125') === '3.125');
+ok('εστίαση: το ψηφίο που πρόλαβε να γραφτεί δεν επιλέγεται', !selectOnFocus('', '1') && selectOnFocus('1.200', '1.200') && selectOnFocus('0', ''));
 ok('εμφάνιση με χιλιάδες', groupedDisplay('1200') === '1.200' && groupedDisplay('1200.5') === '1.200,5' && groupedDisplay('85') === '85' && groupedDisplay('') === '' && groupedDisplay('1234567') === '1.234.567');
 
 console.log(`${pass} πέρασαν, ${fail} απέτυχαν`);

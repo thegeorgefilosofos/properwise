@@ -26,6 +26,7 @@
 //      προτροπή. Το πρωτότυπο κείμενο πάει στην κονσόλα, για όποιον το ψάχνει.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { TEAM_SAY } from './teamSay'
 import { PASSWORD_MIN_LABEL } from '@/lib/auth/password'
 import { captureError, worthReporting } from '@/lib/observability/report';
 /** Ο,τι επιστρέφει ο πελάτης Supabase ως σφάλμα, ή σκέτο Error. */
@@ -102,12 +103,21 @@ export function isPlanRequired(e: unknown): boolean {
  * ΟΙ ΑΡΝΗΣΕΙΣ ΤΗΣ ΟΜΑΔΑΣ (lib/supabase/teamGuard.ts), με τον ίδιο κωδικό 42501. Ο
  * συνεργάτης μαθαίνει αν του λείπει η επεξεργασία ή αν η ενέργεια είναι του ιδιοκτήτη.
  */
-const TEAM_SAY: Record<string, string> = {
-  team_read_only: 'Στο ακίνητο της ομάδας έχεις μόνο ανάγνωση.',
-  team_no_insert: 'Νέες εγγραφές σε ακίνητο της ομάδας προσθέτει μόνο ο ιδιοκτήτης.',
-  team_owner_only: 'Αυτό το αλλάζει μόνο ο ιδιοκτήτης του ακινήτου.',
+export const teamRefusalOf = (e: unknown): string | null => {
+  const d = asDb(e);
+  return /\bteam_[a-z_]+\b/.exec(`${d.details ?? ''} ${d.message ?? ''}`)?.[0] ?? null;
 };
-export const teamRefusalOf = (e: unknown): string | null => /\bteam_[a-z_]+\b/.exec(asDb(e).message ?? '')?.[0] ?? null;
+/**
+ * Η φράση της άρνησης ή `null`. Για τα σημεία με δικό τους μήνυμα: `teamSay(e) ?? '… Δοκίμασε ξανά.'`,
+ * γιατί στον συνεργάτη η δεύτερη προσπάθεια δεν θα πετύχει ποτέ. Το `message` του φύλακα είναι ήδη
+ * στη γλώσσα της εφαρμογής· ο κωδικός μένει στο `details` και δεν φτάνει ποτέ σε οθόνη.
+ */
+export const teamSay = (e: unknown): string | null => {
+  const code = teamRefusalOf(e);
+  if (!code) return null;
+  const said = asDb(e).message ?? '';
+  return said && !said.includes(code) ? said.replace(/^42501: /, '') : TEAM_SAY[code] ?? null;
+};
 export const PLAN_REQUIRED = 'Αυτή η ενέργεια ανοίγει σε ανώτερο πακέτο.';
 
 /**

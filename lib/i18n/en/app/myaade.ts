@@ -219,9 +219,10 @@ export const MYAADE_EN = {
     },
     other: 'Another file',
     noPropertyHead: 'Which column shows the property?',
-    summary: (c: { properties: number; existing: number; tenants: number; leases: number }) => [
-      c.properties || !c.existing ? n_(c.properties, 'new property', 'new properties') : '',
+    summary: (c: { properties: number; existing: number; tenants: number; leases: number; asked: number }) => [
+      c.properties || !(c.existing + c.asked) ? n_(c.properties, 'new property', 'new properties') : '',
       c.existing ? `${c.existing} already in the app` : '',
+      c.asked ? n_(c.asked, 'property to confirm', 'properties to confirm') : '',
       c.tenants ? n_(c.tenants, 'tenant', 'tenants') : '',
       c.leases ? n_(c.leases, 'lease', 'leases') : '',
     ].filter(Boolean).join(', '),

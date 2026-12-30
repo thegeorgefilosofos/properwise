@@ -10,6 +10,7 @@ import { NumberInput, TextInput, DatePicker, CustomSelect } from './UIComponents
 import { T, fe, fd, fn, formGrid, fieldRow, fixedCols, InfoBanner, Card, EmptyState, fp, histInputStyle, ABSENT_SHORT, Bar, Btn, IconBtn } from '@/components/Theme';
 import { notifyOk } from '@/components/Toast';
 import { saved } from '@/components/dbWrite';
+import { useNarrow } from '@/components/useNarrow';
 import { HandCoins, BarChart3 } from 'lucide-react';
 import { athensToday } from '@/lib/core/time';
 import { MONTHS_SHORT } from '@/lib/core/months';
@@ -55,14 +56,14 @@ const COMMON_CATEGORIES: { key: string; label: string; payer: 'tenant' | 'owner'
 // Η γεωμετρία της στήλης του πεδίου, σε ένα σημείο: το πλάτος της στήλης και το
 // εσωτερικό περιθώριο του πεδίου. Το δεύτερο το χρειάζεται ΚΑΙ η επικεφαλίδα,
 // για να πέφτει πάνω από τα ψηφία και όχι πάνω από το περίγραμμα.
-const FIELD_COL = 150
+const FIELD_COL = 150, FIELD_COL_NARROW = 100
 const FIELD_PAD = 12
 // Το οριζόντιο γέμισμα κελιού της `.po-table` (globals.css) και το πλάτος της
 // στήλης του μεριδίου. Οι δύο σταθερές στήλες του πίνακα δηλώνονται ως
 // «περιεχόμενο συν τα δύο γεμίσματα», ώστε να κρατήσουν ΑΚΡΙΒΩΣ το πλάτος που
 // είχαν ως στήλες πλέγματος με κενό 14.
 const CELL_PAD  = 14
-const SHARE_COL = 110
+const SHARE_COL = 110, SHARE_COL_NARROW = 74
 // Η `.po-table` στοιχίζει κάθε κελί στην ΚΟΡΥΦΗ — σωστό για κείμενο πολλών
 // γραμμών, λάθος όπου δίπλα στην ετικέτα κάθεται πεδίο. Μετρημένο: η ετικέτα
 // ξεκινά 10 κάτω από την κορυφή του κελιού και τα ψηφία του πεδίου 19, δηλαδή
@@ -74,6 +75,7 @@ interface Props { propertyId: string; userId?: string; }
 
 export default function BillsCommon({ propertyId, userId = '' }: Props) {
   const supabase  = createClient();
+  const narrow    = useNarrow();
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [mgmtType,     setMgmtType]     = useState('traditional');
@@ -373,14 +375,14 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
               490 ο πίνακας κυλά αντί να στριμωχτεί — στα 375 το πλέγμα άφηνε 12
               εικονοστοιχεία στην ετικέτα της κατηγορίας. */}
           <div className="po-scroll-x">
-            <table className="po-table tbl-fixed" style={{ '--tbl-fs': 'var(--fs-sm)', '--tbl-min': '490px' }}>
+            <table className="po-table tbl-fixed" style={{ '--tbl-fs': 'var(--fs-sm)', '--tbl-min': narrow ? '330px' : '490px' }}>
               {/* Τα πλάτη του `gridTemplateColumns` ζουν πια εδώ. Το `tbl-fixed`
                   είναι απαραίτητο: χωρίς αυτό το `<colgroup>` είναι πρόταση και
                   το πλάτος το αποφασίζει το μακρύτερο λεκτικό της στήλης. */}
               <colgroup>
                 <col />
-                <col style={{ width: FIELD_COL + CELL_PAD * 2 }} />
-                <col style={{ width: SHARE_COL + CELL_PAD * 2 }} />
+                <col style={{ width: (narrow ? FIELD_COL_NARROW : FIELD_COL) + CELL_PAD * 2 }} />
+                <col style={{ width: (narrow ? SHARE_COL_NARROW : SHARE_COL) + CELL_PAD * 2 }} />
               </colgroup>
               <thead>
                 <tr>

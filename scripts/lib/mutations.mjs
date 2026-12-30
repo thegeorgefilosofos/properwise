@@ -1157,6 +1157,8 @@ export const MUTATIONS = {
   ] },
   // Το αίτημα που δεν έφευγε ποτέ: σκέτο `void` (αυτούσιο το περιστατικό), σκέτη
   // πρόταση σε πολλές γραμμές, και `void` μέσα σε συνάρτηση βέλους.
+  // Η Επισκόπηση ακούει πίνακα που η βάση δεν δημοσιεύει: όλο το κανάλι απορρίπτεται (30/12/2026).
+  'realtime-tables': { file: 'app/dashboard/components/OverviewTab.tsx', from: "table:'rent_payments',", to: "table:'bank_transactions'," },
   'lazy-query': { every: [
     { file: 'app/accountant/[token]/page.tsx', from: "{ p_owner: ownerId }).then(() => {});", to: "{ p_owner: ownerId });" },
     { add: 'lib/data/__mut_lazy__.ts', content: "export function mut(db: { from: (t: string) => { delete: () => { eq: (a: string, b: string) => unknown } } }) {\n  db\n    .from('bills')\n    .delete()\n    .eq('id', 'x')\n}\n" },

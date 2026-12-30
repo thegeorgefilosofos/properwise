@@ -142,7 +142,7 @@ export function EventModal({ form, setForm, onSave, onClose, editing, saving, co
       {/* Έξυπνες ενδείξεις: αργία/ΣΚ + σύγκρουση */}
       {form.event_date&&(holidayName(form.event_date)||isWeekend(form.event_date))&&(
         <div style={{ display:'flex', alignItems:'center', gap:6, fontSize:12, color:'var(--accent)', fontFamily: T.font.sans, marginTop:-4 }}>
-          <Info size={13}/>{C ? (holidayName(form.event_date) ? <>{C.modal.holiday}<span lang="el">{holidayName(form.event_date)}</span></> : C.modal.weekend) : holidayName(form.event_date)?`Αργία: ${holidayName(form.event_date)}`:'Σαββατοκύριακο'}
+          <Info size={13}/>{C ? (holidayName(form.event_date) ? <>{C.modal.holiday}{C.holidayName(holidayName(form.event_date)!)}</> : C.modal.weekend) : holidayName(form.event_date)?`Αργία: ${holidayName(form.event_date)}`:'Σαββατοκύριακο'}
         </div>
       )}
       {form.event_time&&!!conflicts&&conflicts>0&&(

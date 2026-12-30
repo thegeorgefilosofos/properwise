@@ -14,6 +14,7 @@ import * as calendar from '@/lib/data/calendar';
 import * as checklist from '@/lib/data/checklist';
 import { saved } from '@/components/dbWrite';
 import { hasLeft } from '@/lib/data/tenants';
+import { isTeamProperty } from '@/lib/supabase/teamGuard';
 import { endLeaseReminders, syncLeaseDeclaration, syncLeaseTermination, DECLARATION_NOT_SAVED, RENT_NOT_ENDED, TERMINATION_NOT_SAVED } from './leaseReminders';
 
 // ─── Re-exports for TabTenant ─────────────────────────────────────────────────
@@ -469,7 +470,8 @@ export async function syncTenantSchedule(
   supabase: SupaClient, t: TenantScheduleInput, propertyId: string, userId: string,
   mode: 'save' | 'open' = 'open', opts: { rentDueDay?: number } = {},
 ): Promise<void> {
-  if (!t?.id) return;
+  // Ημερολόγιο και εκκρεμότητες ακινήτου της ομάδας τα γράφει μόνο ο ιδιοκτήτης (teamGuard.ts).
+  if (!t?.id || isTeamProperty(propertyId)) return;
   try {
     // ΟΠΟΙΟΣ ΕΦΥΓΕ ΔΕΝ ΞΑΝΑΠΑΙΡΝΕΙ ΥΠΕΝΘΥΜΙΣΕΙΣ ΕΝΟΙΚΙΟΥ. Η επεξεργασία ενός
     // προηγούμενου ενοικιαστή ξαναέγραφε τη μηνιαία σειρά του και τις λήξεις.

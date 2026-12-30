@@ -102,5 +102,8 @@ export function groupedDisplay(canonical: string): string {
  */
 export const forDisplay = (canonical: string): string => canonical.replace('.', ',');
 
+/** Η εστίαση διαλέγει το περιεχόμενο μόνο αν δεν γράφτηκε ήδη κάτι: αλλιώς το δεύτερο πλήκτρο σβήνει το πρώτο. */
+export const selectOnFocus = (atFocus: string, now: string): boolean => now === atFocus || now === '';
+
 /** Το ανώτατο κάθε ποσοστού: πάνω από αυτό δεν είναι ποσοστό. */
 export const PCT_MAX = 100;

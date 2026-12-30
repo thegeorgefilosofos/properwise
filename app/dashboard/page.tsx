@@ -64,7 +64,7 @@ import { MYAADE_OPEN_EVENT, type MyaadeOpenDetail, type BulkFromScan } from './c
 import { ACCOUNTANT_SEND_EVENT, focusAccountantSend, sendToAccountant } from './components/accountantSend';
 import { useAppointmentReminders } from './components/useAppointmentReminders';
 import { notify } from '@/components/Toast';
-import { OWNER_ADDS, TeamBanner, TeamInvites } from './components/TeamNotices';
+import { OWNER_ADDS, TeamBanner, TeamInvites, TeamNoMoney, hidesMoney } from './components/TeamNotices';
 import FeatureLock, { LockBadge } from './components/FeatureLock';
 import { PLANS } from '@/lib/billing/plans';
 import { isTabAllowed, isTabPurchasable, propertyPlan, hasFeature, planAtLeast, paidPlanForProfile, requiredPlanForFeature, propertyLimit, activeComp } from '@/lib/billing/entitlements';
@@ -888,6 +888,7 @@ export default function Dashboard() {
                   {backLabel}
                 </button>
               )}
+              {hidesMoney(team, navSafe) ? <>{navSafe === 'overview' && <TeamInvites onAccepted={() => fetchProperties(user.id)} />}<TeamNoMoney onOpenFile={() => setNav('documents')} /></> : <>
               {/* ΤΟ ΚΛΕΙΔΩΜΑ ΑΚΟΛΟΥΘΕΙ ΤΟΝ ΠΙΝΑΚΑ ΤΟΥ /paketa. Επαγγελματίας: η
                   συγκεντρωτική εικόνα. Ιδιοκτήτης+: η σύγκριση ακινήτων, που ο
                   πίνακας του δίνει, όποια κι αν είναι η κατάσταση του επιλεγμένου.
@@ -996,6 +997,7 @@ export default function Dashboard() {
               )}
               {nav==='loan'      && <TabLoan key={selected.id} propertyId={selected.id} userId={ownerId} propertyValue={selected.value??undefined} propertySqm={selected.sqm??undefined} propertyYearBuilt={selected.year_built??undefined} profileType={effProfileType} plan={effPlan}/>}
               {nav==='accounting'&& <TabAccounting key={selected.id} reloadKey={propertyEdits} propertyId={selected.id} userId={ownerId} profileType={effProfileType} legalForm={taxForm} plan={effPlan} status={readStatus(selected)} onNavigate={(t)=>setNav(t)} onAddExpense={()=>{ setNav('finances'); setManualExpense(n=>n+1); }} onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }} onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}/>}
+              </>}
               {navSafe==='inventory' && <TabInventory key={selected.id} propertyId={selected.id} userId={ownerId} profileType={effProfileType} handoverIntent={handoverIntent} onIntentConsumed={()=>setHandoverIntent(null)} properties={scoped}/>}
               {nav==='checklist' && <TabChecklist key={selected.id} propertyId={selected.id} userId={ownerId} profileType={effProfileType} property={selected}/>}
               {/* Ο ΕΛΕΓΧΟΣ ΤΟΥ ΑΜΑ ΕΙΝΑΙ ΕΞΩ ΑΠΟ ΤΟ FeatureLock, ΣΚΟΠΙΜΑ.

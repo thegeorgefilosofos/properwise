@@ -16,6 +16,8 @@
 // ημερομηνίες με το `grDate`: κανένα ψηφίο δεν γράφεται με το χέρι.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { ownerShareOfAmount } from '../expenses/sharing'
+import { fpRate } from '../core/format'
 import { STR_BUSINESS_FROM, STR_BUSINESS_LABELS } from '../facts/strBusiness'
 
 export interface OwnerFourInput {
@@ -104,6 +106,13 @@ export interface FourText { enfia: FourCell; tax: FourCell; rent: FourCell }
 /** Σε συνιδιοκτησία, πίσω από τον φόρο όλου του ακινήτου· κενό με 100%. */
 export const ownTaxNote = (own: number | null, fe: (n: number) => string, en = false): string =>
   own == null ? '' : en ? ` · whole property, your share ${fe(own)}` : ` · όλου του ακινήτου, δικός σου ${fe(own)}`;
+
+/** Μία γραμμή κάτω από την κορυφή σε συνιδιοκτησία: τα ποσά της είναι όλου του ακινήτου. */
+export const ownShareLine = (pct: number, income: number, tax: number | null, fe: (n: number) => string, en = false): string => {
+  const p = en ? fpRate(pct).replace(',', '.') : fpRate(pct);
+  const own = (n: number) => fe(ownerShareOfAmount(n, pct));
+  return en ? `Your ${p}: income ${own(income)}${tax == null ? '' : `, tax ${own(tax)}`}` : `Δικό σου ${p}: έσοδα ${own(income)}${tax == null ? '' : `, φόρος ${own(tax)}`}`;
+};
 
 /** Οι λέξεις των κελιών. Ο μορφοποιητής ποσών και ημερομηνιών έρχεται από τον καλώντα. */
 export function ownerFourText(

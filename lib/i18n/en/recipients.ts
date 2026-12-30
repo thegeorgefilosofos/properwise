@@ -161,6 +161,7 @@ export const PORTAL_RECEIPT_EN = {
   docType: 'Rent payment receipt',
   title: 'Rent payment receipt',
   statement: 'The owner recorded this installment as paid.',
+  partStatement: (rest: string | null) => rest ? `Part payment. ${rest} is still owed.` : 'Part payment. Together with the others, the installment is fully paid.',
   period: 'Period',
   amount: 'Amount',
   paidOn: 'Payment date',

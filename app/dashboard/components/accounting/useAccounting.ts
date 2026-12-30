@@ -40,8 +40,7 @@ import type { LoanView } from '@/lib/loans/shape'
 import type { TaxStay } from '@/lib/tax/shortTermTax'
 import { saved } from '@/components/dbWrite'
 import {
-  buildLedger, cashflowByYear, reconcile, reconSummary, type LedgerInput, type Expected,
-  type Actual,
+  buildLedger, cashflowByYear, reconcileMonths, reconSummary, type LedgerInput,
 } from '@/lib/accounting/ledger'
 import {
   buildJournal, trialBalance, journalTotals, type IncomeRec, type ExpenseRec, type LoanPaymentRec,
@@ -78,7 +77,7 @@ import {
   buildRegister, chargeForYear, RENTED_PROPERTY_ACCOUNT, EQUIPMENT_ACCOUNT,
 } from '@/lib/accounting/fixedAssets'
 import { declarableGrossOrTotal } from '@/lib/clients/stayAmounts'
-import { bookEntries } from '@/lib/accounting/bookEntries'
+import { bookEntries, type BookTenants } from '@/lib/accounting/bookEntries'
 import { CAPITALISABLE } from '@/lib/tax/elpAccounts'
 import { CATEGORIES, isDeductible, resolveCategory } from '@/lib/expenses/taxonomy'
 import { useAccountantDossier } from '../AccountantDossier'
@@ -320,7 +319,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   type ExpenseRow  = Pick<ExpensesRow, 'id'|'bill_id'|'paid'|'date'|'amount'|'category'|'expense_group'|'description'|'supplier_country'|'supply'|'supplier_afm'|'paid_by'|'share_percent'|'store_vendor'|'vat_amount'>
   // Το `base_rent` χωρίζει το μίσθωμα από τις υπηρεσίες της ίδιας δόσης: ο φόρος
   // μετρά μόνο το πρώτο (lib/rent/split.ts).
-  type RentRow     = Pick<RentPaymentsRow, 'id'|'period_year'|'period_month'|'amount'|'base_rent'|'services_charge'|'paid'|'paid_date'|'due_date'|'method'>
+  type RentRow     = Pick<RentPaymentsRow, 'id'|'tenant_id'|'period_year'|'period_month'|'amount'|'base_rent'|'services_charge'|'paid'|'paid_date'|'due_date'|'method'>
   type PortfolioRentRow = Omit<RentRow, 'id'> & Pick<RentPaymentsRow, 'property_id'>
   type StayRow     = TaxStay & Pick<ClientStaysRow, 'id'|'channel'|'declared_at'>
   type PortfolioStayRow = StayRow & Pick<ClientStaysRow, 'property_id'>
@@ -342,6 +341,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   const [prop,setProp] = useState<PropRow|null>(null)
   const [owner,setOwner] = useState<{ owner_name: string|null; owner_afm: string|null }|null>(null)
   const [allProps,setAllProps] = useState<PropListRow[]>([])
+  const [bookTenants,setBookTenants] = useState<BookTenants>(new Map())
   const [allRent,setAllRent] = useState<PortfolioRentRow[]>([])
   const [allStays,setAllStays] = useState<PortfolioStayRow[]>([])
   // Οι καρτέλες «Ιδιοκτήτης» του Πελατολογίου: καθεμία είναι χωριστός
@@ -370,11 +370,11 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
       //                                 η τεκμαρτή έκπτωση 5%
       //
       // Ολα αυτά παρουσιάζονταν ως υπολογισμός, με κουμπί εξαγωγής από κάτω.
-      const [exR, rpR, stR, lnR, prR, apsR, arpR, astR, invR, tnR, ownR, blR, ocR] = await Promise.all([
+      const [exR, rpR, stR, lnR, prR, apsR, arpR, astR, invR, tnR, ownR, blR, ocR, bkR] = await Promise.all([
         expenseStore.ledgerWithError<ExpenseRow>(supabase,propertyId,{ columns:'id,bill_id,paid,date,amount,category,expense_group,description,supplier_country,supply,supplier_afm,paid_by,share_percent,store_vendor,vat_amount' }),
         // Ο ΤΡΟΠΟΣ ΠΛΗΡΩΜΗΣ ΕΙΝΑΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ, ΟΧΙ ΔΙΑΚΟΣΜΗΤΙΚΟ: από
         // αυτόν κρίνεται η τεκμαρτή έκπτωση 5%. Μία στήλη παραπάνω στο ίδιο ερώτημα.
-        rentStore.ofPropertyWithError<RentRow>(supabase,propertyId,`id,${rentStore.LEDGER_COLUMNS},base_rent,services_charge,method`,userId),
+        rentStore.ofPropertyWithError<RentRow>(supabase,propertyId,`id,tenant_id,${rentStore.LEDGER_COLUMNS},base_rent,services_charge,method`,userId),
         stayStore.ofPropertyWithError<StayRow>(supabase,propertyId,`id,${stayStore.ACCOUNTING_COLUMNS}`,userId),
         loanStore.ofPropertyWithError(supabase,propertyId,userId),
         properties.oneWithError<PropRow>(supabase, propertyId, 'id,name,address,rental_mode,status_detail,enfia,sqm,value,obj_value,year_built,floor,purchase_price,purchase_date,prop_type,ownership,postal_code', userId),
@@ -395,6 +395,8 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
         // ΠΟΙΟΙ ΕΙΝΑΙ ΟΙ ΦΟΡΟΛΟΓΟΥΜΕΝΟΙ ΤΟΥ ΛΟΓΑΡΙΑΣΜΟΥ. Χωρίς αυτό η ενοποίηση
         // έβαζε τα ακίνητα δύο ιδιοκτητών σε μία κλίμακα.
         supabase.from('clients').select('id').eq('user_id', userId).eq('type', 'owner'),
+        // Ο αντισυμβαλλόμενος κάθε δόσης στο αρχείο του λογιστή, μαζί με όσους έφυγαν.
+        tenantStore.ofPropertyWithError<{ id: string; full_name: string|null; afm: string|null }>(supabase, propertyId, 'id,full_name,afm', userId),
       ])
       if(!alive) return
       setReadFailed([exR,rpR,stR,lnR,prR,apsR,arpR,astR,invR,tnR,blR,ocR].some(r=>!!r.error))
@@ -402,7 +404,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
       setStays(stR.rows); setLoans(lnR.views)
       setProp(prR.row); setAllProps(apsR.rows); setOwner(ownR)
       setAllRent(arpR.rows); setAllStays(astR.rows)
-      setInventory(invR.rows)
+      setInventory(invR.rows); setBookTenants(new Map(bkR.rows.map(t=>[t.id, t])))
       setOwnerClientIds(ocR.error ? null : new Set(((ocR.data || []) as { id: string }[]).map(c=>c.id)))
     }catch(_){ if(alive) setReadFailed(true) /* διατηρούμε ό,τι ήδη έχει φορτωθεί· το UI δεν κολλάει */ }
     finally{ if(alive) setLoading(false) }
@@ -834,7 +836,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // διαφωνούσε με την «Κατάσταση αποτελεσμάτων» του διπλανού φύλλου κατά
   // ολόκληρη την προμήθεια. Ενα βιβλίο που αντιφάσκει με τον εαυτό του στο
   // εξώφυλλο δεν διορθώνεται από τον λογιστή: απορρίπτεται.
-  const entries = useMemo<LedgerInput[]>(()=>bookEntries({ rent, stays, expenses, platformFees: platformFeeRows }),[rent,stays,expenses,platformFeeRows])
+  const entries = useMemo<LedgerInput[]>(()=>bookEntries({ rent, stays, expenses, platformFees: platformFeeRows, ownershipPct: ownPct, tenants: bookTenants }),[rent,stays,expenses,platformFeeRows,ownPct,bookTenants])
   const yearEntries = useMemo(()=>entries.filter(e=>e.date.slice(0,4)===String(year)),[entries,year])
   const cash = useMemo(()=>cashflowByYear(entries,year),[entries,year])
   const book = useMemo(()=>buildLedger(yearEntries),[yearEntries])
@@ -846,25 +848,23 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   const journalLines = useMemo(()=>{
     const incomes:IncomeRec[] = []
     // ΤΑΜΕΙΑΚΗ ΕΠΙΛΟΓΗ, ΟΠΩΣ ΚΑΙ ΟΙ ΚΙΝΗΣΕΙΣ. Ο κανόνας ζει στο lib/data/rent.ts.
-    for(const p of rentStore.collectedIn(rent, year)){ incomes.push({ date:rentStore.bookDate(p), amount:p.amount||0, description:`Ενοίκιο ${MONTHS_SHORT[(p.period_month||1)-1]} ${p.period_year}` }) }
+    for(const p of rentStore.collectedIn(rent, year)){ incomes.push({ date:rentStore.bookDate(p), amount:mine(p.amount||0), description:`Ενοίκιο ${MONTHS_SHORT[(p.period_month||1)-1]} ${p.period_year}` }) }
     // Δηλωτέο ακαθάριστο, όχι payout: η προμήθεια μπαίνει χωριστά ως δαπάνη
     // τρεις γραμμές πιο κάτω και δεν επιτρέπεται να αφαιρεθεί και από τα δύο.
-    for(const s of stays){ const g=declarableGrossOrTotal(s); if(g>0&&s.check_in&&String(s.check_in).slice(0,4)===String(year)){ incomes.push({ date:s.check_in, amount:g, description:`Κράτηση ${s.channel||''}`.trim() }) } }
+    for(const s of stays){ const g=declarableGrossOrTotal(s); if(g>0&&s.check_in&&String(s.check_in).slice(0,4)===String(year)){ incomes.push({ date:s.check_in, amount:mine(g), description:`Κράτηση ${s.channel||''}`.trim() }) } }
     const exp:ExpenseRec[] = []
-    for(const e of expenses){ if((e.amount||0)>0&&e.date&&String(e.date).slice(0,4)===String(year)){ exp.push({ date:e.date, amount:e.amount, category:e.category, description:e.description }) } }
-    for(const f of platformFeeRows){ exp.push({ date:f.date, amount:f.amount, category:f.category, description:f.description }) }
+    for(const e of expenses){ const own=ownerShareOf(e,ownPct); if(own>0&&e.date&&String(e.date).slice(0,4)===String(year)){ exp.push({ date:e.date, amount:own, category:e.category, description:e.description }) } }
+    for(const f of platformFeeRows){ exp.push({ date:f.date, amount:mine(f.amount), category:f.category, description:f.description }) }
     const loanPayments:LoanPaymentRec[] = []
     for(const l of loans){ const ly=loanYear(l); const annual=Math.round(ly.paid); const interest=Math.round(ly.interest); if(annual>0) loanPayments.push({ date:`${year}-06-30`, amount:annual, interest, description:`Δόσεις δανείου${l.bank?` · ${l.bank}`:''}` }) }
     return buildJournal({ incomes, expenses:exp, loanPayments })
-  },[rent,stays,expenses,loans,year,loanYear,platformFeeRows])
+  },[rent,stays,expenses,loans,year,loanYear,platformFeeRows,mine,ownPct])
   const trial = useMemo(()=>trialBalance(journalLines),[journalLines])
   const jTotals = useMemo(()=>journalTotals(journalLines),[journalLines])
 
   const recon = useMemo(()=>{
-    const yr = rent.filter(p=>p.period_year===year)
-    const expected:Expected[] = yr.map(p=>({ id:p.id, date:p.due_date||`${p.period_year}-${String(p.period_month).padStart(2,'0')}-01`, amount:p.amount||0, label:`${MONTHS_SHORT[(p.period_month||1)-1]} ${p.period_year}` }))
-    const actual:Actual[] = yr.filter(p=>p.paid).map(p=>({ refId:p.id, date:p.paid_date||'', amount:p.amount||0, paid:true }))
-    return reconcile(expected, actual, todayAthens())
+    const yr = rent.filter(p=>p.period_year===year).map(p=>({ period_month:p.period_month||0, amount:p.amount||0, paid:!!p.paid, due_date:p.due_date }))
+    return reconcileMonths(yr, year, todayAthens(), m=>`${MONTHS_SHORT[m-1]} ${year}`)
   },[rent,year])
   const rs = useMemo(()=>reconSummary(recon),[recon])
 
@@ -946,7 +946,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     propName: prop?.name || 'Ακίνητο',
     propertyId,
     ownerName: owner?.owner_name || undefined,
-    ownerAfm: owner?.owner_afm || undefined,
+    ownerAfm: owner?.owner_afm || undefined, ownershipPct: ownPct,
     statementLines: statement.lines.map(l=>({ label:l.label, amount:l.amount, kind:l.kind, negative:l.negative })),
     provisionMonthly: provision.monthly, strBusinessNote,
     book: book.map(toMovement),
@@ -959,7 +959,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     // ΤΑ ΧΑΡΤΙΑ ΚΑΤΕΒΑΙΝΟΥΝ ΟΤΑΝ ΠΑΤΗΘΕΙ ΤΟ ΚΟΥΜΠΙ, ΟΧΙ ΟΤΑΝ ΑΝΟΙΞΕΙ Η ΟΘΟΝΗ.
     // Είναι μεγαβάιτ· κανείς δεν τα θέλει επειδή κοίταξε τη Λογιστική.
     attachments: ()=>fetchDossierPapers(supabase, propertyId, userId, year),
-  }),[prop,owner,statement,provision,strBusinessNote,book,dossierGaps,myDataExport,assets,businessMode,supabase,propertyId,userId,year])
+  }),[prop,owner,ownPct,statement,provision,strBusinessNote,book,dossierGaps,myDataExport,assets,businessMode,supabase,propertyId,userId,year])
 
   // ── Κλείσιμο χρήσης (period lock) ──────────────────────────────────────────
   // Το στιγμιότυπο της κλεισμένης χρήσης: ό,τι γράφεται στο `snapshot` και
@@ -1115,7 +1115,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     exportAccountantBundle({
       year, propName: prop?.name || 'Ακίνητο',
       ownerName: owner?.owner_name || undefined,
-      ownerAfm: owner?.owner_afm || undefined,
+      ownerAfm: owner?.owner_afm || undefined, ownershipPct: ownPct,
       statementLines: statement.lines.map(l => ({ label: l.label, amount: l.amount, kind: l.kind, negative: l.negative })),
       provisionMonthly: provision.monthly, strBusinessNote,
       book: book.map(toMovement),

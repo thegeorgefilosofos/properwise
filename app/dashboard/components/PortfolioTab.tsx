@@ -44,6 +44,7 @@ import { generateReportPdf, pEur, pSigned, type PdfReportModel, type PdfSection 
 import { ShieldCheck, Building2, FileText, Download } from 'lucide-react';
 import { ActionMenu } from '@/components/ActionMenu';
 import OwnerAssign from './OwnerAssign';
+import { selectedWord } from '@/lib/ui/countWords';
 import { InfoHint } from './InfoHint';
 import { notifyOk, notifyError } from '@/components/Toast';
 import { failed, MSG } from '@/lib/core/dbError';
@@ -924,7 +925,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
       {selected.size > 0 && (
         <BulkActionBar
           count={selected.size}
-          countLabel={allSelected ? (PO ? PO.allSelected : 'όλα επιλεγμένα') : (PO ? PO.selected : 'επιλεγμένα')}
+          countLabel={allSelected && rows.length > 1 ? (PO ? PO.allSelected : 'όλα επιλεγμένα') : PO ? PO.selected : selectedWord(selected.size)}
           onClear={clearSelection}
           actions={[
             // Οταν είναι όλα επιλεγμένα, το «Καθαρισμός» έκανε ό,τι ακριβώς και
@@ -932,7 +933,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
             // η επιλογή όλων, που είναι η μόνη που προσθέτει κάτι.
             ...(allSelected ? [] : [{ label: (PO ? PO.selectAll2(rows.length) : `Επιλογή όλων (${rows.length})`), onClick: toggleAll }]),
             { label: (PO ? PO.ownerAssign.title : 'Ιδιοκτήτης'), onClick: () => setAssignOwner(true) },
-            { label: (PO ? PO.newTaskForSelected : 'Νέα εργασία σε επιλεγμένα'), onClick: () => setShowBulk(true), tone: 'accent' as const },
+            { label: (PO ? PO.newTaskShort : 'Νέα εργασία'), onClick: () => setShowBulk(true), tone: 'accent' as const },
           ]}
         />
       )}
@@ -1012,8 +1013,9 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
         )}
         {stmt && (
           <>
+            {/* Στα 390 χωρούν και οι τέσσερις στήλες (`pf-stmt`): το «Καθαρό» έμενε εκτός οθόνης. */}
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 440 }}>
+              <table className="pf-stmt" style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                     <Th label={PO ? PO.property : 'Ακίνητο'} align="left" />

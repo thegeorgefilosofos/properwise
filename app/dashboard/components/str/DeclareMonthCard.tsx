@@ -37,7 +37,7 @@ const StayCsvImport = dynamic(() => import('./StayCsvImport'), { ssr: false });
 const SHOWN = 4;
 const dm = (iso: string) => fd(iso).slice(0, 5);
 
-export default function DeclareMonthCard({ prop, properties, userId, shownAbove = [] }: { prop: Property; properties: Property[]; userId: string; shownAbove?: readonly string[] }) {
+export default function DeclareMonthCard({ prop, properties, userId, shownAbove = [], onImported }: { prop: Property; properties: Property[]; userId: string; shownAbove?: readonly string[]; /** Μετά την εισαγωγή: η Επισκόπηση ξαναδιαβάζει έσοδα και φόρο. */ onImported?: () => void }) {
   const supabase = createClient();
   const E = useAppEn('overview')?.declare;
   const pickRef = useRef<HTMLInputElement>(null);
@@ -128,7 +128,7 @@ export default function DeclareMonthCard({ prop, properties, userId, shownAbove 
 
       {file && (
         <StayCsvImport file={file} properties={properties} userId={userId} supabase={supabase} defaultPropertyId={prop.id}
-          onClose={() => setFile(null)} onSaved={() => { setFile(null); void reload({ immediate: true }); }} />
+          onClose={() => setFile(null)} onSaved={() => { setFile(null); void reload({ immediate: true }); onImported?.(); }} />
       )}
     </section>
   );

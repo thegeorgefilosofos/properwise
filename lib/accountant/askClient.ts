@@ -37,3 +37,11 @@ export function askForClient(r: { item: string; createdAt: string }, en?: AskEn)
   if (!key) return year === null ? text : en ? `${text} · ${y}` : `${text} · χρήση ${y}`;
   return en?.(key, y, n) ?? SAY[key](y, n);
 }
+
+/** Ό,τι διαβάζει ο πελάτης όταν απαντά. Τα αγγλικά: ACCOUNTING_EN.dossier. */
+export const ANSWER_SAY = {
+  done: 'Ο λογιστής βλέπει ότι το έστειλες.',
+  dismissed: 'Ο λογιστής βλέπει ότι δεν ισχύει.',
+  undo: 'Αναίρεση',
+  failed: 'Η απάντηση δεν γράφτηκε. Δοκίμασε ξανά.',
+} as const;

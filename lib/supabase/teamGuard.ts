@@ -10,6 +10,8 @@
 // writeSignal.ts) και απαντά 42501 με όνομα. Δεν δίνει δικαίωμα: μόνο αρνείται νωρίτερα.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { TEAM_SAY } from '../core/teamSay';
+
 type Fetch = typeof fetch;
 export type TeamRefusal = 'team_read_only' | 'team_no_insert' | 'team_owner_only';
 
@@ -32,11 +34,24 @@ export interface TeamScope {
   foreign: ReadonlyMap<string, boolean>;
   /** Το ανοιχτό ακίνητο, για αλλαγές που δίνουν μόνο το `id` της γραμμής. `null` όταν είναι δικό μου. */
   active: { canEdit: boolean } | null;
+  /** Οι φράσεις της άρνησης στη γλώσσα της εφαρμογής. Χωρίς αυτές, τα ελληνικά του dbError.ts. */
+  say?: Readonly<Record<string, string>>;
 }
 
 let scope: TeamScope | null = null;
 /** Το ορίζει ο πίνακας (useDashboard) μόλις αλλάξει το ακίνητο ή η ομάδα. */
-export function setTeamScope(next: TeamScope | null): void { scope = next; }
+export function setTeamScope(next: TeamScope | null): void { scope = next; for (const f of heard) f(); }
+
+const heard = new Set<() => void>();
+export const onTeamScope = (f: () => void): (() => void) => { heard.add(f); return () => { heard.delete(f); }; };
+/** Τι επιτρέπεται στο ανοιχτό ακίνητο: δικό μου, της ομάδας με επεξεργασία ή μόνο ανάγνωση. */
+export type TeamRight = 'own' | 'edit' | 'read';
+export const teamRight = (s: TeamScope | null = scope): TeamRight => (!s?.active ? 'own' : s.active.canEdit ? 'edit' : 'read');
+/**
+ * Ακίνητο άλλου; Δόσεις, υπενθυμίσεις και εκκρεμότητες τις γράφει μόνο ο ιδιοκτήτης: ό,τι τις
+ * φτιάχνει μόνο του ρωτά εδώ πρώτα, αλλιώς ο συνεργάτης έβλεπε αποτυχία σε πετυχημένη αποθήκευση.
+ */
+export const isTeamProperty = (propertyId: string, s: TeamScope | null = scope): boolean => !!s?.foreign.has(propertyId);
 
 const eqOf = (q: URLSearchParams, key: string): string | null => {
   const v = q.get(key);
@@ -76,9 +91,11 @@ export function teamRefusal(s: TeamScope | null, method: string, href: string, b
 export function withTeamGuard(base: Fetch, current: () => TeamScope | null = () => scope): Fetch {
   return (input, init) => {
     const href = typeof input === 'string' ? input : input instanceof URL ? input.href : '';
-    const why = href ? teamRefusal(current(), init?.method ?? 'GET', href, init?.body) : null;
+    const s = current();
+    const why = href ? teamRefusal(s, init?.method ?? 'GET', href, init?.body) : null;
     if (!why) return base(input, init);
-    return Promise.resolve(new Response(JSON.stringify({ code: '42501', message: why, details: null, hint: null }),
+    // ΤΟ `message` ΕΙΝΑΙ Η ΦΡΑΣΗ, ΟΧΙ Ο ΚΩΔΙΚΟΣ: όποια οθόνη το τυπώσει αυτούσιο γράφει πρόταση.
+    return Promise.resolve(new Response(JSON.stringify({ code: '42501', message: s?.say?.[why] ?? TEAM_SAY[why], details: why, hint: null }),
       { status: 403, headers: { 'Content-Type': 'application/json' } }));
   };
 }

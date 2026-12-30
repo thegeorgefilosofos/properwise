@@ -83,4 +83,4 @@ export const SAY_EN = {
 } as const;
 
 /** Το λεξικό της οθόνης (lib/i18n/appEn.tsx, κλειδί `errors`). */
-export const ERRORS_EN = { failed: failedEn, reason: dbReasonEn, say: SAY_EN, planRequired: PLAN_REQUIRED_EN, retry: RETRY_EN };
+export const ERRORS_EN = { failed: failedEn, reason: dbReasonEn, say: SAY_EN, planRequired: PLAN_REQUIRED_EN, retry: RETRY_EN, team: TEAM_SAY_EN };

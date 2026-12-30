@@ -220,18 +220,18 @@ async function dropRenewalTask(db: calendar.Db, tenantId: string, scope: calenda
 
 /**
  * Η επιστροφή εγγύησης έρχεται στην ημέρα αποχώρησης όταν αυτή είναι νωρίτερα.
- * Όχι σε ημέρα που πέρασε: θα έφευγε αμέσως ως «ληξιπρόθεσμη». Με αποχώρηση σήμερα
- * μπαίνει αύριο: το email των 08:00 έχει ήδη φύγει και το επόμενο θα έλεγε το ίδιο.
+ * Με αποχώρηση σήμερα ή πιο πριν μπαίνει αύριο: όχι στην παλιά λήξη, χρόνια μετά, ούτε σε
+ * ημέρα που πέρασε, όπου θα έφευγε αμέσως ως «ληξιπρόθεσμη».
  */
 export async function moveDepositReturn(
   db: calendar.Db, tenantId: string, scope: calendar.Scope, day: string, today = athensToday(),
 ): Promise<calendar.Outcome> {
-  if (day < today) return NONE;
+  const to = day <= today ? athensDatePlus(1) : day;
   const { rows, error } = await calendar.deadlineRowsWithError(db, scope.propertyId, [`tenant:${tenantId}:deposit_return`]);
   if (error) return failedWith(error);
-  const later = rows.filter(r => !isClosedStatus(r.status) && String(r.event_date ?? '').slice(0, 10) > day).map(r => r.id);
+  const later = rows.filter(r => !isClosedStatus(r.status) && String(r.event_date ?? '').slice(0, 10) > to).map(r => r.id);
   if (!later.length) return NONE;
-  const { error: e } = await calendar.updateMany(db, later, { event_date: day === today ? athensDatePlus(1) : day });
+  const { error: e } = await calendar.updateMany(db, later, { event_date: to });
   return e ? failedWith(e) : NONE;
 }
 

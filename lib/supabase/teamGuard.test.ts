@@ -1,6 +1,8 @@
-import { teamRefusal, withTeamGuard, EDITOR_TABLES, type TeamScope } from './teamGuard';
+import { teamRefusal, withTeamGuard, teamRight, isTeamProperty, setTeamScope, EDITOR_TABLES, type TeamScope } from './teamGuard';
+import { must } from './must';
+import { syncInstalments } from '../../app/dashboard/components/rentInstalments';
 import { scopeOf, type TeamOrg } from '../data/team';
-import { dbReason } from '../core/dbError';
+import { dbReason, failed, teamSay } from '../core/dbError';
 import { dbReasonEn } from '../i18n/en/app/errors';
 import { readFileSync, readdirSync } from 'node:fs';
 
@@ -53,6 +55,26 @@ void (async () => {
   const f = withTeamGuard((async () => { sent++; return new Response('[]'); }) as typeof fetch, () => ro);
   const res = await f(URL_ + 'expenses?id=eq.1', { method: 'PATCH', body: '{}' });
   eq('η άρνηση δεν φεύγει στο δίκτυο', [sent, res.status, (await res.json() as { code: string }).code], [0, 403, '42501']);
+  // Η άρνηση όπως φτάνει στην οθόνη: φράση, ποτέ κωδικός, ακόμη και αν τυπωθεί αυτούσια.
+  const said = await (await f(URL_ + 'expenses?id=eq.1', { method: 'PATCH', body: '{}' })).json() as { code: string; message: string; details: string };
+  eq('το μήνυμα είναι φράση', [said.message, said.details], ['Στο ακίνητο της ομάδας έχεις μόνο ανάγνωση.', 'team_read_only']);
+  eq('failed: ο λόγος, όχι «Δοκίμασε ξανά»', failed('Δεν αποθηκεύτηκε', said), 'Δεν αποθηκεύτηκε. Στο ακίνητο της ομάδας έχεις μόνο ανάγνωση.');
+  eq('teamSay: φράση ή τίποτα', [teamSay(said), teamSay({ code: '42501', message: 'x' })], [said.message, null]);
+  const thrown = await must(Promise.resolve({ data: null, error: said })).catch((e: unknown) => e);
+  eq('και μέσα από το must', teamSay(thrown), said.message);
+  const en = withTeamGuard((async () => new Response('[]')) as typeof fetch, () => ({ ...ro, say: { team_read_only: 'You can only view this team property.' } }));
+  eq('στη γλώσσα της εφαρμογής', teamSay(await (await en(URL_ + 'expenses?id=eq.1', { method: 'PATCH', body: '{}' })).json()), 'You can only view this team property.');
+
+  // Σε ακίνητο της ομάδας οι δόσεις δεν ζητούνται καν: η αποθήκευση του συνεργάτη δεν «αποτυγχάνει».
+  let asked = 0;
+  const db = { from: () => { asked++; return { upsert: async () => ({ error: { message: 'όχι' } }) }; } } as never;
+  const lease = { id: 't', lease_start: '2026-01-01', lease_end: '2026-12-31', monthly_rent: 500, rent_due_day: 1 } as never;
+  eq('δικαίωμα στο ανοιχτό ακίνητο', [teamRight(null), teamRight(own), teamRight(ed), teamRight(ro)], ['own', 'own', 'edit', 'read']);
+  setTeamScope(ed);
+  eq('ακίνητο της ομάδας', [isTeamProperty('p-edit'), isTeamProperty('p-mine')], [true, false]);
+  eq('δόσεις σε ακίνητο της ομάδας: καμία εγγραφή, κανένα σφάλμα', [await syncInstalments(db, lease, 'p-edit', 'o'), asked], [{ requested: 0, error: '' }, 0]);
+  eq('δόσεις σε δικό μου: ζητούνται', (await syncInstalments(db, lease, 'p-mine', 'me')).requested > 0, true);
+  setTeamScope(null);
   await f(URL_ + 'expenses?id=eq.1');
   eq('η ανάγνωση φεύγει', sent, 1);
   console.log(fail ? `✗ teamGuard: ${fail} απέτυχαν από ${pass + fail}` : `✓ teamGuard: ${pass} έλεγχοι πέρασαν`);

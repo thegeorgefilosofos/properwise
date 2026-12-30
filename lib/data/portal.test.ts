@@ -13,7 +13,7 @@
 // Μια μελλοντική «αυστηροποίηση» που θα το γύριζε σε «έληξε» θα έκοβε κάθε
 // παλιά γραμμή, σιωπηλά, από την πλευρά του μισθωτή. Εδώ σπάει.
 // ═══════════════════════════════════════════════════════════════════════════
-import { daysLeft, needsRenewal, renew, rotate, reissue, LIFETIME_DAYS, RENEW_UNDER_DAYS, newPin, PIN_DIGITS, writePin, isMfaDenied, MFA_PIN_SAY } from './portal';
+import { daysLeft, needsRenewal, renew, rotate, reissue, LIFETIME_DAYS, RENEW_UNDER_DAYS, newPin, PIN_DIGITS, writePin, isMfaDenied, MFA_PIN_SAY, normalPayLink } from './portal';
 import { REVOKE_PHOTOS_SAY } from './portal';
 import { readFileSync } from 'node:fs';
 
@@ -24,6 +24,12 @@ const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; fails.push
 const NOW = new Date('2026-09-10T12:00:00Z');
 const inDays = (n: number) => new Date(NOW.getTime() + n * 86_400_000).toISOString();
 
+
+// ── Ο ΣΥΝΔΕΣΜΟΣ ΠΛΗΡΩΜΗΣ (30/12/2026): το «abc» έβγαζε κουμπί «Πληρωμή τώρα» ──
+ok('χωρίς https συμπληρώνεται', normalPayLink(' viva.gr/pay/x ') === 'https://viva.gr/pay/x' && normalPayLink('http://viva.gr/a') === 'https://viva.gr/a');
+ok('κενό σβήνει τον σύνδεσμο', normalPayLink('  ') === null);
+for (const bad of ['abc', 'javascript:alert(1)', 'https://localhost/x', 'ftp://viva.gr/x', 'https://a@viva.gr', 'https://10.0.0.1/x', 'viva gr'])
+  ok(`απορρίπτεται: ${bad}`, normalPayLink(bad) === null);
 
 // ── PIN ΑΠΟ ΠΡΟΕΠΙΛΟΓΗ (απόφαση ιδιοκτήτη 10/11/2026) ──────────────────────
 {

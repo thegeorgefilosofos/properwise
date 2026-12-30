@@ -55,7 +55,12 @@ export async function byToken(db: Db, token: string): Promise<{ data: TokenLink 
 export function normalPayLink(value: string): string | null {
   const v = value.trim().replace(/^http:\/\//i, 'https://');
   if (!v) return null;
-  return /^https:\/\//i.test(v) ? v.replace(/^https/i, 'https') : /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
+  const url = /^https:\/\//i.test(v) ? v.replace(/^https/i, 'https') : `https://${v}`;
+  // Τομέας με τελεία, χωρίς όνομα χρήστη: το «abc» και το «javascript:…» δεν ανοίγουν πληρωμή.
+  try {
+    const u = new URL(url);
+    return !u.username && /^([^.]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname) ? url : null;
+  } catch { return null; }
 }
 
 /** Η διεύθυνση πληρωμής που δείχνει η πύλη στον μισθωτή. */

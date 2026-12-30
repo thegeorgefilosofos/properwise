@@ -147,6 +147,10 @@ export function useOverlayShell(open: boolean, onClose: () => void) {
   // επιτρέπεται να διαβαστεί εκεί και το Symbol πρέπει να είναι διαθέσιμο στην
   // απόδοση για να βγει το βάθος από τη στοίβα.
   const [id] = useState(() => Symbol('overlay'));
+  // Η ΣΕΙΡΑ ΤΗΣ ΣΤΟΙΒΑΣ ΕΙΝΑΙ Η ΣΕΙΡΑ ΑΝΟΙΓΜΑΤΟΣ. Με το `onClose` στις εξαρτήσεις, κάθε
+  // απόδοση ξανάγραφε τα παράθυρα με τη σειρά του DOM και το νέο έπεφτε κάτω από το παλιό.
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
 
   // ── ΤΟ ΦΟΝΤΟ ΚΛΕΙΝΕΙ ΜΟΝΟ ΑΝ ΤΟ ΠΑΤΗΜΑ ΞΕΚΙΝΗΣΕ ΕΚΕΙ ─────────────────────
   // Πάτημα μέσα σε πεδίο, σύρσιμο επιλογής κειμένου έξω από το πλαίσιο, άφημα:
@@ -176,7 +180,7 @@ export function useOverlayShell(open: boolean, onClose: () => void) {
     const onKey = (e: KeyboardEvent) => {
       // Μόνο η κορυφαία απαντά και στο Escape και στο Tab. Οι από κάτω αγνοούν.
       if (overlayStack[overlayStack.length - 1] !== id) return;
-      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key === 'Escape') { closeRef.current(); return; }
       if (e.key !== 'Tab') return;
 
       // ── Η ΕΣΤΙΑΣΗ ΕΒΓΑΙΝΕ ΑΠΟ ΤΟ ΠΑΡΑΘΥΡΟ ─────────────────────────────
@@ -213,7 +217,7 @@ export function useOverlayShell(open: boolean, onClose: () => void) {
       if (i !== -1) overlayStack.splice(i, 1);
       notifyOverlays();
     };
-  }, [open, onClose, id]);
+  }, [open, id]);
 
   // ── ΕΣΤΙΑΣΗ ΜΕΣΑ ΚΑΙ ΕΠΙΣΤΡΟΦΗ ΜΕΤΑ ───────────────────────────────────
   // Το ίδιο το πλαίσιο, όχι το πρώτο κουμπί: το πρώτο κουμπί κάθε παραθύρου

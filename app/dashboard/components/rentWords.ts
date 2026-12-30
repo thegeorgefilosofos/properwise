@@ -5,6 +5,12 @@ export const RENT_WORDS = {
   notReceivedFail: 'Η αλλαγή δεν αποθηκεύτηκε',
   partialFail: 'Η μερική πληρωμή δεν καταχωρήθηκε',
   partialSaved: (rest: string) => `Καταχωρήθηκε. Μένουν ${rest}`,
+  /** Πάνω στην απόδειξη ενός μέρους της δόσης. */
+  receiptPart: (rest: string | null) => rest ? `Πληρωμή έναντι της δόσης. Μένουν ${rest}.` : 'Πληρωμή έναντι της δόσης. Μαζί με τις υπόλοιπες, η δόση έχει εξοφληθεί.',
+  arrived: 'Ήρθε',
+  depositBack: 'Επέστρεψες',
+  depositKept: 'Κράτησες',
+  badPayLink: 'Ο σύνδεσμος δεν ανοίγει. Γράψε όλη τη διεύθυνση, όπως viva.gr/pay/onoma.',
   partial: 'μερική πληρωμή',
   rest: 'υπόλοιπο',
   undoFail: 'Η αναίρεση δεν αποθηκεύτηκε',

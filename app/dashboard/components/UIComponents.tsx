@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom';
 import { Btn, IconBtn, Segmented } from '@/components/ThemeCore';
 import { T, localDay } from '@/components/tokens';
 import { Z } from '@/components/tokens';
-import { acceptNumeric, forDisplay, type NumKind } from '@/lib/core/numInput';
+import { acceptNumeric, forDisplay, type NumKind, selectOnFocus } from '@/lib/core/numInput';
 import { athensToday, isoYear, isoMonth } from '@/lib/core/time';
 import { MONTHS_SHORT, DAY_NAMES_MIN } from '@/lib/core/months';
 import { fn } from '@/lib/core/format';
@@ -448,7 +448,10 @@ export function NumberInput({
   const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     setFocused(true);
     if (local === '0') setLocal('');
-    setTimeout(() => e.target.select(), 0);
+    // ΤΟ ΠΡΩΤΟ ΨΗΦΙΟ ΧΑΝΟΤΑΝ (30/12/2026). Σε αργή συσκευή η επιλογή ερχόταν μετά το πρώτο
+    // πλήκτρο, το διάλεγε και το δεύτερο το έσβηνε: «1.234,56» γινόταν «234,56».
+    const el = e.target, before = el.value;
+    setTimeout(() => { if (selectOnFocus(before, el.value)) el.select(); }, 0);
   };
 
   const handleBlur = () => {
@@ -1428,12 +1431,14 @@ export function BulkActionBar({ count, countLabel, actions, onClear, minWidth = 
     t === 'accent' ? 'var(--accent)' : t === 'strong' ? 'var(--text-primary)' : 'var(--text-secondary)';
   const hover = (t: BulkAction['tone']) => (t === 'accent' ? 'var(--accent-soft)' : 'var(--bg-surface)');
   return (
-    <div style={{ position: 'fixed', bottom: 'var(--float-bottom)', left: '50%', transform: 'translateX(-50%)', zIndex: 'var(--float-z)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0, background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: T.radius.modal, boxShadow: 'var(--elev-3)', overflow: 'hidden', minWidth: `min(${minWidth}px, calc(calc(100vw / var(--zoom, 1)) - 24px))`, maxWidth: 'calc(calc(100vw / var(--zoom, 1)) - 24px)' }}>
+    // `po-bulk`: στο κινητό οι ενέργειες παίρνουν δική τους σειρά και το ✕ μένει δίπλα στο
+    // πλήθος (globals.css). Με τρίτη ενέργεια έβγαιναν εκτός οθόνης στα 390.
+    <div className="po-bulk" style={{ position: 'fixed', bottom: 'var(--float-bottom)', left: '50%', transform: 'translateX(-50%)', zIndex: 'var(--float-z)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0, background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: T.radius.modal, boxShadow: 'var(--elev-3)', overflow: 'hidden', minWidth: `min(${minWidth}px, calc(calc(100vw / var(--zoom, 1)) - 24px))`, maxWidth: 'calc(calc(100vw / var(--zoom, 1)) - 24px)' }}>
       <div style={{ padding: '12px 18px', borderRight: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
         <div style={{ minWidth: 24, height: 26, padding: '0 6px', borderRadius: T.radius.pill, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: 'var(--accent-text)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{count}</div>
         <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', fontFamily: T.font.sans }}>{countLabel}</span>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
+      <div className="po-bulk-acts" style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
         {actions.map((a, i, arr) => (
           <button key={a.label} type="button" onClick={a.onClick}
             style={{ flex: 1, padding: '12px 6px', border: 'none', borderRight: i < arr.length - 1 ? '1px solid var(--border-subtle)' : 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: ink(a.tone), fontWeight: 600, fontSize: 'var(--fs-base)', transition: 'background 0.15s', fontFamily: T.font.sans, whiteSpace: 'nowrap' }}
@@ -1445,7 +1450,7 @@ export function BulkActionBar({ count, countLabel, actions, onClear, minWidth = 
       </div>
       {/* Το διαχωριστικό ήταν γραμμένο πάνω στο κουμπί. Μετακόμισε στο περιτύλιγμα,
           ώστε το κουμπί να μείνει το τετράγωνο του IconBtn — δηλαδή στόχος αφής. */}
-      <div style={{ borderLeft: '1px solid var(--border-subtle)', padding: '0 10px', display: 'flex', alignItems: 'center', alignSelf: 'stretch', flexShrink: 0 }}>
+      <div className="po-bulk-x" style={{ borderLeft: '1px solid var(--border-subtle)', padding: '0 10px', display: 'flex', alignItems: 'center', alignSelf: 'stretch', flexShrink: 0 }}>
         <IconBtn label={appEn ? 'Clear selection' : 'Ακύρωση επιλογής'} onClick={onClear}>
           <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </IconBtn>
