@@ -61,7 +61,7 @@ type Stage = 'opening' | 'choose' | 'confirm' | 'closed' | 'anonymous';
  * ξέρει ποιος έμπορος εισπράττει· τα ίδια κείμενα με τους Ορους της τα δίνει
  * το page.tsx (lib/legal/billingWords.ts).
  */
-export default function CheckoutLanding({ priceFromWord, firstCharge, moneyBack, securedBy, securedHref, securedLead, securedLogo, seller = null }: { priceFromWord: string; firstCharge: string; moneyBack: string; securedBy: string | null; securedHref: string; securedLead?: string | null; securedLogo?: { readonly viewBox: string; readonly d: string }; seller?: { line: string; termsUrl: string; termsLabel: string } | null }) {
+export default function CheckoutLanding({ priceFromWord, firstCharge, moneyBack, payWith = null, securedBy, securedHref, securedLead, securedLogo, seller = null }: { priceFromWord: string; firstCharge: string; moneyBack: string; payWith?: string | null; securedBy: string | null; securedHref: string; securedLead?: string | null; securedLogo?: { readonly viewBox: string; readonly d: string }; seller?: { line: string; termsUrl: string; termsLabel: string } | null }) {
   const [stage, setStage] = useState<Stage>('opening');
   const [note, setNote] = useState('');
   const [what, setWhat] = useState('');
@@ -214,16 +214,18 @@ export default function CheckoutLanding({ priceFromWord, firstCharge, moneyBack,
           </div>
         )}
 
+        {/* ΤΟ ΚΟΥΜΠΙ ΧΩΡΙΣ ΚΥΛΙΣΗ (30/12/2026, στιγμιότυπο ιδιοκτήτη από iPhone): έντεκα
+            σειρές για την υπαναχώρηση το έσπρωχναν στο κάτω μισό. Πριν από το κουμπί
+            μένει πότε χρεώνεται· η υπαναχώρηση ολόκληρη ακριβώς από κάτω. */}
         {stage === 'confirm' && picked && (
           <>
-            <p style={CARD_NOTE}>
-              {firstCharge} {moneyBack}
-            </p>
-            <div style={{ marginTop: 24, display: 'grid' }}>
+            <p style={CARD_NOTE}>{firstCharge}</p>
+            <div style={{ marginTop: 20, display: 'grid' }}>
               <Btn variant="primary" size="lg" field onClick={() => open(picked.plan, picked.cycle)}>
                 Πληρωμή {fe(picked.cycle === 'annual' ? PLANS[picked.plan].priceAnnual : PLANS[picked.plan].priceMonthly)}
               </Btn>
             </div>
+            {payWith && <p style={{ ...CARD_NOTE, textAlign: 'center', margin: '10px 0 0' }}>{payWith}</p>}
             {/* ΤΟ ΣΗΜΑ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ, ΟΧΙ ΣΤΑ ΠΑΚΕΤΑ ΜΟΝΟ. Εδώ ρωτά ο πελάτης «πού
                 θα δώσω την κάρτα μου»: ένα κλικ πριν ανοίξει η σελίδα του εμπόρου. */}
             {securedBy && <div style={{ textAlign: 'center' }}><SecuredBy text={securedBy} href={securedHref} lead={securedLead} logo={securedLogo} /></div>}
@@ -231,6 +233,7 @@ export default function CheckoutLanding({ priceFromWord, firstCharge, moneyBack,
                 αγοράζεις, ποιος εκδίδει την απόδειξη και οι όροι του. */}
             <SellerLine seller={seller} />
             <TrialLink />
+            <p style={CARD_NOTE}>{moneyBack}</p>
           </>
         )}
 

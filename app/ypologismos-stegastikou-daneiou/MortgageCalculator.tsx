@@ -98,6 +98,7 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
   const fixed = freshFact(market.fixed);
   const euribor = freshFact(market.euribor);
   const start = startRates(market);
+  const own = (s: string) => (locale === 'en' ? s.replace(',', '.') : s);
   const [v, set] = useToolState(SPEC, path, x => {
     // Ο,τι διαφέρει από την προεπιλογή ήρθε από τη διεύθυνση: ένας παλιός
     // σύνδεσμος χωρίς `typos` εννοούσε «Σταθερό», την τότε προεπιλογή.
@@ -105,9 +106,10 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
     return {
       ...x,
       typos: x.typos || (!fromLink && start.kind === 'floating' ? 'kymainomeno' : 'stathero'),
-      epitokio: x.epitokio || start.fixed,
-      euribor: x.euribor || start.euribor,
-      perithorio: x.perithorio || start.spread,
+      // Στα αγγλικά με τελεία, όπως η υπόλοιπη σελίδα.
+      epitokio: x.epitokio || own(start.fixed),
+      euribor: x.euribor || own(start.euribor),
+      perithorio: x.perithorio || own(start.spread),
     };
   });
   const marketSpreadHint = en ? E.marginMarket(market) : spreadHint(market);

@@ -28,7 +28,7 @@
 
 /** Καθαρίζει σύμβολο νομίσματος, κενά και εισαγωγικά — ό,τι δεν είναι αριθμός. */
 const stripMoney = (s: string): string =>
-  String(s ?? '').replace(/[€\s ]/g, '').replace(/["']/g, '').trim();
+  String(s ?? '').replace(/ευρώ|ευρω|euros?|eur/gi, '').replace(/[€\s ]/g, '').replace(/["']/g, '').trim();
 
 /**
  * Ποσό από ελληνικό ή αγγλικό κείμενο.

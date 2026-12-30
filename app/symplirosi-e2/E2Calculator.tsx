@@ -74,7 +74,7 @@ export function E2Calculator({ today, cta }: { today: string; cta: ReactNode }) 
         <ToolFields>
           <ToolSelect label={en ? E.incomeYear : 'Έτος εισοδήματος'} value={v.etos} onChange={x => set('etos', x)} options={years.map(y => ({ value: String(y), label: String(y) }))}/>
           <ToolSelect label={en ? E.type : 'Τύπος'} value={v.typos} onChange={x => set('typos', x)} options={propTypes}/>
-          <ToolNumField id={ids.tm} label={en ? E.area : 'Επιφάνεια'} value={v.tm} onChange={x => set('tm', x)} unit={en ? E.sqm : 'τ.μ.'} mode="numeric"/>
+          <ToolNumField id={ids.tm} label={en ? E.area : 'Επιφάνεια'} value={v.tm} onChange={x => set('tm', x)} unit={en ? E.sqm : 'τ.μ.'} mode="decimal"/>
           <ToolNumField id={ids.pososto} label={en ? E.share : 'Ποσοστό συνιδιοκτησίας'} value={v.pososto} onChange={x => set('pososto', x)} unit="%"
             hint={en ? E.shareHint : 'Το ποσοστό ιδιοκτησίας, όπως στο Ε9. Ολόκληρο το ακίνητο: 100.'}/>
         </ToolFields>

@@ -108,7 +108,7 @@ export interface HomeCopy {
     /** Ο υπότιτλος του hero όταν η κάρτα είναι εκεί: λέει τι κάνεις τώρα (ίδιο σχήμα με το `lede`). */
     lede: readonly [string, string, string];
     label: string; unit: string; placeholder: string;
-    tax: (year: number) => string; taxEmpty: string;
+    tax: (year: number) => string; taxEmpty: string; taxBad: string;
     next: string;
     folder: string; folderOf: (done: number, total: number) => string;
     /** Πριν γραφτεί ενοίκιο ο φάκελος δεν μετρά: λέει τι είναι, όχι «0 από 9». */
@@ -200,6 +200,8 @@ const EL: HomeCopy = {
     placeholder: 'π.χ. 600',
     tax: y => `Φόρος ενοικίων ${y}`,
     taxEmpty: 'Γράψε το ενοίκιο',
+    // Έχει ήδη γράψει κάτι που δεν διαβάζεται ή ξεπερνά το όριο.
+    taxBad: 'Έλεγξε το ποσό',
     next: 'Επόμενη προθεσμία',
     folder: 'Φάκελος για τον λογιστή',
     folderOf: (d, t) => `${d} από ${t}`,
@@ -320,6 +322,7 @@ const EN: HomeCopy = {
     placeholder: 'e.g. 600',
     tax: y => `Rental income tax ${y}`,
     taxEmpty: 'Enter your rent',
+    taxBad: 'Check the amount',
     next: 'Next deadline',
     folder: 'File for your accountant',
     folderOf: (d, t) => `${d} of ${t}`,

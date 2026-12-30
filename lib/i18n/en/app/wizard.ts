@@ -42,6 +42,7 @@ export const WIZARD_EN = {
   next: 'Continue',
   save: 'Save',
   saving: 'Saving…',
+  draftRent: 'The rent you entered in the calculator is already here.',
   draft: 'You’re picking up where you left off. The draft is kept in this tab only.',
 
   // ── Βήμα 1: τύπος και κατάσταση ──

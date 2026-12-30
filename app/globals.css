@@ -12155,3 +12155,8 @@ div.oh-hit { padding-right: var(--ds-s3); }
 .ledger-add-head > h2 { margin: 0; font-size: var(--ds-fs-head); line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
 .ledger-add-head > .po-btn { padding-inline: 0 !important; }
 .ledger-tools:has(> .ledger-add-head) + * { margin-top: 12px !important; }
+
+/* Η ΠΡΟΣΚΛΗΣΗ ΕΓΚΑΤΑΣΤΑΣΗΣ ΔΕΝ ΣΚΕΠΑΖΕΙ ΔΟΥΛΕΙΑ (30/12/2026). Στο iPhone έβγαινε στην
+   πρώτη είσοδο πάνω από το «Ανέβασε το Ε9» και το «Γράψε τη διεύθυνση». Περιμένει όσο
+   δεν υπάρχει ακίνητο ή είναι ανοιχτό ένα παράθυρο. */
+body:has(.e9o) .pwa-float, body:has([aria-modal="true"]) .pwa-float { display: none; }

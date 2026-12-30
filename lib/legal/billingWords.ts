@@ -91,6 +91,10 @@ const FREE_AFTER_TRIAL =
 const KEPT_UNTIL_YOU_DELETE =
   'Τα δεδομένα μένουν στον κάτοχο όσο υπάρχει ο λογαριασμός· και υπάρχει και χωρίς συνδρομή, στο δωρεάν πακέτο. Η εξαγωγή γίνεται οποιαδήποτε στιγμή και η διαγραφή με ένα κουμπί, χωρίς αίτημα σε κανέναν. Με τη διαγραφή σβήνονται όλα, εκτός από όσα ο νόμος επιβάλλει να τηρηθούν.';
 
+/** Τα μέσα πληρωμής του ταμείου. Η συσκευή δείχνει όσα υποστηρίζει. */
+export const PAY_WITH = 'Apple Pay, Google Pay ή κάρτα, ανάλογα με τη συσκευή.';
+export const PAY_WITH_EN = 'Apple Pay, Google Pay or card, depending on your device.';
+
 export interface BillingWords {
   /** Χρεώνει η υπηρεσία σήμερα; */
   live: boolean;
@@ -238,6 +242,11 @@ export interface BillingWords {
    * θα έμενε ορατή τη μέρα που το ταμείο κλείνει.
    */
   securedBy: string | null;
+  /**
+   * Με τι πληρώνει ο πελάτης στο ταμείο του εμπόρου. Στιγμιότυπο ιδιοκτήτη από iPhone,
+   * 30/12/2026: Apple Pay, Google Pay και κάρτα. Ποια εμφανίζονται το κρίνει η συσκευή.
+   */
+  payWith: string | null;
   /** Το ίδιο σήμα χωρίς το όνομα, για όταν το όνομα το λέει το λογότυπο του εμπόρου. */
   securedByLead: string | null;
   /**
@@ -561,6 +570,7 @@ const liveWords = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason' 
   trialBadge: TRIAL_BADGE,
   securedBy: `Πληρωμές με ασφάλεια μέσω της ${mor}`,
   securedByLead: 'Πληρωμές με ασφάλεια μέσω',
+  payWith: PAY_WITH,
   contractParties:
     `Τη συνδρομή την αγοράζεις από την ${mor}, που την πουλά στο δικό της όνομα· για την ίδια την πληρωμή ισχύουν και οι δικοί της όροι. Την Υπηρεσία σού την παρέχουμε εμείς με τους παρόντες Όρους και απαντάμε απέναντί σου για αυτήν.`,
   withdrawalVia:
@@ -655,6 +665,7 @@ const NOT_LIVE: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = {
   // τιμές που δεν αγοράζονται θα υπονοούσε ότι αγοράζονται.
   securedBy: null,
   securedByLead: null,
+  payWith: null,
   contractParties: null,
   withdrawalVia: null,
   withdrawalTo: null,
@@ -786,6 +797,7 @@ const liveWordsEn = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason
   trialBadge: TRIAL_BADGE_EN,
   securedBy: `Payments secured by ${mor}`,
   securedByLead: 'Payments secured by',
+  payWith: PAY_WITH_EN,
   contractParties:
     `You buy the subscription from ${mor}, which sells it in its own name; its own terms also apply to the payment itself. We provide the Service to you under these Terms and are responsible to you for it.`,
   withdrawalVia:
@@ -840,6 +852,7 @@ const NOT_LIVE_EN: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = 
   trialBadge: TRIAL_BADGE_EN,
   securedBy: null,
   securedByLead: null,
+  payWith: null,
   contractParties: null,
   withdrawalVia: null,
   withdrawalTo: null,
@@ -1111,7 +1124,7 @@ export const NEXT_PROPERTY_WORDS = /*#__PURE__*/ (() => ({
   forCount: 'για {n}\u00A0ακίνητα',
   today: 'Χρέωση σήμερα', extra: 'Κάθε επιπλέον, στην ανανέωση',
   cycle: 'Χρέωση', monthly: 'Μηνιαία', annual: 'Ετήσια',
-  pay: 'Συνέχεια στην πληρωμή', all: 'Όλα τα πακέτα', later: 'Όχι τώρα',
+  pay: 'Συνέχεια στην πληρωμή', payWith: PAY_WITH, all: 'Όλα τα πακέτα', later: 'Όχι τώρα',
 }))();
 export const NEXT_PROPERTY_WORDS_EN: Record<keyof typeof NEXT_PROPERTY_WORDS, string> = /*#__PURE__*/ (() => ({
   title: 'From the second property, with a subscription',
@@ -1120,7 +1133,7 @@ export const NEXT_PROPERTY_WORDS_EN: Record<keyof typeof NEXT_PROPERTY_WORDS, st
   forCount: 'for {n}\u00A0properties',
   today: 'Charged today', extra: 'Each additional one, at renewal',
   cycle: 'Billing', monthly: 'Monthly', annual: 'Annual',
-  pay: 'Continue to payment', all: 'All plans', later: 'Not now',
+  pay: 'Continue to payment', payWith: PAY_WITH_EN, all: 'All plans', later: 'Not now',
 }))();
 
 export const SUBSCRIPTION_CHARGE_WORDS = {

@@ -267,6 +267,16 @@ export default function AccountantWorkspace() {
         }
       }
     }
+    // ΤΟ ΤΙΚ ΤΗΣ ΕΓΓΡΑΦΗΣ ΜΕΤΡΑ ΚΑΙ ΜΕΤΑ ΤΟ ΔΕΥΤΕΡΟ ΒΗΜΑ. Στην πρώτη επίσκεψη η βάση
+    // αρνιόταν την αποδοχή (λείπει ακόμη ο εξαψήφιος) και ο λογιστής ξαναέβλεπε την
+    // ίδια ερώτηση. Μόνο για την έκδοση που ισχύει, μόνο για όποιον την έχει δεχτεί.
+    if (current && termsGap(current)) {
+      const { data, error } = await supabase.auth.getUser();
+      if (!error && data.user?.user_metadata?.firm_terms_version === FIRM_TERMS_VERSION && (await acceptFirmTerms(supabase)).ok) {
+        const again = await myFirm(supabase);
+        if (again.ok) current = again.data;
+      }
+    }
     setSecondStep(false);
     setFirm(current);
     setInvites(inv);

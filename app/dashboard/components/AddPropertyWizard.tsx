@@ -440,6 +440,8 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
     const step = typeof d.step === 'number' && Number.isInteger(d.step) && d.step >= 0 ? Math.min(d.step, NEW_PAGES.length - 1) : 0;
     return { form, step };
   });
+  // Μόνο το ενοίκιο του δημόσιου υπολογιστή: δεν «συνεχίζει», μόλις ήρθε.
+  const carried = !!draft && sameDraft({ ...draft.form, rent: pristine.rent }, pristine);
   const start = draft?.form ?? pristine;
 
   // Η Επισκόπηση ανοίγει την επεξεργασία στο μίσθωμα που λείπει («Οικονομικά»)
@@ -1182,7 +1184,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
           γεμάτος μοιάζει με λάθος: «ποιος τα έγραψε αυτά;». */}
       {draft && (
         <p role="status" style={{ ...TT.bodySm, margin: 0 }}>
-          {W ? W.draft : 'Συνεχίζεις από εκεί που σταμάτησες. Το πρόχειρο μένει μόνο σε αυτή την καρτέλα.'}
+          {carried ? (W ? W.draftRent : 'Το ενοίκιο που έγραψες στον υπολογισμό είναι ήδη εδώ.') : W ? W.draft : 'Συνεχίζεις από εκεί που σταμάτησες. Το πρόχειρο μένει μόνο σε αυτή την καρτέλα.'}
         </p>
       )}
 

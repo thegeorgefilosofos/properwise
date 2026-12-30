@@ -100,7 +100,7 @@ export function HeroFirstLook({ w, facts, locale, signup }: {
       <dl className="fl-rows" data-on={k ? '' : undefined}>
         <div className="fl-row">
           <dt className="fl-k">{w.tax}</dt>
-          <dd className="fl-n">{tax === null ? <span className="fl-wait">{w.taxEmpty}</span> : fe(tax)}</dd>
+          <dd className="fl-n">{tax === null ? <span className="fl-wait">{raw.trim() ? w.taxBad : w.taxEmpty}</span> : fe(tax)}</dd>
           <dd className="fl-src">{w.taxSrc}</dd>
         </div>
         {facts.deadline && (

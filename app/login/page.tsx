@@ -3,7 +3,6 @@ import { Btn, LinkBtn } from '@/components/ThemeCore'
 import { T } from '@/components/tokens'
 import { useState, useEffect, useSyncExternalStore } from 'react'
 import { leaveDevice } from '@/lib/localPrivacy'
-import { useRouter } from 'next/navigation'
 import { authClient, mayHaveSession } from '@/lib/supabase/lazy';
 import { secondStepPending, MFA_SAY as MFA_SAY_EL } from '@/lib/auth/mfa';
 import Link from 'next/link'
@@ -11,6 +10,8 @@ import AlreadySignedIn from '../AlreadySignedIn'
 import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
 import { IDENTITY } from '@/lib/legal/identity';
+import { hardNavigate } from '@/lib/core/navigate';
+import { emailProblem, EMAIL_MSG } from '@/lib/auth/emailCheck';
 import { continuation, carried } from '@/lib/auth/continuation';
 import { confirmFromQuery } from '@/lib/auth/confirmLanding';
 import type { Locale } from '@/lib/i18n/locale';
@@ -83,7 +84,6 @@ function OrDivider({ word = 'ή' }: { word?: string }) {
 }
 
 export default function LoginPage() {
-  const router = useRouter()
   // ── Η ΙΔΙΑ ΟΘΟΝΗ ΣΤΑ ΑΓΓΛΙΚΑ (/en/login) ───────────────────────────────
   // Ιδια ροή, ίδιοι έλεγχοι· αλλάζει μόνο το κείμενο (lib/i18n/en/auth.ts).
   // Το κείμενο το δίνει το layout του /en (lib/i18n/authEn.ts): εδώ `null`
@@ -168,7 +168,7 @@ export default function LoginPage() {
       // πρόκληση» δεν επιτρέπεται να ξεχωρίζουν από έξω.
       setError(MFA_SAY.wrong); setCode(''); setVerifying(false); return
     }
-    router.push(afterSignIn())
+    hardNavigate(afterSignIn())
   }
 
   useEffect(() => {
@@ -245,6 +245,8 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(''); setUnconfirmed(false); setResent(false)
+    const bad = emailProblem(email)
+    if (bad) { setError(A ? (bad === 'empty' ? A.signup.emailEmpty : A.signup.emailInvalid) : EMAIL_MSG[bad]); return }
     setLoading(true)
     const supabase = await authClient()
     const captchaToken = await captcha.token()
@@ -278,7 +280,10 @@ export default function LoginPage() {
     // γραφτούν, μένει η ασφαλής βάση του trigger, όπως στο app/auth/callback.
     if (!secondStepPending(levels)) {
       if (elsewhereConfirm()) await import('@/lib/auth/finishSignup').then(m => m.finishSignup(supabase)).catch(() => {})
-      router.push(afterSignIn()); return
+      // ΠΛΗΡΗΣ ΦΟΡΤΩΣΗ, ΟΧΙ router.push (30/12/2026): ο πίνακας διαβάζει τα νούμερα του
+      // υπολογιστή από τη διεύθυνση στη φόρτωση της μονάδας (shell/nav.tsx, LAUNCH). Με
+      // πλοήγηση μέσα στο ίδιο έγγραφο έβλεπε ακόμη το /login και χάνονταν.
+      hardNavigate(afterSignIn()); return
     }
     await askSecondStep(supabase, MFA_SAY.stuck)
     setLoading(false)
@@ -402,7 +407,7 @@ export default function LoginPage() {
         <OrDivider word={A ? A.or : undefined} />
         </>)}
 
-        <form method="post" onSubmit={factorId ? verifySecondStep : handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form method="post" noValidate onSubmit={factorId ? verifySecondStep : handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {factorId ? (
             <div>
               <label htmlFor="login-mfa-code" className="po-field-label">{L ? L.code : 'Εξαψήφιος κωδικός'}</label>

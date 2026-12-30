@@ -1,5 +1,4 @@
 'use client'
-import Link from 'next/link'
 import { T } from '@/components/tokens'
 import { Btn } from '@/components/ThemeCore'
 import { hy } from '@/components/Hyphen'
@@ -56,9 +55,9 @@ export default function AlreadySignedIn({
           : '. Για άλλον λογαριασμό χρειάζεται πρώτα αποσύνδεση'}.</>)}
       </p>}
 
-      <Link href={next} className="auth-cta" style={{ display: 'block', textAlign: 'center', padding: '12px', background: 'var(--accent)', borderRadius: T.radius.pill, color: 'var(--accent-text)', fontSize: 14, fontWeight: 700, textDecoration: 'none', letterSpacing: '-0.01em' }}>
+      <a href={next} className="auth-cta" style={{ display: 'block', textAlign: 'center', padding: '12px', background: 'var(--accent)', borderRadius: T.radius.pill, color: 'var(--accent-text)', fontSize: 14, fontWeight: 700, textDecoration: 'none', letterSpacing: '-0.01em' }}>
         {home ? (E ? E.open : 'Μετάβαση στον πίνακα') : (E ? E.go : 'Συνέχεια')}
-      </Link>
+      </a>
 
       {/* `field` γιατί η ενέργεια κρατά όλο το πλάτος κάτω από το κύριο κουμπί, όπως πριν.
           Το `.auth-hov` έφυγε μαζί με το στυλ: την αιώρηση τη δίνει πλέον το
