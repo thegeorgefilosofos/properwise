@@ -81,7 +81,7 @@ export function annualIncomeForTax(i: TaxIncomeInput): TaxIncome {
   }
   const yi = yieldIncome(fi);
   if (yi.basis === 'lease' && i.leases?.length) {
-    return { annual: leaseYearIncome({ rents: i.rents, leases: i.leases, year: i.year }), basis: 'lease', estimated: yi.estimated };
+    return { annual: leaseYearIncome({ rents: i.rents, leases: i.leases, year: i.year }), basis: 'lease', estimated: yi.estimated || i.leases.some(l => l.held) };
   }
   if (yi.basis !== 'none') return { annual: yi.annual, basis: yi.basis, estimated: yi.estimated };
   const target = Number(i.targetMonthly) || 0;

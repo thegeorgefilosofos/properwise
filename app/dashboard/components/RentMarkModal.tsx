@@ -37,7 +37,8 @@ export default function RentMarkModal({ title, owed, declaredAt, methods, onClos
       {value > 0 && rest > 0 && <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>{W ? W.partialRest(fe(rest)) : `Μένουν απλήρωτα ${fe(rest)}.`}</div>}
       <DatePicker label={W ? W.paidDate : 'Ημερομηνία πληρωμής'} value={date} onChange={setDate} />
       <CustomSelect label={W ? W.method : 'Τρόπος πληρωμής'} value={method} onChange={v => setMethod(v as PayMethod)} options={methods} />
-      <TextInput label={W ? W.receiptLink : 'Σύνδεσμος απόδειξης (προαιρετικό)'} value={receipt} onChange={setReceipt} placeholder="https://…" />
+      {/* Η μερική πληρωμή δεν κρατά σύνδεσμο: καλύτερα να μη ζητηθεί παρά να χαθεί. */}
+      {rest <= 0 && <TextInput label={W ? W.receiptLink : 'Σύνδεσμος απόδειξης (προαιρετικό)'} value={receipt} onChange={setReceipt} placeholder="https://…" />}
     </Modal>
   );
 }

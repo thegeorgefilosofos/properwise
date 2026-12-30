@@ -391,6 +391,7 @@ export const TENANTS_EN = {
     partialSaved: (rest: string) => `Recorded. ${rest} left to pay`,
     partial: 'partial payment',
     rest: 'balance',
+    splitMonth: (rest: string) => `Part of this month is already paid. ${rest} is left: enter up to that amount.`,
     monthPaid: 'This month is already paid. To change it, undo the payment first.',
     notReceivedAsk: 'The payment didn’t arrive? The installment goes back to owed, for the tenant too.',
     stale: (n: number, target: string, split: string) => `${count(n, 'pending installment doesn’t', 'pending installments don’t')} match the current amount (${target}${split}).`,

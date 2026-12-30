@@ -665,6 +665,11 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
     }
     if(!await sv('Η αναίρεση δεν αποθηκεύτηκε','undoNotSaved', rentStore.markUnpaid(supabase,p.id))) return; await setRentDueOccurrencePaid(supabase,tenant.id,propertyId,p.period_year,p.period_month,false); onRefresh(); };
 
+  // Η διαγραφή μερικής πληρωμής γυρίζει το ποσό στο υπόλοιπο: σκέτο σβήσιμο θα μίκραινε το μίσθωμα του μήνα.
+  const removePay=async(p:RentPayment)=>{
+    if((p.part??0)>0){ const { data,error }=await rentStore.undoPartial(supabase,p.id); if(error||data===true) return { data:null,error }; }
+    return rentStore.remove(supabase,p.id);
+  };
   const savePay=async()=>{
     // Ήταν ΠΡΑΣΙΝΟ ενώ πρόκειται για σφάλμα επικύρωσης — το παλιό banner είχε έναν
     // μόνο τόνο για τα πάντα. Τώρα ο τόνος λέει την αλήθεια.
@@ -672,6 +677,11 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
     if(!(entered>0)){notify(W?W.fillAmount:'Συμπλήρωσε ποσό',{tone:'warning'});return;}
     // Ο ΜΗΝΑΣ ΕΧΕΙ ΗΔΗ ΔΟΣΗ: λιγότερα από όσα οφείλονται είναι μερική πληρωμή, όχι νέα τιμή της δόσης.
     const owed=payments.find(p=>p.period_year===payF.period_year&&p.period_month===payF.period_month&&!p.paid);
+    // ΧΩΡΙΣΜΕΝΟΣ ΜΗΝΑΣ: η εγγραφή από κάτω θα έγραφε πάνω στο υπόλοιπο και ο μήνας θα έβγαινε μεγαλύτερος.
+    if(owed&&payments.some(p=>p.period_year===payF.period_year&&p.period_month===payF.period_month&&p.id!==owed.id)){
+      if(!payF.paid||entered>owed.amount){ notify((W??RENT_WORDS).splitMonth(fmt(owed.amount)),{tone:'warning'}); return; }
+      if(entered===owed.amount){ setBusy(true); await doMarkPaid(owed,payF.method,'',payF.paid_date||todayISO()); setBusy(false); setAddOpen(false); return; }
+    }
     if(payF.paid&&owed&&entered<owed.amount){
       setBusy(true); const done=await doPartial(owed,entered,payF.method,payF.paid_date||todayISO(),payF.notes||null); setBusy(false);
       if(done) setAddOpen(false);
@@ -1056,7 +1066,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
                           ΤΗΛΕΦΩΝΟ. Οποιος ιδιοκτήτης είχε μόνο το email του μισθωτή
                           του δεν είχε ΚΑΝΕΝΑΝ τρόπο να στείλει υπενθύμιση από εδώ. */}
                       {tenant.email&&(p.paid||canCollect)&&<a href={`mailto:${tenant.email}?subject=${encodeURIComponent(rentSubject(periodGen(p)))}&body=${encodeURIComponent(p.paid?receiptText(p):reminderText(p))}`} style={{ ...s.btnGhost, padding:'6px 10px', fontSize: 'var(--fs-xs)', textDecoration:'none' }}>{W?W.email:'Ηλεκτρονικό ταχυδρομείο'}</a>}
-                      <button style={s.btnDng} onClick={async()=>{if(!(await (E&&W?confirmDialog(E.ask(W.delAsk,W.del,true)):confirmDialog('Διαγραφή πληρωμής;',{tone:'negative',confirmLabel:'Διαγραφή'}))))return;if(await sv('Η πληρωμή δεν διαγράφηκε','paymentNotDeleted',rentStore.remove(supabase,p.id)))onRefresh();}}>{W?W.del:'Διαγραφή'}</button>
+                      <button style={s.btnDng} onClick={async()=>{if(!(await (E&&W?confirmDialog(E.ask(W.delAsk,W.del,true)):confirmDialog('Διαγραφή πληρωμής;',{tone:'negative',confirmLabel:'Διαγραφή'}))))return;if(await sv('Η πληρωμή δεν διαγράφηκε','paymentNotDeleted',removePay(p)))onRefresh();}}>{W?W.del:'Διαγραφή'}</button>
                     </div>
                   </td>
                 </tr>

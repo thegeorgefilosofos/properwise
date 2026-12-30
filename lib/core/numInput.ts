@@ -76,7 +76,8 @@ function ungroup(raw: string, kind: 'number' | 'money'): string | null {
   const after = t.slice(cut + 1);
   const twice = t.indexOf(sign) !== cut;
   const both = t.includes('.') && t.includes(',');
-  const groups = after.length === 3 && Number(int) > 0 && !both && (sign === '.' || kind === 'money');
+  // «1250,500» δεν είναι ενάμισι εκατομμύριο: πριν από χιλιάδες στέκουν το πολύ τρία ψηφία.
+  const groups = after.length === 3 && int.length <= 3 && Number(int) > 0 && !both && (sign === '.' || kind === 'money');
   return twice || groups ? int + after : `${int}.${after}`;
 }
 

@@ -22,6 +22,12 @@ export interface LeaseSpan {
   start?: string | null;
   /** ISO. Χωρίς λήξη, ως τον Δεκέμβριο. */
   end?: string | null;
+  /** Ο ενοικιαστής: οι δόσεις του κρίνουν τους δικούς του μήνες, όχι του συγκατοίκου. */
+  id?: string | null;
+  /** Πόσους μήνες καλύπτει μία δόση (lib/rent/frequency.ts). */
+  step?: number;
+  /** Το συμβόλαιο έληξε και ο ενοικιαστής μένει: τα έσοδα είναι εκτίμηση. */
+  held?: boolean;
 }
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})/;
@@ -52,25 +58,34 @@ export function leaseMonthsOf(l: LeaseSpan, year: number): number[] {
   return out;
 }
 
-/** Το μίσθωμα που αναλογεί στο έτος, όλου του ακινήτου. */
+/**
+ * Το μίσθωμα που αναλογεί στο έτος, όλου του ακινήτου.
+ *
+ * Η ΔΟΣΗ ΑΝΗΚΕΙ ΟΛΟΚΛΗΡΗ ΣΤΟ ΕΤΟΣ ΤΗΣ, όπως στο Ε2. Τριμηνιαία από 01/11 έχει δόσεις
+ * Φεβρουάριο, Μάιο, Αύγουστο, Νοέμβριο: ο Ιανουάριος μέτρησε ήδη στο προηγούμενο έτος
+ * με τη δόση του Νοεμβρίου. Γι' αυτό συμπληρώνονται ΔΟΣΕΙΣ που λείπουν, όχι μήνες.
+ */
 export function leaseYearIncome(i: { rents: readonly IncomeRent[]; leases: readonly LeaseSpan[]; year: number }): number {
   const rents = i.rents.filter(r => (r.period_year ?? i.year) === i.year);
   const monthOf = (r: IncomeRent) => Number(r.period_month) || 0;
-  const step = instalmentStep(rents.map(monthOf));
-  const covered = new Set<number>();
-  let sum = 0;
-  for (const r of rents) {
-    const amount = rentIncomeOf(r);
-    sum += amount;
-    // Μία μόνο τριμηνιαία δόση στο έτος δεν δείχνει βήμα: το λέει το ποσό της.
-    const times = i.leases.map(l => amount / l.monthly).find(k => Math.abs(k - 2) < 0.01 || Math.abs(k - 3) < 0.01);
-    const span = Math.max(step, times ? Math.round(times) : 1);
-    const m = monthOf(r);
-    if (m >= 1) for (let k = m; k < m + span && k <= 12; k++) covered.add(k);
-  }
+  const seen = instalmentStep(rents.map(monthOf));
+  let sum = rents.reduce((t, r) => t + rentIncomeOf(r), 0);
   for (const l of i.leases) {
     if (!(l.monthly > 0)) continue;
-    sum += l.monthly * leaseMonthsOf(l, i.year).filter(m => !covered.has(m)).length;
+    const step = l.step ?? 1;
+    const covered = new Set<number>();
+    for (const r of rents) {
+      if (l.id && r.tenant_id && r.tenant_id !== l.id) continue;
+      // Πόσους μήνες πιάνει: το λέει η συχνότητα ή, αν άλλαξε στο μεταξύ, το ποσό της.
+      const times = Math.round(rentIncomeOf(r) / l.monthly * 100) / 100;
+      const span = Math.max(l.step ?? seen, times === 2 || times === 3 ? times : 1);
+      const m = monthOf(r);
+      if (m >= 1) for (let k = m; k < m + span && k <= 12; k++) covered.add(k);
+    }
+    const s = DAY.exec(l.start ?? '');
+    const first = s ? Number(s[2]) - 1 : 0;
+    const starts = leaseMonthsOf(l, i.year).filter(m => ((m - 1 - first) % step + step) % step === 0);
+    sum += l.monthly * step * starts.filter(m => !covered.has(m)).length;
   }
   return roundHalfUp(sum, 2);
 }

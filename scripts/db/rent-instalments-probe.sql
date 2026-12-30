@@ -53,6 +53,32 @@ begin
   if r.period_month <> 1 or r.due_date <> date '2027-01-15' or r.amount <> 700 then raise exception 'ΔΟΣΕΙΣ: η πρώτη δόση λήγει πριν από την έναρξη: %', r; end if;
   if private.last_lease_month('2023-10-01', '2026-10-01') <> date '2026-09-01' or private.last_lease_month('2024-12-15', '2026-12-14') <> date '2026-11-01'
      or private.last_lease_month('2023-10-01', '2026-09-30') <> date '2026-09-01' then raise exception 'ΔΟΣΕΙΣ: μία παραπάνω στο τέλος της μίσθωσης'; end if;
+  -- Η ΣΕΙΡΑ ΣΥΝΕΧΙΖΕΤΑΙ, ΔΕΝ ΜΑΝΤΕΥΕΤΑΙ (20261230239000).
+  declare h uuid; i uuid; j uuid; k uuid; l uuid;
+  begin
+    -- Χωρίς καμία δόση από το 2023: μία μόνη θα έσβηνε την εκτίμηση του Ε2.
+    insert into public.tenants(user_id, property_id, full_name, monthly_rent, lease_start) values (u, pr, 'Η', 500, '2023-01-01') returning id into h;
+    -- Τελευταία τον Ιανουάριο του 2025: όχι είκοσι τρεις οφειλές σε μία νύχτα.
+    insert into public.tenants(user_id, property_id, full_name, monthly_rent, lease_start) values (u, pr, 'Θ', 500, '2024-01-01') returning id into i;
+    insert into public.rent_payments(tenant_id, property_id, user_id, period_year, period_month, amount, paid) values (i, pr, u, 2025, 1, 500, true);
+    -- Προπληρωμένος Μάρτιος: ο Ιανουάριος και ο Φεβρουάριος βγαίνουν κανονικά.
+    insert into public.tenants(user_id, property_id, full_name, monthly_rent, lease_start) values (u, pr, 'Ι', 500, '2024-01-01') returning id into j;
+    insert into public.rent_payments(tenant_id, property_id, user_id, period_year, period_month, amount, paid) values (j, pr, u, 2026, 12, 500, true), (j, pr, u, 2027, 3, 500, true);
+    -- Ποσό που δεν χωρά: παραλείπεται μόνο αυτός.
+    insert into public.tenants(user_id, property_id, full_name, monthly_rent, lease_start, payment_frequency) values (u, pr, 'Κ', 99999999, '2027-02-01', 'quarterly') returning id into k;
+    insert into public.tenants(user_id, property_id, full_name, monthly_rent, lease_start) values (u, pr, 'Λ', 450, '2027-02-01') returning id into l;
+    perform private.generate_rent_instalments('2027-02-01');
+    if exists (select 1 from public.rent_payments where tenant_id in (h, k)) or (select count(*) from public.rent_payments where tenant_id = i) <> 1 then raise exception 'ΔΟΣΕΙΣ: γράφτηκε δόση χωρίς συνέχεια'; end if;
+    if (select string_agg(period_month::text, ',' order by period_year, period_month) from public.rent_payments where tenant_id = j) <> '12,1,2,3' then raise exception 'ΔΟΣΕΙΣ: η προπληρωμή σταμάτησε τους ενδιάμεσους'; end if;
+    if (select count(*) from public.rent_payments where tenant_id = l) <> 1 then raise exception 'ΔΟΣΕΙΣ: ένα κακό ποσό σταμάτησε τους υπόλοιπους'; end if;
+    -- Χαρισμένο ενοίκιο: σβήνει και δεν ξαναγεννιέται, ούτε του τρέχοντος μήνα. Ο επόμενος βγαίνει.
+    delete from public.rent_payments where tenant_id = l;
+    perform private.generate_rent_instalments('2027-02-02');
+    if exists (select 1 from public.rent_payments where tenant_id = l) then raise exception 'ΔΟΣΕΙΣ: η σβησμένη ξαναγεννήθηκε'; end if;
+    perform private.generate_rent_instalments('2027-03-01');
+    if (select max(period_month) from public.rent_payments where tenant_id = l) <> 3 then raise exception 'ΔΟΣΕΙΣ: μετά τη σβησμένη σταμάτησαν όλες'; end if;
+    delete from public.rent_payments where period_year = 2027 and period_month in (2, 3) and tenant_id in (a, b, f);
+  end;
   if has_function_privilege('authenticated', 'private.generate_rent_instalments(date)', 'execute') then
     raise exception 'ΑΝΟΙΧΤΗ ΠΟΡΤΑ: ο πελάτης γεννά δόσεις για όλους';
   end if;

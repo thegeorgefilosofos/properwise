@@ -320,8 +320,8 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   type ExpenseRow  = Pick<ExpensesRow, 'id'|'bill_id'|'paid'|'date'|'amount'|'category'|'expense_group'|'description'|'supplier_country'|'supply'|'supplier_afm'|'paid_by'|'share_percent'|'store_vendor'|'vat_amount'>
   // Το `base_rent` χωρίζει το μίσθωμα από τις υπηρεσίες της ίδιας δόσης: ο φόρος
   // μετρά μόνο το πρώτο (lib/rent/split.ts).
-  type RentRow     = Pick<RentPaymentsRow, 'period_year'|'period_month'|'amount'|'base_rent'|'services_charge'|'paid'|'paid_date'|'due_date'|'method'>
-  type PortfolioRentRow = RentRow & Pick<RentPaymentsRow, 'property_id'>
+  type RentRow     = Pick<RentPaymentsRow, 'id'|'period_year'|'period_month'|'amount'|'base_rent'|'services_charge'|'paid'|'paid_date'|'due_date'|'method'>
+  type PortfolioRentRow = Omit<RentRow, 'id'> & Pick<RentPaymentsRow, 'property_id'>
   type StayRow     = TaxStay & Pick<ClientStaysRow, 'id'|'channel'|'declared_at'>
   type PortfolioStayRow = StayRow & Pick<ClientStaysRow, 'property_id'>
   // Το `year_built` και το `floor` υπάρχουν στην καρτέλα του ακινήτου αλλά δεν
@@ -374,7 +374,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
         expenseStore.ledgerWithError<ExpenseRow>(supabase,propertyId,{ columns:'id,bill_id,paid,date,amount,category,expense_group,description,supplier_country,supply,supplier_afm,paid_by,share_percent,store_vendor,vat_amount' }),
         // Ο ΤΡΟΠΟΣ ΠΛΗΡΩΜΗΣ ΕΙΝΑΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ, ΟΧΙ ΔΙΑΚΟΣΜΗΤΙΚΟ: από
         // αυτόν κρίνεται η τεκμαρτή έκπτωση 5%. Μία στήλη παραπάνω στο ίδιο ερώτημα.
-        rentStore.ofPropertyWithError<RentRow>(supabase,propertyId,`${rentStore.LEDGER_COLUMNS},base_rent,services_charge,method`,userId),
+        rentStore.ofPropertyWithError<RentRow>(supabase,propertyId,`id,${rentStore.LEDGER_COLUMNS},base_rent,services_charge,method`,userId),
         stayStore.ofPropertyWithError<StayRow>(supabase,propertyId,`id,${stayStore.ACCOUNTING_COLUMNS}`,userId),
         loanStore.ofPropertyWithError(supabase,propertyId,userId),
         properties.oneWithError<PropRow>(supabase, propertyId, 'id,name,address,rental_mode,status_detail,enfia,sqm,value,obj_value,year_built,floor,purchase_price,purchase_date,prop_type,ownership,postal_code', userId),
@@ -862,8 +862,8 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
 
   const recon = useMemo(()=>{
     const yr = rent.filter(p=>p.period_year===year)
-    const expected:Expected[] = yr.map(p=>({ id:`${p.period_year}-${p.period_month}`, date:p.due_date||`${p.period_year}-${String(p.period_month).padStart(2,'0')}-01`, amount:p.amount||0, label:`${MONTHS_SHORT[(p.period_month||1)-1]} ${p.period_year}` }))
-    const actual:Actual[] = yr.filter(p=>p.paid).map(p=>({ refId:`${p.period_year}-${p.period_month}`, date:p.paid_date||'', amount:p.amount||0, paid:true }))
+    const expected:Expected[] = yr.map(p=>({ id:p.id, date:p.due_date||`${p.period_year}-${String(p.period_month).padStart(2,'0')}-01`, amount:p.amount||0, label:`${MONTHS_SHORT[(p.period_month||1)-1]} ${p.period_year}` }))
+    const actual:Actual[] = yr.filter(p=>p.paid).map(p=>({ refId:p.id, date:p.paid_date||'', amount:p.amount||0, paid:true }))
     return reconcile(expected, actual, todayAthens())
   },[rent,year])
   const rs = useMemo(()=>reconSummary(recon),[recon])

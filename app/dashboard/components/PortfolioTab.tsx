@@ -426,6 +426,9 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
   // το διαμέρισμα με δώδεκα. Η πληρότητα του συνόλου είναι Σνύχτες / Σημέρες,
   // σε ακέραιο ποσοστό (lib/stays/occupancy.ts, `fpWhole`).
   const avgOcc = portfolioOccupancy(shortRows);
+  // ΠΕΝΤΕ ΠΛΑΚΙΔΙΑ ΑΦΗΝΟΥΝ ΕΝΑ ΜΟΝΟ ΤΟΥ. Με πληρότητα και ανείσπρακτα μαζί, οι ανεξόφλητες
+  // γράφονται κάτω από τις δαπάνες, όπου ανήκουν: δύο γεμάτες σειρές, καμία τρίτη.
+  const foldOwed = totalUncollected > 0 && totalOwed > 0 && avgOcc != null;
   // Πόσα ακίνητα δείχνουν εκτίμηση αντί για καταγεγραμμένη είσπραξη.
   const estimatedRows = rows.filter(r => r.revenueEstimated);
 
@@ -678,9 +681,9 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
             <span className="tn-sum-name">{PO ? PO.income : 'Έσοδα'}</span>
             <span className="pf-sum-line"><span className="tn-sum-val">{eur(totalRevenue)}</span><small className={'pf-sum-note' + (estimatedRows.length ? '' : ' pf-opt')}>{estimatedRows.length ? (PO ? PO.withAnEstimate(estimatedRows.length, estimatedRows.length === 1 ? 'property' : 'properties') : `${estimatedRows.length} ${estimatedRows.length === 1 ? 'ακίνητο' : 'ακίνητα'} με εκτίμηση`) : (PO ? PO.rentReceivedAndStays : 'εισπράξεις και διαμονές')}</small></span>
           </div>
-          <div className="tn-sum-row">
+          <div className="tn-sum-row" data-tone={foldOwed ? 'warning' : undefined}>
             <span className="tn-sum-name">{PO ? PO.expenses : 'Δαπάνες'}</span>
-            <span className="pf-sum-line"><span className="tn-sum-val">{eur(totalExpenses)}</span><small className="pf-sum-note pf-opt">{PO ? PO.toDate : 'ως σήμερα'}</small></span>
+            <span className="pf-sum-line"><span className="tn-sum-val">{eur(totalExpenses)}</span><small className={'pf-sum-note' + (foldOwed ? '' : ' pf-opt')}>{foldOwed ? `${PO ? PO.unpaid : UNPAID_LABEL} ${eur(totalOwed)}` : PO ? PO.toDate : 'ως σήμερα'}</small></span>
           </div>
           {avgOcc != null && (
             // ΤΙ ΜΕΤΡΑ ΤΟ ΠΟΣΟΣΤΟ, ΣΤΗΝ ΕΤΙΚΕΤΑ (εύρημα 17). Σκέτο «Πληρότητα» δίπλα
@@ -701,10 +704,12 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
               της καρτέλας των εργασιών· εδώ μετρούσε κυρίως απλήρωτους λογαριασμούς
               («934 · 68.400,00€ ανοιχτά»). Το ποσό είναι ο αριθμός, γιατί αυτό κρίνει
               τι κάνεις σήμερα· από κάτω, σε πόσα ακίνητα. */}
+          {!foldOwed && (totalOwed > 0 || totalUncollected <= 0) && (
           <div className="tn-sum-row" data-tone={totalOwed > 0 ? 'warning' : undefined}>
             <span className="tn-sum-name">{PO ? PO.unpaid : UNPAID_LABEL}</span>
             <span className="pf-sum-line"><span className="tn-sum-val">{eur(totalOwed)}</span><small className={'pf-sum-note' + (totalOwed > 0 ? '' : ' pf-opt')}>{totalOwed > 0 ? (PO ? PO.across(owingProps, owingProps === 1 ? 'property' : 'properties') : `σε ${owingProps} ${owingProps === 1 ? 'ακίνητο' : 'ακίνητα'}`) : (PO ? PO.nothingOutstanding : 'κανένα ανοιχτό ποσό')}</small></span>
           </div>
+          )}
         </div>
       </section>
 
@@ -887,12 +892,11 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
                   <span>
                     {`${uncollectedLabel} `}
                     <span style={{ fontFamily: T.font.num, fontWeight: 600, color: 'var(--warning-on-container)', fontVariantNumeric: 'tabular-nums' }}>{eur(r.uncollected)}</span>
-                    {r.owed > 0 && ' · '}
                   </span>
                 )}
                 {r.owed > 0 && (
-                  <span title={(PO ? PO.unpaidCount2(r.unpaid, r.unpaid === 1 ? 'unpaid' : 'unpaid', eur(r.owed)) : `${r.unpaid} ${r.unpaid === 1 ? 'ανεξόφλητη' : 'ανεξόφλητες'}, ${eur(r.owed)}`)}>
-                    {`${PO ? PO.unpaid : UNPAID_LABEL} `}
+                  <span className={r.uncollected > 0 ? 'pf-card-more' : undefined} title={(PO ? PO.unpaidCount2(r.unpaid, r.unpaid === 1 ? 'unpaid' : 'unpaid', eur(r.owed)) : `${r.unpaid} ${r.unpaid === 1 ? 'ανεξόφλητη' : 'ανεξόφλητες'}, ${eur(r.owed)}`)}>
+                    {`${r.uncollected > 0 ? ' · ' : ''}${PO ? PO.unpaid : UNPAID_LABEL} `}
                     <span style={{ fontFamily: T.font.num, fontWeight: 600, color: 'var(--warning-on-container)', fontVariantNumeric: 'tabular-nums' }}>{eur(r.owed)}</span>
                   </span>
                 )}
