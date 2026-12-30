@@ -31,7 +31,10 @@ import type { ScannedDoc } from '@/lib/billing/documents';
 const SCAN_LABEL = 'Συμπλήρωσε από φωτογραφία';
 const SCAN_HINT = 'Διαβάζει τα στοιχεία και γεμίζει τη φόρμα. Δεν καταχωρεί τίποτα μόνο του.';
 
-export default function ScanButton({ label = SCAN_LABEL, hint = SCAN_HINT, onExtract }: { label?: string; hint?: string; onExtract: (doc: ScannedDoc) => void }) {
+/** Οι λέξεις του κουμπιού στα αγγλικά, από το λεξικό της οθόνης που το ανοίγει. */
+export type ScanButtonWords = { busy: string; big: (mb: number) => string; unread: string };
+
+export default function ScanButton({ label = SCAN_LABEL, hint = SCAN_HINT, words: w, onExtract }: { label?: string; hint?: string; words?: ScanButtonWords; onExtract: (doc: ScannedDoc) => void }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -43,6 +46,7 @@ export default function ScanButton({ label = SCAN_LABEL, hint = SCAN_HINT, onExt
     if (r.doc) onExtract(r.doc);
     // Το όριο από τη σάρωση (ήταν «10MB» με το χέρι, η σάρωση κόβει στα 8) και
     // ο λόγος όταν ο τύπος δεν διαβάζεται, όχι «δεν διάβασα καθαρά».
+    else if (w) setErr(r.error === 'big' ? w.big(MAX_SCAN_MB) : w.unread);
     else setErr(r.error === 'big' ? `Πολύ μεγάλο αρχείο (όριο ${MAX_SCAN_MB} MB).` : r.error === 'format' ? (r.errorText || 'Αυτός ο τύπος αρχείου δεν διαβάζεται.') : r.error === 'quota' ? (r.errorText || SAY.scanQuotaSpent) : r.error === 'key_missing' ? 'Η αυτόματη ανάγνωση δεν είναι ενεργή.' : 'Δεν διάβασα καθαρά το έγγραφο. Δοκίμασε καθαρότερη φωτογραφία ή PDF.');
   };
 
@@ -55,7 +59,7 @@ export default function ScanButton({ label = SCAN_LABEL, hint = SCAN_HINT, onExt
           είναι η φωτογραφική μηχανή, όπως σε κάθε «Σάρωση» της εφαρμογής. */}
       <Btn variant="secondary" onClick={() => ref.current?.click()} disabled={busy}>
         {busy
-          ? <><span className="live-dot" style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--accent)', display: 'inline-block' }} />Ανάγνωση…</>
+          ? <><span className="live-dot" style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--accent)', display: 'inline-block' }} />{w ? w.busy : 'Ανάγνωση…'}</>
           : <><svg aria-hidden="true" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>{label}</>}
       </Btn>
       {hint && !busy && !err && <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.4 }}>{hint}</span>}
