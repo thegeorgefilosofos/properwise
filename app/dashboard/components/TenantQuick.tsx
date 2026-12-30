@@ -25,7 +25,8 @@ import type { WizardEn } from '@/lib/i18n/en/app/wizard';
 import { DatePicker } from './UIComponents';
 import { blank, tenantDefaults, tenantFormProblem, tenantRow, formDueDay } from './TabTenantTypes';
 import { calcEnd, leaseTermOf, LEASE_CATEGORY_LABELS, type LeaseCategory } from './TabTenantHelpers';
-import { afterTenantSaved, markPastPaid } from './tenantSaved';
+import { afterTenantSaved, applyRentSteps, markPastPaid } from './tenantSaved';
+import type { RentStep } from '@/lib/tenant/leaseDraft';
 import { Field, groupLabelStyle, inputStyle, labelStyle, onBlur, onFocus } from './wizardFields';
 
 export const TENANT_NEEDS_DPA = 'Για τα στοιχεία του ενοικιαστή χρειάζεται αποδοχή της σύμβασης επεξεργασίας.';
@@ -41,13 +42,15 @@ const tenantLabelOf = (id: string) => TENANT_FIELDS.find(f => f.id === id)?.labe
 export interface TenantDraft { tenantName: string; leaseStart: string; leaseEnd: string; leaseCategory: LeaseCategory | '' }
 export type TenantForm = ReturnType<typeof blank>;
 
-export function useTenantFields({ propType, rent, start, onTyped, rentField, more }: {
+export function useTenantFields({ propType, rent, start, onTyped, rentField, extraFields, more }: {
   propType: string | null | undefined; rent: number | null; start?: Partial<TenantDraft>;
   /** Σε κάθε αλλαγή: ο γονιός καθαρίζει το σφάλμα του. */
   onTyped: () => void;
   /** Το πεδίο του ενοικίου, όταν το παράθυρο δεν το έχει ήδη αλλού. */
   rentField?: ReactNode;
-  /** Ό,τι άλλο διάβασε το μισθωτήριο (ΑΦΜ, εγγύηση, ημέρα πληρωμής): γράφεται μαζί. */
+  /** Τα πεδία που ανοίγουν μετά την ανάγνωση μισθωτηρίου, κάτω από τις ημερομηνίες. */
+  extraFields?: ReactNode;
+  /** Οι τιμές τους (ΑΦΜ, εγγύηση, ημέρα πληρωμής) και οι σημειώσεις: γράφονται μαζί. */
   more?: Partial<TenantForm>;
 }) {
   const W = useAppEn('wizard');
@@ -65,7 +68,7 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, mor
   const known = tenantDefaults({ propType, status: 'rent_long' }).lease_category;
   const category = leaseCategory || known || '';
   const typed = !!(tenantName.trim() || leaseStart || leaseEnd || leaseCategory);
-  const preview = tenantPreview({ start: leaseStart, end: leaseEnd, rent, today: athensToday() });
+  const preview = tenantPreview({ start: leaseStart, end: leaseEnd, rent, today: athensToday(), dueDay: Number(more?.rent_due_day) || undefined });
 
   // Η φόρμα της καρτέλας «Ενοικιαστές» (`blank`) με ό,τι ξέρει ήδη το ακίνητο και τα στοιχεία από
   // εδώ. Η διάρκεια βγάζει ακριβώς τη λήξη που γράφτηκε (`leaseTermOf`).
@@ -129,12 +132,14 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, mor
           </div>
         )}
         {endSuggested && <p className="wiz-tenant-note">{W ? W.tenant.minYears(CIVIL_LEASE.residentialMinYears) : `Λήξη στα ${CIVIL_LEASE.residentialMinYears}\u00a0έτη, το ελάχιστο για κατοικία.`}</p>}
+        {extraFields}
       </div>
       {preview.past && typed && (
         <div role="group" aria-labelledby={paidId} className="wiz-tenant-ask">
           <div id={paidId} style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)' }}>{paidQ}</div>
           <Segmented fill label={paidQ} value={pastPaid === null ? '' : pastPaid ? 'yes' : 'no'}
             onChange={v => { setPastPaid(v === 'yes'); onTyped(); }} options={[{ value: 'yes', label: W ? W.tenant.paidYes : 'Ναι, όλα' }, { value: 'no', label: W ? W.tenant.paidNo : 'Όχι όλα' }]} />
+          {pastPaid === false && <p className="wiz-tenant-note">{W ? W.tenant.paidNoHint : 'Μετά την αποθήκευση σημειώνεις ποια έχουν πληρωθεί.'}</p>}
         </div>
       )}
       {preview.next && rent !== null && tenantName.trim() && (
@@ -166,7 +171,7 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, mor
  * πίσω μετά την εγγραφή λέγεται εδώ και δεν την ακυρώνει. Η αποδοχή της σύμβασης επιβεβαιώνεται
  * ακριβώς πριν από την εγγραφή (lib/legal/dpa.ts): όποιος τη ζήτησε ήδη δεν ξαναβλέπει παράθυρο.
  */
-export async function writeTenant(db: SupabaseClient, o: { propertyId: string; userId: string; form: TenantForm; pastPaid: boolean; W: WizardEn | null }):
+export async function writeTenant(db: SupabaseClient, o: { propertyId: string; userId: string; form: TenantForm; pastPaid: boolean; W: WizardEn | null; /** Ενοίκιο που αλλάζει μέσα στη μίσθωση (lib/tenant/leaseDraft.ts). */ steps?: RentStep[] }):
   Promise<{ id: string | null; needsDpa?: boolean; error?: { message?: string } }> {
   const { propertyId, userId, form, W } = o;
   if (!(await ensureDpa(db))) return { id: null, needsDpa: true };
@@ -175,6 +180,8 @@ export async function writeTenant(db: SupabaseClient, o: { propertyId: string; u
   if (error || !id) return { id: null, error: error ?? undefined };
   const instErr = await afterTenantSaved(db, row, propertyId, userId, formDueDay(form));
   if (instErr) notifyError(W ? W.tenant.noInstalments(instErr) : `Ο ενοικιαστής αποθηκεύτηκε, αλλά οι δόσεις ενοικίου δεν δημιουργήθηκαν. ${instErr}`);
+  // Πρώτα τα ποσά, μετά το «πληρώθηκε»: η δόση του πρώτου έτους με το ποσό του πρώτου έτους.
+  else if (o.steps?.length && !(await applyRentSteps(db, id, o.steps, athensToday()))) notifyError(W ? W.tenant.stepsFailed : 'Ο ενοικιαστής αποθηκεύτηκε, αλλά οι αλλαγές του ενοικίου δεν γράφτηκαν. Έλεγξε τα ποσά στην καρτέλα του.');
   // Οι περασμένες δόσεις μίσθωσης που ήδη τρέχει: πληρωμένες στη λήξη τους μόνο αν το είπε ο χρήστης.
   else if (o.pastPaid && (await markPastPaid(db, id, athensToday())) === null) notifyError(W ? W.tenant.notMarked : 'Ο ενοικιαστής αποθηκεύτηκε, αλλά οι περασμένες πληρωμές δεν σημειώθηκαν.');
   return { id };

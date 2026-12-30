@@ -14,6 +14,8 @@ import { athensToday } from '@/lib/core/time';
 import { clearLeaseReminders, endLeaseReminders, moveDepositReturn, syncLeaseTermination, DEPOSIT_NOT_MOVED, REMINDERS_NOT_CLEARED, RENT_NOT_ENDED, TERMINATION_NOT_SAVED } from './leaseReminders';
 import { syncInstalments } from './rentInstalments';
 import * as rentStore from '@/lib/data/rent';
+import * as tenantStore from '@/lib/data/tenants';
+import { rentOn, stepsAfter, type RentStep } from '@/lib/tenant/leaseDraft';
 import type { Tenant } from './TabTenantTypes';
 
 type Db = Parameters<typeof syncTenantSchedule>[0];
@@ -35,6 +37,29 @@ export async function afterTenantSaved(
   const { error } = await syncInstalments(db, t, propertyId, userId);
   if (t.id) await syncTenantSchedule(db, t, propertyId, userId, 'save', { rentDueDay: dueDay });
   return error;
+}
+
+/**
+ * Ενοίκιο που αλλάζει μέσα στη μίσθωση. Οι περασμένες δόσεις γράφτηκαν με το
+ * σημερινό ποσό· εδώ παίρνουν το δικό τους, αλλιώς το Ε2 της χρονιάς βγαίνει λάθος.
+ * Η επόμενη αλλαγή γίνεται ραντεβού (`pending_rent`), που το τηρεί η νυχτερινή
+ * `apply_due_rent_adjustments`, όπως στην αναπροσαρμογή. `false` αν κάτι δεν γράφτηκε.
+ */
+export async function applyRentSteps(db: Db, tenantId: string, steps: readonly RentStep[], today: string): Promise<boolean> {
+  const next = stepsAfter(steps, today)[0];
+  if (next) {
+    const { error } = await tenantStore.update(db, tenantId, { pending_rent: next.rent, pending_rent_from: next.from });
+    if (error) return false;
+  }
+  const now = rentOn(steps, today);
+  const past = await rentStore.dueUnpaidOfTenant(db, tenantId, today);
+  if (past.error) return false;
+  const rows = past.rows.flatMap(r => {
+    const rent = rentOn(steps, r.due_date ?? today);
+    return rent === null || rent === now ? [] : [{ ...r, amount: rent, base_rent: rent }];
+  });
+  if (!rows.length) return true;
+  return !(await rentStore.upsertPeriods(db, rows)).error;
 }
 
 /** Οι δόσεις που έληξαν ως σήμερα γίνονται πληρωμένες στη λήξη τους. Επιστρέφει πόσες ή `null`. */

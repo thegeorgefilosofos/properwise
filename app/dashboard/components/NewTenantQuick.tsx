@@ -18,13 +18,16 @@ import { useAppEn } from '@/lib/i18n/appEn';
 import { TENANT_NEEDS_DPA, useTenantFields, writeTenant, type TenantForm } from './TenantQuick';
 import { Field, numInputStyle, onBlur, onFocus } from './wizardFields';
 import ScanButton from './ScanButton';
-import { leaseDraft } from '@/lib/tenant/leaseDraft';
+import { leaseDraft, mergeLease, stepsAfter, type LeaseDraft } from '@/lib/tenant/leaseDraft';
+import { LEASE_READ_EL, leaseNotes } from '@/lib/tenant/leaseWords';
+import { isValidAfm } from '@/lib/core/greek';
+import { athensToday } from '@/lib/core/time';
 
 const num = (s: string) => { const v = parseFloat(s.replace(',', '.')); return Number.isFinite(v) && v > 0 ? v : null; };
 
 export default function NewTenantQuick({ userId, property, onClose, onSaved, onFull }: {
   userId: string;
-  property: { id: string; name: string; prop_type?: string | null; target_rent?: number | null };
+  property: { id: string; name: string; prop_type?: string | null; target_rent?: number | null; atak?: string | null };
   onClose: () => void; onSaved: () => void;
   /** «Όλα τα στοιχεία»: η πλήρης φόρμα με ό,τι έχει ήδη γραφτεί. */
   onFull: (form: TenantForm) => void;
@@ -34,16 +37,44 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
   const [rent, setRent] = useState(property.target_rent && property.target_rent > 0 ? String(property.target_rent) : '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  /** Όσα διάβασε το μισθωτήριο και δεν έχουν πεδίο εδώ (ΑΦΜ, εγγύηση, ημέρα πληρωμής). */
-  const [more, setMore] = useState<Partial<TenantForm>>({});
+  /** Όσα διάβασε το μισθωτήριο: ανοίγουν τα πεδία τους κάτω από τις ημερομηνίες. */
+  const [paper, setPaper] = useState<LeaseDraft | null>(null);
+  const [extra, setExtra] = useState({ afm: '', deposit_amount: '', rent_due_day: '' });
   /** Τι έγινε με το χαρτί: διαβάστηκε, ή δεν ήταν μισθωτήριο. */
   const [read, setRead] = useState<'' | 'ok' | 'other'>('');
+  const R = W ? W.tenant.read : LEASE_READ_EL;
+  const today = athensToday();
+  // Οι αλλαγές ισχύουν όσο το ποσό είναι αυτό που διαβάστηκε: ό,τι γράψει ο χρήστης κερδίζει.
+  const steps = paper && rent === paper.rent ? paper.steps : [];
+  const coming = stepsAfter(steps, today);
+  const notes = paper ? leaseNotes(paper.others, coming.slice(1)) : '';
+  const more: Partial<TenantForm> = paper ? { ...extra, rent_due_day: extra.rent_due_day || '1', ...(notes ? { notes } : {}) } : {};
+  const put = (k: keyof typeof extra) => (e: { target: { value: string } }) => { setExtra(x => ({ ...x, [k]: e.target.value })); typed(); };
   const errorId = useId();
   const typed = () => setError('');
   // Στο τηλέφωνο το σφάλμα γράφεται κάτω από την άκρη της οθόνης: έρχεται μπροστά.
   const showError = (el: HTMLParagraphElement | null) => { el?.scrollIntoView({ block: 'nearest' }); };
   const lease = useTenantFields({
     propType: property.prop_type, rent: num(rent), onTyped: typed, more,
+    extraFields: paper && (
+      <>
+        <div style={{ gridColumn: '1 / -1' }}>
+          <Field label={R.afm}>
+            <input style={numInputStyle} inputMode="numeric" maxLength={9} autoComplete="off" value={extra.afm} onChange={put('afm')} onFocus={onFocus} onBlur={onBlur} />
+          </Field>
+          {paper.badAfm && !extra.afm && <p className="wiz-tenant-note" style={{ marginTop: 6 }}>{R.badAfm}</p>}
+        </div>
+        <Field label={R.deposit}>
+          <div className="wiz-suffix">
+            <input style={{ ...numInputStyle, paddingRight: 36 }} type="number" min={0} inputMode="decimal" value={extra.deposit_amount} onChange={put('deposit_amount')} onFocus={onFocus} onBlur={onBlur} />
+            <span aria-hidden>€</span>
+          </div>
+        </Field>
+        <Field label={R.dueDay}>
+          <input style={numInputStyle} type="number" min={1} max={28} inputMode="numeric" value={extra.rent_due_day} onChange={put('rent_due_day')} onFocus={onFocus} onBlur={onBlur} />
+        </Field>
+      </>
+    ),
     rentField: (
       <Field label={W ? W.tenant.rent : 'Μηνιαίο μίσθωμα'}>
         <div className="wiz-suffix">
@@ -55,15 +86,31 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
     ),
   });
 
+  // ΤΙ ΑΛΛΟ ΛΕΕΙ ΤΟ ΧΑΡΤΙ ΚΑΙ ΤΙ ΘΑ ΓΙΝΕΙ ΜΕ ΑΥΤΟ. Πρώτα ό,τι θέλει κίνηση.
+  const mine = (property.atak ?? '').replace(/\D/g, '');
+  const ended = lease.draft.leaseEnd;
+  const warn = [
+    paper?.atak && mine && paper.atak !== mine ? R.otherProperty(paper.atak) : '',
+    ended && ended < today ? R.expired(ended) : '',
+  ].filter(Boolean);
+  const said = [
+    coming[0] ? R.nextStep(coming[0]) : '',
+    coming.length > 1 ? R.laterSteps(coming.slice(1)) : '',
+    paper?.others.length ? R.others(paper.others) : '',
+    paper?.note ? R.note(paper.note) : '',
+  ].filter(Boolean);
+
   // ΤΟ ΜΙΣΘΩΤΗΡΙΟ ΓΕΜΙΖΕΙ ΤΗ ΦΟΡΜΑ (30/12/2026). Το όνομα, τα ποσά και οι ημερομηνίες
   // είναι ήδη γραμμένα στο χαρτί που έχει ο ιδιοκτήτης. Τίποτα δεν αποθηκεύεται πριν
   // το δει και πατήσει «Αποθήκευση».
   const fromLease = (doc: Parameters<typeof leaseDraft>[0]) => {
-    const d = leaseDraft(doc);
-    if (!d) { setRead('other'); return; }
+    const page = leaseDraft(doc, today, !!paper);
+    if (!page) { setRead('other'); return; }
+    const d = mergeLease(paper, page);
     lease.fill({ tenantName: d.name, leaseStart: d.start, leaseEnd: d.end });
     if (d.rent) setRent(d.rent);
-    setMore(d.more);
+    setPaper(d);
+    setExtra(x => ({ afm: d.more.afm || x.afm, deposit_amount: d.more.deposit_amount || x.deposit_amount, rent_due_day: d.more.rent_due_day || x.rent_due_day }));
     setRead('ok');
   };
 
@@ -72,10 +119,11 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
     const bad = !lease.draft.tenantName.trim() ? lease.problem()
       : !num(rent) ? (W ? W.tenant.needsRent : 'Γράψε το μηνιαίο μίσθωμα.')
       : !lease.leaseStart ? (W ? W.tenant.needsStart : 'Διάλεξε την έναρξη της μίσθωσης.')
+      : extra.afm && !isValidAfm(extra.afm) ? R.afmWrong
       : lease.problem();
     if (bad) { setError(bad); return; }
     setSaving(true); setError('');
-    const res = await writeTenant(supabase, { propertyId: property.id, userId, form: lease.form(), pastPaid: lease.pastPaid === true, W });
+    const res = await writeTenant(supabase, { propertyId: property.id, userId, form: lease.form(), pastPaid: lease.pastPaid === true, W, steps });
     setSaving(false);
     if (!res.id) {
       setError(res.needsDpa ? (W ? W.tenant.needsDpa : TENANT_NEEDS_DPA)
@@ -94,14 +142,20 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
       </>}>
       <form className="wiz-tenant" data-plain="" noValidate aria-describedby={error ? errorId : undefined} onSubmit={e => { e.preventDefault(); void save(); }}>
         <div style={{ marginBottom: 16 }}>
-          <ScanButton label={W ? W.tenant.scan : 'Συμπλήρωση από το μισθωτήριο'} words={W?.tenant.scanWords} onExtract={fromLease}
-            hint={read === 'ok' ? (W ? W.tenant.scanOk : 'Συμπληρώθηκε από το μισθωτήριο. Έλεγξέ το πριν το αποθηκεύσεις.')
+          <ScanButton label={paper ? R.page : W ? W.tenant.scan : 'Συμπλήρωση από το μισθωτήριο'} words={W?.tenant.scanWords} onExtract={fromLease}
+            hint={read === 'ok' ? (W ? W.tenant.scanOk : 'Συμπληρώθηκε από το μισθωτήριο. Έλεγξε κάθε πεδίο πριν την αποθήκευση.')
               : read === 'other' ? (W ? W.tenant.scanOther : 'Αυτό δεν μοιάζει με μισθωτήριο. Συμπλήρωσε τα τέσσερα στοιχεία εδώ.')
               : (W ? W.tenant.scanHint : 'Φωτογραφία ή PDF. Διαβάζεται με AI και το ελέγχεις πριν αποθηκευτεί.')} />
           {/* Ο αναγνώστης οθόνης ακούει ότι η φόρμα γέμισε. */}
           <span role="status" className="sr-only">{read === 'ok' ? (W ? W.tenant.scanOk : 'Συμπληρώθηκε από το μισθωτήριο.') : ''}</span>
         </div>
         {lease.fields}
+        {warn.length + said.length > 0 && (
+          <ul className="wiz-tenant-said">
+            {warn.map(t => <li key={t} data-warn="">{t}</li>)}
+            {said.map(t => <li key={t}>{t}</li>)}
+          </ul>
+        )}
         {error && <p key={error} ref={showError} id={errorId} role="alert" className="wiz-tenant-err">{error}</p>}
         {/* Το Enter σε πεδίο αποθηκεύει, όπως σε κάθε φόρμα. */}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
