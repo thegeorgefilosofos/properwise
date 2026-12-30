@@ -7,7 +7,7 @@ import { tenantScheduleRows } from '@/app/dashboard/components/TabTenantHelpers'
 
 let fail = 0, n = 0;
 const ok = (name: string, c: boolean) => { n++; if (!c) { fail++; console.error('✗ ' + name); } };
-const greek = /[Α-Ωα-ωά-ώ]/;
+const greek = /\p{Script=Greek}/u;
 
 // Κάθε γεγονός που γράφει η μίσθωση, από την ίδια τη συνάρτηση που τα φτιάχνει.
 const { events } = tenantScheduleRows({ id: 't1', full_name: 'Jane Doe', monthly_rent: 600, deposit_amount: 600, lease_start: '2026-01-01', lease_end: '2028-12-31' } as Parameters<typeof tenantScheduleRows>[0], 'p', 'u');

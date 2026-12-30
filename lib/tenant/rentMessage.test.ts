@@ -76,8 +76,8 @@ ok(!rentReminder({ ...base, portalUrl: null }).includes('πληρώνεται:')
 for (const text of [rentReminder({ ...base, portalUrl: URL_ }), rentRequest({ ...base, portalUrl: URL_ }), rentReceipt({ ...base, portalUrl: URL_ })]) {
   ok(!/αποδείξ/i.test(text), `καμία υπόσχεση για αποδείξεις: «${text}»`);
 }
-ok(rentRequest({ ...base, portalUrl: URL_ }).includes(URL_), 'και στο αίτημα πληρωμής');
-ok(rentReceipt({ ...base, portalUrl: URL_ }).includes(URL_), 'και στη λήψη');
+ok(rentRequest({ ...base, portalUrl: URL_ }).split(/\s+/).some(w => w === URL_), 'και στο αίτημα πληρωμής');
+ok(rentReceipt({ ...base, portalUrl: URL_ }).split(/\s+/).some(w => w === URL_), 'και στη λήψη');
 ok(!rentReceipt({ ...base, portalUrl: URL_ }).includes('οφείλεται'),
   'ΜΕΤΑ ΤΗΝ ΠΛΗΡΩΜΗ ΔΕΝ ΟΦΕΙΛΕΤΑΙ ΤΙΠΟΤΑ και το μήνυμα δεν το ζητά δεύτερη φορά');
 ok(rentReceipt({ ...base, portalUrl: URL_ }).includes('Η πύλη σου:'), 'η λήψη δείχνει την πύλη χωρίς οφειλή');
