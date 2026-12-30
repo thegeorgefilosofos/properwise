@@ -1,3 +1,4 @@
+import { GuideNext } from '../../odigos/GuideParts';
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
@@ -50,6 +51,7 @@ export default function Page() {
           <HubSection key={g.id} id={g.id} over={H.count(g.tools.length)} title={g.title} lede={g.lede}
             items={g.tools.map(item)} cta={H.cta} />
         ))}
+        <div style={{ marginTop: 'clamp(40px,5vw,60px)' }}><GuideNext guide={{ href: '/ergaleia' }} locale="en" entry="calculator" /></div>
       </main>
       <PublicFooter locale="en" entry="calculator" />
     </div>

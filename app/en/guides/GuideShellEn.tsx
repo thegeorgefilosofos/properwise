@@ -15,7 +15,7 @@ import { topicEn } from '@/lib/i18n/en/topics';
 import { ruleRows, distinctSources } from '../../thema/rules';
 import { ruleSourceEn } from '@/lib/i18n/en/rules';
 import { shareImage, type ShareSlug } from '../../og/share';
-import { GuideCta, GuideH2, ReadingRail, type GlanceFact } from '../../odigos/GuideParts';
+import { GuideCta, GuideH2, GuideNext, ReadingRail, type GlanceFact } from '../../odigos/GuideParts';
 import { refsOnly } from '@/components/Hyphen';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -64,12 +64,10 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
   const related = relatedGuides(guide, LISTED_GUIDES.length)
     .flatMap(g => en.filter(x => x.el === g.href))
     .slice(0, RELATED_MAX);
-  // ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ ΜΕΤΑ ΤΗΝ ΠΡΩΤΗ ΑΠΑΝΤΗΣΗ (22/12/2026). Στα αγγλικά το 82%
-  // έφευγε από την πρώτη σελίδα και ο υπολογισμός ήταν μόνο στο τέλος (στο
-  // κινητό) ή στη στήλη (από τα 1100). Ενας σύνδεσμος κειμένου προς τον ίδιο
-  // υπολογισμό, αμέσως μετά τη σύντομη απάντηση ή την εισαγωγή: όχι δεύτερο
-  // μπλε κουμπί, όχι νέο στυλ. Στατικό στο HTML, οπότε δεν μετακινεί τίποτα.
-  const next = <p className="lg-p"><a href={cta.href} className="lp-link po-tap" style={LINK}>{cta.action}</a></p>;
+  // ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ ΜΕΤΑ ΤΗΝ ΠΡΩΤΗ ΑΠΑΝΤΗΣΗ, το ίδιο κομμάτι με τους ελληνικούς
+  // οδηγούς (GuideParts, `GuideNext`). Ο υπολογισμός γράφεται δίπλα στην εγγραφή
+  // όπου ο οδηγός τον θέλει νωρίς (`early`).
+  const next = <GuideNext guide={guide} tool={early ? cta : undefined} locale="en" />;
   const list = (
     <ol className="lg-toc-list">
       {toc.map((s, i) => <li key={s.id}><a href={`#${s.id}`}><span className="lg-toc-n">{i + 1}</span>{s.title}</a></li>)}
@@ -124,7 +122,7 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
               <p className="gd-quick-p">{refsOnly(quick)}</p>
             </section>
           )}
-          {quick && early && next}
+          {quick && next}
           <nav aria-label={S.toc} className="lg-toc" style={{ marginTop: 'clamp(24px,3vw,32px)' }}>
             {/* Πτυσσόμενα στο κινητό, ανοιχτά πάνω από τα 640, όπως το `GuideToc` των ελληνικών (30/12/2026). */}
             <details className="lg-toc-m"><summary>{S.toc}</summary>{list}</details>
@@ -133,7 +131,7 @@ export function GuideShellEn({ el, path, share, h1, description, about, intro, s
           {/* Οι παραπομπές, οι μονάδες και η «·» δεν σπάνε στη γραμμή (`bindRefs`),
               όπως στους ελληνικούς οδηγούς (`GuideMain`). Χωρίς ενωτικά. */}
           {refsOnly(intro)}
-          {!quick && early && next}
+          {!quick && next}
           {sections.map(s => (
             <section key={s.id}>
               <GuideH2 id={s.id} over={s.over} title={whole(s.title)} />

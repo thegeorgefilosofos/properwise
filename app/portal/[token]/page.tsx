@@ -796,7 +796,9 @@ export default function TenantPortal() {
           );
         })()}
 
-        <div className="tp-foot">{L ? L.poweredBy : 'Με το PROPERWISE'} · <a href={L ? '/en/privacy' : '/privacy'} target="_blank" rel="noopener noreferrer">{L ? L.privacy : 'Απόρρητο'}</a></div>
+        {/* Η υπογραφή ανοίγει την αρχική (30/12/2026): ο ενοικιαστής που έχει και δικό του
+            ακίνητο δεν είχε πού να πατήσει. */}
+        <div className="tp-foot"><a href={L ? '/en' : '/'} target="_blank" rel="noopener noreferrer">{L ? L.poweredBy : 'Με το PROPERWISE'}</a> · <a href={L ? '/en/privacy' : '/privacy'} target="_blank" rel="noopener noreferrer">{L ? L.privacy : 'Απόρρητο'}</a></div>
       </main>
     </div>
   );

@@ -280,6 +280,12 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
       {/* Οι δύο έξοδοι στην ΙΔΙΑ θέση και στους τέσσερις: αμέσως μετά την κάρτα. */}
       <ToolActions path={path} spec={SPEC} values={v}/>
 
+      {/* Χωρίς λειτουργίες βραχυχρόνιας: δεν έχουν ανοίξει ακόμη και η
+          πρόσκληση δεν υπόσχεται ό,τι δεν υπάρχει. */}
+      {/* ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΟ ΕΝΟΙΚΙΟ ΚΑΙ ΤΗΝ ΠΗΓΗ (lib/tools/toolCarry.ts): το πρώτο
+          ακίνητο ανοίγει με το μίσθωμα γραμμένο. Με το παράδειγμα της σελίδας, μόνο η πηγή. */}
+      <ToolCtaHref.Provider value={localHref(locale, toolRentHref(PATH, v.enoikio, SPEC.enoikio))}>{cta}</ToolCtaHref.Provider>
+
       {/* ── Πού πήγαν τα χρήματα, στις δύο πλευρές ──────────────────────────
              Κάθε γραμμή εκτός από την τελευταία είναι χρήμα που ΦΕΥΓΕΙ, οπότε ο
              πίνακας διαβάζεται ως αφαίρεση που κλείνει: εισπράξεις μείον τα
@@ -451,11 +457,6 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
 
       <ToolPaperFoot path={path} spec={SPEC} values={v}/>
 
-      {/* Χωρίς λειτουργίες βραχυχρόνιας: δεν έχουν ανοίξει ακόμη και η
-          πρόσκληση δεν υπόσχεται ό,τι δεν υπάρχει. */}
-      {/* ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΟ ΕΝΟΙΚΙΟ ΚΑΙ ΤΗΝ ΠΗΓΗ (lib/tools/toolCarry.ts): το πρώτο
-          ακίνητο ανοίγει με το μίσθωμα γραμμένο. Με το παράδειγμα της σελίδας, μόνο η πηγή. */}
-      <ToolCtaHref.Provider value={localHref(locale, toolRentHref(PATH, v.enoikio, SPEC.enoikio))}>{cta}</ToolCtaHref.Provider>
     </div>
   );
 }

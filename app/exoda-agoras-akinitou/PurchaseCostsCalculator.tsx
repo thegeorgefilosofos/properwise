@@ -240,6 +240,8 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
 
       <ToolActions path={path} spec={SPEC} values={v}/>
 
+      {cta}
+
       <div className="po-tool-note" style={{
         marginTop: T.sp.xl, padding: 'clamp(14px,2.6vw,18px)', borderRadius: T.radius.inner,
         background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
@@ -256,7 +258,6 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
 
       <ToolPaperFoot path={path} spec={SPEC} values={v}/>
 
-      {cta}
     </div>
   );
 }

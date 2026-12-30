@@ -68,7 +68,7 @@ import { STR_SPECS_LAW, STR_SPECS_LAW_GEN, STR_SPECS_FEK, STR_SPECS_FROM } from 
 import { STR_DECLARATION_LATE, STR_DECLARATION_MISSING, STR_FINE_SHORT, STR_FREEZE_KEPT, STR_FREEZE_SOLD, STR_ZONE_FINE_TEXT } from '../strRules';
 import { STR_FINE, STR_FINE_LAW, STR_ZONE_LAW } from '@/lib/legal/strRules';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer, GuideNext,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 
@@ -195,6 +195,7 @@ export default function Page() {
         </h1>
         <GuideUpdated guide={GUIDE} />
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+        <GuideNext guide={GUIDE} tool={CTA} />
         {/* Το ευρετήριο ακριβώς κάτω από τη σύντομη απάντηση: στο κινητό
             ερχόταν μετά από δύο παραγράφους εισαγωγής, μισή οθόνη πιο κάτω. */}
         <GuideToc sections={Object.values(S)} />

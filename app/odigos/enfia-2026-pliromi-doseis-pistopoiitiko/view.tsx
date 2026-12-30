@@ -48,7 +48,7 @@ import { LAW_5219_PDF } from '../fek';
 import { enfiaInstalments, enfiaIssueBasis, instalmentStatus, obligationOf } from './schedule';
 import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
-  GuideQuickAnswer, RelatedGuides, guideJsonLd, LINK_STYLE, longDate, dayMonth, dateCells, type GuideFaqItem,
+  GuideQuickAnswer, GuideNext, RelatedGuides, guideJsonLd, LINK_STYLE, longDate, dayMonth, dateCells, type GuideFaqItem,
 } from '../GuideParts';
 import { enfiaInstalmentRule, ENFIA_FLAT, E9_FIX } from '../enfiaText';
 
@@ -217,6 +217,7 @@ export default function Page() {
             ? `Ο ΕΝΦΙΑ ${YEAR} πληρώνεται εφάπαξ ή σε έως ${N} μηνιαίες δόσεις. Η πρώτη δόση λήγει στις ${grDate(FIRST)} και η τελευταία στις ${grDate(LAST)}. Πληρώνεις από το web banking της τράπεζάς σου με την Ταυτότητα Οφειλής, τον κωδικό που γράφει το εκκαθαριστικό σου στο ${PORTAL.portal}.`
             : `Ο ΕΝΦΙΑ ${YEAR} θα πληρώνεται εφάπαξ ή σε έως ${N} μηνιαίες δόσεις. Οι δόσεις αναμένονται από τις ${grDate(FIRST)} έως τις ${grDate(LAST)}. Πληρώνεις από το web banking της τράπεζάς σου με την Ταυτότητα Οφειλής, τον κωδικό που γράφει το εκκαθαριστικό σου στο ${PORTAL.portal}.`}
         </GuideQuickAnswer>
+        <GuideNext guide={GUIDE} tool={{ href: '/ypologismos-enfia', action: 'Έλεγχος του ποσού' }} />
         <GuideToc sections={Object.values(S)} />
 
         <p className="lg-p">

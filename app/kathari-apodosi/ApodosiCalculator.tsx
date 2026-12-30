@@ -290,6 +290,10 @@ export function ApodosiCalculator({ year, today, cta }: {
           style={{ ...TOOL_FIELD, fontFamily: T.font.sans }}/>
       </>}/>
 
+      {/* ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΟ ΕΝΟΙΚΙΟ ΚΑΙ ΤΗΝ ΠΗΓΗ (lib/tools/toolCarry.ts): το πρώτο
+          ακίνητο ανοίγει με το μίσθωμα γραμμένο. Με το παράδειγμα της σελίδας, μόνο η πηγή. */}
+      <ToolCtaHref.Provider value={localHref(locale, toolRentHref(PATH, v.enoikio, SPEC.enoikio))}>{cta}</ToolCtaHref.Provider>
+
       {/* ── Τι ΔΕΝ περιλαμβάνει ───────────────────────────────────────── */}
       <div className="po-tool-note" style={{
         marginTop: T.sp.xl, padding: 'clamp(14px,2.6vw,18px)', borderRadius: T.radius.inner,
@@ -314,9 +318,6 @@ export function ApodosiCalculator({ year, today, cta }: {
 
       <ToolPaperFoot path={path} spec={SPEC} values={v}/>
 
-      {/* ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΟ ΕΝΟΙΚΙΟ ΚΑΙ ΤΗΝ ΠΗΓΗ (lib/tools/toolCarry.ts): το πρώτο
-          ακίνητο ανοίγει με το μίσθωμα γραμμένο. Με το παράδειγμα της σελίδας, μόνο η πηγή. */}
-      <ToolCtaHref.Provider value={localHref(locale, toolRentHref(PATH, v.enoikio, SPEC.enoikio))}>{cta}</ToolCtaHref.Provider>
     </div>
   );
 }

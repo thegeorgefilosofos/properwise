@@ -27,7 +27,7 @@ import { ABROAD_GUIDE, NON_EU_GUIDE } from '../exoteriko';
 import { upcomingRows, nextOfKind } from '../forologikes-prothesmies-idioktiton/next';
 import { RATES, FROM, CALC_QUERY } from '../foros-metavivasis-agorastes-ektos-ee-2027/numbers';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer, GuideNext,
   RelatedGuides, guideJsonLd, longDate, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 import { ABROAD } from './sources';
@@ -115,9 +115,7 @@ export default function Page() {
         <GuideQuickAnswer>
           {`Ναι: ο κάτοικος εξωτερικού πληρώνει στην Ελλάδα τους φόρους του ακινήτου του. Κάθε χρόνο πληρώνεις ΕΝΦΙΑ για ό,τι έχεις την 1η Ιανουαρίου. Αν το νοικιάζεις, πληρώνεις και φόρο για το ενοίκιο. Όλα γίνονται ηλεκτρονικά στο myAADE, με ελληνικό ΑΦΜ. Ο ΕΝΦΙΑ πληρώνεται σε έως ${ENFIA_INSTALMENTS}\u00a0δόσεις.`}
         </GuideQuickAnswer>
-        <p className="lg-p">
-          <Link href="/ypologismos-enfia" className="lp-link po-tap" style={LINK_STYLE}>{'Υπολόγισε τον ΕΝΦΙΑ του ακινήτου σου'}</Link>
-        </p>
+        <GuideNext guide={GUIDE} tool={{ href: '/ypologismos-enfia', action: 'Υπολογισμός ΕΝΦΙΑ' }} />
         <GuideToc sections={Object.values(S)} />
 
         <H2 {...S.owe} />

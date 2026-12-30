@@ -19,7 +19,7 @@ import { T } from '@/components/tokens';
 import { PublicHeader, PublicFooter, JsonLd } from '../PublicChrome';
 import type { Guide } from './guides';
 import {
-  GuideMain, GuideUpdated, GuideH2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  GuideMain, GuideUpdated, GuideH2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer, GuideNext,
   RelatedGuides, guideJsonLd, type GuideFaqItem, type GlanceFact, type GuideSection,
 } from './GuideParts';
 
@@ -71,6 +71,7 @@ export function GuideDoc({ guide, h1, description, notice, quick, intro, section
         <GuideUpdated guide={guide} />
         {notice}
         <GuideQuickAnswer>{quick}</GuideQuickAnswer>
+        <GuideNext guide={guide} tool={cta} />
         <GuideToc sections={heads} />
         {intro}
 

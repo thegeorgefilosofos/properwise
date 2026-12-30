@@ -21,7 +21,7 @@ import { publicMetadata } from '../../publicMetadata';
 import { guideAt, guideSlug } from '../guides';
 import { NON_EU_GUIDE, ABROAD_GUIDE } from '../exoteriko';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer, GuideNext,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 import { FROM, LAST_OLD_DAY, RATES, EXAMPLES, SOURCE_URL, CALC_QUERY } from './numbers';
@@ -103,9 +103,7 @@ export default function Page() {
         <GuideQuickAnswer>
           {`Από ${ON} η κατοικία που αγοράζει φορολογικός κάτοικος εκτός ΕΕ/\u2060ΕΟΧ πληρώνει φόρο μεταβίβασης ${MAIN} αντί για ${USUAL} (${TOTAL} με τον φόρο υπέρ Δήμων). Για σπίτι ${feWhole(EX.price)} είναι ${feWhole(EX.after)} αντί για ${feWhole(EX.before)} (άρθρο\u00a016 ν.\u00a05355/2026). Οι φορολογικοί κάτοικοι Ελλάδας, ΕΕ ή ΕΟΧ δεν επηρεάζονται. Ούτε ο Έλληνας ή ο πολίτης ΕΕ που εγκαθίσταται στην Ελλάδα (εξαίρεση του άρθρου\u00a042).`}
         </GuideQuickAnswer>
-        <p className="lg-p">
-          <Link href={CALC} className="lp-link po-tap" style={LINK_STYLE}>Υπολόγισε τα έξοδα μιας αγοράς με αγοραστή εκτός ΕΕ/ΕΟΧ</Link>
-        </p>
+        <GuideNext guide={GUIDE} tool={{ href: CALC, action: 'Υπολογισμός εξόδων αγοράς' }} />
         <GuideToc sections={Object.values(S)} />
 
         <H2 {...S.rule} />

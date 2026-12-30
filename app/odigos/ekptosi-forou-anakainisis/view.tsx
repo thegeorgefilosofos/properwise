@@ -48,7 +48,7 @@ import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer, GuideNext,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem, type GlanceFact,
 } from '../GuideParts';
 
@@ -182,6 +182,7 @@ export default function Page() {
         </h1>
         <GuideUpdated guide={GUIDE} />
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+        <GuideNext guide={GUIDE} tool={CALC} />
         <GuideToc sections={Object.values(S)} />
 
         {/* Εισαγωγή */}

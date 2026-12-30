@@ -27,6 +27,12 @@ export type { GlanceFact };
 import { FaqPlus } from '../FaqPlus';
 import { refsOnly } from '@/components/Hyphen';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
+import { signupCta, signupCtaEn } from '@/lib/billing/trialOffer';
+import { withSignupEntry } from '@/lib/analytics/signupEntry';
+import { localHref } from '@/lib/i18n/paths';
+import type { Locale } from '@/lib/i18n/locale';
+import { PRODUCT_NAME } from '@/lib/core/site';
+import { GUIDE_NEXT } from './guideNext';
 import { LISTED_GUIDES, guideShareImageUrl, relatedGuides, type Guide } from './guides';
 import { ruleRows, oldestCheck, distinctSources } from '../thema/rules';
 import { hubsOfGuide, hubPath, METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
@@ -256,6 +262,36 @@ export function GuideQuickAnswer({ children, label = 'Σύντομη απάντ�
       <div className="gd-quick-k">{label}</div>
       <p className="gd-quick-p">{children}</p>
     </section>
+  );
+}
+
+/**
+ * ΤΟ ΕΠΟΜΕΝΟ ΒΗΜΑ, ΑΜΕΣΩΣ ΜΕΤΑ ΤΗ ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (30/12/2026). Τι κάνει το
+ * PROPERWISE για το θέμα του οδηγού, το κουμπί της εγγραφής και δίπλα ο
+ * υπολογισμός ή το υπόδειγμα. Οι λέξεις στο `guideNext.ts`, η μέτρηση εκεί.
+ */
+export function GuideNext({ guide, tool, locale = 'el', entry = 'guide' }: {
+  guide: Pick<Guide, 'href'>;
+  /** Ο υπολογισμός του οδηγού, ο ίδιος με το `GuideCta`. Το `jump` του οδηγού προηγείται. */
+  tool?: { href: string; action: string };
+  locale?: Locale;
+  /** Το σημείο εισόδου της μέτρησης· `calculator` στον κόμβο των υπολογισμών. */
+  entry?: 'guide' | 'calculator';
+}) {
+  const step = GUIDE_NEXT[guide.href]?.[locale];
+  if (!step) return null;
+  const second = step.jump ? { href: `#${step.jump.id}`, action: step.jump.label }
+    : tool && !tool.href.includes('/signup') ? tool : null;
+  const en = locale === 'en';
+  return (
+    <aside aria-label={PRODUCT_NAME} className="gd-next po-noprint">
+      <div className="gd-quick-k">{en ? `With ${PRODUCT_NAME}` : `Στο ${PRODUCT_NAME}`}</div>
+      <p className="gd-next-p">{step.line}</p>
+      <div className="gd-next-row">
+        <Link href={localHref(locale, withSignupEntry('/signup', entry))} className="lp-cta lp-primary lp-press gd-next-cta">{en ? signupCtaEn() : signupCta()}</Link>
+        {second && <Link href={second.href} className="lp-link po-tap gd-next-alt">{second.action}</Link>}
+      </div>
+    </aside>
   );
 }
 

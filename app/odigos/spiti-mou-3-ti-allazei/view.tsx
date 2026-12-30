@@ -35,7 +35,7 @@ import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer, GuideNext,
   RelatedGuides, guideJsonLd, LINK_STYLE,
 } from '../GuideParts';
 import { COMPARISON, NAME_2, PROGRAM_NAMES, checkedLine, faq, incomeChangeLine, nowSteps, outcomeLine, pendingLines, type Cell } from './content';
@@ -136,17 +136,7 @@ export default function Page() {
         </h1>
         <GuideUpdated guide={GUIDE} />
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
-        {/* Από την ανάρτηση στον έλεγχο με ένα πάτημα, στην πρώτη οθόνη του κινητού. */}
-        <p style={{ margin: '14px 0 0' }}>
-          <Link href={CHECK.href} className="po-noprint" style={{
-            display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 18px',
-            borderRadius: T.radius.pill, border: '1px solid var(--border-default)', background: 'var(--bg-elevated)',
-            color: 'var(--text-primary)', fontSize: 15, fontWeight: 600, textDecoration: 'none',
-          }}>
-            {/* Μία γραμμή στα 320: η πλήρης ερώτηση έσπαγε στη μέση του ονόματος. */}
-            Δικαιούμαι; Έλεγχος κριτηρίων
-          </Link>
-        </p>
+        <GuideNext guide={GUIDE} tool={CHECK} />
         <GuideToc sections={Object.values(S)} />
 
         {/* ΔΥΟ ΠΑΡΑΓΡΑΦΟΙ ΑΝΤΙ ΓΙΑ ΤΕΣΣΕΡΙΣ ΚΟΦΤΕΣ (27/12/2026): πρώτα τι είναι, μετά

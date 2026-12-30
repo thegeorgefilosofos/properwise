@@ -15,6 +15,8 @@ import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
 import { GuideTable, type GlanceFact } from '../../../odigos/GuideParts';
 import { LevyTownFinder } from '../../../odigos/telos-topikis-anaptyxis/LevyTownFinder';
+import { withSignupEntry } from '@/lib/analytics/signupEntry';
+import { signupCtaEn } from '@/lib/billing/trialOffer';
 import { GuideShellEn, type EnFaq, type EnSection } from '../GuideShellEn';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -238,8 +240,7 @@ const SECTIONS: readonly EnSection[] = [
   {
     id: 'municipality', over: '5. Your municipality', title: 'What rate has my municipality set?',
     body: <>
-      <p className="lg-p">Enter your municipality and the value of the property to see the rate and the yearly amount. From there you can open the decision on Diavgeia, the site where Greek public bodies publish their decisions. The decisions are in Greek.</p>
-      <LevyTownFinder initialValue={EX_VALUE} lang="en" names={TOWN_EN} />
+      <p className="lg-p">At the top of the page you can <a href="#municipality-finder">enter your municipality</a> to see the rate, the yearly amount and the decision on Diavgeia, the site where Greek public bodies publish their decisions. The decisions are in Greek.</p>
       <p className="lg-p" style={{ marginTop: 16 }}>{`This guide was updated on ${READ_AT} with the municipalities that have published a rate on Diavgeia: ${RATED.length + RANGED.length} of ${LEVY_TOWNS.length}. In ${RANGED.length} of them the rate differs by municipal unit. Of the rest, ${AT_MAX} have the maximum of ${MAX} and ${ABOVE} go above it under the exception in the law. The lowest rate is ${rate(LOWEST.rate)}. The highest is ${rate(HIGHEST.rate)}, in the Municipality of ${HIGHEST.towns[0]}.`}</p>
       <details className="ltf-all">
         <summary>{`The rates of ${RATED.length + RANGED.length} municipalities`}</summary>
@@ -310,14 +311,17 @@ export default function Page() {
   return (
     <GuideShellEn early={false} share="en-guide-local-charge" quick={QUICK} glance={GLANCE} el={EL} path={PATH} h1={H1} description={DESC}
       about={`Local Development Charge in Greece (Articles 392 to 396 and 448 of ${LAW})`}
-      intro={<p className="lg-p">{`The charge appears on electricity bills issued after ${FROM}, in place of two older municipal charges. This guide explains who pays it when a property is let, how much it comes to for your property, who is exempt and what applies when you sell.`}</p>}
+      intro={<><section id="municipality-finder" aria-labelledby="finder-t" style={{ margin: '28px 0', scrollMarginTop: 96 }}>
+        <h2 id="finder-t" style={{ margin: 0, fontSize: 'clamp(20px,2.4vw,24px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.25 }}>How much it is in your municipality</h2>
+        <LevyTownFinder initialValue={EX_VALUE} lang="en" names={TOWN_EN} next={{ text: 'Your property’s expenses, ENFIA, rent and deadlines stay in one place.', action: signupCtaEn(), href: withSignupEntry('/en/signup', 'guide') }} />
+      </section><p className="lg-p">{`The charge appears on electricity bills issued after ${FROM}, in place of two older municipal charges. This guide explains who pays it when a property is let, how much it comes to for your property, who is exempt and what applies when you sell.`}</p></>}
       sections={SECTIONS}
       sources={[
         <>{'Basis, exemptions, rate, who owes it, collection and fine: Articles 392 to 396 of the Local Government Code, '}<a href={SOURCES.law5314.url} {...EXT}>{lawCite(SOURCES.law5314.cite)}</a>{', pages 4759 to 4763. In the same issue of the Gazette, Articles 385, 388, 432, 447(3) and 525(6).'}</>,
         <>{`Which bill it starts with, municipalities without a decision and old debts: Article 448 of ${LAW}, as replaced by Article 39 of `}<a href={SOURCES.law5371.url} {...EXT}>{lawCite(SOURCES.law5371.cite)}</a>{', pages 9864 to 9865.'}</>,
         <>{'End of the certificate that no TAP is owed: Article 33(1) of '}<a href={SOURCES.law5076.url} {...EXT}>{lawCite(SOURCES.law5076.cite)}</a>{', page 6447.'}</>,
         <>{'The two old charges as introduced: Article 10 of '}<a href={SOURCES.law1080.url} {...EXT}>{lawCite(SOURCES.law1080.cite)}</a>{' and Article 24 of '}<a href={SOURCES.law2130.url} {...EXT}>{lawCite(SOURCES.law2130.cite)}</a>{'.'}</>,
-        `Rates for 2027: the municipal councils’ decisions on Diavgeia, as they stood on ${READ_AT}. You can open each municipality’s own decision from section 5.`,
+        `Rates for 2027: the municipal councils’ decisions on Diavgeia, as they stood on ${READ_AT}. You can open each municipality’s own decision from the search at the top.`,
         'The examples multiply the value by the rate. The amount you owe is the one on the electricity bill or the one the municipality gives you.',
       ]}
       faq={FAQ} faqTitle="What people ask about the Local Development Charge"

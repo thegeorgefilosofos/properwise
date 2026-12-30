@@ -48,7 +48,7 @@ import { LAW_5246_PDF } from '../fek';
 import { SOURCES as SRC } from '@/lib/guides/sources';
 import { REBATE } from '@/lib/guides/rentRebate';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer, GuideNext,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 
@@ -198,6 +198,7 @@ export default function Page() {
         </h1>
         <GuideUpdated guide={GUIDE} />
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+        <GuideNext guide={GUIDE} tool={{ href: '/ypologismos-forou-enoikion', action: 'Υπολογισμός του φόρου ενοικίων' }} />
         <GuideToc sections={Object.values(S)} />
 
         {/* Η εισαγωγή δεν ξαναλέει τη «Σύντομη απάντηση» (27/12/2026): η πρώτη της

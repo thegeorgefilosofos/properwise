@@ -294,6 +294,10 @@ export function AdjustCalculator({ today, cta }: {
 
       <ToolActions path={localHref(locale, PATH)} spec={SPEC} values={v}/>
 
+      {/* ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΟ ΕΝΟΙΚΙΟ ΚΑΙ ΤΗΝ ΠΗΓΗ (lib/tools/toolCarry.ts): το πρώτο
+          ακίνητο ανοίγει με το μίσθωμα γραμμένο. Με το παράδειγμα της σελίδας, μόνο η πηγή. */}
+      <ToolCtaHref.Provider value={localHref(locale, toolRentHref(PATH, v.enoikio, SPEC.enoikio))}>{cta}</ToolCtaHref.Provider>
+
       {/* ── Ο ΦΟΡΟΣ ΜΕ ΤΟ ΝΕΟ ΜΙΣΘΩΜΑ ───────────────────────────────────── */}
       {ready && first && (
         <p className="po-noprint" style={{ ...NOTE, marginTop: T.sp.lg }}>
@@ -390,9 +394,6 @@ export function AdjustCalculator({ today, cta }: {
 
       <ToolPaperFoot path={localHref(locale, PATH)} spec={SPEC} values={v}/>
 
-      {/* ΤΟ «ΞΕΚΙΝΑ» ΚΟΥΒΑΛΑ ΤΟ ΕΝΟΙΚΙΟ ΚΑΙ ΤΗΝ ΠΗΓΗ (lib/tools/toolCarry.ts): το πρώτο
-          ακίνητο ανοίγει με το μίσθωμα γραμμένο. Με το παράδειγμα της σελίδας, μόνο η πηγή. */}
-      <ToolCtaHref.Provider value={localHref(locale, toolRentHref(PATH, v.enoikio, SPEC.enoikio))}>{cta}</ToolCtaHref.Provider>
     </div>
   );
 }

@@ -34,6 +34,8 @@ import { guideAt } from '../guides';
 import { LINK_STYLE, GuideTable, type GuideFaqItem, type GlanceFact } from '../GuideParts';
 import { GuideDoc, EXT, type DocSection } from '../GuideDoc';
 import { LevyTownFinder } from './LevyTownFinder';
+import { withSignupEntry } from '@/lib/analytics/signupEntry';
+import { signupCta } from '@/lib/billing/trialOffer';
 
 const GUIDE = guideAt('/odigos/telos-topikis-anaptyxis');
 const H1 = GUIDE.title;
@@ -251,9 +253,8 @@ const SECTIONS: readonly DocSection[] = [
     id: 'dimoi', over: '5. Ο δήμος σου', title: 'Ποιον συντελεστή έχει ο δήμος μου;',
     body: <>
       <p className="lg-p">
-        {'Γράψε τον δήμο σου και την αξία του ακινήτου. Βλέπεις τον συντελεστή και το ετήσιο ποσό. Από εκεί ανοίγεις την απόφαση στη Διαύγεια.'}
+        {'Στην αρχή της σελίδας '}<a href="#dimos" style={LINK_STYLE}>γράφεις τον δήμο σου</a>{' και βλέπεις τον συντελεστή, το ετήσιο ποσό και την απόφαση στη Διαύγεια.'}
       </p>
-      <LevyTownFinder initialValue={EX_VALUE} />
       <p className="lg-p" style={{ marginTop: 16 }}>
         {`Ο οδηγός ενημερώθηκε στις ${grDate(LEVY_TOWNS_READ_AT)} με τους δήμους που έχουν δημοσιεύσει συντελεστή στη Διαύγεια: ${RATED.length + RANGED.length}\u00a0από τους ${LEVY_TOWNS.length}. Σε ${RANGED.length} αλλάζει ανά δημοτική ενότητα. Από τους υπόλοιπους, οι ${AT_MAX} έχουν το ανώτατο ${MAX} και ${ABOVE} το ξεπερνούν με την εξαίρεση του νόμου. Ο χαμηλότερος είναι ${rate(LOWEST.rate)} και ο υψηλότερος ${rate(HIGHEST.rate)}, στον Δήμο ${HIGHEST.towns[0]}.`}
       </p>
@@ -341,7 +342,7 @@ const SOURCE_LINES = [
   <>{'Από ποιον λογαριασμό εφαρμόζεται, δήμοι χωρίς απόφαση και παλιές οφειλές: άρθρο 448 ν. 5314/2026, όπως αντικαταστάθηκε με το άρθρο 39 του '}{L5371}{', σελ. 9864–9865.'}</>,
   <>{'Κατάργηση της βεβαίωσης μη οφειλής ΤΑΠ: άρθρο 33 παρ. 1 του '}<a href={SOURCES.law5076.url} {...EXT} style={LINK_STYLE}>{SOURCES.law5076.cite}</a>{', σελ. 6447.'}</>,
   <>{'Οι δύο παλιές χρεώσεις όπως θεσπίστηκαν: άρθρο 10 του '}<a href={SOURCES.law1080.url} {...EXT} style={LINK_STYLE}>{SOURCES.law1080.cite}</a>{' και άρθρο 24 του '}<a href={SOURCES.law2130.url} {...EXT} style={LINK_STYLE}>{SOURCES.law2130.cite}</a>{'.'}</>,
-  `Συντελεστές του 2027: οι αποφάσεις των δημοτικών συμβουλίων στη Διαύγεια, όπως ήταν αναρτημένες στις ${grDate(LEVY_TOWNS_READ_AT)}. Κάθε δήμος ανοίγει τη δική του από την ενότητα 5.`,
+  `Συντελεστές του 2027: οι αποφάσεις των δημοτικών συμβουλίων στη Διαύγεια, όπως ήταν αναρτημένες στις ${grDate(LEVY_TOWNS_READ_AT)}. Κάθε δήμος ανοίγει τη δική του από την αναζήτηση στην αρχή.`,
   'Τα παραδείγματα είναι πολλαπλασιασμός της αξίας επί τον συντελεστή. Το ποσό που οφείλεται το γράφει ο λογαριασμός ρεύματος ή ο δήμος.',
 ];
 
@@ -350,9 +351,14 @@ export default function Page() {
     <GuideDoc description={DESC}
       guide={GUIDE} h1={H1}
       quick={`Το Τέλος Τοπικής Ανάπτυξης το οφείλει ο ιδιοκτήτης. Αν το ρεύμα είναι στο όνομα του ενοικιαστή, το πληρώνει εκείνος με τον λογαριασμό και το αφαιρεί από το ενοίκιο, εκτός αν η σύμβαση ορίζει κάτι άλλο. Είναι ${MIN} έως ${MAX} της αξίας: για ${feWhole(EX_VALUE)}, από ${fe(EX.min)} έως\u00a0${fe(EX.max)} τον χρόνο.`}
-      intro={<p className="lg-p">
+      // Η ΑΝΑΖΗΤΗΣΗ ΔΗΜΟΥ ΠΡΩΤΗ (30/12/2026). Γι' αυτήν έρχονται από τη Google και τα
+      // κοινωνικά δίκτυα και στο κινητό ήταν στα 5.492 εικονοστοιχεία από τα 12.820.
+      intro={<><section id="dimos" aria-labelledby="dimos-t" style={{ margin: '28px 0', scrollMarginTop: 96 }}>
+        <h2 id="dimos-t" style={{ margin: 0, fontSize: 'clamp(20px,2.4vw,24px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.25 }}>Πόσο βγαίνει στον δήμο σου</h2>
+        <LevyTownFinder initialValue={EX_VALUE} next={{ text: 'Έξοδα, ΕΝΦΙΑ, ενοίκια και προθεσμίες του ακινήτου μένουν σε ένα μέρος.', action: signupCta(), href: withSignupEntry('/signup', 'guide') }} />
+      </section><p className="lg-p">
         {`Μπαίνει στους λογαριασμούς ρεύματος που εκδίδονται μετά την ${FROM}, στη θέση του ΤΑΠ και του φόρου ηλεκτροδοτούμενων χώρων. Ο οδηγός λέει ποιος το πληρώνει στη μίσθωση, πόσο βγαίνει για το ακίνητό σου, ποιος απαλλάσσεται και τι ισχύει στην πώληση.`}
-      </p>}
+      </p></>}
       sections={SECTIONS}
       sources={SOURCE_LINES}
       cta={{ title: 'Τι μένει από το ενοίκιο μετά τα έξοδα', href: '/kathari-apodosi', action: 'Υπολογισμός της καθαρής απόδοσης',

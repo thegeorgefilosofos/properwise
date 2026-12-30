@@ -10873,6 +10873,13 @@ html[lang="en"] :is(p, li, h1, h2, h3, h4, summary, figcaption, .lg-note):not(td
 :is(.pf-read, main) .gd-quick-p { margin: 0; max-width: var(--pf-measure, 68ch); font-size: 18px; line-height: 1.6; color: var(--text-primary); text-wrap: pretty; }
 /* Στο τηλέφωνο στο μέγεθος του σώματος (10/12/2026): στα 18 εικ. σε στενή στήλη
    η απάντηση γινόταν τοίχος δεκατριών γραμμών. */
+/* Το επόμενο βήμα μετά τη σύντομη απάντηση (GuideParts, `GuideNext`). */
+.gd-next { max-width: 595px; margin: 0 0 28px; padding: 18px clamp(16px, 4vw, 20px) 20px; border: 1px solid var(--border-subtle); border-radius: var(--radius); background: var(--bg-elevated); }
+.gd-next-p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--text-primary); text-wrap: pretty; }
+.gd-next-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 16px; }
+.gd-next-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.gd-next-alt { color: var(--accent); font-size: 15px; font-weight: 600; text-decoration: none; }
+@media (max-width: 640px) { .gd-next-row { flex-direction: column; align-items: stretch; text-align: center; } }
 @media (max-width: 640px) { :is(.pf-read, main) .gd-quick-p { font-size: 16px; line-height: 1.65; } }
 .pf-read .lg-siblings { border-top-color: var(--hm-rule) !important; }
 @media (min-width: 1200px) {
@@ -11099,7 +11106,7 @@ html[lang="en"] :is(p, li, h1, h2, h3, h4, summary, figcaption, .lg-note):not(td
     column-gap: 48px; align-items: start;
   }
   .gd-layout > .gd, .rd-layout > .rd-main { grid-column: 1; grid-row: 1; max-width: none; min-width: 0; }
-  .pf-read .gd-layout:has(> .gd-rail) > .gd > :is(.lg-p, .lg-ul, p), .gd-layout:has(> .gd-rail) .gd-quick { max-width: none; }
+  .pf-read .gd-layout:has(> .gd-rail) > .gd > :is(.lg-p, .lg-ul, p), .gd-layout:has(> .gd-rail) :is(.gd-quick, .gd-next) { max-width: none; }
   .gd-layout > .gd-rail, .rd-layout > .rd-aside {
     grid-column: 2; grid-row: 1; margin: 0; justify-self: end; width: 100%; max-width: 420px;
     position: sticky; top: 88px; max-height: calc(calc(100dvh / var(--zoom, 1)) - 112px); overflow-y: auto;
@@ -11108,7 +11115,7 @@ html[lang="en"] :is(p, li, h1, h2, h3, h4, summary, figcaption, .lg-note):not(td
   /* Στους υπολογιστές η στήλη ξεκινά στο ύψος της πρώτης γραμμής του κειμένου:
      το κενό πάνω από το πλέγμα, όχι πάνω από το πρώτο του κομμάτι. */
   .rd-layout { margin-top: clamp(32px, 4vw, 48px); }
-  .rd-layout .gd-quick { max-width: none; }
+  .rd-layout :is(.gd-quick, .gd-next) { max-width: none; }
   .rd-layout > .rd-main > :first-child { margin-top: 0 !important; }
   /* Το ευρετήριο μέσα στο κείμενο φεύγει: το λέει ήδη η στήλη. */
   .gd-layout:has(> .gd-rail) > .gd .lg-toc { display: none; }

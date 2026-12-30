@@ -2,107 +2,107 @@
   "σημείωση": "Παράγεται από το npm run guides:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-guide-updated.mjs.",
   "guides": {
     "/odigos/airbnb-takk-2026": {
-      "hash": "4e7adfbef2ff491e",
+      "hash": "5c6d8163f5bb3e33",
       "updated": "2026-12-27"
     },
     "/odigos/akinito-stin-ellada-apo-to-exoteriko": {
-      "hash": "e9653b9b067fc22b",
+      "hash": "622a6f081503cec9",
       "updated": "2026-12-27"
     },
     "/odigos/apodeixi-enoikiou": {
-      "hash": "0495aef4cd3d9855",
+      "hash": "890bc50d51ad7d3e",
       "updated": "2026-12-27"
     },
     "/odigos/dilosi-misthosis-taxisnet": {
-      "hash": "a36506f7edbab363",
+      "hash": "c8a132d48692eb1d",
       "updated": "2026-12-29"
     },
     "/odigos/diorthosi-e9": {
-      "hash": "431c74d3e244f2d7",
+      "hash": "583e45e1a31fe506",
       "updated": "2026-12-29"
     },
     "/odigos/e9-dilosi-stoixeion-akiniton": {
-      "hash": "c4571de9eb42f1f1",
+      "hash": "8f11045e673bfe82",
       "updated": "2026-12-29"
     },
     "/odigos/eggyisi-enoikiou": {
-      "hash": "3cd009f9e5a8ccdc",
+      "hash": "82fec73cf9db3041",
       "updated": "2026-12-30"
     },
     "/odigos/ekptosi-forou-anakainisis": {
-      "hash": "5a74c076ed8c74f0",
+      "hash": "289954cea7edce95",
       "updated": "2026-12-27"
     },
     "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko": {
-      "hash": "2b19b7011cee1334",
+      "hash": "03edbc7c22f90700",
       "updated": "2026-12-27"
     },
     "/odigos/enoikio-meso-trapezas": {
-      "hash": "9f981fe3da32f3c6",
+      "hash": "3cb780150430066d",
       "updated": "2026-12-27"
     },
     "/odigos/epistrofi-enoikiou": {
-      "hash": "14159d3d15b95a23",
+      "hash": "e296d4dc2e87fff1",
       "updated": "2026-12-29"
     },
     "/odigos/forologia-enoikion-2026": {
-      "hash": "7e2094ad1b99f927",
+      "hash": "85830ab4ef594dcb",
       "updated": "2026-12-27"
     },
     "/odigos/forologikes-prothesmies-idioktiton": {
-      "hash": "bd82e84255c50110",
+      "hash": "a166ea87ca75f9c8",
       "updated": "2026-12-27"
     },
     "/odigos/foros-metavivasis-agorastes-ektos-ee-2027": {
-      "hash": "e5bd57268aa9964d",
+      "hash": "20f5bf192cca130a",
       "updated": "2026-12-27"
     },
     "/odigos/goniki-paroxi-akinitou": {
-      "hash": "1855777e78fbcaaa",
+      "hash": "e0e8c27256564368",
       "updated": "2026-12-27"
     },
     "/odigos/kathari-apodosi-akinitou": {
-      "hash": "3cfe550e4a3ffa29",
+      "hash": "9333457ee0301fd0",
       "updated": "2026-12-27"
     },
     "/odigos/klironomia-akinitou": {
-      "hash": "4698c926ec9a72d9",
+      "hash": "9f0393ce301dd0a8",
       "updated": "2026-12-29"
     },
     "/odigos/koinoxrista-polykatoikias": {
-      "hash": "68b2bf5a13be098c",
+      "hash": "7bcef6f1174c98e6",
       "updated": "2026-12-30"
     },
     "/odigos/o-enoikiastis-den-plironei": {
-      "hash": "bdf863783ce166b5",
+      "hash": "5cb142e5b239abba",
       "updated": "2026-12-29"
     },
     "/odigos/plafon-3-emporikes-misthoseis-2026": {
-      "hash": "dce27c313b756cd3",
+      "hash": "fdeafd8ef2083154",
       "updated": "2026-12-27"
     },
     "/odigos/pos-ypologizetai-o-enfia": {
-      "hash": "7827744e7911062e",
+      "hash": "253318c1bfad2a22",
       "updated": "2026-12-27"
     },
     "/odigos/protokollo-paradosis-paralavis-misthiou": {
-      "hash": "b82407188a54e216",
+      "hash": "b3373cd81739db34",
       "updated": "2026-12-29"
     },
     "/odigos/spiti-mou-3-ti-allazei": {
-      "hash": "df30dfe00daa04f4",
+      "hash": "c25c81b7f8fe8103",
       "updated": "2026-12-27"
     },
     "/odigos/telos-topikis-anaptyxis": {
-      "hash": "a871d8df532fe12b",
+      "hash": "64affff2e7a26157",
       "updated": "2026-12-30"
     },
     "/odigos/timi-zonis-antikeimeniki-axia": {
-      "hash": "bc1db20be0aa83d1",
+      "hash": "d1757a1617a67a5a",
       "updated": "2026-12-28"
     },
     "/odigos/vraxyxronia-ama-prodiagrafes-2026": {
-      "hash": "65fe6e2cfcf71725",
+      "hash": "cb89f27f0d15ed6a",
       "updated": "2026-12-27"
     }
   }
