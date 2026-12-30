@@ -5,7 +5,7 @@
 // μοιάζει με διεύθυνση· τα διπλά και τα άκυρα τα λέει η βάση γραμμή γραμμή.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { readFileSync, readdirSync } from 'node:fs';
-import { parseEmailList, uniqueCount, INVITE_STATUS_LABEL, INVITE_BATCH, INVITE_LIMITS, invitesLeft, allowanceLine, refusalOf, inviteSender, withdrawInvite, inviteClients } from './accountantInvites';
+import { parseEmailList, uniqueCount, INVITE_STATUS_LABEL, INVITE_BATCH, INVITE_LIMITS, invitesLeft, allowanceLine, refusalOf, inviteSender, withdrawInvite, inviteClients, firmInviteForMe, answerFirmInvite } from './accountantInvites';
 
 let pass = 0, fail = 0;
 function eq(name: string, got: unknown, want: unknown) {
@@ -81,6 +81,13 @@ async function asyncChecks() {
   } as unknown as SupabaseClient;
   eq('απόσυρση: πέτυχε', await withdrawInvite(db, 'i1'), true);
   eq('απόσυρση: μόνο η συνάρτηση, κανένα DELETE', calls, ['rpc:accountant_invite_withdraw:{"p_id":"i1"}']);
+  // ΤΟ ΓΡΑΦΕΙΟ ΤΟΥ ΣΥΝΔΕΣΜΟΥ (20261230220000).
+  const rpc = (data: unknown, error: unknown = null) => ({ rpc: async () => ({ data, error }) }) as unknown as SupabaseClient;
+  eq('γραφείο: όνομα και κωδικός', await firmInviteForMe(rpc({ id: 'r1', firm: ' Γραφείο ' })), { id: 'r1', firm: 'Γραφείο' });
+  eq('γραφείο: καμία πρόσκληση', await firmInviteForMe(rpc(null)), null);
+  eq('γραφείο: χωρίς όνομα δεν ρωτά κανείς', await firmInviteForMe(rpc({ id: 'r1', firm: ' ' })), null);
+  eq('γραφείο: η βάση δεν απάντησε', await firmInviteForMe(rpc(null, { message: 'timeout' })), null);
+  eq('αποδοχή: μόνο με ρητό ok', [await answerFirmInvite(rpc({ ok: true }), 'r1', true), await answerFirmInvite(rpc({ ok: false, reason: 'no_link' }), 'r1', true)], [true, false]);
   const r = await inviteClients(db, ['a@x.gr']);
   eq('αποστολή χωρίς πακέτο: λέει γιατί', [r.failed, r.refusal], [true, 'plan']);
 }

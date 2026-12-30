@@ -352,6 +352,13 @@ if ! ffout=$($PSQL -d posdb -f "$ROOT/scripts/db/firm-free-probe.sql" 2>&1); the
   exit 1
 fi
 probes=$((probes + $(echo "$ffout" | grep -c 'probe:' || true)))
+# Ο πελάτης που γράφτηκε από τον σύνδεσμο του γραφείου (20261230220000).
+if ! frefout=$($PSQL -d posdb -f "$ROOT/scripts/db/firm-referral-probe.sql" 2>&1); then
+  echo "🔴 Η πρόσκληση του γραφείου δεν κάνει όσα υπόσχεται:"
+  echo "$frefout" | grep -m3 -E 'ERROR|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΔΙΑΡΡΟΗ|ΠΡΟΣΚΛΗΣΗ ΓΡΑΦΕΙΟΥ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$frefout" | grep -c 'probe:' || true)))
 # myDATA μέσω λογιστή (20261123100000): δύο λογιστές, δύο πελάτες, ένας ξένος.
 # Μετά το rls-probe (διαβάζει το `probe.uid`), σε συναλλαγή που αναιρείται.
 if ! mdout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-probe.sql" 2>&1); then
