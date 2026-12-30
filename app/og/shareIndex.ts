@@ -331,7 +331,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει"
   },
   "odigos-telos-topikis-anaptyxis": {
-    "d": "1k66bog",
+    "d": "013e7xe",
     "alt": "Τέλος Τοπικής Ανάπτυξης: ποιος το πληρώνει και πόσο"
   },
   "odigos-timi-zonis-antikeimeniki-axia": {

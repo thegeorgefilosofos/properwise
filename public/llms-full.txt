@@ -247,7 +247,7 @@
 
 - https://properwise.gr/odigos/telos-topikis-anaptyxis
 - Το ΤΑΠ και ο φόρος ηλεκτροδοτούμενων χώρων γίνονται ένα τέλος. Ποιος το πληρώνει στη μίσθωση, πόσο είναι και ποιος απαλλάσσεται.
-- Τελευταία ενημέρωση: 29/12/2026
+- Τελευταία ενημέρωση: 30/12/2026
 - Πηγή: ΦΕΚ Α΄ 103/2026 (https://api.et.gr/apiFEK/1/2026/103/pdf#page=253)
 - Υπολογισμοί: Καθαρή απόδοση (https://properwise.gr/kathari-apodosi), Σύγκριση τιμολογίων ρεύματος (https://properwise.gr/sygkrisi-timologion-revmatos)
 

@@ -23293,7 +23293,7 @@ var GUIDES = [
     title: "Τέλος Τοπικής Ανάπτυξης: ποιος το πληρώνει και πόσο",
     desc: "Το ΤΑΠ και ο φόρος ηλεκτροδοτούμενων χώρων γίνονται ένα τέλος. Ποιος το πληρώνει στη μίσθωση, πόσο είναι και ποιος απαλλάσσεται.",
     published: "2026-12-28",
-    updated: "2026-12-29",
+    updated: "2026-12-30",
     tools: ["/kathari-apodosi", "/sygkrisi-timologion-revmatos"],
     topic: "enfia",
     rules: ["local-development-levy"]

@@ -81,6 +81,7 @@ const CASES: string[][] = [
 const RATED = LEVY_TOWNS.filter(t => t.perMille !== null);
 const BY_RATE = [...new Set(RATED.map(t => t.perMille as number))].sort((a, b) => a - b)
   .map(r => ({ rate: r, towns: RATED.filter(t => t.perMille === r).map(t => t.name) }));
+const RANGED = LEVY_TOWNS.filter(t => t.range !== null);
 const LOWEST = BY_RATE[0], HIGHEST = BY_RATE[BY_RATE.length - 1];
 const AT_MAX = RATED.filter(t => t.perMille === L.maxPerMille).length;
 const ABOVE = RATED.filter(t => (t.perMille as number) > L.maxPerMille).length;
@@ -246,14 +247,15 @@ const SECTIONS: readonly DocSection[] = [
       </p>
       <LevyTownFinder initialValue={EX_VALUE} />
       <p className="lg-p" style={{ marginTop: 16 }}>
-        {`Έως τις ${grDate(LEVY_TOWNS_READ_AT)} βρέθηκε ενιαίος συντελεστής σε ${RATED.length}\u00a0από τους ${LEVY_TOWNS.length}\u00a0δήμους. Οι ${AT_MAX} έχουν το ανώτατο ${MAX} και ${ABOVE} το ξεπερνούν με την εξαίρεση του νόμου. Ο χαμηλότερος είναι ${rate(LOWEST.rate)} και ο υψηλότερος ${rate(HIGHEST.rate)}, στον Δήμο ${HIGHEST.towns[0]}.`}
+        {`Ο οδηγός ενημερώθηκε στις ${grDate(LEVY_TOWNS_READ_AT)} με τους δήμους που έχουν δημοσιεύσει συντελεστή στη Διαύγεια: ${RATED.length + RANGED.length}\u00a0από τους ${LEVY_TOWNS.length}. Σε ${RANGED.length} αλλάζει ανά δημοτική ενότητα. Από τους υπόλοιπους, οι ${AT_MAX} έχουν το ανώτατο ${MAX} και ${ABOVE} το ξεπερνούν με την εξαίρεση του νόμου. Ο χαμηλότερος είναι ${rate(LOWEST.rate)} και ο υψηλότερος ${rate(HIGHEST.rate)}, στον Δήμο ${HIGHEST.towns[0]}.`}
       </p>
       <details className="ltf-all">
-        <summary>{`Οι ${RATED.length} συντελεστές`}</summary>
+        <summary>{`Οι συντελεστές ${RATED.length + RANGED.length}\u00a0δήμων`}</summary>
         <dl>
           {BY_RATE.map(r => (
             <div key={r.rate}><dt>{rate(r.rate)}</dt><dd>{r.towns.map(n => n.replace(/ – /g, '\u00a0– ')).join(', ')}</dd></div>
           ))}
+          <div><dt>Ανά ενότητα</dt><dd>{RANGED.map(t => t.name.replace(/ – /g, '\u00a0– ')).join(', ')}</dd></div>
         </dl>
       </details>
       <p className="lg-p" style={{ marginTop: 16 }}>

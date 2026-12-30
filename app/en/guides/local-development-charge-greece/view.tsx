@@ -80,6 +80,7 @@ const RATED = LEVY_TOWNS.filter(t => t.perMille !== null);
 const BY_RATE = [...new Set(RATED.map(t => t.perMille as number))].sort((a, b) => a - b)
   .map(r => ({ rate: r, towns: RATED.filter(t => t.perMille === r).map(t => townEn(t.uid)).sort((a, b) => a.localeCompare(b, 'en')) }));
 const LOWEST = BY_RATE[0], HIGHEST = BY_RATE[BY_RATE.length - 1];
+const RANGED = LEVY_TOWNS.filter(t => t.range !== null);
 const AT_MAX = RATED.filter(t => t.perMille === L.maxPerMille).length;
 const ABOVE = RATED.filter(t => (t.perMille as number) > L.maxPerMille).length;
 
@@ -231,13 +232,14 @@ const SECTIONS: readonly EnSection[] = [
     body: <>
       <p className="lg-p">Enter your municipality and the value of the property to see the rate and the yearly amount. From there you can open the decision on Diavgeia, the site where Greek public bodies publish their decisions. The decisions are in Greek.</p>
       <LevyTownFinder initialValue={EX_VALUE} lang="en" names={TOWN_EN} />
-      <p className="lg-p" style={{ marginTop: 16 }}>{`By ${READ_AT}, a single rate had been found for ${RATED.length} of the ${LEVY_TOWNS.length} municipalities. Of these, ${AT_MAX} have the maximum of ${MAX} and ${ABOVE} go above it under the exception in the law. The lowest rate is ${rate(LOWEST.rate)}. The highest is ${rate(HIGHEST.rate)}, in the Municipality of ${HIGHEST.towns[0]}.`}</p>
+      <p className="lg-p" style={{ marginTop: 16 }}>{`This guide was updated on ${READ_AT} with the municipalities that have published a rate on Diavgeia: ${RATED.length + RANGED.length} of ${LEVY_TOWNS.length}. In ${RANGED.length} of them the rate differs by municipal unit. Of the rest, ${AT_MAX} have the maximum of ${MAX} and ${ABOVE} go above it under the exception in the law. The lowest rate is ${rate(LOWEST.rate)}. The highest is ${rate(HIGHEST.rate)}, in the Municipality of ${HIGHEST.towns[0]}.`}</p>
       <details className="ltf-all">
-        <summary>{`All ${RATED.length} rates`}</summary>
+        <summary>{`The rates of ${RATED.length + RANGED.length} municipalities`}</summary>
         <dl>
           {BY_RATE.map(r => (
             <div key={r.rate}><dt>{rate(r.rate)}</dt><dd>{r.towns.map(n => n.replace(/ – /g, '\u00a0– ')).join(', ')}</dd></div>
           ))}
+          <div><dt>By unit</dt><dd>{RANGED.map(t => townEn(t.uid).replace(/ – /g, '\u00a0– ')).join(', ')}</dd></div>
         </dl>
       </details>
       <p className="lg-p" style={{ marginTop: 16 }}>A municipality may publish a newer decision. Each one also publishes its rates on its own website (Article 385). See <a href={diavgeiaSearchUrl()} {...EXT}>all the decisions on Diavgeia</a>.</p>

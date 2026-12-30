@@ -66,8 +66,8 @@ export function diavgeiaSearchUrl(uid?: number): string {
   return `https://diavgeia.gov.gr/search?${q.toString().replace(/\+/g, '%20')}`;
 }
 
-/** «0,70‰» και, όπου ο δήμος έχει τέσσερα δεκαδικά, «0,6458‰». */
-export const perMilleText = (n: number): string => `${n.toFixed(Math.abs(n * 100 - Math.round(n * 100)) < 1e-9 ? 2 : 4).replace('.', ',')}‰`;
+/** «0,70‰» και, όπου ο δήμος έχει περισσότερα δεκαδικά, «0,768‰» ή «0,6458‰». */
+export const perMilleText = (n: number): string => `${n.toFixed([2, 3].find(d => Math.abs(n * 10 ** d - Math.round(n * 10 ** d)) < 1e-9) ?? 4).replace('.', ',')}‰`;
 
 const cents = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
 
