@@ -126,6 +126,16 @@ export const TRIAL_DAYS = 30;
  */
 export const SURVEY_TRIAL_DAYS = 60;
 
+/**
+ * ΤΟ ΔΕΥΤΕΡΟ ΑΚΙΝΗΤΟ ΘΕΛΕΙ ΣΥΝΔΡΟΜΗ ΚΑΙ ΣΤΗ ΔΟΚΙΜΗ (απόφαση ιδιοκτήτη 30/12/2026).
+ * Λογαριασμός που ανοίγει από αυτή τη στιγμή (01/01/2027, ώρα Αθήνας) έχει στη
+ * δοκιμή τις δυνατότητες του «Ιδιοκτήτης+» για ένα ακίνητο. Οι παλαιότεροι κρατούν
+ * ό,τι τους είπαμε. Ιδια με τη `public.trial_one_property_from()` (20261230200000).
+ */
+export const TRIAL_ONE_PROPERTY_FROM = '2026-12-31T22:00:00.000Z';
+/** Η ίδια στιγμή ως ημέρα Αθήνας, για το κείμενο των Όρων (ίδια: planRank.test.ts). */
+export const TRIAL_ONE_PROPERTY_FROM_DAY = '2027-01-01';
+
 /** Η πηγή της δοκιμής, όπως τη γράφει η βάση στο `app_metadata.trial`. */
 export const TRIAL_SOURCE_SURVEY = 'erevna';
 

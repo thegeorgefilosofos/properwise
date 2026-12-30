@@ -69,7 +69,7 @@ ok('η χάρη δεν αγγίζει τις υπόλοιπες καταστάσ
     const from = sql.indexOf(head)
     return sql.slice(from, sql.indexOf('$$;', from) + 3)
   }
-  const rank = latestFn('create or replace function public.user_plan_rank(')
+  const rank = latestFn('create or replace function private.plan_rank_of(')
   ok('η user_plan_rank διαβάζει την ώρα της πρώτης αποτυχίας', /mor_past_due_at/.test(rank))
   ok('και κόβει με την past_due_grace_days()', /v_status = 'past_due'/.test(rank) && /past_due_grace_days\(\)/.test(rank))
   ok('η ακυρωμένη που έληξε κόβεται ακόμη', /v_status = 'cancelled' and v_ends is not null and v_ends <= now\(\)/.test(rank))

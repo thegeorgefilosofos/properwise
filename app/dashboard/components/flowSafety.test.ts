@@ -159,7 +159,7 @@ const body = (src: string, start: string, end: string): string => {
   const src = read('app/dashboard/components/UpgradeModal.tsx')
   ok('16α: πάνω στο κοινό Modal', /import \{[^}]*\bModal\b[^}]*\} from '@\/components\/Theme'/.test(src) && /<Modal open/.test(src))
   ok('16α: κανένα χειροποίητο πέπλο', !src.includes('md-scrim'))
-  ok('16α: τα κουμπιά κρατούν το μέγεθος lg', (src.match(/<Btn [^>]*size="lg"/g) || []).length === 4)
+  ok('16α: τα κουμπιά κρατούν το μέγεθος lg', (src.match(/<Btn [^>]*size="lg"/g) || []).length === 6)
   ok('16α: το σχόλιο της στοίχισης δεν μιλά για 520', !src.includes('520 πλάτος'))
 }
 

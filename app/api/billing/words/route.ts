@@ -18,7 +18,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireSecondStep } from '@/lib/auth/secondStep';
 import {
   billingWords, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, PROSTASIA_ACCESS, MYDATA_ACCESS, SUBSCRIPTION_NOTICES, TRIAL_LINE, TRIAL_LINE_EN,
-  INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, FIRM_REWARD_PROGRESS, FIRM_REWARD_PROGRESS_EN, OWNER_INVITE_FREE, PROSTASIA_ACCESS_EN, MYDATA_ACCESS_EN, SUBSCRIPTION_NOTICES_EN, BILLING_SCREENS_EN, SUBSCRIPTION_CHARGE_WORDS, PER_PROPERTY_CHARGE, PER_PROPERTY_CHARGE_EN,
+  INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, FIRM_REWARD_PROGRESS, FIRM_REWARD_PROGRESS_EN, OWNER_INVITE_FREE, PROSTASIA_ACCESS_EN, MYDATA_ACCESS_EN, SUBSCRIPTION_NOTICES_EN, BILLING_SCREENS_EN, SUBSCRIPTION_CHARGE_WORDS, PER_PROPERTY_CHARGE, PER_PROPERTY_CHARGE_EN, NEXT_PROPERTY_WORDS, NEXT_PROPERTY_WORDS_EN,
 } from '@/lib/legal/billingWords';
 
 export async function GET(request: Request) {
@@ -47,6 +47,7 @@ export async function GET(request: Request) {
         mydataAccess: MYDATA_ACCESS_EN,
         trialLine: TRIAL_LINE_EN,
         screens: BILLING_SCREENS_EN,
+        nextProperty: NEXT_PROPERTY_WORDS_EN,
         chargeNote: chargeNoteFor(e, PER_PROPERTY_CHARGE_EN),
       },
       { headers: { 'Cache-Control': 'private, max-age=300' } },
@@ -73,6 +74,8 @@ export async function GET(request: Request) {
       trialLine: TRIAL_LINE,
       // Η κάρτα της συνδρομής: πότε και πόσο χρεώνεσαι, το κουμπί της κάρτας (Billing).
       chargeWords: SUBSCRIPTION_CHARGE_WORDS,
+      // Το δεύτερο ακίνητο σε ένα βήμα (UpgradeModal).
+      nextProperty: NEXT_PROPERTY_WORDS,
       // Η γραμμή της κάρτας πακέτου (PlanComparison) και της κάρτας συνδρομής,
       // όπως στο /paketa: πότε χρεώνονται τα επιπλέον ακίνητα, ΜΟΝΟ με ανοιχτό
       // ταμείο και ανοιχτή χρέωση ανά ακίνητο (`PER_PROPERTY_BILLING_LIVE`).

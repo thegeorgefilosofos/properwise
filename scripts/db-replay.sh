@@ -212,6 +212,13 @@ if ! svout=$($PSQL -d surveyprobe -f "$ROOT/scripts/db/survey-trial-probe.sql" 2
 fi
 $PSQL -c "drop database if exists surveyprobe" >/dev/null
 eprobes=$(( eprobes + $(echo "$svout" | grep -c 'probe:' || true) ))
+# Το δεύτερο ακίνητο θέλει συνδρομή και στη δοκιμή, για νέους λογαριασμούς (20261230200000).
+if ! spout=$($PSQL -d posdb -f "$ROOT/scripts/db/second-property-probe.sql" 2>&1); then
+  echo "🔴 Το όριο του δεύτερου ακινήτου δεν είναι αυτό που λένε οι Όροι:"
+  echo "$spout" | grep -m3 -E 'ERROR|ΔΕΥΤΕΡΟ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ' | sed 's/^/    /'
+  exit 1
+fi
+eprobes=$(( eprobes + $(echo "$spout" | grep -c 'probe:' || true) ))
 
 # ── ΟΙ ΔΙΟΡΘΩΣΕΙΣ ΦΤΑΝΟΥΝ ΣΕ ΟΣΟΥΣ ΑΦΟΡΟΥΝ, ΜΙΑ ΦΟΡΑ (20261222130000) ─────────
 # Ποιος βλέπει ποια διόρθωση, ποιος παίρνει email και ότι δεύτερο δεν φεύγει.

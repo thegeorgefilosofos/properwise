@@ -33,7 +33,7 @@ export const TRIAL_POOL_LINE =
 // υπόσχεται σιωπηρά σάρωση χωρίς όριο, ενώ η δοκιμή έχει δικό της ταβάνι.
 /** Η δοκιμή σε μία πρόταση, χωρίς το κοινό απόθεμα (σελίδα τιμών: το απόθεμα πάει στις ερωτήσεις). */
 export const TRIAL_OFFER_SHORT =
-  `Κάθε νέος λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών: όσα έχει ο «${PLANS[TRIAL_PLAN].name}», ${TRIAL_LIMITS.perMonth} ερωτήσεις ${ASSISTANT_TO} και ${TRIAL_SCANS_PER_MONTH} σαρώσεις τον μήνα.`;
+  `Κάθε νέος λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών: όσα έχει ο «${PLANS[TRIAL_PLAN].name}» για ένα ακίνητο, ${TRIAL_LIMITS.perMonth} ερωτήσεις ${ASSISTANT_TO} και ${TRIAL_SCANS_PER_MONTH} σαρώσεις τον μήνα.`;
 export const TRIAL_OFFER = `${TRIAL_OFFER_SHORT} ${TRIAL_POOL_LINE}`;
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -99,7 +99,7 @@ export const TRIAL_POOL_LINE_EN =
 
 /** Το `TRIAL_OFFER` στα αγγλικά, με το όνομα του πακέτου στα αγγλικά. */
 export const trialOfferShortEn = (trialPlanName: string): string =>
-  `Every new account starts with a ${TRIAL_DAYS}-day trial: everything in “${trialPlanName}”, ${TRIAL_LIMITS.perMonth} questions to Noa and ${TRIAL_SCANS_PER_MONTH} scans a month.`;
+  `Every new account starts with a ${TRIAL_DAYS}-day trial: everything in “${trialPlanName}” for one property, ${TRIAL_LIMITS.perMonth} questions to Noa and ${TRIAL_SCANS_PER_MONTH} scans a month.`;
 export const trialOfferEn = (trialPlanName: string): string => `${trialOfferShortEn(trialPlanName)} ${TRIAL_POOL_LINE_EN}`;
 
 /**

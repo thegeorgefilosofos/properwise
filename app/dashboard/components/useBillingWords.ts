@@ -15,7 +15,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useEffect, useState } from 'react';
-import type { BILLING_SCREENS_EN, SUBSCRIPTION_CHARGE_WORDS, FIRM_REWARD_PROGRESS } from '@/lib/legal/billingWords';
+import type { BILLING_SCREENS_EN, NEXT_PROPERTY_WORDS, SUBSCRIPTION_CHARGE_WORDS, FIRM_REWARD_PROGRESS } from '@/lib/legal/billingWords';
 
 export interface ClientBillingWords {
   live: boolean;
@@ -53,6 +53,8 @@ export interface ClientBillingWords {
    *  χρεώνονται τα επιπλέον (PER_PROPERTY_CHARGE)· χωρίς ταμείο, η ειδοποίηση του
    *  NOT_LIVE· αλλιώς `null`. */
   chargeNote?: string | null;
+  /** Το δεύτερο ακίνητο σε ένα βήμα (UpgradeModal). */
+  nextProperty?: Record<keyof typeof NEXT_PROPERTY_WORDS, string>;
 }
 
 /** Γεμίζει τα `{…}` μιας φράσης του billingWords με τιμές από τον κώδικα. */

@@ -49,14 +49,15 @@ ok(TRIAL_OFFER.includes(`${TRIAL_LIMITS.perMonth} ερωτήσεις`) && TRIAL_
 ok(TRIAL_POOL_LINE.includes(fn(FREE_POOL_PER_MONTH)), 'η δεξαμενή λέγεται με τον αριθμό της σταθεράς');
 ok(TRIAL_OFFER.endsWith(TRIAL_POOL_LINE), 'η γραμμή της δοκιμής κλείνει με τη δεξαμενή');
 ok(trialOfferEn('Owner+').endsWith(TRIAL_POOL_LINE_EN) && TRIAL_POOL_LINE_EN.includes(fmtFor('en').fn(FREE_POOL_PER_MONTH)), 'και στα αγγλικά');
+ok(TRIAL_OFFER.includes('για ένα ακίνητο') && trialOfferEn('Owner+').includes('for one property'), 'η δοκιμή λέει ότι αφορά ένα ακίνητο');
 // Οι Όροι §6 δανείζονται την ίδια πρόταση, όχι δική τους με «τις δυνατότητες του πακέτου».
 const terms = readFileSync('app/terms/page.tsx', 'utf8');
 // κυριολεκτικό-πρότυπο
-ok(terms.includes('`${TRIAL_OFFER} Η δοκιμή δίνεται μία φορά ανά λογαριασμό.'), 'οι Όροι §6 λένε τη δοκιμή με το TRIAL_OFFER');
+ok(terms.includes('`${TRIAL_OFFER} Για το δεύτερο ακίνητο χρειάζεται συνδρομή.') && terms.includes('Η δοκιμή δίνεται μία φορά ανά λογαριασμό.'), 'οι Όροι §6 λένε τη δοκιμή με το TRIAL_OFFER');
 ok(!terms.includes('με τις δυνατότητες του πακέτου'), 'οι Όροι δεν υπόσχονται «τις δυνατότητες του πακέτου» χωρίς όρια');
 const termsEn = readFileSync('lib/i18n/en/legal/terms.ts', 'utf8');
 // κυριολεκτικό-πρότυπο
-ok(termsEn.includes('`${trialOfferEn(name(TRIAL_PLAN))} The trial is given once per account.') && !termsEn.includes('with the features of the'), 'και οι αγγλικοί Όροι');
+ok(termsEn.includes('`${trialOfferEn(name(TRIAL_PLAN))} A second property needs a subscription.') && termsEn.includes('The trial is given once per account.') && !termsEn.includes('with the features of the'), 'και οι αγγλικοί Όροι');
 
 console.log(`\nbilling/trialOffer.ts — ${p} passed, ${f} failed`);
 if (f > 0) process.exit(1);

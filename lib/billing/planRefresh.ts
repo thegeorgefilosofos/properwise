@@ -36,6 +36,23 @@ export function takeCheckoutReturn(search: string): { returned: boolean; search:
   return { returned, search: rest ? `?${rest}` : '' };
 }
 
+/**
+ * ΜΕΤΑ ΤΗΝ ΠΛΗΡΩΜΗ, ΕΚΕΙ ΠΟΥ ΕΙΧΕ ΣΤΑΜΑΤΗΣΕΙ. Όποιος πλήρωσε για να βάλει το
+ * δεύτερο ακίνητο γυρίζει στον οδηγό του, όχι σε άδειο πίνακα. Σημάδι της καρτέλας,
+ * μίας χρήσης· χωρίς sessionStorage απλώς δεν ανοίγει μόνος του.
+ */
+const ADD_AFTER_KEY = 'po_add_after_checkout';
+export function markAddAfterCheckout(): void {
+  try { sessionStorage.setItem(ADD_AFTER_KEY, '1'); } catch { /* κλειστή αποθήκευση */ }
+}
+export function takeAddAfterCheckout(): boolean {
+  try {
+    const on = sessionStorage.getItem(ADD_AFTER_KEY) === '1';
+    sessionStorage.removeItem(ADD_AFTER_KEY);
+    return on;
+  } catch { return false; }
+}
+
 /** Οσα στοιχεία του προφίλ χρειάζεται η κρίση «ήρθε η συνδρομή;». */
 export interface PlanRow {
   plan?: string | null;
