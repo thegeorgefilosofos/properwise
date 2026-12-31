@@ -49,7 +49,7 @@ export default function Page() {
           {
             '@type': 'WebApplication', '@id': `${URL}#app`, name: SPITI3_EN_LABEL, url: URL, isPartOf: { '@id': WEBSITE_ID },
             applicationCategory: 'FinanceApplication', operatingSystem: 'Web', inLanguage: 'en', description: DESC,
-            dateModified: PAGE_UPDATED[SPITI3_PATH], offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+            dateModified: PAGE_UPDATED[SPITI3_PATH], isAccessibleForFree: true,
             author: ORG_REF, publisher: ORG_REF,
           },
           breadcrumbJsonLd([{ name: 'Tools', path: '/en/tools' }, { name: SPITI3_EN_LABEL, path: SPITI3_EN_PATH }], HOME_CRUMB_EN),

@@ -58,7 +58,7 @@ export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, 
           {
             '@type': 'WebApplication', '@id': `${url}#app`, name, url, isPartOf: { '@id': WEBSITE_ID },
             applicationCategory: 'FinanceApplication', operatingSystem: 'Web',
-            inLanguage: 'en', description, dateModified: updated, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+            inLanguage: 'en', description, dateModified: updated, isAccessibleForFree: true,
             author: ORG_REF, publisher: ORG_REF,
           },
           breadcrumbJsonLd([{ name: 'Tools', path: '/en/tools' }, { name: label, path }], HOME_CRUMB_EN),

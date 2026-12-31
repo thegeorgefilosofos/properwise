@@ -80,7 +80,10 @@ export function toolAppNode({ name, url, description, category = 'FinanceApplica
     inLanguage: 'el',
     description,
     dateModified: updated,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    // ΧΩΡΙΣ `offers` ΜΕ ΤΙΜΗ 0 (Search Console, 31/12/2026): η Google έδειχνε τους υπολογιστές ως
+    // προϊόν, 1.945 εμφανίσεις με 6 κλικ (0,3%, έναντι 1,4% στο σύνολο). Μηδενική τιμή κάτω
+    // από «Υπολογισμός ΕΝΦΙΑ» διαβάζεται και ως αποτέλεσμα.
+    isAccessibleForFree: true,
     author: ORG_REF,
     publisher: ORG_REF,
   };
