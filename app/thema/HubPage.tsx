@@ -258,7 +258,7 @@ const COPY: Record<string, HubCopy> = {
         link: { href: '/odigos/pos-ypologizetai-o-enfia', label: 'Ο οδηγός για το πώς υπολογίζεται ο ΕΝΦΙΑ' },
       },
       {
-        q: 'Πόσο ΕΝΦΙΑ πληρώνει ένα διαμέρισμα 80\u00a0τ.μ.;',
+        q: 'Πόσο ΕΝΦΙΑ πληρώνω για ένα σπίτι 80\u00a0τ.μ.;',
         a: `Περίπου ${fe(enfiaFlat(80, 1_200, ENFIA_YEAR))} για το ${ENFIA_YEAR}, με τιμή ζώνης ${feWhole(1_200)} ανά τ.μ., στον 2ο όροφο, ${FLAT.years}\u00a0ετών και χωρίς άλλο ακίνητο. `
           + `Με τιμή ζώνης ${feWhole(3_000)} το ίδιο διαμέρισμα πληρώνει ${fe(enfiaFlat(80, 3_000, ENFIA_YEAR))}.`,
         link: { href: '/ypologismos-enfia', label: 'Ο υπολογισμός για το δικό σου ακίνητο' },

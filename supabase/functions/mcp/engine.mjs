@@ -23127,7 +23127,7 @@ var GUIDES = [
     title: "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει",
     desc: "Οι όροι του Σπίτι μου ΙΙΙ από την ΚΥΑ στο ΦΕΚ, άρθρο προς άρθρο, δίπλα στα όρια του Σπίτι μου Ι και ΙΙ και τι μένει ως την έναρξη.",
     published: "2026-10-19",
-    updated: "2026-12-27",
+    updated: "2026-12-31",
     tools: ["/ypologismos-stegastikou-daneiou", "/exoda-agoras-akinitou"],
     topic: "agora",
     rules: ["loan-program-income-limits", "spiti-mou-3"]
