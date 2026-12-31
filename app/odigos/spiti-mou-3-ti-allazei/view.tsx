@@ -22,7 +22,6 @@ import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
-import { athensToday } from '@/lib/core/time';
 import { feWhole, fpRate, grDate } from '@/lib/core/format';
 import {
   SPITI_MOU, SPITI_MOU_1, SPITI_MOU_2_OUTCOME, SPITI_MOU_3, SPITI_MOU_3_INTEREST, SPITI_MOU_LEGAL,
