@@ -40,7 +40,7 @@ const CALC = '/ypologismos-stegastikou-daneiou';
 // Τίτλος αναζήτησης έως 60 μαζί με το σήμα· η περιγραφή 70 έως 160, με την ΚΥΑ.
 const TITLE = `${SPITI3_LABEL} Έλεγχος κριτηρίων`;
 const DESC =
-  `Δες αν δικαιούσαι το ${SPITI_MOU_3.name}: ηλικία, εισόδημα, αξία, εμβαδόν και έτος κατασκευής, `
+  `Δες αν δικαιούσαι το Σπίτι μου 3: ηλικία, εισόδημα, αξία, εμβαδόν και έτος κατασκευής, `
   + `με το άρθρο της ΚΥΑ ${SPITI_MOU_3_KYA.number} δίπλα σε κάθε όρο.`;
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('spiti-mou-3') });

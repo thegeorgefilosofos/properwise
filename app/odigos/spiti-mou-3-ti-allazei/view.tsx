@@ -42,9 +42,9 @@ import { COMPARISON, NAME_2, PROGRAM_NAMES, checkedLine, faq, incomeChangeLine, 
 import { SPITI3_PATH, SPITI3_LABEL } from '../../spiti-mou-3/path';
 
 const GUIDE = guideAt('/odigos/spiti-mou-3-ti-allazei');
-const H1 = `${SPITI_MOU_3.name}: δικαιούχοι, όροι και τι αλλάζει`;
-// Τίτλος αναζήτησης 50–60 χαρακτήρων (23/12/2026): το H1 μόνο του ήταν 46.
-const TITLE = `${SPITI_MOU_3.name}: δικαιούχοι, όροι, δάνειο και τι αλλάζει`;
+// «ΣΠΙΤΙ ΜΟΥ 3 ΚΥΑ» (Search Console, 31/12/2026): ο κόσμος γράφει «3» και «ΚΥΑ», ο τίτλος έλεγε «ΙΙΙ».
+const H1 = 'Σπίτι μου 3: η ΚΥΑ, οι δικαιούχοι και οι όροι';
+const TITLE = 'Σπίτι μου 3: ΚΥΑ, δικαιούχοι, όροι και τι αλλάζει';
 // Κάτω από 160 χαρακτήρες.
 const DESC =
   `Το ${SPITI_MOU_3.name} δίνει δάνειο έως ${feWhole(K3.maxAmount.value)} για κατοικία έως ${feWhole(K3.maxPropertyValue.value)}, `
@@ -105,8 +105,7 @@ function ExtLink({ href, children }: { href: string; children: string }) {
 }
 
 export default function Page() {
-  const today = athensToday();
-  const FAQ = faq(today);
+  const FAQ = faq();
   const jsonLd = guideJsonLd({
     guide: GUIDE, headline: H1, description: DESC, faq: FAQ,
     about: `Στεγαστικά προγράμματα ${SPITI_MOU_1.name}, ${NAME_2} και ${SPITI_MOU_3.name}`,

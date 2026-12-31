@@ -15,7 +15,7 @@ export function EnfiaAnswers({ year, locale = 'el' }: { year: number; locale?: L
   const rows = SQM.map(m => [`${f.fn(m)} ${locale === 'el' ? 'τ.μ.' : 'm²'}`, ...ZONES.map(z => f.fe(enfiaFlat(m, z, year)))]);
   if (locale === 'en') {
     return (
-      <AnswerTable locale="en" over="Amounts by size and zone" q={`How much is ENFIA on an apartment in ${year}?`}
+      <AnswerTable locale="en" over="Amounts by size and zone" q={`How much is ENFIA for a home in Greece in ${year}?`}
         lead={`ENFIA ${year} on an apartment of ${f.fn(EG.sqm)}\u00a0m² with a zone price of ${f.feWhole(EG.zone)} per m² is about ${eg} a year.`}
         caption={`Yearly ENFIA ${year} by floor area and zone price`}
         head={['Floor area', ...ZONES.map(z => `Zone ${f.feWhole(z)}`)]} rows={rows}
@@ -23,7 +23,7 @@ export function EnfiaAnswers({ year, locale = 'el' }: { year: number; locale?: L
     );
   }
   return (
-    <AnswerTable over="Ποσά ανά μέγεθος και ζώνη" q={`Πόσο ΕΝΦΙΑ πληρώνει ένα διαμέρισμα το ${year};`}
+    <AnswerTable over="Ποσά ανά μέγεθος και ζώνη" q={`Πόσο είναι ο ΕΝΦΙΑ για ένα σπίτι το ${year};`}
       lead={`Διαμέρισμα ${f.fn(EG.sqm)}\u00a0τ.μ. με τιμή ζώνης ${f.feWhole(EG.zone)} ανά τ.μ. πληρώνει περίπου ${eg} ΕΝΦΙΑ για το ${year}.`}
       caption={`Ετήσιος ΕΝΦΙΑ ${year} ανά τετραγωνικά και τιμή ζώνης`}
       head={['Εμβαδόν', ...ZONES.map(z => `Ζώνη ${f.feWhole(z)}`)]} rows={rows}

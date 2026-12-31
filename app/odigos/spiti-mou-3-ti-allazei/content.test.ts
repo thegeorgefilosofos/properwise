@@ -81,7 +81,7 @@ ok('ΙΙΙ: καμία «ανακοίνωση, όχι ακόμη ΦΕΚ»', !/ό
 ok('Ι και ΙΙ: κανένα κελί με «άτοκο» ή «επιδότηση»', !/άτοκ|επιδότ/i.test(COMPARISON.flatMap(r => [r.cells[0].text, r.cells[1].text]).join(' ')));
 
 // ── (γ) Η σελίδα και το FAQPage ──
-const FAQ = faq('2026-10-19');
+const FAQ = faq();
 ok('4 έως 7 ερωτήσεις', FAQ.length >= 4 && FAQ.length <= 7);
 ok('λέει τι γίνεται όταν τελειώσουν τα χρήματα', FAQ.some(f => f.a.includes('με τη σειρά')));
 ok('η ερώτηση για το ΙΙΙ απαντά με την πρόταση της σταθεράς', FAQ[0].a.startsWith(spitiMou3Line()));

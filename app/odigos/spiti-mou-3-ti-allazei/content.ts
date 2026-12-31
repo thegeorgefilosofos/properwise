@@ -19,7 +19,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import {
   SPITI_MOU, SPITI_MOU_1, SPITI_MOU_2_OUTCOME, SPITI_MOU_3, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
-  SPITI_MOU_LEGAL, spitiMou3InterestLine, spitiMouClosedSentence,
+  SPITI_MOU_LEGAL, spitiMou3InterestLine,
 } from '@/lib/loans/recommend';
 import {
   SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS, SPITI_MOU_3_OPENING, SPITI_MOU_3_CALL, spitiMou3Line, spitiMou3IncomeLimit, spitiMou3MaxSqm,
@@ -201,12 +201,16 @@ export function nowSteps(): Step[] {
 export type FaqItem = { q: string; a: string; link?: { href: string; label: string } };
 
 /** Οι συχνές ερωτήσεις, ίδιες στη σελίδα και στο FAQPage. Γραμμένες όπως τις ψάχνει ο κόσμος. */
-export function faq(today: string): FaqItem[] {
-  const closed = spitiMouClosedSentence(today);
+export function faq(): FaqItem[] {
   return [
     {
       q: `Πότε ανοίγει το «${P3.name}»;`,
       a: spitiMou3Line(),
+    },
+    {
+      q: 'Ποια είναι η ΚΥΑ για το Σπίτι μου 3;',
+      a: `Η ΚΥΑ ${SPITI_MOU_3_KYA.number}, στο ΦΕΚ ${SPITI_MOU_3_KYA.fek}. Ορίζει για το «${P3.name}» την ηλικία, το εισόδημα, την αξία της κατοικίας και το ποσό του δανείου.`,
+      link: { href: SPITI_MOU_3_KYA.url, label: 'Το κείμενο της ΚΥΑ στο ΦΕΚ' },
     },
     {
       q: `Ποιοι δικαιούνται το «${P3.name}»;`,
@@ -235,12 +239,6 @@ export function faq(today: string): FaqItem[] {
       a: `${spitiMou3InterestLine()} Η αίτηση υπαγωγής γίνεται σε μία μόνο τράπεζα, όταν ανακοινωθεί η έναρξη. `
         + 'Ως τότε μετρά η δόση που αντέχει το εισόδημα· τη δείχνει ο υπολογιστής.',
       link: { href: '/ypologismos-stegastikou-daneiou', label: 'Υπολογισμός δόσης στεγαστικού' },
-    },
-    {
-      q: `Ισχύει ακόμη το «${NAME_2}»;`,
-      a: closed
-        ? `${closed} ${outcomeLine()} Ο νέος κύκλος είναι το «${P3.name}».`
-        : `Δέχεται αιτήσεις έως ${date(P2.applicationDeadline)}, με τους όρους του φορέα του.`,
     },
   ];
 }
