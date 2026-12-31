@@ -58,6 +58,7 @@ export const GUIDE_NEXT: Readonly<Record<string, GuideNextStep | null>> = {
   },
   '/odigos/pos-ypologizetai-o-enfia': ENFIA,
   '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko': ENFIA,
+  '/odigos/oristikopoiisi-enfia': FAMILY,
   '/odigos/kathari-apodosi-akinitou': {
     el: { line: 'Κάθε νέα δαπάνη και κάθε ενοίκιο ενημερώνουν την απόδοση του ακινήτου.' },
     en: { line: 'Every new expense and rent payment updates the property’s yield.' },

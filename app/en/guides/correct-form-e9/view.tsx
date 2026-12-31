@@ -196,7 +196,7 @@ const SECTIONS: readonly EnSection[] = [
     id: 'transfer', over: '7. Selling', title: 'Why correct form E9 before a sale or a parental gift?',
     body: <>
       <p className="lg-p">Before the transfer, donation or parental gift tax return is filed, the person transferring the property updates its details in AADE’s property register. The same applies before an inheritance tax return (Article 2(11) of Law 5219/2025).</p>
-      <p className="lg-p">The deed also needs an ENFIA certificate. For a sale, the certificate confirms that the property is included in the ENFIA declaration for the previous five years (Tax Procedure Code, Article 60(1)(a)). A mistake in form E9 that comes to light at that point can delay the deed. How the certificate is issued is explained in the guide <Link href={PAY_GUIDE} className="lp-link" style={LINK}>ENFIA payment, installments and the certificate</Link>.</p>
+      <p className="lg-p">The deed also needs an ENFIA certificate. For a sale, the certificate confirms that the property is included in the ENFIA declaration for the previous five years (Tax Procedure Code, Article 60(1)(a)). A mistake in form E9 that comes to light at that point can delay the deed. How the certificate is issued and who finalizes it is explained in the guide <Link href="/en/guides/enfia-certificate-finalization" className="lp-link" style={LINK}>Finalizing the ENFIA certificate</Link>.</p>
     </>,
   },
   {

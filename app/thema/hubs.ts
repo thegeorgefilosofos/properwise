@@ -89,6 +89,7 @@ export const HUBS: readonly TopicHub[] = [
     guides: [
       '/odigos/pos-ypologizetai-o-enfia',
       '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko',
+      '/odigos/oristikopoiisi-enfia',
       '/odigos/forologikes-prothesmies-idioktiton',
       '/odigos/timi-zonis-antikeimeniki-axia',
       '/odigos/e9-dilosi-stoixeion-akiniton',
@@ -98,7 +99,7 @@ export const HUBS: readonly TopicHub[] = [
     ],
     tools: ['/ypologismos-enfia'],
     rules: ['enfia-coefficients', 'enfia-thresholds', 'enfia-relief-criteria', 'enfia-instalments', 'income-tax-instalments', 'property-register-e9', 'local-development-levy'],
-    updated: '2026-11-17',
+    updated: '2026-12-31',
   },
   {
     slug: 'vraxyxronia-misthosi',

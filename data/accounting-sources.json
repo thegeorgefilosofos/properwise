@@ -586,7 +586,8 @@
     "pinned": "άρθρο 60 ν.5104/2024 · σε πώληση βεβαιώνει μόνο το Ε9 των πέντε προηγούμενων ετών (έξι με το έτος μεταβίβασης, μετά το εκκαθαριστικό της χρονιάς)",
     "marker": "5104/2024",
     "uses": [
-      "app/odigos/enfia-2026-pliromi-doseis-pistopoiitiko/view.tsx"
+      "app/odigos/enfia-2026-pliromi-doseis-pistopoiitiko/view.tsx",
+      "app/odigos/oristikopoiisi-enfia/view.tsx"
     ],
     "watch": "Ανάγνωση του άρθρου 60 ν.5104/2024 από το ΦΕΚ Α΄ 58 και αντιστοίχιση με το άρθρο 54Α.",
     "checkedAt": "2026-10-03",
@@ -604,7 +605,8 @@
     "pinned": "Α.1085/2023 ΦΕΚ Β΄ 3617 · ισχύς ως 31.12 του έτους έκδοσης · οριστικοποίηση από τον συμβολαιογράφο",
     "marker": "Α.1085/2023",
     "uses": [
-      "app/odigos/enfia-2026-pliromi-doseis-pistopoiitiko/view.tsx"
+      "app/odigos/enfia-2026-pliromi-doseis-pistopoiitiko/view.tsx",
+      "app/odigos/oristikopoiisi-enfia/view.tsx"
     ],
     "watch": "Νέα τροποποίηση της Α.1085/2023 ή νέα απόφαση για τον τύπο του πιστοποιητικού· τα αποτελέσματα της διασταύρωσης Α.1159/2026.",
     "checkedAt": "2026-10-03",

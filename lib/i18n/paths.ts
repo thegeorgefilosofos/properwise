@@ -47,6 +47,7 @@ export const PAGE_PAIRS = [
   ['/odigos/airbnb-takk-2026', '/en/guides/airbnb-tax-greece-2026'],
   ['/odigos/vraxyxronia-ama-prodiagrafes-2026', '/en/guides/short-term-rental-registry-greece'],
   ['/odigos/enfia-2026-pliromi-doseis-pistopoiitiko', '/en/guides/enfia-payment-instalments-certificate'],
+  ['/odigos/oristikopoiisi-enfia', '/en/guides/enfia-certificate-finalization'],
   ['/odigos/ekptosi-forou-anakainisis', '/en/guides/renovation-tax-credit-greece'],
   ['/odigos/enoikio-meso-trapezas', '/en/guides/rent-paid-through-a-bank'],
   ['/odigos/forologikes-prothesmies-idioktiton', '/en/guides/greek-property-tax-calendar'],

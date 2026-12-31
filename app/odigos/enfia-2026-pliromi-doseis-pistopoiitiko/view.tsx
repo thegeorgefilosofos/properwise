@@ -1,11 +1,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// ΟΔΗΓΟΣ: ΕΝΦΙΑ 2026, ΠΛΗΡΩΜΗ, ΔΟΣΕΙΣ, ΠΙΣΤΟΠΟΙΗΤΙΚΟ ΚΑΙ ΟΡΙΣΤΙΚΟΠΟΙΗΣΗ
+// ΟΔΗΓΟΣ: ΕΝΦΙΑ 2026, ΠΛΗΡΩΜΗ, ΔΟΣΕΙΣ ΚΑΙ ΠΙΣΤΟΠΟΙΗΤΙΚΟ
 // ─────────────────────────────────────────────────────────────────────────
 // ΓΙΑΤΙ ΥΠΑΡΧΕΙ. Οι αναζητήσεις για τον ΕΝΦΙΑ ρωτούν τι ΚΑΝΩ, όχι πώς
-// υπολογίζεται: «πληρωμή ενφια», «πιστοποιητικό ενφια», «οριστικοποίηση ενφια».
+// υπολογίζεται: «πληρωμή ενφια», «πιστοποιητικό ενφια».
 // Οι επίσημες σελίδες λένε πού να πατήσεις και τίποτα παραπάνω. Εδώ είναι οι
-// ημερομηνίες των δόσεων, η διαδρομή στο myAADE, τι βεβαιώνει το πιστοποιητικό
-// και ποιος κάνει την οριστικοποίηση.
+// ημερομηνίες των δόσεων, η διαδρομή στο myAADE και τι βεβαιώνει το πιστοποιητικό.
+// Η οριστικοποίηση έχει δικό της οδηγό από 31/12/2026 (../oristikopoiisi-enfia)·
+// εδώ έμειναν δύο προτάσεις και ο σύνδεσμος.
 //
 // ΚΑΜΙΑ ΗΜΕΡΟΜΗΝΙΑ ΔΕΝ ΓΡΑΦΕΤΑΙ ΕΔΩ. Οι δόσεις βγαίνουν από το
 // lib/tax/greekTaxCalendar.ts μέσα από το ./schedule.ts, η πηγή του
@@ -35,10 +36,10 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
-import { fe, feWhole, grDate } from '@/lib/core/format';
+import { fe, feWhole, fpRate, grDate } from '@/lib/core/format';
 import { athensToday } from '@/lib/core/time';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
-import { AADE_CALENDAR_URL, CONFIDENCE_LABEL } from '@/lib/tax/greekTaxCalendar';
+import { CONFIDENCE_LABEL } from '@/lib/tax/greekTaxCalendar';
 import { enfiaInstalments as splitAnnual } from '@/lib/tools/enfiaSchedule';
 import { SOURCES as LAW } from '@/lib/guides/sources';
 import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
@@ -49,9 +50,10 @@ import { LAW_5219_PDF } from '../fek';
 import { enfiaInstalments, enfiaIssueBasis, instalmentStatus, obligationOf } from './schedule';
 import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
-  GuideQuickAnswer, GuideNext, RelatedGuides, guideJsonLd, LINK_STYLE, longDate, dayMonth, dateCells, type GuideFaqItem,
+  GuideQuickAnswer, GuideNext, RelatedGuides, guideJsonLd, LINK_STYLE, longDate, dateCells, type GuideFaqItem,
 } from '../GuideParts';
 import { enfiaInstalmentRule, ENFIA_FLAT, E9_FIX } from '../enfiaText';
+import { CERT_TOLERANCE as TOL, GOV_FINALIZE, MITOS_CERT } from '../enfiaCertificate';
 
 export const revalidate = 86400;
 
@@ -60,11 +62,11 @@ const H1 = GUIDE.title;
 const URL = siteUrl(GUIDE.href);
 
 // ΤΙΤΛΟΣ ΚΑΙ ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗ ΧΡΟΝΙΑ ΚΑΙ ΤΟ ΠΛΗΘΟΣ ΤΩΝ ΔΟΣΕΩΝ ΤΟΥ ΟΔΗΓΟΥ
-// (13.11.2026). CTR 0,3% σε θέση 6,7 και 0 κλικ στο «οριστικοποιηση ενφια»
-// (Search Console, τρίμηνο). Ο τίτλος ανοίγει με την πληρωμή και κλείνει με
-// την οριστικοποίηση· η περιγραφή λέει πόσες δόσεις, από τη μηχανή (`N`).
+// (13.11.2026). CTR 0,3% σε θέση 6,7 (Search Console, τρίμηνο). Ο τίτλος ανοίγει
+// με την πληρωμή· η περιγραφή λέει πόσες δόσεις, από τη μηχανή (`N`). Η
+// «οριστικοποίηση» έφυγε και από τα δύο στις 31/12/2026: την απαντά ο δικός της οδηγός.
 export function generateMetadata(): Metadata {
-  const title = `Πληρωμή ΕΝΦΙΑ ${YEAR}: δόσεις, πιστοποιητικό, οριστικοποίηση`;
+  const title = `Πληρωμή ΕΝΦΙΑ ${YEAR}: πότε λήγουν οι δόσεις, πιστοποιητικό`;
   return publicMetadata({ title, description: DESC, url: URL, type: 'article', image: shareImage('odigos-enfia-2026-pliromi-doseis-pistopoiitiko') });
 }
 
@@ -79,7 +81,6 @@ const FIRST_OBL = obligationOf(YEAR, 'enfia-first');
 /** Εκδόθηκε το εκκαθαριστικό; Τότε οι ημερομηνίες είναι του νόμου, όχι περυσινές. */
 const ISSUED = FIRST_OBL.confidence === 'statutory';
 const BASIS = enfiaIssueBasis(YEAR);
-const AUTOFILE = obligationOf(YEAR, 'income-autofile').date;
 const PORTAL = AADE_DESTINATIONS.enfia;
 /** Οι δόσεις του διαμερίσματος των παραδειγμάτων (../enfiaText.ts), από τη μηχανή. */
 const PARTS = splitAnnual(ENFIA_FLAT.annual, YEAR);
@@ -87,7 +88,7 @@ const STRONG = { color: 'var(--text-primary)' } as const;
 // Κάτω από 155 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει.
 const DESC =
   `Ο ΕΝΦΙΑ ${YEAR} πληρώνεται εφάπαξ ή σε έως ${N}\u00a0δόσεις. Δες πότε λήγουν, πώς πληρώνεις `
-  + 'στο myAADE, το πιστοποιητικό και την οριστικοποίηση.';
+  + 'στο myAADE και πώς βγάζεις πιστοποιητικό ΕΝΦΙΑ.';
 /**
  * Τα βήματα του μενού, από το μητρώο. Το τελευταίο βήμα του μητρώου δεν είναι
  * επιλογή μενού: λέει τι βρίσκεις εκεί (εκκαθαριστικό, δόσεις, ταυτότητα
@@ -134,11 +135,6 @@ const FAQ: GuideFaqItem[] = [
      + 'με τον ΑΤΑΚ, τον αριθμό που έχει το ακίνητο στο Ε9. Για πώληση το παίρνεις ακόμη κι αν χρωστάς ΕΝΦΙΑ. '
      + 'Για γονική παροχή ή δωρεά οι οφειλές πρέπει πρώτα να τακτοποιηθούν.',
   },
-  {
-    q: 'Τι είναι η οριστικοποίηση του πιστοποιητικού ΕΝΦΙΑ;',
-    a: 'Είναι η δέσμευση του πιστοποιητικού σε ένα συμβόλαιο. Την κάνει ο συμβολαιογράφος, όχι ο ιδιοκτήτης. '
-     + 'Μετά το πιστοποιητικό δεν χρησιμοποιείται ξανά: για δεύτερο συμβόλαιο χρειάζεται νέο.',
-  },
 ];
 
 // ΟΙ ΔΙΕΥΘΥΝΣΕΙΣ ΓΙΝΟΝΤΑΙ ΣΥΝΔΕΣΜΟΙ ΜΕ ΟΝΟΜΑ, όπως στον οδηγό προθεσμιών. Οι
@@ -153,8 +149,6 @@ const FAQ: GuideFaqItem[] = [
 // ν. 5104/2024) και enfia_certificate_decision (Α.1085/2023, Α.1082/2024,
 // Α.1114/2024) στις 03.10.2026.
 const EXT = { target: '_blank', rel: 'noopener noreferrer', className: 'lp-link', style: LINK_STYLE } as const;
-const MITOS_CERT = 'https://mitos.gov.gr/index.php/%CE%94%CE%94:%CE%A0%CE%B9%CF%83%CF%84%CE%BF%CF%80%CE%BF%CE%B9%CE%B7%CF%84%CE%B9%CE%BA%CF%8C_%CE%95%CE%9D.%CE%A6.%CE%99.%CE%91.';
-const GOV_FINALIZE = 'https://www.gov.gr/arxes/anexartete-arkhe-demosion-esodon-aade/anexartete-arkhe-demosion-esodon-aade/egkuroteta-oristikopoiese-pistopoietikou-enphia';
 
 // Ο ΚΩΔΙΚΑΣ ΜΕ ΣΥΝΔΕΣΜΟ ΣΤΟ ΦΕΚ (13/11/2026), από το ../fek.ts όπως στον οδηγό
 // «Πώς υπολογίζεται». Ως τότε ο ν. 5219/2025 ήταν σκέτο κείμενο.
@@ -175,10 +169,6 @@ const SOURCES: React.ReactNode[] = [
     {'Οριστικοποίηση από τον συμβολαιογράφο: '}
     <a href={GOV_FINALIZE} {...EXT}>Εγκυρότητα και οριστικοποίηση πιστοποιητικού ΕΝΦΙΑ στο gov.gr</a>.
   </>,
-  <>
-    {'Αυτόματη οριστικοποίηση της δήλωσης εισοδήματος και κάθε άλλη προθεσμία: '}
-    <a href={AADE_CALENDAR_URL} {...EXT}>Φορολογικό ημερολόγιο ΑΑΔΕ</a>.
-  </>,
   E9_FIX.sourceEl,
 ];
 
@@ -188,7 +178,7 @@ const S = {
   pay: { id: 'pliromi', over: '2. Πληρωμή', title: 'Πώς πληρώνεται ο ΕΝΦΙΑ στο myAADE;' },
   check: { id: 'elegxos', over: '3. Πριν από την πληρωμή', title: 'Πώς ελέγχω το ποσό πριν πληρώσω;' },
   cert: { id: 'pistopoiitiko', over: '4. Πιστοποιητικό', title: 'Πώς εκδίδεται το πιστοποιητικό ΕΝΦΙΑ για πώληση;' },
-  final: { id: 'oristikopoiisi', over: '5. Οριστικοποίηση', title: 'Οριστικοποίηση ΕΝΦΙΑ: ποιος την κάνει και πότε;' },
+  final: { id: 'oristikopoiisi', over: '5. Οριστικοποίηση', title: 'Ποιος οριστικοποιεί το πιστοποιητικό;' },
 } as const;
 
 export default function Page() {
@@ -196,7 +186,7 @@ export default function Page() {
   const { left, next } = instalmentStatus(DATES, today);
   const jsonLd = guideJsonLd({
     guide: GUIDE, headline: H1, description: DESC, faq: FAQ,
-    about: `ΕΝΦΙΑ ${YEAR}: πληρωμή, δόσεις, πιστοποιητικό ΕΝΦΙΑ και οριστικοποίησή του`,
+    about: `ΕΝΦΙΑ ${YEAR}: πληρωμή, δόσεις, πιστοποιητικό ΕΝΦΙΑ`,
   });
 
   return (
@@ -229,7 +219,7 @@ export default function Page() {
           {/* Ο ΚΑΝΟΝΑΣ ΤΩΝ ΔΟΣΕΩΝ ΜΙΑ ΦΟΡΑ ΣΤΗ ΣΕΛΙΔΑ (27/12/2026): η ίδια πρόταση 35
               λέξεων (../enfiaText.ts) στεκόταν εδώ, στη σύντομη απάντηση και σε δύο
               συχνές ερωτήσεις. Μένει στην ερώτηση «Σε πόσες δόσεις πληρώνεται». */}
-          {'Ο οδηγός καλύπτει πότε λήγει κάθε δόση, πώς γίνεται η πληρωμή, πώς βγάζεις πιστοποιητικό ΕΝΦΙΑ για πώληση και τι σημαίνει η οριστικοποίησή του.'}
+          {'Ο οδηγός καλύπτει πότε λήγει κάθε δόση, πώς γίνεται η πληρωμή και πώς βγάζεις πιστοποιητικό ΕΝΦΙΑ για πώληση.'}
         </p>
 
         {/* 1. Οι δόσεις. Ίδιος πίνακας δύο στηλών με τον οδηγό προθεσμιών: η
@@ -333,7 +323,7 @@ export default function Page() {
               και νομικά πρόσωπα που διέκοψαν. Α.1085/2023 άρθρο 1 παρ. 6, όπως την
               έγραψε η Α.1082/2024 (ΦΕΚ Β΄ 2900/22.05.2024, σελ. 30200). */}
           <li><strong style={STRONG}>{'Πόσο ισχύει. '}</strong>{'Αν εκδόθηκε πριν βγουν τα εκκαθαριστικά ΕΝΦΙΑ της χρονιάς, ισχύει μόνο ως την ημέρα που θα βγουν. Αν εκδόθηκε μετά, ισχύει ως τις 31 Δεκεμβρίου του ίδιου έτους (απόφαση ΑΑΔΕ Α.1085/2023, άρθρο 1 παρ. 6, όπως ισχύει).'}</li>
-          <li><strong style={STRONG}>{'Μικρή διαφορά στα τετραγωνικά. '}</strong>{'Διαφορά έως 5\u00a0τ.μ. στο κτίσμα ή έως 2% στο οικόπεδο δεν εμποδίζει το συμβόλαιο (άρθρο 60 παρ. 1).'}</li>
+          <li><strong style={STRONG}>{'Μικρή διαφορά στα τετραγωνικά. '}</strong>{`Διαφορά έως ${TOL.buildingSqm}\u00a0τ.μ. στο κτίσμα ή έως ${fpRate(TOL.plotPct)} στο οικόπεδο δεν εμποδίζει το συμβόλαιο (άρθρο 60 παρ. 1).`}</li>
           <li><strong style={STRONG}>{'Σε κληρονομιά. '}</strong>{'Για ακίνητο του θανόντος μπορεί να το εκδώσει ο συμβολαιογράφος, με εξουσιοδότηση του κληρονόμου.'}</li>
         </ul>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>
@@ -343,11 +333,8 @@ export default function Page() {
         {/* 5. Οριστικοποίηση */}
         <H2 {...S.final} />
         <p className="lg-p">
-          {'Την κάνει ο συμβολαιογράφος, την ώρα του συμβολαίου. Εσύ δεν κάνεις τίποτα. Αφορά το πιστοποιητικό, όχι τον φόρο: ελέγχει στο Taxisnet ότι το πιστοποιητικό ισχύει, το επισυνάπτει στο συμβόλαιο και το δεσμεύει σε αυτό. Για δεύτερο συμβόλαιο χρειάζεται νέο πιστοποιητικό.'}
-        </p>
-        <p className="lg-p">
-          {`Δεν είναι το ίδιο με την αυτόματη οριστικοποίηση της δήλωσης εισοδήματος. Αυτή την κάνει η ΑΑΔΕ για όσες προσυμπληρωμένες δηλώσεις μείνουν ως έχουν έως τις ${dayMonth(AUTOFILE)}. Τις ημερομηνίες τις έχουν οι `}
-          <Link href="/odigos/forologikes-prothesmies-idioktiton" className="lp-link" style={LINK_STYLE}>φορολογικές προθεσμίες ιδιοκτήτη</Link>
+          {'Την κάνει ο συμβολαιογράφος την ώρα του συμβολαίου και με αυτή δεσμεύει το πιστοποιητικό στο συγκεκριμένο συμβόλαιο. Εσύ εκδίδεις μόνο το πιστοποιητικό: ποιος κάνει τι και πόσο ισχύει τα δείχνει ο οδηγός '}
+          <Link href="/odigos/oristikopoiisi-enfia" className="lp-link" style={LINK_STYLE}>Οριστικοποίηση ΕΝΦΙΑ</Link>
           {'.'}
         </p>
 

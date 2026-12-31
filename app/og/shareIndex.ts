@@ -51,8 +51,12 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "1m34lnl",
     "alt": "How ENFIA is calculated"
   },
+  "en-guide-enfia-finalization": {
+    "d": "1siizn5",
+    "alt": "Finalizing the ENFIA certificate"
+  },
   "en-guide-enfia-payment": {
-    "d": "0spsraw",
+    "d": "1n7yjw6",
     "alt": "ENFIA 2026: payment and installments"
   },
   "en-guide-handover-report": {
@@ -235,7 +239,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Από πού βγαίνει κάθε αριθμός του PROPERWISE"
   },
   "odigos": {
-    "d": "1gwl7ve",
+    "d": "1wqrm6c",
     "alt": "Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση"
   },
   "odigos-airbnb-takk-2026": {
@@ -271,8 +275,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Έκπτωση φόρου για ανακαίνιση"
   },
   "odigos-enfia-2026-pliromi-doseis-pistopoiitiko": {
-    "d": "0oim2tu",
-    "alt": "ΕΝΦΙΑ 2026: πληρωμή, δόσεις, πιστοποιητικό και οριστικοποίηση"
+    "d": "1lm67ci",
+    "alt": "ΕΝΦΙΑ 2026: πληρωμή, δόσεις και πιστοποιητικό"
   },
   "odigos-enoikio-meso-trapezas": {
     "d": "0r9d83a",
@@ -313,6 +317,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "odigos-o-enoikiastis-den-plironei": {
     "d": "1uhrgyk",
     "alt": "Ο ενοικιαστής δεν πληρώνει: τι κάνεις βήμα βήμα"
+  },
+  "odigos-oristikopoiisi-enfia": {
+    "d": "08xvnl0",
+    "alt": "Οριστικοποίηση ΕΝΦΙΑ: τι είναι, ποιος την κάνει και πότε"
   },
   "odigos-plafon-3-emporikes-misthoseis-2026": {
     "d": "02h2z0c",
@@ -367,7 +375,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ε2: τι γράφεται σε κάθε στήλη"
   },
   "thema-enfia": {
-    "d": "0lqutzs",
+    "d": "0et342b",
     "alt": "ΕΝΦΙΑ: υπολογισμός, δόσεις, πιστοποιητικό, προθεσμίες"
   },
   "thema-enoikiastes": {
