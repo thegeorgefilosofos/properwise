@@ -42,11 +42,12 @@ const GUIDE = guideAt('/odigos/dilosi-misthosis-taxisnet');
 const H1 = GUIDE.title;
 
 // Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): προθεσμία και πρόστιμο από τις σταθερές.
-const DESC = 'Τη δήλωση μίσθωσης κάνει ο ιδιοκτήτης στο myAADE έως το τέλος του επόμενου μήνα· η εκπρόθεσμη '
-  + `έχει πρόστιμο ${feWhole(INFO_DECL_FINE)}. Βήματα για νέα μίσθωση, αλλαγή και λύση.`;
+const DESC =
+  'Το ηλεκτρονικό μισθωτήριο δηλώνεται έως το τέλος του επόμενου μήνα, αλλιώς '
+  + `έχει πρόστιμο ${feWhole(INFO_DECL_FINE)}. Δες τα βήματα για νέα μίσθωση ή λύση.`;
 
 export const metadata: Metadata = publicMetadata({
-  title: H1, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-dilosi-misthosis-taxisnet'),
+  title: 'Δήλωση μίσθωσης στο myAADE (Taxisnet): βήματα, προθεσμία', description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-dilosi-misthosis-taxisnet'),
 });
 
 // Το παράδειγμα: μίσθωση που αρχίζει 15/09/2026. Το τέλος Οκτωβρίου πέφτει

@@ -6,10 +6,11 @@ import { GUIDES_HUB_EN as D, enGuides } from '@/lib/i18n/en/guides';
 import { TOPIC_EN } from '@/lib/i18n/en/tools';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../../PublicChrome';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
+import { organizationNode, pageNode } from '@/lib/seo/organization';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { LocaleLink } from '../../LangSwitcher';
-import { LISTED_GUIDES } from '../../odigos/guides';
+import { LISTED_GUIDES, GUIDES_UPDATED } from '../../odigos/guides';
 
 // Ο κόμβος των αγγλικών οδηγών: μόνο οδηγοί με αγγλική σελίδα, με το θέμα τους.
 const PATH = '/en/guides';
@@ -26,8 +27,9 @@ export default function Page() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
+      organizationNode(),
       {
-        '@type': 'CollectionPage', name: D.title, description: D.description, url: siteUrl(PATH), inLanguage: 'en',
+        ...pageNode('CollectionPage', siteUrl(PATH), 'en'), name: D.title, description: D.description, dateModified: GUIDES_UPDATED,
         mainEntity: {
           '@type': 'ItemList',
           itemListElement: guides.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl(g.href), name: g.title })),

@@ -333,7 +333,9 @@ const SECTIONS: readonly DocSection[] = [
         {'Τα βήματα της δήλωσης, για νέα μίσθωση και για λύση, είναι στον οδηγό '}
         <Link href="/odigos/dilosi-misthosis-taxisnet" className="lp-link" style={LINK_STYLE}>Δήλωση μίσθωσης στο myAADE</Link>
         {'. Για το ενοίκιο που εισπράττεις κάθε μήνα, δες την '}
-        <Link href="/odigos/apodeixi-enoikiou" className="lp-link" style={LINK_STYLE}>απόδειξη ενοικίου</Link>.
+        <Link href="/odigos/apodeixi-enoikiou" className="lp-link" style={LINK_STYLE}>απόδειξη ενοικίου</Link>
+        {' και τον '}
+        <Link href="/ypologismos-forou-enoikion" className="lp-link" style={LINK_STYLE}>υπολογισμό φόρου ενοικίων</Link>.
       </p>
     </>,
   },

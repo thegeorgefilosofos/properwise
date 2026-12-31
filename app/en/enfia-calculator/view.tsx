@@ -17,6 +17,7 @@ import { PAGE_UPDATED, limitsChecked } from '../../pageUpdated';
 import { EnfiaCalculator } from '../lazy';
 import { SPEC } from '../../ypologismos-enfia/spec';
 import { ToolPageEn } from '../ToolPageEn';
+import { EnfiaAnswers } from '../../ypologismos-enfia/Answers';
 import EnfiaEn from './en';
 import { ZoneToEnfiaEn } from './ZoneToEnfiaEn';
 
@@ -73,7 +74,7 @@ export default function Page() {
     { k: 'Official amount', v: 'the AADE assessment notice' },
   ];
   return (
-    <ToolPageEn quick={quick} glance={glance} foot={'Source: Property Tax Code, Law\u00a05219/2025 (Government Gazette A\u00a0130/2025)'}
+    <ToolPageEn answers={<EnfiaAnswers year={year} locale="en" />} quick={quick} glance={glance} foot={'Source: Property Tax Code, Law\u00a05219/2025 (Government Gazette A\u00a0130/2025)'}
       guide={{ href: '/en/guides/how-enfia-is-calculated', label: 'The guide: how ENFIA is calculated' }}
       path={PATH} name={D.title(year)} label={enToolLabel(EL)} description={D.description}
       h1={D.h1(year)} lede={D.lede} lawYear={year}

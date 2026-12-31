@@ -33,6 +33,8 @@ import {
 import { ABROAD } from './sources';
 import { ENFIA_FLAT, E9_FIX } from '../enfiaText';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
+import { AnswerGrid } from '../../AnswerTable';
+import { regulated } from '@/lib/legal/validity';
 
 const GUIDE = guideAt(ABROAD_GUIDE);
 const pct = (r: number) => fpRate(r * 100);
@@ -42,7 +44,9 @@ const pct = (r: number) => fpRate(r * 100);
 // σύντομη απάντηση. Ο τίτλος της αναζήτησης μένει κάτω από 60 χαρακτήρες.
 const H1 = `${GUIDE.title}: φόροι και δηλώσεις`;
 const TITLE = `${GUIDE.title}: ΕΝΦΙΑ, ενοίκια`;
-const DESC = 'Τι πληρώνει και τι δηλώνει στην Ελλάδα ο ιδιοκτήτης που ζει στο εξωτερικό: ΑΦΜ, ΕΝΦΙΑ, φόρος ενοικίων, προθεσμίες και ο φόρος μεταβίβασης εκτός ΕΕ.';
+const DESC =
+  'Αν ζεις στο εξωτερικό με ακίνητο στην Ελλάδα, θέλεις ΑΦΜ και πληρώνεις ΕΝΦΙΑ και φόρο ενοικίων. '
+  + 'Δες προθεσμίες και φόρο αγοράς εκτός ΕΕ.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage(guideSlug(GUIDE)) });
@@ -53,6 +57,8 @@ const STRONG = { color: 'var(--text-primary)' } as const;
 const EX_RENT = 500;
 const RENT = rentTaxFigures(EX_RENT, 12, FIRST_YEAR_NEW_BRACKETS, true);
 const EXT = { target: '_blank', rel: 'noopener noreferrer', className: 'lp-link', style: LINK_STYLE } as const;
+
+const GAINS_UNTIL = grDate(regulated('capital-gains-suspension').validTo);
 
 const FAQ: GuideFaqItem[] = [
   {
@@ -66,6 +72,12 @@ const FAQ: GuideFaqItem[] = [
   {
     q: 'Πρέπει να ορίσω φορολογικό εκπρόσωπο στην Ελλάδα;',
     a: 'Ο νόμος σου δίνει τη δυνατότητα, δεν το γράφει ως υποχρέωση. Ο εκπρόσωπος έχει φορολογική κατοικία στην Ελλάδα, παίρνει την αλληλογραφία της ΑΑΔΕ για σένα και φροντίζει τις τυπικές υποχρεώσεις. Δεν ευθύνεται για τους φόρους σου (άρθρο 8 του Κώδικα Φορολογικής Διαδικασίας).',
+  },
+  {
+    q: 'Πληρώνω φόρο υπεραξίας αν πουλήσω το ακίνητο;',
+    a: `Όχι έως ${GAINS_UNTIL}, αν πουλάς ως ιδιώτης: ο φόρος υπεραξίας έχει ανασταλεί (άρθρο 72 παρ. 33 ΚΦΕ, άρθρο 13 παρ. 1 ν. 5355/2026). `
+      + 'Η χώρα όπου ζεις μπορεί να φορολογεί το κέρδος: ρώτησε λογιστή εκεί.',
+    link: { href: '/exoda-agoras-akinitou', label: 'Τι πληρώνει ο αγοραστής' },
   },
   {
     q: 'Αλλάζει κάτι στους φόρους η άδεια επενδυτή (Golden Visa);',
@@ -138,11 +150,11 @@ export default function Page() {
         <p className="lg-p">{`Το ενοίκιο δηλώνεται στο Ε2, το έντυπο για τα ακίνητα που νοικιάζεις, μαζί με τη φορολογική δήλωση (Ε1). Τον φόρο για το δικό σου ποσό τον δίνει ο `}<Link href="/ypologismos-forou-enoikion" className="lp-link" style={LINK_STYLE}>{'υπολογισμός φόρου ενοικίων'}</Link>{' και την έκπτωση και τον κανόνα της τράπεζας ο οδηγός '}<Link href="/odigos/forologia-enoikion-2026" className="lp-link" style={LINK_STYLE}>{'Φορολογία ενοικίων'}</Link>{'.'}</p>
 
         <H2 {...S.dates} />
-        <ul className="lg-ul">
-          <li><strong style={STRONG}>{'ΕΝΦΙΑ:'}</strong>{` το εκκαθαριστικό βγαίνει γύρω στις ${longDate(issue.date)} και μετά ακολουθούν οι δόσεις.`}</li>
-          <li><strong style={STRONG}>{'Φορολογική δήλωση:'}</strong>{` υποβάλλεται έως ${longDate(decl.date)}, με Ε2 αν το ακίνητο είναι μισθωμένο.`}</li>
-          <li><strong style={STRONG}>{'Ε9:'}</strong>{` υποβάλλεται μόνο μετά από αλλαγή, όπως αγορά, πώληση ή κληρονομιά, έως 31 Ιανουαρίου του επόμενου έτους. Η επόμενη προθεσμία είναι ${longDate(e9.date)}.`}</li>
-        </ul>
+        <AnswerGrid text caption="Οι επόμενες προθεσμίες" head={['Υποχρέωση', 'Πότε', 'Τι ισχύει']} rows={[
+          ['Ε9', `Έως ${longDate(e9.date)}`, 'Μόνο αν άλλαξε κάτι την προηγούμενη χρονιά: αγορά, πώληση ή κληρονομιά'],
+          ['ΕΝΦΙΑ', `Εκκαθαριστικό γύρω στις ${longDate(issue.date)}, μετά οι δόσεις`, 'Οφείλεται όπου κι αν ζεις'],
+          ['Φορολογική δήλωση', `Έως ${longDate(decl.date)}`, 'Με το Ε2, αν το ακίνητο είναι μισθωμένο'],
+        ]} />
         <p className="lg-p">{'Κάθε ημερομηνία, με τη βεβαιότητα και την πηγή της, είναι στις '}<Link href="/odigos/forologikes-prothesmies-idioktiton" className="lp-link" style={LINK_STYLE}>{'φορολογικές προθεσμίες ιδιοκτήτη'}</Link>{'.'}</p>
 
         <H2 {...S.buy} />

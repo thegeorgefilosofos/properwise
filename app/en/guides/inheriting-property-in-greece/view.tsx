@@ -76,7 +76,8 @@ const EX_B = { share: 100000 } as const;
 const EX_B_TAX = inheritanceTax({ category: 'B', taxable: EX_B.share });
 
 const H1 = 'Inheriting property in Greece: tax, acceptance and deadlines';
-const DESC = `Greek inheritance tax by family relationship, ${EXEMPT} exempt for a spouse and children, the first-home exemption, renouncing in ${RENOUNCE} and the deadlines.`;
+const DESC =
+  `A spouse and children have a ${EXEMPT} inheritance tax exemption in Greece. See the rates, the deadlines and how to renounce within ${RENOUNCE}.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-inheritance') });

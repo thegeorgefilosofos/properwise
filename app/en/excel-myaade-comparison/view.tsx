@@ -27,8 +27,9 @@ const PATH = '/en/excel-myaade-comparison';
 const URL = siteUrl(PATH);
 const LABEL = `Excel, myAADE or ${PRODUCT_NAME}`;
 const TITLE = 'Excel or myAADE for your Greek property: what each does';
-const DESC = 'myAADE gives you a pre-filled form E2 and Excel keeps what you type. '
-  + 'What neither covers: checking the E2, ENFIA, deadlines and the accountant’s file.';
+const DESC =
+  'myAADE gives you a pre-filled form E2 and Excel keeps what you type. '
+  + 'See what both leave out: checking the E2, ENFIA and deadlines.';
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('en-excel-myaade-comparison') });
 

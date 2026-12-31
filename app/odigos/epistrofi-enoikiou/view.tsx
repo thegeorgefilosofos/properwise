@@ -35,11 +35,12 @@ const GUIDE = guideAt('/odigos/epistrofi-enoikiou');
 const H1 = GUIDE.title;
 
 // Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): ποσά και όρια από το lib/guides/rentRebate.ts.
-const DESC = `Η επιστροφή ενοικίου είναι ${REBATE.shareText} του ενοικίου, έως ${feWhole(REBATE.cap)} συν ${feWhole(REBATE.capPerChild)} `
-  + `ανά παιδί, χωρίς αίτηση. Όρια εισοδήματος ${feWhole(REBATE_INCOME.single)} ή ${feWhole(REBATE_INCOME.married)} και πότε πληρώνεται.`;
+const DESC =
+  `Η επιστροφή ενοικίου είναι ${REBATE.shareText} του ενοικίου, έως ${feWhole(REBATE.cap)} συν ${feWhole(REBATE.capPerChild)} `
+  + 'ανά παιδί, χωρίς αίτηση. Δες όρια εισοδήματος και πότε πληρώνεται.';
 
 export const metadata: Metadata = publicMetadata({
-  title: H1, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-epistrofi-enoikiou'),
+  title: 'Επιστροφή ενοικίου: δικαιούχοι, ποσό και πότε πληρώνεται', description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-epistrofi-enoikiou'),
 });
 
 // ── Οι αριθμοί, μία φορά ────────────────────────────────────────────────────
@@ -256,7 +257,8 @@ const SECTIONS: readonly DocSection[] = [
       <p className="lg-p">
         {'Η δήλωση γίνεται έως το τέλος του επόμενου μήνα από την έναρξη της μίσθωσης. Με την ίδια προθεσμία δηλώνονται κάθε τροποποίηση και η λύση. Ο '}
         <Link href="/odigos/dilosi-misthosis-taxisnet" className="lp-link" style={LINK_STYLE}>οδηγός της δήλωσης μίσθωσης</Link>
-        {' τη δείχνει βήμα βήμα.'}
+        {' τη δείχνει βήμα βήμα. Σε ποια στήλη γράφεται μετά το ενοίκιο το δείχνει η '}
+        <Link href="/symplirosi-e2" className="lp-link" style={LINK_STYLE}>συμπλήρωση του Ε2</Link>.
       </p>
     </>,
   },

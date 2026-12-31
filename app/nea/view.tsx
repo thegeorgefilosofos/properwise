@@ -74,8 +74,9 @@ const URL = siteUrl(NEA_PATH);
 const ENFIA_PATH = '/ypologismos-enfia';
 // Το όνομα μέσα στον τίτλο, οπότε το publicMetadata δεν το ξαναβάζει στο τέλος.
 const TITLE = `Τι νέο στο ${PRODUCT_NAME}: MCP και σύνδεση με το myDATA`;
-const DESC = `Οι υπολογισμοί για ακίνητα σε Claude και ChatGPT, με ${MCP_TOOLS.length} εργαλεία και πηγή σε κάθε απάντηση. `
-  + 'Και απευθείας σύνδεση με το myDATA της ΑΑΔΕ για τα παραστατικά.';
+const DESC =
+  `Κάνε υπολογισμούς για τα ακίνητά σου στο Claude και στο ChatGPT, με ${MCP_TOOLS.length} εργαλεία και πηγή σε κάθε απάντηση. `
+  + 'Σύνδεσε και το myDATA.';
 /** Οι ομάδες κανόνων που απαντά το MCP με πηγή από το μητρώο ισχύος (lib/mcp/tools.ts, `provenance`). */
 export const VERIFIED = (['enfia', 'rent', 'short', 'yield'] as const).every(g => taxLimitAsOf(g).checkedAt !== null);
 /** Η γραμμή των εμπορικών σημάτων (απόφαση ιδιοκτήτη 21/12/2026). */

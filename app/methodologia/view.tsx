@@ -25,7 +25,7 @@ import { siteUrl } from '@/lib/core/site';
 import { IDENTITY } from '@/lib/legal/identity';
 import { RECHECK_MONTHS, WARN_DAYS } from '@/lib/legal/validity';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
-import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
+import { organizationNode, ORG_REF, WEBSITE_ID, shareImageNode } from '@/lib/seo/organization';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
 import { HubLink } from '../HubParts';
 import { LINK_STYLE } from '../linkStyle';
@@ -35,12 +35,13 @@ import { RENT_SCALE } from '../thema/HubPage';
 import { RuleList } from '../thema/RuleList';
 import { allRuleRows, ruleGroups } from '../thema/rules';
 import { Crumbs, Section, Byline, AUTHOR, TwoCol, FactCard, LinkBox, Fold, rulesMeta } from '../thema/parts';
-import { METHOD_UPDATED } from '../thema/hubDates';
+import { METHOD_PUBLISHED, METHOD_UPDATED } from '../thema/hubDates';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
 
 const TITLE = 'Πώς υπολογίζουμε: η μηχανή, οι πηγές και ο έλεγχος';
-const DESC = 'Από πού βγαίνει κάθε συντελεστής, όριο και προθεσμία του PROPERWISE: μία πηγή στον κώδικα, '
-  + 'το μητρώο ισχύος με τον νόμο και η ημέρα που διαβάστηκε η πηγή.';
+const DESC =
+  'Κάθε συντελεστής, όριο και προθεσμία του PROPERWISE γράφεται σε ένα σημείο του κώδικα, '
+  + 'με τον νόμο και την ημέρα που διαβάστηκε η πηγή.';
 const URL = siteUrl(METHOD_PATH);
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('methodologia') });
@@ -65,8 +66,8 @@ export default function Page() {
         headline: TITLE,
         description: DESC,
         inLanguage: 'el',
-        image: siteUrl('/og/methodologia'),
-        datePublished: METHOD_UPDATED,
+        image: shareImageNode(siteUrl('/og/methodologia')),
+        datePublished: METHOD_PUBLISHED.el,
         dateModified: METHOD_UPDATED,
         mainEntityOfPage: URL,
         isPartOf: { '@id': WEBSITE_ID },

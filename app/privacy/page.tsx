@@ -24,7 +24,7 @@ import { PAYER_MAX, REFERENCE_MAX } from '@/lib/data/rentBank';
 
 export const metadata: Metadata = publicMetadata({
   title: 'Πολιτική απορρήτου · PROPERWISE',
-  description: 'Ποια δεδομένα συλλέγει το PROPERWISE, γιατί, πού φυλάσσονται, ποιοι τα επεξεργάζονται και ποια δικαιώματα έχεις.',
+  description: 'Ποια δεδομένα συλλέγει το PROPERWISE για σένα και τα ακίνητά σου, γιατί, πού φυλάσσονται, ποιοι τα επεξεργάζονται και ποια δικαιώματα έχεις.',
   url: siteUrl('/privacy'),
 });
 

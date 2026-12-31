@@ -13,6 +13,10 @@ const f = fmtFor('en');
 const pct = (rate: number) => f.fpRate(rate * 100);
 
 /** «15 / 25 / 35 / 45%», με αγγλική γραφή αριθμών. */
+/** “from 15% to 45%”: the lowest and the highest rate, for running text. */
+const rateRangeEn = (brackets: readonly TaxBracket[]): string =>
+  `from ${f.fn(brackets[0].rate * 100)}% to ${f.fn(brackets[brackets.length - 1].rate * 100)}%`;
+
 export const rateScaleEn = (brackets: readonly TaxBracket[]): string =>
   `${brackets.map(b => f.fn(b.rate * 100)).join(' / ')}%`;
 
@@ -58,11 +62,11 @@ export const RENT_EN = {
 
 // ── Η σελίδα ────────────────────────────────────────────────────────────────
 export const RENT_PAGE_EN = {
-  title: (year: number) => `Greece rental income tax ${year}: calculator and rates`,
+  title: (year: number) => `Greece rental income tax calculator ${year}: rates and brackets`,
   h1: (year: number) => `Greek rental income tax ${year}: calculated with the year’s brackets`,
   description: (year: number) =>
-    `Estimate the Greek tax on your rental income with the ${year} brackets (${rateScaleEn(rentalBracketsForYear(year))}) `
-    + `and the ${pct(presumptiveDeductionRateForYear(year, true))} standard deduction. Instant, no sign-up.`,
+    `Work out the Greek tax on your rent with the ${year} brackets, ${rateRangeEn(rentalBracketsForYear(year))}, `
+    + `after the ${pct(presumptiveDeductionRateForYear(year, true))} standard deduction. See the tax in each bracket.`,
   lede: (deduction: string) => `With the brackets for the year you choose and the ${deduction} standard deduction.`,
   ctaTitle: 'The same tax, kept up to date all year',
   ctaBody: 'The rent you entered carries over to the first property in your account, and the year’s tax updates with every payment you record.',

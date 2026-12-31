@@ -69,3 +69,18 @@ export function enfiaExamples(year: number) {
     };
   });
 }
+
+/** Το διαμέρισμα του πίνακα κάτω από τον υπολογιστή (./Answers.tsx). */
+export const FLAT = { floor: 'second', years: 30 } as const;
+
+/** Ο ετήσιος ΕΝΦΙΑ του διαμερίσματος `FLAT` για εμβαδόν και τιμή ζώνης, από την ίδια κλήση με τη φόρμα. */
+export function enfiaFlat(sqm: number, zonePrice: number, year: number): number {
+  const zone = zoneKeyFromPricePerSqm(zonePrice);
+  const age = enfiaAgeKeyFromYearBuilt(year - FLAT.years, year);
+  const value = taxableValueArt6({ sqm, pricePerSqm: zonePrice, floor: FLAT.floor, ageYears: FLAT.years });
+  const r = zone && age
+    ? estimateENFIA({ sqm, auxSqm: 0, zone, floor: FLAT.floor, age, ownership: 100, totalValue: value, propertyValue: value })
+    : null;
+  if (!r) throw new Error(`Ο ΕΝΦΙΑ για ${sqm} τ.μ. σε ζώνη ${zonePrice} δεν υπολογίζεται για το ${year}.`);
+  return r.annual;
+}

@@ -50,7 +50,7 @@ export function generateMetadata(): Metadata {
     // δοκιμής και της χρέωσης φαίνονται στη σελίδα, από το billingWords
     // (`trialBadge`, `signupPlanTerms`). Ο φύλακας guard-meta-description κρατά
     // το μήκος στα 70–160.
-    description: `Δημιουργία λογαριασμού στο πακέτο «${PLANS.free.name}», χωρίς συνδρομή. ${signupTrialLine(PLANS[TRIAL_PLAN].name, TRIAL_SCANS_PER_MONTH)}`,
+    description: `Το πακέτο «${PLANS.free.name}» δεν έχει συνδρομή. ${signupTrialLine(PLANS[TRIAL_PLAN].name, TRIAL_SCANS_PER_MONTH)}`,
     url: siteUrl('/signup'),
   });
 }

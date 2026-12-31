@@ -38,7 +38,8 @@ const LOW_INCOME = reduction('low_income'), LARGE_FAMILY = reduction('large_fami
 const ZONE_TAXES = Object.values(ENFIA_ZONE_TAX);
 
 const H1 = 'How ENFIA, Greece’s annual property tax, is calculated';
-const DESC = 'How ENFIA works: zone price times floor area, age and floor coefficients, the automatic reduction and the exemptions. With a worked example in euros.';
+const DESC =
+  'ENFIA is floor area times the zone rate, adjusted for floor and building age, less the reductions. See the exemptions and a worked example in euros.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: `${H1} (${athensParts().year})`, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-enfia') });

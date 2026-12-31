@@ -30,6 +30,7 @@ import { hy } from '@/components/Hyphen';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { RentTaxCalculator } from './RentTaxCalculator';
+import { RentAnswers } from './Answers';
 import { PAGE_UPDATED, limitsChecked } from '../pageUpdated';
 import { ToolLedger } from '../ToolParts';
 import { fe, fn, feWhole, fpRate, feSigned, grDateOf } from '@/lib/core/format';
@@ -193,6 +194,8 @@ export default function Page() {
 
         {/* Η ΑΠΑΝΤΗΣΗ ΣΤΗΝ ΑΡΧΗ ΤΟΥ ΚΕΙΜΕΝΟΥ ΚΑΙ ΤΟ ΜΕΤΡΟ ΤΩΝ ΟΔΗΓΩΝ (22/12/2026), όπως ο ΕΝΦΙΑ (app/ToolRead.tsx). */}
         <ToolRead quick={rentQuick(year)} link={{ href: GUIDE.href, label: GUIDE.title }}>
+
+          <RentAnswers year={year} />
 
         {/* ── ΛΥΜΕΝΟ ΠΑΡΑΔΕΙΓΜΑ (13.10.2026) ───────────────────────────────────
             Ο ιδιοκτήτης ζήτησε 12.000€ ενοίκιο τον χρόνο, από τον υπολογιστή.

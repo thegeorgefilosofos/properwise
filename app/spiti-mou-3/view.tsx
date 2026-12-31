@@ -18,7 +18,7 @@ import Link from 'next/link';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
-import { feWhole, fpRate } from '@/lib/core/format';
+import { feWhole, fpRate, grDate } from '@/lib/core/format';
 import { SPITI_MOU_3 } from '@/lib/loans/recommend';
 import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K, spitiMou3Line } from '@/lib/loans/spitiMou3';
 import { organizationNode } from '@/lib/seo/organization';
@@ -30,6 +30,7 @@ import { toolAppNode } from '../toolSeo';
 import { shareImage } from '../og/share';
 import { guideAt } from '../odigos/guides';
 import { Spiti3Check } from '../ypologismos-stegastikou-daneiou/Spiti3Check';
+import { Spiti3Answers } from './Answers';
 import { SPITI3_PATH, SPITI3_LABEL } from './path';
 
 const URL = siteUrl(SPITI3_PATH);
@@ -38,14 +39,19 @@ const CALC = '/ypologismos-stegastikou-daneiou';
 
 // Τίτλος αναζήτησης έως 60 μαζί με το σήμα· η περιγραφή 70 έως 160, με την ΚΥΑ.
 const TITLE = `${SPITI3_LABEL} Έλεγχος κριτηρίων`;
-const DESC = `Έλεγχος κριτηρίων για το ${SPITI_MOU_3.name} με την ΚΥΑ ${SPITI_MOU_3_KYA.number}: ηλικία, εισόδημα, αξία, `
-  + 'εμβαδόν και έτος κατασκευής, με το άρθρο δίπλα. Χωρίς εγγραφή.';
+const DESC =
+  `Δες αν δικαιούσαι το ${SPITI_MOU_3.name}: ηλικία, εισόδημα, αξία, εμβαδόν και έτος κατασκευής, `
+  + `με το άρθρο της ΚΥΑ ${SPITI_MOU_3_KYA.number} δίπλα σε κάθε όρο.`;
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('spiti-mou-3') });
 
 /** Οι ερωτήσεις της σελίδας, ίδιες στο FAQPage. Οι απαντήσεις από τους όρους της ΚΥΑ. */
 const FAQ = [
-  { q: `Πότε ανοίγουν οι αιτήσεις για το ${SPITI_MOU_3.name};`, a: spitiMou3Line() },
+  {
+    q: 'Ποιο σπίτι μπορώ να αγοράσω με το πρόγραμμα;',
+    a: `Κατοικία αξίας έως ${feWhole(K.maxPropertyValue.value)} και έως ${K.maxSqm.value}\u00a0τ.μ. κύριων χώρων, κατασκευής έως ${grDate(K.builtBy.value)}. `
+      + `Τα όρια αλλάζουν με περισσότερα από ${K.sqmBonusAboveChildren.value} παιδιά ή με αναπηρία ${fpRate(K.disabilityPct.value)} και άνω (άρθρο 4 της ΚΥΑ).`,
+  },
   {
     q: 'Πόσο δάνειο δίνει το πρόγραμμα;',
     a: `Έως ${fpRate(K.maxLtvPct.value)} της αξίας και το πολύ ${feWhole(K.maxAmount.value)}, για κατοικία έως `
@@ -86,7 +92,8 @@ export default function Page() {
           {SPITI3_LABEL}
         </h1>
         <p style={{ ...PROSE, fontSize: 'clamp(15px,2vw,17px)', lineHeight: 1.6, margin: '0 0 clamp(18px,2.6vw,26px)' }}>
-          Δίπλα σε κάθε κριτήριο βλέπεις «Καλύπτεται» ή «Δεν καλύπτεται», με το άρθρο της ΚΥΑ που το{'\u00a0'}ορίζει.
+          {`Αφορά όσους είναι ${K.ageMin.value} έως ${K.ageMax.value}\u00a0ετών, με εισόδημα ${feWhole(K.incomeMin.value)} έως ${feWhole(K.incomeSingle.value)} για τον άγαμο και έως `
+            + `${feWhole(K.incomeMarriedBase.value)} για το ζευγάρι, συν ${feWhole(K.incomeMarriedPerChild.value)} ανά παιδί. Δες ποια κριτήρια καλύπτεις, με το άρθρο\u00a0τους.`}
         </p>
 
         <Spiti3Check today={today} cta={
@@ -96,9 +103,11 @@ export default function Page() {
           />
         } />
 
+        <Spiti3Answers name={SPITI_MOU_3.name} article={`${K.incomeSingle.ref}, ${SPITI_MOU_3_KYA.label}`} />
+
         <section style={{ marginTop: 'clamp(40px,5vw,60px)' }} aria-labelledby="spiti3-next">
           <h2 id="spiti3-next" style={{ fontSize: 'clamp(22px,2.4vw,28px)', fontWeight: 600, letterSpacing: '-0.035em', lineHeight: 1.15, margin: '0 0 12px' }}>
-            Πριν από την αίτηση
+            {`Πότε ανοίγουν οι αιτήσεις για το ${SPITI_MOU_3.name};`}
           </h2>
           <p style={{ ...PROSE, marginBottom: 12 }}>{spitiMou3Line()}</p>
           <p style={PROSE}>

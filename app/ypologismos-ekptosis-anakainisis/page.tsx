@@ -30,6 +30,7 @@ import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
 import { ToolRead } from '../ToolRead';
 import type { GlanceFact } from '../Glance';
 import { RenoCalculator } from './RenoCalculator';
+import { RenoAnswers } from './Answers';
 import { PATH } from './spec';
 import { RENO_RULES_FAQ } from './faq';
 
@@ -41,8 +42,9 @@ const H1 = 'Έκπτωση φόρου ανακαίνισης: πόσο μειώ�
 // Ο ΤΙΤΛΟΣ ΜΕ ΤΟ ΕΡΩΤΗΜΑ ΜΠΡΟΣΤΑ, Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): ο
 // κανόνας, το ετήσιο μερίδιο και το όριο των υλικών, από τις σταθερές.
 const TITLE = `Έκπτωση φόρου ανακαίνισης: υπολογισμός έως ${feWhole(RENO_39B_CAP)}`;
-const DESC = `Η μείωση φόρου ισούται με τη δαπάνη ανακαίνισης, έως ${feWhole(RENO_39B_CAP)} σε ${fn(RENO_39B_YEARS)}\u00a0έτη `
-  + `(${feWhole(RENO_39B_PER_YEAR)} τον χρόνο), με υλικά έως ${SHARE} των υπηρεσιών. Ανά έτος, χωρίς εγγραφή.`;
+const DESC =
+  `Υπολόγισε πόσο φόρο γλιτώνεις με μια ανακαίνιση: έως ${feWhole(RENO_39B_CAP)} σε ${fn(RENO_39B_YEARS)}\u00a0έτη, `
+  + `δηλαδή ${feWhole(RENO_39B_PER_YEAR)} τον χρόνο. Τα υλικά μετρούν έως το ${SHARE} των υπηρεσιών.`;
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('ypologismos-ekptosis-anakainisis') });
 
@@ -110,6 +112,8 @@ export default function Page() {
 
         <ToolRead quick={QUICK} glance={GLANCE}
           link={{ href: guide.href, label: `Ο οδηγός: ${guide.title}` }}>
+
+          <RenoAnswers />
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν πριν ξεκινήσουν την ανακαίνιση" />

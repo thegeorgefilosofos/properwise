@@ -44,8 +44,9 @@ const GUIDE = guideAt('/odigos/klironomia-akinitou');
 const H1 = GUIDE.title;
 
 // Η ΠΕΡΙΓΡΑΦΗ ΜΕ ΤΗΝ ΑΠΑΝΤΗΣΗ (22/12/2026): αφορολόγητο και προθεσμία από το lib/guides/inheritanceGift.ts.
-const DESC = `Φόρος κληρονομιάς ανά κατηγορία, αφορολόγητο ${feWhole(INHERITANCE_SCALES.A[0].width)} για σύζυγο και παιδιά, `
-  + `απαλλαγή πρώτης κατοικίας, αποποίηση σε ${RENUNCIATION.months}\u00a0μήνες και οι προθεσμίες.`;
+const DESC =
+  `Σύζυγος και παιδιά έχουν αφορολόγητο ${feWhole(INHERITANCE_SCALES.A[0].width)} στην κληρονομιά. Δες τον φόρο ανά συγγένεια, `
+  + `την αποδοχή και την αποποίηση σε ${RENUNCIATION.months}\u00a0μήνες.`;
 
 export const metadata: Metadata = publicMetadata({
   title: H1, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage('odigos-klironomia-akinitou'),

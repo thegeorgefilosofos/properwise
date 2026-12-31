@@ -44,10 +44,11 @@ const [FEE_NEAR, , , FEE_FAR] = A.serviceFees;
 const MEDIATION = longDateEn(A.mediationFrom);
 
 const H1 = 'Your tenant in Greece is not paying: step by step';
-const DESC = `Rent unpaid in Greece? Formal notice, ${NOTICE} to pay, eviction order, then enforcement after ${ENFORCE}. The steps, the costs and the tax on unpaid rent.`;
+const DESC =
+  `Eviction for unpaid rent in Greece starts with a formal notice and ${NOTICE} to pay, then an order enforced after ${ENFORCE}. See the steps and costs.`;
 
 export function generateMetadata(): Metadata {
-  return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-tenant-not-paying') });
+  return publicMetadata({ title: 'Tenant not paying rent in Greece: eviction step by step', description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-tenant-not-paying') });
 }
 
 const REMINDER: readonly string[] = [
@@ -106,7 +107,7 @@ const FAQ: EnFaq[] = [
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;
 const STRONG = { color: 'var(--text-primary)' } as const;
 
-const QUICK = `Have a formal notice served by a court bailiff. If ${NOTICE} pass without payment, your lawyer applies for an eviction order. `
+const QUICK = `If a tenant stops paying, have a court bailiff serve a notice. If ${NOTICE} pass unpaid, your lawyer applies for an eviction order. `
   + `It is enforced at the earliest ${ENFORCE} after service (Articles 637 and 640 of the Code of Civil Procedure). `
   + `If the notice is served on ${longDateEn(EX_SERVED)}, you can apply from ${longDateEn(EX.apply)}.`;
 

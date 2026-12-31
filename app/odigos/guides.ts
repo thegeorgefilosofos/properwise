@@ -317,7 +317,7 @@ export const GUIDES: readonly Guide[] = [
     kicker: 'ΕΝΦΙΑ',
     title: 'Ε9: τι είναι, πότε υποβάλλεται και πώς διορθώνεται',
     desc: 'Στο Ε9 δηλώνεις τα ακίνητά σου στην ΑΑΔΕ και από αυτό βγαίνει ο ΕΝΦΙΑ. '
-        + 'Πότε υποβάλλεται μετά από αγορά ή κληρονομιά, πώς διορθώνεται.',
+        + 'Πότε υποβάλλεται μετά από αγορά ή κληρονομιά και πώς διορθώνεται.',
     published: '2026-12-22',
     updated: '2026-12-29',
     tools: ['/ypologismos-enfia'],
@@ -356,7 +356,7 @@ export const GUIDES: readonly Guide[] = [
     title: 'Κάτοικος εξωτερικού με ακίνητο στην Ελλάδα',
     desc: 'ΑΦΜ, ΕΝΦΙΑ, φόρος ενοικίων και προθεσμίες για όποιον ζει εκτός Ελλάδας, με την πηγή κάθε κανόνα.',
     published: '2026-12-22',
-    updated: '2026-12-27',
+    updated: '2026-12-30',
     tools: ['/ypologismos-enfia', '/ypologismos-forou-enoikion', '/exoda-agoras-akinitou'],
     topic: 'enfia',
     rules: ['enfia-coefficients', 'enfia-instalments', 'rental-brackets', 'transfer-tax'],
@@ -415,8 +415,8 @@ export const GUIDES: readonly Guide[] = [
     href: '/odigos/protokollo-paradosis-paralavis-misthiou',
     kicker: 'Ενοίκια',
     title: 'Πρωτόκολλο παράδοσης και παραλαβής μισθίου, με υπόδειγμα',
-    desc: 'Τι είναι το πρωτόκολλο παράδοσης και παραλαβής μισθίου, τι γράφει και τι προσέχουν '
-        + 'ενοικιαστής και ιδιοκτήτης, με υπόδειγμα για την έναρξη και τη λήξη.',
+    desc: 'Τι γράφει το πρωτόκολλο παράδοσης και παραλαβής μισθίου και τι προσέχουν '
+        + 'ενοικιαστής και ιδιοκτήτης, με υπόδειγμα για έναρξη και λήξη.',
     published: '2026-12-27',
     updated: '2026-12-29',
     tools: ['/anaprosarmogi-enoikiou'],

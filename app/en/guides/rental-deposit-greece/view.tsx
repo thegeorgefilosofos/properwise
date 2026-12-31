@@ -30,7 +30,7 @@ const MEDIATION = longDateEn(LEASE_ARREARS.mediationFrom);
 
 const H1 = 'Rental deposit in Greece: amount and return';
 const TITLE = 'Rental deposit in Greece: how much and when you get it back';
-const DESC = 'How much deposit a landlord in Greece can ask for, what can be kept, when it must be returned and what to do if it isn’t. With templates and a calculator.';
+const DESC = 'See how much deposit a landlord in Greece can ask for, what can be kept and when it must be returned. With letter templates and a calculator.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-deposit') });

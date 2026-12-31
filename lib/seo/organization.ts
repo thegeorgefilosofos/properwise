@@ -96,6 +96,22 @@ export function websiteNode() {
 }
 
 /**
+ * Η ΤΑΥΤΟΤΗΤΑ ΜΙΑΣ ΣΕΛΙΔΑΣ ΣΤΟ `@graph` (έλεγχος SEO 30/12/2026): `@id`, διεύθυνση,
+ * γλώσσα, ιστότοπος και εκδότης μαζί. Οι κόμβοι εργαλείων, οδηγών, προθεσμιών και
+ * τα πακέτα (32 σελίδες) τα έγραφαν μισά: `CollectionPage` χωρίς `@id`, χωρίς
+ * `isPartOf` και χωρίς εκδότη, οι δύο ελληνικές και χωρίς γλώσσα. Το κρατά το
+ * app/jsonLdNodes.test.ts.
+ */
+export function pageNode(type: 'WebPage' | 'CollectionPage', url: string, inLanguage: 'el' | 'en') {
+  return { '@type': type, '@id': `${url}#webpage`, url, inLanguage, isPartOf: { '@id': WEBSITE_ID }, publisher: ORG_REF } as const;
+}
+
+/** Η εικόνα κοινοποίησης στο `Article`, με τις διαστάσεις που σερβίρει το /og. */
+export function shareImageNode(url: string) {
+  return { '@type': 'ImageObject', url, width: 1200, height: 630 } as const;
+}
+
+/**
  * Η εφαρμογή. Μία διεύθυνση (η αρχική), ένα `@id`· η περιγραφή στη γλώσσα της
  * σελίδας που τη δηλώνει. Η εφαρμογή είναι στα ελληνικά και από το /en.
  * Ούτε `aggregateRating` ούτε `offers`: βλ. το σχόλιο στο app/page.tsx.

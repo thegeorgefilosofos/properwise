@@ -13,7 +13,7 @@ import { RENTAL_TAX_BRACKETS_2026 } from '@/lib/billing/greekTax';
 import { IDENTITY } from '@/lib/legal/identity';
 import { RECHECK_MONTHS, WARN_DAYS } from '@/lib/legal/validity';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
-import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
+import { organizationNode, ORG_REF, WEBSITE_ID, shareImageNode } from '@/lib/seo/organization';
 import { rulesMetaEn } from '@/lib/i18n/en/rules';
 import { topicEn } from '@/lib/i18n/en/topics';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../../PublicChrome';
@@ -24,15 +24,16 @@ import { shareImage } from '../../og/share';
 import { RuleList } from '../../thema/RuleList';
 import { allRuleRows, ruleGroups } from '../../thema/rules';
 import { Crumbs, Section, Byline, TwoCol, FactCard, LinkBox, Fold } from '../../thema/parts';
-import { METHOD_UPDATED } from '../../thema/hubDates';
+import { METHOD_PUBLISHED, METHOD_UPDATED } from '../../thema/hubDates';
 import { HUBS } from '../../thema/hubs';
 
 const PATH = '/en/methodology';
 const URL = siteUrl(PATH);
 const LABEL = 'How we calculate';
 const TITLE = 'How we calculate: one engine, official sources';
-const DESC = `Where every rate, limit and deadline on ${PRODUCT_NAME} comes from: one source in the code `
-  + 'and a register with the law and the day each source was read.';
+const DESC =
+  `Every rate, limit and deadline on ${PRODUCT_NAME} is written in one place in the code, `
+  + 'with the law behind it and the day the source was read.';
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('en-methodology') });
 
@@ -64,8 +65,8 @@ export default function Page() {
         headline: TITLE,
         description: DESC,
         inLanguage: 'en',
-        image: siteUrl('/og/en-methodology'),
-        datePublished: METHOD_UPDATED,
+        image: shareImageNode(siteUrl('/og/en-methodology')),
+        datePublished: METHOD_PUBLISHED.en,
         dateModified: METHOD_UPDATED,
         mainEntityOfPage: URL,
         isPartOf: { '@id': WEBSITE_ID },

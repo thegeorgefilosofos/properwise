@@ -46,8 +46,9 @@ import { SYGKRISI_PATH, SYGKRISI_LABEL } from './path';
 const URL = siteUrl(SYGKRISI_PATH);
 // Κάτω από 52 χαρακτήρες, ώστε να χωρά και το « · PROPERWISE» (TITLE_MAX).
 const TITLE = 'Excel ή myAADE για τα ακίνητα: τι κάνει το καθένα';
-const DESC = 'Το myAADE δίνει το Ε2 προσυμπληρωμένο και το Excel κρατά ό,τι γραφτεί. '
-  + 'Τι μένει απέξω: ο έλεγχος του Ε2, ο ΕΝΦΙΑ, οι προθεσμίες και το αρχείο του λογιστή.';
+const DESC =
+  'Το myAADE δίνει προσυμπληρωμένο Ε2 και το Excel κρατά ό,τι γράψεις. '
+  + 'Δες τι μένει απέξω: ο έλεγχος του Ε2, ο ΕΝΦΙΑ και οι προθεσμίες.';
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('sygkrisi-excel-myaade') });
 

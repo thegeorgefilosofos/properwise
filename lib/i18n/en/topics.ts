@@ -15,17 +15,17 @@ const TOPICS_EN: Readonly<Record<string, TopicCopyEn>> = {
   'forologia-enoikion': {
     label: 'Tax on rent',
     title: 'Tax on rent in Greece 2026: rates, deduction and form E2',
-    desc: 'How rent is taxed in Greece in 2026: the brackets, the standard deduction and the bank rule, form E2 and rent increases, with guides and calculators.',
+    desc: 'See how rent is taxed in Greece in 2026: the brackets, the standard deduction, the bank rule and form E2, with guides and calculators.',
   },
   enfia: {
     label: 'ENFIA and deadlines',
-    title: 'ENFIA 2026: calculation, installments and deadlines',
+    title: 'ENFIA in Greece: calculation, installments and deadlines',
     desc: 'How Greece’s annual property tax is worked out, when each installment is due, how to get the certificate and which other deadlines an owner has.',
   },
   'vraxyxronia-misthosi': {
     label: 'Short-term rental',
-    title: 'Short-term rental in Greece 2026: AMA, fees and tax',
-    desc: 'What a short-term rental needs in Greece in 2026: the AMA number, the property requirements, the resilience fee per night and income tax, with sources.',
+    title: 'Short-term rental in Greece: AMA number, fees and tax',
+    desc: 'See what a short-term rental in Greece needs: the AMA number, the property requirements, the resilience fee per night and income tax.',
   },
   enoikiastes: {
     label: 'For tenants',

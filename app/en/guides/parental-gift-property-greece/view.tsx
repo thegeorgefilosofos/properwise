@@ -71,7 +71,7 @@ const HOME_MARRIED_2 = firstHomeExemption({ kind: 'home', married: true, childre
 const perThousand = (rate: number) => f.feWhole(rate * 1000);
 
 const H1 = 'Gifting property to your children in Greece';
-const DESC = `A parental gift to a child in Greece is taxed at ${RATE} only above ${EXEMPT} from the same parent. First-home exemption, gifts to grandchildren and the steps.`;
+const DESC = `A parental gift to a child in Greece is taxed at ${RATE} only above ${EXEMPT} from the same parent. See the first-home exemption and the steps.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-parental-gift') });

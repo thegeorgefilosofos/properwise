@@ -24,14 +24,15 @@ import { PAGE_UPDATED } from '../pageUpdated';
 import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
 import { ToolRead } from '../ToolRead';
 import { E2Calculator } from './E2Calculator';
+import { E2Answers } from './Answers';
 import { PATH } from './spec';
 import { FAQ } from './faq';
 
 const URL = siteUrl(PATH);
 const H1 = 'Συμπλήρωση Ε2 ανά στήλη';
 // 76 χαρακτήρες κόβονταν στη Google πάνω στο «κωδικό» (έλεγχος SEO 14/12/2026).
-const TITLE = 'Συμπλήρωση Ε2 βήμα βήμα: στήλες και κωδικοί του Ε1';
-const DESC = 'Δώσε τύπο ακινήτου, χρήση, μίσθωμα και μήνες: η σελίδα δείχνει τι γράφεις σε κάθε στήλη του Ε2 και σε ποιον κωδικό του Ε1 πηγαίνει κάθε ποσό.';
+const TITLE = 'Συμπλήρωση Ε2 για ενοίκια: κάθε στήλη και κωδικός του Ε1';
+const DESC = 'Δώσε ακίνητο, χρήση, μίσθωμα και μήνες και δες τι γράφεις σε κάθε στήλη του Ε2 και σε ποιον κωδικό του Ε1 πηγαίνει κάθε ποσό.';
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('symplirosi-e2') });
 
@@ -75,6 +76,8 @@ export default function Page() {
         <ToolSources kind="e2" checked={null} updated={PAGE_UPDATED[PATH]} />
 
         <ToolRead quick={QUICK} link={{ href: guide.href, label: `Ο οδηγός: ${guide.title}` }}>
+
+          <E2Answers />
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν πριν υποβάλουν το Ε2" />

@@ -26,10 +26,10 @@ const MAIN = pct(RATES.main), USUAL = pct(RATES.usual), MUNI = pct(RATES.municip
 const TOTAL = pct(RATES.total), USUAL_TOTAL = pct(RATES.usualTotal);
 
 const H1 = 'Greece’s higher transfer tax for buyers resident outside the EU/EEA';
-const DESC = `From ${ON}, a home bought in Greece by a tax resident outside the EU/EEA pays ${MAIN} transfer tax, not ${USUAL}. Who it covers, exceptions, examples.`;
+const DESC = `From ${ON}, tax residents outside the EU/EEA pay ${MAIN} transfer tax on a home in Greece, not ${USUAL}. See the exceptions and worked examples.`;
 
 export function generateMetadata(): Metadata {
-  return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-non-eu-transfer-tax') });
+  return publicMetadata({ title: `Greek transfer tax for non-EU residents: ${MAIN} from ${FROM.slice(0, 4)}`, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-non-eu-transfer-tax') });
 }
 
 const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 } as const;

@@ -51,6 +51,7 @@ import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideQuickAnswer, GuideNext,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
+import { AnswerGrid } from '../../AnswerTable';
 
 // Η έναρξη και το ποσοστό από τις σταθερές που υπολογίζουν, όπως στον οδηγό Airbnb.
 const BANK_FROM = grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT);
@@ -96,7 +97,7 @@ const TITLE = `Ενοίκιο μέσω τράπεζας: τι αλλάζει σ�
 // Κάτω από 160 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει.
 const DESC =
   `Με μετρητά από ${BANK_FROM} ο ιδιοκτήτης χάνει την έκπτωση ${DEDUCTION} και ο ενοικιαστής τις ενισχύσεις `
-  + 'για το ενοίκιο. Τι ισχύει για το 2025 και το 2026.';
+  + 'για το ενοίκιο. Δες τι ισχύει για το 2025 και το 2026.';
 // Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (22/12/2026), 40 με 60 λέξεις, με το παράδειγμα της μηχανής.
 const QUICK = `Από ${BANK_FROM_LONG} η τεκμαρτή έκπτωση ${DEDUCTION} στο ενοίκιο κατοικίας δίνεται μόνο αν το ενοίκιο `
   + `μπαίνει σε τραπεζικό λογαριασμό του ιδιοκτήτη (ν. 5222/2025, άρθρο 210). Με μετρητά, στα ${feWhole(EX.monthly)} τον μήνα `
@@ -282,12 +283,16 @@ export default function Page() {
         <p className="lg-p">
           {`Διαμέρισμα με μηνιαίο ενοίκιο ${feWhole(EX.monthly)} όλο τον χρόνο, μοναδικό εισόδημα από ακίνητα, κλίμακα ${FIRST_YEAR_NEW_BRACKETS}:`}
         </p>
-        <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Ακαθάριστα:'}</strong>{` ${feWhole(EX.monthly)} × 12 = ${feWhole(EX.gross)}.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Με τραπεζική είσπραξη:'}</strong>{` φορολογείται το ${TAXED_SHARE}, δηλαδή ${feWhole(EX.taxable)}. Φόρος ${feWhole(EX.taxable)} × ${ratePct(EX.rate)} = ${feWhole(EX.tax)}.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{'Με μετρητά:'}</strong>{` φορολογείται το 100%, δηλαδή ${feWhole(EX.gross)}. Φόρος ${feWhole(EX.gross)} × ${ratePct(EX.rateCash)} = ${feWhole(EX.taxCash)}.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Διαφορά: ${feWhole(EX.diff)} τον χρόνο.`}</strong>{` Είναι η έκπτωση των ${feWhole(EX.deduction)} επί τον συντελεστή ${ratePct(EX.rateCash)}. Ο φόρος ως ποσοστό των ακαθάριστων ανεβαίνει από ${fpRate(EX.eff)} σε ${fpRate(EX.effCash)}.`}</li>
-        </ul>
+        <AnswerGrid caption={`Ενοίκιο ${feWhole(EX.monthly)} τον μήνα, κλίμακα ${FIRST_YEAR_NEW_BRACKETS}`} head={['Υπολογισμός', 'Μέσω τράπεζας', 'Με μετρητά']} rows={[
+          ['Ετήσιο ενοίκιο', feWhole(EX.gross), feWhole(EX.gross)],
+          ['Φορολογητέο', `${feWhole(EX.taxable)} (${TAXED_SHARE})`, `${feWhole(EX.gross)} (100%)`],
+          ['Συντελεστής', ratePct(EX.rate), ratePct(EX.rateCash)],
+          ['Φόρος', feWhole(EX.tax), feWhole(EX.taxCash)],
+          ['Φόρος ως ποσοστό του ενοικίου', fpRate(EX.eff), fpRate(EX.effCash)],
+        ]} />
+        <p className="lg-p">
+          <strong style={{ color: 'var(--text-primary)' }}>{`Με μετρητά πληρώνεις ${feWhole(EX.diff)} περισσότερα τον χρόνο.`}</strong>{` Είναι η έκπτωση των ${feWhole(EX.deduction)} επί τον συντελεστή ${ratePct(EX.rateCash)}.`}
+        </p>
         <p className="lg-p">
           {`Το κόστος μεγαλώνει με το κλιμάκιο. Με μηνιαίο ενοίκιο ${feWhole(EX_HIGH.monthly)} (ακαθάριστα ${feWhole(EX_HIGH.gross)}) το φορολογητέο είναι ${feWhole(EX_HIGH.taxable)} με την έκπτωση και ${feWhole(EX_HIGH.gross)} χωρίς αυτήν. Ο φόρος ανεβαίνει από ${feWhole(EX_HIGH.tax)} σε ${feWhole(EX_HIGH.taxCash)}, δηλαδή ${feWhole(EX_HIGH.diff)} περισσότερα: τα ${feWhole(EX_HIGH.deduction)} της έκπτωσης φορολογούνται πλέον με ${ratePct(EX_HIGH.rateCash)}.`}
         </p>

@@ -45,6 +45,7 @@ import { publicMetadata } from '../publicMetadata';
 import { PAGE_UPDATED } from '../pageUpdated';
 import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
 import { AdjustCalculator } from './AdjustCalculator';
+import { RaiseAnswers } from './Answers';
 import { ToolRead } from '../ToolRead';
 import type { GlanceFact } from '../Glance';
 
@@ -57,12 +58,12 @@ const H1 = 'Αναπροσαρμογή ενοικίου: υπολογισμός 
 // «ΑΥΞΗΣΗ ΕΝΟΙΚΙΟΥ» ΜΠΡΟΣΤΑ (26/12/2026). Η αυτόματη συμπλήρωση της Google δίνει
 // «αύξηση ενοικίου ποσοστό / νόμος / βάση πληθωρισμού»· η σελίδα έλεγε μόνο
 // «αναπροσαρμογή». Η επίσημη λέξη μένει δίπλα της, εδώ και στην επικεφαλίδα.
-const TITLE = 'Αύξηση ενοικίου: υπολογισμός αναπροσαρμογής με ποσοστό ή ΔΤΚ';
+const TITLE = 'Αύξηση ενοικίου: υπολογισμός αναπροσαρμογής με τον ΔΤΚ';
 // Κάτω από 160 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει.
 // Με την τιμή του δείκτη (22/12/2026): η απάντηση φαίνεται ήδη στο αποτέλεσμα αναζήτησης.
 const DESC =
-  `Υπολογίζει το νέο ενοίκιο με τον όρο της σύμβασης ή τον ΔΤΚ (${fpRate(RENT_INDEX[RENT_INDEX_LATEST])} για τον `
-  + `${indexMonthAcc(RENT_INDEX_LATEST)}) και το όριο ${CAP_PCT} των επαγγελματικών μισθώσεων του ${CAP_YEAR} και ${CAP_YEAR + 1}.`;
+  `Υπολόγισε το νέο ενοίκιο με τον όρο της σύμβασης ή τον ΔΤΚ (${fpRate(RENT_INDEX[RENT_INDEX_LATEST])} τον `
+  + `${indexMonthAcc(RENT_INDEX_LATEST)}). Στα επαγγελματικά ακίνητα το όριο είναι ${CAP_PCT} ως το ${CAP_YEAR + 1}.`;
 
 export const metadata: Metadata = publicMetadata({
   title: TITLE, description: DESC, url: URL, image: shareImage('anaprosarmogi-enoikiou'),
@@ -200,6 +201,8 @@ export default function Page() {
         <ToolRead quick={QUICK} glance={GLANCE}
           foot={`ΕΛΣΤΑΤ ${grDate(CPI_CONFIRMED_AT)}\u00a0·\u00a0${COMMERCIAL_RENT_CAPS.map(c => c.law.slice(c.law.indexOf('ν. '))).join(' και ')}`}
           link={{ href: PLAFON.href, label: `Ο οδηγός: ${PLAFON.title}` }}>
+
+          <RaiseAnswers />
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν πριν αυξήσουν το ενοίκιο" />

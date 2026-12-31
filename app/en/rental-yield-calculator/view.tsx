@@ -15,6 +15,7 @@ import { shareImage } from '../../og/share';
 import { PAGE_UPDATED, limitsChecked } from '../../pageUpdated';
 import { ApodosiCalculator } from '../lazy';
 import { ToolPageEn } from '../ToolPageEn';
+import { YieldAnswers } from '../../kathari-apodosi/Answers';
 import YieldEn from './en';
 
 // Η καθαρή απόδοση στα αγγλικά: ο ίδιος υπολογιστής, οι ίδιες πηγές.
@@ -63,7 +64,7 @@ export default function Page() {
     </section>
   );
   return (
-    <ToolPageEn quick={quick} glance={glance} after={after} guide={{ href: '/en/guides/net-rental-yield', label: 'The guide: net rental yield in Greece' }}
+    <ToolPageEn answers={<YieldAnswers year={year} locale="en" />} quick={quick} glance={glance} after={after} guide={{ href: '/en/guides/net-rental-yield', label: 'The guide: net rental yield in Greece' }}
       path={PATH} name={D.title(year)} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede} lawYear={year}
       sources={{ kind: 'yield', checked: limitsChecked(EL), updated: PAGE_UPDATED[EL] }} faq={faq}>

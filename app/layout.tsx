@@ -91,8 +91,13 @@ export const metadata: Metadata = {
   // Ζει σε μεταβλητή για να μην ξαναχτίζεται η εφαρμογή όταν αλλάξει και για
   // να μη διαφέρει η παραγωγή από την προεπισκόπηση.
   // ═══════════════════════════════════════════════════════════════════════
-  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+  // ΚΑΙ ΤΟ BING (30/12/2026): `msvalidate.01` από τη NEXT_PUBLIC_BING_SITE_VERIFICATION, με τον
+  // ίδιο κανόνα. Δεν χρειάζεται όταν ο ιστότοπος εισαχθεί στο Bing από το Search Console.
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+    ? {
+      google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+      ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION && { other: { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } }),
+    }
     : undefined,
 };
 

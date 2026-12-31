@@ -18,6 +18,7 @@ import { shareImage } from '../../og/share';
 import { MortgageCalculator } from '../lazy';
 import { readMortgageMarket } from '../../ypologismos-stegastikou-daneiou/marketRates';
 import { ToolPageEn } from '../ToolPageEn';
+import { LoanAnswers } from '../../ypologismos-stegastikou-daneiou/Answers';
 import { borrowingCapacity, mortgagePlan, rateField, RATE_SHOCK, type MarketFact, type MortgageMarket } from '@/lib/tools/stegastiko';
 import { shownPlan } from '../../ypologismos-stegastikou-daneiou/shownPlan';
 import { PAGE_UPDATED } from '../../pageUpdated';
@@ -202,7 +203,7 @@ export default async function Page() {
     { k: 'Payment cap, others', v: OTHER },
   ];
   return (
-    <ToolPageEn quick={quick} glance={glance} foot={`Example at a fixed ${f.fp(EX.rate)}`} guide={{ href: SPITI_GUIDE, label: 'The guide: Spiti mou III' }}
+    <ToolPageEn answers={<LoanAnswers rate={EX.rate} locale="en" />} quick={quick} glance={glance} foot={`Example at a fixed ${f.fp(EX.rate)}`} guide={{ href: SPITI_GUIDE, label: 'The guide: Spiti mou III' }}
       path={PATH} name={D.title(athensParts().year)} label={enToolLabel(EL)} description={D.description}
       h1={D.h1} lede={D.lede}
       sources={{ kind: 'loan', checked: null, updated: PAGE_UPDATED[EL] }} faq={faq} after={<After today={today} hasMarket={hasMarket} />}>

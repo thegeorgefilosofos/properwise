@@ -109,7 +109,7 @@ function contentGroups(today: string, dateOf: DateOf): MapGroup[] {
           return { path: t.href, label: t.label, desc: t.desc, updated: dateOf(t.href), en: en ? { path: en, label: enToolLabel(t.href) } : null };
         }),
         // Ο έλεγχος του «Σπίτι μου ΙΙΙ» (23/12/2026): δίγλωσσος, εκτός PUBLIC_TOOLS.
-        named(SPITI3_PATH, dateOf),
+        { ...named(SPITI3_PATH, dateOf), desc: 'Κάθε κριτήριο του προγράμματος δίπλα στα στοιχεία σου: πληρούται ή όχι, με το άρθρο που το ορίζει.' },
       ],
     },
     {

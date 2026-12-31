@@ -6,6 +6,7 @@
 // βάση αυτά τα νούμερα. Τα αναμενόμενα γράφονται από τον τύπο της σταθερής
 // δόσης, όχι από τη συνάρτηση που ελέγχεται.
 // ═══════════════════════════════════════════════════════════════════════════
+import { serpPx } from '@/lib/seo/serpWidth'
 import {
   parseRate, loanRate, mortgagePlan, borrowingCapacity, marketFact, mortgageMarket, rateField,
   housingNote, marketDescription, startRates, spreadHint, NO_MARKET, MORTGAGE_DESC, hasMortgageTerm,
@@ -186,6 +187,8 @@ ok('Ζ. η τιμή του πεδίου ξαναδιαβάζεται ίδια', 
   const worst = marketDescription(longest)
   ok(`Η. η περιγραφή με τιμή χωρά στους 160 (${worst.length})`, worst.length >= 70 && worst.length <= 160 && worst.includes('Σεπτέμβριος'))
   ok(`Η. η στατική περιγραφή χωρά στους 160 (${MORTGAGE_DESC.length})`, MORTGAGE_DESC.length >= 70 && MORTGAGE_DESC.length <= 160)
+  // Και στο πλάτος (30/12/2026): ο guard-serp-width βλέπει μόνο τη στατική.
+  ok(`Η. η περιγραφή με τιμή χωρά στα 920px (${serpPx(worst, 14)})`, serpPx(worst, 14) <= 920)
   ok('Η. χωρίς τιμές, κανένα κείμενο', housingText(NO_MARKET) === '')
 
   // Άλλος μήνας σε μία σειρά: γράφεται δίπλα της, ώστε να μη δανείζεται τον μήνα του μέσου όρου.

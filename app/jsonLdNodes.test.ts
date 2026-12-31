@@ -19,6 +19,11 @@
 //      SEO, AEO και AIO 23/12/2026). Χωρίς αυτά το άρθρο ήταν ο μόνος κόμβος
 //      χωρίς ταυτότητα: η μηχανή δεν μπορούσε να το αναφέρει από άλλη σελίδα ή
 //      να το ταυτίσει με τη διεύθυνση που παραθέτει.
+//   5. Κόμβος εργαλείων, οδηγών, προθεσμιών και πακέτα (έλεγχος SEO 30/12/2026): ένας
+//      κόμβος σελίδας με `@id`, γλώσσα, ιστότοπο και εκδότη (`pageNode`). Τριάντα δύο
+//      σελίδες τα έγραφαν μισά. Και `ListItem.url` μόνο σελίδα του ιστότοπου: οι
+//      προθεσμίες έδειχναν εκεί σε aade.gr.
+//   6. Κάθε εικόνα του `Article` με διαστάσεις.
 // Οι ημερομηνίες συγκρίνονται με την πηγή τους, όχι με αριθμό γραμμένο εδώ.
 // ═══════════════════════════════════════════════════════════════════════════
 import { renderToReadableStream } from 'react-dom/server';
@@ -28,7 +33,9 @@ import { WEBSITE_ID } from '@/lib/seo/organization';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { enTools } from '@/lib/i18n/en/tools';
 import { enGuides } from '@/lib/i18n/en/guides';
-import { elPathFor } from '@/lib/i18n/paths';
+import { elPathFor, enPathFor } from '@/lib/i18n/paths';
+import { athensToday } from '@/lib/core/time';
+import { monthPathEn, upcomingMonths } from '@/lib/seo/prothesmies';
 import { LISTED_GUIDES } from './odigos/guides';
 import { GUIDE_INTERNAL } from './odigos/GuideDoc';
 import { PAGE_UPDATED } from './pageUpdated';
@@ -89,7 +96,25 @@ function checkArticle(nodes: Node[], at: string, url: string, updated: string) {
   ok(`${at}: Article με @id «<url>#article»`, a['@id'] === `${url}#article`, String(a['@id']));
   ok(`${at}: Article με url ίδιο με τη διεύθυνση`, a.url === url, String(a.url));
   ok(`${at}: isPartOf τον ιστότοπο`, idOf(a.isPartOf) === WEBSITE_ID, JSON.stringify(a.isPartOf));
+  const img = a.image as { '@type'?: string; url?: string; width?: number; height?: number } | undefined;
+  ok(`${at}: εικόνα με διαστάσεις`, img?.['@type'] === 'ImageObject' && !!img.url && !!img.width && !!img.height, JSON.stringify(img));
+  ok(`${at}: datePublished όχι μετά το dateModified`, String(a.datePublished) <= String(a.dateModified), `${a.datePublished} > ${a.dateModified}`);
   ok(`${at}: dateModified του καταλόγου`, a.dateModified === updated, `${a.dateModified} ≠ ${updated}`);
+}
+
+/** Κόμβος σελίδας (εργαλεία, οδηγοί, προθεσμίες, πακέτα): ταυτότητα, γλώσσα, ιστότοπος, εκδότης. */
+function checkHub(nodes: Node[], at: string, locale: 'el' | 'en') {
+  const url = siteUrl(at);
+  const pages = nodes.filter(n => n['@type'] === 'CollectionPage' || n['@type'] === 'WebPage');
+  ok(`${at}: ένας κόμβος σελίδας (${pages.length})`, pages.length === 1);
+  const p = pages[0] ?? {};
+  ok(`${at}: @id «<url>#webpage» και url`, p['@id'] === `${url}#webpage` && p.url === url, `${p['@id']} · ${p.url}`);
+  ok(`${at}: γλώσσα ${locale}`, p.inLanguage === locale, String(p.inLanguage));
+  ok(`${at}: isPartOf τον ιστότοπο`, idOf(p.isPartOf) === WEBSITE_ID, JSON.stringify(p.isPartOf));
+  ok(`${at}: ο εκδότης υπάρχει στο ίδιο @graph`, nodes.some(n => n['@type'] === 'Organization' && n['@id'] === idOf(p.publisher)), JSON.stringify(p.publisher));
+  const items = ((p.mainEntity as { itemListElement?: { url?: string }[] } | undefined)?.itemListElement) ?? [];
+  const foreign = items.filter(i => i.url && !i.url.startsWith(siteUrl('/')));
+  ok(`${at}: ListItem.url μόνο σελίδα του ιστότοπου`, foreign.length === 0, foreign[0]?.url);
 }
 
 const dated = PAGE_UPDATED as Record<string, string>;
@@ -122,6 +147,14 @@ async function main() {
   }
   // ── Η μεθοδολογία: επίσης Article ─────────────────────────────────────────
   checkArticle(graphOf(await html(methodPage.default()), '/methodologia'), '/methodologia', siteUrl('/methodologia'), METHOD_UPDATED);
+  // ── Οι κόμβοι και τα πακέτα, σε δύο γλώσσες ───────────────────────────────
+  for (const el of ['/ergaleia', '/odigos', '/prothesmies', '/paketa']) {
+    const mod = await import(`.${el}/page`) as { default: () => ReactElement | Promise<ReactElement> };
+    checkHub(graphOf(await html(mod.default()), el), el, 'el');
+    const en = enPathFor(el)!;
+    checkHub(graphOf(await html(enPage(en)), en), en, 'en');
+  }
+  for (const m of upcomingMonths(athensToday()).slice(0, 2)) checkHub(graphOf(await html(enPage(monthPathEn(m))), monthPathEn(m)), monthPathEn(m), 'en');
 
   console.log(fail ? `✗ jsonLdNodes: ${fail} απέτυχαν, ${pass} πέρασαν` : `✓ jsonLdNodes: ${pass} έλεγχοι πέρασαν`);
   if (fail) process.exit(1);

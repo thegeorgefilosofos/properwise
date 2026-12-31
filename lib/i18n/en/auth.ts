@@ -59,7 +59,7 @@ export const AUTH_EN = {
     login: 'Log in',
     appLanguage: APP_LANGUAGE_EN,
     metaTitle: 'Sign up for PROPERWISE: an account with no subscription',
-    metaDescription: (owner: string, trialPlan: string) => `Create an account on the “${owner}” plan, with no subscription. Every new account starts with a ${TRIAL_DAYS}-day trial of “${trialPlan}”.`,
+    metaDescription: (owner: string, trialPlan: string) => `Create an account for your property in Greece. The “${owner}” plan has no subscription. Every new account starts with a ${TRIAL_DAYS}-day trial of “${trialPlan}”.`,
     name: 'Full name', optional: '(optional)', namePlaceholder: 'First and last name',
     consent: ['I accept the ', ' and have read the ', '.'] as const,
     legal: ['By signing up, you accept the ', '. See the ', '.'] as const,

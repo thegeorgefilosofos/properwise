@@ -61,7 +61,8 @@ const EX_WRONG = enfiaFor(EX.declared);
 const EX_RIGHT = enfiaFor(EX.real);
 
 const H1 = 'Correcting form E9: wrong floor area and past years';
-const DESC = `Correct form E9 in Greece for ${YEARS_RANGE} without interest or fines, for a limited time. Amended returns, wrong floor area and what changes in ENFIA.`;
+const DESC =
+  `Correct Greek form E9 for ${YEARS_RANGE} without interest or fines, for a limited time. See how to fix a wrong floor area and what changes in ENFIA.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-e9-correction') });

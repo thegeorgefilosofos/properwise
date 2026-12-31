@@ -24,12 +24,14 @@ const whole = (s: string) => s.replace(/(?<=\p{L})-(?=\p{L})/gu, '-\u2060');
 
 type SourcesKind = Parameters<typeof ToolSources>[0]['kind'];
 
-export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, sources, faq, children, after, quick, glance, foot, guide }: {
+export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, sources, faq, children, answers, after, quick, glance, foot, guide }: {
   path: string; name: string; label: string; description: string; h1: string; lede: ReactNode;
   lawYear?: number;
   sources: { kind: SourcesKind; checked: string | null; updated?: string | null };
   faq: readonly { q: string; a: string }[];
   children: ReactNode;
+  /** The answer table under the short answer (app/AnswerTable.tsx). */
+  answers?: ReactNode;
   after?: ReactNode;
   /** The page's question and a 40 to 60 word answer, numbers from code (app/ToolRead.tsx). */
   quick?: { q: string; a: string };
@@ -57,7 +59,7 @@ export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, 
             '@type': 'WebApplication', '@id': `${url}#app`, name, url, isPartOf: { '@id': WEBSITE_ID },
             applicationCategory: 'FinanceApplication', operatingSystem: 'Web',
             inLanguage: 'en', description, dateModified: updated, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
-            publisher: ORG_REF,
+            author: ORG_REF, publisher: ORG_REF,
           },
           breadcrumbJsonLd([{ name: 'Tools', path: '/en/tools' }, { name: label, path }], HOME_CRUMB_EN),
           { '@type': 'FAQPage', inLanguage: 'en', mainEntity: allFaq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
@@ -73,6 +75,7 @@ export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, 
         {children}
         <ToolSources locale="en" {...sources} />
         <ToolRead quick={quick && { q: whole(quick.q), a: bindRefs(quick.a) }} glance={glance} foot={foot} link={guide} words={{ glance: 'At a glance' }}>
+        {answers}
         {after}
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over={TOOL_SHELL_EN.faqOver} title={TOOL_SHELL_EN.faqTitle} />

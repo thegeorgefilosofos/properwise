@@ -35,7 +35,7 @@ const TOTAL = pct(RATES.total), USUAL_TOTAL = pct(RATES.usualTotal);
 const EX = EXAMPLES[1];
 
 const H1 = 'Φόρος μεταβίβασης για αγοραστές εκτός ΕΕ: τι αλλάζει';
-const DESC = `Από ${ON} η κατοικία που αγοράζει φορολογικός κάτοικος εκτός ΕΕ/ΕΟΧ φορολογείται με ${MAIN} αντί για ${USUAL}. Ποιους αφορά, εξαιρέσεις και παραδείγματα.`;
+const DESC = `Από ${ON} ο φορολογικός κάτοικος εκτός ΕΕ και ΕΟΧ πληρώνει φόρο ${MAIN} αντί για ${USUAL} για κατοικία. Δες εξαιρέσεις και παραδείγματα.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(GUIDE.href), type: 'article', image: shareImage(guideSlug(GUIDE)) });

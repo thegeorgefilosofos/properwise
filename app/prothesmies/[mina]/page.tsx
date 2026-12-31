@@ -11,20 +11,17 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
-import { PROTHESMIES_PATH, deadlinesOfMonth, hasMonthPage, isIndexedMonth, monthLabel, monthLabelAcc, monthPath, upcomingMonths } from '@/lib/seo/prothesmies';
+import { PROTHESMIES_PATH, hasMonthPage, isIndexedMonth, monthLabel, monthLabelAcc, monthPath, upcomingMonths } from '@/lib/seo/prothesmies';
 import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { ProthesmiesPage, prothesmiesJsonLd, HUB_NAME, H1_STYLE } from '../view';
+import { titleOf, descOf } from './words';
 
 export const revalidate = 86400;
 
 export function generateStaticParams() {
   return upcomingMonths(athensToday()).map(mina => ({ mina }));
 }
-
-const titleOf = (m: string) => `${HUB_NAME} ${monthLabel(m)}: ΕΝΦΙΑ και δηλώσεις`;
-const descOf = (m: string) =>
-  `Οι ${deadlinesOfMonth(m).length} προθεσμίες ιδιοκτήτη ακινήτου τον ${monthLabelAcc(m)}: ΕΝΦΙΑ, βραχυχρόνια μίσθωση και δηλώσεις, με ημερομηνία και επίσημη πηγή.`;
 
 const valid = (m: string) => hasMonthPage(m, athensToday());
 

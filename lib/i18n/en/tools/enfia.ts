@@ -121,7 +121,7 @@ export function smallSettlementReliefEn(year: number): string | null {
 
 // ── Η σελίδα (app/en/enfia-calculator) ─────────────────────────────────────
 export const ENFIA_PAGE_EN = {
-  title: (year: number) => `ENFIA calculator ${year}: Greece property tax for your property`,
+  title: (year: number) => `ENFIA calculator ${year}: what you pay on a property in Greece`,
   h1: (year: number) => `ENFIA ${year}: Greek property tax, estimated per property`,
   description: 'Estimate ENFIA, Greece’s annual property tax, from floor area, zone price, floor and building age, with every step of the calculation. No sign-up.',
   lede: 'ENFIA is Greece’s annual tax on real estate. It depends on the floor area, the zone price, the floor and the age of the building.',

@@ -16,11 +16,15 @@ import { ProthesmiesPage, prothesmiesJsonLd, HUB_NAME, H1_STYLE } from './view';
 export const revalidate = 86400;
 
 const months = (today: string) => [monthKeyOf(today), shiftMonth(monthKeyOf(today), 1)];
-const titleOf = (today: string) => `${HUB_NAME}: ${monthLabel(months(today)[0])} και ${monthLabel(months(today)[1])}`;
+/** «Ιανουάριος και Φεβρουάριος 2027»: η χρονιά μία φορά, όταν είναι ίδια. */
+const titleOf = (today: string) => {
+  const [a, b] = months(today).map(monthLabel);
+  return `${HUB_NAME}: ${a.slice(-4) === b.slice(-4) ? a.slice(0, -5) : a} και ${b}`;
+};
 const descOf = (today: string) => {
   const [a, b] = months(today);
   const n = deadlinesOfMonth(a).length + deadlinesOfMonth(b).length;
-  return `Οι ${n} προθεσμίες ιδιοκτήτη ακινήτου για ${monthLabelAcc(a)} και ${monthLabelAcc(b)}: ΕΝΦΙΑ, βραχυχρόνια μίσθωση και δηλώσεις, με την επίσημη πηγή της καθεμιάς.`;
+  return `Οι ${n} προθεσμίες του ιδιοκτήτη για ${monthLabelAcc(a)} και ${monthLabelAcc(b)}: πότε λήγει καθεμία, ποιον αφορά και ποια είναι η πηγή της.`;
 };
 
 export function generateMetadata(): Metadata {

@@ -10,7 +10,8 @@ import Link from 'next/link';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
-import { SPITI_MOU_3_KYA } from '@/lib/loans/spitiMou3';
+import { fmtFor } from '@/lib/core/format';
+import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K } from '@/lib/loans/spitiMou3';
 import { SPITI3_KYA_EN, SPITI3_DECISION_EN, spiti3FaqEn, spiti3LineEn } from '@/lib/i18n/en/tools/mortgage';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { organizationNode, ORG_REF, WEBSITE_ID } from '@/lib/seo/organization';
@@ -19,6 +20,7 @@ import { PublicHeader, PublicFooter, JsonLd, ToolCta, WRAP, WRAP_PAD } from '../
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PAGE_UPDATED } from '../../pageUpdated';
+import { Spiti3Answers } from '../../spiti-mou-3/Answers';
 import { SPITI3_PATH, SPITI3_EN_PATH, SPITI3_EN_LABEL } from '../../spiti-mou-3/path';
 import Spiti3En from '../mortgage-calculator/spiti3';
 
@@ -31,6 +33,7 @@ const DESC = `Check the criteria for Spiti mou III, Greece’s state-backed home
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('en-spiti-mou-3') });
 
+const f = fmtFor('en');
 const FAQ = spiti3FaqEn();
 const PROSE = { fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0, textWrap: 'pretty' } as const;
 const LINK = { color: 'var(--text-primary)', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3 } as const;
@@ -62,7 +65,8 @@ export default function Page() {
           {SPITI3_EN_LABEL}
         </h1>
         <p style={{ ...PROSE, fontSize: 'clamp(15px,2vw,17px)', lineHeight: 1.6, margin: '0 0 clamp(18px,2.6vw,26px)' }}>
-          Spiti mou is Greece’s state-backed loan for a first home. Next to each criterion you see “Met” or “Not met”, with the article that sets{'\u00a0'}it.
+          {`Greece’s state-backed first-home loan is for people aged ${K.ageMin.value} to ${K.ageMax.value} with a taxable income of ${f.feWhole(K.incomeMin.value)} to ${f.feWhole(K.incomeSingle.value)} if single, `
+            + `or up to ${f.feWhole(K.incomeMarriedBase.value)} for a couple plus ${f.feWhole(K.incomeMarriedPerChild.value)} per child. See which criteria you meet, with the article for\u00a0each.`}
         </p>
 
         <Spiti3En today={athensToday()} cta={
@@ -74,8 +78,10 @@ export default function Page() {
           />
         } />
 
+        <Spiti3Answers locale="en" name="Spiti mou III" article={`Article 3, ${SPITI3_KYA_EN}`} />
+
         <section style={{ marginTop: 'clamp(40px,5vw,60px)' }} aria-labelledby="spiti3-next">
-          <h2 id="spiti3-next" style={{ ...H2, margin: '0 0 12px' }}>Before you apply</h2>
+          <h2 id="spiti3-next" style={{ ...H2, margin: '0 0 12px' }}>When do applications open?</h2>
           <p style={{ ...PROSE, marginBottom: 12 }}>{spiti3LineEn()}</p>
           <p style={PROSE}>
             All the terms with their articles, and how they compare with I and II, are in the guide{' '}

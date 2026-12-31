@@ -15,6 +15,7 @@ import { LegalForm } from '../../../LegalForm';
 import { LocaleLink } from '../../../LangSwitcher';
 import type { GlanceFact } from '../../../odigos/GuideParts';
 import { GuideShellEn, type EnFaq, type EnSection } from '../GuideShellEn';
+import { AnswerGrid } from '../../../AnswerTable';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο οδηγός «Απόδειξη ενοικίου» στα αγγλικά
@@ -77,6 +78,9 @@ const GLANCE: readonly GlanceFact[] = [
   { k: 'Keep it for', v: `${YEARS}\u00a0years from the end of the year` },
 ];
 
+/** The part-payment example, as in the Greek guide. */
+const PART = { rent: 600, paid: 400 } as const;
+
 const FAQ: EnFaq[] = [
   {
     q: 'Does the landlord have to give a rent receipt?',
@@ -88,7 +92,7 @@ const FAQ: EnFaq[] = [
   },
   {
     q: 'What does the receipt state when I pay part of the rent?',
-    a: 'The amount paid, the month it covers and the balance. When more than one month’s rent is owed, whoever pays has the right to choose which debt the payment settles (Article 422 of the Civil Code).',
+    a: `The amount paid, the month it covers and the balance: for rent of ${f.feWhole(PART.rent)} with ${f.feWhole(PART.paid)} paid, a balance of ${f.feWhole(PART.rent - PART.paid)}. When more than one month’s rent is owed, whoever pays has the right to choose which debt the payment settles (Article 422 of the Civil Code).`,
   },
   {
     q: 'How long should I keep rent receipts?',
@@ -129,6 +133,11 @@ const SECTIONS: readonly EnSection[] = [
     body: <>
       <p className="lg-p">A bank transfer leaves its own record, with the date, the amount, the payer and the payee. When the payment reference gives the month and the property, the record says as much as a receipt. Article 424 makes no distinction by payment method, so the tenant can still ask for a receipt.</p>
       <p className="lg-p">{`For the landlord, the bank matters for tax too. From ${BANK_FROM}, rent on a home must be collected through a bank, or the ${DEDUCTION} standard deduction is lost. What counts as collecting through a bank, and what cash costs, is covered in the guide `}<Link href={BANK_GUIDE} className="lp-link" style={LINK}>Rent through a bank in Greece</Link>.</p>
+      <AnswerGrid text caption="Cash or bank" head={['What counts', 'In cash', 'Through a bank']} rows={[
+        ['Proof of payment', 'The landlord’s receipt', 'The transfer record'],
+        ['Right to ask for a receipt', 'Yes (Article 424)', 'Yes (Article 424)'],
+        [`Landlord’s ${DEDUCTION} deduction from ${BANK_FROM}`, 'Lost', 'Applies'],
+      ]} />
     </>,
   },
   {

@@ -12,7 +12,8 @@ import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { fmtFor } from '@/lib/core/format';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
-import { DEADLINES_EN_PATH, deadlinesOfMonth, hasMonthPage, monthPathEn, upcomingMonths, type MonthDeadline } from '@/lib/seo/prothesmies';
+import { organizationNode, pageNode } from '@/lib/seo/organization';
+import { DEADLINES_EN_PATH, deadlinesOfMonth, hasMonthPage, monthPathEn, PROTHESMIES_UPDATED, upcomingMonths, type MonthDeadline } from '@/lib/seo/prothesmies';
 import { DEADLINES_EN as D, deadlineTitleEn, monthLabelEn } from '@/lib/i18n/en/deadlines';
 import { metaLine } from '@/lib/ui/metaLine';
 import { PublicHeader, PublicFooter, JsonLd, ToolCta, WRAP, WRAP_PAD } from '../../PublicChrome';
@@ -85,11 +86,13 @@ export function DeadlinesPageEn({ heading, name, description, path, intro, month
       <JsonLd data={{
         '@context': 'https://schema.org',
         '@graph': [
+          organizationNode(),
           {
-            '@type': 'CollectionPage', name, description, url: siteUrl(path), inLanguage: 'en',
+            ...pageNode('CollectionPage', siteUrl(path), 'en'), name, description, dateModified: PROTHESMIES_UPDATED,
+            citation: [...new Set(items.map(d => d.obligation.official_url))],
             mainEntity: {
               '@type': 'ItemList',
-              itemListElement: items.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: `${f.date(d.obligation.date)} · ${deadlineTitleEn(d)}`, url: d.obligation.official_url })),
+              itemListElement: items.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: `${f.date(d.obligation.date)} · ${deadlineTitleEn(d)}` })),
             },
           },
           breadcrumbJsonLd([{ name: D.hub, path: DEADLINES_EN_PATH }, ...(nav ? [{ name: monthLabelEn(nav), path }] : [])], HOME_CRUMB_EN),

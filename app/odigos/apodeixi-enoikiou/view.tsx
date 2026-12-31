@@ -24,7 +24,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
-import { fpRate, grDate, grDateOf } from '@/lib/core/format';
+import { feWhole, fpRate, grDate, grDateOf } from '@/lib/core/format';
 import { FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '@/lib/billing/greekTax';
 import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
@@ -36,6 +36,7 @@ import { LegalForm } from '../../LegalForm';
 import { guideAt } from '../guides';
 import { LINK_STYLE, type GuideFaqItem, type GlanceFact } from '../GuideParts';
 import { GuideDoc, EXT, type DocSection } from '../GuideDoc';
+import { AnswerGrid } from '../../AnswerTable';
 
 const GUIDE = guideAt('/odigos/apodeixi-enoikiou');
 const H1 = GUIDE.title;
@@ -87,6 +88,9 @@ const GLANCE: readonly GlanceFact[] = [
   { k: 'Φύλαξη', v: `${YEARS}\u00a0έτη από το τέλος της χρονιάς` },
 ];
 
+/** Το παράδειγμα της μερικής πληρωμής. */
+const PART = { rent: 600, paid: 400 } as const;
+
 const FAQ: GuideFaqItem[] = [
   {
     q: 'Είναι υποχρεωμένος ο ιδιοκτήτης να δώσει απόδειξη ενοικίου;',
@@ -99,7 +103,7 @@ const FAQ: GuideFaqItem[] = [
   },
   {
     q: 'Τι γράφει η απόδειξη όταν πληρώνω μέρος του ενοικίου;',
-    a: 'Το ποσό που δόθηκε, τον μήνα στον οποίο αντιστοιχεί και το υπόλοιπο. Όταν οφείλονται περισσότερα μισθώματα, αυτός που πληρώνει έχει το δικαίωμα να ορίσει ποιο χρέος εξοφλεί (άρθρο 422 του Αστικού Κώδικα).',
+    a: `Το ποσό που δόθηκε, τον μήνα στον οποίο αντιστοιχεί και το υπόλοιπο: για ενοίκιο ${feWhole(PART.rent)} με πληρωμή ${feWhole(PART.paid)}, υπόλοιπο ${feWhole(PART.rent - PART.paid)}. Όταν οφείλονται περισσότερα μισθώματα, αυτός που πληρώνει έχει το δικαίωμα να ορίσει ποιο χρέος εξοφλεί (άρθρο 422 του Αστικού Κώδικα).`,
   },
   {
     q: 'Πόσο καιρό κρατώ τις αποδείξεις ενοικίου;',
@@ -144,6 +148,11 @@ const SECTIONS: readonly DocSection[] = [
         {`Για τον ιδιοκτήτη η τράπεζα έχει και φορολογική σημασία. Από ${BANK_FROM} το ενοίκιο κατοικίας πρέπει να εισπράττεται μέσω τράπεζας για να μη χαθεί η τεκμαρτή έκπτωση ${DEDUCTION}. Τι μετρά ως είσπραξη μέσω τράπεζας και πόσο κοστίζουν τα μετρητά το δείχνει ο οδηγός `}
         <Link href="/odigos/enoikio-meso-trapezas" className="lp-link" style={LINK_STYLE}>Ενοίκιο μέσω τράπεζας</Link>.
       </p>
+      <AnswerGrid text caption="Μετρητά ή τράπεζα" head={['Τι μετρά', 'Με μετρητά', 'Μέσω τράπεζας']} rows={[
+        ['Τι αποδεικνύει την πληρωμή', 'Η απόδειξη του ιδιοκτήτη', 'Το αποδεικτικό της μεταφοράς'],
+        ['Δικαίωμα να ζητήσεις απόδειξη', 'Ναι (άρθρο 424)', 'Ναι (άρθρο 424)'],
+        [`Έκπτωση ${DEDUCTION} του ιδιοκτήτη από ${BANK_FROM}`, 'Χάνεται', 'Δίνεται'],
+      ]} />
     </>,
   },
   {

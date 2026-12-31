@@ -21,7 +21,6 @@ import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { IDENTITY } from '@/lib/legal/identity';
 import { BRAND_ABOUT, BRAND_ALT_NAMES } from '@/lib/seo/organization';
 import { languageAlternates } from '@/lib/i18n/paths';
-import { MCP_CLAIM } from '@/lib/mcp/claim';
 import { llmsText } from '@/lib/seo/llms';
 import sitemap from '../sitemap';
 import { siteCatalog, catalogEntries } from '../siteCatalog';
@@ -87,9 +86,9 @@ async function main() {
     ok(at + 'η διεύθυνση του MCP', t.includes(`${SITE}/api/mcp`));
 
     // ── 5. Ο,ΤΙ ΔΕΝ ΛΕΓΕΤΑΙ ───────────────────────────────────────────────────
-    ok(at + 'η θέση του MCP με την επιφύλαξη', t.includes(MCP_CLAIM[lang]));
-    ok(at + '«πρώτ…» / «first» μόνο μαζί με την επιφύλαξη',
-      t.split(/(?<=[.;])\s/).filter(s => /πρώτ|(?<!\p{L})first(?!\p{L})/iu.test(s)).every(s => /απ’ όσο γνωρίζουμε|as far as we know/.test(s)));
+    // Απόφαση ιδιοκτήτη (30/12/2026): ούτε επιφύλαξη ούτε ισχυρισμός «πρώτη» (lib/mcp/claim.ts).
+    ok(at + 'κανένα «η πρώτη…» / «the first» και καμία επιφύλαξη',
+      !/(?<!\p{L})(το|η) πρώτ(ο|η) (ελληνικ|πλατφόρμα|MCP)|(?<!\p{L})the first(?!\p{L})|όσο γνωρίζουμε|as far as we know/iu.test(t));
     ok(at + 'κανένα πλήθος χρηστών, βαθμολογία ή μαρτυρία', !/\d[\d.]*\+?\s*(χρήστ|ιδιοκτήτ|users|owners)|★|αστέρι|rating:|aggregateRating|testimonial/i.test(html));
     ok(at + 'χωρίς «βοηθό» / «assistant»', !/βοηθ|assistant/i.test(t));
     if (lang === 'el') ok(at + 'χωρίς κόμμα πριν από «και»', !/,\s*(και|κι)(?!\p{L})/u.test(t));

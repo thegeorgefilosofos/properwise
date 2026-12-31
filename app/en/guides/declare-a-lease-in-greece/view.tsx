@@ -48,7 +48,8 @@ const gazette = (cite: string) => gazetteEn(/\(([^)]*)\)/.exec(cite)?.[1] ?? cit
 const lawCite = (cite: string) => `${lawEn(cite)} (${gazette(cite)})`;
 
 const H1 = 'Declaring a lease in Greece on myAADE';
-const DESC = `In Greece the landlord declares the lease on myAADE by the end of the following month. Late filing: ${FINE} fine. Steps for a new lease, a change and its end.`;
+const DESC =
+  `In Greece a landlord declares a lease on myAADE by the end of the following month or pays a ${FINE} fine. See the steps for a new or changed lease.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-lease-declaration') });

@@ -30,15 +30,15 @@ ok('χωρίς κόμμα πριν από «και»', !/,\s*(και|κι)(?!\p{
 // ΟΙ ΓΡΑΦΕΣ ΤΟΥ ΟΝΟΜΑΤΟΣ από την ίδια λίστα με το `alternateName` του σχήματος.
 ok('οι γραφές του ονόματος, όλες', BRAND_ALT_NAMES.every(n => t.includes(n)))
 
-// ΓΙΑ ΕΜΑΣ ΚΑΙ MCP (22/12/2026): η οντότητα και ο διακομιστής, με την επιφύλαξη.
+// ΓΙΑ ΕΜΑΣ ΚΑΙ MCP (22/12/2026): η οντότητα και ο διακομιστής.
 ok('η ενότητα «Για εμάς» με την πρόταση ταυτότητας', t.includes('## Για εμάς\n') && t.includes(`- ${BRAND_ABOUT.el}`))
 ok('η σελίδα για τον Τύπο', t.includes(siteUrl('/typos')))
 const mcp = t.slice(t.indexOf('## MCP'), t.indexOf('\n## ', t.indexOf('## MCP') + 1))
 ok('η ενότητα του MCP με τη διεύθυνση', mcp.includes(siteUrl('/api/mcp')))
 ok('το MCP «μόνο ανάγνωσης» και «χωρίς λογαριασμό»', /μόνο ανάγνωσης/.test(mcp) && /χωρίς λογαριασμό/.test(mcp))
 ok(`το MCP με τα ${MCP_TOOLS.length} εργαλεία`, mcp.includes(`- ${MCP_TOOLS.length} εργαλεία`))
-ok('το «πρώτο» μόνο με «απ’ όσο γνωρίζουμε»', /πρώτ/.test(mcp) && mcp.split('\n').filter(l => /πρώτ/.test(l)).every(l => /απ’ όσο γνωρίζουμε/.test(l)))
-ok('κάθε «πρώτ» του αρχείου έχει την επιφύλαξη', t.split('\n').filter(l => /πρώτη ελληνική|first Greek/i.test(l)).every(l => /όσο γνωρίζουμε|as far as we know/.test(l)))
+// Απόφαση ιδιοκτήτη (30/12/2026): ούτε επιφύλαξη ούτε ισχυρισμός «πρώτη» (lib/mcp/claim.ts).
+ok('κανένας ισχυρισμός «η πρώτη…» και καμία επιφύλαξη', !/πρώτη ελληνική|πρώτο ελληνικό|the first Greek|όσο γνωρίζουμε|as far as we know/i.test(t))
 
 console.log(fail ? `✗ llms: ${fail} απέτυχαν από ${pass + fail}` : `✓ llms: ${pass} έλεγχοι πέρασαν`)
 if (fail) process.exit(1)

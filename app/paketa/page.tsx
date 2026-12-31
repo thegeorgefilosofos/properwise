@@ -27,6 +27,7 @@ import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChr
 import { publicMetadata } from '../publicMetadata';
 import { shareImage } from '../og/share';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
+import { organizationNode, pageNode } from '@/lib/seo/organization';
 import { PlanMatrix } from '@/components/PlanMatrix';
 import PropertyPricing, { type PlanWords } from '@/components/PropertyPricing';
 import { aiLimitsFor } from '@/lib/billing/aiLimits';
@@ -46,7 +47,7 @@ import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../sygkrisi-excel-myaade/path';
 const TITLE = 'Τιμές και πακέτα για ιδιοκτήτες ακινήτων · PROPERWISE';
 // Το «Χωρίς εγγραφή» ταίριαζε σε υπολογιστή, όχι σε σελίδα τιμών.
 const DESC =
-  `Από ένα ακίνητο ως μεγάλα χαρτοφυλάκια: ερωτήσεις ${ASSISTANT_TO}, σάρωση εγγράφων, εξαγωγή Ε2 και λογιστικό ημερολόγιο.`;
+  `Τιμές και δυνατότητες πακέτων: ερωτήσεις ${ASSISTANT_TO}, σάρωση εγγράφων, εξαγωγή Ε2, λογιστικό ημερολόγιο και διαχείριση χαρτοφυλακίου.`;
 const PATH = '/paketa';
 const URL = siteUrl(PATH);
 
@@ -75,7 +76,8 @@ export default function Page() {
       <JsonLd data={{
         '@context': 'https://schema.org',
         '@graph': [
-          { '@type': 'WebPage', name: TITLE, description: DESC, url: URL },
+          organizationNode(),
+          { ...pageNode('WebPage', URL, 'el'), name: TITLE, description: DESC },
           breadcrumbJsonLd([{ name: 'Πακέτα', path: PATH }]),
         ],
       }} />

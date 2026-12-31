@@ -33,6 +33,7 @@ import { publicMetadata } from '../publicMetadata';
 import { toolAppNode, toolBreadcrumb } from '../toolSeo';
 import { organizationNode } from '@/lib/seo/organization';
 import { ShortVsLongCalculator } from './ShortVsLongCalculator';
+import { ShortAnswers } from './Answers';
 import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 
 // Ο κανόνας ΑΜΑ διαβάζεται εδώ στον server και περνά στον υπολογιστή ως δεδομένα.
@@ -60,10 +61,10 @@ const QUICK = {
 
 // Τίτλος ≤60 και περιγραφή ≤160 χαρακτήρες: ό,τι περισσεύει κόβεται στα
 // αποτελέσματα αναζήτησης (ήταν 63 και 263).
-const TITLE = 'Βραχυχρόνια ή μακροχρόνια μίσθωση 2026: ποια συμφέρει';
+const TITLE = 'Βραχυχρόνια ή μακροχρόνια μίσθωση: ποια συμφέρει';
 const DESC =
-  'Σύγκρινε τα καθαρά βραχυχρόνιας και μακροχρόνιας μίσθωσης με φόρο 2026, '
-  + 'τέλος ανθεκτικότητας και προμήθεια. Δες από ποια πληρότητα συμφέρει. Χωρίς εγγραφή.';
+  'Σύγκρινε τι αφήνει η βραχυχρόνια και η μακροχρόνια μίσθωση μετά από φόρους '
+  + 'και προμήθειες. Δες με ποια πληρότητα συμφέρει καθεμία.';
 const URL = siteUrl('/vraxyxronia-i-makroxronia');
 
 // Ο τίτλος είναι απόλυτος και η εικόνα κοινοποίησης μπαίνει πάντα (publicMetadata).
@@ -171,6 +172,8 @@ export default function Page() {
         <ToolSources kind="short" checked={limitsChecked('/vraxyxronia-i-makroxronia')} updated={PAGE_UPDATED['/vraxyxronia-i-makroxronia']} />
 
         <ToolRead quick={QUICK} link={{ href: GUIDE.href, label: GUIDE.title }}>
+
+          <ShortAnswers />
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν πριν αποφασίσουν" />

@@ -49,7 +49,7 @@ const WORKSPACE = '/accountant/workspace';
 const URL = siteUrl(PATH);
 const H1 = 'For accountants: clients’ rent and form E2, in Excel';
 const TITLE = `For accountants: rent and form E2 in Excel · ${PRODUCT_NAME}`;
-const DESC = 'Owners in Greece send the accountant one link: rent, expenses, stays and form E2 by tax number, in Excel. All clients in one list, with what is missing.';
+const DESC = 'Your client sends one link and you see rent, expenses and form E2 by tax number, ready for Excel. The client list also shows what is missing.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('en-for-accountants') });

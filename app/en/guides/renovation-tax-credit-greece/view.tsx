@@ -72,7 +72,7 @@ const fundingLine = (today: string) => anakFundingState(today) === 'closed'
 const anakStatus = (today: string) => `Eligibility certificates closed on ${longDateEn(isoOfDmy(ANAK_ELIGIBILITY_OPEN_TO))} for owner-occupied homes and on ${longDateEn(isoOfDmy(ANAK_ELIGIBILITY_CLOSED_TO))} for vacant ones. ${fundingLine(today)}. Owner-occupied homes come after that, on a date to be announced. Only people who already hold a certificate can apply for funding. The certificate is not an approval: eligibility is checked again`;
 
 const H1 = `Greek renovation tax credit: up to ${CAP} over ${YEARS} years`;
-const DESC = `In Greece the renovation tax credit equals what you spend, up to ${CAP} over ${YEARS} years, for costs until ${TO}. Conditions and worked examples.`;
+const DESC = `The Greek renovation tax credit equals what you spend, up to ${CAP} over ${YEARS} years, for costs until ${TO}. See the conditions.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-renovation-credit') });

@@ -56,8 +56,9 @@ Optional variables that are not in `.env.example`:
   (`lib/observability/report.ts`).
 - Public: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (`lib/push/`),
   `NEXT_PUBLIC_INBOUND_DOMAIN` (`lib/inbound/address.ts`) and
-  `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`, the Google Search Console tag
-  (`app/layout.tsx`; blank omits it).
+  `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` and
+  `NEXT_PUBLIC_BING_SITE_VERIFICATION`, the Google Search Console and Bing
+  Webmaster Tools tags (`app/layout.tsx`; blank omits them).
 
 Do not set `NEXT_PUBLIC_BUILD_SHA` yourself. `next.config.ts` defines it at
 build time from the first 7 characters of `VERCEL_GIT_COMMIT_SHA` or

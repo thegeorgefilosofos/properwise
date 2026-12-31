@@ -18,6 +18,8 @@ import { RATES, FROM, CALC_QUERY } from '../../../odigos/foros-metavivasis-agora
 import { ABROAD } from '../../../odigos/akinito-stin-ellada-apo-to-exoteriko/sources';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
+import { AnswerGrid } from '../../../AnswerTable';
+import { regulated } from '@/lib/legal/validity';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΙΔΙΟΚΤΗΤΗΣ ΣΤΟ ΕΞΩΤΕΡΙΚΟ, ΣΤΑ ΑΓΓΛΙΚΑ (22/12/2026)
@@ -37,7 +39,7 @@ const SCALE = B.map((b, i) => (i === B.length - 1 ? `${pct(b.rate)} above ${f.fe
 // THE SEARCHED WORDS IN THE TITLE (27/12/2026): people type “property taxes … non residents”,
 // and the old title had neither “taxes” nor “non-residents”.
 const H1 = 'Owning property in Greece from abroad: taxes for non-residents';
-const DESC = 'What a non-resident owner pays and files in Greece: tax number, ENFIA, rental income tax, deadlines and the higher transfer tax outside the EU/EEA.';
+const DESC = 'See what a non-resident owner pays and files in Greece: tax number, ENFIA, tax on rent, deadlines and the higher transfer tax outside the EU/EEA.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-owning-from-abroad') });
@@ -49,6 +51,8 @@ const STRONG = { color: 'var(--text-primary)' } as const;
 /** The example rent, all year, from the engine of the rental income tax calculator. */
 const EX_RENT = 500;
 const RENT = rentTaxFigures(EX_RENT, 12, FIRST_YEAR_NEW_BRACKETS, true);
+
+const GAINS_UNTIL = longDateEn(regulated('capital-gains-suspension').validTo as string);
 
 const FAQ: EnFaq[] = [
   {
@@ -62,6 +66,10 @@ const FAQ: EnFaq[] = [
   {
     q: 'Do I have to appoint a tax representative in Greece?',
     a: 'The law gives you the option and doesn’t write it as an obligation. A representative is tax-resident in Greece, receives AADE’s letters for you and takes care of the formalities. They are not liable for your taxes (Article 8 of the Tax Procedure Code).',
+  },
+  {
+    q: 'Do I pay capital gains tax in Greece if I sell?',
+    a: `Not until ${GAINS_UNTIL}, if you sell as an individual: the tax is suspended (Income Tax Code, Article 72(33), as amended by Article 13(1) of Law 5355/2026). The country where you live may tax the gain, so ask an accountant there.`,
   },
   {
     q: 'Does the Golden Visa change my taxes?',
@@ -113,11 +121,11 @@ export default function Page() {
     {
       id: 'deadlines', over: '5. Deadlines', title: 'Which deadlines does an owner abroad have?',
       body: <>
-        <ul className="lg-ul">
-          <li><strong style={STRONG}>ENFIA:</strong>{` the assessment is issued around ${longDateEn(issue.date)}, then the installments follow.`}</li>
-          <li><strong style={STRONG}>Income tax return:</strong>{` it is due by ${longDateEn(decl.date)}, with form E2 if the property is let.`}</li>
-          <li><strong style={STRONG}>Form E9:</strong>{` it is filed only after a change, such as a purchase, a sale or an inheritance, by 31 January of the following year. The next deadline is ${longDateEn(e9.date)}.`}</li>
-        </ul>
+        <AnswerGrid text caption="The next deadlines" head={['What', 'When', 'What applies']} rows={[
+          ['Form E9', `By ${longDateEn(e9.date)}`, 'Only after a change in the previous year: a purchase, a sale or an inheritance'],
+          ['ENFIA', `Assessment around ${longDateEn(issue.date)}, then the installments`, 'Due wherever you live'],
+          ['Income tax return', `By ${longDateEn(decl.date)}`, 'With form E2, if the property is let'],
+        ]} />
         <p className="lg-p">Every date, with its certainty and source, is in the <Link href="/en/guides/greek-property-tax-calendar" className="lp-link" style={LINK}>Greek property tax calendar</Link>.</p>
       </>,
     },

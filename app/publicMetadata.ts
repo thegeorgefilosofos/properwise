@@ -19,6 +19,7 @@ import { HOME_SHARE_IMAGE } from './og/homeShare';
 import { HIDDEN_GUIDES } from './odigos/hidden';
 import { OG_LOCALE, isEnPath, type Locale } from '@/lib/i18n/locale';
 import { elPathFor, languageAlternates } from '@/lib/i18n/paths';
+import { TITLE_MAX_PX, serpPx } from '@/lib/seo/serpWidth';
 
 
 /**
@@ -26,9 +27,6 @@ import { elPathFor, languageAlternates } from '@/lib/i18n/paths';
  * σελίδας. Ο τίτλος είναι απόλυτος: είναι γραμμένος για τη σελίδα αποτελεσμάτων
  * και δεν αντέχει τρίτο τμήμα από το πρότυπο της ρίζας.
  */
-/** Πάνω από τόσους χαρακτήρες η Google συνήθως κόβει τον τίτλο στα αποτελέσματα. */
-export const TITLE_MAX = 65;
-
 export function publicMetadata({ title, description, url, type = 'website', image }: {
   title: string; description: string; url: string; type?: 'website' | 'article';
   /**
@@ -59,12 +57,12 @@ export function publicMetadata({ title, description, url, type = 'website', imag
   // μένει μπροστά· αν η Google κόψει τον τίτλο, κόβει το σήμα, όχι το θέμα. Τίτλος
   // που ήδη λέει το όνομα (π.χ. ο χάρτης) μένει όπως είναι. Η κάρτα κοινοποίησης
   // κρατά τον σύντομο τίτλο: το όνομα το λέει ήδη το `og:site_name`.
-  // ΜΟΝΟ ΟΤΑΝ ΧΩΡΑΕΙ. Με το σήμα παντού 49 τίτλοι ξεπερνούσαν τους 65
-  // χαρακτήρες και η Google θα τους έκοβε ή θα τους ξανάγραφε. Ο μακρύς τίτλος
+  // ΜΟΝΟ ΟΤΑΝ ΧΩΡΑΕΙ, ΣΕ ΕΙΚΟΝΟΣΤΟΙΧΕΙΑ (30/12/2026). Με το όριο των 65 χαρακτήρων
+  // τριάντα τίτλοι με το σήμα έβγαιναν πάνω από 580 και η Google τους έκοβε. Ο μακρύς τίτλος
   // μένει όπως είναι: το όνομα του site το δείχνει ήδη το WebSite (name,
   // alternateName) πάνω από το αποτέλεσμα.
   const branded = `${title} · ${PRODUCT_NAME}`;
-  const fullTitle = title.includes(PRODUCT_NAME) || branded.length > TITLE_MAX ? title : branded;
+  const fullTitle = title.includes(PRODUCT_NAME) || serpPx(branded, 20) > TITLE_MAX_PX ? title : branded;
   return {
     title: { absolute: fullTitle },
     description,

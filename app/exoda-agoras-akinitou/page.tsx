@@ -27,11 +27,12 @@ import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
-import { fe, feWhole, fpRate } from '@/lib/core/format';
+import { fe, feWhole, fpRate, grDate } from '@/lib/core/format';
 import {
   TRANSFER_TAX_RATE, NEW_BUILD_VAT_SUSPENDED_UNTIL, firstHomeExemption, cadastreFee, notaryFee,
-  CADASTRE_FIXED, NOTARY_FEE_FIXED, NOTARY_FEE_BANDS, SERVICES_VAT_RATE,
+  CAPITAL_GAINS_RATE, CADASTRE_FIXED, NOTARY_FEE_FIXED, NOTARY_FEE_BANDS, SERVICES_VAT_RATE,
 } from '@/lib/accounting/transfer';
+import { regulated } from '@/lib/legal/validity';
 import { FIRST_HOME } from '@/lib/guides/inheritanceGift';
 import { purchaseCosts } from '@/lib/tools/exodaAgoras';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
@@ -44,14 +45,16 @@ import { ToolLedger } from '../ToolParts';
 import { toolJsonLd, ToolByline } from '../toolSeo';
 import { ToolRead } from '../ToolRead';
 import { PurchaseCostsCalculator } from './PurchaseCostsCalculator';
+import { BuyAnswers } from './Answers';
 import { SPEC, PATH, purchaseInputOf } from './spec';
 import { ledgerRows, MAIN_PCT, MUNICIPAL_PCT, VAT_PCT, CADASTRE_PM, CADASTRE_BOOK_PM, NOTARY_TOP_PCT } from './lines';
 
 const URL = siteUrl(PATH);
 const TOTAL_PCT = fpRate(TRANSFER_TAX_RATE * 100);
-const TITLE = 'Έξοδα αγοράς ακινήτου: υπολογισμός με φόρο μεταβίβασης και τέλη';
-const DESC = `Φόρος μεταβίβασης (${TOTAL_PCT}), ΦΠΑ νεόδμητου, τέλη, αμοιβές και πόσα μετρητά θέλει η αγορά `
-  + 'με δάνειο, με την πηγή κάθε ποσού. Χωρίς εγγραφή.';
+const TITLE = 'Έξοδα αγοράς ακινήτου: υπολογισμός φόρου μεταβίβασης';
+const DESC =
+  `Υπολόγισε πόσα πληρώνεις πάνω από την τιμή: φόρο μεταβίβασης ${TOTAL_PCT}, τέλη και αμοιβές. `
+  + 'Δες και πόσα μετρητά θέλει η αγορά με δάνειο.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('exoda-agoras-akinitou') });
@@ -79,6 +82,8 @@ const QUICK = {
    + `${fe(EX.cashNeeded)} μετρητά. Το μεγαλύτερο έξοδο είναι ο φόρος μεταβίβασης, ${TOTAL_PCT} της αξίας. Στην πρώτη κατοικία `
    + `απαλλάσσεται ο άγαμος έως ${feWhole(SINGLE)}. Στο νεόδμητο μπαίνει ΦΠΑ ${VAT_PCT}, εκτός αν έχει ανασταλεί.`,
 };
+
+const GAINS_UNTIL = grDate(regulated('capital-gains-suspension').validTo);
 
 function faq(vatUntil: string): { q: string; a: string }[] {
   return [
@@ -112,8 +117,13 @@ function faq(vatUntil: string): { q: string; a: string }[] {
       q: 'Πόσο κοστίζουν συμβολαιογράφος, μεσίτης και δικηγόρος;',
       a: `Ο συμβολαιογράφος έχει κλίμακα: ${fe(NOTARY_FEE_FIXED)} πάγια και ποσοστό που μικραίνει όσο ανεβαίνει η αξία, ${NOTARY_TOP_PCT} για τις `
        + `πρώτες ${feWhole(NOTARY_FEE_BANDS[0].upTo)}. Για σπίτι ${feWhole(EX.price)} είναι ${fe(notaryFee(EX.price) * (1 + SERVICES_VAT_RATE))} με ΦΠΑ `
-       + '(ΦΕΚ Β΄ 13/2012 και 2170/2015), χωρίς τα επιπλέον φύλλα και τα αντίγραφα: ζήτησε προσφορά. '
+       + '(ΦΕΚ Β΄ 13/2012 και 2170/2015), χωρίς τα επιπλέον φύλλα και τα αντίγραφα. '
        + 'Μεσίτης και δικηγόρος δεν έχουν τιμή στον νόμο.',
+    },
+    {
+      q: 'Πληρώνει φόρο υπεραξίας όποιος πουλά ακίνητο;',
+      a: `Όχι έως ${GAINS_UNTIL}, αν πουλά ως ιδιώτης. Ο φόρος υπεραξίας ${fpRate(CAPITAL_GAINS_RATE * 100)} έχει ανασταλεί `
+       + '(άρθρο 72 παρ. 33 ΚΦΕ, άρθρο 13 παρ. 1 ν. 5355/2026, ΦΕΚ Α΄ 188/13.11.2026).',
     },
     TOOL_PRIVACY_FAQ,
   ];
@@ -152,18 +162,19 @@ export default function Page() {
 
         <ToolRead quick={QUICK}>
 
+          <BuyAnswers />
+
         {/* ── ΛΥΜΕΝΟ ΠΑΡΑΔΕΙΓΜΑ ─────────────────────────────────────────────
             Η προεπιλογή της φόρμας, από την ίδια μηχανή και την ίδια ανάλυση
             (`ledgerRows`): ό,τι διαβάζεται εδώ είναι ό,τι δείχνει η φόρμα. */}
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Λυμένο παράδειγμα" title={`${fe(EX.price)} τίμημα, ${fe(EX.total)} έξοδα αγοράς`} />
           <p className="po-just" style={{ ...PROSE, marginBottom: 16 }}>{hy(
-            `Μεταχειρισμένη κατοικία με τίμημα ${fe(EX.price)} και αντικειμενική αξία όχι μεγαλύτερη από το τίμημα, χωρίς απαλλαγή πρώτης κατοικίας.`)}</p>
+            'Μεταχειρισμένη κατοικία με αντικειμενική αξία έως το τίμημα, χωρίς απαλλαγή πρώτης κατοικίας.')}</p>
           <ToolLedger rows={ledgerRows(EX, 0)}/>
           <p className="po-just" style={{ ...PROSE, marginTop: 16 }}>{hy(<>
-            Με δάνειο {fe(EX.loan)} χρειάζονται {fe(EX.cashNeeded)} σε μετρητά, πριν από την αμοιβή μεσίτη και
-            δικηγόρου. Τη δόση του δανείου τη δείχνει ο{' '}
-            <Link href={`/ypologismos-stegastikou-daneiou?poso=${EX.loan}`} className="lp-link" style={LINK}>υπολογισμός στεγαστικού δανείου</Link>.
+            Με δάνειο {fe(EX.loan)} χρειάζονται {fe(EX.cashNeeded)} σε μετρητά. Δες τη{' '}
+            <Link href={`/ypologismos-stegastikou-daneiou?poso=${EX.loan}`} className="lp-link" style={LINK}>δόση του δανείου</Link>.
           </>)}</p>
         </section>
 
@@ -189,11 +200,10 @@ export default function Page() {
         <section className="po-tool-more" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
           <SectionHead over="Και μετά" title="Μετά την αγορά: δόση, ΕΝΦΙΑ και απόδοση" />
           <p className="po-just" style={PROSE}>{hy(<>
-            Τη μηνιαία δόση και πόσο δάνειο επιτρέπει το εισόδημα τα δείχνει ο{' '}
+            Τη δόση και το δάνειο που επιτρέπει το εισόδημα δείχνει ο{' '}
             <Link href="/ypologismos-stegastikou-daneiou" className="lp-link" style={LINK}>υπολογισμός στεγαστικού δανείου</Link>.
             Κάθε χρόνο οφείλεται{' '}
-            <Link href="/ypologismos-enfia" className="lp-link" style={LINK}>ΕΝΦΙΑ</Link>
-            {' '}για το ακίνητο. Αν θα νοικιαστεί, η{' '}
+            <Link href="/ypologismos-enfia" className="lp-link" style={LINK}>ΕΝΦΙΑ</Link>. Αν νοικιαστεί, η{' '}
             <Link href="/kathari-apodosi" className="lp-link" style={LINK}>καθαρή απόδοση</Link>
             {' '}δείχνει τι μένει μετά τον φόρο και τα έξοδα.
           </>)}</p>

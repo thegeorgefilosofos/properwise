@@ -12,8 +12,9 @@ import {
   ATHENS_AREA_EN as ATHENS_AREA, STR_DECLARATION_LATE_EN, STR_DECLARATION_MISSING_EN, STR_FINE_SHORT_EN, STR_FREEZE_KEPT_EN, STR_FREEZE_SOLD_EN,
   STR_ZONE_FINE_EN, THESS_AREA_EN as THESS_AREA,
 } from '@/lib/i18n/en/guides/strRules';
-import { STR_FINE } from '@/lib/legal/strRules';
+import { STR_FINE, STR_ZONE_FINE } from '@/lib/legal/strRules';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
+import { AnswerGrid } from '../../../AnswerTable';
 
 // Ο οδηγός «Βραχυχρόνια 2026: ΑΜΑ και προδιαγραφές» στα αγγλικά. Ημερομηνίες,
 // ζώνες και παραπομπές από τις ίδιες σταθερές με τον ελληνικό
@@ -40,7 +41,7 @@ const H1 = 'Greek short-term rental registry (AMA) and safety rules, 2026';
 const DESC = 'Greek short-term rentals in 2026: the freeze on new AMA numbers in central Athens, why the AMA doesn’t transfer, safety requirements and fines.';
 
 export function generateMetadata(): Metadata {
-  return publicMetadata({ title: 'AMA number in Greece: short-term rental registry and rules, 2026', description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-str-registry') });
+  return publicMetadata({ title: 'AMA number in Greece: short-term rental registry and rules', description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-str-registry') });
 }
 
 const FAQ: EnFaq[] = [
@@ -105,14 +106,14 @@ export default function Page() {
     {
       id: 'fines', over: '5. Penalties', title: 'What are the fines?',
       body: <>
-        <ul className="lg-ul">
-          <li><strong style={P}>Not registering, or not showing the AMA in the listing:</strong>{` a fine of ${STR_FINE_SHORT_EN}. It doubles for a new violation within a year of the fine being imposed. From the day the violation is found you have ${STR_FINE.complyDays} days to comply.`}</li>
-          <li><strong style={P}>Short-term letting in a freeze zone, with a property that cannot be registered:</strong>{` a fine of ${STR_ZONE_FINE_EN}`}</li>
-          <li><strong style={P}>A Short-Term Stay Declaration that is missing or has wrong amounts:</strong>{` ${STR_DECLARATION_MISSING_EN}.`}</li>
-          <li><strong style={P}>A Short-Term Stay Declaration filed late:</strong>{` ${STR_DECLARATION_LATE_EN}.`}</li>
-          <li><strong style={P}>Breaching the suitability requirements, or refusing entry for an inspection:</strong>{` a fine of ${FINE}. It doubles for a new violation within a year of the fine being served, and quadruples for each further identical violation.`}</li>
-        </ul>
-        <p className="lg-p">The first fine also applies to a property that is registered but doesn’t show its AMA in the listing.</p>
+        <AnswerGrid text caption="Fines for short-term rentals" head={['Violation', 'Fine', 'New violation']} rows={[
+          ['Not registered, or no AMA in the listing', STR_FINE_SHORT_EN, 'Double, within a year of the fine being imposed'],
+          ['Short-term letting in a freeze zone, with no right to register', `${f.fpRate(STR_ZONE_FINE.share * 100)} of the short-term rental income, at least ${f.feWhole(STR_ZONE_FINE.min)}`,
+            `All the rent collected since the previous inspection, at least ${f.feWhole(STR_ZONE_FINE.repeatMin)}, in the same year`],
+          ['Requirements not met, or inspection refused', FINE, 'Double within a year of the fine being served, then four times for each further identical violation'],
+        ]} />
+        <p className="lg-p">{`A Short-Term Stay Declaration that is missing or has wrong amounts carries ${STR_DECLARATION_MISSING_EN}. A late one costs ${STR_DECLARATION_LATE_EN}.`}</p>
+        <p className="lg-p">{`For registration and the AMA you have ${STR_FINE.complyDays} days to comply, from the day the violation is found. In a freeze zone the fine applies whether the booking is made on a platform or not.`}</p>
       </>,
     },
     {
