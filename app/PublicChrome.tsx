@@ -736,8 +736,8 @@ export function ToolCta({ title, body, href = withSignupEntry('/signup', 'calcul
           {(en ? PLAN_COPY_EN : PLANS).free.tagline}.
         </p>
       </div>
-      <ToolCtaLink href={localHref(locale, to)} className="lp-cta lp-primary" style={{
-        display: 'inline-flex', alignItems: 'center', height: T.h.lg, padding: '0 24px',
+      <ToolCtaLink href={localHref(locale, to)} className="lp-cta lp-primary po-tool-cta-btn" style={{
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: T.h.lg, padding: '0 24px',
         borderRadius: T.radius.pill, fontSize: 14, fontWeight: 700,
         textDecoration: 'none', whiteSpace: 'nowrap',
       }}>

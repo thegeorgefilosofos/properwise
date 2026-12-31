@@ -149,13 +149,11 @@ export function ToolActions<S extends ToolSpec>(
   return (
     <>
       {lead && (
-        <div className="po-noprint" style={{ marginTop: 14, display: 'flex', justifyContent: 'flex-end' }}>
-          <div style={{ width: '100%', maxWidth: 340 }}>{lead}</div>
+        <div className="po-noprint po-tool-lead" style={{ marginTop: 14 }}>
+          <div>{lead}</div>
         </div>
       )}
-      <div className="po-noprint" style={{
-        marginTop: lead ? 10 : 14, display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'flex-end',
-      }}>
+      <div className="po-noprint po-tool-acts" style={{ marginTop: lead ? 10 : 14 }}>
         <Btn onClick={copy}>
           <IconLink/>
           {en ? (canShare ? SHARE_EN.share : copied ? SHARE_EN.copied : SHARE_EN.copy) : canShare ? 'Κοινοποίηση' : copied ? 'Ο σύνδεσμος αντιγράφηκε' : 'Αντιγραφή συνδέσμου'}

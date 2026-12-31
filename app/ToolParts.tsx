@@ -222,7 +222,7 @@ function ToolFigure({ label, value, variant = 'primary' }: {
 /** Η ετικέτα πάνω από ποσό: όπως το `.hc-cap` της αρχικής. */
 const FIG_LABEL: CSSProperties = {
   display: 'block', marginBottom: 10, fontSize: 11, lineHeight: '14px', fontWeight: 600,
-  letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text-tertiary)',
+  letterSpacing: 'var(--fig-track, .12em)', textTransform: 'uppercase', color: 'var(--text-tertiary)',
 };
 
 /**
@@ -272,17 +272,32 @@ export interface LedgerRow { k: ReactNode; v: string; kind?: 'param' | 'total'; 
 // κουκκίδα και το ποσό κολλούσε δεξιά χωρίς τίποτα να το δένει με την ετικέτα.
 // Τώρα η σειρά είναι πλέγμα τριών στηλών (ετικέτα, οδηγός, ποσό) και η
 // υποσημείωση πιάνει ολόκληρη τη δεύτερη σειρά του, κάτω από όλα.
+/**
+ * Η ΠΑΡΕΝΘΕΣΗ ΚΑΤΕΒΑΙΝΕΙ ΣΤΗ ΔΙΚΗ ΤΗΣ ΣΕΙΡΑ (31/12/2026). «Αυτόματη μείωση 30%
+ * (περιουσία έως 100.000€)» έσπαγε όπου τύχαινε σε κάθε κινητό, άλλη γραμμή
+ * μίας σειράς και άλλη δύο. Η ετικέτα μένει μία σειρά και η διευκρίνιση
+ * γράφεται μικρότερη από κάτω, σε όλους τους υπολογιστές.
+ */
+function splitNote(k: ReactNode): [ReactNode, string | null] {
+  // Σύντομη ετικέτα («Συντελεστής πρόσοψης (μία)») χωρά ολόκληρη: μένει όπως είναι.
+  const m = typeof k === 'string' && k.length > 26 ? /^(.+?) \((.+)\)$/.exec(k) : null;
+  return m ? [m[1], m[2][0].toUpperCase() + m[2].slice(1)] : [k, null];
+}
+
 export function ToolLedger({ rows }: { rows: readonly (LedgerRow | false | null | undefined)[] }) {
   return (
     <dl style={{ margin: 0, display: 'grid', rowGap: 10 }}>
       {rows.filter((r): r is LedgerRow => !!r).map((r, i) => {
         const total = r.kind === 'total', param = r.kind === 'param';
+        const [label, note] = splitNote(r.k);
         return (
           <div key={i} className="po-ledger-row" style={total
             ? { borderTop: '1px solid var(--border-default)', paddingTop: 12, marginTop: 4 } : undefined}>
             <dt style={{ fontSize: total ? 14 : 13, fontWeight: total ? 600 : 400,
               color: total ? 'var(--text-primary)' : param ? 'var(--text-tertiary)' : 'var(--text-secondary)' }}>
-              {r.k}
+              {label}
+              {note && <span style={{ display: 'block', marginTop: 2, fontSize: 12, lineHeight: 1.5, fontWeight: 400,
+                color: 'var(--text-tertiary)' }}>{note}</span>}
             </dt>
             <span aria-hidden="true" className={total ? 'po-ledger-lead po-ledger-lead-none' : 'po-ledger-lead'} />
             <dd style={{ margin: 0, whiteSpace: 'nowrap', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums',

@@ -140,7 +140,7 @@ export const BUY_EN = {
   paper: 'Property buying costs',
   pBase: 'Tax base', pKind: 'Type', pResidence: 'Buyer', pEu: 'Tax resident in Greece, the EU or the EEA', pNonEu: 'Tax resident outside the EU/EEA', used: 'Resale', newSuspended: 'New build, VAT suspended', newVat: 'New build, with VAT',
   costs: 'Buying costs', needPrice: 'Enter the price to see the costs.',
-  share: 'Of the price', cash: 'Cash on top of the loan',
+  share: 'Of the price', cash: 'Cash on top of the loan', cashShort: 'Your own cash',
   say: (t: string, c: string) => `Buying costs ${t}. Cash on top of the loan ${c}.`,
   downPayment: 'Down payment', cashNeeded: 'Cash you need',
   cashNote: 'The calculation assumes the loan covers only the price and that the costs are paid from own funds. It does not include loan costs (application, valuation, lien registration).',

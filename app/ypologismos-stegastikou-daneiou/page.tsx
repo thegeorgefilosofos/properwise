@@ -317,7 +317,7 @@ export default async function Page() {
             'Το επιτόκιο είναι παράδειγμα, όχι η τιμή της αγοράς σήμερα. Τη μέση τιμή της αγοράς τη γράφει το πλαίσιο πάνω από τη φόρμα.')}</p>
           <ToolLedger rows={[
             { k: 'Κεφάλαιο', v: feWhole(EX.amount) },
-            { k: `Μηνιαίο επιτόκιο r: ${fp(EX.rate)} διά δώδεκα`, v: `${fn(EX_R * 100, 4)}%`, kind: 'param' },
+            { k: `Μηνιαίο επιτόκιο r (${fp(EX.rate)} διά δώδεκα)`, v: `${fn(EX_R * 100, 4)}%`, kind: 'param' },
             { k: `Δόσεις n: ${EX.years} έτη επί δώδεκα`, v: fn(EX_PLAN.months), kind: 'param' },
             { k: 'Συντελεστής ανατοκισμού q', v: fn(EX_Q, 4), kind: 'param' },
             { k: 'Δόση του παραδείγματος', v: fe(EX_PLAN.monthly), kind: 'total' },

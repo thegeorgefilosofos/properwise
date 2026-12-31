@@ -7,7 +7,7 @@
 // βάζει τα δικά του διακριτικά). Χρήματα «1.234,56€», αρνητικά σφιχτό «−»,
 // ποσοστά «18,00%». XSS-ασφαλές (rEsc σε κάθε δυναμικό κείμενο).
 // ═══════════════════════════════════════════════════════════════════════════
-import { brandMarkSvg } from '@/components/BrandMark';
+import { brandMarkSvg, BRAND_MARK_ON_DARK } from '@/components/BrandMark';
 import { BRAND_MARK_INK } from '@/components/BrandMark';
 import { reportAccent, brandLogoImg, brandName, brandContactLine, type ReportBranding } from '@/lib/reportBranding';
 import { printFontFaces } from '@/lib/print/fonts';
@@ -129,7 +129,7 @@ export function reportHeader(branding: ReportBranding | null | undefined, report
   const accent = reportAccent(branding);
   const theirs = opts.issuer !== undefined && !branding?.companyName?.trim();
   const mark = brandLogoImg(branding, 34)
-    || (theirs ? '' : `<div class="mark" style="background:${accent};color:#fff">${brandMarkSvg(22, '#ffffff')}</div>`);
+    || (theirs ? '' : `<div class="mark" style="background:${accent};color:#fff">${brandMarkSvg(22, BRAND_MARK_ON_DARK)}</div>`);
   const contact = brandContactLine(branding);
   const rl = opts.rightLabel ?? 'Ημερομηνία έκδοσης';
   const rv = opts.rightValue ?? rDate();

@@ -275,7 +275,7 @@ export function ApodosiCalculator({ year, today, cta }: {
           { k: E.marginal, v: fpRate(r.marginal * 100) },
         ] : [
           { k: 'Καθαρά τον μήνα', v: wholeSigned(r.netMonthly) },
-          { k: 'Χρόνια απόσβεσης', v: !hasValue ? 'Χρειάζεται αξία'
+          { k: 'Έτη απόσβεσης', v: !hasValue ? 'Χρειάζεται αξία'
             : r.paybackYears === null ? 'Δεν αποσβένεται' : fn(r.paybackYears, 1) },
           { k: 'Οριακός συντελεστής', v: fpRate(r.marginal * 100) },
         ]}/>

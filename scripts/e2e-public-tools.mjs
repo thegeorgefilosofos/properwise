@@ -377,6 +377,21 @@ for (const seen of await pool(RESPONSIVE, async ([path, w]) => {
     }))
     ok(`${path} @${w}: χωρίς οριζόντια υπερχείλιση`, !m.overflow)
     ok(`${path} @${w}: κάθε πεδίο έχει ετικέτα`, m.unlabelled === 0)
+    // ΟΙ ΕΤΙΚΕΤΕΣ ΤΗΣ ΙΔΙΑΣ ΣΕΙΡΑΣ ΕΧΟΥΝ ΙΣΕΣ ΓΡΑΜΜΕΣ (31/12/2026). Στα 350 το «Μίσθωμα
+    // 3ου έτους» έσπαγε σε δύο δίπλα στο «Αύξηση τον μήνα» που έμενε σε μία: 71
+    // σημεία σε εννέα υπολογιστές, το είδε ο ιδιοκτήτης σε εικόνα. Τα πλάτη των
+    // συνηθισμένων κινητών ελέγχονται όλα, γιατί το σπάσιμο αλλάζει ανά 10 px.
+    if (w < 700) for (const width of [350, 360, 375, 390, 402, 412, 430, 440]) {
+      await p.setViewportSize({ width, height: 900 })
+      const uneven = await p.evaluate(() => [...document.querySelectorAll('.po-tool-grid3')].flatMap(g => {
+        const cells = [...g.children].filter(e => e.offsetWidth).map(e => {
+          const k = e.firstElementChild
+          return { t: k.textContent, y: e.getBoundingClientRect().bottom, h: k.getBoundingClientRect().height }
+        })
+        return cells.filter(x => cells.some(z => z !== x && Math.abs(z.y - x.y) < 8 && x.h - z.h > 6)).map(x => x.t)
+      }))
+      ok(`${path} @${width}: ετικέτες ίσων γραμμών${uneven.length ? ` («${uneven.join('», «')}»)` : ''}`, uneven.length === 0)
+    }
     if (w===1440){ ok(`${path}: ακριβώς ένα h1`, m.h1===1); ok(`${path}: δομημένο σχήμα`, m.jsonld===1) }
     await ctx.close()
     return seen

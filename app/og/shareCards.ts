@@ -103,7 +103,7 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
     chips: ['Ποσοστό ή ΔΤΚ ΕΛΣΤΑΤ', 'Πίνακας ανά έτος', `Όριο ${fpRate(COMMERCIAL_RENT_CAP_2026.pct)} στις επαγγελματικές ${COMMERCIAL_RENT_CAP_2026.from.slice(0, 4)}`],
     path: '/anaprosarmogi-enoikiou' },
   'odigos': { kind: 'guide', over: 'Οδηγοί', title: 'Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση',
-    chips: GUIDES.map(g => g.kicker), path: '/odigos' },
+    chips: [...new Set(GUIDES.map(g => g.kicker))], path: '/odigos' },
   // Η ΣΕΛΙΔΑ ΤΩΝ ΛΟΓΙΣΤΩΝ. Τη μοιράζεται λογιστής σε λογιστή, οπότε η κάρτα λέει
   // τι παίρνει εκείνος, όχι τι κάνει ο ιδιοκτήτης.
   'logistes': { kind: 'page', over: 'Για λογιστές', title: 'Ενοίκια και Ε2 των πελατών σε Excel',
