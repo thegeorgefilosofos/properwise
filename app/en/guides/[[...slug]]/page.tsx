@@ -9,6 +9,7 @@ import * as guideRentalTax from '../greek-rental-income-tax-2026/view';
 import * as guideAirbnb from '../airbnb-tax-greece-2026/view';
 import * as guideStr from '../short-term-rental-registry-greece/view';
 import * as guideEnfiaPay from '../enfia-payment-instalments-certificate/view';
+import * as guideEnfiaFinal from '../enfia-certificate-finalization/view';
 import * as guideReno from '../renovation-tax-credit-greece/view';
 import * as guideBank from '../rent-paid-through-a-bank/view';
 import * as guideCalendar from '../greek-property-tax-calendar/view';
@@ -50,6 +51,7 @@ const PAGES = new Map<string, Entry>([
   ['/en/guides/airbnb-tax-greece-2026', { view: guideAirbnb }],
   ['/en/guides/short-term-rental-registry-greece', { view: guideStr }],
   ['/en/guides/enfia-payment-instalments-certificate', { view: guideEnfiaPay }],
+  ['/en/guides/enfia-certificate-finalization', { view: guideEnfiaFinal }],
   ['/en/guides/renovation-tax-credit-greece', { view: guideReno }],
   ['/en/guides/rent-paid-through-a-bank', { view: guideBank }],
   ['/en/guides/declare-a-lease-in-greece', { view: guideLease }],

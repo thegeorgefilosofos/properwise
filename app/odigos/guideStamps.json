@@ -2,7 +2,7 @@
   "σημείωση": "Παράγεται από το npm run guides:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-guide-updated.mjs.",
   "guides": {
     "/odigos/airbnb-takk-2026": {
-      "hash": "50e284f244085e07",
+      "hash": "62293c0cea894eaf",
       "updated": "2026-12-27"
     },
     "/odigos/akinito-stin-ellada-apo-to-exoteriko": {
@@ -18,7 +18,7 @@
       "updated": "2026-12-29"
     },
     "/odigos/diorthosi-e9": {
-      "hash": "0b7ce373a86a9dfb",
+      "hash": "b72f3dab717777e1",
       "updated": "2026-12-29"
     },
     "/odigos/e9-dilosi-stoixeion-akiniton": {
@@ -34,8 +34,8 @@
       "updated": "2026-12-27"
     },
     "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko": {
-      "hash": "1d762456a26d6d11",
-      "updated": "2026-12-27"
+      "hash": "d573aa663e85aae2",
+      "updated": "2026-12-31"
     },
     "/odigos/enoikio-meso-trapezas": {
       "hash": "1cae48e123aef2fa",
@@ -76,6 +76,10 @@
     "/odigos/o-enoikiastis-den-plironei": {
       "hash": "1042ae62f67b3486",
       "updated": "2026-12-29"
+    },
+    "/odigos/oristikopoiisi-enfia": {
+      "hash": "e2776edf0ca46755",
+      "updated": "2026-12-31"
     },
     "/odigos/plafon-3-emporikes-misthoseis-2026": {
       "hash": "a55e38281019684c",

@@ -239,17 +239,17 @@ export const GUIDES: readonly Guide[] = [
     rules: ['renovation-39b'],
   },
   // ── Τρίτο κύμα (03.10.2026). Από τα ερωτήματα αναζήτησης: ο κόσμος ψάχνει τι
-  // ΚΑΝΕΙ με τον ΕΝΦΙΑ (πληρωμή, πιστοποιητικό, οριστικοποίηση), όχι πώς
+  // ΚΑΝΕΙ με τον ΕΝΦΙΑ (πληρωμή, πιστοποιητικό), όχι πώς
   // υπολογίζεται. Οι δόσεις από το lib/tax/greekTaxCalendar.ts.
   {
     href: '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko',
     kicker: 'ΕΝΦΙΑ',
-    title: 'ΕΝΦΙΑ 2026: πληρωμή, δόσεις, πιστοποιητικό και οριστικοποίηση',
-    desc: 'Πότε λήγει κάθε δόση, πώς γίνεται η πληρωμή στο myAADE, πώς εκδίδεται '
-        + 'πιστοποιητικό ΕΝΦΙΑ για πώληση και ποιος κάνει την οριστικοποίηση.',
+    title: 'ΕΝΦΙΑ 2026: πληρωμή, δόσεις και πιστοποιητικό',
+    desc: 'Πότε λήγει κάθε δόση, πώς γίνεται η πληρωμή στο myAADE και πώς εκδίδεται '
+        + 'πιστοποιητικό ΕΝΦΙΑ για πώληση ή γονική παροχή.',
     published: '2026-10-03',
     // 13.11.2026: σύντομη απάντηση κάτω από τον τίτλο, ο Κώδικας με σύνδεσμο.
-    updated: '2026-12-27',
+    updated: '2026-12-31',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
     rules: ['enfia-instalments'],
@@ -280,6 +280,20 @@ export const GUIDES: readonly Guide[] = [
     tools: ['/anaprosarmogi-enoikiou'],
     topic: 'enoikia',
     rules: ['civil-lease'],
+  },
+  // Η «οριστικοποίηση ενφια» είναι το ερώτημα με τις περισσότερες εμφανίσεις
+  // (Search Console, 31/12/2026)· ως τότε την απαντούσε μια ενότητα του οδηγού πληρωμής.
+  {
+    href: '/odigos/oristikopoiisi-enfia',
+    kicker: 'ΕΝΦΙΑ',
+    title: 'Οριστικοποίηση ΕΝΦΙΑ: τι είναι, ποιος την κάνει και πότε',
+    desc: 'Την κάνει ο συμβολαιογράφος την ώρα του συμβολαίου. Εσύ εκδίδεις μόνο '
+        + 'το πιστοποιητικό στο myAADE. Βήματα, ισχύς και οφειλές.',
+    published: '2026-12-31',
+    updated: '2026-12-31',
+    tools: ['/ypologismos-enfia', '/exoda-agoras-akinitou'],
+    topic: 'enfia',
+    rules: ['property-register-e9', 'info-declaration-fine'],
   },
   // ── Πέμπτο κύμα (22/12/2026). Τα έξι θέματα (η δήλωση μίσθωσης πιο πάνω, πριν από τον ΑΜΑ) που ψάχνει συχνότερα ο ιδιοκτήτης
   // και δεν είχαν οδηγό. Οι αριθμοί ζουν στο lib/guides/**, με το άρθρο δίπλα σε
@@ -506,6 +520,7 @@ export const GUIDE_GROUPS: readonly { id: string; title: string; guides: readonl
     '/odigos/timi-zonis-antikeimeniki-axia',
     '/odigos/pos-ypologizetai-o-enfia',
     '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko',
+    '/odigos/oristikopoiisi-enfia',
     '/odigos/telos-topikis-anaptyxis',
     '/odigos/forologikes-prothesmies-idioktiton',
     '/odigos/ekptosi-forou-anakainisis',

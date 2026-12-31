@@ -59,7 +59,7 @@ import {
 // «mydata». Ο τίτλος της καρτέλας ανοίγει με το τέλος· η επικεφαλίδα κρατά
 // την αρχή «Φορολογία Airbnb 2026», που είναι και το όνομα στον κατάλογο.
 // Η διεύθυνση μένει ίδια, γιατί είναι ήδη στο ευρετήριο.
-const H1 = 'Φορολογία Airbnb 2026: τέλος ανθεκτικότητας, φόρος εισοδήματος και τέλη';
+const H1 = 'Τέλος ανθεκτικότητας 2026 και φορολογία Airbnb';
 const GUIDE = guideAt('/odigos/airbnb-takk-2026');
 const URL = siteUrl(GUIDE.href);
 
@@ -101,7 +101,8 @@ const ATHENS_TO = grDate(ATHENS.to);
 
 const SMALL = CLIMATE_LEVY_FROM_2025.small;
 const LARGE = CLIMATE_LEVY_FROM_2025.large;
-const TITLE = `Φορολογία Airbnb 2026: τέλος ανθεκτικότητας ${eur(SMALL.low)} έως ${eur(LARGE.high)}`;
+// «ΤΕΛΟΣ ΑΝΘΕΚΤΙΚΟΤΗΤΑΣ 2026» ΜΠΡΟΣΤΑ (Search Console, 31/12/2026): 178 εμφανίσεις, κανένα κλικ.
+const TITLE = `Τέλος ανθεκτικότητας 2026: ${eur(SMALL.low)} έως ${eur(LARGE.high)} τη βραδιά, φόρος Airbnb`;
 const DESC =
   `Σε διαμέρισμα το τέλος ανθεκτικότητας είναι ${eur(SMALL.high)} τη βραδιά Απρίλιο έως Οκτώβριο και `
   + `${eur(SMALL.low)} τον χειμώνα. Δες πώς δηλώνεται και τι φόρο έχει το Airbnb.`;

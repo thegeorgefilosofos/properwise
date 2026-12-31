@@ -70,7 +70,8 @@ const SPITI_GUIDE = guideAt('/odigos/spiti-mou-3-ti-allazei');
 // CTR 13.11.2026: 0,9% σε θέση 15,4 (Search Console, τρίμηνο) με τίτλο 69
 // χαρακτήρων, κομμένο. Τώρα κάτω από 60, με την αναζήτηση μπροστά· το «πόσο
 // δάνειο παίρνω» μένει στην περιγραφή.
-const titleFor = (year: number) => `Υπολογισμός στεγαστικού δανείου ${year}: δόση και τόκοι`;
+// Οι δύο φράσεις που γράφει ο κόσμος (Search Console, 31/12/2026): 403 εμφανίσεις, κανένα κλικ.
+const titleFor = (year: number) => `Υπολογιστής στεγαστικού δανείου ${year}: υπολογισμός δόσης`;
 const PATH = '/ypologismos-stegastikou-daneiou';
 const URL = siteUrl(PATH);
 
