@@ -200,7 +200,7 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
           <ToolHero primary={{ label: en ? E.costs : 'Έξοδα αγοράς', value: fe(r.total) }}
             secondary={[
               { label: en ? E.share : 'Επί του τιμήματος', value: fp(r.costShare * 100) },
-              { label: en ? E.cash : 'Μετρητά εκτός δανείου', value: fe(r.cashNeeded) },
+              { label: en ? E.cashShort : 'Δικά σου μετρητά', value: fe(r.cashNeeded) },
             ]}/>
           <LiveResult say={en ? E.say(fe(r.total), fe(r.cashNeeded)) : `Έξοδα αγοράς ${fe(r.total)}. Μετρητά εκτός δανείου ${fe(r.cashNeeded)}.`}/>
           <div style={{ height: 1, background: 'var(--border-subtle)', margin: '20px 0 16px' }}/>
@@ -225,7 +225,7 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
             { k: 'Δάνειο', v: feSigned(-r.loan) },
             { k: 'Ίδια συμμετοχή', v: fe(r.downPayment), kind: 'param' },
             { k: 'Έξοδα αγοράς', v: fe(r.total) },
-            { k: 'Μετρητά που χρειάζονται', v: fe(r.cashNeeded), kind: 'total' },
+            { k: 'Σύνολο μετρητών', v: fe(r.cashNeeded), kind: 'total' },
           ]}/>
           {en ? <p style={NOTE}>{E.cashNote}
             {r.loan > 0 && <>{' '}{E.cashMortgage(fe(r.loan))[0]}<a href={mortgageHref} className="lp-link" style={LINK}>{E.cashMortgage(fe(r.loan))[1]}</a>{E.cashMortgage(fe(r.loan))[2]}</>}

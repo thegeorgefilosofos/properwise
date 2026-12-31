@@ -52,7 +52,7 @@ export const RENT_EN = {
   incomeTaxSub: (taxable: string, deduction: string) =>
     `On taxable income of ${taxable}: the rent minus the standard deduction of ${deduction}.`,
   keepYear: 'Net per year',
-  perMonth: 'Net per month', share: 'Tax as a share of rent', marginal: 'Marginal rate',
+  perMonth: 'Net per month', share: 'Effective rate', marginal: 'Marginal rate',
   caption: (year: number) => `The ${year} brackets`,
   colIncome: 'Income', colRate: 'Rate', colTax: 'Tax in bracket',
   over: 'Over',

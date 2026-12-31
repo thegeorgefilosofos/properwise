@@ -107,8 +107,8 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
                 { k: materialsCut ? `Υλικά που μετρούν (έως ${SHARE_TEXT} των υπηρεσιών)` : 'Υλικά', v: fe(r.materialsCounted) },
                 { k: costRowLabel(capped, false), v: fe(r.eligible) },
                 capped && { k: ownership < 100 ? `Ανώτατο όριο για το ${fpRate(ownership)}` : 'Ανώτατο όριο, για όλα τα έτη', v: fe(r.cap), kind: 'param' as const },
-                { k: 'Μείωση φόρου, ίση με τη δαπάνη', v: fe(r.total) },
-                { k: `Ανά έτος, σε ${fn(RENO_39B_YEARS)} ίσα μερίδια`, v: fe(r.perYear), kind: 'total' as const },
+                { k: 'Μείωση φόρου (ίση με τη δαπάνη)', v: fe(r.total) },
+                { k: `Ανά έτος (σε ${fn(RENO_39B_YEARS)} ίσα μερίδια)`, v: fe(r.perYear), kind: 'total' as const },
               ]}/>
             </div>
             {anyTax && r.byYear && (

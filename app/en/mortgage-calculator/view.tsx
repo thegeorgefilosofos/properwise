@@ -135,7 +135,7 @@ function After({ today, hasMarket }: { today: string; hasMarket: boolean }) {
         <p style={{ ...PROSE, marginBottom: 16 }}>The rate is an example, not today’s market rate. The market average is in the box above the form.</p>
         <ToolLedger rows={[
           { k: 'Principal', v: f.feWhole(EX.amount) },
-          { k: `Monthly rate r: ${f.fp(EX.rate)} divided by twelve`, v: `${f.fn(EX_R * 100, 4)}%`, kind: 'param' },
+          { k: `Monthly rate r (${f.fp(EX.rate)} divided by twelve)`, v: `${f.fn(EX_R * 100, 4)}%`, kind: 'param' },
           { k: `Payments n: ${EX.years} years times twelve`, v: f.fn(PLAN.months), kind: 'param' },
           { k: 'Compounding factor q', v: f.fn(EX_Q, 4), kind: 'param' },
           { k: 'Monthly payment', v: f.fe(PLAN.monthly), kind: 'total' },

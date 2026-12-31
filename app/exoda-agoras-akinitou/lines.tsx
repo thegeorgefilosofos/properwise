@@ -122,6 +122,6 @@ export function ledgerRows(r: PurchaseResult, agentPct: number): LedgerRow[] {
       k: LABEL[l.key], v: fe(l.amount),
       sub: <>{basis(l, r, agentPct)}<Source k={l.source}/></>,
     })),
-    { k: 'Σύνολο εξόδων αγοράς', v: fe(r.total), kind: 'total' as const },
+    { k: 'Σύνολο εξόδων', v: fe(r.total), kind: 'total' as const },
   ];
 }

@@ -172,7 +172,7 @@ export function AdjustCalculator({ today, cta }: {
     !r.index && { k: en ? E.rowClause : 'Όρος της σύμβασης', v: fpRate(r.clausePct), kind: 'param' as const },
     r.capped && r.capPct !== null && { k: en ? E.rowCap(Number(r.ym.slice(0, 4))) : `Όριο ${r.ym.slice(0, 4)}, επαγγελματική μίσθωση`, v: fpRate(r.capPct), kind: 'param' as const },
     { k: en ? E.rowIncrease : 'Αύξηση τον μήνα', v: fe(r.increase) },
-    { k: en ? E.rowNew(grDate(`${r.ym}-01`)) : `Νέο μίσθωμα από ${grDate(`${r.ym}-01`)}`, v: fe(r.to), kind: 'total' as const },
+    { k: en ? E.rowNew(grDate(`${r.ym}-01`)) : `Νέο από ${grDate(`${r.ym}-01`)}`, v: fe(r.to), kind: 'total' as const },
   ];
 
   return (
@@ -187,7 +187,7 @@ export function AdjustCalculator({ today, cta }: {
             options={[{ value: 'katoikia', label: en ? E.residential : 'Κατοικία' }, { value: 'epaggelmatiki', label: en ? E.commercial : 'Επαγγελματική' }]}
             hint={commercial
               ? (en ? E.typeHintCommercial(fpRate(CAP.pct), CAP_YEAR) : `Το όριο ${fpRate(CAP.pct)} του ${CAP_YEAR} ισχύει μόνο σε υφιστάμενες επαγγελματικές μισθώσεις.`)
-              : (en ? E.typeHintResidential : 'Η κατοικία δεν έχει κρατικό όριο αναπροσαρμογής: εφαρμόζεται ο όρος της σύμβασης.')}/>
+              : (en ? E.typeHintResidential : 'Στην κατοικία ισχύει ό,τι γράφει η σύμβαση.')}/>
           {commercial && (
             <ToolSeg label={en ? E.signedBefore(grDate(CAP.from)) : `Υπογράφηκε πριν από ${grDate(CAP.from)};`} value={v.yfistameni} onChange={x => set('yfistameni', x)}
               options={[{ value: 'nai', label: en ? E.yes : 'Ναι' }, { value: 'oxi', label: en ? E.no : 'Όχι' }]}
@@ -264,9 +264,10 @@ export function AdjustCalculator({ today, cta }: {
               secondary={[
                 { label: en ? E.increase : 'Αύξηση τον μήνα', value: fe(first.increase) },
                 // Το plan.final είναι το ΜΗΝΙΑΙΟ μίσθωμα του τελευταίου έτους, όχι
-                // σύνολο: το «Σε 3 έτη» διαβαζόταν και ως άθροισμα (04/11/2026).
+                // σύνολο: το «Σε 3 έτη» διαβαζόταν και ως άθροισμα (04/11/2026). Μία
+                // γραμμή στο κινητό, όπως η διπλανή ετικέτα (31/12/2026).
                 plan.rows.length > 1
-                  ? { label: en ? E.inYears(fn(plan.rows.length)) : `Μίσθωμα ${fn(plan.rows.length)}ου έτους`, value: fe(plan.final) }
+                  ? { label: en ? E.inYears(fn(plan.rows.length)) : `Τον ${fn(plan.rows.length)}ο χρόνο`, value: fe(plan.final) }
                   : { label: en ? E.pct : 'Ποσοστό', value: fpRate(first.appliedPct) },
               ]}/>
             <LiveResult say={en ? E.say(fe(first.to), fe(first.increase)) : `Νέο μίσθωμα ${fe(first.to)}, αύξηση ${fe(first.increase)} τον μήνα.`}/>
@@ -283,7 +284,7 @@ export function AdjustCalculator({ today, cta }: {
             <ToolLedger rows={clauseRows(first)}/>
             <ToolStats items={[
               { k: en ? E.annual : 'Ετήσιο μίσθωμα', v: fe(first.to * 12) },
-              { k: en ? E.extra : 'Επιπλέον τον χρόνο', v: fe(first.increase * 12) },
+              { k: en ? E.extra : 'Ετήσια αύξηση', v: fe(first.increase * 12) },
               ...(commercial
                 ? [{ k: en ? E.duty(fpRate(COMMERCIAL_STAMP_DUTY * 100)) : `Ψηφιακό τέλος ${fpRate(COMMERCIAL_STAMP_DUTY * 100)} τον μήνα`, v: fe(first.to * COMMERCIAL_STAMP_DUTY) }]
                 : []),
@@ -319,20 +320,19 @@ export function AdjustCalculator({ today, cta }: {
                 23/12/2026 ο πίνακας γεμίζει τη στήλη ως τα 290 (app/globals.css,
                 «ΠΟΙΟΤΗΤΑ ΟΔΗΓΩΝ», 2) χωρίς κύλιση: η ημέρα είναι πάντα η 1η, άρα
                 «12/2026» (`monthYearNum`) αντί για «01/12/2026»· το ετήσιο παίρνει
-                29% για τα «10.184,64€» και η κεφαλίδα «Πο­σο­στό» σπάει με μαλακά
-                ενωτικά. Κανένα ποσό δεν σπάει. */}
+                29% για τα «10.184,64€» και η κεφαλίδα «Αύξηση» χωρά σε μία γραμμή. Κανένα ποσό δεν σπάει. */}
             <table className="po-table po-tool-table tbl-fixed" style={{ '--tbl-min': '340px' }}>
               <caption>{en ? E.table : 'Το μίσθωμα ανά έτος'}</caption>
               <colgroup>
-                <col style={{ width: '24%' }} />
-                <col style={{ width: '21%' }} />
+                <col style={{ width: '22%' }} />
+                <col style={{ width: '23%' }} />
                 <col style={{ width: '26%' }} />
                 <col style={{ width: '29%' }} />
               </colgroup>
               <thead>
                 <tr>
                   <th scope="col">{en ? E.from : 'Από'}</th>
-                  <th scope="col" className="num">{en ? E.rateCol : 'Πο\u00adσο\u00adστό'}</th>
+                  <th scope="col" className="num">{en ? E.rateCol : 'Αύ\u00adξηση'}</th>
                   <th scope="col" className="num">{en ? E.monthly : 'Μηνιαίο'}</th>
                   <th scope="col" className="num">{en ? E.yearly : 'Ετήσιο'}</th>
                 </tr>
