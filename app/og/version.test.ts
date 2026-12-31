@@ -53,6 +53,9 @@ ok('η αρχική έχει την ίδια διεύθυνση από τη ρί
 ok('η αρχική κρατά διαστάσεις 1200×630', HOME_SHARE_IMAGE.width === 1200 && HOME_SHARE_IMAGE.height === 630);
 ok('η αγγλική αρχική έχει δικό της alt', shareImage('en-home').alt === `PROPERWISE: ${HOME_HERO.en.h1.join(' ')}`);
 
+// Η κάρτα των οδηγών έγραφε «Ενοίκια, Βραχυχρόνια, Ενοίκια, Βραχυχρόνια» (31/12/2026).
+ok('καμία ετικέτα δύο φορές στην ίδια κάρτα', slugs.every(s => new Set(SHARE_CARDS[s].chips).size === SHARE_CARDS[s].chips.length));
+
 // ── (β) ΤΟ ΣΧΕΔΙΟ ΜΕΤΡΙΕΤΑΙ ΑΠΟ ΤΑ ΑΡΧΕΙΑ ΤΟΥ ──────────────────────────────
 const files = ogFrameFiles();
 for (const f of ['app/og/frame.tsx', 'app/og/homeFrame.tsx', 'app/og/axo.ts', 'app/og/axoPacked.ts', 'lib/core/ogColors.ts',
@@ -89,10 +92,13 @@ ok('η κάρτα δεν εισάγει το app/homeCopy.ts (+124 KB στη σ�
 const jsxText = code('app/og/homeFrame.tsx').match(/>[^<>{}]+</g) ?? [];
 ok('κανένας αριθμός με το χέρι στην κάρτα', jsxText.every(t => !/\d/.test(t)));
 // Κανένα μπλε: είναι του κουμπιού της σελίδας και η κάρτα δεν έχει κουμπί.
-ok('κανένα μπλε στην κάρτα', !/c\.accent\b/.test(code('app/og/homeFrame.tsx')));
+const DRAW = ['app/og/homeFrame.tsx', 'app/og/frame.tsx', 'app/og/paper.tsx'];
+ok('κανένα μπλε στις κάρτες', DRAW.every(f => !/c\.accent\b/.test(code(f))));
+// Κάθε κάρτα φορά το χαρτί της αρχικής: οι υπολογιστές έμεναν σκούροι (31/12/2026).
+ok('κάθε σχέδιο κάρτας περνά από το κοινό χαρτί', DRAW.slice(0, 2).every(f => /\bpaper\(/.test(code(f))) && files.includes('app/og/paper.tsx'));
 // Όλα μέσα στο κεντρικό τετράγωνο (απόφαση ιδιοκτήτη 22/12/2026).
-ok('το κείμενο μένει στα 560 px του κεντρικού τετραγώνου', /const SQ = 630;/.test(code('app/og/homeFrame.tsx')) && /const TEXT_W = 560;/.test(code('app/og/homeFrame.tsx')));
-ok('καμία διαβάθμιση στην κάρτα', !/gradient/i.test(code('app/og/homeFrame.tsx')));
+ok('το κείμενο μένει στα 560 px του κεντρικού τετραγώνου', /const SQ = 630;/.test(code('app/og/paper.tsx')) && /const TEXT_W = 560;/.test(code('app/og/paper.tsx')));
+ok('καμία διαβάθμιση στις κάρτες', DRAW.every(f => !/gradient/i.test(code(f))));
 
 // ── (δ) ΤΟ ΣΧΕΔΙΟ ΤΟΥ HERO, ΧΩΡΙΣ CSS ───────────────────────────────────────
 const svg = axoSvg({ ink: OG_LIGHT.ink, surface: OG_LIGHT.surface, width: 560 });

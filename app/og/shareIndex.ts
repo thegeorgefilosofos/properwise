@@ -239,7 +239,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Από πού βγαίνει κάθε αριθμός του PROPERWISE"
   },
   "odigos": {
-    "d": "1wqrm6c",
+    "d": "1cqread",
     "alt": "Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση"
   },
   "odigos-airbnb-takk-2026": {
