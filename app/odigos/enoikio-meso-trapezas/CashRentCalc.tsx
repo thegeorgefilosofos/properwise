@@ -26,6 +26,7 @@ const WORDS = {
     rebate: 'Ο ενοικιαστής δικαιούται επιστροφή ενοικίου', yes: 'Ναι', no: 'Όχι',
     lost: 'Χάνονται τον χρόνο', saved: 'Γλιτώνουν μαζί',
     tenant: 'Ο ενοικιαστής', tenantSub: 'Η επιστροφή ενοικίου', owner: 'Ο ιδιοκτήτης', ownerSub: 'Ο παραπάνω φόρος',
+    tenantSaves: 'Γλιτώνει ο ενοικιαστής', ownerSaves: 'Γλιτώνει ο ιδιοκτήτης',
     note: 'Για έναν ολόκληρο χρόνο με τον νέο κανόνα. Ο ιδιοκτήτης έχει μόνο αυτό το εισόδημα από ακίνητα και ο ενοικιαστής δεν έχει παιδιά.',
   },
   en: {
@@ -34,6 +35,7 @@ const WORDS = {
     rebate: 'The tenant is entitled to the rent rebate', yes: 'Yes', no: 'No',
     lost: 'Lost per year', saved: 'Saved together',
     tenant: 'The tenant', tenantSub: 'The rent rebate', owner: 'The landlord', ownerSub: 'The extra tax',
+    tenantSaves: 'The tenant saves', ownerSaves: 'The landlord saves',
     note: 'For a full year under the new rule. The landlord has no other rental income and the tenant has no children.',
   },
 } as const;
@@ -62,11 +64,11 @@ export function CashRentCalc({ lang = 'el', start = '700' }: { lang?: 'el' | 'en
         background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', boxShadow: 'var(--well-inset)' }}>
         <ToolHero primary={{ label: W.lost, value: fe(lost) }}
           secondary={inCash ? [] : [{ label: W.saved, value: fe(loss.total) }]}/>
-        <LiveResult say={`${W.lost}: ${fe(lost)}. ${inCash ? '' : `${W.saved}: ${fe(loss.total)}.`}`}/>
+        <LiveResult say={`${W.lost}: ${fe(lost)}. ${inCash ? '' : `${W.saved}: ${fe(loss.total)}. ${W.tenantSaves}: ${fe(loss.tenant)}. ${W.ownerSaves}: ${fe(loss.owner)}.`}`}/>
         <div style={{ height: 1, background: 'var(--border-subtle)', margin: '20px 0 16px' }}/>
         <ToolLedger rows={[
-          { k: W.tenant, v: fe(inCash ? loss.tenant : 0), sub: W.tenantSub },
-          { k: W.owner, v: fe(inCash ? loss.owner : 0), sub: W.ownerSub },
+          { k: inCash ? W.tenant : W.tenantSaves, v: fe(loss.tenant), sub: W.tenantSub },
+          { k: inCash ? W.owner : W.ownerSaves, v: fe(loss.owner), sub: W.ownerSub },
         ]}/>
       </div>
       <p className="gd-calc-note">{W.note}</p>
