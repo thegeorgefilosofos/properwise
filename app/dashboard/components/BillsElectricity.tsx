@@ -779,12 +779,11 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
 
               // Η ΔΙΑΦΟΡΑ ΓΡΑΜΜΕΝΗ ΜΕ ΛΕΞΕΙΣ, ΟΧΙ ΜΕ ΠΡΟΣΗΜΟ. Το «+2,10€» δίπλα
               // σε «−3,40€» απαιτεί από τον αναγνώστη να θυμάται ως προς τι
-              // μετριέται. Σύντομα στη σειρά, ολόκληρα μόλις ανοίξει.
-              const relative = !t.priced || (!isCur && !t.thisMonth) ? 'Εκτός σειράς'
-                : isCur ? 'Το δικό σου'
-                : t.diff === 0 ? 'Ίδιο ποσό'
-                : t.diff < 0 ? `${fe(-t.diff)} λιγότερα`
-                : `${fe(t.diff)} περισσότερα`;
+              // μετριέται. Είναι το πρώτο που διαβάζεται μόλις ανοίξει η σειρά.
+              const under = !t.priced || (!isCur && !t.thisMonth) ? 'Εκτός σειράς' : isCur ? 'Το δικό σου' : t.badge;
+              if (!isCur && t.priced && t.thisMonth) facts.unshift(t.diff === 0 ? 'Ίδιο ποσό με το δικό σου'
+                : t.diff < 0 ? `${fe(-t.diff)} λιγότερα τον μήνα από το δικό σου`
+                : `${fe(t.diff)} περισσότερα τον μήνα από το δικό σου`);
               if (!t.priced) facts.unshift('Γράψε τον λογαριασμό για να μπει στη σύγκριση');
               else if (!isCur && !t.thisMonth) facts.unshift('Τιμή άλλου μήνα, εκτός σειράς');
 
@@ -806,9 +805,9 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
                     {/* Οσα δεν έχουν τιμή δεν έχουν και θέση: ένας αριθμός
                         κατάταξης δίπλα τους θα έλεγε ότι μετρήθηκαν. */}
                     <TariffRow rank={t.priced && t.thisMonth ? rank : null} provider={t.providerLabel} name={t.name}
-                      tag={isCur ? 'ΤΡΕΧΟΝ' : canRank && isBest ? 'ΚΑΛΥΤΕΡΟ' : undefined} current={isCur} best={canRank && isBest}
-                      amount={t.priced ? fe(t.monthly) : 'Χωρίς τιμή'} under={relative}
-                      facts={[BADGE_MEANING[t.badge] ? `${t.badge}: ${BADGE_MEANING[t.badge]}` : t.badge, ...facts]}
+                      current={isCur} best={canRank && isBest}
+                      amount={t.priced ? fe(t.monthly) : 'Χωρίς τιμή'} under={under}
+                      facts={[...facts, BADGE_MEANING[t.badge] ? `${t.badge}: ${BADGE_MEANING[t.badge]}` : t.badge]}
                       link={{ href: t.providerUrl, title: `Οι τιμές του παρόχου ${t.providerLabel}, στη σελίδα του`, text: 'Σελίδα του παρόχου' }}/>
                   </div>
                 </div>

@@ -8302,17 +8302,17 @@ tr.po-row-more { display: none; }
 .dp-title:focus-visible, .dp-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* ── Η ΣΕΙΡΑ ΤΙΜΟΛΟΓΙΟΥ: ΔΥΟ ΓΡΑΜΜΕΣ ΣΕ ΚΑΘΕ ΠΛΑΤΟΣ (components/TariffRow.tsx) ──
-   Το όνομα μένει σε μία γραμμή και κόβεται με αποσιωπητικά αν δεν χωρά·
-   ολόκληρο φαίνεται μόλις ανοίξει η σειρά. Η τιμή είναι πάντα δεξιά. */
+   Κάθε γραμμή μοιράζει μόνη της το πλάτος, ώστε το ποσό να μη στενεύει το
+   όνομα του τιμολογίου από κάτω. Τίποτα δεν κόβεται: ό,τι δεν χωρά αλλάζει γραμμή. */
 .tariff-sum {
-  display: grid; grid-template-columns: 16px minmax(0, 1fr) auto 16px;
+  display: grid; grid-template-columns: 16px minmax(0, 1fr) 16px;
   column-gap: 8px; align-items: baseline; padding: 11px 10px; cursor: pointer;
 }
-.tariff-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tariff-sub { grid-column: 2; }
-.tariff-dots { grid-row: 1 / span 2; grid-column: 4; align-self: center; color: var(--text-tertiary); }
+.tariff-lines { display: block; min-width: 0; }
+.tariff-line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.tariff-line > :first-child { min-width: 0; text-wrap: pretty; }
+.tariff-dots { align-self: center; color: var(--text-tertiary); }
 .tariff-more { padding: 0 10px 4px 34px; }
-details[open] > .tariff-sum .tariff-name { white-space: normal; }
 details[open] > .tariff-sum .tariff-dots { color: var(--text-primary); }
 
 /* ═══ Η ΜΠΑΡΑ ΦΑΚΩΝ: ΙΣΕΣ ΣΤΗΛΕΣ, ΤΙΠΟΤΑ ΚΡΥΜΜΕΝΟ ════════════════════════════

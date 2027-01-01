@@ -12,12 +12,10 @@ import { T } from '@/components/tokens';
 
 const num = { fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' } as const;
 
-export function TariffRow({ rank, provider, name, tag, amount, under, facts, link, current, best }: {
+export function TariffRow({ rank, provider, name, amount, under, facts, link, current, best }: {
   rank: number | null;
   provider: string;
   name: string;
-  /** «ΤΡΕΧΟΝ» ή «ΚΑΛΥΤΕΡΟ», δίπλα στο όνομα του τιμολογίου. */
-  tag?: string;
   amount: string;
   /** Μία σύντομη λέξη ή ποσό κάτω από την τιμή. */
   under: ReactNode;
@@ -30,17 +28,20 @@ export function TariffRow({ rank, provider, name, tag, amount, under, facts, lin
     <details>
       <summary className="tariff-sum">
         <span className="tariff-rank" style={{ ...num, fontSize: 12, color: 'var(--text-tertiary)', textAlign: 'right' }}>{rank ?? ''}</span>
-        <span className="tariff-name" style={{ fontSize: 15, lineHeight: '22px', fontWeight: 600, color: 'var(--text-primary)' }}>{provider}</span>
-        <span style={{ ...num, fontSize: 16, lineHeight: '22px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: best ? 700 : 600,
-          color: current ? 'var(--accent)' : 'var(--text-primary)' }}>{amount}</span>
+        <span className="tariff-lines">
+          <span className="tariff-line">
+            <span style={{ fontSize: 15, lineHeight: '22px', fontWeight: 600, color: 'var(--text-primary)' }}>{provider}</span>
+            <span style={{ ...num, flexShrink: 0, fontSize: 16, lineHeight: '22px', whiteSpace: 'nowrap', fontWeight: best ? 700 : 600,
+              color: current ? 'var(--accent)' : 'var(--text-primary)' }}>{amount}</span>
+          </span>
+          <span className="tariff-line">
+            <span style={{ fontSize: 13, lineHeight: '20px', color: 'var(--text-secondary)' }}>{name}</span>
+            <span style={{ ...num, flexShrink: 0, fontSize: 12, lineHeight: '20px', whiteSpace: 'nowrap', color: 'var(--text-tertiary)' }}>{under}</span>
+          </span>
+        </span>
         <svg className="tariff-dots" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" fill="currentColor">
           <circle cx="3.5" cy="9" r="1.5" /><circle cx="9" cy="9" r="1.5" /><circle cx="14.5" cy="9" r="1.5" />
         </svg>
-        <span className="tariff-name tariff-sub" style={{ fontSize: 13, lineHeight: '20px', color: 'var(--text-secondary)' }}>
-          {tag && <strong style={{ fontSize: 12, marginRight: 8, letterSpacing: '0.05em', color: current ? 'var(--accent)' : 'var(--text-primary)' }}>{tag}</strong>}
-          {name}
-        </span>
-        <span style={{ ...num, fontSize: 12, lineHeight: '20px', textAlign: 'right', whiteSpace: 'nowrap', color: 'var(--text-tertiary)' }}>{under}</span>
       </summary>
       <div className="tariff-more" style={{ fontSize: 13, lineHeight: 1.55, color: 'var(--text-secondary)' }}>
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 4 }}>
