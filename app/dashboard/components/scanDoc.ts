@@ -492,6 +492,21 @@ export async function scanPhotoList(file: File, purpose: AiPurpose, text: string
   return reply == null ? { error: 'unreadable' } : { reply };
 }
 
+/**
+ * Το χαρτί του πρώτου ακινήτου, φωτογραφία ή PDF (lib/myaade/paper.ts). Ίδιοι
+ * κανόνες με την `scanPhotoList`: μία σάρωση, τίποτα δεν αποθηκεύεται, η απάντηση
+ * γυρίζει ανέλεγκτη.
+ */
+export async function scanPaper(file: File, text: string): Promise<ScanFailure & { reply?: unknown }> {
+  if (isPhotoFile(file)) return scanPhotoList(file, 'property_paper', text);
+  const part = await scanContentPart(file);
+  if (!part) return { error: 'unreadable' };
+  const r = await ask({ purpose: 'property_paper', model: 'claude-sonnet-5', max_tokens: 1500, messages: [{ role: 'user', content: [part, { type: 'text', text }] }] });
+  if (r.error) return { error: r.error, errorText: r.errorText };
+  const reply = parseJson<unknown>(r.data);
+  return reply == null ? { error: 'unreadable' } : { reply };
+}
+
 // ── Έγγραφο ή φωτογραφία; Το αποφασίζει το AI, όχι διακόπτης ────────────────
 export interface ScanFileResult extends ScanFailure {
   kind: 'document' | 'photo';

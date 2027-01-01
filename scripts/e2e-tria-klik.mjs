@@ -101,7 +101,7 @@ async function open(device, task = {}) {
   // Το αρχείο που «διαλέγει» ο άνθρωπος. Η δουλειά μπορεί να ζητήσει δικό της
   // (`withFile`, το CSV του Airbnb)· αλλιώς ένα πεδίο που δέχεται CSV παίρνει το
   // αντίγραφο κίνησης της δουλειάς «bank» και κάθε άλλο την εικόνα του λογαριασμού.
-  let nextFile = null;
+  let nextFile = task.file ?? null;
   const withFile = f => { nextFile = f; };
   page.on('filechooser', async fc => {
     if (nextFile) { await fc.setFiles(nextFile); return; }
@@ -270,9 +270,9 @@ const TASKS = [
 const firstLookShown = async ({ page, writes }) => (await writes()).some(w => /^(insert|upsert):user_properties$/.test(w))
   && await page.getByText(/^Βρήκα \d+\s/).first().waitFor({ timeout: 5000 }).then(() => true);
 const FIRST_RUN = async ({ page, tap, pick }) => {
-  // Από 26/12/2026 η πρώτη οθόνη έχει δύο ισότιμες κάρτες· η κάρτα του Ε9 ανοίγει την
+  // Από 26/12/2026 η πρώτη οθόνη έχει δύο ισότιμες κάρτες· η κάρτα του εγγράφου ανοίγει την
   // επιλογή αρχείου με το ίδιο πάτημα, όσα πατήματα είχε και το «Διάλεξε αρχείο».
-  await pick(page.getByRole('button', { name: /Ανέβασε το Ε9/ }), '«Ανέβασε το Ε9» (οθόνη 1, ανοίγει την επιλογή αρχείου)');
+  await pick(page.getByRole('button', { name: /Ή Ε9, ΕΝΦΙΑ/ }), '«Λογαριασμός ρεύματος, Ε9…» (οθόνη 1, ανοίγει την επιλογή αρχείου)');
   await tap(page.getByRole('button', { name: 'Νοικιάζεται', exact: true }), '«Νοικιάζεται» στο πρώτο ακίνητο (συμπληρώνει και το δεύτερο)');
   await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (οθόνη 2)');
 };
@@ -280,14 +280,25 @@ TASKS.push(
   { id: 'first', name: 'Πρώτη είσοδος: από το Ε9 στην πρώτη ματιά', cap: 4, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
     run: FIRST_RUN, done: firstLookShown },
   {
-    // ΧΩΡΙΣ Ε9: μία διεύθυνση γίνεται η ίδια κάρτα και φτάνει στην ίδια πρώτη ματιά.
-    id: 'first-address', name: 'Πρώτη είσοδος χωρίς Ε9: μία διεύθυνση', cap: 4, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
+    // ΑΠΟ ΤΟΝ ΛΟΓΑΡΙΑΣΜΟ ΡΕΥΜΑΤΟΣ (01/01/2027): μία φωτογραφία, μία απάντηση, τέλος.
+    id: 'first-bill', name: 'Πρώτη είσοδος: από λογαριασμό ρεύματος', cap: 4, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
+    file: { name: 'revma.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('x') },
+    run: async ({ page, tap, pick }) => {
+      await pick(page.getByRole('button', { name: /Ή Ε9, ΕΝΦΙΑ/ }), '«Λογαριασμός ρεύματος» (ανοίγει την επιλογή αρχείου)');
+      await page.getByText('Από τον λογαριασμό.', { exact: false }).waitFor({ timeout: 8000 });
+      await tap(page.getByRole('button', { name: 'Νοικιάζεται', exact: true }), '«Νοικιάζεται»');
+      await tap(page.getByRole('button', { name: 'Πρόσθεσε το ακίνητο', exact: true }), '«Πρόσθεσε το ακίνητο»');
+    },
+    done: firstLookShown,
+  },
+  {
+    // ΧΩΡΙΣ ΕΓΓΡΑΦΟ: η διεύθυνση και η χρήση σε μία οθόνη, κατευθείαν στην πρώτη ματιά (01/01/2027, από 4 σε 3).
+    id: 'first-address', name: 'Πρώτη είσοδος χωρίς έγγραφο: μία διεύθυνση', cap: 3, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
     run: async ({ page, tap }) => {
       await tap(page.getByRole('button', { name: /Γράψε τη διεύθυνση/ }), '«Γράψε τη διεύθυνση»');
       await page.getByLabel('Διεύθυνση ακινήτου').fill('Οδός Παραδείγματος 12, Αθήνα');
-      await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (η διεύθυνση πληκτρολογείται)');
-      await tap(page.getByRole('button', { name: 'Μένω εκεί', exact: true }), '«Μένω εκεί»');
-      await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (οθόνη 2)');
+      await tap(page.getByRole('button', { name: 'Μένω εκεί', exact: true }), '«Μένω εκεί» (η διεύθυνση πληκτρολογείται)');
+      await tap(page.getByRole('button', { name: 'Πρόσθεσε το ακίνητο', exact: true }), '«Πρόσθεσε το ακίνητο»');
     },
     done: firstLookShown,
   },
@@ -295,13 +306,12 @@ TASKS.push(
     // Ο ΠΡΩΤΟΣ ΕΝΟΙΚΙΑΣΤΗΣ (29/12/2026). Κανένας λογαριασμός δεν είχε ενοικιαστή. ΠΡΙΝ: η τρίτη οθόνη
     // άφηνε σε άδεια καρτέλα, «Νέος ενοικιαστής» και φόρμα με 13 πεδία. Τώρα το ίδιο πάτημα ανοίγει
     // τη σύντομη φόρμα (NewTenantQuick). Από μηδέν ως τις δόσεις στη βάση.
-    id: 'first-tenant', name: 'Νέος λογαριασμός: ως τον πρώτο ενοικιαστή', cap: 8, query: '?empty=1&dpa=accepted', ready: 'Το πρώτο σου ακίνητο',
+    id: 'first-tenant', name: 'Νέος λογαριασμός: ως τον πρώτο ενοικιαστή', cap: 6, query: '?empty=1&dpa=accepted', ready: 'Το πρώτο σου ακίνητο',
     run: async ({ page, tap }) => {
       await tap(page.getByRole('button', { name: /Γράψε τη διεύθυνση/ }), '«Γράψε τη διεύθυνση»');
       await page.getByLabel('Διεύθυνση ακινήτου').fill('Οδός Παραδείγματος 12, Αθήνα');
-      await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια»');
       await tap(page.getByRole('button', { name: 'Νοικιάζεται', exact: true }), '«Νοικιάζεται»');
-      await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (οθόνη 2)');
+      await tap(page.getByRole('button', { name: 'Πρόσθεσε το ακίνητο', exact: true }), '«Πρόσθεσε το ακίνητο»');
       await tap(page.getByRole('button', { name: /Πρόσθεσε ενοικιαστή/ }), '«Πρόσθεσε ενοικιαστή» (οθόνη 3)');
       const box = page.getByRole('dialog', { name: 'Νέος ενοικιαστής' });
       await box.getByLabel('Ονοματεπώνυμο ενοικιαστή').fill('Ενοικιαστής Δοκιμής');
@@ -309,8 +319,7 @@ TASKS.push(
       // ΕΝΑ ΠΑΤΗΜΑ ΑΝΤΙ ΓΙΑ ΔΥΟ (29/12/2026): οι συνηθισμένες ημέρες κάτω από το πεδίο.
       await tap(box.locator('.wiz-tenant-days button').nth(1), 'η σημερινή ημέρα κάτω από την «Έναρξη μίσθωσης»');
       await page.waitForTimeout(200);
-      // Η διεύθυνση δεν λέει τι ακίνητο είναι, οπότε ρωτιέται το είδος.
-      await tap(box.getByRole('button', { name: 'Κατοικία', exact: true }).or(box.getByRole('radio', { name: 'Κατοικία', exact: true })), '«Κατοικία»');
+      // Το είδος το διάλεξε ήδη η πρώτη οθόνη (01/01/2027): δεν ξαναρωτιέται.
       await tap(box.getByRole('button', { name: 'Αποθήκευση', exact: true }), '«Αποθήκευση»');
     },
     done: async ({ writes }) => { const w = await writes(); return w.some(x => x === 'insert:tenants') && w.some(x => /:rent_payments$/.test(x)); },

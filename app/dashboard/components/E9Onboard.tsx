@@ -4,11 +4,13 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Ροή σε όλη την οθόνη, χωρίς τη μπάρα της εφαρμογής: πάνω πίσω, πρόοδος σε
 // τρία τμήματα και «Αργότερα». Μία στήλη έως 420· στον υπολογιστή μέσα σε κάρτα.
-//   1. «Πρόσθεσε το πρώτο σου ακίνητο»: δύο ισότιμες κάρτες (26/12/2026), η
-//      διεύθυνση και το Ε9. Η διεύθυνση γίνεται ένα ακίνητο χωρίς έγγραφο. Το PDF
-//      του Ε9 διαβάζεται στη συσκευή (myaadeRead.ts)· η ανάγνωση φαίνεται μέσα
-//      στο ίδιο βήμα, με το αρχείο του χρήστη και τρία σημεία από το έγγραφο.
-//      Από τη διεύθυνση ανοίγει και ο πλήρης οδηγός.
+//   1. «Πρόσθεσε το πρώτο σου ακίνητο»: δύο ισότιμες κάρτες, ένα χαρτί ή η
+//      διεύθυνση. ΤΟ ΧΑΡΤΙ ΕΙΝΑΙ Ο,ΤΙ ΕΧΕΙ ΗΔΗ (01/01/2027, απόφαση ιδιοκτήτη):
+//      λογαριασμός ρεύματος, μισθωτήριο, Ε9 ή ΕΝΦΙΑ. Οποιος έφευγε στο myAADE για
+//      το Ε9 δεν γύριζε. Ο λογαριασμός και το μισθωτήριο γεμίζουν τη φόρμα της
+//      διεύθυνσης (lib/myaade/paper.ts) και ο χρήστης τη βλέπει πριν γραφτεί
+//      τίποτα. Η φόρμα τα έχει όλα σε μία οθόνη: από εκεί κατευθείαν στην πρώτη
+//      ματιά. Το PDF του Ε9 διαβάζεται στη συσκευή (myaadeRead.ts).
 //   2. «Αυτά βρήκαμε»: ΟΛΑ τα ακίνητα σε μία οθόνη, με μία ερώτηση το καθένα.
 //      Η πρώτη απάντηση συμπληρώνει όσα δεν έχουν ακόμη (`pickAndFill`) και
 //      φαίνεται επιλεγμένη πάνω τους, οπότε όταν όλα κάνουν το ίδιο αρκεί ένα
@@ -28,11 +30,12 @@
 // Το να κρατηθούν ΑΤΑΚ και διευθύνσεις στον περιηγητή ως την επιστροφή από τη
 // Google, πριν από κάθε αποδοχή, δεν έγινε.
 // ═══════════════════════════════════════════════════════════════════════════
+import E9Facade, { E9_FACADE_CSS, hasFloor } from './E9Facade';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { createClient } from '@/lib/supabase/client';
 import { T, TT, Btn, IconBtn, RuntimeImg, lockScroll } from '@/components/Theme';
-import { Building2, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDashed, FileText, Lock, MapPin, Upload } from 'lucide-react';
+import { Building2, Camera, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDashed, FileText, Lock, MapPin, Upload } from 'lucide-react';
 import { notifyError } from '@/components/Toast';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { useLocale } from '@/lib/i18n/useLocale';
@@ -40,7 +43,8 @@ import { LOCALE_NAME, type Locale } from '@/lib/i18n/locale';
 import { switchAppLocale } from './switchAppLocale';
 import { MYAADE_ACCEPT, isPhotoFile } from '@/lib/myaade/accept';
 import { freeSlots } from '@/lib/myaade/planLimit';
-import { ONBOARD_CHOICES, manualDraft, missingPicks, onboardRows, keepPicks, pickAndFill, type OnboardPicks, type OnboardChoice } from '@/lib/myaade/onboard';
+import { ONBOARD_CHOICES, missingPicks, onboardRows, pickAndFill, type OnboardPicks, type OnboardChoice } from '@/lib/myaade/onboard';
+import { addressDraft, type PaperKind, type PaperProperty } from '@/lib/myaade/paper';
 import type { Draft } from '@/lib/myaade/review';
 import { plural } from '@/lib/core/greek';
 import { fe } from '@/lib/core/format';
@@ -50,7 +54,9 @@ import { firstLook, type FirstAction } from '@/lib/onboarding/firstLook';
 import { MYDATA_ON } from '@/lib/mydata/flag';
 import { ASSISTANT_INITIAL, ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { MyaadeSteps, MYAADE_CSS } from './MyaadeSteps';
-import { CustomSelect, InfoDot, TextInput } from './UIComponents';
+import { CustomSelect, InfoDot, NumberInput, TextInput } from './UIComponents';
+import { FLOORS } from '@/lib/property/floors';
+import { floor as floorOf } from '@/lib/sheetImport/values';
 import { PROPERTY_TYPES, PROPERTY_TYPE_LABELS, type PropertyType } from '@/lib/property/types';
 import type { Failure, ReadStage } from './myaadeRead';
 import type { MyAadeImport } from '@/lib/myaade/types';
@@ -62,6 +68,8 @@ const MydataConnect = MYDATA_ON ? dynamic(() => import('./MydataConnect'), { ssr
 // «Βραχυχρόνια», όχι όνομα πλατφόρμας (26/12/2026): ονόματα τρίτων δεν γράφονται στη διεπαφή
 // και η ίδια κατάσταση λέγεται έτσι στην υπόλοιπη εφαρμογή.
 const USE_EL: Record<OnboardChoice, string> = { rent_long: 'Νοικιάζεται', rent_short: 'Βραχυχρόνια', vacant: 'Κενό', own_use: 'Μένω εκεί' };
+/** Από ποιο χαρτί γέμισε η φόρμα: ο χρήστης ελέγχει πριν πατήσει. */
+const PAPER_EL: Record<PaperKind, string> = { bill: 'Από τον λογαριασμό. Έλεγξε τα στοιχεία.', lease: 'Από το μισθωτήριο. Έλεγξε τα στοιχεία.' };
 /** Τα τρία σημεία της ανάγνωσης. Όχι «ΕΝΦΙΑ»: το Ε9 δεν έχει ποσό ΕΝΦΙΑ και το τσεκάρισμα θα έλεγε ψέματα. */
 const FOUND_EL = ['Ακίνητα', 'Τ.μ.', 'Όροφοι'] as const;
 // ΜΟΝΟ Η ΕΝΕΡΓΕΙΑ (29/12/2026): η εξήγηση κάτω από καθεμία έκανε τρία βήματα εννέα γραμμές.
@@ -87,18 +95,18 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const fileSize = (b: number) => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
 const inDaysEl = (d: number) => d === 0 ? 'ΣΗΜΕΡΑ' : d === 1 ? 'ΑΥΡΙΟ' : `ΣΕ ${d}\u00a0ΗΜΕΡΕΣ`;
 
-export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, extra }: {
+export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sharedFile }: {
   userId: string;
   /** Το όριο ακινήτων του πακέτου (`propertyLimit`). */
   limit: number;
-  /** «Χωρίς Ε9»: ο υπάρχων οδηγός. */
-  onManual: (address: string) => void;
   /** Το υπάρχον παράθυρο αναβάθμισης. */
   onUpgrade: () => void;
   /** Μετά την τρίτη οθόνη: το πρώτο νέο ακίνητο και, αν διάλεξε, το βήμα του. */
   onDone: (firstId: string, go?: FirstGo) => void | Promise<void>;
   /** Κάτω από το πρώτο βήμα: τα αιτήματα λογιστή, όταν υπάρχουν. */
   extra?: ReactNode;
+  /** Αρχείο που ήρθε με «Κοινοποίηση» από το κινητό (lib/share/inbox.ts): διαβάζεται αμέσως. */
+  sharedFile?: File | null;
 }) {
   const E = useAppEn('shell');
   const P = useAppEn('portfolio');
@@ -128,6 +136,13 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   const [propType, setPropType] = useState<PropertyType>('apartment');
   const [way, setWay] = useState<'address' | 'e9' | null>(null);
   const [source, setSource] = useState<'e9' | 'address'>('e9');
+  /** Τα τ.μ. και η χρήση της μικρής φόρμας και το χαρτί που τη γέμισε. */
+  const [sqm, setSqm] = useState('');
+  // Προαιρετικός: δεν προσθέτει υποχρεωτικό πάτημα. Φωτίζει τον όροφο στο σχέδιο και γράφεται στο ακίνητο.
+  const [floor, setFloor] = useState('');
+  const [use, setUse] = useState<OnboardChoice | null>(null);
+  const [paper, setPaper] = useState<PaperProperty | null>(null);
+  const [adding, setAdding] = useState(false);
   const firstId = useRef<string | null>(null);
   const readSeq = useRef(0);
   // Ο χρόνος ως την αξία μετριέται από την πρώτη οθόνη (`first_value_seen`).
@@ -153,13 +168,13 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     if (step !== 'look' || seen.current) return;
     seen.current = true;
     void track(supabase, PRODUCT_EVENTS.first_value_seen, firstValueProps({
-      seconds: (Date.now() - startedAt.current) / 1000, properties: drafts.filter(d => d.include).length, path: source,
+      seconds: (Date.now() - startedAt.current) / 1000, properties: drafts.filter(d => d.include).length, path: source === 'address' ? paper?.kind ?? 'address' : 'e9',
     }));
-  }, [step, supabase, drafts, source]);
+  }, [step, supabase, drafts, source, paper]);
 
   const toStart = () => {
     readSeq.current++;
-    setFile(null); setStage(null); setDrafts([]); setPicks(p => keepPicks(source, p)); setFilledNote(false); setStep('start');
+    setFile(null); setStage(null); setDrafts([]); setPicks({}); setFilledNote(false); setStep('start');
   };
 
   // ΤΟ ΚΕΝΟ ΤΗΣ ΛΙΣΤΑΣ ΕΙΝΑΙ ΜΕΤΡΗΜΕΝΟ: η οθόνη φαίνεται μόνο όταν τα ακίνητα
@@ -172,12 +187,18 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     setFile({ name: f.name, size: f.size, photo, url: photo ? URL.createObjectURL(f) : null });
     setFailure(null); setStage(null); setFound([null, null, null]); setShowSteps(false); setFocus(true); setStep('reading');
     // Ο αναλυτής και ο αναγνώστης PDF κατεβαίνουν μόνο τώρα: η κενή οθόνη μένει ελαφριά.
-    const [{ readMyaadeFile }, { buildDrafts }] = await Promise.all([import('./myaadeRead'), import('@/lib/myaade/review')]);
-    const res = await readMyaadeFile(f, s => { if (seq === readSeq.current) setStage(s); });
+    const [{ readPropertyPaper }, { buildDrafts, toText }] = await Promise.all([import('./myaadeRead'), import('@/lib/myaade/review')]);
+    const res = await readPropertyPaper(f, s => { if (seq === readSeq.current) setStage(s); });
     if (seq !== readSeq.current) return;
     if (!res.ok) { setFailure(res.failure); setWay('e9'); toStart(); return; }
+    // ΛΟΓΑΡΙΑΣΜΟΣ Ή ΜΙΣΘΩΤΗΡΙΟ: γεμίζει η φόρμα της διεύθυνσης. Το μισθωτήριο λέει και ότι νοικιάζεται.
+    if ('paper' in res) {
+      setPaper(res.paper); setAddr(res.paper.address); setSqm(toText(res.paper.sqm)); setFloor(floorOf(res.paper.floor ?? '') ?? '');
+      if (res.paper.kind === 'lease') setUse('rent_long');
+      setWay('address'); toStart(); return;
+    }
     const rows = buildDrafts(res.doc, [], freeSlots(limit, 0));
-    if (!rows.some(r => r.include)) { setFailure({ title: 'Δεν βρήκαμε ακίνητα', hint: 'Ανέβασε το Ε9 από το myAADE.' }); setWay('e9'); toStart(); return; }
+    if (!rows.some(r => r.include)) { setFailure({ title: 'Δεν βρήκαμε ακίνητα', hint: 'Δοκίμασε άλλο αρχείο ή γράψε τη διεύθυνση.' }); setWay('e9'); toStart(); return; }
     // ΤΑ ΤΣΕΚ ΕΙΝΑΙ ΑΠΟ ΤΟ ΕΓΓΡΑΦΟ: ό,τι δεν βρέθηκε μένει παύλα, ποτέ τσεκ.
     const marks = [true, rows.some(r => r.sqm.trim() !== ''), rows.some(r => r.floor.trim() !== '')];
     setDrafts(rows);
@@ -189,13 +210,39 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     setDoc(res.doc); setSource('e9'); setPicks({}); setFilledNote(false); setStep('choose');
   };
 
-  // Η διεύθυνση γίνεται η ίδια κάρτα της δεύτερης οθόνης, χωρίς έγγραφο.
-  const fromAddress = () => {
-    if (!addr || addr.trim().length < 3) return;
-    readSeq.current++;
-    setDoc(null); setDrafts([manualDraft(addr)]); setSource('address'); setPicks(p => keepPicks(source, p)); setFilledNote(false); setFailure(null); setStep('choose');
+  // Το αρχείο της κοινοποίησης, μία φορά: καμία επιλογή αρχείου, κανένα πάτημα.
+  const readFileRef = useRef(readFile);
+  useEffect(() => { readFileRef.current = readFile; });
+  const sharedTaken = useRef<File | null>(null);
+  useEffect(() => {
+    if (!sharedFile || sharedTaken.current === sharedFile) return;
+    sharedTaken.current = sharedFile;
+    void readFileRef.current(sharedFile);
+  }, [sharedFile]);
+
+  // ΜΙΑ ΟΘΟΝΗ, ΕΝΑ ΠΑΤΗΜΑ: η φόρμα της διεύθυνσης γράφει το ακίνητο και ανοίγει την πρώτη ματιά.
+  const addrReady = (addr ?? '').trim().length >= 3 && use !== null;
+  const addFromAddress = async () => {
+    if (!addr || !addrReady || adding) return;
+    setAdding(true);
+    const draft = addressDraft(addr, sqm, paper, hasFloor(propType) ? floor : undefined);
+    const chosen: OnboardPicks = { [draft.key]: use! };
+    try {
+      const { commitManual } = await import('@/lib/myaade/commit');
+      const one = await commitManual(supabase, userId, { ...onboardRows([draft], chosen)[0], propType });
+      if (one.id) {
+        void track(supabase, PRODUCT_EVENTS.property_added, { count: 1 });
+        firstId.current = one.id;
+        setDoc(null); setDrafts([draft]); setSource('address'); setPicks(chosen); setFailure(null); setStep('look');
+      } else notifyError(one.limit ? (W ? W.notFit(1) : 'Δεν χωρά στο πακέτο.') : (W ? W.failed : 'Δεν αποθηκεύτηκε τίποτα. Δοκίμασε ξανά.'));
+    } catch { notifyError(W ? W.failed : 'Δεν αποθηκεύτηκε τίποτα. Δοκίμασε ξανά.'); }
+    setAdding(false);
   };
 
+  const facade = (address: string, f: string) => {
+    const i = (FLOORS as readonly string[]).indexOf(f);
+    return <E9Facade type={propType} address={address} floor={i} floorText={i < 0 ? '' : W ? W.floors[i].toLowerCase() : f.endsWith('ος') ? `${f} όροφος` : f.split(' /')[0].toLocaleLowerCase('el')} />;
+  };
   const shown = drafts.filter(d => d.include);
   const leftOut = drafts.filter(d => !d.include && d.overPlan).length;
   const missing = missingPicks(drafts, picks);
@@ -209,7 +256,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   };
 
   const save = async () => {
-    if (step !== 'choose' || !ready || (source === 'e9' && !doc)) return;
+    if (step !== 'choose' || !ready || !doc) return;
     setStep('saving');
     // Χωρίς δίκτυο σκάει και η λήψη του κώδικα και η εγγραφή: η οθόνη γυρίζει
     // στην επιλογή αντί να μένει στο «Αποθήκευση…».
@@ -218,16 +265,9 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   };
 
   const commit = async () => {
-    const { commitImport, commitManual } = await import('@/lib/myaade/commit');
+    if (!doc) return;
+    const { commitImport } = await import('@/lib/myaade/commit');
     const rows = onboardRows(drafts, picks);
-    if (source === 'address' || !doc) {
-      const one = await commitManual(supabase, userId, { ...rows[0], propType });
-      if (!one.id) { setStep('choose'); notifyError(one.limit ? (W ? W.notFit(1) : 'Δεν χωρά στο πακέτο.') : (W ? W.failed : 'Δεν αποθηκεύτηκε τίποτα. Δοκίμασε ξανά.')); return; }
-      void track(supabase, PRODUCT_EVENTS.property_added, { count: 1 });
-      firstId.current = one.id;
-      setStep('look');
-      return;
-    }
     const act = doc.kind === 'enfia_act' && doc.year && doc.total && doc.total > 0;
     const res = await commitImport(supabase, {
       userId, kind: doc.kind, year: doc.year, total: act ? doc.total : null, foundCount: drafts.length,
@@ -253,20 +293,20 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
 
   const input = (
     <input id={inputId} type="file" accept={MYAADE_ACCEPT} className="sr-only" tabIndex={-1}
-      aria-label={W ? W.fileLabel : 'Το Ε9, σε PDF ή φωτογραφία'}
+      aria-label={W ? W.fileLabel : 'Λογαριασμός ρεύματος, μισθωτήριο ή Ε9, σε PDF ή φωτογραφία'}
       onChange={e => { void readFile(e.target.files?.[0]); e.currentTarget.value = ''; }} />
   );
   // Μόνο οι κανόνες: τα σχόλια των δύο CSS είναι ελληνικά και δεν χρειάζεται να φτάσουν στη σελίδα.
-  const css = <style>{(MYAADE_CSS + E9O_CSS).replace(/\/\*[\s\S]*?\*\//g, '')}</style>;
+  const css = <style>{(MYAADE_CSS + E9_FACADE_CSS + E9O_CSS).replace(/\/\*[\s\S]*?\*\//g, '')}</style>;
   const n = step === 'look' ? 3 : step === 'choose' || step === 'saving' ? 2 : 1;
   const stepLabel = W ? W.step(n) : `Βήμα ${n} από 3`;
 
   // Το κέλυφος: πάνω μπάρα (πίσω · πρόοδος · «Αργότερα»), σώμα, κάτω ζώνη.
-  const shell = (top: { left?: ReactNode; right?: ReactNode }, body: ReactNode, foot?: ReactNode) => (
+  const shell = (top: { left?: ReactNode; right?: ReactNode }, body: ReactNode, foot?: ReactNode, art?: ReactNode) => (
     // Τα πρώτα βήματα πάνω στο χαρτί σχεδίου της σύνδεσης (`.po-grid`, app/globals.css
     // «ΤΟ ΠΛΕΓΜΑ»): ο ιδιοκτήτης περνά από τη φόρμα στην πρώτη οθόνη χωρίς να
     // αλλάξει υφή. Μόνο στην κορυφή· οι κάρτες με τα ποσά είναι αδιαφανείς.
-    <div className="e9o po-grid po-grid-band" data-full={full ? 'true' : 'false'} data-step={step}>
+    <div className="e9o po-grid po-grid-band" data-full={full ? 'true' : 'false'} data-step={step} data-art={art ? 'true' : undefined} data-way={step === 'look' ? 'look' : way ?? undefined}>
       <div className="e9o-canvas">
         {full && (
           <div className="e9o-top">
@@ -278,6 +318,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
             <span className="e9o-top-r">{top.right}</span>
           </div>
         )}
+        {art}
         <div className="e9o-body">{body}</div>
         {foot && <div className="e9o-foot">{foot}</div>}
       </div>
@@ -351,7 +392,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
       </div>
     ), (
       <Btn variant="primary" field onClick={() => finish()}>{W ? W.openBoard : 'Άνοιξε τον πίνακα'}</Btn>
-    ));
+    ), facade(shown[0]?.address ?? '', floorOf(shown[0]?.floor ?? '') ?? ''));
   }
 
   // ── 2. «Αυτά βρήκαμε»: όλα σε μία οθόνη ─────────────────────────────────
@@ -362,13 +403,10 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
       right: <Later label={laterLabel} onClick={() => { toStart(); setFocus(false); }} disabled={busy} />,
     }, (
       <div className="e9o-stack">
-        {source === 'address' ? head(W ? W.lookTitle(1) : 'Το ακίνητο', undefined, true)
-          : head(W ? W.foundTitle : 'Αυτά βρήκαμε', W ? W.foundLead(shown.length) : shown.length === 1 ? 'Ένα ακίνητο στο Ε9.' : `${shown.length}\u00a0ακίνητα στο Ε9.`, true)}
+        {head(W ? W.foundTitle : 'Αυτά βρήκαμε', W ? W.foundLead(shown.length) : shown.length === 1 ? 'Ένα ακίνητο στο Ε9.' : `${shown.length}\u00a0ακίνητα στο Ε9.`, true)}
         <div className="e9o-cards">
           {shown.map((d, i) => {
-            // Μία διεύθυνση που μόλις γράφτηκε είναι το όνομα του ακινήτου· το «Ακίνητο 1» από πάνω της περίσσευε.
-            const typedAddr = source === 'address' ? d.address : '';
-            const label = typedAddr || (W ? W.untitled(i + 1) : `Ακίνητο ${i + 1}`);
+            const label = W ? W.untitled(i + 1) : `Ακίνητο ${i + 1}`;
             const facts = W ? W.meta(d.sqm || null, d.floor.trim() || null)
               : [d.sqm ? `${d.sqm}\u00a0τ.μ.` : null, d.floor.trim() ? `όροφος ${d.floor.trim()}` : null, d.yearBuilt.trim() || null].filter(Boolean).join(' · ');
             const qId = `e9o-q-${d.key}`;
@@ -379,17 +417,11 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
                   <span className="e9o-ico" aria-hidden><Building2 size={22} strokeWidth={1.75} /></span>
                   <span className="e9o-card-t">
                     <span className="e9o-card-n">{label}</span>
-                    {d.address && !typedAddr && <span className="e9o-addr">{d.address}</span>}
+                    {d.address && <span className="e9o-addr">{d.address}</span>}
                     {facts && <span className="e9o-facts">{facts}</span>}
                   </span>
-                  {!typedAddr && <span className="e9o-ok" data-on={picked ? 'true' : 'false'} aria-hidden><Check size={14} strokeWidth={3} /></span>}
+                  <span className="e9o-ok" data-on={picked ? 'true' : 'false'} aria-hidden><Check size={14} strokeWidth={3} /></span>
                 </div>
-                {typedAddr && (
-                  <div className="e9o-type">
-                    <CustomSelect ariaLabel={W ? W.typeQ : 'Τι ακίνητο είναι;'} value={propType} onChange={v => setPropType(v as PropertyType)}
-                      options={PROPERTY_TYPES.map(t => ({ value: t, label: P ? P.typeOf(t, PROPERTY_TYPE_LABELS[t]) : PROPERTY_TYPE_LABELS[t] }))} />
-                  </div>
-                )}
                 <p id={qId} className="e9o-q">{W ? W.useQ : 'Τι γίνεται με αυτό σήμερα;'}</p>
                 <div role="group" aria-labelledby={qId} className="e9o-seg">
                   {ONBOARD_CHOICES.map(k => (
@@ -441,7 +473,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
           </span>
         )}
         <span className="e9o-stack e9o-center" style={{ gap: T.sp.xs }}>
-          <h1 style={{ ...TT.h1, margin: 0 }}>{file?.photo ? (W ? W.readingPhoto : 'Διαβάζω τη φωτογραφία…') : (W ? W.reading : 'Διαβάζω το Ε9…')}</h1>
+          <h1 style={{ ...TT.h1, margin: 0 }}>{file?.photo ? (W ? W.readingPhoto : 'Διαβάζω τη φωτογραφία…') : (W ? W.reading : 'Διαβάζω το έγγραφο…')}</h1>
           <span className="e9o-sub">{page ?? ' '}</span>
         </span>
         <ul className="e9o-found">
@@ -468,37 +500,58 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
           έχεις Ε9;» (απόφαση 01/12). Ο έλεγχος του χωνιού έδειξε ότι κανένας λογαριασμός
           δεν ανέβασε ποτέ Ε9: θέλει είσοδο στο myAADE και PDF που στο κινητό σχεδόν
           κανείς δεν έχει μπροστά του. Όσοι έβαλαν ακίνητο το έβαλαν με διεύθυνση.
-          Τώρα ο τίτλος λέει τον σκοπό και από κάτω στέκονται δύο ίδιες κάρτες, η
-          διεύθυνση πρώτη γιατί δεν θέλει έγγραφο. Όποια πατηθεί ανοίγει στη θέση της·
-          η άλλη μένει κάρτα. Έτσι η οθόνη έχει πάντα ΕΝΑ μπλε κουμπί, αυτό του δρόμου
-          που διάλεξε ο χρήστης. Ο δρόμος του Ε9 δεν άλλαξε: το πάτημα της κάρτας ανοίγει
-          κατευθείαν την επιλογή αρχείου, όσα πατήματα και πριν. */}
-      {head(W ? W.startTitle : 'Το πρώτο σου ακίνητο', W ? W.startLead : 'Με διεύθυνση ή με το Ε9 σου.')}
+          01/01/2027: η διεύθυνση πρώτη και μπλε, γιατί τη θυμούνται όλοι· δεύτερη η
+          φωτογραφία του λογαριασμού ρεύματος, που δέχεται και Ε9, ΕΝΦΙΑ ή μισθωτήριο. Από
+          πάνω η όψη του δρόμου (E9Facade) γεμίζει ό,τι αφήνουν οι κάρτες. Όποια κάρτα
+          πατηθεί ανοίγει στη θέση της· η άλλη μένει κάρτα. Έτσι η οθόνη έχει πάντα ΕΝΑ
+          μπλε κουμπί, αυτό του δρόμου που διάλεξε ο χρήστης. */}
+      {head(W ? W.startTitle : 'Το πρώτο σου ακίνητο', W ? W.startLead : 'Με τη διεύθυνση ή με μια φωτογραφία.')}
       <div className="e9o-ways">
         {way !== 'address' ? (
-          <button type="button" className="e9o-row e9o-row-card" data-way="address" onClick={() => { setWay('address'); setAddr(a => a ?? ''); }}>
+          <button type="button" className="e9o-row e9o-row-card" data-main={way === null ? 'true' : undefined} data-way="address" onClick={() => { setWay('address'); setAddr(a => a ?? ''); }}>
             <span className="e9o-row-ico" aria-hidden><MapPin size={18} strokeWidth={1.75} /></span>
             <span className="e9o-row-t"><span className="e9o-row-h">{W ? W.addrTitle : 'Γράψε τη διεύθυνση'}</span><span className="e9o-row-s">{W ? W.addrSub : 'Χωρίς έγγραφο'}</span></span>
             <ChevronRight size={18} strokeWidth={2} aria-hidden className="e9o-row-c" />
           </button>
         ) : (
-          <form className="e9o-addr-f" data-way="address" onSubmit={e => { e.preventDefault(); fromAddress(); }}>
+          <form className="e9o-addr-f" data-way="address" onSubmit={e => { e.preventDefault(); void addFromAddress(); }}>
+            {paper && <p className="e9o-from" role="status">{W ? W.fromPaper[paper.kind] : PAPER_EL[paper.kind]}</p>}
             <TextInput label={W ? W.addrLabel : 'Διεύθυνση ακινήτου'} name="street-address" autoComplete="street-address" value={addr ?? ''} onChange={setAddr}
               placeholder={W ? W.addrPlaceholder : 'π.χ. Ερμού 12, Αθήνα'} />
-            <Btn variant="primary" type="submit" field disabled={(addr ?? '').trim().length < 3}>{W ? W.go : 'Συνέχεια'}</Btn>
-            <Btn variant="ghost" onClick={() => onManual((addr ?? '').trim())}>{W ? W.fullWizard : 'Άνοιξε τον πλήρη οδηγό'}</Btn>
+            <div className={hasFloor(propType) || paper?.sqm ? 'e9o-two' : undefined}>
+              <div className="e9o-type">
+                <CustomSelect label={W ? W.typeLabel : 'Είδος'} value={propType} onChange={v => setPropType(v as PropertyType)}
+                  options={PROPERTY_TYPES.map(t => ({ value: t, label: P ? P.typeOf(t, PROPERTY_TYPE_LABELS[t]) : PROPERTY_TYPE_LABELS[t] }))} />
+              </div>
+              {hasFloor(propType) && (
+                <div className="e9o-type">
+                  <CustomSelect label={W ? W.floorLabel : 'Όροφος'} value={floor} onChange={setFloor} placeholder={W ? W.floorAny : 'Επίλεξε'}
+                    options={FLOORS.map((v, i) => ({ value: v, label: W ? W.floors[i] : v }))} />
+                </div>
+              )}
+              {!!paper?.sqm && <NumberInput label={W ? W.sqmLabel : 'Τετραγωνικά'} value={sqm} onChange={setSqm} suffix={W ? 'm²' : 'τ.μ.'} />}
+            </div>
+            <p id={`${inputId}-use`} className="e9o-q">{W ? W.useQ : 'Τι γίνεται με αυτό σήμερα;'}</p>
+            <div role="group" aria-labelledby={`${inputId}-use`} className="e9o-seg">
+              {ONBOARD_CHOICES.map(k => (
+                <button key={k} type="button" aria-pressed={use === k} disabled={adding} onClick={() => setUse(k)}>{W ? W.uses[k] : USE_EL[k]}</button>
+              ))}
+            </div>
+            <Btn variant="primary" type="submit" field disabled={!addrReady || adding}>
+              {adding ? (W ? W.saving : 'Αποθήκευση…') : (W ? W.addOne : 'Πρόσθεσε το ακίνητο')}
+            </Btn>
           </form>
         )}
         {way !== 'e9' ? (
-          // Η ΚΑΡΤΑ ΤΟΥ Ε9 ΑΝΟΙΓΕΙ ΤΗΝ ΕΠΙΛΟΓΗ ΑΡΧΕΙΟΥ ΜΕ ΤΟ ΙΔΙΟ ΠΑΤΗΜΑ και δέχεται αρχείο που
+          // Η ΚΑΡΤΑ ΤΟΥ ΧΑΡΤΙΟΥ ΑΝΟΙΓΕΙ ΤΗΝ ΕΠΙΛΟΓΗ ΑΡΧΕΙΟΥ ΜΕ ΤΟ ΙΔΙΟ ΠΑΤΗΜΑ και δέχεται αρχείο που
           // σύρεται πάνω της. Αν ο χρήστης κλείσει την επιλογή, η ζώνη μένει ανοιχτή με
           // το «Πού βρίσκω το Ε9;».
           <button type="button" className="e9o-row e9o-row-card" data-way="e9" data-drag={drag ? 'true' : undefined}
             onClick={() => { setWay('e9'); pickFile(); }}
             onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
             onDrop={e => { e.preventDefault(); setDrag(false); setWay('e9'); void readFile(e.dataTransfer.files?.[0]); }}>
-            <span className="e9o-row-ico" aria-hidden><FileText size={18} strokeWidth={1.75} /></span>
-            <span className="e9o-row-t"><span className="e9o-row-h">{W ? W.e9Title : 'Ανέβασε το Ε9'}</span><span className="e9o-row-s">{W ? W.e9Sub : 'Όλα τα ακίνητα μαζί'}</span></span>
+            <span className="e9o-row-ico" aria-hidden><Camera size={18} strokeWidth={1.75} /></span>
+            <span className="e9o-row-t"><span className="e9o-row-h">{W ? W.e9Title : 'Λογαριασμός ρεύματος'}</span><span className="e9o-row-s">{W ? W.e9Sub : 'Ή Ε9, ΕΝΦΙΑ, μισθωτήριο'}</span></span>
             <ChevronRight size={18} strokeWidth={2} aria-hidden className="e9o-row-c" />
           </button>
         ) : (
@@ -514,13 +567,13 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
                 <span>{W ? W.failHint : failure.hint}</span>
               </span>
             ) : (
-              <p className="e9o-drop-s">{W ? W.dropSub : 'PDF από το myAADE ή φωτογραφία'}<span className="e9o-drop-d">{W ? W.dropHint : ', ή σύρε το εδώ'}</span></p>
+              <p className="e9o-drop-s">{W ? W.dropSub : 'Φωτογραφία ή PDF'}<span className="e9o-drop-d">{W ? W.dropHint : ', ή σύρε το εδώ'}</span></p>
             )}
             <Btn variant="primary" field onClick={pickFile}>
               {failure ? (W ? W.retry : 'Δοκίμασε άλλο αρχείο') : (W ? W.pickFile : 'Διάλεξε αρχείο')}
             </Btn>
             <div className="e9o-drop-m">
-              <span className="e9o-drop-f"><Lock size={14} strokeWidth={2} aria-hidden />{W ? W.onDevice : 'Το PDF διαβάζεται στη συσκευή.'}</span>
+              <span className="e9o-drop-f"><Lock size={14} strokeWidth={2} aria-hidden />{W ? W.onDevice : 'Δεν κρατάμε το αρχείο.'}</span>
               {/* «ΠΟΥ ΒΡΙΣΚΩ ΤΟ Ε9;» ΜΕΣΑ ΣΤΗ ΖΩΝΗ: τρία βήματα με σύνδεσμο στο myAADE,
                   εκεί όπου γεννιέται η απορία. */}
               <Btn variant="ghost" className="e9o-where" onClick={() => setShowSteps(s => !s)} expanded={showSteps} controls={stepsId}>
@@ -537,7 +590,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
       </div>
       {extra && <div className="e9o-extra">{extra}</div>}
     </div>
-  ));
+  ), undefined, facade(way === 'address' ? addr ?? '' : '', way === 'address' ? floor : ''));
 }
 
 // ═══ ΟΙ ΚΑΝΟΝΕΣ ΤΗΣ ΡΟΗΣ ═══════════════════════════════════════════════════
@@ -628,7 +681,10 @@ const E9O_CSS = `
 .e9o-facts{font-size:14px;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
 .e9o-ok{display:grid;place-items:center;flex-shrink:0;width:24px;height:24px;border-radius:999px;color:var(--accent-text);background:var(--accent);opacity:0;transform:scale(.5);transition:opacity 200ms ${OUT},transform 240ms ${OUT}}
 .e9o-ok[data-on="true"]{opacity:1;transform:none}
-.e9o-type{width:100%;max-width:320px;margin:0 auto}
+.e9o-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.e9o-type{min-width:0}
+@media (max-width:360px){.e9o-two{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:8px}}
+.e9o-from{margin:0;font-size:14px;line-height:1.45;color:var(--text-secondary)}
 .e9o-q{margin:0;text-align:center;font-size:14px;font-weight:500;color:var(--text-secondary)}
 .e9o-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg-elevated)}
 .e9o-seg>button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;border-radius:9px;font-size:15px;font-weight:500;text-align:center;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color 160ms ${OUT},color 160ms ${OUT},box-shadow 160ms ${OUT}}
@@ -680,6 +736,20 @@ const E9O_CSS = `
 
 [data-mode="dark"] .e9o-card,[data-mode="dark"] .e9o-tile,[data-mode="dark"] .e9o-list,[data-mode="dark"] .e9o-row-card,[data-mode="dark"] .e9o-file{box-shadow:none}
 
+/* Η όψη: παίρνει όσο ύψος περισσεύει και οι επιλογές κατεβαίνουν στον αντίχειρα. */
+.e9o[data-art="true"]{--grid-h:min(640px,100%)}
+.e9o[data-art="true"][data-full="true"] .e9o-body{flex:none;padding:24px 0 calc(24px + env(safe-area-inset-bottom,0px))}
+.e9o-art{flex:1 1 0;min-height:104px;margin:0 -16px}
+.e9o[data-art="true"] .e9o-foot{margin-top:auto}
+.e9o[data-full="false"] .e9o-art{flex:none;height:260px;margin:0}
+.e9o-row-card[data-main="true"]{background:var(--accent);border-color:var(--accent);box-shadow:${SHADOW}}
+.e9o-row-card[data-main="true"] :is(.e9o-row-h,.e9o-row-s,.e9o-row-c){color:var(--accent-text)}
+.e9o-row-card[data-main="true"] .e9o-row-ico{color:var(--accent-text);background:color-mix(in srgb,var(--accent-text) 14%,transparent);border-color:transparent}
+.e9o-row-card[data-main="true"]:focus-visible{outline-offset:2px}
+@media (hover:hover){.e9o-row-card[data-main="true"]:hover{background:color-mix(in srgb,var(--accent) 90%,var(--text-primary))}}
+/* Με ανοιχτή φόρμα σε χαμηλή οθόνη προηγείται η φόρμα. */
+@media (max-height:720px) and (max-width:899px){.e9o[data-way] .e9o-art{display:none}.e9o[data-way][data-full="true"] .e9o-body{padding-top:16px}}
+
 /* Υπολογιστής: η στήλη σε κάρτα, στο κέντρο ενός ήρεμου καμβά. */
 @media (min-width:641px){
   .e9o[data-full="true"]{align-items:center;justify-content:center;padding:48px 24px}
@@ -688,12 +758,24 @@ const E9O_CSS = `
   .e9o[data-full="true"][data-step="start"] .e9o-canvas{min-height:0;padding-bottom:12px}
   .e9o[data-full="true"] .e9o-foot{background:linear-gradient(180deg,transparent,var(--bg-surface) 24%)}
   .e9o[data-full="true"] .e9o-card,.e9o[data-full="true"] .e9o-tile,.e9o[data-full="true"] .e9o-list,.e9o[data-full="true"] .e9o-row-card{background:var(--bg-base);box-shadow:none}
+  .e9o[data-full="true"] .e9o-row-card[data-main="true"]{background:var(--accent)}
   .e9o[data-full="true"] .e9o-seg{background:var(--bg-surface)}
   .e9o-seg{grid-template-columns:repeat(4,minmax(0,1fr))}
   .e9o-seg>button{font-size:14px;padding:0 4px}
 }
+/* Από 900: δύο στήλες, το σχέδιο αριστερά στο χαρτί του και η φόρμα δεξιά. */
+@media (min-width:900px){
+  .e9o[data-full="true"][data-art="true"] .e9o-canvas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:40px;max-width:1000px;min-height:min(592px,calc(100dvh - 96px));padding:0 40px 0 0;overflow:hidden}
+  .e9o[data-full="true"][data-art="true"] .e9o-art{grid-column:1;grid-row:1/4;margin:0;min-height:0;padding:0;background-color:var(--bg-base);background-image:var(--grid-paper);background-size:var(--grid-cell) var(--grid-cell);border-right:1px solid var(--border-subtle)}
+  .e9o[data-full="true"][data-art="true"] .e9o-art>svg{inset:40px 24px 0;width:calc(100% - 48px);height:calc(100% - 40px)}
+  .e9o[data-full="true"][data-art="true"] .e9o-top{grid-column:2;padding-top:16px}
+  .e9o[data-full="true"][data-art="true"] .e9o-body{grid-column:2;justify-content:center;padding:16px 0 56px}
+  .e9o[data-full="true"][data-art="true"] .e9o-foot{grid-column:2;padding-bottom:32px}
+  .e9o[data-full="true"][data-step="look"] .e9o-body{padding-bottom:16px}
+}
 @media (max-width:359px){
   .e9o-title{font-size:26px}
+  .e9o-lead{font-size:15px;letter-spacing:-.01em}
   .e9o-row{gap:12px}
   .e9o-row-h{font-size:15px}
   .e9o-card-n{font-size:15px}

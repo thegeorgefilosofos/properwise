@@ -11,11 +11,12 @@
 //     έλεγχο της απάντησης (lib/myaade/photo.ts). Η εικόνα δεν αποθηκεύεται.
 // ΜΙΑ ΠΡΟΤΑΣΗ ΣΤΗΝ ΟΘΟΝΗ, Η ΕΞΗΓΗΣΗ ΣΤΟ ⓘ (`info`).
 // ═══════════════════════════════════════════════════════════════════════════
-import { MAX_SCAN_MB, scanPhotoList } from './scanDoc';
+import { MAX_SCAN_MB, scanPhotoList, scanPaper } from './scanDoc';
 import { isPhotoFile } from '@/lib/myaade/accept';
 import { athensParts } from '@/lib/core/time';
-import { parseMyaadeLines, WRONG_DOC_TITLE, WANT_DOC } from '@/lib/myaade/parse';
+import { parseMyaadeLines, INCOME_TAX_REASON, WRONG_DOC_TITLE, WANT_DOC } from '@/lib/myaade/parse';
 import { parsePhotoReply, PHOTO_ASK } from '@/lib/myaade/photo';
+import { parsePaperReply, PAPER_ASK, type PaperProperty } from '@/lib/myaade/paper';
 import { readPdfText, PdfReadError } from '@/lib/myaade/readPdf';
 import type { MyAadeImport } from '@/lib/myaade/types';
 
@@ -76,4 +77,34 @@ export async function readMyaadeFile(f: File, onStage: (s: ReadStage) => void): 
     // Μόνο το είδος της αποτυχίας: τίποτα από το περιεχόμενο δεν καταγράφεται.
     return { ok: false, failure: { code: 'pdf_unread', title: 'Το PDF δεν διαβάστηκε', hint: 'Κατέβασέ το ξανά από το myAADE και ξαναδοκίμασε.', info: e instanceof PdfReadError ? e.message : undefined } };
   }
+}
+
+export type PaperOutcome = ReadOutcome | { ok: true; paper: PaperProperty };
+/** Ό,τι κι αν έφταιξε, ο δρόμος της διεύθυνσης είναι ανοιχτός από κάτω. */
+const paperFailure = (f: Failure): Failure => ({ ...f, hint: 'Δοκίμασε άλλο αρχείο ή γράψε τη διεύθυνση.' });
+
+/**
+ * ΤΟ ΠΡΩΤΟ ΑΚΙΝΗΤΟ ΑΠΟ ΟΠΟΙΟ ΧΑΡΤΙ ΥΠΑΡΧΕΙ (01/01/2027): λογαριασμός ρεύματος,
+ * μισθωτήριο, Ε9 ή πράξη ΕΝΦΙΑ.
+ *
+ * ΤΟ PDF ΤΟΥ myAADE ΔΕΝ ΦΕΥΓΕΙ ΑΠΟ ΤΗ ΣΥΣΚΕΥΗ, όπως γράφει η Πολιτική Απορρήτου.
+ * Κάθε PDF διαβάζεται πρώτα εδώ. Στη σάρωση με AI πάει μόνο όταν το κείμενό του
+ * δεν είναι έγγραφο της ΑΑΔΕ. PDF χωρίς κείμενο μπορεί να είναι σαρωμένο Ε9: δεν στέλνεται.
+ */
+export async function readPropertyPaper(f: File, onStage: (s: ReadStage) => void): Promise<PaperOutcome> {
+  if (!isPhotoFile(f)) {
+    const local = await readMyaadeFile(f, onStage);
+    if (local.ok) return local;
+    if (local.failure.code !== 'wrong_doc' || local.failure.info === INCOME_TAX_REASON) return local;
+  }
+  if (f.size > MAX_SCAN_MB * 1024 * 1024) return { ok: false, failure: paperFailure({ code: 'too_big', title: 'Πολύ μεγάλο αρχείο', hint: '' }) };
+  onStage({ stage: 'photo' });
+  const res = await scanPaper(f, PAPER_ASK);
+  // Στο όριο των σαρώσεων το κείμενο του διακομιστή λέει ποιο όριο ήταν: μένει.
+  if (res.error === 'quota') return { ok: false, failure: photoFailure(res.error, res.errorText) };
+  if (res.error || res.reply === undefined) return { ok: false, failure: paperFailure(photoFailure(res.error, res.errorText)) };
+  const r = parsePaperReply(res.reply, athensParts().year);
+  if (r.status === 'paper') return { ok: true, paper: r.paper };
+  if (r.status === 'doc') return { ok: true, doc: r.doc };
+  return { ok: false, failure: paperFailure({ code: 'no_properties', title: 'Δεν βρήκαμε το ακίνητο', hint: '', info: r.reason }) };
 }

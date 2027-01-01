@@ -164,8 +164,8 @@ export function toolArrivedProps(p: { tool: string; carried: typeof TOOL_CARRIED
   };
 }
 
-/** Από πού ήρθε η πρώτη ματιά: από το Ε9 ή από μία διεύθυνση. */
-export const FIRST_VALUE_PATHS = ['e9', 'address'] as const;
+/** Από πού ήρθε η πρώτη ματιά: από το Ε9, από μία διεύθυνση, από λογαριασμό ή από μισθωτήριο. */
+export const FIRST_VALUE_PATHS = ['e9', 'address', 'bill', 'lease'] as const;
 
 /**
  * Το φορτίο του `first_value_seen`: ΜΟΝΟ ακέραια δευτερόλεπτα (0 ως 3.600, αλλιώς
