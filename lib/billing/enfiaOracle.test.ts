@@ -5,11 +5,11 @@
 // Οι πίνακες γράφτηκαν εδώ από την εικόνα του ν. 5219/2025 (ΦΕΚ Α΄ 130/18.07.2025),
 // σε ακέραιους και όχι από το enfia.ts: φόρος ζώνης, παλαιότητα, όροφος, πρόσοψη,
 // βοηθητικοί (Ενότητα Α΄), φόρος ανά δικαίωμα (Γ΄), προσαύξηση (Ε΄), μειώσεις
-// (άρθρα 10 και 13), δόσεις (άρθρο 15 §1). Διαμέρισμα: η μονοκατοικία έχει δικό της
-// συντελεστή (1,02, χωρίς όροφο) που η εκτίμηση δηλώνει ότι δεν μετρά.
+// (άρθρα 10 και 13), δόσεις (άρθρο 15 §1). Η μονοκατοικία έχει δικό της
+// συντελεστή, 1,02, στη θέση του ορόφου.
 // Κάθε γραμμή στρογγυλεύεται πρώτα, μισό λεπτό προς τα πάνω (απόφαση 02/10/2026).
 // ═══════════════════════════════════════════════════════════════════════════
-import { estimateENFIA, zoneKeyFromPricePerSqm } from './enfia'
+import { estimateENFIA, estimateENFIAFromFacts, zoneKeyFromPricePerSqm } from './enfia'
 import { enfiaInstalments } from '../tools/enfiaSchedule'
 import { enfiaLedger } from '../tools/enfiaLedger'
 
@@ -20,7 +20,7 @@ const half = (n: number, d: number) => Math.floor((2 * n + d) / (2 * d))
 // τιμή ζώνης €/τ.μ. (άνω όριο) → λεπτά ανά τ.μ.
 const ZONE: [number, number][] = [[750, 200], [1500, 280], [2500, 370], [3000, 450], [3500, 760], [4000, 920], [4500, 1110], [5000, 1340], [99999, 1620]]
 const AGE: [string, number][] = [['y0_4', 125], ['y5_9', 120], ['y10_14', 115], ['y15_19', 110], ['y20_25', 105], ['y26_plus', 100], ['pre1930', 80], ['over100', 60]]
-const FLOOR: [string, number][] = [['basement', 98], ['ground', 100], ['first', 100], ['second', 101], ['third', 101], ['fourth', 102], ['fifth', 102], ['fifth_plus', 103]]
+const FLOOR: [string, number][] = [['basement', 98], ['ground', 100], ['first', 100], ['second', 101], ['third', 101], ['fourth', 102], ['fifth', 102], ['fifth_plus', 103], ['house', 102]]
 const FACADE = [100, 101, 102]
 // Φόρος ανά δικαίωμα, από 400.000€ αξία στο 100% και όταν η περιουσία περνά τις 300.000€: τοις δέκα χιλιάδες.
 const EXTRA: [number, number][] = [[400, 0], [500, 20], [600, 30], [700, 40], [800, 50], [900, 60], [1000, 70], [2000, 90], [1e9, 100]]
@@ -79,6 +79,16 @@ for (let cts = 1; cts <= 200_000; cts += cts < 15_000 ? 1 : 37) {
 for (let y = 2025; y <= 2040; y++) for (const r of enfiaInstalments(1200, y)) {
   const d = new Date(r.date + 'T00:00:00Z')
   ok(`εργάσιμη ${r.date}`, d.toISOString().slice(0, 10) === r.date && d.getUTCDay() % 6 !== 0)
+}
+
+// ── ΑΠΟ ΤΗΝ ΚΑΡΤΕΛΑ ΤΟΥ ΑΚΙΝΗΤΟΥ: ο τύπος δίνει τη μονοκατοικία, όχι ο όροφος ──────
+{
+  const at = (propType: string, floor: string | null) => estimateENFIAFromFacts({ value: 81_000, objective: true, sqm: 100, yearBuilt: 1980, floor, propType, taxYear: 2026 })
+  // 100 τ.μ. × 2,80 × 1,02 (μονοκατοικία) × 1,01 (πρόσοψη) = 288,456, μείωση 30%.
+  ok('μονοκατοικία ισόγεια: κύριος φόρος 288,46€', at('house', 'Ισόγειο')?.basic === 288.46)
+  ok('ισόγειο διαμέρισμα ίδιων στοιχείων: 282,80€', at('apartment', 'Ισόγειο')?.basic === 282.8)
+  ok('μονοκατοικία χωρίς όροφο: μετρά ως ισόγεια', at('house', null)?.annual === at('house', 'Ισόγειο')?.annual)
+  ok('βίλα: το ίδιο', at('villa', null)?.basic === 288.46)
 }
 
 console.log(`enfiaOracle: ${pass} πέρασαν, ${fail} απέτυχαν`)

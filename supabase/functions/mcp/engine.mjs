@@ -17491,7 +17491,15 @@ var ENFIA_FLOOR_COEF = {
   // Ο 5ος ΕΧΕΙ ΔΙΚΟ ΤΟΥ ΚΛΕΙΔΙ (27/12/2026). Στον κύριο φόρο είναι 1,02 όπως ο 4ος,
   // στην αξία του άρθρου 6 όμως ο 4ος έχει 1,15 και ο 5ος 1,20 (`taxableValueArt6`).
   fifth: 1.02,
-  fifth_plus: 1.03
+  fifth_plus: 1.03,
+  // ═══ ΜΟΝΟΚΑΤΟΙΚΙΑ: 1,02 ΑΝΤΙ ΓΙΑ ΣΥΝΤΕΛΕΣΤΗ ΟΡΟΦΟΥ (01/01/2027) ════════════════════
+  // «Συντελεστής Ορόφου δεν εφαρμόζεται στα ειδικά κτίρια και τις μονοκατοικίες» και
+  // «Προκειμένου για μονοκατοικία, εφαρμόζεται Συντελεστής Μονοκατοικίας (Σ. Μον.), ο
+  // οποίος ορίζεται σε ένα κόμμα μηδέν δύο (1,02)»: άρθρο 11 Ενότητα Α΄ παρ. 2 περ. δ΄ και
+  // ε΄ ν. 5219/2025, ΦΕΚ Α΄ 130/18.07.2025 σελ. 3231. Οι δύο αποκλείονται μεταξύ τους, οπότε
+  // η μονοκατοικία είναι μία ακόμη επιλογή του ίδιου πεδίου. Χρεωνόταν ως ισόγειο
+  // διαμέρισμα: 100 τ.μ., 1.500€/τ.μ., 26+ ετών έβγαζαν 282,80€ αντί για 288,46€.
+  house: 1.02
 };
 var ENFIA_FACADE_COEF = [1, 1.01, 1.02];
 var ENFIA_DEFAULT_FACADES = 1;
@@ -17587,10 +17595,12 @@ var ENFIA_REDUCTIONS = [
   { key: "insurance", label: "Ασφαλισμένη κατοικία", pct: 20, pctOver: { above: 5e5, pct: 10 }, note: "20% (αξία ≤500.000€) ή 10% (>500.000€), κάλυψη σεισμού+πυρκαγιάς+πλημμύρας ≥3 μήνες" }
 ];
 var ART6_FLOOR = {
-  under1_5: { basement: 0.6, ground: 0.9, first: 1, second: 1.05, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
-  under3: { basement: 0.6, ground: 1.2, first: 1.1, second: 1.05, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
-  under5: { basement: 0.6, ground: 1.25, first: 1.15, second: 1.1, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
-  from5: { basement: 0.6, ground: 1.3, first: 1.2, second: 1.15, third: 1.15, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 }
+  // `house`: το άρθρο 6 δεν έχει δικό του συντελεστή για τη μονοκατοικία, μόνο «τον όροφο
+  // που βρίσκεται το κτίσμα». Χωρίς όροφο μετρά ως ισόγειο· με όροφο στην καρτέλα, εκείνος.
+  under1_5: { house: 0.9, basement: 0.6, ground: 0.9, first: 1, second: 1.05, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
+  under3: { house: 1.2, basement: 0.6, ground: 1.2, first: 1.1, second: 1.05, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
+  under5: { house: 1.25, basement: 0.6, ground: 1.25, first: 1.15, second: 1.1, third: 1.1, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 },
+  from5: { house: 1.3, basement: 0.6, ground: 1.3, first: 1.2, second: 1.15, third: 1.15, fourth: 1.15, fifth: 1.2, fifth_plus: 1.25 }
 };
 var ART6_AREA = [
   { upTo: 25, coef: 1.05 },
@@ -17752,7 +17762,8 @@ var ENFIA_FLOOR_EN = {
   third: "3rd floor",
   fourth: "4th floor",
   fifth: "5th floor",
-  fifth_plus: "6th floor or higher"
+  fifth_plus: "6th floor or higher",
+  house: "Detached house"
 };
 function enfiaAgeChoicesEn(taxYear) {
   const yrs = enfiaOldBuildingYears(taxYear);
@@ -17819,7 +17830,7 @@ var ENFIA_EN = {
   surcharge: (t2) => `Surcharge (property above ${t2})`,
   reduction: (pct2, b) => `Automatic reduction ${pct2}${b ? ` (property up to ${b})` : ""}`,
   notIncludedLead: "What it doesn’t include.",
-  notIncluded: (relief) => `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ""}, or special features such as a detached house, a second frontage, a commercial street or surplus land. The value is worked out for an apartment with one frontage on a residential street. Eligibility for a reduction or exemption is confirmed by an accountant.`,
+  notIncluded: (relief) => `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ""}, or special features such as a second frontage, a commercial street or surplus land. The value is worked out for one frontage on a residential street, and a detached house counts as ground floor. Eligibility for a reduction or exemption is confirmed by an accountant.`,
   estimate: "It is an estimate to give you the order of magnitude, not tax advice.",
   caption: (n, year) => n === 1 ? `The ${year} installment` : `The ${n} installments of ${year}`,
   upcoming: "Upcoming installments",
@@ -22111,6 +22122,24 @@ var REGULATED = [
     checkedAt: null,
     toolReadAt: "2027-01-01",
     recheck: "Όρια και συντελεστές της κλίμακας του άρθρου 15 παρ. 1 ΚΦΕ (σήμερα όπως τη διατύπωσε το άρθρο 4 ν. 5355/2026, ΦΕΚ Α΄ 188/13.11.2026), μαζί με τις περ. β΄ έως στ΄: συντελεστές ανά εξαρτώμενα τέκνα (ART15_SECOND_BRACKET_CHILD_RATES, ART15_THIRD_BRACKET_CHILD_RATES, ART15_ZERO_RATE_CHILDREN), νέοι και αγρότες (ART15_FARMER_ZERO_FROM)."
+  },
+  {
+    // Άρθρο 29 παρ. 2 ΚΦΕ (ν. 4172/2013, ΦΕΚ Α΄ 167/23.07.2013): «για τα τρία (3) πρώτα έτη
+    // άσκησης της δραστηριότητάς τους ο φορολογικός συντελεστής του πρώτου κλιμακίου …
+    // μειώνεται κατά πενήντα τοις εκατό (50%), εφόσον το ετήσιο ακαθάριστο εισόδημά τους από
+    // επιχειρηματική δραστηριότητα δεν υπερβαίνει τις δέκα χιλιάδες (10.000) ευρώ».
+    // Άρθρο 28Γ παρ. 1 ΚΦΕ (άρθρο 17 ν. 5073/2023, ΦΕΚ Α΄ 204/11.12.2023): «Τα άρθρα 28Α και
+    // 28Β δεν εφαρμόζονται για τα τρία (3) πρώτα έτη». Διαβάστηκαν 01.01.2027 ΑΠΟ ΕΡΓΑΛΕΙΟ
+    // (pdftotext) στα δύο PDF του Εθνικού Τυπογραφείου.
+    id: "first-three-years",
+    label: "Πρώτη τριετία ατομικής επιχείρησης: μισός συντελεστής και ελάχιστο εισόδημα",
+    where: "lib/accounting/businessScale.ts",
+    validFrom: "2026-01-01",
+    validTo: null,
+    source: "https://api.et.gr/apiFEK/1/2013/167/pdf",
+    checkedAt: null,
+    toolReadAt: "2027-01-01",
+    recheck: "Άρθρο 29 παρ. 2 ΚΦΕ: μένει το 50% και το όριο των 10.000€ ακαθάριστων; Άρθρο 28Γ παρ. 1: μένουν τα τρία έτη χωρίς ελάχιστο εισόδημα και οι μειώσεις 2/3 και 1/3 στο τέταρτο και πέμπτο έτος;"
   },
   {
     id: "self-employed-min-income",

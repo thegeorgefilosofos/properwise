@@ -19,6 +19,7 @@ export const ENFIA_FLOOR_EN: Record<FloorKey, string> = {
   fourth: '4th floor',
   fifth: '5th floor',
   fifth_plus: '6th floor or higher',
+  house: 'Detached house',
 };
 
 /** Η σύντομη ετικέτα δίπλα στο κλειδί «Floor» του χαρτιού (#398): «Floor 3rd», όχι «Floor 3rd floor». */
@@ -31,6 +32,7 @@ export const ENFIA_FLOOR_SHORT_EN: Record<FloorKey, string> = {
   fourth: '4th',
   fifth: '5th',
   fifth_plus: '6th or higher',
+  house: 'Detached house',
 };
 
 /** Οι ζώνες παλαιότητας στα αγγλικά, από τα ίδια όρια του ENFIA_AGE_BANDS. */
@@ -95,7 +97,7 @@ export const ENFIA_EN = {
   reduction: (pct: string, b: string | null) => `Automatic reduction ${pct}${b ? ` (property up to ${b})` : ''}`,
   notIncludedLead: 'What it doesn’t include.',
   notIncluded: (relief: string | null) =>
-    `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ''}, or special features such as a detached house, a second frontage, a commercial street or surplus land. The value is worked out for an apartment with one frontage on a residential street. Eligibility for a reduction or exemption is confirmed by an accountant.`,
+    `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ''}, or special features such as a second frontage, a commercial street or surplus land. The value is worked out for one frontage on a residential street, and a detached house counts as ground floor. Eligibility for a reduction or exemption is confirmed by an accountant.`,
   estimate: 'It is an estimate to give you the order of magnitude, not tax advice.',
   caption: (n: number, year: number) => n === 1 ? `The ${year} installment` : `The ${n} installments of ${year}`,
   upcoming: 'Upcoming installments',

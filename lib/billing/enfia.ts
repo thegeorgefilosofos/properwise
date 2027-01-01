@@ -8,6 +8,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { athensToday } from '@/lib/core/time'
 import { cents } from '../core/money'
+import { isHouseType } from '../property/types'
 import { feWhole, fn } from '../core/format'
 
 // Πίνακας Συντελεστή Βασικού Φόρου (ΣΒΦ) κτισμάτων ανά Τιμή Ζώνης (€/τ.μ.).
@@ -36,6 +37,14 @@ export const ENFIA_FLOOR_COEF: Record<string, number> = {
   // Ο 5ος ΕΧΕΙ ΔΙΚΟ ΤΟΥ ΚΛΕΙΔΙ (27/12/2026). Στον κύριο φόρο είναι 1,02 όπως ο 4ος,
   // στην αξία του άρθρου 6 όμως ο 4ος έχει 1,15 και ο 5ος 1,20 (`taxableValueArt6`).
   fifth: 1.02, fifth_plus: 1.03,
+  // ═══ ΜΟΝΟΚΑΤΟΙΚΙΑ: 1,02 ΑΝΤΙ ΓΙΑ ΣΥΝΤΕΛΕΣΤΗ ΟΡΟΦΟΥ (01/01/2027) ════════════════════
+  // «Συντελεστής Ορόφου δεν εφαρμόζεται στα ειδικά κτίρια και τις μονοκατοικίες» και
+  // «Προκειμένου για μονοκατοικία, εφαρμόζεται Συντελεστής Μονοκατοικίας (Σ. Μον.), ο
+  // οποίος ορίζεται σε ένα κόμμα μηδέν δύο (1,02)»: άρθρο 11 Ενότητα Α΄ παρ. 2 περ. δ΄ και
+  // ε΄ ν. 5219/2025, ΦΕΚ Α΄ 130/18.07.2025 σελ. 3231. Οι δύο αποκλείονται μεταξύ τους, οπότε
+  // η μονοκατοικία είναι μία ακόμη επιλογή του ίδιου πεδίου. Χρεωνόταν ως ισόγειο
+  // διαμέρισμα: 100 τ.μ., 1.500€/τ.μ., 26+ ετών έβγαζαν 282,80€ αντί για 288,46€.
+  house: 1.02,
 }
 // ═══ ΠΡΟΣΟΨΗ ΚΤΙΣΜΑΤΟΣ: 1,01 ΓΙΑ ΜΙΑ ΠΡΟΣΟΨΗ (27/12/2026) ════════════════════════
 // ΤΟ ΣΦΑΛΜΑ, ΟΠΩΣ ΗΤΑΝ. Ο κύριος φόρος έβγαινε από τέσσερις όρους και η οθόνη έγραφε
@@ -594,10 +603,12 @@ export const ENFIA_REDUCTIONS: {
 export type EnfiaCommerciality = 'under1_5' | 'under3' | 'under5' | 'from5'
 /** Σ. Ορόφου ανά βαθμίδα εμπορικότητας (παρ. 8.1.2 περ. α΄ έως δ΄). */
 const ART6_FLOOR: Record<EnfiaCommerciality, Readonly<Record<string, number>>> = {
-  under1_5: { basement: 0.60, ground: 0.90, first: 1.00, second: 1.05, third: 1.10, fourth: 1.15, fifth: 1.20, fifth_plus: 1.25 },
-  under3: { basement: 0.60, ground: 1.20, first: 1.10, second: 1.05, third: 1.10, fourth: 1.15, fifth: 1.20, fifth_plus: 1.25 },
-  under5: { basement: 0.60, ground: 1.25, first: 1.15, second: 1.10, third: 1.10, fourth: 1.15, fifth: 1.20, fifth_plus: 1.25 },
-  from5: { basement: 0.60, ground: 1.30, first: 1.20, second: 1.15, third: 1.15, fourth: 1.15, fifth: 1.20, fifth_plus: 1.25 },
+  // `house`: το άρθρο 6 δεν έχει δικό του συντελεστή για τη μονοκατοικία, μόνο «τον όροφο
+  // που βρίσκεται το κτίσμα». Χωρίς όροφο μετρά ως ισόγειο· με όροφο στην καρτέλα, εκείνος.
+  under1_5: { house: 0.90, basement: 0.60, ground: 0.90, first: 1.00, second: 1.05, third: 1.10, fourth: 1.15, fifth: 1.20, fifth_plus: 1.25 },
+  under3: { house: 1.20, basement: 0.60, ground: 1.20, first: 1.10, second: 1.05, third: 1.10, fourth: 1.15, fifth: 1.20, fifth_plus: 1.25 },
+  under5: { house: 1.25, basement: 0.60, ground: 1.25, first: 1.15, second: 1.10, third: 1.10, fourth: 1.15, fifth: 1.20, fifth_plus: 1.25 },
+  from5: { house: 1.30, basement: 0.60, ground: 1.30, first: 1.20, second: 1.15, third: 1.15, fourth: 1.15, fifth: 1.20, fifth_plus: 1.25 },
 }
 /** Σ. Επιφάνειας κύριων χώρων (παρ. 8.1.3), «μικρότερη ή ίση». */
 const ART6_AREA: readonly { upTo: number; coef: number }[] = [
@@ -1063,16 +1074,17 @@ export function estimateENFIAFromFacts(facts: {
   // Πρώτα ο τύπος: αν ο πίνακας των κτισμάτων δεν ισχύει, δεν υπάρχει εκτίμηση.
   if (enfiaTypeBlock(facts.propType)) return null
   const auxOnly = enfiaIsAuxiliary(facts.propType)
+  const house = isHouseType(facts.propType)
   const sqm = Number(facts.sqm) || 0
   const value = Number(facts.value) || 0
   if (sqm <= 0 || value <= 0) return null
   const zonePrice = facts.objective && !auxOnly && !isBusinessSpace(facts.propType)
-    ? enfiaZonePriceFromObjective({ objValue: value, sqm, floor: facts.floor, yearBuilt: facts.yearBuilt, taxYear: facts.taxYear }) : null
+    ? enfiaZonePriceFromObjective({ objValue: value, sqm, floor: enfiaFloorKeyFromValue(facts.floor) ?? (house ? 'house' : null), yearBuilt: facts.yearBuilt, taxYear: facts.taxYear }) : null
   const zone = zoneKeyFromPricePerSqm(zonePrice ?? value / sqm)
   if (!zone) return null
   // Άγνωστο πεδίο → `undefined`, που η estimateENFIA το διαβάζει ως 1,00.
   const age = enfiaAgeKeyFromYearBuilt(facts.yearBuilt, facts.taxYear) ?? undefined
-  const floor = enfiaFloorKeyFromValue(facts.floor) ?? undefined
+  const floor = house ? 'house' : enfiaFloorKeyFromValue(facts.floor) ?? undefined
   const raw = Number(facts.ownershipPct)
   const pct = Number.isFinite(raw) && raw > 0 ? Math.min(100, raw) : 100
   // Η ΑΞΙΑ ΤΟΥ ΑΚΙΝΗΤΟΥ ΕΙΝΑΙ ΟΛΟΚΛΗΡΗ, Η ΠΕΡΙΟΥΣΙΑ ΤΟΥ ΦΟΡΟΛΟΓΟΥΜΕΝΟΥ ΟΧΙ.

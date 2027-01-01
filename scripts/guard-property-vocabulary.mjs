@@ -63,7 +63,7 @@ for (const f of files) {
   }
   for (const m of src.matchAll(HOUSE_TEST)) {
     const line = src.slice(0, m.index).split('\n').length;
-    hits.push({ f, line, why: `δεύτερη απάντηση στο «είναι μονοκατοικία;»: …${m[0].replace(/\s+/g, ' ').trim()}…`, fix: 'isHouseType από το lib/tax/shortTermTax.ts' });
+    hits.push({ f, line, why: `δεύτερη απάντηση στο «είναι μονοκατοικία;»: …${m[0].replace(/\s+/g, ' ').trim()}…`, fix: 'isHouseType από το lib/property/types.ts' });
   }
 }
 

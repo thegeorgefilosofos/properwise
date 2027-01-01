@@ -88,3 +88,17 @@ export const propertyTypePlural = (t: string | null | undefined): string =>
  */
 export const LAND_LIKE_TYPES: ReadonlySet<string> = new Set(['land', 'parking', 'storage', 'warehouse']);
 export const isLandLike = (t: string | null | undefined): boolean => LAND_LIKE_TYPES.has(String(t ?? ''));
+
+/**
+ * ΕΙΝΑΙ ΜΟΝΟΚΑΤΟΙΚΙΑ; ΤΟ ΜΕΓΑΛΟ ΚΛΙΜΑΚΙΟ ΤΟΥ ΤΕΛΟΥΣ ΤΟ ΡΩΤΑΕΙ.
+ *
+ * Ο κανόνας ήταν γραμμένος με το χέρι σε δύο οθόνες και σε δύο ακόμη έλειπε
+ * εντελώς: η καρτέλα του λογιστή περνούσε καρφωμένο «όχι μονοκατοικία» για
+ * κάθε ακίνητο. Μονοκατοικία 120 τ.μ. με 200 νύχτες υψηλής περιόδου χρεωνόταν
+ * 1.600,00€ τέλος ανθεκτικότητας αντί για 3.000,00€.
+ *
+ * Η μεζονέτα ΔΕΝ είναι μονοκατοικία για τον νόμο και γι' αυτό η λίστα έχει δύο
+ * τιμές και όχι τρεις.
+ */
+export const isHouseType = (propType?: string | null): boolean =>
+  ['house', 'villa'].includes(String(propType || '').toLowerCase());
