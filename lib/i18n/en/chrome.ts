@@ -39,7 +39,7 @@ export const CHROME_EN = {
     // Τα ίδια τέσσερα θέματα με την ελληνική στήλη (app/PublicChrome.tsx,
     // FOOT_GUIDES): κανένας οδηγός που ξαναλέει υπολογισμό της διπλανής στήλης.
     guideLinks: [
-      ['/odigos/airbnb-takk-2026', 'Airbnb tax in 2026'],
+      ['/odigos/airbnb-takk-2026', 'Airbnb tax in 2027'],
       // Οι δύο πυλώνες στη θέση των ίδιων με τα ελληνικά (app/PublicChrome.tsx, 22/12/2026).
       ['/odigos/pos-ypologizetai-o-enfia', 'How ENFIA is calculated'],
       ['/odigos/forologia-enoikion-2026', 'Greek rental income tax in 2026'],

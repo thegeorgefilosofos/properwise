@@ -37,8 +37,8 @@ const THESS_FROM = f.date(THESS.from);
 const THESS_TO = f.date(THESS.to);
 const THESS_BASIS = `as added by ${articleEn(THESS.article)} of ${lawEn(THESS.law)} (${gazetteEn(THESS.fek)})`;
 
-const H1 = 'Greek short-term rental registry (AMA) and safety rules, 2026';
-const DESC = 'Greek short-term rentals in 2026: the freeze on new AMA numbers in central Athens, why the AMA doesn’t transfer, safety requirements and fines.';
+const H1 = 'Greek short-term rental registry (AMA) and safety rules, 2027';
+const DESC = 'Greek short-term rentals in 2027: the freeze on new AMA numbers in central Athens, why the AMA doesn’t transfer, safety requirements and fines.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: 'AMA number in Greece: short-term rental registry and rules', description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-str-registry') });

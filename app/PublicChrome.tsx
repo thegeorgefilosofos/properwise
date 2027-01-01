@@ -260,7 +260,7 @@ const FOOT_TOOLS = ['/ypologismos-enfia', '/ypologismos-forou-enoikion', '/ypolo
 // του θέματός τους και στον χάρτη. Στη σειρά τους, ώστε κανένας πυλώνας να μη
 // στέκεται δίπλα στον υπολογισμό του ίδιου θέματος.
 const FOOT_GUIDES: [string, string][] = [
-  ['/odigos/airbnb-takk-2026', 'Φορολογία Airbnb 2026'],
+  ['/odigos/airbnb-takk-2026', 'Φορολογία Airbnb 2027'],
   ['/odigos/pos-ypologizetai-o-enfia', 'Πώς υπολογίζεται ο ΕΝΦΙΑ'],
   ['/odigos/forologia-enoikion-2026', 'Φορολογία ενοικίων 2026'],
   ['/odigos/spiti-mou-3-ti-allazei', 'Σπίτι μου ΙΙΙ: τι αλλάζει'],

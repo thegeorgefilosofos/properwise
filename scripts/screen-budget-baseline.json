@@ -107,7 +107,7 @@
     },
     "app/dashboard/components/TabTenantCare.tsx": {
       "primary": 4,
-      "words": 1103
+      "words": 1101
     },
     "app/dashboard/components/TabTenantHelpers.tsx": {
       "primary": 0,
@@ -115,7 +115,7 @@
     },
     "app/dashboard/components/TabTenantMoney.tsx": {
       "primary": 4,
-      "words": 1277
+      "words": 1275
     },
     "app/dashboard/components/TabTenantParts.tsx": {
       "primary": 0,

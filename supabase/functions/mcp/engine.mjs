@@ -22977,12 +22977,14 @@ var GUIDES = [
   {
     href: "/odigos/airbnb-takk-2026",
     kicker: "Βραχυχρόνια",
-    title: "Φορολογία Airbnb 2026",
+    // ΤΟ ΕΤΟΣ ΤΟΥ ΤΙΤΛΟΥ (01/01/2027). Τα ποσά του άρθρου 44 ν. 5177/2025 δεν έχουν
+    // λήξη: ίδια το 2026 και το 2027. Η διεύθυνση δεν αλλάζει.
+    title: "Φορολογία Airbnb 2027",
     // Η ΠΕΡΙΓΡΑΦΗ ΤΗΣ ΣΕΛΙΔΑΣ, ΙΔΙΑ ΚΑΙ ΣΤΗΝ ΚΑΡΤΑ (05.10.2026): το κείμενο v2
     // ανοίγει με το τέλος ανθεκτικότητας και την αλλαγή της 1ης Νοεμβρίου.
-    desc: "Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση το 2026, τι αλλάζει από 1η Νοεμβρίου, πώς δηλώνεται στο myAADE και πώς φορολογείται το εισόδημα από Airbnb.",
+    desc: "Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση το 2027, καλοκαίρι και χειμώνα, πώς δηλώνεται στο myAADE και πώς φορολογείται το εισόδημα από Airbnb.",
     published: "2026-09-21",
-    updated: "2026-12-27",
+    updated: "2027-01-01",
     tools: ["/vraxyxronia-i-makroxronia"],
     topic: "enoikia",
     rules: ["climate-levy", "municipal-accommodation-tax", "str-registry", "rental-brackets"]
@@ -23007,7 +23009,7 @@ var GUIDES = [
   {
     href: "/odigos/vraxyxronia-ama-prodiagrafes-2026",
     kicker: "Βραχυχρόνια",
-    title: "Βραχυχρόνια μίσθωση 2026: ΑΜΑ, αναστολή και προδιαγραφές",
+    title: "Βραχυχρόνια μίσθωση 2027: ΑΜΑ, αναστολή και προδιαγραφές",
     desc: "Η αναστολή εγγραφών στο κέντρο της Αθήνας, γιατί ο ΑΜΑ δεν μεταβιβάζεται, οι προδιαγραφές ασφαλείας και τα πρόστιμα.",
     published: "2026-09-27",
     // ΕΠΑΛΗΘΕΥΣΗ 27/10/2026, ΕΓΚΡΙΣΗ ΙΔΙΟΚΤΗΤΗ. Ήταν εκτός καταλόγου από 13/10/2026
@@ -23020,7 +23022,7 @@ var GUIDES = [
     // «Σχετικών οδηγών» άφηνε τον οδηγό του στεγαστικού με δύο συνδέσμους.
     // 12/11/2026: το τέλος ανθεκτικότητας με το άρθρο 44 ν. 5177/2025 (το 53 ν.
     // 4389/2016 καταργήθηκε) και ο ν. 5073/2023 με τη σωστή ημερομηνία ΦΕΚ.
-    updated: "2026-12-27",
+    updated: "2027-01-01",
     tools: ["/vraxyxronia-i-makroxronia"],
     topic: "enoikia",
     rules: ["str-registry", "str-freeze", "climate-levy"]
@@ -23448,8 +23450,8 @@ var GUIDES_EN = [
   {
     el: "/odigos/airbnb-takk-2026",
     topic: "enoikia",
-    title: "Airbnb tax in Greece in 2026",
-    desc: "The climate crisis resilience fee per night, what changes on 1 November, how to file it on myAADE and how the income is taxed."
+    title: "Airbnb tax in Greece in 2027",
+    desc: "The climate crisis resilience fee per night in summer and winter, how to file it on myAADE and how the income is taxed."
   },
   {
     el: "/odigos/vraxyxronia-ama-prodiagrafes-2026",

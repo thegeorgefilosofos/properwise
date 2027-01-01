@@ -2,8 +2,8 @@
   "σημείωση": "Παράγεται από το npm run guides:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-guide-updated.mjs.",
   "guides": {
     "/odigos/airbnb-takk-2026": {
-      "hash": "62293c0cea894eaf",
-      "updated": "2026-12-27"
+      "hash": "878de5ef6e3c5891",
+      "updated": "2027-01-01"
     },
     "/odigos/akinito-stin-ellada-apo-to-exoteriko": {
       "hash": "9816f5c1f30833ea",
@@ -50,7 +50,7 @@
       "updated": "2026-12-27"
     },
     "/odigos/forologikes-prothesmies-idioktiton": {
-      "hash": "6acdc216bc20b0f3",
+      "hash": "44d072b837a1486c",
       "updated": "2026-12-27"
     },
     "/odigos/foros-metavivasis-agorastes-ektos-ee-2027": {
@@ -106,8 +106,8 @@
       "updated": "2026-12-28"
     },
     "/odigos/vraxyxronia-ama-prodiagrafes-2026": {
-      "hash": "a001757e2c32644d",
-      "updated": "2026-12-27"
+      "hash": "471ca2101d1343dc",
+      "updated": "2027-01-01"
     }
   }
 }

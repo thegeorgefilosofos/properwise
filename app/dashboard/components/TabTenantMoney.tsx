@@ -1389,7 +1389,7 @@ export function RenewalView({ tenant, userId, comps, sqm }:{ tenant:Tenant; user
               να το πειράξει. Το ίδιο λεκτικό της πηγής πάει και στο έγγραφο PDF από
               άλλο σημείο κλήσης — εκεί δεν μπαίνει ενωτικό. */}
           <div className="po-just" style={{ marginTop:10, fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, lineHeight:1.6 }}>
-            {E&&N?<>{N.cpiNote[0]}<strong>{N.cpiNote[1]}</strong>{N.cpiNote[2]}{E.adjust.source(cpiConfirmedDate())}.</>:hy(<>Ετήσια αναπροσαρμογή βάσει ΔΤΚ, <strong>εφόσον προβλέπεται στη σύμβαση</strong>. Δεν είναι πλαφόν: για το 2026 δεν ισχύει γενικό κρατικό όριο στα ενοίκια κατοικίας. {cpiConfirmedLabel()}.</>)}
+            {E&&N?<>{N.cpiNote[0]}<strong>{N.cpiNote[1]}</strong>{N.cpiNote[2]}{E.adjust.source(cpiConfirmedDate())}.</>:hy(<>Ετήσια αναπροσαρμογή βάσει ΔΤΚ, <strong>εφόσον προβλέπεται στη σύμβαση</strong>. Δεν είναι πλαφόν: δεν υπάρχει γενικό κρατικό όριο στα ενοίκια κατοικίας. {cpiConfirmedLabel()}.</>)}
           </div>
         </div>
         <div style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, padding:'clamp(16px, 4vw, 24px)' }}>

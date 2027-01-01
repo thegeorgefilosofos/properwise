@@ -59,7 +59,7 @@ export default function Page() {
         <SectionHead over={D.guideOver} title={D.guideTitle} />
         <p style={PROSE}>
           The comparison shows which one pays more. The guide{' '}
-          <Link href="/en/guides/airbnb-tax-greece-2026" className="lp-link" style={LINK}>Airbnb tax in Greece in 2026</Link>{' '}
+          <Link href="/en/guides/airbnb-tax-greece-2026" className="lp-link" style={LINK}>Airbnb tax in Greece in 2027</Link>{' '}
           explains the fee per night, the income tax on short-term rentals and the municipal visitor fee, with examples in euros.
         </p>
       </section>
