@@ -117,6 +117,10 @@ const respond: Responder = (call) => {
     const id = call.filters.find(f => f[0] === 'eq' && f[1] === 'id')?.[2];
     return { data: call.single ? { id } : [{ id }], error: null };
   }
+  // Ό,τι γράφεται στο ακίνητο ξαναδιαβάζεται: ο ΕΝΦΙΑ της πρώτης εισόδου φαίνεται στην αρχική.
+  if (call.op === 'update' && call.table === 'user_properties') {
+    for (const row of applyEq(bench.rows.user_properties ?? [], call.filters)) Object.assign(row as object, call.payload);
+  }
   if (call.op !== 'select') return { data: null, error: null };
   if (call.table === 'mydata_docs') return { data: mydataLive ? MYDATA_DOCS : [], error: null };
   const rows = bench.rows[call.table];

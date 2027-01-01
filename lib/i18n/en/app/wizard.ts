@@ -163,6 +163,7 @@ export const WIZARD_EN = {
   purchasePrice: 'Purchase price',
   enfiaLabel: 'ENFIA per year',
   enfiaHint: 'As stated on the ENFIA assessment notice on myAADE.',
+  enfiaOnlyOne: 'I only know one installment',
   // «Δεν το ξέρω, υπολογισμός» (lib/onboarding/enfiaGuess.ts).
   estimate: 'Not sure? Estimate it',
   enfiaEstimateLabel: 'ENFIA per year, estimate',

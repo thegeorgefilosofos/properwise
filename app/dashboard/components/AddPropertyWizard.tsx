@@ -16,6 +16,7 @@ import { readCoOwners, mergeCoOwnerNames, hasCoOwnerDetails, writeCoOwners } fro
 import { cleanDigits, powerSupplyFromNote, E2_POWER_SUPPLY_DIGITS } from '@/lib/property/powerSupply';
 import { T, fe, fp, Modal, TT, Btn, ChipToggle } from '@/components/Theme';
 import { CustomSelect, DatePicker } from './UIComponents';
+import EnfiaFromInstalment from './EnfiaFromInstalment';
 import { cleanAma, isValidAmaFormat, amaLengthLooksUnusual } from '@/lib/property/ama';
 import { basicsProblem, BASICS_PROBLEM, type BasicsProblem } from '@/lib/property/basicsCheck';
 import { changedColumns, changedKeys } from '@/lib/core/changedColumns';
@@ -581,6 +582,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   }, [existing?.id]);
   const [bedrooms, setBedrooms] = useState(start.bedrooms);
   const [enfiaEstimate, setEnfiaEstimate] = useState(start.enfiaEstimate);
+  const [fromOne, setFromOne] = useState(false);
   // Τα πεδία της εκτίμησης (εμβαδόν, αντικειμενική) ανοιχτά κάτω από τον ΕΝΦΙΑ.
   const [estimating, setEstimating] = useState(start.enfiaEstimate);
   /** Το σφάλμα αφορά τον ενοικιαστή: δίπλα του προσφέρεται η αποθήκευση μόνο του ακινήτου. */
@@ -1578,7 +1580,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
               suffixed('€', <AmountInput style={suffixInputStyle} value={purchasePrice} onValue={setPurchasePrice} onFocus={onFocus} onBlur={onBlur} />), W ? W.purchasePrice : 'Τιμή αγοράς'),
             row('prop.purchase_date', 'auto',
               <DatePicker value={purchaseDate} onChange={setPurchaseDate} />),
-            row('prop.enfia', enfiaStep || (estimating && canGuess) ? 'full' : 'auto', <>
+            row('prop.enfia', enfiaStep || fromOne || (estimating && canGuess) ? 'full' : 'auto', <>
               <div className="wiz-suffix">
                 <AmountInput style={{ ...numInputStyle, paddingRight: 36 }} value={enfiaShown}
                   onValue={v => { setEnfia(v); setEnfiaEstimate(false); }} onFocus={onFocus} onBlur={onBlur}
@@ -1594,6 +1596,14 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
                   : enfiaGuessed != null ? (W ? W.estimateNote : 'Εκτίμηση από το εμβαδόν και την αξία. Το ποσό του εκκαθαριστικού, όταν βρεθεί, γράφεται στη θέση της.')
                   : (W ? W.estimateNeeds : 'Η εκτίμηση βγαίνει μόλις γραφτούν εμβαδόν και αντικειμενική αξία.')}
               </div>
+              {/* ΜΟΝΟ Η ΔΟΣΗ (01/01/2027): ο οδηγός κάνει την πράξη και το ετήσιο φαίνεται στο πεδίο από πάνω. */}
+              {!fromOne && !estimating && (
+                <button type="button" className="wiz-disclose" onClick={() => setFromOne(true)}>
+                  <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+                  <span>{W ? W.enfiaOnlyOne : 'Ξέρω μόνο τη μία δόση'}</span>
+                </button>
+              )}
+              {fromOne && !estimating && <div style={{ marginTop: 12 }}><EnfiaFromInstalment onAnnual={a => { setEnfia(a > 0 ? String(a) : ''); setEnfiaEstimate(false); }} /></div>}
               {canGuess && !estimating && (
                 <button type="button" className="wiz-disclose" onClick={() => { setEstimating(true); setEnfiaEstimate(true); }}>
                   {/* Το ίδιο βέλος με το «Περισσότερα στοιχεία»: ανοίγει πεδία από κάτω. */}

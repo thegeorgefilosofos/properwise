@@ -100,6 +100,12 @@ export function ownerFour(i: OwnerFourInput): OwnerFour {
   };
 }
 
+/**
+ * Φαίνονται τα κελιά του φόρου ενοικίων και των ενοικίων; Ναι αν νοικιάζεται, αν μπήκε
+ * ενοίκιο φέτος (έφυγε ο ενοικιαστής) ή αν κάτι δεν διαβάστηκε: τότε το λέει το κελί.
+ */
+export const rentCells = (m: OwnerFour): boolean => m.tax.let || m.tax.amount > 0 || m.tax.unread || m.rent.unread;
+
 export interface FourCell { title: string; value: string; note: string }
 export interface FourText { enfia: FourCell; tax: FourCell; rent: FourCell }
 

@@ -8,7 +8,11 @@ import { Btn } from '@/components/Theme';
 import * as mydata from '@/lib/data/mydata';
 import { overviewMydata, overviewLead, OVERVIEW_TITLE, OVERVIEW_CTA } from '@/lib/mydata/overview';
 
-export default function MydataOverview({ onConnect }: { onConnect: () => void }) {
+export default function MydataOverview({ onConnect, ask }: {
+  onConnect: () => void;
+  /** Να προταθεί η σύνδεση. Στον ιδιώτη όχι (01/01/2027): μπορεί να μην έχει myDATA. */
+  ask: boolean;
+}) {
   const supabase = useMemo(() => createClient(), []);
   const [consent, setConsent] = useState<mydata.MyConsent | null | undefined>(undefined);
 
@@ -21,7 +25,7 @@ export default function MydataOverview({ onConnect }: { onConnect: () => void })
   // Αγνωστη κατάσταση (φόρτωση ή σφάλμα): τίποτα, ώστε να μη φανεί κάρτα σε συνδεδεμένο.
   if (consent === undefined) return null;
   const view = overviewMydata(consent);
-  if (view.kind === 'none') return null;
+  if (view.kind === 'none' || (view.kind === 'card' && !ask)) return null;
   // Το κενό ανάμεσα στις ενότητες το δίνει το `.ds-flow` της Επισκόπησης.
   return (
     // ΟΛΟ ΤΟ ΠΛΑΤΟΣ ΤΗΣ ΣΤΗΛΗΣ (αξιολόγηση #746): η Νόα κάθεται πλέον σε δική της

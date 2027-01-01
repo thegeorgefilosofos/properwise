@@ -14,6 +14,8 @@ const inst = (n: number) => `${f.fn(n)} ${n === 1 ? 'installment' : 'installment
 const DONT_KNOW = 'I don’t know';
 
 export const ENFIA_EN = {
+  /** Ο ΕΝΦΙΑ της χρονιάς από μία δόση (EnfiaFromInstalment.tsx). */
+  fromOne: { amount: 'One installment', count: 'How many', year: 'Whole year' },
   dontKnow: DONT_KNOW,
   /** Η ζώνη από την τιμή της επιλογής («751_1500», «over_5000»): οι αριθμοί από τον κώδικα. */
   zoneLabel: (v: string) => {

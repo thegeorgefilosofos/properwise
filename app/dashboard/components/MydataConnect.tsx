@@ -17,8 +17,7 @@
 // «Σύνδεση», που κάνει με τη σειρά: έλεγχο στην ΑΑΔΕ (ίδιο όριο ανά χρήστη),
 // άδεια, άντληση. Η σειρά μένει ίδια με πριν, οπότε λάθος κλειδί δεν αφήνει
 // άδεια πίσω του. Το «Από πότε» παίρνει την προεπιλογή (01/01 του περσινού
-// έτους, το περισσότερο που δίνει η άδεια). Με `quick` (πρώτη είσοδος, E9Onboard)
-// μετά την άντληση φαίνονται τα πρώτα παραστατικά ή καθαρό «τίποτα ακόμη».
+// έτους, το περισσότερο που δίνει η άδεια).
 //
 // ΕΝΑ ΚΥΡΙΟ ΚΟΥΜΠΙ ΑΝΑ ΟΘΟΝΗ. Ο έλεγχος σύνδεσης (8/12/2026) γίνεται ΠΡΙΝ από
 // την άδεια: λάθος κλειδί δεν αφήνει πια άδεια χωρίς κλειδί πίσω του και η
@@ -50,7 +49,6 @@ import { myAccountants } from '@/lib/data/accountant';
 import { clientSyncedLine, manualWaitMinutes } from '@/lib/mydata/status';
 import { stateFor, resultLine, selfStateLine, CHECKING, FETCHING, ACCEPTED, NOT_CONNECTED, AUTO_OFF, type StateLine, type StateTone } from '@/lib/mydata/stateCopy';
 import MydataGuide from './MydataGuide';
-import { fe, grDate } from '@/lib/core/format';
 import { bindRefs } from '@/lib/core/hyphenate';
 import { MYDATA_PRIVACY_HREF, MYDATA_CONSENT_TITLE, MYDATA_CONSENT_POINTS, MYDATA_HEALTH_CONSENT } from '@/lib/mydata/consentText';
 import { MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_KEY_LINE, MYDATA_SELF_AUTO_POINT, AADE_REMOVE_STEP, MYDATA_SUBSCRIPTION_URL, MYDATA_NO_TAXIS } from '@/lib/mydata/selfText';
@@ -171,10 +169,8 @@ function Health({ text, on, set }: { text: string; on: boolean; set: (v: boolean
   );
 }
 
-export default function MydataConnect({ userId, onFetched, defaultOpen = false, defaultPath, defaultCheck, defaultRetryAt, quick = false }: {
+export default function MydataConnect({ userId, onFetched, defaultOpen = false, defaultPath, defaultCheck, defaultRetryAt }: {
   userId: string; onFetched?: () => void; defaultOpen?: boolean; defaultPath?: Path;
-  /** Πρώτη είσοδος: ανοιχτό από την αρχή και, μετά την άντληση, τα πρώτα παραστατικά. */
-  quick?: boolean;
   /** Για τον πάγκο: τα πεδία γεμάτα πριν από τον έλεγχο (`filled`) ή ο έλεγχος ήδη απαντημένος. */
   defaultCheck?: 'filled' | 'ok' | 'auth' | 'rate';
   /** Για τον πάγκο: η ώρα του Retry-After στο `rate`. */
@@ -184,7 +180,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   const [consent, setConsent] = useState<mydata.MyConsent | null | undefined>(undefined);
   const [stored, setStored] = useState(false);
   const [accountants, setAccountants] = useState<{ accountantId: string; name: string }[] | null>(null);
-  const [open, setOpen] = useState(defaultOpen || quick);
+  const [open, setOpen] = useState(defaultOpen);
   const [path, setPath] = useState<Path | null>(defaultPath ?? null);
   const [user, setUser] = useState(defaultCheck ? 'properwise-demo' : '');
   const [key, setKey] = useState(defaultCheck ? 'x'.repeat(KEY_CHARS) : '');
@@ -200,8 +196,6 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   const [health, setHealth] = useState(false);
   const year = Number(athensToday().slice(0, 4));
   const [fromYear, setFromYear] = useState(year - 1);
-  /** Μετά την πρώτη άντληση με `quick`: τα πρώτα παραστατικά (κενό = τίποτα ακόμη). */
-  const [firstDocs, setFirstDocs] = useState<mydata.PendingDoc[] | null>(null);
   const [pick, setPick] = useState('');
   const [busy, setBusy] = useState<'connect' | 'fetch' | 'off' | 'link' | 'grant' | 'auto' | null>(null);
   /** Η απάντηση της τελευταίας ενέργειας, σε μία πρόταση και μία λεπτομέρεια. */
@@ -260,12 +254,8 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
     setKey(''); setCheck({ state: 'idle' });
     // Η άδεια κρατά την κατάσταση (π.χ. η ΑΑΔΕ αρνείται το ΑΦΜ)· εδώ μόνο ό,τι δεν λέει εκείνη.
     if (r.failed) { if (r.error === 'rate') tell(stateFor('rate', { retryAt: r.retryAt })); return; }
-    tell(quick && !added ? null : resultLine(added));
+    tell(resultLine(added));
     if (added) notify(`Από το myDATA: ${plural(added, 'νέο', 'νέα')}`);
-    if (quick) {
-      const [p, a] = await Promise.all([mydata.pendingDocs(supabase, userId, 3), mydata.autoDocs(supabase, userId)]);
-      setFirstDocs([...a.rows, ...p.rows].filter((d, i, all) => all.findIndex(x => x.id === d.id) === i).slice(0, 3));
-    }
     onFetched?.();
   };
 
@@ -441,7 +431,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
           <StateRow line={busy === 'fetch' ? FETCHING : status} />
         </div>
         {!consent && !open && <Btn variant="primary" onClick={() => setOpen(true)}>Σύνδεση</Btn>}
-        {live && !(quick && firstDocs) && (
+        {live && (
           <Btn variant="primary" onClick={() => void fetchNow(null)} disabled={busy !== null}>{busy === 'fetch' ? 'Άντληση…' : 'Άντληση'}</Btn>
         )}
         {isSelf && refused && !open && <Btn variant="secondary" onClick={() => { setOpen(true); setPath('accountant'); }}>Μέσω του λογιστή</Btn>}
@@ -483,7 +473,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
             <Btn variant="primary" onClick={() => void connect()} disabled={working || !credsOk || !health}>
               {check.state === 'busy' ? 'Έλεγχος…' : busy ? 'Σύνδεση…' : 'Σύνδεση'}
             </Btn>
-            {!quick && <Btn variant="ghost" onClick={close} disabled={working}>Ακύρωση</Btn>}
+            <Btn variant="ghost" onClick={close} disabled={working}>Ακύρωση</Btn>
           </div>
           {/* Ο ΔΕΥΤΕΡΟΣ ΔΡΟΜΟΣ, ΗΣΥΧΑ. Ηταν ράγα δύο κουμπιών πάνω από όλα. */}
           <p style={MUTED}>
@@ -545,25 +535,6 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
             <Btn variant="primary" onClick={() => void refetch()} disabled={working || !credsOk}>{busy === 'fetch' ? 'Άντληση…' : check.state === 'busy' ? 'Έλεγχος…' : 'Έλεγχος και άντληση'}</Btn>
           </div>
         </>
-      )}
-
-      {quick && firstDocs && (
-        firstDocs.length === 0 ? (
-          <p style={{ ...MUTED, padding: '12px 14px', borderRadius: T.radius.inner, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-            Κανένα παραστατικό ακόμη. Ό,τι εκδοθεί με αυτό το ΑΦΜ έρχεται εδώ και στις Δαπάνες.
-          </p>
-        ) : (
-          <ul aria-label="Τα πρώτα παραστατικά" style={{ listStyle: 'none', margin: 0, padding: 0, borderRadius: T.radius.inner, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-            {firstDocs.map((d, i) => (
-              <li key={d.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, padding: '10px 14px', borderTop: i ? '1px solid var(--border-subtle)' : undefined }}>
-                <span style={{ ...TT.bodySm, color: 'var(--text-primary)', minWidth: 0, overflowWrap: 'anywhere' }}>
-                  {d.counterpart_name}<span style={{ color: 'var(--text-tertiary)' }}> · {grDate(d.issue_date)}</span>
-                </span>
-                <span style={{ ...TT.bodySm, fontWeight: 600, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fe(d.gross_cents / 100)}</span>
-              </li>
-            ))}
-          </ul>
-        )
       )}
 
       {say && <StateRow boxed line={say} />}

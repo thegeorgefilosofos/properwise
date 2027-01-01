@@ -268,7 +268,7 @@ const TASKS = [
 // 6 οθόνες ως την Επισκόπηση («Διάλεξε PDF ή φωτογραφία», αρχείο, «Το νοικιάζω»
 // δύο φορές, ένα ακίνητο τη φορά, «Συνέχεια», μετά «Έτοιμα.»). Τώρα 4 σε 3.
 const firstLookShown = async ({ page, writes }) => (await writes()).some(w => /^(insert|upsert):user_properties$/.test(w))
-  && await page.getByText(/^Βρήκα \d+\s/).first().waitFor({ timeout: 5000 }).then(() => true);
+  && await page.getByRole('heading', { name: /^(Το ακίνητο μπήκε|Τα ακίνητα μπήκαν)$/ }).waitFor({ timeout: 5000 }).then(() => true);
 const FIRST_RUN = async ({ page, tap, pick }) => {
   // Από 26/12/2026 η πρώτη οθόνη έχει δύο ισότιμες κάρτες· η κάρτα του εγγράφου ανοίγει την
   // επιλογή αρχείου με το ίδιο πάτημα, όσα πατήματα είχε και το «Διάλεξε αρχείο».
@@ -325,22 +325,22 @@ TASKS.push(
     done: async ({ writes }) => { const w = await writes(); return w.some(x => x === 'insert:tenants') && w.some(x => /:rent_payments$/.test(x)); },
   },
   {
-    // myDATA ΑΠΟ ΤΗΝ ΠΡΩΤΗ ΜΑΤΙΑ. Η πρώτη είσοδος γίνεται χωρίς μέτρηση· μετριέται
-    // από το «Σύνδεσε το myDATA» ως τα πρώτα παραστατικά. Ονομα χρήστη και κλειδί
-    // πληκτρολογούνται. Ο έλεγχος στην ΑΑΔΕ γίνεται με το ίδιο «Σύνδεση».
-    id: 'mydata-first', name: 'myDATA από την πρώτη είσοδο', cap: 3, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
-    run: async (s) => {
-      const { page, tap } = s;
-      await FIRST_RUN({ ...s, tap: async (l) => { await l.first().click({ timeout: 8000 }); await page.waitForTimeout(350); }, pick: async (l) => { const c = page.waitForEvent('filechooser', { timeout: 8000 }); await l.first().click({ timeout: 8000 }); await c; await page.waitForTimeout(350); } });
-      await page.getByText(/^Βρήκα \d+\s/).first().waitFor({ timeout: 8000 });
-      await tap(page.getByRole('button', { name: /Σύνδεσε το myDATA/ }), '«Σύνδεσε το myDATA» (οθόνη 3)');
-      await page.getByLabel('Όνομα χρήστη ΑΑΔΕ').fill('properwise-demo');
-      // Το πεδίο λέγεται «Κλειδί ΑΑΔΕ» από το #751–#756 (MydataConnect.tsx).
-      await page.getByLabel('Κλειδί ΑΑΔΕ', { exact: true }).fill('x'.repeat(32));
-      await tap(page.getByText(/^Συναινώ ρητά/), 'τικ ρητής συναίνεσης (υγεία)');
-      await tap(page.getByRole('button', { name: 'Σύνδεση', exact: true }), '«Σύνδεση» (έλεγχος, άδεια, άντληση)');
+    // Ο ΕΝΦΙΑ ΑΠΟ ΜΙΑ ΔΟΣΗ (01/01/2027): μετριέται από την τρίτη οθόνη ως το ποσό στη βάση.
+    // ΠΡΙΝ: «Γράψε τον ΕΝΦΙΑ» άνοιγε τον οδηγό και ζητούσε το ετήσιο του εκκαθαριστικού.
+    id: 'first-enfia', name: 'Πρώτη είσοδος: ο ΕΝΦΙΑ από μία δόση', cap: 3, query: '?empty=1', ready: 'Το πρώτο σου ακίνητο',
+    run: async ({ page, tap }) => {
+      await page.getByRole('button', { name: /Γράψε τη διεύθυνση/ }).click();
+      await page.getByLabel('Διεύθυνση ακινήτου').fill('Οδός Παραδείγματος 12, Αθήνα');
+      await page.getByRole('button', { name: 'Μένω εκεί', exact: true }).click();
+      await page.getByRole('button', { name: 'Πρόσθεσε το ακίνητο', exact: true }).click();
+      if (await page.getByText(/myDATA|ενοικιαστή/).count()) throw new Error('η ιδιοκατοίκηση βλέπει βήμα που δεν την αφορά');
+      await tap(page.getByRole('button', { name: /Γράψε τον ΕΝΦΙΑ/ }), '«Γράψε τον ΕΝΦΙΑ» (ανοίγει επιτόπου)');
+      await tap(page.getByRole('button', { name: 'Μία δόση', exact: true }), '«Μία δόση»');
+      await page.getByLabel('Ποσό μίας δόσης').fill('25,40');
+      await tap(page.getByRole('button', { name: 'Αποθήκευση', exact: true }), '«Αποθήκευση»');
     },
-    done: async ({ page }) => page.getByRole('list', { name: 'Τα πρώτα παραστατικά' }).waitFor({ timeout: 8000 }).then(() => true),
+    done: async ({ page, writes }) => (await writes()).includes('update:user_properties')
+      && await page.getByText('304,80€').first().waitFor({ timeout: 5000 }).then(() => true),
   },
   {
     // myDATA ΓΙΑ ΟΠΟΙΟΝ ΕΧΕΙ ΗΔΗ ΑΚΙΝΗΤΑ: Δαπάνες, Εισερχόμενα και η φόρμα ανοιχτή. ΠΡΙΝ 6
