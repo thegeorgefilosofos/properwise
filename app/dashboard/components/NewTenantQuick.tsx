@@ -39,7 +39,7 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
   const [saving, setSaving] = useState(false);
   /** Όσα διάβασε το μισθωτήριο: ανοίγουν τα πεδία τους κάτω από τις ημερομηνίες. */
   const [paper, setPaper] = useState<LeaseDraft | null>(null);
-  const [extra, setExtra] = useState({ afm: '', deposit_amount: '', rent_due_day: '' });
+  const [extra, setExtra] = useState({ afm: '', deposit_amount: '' });
   /** Τι έγινε με το χαρτί: διαβάστηκε, ή δεν ήταν μισθωτήριο. */
   const [read, setRead] = useState<'' | 'ok' | 'other'>('');
   const R = W ? W.tenant.read : LEASE_READ_EL;
@@ -48,7 +48,7 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
   const steps = paper && rent === paper.rent ? paper.steps : [];
   const coming = stepsAfter(steps, today);
   const notes = paper ? leaseNotes(paper.others, coming.slice(1)) : '';
-  const more: Partial<TenantForm> = paper ? { ...extra, rent_due_day: extra.rent_due_day || '1', ...(notes ? { notes } : {}) } : {};
+  const more: Partial<TenantForm> = paper ? { ...extra, ...(notes ? { notes } : {}) } : {};
   const put = (k: keyof typeof extra) => (e: { target: { value: string } }) => { setExtra(x => ({ ...x, [k]: e.target.value })); typed(); };
   const errorId = useId();
   const typed = () => setError('');
@@ -58,7 +58,7 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
     propType: property.prop_type, rent: num(rent), onTyped: typed, more,
     extraFields: paper && (
       <>
-        <div style={{ gridColumn: '1 / -1' }}>
+        <div>
           <Field label={R.afm}>
             <input style={numInputStyle} inputMode="numeric" maxLength={9} autoComplete="off" value={extra.afm} onChange={put('afm')} onFocus={onFocus} onBlur={onBlur} />
           </Field>
@@ -69,9 +69,6 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
             <input style={{ ...numInputStyle, paddingRight: 36 }} type="number" min={0} inputMode="decimal" value={extra.deposit_amount} onChange={put('deposit_amount')} onFocus={onFocus} onBlur={onBlur} />
             <span aria-hidden>€</span>
           </div>
-        </Field>
-        <Field label={R.dueDay}>
-          <input style={numInputStyle} type="number" min={1} max={28} inputMode="numeric" value={extra.rent_due_day} onChange={put('rent_due_day')} onFocus={onFocus} onBlur={onBlur} />
         </Field>
       </>
     ),
@@ -107,10 +104,10 @@ export default function NewTenantQuick({ userId, property, onClose, onSaved, onF
     const page = leaseDraft(doc, today, !!paper);
     if (!page) { setRead('other'); return; }
     const d = mergeLease(paper, page);
-    lease.fill({ tenantName: d.name, leaseStart: d.start, leaseEnd: d.end });
+    lease.fill({ tenantName: d.name, leaseStart: d.start, leaseEnd: d.end, dueDay: d.more.rent_due_day });
     if (d.rent) setRent(d.rent);
     setPaper(d);
-    setExtra(x => ({ afm: d.more.afm || x.afm, deposit_amount: d.more.deposit_amount || x.deposit_amount, rent_due_day: d.more.rent_due_day || x.rent_due_day }));
+    setExtra(x => ({ afm: d.more.afm || x.afm, deposit_amount: d.more.deposit_amount || x.deposit_amount }));
     setRead('ok');
   };
 

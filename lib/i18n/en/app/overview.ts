@@ -151,6 +151,8 @@ const FORECAST_COPY_EN: ForecastCopy = {
 export const OVERVIEW_EN = {
   strBusiness: STR_BUSINESS_EN,
   /** Οι επόμενοι 12 μήνες: η κάρτα «Forecast: the month with the lowest net» (ForecastCard.tsx). */
+  /** Η κατηγορία της δαπάνης στους 12 μήνες της αρχικής (YearFlow.tsx). */
+  category: categoryEn,
   forecast: {
     copy: FORECAST_COPY_EN,
     /**

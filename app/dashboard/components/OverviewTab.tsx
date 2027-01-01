@@ -106,6 +106,8 @@ import { MYDATA_ON } from '@/lib/mydata/flag'
 import { YearReadySkeleton } from './YearReadyMeter'
 import OwnerHome, { OverviewMore, type FourCellKey } from './OwnerHome'
 import { OWNER_HOME } from './ownerHomeCopy'
+import YearFlow from './YearFlow'
+import { lastYear } from '@/lib/facts/lastYear'
 import type { LeaseSpan } from '@/lib/facts/leaseYear'
 import { ownerFour, ownerFourText, ownShareLine, ownTaxNote } from '@/lib/home/ownerFour'
 import { yearIncomeShown } from '@/lib/facts/shownRent'
@@ -504,6 +506,15 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     });
     return () => { live = false; };
   }, [supabase, prop.id, userId, year]);
+  // Οι 12 μήνες της αρχικής θέλουν και τις περσινές γραμμές: ως τότε `null`. Κάθε γραμμή μία φορά.
+  const flow = useMemo(() => {
+    if (!simple || !prevYearRows || prevYearRows.propertyId !== prop.id) return null;
+    const once = <R extends object>(rows: readonly R[]) => [...new Map(rows.map((r, n) => [(r as { id?: string }).id ?? n, r])).values()];
+    return lastYear({
+      rents: [...prevYearRows.rents, ...yearRents], stays: hostStays, today: todayAthens,
+      entries: mergeLedger(bills, once([...prevYearRows.expenses, ...expenses])).entries,
+    });
+  }, [simple, prevYearRows, prop.id, yearRents, hostStays, todayAthens, bills, expenses]);
   // ΤΟ ΕΤΟΣ ΚΟΒΕΤΑΙ ΕΔΩ, ΓΙΑΤΙ ΤΟ ΕΡΩΤΗΜΑ ΤΩΝ ΛΟΓΑΡΙΑΣΜΩΝ ΔΕΝ ΤΟ ΚΟΒΕΙ.
   // Οι δαπάνες ζητούνται με `gte('date', 1η Ιανουαρίου)`· οι λογαριασμοί χωρίς
   // κανένα φίλτρο. Άρα το «ως σήμερα» του 2026 περιείχε και απλήρωτο λογαριασμό
@@ -1288,6 +1299,11 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           actions={heroMenu} />
       )}
       {simple && rentDialog}
+      {/* ΤΑ ΧΡΗΜΑΤΑ ΣΕ ΜΙΑ ΕΙΚΟΝΑ (01/01/2027, lib/facts/lastYear.ts). Με ανάγνωση που έπεσε ή
+          χωρίς καμία κίνηση δεν αποδίδεται: μισή ή άδεια εικόνα δεν λέει τίποτα. */}
+      {simple && !moneyGap && flow && (flow.income > 0 || flow.expenses > 0) && (
+        <YearFlow key={prop.id} flow={flow} showIncome={isLet(prop)} onExpenses={() => onNavigate('finances')} />
+      )}
       {simple && failedBanner}
       {simple && <PolicyNotice />}
       {simple && <CorrectionNotice rows={corrections} />}

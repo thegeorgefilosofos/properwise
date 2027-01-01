@@ -1,7 +1,7 @@
 'use client';
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Ο ΕΝΟΙΚΙΑΣΤΗΣ ΜΕ ΤΡΙΑ ΣΤΟΙΧΕΙΑ: ΟΝΟΜΑ, ΕΝΑΡΞΗ, ΛΗΞΗ
+// Ο ΕΝΟΙΚΙΑΣΤΗΣ ΜΕ ΤΡΙΑ ΣΤΟΙΧΕΙΑ: ΟΝΟΜΑ, ΕΝΑΡΞΗ, ΗΜΕΡΑ ΠΛΗΡΩΜΗΣ
 // ─────────────────────────────────────────────────────────────────────────
 // Οσα χρειάζονται για να βγουν δόσεις, υπενθύμιση λήξης και η προθεσμία της δήλωσης μίσθωσης. Το
 // είδος ζητείται μόνο όταν ο τύπος του ακινήτου δεν το λέει ήδη (γραφείο, κατάστημα). Τα υπόλοιπα
@@ -27,7 +27,7 @@ import { blank, tenantDefaults, tenantFormProblem, tenantRow, formDueDay } from 
 import { calcEnd, leaseTermOf, LEASE_CATEGORY_LABELS, type LeaseCategory } from './TabTenantHelpers';
 import { afterTenantSaved, applyRentSteps, markPastPaid } from './tenantSaved';
 import type { RentStep } from '@/lib/tenant/leaseDraft';
-import { Field, groupLabelStyle, inputStyle, labelStyle, onBlur, onFocus } from './wizardFields';
+import { Field, groupLabelStyle, inputStyle, numInputStyle, labelStyle, onBlur, onFocus } from './wizardFields';
 
 export const TENANT_NEEDS_DPA = 'Για τα στοιχεία του ενοικιαστή χρειάζεται αποδοχή της σύμβασης επεξεργασίας.';
 const TENANT_PROBLEM = {
@@ -39,7 +39,7 @@ const TENANT_PROBLEM = {
 } as const;
 const tenantLabelOf = (id: string) => TENANT_FIELDS.find(f => f.id === id)?.label ?? id;
 
-export interface TenantDraft { tenantName: string; leaseStart: string; leaseEnd: string; leaseCategory: LeaseCategory | '' }
+export interface TenantDraft { tenantName: string; leaseStart: string; leaseEnd: string; leaseCategory: LeaseCategory | ''; dueDay: string }
 export type TenantForm = ReturnType<typeof blank>;
 
 export function useTenantFields({ propType, rent, start, onTyped, rentField, extraFields, more }: {
@@ -58,6 +58,8 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, ext
   const daysId = useId();
   const [leaseStart, setLeaseStart] = useState(start?.leaseStart ?? '');
   const [leaseEnd, setLeaseEnd] = useState(start?.leaseEnd ?? '');
+  /** Η ημέρα του μήνα που πληρώνεται το ενοίκιο· 1 έως 28, όπως στην πλήρη φόρμα. */
+  const [dueDay, setDueDay] = useState(start?.dueDay || '1');
   const [leaseCategory, setLeaseCategory] = useState<LeaseCategory | ''>(start?.leaseCategory ?? '');
   /** Η λήξη γράφτηκε από την πρόταση, όχι από τον χρήστη: αλλάζει μαζί με την έναρξη. */
   const [endSuggested, setEndSuggested] = useState(false);
@@ -68,13 +70,13 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, ext
   const known = tenantDefaults({ propType, status: 'rent_long' }).lease_category;
   const category = leaseCategory || known || '';
   const typed = !!(tenantName.trim() || leaseStart || leaseEnd || leaseCategory);
-  const preview = tenantPreview({ start: leaseStart, end: leaseEnd, rent, today: athensToday(), dueDay: Number(more?.rent_due_day) || undefined });
+  const preview = tenantPreview({ start: leaseStart, end: leaseEnd, rent, today: athensToday(), dueDay: formDueDay({ rent_due_day: dueDay }) });
 
   // Η φόρμα της καρτέλας «Ενοικιαστές» (`blank`) με ό,τι ξέρει ήδη το ακίνητο και τα στοιχεία από
   // εδώ. Η διάρκεια βγάζει ακριβώς τη λήξη που γράφτηκε (`leaseTermOf`).
   const form = (): TenantForm => ({
     ...blank(), ...tenantDefaults({ propType, status: 'rent_long', targetRent: rent }),
-    full_name: tenantName, lease_category: category, lease_start: leaseStart, lease_end: leaseEnd, ...leaseTermOf(leaseStart, leaseEnd), ...more,
+    full_name: tenantName, lease_category: category, lease_start: leaseStart, lease_end: leaseEnd, ...leaseTermOf(leaseStart, leaseEnd), rent_due_day: dueDay || '1', ...more,
   });
   const problem = (): string => {
     const p = tenantFormProblem(form());
@@ -103,6 +105,7 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, ext
     if (d.leaseStart) setLeaseStart(d.leaseStart);
     if (d.leaseEnd) { setLeaseEnd(d.leaseEnd); setEndSuggested(false); }
     else if (d.leaseStart) suggestEnd(d.leaseStart, category);
+    if (d.dueDay) setDueDay(d.dueDay);
     onTyped();
   };
 
@@ -126,7 +129,10 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, ext
           </div>
         )}
         <Field label={W ? W.tenant.start : tenantLabelOf('tenant.lease_start')}><DatePicker value={leaseStart} onChange={v => { setLeaseStart(v); suggestEnd(v, category); onTyped(); }} /></Field>
-        <div data-field="tenant.dates"><Field label={W ? W.tenant.end : tenantLabelOf('tenant.lease_end')}><DatePicker value={leaseEnd} onChange={v => { setLeaseEnd(v); setEndSuggested(false); onTyped(); }} /></Field></div>
+        <Field label={W ? W.tenant.read.dueDay : 'Ημέρα πληρωμής'}>
+          <input style={numInputStyle} type="number" min={1} max={28} inputMode="numeric" value={dueDay} onChange={e => { setDueDay(e.target.value); onTyped(); }}
+            onFocus={onFocus} onBlur={e => { setDueDay(String(formDueDay({ rent_due_day: dueDay }))); onBlur(e); }} />
+        </Field>
         {/* Ο ΜΗΝΑΣ ΑΡΧΙΖΕΙ ΣΥΝΗΘΩΣ ΤΗΝ 1η: ένα πάτημα αντί για ημερολόγιο και ημέρα. Σβήνουν μόλις γραφτεί. */}
         {!leaseStart && (
           <div role="group" aria-labelledby={daysId} className="wiz-tenant-days">
@@ -136,6 +142,8 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, ext
             ))}
           </div>
         )}
+        {/* Η λήξη έρχεται μετά την έναρξη, με την πρόταση του νόμου: ως τότε η φόρμα ζητά τρία στοιχεία. */}
+        {(leaseStart || leaseEnd) && <div data-field="tenant.dates" style={{ gridColumn: '1 / -1' }}><Field label={W ? W.tenant.end : tenantLabelOf('tenant.lease_end')}><DatePicker value={leaseEnd} onChange={v => { setLeaseEnd(v); setEndSuggested(false); onTyped(); }} /></Field></div>}
         {endSuggested && <p className="wiz-tenant-note">{W ? W.tenant.minYears(CIVIL_LEASE.residentialMinYears) : `Λήξη στα ${CIVIL_LEASE.residentialMinYears}\u00a0έτη, το ελάχιστο για κατοικία.`}</p>}
         {extraFields}
       </div>
@@ -166,7 +174,7 @@ export function useTenantFields({ propType, rent, start, onTyped, rentField, ext
       {fields}
     </section>
   );
-  const draft: TenantDraft = { tenantName, leaseStart, leaseEnd, leaseCategory };
+  const draft: TenantDraft = { tenantName, leaseStart, leaseEnd, leaseCategory, dueDay };
   return { draft, typed, pastPaid, form, problem, problemAt, fields, block, leaseStart, fill };
 }
 

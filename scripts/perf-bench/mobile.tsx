@@ -697,6 +697,8 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   overviewCorrection: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   // Ο απλός χώρος του ιδιώτη (lib/nav/workspace.ts): η ίδια Επισκόπηση, με τα τέσσερα πρώτα.
   overviewOwner: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} simple />,
+  // Ο ιδιώτης με ένα νοικιασμένο διαμέρισμα: οι 12 μήνες με ανείσπρακτες δόσεις.
+  overviewRented: () => { const own = OVERVIEW_PROPERTIES.filter(p => p.id === 'p1'); return <OverviewTab prop={own[0] as never} properties={own as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} simple />; },
   // myDATA στην Επισκόπηση: χωρίς σύνδεση (κάρτα) και με σύνδεση (γραμμή).
   mydataOverviewNone: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   mydataOverviewConnected: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
