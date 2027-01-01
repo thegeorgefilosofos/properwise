@@ -13,6 +13,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync } from 'node:fs'
 
+const PRODUCTION = 'aromvduuxtcrzmwwvnej'
 const DIR = new URL('../supabase/auth-templates/', import.meta.url)
 const FIELDS = { 'confirm-signup.html': 'confirmation', 'magic-link.html': 'magic_link' }
 
@@ -44,9 +45,17 @@ async function main() {
     return r.json()
   }
   const differ = now => Object.keys(want).filter(k => (now[k] ?? '').trim() !== want[k])
-  const before = differ(await call('GET'))
+  const now = await call('GET')
+  // Η οθόνη υποβάλλει μόνη της στο έκτο ψηφίο (app/EmailCode.tsx): άλλο μήκος, καμία εγγραφή.
+  if (now.mailer_otp_length !== 6) throw new Error(`ο κωδικός έχει ${now.mailer_otp_length} ψηφία, η οθόνη περιμένει 6`)
+  const before = differ(now)
   if (!before.length) { console.log('✓ τα πρότυπα είναι ήδη ίδια'); return }
-  await call('PATCH', want)
+  try { await call('PATCH', want) } catch (e) {
+    // ΤΟ STAGING ΔΕΝ ΕΧΕΙ ΔΙΚΟ ΤΟΥ SMTP (μετρημένο 01/01/2027, run 53185943596) και εκεί η Supabase
+    // αρνείται κάθε αλλαγή προτύπου. Μόνο αυτό προσπερνιέται και ποτέ στην παραγωγή.
+    if (ref === PRODUCTION || !/custom SMTP/i.test(e.message)) throw e
+    console.log('::warning::staging χωρίς δικό του SMTP: τα πρότυπα δεν άλλαξαν'); return
+  }
   const after = differ(await call('GET'))
   if (after.length) throw new Error(`δεν γράφτηκαν: ${after.join(', ')}`)
   console.log(`✓ γράφτηκαν: ${before.join(', ')}`)
