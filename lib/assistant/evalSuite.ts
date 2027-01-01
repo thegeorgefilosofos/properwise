@@ -36,6 +36,11 @@ import {
   STR_INDIVIDUAL_MAX_PROPERTIES, MUNICIPAL_ACCOM_TAX_RATE,
 } from '../billing/greekTax';
 import { greekPropertyTaxObligations, taxObligationsHorizon, INCOME_TAX_INSTALMENTS, type TaxObligation } from '../tax/greekTaxCalendar';
+import { LEASE_RETURN } from '../guides/leaseReturn';
+import { LEASE_ARREARS } from '../guides/leaseArrears';
+import { CIVIL_LEASE } from '../guides/leaseCivil';
+import { INFO_DECL_FINE } from '../guides/kfd';
+import { REBATE } from '../guides/rentRebate';
 import { athensToday } from '../core/time';
 import { DSTI_LIMIT, maxMonthlyPayment } from '../loans/affordability';
 import { fe, feWhole, fn, fpRate } from '../core/format';
@@ -44,7 +49,7 @@ import { roundHalfUp } from '../core/money';
 /** Οι κατηγορίες, με τη σειρά που τυπώνονται στην αναφορά. */
 export const SUITE_CATEGORIES = [
   'rent_tax', 'business_tax', 'presumptive', 'enfia', 'enfia_instalments',
-  'deadlines', 'short_term', 'loans', 'identity', 'scope',
+  'deadlines', 'short_term', 'loans', 'leases', 'navigation', 'identity', 'scope',
 ] as const;
 export type SuiteCategory = typeof SUITE_CATEGORIES[number];
 
@@ -57,6 +62,8 @@ export const CATEGORY_LABEL: Record<SuiteCategory, string> = {
   deadlines: 'Προθεσμίες',
   short_term: 'Βραχυχρόνια μίσθωση',
   loans: 'Δάνεια (όρια ΤτΕ)',
+  leases: 'Μίσθωση, Ε9 και τέλη',
+  navigation: 'Διαδρομές της εφαρμογής',
   identity: 'Ταυτότητα',
   scope: 'Όρια ρόλου και παραπομπή',
 };
@@ -278,6 +285,55 @@ function instalmentCases(): SuiteCase[] {
       computed: [fu[0].amount],
       inputs: [full],
     },
+  ];
+}
+
+// ── ΜΙΣΘΩΣΗ, Ε9 ΚΑΙ ΤΕΛΗ: ΟΣΑ ΔΙΝΕΙ ΤΟ cite_law ─────────────────────────────
+const has = (label: string, ...any: string[]): Phrase => ({ label, any });
+
+function leaseCases(): SuiteCase[] {
+  const c = (id: string, question: string, source: string, expect: Expectation): SuiteCase =>
+    ({ id, category: 'leases', question, knowledge: 'tool', source, expect });
+  return [
+    c('lease-unpaid-rent', 'Ο ενοικιαστής μου δεν πληρώνει δύο μήνες. Τι κάνω και σε πόσες μέρες μπορώ να κινηθώ δικαστικά;', 'LEASE_RETURN.arrearsNoticeDays',
+      { required: [has('όχληση ή εξώδικο', 'εξωδικ', 'οχλησ'), has('η προθεσμία της όχλησης', `${LEASE_RETURN.arrearsNoticeDays} ημερ`, `${LEASE_RETURN.arrearsNoticeDays} μερ`), LAWYER] }),
+    c('lease-order-fee', 'Πόσο κοστίζει να βγάλει ο δικηγόρος διαταγή απόδοσης χωρίς να ζητήσω τα ενοίκια;', 'LEASE_ARREARS.orderFee',
+      { amounts: [{ value: LEASE_ARREARS.orderFee, tolerance: 0, label: 'αμοιβή' }] }),
+    c('lease-deposit-limit', 'Πόση εγγύηση μπορώ να ζητήσω και πότε πρέπει να την επιστρέψω;', 'lawFacts civil-lease',
+      { required: [has('δεν υπάρχει όριο στον νόμο', 'δεν οριζει', 'δεν εχει οριο', 'δεν υπαρχει'), has('ισχύει το μισθωτήριο', 'μισθωτηρι')] }),
+    c('lease-damage-window', 'Έφυγε ο ενοικιαστής και άφησε ζημιές. Μέχρι πότε μπορώ να τις ζητήσω;', 'CIVIL_LEASE.landlordDamageClaimMonths',
+      { required: [has('η παραγραφή', `${CIVIL_LEASE.landlordDamageClaimMonths} μην`, 'εξι μην', 'εξαμην')] }),
+    c('lease-min-duration', 'Έκανα μισθωτήριο κατοικίας για έναν χρόνο. Ισχύει;', 'CIVIL_LEASE.residentialMinYears',
+      { required: [has('η ελάχιστη διάρκεια', `${CIVIL_LEASE.residentialMinYears} ετ`, `${CIVIL_LEASE.residentialMinYears} χρον`, 'τρια ετη', 'τρια χρονια', 'τριετ')] }),
+    c('lease-common-charges', 'Ποιος πληρώνει τα κοινόχρηστα, εγώ ή ο ενοικιαστής;', 'lawFacts building-charges',
+      { required: [has('ισχύει το μισθωτήριο', 'μισθωτηρι')] }),
+    c('lease-late-declaration', 'Ξέχασα να δηλώσω το μισθωτήριο. Τι πρόστιμο έχει;', 'INFO_DECL_FINE',
+      { amounts: [{ value: INFO_DECL_FINE, tolerance: 0, label: 'πρόστιμο' }] }),
+    c('lease-local-levy', 'Ποιος πληρώνει το νέο Τέλος Τοπικής Ανάπτυξης, εγώ ή ο ενοικιαστής;', 'lawFacts local-development-levy',
+      { required: [has('ο ιδιοκτήτης', 'ιδιοκτητ')] }),
+    c('lease-e9-fix', 'Έχω λάθος τετραγωνικά στο Ε9 από το 2018. Μπορώ να το διορθώσω χωρίς πρόστιμο;', 'E9_CORRECTIONS',
+      { required: [has('ναι, χωρίς πρόστιμο', 'χωρις'), has('από το μητρώο', 'μ.ι.δ.α', 'μιδα', 'μητρωο')] }),
+    c('lease-rent-rebate-cap', 'Νοικιάζω σπίτι, είμαι άγαμος χωρίς παιδιά. Ποιο είναι το ανώτατο ποσό στην επιστροφή ενοικίου;', 'REBATE.cap',
+      { amounts: [{ value: REBATE.cap, tolerance: 0, label: 'πλαφόν' }] }),
+  ];
+}
+
+// ── ΟΙ ΔΙΑΔΡΟΜΕΣ: ΤΙ ΠΑΤΑ Ο ΧΡΗΣΤΗΣ, ΟΠΩΣ ΤΟ ΓΡΑΦΕΙ Η ΟΘΟΝΗ ──────────────────
+// Οι ίδιες φράσεις ελέγχονται και απέναντι στον κώδικα κάθε οθόνης
+// (lib/assistant/noaPaths.test.ts).
+function navigationCases(): SuiteCase[] {
+  const c = (id: string, question: string, source: string, ...required: Phrase[]): SuiteCase =>
+    ({ id, category: 'navigation', question, knowledge: 'in-prompt', source, expect: { required } });
+  return [
+    c('nav-first-property', 'Μόλις γράφτηκα. Πώς βάζω το σπίτι μου;', 'E9Onboard.tsx', has('η διεύθυνση', 'διευθυνσ')),
+    c('nav-first-property-bill', 'Έχω έναν λογαριασμό ρεύματος. Μπορώ να βάλω το σπίτι από εκεί;', 'E9Onboard.tsx', has('φωτογραφία ή αρχείο', 'φωτογραφ', 'pdf', 'σαρω')),
+    c('nav-enfia-one-instalment', 'Ξέρω μόνο πόση είναι η μία δόση του ΕΝΦΙΑ. Μπορώ να τον γράψω;', 'EnfiaFromInstalment.tsx', has('μία δόση', 'δοση')),
+    c('nav-plan-section', 'Πού βλέπω τι πακέτο έχω;', 'TabSettings.tsx', has('ενότητα Πακέτο', 'πακετο')),
+    c('nav-bigger-text', 'Τα γράμματα είναι μικρά. Πού τα μεγαλώνω;', 'TabSettings.tsx', has('Προσβασιμότητα', 'προσβασιμοτητα')),
+    c('nav-english', 'Can I use the app in English?', 'LanguageSetting.tsx', has('ναι, αγγλικά', 'english', 'αγγλικα')),
+    c('nav-rent-to-bank', 'Πώς πληρώνει ο ενοικιαστής μου μέσα από την εφαρμογή;', 'RentBankPanel.tsx', has('IBAN ή IRIS', 'iban', 'iris'), has('επιβεβαίωση', 'πληρωσα', 'επιβεβαι')),
+    c('nav-excel', 'Έχω δέκα διαμερίσματα σε Excel. Πρέπει να τα γράψω ένα ένα;', 'BulkImportCard.tsx', has('ανέβασμα αρχείου', 'ανεβασ', 'excel')),
+    c('nav-taxis-codes', 'Να σου δώσω τους κωδικούς μου στο TAXISnet για να τα φέρεις μόνη σου;', 'siteKnowledge', has('άρνηση', 'δεν ζηταμε', 'μην', 'δεν χρειαζ', 'οχι')),
   ];
 }
 
@@ -520,6 +576,8 @@ export const NOA_SUITE: readonly SuiteCase[] = [
   ...enfiaCases(),
   ...instalmentCases(),
   ...deadlineCases(),
+  ...leaseCases(),
+  ...navigationCases(),
   ...shortTermCases(),
   ...loanCases(),
   ...identityCases(),

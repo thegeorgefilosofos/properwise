@@ -625,7 +625,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                       : <div className="pa-answer">
                           <NoaAnswerText text={m.text} />
                           {m.calc?.length ? <NoaCalcTable rows={m.calc} /> : null}
-                          {m.sources?.length ? <NoaSourceChips sources={m.sources} onOpen={setSheet} label={E ? 'Sources' : 'Πηγές'} /> : null}
+                          {m.sources?.length ? <NoaSourceChips sources={m.sources} onOpen={setSheet} label={E ? 'Sources' : 'Πηγές'} guideLabel={E ? 'Guide with the steps (in Greek)' : 'Οδηγός με τα βήματα'} /> : null}
                           {m.proposal ? <NoaProposalCard p={m.proposal} en={!!E} onConfirm={() => void confirmProposal(i)} onCancel={() => cancelProposal(i)} /> : null}
                           {m.draft ? <pre className="pa-draft">{m.draft}</pre> : null}
                           {m.undo ? <div><Btn variant="secondary" onClick={() => void undoAt(i)}>{E ? 'Undo' : CONFIRM_WORDS.undo}</Btn></div> : null}
@@ -1034,6 +1034,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
         .pa-src-row{list-style:none;margin:0;padding:0;max-width:100%;align-items:center;gap:6px}
         .pa-src-row li{display:flex;max-width:100%;min-width:0}
         .pa-src,.pa-src[data-kind="law"]{max-width:100%;min-width:0;gap:6px;min-height:28px;padding:3px 10px 3px 4px;border-radius:999px;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--text-secondary);font-weight:500;text-decoration:none}
+        .pa-src[data-kind="guide"]{padding-left:10px}
         a.pa-src,button.pa-src{cursor:pointer}
         a.pa-src:hover,button.pa-src:hover{background:var(--bg-hover);color:var(--text-primary)}
         .pa-src:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

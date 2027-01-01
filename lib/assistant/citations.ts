@@ -42,6 +42,21 @@ export const LAW_GUIDE: Readonly<Record<string, string>> = {
   'rent-adjustment-cap': '/odigos/plafon-3-emporikes-misthoseis-2026',
   'renovation-39b': '/odigos/ekptosi-forou-anakainisis',
   'spiti-mou-3': '/odigos/spiti-mou-3-ti-allazei',
+  'lease-return-order': '/odigos/o-enoikiastis-den-plironei',
+  'civil-lease': '/odigos/eggyisi-enoikiou',
+  'building-charges': '/odigos/koinoxrista-polykatoikias',
+  'rent-rebate': '/odigos/epistrofi-enoikiou',
+  'local-development-levy': '/odigos/telos-topikis-anaptyxis',
+  'guide-lease-pol1162': '/odigos/dilosi-misthosis-taxisnet',
+  'lease-declaration': '/odigos/dilosi-misthosis-taxisnet',
+  'info-declaration-fine': '/odigos/dilosi-misthosis-taxisnet',
+  'property-register-e9': '/odigos/e9-dilosi-stoixeion-akiniton',
+  'e9-corrections-2014-2026': '/odigos/diorthosi-e9',
+  'zone-prices': '/odigos/timi-zonis-antikeimeniki-axia',
+  'inheritance-gift-tax': '/odigos/klironomia-akinitou',
+  'inheritance-renunciation': '/odigos/klironomia-akinitou',
+  'transfer-tax': '/odigos/foros-metavivasis-agorastes-ektos-ee-2027',
+  'presumptive-deduction': '/odigos/enoikio-meso-trapezas',
 }
 
 /** Το είδος της εγγραφής (πρόθεμα του id) → ο υπολογιστής ή η σελίδα του. */
@@ -62,6 +77,15 @@ export function safeHref(v: unknown): string | null {
 
 export const lawGuide = (id: string): string | null => LAW_GUIDE[id] ?? null
 export const recordGuide = (id: string): string | null => RECORD_GUIDE[id.split(':')[0]] ?? null
+
+/** Ο οδηγός της απάντησης: του πρώτου νόμου που έχει. Ένας, γιατί δύο ίδιες ετικέτες δίπλα δίπλα δεν λένε ποιος είναι ποιος. */
+export function answerGuide(sources: readonly NoaSource[]): string | null {
+  for (const s of sources) {
+    const guide = s.kind === 'law' ? lawGuide(s.id.replace(/^law:/, '')) : null
+    if (guide) return guide
+  }
+  return null
+}
 
 /** Οι πηγές ως αριθμημένες ετικέτες, με τη σειρά τους και χωρίς διπλές. */
 export function numberCitations(sources: readonly NoaSource[]): Citation[] {

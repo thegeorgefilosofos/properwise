@@ -15,7 +15,7 @@
 // κώδικα που την υπολόγισε· εδώ δεν γράφεται ούτε ψηφίο.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useRef } from 'react'
-import { numberCitations } from '@/lib/assistant/citations'
+import { answerGuide, numberCitations } from '@/lib/assistant/citations'
 
 /** Μία εγγραφή που χρησιμοποίησε η απάντηση. */
 export interface NoaSource {
@@ -49,7 +49,8 @@ const DocIcon = () => (
  * ανοίγει την επίσημη πηγή σε νέα καρτέλα, [2] εγγραφή του χρήστη που ανοίγει
  * το φύλλο της, [3] σελίδα του properwise.gr (lib/assistant/citations.ts).
  */
-export function NoaSourceChips({ sources, onOpen, label }: { sources: NoaSource[]; onOpen: (s: NoaSource) => void; label: string }) {
+export function NoaSourceChips({ sources, onOpen, label, guideLabel }: { sources: NoaSource[]; onOpen: (s: NoaSource) => void; label: string; guideLabel: string }) {
+  const guide = answerGuide(sources)
   return (
     <ol className="pa-src-row" aria-label={label}>
       {numberCitations(sources).map(c => {
@@ -65,6 +66,7 @@ export function NoaSourceChips({ sources, onOpen, label }: { sources: NoaSource[
           </li>
         )
       })}
+      {guide && <li><a className="pa-src" data-kind="guide" href={guide} target="_blank" rel="noopener">{guideLabel}</a></li>}
     </ol>
   )
 }
