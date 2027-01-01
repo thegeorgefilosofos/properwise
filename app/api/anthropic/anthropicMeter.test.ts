@@ -107,6 +107,7 @@ const { NextRequest } = await import('next/server')
 const { SITE_HOST } = await import('@/lib/core/site')
 const { POST } = await import('./route')
 const { knowledgeFor } = await import('@/app/dashboard/components/assistantPersona')
+const { siteKnowledge } = await import('@/lib/assistant/siteKnowledge')
 
 let seq = 0
 function fresh(limit = Infinity) {
@@ -223,7 +224,7 @@ const noaOk = await send({
 })
 const sys = providerBody?.system ?? []
 ok('Νόα: 200 και χρέωση στη Νόα', noaOk.status === 200 && takes().map(c => c.fn).join() === 'take_ai_unit', String(noaOk.status))
-ok('Νόα: το πρώτο μπλοκ είναι η γνώση του θέματος', sys[0]?.text === knowledgeFor('Τι δάνειο να πάρω;'))
+ok('Νόα: το πρώτο μπλοκ είναι η γνώση του θέματος', sys[0]?.text === knowledgeFor('Τι δάνειο να πάρω;') + siteKnowledge())
 ok('Νόα: το δεύτερο μπλοκ είναι το προσωπικό κείμενο', sys[1]?.text === 'ΤΟ ΠΡΟΣΩΠΙΚΟ')
 // Το τρίτο (10/12/2026): τα ακίνητα για τα εργαλεία, ΜΕΤΑ το προσωπικό, χωρίς cache.
 ok('Νόα: το τρίτο μπλοκ είναι τα ακίνητα των εργαλείων', !!sys[2]?.text.startsWith('ΑΚΙΝΗΤΑ ΓΙΑ ΤΑ ΕΡΓΑΛΕΙΑ'))

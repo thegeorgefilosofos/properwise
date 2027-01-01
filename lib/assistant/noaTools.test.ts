@@ -13,6 +13,8 @@
 //   4. Η επιβεβαίωση απορρίπτει πειραγμένη, ληγμένη ή ξένη πρόταση, χωρίς
 //      ούτε μία ανάγνωση της βάσης.
 // ═══════════════════════════════════════════════════════════════════════════
+import { LEASE_ARREARS } from '@/lib/guides/leaseArrears';
+import { feWhole } from '@/lib/core/format';
 import type Anthropic from '@anthropic-ai/sdk';
 import { runNoa, runnerFor, MAX_TURNS } from './noaLoop';
 import { fakeDb, fakeClient, toolUse, text, REQ, PROP, RENT } from './noaFake.testkit';
@@ -170,6 +172,17 @@ async function main() {
     const ctx: ToolCtx = { db, userId: 'u1', propertyId: null, today: '2026-12-16' };
     const law = await runnerFor(ctx)('cite_law', { id: 'rental-brackets' });
     ok('cite_law: η πηγή φέρει τον σύνδεσμο του μητρώου ισχύος', law.source?.href === regulated('rental-brackets').source, String(law.source?.href));
+
+    // ── ΤΙ ΛΕΕΙ Ο ΚΑΝΟΝΑΣ, ΟΧΙ ΜΟΝΟ ΠΟΥ ΕΙΝΑΙ ΓΡΑΜΜΕΝΟΣ (01/01/2027) ─────────
+    const ask = async (id: string, answer: string) => {
+      const { client } = fakeClient([[toolUse('t1', 'cite_law', { id })], [text(answer)]]);
+      return runNoa(client, REQ('Δεν πληρώνει ο ενοικιαστής μου. Τι κάνω;'), runnerFor(ctx));
+    };
+    const good = await ask('lease-return-order', `Στέλνεις εξώδικο. Η αμοιβή για τη διαταγή είναι ${feWhole(LEASE_ARREARS.orderFee)}.`);
+    ok('cite_law: το ποσό του κανόνα περνά τον έλεγχο αριθμών', good.text.includes(feWhole(LEASE_ARREARS.orderFee)) && good.stripped.length === 0, good.text);
+    ok('cite_law: η απάντηση έχει την πηγή του νόμου', good.sources.some(s => s.id === 'law:lease-return-order'));
+    const made = await ask('lease-return-order', 'Η αμοιβή για τη διαταγή είναι 777€.');
+    ok('cite_law: επινοημένη αμοιβή σβήνεται', !made.text.includes('777'), made.text);
   }
 
   console.log(fail === 0 ? `✓ noaTools: ${pass} έλεγχοι πέρασαν` : `✗ noaTools: ${fail} απέτυχαν από ${pass + fail}`);

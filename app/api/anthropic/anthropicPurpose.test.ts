@@ -98,6 +98,7 @@ const { NextRequest } = await import('next/server')
 const { SITE_HOST } = await import('@/lib/core/site')
 const { POST } = await import('./route')
 const { knowledgeFor } = await import('@/app/dashboard/components/assistantPersona')
+const { siteKnowledge } = await import('@/lib/assistant/siteKnowledge')
 
 let seq = 0
 function fresh() {
@@ -182,7 +183,7 @@ for (const sel of [{ purpose: 'noa' }, { persona: 'noa' }]) {
   const label = Object.keys(sel)[0]
   ok(`Νόα (${label}): 200 και χρέωση στη Νόα`, r.status === 200 && takes().map(c => c.fn).join() === 'take_ai_unit', String(r.status))
   ok(`Νόα (${label}): η γνώση του θέματος και το προσωπικό κείμενο`,
-    sys.length === 4 && sys[0]?.text === knowledgeFor('Τι δάνειο να πάρω;') && sys[1]?.text === 'ΤΟ ΠΡΟΣΩΠΙΚΟ'
+    sys.length === 4 && sys[0]?.text === knowledgeFor('Τι δάνειο να πάρω;') + siteKnowledge() && sys[1]?.text === 'ΤΟ ΠΡΟΣΩΠΙΚΟ'
       && !!sys[2]?.text.startsWith('ΑΚΙΝΗΤΑ ΓΙΑ ΤΑ ΕΡΓΑΛΕΙΑ') && !!sys[3]?.text.startsWith('ΣΗΜΕΡΑ: '))
   ok(`Νόα (${label}): max_tokens όσο ζήτησε`, providerBody?.max_tokens === 1800, String(providerBody?.max_tokens))
 }

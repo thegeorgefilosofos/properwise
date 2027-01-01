@@ -654,7 +654,7 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
 {
   const p = buildSystemPrompt(id(), 'Διαμέρισμα');
   ok('settings: knows Λογαριασμός page section', /ΛΟΓΑΡΙΑΣΜΟΣ & ΡΥΘΜΙΣΕΙΣ ΕΦΑΡΜΟΓΗΣ/.test(p));
-  ok('settings: five sections named', /«Προφίλ»/.test(p) && /«Συνδρομή»/.test(p) && /«Εμφάνιση και γλώσσα»/.test(p) && /«Ειδοποιήσεις»/.test(p) && /«Δεδομένα και απόρρητο»/.test(p));
+  ok('settings: five sections named', /«Προφίλ»/.test(p) && /«Πακέτο»/.test(p) && !/«Συνδρομή»/.test(p) && /«Εμφάνιση και γλώσσα»/.test(p) && /«Ειδοποιήσεις»/.test(p) && /«Δεδομένα και απόρρητο»/.test(p));
   ok('settings: profile has email + name, billing lives elsewhere',
      /email λογαριασμού/.test(p) && /όνομα ή επωνυμία/.test(p) && /στοιχεία τιμολόγησης[^.]*ΔΕΝ είναι εδώ/.test(p));
   ok('settings: theme/dark → Εμφάνιση και γλώσσα', /θέμα \(φωτεινό\/σκοτεινό\)/.test(p) && /«Εμφάνιση και γλώσσα»/.test(p));
@@ -805,8 +805,8 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   ok('gating: free months cover it', /μήνες χωρίς χρέωση από το Πρόγραμμα πρόσκλησης/.test(p) && /μπορούν να το καλύψουν/.test(p));
   ok('gating: partner comp mentioned', /ιδιότητα Συνεργάτη/.test(p));
 
-  // routing στην ενότητα «Συνδρομή»
-  ok('gating: routes to «Συνδρομή» settings', /ενότητα «Συνδρομή» με \[\[go:settings\]\]/.test(p));
+  // δρομολόγηση στην ενότητα «Πακέτο»
+  ok('gating: routes to «Πακέτο» settings', /ενότητα «Πακέτο» με \[\[go:settings\]\]/.test(p));
 
   // κλειδωμένες καρτέλες / FeatureLock / professional-only
   ok('gating: lock icon + FeatureLock', /λουκέτο/.test(p) && /FeatureLock/.test(p));
