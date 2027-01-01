@@ -176,14 +176,18 @@ export default function E9Facade({ type, address, floor = -1, floorText = '' }: 
 
         <path className="e9f-ground" d="M-400 392H95M295 392h495" />
         <path className="e9f-ground" d="M95 392h200" />
+        {/* Η γραμμή σταματά πίσω από την ετικέτα. */}
+        <clipPath id="e9f-sky"><path d="M-20 22h430v420H-20z" /></clipPath>
         <clipPath id="e9f-roof"><path d="M5 325 19 303h52l14 22z" /></clipPath>
 
         {label && (
           <g className="e9f-tag" key={spot}>
-            <g className="e9f-pin" style={{ transform: `translate(${rx}px,${py}px)` }}>
-              <rect className="e9f-rise e9f-v" x="-.6" y="-1" width="1.2" height="1" style={{ transform: `scale(1,${py - 22})` }} />
-              <rect className="e9f-rise e9f-h" x="-1" y="-.6" width="1" height="1.2" style={{ transform: `scale(${rx - px},1)` }} />
-              <circle className="e9f-rise" r="3.5" style={{ transform: `translate(${px - rx}px,0)` }} />
+            <g clipPath="url(#e9f-sky)">
+              <g className="e9f-pin" style={{ transform: `translate(${rx}px,${py}px)` }}>
+                <rect className="e9f-v" x="-.6" y="-400" width="1.2" height="400" />
+                <rect className="e9f-rise e9f-h" x="-1" y="-.6" width="1" height="1.2" style={{ transform: `scale(${rx - px},1)` }} />
+                <circle className="e9f-rise" r="3.5" style={{ transform: `translate(${px - rx}px,0)` }} />
+              </g>
             </g>
             <g className="e9f-tag-b" style={{ transformOrigin: `${lx}px 28px` }}>
               <rect x={lx - w / 2} y="0" width={w} height="28" rx="8" />
