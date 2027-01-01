@@ -15,6 +15,7 @@ import { topBracketFrom } from '../../../odigos/taxText';
 import { LAW_5246_PDF, LAW_5222_PDF } from '../../../odigos/fek';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
 import { AnswerGrid } from '../../../AnswerTable';
+import { CashRentCalc } from '../../../odigos/enoikio-meso-trapezas/CashRentCalc';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο οδηγός «Ενοίκιο μέσω τράπεζας» στα αγγλικά
@@ -197,6 +198,7 @@ export default function Page() {
   return (
     <GuideShellEn share="en-guide-rent-bank" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`Collecting residential rent through a bank and the ${DEDUCTION} standard deduction in Greek income tax`}
       intro={<>
+        <CashRentCalc lang="en"/>
         <p className="lg-p">{`The rule was passed in 2025 and its start date has been moved twice. For ${Y1} and ${Y2} income, the deduction applies however the rent is collected. This guide explains what changes, what it costs in euros and what to do before it starts.`}</p>
       </>}
       sections={sections}
