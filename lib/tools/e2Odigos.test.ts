@@ -52,5 +52,9 @@ eq(e2Guide({ year: 2026, propType: 'apartment', use: 'own_use', objectiveValue: 
 const later = e2Guide({ year: 2025, propType: 'apartment', use: 'lease', monthly: 500, from: '2026-02-01' });
 eq(later.gross, 0, 'μίσθωση που αρχίζει μετά το έτος: μηδέν ακαθάριστο');
 
+// Έξι μισθώματα από 15/01 έως 14/07: έβγαιναν επτά, επειδή μετρούσαν οι μήνες που αγγίζει.
+for (const [from, to, rents] of [['2026-01-15', '2026-07-14', 6], ['2026-06-15', '2026-12-14', 6], ['2026-03-01', '2026-08-31', 6], ['2026-01-15', '2026-07-15', 6], ['2026-01-15', '2026-07-16', 7], ['2026-03-20', '2027-03-19', 10]] as const)
+  eq(e2Guide({ year: 2026, propType: 'apartment', use: 'lease', monthly: 600, from, to }).gross, 600 * rents, `${from} έως ${to}: ${rents} μισθώματα`);
+
 console.log(`e2Odigos: ${p} ✓ · ${f} ✗`);
 if (f) process.exit(1);

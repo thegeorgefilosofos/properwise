@@ -168,6 +168,8 @@ export const NOA_EVAL_CASES: readonly NoaEvalCase[] = [
   soleCase(34000, { age: 24 }),
   soleCase(23000, { age: 28 }),
   // Νέος επαγγελματίας, πρώτη τριετία: η κλίμακα του NEW_PROFESSIONAL_BRACKETS_2026.
+  // Έως 10.000€ ακαθάριστα ο μισός συντελεστής, πάνω από αυτά η κανονική κλίμακα (άρθρο 29 §2).
+  soleCase(8000, { firstThreeYears: true }),
   soleCase(15000, { firstThreeYears: true }),
 ];
 

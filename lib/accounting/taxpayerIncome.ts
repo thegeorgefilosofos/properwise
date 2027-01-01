@@ -20,7 +20,7 @@ import { isStrBusinessIncome } from '../billing/greekTax'
 import { rentIncomeOf } from '../rent/split'
 import { roundHalfUp } from '../core/money'
 import { readStatus, writeStatus, type PropertyStatus, type StatusRow } from '../property/status'
-import { taxIncomeOf, type TaxIncomeRow } from '../facts/taxIncome'
+import { taxIncomeOf, taxIncomeMonths, type TaxIncomeRow } from '../facts/taxIncome'
 import { ownerShareOfAmount } from '../expenses/sharing'
 import type { RentSource } from '../billing/consolidate'
 
@@ -115,8 +115,10 @@ export function taxpayerRentSources(i: TaxpayerSourcesInput): RentSource[] {
   const business = strBusinessFor({ ...i, props, propertyId: i.current.id })
   const sourceOf = (id: string, status: PropertyStatus, annual: number, shortTerm: boolean, pct: number, viaBank: boolean): RentSource => {
     const strBusiness = business && shortTerm
+    // Μόνο όπου αλλάζει τον φόρο: μετρητά και όχι για σενάριο άλλης μίσθωσης.
+    const months = viaBank || (i.scenario && id === i.current.id) ? undefined : taxIncomeMonths(status, i.income.get(id), i.year, i.today)
     return {
-      id, shortTerm, rentsPaidViaBank: viaBank,
+      id, shortTerm, rentsPaidViaBank: viaBank, ...(months ? { monthWeights: months } : null),
       annualRent: ownerShareOfAmount(strBusiness ? (i.scenario && id === i.current.id ? 0 : longTermPartOf(status, i.income.get(id), i.year, i.today)) : annual, pct),
       ...(strBusiness ? { strBusiness } : null),
     }

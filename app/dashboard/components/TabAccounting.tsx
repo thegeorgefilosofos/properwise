@@ -15,6 +15,7 @@ import E2ReconcileCard from './E2ReconcileCard'
 import { Landmark, Lock, Unlock } from 'lucide-react'
 import { art15ZeroChildren, rentalBracketsForYear, RENTAL_TAX_BRACKETS_2026, bracketsLabelForYear, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, BUSINESS_INCOME_BRACKETS_2026, NEW_PROFESSIONAL_BRACKETS_2026, CORPORATE_TAX_RATE_2026, advanceTaxRate, ADVANCE_TAX_RATE_COMPANY, DIVIDEND_WITHHOLDING_RATE, STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement'
+import { NEW_PROFESSIONAL_GROSS_CAP } from '@/lib/accounting/businessScale'
 import { FEATURE_MIN_PLAN, hasFeature, isTabPurchasable, planAtLeast, requiredPlanForTab } from '@/lib/billing/entitlements'
 import { PLANS } from '@/lib/billing/plans'
 import EnfiaPanel from './EnfiaPanel';
@@ -30,7 +31,7 @@ import { ACCOUNTANT_COPY_LABEL } from './accountantSend'
 import { UNCOLLECTED_RENT_RULE as UNCOLLECTED_RULE } from '@/lib/accounting/dossier'
 import { statusLabel, type StatusRow } from '@/lib/property/status'
 // Το λογιστικό πρόσημο: τυπογραφικό μείον, όχι ενωτικό και ποτέ «−0,00€».
-import { feSigned, fpRate, grDateOf } from '@/lib/core/format'
+import { feSigned, feWhole, fpRate, grDateOf } from '@/lib/core/format'
 import { AppAsOfNote } from './AppAsOfNote'
 import { taxLimitAsOf } from '@/lib/facts/taxLimits'
 import { incomeEntry, type IncomeEntry } from '@/lib/property/visibility'
@@ -568,9 +569,9 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
         // Η ΕΠΙΦΥΛΑΞΗ ΤΗΣ ΕΠΙΧΕΙΡΗΣΗΣ ΜΕΝΕΙ ΟΡΑΤΗ, ΟΧΙ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ: χωρίς αυτήν ο
         // μικρότερος αριθμός διαβάζεται ως οικονομία (αξιολόγηση λογιστή, 20/10/2026).
         warn={businessMode ? X ? X.notIncluded : 'Δεν περιλαμβάνονται: εισφορές ΕΦΚΑ, ΦΠΑ, τήρηση βιβλίων και αμοιβή λογιστή.' : undefined}
-        note={X ? X.kpiNote({ business: businessMode, sole: elpForm==='sole'&&grossIncome>0, basis: X.recorded(year), propertyTaxes: provision.propertyTaxes>0 ? eur(provision.propertyTaxes) : null, enfiaApart: businessMode && enfia>0, incomeTax: provision.annualTaxTotal-provision.propertyTaxes>0 ? eur(provision.annualTaxTotal-provision.propertyTaxes) : null, monthly: year===athensYear() ? null : eur(provision.monthly), overview: !businessMode && year===athensYear() && rentTaxYear && Math.abs(rentTaxYear.tax-(provision.annualTaxTotal-provision.propertyTaxes))>=0.005 ? X.overviewTax(rentTaxYear.income.basis==='received' ? X.received : X.fullYear(year), eur(rentTaxYear.tax), isCoOwned) : null }) : <>
+        note={X ? X.kpiNote({ business: businessMode, sole: elpForm==='sole'&&grossIncome>0&&!firstYears, basis: X.recorded(year), propertyTaxes: provision.propertyTaxes>0 ? eur(provision.propertyTaxes) : null, enfiaApart: businessMode && enfia>0, incomeTax: provision.annualTaxTotal-provision.propertyTaxes>0 ? eur(provision.annualTaxTotal-provision.propertyTaxes) : null, monthly: year===athensYear() ? null : eur(provision.monthly), overview: !businessMode && year===athensYear() && rentTaxYear && Math.abs(rentTaxYear.tax-(provision.annualTaxTotal-provision.propertyTaxes))>=0.005 ? X.overviewTax(rentTaxYear.income.basis==='received' ? X.received : X.fullYear(year), eur(rentTaxYear.tax), isCoOwned) : null }) : <>
           {businessMode && <>
-            {elpForm==='sole'&&grossIncome>0 ? ' Περιλαμβάνεται το ελάχιστο τεκμαρτό εισόδημα του άρθρου 28Α.' : ''}
+            {elpForm==='sole'&&grossIncome>0&&!firstYears ? ' Περιλαμβάνεται το ελάχιστο τεκμαρτό εισόδημα του άρθρου 28Α.' : ''}
             {' Δεν συγκρίνεται με τα ενοίκια ιδιώτη: τη σύγκριση την κάνει ο λογιστής. '}
           </>}
           {`${TAX_BASIS_LABELS.recorded(year)}. `}
@@ -788,7 +789,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           <div style={{ display:'flex', flexDirection:'column', gap:6, justifyContent:'center', paddingLeft:14, borderLeft:'1px solid var(--border-subtle)', minWidth:220 }}>
             <Check checked={firstYears} onChange={updateFirstYears} label={<span style={{ fontWeight:500, color:'var(--text-primary)' }}>{X ? X.newBusiness : 'Νέα επιχείρηση (πρώτη τριετία)'}</span>} align="start" />
             {/* Κρέμασμα κάτω από την ετικέτα: κουτάκι 17 συν το κενό της σειράς. */}
-            <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight:1.5, paddingLeft: 17 + T.sp.sm }}>{X ? X.newBusinessNote(fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100), fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100)) : <>Τα πρώτα 3 έτη δραστηριότητας: 1ο κλιμάκιο {fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100)} (αντί {fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100)}) και προκαταβολή φόρου μειωμένη κατά 50%.</>}</span>
+            <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight:1.5, paddingLeft: 17 + T.sp.sm }}>{X ? X.newBusinessNote(fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100), fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100), eur(NEW_PROFESSIONAL_GROSS_CAP)) : <>Πρώτα 3 έτη: 1ο κλιμάκιο {fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100)} (αντί {fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100)}), ακαθάριστα έως {feWhole(NEW_PROFESSIONAL_GROSS_CAP)}, μισή προκαταβολή, χωρίς ελάχιστο εισόδημα.</>}</span>
           </div>
         </div>
       )}

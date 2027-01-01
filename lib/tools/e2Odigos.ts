@@ -13,6 +13,7 @@
 // στέλνει στον υπολογιστή της βραχυχρόνιας. Οι δαπάνες δεν έχουν στήλη στο Ε2:
 // η τεκμαρτή έκπτωση εφαρμόζεται στην εκκαθάριση και ο οδηγός το εξηγεί.
 // ═══════════════════════════════════════════════════════════════════════════
+import { leaseMonthsOf } from '@/lib/facts/leaseYear';
 import {
   buildE2Row, e2OfficialRows, buildE1Summary, E2_COLUMNS,
   type E2Property, type E2Tenant, type E2Payment, type E1Summary, type E2RowDetail,
@@ -70,14 +71,6 @@ export interface E2Guide {
 
 const iso = (s: string | undefined): string | null => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
 
-/** Οι μήνες (1–12) του έτους μέσα στο διάστημα της μίσθωσης. */
-function monthsInYear(from: string | null, to: string | null, year: number): number[] {
-  const a = from && from > `${year}-01-01` ? Number(from.slice(5, 7)) : 1;
-  const b = to && to < `${year}-12-31` ? Number(to.slice(5, 7)) : 12;
-  if ((from && from > `${year}-12-31`) || (to && to < `${year}-01-01`) || b < a) return [];
-  return Array.from({ length: b - a + 1 }, (_, i) => a + i);
-}
-
 export function e2Guide(i: E2GuideInput): E2Guide {
   const status = i.use === 'lease' ? 'rented' : i.use;
   const property: E2Property = {
@@ -91,7 +84,9 @@ export function e2Guide(i: E2GuideInput): E2Guide {
     id: 't', property_id: 'p', afm: null, monthly_rent: monthly, lease_start: from ?? `${i.year - 1}-01-01`, lease_end: to,
     lease_type: i.leaseCategory === 'commercial' ? 'commercial' : 'residential', lease_category: i.leaseCategory ?? null, full_name: null, status: 'active',
   }] : [];
-  const months = i.use === 'lease' ? monthsInYear(from, to, i.year) : [];
+  const months = i.use === 'lease' ? leaseMonthsOf({ monthly, start: from, end: to }, i.year) : [];
+  // ΜΙΣΘΩΤΙΚΟΙ ΜΗΝΕΣ, όπως στην εφαρμογή: μίσθωση από 15/01 έως 14/07 έχει έξι μισθώματα,
+  // όχι επτά. Μετρούσαν οι μήνες που άγγιζε και τα 3.600€ έβγαιναν 4.200€.
   // Κάθε μήνας της μίσθωσης εισπράχθηκε: τα ανείσπρακτα (στ. 16) θέλουν
   // στοιχεία που ο δημόσιος οδηγός δεν ζητά και τα κρίνει ο λογιστής.
   const payments: E2Payment[] = months.map(m => ({

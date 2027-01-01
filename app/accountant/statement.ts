@@ -17,7 +17,7 @@
 import { declarableGrossOrTotal, needsAmountReview, amountBasis, AMOUNT_BASIS_LABELS, collectedLevy, platformFee } from '@/lib/clients/stayAmounts';
 import { yearShare, nightsSplit } from '@/lib/tax/shortTermTax';
 import { collectionModeFromCounts, type RentCollectionMode } from '@/lib/tax/rentCollectionMode';
-import { bankReceiptMatters, presumptiveDeductionRateForYear, PRESUMPTIVE_LAW } from '@/lib/billing/consolidate';
+import { bankReceiptMatters, presumptiveDeductionRateForYear, presumptiveSplit, PRESUMPTIVE_LAW } from '@/lib/billing/consolidate';
 import { rentalIncomeTax, rentalBracketsForYear, bankReceiptPenaltyShare, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT, bracketsLabelForYear, isStrBusinessIncome } from '@/lib/billing/greekTax';
 import { STR_BUSINESS_LABELS } from '@/lib/facts/strBusiness';
 import { asOfLine } from '@/lib/facts/prices';
@@ -237,9 +237,10 @@ export function indicativeTax(lines: readonly PropertyLine[], year: number): Ind
       viaBank = !!m && m.basis !== 'unknown' && m.viaBank;
       if (!viaBank) withoutDeduction.push({ name: l.p.name, why: modeWhy(m) });
     }
-    taxable += share * (1 - presumptiveDeductionRateForYear(year, viaBank));
+    // Στρογγύλευση ανά ακίνητο, όπως η Λογιστική του ιδιοκτήτη (presumptiveSplit).
+    taxable = cents(taxable + presumptiveSplit(share, presumptiveDeductionRateForYear(year, viaBank)).taxable);
   }
-  return { tax: rentalIncomeTax(taxable, rentalBracketsForYear(year)), taxable, bankMatters, withoutDeduction, strBusiness };
+  return { tax: cents(rentalIncomeTax(taxable, rentalBracketsForYear(year))), taxable, bankMatters, withoutDeduction, strBusiness };
 }
 
 /** Η φράση για την έκπτωση κάτω από τον φόρο. Μία, δοκιμασμένη. */

@@ -85,7 +85,7 @@ import {
   tenantFieldCtx,
   filledTenantIds,
 } from './TabTenantParts';
-import { days, plural } from '@/lib/core/greek';
+import { days, plural, parseAmount } from '@/lib/core/greek';
 import { instalmentsPaid, instalmentsOverdue } from '@/lib/ui/countWords';
 import { STATUS_LABEL } from '@/lib/core/status';
 import { useLoad } from '@/app/hooks/useLoad';
@@ -446,7 +446,10 @@ export function LegalTaxView({ tenant, propertyCount, rentTax }:{ tenant:Tenant;
   // προϋπόθεση της τράπεζας ισχύει για μισθώματα από 1.7.2027. Ο συντελεστής
   // βγαίνει πλέον από τη χρήση (2027: μισή χρονιά, 2028 και μετά: ολόκληρη).
   const cashMatters=bankReceiptMatters(taxYear);
-  const deductionRate=presumptiveDeductionRateForYear(taxYear,viaBank);
+  // Ο ΣΥΝΤΕΛΕΣΤΗΣ ΕΙΝΑΙ ΑΥΤΟΣ ΠΟΥ ΧΡΕΩΘΗΚΕ: με μετρητά το 2027 εξαρτάται από τους μήνες
+  // της μίσθωσης (taxIncomeMonths), όχι πάντα από τη μισή χρονιά.
+  const ownLine=rentTax?.consolidated?.perProperty?.find(p=>p.id===tenant.property_id&&p.annualRent>0);
+  const deductionRate=ownLine?Math.round((1-ownLine.taxableIncome/ownLine.annualRent)*10000)/10000:presumptiveDeductionRateForYear(taxYear,viaBank);
   const taxable=annualRent*(1-deductionRate);
   const ratePct=fp(deductionRate*100);
   const tax=rentTax?.tax??0;
@@ -833,7 +836,8 @@ export function MaintenanceView({ tenant, propertyId, userId, requests, others, 
   // Ολοκλήρωση εργασίας: σημειώνεται «done» και, αν δοθεί κόστος, καταχωρείται
   // δαπάνη ώστε να μπει αυτόματα στη λογιστική εικόνα του ακινήτου.
   const completeWithCost=async(m:MaintenanceReq)=>{
-    const cost=parseFloat(String(doneCost).replace(',','.'));
+    // Ελεύθερο κείμενο: «1.234,56» διαβαζόταν 1,23€ και έτσι γραφόταν η δαπάνη.
+    const cost=parseAmount(doneCost)??NaN;
     setBusy(true);
     // ΔΥΟ ΓΡΑΨΙΜΑΤΑ ΚΑΙ ΤΟ ΔΕΥΤΕΡΟ ΕΞΑΡΤΑΤΑΙ ΑΠΟ ΤΟ ΠΡΩΤΟ. Αν το αίτημα δεν
     // έκλεισε, η δαπάνη δεν πρέπει να μπει: θα έμενε κόστος επισκευής χωρίς

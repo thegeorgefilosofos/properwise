@@ -237,7 +237,7 @@ const TAX_EN = {
   distributionLabel: 'Profit distribution as a percentage',
   dividendNote: (rate: string) => `Dividends are taxed a further ${rate}.`,
   newBusiness: 'New business (first three years)',
-  newBusinessNote: (first: string, usual: string) => `The first 3 years of activity: first bracket ${first} (instead of ${usual}) and the advance tax payment cut by 50%.`,
+  newBusinessNote: (first: string, usual: string, cap: string) => `The first 3 years of activity: first bracket ${first} (instead of ${usual}) with gross income up to ${cap} a year, no minimum presumed income and the advance tax payment cut by 50%.`,
   recon: 'Rent reconciliation',
   details: 'Details',
   stripNone: 'no installment',

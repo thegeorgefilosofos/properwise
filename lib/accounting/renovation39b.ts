@@ -131,7 +131,9 @@ export function renovationCredit(i: {
   const eligible = cents(services + materialsCounted);
   const cap = renovationCap(i.ownershipPct);
   const total = Math.min(eligible, cap);
-  const perYear = cents(total / RENO_39B_YEARS);
+  // Σε ποσό λίγων λεπτών η στρογγύλευση προς τα πάνω άφηνε αρνητική την τελευταία δόση.
+  const even = cents(total / RENO_39B_YEARS);
+  const perYear = even * (RENO_39B_YEARS - 1) > total ? Math.floor(total / RENO_39B_YEARS * 100) / 100 : even;
   const shares = Array.from({ length: RENO_39B_YEARS }, (_, k) =>
     k < RENO_39B_YEARS - 1 ? perYear : cents(total - perYear * (RENO_39B_YEARS - 1)));
   if (!i.yearTaxes) return { materialsCounted, eligible, cap, total, perYear, shares };

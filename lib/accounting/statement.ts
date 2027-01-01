@@ -17,13 +17,14 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import {
-  rentalIncomeTax, art15Brackets, advanceTaxRate, CORPORATE_TAX_RATE_2026,
+  rentalIncomeTax, advanceTaxRate, CORPORATE_TAX_RATE_2026,
   DIVIDEND_WITHHOLDING_RATE, type TaxBracket,
 } from '@/lib/billing/greekTax'
 import { fp } from '@/lib/core/format'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive'
-import { roundHalfUp } from '../core/money';
+import { roundHalfUp, allocateCents } from '../core/money';
 import { netAfterTax } from './net'
+import { soleBrackets } from './businessScale'
 import { NET_LABELS } from '../facts/labels'
 import { STR_BUSINESS_LABELS } from '../facts/strBusiness'
 
@@ -228,7 +229,7 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
     // επαγγελματίες πρώτης τριετίας και ανά εξαρτώμενα τέκνα)· νομικό πρόσωπο → σταθερό 22%.
     incomeTax = company
       ? cents(taxable * Math.max(0, input.businessTaxRate ?? CORPORATE_TAX_RATE_2026))
-      : cents(rentalIncomeTax(taxable, art15Brackets({ taxYear: input.taxYear, age: input.taxpayerAge, firstThreeYears: input.firstThreeYears, dependentChildren: input.dependentChildren })))
+      : cents(rentalIncomeTax(taxable, soleBrackets({ taxYear: input.taxYear, age: input.taxpayerAge, firstThreeYears: input.firstThreeYears, dependentChildren: input.dependentChildren, gross })))
   }
   else incomeTax = cents(rentalIncomeTax(taxable, input.brackets))
   const effRate = gross > 0 ? incomeTax / gross : 0
@@ -253,10 +254,12 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   // «Ταμειακό υπόλοιπο» σαν εισπραγμένος: 714,85€ αντί για 264,85€ στον πάγκο.
   const notYetDue = Math.max(0, cents(pos(input.uncashedIncome ?? uncollected) - uncollected))
 
-  // Καθαρό αποτέλεσμα: για επιχείρηση = φορολογητέο − φόρος (− φόρος μερισμάτων στη
+  // Καθαρό αποτέλεσμα: για επιχείρηση = έσοδα − δαπάνες − φόρος (− φόρος μερισμάτων στη
   // διανομή)· για φυσικό πρόσωπο = μεικτά − φόρος (η τεκμαρτή έκπτωση είναι
   // φορολογική παραδοχή, ΟΧΙ πραγματική δαπάνη).
-  const netProfit = business ? cents(businessBase - incomeTax - dividendTax) : cents(gross - incomeTax)
+  // Η ΖΗΜΙΑ ΔΕΝ ΕΙΝΑΙ ΜΗΔΕΝ. Η φορολογική βάση σταματά στο μηδέν, το αποτέλεσμα όχι: με
+  // έσοδα 5.000€ και έξοδα 9.000€ η γραμμή έγραφε 0,00€ αντί για −4.000,00€.
+  const netProfit = business ? cents(gross - itemized - depreciation - interest - ekfa - incomeTax - dividendTax) : cents(gross - incomeTax)
 
   // Ταμείο: αφαιρούμε ΕΦΚΑ, φόρο μερισμάτων και τα ανείσπρακτα (φορολογούνται/
   // διανέμονται αλλά δεν μπήκαν στο ταμείο). Οι αποσβέσεις ΔΕΝ είναι ταμειακή εκροή.
@@ -385,10 +388,11 @@ export function consolidateIndividual(
   const effRate = totalGross > 0 ? totalIncomeTax / totalGross : 0
 
   // Επιμερισμός του συνολικού φόρου ανά ακίνητο κατ' αναλογία φορολογητέου.
-  const perProperty = statements.map(x => ({
+  const shares = allocateCents(totalIncomeTax, statements.map(x => x.statement.taxableIncome))
+  const perProperty = statements.map((x, i) => ({
     id: x.id,
     statement: x.statement,
-    taxShare: totalTaxable > 0 ? cents(totalIncomeTax * (x.statement.taxableIncome / totalTaxable)) : 0,
+    taxShare: shares[i],
   }))
 
   // ΙΔΙΟΣ ΟΡΙΣΜΟΣ ΜΕ ΤΟ ΑΝΑ ΑΚΙΝΗΤΟ. Εδώ γραφόταν `φορολογητέο − φόρος`, ενώ το

@@ -31,7 +31,7 @@
 import {
   rentalIncomeTax, climateLevyForNights, municipalAccommodationTax,
 } from '@/lib/billing/greekTax';
-import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
+import { PRESUMPTIVE_DEDUCTION_RATE, presumptiveSplit } from '@/lib/billing/presumptive';
 import { roundHalfUp } from '../core/money';
 import { parseAmount } from '@/lib/core/greek';
 
@@ -146,9 +146,9 @@ export function spreadNights(nights: number, season: SeasonSpread = 'even'): num
 /** Η μακροχρόνια πλευρά: ακαθάριστο, τεκμαρτή έκπτωση, φόρος, καθαρά. */
 export function longTermSide(monthlyRent: number): LongSide {
   const gross = cents(pos(monthlyRent) * 12);
-  const taxable = gross * (1 - PRESUMPTIVE_DEDUCTION_RATE);
+  const { deduction, taxable } = presumptiveSplit(gross, PRESUMPTIVE_DEDUCTION_RATE);
   const tax = cents(rentalIncomeTax(taxable));
-  return { gross, deduction: cents(gross - taxable), taxable: cents(taxable), tax, net: cents(gross - tax) };
+  return { gross, deduction, taxable, tax, net: cents(gross - tax) };
 }
 
 /**
@@ -181,7 +181,7 @@ export function shortTermSide(i: ShortVsLongInput, occupancyPct = i.occupancyPct
   const gross = cents(nights * price);
   const levy = cents(climateLevyForNights(spreadNights(nights, i.season), i.sqm, i.isHouse));
   const guestTotal = cents(gross + levy);
-  const taxable = gross * (1 - PRESUMPTIVE_DEDUCTION_RATE);
+  const { deduction, taxable } = presumptiveSplit(gross, PRESUMPTIVE_DEDUCTION_RATE);
   const tax = cents(rentalIncomeTax(taxable));
   // Η προμήθεια υπολογίζεται στο ΚΑΤΑΛΥΜΑ, όχι στο σύνολο που πλήρωσε ο
   // επισκέπτης: οι πλατφόρμες κρατούν ποσοστό επί της τιμής διαμονής, όχι επί
@@ -194,7 +194,7 @@ export function shortTermSide(i: ShortVsLongInput, occupancyPct = i.occupancyPct
   const municipalTax = municipalAccommodationTax(gross, { individual: true, propertyCount: 1 });
   return {
     nights, guestTotal, levy, gross,
-    deduction: cents(gross - taxable), taxable: cents(taxable), tax,
+    deduction, taxable, tax,
     municipalTax, platformFee, running,
     net: cents(gross - tax - municipalTax - platformFee - running),
   };
