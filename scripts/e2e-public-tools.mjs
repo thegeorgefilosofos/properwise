@@ -282,8 +282,10 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   const YEAR = /ΤΟΝ ΧΡΟΝΟ\s*\n\s*([\d.,]+)\s*€/
   const STALE = 'Οι τιμές μπορεί να έχουν αλλάξει'
   const text = async p => p.locator('body').innerText().then(plain)
-  const rowAmounts = async p => (await p.locator('li.tariff-row').allInnerTexts())
-    .map(t => { const m = plain(t).match(/([\d.,]+)€\s*\n\s*([\d.,]+)€ τον χρόνο/); return m ? [num(m[1]), num(m[2])] : null })
+  // Ο χρόνος και τα υπόλοιπα είναι μέσα στη σειρά (<details>): ανοίγουν πρώτα.
+  const rowAmounts = async p => (await p.locator('li.tariff-row details').evaluateAll(ds => { for (const d of ds) d.open = true }),
+    await p.locator('li.tariff-row').allInnerTexts())
+    .map(t => { const m = plain(t).match(/([\d.,]+)€[\s\S]*?([\d.,]+)€ τον χρόνο/); return m ? [num(m[1]), num(m[2])] : null })
     .filter(Boolean)
 
   const ctx = await b.newContext({ viewport:{width:1280,height:1100}, locale:'el-GR' })
@@ -293,7 +295,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   // εφαρμογή: «Τελευταία ενημέρωση: 05/10/2026. Πηγή: ΡΑΑΕΥ, energycost.gr» (ηη/μμ/εεεε, `grDate`).
   ok('ρεύμα: λέει πότε ελέγχθηκαν οι τιμές', /Τελευταία ενημέρωση: \d{2}\/\d{2}\/\d{4}/.test(t0))
   ok('ρεύμα: λέει την πηγή των τιμών', /Πηγή: ΡΑΑΕΥ, energycost\.gr/.test(t0))
-  ok('ρεύμα: λέει τον μήνα των τιμών', /Τιμές \S+ \d{4}, εκτός όπου γράφεται άλλος μήνας/.test(t0))
+  ok('ρεύμα: λέει τον μήνα των τιμών', /Τιμές \S+ \d{4}, εκτός όπου γράφεται άλλος μήνας/.test(plain(await p.locator('.po-tool-note details').first().textContent())))
   const stale = t0.includes(STALE)
   if (stale) {
     // Ο κατάλογος έχει ήδη παλιώσει τη μέρα που τρέχει ο έλεγχος: ισχύει η
@@ -345,7 +347,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   const ts = await text(lp)
   ok('ρεύμα, παλιός κατάλογος: λέει ότι οι τιμές μπορεί να άλλαξαν', ts.includes(STALE))
   ok('ρεύμα, παλιός κατάλογος: δεν ονομάζει φθηνότερο', !HERO.test(fold(ts)) && !ts.includes('από το φθηνότερο'))
-  const ranks = await lp.locator('li.tariff-row > span:first-child').allInnerTexts()
+  const ranks = await lp.locator('li.tariff-row .tariff-rank').allInnerTexts()
   ok('ρεύμα, παλιός κατάλογος: καμία γραμμή με θέση', ranks.length > 0 && ranks.every(x => x.trim() === ''))
   ok('ρεύμα, παλιός κατάλογος: σύνδεσμος προς τη ΡΑΑΕΥ', await lp.locator('a[href*="gov.gr"]').count() > 0)
   await late.close()

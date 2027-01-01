@@ -9,6 +9,7 @@ import * as settings from '@/lib/data/settings';
 import { NumberInput, CustomSelect, ToggleField, DatePicker } from './UIComponents';
 import { useBillsSettings } from './BillsSettings';
 import { T, fe, fn, fd, feRate, Skeleton, histInputStyle, ABSENT_SHORT, fixedCols, Btn, Segmented } from '@/components/Theme';
+import { TariffRow } from '@/components/TariffRow';
 import { CONTRACT_LABEL } from '@/lib/contracts/overview';
 import { monthlyCost, compareTariffs, estimateUsage, exceedsFlatAllowance, type Tariff, type Usage } from '@/lib/energy/tariff';
 import { PROVIDERS, COMPARABLE_TARIFFS, FLAT_WITHOUT_ALLOWANCE, BADGE_MEANING, TARIFFS_VERIFIED, TARIFFS_MAX_AGE_DAYS, CATALOGUE_MONTH_GEN, PRICES_SOURCE, PRICES_UPDATED_LINE, priceMonthNote, conditionNote } from '@/lib/energy/catalogue';
@@ -693,7 +694,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
                 γραμμές από τις εκατό. Τώρα ο υπότιτλος λέει τον πραγματικό
                 αριθμό και η κατάταξη έχει κουμπί για τα υπόλοιπα. */}
             {secHdr('Κατάταξη Τιμολογίων',
-              `${allTariffs.length} τιμολόγια για ${fn(kwh)} κιλοβατώρες τον μήνα, τιμές ${CATALOGUE_MONTH_GEN} εκτός όπου γράφεται άλλος μήνας`)}
+              `${allTariffs.length} τιμολόγια για ${fn(kwh)} κιλοβατώρες τον μήνα`)}
             <Segmented label="Τύπος παροχής" value={segmentFilter} onChange={setSegmentFilter}
               options={[{ value: 'residential', label: 'Οικιακό' }, { value: 'business', label: 'Επιχειρηματικό' }]} />
           </div>
@@ -778,15 +779,14 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
 
               // Η ΔΙΑΦΟΡΑ ΓΡΑΜΜΕΝΗ ΜΕ ΛΕΞΕΙΣ, ΟΧΙ ΜΕ ΠΡΟΣΗΜΟ. Το «+2,10€» δίπλα
               // σε «−3,40€» απαιτεί από τον αναγνώστη να θυμάται ως προς τι
-              // μετριέται. Και τα τρία «—» της παλιάς στήλης (τρέχον, μηδενική
-              // διαφορά, δυναμικό) έλεγαν τρία διαφορετικά πράγματα με το ίδιο
-              // σύμβολο, που είναι ακριβώς ο λόγος που η παύλα δεν είναι τιμή.
-              const relative = !t.priced ? 'Γράψε τον λογαριασμό για να μπει στη σύγκριση'
-                : isCur ? 'Το τιμολόγιό σου'
-                : !t.thisMonth ? 'Τιμή άλλου μήνα, εκτός σειράς'
-                : t.diff === 0 ? 'Ίδιο με το τρέχον'
-                : t.diff < 0 ? `${fe(-t.diff)} λιγότερα τον μήνα`
-                : `${fe(t.diff)} περισσότερα τον μήνα`;
+              // μετριέται. Σύντομα στη σειρά, ολόκληρα μόλις ανοίξει.
+              const relative = !t.priced || (!isCur && !t.thisMonth) ? 'Εκτός σειράς'
+                : isCur ? 'Το δικό σου'
+                : t.diff === 0 ? 'Ίδιο ποσό'
+                : t.diff < 0 ? `${fe(-t.diff)} λιγότερα`
+                : `${fe(t.diff)} περισσότερα`;
+              if (!t.priced) facts.unshift('Γράψε τον λογαριασμό για να μπει στη σύγκριση');
+              else if (!isCur && !t.thisMonth) facts.unshift('Τιμή άλλου μήνα, εκτός σειράς');
 
               // Όταν η δική του σειρά έρχεται μετά από κενό, το κενό λέγεται.
               const gap = !showAllTariffs && isCur && rank > RANK_VISIBLE;
@@ -805,46 +805,11 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
                   }}>
                     {/* Οσα δεν έχουν τιμή δεν έχουν και θέση: ένας αριθμός
                         κατάταξης δίπλα τους θα έλεγε ότι μετρήθηκαν. */}
-                    <div style={{ fontSize: 'var(--fs-xs)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-tertiary)', minWidth: 18, textAlign: 'right' as const }}>
-                      {t.priced && t.thisMonth ? rank : ''}
-                    </div>
-
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>
-                        {/* Ο πάροχος γίνεται σύνδεσμος στη σελίδα του: η τελευταία
-                            γραμμή της οθόνης ζητά επιβεβαίωση της τιμής πριν την
-                            υπογραφή και τώρα υπάρχει από πού. */}
-                        <a href={t.providerUrl} target="_blank" rel="noopener noreferrer" className="po-tap-inline"
-                          title={`Οι τιμές του παρόχου ${t.providerLabel}, στη σελίδα του`}
-                          style={{ color: 'inherit', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>
-                          {t.providerLabel}
-                        </a>
-                        <span style={{ color: 'var(--text-secondary)', fontWeight: 400 }}>{' '}{t.name}</span>
-                        {isCur && (
-                          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--accent)', marginLeft: 8, fontWeight: 700, letterSpacing: '0.06em' }}>ΤΡΕΧΟΝ</span>
-                        )}
-                        {canRank && !isCur && isBest && (
-                          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-primary)', marginLeft: 8, fontWeight: 700, letterSpacing: '0.06em' }}>ΚΑΛΥΤΕΡΟ</span>
-                        )}
-                      </div>
-                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>
-                        <span title={BADGE_MEANING[t.badge]} style={{ color: 'var(--text-secondary)', fontWeight: 700, letterSpacing: '0.05em' }}>{t.badge}</span>
-                        {' · '}{facts.join(' · ')}
-                      </div>
-                    </div>
-
-                    <div style={{ textAlign: 'right' as const }}>
-                      <div style={{
-                        fontSize: 15, fontWeight: canRank && isBest ? 700 : 600,
-                        fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums',
-                        color: isCur ? 'var(--accent)' : 'var(--text-primary)', lineHeight: 1.2,
-                      }}>
-                        {t.priced ? fe(t.monthly) : 'Χωρίς τιμή'}
-                      </div>
-                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' as const }}>
-                        {relative}
-                      </div>
-                    </div>
+                    <TariffRow rank={t.priced && t.thisMonth ? rank : null} provider={t.providerLabel} name={t.name}
+                      tag={isCur ? 'ΤΡΕΧΟΝ' : canRank && isBest ? 'ΚΑΛΥΤΕΡΟ' : undefined} current={isCur} best={canRank && isBest}
+                      amount={t.priced ? fe(t.monthly) : 'Χωρίς τιμή'} under={relative}
+                      facts={[BADGE_MEANING[t.badge] ? `${t.badge}: ${BADGE_MEANING[t.badge]}` : t.badge, ...facts]}
+                      link={{ href: t.providerUrl, title: `Οι τιμές του παρόχου ${t.providerLabel}, στη σελίδα του`, text: 'Σελίδα του παρόχου' }}/>
                   </div>
                 </div>
               );

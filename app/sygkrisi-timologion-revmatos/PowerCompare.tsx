@@ -15,7 +15,7 @@
 // φορτώσει η σελίδα.
 // ═══════════════════════════════════════════════════════════════════════════
 import { bindRefs } from '@/lib/core/hyphenate';
-import { Fragment, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useId, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { T, fdLong } from '@/components/tokens';
 import { Btn } from '@/components/Theme';
 import { feRate as feRateEl, fn as fnEl, fmtFor } from '@/lib/core/format';
@@ -31,6 +31,7 @@ import { RAAEY_COMPARE, RAAEY_NAME } from '@/lib/energy/freshness';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
 import { ToolNumField, ToolFields, ToolHero, ToolSeg } from '@/app/ToolParts';
 import { ToolSelect } from '@/app/ToolSelect';
+import { TariffRow } from '@/components/TariffRow';
 import LiveResult from '@/components/LiveResult';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
@@ -161,15 +162,10 @@ export function PowerCompare({ serverToday, cta }: {
       }}>
         {/* ΜΙΑ ΗΜΕΡΟΜΗΝΙΑ ΠΑΝΩ ΑΠΟ ΚΑΘΕ ΑΡΙΘΜΟ. Χωρίς αυτήν, μια τιμή που ήταν
             σωστή τον Αύγουστο διαβάζεται ως σωστή και τον Δεκέμβριο. */}
-        {en ? <p style={{ margin: '0 0 16px', fontSize: 13, lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-          <strong style={{ color: 'var(--text-primary)' }}>{E.updated}</strong>. {E.source}{E.catalogue(r.fresh.canRank)}
-          {r.recommend && E.rankUntil(date(r.rankUntil))}{oldMonth && E.newMonth}
-        </p> : <p style={{ margin: '0 0 16px', fontSize: 13, lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-          <strong style={{ color: 'var(--text-primary)' }}>{PRICES_UPDATED_LINE}</strong>. Πηγή: {PRICES_SOURCE}.
-          Τιμές {CATALOGUE_MONTH_GEN}, εκτός όπου γράφεται άλλος μήνας{r.fresh.canRank ? '· μόνο αυτές μπαίνουν στη σειρά.' : '.'}
-          {r.recommend && <> Η σειρά ισχύει έως τις {fdLong(r.rankUntil)}· μετά, αν δεν ενημερωθούν οι τιμές, ο πίνακας μένει ενδεικτικός.</>}
-          {oldMonth && ' Τα πράσινα αλλάζουν κάθε 1η του μήνα: οι νέες τιμές μπαίνουν τις πρώτες ημέρες του.'}
-        </p>}
+        <p style={{ margin: '0 0 16px', fontSize: 13, lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+          {en ? <>{E.updated}. {E.source}{oldMonth && E.newMonth}</>
+            : <>{PRICES_UPDATED_LINE}. Πηγή: {PRICES_SOURCE}.{oldMonth && ` Τιμές ${CATALOGUE_MONTH_GEN}: οι νέες μπαίνουν τις πρώτες ημέρες του μήνα.`}</>}
+        </p>
 
         {!hasUsage ? (
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
@@ -179,7 +175,7 @@ export function PowerCompare({ serverToday, cta }: {
           <>
             <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
               {en ? E.noneRanked(kwhLine) : <>Σε αυτό το είδος κανένα τιμολόγιο δεν μπαίνει σε σειρά για {kwhLine}. Ο λόγος
-              γράφεται κάτω από το καθένα.</>}
+              γράφεται μέσα στο καθένα.</>}
             </p>
             <LiveResult say={en ? E.sayNone : 'Κανένα τιμολόγιο αυτού του είδους δεν μπαίνει σε σειρά.'}/>
           </>
@@ -192,7 +188,9 @@ export function PowerCompare({ serverToday, cta }: {
               secondary={[{ label: en ? E.perYearShort : 'Τον χρόνο', value: fe(best.annual ?? 0) }]}/>
             <p style={{ margin: '12px 0 0', fontSize: 14, lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
               <strong style={{ color: 'var(--text-primary)' }}>{providerName(best)} {best.t.name}</strong>
-              {en ? <>{E.forUsage(kwhLine)}{E.meaning(best.t.badge)}.</> : <>{' '}για {kwhLine}. {BADGE_MEANING[best.t.badge] ?? ''}.</>}
+              <br/>
+              {en ? E.meaning(best.t.badge) : BADGE_MEANING[best.t.badge] ?? ''}.
+              {conditionNote(best.t) && (en ? E.withTerms : ' Η τιμή έχει όρους.')}
             </p>
             <LiveResult say={en ? E.sayBest(fe(best.monthly), `${providerName(best)} ${best.t.name}`, fe(best.annual ?? 0)) : `Φθηνότερο τον μήνα ${fe(best.monthly)}, με ${best.t.providerLabel} ${best.t.name}. Τον χρόνο ${fe(best.annual ?? 0)}.`}/>
           </>
@@ -231,13 +229,11 @@ export function PowerCompare({ serverToday, cta }: {
           <>
             <div style={{ height: 1, background: 'var(--border-subtle)', margin: '20px 0 8px' }}/>
             <p style={{ margin: '0 0 4px', fontSize: 13, color: 'var(--text-tertiary)' }}>
-              {en ? E.count(r.rows.length, kwhLine, r.recommend) : <>{r.rows.length} τιμολόγια για {kwhLine}
-              {r.recommend ? ', με σειρά από το φθηνότερο.' : ', αλφαβητικά κατά πάροχο.'}</>}
+              {en ? E.count(r.rows.length, r.recommend) : <>{r.rows.length} τιμολόγια{r.recommend ? ', από το φθηνότερο' : ', αλφαβητικά κατά πάροχο'}</>}
             </p>
-            {/* ΜΙΑ ΓΡΑΜΜΗ ΑΝΑ ΤΙΜΟΛΟΓΙΟ, ΤΟ ΠΟΣΟ ΔΕΞΙΑ. Ιδια διάταξη με την
-                κατάταξη του πίνακα ελέγχου (`.tariff-row`): στο κινητό οι δύο
-                στήλες στοιβάζονται και καμία πληροφορία δεν κρύβεται πίσω από
-                οριζόντια κύλιση. */}
+            {/* ΔΥΟ ΓΡΑΜΜΕΣ ΑΝΑ ΤΙΜΟΛΟΓΙΟ, ΤΑ ΥΠΟΛΟΙΠΑ ΜΕ ΠΑΤΗΜΑ: components/TariffRow.tsx,
+                κοινή με την καρτέλα «Ρεύμα». Ο σύνδεσμος του παρόχου είναι μέσα στη
+                σειρά του, αντί για έντεκα ονόματα στη σειρά κάτω από τη λίστα. */}
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {shown.map((x, i) => (
                 <li key={x.t.id} className="tariff-row" style={{
@@ -245,67 +241,21 @@ export function PowerCompare({ serverToday, cta }: {
                   background: x.rank === 1 ? 'var(--bg-elevated)' : 'transparent',
                   borderRadius: x.rank === 1 ? T.radius.inner : 0,
                 }}>
-                  <span style={{ fontSize: 12, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums',
-                    color: 'var(--text-tertiary)', minWidth: 18, textAlign: 'right' }}>
-                    {x.rank ?? ''}
-                  </span>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {providerName(x)}
-                      <span style={{ color: 'var(--text-secondary)', fontWeight: 400 }}>{' '}{x.t.name}</span>
-                    </div>
-                    {/* ΚΑΜΙΑ ΤΕΛΕΙΑ ΣΤΗΝ ΑΚΡΗ ΓΡΑΜΜΗΣ (16/12/2026, `.po-dots`): κάθε
-                        στοιχείο ολόκληρο, η τελεία του στο κενό αριστερά του. Ηταν
-                        ένα κείμενο με « · » και στα 320 έως 1024 η τελεία έπεφτε
-                        στην αρχή ή στο τέλος της γραμμής. */}
-                    <div className="po-dots" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4, lineHeight: 1.5 }}>
-                      <span>
-                        <span title={en ? E.meaning(x.t.badge) : BADGE_MEANING[x.t.badge]} style={{ color: 'var(--text-secondary)', fontWeight: 700, letterSpacing: '0.05em' }}>{en ? E.badge(x.t.badge) : x.t.badge}</span>
-                        {(en ? E.facts(x.t, ebill) : facts(x.t, ebill)).map(part => <span key={part}>{en ? part : bindRefs(part)}</span>)}
-                      </span>
-                    </div>
-                    {x.unranked && (
-                      <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.5 }}>
-                        {en ? E.unranked(x.unranked) : UNRANKED_WHY[x.unranked]}.
-                      </div>
-                    )}
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 15, fontWeight: x.rank === 1 ? 700 : 600, fontFamily: T.font.num,
-                      fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)', lineHeight: 1.2 }}>
-                      {x.monthly !== null ? fe(x.monthly) : (en ? E.noAmount : 'Χωρίς ποσό')}
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4, fontFamily: T.font.num,
-                      fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                      {x.annual !== null ? (en ? E.perYearOf(fe(x.annual)) : `${fe(x.annual)} τον χρόνο`) : (en ? E.outOfRank : 'Εκτός σειράς')}
-                    </div>
-                  </div>
+                  <TariffRow rank={x.rank} provider={providerName(x)} name={x.t.name} best={x.rank === 1}
+                    amount={x.monthly !== null ? fe(x.monthly) : (en ? E.noAmount : 'Χωρίς ποσό')}
+                    under={x.unranked ? (en ? E.outOfRank : 'Εκτός σειράς')
+                      : <span title={en ? E.meaning(x.t.badge) : BADGE_MEANING[x.t.badge]}>{en ? E.badge(x.t.badge) : x.t.badge}</span>}
+                    facts={[
+                      ...(x.unranked ? [`${en ? E.unranked(x.unranked) : UNRANKED_WHY[x.unranked]}.`] : []),
+                      ...(x.annual !== null ? [en ? E.perYearOf(fe(x.annual)) : `${fe(x.annual)} τον χρόνο`] : []),
+                      en ? E.meaning(x.t.badge) : BADGE_MEANING[x.t.badge],
+                      ...(en ? E.facts(x.t, ebill) : facts(x.t, ebill).map(part => bindRefs(part))),
+                    ].filter(Boolean)}
+                    link={{ href: x.t.providerUrl, title: en ? E.providerTitle(providerName(x)) : `Οι τιμές του παρόχου ${x.t.providerLabel}, στη σελίδα του`,
+                      text: en ? E.providerPage : 'Σελίδα του παρόχου' }}/>
                 </li>
               ))}
             </ul>
-            {/* ΟΙ ΣΕΛΙΔΕΣ ΤΩΝ ΠΑΡΟΧΩΝ ΣΕ ΜΙΑ ΠΡΟΤΑΣΗ, ΟΧΙ ΣΕ ΚΑΘΕ ΓΡΑΜΜΗ. Ενας
-                σύνδεσμος ανά γραμμή ήταν στόχος αφής 20 εικονοστοιχείων μέσα σε
-                πυκνή λίστα (scripts/e2e-mobile.mjs): το δάχτυλο έπεφτε στον
-                γείτονα. Μέσα σε πρόταση ο σύνδεσμος είναι κείμενο που διαβάζεται
-                και η οδηγία «επιβεβαίωσε στον πάροχο» έχει από πού.
-
-                ΚΑΙ ΣΤΗΝ ΑΦΗ, 44 ΑΝΤΙ ΓΙΑ 16 (έλεγχος 27/10/2026). Μέσα στην πρόταση
-                κάθε όνομα παρόχου ήταν στόχος 16 εικονοστοιχείων ύψος (ΔΕΗ 27×16)
-                σε γραμμές των 22: έντεκα σύνδεσμοι στη σειρά. Με `po-tap` κάθε
-                όνομα παίρνει τα 44 του δαπέδου αφής μόνο σε `pointer: coarse`
-                (globals.css), όπως το `.po-secured`· η γραμμή ψηλώνει, οπότε οι
-                στόχοι δεν επικαλύπτονται. Στο ποντίκι η πρόταση μένει ίδια. */}
-            <p style={{ margin: '14px 0 0', fontSize: 13, lineHeight: 1.7, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-              {en ? E.confirm : <>Πριν από την υπογραφή, η τιμή επιβεβαιώνεται στη σελίδα του παρόχου:{' '}</>}
-              {PROVIDERS.map((pr, i) => (
-                <Fragment key={pr.value}>
-                  {i > 0 && ', '}
-                  <a href={pr.url} target="_blank" rel="noopener noreferrer" className="lp-link po-tap"
-                    title={en ? E.providerTitle(E.provider(pr.value, pr.label)) : `Οι τιμές του παρόχου ${pr.label}, στη σελίδα του`}
-                    style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{en ? E.provider(pr.value, pr.label) : pr.label}</a>
-                </Fragment>
-              ))}.
-            </p>
             {r.rows.length > VISIBLE && (
               <div className="po-noprint" style={{ marginTop: 12 }}>
                 <Btn field onClick={() => setAll(s => !s)} expanded={all}>
@@ -330,11 +280,16 @@ export function PowerCompare({ serverToday, cta }: {
         marginTop: T.sp.xl, padding: 'clamp(14px,2.6vw,18px)', borderRadius: T.radius.inner,
         background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
       }}>
-        {en ? <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.7, color: 'var(--text-secondary)' }}>
-          <strong style={{ color: 'var(--text-primary)' }}>{E.scopeLead}</strong>{' '}
-          {E.scope(feRate(ETMEAR), fpRate(ELECTRICITY_VAT_PCT))}<strong>{E.scopeStrong}</strong>{E.scopeEnd}
-        </p> : <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.7, color: 'var(--text-secondary)' }}>
-          <strong style={{ color: 'var(--text-primary)' }}>Τι περιλαμβάνει και τι όχι.</strong>{' '}
+        <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+          {en ? E.scopeShort : 'Τα ποσά δεν περιλαμβάνουν χρεώσεις δικτύου, δημοτικά τέλη και ΕΡΤ. Είναι ίδια σε κάθε πάροχο, αλλά ο λογαριασμός θα βγει μεγαλύτερος.'}
+        </p>
+        <details className="po-opens">
+          <summary style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
+            {en ? E.scopeOpen : 'Πώς βγαίνει το ποσό'}
+            <svg className="po-opens-chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+          </summary>
+          <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.7, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+            {en ? <>{E.scope(feRate(ETMEAR), fpRate(ELECTRICITY_VAT_PCT))}<strong>{E.scopeStrong}</strong>{E.scopeEnd}{E.catalogue(r.fresh.canRank)}{r.recommend && E.rankUntil(date(r.rankUntil))}</> : <>
           Το ποσό είναι η χρέωση του προμηθευτή (πάγιο και ενέργεια) μαζί με το ΕΤΜΕΑΡ
           ({feRate(ETMEAR)} ανά κιλοβατώρα), με ΦΠΑ {fpRate(ELECTRICITY_VAT_PCT)} και στα δύο. Στα πακέτα σταθερού ποσού
           μετρά το ποσό του πακέτου με ΦΠΑ {fpRate(ELECTRICITY_VAT_PCT)} και η χρέωση υπέρβασης όπου είναι καταγεγραμμένη.
@@ -344,8 +299,11 @@ export function PowerCompare({ serverToday, cta }: {
           είναι χωρίς ΦΠΑ. Όπου υπάρχει έκπτωση συνέπειας, μετρά η τιμή με την έκπτωση· οι
           προωθητικές τιμές δεν μετρούν. Δεν συγκρίνονται τα δυναμικά τιμολόγια, τα φοιτητικά
           και όσα εκκαθαρίζονται δύο φορές τον χρόνο. Είναι <strong>εκτίμηση</strong> της τάξης
-          μεγέθους· πριν από την υπογραφή, η τιμή επιβεβαιώνεται στη σελίδα του παρόχου.
-        </p>}
+          μεγέθους· πριν από την υπογραφή, η τιμή επιβεβαιώνεται στη σελίδα του παρόχου.{' '}
+          Τιμές {CATALOGUE_MONTH_GEN}, εκτός όπου γράφεται άλλος μήνας{r.fresh.canRank ? '· μόνο αυτές μπαίνουν στη σειρά.' : '.'}
+          {r.recommend && <> Η σειρά ισχύει έως τις {fdLong(r.rankUntil)}· μετά, αν δεν ενημερωθούν οι τιμές, ο πίνακας μένει ενδεικτικός.</>}</>}
+          </p>
+        </details>
       </div>
 
       <ToolPaperFoot path={path} spec={SPEC} values={v}/>
