@@ -306,7 +306,7 @@ async function main() {
   {
     const SH = (await import('@/lib/i18n/en/app/shell')).SHELL_EN.empty.e9;
     ok('πρώτη είσοδος: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(SH)) && !GREEK.test(SH.meta('70', '1')) && !GREEK.test(SH.notFit(2)));
-    const props = { userId: 'u1', limit: 3, onManual: () => {}, onUpgrade: () => {}, onDone: () => {} };
+    const props = { userId: 'u1', limit: 3, onUpgrade: () => {}, onDone: () => {} };
     const el = renderToStaticMarkup(createElement(E9Onboard, props));
     const en = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(E9Onboard, props)));
     const words = (h: string) => h.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length;
@@ -315,7 +315,7 @@ async function main() {
     // «Πού βρίσκω το Ε9;» στην πρώτη οθόνη και τη διεύθυνση ως τρίτη, από κάτω. Τώρα: δύο
     // κάρτες της ίδιας κλάσης, η διεύθυνση πρώτη, κανένα γεμάτο κουμπί πριν διαλέξει ο χρήστης.
     const ways = [...el.matchAll(/<button[^>]*class="e9o-row e9o-row-card"[^>]*data-way="(\w+)"/g)].map(m => m[1]);
-    ok('πρώτη είσοδος: δύο ίδιες κάρτες, η διεύθυνση πρώτη και το Ε9 δεύτερο', ways.join() === 'address,e9' && el.indexOf('Γράψε τη διεύθυνση') < el.indexOf('Ανέβασε το Ε9'));
+    ok('πρώτη είσοδος: δύο ίδιες κάρτες, η διεύθυνση πρώτη και το χαρτί δεύτερο', ways.join() === 'address,e9' && el.indexOf('>Γράψε τη διεύθυνση<') < el.indexOf('>Λογαριασμός ρεύματος<'));
     ok('πρώτη είσοδος: ο τίτλος λέει τον σκοπό, όχι το έγγραφο', /<h1[^>]*>Το πρώτο σου ακίνητο<\/h1>/.test(el));
     ok('πρώτη είσοδος: καμία κάρτα δεν είναι δευτερεύουσα (κανένα «Δεν έχεις Ε9;», κανένα κύριο κουμπί πριν από την επιλογή)', !el.includes('Δεν έχεις Ε9') && !/<button[^>]*data-variant="primary"/.test(el));
     ok('πρώτη είσοδος: η επιλογή αρχείου του Ε9 υπάρχει στην οθόνη', /<input[^>]*type="file"/.test(el));

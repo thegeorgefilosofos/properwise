@@ -361,7 +361,7 @@ function StepBody({ rows, place, after, W, defaultOpen = false, wrong = null }: 
   );
 }
 
-export default function AddPropertyWizard({ userId, onClose, onSaved, existing, focus, initial, initialAddress, onBulkImport, onSheetImport, hasProperties = false, otherProperties, takenNames }: {
+export default function AddPropertyWizard({ userId, onClose, onSaved, existing, focus, initial, onBulkImport, onSheetImport, hasProperties = false, otherProperties, takenNames }: {
   userId: string; onClose: () => void; onSaved: (propertyId: string | null) => void; existing?: ExistingProperty | null;
   /** Τα υπόλοιπα ακίνητα του ιδιώτη: κρίνουν αν η βραχυχρόνια είναι επιχειρηματική. */
   otherProperties?: readonly TaxpayerPropInput[];
@@ -374,8 +374,6 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
    * τις επιλογές του οδηγού.
    */
   initial?: EnfiaWizardInitial;
-  /** Η διεύθυνση που είχε ήδη γράψει πριν ζητήσει τον πλήρη οδηγό. */
-  initialAddress?: string;
   /**
    * ΑΠΟ ΠΟΥ ΑΝΟΙΓΕΙ Ο ΟΔΗΓΟΣ. Η Λογιστική ζητά το ΑΦΜ του ιδιοκτήτη· με
    * `owner_afm` ο οδηγός ανοίγει στα «Βασικά» με τις επαφές ανοιχτές και τον
@@ -432,7 +430,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
       // πάτημα σε άλλη κατάσταση.
       statusKey: existing ? readStatus(existing) : DEFAULT_STATUS,
       ama: cleanAma(existing?.ama || ''),
-      name: existing?.name || '', address: existing?.address || initialAddress || '', postalCode: existing?.postal_code || '',
+      name: existing?.name || '', address: existing?.address || '', postalCode: existing?.postal_code || '',
       // Το 0 είναι το «δεν δόθηκε» της βάσης (NOT NULL, προεπιλογή 0): ανοίγει
       // κενό, όχι «0», όπως το δείχνει και η σύνοψη (ABSENT).
       atak: existing?.atak || '', sqm: (Number(existing?.sqm) > 0 ? s(existing?.sqm) : '') || seed?.sqm || '',

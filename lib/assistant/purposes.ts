@@ -34,6 +34,8 @@ export const AI_PURPOSES = {
   photo_classify: { meter: 'scan', maxTokens: 200 },
   /** Φωτογραφία Ε9 ή πράξης ΕΝΦΙΑ από το myAADE (lib/myaade/photo.ts). */
   myaade_photo:   { meter: 'scan', maxTokens: 1500 },
+  /** Λογαριασμός ρεύματος, μισθωτήριο ή Ε9, για το πρώτο ακίνητο (lib/myaade/paper.ts). */
+  property_paper: { meter: 'scan', maxTokens: 1500 },
   /** Επαγγελματική κάρτα ή τιμολόγιο προς επαφή (TabContacts). */
   contact_card:   { meter: 'scan', maxTokens: 900 },
   /** Εξοπλισμός από φωτογραφία, στη φόρμα απογραφής (ItemFormModal). */

@@ -99,6 +99,8 @@ export interface LaunchShortcut {
    * lib/tools/toolCarry.ts)· `null` όταν δεν υπάρχει ή δεν είναι λέξη του καταλόγου.
    */
   src: ToolSource | null;
+  /** Ήρθε αρχείο με «Κοινοποίηση» από το κινητό (`?action=share`, lib/share/inbox.ts). */
+  share: boolean;
   /** Το ερώτημα που ΜΕΝΕΙ, με τα καταναλωμένα κλειδιά αφαιρεμένα. */
   search: string;
   /** Καταναλώθηκε κάτι· αλλιώς η διεύθυνση δεν αγγίζεται καθόλου. */
@@ -143,7 +145,7 @@ export function readLaunchShortcut(
   const next = tab && known.includes(tab)
     ? formatNavHash({ tab, propertyId: parseNavHash(hash, '').propertyId })
     : '';
-  return { hash: next || null, scan: action === 'scan', enfia, rent, src, search: rest ? `?${rest}` : '', consumed };
+  return { hash: next || null, scan: action === 'scan', share: action === 'share', enfia, rent, src, search: rest ? `?${rest}` : '', consumed };
 }
 
 /**

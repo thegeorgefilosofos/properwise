@@ -170,7 +170,10 @@ const NAME_RULE = /^[a-z][a-z0-9_]{2,47}$/;
     ok(`το ${e} καλείται`, new RegExp(`trackOnboarding\\([^;]*PRODUCT_EVENTS\\.${e}\\b`).test(src));
   const page = readFileSync('app/dashboard/page.tsx', 'utf8');
   ok('χωρίς υποδοχή και χωρίς περιήγηση', !page.includes('WelcomeOnboarding') && !page.includes('ProductTour'));
-  ok('ο άδειος πίνακας ανοίγει τον οδηγό με αφετηρία', page.includes("tryAddProperty('empty')"));
+  // 01/01/2027: ο άδειος πίνακας δεν στέλνει πια στον οδηγό. Το ακίνητο μπαίνει στην ίδια
+  // οθόνη (E9Onboard), που μετρά μόνη της την αρχή και την πρώτη ματιά.
+  const first = readFileSync('app/dashboard/components/E9Onboard.tsx', 'utf8');
+  ok('ο άδειος πίνακας ανοίγει την πρώτη είσοδο και μετριέται', page.includes('<E9Onboard') && first.includes('PRODUCT_EVENTS.onboarding_started') && first.includes('PRODUCT_EVENTS.first_value_seen'));
 }
 
 // ── Η ΜΕΤΡΗΣΗ ΔΕΝ ΣΠΑΕΙ ΠΟΤΕ ΤΗΝ ΠΡΑΞΗ ΠΟΥ ΜΕΤΡΑΕΙ ───────────────────────

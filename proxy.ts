@@ -115,6 +115,15 @@ export async function proxy(request: NextRequest) {
   // cookie καμία ανακατεύθυνση, ούτε από το Accept-Language (οδηγία Google),
   // οπότε η μηχανή αναζήτησης βλέπει πάντα τη σελίδα που ζήτησε.
   const pagePath = request.nextUrl.pathname;
+  // Η «ΚΟΙΝΟΠΟΙΗΣΗ» ΧΩΡΙΣ SERVICE WORKER (app/manifest.ts, share_target). Κανονικά την
+  // πιάνει το public/sw.js και δεν φτάνει εδώ. Αν φτάσει, το σώμα ΔΕΝ διαβάζεται: ο
+  // χρήστης γυρίζει στην εφαρμογή, που του λέει να ανεβάσει το αρχείο.
+  if (pagePath === "/dashboard/share") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/dashboard";
+    url.search = "?action=share";
+    return NextResponse.redirect(url, 303);
+  }
   // Η ΕΣΩΤΕΡΙΚΗ ΔΙΑΔΡΟΜΗ ΤΟΥ ΧΑΡΤΗ ΔΕΝ ΕΙΝΑΙ ΣΕΛΙΔΑ (next.config.ts, rewrites):
   // όποιος τη ζητήσει απευθείας πηγαίνει στη μία διεύθυνση του χάρτη, το /xartis.
   if (pagePath === "/en/_xartis") {
