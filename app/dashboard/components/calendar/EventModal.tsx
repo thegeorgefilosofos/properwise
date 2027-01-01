@@ -120,7 +120,7 @@ export function EventModal({ form, setForm, onSave, onClose, editing, saving, co
         {(()=>{ if(editing)return null; const qa=parseQuickAdd(form.title, new Date(), C ? 'en' : 'el'); const hasExtra=!!(qa.date||qa.time)&&(qa.date!==form.event_date||qa.time!==(form.event_time||null)||qa.title!==form.title); if(!hasExtra)return null
           const dLbl=qa.date?`${localDay(qa.date).toLocaleDateString(C ? 'en-GB' : 'el-GR',{weekday:'short'})} ${grDate(qa.date)}`:''
           return (
-            <button onClick={()=>{setQuick(q=>({...q,dateByHand:true,timeByHand:true}));setForm(f=>({...f,title:qa.title,event_date:qa.date||f.event_date,event_time:qa.time||f.event_time}))}} style={{ display:'flex', alignItems:'center', gap: 8, marginTop:8, padding:'7px 12px', borderRadius:10, border:'1px solid var(--accent-border)', background:'var(--accent-soft)', color:'var(--accent)', fontSize: 'var(--fs-base)', fontWeight:500, cursor:'pointer', fontFamily: T.font.sans, width:'100%', textAlign:'left' }}>
+            <button onClick={()=>{setQuick(q=>({...q,dateByHand:true,timeByHand:true}));setForm(f=>({...f,title:qa.title,event_date:qa.date||f.event_date,event_time:qa.time||f.event_time}))}} style={{ display:'flex', alignItems:'center', gap: 8, marginTop:8, color: 'var(--text-primary)', fontSize: 'var(--fs-base)', fontWeight:500, cursor:'pointer', fontFamily: T.font.sans, width:'100%', textAlign:'left' }}>
               <Zap size={13}/>{C ? C.modal.set : 'Ορισμός: '}{[dLbl,qa.time].filter(Boolean).join(' · ')}, «{qa.title}»
             </button>
           )
@@ -146,7 +146,7 @@ export function EventModal({ form, setForm, onSave, onClose, editing, saving, co
         </div>
       )}
       {form.event_time&&!!conflicts&&conflicts>0&&(
-        <div style={{ display:'flex', alignItems:'center', gap: 8, fontSize: 'var(--fs-base)', color:'var(--warning)', background:'var(--warning-dim)', border:'1px solid var(--warning-border)', borderRadius:10, padding:'8px 12px', fontFamily: T.font.sans }}>
+        <div style={{ display:'flex', alignItems:'center', gap: 8, fontSize: 'var(--fs-base)', color:'var(--warning)', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '8px 0', fontFamily: T.font.sans }}>
           <AlertTriangle size={14}/>{C ? C.modal.conflict(conflicts) : <>Έχεις ήδη {conflicts===1?'ένα γεγονός':`${conflicts} γεγονότα`} εκείνη την ώρα.</>}
         </div>
       )}

@@ -105,8 +105,7 @@ function SectionLabel({ children, style }: { children: React.ReactNode; style?: 
 // Διακριτικό pill κοινωνικής απόδειξης / κατάταξης. Το κείμενο σκουραίνει προς το
 // κύριο χρώμα κειμένου ώστε να περνά άνετα την αντίθεση AA και στα δύο θέματα.
 const PILL: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 12px',
-  borderRadius: T.radius.pill, background: 'var(--surface-raised)', border: '1px solid var(--border-default)',
+  display: 'inline-flex', alignItems: 'center', gap: 8,
 };
 const PILL_TEXT = 'var(--text-secondary)';
 
@@ -234,7 +233,7 @@ function Milestone({ title, icon, count, target, unit, kind, rewardTitle, reward
     const st = claimState ?? 'idle';
     const dleft = daysLeftInMonth();
     return (
-      <div className="ref-lift" style={{ ...card, padding: PAD, position: 'relative', overflow: 'visible', ...(pr.reached ? { borderColor: 'color-mix(in srgb, var(--positive) 38%, var(--border-raised))', background: 'color-mix(in srgb, var(--positive) 5%, var(--surface-raised))' } : {}) }}>
+      <div className="ref-lift" style={{ ...card, padding: PAD, position: 'relative', overflow: 'visible' }}>
         {/* ΣΤΗ ΓΡΑΜΜΗ ΒΑΣΗΣ (έλεγχος στοίχισης X-5, 11/12/2026). Με κέντρο, ο
             τίτλος των 14 και ο αριθμός των 22 απείχαν ως 11,5 εικονοστοιχεία στη
             γραμμή βάσης, όταν ο τίτλος έπιανε δύο σειρές. Το εικονίδιο μένει στο
@@ -501,8 +500,6 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
   // πρόταση), στην ίδια σειρά στο κινητό και δίπλα δίπλα στον υπολογιστή.
   const twoCols = (
     <style>{`
-      .ref-lift { transition: transform .18s ${T.ease.standard}, box-shadow .18s, border-color .18s; }
-      .ref-lift:hover { transform: translateY(-2px); box-shadow: var(--highlight-inset-strong), var(--elev-3); border-color: var(--border-strong); }
       .ref-kpi-hover { color: var(--text-primary); transition: color .16s ${T.ease.standard}; }
       .ref-linkbox { transition: border-color .16s ${T.ease.standard}; }
       .ref-linkbox:hover { border-color: var(--border-strong); }
@@ -539,11 +536,11 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
       .ref-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: ${T.sp.xl}px; align-items: start; }
       @media (min-width: 900px) { .ref-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
       @media (max-width: 560px) { .ref-share > :not(:last-child) { flex: 1 1 calc(50% - 4px); } }
-      @media (prefers-reduced-motion: reduce) { .ref-lift:hover { transform: none; } .ref-rise { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { .ref-rise { animation: none; } }
     `}</style>
   );
   return (
-    <div style={pageShell('wide')}>
+    <div className="ref-root" style={pageShell('wide')}>
       {twoCols}
       {/* ── QR κωδικός συνδέσμου (για διά ζώσης πρόσκληση) ──
           Το παράθυρο ήταν χειρόγραφο, με ΔΙΚΟ ΤΟΥ scrim `rgba(6,12,24,0.55)`
@@ -666,7 +663,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
           <Btn variant="secondary" onClick={copyMsg}>
             <Ic d={msgCopied ? 'M20 6 9 17l-5-5' : 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'} s={15} c="var(--text-tertiary)" />{msgCopied ? (RF ? RF.copied : 'Αντιγράφηκε') : (RF ? RF.message : 'Μήνυμα')}
           </Btn>
-          <ActionMenu iconOnly label={RF ? RF.more : 'Περισσότερα'} items={[
+          <ActionMenu label={RF ? RF.more : 'Περισσότερα'} items={[
             { key: 'email', label: (RF ? RF.email : 'Ηλεκτρονικό ταχυδρομείο'), description: (RF ? RF.opensANewEmail : 'Ανοίγει νέο μήνυμα με το κείμενο της πρόσκλησης.'), onClick: () => { window.location.href = emailHref; } },
             { key: 'qr', label: (RF ? RF.qrCode : 'Κωδικός QR'), description: (RF ? RF.forSomeoneNextTo : 'Σάρωση από κοντά.'), onClick: () => setQrOpen(true) },
           ]} />
@@ -819,7 +816,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
               const r = PRO_PAID_TARGET - (stats?.m_paid ?? 0);
               if (!(streak >= 1 && r > 0 && d <= 10)) return null;
               return (
-                <div style={{ marginTop: 12, display: 'flex', gap: 8, alignItems: 'flex-start', padding: '10px 12px', borderRadius: T.radius.inner, background: 'color-mix(in srgb, var(--warning) 9%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 26%, transparent)' }}>
+                <div style={{ marginTop: 12, display: 'flex', gap: 8, alignItems: 'flex-start', padding: '10px 0', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', }}>
                   <span className="po-lead-ico" style={{ color: 'var(--warning)' }}><Ic d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z|M12 9v4|M12 17h.01" s={15} /></span>
                   <span lang={RF && !RW ? 'el' : undefined} style={{ ...TT.bodySm, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                     {RW ? `${d === 1 ? RW.closesTomorrow : fillWords(RW.closesIn, { n: d })} ${r === 1 ? RW.shortOne : fillWords(RW.shortMany, { n: r })} ${partner ? RW.toSecure : RW.toKeep}` : <>{d === 1 ? 'Ο μήνας κλείνει αύριο.' : `Ο μήνας κλείνει σε ${d} ημέρες.`} {r === 1 ? 'Λείπει ένας συνδρομητής' : `Λείπουν ${r} συνδρομητές`} {partner ? 'για να εξασφαλίσεις τον μήνα χωρίς χρέωση.' : 'για να μη χαθούν οι συνεχόμενοι μήνες.'}</>}
@@ -842,14 +839,14 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
             {list.length > 0 && <div style={{ ...TT.caption }}>{list.filter(r => r.activated_at).length}{RF ? RF.of : ' από '}{list.length}{RF ? RF.activated2 : ' ενεργοποιήθηκαν'}</div>}
           </div>
           {list.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
               {list.map((rf, i) => {
                 const pending = !rf.activated_at;
                 const stage = pending ? (RF ? RF.activationPending : 'Δεν ξεκίνησε ακόμη') : (RF ? RF.activated : 'Ενεργοποιήθηκε');
                 const when = new Date(rf.created_at).toLocaleDateString('el-GR', { day: 'numeric', month: 'short' });
                 return (
                   <div key={i} style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px' }}>
-                    <div style={{ width: 38, height: 38, borderRadius: T.radius.inner, background: pending ? 'var(--surface-sunken)' : 'color-mix(in srgb, var(--positive) 10%, transparent)', color: pending ? 'var(--text-tertiary)' : 'var(--positive)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: pending ? 'var(--well-inset)' : undefined }}>
+                    <div style={{ width: 24, height: 24, color: pending ? 'var(--text-tertiary)' : 'var(--positive)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: pending ? 'var(--well-inset)' : undefined }}>
                       <Ic d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" s={18} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -871,14 +868,14 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
         {rewards.length > 0 && (
           <section>
             <SectionLabel>{RF ? RF.yourRewards : 'Τα δώρα'}</SectionLabel>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
               {rewards.map((r, i) => {
                 const granted = r.status === 'granted';
                 const title = RW ? (r.kind === 'slot' ? fillWords(RW.rewardSlot, { months: moAccEn(r.months) }) : fillWords(RW.rewardMonths, { months: moNomEn(r.months), plan: nm(tierPlan(r.tier)) })) : rewardTitle(r);
                 const reasonLabel = RF ? RF.reasons[r.reason] ?? RF.reasons.other : rewardReason(r.reason);
                 return (
                   <div key={i} style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px' }}>
-                    <div style={{ width: 38, height: 38, borderRadius: T.radius.inner, background: 'var(--surface-sunken)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: 'var(--well-inset)' }}>
+                    <div style={{ width: 24, height: 24, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: 'var(--well-inset)' }}>
                       <Ic d="M20 12v9H4v-9|M2 7h20v5H2z|M12 22V7|M12 7S9 2 6.5 4.5 12 7 12 7z|M12 7s3-5 5.5-2.5S12 7 12 7z" s={19} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>

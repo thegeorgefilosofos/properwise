@@ -466,7 +466,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
                                   <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4, lineHeight: 1.5 }}>{c.detail}</div>
                                   {!isPass && c.fix && (
                                     <>
-                                      <div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'flex-start', padding: '9px 11px', borderRadius: T.radius.chip, background: 'var(--bg-elevated)' }}>
+                                      <div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'flex-start', borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
                                         <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="po-lead-ico" style={{ color: 'var(--text-tertiary)' }}><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
                                         <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--text-secondary)' }}><b style={{ color: 'var(--text-primary)', fontWeight: T.weight.emphasis }}>{J ? J.suggestion : 'Πρόταση:'}</b> {c.fix}</span>
                                       </div>
@@ -498,7 +498,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
             </div>
           )}
 
-          {err && <div style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '10px 14px' }}>{err}</div>}
+          {err && <div style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0' }}>{err}</div>}
       </>
     </Modal>
   );

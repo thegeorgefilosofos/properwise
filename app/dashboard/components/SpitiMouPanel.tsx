@@ -158,7 +158,7 @@ export default function SpitiMouPanel({
         <section aria-labelledby="spiti3-card-title" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10, boxShadow: 'var(--elev-1)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <p id="spiti3-card-title" style={{ fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em', margin: 0 }}>{SPITI_MOU_3.name}</p>
-            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '2px 8px', borderRadius: T.radius.chip, color: 'var(--accent)', background: 'color-mix(in srgb, var(--accent) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)' }}>{`ΦΕΚ ${SPITI_MOU_3_KYA.fek}`}</span>
+            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-secondary)', }}>{`ΦΕΚ ${SPITI_MOU_3_KYA.fek}`}</span>
             <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-tertiary)' }}>{s3Status.badge}</span>
           </div>
           <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0, textWrap: 'pretty' }}>{spitiMou3Line()}</p>
@@ -262,7 +262,7 @@ export default function SpitiMouPanel({
       )}
 
       {/* Προθεσμία + προειδοποίηση μίας τράπεζας */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 15px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderLeft: `3px solid ${daysLeft > 0 && daysLeft <= 60 ? 'var(--accent)' : 'var(--border-default)'}`, borderRadius: 10, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, borderTop: '1px solid var(--hairline)', padding: '12px 0', flexWrap: 'wrap' }}>
         {/* Ο αριθμός των ημερών μπαίνει ΜΟΝΟ όταν αφορά τον αναγνώστη. Μεγάλο
             νούμερο δίπλα σε κλειστό πρόγραμμα διαβάζεται ως «προλαβαίνεις». */}
         {status.acceptsApplications && daysLeft > 0 ? (

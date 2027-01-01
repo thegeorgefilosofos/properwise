@@ -522,7 +522,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                   ΕΑΤ») δεν χωρά στη γραμμή της κεφαλίδας: στα 320 ξέφευγε 7px.
                   Μπαίνει εδώ, όπου αναδιπλώνεται. */}
               {deadStr&&!deadIsDate&&<p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily: T.font.sans,margin:'0 0 8px'}}>{deadStr}</p>}
-              {st.note&&<p className="po-prose po-just" style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,marginBottom:12,padding:'9px 12px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius:10}}>{hy(<>{st.note}</>)}</p>}
+              {st.note&&<p className="po-prose po-just" style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,marginBottom:12,borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>{hy(<>{st.note}</>)}</p>}
               {/* ΚΛΕΙΣΤΟ ΠΡΟΓΡΑΜΜΑ: Η ΚΑΤΑΣΤΑΣΗ ΚΑΙ Η ΠΗΓΗ, ΟΧΙ ΟΙ ΟΡΟΙ. Η κάρτα
                   έγραφε σήμα «Έκλεισε» και από κάτω «άτοκο 50%», κριτήρια,
                   τράπεζες και «εξοικονόμηση δεκάδων χιλιάδων €»: όροι για κάτι

@@ -402,14 +402,14 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
           <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, marginTop: 2 }}>{catalogueLine}</div>
         </div>
         <a href={RAAEY_COMPARE} target="_blank" rel="noopener noreferrer" title={RAAEY_NAME} className="tap-link"
-          style={{ flexShrink: 0, whiteSpace: 'nowrap', fontSize: 'var(--fs-xs)', color: 'var(--accent)', background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.pill, padding: '6px 16px', cursor: 'pointer', textDecoration: 'none', fontFamily: T.font.sans, fontWeight: 600 }}>
+          style={{ flexShrink: 0, whiteSpace: 'nowrap', fontSize: 'var(--fs-xs)', color: 'var(--text-primary)', cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3, fontFamily: T.font.sans, fontWeight: 600 }}>
           Σύγκριση ΡΑΑΕΥ
         </a>
       </div>
 
       {/* ── Contract expiry alert ── */}
       {contractExpiry && contractExpiry.expired && (
-        <div style={{ marginBottom: 14, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ marginBottom: 14, borderTop: '1px solid var(--hairline)', padding: '8px 0', display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--text-tertiary)' }}/>
           <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>
             Η σύμβαση ρεύματος έληξε στις {contractExpiry.date}. Αν την ανανέωσες, ενημέρωσε την ημερομηνία έναρξης.
@@ -417,7 +417,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
         </div>
       )}
       {contractExpiry && !contractExpiry.expired && contractExpiry.daysLeft <= 60 && (
-        <div style={{ marginBottom: 14, background: contractExpiry.daysLeft <= 14 ? 'color-mix(in srgb, var(--negative) 6%, transparent)' : 'color-mix(in srgb, var(--warning) 5%, transparent)', border: `1px solid ${contractExpiry.daysLeft <= 14 ? 'color-mix(in srgb, var(--negative) 20%, transparent)' : 'color-mix(in srgb, var(--warning) 20%, transparent)'}`, borderRadius: T.radius.inner, padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ marginBottom: 14, borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '12px 0', display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: contractExpiry.daysLeft <= 14 ? 'var(--negative)' : 'var(--warning)' }}/>
           <span style={{ fontSize: 12, fontFamily: T.font.sans, color: 'var(--text-primary)', fontWeight: 600 }}>
             Η σύμβαση ρεύματος λήγει σε {contractExpiry.daysLeft} {contractExpiry.daysLeft === 1 ? 'ημέρα' : 'ημέρες'}, στις {contractExpiry.date}
@@ -473,13 +473,13 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
           <div style={{ flex: '1 1 12em', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' as const }}>
               <span style={{ fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans }}>{tariff.name}</span>
-              <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: tariffBc.color, background: tariffBc.border, padding: '2px 10px', borderRadius: T.radius.pill, textTransform: 'uppercase' as const, letterSpacing: '0.06em' }}>{tariff.badge}</span>
+              <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: tariffBc.color, background: tariffBc.border, padding: '2px 10px', borderRadius: T.radius.pill,  }}>{tariff.badge}</span>
               {tariff.contract_months ? (
-                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', background: 'var(--bg-elevated)', padding: '2px 10px', borderRadius: T.radius.pill, border: '1px solid var(--border-subtle)', fontFamily: T.font.sans }}>
+                <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>
                   {tariff.contract_months} μήνες
                 </span>
               ) : (
-                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', background: 'var(--bg-elevated)', padding: '2px 10px', borderRadius: T.radius.pill, border: '1px solid var(--border-subtle)', fontFamily: T.font.sans }}>
+                <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>
                   Χωρίς δέσμευση
                 </span>
               )}
@@ -493,7 +493,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
                   ημερομηνία και τις ίδιες ημέρες, στο ίδιο χρώμα. Και ο
                   πληθυντικός δεν κρατά στο ένα: «σε 1 ημέρες». */}
               {contractExpiry && !contractExpiry.expired && contractExpiry.daysLeft > 60 && (
-                <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', padding: '2px 10px', borderRadius: T.radius.pill, border: '1px solid var(--border-subtle)', fontFamily: T.font.sans }}>
+                <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 500, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>
                   Λήγει στις {contractExpiry.date}, σε {contractExpiry.daysLeft} ημέρες
                 </span>
               )}
@@ -506,17 +506,17 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
                   που τα έβγαζε πρώτα στη σύγκριση. Δεν λύνεται με συχνότερη
                   ενημέρωση: η τιμή ΔΕΝ υπάρχει τη στιγμή που ο χρήστης αποφασίζει. */}
               {tariff.priceStatus === 'retro' && (
-                <span title="Η τελική τιμή του μήνα ανακοινώνεται τον επόμενο μήνα" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--warning)', background: 'var(--warning-soft)', padding: '2px 10px', borderRadius: T.radius.pill, border: '1px solid var(--warning-border)', fontFamily: T.font.sans }}>
+                <span title="Η τελική τιμή του μήνα ανακοινώνεται τον επόμενο μήνα" style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--warning)', fontFamily: T.font.sans }}>
                   Τιμή που κλείνει αναδρομικά
                 </span>
               )}
               {tariff.priceStatus !== 'retro' && tariff.type !== 'dynamic' && (
-                <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', padding: '2px 10px', borderRadius: T.radius.pill, border: '1px solid var(--border-subtle)', fontFamily: T.font.sans }}>
+                <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 500, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>
                   {priceMonthNote(tariff)}
                 </span>
               )}
-              {tariff.no_fixed && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', background: 'var(--bg-elevated)', padding: '2px 10px', borderRadius: T.radius.pill, fontFamily: T.font.sans }}>Χωρίς πάγιο</span>}
-              {tariff.smart_meter && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', background: 'var(--bg-elevated)', padding: '2px 10px', borderRadius: T.radius.pill, fontFamily: T.font.sans }}>Έξυπνος μετρητής</span>}
+              {tariff.no_fixed && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', fontFamily: T.font.sans }}>Χωρίς πάγιο</span>}
+              {tariff.smart_meter && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', fontFamily: T.font.sans }}>Έξυπνος μετρητής</span>}
             </div>
             <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, fontFamily: T.font.sans }}>{tariff.desc}</div>
             {/* Η προωθητική τιμή λέγεται με το όνομά της και ΔΕΝ μπαίνει στη
@@ -539,7 +539,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
               </div>
             )}
             {tariff.desc.includes('ΜΔΚΑ') && (
-              <div style={{ marginTop: 6, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.badge, padding: '6px 12px', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+              <div style={{ marginTop: 6, borderTop: '1px solid var(--hairline)', padding: '8px 0', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                 <svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="2" strokeLinecap="round" className="po-lead-ico"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
                 <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
                   <strong>ΜΔΚΑ</strong> = Μηχανισμός Διακύμανσης Κόστους Αγοράς. Δεν είναι πάγια χρέωση αλλά ΜΗΧΑΝΙΣΜΟΣ: ο πάροχος ορίζει ζώνη γύρω από τη χονδρεμπορική τιμή και, όσο η αγορά μένει μέσα σε αυτήν, δεν ενεργοποιείται καθόλου. Ενεργοποιείται μόνο όταν η τιμή βγει εκτός ορίων και τότε αναπροσαρμόζει την κιλοβατώρα, προς τα πάνω ή προς τα κάτω. Αφορά τα κυμαινόμενα τιμολόγια («κίτρινα») και αντικατέστησε τις παλιές ρήτρες αναπροσαρμογής. <a href="https://www.raaey.gr" target="_blank" title={RAAEY_NAME} style={{ color: "var(--accent)", fontWeight: 600 }}>ΡΑΑΕΥ</a>
@@ -548,7 +548,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
             )}
             {/* Τα σταθερά μηνιαία πακέτα δεν εξηγούσαν πουθενά την ανοχή, την υπέρβαση και την ετήσια εκκαθάριση: ο χρήστης έβλεπε ένα ποσό και δεν ήξερε τι το σπάει. */}
             {tariff.type === 'fixed_monthly' && tariff.flat_annual_kwh != null && tariff.flat_overage_rate != null && (
-              <div style={{ marginTop: 6, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.badge, padding: '6px 12px', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+              <div style={{ marginTop: 6, borderTop: '1px solid var(--hairline)', padding: '8px 0', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                 <svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="2" strokeLinecap="round" className="po-lead-ico"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
                 <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
                   Σταθερό μηνιαίο ποσό για {tariff.contract_months || 12} μήνες (προμήθεια + ρυθμιζόμενες χρεώσεις, όχι υπέρ τρίτων). Ανοχή υπέρβασης 5% χωρίς χρέωση· πάνω από αυτό, {fk(tariff.flat_overage_rate)}/kWh. Ετήσια εκκαθάριση.
@@ -699,7 +699,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
               options={[{ value: 'residential', label: 'Οικιακό' }, { value: 'business', label: 'Επιχειρηματικό' }]} />
           </div>
           {canRank && savings > 1 && (
-            <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 14, display: 'flex', gap: 10, alignItems: 'center' }}>
+            <div style={{ borderTop: '1px solid var(--hairline)', padding: '8px 0', marginBottom: 14, display: 'flex', gap: 10, alignItems: 'center' }}>
               <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--text-tertiary)' }}/>
               <span style={{ fontSize: 12, fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
                 {/* Αριθμός ΜΕΣΑ σε πρόταση: το `tokens.ts` το ορίζει ρητά — «μεγάλοι αριθμοί

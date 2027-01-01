@@ -151,7 +151,7 @@ export function DaySheet({ date, events, onClose, onPick, onNew }: {
               κλιματικής…» δεν έλεγε ποιο τέλος. Και η πηγή σε μία λέξη. */}
           <span style={{ flex: 1, minWidth: '6ch', display: 'flex', flexDirection: 'column', gap: 2, textAlign: 'left' }}>
             <span className="cal-day-title" style={{ fontSize: 'var(--fs-base)', fontWeight: 500, lineHeight: 1.35, color: ev.status === 'paid' ? 'var(--text-tertiary)' : 'var(--text-primary)', textDecoration: ev.status === 'paid' ? 'line-through' : 'none', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'normal', hyphens: 'manual' }}>{hyphenate(C ? C.eventTitle(ev) : ev.title)}</span>
-            {(() => { const tag = sourceTag(ev.source); return tag ? <span className="cal-src-tag" style={{ alignSelf: 'flex-start', fontSize: 'var(--fs-xs)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill, padding: '1px 8px' }}>{C?.sourceTag[tag] ?? SOURCE_TAG_LABEL[tag]}</span> : null })()}
+            {(() => { const tag = sourceTag(ev.source); return tag ? <span className="cal-src-tag" style={{ alignSelf: 'flex-start', fontSize: 'var(--fs-sm)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)' }}>{C?.sourceTag[tag] ?? SOURCE_TAG_LABEL[tag]}</span> : null })()}
           </span>
             {ev.amount ? <span style={{ flexShrink: 0, fontSize: 'var(--fs-base)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>{fe(ev.amount)}</span> : null}
           </button>

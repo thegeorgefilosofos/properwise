@@ -405,7 +405,7 @@ export default function ReportBuilder({ open, onClose, userId, supabase, brandin
             </div>
           </div>
 
-          {err && <div style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '10px 14px' }}>{err}</div>}
+          {err && <div style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0' }}>{err}</div>}
       </>
     </Modal>
   );

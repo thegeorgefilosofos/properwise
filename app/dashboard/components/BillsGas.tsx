@@ -215,7 +215,7 @@ export default function BillsGas({ propertyId, userId = '' }: Props) {
     <div style={{ display: 'flex', flexDirection: 'column' }}>
 
       {/* ── Διαφάνεια τιμών, τι ακριβώς βλέπεις ── */}
-      <div style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '12px 16px', marginBottom: 14, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.6 }}>
+      <div style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '12px 0', marginBottom: 14, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.6 }}>
         <strong style={{ color: 'var(--text-primary)' }}>Διαφάνεια τιμών:</strong> {gasSourceLine(ALL_GAS_TARIFFS)}.{' '}
         {GAS_PROVIDER_SOURCES.map(src => {
           const one = src.names.length === 1;
@@ -236,7 +236,7 @@ export default function BillsGas({ propertyId, userId = '' }: Props) {
         {/* Τρία πλακίδια: το ρευστό πλέγμα έβγαζε 2+1 στα 430. Ιδια κλάση και
             ίδιοι κανόνες με τους δείκτες του KPIGrid. */}
         <div className="kpi-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 12, '--kpi-lg': 3, '--kpi-md': 3, '--kpi-sm': 1 } as React.CSSProperties}>
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 18px' }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
             {/* ══ Η ΕΤΙΚΕΤΑ ΕΛΕΓΕ «ΠΡΟΜΗΘΕΙΑ» ΚΑΙ ΤΟ ΝΟΥΜΕΡΟ ΗΤΑΝ ΟΛΟΚΛΗΡΟΣ
                 Ο ΛΟΓΑΡΙΑΣΜΟΣ. Το `effective` παίρνει το ποσό που γράφει ο
                 ιδιοκτήτης στο «Πραγματικό κόστος τον μήνα»· το ίδιο το
@@ -249,11 +249,11 @@ export default function BillsGas({ propertyId, userId = '' }: Props) {
             <div style={{ fontSize: 22, fontWeight: 700, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--accent)', lineHeight: 1 }}>{fe(effective)}</div>
             <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 6, fontFamily: T.font.sans }}>{manual > 0 ? 'Με δίκτυο, ΕΦΚ και ΦΠΑ' : 'Χωρίς δίκτυο, ΕΦΚ και ΦΠΑ'}</div>
           </div>
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 18px' }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
             <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', marginBottom: 10, fontFamily: T.font.sans }}>Ετήσιο κόστος, εκτίμηση</div>
             <div style={{ fontSize: 22, fontWeight: 700, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)', lineHeight: 1 }}>{fe(effective * 12)}</div>
           </div>
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 18px' }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
             <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', marginBottom: 10, fontFamily: T.font.sans }}>Δίκτυο διανομής</div>
             <div style={{ fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.2 }}>{NETWORK_OPERATORS.find(n => n.value === s.networkOperator)?.label}</div>
           </div>
@@ -353,7 +353,7 @@ export default function BillsGas({ propertyId, userId = '' }: Props) {
           </div>
 
           {canRank && savings > 1 && (
-            <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 14, display: 'flex', gap: 10, alignItems: 'center' }}>
+            <div style={{ borderTop: '1px solid var(--hairline)', padding: '8px 0', marginBottom: 14, display: 'flex', gap: 10, alignItems: 'center' }}>
               <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--text-tertiary)' }}/>
               <span style={{ fontSize: 12, fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
                 Δυνητική εξοικονόμηση <strong style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }}>{fe(savings)} τον μήνα</strong> ({fe(savings * 12)} τον χρόνο) με το φθηνότερο τιμολόγιο, στη χρέωση προμήθειας. Δίκτυο, ΕΦΚ και ΦΠΑ είναι ίδια σε κάθε πάροχο και δεν εξοικονομούνται. Επιβεβαίωσε την τρέχουσα προσφορά στον πάροχο.
@@ -364,7 +364,7 @@ export default function BillsGas({ propertyId, userId = '' }: Props) {
           {/* Η σιωπή χωρίς εξήγηση διαβάζεται ως βλάβη. Οταν ο κατάλογος έχει
               παλιώσει, η οθόνη λέει γιατί δεν ονομάζει νικητή. */}
           {fresh.stale && (
-            <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 14, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
+            <div style={{ borderTop: '1px solid var(--hairline)', padding: '8px 0', marginBottom: 14, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
               {fresh.note}
             </div>
           )}
@@ -435,7 +435,7 @@ export default function BillsGas({ propertyId, userId = '' }: Props) {
             </table>
            </div>
           </div>
-          <div style={{ marginTop: 8, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, background: 'var(--bg-elevated)', padding: '6px 12px', borderRadius: T.radius.badge, lineHeight: 1.5 }}>
+          <div style={{ marginTop: 8, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, borderTop: '1px solid var(--hairline)', padding: '8px 0', lineHeight: 1.5 }}>
             * Χρέωση προμήθειας χωρίς δίκτυο, ΕΦΚ και ΦΠΑ. {gasSourceLine(allTariffs)}. Μόνο τιμές {GAS_MONTH_GEN} μπαίνουν στη σειρά. Οι εκπτώσεις συνέπειας και συνδυασμού που περιγράφονται είναι ήδη μέσα στην τιμή· χάνονται με μία εκπρόθεσμη πληρωμή.
           </div>
         </div>
@@ -505,7 +505,7 @@ export default function BillsGas({ propertyId, userId = '' }: Props) {
           ))}
         </div>
         <a href={RAAEY_COMPARE} target="_blank" rel="noopener noreferrer" className="tap-link"
-          style={{ display: 'inline-block', marginTop: 14, fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--accent)', background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.pill, padding: '8px 18px', textDecoration: 'none' }}>
+          style={{ display: 'inline-block', marginTop: 14, fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-primary)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
           Επίσημη σύγκριση τιμών <span title={RAAEY_NAME}>ΡΑΑΕΥ</span> στο gov.gr
         </a>
       </div>

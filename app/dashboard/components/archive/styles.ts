@@ -255,7 +255,7 @@ button.fb-crumb { display: inline-flex; align-items: center; }
 .ad-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); pointer-events: none; }
 .ad-search-input {
   width: 100%; height: 40px; box-sizing: border-box; padding: 0 36px; border-radius: 10px;
-  border: 1px solid var(--border-control); background: var(--bg-elevated); color: var(--text-primary);
+  border: 1px solid var(--border-control); background: var(--bg-surface); color: var(--text-primary);
   font-family: inherit; font-size: var(--fs-xs);
 }
 .ad-search-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

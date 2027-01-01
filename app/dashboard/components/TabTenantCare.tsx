@@ -339,7 +339,7 @@ export function CommView({ tenant, propertyId, userId }:{ tenant:Tenant; propert
         </div>
 
         {showAdd&&(
-          <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.inner, padding:20, marginBottom:20 }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '20px 0', marginBottom:20 }}>
             <div style={{ ...formGrid(150, 210), gap:12, marginBottom:12 }}>
               <div>
                 <div style={{ ...labelStyle, marginBottom:8 }}>{W?W.type:'Τύπος επικοινωνίας'}</div>
@@ -713,7 +713,7 @@ export function DamagesView({ tenant, propertyId, userId, damages, onRefresh }:{
         </div>
 
         {addOpen&&(
-          <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.inner, padding:20, marginBottom:20 }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '20px 0', marginBottom:20 }}>
             <div className="kpi-row" style={{ ...s.g3, marginBottom:14 }}>
               <DatePicker label={W?W.date:'Ημερομηνία'} value={f.occurred_on} onChange={v=>setF(x=>({...x,occurred_on:v}))}/>
               <NumberInput label={W?W.cost:'Κόστος'} value={f.cost} onChange={v=>setF(x=>({...x,cost:v}))} suffix="€"/>

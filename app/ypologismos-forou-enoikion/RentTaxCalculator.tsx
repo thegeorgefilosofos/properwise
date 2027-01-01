@@ -181,8 +181,7 @@ export function RentTaxCalculator({ today, cta }: {
       ]}/>
 
       {bankMatters && <div className="po-tool-controls" style={{
-        marginTop: 14, padding: '12px 14px', borderRadius: T.radius.inner,
-        border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)',
+        marginTop: 14, padding: '12px 0', borderTop: '1px solid var(--hairline)',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         gap: 16, flexWrap: 'wrap',
       }}>
@@ -403,8 +402,7 @@ export function RentTaxCalculator({ today, cta }: {
           ακριβώς όπως προσπερνά κάθε κίτρινο πλαίσιο. Ουδέτερη επιφάνεια και
           το βάρος του το δίνει η θέση του: ακριβώς κάτω από τον αριθμό. */}
       <div className="po-tool-note" style={{
-        marginTop: T.sp.xxl, padding: 'clamp(14px,2.6vw,18px)', borderRadius: T.radius.inner,
-        background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
+        marginTop: T.sp.xxl, padding: '16px 0', borderTop: '1px solid var(--hairline)',
       }}>
         <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.7, color: 'var(--text-secondary)' }}>
           {en ? <><strong style={{ color: 'var(--text-primary)' }}>{E.notLead}</strong>{' '}{E.not(pctOf(PRESUMPTIVE_DEDUCTION_RATE))} <EstimateNote en /></> : <>

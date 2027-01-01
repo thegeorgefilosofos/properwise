@@ -120,7 +120,7 @@ export function BulkImportModal({propertyId,userId,onImported,onClose}:{property
             <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>{IV ? IV.excelOrCsv : 'Excel ή CSV'}</p>
           </div>
           <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" style={{display:'none'}} onChange={e=>{const f=e.target.files?.[0];if(f)handleFile(f)}}/>
-          {errors.length>0&&<div style={{padding:'10px 14px',background:'var(--negative-dim)',borderRadius: T.radius.chip,border:'1px solid var(--negative-border)'}}>{errors.map((e,i)=><p key={i} style={{fontSize: 'var(--fs-xs)',color:'var(--negative)',fontFamily:T.font.sans}}>{e}</p>)}</div>}
+          {errors.length>0&&<div style={{padding: '10px 0',borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', }}>{errors.map((e,i)=><p key={i} style={{fontSize: 'var(--fs-xs)',color:'var(--negative)',fontFamily:T.font.sans}}>{e}</p>)}</div>}
         </>
       )}
       {step==='preview'&&(

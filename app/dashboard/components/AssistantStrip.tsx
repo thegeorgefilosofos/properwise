@@ -64,9 +64,8 @@ export default function AssistantStrip({ ctx }: { ctx: OpenerContext | null }) {
       <div className="po-lead-ico" style={{
         // ΤΟ ΙΔΙΟ ΣΗΜΑ ΜΕ ΤΟ ΠΛΩΤΟ ΚΟΥΜΠΙ ΚΑΙ ΤΟ ΠΑΝΕΛ. Ηταν το «Ν» της Inter σε
         // κύκλο, δηλαδή τρίτη μορφή για την ίδια Νόα (βλ. AssistantMark.tsx).
-        width: 30, height: 30, borderRadius: T.radius.inner, flexShrink: 0,
-        background: 'var(--accent-soft)', border: '1px solid var(--accent-border)',
-        color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        width: 24, height: 24, flexShrink: 0,
+        color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center',
       }} aria-hidden><AssistantMark size={15} /></div>
 
       <div style={{ flex: 1, minWidth: 220 }}>

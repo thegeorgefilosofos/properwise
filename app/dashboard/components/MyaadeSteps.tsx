@@ -77,8 +77,7 @@ export function Note({ tone, children, info, action, id }: {
 }) {
   return (
     <div id={id} className="mya-note" style={{
-      background: `var(--${tone}-soft)`, border: `1px solid var(--${tone}-border)`, borderRadius: T.radius.inner,
-      padding: `${T.sp.md}px ${T.sp.lg}px`,
+      borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: `${T.sp.md}px 0`,
     }}>
       <span className="mya-note-text">
         <span aria-hidden style={{ color: `var(--${tone}-on-container)`, display: 'flex', flexShrink: 0 }}>{NOTE_ICON[tone]}</span>
@@ -92,8 +91,7 @@ export function Note({ tone, children, info, action, id }: {
 
 // ── Πρώτη οθόνη ──────────────────────────────────────────────────────────
 const stepNo: React.CSSProperties = {
-  width: 22, height: 22, borderRadius: T.radius.pill, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-  background: 'var(--bg-elevated)', color: 'var(--text-primary)', fontFamily: T.font.num, fontSize: 'var(--fs-xs)', fontWeight: 600,
+  width: 16, flexShrink: 0, color: 'var(--text-secondary)', fontFamily: T.font.num, fontSize: 'var(--fs-base)', lineHeight: 1.5, fontWeight: 600,
 };
 
 /**
@@ -187,20 +185,18 @@ export function CenterState({ tone, title, info, children, action }: {
     ? <path d="M20 6L9 17l-5-5" />
     : tone === 'negative' ? <path d="M18 6L6 18M6 6l12 12" /> : <path d="M12 8v5M12 16h.01" />;
   return (
-    <div style={{ textAlign: 'center', padding: `${T.sp.xxl}px ${T.sp.lg}px`, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <div style={{ width: 56, height: 56, borderRadius: T.radius.pill, background: `var(--${tone}-soft)`, border: `1px solid var(--${tone}-border)`, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: T.sp.xl }}>
-        <svg aria-hidden="true" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={`var(--${tone})`} strokeWidth="2.5" strokeLinecap="round">{icon}</svg>
-      </div>
+    <div style={{ padding: `${T.sp.sm}px 0 ${T.sp.lg}px` }}>
       {/* Το ⓘ κολλά στην ΤΕΛΕΥΤΑΙΑ λέξη του τίτλου. Με inline-flex ο τίτλος που
           τυλίγεται («Αυτό δεν είναι Ε9 ούτε πράξη ΕΝΦΙΑ», 09/11/2026) έπιανε όλο το
           πλάτος και το ⓘ έμενε μόνο του στη δεξιά άκρη, στη μέση των δύο γραμμών. */}
-      <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em', textWrap: 'balance' }}>
+      <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em', textWrap: 'balance' }}>
+        <svg aria-hidden="true" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={`var(--${tone})`} strokeWidth="2.5" strokeLinecap="round" style={{ display: 'inline-block', verticalAlign: '-2px', marginRight: 8 }}>{icon}</svg>
         {info ? (() => {
           const cut = title.lastIndexOf(' ');
           return <>{title.slice(0, cut + 1)}<span style={{ whiteSpace: 'nowrap' }}>{title.slice(cut + 1)}<InfoDot text={info} /></span></>;
         })() : title}
       </div>
-      {children && <div style={{ marginTop: T.sp.lg, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: T.sp.lg }}>{children}</div>}
+      {children && <div style={{ marginTop: T.sp.lg, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: T.sp.lg }}>{children}</div>}
       {action && <div style={{ marginTop: T.sp.xl }}><Btn variant="secondary" onClick={action.onClick}>{action.label}</Btn></div>}
     </div>
   );
@@ -267,8 +263,8 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
   );
   return (
     <li id={rowId} className="mya-row" style={{
-      padding: T.sp.lg, borderRadius: T.radius.inner, background: 'var(--bg-elevated)',
-      border: `1px solid ${atakBad ? 'var(--negative-border)' : needsAnswer ? 'var(--warning-border)' : 'var(--border-subtle)'}`,
+      padding: `${T.sp.lg}px 0`,
+      borderTop: `1px solid ${atakBad ? 'var(--negative)' : needsAnswer ? 'var(--warning)' : 'var(--hairline)'}`,
     }}>
       {/* Το `po-box` απλώνει αόρατα την περιοχή αφής στα 44 × 44. Το ύψος 20 είναι της πρώτης γραμμής. */}
       <span style={{ height: 20, display: 'flex', alignItems: 'center' }}>
@@ -328,7 +324,7 @@ export function SelectAll({ total, chosen, onAll }: { total: number; chosen: num
   const M = useAppEn('myaade');
   const all = chosen === total && total > 0;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md, justifyContent: 'space-between', paddingLeft: T.sp.lg + 1, paddingRight: T.sp.lg + 1 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md, justifyContent: 'space-between' }}>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: T.sp.md }}>
         <SelectBox checked={all} indeterminate={!all && chosen > 0} onChange={() => onAll(!all)} label={M ? M.selectAll : 'Επιλογή όλων'} />
         <span aria-hidden style={{ ...TT.caption, fontWeight: 600, color: 'var(--text-secondary)' }}>{M ? M.selectAll : 'Επιλογή όλων'}</span>

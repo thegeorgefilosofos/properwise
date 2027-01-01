@@ -37,8 +37,7 @@ export const labelStyle: React.CSSProperties = TT.label
 export const CALC_ACTION_NAMES = { save: 'Αποθήκευση δανείου', scenario: 'Σενάριο σύγκρισης, προσθήκη' } as const
 
 export const cardStyle: React.CSSProperties = {
-  background:'var(--surface-raised)',border:'1px solid var(--border-raised)',borderRadius:T.radius.card,padding:T.sp.lg,
-  boxShadow:'var(--highlight-inset), var(--elev-1)',
+  borderTop:'1px solid var(--hairline)',padding:`${T.sp.lg}px 0`,
 }
 
 /** Το ίδιο κουτί χωρίς εσωτερικό περιθώριο, για ενότητες με δική τους κεφαλίδα. */

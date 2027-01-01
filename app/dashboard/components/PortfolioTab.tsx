@@ -798,7 +798,8 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
                   </td>
                   <td className="pf-pin-2" style={{ padding: '13px 14px' }}>
                     <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{r.name}</div>
-                    <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{[PO ? PO.typeOf(r.typeKey, r.typeLabel) : r.typeLabel, ownerNameOf(r.id)].filter(Boolean).join(' · ')}</div>
+                    {/* Χωρίς τελεία ανάμεσα: όταν τύλιγε, η τελεία άνοιγε τη δεύτερη γραμμή. */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 8, fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}><span>{PO ? PO.typeOf(r.typeKey, r.typeLabel) : r.typeLabel}</span>{ownerNameOf(r.id) && <span>{ownerNameOf(r.id)}</span>}</div>
                   </td>
                   <td style={{ padding: '13px 14px' }}>
                     {/* Η κατάσταση είναι ΟΝΟΜΑ, όχι κρίση: το «Κενό» δεν είναι

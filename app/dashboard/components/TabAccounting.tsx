@@ -78,7 +78,7 @@ export function AccountingReadFailed({ onRetry }: { onRetry: () => void }) {
   const E = useAppEn('accounting')?.screen
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-      <div role="alert" style={{ padding:'14px 16px', borderRadius:T.radius.card, background:'var(--bg-elevated)', border:'1px solid var(--border-default)' }}>
+      <div role="alert" style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
         <p style={{ fontSize:14, fontWeight:600, color:'var(--text-primary)', fontFamily:T.font.sans, margin:0 }}>
           {E ? E.readFailed : 'Τα οικονομικά δεδομένα δεν διαβάστηκαν'}
         </p>

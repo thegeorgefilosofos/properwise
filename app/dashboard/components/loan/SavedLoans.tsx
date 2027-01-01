@@ -204,8 +204,8 @@ export function SavedLoans({ savedLoans, exportSavedLoans, deleteLoan }: Pick<Lo
                       χειροκίνητη εγγραφή για να βγει στην επιφάνεια. Κωδικός που
                       δεν λέει τίποτα στον χρήστη δεν είναι πληροφορία: το σήμα
                       εμφανίζεται μόνο όταν υπάρχει ελληνική ετικέτα. */}
-                  {LOAN_TYPES[loan.loan_type as LoanType]&&<span style={{fontSize: 'var(--fs-xs)',padding:'2px 8px',borderRadius: T.radius.chip,background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>{LN ? LN.loanTypes[loan.loan_type] ?? LOAN_TYPES[loan.loan_type as LoanType].label : LOAN_TYPES[loan.loan_type as LoanType].label}</span>}
-                  {loan.status!=='active'&&<span style={{fontSize: 'var(--fs-xs)',padding:'2px 8px',borderRadius: T.radius.chip,background:'var(--bg-elevated)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{LN ? LN.inactive : 'Ανενεργό'}</span>}
+                  {LOAN_TYPES[loan.loan_type as LoanType]&&<span style={{fontSize: 'var(--fs-sm)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>{LN ? LN.loanTypes[loan.loan_type] ?? LOAN_TYPES[loan.loan_type as LoanType].label : LOAN_TYPES[loan.loan_type as LoanType].label}</span>}
+                  {loan.status!=='active'&&<span style={{fontSize: 'var(--fs-sm)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{LN ? LN.inactive : 'Ανενεργό'}</span>}
                 </div>
                 {loan.notes&&<p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>{loan.notes}</p>}
               </div>

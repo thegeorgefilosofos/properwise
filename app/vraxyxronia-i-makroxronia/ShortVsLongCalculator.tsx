@@ -397,8 +397,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
           2026. Ερχονται πλέον από τον πίνακα που κάνει και τον υπολογισμό
           (lib/billing/greekTax.ts), επιβεβαιωμένο εκεί για τη χρήση 2026. */}
       <div className="po-tool-note" style={{
-        marginTop: T.sp.xl, padding: 'clamp(14px,2.6vw,18px)', borderRadius: T.radius.inner,
-        background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
+        marginTop: T.sp.xl, padding: '16px 0', borderTop: '1px solid var(--hairline)',
       }}>
         <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.7, color: 'var(--text-secondary)' }}>
           {/* Το κουτί ξεκινά με όσα ΥΠΟΘΕΤΕΙ, οπότε ο τίτλος το λέει (όπως στην καθαρή απόδοση). */}
@@ -432,8 +431,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
           θα έλεγαν διαφορετικά πράγματα για τον ίδιο νόμο. */}
       {AMA_RULE && (
         <div style={{
-          marginTop: 20, padding: 'clamp(14px,2.6vw,18px)', borderRadius: T.radius.inner,
-          background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
+          marginTop: 20, padding: '16px 0', borderTop: '1px solid var(--hairline)',
         }}>
           <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3,
             color: 'var(--text-tertiary)', marginBottom: 8 }}>

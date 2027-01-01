@@ -390,7 +390,7 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
             ποντίκι ΚΑΙ μεγαλώνει όσο χρειάζεται στο δάχτυλο, χωρίς να κόψει. */}
       </div>
       {selectMode?(
-        <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',padding:'10px 14px',background:'var(--accent-soft)',border:'1px solid var(--accent-border)',borderRadius:T.radius.card}}>
+        <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',padding: '10px 0',borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', }}>
           <SelectBox checked={filtered.length>0&&visIds.length===filtered.length} indeterminate={visIds.length>0&&visIds.length<filtered.length} onChange={()=>{const all=visIds.length===filtered.length;setSelected(all?new Set():new Set(filtered.map(i=>i.id)))}} label={IV ? IV.selectAll : 'Επιλογή όλων'}/>
           <span style={{fontSize: 'var(--fs-base)',fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)'}}>{visIds.length}{IV ? IV.selected : ' επιλεγμένα'}</span>
           <div style={{flex:1}}/>
@@ -442,7 +442,7 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
                 {/* ΧΩΡΙΣ ΦΩΤΟΓΡΑΦΙΑ, ΧΩΡΙΣ 118 ΕΙΚΟΝΟΣΤΟΙΧΕΙΑ ΚΕΝΟΥ. Ενα αχνό εικονίδιο σε
                     γκρι κουτί έπιανε το μισό ύψος της κάρτας και δεν έλεγε τίποτα·
                     χωρίς εικόνα μένει λωρίδα που κρατά μόνο τα χειριστήρια. */}
-                <div style={{height:displayPhoto?118:52,background:'var(--bg-elevated)',position:'relative',overflow:'hidden',flexShrink:0}}>
+                <div style={{height:displayPhoto?118:48,background:displayPhoto?'var(--bg-elevated)':'transparent',position:'relative',overflow:'hidden',flexShrink:0}}>
                   {displayPhoto
                     ?(photoSrc&&<RuntimeImg src={photoSrc} style={{width:'100%',height:'100%',objectFit:'cover'}} alt=""/>)
                     :null}
@@ -461,7 +461,7 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
                     {photos.length>1&&<span style={{padding:'2px 6px',borderRadius: T.radius.xs,background:'var(--scrim-media)',color:'var(--on-media)',fontSize: 'var(--fs-xs)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>+{photos.length-1}</span>}
                   </div>}
                 </div>
-                <div style={{padding:'12px 16px 16px',display:'flex',flexDirection:'column',gap:8,flex:1}}>
+                <div style={{padding:displayPhoto?'12px 16px 16px':'0 16px 16px',display:'flex',flexDirection:'column',gap:8,flex:1}}>
                   {/* Ονομα και ποσό σε ΜΙΑ γραμμή βάσης (σύστημα «Χαρτί»): με
                       `flex-start` το 16άρι όνομα καθόταν 4 εικονοστοιχεία πιο χαμηλά
                       από το ποσό δίπλα του. */}
@@ -974,10 +974,7 @@ export default function TabInventory({propertyId,userId,profileType='individual'
       )}
 
       {!loading&&inventoryApplies&&page==='main'&&(items.length===0
-        ? <div className="card" style={{textAlign:'center',padding:'clamp(40px,calc(7vw / var(--zoom, 1)),68px) 24px',marginTop:8}}>
-            <div style={{width:64,height:64,borderRadius: T.radius.modal,background:'var(--accent-soft)',border:'1px solid var(--accent-border)',color:'var(--accent)',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 18px'}}>
-              <svg aria-hidden="true" width={30} height={30} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"><path d="M21 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2"/><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M10 12h4"/></svg>
-            </div>
+        ? <div style={{padding:'24px 0',marginTop:8,borderTop:'1px solid var(--hairline)'}}>
             <p style={{fontSize:20,fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)',letterSpacing:'-0.01em',marginBottom:8}}>{IV ? IV.startRecording : 'Έναρξη καταγραφής'}</p>
             {/* ═══ ΔΥΟ ΔΡΟΜΟΙ ΚΑΙ Ο ΔΕΥΤΕΡΟΣ ΕΙΝΑΙ ΤΟ ΧΕΡΙ ══════════════════════
                 ΤΙ ΕΛΕΙΠΕ. Το μόνο κύριο κουμπί έλεγε «Φωτογράφισε αντικείμενο»

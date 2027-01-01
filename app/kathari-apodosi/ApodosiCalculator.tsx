@@ -296,8 +296,7 @@ export function ApodosiCalculator({ year, today, cta }: {
 
       {/* ── Τι ΔΕΝ περιλαμβάνει ───────────────────────────────────────── */}
       <div className="po-tool-note" style={{
-        marginTop: T.sp.xl, padding: 'clamp(14px,2.6vw,18px)', borderRadius: T.radius.inner,
-        background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
+        marginTop: T.sp.xl, padding: '16px 0', borderTop: '1px solid var(--hairline)',
       }}>
         <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.7, color: 'var(--text-secondary)' }}>
           {/* ΤΟ ΚΟΥΤΙ ΛΕΓΟΤΑΝ «Τι δεν περιλαμβάνει» ΚΑΙ ΞΕΚΙΝΟΥΣΕ ΜΕ ΟΣΑ ΠΕΡΙΛΑΜΒΑΝΕΙ.

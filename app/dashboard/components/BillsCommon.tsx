@@ -338,7 +338,7 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
           </div>
         </div>
 
-        <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: '10px 14px', marginBottom: 16, border: '1px solid var(--border-subtle)', borderLeft: '3px solid var(--accent)' }}>
+        <div style={{ borderTop: '1px solid var(--hairline)', padding: '8px 0', marginBottom: 16 }}>
           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.6, fontFamily: T.font.sans }}>
             Καταχώρησε το <strong>μηνιαίο σύνολο του κτιρίου</strong> για κάθε κατηγορία. Το μερίδιο του ακινήτου υπολογίζεται αυτόματα με βάση τα <strong>χιλιοστά</strong> του, όπως στην κατανομή κοινοχρήστων της πολυκατοικίας.
           </div>
@@ -499,7 +499,7 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
         </div>
 
         {myFundShare > 0 && (
-          <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: '14px 18px', border: '1px solid var(--border-subtle)' }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
             <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap' as const }}>
               {[
                 { label: 'Μερίδιο ακινήτου', value: fe(myFundShare),                              color: 'var(--text-primary)' },
@@ -519,7 +519,7 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
       {/* ── Έκτακτες Εισφορές ────────────────────────────────────────────── */}
       <Card pad="lg">
         {secHdr('Έκτακτες εισφορές')}
-        <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: 16, marginBottom: 14, border: '1px solid var(--border-subtle)' }}>
+        <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0', marginBottom: 14 }}>
           {/* Η ενέργεια είναι η τέταρτη στήλη της σειράς, όχι κουμπί κρεμασμένο
               από κάτω δεξιά. Και δεν φαίνεται πατήσιμη χωρίς αιτία και ποσό. */}
 {/* ΤΟ «ΠΑΡΑΔΕΙΓΜΑ: » ΔΕΝ ΧΩΡΑΕΙ ΣΕ ΤΕΤΡΑΠΛΗ ΣΕΙΡΑ ΚΑΙ ΠΑΙΡΝΕΙ ΤΗ ΘΕΣΗ ΤΟΥ
@@ -556,7 +556,7 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
               <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>{e.reason}</span>
               {e.date && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginLeft: 12, fontFamily: T.font.sans }}>{fd(e.date)}</span>}
               {e.transferredToExpenses && (
-                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginLeft: 12, background: 'var(--bg-elevated)', padding: '2px 8px', borderRadius: T.radius.pill, fontFamily: T.font.sans }}>
+                <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-tertiary)', marginLeft: 12, fontFamily: T.font.sans }}>
                   Στις Δαπάνες ✓
                 </span>
               )}

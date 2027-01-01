@@ -722,7 +722,7 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
           ίδια τιμή, μία πηγή). */}
       {showCelebration && (
         <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9997, pointerEvents: 'none' }}>
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.modal, padding: '32px 48px', textAlign: 'center', boxShadow: 'var(--elev-3)' }}>
+          <div style={{ borderTop: '1px solid var(--hairline)', padding: '32px 0', textAlign: 'center' }}>
             {/* ΗΤΑΝ Η ΙΔΙΑ ΠΡΟΤΑΣΗ ΔΥΟ ΦΟΡΕΣ, ΣΤΟΙΒΑΓΜΕΝΗ. «Όλα ολοκληρώθηκαν» και
                 από κάτω «Όλες οι εργασίες έχουν ολοκληρωθεί» — στη μία στιγμή που
                 η εφαρμογή έχει να πει κάτι καλό. Η δεύτερη γραμμή λέει τώρα κάτι
@@ -988,10 +988,8 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
             const catEst = catItems.reduce((s, i) => s + (i.estimated_cost || 0), 0)
             return (
               <div key={cat.id}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: cat.color, flexShrink: 0 }} />
-                  <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>{L.cat(cat)}</span>
-                  <div style={{ flex: 1, height: 1, background: 'linear-gradient(to right, var(--border-default), transparent)' }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                  <span style={{ flex: 1, fontSize: 'var(--fs-md)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-primary)', fontFamily: T.font.sans }}>{L.cat(cat)}</span>
                   {/* ΔΥΟ ΔΙΟΡΘΩΣΕΙΣ ΣΕ ΜΙΑ ΓΡΑΜΜΗ.
                       ΤΟ ΛΕΚΤΙΚΟ ΕΣΠΑΓΕ ΣΕ ΠΕΝΤΕ ΣΕΙΡΕΣ. Χωρίς `nowrap` και
                       χωρίς `flexShrink: 0`, το flex το στρίμωχνε ώσπου να
@@ -1010,7 +1008,7 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
                     τίποτα: ο αριθμός δίνει και το πλήθος, που η μπάρα δεν το
                     δίνει ποτέ. Η γενική μπάρα της σελίδας μένει, γιατί εκεί
                     είναι η ΜΟΝΗ που λέει την αναλογία. */}
-                <div style={{ background: 'var(--bg-surface)', borderRadius: T.radius.card, border: '1px solid var(--border-subtle)', overflow: 'hidden' }}>
+                <div className="chk-rows">
                   {catItems.map((item) => (
                     <ItemRow key={item.id} item={item} allItems={items}
                       onToggle={() => toggleItem(item)}

@@ -181,9 +181,7 @@ export default function ResetPasswordPage() {
   const subs: React.CSSProperties = { fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px', lineHeight: 1.6 }
 
   const successIcon = (
-    <div style={{ width: 56, height: 56, borderRadius: T.radius.pill, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', color: 'var(--positive)' }}>
-      <svg aria-hidden="true" width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-    </div>
+    <svg aria-hidden="true" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="var(--positive)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: '-1px', marginRight: 8 }}><path d="M20 6 9 17l-5-5" /></svg>
   )
 
   // Το πλαίσιο και ο σύνδεσμος παράκαμψης (app/AuthFrame.tsx) ζουν στο
@@ -282,8 +280,7 @@ export default function ResetPasswordPage() {
 
         {mode === 'done' && (
           <div style={{ textAlign: 'center' }} role="status">
-            {successIcon}
-            <h1 className="af-c" style={h2s}>{R ? R.doneTitle : 'Ο κωδικός άλλαξε'}</h1>
+            <h1 className="af-c" style={h2s}>{successIcon}{R ? R.doneTitle : 'Ο κωδικός άλλαξε'}</h1>
             <p className="af-c" style={subs}>{R ? (othersOut ? R.doneOthersOut : R.doneOthersIn) : othersOut
               ? 'Αποσυνδέσαμε κάθε άλλη συσκευή όπου ήταν ανοιχτός ο λογαριασμός.'
               : 'Ο νέος κωδικός ισχύει, αλλά οι άλλες συσκευές δεν αποσυνδέθηκαν. Κλείνουν με την «Αποσύνδεση από όλες τις συσκευές», στον «Λογαριασμό», ενότητα «Ασφάλεια».'}</p>

@@ -33,7 +33,7 @@ ${/* ── HERO: ΤΟ ΑΚΡΙΒΕΣ ΣΧΕΔΙΟ ─────────�
 .hc-hero { position: relative; overflow: clip; padding: clamp(40px, 5vw, 72px) 0 clamp(48px, 5vw, 72px); --grid-fade: 56% 78% at 74% 48%; --grid-solid: 30%; }
 .hc-hero-in { position: relative; display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 0 clamp(24px, 3vw, 48px); align-items: center; }
 .hc-copy { position: relative; z-index: 1; }
-.hc-kicker { display: flex; align-items: center; gap: 12px; margin: 0 0 28px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
+.hc-kicker { display: flex; align-items: center; gap: 12px; margin: 0 0 28px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--text-tertiary); }
 .hc-h1 { margin: 0; font-size: clamp(38px, 3.5vw, 52px); line-height: 1.02; font-weight: 600; letter-spacing: -0.05em; color: var(--text-primary); text-wrap: balance; }
 .hc-lede { margin: 28px 0 32px; font-size: 16px; line-height: 1.6; color: var(--text-secondary); text-wrap: pretty; }
 .hm-ctas { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; }
@@ -153,11 +153,9 @@ ${/* Η ΧΑΡΑΞΗ: μία φορά, από τη βάση προς την τα
 
 ${/* Οι ετικέτες πηγής του φύλλου του hero και η ετικέτα κεφαλίδας των βημάτων. */''}
 .hc-short { display: none; }
-.hc-cap { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
+.hc-cap { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--text-tertiary); }
 .hc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.hc-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 7px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--text-secondary);
-  background: color-mix(in srgb, var(--text-primary) 4%, transparent); box-shadow: inset 0 0 0 1px var(--hm-hair); }
-.hc-chip-e9 { color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
+.hc-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 16px; font-weight: 500; white-space: nowrap; color: var(--text-secondary); }
 
 
 ${/* ── ΕΝΑΣ ΡΥΘΜΟΣ ΓΙΑ ΚΑΘΕ ΕΝΟΤΗΤΑ ───────────────────────────────────────
@@ -198,7 +196,7 @@ ${/* ΤΙΤΛΟΣ ΚΑΙ ΚΕΙΜΕΝΟ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (απόφαση
 }
 .hc-head { margin: 0 0 40px; }
 .hc-head .hm-h2 { margin: 0; }
-.hm-over { margin: 0 0 14px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
+.hm-over { margin: 0 0 14px; font-size: 13px; font-weight: 600; color: var(--text-tertiary); }
 .hm-h2 { font-size: clamp(30px, 3vw, 40px); font-weight: 600; letter-spacing: -0.042em; line-height: 1.1; margin: 0 0 20px; color: var(--text-primary); text-wrap: balance; }
 .hm-p { font-size: clamp(16px, 1.3vw, 18px); line-height: 1.6; color: var(--text-secondary); margin: 0 0 16px; max-width: 32em; text-wrap: pretty; }
 .hm-link { color: var(--accent); font-weight: 600; text-decoration: none; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
@@ -248,7 +246,7 @@ ${/* 1. Το Ε9: φύλλο εντύπου (γωνίες χαρτιού, στή
 .hs-e9 { display: flex; flex-direction: column; container-type: inline-size; }
 .hs-doc { padding: 12px 16px; border-radius: 4px; background: var(--bg-surface); box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent); text-align: left; }
 :root[data-pub="dark"] .hs-doc { background: color-mix(in srgb, var(--text-primary) 6%, var(--bg-base)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent); }
-.hs-doc-h { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--hm-hair); font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+.hs-doc-h { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--hm-hair); font-size: 13px; line-height: 16px; font-weight: 600; color: var(--text-tertiary); }
 .hs-doc-g { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 4px 12px; align-items: baseline; }
 .hs-doc-k { font-size: 11px; line-height: 16px; color: var(--text-tertiary); white-space: nowrap; }
 .hs-doc-v { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: clip; }
@@ -282,7 +280,7 @@ ${/* 3. Το email: αποστολέας, θέμα, ετικέτα, μία γρ�
 .hs-body { display: flex; flex-direction: column; align-items: flex-start; padding: 8px 16px 16px; }
 ${/* Η υποσημείωση του πραγματικού email κάθεται στην κοινή κάτω ακμή. */''}
 .hs-foot { margin-top: auto; padding: 12px 16px; border-top: 1px solid var(--hm-hair); font-size: 11px; line-height: 16px; color: var(--text-tertiary); }
-.hs-eyebrow { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--text-tertiary); }
+.hs-eyebrow { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--text-tertiary); }
 .hs-line { align-self: stretch; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin: 8px 0 16px; padding: 8px 0; border-top: 1px solid var(--hm-hair); border-bottom: 1px solid var(--hm-hair); }
 .hs-line-t, .hs-line-a { display: grid; gap: 2px; min-width: 0; }
 .hs-line-t b, .hs-line-a b { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -529,10 +527,10 @@ ${/* ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ: ΔΙΚΗ ΤΟΥ ΕΝΟΤ
 @media (max-width: 640px) { .hd-card { padding: 14px 16px 16px; } }
 .hd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-bottom: 8px; }
 .hd-title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-primary); }
-.hd-badge, .hd-reset { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 7px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
-.hd-reset { position: relative; border: 0; font-family: inherit; cursor: pointer; }
+.hd-badge, .hd-reset { display: inline-flex; align-items: center; min-height: 24px; font-size: 13px; font-weight: 500; white-space: nowrap; color: var(--text-secondary); }
+.hd-reset { position: relative; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; font-family: inherit; cursor: pointer; }
 .hd-reset::after { content: ''; position: absolute; inset: -10px -4px; }
-@media (hover: hover) { .hd-reset:hover { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 9%, transparent); } }
+@media (hover: hover) { .hd-reset:hover { color: var(--text-primary); } }
 .hd-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
 .hd-field { display: grid; gap: 6px; min-width: 0; }
 .hd-label { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-tertiary); white-space: nowrap; }

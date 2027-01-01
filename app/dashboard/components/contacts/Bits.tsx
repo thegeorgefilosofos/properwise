@@ -135,7 +135,7 @@ export function TagEditor({ tags, onChange }: { tags: string[]; onChange: (t: st
       {tags.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
           {tags.map(t => (
-            <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 11px', borderRadius: T.radius.pill, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', fontSize: 12, color: 'var(--accent)', fontWeight: 500 }}>
+            <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--text-secondary)', fontWeight: 500 }}>
               {/* ΜΕΝΕΙ ΧΕΙΡΟΠΟΙΗΤΟ ΓΙΑ ΤΗ ΓΕΩΜΕΤΡΙΑ ΤΟΥ ΠΛΑΚΙΔΙΟΥ. Το πλακίδιο είναι ~24
                   ψηλό (12px, γέμισμα 4×11): ένα κουτί T.h.sm των 32 μέσα του θα το
                   φούσκωνε στα 40 σε κάθε ετικέτα. Η περιοχή πατήματος είναι όμως στο ύψος χειριστηρίου (44 στο δάχτυλο):

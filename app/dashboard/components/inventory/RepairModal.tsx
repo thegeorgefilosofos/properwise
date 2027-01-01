@@ -116,7 +116,7 @@ export function RepairModal({item,repairs,onAdd,onClose,propertyId,userId}:{item
         </div>
         <div style={{gridColumn:'1/-1'}}><label style={labelStyle}>{IV ? IV.description : 'Περιγραφή *'}</label><Textarea dictation value={form.description} onChange={v=>setForm(f=>({...f,description:v}))} placeholder={IV ? IV.whatWasRepaired : 'Τι επισκευάστηκε…'} rows={2}/></div>
       </div>
-      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 14px',background:'var(--bg-elevated)',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)'}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',borderTop: '1px solid var(--hairline)', padding: '12px 0' }}>
         <div>
           <p style={{fontSize: 'var(--fs-base)',fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)'}}>{IV ? IV.recordInExpenses : 'Καταχώρηση στις Δαπάνες'}</p>
           <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{IV ? IV.addedAutomaticallyToThe : 'Αυτόματη εισαγωγή στην καρτέλα «Δαπάνες»'}</p>

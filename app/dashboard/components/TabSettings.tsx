@@ -413,14 +413,14 @@ function DeleteAccount() {
       {has2fa && !leftover && (
         // Μόνο για όποιον έχει δεύτερο παράγοντα: η διαγραφή θα τον ζητήσει,
         // οπότε ας μην τον ξαφνιάσει τη στιγμή της οριστικής πράξης.
-        <div style={{ background: 'var(--info-soft)', border: '1px solid var(--info-border)', borderRadius: T.radius.inner, padding: '10px 12px', marginBottom: 12, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
+        <div style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '10px 0', marginBottom: 12, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
           {D ? D.mfa : 'Η διαγραφή θα ζητήσει τον κωδικό της εφαρμογής επαλήθευσης.'}
         </div>
       )}
       {leftover ? (
         // Ο λογαριασμός έφυγε, κάτι όμως έμεινε πίσω. Η αποσύνδεση περιμένει
         // τον χρήστη, ώστε το μήνυμα να μην περάσει με μια ανακατεύθυνση.
-        <div style={{ background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: T.radius.inner, padding: 16 }}>
+        <div style={{ borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '16px 0' }}>
           <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, marginBottom: 12 }}>
             {leftover}
           </div>
@@ -437,7 +437,7 @@ function DeleteAccount() {
           {D ? D.start : 'Διαγραφή λογαριασμού'}
         </Btn>
       ) : (
-        <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: 16 }}>
+        <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
           <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, marginBottom: 10 }}>
             {D ? D.confirm(D.word) : <>Επιβεβαίωση με τη λέξη <strong>ΔΙΑΓΡΑΦΗ</strong> στο πεδίο και μετά την οριστική διαγραφή.</>}
           </div>
@@ -940,7 +940,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
             πληρωμής»): έτσι, αν κάποτε σπάσει η σύζευξη, το κείμενο θα φαίνεται
             ψεύτικο αντί να είναι σιωπηλά ψεύτικο. */}
         {trialShowing && (
-          <div style={{ marginTop: 14, display: 'flex', alignItems: 'flex-start', gap: 10, background: 'var(--accent-dim)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '12px 14px' }}>
+          <div style={{ marginTop: 14, display: 'flex', alignItems: 'flex-start', gap: 10, borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '12px 0' }}>
             <span className="acc-live-dot accent" style={{ width: 6, height: 6, background: 'var(--accent)', flexShrink: 0, marginTop: 6 }} />
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }} lang={E && !AW ? 'el' : undefined} title={E && !AW ? E.plan.greekNote : undefined}>
               {AW && E ? fillWords(AW.trying, { plan: E.plan.name(effPlan), days: trial.daysLeft === 1 ? AW.oneMoreDay : fillWords(AW.moreDays, { n: trial.daysLeft }) }) : <>Δοκιμάζεις το <strong style={{ color: 'var(--text-primary)' }}>{PLANS[effPlan].name}</strong> για {trial.daysLeft === 1 ? 'ακόμη μία ημέρα' : `ακόμη ${trial.daysLeft} ημέρες`}, χωρίς χρέωση.</>}
@@ -955,7 +955,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
 
         {/* Ενεργή δωρεάν πρόσβαση (κερδισμένοι μήνες) */}
         {comp && (
-          <div style={{ marginTop: 14, display: 'flex', alignItems: 'flex-start', gap: 10, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', borderRadius: T.radius.inner, padding: '12px 14px' }}>
+          <div style={{ marginTop: 14, display: 'flex', alignItems: 'flex-start', gap: 10, borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', padding: '12px 0' }}>
             <span className="acc-live-dot" style={{ width: 6, height: 6, background: 'var(--positive)', flexShrink: 0, marginTop: 6 }} />
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }} lang={E && !AW ? 'el' : undefined} title={E && !AW ? E.plan.greekNote : undefined}>
               {/* «ΕΩΣ ΤΙΣ 1 ΙΑΝΟΥΑΡΙΟΥ 2100». Δύο λάθη σε μία φράση. Το «τις»

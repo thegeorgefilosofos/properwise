@@ -91,8 +91,8 @@ export function CapacityLens({
           )
         })()}
         {!aff.affordable
-          ? <div style={{padding:'11px 14px',background:'var(--bg-elevated)',border:'1px solid var(--border-default)',borderRadius:10}}><p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.theInstalmentExceedsThe : 'Η δόση υπερβαίνει το όριο κατά '}{fmtEur(aff.gapMonthly)}{LN ? LN.aMonthLowerThe : ' τον μήνα. Μείωσε το ποσό έως '}{fmtEur(aff.maxLoan)}{LN ? LN.orLengthenTheTerm : ' ή αύξησε τη διάρκεια.'}</p></div>
-          : <div style={{padding:'11px 14px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderLeft:'3px solid var(--border-default)',borderRadius:10}}><p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.theInstalmentIsComfortably : 'Η δόση καλύπτεται άνετα. Απομένει περιθώριο έως '}{fmtEur(aff.maxMonthly-aff.requestedMonthly)}{LN ? LN.aMonthMoreWhich : ' τον μήνα, που αντιστοιχεί σε επιπλέον δάνειο έως '}{fmtEur(aff.maxLoan-LA)}.</p></div>
+          ? <div style={{borderTop: '1px solid var(--hairline)', padding: '12px 0' }}><p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.theInstalmentExceedsThe : 'Η δόση υπερβαίνει το όριο κατά '}{fmtEur(aff.gapMonthly)}{LN ? LN.aMonthLowerThe : ' τον μήνα. Μείωσε το ποσό έως '}{fmtEur(aff.maxLoan)}{LN ? LN.orLengthenTheTerm : ' ή αύξησε τη διάρκεια.'}</p></div>
+          : <div style={{borderTop: '1px solid var(--hairline)', padding: '12px 0' }}><p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.theInstalmentIsComfortably : 'Η δόση καλύπτεται άνετα. Απομένει περιθώριο έως '}{fmtEur(aff.maxMonthly-aff.requestedMonthly)}{LN ? LN.aMonthMoreWhich : ' τον μήνα, που αντιστοιχεί σε επιπλέον δάνειο έως '}{fmtEur(aff.maxLoan-LA)}.</p></div>
         }
       </Section>
         )

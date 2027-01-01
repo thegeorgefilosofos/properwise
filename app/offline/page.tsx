@@ -29,12 +29,7 @@ export default async function OfflinePage() {
       <div style={{ position: 'absolute', top: 'max(12px, env(safe-area-inset-top, 0px))', right: 12 }}>
         <LangSwitcher place="bar" here={en ? 'en' : 'el'} />
       </div>
-      <div style={{ maxWidth: 420, textAlign: 'center' }}>
-        <div style={{ width: 56, height: 56, borderRadius: T.radius.modal, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
-          <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M1 1l22 22" /><path d="M16.7 16.7A10.9 10.9 0 0 1 12 18" /><path d="M5 12.5a10.9 10.9 0 0 1 5.2-2.9" /><path d="M2 8.8a16 16 0 0 1 4.3-2.6" /><path d="M22 8.8a16 16 0 0 0-9.6-3.7" /><circle cx="12" cy="20" r="1" />
-          </svg>
-        </div>
+      <div style={{ width: '100%', maxWidth: 420 }}>
         <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', margin: '0 0 10px' }}>{en ? OFFLINE_EN.title : 'Δεν υπάρχει σύνδεση'}</h1>
         <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7, margin: '0 0 22px' }}>
           {en ? OFFLINE_EN.body : 'Η συσκευή σου δεν βλέπει το δίκτυο αυτή τη στιγμή. Τα δεδομένα είναι ασφαλή· μόλις επανέλθει η σύνδεση, όλα εμφανίζονται κανονικά.'}

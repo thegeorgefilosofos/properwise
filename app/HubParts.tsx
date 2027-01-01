@@ -11,7 +11,6 @@ import { bindRefs } from '@/lib/core/hyphenate';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { T } from '@/components/tokens';
-import { grUpper } from '@/lib/core/format';
 import { SectionHead } from './PublicChrome';
 
 /** Μία κάρτα κόμβου: ετικέτα, τίτλος, περιγραφή και η ένδειξη της ενέργειας. */
@@ -81,7 +80,7 @@ export function HubCards({ items, cta }: { items: readonly HubItem[]; cta?: stri
                 Μένει μόνο το βέλος, ως ένδειξη. */}
             {g.out && (
               <span className="hub-card-out">
-                <span className="hub-card-k">{grUpper(g.outLabel ?? '')}</span>
+                <span className="hub-card-k">{g.outLabel}</span>
                 <span className="hub-card-out-v">{g.out}</span>
               </span>
             )}

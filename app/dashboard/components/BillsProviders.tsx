@@ -532,7 +532,7 @@ export default function BillsProviders({ propertyId, userId = '', only }: Props)
       <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: T.font.sans, flex: '1 1 14em' }}>{label}</span>
       {link?.url && (
         <a href={link.url} target="_blank" rel="noopener noreferrer" className="tap-link"
-          style={{ fontSize: 'var(--fs-xs)', color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, fontFamily: T.font.sans, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.pill, padding: '3px 10px', whiteSpace: 'nowrap' as const }}>
+          style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-primary)', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 600, fontFamily: T.font.sans, whiteSpace: 'nowrap' as const }}>
           {link.text}
         </a>
       )}
@@ -545,7 +545,7 @@ export default function BillsProviders({ propertyId, userId = '', only }: Props)
     const isHigh = current > avg * 1.15;
     const isLow  = current < avg * 0.85;
     return (
-      <div style={{ marginTop: 10, background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: '10px 14px', border: '1px solid var(--border-subtle)' }}>
+      <div style={{ marginTop: 10, borderTop: '1px solid var(--hairline)', padding: '8px 0' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
           <span style={{ color: 'var(--text-secondary)' }}>{label}</span>
           <span style={{ fontWeight: 700, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }}>
@@ -620,7 +620,7 @@ export default function BillsProviders({ propertyId, userId = '', only }: Props)
           </div>
 
           {selectedPlan && (
-            <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '11px 16px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
+            <div style={{ borderTop: '1px solid var(--hairline)', padding: '12px 0', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
               <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--border-default)', flexShrink: 0 }}/>
               <span style={{ color: 'var(--text-secondary)', flex: 1 }}>{selectedPlan.note} · {selectedPlan.hasPhone === null ? 'Σταθερό τηλέφωνο: δεν επιβεβαιώθηκε' : selectedPlan.hasPhone ? 'Περιλαμβάνει σταθερό τηλέφωνο' : 'Χωρίς σταθερό τηλέφωνο'}</span>
               {provData?.url && (
@@ -681,7 +681,7 @@ export default function BillsProviders({ propertyId, userId = '', only }: Props)
           </div>
 
           {s.internetPhone && (
-            <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: 14, marginBottom: 12, border: '1px solid var(--border-subtle)' }}>
+            <div style={{ borderTop: '1px solid var(--hairline)', padding: '16px 0', marginBottom: 12 }}>
               <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', marginBottom: 10, fontFamily: T.font.sans }}>Τι περιλαμβάνει το σταθερό τηλέφωνο</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' as const, marginBottom: 10 }}>
                 {phoneFeatures.map(f => (
@@ -875,7 +875,7 @@ export default function BillsProviders({ propertyId, userId = '', only }: Props)
             <NumberInput  label="Άτομα στο ακίνητο"      value={s.waterPersons}  onChange={v => upd({ waterPersons: v })}  suffix="άτομα"/>
           </div>
           {waterM > 0 && (
-            <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: '10px 14px', fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans, border: '1px solid var(--border-subtle)' }}>
+            <div style={{ borderTop: '1px solid var(--hairline)', padding: '8px 0', fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans }}>
               Μηνιαίο: <strong style={{ color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{fe(waterM)}</strong>
               {s.waterPersons && parseInt(s.waterPersons) > 0 && (
                 <span style={{ marginLeft: 14 }}>Ανά άτομο: <strong style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{fe(waterM / parseInt(s.waterPersons))}</strong> / μήνα</span>
@@ -913,7 +913,7 @@ export default function BillsProviders({ propertyId, userId = '', only }: Props)
             )}
           </div>
           {heatingM > 0 && (
-            <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: '12px 16px', border: '1px solid var(--border-subtle)', marginBottom: 10 }}>
+            <div style={{ borderTop: '1px solid var(--hairline)', padding: '12px 0', marginBottom: 10 }}>
               <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' as const, marginBottom: 6 }}>
                 {[{ label: 'Μέσο μηνιαίο', value: fe(heatingM) },{ label: 'Εκτιμώμενο ετήσιο', value: fe(heatingM * 12) }].map((k, i) => (
                   <div key={i}>

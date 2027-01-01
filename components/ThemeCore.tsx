@@ -397,12 +397,12 @@ export const InSurface = createContext(false);
  */
 export const FlatCards = createContext(false);
 
-export function Modal({ open, onClose, title, ariaLabel, subtitle, icon, size = 'md', children, footer, footerInfo, className }: {
+export function Modal({ open, onClose, title, ariaLabel, subtitle, size = 'md', children, footer, footerInfo, className }: {
   open: boolean; onClose: () => void;
   /** Προστίθεται στο πέπλο (`po-modal-scrim`): για όψη που αφορά ένα μόνο παράθυρο, π.χ. το φόντο του οδηγού. */
   className?: string;
   /** Δέχεται και JSX (π.χ. τίτλος με <InfoHint>). Για τεχνολογίες υποβοήθησης δώσε ariaLabel. */
-  title: ReactNode; ariaLabel?: string; subtitle?: ReactNode; icon?: ReactNode;
+  title: ReactNode; ariaLabel?: string; subtitle?: ReactNode; /** Δεν ζωγραφίζεται πια: εικονίδιο σε κουτί δίπλα στον τίτλο του παραθύρου δεν λέει κάτι νέο. */ icon?: ReactNode;
   size?: ModalSize; children: ReactNode; footer?: ReactNode; footerInfo?: ReactNode;
 }) {
   const { panelRef, z, backdrop } = useOverlayShell(open, onClose);
@@ -424,9 +424,6 @@ export function Modal({ open, onClose, title, ariaLabel, subtitle, icon, size = 
         <span className="po-modal-grip" aria-hidden="true" />
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '18px 24px', borderBottom: '1px solid var(--border-subtle)', flexShrink: 0 }}>
-          {icon && (
-            <div style={{ width: T.h.lg, height: T.h.lg, borderRadius: 10, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{icon}</div>
-          )}
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2 id={titleId} style={{ ...TT.h2, margin: 0 }}>{title}</h2>
             {subtitle && <div id={subId} className="po-subline" style={{ ...TT.bodySm }}>{subtitle}</div>}

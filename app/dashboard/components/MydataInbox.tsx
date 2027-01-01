@@ -298,7 +298,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
             // Δεμένο με δαπάνη που πέρασε ο ίδιος: η δαπάνη του δεν σβήνει από εδώ.
             const mine = d.needs_attention === 'cancelled_linked';
             return (
-              <div key={d.id} style={{ display: 'grid', gap: 8, padding: '12px 14px', minWidth: 0, borderRadius: T.radius.card, background: 'var(--warning-soft)', border: '1px solid var(--warning-border)' }}>
+              <div key={d.id} style={{ display: 'grid', gap: 8, padding: '12px 0', minWidth: 0, borderTop: '1px solid var(--hairline)', borderBottom: '1px solid var(--hairline)', }}>
                 <span style={{ ...TT.body, fontWeight: 600, color: 'var(--warning-on-container)' }}>{mine ? 'Θέλει έλεγχο' : 'Ακυρώθηκε από τον εκδότη'}</span>
                 <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
                   <Dots>{displayName(d)} · {d.title} · {fd(d.issue_date)} · {centsLabel(Number(d.gross_cents), d.is_credit)}</Dots>
@@ -320,7 +320,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
         </div>
       )}
       {expiring && (
-        <div role="note" style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, padding: `${T.sp.xs}px ${T.sp.md}px`, borderRadius: T.radius.inner, background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', color: 'var(--warning-on-container)' }}>
+        <div role="note" style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, padding: `${T.sp.xs}px ${T.sp.md}px`, color: 'var(--warning-on-container)' }}>
           {expiring}
           {/* Ορατό, όχι tooltip: στην αφή το tooltip δεν φαίνεται ποτέ. */}
           <span style={{ display: 'block', color: 'var(--text-secondary)' }}>Το πρωτότυπο μένει στο myDATA.</span>
