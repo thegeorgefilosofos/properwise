@@ -39,7 +39,8 @@ async function main() {
     const r = await fetch(`https://api.supabase.com/v1/projects/${ref}/config/auth`, {
       method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: body && JSON.stringify(body),
     })
-    if (!r.ok) throw new Error(`${method} config/auth: ${r.status}`)
+    // Μόνο το `message` του σφάλματος: λέει ποιο πεδίο και γιατί, χωρίς τις ρυθμίσεις.
+    if (!r.ok) throw new Error(`${method} config/auth: ${r.status} ${String((await r.json().catch(() => ({}))).message ?? '').replace(/\s+/g, ' ').slice(0, 200)}`)
     return r.json()
   }
   const differ = now => Object.keys(want).filter(k => (now[k] ?? '').trim() !== want[k])
