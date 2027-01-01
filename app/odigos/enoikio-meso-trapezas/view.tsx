@@ -25,7 +25,7 @@
 // `PRESUMPTIVE_DEDUCTION_RATE`. Η έκπτωση γράφεται μόνο ως `1 - …` της μίας πηγής,
 // όπως ζητά το guard-presumptive-rate.
 //
-// Server Component για SEO/ταχύτητα. Καμία εξάρτηση από 'use client'.
+// Server Component για SEO/ταχύτητα. Μόνο ο μικρός υπολογισμός (CashRentCalc) τρέχει στη συσκευή.
 // ═══════════════════════════════════════════════════════════════════════════
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -52,6 +52,7 @@ import {
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 import { AnswerGrid } from '../../AnswerTable';
+import { CashRentCalc } from './CashRentCalc';
 
 // Η έναρξη και το ποσοστό από τις σταθερές που υπολογίζουν, όπως στον οδηγό Airbnb.
 const BANK_FROM = grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT);
@@ -203,6 +204,7 @@ export default function Page() {
         </h1>
         <GuideUpdated guide={GUIDE} />
         <GuideQuickAnswer>{QUICK}</GuideQuickAnswer>
+        <CashRentCalc/>
         <GuideNext guide={GUIDE} tool={{ href: '/ypologismos-forou-enoikion', action: 'Υπολογισμός του φόρου ενοικίων' }} />
         <GuideToc sections={Object.values(S)} />
 
