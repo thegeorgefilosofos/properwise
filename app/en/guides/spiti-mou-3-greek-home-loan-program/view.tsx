@@ -9,7 +9,7 @@ import {
   SPITI_MOU, SPITI_MOU_1, SPITI_MOU_3, SPITI_MOU_FUNDING, SPITI_MOU_INCOME_BEFORE_2025_11,
   SPITI_MOU_LEGAL, SPITI_MOU_2_OUTCOME, SPITI_MOU_3_INTEREST, spitiMouStatus,
 } from '@/lib/loans/recommend';
-import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS, SPITI_MOU_3_OPENING, SPITI_MOU_3_CALL, spitiMou3MaxSqm } from '@/lib/loans/spitiMou3';
+import { SPITI_MOU_3_KYA, SPITI_MOU_3_CERTIFICATE, SPITI_MOU_3_TERMS, SPITI_MOU_3_OPENING, SPITI_MOU_3_CALL, spitiMou3MaxSqm } from '@/lib/loans/spitiMou3';
 import { DSTI_LIMIT, BOG_LIMITS_URL } from '@/lib/loans/dstiLimit';
 import { longDateEn } from '@/lib/i18n/en/dates';
 import { kyaWithGazetteEn, lawsIn, firstArticleEn } from '@/lib/i18n/en/guides/cite';
@@ -56,6 +56,9 @@ const P2_AMEND = kyaWithGazetteEn(SPITI_MOU_LEGAL.incomeAmendment);
 
 /** Η ΚΥΑ στα αγγλικά: «Joint Ministerial Decision 214590 ΕΞ 2026 (Government Gazette B 7749/21.12.2026)». */
 const KYA_EN = `Joint Ministerial Decision ${KYA.number} (Government Gazette B ${KYA.fek.replace(/^\S+\s*/, '')})`;
+/** Η ΚΥΑ της βεβαίωσης επιλεξιμότητας, στην ίδια γραφή. */
+const CERT = SPITI_MOU_3_CERTIFICATE;
+const CERT_EN = `Joint Ministerial Decision ${CERT.number} (Government Gazette B ${CERT.fek.replace(/^\S+\s*/, '')})`;
 /** Η `spitiMou3Line`, στα αγγλικά. */
 const LINE_3 = `The terms were set by ${KYA_EN}. The start of applications is announced by the ${HDB} and the banks; as of ${date(SPITI_MOU_3_OPENING.readOn)} it had not been announced. Approvals run until ${date(K.applicationDeadline.value)}.`;
 function closedSentence(today: string): string {
@@ -116,13 +119,12 @@ type Cell = { text: string; kind: 'official' | 'none'; ref?: string };
 // του GuideShellEn δεν τα βλέπει: το «10 m²» έσπαγε σε δύο γραμμές (23/12/2026).
 const off = (text: string): Cell => ({ text: bindRefs(text), kind: 'official' });
 const kya = (text: string, ref: string): Cell => ({ text: bindRefs(text), kind: 'official', ref: art(ref) });
-const NOT_FOUND: Cell = { text: 'Not found in an official source', kind: 'none' };
 const ROWS: { label: string; cells: [Cell, Cell, Cell] }[] = [
   { label: 'Run by', cells: [off(`${DYPA}, the Public Employment Service`), off(`${HDB}, with Recovery and Resilience Facility funds`), kya(`${HDB}, with Recovery and Resilience Facility funds`, K.budgetEur.ref)] },
   { label: 'Age', cells: [off(`${P1.ageMin} to ${P1.ageMax}`), off(`${P2.ageMin} to ${P2.ageMax}`), kya(`${K.ageMin.value} to ${K.ageMax.value}; for a couple, one of the two`, K.ageMin.ref)] },
   { label: 'Income, single', cells: [off(`${f.feWhole(P1.incomeMin)} to ${f.feWhole(P1.incomeSingle)}`), off(`${f.feWhole(P2.incomeMin)} to ${f.feWhole(P2.incomeSingle)}`), kya(`${f.feWhole(K.incomeMin.value)} to ${f.feWhole(K.incomeSingle.value)}`, K.incomeSingle.ref)] },
   { label: 'Income, couple', cells: [off(`Up to ${f.feWhole(P1.incomeMarriedBase)}, plus ${f.feWhole(P1.incomePerChild)} per child`), off(`Up to ${f.feWhole(P2.incomeMarriedBase)}, plus ${f.feWhole(P2.incomePerChild)} per child`), kya(`Up to ${f.feWhole(K.incomeMarriedBase.value)}, plus ${f.feWhole(K.incomeMarriedPerChild.value)} per child`, K.incomeMarriedBase.ref)] },
-  { label: 'Income, single parent', cells: [NOT_FOUND, off(`Up to ${f.feWhole(P2.incomeSingleParentBase)}, plus ${f.feWhole(P2.incomePerChild)} per child after the first`), kya(`Up to ${f.feWhole(K.incomeSingleParentBase.value)}, plus ${f.feWhole(K.incomeSingleParentPerChild.value)} per child after the first`, K.incomeSingleParentBase.ref)] },
+  { label: 'Income, single parent', cells: [off(`Up to ${f.feWhole(P1.incomeSingleParentBase)}, plus ${f.feWhole(P1.incomePerChild)} per child after the first`), off(`Up to ${f.feWhole(P2.incomeSingleParentBase)}, plus ${f.feWhole(P2.incomePerChild)} per child after the first`), kya(`Up to ${f.feWhole(K.incomeSingleParentBase.value)}, plus ${f.feWhole(K.incomeSingleParentPerChild.value)} per child after the first`, K.incomeSingleParentBase.ref)] },
   { label: 'Property value', cells: [off(`Up to ${f.feWhole(P1.maxPropertyValue)}`), off(`Up to ${f.feWhole(P2.maxPropertyValue)}`), kya(`Up to ${f.feWhole(K.maxPropertyValue.value)}`, K.maxPropertyValue.ref)] },
   { label: 'Floor area', cells: [off(`Up to ${P1.maxSqm} m²`), off(`Up to ${P2.maxSqm} m²`), kya(`Up to ${K.maxSqm.value} m²; ${K.sqmBonusPerChild.value} m² more per child beyond the ${K.sqmBonusAboveChildren.value === 4 ? 'fourth' : `${K.sqmBonusAboveChildren.value}th`}`, K.maxSqm.ref)] },
   { label: 'Building age', cells: [off(`At least ${P1.minBuildingAgeYears} years old`), off(`Built in ${P2.maxYearBuilt} or earlier`), kya(`Built by ${date(K.builtBy.value)}`, K.builtBy.ref)] },
@@ -143,13 +145,14 @@ const PENDING = [
   `The banks that will take part. The ${HDB} (HDB) published its call on ${date(SPITI_MOU_3_CALL.publishedOn)} and banks submit proposals until ${date(SPITI_MOU_3_CALL.banksBy)}. The list follows after that (Article 4 para. 3 and 4).`,
   `The announcement of the start date, on hdb.gr and the banks’ websites (${art(SPITI_MOU_3_OPENING.ref)}). On ${date(SPITI_MOU_3_OPENING.readOn)} it had not been made.`,
   'The maximum rate each bank will declare for its half of the loan, to be published by the HDB (Article 4 para. 1.11). That is a bank term, not a term of the decision.',
-  'The eligibility certificate on gov.gr that goes with the application (Article 5 para. 1 point (g)).',
+  `The opening of the gov.gr application for the eligibility certificate. ${CERT_EN} sets the procedure; the application runs while approvals are being made (Article 8 para. 1).`,
 ];
 const BORN = `For applications in ${BORN_YEAR}, the age limits mean a date of birth from ${date(`${BORN_YEAR - K.ageMax.value}-01-01`)} to ${date(`${BORN_YEAR - K.ageMin.value}-12-31`)}.`;
 const STEPS = [
   { title: 'Check against the decision’s terms', body: 'What counts is your age, your income for the last tax year (or the three-year average if that year is above the limit), any home you already own, and the value, floor area and year of construction of the property. ' + BORN },
   { title: 'Express interest at a bank', body: INTEREST },
-  { title: 'Get the documents ready', body: 'Order counts, so having the papers ready before the start saves time. You need ID, a family status certificate issued within a month, the E1 return for the last year or three years, and the E9 return or the AADE asset register printout. For the property you need the building permit and the Electronic Building Identity (Article 5 para. 1).' },
+  { title: 'Get the documents ready', body: 'Order counts, so having the papers ready before the start saves time. You need ID, a family status certificate issued within a month, the E1 return for the last year or three years, and the E9 return or the AADE asset register printout. For the property you need the building permit and the Electronic Building Identity (Article 5 para. 1). '
+    + `For the certificate on gov.gr, register your cell phone number in the National Contact Registry (Ethniko Mitroo Epikoinonias) now and correct any mistakes in your family status and form E9. Without a registered cell phone you cannot submit the certificate application (Joint Ministerial Decision ${CERT.number}, Article 4 para. 1 and Article 6 para. 4).` },
   { title: 'Work out the payment your income can carry', body: DSTI },
   { title: 'Sign a preliminary contract only after the property is checked', body: 'Approval is given for a specific property, after pre-approval. If the property doesn’t meet the criteria, the application is rejected.' },
 ];
@@ -186,6 +189,7 @@ export default function Page() {
   const FAQ: EnFaq[] = [
     { q: `When does ${N3} open?`, a: LINE_3 },
     { q: `Who is eligible for ${N3}?`, a: `People who reach ${K.ageMin.value} to ${K.ageMax.value} by 31 December of the application year (for a couple, one of the two), with taxable income from ${f.feWhole(K.incomeMin.value)} up to the limit for their household and no suitable home. The property is a first home worth up to ${f.feWhole(K.maxPropertyValue.value)} (${KYA_EN}, Articles 3 and 4).` },
+    { q: `How do I get the eligibility certificate for ${N3}?`, a: `On gov.gr, with your TAXISnet or e-banking credentials and a one-time code sent to the cell phone you have registered in the National Contact Registry. The application runs only while approvals are being made; as of ${date(SPITI_MOU_3_OPENING.readOn)} the start had not been announced. The certificate does not mean the loan is approved. For a couple, the spouse must consent (Joint Ministerial Decision ${CERT.number}, Articles 1, 4, 6 and 8).` },
     { q: `How much can you borrow under ${N3}?`, a: `You can borrow up to ${f.fpRate(K.maxLtvPct.value)} of the contract value, at most ${f.feWhole(K.maxAmount.value)}, for ${K.minYears.value} to ${K.maxYears.value} years (${art(K.maxAmount.ref)}). ${share(K.programShare.value)} comes from program funds at ${f.fpRate(K.programRatePct.value)} and the rest from the bank at its own rate, which has not been published yet.` },
     { q: 'What happens if the money runs out?', a: `${ORDER} (Article 6 para. 9 and 10)` },
     { q: `Can a single person apply for ${N3}?`, a: `Yes, with taxable income of ${f.feWhole(K.incomeMin.value)} to ${f.feWhole(K.incomeSingle.value)} (${art(K.incomeSingle.ref)}). Divorced people without children count as single, with children as a single-parent family.` },
@@ -276,6 +280,7 @@ export default function Page() {
         <>{`${N1}: ${P1_BASIS}. `}<Ext href={P1.sources.portal}>stegasi.gov.gr</Ext>{' · '}<Ext href={P1.sources.qa}>HDB questions and answers</Ext>{' · '}<Ext href={P1.sources.terms}>{`${DYPA} announcement of the terms`}</Ext>{' · '}<Ext href={P1.sources.opening}>applications open</Ext>{' · '}<Ext href={P1.sources.closing}>applications close</Ext>{'.'}</>,
         <>{`${N2}: ${P2_KYA}, as amended, most recently for income and deadlines by ${P2_AMEND}. `}<Ext href={SPITI_MOU_LEGAL.sources.kya}>the decision at the HDB</Ext>{' · '}<Ext href={SPITI_MOU_LEGAL.sources.incomeAmendment}>ministries’ announcement of the wider limits</Ext>{' · '}<Ext href={SPITI_MOU_LEGAL.sources.portal}>stegasi.gov.gr</Ext>{' · '}<Ext href={SPITI_MOU_LEGAL.sources.certificate}>eligibility certificate on gov.gr</Ext>{'.'}</>,
         <>{`${N3}, terms: ${KYA_EN}. `}<Ext href={KYA.url}>Government Gazette at the National Printing Office</Ext>{' · '}<Ext href={SPITI_MOU_3_CALL.programUrl}>program page at the HDB</Ext>{' · '}<Ext href={SPITI_MOU_3_CALL.url}>the HDB’s call to banks</Ext>{`, ${date(SPITI_MOU_3_CALL.publishedOn)}.`}</>,
+        <>{`${N3}, eligibility certificate on gov.gr: ${CERT_EN}. `}<Ext href={CERT.url}>Government Gazette at the National Printing Office</Ext>{'.'}</>,
         <>{`${N3}, announcement: `}<Ext href={P3.sources.announcement}>the Prime Minister’s speech at the Fair</Ext>{' · '}<Ext href={P3.sources.pressConference}>press conference</Ext>{' · '}<Ext href={P3.sources.hdb}>HDB press release</Ext>{' · '}<Ext href={P3.sources.measures}>detailed list of the measures</Ext>{'.'}</>,
         <>{`${N2}, outcome: `}<Ext href={O2.source.url}>{O2.source.labelEn}</Ext>{` · checked on ${date(O2.checkedAt)}.`}</>,
         <>{'Expression of interest: '}{SPITI_MOU_3_INTEREST.banks.map((b, i) => <span key={b.url}>{i > 0 && ' · '}<Ext href={b.url}>{`${b.nameEn} page`}</Ext></span>)}{` · checked on ${date(SPITI_MOU_3_INTEREST.checkedAt)}.`}</>,

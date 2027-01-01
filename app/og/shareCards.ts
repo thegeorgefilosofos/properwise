@@ -26,7 +26,7 @@ import { DSTI_LIMIT } from '@/lib/loans/affordability';
 import { PRICE_FACTS } from '@/lib/facts/prices';
 import { ASSISTANT_TO } from '@/lib/assistant/identity';
 import { PUBLIC_TOOLS, TOOLS_HUB } from '@/lib/core/publicTools';
-import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
+import { COMMERCIAL_RENT_CAP_2027 } from '@/lib/documents/rentCap';
 import { TRANSFER_TAX_RATE } from '@/lib/accounting/transfer';
 import { EN_SHARE_CARDS } from './shareEn';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
@@ -100,7 +100,7 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
   // Το όριο και το έτος από τη σταθερά που εφαρμόζει ο υπολογισμός. Κανένας
   // δείκτης στην κάρτα: αλλάζει κάθε μήνα και η πλατφόρμα κρατά την εικόνα εβδομάδες.
   'anaprosarmogi-enoikiou': { kind: 'calc', over: 'Υπολογιστής', title: 'Πόσο γίνεται το ενοίκιο με την αναπροσαρμογή',
-    chips: ['Ποσοστό ή ΔΤΚ ΕΛΣΤΑΤ', 'Πίνακας ανά έτος', `Όριο ${fpRate(COMMERCIAL_RENT_CAP_2026.pct)} στις επαγγελματικές ${COMMERCIAL_RENT_CAP_2026.from.slice(0, 4)}`],
+    chips: ['Ποσοστό ή ΔΤΚ ΕΛΣΤΑΤ', 'Πίνακας ανά έτος', `Όριο ${fpRate(COMMERCIAL_RENT_CAP_2027.pct)} στις επαγγελματικές ${COMMERCIAL_RENT_CAP_2027.from.slice(0, 4)}`],
     path: '/anaprosarmogi-enoikiou' },
   'odigos': { kind: 'guide', over: 'Οδηγοί', title: 'Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση',
     chips: [...new Set(GUIDES.map(g => g.kicker))], path: '/odigos' },

@@ -232,7 +232,7 @@ fs.writeFileSync(join(CAP, 'facts.json'), JSON.stringify(facts, null, 1));
 
 // Ο πρώτος της επαγγελματικής κατάταξης, όπως τον γράφει η οθόνη.
 const bizLines = facts.screen.business.split('\n').map(s => s.trim()).filter(Boolean);
-const bizCount = (bizLines.find(l => /τιμολόγια για/.test(l)) || '').match(/^(\d+) τιμολόγια/);
+const bizCount = (bizLines.find(l => /^\d+ τιμολόγια/.test(l)) || '').match(/^(\d+) τιμολόγια/);
 if (!bizCount) throw new Error('Η κάρτα κατάταξης δεν γράφει πόσα τιμολόγια.');
 const scanKwh = facts.scanKwh;
 if (!/^\d+$/.test(scanKwh || '')) throw new Error('Η σάρωση δεν έδειξε κιλοβατώρες.');

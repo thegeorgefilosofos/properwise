@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { nextWorkingDay } from '@/lib/calendar/greekHolidays';
 import { siteUrl, PRODUCT_NAME } from '@/lib/core/site';
 import { fmtFor } from '@/lib/core/format';
-import { estimateENFIA, taxableValueArt6, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears } from '@/lib/billing/enfia';
+import { ENFIA_AUX_COEF, estimateENFIA, taxableValueArt6, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears } from '@/lib/billing/enfia';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { E9, e9DeadlineFor } from '@/lib/guides/propertyRegister';
 import { E9_CORRECTIONS } from '@/lib/guides/e9Corrections';
@@ -53,12 +53,19 @@ const EX_LIMIT = assessmentLimitationEnd(Number(EX_DUE.slice(0, 4)));
 const EX = { declared: 95, real: 85, price: 1_800, years: 30, floor: 'second' } as const;
 const EX_ZONE = zoneKeyFromPricePerSqm(EX.price)!;
 const EX_AGE = enfiaAgeKeyFromYears(EX.years)!;
-const enfiaFor = (sqm: number) => {
-  const value = taxableValueArt6({ sqm, pricePerSqm: EX.price, floor: EX.floor, ageYears: EX.years });
-  return estimateENFIA({ sqm, zone: EX_ZONE, floor: EX.floor, age: EX_AGE, totalValue: value, propertyValue: value })!;
+const enfiaFor = (sqm: number, auxSqm = 0) => {
+  const value = taxableValueArt6({ sqm, auxSqm, pricePerSqm: EX.price, floor: EX.floor, ageYears: EX.years });
+  return estimateENFIA({ sqm, auxSqm, zone: EX_ZONE, floor: EX.floor, age: EX_AGE, totalValue: value, propertyValue: value })!;
 };
 const EX_WRONG = enfiaFor(EX.declared);
 const EX_RIGHT = enfiaFor(EX.real);
+// Η αποθήκη γραμμένη ως κύριος χώρος, με τα ίδια τετραγωνικά με τον ελληνικό οδηγό.
+const AUX = { main: 80, aux: 20 } as const;
+const AUX_ALL = AUX.main + AUX.aux;
+const AUX_WRONG = enfiaFor(AUX_ALL);
+const AUX_RIGHT = enfiaFor(AUX.main, AUX.aux);
+const AUX_DIFF = f.fe(AUX_WRONG.annual - AUX_RIGHT.annual);
+const AUX_COEF = f.fn(ENFIA_AUX_COEF, 1);
 
 const H1 = 'Correcting form E9: wrong floor area and past years';
 const DESC =
@@ -94,6 +101,10 @@ const FAQ: EnFaq[] = [
   {
     q: 'Will I get back the ENFIA I overpaid?',
     a: `When the amended return results in less tax, the amount is refunded within ${REFUND_DAYS}\u00a0days of the new assessment being issued, unless the refund is selected for an audit. It is first set off against other amounts you owe (Tax Procedure Code, Article 42(1) and (2)(b)).`,
+  },
+  {
+    q: 'My storage room is listed on form E9 as main space. How much extra do I pay?',
+    a: `For an apartment ${EX.years}\u00a0years old with a zone price of ${f.feWhole(EX.price)} per m², declaring all ${AUX_ALL}\u00a0m² as main space instead of ${AUX.main}\u00a0m² main and ${AUX.aux}\u00a0m² auxiliary makes ENFIA ${f.fe(AUX_WRONG.annual)} instead of ${f.fe(AUX_RIGHT.annual)}: ${AUX_DIFF} extra every year. The law gives auxiliary space a coefficient of ${AUX_COEF} (Article 11 of Law 5219/2025). Before you correct it, check in the building permit and the deed of horizontal ownership that the space is auxiliary.`,
   },
   {
     q: 'I declared a smaller floor area than the actual one. What do I do?',
@@ -177,6 +188,8 @@ const SECTIONS: readonly EnSection[] = [
         ]}
       />
       <p className="lg-p" style={{ marginTop: 16 }}>{`These are estimates for an owner with no other property, with the automatic reduction set by law and no other discount. The reduction grows as the value falls: here it is ${f.fpRate(EX_WRONG.reductionPct)} at ${EX.declared}\u00a0m² and ${f.fpRate(EX_RIGHT.reductionPct)} at ${EX.real}\u00a0m². They come from the same calculation as the `}<Link href="/en/enfia-calculator" className="lp-link" style={LINK}>ENFIA calculator</Link>.</p>
+      <p className="lg-p"><strong style={STRONG}>Storage room listed as main space.</strong>{` In the same building, an apartment with ${AUX.main}\u00a0m² of main and ${AUX.aux}\u00a0m² of auxiliary space pays ${f.fe(AUX_RIGHT.annual)} a year. If form E9 lists all ${AUX_ALL}\u00a0m² as main space, it pays ${f.fe(AUX_WRONG.annual)}, which is ${AUX_DIFF} more. The reason is that auxiliary space has a coefficient of ${AUX_COEF} in the main tax (Article 11 of Law 5219/2025).`}</p>
+      <p className="lg-p">The building’s papers, meaning the building permit and the deed of horizontal ownership, show which space is main and which is auxiliary. Check them first: if they say main space, changing the column on form E9 is not enough. Tax is refunded only after an amended return and within the limitation period.</p>
       <p className="lg-p">{`If the declared floor area is smaller than the actual one, the correction increases the tax. For ${YEARS_RANGE}, each year’s tax, interest and fines are not charged while the rule in section 1 applies. Outside that rule, an inaccurate declaration carries a ${WRONG} fine (Tax Procedure Code, Article 54(4)).`}</p>
       <p className="lg-p"><strong style={STRONG}>Less floor area than the deed.</strong>{' When a building is in fact smaller than the Cadastre, the deed or the permit says, you declare the smaller floor area only if the Electronic Building Identity proves it. That is the building’s digital file, set up by an engineer. The rule applies to E9 returns and ENFIA from 2027. Earlier declarations are not treated as inaccurate for this reason (Article 128 of Law 5313/2026).'}</p>
     </>,
@@ -212,6 +225,7 @@ const SOURCE_LINES = [
   <>{`E9 corrections for ${YEARS_RANGE} without each year’s tax, interest or fines: Article 17(6) of the Property Tax Code, added by Article 51 of `}{cited(SOURCES.law5355)}{', p. 8926.'}</>,
   <>{'The property as it really is (Article 2(5)), AADE’s decision on putting errors right (paragraph 7), the deadline for a change (paragraph 8), the use of the declaration for tax only (paragraph 10) and updating before a transfer (paragraph 11): Property Tax Code, '}{cited(SOURCES.kfp, kfpPage(3214))}{', pp. 3214–3215. Paragraphs 5 and 8 as written by Article 128 of '}{cited(SOURCES.law5313)}{', pp. 4495–4496.'}</>,
   <>{'Assessing ENFIA from the E9 declarations, and properties with serious gaps in their description (Article 14(2) to (4)): '}{cited(SOURCES.kfp, kfpPage(3237))}{', pp. 3237–3238.'}</>,
+  <>{`Coefficient of ${AUX_COEF} for auxiliary space in the main tax (Article 11): `}{cited(SOURCES.kfp, kfpPage(3231))}{', p. 3231.'}</>,
   <>{'Amended return (Article 23), limitation period (Article 37), tax refund (Article 42), fines for a late or inaccurate E9 (Articles 53(1)(d) and 54(4)), ENFIA certificate (Article 60) and when interest and fines are charged (Article 61): Tax Procedure Code, '}{cited(SOURCES.kfd)}{'.'}</>,
   <>{'No fine for a late declaration that concerns a minor: Article 53(13) of the Tax Procedure Code, added by '}{cited(SOURCES.law5301)}{', p. 3035.'}</>,
   'This guide does not describe the screens of the E9 application. The correction procedure is set by a decision of the Governor of AADE (Articles 2(7), 14(4) and 17(6) of Law 5219/2025).',

@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { siteUrl, PRODUCT_NAME } from '@/lib/core/site';
 import { fmtFor } from '@/lib/core/format';
-import { COMMERCIAL_RENT_CAP_2026 as CAP, computeRentAdjustment } from '@/lib/documents/rentAdjustment';
-import { rentCapNewLeaseEn, rentCapSecondYearEn, rentCap2027En, COMMERCIAL_RENT_CAPS } from '@/lib/documents/rentCap';
+import { computeRentAdjustment } from '@/lib/documents/rentAdjustment';
+import { COMMERCIAL_RENT_CAP_2027 as CAP, rentCapNewLeaseEn, rentCapSecondYearEn, COMMERCIAL_RENT_CAPS } from '@/lib/documents/rentCap';
 import { articleEn, lawsIn } from '@/lib/i18n/en/guides/cite';
 import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
-import { RENT_ADJUSTMENT_SHARE } from '@/lib/market/cpi';
+import { RENT_ADJUSTMENT_SHARE, RENT_INDEX, RENT_INDEX_LATEST } from '@/lib/market/cpi';
+import { monthEn } from '@/lib/i18n/en/tools/raise';
 import { longDateEn } from '@/lib/i18n/en/dates';
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
@@ -15,7 +16,7 @@ import { GuideShellEn, type EnFaq } from '../GuideShellEn';
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο οδηγός «Πλαφόν στις επαγγελματικές μισθώσεις 2026» στα αγγλικά
 // ─────────────────────────────────────────────────────────────────────────
-// Το όριο, η περίοδος και το έτος βάσης από το `COMMERCIAL_RENT_CAP_2026`, το
+// Το όριο, η περίοδος και το έτος βάσης από το `COMMERCIAL_RENT_CAP_2027`, το
 // παράδειγμα από την `computeRentAdjustment`, το τέλος από το
 // `COMMERCIAL_STAMP_DUTY` και το μερίδιο του ΔΤΚ από το `RENT_ADJUSTMENT_SHARE`
 // (ο ελληνικός οδηγός το γράφει με το χέρι). Οι αριθμοί νόμων, το ΠΔ 34/1995,
@@ -48,14 +49,18 @@ const PERIODS = COMMERCIAL_RENT_CAPS.map(c => {
   const article = articleEn(c.law.slice(0, c.law.search(/\d+\/\d{4}/)));
   return { year, span: `${longDateEn(c.from)} to ${longDateEn(c.to)}`, pct: f.fpRate(c.pct), base: year - 1, law: `${article} of ${lawsIn(c.law)[0]}` };
 });
-const NEXT = PERIODS[PERIODS.length - 1];
+const NOW = PERIODS[PERIODS.length - 1];
+/** The period that has ended, for comparison only. */
+const PAST = PERIODS[PERIODS.length - 2];
+const GAZETTE = 'Government Gazette A 221/23.12.2026';
+const INDEX = RENT_INDEX[RENT_INDEX_LATEST];
 const YEARS = PERIODS.map(p => p.year).join(' and ');
 
 const H1 = `Greece’s ${CAP_PCT} cap on commercial rent increases in ${YEARS}`;
 // Ο ΤΙΤΛΟΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΧΩΡΙΣΤΑ ΑΠΟ ΤΟ H1 (έλεγχος SEO 14/12/2026): το H1
 // ξεπερνούσε τους 65 χαρακτήρες και η Google θα τον έκοβε στη μέση.
 const TITLE = `Greece’s ${CAP_PCT} commercial rent cap in ${YEARS}`;
-const DESC = `In ${YEARS}, rent increases on existing commercial leases in Greece stop at ${CAP_PCT} of the previous year’s rent. Who it covers, with an example.`;
+const DESC = `In ${YEAR}, rent increases on existing commercial leases in Greece stop at ${CAP_PCT} of the ${BASE_YEAR} rent. Who it covers, with an example.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-rent-cap') });
@@ -69,6 +74,10 @@ const EXEMPT = [
 ];
 
 const FAQ: EnFaq[] = [
+  {
+    q: `How much can commercial rent go up in ${YEAR}?`,
+    a: `Up to ${CAP_PCT} of the ${BASE_YEAR} rent, even if the lease or the index gives more. The cap runs from ${FROM} to ${TO} (${NOW.law}, ${GAZETTE}). ELSTAT’s index for an increase in ${monthEn(RENT_INDEX_LATEST)} is ${f.fpRate(INDEX)}${INDEX > CAP.pct ? ', above the cap' : ''}.`,
+  },
   {
     q: `Does the ${CAP_PCT} cap apply to residential leases?`,
     a: `No. The cap applies only to existing commercial leases under Presidential Decree 34/1995. There is no general state cap on residential rents; there, an increase rests on the rent review clause in the lease or a new agreement the tenant accepts.`,
@@ -90,8 +99,8 @@ const FAQ: EnFaq[] = [
     a: `${EXEMPT.join(' ')} If you’re not sure whether you fall into one of these, check with a lawyer or an accountant.`,
   },
   {
-    q: `Does the cap still apply in ${YEAR + 1}?`,
-    a: `Yes. ${rentCap2027En(longDateEn)}`,
+    q: `Will the cap apply in ${YEAR + 1}?`,
+    a: `That has not been decided. The law in force today sets the cap until ${TO} (${NOW.law}).`,
   },
 ];
 
@@ -99,8 +108,8 @@ const LINK = { color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }
 const STRONG = { color: 'var(--text-primary)' } as const;
 
 // The answer first (22/12/2026), 40 to 60 words, with the worked example from the engine.
-const QUICK = `Rent increases on existing commercial leases in Greece stop at ${CAP_PCT}: `
-  + PERIODS.map(p => `from ${p.span} on the ${p.base} rent`).join(' and ') + '. '
+const QUICK = `Rent increases on existing commercial leases in Greece stop at ${CAP_PCT} of the ${BASE_YEAR} rent in ${YEAR}, whatever the lease says (${NOW.law}). `
+  + `The cap runs until ${TO}. `
   + `A ${f.feWhole(EX.rent)} rent with a ${f.fpRate(EX.clause)} clause becomes `
   + `${f.fe(R.newRent)} instead of ${f.fe(R.uncappedRent)}. Homes are not covered; new leases are generally treated as exempt.`;
 
@@ -109,8 +118,8 @@ export default function Page() {
     {
       id: 'the-cap', over: '1. The rule', title: 'How much can commercial rent go up?',
       body: <>
-        <p className="lg-p">{`On existing commercial leases under Presidential Decree 34/1995, a rent increase from ${FROM} to ${TO} may not exceed ${CAP_PCT} of the ${BASE_YEAR} rent. The cap applies even if market rents rose further. The legal basis is Article 59 of Law 5255/2025 and Article 96 of Law 5007/2022.`}</p>
-        <p className="lg-p">{rentCap2027En(longDateEn)}</p>
+        <p className="lg-p">{`On existing commercial leases under Presidential Decree 34/1995, a rent increase from ${FROM} to ${TO} may not exceed ${CAP_PCT} of the ${BASE_YEAR} rent. The cap applies even if market rents rose further. The legal basis is Article 96(1) of Law 5007/2022, as amended by ${NOW.law} (${GAZETTE}).`}</p>
+        <p className="lg-p">{`In ${PAST.year} the same percentage applied to the ${PAST.base} rent (${PAST.law}).`}</p>
         <div className="po-table-box gd-table" style={{ marginTop: 14 }}>
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
             <table className="po-table po-stack" style={{ ['--tbl-min' as string]: '320px' }}>
@@ -141,7 +150,7 @@ export default function Page() {
           <li>{`The increase takes effect between ${FROM} and ${TO}.`}</li>
         </ul>
         <p className="lg-p">{`The calculation starts from the ${BASE_YEAR} rent, not the rent in the original lease. The same goes for a clause linked to the consumer price index: if the change the lease calls for exceeds ${CAP_PCT}, the increase stops at ${CAP_PCT}.`}</p>
-        <p className="lg-p">{`${rentCapSecondYearEn()} Only the starting rent of leases signed in ${NEXT.year} is agreed freely. The cap also covers increases agreed in advance as a fixed amount or percentage.`}</p>
+        <p className="lg-p">{`${rentCapSecondYearEn()} Only the starting rent of leases signed in ${YEAR} is agreed freely. The cap also covers increases agreed in advance as a fixed amount or percentage.`}</p>
       </>,
     },
     {
@@ -169,7 +178,6 @@ export default function Page() {
           <li><strong style={STRONG}>Difference:</strong>{` ${f.feWhole(R.uncappedRent)} − ${f.feWhole(R.newRent)} = ${f.feWhole(DIFF)} a month, or ${f.feWhole(DIFF * 12)} over twelve months.`}</li>
         </ul>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`If the clause gave ${f.fpRate(EX.low)}, the new rent would be ${f.feWhole(EX.rent)} × ${f.fn(1 + EX.low / 100, 2)} = ${f.feWhole(R_LOW.newRent)}. That is below the ${f.feWhole(R.newRent)} cap, so the clause applies unchanged.`}</div>
-        <p className="lg-p" style={{ marginTop: 16 }}>{`For an increase that takes effect in ${NEXT.year}, the calculation is the same, starting from the ${NEXT.base} rent.`}</p>
       </>,
     },
     {
@@ -177,7 +185,7 @@ export default function Page() {
       body: <>
         <ul className="lg-ul">
           <li>Read the rent review clause: a percentage or an index, and the month it applies.</li>
-          <li>{`Work out the rent under the clause and compare it with the previous year’s rent × ${CAP_FACTOR} (${PERIODS.map(p => `the ${p.base} rent for ${p.year}`).join(', ')}). Keep the lower of the two.`}</li>
+          <li>{`Work out the rent under the clause and compare it with the previous year’s rent × ${CAP_FACTOR} (the ${BASE_YEAR} rent for ${YEAR}). Keep the lower of the two.`}</li>
           <li>The <Link href="/en/rent-increase-calculator" className="lp-link" style={LINK}>rent increase calculator</Link>{' does the comparison for you and shows the rent year by year, with the cap where it applies.'}</li>
           <li>Charge the lower of the two amounts.</li>
           <li>If the clause is worded unclearly or you are considering an exemption, check with a lawyer or an accountant before you send the notice to the tenant.</li>
@@ -195,13 +203,12 @@ export default function Page() {
   return (
     <GuideShellEn share="en-guide-rent-cap" quick={QUICK} el={EL} path={PATH} h1={H1} description={DESC} about={`The ${CAP_PCT} cap on rent increases for existing commercial leases in Greece in ${YEARS}`}
       intro={<>
-        <p className="lg-p">{`If you let commercial property on a lease that is already running, a rent increase has a ceiling in both ${YEARS}, even if the clause in the lease gives a higher percentage. This guide shows the two periods, which leases the cap covers, which it leaves out, which landlords are exempt and how much the rent changes in a worked example.`}</p>
+        <p className="lg-p">{`If you let commercial property on a lease that is already running, a rent increase has a ${CAP_PCT} ceiling in ${YEAR} too, even if the clause in the lease gives a higher percentage. This guide shows the two periods, which leases the cap covers, which it leaves out, which landlords are exempt and how much the rent changes in a worked example.`}</p>
       </>}
       sections={sections}
       sources={[
-        `Cap of ${CAP_PCT} on the ${BASE_YEAR} rent for increases on existing commercial leases (Presidential Decree 34/1995), from ${FROM} to ${TO} · Article 59 of Law 5255/2025 · Article 96 of Law 5007/2022.`,
+        `Cap of ${CAP_PCT} on the ${BASE_YEAR} rent for increases on existing commercial leases (Presidential Decree 34/1995), from ${FROM} to ${TO}: ${NOW.law} (${GAZETTE}), amending Article 96(1) of Law 5007/2022. For ${PAST.year}: ${PAST.law}.`,
         `Outside the cap: residential leases and landlords that are real estate investment companies, companies majority-owned by alternative investment funds, shopping center operators of at least 15,000 m² or companies wholly owned by the state, with their subsidiaries (Article 96(2) of Law 5007/2022, Government Gazette A 241/23.12.2022). New leases signed in ${YEAR} are not excluded explicitly; their exclusion is the prevailing reading.`,
-        rentCap2027En(longDateEn),
         `Digital Transaction Duty of ${STAMP} on the rent of a commercial lease, replacing stamp duty at the same rate · Article 6 of Law 5177/2025. Residential leases and who pays: Article 6(2) and (3) (Government Gazette A 21/14.02.2025).`,
         'Leases with no rent review clause: Article 7(2), (3) and (5) of Presidential Decree 34/1995 (Government Gazette A 30/10.02.1995).',
         `Rent increases linked to the consumer price index: the twelve-month change or ${CPI_SHARE} of it, as the lease specifies (ELSTAT monthly release).`,

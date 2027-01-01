@@ -147,25 +147,6 @@ export const NETWORK_OPERATORS = [
   { value: 'deda',        label: 'ΔΕΔΑ',        region: 'Λοιπή Ελλάδα', url: 'https://deda.gr' },
 ];
 
-/**
- * Ο τιμοκατάλογος ιδιωτών της ΦΑΕ για τον Οκτώβριο 2026 («Τιμές Ιδιώτες
- * Οκτώβριος 2026», PDF του παρόχου), όπως τον διάβασε η ομάδα αγοράς στις
- * 12/10/2026 (χάρτης αγοράς 12/10/2026, ενότητα «Φυσικό αέριο»). Το `month`
- * είναι ο μήνας του εγγράφου σε γενική: το gas.test.ts θέλει να είναι ο μήνας
- * του πίνακα της ΡΑΑΕΥ, ώστε ο επόμενος πίνακας να ζητήσει νέα ανάγνωση.
- *
- * ΝΟΕΜΒΡΙΟΣ 2026: Η ΤΙΜΗ ΤΟΥ ΕΓΓΡΑΦΟΥ ΕΓΙΝΕ ΤΙΜΗ ΟΚΤΩΒΡΙΟΥ. Η ΡΑΑΕΥ εξακολουθεί
- * να μη δίνει τιμή για τα «Πλήρες» και «Κουζίνα» (αριθμομηχανή 09/11/2026) και
- * τιμοκατάλογος του Νοεμβρίου δεν διαβάστηκε. Το `providerPrice` έφυγε: η τιμή
- * 0,08728 μένει ως τιμή Οκτωβρίου, με τον μήνα της και εκτός σειράς, όπως
- * κάθε άλλη τιμή που η ΡΑΑΕΥ δεν έχει ακόμη για τον μήνα του καταλόγου.
- */
-export const FAE_PRICES_2026_10 = {
-  url: 'https://fysikoaerioellados.gr/sites/default/files/2026-10/%CE%A4%CE%B9%CE%BC%CE%B5%CC%81%CF%82_%CE%99%CE%B4%CE%B9%CF%89%CC%81%CF%84%CE%B5%CF%82_%CE%9F%CE%BA%CF%84%CF%8E%CE%B2%CF%81%CE%B9%CE%BF%CF%82_2026_Updated%20%281%29.pdf',
-  readAt: '2026-10-12',
-  month: 'Οκτωβρίου 2026',
-} as const;
-
 export const GAS_PROVIDERS: GasProvider[] = addRaaeyGas([
   {
     value: 'nrg', label: 'nrg (Motor Oil)', url: 'https://www.nrg.gr',
@@ -226,48 +207,14 @@ export const GAS_PROVIDERS: GasProvider[] = addRaaeyGas([
   {
     value: 'fysiko_aerio', label: 'Φυσικό αέριο ΕΕΕ (ΔΕΠΑ)', url: 'https://fysikoaerioellados.gr',
     tariffs: [
-      // ══ Η ΤΙΜΗ ΗΤΑΝ ΤΟΥ ΑΥΓΟΥΣΤΟΥ ΕΝΩ Ο ΠΑΡΟΧΟΣ ΓΡΑΦΕΙ ΗΔΗ ΤΗΝ ΤΙΜΗ ΤΟΥ ΟΚΤΩΒΡΙΟΥ ══
-      // Η ΡΑΑΕΥ γράφει «Η τιμή δεν είναι ακόμα γνωστή» στις τέσσερις γραμμές
-      // της ΦΑΕ (gas-residential 113 έως 115 και gas-business 48, πίνακας της
-      // 05/10/2026) και ο κατάλογος κρατούσε 0,06879 του Αυγούστου. Ο
-      // τιμοκατάλογος του ίδιου του παρόχου για τον Οκτώβριο 2026 γράφει στη
-      // στήλη «Προμήθεια» 0,087280 για το «Οικιακό με χρήση θέρμανσης»
-      // (Πλήρες) και για το «Οικιακό άλλων χρήσεων» (Κουζίνα), όπως τα
-      // αντιστοιχίζει ο χάρτης αγοράς 12/10/2026 (σημεία 4 και 5). Πηγή,
-      // ανάγνωση 12/10/2026: `FAE_PRICES_2026_10` πιο πάνω.
-      //
-      // ΕΙΝΑΙ ΤΟ ΙΔΙΟ ΜΕΓΕΘΟΣ ΜΕ ΤΗΣ ΡΑΑΕΥ. Το ίδιο έγγραφο δίνει για τον
-      // Αύγουστο προμήθεια 0,068790, ακριβώς το 0,06879 της ΡΑΑΕΥ που κρατούσε
-      // ο κατάλογος: η στήλη είναι η χρέωση προμήθειας χωρίς μεταφορά, διανομή,
-      // φόρους και ΦΠΑ, όπως μετρά όλη η σύγκριση.
-      //
-      // ΜΠΑΙΝΕΙ ΣΤΗ ΣΕΙΡΑ ΜΕ ΤΗΝ ΠΗΓΗ ΓΡΑΜΜΕΝΗ. Η οθόνη έλεγε ότι και τα N
-      // τιμολόγια είναι «όπως τα δημοσιεύει η ΡΑΑΕΥ», με την ημέρα του
-      // πίνακα· με τιμή παρόχου χωρίς σήμανση η πρόταση θα ήταν ψευδής. Γι'
-      // αυτό το `providerPrice` κρατά το έγγραφο, την ημέρα, την κατηγορία και
-      // το κελί· το BillsGas.tsx μετρά πόσα είναι και τα γράφει στην κεφαλίδα,
-      // στη γραμμή ενημέρωσης και στο κελί του μήνα τους. Το `raaeyUnknown`
-      // μένει, γιατί η ΡΑΑΕΥ εξακολουθεί να μην έχει τιμή. Το `raaey100` φεύγει
-      // από τις δύο: ήταν σύνολο Αυγούστου της ΡΑΑΕΥ.
-      //
-      // ΗΤΑΝ ΜΠΛΕ («ΣΤΑΘΕΡΗ ΤΙΜΗ ΓΙΑ ΟΛΗ ΤΗ ΔΙΑΡΚΕΙΑ») ΕΝΩ Η ΤΙΜΗ ΑΛΛΑΖΕΙ ΚΑΘΕ
-      // ΜΗΝΑ. Η ΡΑΑΕΥ χρωματίζει κίτρινες και τις τέσσερις γραμμές στον πίνακα
-      // του Οκτωβρίου (lib/energy/raaeyData.json, `colour` «yellow») και το
-      // έγγραφο του παρόχου δίνει άλλη προμήθεια κάθε μήνα: 0,068790 τον
-      // Αύγουστο, 0,075110 τον Σεπτέμβριο, 0,087280 τον Οκτώβριο. Οι αναγνώστες
-      // του σήματος είναι οι ίδιοι με της ZeniΘ πιο πάνω.
-      //
-      // ΤΟ «ΠΛΗΡΕΣ EXTRA» ΚΑΙ ΤΟ ΕΠΑΓΓΕΛΜΑΤΙΚΟ ΜΕΝΟΥΝ ΣΤΟΝ ΑΥΓΟΥΣΤΟ, ΕΚΤΟΣ ΣΕΙΡΑΣ.
-      // Για το Extra ο χάρτης δεν βρήκε τιμή Οκτωβρίου στο ίδιο έγγραφο (μη
-      // επαληθευμένο). Το έγγραφο είναι τιμοκατάλογος ιδιωτών και δεν δίνει
-      // το επαγγελματικό. Ο μήνας και η ημέρα της σημείωσης του Extra
-      // βγαίνουν από το `FAE_PRICES_2026_10` και το gas.test.ts θέλει τον μήνα
-      // του εγγράφου ίσο με τον μήνα του πίνακα: με πίνακα άλλου μήνα ο
-      // έλεγχος ζητά νέα ανάγνωση, αντί η σημείωση να μιλά για παλιό μήνα.
-      { id: 'fae_pliris', priceMonth: FAE_PRICES_2026_10.month, raaey: 'gas-residential:114', raaeyUnknown: true, name: 'Αέριο Οικιακό Πλήρες', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.08728, fixed: 0, contract_months: 12, desc: 'Χωρίς πάγιο. Η τιμή είναι από τον τιμοκατάλογο του παρόχου («Οικιακό με χρήση θέρμανσης»), ανάγνωση 12/10/2026.' },
-      { id: 'fae_kouzina', priceMonth: FAE_PRICES_2026_10.month, raaey: 'gas-residential:115', raaeyUnknown: true, name: 'Αέριο Οικιακό Κουζίνα', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.08728, fixed: 0, contract_months: 12, desc: 'Χωρίς πάγιο. Για χρήση κουζίνας και ζεστού νερού. Η τιμή είναι από τον τιμοκατάλογο του παρόχου («Οικιακό άλλων χρήσεων»), ανάγνωση 12/10/2026.' },
-      { id: 'fae_extra', priceMonth: 'Αυγούστου 2026', raaey: 'gas-residential:113', raaeyUnknown: true, name: 'Αέριο Οικιακό Πλήρες Extra', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.06279, fixed: 4.5, contract_months: 24, raaey100: 10.78, desc: 'Πολιτική ορθής χρήσης: έως 13 MWh ανά δωδεκάμηνο. Τιμή μη επαληθευμένη.' },
-      { id: 'fae_biz', priceMonth: 'Αυγούστου 2026', raaey: 'gas-business:48', raaeyUnknown: true, name: 'Αέριο Επαγγελματικό', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'business', kwh: 0.06579, fixed: 0, contract_months: 12, raaey100: 6.58, desc: 'Χωρίς πάγιο.' },
+      // ΚΙΤΡΙΝΑ, ΟΧΙ ΜΠΛΕ: η προμήθεια αλλάζει κάθε μήνα και έτσι τα χρωματίζει η
+      // ΡΑΑΕΥ. Ως τον Δεκέμβριο του 2026 η ΡΑΑΕΥ δεν είχε τιμή για τα τέσσερα και
+      // ο κατάλογος κρατούσε τιμές Αυγούστου και Οκτωβρίου, εκτός σειράς. Στην
+      // ανάγνωση της 01/01/2027 ο πίνακας του Δεκεμβρίου έχει και τα τέσσερα.
+      { id: 'fae_pliris', priceMonth: 'Δεκεμβρίου 2026', raaey: 'gas-residential:114', name: 'Αέριο Οικιακό Πλήρες', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.0979, fixed: 0, undiscounted: { kwh: 0.0979, fixed: 0 }, contract_months: 12, desc: 'Χωρίς πάγιο.' },
+      { id: 'fae_kouzina', priceMonth: 'Δεκεμβρίου 2026', raaey: 'gas-residential:115', name: 'Αέριο Οικιακό Κουζίνα', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.0979, fixed: 0, undiscounted: { kwh: 0.0979, fixed: 0 }, contract_months: 12, desc: 'Χωρίς πάγιο. Για χρήση κουζίνας και ζεστού νερού.' },
+      { id: 'fae_extra', priceMonth: 'Δεκεμβρίου 2026', raaey: 'gas-residential:113', name: 'Αέριο Οικιακό Πλήρες Extra', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.0919, fixed: 4.5, undiscounted: { kwh: 0.0919, fixed: 4.5 }, contract_months: 24, desc: 'Πολιτική ορθής χρήσης: έως 13 MWh ανά δωδεκάμηνο.' },
+      { id: 'fae_biz', priceMonth: 'Δεκεμβρίου 2026', raaey: 'gas-business:48', name: 'Αέριο Επαγγελματικό', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'business', kwh: 0.0949, fixed: 0, undiscounted: { kwh: 0.0949, fixed: 0 }, contract_months: 12, desc: 'Χωρίς πάγιο.' },
     ],
   },
   {
@@ -314,12 +261,12 @@ export const GAS_PROVIDERS: GasProvider[] = addRaaeyGas([
   {
     value: 'efa', label: 'EFA ENERGY', url: 'https://www.efaenergy.gr',
     tariffs: [
-      { id: 'efa_go_central', priceMonth: 'Οκτωβρίου 2026', raaey: 'gas-residential:6', name: 'GO GAS EXTRA CENTRAL', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.0825, fixed: 0, undiscounted: { kwh: 0.0839, fixed: 0 }, conditions: { price: '10% έκπτωση σε νέες συνδέσεις για ένα χρόνο ή με την ετήσια συντήρηση ή με πάγια εντολή.' }, contract_months: 24, desc: 'Αφορά Οικιακές Κοινόχρηστες Συνδέσεις. Εγγύηση 0€ με πάγια εντολή.' },
+      { id: 'efa_go_central', priceMonth: 'Δεκεμβρίου 2026', raaey: 'gas-residential:6', notAvailable: true, name: 'GO GAS EXTRA CENTRAL', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.09531, fixed: 0, undiscounted: { kwh: 0.09531, fixed: 0 }, contract_months: 24, desc: 'Αφορά Οικιακές Κοινόχρηστες Συνδέσεις. Εγγύηση 0€ με πάγια εντολή.' },
       { id: 'efa_plus_central', priceMonth: 'Οκτωβρίου 2026', raaey: 'gas-residential:4', name: 'PLUS GAS EXTRA CENTRAL', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.09665, fixed: 0, undiscounted: { kwh: 0.11905, fixed: 0 }, conditions: { price: '40% έκπτωση συνέπειας' }, contract_months: 24, desc: 'Αφορά Οικιακές Κοινόχρηστες Συνδέσεις. Περιλαμβάνει αναπροσαρμογή TTF. Εγγύηση 0€ με πάγια εντολή.' },
-      { id: 'efa_go_home', priceMonth: 'Οκτωβρίου 2026', raaey: 'gas-residential:5', name: 'GO GAS EXTRA HOME', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.0815, fixed: 4.8, undiscounted: { kwh: 0.0827, fixed: 4.8 }, conditions: { price: '10% έκπτωση σε νέες συνδέσεις για ένα χρόνο ή με την ετήσια συντήρηση ή με πάγια εντολή' }, contract_months: 24, desc: 'Αφορά Οικιακές Αυτόνομες Συνδέσεις. Εγγύηση 0€ με πάγια εντολή.' },
+      { id: 'efa_go_home', priceMonth: 'Δεκεμβρίου 2026', raaey: 'gas-residential:5', notAvailable: true, name: 'GO GAS EXTRA HOME', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.09431, fixed: 4.8, undiscounted: { kwh: 0.09431, fixed: 4.8 }, conditions: { price: '10% έκπτωση σε νέες συνδέσεις για ένα χρόνο ή με την ετήσια συντήρηση ή με πάγια εντολή' }, contract_months: 24, desc: 'Αφορά Οικιακές Αυτόνομες Συνδέσεις. Εγγύηση 0€ με πάγια εντολή.' },
       { id: 'efa_plus_home', priceMonth: 'Οκτωβρίου 2026', raaey: 'gas-residential:3', name: 'PLUS GAS EXTRA HOME', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.09185, fixed: 5, undiscounted: { kwh: 0.11105, fixed: 5 }, conditions: { price: '40% έκπτωση συνέπειας' }, contract_months: 24, desc: 'Αφορά Οικιακές Αυτόνομες Συνδέσεις. Περιλαμβάνει αναπροσαρμογή TTF. Εγγύηση 0€ με πάγια εντολή.' },
-      { id: 'efa_my_gas', priceMonth: 'Οκτωβρίου 2026', raaey: 'gas-residential:2', name: 'MY GAS HOME', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.0755, fixed: 8.33, undiscounted: { kwh: 0.0755, fixed: 8.33 }, contract_months: 12, desc: 'Αφορά Οικιακές Αυτόνομες Συνδέσεις. Η πάγια χρέωση αφορά στο μηνιαίο επιμερισμό ετήσιας συνδρομής 100€.' },
-      { id: 'efa_go_biz', priceMonth: 'Οκτωβρίου 2026', raaey: 'gas-business:3', name: 'GO GAS EXTRA BUSINESS', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'business', kwh: 0.0815, fixed: 0, undiscounted: { kwh: 0.0827, fixed: 0 }, conditions: { price: '10% έκπτωση σε νέες συνδέσεις για ένα χρόνο ή με την ετήσια συντήρηση ή με πάγια εντολή.' }, contract_months: 24, desc: 'Αφορά επαγγελματικές παροχές. Εγγύηση 0€ με πάγια εντολή.' },
+      { id: 'efa_my_gas', priceMonth: 'Δεκεμβρίου 2026', raaey: 'gas-residential:2', notAvailable: true, name: 'MY GAS HOME', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'residential', kwh: 0.08831, fixed: 8.33, undiscounted: { kwh: 0.08831, fixed: 8.33 }, contract_months: 12, desc: 'Αφορά Οικιακές Αυτόνομες Συνδέσεις. Η πάγια χρέωση αφορά στο μηνιαίο επιμερισμό ετήσιας συνδρομής 100€.' },
+      { id: 'efa_go_biz', priceMonth: 'Δεκεμβρίου 2026', raaey: 'gas-business:3', notAvailable: true, name: 'GO GAS EXTRA BUSINESS', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'business', kwh: 0.09431, fixed: 0, undiscounted: { kwh: 0.09431, fixed: 0 }, contract_months: 24, desc: 'Αφορά επαγγελματικές παροχές. Εγγύηση 0€ με πάγια εντολή.' },
       { id: 'efa_plus_biz', priceMonth: 'Αυγούστου 2026', name: 'PLUS GAS EXTRA BUSINESS', badge: 'ΚΙΤΡΙΝΟ', type: 'variable', segment: 'business',
         kwh: 0.07289, fixed: 0, contract_months: 24, raaey100: 7.29,
         desc: 'Περιλαμβάνει αναπροσαρμογή TTF. Έκπτωση συνέπειας 40%.' },

@@ -33,7 +33,7 @@ import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { fpRate, feWhole, grDateOf } from '@/lib/core/format';
-import { monthGen } from '@/lib/core/months';
+import { monthGen, monthAcc } from '@/lib/core/months';
 import {
   FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_NEW_BRACKETS, RENTAL_TAX_BRACKETS_2026,
   rentalBracketsForYear, rentalIncomeTax, marginalRate,
@@ -97,7 +97,7 @@ const TITLE = `Ενοίκιο μέσω τράπεζας: τι αλλάζει σ�
 // Κάτω από 160 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει.
 const DESC =
   `Με μετρητά από ${BANK_FROM} ο ιδιοκτήτης χάνει την έκπτωση ${DEDUCTION} και ο ενοικιαστής τις ενισχύσεις `
-  + 'για το ενοίκιο. Δες τι ισχύει για το 2025 και το 2026.';
+  + `για το ενοίκιο. Δες τι ισχύει για το ${FIRST_YEAR_BANK_RECEIPT - 1} και το ${FIRST_YEAR_BANK_RECEIPT}.`;
 // Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (22/12/2026), 40 με 60 λέξεις, με το παράδειγμα της μηχανής.
 const QUICK = `Από ${BANK_FROM_LONG} η τεκμαρτή έκπτωση ${DEDUCTION} στο ενοίκιο κατοικίας δίνεται μόνο αν το ενοίκιο `
   + `μπαίνει σε τραπεζικό λογαριασμό του ιδιοκτήτη (ν. 5222/2025, άρθρο 210). Με μετρητά, στα ${feWhole(EX.monthly)} τον μήνα `
@@ -134,10 +134,14 @@ const FAQ: GuideFaqItem[] = [
     link: { href: '/odigos/epistrofi-enoikiou', label: 'Ο οδηγός για την επιστροφή ενοικίου' },
   },
   {
-    q: 'Επηρεάζει τις δηλώσεις του 2026 και του 2027;',
-    a: `Όχι. Η δήλωση του 2026 αφορά τα εισοδήματα του 2025, για τα οποία η έκπτωση ${DEDUCTION} `
-     + 'δίνεται ανεξάρτητα από τον τρόπο είσπραξης. Το ίδιο ισχύει για τα εισοδήματα του 2026, '
-     + 'που δηλώνονται το 2027.',
+    q: `Παίρνω το ενοίκιο με μετρητά έως τον ${monthAcc(FIRST_MONTH_BANK_RECEIPT - 2)} του ${FIRST_YEAR_BANK_RECEIPT}. Χάνω την έκπτωση;`,
+    a: `Όχι για αυτούς τους μήνες. Η υποχρέωση ξεκινά την ${BANK_FROM_LONG} (απόφαση ΑΑΔΕ Α.1187/2026). Για όσα εισπράττονται νωρίτερα, `
+     + `η έκπτωση ${DEDUCTION} δεν συνδέεται με τον τρόπο πληρωμής. Από εκεί και πέρα, ό,τι πληρώνεται με μετρητά φορολογείται στο 100%.`,
+  },
+  {
+    q: `Επηρεάζει τη δήλωση που υποβάλλω το ${FIRST_YEAR_BANK_RECEIPT};`,
+    a: `Όχι. Η δήλωση του ${FIRST_YEAR_BANK_RECEIPT} αφορά τα εισοδήματα του ${FIRST_YEAR_BANK_RECEIPT - 1}, για τα οποία η έκπτωση ${DEDUCTION} `
+     + 'δίνεται ανεξάρτητα από τον τρόπο είσπραξης.',
   },
   {
     q: 'Αλλάζει η κλίμακα φορολογίας των ενοικίων;',
@@ -297,7 +301,7 @@ export default function Page() {
           {`Το κόστος μεγαλώνει με το κλιμάκιο. Με μηνιαίο ενοίκιο ${feWhole(EX_HIGH.monthly)} (ακαθάριστα ${feWhole(EX_HIGH.gross)}) το φορολογητέο είναι ${feWhole(EX_HIGH.taxable)} με την έκπτωση και ${feWhole(EX_HIGH.gross)} χωρίς αυτήν. Ο φόρος ανεβαίνει από ${feWhole(EX_HIGH.tax)} σε ${feWhole(EX_HIGH.taxCash)}, δηλαδή ${feWhole(EX_HIGH.diff)} περισσότερα: τα ${feWhole(EX_HIGH.deduction)} της έκπτωσης φορολογούνται πλέον με ${ratePct(EX_HIGH.rateCash)}.`}
         </p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>
-          {`Τα ποσά υπολογίζονται με την κλίμακα ${FIRST_YEAR_NEW_BRACKETS}. Αν η κλίμακα αλλάξει για τα εισοδήματα του ${FIRST_YEAR_NEW_BRACKETS + 1}, αλλάζουν και τα ποσά. Με άλλα ενοίκια, η έκπτωση που χάνεται φορολογείται με τον ανώτερο συντελεστή που φτάνει ο εκμισθωτής.`}
+          {`Τα ποσά υπολογίζονται με την κλίμακα ${FIRST_YEAR_NEW_BRACKETS}. Η ίδια κλίμακα ισχύει και για τα εισοδήματα του ${FIRST_YEAR_NEW_BRACKETS + 1}. Με άλλα ενοίκια, η έκπτωση που χάνεται φορολογείται με τον ανώτερο συντελεστή που φτάνει ο εκμισθωτής.`}
         </div>
 
 

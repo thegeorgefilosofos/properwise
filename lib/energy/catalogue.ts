@@ -195,6 +195,11 @@ export interface LocalTariff extends Tariff {
    * αλλά δεν προτείνεται και δεν βγαίνει ποτέ «φθηνότερο».
    */
   notAvailable?: boolean;
+  /**
+   * Το ανώτατο όριο της τιμής έληξε και η επόμενη δεν είναι γνωστή
+   * (`RAAEY_OFFER_ENDED`). Μένει για όποιον το έχει, δεν κατατάσσεται.
+   */
+  offerEnded?: boolean;
 }
 
 export interface ProviderGroup { value: string; label: string; url: string; tariffs: LocalTariff[] }
@@ -261,7 +266,7 @@ export const ALL_TARIFFS = (): (LocalTariff & { providerLabel: string; providerU
  * είναι σύσταση, είναι χαμένος χρόνος και χαμένη εμπιστοσύνη.
  */
 export const COMPARABLE_TARIFFS = (): (LocalTariff & { providerLabel: string; providerUrl: string })[] =>
-  ALL_TARIFFS().filter(t => !t.studentOnly && !t.settled && !t.notAvailable);
+  ALL_TARIFFS().filter(t => !t.studentOnly && !t.settled && !t.notAvailable && !t.offerEnded);
 
 // ── REAL TARIFFS, SOURCE: bestenergydeals.gr / pricefox.gr / Selectra (June–July 2026) ──
 // Τα πεδία που χρειάζεται ο ΥΠΟΛΟΓΙΣΜΟΣ ζουν στο lib/energy/tariff.ts. Εδώ

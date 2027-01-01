@@ -16,7 +16,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { grDate } from '@/lib/core/format';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
-import { REGULATED } from '@/lib/legal/validity';
+import { REGULATED, lastRead } from '@/lib/legal/validity';
 import { IDENTITY } from '@/lib/legal/identity';
 import { GUIDES, LISTED_GUIDES } from '../odigos/guides';
 import { GuideSources } from '../odigos/GuideParts';
@@ -93,10 +93,10 @@ for (const h of HUBS) {
   const faqLd = (graph.find(n => n['@type'] === 'FAQPage')!.mainEntity as { name: string; acceptedAnswer: { text: string } }[]);
   ok(`${name}: το FAQPage έχει τις ορατές ερωτήσεις`, faqLd.length === faq.length && faqLd.every((q, i) => q.name === faq[i].q && q.acceptedAnswer.text === faq[i].a));
   for (const f of faq) ok(`${name}: η ερώτηση «${f.q}» φαίνεται`, t.includes(f.q));
-  // Η νομική βάση: κάθε κανόνας με την πηγή και την ημέρα του ανθρώπινου ελέγχου.
+  // Η νομική βάση: κάθε κανόνας με την πηγή και την τελευταία ημέρα που διαβάστηκε.
   for (const r of ruleRows(h.rules)) {
     ok(`${name}: ο κανόνας «${r.label}» με σύνδεσμο στην πηγή`, html.includes(`href="${r.href.replace(/&/g, '&amp;')}"`));
-    if (r.checkedAt) ok(`${name}: ο έλεγχος του ${r.id} είναι ${grDate(r.checkedAt)}`, html.includes(`dateTime="${r.checkedAt}"`));
+    if (r.lastRead) ok(`${name}: η ανάγνωση του ${r.id} είναι ${grDate(r.lastRead)}`, html.includes(`dateTime="${r.lastRead}"`));
   }
   ok(`${name}: σύνδεσμος στη μεθοδολογία`, html.includes(`href="${METHOD_PATH}"`));
   greek(name, t);
@@ -119,7 +119,7 @@ for (const g of LISTED_GUIDES) {
   const html = renderToStaticMarkup(createElement(Methodology));
   const t = text(html);
   ok('/methodologia: κάθε κανόνας του μητρώου στον πίνακα', REGULATED.every(r => t.includes(r.label)));
-  ok('/methodologia: κάθε κανόνας με την ημέρα που διαβάστηκε η πηγή του', REGULATED.every(r => { const d = r.checkedAt ?? r.toolReadAt; return !d || html.includes(`dateTime="${d}"`); }));
+  ok('/methodologia: κάθε κανόνας με την ημέρα που διαβάστηκε η πηγή του', REGULATED.every(r => { const d = lastRead(r); return !d || html.includes(`dateTime="${d}"`); }));
   ok('/methodologia: λέει την πηγή και την ημέρα, όχι ποιος τη διάβασε ούτε ότι έλεγξε δικηγόρος', t.includes('Πηγή διαβασμένη στις') && !/ανθρώπινο έλεγχο|από άνθρωπο|εργαλείου|έλεγχος από δικηγόρο/.test(t));
   ok('/methodologia: σύνδεσμος σε κάθε κόμβο θέματος', HUBS.every(h => html.includes(`href="${hubPath(h)}"`)));
   ok('/methodologia: μόνο η διεύθυνση υποστήριξης, καμία προσωπική', [...t.matchAll(/[\w.+-]+@[\w.-]+/g)].every(m => m[0] === IDENTITY.supportEmail));

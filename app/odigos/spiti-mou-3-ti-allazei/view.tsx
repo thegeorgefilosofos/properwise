@@ -26,7 +26,7 @@ import { feWhole, fpRate, grDate } from '@/lib/core/format';
 import {
   SPITI_MOU, SPITI_MOU_1, SPITI_MOU_2_OUTCOME, SPITI_MOU_3, SPITI_MOU_3_INTEREST, SPITI_MOU_LEGAL,
 } from '@/lib/loans/recommend';
-import { SPITI_MOU_3_CALL, SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K3, spitiMou3Line, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
+import { SPITI_MOU_3_CALL, SPITI_MOU_3_CERTIFICATE, SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K3, spitiMou3Line, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
 import { BOG_LIMITS_LAW, BOG_LIMITS_URL } from '@/lib/loans/dstiLimit';
 import { programDateLabel } from '@/lib/loans/programStatus';
 import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
@@ -87,7 +87,7 @@ const REF_STYLE: CSSProperties = {
 
 /** Ένα κελί του πίνακα: τα επίσημα του ΙΙΙ με το άρθρο τους, τα κενά αχνά. */
 function CellView({ c }: { c: Cell }) {
-  if (c.kind === 'none' || c.kind === 'notfound') return <td style={{ color: 'var(--text-tertiary)' }}>{c.text}</td>;
+  if (c.kind === 'none') return <td style={{ color: 'var(--text-tertiary)' }}>{c.text}</td>;
   return <td>{c.text}{c.ref && <span style={REF_STYLE}>{c.ref}</span>}</td>;
 }
 
@@ -118,6 +118,7 @@ export default function Page() {
     <>{`${NAME_2}: ${SPITI_MOU_LEGAL.kya}, όπως τροποποιήθηκε, τελευταία για το εισόδημα και τις προθεσμίες με την ${SPITI_MOU_LEGAL.incomeAmendment}. `}<ExtLink href={SPITI_MOU_LEGAL.sources.kya}>ΚΥΑ στην ΕΑΤ</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.incomeAmendment}>ανακοίνωση των υπουργείων για τη διεύρυνση</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.portal}>stegasi.gov.gr</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.certificate}>βεβαίωση επιλεξιμότητας στο gov.gr</ExtLink>.</>,
     <>{`${P3.name}, ανακοίνωση: `}<ExtLink href={P3.sources.announcement}>ομιλία του πρωθυπουργού στη ΔΕΘ</ExtLink>{' · '}<ExtLink href={P3.sources.pressConference}>συνέντευξη Τύπου</ExtLink>{' · '}<ExtLink href={P3.sources.hdb}>δελτίο Τύπου της ΕΑΤ</ExtLink>{' · '}<ExtLink href={P3.sources.measures}>εξειδίκευση των μέτρων</ExtLink>.</>,
     <>{`${P3.name}, όροι: ${KYA.label}, «${KYA.title}». `}<ExtLink href={KYA.url}>ΦΕΚ στο Εθνικό Τυπογραφείο</ExtLink>{' · '}<ExtLink href={SPITI_MOU_3_CALL.programUrl}>σελίδα του προγράμματος στην ΕΑΤ</ExtLink>{' · '}<ExtLink href={SPITI_MOU_3_CALL.url}>πρόσκληση της ΕΑΤ προς τις τράπεζες</ExtLink>{`, ${grDate(SPITI_MOU_3_CALL.publishedOn)}.`}</>,
+    <>{`${P3.name}, βεβαίωση επιλεξιμότητας στο gov.gr: ${SPITI_MOU_3_CERTIFICATE.label}. `}<ExtLink href={SPITI_MOU_3_CERTIFICATE.url}>ΦΕΚ στο Εθνικό Τυπογραφείο</ExtLink>.</>,
     <>{`${NAME_2}, απολογισμός: `}<ExtLink href={SPITI_MOU_2_OUTCOME.source.url}>{SPITI_MOU_2_OUTCOME.source.label}</ExtLink>{` · έλεγχος στις ${grDate(SPITI_MOU_2_OUTCOME.checkedAt)}.`}</>,
     <>{'Εκδήλωση ενδιαφέροντος: '}{SPITI_MOU_3_INTEREST.banks.map((b, i) => <span key={b.url}>{i > 0 && ' · '}<ExtLink href={b.url}>{`σελίδα της ${b.nameGen}`}</ExtLink></span>)}{` · έλεγχος στις ${grDate(SPITI_MOU_3_INTEREST.checkedAt)}.`}</>,
     <>{'Όριο δόσης στα συνηθισμένα στεγαστικά, από 01/01/2025: '}<ExtLink href={BOG_LIMITS_URL}>{BOG_LIMITS_LAW}</ExtLink>.</>,

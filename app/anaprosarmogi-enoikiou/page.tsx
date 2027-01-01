@@ -7,12 +7,10 @@
 // εγγραφή, μαζί με τον πίνακα ανά έτος και τη μετάβαση στον φόρο ενοικίων.
 //
 // ΑΠΟ ΠΟΥ ΕΡΧΕΤΑΙ ΚΑΘΕ ΓΕΓΟΝΟΣ.
-//   · Το όριο του 2026, η περίοδός του και ποιους αφορά: `COMMERCIAL_RENT_CAP_2026`
-//     και `rentCapPct` (lib/documents/rentAdjustment.ts), όπως τα εφαρμόζει η
+//   · Το όριο του 2027, η περίοδός του και ποιους αφορά: `COMMERCIAL_RENT_CAP_2027`
+//     (lib/documents/rentCap.ts) και `rentCapPct` (lib/documents/rentAdjustment.ts), όπως τα εφαρμόζει η
 //     ειδοποίηση της εφαρμογής και τα εξηγεί ο οδηγός του πλαφόν. Νομική βάση
-//     άρθρο 59 ν. 5255/2025 · άρθρο 96 ν. 5007/2022 (lib/accounting/updates2026.ts).
-//   · Το όριο του 2027: `COMMERCIAL_RENT_CAP_2027` και η πρόταση `rentCap2027`
-//     (lib/documents/rentCap.ts), άρθρο 140 παρ. 1 ν. 5371/2026, ΦΕΚ Α΄ 221/23.12.2026.
+//     άρθρο 140 παρ. 1 ν. 5371/2026, ΦΕΚ Α΄ 221/23.12.2026 · άρθρο 96 ν. 5007/2022.
 //   · Κατοικία χωρίς γενικό κρατικό πλαφόν το 2026, αύξηση μόνο με ρητό όρο ή
 //     νέα συμφωνία: ο οδηγός του πλαφόν και το TabTenantCare.tsx, ίδια διατύπωση.
 //   · Ο ΔΤΚ, το 75% και η στρογγυλοποίησή του: lib/market/cpi.ts (μηνιαίο
@@ -30,8 +28,7 @@ import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fe, feWhole, fpRate, grDate } from '@/lib/core/format';
-import { COMMERCIAL_RENT_CAP_2026 as CAP } from '@/lib/documents/rentAdjustment';
-import { COMMERCIAL_RENT_CAPS, rentCap2027, rentCapSecondYear, rentCapLawNom } from '@/lib/documents/rentCap';
+import { COMMERCIAL_RENT_CAP_2027 as CAP, COMMERCIAL_RENT_CAP_2027_ACT as CAP_ACT, rentCapSecondYear } from '@/lib/documents/rentCap';
 import {
   RENT_INDEX, RENT_INDEX_LATEST, CPI_SOURCE_URL, CPI_CONFIRMED_AT, rentAdjustmentPct, indexMonthAcc, indexPeriodLabel,
 } from '@/lib/market/cpi';
@@ -63,7 +60,7 @@ const TITLE = 'Αύξηση ενοικίου: υπολογισμός αναπρ�
 // Με την τιμή του δείκτη (22/12/2026): η απάντηση φαίνεται ήδη στο αποτέλεσμα αναζήτησης.
 const DESC =
   `Υπολόγισε το νέο ενοίκιο με τον όρο της σύμβασης ή τον ΔΤΚ (${fpRate(RENT_INDEX[RENT_INDEX_LATEST])} τον `
-  + `${indexMonthAcc(RENT_INDEX_LATEST)}). Στα επαγγελματικά ακίνητα το όριο είναι ${CAP_PCT} ως το ${CAP_YEAR + 1}.`;
+  + `${indexMonthAcc(RENT_INDEX_LATEST)}). Στα επαγγελματικά ακίνητα το όριο είναι ${CAP_PCT} για το ${CAP_YEAR}.`;
 
 export const metadata: Metadata = publicMetadata({
   title: TITLE, description: DESC, url: URL, image: shareImage('anaprosarmogi-enoikiou'),
@@ -74,13 +71,13 @@ export const metadata: Metadata = publicMetadata({
 const EX_RES = { rent: 600, pct: 3, years: 3 } as const;
 const RES = adjustPlan({
   rent: EX_RES.rent, lease: 'residential', basis: 'percent', pct: EX_RES.pct, share75: false,
-  startYm: `${CAP_YEAR + 1}-01`, years: EX_RES.years, existingLease: true,
+  startYm: CAP.from.slice(0, 7), years: EX_RES.years, existingLease: true,
 });
 const SIMPLE = EX_RES.rent * (1 + (EX_RES.pct / 100) * EX_RES.years);
 const EX_COM = { rent: 1_500, pct: 5 } as const;
 const COM = adjustPlan({
   rent: EX_COM.rent, lease: 'commercial', basis: 'percent', pct: EX_COM.pct, share75: false,
-  startYm: CAP.from.slice(0, 7), years: 2, existingLease: true,
+  startYm: CAP.from.slice(0, 7), years: 1, existingLease: true,
 });
 const LATEST = RENT_INDEX[RENT_INDEX_LATEST];
 const LATEST_75 = rentAdjustmentPct(LATEST, true);
@@ -92,13 +89,13 @@ const FAQ: FaqItem[] = [
   // Το «Πόσο μπορεί να αυξηθεί το ενοίκιο κατοικίας;» το λέει πια η σύντομη
   // απάντηση στην αρχή του κειμένου (`quickFor`, 21/12/2026).
   {
-    q: `Τι ισχύει στην επαγγελματική μίσθωση το ${CAP_YEAR} και ${CAP_YEAR + 1};`,
+    q: `Τι ισχύει στην επαγγελματική μίσθωση το ${CAP_YEAR};`,
     a: `Στις υφιστάμενες επαγγελματικές μισθώσεις του ΠΔ 34/1995 η αναπροσαρμογή από ${grDate(CAP.from)} έως `
-     + `${grDate(CAP.to)} δεν ξεπερνά το ${CAP_PCT} επί του μισθώματος του ${CAP_YEAR - 1}. Με μίσθωμα ${feWhole(EX_COM.rent)} `
+     + `${grDate(CAP.to)} δεν ξεπερνά το ${CAP_PCT} επί του μισθώματος του ${CAP_YEAR - 1} (${CAP_ACT.article}, ${CAP_ACT.fek}). Με μίσθωμα ${feWhole(EX_COM.rent)} `
      + `και όρο ${fpRate(EX_COM.pct)}, το νέο μίσθωμα είναι ${fe(COM.rows[0].to)} και όχι ${fe(COM.rows[0].uncapped)}. `
      + 'Το όριο δεν ισχύει '
      + `για τους εκμισθωτές που εξαιρεί ο νόμος ούτε, κατά την κρατούσα ερμηνεία, σε νέα μίσθωση του ${CAP_YEAR}. `
-     + `${rentCap2027()} ${rentCapSecondYear()}`,
+     + rentCapSecondYear(),
     link: { href: PLAFON.href, label: `Οδηγός: ${PLAFON.title}` },
   },
   {
@@ -145,24 +142,20 @@ function IndexNote() {
 
 /**
  * Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (21/12/2026), με τον δείκτη της ΕΛΣΤΑΤ και το όριο των
- * επαγγελματικών από τις σταθερές. ΚΑΙ ΟΙ ΔΥΟ ΠΕΡΙΟΔΟΙ ΜΑΖΙ (27/12/2026): η σελίδα
- * είναι στατική, χωρίς ανανέωση, οπότε κείμενο δεμένο στη σημερινή ημέρα θα έγραφε
- * και τον Ιανουάριο «είναι έως 31/12/2026».
+ * επαγγελματικών από τις σταθερές: η περίοδος του 2027, με τη διάταξή της.
  */
-const CAP_LAST = COMMERCIAL_RENT_CAPS[COMMERCIAL_RENT_CAPS.length - 1];
-const CAP_LAWS = COMMERCIAL_RENT_CAPS.map(rentCapLawNom).join(' και ');
 const QUICK = {
   q: 'Πόσο αυξάνεται το ενοίκιο με την αναπροσαρμογή;',
   a: `Όσο ορίζει η σύμβαση: σταθερό ποσοστό ή τον ΔΤΚ της ΕΛΣΤΑΤ, που για αναπροσαρμογή τον ${indexMonthAcc(RENT_INDEX_LATEST)} `
    + `είναι ${fpRate(LATEST)}. Για κατοικία δεν υπάρχει γενικό πλαφόν. Στις υφιστάμενες επαγγελματικές μισθώσεις η αύξηση από ${grDate(CAP.from)} `
-   + `έως ${grDate(CAP_LAST.to)} είναι έως ${CAP_PCT} (${CAP_LAWS}).`,
+   + `έως ${grDate(CAP.to)} είναι έως ${CAP_PCT} (${CAP_ACT.article}).`,
 };
 
 // Ο ΔΤΚ και το 75% του τα λέει ήδη η γραμμή πάνω από τη φόρμα (IndexNote).
 const GLANCE: readonly GlanceFact[] = [
   { k: 'ΔΤΚ', v: fpRate(LATEST) },
   { k: 'Πλαφόν επαγγελματικών', v: CAP_PCT },
-  { k: 'Ισχύει', v: `έως ${grDate(CAP_LAST.to)}` },
+  { k: 'Ισχύει', v: `έως ${grDate(CAP.to)}` },
 ];
 
 export default function Page() {
@@ -199,7 +192,7 @@ export default function Page() {
         <ToolSources kind="adjust" checked={CPI_CONFIRMED_AT} updated={PAGE_UPDATED[PATH]} />
 
         <ToolRead quick={QUICK} glance={GLANCE}
-          foot={`ΕΛΣΤΑΤ ${grDate(CPI_CONFIRMED_AT)}\u00a0·\u00a0${COMMERCIAL_RENT_CAPS.map(c => c.law.slice(c.law.indexOf('ν. '))).join(' και ')}`}
+          foot={`ΕΛΣΤΑΤ ${grDate(CPI_CONFIRMED_AT)}\u00a0·\u00a0${CAP_ACT.article.slice(CAP_ACT.article.indexOf('ν. '))}`}
           link={{ href: PLAFON.href, label: `Ο οδηγός: ${PLAFON.title}` }}>
 
           <RaiseAnswers />

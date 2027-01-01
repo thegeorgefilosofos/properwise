@@ -6,7 +6,7 @@
 // έρχεται ως όρισμα από τον κώδικα που το ορίζει, γραμμένο με fmtFor('en')
 // από τον υπολογιστή ή τη σελίδα.
 // ═══════════════════════════════════════════════════════════════════════════
-import { rentCap2027En, rentCapSecondYearEn } from '@/lib/documents/rentCap';
+import { rentCapSecondYearEn } from '@/lib/documents/rentCap';
 import { firstArticleEn, lawEn } from '@/lib/i18n/en/guides/cite';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
@@ -88,7 +88,7 @@ export const RAISE_PAGE_EN = {
   title: 'Greek rent increase calculator: fixed rate or ELSTAT CPI',
   h1: 'Rent increase in Greece: a fixed rate or the CPI',
   description: (cap: string, year: number) =>
-    `Work out the new rent from your lease clause or Greece’s consumer price index (ELSTAT). Commercial leases have a ${cap} cap in ${year} and ${year + 1}.`,
+    `Work out the new rent from your lease clause or Greece’s consumer price index (ELSTAT). Commercial leases have a ${cap} cap until the end of ${year}.`,
   lede: (cap: string) => `The new rent under the lease clause, year by year, with the ${cap} cap where it applies. ELSTAT is Greece’s statistics authority; its consumer price index (${CPI_EN}) is what most Greek leases tie increases to.`,
   indexLabel: 'The ELSTAT index',
   indexBadge: `ELSTAT ${CPI_EN}`,
@@ -102,7 +102,8 @@ export const RAISE_PAGE_EN = {
 
 export function raiseFaqEn(x: {
   year: number; cap: string; capFrom: string; capTo: string;
-  com: { rent: string; pct: string; to: string; uncapped: string; next: string };
+  com: { rent: string; pct: string; to: string; uncapped: string };
+  law: string;
   latest: { month: string; pct: string; period: string; pct75: string };
   res: { rent: string; pct: string; years: number; rows: string; simple: string };
 }) {
@@ -112,8 +113,8 @@ export function raiseFaqEn(x: {
       a: `For ${x.year} there is no general state cap on residential rents. The rent rises only under an explicit increase clause in the lease or a new agreement the tenant accepts. The calculator applies the clause as written: a fixed rate or the consumer price index published by ELSTAT.`,
     },
     {
-      q: `What applies to commercial leases in ${x.year} and ${x.year + 1}?`,
-      a: `For existing commercial leases under Presidential Decree 34/1995, an increase between ${x.capFrom} and ${x.capTo} cannot exceed ${x.cap} of the ${x.year - 1} rent. With a rent of ${x.com.rent} and a ${x.com.pct} clause, the new rent is ${x.com.to}, not ${x.com.uncapped}. The cap does not apply to landlords the law exempts and, by the prevailing reading, to a new lease signed in ${x.year}. ${rentCap2027En()} ${rentCapSecondYearEn()}`,
+      q: `What applies to commercial leases in ${x.year}?`,
+      a: `For existing commercial leases under Presidential Decree 34/1995, an increase between ${x.capFrom} and ${x.capTo} cannot exceed ${x.cap} of the ${x.year - 1} rent (${x.law}). With a rent of ${x.com.rent} and a ${x.com.pct} clause, the new rent is ${x.com.to}, not ${x.com.uncapped}. The cap does not apply to landlords the law exempts and, by the prevailing reading, to a new lease signed in ${x.year}. ${rentCapSecondYearEn()}`,
     },
     {
       q: `Which ${CPI_EN} figure applies?`,

@@ -4,7 +4,7 @@ import type { ShareCard } from './shareCards';
 
 export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year'>; alt: string }> = {
   "anaprosarmogi-enoikiou": {
-    "d": "1l5vxfn",
+    "d": "13ydhfs",
     "alt": "Πόσο γίνεται το ενοίκιο με την αναπροσαρμογή"
   },
   "en-electricity-tariffs": {
@@ -259,7 +259,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Δήλωση μίσθωσης στο myAADE (Taxisnet): προθεσμία, αλλαγή και λύση"
   },
   "odigos-diorthosi-e9": {
-    "d": "067n2kw",
+    "d": "1tl1m85",
     "alt": "Διόρθωση Ε9: λάθος τετραγωνικά, ΕΝΦΙΑ και έτη 2014–2026 χωρίς πρόστιμα"
   },
   "odigos-e9-dilosi-stoixeion-akiniton": {
@@ -271,7 +271,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Εγγύηση ενοικίου: πόση είναι και πότε επιστρέφεται"
   },
   "odigos-ekptosi-forou-anakainisis": {
-    "d": "0txgetk",
+    "d": "0yplb01",
     "alt": "Έκπτωση φόρου για ανακαίνιση"
   },
   "odigos-enfia-2026-pliromi-doseis-pistopoiitiko": {
@@ -279,15 +279,15 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "ΕΝΦΙΑ 2026: πληρωμή, δόσεις και πιστοποιητικό"
   },
   "odigos-enoikio-meso-trapezas": {
-    "d": "0r9d83a",
+    "d": "0vriamv",
     "alt": "Ενοίκιο μέσω τράπεζας"
   },
   "odigos-epistrofi-enoikiou": {
-    "d": "095rri5",
+    "d": "0q8u7xo",
     "alt": "Επιστροφή ενοικίου: ποιος τη δικαιούται, πότε και πόση"
   },
   "odigos-forologia-enoikion-2026": {
-    "d": "0c96t4l",
+    "d": "19jsiig",
     "alt": "Φορολογία ενοικίων 2026"
   },
   "odigos-forologikes-prothesmies-idioktiton": {
@@ -315,19 +315,19 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Κοινόχρηστα: ποιος πληρώνει τι"
   },
   "odigos-o-enoikiastis-den-plironei": {
-    "d": "1uhrgyk",
+    "d": "140we0l",
     "alt": "Ο ενοικιαστής δεν πληρώνει: τι κάνεις βήμα βήμα"
   },
   "odigos-oristikopoiisi-enfia": {
-    "d": "08xvnl0",
+    "d": "1e0p1d4",
     "alt": "Οριστικοποίηση ΕΝΦΙΑ: τι είναι, ποιος την κάνει και πότε"
   },
   "odigos-plafon-3-emporikes-misthoseis-2026": {
-    "d": "02h2z0c",
+    "d": "0est8x7",
     "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026 και 2027"
   },
   "odigos-pos-ypologizetai-o-enfia": {
-    "d": "1w5zyt7",
+    "d": "1wye3vw",
     "alt": "Πώς υπολογίζεται ο ΕΝΦΙΑ"
   },
   "odigos-protokollo-paradosis-paralavis-misthiou": {
@@ -339,7 +339,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει"
   },
   "odigos-telos-topikis-anaptyxis": {
-    "d": "013e7xe",
+    "d": "02ok43j",
     "alt": "Τέλος Τοπικής Ανάπτυξης: ποιος το πληρώνει και πόσο"
   },
   "odigos-timi-zonis-antikeimeniki-axia": {
@@ -367,7 +367,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Excel, myAADE ή PROPERWISE"
   },
   "sygkrisi-timologion-revmatos": {
-    "d": "03fo0db",
+    "d": "1xoienq",
     "alt": "Τι θα πλήρωνες με κάθε τιμολόγιο ρεύματος"
   },
   "symplirosi-e2": {

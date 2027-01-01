@@ -78,7 +78,7 @@ export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-renovation-credit') });
 }
 
-const FAQ: EnFaq[] = [
+const faqFor = (today: string): EnFaq[] => [
   {
     q: `Is the credit ${OLD_PCT} of the cost?`,
     a: `No. ${OLD_PCT} applied to costs from 2020 to 2022. For costs from ${FROM} to ${TO}, the tax cut equals the eligible cost, up to ${CAP} in total across all years.`,
@@ -105,7 +105,13 @@ const FAQ: EnFaq[] = [
   },
   {
     q: `Is this the same as ${ANAK}?`,
-    a: `No. ${ANAK} (officially the Home Renovation program) is a grant of ${ANAK_RATES}, ${ANAK_CAPS}. ${fundingLine(athensToday())}. The ${ARTICLE} credit reduces income tax instead.`,
+    a: `No. ${ANAK} (officially the Home Renovation program) is a grant of ${ANAK_RATES}, ${ANAK_CAPS}. ${fundingLine(today)}. The ${ARTICLE} credit reduces income tax instead.`,
+  },
+  {
+    q: 'Can I apply for Anakainizo now?',
+    a: anakFundingState(today) === 'closed'
+      ? `Not for a vacant home: applications closed on ${FUND_TO}. For owner-occupied homes, the date is announced on anakainisi.tee.gov.gr and concerns only people who already hold an eligibility certificate. No new certificates are issued.`
+      : `Only if you already hold an eligibility certificate for a vacant home, until ${FUND_TO}. For owner-occupied homes, the date will be announced. No new certificates are issued.`,
   },
 ];
 
@@ -237,7 +243,7 @@ export default function Page() {
         `${KYA_BASE}: who qualifies, which works count and what the receipt must show. Amended by ${KYA}, which still states costs up to ${longDateEn(isoOfDmy(RENO_39B_KYA_TO))}; the law prevails.`,
         `Home Renovation (${ANAK}): ${kyaWithGazetteEn(ANAK_KYA)}, as amended by ${kyaWithGazetteEn(ANAK_KYA_AMEND)} and ${kyaWithGazetteEn(ANAK_KYA_AMEND2)}; the call for vacant homes (Technical Chamber of Greece, 56009/27.10.2026), the program guide and the FAQ on anakainisi.tee.gov.gr.`,
       ]}
-      faq={FAQ} faqTitle="What people ask about the renovation tax credit"
+      faq={faqFor(athensToday())} faqTitle="What people ask about the renovation tax credit"
       cta={{ title: 'The credit for a specific renovation', href: '/en/renovation-tax-credit-calculator', action: 'Calculate the credit',
         body: <>{`Labor, materials and, optionally, the tax for each year give the credit year by year. For what the renovation does to the yield, the `}<Link href="/en/rental-yield-calculator" className="lp-link" style={LINK}>rental yield calculator</Link>{` works it out the same way the ${PRODUCT_NAME} dashboard does.`}</> }} />
   );

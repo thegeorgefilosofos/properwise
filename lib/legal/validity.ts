@@ -71,8 +71,8 @@ export type Regulated = {
    */
   checkedAt: string | null;
   /**
-   * Πότε το διάβασε και το αντιπαρέβαλε ΕΡΓΑΛΕΙΟ (ISO), όταν δεν το έχει δει
-   * άνθρωπος. Δεν είναι υπογραφή: κρατά την εγγραφή στην κατάσταση 'unchecked'
+   * Πότε το διάβασε και το αντιπαρέβαλε ΕΡΓΑΛΕΙΟ (ISO). Μπαίνει και δίπλα σε
+   * παλαιότερο `checkedAt`, όταν η ίδια πηγή ξαναδιαβάστηκε. Δεν είναι υπογραφή: κρατά την εγγραφή στην κατάσταση 'unchecked'
    * το πολύ 12 μήνες. Φεύγει όταν άνθρωπος γράψει `checkedAt`.
    */
   toolReadAt?: string;
@@ -144,6 +144,7 @@ export const REGULATED: readonly Regulated[] = [
     // `checkedAt` μένει ως έχει: την ανάγνωση την έκανε εργαλείο, όχι άνθρωπος.
     source: 'https://api.et.gr/apiFEK/1/2025/198/pdf',
     checkedAt: '2026-08-26',
+    toolReadAt: '2027-01-01',
     recheck: 'Αν άλλαξαν τα όρια ή οι συντελεστές των κλιμακίων για το επόμενο έτος, πρόσθεσε ΝΕΑ κλίμακα με το έτος της· η παλιά μένει για τις δηλώσεις που υποβάλλονται αναδρομικά.',
   },
   {
@@ -155,8 +156,11 @@ export const REGULATED: readonly Regulated[] = [
     where: 'lib/tax/greekTaxCalendar.ts',
     validFrom: '2026-01-01',
     validTo: null,
-    source: `${AADE_HOME}/sites/default/files/2026-03/Odigies_E1_2026_0.pdf`,
-    checkedAt: '2026-10-07',
+    source: 'https://api.et.gr/apiFEK/1/2024/198/pdf#page=48',
+    // 01/01/2027: η πηγή έγινε το ίδιο το ΦΕΚ. Ο ανθρώπινος έλεγχος αφορούσε την προηγούμενη
+    // σελίδα της ΑΑΔΕ, άρα το `checkedAt` του δεν περνά στη νέα.
+    checkedAt: null,
+    toolReadAt: '2027-01-01',
     recheck: 'Οκτώ μηνιαίες δόσεις (INCOME_TAX_INSTALMENTS). Δες στις οδηγίες συμπλήρωσης της δήλωσης εισοδήματος και στο δελτίο τύπου της ΑΑΔΕ για την έναρξη των δηλώσεων αν άλλαξε το πλήθος ή ο μήνας της πρώτης δόσης.',
   },
   {
@@ -167,8 +171,11 @@ export const REGULATED: readonly Regulated[] = [
     where: 'lib/billing/greekTax.ts',
     validFrom: '2026-01-01',
     validTo: null,
-    source: `${AADE_HOME}/egkyklioi-kai-apofaseis/o-3018-25-04-2025`,
-    checkedAt: '2026-10-07',
+    source: 'https://api.et.gr/apiFEK/1/2025/56/pdf#page=19',
+    // 01/01/2027: η πηγή έγινε το ίδιο το ΦΕΚ. Ο ανθρώπινος έλεγχος αφορούσε την προηγούμενη
+    // σελίδα της ΑΑΔΕ, άρα το `checkedAt` του δεν περνά στη νέα.
+    checkedAt: null,
+    toolReadAt: '2027-01-01',
     recheck: 'Ο συντελεστής 15% στους τόκους καταθέσεων (DEPOSIT_INTEREST_WITHHOLDING_RATE). Ελεγξε αν νέος νόμος άλλαξε το άρθρο 64 παρ. 1 περ. β΄ ΚΦΕ, όπως έγινε για τα εισηγμένα εταιρικά ομόλογα (5%).',
   },
   {
@@ -207,7 +214,7 @@ export const REGULATED: readonly Regulated[] = [
     // τώρα το `source`, άρα φεύγει (απόφαση 08.12.2026). Να το ξαναεπιβεβαιώσει
     // ο ιδιοκτήτης ανοίγοντας τη σελίδα του ΦΕΚ.
     checkedAt: null,
-    toolReadAt: '2026-12-08',
+    toolReadAt: '2027-01-01',
     recheck: 'Όρια και συντελεστές της κλίμακας του άρθρου 15 παρ. 1 ΚΦΕ (σήμερα όπως τη διατύπωσε το άρθρο 4 ν. 5355/2026, ΦΕΚ Α΄ 188/13.11.2026), μαζί με τις περ. β΄ έως στ΄: συντελεστές ανά εξαρτώμενα τέκνα (ART15_SECOND_BRACKET_CHILD_RATES, ART15_THIRD_BRACKET_CHILD_RATES, ART15_ZERO_RATE_CHILDREN), νέοι και αγρότες (ART15_FARMER_ZERO_FROM).',
   },
   {
@@ -217,8 +224,12 @@ export const REGULATED: readonly Regulated[] = [
     where: 'lib/billing/greekTax.ts',
     validFrom: '2026-01-01',
     validTo: '2026-12-31',
-    source: `${AADE_HOME}/polites/eisodima`,
-    checkedAt: '2026-08-26',
+    source: 'https://api.et.gr/apiFEK/2/2026/1759/pdf#page=3',
+    // ΥΑ 8934/2026: κατώτατος 920€ από 1/4/2026, άρα 12.880€ για τα εισοδήματα του 2026
+    // (άρθρο 28Α παρ. 2 ΚΦΕ: ο μισθός της τελευταίας ημέρας του έτους). Πριν η πηγή ήταν η
+    // γενική σελίδα της ΑΑΔΕ και το ποσό του 2026 έλειπε.
+    checkedAt: null,
+    toolReadAt: '2027-01-01',
     recheck: 'Το ποσό αναπροσαρμόζεται με τον κατώτατο μισθό. Πρόσθεσε νέα χρονιά στο SELF_EMPLOYED_MIN_NET_INCOME· μην αντικαταστήσεις την παλιά.',
   },
   {
@@ -246,7 +257,7 @@ export const REGULATED: readonly Regulated[] = [
     // τώρα το `source`, άρα φεύγει (απόφαση 08.12.2026). Να το ξαναεπιβεβαιώσει
     // ο ιδιοκτήτης ανοίγοντας τη σελίδα του ΦΕΚ.
     checkedAt: null,
-    toolReadAt: '2026-12-08',
+    toolReadAt: '2027-01-01',
     recheck: 'Ατομική: ADVANCE_TAX_RATE_SOLE έως το φορολογικό έτος 2026 και ADVANCE_TAX_SOLE_FROM από το 2027 (άρθρο 12 ν. 5355/2026)· νομικά πρόσωπα: ADVANCE_TAX_RATE_COMPANY. Ελεγξε αν άλλαξαν τα άρθρα 69 έως 71 ΚΦΕ.',
   },
   {
@@ -276,7 +287,7 @@ export const REGULATED: readonly Regulated[] = [
     // Σελίδα 20 του PDF, sha256 a7440f27…bcfc.
     source: 'https://api.et.gr/apiFEK/1/2025/130/pdf#page=20',
     checkedAt: null,
-    toolReadAt: '2026-12-27',
+    toolReadAt: '2027-01-01',
     // Οι δύο συντελεστές των παλιών κτιρίων (0,8 πριν από το 1930, 0,60 άνω των
     // 100 ετών): άρθρο 11 Ενότητα Α΄ παρ. 2 περ. β΄ του ίδιου Κώδικα.
     recheck: 'Δες αν άλλαξε το άρθρο 11 ν. 5219/2025 (και τα 0,8 πριν από το 1930, 0,60 άνω των 100 ετών), αν βγήκε νέα απόφαση ζωνών και αν η ΑΑΔΕ εφαρμόζει το 0,60 όταν ισχύουν και τα δύο.',
@@ -293,7 +304,7 @@ export const REGULATED: readonly Regulated[] = [
     // Σελίδα 25 του PDF, sha256 a7440f27…bcfc.
     source: 'https://api.et.gr/apiFEK/1/2025/130/pdf#page=25',
     checkedAt: null,
-    toolReadAt: '2026-12-27',
+    toolReadAt: '2027-01-01',
     // Ο ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026) ΔΕΝ αγγίζει τα όρια του
     // συμπληρωματικού: στον Κώδικα Φορολογίας Περιουσίας αλλάζει μόνο την περ.
     // ια΄ παρ. 1 άρθρου 10 (απαλλαγή μικρού οικισμού από το 2027, άρθρο 15),
@@ -316,7 +327,7 @@ export const REGULATED: readonly Regulated[] = [
     validTo: null,
     source: 'https://api.et.gr/apiFEK/1/2025/130/pdf#page=26',
     checkedAt: null,
-    toolReadAt: '2026-12-27',
+    toolReadAt: '2027-01-01',
     recheck: 'Τα 9.000€ και 12.000€ οικογενειακού εισοδήματος, η προσαύξηση 1.000€ ανά μέλος, τα 150 τ.μ. κτισμάτων και τα όρια αξίας περιουσίας της μείωσης 50% (85.000€, 150.000€ και 200.000€ ανά τύπο οικογένειας) (incomeLimit, maxBuildingSqm, valueLimits στο ENFIA_REDUCTIONS). Δες αν άλλαξε το άρθρο 13 ν. 5219/2025. Μικροί οικισμοί: μείωση 50% για το 2026 (SMALL_SETTLEMENT_POPULATION) και πλήρης απαλλαγή από το 2027 με τα όρια του άρθρου 15 ν. 5355/2026 (SMALL_SETTLEMENT_POPULATION_2027).',
   },
   {
@@ -331,7 +342,7 @@ export const REGULATED: readonly Regulated[] = [
     validTo: null,
     source: 'https://api.et.gr/apiFEK/1/2025/130/pdf#page=28',
     checkedAt: null,
-    toolReadAt: '2026-12-27',
+    toolReadAt: '2027-01-01',
     recheck: 'Τον Μάρτιο, όταν εκδοθεί το εκκαθαριστικό της χρονιάς, πρόσθεσε το έτος στο ENFIA_ISSUED με την απόφαση της ΑΑΔΕ. Δες αν άλλαξε το άρθρο 15 ν. 5219/2025.',
   },
 
@@ -349,7 +360,7 @@ export const REGULATED: readonly Regulated[] = [
     validTo: null,
     source: 'https://api.et.gr/apiFEK/1/2025/21/pdf#page=16',
     checkedAt: null,
-    toolReadAt: '2026-12-27',
+    toolReadAt: '2027-01-01',
     recheck: 'Αλλαγή του άρθρου 44 ν. 5177/2025; Τα ποσά ανά διανυκτέρευση διαφέρουν χειμώνα και καλοκαίρι, ανά κατηγορία καταλύματος. Ελεγξε και τα δύο.',
   },
   {
@@ -380,7 +391,7 @@ export const REGULATED: readonly Regulated[] = [
     // γράφει ολόκληρο το άρθρο 402 όπως ισχύει.
     source: 'https://api.et.gr/apiFEK/1/2026/221/pdf#page=24',
     checkedAt: null,
-    toolReadAt: '2026-12-26',
+    toolReadAt: '2027-01-01',
     recheck: 'Ο συντελεστής 0,5% επί του μισθώματος (άρθρα 401 και 402 του Κώδικα Τοπικής Αυτοδιοίκησης, ν. 5314/2026) και το ανώτατο 1% με απόφαση δημοτικού συμβουλίου (άρθρο 33 ν. 5371/2026). Ελεγξε αν άλλαξε το άρθρο 402 ή αν επεκτάθηκε σε άλλες κατηγορίες.',
   },
   {
@@ -423,7 +434,7 @@ export const REGULATED: readonly Regulated[] = [
     // ΚΥΑ 216515 ΕΞ 2026, ΦΕΚ Β΄ 7842/23.12.2026 σελ. 84632 (σελίδα 2 του PDF).
     source: 'https://api.et.gr/apiFEK/2/2026/7842/pdf#page=2',
     checkedAt: null,
-    toolReadAt: '2026-12-26',
+    toolReadAt: '2027-01-01',
     recheck: 'Παρατάθηκε ξανά η αναστολή για το κέντρο της Αθήνας και για την Α΄ Δημοτική Κοινότητα Θεσσαλονίκης (σήμερα έως 31.12.2027, ΚΥΑ 216515 ΕΞ 2026, ΦΕΚ Β΄ 7842/23.12.2026); Η λήξη ζει στο STR_FREEZE_EXTENSION του lib/market/greekMarket.ts: οι οδηγοί βραχυχρόνιας, το lib/accounting/updates2026.ts και η Νόα τη διαβάζουν από εκεί.',
   },
 
@@ -461,7 +472,7 @@ export const REGULATED: readonly Regulated[] = [
     // Άρθρο 140 παρ. 1 ν. 5371/2026, ΦΕΚ Α΄ 221/23.12.2026 σελ. 9934 (σελίδα 96 του PDF).
     source: 'https://api.et.gr/apiFEK/1/2026/221/pdf#page=96',
     checkedAt: null,
-    toolReadAt: '2026-12-26',
+    toolReadAt: '2027-01-01',
     recheck: 'Αν ισχύει πλαφόν αναπροσαρμογής για τη νέα χρονιά (σήμερα έως 31.12.2027, άρθρο 140 παρ. 1 ν. 5371/2026), ή αν επανήλθε ο ΔΤΚ ελεύθερα. Νέα περίοδος μπαίνει στο COMMERCIAL_RENT_CAPS με τη διάταξή της.',
   },
   {
@@ -472,6 +483,7 @@ export const REGULATED: readonly Regulated[] = [
     validTo: '2027-01-31',
     source: 'https://www.statistics.gr/el/statistics/-/publication/DKT87/-',
     checkedAt: '2026-08-26',
+    toolReadAt: '2027-01-01',
     // Ο ετήσιος μέσος του 2026 δημοσιεύεται μόνο τον Ιανουάριο του 2027: ως
     // τότε κανείς δεν μπορεί να γράψει νέο validTo. Το `pending` το κλείνει άνθρωπος.
     pending: { kind: 'decision', title: 'Ετήσιος μέσος ΔΤΚ 2026 (δημοσίευση ΕΛΣΤΑΤ, Ιανουάριος 2027)', href: 'https://www.statistics.gr/el/statistics/-/publication/DKT87/-', since: '2026-12-17' },
@@ -481,13 +493,17 @@ export const REGULATED: readonly Regulated[] = [
   // ── Δάνεια και κρατικά προγράμματα ───────────────────────────────────────
   {
     id: 'loan-programs',
-    pending: { kind: 'decision', title: 'Νέοι κύκλοι των κρατικών στεγαστικών προγραμμάτων για το 2027', href: 'https://www.gov.gr/ipiresies/periousia-kai-phorologia', since: '2026-11-10' },
+    pending: { kind: 'decision', title: 'Έναρξη αιτήσεων στα κρατικά στεγαστικά προγράμματα του 2027', href: 'https://stegasi.gov.gr/program-category/stegastika-programmata/', since: '2026-12-22' },
     label: 'Κρατικά προγράμματα στέγασης και επιδότησης',
     where: 'lib/loans/programStatus.ts',
     validFrom: '2026-01-01',
-    validTo: '2026-12-31',
-    source: 'https://www.gov.gr/ipiresies/periousia-kai-phorologia',
-    checkedAt: '2026-08-26',
+    validTo: '2027-01-11',
+    source: 'https://stegasi.gov.gr/program-category/stegastika-programmata/',
+    // 01/01/2027: Σπίτι μου Ι, Σπίτι μου ΙΙ και Αναβαθμίζω δεν δέχονται αιτήσεις. Το Σπίτι μου ΙΙΙ
+    // έχει όρους (ΦΕΚ Β΄ 7749/2026) χωρίς ημερομηνία έναρξης. Η Ανακαίνιση Κατοικίας δέχεται ως
+    // 11/01/2027 μόνο όσους έχουν βεβαίωση για κλειστή κατοικία· τότε αλλάζει η απάντηση.
+    checkedAt: null,
+    toolReadAt: '2027-01-01',
     recheck: 'Σπίτι μου, Ανακαίνιση Κατοικίας (Ανακαινίζω 2026, lib/accounting/anakainisi2026.ts), Εξοικονομώ: αν άνοιξε νέος κύκλος, αν άλλαξαν εισοδηματικά όρια ή αν έκλεισε το πρόγραμμα.',
   },
   {
@@ -527,7 +543,7 @@ export const REGULATED: readonly Regulated[] = [
     // τώρα το `source`, άρα φεύγει (απόφαση 08.12.2026). Να το ξαναεπιβεβαιώσει
     // ο ιδιοκτήτης ανοίγοντας τη σελίδα του ΦΕΚ.
     checkedAt: null,
-    toolReadAt: '2026-12-08',
+    toolReadAt: '2027-01-01',
     recheck: 'Ο συντελεστής, τα όρια απαλλαγής πρώτης κατοικίας ανά οικογενειακή κατάσταση και ο 15% για αγοραστή κατοικίας φορολογικό κάτοικο εκτός ΕΕ/ΕΟΧ σε οριστικά συμβόλαια από 01.07.2027 (άρθρο 27 παρ. 1Α ΚΦΠερ, άρθρο 16 ν. 5355/2026, ΦΕΚ Α΄ 188/13.11.2026), με την εξαίρεση των δικαιούχων του άρθρου 42. Ελεγξε αν ο πρόσθετος 3% υπέρ δήμων (παρ. 5) εφαρμόζεται και στον 15%.',
   },
 
@@ -585,7 +601,7 @@ export const REGULATED: readonly Regulated[] = [
     // τώρα το `source`, άρα φεύγει (απόφαση 08.12.2026). Να το ξαναεπιβεβαιώσει
     // ο ιδιοκτήτης ανοίγοντας τη σελίδα του ΦΕΚ.
     checkedAt: null,
-    toolReadAt: '2026-12-08',
+    toolReadAt: '2027-01-01',
     recheck: 'Παρατάθηκε ξανά το παράθυρο σύναψης μίσθωσης της υποπερ. αα΄ της παρ. 91 του άρθρου 72 ΚΦΕ (σήμερα έως 31.12.2027, άρθρο 13 παρ. 2 ν. 5355/2026, ΦΕΚ Α΄ 188/13.11.2026); Το παράθυρο είναι γραμμένο στο lib/accounting/updates2026.ts (VACANT), από όπου το παίρνει και η Νόα.',
   },
   {
@@ -603,6 +619,7 @@ export const REGULATED: readonly Regulated[] = [
     validTo: '2027-12-31',
     source: 'https://api.et.gr/apiFEK/1/2026/188/pdf#page=15',
     checkedAt: '2026-10-01',
+    toolReadAt: '2027-01-01',
     recheck: 'Παρατάθηκε το παράθυρο δαπανών μετά τις 31.12.2027 (παρ. 14 άρθρου 66 ν. 4646/2019, όπως ισχύει με το άρθρο 18 ν. 5355/2026) ή τροποποιήθηκε η ΚΥΑ Α.1197/2024; Η νέα ημερομηνία μπαίνει στη σταθερά και στο renovation_39b του data/accounting-sources.json, με την πηγή της.',
   },
 
@@ -619,6 +636,7 @@ export const REGULATED: readonly Regulated[] = [
     validTo: null,
     source: 'https://stegasi.gov.gr/',
     checkedAt: '2026-09-08',
+    toolReadAt: '2027-01-01',
     recheck: 'Τα όρια εισοδήματος ανά οικογενειακή κατάσταση, τα τετραγωνικά και το έτος κατασκευής, όπως τα ορίζει η τελευταία ΚΥΑ.',
   },
   {
@@ -653,7 +671,7 @@ export const REGULATED: readonly Regulated[] = [
     // ΚΥΑ 214590 ΕΞ 2026, ΦΕΚ Β΄ 7749/21.12.2026 (ίδια διεύθυνση με το SPITI_MOU_3_KYA.url).
     source: 'https://api.et.gr/apiFEK/2/2026/7749/pdf',
     checkedAt: null,
-    toolReadAt: '2026-12-26',
+    toolReadAt: '2027-01-01',
     recheck: 'Ανακοίνωσαν η ΕΑΤ και οι τράπεζες έναρξη αιτήσεων για το «Σπίτι μου ΙΙΙ» (άρθρο 6 παρ. 2 της ΚΥΑ 214590 ΕΞ 2026); Αν ναι, γράψε την ημερομηνία στο SPITI_MOU_3_OPENING ΜΟΝΟ από την ανακοίνωση στο hdb.gr. Ελεγξε αν παρατάθηκε η καταληκτική ημερομηνία υπαγωγής (31/10/2027) ή αν τροποποιήθηκε η ΚΥΑ.',
   },
 
@@ -701,7 +719,7 @@ export const REGULATED: readonly Regulated[] = [
     // τώρα το `source`, άρα φεύγει (απόφαση 08.12.2026). Να το ξαναεπιβεβαιώσει
     // ο ιδιοκτήτης ανοίγοντας τη σελίδα του ΦΕΚ.
     checkedAt: null,
-    toolReadAt: '2026-12-08',
+    toolReadAt: '2027-01-01',
     recheck: 'Παρατάθηκε ξανά η αναστολή του άρθρου 70 Κώδικα ΦΠΑ (σήμερα έως 31.12.2027, άρθρο 17 ν. 5355/2026, ΦΕΚ Α΄ 188/13.11.2026); Αν όχι, η αγορά νεόδμητου από κατασκευαστή χρεώνεται ΦΠΑ 24% αντί για ΦΜΑ και ο υπολογισμός αλλάζει ριζικά: το validTo αλλάζει μόνο με το ΦΕΚ.',
   },
   {
@@ -732,7 +750,7 @@ export const REGULATED: readonly Regulated[] = [
     // τώρα το `source`, άρα φεύγει (απόφαση 08.12.2026). Να το ξαναεπιβεβαιώσει
     // ο ιδιοκτήτης ανοίγοντας τη σελίδα του ΦΕΚ.
     checkedAt: null,
-    toolReadAt: '2026-12-08',
+    toolReadAt: '2027-01-01',
     recheck: 'Παρατάθηκε ξανά η αναστολή του άρθρου 41 ΚΦΕ (παρ. 33 άρθρου 72 ΚΦΕ, σήμερα έως 31.12.2027, άρθρο 13 παρ. 1 ν. 5355/2026, ΦΕΚ Α΄ 188/13.11.2026); Αν όχι, η πώληση με κέρδος επιβαρύνεται 15% επί της υπεραξίας και η εκτίμηση πώλησης πρέπει να το δείχνει: το validTo αλλάζει μόνο με το ΦΕΚ.',
   },
 
@@ -762,7 +780,7 @@ export const REGULATED: readonly Regulated[] = [
     // ν. 5221/2025, ΦΕΚ Α΄ 133/28.07.2025 (ήταν kodiko.gr).
     source: 'https://api.et.gr/apiFEK/1/2025/133/pdf',
     checkedAt: null,
-    toolReadAt: '2026-11-12',
+    toolReadAt: '2027-01-01',
     recheck: 'Νέος νόμος που αγγίζει τα άρθρα 904 έως 1054 ΚΠολΔ, τον ν. 4738/2020 ή τον ν. 5072/2023; Ξανακατέβασε τις πηγές, ξαναγράψε τα στιγμιότυπα και ανέβασε το version του κανόνα. Ελεγξε και αν ο Φορέας Απόκτησης άρχισε να λειτουργεί (κανόνας faep-219).',
   },
   {
@@ -774,7 +792,7 @@ export const REGULATED: readonly Regulated[] = [
     // Άρθρο 126 ν. 5221/2025, ΦΕΚ Α΄ 133/2025 σελ. 3422 (ήταν taxheaven.gr).
     source: 'https://api.et.gr/apiFEK/1/2025/133/pdf#page=44',
     checkedAt: null,
-    toolReadAt: '2026-11-12',
+    toolReadAt: '2027-01-01',
     recheck: 'Ανοίγουν ακόμη οι διευθύνσεις; Το απόσπασμα κάθε κανόνα βρίσκεται ακόμη αυτούσιο στο κείμενο της πηγής;',
   },
   {
@@ -786,7 +804,7 @@ export const REGULATED: readonly Regulated[] = [
     // Άρθρο 35 ν. 5354/2026, ΦΕΚ Α΄ 184/09.11.2026 σελ. 8606 (ήταν taxheaven.gr).
     source: 'https://api.et.gr/apiFEK/1/2026/184/pdf#page=36',
     checkedAt: null,
-    toolReadAt: '2026-11-12',
+    toolReadAt: '2027-01-01',
     recheck: 'Παρατάθηκε η προθεσμία αιτήσεων (DEBT_INSTALMENTS.applyBy) ή άλλαξε το πλήθος δόσεων;',
   },
   {
@@ -798,7 +816,7 @@ export const REGULATED: readonly Regulated[] = [
     // Άρθρο 13 ν. 5354/2026, ΦΕΚ Α΄ 184/09.11.2026 σελ. 8595 (ήταν taxheaven.gr).
     source: 'https://api.et.gr/apiFEK/1/2026/184/pdf#page=25',
     checkedAt: null,
-    toolReadAt: '2026-11-12',
+    toolReadAt: '2027-01-01',
     recheck: 'Αλλαξαν οι ημέρες του άρθρου 37Α ή οι μήνες του άρθρου 182 ν. 5193/2025;',
   },
   {
@@ -810,7 +828,7 @@ export const REGULATED: readonly Regulated[] = [
     // Άρθρο 392 ν. 5354/2026, ΦΕΚ Α΄ 184/09.11.2026 σελ. 8879 (ήταν taxheaven.gr).
     source: 'https://api.et.gr/apiFEK/1/2026/184/pdf#page=309',
     checkedAt: null,
-    toolReadAt: '2026-11-12',
+    toolReadAt: '2027-01-01',
     recheck: 'Ξεκίνησε η διαδικασία των άρθρων 63Α επ. ν. 5072/2023; Η κάρτα στην Προστασία ιδιοκτήτη λέει ακόμη «δεν λειτουργεί».',
   },
   // ── Οι οδηγοί του Δεκεμβρίου 2026 (lib/guides/**) ───────────────────────
@@ -835,7 +853,7 @@ export const REGULATED: readonly Regulated[] = [
     // (22.12.2026), γιατί εκείνα τα ΦΕΚ δεν ξαναδιαβάστηκαν.
     source: 'https://api.et.gr/apiFEK/1/2026/102/pdf#page=7',
     checkedAt: null,
-    toolReadAt: '2026-12-22',
+    toolReadAt: '2027-01-01',
     recheck: 'Άλλαξαν τα όρια εισοδήματος ή περιουσίας, το πλαφόν ή η προθεσμία της δήλωσης μίσθωσης του άρθρου 70 ν. 5217/2025; Δες και το άρθρο 70Α. Μετά τις 31/01/2027 η ρύθμιση της Α.1293/2026 για την επιστροφή του 2026 (REBATE_2026_LATE) είναι ιστορικό: δες αν βγήκε αντίστοιχη για το 2027.',
   },
   {
@@ -850,7 +868,7 @@ export const REGULATED: readonly Regulated[] = [
     // μη οφειλής ΤΑΠ: άρθρο 33 παρ. 1 ν. 5076/2023 (ΦΕΚ Α΄ 207/13.12.2023, σελ. 6447).
     source: 'https://api.et.gr/apiFEK/1/2026/103/pdf#page=253',
     checkedAt: null,
-    toolReadAt: '2026-12-28',
+    toolReadAt: '2027-01-01',
     recheck: 'Άλλαξαν τα άρθρα 392 έως 396 ή το 448 ν. 5314/2026; Μετά τις 31/03/2027: τι ισχύει για δήμους χωρίς απόφαση. Κάθε Δεκέμβριο: οι νέοι συντελεστές των δήμων στη Διαύγεια (lib/guides/levyTowns.ts).',
   },
   {
@@ -876,7 +894,7 @@ export const REGULATED: readonly Regulated[] = [
     // Α.1139/2020 (ΦΕΚ Β΄ 2269/13.06.2020), που έκανε υποχρεωτική τη δήλωση της λύσης.
     source: 'https://api.et.gr/apiFEK/2/2018/3579/pdf',
     checkedAt: null,
-    toolReadAt: '2026-12-22',
+    toolReadAt: '2027-01-01',
     recheck: 'Ισχύει ακόμη η ΠΟΛ.1162/2018 με την Α.1139/2020, ή εκδόθηκε νέα απόφαση για τη δήλωση μίσθωσης;',
   },
   {
@@ -888,7 +906,7 @@ export const REGULATED: readonly Regulated[] = [
     // Άρθρα 1 έως 4 ν. 5219/2025 (ΦΕΚ Α΄ 130/18.07.2025, σελ. 3214–3216, 4η του PDF).
     source: 'https://api.et.gr/apiFEK/1/2025/130/pdf#page=4',
     checkedAt: null,
-    toolReadAt: '2026-12-22',
+    toolReadAt: '2027-01-01',
     recheck: 'Η προθεσμία του Ε9 (31 Ιανουαρίου), οι 30 ημέρες της προσφυγής για την αξία και η πλατφόρμα valuemaps.gov.gr (ΦΕΚ Β΄ 7592/2026).',
   },
   {
@@ -903,7 +921,7 @@ export const REGULATED: readonly Regulated[] = [
     // πρόστιμο για εκπρόθεσμη δήλωση που αφορά ανήλικο.
     source: 'https://api.et.gr/apiFEK/1/2024/58/pdf',
     checkedAt: null,
-    toolReadAt: '2026-12-27',
+    toolReadAt: '2027-01-01',
     recheck: 'Τα πρόστιμα των άρθρων 53 παρ. 1 και 54 παρ. 4 ΚΦΔ, η εξαίρεση ανηλίκων του άρθρου 53 παρ. 13, η παραγραφή του άρθρου 37 παρ. 1 και οι 90 ημέρες του άρθρου 42 παρ. 2β, στο ισχύον κείμενο.',
   },
   {
@@ -916,7 +934,7 @@ export const REGULATED: readonly Regulated[] = [
     // 100 ν. 5219/2025 (ΦΕΚ Α΄ 130/18.07.2025).
     source: 'https://api.et.gr/apiFEK/1/2025/130/pdf#page=53',
     checkedAt: null,
-    toolReadAt: '2026-12-22',
+    toolReadAt: '2027-01-01',
     recheck: 'Οι κλίμακες Α΄, Β΄, Γ΄ του άρθρου 79, το αφορολόγητο 800.000€ του άρθρου 98, τα ποσά πρώτης κατοικίας (άρθρα 76 και 96) και οι προθεσμίες του άρθρου 85.',
   },
   {
@@ -931,7 +949,7 @@ export const REGULATED: readonly Regulated[] = [
     // π.δ. 456/1984 (ΦΕΚ Α΄ 164/1984).
     source: 'https://api.et.gr/apiFEK/1/2026/81/pdf',
     checkedAt: null,
-    toolReadAt: '2026-12-27',
+    toolReadAt: '2027-01-01',
     recheck: 'Η προθεσμία αποποίησης του άρθρου 1845 ΑΚ (τέσσερις μήνες, ένα έτος στο εξωτερικό) και η ευθύνη των άρθρων 1892 και 1895, με κάθε νόμο που τροποποιεί το Πέμπτο Βιβλίο μετά τον ν. 5303/2026.',
   },
   {
@@ -960,7 +978,7 @@ export const REGULATED: readonly Regulated[] = [
     validTo: null,
     // ν. 3741/1929 άρθρα 4, 5, 6 και 13 (ΦΕΚ Α΄ 4/09.01.1929, σελ. 28–29) και π.δ. 27.9/7.11.1985
     // (ΦΕΚ Δ΄ 631/07.11.1985). Το σχέδιο «Κώδικα Ιδιοκτησίας» δεν υπάρχει σε κανένα φύλλο Α΄ του
-    // 2026 (1 έως 232, ανάγνωση 30/12/2026).
+    // 2026 (1 έως 225, ανάγνωση 30/12/2026).
     source: 'https://api.et.gr/apiFEK/1/1929/4/pdf#page=4',
     checkedAt: null,
     toolReadAt: '2026-12-30',
@@ -979,7 +997,7 @@ export const REGULATED: readonly Regulated[] = [
     // και κοινή απόφαση 21798/2016 για τους επιμελητές (ΦΕΚ Β΄ 709/16.03.2016).
     source: 'https://api.et.gr/apiFEK/1/2026/81/pdf',
     checkedAt: null,
-    toolReadAt: '2026-12-27',
+    toolReadAt: '2027-01-01',
     recheck: 'Οι 15 ημέρες της όχλησης, οι 20 ημέρες και οι δύο μήνες της εκτέλεσης και οι τρεις μήνες της πρόσκλησης πριν από τη λήξη (άρθρα 637 και 640 ΚΠολΔ). Οι αμοιβές στο lib/guides/leaseArrears.ts και, μετά την 01/03/2027, αν η διαμεσολάβηση ζητείται και πριν από τη διαταγή.',
   },
   {
@@ -991,7 +1009,7 @@ export const REGULATED: readonly Regulated[] = [
     // Άρθρο 65 ν. 5369/2026 (ΦΕΚ Α΄ 219/21.12.2026, σελ. 9747–9748).
     source: 'https://api.et.gr/apiFEK/1/2026/219/pdf',
     checkedAt: null,
-    toolReadAt: '2026-12-27',
+    toolReadAt: '2027-01-01',
     recheck: 'Τα πρόστιμα και οι εξαιρέσεις του άρθρου 65 ν. 5369/2026.',
   },
   {
@@ -1006,7 +1024,7 @@ export const REGULATED: readonly Regulated[] = [
     // ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026, σελ. 8926).
     source: 'https://api.et.gr/apiFEK/1/2026/188/pdf',
     checkedAt: null,
-    toolReadAt: '2026-12-27',
+    toolReadAt: '2027-01-01',
     recheck: 'Η ημερομηνία έναρξης παραγωγικής λειτουργίας του Μ.Ι.Δ.Α., η λήξη του τετραμήνου, τυχόν παράταση με υπουργική απόφαση και η απόφαση της ΑΑΔΕ για τη διαδικασία.',
   },
 ];
@@ -1049,6 +1067,14 @@ function monthsSince(iso: string | null | undefined, today: string): number | nu
 export function monthsSinceCheck(r: Regulated, today: string): number | null {
   return monthsSince(r.checkedAt, today);
 }
+
+/**
+ * Η τελευταία φορά που ανοίχτηκε η πηγή του κανόνα (ISO), από άνθρωπο ή
+ * εργαλείο. Αυτό λέει η δημόσια γραμμή «Πηγή διαβασμένη στις»: πότε
+ * διαβάστηκε, όχι ποιος τη διάβασε.
+ */
+export const lastRead = (r: Pick<Regulated, 'checkedAt' | 'toolReadAt'>): string | null =>
+  [r.checkedAt, r.toolReadAt].filter((d): d is string => !!d).sort().at(-1) ?? null;
 
 /** Πόσοι μήνες πέρασαν από την ανάγνωση του εργαλείου· `null` αν δεν υπάρχει. */
 export function monthsSinceToolRead(r: Regulated, today: string): number | null {

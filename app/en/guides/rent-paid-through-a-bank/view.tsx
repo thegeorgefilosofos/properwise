@@ -8,7 +8,7 @@ import {
 } from '@/lib/billing/greekTax';
 import { REBATE } from '@/lib/guides/rentRebate';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
-import { longDateEn } from '@/lib/i18n/en/dates';
+import { longDateEn, monthNameEn } from '@/lib/i18n/en/dates';
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
 import { topBracketFrom } from '../../../odigos/taxText';
@@ -47,6 +47,7 @@ const THRESHOLD = f.feWhole(topBracketFrom(NEW));
 const TOP = pct(NEW[NEW.length - 1].rate);
 const Y1 = FIRST_YEAR_BANK_RECEIPT - 2;
 const Y2 = FIRST_YEAR_BANK_RECEIPT - 1;
+const LAST_CASH_MONTH = monthNameEn(FIRST_MONTH_BANK_RECEIPT - 1);
 
 /** Ενα ενοίκιο όλο τον χρόνο, μόνο εισόδημα από ακίνητα: φόρος με και χωρίς την έκπτωση. */
 function bankExample(monthly: number) {
@@ -64,7 +65,7 @@ const EX = bankExample(700);
 const EX_HIGH = bankExample(1_800);
 
 const H1 = `Rent through a bank in Greece: what changes from ${BANK_FROM}`;
-const DESC = `From ${BANK_FROM}, rent paid in cash in Greece costs the landlord the ${DEDUCTION} deduction and the tenant state rent benefits. The rules for ${Y1} and ${Y2}.`;
+const DESC = `From ${BANK_FROM}, rent paid in cash in Greece costs the landlord the ${DEDUCTION} deduction and the tenant state rent benefits. The rules for ${Y2} and ${FIRST_YEAR_BANK_RECEIPT}.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-rent-bank') });
@@ -88,8 +89,12 @@ const FAQ: EnFaq[] = [
     a: `From ${BANK_FROM}, every state benefit or allowance for rent on that lease (Article 210(3) of Law 5222/2025). That includes the annual rent rebate.`,
   },
   {
-    q: `Does it affect the ${Y2} and ${FIRST_YEAR_BANK_RECEIPT} tax returns?`,
-    a: `No. The ${Y2} return covers ${Y1} income, for which the ${DEDUCTION} deduction applies however the rent is collected. The same holds for ${Y2} income, declared in ${FIRST_YEAR_BANK_RECEIPT}.`,
+    q: `I take rent in cash until ${LAST_CASH_MONTH} ${FIRST_YEAR_BANK_RECEIPT}. Do I lose the deduction?`,
+    a: `Not for those months. The requirement starts on ${BANK_FROM} (AADE Decision A.1187/2026). For rent collected earlier, the ${DEDUCTION} deduction does not depend on how it is paid. After that, rent paid in cash is taxed in full.`,
+  },
+  {
+    q: `Does it affect the tax return I file in ${FIRST_YEAR_BANK_RECEIPT}?`,
+    a: `No. The ${FIRST_YEAR_BANK_RECEIPT} return covers ${Y2} income, for which the ${DEDUCTION} deduction applies however the rent is collected.`,
   },
   {
     q: 'Do the rental tax brackets change?',
@@ -173,7 +178,7 @@ export default function Page() {
         ]} />
         <p className="lg-p"><strong style={STRONG}>{`Cash costs ${f.feWhole(EX.diff)} more a year.`}</strong>{` That is the ${f.feWhole(EX.deduction)} deduction taxed at ${pct(EX.rateCash)}.`}</p>
         <p className="lg-p">{`The cost grows with the bracket. With rent of ${f.feWhole(EX_HIGH.monthly)} a month (${f.feWhole(EX_HIGH.gross)} gross), taxable income is ${f.feWhole(EX_HIGH.taxable)} with the deduction and ${f.feWhole(EX_HIGH.gross)} without it. The tax goes from ${f.feWhole(EX_HIGH.tax)} to ${f.feWhole(EX_HIGH.taxCash)}, ${f.feWhole(EX_HIGH.diff)} more: the ${f.feWhole(EX_HIGH.deduction)} deduction is now taxed at ${pct(EX_HIGH.rateCash)}.`}</p>
-        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`The amounts use the ${FIRST_YEAR_NEW_BRACKETS} brackets. If the brackets change for ${FIRST_YEAR_NEW_BRACKETS + 1} income, the amounts change too. With other rents, the lost deduction is taxed at the owner’s marginal bracket.`}</div>
+        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`The amounts use the ${FIRST_YEAR_NEW_BRACKETS} brackets. The same brackets apply to ${FIRST_YEAR_NEW_BRACKETS + 1} income. With other rents, the lost deduction is taxed at the owner’s marginal bracket.`}</div>
       </>,
     },
     {

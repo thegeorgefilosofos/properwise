@@ -743,11 +743,11 @@ export const MUTATIONS = {
     // ΑΝΘΡΩΠΟΣ Ή ΕΡΓΑΛΕΙΟ (12/11/2026). Εγγραφή που δεν την είδε κανείς: `checkedAt`
     // null χωρίς `toolReadAt`. Δεν είναι 'unchecked', είναι κενό: πρέπει να κόψει.
     { file: 'lib/legal/validity.ts',
-      from: "    checkedAt: null,\n    toolReadAt: '2026-11-12',\n    recheck: 'Νέος νόμος που αγγίζει",
+      from: "    checkedAt: null,\n    toolReadAt: '2027-01-01',\n    recheck: 'Νέος νόμος που αγγίζει",
       to:   "    checkedAt: null,\n    recheck: 'Νέος νόμος που αγγίζει" },
     // Και η ανάγνωση του εργαλείου δεν κρατά για πάντα: πάνω από 12 μήνες κόβει.
     { file: 'lib/legal/validity.ts',
-      from: "    checkedAt: null,\n    toolReadAt: '2026-11-12',\n    recheck: 'Νέος νόμος που αγγίζει",
+      from: "    checkedAt: null,\n    toolReadAt: '2027-01-01',\n    recheck: 'Νέος νόμος που αγγίζει",
       to:   "    checkedAt: null,\n    toolReadAt: '2025-10-01',\n    recheck: 'Νέος νόμος που αγγίζει" },
   ] },
 

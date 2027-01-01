@@ -53,6 +53,7 @@ export type CurrentBank = {
   fixed_15yr: string | null; fixed_20yr: string | null;
   variable_spread_min: number | null; variable_spread_max: number | null;
   max_ltv: number | null;
+  fixed_min?: number | string | null;
 };
 
 /** Η πρόταση του μοντέλου, ήδη στενεμένη σε αριθμούς από τον καλούντα. */
@@ -73,16 +74,68 @@ export type Change = {
  * Ξαναϋπολογιζόταν σε ΚΑΘΕ πέρασμα από τις στήλες 3 έως 20 ετών. Στις
  * 05/10/2026 έγραψε 2,90 πάνω στο 2,70 της Alpha: το σταθερό 1 έτους της Alpha
  * Κατοικία, γραμμένο από το δελτίο, που δεν έχει στήλη. Ο ίδιος κανόνας θα
- * έσβηνε και το 2,50 της Εθνικής. Τώρα αλλάζει μόνο όταν το πέρασμα ΕΦΑΡΜΟΣΕ
- * αλλαγή σε στήλη σταθερού· αλλιώς η τιμή του δελτίου μένει.
+ * έσβηνε και το 2,50 της Εθνικής. Αλλάζει μόνο όταν το πέρασμα ΕΦΑΡΜΟΣΕ αλλαγή
+ * σε στήλη σταθερού.
+ *
+ * ΚΑΙ ΠΑΛΙ ΕΣΒΗΝΕ (01/01/2027): μια αλλαγή στο 10ετές της Alpha αρκούσε για να
+ * χαθεί το 2,70. Οταν το τωρινό `fixed_min` είναι κάτω από κάθε στήλη, ανήκει σε
+ * προϊόν χωρίς στήλη και μένει, εκτός αν μια νέα στήλη πέσει ακόμη πιο χαμηλά.
  *
  * @param applied οι αλλαγές που εφαρμόζονται σε αυτό το πέρασμα
  * @param next    οι στήλες σταθερού όπως θα είναι μετά το πέρασμα
+ * @param current η γραμμή πριν από το πέρασμα
  */
-export function recomputeFixedMin(applied: Pick<Change, 'field'>[], next: Partial<Record<RateField, unknown>>): number | null {
+export function recomputeFixedMin(
+  applied: Pick<Change, 'field'>[],
+  next: Partial<Record<RateField, unknown>>,
+  current?: Partial<Record<RateField, unknown>> & { fixed_min?: number | string | null },
+): number | null {
   if (!applied.some(c => (RATE_FIELDS as readonly string[]).includes(c.field))) return null;
-  const vals = RATE_FIELDS.map(k => parseFloat(String(next[k] ?? ''))).filter(x => Number.isFinite(x));
-  return vals.length ? Math.min(...vals) : null;
+  const lowest = (row: Partial<Record<RateField, unknown>>): number | null => {
+    const vals = RATE_FIELDS.map(k => parseFloat(String(row[k] ?? ''))).filter(x => Number.isFinite(x));
+    return vals.length ? Math.min(...vals) : null;
+  };
+  const min = lowest(next);
+  if (min == null || !current) return min;
+  const now = parseFloat(String(current.fixed_min ?? ''));
+  const before = lowest(current);
+  if (Number.isFinite(now) && before != null && now < before - 0.005 && min > now) return null;
+  return min;
+}
+
+/**
+ * ΤΑ ΣΤΑΘΕΡΑ ΠΟΥ ΔΕΝ ΣΤΕΚΟΥΝ ΩΣ ΤΙΜΟΚΑΤΑΛΟΓΟΣ ΔΕΝ ΓΡΑΦΟΝΤΑΙ (01/01/2027)
+ *
+ * Δύο λάθη πέρασαν από επίσημη σελίδα, μέσα στα όρια και κάτω από το κατώφλι:
+ *   · ΕΘΝΙΚΗ: «σταθερό από 2,90% για 3, 5, 10, 15, 20 χρόνια» έγινε 2,90 σε κάθε
+ *     διάρκεια. Το τιμολόγιο έχει 4,30 έως 4,50 στα 20 έτη. Ιδια τιμή σε τρεις ή
+ *     περισσότερες διάρκειες είναι το «από» της σελίδας: κρατιέται μόνο στη
+ *     μικρότερη διάρκεια, όπου όντως ισχύει.
+ *   · CREDIA: 3,30 / 2,90 / 3,40 / 4,60 / 4,70, από τρία διαφορετικά προϊόντα.
+ *     Τιμοκατάλογος ενός προϊόντος δεν πέφτει όσο μακραίνει η διάρκεια: αν η
+ *     γραμμή που θα προκύψει πέφτει κάπου, δεν γράφεται κανένα σταθερό.
+ */
+export function coherentFixed(current: CurrentBank, proposed: ProposedBank): { proposed: ProposedBank; dropped: 'flat' | 'mixed' | null } {
+  const out: ProposedBank = { ...proposed };
+  const given = RATE_FIELDS.filter(f => out[f] != null);
+  let dropped: 'flat' | 'mixed' | null = null;
+  if (given.length >= 3 && given.every(f => Math.abs(out[f]! - out[given[0]]!) < 0.005)) {
+    for (const f of given.slice(1)) delete out[f];
+    dropped = 'flat';
+  }
+  // Κάθε διάρκεια όπως θα φαίνεται μετά. Τιμή ίση με άκρο του δημοσιευμένου
+  // εύρους δεν αλλάζει τη στήλη (`diffBank`), οπότε μετρά το «από» της στήλης.
+  const after = RATE_FIELDS.map(f => {
+    const now = fromRate(current[f]);
+    const next = out[f];
+    if (next == null) return now;
+    return rangeOf(current[f])?.some(end => Math.abs(end - next) < 0.005) ? now : next;
+  }).filter((x): x is number => x != null);
+  if (after.some((v, i) => i > 0 && v < after[i - 1] - 0.005)) {
+    for (const f of RATE_FIELDS) delete out[f];
+    return { proposed: out, dropped: 'mixed' };
+  }
+  return { proposed: out, dropped };
 }
 
 /**
@@ -225,3 +278,18 @@ export function isOfficialSource(bankId: string, url: string | null | undefined)
 }
 
 const FAQ_PATH = /(faq|suxnes|syxnes|sychnes|erotiseis|erwtiseis|erotisis)/i;
+
+/**
+ * ΠΟΥ ΓΡΑΦΕΙ ΚΑΘΕ ΤΡΑΠΕΖΑ ΤΟΝ ΤΙΜΟΚΑΤΑΛΟΓΟ ΤΗΣ ΚΑΙ ΠΟΙΟ ΕΙΝΑΙ ΤΟ ΒΑΣΙΚΟ ΠΡΟΪΟΝ
+ *
+ * Χωρίς όνομα προϊόντος η αναζήτηση διάλεγε μόνη της: στην Credia πήρε άλλη
+ * διάρκεια από άλλο προϊόν. Τα ονόματα είναι όπως τα τυπώνει το έγγραφο.
+ */
+export const BANK_LISTS: Record<string, { product: string; url: string }> = {
+  ethniki: { product: 'ΕΣΤΙΑ ΣΤΑΘΕΡΟ και ΕΣΤΙΑ ΠΡΟΝΟΜΙΟ κυμαινόμενο', url: 'https://www.nbg.gr/-/jssmedia/Files/Timologio/web_portal_elliniko_epitokia-timologio_daneiwn.pdf' },
+  alpha: { product: 'Alpha Κατοικία', url: 'https://www.alpha.gr/-/media/AlphaGr/pdf-files/diafora-sunodeutika-pdf/xrisima-eggrafa/oroi-sunallagon-epitokia-katatheseon-xorigiseon.pdf' },
+  eurobank: { product: 'στεγαστικό για αγορά ή ανέγερση', url: 'https://www.eurobank.gr/-/media/eurobank/rates/epitokia-daneiakon-proionton.pdf' },
+  piraeus: { product: 'στεγαστικό σταθερού και κυμαινόμενου επιτοκίου', url: 'https://www.piraeusbank.gr/el/support/epitokia-deltia-timwn/' },
+  optima: { product: 'στεγαστικό δάνειο', url: 'https://www.optimabank.gr/media/1kgfzcio/anx241_pinakas_epitokion_xorigitikon_proionton.pdf' },
+  credia: { product: 'CrediaBank My Home', url: 'https://www.crediabank.com/media/c2jfhgdj/epitokia-katatheseon-horigiseon.pdf' },
+};

@@ -107,6 +107,14 @@ const LAW_1080 = lawEn(SOURCES.law1080.cite);
 
 const FAQ: EnFaq[] = [
   {
+    q: 'My municipality has not set a rate. What do I pay in January?',
+    a: `Only the amount that corresponded to TAP, at the municipality’s last TAP rate. The old floor-area tax is not added. This applies until ${FALLBACK} at the latest (Article 448(1) of ${LAW}).`,
+  },
+  {
+    q: 'Do I pay it all at once on the first bill?',
+    a: 'No. It is split into equal installments, as many as the electricity bills issued in the year. If a bill covers a shorter or longer period than usual, the charge changes in proportion (Article 395(2) and (3)).',
+  },
+  {
     q: 'Can the tenant deduct the Local Development Charge from the rent?',
     a: `Yes, when the electricity account is in the tenant’s name. The tenant pays it with the electricity and deducts it from the rent, unless the lease says otherwise (Article 395(2) of ${LAW}).`,
   },
@@ -129,6 +137,14 @@ const FAQ: EnFaq[] = [
   {
     q: 'The home is closed or has no electricity. Do I owe the charge?',
     a: `Yes. The articles on the charge give no exemption or reduction for a closed property. Where there is no meter from HEDNO (DEDDIE in Greek), the electricity network operator, the municipality charges it in ${countEn(L.noMeterInstalments)} installments within the year (Article 395(7)).`,
+  },
+  {
+    q: 'I changed supplier, or my tenant left. What happens to the rest of the charge?',
+    a: 'The supplier notifies the municipality immediately of the change and of any amount left unpaid (Article 395(6)). The charge falls on the owner, whoever’s name is on the electricity account (Article 394(1)).',
+  },
+  {
+    q: `I am selling the property in ${L.billsIssuedAfter.slice(0, 4)}. Who pays the charge?`,
+    a: 'By law, the person who owes it for the year is whoever owned the property on January 1 (Article 394(1)). Whatever is owed up to the day of the transfer falls on the seller (Article 392(5)). Our advice, which is not a rule of the law: state in the contract who pays the installments that come later.',
   },
   {
     q: 'Do I need a TAP certificate to sell a property?',
@@ -291,7 +307,7 @@ const SECTIONS: readonly EnSection[] = [
         <li><strong style={STRONG}>Natural disaster.</strong> Property that was destroyed or became uninhabitable in an area under a state of emergency, for as long as it stays that way (Article 432).</li>
         <li><strong style={STRONG}>Building under construction.</strong>{` The charge starts ${countEn(L.constructionYears)} years after the building permit, or earlier if the building is let or used.`}</li>
       </ul>
-      <p className="lg-p" style={{ marginTop: 16 }}>The law gives no exemption for a main home, a closed home or a property without electricity. A municipality can, however, decide to reduce or waive municipal charges for some groups: people on low incomes, people with disabilities, families with three or more children, single-parent families and the long-term unemployed (Article 525(6)). Ask your municipality whether it applies this to the new charge.</p>
+      <p className="lg-p" style={{ marginTop: 16 }}>The law gives no exemption for a main home, a closed home or a property without electricity. A municipality can, however, decide to reduce or waive municipal charges for some groups: people on low incomes, people with disabilities, families with three or more children, single-parent families, the long-term unemployed and recipients of the Minimum Guaranteed Income (Article 525(6)). Ask your municipality whether it applies this to the new charge.</p>
     </>,
   },
   {

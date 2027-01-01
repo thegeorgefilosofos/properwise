@@ -95,7 +95,7 @@ export const GUIDES: readonly Guide[] = [
     desc: `Η κλίμακα ${RENT_SCALE} (όριο ${feWhole(RENT_TOP_FROM)}), η τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} και η `
         + 'προϋπόθεση της τραπεζικής είσπραξης, με παραδείγματα σε ευρώ.',
     published: '2026-09-21',
-    updated: '2026-12-27',
+    updated: '2027-01-01',
     tools: ['/ypologismos-forou-enoikion', '/symplirosi-e2', '/kathari-apodosi'],
     topic: 'enoikia',
     rules: ['rental-brackets', 'presumptive-deduction', 'vacant-rental-exemption'],
@@ -168,7 +168,7 @@ export const GUIDES: readonly Guide[] = [
     // 13.11.2026: σύντομη απάντηση, δύο ακόμη παραδείγματα, νόμοι με σύνδεσμο.
     // 07.12.2026: τα όρια πληθυσμού της απαλλαγής από τον ΕΝΦΙΑ 2027 (2.000 και
     // 2.200, άρθρο 15 ν. 5355/2026).
-    updated: '2026-12-27',
+    updated: '2027-01-01',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
     rules: ['enfia-coefficients', 'enfia-thresholds', 'enfia-relief-criteria'],
@@ -210,7 +210,7 @@ export const GUIDES: readonly Guide[] = [
     desc: `Από ${grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)} το ενοίκιο κατοικίας πρέπει να εισπράττεται μέσω τράπεζας για να μη χαθεί `
         + `η έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}. Τι ισχύει για τα εισοδήματα ${FIRST_YEAR_BANK_RECEIPT - 2} και ${FIRST_YEAR_BANK_RECEIPT - 1}.`,
     published: '2026-09-27',
-    updated: '2026-12-27',
+    updated: '2027-01-01',
     tools: ['/ypologismos-forou-enoikion'],
     topic: 'enoikia',
     rules: ['presumptive-deduction', 'rental-brackets'],
@@ -223,7 +223,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ποιες μισθώσεις αφορά το όριο αναπροσαρμογής, ποιες όχι, τι ισχύει στις νέες '
         + 'συμβάσεις και ποιοι εκμισθωτές εξαιρούνται.',
     published: '2026-09-27',
-    updated: '2026-12-27',
+    updated: '2027-01-01',
     tools: ['/anaprosarmogi-enoikiou', '/kathari-apodosi'],
     topic: 'enoikia',
     rules: ['rent-adjustment-cap', 'cpi-index'],
@@ -235,7 +235,7 @@ export const GUIDES: readonly Guide[] = [
     desc: `Η μείωση φόρου ισούται με τη δαπάνη, έως ${feWhole(RENO_39B_CAP)} σε ${RENO_39B_YEARS} έτη, `
         + `για δαπάνες έως ${RENO_39B_TO}. Προϋποθέσεις, πληρωμή, υλικά και παράδειγμα.`,
     published: '2026-09-27',
-    updated: '2026-12-27',
+    updated: '2027-01-01',
     tools: ['/ypologismos-ekptosis-anakainisis', '/ypologismos-forou-enoikion', '/kathari-apodosi'],
     topic: 'enfia',
     rules: ['renovation-39b'],
@@ -266,7 +266,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Οι όροι του Σπίτι μου ΙΙΙ από την ΚΥΑ στο ΦΕΚ, άρθρο προς άρθρο, '
         + 'δίπλα στα όρια του Σπίτι μου Ι και ΙΙ και τι μένει ως την έναρξη.',
     published: '2026-10-19',
-    updated: '2026-12-31',
+    updated: '2027-01-01',
     tools: ['/ypologismos-stegastikou-daneiou', '/exoda-agoras-akinitou'],
     topic: 'agora',
     rules: ['loan-program-income-limits', 'spiti-mou-3'],
@@ -292,7 +292,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Την κάνει ο συμβολαιογράφος την ώρα του συμβολαίου. Εσύ εκδίδεις μόνο '
         + 'το πιστοποιητικό στο myAADE. Βήματα, ισχύς και οφειλές.',
     published: '2026-12-31',
-    updated: '2026-12-31',
+    updated: '2027-01-01',
     tools: ['/ypologismos-enfia', '/exoda-agoras-akinitou'],
     topic: 'enfia',
     rules: ['property-register-e9', 'info-declaration-fine'],
@@ -311,7 +311,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ποιος παίρνει την επιστροφή ενοικίου, με ποια όρια εισοδήματος και περιουσίας, '
         + 'πόση είναι και πότε πληρώνεται.',
     published: '2026-12-22',
-    updated: '2026-12-29',
+    updated: '2027-01-01',
     tools: ['/anaprosarmogi-enoikiou', '/ypologismos-forou-enoikion'],
     topic: 'enoikia',
     rules: ['rent-rebate', 'guide-lease-pol1162'],
@@ -398,7 +398,7 @@ export const GUIDES: readonly Guide[] = [
     desc: `Πώς διορθώνεται λάθος στο Ε9, τι ισχύει για λάθος τετραγωνικά και τον ΕΝΦΙΑ και ποια διόρθωση των ετών ${E9_CORRECTIONS.fromYear} έως ${E9_CORRECTIONS.toYear} `
         + 'γίνεται χωρίς τόκους και πρόστιμα.',
     published: '2026-12-27',
-    updated: '2026-12-29',
+    updated: '2027-01-01',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
     rules: ['e9-corrections-2014-2026', 'info-declaration-fine', 'property-register-e9', 'enfia-coefficients'],
@@ -446,7 +446,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Εξώδικο, διαταγή απόδοσης και έξωση με τη σειρά τους. Οι νωρίτερες ημερομηνίες, '
         + 'το κόστος και πώς δεν φορολογούνται τα απλήρωτα ενοίκια.',
     published: '2026-12-28',
-    updated: '2026-12-29',
+    updated: '2027-01-01',
     tools: ['/ypologismos-forou-enoikion', '/symplirosi-e2'],
     topic: 'enoikia',
     rules: ['lease-return-order', 'civil-lease'],
@@ -458,7 +458,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Το ΤΑΠ και ο φόρος ηλεκτροδοτούμενων χώρων γίνονται ένα τέλος. '
         + 'Ποιος το πληρώνει στη μίσθωση, πόσο είναι και ποιος απαλλάσσεται.',
     published: '2026-12-28',
-    updated: '2026-12-30',
+    updated: '2027-01-01',
     tools: ['/kathari-apodosi', '/sygkrisi-timologion-revmatos'],
     topic: 'enfia',
     rules: ['local-development-levy'],

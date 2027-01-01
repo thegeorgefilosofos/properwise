@@ -29,6 +29,8 @@ const f = fmtFor('en');
 const pct = (rate: number) => f.fpRate(rate * 100);
 const NEW = RENTAL_TAX_BRACKETS_2026;
 const OLD_YEAR = FIRST_YEAR_NEW_BRACKETS - 1;
+/** Rent collected now: the brackets have no end date (Article 47(3) of Law 5246/2025). */
+const RENT_YEAR = FIRST_YEAR_NEW_BRACKETS + 1;
 const OLD = rentalBracketsForYear(OLD_YEAR);
 const SCALE = `${NEW.map(b => f.fn(b.rate * 100)).join(' / ')}%`;
 const THRESHOLD = NEW[NEW.length - 1].from;
@@ -47,7 +49,7 @@ const H1 = `Greek rental income tax in ${FIRST_YEAR_NEW_BRACKETS}: brackets, ${D
 // ξεπερνούσε τους 65 χαρακτήρες και η Google θα τον έκοβε στη μέση.
 const TITLE = `Greek rental income tax ${FIRST_YEAR_NEW_BRACKETS}: rates, ${DEDUCTION} deduction, bank rule`;
 const DESC =
-  `Rent earned in Greece in ${FIRST_YEAR_NEW_BRACKETS} is taxed from ${pct(NEW[0].rate)} to ${TOP}, after a ${DEDUCTION} deduction. See the brackets, the bank payment rule and worked examples.`;
+  `Rent earned in Greece in ${FIRST_YEAR_NEW_BRACKETS} and ${RENT_YEAR} is taxed from ${pct(NEW[0].rate)} to ${TOP}, after a ${DEDUCTION} deduction. See the brackets, the bank rule and worked examples.`;
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-rental-income-tax') });
@@ -90,8 +92,12 @@ const [EX2_LOW, EX2_HIGH] = bracketSlices(EX2.taxable, NEW);
 
 const FAQ: EnFaq[] = [
   {
-    q: `Do the new brackets apply to the ${FIRST_YEAR_NEW_BRACKETS} tax return (${OLD_YEAR} income)?`,
-    a: `No. Under Article 47(3) of Law 5246/2025, the new brackets apply to income from tax year ${FIRST_YEAR_NEW_BRACKETS}, declared in ${FIRST_YEAR_NEW_BRACKETS + 1}. ${OLD_YEAR} income still uses the previous brackets (${OLD.map(b => f.fn(b.rate * 100)).join(' / ')}%).`,
+    q: `Which brackets apply to rent I collect in ${RENT_YEAR}?`,
+    a: `The same as in ${FIRST_YEAR_NEW_BRACKETS}: ${words(RENT_YEAR)}, after the ${DEDUCTION} deduction. The law applies them to income from tax year ${FIRST_YEAR_NEW_BRACKETS}, with no end date (Article 47(3) of Law 5246/2025). Rent for ${RENT_YEAR} is declared in ${RENT_YEAR + 1}.`,
+  },
+  {
+    q: `I am letting a home in ${VACANT_LAST} that stood empty. Can I still get the three-year exemption?`,
+    a: `Yes, if the lease is signed by ${longDateEn(VACANT.validTo)} and runs for at least ${VACANT_TERMS.minLeaseYears} years. The home must be up to ${VACANT_TERMS.maxSqm} m² (more if the tenant has over ${VACANT_TERMS.childrenBefore} children) and declared empty for ${VACANT_YEARS_TEXT}. The rent is then tax-free for ${VACANT_TERMS.months} months (Article 13(2) of Law 5355/2026).`,
   },
   {
     q: `Is all rent taxed at ${pct(NEW[1].rate)} or ${pct(NEW[2].rate)}?`,
@@ -124,7 +130,7 @@ const UNPAID = E1_4D2.unpaid.home!;
 const h3 = { fontSize: 18, fontWeight: 600, margin: '28px 0 8px', letterSpacing: '-0.01em' } as const;
 
 // The answer first (22/12/2026), 40 to 60 words, numbers from the same brackets and examples.
-const QUICK = `In Greece, rental income for ${FIRST_YEAR_NEW_BRACKETS} is taxed separately from salary, on brackets of ${SCALE} (${TOP} above `
+const QUICK = `In Greece, rental income for ${FIRST_YEAR_NEW_BRACKETS} and ${RENT_YEAR} is taxed separately from salary, on brackets of ${SCALE} (${TOP} above `
   + `${f.feWhole(THRESHOLD)}), applied to ${TAXED} of gross rent after the ${DEDUCTION} standard deduction. Rent of ${f.feWhole(EX1_MONTHLY)} `
   + `a month pays ${f.fe(EX1.tax)} a year. From ${BANK_FROM}, residential rent taken in cash loses the deduction.`;
 

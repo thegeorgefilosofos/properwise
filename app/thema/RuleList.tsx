@@ -18,7 +18,7 @@ import type { RuleRow } from './rules';
  * δεν λέει ποιος τη διάβασε ούτε ότι την έλεγξε δικηγόρος (27/12/2026).
  */
 function ReadOn({ r, en }: { r: RuleRow; en: boolean }) {
-  const day = r.checkedAt ?? r.toolReadAt;
+  const day = r.lastRead;
   return day ? <>{'\u00a0·\u00a0'}{en ? 'Source read on ' : 'Πηγή διαβασμένη στις '}<time dateTime={day} style={{ whiteSpace: 'nowrap' }}>{en ? longDateEn(day) : grDate(day)}</time></> : null;
 }
 

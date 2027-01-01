@@ -21,12 +21,13 @@ let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
 const get = (id: string) => U.find(u => u.id === id)
 
-const capYear = Number(CAP.from.slice(0, 4))
+const capYear = Number(CAP27.from.slice(0, 4))
 const cap = get('commercial-rent-cap-3pct')
 // Το 2027 από το άρθρο 140 παρ. 1 ν. 5371/2026 (ΦΕΚ Α΄ 221/23.12.2026, σελ. 9934): «έως και την 31η Δεκεμβρίου 2027».
-ok('πλαφόν: τίτλος από τις σταθερές των δύο ετών', !!cap && cap.title.includes(fpRate(CAP.pct)) && cap.title.includes(`(${capYear} και ${CAP27.from.slice(0, 4)})`))
-ok('πλαφόν: περίοδος από τη σταθερά', !!cap && cap.summary.includes(`από ${grDate(CAP.from)} έως ${grDate(CAP.to)}`) && cap.effective === `${grDate(CAP.from)}–${grDate(CAP27.to)}`
-  && cap.summary.includes(`από ${grDate(CAP27.from)} έως ${grDate(CAP27.to)}`) && cap.legalBasis.includes('άρθρο 140 παρ. 1 ν. 5371/2026'))
+// Από 01/01/2027 η εγγραφή μιλά για το 2027· το 2026 μένει μία πρόταση.
+ok('πλαφόν: τίτλος από τη σταθερά του 2027', !!cap && cap.title.includes(fpRate(CAP27.pct)) && cap.title.includes(`(${capYear})`))
+ok('πλαφόν: περίοδος από τη σταθερά', !!cap && cap.summary.includes(`από ${grDate(CAP27.from)} έως ${grDate(CAP27.to)}`) && cap.effective === `${grDate(CAP27.from)}–${grDate(CAP27.to)}`
+  && cap.summary.includes(`Το ${CAP.from.slice(0, 4)} ίσχυε το ίδιο ποσοστό`) && cap.legalBasis.includes('άρθρο 140 παρ. 1 ν. 5371/2026'))
 ok('πλαφόν: «επί του μισθώματος του» προηγούμενου έτους', !!cap && cap.summary.includes(`επί του μισθώματος του ${capYear - 1}`))
 
 const ama = get('ama-red-zones')

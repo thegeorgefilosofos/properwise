@@ -7,10 +7,10 @@
       "migration": "20261227150000_oi_diorthoseis_enfia_kai_e9_xoris_email.sql"
     },
     "lib/billing/greekTax.ts": {
-      "values": "e108e38590c91a36",
+      "values": "ded0b391b04ce2d4",
       "because": "correction",
-      "migration": "20261227160000_i_diorthosi_tis_vrachychronias_xoris_email.sql",
-      "reason": "Πίνακας τέλους ανθεκτικότητας για το 2024 (CLIMATE_LEVY_2024) και υψηλή περίοδος από τον Μάρτιο: άρθρο 30 ν. 5073/2023, ΦΕΚ Α΄ 204/11.12.2023, σελ. 6363. Ως τις 27/12/2026 οι διαμονές του 2024 έβγαιναν με τα ποσά του 2025."
+      "migration": "20270101110000_i_diorthosi_tou_elaxistou_eisodimatos.sql",
+      "reason": "Τεκμαρτό ελάχιστο εισόδημα του 2026: 12.880€ αντί για 12.320€ (ΥΑ 8934/2026, ΦΕΚ Β΄ 1759/27.03.2026, άρθρο 28Α παρ. 2 ΚΦΕ)."
     },
     "lib/tax/aade.ts": {
       "values": "66e6e2bfaea00022",

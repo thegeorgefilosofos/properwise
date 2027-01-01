@@ -16,7 +16,7 @@
 //   · ημερομηνία έναρξης των αιτήσεων: η ΚΥΑ (άρθρο 6 παρ. 2) λέει ότι
 //     ανακοινώνεται στις σελίδες των τραπεζών και της ΕΑΤ. Στις 22/12/2026 η ΕΑΤ
 //     δημοσίευσε την πρόσκληση προς τις τράπεζες (`SPITI_MOU_3_CALL`)· έναρξη
-//     αιτήσεων πολιτών δεν είχε ανακοινωθεί ούτε στις 27/12/2026.
+//     αιτήσεων πολιτών δεν είχε ανακοινωθεί ούτε στις 01/01/2027.
 //   · το επιτόκιο της τράπεζας: κάθε τράπεζα δηλώνει ανώτατο επιτόκιο στην
 //     πρόσκληση της ΕΑΤ και η ΕΑΤ το δημοσιεύει (άρθρο 4 παρ. 1.11). Είναι όρος
 //     της τράπεζας και όχι της ΚΥΑ· δεν υπάρχει ακόμη, γι' αυτό δεν βγαίνει δόση.
@@ -25,6 +25,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { programStatus, parseProgramDate, programDateLabel, type ProgramStatus } from './programStatus'
 import { feWhole, fn, fpRate } from '@/lib/core/format'
+import { athensToday } from '@/lib/core/time'
 
 /** Η ΚΥΑ, όπως δημοσιεύτηκε. */
 export const SPITI_MOU_3_KYA = {
@@ -39,6 +40,23 @@ export const SPITI_MOU_3_KYA = {
   sha256: 'b6fc6d805611a5b17a9836b7eb3e0b39ca7a8c2c597d895c5e40d931d63f981c',
   /** Ανάγνωση εργαλείου, όχι ανθρώπου. Τον ανθρώπινο έλεγχο τον γράφει το lib/legal/validity.ts. */
   toolReadAt: '2026-12-22',
+} as const
+
+/**
+ * Η ΚΥΑ της βεβαίωσης επιλεξιμότητας στο gov.gr (άρθρο 5 παρ. 1 περ. ζ΄ της ΚΥΑ των
+ * όρων): ποιος την εκδίδει, με ποιους κωδικούς (άρθρα 4 και 6) και ότι η εφαρμογή
+ * λειτουργεί όσο γίνονται υπαγωγές (άρθρο 8 παρ. 1).
+ */
+export const SPITI_MOU_3_CERTIFICATE = {
+  number: '219815 ΕΞ 2026',
+  fek: 'Β΄ 7924/30.12.2026',
+  label: 'ΚΥΑ 219815 ΕΞ 2026 (ΦΕΚ Β΄ 7924/30.12.2026)',
+  publishedOn: '2026-12-30',
+  url: 'https://api.et.gr/apiFEK/2/2026/7924/pdf',
+  /** sha256 του PDF που διαβάστηκε. */
+  sha256: 'cc424993b82f05f631319e413c1436aac0d66259da40f5d07a4312eee34583b3',
+  /** Ανάγνωση εργαλείου, όχι ανθρώπου. */
+  toolReadAt: '2027-01-01',
 } as const
 
 type Term<T> = { readonly value: T; readonly ref: string }
@@ -117,7 +135,7 @@ export const SPITI_MOU_3_OPENING = {
   ref: 'άρθρο 6 παρ. 2',
   where: 'https://hdb.gr/',
   /** Ημέρα που διαβάστηκε το hdb.gr χωρίς ανακοίνωση έναρξης. */
-  readOn: '2026-12-27',
+  readOn: '2027-01-01',
 }
 
 /**
@@ -251,7 +269,7 @@ const has = (n: number | undefined): n is number => typeof n === 'number' && Num
 const pending = 'Προς επιβεβαίωση'
 
 /** Τα κριτήρια της ΚΥΑ με τα στοιχεία που υπάρχουν. Ό,τι λείπει μένει «προς επιβεβαίωση». */
-export function spitiMou3Check(i: SpitiMou3Input, today = '2026-12-27'): SpitiMou3Result {
+export function spitiMou3Check(i: SpitiMou3Input, today = athensToday()): SpitiMou3Result {
   const household = i.household ?? 'single'
   const children = Math.max(0, i.children ?? 0)
   const rows: SpitiMou3CheckRow[] = []

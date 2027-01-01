@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { fmtFor } from '@/lib/core/format';
-import { COMMERCIAL_RENT_CAP_2026 as CAP } from '@/lib/documents/rentAdjustment';
-import { COMMERCIAL_RENT_CAPS } from '@/lib/documents/rentCap';
+import { COMMERCIAL_RENT_CAP_2027 as CAP, COMMERCIAL_RENT_CAPS } from '@/lib/documents/rentCap';
 import { firstArticleEn, lawEn } from '@/lib/i18n/en/guides/cite';
 import { RENT_INDEX, RENT_INDEX_LATEST, CPI_SOURCE_URL, CPI_CONFIRMED_AT, rentAdjustmentPct } from '@/lib/market/cpi';
 import { adjustPlan } from '@/lib/tools/anaprosarmogi';
@@ -38,12 +37,12 @@ export function generateMetadata(): Metadata {
 const EX_RES = { rent: 600, pct: 3, years: 3 } as const;
 const RES = adjustPlan({
   rent: EX_RES.rent, lease: 'residential', basis: 'percent', pct: EX_RES.pct, share75: false,
-  startYm: `${CAP_YEAR + 1}-01`, years: EX_RES.years, existingLease: true,
+  startYm: CAP.from.slice(0, 7), years: EX_RES.years, existingLease: true,
 });
 const EX_COM = { rent: 1_500, pct: 5 } as const;
 const COM = adjustPlan({
   rent: EX_COM.rent, lease: 'commercial', basis: 'percent', pct: EX_COM.pct, share75: false,
-  startYm: CAP.from.slice(0, 7), years: 2, existingLease: true,
+  startYm: CAP.from.slice(0, 7), years: 1, existingLease: true,
 });
 const LATEST = RENT_INDEX[RENT_INDEX_LATEST];
 const LATEST_75 = rentAdjustmentPct(LATEST, true);
@@ -56,19 +55,20 @@ const SRC_LINK = { color: 'inherit', textDecoration: 'underline', textUnderlineO
 export default function Page() {
   const faq = raiseFaqEn({
     year: CAP_YEAR, cap: CAP_PCT, capFrom: f.date(CAP.from), capTo: f.date(CAP.to),
-    com: { rent: f.feWhole(EX_COM.rent), pct: f.fpRate(EX_COM.pct), to: f.fe(COM.rows[0].to), uncapped: f.fe(COM.rows[0].uncapped), next: f.fe(COM.rows[1].to) },
+    com: { rent: f.feWhole(EX_COM.rent), pct: f.fpRate(EX_COM.pct), to: f.fe(COM.rows[0].to), uncapped: f.fe(COM.rows[0].uncapped) },
+    law: `${firstArticleEn(CAP_LAST.law)} of ${lawEn(CAP_LAST.law)}`,
     latest: { month: monthEn(RENT_INDEX_LATEST), pct: f.fpRate(LATEST), period: periodEn(RENT_INDEX_LATEST), pct75: f.fpRate(LATEST_75) },
     res: { rent: f.feWhole(EX_RES.rent), pct: f.fpRate(EX_RES.pct), years: EX_RES.years, rows: RES.rows.map(r => f.fe(r.to)).join(', '),
       simple: f.fe(EX_RES.rent * (1 + (EX_RES.pct / 100) * EX_RES.years)) },
   });
   // The answer first (22/12/2026), from the same index and cap as the calculator.
-  // Both cap periods together, like the Greek page: the text does not depend on the day it was rendered.
+  // The cap period in force, like the Greek page.
   const today = athensToday();
   const quick = {
     q: 'How much can rent go up in Greece?',
     a: `As much as the lease says: a fixed rate, or ELSTAT’s consumer price index, which for an increase in ${monthEn(RENT_INDEX_LATEST)} `
      + `is ${f.fpRate(LATEST)}. There is no general cap on residential rent. On existing commercial leases, the cap is ${CAP_PCT} `
-     + `from ${f.date(CAP.from)} to ${f.date(CAP_LAST.to)} (${COMMERCIAL_RENT_CAPS.map(c => `${firstArticleEn(c.law)} of ${lawEn(c.law)}`).join(' and ')}).`,
+     + `from ${f.date(CAP.from)} to ${f.date(CAP_LAST.to)} (${firstArticleEn(CAP_LAST.law)} of ${lawEn(CAP_LAST.law)}).`,
   };
   const glance = [
     { k: 'CPI', v: f.fpRate(LATEST) },
@@ -98,7 +98,7 @@ export default function Page() {
   );
   return (
     <ToolPageEn answers={<RaiseAnswers month={monthEn(RENT_INDEX_LATEST)} locale="en" />} quick={quick} glance={glance} after={after}
-      foot={`ELSTAT ${f.date(CPI_CONFIRMED_AT)}\u00a0·\u00a0${COMMERCIAL_RENT_CAPS.map(c => lawEn(c.law)).join(' and ')}`} guide={{ href: '/en/guides/commercial-rent-cap-greece-2026', label: 'The guide: Greece’s commercial rent cap' }}
+      foot={`ELSTAT ${f.date(CPI_CONFIRMED_AT)}\u00a0·\u00a0${lawEn(CAP_LAST.law)}`} guide={{ href: '/en/guides/commercial-rent-cap-greece-2026', label: 'The guide: Greece’s commercial rent cap' }}
       path={PATH} name={D.title} label={enToolLabel(EL)} description={D.description(CAP_PCT, CAP_YEAR)}
       h1={D.h1} lede={D.lede(CAP_PCT)}
       sources={{ kind: 'adjust', checked: CPI_CONFIRMED_AT, updated: PAGE_UPDATED[EL] }} faq={faq}>

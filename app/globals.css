@@ -8301,23 +8301,19 @@ tr.po-row-more { display: none; }
 .dp-title:hover { background: var(--bg-hover) !important; }
 .dp-title:focus-visible, .dp-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* ── Η ΣΕΙΡΑ ΣΥΓΚΡΙΣΗΣ ΤΙΜΟΛΟΓΙΩΝ ΣΠΑΕΙ ΣΕ ΔΥΟ, ΔΕΝ ΣΤΡΙΜΩΧΝΕΤΑΙ ΣΕ ΤΡΙΑ ──
-   ΜΕΤΡΗΜΕΝΟ ΣΤΑ 430. Τρεις στήλες («θέση», «πάροχος και τιμολόγιο», «τιμή»)
-   με τις δύο άκρες σε `auto`: η μεσαία έμενε με 102 εικονοστοιχεία και το
-   «Ήρων Yellow Free Home ΚΑΛΥΤΕΡΟ» έσπαγε σε τέσσερις σειρές, με λέξη
-   κομμένη στη μέση. Ο έλεγχος το είδε ως «σπασμένη λέξη», που είναι ακριβώς
-   αυτό που έβλεπε και το μάτι.
-
-   Σε στενή οθόνη η τιμή πάει ΚΑΤΩ από το όνομα, στην ίδια στήλη: το όνομα
-   παίρνει όλο το πλάτος και διαβάζεται σε μία ή δύο σειρές. */
-.tariff-row {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 14px; align-items: baseline; padding: 12px 14px;
+/* ── Η ΣΕΙΡΑ ΤΙΜΟΛΟΓΙΟΥ: ΔΥΟ ΓΡΑΜΜΕΣ ΣΕ ΚΑΘΕ ΠΛΑΤΟΣ (components/TariffRow.tsx) ──
+   Κάθε γραμμή μοιράζει μόνη της το πλάτος, ώστε το ποσό να μη στενεύει το
+   όνομα του τιμολογίου από κάτω. Τίποτα δεν κόβεται: ό,τι δεν χωρά αλλάζει γραμμή. */
+.tariff-sum {
+  display: grid; grid-template-columns: 16px minmax(0, 1fr) 16px;
+  column-gap: 8px; align-items: baseline; padding: 11px 10px; cursor: pointer;
 }
-@media (max-width: 560px) {
-  .tariff-row { grid-template-columns: auto minmax(0, 1fr); row-gap: 6px; }
-  .tariff-row > :last-child { grid-column: 2; text-align: left; }
-}
+.tariff-lines { display: block; min-width: 0; }
+.tariff-line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.tariff-line > :first-child { min-width: 0; text-wrap: pretty; }
+.tariff-dots { align-self: center; color: var(--text-tertiary); }
+.tariff-more { padding: 0 10px 4px 34px; }
+details[open] > .tariff-sum .tariff-dots { color: var(--text-primary); }
 
 /* ═══ Η ΜΠΑΡΑ ΦΑΚΩΝ: ΙΣΕΣ ΣΤΗΛΕΣ, ΤΙΠΟΤΑ ΚΡΥΜΜΕΝΟ ════════════════════════════
    ΤΙ ΕΣΠΑΣΕ. Η μπάρα ήταν flex με `overflow-x: auto`. Μετρημένο στα 375: το
