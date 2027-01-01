@@ -53,6 +53,9 @@ const VERSION = 'v2';
 const SHELL_CACHE = `pos-shell-${VERSION}`;
 const STATIC_CACHE = `pos-static-${VERSION}`;
 const OFFLINE_URL = '/offline';
+// Το αρχείο της «Κοινοποίησης», ώσπου να το πάρει η εφαρμογή (lib/share/inbox.ts: ίδια ονόματα).
+const SHARE_CACHE = 'pos-share';
+const SHARE_KEY = '/__shared';
 
 // Το ελάχιστο που πρέπει να υπάρχει για να ανοίξει κάτι χωρίς δίκτυο.
 const SHELL_ASSETS = [
@@ -77,7 +80,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => k !== SHELL_CACHE && k !== STATIC_CACHE).map((k) => caches.delete(k))
+        keys.filter((k) => k !== SHELL_CACHE && k !== STATIC_CACHE && k !== SHARE_CACHE).map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );
@@ -103,6 +106,25 @@ function isStableAsset(url) {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
+  // ΚΟΙΝΟΠΟΙΗΣΗ ΑΠΟ ΤΟ ΚΙΝΗΤΟ (app/manifest.ts, share_target). Το αρχείο κρατιέται στη
+  // συσκευή και η εφαρμογή ανοίγει και το διαβάζει. Δεν φεύγει στο δίκτυο από εδώ.
+  if (req.method === 'POST' && new URL(req.url).origin === self.location.origin && new URL(req.url).pathname === '/dashboard/share') {
+    event.respondWith((async () => {
+      try {
+        const file = (await req.formData()).get('file');
+        const cache = await caches.open(SHARE_CACHE);
+        await cache.delete(SHARE_KEY);
+        if (file && typeof file !== 'string' && file.size) {
+          await cache.put(SHARE_KEY, new Response(file, { headers: {
+            'Content-Type': file.type || 'application/octet-stream',
+            'X-Name': encodeURIComponent(file.name || ''), 'X-At': String(Date.now()),
+          } }));
+        }
+      } catch { /* η εφαρμογή λέει ότι το αρχείο δεν ήρθε */ }
+      return Response.redirect('/dashboard?action=share', 303);
+    })());
+    return;
+  }
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);

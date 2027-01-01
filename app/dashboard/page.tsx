@@ -87,6 +87,7 @@ import { askAssistant } from './components/AssistantStrip';
 import type { TenantForm } from './components/TenantQuick';
 import { NoaOrb } from './components/NoaOrb';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
+import { useShared } from './components/useShared';
 import { useFocusTrap } from './components/shell/useFocusTrap';
 import { SHELL_WRITE_EVENT } from '@/lib/supabase/writeSignal';
 import {
@@ -174,8 +175,8 @@ export default function Dashboard() {
   const [quickTenant, setQuickTenant] = useState(false);
   // Μετρά τις αποθηκεύσεις του οδηγού: η Λογιστική έχει δικό της αντίγραφο του ακινήτου και το ξαναδιαβάζει.
   const [propertyEdits, setPropertyEdits] = useState(0);
-  /** Η διεύθυνση που γράφτηκε στην πρώτη οθόνη πριν από το «Άνοιξε τον πλήρη οδηγό». */
-  const [typedAddress, setTypedAddress] = useState('');
+  /** Αρχείο από την «Κοινοποίηση» του κινητού, σε λογαριασμό χωρίς ακίνητο: το διαβάζει η πρώτη είσοδος. */
+  const [sharedFile, setSharedFile] = useState<File | null>(null);
   /** «Δες τα πακέτα»: ο Λογαριασμός ανοίγει πάνω στα πακέτα. */
   const [plansOpen, setPlansOpen] = useState(false);
   const [fullTenant, setFullTenant] = useState<TenantForm | null>(null);
@@ -213,6 +214,13 @@ export default function Dashboard() {
   // αγγλικά η σελίδα περιμένει το λεξικό μαζί με τα δεδομένα, ώστε να μη δείξει
   // ούτε ένα καρέ ελληνικά.
   const E = useAppEn('shell');
+  // Κοινοποιημένο αρχείο: με ακίνητο στη Σάρωση, που ξεχωρίζει μόνη της το Ε9 από έναν
+  // λογαριασμό· χωρίς ακίνητο το διαβάζει η πρώτη είσοδος.
+  useShared(!!user && !loading && (!!selected || scanNoProperty), E?.shareMissing, f => {
+    if (scanNoProperty) { setSharedFile(f); return; }
+    if (shared) { notify(E ? E.ownerAdds : OWNER_ADDS, { tone: 'warning' }); return; }
+    setScanSniff(true); setScanBackFile(f); setQuickAddOpen(true);
+  });
   // Η Επισκόπηση είναι η πρώτη οθόνη: το λεξικό της κατεβαίνει μαζί με του κελύφους.
   const EO = useAppEn('overview');
   const locale = useLocale();
@@ -851,7 +859,7 @@ export default function Dashboard() {
                   Ο οδηγός μένει πίσω από το «Χωρίς Ε9». Ο χαιρετισμός έφυγε: η
                   οθόνη λέει μόνο τι κάνεις τώρα. */}
               <E9Onboard userId={user.id} limit={propertyLimit(ownEnt)}
-                onManual={address => { setTypedAddress(address); tryAddProperty('empty'); }}
+                sharedFile={sharedFile}
                 onUpgrade={() => setShowUpgrade(true)}
                 // Το βήμα που πάτησε στην τρίτη οθόνη ανοίγει πάνω στο πρώτο ακίνητο.
                 onDone={async (firstId, go) => { const list = await fetchProperties(user.id); const p = list?.find(x => x.id === firstId) ?? list?.[0]; if (!p) return; setSelected(p);
@@ -1194,7 +1202,6 @@ export default function Dashboard() {
         // Η ΜΑΖΙΚΗ ΚΑΤΑΧΩΡΗΣΗ ΣΤΟ ΠΡΩΤΟ ΒΗΜΑ, ΠΑΝΤΑ (απόφαση ιδιοκτήτη 10/11/2026).
         // Ως τις 09/11 φαινόταν μόνο χωρίς κανένα ακίνητο· όποιος είχε ένα και
         // ήθελε να περάσει τα υπόλοιπα δεν έβρισκε δρόμο από εδώ.
-        initialAddress={typedAddress}
         onBulkImport={()=>{ setShowAddModal(false); setScanAfterAdd(false); dropEnfiaCarry(); openMyaade(); }}
         onSheetImport={()=>{ setShowAddModal(false); setScanAfterAdd(false); dropEnfiaCarry(); setSheetOpen(true); }}
         hasProperties={ownProperties.length > 0} takenNames={ownProperties.map(p=>p.name)} otherProperties={ownProfile==='professional' ? undefined : ownProperties}

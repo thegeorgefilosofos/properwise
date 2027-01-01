@@ -743,7 +743,7 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   contacts: () => <TabContacts propertyId="p0" userId="u1" />,
   // Η ΠΡΩΤΗ ΕΙΣΟΔΟΣ (Ε9): η οθόνη χωρίς ακίνητο, πάνω στο χαρτί σχεδίου. Για
   // στιγμιότυπα (`?c=e9onboard`)· όχι στο scripts/lib/scenes.mjs.
-  e9onboard: () => <E9Onboard userId="u1" limit={3} onManual={() => {}} onUpgrade={() => {}} onDone={() => {}} />,
+  e9onboard: () => <E9Onboard userId="u1" limit={3} onUpgrade={() => {}} onDone={() => {}} />,
   // ΚΕΦΑΛΙΔΑ ΚΑΙ ΚΕΝΗ ΣΕΛΙΔΑ (`?c=emptyPage`): το PageTitle και το EmptyState
   // `page`, όπως τα δείχνει η Απόδοση σε ακίνητο χωρίς μίσθωση. Για στιγμιότυπα
   // του πλέγματος· όχι στο scripts/lib/scenes.mjs.

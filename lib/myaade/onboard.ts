@@ -21,9 +21,6 @@ export type OnboardChoice = (typeof ONBOARD_CHOICES)[number];
 /** Οι απαντήσεις, ανά `Draft.key`. */
 export type OnboardPicks = Partial<Record<number, OnboardChoice>>;
 
-/** «Πίσω» και ξανά «Συνέχεια»: η απάντηση μένει στη διεύθυνση, όχι σε ακίνητα άλλου εγγράφου. */
-export const keepPicks = (source: 'e9' | 'address', picks: OnboardPicks): OnboardPicks => (source === 'address' ? picks : {});
-
 /** Όσα θα μπουν (χωρούν στο πακέτο) και δεν έχουν ακόμη απάντηση, με τη σειρά τους. */
 export function missingPicks(drafts: readonly Draft[], picks: OnboardPicks): number[] {
   return drafts.filter(d => d.include && !picks[d.key]).map(d => d.key);

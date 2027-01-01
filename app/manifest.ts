@@ -66,6 +66,16 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/icons/maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
       { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
+    // «ΚΟΙΝΟΠΟΙΗΣΗ» ΣΤΟ PROPERWISE (01/01/2027). Στο Android η εγκατεστημένη εφαρμογή
+    // εμφανίζεται στο μενού κοινοποίησης: ο λογαριασμός από το email έρχεται εδώ χωρίς
+    // αποθήκευση και αναζήτηση αρχείου. Το αίτημα το πιάνει ο service worker
+    // (public/sw.js) και το αρχείο μένει στη συσκευή. Το iOS δεν το υποστηρίζει.
+    share_target: {
+      action: '/dashboard/share',
+      method: 'POST',
+      enctype: 'multipart/form-data',
+      params: { files: [{ name: 'file', accept: ['application/pdf', '.pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'] }] },
+    },
     // Συντομεύσεις από το μακρύ πάτημα στο εικονίδιο: οι δύο ενέργειες που
     // κάνει ο χρήστης όρθιος, με το ένα χέρι.
     shortcuts: [
