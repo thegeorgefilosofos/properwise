@@ -60,6 +60,8 @@ const scaleText = (year: number) => {
   return `${parts.slice(0, -1).join(', ')} και ${parts[parts.length - 1]}`;
 };
 const OLD_YEAR = FIRST_YEAR_NEW_BRACKETS - 1;
+/** Το έτος των ενοικίων που εισπράττονται τώρα: η κλίμακα δεν έχει λήξη (άρθρο 47 παρ. 3 ν. 5246/2025). */
+const RENT_YEAR = FIRST_YEAR_NEW_BRACKETS + 1;
 const ORDINAL: Record<number, string> = { 2: 'δεύτερου', 3: 'τρίτου', 4: 'τέταρτου' };
 /** Η τελευταία χρονιά υπογραφής της τριετούς απαλλαγής και τα έτη που έπρεπε να είναι κενό το σπίτι. */
 const VACANT_LAST = Number(VACANT.validTo.slice(0, 4));
@@ -89,8 +91,8 @@ const TITLE = H1;
 // Κάτω από 160 χαρακτήρες: τόσα δείχνει η σελίδα αποτελεσμάτων πριν κόψει. Με
 // τους 249 της πρώτης γραφής κοβόταν ακριβώς η ημερομηνία της τραπεζικής είσπραξης.
 const DESC =
-  `Τα ενοίκια του 2026 φορολογούνται με ${rateSeries(NEW)}, μετά από έκπτωση ${DEDUCTION}. `
-  + `Δες παραδείγματα και τι αλλάζει από ${BANK_FROM}.`;
+  `Τα ενοίκια του ${FIRST_YEAR_NEW_BRACKETS} και του ${RENT_YEAR} φορολογούνται με ${rateSeries(NEW)}, μετά από έκπτωση ${DEDUCTION}. `
+  + `Δες παραδείγματα και τις αλλαγές.`;
 const GUIDE = guideAt('/odigos/forologia-enoikion-2026');
 const URL = siteUrl(GUIDE.href);
 
@@ -99,10 +101,16 @@ export const metadata: Metadata = publicMetadata({ title: TITLE, description: DE
 // Οι ερωτήσεις τροφοδοτούν ΚΑΙ την ορατή λίστα ΚΑΙ το δομημένο σχήμα — μία πηγή.
 const FAQ: GuideFaqItem[] = [
   {
-    q: `Ισχύει η νέα κλίμακα στη δήλωση του ${FIRST_YEAR_NEW_BRACKETS} (εισοδήματα ${OLD_YEAR});`,
-    a: 'Όχι. Σύμφωνα με το άρθρο 47 παρ. 3 του ν. 5246/2025, η νέα κλίμακα εφαρμόζεται '
-     + `για εισοδήματα από το φορολογικό έτος ${FIRST_YEAR_NEW_BRACKETS}, που δηλώνονται το ${FIRST_YEAR_NEW_BRACKETS + 1}. Για τα εισοδήματα `
-     + `του ${OLD_YEAR} ισχύει ακόμη η προηγούμενη κλίμακα (${rateScale(OLD)}).`,
+    q: `Ποια κλίμακα ισχύει για τα ενοίκια που εισπράττω το ${RENT_YEAR};`,
+    a: `Η ίδια με το ${FIRST_YEAR_NEW_BRACKETS}: ${scaleText(RENT_YEAR)}, μετά την έκπτωση ${DEDUCTION}. `
+     + `Ο νόμος την εφαρμόζει σε εισοδήματα από το φορολογικό έτος ${FIRST_YEAR_NEW_BRACKETS}, χωρίς ημερομηνία λήξης `
+     + `(άρθρο 47 παρ. 3 ν. 5246/2025). Τα ενοίκια του ${RENT_YEAR} δηλώνονται το ${RENT_YEAR + 1}.`,
+  },
+  {
+    q: `Νοικιάζω μέσα στο ${VACANT_LAST} σπίτι που ήταν κλειστό. Προλαβαίνω την τριετή απαλλαγή;`,
+    a: `Ναι, αν η μίσθωση συναφθεί έως ${grDate(VACANT.validTo)} και διαρκεί τουλάχιστον ${VACANT_TERMS.minLeaseYears} έτη. `
+     + `Το σπίτι πρέπει να είναι έως ${VACANT_TERMS.maxSqm} τ.μ. (περισσότερα αν ο ενοικιαστής έχει πάνω από ${VACANT_TERMS.childrenBefore} παιδιά) και να δηλωνόταν κενό τα έτη ${vacantYears(VACANT_LAST)}. `
+     + `Τότε το ενοίκιο δεν φορολογείται για ${VACANT_TERMS.months} μήνες (άρθρο 13 παρ. 2 ν. 5355/2026).`,
   },
   {
     q: `Φορολογείται όλο το ενοίκιο με ${ratePct(NEW[1].rate)} ή ${ratePct(NEW[2].rate)};`,
@@ -253,7 +261,7 @@ const GLANCE: readonly GlanceFact[] = [
  * Η ΣΥΝΤΟΜΗ ΑΠΑΝΤΗΣΗ (21/12/2026): 40 με 60 λέξεις με το έτος, τη νομική βάση
  * και την κλίμακα από τον πίνακα που υπολογίζει.
  */
-const QUICK = `Για εισοδήματα του φορολογικού έτους ${FIRST_YEAR_NEW_BRACKETS}, τα ενοίκια φορολογούνται χωριστά από τον μισθό, `
+const QUICK = `Από το φορολογικό έτος ${FIRST_YEAR_NEW_BRACKETS} και για το ${RENT_YEAR}, τα ενοίκια φορολογούνται χωριστά από τον μισθό, `
   + `με κλίμακα ${rateSeries(NEW)} (${TOP_RATE} πάνω από ${feWhole(THRESHOLD)}· άρθρο 40 παρ. 4 ΚΦΕ, όπως άλλαξε με τον νόμο 5246/2025). `
   + `Φορολογείται από το πρώτο ευρώ το ${TAXED_SHARE} των ακαθάριστων μισθωμάτων, μετά την τεκμαρτή έκπτωση ${DEDUCTION}.`;
 

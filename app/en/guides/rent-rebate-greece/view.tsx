@@ -95,7 +95,11 @@ const GLANCE: readonly GlanceFact[] = [
 const FAQ: EnFaq[] = [
   {
     q: 'Do I have to apply for the rent rebate?',
-    a: `No. It is worked out without an application from the tenant’s income tax return, as it stands on the last working day of ${SEP}. It is paid into the account the tenant has declared to AADE, the tax authority (Article 70(2) and (5) of ${LAW_5217}). ${LATE_2026}`,
+    a: `No. It is worked out without an application from the tenant’s income tax return, as it stands on the last working day of ${SEP}. It is paid into the account the tenant has declared to AADE, the tax authority (Article 70(2) and (5) of ${LAW_5217}).`,
+  },
+  {
+    q: `I filed my tax return late in ${REBATE_2026_LATE.year}. Will I get the rent rebate?`,
+    a: `Yes, if you meet the criteria and the return was filed by ${LATE_TO}. ${LATE_2026} No application is needed.`,
   },
   {
     q: 'What happens if the landlord did not declare the lease?',

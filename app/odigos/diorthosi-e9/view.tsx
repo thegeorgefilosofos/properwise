@@ -29,9 +29,9 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { nextWorkingDay } from '@/lib/calendar/greekHolidays';
 import { siteUrl } from '@/lib/core/site';
-import { fe, feWhole, fpRate, grDate } from '@/lib/core/format';
+import { fe, feWhole, fn, fpRate, grDate } from '@/lib/core/format';
 import { monthGen } from '@/lib/core/months';
-import { estimateENFIA, taxableValueArt6, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears } from '@/lib/billing/enfia';
+import { ENFIA_AUX_COEF, estimateENFIA, taxableValueArt6, zoneKeyFromPricePerSqm, enfiaAgeKeyFromYears } from '@/lib/billing/enfia';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { E9, e9DeadlineFor } from '@/lib/guides/propertyRegister';
 import { E9_CORRECTIONS } from '@/lib/guides/e9Corrections';
@@ -80,12 +80,21 @@ const STRONG = { color: 'var(--text-primary)' } as const;
 const EX = { declared: 95, real: 85, price: 1_800, years: 30, floor: 'second' } as const;
 const EX_ZONE = zoneKeyFromPricePerSqm(EX.price)!;
 const EX_AGE = enfiaAgeKeyFromYears(EX.years)!;
-const enfiaFor = (sqm: number) => {
-  const value = taxableValueArt6({ sqm, pricePerSqm: EX.price, floor: EX.floor, ageYears: EX.years });
-  return estimateENFIA({ sqm, zone: EX_ZONE, floor: EX.floor, age: EX_AGE, totalValue: value, propertyValue: value })!;
+const enfiaFor = (sqm: number, auxSqm = 0) => {
+  const value = taxableValueArt6({ sqm, auxSqm, pricePerSqm: EX.price, floor: EX.floor, ageYears: EX.years });
+  return estimateENFIA({ sqm, auxSqm, zone: EX_ZONE, floor: EX.floor, age: EX_AGE, totalValue: value, propertyValue: value })!;
 };
 const EX_WRONG = enfiaFor(EX.declared);
 const EX_RIGHT = enfiaFor(EX.real);
+
+// Η ΑΠΟΘΗΚΗ ΓΡΑΜΜΕΝΗ ΩΣ ΚΥΡΙΟΣ ΧΩΡΟΣ (01/01/2027): ίδιο κτίριο, ίδια μηχανή. Ο
+// συντελεστής των βοηθητικών χώρων είναι του άρθρου 11 ν. 5219/2025.
+const AUX = { main: 80, aux: 20 } as const;
+const AUX_ALL = AUX.main + AUX.aux;
+const AUX_WRONG = enfiaFor(AUX_ALL);
+const AUX_RIGHT = enfiaFor(AUX.main, AUX.aux);
+const AUX_DIFF = fe(AUX_WRONG.annual - AUX_RIGHT.annual);
+const AUX_COEF = fn(ENFIA_AUX_COEF, 1);
 
 const GLANCE: readonly GlanceFact[] = [
   { k: 'Πώς', v: 'τροποποιητική δήλωση Ε9' },
@@ -110,6 +119,10 @@ const FAQ: GuideFaqItem[] = [
   {
     q: 'Θα πάρω πίσω τον ΕΝΦΙΑ που πλήρωσα παραπάνω;',
     a: `Όταν από την τροποποιητική δήλωση προκύπτει μικρότερος φόρος, το ποσό επιστρέφεται μέσα σε ${REFUND_DAYS}\u00a0ημέρες από την έκδοση της νέας πράξης προσδιορισμού, εκτός αν η επιστροφή επιλεγεί για έλεγχο. Πρώτα συμψηφίζεται με άλλες οφειλές σου (ΚΦΔ, άρθρο 42 παρ. 1 και 2β).`,
+  },
+  {
+    q: 'Η αποθήκη μου είναι γραμμένη στο Ε9 ως κύριος χώρος. Πόσο πληρώνω παραπάνω;',
+    a: `Σε διαμέρισμα ${EX.years}\u00a0ετών με τιμή ζώνης ${feWhole(EX.price)}, αν δηλωθούν και τα ${AUX_ALL}\u00a0τ.μ. ως κύριος χώρος αντί για ${AUX.main}\u00a0κύρια και ${AUX.aux}\u00a0βοηθητικά, ο ΕΝΦΙΑ είναι ${fe(AUX_WRONG.annual)} αντί για ${fe(AUX_RIGHT.annual)}: ${AUX_DIFF} παραπάνω κάθε χρόνο. Για τους βοηθητικούς χώρους ο νόμος βάζει συντελεστή ${AUX_COEF} (άρθρο 11 ν. 5219/2025). Πριν από τη διόρθωση έλεγξε στην οικοδομική άδεια και στη σύσταση ότι ο χώρος είναι βοηθητικός.`,
   },
   {
     q: 'Δήλωσα λιγότερα τετραγωνικά από τα πραγματικά. Τι κάνω;',
@@ -219,6 +232,13 @@ const SECTIONS: readonly DocSection[] = [
         {'.'}
       </p>
       <p className="lg-p">
+        <strong style={STRONG}>{'Αποθήκη γραμμένη ως κύριος χώρος. '}</strong>
+        {`Στο ίδιο κτίριο, διαμέρισμα με ${AUX.main}\u00a0τ.μ. κύριους και ${AUX.aux}\u00a0τ.μ. βοηθητικούς χώρους πληρώνει ${fe(AUX_RIGHT.annual)} τον χρόνο. Αν στο Ε9 και τα ${AUX_ALL}\u00a0τ.μ. είναι γραμμένα ως κύριοι χώροι, πληρώνει ${fe(AUX_WRONG.annual)}, δηλαδή ${AUX_DIFF} παραπάνω. Ο λόγος είναι ότι στον κύριο φόρο ο συντελεστής βοηθητικών χώρων είναι ${AUX_COEF} (άρθρο 11 ν. 5219/2025).`}
+      </p>
+      <p className="lg-p">
+        {'Ποιος χώρος είναι κύριος και ποιος βοηθητικός το δείχνουν τα χαρτιά του κτιρίου, δηλαδή η οικοδομική άδεια και η σύσταση οριζόντιας ιδιοκτησίας. Έλεγξέ τα πρώτα: αν γράφουν κύριο χώρο, δεν αρκεί να αλλάξεις τη στήλη στο Ε9. Επιστροφή φόρου υπάρχει μόνο μετά από τροποποιητική δήλωση και μέσα στα όρια της παραγραφής.'}
+      </p>
+      <p className="lg-p">
         {`Αν τα δηλωμένα τετραγωνικά είναι λιγότερα από τα πραγματικά, η διόρθωση αυξάνει τον φόρο. Για τα έτη ${YEARS_RANGE} ο φόρος κάθε έτους, οι τόκοι και τα πρόστιμα δεν επιβάλλονται όσο ισχύει η ρύθμιση της ενότητας 1. Εκτός ρύθμισης, η ανακριβής δήλωση έχει πρόστιμο ${WRONG} (ΚΦΔ, άρθρο 54 παρ. 4).`}
       </p>
       {/* Άρθρο 128 παρ. 1, 5 και 6 ν. 5313/2026 (ΦΕΚ Α΄ 102/25.06.2026, σελ. 4495–4496), ανάγνωση 29/12/2026. */}
@@ -276,6 +296,7 @@ const SOURCE_LINES = [
   <>{`Διορθώσεις Ε9 των ετών ${YEARS_RANGE} χωρίς τον φόρο κάθε έτους, τόκους και πρόστιμα: άρθρο 17 παρ. 6 του Κώδικα Φορολογίας Περιουσίας, που προστέθηκε με το άρθρο 51 του `}{L5355}{', σελ. 8926.'}</>,
   <>{'Πραγματική κατάσταση του ακινήτου (άρθρο 2 παρ. 5), απόφαση της ΑΑΔΕ για την αποκατάσταση των σφαλμάτων (παρ. 7), προθεσμία της μεταβολής (παρ. 8), φορολογική χρήση της δήλωσης (παρ. 10) και επικαιροποίηση πριν από μεταβίβαση (παρ. 11): Κώδικας Φορολογίας Περιουσίας, '}{KFP}{', σελ. 3214–3215. Οι παρ. 5 και 8 όπως τις έγραψε το άρθρο 128 του '}<a href={SOURCES.law5313.url} {...EXT} style={LINK_STYLE}>{SOURCES.law5313.cite}</a>{', σελ. 4495–4496.'}</>,
   <>{'Προσδιορισμός του ΕΝΦΙΑ από τις δηλώσεις Ε9 και ακίνητα με ουσιώδεις ελλείψεις (άρθρο 14 παρ. 2 έως 4): '}<a href={kfpPage(3237)} {...EXT} style={LINK_STYLE}>{SOURCES.kfp.cite}</a>{', σελ. 3237–3238.'}</>,
+  <>{`Συντελεστής βοηθητικών χώρων ${AUX_COEF} στον κύριο φόρο (άρθρο 11): `}<a href={kfpPage(3231)} {...EXT} style={LINK_STYLE}>{SOURCES.kfp.cite}</a>{', σελ. 3231.'}</>,
   <>{'Τροποποιητική δήλωση (άρθρο 23), παραγραφή (άρθρο 37), επιστροφή φόρου (άρθρο 42), πρόστιμα για εκπρόθεσμο και ανακριβές Ε9 (άρθρο 53 παρ. 1 περ. δ΄ και άρθρο 54 παρ. 4), πιστοποιητικό ΕΝΦΙΑ (άρθρο 60) και χρόνος επιβολής τόκων και προστίμων (άρθρο 61): Κώδικας Φορολογικής Διαδικασίας, '}{KFD}{'.'}</>,
   <>{'Κανένα πρόστιμο για εκπρόθεσμη δήλωση που αφορά ανήλικο: άρθρο 53 παρ. 13 του Κώδικα Φορολογικής Διαδικασίας, που προστέθηκε με τον '}<a href={SOURCES.law5301.url} {...EXT} style={LINK_STYLE}>{SOURCES.law5301.cite}</a>{', σελ. 3035.'}</>,
   'Ο οδηγός δεν περιγράφει τις οθόνες της εφαρμογής Ε9. Τη διαδικασία της διόρθωσης την ορίζει απόφαση του Διοικητή της ΑΑΔΕ (άρθρο 2 παρ. 7, άρθρο 14 παρ. 4 και άρθρο 17 παρ. 6 ν. 5219/2025).',

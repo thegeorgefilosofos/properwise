@@ -112,8 +112,18 @@ const EX_RES = estimateENFIA({ sqm: EX.sqm, zone: EX_ZONE, floor: EX.floor, age:
 // εισαγωγή, χωρίς επικεφαλίδα, ενώ είναι από τα καθαρότερα αγγλικά ερωτήματα. Οι ίδιες προτάσεις.
 const WHAT_IS = 'ENFIA (the Unified Property Ownership Tax) is a tax on ownership: you pay it every year because you own the property, whether you let it or it stands empty. AADE, Greece’s tax authority, calculates it from the property register (form E9).';
 
-const FAQ: EnFaq[] = [
+/** The year the small-settlement exemption and the insurance rule change: after it the question is dropped. */
+const CHANGE_YEAR = SMALL.pctFrom!.year;
+const faqFor = (year: number): EnFaq[] => [
   { q: 'What is ENFIA tax in Greece?', a: WHAT_IS },
+  ...(year <= CHANGE_YEAR ? [{
+    q: `What changes in ENFIA ${CHANGE_YEAR}?`,
+    a: `The coefficients stay the same. A main home worth up to ${f.feWhole(SMALL.maxHomeValue!)} in a settlement of up to ${f.fn(SMALL.populationFrom!.population.base)} residents (${f.fn(SMALL.populationFrom!.population.border)} in listed border areas) is fully exempt (Article 15 of Law 5355/2026, Government Gazette A 188/2026). You must be tax-resident in Greece. In Attica, it applies only in the Islands regional unit. For the insured-home reduction, the policy must cover ${f.feWhole(ENFIA_INSURED_PER_SQM.after)} per m².`,
+  }] : []),
+  {
+    q: `I sold or bought a home. Who pays ENFIA ${year}?`,
+    a: `Whoever owned the property on 1 January ${year}, for the whole year. If you sell it later in ${year}, that year’s tax stays with you. If the deed was signed in ${year - 1}, the buyer pays, even if it was registered later (Article 8(4) of Law 5219/2025).`,
+  },
   {
     q: 'Does ENFIA depend on income?',
     a: 'No, not in the calculation itself. ENFIA is a tax on ownership: it comes from the property’s features (zone price, floor area, age, floor) and the total value of the real estate, not income. Income matters only for some reductions and exemptions. You pay it even if the property is empty.',
@@ -214,7 +224,7 @@ export default function Page() {
       id: 'exemptions', over: '5. Exemptions', title: 'Who gets an exemption or reduction?',
       body: <>
         <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>Insured home (earthquake, fire, flood):</strong>{` ${pct(INSURANCE.pct)} for a home worth up to ${f.feWhole(INS_OVER.above)} or ${pct(INS_OVER.pct)} above that, when it was insured for the whole previous year. For 3 to 11 months, it is given in proportion. It needs a new application every year on AADE’s myPROPERTY. For ENFIA ${ENFIA_INSURED_PER_SQM.throughYear + 1}, check your policy: a 100 m² home must be insured for at least ${f.feWhole(100 * ENFIA_INSURED_PER_SQM.after)}. The ${f.feWhole(100 * ENFIA_INSURED_PER_SQM.before)} that was enough up to ${ENFIA_INSURED_PER_SQM.throughYear} no longer is.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Insured home (earthquake, fire, flood):</strong>{` ${pct(INSURANCE.pct)} for a home worth up to ${f.feWhole(INS_OVER.above)} or ${pct(INS_OVER.pct)} above that, when it was insured for the whole previous year. For 3 to 11 months, it is given in proportion. It needs a new application every year on AADE’s myPROPERTY. For ENFIA ${ENFIA_INSURED_PER_SQM.throughYear + 1}, what counts is the policy you had in ${ENFIA_INSURED_PER_SQM.throughYear}: a 100 m² home had to be insured for at least ${f.feWhole(100 * ENFIA_INSURED_PER_SQM.after)}. A policy that starts during ${ENFIA_INSURED_PER_SQM.throughYear + 1} counts for ENFIA ${ENFIA_INSURED_PER_SQM.throughYear + 2}. The ${f.feWhole(100 * ENFIA_INSURED_PER_SQM.before)} that was enough up to ENFIA ${ENFIA_INSURED_PER_SQM.throughYear} no longer is.`}</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>Low income:</strong>{` ${pct(LOW_INCOME.pct)} off the whole family’s ENFIA, not only the main home. All of these must hold: family income up to ${f.feWhole(LOW_INCOME.incomeLimit!.base)} (plus ${f.feWhole(LOW_INCOME.incomeLimit!.perMember)} for a spouse and for each dependent), buildings up to ${LOW_INCOME.maxBuildingSqm} m², total real estate up to ${f.feWhole(LOW_INCOME.valueLimits!.single)}, ${f.feWhole(LOW_INCOME.valueLimits!.couple)} or ${f.feWhole(LOW_INCOME.valueLimits!.family)} depending on the family, and everyone tax-resident in Greece.`}</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>Main home in a small settlement:</strong>{` ${pct(SMALL.pct)} off for ENFIA ${SMALL.sinceYear}, in settlements of up to ${f.fn(SMALL.population!.base)} residents (${f.fn(SMALL.population!.border)} in listed border areas). From ENFIA ${SMALL.pctFrom!.year}, full exemption in settlements of up to ${f.fn(SMALL.populationFrom!.population.base)} residents (${f.fn(SMALL.populationFrom!.population.border)} in listed border areas). In both cases the home may be worth up to ${f.feWhole(SMALL.maxHomeValue!)}. The Attica region is left out, except the Islands regional unit. Only the home you have declared as your main home counts, and only if you are tax-resident in Greece.`}</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>Families with three or more children, disability of 80% or more:</strong>{` full exemption (${pct(LARGE_FAMILY.pct)}) with family income up to ${f.feWhole(LARGE_FAMILY.incomeLimit!.base)} (plus ${f.feWhole(LARGE_FAMILY.incomeLimit!.perMember)} per member), buildings up to ${LARGE_FAMILY.maxBuildingSqm} m² and tax residence in Greece.`}</li>
@@ -250,7 +260,7 @@ export default function Page() {
         <>{'Small settlements: Article 10 of '}<a href={LAW_5246_PDF} {...EXT}>Law 5246/2025 (Government Gazette A 198/11.11.2025)</a>{', as amended by Article 15 of Law 5355/2026 (Government Gazette A 188/13.11.2026) · AADE Decision A.1063/2026 (Government Gazette B 1526/17.03.2026).'}</>,
         E9_FIX.sourceEn,
       ]}
-      faq={FAQ} faqTitle="What people ask about ENFIA"
+      faq={faqFor(year)} faqTitle="What people ask about ENFIA"
       cta={{ title: 'ENFIA on a specific property', href: '/en/enfia-calculator', action: 'Calculate ENFIA',
         body: <>Enter floor area, zone price, age and floor. The calculation runs on the device. For the full picture as a share of the property’s value, see the <Link href="/en/rental-yield-calculator" className="lp-link" style={LINK}>net yield calculator</Link>.</> }} />
   );

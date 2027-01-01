@@ -1,5 +1,5 @@
 // Η διασταύρωση των επιτοκίων, με τους αριθμούς της παραγωγής (bank_rates, 02/09/2026).
-import { fromRate, rangeOf, diffBank, decide, changeKey, HOLD_ABOVE, isOfficialSource, BANK_HOSTS, recomputeFixedMin, type CurrentBank } from './rateFeed';
+import { fromRate, rangeOf, diffBank, decide, changeKey, HOLD_ABOVE, isOfficialSource, BANK_HOSTS, BANK_LISTS, RATE_FIELDS, recomputeFixedMin, coherentFixed, type CurrentBank } from './rateFeed';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
@@ -96,6 +96,29 @@ ok('αλλαγή μόνο σε περιθώριο: το fixed_min μένει', r
 ok('αλλαγή σε στήλη σταθερού: ξαναϋπολογίζεται', recomputeFixedMin([{ field: 'fixed_3yr' }], { ...alphaCols, fixed_3yr: '2.80' }) === 2.8);
 ok('εύρος: μετρά το «από»', recomputeFixedMin([{ field: 'fixed_5yr' }], { fixed_5yr: '2.40-4.70' }) === 2.4);
 ok('χωρίς καμία στήλη: καμία τιμή', recomputeFixedMin([{ field: 'fixed_3yr' }], {}) === null);
+
+// ── 01/01/2027: το «από» της σελίδας και τα ανακατεμένα προϊόντα ─────────
+const row = (id: string, f: (string | null)[], min?: number): CurrentBank => ({ bank_id: id, fixed_3yr: f[0], fixed_5yr: f[1], fixed_10yr: f[2],
+  fixed_15yr: f[3], fixed_20yr: f[4], variable_spread_min: 1.6, variable_spread_max: 2.85, max_ltv: 90, fixed_min: min });
+const ethniki = row('ethniki', ['2.90-3.10', '3.50-3.70', '3.70-3.90', '4.20-4.40', '4.30-4.50'], 2.5);
+const flat = coherentFixed(ethniki, { fixed_3yr: 2.9, fixed_5yr: 2.9, fixed_10yr: 2.9, fixed_15yr: 2.9, fixed_20yr: 2.9 });
+ok('Εθνική: το «από 2,90%» δεν γράφεται σε κάθε διάρκεια', flat.dropped === 'flat' && diffBank(ethniki, flat.proposed).length === 0);
+const credia = row('credia', ['3.00-3.30', '3.60-3.90', '4.00-4.20', '4.30-4.60', '4.50-4.70'], 2.15);
+const mixed = coherentFixed(credia, { fixed_3yr: 3.3, fixed_5yr: 2.9, fixed_10yr: 3.4, fixed_15yr: 4.6, fixed_20yr: 4.7, variable_spread_min: 1.5 });
+ok('Credia: τιμές από τρία προϊόντα δεν γράφονται', mixed.dropped === 'mixed' && RATE_FIELDS.every(f => mixed.proposed[f] == null));
+ok('και το περιθώριο της ίδιας πρότασης μένει', mixed.proposed.variable_spread_min === 1.5);
+ok('μία μόνη τιμή από άλλο προϊόν πιάνεται από τη γραμμή', coherentFixed(credia, { fixed_10yr: 3.4 }).dropped === 'mixed');
+const honest = coherentFixed(ethniki, { fixed_3yr: 3, fixed_5yr: 3.6, fixed_10yr: 3.8, fixed_15yr: 4.3, fixed_20yr: 4.4 });
+ok('κανονικός νέος τιμοκατάλογος περνά ολόκληρος', honest.dropped === null && diffBank(ethniki, honest.proposed).length === 5);
+ok('ίδια τιμή στα 15 και 20 έτη είναι κανονική', coherentFixed(ethniki, { fixed_15yr: 4.3, fixed_20yr: 4.3 }).dropped === null);
+ok('Πειραιώς: ενιαίο εύρος, καμία αλλαγή', diffBank(row('piraeus', Array(5).fill('2.40-4.70')),
+  coherentFixed(row('piraeus', Array(5).fill('2.40-4.70')), { fixed_3yr: 2.4, fixed_5yr: 2.4, fixed_10yr: 2.4 }).proposed).length === 0);
+ok('Alpha: αλλαγή στο 10ετές δεν σβήνει το 2,70 του 1 έτους',
+  recomputeFixedMin([{ field: 'fixed_10yr' }], { ...alphaCols, fixed_10yr: '3.80' }, { ...alphaCols, fixed_min: 2.7 }) === null);
+ok('νέα στήλη πιο χαμηλά από το 2,70 γράφεται',
+  recomputeFixedMin([{ field: 'fixed_3yr' }], { ...alphaCols, fixed_3yr: '2.60' }, { ...alphaCols, fixed_min: 2.7 }) === 2.6);
+ok('κάθε τιμοκατάλογος περνά ως επίσημη πηγή της τράπεζάς του',
+  Object.keys(BANK_HOSTS).every(id => isOfficialSource(id, BANK_LISTS[id]?.url)));
 
 console.log(fail ? `✗ rateFeed: ${fail} απέτυχαν, ${pass} πέρασαν` : `✓ rateFeed: ${pass} έλεγχοι πέρασαν`);
 if (fail) process.exit(1);

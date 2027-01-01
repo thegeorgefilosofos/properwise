@@ -2,7 +2,7 @@
 // του 2026: άρθρο 59 ν. 5255/2025 · άρθρο 96 ν. 5007/2022 (η πλήρης σημείωση στο
 // rentAdjustment.ts). Το διαβάζει και το updates2026.ts, που φορτώνεται σε
 // δημόσιο εργαλείο· η μόνη εξάρτηση είναι η μορφοποίηση (lib/core/format).
-import { fmtFor, fpRate, grDate } from '../core/format';
+import { fmtFor, fpRate } from '../core/format';
 
 export const COMMERCIAL_RENT_CAP_2026 = { pct: 3, from: '2026-01-01', to: '2026-12-31' } as const;
 
@@ -38,19 +38,6 @@ export const commercialRentCapNear = (iso: string): CommercialRentCap =>
 
 /** Η διάταξη μιας περιόδου στην ονομαστική: «άρθρο 59 ν. 5255/2025». */
 export const rentCapLawNom = (c: CommercialRentCap): string => c.law.replace('άρθρου', 'άρθρο');
-
-/** Μία πρόταση για το 2027, με την πράξη και το ΦΕΚ της, από τη σταθερά. */
-export const rentCap2027 = (): string =>
-  `Το όριο ισχύει και το ${COMMERCIAL_RENT_CAP_2027.from.slice(0, 4)}: από ${grDate(COMMERCIAL_RENT_CAP_2027.from)} έως ${grDate(COMMERCIAL_RENT_CAP_2027.to)} `
-  + `η αναπροσαρμογή δεν ξεπερνά το ${fpRate(COMMERCIAL_RENT_CAP_2027.pct)} επί του μισθώματος του ${Number(COMMERCIAL_RENT_CAP_2027.from.slice(0, 4)) - 1} `
-  + `(${COMMERCIAL_RENT_CAP_2027_ACT.article}, ${COMMERCIAL_RENT_CAP_2027_ACT.fek}).`;
-/** Ο αγγλικός δίδυμος του `rentCap2027`· η σελίδα δίνει τη δική της μορφή ημερομηνίας. */
-export const rentCap2027En = (date: (iso: string) => string = fmtFor('en').date): string => {
-  const f = fmtFor('en');
-  return `The cap also applies in ${COMMERCIAL_RENT_CAP_2027.from.slice(0, 4)}: from ${date(COMMERCIAL_RENT_CAP_2027.from)} to ${date(COMMERCIAL_RENT_CAP_2027.to)} `
-    + `an increase may not exceed ${f.fpRate(COMMERCIAL_RENT_CAP_2027.pct)} of the ${Number(COMMERCIAL_RENT_CAP_2027.from.slice(0, 4)) - 1} rent `
-    + '(Article 140(1) of Law 5371/2026, Government Gazette A 221/23.12.2026).';
-};
 
 /**
  * Οι νέες μισθώσεις. Το άρθρο 96 παρ. 1 ν. 5007/2022, όπως το διαμόρφωσε το

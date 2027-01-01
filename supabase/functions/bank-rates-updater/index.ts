@@ -27,7 +27,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { authorizeCron, cronDenial, type CronAuth, type MinimalSupabaseClient } from '../_shared/auth.ts'
 import {
-  diffBank, decide, changeKey, MIN_BANKS, isOfficialSource, BANK_HOSTS, recomputeFixedMin, RATE_FIELDS,
+  diffBank, decide, changeKey, MIN_BANKS, isOfficialSource, BANK_HOSTS, BANK_LISTS, recomputeFixedMin, coherentFixed, RATE_FIELDS,
   type CurrentBank, type ProposedBank, type Change, type CheckedField,
 } from '../../../lib/loans/rateFeed.ts'
 
@@ -77,6 +77,8 @@ const SYSTEM = `Είσαι αναλυτής στεγαστικών δανείω�
 Η ΔΙΕΥΘΥΝΣΗ ΠΟΥ ΘΑ ΕΠΙΣΤΡΕΨΕΙΣ ΠΡΕΠΕΙ ΝΑ ΕΙΝΑΙ ΣΕ ΕΝΑΝ ΑΠΟ ΑΥΤΟΥΣ ΤΟΥΣ ΤΟΜΕΙΣ: ${EPISIMOI_TOMEIS}.
 Συγκριτικοί ιστότοποι δανείων ΔΕΝ γίνονται δεκτοί ως πηγή, ούτε καν όταν η τιμή τους φαίνεται σωστή: ζουν από προμήθεια παραπομπής και γερνούν χωρίς ημερομηνία. Αν δεν βρίσκεις την τιμή στη σελίδα ή στο PDF της ίδιας της τράπεζας, ΠΑΡΕΛΕΙΨΕ την τράπεζα.
 Για κάθε τράπεζα βρες: το χαμηλότερο («από») σταθερό επιτόκιο ανά διάρκεια 3/5/10/15/20 ετών, το περιθώριο (spread) πάνω από Euribor για κυμαινόμενο, το ανώτατο δάνειο προς αξία (LTV %), αν συμμετέχει στο πρόγραμμα «Σπίτι μου ΙΙ» και τη σελίδα (URL) από την οποία πήρες τις τιμές.
+Όλα τα σταθερά είναι από ΕΝΑ προϊόν, αυτό που γράφει το μήνυμα. Ποτέ μη συμπληρώνεις διάρκεια από άλλο προϊόν.
+Φράση όπως «σταθερό από 2,90% για 3, 5, 10 ή 20 χρόνια» δίνει ΜΟΝΟ το χαμηλότερο όλων, όχι την τιμή κάθε διάρκειας: τότε δίνεις τιμή μόνο για τις διάρκειες που ο τιμοκατάλογος γράφει χωριστά.
 Επίστρεψε ΑΠΟΚΛΕΙΣΤΙΚΑ έγκυρο JSON, χωρίς κείμενο εκτός JSON:
 {"banks":[{"bank":"Εθνική","fixed_3yr":2.9,"fixed_5yr":3.3,"fixed_10yr":3.8,"fixed_15yr":4.1,"fixed_20yr":4.2,"variable_spread_min":1.6,"variable_spread_max":2.8,"max_ltv":90,"spiti_mou":true,"source_url":"https://..."}]}
 Παρέλειψε όποιο πεδίο δεν βρίσκεις με ασφάλεια. Ποτέ μην μαντεύεις αριθμό. Αριθμοί με τελεία δεκαδικό, χωρίς σύμβολα.`
@@ -112,7 +114,8 @@ const PER_BANK_MS = 100_000
 
 async function callAnthropic(bank: string): Promise<RateRow[]> {
   const hosts = BANK_HOSTS[resolveBankId(bank) ?? ''] ?? []
-  const messages: { role: 'user' | 'assistant'; content: unknown }[] = [{ role: 'user', content: `Τράπεζα: ${bank}. Βρες τα τρέχοντα στεγαστικά επιτόκια ΜΟΝΟ αυτής της τράπεζας και επίστρεψε μόνο το JSON.` }]
+  const list = BANK_LISTS[resolveBankId(bank) ?? '']
+  const messages: { role: 'user' | 'assistant'; content: unknown }[] = [{ role: 'user', content: `Τράπεζα: ${bank}.${list ? ` Προϊόν: ${list.product}. Ο τιμοκατάλογος: ${list.url}.` : ''} Βρες τα τρέχοντα στεγαστικά επιτόκια ΜΟΝΟ αυτής της τράπεζας και επίστρεψε μόνο το JSON.` }]
   let text = ''
   const signal = AbortSignal.timeout(PER_BANK_MS)
   for (let i = 0; i < 3; i++) {
@@ -282,7 +285,10 @@ async function runUpdate(): Promise<void> {
         unchanged++
         continue
       }
-      const changes: Change[] = diffBank(cur, f.proposed)
+      const fixed = coherentFixed(cur, f.proposed)
+      if (fixed.dropped) perBank[f.id + ':σταθερά'] = fixed.dropped === 'flat'
+        ? 'ίδια τιμή σε κάθε διάρκεια: κρατήθηκε μόνο η μικρότερη' : 'τιμές από διαφορετικά προϊόντα: κανένα σταθερό'
+      const changes: Change[] = diffBank(cur, fixed.proposed)
       const { apply, hold } = decide(changes, confirmed)
 
       // ── ΤΟ `verified_at` ΘΕΛΕΙ ΤΗΝ ΙΔΙΑ ΤΗΝ ΤΡΑΠΕΖΑ ─────────────────────
@@ -319,7 +325,7 @@ async function runUpdate(): Promise<void> {
       if (apply.length) patch.source_doc_date = null
       // Το fixed_min αλλάζει ΜΟΝΟ όταν άλλαξε στήλη σταθερού (recomputeFixedMin):
       // αλλιώς έσβηνε το σταθερό 1 έτους της Alpha, που δεν έχει στήλη.
-      const fixedMin = recomputeFixedMin(apply, Object.fromEntries(RATE_FIELDS.map(k => [k, patch[k] ?? cur[k]])))
+      const fixedMin = recomputeFixedMin(apply, Object.fromEntries(RATE_FIELDS.map(k => [k, patch[k] ?? cur[k]])), cur)
       if (fixedMin != null) patch.fixed_min = fixedMin
 
       const { error } = await supabase.from('bank_rates').update(patch).eq('bank_id', f.id)

@@ -37,7 +37,7 @@ import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { athensToday } from '@/lib/core/time';
 import { feWhole, fn, fpRate } from '@/lib/core/format';
-import { ANAK_NAME, ANAK_KYA, ANAK_KYA_AMEND, ANAK_KYA_AMEND2, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_OTHER_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_FUNDING_CALL, ANAK_FUNDING_CLOSED_FROM, ANAK_FUNDING_CLOSED_TO, ANAK_HREF, ANAK_RENT_FIXED_YEARS, ANAK_WORKS_BY, ANAK_WORKS_MONTHS, ANAK_YEARS, anakFundingLine, anakStatusText } from '@/lib/accounting/anakainisi2026';
+import { ANAK_NAME, ANAK_KYA, ANAK_KYA_AMEND, ANAK_KYA_AMEND2, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_OTHER_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_FUNDING_CALL, ANAK_FUNDING_CLOSED_FROM, ANAK_FUNDING_CLOSED_TO, ANAK_HREF, ANAK_RENT_FIXED_YEARS, ANAK_WORKS_BY, ANAK_WORKS_MONTHS, ANAK_YEARS, anakFundingLine, anakFundingState, anakStatusText } from '@/lib/accounting/anakainisi2026';
 import {
   renovationCap, renovationCredit, RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO,
   RENO_39B_LAW, RENO_39B_KYA, RENO_39B_KYA_BASE, RENO_39B_OLD_RATE, RENO_39B_MATERIALS_SHARE,
@@ -85,7 +85,7 @@ const URL = siteUrl(GUIDE.href);
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, type: 'article', image: shareImage('odigos-ekptosi-forou-anakainisis') });
 
 // Οι ερωτήσεις τροφοδοτούν ΚΑΙ την ορατή λίστα ΚΑΙ το δομημένο σχήμα: μία πηγή.
-const FAQ: GuideFaqItem[] = [
+const faqFor = (today: string): GuideFaqItem[] => [
   {
     q: `Είναι η έκπτωση φόρου ανακαίνισης ${OLD_PCT} της δαπάνης;`,
     a: `Όχι. Το ${OLD_PCT} ίσχυε για δαπάνες 2020 έως 2022. Για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO} `
@@ -119,7 +119,14 @@ const FAQ: GuideFaqItem[] = [
   {
     q: 'Είναι το ίδιο με το «Ανακαινίζω 2026»;',
     a: `Όχι. Το «Ανακαινίζω 2026» (η δράση ${ANAK_NAME}) είναι επιχορήγηση ${ANAK_RATES_TEXT}, `
-     + `${ANAK_CAP_TEXT}. ${anakFundingLine(athensToday())}. Η έκπτωση του άρθρου 39Β μειώνει τον φόρο εισοδήματος.`,
+     + `${ANAK_CAP_TEXT}. ${anakFundingLine(today)}. Η έκπτωση του άρθρου 39Β μειώνει τον φόρο εισοδήματος.`,
+  },
+  {
+    // Η απάντηση αλλάζει μόνη της την επόμενη της λήξης: η ίδια κρίση με την `anakFundingLine`.
+    q: 'Μπορώ να κάνω τώρα αίτηση για το Ανακαινίζω;',
+    a: anakFundingState(today) === 'closed'
+      ? `Όχι για κλειστή κατοικία: οι αιτήσεις έκλεισαν στις ${ANAK_FUNDING_CLOSED_TO}. Για όσες ιδιοκατοικούνται η ημερομηνία ανακοινώνεται στο anakainisi.tee.gov.gr και αφορά μόνο όσους έχουν ήδη βεβαίωση επιλεξιμότητας. Νέες βεβαιώσεις δεν εκδίδονται.`
+      : `Μόνο αν έχεις ήδη βεβαίωση επιλεξιμότητας για κλειστή κατοικία, έως ${ANAK_FUNDING_CLOSED_TO}. Για όσες ιδιοκατοικούνται η ημερομηνία θα ανακοινωθεί. Νέες βεβαιώσεις δεν εκδίδονται.`,
   },
 ];
 
@@ -165,6 +172,7 @@ const QUICK = `Για δαπάνες ανακαίνισης από ${RENO_39B_FR
   + `(το πολύ ${PER_YEAR} τον χρόνο). Πληρώνεις ηλεκτρονικά και η απόδειξη γράφει τα στοιχεία σου και τον ΑΤΑΚ του\u00a0ακινήτου.`;
 
 export default function Page() {
+  const FAQ = faqFor(athensToday());
   const jsonLd = guideJsonLd({
     guide: GUIDE, headline: H1, description: DESC, faq: FAQ,
     about: 'Έκπτωση φόρου για ανακαίνιση: άρθρο 39Β ν. 4172/2013, ανώτατο όριο, προϋποθέσεις',

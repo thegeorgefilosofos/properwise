@@ -14,7 +14,7 @@
 // ψηφίο του βγαίνει από κώδικα, άρα ο έλεγχος αριθμών (numberGuard) το δέχεται.
 // ═══════════════════════════════════════════════════════════════════════════
 import { taxObligationsHorizon, CONFIDENCE_LABEL, type PropertyTaxProfile, type TaxObligation } from '@/lib/tax/greekTaxCalendar'
-import { REGULATED } from '@/lib/legal/validity'
+import { REGULATED, lastRead } from '@/lib/legal/validity'
 import { energyProgramStates } from '@/lib/loans/energyPrograms'
 import { spitiMouStatus, SPITI_MOU_3 } from '@/lib/loans/recommend'
 import { SPITI_MOU_3_KYA, spitiMou3ProgramStatus } from '@/lib/loans/spitiMou3'
@@ -55,7 +55,7 @@ function programmes(today: string): string[] {
 
 function rules(): string[] {
   return REGULATED.map(r => {
-    const seen = r.checkedAt ? `ελέγχθηκε ${grDate(r.checkedAt)}` : `διαβάστηκε ${grDate(r.toolReadAt)}`
+    const seen = `διαβάστηκε ${grDate(lastRead(r))}`
     return [r.id, r.label, seen, ...(r.validTo ? [`ισχύει έως ${grDate(r.validTo)}`] : []), ...(r.pending ? ['εκκρεμεί νέα απόφαση'] : [])].join(' · ')
   })
 }

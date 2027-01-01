@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { siteUrl } from '@/lib/core/site';
 import { fmtFor } from '@/lib/core/format';
+import { athensParts } from '@/lib/core/time';
 import { longDateEn } from '@/lib/i18n/en/dates';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { AADE_CALENDAR_URL } from '@/lib/tax/greekTaxCalendar';
@@ -56,10 +57,11 @@ const ROLES: readonly (readonly [string, string, string])[] = [
   ['Finalize it', 'The notary', 'Service on gov.gr'],
 ];
 
-const FAQ: EnFaq[] = [
+const faqFor = (year: number): EnFaq[] => [
   { q: 'Who finalizes the ENFIA certificate?', a: 'The notary who draws up the deed, when attaching the certificate to it.' },
   { q: 'Can I finalize it myself?', a: 'No. The owner issues the certificate on myAADE and gives it to the notary. There is nothing more for the owner to do.' },
   { q: 'How long is the ENFIA certificate valid?', a: VALIDITY },
+  { q: `Is the ENFIA certificate I got in ${year - 1} still valid?`, a: `No, it expired on 31 December ${year - 1} at the latest. For a deed in ${year} you issue a new one. If you get it before the ${year} assessments come out, it is valid until the day they do. Certificates for the property of a deceased person are an exception.` },
   { q: 'Do I need a new certificate for a second deed?', a: 'Yes. Once finalized, the certificate can’t be used again. For the next deed you issue a new one, at no cost.' },
   { q: 'I am selling and I owe ENFIA. Can I get the certificate?', a: 'Yes, for a sale you still get it. For a parental gift or a donation, you must not owe overdue ENFIA on the property you are giving.' },
 ];
@@ -122,7 +124,10 @@ const SECTIONS: readonly EnSection[] = [
   },
   {
     id: 'inheritance', over: '5. Inheritance', title: 'Who issues the certificate for an inheritance?',
-    body: <p className="lg-p">The notary can issue it for the property of the deceased, with the heir’s authorization. The other steps of accepting an inheritance are in the guide <Link href="/en/guides/inheriting-property-in-greece" className="lp-link" style={LINK}>Inheriting property in Greece</Link>.</p>,
+    body: <>
+      <p className="lg-p">The notary can issue it for the property of the deceased, with the heir’s authorization. The other steps of accepting an inheritance are in the guide <Link href="/en/guides/inheriting-property-in-greece" className="lp-link" style={LINK}>Inheriting property in Greece</Link>.</p>
+      <p className="lg-p"><strong style={STRONG}>Validity for a deceased owner.</strong> A certificate issued in a year after the death, or in the year of the death once the assessments are out, doesn’t expire on 31 December. It stays valid until it is used in a deed (A.1082/2024, Government Gazette B 2900/2024).</p>
+    </>,
   },
   {
     id: 'tax-return', over: '6. Income tax return', title: 'Is it the same as finalizing the income tax return?',
@@ -145,7 +150,7 @@ export default function Page() {
         <>{'Form, validity and issuing of the certificate: AADE Decision A.1085/2023 (Government Gazette B 3617/31.05.2023), as amended by A.1082/2024 (Government Gazette B 2900/22.05.2024) and A.1114/2024 (Government Gazette B 4293/22.07.2024, issue by the notary on acceptance of an inheritance). The procedure: '}<a href={MITOS_CERT} {...EXT}>ENFIA certificate in the National Register of Administrative Procedures</a>.</>,
         <>{'Automatic finalization of the income tax return: '}<a href={AADE_CALENDAR_URL} {...EXT}>AADE tax calendar</a>.</>,
       ]}
-      faq={FAQ} faqTitle="What people ask about finalizing the ENFIA certificate"
+      faq={faqFor(athensParts().year)} faqTitle="What people ask about finalizing the ENFIA certificate"
       cta={{ title: 'ENFIA on a specific property', href: '/en/enfia-calculator', action: 'Estimate ENFIA',
         body: 'Enter the zone price, floor area, building age and floor from form E9. The calculator shows the annual ENFIA and how it is made up.' }} />
   );

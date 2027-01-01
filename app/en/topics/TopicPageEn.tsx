@@ -354,7 +354,7 @@ const COPY: Record<string, TopicBody> = {
       {
         q: 'Is it legal to rent out single beds?',
         a: 'No, when the people staying change often and the home works like a dormitory. The penalty is imprisonment and a fine of '
-          + `${f.feWhole(BED_LETTING.fine)}. A landlord who knew about it and tolerated it pays ${f.feWhole(BED_LETTING.landlordFine)} (Article 65 of Law 5369/2026).`,
+          + `${f.feWhole(BED_LETTING.fine)}. A landlord who knew about it and tolerated it pays ${f.feWhole(BED_LETTING.landlordFine)}. A landlord who exploits or facilitates it pays ${f.feWhole(BED_LETTING.fine)} (Article 65 of Law 5369/2026).`,
       },
       {
         q: 'What do I sign when I take over the home?',

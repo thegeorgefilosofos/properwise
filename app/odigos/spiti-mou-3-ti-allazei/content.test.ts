@@ -19,7 +19,7 @@ import {
   SPITI_MOU_LEGAL, spitiMou3Line, spitiMouEligibility,
   SPITI_MOU_3_INTEREST, spitiMou3InterestLine, SPITI_MOU_2_OUTCOME,
 } from '@/lib/loans/recommend';
-import { SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
+import { SPITI_MOU_3_CERTIFICATE, SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS as K, spitiMou3TermLines } from '@/lib/loans/spitiMou3';
 import { fn } from '@/lib/core/format';
 import { COMPARISON, PROGRAM_NAMES, dstiLine, faq, incomeChangeLine, pendingLines, nowSteps } from './content';
 import Page from './view';
@@ -52,6 +52,7 @@ ok('ΙΙ: η τροποποίηση με ΦΕΚ', /200108 ΕΞ 2025.*6214\/20\.1
 const allCells = COMPARISON.flatMap(r => r.cells.map(c => c.text)).join(' | ');
 for (const [what, n] of [
   ['Ι ποσό', SPITI_MOU_1.maxAmount], ['Ι αξία', SPITI_MOU_1.maxPropertyValue], ['Ι άγαμος', SPITI_MOU_1.incomeSingle],
+  ['Ι μονογονεϊκή', SPITI_MOU_1.incomeSingleParentBase],
   ['ΙΙ ποσό', SPITI_MOU.maxAmount], ['ΙΙ αξία', SPITI_MOU.maxPropertyValue], ['ΙΙ άγαμος', SPITI_MOU.incomeSingle],
   ['ΙΙ μονογονεϊκή', SPITI_MOU.incomeSingleParentBase],
 ] as const) ok(`ο πίνακας γράφει ${what} από τη σταθερά (${feWhole(n)})`, allCells.includes(feWhole(n)));
@@ -82,7 +83,7 @@ ok('Ι και ΙΙ: κανένα κελί με «άτοκο» ή «επιδότ�
 
 // ── (γ) Η σελίδα και το FAQPage ──
 const FAQ = faq();
-ok('4 έως 7 ερωτήσεις', FAQ.length >= 4 && FAQ.length <= 7);
+ok('4 έως 8 ερωτήσεις', FAQ.length >= 4 && FAQ.length <= 8);
 ok('λέει τι γίνεται όταν τελειώσουν τα χρήματα', FAQ.some(f => f.a.includes('με τη σειρά')));
 ok('η ερώτηση για το ΙΙΙ απαντά με την πρόταση της σταθεράς', FAQ[0].a.startsWith(spitiMou3Line()));
 ok('καμία απάντηση δεν λέει «Αναμένεται ΚΥΑ» ή «όχι ακόμη ΦΕΚ»', FAQ.every(f => !/Αναμένεται ΚΥΑ|όχι ακόμη ΦΕΚ/.test(f.a)));
@@ -139,6 +140,7 @@ for (const f of FAQ) ok(`η ερώτηση στη σελίδα: ${f.q}`, html.in
   ok('εκκρεμότητα: η έναρξη των αιτήσεων', /έναρξης των αιτήσεων/.test(pend));
   ok('εκκρεμότητα: η πρόσκληση της ΕΑΤ προς τις τράπεζες', /πρόσκληση/.test(pend));
   ok('εκκρεμότητα: το επιτόκιο της τράπεζας λέγεται όρος της τράπεζας', /όρος της τράπεζας, όχι της ΚΥΑ/.test(pend));
+  ok('εκκρεμότητα: η εφαρμογή της βεβαίωσης, με την ΚΥΑ της', pend.includes(SPITI_MOU_3_CERTIFICATE.label) && html.includes(`href="${SPITI_MOU_3_CERTIFICATE.url}"`));
   ok('καμία εκκρεμότητα «η ΚΥΑ στο ΦΕΚ»', !/Η ΚΥΑ με τους όρους/.test(pend));
   ok('η σελίδα έχει την ενότητα «Τι εκκρεμεί»', html.includes('id="ti-ekkremei"'));
   for (const l of pendingLines()) ok(`η σελίδα γράφει: ${l.slice(0, 40)}…`, html.includes(l));

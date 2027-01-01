@@ -179,6 +179,8 @@ export const SPITI_MOU_1 = {
   incomeSingle: 16_000,
   incomeMarriedBase: 24_000,
   incomePerChild: 3_000,
+  /** «Μονογονεϊκές οικογένειες €27.000 (+ €3.000 * αριθμός τέκνων, πέραν του πρώτου)»: η σελίδα `portal`, ανάγνωση 01/01/2027. */
+  incomeSingleParentBase: 27_000,
   maxPropertyValue: 200_000,
   maxSqm: 150,
   /** Το ακίνητο έπρεπε να έχει τουλάχιστον τόσα χρόνια ζωής. */

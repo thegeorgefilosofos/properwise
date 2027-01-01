@@ -16,9 +16,9 @@ import { readFileSync } from 'node:fs';
 import RAAEY_DATA from './raaeyData.json';
 import { RAAEY_BADGE, parseRaaeyPrice, parseRaaeyFixed, parseRaaeyDuration, raaeyMonthGen, raaeyText, type RaaeyRow, type RaaeySheet } from './raaey';
 import { RAAEY_BASE_MONTH, RAAEY_COLUMNS, RAAEY_MONTH, RAAEY_READ_AT, RAAEY_ROWS, RAAEY_UPDATE_COLUMNS, RAAEY_UPDATE_OFFSET, RAAEY_UPDATE_ROWS } from './raaeyCatalogue';
-import { RAAEY_MONTH_GEN, RAAEY_REJECTED, raaeyBaseRows, raaeyGasPrices, raaeyKey, raaeyPrices, raaeyRows, raaeyUpdateRows, type RaaeyCells } from './raaeyCatalogue';
+import { RAAEY_MONTH_GEN, RAAEY_OFFER_ENDED, RAAEY_REJECTED, raaeyBaseRows, raaeyGasPrices, raaeyKey, raaeyPrices, raaeyRows, raaeyUpdateRows, type RaaeyCells } from './raaeyCatalogue';
 import RAAEY_UPDATE from './raaeyUpdate.json';
-import { RAAEY_UPDATE_MONTH, RAAEY_LATEST_COLUMNS, RAAEY_LATEST_ROWS, raaeyLatestMatch, raaeyLatestRows, raaeyRowsBeforeLatest } from './raaeyCatalogue';
+import { RAAEY_UPDATE_MONTH, RAAEY_LATEST_COLUMNS, RAAEY_LATEST_ROWS, latestRowNo, raaeyLatestMatch, raaeyLatestRows, raaeyRowsBeforeLatest } from './raaeyCatalogue';
 import { PROVIDERS, ALL_TARIFFS, COMPARABLE_TARIFFS } from './catalogue';
 import { GAS_PROVIDERS } from './gas';
 
@@ -101,7 +101,10 @@ for (const [label, month, readAt, columns, rows, scope] of [
     full.forEach((r, i) => {
       const a = app[i];
       if (columns.some((c, j) => String(a[j]) !== String(r[c as keyof RaaeyRow]))) same = false;
-      if ((a[columns.length] === 1) !== notCommerciallyAvailable(r)) same = false;
+      // Ο πίνακας του μήνα έχει δικό του πεδίο· οι παρατηρήσεις το λένε μόνο μερικές φορές.
+      const off = scope === 'table' ? (r as { onSale?: number }).onSale === 0 : notCommerciallyAvailable(r);
+      if (scope === 'table' && ![0, 1].includes((r as { onSale?: number }).onSale as number)) same = false;
+      if ((a[columns.length] === 1) !== off) same = false;
       if (`${r.year}-${r.month.padStart(2, '0')}` !== month) same = false;
       if (!RAAEY_BADGE[r.colour]) same = false;
       // Η αριθμομηχανή δεν δίνει χρώμα: κάθε γραμμή λέει από πού ήρθε.
@@ -132,21 +135,28 @@ for (const s of SHEETS) {
   eq(`${s}: καμία γραμμή της αριθμομηχανής δεν χάνεται`, [...new Set(merged.filter(m => m.update != null).map(m => m.update))].sort((a, b) => (a as number) - (b as number)), upd.map(u => u.row));
   ok(`${s}: ο πίνακας ήταν μεγαλύτερος από την αριθμομηχανή`, base.length > upd.length);
 
-  // Ο ΠΙΝΑΚΑΣ ΤΟΥ ΜΗΝΑ ΠΑΝΩ ΑΠ' ΟΛΑ, ΧΩΡΙΣ ΝΑ ΠΡΟΣΘΕΣΕΙ Ή ΝΑ ΑΦΑΙΡΕΣΕΙ ΓΡΑΜΜΗ.
-  // Ίδιος πάροχος και όνομα σε μία γραμμή (ή σε πολλές με ίδια κελιά) και ίδια
-  // διαθεσιμότητα: τα κελιά του μήνα, με τον αριθμό και το χρώμα της γραμμής.
-  // Αλλιώς η γραμμή μένει όπως ήταν, με τον μήνα της.
+  // Ο ΠΙΝΑΚΑΣ ΤΟΥ ΜΗΝΑ ΠΑΝΩ ΑΠ' ΟΛΑ, ΧΩΡΙΣ ΝΑ ΑΦΑΙΡΕΣΕΙ ΓΡΑΜΜΗ. Ίδιος πάροχος
+  // και όνομα σε μία γραμμή (ή σε πολλές με ίδια κελιά): τα κελιά του μήνα, με
+  // τον αριθμό και το χρώμα της γραμμής. Αλλιώς η γραμμή μένει όπως ήταν, με τον
+  // μήνα της. Η διαθεσιμότητα είναι πάντα του πίνακα του μήνα.
   const now = raaeyRows(s), latest = raaeyLatestRows(s);
-  eq(`${s}: ο πίνακας του μήνα δεν αλλάζει το πλήθος ούτε τους αριθμούς`, now.map(r => r.row), merged.map(r => r.row));
+  eq(`${s}: ο πίνακας του μήνα δεν αφαιρεί γραμμή ούτε αλλάζει αριθμό`, now.slice(0, merged.length).map(r => r.row), merged.map(r => r.row));
+  const extra = now.slice(merged.length);
+  ok(`${s}: προστίθενται μόνο γραμμές που πωλούνται και έλειπαν`, extra.every(r => !r.notAvailable && r.month === RAAEY_MONTH && r.row === latestRowNo(r) && !merged.some(m => raaeyKey(m) === raaeyKey(r))));
+  eq(`${s}: κανένας αριθμός γραμμής δύο φορές`, new Set(now.map(r => r.row)).size, now.length);
+  // ΤΙΠΟΤΑ ΠΟΥ ΠΩΛΕΙΤΑΙ ΔΕΝ ΛΕΙΠΕΙ ΚΑΙ ΤΙΠΟΤΑ ΠΟΥ ΑΠΟΣΥΡΘΗΚΕ ΔΕΝ ΠΕΡΝΑ ΓΙΑ ΔΙΑΘΕΣΙΜΟ.
+  const sale = new Set(latest.filter(r => !r.notAvailable).map(raaeyKey)), listed = new Set(latest.map(raaeyKey));
+  eq(`${s}: κάθε τιμολόγιο που πωλείται υπάρχει`, [...sale].filter(k => !now.some(r => raaeyKey(r) === k)), []);
+  eq(`${s}: η διαθεσιμότητα είναι του πίνακα του μήνα`, now.filter(r => listed.has(raaeyKey(r)) && r.notAvailable === sale.has(raaeyKey(r))).map(raaeyKey), []);
   let layered = true, applied = 0;
   merged.forEach((b, i) => {
-    const m = now[i], { hit } = raaeyLatestMatch(b);
+    const m = now[i], { hit, notAvailable = b.notAvailable } = raaeyLatestMatch(b);
     if (hit) {
       applied++;
       if (!sameCells(m, hit) || m.month !== RAAEY_MONTH || m.colour !== b.colour || m.update !== b.update || m.latest !== hit.row) layered = false;
-    } else if (JSON.stringify(m) !== JSON.stringify(b)) layered = false;
+    } else if (JSON.stringify(m) !== JSON.stringify({ ...b, notAvailable })) layered = false;
   });
-  ok(`${s}: ο πίνακας του μήνα μπαίνει μόνο σε ίδιο πάροχο, όνομα και διαθεσιμότητα`, layered);
+  ok(`${s}: ο πίνακας του μήνα μπαίνει μόνο σε ίδιο πάροχο και όνομα`, layered);
   ok(`${s}: ο πίνακας του μήνα ενημέρωσε γραμμές`, applied > 0);
   ok(`${s}: ο πίνακας του μήνα είναι πλήρης, όχι αριθμομηχανή`, latest.length > upd.length);
   let parsed = 0;
@@ -154,7 +164,7 @@ for (const s of SHEETS) {
     try { raaeyPrices(r); raaeyPrices(r, 'base'); parseRaaeyDuration(r.duration); parsed++; }
     catch (e) { console.error(`  ${s}:${r.row}: ${(e as Error).message}`); }
   }
-  eq(`${s}: κάθε γραμμή διαβάζεται`, parsed, merged.length);
+  eq(`${s}: κάθε γραμμή διαβάζεται`, parsed, now.length);
 }
 eq('η αντιστοίχιση: «Blue Generous Max HOME 5» είναι νέα γραμμή, όχι η HOME 4',
   raaeyRows('power-residential').filter(r => r.name === 'Blue Generous Max HOME 5').map(r => r.row >= RAAEY_UPDATE_OFFSET), [true]);
@@ -165,6 +175,8 @@ const power = PROVIDERS.flatMap(p => p.tariffs);
 //   dei_online: η σύγκριση με την τιμή χωρίς την προωθητική έκπτωση, που
 //     φαίνεται χωριστά (`promo_kwh_day`), γιατί η λήξη της δεν είναι γνωστή.
 //   dei_prasino: το Γ1 μοιράζεται τη γραμμή με το Γ1Ν και δεν έχει νυχτερινή.
+//   RAAEY_OFFER_ENDED με 'base': η προωθητική έκπτωση έληξε.
+const ENDED = (r: RaaeyCells) => RAAEY_OFFER_ENDED[raaeyKey(r)]?.use;
 const BASE_PRICE = new Set(['dei_online']);
 const NO_NIGHT = new Set(['dei_prasino']);
 {
@@ -175,7 +187,8 @@ const NO_NIGHT = new Set(['dei_prasino']);
     const r = raaeyRow(t.raaey);
     ok(`${t.id}: φύλλο ίδιου τμήματος`, r.sheet.endsWith(t.segment === 'business' ? 'business' : 'residential') && r.sheet.startsWith('power-'));
     ok(`${t.id}: ίδιο όνομα με τη γραμμή`, r.name.trim() !== '' && t.name.length > 0);
-    const p = raaeyPrices(r, BASE_PRICE.has(t.id) ? 'base' : 'discounted');
+    const p = raaeyPrices(r, BASE_PRICE.has(t.id) || ENDED(r) === 'base' ? 'base' : 'discounted');
+    if (ENDED(r) === 'base') p.conditions = {};
     if (NO_NIGHT.has(t.id)) {
       p.kwh_night = null;
       const { night: _night, ...rest } = p.undiscounted as { night?: number };
@@ -201,7 +214,7 @@ const NO_NIGHT = new Set(['dei_prasino']);
     eq(`${t.id}: διάρκεια`, t.contract_months, parseRaaeyDuration(r.duration));
     if (p.known) eq(`${t.id}: μήνας`, t.priceMonth, raaeyMonthGen(r.month));
     else ok(`${t.id}: χωρίς τιμή, όχι του μήνα της γραμμής`, t.kwh_day == null && t.priceMonth !== raaeyMonthGen(r.month));
-    if (r.notAvailable) ok(`${t.id}: μη εμπορικά διαθέσιμο`, t.notAvailable === true);
+    eq(`${t.id}: μη εμπορικά διαθέσιμο`, t.notAvailable === true, r.notAvailable);
   }
   ok('τιμολόγια ρεύματος συνδεδεμένα με τη ΡΑΑΕΥ', linked > 300);
 
@@ -214,15 +227,22 @@ const NO_NIGHT = new Set(['dei_prasino']);
   ok('υπάρχουν τιμολόγια ρεύματος που έμειναν στον προηγούμενο μήνα', ALL_TARIFFS().some(t => rowOf(t)?.month === RAAEY_BASE_MONTH && t.priceMonth === raaeyMonthGen(RAAEY_BASE_MONTH)));
   ok('και τιμολόγια ρεύματος του μήνα στη σύγκριση', COMPARABLE_TARIFFS().filter(t => t.current).length >= 40);
 
-  // Κανένα νέο τιμολόγιο από γραμμή εκτός αγοράς.
-  const added = power.filter(t => t.id.startsWith('rx_'));
-  ok('προστέθηκαν τιμολόγια ρεύματος', added.length > 0);
-  ok('κανένα προστιθέμενο μη εμπορικά διαθέσιμο', added.every(t => !raaeyRow(t.raaey!).notAvailable));
+  ok('προστέθηκαν τιμολόγια ρεύματος', power.some(t => t.id.startsWith('rx_')));
 
   // Το μη εμπορικά διαθέσιμο δεν μπαίνει ποτέ στη σύγκριση.
   const nc = ALL_TARIFFS().filter(t => t.notAvailable).map(t => t.id);
   ok('υπάρχουν μη εμπορικά διαθέσιμα στον κατάλογο', nc.length > 0);
   ok('κανένα μη εμπορικά διαθέσιμο στη σύγκριση', COMPARABLE_TARIFFS().every(t => !nc.includes(t.id)));
+
+  // ΠΡΟΣΦΟΡΑ ΠΟΥ ΕΛΗΞΕ ΔΕΝ ΒΓΑΙΝΕΙ ΦΘΗΝΟΤΕΡΗ (01/01/2027: η προωθητική τιμή του
+  // «My Home Online 12.26» ίσχυε για ενεργοποίηση έως 31/12 και θα έβγαινε πρώτη).
+  for (const [key, e] of Object.entries(RAAEY_OFFER_ENDED)) {
+    const ts = ALL_TARIFFS().filter(t => rowOf(t) && raaeyKey(rowOf(t)!) === key);
+    ok(`${key}: υπάρχει στον πίνακα`, ts.length > 0);
+    ok(`${key}: έληξε πριν από την ανάγνωση`, e.on < RAAEY_READ_AT);
+    if (e.use === 'unranked') ok(`${key}: εκτός σύγκρισης`, ts.every(t => t.offerEnded && !COMPARABLE_TARIFFS().some(c => c.id === t.id)));
+    else ok(`${key}: μετρά η τιμή χωρίς την έκπτωση`, ts.every(t => t.kwh_day === raaeyPrices(rowOf(t)!, 'base').kwh_day));
+  }
 
   // Ο νέος μήνας μόνο όπου η ΡΑΑΕΥ δίνει τιμή.
   ok('ο νέος μήνας μόνο με τιμή', ALL_TARIFFS().every(t => !t.current || t.kwh_day != null || t.type === 'fixed_monthly'));
@@ -264,13 +284,12 @@ const gas = GAS_PROVIDERS.flatMap(p => p.tariffs);
     eq(`${t.id}: προϋποθέσεις`, t.conditions ?? {}, p.conditions ?? {});
     if (p.known) eq(`${t.id}: μήνας`, t.priceMonth, raaeyMonthGen(r.month));
     else ok(`${t.id}: χωρίς τιμή, όχι του μήνα της γραμμής`, t.kwh == null && t.priceMonth !== raaeyMonthGen(r.month));
-    if (r.notAvailable) ok(`${t.id}: μη εμπορικά διαθέσιμο`, t.notAvailable === true);
+    eq(`${t.id}: μη εμπορικά διαθέσιμο`, t.notAvailable === true, r.notAvailable);
   }
   eq('αέριο: καμία τιμή γραμμής εκτός αριθμομηχανής με τον μήνα του καταλόγου',
     gas.filter(t => t.raaey && t.priceMonth === RAAEY_MONTH_GEN && raaeyRow(t.raaey).month !== RAAEY_MONTH).map(t => t.id), []);
   const added = gas.filter(t => t.id.startsWith('rx_'));
   ok('προστέθηκαν τιμολόγια αερίου', added.length > 0);
-  ok('κανένα προστιθέμενο αερίου μη εμπορικά διαθέσιμο', added.every(t => !raaeyRow(t.raaey!).notAvailable));
 }
 
 // ── 5. ΟΙ ΓΡΑΜΜΕΣ ΠΟΥ ΔΕΝ ΠΕΡΝΟΥΝ ─────────────────────────────────────────

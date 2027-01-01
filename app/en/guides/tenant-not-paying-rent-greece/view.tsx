@@ -83,6 +83,10 @@ const FAQ: EnFaq[] = [
     a: `For applications filed from ${longDateEn(A.lawyerIssuesFrom)}, a lawyer from the bar association’s list. This is not your own lawyer, who files the application.`,
   },
   {
+    q: 'When do I pay the fee for the eviction order, and is there VAT?',
+    a: `You pay it in advance to the bar association and file the receipt with the application. It is ${f.feWhole(A.orderFee)}, or ${f.feWhole(A.orderWithRentFee)} if you also claim the rent. No VAT is charged on it (Article 4 of Decision 2124/2026, Government Gazette B 2497/2026).`,
+  },
+  {
     q: 'Can the tenant stop the eviction?',
     a: `The tenant has ${R.objectionWorkingDays} working days from service of the order to file an objection (anakopi). The objection doesn’t stop enforcement on its own. A stay is needed too, which a judge grants on a separate application (Articles 640 and 643 of the Code of Civil Procedure).`,
   },
@@ -158,7 +162,7 @@ const SECTIONS = [
           ['Eviction by the bailiff', `from ${f.feWhole(A.evictionFee)}`],
         ]}
       />
-      <p className="lg-p" style={{ marginTop: 16 }}>The amounts for the order don’t include VAT. The fee for serving a document depends on the distance. The eviction fee can go up by agreement, depending on how difficult it is. Your own lawyer’s fee is a matter of agreement: ask for it in writing before you start.</p>
+      <p className="lg-p" style={{ marginTop: 16 }}>No VAT is charged on the amounts for the order. The fee for serving a document depends on the distance. The eviction fee can go up by agreement, depending on how difficult it is. Your own lawyer’s fee is a matter of agreement: ask for it in writing before you start.</p>
     </>,
   },
   {

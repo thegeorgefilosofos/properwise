@@ -319,11 +319,14 @@ eq(regimeOf('unknown'), 'unknown', '«δεν ξέρω» → άγνωστο');
 {
   ok(ENFORCEMENT_REGISTRY.length >= 3, 'το μητρώο ισχύος έχει εγγραφές για τα αρχεία των κανόνων εκτέλεσης');
   const unseen = ENFORCEMENT_REGISTRY.filter(x => x.checkedAt === null);
-  ok(unseen.every(x => statusOf(x, TODAY) === 'unchecked'), "checkedAt null με πρόσφατο toolReadAt → 'unchecked', όχι 'ok'");
-  ok(unseen.every(x => statusOf({ ...x, toolReadAt: undefined }, TODAY) === 'stale'), "checkedAt null χωρίς toolReadAt → 'stale'");
-  ok(unseen.every(x => statusOf({ ...x, toolReadAt: 'kati' }, TODAY) === 'stale'), "toolReadAt που δεν είναι ημερομηνία → 'stale', όχι NaN που περνά");
-  ok(unseen.every(x => statusOf(x, '2028-01-01') !== 'ok' && statusOf(x, '2028-01-01') !== 'unchecked'), 'toolReadAt πάνω από 12 μηνών → δεν περνά');
-  ok(unseen.every(x => statusOf({ ...x, checkedAt: 'kati' }, TODAY) === 'stale'), "checkedAt που δεν είναι ημερομηνία → 'stale', όχι 'ok'");
+  // Η κατάσταση μετριέται από την ημέρα της ανάγνωσης (01/01/2027), όχι από το
+  // TODAY των σεναρίων, που είναι παλαιότερο.
+  const READ = '2027-01-02';
+  ok(unseen.every(x => statusOf(x, READ) === 'unchecked'), "checkedAt null με πρόσφατο toolReadAt → 'unchecked', όχι 'ok'");
+  ok(unseen.every(x => statusOf({ ...x, toolReadAt: undefined }, READ) === 'stale'), "checkedAt null χωρίς toolReadAt → 'stale'");
+  ok(unseen.every(x => statusOf({ ...x, toolReadAt: 'kati' }, READ) === 'stale'), "toolReadAt που δεν είναι ημερομηνία → 'stale', όχι NaN που περνά");
+  ok(unseen.every(x => statusOf(x, '2028-02-01') !== 'ok' && statusOf(x, '2028-02-01') !== 'unchecked'), 'toolReadAt πάνω από 12 μηνών → δεν περνά');
+  ok(unseen.every(x => statusOf({ ...x, checkedAt: 'kati' }, READ) === 'stale'), "checkedAt που δεν είναι ημερομηνία → 'stale', όχι 'ok'");
 
   // Οσο έστω μία εγγραφή είναι 'unchecked', καμία σήμανση της οθόνης δεν λέει «Επαληθευμένο».
   if (unseen.length) {

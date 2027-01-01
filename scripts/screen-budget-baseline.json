@@ -15,7 +15,7 @@
     },
     "app/anaprosarmogi-enoikiou/page.tsx": {
       "primary": 0,
-      "words": 365
+      "words": 362
     },
     "app/checkin/[token]/page.tsx": {
       "primary": 2,
@@ -79,7 +79,7 @@
     },
     "app/dashboard/components/TabLoanData.tsx": {
       "primary": 0,
-      "words": 2032
+      "words": 2028
     },
     "app/dashboard/components/TabPlan.tsx": {
       "primary": 0,

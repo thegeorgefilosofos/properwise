@@ -51,11 +51,11 @@ export interface AsOf {
 /** Οι τιμές αγοράς που δείχνει η εφαρμογή. Ζευγάρι με το data/price-sources.json. */
 export const PRICE_FACTS = {
   electricity: {
-    label: 'Τιμολόγια ρεύματος', checkedAt: '2026-12-07', period: 'Δεκέμβριος 2026', maxAgeDays: 40,
+    label: 'Τιμολόγια ρεύματος', checkedAt: '2027-01-01', period: 'Δεκέμβριος 2026', maxAgeDays: 15,
     source: 'ΡΑΑΕΥ, energycost.gr', sourceId: 'raaey', url: 'https://energycost.gr/',
   },
   gas: {
-    label: 'Τιμολόγια φυσικού αερίου', checkedAt: '2026-12-07', period: 'Δεκέμβριος 2026', maxAgeDays: 40,
+    label: 'Τιμολόγια φυσικού αερίου', checkedAt: '2027-01-01', period: 'Δεκέμβριος 2026', maxAgeDays: 15,
     source: 'ΡΑΑΕΥ, energycost.gr', sourceId: 'raaey', url: 'https://energycost.gr/',
   },
   // Ενδεικτικά, όχι προσφορές: η πραγματική τιμή βγαίνει από την ασφαλιστική.

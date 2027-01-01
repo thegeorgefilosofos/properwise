@@ -8,7 +8,7 @@
 import type { Who } from './dossier'
 import { MYAADE, GOV_SHORT_TERM } from '@/lib/tax/aade';
 import { feWhole, fpRate, grDate, grDateOf } from '@/lib/core/format';
-import { COMMERCIAL_RENT_CAP_2026 as RENT_CAP, COMMERCIAL_RENT_CAP_2027 as RENT_CAP_NEXT, COMMERCIAL_RENT_CAP_2027_ACT as RENT_CAP_NEXT_ACT, rentCapNewLease, rentCap2027 } from '@/lib/documents/rentCap';
+import { COMMERCIAL_RENT_CAP_2026 as RENT_CAP, COMMERCIAL_RENT_CAP_2027 as RENT_CAP_NEXT, COMMERCIAL_RENT_CAP_2027_ACT as RENT_CAP_NEXT_ACT, rentCapNewLease } from '@/lib/documents/rentCap';
 import { ATHENS_STR_FREEZE as ATHENS, THESS_STR_FREEZE as THESS } from '@/lib/market/greekMarket';
 import { DSTI_LIMIT } from '@/lib/loans/dstiLimit';
 import { SALE_LEASE_BACK_STATUS, SALE_LEASE_BACK_HREF } from './saleLeaseBack';
@@ -31,8 +31,8 @@ const TAXED_SHARE = fpRate((1 - PRESUMPTIVE_DEDUCTION_RATE) * 100)
 // ΟΙ ΑΡΙΘΜΟΙ ΚΑΙ ΟΙ ΗΜΕΡΟΜΗΝΙΕΣ ΠΟΥ ΕΧΟΥΝ ΗΔΗ ΣΤΑΘΕΡΑ ΔΕΝ ΓΡΑΦΟΝΤΑΙ ΕΔΩ ΜΕ ΤΟ ΧΕΡΙ
 // (έλεγχος δημόσιων στοιχείων 10/11/2026). Με την πρώτη παράταση θα άλλαζε η
 // σταθερά και το κείμενο θα έμενε πίσω. Οι τιμές που φαίνονται δεν αλλάζουν.
-const CAP_FROM = grDate(RENT_CAP.from), CAP_TO = grDate(RENT_CAP.to)
-const CAP_YEAR = Number(RENT_CAP.from.slice(0, 4))
+const CAP_FROM = grDate(RENT_CAP_NEXT.from), CAP_TO = grDate(RENT_CAP_NEXT.to)
+const CAP_YEAR = Number(RENT_CAP_NEXT.from.slice(0, 4))
 // Το παράθυρο της τριετούς απαλλαγής, όπως η εγγραφή `vacant-rental-exemption` του
 // μητρώου ισχύος, που δείχνει σε αυτό το αρχείο. Δεν διαβάζεται από το μητρώο, για να
 // μη φτάνει όλο στον browser· η δοκιμή updates2026.facts κρατά τα δύο ίδια.
@@ -111,9 +111,9 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
   {
     id: 'commercial-rent-cap-3pct',
     area: 'rental_income', audiences: ['long_term', 'buyer', 'business'],
-    title: `Πλαφόν ${fpRate(RENT_CAP.pct)} στις εμπορικές/επαγγελματικές μισθώσεις (${CAP_YEAR} και ${RENT_CAP_NEXT.from.slice(0, 4)})`,
-    summary: `Στις υφιστάμενες εμπορικές-επαγγελματικές μισθώσεις (ΠΔ 34/1995), από ${CAP_FROM} έως ${CAP_TO} η αναπροσαρμογή του μισθώματος δεν επιτρέπεται να ξεπεράσει το ${fpRate(RENT_CAP.pct)} επί του μισθώματος του ${CAP_YEAR - 1}, ακόμη κι αν οι αγοραίες τιμές ανέβηκαν περισσότερο. Το όριο δεν ισχύει στην κατοικία. ${rentCapNewLease(CAP_YEAR)} Εξαιρούνται εκμισθωτές που είναι ΑΕΕΑΠ, εταιρείες που ανήκουν κατά πλειοψηφία σε Οργανισμούς Εναλλακτικών Επενδύσεων (ΟΕΕ), επιχειρήσεις εμπορικού κέντρου επιφάνειας τουλάχιστον 15.000 τ.μ. και εταιρείες που ανήκουν κατά 100% στο Δημόσιο, με τις θυγατρικές τους. ${rentCap2027()}`,
-    effective: `${CAP_FROM}–${grDate(RENT_CAP_NEXT.to)}`, legalBasis: `άρθρο 59 ν. 5255/2025 · ${RENT_CAP_NEXT_ACT.article} · άρθρο 96 ν. 5007/2022`,
+    title: `Πλαφόν ${fpRate(RENT_CAP_NEXT.pct)} στις εμπορικές/επαγγελματικές μισθώσεις (${CAP_YEAR})`,
+    summary: `Στις υφιστάμενες εμπορικές-επαγγελματικές μισθώσεις (ΠΔ 34/1995), από ${CAP_FROM} έως ${CAP_TO} η αναπροσαρμογή του μισθώματος δεν επιτρέπεται να ξεπεράσει το ${fpRate(RENT_CAP_NEXT.pct)} επί του μισθώματος του ${CAP_YEAR - 1}, ακόμη κι αν οι αγοραίες τιμές ανέβηκαν περισσότερο. Το όριο δεν ισχύει στην κατοικία. ${rentCapNewLease(CAP_YEAR)} Εξαιρούνται εκμισθωτές που είναι ΑΕΕΑΠ, εταιρείες που ανήκουν κατά πλειοψηφία σε Οργανισμούς Εναλλακτικών Επενδύσεων (ΟΕΕ), επιχειρήσεις εμπορικού κέντρου επιφάνειας τουλάχιστον 15.000 τ.μ. και εταιρείες που ανήκουν κατά 100% στο Δημόσιο, με τις θυγατρικές τους. Το ${RENT_CAP.from.slice(0, 4)} ίσχυε το ίδιο ποσοστό, επί του μισθώματος του ${Number(RENT_CAP.from.slice(0, 4)) - 1}.`,
+    effective: `${CAP_FROM}–${CAP_TO}`, legalBasis: `${RENT_CAP_NEXT_ACT.article} (${RENT_CAP_NEXT_ACT.fek}) · άρθρο 96 ν. 5007/2022`,
     sourceLabel: 'Μισθώσεις ακινήτων (ΑΑΔΕ)', sourceHref: SRC.aadeRentals, severity: 'warning',
     closedOn: RENT_CAP_NEXT.to,
   },

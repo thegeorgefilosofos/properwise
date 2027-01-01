@@ -79,10 +79,23 @@ const INSURANCE = reduction('insurance');
 const INS_OVER = INSURANCE.pctOver!;
 const SMALL = reduction('small_settlement_2026');
 const ZONE_TAXES = Object.values(ENFIA_ZONE_TAX);
+/** Η χρονιά που αλλάζουν η απαλλαγή των μικρών οικισμών και η ασφάλεια: μετά από αυτήν η ερώτηση φεύγει. */
+const CHANGE_YEAR = SMALL.pctFrom!.year;
 
 // Οι ερωτήσεις τροφοδοτούν ΚΑΙ την ορατή λίστα ΚΑΙ το δομημένο σχήμα — μία πηγή.
 // Θέλουν τη χρονιά: οι ημερομηνίες των δόσεων είναι του εκκαθαριστικού της.
 const faqFor = (year: number): GuideFaqItem[] => [
+  ...(year <= CHANGE_YEAR ? [{
+    q: `Τι αλλάζει στον ΕΝΦΙΑ ${CHANGE_YEAR};`,
+    a: `Οι συντελεστές μένουν ίδιοι. Η κύρια κατοικία σε οικισμό ${settlementPopulationCriteria(SMALL.populationFrom!.population)}, με αξία έως ${feWhole(SMALL.maxHomeValue!)}, `
+     + 'απαλλάσσεται πλήρως (άρθρο 15 ν. 5355/2026, ΦΕΚ Α΄ 188/2026). Χρειάζεται φορολογική κατοικία στην Ελλάδα. Στην Αττική ισχύει μόνο στην Περιφερειακή Ενότητα Νήσων. '
+     + `Για τη μείωση ασφαλισμένης κατοικίας η ασφάλεια πρέπει να καλύπτει ${feWhole(ENFIA_INSURED_PER_SQM.after)} ανά τ.μ.`,
+  }] : []),
+  {
+    q: `Πούλησα ή αγόρασα σπίτι. Ποιος πληρώνει τον ΕΝΦΙΑ ${year};`,
+    a: `Όποιος είχε το ακίνητο την 1η Ιανουαρίου ${year}, για όλη τη χρονιά. Αν το πουλήσεις αργότερα μέσα στο ${year}, ο φόρος της χρονιάς μένει σε σένα. `
+     + `Αν το συμβόλαιο έγινε το ${year - 1}, τον πληρώνει ο αγοραστής, ακόμη κι αν η μεταγραφή έγινε μετά (άρθρο 8 παρ. 4 ν. 5219/2025).`,
+  },
   {
     q: 'Ο ΕΝΦΙΑ εξαρτάται από το εισόδημα;',
     // ΤΟ ΑΠΟΛΥΤΟ «ΟΧΙ» ΔΙΑΨΕΥΔΟΤΑΝ ΣΤΗΝ ΕΝΟΤΗΤΑ 4 (20/10/2026): η μείωση του
@@ -406,7 +419,7 @@ export default function Page() {
         {/* 4. Απαλλαγές */}
         <H2 {...S.relief} />
         <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Ασφαλισμένη κατοικία (σεισμός, πυρκαγιά, πλημμύρα):`}</strong>{` μείωση ${pct(INSURANCE.pct)} για αξία κατοικίας έως ${feWhole(INS_OVER.above)} ή ${pct(INS_OVER.pct)} πάνω από αυτό, για ασφάλιση όλου του προηγούμενου έτους. Για 3 έως 11 μήνες δίνεται αναλογικά. Θέλει νέα αίτηση κάθε χρόνο στο myPROPERTY της ΑΑΔΕ. Για τον ΕΝΦΙΑ ${ENFIA_INSURED_PER_SQM.throughYear + 1} έλεγξε το συμβόλαιό σου: σπίτι 100 τ.μ. πρέπει να είναι ασφαλισμένο για τουλάχιστον ${feWhole(100 * ENFIA_INSURED_PER_SQM.after)}. Οι ${feWhole(100 * ENFIA_INSURED_PER_SQM.before)}, που αρκούσαν ως το ${ENFIA_INSURED_PER_SQM.throughYear}, δεν φτάνουν πια.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{`Ασφαλισμένη κατοικία (σεισμός, πυρκαγιά, πλημμύρα):`}</strong>{` μείωση ${pct(INSURANCE.pct)} για αξία κατοικίας έως ${feWhole(INS_OVER.above)} ή ${pct(INS_OVER.pct)} πάνω από αυτό, για ασφάλιση όλου του προηγούμενου έτους. Για 3 έως 11 μήνες δίνεται αναλογικά. Θέλει νέα αίτηση κάθε χρόνο στο myPROPERTY της ΑΑΔΕ. Για τον ΕΝΦΙΑ ${ENFIA_INSURED_PER_SQM.throughYear + 1} μετρά η ασφάλεια που είχες το ${ENFIA_INSURED_PER_SQM.throughYear}: σπίτι 100 τ.μ. έπρεπε να είναι ασφαλισμένο για τουλάχιστον ${feWhole(100 * ENFIA_INSURED_PER_SQM.after)}. Ασφάλεια που ξεκινά μέσα στο ${ENFIA_INSURED_PER_SQM.throughYear + 1} μετρά για τον ΕΝΦΙΑ ${ENFIA_INSURED_PER_SQM.throughYear + 2}. Οι ${feWhole(100 * ENFIA_INSURED_PER_SQM.before)}, που αρκούσαν ως τον ΕΝΦΙΑ ${ENFIA_INSURED_PER_SQM.throughYear}, δεν φτάνουν πια.`}</li>
           {/* ΕΛΕΙΠΕ, ΕΝΩ Ο ΥΠΟΛΟΓΙΣΜΟΣ ΤΗΝ ΕΦΑΡΜΟΖΕΙ. Οδηγός για το πώς μικραίνει
               ο ΕΝΦΙΑ, χωρίς τη μείωση χαμηλού εισοδήματος. Το ποσοστό έρχεται από
               το ENFIA_REDUCTIONS, τα όρια από τα πεδία της ίδιας γραμμής. */}

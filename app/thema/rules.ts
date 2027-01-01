@@ -12,7 +12,7 @@
 //
 // Χωρίς React: το διαβάζουν σελίδες διακομιστή και δοκιμές.
 // ═══════════════════════════════════════════════════════════════════════════
-import { REGULATED, regulated, type Regulated } from '@/lib/legal/validity';
+import { REGULATED, lastRead, regulated, type Regulated } from '@/lib/legal/validity';
 import { sourceName } from '@/lib/facts/taxLimits';
 
 export interface RuleRow {
@@ -24,8 +24,10 @@ export interface RuleRow {
   source: string;
   /** Πότε τον κοίταξε άνθρωπος (ISO), ή `null`. */
   checkedAt: string | null;
-  /** Πότε τον διάβασε μόνο εργαλείο (ISO), όταν δεν τον έχει δει άνθρωπος. */
+  /** Πότε τον διάβασε εργαλείο (ISO). */
   toolReadAt: string | null;
+  /** Η τελευταία ημέρα που διαβάστηκε η πηγή (ISO). */
+  lastRead: string | null;
 }
 
 /**
@@ -46,7 +48,7 @@ export function ruleSource(url: string): string {
 
 const row = (r: Regulated): RuleRow => ({
   id: r.id, label: r.label, href: r.source, source: ruleSource(r.source),
-  checkedAt: r.checkedAt, toolReadAt: r.toolReadAt ?? null,
+  checkedAt: r.checkedAt, toolReadAt: r.toolReadAt ?? null, lastRead: lastRead(r),
 });
 
 /** Οι κανόνες μιας σελίδας, με τη σειρά που τους δίνει. Άγνωστο id σπάει το χτίσιμο (`regulated`). */

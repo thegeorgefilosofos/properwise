@@ -20,6 +20,14 @@
 // Το χρώμα έρχεται από την κλάση του κελιού του ονόματος (color_blue κ.λπ.).
 // Τίποτα δεν ερμηνεύεται εδώ· το διαβάζει το lib/energy/raaey.ts.
 //
+// ΔΙΑΘΕΣΙΜΟ Ή ΟΧΙ: ΤΟ ΠΕΔΙΟ ΤΗΣ ΓΡΑΜΜΗΣ, ΟΧΙ ΟΙ ΠΑΡΑΤΗΡΗΣΕΙΣ (01/01/2027). Κάθε
+// <tr> γράφει data-emporika-diathesimo="1" ή "0" και η ίδια η σελίδα δείχνει από
+// προεπιλογή μόνο τα «1». Εδώ διαβαζόταν μόνο η φράση «μη εμπορικά διαθέσιμο» των
+// παρατηρήσεων, που λείπει από τις περισσότερες γραμμές: 94 από τα 124 οικιακά της
+// σύγκρισης δεν πωλούνταν και τα 14 πρώτα ήταν όλα αποσυρμένα.
+//
+// Η σελίδα ανοίγει στον τρέχοντα μήνα. Για άλλον: ?rae_year[]=2026&rae_month[]=12.
+//
 // Γράφει το data/raaey/energycost-<μήνας>.json (κάθε γραμμή, κάθε κελί) και το
 // lib/energy/raaeyLatest.json (το αντίγραφο της εφαρμογής). Ο κατάλογος το
 // διαβάζει ΠΑΝΩ από τον πίνακα και την αριθμομηχανή, ΜΟΝΟ για γραμμές που
@@ -74,7 +82,9 @@ for (const [sheet, meta] of Object.entries(SHEETS)) {
     const v = tds.map(t => cell(t[2]));
     const colour = /color_(blue|green|yellow)/.exec(tds[3][1])?.[1];
     if (!colour) throw new Error(`${sheet} «${v[3]}»: χωρίς χρώμα`);
-    const r = { row: rows.length + 1, ...Object.fromEntries(FIELDS.map((f, i) => [f, v[i]])), colour };
+    const sale = /data-emporika-diathesimo="([01])"/.exec(m[1])?.[1];
+    if (!sale) throw new Error(`${sheet} «${v[3]}»: χωρίς πεδίο διαθεσιμότητας`);
+    const r = { row: rows.length + 1, ...Object.fromEntries(FIELDS.map((f, i) => [f, v[i]])), colour, onSale: Number(sale) };
     // Η σελίδα γράφει το απόστροφο με ανάποδη κάθετο («Oct\'26»), όπως και η αριθμομηχανή.
     r.name = r.name.replace(/\\'/g, '\'');
     if (`${r.year}-${r.month.padStart(2, '0')}` !== month) throw new Error(`${sheet} «${r.name}»: άλλος μήνας ${r.year}-${r.month}`);
@@ -97,7 +107,7 @@ const app = {
   urls: Object.fromEntries(Object.entries(out.sheets).map(([k, v]) => [k, v.url])),
   columns: KEEP,
   gasNotes: Object.fromEntries(Object.entries(out.sheets).filter(([k]) => k.startsWith('gas-')).flatMap(([k, v]) => v.rows.filter(r => r.notes).map(r => [`${k}:${r.row}`, r.notes]))),
-  rows: Object.fromEntries(Object.entries(out.sheets).map(([k, v]) => [k, v.rows.map(r => [...KEEP.map(f => r[f]), /μη εμπορικά διαθέσιμο/i.test(r.notes) ? 1 : 0])])),
+  rows: Object.fromEntries(Object.entries(out.sheets).map(([k, v]) => [k, v.rows.map(r => [...KEEP.map(f => r[f]), r.onSale ? 0 : 1])])),
 };
 const json = `{\n${Object.entries(app).map(([k, v]) => k === 'rows'
   ? ` "rows": {\n${Object.entries(v).map(([s, rs]) => `  ${JSON.stringify(s)}: [\n${rs.map(r => `   ${JSON.stringify(r)}`).join(',\n')}\n  ]`).join(',\n')}\n }`

@@ -22,7 +22,7 @@ import {
   SPITI_MOU_LEGAL, spitiMou3InterestLine,
 } from '@/lib/loans/recommend';
 import {
-  SPITI_MOU_3_KYA, SPITI_MOU_3_TERMS, SPITI_MOU_3_OPENING, SPITI_MOU_3_CALL, spitiMou3Line, spitiMou3IncomeLimit, spitiMou3MaxSqm,
+  SPITI_MOU_3_KYA, SPITI_MOU_3_CERTIFICATE, SPITI_MOU_3_TERMS, SPITI_MOU_3_OPENING, SPITI_MOU_3_CALL, spitiMou3Line, spitiMou3IncomeLimit, spitiMou3MaxSqm,
 } from '@/lib/loans/spitiMou3';
 import { DSTI_LIMIT, BOG_LIMITS_LAW } from '@/lib/loans/dstiLimit';
 import { programDateLabel } from '@/lib/loans/programStatus';
@@ -34,7 +34,7 @@ export const NAME_2 = 'Σπίτι μου ΙΙ';
 /** Οι τρεις στήλες του πίνακα, με τη σειρά τους. */
 export const PROGRAM_NAMES = [SPITI_MOU_1.name, NAME_2, SPITI_MOU_3.name] as const;
 
-export type CellKind = 'official' | 'none' | 'notfound';
+export type CellKind = 'official' | 'none';
 /** `ref`: το άρθρο της ΚΥΑ, μόνο στη στήλη του ΙΙΙ. */
 export type Cell = { text: string; kind: CellKind; ref?: string };
 export type CompareRow = { label: string; cells: readonly [Cell, Cell, Cell] };
@@ -42,7 +42,6 @@ export type CompareRow = { label: string; cells: readonly [Cell, Cell, Cell] };
 const off = (text: string): Cell => ({ text, kind: 'official' });
 /** Κελί του ΙΙΙ: επίσημο, με το άρθρο της ΚΥΑ. */
 const kya = (text: string, ref: string): Cell => ({ text, kind: 'official', ref });
-const NOT_FOUND: Cell = { text: 'Δεν βρέθηκε σε επίσημη πηγή', kind: 'notfound' };
 
 /** Μερίδιο 0–1 ως ποσοστό του νόμου: 0.75 → «75%». */
 const share = (x: number) => fpRate(x * 100);
@@ -77,7 +76,7 @@ export const COMPARISON: readonly CompareRow[] = [
     kya(`Έως ${feWhole(K.incomeMarriedBase.value)}, συν ${feWhole(K.incomeMarriedPerChild.value)} ανά παιδί`, K.incomeMarriedBase.ref),
   ] },
   { label: 'Εισόδημα, μονογονεϊκή οικογένεια', cells: [
-    NOT_FOUND,
+    off(`Έως ${feWhole(P1.incomeSingleParentBase)}, συν ${feWhole(P1.incomePerChild)} ανά παιδί πέρα από το πρώτο`),
     off(`Έως ${feWhole(P2.incomeSingleParentBase)}, συν ${feWhole(P2.incomePerChild)} ανά παιδί πέρα από το πρώτο`),
     kya(`Έως ${feWhole(K.incomeSingleParentBase.value)}, συν ${feWhole(K.incomeSingleParentPerChild.value)} ανά παιδί πέρα από το πρώτο`, K.incomeSingleParentBase.ref),
   ] },
@@ -170,7 +169,7 @@ export function pendingLines(): string[] {
     `Η συμμετοχή των τραπεζών. Η ΕΑΤ δημοσίευσε την πρόσκληση στις ${grDate(SPITI_MOU_3_CALL.publishedOn)} και οι τράπεζες καταθέτουν προτάσεις έως τις ${grDate(SPITI_MOU_3_CALL.banksBy)}. Μετά θα φανεί ποιες συμμετέχουν (άρθρο 4 παρ. 3 και 4).`,
     `Η ανακοίνωση της έναρξης των αιτήσεων, στο hdb.gr και στις σελίδες των τραπεζών (${SPITI_MOU_3_OPENING.ref}). Στις ${grDate(SPITI_MOU_3_OPENING.readOn)} δεν είχε γίνει.`,
     'Το ανώτατο επιτόκιο που θα δηλώσει κάθε τράπεζα για το δικό της μέρος του δανείου, που η ΕΑΤ θα δημοσιεύσει (άρθρο 4 παρ. 1.11). Είναι όρος της τράπεζας, όχι της ΚΥΑ.',
-    'Η βεβαίωση επιλεξιμότητας στο gov.gr, που συνοδεύει την αίτηση (άρθρο 5 παρ. 1 περ. ζ΄).',
+    `Το άνοιγμα της εφαρμογής στο gov.gr για τη βεβαίωση επιλεξιμότητας. Η διαδικασία ορίστηκε με την ${SPITI_MOU_3_CERTIFICATE.label}· η εφαρμογή λειτουργεί όσο γίνονται υπαγωγές (άρθρο 8 παρ. 1).`,
   ];
 }
 
@@ -192,7 +191,8 @@ export function nowSteps(): Step[] {
       + `Για αιτήσεις μέσα στο 2027 η ηλικία σημαίνει γέννηση από ${bornBetween(2027).from} έως ${bornBetween(2027).to}. Για άγαμο το ανώτατο εισόδημα είναι ${feWhole(spitiMou3IncomeLimit('single'))}, για ζευγάρι με δύο παιδιά ${feWhole(spitiMou3IncomeLimit('married', 2))}.` },
     { title: 'Δήλωσε ενδιαφέρον σε τράπεζα', body: spitiMou3InterestLine() },
     { title: 'Ετοίμασε τα έγγραφα', body: 'Μετρά η σειρά, άρα όποιος τα έχει έτοιμα πριν από την έναρξη κερδίζει χρόνο. Χρειάζονται ταυτότητα, πιστοποιητικό οικογενειακής κατάστασης έκδοσης έως ενός μήνα, Ε1 του τελευταίου έτους ή της τριετίας '
-      + 'και Ε9 ή εκτύπωση του Περιουσιολογίου της ΑΑΔΕ. Για το ακίνητο χρειάζονται οικοδομική άδεια και Ηλεκτρονική Ταυτότητα Κτιρίου (άρθρο 5 παρ. 1).' },
+      + 'και Ε9 ή εκτύπωση του Περιουσιολογίου της ΑΑΔΕ. Για το ακίνητο χρειάζονται οικοδομική άδεια και Ηλεκτρονική Ταυτότητα Κτιρίου (άρθρο 5 παρ. 1). '
+      + `Για τη βεβαίωση στο gov.gr δήλωσε από τώρα το κινητό σου στο Εθνικό Μητρώο Επικοινωνίας και διόρθωσε λάθη σε οικογενειακή κατάσταση και Ε9. Χωρίς δηλωμένο κινητό η αίτηση για τη βεβαίωση δεν υποβάλλεται (ΚΥΑ ${SPITI_MOU_3_CERTIFICATE.number}, άρθρο 4 παρ. 1 και άρθρο 6 παρ. 4).` },
     { title: 'Υπολόγισε τη δόση που αντέχει το εισόδημά σου', body: dstiLine() },
     { title: 'Υπόγραψε προσύμφωνο μόνο αφού ελεγχθεί το ακίνητο', body: 'Η υπαγωγή γίνεται για συγκεκριμένο ακίνητο, μετά την προέγκριση. Αν το ακίνητο δεν καλύπτει τα κριτήρια, η αίτηση απορρίπτεται.' },
   ];
@@ -217,6 +217,13 @@ export function faq(): FaqItem[] {
       a: `Όσοι συμπληρώνουν ${K.ageMin.value} έως ${K.ageMax.value} ετών έως 31/12 του έτους της αίτησης (για ζευγάρι αρκεί ο ένας), `
         + `με φορολογητέο εισόδημα από ${feWhole(K.incomeMin.value)} ως το όριο της οικογενειακής τους κατάστασης `
         + `και χωρίς κατάλληλη κατοικία. Το ακίνητο είναι πρώτη κατοικία έως ${feWhole(K.maxPropertyValue.value)} (${SPITI_MOU_3_KYA.label}, άρθρα 3 και 4).`,
+    },
+    {
+      q: 'Πώς βγάζω τη βεβαίωση επιλεξιμότητας για το Σπίτι μου 3;',
+      a: 'Από το gov.gr, με κωδικούς Taxisnet ή e-banking και κωδικό μίας χρήσης στο κινητό που έχεις δηλώσει στο Εθνικό Μητρώο Επικοινωνίας. '
+        + `Η εφαρμογή λειτουργεί μόνο όσο γίνονται υπαγωγές· έως τις ${grDate(SPITI_MOU_3_OPENING.readOn)} η έναρξη δεν είχε ανακοινωθεί. `
+        + `Η βεβαίωση δεν σημαίνει έγκριση δανείου. Για ζευγάρι χρειάζεται η συναίνεση του συζύγου (ΚΥΑ ${SPITI_MOU_3_CERTIFICATE.number}, άρθρα 1, 4, 6 και 8).`,
+      link: { href: SPITI_MOU_3_CERTIFICATE.url, label: 'Η ΚΥΑ της βεβαίωσης στο ΦΕΚ' },
     },
     {
       q: `Πόσο δάνειο δίνει το «${P3.name}»;`,

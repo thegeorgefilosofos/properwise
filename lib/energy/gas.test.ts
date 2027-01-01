@@ -12,7 +12,7 @@
 // Δεν είναι ταυτολογία: το `raaey100` δεν βγαίνει από τα άλλα δύο πεδία, μπαίνει
 // από τον πίνακα ως τρίτη ανεξάρτητη μέτρηση.
 import { readFileSync } from 'node:fs';
-import { GAS_PROVIDERS, GAS_VERIFIED, GAS_LABEL, GAS_MAX_AGE_DAYS, GAS_MONTH_GEN, GAS_PROVIDER_SOURCES, FAE_PRICES_2026_10, NETWORK_OPERATORS, gasSourceLine } from './gas';
+import { GAS_PROVIDERS, GAS_VERIFIED, GAS_LABEL, GAS_MAX_AGE_DAYS, GAS_MONTH_GEN, GAS_PROVIDER_SOURCES, NETWORK_OPERATORS, gasSourceLine } from './gas';
 import { RAAEY_READ_AT } from './raaeyCatalogue';
 import { PRICE_FACTS, asOfDate } from '@/lib/facts/prices';
 
@@ -84,7 +84,7 @@ const all = GAS_PROVIDERS.flatMap(p => p.tariffs.map(t => ({ ...t, provider: p.l
 // τη μετρήσει και να την πει.
 {
   // ΜΠΟΡΕΙ ΝΑ ΜΗΝ ΥΠΑΡΧΕΙ ΚΑΜΙΑ. Τον Νοέμβριο 2026 ο τιμοκατάλογος της ΦΑΕ ήταν
-  // του Οκτωβρίου και το `providerPrice` έφυγε (gas.ts, `FAE_PRICES_2026_10`).
+  // του Οκτωβρίου και το `providerPrice` έφυγε· από τον Δεκέμβριο τη δίνει η ΡΑΑΕΥ.
   // Οι κανόνες πιο κάτω ισχύουν για όσες υπάρχουν.
   const own = all.filter(t => t.providerPrice);
   eq('τιμή παρόχου μόνο σε γραμμή όπου η ΡΑΑΕΥ δεν έχει τιμή',
@@ -142,27 +142,9 @@ const all = GAS_PROVIDERS.flatMap(p => p.tariffs.map(t => ({ ...t, provider: p.l
     eq('χωρίς τιμή παρόχου, η γραμμή όλου του καταλόγου είναι η γραμμή του πίνακα', line, `Τελευταία ενημέρωση: ${asOfDate(RAAEY_READ_AT)}. Πηγή: ${PRICE_FACTS.gas.source}`);
   }
 
-  // Για το «Πλήρες Extra» δεν βρέθηκε τιμή Οκτωβρίου στο ίδιο έγγραφο: μένει στον
-  // Αύγουστο, εκτός σειράς και η σημείωση το λέει μη επαληθευμένο.
-  const extra = all.find(t => t.id === 'fae_extra');
-  eq('«Πλήρες Extra»: Αύγουστος, χωρίς τιμή παρόχου, άγνωστο στη ΡΑΑΕΥ',
-    [extra?.priceMonth, extra?.providerPrice, extra?.raaeyUnknown], ['Αυγούστου 2026', undefined, true]);
-  ok('«Πλήρες Extra»: η σημείωση το λέει μη επαληθευμένο', /μη επαληθευμένη/.test(extra?.desc ?? ''));
-  // Ο ΜΗΝΑΣ ΤΗΣ ΣΗΜΕΙΩΣΗΣ ΕΙΝΑΙ ΤΟΥ ΕΓΓΡΑΦΟΥ ΚΑΙ ΤΟ ΕΓΓΡΑΦΟ ΕΙΝΑΙ ΤΟΥ ΜΗΝΑ ΤΟΥ
-  // ΠΙΝΑΚΑ. Με πίνακα της ΡΑΑΕΥ άλλου μήνα ο έλεγχος κοκκινίζει και ζητά νέα
-  // ανάγνωση του τιμοκαταλόγου, αντί η σημείωση να μιλά για παλιό μήνα.
-  // Τιμοκατάλογος άλλου μήνα: καμία τιμή του δεν μετρά ως τιμή παρόχου και
-  // καμία σημείωση δεν μιλά γι' αυτόν ως τρέχοντα.
-  if (FAE_PRICES_2026_10.month === GAS_MONTH_GEN) {
-    ok('«Πλήρες Extra»: η σημείωση λέει τον μήνα και την ημέρα ανάγνωσης του εγγράφου',
-      (extra?.desc ?? '').includes(`Στον τιμοκατάλογο ${GAS_MONTH_GEN} του παρόχου (ανάγνωση ${asOfDate(FAE_PRICES_2026_10.readAt)}) δεν βρέθηκε`));
-  } else {
-    eq('ο τιμοκατάλογος του παρόχου είναι άλλου μήνα: καμία τιμή του ως τιμή παρόχου',
-      own.filter(t => t.providerPrice!.url === FAE_PRICES_2026_10.url).map(t => t.id), []);
-    eq('και οι τιμές του γράφουν τον μήνα του εγγράφου, εκτός σειράς',
-      all.filter(t => t.id === 'fae_pliris' || t.id === 'fae_kouzina').map(t => [t.priceMonth, t.raaeyUnknown]),
-      [[FAE_PRICES_2026_10.month, true], [FAE_PRICES_2026_10.month, true]]);
-  }
+  // Η ΡΑΑΕΥ έχει πια τιμή και για τα τέσσερα της ΦΑΕ: τιμή του μήνα, όχι παλιά.
+  eq('τα τέσσερα της ΦΑΕ έχουν τιμή του μήνα του πίνακα',
+    all.filter(t => t.id.startsWith('fae_') && (t.priceMonth !== GAS_MONTH_GEN || t.raaeyUnknown || t.raaey100 != null)).map(t => t.id), []);
   const MONTHS_GEN = /(Ιανουαρίου|Φεβρουαρίου|Μαρτίου|Απριλίου|Μαΐου|Ιουνίου|Ιουλίου|Αυγούστου|Σεπτεμβρίου|Οκτωβρίου|Νοεμβρίου|Δεκεμβρίου) \d{4}/gu;
   eq('σημείωση της ΦΑΕ που λέει μήνα λέει τον μήνα του πίνακα',
     all.filter(t => t.id.startsWith('fae_')).flatMap(t => [...(t.desc ?? '').matchAll(MONTHS_GEN)].map(m => m[0]).filter(m => m !== GAS_MONTH_GEN).map(m => `${t.id}: ${m}`)), []);
