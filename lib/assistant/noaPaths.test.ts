@@ -27,6 +27,8 @@ const PATHS: readonly [string, string][] = [
   ['Το ακίνητο καταχωρήθηκε', `${C}E9Onboard.tsx`],
   ['Γράψε τον ΕΝΦΙΑ', `${C}E9Onboard.tsx`],
   ['Σάρωσε λογαριασμό', `${C}E9Onboard.tsx`],
+  ['Όλα τα στοιχεία', `${C}E9Onboard.tsx`],
+  ['Αλλαγή στοιχείων', `${C}DocumentScan.tsx`],
   ['Έχεις τα ακίνητα σε Excel; Ανέβασέ το', `${C}BulkImportCard.tsx`],
   ['Συμπλήρωση από το μισθωτήριο', `${C}NewTenantQuick.tsx`],
   ['Όρισε λογαριασμό είσπραξης', `${C}RentBankPanel.tsx`],
