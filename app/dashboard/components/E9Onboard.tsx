@@ -15,7 +15,7 @@
 //      Η πρώτη απάντηση συμπληρώνει όσα δεν έχουν ακόμη (`pickAndFill`) και
 //      φαίνεται επιλεγμένη πάνω τους, οπότε όταν όλα κάνουν το ίδιο αρκεί ένα
 //      πάτημα. ΤΙΠΟΤΑ ΔΕΝ ΓΡΑΦΕΤΑΙ ΠΡΙΝ ΑΠΟ ΤΟ «Συνέχεια».
-//   3. «Το ακίνητο μπήκε»: η επόμενη προθεσμία και το πολύ τρία βήματα, ΟΛΑ
+//   3. «Το ακίνητο καταχωρήθηκε»: η επόμενη προθεσμία και το πολύ τρία βήματα, ΟΛΑ
 //      ΠΡΟΑΙΡΕΤΙΚΑ (lib/onboarding/firstLook.ts). Κανένας αριθμός με το χέρι.
 //      01/01/2027, απόφαση ιδιοκτήτη: όποιος θέλει μόνο να δει το ακίνητό του
 //      προσπερνά τα πάντα με το μπλε κουμπί. Χωρίς αρίθμηση, γιατί δεν είναι σειρά.
@@ -54,6 +54,7 @@ import { firstLook, type FirstAction } from '@/lib/onboarding/firstLook';
 import * as propertyStore from '@/lib/data/properties';
 import { enfiaLastYearAnnual } from '@/lib/billing/enfia';
 import { MyaadeSteps, MYAADE_CSS } from './MyaadeSteps';
+import { NoaOrb } from './NoaOrb';
 import EnfiaFromInstalment from './EnfiaFromInstalment';
 import { CustomSelect, InfoDot, NumberInput, TextInput } from './UIComponents';
 import { FLOORS } from '@/lib/property/floors';
@@ -361,7 +362,7 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
     const goOf: Record<FirstAction, FirstGo> = { stays: 'stays', tenant: 'tenant', enfia: 'edit-enfia', scan: 'scan' };
     return shell({}, (
       <div className="e9o-stack">
-        {head(W ? W.addedTitle(shown.length) : shown.length === 1 ? 'Το ακίνητο μπήκε' : 'Τα ακίνητα μπήκαν', undefined, true)}
+        {head(W ? W.addedTitle(shown.length) : shown.length === 1 ? 'Το ακίνητο καταχωρήθηκε' : 'Τα ακίνητα καταχωρήθηκαν', undefined, true)}
         {/* ΜΟΝΟ Ο,ΤΙ ΞΕΡΟΥΜΕ: πλακίδιο «ΕΝΦΙΑ, χωρίς ποσό» έμοιαζε με κάτι που έλειπε. Ο ΕΝΦΙΑ
             παίρνει πλακίδιο όταν αποκτήσει ποσό. */}
         <div className="e9o-tiles" data-n={(look.enfia.amount !== null ? 1 : 0) + (dl ? 1 : 0)}>
@@ -381,7 +382,8 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
           )}
         </div>
         <section className="e9o-acts" aria-labelledby={`${inputId}-opt`}>
-          <h2 id={`${inputId}-opt`} className="e9o-opt">{W ? W.optional : 'Προαιρετικά, όποτε θέλεις'}</h2>
+          {/* Η ΣΦΑΙΡΑ ΤΗΣ ΝΟΑΣ, ΟΧΙ ΓΡΑΜΜΑ ΣΕ ΚΥΚΛΟ (01/01/2027, απόφαση ιδιοκτήτη): είναι το σήμα της. */}
+          <h2 id={`${inputId}-opt`} className="e9o-opt"><NoaOrb size={32} />{W ? W.optional : 'Προαιρετικά, όποτε θέλεις'}</h2>
           <ul className="e9o-list">
             {look.actions.map(a => {
               const Ico = ACTION_ICON[a.key];
@@ -725,7 +727,7 @@ const E9O_CSS = `
 
 /* 3. Η πρώτη ματιά. */
 .e9o-acts{display:flex;flex-direction:column;gap:12px}
-.e9o-opt{margin:0;text-align:center;font-size:14px;line-height:1.4;font-weight:500;color:var(--text-secondary)}
+.e9o-opt{margin:0;display:flex;align-items:center;justify-content:center;gap:12px;font-size:16px;line-height:1.4;font-weight:600;letter-spacing:-.01em;color:var(--text-primary)}
 .e9o-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .e9o-tiles[data-n="1"]{grid-template-columns:minmax(0,1fr)}
 .e9o-tile{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:16px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW};min-width:0}
@@ -800,8 +802,10 @@ const E9O_CSS = `
   .e9o[data-full="true"][data-art="true"] .e9o-foot{grid-column:2;padding-bottom:32px}
   .e9o[data-full="true"][data-step="look"] .e9o-body{padding-bottom:16px}
 }
+@media (max-width:420px){.e9o[data-step="look"] .e9o-title{font-size:28px;letter-spacing:-.035em}}
 @media (max-width:359px){
   .e9o-title{font-size:26px}
+  .e9o[data-step="look"] .e9o-title{font-size:22px}
   .e9o-lead{font-size:15px;letter-spacing:-.01em}
   .e9o-row{gap:12px}
   .e9o-seg[data-two]>button{font-size:14px;letter-spacing:-.01em;padding:0 4px;white-space:nowrap}

@@ -268,7 +268,7 @@ const TASKS = [
 // 6 οθόνες ως την Επισκόπηση («Διάλεξε PDF ή φωτογραφία», αρχείο, «Το νοικιάζω»
 // δύο φορές, ένα ακίνητο τη φορά, «Συνέχεια», μετά «Έτοιμα.»). Τώρα 4 σε 3.
 const firstLookShown = async ({ page, writes }) => (await writes()).some(w => /^(insert|upsert):user_properties$/.test(w))
-  && await page.getByRole('heading', { name: /^(Το ακίνητο μπήκε|Τα ακίνητα μπήκαν)$/ }).waitFor({ timeout: 5000 }).then(() => true);
+  && await page.getByRole('heading', { name: /^(Το ακίνητο καταχωρήθηκε|Τα ακίνητα καταχωρήθηκαν)$/ }).waitFor({ timeout: 5000 }).then(() => true);
 const FIRST_RUN = async ({ page, tap, pick }) => {
   // Από 26/12/2026 η πρώτη οθόνη έχει δύο ισότιμες κάρτες· η κάρτα του εγγράφου ανοίγει την
   // επιλογή αρχείου με το ίδιο πάτημα, όσα πατήματα είχε και το «Διάλεξε αρχείο».
