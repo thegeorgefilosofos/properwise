@@ -1,6 +1,6 @@
 // Τεστ για τα τέσσερα της αρχικής του ιδιοκτήτη: ΕΝΦΙΑ, φόρος ενοικίων, ενοίκια, λογιστής.
 // Τα ποσά των παραδειγμάτων είναι είσοδοι· ό,τι ελέγχεται είναι το πώς διαβάζονται.
-import { ownerFour, ownerFourText, leaseMonthsIn, ownShareLine } from './ownerFour'
+import { ownerFour, ownerFourText, rentCells, leaseMonthsIn, ownShareLine } from './ownerFour'
 import { fe, grDate } from '../core/format'
 
 let passed = 0, failed = 0
@@ -42,6 +42,10 @@ const own = ownerFour({ ...base, let: false, received: 0, expected: 0, rentTax: 
 ok('ιδιοχρησία: φόρος ενοικίων μηδέν', own.tax.amount === 0)
 ok('ιδιοχρησία: τα ενοίκια δεν έχουν ποσό', own.rent.amount === null && own.rent.kind === 'none')
 ok('ιδιοχρησία: καμία μπάρα', own.rent.share === null)
+ok('ιδιοχρησία: χωρίς κελιά ενοικίων', !rentCells(own))
+ok('νοικιάζεται: με κελιά ενοικίων', rentCells(ownerFour({ ...base, received: 0 })))
+ok('έφυγε ο ενοικιαστής φέτος: τα ενοίκια μένουν', rentCells(ownerFour({ ...base, let: false, received: 1400 })))
+ok('ό,τι δεν διαβάστηκε δεν κρύβεται', rentCells(ownerFour({ ...base, let: false, received: 0, rentTax: 0, unread: true })))
 
 // ── Βραχυχρόνια ────────────────────────────────────────────────────────────
 const str = ownerFour({ ...base, shortTerm: true, received: 6680, expected: 0 })

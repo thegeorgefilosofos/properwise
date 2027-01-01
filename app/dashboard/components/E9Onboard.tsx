@@ -15,10 +15,11 @@
 //      Η πρώτη απάντηση συμπληρώνει όσα δεν έχουν ακόμη (`pickAndFill`) και
 //      φαίνεται επιλεγμένη πάνω τους, οπότε όταν όλα κάνουν το ίδιο αρκεί ένα
 //      πάτημα. ΤΙΠΟΤΑ ΔΕΝ ΓΡΑΦΕΤΑΙ ΠΡΙΝ ΑΠΟ ΤΟ «Συνέχεια».
-//   3. «Τα ακίνητά σου»: ΕΝΦΙΑ, επόμενη προθεσμία και το πολύ τρία πρώτα βήματα
-//      (lib/onboarding/firstLook.ts). Κανένας αριθμός με το χέρι. Ενα από τα
-//      βήματα είναι η σύνδεση myDATA, όταν είναι ανοιχτή· ανοίγει εδώ, κάτω από
-//      τη λίστα και δεν κρατά κανέναν: «Άνοιξε τον πίνακά σου» είναι πάντα εκεί.
+//   3. «Το ακίνητο καταχωρήθηκε»: η επόμενη προθεσμία και το πολύ τρία βήματα, ΟΛΑ
+//      ΠΡΟΑΙΡΕΤΙΚΑ (lib/onboarding/firstLook.ts). Κανένας αριθμός με το χέρι.
+//      01/01/2027, απόφαση ιδιοκτήτη: όποιος θέλει μόνο να δει το ακίνητό του
+//      προσπερνά τα πάντα με το μπλε κουμπί. Χωρίς αρίθμηση, γιατί δεν είναι σειρά.
+//      Ο ΕΝΦΙΑ γράφεται επιτόπου, όλος ο χρόνος ή μία δόση (EnfiaFromInstalment).
 //
 // ΜΕΤΡΗΜΕΝΟ (e2e-tria-klik, δουλειά «first», δύο ακίνητα): πριν 5 πατήματα και
 // 4+N οθόνες (καλωσόρισμα, ανάγνωση, ένα ακίνητο τη φορά, «Έτοιμα.», Επισκόπηση).
@@ -32,10 +33,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import E9Facade, { E9_FACADE_CSS, hasFloor } from './E9Facade';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import dynamic from 'next/dynamic';
 import { createClient } from '@/lib/supabase/client';
 import { T, TT, Btn, IconBtn, RuntimeImg, lockScroll } from '@/components/Theme';
-import { Building2, Camera, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDashed, FileText, Lock, MapPin, Upload } from 'lucide-react';
+import { Building2, CalendarDays, Camera, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDashed, FileText, Lock, MapPin, ReceiptText, Upload, UserPlus } from 'lucide-react';
 import { notifyError } from '@/components/Toast';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { useLocale } from '@/lib/i18n/useLocale';
@@ -51,18 +51,17 @@ import { fe } from '@/lib/core/format';
 import { athensToday } from '@/lib/core/time';
 import { track, firstValueProps, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { firstLook, type FirstAction } from '@/lib/onboarding/firstLook';
-import { MYDATA_ON } from '@/lib/mydata/flag';
-import { ASSISTANT_INITIAL, ASSISTANT_NAME } from '@/lib/assistant/identity';
+import * as propertyStore from '@/lib/data/properties';
+import { enfiaLastYearAnnual } from '@/lib/billing/enfia';
 import { MyaadeSteps, MYAADE_CSS } from './MyaadeSteps';
+import { NoaOrb } from './NoaOrb';
+import EnfiaFromInstalment from './EnfiaFromInstalment';
 import { CustomSelect, InfoDot, NumberInput, TextInput } from './UIComponents';
 import { FLOORS } from '@/lib/property/floors';
 import { floor as floorOf } from '@/lib/sheetImport/values';
 import { PROPERTY_TYPES, PROPERTY_TYPE_LABELS, type PropertyType } from '@/lib/property/types';
 import type { Failure, ReadStage } from './myaadeRead';
 import type { MyAadeImport } from '@/lib/myaade/types';
-
-// Η σύνδεση myDATA κατεβαίνει μόνο όταν ανοίξει και μόνο με τη σημαία.
-const MydataConnect = MYDATA_ON ? dynamic(() => import('./MydataConnect'), { ssr: false }) : null;
 
 /** Η απάντηση στο «Τι γίνεται με αυτό σήμερα;». */
 // «Βραχυχρόνια», όχι όνομα πλατφόρμας (26/12/2026): ονόματα τρίτων δεν γράφονται στη διεπαφή
@@ -77,9 +76,9 @@ const ACTION_EL: Record<FirstAction, string> = {
   tenant: 'Πρόσθεσε ενοικιαστή',
   stays: 'Φέρε τις διαμονές',
   enfia: 'Γράψε τον ΕΝΦΙΑ',
-  mydata: 'Σύνδεσε το myDATA',
-  scan: 'Σάρωσε έναν λογαριασμό',
+  scan: 'Σάρωσε λογαριασμό',
 };
+const ACTION_ICON = { tenant: UserPlus, stays: CalendarDays, enfia: ReceiptText, scan: Camera } as const;
 
 /** Το κενό ανάμεσα σε δύο τσεκαρίσματα της ανάγνωσης. */
 const TICK_MS = 180;
@@ -90,6 +89,8 @@ type FileView = { name: string; size: number; photo: boolean; url: string | null
 export type FirstGo = 'tenant' | 'stays' | 'edit-enfia' | 'scan';
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+/** Η φόρμα που άνοιξε φαίνεται ολόκληρη: στα 320 έμενε πίσω από την κάτω ζώνη. */
+const nearTop = (el: HTMLElement | null) => { if (el) requestAnimationFrame(() => el.closest('li')?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })); };
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 /** «84 KB», «1,2 MB»: με κόμμα, όπως κάθε αριθμός της εφαρμογής. */
 const fileSize = (b: number) => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
@@ -128,7 +129,13 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
   const [picks, setPicks] = useState<OnboardPicks>({});
   const [filledNote, setFilledNote] = useState(false);
   const [drag, setDrag] = useState(false);
-  const [mydataOpen, setMydataOpen] = useState(false);
+  // Ο ΕΝΦΙΑ της τρίτης οθόνης: ανοιχτή φόρμα, με ποιον τρόπο, τι γράφτηκε ως τώρα, τι αποθηκεύτηκε.
+  const [enfiaOpen, setEnfiaOpen] = useState(false);
+  const [enfiaBy, setEnfiaBy] = useState<'year' | 'one'>('year');
+  const [enfiaYear, setEnfiaYear] = useState('');
+  const [enfiaOne, setEnfiaOne] = useState(0);
+  const [enfiaBusy, setEnfiaBusy] = useState(false);
+  const [enfiaSaved, setEnfiaSaved] = useState<number | null>(null);
   // Η διεύθυνση του πρώτου δρόμου (`manualDraft`). `null` όσο το πεδίο δεν έχει ανοίξει.
   const [addr, setAddr] = useState<string | null>(null);
   // Ποιος από τους δύο ισότιμους δρόμους είναι ανοιχτός στην πρώτη οθόνη· `null`: δύο κάρτες.
@@ -291,6 +298,16 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
     void onDone(firstId.current, go);
   };
 
+  const enfiaDraft = enfiaBy === 'one' ? enfiaOne : enfiaLastYearAnnual({ annual: enfiaYear });
+  const saveEnfia = async () => {
+    if (!firstId.current || !(enfiaDraft > 0) || enfiaBusy) return;
+    setEnfiaBusy(true);
+    const { error } = await propertyStore.update(supabase, firstId.current, { enfia: enfiaDraft }, userId);
+    setEnfiaBusy(false);
+    if (error) { notifyError(W ? W.enfiaFailed : 'Ο ΕΝΦΙΑ δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
+    setEnfiaSaved(enfiaDraft); setEnfiaOpen(false);
+  };
+
   const input = (
     <input id={inputId} type="file" accept={MYAADE_ACCEPT} className="sr-only" tabIndex={-1}
       aria-label={W ? W.fileLabel : 'Λογαριασμός ρεύματος, μισθωτήριο ή Ε9, σε PDF ή φωτογραφία'}
@@ -336,22 +353,26 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
   // ── 3. Η πρώτη ματιά ──────────────────────────────────────────────────────
   if (step === 'look') {
     const statuses = shown.map(d => picks[d.key]).filter((s): s is OnboardChoice => !!s);
-    const enfiaTotal = doc?.kind === 'enfia_act' && doc.total && doc.total > 0 ? doc.total : null;
-    const look = firstLook({ statuses, enfiaTotal, mydata: !!MydataConnect, today: athensToday() });
-    const k = look.actions.length;
+    const fromAct = doc?.kind === 'enfia_act' && doc.total && doc.total > 0 ? doc.total : null;
+    const look = firstLook({ statuses, enfiaTotal: fromAct ?? enfiaSaved, today: athensToday() });
     const dl = look.deadline;
-    const goOf: Record<FirstAction, FirstGo | null> = { stays: 'stays', tenant: 'tenant', enfia: 'edit-enfia', scan: 'scan', mydata: null };
+    // ΜΕ ΕΝΑ ΑΚΙΝΗΤΟ ΓΡΑΦΕΤΑΙ ΕΔΩ. Με περισσότερα ανοίγει ο οδηγός του πρώτου: η δόση της τράπεζας
+    // είναι για όλα μαζί και εδώ θα γραφόταν ολόκληρη σε ένα.
+    const inline = shown.length === 1;
+    const goOf: Record<FirstAction, FirstGo> = { stays: 'stays', tenant: 'tenant', enfia: 'edit-enfia', scan: 'scan' };
     return shell({}, (
       <div className="e9o-stack">
-        {head(W ? W.addedTitle(shown.length) : shown.length === 1 ? 'Το ακίνητο μπήκε' : 'Τα ακίνητα μπήκαν', undefined, true)}
-        <div className="e9o-tiles">
-          <div className="e9o-tile">
-            <span className="e9o-tile-l">{W ? W.enfiaLabel(look.enfia.year) : `ΕΝΦΙΑ ${look.enfia.year}`}</span>
-            <span className="e9o-tile-v" data-muted={look.enfia.amount === null && !look.enfia.next ? 'true' : undefined}>
-              {look.enfia.amount !== null ? fe(look.enfia.amount) : look.enfia.next ?? (W ? W.enfiaNone : 'Χωρίς ποσό')}
-            </span>
-            <span className="e9o-tile-s">{look.enfia.amount !== null ? (W ? W.enfiaFromAct : 'Από την πράξη') : look.enfia.next ? (W ? W.enfiaNoAmount : 'Χωρίς ποσό ακόμη') : (W ? W.enfiaAdd : 'Δεν γράφτηκε ακόμη')}</span>
-          </div>
+        {head(W ? W.addedTitle(shown.length) : shown.length === 1 ? 'Το ακίνητο καταχωρήθηκε' : 'Τα ακίνητα καταχωρήθηκαν', undefined, true)}
+        {/* ΜΟΝΟ Ο,ΤΙ ΞΕΡΟΥΜΕ: πλακίδιο «ΕΝΦΙΑ, χωρίς ποσό» έμοιαζε με κάτι που έλειπε. Ο ΕΝΦΙΑ
+            παίρνει πλακίδιο όταν αποκτήσει ποσό. */}
+        <div className="e9o-tiles" data-n={(look.enfia.amount !== null ? 1 : 0) + (dl ? 1 : 0)}>
+          {look.enfia.amount !== null && (
+            <div className="e9o-tile">
+              <span className="e9o-tile-l">{W ? W.enfiaLabel(look.enfia.year) : `ΕΝΦΙΑ ${look.enfia.year}`}</span>
+              <span className="e9o-tile-v">{fe(look.enfia.amount)}</span>
+              <span className="e9o-tile-s">{fromAct !== null ? (W ? W.enfiaFromAct : 'Από την πράξη') : (W ? W.enfiaYear : 'Για όλο τον χρόνο')}</span>
+            </div>
+          )}
           {dl && (
             <div className="e9o-tile">
               <span className="e9o-tile-l">{dl.ob.confidence === 'statutory' ? (W ? W.inDays(dl.days).toUpperCase() : inDaysEl(dl.days)) : W ? W.deadlineLabel : 'ΠΡΟΘΕΣΜΙΑ'}</span>
@@ -360,38 +381,46 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
             </div>
           )}
         </div>
-        <div className="e9o-stack e9o-acts">
-          {/* Η ΝΟΑ ΩΣ ΕΠΙΠΕΔΟΣ ΚΥΚΛΟΣ, ΟΧΙ ΓΥΑΛΙΝΗ ΣΦΑΙΡΑ: το βάρος της σελίδας μένει ίδιο. Η φράση της
-              είναι ο τίτλος της λίστας (29/12/2026): πριν υπήρχε και «Τα πρώτα βήματα» από κάτω. */}
-          <p className="e9o-noa" role="status">
-            <span className="e9o-noa-dot" aria-hidden>{ASSISTANT_INITIAL}</span>
-            <span className="sr-only">{E ? E.noaName : ASSISTANT_NAME}: </span>
-            <strong>{W ? W.noaSay(k) : `Βρήκα ${k}\u00a0${plural(k, 'βήμα', 'βήματα')} για να ξεκινήσεις`}</strong>
-          </p>
-          <ol className="e9o-list" aria-label={W ? W.firstSteps : 'Τα πρώτα βήματα'}>
-            {look.actions.map((a, i) => {
-              const t = W ? W.actions[a.key] : ACTION_EL[a.key];
-              const go = goOf[a.key];
-              const open = a.key === 'mydata' && mydataOpen;
+        <section className="e9o-acts" aria-labelledby={`${inputId}-opt`}>
+          {/* Η ΣΦΑΙΡΑ ΤΗΣ ΝΟΑΣ, ΟΧΙ ΓΡΑΜΜΑ ΣΕ ΚΥΚΛΟ (01/01/2027, απόφαση ιδιοκτήτη): είναι το σήμα της. */}
+          <h2 id={`${inputId}-opt`} className="e9o-opt"><NoaOrb size={32} />{W ? W.optional : 'Προαιρετικά, όποτε θέλεις'}</h2>
+          <ul className="e9o-list">
+            {look.actions.map(a => {
+              const Ico = ACTION_ICON[a.key];
+              const here = a.key === 'enfia' && inline;
+              const open = here && enfiaOpen;
               return (
                 <li key={a.key}>
-                  <button type="button" className="e9o-row" onClick={() => (go ? finish(go) : setMydataOpen(o => !o))}
-                    aria-expanded={a.key === 'mydata' ? open : undefined}>
-                    <span className="e9o-row-n" aria-hidden>{i + 1}</span>
-                    <span className="e9o-row-t"><span className="e9o-row-h">{t}</span></span>
+                  <button type="button" className="e9o-row" onClick={() => (here ? setEnfiaOpen(o => !o) : finish(goOf[a.key]))} aria-expanded={here ? open : undefined}>
+                    <span className="e9o-row-i" aria-hidden><Ico size={20} strokeWidth={1.75} /></span>
+                    <span className="e9o-row-t"><span className="e9o-row-h">{W ? W.actions[a.key] : ACTION_EL[a.key]}</span></span>
                     <ChevronRight size={18} strokeWidth={2} aria-hidden className="e9o-row-c" data-open={open ? 'true' : undefined} />
                   </button>
-                  {open && MydataConnect && (
-                    <div className="e9o-mydata" ref={el => { if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })); }}><MydataConnect userId={userId} quick /></div>
+                  {open && (
+                    <form className="e9o-enfia" ref={nearTop} onSubmit={e => { e.preventDefault(); void saveEnfia(); }}>
+                      <div role="group" aria-label={W ? W.enfiaHow : 'Ποιο ποσό ξέρεις'} className="e9o-seg" data-two="true">
+                        {(['year', 'one'] as const).map(k => (
+                          <button key={k} type="button" aria-pressed={enfiaBy === k} onClick={() => setEnfiaBy(k)}>{W ? W.enfiaBy[k] : k === 'year' ? 'Όλο τον χρόνο' : 'Μία δόση'}</button>
+                        ))}
+                      </div>
+                      {enfiaBy === 'year'
+                        ? <NumberInput label={W ? W.enfiaAmount : 'Ποσό για όλο τον χρόνο'} value={enfiaYear} onChange={setEnfiaYear} suffix="€" />
+                        : <EnfiaFromInstalment onAnnual={setEnfiaOne} />}
+                      <button type="button" className="e9o-later" onClick={() => setEnfiaOpen(false)}>{W ? W.enfiaSkip : 'Δεν το έχω τώρα'}</button>
+                    </form>
                   )}
                 </li>
               );
             })}
-          </ol>
-        </div>
+          </ul>
+        </section>
       </div>
-    ), (
-      <Btn variant="primary" field onClick={() => finish()}>{W ? W.openBoard : 'Άνοιξε τον πίνακα'}</Btn>
+    ), enfiaOpen ? (
+      // ΕΝΑ ΜΠΛΕ ΚΟΥΜΠΙ: όσο γράφεται ο ΕΝΦΙΑ είναι η αποθήκευσή του. Με το «Δες το ακίνητό σου»
+      // δίπλα της, όποιος πατούσε το μπλε έχανε το ποσό που μόλις έγραψε.
+      <Btn variant="primary" field onClick={() => void saveEnfia()} disabled={!(enfiaDraft > 0) || enfiaBusy}>{enfiaBusy ? (W ? W.saving : 'Αποθήκευση…') : (W ? W.save : 'Αποθήκευση')}</Btn>
+    ) : (
+      <Btn variant="primary" field onClick={() => finish()}>{W ? W.openBoard(shown.length) : shown.length === 1 ? 'Δες το ακίνητό σου' : 'Δες τα ακίνητά σου'}</Btn>
     ), facade(shown[0]?.address ?? '', floorOf(shown[0]?.floor ?? '') ?? ''));
   }
 
@@ -525,7 +554,7 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
               </div>
               {hasFloor(propType) && (
                 <div className="e9o-type">
-                  <CustomSelect label={W ? W.floorLabel : 'Όροφος'} value={floor} onChange={setFloor} placeholder={W ? W.floorAny : 'Επίλεξε'}
+                  <CustomSelect label={W ? W.floorLabel : 'Όροφος'} value={floor} onChange={setFloor} placeholder={W ? W.floorAny : 'Προαιρετικά'}
                     options={FLOORS.map((v, i) => ({ value: v, label: W ? W.floors[i] : v }))} />
                 </div>
               )}
@@ -662,7 +691,7 @@ const E9O_CSS = `
 @media (hover:hover){.e9o-row:hover{background:color-mix(in srgb,var(--text-primary) 3%,transparent)}}
 .e9o-row-card{border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface)}
 .e9o-row-ico{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border-radius:10px;color:var(--text-secondary);background:var(--bg-elevated);border:1px solid var(--border-subtle)}
-.e9o-row-n{display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border-radius:8px;font-size:14px;font-weight:600;color:var(--text-secondary);background:var(--bg-elevated);border:1px solid var(--border-subtle);font-variant-numeric:tabular-nums}
+.e9o-row-i{display:grid;place-items:center;flex-shrink:0;width:24px;color:var(--text-secondary)}
 .e9o-row-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .e9o-row-h{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--text-primary)}
 .e9o-row-s{font-size:14px;line-height:1.4;color:var(--text-secondary);text-wrap:pretty}
@@ -697,20 +726,19 @@ const E9O_CSS = `
 .e9o-limit .po-btn{--btn-h:44px;--btn-fs:14px;--btn-pad:0 8px;color:var(--accent) !important}
 
 /* 3. Η πρώτη ματιά. */
-.e9o-acts{gap:16px}
-.e9o-noa{margin:0;display:flex;align-items:center;justify-content:center;gap:12px;font-size:16px;letter-spacing:-.01em}
-.e9o-noa strong{font-weight:600}
-.e9o-noa-dot{display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border-radius:999px;font-size:14px;font-weight:700;color:var(--accent-text);background:var(--accent)}
+.e9o-acts{display:flex;flex-direction:column;gap:12px}
+.e9o-opt{margin:0;display:flex;align-items:center;justify-content:center;gap:12px;font-size:16px;line-height:1.4;font-weight:600;letter-spacing:-.01em;color:var(--text-primary)}
 .e9o-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.e9o-tiles[data-n="1"]{grid-template-columns:minmax(0,1fr)}
 .e9o-tile{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:16px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW};min-width:0}
 .e9o-tile-l{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--text-tertiary)}
 .e9o-tile-v{font-family:${T.font.num};font-size:24px;line-height:1.15;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text-primary);overflow-wrap:anywhere}
-.e9o-tile-v[data-muted="true"]{font-family:${T.font.sans};font-size:17px;line-height:27.6px;font-weight:600;color:var(--text-secondary)}
 .e9o-tile-s{font-size:13px;line-height:1.4;color:var(--text-secondary);text-wrap:balance}
 .e9o-list{list-style:none;margin:0;padding:0;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW};overflow:hidden}
 .e9o-list>li+li{border-top:1px solid var(--border-subtle)}
-.e9o-mydata{padding:0 12px 12px}
-.e9o-mydata>section{margin-bottom:0 !important}
+.e9o-list>li{scroll-margin-top:16px}
+.e9o-enfia>.e9o-later{align-self:center;margin:-8px 0 -12px}
+.e9o-enfia{display:flex;flex-direction:column;gap:16px;padding:4px 16px 16px;animation:e9o-rise 240ms ${EXPO} both}
 
 /* Ανάγνωση: το αρχείο του χρήστη. */
 .e9o-thumb{position:relative;display:block;width:168px;height:216px;border-radius:14px;overflow:hidden;background:var(--bg-elevated);border:1px solid var(--border-subtle);box-shadow:${SHADOW}}
@@ -762,6 +790,7 @@ const E9O_CSS = `
   .e9o[data-full="true"] .e9o-seg{background:var(--bg-surface)}
   .e9o-seg{grid-template-columns:repeat(4,minmax(0,1fr))}
   .e9o-seg>button{font-size:14px;padding:0 4px}
+  .e9o-seg[data-two]{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* Από 900: δύο στήλες, το σχέδιο αριστερά στο χαρτί του και η φόρμα δεξιά. */
 @media (min-width:900px){
@@ -773,15 +802,17 @@ const E9O_CSS = `
   .e9o[data-full="true"][data-art="true"] .e9o-foot{grid-column:2;padding-bottom:32px}
   .e9o[data-full="true"][data-step="look"] .e9o-body{padding-bottom:16px}
 }
+@media (max-width:420px){.e9o[data-step="look"] .e9o-title{font-size:28px;letter-spacing:-.035em}}
 @media (max-width:359px){
   .e9o-title{font-size:26px}
+  .e9o[data-step="look"] .e9o-title{font-size:22px}
   .e9o-lead{font-size:15px;letter-spacing:-.01em}
   .e9o-row{gap:12px}
+  .e9o-seg[data-two]>button{font-size:14px;letter-spacing:-.01em;padding:0 4px;white-space:nowrap}
   .e9o-row-h{font-size:15px}
   .e9o-card-n{font-size:15px}
   .e9o-card-h{gap:12px}
   .e9o-ico{width:40px;height:40px}
-  .e9o-noa{font-size:14px}
   .e9o-tiles{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){

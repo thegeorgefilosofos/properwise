@@ -3,7 +3,8 @@
 import BrandMark from '@/components/BrandMark';
 import { T } from '@/components/tokens';
 import { navLabel } from '@/lib/nav/labels';
-import { ASSISTANT_NAME, ASSISTANT_INITIAL } from '@/lib/assistant/identity';
+import { ASSISTANT_NAME } from '@/lib/assistant/identity';
+import { NoaOrb } from './dashboard/components/NoaOrb';
 // ═══════════════════════════════════════════════════════════════════════════
 // Τα τρία «πάνελ προϊόντος» (Σάρωση · Πίνακας · Βοηθός), ΜΙΑ πηγή αλήθειας
 // για το showcase του hero ΚΑΙ το scrollytelling «Πώς δουλεύει». Μαζί τους
@@ -354,7 +355,7 @@ export function PanelAssistant() {
   return (
     <div style={{ maxWidth: 460, margin: '0 auto', textAlign: 'left' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 12, marginBottom: 4, borderBottom: '1px solid var(--border-subtle)' }}>
-        <div style={{ width: 34, height: 34, borderRadius: 10, background: 'var(--accent)', color: 'var(--accent-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 15 }}>{ASSISTANT_INITIAL}</div>
+        <NoaOrb size={36} />
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 14, fontWeight: 700 }}>{ASSISTANT_NAME}</div>
           <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Για τα ακίνητα</div>

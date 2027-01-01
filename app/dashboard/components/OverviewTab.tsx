@@ -109,7 +109,7 @@ import { OWNER_HOME } from './ownerHomeCopy'
 import YearFlow from './YearFlow'
 import { lastYear } from '@/lib/facts/lastYear'
 import type { LeaseSpan } from '@/lib/facts/leaseYear'
-import { ownerFour, ownerFourText, ownShareLine, ownTaxNote } from '@/lib/home/ownerFour'
+import { ownerFour, ownerFourText, rentCells, ownShareLine, ownTaxNote } from '@/lib/home/ownerFour'
 import { yearIncomeShown } from '@/lib/facts/shownRent'
 import { isTabPurchasable } from '@/lib/billing/entitlements'
 import { fe as feMoney, grDate } from '@/lib/core/format'
@@ -1278,7 +1278,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           κάρτες της βραχυχρόνιας μένουν ορατές. Ολα τα άλλα (καθαρό, ταμείο,
           ατζέντα, πρόβλεψη, myDATA, πύλη) ζουν ακέραια στο «Όλη η εικόνα». */}
       {simple && (
-        <OwnerHome title={HC.title(year)} text={fourText} share={four.rent.share} onOpen={openFour}
+        <OwnerHome title={HC.title(year)} text={fourText} rents={rentCells(four)} share={four.rent.share} onOpen={openFour}
           meterLabel={HC.meter}
           meter={<HomeYearReady userId={userId} properties={properties} refreshKey={yearKey} justPaid={justPaid}
             profileType={profileType} legalForm={legalForm} hasLoan={loans.length > 0} onFix={fixReady} currentId={prop.id} attention={false} />}
@@ -1310,7 +1310,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       {simple && startSlot}
       {simple && isShortTerm(prop) && channelSlot}
       {simple && isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} shownAbove={shownAbove} onImported={afterRent} />}
-      <OverviewMore simple={simple} label={HC.more} hint={HC.moreHint}>
+      <OverviewMore simple={simple} label={HC.more} hint={HC.moreHint(rentCells(four))}>
 
 
       {/* ═══ Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ: ΜΙΑ ΛΕΠΤΗ ΓΡΑΜΜΗ ΣΤΗΝ ΚΟΡΥΦΗ (σχέδιο 9) ══════
@@ -1554,7 +1554,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           Κάτω από τον αριθμό έπιανε τη δεύτερη θέση της πρώτης οθόνης, πάνω από
           τις προθεσμίες. Μένει στη ροή, όχι πλωτή: ως πλωτή έπεφτε πάνω στην ατζέντα. */}
       {!simple && <PolicyNotice />}
-      {MydataOverview && <MydataOverview onConnect={() => onNavigate('mydata')} />}
+      {MydataOverview && <MydataOverview onConnect={() => onNavigate('mydata')} ask={profileType === 'professional'} />}
 
       {/* Ο ΧΑΙΡΕΤΙΣΜΟΣ ΤΗΣ ΝΟΑΣ ΠΙΣΩ ΑΠΟ ΤΟ «Ν» (αξιολόγηση «πιο απλό», 29/11/2026).
           «Γεια σου. Ρώτα με για τα 6 ακίνητά σου» και δύο έτοιμες ερωτήσεις, σε

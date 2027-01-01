@@ -248,7 +248,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // ΕΝΑΣ ΜΕΤΡΗΤΗΣ (06/12/2026): ο ίδιος με την αρχική, μέσα στην κεφαλή του
   // φακέλου. Το αρχείο της χρονιάς πάει στο «⋯» του φακέλου. Πριν από κάθε
   // πρόωρη επιστροφή: είναι hooks.
-  const yearReadyState = useYearReady({ userId, year, properties: dossierProps, rent: allRent, docs: readyDocs })
+  const yearReadyState = useYearReady({ userId, year, properties: dossierProps, rent: allRent, docs: readyDocs, business: profileType === 'professional' })
   const yearFile = useYearFile({ userId, year, book, ownerName: dossierExport.ownerName, propName: dossierExport.propName, ready: yearReadyState.ready })
   if(loading || enfiaLoading) return (<><SkeletonKPIs n={1} /><Skeleton h={280} r={14} /></>)
 

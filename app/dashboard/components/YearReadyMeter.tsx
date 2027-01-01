@@ -41,12 +41,14 @@ export interface ReadyCardProperty { id?: string; name: string; status: string; 
  * χρησιμοποιούν η κάρτα της Λογιστικής και η κορυφή της αρχικής
  * (HomeYearReady), ώστε οι δύο να λένε τον ίδιο αριθμό.
  */
-export function useYearReady({ userId, year, properties, rent, docs }: {
+export function useYearReady({ userId, year, properties, rent, docs, business }: {
   userId: string
   year: number
   properties: readonly ReadyCardProperty[]
   rent: readonly ReadyRentRow[]
   docs: readonly { id: string; title: string; done: boolean }[]
+  /** Επαγγελματικό προφίλ. Στον ιδιώτη το myDATA μετρά μόνο αν το σύνδεσε (01/01/2027). */
+  business: boolean
 }): YearReady & { loaded: boolean; failed: boolean } {
   const supabase = useMemo(() => createClient(), [])
   // Τα αγγλικά των βημάτων, ή `null` στα ελληνικά: ίδιος αριθμός, άλλο κείμενο.
@@ -67,11 +69,12 @@ export function useYearReady({ userId, year, properties, rent, docs }: {
       ])
       if (!alive) return
       setExpenses(ex.filter(e => String(e.date || '').slice(0, 4) === String(year)))
-      if (consent) setMydata(consent.error ? undefined : !!consent.data && consent.data.status !== 'forbidden')
+      const on = !!consent?.data && consent.data.status !== 'forbidden'
+      if (consent) setMydata(consent.error || (!on && !business) ? undefined : on)
       setLoaded(true)
     })().catch(() => { if (alive) { setFailed(true); setLoaded(true) } })
     return () => { alive = false }
-  }, [supabase, userId, year])
+  }, [supabase, userId, year, business])
 
   const r = useMemo(() => yearReady({
     year, throughMonth: throughMonthFor(year, athensToday()),

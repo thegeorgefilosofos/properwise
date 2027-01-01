@@ -34,7 +34,7 @@ export const FOCUSABLE =
  */
 const calm = (page) => page.evaluate(async () => {
   const moving = document.getAnimations().filter(a =>
-    a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity);
+    a.timeline === document.timeline && a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity);
   await Promise.race([
     Promise.all(moving.map(a => a.finished.catch(() => {}))),
     new Promise(r => setTimeout(r, 2000)),

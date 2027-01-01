@@ -1103,7 +1103,7 @@ body {
    ίδιο σημείο, χωρίς ενδιάμεσο τόνο). Γράφεται ΜΙΑ φορά εδώ και μετρά στη
    βάση του scripts/guard-gradients.mjs όπως κάθε άλλη· με την ενοποίηση οι
    διαβαθμίσεις του globals.css και του HomeStyles.tsx λιγόστεψαν. */
-:root, [data-mode], :is(.hm-root, .lp-root, .pub-root, .po-tool-page, .auth-pub) {
+:root, [data-mode], .app-content, :is(.hm-root, .lp-root, .pub-root, .po-tool-page, .auth-pub) {
   --grid-line: color-mix(in srgb, var(--text-primary) 7%, transparent);
   --grid-paper: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   --grid-cell: 24px;
@@ -1116,7 +1116,7 @@ body {
    (κολλητή στήλη, απόλυτο κουμπί) την κρατά. Χωρίς `z-index`, άρα χωρίς νέο
    πλαίσιο στοίβαξης: τα μενού μιας κεφαλίδας ανοίγουν πάνω από τη σελίδα. */
 :where(.po-grid > *) { position: relative; }
-.po-grid::before {
+.po-grid::before, .app-content::before, .app-content::after {
   content: ''; position: absolute; inset: var(--grid-inset, 0); height: var(--grid-h, auto);
   pointer-events: none; border-radius: inherit;
   background-image: var(--grid-paper); background-size: var(--grid-cell) var(--grid-cell); background-position: -1px -1px;
@@ -1143,6 +1143,24 @@ body {
 /* Στην κεφαλίδα σελίδας η λωρίδα ανεβαίνει ένα κελί στο κενό πάνω από τον
    τίτλο και τελειώνει στην κάτω ακμή της κεφαλίδας: εκεί αρχίζουν οι αριθμοί. */
 .page-head.po-grid-band { --grid-inset: calc(-1 * var(--grid-cell)) 0 0; --grid-h: auto; }
+/* ΟΛΗ Η ΟΘΟΝΗ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ΠΑΝΩ ΣΤΟ ΧΑΡΤΙ (απόφαση ιδιοκτήτη, 01/01/2027: «να μη
+   φαίνεται απλά μια γκριζάδα, χωρίς να μπερδεύει με την πληροφορία»). Δύο σημεία, όσα
+   δεν έχουν αριθμούς από κάτω τους:
+   1. Η κορυφή, σε όλο το πλάτος, πίσω από τον τίτλο. Σβήνει πριν από τη λίστα.
+   2. Ο άδειος χώρος στο κάτω μέρος, ΜΟΝΟ όταν η σελίδα χωρά ολόκληρη. Μόλις υπάρχει
+      κύλιση το χρονοδιάγραμμα της κύλισης ενεργοποιείται και το μηδενίζει, οπότε δεν
+      περνά ποτέ πίσω από περιεχόμενο. Οπου ο περιηγητής δεν το ξέρει, δεν φαίνεται.
+   Το μελάνι είναι 7% και στα δύο θέματα: πίσω από ολόκληρη οθόνη το 5% χανόταν.
+   Η λωρίδα της κεφαλίδας φεύγει εδώ: δύο πλέγματα δεν πέφτουν στην ίδια γραμμή. */
+.app-content { position: relative; }
+:where(.app-content > *) { position: relative; }
+.app-content::before { --grid-inset: 0 0 auto; --grid-h: 216px; --grid-fade: 85% 100% at 50% 0%; --grid-solid: 10%; }
+.app-content::after { --grid-inset: auto 0 0; --grid-h: min(360px, 50%); --grid-fade: 70% 50% at 50% 50%; --grid-solid: 10%; opacity: 0; }
+.app-content :is(.page-head, .oh).po-grid-band::before { content: none; }
+@supports (animation-timeline: scroll()) {
+  .app-content::after { opacity: 1; animation-name: po-paper-rest; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(nearest); }
+}
+@keyframes po-paper-rest { from, to { opacity: 0; } }
 
 /* ═══ ΕΝΑ ΣΥΣΤΗΜΑ: ΜΙΑ ΓΩΝΙΑ, ΜΙΑ ΣΚΙΑ, ΜΙΑ ΚΙΝΗΣΗ («Πιο απλό, 3», 30/11/2026)
    Κάρτα, μενού, φύλλο και παράθυρο έχουν την ίδια γωνία (`--radius`, ίδια με
@@ -9726,6 +9744,13 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .wiz-disclose svg { margin-left: -6px; }
 @media (hover: hover) { .wiz-disclose:hover { color: var(--text-primary); } }
 .wiz-disclose:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+/* Ο ΕΝΦΙΑ από μία δόση (EnfiaFromInstalment.tsx): δύο πεδία και το ετήσιο από κάτω. */
+.enfia-one-f { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; align-items: end; }
+.enfia-one-r {
+  margin: 12px 0 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 28px;
+  font-size: var(--fs-base); color: var(--text-secondary);
+}
+.enfia-one-r strong { font-size: 20px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-primary); }
 /* Οι υπότιτλοι μέσα στο ανοιχτό «Περισσότερα στοιχεία» (Ακίνητο, Επαφές) και οι
    ομάδες πεδίων (Στοιχεία ΠΕΑ, Πάροχοι): μικρά, ημίβαρα, 24 πάνω (το κενό 16 του
    πλέγματος και 8) και 8 κάτω (κριτική σχεδίασης r6). */
@@ -12022,6 +12047,7 @@ main :is(td, th, dt, figcaption, label, h1, h2, h3, h4) { text-wrap: balance; }
 .oh-h { margin: 0; font-size: var(--ds-fs-head); font-weight: 600; line-height: 1.4; color: var(--text-primary); }
 .oh-actions { display: flex; align-items: center; gap: var(--ds-s1); flex: none; }
 .oh-cells { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: var(--ds-hair); }
+.oh-cells[data-one] { grid-template-columns: minmax(0, 1fr); }
 .oh-cell { min-width: 0; }
 .oh-cell + .oh-cell { border-left: var(--ds-hair); }
 .oh-hit {
