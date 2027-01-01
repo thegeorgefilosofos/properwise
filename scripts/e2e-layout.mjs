@@ -868,7 +868,7 @@ const PROBE = () => {
 // δείκτης φόρτωσης, δεν περιμένονται), με ταβάνι ενός δευτερολέπτου.
 const settle = (p) => p.evaluate(() => Promise.race([
   Promise.all(document.getAnimations()
-    .filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity)
+    .filter(a => a.timeline === document.timeline && a.effect && a.effect.getComputedTiming().iterations !== Infinity)
     .map(a => a.finished.catch(() => {}))),
   new Promise(r => setTimeout(r, 1000)),
 ])).catch(() => {})

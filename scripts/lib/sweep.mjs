@@ -79,6 +79,11 @@ export async function pool(items, fn, { floor = 1 } = {}) {
  * ο έλεγχός του το λέει — η αναμονή δεν κρύβει τίποτα, μόνο δεν μετρά
  * τη μέση μιας κίνησης.
  *
+ * ΜΟΝΟ ΟΣΑ ΤΡΕΧΟΥΝ ΜΕ ΤΟΝ ΧΡΟΝΟ (01/01/2027): κίνηση δεμένη στην κύλιση
+ * (`animation-timeline: scroll()`, το πλέγμα στο τέλος της .app-content) είναι
+ * πάντα «running» και δεν τελειώνει ποτέ. Κάθε μέτρηση έτρωγε ολόκληρο το
+ * ταβάνι και τέσσερις δουλειές του CI κόπηκαν στα 40 λεπτά (#940).
+ *
  * @param {any} page
  * @param {{timeout?:number, quiet?:number}} [o]
  * @returns {Promise<boolean>} true αν ησύχασε πριν από το ταβάνι
@@ -89,7 +94,7 @@ export const settled = (page, { timeout = 4000, quiet = 120 } = {}) =>
     const col = () => document.querySelector('.app-content') || document.scrollingElement || document.documentElement
     const sig = () => { const c = col(); return c ? `${c.scrollHeight}:${c.clientHeight}:${document.documentElement.scrollHeight}` : '' }
     const moving = () => document.getAnimations().filter(a =>
-      a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity)
+      a.timeline === document.timeline && a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity)
     let last = sig(), since = performance.now(), frames = 0
     const tick = async () => {
       const now = performance.now()
@@ -139,7 +144,7 @@ export const still = (page, { timeout = 5000, quiet = 150 } = {}) =>
     mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true })
     const done = (v) => { mo.disconnect(); resolve(v) }
     const moving = () => document.getAnimations().some(a =>
-      a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity)
+      a.timeline === document.timeline && a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity)
     const tick = () => {
       const now = performance.now()
       if (now >= deadline) return done(false)
