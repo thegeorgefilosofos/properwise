@@ -1676,7 +1676,18 @@ input::placeholder, textarea::placeholder { color: var(--text-tertiary); opacity
 .scan-done .scan-done-who { margin-top: 4px; font-size: 16px; color: var(--text-secondary); }
 .scan-done .scan-read { margin-top: 24px; }
 .scan-done-act { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
-@media (max-width: 480px) { .scan-done-act > button { flex: 1 1 0; } }
+@media (max-width: 480px) { .scan-done-act > button { flex: 1 1 0; white-space: nowrap; } }
+/* Πού μπήκε: όλοι οι προορισμοί σε μία ευθεία, με ίσα κενά. Στον υπολογιστή δίπλα στην
+   ετικέτα, στο τηλέφωνο κάτω από αυτήν και από άκρη σε άκρη. */
+.scan-read > div[data-places] { gap: 24px; }
+.scan-read > div[data-places] dt { margin-right: auto; }
+.scan-read > div[data-places] dd { white-space: nowrap; }
+@media (max-width: 480px) {
+  .scan-read > div[data-places] { flex-wrap: wrap; gap: 6px 0; }
+  .scan-read > div[data-places] dt { flex: 0 0 100%; }
+  .scan-read > div[data-places] dd { font-size: 14px; }
+}
+@media (max-width: 340px) { .scan-read > div[data-places] dd { font-size: 11px; } }
 .scan-read > div[data-main] dd { font-size: 22px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
 .scan-filebar { display: flex; align-items: center; gap: 12px; min-width: 0; }
 @media (min-width: 821px) {

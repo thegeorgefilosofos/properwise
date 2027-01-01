@@ -608,11 +608,14 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
     const facts: [string, string][] = [
       ...(many ? [[W ? W.property : 'Ακίνητο', targetName] as [string, string]] : []),
       ...(edited.doc_type === 'bill' && edited.due_date ? [[W ? W.due : 'Λήξη πληρωμής', fd(edited.due_date)] as [string, string]] : []),
-      [W ? W.savedIn : 'Το βρίσκεις', savedInfo.join(', ')],
     ];
+    // ΟΙ ΠΡΟΟΡΙΣΜΟΙ ΣΕ ΜΙΑ ΕΥΘΕΙΑ (απόφαση ιδιοκτήτη, 01/01/2027): έπεφταν τρεις και ένας.
+    // Η σειρά είναι της σημασίας, όπως τους γράφει η καταχώρηση: πρώτα αυτό που πληρώνεις.
+    const folder = navLabel('documents');
+    const places = savedInfo.map(t => (t === folder && savedInfo.length > 1 ? folder.split(' ')[0] : t));
     const bulk = offersBulk(kind?.value, file, sniffOutcome) && onBulkImport;
-    const next = bulk ? { label: W ? W.bulkAll : 'Καταχώρησε όλα τα ακίνητα', go: () => bulk(file) }
-      : kind?.value === 'e2' && onOpenAccounting ? { label: W && S ? W.openIn(S.nav.accounting) : `Άνοιγμα στη ${navLabel('accounting')}`, go: onOpenAccounting }
+    const next = bulk ? { label: W ? W.bulkAll : 'Καταχώρησε όλα', go: () => bulk(file) }
+      : kind?.value === 'e2' && onOpenAccounting ? { label: W && S ? W.openIn(S.nav.accounting) : `Στη ${navLabel('accounting')}`, go: onOpenAccounting }
       : onClose ? { label: W ? W.finish : 'Τέλος', go: onClose } : null;
     return (
       <div className="scan-done">
@@ -637,6 +640,10 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
               </dd>
             </div>
           )}
+          <div data-places={places.length > 1 || undefined}>
+            <dt>{W ? W.savedIn : 'Το βρίσκεις'}</dt>
+            {places.map(t => <dd key={t}>{t}</dd>)}
+          </div>
         </dl>
         {(contactState === 'error' || contactState === 'dpa') && (
           <p role="alert" style={{ ...TT.caption, color: 'var(--warning)', margin: `${T.sp.sm}px 0 0` }}>
