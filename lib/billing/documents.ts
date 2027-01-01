@@ -1802,16 +1802,3 @@ export function docTargets(
   if (hasFile && plan.archive) out.push(FOLDER);
   return out.filter((t, i) => out.indexOf(t) === i);
 }
-
-// Σύντομη περίληψη για την οθόνη επιβεβαίωσης.
-export function docSummaryLine(doc: ScannedDoc): string {
-  const parts: string[] = [];
-  if (doc.provider) parts.push(doc.provider);
-  else if (doc.tenant_name) parts.push(doc.tenant_name);
-  else if (doc.title) parts.push(doc.title);
-  if (doc.amount) parts.push(fe(doc.amount));
-  else if (doc.monthly_rent) parts.push(`${fe(doc.monthly_rent)}/μήνα`);
-  else if (doc.premium) parts.push(fe(doc.premium));
-  else if (doc.property_amount) parts.push(fe(doc.property_amount));
-  return parts.join(' — ') || (kindOf(doc)?.short ?? DOC_TYPE_LABELS[doc.doc_type]);
-}

@@ -17,10 +17,10 @@ import * as contacts from '@/lib/data/contacts';
 import { BankLinkTile } from './BankLink';
 import BudgetImport from './BudgetImport';
 import { bankLinkState } from '@/lib/bank/link';
-import { T, TT, fe, fn, fixedCols, RuntimeImg, Btn, IconBtn, InfoBanner, Skeleton, LinkBtn } from '@/components/Theme';
+import { T, TT, fe, fn, fd, fixedCols, RuntimeImg, Btn, IconBtn, InfoBanner, Skeleton, LinkBtn } from '@/components/Theme';
 import { CustomSelect, DatePicker, TextInput, NumberInput, Textarea, LabelDot, Toggle } from './UIComponents';
 import {
-  validateDoc, docSummaryLine, kindOf, applyKind, docForm, docTargets, fieldOptions, fieldValue, withField,
+  validateDoc, kindOf, applyKind, docForm, docTargets, fieldOptions, fieldValue, withField,
   withPropertyLine, isDocumentary, billCategoryLabel, archiveCategoryFor, compactRow,
   lineUnset, planDocSave, LINE_NONE, KIND_OPTIONS, DOC_FIELD_LABELS, SCAN_MAX_LINES, type ScannedDoc, type DocField, type Choice,
 } from '@/lib/billing/documents';
@@ -95,6 +95,8 @@ interface Props {
    * πάτημα αντί να τον περιγράφει.
    */
   onOpenAccounting?: () => void;
+  /** Κλείνει το παράθυρο: το «Τέλος» μετά την καταχώρηση. */
+  onClose?: () => void;
   /**
    * Ανοίγει τη μαζική καταχώρηση με το ίδιο αρχείο (`null`: χωρίς αρχείο, με
    * τη δική της ζώνη). Το Ε9 και το εκκαθαριστικό ΕΝΦΙΑ έχουν συχνά πολλά
@@ -219,7 +221,7 @@ const DocIcon = ({ size }: { size: number }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
 );
 
-export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyChange, onDirtyChange, onManual, onOpenAccounting, onBulkImport, initialFile, initialSniff = false, properties }: Props) {
+export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyChange, onDirtyChange, onManual, onOpenAccounting, onClose, onBulkImport, initialFile, initialSniff = false, properties }: Props) {
   const supabase = createClient();
   // Τα αγγλικά της σάρωσης, ή `null` στα ελληνικά (lib/i18n/appEn.tsx). Τα
   // πεδία του εγγράφου ακολουθούν το ελληνικό χαρτί σε αυτή τη φάση.
@@ -322,10 +324,12 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
   // Οι απαντήσεις ως τώρα. Η επόμενη ερώτηση ΔΕΝ σβήνει την προηγούμενη
   // απάντηση: «ούτως ή άλλως» και μετά «αυτόν τον λογαριασμό» στέλνονται μαζί.
   const [answers, setAnswers] = useState<CommitAnswers>({});
+  /** «Αλλαγή στοιχείων»: η φόρμα ανοιχτή ενώ όλα διαβάστηκαν (βλ. `readOnly`). */
+  const [editing, setEditing] = useState(false);
   // Πρόταση αποθήκευσης του εκδότη (προμηθευτή/επαγγελματία) στις Επαφές, μετά τη
   // σάρωση λογαριασμού/απόδειξης. Ποτέ αυτόματα — μόνο με ρητή επιβεβαίωση χρήστη.
   const [contactState, setContactState] =
-    useState<'cta' | 'saving' | 'saved' | 'exists' | 'error' | 'dpa' | 'dismissed'>('cta');
+    useState<'cta' | 'saving' | 'saved' | 'exists' | 'error' | 'dpa'>('cta');
 
   // ΟΙ ΚΑΡΤΕΣ ΕΡΩΤΗΣΗΣ ΕΜΦΑΝΙΖΟΝΤΑΙ ΚΑΤΩ ΑΠΟ ΤΗ ΦΟΡΜΑ, όπου ο χρήστης που μόλις
   // πάτησε «Καταχώρηση» δεν κοιτάζει. Ερχονται στο οπτικό πεδίο και η εστίαση
@@ -385,7 +389,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
     }
     // προεπισκόπηση-blob: δείχνει το αρχείο και το ανοίγει σε νέα καρτέλα, δεν κατεβάζει.
     setFile(f); setFileUrl(URL.createObjectURL(f)); setEdited(null); setError(''); setAsk(null); setDuplicate(''); setAnswers({});
-    setTypeTouched(false); setArchiveCat(null); setKeepCopy(false); setKeepFailed(false); setSniffOutcome(outcome); setStep('review');
+    setTypeTouched(false); setEditing(false); setArchiveCat(null); setKeepCopy(false); setKeepFailed(false); setSniffOutcome(outcome); setStep('review');
     // Η ΑΝΑΓΝΩΣΗ γίνεται από τη ΜΙΑ μηχανή σάρωσης (scanDoc.ts) — καμία δεύτερη
     // υλοποίηση prompt/parse εδώ. Ό,τι διορθώσουμε εκεί, διορθώνεται παντού.
     setScanning(true);
@@ -440,6 +444,28 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
     invalid.includes(k) || (k === 'period_to' && invalid.includes('period_from')) ? 'invalid'
     : v.blocking.includes(k) || (k === 'line' && !!edited && lineUnset(edited)) ? 'missing' : undefined;
   const pending = !!ask || !!duplicate;
+  // ΟΤΑΝ ΔΙΑΒΑΣΤΗΚΑΝ ΟΛΑ, Ο ΧΡΗΣΤΗΣ ΔΙΑΒΑΖΕΙ, ΔΕΝ ΣΥΜΠΛΗΡΩΝΕΙ (01/01/2027). Ο λογαριασμός
+  // άνοιγε δώδεκα πεδία φόρμας και το «Καταχώρηση» έμοιαζε με το τέλος μιας δουλειάς. Τώρα
+  // όλα όσα θα γραφτούν φαίνονται σε μία λίστα και η φόρμα ανοίγει με «Αλλαγή στοιχείων».
+  // Μόνο για λογαριασμό και απόδειξη, μόνο όταν τίποτα δεν λείπει, δεν είναι άκυρο και ο
+  // τύπος είναι σίγουρος. Αλλιώς η φόρμα ανοίγει όπως πριν, στο πεδίο που θέλει προσοχή.
+  const readOnly = !!edited && !editing && !typeTouched && !error && !customCount
+    && (edited.doc_type === 'bill' || edited.doc_type === 'payment')
+    && !v.blocking.length && !invalid.length && !(edited.confidence != null && edited.confidence < TYPE_UNSURE_BELOW);
+  const readRows: { key: string; label: string; value: string; missing?: boolean }[] = !readOnly || !edited ? [] : [
+    ...fields.flatMap(f => {
+      const key = String(f.key), raw = fieldValue(edited, f);
+      // Η περίοδος είναι ένα πράγμα: μία γραμμή, όχι «από» και «έως».
+      if (key === 'period_to' && edited.period_from) return [];
+      if (key === 'period_from' && raw && edited.period_to) return [{ key, label: W ? W.period : 'Περίοδος', value: `${fd(raw)} ${W ? W.to : 'έως'} ${fd(edited.period_to)}` }];
+      if (!raw) return v.recommended.includes(key) && key !== 'provider_afm' ? [{ key, label: f.label, value: W ? W.notRead : 'Δεν διαβάστηκε', missing: true }] : [];
+      const value = f.input === 'money' ? fe(Number(raw)) : f.input === 'date' ? fd(raw)
+        : f.input === 'select' ? fieldOptions(f, edited, today).find(o => o.value === raw)?.label ?? raw
+        : f.suffix ? `${raw.replace('.', ',')}\u00a0${f.suffix}` : raw;
+      return [{ key, label: f.label, value }];
+    }),
+    ...(edited.notes?.trim() ? [{ key: 'notes', label: W ? W.notes : 'Σημειώσεις', value: edited.notes.trim() }] : []),
+  ];
   const canSave = v.blocking.length === 0 && !pending;
   const reason = pending ? 'Απάντησε στην ερώτηση παραπάνω'
     : v.blocking.length ? `${v.blocking.length > 1 ? 'Λείπουν' : 'Λείπει'}: ${v.blocking.map(label).join(', ')}`
@@ -566,118 +592,63 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
     setKeepCopy(false); setKeepFailed(false); setSniffOutcome(null);
     setStep('upload'); setFile(null); setFileUrl(''); setEdited(null);
     setSaving(false); setError(''); setSavedInfo([]); setFailedInfo([]); setArchiveCat(null);
-    setContactState('cta'); setAsk(null); setDuplicate(''); setAnswers({}); setTypeTouched(false);
+    setContactState('cta'); setEditing(false); setAsk(null); setDuplicate(''); setAnswers({}); setTypeTouched(false);
   };
 
   // ── Οθόνη επιτυχίας ─────────────────────────────────────────────────────────
   if (step === 'done' && edited) {
+    // ═══ Η ΚΑΤΑΧΩΡΗΣΗ ΩΣ ΕΓΓΡΑΦΗ, ΟΧΙ ΩΣ ΓΙΟΡΤΗ (01/01/2027, απόφαση ιδιοκτήτη) ═══════
+    // Η οθόνη είχε πράσινο κύκλο με τικ, τέσσερα χαπάκια, κουτί μέσα σε κουτί, δύο μπλε
+    // κουμπιά και τρεις φορές το όνομα του παρόχου. Τώρα είναι η ίδια η εγγραφή: το ποσό,
+    // ποιανού είναι, πότε λήγει και πού θα τη βρεις. Ολα σε μία αριστερή ακμή.
+    const many = (properties?.length ?? 0) > 1 && !!targetName;
+    const main = edited.amount || edited.monthly_rent || edited.premium || edited.property_amount;
+    const who = (edited.provider || edited.tenant_name || edited.title || kind?.short || '').trim();
+    const supplier = !!userId && (edited.doc_type === 'bill' || edited.doc_type === 'payment') && !!(edited.provider || '').trim();
+    const facts: [string, string][] = [
+      ...(many ? [[W ? W.property : 'Ακίνητο', targetName] as [string, string]] : []),
+      ...(edited.doc_type === 'bill' && edited.due_date ? [[W ? W.due : 'Λήξη πληρωμής', fd(edited.due_date)] as [string, string]] : []),
+      [W ? W.savedIn : 'Το βρίσκεις', savedInfo.join(', ')],
+    ];
+    const bulk = offersBulk(kind?.value, file, sniffOutcome) && onBulkImport;
+    const next = bulk ? { label: W ? W.bulkAll : 'Καταχώρησε όλα τα ακίνητα', go: () => bulk(file) }
+      : kind?.value === 'e2' && onOpenAccounting ? { label: W && S ? W.openIn(S.nav.accounting) : `Άνοιγμα στη ${navLabel('accounting')}`, go: onOpenAccounting }
+      : onClose ? { label: W ? W.finish : 'Τέλος', go: onClose } : null;
     return (
-      <div style={{ textAlign: 'center', padding: '48px 20px', fontFamily: T.font.sans }}>
-        <div style={{ width: 56, height: 56, borderRadius: T.radius.pill, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
-          <svg aria-hidden="true" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="var(--positive)" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5" /></svg>
-        </div>
-        <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6, letterSpacing: '-0.01em' }}>{W ? W.saved : 'Καταχωρήθηκε'}</div>
-        {/* Και ΠΟΥ: με περισσότερα ακίνητα, το όνομα του ακινήτου που διάλεξε. */}
-        <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', marginBottom: T.sp.xl }}>
-          {docSummaryLine(edited)}{targetName && (properties?.length ?? 0) > 1 ? ` · ${targetName}` : ''}
-        </div>
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
-          {savedInfo.map(s => (
-            <span key={s} style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--positive)', background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', borderRadius: T.radius.pill, padding: '4px 12px', fontFamily: T.font.sans }}>{s}</span>
-          ))}
-        </div>
-        {/* ΧΩΡΙΣ «ΟΛΑ ΚΑΛΑ» ΠΑΝΩ ΑΠΟ ΜΙΣΟ ΑΠΟΤΕΛΕΣΜΑ. Αρκούσε να πετύχει ένα
-            βήμα για να γραφτεί αυτή η πρόταση, ενώ ο Φάκελος ή οι δόσεις
-            μπορεί να είχαν αποτύχει χωρίς λέξη. */}
-        {failedInfo.length > 0 ? (
-          <div style={{ maxWidth: 420, margin: `0 auto ${T.sp.xxl}px`, textAlign: 'left' }}>
-            <InfoBanner tone="warning">{failedNotice(failedInfo)}</InfoBanner>
-          </div>
-        ) : (
-          <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginBottom: T.sp.xxl }}>{W ? W.savedSub : 'Ενημερώθηκαν αυτόματα οι σχετικές καρτέλες.'}</div>
-        )}
-
-        {/* Πρόταση αποθήκευσης εκδότη στις Επαφές (μόνο για λογαριασμό/απόδειξη με όνομα
-            προμηθευτή και εφόσον ξέρουμε ποιος χρήστης — αλλιώς σιωπηλά παραλείπεται). */}
-        {(() => {
-          const supplierName = (edited.provider || '').trim();
-          const isInvoiceLike = edited.doc_type === 'bill' || edited.doc_type === 'payment';
-          if (!userId || !isInvoiceLike || !supplierName) return null;
-          const afm = digits(edited.provider_afm || edited.afm);
-
-          if (contactState === 'saved' || contactState === 'exists') {
-            const okSaved = contactState === 'saved';
-            return (
-              <div style={{ maxWidth: 420, margin: '0 auto 22px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '11px 16px' }}>
-                {okSaved && <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--positive)" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5" /></svg>}
-                <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: okSaved ? 'var(--positive)' : 'var(--text-secondary)' }}>
-                  {okSaved ? 'Αποθηκεύτηκε στις Επαφές' : 'Υπάρχει ήδη στις Επαφές'}
-                </span>
-              </div>
-            );
-          }
-          if (contactState === 'dismissed') return null;
-
-          const saving = contactState === 'saving';
-          return (
-            <div style={{ maxWidth: 420, margin: '0 auto 22px', textAlign: 'left', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 18px' }}>
-              <div style={{ fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4, letterSpacing: '-0.01em' }}>
-                Να αποθηκεύσω τον προμηθευτή «{supplierName}» στις Επαφές;
-              </div>
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.45, marginBottom: 12 }}>
-                Θα τον βρίσκεις εύκολα την επόμενη φορά.
-              </div>
-              <div style={{ background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 12px', marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                  <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)' }}>Όνομα</span>
-                  <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontWeight: 600, textAlign: 'right', wordBreak: 'break-word' }}>{supplierName}</span>
-                </div>
-                {afm && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                    <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)' }}>ΑΦΜ</span>
-                    <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{afm}</span>
-                  </div>
-                )}
-              </div>
-              {contactState === 'error' && (
-                <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--warning)', marginBottom: 10 }}>Δεν αποθηκεύτηκε. Δοκίμασε ξανά.</div>
-              )}
-              {contactState === 'dpa' && (
-                <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--warning)', marginBottom: 10 }}>Δεν αποθηκεύτηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.</div>
-              )}
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-start' }}>
-                <Btn variant="primary" onClick={saveContact} disabled={saving}>
-                  {saving ? 'Αποθήκευση…' : 'Αποθήκευση στις Επαφές'}
-                </Btn>
-                <Btn variant="secondary" onClick={() => setContactState('dismissed')} disabled={saving}>
-                  Όχι τώρα
-                </Btn>
-              </div>
+      <div className="scan-done">
+        <p className="scan-done-ok" role="status">
+          <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+          {W ? W.saved : 'Καταχωρήθηκε'}
+        </p>
+        {main ? <p className="scan-done-sum">{fe(main)}{!edited.amount && edited.monthly_rent ? (W ? W.perMonth : '/μήνα') : ''}</p> : null}
+        <p className={main ? 'scan-done-who' : 'scan-done-sum'}>{who}</p>
+        {/* ΧΩΡΙΣ «ΟΛΑ ΚΑΛΑ» ΠΑΝΩ ΑΠΟ ΜΙΣΟ ΑΠΟΤΕΛΕΣΜΑ: ό,τι απέτυχε λέγεται με το όνομά του. */}
+        {failedInfo.length > 0 && <div style={{ marginTop: T.sp.lg }}><InfoBanner tone="warning">{failedNotice(failedInfo)}</InfoBanner></div>}
+        <dl className="scan-read">
+          {facts.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}
+          {/* Ο ΠΑΡΟΧΟΣ ΣΤΙΣ ΕΠΑΦΕΣ: μία γραμμή με την ενέργειά της. Οποιος δεν το θέλει, το προσπερνά. */}
+          {supplier && (
+            <div>
+              <dt>{W ? W.supplier : 'Πάροχος'}</dt>
+              <dd aria-live="polite">
+                {contactState === 'saved' ? (W ? W.contactSaved : 'Μπήκε στις Επαφές')
+                  : contactState === 'exists' ? (W ? W.contactExists : 'Υπάρχει στις Επαφές')
+                  : <LinkBtn onClick={saveContact} disabled={contactState === 'saving'}>{W ? W.contactAdd : 'Κράτησέ τον στις Επαφές'}</LinkBtn>}
+              </dd>
             </div>
-          );
-        })()}
-
-        {/* ΤΟ Ε9 ΚΑΙ Ο ΕΝΦΙΑ ΣΥΝΕΧΙΖΟΥΝ ΣΤΗ ΜΑΖΙΚΗ ΚΑΤΑΧΩΡΗΣΗ (10/11/2026). Η σάρωση
-            τα αρχειοθέτησε στο τρέχον ακίνητο· τα υπόλοιπα ακίνητα του ίδιου
-            εγγράφου περνούν από την εισαγωγή, με το ίδιο αρχείο.
-            ΤΟ Ε2 ΣΥΝΕΧΙΖΕΙ ΣΤΗ ΛΟΓΙΣΤΙΚΗ. Η σύγκριση με τα μισθώματα ζει εκεί·
-            η οθόνη έλεγε «ανέβασέ το και εκεί» χωρίς δρόμο. Τώρα ο δρόμος είναι
-            η κύρια ενέργεια και η νέα σάρωση η δεύτερη. */}
-        {offersBulk(kindOf(edited)?.value, file, sniffOutcome) && onBulkImport ? (
-          <div className="act-center" style={{ display: 'flex', gap: T.sp.sm, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Btn variant="secondary" onClick={reset}>{W ? W.scanNew : 'Σάρωσε νέο έγγραφο'}</Btn>
-            {W
-              ? <Btn variant="primary" onClick={() => onBulkImport(file)}>{W.bulkAll}</Btn>
-              : <Btn variant="primary" onClick={() => onBulkImport(file)}>Καταχώρησε όλα τα ακίνητα</Btn>}
-          </div>
-        ) : kindOf(edited)?.value === 'e2' && onOpenAccounting ? (
-          <div className="act-center" style={{ display: 'flex', gap: T.sp.sm, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Btn variant="secondary" onClick={reset}>{W ? W.scanNew : 'Σάρωσε νέο έγγραφο'}</Btn>
-            <Btn variant="primary" onClick={onOpenAccounting}>{W && S ? W.openIn(S.nav.accounting) : <>Άνοιγμα στη {navLabel('accounting')}</>}</Btn>
-          </div>
-        ) : (
-          <Btn variant="primary" onClick={reset}>{W ? W.scanNew : 'Σάρωσε νέο έγγραφο'}</Btn>
+          )}
+        </dl>
+        {(contactState === 'error' || contactState === 'dpa') && (
+          <p role="alert" style={{ ...TT.caption, color: 'var(--warning)', margin: `${T.sp.sm}px 0 0` }}>
+            {contactState === 'dpa' ? (W ? W.contactDpa : 'Χρειάζεται πρώτα αποδοχή της σύμβασης επεξεργασίας.') : (W ? W.contactFailed : 'Η επαφή δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}
+          </p>
         )}
+        {/* ΤΟ Ε9 ΚΑΙ Ο ΕΝΦΙΑ ΣΥΝΕΧΙΖΟΥΝ ΣΤΗ ΜΑΖΙΚΗ ΜΕ ΤΟ ΙΔΙΟ ΑΡΧΕΙΟ, ΤΟ Ε2 ΣΤΗ ΛΟΓΙΣΤΙΚΗ
+            (10/11/2026). Παντού αλλού το επόμενο βήμα είναι να τελειώσεις. */}
+        <div className="scan-done-act">
+          <Btn variant={next ? 'secondary' : 'primary'} onClick={reset}>{W ? W.scanNew : 'Σάρωσε άλλο'}</Btn>
+          {next && <Btn variant="primary" onClick={next.go}>{next.label}</Btn>}
+        </div>
       </div>
     );
   }
@@ -1028,7 +999,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                     δίπλα στην εικόνα και κάτω από τα 700 ο καθένας κρατά όλο το
                     πλάτος, γιατί εκεί το ζεύγος έκοβε το «Εκκαθαριστικό φόρου
                     εισοδήματος» (`.scan-head`). */}
-                {(() => {
+                {!readOnly && (() => {
                   const typeField = (
                     <div data-scan-field="kind" style={{ minWidth: 0 }}>
                       <CustomSelect label="Τύπος εγγράφου" value={kind?.value ?? ''} placeholder="Διάλεξε τύπο"
@@ -1053,7 +1024,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                     </div>
                   );
                 })()}
-                {targets.length > 0 ? (
+                {!readOnly && targets.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: T.sp.xs, marginTop: -T.sp.xs }}>
                     {/* Από το ΙΔΙΟ σχέδιο που θα εκτελεστεί, όχι από στατική λίστα
                         ανά τύπο. Κάθε προορισμός σε ένα κομμάτι που δεν σπάει και
@@ -1081,7 +1052,23 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
               </div>
 
               {/* ── Β. Τα πεδία του τύπου ── */}
-              {form && (
+              {readOnly && (
+                <section aria-label={kind?.label}>
+                  <h3 className="scan-read-h">{kind?.label}</h3>
+                  <dl className="scan-read">
+                    {readRows.map(x => (
+                      <div key={x.key} data-main={x.key === 'amount' ? '' : undefined}>
+                        <dt>{x.label}</dt>
+                        <dd data-missing={x.missing ? '' : undefined}>{x.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div style={{ marginTop: T.sp.sm, marginLeft: -GHOST_INSET }}>
+                    <Btn variant="ghost" onClick={() => setEditing(true)}>{W ? W.change : 'Αλλαγή στοιχείων'}</Btn>
+                  </div>
+                </section>
+              )}
+              {form && !readOnly && (
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: T.sp.lg, display: 'flex', flexDirection: 'column', gap: T.sp.lg }}>
                   {/* ΡΥΘΜΟΣ ΟΜΑΔΩΝ: 24 πάνω από τον υπότιτλο, 12 από κάτω. Με 16 και 12
                       το «ΧΡΕΩΣΗ» αιωρούνταν ανάμεσα σε σειρές αντί να ανοίγει ενότητα. */}

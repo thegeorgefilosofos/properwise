@@ -15,10 +15,8 @@
 // όταν η δουλειά ΕΓΙΝΕ: η εγγραφή έφτασε στη βάση ή φάνηκε το «Καταχωρήθηκε».
 // Μια διαδρομή που δεν φτάνει στο τέλος της είναι αποτυχία, όχι «0 πατήματα».
 //
-// ΤΟ ΤΑΒΑΝΙ ΕΙΝΑΙ 3 ΚΑΙ ΜΙΑ ΕΞΑΙΡΕΣΗ ΜΕ ΟΝΟΜΑ. Η προσθήκη ακινήτου μετρά 4 (ο
-// οδηγός ζητά «Συνέχεια», «Αποθήκευση») και η διόρθωσή της είναι
-// πρόταση στο docs/ux/tria-klik.md, όχι αλλαγή εδώ. Το ταβάνι της είναι το
-// μετρημένο: δεν ανεβαίνει, κατεβαίνει όταν μπει η πρόταση.
+// ΤΟ ΤΑΒΑΝΙ ΕΙΝΑΙ 3 ΚΑΙ ΓΙΑ ΤΗΝ ΠΡΟΣΘΗΚΗ ΑΚΙΝΗΤΟΥ (01/01/2027). Μετρούσε 4, με οδηγό δύο
+// βημάτων· τώρα ανοίγει η οθόνη του πρώτου ακινήτου. Δεν ανεβαίνει.
 //
 // ΧΡΗΣΗ:   npm run e2e:klik          (χτίζει τον πάγκο και μετρά)
 //          KLIK_TABLE=1 npm run e2e:klik   (τυπώνει και τον πίνακα του εγγράφου)
@@ -143,20 +141,29 @@ async function open(device, task = {}) {
 // λιγότερο: δεν χρειάζεται ποτέ τον επιλογέα ακινήτου.
 const TASKS = [
   {
-    id: 'add', name: 'Πρόσθεσε ακίνητο', cap: 4,
+    id: 'add', name: 'Πρόσθεσε ακίνητο', cap: 3,
     run: async ({ page, tap }) => {
       await tap(page.locator('.topbar-main').getByRole('button', { name: 'Ακίνητο 1' }), 'επιλογέας ακινήτου (μπάρα)');
       await tap(page.getByRole('button', { name: 'Προσθήκη ακινήτου' }), '«Προσθήκη ακινήτου»');
-      // Η «Μακροχρόνια μίσθωση» ανοίγει ήδη επιλεγμένη (lib/onboarding/steps.ts, DEFAULT_STATUS).
-      await tap(page.getByRole('button', { name: 'Συνέχεια' }), '«Συνέχεια»');
-      await page.locator('input[type=number]').first().fill('500');
-      await tap(page.getByRole('button', { name: 'Αποθήκευση' }), '«Αποθήκευση» (το μίσθωμα πληκτρολογείται)');
+      // Η οθόνη του πρώτου ακινήτου, με τη φόρμα ανοιχτή και το «Νοικιάζεται» επιλεγμένο (E9Onboard, MoreProps).
+      await page.getByLabel('Διεύθυνση ακινήτου').fill('Ερμού 12, Αθήνα');
+      await tap(page.getByRole('button', { name: 'Πρόσθεσε το ακίνητο' }), '«Πρόσθεσε το ακίνητο» (η διεύθυνση πληκτρολογείται)');
     },
-    // ΤΕΛΟΣ ΕΙΝΑΙ ΚΑΙ ΤΟ ΝΕΟ ΑΚΙΝΗΤΟ ΑΝΟΙΧΤΟ. Ως τις 01/12/2026 άνοιγε μόνο το
-    // πρώτο του λογαριασμού· από το δεύτερο ο χρήστης έμενε στο «Ακίνητο 1».
     done: async ({ page, writes }) => (await writes()).some(w => /^(insert|upsert):user_properties$/.test(w))
-      && await page.locator('.topbar-main').getByRole('button', { name: /^Διαμέρισμα/ }).first()
-        .waitFor({ timeout: 5000 }).then(() => true),
+      && await page.getByText('Το ακίνητο καταχωρήθηκε', { exact: true }).waitFor({ timeout: 5000 }).then(() => true),
+  },
+  {
+    // ΚΑΙ ΤΟ ΝΕΟ ΑΚΙΝΗΤΟ ΑΝΟΙΧΤΟ: ως τις 01/12/2026 από το δεύτερο ο χρήστης έμενε στο «Ακίνητο 1».
+    id: 'add-open', name: 'Πρόσθεσε ακίνητο, ως την Επισκόπησή του', cap: 4,
+    run: async ({ page, tap }) => {
+      await tap(page.locator('.topbar-main').getByRole('button', { name: 'Ακίνητο 1' }), 'επιλογέας ακινήτου (μπάρα)');
+      await tap(page.getByRole('button', { name: 'Προσθήκη ακινήτου' }), '«Προσθήκη ακινήτου»');
+      await page.getByLabel('Διεύθυνση ακινήτου').fill('Ερμού 12, Αθήνα');
+      await tap(page.getByRole('button', { name: 'Πρόσθεσε το ακίνητο' }), '«Πρόσθεσε το ακίνητο»');
+      await tap(page.getByRole('button', { name: 'Δες το ακίνητό σου' }), '«Δες το ακίνητό σου»');
+    },
+    done: async ({ page }) => page.locator('.topbar-main').getByRole('button', { name: /^Ερμού 12/ }).first()
+      .waitFor({ timeout: 5000 }).then(() => true),
   },
   {
     id: 'rent', name: 'Το ενοίκιο του μήνα πληρώθηκε', cap: 3,

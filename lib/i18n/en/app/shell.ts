@@ -253,6 +253,8 @@ export const SHELL_EN = {
       later: 'Later',
       startTitle: 'Your first property',
       startLead: 'With the address or a photo.',
+      moreTitle: 'New property',
+      allDetails: 'All details',
       e9Title: 'Electricity bill',
       e9Sub: 'Or E9, ENFIA, lease',
       dropSub: 'Photo or PDF',

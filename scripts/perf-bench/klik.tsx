@@ -24,6 +24,8 @@ const bench = portfolio(2);
 // ΝΕΟΣ ΛΟΓΑΡΙΑΣΜΟΣ (`?empty=1`): κανένα ακίνητο, άρα ανοίγει η πρώτη είσοδος
 // από το Ε9 (E9Onboard.tsx). Μετρά τη δουλειά «first» του e2e-tria-klik.
 if (new URLSearchParams(location.search).get('empty') === '1') bench.rows.user_properties = [];
+// ΔΙΚΑ ΤΟΥ, ΟΠΩΣ ΣΤΗ ΒΑΣΗ. Χωρίς `user_id` ο πίνακας τα έβλεπε σαν ακίνητα άλλου (ownProperties κενό).
+bench.rows.user_properties = bench.rows.user_properties.map(p => ({ ...(p as object), user_id: 'u1' }));
 
 // ── Ο ΚΥΡΙΟΣ ΠΕΛΑΤΗΣ (`?seg=owner` / `?seg=str`) ─────────────────────────────
 // Ο πάγκος ξεκινά ως γραφείο (Επαγγελματίας, δύο ακίνητα, δάνεια). Ο ιδιοκτήτης

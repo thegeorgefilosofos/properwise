@@ -1662,6 +1662,22 @@ input::placeholder, textarea::placeholder { color: var(--text-tertiary); opacity
    ══════════════════════════════════════════════════════════════════════════ */
 .scan-review { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .scan-preview { display: none; }
+/* Ο,τι διαβάστηκε από τον λογαριασμό, σε λίστα αντί για φόρμα. */
+.scan-read-h { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.scan-read { margin: 0; border-top: 1px solid var(--border-strong); }
+.scan-read > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 44px; padding: 12px 0; box-sizing: border-box; border-bottom: 1px solid var(--border-subtle); }
+.scan-read dt { flex-shrink: 0; font-size: 14px; color: var(--text-secondary); }
+.scan-read dd { margin: 0; min-width: 0; font-size: 15px; font-weight: 500; text-align: right; color: var(--text-primary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.scan-read dd[data-missing] { font-weight: 400; color: var(--warning); }
+/* Μετά την καταχώρηση: η εγγραφή, σε μία αριστερή ακμή. */
+.scan-done p { margin: 0; }
+.scan-done-ok { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--positive); }
+.scan-done .scan-done-sum { margin-top: 16px; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.scan-done .scan-done-who { margin-top: 4px; font-size: 16px; color: var(--text-secondary); }
+.scan-done .scan-read { margin-top: 24px; }
+.scan-done-act { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+@media (max-width: 480px) { .scan-done-act > button { flex: 1 1 0; } }
+.scan-read > div[data-main] dd { font-size: 22px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
 .scan-filebar { display: flex; align-items: center; gap: 12px; min-width: 0; }
 @media (min-width: 821px) {
   .scan-review[data-preview] { grid-template-columns: 260px minmax(0, 1fr); }

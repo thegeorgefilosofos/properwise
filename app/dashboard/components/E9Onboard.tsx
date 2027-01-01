@@ -35,7 +35,7 @@ import E9Facade, { E9_FACADE_CSS, hasFloor } from './E9Facade';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { T, TT, Btn, IconBtn, RuntimeImg, lockScroll } from '@/components/Theme';
-import { Building2, CalendarDays, Camera, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDashed, FileText, Lock, MapPin, ReceiptText, Upload, UserPlus } from 'lucide-react';
+import { Building2, CalendarDays, Camera, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDashed, FileText, Lock, MapPin, ReceiptText, Upload, UserPlus, X } from 'lucide-react';
 import { notifyError } from '@/components/Toast';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { useLocale } from '@/lib/i18n/useLocale';
@@ -50,6 +50,7 @@ import { plural } from '@/lib/core/greek';
 import { fe } from '@/lib/core/format';
 import { athensToday } from '@/lib/core/time';
 import { track, firstValueProps, PRODUCT_EVENTS } from '@/lib/analytics/events';
+import { defaultPropertyName } from '@/lib/onboarding/steps';
 import { firstLook, type FirstAction } from '@/lib/onboarding/firstLook';
 import * as propertyStore from '@/lib/data/properties';
 import { enfiaLastYearAnnual } from '@/lib/billing/enfia';
@@ -96,7 +97,23 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const fileSize = (b: number) => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
 const inDaysEl = (d: number) => d === 0 ? 'ΣΗΜΕΡΑ' : d === 1 ? 'ΑΥΡΙΟ' : `ΣΕ ${d}\u00a0ΗΜΕΡΕΣ`;
 
-export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sharedFile }: {
+/**
+ * ΚΑΘΕ ΕΠΟΜΕΝΟ ΑΚΙΝΗΤΟ, ΣΤΗΝ ΙΔΙΑ ΟΘΟΝΗ (01/01/2027, απόφαση ιδιοκτήτη). Το πρώτο έμπαινε
+ * σε μία οθόνη και το δεύτερο άνοιγε οδηγό δύο βημάτων με δεκαπέντε πεδία. Η φόρμα ανοίγει
+ * έτοιμη, με την πιο συχνή απάντηση επιλεγμένη. Ο οδηγός μένει στο «Όλα τα στοιχεία»: εκεί
+ * ζουν ανακαίνιση, πώληση, επίδικο και το μίσθωμα.
+ */
+export interface MoreProps {
+  /** Τα ονόματα που υπάρχουν ήδη: δύο ακίνητα στην ίδια διεύθυνση δεν παίρνουν το ίδιο όνομα. */
+  names: readonly string[];
+  /** Ε9 ή ΕΝΦΙΑ: η μαζική εισαγωγή ξέρει ποια ακίνητα υπάρχουν ήδη. */
+  onE9: (file: File) => void;
+  /** «Όλα τα στοιχεία»: ο πλήρης οδηγός. */
+  onFull: () => void;
+  onClose: () => void;
+}
+
+export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sharedFile, more }: {
   userId: string;
   /** Το όριο ακινήτων του πακέτου (`propertyLimit`). */
   limit: number;
@@ -108,6 +125,8 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
   extra?: ReactNode;
   /** Αρχείο που ήρθε με «Κοινοποίηση» από το κινητό (lib/share/inbox.ts): διαβάζεται αμέσως. */
   sharedFile?: File | null;
+  /** Υπάρχουν ήδη ακίνητα: η ίδια ροή για το επόμενο. */
+  more?: MoreProps;
 }) {
   const E = useAppEn('shell');
   const P = useAppEn('portfolio');
@@ -137,27 +156,36 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
   const [enfiaBusy, setEnfiaBusy] = useState(false);
   const [enfiaSaved, setEnfiaSaved] = useState<number | null>(null);
   // Η διεύθυνση του πρώτου δρόμου (`manualDraft`). `null` όσο το πεδίο δεν έχει ανοίξει.
-  const [addr, setAddr] = useState<string | null>(null);
+  const [addr, setAddr] = useState<string | null>(more ? '' : null);
   // Ποιος από τους δύο ισότιμους δρόμους είναι ανοιχτός στην πρώτη οθόνη· `null`: δύο κάρτες.
   /** Τι ακίνητο είναι, στον δρόμο της διεύθυνσης: από εδώ βγαίνουν ΕΝΦΙΑ και Ε2. */
   const [propType, setPropType] = useState<PropertyType>('apartment');
-  const [way, setWay] = useState<'address' | 'e9' | null>(null);
+  const [way, setWay] = useState<'address' | 'e9' | null>(more ? 'address' : null);
   const [source, setSource] = useState<'e9' | 'address'>('e9');
   /** Τα τ.μ. και η χρήση της μικρής φόρμας και το χαρτί που τη γέμισε. */
   const [sqm, setSqm] = useState('');
   // Προαιρετικός: δεν προσθέτει υποχρεωτικό πάτημα. Φωτίζει τον όροφο στο σχέδιο και γράφεται στο ακίνητο.
   const [floor, setFloor] = useState('');
-  const [use, setUse] = useState<OnboardChoice | null>(null);
+  const [use, setUse] = useState<OnboardChoice | null>(more ? 'rent_long' : null);
   const [paper, setPaper] = useState<PaperProperty | null>(null);
   const [adding, setAdding] = useState(false);
+  const again = !!more;
   const firstId = useRef<string | null>(null);
   const readSeq = useRef(0);
   // Ο χρόνος ως την αξία μετριέται από την πρώτη οθόνη (`first_value_seen`).
   const startedAt = useRef(0);
   useEffect(() => {
     startedAt.current = Date.now();
-    void track(supabase, PRODUCT_EVENTS.onboarding_started);
-  }, [supabase]);
+    if (!again) void track(supabase, PRODUCT_EVENTS.onboarding_started);
+  }, [supabase, again]);
+  // Το Escape κλείνει μόνο πριν γραφτεί κάτι: μετά, η τρίτη οθόνη έχει το δικό της κουμπί.
+  const closeMore = more?.onClose;
+  useEffect(() => {
+    if (!closeMore || step !== 'start') return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) closeMore(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [closeMore, step]);
 
   const pickFile = () => document.getElementById(inputId)?.click();
   const full = focus || step !== 'start';
@@ -172,12 +200,12 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
   // Η πρώτη ματιά φάνηκε: ο χρόνος από την πρώτη οθόνη, μία φορά.
   const seen = useRef(false);
   useEffect(() => {
-    if (step !== 'look' || seen.current) return;
+    if (step !== 'look' || seen.current || again) return;
     seen.current = true;
     void track(supabase, PRODUCT_EVENTS.first_value_seen, firstValueProps({
       seconds: (Date.now() - startedAt.current) / 1000, properties: drafts.filter(d => d.include).length, path: source === 'address' ? paper?.kind ?? 'address' : 'e9',
     }));
-  }, [step, supabase, drafts, source, paper]);
+  }, [step, supabase, drafts, source, paper, again]);
 
   const toStart = () => {
     readSeq.current++;
@@ -204,6 +232,7 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
       if (res.paper.kind === 'lease') setUse('rent_long');
       setWay('address'); toStart(); return;
     }
+    if (more) { more.onE9(f); return; }
     const rows = buildDrafts(res.doc, [], freeSlots(limit, 0));
     if (!rows.some(r => r.include)) { setFailure({ title: 'Δεν βρήκαμε ακίνητα', hint: 'Δοκίμασε άλλο αρχείο ή γράψε τη διεύθυνση.' }); setWay('e9'); toStart(); return; }
     // ΤΑ ΤΣΕΚ ΕΙΝΑΙ ΑΠΟ ΤΟ ΕΓΓΡΑΦΟ: ό,τι δεν βρέθηκε μένει παύλα, ποτέ τσεκ.
@@ -232,13 +261,14 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
   const addFromAddress = async () => {
     if (!addr || !addrReady || adding) return;
     setAdding(true);
-    const draft = addressDraft(addr, sqm, paper, hasFloor(propType) ? floor : undefined);
+    const typed = addressDraft(addr, sqm, paper, hasFloor(propType) ? floor : undefined);
+    const draft = more ? { ...typed, name: defaultPropertyName(typed.name, typed.name, more.names) } : typed;
     const chosen: OnboardPicks = { [draft.key]: use! };
     try {
       const { commitManual } = await import('@/lib/myaade/commit');
       const one = await commitManual(supabase, userId, { ...onboardRows([draft], chosen)[0], propType });
       if (one.id) {
-        void track(supabase, PRODUCT_EVENTS.property_added, { count: 1 });
+        void track(supabase, more ? PRODUCT_EVENTS.second_property_added : PRODUCT_EVENTS.property_added, { count: 1 });
         firstId.current = one.id;
         setDoc(null); setDrafts([draft]); setSource('address'); setPicks(chosen); setFailure(null); setStep('look');
       } else notifyError(one.limit ? (W ? W.notFit(1) : 'Δεν χωρά στο πακέτο.') : (W ? W.failed : 'Δεν αποθηκεύτηκε τίποτα. Δοκίμασε ξανά.'));
@@ -331,7 +361,7 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
             {/* ΜΙΑ ΦΟΡΑ Η ΠΡΟΟΔΟΣ. Οι ράβδοι και το «Βήμα 1 από 3» από κάτω έλεγαν το
                 ίδιο δύο φορές. Μένουν οι ράβδοι, στη στήλη του τίτλου· το λεκτικό
                 τους το διαβάζει ο αναγνώστης οθόνης. */}
-            <span className="e9o-prog" role="img" aria-label={stepLabel}>{[1, 2, 3].map(i => <i key={i} data-on={i <= n ? 'true' : 'false'} />)}</span>
+            {more ? <span /> : <span className="e9o-prog" role="img" aria-label={stepLabel}>{[1, 2, 3].map(i => <i key={i} data-on={i <= n ? 'true' : 'false'} />)}</span>}
             <span className="e9o-top-r">{top.right}</span>
           </div>
         )}
@@ -521,7 +551,9 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
   }
 
   // ── 1. Οι δύο δρόμοι στο πρώτο ακίνητο (και η αποτυχία της ανάγνωσης, στη ζώνη του Ε9) ──
-  return shell({ left: <LangLink />, right: full ? <Later label={laterLabel} onClick={() => setFocus(false)} /> : undefined }, (
+  return shell(more
+    ? { left: <IconBtn onClick={more.onClose} label={W ? W.close : 'Κλείσιμο'} title={W ? W.close : 'Κλείσιμο'} size="md" round><X size={20} aria-hidden /></IconBtn> }
+    : { left: <LangLink />, right: full ? <Later label={laterLabel} onClick={() => setFocus(false)} /> : undefined }, (
     <div className="e9o-stack">
       {input}
       {/* ΔΥΟ ΙΣΟΤΙΜΟΙ ΔΡΟΜΟΙ ΣΤΟ ΠΡΩΤΟ ΑΚΙΝΗΤΟ (26/12/2026, απόφαση ιδιοκτήτη). Ως τότε η
@@ -534,7 +566,7 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
           πάνω η όψη του δρόμου (E9Facade) γεμίζει ό,τι αφήνουν οι κάρτες. Όποια κάρτα
           πατηθεί ανοίγει στη θέση της· η άλλη μένει κάρτα. Έτσι η οθόνη έχει πάντα ΕΝΑ
           μπλε κουμπί, αυτό του δρόμου που διάλεξε ο χρήστης. */}
-      {head(W ? W.startTitle : 'Το πρώτο σου ακίνητο', W ? W.startLead : 'Με τη διεύθυνση ή με μια φωτογραφία.')}
+      {more ? head(W ? W.moreTitle : 'Νέο ακίνητο') : head(W ? W.startTitle : 'Το πρώτο σου ακίνητο', W ? W.startLead : 'Με τη διεύθυνση ή με μια φωτογραφία.')}
       <div className="e9o-ways">
         {way !== 'address' ? (
           <button type="button" className="e9o-row e9o-row-card" data-main={way === null ? 'true' : undefined} data-way="address" onClick={() => { setWay('address'); setAddr(a => a ?? ''); }}>
@@ -617,6 +649,7 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
           </div>
         )}
       </div>
+      {more && <button type="button" className="e9o-later e9o-full" onClick={more.onFull}>{W ? W.allDetails : 'Όλα τα στοιχεία'}</button>}
       {extra && <div className="e9o-extra">{extra}</div>}
     </div>
   ), undefined, facade(way === 'address' ? addr ?? '' : '', way === 'address' ? floor : ''));
@@ -650,6 +683,7 @@ const E9O_CSS = `
 .e9o-later:hover{color:var(--text-primary)}
 .e9o-later:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .e9o-later:disabled{opacity:.5;cursor:default}
+.e9o-full{align-self:center;padding:0 12px}
 .e9o-body{flex:1;display:flex;flex-direction:column;padding:16px 0 24px}
 .e9o-foot{position:sticky;bottom:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,transparent,var(--bg-base) 24%)}
 .e9o-stack{display:flex;flex-direction:column;gap:24px;width:100%}
@@ -712,7 +746,7 @@ const E9O_CSS = `
 .e9o-ok[data-on="true"]{opacity:1;transform:none}
 .e9o-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
 .e9o-type{min-width:0}
-@media (max-width:360px){.e9o-two{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:8px}}
+@media (max-width:340px){.e9o-two{grid-template-columns:minmax(0,1fr)}}
 .e9o-from{margin:0;font-size:14px;line-height:1.45;color:var(--text-secondary)}
 .e9o-q{margin:0;text-align:center;font-size:14px;font-weight:500;color:var(--text-secondary)}
 .e9o-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg-elevated)}
