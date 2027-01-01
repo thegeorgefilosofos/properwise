@@ -157,6 +157,25 @@ if [ "$healed" -gt 0 ]; then
   exit 1
 fi
 
+# ── ΤΟ ΟΡΙΟ ΤΟΥ ΔΕΥΤΕΡΟΥ ΑΚΙΝΗΤΟΥ, ΠΡΩΤΟ ────────────────────────────────────
+# Το δεύτερο ακίνητο θέλει συνδρομή και στη δοκιμή, για νέους λογαριασμούς (20261230200000).
+if ! spout=$($PSQL -d posdb -f "$ROOT/scripts/db/second-property-probe.sql" 2>&1); then
+  echo "🔴 Το όριο του δεύτερου ακινήτου δεν είναι αυτό που λένε οι Όροι:"
+  echo "$spout" | grep -m3 -E 'ERROR|ΔΕΥΤΕΡΟ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ' | sed 's/^/    /'
+  exit 1
+fi
+eprobes=$(echo "$spout" | grep -c 'probe:' || true)
+
+# ── ΚΑΙ ΜΕΤΑ Ο ΚΑΝΟΝΑΣ ΣΒΗΝΕΙ, ΜΟΝΟ ΣΤΗ ΒΑΣΗ ΤΗΣ ΔΟΚΙΜΗΣ (01/01/2027) ─────────
+# Τα σενάρια από εδώ και κάτω ελέγχουν άλλα πράγματα (ποιος βλέπει τι, επιστολές,
+# διορθώσεις) και φτιάχνουν λογαριασμούς της στιγμής με δύο και τρία ακίνητα. Από
+# την 1/1/2027 ένας τέτοιος λογαριασμός έχει σωστά ένα: το σενάριο των φωτογραφιών
+# κοκκίνισε την Πρωτοχρονιά με σωστή βάση. Ο κανόνας μόλις ελέγχθηκε όπως τον
+# αφήνει η μετανάστευση, με την πραγματική ημερομηνία του· καμία μετανάστευση δεν
+# αλλάζει.
+$PSQL -d posdb -c "create or replace function public.trial_one_property_from() returns timestamptz
+  language sql immutable set search_path = '' as 'select timestamptz ''infinity'''" >/dev/null
+
 # ── ΦΤΑΝΟΥΝ ΟΙ ΕΠΙΣΤΟΛΕΣ ΕΝΕΡΓΟΠΟΙΗΣΗΣ; ΛΥΝΕΤΑΙ ΤΟ ΚΛΕΙΔΩΜΑ ΤΗΣ ΟΥΡΑΣ; ───────
 # Στην παραγωγή το «Πρόσθεσε το πρώτο σου ακίνητο» δεν έφτασε ποτέ σε κανέναν:
 # έμπαινε μέσα στο τριήμερο του welcome και η ουρά το έκοβε για πάντα. Και το
@@ -175,7 +194,7 @@ if ! eout=$($PSQL -d emailprobe -f "$ROOT/scripts/db/email-activation-probe.sql"
   exit 1
 fi
 $PSQL -c "drop database if exists emailprobe" >/dev/null
-eprobes=$(echo "$eout" | grep -c 'probe:' || true)
+eprobes=$(( eprobes + $(echo "$eout" | grep -c 'probe:' || true) ))
 
 # ── Ο ANON ΔΕΝ ΑΓΓΙΖΕΙ ΠΙΝΑΚΑ ΧΡΗΣΤΗ ───────────────────────────────────────
 # Πριν από το rls-probe, για τον ίδιο λόγο με το email-activation-probe: εκείνο
@@ -212,13 +231,6 @@ if ! svout=$($PSQL -d surveyprobe -f "$ROOT/scripts/db/survey-trial-probe.sql" 2
 fi
 $PSQL -c "drop database if exists surveyprobe" >/dev/null
 eprobes=$(( eprobes + $(echo "$svout" | grep -c 'probe:' || true) ))
-# Το δεύτερο ακίνητο θέλει συνδρομή και στη δοκιμή, για νέους λογαριασμούς (20261230200000).
-if ! spout=$($PSQL -d posdb -f "$ROOT/scripts/db/second-property-probe.sql" 2>&1); then
-  echo "🔴 Το όριο του δεύτερου ακινήτου δεν είναι αυτό που λένε οι Όροι:"
-  echo "$spout" | grep -m3 -E 'ERROR|ΔΕΥΤΕΡΟ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ' | sed 's/^/    /'
-  exit 1
-fi
-eprobes=$(( eprobes + $(echo "$spout" | grep -c 'probe:' || true) ))
 
 # ── ΟΙ ΔΙΟΡΘΩΣΕΙΣ ΦΤΑΝΟΥΝ ΣΕ ΟΣΟΥΣ ΑΦΟΡΟΥΝ, ΜΙΑ ΦΟΡΑ (20261222130000) ─────────
 # Ποιος βλέπει ποια διόρθωση, ποιος παίρνει email και ότι δεύτερο δεν φεύγει.

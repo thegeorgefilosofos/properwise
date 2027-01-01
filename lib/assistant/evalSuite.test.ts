@@ -98,8 +98,11 @@ for (const c of NOA_SUITE.filter(x => x.computed?.length && x.category !== 'rent
   const facts: [string, RegExp][] = [
     ['presumptive-cash-cutoff-date', /01\/07\/2027/],
     ['enfia-min-instalment', /ελάχιστ\p{L}*\s+(?:ποσ\p{L}*\s+)?δόσ|δόσ\p{L}*[^.]{0,40}(?:κάτω από|τουλάχιστον) 10/u],
-    ['deadline-income-decl-2026', /15 Ιουλίου|15\/07/],
-    ['deadline-str-registry-2026-05', /έως την 20|20ή του/],
+    // Η ΠΛΗΡΗΣ ΗΜΕΡΟΜΗΝΙΑ, ΜΕ ΤΟ ΕΤΟΣ. Το «15/07» και το «έως την 20ή» ταίριαζαν
+    // και με τις προθεσμίες του 2027: την 01/01/2027 η δοκιμή κοκκίνισε, ενώ η
+    // ετικέτα και η γνώση ήταν σωστές.
+    ['deadline-income-decl-2026', new RegExp(esc(grDate(byId('deadline-income-decl-2026')?.expect.dates?.[0] ?? '')))],
+    ['deadline-str-registry-2026-05', new RegExp(`έως ${esc(grDate(byId('deadline-str-registry-2026-05')?.expect.dates?.[0] ?? ''))}`)],
     ['str-2-no-business', /έως 2 ακίνητα|έως δύο ακίνητα|3\+ ακίνητα|τρία ή περισσότερα ακίνητα/],
     ['str-municipal-rate-business', /παρεπιδημούντων \(0,5%/],
     // Οι κανόνες που μπήκαν στη γνώση στις 20/10/2026, με τη διατύπωση που

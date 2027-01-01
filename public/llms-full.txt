@@ -59,11 +59,11 @@
 - Πηγή: ΦΕΚ Α΄ 198/2025 (https://api.et.gr/apiFEK/1/2025/198/pdf), ΑΑΔΕ (https://www.aade.gr/polites/akinita), ΦΕΚ Α΄ 188/2026 (https://api.et.gr/apiFEK/1/2026/188/pdf#page=11) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Φορολογία ενοικίων (https://properwise.gr/ypologismos-forou-enoikion), Ε2: συμπλήρωση εντύπου (https://properwise.gr/symplirosi-e2), Καθαρή απόδοση (https://properwise.gr/kathari-apodosi)
 
-### Φορολογία Airbnb 2026
+### Φορολογία Airbnb 2027
 
 - https://properwise.gr/odigos/airbnb-takk-2026
-- Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση το 2026, τι αλλάζει από 1η Νοεμβρίου, πώς δηλώνεται στο myAADE και πώς φορολογείται το εισόδημα από Airbnb.
-- Τελευταία ενημέρωση: 27/12/2026
+- Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση το 2027, καλοκαίρι και χειμώνα, πώς δηλώνεται στο myAADE και πώς φορολογείται το εισόδημα από Airbnb.
+- Τελευταία ενημέρωση: 01/01/2027
 - Πηγή: ΦΕΚ Α΄ 21/2025 (https://api.et.gr/apiFEK/1/2025/21/pdf#page=16), ΦΕΚ Α΄ 221/2026 (https://api.et.gr/apiFEK/1/2026/221/pdf#page=24), ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/mitroo-akiniton-brahyhronias-diamonis), ΦΕΚ Α΄ 198/2025 (https://api.et.gr/apiFEK/1/2025/198/pdf) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Βραχυχρόνια ή μακροχρόνια (https://properwise.gr/vraxyxronia-i-makroxronia)
 
@@ -75,11 +75,11 @@
 - Πηγή: ΦΕΚ Β΄ 3579/2018 (https://api.et.gr/apiFEK/2/2018/3579/pdf), ΑΑΔΕ (https://www.aade.gr/polites/misthoseis-akiniton), ΦΕΚ Α΄ 58/2024 (https://api.et.gr/apiFEK/1/2024/58/pdf) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Ε2: συμπλήρωση εντύπου (https://properwise.gr/symplirosi-e2), Φορολογία ενοικίων (https://properwise.gr/ypologismos-forou-enoikion)
 
-### Βραχυχρόνια μίσθωση 2026: ΑΜΑ, αναστολή και προδιαγραφές
+### Βραχυχρόνια μίσθωση 2027: ΑΜΑ, αναστολή και προδιαγραφές
 
 - https://properwise.gr/odigos/vraxyxronia-ama-prodiagrafes-2026
 - Η αναστολή εγγραφών στο κέντρο της Αθήνας, γιατί ο ΑΜΑ δεν μεταβιβάζεται, οι προδιαγραφές ασφαλείας και τα πρόστιμα.
-- Τελευταία ενημέρωση: 27/12/2026
+- Τελευταία ενημέρωση: 01/01/2027
 - Πηγή: ΑΑΔΕ (https://www.aade.gr/epiheiriseis/forologikes-ypiresies/mitroo-akiniton-brahyhronias-diamonis), ΦΕΚ Β΄ 7842/2026 (https://api.et.gr/apiFEK/2/2026/7842/pdf#page=2), ΦΕΚ Α΄ 21/2025 (https://api.et.gr/apiFEK/1/2025/21/pdf#page=16) · έλεγχος κανόνων 26/08/2026
 - Υπολογισμοί: Βραχυχρόνια ή μακροχρόνια (https://properwise.gr/vraxyxronia-i-makroxronia)
 
@@ -291,7 +291,7 @@ PROPERWISE is a web app for managing property in Greece, built for owners, prope
 - [Net rental yield on a Greek property](https://properwise.gr/en/guides/net-rental-yield): From gross to net: income tax, ENFIA and running costs, and why the gap is larger than it looks.
 - [ENFIA 2026: payment, installments and the certificate](https://properwise.gr/en/guides/enfia-payment-instalments-certificate): When each installment is due, where to pay on myAADE and how to get an ENFIA certificate for a sale.
 - [Finalizing the ENFIA certificate: who does it and when](https://properwise.gr/en/guides/enfia-certificate-finalization): The notary does it when the deed is signed. What the owner does before that, how long the certificate is valid and what happens if you owe ENFIA.
-- [Airbnb tax in Greece in 2026](https://properwise.gr/en/guides/airbnb-tax-greece-2026): The climate crisis resilience fee per night, what changes on 1 November, how to file it on myAADE and how the income is taxed.
+- [Airbnb tax in Greece in 2027](https://properwise.gr/en/guides/airbnb-tax-greece-2026): The climate crisis resilience fee per night in summer and winter, how to file it on myAADE and how the income is taxed.
 - [Short-term rentals in Greece: the AMA registry and requirements](https://properwise.gr/en/guides/short-term-rental-registry-greece): The freeze on new registrations in central Athens and Thessaloniki, why the AMA doesn’t transfer, safety requirements and fines.
 - [Greek property tax calendar for owners](https://properwise.gr/en/guides/greek-property-tax-calendar): When ENFIA is paid, when form E9 is needed, when the income tax return is due and what short-term rentals file every month.
 - [Greek renovation tax credit](https://properwise.gr/en/guides/renovation-tax-credit-greece): How the Article 39B credit cuts income tax, the conditions on payment and invoices, and how it differs from Anakainizo 2026.

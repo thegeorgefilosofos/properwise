@@ -47,7 +47,7 @@ export const EN_SHARE_CARDS: Record<string, ShareCard> = {
     chips: ['Form E2 check', 'ENFIA and deadlines', 'Accountant’s file'], path: '/en/excel-myaade-comparison' },
   'en-tax-deadlines': { kind: 'page', over: 'Deadlines', title: 'Tax deadlines for property owners in Greece',
     chips: ['ENFIA', 'Tax return', 'Short-term rentals', 'Official sources'], path: '/en/tax-deadlines' },
-  'en-guide-airbnb-tax': { kind: 'page', over: 'Guide', title: 'Airbnb tax in Greece in 2026',
+  'en-guide-airbnb-tax': { kind: 'page', over: 'Guide', title: 'Airbnb tax in Greece in 2027',
     chips: ['Climate fee', '1 Nov change', 'myAADE return', 'Income tax'], path: '/en/guides/airbnb-tax-greece-2026' },
   'en-guide-str-registry': { kind: 'page', over: 'Guide', title: 'Short-term rental registry (AMA) in Greece',
     chips: ['Athens freeze', 'AMA transfer', 'Safety requirements', 'Fines'], path: '/en/guides/short-term-rental-registry-greece' },

@@ -38,8 +38,8 @@ const GUIDES_EN: readonly EnGuide[] = [
   },
   {
     el: '/odigos/airbnb-takk-2026', topic: 'enoikia',
-    title: 'Airbnb tax in Greece in 2026',
-    desc: 'The climate crisis resilience fee per night, what changes on 1 November, how to file it on myAADE and how the income is taxed.',
+    title: 'Airbnb tax in Greece in 2027',
+    desc: 'The climate crisis resilience fee per night in summer and winter, how to file it on myAADE and how the income is taxed.',
   },
   {
     el: '/odigos/vraxyxronia-ama-prodiagrafes-2026', topic: 'enoikia',

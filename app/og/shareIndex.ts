@@ -28,8 +28,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Greek form E2, column by column"
   },
   "en-guide-airbnb-tax": {
-    "d": "1kitcmq",
-    "alt": "Airbnb tax in Greece in 2026"
+    "d": "18rn0ov",
+    "alt": "Airbnb tax in Greece in 2027"
   },
   "en-guide-building-charges": {
     "d": "04eww7w",
@@ -243,8 +243,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Οδηγοί για ιδιοκτήτες ακινήτων: φόροι, ενοίκια, στέγαση"
   },
   "odigos-airbnb-takk-2026": {
-    "d": "1q0d07i",
-    "alt": "Φορολογία Airbnb 2026"
+    "d": "1vpboxy",
+    "alt": "Φορολογία Airbnb 2027"
   },
   "odigos-akinito-stin-ellada-apo-to-exoteriko": {
     "d": "0qab6pk",
@@ -347,8 +347,8 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Τιμή ζώνης και αντικειμενική αξία: πώς τη βρίσκω"
   },
   "odigos-vraxyxronia-ama-prodiagrafes-2026": {
-    "d": "00c7e5n",
-    "alt": "Βραχυχρόνια μίσθωση 2026: ΑΜΑ, αναστολή και προδιαγραφές"
+    "d": "05t6ccf",
+    "alt": "Βραχυχρόνια μίσθωση 2027: ΑΜΑ, αναστολή και προδιαγραφές"
   },
   "paketa": {
     "d": "1cte3qs",

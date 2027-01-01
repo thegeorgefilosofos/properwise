@@ -74,13 +74,15 @@ const LEVY_LABEL: Record<ClimateLevyCategory, string> = {
   'furnished-rooms': 'Furnished rooms and apartments to let',
 };
 
-const H1 = `Airbnb tax in Greece in ${FIRST_YEAR_NEW_BRACKETS}: the resilience fee, income tax and local fees`;
+/** Η χρονιά που διαβάζει ο οδηγός: ίδια με τον ελληνικό. Τα ποσά του άρθρου 44 ν. 5177/2025 δεν έχουν λήξη. */
+const YEAR = 2027;
+const H1 = `Airbnb tax in Greece in ${YEAR}: the resilience fee, income tax and local fees`;
 // Χωρίς χρονιά και ημερομηνία γραμμένες με το χέρι (έλεγχος SEO 14/12/2026).
 const DESC =
-  `See the climate crisis resilience fee per night in ${FIRST_YEAR_NEW_BRACKETS}, summer and winter, how to file it on myAADE and how Airbnb income is taxed in Greece.`;
+  `See the climate crisis resilience fee per night in ${YEAR}, summer and winter, how to file it on myAADE and how Airbnb income is taxed in Greece.`;
 
 export function generateMetadata(): Metadata {
-  return publicMetadata({ title: `Airbnb tax in Greece ${FIRST_YEAR_NEW_BRACKETS}: resilience fee, income tax, filing`, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-airbnb-tax') });
+  return publicMetadata({ title: `Airbnb tax in Greece ${YEAR}: resilience fee, income tax, filing`, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-airbnb-tax') });
 }
 
 const FAQ: EnFaq[] = [
@@ -131,7 +133,7 @@ const QUICK = `Since ${LEVY_FROM}, the climate crisis resilience fee for a short
 export default function Page() {
   const sections = [
     {
-      id: 'fee', over: '1. The amounts', title: 'Climate resilience fee 2026: how much per night',
+      id: 'fee', over: '1. The amounts', title: 'Climate resilience fee 2027: how much per night',
       body: <>
         <p className="lg-p">{`The climate crisis resilience fee is charged per night and per room or apartment. It replaced the old overnight-stay tax, so people still search for it as the “climate tax” or the “tourist tax”. The amounts apply from ${LEVY_FROM} with no end date, so also for 2027 (Article 44 of Law 5177/2025, Government Gazette A 21/14.02.2025).`}</p>
         <Table caption="High season (Apr–Oct) and low season (Nov–Mar) rates" head={['Type (short-term and similar)', 'Apr – Oct', 'Nov – Mar']} min="300px"
