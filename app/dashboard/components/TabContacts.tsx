@@ -27,7 +27,7 @@ import { toggleIn } from '@/lib/core/toggleSet';
 import {
   FIELD_SAY,
   supabase, type ContactExtra, type Contact, type TabContactsProps, type SortMode,
-  type ViewMode, GROUPS, ROLE_META, roleMeta, ROLE_SELECT_OPTIONS, roleLabelIn, parseContact, serializeNotes,
+  type ViewMode, GROUPS, GROUP_CHIP, ROLE_META, roleMeta, ROLE_SELECT_OPTIONS, roleLabelIn, parseContact, serializeNotes,
   EMPTY_EXTRA, EMPTY_FORM, isOverdue, digitsOf, isOtherRole, roleToSave,
 } from './contacts/model'
 import {
@@ -607,13 +607,13 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       {/* Ένα chip φίλτρου που επιλέγει τα πάντα δεν φιλτράρει τίποτα: με μία
           μόνο ομάδα, η σειρά είναι ετικέτα μεταμφιεσμένη σε χειριστήριο. */}
       {groupsPresent.length >= SHOW_FROM.filter && (
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="chip-fill">
         {needsAttention.length > 0 && attentionChips}
         {groupsPresent.map(g => {
             const count = contacts.filter(c => roleMeta(c.role).groupId === g.id).length; const active = filterGroup === g.id; const GroupIcon = g.Icon
             return (
-              <ChipToggle key={g.id} on={active} onClick={() => setFilterGroup(active ? 'all' : g.id)}>
-                <GroupIcon size={12} />{C ? C.groups[g.id] ?? g.label : g.label}<span className="ds-count" style={{ color: active ? 'var(--text-primary)' : undefined }}>{fn(count)}</span>
+              <ChipToggle key={g.id} on={active} title={C ? C.groups[g.id] ?? g.label : g.label} onClick={() => setFilterGroup(active ? 'all' : g.id)}>
+                <GroupIcon size={12} />{C ? (C.groups[g.id] ?? g.label).split(/,| and /)[0] : GROUP_CHIP[g.id] ?? g.label}<span className="ds-count" style={{ color: active ? 'var(--text-primary)' : undefined }}>{fn(count)}</span>
               </ChipToggle>
             )
           })}

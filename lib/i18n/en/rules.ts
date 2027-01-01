@@ -13,6 +13,7 @@ export const RULE_LABEL_EN: Readonly<Record<string, string>> = {
   'income-tax-instalments': 'Number of installments for personal income tax',
   'deposit-interest-withholding': 'Tax withheld on deposit interest',
   'business-brackets': 'Income tax brackets for business activity',
+  'first-three-years': 'First three years of a sole business: half rate and minimum income',
   'self-employed-min-income': 'Minimum deemed net income for the self-employed',
   'advance-tax': 'Rates of advance tax payment',
   'depreciation-rates': 'Depreciation rates for buildings and equipment',

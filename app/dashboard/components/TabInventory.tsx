@@ -354,15 +354,16 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
             390 κάθε φίλτρο έπιανε άλλο πλάτος σε δική του γραμμή και η δεξιά άκρη
             πήγαινε ζιγκ ζαγκ. Με `flex: 1 1 <βάση>` η βάση κρατά το κείμενο να
             χωράει και κάθε γραμμή που προκύπτει από τύλιγμα γεμίζει ίσα. */}
-        <div style={{flex:'2 1 210px',minWidth:0}}><TextInput ariaLabel={IV ? IV.searchItems : 'Αναζήτηση αντικειμένου'} value={search} onChange={setSearch} placeholder={IV ? IV.itemOrBrand : 'Αντικείμενο ή μάρκα'} aria-label={IV ? IV.searchTheInventory : 'Αναζήτηση απογραφής'}/></div>
+        <div style={{flex:'2 1 250px',minWidth:0}}><TextInput ariaLabel={IV ? IV.searchItems : 'Αναζήτηση αντικειμένου'} value={search} onChange={setSearch} placeholder={IV ? IV.itemOrBrand : 'Αντικείμενο ή μάρκα'} aria-label={IV ? IV.searchTheInventory : 'Αναζήτηση απογραφής'}/></div>
         {/* ΤΑ ΠΛΑΤΗ ΒΓΑΙΝΟΥΝ ΑΠΟ ΤΟ ΚΕΙΜΕΝΟ ΚΑΙ ΤΟ ΚΕΙΜΕΝΟ ΕΙΝΑΙ ΕΛΛΗΝΙΚΟ.
-            Το «Όλες οι κατηγορίες» και το «Όλα τα δωμάτια» είναι οι ΠΡΟΕΠΙΛΟΓΕΣ,
+            Το «Όλες οι κατηγορίες» και το «Όλα τα δωμάτια» ήταν οι ΠΡΟΕΠΙΛΟΓΕΣ,
             δηλαδή αυτό που βλέπει ο χρήστης πριν αγγίξει τίποτα — και δεν
             χωρούσαν στα 150 και στα 140. Η ταξινόμηση έγραφε το πρόθεμα
             «Ταξινόμηση:» μέσα σε κάθε επιλογή· το πρόθεμα είναι ετικέτα και το
-            CustomSelect έχει ήδη ετικέτα. */}
-        <div style={{flex:'1 1 190px',minWidth:0}}><CustomSelect ariaLabel={IV ? IV.category : 'Κατηγορία'} value={filterCat} onChange={setFilterCat} options={['Όλες',...[...INVENTORY_CATEGORIES].filter(c=>items.some(i=>i.category===c))].map(c=>({value:c,label:c==='Όλες'?(IV ? IV.allCategories : 'Όλες οι κατηγορίες'):show.inv(c)}))}/></div>
-        {allRooms.length>0&&<div style={{flex:'1 1 190px',minWidth:0}}><CustomSelect ariaLabel={IV ? IV.room : 'Δωμάτιο'} value={filterRoom} onChange={setFilterRoom} options={[{value:'Όλα',label:(IV ? IV.allRooms : 'Όλα τα δωμάτια')},...allRooms.map(r=>({value:r,label:show.inv(r)}))]}/></div>}
+            CustomSelect έχει ήδη ετικέτα. Τώρα λένε μία λέξη («Κατηγορίες», «Δωμάτια»):
+            στο τηλέφωνο χωρούν δίπλα δίπλα αντί για τέσσερις σειρές φίλτρων. */}
+        <div style={{flex:'1 1 140px',minWidth:0}}><CustomSelect ariaLabel={IV ? IV.category : 'Κατηγορία'} value={filterCat} onChange={setFilterCat} options={['Όλες',...[...INVENTORY_CATEGORIES].filter(c=>items.some(i=>i.category===c))].map(c=>({value:c,label:c==='Όλες'?(IV ? IV.allCategories : 'Κατηγορίες'):show.inv(c)}))}/></div>
+        {allRooms.length>0&&<div style={{flex:'1 1 140px',minWidth:0}}><CustomSelect ariaLabel={IV ? IV.room : 'Δωμάτιο'} value={filterRoom} onChange={setFilterRoom} options={[{value:'Όλα',label:(IV ? IV.allRooms : 'Δωμάτια')},...allRooms.map(r=>({value:r,label:show.inv(r)}))]}/></div>}
         <div style={{display:'flex',alignItems:'center',gap:6,flex:'1 1 250px',minWidth:0}}>
           <div style={{flex:1,minWidth:0}}><CustomSelect ariaLabel={IV ? IV.sort : 'Ταξινόμηση'} value={sortKey} onChange={v=>setSortKey(v as SortKey)} options={(Object.keys(SORT_LABELS) as SortKey[]).map(k=>({value:k,label:SORT_LABELS[k]}))}/></div>
           <IconBtn label={IV ? IV.sortDirection : 'Κατεύθυνση ταξινόμησης'} title={sortDir==='asc'?(IV ? IV.ascending : 'Αύξουσα'):(IV ? IV.descending : 'Φθίνουσα')} size="md" round onClick={()=>setSortDir(d=>d==='asc'?'desc':'asc')}><svg aria-hidden="true" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">{sortDir==='asc'?<path d="M12 19V5M5 12l7-7 7 7"/>:<path d="M12 5v14M19 12l-7 7-7-7"/>}</svg></IconBtn>

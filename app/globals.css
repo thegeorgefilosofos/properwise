@@ -1396,6 +1396,14 @@ body {
      στοιχισμένο αριστερά, ώστε να μη μένει τρύπα δίπλα του. */
   .stat-cells > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+/* ΤΡΙΑ ΠΟΣΑ ΠΟΥ ΔΕΝ ΧΩΡΟΥΝ ΣΕ ΜΙΑ ΣΕΙΡΑ ΓΙΝΟΝΤΑΙ ΤΡΕΙΣ ΓΡΑΜΜΕΣ, ΟΧΙ 2 + 1 (ιδιοκτήτης,
+   01/01/2027: «να μην είναι 3 και 1»). Στα 320 λέξη αριστερά, ποσό δεξιά, όλα στην ίδια ακμή. */
+@container (max-width: 23.99em) {
+  .stat-cells:has(> :nth-child(3):last-child) { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+  .stat-cells:has(> :nth-child(3):last-child) > * { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; grid-row: auto; text-align: start; }
+  .stat-cells:has(> :nth-child(3):last-child) > * > :is(.kpi-label, .kpi-value) { margin: 0; padding: 0; min-height: 0; align-self: baseline; }
+  .stat-cells:has(> :nth-child(3):last-child) { padding-bottom: 12px; }
+}
 /* ΑΠΟ ΤΑ 27em, ΟΧΙ ΤΑ 24em, ΜΕ ΚΕΝΟ 8 (αισθητική 95, 21/12/2026). Μετρημένο στους
    Ενοικιαστές στα 390: το «Ληξιπρόθεσμα» (93, μία λέξη, δεν τυλίγει) έβγαινε 2,6
    μέσα στο εσωτερικό περιθώριο της λωρίδας, γιατί τρεις στήλες με κενό 14 έδιναν
@@ -10526,6 +10534,18 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .ct-add-chips::-webkit-scrollbar { display: none; }
 /* Στο τηλέφωνο τυλίγει: όλες οι επιλογές φαίνονται, καμία κομμένη στην άκρη. */
 @media (max-width: 640px) { .ct-add-chips { flex-wrap: wrap; overflow: visible; } }
+/* ΟΙ ΕΠΙΛΟΓΕΣ ΣΤΗΝ ΙΔΙΑ ΕΥΘΕΙΑ (ιδιοκτήτης, 01/01/2027: «να μην είναι 3 και 1»). Στο τηλέφωνο
+   τα συμβόλαια μπαίνουν σε δύο ίσες στήλες· τα φίλτρα των επαφών, με μία λέξη το καθένα και
+   χωρίς εικονίδιο, γεμίζουν τη γραμμή από άκρη σε άκρη. */
+.chip-fill { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 640px) {
+  .ct-add-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ct-add-chips > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .chip-fill { gap: 6px; }
+  .chip-fill > .po-chip.po-chip { flex: 1 1 auto; justify-content: center; padding-inline: 4px !important; gap: 5px !important; }
+  .chip-fill > .po-chip > svg { display: none; }
+}
+@media (max-width: 340px) { .chip-fill > .po-chip.po-chip { flex-basis: calc(50% - 3px); } }
 .ct-add-chips > .po-chip { flex: none; white-space: nowrap; }
 .ct-unc { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
 .ct-unc:first-child { margin-top: 0; }

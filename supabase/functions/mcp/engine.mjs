@@ -23163,7 +23163,7 @@ var GUIDES = [
     // 13.11.2026: σύντομη απάντηση, δύο ακόμη παραδείγματα, νόμοι με σύνδεσμο.
     // 07.12.2026: τα όρια πληθυσμού της απαλλαγής από τον ΕΝΦΙΑ 2027 (2.000 και
     // 2.200, άρθρο 15 ν. 5355/2026).
-    updated: "2027-01-01",
+    updated: "2027-01-02",
     tools: ["/ypologismos-enfia"],
     topic: "enfia",
     rules: ["enfia-coefficients", "enfia-thresholds", "enfia-relief-criteria"]

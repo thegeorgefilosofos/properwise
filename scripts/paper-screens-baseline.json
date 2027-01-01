@@ -1,6 +1,6 @@
 {
   "files": {
-    "app/dashboard/components/TabContacts.tsx": 58,
+    "app/dashboard/components/TabContacts.tsx": 57,
     "app/dashboard/components/TabDocuments.tsx": 75,
     "app/dashboard/components/TabInventory.tsx": 37,
     "app/dashboard/components/TabSettings.tsx": 44,
