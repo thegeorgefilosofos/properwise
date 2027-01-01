@@ -1,0 +1,54 @@
+#!/usr/bin/env node
+// ═══════════════════════════════════════════════════════════════════════════
+// ΤΑ EMAIL ΤΗΣ ΕΓΓΡΑΦΗΣ ΠΗΓΑΙΝΟΥΝ ΣΤΗ SUPABASE ΜΕ ΤΟΝ ΚΩΔΙΚΑ, ΟΧΙ ΜΕ ΕΠΙΚΟΛΛΗΣΗ
+// ─────────────────────────────────────────────────────────────────────────
+// Η εγγραφή με κωδικό (lib/auth/emailCode.ts) δεν τελειώνει αν το email δεν γράφει τον
+// κωδικό. Τα πρότυπα ζουν στο supabase/auth-templates και περνούσαν στον πίνακα ελέγχου
+// με το χέρι: μια επικόλληση που ξεχάστηκε θα έκλεινε την εγγραφή.
+//
+// Αλλάζει ΜΟΝΟ τα δύο πρότυπα και τα θέματά τους. Τίποτα άλλο από τις ρυθμίσεις σύνδεσης.
+// Τρέχει από το .github/workflows/supabase-deploy.yml: κλαδί προς staging, main προς
+// παραγωγή. Ξαναδιαβάζει ό,τι έγραψε και κοκκινίζει αν διαφέρει. Τα logs είναι δημόσια:
+// τυπώνει μόνο κωδικό απάντησης και ονόματα πεδίων.
+// ═══════════════════════════════════════════════════════════════════════════
+import { readFileSync } from 'node:fs'
+
+const DIR = new URL('../supabase/auth-templates/', import.meta.url)
+const FIELDS = { 'confirm-signup.html': 'confirmation', 'magic-link.html': 'magic_link' }
+
+/** Τα πεδία της ρύθμισης, από τα αρχεία του αποθετηρίου. */
+export function authTemplateFields(read = f => readFileSync(new URL(f, DIR), 'utf8')) {
+  const themata = read('THEMATA.txt').split('\n')
+  const out = {}
+  for (const [file, key] of Object.entries(FIELDS)) {
+    const line = themata.find(l => l.startsWith(file + ' '))
+    const subject = line?.slice(file.length).trim()
+    const html = read(file).trim()
+    if (!subject?.includes('{{ .Token }}') || !html.includes('{{ .Token }}')) throw new Error(`${file}: λείπει ο κωδικός`)
+    out[`mailer_subjects_${key}`] = subject
+    out[`mailer_templates_${key}_content`] = html
+  }
+  return out
+}
+
+async function main() {
+  const { SUPABASE_ACCESS_TOKEN: token, SUPABASE_PROJECT_REF: ref } = process.env
+  if (!token || !/^[a-z]{20}$/.test(ref ?? '')) throw new Error('λείπει SUPABASE_ACCESS_TOKEN ή SUPABASE_PROJECT_REF')
+  const want = authTemplateFields()
+  const call = async (method, body) => {
+    const r = await fetch(`https://api.supabase.com/v1/projects/${ref}/config/auth`, {
+      method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: body && JSON.stringify(body),
+    })
+    if (!r.ok) throw new Error(`${method} config/auth: ${r.status}`)
+    return r.json()
+  }
+  const differ = now => Object.keys(want).filter(k => (now[k] ?? '').trim() !== want[k])
+  const before = differ(await call('GET'))
+  if (!before.length) { console.log('✓ τα πρότυπα είναι ήδη ίδια'); return }
+  await call('PATCH', want)
+  const after = differ(await call('GET'))
+  if (after.length) throw new Error(`δεν γράφτηκαν: ${after.join(', ')}`)
+  console.log(`✓ γράφτηκαν: ${before.join(', ')}`)
+}
+
+if (process.argv[1]?.endsWith('push-auth-templates.mjs')) main().catch(e => { console.error('✗ ' + e.message); process.exit(1) })

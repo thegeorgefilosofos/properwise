@@ -4,26 +4,23 @@ import { T } from '@/components/tokens'
 import { KIND_LABEL, type FirmKind } from '@/lib/data/firmWords'
 import { FIRM_TERMS_VERSION } from '@/lib/legal/firms'
 import FirmTermsCheck, { FIRM_TERMS_NEEDED } from '@/app/accountant/workspace/FirmTerms'
-import { useState, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
-import { leakedAtSubmit } from '@/lib/auth/leakGate'
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react'
 import { accountKindFromParam } from '@/lib/auth/accountKind'
 import { leaveDevice } from '@/lib/localPrivacy'
 import { authClient, mayHaveSession } from '@/lib/supabase/lazy';
 import Link from 'next/link'
 import AlreadySignedIn from '../AlreadySignedIn'
-import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
 import { countSignupStep } from '@/lib/analytics/signupFunnel'
-import MailSent from '../MailSent'
+import EmailCode, { CODE_SAY } from '../EmailCode'
+import { keepWaiting, waitingEmail } from '@/lib/auth/emailCode.wait'
 import { emailProblem, suggestEmail, normalizeEmail, EMAIL_MSG } from '@/lib/auth/emailCheck'
-import { checkPassword, passwordMissing, PASSWORD_MIN_HINT, PASSWORD_MIN_LABEL, PASSWORD_MIN_LENGTH, PASSWORD_MSG, PASSWORD_RULE, PASSWORD_RULES_ATTR, PASSWORD_SUGGEST, suggestPassword } from '@/lib/auth/password'
 import { hy } from '@/components/Hyphen'
 import { SAY, failed as failedEl } from '@/lib/core/dbError';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 // Καθαρή λογική, χωρίς React/Supabase: ασφαλής σε 'use client'.
 import { planFromParam, cycleFromParam, planAtLeast, TRIAL_PLAN } from '@/lib/billing/entitlements';
 import { continuation, carried } from '@/lib/auth/continuation';
-import { continueOutcome } from '@/lib/auth/confirmLanding';
 import { secondStepPending } from '@/lib/auth/mfa';
 import { fe } from '@/lib/core/format';
 // Η μορφή του κωδικού πρόσκλησης ζει δίπλα στη γεννήτριά του, όχι εδώ.
@@ -109,19 +106,6 @@ async function land(supabase: Awaited<ReturnType<typeof authClient>>, query: str
   window.location.replace(continuation(query))
 }
 
-// ═══ Ο ΜΕΤΡΗΤΗΣ ΙΣΧΥΟΣ ΚΑΤΕΒΑΙΝΕΙ ΜΕΤΑ ΤΗΝ ΕΝΥΔΑΤΩΣΗ, ΟΧΙ ΠΡΙΝ ═══════════════
-// Φαίνεται μόνο αφού γραφτεί ή αγγιχτεί ο κωδικός, άρα δεν έχει θέση στο JS που
-// κρατά την πρώτη απόδοση (μετρημένο 07.10.2026: ~0,9 KB gzip από το αρχικό
-// φορτίο της εγγραφής). Ζητείται αμέσως μετά την προσάρτηση, οπότε όταν
-// πληκτρολογηθεί ο πρώτος χαρακτήρας είναι ήδη εδώ και αποδίδεται ΣΥΓΧΡΟΝΑ,
-// όπως πριν: κρατιέται σε κατάσταση και όχι πίσω από `lazy`/`Suspense`, που
-// θα τον έβγαζε ένα καρέ αργότερα και θα μετακινούσε τη φόρμα κάτω από το
-// δάχτυλο. Η επαναφορά κωδικού και οι Ρυθμίσεις το εισάγουν όπως πριν.
-// Αν δεν κατέβει (δίκτυο), ο μετρητής απλώς λείπει: η υποβολή κρίνει τον
-// κωδικό μόνη της (`checkPassword`) και ο έλεγχος διαρροής αποτυγχάνει
-// ανοιχτά, όπως όταν πέφτει το δίκτυο.
-type Strength = (props: Parameters<typeof import('@/components/PasswordStrength').default>[0]) => ReactNode
-
 /** Ως πότε ένας λογαριασμός της Google μετρά ως «μόλις δημιουργήθηκε». */
 const FRESH_MS = 15 * 60 * 1000
 
@@ -189,7 +173,6 @@ export default function SignupPage() {
   const locale: Locale = A ? 'en' : 'el'
   const captcha = useCaptcha(locale)
   const failed = (el: string, en_: string | undefined, e?: unknown) => failedIn(A, el, en_, e)
-  const PW_MSG = A ? { leaked: A.pw.leaked, weak: A.pw.weak, common: A.pw.common } : PASSWORD_MSG
   // Από το billingWords, στον διακομιστή (layout.tsx): `null` όσο το ταμείο χρεώνει.
   const planTerms = usePlanTerms()
   const surveyBadge = useSurveyBadge()
@@ -222,12 +205,8 @@ export default function SignupPage() {
   // συχνά δεν γίνεται: πατάει κατευθείαν το κουμπί. Εδώ η πρώτη υποβολή δείχνει
   // την πρόταση· αν ξαναπατήσει με την ίδια διεύθυνση, περνά όπως τη γράφει.
   const [typoAsked, setTypoAsked] = useState('')
-  // Η ΑΠΟΡΡΙΨΗ ΤΟΥ ΚΩΔΙΚΟΥ ΖΕΙ ΚΑΤΩ ΑΠΟ ΤΟ ΠΕΔΙΟ, όχι στο κοινό πλαίσιο πιο κάτω:
-  // μετά την πρώτη αποτυχημένη υποβολή λέει ζωντανά τι λείπει ακόμη.
-  const [pwSubmitted, setPwSubmitted] = useState(false)
   // Επωνυμία ή ΑΦΜ του γραφείου: το μήνυμα κάθεται κάτω από το πεδίο που φταίει.
   const [firmErr, setFirmErr] = useState<{ field: 'name' | 'afm'; msg: string } | null>(null)
-  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
@@ -293,35 +272,18 @@ export default function SignupPage() {
   /** Ο λογαριασμός της Google δημιουργήθηκε μόλις τώρα, άρα η «Ακύρωση» τον σβήνει. */
   const [freshAccount, setFreshAccount] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
-  const [show, setShow] = useState(false)
-  const [pwTouched, setPwTouched] = useState(false)
-  // Ο έτοιμος κωδικός: φαίνεται γραμμένος, για να τον κρατήσει όποιος τον πήρε.
-  const [pwGiven, setPwGiven] = useState('')
-  const [resent, setResent] = useState(false)
-  /** Γιατί δεν ξαναστάλθηκε. Κενό όσο δεν έχει αποτύχει. */
-  const [resendErr, setResendErr] = useState('')
-  /** «Επιβεβαίωσα το email»: σε εξέλιξη και, αν δεν πέρασε, γιατί. */
-  const [continuing, setContinuing] = useState(false)
-  const [continueErr, setContinueErr] = useState('')
-  const [leakedPw, setLeakedPw] = useState<string | null>(null)
-  // ΤΟ ΕΥΡΗΜΑ ΔΙΑΡΡΟΗΣ ΦΤΑΝΕΙ ΩΣ ΤΗΝ ΥΠΟΒΟΛΗ. Πριν, ζούσε μόνο μέσα στο
-  // PasswordStrength: η οθόνη προειδοποιούσε και μετά δεχόταν τον κωδικό.
-  // Κρατιέται ο ΙΔΙΟΣ ο κωδικός, όχι σημαία, ώστε η φραγή να παύει μόνη της
-  // μόλις ο χρήστης αλλάξει έστω έναν χαρακτήρα.
-  const leaked = leakedPw !== null && leakedPw === password
-  const pw = checkPassword(password)
   const trans = (m: string) =>
     /already registered|already exists/i.test(m) ? (S ? S.exists : 'Υπάρχει ήδη λογαριασμός με αυτό το email.')
-    : /weak|at least|6 char/i.test(m) ? (S ? S.weak : `Ο κωδικός είναι πολύ αδύναμος. Χρειάζονται ${PASSWORD_MIN_LABEL.toLowerCase()}.`)
     : /rate limit|too many/i.test(m) ? (S ? S.tooMany : SAY.tooManyTries)
     : /valid email/i.test(m) ? (S ? S.invalidEmail : 'Το email δεν είναι έγκυρο.')
     : m
   // Η ΚΟΡΥΦΗ ΤΟΥ ΧΩΝΙΟΥ, ανώνυμα (lib/analytics/signupFunnel.ts). Οι επιστροφές
   // από την Google (`oauth=…`) δεν είναι νέα επίσκεψη και δεν μετρώνται.
-  const [PasswordStrength, setPasswordStrength] = useState<Strength | null>(null)
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).has('oauth')) countSignupStep('view')
-    import('@/components/PasswordStrength').then(m => setPasswordStrength(() => m.default), () => {})
+    // Η σελίδα ξαναφόρτωσε όσο έψαχνε το email του: ξανά στο πεδίο του κωδικού.
+    const back = waitingEmail()
+    if (back) queueMicrotask(() => { setEmail(back); setDone(true) })
   }, [])
   useEffect(() => {
     // Ασύγχρονο ξετύλιγμα: το effect δεν επιστρέφει ποτέ υπόσχεση.
@@ -509,62 +471,46 @@ export default function SignupPage() {
     if (error) setError(failed(SAY_NOT_SIGNED_UP, S?.failed, error))
   }
 
-  // ═══ Η ΕΠΑΝΑΠΟΣΤΟΛΗ ΠΟΥ ΔΕΝ ΕΓΙΝΕ ΚΑΙ ΚΛΕΙΔΩΣΕ ΤΟ ΚΟΥΜΠΙ ═══════════════════
-  // ΤΙ ΕΒΛΕΠΕ Ο ΝΕΟΣ ΧΡΗΣΤΗΣ. Δεν έφτασε το email επιβεβαίωσης, πατούσε
-  // «Ξαναστείλε το email»· το κουμπί γινόταν «Το ξαναστείλαμε ✓» και
-  // ΚΛΕΙΔΩΝΕ. Το `error` της κλήσης πεταγόταν. Οταν η επαναποστολή είχε
-  // απορριφθεί, ο άνθρωπος περίμενε ένα email που δεν έφυγε ποτέ, χωρίς τρόπο
-  // να ξαναδοκιμάσει, στην ΠΡΩΤΗ οθόνη που βλέπει από το προϊόν.
-  //
-  // Η ΑΠΟΡΡΙΨΗ ΕΙΝΑΙ Η ΚΑΝΟΝΙΚΗ ΠΕΡΙΠΤΩΣΗ, ΟΧΙ Η ΣΠΑΝΙΑ. Ο πάροχος ταυτότητας
-  // περιορίζει τις επαναποστολές ανά διεύθυνση και ανά λεπτό: όποιος πατήσει
-  // δύο φορές γρήγορα, ή είχε μόλις ζητήσει εγγραφή, πέφτει πάνω στο όριο. Το
-  // μήνυμα λέει ακριβώς αυτό, γιατί «δοκίμασε σε ένα λεπτό» είναι οδηγία που
-  // λύνει το πρόβλημα· ένα ✓ που δεν ισχύει δεν λύνει τίποτα.
-  async function resend() {
-    setResendErr('')
+  // ═══ ΕΓΓΡΑΦΗ ΧΩΡΙΣ PASSWORD (01/01/2027, lib/auth/emailCode.ts) ═════════════
+  // Η ίδια κλήση στην πρώτη και σε κάθε νέα αποστολή. Για διεύθυνση που έχει ήδη
+  // λογαριασμό ο πάροχος στέλνει κωδικό σύνδεσης: ο άνθρωπος απλώς μπαίνει και η
+  // οθόνη δεν αποκαλύπτει αν υπήρχε.
+  async function sendCode(to: string): Promise<string | null> {
     const supabase = await authClient()
-    // Η Supabase ελέγχει διακριτικό και στην επαναποστολή. Το πλαίσιο του
-    // ελέγχου μετακομίζει στην οθόνη «Άνοιξε το email σου» μαζί με το κουμπί.
     const captchaToken = await captcha.token()
-    if (captchaToken === null) { setResendErr(captcha.failMessage()); return }
-    const { error } = await supabase.auth.resend({
-      type: 'signup', email: email.trim(),
-      options: { emailRedirectTo: confirmRedirect(query), ...captchaOptions(captchaToken) },
+    if (captchaToken === null) return captcha.failMessage()
+    // Αποδεικτικό συγκατάθεσης (GDPR, αρχή λογοδοσίας): καταγράφουμε στο προφίλ
+    // του χρήστη ΠΟΤΕ αποδέχθηκε τους Όρους και την Πολιτική και ΠΟΙΑ έκδοσή τους,
+    // ώστε η αποδοχή να είναι αποδείξιμη και να ζητηθεί εκ νέου αν αλλάξουν ουσιωδώς.
+    const { error } = await supabase.auth.signInWithOtp({
+      email: to,
+      options: {
+        ...captchaOptions(captchaToken),
+        shouldCreateUser: true,
+        emailRedirectTo: confirmRedirect(firm ? firmQuery(query) : query),
+        data: signupData({
+          firm: firm ? { account_kind: 'firm', firm_name: firmName.trim(), firm_afm: firmAfm, firm_kind: firmKind, firm_terms_version: FIRM_TERMS_VERSION } : null,
+          news, refCode, plan: chosenPlan, cycle: chosenCycle, locale: A ? 'en' : undefined, erevna: surveyCode,
+        }),
+      },
     })
     captcha.reset()
-    if (error) { setResendErr(failed('Το email δεν ξαναστάλθηκε', S?.notResent, error)); return }
-    setResent(true)
+    return error ? trans(failed(CODE_SAY.notSent, S?.notResent, error)) : null
   }
 
-  // ═══ «ΕΠΙΒΕΒΑΙΩΣΑ ΤΟ EMAIL»: Η ΣΥΝΕΧΕΙΑ ΣΤΗΝ ΚΑΡΤΕΛΑ ΤΗΣ ΕΓΓΡΑΦΗΣ ═══════════
-  // ΤΙ ΕΣΠΑΓΕ (μέτρηση 21/12/2026). Το Instagram και το Facebook είναι το κύριο
-  // κανάλι και η εγγραφή εκεί γίνεται στον ενσωματωμένο περιηγητή τους. Ο
-  // σύνδεσμος του email όμως ανοίγει από την εφαρμογή του ταχυδρομείου, στο
-  // Safari ή στον Chrome, όπου η συνεδρία δεν στήνεται (PKCE,
-  // lib/auth/confirmLanding.ts). Ο άνθρωπος έπρεπε να ξαναγράψει email και
-  // κωδικό σε άλλο πρόγραμμα· ο κωδικός συχνά δεν είχε αποθηκευτεί πουθενά.
-  //
-  // ΤΩΡΑ. Αυτή η καρτέλα κρατά ήδη email και κωδικό στη μνήμη της (για το
-  // «Άλλη διεύθυνση»). Μετά τον σύνδεσμο, όπου κι αν άνοιξε, ένα πάτημα εδώ
-  // συνδέει με αυτά, χωρίς αποθήκευση πουθενά. Ό,τι θα έκανε ο σύνδεσμος με
-  // συνεδρία (ενημερωτικά, μέτρηση εγγραφής) το κάνει το lib/auth/finishSignup.ts.
-  async function continueAfterConfirm() {
-    if (continuing) return
-    setContinuing(true); setContinueErr('')
-    try {
-      const supabase = await authClient()
-      const captchaToken = await captcha.token()
-      if (captchaToken === null) { setContinueErr(captcha.failMessage()); return }
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password, options: captchaOptions(captchaToken) })
-      captcha.reset()
-      const outcome = continueOutcome(error)
-      if (outcome === 'not_yet') { setContinueErr(S ? S.notYet : 'Το email δεν επιβεβαιώθηκε ακόμη.'); return }
-      if (outcome === 'failed') { setContinueErr(failed('Η σύνδεση δεν έγινε', S?.continueFailed, error)); return }
-      countSignupStep('continued')
-      await import('@/lib/auth/finishSignup').then(m => m.finishSignup(supabase)).catch(() => {})
-      await land(supabase, firm ? firmQuery(query) : query)
-    } finally { setContinuing(false) }
+  async function verifyEmailCode(token: string): Promise<string | null> {
+    const supabase = await authClient()
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'email' })
+    if (error) {
+      countSignupStep('error')
+      return /expired|invalid/i.test(`${error.code} ${error.message}`) ? (A ? A.emailCode.wrong : CODE_SAY.wrong) : failed(CODE_SAY.failed, S?.continueFailed, error)
+    }
+    countSignupStep('continued')
+    const problem = await import('@/lib/auth/emailCode').then(m => m.afterEmailCode(supabase, { query, news }))
+    if (problem) return failed(SAY_NOT_ACCEPTED, S?.acceptFailed, problem)
+    keepWaiting(null)
+    await land(supabase, firm ? firmQuery(query) : query)
+    return null
   }
 
   // ΕΝΑ ΠΑΤΗΜΑ, ΜΙΑ ΕΓΓΡΑΦΗ. Το `loading` ανάβει μόνο μετά τους ασύγχρονους
@@ -631,65 +577,12 @@ export default function SignupPage() {
       countSignupStep('invalid')
       return
     }
-    if (!pw.ok) {
-      setPwTouched(true)
-      setPwSubmitted(true)
-      toField('su-password')
-      countSignupStep('invalid')
-      return
-    }
-    // ΔΙΑΡΡΟΗ: ό,τι ξέρει ήδη το πεδίο, αλλιώς ρωτά η ίδια η υποβολή, γιατί ο
-    // έλεγχος του πεδίου μπορεί να μην έχει απαντήσει (κωδικός που επικολλήθηκε,
-    // lib/auth/leakGate.ts). Ένα μπλοκ για τις δύο περιπτώσεις: το /signup είναι
-    // στο όριο βάρους του (docs/perf/budget.json). Ένας κωδικός που διέρρευσε
-    // περνά ήδη την πολιτική ισχύος, οπότε η σειρά μετά το `pw.ok` δεν αλλάζει
-    // κανένα μήνυμα. Το `loading` κλειδώνει και το πεδίο: αλλιώς ο χρήστης τον
-    // άλλαζε όσο περίμενε και αποθηκευόταν ο προηγούμενος, που δεν τον ξέρει.
-    setLoading(true)
-    if (leaked || await leakedAtSubmit(password)) {
-      setLoading(false)
-      setLeakedPw(password)
-      setPwTouched(true)
-      setPwSubmitted(true)
-      toField('su-password')
-      countSignupStep('invalid')
-      return
-    }
     countSignupStep('submit')
     setError(''); setLoading(true)
-    const supabase = await authClient()
-    const captchaToken = await captcha.token()
-    if (captchaToken === null) { setError(captcha.failMessage()); setLoading(false); countSignupStep('error'); return }
-    // Αποδεικτικό συγκατάθεσης (GDPR, αρχή λογοδοσίας): καταγράφουμε στο προφίλ
-    // του χρήστη ΠΟΤΕ αποδέχθηκε τους Όρους και την Πολιτική και ΠΟΙΑ έκδοσή τους,
-    // ώστε η αποδοχή να είναι αποδείξιμη και να ζητηθεί εκ νέου αν αλλάξουν ουσιωδώς.
-    const { error } = await supabase.auth.signUp({
-      email: clean, password,
-      options: {
-        ...captchaOptions(captchaToken),
-        // Ο ΣΥΝΔΕΣΜΟΣ ΤΟΥ EMAIL ΠΕΡΝΑΕΙ ΑΠΟ ΤΗΝ ΑΝΤΑΛΛΑΓΗ ΤΟΥ ΔΙΑΚΡΙΤΙΚΟΥ.
-        // Εδειχνε κατευθείαν στον πίνακα, ο οποίος ζητά συνεδρία — και συνεδρία
-        // δεν υπάρχει ακόμη τη στιγμή που πατιέται ο σύνδεσμος. Ο
-        // διαμεσολαβητής έστελνε τον νέο χρήστη στη φόρμα εισόδου, κρατώντας το
-        // διακριτικό στη διεύθυνση: ο λογαριασμός άνοιγε, αλλά ο άνθρωπος
-        // κατέληγε να κοιτά «Σύνδεση» αντί για την εφαρμογή του.
-        emailRedirectTo: confirmRedirect(firm ? firmQuery(query) : query),
-        data: signupData({
-          firm: firm ? { account_kind: 'firm', firm_name: firmName.trim(), firm_afm: firmAfm, firm_kind: firmKind, firm_terms_version: FIRM_TERMS_VERSION } : null,
-          news, refCode, plan: chosenPlan, cycle: chosenCycle, locale: A ? 'en' : undefined, erevna: surveyCode,
-        }),
-      },
-    })
-    // ΤΟ `loading` ΕΠΑΝΕΡΧΕΤΑΙ ΚΑΙ ΣΤΗΝ ΕΠΙΤΥΧΙΑ, ΟΧΙ ΜΟΝΟ ΣΤΟ ΣΦΑΛΜΑ.
-    // Οσο έμενε αναμμένο, η οθόνη «Ανοιξε το email σου» το κουβαλούσε από κάτω
-    // της: όποιος πατούσε «Γράψε άλλη» γύριζε στη φόρμα και έβρισκε το κουμπί
-    // κλειδωμένο στο «Δημιουργία…», για πάντα. Καμία διέξοδος εκτός από
-    // ανανέωση της σελίδας και ο χρήστης δεν είχε τρόπο να το μαντέψει.
-    captcha.reset()
-    setLoading(false)
-    countSignupStep(error ? 'error' : 'sent')
-    if (error) setError(failed(SAY_NOT_SIGNED_UP, S?.failed, error))
-    else setDone(true)
+    const problem = await sendCode(clean)
+    countSignupStep(problem ? 'error' : 'sent')
+    if (problem) setError(problem)
+    else { keepWaiting(clean); setDone(true) }
   }
 
   const field: React.CSSProperties = {
@@ -787,10 +680,6 @@ export default function SignupPage() {
     </details>
   )
   const FIELD_ERR: React.CSSProperties = { fontSize: 13, color: 'var(--negative-on-container)', margin: '6px 0 0', lineHeight: 1.5 }
-  // Ένα πάτημα στη θέση πέντε κανόνων (lib/auth/password.ts).
-  const pwSuggest = (
-    <LinkBtn className="po-tap-inline" onClick={() => { const p = suggestPassword(); setPassword(p); setPwGiven(p); setShow(true) }}>{S ? S.pwSuggest : PASSWORD_SUGGEST.ask}</LinkBtn>
-  )
   const errorBox: React.CSSProperties = { background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '12px 14px', fontSize: 13, color: 'var(--negative)' }
   const focus = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.currentTarget.style.borderColor = 'var(--accent)' }
   const blur = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => { e.currentTarget.style.borderColor = 'var(--border-default)' }
@@ -808,17 +697,7 @@ export default function SignupPage() {
   const emailHint = emailTouched && !emailIssue ? suggestEmail(email) : null
   const why = loading ? ''
     : emailIssue ? emailMsg
-    : leaked ? (S ? S.whyLeaked : 'Ο κωδικός υπάρχει σε γνωστή διαρροή. Διάλεξε άλλον.')
-    // Με άδειο πεδίο δεν λέγεται «δεν πληροί» (02.10.2026): ο αναγνώστης οθόνης
-    // το ανακοίνωνε πριν γραφτεί ούτε ένας χαρακτήρας. Λέγεται τι λείπει.
-    : !pw.ok ? (password ? (S ? S.whyWeak : passwordMissing(password)) : (S ? S.whyEmpty : 'Χρειάζεται κωδικός.'))
     : ''
-  // Το μήνυμα κάτω από τον κωδικό, μετά από υποβολή που σταμάτησε εκεί: ζωντανό,
-  // σβήνει μόλις ο κωδικός περάσει.
-  const pwMsg = leaked ? (S ? S.whyLeaked : PW_MSG.leaked)
-    : pwSubmitted && !pw.ok ? (S ? (password ? S.whyWeak : S.whyEmpty) : passwordMissing(password))
-    : ''
-
   return (
     // Το πλαίσιο (κεφαλίδα, χαρτί σχεδίου, γραμμή εμπιστοσύνης) αποδίδεται στον
     // διακομιστή, στο layout.tsx (app/AuthFrame.tsx): εδώ ζει μόνο ό,τι έχει κατάσταση.
@@ -883,59 +762,8 @@ export default function SignupPage() {
           ) : sessionEmail ? (
             <AlreadySignedIn email={sessionEmail} onSignOut={signOut} signingOut={signingOut} mode="signup" next={continuation(query)} />
           ) : done ? (
-            <>
-              {/* ΤΟ ΑΔΙΕΞΟΔΟ. Η οθόνη «Ανοιξε το email σου» είχε ΕΝΑ κουμπί, το
-                  «Ξαναστείλε» και τίποτα άλλο. Ο δρόμος πίσω μπαίνει πάνω, όπως
-                  σε κάθε άλλη κατάσταση αυτής της σελίδας· η διόρθωση της
-                  διεύθυνσης και η σύνδεση κάτω, δίπλα στην ενέργεια που κάποιος
-                  δοκιμάζει πρώτη. Η όψη ζει στο app/MailSent.tsx, κοινή με την
-                  επαναφορά κωδικού.
-
-                  «ΣΟΥ ΣΤΕΙΛΑΜΕ» ΔΕΝ ΙΣΧΥΕΙ ΠΑΝΤΑ. Με επιβεβαίωση email, ο πάροχος
-                  ταυτότητας απαντά «επιτυχία» και για διεύθυνση που έχει ήδη
-                  λογαριασμό, χωρίς να στείλει τίποτα· γι' αυτό λέγονται και οι
-                  δύο δρόμοι. Και η «συνδρομή» λέγεται μόνο όσο το ταμείο χρεώνει. */}
-              <MailSent
-                title={S ? S.mailTitle : 'Ο σύνδεσμος είναι στο email'}
-                email={email.trim()}
-                // ΜΙΑ ΠΡΟΤΑΣΗ (21/12/2026). Ηταν τέσσερις, με δύο «αν» και ένα
-                // δεύτερο «σύνδεση» μέσα στο κείμενο, ενώ η σύνδεση υπάρχει ήδη
-                // από κάτω, δίπλα στο «Άλλη διεύθυνση». Το «αν είναι νέα» μένει:
-                // για διεύθυνση με λογαριασμό ο πάροχος δεν στέλνει τίποτα.
-                body={S ? S.mailBody(!!chosenPlan && !planTerms) : `Αν η διεύθυνση είναι νέα, σου στείλαμε σύνδεσμο επιβεβαίωσης${chosenPlan && !planTerms ? ' που ανοίγει τον λογαριασμό και ολοκληρώνει τη συνδρομή' : ''}. Δες και στα ανεπιθύμητα.`}
-                action={
-                  /* Η σβηστή όψη μετά την αποστολή είναι το disabled του .po-btn. */
-                  <>
-                    {captcha.slot}
-                    {/* ΜΙΑ ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ: η συνέχεια μετά τον σύνδεσμο. Η νέα
-                        αποστολή είναι η εξαίρεση (δεν ήρθε το email) και γίνεται
-                        δευτερεύουσα, όπως η διόρθωση της διεύθυνσης από κάτω. */}
-                    <Btn variant="primary" field onClick={continueAfterConfirm} disabled={continuing}>
-                      {continuing ? (S ? S.continuing : 'Σύνδεση…') : (S ? S.confirmedIt : 'Επιβεβαίωσα το email')}
-                    </Btn>
-                    {continueErr && (
-                      <p role="alert" style={{ margin: '12px 0 0', fontSize: 13, lineHeight: 1.6, color: 'var(--negative)', fontWeight: 600 }}>{continueErr}</p>
-                    )}
-                    <div style={{ marginTop: 10, display: 'grid' }}>
-                      <Btn variant="secondary" field onClick={resend} disabled={resent}>
-                        {resent ? (S ? S.resent : 'Το ξαναστείλαμε') : (S ? S.resend : 'Νέα αποστολή')}
-                      </Btn>
-                    </div>
-                    {/* Η αποτυχία κάθεται ΚΑΤΩ από το κουμπί που την προκάλεσε, με
-                        το κουμπί ακόμη πατήσιμο. */}
-                    {resendErr && (
-                      <p role="alert" style={{ margin: '12px 0 0', fontSize: 13, lineHeight: 1.6, color: 'var(--negative)', fontWeight: 600 }}>{resendErr}</p>
-                    )}
-                  </>
-                }
-                footer={<>
-                  {S ? S.wrongAddress : 'Λάθος διεύθυνση;'}{' '}
-                  <LinkBtn onClick={() => { setDone(false); setResent(false); setResendErr(''); }}>{S ? S.other : 'Άλλη διεύθυνση'}</LinkBtn>
-                  {' · '}
-                  <Link href={`${localHref(locale, '/login')}${carried(query)}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{S ? S.login : 'Σύνδεση'}</Link>
-                </>}
-              />
-            </>
+            <EmailCode email={email.trim()} onVerify={verifyEmailCode} onResend={() => sendCode(email.trim())}
+              onBack={() => { keepWaiting(null); setDone(false) }} slot={captcha.slot} en={A?.emailCode} />
           ) : (
             <>
               {/* ΣΕ ΚΙΝΗΤΟ ΔΕΝ ΥΠΗΡΧΕ ΚΑΝΕΝΑΣ ΔΡΟΜΟΣ ΠΙΣΩ. Το λογότυπο ζει στο
@@ -1141,7 +969,9 @@ export default function SignupPage() {
                     onChange={e => setEmail(e.target.value)} readOnly={loading} placeholder={A ? A.emailPlaceholder : 'onoma@email.com'}
                     aria-invalid={emailShown || undefined} aria-describedby={emailShown ? 'su-email-err' : emailHint ? 'su-email-hint' : undefined}
                     style={field} onFocus={focus}
-                    onBlur={e => { blur(e); if (email.trim()) { setEmailTouched(true); setEmail(normalizeEmail(email)) } }} />
+                    // Στο πάτημα του κουμπιού το μήνυμα το βγάζει η υποβολή: αν έβγαινε εδώ, το
+                    // κουμπί κατέβαινε κάτω από το δάχτυλο και το πάτημα χανόταν (01/01/2027).
+                    onBlur={e => { blur(e); if (email.trim() && (e.relatedTarget as HTMLButtonElement | null)?.type !== 'submit') { setEmailTouched(true); setEmail(normalizeEmail(email)) } }} />
                   {emailShown && (
                     <p id="su-email-err" role="alert" style={FIELD_ERR}>{emailMsg}</p>
                   )}
@@ -1152,41 +982,6 @@ export default function SignupPage() {
                     </p>
                   )}
                 </div>
-                <div>
-                  <label htmlFor="su-password" className="po-field-label">{A ? A.password : 'Κωδικός'}</label>
-                  <div style={{ position: 'relative' }}>
-                    {/* `passwordrules`: η γεννήτρια του iPhone προτείνει κωδικό που περνά με την πρώτη. */}
-                    <input id="su-password" name="new-password" autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...{ passwordrules: PASSWORD_RULES_ATTR }}
-                      type={show ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} readOnly={loading} placeholder={A ? A.passwordHint : PASSWORD_MIN_HINT} required minLength={PASSWORD_MIN_LENGTH}
-                      aria-invalid={!!pwMsg || undefined}
-                      aria-describedby={[pwMsg ? 'su-pw-err' : '', !(password || pwTouched) ? 'su-pw-rule' : pwGiven === password && password ? 'su-pw-given' : 'su-pw-req'].filter(Boolean).join(' ')}
-                      style={{ ...field, paddingRight: 48 }} onFocus={focus} onBlur={e => { blur(e); setPwTouched(true) }} />
-                    <PasswordEye show={show} onToggle={() => setShow(s => !s)} />
-                  </div>
-
-                  {/* Μετρητής ισχύος + λίστα προϋποθέσεων (κοινό component) —
-                      εμφανίζεται μόλις ο χρήστης αρχίσει να πληκτρολογεί.
-
-                      Η ΑΝΑΦΟΡΑ ΤΟΥ ΠΕΔΙΟΥ ΑΚΟΛΟΥΘΕΙ ΤΗΝ ΥΠΑΡΞΗ ΤΟΥ ΣΤΟΧΟΥ. Το
-                      `aria-describedby="su-pw-req"` δηλωνόταν ΠΑΝΤΑ, ενώ ο
-                      στόχος αποδίδεται υπό συνθήκη. Μια σπασμένη αναφορά δεν
-                      αγνοείται απλώς: καταπίνει και το placeholder, οπότε ο
-                      χρήστης αναγνώστη οθόνης εστίαζε το άδειο πεδίο και δεν
-                      άκουγε ΚΑΝΕΝΑΝ κανόνα κωδικού. Μετρημένο με
-                      Accessibility.getPartialAXTree: description=undefined. */}
-                  {/* Ο ΚΑΝΟΝΑΣ ΛΕΓΕΤΑΙ ΠΡΙΝ ΑΠΟ ΤΟΝ ΠΡΩΤΟ ΧΑΡΑΚΤΗΡΑ (23/12/2026). Ηταν
-                      μόνο «Από 10 χαρακτήρες» στο placeholder και τα άλλα τέσσερα
-                      φαίνονταν αφού άρχιζε η πληκτρολόγηση ή μετά την απόρριψη. */}
-                  {pwMsg && <p id="su-pw-err" role="alert" style={FIELD_ERR}>{pwMsg} {pwSuggest}</p>}
-                  {!(password || pwTouched) && (
-                    <p id="su-pw-rule" data-nohy="" style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '6px 0 0', lineHeight: 1.5, textWrap: 'pretty' }}>{S ? S.pwRule : PASSWORD_RULE} {pwSuggest}</p>
-                  )}
-                  {pwGiven && pwGiven === password && (
-                    <p id="su-pw-given" role="status" style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '6px 0 0', lineHeight: 1.5, textWrap: 'pretty' }}>{S ? S.pwKeep : PASSWORD_SUGGEST.keep}</p>
-                  )}
-                  {(password || pwTouched) && !(pwGiven && pwGiven === password) && PasswordStrength && <PasswordStrength password={password} id="su-pw-req" onLeaked={setLeakedPw} />}
-                </div>
-
                 {error && (
                   <div role="alert" style={errorBox}>
                     {trans(error)}
@@ -1230,7 +1025,7 @@ export default function SignupPage() {
                     κάρτα που πάτησε (lib/billing/trialOffer.ts), έτοιμος από το layout. */}
                 {captcha.slot}
                 <Btn variant="primary" type="submit" field describedBy={why ? 'su-cta-why' : undefined}>
-                  {loading ? (S ? S.creating : 'Δημιουργία…') : firm ? 'Δημιουργία γραφείου' : cta}
+                  {loading ? (S ? S.creating : 'Στέλνουμε τον κωδικό…') : firm ? 'Δημιουργία γραφείου' : cta}
                 </Btn>
                 {/* ── Η ΑΠΟΔΟΧΗ, ΜΙΑ ΓΡΑΜΜΗ ΚΑΤΩ ΑΠΟ ΤΗΝ ΕΝΕΡΓΕΙΑ (13.11.2026) ─────────
                     Ηταν υποχρεωτικό κουτί πάνω από το κουμπί, το οποίο σε κινητό

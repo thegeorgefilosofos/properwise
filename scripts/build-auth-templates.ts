@@ -67,13 +67,17 @@ export const bilingualSubject = (en: string, el: string): string => `${SUBJECT_I
 
 const TEMPLATES: Record<string, Tpl> = {
   'confirm-signup.html': {
-    subject: 'Επιβεβαίωσε τη διεύθυνσή σου',
-    preheader: 'Ένα πάτημα και ο λογαριασμός σου είναι έτοιμος.',
+    // Ο κωδικός πρώτος στο θέμα: φαίνεται στην ειδοποίηση του κινητού, χωρίς άνοιγμα.
+    // ΣΥΝΔΕΣΜΟΣ ΜΟΝΟ ΣΕ ΕΓΓΡΑΦΗ ΧΩΡΙΣ `by_code` (σελίδα που άνοιξε πριν από τη νέα έκδοση):
+    // στη νέα θα άνοιγε σε άλλο πρόγραμμα και θα ακύρωνε τον κωδικό (lib/auth/emailCode.ts).
+    subject: '{{ .Token }} είναι ο κωδικός σου',
+    preheader: 'Γράψε τον στη σελίδα της εγγραφής.',
     body:
       h('Καλώς όρισες στο PROPERWISE')
-      + p('Ένα πάτημα και ο λογαριασμός σου είναι έτοιμος.')
-      + button('Επιβεβαίωσε τη διεύθυνσή σου', '{{ .ConfirmationURL }}')
-      + note('Αν δεν έκανες εσύ εγγραφή, αγνόησέ το. Χωρίς την επιβεβαίωση δεν δημιουργείται λογαριασμός.'),
+      + p('Γράψε αυτόν τον κωδικό στη σελίδα της εγγραφής:')
+      + heroStat('{{ .Token }}', 'κωδικός εγγραφής')
+      + '{{ if not .Data.by_code }}' + button('Επιβεβαίωσε τη διεύθυνσή σου', '{{ .ConfirmationURL }}') + '{{ end }}'
+      + note('Ισχύει για μία χρήση. Αν δεν έκανες εσύ εγγραφή, αγνόησέ το.'),
   },
   'reset-password.html': {
     subject: 'Επαναφορά κωδικού',
@@ -103,15 +107,15 @@ const TEMPLATES: Record<string, Tpl> = {
       + button('Δημιούργησε τον λογαριασμό σου', '{{ .ConfirmationURL }}')
       + note('Αν δεν περίμενες αυτή την πρόσκληση, αγνόησέ το: δεν δημιουργείται λογαριασμός χωρίς εσένα.'),
   },
-  // Supabase → «Magic link or OTP»: σύνδεσμος σύνδεσης μιας χρήσης, χωρίς κωδικό.
+  // Supabase → «Magic link or OTP»: κωδικός μιας χρήσης για υπάρχοντα λογαριασμό.
   'magic-link.html': {
-    subject: 'Ο σύνδεσμος σύνδεσής σου',
-    preheader: 'Μπες με ένα πάτημα, χωρίς κωδικό.',
+    subject: '{{ .Token }} είναι ο κωδικός σου',
+    preheader: 'Γράψε τον στη σελίδα της σύνδεσης.',
     body:
       h('Σύνδεση στο PROPERWISE')
-      + p('Ζήτησες σύνδεσμο σύνδεσης. Ισχύει για λίγη ώρα και χρησιμοποιείται μία φορά.')
-      + button('Σύνδεση', '{{ .ConfirmationURL }}')
-      + note('Αν δεν το ζήτησες εσύ, αγνόησέ το: κανείς δεν μπαίνει χωρίς αυτόν τον σύνδεσμο.'),
+      + p('Γράψε αυτόν τον κωδικό στη σελίδα που τον ζήτησες:')
+      + heroStat('{{ .Token }}', 'κωδικός σύνδεσης')
+      + note('Ισχύει για μία χρήση. Αν δεν τον ζήτησες εσύ, αγνόησέ το και μην τον δώσεις σε κανέναν.'),
   },
   // Supabase → «Reauthentication»: κωδικός μιας χρήσης πριν από ευαίσθητη ενέργεια.
   // Δείχνει `{{ .Token }}` (τον 6ψήφιο κωδικό), όχι σύνδεσμο.
@@ -129,13 +133,14 @@ const TEMPLATES: Record<string, Tpl> = {
 /** Τα ίδια πρότυπα στα αγγλικά: ίδια σειρά, ίδια μεταβλητή της Supabase σε κάθε κουμπί. */
 const TEMPLATES_EN: Record<string, Tpl> = {
   'confirm-signup.html': {
-    subject: 'Confirm your address',
-    preheader: 'One tap and your account is ready.',
+    subject: '{{ .Token }} is your code',
+    preheader: 'Enter it on the sign-up page.',
     body:
       h('Welcome to PROPERWISE')
-      + p('One tap and your account is ready.')
-      + button('Confirm your address', '{{ .ConfirmationURL }}')
-      + note('If you didn’t sign up, ignore this email. Without confirmation no account is created.'),
+      + p('Enter this code on the sign-up page:')
+      + heroStat('{{ .Token }}', 'sign-up code')
+      + '{{ if not .Data.by_code }}' + button('Confirm your address', '{{ .ConfirmationURL }}') + '{{ end }}'
+      + note('It works once. If you didn’t sign up, ignore this email.'),
   },
   'reset-password.html': {
     subject: 'Reset your password',
@@ -165,13 +170,13 @@ const TEMPLATES_EN: Record<string, Tpl> = {
       + note('If you weren’t expecting this invitation, ignore it: no account is created without you.'),
   },
   'magic-link.html': {
-    subject: 'Your sign-in link',
-    preheader: 'Sign in with one tap, no password.',
+    subject: '{{ .Token }} is your code',
+    preheader: 'Enter it on the page that asked for it.',
     body:
-      h('Sign in to PROPERWISE')
-      + p('You asked for a sign-in link. It is valid for a short time and can be used once.')
-      + button('Sign in', '{{ .ConfirmationURL }}')
-      + note('If you didn’t ask for it, ignore it: nobody gets in without this link.'),
+      h('Log in to PROPERWISE')
+      + p('Enter this code on the page that asked for it:')
+      + heroStat('{{ .Token }}', 'login code')
+      + note('It works once. If you didn’t ask for it, ignore it and don’t share it with anyone.'),
   },
   'reauthentication.html': {
     subject: 'Your verification code',

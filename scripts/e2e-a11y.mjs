@@ -217,30 +217,15 @@ for (const path of ['/login', '/signup']) {
   ok('εγγραφή: ο λόγος λέγεται πριν το πάτημα', why.length > 0)
   ok('εγγραφή: το κουμπί δείχνει στον λόγο', await cta.getAttribute('aria-describedby') === 'su-cta-why')
 
-  // ΤΟ ΠΕΔΙΟ ΚΩΔΙΚΟΥ ΔΕΝ ΔΕΙΧΝΕΙ ΣΕ ΑΝΥΠΑΡΚΤΟ ΣΤΟΧΟ. Η σπασμένη αναφορά δεν
-  // αγνοείται: καταπίνει και το placeholder, οπότε πριν την πληκτρολόγηση δεν
-  // ακουγόταν ΚΑΝΕΝΑΣ κανόνας κωδικού.
-  // ΣΕ ΚΑΘΑΡΗ ΣΕΛΙΔΑ. Η πλοήγηση με Tab παραπάνω περνά ΜΕΣΑ από το πεδίο
-  // κωδικού, οπότε το `pwTouched` έχει ήδη ανάψει: ο έλεγχος «πριν αγγίξει
-  // κανείς το πεδίο» πρέπει να γίνει σε σελίδα που δεν την άγγιξε κανείς.
-  {
-    const fresh = await ctx.newPage()
-    await fresh.goto(B + '/signup', { waitUntil: 'networkidle' })
-    // Από 23/12/2026 ο κανόνας φαίνεται πριν από την πληκτρολόγηση (#su-pw-rule),
-    // οπότε το πεδίο ΕΧΕΙ περιγραφή: κάθε id της πρέπει να υπάρχει και να λέει τον κανόνα.
-    const ids = ((await fresh.locator('#su-password').getAttribute('aria-describedby')) || '').split(/\s+/).filter(Boolean)
-    const targets = await Promise.all(ids.map(id => fresh.locator(`#${id}`).count()))
-    const told = (await Promise.all(ids.map(id => fresh.locator(`#${id}`).textContent().catch(() => '')))).join(' ')
-    ok('εγγραφή: πριν από την πληκτρολόγηση η περιγραφή δείχνει σε υπαρκτό στόχο με τον κανόνα',
-      ids.length > 0 && targets.every(n => n === 1) && /10/.test(told) && /σύμβολο/.test(told))
-    await fresh.close()
-  }
-
-  const pwField = p.locator('#su-password')
-  await pwField.fill('Ab1!')
+  // ΕΝΑ ΠΕΔΙΟ ΓΙΑ ΤΟΝ ΙΔΙΟΚΤΗΤΗ (01/01/2027): η εγγραφή δεν ζητά password, ο κωδικός
+  // έρχεται στο email (lib/auth/emailCode.ts).
+  ok('εγγραφή: κανένα πεδίο password', await p.locator('input[type="password"]').count() === 0)
+  // Λάθος email: το πεδίο δείχνει σε υπαρκτό μήνυμα.
+  await p.locator('#su-email').fill('dokimi')
+  await cta.click()
   await p.waitForTimeout(300)
-  ok('εγγραφή: η περιγραφή δείχνει σε υπαρκτό στόχο',
-    await pwField.getAttribute('aria-describedby') === 'su-pw-req' && await p.locator('#su-pw-req').count() === 1)
+  const emailIds = ((await p.locator('#su-email').getAttribute('aria-describedby')) || '').split(/\s+/).filter(Boolean)
+  ok('εγγραφή: το λάθος email δείχνει σε υπαρκτό μήνυμα', emailIds.length > 0 && (await Promise.all(emailIds.map(id => p.locator(`#${id}`).count()))).every(n => n === 1))
 
   // ΥΠΟΒΟΛΗ ΧΩΡΙΣ ΣΥΓΚΑΤΑΘΕΣΗ: ΕΞΗΓΕΙΤΑΙ, ΜΙΑ ΦΟΡΑ, ΣΤΑ ΕΛΛΗΝΙΚΑ. Ο ιδιοκτήτης
   // δεν έχει πια κουτί Όρων (αποδοχή με το πάτημα, 13/11/2026). Το μόνο
@@ -248,7 +233,6 @@ for (const path of ['/login', '/signup']) {
   await p.getByRole('button', { name: 'Λογαριασμός γραφείου' }).click()
   await p.waitForTimeout(300)
   await p.locator('#su-email').fill('dokimi@example.com')
-  await pwField.fill('Dokimastiko2026!x')
   await p.waitForTimeout(400)
   await cta.click()
   await p.waitForTimeout(700)

@@ -16,19 +16,30 @@ export async function authClient() {
       getUser: async () => {
         const w = window as { __getUser?: number }
         w.__getUser = (w.__getUser ?? 0) + 1
-        return { data: { user: null } }
+        return { data: { user: (window as { __user?: unknown }).__user ?? null } }
       },
       getSession: async () => ({ data: { session: null } }),
-      // Κάθε εγγραφή μετριέται: δύο πατήματα δεν επιτρέπεται να δώσουν δύο.
-      signUp: async (args?: { email?: string }): Promise<Ok> => {
-        const w = window as { __signups?: number; __signupEmail?: string }
+      // Κάθε αποστολή κωδικού μετριέται: δύο πατήματα δεν επιτρέπεται να δώσουν δύο.
+      signInWithOtp: async (args?: { email?: string; options?: { shouldCreateUser?: boolean } }) => {
+        const w = window as { __signups?: number; __signupEmail?: string; __creates?: boolean; __otpDelay?: number; __otpError?: { message: string; code?: string } | null }
         w.__signups = (w.__signups ?? 0) + 1
         // Η διεύθυνση όπως έφυγε, για να ελεγχθεί ότι η φόρμα την καθάρισε.
         w.__signupEmail = args?.email
+        w.__creates = args?.options?.shouldCreateUser
+        if (w.__otpDelay) await new Promise(r => setTimeout(r, w.__otpDelay))
+        return { error: w.__otpError ?? null }
+      },
+      // Σωστός είναι μόνο ο 123456.
+      verifyOtp: async (args: { email: string; token: string; type: string }) => {
+        const w = window as { __verifies?: unknown[]; __user?: unknown }
+        ;(w.__verifies ??= []).push(args)
+        if (args.token !== '123456') return { error: { code: 'otp_expired', message: 'Token has expired or is invalid' } }
+        const now = new Date().toISOString()
+        w.__user = { id: 'u', email: args.email, user_metadata: {}, created_at: now, confirmation_sent_at: now, email_confirmed_at: now, last_sign_in_at: now }
         return { error: null }
       },
       resend: async (): Promise<Ok> => ({ error: null }),
-      // «Επιβεβαίωσα το email»: ο πάγκος ορίζει την απάντηση (`__signIn`).
+      // Ο πάγκος ορίζει την απάντηση (`__signIn`).
       signInWithPassword: async () => {
         const w = window as { __signIn?: { code?: string } | null; __signIns?: number }
         w.__signIns = (w.__signIns ?? 0) + 1
@@ -36,7 +47,11 @@ export async function authClient() {
       },
       // Δεν απαντά ποτέ: η σελίδα μένει εκεί για να διαβαστεί το χωνί.
       mfa: { getAuthenticatorAssuranceLevel: () => new Promise(() => {}) },
-      updateUser: async (): Promise<Ok> => ({ error: null }),
+      updateUser: async (args: unknown): Promise<Ok> => {
+        ((window as { __updates?: unknown[] }).__updates ??= []).push(args)
+        return { error: null }
+      },
+      signOut: async (): Promise<Ok> => ({ error: null }),
       signInWithOAuth: async (): Promise<Ok> => ({ error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
     },

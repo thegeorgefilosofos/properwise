@@ -9,6 +9,7 @@ import Link from 'next/link'
 import AlreadySignedIn from '../AlreadySignedIn'
 import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
+import EmailCode, { CODE_SAY } from '../EmailCode'
 import { IDENTITY } from '@/lib/legal/identity';
 import { hardNavigate } from '@/lib/core/navigate';
 import { emailProblem, EMAIL_MSG } from '@/lib/auth/emailCheck';
@@ -123,6 +124,8 @@ export default function LoginPage() {
   // σύνδεσμος επιβεβαίωσης ξαναζητιόταν μόνο από την εγγραφή, δηλαδή με όνομα,
   // κωδικό και συγκατάθεση από την αρχή. Εδώ το email είναι ήδη γραμμένο.
   const [unconfirmed, setUnconfirmed] = useState(false)
+  /** Ο κωδικός έφυγε προς αυτή τη διεύθυνση (lib/auth/emailCode.ts). */
+  const [codeTo, setCodeTo] = useState('')
   const [resent, setResent] = useState(false)
   // ── ΕΠΙΒΕΒΑΙΩΘΗΚΕ ΑΛΛΟΥ: ΘΕΤΙΚΟ, ΟΧΙ ΣΦΑΛΜΑ (21/12/2026) ───────────────────
   // Όποιος γράφτηκε μέσα στο Instagram ανοίγει το email στο Safari και έφτανε
@@ -258,12 +261,18 @@ export default function LoginPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password, options: captchaOptions(captchaToken) })
     captcha.reset()
     if (error) {
-      const message = await fail('Η σύνδεση δεν έγινε', L?.failed, error)
+      const message = await fail(CODE_SAY.failed, L?.failed, error)
       setError(message)
       setUnconfirmed(error.code === 'email_not_confirmed')
       setLoading(false); return
     }
+    const stuck = await enter(supabase)
+    if (stuck) setError(stuck)
+    setLoading(false)
+  }
 
+  /** Μετά από κάθε σωστό πρώτο βήμα: δεύτερο βήμα αν χρωστιέται, αλλιώς μέσα. Επιστρέφει ό,τι σταμάτησε. */
+  async function enter(supabase: Awaited<ReturnType<typeof authClient>>): Promise<string | null> {
     // ═══ ΤΟ ΔΕΥΤΕΡΟ ΒΗΜΑ, ΠΟΥ ΔΕΝ ΖΗΤΙΟΤΑΝ ΠΟΤΕ ══════════════════════════
     // ΤΙ ΜΕΤΡΗΘΗΚΕ: μηδέν αναφορές «aal2» σε app, lib και supabase. Εδώ η
     // γραμμή ήταν `else router.push('/dashboard')`. Η συνεδρία που γεννά το
@@ -276,7 +285,7 @@ export default function LoginPage() {
       // ακριβώς η παράκαμψη που ήρθε να κλείσει ο έλεγχος. Η συνεδρία «aal1»
       // δεν μένει ζωντανή στο παρασκήνιο.
       await supabase.auth.signOut()
-      setError(MFA_SAY.stuck); setLoading(false); return
+      return MFA_SAY.stuck
     }
     // Η ΠΡΩΤΗ ΣΥΝΔΕΣΗ ΜΕΤΑ ΤΟ «ΕΠΙΒΕΒΑΙΩΘΗΚΕ ΑΛΛΟΥ» κάνει ό,τι θα έκανε ο
     // σύνδεσμος με συνεδρία: γράφει την επιλογή των ενημερωτικών της εγγραφής
@@ -288,10 +297,45 @@ export default function LoginPage() {
       // ΠΛΗΡΗΣ ΦΟΡΤΩΣΗ, ΟΧΙ router.push (30/12/2026): ο πίνακας διαβάζει τα νούμερα του
       // υπολογιστή από τη διεύθυνση στη φόρτωση της μονάδας (shell/nav.tsx, LAUNCH). Με
       // πλοήγηση μέσα στο ίδιο έγγραφο έβλεπε ακόμη το /login και χάνονταν.
-      hardNavigate(afterSignIn()); return
+      hardNavigate(afterSignIn()); return null
     }
+    setCodeTo('')
     await askSecondStep(supabase, MFA_SAY.stuck)
+    return null
+  }
+
+  // ═══ ΣΥΝΔΕΣΗ ΜΕ ΚΩΔΙΚΟ ΣΤΟ EMAIL (01/01/2027) ═════════════════════════════
+  // Όποιος γράφτηκε χωρίς password μπαίνει έτσι. ΔΕΝ ΔΗΜΙΟΥΡΓΕΙ ΛΟΓΑΡΙΑΣΜΟ
+  // (`shouldCreateUser: false`): οι Όροι γίνονται δεκτοί μόνο στην εγγραφή. Όταν
+  // λογαριασμός δεν υπάρχει η οθόνη είναι η ίδια, ώστε να μη μαρτυρά ποιος είναι μέλος.
+  async function sendCode(to: string): Promise<string | null> {
+    const supabase = await authClient()
+    const captchaToken = await captcha.token()
+    if (captchaToken === null) return captcha.failMessage()
+    const { error } = await supabase.auth.signInWithOtp({ email: to, options: { ...captchaOptions(captchaToken), shouldCreateUser: false } })
+    captcha.reset()
+    if (!error || error.code === 'otp_disabled' || /signups not allowed/i.test(error.message)) return null
+    return fail(CODE_SAY.notSent, L?.notResent, error)
+  }
+  async function askCode() {
+    setError(''); setUnconfirmed(false); setResent(false)
+    const bad = emailProblem(email)
+    if (bad) {
+      setError(A ? (bad === 'empty' ? A.signup.emailEmpty : A.signup.emailInvalid) : EMAIL_MSG[bad])
+      document.getElementById('login-email')?.focus(); return
+    }
+    setLoading(true)
+    const to = email.trim(), problem = await sendCode(to)
     setLoading(false)
+    if (problem) setError(problem); else setCodeTo(to)
+  }
+  async function verifyEmailCode(token: string): Promise<string | null> {
+    const supabase = await authClient()
+    const { error } = await supabase.auth.verifyOtp({ email: codeTo, token, type: 'email' })
+    if (error) return /expired|invalid/i.test(`${error.code} ${error.message}`) ? (A ? A.emailCode.wrong : CODE_SAY.wrong) : fail(CODE_SAY.failed, L?.failed, error)
+    const problem = await import('@/lib/auth/emailCode').then(m => m.afterEmailCode(supabase))
+    if (problem) return fail(CODE_SAY.failed, L?.failed, problem)
+    return enter(supabase)
   }
 
   // Η `signInWithOAuth` ΕΙΝΑΙ ΚΑΙ ΕΓΓΡΑΦΗ. Οποιος πατούσε εδώ χωρίς λογαριασμό
@@ -314,7 +358,7 @@ export default function LoginPage() {
     back.set('oauth', 'login')
     const supabase = await authClient()
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}${localHref(locale, '/signup')}?${back.toString()}` } })
-    if (error) setError(await fail('Η σύνδεση δεν έγινε', L?.failed, error))
+    if (error) setError(await fail(CODE_SAY.failed, L?.failed, error))
   }
 
   /** Νέος σύνδεσμος επιβεβαίωσης, με την ίδια επιστροφή που δίνει η εγγραφή. */
@@ -378,6 +422,8 @@ export default function LoginPage() {
             πίνακα» και θα γύριζε αμέσως πίσω. Κλειστός βρόχος. */}
         {sessionEmail && !factorId ? (
           <AlreadySignedIn email={sessionEmail} onSignOut={signOut} signingOut={signingOut} mode="login" next={continuation(query)} />
+        ) : codeTo && !factorId ? (
+          <EmailCode email={codeTo} onVerify={verifyEmailCode} onResend={() => sendCode(codeTo)} onBack={() => setCodeTo('')} slot={captcha.slot} en={A?.emailCode} />
         ) : (<>
         {/* ΣΕ ΚΙΝΗΤΟ ΔΕΝ ΥΠΗΡΧΕ ΚΑΝΕΝΑΣ ΔΡΟΜΟΣ ΠΙΣΩ. Το λογότυπο ζει στο
             αριστερό πάνελ, που κρύβεται κάτω από τις 900 και δεν ήταν καν
@@ -404,7 +450,7 @@ export default function LoginPage() {
         {!factorId && confirmedElsewhere && (
           <p role="status" style={{ margin: '0 0 20px', padding: '12px 14px', borderRadius: T.radius.inner, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', fontSize: 13, lineHeight: 1.6, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
             <strong style={{ color: 'var(--positive-on-container)', fontWeight: 600 }}>{L ? L.confirmedElsewhere[0] : 'Το email επιβεβαιώθηκε.'}</strong>{' '}
-            {L ? L.confirmedElsewhere[1] : 'Σύνδεση με το email και τον κωδικό της εγγραφής.'}
+            {L ? L.confirmedElsewhere[1] : 'Σύνδεση με κωδικό στο email.'}
           </p>
         )}
 
@@ -478,6 +524,7 @@ export default function LoginPage() {
               ? (verifying ? (L ? L.verifying : 'Επαλήθευση…') : (L ? L.verify : 'Επαλήθευση'))
               : (loading ? (L ? L.signingIn : 'Σύνδεση…') : (L ? L.signIn : 'Σύνδεση'))}
           </Btn>
+          {!factorId && <Btn variant="ghost" field onClick={askCode} disabled={loading}>{A ? A.emailCode.ask : CODE_SAY.ask}</Btn>}
         </form>
 
         {!factorId && emailFirst && !confirmedElsewhere && (<>

@@ -79,9 +79,9 @@ async function run() {
     for (const m of callsWithoutToken(src)) offenders.push(`${f}: ${m}`)
   }
   ok(`κλήσεις Auth χωρίς captchaOptions: ${offenders.join(' · ') || 'καμία'}`, offenders.length === 0)
-  // signUp, signInWithPassword, resetPasswordForEmail και δύο resend.
+  // signInWithOtp στην εγγραφή και στη σύνδεση, signInWithPassword, resend, resetPasswordForEmail.
   ok(`βρέθηκαν όλες οι κλήσεις (${calls})`, calls >= 5)
-  for (const [f, n] of [['app/login/page.tsx', 2], ['app/signup/page.tsx', 3], ['app/reset-password/page.tsx', 1]] as const) {
+  for (const [f, n] of [['app/login/page.tsx', 3], ['app/signup/page.tsx', 1], ['app/reset-password/page.tsx', 1]] as const) {
     const src = readFileSync(f, 'utf8')
     ok(`${f}: ${n} κλήσεις με διακριτικό`, [...src.matchAll(GUARDED)].length === n && callsWithoutToken(src).length === 0)
     ok(`${f}: χωρίς διακριτικό σταματά, όσες φορές καλεί`, (src.match(/captchaToken === null/g) ?? []).length === n)
@@ -97,7 +97,7 @@ async function run() {
 
   // Κάθε κλήση της Auth από φόρμα περνά το διακριτικό και σταματά χωρίς αυτό.
   const sites: [string, RegExp][] = [
-    ['app/signup/page.tsx', /signUp\(\{[\s\S]*?\.\.\.captchaOptions\(captchaToken\)/],
+    ['app/signup/page.tsx', /signInWithOtp\(\{[\s\S]*?\.\.\.captchaOptions\(captchaToken\)/],
     ['app/login/page.tsx', /signInWithPassword\(\{ email, password, options: captchaOptions\(captchaToken\) \}\)/],
     ['app/reset-password/page.tsx', /resetPasswordForEmail\(email\.trim\(\), \{ redirectTo, \.\.\.captchaOptions\(captchaToken\) \}\)/],
   ]

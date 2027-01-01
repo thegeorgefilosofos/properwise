@@ -32,6 +32,8 @@ export function signupData(o: {
   erevna?: string
 }, now: Date = new Date()): Record<string, unknown> {
   return {
+    // Το email της εγγραφής δείχνει μόνο κωδικό, χωρίς σύνδεσμο (scripts/build-auth-templates.ts).
+    by_code: true,
     ...(o.firm ?? {}),
     ...consentStamp(now),
     ...newsMeta(o.news),
