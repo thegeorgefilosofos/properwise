@@ -20,3 +20,4 @@ export * from './rentTax';
 export * from './strBusiness';
 export * from './deadlines';
 export * from './completeness';
+export * from './lastYear';

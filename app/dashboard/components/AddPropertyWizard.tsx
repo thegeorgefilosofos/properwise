@@ -454,7 +454,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
       peaNumber: existing?.pea_number || '', peaIssued: isoDay(existing?.pea_issued), peaExpiry: isoDay(existing?.pea_expiry),
       settings: INIT_SETTINGS,
       enfiaEstimate: false,
-      tenantName: '', leaseStart: '', leaseEnd: '', leaseCategory: '',
+      tenantName: '', leaseStart: '', leaseEnd: '', leaseCategory: '', dueDay: '1',
     };
   });
   // Το πρόχειρο διαβάζεται ΜΙΑ φορά, μόνο για νέο ακίνητο και μόνο ό,τι έχει
