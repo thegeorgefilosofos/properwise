@@ -12145,8 +12145,9 @@ button.oh-hit:hover .oh-chev { color: var(--text-primary); }
    με τίτλο και τι περιέχει, το βέλος γυρίζει όταν ανοίγει. */
 /* Οι τελευταίοι 12 μήνες της αρχικής (app/dashboard/components/YearFlow.tsx). */
 .yf { margin-bottom: var(--ds-s4); }
-.yf-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-s2); padding-bottom: var(--ds-s1); border-bottom: var(--ds-hair); }
-.yf-when { font-size: var(--ds-fs-meta); color: var(--text-tertiary); white-space: nowrap; }
+.yf-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-s2); padding-bottom: var(--ds-s1); border-bottom: var(--ds-hair); }
+.yf-step { display: grid; grid-template-columns: auto 136px auto; align-items: center; }
+.yf-when { text-align: center; font-size: var(--ds-fs-meta); color: var(--text-secondary); white-space: nowrap; }
 .yf-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-s2); margin: var(--ds-s2) 0; }
 .yf-sums > div { min-width: 0; }
 .yf-sums dt { display: flex; align-items: center; gap: var(--ds-s1); font-size: var(--ds-fs-meta); line-height: 1.4; color: var(--text-secondary); }
@@ -12168,6 +12169,8 @@ button.oh-hit:hover .oh-chev { color: var(--text-primary); }
 .yf-go { min-height: 44px; }
 @media (max-width: 767px) {
   .yf-grid { grid-template-columns: minmax(0, 1fr); gap: var(--ds-s3); }
+  .yf-head { flex-wrap: wrap; }
+  .yf-step { flex: 1 0 100%; grid-template-columns: auto minmax(0, 1fr) auto; }
   .yf-sums dd { font-size: 18px; }
 }
 .oh-more { margin-top: var(--ds-s2); }

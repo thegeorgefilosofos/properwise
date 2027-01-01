@@ -8,8 +8,8 @@
 // τα λέει το «Επόμενο βήμα» από πάνω και δεύτερη λίστα έβγαζε άλλο σύνολο.
 // Πάτημα σε μήνα αλλάζει τα τρία ποσά της κορυφής· δεύτερο πάτημα τα επαναφέρει.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useState } from 'react';
-import { LinkBtn, fe, feWhole } from '@/components/Theme';
+import { useId, useState } from 'react';
+import { IconBtn, LinkBtn, fe, feWhole } from '@/components/Theme';
 import { feSigned } from '@/lib/core/format';
 import { monthNom, monthShort } from '@/lib/core/months';
 import type { LastYear } from '@/lib/facts/lastYear';
@@ -27,6 +27,8 @@ export default function YearFlow({ flow, showIncome, onExpenses }: {
   const en = EO?.forecast;
   const C = YEAR_FLOW[en ? 'en' : 'el'];
   const [sel, setSel] = useState<number | null>(null);
+  const stepId = useId();
+  const last = flow.months.length - 1;
   const nom = (m: number) => (en ? en.month(m - 1) : monthNom(m - 1));
   const at = sel != null ? flow.months[sel] : null;
   const both = showIncome || flow.income > 0;
@@ -35,7 +37,17 @@ export default function YearFlow({ flow, showIncome, onExpenses }: {
     <section className="yf" aria-labelledby="yf-h">
       <div className="yf-head">
         <h2 id="yf-h" className="oh-h">{C.title}</h2>
-        <span className="yf-when" aria-live="polite">{at ? `${nom(at.month)} ${at.year}` : C.hint}</span>
+        {/* Στα 320 η στήλη του μήνα έχει 20 εικονοστοιχεία: τα δύο κουμπιά κάνουν την ίδια δουλειά
+            για όποιον δεν τη σημαδεύει (`tapAlt`). Μετά τον τελευταίο μήνα γυρίζει στο σύνολο. */}
+        <div className="yf-step" id={stepId}>
+          <IconBtn label={C.prev} disabled={sel === 0} onClick={() => setSel(s => (s === null ? last : Math.max(0, s - 1)))}>
+            <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </IconBtn>
+          <span className="yf-when" aria-live="polite">{at ? `${nom(at.month)} ${at.year}` : C.total}</span>
+          <IconBtn label={sel === last ? C.total : C.next} disabled={sel === null} onClick={() => setSel(s => (s === null || s >= last ? null : s + 1))}>
+            <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </IconBtn>
+        </div>
       </div>
       <dl className="yf-sums" data-n={both ? 3 : 1}>
         {both && <div><dt><i className="yf-dot" data-tone="in" aria-hidden="true" />{C.income}</dt><dd>{fe(shown.in)}</dd></div>}
@@ -51,7 +63,7 @@ export default function YearFlow({ flow, showIncome, onExpenses }: {
               name: `${nom(m.month)} ${m.year}`, values: both ? [m.in, m.out] : [m.out],
             }))}
             format={fe} tick={feWhole} height={176} narrowHeight={144}
-            selected={sel} onSelect={i => setSel(s => (s === i ? null : i))} />
+            selected={sel} onSelect={i => setSel(s => (s === i ? null : i))} tapAlt={stepId} />
           <p className="fc-source">{C.source}</p>
         </div>
         <div className="yf-side">

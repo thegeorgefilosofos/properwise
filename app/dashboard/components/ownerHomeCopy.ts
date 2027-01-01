@@ -36,19 +36,19 @@ export const OWNER_HOME: Record<'el' | 'en', OwnerHomeCopy> = {
 
 /** «Οι τελευταίοι 12 μήνες» της αρχικής (YearFlow.tsx). */
 export interface YearFlowCopy {
-  title: string; hint: string; income: string; expenses: string; net: string; chart: string; source: string;
+  title: string; total: string; prev: string; next: string; income: string; expenses: string; net: string; chart: string; source: string;
   where: string; rest: string; all: string;
 }
 export const YEAR_FLOW: Record<'el' | 'en', YearFlowCopy> = {
   el: {
-    title: 'Οι τελευταίοι 12\u00a0μήνες', hint: 'Πάτησε έναν μήνα',
+    title: 'Οι τελευταίοι 12\u00a0μήνες', total: 'Σύνολο', prev: 'Προηγούμενος μήνας', next: 'Επόμενος μήνας',
     income: 'Έσοδα', expenses: 'Έξοδα', net: 'Διαφορά',
     chart: 'Έσοδα και έξοδα ανά μήνα, τους τελευταίους 12\u00a0μήνες',
     source: 'Όσα έχουν καταχωρηθεί ως σήμερα, πριν από τον φόρο ενοικίων.',
     where: 'Πού πήγαν τα έξοδα', rest: 'Υπόλοιπα', all: 'Όλα τα έξοδα',
   },
   en: {
-    title: 'The last 12\u00a0months', hint: 'Tap a month',
+    title: 'The last 12\u00a0months', total: 'Total', prev: 'Previous month', next: 'Next month',
     income: 'Income', expenses: 'Expenses', net: 'Difference',
     chart: 'Income and expenses by month, last 12\u00a0months',
     source: 'Everything recorded to date, before rental income tax.',
