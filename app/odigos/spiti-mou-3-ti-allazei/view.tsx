@@ -205,7 +205,7 @@ export default function Page() {
               <caption>{`${PROGRAM_NAMES.map(n => n.replace(/ /g, '\u00A0')).join(', ')}: τα κριτήρια ένα προς ένα`}</caption>
               {/* Ίσες στήλες για τα τρία προγράμματα: με αυτόματο πλάτος το ΙΙΙ, με
                   τα πιο σύντομα κελιά, στένευε και έσπαγε κάθε δεύτερη λέξη. */}
-              <colgroup><col style={{ width: '19%' }} />{PROGRAM_NAMES.map(n => <col key={n} style={{ width: '27%' }} />)}</colgroup>
+              <colgroup><col style={{ width: '22%' }} />{PROGRAM_NAMES.map(n => <col key={n} style={{ width: '26%' }} />)}</colgroup>
               <thead>
                 <tr>
                   <th scope="col">Κριτήριο</th>

@@ -410,6 +410,9 @@ const SERIES = [
   { re: /[Κκ]υμαινόμενο ή σταθερό έως 1 έτος\s*([\d,]+)%/, code: 'F', name: 'κυμαινόμενο ή σταθερό έως 1 έτος' },
   { re: /[Σσ]ταθερό πάνω από 1 έτος\s*([\d,]+)%/, code: 'K', name: 'σταθερό πάνω από 1 έτος' },
 ];
+// Στην περιγραφή ο μέσος όρος γράφεται χωρίς το «στην Ελλάδα:».
+const MEAN_IN_DESC = /Μέσο επιτόκιο νέων στεγαστικών(?: στην Ελλάδα:)?\s*([\d,]+)%/;
+const MONTH = /\(([^(),]+ \d{4}), ΕΚΤ\)/;
 const STALE = 'η πηγή δεν έχει δώσει νεότερη τιμή';
 
 async function mortgage(ctx, view) {
@@ -454,16 +457,20 @@ async function mortgage(ctx, view) {
   for (const s of SERIES) {
     const m = housing.match(s.re);
     values[s.code] = m?.[1] ?? null;
-    const places = [
-      { screen: 'σημείωση σελίδας (απόσπασμα)', value: values[s.code] },
-      { screen: 'meta description', value: seen.desc.match(s.re)?.[1] ?? null },
-      { screen: 'og:description', value: seen.og.match(s.re)?.[1] ?? null },
-      { screen: 'twitter:description', value: seen.tw.match(s.re)?.[1] ?? null },
-      { screen: 'JSON-LD', value: seen.ld.match(s.re)?.[1] ?? null },
+    // Η περιγραφή χωρά μία τιμή και είναι ο μέσος όρος: μέχρι τις 920 μονάδες
+    // πλάτους της αναζήτησης οι τρεις μαζί κόβονταν. Οι άλλες δύο ζητούνται εκεί
+    // μόνο αν γραφτούν· τότε πρέπει να είναι ίδιες με τη σημείωση.
+    const re = s.code === 'A' ? MEAN_IN_DESC : s.re;
+    const inDesc = [
+      { screen: 'meta description', value: seen.desc.match(re)?.[1] ?? null },
+      { screen: 'og:description', value: seen.og.match(re)?.[1] ?? null },
+      { screen: 'twitter:description', value: seen.tw.match(re)?.[1] ?? null },
+      { screen: 'JSON-LD', value: seen.ld.match(re)?.[1] ?? null },
     ];
-    // Η τιμή υπάρχει σε όλες τις θέσεις ή σε καμία: μισή εμφάνιση είναι αποτυχία.
-    if (places.some(x => x.value != null)) same(view, T, s.name, places);
-    else table.push({ topic: T, what: s.name, screen: 'σημείωση, meta, og, twitter, JSON-LD', view, value: '(δεν εμφανίζεται πουθενά)' });
+    const places = [{ screen: 'σημείωση σελίδας (απόσπασμα)', value: values[s.code] }, ...inDesc];
+    const written = inDesc.some(x => x.value != null);
+    if (written || (s.code === 'A' && values.A != null)) same(view, T, s.name, places);
+    else table.push({ topic: T, what: s.name, screen: 'σημείωση', view, value: values[s.code] ?? '(δεν εμφανίζεται πουθενά)' });
     // Η τιμή δείχνει στη δική της σειρά (το P0: η F γραφόταν ως μέσος όρος).
     if (values[s.code] != null) {
       const a = s.code === 'A'
@@ -473,7 +480,8 @@ async function mortgage(ctx, view) {
     }
   }
   if (hasHousing) {
-    ok(`${view}: ${T}: η περιγραφή ξεκινά με το κείμενο της σημείωσης`, seen.desc.startsWith(housing), `σημείωση: ${housing}\n      meta: ${seen.desc}`);
+    const month = housing.match(MONTH)?.[1];
+    ok(`${view}: ${T}: η περιγραφή γράφει τον ίδιο μήνα με τη σημείωση`, !!month && seen.desc.match(MONTH)?.[1] === month, `σημείωση: ${housing}\n      meta: ${seen.desc}`);
   } else {
     ok(`${view}: ${T}: χωρίς τιμές στεγαστικών, καμία θέση δεν γράφει επιτόκιο στεγαστικών`,
       !/%/.test(seen.desc) && !/στεγαστικών στην Ελλάδα/.test(seen.desc), seen.desc);

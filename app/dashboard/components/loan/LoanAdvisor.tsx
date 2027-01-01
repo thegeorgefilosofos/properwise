@@ -179,7 +179,7 @@ export function LoanAdvisor({
             const rateFix = issues.includes('Επιτόκιο') ? (LN ? LN.askThreeBanksFor(fp(0.10), fp(0.25)) : ` Ζήτησε γραπτές προσφορές από τρεις τράπεζες: μειώσεις ${fp(0.10)} έως ${fp(0.25)} είναι συνηθισμένες.`) : ''
             const varFix = issues.includes('Κυμαινόμενο') ? (LN ? LN.aFixedRateLocks : ' Το σταθερό επιτόκιο κλειδώνει τη δόση για όσα χρόνια ορίζει η σύμβαση.') : ''
             return (
-            <MiniSection title={LN ? LN.loanAnalysis : 'Ανάλυση δανείου'} defaultOpen meta={<span style={{fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans,fontWeight:600,whiteSpace:'nowrap' as const}}>{scoreLabel}</span>}>
+            <MiniSection title={LN ? LN.loanAnalysis : 'Ανάλυση δανείου'} defaultOpen meta={<span style={{fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans,fontWeight:600}}>{scoreLabel}</span>}>
               <div style={{display:'flex',alignItems:'center',gap:T.sp.xl,flexWrap:'wrap'}}>
                 <div onMouseEnter={()=>setScoreHover(true)} onMouseLeave={()=>setScoreHover(false)}
                   onTouchStart={()=>setScoreHover(true)} onTouchEnd={()=>setScoreHover(false)}

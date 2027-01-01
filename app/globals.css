@@ -3762,6 +3762,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .po-row-btn:disabled { cursor: default; color: var(--text-tertiary); }
 .po-disclosure-title { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .po-disclosure-meta { flex: 0 0 auto; color: var(--text-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Στο τηλέφωνο η τιμή μιας ενότητας μπορεί να είναι φράση («Αποδεκτό, υπάρχει
+   περιθώριο βελτίωσης»): χωρίς όριο έπεφτε πάνω στον τίτλο στα 320. */
+@media (max-width: 430px) {
+  .po-disc-block > .po-row-btn .po-disclosure-title { flex: 1 1 50%; }
+  .po-disc-block > .po-row-btn .po-disclosure-meta { flex: 0 1 auto; max-width: 50%; text-align: right; text-wrap: balance; }
+}
 .po-disclosure-chev { flex: 0 0 auto; color: var(--text-tertiary); transition: transform var(--motion) var(--ease-out); }
 .po-disc[data-open] > .po-row-btn .po-disclosure-chev,
 .po-disc[data-open] > .po-disc-h > .po-row-btn .po-disclosure-chev { transform: rotate(90deg); }
@@ -4089,6 +4095,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .plan-row-step, .plan-row-fund { align-items: start; }
   .plan-tag { text-align: right; white-space: nowrap; }
 }
+/* Στα 320 η «Φορολογική έκπτωση» σε μία γραμμή άφηνε 119 στο όνομα του προγράμματος. */
+@media (max-width: 359px) { .plan-row-fund > .plan-tag { white-space: normal; max-width: 96px; } }
 
 /* ═══ Ο ΚΡΙΚΟΣ ΣΤΗΝ ΠΡΩΤΗ ΓΡΑΜΜΗ ΤΟΥ ΤΙΤΛΟΥ ═══════════════════════════════════
    Η ράγα βάζει το κέντρο του κρίκου στα 24 (14 ράγα και μισός κρίκος των 20).
@@ -6637,11 +6645,13 @@ body:has(.po-tool-page) .po-cookie {
 }
 .th-box { padding: 16px 20px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--bg-surface); }
 .th-box-accent { border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 6%, var(--bg-surface)); }
-.th-facts { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
+/* Η ΤΙΜΗ ΠΙΑΝΕΙ ΤΟ ΠΟΛΥ ΤΟ ΜΙΣΟ (01/01/2027): ένα «έως τέλος Νοεμβρίου» σε μία
+   γραμμή άφηνε 85 στην ετικέτα και την έσπαγε σε πέντε. */
+.th-facts { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%); column-gap: 16px; }
 .th-facts > dt, .th-facts > dd { padding: 8px 0; border-top: 1px solid var(--border-subtle); font-size: 14px; line-height: 1.4; }
 .th-facts > dt:first-of-type, .th-facts > dd:first-of-type { border-top: 0; }
 .th-facts > dt { color: var(--text-secondary); }
-.th-facts > dd { margin: 0; text-align: right; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.th-facts > dd { margin: 0; text-align: right; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; text-wrap: pretty; }
 .th-links { list-style: none; margin: 0; padding: 0; }
 .th-links > li + li { border-top: 1px solid var(--border-subtle); }
 .th-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; }
@@ -7843,6 +7853,13 @@ tr.po-row-more { display: none; }
    ή ΞΕΧΕΙΛΙΖΕΙ ορατά — και τότε το πιάνει ο σαρωτής διάταξης, που είναι ακριβώς
    ό,τι θέλουμε: να φανεί, όχι να κρυφτεί ως σπασμένη λέξη. */
 .po-table thead th { overflow-wrap: normal; }
+/* ΤΟ ΙΔΙΟ ΓΙΑ ΤΟ ΟΝΟΜΑ ΤΗΣ ΓΡΑΜΜΗΣ (01/01/2027). Με το «anywhere» η πρώτη στήλη
+   έπεφτε στα 79 και ο οδηγός της ανακαίνισης έγραφε «καλύπτ / ει» στα 1280, με
+   τρεις στήλες κειμένου δίπλα. Το `break-word` κρατά τη μεγαλύτερη λέξη στο
+   ελάχιστο πλάτος της στήλης· σπάει μόνο όταν η στήλη είναι σταθερή.
+   Κάτω από 480 μένει το «anywhere»: στα 320 η στήλη που πλάτυνε έκρυβε τον φόρο
+   του πίνακα της γονικής παροχής πίσω από κύλιση. */
+@media (min-width: 480px) { .po-table tbody th[scope="row"] { overflow-wrap: break-word; } }
 /* ΣΤΟ ΚΙΝΗΤΟ Η ΚΕΦΑΛΙΔΑ ΤΥΛΙΓΕΤΑΙ ΣΤΑ ΚΕΝΑ, ΑΝΤΙ ΝΑ ΣΠΡΩΧΝΕΙ ΤΟΝ ΠΙΝΑΚΑ ΕΞΩ.
    Η κεφαλίδα αριθμητικής στήλης έπαιρνε το `nowrap` του `.num`, που υπάρχει για
    τα ΠΟΣΑ. Μετρημένο στα 390: το «ΦΟΡΟΣ ΣΕ ΑΥΤΟ ΤΟ ΚΛΙΜΑΚΙΟ» έπιανε μόνο του 216
