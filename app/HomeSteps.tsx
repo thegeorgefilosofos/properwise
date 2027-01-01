@@ -34,13 +34,17 @@ export function HomeSteps({ c, year, gl }: { c: HomeCopy; year: number; gl: (t: 
   const s = c.steps, a = s.art, m = a.mail, lang = c.locale === 'en' ? 'en' : 'el';
   const { fe } = fmtFor(c.locale);
   const e9 = e9Line();
-  const enfia = enfiaStep(year);
+  // Η ΔΟΣΗ ΚΑΙ Ο ΦΟΡΟΣ ΕΙΝΑΙ ΤΟΥ ΙΔΙΟΥ ΕΤΟΥΣ (02/01/2027). Οι δόσεις Ιανουαρίου και
+  // Φεβρουαρίου ανήκουν στον ΕΝΦΙΑ της προηγούμενης χρονιάς: το βήμα 2 έγραφε «ΕΝΦΙΑ
+  // 2027» δίπλα στην 11η δόση του 2026.
+  const due = reminderStep(athensToday());
+  const enfiaYear = due ? Number(due.date.slice(0, 4)) - (Number(due.date.slice(5, 7)) <= 2 ? 1 : 0) : year;
+  const enfia = enfiaStep(enfiaYear);
   const ev = enfiaValues(enfia, lang), rl = a.rows;
   const ledger: [string, string, string | null][] = [
     [rl.sqm, ev.sqm, null], [rl.zoneTax, ev.zoneTax, '×'], [rl.floor, ev.floor, '×'], [rl.age, ev.age, '×'], [rl.facade, ev.facade, '×'],
     ...(ev.reduction ? [[rl.reduction, ev.reduction, null] as [string, string, null]] : []),
   ];
-  const due = reminderStep(athensToday());
   const e9Vals = [e9.postcode, e9.street, e9.floor, e9.sqm, e9.year];
 
   const art = [
@@ -63,7 +67,7 @@ export function HomeSteps({ c, year, gl }: { c: HomeCopy; year: number; gl: (t: 
     // 2. Ο ΕΝΦΙΑ: πρώτα η ανάλυση με τις ετικέτες του υπολογιστή, το ποσό στο
     //    τέλος. Το πάνελ πιο πάνω δείχνει ήδη το ποσό· εδώ φαίνεται πώς βγαίνει.
     <div key="enfia" className="hs-card hs-enfia">
-      <div className="hs-row"><span className="hc-cap">{c.enfia(year)}</span><span className="hc-chip">{c.chips.law}</span></div>
+      <div className="hs-row"><span className="hc-cap">{c.enfia(enfiaYear)}</span><span className="hc-chip">{c.chips.law}</span></div>
       <dl className="hs-ledger">
         {ledger.map(([k, v, op]) => <div key={k}><dt>{k}</dt><dd style={mono}>{op ? <span className="hs-op">{op}</span> : null}{v}</dd></div>)}
       </dl>

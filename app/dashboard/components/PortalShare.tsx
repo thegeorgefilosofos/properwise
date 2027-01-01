@@ -255,7 +255,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
     setBusy(false);
     if (error) { notifyError(failed('Η ρύθμιση της πύλης δεν αποθηκεύτηκε', error)); return; }
     setLinkTenant(tenant.id);
-    notifyOk('Ο σύνδεσμος δέθηκε στον τρέχοντα ενοικιαστή');
+    notifyOk('Ο σύνδεσμος ανήκει πια στον τωρινό ενοικιαστή');
   };
 
   // Αλλαγή ενοικιαστή: ΔΕΝ αρκεί να αλλάξει το tenant_id — ο προηγούμενος έχει
@@ -347,7 +347,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
       event_date: today, priority: 'high',
       notes: r.description ? `Αίτημα ενοικιαστή, ${r.description}` : 'Αίτημα ενοικιαστή',
     })]);
-    if (error) { notifyError('Το αίτημα δεν μπήκε στο Ημερολόγιο'); return; }
+    if (error) { notifyError('Το αίτημα δεν μπήκε στο Ημερολόγιο. Δοκίμασε ξανά.'); return; }
     setSynced(prev => new Set(prev).add(r.id));
     if (r.status === 'new') setStatus(r.id, 'in_progress');
     notifyOk(`«${r.title}» μπήκε στο Ημερολόγιο με σημερινή ημερομηνία. Την αλλάζεις από το Ημερολόγιο.`);
@@ -363,7 +363,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
       date: athensToday(), paid: true,
       notes: r.description ? `Από αίτημα ενοικιαστή, ${r.description}` : 'Από αίτημα ενοικιαστή',
     })]);
-    if (error) { notifyError('Η δαπάνη δεν καταχωρήθηκε'); return; }
+    if (error) { notifyError('Η δαπάνη δεν καταχωρήθηκε. Δοκίμασε ξανά.'); return; }
     setCostFor(null); setCost('');
     notifyOk(`Η δαπάνη ${fe(amt)} καταχωρήθηκε στις Δαπάνες.`);
   };

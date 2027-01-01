@@ -109,7 +109,7 @@ export default function MydataConsent({ userId }: { userId: string }) {
       r = await mydata.grant(supabase, chosen, fromYear, { health, switchConfirmed: true });
     }
     setBusy(false);
-    if (r.error) { notifyError('Η άδεια δεν δόθηκε'); return; }
+    if (r.error) { notifyError('Η άδεια δεν δόθηκε. Δοκίμασε ξανά.'); return; }
     if (!r.ok) { setNote(GRANT_FAIL[r.reason ?? ''] ?? 'Η άδεια δεν δόθηκε. Δοκίμασε ξανά.'); return; }
     setSwitching(false); setHealth(false);
     if (r.deleted) setNote(`Ο λογιστής άλλαξε. Σβήστηκαν ${plural(r.deleted)} που δεν είχες καταχωρήσει.`);
@@ -126,7 +126,7 @@ export default function MydataConsent({ userId }: { userId: string }) {
     setBusy(true);
     const r = await mydata.revoke(supabase, consent.accountantId);
     setBusy(false);
-    if (!r.ok) { notifyError('Η άδεια δεν ανακλήθηκε'); return; }
+    if (!r.ok) { notifyError('Η άδεια δεν ανακλήθηκε. Δοκίμασε ξανά.'); return; }
     setNote(r.deleted ? `Ανακλήθηκε. Σβήστηκαν ${r.deleted === 1 ? '1 παραστατικό' : `${r.deleted} παραστατικά`}.` : 'Ανακλήθηκε.');
     await load();
   };

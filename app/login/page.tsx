@@ -320,7 +320,7 @@ export default function LoginPage() {
   /** Νέος σύνδεσμος επιβεβαίωσης, με την ίδια επιστροφή που δίνει η εγγραφή. */
   async function resendConfirmation() {
     if (!email.trim()) {
-      setError(L ? L.needEmail : 'Χρειάζεται πρώτα το email του λογαριασμού.')
+      setError(L ? L.needEmail : 'Γράψε πρώτα το email του λογαριασμού.')
       document.getElementById('login-email')?.focus()
       return
     }
@@ -510,7 +510,7 @@ export default function LoginPage() {
           <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 16 }}>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>
               <span style={{ display: 'block' }}>{L ? L.noDevice : 'Χωρίς πρόσβαση στην εφαρμογή επαλήθευσης;'}</span>
-              <a href={`mailto:${IDENTITY.supportEmail}?subject=${encodeURIComponent(L ? L.noDeviceSubject : 'Επαναφορά δεύτερου βήματος')}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, display: 'inline-block' }}>{L ? L.noDeviceLink : 'Μήνυμα από το email του λογαριασμού'}</a>
+              <a href={`mailto:${IDENTITY.supportEmail}?subject=${encodeURIComponent(L ? L.noDeviceSubject : 'Επαναφορά δεύτερου βήματος')}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, display: 'inline-block' }}>{L ? L.noDeviceLink : 'Γράψε από το email του λογαριασμού'}</a>
             </p>
             <LinkBtn tone="quiet" onClick={signOut} disabled={signingOut}>
               {signingOut ? (L ? L.signingOut : 'Αποσύνδεση…') : (L ? L.signOut : 'Αποσύνδεση')}

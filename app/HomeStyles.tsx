@@ -55,7 +55,7 @@ ${/* Η ΠΡΩΤΗ ΜΑΤΙΑ (app/HeroFirstLook.tsx, 23/12/2026). Η κάρτα
    «Δοκίμασε» (.hd-*): λευκό φύλλο πάνω στο χαρτί του πλέγματος, χωρίς χρώμα
    εκτός από το κουμπί. Τα ποσά δεν σπάνε ποτέ (nowrap, tabular). */''}
 .fl-card { position: relative; max-width: 560px; padding: 20px 22px 18px; border-radius: 18px; background: var(--bg-surface);
-  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 16px 32px -12px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 48px 96px -32px color-mix(in srgb, var(--shadow-ink) 18%, transparent); }
+  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent); }
 :root[data-pub="dark"] .fl-card { background: var(--bg-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent), 0 32px 80px -24px color-mix(in srgb, var(--shadow-ink) 70%, transparent); }
 ${/* ΕΝΑ ΜΠΛΕ ΚΟΥΜΠΙ ΣΤΗΝ ΠΡΩΤΗ ΟΘΟΝΗ. Το κουμπί της κεφαλίδας είναι ήσυχο
    περίγραμμα σε κάθε δημόσια σελίδα (.hn-btn, app/globals.css)· το μπλε το
@@ -196,7 +196,6 @@ ${/* ΤΙΤΛΟΣ ΚΑΙ ΚΕΙΜΕΝΟ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (απόφαση
 }
 .hc-head { margin: 0 0 40px; }
 .hc-head .hm-h2 { margin: 0; }
-.hm-over { margin: 0 0 14px; font-size: 13px; font-weight: 600; color: var(--text-tertiary); }
 .hm-h2 { font-size: clamp(30px, 3vw, 40px); font-weight: 600; letter-spacing: -0.042em; line-height: 1.1; margin: 0 0 20px; color: var(--text-primary); text-wrap: balance; }
 .hm-p { font-size: clamp(16px, 1.3vw, 18px); line-height: 1.6; color: var(--text-secondary); margin: 0 0 16px; max-width: 32em; text-wrap: pretty; }
 .hm-link { color: var(--accent); font-weight: 600; text-decoration: none; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
@@ -204,8 +203,7 @@ ${/* ΤΙΤΛΟΣ ΚΑΙ ΚΕΙΜΕΝΟ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (απόφαση
 .hm-link svg { transition: transform var(--hm-fast) var(--hm-ease); }
 @media (hover: hover) { .hm-link:hover svg { transform: translateX(3px); } }
 .hm-fine { font-size: 14px; line-height: 1.6; color: var(--text-tertiary); margin: 16px 0 0; }
-.hm-pill { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em; vertical-align: 2px; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 7%, transparent); }
-.hm-pill-on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.hm-pill { margin-left: 10px; font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 16px; white-space: nowrap; color: var(--accent); }
 
 ${/* ── ΤΑ ΤΡΙΑ ΒΗΜΑΤΑ: ΜΙΑ ΛΩΡΙΔΑ ΧΑΡΤΙΟΥ ΣΧΕΔΙΟΥ, ΤΡΙΑ ΚΑΔΡΑ (app/HomeSteps.tsx) ──
    Το χαρτί είναι ΕΝΑ, κάτω από τα τρία κάδρα (::before της λίστας), με το
@@ -239,7 +237,7 @@ ${/* Ο τίτλος ξεκινά στο x της μικρογραφίας κα�
 .hs-fig { align-self: start; font-size: 11px; line-height: 16px; letter-spacing: .08em; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .hs-stage > :not(.hs-fig) { width: 100%; height: 100%; min-width: 0; }
 .hs-card { position: relative; border-radius: 12px; background: var(--bg-surface); text-align: left;
-  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 12px 24px -12px color-mix(in srgb, var(--shadow-ink) 14%, transparent); }
+  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent); }
 :root[data-pub="dark"] .hs-card { background: var(--bg-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent), 0 16px 32px -16px color-mix(in srgb, var(--shadow-ink) 70%, transparent); }
 ${/* 1. Το Ε9: φύλλο εντύπου (γωνίες χαρτιού, στήλες του Πίνακα 1) και από κάτω το
    ακίνητο. Το βέλος παίρνει ό,τι ύψος μένει, ώστε η στοίβα να πιάνει το ύψος των άλλων. */''}
@@ -402,8 +400,7 @@ ${/* ΤΟ «ΑΠΟ» ΣΕ ΜΙΑ ΕΥΘΕΙΑ (απόφαση ιδιοκτήτη
 .hm-plan-unit { text-align: left; padding-left: 4px; font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
 ${/* Η ΜΠΑΡΑ ΜΕΣΑ ΣΤΗ ΓΡΑΜΜΗ: κάθε γραμμή έχει εσοχή 12, οπότε η μπάρα και η απόχρωση
    μένουν μέσα στο κουτί της χωρίς αρνητικό περιθώριο. */''}
-.hm-plan-on { position: relative; background: color-mix(in srgb, var(--accent) 6%, transparent); box-shadow: inset 2px 0 0 var(--accent); }
-:root[data-pub="dark"] .hm-plan-on { background: color-mix(in srgb, var(--accent) 11%, transparent); }
+.hm-plan-on { background: var(--bg-surface); }
 @media (hover: hover) { .hm-plan:hover .hm-plan-name { text-decoration: underline; text-underline-offset: 4px; } }
 ${/* ΟΝΟΜΑ ΠΑΝΩ ΑΠΟ ΤΗΝ ΠΕΡΙΓΡΑΦΗ όπου η στήλη των τιμών είναι στενή για τρεις
    στήλες: στο κινητό και δίπλα στο κείμενο σε κάθε πλάτος υπολογιστή (με το
@@ -439,6 +436,7 @@ ${/* ── ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ ─────�
 @media (max-width: 640px) {
   .hm-sticky { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 12px var(--hm-gut) calc(12px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--bg-base) 92%, transparent); border-top: 1px solid var(--border-subtle); transform: translateY(110%); }
   .hm-sticky .hm-cta { width: 100%; min-height: 52px; }
+  .hm-ctas.hd-cta { display: none; }
   .hm-root footer { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
   @supports (animation-timeline: view()) {
     .hm-root { timeline-scope: --hm-stage; }
@@ -521,7 +519,7 @@ ${/* ── Ο ΖΩΝΤΑΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ: ΔΙΚΗ ΤΟΥ ΕΝΟΤ
 .hd-text { grid-area: text; } .hd-card { grid-area: card; } .hd-cta { grid-area: cta; align-self: start; }
 .hd-text .hm-p { margin-bottom: 16px; max-width: 38em; }
 .hd-card { position: relative; min-width: 0; padding: 16px 20px 18px; border-radius: 16px; background: var(--bg-surface); container-type: inline-size;
-  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 16px 32px -12px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 48px 96px -32px color-mix(in srgb, var(--shadow-ink) 20%, transparent); }
+  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent); }
 :root[data-pub="dark"] .hd-card { background: var(--bg-elevated); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent), 0 32px 80px -24px color-mix(in srgb, var(--shadow-ink) 70%, transparent); }
 @media (max-width: 960px) { .hd-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "text" "card" "cta"; row-gap: 24px; } .hd-card { width: 100%; max-width: 560px; } }
 @media (max-width: 640px) { .hd-card { padding: 14px 16px 16px; } }
@@ -568,7 +566,6 @@ ${/* ── ΣΤΟ ΚΙΝΗΤΟ ΚΑΙ ΣΤΗΝ ΤΑΜΠΛΕΤΑ: ΕΝΑΣ ΑΞ�
   .hc-head, .hk-head, .hd-text, .hm-proof-text, .hm-feat-text, .hm-price > div:first-child { text-align: center; }
   .hm-sec .hm-h2, .hm-final .hm-h2 { font-size: clamp(21px, 6.7vw, 36px); max-width: none; white-space: nowrap; letter-spacing: -0.045em; line-height: 1.15; }
   .hm-sec .hm-h2 { margin-bottom: 14px; }
-  .hm-over { margin-bottom: 10px; }
   .hc-head { margin-bottom: 28px; }
   .hm-p, .hm-fine { margin-inline: auto; text-wrap: balance; }
   .hk-all, .hm-spec-more { display: flex; justify-content: center; }

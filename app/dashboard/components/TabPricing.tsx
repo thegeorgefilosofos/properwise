@@ -640,7 +640,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
   const copyOffer = async (g: Gap) => {
     const txt = (R ? R.offerText(fd(g.start), fd(gapOut(g)), g.nights, fe(g.fillPrice), minStay) : `Τελευταία διαθεσιμότητα ${fd(g.start)} – ${fd(gapOut(g))} (${g.nights} ${g.nights === 1 ? 'νύχτα' : 'νύχτες'}) σε ειδική τιμή ${fe(g.fillPrice)} ανά νύχτα${minStay > 1 ? `, ελάχιστη διαμονή ${minStay} νύχτες` : ''}. Κλείσε τώρα, οι ημερομηνίες είναι περιορισμένες.`);
     try { await navigator.clipboard.writeText(txt); }
-    catch { notifyError((R ? R.theTextWasnT : 'Το κείμενο δεν αντιγράφηκε. Ο φυλλομετρητής δεν έδωσε πρόσβαση στο πρόχειρο.')); return; }
+    catch { notifyError((R ? R.theTextWasnT : 'Το κείμενο δεν αντιγράφηκε. Ο περιηγητής δεν έδωσε πρόσβαση στο πρόχειρο.')); return; }
     notifyOk((R ? R.offerTextCopied : 'Το κείμενο προσφοράς αντιγράφηκε'));
   };
 

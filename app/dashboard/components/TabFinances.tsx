@@ -200,8 +200,8 @@ export default function TabFinances({
           ΤΙΤΛΟΣ: το ορατό «Δαπάνες» από κάτω έλεγε δεύτερη φορά την ίδια λέξη,
           οπότε το h1 μένει μόνο για τον αναγνώστη οθόνης. */}
       {/* Κυλά οριζόντια αντί να βγει έξω: στα 320 οι τρεις λέξεις δεν χωρούν. */}
-      <div style={{ maxWidth: '100%', overflowX: 'auto' }}>
-        <Segmented<View | 'contracts'> label={tabName} value={active}
+      <div className="fin-rail-box" style={{ maxWidth: '100%', overflowX: 'auto' }}>
+        <Segmented<View | 'contracts'> className="fin-rail" label={tabName} value={active}
           onChange={k => { if (k === 'contracts') { setContracts(true); } else { setContracts(false); setLedgerFilter(null); setView(k); } }}
           options={tabs.map(t => ({ value: t.k, label: t.label }))} />
       </div>

@@ -604,8 +604,8 @@ export const MUTATIONS = {
     // sticky μέσα σε ενότητα `lp-reveal`. Το δόλωμα καρφιτσώνει την ετικέτα κάθε
     // ενότητας με οθόνη.
     { file: 'app/HomeLanding.tsx',
-      from: '<p className="hm-over">{c.steps.over}</p>',
-      to: '<p className="hm-over" style={{ position: \'sticky\', top: 72 }}>{c.steps.over}</p>' },
+      from: '<h2 className="hm-h2">{c.steps.title}</h2>',
+      to: '<h2 className="hm-h2" style={{ position: \'sticky\', top: 72 }}>{c.steps.title}</h2>' },
   ] },
   'silent-reads': { every: [
     { add: 'lib/core/__mut__.ts', content: "export async function load(sb: { from: (t: string) => { select: (c: string) => Promise<{ data: unknown[] | null }> } }) {\n  const { data } = await sb.from('bills').select('*')\n  return data\n}\n" },
@@ -1173,10 +1173,10 @@ export const MUTATIONS = {
     { add: 'components/__mut_lazy__.tsx', content: "export const mut = (db: { rpc: (n: string) => unknown }) => () => void db.rpc('x')\n" },
   ] },
   'gradients': { every: [
-    // Μέσα στον φάκελο των γραφημάτων, αλλά όχι σημάδι: η εξαίρεση είναι δύο αρχεία, όχι φάκελος.
+    // Και μέσα στον φάκελο των γραφημάτων.
     { add: 'app/dashboard/components/charts/__mut_gradient__.tsx', content: tsx("    <button style={{ background: 'linear-gradient(180deg, var(--accent), var(--bg-surface))' }}>Δες τον μήνα</button>") },
     { add: 'components/__mut_gradient__.tsx', content: tsx("    <button style={{ background: 'linear-gradient(180deg, var(--accent), var(--bg-surface))' }}>Συνέχεια</button>") },
-    { file: 'app/dashboard/components/charts/Line.tsx', from: '<AreaFill id={`${uid}-a`} color="var(--chart-accent)" />', to: '<linearGradient id={`${uid}-a`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" /></linearGradient>' },
+    { file: 'app/dashboard/components/charts/marks.ts', from: 'background: var(--ch-c);\n    transform-origin: 50% 100%;', to: 'background: linear-gradient(180deg, var(--ch-c), var(--bg-surface));\n    transform-origin: 50% 100%;' },
     { file: 'app/globals.css', from: '[data-chart] {\n', to: '.po-mut-glow { background: radial-gradient(circle, var(--accent), transparent); }\n[data-chart] {\n' },
   ] },
 }

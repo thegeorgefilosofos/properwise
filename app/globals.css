@@ -10556,6 +10556,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    από τις καρτέλες και καθόταν αριστερά με το πλάτος της λέξης του· στους
    Ενοικιαστές, τις Επαφές και τους Επισκέπτες το κύριο κουμπί πιάνει όλη τη γραμμή. */
 @media (max-width: 599px) { .fin-new { flex: 1 1 100%; } }
+/* Από άκρη σε άκρη στο τηλέφωνο, όπως η ράγα των ενοικιαστών: αλλιώς έμενε μισή στήλη κενή δεξιά. */
+@media (max-width: 599px) {
+  .fin-rail-box { flex: 1 1 100%; }
+  .fin-rail.po-segmented { display: flex; width: max-content; min-width: 100%; }
+  .fin-rail.po-segmented > .po-chip.po-chip { flex: 1 0 auto; }
+}
 /* Η ΕΤΙΚΕΤΑ ΣΤΗ ΔΙΚΗ ΤΗΣ ΣΕΙΡΑ. Δίπλα στο πρώτο κουμπί, τα υπόλοιπα έπεφταν κάτω
    και άρχιζαν από την αριστερή άκρη: δύο διαφορετικές αρχές για την ίδια ομάδα. */
 .ct-add-label { font-size: var(--fs-base); font-weight: 600; color: var(--text-secondary); }
@@ -10873,7 +10879,21 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .hub-card-out + .hub-card-go { padding-top: 10px; }
 .hub-card-go svg { transition: transform var(--hm-fast) var(--hm-ease); }
 @media (hover: hover) { .hub-card:hover .hub-card-go svg { transform: translateX(3px); } }
+.og-card.hub-card { padding: 24px 24px 20px; border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-surface); text-decoration: none; }
+.og-card.hub-card.og-featured { padding: 28px 28px 24px; }
+.hub-card-t { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.25; color: var(--text-primary); }
+.og-featured > .hub-card-t { font-size: 22px; }
 .og-card.hub-card:hover { border-color: var(--border-default); }
+/* ΣΤΟ ΤΗΛΕΦΩΝΟ ΛΙΣΤΑ, ΟΧΙ ΔΕΚΑΤΡΕΙΣ ΙΔΙΕΣ ΚΑΡΤΕΣ (ιδιοκτήτης, 01/01/2027). Ονομα, μία
+   περιγραφή και βέλος κάτω από λεπτή γραμμή: όλοι οι υπολογισμοί ενός θέματος σε μία οθόνη. */
+@media (max-width: 640px) {
+  .og-grid:has(> .hub-card) { gap: 0; }
+  .og-card.hub-card, .og-card.hub-card.og-featured { position: relative; gap: 4px; padding: 16px 40px 16px 0; border: 0; border-top: 1px solid var(--hm-hair); border-radius: 0; background: none; box-shadow: none; }
+  .og-card.hub-card:last-child { border-bottom: 1px solid var(--hm-hair); }
+  .hub-card-t, .og-featured > .hub-card-t { font-size: 17px; }
+  .hub-card-out, .hub-card-go > span { display: none; }
+  .hub-card-go { position: absolute; right: 4px; top: 50%; margin: 0; padding: 0 !important; transform: translateY(-50%); color: var(--text-tertiary); }
+}
 :is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .gd-related-k { color: var(--text-tertiary); font-size: 13px; line-height: 16px; }
 
 /* ── ΤΟ ΑΠΟΤΕΛΕΣΜΑ ΤΟΥ ΥΠΟΛΟΓΙΣΜΟΥ, ΟΠΩΣ ΤΟ ΠΑΡΑΘΥΡΟ ΤΗΣ ΑΡΧΙΚΗΣ ──────────

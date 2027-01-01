@@ -306,7 +306,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
     setBusy('off');
     const r = await mydata.selfDisconnect(supabase);
     setBusy(null);
-    if (!r.ok) { notifyError('Η αποσύνδεση δεν έγινε'); return; }
+    if (!r.ok) { notifyError('Η αποσύνδεση δεν έγινε. Δοκίμασε ξανά.'); return; }
     setKey(''); setOpen(false); setPath(null); setCheck({ state: 'idle' });
     tell({ tone: 'off', text: 'Η σύνδεση με το myDATA έκλεισε.', detail: r.deleted ? `Διαγράφηκαν το κλειδί και ${plural(r.deleted, 'παραστατικό', 'παραστατικά')} χωρίς καταχώρηση.` : 'Το κλειδί διαγράφηκε.' });
     onFetched?.();
@@ -326,7 +326,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
       else await navigator.clipboard.writeText(link.url);
       tell({ tone: 'ok', text: share ? 'Ο σύνδεσμος στάλθηκε.' : 'Ο σύνδεσμος αντιγράφηκε.', detail: 'Μόλις τον ανοίξει ο λογιστής, η άδεια δίνεται εδώ με «Επιτρέπω».' });
     } catch {
-      tell({ tone: 'warn', text: 'Ο σύνδεσμος δεν αντιγράφηκε.', detail: 'Ο φυλλομετρητής δεν έδωσε πρόσβαση στο πρόχειρο.' });
+      tell({ tone: 'warn', text: 'Ο σύνδεσμος δεν αντιγράφηκε.', detail: 'Ο περιηγητής δεν έδωσε πρόσβαση στο πρόχειρο.' });
     }
   };
 
@@ -365,7 +365,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
     setBusy('off');
     const r = await mydata.revoke(supabase, consent.accountantId);
     setBusy(null);
-    if (!r.ok) { notifyError('Η άδεια δεν ανακλήθηκε'); return; }
+    if (!r.ok) { notifyError('Η άδεια δεν ανακλήθηκε. Δοκίμασε ξανά.'); return; }
     tell({ tone: 'off', text: 'Η άδεια ανακλήθηκε.' });
     await load();
   };

@@ -22,7 +22,6 @@
 import { useId, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { T, HAIRLINE } from '@/components/tokens';
 import { useChartWidth } from '@/app/hooks/useChartWidth';
-import { AreaFill } from './fills';
 import { ChartEmpty } from './ChartEmpty';
 import { CHART_H, axisMoneyFor, gridScale, type ChartSize } from './scale';
 
@@ -174,14 +173,13 @@ export function Line({
         onPointerLeave={e => { if (e.pointerType === 'mouse') setHi(null); }}
         onFocus={() => setHi(h => h ?? n - 1)} onBlur={() => setHi(null)} onKeyDown={onKey}>
         <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} aria-hidden="true" focusable="false" style={{ display: 'block' }}>
-          {area && <defs><AreaFill id={`${uid}-a`} color="var(--chart-accent)" /></defs>}
           {scale.ticks.map((v, k) => (
             <g key={v}>
               <line x1={GUT - 4} x2={W} y1={Y(v)} y2={Y(v)} stroke={v === 0 ? 'var(--chart-axis)' : HAIRLINE} strokeWidth="1" shapeRendering="crispEdges" />
               <text x={GUT - 8} y={Y(v) + 4} textAnchor="end" className="chl-tick">{tickText[k]}</text>
             </g>
           ))}
-          {area && <path d={areaD} fill={`url(#${uid}-a)`} />}
+          {area && <path d={areaD} fill="var(--chart-accent)" fillOpacity="0.06" />}
           {cmp && <path d={cmp} className="chl-cmp" fill="none" />}
           <path d={solid} className="chl-line" fill="none" />
           {dashed && <path d={dashed} className="chl-line" data-partial="" fill="none" />}

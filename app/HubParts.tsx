@@ -10,7 +10,6 @@
 import { bindRefs } from '@/lib/core/hyphenate';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { T } from '@/components/tokens';
 import { SectionHead } from './PublicChrome';
 
 /** Μία κάρτα κόμβου: ετικέτα, τίτλος, περιγραφή και η ένδειξη της ενέργειας. */
@@ -70,10 +69,8 @@ export function HubCards({ items, cta }: { items: readonly HubItem[]; cta?: stri
           // κεφαλαία στο τρίτο γκρι, ενέργεια στο χρώμα του κειμένου με βέλος. Το
           // μπλε μένει για το κύριο κουμπί της σελίδας· η προβεβλημένη κάρτα
           // ξεχωρίζει με το πλάτος της, όχι με απόχρωση.
-          <Link key={g.href} href={g.href} aria-labelledby={id} className={featured ? 'og-card og-featured hub-card lp-link' : 'og-card hub-card lp-link'}
-            style={{ padding: featured ? '28px 28px 24px' : '24px 24px 20px', borderRadius: T.radius.card,
-              border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)', textDecoration: 'none' }}>
-            <h3 id={id} style={{ margin: 0, fontSize: featured ? 22 : 18, fontWeight: 600, letterSpacing: '-0.025em', color: 'var(--text-primary)', lineHeight: 1.25 }}>{g.title}</h3>
+          <Link key={g.href} href={g.href} aria-labelledby={id} className={featured ? 'og-card og-featured hub-card lp-link' : 'og-card hub-card lp-link'}>
+            <h3 id={id} className="hub-card-t">{g.title}</h3>
             <span style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{bindRefs(g.desc)}</span>
             {/* Η ΚΑΡΤΑ ΕΙΝΑΙ Ο ΣΥΝΔΕΣΜΟΣ (10/12/2026): χωρίς «Ανάγνωση του οδηγού»
                 κάτω από κάθε κάρτα και χωρίς ετικέτα που επαναλαμβάνει την ενότητα.
@@ -86,7 +83,7 @@ export function HubCards({ items, cta }: { items: readonly HubItem[]; cta?: stri
             )}
             {/* Η ΜΙΑ ΕΝΕΡΓΕΙΑ ΤΗΣ ΚΑΡΤΑΣ (16/12/2026): στον κόμβο των εργαλείων
                 γράφεται («Υπολόγισε»), στους οδηγούς μένει μόνο το βέλος. */}
-            <span aria-hidden="true" className="hub-card-go">{cta}{ARROW}</span>
+            <span aria-hidden="true" className="hub-card-go">{cta && <span>{cta}</span>}{ARROW}</span>
           </Link>
         );
       })}

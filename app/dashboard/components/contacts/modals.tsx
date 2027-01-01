@@ -53,7 +53,7 @@ export function FileUploader({ files, onChange, contactId }: { files: ContactFil
     // για μια χρονοσφραγίδα: ο λογιστής που κατεβάζει τον φάκελο βλέπει
     // «μισθωτήριο.pdf» και όχι «1757386421.pdf».
     const { path, error } = await uploadUserScoped(supabase, CONTACT_BUCKET, uploadPath(file.name, `contact-files/${contactId || 'new'}`), file, { upsert: true, contentType: file.type || undefined })
-    if (error) notifyError((C ? C.theFileWasnT2 : 'Το αρχείο δεν ανέβηκε'))
+    if (error) notifyError((C ? C.theFileWasnT2 : 'Το αρχείο δεν ανέβηκε. Δοκίμασε ξανά.'))
     else onChange([...files, { name: file.name, url: '', path, size: fmtBytes(file.size), uploaded: new Date().toISOString() }])
     setUploading(false); if (fileRef.current) fileRef.current.value = ''
   }
@@ -71,7 +71,7 @@ export function FileUploader({ files, onChange, contactId }: { files: ContactFil
   const open = async (f: ContactFile) => {
     const href = await linkFor(supabase, f)
     if (href) window.open(href, '_blank', 'noopener')
-    else notifyError((C ? C.theFileDidnT : 'Το αρχείο δεν άνοιξε'))
+    else notifyError((C ? C.theFileDidnT : 'Το αρχείο δεν άνοιξε. Δοκίμασε ξανά.'))
   }
   return (
     <div>
