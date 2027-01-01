@@ -30,7 +30,7 @@
 // Το να κρατηθούν ΑΤΑΚ και διευθύνσεις στον περιηγητή ως την επιστροφή από τη
 // Google, πριν από κάθε αποδοχή, δεν έγινε.
 // ═══════════════════════════════════════════════════════════════════════════
-import E9Facade, { E9_FACADE_CSS } from './E9Facade';
+import E9Facade, { E9_FACADE_CSS, hasFloor } from './E9Facade';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { createClient } from '@/lib/supabase/client';
@@ -55,6 +55,8 @@ import { MYDATA_ON } from '@/lib/mydata/flag';
 import { ASSISTANT_INITIAL, ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { MyaadeSteps, MYAADE_CSS } from './MyaadeSteps';
 import { CustomSelect, InfoDot, NumberInput, TextInput } from './UIComponents';
+import { FLOORS } from '@/lib/property/floors';
+import { floor as floorOf } from '@/lib/sheetImport/values';
 import { PROPERTY_TYPES, PROPERTY_TYPE_LABELS, type PropertyType } from '@/lib/property/types';
 import type { Failure, ReadStage } from './myaadeRead';
 import type { MyAadeImport } from '@/lib/myaade/types';
@@ -136,6 +138,8 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
   const [source, setSource] = useState<'e9' | 'address'>('e9');
   /** Τα τ.μ. και η χρήση της μικρής φόρμας και το χαρτί που τη γέμισε. */
   const [sqm, setSqm] = useState('');
+  // Προαιρετικός: δεν προσθέτει υποχρεωτικό πάτημα. Φωτίζει τον όροφο στο σχέδιο και γράφεται στο ακίνητο.
+  const [floor, setFloor] = useState('');
   const [use, setUse] = useState<OnboardChoice | null>(null);
   const [paper, setPaper] = useState<PaperProperty | null>(null);
   const [adding, setAdding] = useState(false);
@@ -189,7 +193,7 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
     if (!res.ok) { setFailure(res.failure); setWay('e9'); toStart(); return; }
     // ΛΟΓΑΡΙΑΣΜΟΣ Ή ΜΙΣΘΩΤΗΡΙΟ: γεμίζει η φόρμα της διεύθυνσης. Το μισθωτήριο λέει και ότι νοικιάζεται.
     if ('paper' in res) {
-      setPaper(res.paper); setAddr(res.paper.address); setSqm(toText(res.paper.sqm));
+      setPaper(res.paper); setAddr(res.paper.address); setSqm(toText(res.paper.sqm)); setFloor(floorOf(res.paper.floor ?? '') ?? '');
       if (res.paper.kind === 'lease') setUse('rent_long');
       setWay('address'); toStart(); return;
     }
@@ -221,7 +225,7 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
   const addFromAddress = async () => {
     if (!addr || !addrReady || adding) return;
     setAdding(true);
-    const draft = addressDraft(addr, sqm, paper);
+    const draft = addressDraft(addr, sqm, paper, hasFloor(propType) ? floor : undefined);
     const chosen: OnboardPicks = { [draft.key]: use! };
     try {
       const { commitManual } = await import('@/lib/myaade/commit');
@@ -235,6 +239,10 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
     setAdding(false);
   };
 
+  const facade = (address: string, f: string) => {
+    const i = (FLOORS as readonly string[]).indexOf(f);
+    return <E9Facade type={propType} address={address} floor={i} floorText={i < 0 ? '' : W ? W.floors[i].toLowerCase() : f.endsWith('ος') ? `${f} όροφος` : f.split(' /')[0].toLocaleLowerCase('el')} />;
+  };
   const shown = drafts.filter(d => d.include);
   const leftOut = drafts.filter(d => !d.include && d.overPlan).length;
   const missing = missingPicks(drafts, picks);
@@ -384,7 +392,7 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
       </div>
     ), (
       <Btn variant="primary" field onClick={() => finish()}>{W ? W.openBoard : 'Άνοιξε τον πίνακα'}</Btn>
-    ), <E9Facade type={propType} address={shown[0]?.address ?? ''} />);
+    ), facade(shown[0]?.address ?? '', floorOf(shown[0]?.floor ?? '') ?? ''));
   }
 
   // ── 2. «Αυτά βρήκαμε»: όλα σε μία οθόνη ─────────────────────────────────
@@ -510,11 +518,17 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
             {paper && <p className="e9o-from" role="status">{W ? W.fromPaper[paper.kind] : PAPER_EL[paper.kind]}</p>}
             <TextInput label={W ? W.addrLabel : 'Διεύθυνση ακινήτου'} name="street-address" autoComplete="street-address" value={addr ?? ''} onChange={setAddr}
               placeholder={W ? W.addrPlaceholder : 'π.χ. Ερμού 12, Αθήνα'} />
-            <div className={paper?.sqm ? 'e9o-two' : undefined}>
+            <div className={hasFloor(propType) || paper?.sqm ? 'e9o-two' : undefined}>
               <div className="e9o-type">
                 <CustomSelect label={W ? W.typeLabel : 'Είδος'} value={propType} onChange={v => setPropType(v as PropertyType)}
                   options={PROPERTY_TYPES.map(t => ({ value: t, label: P ? P.typeOf(t, PROPERTY_TYPE_LABELS[t]) : PROPERTY_TYPE_LABELS[t] }))} />
               </div>
+              {hasFloor(propType) && (
+                <div className="e9o-type">
+                  <CustomSelect label={W ? W.floorLabel : 'Όροφος'} value={floor} onChange={setFloor} placeholder={W ? W.floorAny : 'Επίλεξε'}
+                    options={FLOORS.map((v, i) => ({ value: v, label: W ? W.floors[i] : v }))} />
+                </div>
+              )}
               {!!paper?.sqm && <NumberInput label={W ? W.sqmLabel : 'Τετραγωνικά'} value={sqm} onChange={setSqm} suffix={W ? 'm²' : 'τ.μ.'} />}
             </div>
             <p id={`${inputId}-use`} className="e9o-q">{W ? W.useQ : 'Τι γίνεται με αυτό σήμερα;'}</p>
@@ -576,7 +590,7 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
       </div>
       {extra && <div className="e9o-extra">{extra}</div>}
     </div>
-  ), undefined, <E9Facade type={propType} address={way === 'address' ? addr ?? '' : ''} />);
+  ), undefined, facade(way === 'address' ? addr ?? '' : '', way === 'address' ? floor : ''));
 }
 
 // ═══ ΟΙ ΚΑΝΟΝΕΣ ΤΗΣ ΡΟΗΣ ═══════════════════════════════════════════════════
@@ -669,6 +683,7 @@ const E9O_CSS = `
 .e9o-ok[data-on="true"]{opacity:1;transform:none}
 .e9o-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
 .e9o-type{min-width:0}
+@media (max-width:360px){.e9o-two{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:8px}}
 .e9o-from{margin:0;font-size:14px;line-height:1.45;color:var(--text-secondary)}
 .e9o-q{margin:0;text-align:center;font-size:14px;font-weight:500;color:var(--text-secondary)}
 .e9o-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg-elevated)}

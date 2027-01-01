@@ -29,5 +29,8 @@ if (b.status === 'paper') {
   const other = onboardRows([addressDraft('Άλλης 5, Πάτρα', '', b.paper)], { 1: 'vacant' })[0];
   ok('άλλη διεύθυνση: κανένα στοιχείο του χαρτιού', other.postalCode === null && other.floor === null && other.atak === null && other.sqm === null, other);
 }
+ok('ο όροφος της φόρμας γράφεται και χωρίς χαρτί', onboardRows([addressDraft('Παραδείγματος 12', '', null, '3ος')], { 1: 'vacant' })[0].floor === '3ος');
+if (b.status === 'paper') ok('ο όροφος της φόρμας υπερισχύει του χαρτιού ακόμη κι όταν σβήστηκε', onboardRows([addressDraft(b.paper.address, '', b.paper, '4ος')], { 1: 'vacant' })[0].floor === '4ος'
+  && onboardRows([addressDraft(b.paper.address, '', b.paper, '')], { 1: 'vacant' })[0].floor === null);
 console.log(`${pass} ok, ${fail} fail`);
 if (fail) process.exit(1);

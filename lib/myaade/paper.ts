@@ -81,10 +81,10 @@ export function parsePaperReply(raw: unknown, currentYear: number): PaperParse {
 /**
  * Η γραμμή του νέου ακινήτου από τη μικρή φόρμα. Αν ο χρήστης άλλαξε τη διεύθυνση
  * που διαβάστηκε, ο Τ.Κ., ο όροφος και ο ΑΤΑΚ του χαρτιού ανήκουν σε άλλο ακίνητο
- * και δεν γράφονται.
+ * και δεν γράφονται. Το `floor` είναι ο όροφος που δείχνει η φόρμα, όταν τον δείχνει.
  */
-export function addressDraft(address: string, sqm: string, paper: PaperProperty | null): Draft {
-  const d: Draft = { ...manualDraft(address), sqm: sqm.trim() };
+export function addressDraft(address: string, sqm: string, paper: PaperProperty | null, floor?: string): Draft {
+  const d: Draft = { ...manualDraft(address), sqm: sqm.trim(), floor: floor ?? '' };
   if (!paper || manualDraft(paper.address).address !== d.address) return d;
-  return { ...d, postcode: paper.postcode ?? '', floor: paper.floor ?? '', atak: paper.atak ?? '' };
+  return { ...d, postcode: paper.postcode ?? '', floor: floor ?? paper.floor ?? '', atak: paper.atak ?? '' };
 }

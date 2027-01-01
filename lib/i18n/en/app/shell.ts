@@ -8,6 +8,7 @@
 // ΦΤΑΝΕΙ ΜΟΝΟ ΣΤΟΝ ΧΡΗΣΤΗ ΠΟΥ ΔΙΑΛΕΞΕ ΑΓΓΛΙΚΑ, με δυναμικό import()
 // (lib/i18n/appEn.tsx). Ο Ελληνας χρήστης δεν το κατεβάζει ποτέ.
 // ═══════════════════════════════════════════════════════════════════════════
+import { FLOORS_EN } from '@/lib/i18n/en/app/places';
 import type { PropertyStatus } from '@/lib/property/status';
 import { ASSISTANT_NAME_EN } from '@/lib/i18n/en/noa';
 import { taxTitleEn } from '@/lib/i18n/taxTitleEn';
@@ -265,6 +266,7 @@ export const SHELL_EN = {
       fromPaper: { bill: 'From your bill. Check the details.', lease: 'From your lease. Check the details.' },
       typeLabel: 'Type',
       sqmLabel: 'Area',
+      floorLabel: 'Floor', floorAny: 'Choose', floors: FLOORS_EN,
       addOne: 'Add property',
       foundTitle: 'Here’s what we found',
       foundLead: (n: number) => n === 1 ? 'One property in your E9.' : `${n} properties in your E9.`,
