@@ -233,6 +233,25 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
   await ctx.close();
 }
 
+// ── ΚΩΔΙΚΟΣ ΟΚΤΩ ΨΗΦΙΩΝ ─────────────────────────────────────────────────────────
+// Το μήκος το ορίζει ο πάροχος. Γρήγορο και αργό δίκτυο, πληκτρολόγηση και επικόλληση.
+for (const [how, delay] of [['πληκτρολόγηση', 0], ['πληκτρολόγηση σε αργό δίκτυο', 900], ['επικόλληση', 0]]) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 664 } });
+  const p = await ctx.newPage();
+  await p.goto(pathToFileURL(PAGE).href);
+  await p.waitForSelector('#su-email');
+  await p.evaluate(d => { window.__code = '12345678'; window.__verifyDelay = d; }, delay);
+  await p.locator('#su-email').fill('okto@properwise.gr');
+  await p.locator('form button[type="submit"]').first().click();
+  const box = await p.waitForSelector('#email-code', { timeout: 6000 });
+  if (how === 'επικόλληση') await box.fill('12345678');
+  else await box.type('12345678', { delay: 90 });
+  const ok8 = await p.waitForFunction(() => (window.__funnel ?? []).some(c => c.p_step === 'continued'), null, { timeout: 5000 }).then(() => true).catch(() => false);
+  check(`κωδικός 8 ψηφίων, ${how}: περνά`, ok8, JSON.stringify(await p.evaluate(() => window.__verifies)));
+  check(`κωδικός 8 ψηφίων, ${how}: κανένα σφάλμα στην οθόνη`, await p.locator('#email-code-err').count() === 0);
+  await ctx.close();
+}
+
 // ── ΣΥΝΔΕΣΗ ΜΕ ΚΩΔΙΚΟ ΣΤΟ EMAIL ─────────────────────────────────────────────────
 for (const unknown of [false, true]) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 664 } });

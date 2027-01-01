@@ -17,7 +17,11 @@ export const CODE_SAY = { ask: 'Σύνδεση με κωδικό στο email', 
 
 /** Πόσα δευτερόλεπτα περνούν ως τη νέα αποστολή: το όριο του παρόχου. */
 const RESEND_S = 60
-/** Ο πάροχος δίνει έξι ψηφία· το πεδίο δέχεται ως οκτώ, αν αλλάξει η ρύθμιση. */
+/**
+ * ΕΞΙ Ή ΟΚΤΩ ΨΗΦΙΑ: το μήκος είναι ρύθμιση του παρόχου και η σελίδα δεν το ξέρει (στο
+ * staging είναι οκτώ, 01/01/2027). Στο έκτο γίνεται έλεγχος χωρίς να κλειδώσει το πεδίο·
+ * αν ο χρήστης συνεχίσει, η απάντηση εκείνη αγνοείται και ελέγχεται το όγδοο.
+ */
 const LEN = 6, MAX = 8
 
 export default function EmailCode({ email, onVerify, onResend, onBack, slot, en }: {
@@ -36,7 +40,8 @@ export default function EmailCode({ email, onVerify, onResend, onBack, slot, en 
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [left, setLeft] = useState(RESEND_S)
-  const running = useRef(false)
+  const running = useRef('')
+  const latest = useRef('')
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => { input.current?.focus({ preventScroll: true }) }, [])
@@ -48,11 +53,12 @@ export default function EmailCode({ email, onVerify, onResend, onBack, slot, en 
   }, [waiting])
 
   async function verify(value: string) {
-    if (running.current || value.length < LEN) return
-    running.current = true
+    if (running.current === value || value.length < LEN) return
+    running.current = value
     setBusy(true); setError('')
     const problem = await onVerify(value).catch(() => (en ? en.offline : 'Ο κωδικός δεν ελέγχθηκε. Δοκίμασε ξανά.'))
-    running.current = false
+    if (problem && latest.current !== value) return
+    running.current = ''
     setBusy(false)
     if (problem) { setError(problem); input.current?.focus() }
   }
@@ -61,7 +67,7 @@ export default function EmailCode({ email, onVerify, onResend, onBack, slot, en 
     const problem = await onResend().catch(() => (en ? en.offline : 'Το email δεν στάλθηκε. Δοκίμασε ξανά.'))
     setSending(false)
     if (problem) setError(problem)
-    else { setCode(''); setLeft(RESEND_S); input.current?.focus() }
+    else { latest.current = ''; setCode(''); setLeft(RESEND_S); input.current?.focus() }
   }
 
   return (
@@ -74,11 +80,13 @@ export default function EmailCode({ email, onVerify, onResend, onBack, slot, en 
       </div>
       <input ref={input} id="email-code" name="one-time-code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={MAX + 4}
         aria-label={en ? en.label : 'Κωδικός από το email'} aria-invalid={!!error || undefined} aria-describedby={error ? 'email-code-err' : undefined}
-        value={code} readOnly={busy}
+        value={code}
         onChange={e => {
           const v = e.target.value.replace(/\D/g, '').slice(0, MAX)
-          setCode(v); setError('')
-          if (v.length === LEN && v !== code) void verify(v)
+          if (v === code) return
+          latest.current = v; running.current = ''
+          setCode(v); setError(''); setBusy(false)
+          if (v.length === LEN || v.length === MAX) void verify(v)
         }}
         style={{ width: '100%', boxSizing: 'border-box', minHeight: 56, padding: '10px 16px', textAlign: 'center',
           background: 'var(--bg-surface)', border: `1px solid ${error ? 'var(--negative-border)' : 'var(--border-default)'}`, borderRadius: T.radius.btn,

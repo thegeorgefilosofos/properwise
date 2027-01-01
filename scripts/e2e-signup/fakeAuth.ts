@@ -29,11 +29,12 @@ export async function authClient() {
         if (w.__otpDelay) await new Promise(r => setTimeout(r, w.__otpDelay))
         return { error: w.__otpError ?? null }
       },
-      // Σωστός είναι μόνο ο 123456.
+      // Σωστός είναι ο 123456, ή όποιος ορίσει ο πάγκος (`__code`).
       verifyOtp: async (args: { email: string; token: string; type: string }) => {
         const w = window as { __verifies?: unknown[]; __user?: unknown }
         ;(w.__verifies ??= []).push(args)
-        if (args.token !== '123456') return { error: { code: 'otp_expired', message: 'Token has expired or is invalid' } }
+        await new Promise(r => setTimeout(r, (window as { __verifyDelay?: number }).__verifyDelay ?? 0))
+        if (args.token !== ((window as { __code?: string }).__code ?? '123456')) return { error: { code: 'otp_expired', message: 'Token has expired or is invalid' } }
         const now = new Date().toISOString()
         w.__user = { id: 'u', email: args.email, user_metadata: {}, created_at: now, confirmation_sent_at: now, email_confirmed_at: now, last_sign_in_at: now }
         return { error: null }

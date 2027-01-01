@@ -46,8 +46,9 @@ async function main() {
   }
   const differ = now => Object.keys(want).filter(k => (now[k] ?? '').trim() !== want[k])
   const now = await call('GET')
-  // Η οθόνη υποβάλλει μόνη της στο έκτο ψηφίο (app/EmailCode.tsx): άλλο μήκος, καμία εγγραφή.
-  if (now.mailer_otp_length !== 6) throw new Error(`ο κωδικός έχει ${now.mailer_otp_length} ψηφία, η οθόνη περιμένει 6`)
+  // Η οθόνη υποβάλλει μόνη της στο έκτο και στο όγδοο ψηφίο (app/EmailCode.tsx).
+  if (![6, 8].includes(now.mailer_otp_length)) throw new Error(`ο κωδικός έχει ${now.mailer_otp_length} ψηφία, η οθόνη περιμένει 6 ή 8`)
+  console.log(`✓ κωδικός ${now.mailer_otp_length} ψηφίων`)
   const before = differ(now)
   if (!before.length) { console.log('✓ τα πρότυπα είναι ήδη ίδια'); return }
   try { await call('PATCH', want) } catch (e) {
