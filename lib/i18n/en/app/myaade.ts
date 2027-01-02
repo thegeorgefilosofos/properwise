@@ -9,13 +9,11 @@
 //
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
-import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { FLOORS_EN, NOMOI_EN } from '@/lib/i18n/en/app/places';
 import { PROPERTY_TYPES_EN } from '@/lib/i18n/en/app/portfolio';
 import type { PropertyType } from '@/lib/property/types';
 import type { TemplateWords } from '@/app/dashboard/components/sheetTemplate';
 
-const f = APP_FMT;
 const n_ = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const docOf = (e9: boolean) => (e9 ? 'the E9' : 'the assessment');
 
