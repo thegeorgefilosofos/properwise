@@ -136,7 +136,8 @@ const SECTIONS: readonly DocSection[] = [
         <strong style={STRONG}>{'Φθορά ή ζημιά; '}</strong>
         {'Ξεθωριασμένοι τοίχοι και τριμμένο παρκέ είναι χρήση. Σπασμένη πόρτα και καμένος πάγκος είναι ζημιά. Η διαφορά αποδεικνύεται με το '}
         <Link href="/odigos/protokollo-paradosis-paralavis-misthiou" className="lp-link" style={LINK_STYLE}>πρωτόκολλο παράδοσης</Link>
-        {' και φωτογραφίες από την πρώτη ημέρα.'}
+        {' και φωτογραφίες από την πρώτη ημέρα. Για ζημιά που γίνεται στη διάρκεια της μίσθωσης, δες '}
+        <Link href="/odigos/poios-plironei-episkevi" className="lp-link" style={LINK_STYLE}>ποιος πληρώνει την επισκευή</Link>.
       </p>
       <p className="lg-p">
         <strong style={STRONG}>{'Απλήρωτο ενοίκιο. '}</strong>

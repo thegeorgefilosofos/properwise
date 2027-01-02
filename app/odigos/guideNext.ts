@@ -121,6 +121,18 @@ export const GUIDE_NEXT: Readonly<Record<string, GuideNextStep | null>> = {
     en: { line: 'For landlords: fill in the handover report in the app and keep it with the property.',
       jump: { id: 'template-start', label: 'Template to copy' } },
   },
+  '/odigos/poios-plironei-episkevi': {
+    el: { line: 'Για τον ιδιοκτήτη: κάθε επισκευή μένει στο ακίνητο, με το παραστατικό και το κόστος της.',
+      jump: { id: 'minymata', label: 'Έτοιμα μηνύματα' } },
+    en: { line: 'For landlords: every repair stays with the property, with its receipt and cost.',
+      jump: { id: 'messages', label: 'Messages to copy' } },
+  },
+  '/odigos/apo-tin-aggelia-sto-misthotirio': {
+    el: { line: 'Το μισθωτήριο, το ΠΕΑ και κάθε ενοίκιο μένουν στο ακίνητο, με υπενθύμιση πριν από κάθε λήξη.',
+      jump: { id: 'lista', label: 'Λίστα για αντιγραφή' } },
+    en: { line: 'The lease, the energy certificate and every rent payment stay with the property, with a reminder before they end.',
+      jump: { id: 'checklist', label: 'Checklist to copy' } },
+  },
   '/odigos/o-enoikiastis-den-plironei': {
     el: { line: 'Το ενοίκιο που λείπει φαίνεται την ίδια μέρα, με όλες τις εισπράξεις δίπλα του.',
       jump: { id: 'diatagi', label: 'Οι νωρίτερες ημερομηνίες' } },

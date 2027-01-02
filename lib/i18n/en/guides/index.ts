@@ -142,6 +142,16 @@ const GUIDES_EN: readonly EnGuide[] = [
     desc: 'What a handover report records when the keys change hands, why both sides sign it and a template to copy.',
   },
   {
+    el: '/odigos/poios-plironei-episkevi', topic: 'enoikia',
+    title: 'Something broke in your rental in Greece: who pays?',
+    desc: 'Water heater, plumbing, damp or a broken window: who pays for each, what to do if the owner does not reply and messages to copy.',
+  },
+  {
+    el: '/odigos/apo-tin-aggelia-sto-misthotirio', topic: 'enoikia',
+    title: 'From listing to lease in Greece: the steps in order',
+    desc: 'Energy certificate, listing, lease, deposit, lease declaration and first rent, in order, with a checklist to copy.',
+  },
+  {
     el: '/odigos/telos-topikis-anaptyxis', topic: 'enfia',
     title: 'Greece’s Local Development Charge from 2027',
     desc: 'Which municipal charges it replaces on the electricity bill, how it is worked out and who pays it.',

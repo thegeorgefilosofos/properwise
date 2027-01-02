@@ -29,6 +29,8 @@ import * as guideCharges from '../shared-building-charges-greece/view';
 import * as guideUnpaid from '../tenant-not-paying-rent-greece/view';
 import * as guideRebate from '../rent-rebate-greece/view';
 import * as guideHandover from '../property-handover-report-greece/view';
+import * as guideRepairs from '../who-pays-for-repairs-rental-greece/view';
+import * as guideListing from '../from-listing-to-lease-greece/view';
 import * as guideLocalCharge from '../local-development-charge-greece/view';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -66,6 +68,8 @@ const PAGES = new Map<string, Entry>([
   ['/en/guides/tenant-not-paying-rent-greece', { view: guideUnpaid }],
   ['/en/guides/rent-rebate-greece', { view: guideRebate }],
   ['/en/guides/property-handover-report-greece', { view: guideHandover }],
+  ['/en/guides/who-pays-for-repairs-rental-greece', { view: guideRepairs }],
+  ['/en/guides/from-listing-to-lease-greece', { view: guideListing }],
   ['/en/guides/local-development-charge-greece', { view: guideLocalCharge }],
   ['/en/guides/greek-property-tax-calendar', { view: guideCalendar }],
   ['/en/guides/commercial-rent-cap-greece-2026', { view: guideRentCap }],

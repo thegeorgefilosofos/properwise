@@ -140,6 +140,7 @@ const SECTIONS: readonly EnSection[] = [
         <li><strong style={STRONG}>Property.</strong> Type, ATAK (the property’s tax ID number), address, electricity supply number, floor area and floor.</li>
         <li><strong style={STRONG}>Energy certificate.</strong> Registration number and issue date of the Energy Performance Certificate.</li>
       </ul>
+      <p className="lg-p" style={{ marginTop: 16 }}>No tenant yet? All the steps are in <Link href="/en/guides/from-listing-to-lease-greece" className="lp-link" style={LINK}>From listing to lease in Greece</Link>.</p>
     </>,
   },
   {

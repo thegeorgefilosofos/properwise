@@ -129,7 +129,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Η δήλωση πληροφοριακών στοιχείων μίσθωσης στο myAADE: ποιος την κάνει, τι χρειάζεται, '
         + 'η προθεσμία, η τροποποίηση, η σιωπηρή παράταση, η λύση και η αποδοχή του ενοικιαστή.',
     published: '2026-12-22',
-    updated: '2026-12-29',
+    updated: '2027-01-02',
     tools: ['/symplirosi-e2', '/ypologismos-forou-enoikion'],
     topic: 'enoikia',
     rules: ['guide-lease-pol1162', 'lease-declaration', 'info-declaration-fine'],
@@ -278,7 +278,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Τι ισχύει για το ποσό και την επιστροφή, τι μπορεί να κρατήσει ο ιδιοκτήτης και τι όχι. '
         + 'Με υπολογισμό, όρο για το μισθωτήριο και έτοιμο αίτημα.',
     published: '2026-12-30',
-    updated: '2026-12-30',
+    updated: '2027-01-02',
     tools: ['/anaprosarmogi-enoikiou'],
     topic: 'enoikia',
     rules: ['civil-lease'],
@@ -410,10 +410,34 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ποιος πληρώνει καθαριότητα, θέρμανση, ανελκυστήρα και αποθεματικό, πώς βγαίνουν τα χιλιοστά '
         + 'και τι οφείλει ένα κλειστό διαμέρισμα.',
     published: '2026-12-30',
-    updated: '2026-12-30',
+    updated: '2027-01-02',
     tools: ['/kathari-apodosi'],
     topic: 'enoikia',
     rules: ['building-charges', 'civil-lease'],
+  },
+  {
+    href: '/odigos/poios-plironei-episkevi',
+    kicker: 'Ενοίκια',
+    title: 'Χάλασε κάτι στο ενοικιαζόμενο. Ποιος πληρώνει;',
+    desc: 'Θερμοσίφωνας, υδραυλικά, υγρασία, σπασμένο τζάμι: ποιος πληρώνει κάθε ζημιά, '
+        + 'τι κάνεις αν δεν απαντά ο ιδιοκτήτης και έτοιμα μηνύματα.',
+    published: '2027-01-02',
+    updated: '2027-01-02',
+    tools: ['/anaprosarmogi-enoikiou'],
+    topic: 'enoikia',
+    rules: ['civil-lease'],
+  },
+  {
+    href: '/odigos/apo-tin-aggelia-sto-misthotirio',
+    kicker: 'Ενοίκια',
+    title: 'Από την αγγελία στο μισθωτήριο: τα βήματα με τη σειρά',
+    desc: 'Νοικιάζεις το ακίνητό σου; Ενεργειακό πιστοποιητικό, αγγελία, συμφωνητικό, εγγύηση, '
+        + 'δήλωση μίσθωσης και πρώτο ενοίκιο, με λίστα για αντιγραφή.',
+    published: '2027-01-02',
+    updated: '2027-01-02',
+    tools: ['/ypologismos-forou-enoikion', '/kathari-apodosi'],
+    topic: 'enoikia',
+    rules: ['lease-declaration', 'guide-lease-pol1162', 'civil-lease', 'presumptive-deduction'],
   },
   {
     href: '/odigos/apodeixi-enoikiou',
@@ -434,7 +458,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Τι γράφει το πρωτόκολλο παράδοσης και παραλαβής μισθίου και τι προσέχουν '
         + 'ενοικιαστής και ιδιοκτήτης, με υπόδειγμα για έναρξη και λήξη.',
     published: '2026-12-27',
-    updated: '2026-12-29',
+    updated: '2027-01-02',
     tools: ['/anaprosarmogi-enoikiou'],
     topic: 'enoikia',
     rules: ['civil-lease', 'guide-lease-pol1162'],
@@ -500,11 +524,13 @@ export const GUIDE_GROUPS: readonly { id: string; title: string; guides: readonl
     '/odigos/eggyisi-enoikiou',
     '/odigos/koinoxrista-polykatoikias',
     '/odigos/protokollo-paradosis-paralavis-misthiou',
+    '/odigos/poios-plironei-episkevi',
     '/odigos/apodeixi-enoikiou',
     '/odigos/epistrofi-enoikiou',
     '/odigos/spiti-mou-3-ti-allazei',
   ] },
   { id: 'thema-enoikia', title: 'Νοικιάζω το ακίνητό μου', guides: [
+    '/odigos/apo-tin-aggelia-sto-misthotirio',
     '/odigos/o-enoikiastis-den-plironei',
     '/odigos/dilosi-misthosis-taxisnet',
     '/odigos/forologia-enoikion-2026',

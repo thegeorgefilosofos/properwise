@@ -146,6 +146,10 @@ const SECTIONS: readonly DocSection[] = [
         <li><strong style={STRONG}>{'Ακίνητο. '}</strong>{'Είδος, ΑΤΑΚ, διεύθυνση, αριθμός παροχής ρεύματος, επιφάνεια και όροφος.'}</li>
         <li><strong style={STRONG}>{'Ενεργειακό πιστοποιητικό. '}</strong>{'Αριθμός καταχώρησης και ημερομηνία έκδοσης του Πιστοποιητικού Ενεργειακής Απόδοσης.'}</li>
       </ul>
+      <p className="lg-p" style={{ marginTop: 16 }}>
+        {'Δεν έχεις βρει ακόμη ενοικιαστή; Όλα τα βήματα με τη σειρά είναι στον οδηγό '}
+        <Link href="/odigos/apo-tin-aggelia-sto-misthotirio" className="lp-link" style={LINK_STYLE}>Από την αγγελία στο μισθωτήριο</Link>.
+      </p>
     </>,
   },
   {

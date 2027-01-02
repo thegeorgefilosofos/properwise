@@ -132,7 +132,7 @@ const SECTIONS = [
           ['Handing back late', 'yes'],
         ]}
       />
-      <p className="lg-p" style={{ marginTop: 16 }}><strong style={STRONG}>Wear or damage?</strong> Faded walls and worn parquet are use. A broken door and a burnt worktop are damage. A <Link href={HANDOVER} className="lp-link" style={LINK}>handover report</Link> and photos from the first day prove the difference.</p>
+      <p className="lg-p" style={{ marginTop: 16 }}><strong style={STRONG}>Wear or damage?</strong> Faded walls and worn parquet are use. A broken door and a burnt worktop are damage. A <Link href={HANDOVER} className="lp-link" style={LINK}>handover report</Link> and photos from the first day prove the difference. For damage during the lease, see <Link href="/en/guides/who-pays-for-repairs-rental-greece" className="lp-link" style={LINK}>who pays for the repair</Link>.</p>
       <p className="lg-p"><strong style={STRONG}>Unpaid rent.</strong> Many leases say that the deposit can’t be set off against rent. In that case, ask a lawyer before you keep it.</p>
       <p className="lg-p"><strong style={STRONG}>The tenant stayed on.</strong> They owe the agreed rent for as long as they keep the home after the lease ends (Article 601 of the Civil Code).</p>
     </>,

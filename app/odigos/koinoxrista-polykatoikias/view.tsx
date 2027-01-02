@@ -117,6 +117,10 @@ const SECTIONS: readonly DocSection[] = [
         <strong style={STRONG}>{'Ο απλός κανόνας: '}</strong>
         {'ό,τι καταναλώνεται τον μήνα που μένεις το πληρώνει ο ενοικιαστής. Ό,τι μένει στο κτίριο, ο ιδιοκτήτης.'}
       </p>
+      <p className="lg-p">
+        {'Για βλάβη μέσα στο διαμέρισμα, δες '}
+        <Link href="/odigos/poios-plironei-episkevi" className="lp-link" style={LINK_STYLE}>ποιος πληρώνει κάθε επισκευή</Link>.
+      </p>
       <p className="lg-p">{'Για να μην το συζητάτε κάθε μήνα, γράψτε το από την αρχή:'}</p>
       <LegalForm label="Όρος κοινοχρήστων για το μισθωτήριο" lines={CLAUSE} />
     </>,
