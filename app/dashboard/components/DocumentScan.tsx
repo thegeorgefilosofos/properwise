@@ -159,8 +159,8 @@ const FlagWord = ({ flag, w }: { flag: Flag; w: Word }) => (
  * ένα φόντο και το δαχτυλίδι εστίασης. Το τοπικό `Field` που αντικαθιστά έγραφε
  * ωμό `<input>` με άλλο φόντο, γωνία 6, τρία ύψη και `outline: none`.
  */
-function ScanField({ f, doc, today, flag, hint, onChange, options, w }: {
-  f: DocField; doc: ScannedDoc; today: string; flag?: Flag; hint?: string;
+function ScanField({ f, doc, flag, hint, onChange, options, w }: {
+  f: DocField; doc: ScannedDoc; flag?: Flag; hint?: string;
   onChange: (v: string) => void; options: Choice[]; w: Word;
 }) {
   const label = w(f.label);
@@ -1094,7 +1094,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                           const options = choices(f.options === 'line' ? [...fieldOptions(f, edited, today), LINE_NONE] : fieldOptions(f, edited, today));
                           return (
                             <div key={k} data-scan-field={k} style={{ minWidth: 0 }}>
-                              <ScanField f={f} doc={edited} today={today} flag={flagOf(k)} options={options}
+                              <ScanField f={f} doc={edited} flag={flagOf(k)} options={options}
                                 hint={f.hint} onChange={val => setF(f, val)} w={w} />
                             </div>
                           );
