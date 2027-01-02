@@ -180,12 +180,12 @@ const applyEq = (rows: unknown[], filters: Array<[string, string, unknown]>) => 
 };
 
 // ── Η ΕΙΣΑΓΩΓΗ ΑΠΟ ΤΟ myAADE ────────────────────────────────────────────────
-// Συνθετική πράξη (ψεύτικοι ΑΤΑΚ με το πρόθεμα 999, «Οδός Παραδείγματος»).
+// Συνθετική πράξη (ψεύτικοι ΑΤΑΚ με το πρόθεμα 999, κανονικά ονόματα οδών, φανταστικά ακίνητα).
 // Στην εφαρμογή υπάρχουν δύο ακίνητα: ένα με τον ΑΤΑΚ της πρώτης γραμμής, ένα
 // χωρίς ΑΤΑΚ με τη διεύθυνση της δεύτερης, ώστε να φανούν όλες οι καταστάσεις.
 // Και δύο «Ιδιοκτήτες» στο Πελατολόγιο, για την ερώτηση «Ποιου ιδιοκτήτη;».
 const myaadeRow = (n: number, tax: string, kind = 'Διαμέρισμα') =>
-  [fakeAtak(n), `Οδός Παραδείγματος ${10 + n}`, 'Δήμος Δοκιμής', kind, String(n), `${60 + n},00`, '100,00', tax].join('\t');
+  [fakeAtak(n), `Σόλωνος ${40 + n}`, 'Αθηναίων', kind, String(n), `${60 + n},00`, '100,00', tax].join('\t');
 const MYAADE_ACT = parseEnfiaAct([
   'ΔΗΛΩΣΗ ΕΝΦΙΑ - ΠΡΑΞΗ ΠΡΟΣΔΙΟΡΙΣΜΟΥ ΦΟΡΟΥ ΕΤΟΥΣ 2026', 'Φορολογικό έτος:\t2026', 'Ημερομηνία έκδοσης:\t15/03/2026',
   ['Α.Τ.ΑΚ.', 'Διεύθυνση', 'Δήμος / Δ. Κοινότητα', 'Είδος', 'Όροφος', 'Επιφάνεια (τ.μ.)', 'Ποσοστό', 'Φόρος'].join('\t'),
@@ -193,18 +193,19 @@ const MYAADE_ACT = parseEnfiaAct([
   'Ποσό για καταβολή:\t843,20',
 ]);
 const MYAADE_KNOWN = [
-  { id: 'p0', name: 'Σπίτι Παραδείγματος', address: 'Οδός Παραδείγματος 11', atak: fakeAtak(1), sqm: 61, ownership: 100, floor: '1', user_id: 'u1' },
-  { id: 'p1', name: 'Διαμέρισμα πάνω', address: 'Παραδείγματος 12', atak: null, sqm: 0, ownership: 100, floor: '', user_id: 'u1' },
+  { id: 'p0', name: 'Διαμέρισμα Σόλωνος', address: 'Σόλωνος 41', atak: fakeAtak(1), sqm: 61, ownership: 100, floor: '1', user_id: 'u1' },
+  { id: 'p1', name: 'Διαμέρισμα πάνω', address: 'Σόλωνος 42', atak: null, sqm: 0, ownership: 100, floor: '', user_id: 'u1' },
 ];
-const MYAADE_OWNERS = [{ id: 'o1', full_name: 'Ελένη Παραδείγματος', afm: null, type: 'owner' }, { id: 'o2', full_name: 'Νίκος Δοκιμής', afm: null, type: 'owner' }];
+const MYAADE_OWNERS = [{ id: 'o1', full_name: 'Ελένη Κωνσταντίνου', afm: null, type: 'owner' }, { id: 'o2', full_name: 'Νίκος Παπαδόπουλος', afm: null, type: 'owner' }];
 
 // ── Η ΜΑΖΙΚΗ ΚΑΤΑΧΩΡΗΣΗ (09/11/2026) ──────────────────────────────────────
 // Νέος χρήστης, κανένα ακίνητο, κανένας «Ιδιοκτήτης». Συνθετικό Ε9 με τη
 // διάταξη της πραγματικής εκτύπωσης (e9Fixture.ts).
+const BULK_STREETS = ['ΣΟΛΩΝΟΣ', 'ΙΠΠΟΚΡΑΤΟΥΣ', 'ΑΣΚΛΗΠΙΟΥ', 'ΠΑΤΗΣΙΩΝ', 'ΑΧΑΡΝΩΝ'];
 const bulkDoc = (n: number) => {
   const r = parseE9(fakeE9Lines(Array.from({ length: n }, (_, i) => ({
     n: i + 1, floor: String(i % 4), sqm: `${48 + i * 7},${i % 2 ? '50' : '20'}`, built: String(1975 + i),
-    ...(i === 0 ? { street: ['ΟΔΟΣ', 'ΠΑΡΑΔΕΙΓΜΑΤΟΣ', '(ΠΡΩΗΝ ΔΟΚΙΜΗΣ)'] as [string, string, string] } : {}),
+    street: ['', BULK_STREETS[i % BULK_STREETS.length], ''] as [string, string, string],
   }))));
   if (r.status === 'ok') collectText(r.doc);
   return r.status === 'ok' ? r.doc : undefined;
@@ -671,8 +672,8 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   bulkWizard: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} onBulkImport={() => {}} hasProperties />,
   // Η εισαγωγή από Excel: άδεια, με ερώτηση στήλης και έτοιμη για έλεγχο.
   sheetPick: () => <SheetImport userId="u1" limit={3} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} />,
-  sheetAsk: () => <SheetImport userId="u1" limit={5} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialText={'Διεύθυνση;Ενοικιαστής;Ποσό;Έναρξη\nΟδός Παραδείγματος 42/3;Μαρία Παπαδοπούλου;650;1/9/2025'} />,
-  sheetReview: () => <SheetImport userId="u1" limit={5} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialText={'Ακίνητο;Όροφος;τ.μ.;Ενοικιαστής;ΑΦΜ;Κινητό;Ενοίκιο;Εγγύηση;Έναρξη;Λήξη\nΟδός Παραδείγματος 42/3;3;72;Μαρία Παπαδοπούλου;123456789;6900000000;650;1300;1/9/2025;31/8/2028\nΟδός Παραδείγματος 42/4;4;58;Νίκος Νικολάου;;6911111111;540,50;;1/1/2026;31/12/2028\nΚατάστημα Δοκιμής;Ισόγειο;95;Καφέ Δοκιμή ΟΕ;;;1.200;2.400;1/1/2024;'} />,
+  sheetAsk: () => <SheetImport userId="u1" limit={5} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialText={'Διεύθυνση;Ενοικιαστής;Ποσό;Έναρξη\nΣόλωνος 42;Μαρία Παπαδοπούλου;650;1/9/2025'} />,
+  sheetReview: () => <SheetImport userId="u1" limit={5} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialText={'Ακίνητο;Όροφος;τ.μ.;Ενοικιαστής;ΑΦΜ;Κινητό;Ενοίκιο;Εγγύηση;Έναρξη;Λήξη\nΣόλωνος 42;3;72;Μαρία Παπαδοπούλου;123456789;6900000000;650;1300;1/9/2025;31/8/2028\nΙπποκράτους 18;4;58;Νίκος Νικολάου;;6911111111;540,50;;1/1/2026;31/12/2028\nΚατάστημα Πατησίων;Ισόγειο;95;Καφέ Πλατεία ΟΕ;;;1.200;2.400;1/1/2024;'} />,
   bulkE9: () => <MyaadeImport userId="u1" limit={3} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(3)} />,
   bulkMany: () => <MyaadeImport userId="u1" limit={Infinity} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(23)} />,
   bulkPlan: () => <MyaadeImport userId="u1" limit={1} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(3)} />,
@@ -762,7 +763,7 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   ),
   wizard: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} />,
   // Ο πρώτος ενοικιαστής σε μία οθόνη, από την πρώτη ματιά και την Επισκόπηση.
-  tenantQuick: () => <NewTenantQuick userId="u1" property={{ id: 'p0', name: 'Οδός Παραδείγματος 12', prop_type: null, target_rent: 650 }} onClose={() => {}} onSaved={() => {}} onFull={() => {}} />,
+  tenantQuick: () => <NewTenantQuick userId="u1" property={{ id: 'p0', name: 'Σόλωνος 42', prop_type: null, target_rent: 650 }} onClose={() => {}} onSaved={() => {}} onFull={() => {}} />,
   // Η ΟΘΟΝΗ ΤΟΥ ΑΚΙΝΗΤΟΥ: τα στοιχεία του, όπως ανοίγουν από το «Επεξεργασία
   // στοιχείων» της μπάρας, στις τρεις καρτέλες τους.
   propEdit: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} existing={PROP_EDIT as never} />,
@@ -884,8 +885,8 @@ const VIEWS: Record<string, () => React.ReactElement> = {
 // Οι διευθύνσεις είναι προφανώς πλασματικές, όπως κάθε παράδειγμα του έργου·
 // το μήκος του πρώτου τίτλου μένει, γιατί αυτό δοκιμάζει την αποκοπή.
 const BENCH_PROPS = [
-  { id: 'p0', name: 'Διαμέρισμα Οδός Παραδείγματος 12, τρίτος όροφος, κέντρο Αθήνας', status: params.get('story') ? 'Μακροχρόνια μίσθωση' : 'Βραχυχρόνια μίσθωση', address: 'Οδός Παραδείγματος 12, Αθήνα' },
-  { id: 'p1', name: 'Στούντιο στο κέντρο', status: 'Μακροχρόνια μίσθωση', address: 'Οδός Παραδείγματος 14, Αθήνα' },
+  { id: 'p0', name: 'Διαμέρισμα Σόλωνος 42, τρίτος όροφος, κέντρο Αθήνας', status: params.get('story') ? 'Μακροχρόνια μίσθωση' : 'Βραχυχρόνια μίσθωση', address: 'Οδός Παραδείγματος 12, Αθήνα' },
+  { id: 'p1', name: 'Στούντιο στο κέντρο', status: 'Μακροχρόνια μίσθωση', address: 'Σόλωνος 44, Αθήνα' },
 ];
 
 function BenchTopbar() {

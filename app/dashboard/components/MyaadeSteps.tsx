@@ -15,7 +15,6 @@
 //   · οι εξηγήσεις ζουν πίσω από ⓘ (`InfoDot`, `labelInfo`) ή σε tooltip, όπως
 //     στα πλακίδια KPI. Στην οθόνη μένει μία γραμμή, όχι παράγραφος.
 // ═══════════════════════════════════════════════════════════════════════════
-import DotRow from '@/components/DotRow';
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import { DropZone as FileDropZone } from './DropZone';
 import { CheckCircle2, ChevronDown, ChevronRight, Info, Lock, AlertTriangle, XCircle } from 'lucide-react';
@@ -37,7 +36,8 @@ export const MYAADE_CSS = `
 .mya-note{display:flex;align-items:center;flex-wrap:wrap;gap:${T.sp.md}px}
 .mya-note-text{display:flex;align-items:center;gap:${T.sp.sm}px;flex:1 1 160px;min-width:0}
 .mya-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;column-gap:${T.sp.md}px;row-gap:${T.sp.xs}px;align-items:start}
-.mya-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mya-title,.mya-meta{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mya-foot{grid-column:2/-1;display:flex;align-items:center;justify-content:space-between;gap:${T.sp.md}px}
 .mya-right{display:flex;flex-direction:column;align-items:flex-end;gap:${T.sp.xs}px;min-width:96px}
 .mya-badge-wide{display:flex}
 .mya-badge-narrow{display:none}
@@ -241,13 +241,18 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
   // Ο ΔΗΜΟΣ ΚΑΙ Η ΔΙΕΥΘΥΝΣΗ ΕΙΝΑΙ ΤΟΥ ΕΓΓΡΑΦΟΥ: στα αγγλικά μένουν όπως τα
   // τυπώνει το Ε9, σημειωμένα `lang="el"` (docs/i18n/GLOSSARY-EN.md §4.1).
   const docEl = M ? 'el' : undefined;
-  const meta = [
+  // ΔΥΟ ΓΡΑΜΜΕΣ ΜΕ ΔΙΚΟ ΤΟΥΣ ΝΟΗΜΑ: πού είναι και τι είναι. Σε μία ροή έσπαγαν
+  // όπου τύχαινε. Η πλήρης κυριότητα είναι ο κανόνας και δεν γράφεται.
+  const where = [
     row.municipality ? <span key="m" lang={docEl}>{row.municipality}</span> : null,
     isAtak(row.atak) ? (M ? M.atak(row.atak) : `ΑΤΑΚ ${row.atak}`) : null,
+  ].filter(Boolean);
+  const floor = row.floor.trim();
+  const what = [
     toNumber(row.sqm) ? (M ? M.sqm(row.sqm) : `${row.sqm} τ.μ.`) : null,
-    row.floor.trim() ? (M ? M.floor(row.floor.trim()) : `όροφος ${row.floor.trim()}`) : null,
+    floor ? (floor === '0' ? (M ? M.ground : 'ισόγειο') : M ? M.floor(floor) : `όροφος ${floor}`) : null,
     row.yearBuilt.trim() ? (M ? M.built(row.yearBuilt.trim()) : `έτος ${row.yearBuilt.trim()}`) : null,
-    pct != null ? fp(pct) : null,
+    pct != null && pct !== 100 ? fp(pct) : null,
   ].filter(Boolean);
   // Ό,τι τυπώνει το Ε9 και δεν γράφεται: φαίνεται στην Επεξεργασία, για έλεγχο.
   const extra = [
@@ -271,17 +276,8 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
         <SelectBox checked={row.include} onChange={onToggle} label={M ? M.include(title) : `Να μπει: ${title}`} />
       </span>
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: T.sp.xs, opacity: row.include ? 1 : 0.72 }}>
-        <span className="mya-title" lang={row.address ? docEl : undefined} style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)', lineHeight: '20px' }}>{title}</span>
-        {meta.length > 0 && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}><DotRow>{meta}</DotRow></span>}
-        <span className="mya-badge-narrow" style={{ gap: T.sp.xs, flexWrap: 'wrap' }}>{badges}</span>
-        {row.include && (
-          <span style={{ display: 'flex' }}>
-            <Btn variant="ghost" className="mya-disclose" onClick={() => setOpen(o => !o)} expanded={open} controls={panelId}>
-              <ChevronDown size={15} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
-              {needsAnswer ? (M ? M.answer : 'Απάντησε') : open ? (M ? M.close : 'Κλείσιμο') : (M ? M.edit : 'Επεξεργασία')}
-            </Btn>
-          </span>
-        )}
+        <span className="mya-title" title={title} lang={row.address ? docEl : undefined} style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)', lineHeight: '20px' }}>{title}</span>
+        {[where, what].map((line, i) => line.length > 0 && <span key={i} className="mya-meta" style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{line.map((x, j) => <Fragment key={j}>{j > 0 && ' · '}{x}</Fragment>)}</span>)}
       </div>
       <div className="mya-right" style={{ opacity: row.include ? 1 : 0.72 }}>
         <span className="mya-badge-wide" style={{ gap: T.sp.xs, flexWrap: 'wrap', justifyContent: 'flex-end' }}>{badges}</span>
@@ -289,6 +285,15 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
           <span style={{ ...TT.bodySm, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)', textAlign: 'right', whiteSpace: 'nowrap' }}>
             <span className="sr-only">{row.enfia != null ? (M ? M.propTax : 'Φόρος ακινήτου ') : (M ? M.lineTax : 'Κύριος φόρος γραμμής ')}</span>{fe(row.tax)}
           </span>
+        )}
+      </div>
+      <div className="mya-foot" style={{ opacity: row.include ? 1 : 0.72 }}>
+        <span className="mya-badge-narrow" style={{ gap: T.sp.xs, flexWrap: 'wrap' }}>{badges}</span>
+        {row.include && (
+          <Btn variant="ghost" className="mya-disclose" onClick={() => setOpen(o => !o)} expanded={open} controls={panelId}>
+            <ChevronDown size={15} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
+            {needsAnswer ? (M ? M.answer : 'Απάντησε') : open ? (M ? M.close : 'Κλείσιμο') : (M ? M.edit : 'Επεξεργασία')}
+          </Btn>
         )}
       </div>
       {row.include && open && (
