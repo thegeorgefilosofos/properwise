@@ -2,7 +2,7 @@
   "files": {
     "app/dashboard/components/TabContacts.tsx": 57,
     "app/dashboard/components/TabDocuments.tsx": 74,
-    "app/dashboard/components/TabInventory.tsx": 37,
+    "app/dashboard/components/TabInventory.tsx": 32,
     "app/dashboard/components/TabSettings.tsx": 44,
     "app/dashboard/components/inventory/MaintenanceTab.tsx": 11,
     "app/dashboard/components/TabCalendar.tsx": 44,

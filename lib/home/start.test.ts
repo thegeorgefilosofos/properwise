@@ -17,8 +17,8 @@ const sig = (o: Partial<{ properties: number; documents: number; calendarLinked:
   ok('τέσσερα βήματα', s.length === 4);
   ok('μοναδικά κλειδιά', new Set(s.map(x => x.key)).size === 4);
   ok('κανένα δεν είναι έτοιμο σε άδειο λογαριασμό', s.every(x => !x.done));
-  ok('η σειρά είναι ακίνητο, βασικά, παραστατικό, προθεσμίες',
-     s.map(x => x.key).join(',') === 'property,basics,document,deadlines');
+  ok('η σειρά είναι ακίνητο, προθεσμίες, βασικά, παραστατικό',
+     s.map(x => x.key).join(',') === 'property,deadlines,basics,document');
   ok('κάθε βήμα έχει δικό του ρήμα, όχι «Άνοιγμα»', s.every(x => x.cta && x.cta !== 'Άνοιγμα') && new Set(s.map(x => x.cta)).size === s.length);
   ok('η σάρωση λέγεται «Σάρωση», η σύνδεση «Σύνδεση»', s.find(x => x.key === 'document')?.cta === 'Σάρωση' && s.find(x => x.key === 'deadlines')?.cta === 'Σύνδεση');
   ok('«Ημερολόγιο» με κεφαλαίο και χωρίς «μόνες τους»', s.every(x => !/ημερολόγιο|μόνες τους|μόνη της/.test(x.hint)));
@@ -56,7 +56,7 @@ ok('το ακίνητο ΔΕΝ κλείνει το παραστατικό',
 {
   const rented = startSteps({ ...sig({ properties: 1 }), rented: true });
   ok('ο ενοικιαστής έρχεται αμέσως μετά το ακίνητο και τα βήματα μένουν τέσσερα',
-     rented.map(x => x.key).join(',') === 'property,tenant,basics,deadlines');
+     rented.map(x => x.key).join(',') === 'property,tenant,deadlines,basics');
   ok('ανοίγει τη φόρμα, όχι την καρτέλα', rented.find(x => x.key === 'tenant')?.nav === 'tenant-new');
   ok('χωρίς ενοικιαστή μένει ανοιχτό', rented.find(x => x.key === 'tenant')?.done === false);
   ok('με ενοικιαστή κλείνει', startSteps({ ...sig({ properties: 1 }), rented: true, hasTenant: true }).find(x => x.key === 'tenant')?.done === true);

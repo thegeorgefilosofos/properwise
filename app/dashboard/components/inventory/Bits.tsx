@@ -173,7 +173,7 @@ export const DepBar = ({pct,left,hasData=true,hasValue=true,compact}:{pct:number
     <div>
       <Bar pct={remaining} tone={c} height={3} label={IV ? IV.remainingLife : 'Υπόλοιπη ζωή'}/>
       <div style={{display:'flex',justifyContent:'space-between',marginTop: 4}}>
-        <span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>{compact?(IV ? IV.left : 'μένει '):(IV ? IV.estimatedRemainingValue : 'Εκτιμώμενη υπολειπόμενη αξία ')}{fpRate(Math.round(remaining))}</span>
+        <span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>{compact&&IV?IV.leftPct(fpRate(Math.round(remaining))):<>{compact?'μένει ':(IV ? IV.estimatedRemainingValue : 'Εκτιμώμενη υπολειπόμενη αξία ')}{fpRate(Math.round(remaining))}</>}</span>
         {left>0
           ?<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>{IV ? IV.about : 'περίπου '}{left} {plural(left,(IV ? IV.year : 'χρόνος'),(IV ? IV.years : 'χρόνια'))}{IV ? IV.left2 : ' ακόμη'}</span>
           :<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>{IV ? IV.endOfUsefulLife : 'Τέλος ωφέλιμης ζωής'}</span>

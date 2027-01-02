@@ -86,5 +86,5 @@ export default function HomeYearReady({ userId, properties, profileType = 'indiv
   // σίγουρος αλλά λάθος αριθμός είναι χειρότερος από κανέναν.
   if (failed || r.failed || dossier.errorKind === 'load') return null
   if (!loaded || !dossier.loaded || !r.loaded) return <YearReadySkeleton compact />
-  return <YearReadyMeter r={r} onFix={onFix} compact currentId={currentId} attention={attention} label={E ? E.meter.yours : 'Φορολογική χρονιά'} />
+  return <YearReadyMeter r={r} onFix={onFix} compact year={year} currentId={currentId} attention={attention} label={E ? E.meter.yours : 'Φορολογική χρονιά'} />
 }

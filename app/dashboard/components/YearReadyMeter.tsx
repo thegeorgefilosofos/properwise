@@ -99,7 +99,7 @@ export function useYearReady({ userId, year, properties, rent, docs, business }:
  * ήσυχες γραμμές (η αρχική). Χωρίς αυτό, όλα γραμμές (η Λογιστική, που έχει
  * δικό της κύριο κουμπί). Το `aside` κάθεται δεξιά από τη γραμμή.
  */
-export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true, label: labelIn, compact = false, currentId, attention = true }: {
+export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true, label: labelIn, compact = false, year, currentId, attention = true }: {
   /**
    * Η γραμμή προσοχής της σύντομης μορφής. Στον απλό χώρο το ίδιο βήμα το λέει ήδη
    * το «Επόμενο βήμα» από κάτω· δύο φορές το ίδιο, σε δύο σημεία, είναι θόρυβος.
@@ -114,12 +114,14 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
   label?: string
   /** Η αρχική: μία γραμμή προσοχής και η χρονιά σε μία κλειστή σειρά. */
   compact?: boolean
+  /** Το έτος της δήλωσης, δίπλα στη φράση: ως το καλοκαίρι είναι το περσινό. */
+  year?: number
   /** Το ακίνητο που βλέπει ο χρήστης· τα βήματα των άλλων μαζεύονται. */
   currentId?: string
 }) {
   const E = useAppEn('accounting')?.meter
   const label = labelIn ?? (E ? E.label : 'Έτοιμη για τον λογιστή')
-  if (compact) return <YearReadyCompact r={r} onFix={onFix} label={label} currentId={currentId} attention={attention} />
+  if (compact) return <YearReadyCompact r={r} onFix={onFix} label={label} year={year} currentId={currentId} attention={attention} />
   const [first, ...rest] = r.items
   const rows = primary ? rest : r.items
   const list = <ReadyList items={rows} onFix={onFix} />
@@ -162,8 +164,8 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
 // η χρονιά σε μία κλειστή σειρά με μικρό δακτύλιο. Ανοιχτή, δείχνει όλα τα
 // βήματα, πρώτα αυτού του ακινήτου, μετά των άλλων. Κανένα βήμα δεν χάνεται.
 // ═══════════════════════════════════════════════════════════════════════════
-function YearReadyCompact({ r, onFix, label, currentId, attention: withAttention = true }: {
-  r: YearReady; onFix: (item: ReadyItem) => void; label: string; currentId?: string; attention?: boolean
+function YearReadyCompact({ r, onFix, label, year, currentId, attention: withAttention = true }: {
+  r: YearReady; onFix: (item: ReadyItem) => void; label: string; year?: number; currentId?: string; attention?: boolean
 }) {
   const E = useAppEn('accounting')?.meter
   const [open, setOpen] = useState(false)
@@ -176,7 +178,7 @@ function YearReadyCompact({ r, onFix, label, currentId, attention: withAttention
     : otherCount > 0
       ? { text: E ? E.othersNeed(otherCount) : otherCount === 1 ? '1 ακίνητο θέλει προσοχή' : `${otherCount} ακίνητα θέλουν προσοχή`, act: () => setOpen(true) }
       : null
-  const headline = r.ready ? r.headline : (E ? E.yourYear(r.headline) : `Φορολογική χρονιά: ${glueCount(r.headline)}`)
+  const headline = r.ready ? r.headline : (E ? E.yourYear(r.headline, year) : `Φορολογική χρονιά${year ? ` ${year}` : ''}: ${glueCount(r.headline)}`)
   const ring = <span role="img" aria-label={E ? E.ring(r.done, r.total) : `${r.done} από ${r.total} έτοιμα`} style={{ display: 'inline-flex' }}><Ring ratio={r.ratio} ready={r.ready} size={20} /></span>
   return (
     <section className="yr-compact" aria-label={label}>

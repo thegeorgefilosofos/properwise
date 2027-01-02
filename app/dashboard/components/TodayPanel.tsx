@@ -19,6 +19,7 @@ import { Check } from 'lucide-react';
 import { T, fe } from '@/components/Theme';
 import { NET_LABELS } from '@/lib/facts/labels';
 import { dueTextStart } from '@/lib/facts/deadlines';
+import { grDate } from '@/lib/core/format';
 import { overdueTag, ENFIA_IMPORT_TAB, type AgendaItem } from '@/lib/home/agenda';
 import { doneLabel } from '@/lib/home/markDone';
 import type { TodayAction } from '@/lib/home/today';
@@ -133,14 +134,14 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
     const title = E && it.key === 'stays:declare-overdue' ? E.agenda.declareOverdue(Number(/\d+/.exec(it.title)?.[0] ?? 1)) : it.title;
     const late = it.daysLeft == null ? !!it.pastDue : it.daysLeft < 0;
     const missing = it.action?.tab === ENFIA_IMPORT_TAB && !it.amount;
-    const done = doneLabel(it.key);
+    const done = a.ahead ? null : doneLabel(it.key);
     const doneWord = done && D ? (done === 'Πληρώθηκε' ? D.paid : D.done) : done;
     const go = () => (it.action?.tab === ENFIA_IMPORT_TAB ? openMyaadeImport() : onNavigate(it.action?.tab ?? 'calendar'));
     return (
       <li key={a.key} className="today-row">
         <button type="button" className="today-cover" aria-label={title} onClick={go} />
         <span className="today-t">{title}</span>
-        <span className="today-sub">{when([late || it.daysLeft == null ? lateTag(it.due, it.daysLeft) : upcoming(it.daysLeft)])}
+        <span className="today-sub">{when([late || it.daysLeft == null ? lateTag(it.due, it.daysLeft) : upcoming(it.daysLeft), a.ahead && it.due ? (E ? E.f.date(it.due) : grDate(it.due)) : null])}
         {/* Στη θέση του ποσού, σύντομα: η γραμμή ανοίγει το εκκαθαριστικό. */}
         {amt(it.amount ? it.amount.value : null,
           it.amount?.estimate ? (D ? D.estimate : 'εκτίμηση') : missing ? (D ? D.missingAmount : 'χωρίς ποσό') : null)}</span>

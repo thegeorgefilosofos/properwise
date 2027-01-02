@@ -43,7 +43,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useRef, useState } from 'react';
 import { Users, SearchX } from 'lucide-react';
-import { T, PageTitle, KPIGrid, Badge, InfoBanner, Btn, IconBtn, ChipToggle, LinkBtn, EmptyState, Skeleton, SkeletonKPIs, SecHdr, Modal, SideSheet, fe, fd, fp, ABSENT_DATE, fixedCols } from '@/components/Theme';
+import { T, PageTitle, KPIGrid, Badge, InfoBanner, Btn, IconBtn, ChipToggle, LinkBtn, EmptyState, Skeleton, SkeletonKPIs, SecHdr, Modal, SideSheet, fe, fd, fn, ABSENT_DATE, fixedCols } from '@/components/Theme';
+import { fpWhole } from '@/lib/core/format';
+import { athensToday } from '@/lib/core/time';
+import { InfoHint } from './InfoHint';
 import { hy } from '@/components/Hyphen';
 import { NumberInput, TextInput, CustomSelect, DatePicker, Textarea, Toggle } from './UIComponents';
 import MonthColumns from './charts/MonthColumns';
@@ -88,7 +91,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
   const noteOptions = G ? noteKindOptions.map(o => ({ ...o, label: G.noteKinds[o.value] ?? o.label })) : noteKindOptions;
   const {
     supabase, clients, props, inv, loading, search, setSearch, undeclaredOnly, setUndeclaredOnly,
-    composeOpen, setComposeOpen, reportYear, setReportYear, reportYearMenu, setReportYearMenu,
+    composeOpen, setComposeOpen, reportYear: pickedYear, setReportYear, reportYearMenu, setReportYearMenu,
     msgId, setMsgId, msgCopied, setMsgCopied, emailOpen, setEmailOpen, emailText, setEmailText,
     emailBusy, emailErr, setEmailErr, emailDraft, setEmailDraft, icalOpen, setIcalOpen, icalText,
     setIcalText, icalUrl, setIcalUrl, icalPropertyId, setIcalPropertyId, icalChannel,
@@ -274,6 +277,11 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
         // της Πρωτοχρονιάς στην προηγούμενη χρονιά σε κάθε αρνητική ζώνη ώρας.
         const yearOf = (s: Stay) => isoYear(s.check_in || s.check_out);
         const yearsAvail = Array.from(new Set(allStays.map(yearOf).filter((y): y is number => y != null)));
+        // ΤΟΝ ΙΑΝΟΥΑΡΙΟ Η ΝΕΑ ΧΡΟΝΙΑ ΕΙΝΑΙ ΑΔΕΙΑ (02/01/2027). Η σύνοψη άνοιγε στο φετινό
+        // έτος με τέσσερα μηδενικά και γράφημα «1€, 1€, 0€», ενώ αυτό που δηλώνεται
+        // τώρα είναι το περσινό. Ανοίγει στην πιο πρόσφατη χρονιά με διαμονές.
+        const thisYear = Number(athensToday().slice(0, 4));
+        const reportYear = pickedYear ?? yearsAvail.filter(y => y <= thisYear).sort((a, b) => b - a)[0] ?? thisYear;
         if (!yearsAvail.includes(reportYear)) yearsAvail.push(reportYear);
         yearsAvail.sort((a, b) => b - a);
         const yStays = allStays.filter(s => yearOf(s) === reportYear);
@@ -298,8 +306,8 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
         // ίδιος που χρησιμοποιεί και η φορολογική σύνοψη.
         const occ = occupancyFromMonths(nightsByMonthForYear(yStays, reportYear), reportYear);
         return (
-          <div style={{ marginTop: T.sp.xxl }}>
-            <SecHdr label={(G ? G.gross2(reportYear) : `Ακαθάριστα ${reportYear}`)} sub={G ? G.declarableGrossByChannel : 'Δηλωτέο ακαθάριστο ανά κανάλι και ανά μήνα, χωρίς το τέλος ανθεκτικότητας, χωρίς αφαίρεση προμήθειας'}
+          <div className="sec-card cl-year" style={{ marginTop: T.sp.xxl }}>
+            <SecHdr label={G ? G.yearReport : 'Έσοδα χρονιάς'} info={<InfoHint label={G ? G.declarableGross : 'Δηλωτέα ακαθάριστα'}>{G ? G.declarableGrossByChannel : 'Δηλωτέα ακαθάριστα: όσα πλήρωσαν οι επισκέπτες, χωρίς το τέλος ανθεκτικότητας. Η προμήθεια της πλατφόρμας δεν αφαιρείται.'}</InfoHint>}
               right={
                 /* Το Escape κλείνει το popover και ο χρήστης πληκτρολογίου δεν
                    μένει παγιδευμένος μέσα σε τέσσερις χρονιές. Ο ακροατής κάθεται
@@ -352,35 +360,38 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
                 </div>
               } />
 
-            {tot.unresolved > 0 && (
-              <InfoBanner tone="warning">
-                {tot.unresolved}{G ? G.ofThe : ' από τις '}{tot.count}{G ? G.staysIn : ' διαμονές του '}{reportYear}{G ? G.haveAn : ' έχουν '}<strong>{G ? G.unclearAmount : 'απροσδιόριστο ποσό'}</strong> ({fe(tot.unresolvedAmount)}{G ? G.theyWereRecordedBefore : '): καταγράφηκαν πριν η εφαρμογή ξεχωρίσει τα ακαθάριστα από την καθαρή είσπραξη και δεν μαντεύουμε ποιο από τα δύο είναι. Άνοιξε τη διαμονή και συμπλήρωσε τι πλήρωσε ο επισκέπτης. Χωρίς αυτό, τα ακαθάριστα εδώ είναι εκτίμηση.'}</InfoBanner>
-            )}
-
             {/* Η ΠΛΗΡΟΤΗΤΑ ΜΕ ΣΩΣΤΟ ΠΑΡΟΝΟΜΑΣΤΗ και δεύτερο νούμερο για την
                 υψηλή περίοδο. Πριν διαιρούσε με 365 και το εποχιακό εξοχικό
                 εμφανιζόταν στο «16%». */}
-            <div className="tile-row" data-pair="" style={{ marginBottom: 16 }}>
-              {statTile(tot.unresolved > 0 ? (G ? G.grossIndicative : 'Ακαθάριστα, ενδεικτικά') : (G ? G.declarableGross : 'Δηλωτέα ακαθάριστα'), fe(tot.revenue))}
-              {statTile((G ? G.climateResilienceLevy : 'Τέλος ανθεκτικότητας'), tot.climateLevy > 0 ? fe(tot.climateLevy) : fe(0), { title: (G ? G.collectedFromGuestsOn : 'Εισπράχθηκε από τους επισκέπτες για λογαριασμό του κράτους. Δεν είναι έσοδό σου.') })}
-              {statTile((G ? G.platformCommissions : 'Προμήθειες πλατφορμών'), tot.platformFees > 0 ? fe(tot.platformFees) : fe(0), { title: (G ? G.aDeductibleExpenseIt : 'Δαπάνη που εκπίπτει. Δεν μειώνει το δηλωτέο έσοδο.') })}
+            <div className="tile-row" data-pair="" data-four="" style={{ marginBottom: 24 }}>
+              {statTile(tot.unresolved > 0 ? (G ? G.grossIndicative : 'Ακαθάριστα, ενδεικτικά') : (G ? G.declarableGross : 'Δηλωτέα ακαθάριστα'), fe(tot.revenue), { sub: G ? G.nStays(tot.count) : `${fn(tot.count)} ${tot.count === 1 ? 'διαμονή' : 'διαμονές'}` })}
+              {statTile((G ? G.climateResilienceLevy : 'Τέλος ανθεκτικότητας'), tot.climateLevy > 0 ? fe(tot.climateLevy) : fe(0), { sub: G ? G.levyNote : 'Δεν είναι έσοδό σου', title: (G ? G.collectedFromGuestsOn : 'Εισπράχθηκε από τους επισκέπτες για λογαριασμό του κράτους. Δεν είναι έσοδό σου.') })}
+              {statTile((G ? G.platformCommissions : 'Προμήθειες πλατφορμών'), tot.platformFees > 0 ? fe(tot.platformFees) : fe(0), { sub: G ? G.notSubtracted : 'Δεν αφαιρούνται', title: (G ? G.aDeductibleExpenseIt : 'Δαπάνη που εκπίπτει. Δεν μειώνει το δηλωτέο έσοδο.') })}
               {/* ΤΟ ΠΟΣΟΣΤΟ ΠΕΡΝΑ ΑΠΟ ΤΟΝ ΜΟΡΦΟΠΟΙΗΤΗ. Γραφόταν `${occ.pct}%`,
                   δηλαδή ο ωμός αριθμός με τελεία: «87.5%» ακριβώς δίπλα σε
                   «1.234,56€» της ίδιας γραμμής — δύο συστήματα αρίθμησης σε
                   ένα πλαίσιο και στα ελληνικά η τελεία χωρίζει χιλιάδες. */}
               {statTile(
                 (G ? G.occupancy : 'Πληρότητα'),
-                occ.availableDays > 0 ? fp(occ.pct) : (G ? G.noBookings : 'Χωρίς κρατήσεις'),
-                { title: occ.openFromMonth != null
+                occ.availableDays > 0 ? fpWhole(Math.min(100, occ.pct)) : (G ? G.noBookings : 'Χωρίς κρατήσεις'),
+                { sub: occ.peak && occ.openFromMonth != null && occ.openToMonth! - occ.openFromMonth > 2
+                    ? (G ? G.highSeason(fpWhole(Math.min(100, occ.peak.pct))) : `${fpWhole(Math.min(100, occ.peak.pct))} στην υψηλή περίοδο`) : undefined,
+                  title: occ.openFromMonth != null
                     ? (G ? G.occDetail(occ.bookedNights, occ.availableDays, G.months[occ.openFromMonth], G.months[occ.openToMonth!], reportYear, !!occ.overbooked) : `${occ.bookedNights} νύχτες σε ${occ.availableDays} διαθέσιμες ημέρες, από ${MONTHS_ACC[occ.openFromMonth]} έως ${MONTHS_ACC[occ.openToMonth!]} ${reportYear}${occ.overbooked ? '. Οι νύχτες ξεπερνούν τις διαθέσιμες ημέρες: κάπου δύο κρατήσεις πέφτουν στην ίδια νύχτα.' : ''}`)
                     : (G ? G.noBookings : 'Χωρίς κρατήσεις') },
               )}
-              {occ.peak && statTile(
-                (G ? G.highSeasonOccupancy : 'Πληρότητα υψηλής περιόδου'),
-                fp(occ.peak.pct),
-                { title: (G ? G.fromToNightsIn(G.months[occ.peak.fromMonth], G.months[occ.peak.toMonth], occ.peak.bookedNights, occ.peak.days) : `Από ${MONTHS_ACC[occ.peak.fromMonth]} έως ${MONTHS_ACC[occ.peak.toMonth]}: ${occ.peak.bookedNights} νύχτες σε ${occ.peak.days} ημέρες. Η περίοδος προκύπτει από τις δικές σου κρατήσεις.`) },
-              )}
             </div>
+
+            {tot.unresolved > 0 && (
+              <InfoBanner tone="warning">
+                {tot.unresolved}{G ? G.ofThe : ' από τις '}{tot.count}{G ? G.staysIn : ' διαμονές του '}{reportYear}{G ? G.haveAn : ' έχουν '}<strong>{G ? G.unclearAmount : 'απροσδιόριστο ποσό'}</strong> ({fe(tot.unresolvedAmount)}{G ? G.theyWereRecordedBefore : '): καταγράφηκαν πριν η εφαρμογή ξεχωρίσει τα ακαθάριστα από την καθαρή είσπραξη και δεν μαντεύουμε ποιο από τα δύο είναι. Άνοιξε τη διαμονή και συμπλήρωσε τι πλήρωσε ο επισκέπτης. Χωρίς αυτό, τα ακαθάριστα εδώ είναι εκτίμηση.'}</InfoBanner>
+            )}
+
+            {/* ΟΙ ΔΙΠΛΕΣ ΚΡΑΤΗΣΕΙΣ ΛΕΓΟΝΤΑΙ ΜΕ ΛΕΞΕΙΣ (02/01/2027). Η πληρότητα έβγαζε
+                «972,60%» και ο λόγος ζούσε μόνο σε υπόδειξη που δεν ανοίγει με δάχτυλο. */}
+            {occ.overbooked && (
+              <div style={{ marginBottom: T.sp.lg }}><InfoBanner tone="warning">{G ? G.overbooked : 'Υπάρχουν κρατήσεις στις ίδιες νύχτες.'}</InfoBanner></div>
+            )}
 
             {/* ═══ ΤΑ ΔΥΟ ΓΡΑΦΗΜΑΤΑ ΑΠΑΝΤΟΥΝ, ΑΝΤΙ ΝΑ ΚΑΘΟΝΤΑΙ ══════════════════════
                 ΤΙ ΗΤΑΝ. Δώδεκα ορθογώνια με `title` και τρεις μπάρες με σκέτο
@@ -430,7 +441,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
                         <div className="cl-ch-head">
                           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{chanLabel(r.channel, r.label)}</span>
                           <span style={{ fontSize: 12, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontWeight: 600, textAlign: 'right', whiteSpace: 'nowrap' }}>{fe(r.revenue)}</span>
-                          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }}>{r.nights}{G ? G.nights2 : ' νύχτες · '}{r.count} {r.count === 1 ? (G ? G.stay : 'διαμονή') : (G ? G.stays2 : 'διαμονές')}</span>
+                          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }}>{fn(r.nights)}{G ? G.nights2 : ' νύχτες · '}{r.count} {r.count === 1 ? (G ? G.stay : 'διαμονή') : (G ? G.stays2 : 'διαμονές')}</span>
                         </div>
                         <div style={{ height: 8, borderRadius: T.radius.xs, background: 'var(--ring-track)', overflow: 'hidden', marginTop: 6 }}>
                           <div className="cl-ch-fill" style={{ width: `${pct}%` }} />
@@ -444,7 +455,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
 
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <div style={{ ...lbl, marginBottom: 8 }}>{G ? G.byMonth : 'Ανά μήνα'}</div>
-                <div style={{ flex: 1, borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
+                <div className="cl-months" style={{ flex: 1, borderTop: '1px solid var(--hairline)', padding: '16px 0' }}>
                   {(() => {
                     // ΤΟ ΙΔΙΟ ΓΡΑΦΗΜΑ ΜΕ ΤΟ ΙΣΤΟΡΙΚΟ ΤΩΝ ΔΑΠΑΝΩΝ: χρώματα σειράς,
                     // μέσος όρος των μηνών ΜΕ έσοδα (οι κενοί μήνες δεν είναι
@@ -457,7 +468,7 @@ export default function TabClients({ userId, onSelectProperty, openPropertyId, c
                     const peak = filled.reduce<typeof pts[number] | null>((b, p) => (!b || p.total > b.total ? p : b), null);
                     return (
                       <MonthColumns tone="pos" points={pts} currentKey={cur}
-                        restLabel={(G ? G.declarableGross2(reportYear) : `Δηλωτέα ακαθάριστα ${reportYear}`)}
+                        restLabel="" name={(G ? G.declarableGross2(reportYear) : `Δηλωτέα ακαθάριστα ${reportYear}`)}
                         format={fe} height={104}
                         avg={avg} avgLabel={filled.length < 12 ? (G ? G.averageOverMonths(filled.length) : `μέσος όρος σε ${filled.length}\u00a0μήνες`) : (G ? G.average : 'μέσος όρος')}
                         valueKeys={[...(peak ? [peak.key] : []), cur]} />

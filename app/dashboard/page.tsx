@@ -273,7 +273,7 @@ export default function Dashboard() {
   }, [overdueFor, shellNonce, propsSig]);
   // Η ημέρα που ζήτησε η αναζήτηση στο Ημερολόγιο· σβήνει μόλις φύγει από εκεί.
   // Ο αριθμός κάνει και τη δεύτερη επιλογή της ίδιας ημέρας νέο άνοιγμα.
-  const [calFocus, setCalFocus] = useState<{ date: string; n: number } | null>(null);
+  const [calFocus, setCalFocus] = useState<{ date?: string; link?: boolean; n: number } | null>(null);
   if (calFocus && nav !== 'calendar') setCalFocus(null);
   // ΤΟ ΦΥΛΛΟ ΠΑΙΡΝΕΙ ΤΗΝ ΕΣΤΙΑΣΗ ΚΑΙ ΤΗΝ ΕΠΙΣΤΡΕΦΕΙ. Ανοίγοντας, η εστίαση πηγαίνει
   // στο «Κλείσιμο» του φύλλου· κλείνοντας, γυρίζει στο κουμπί που το άνοιξε
@@ -948,12 +948,12 @@ export default function Dashboard() {
                   ισχύει για κάθε καρτέλα που φορτώνει δικά της δεδομένα. */}
               {navSafe==='overview'  && <OverviewTab key={selected.id} prop={selected}
                 startSlot={shared ? <TeamInvites onAccepted={() => fetchProperties(user.id)} /> : <><TeamInvites onAccepted={() => fetchProperties(user.id)} /><AccountantInvites userId={user.id} canShare={hasFeature(ownEnt,'e2_export')} /><StartPanel state={startState} collapsed={startCollapsed} onToggle={toggleStartPanel}
-                  onNavigate={(t)=> t==='scan' ? openScan() : t==='add' ? tryAddProperty() : t==='edit-basics' ? (setEditFocus('basics'), setEditProperty(selected)) : t==='tenant-new' ? openNewTenant() : setNav(t)}
+                  onNavigate={(t)=> t==='scan' ? openScan() : t==='add' ? tryAddProperty() : t==='edit-basics' ? (setEditFocus('basics'), setEditProperty(selected)) : t==='tenant-new' ? openNewTenant() : t==='calendar-link' ? (setNav('calendar'), setCalFocus(f => ({ link: true, n: (f?.n ?? 0) + 1 }))) : setNav(t)}
                   onPreview={()=>setShowPreview(true)} /></>} agendaExclude={agendaCoveredByStart(startState)} properties={scoped} userId={ownerId} onNavigate={(t)=> t==='scan' ? openScan() : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : t==='mydata' ? openMydata() : t==='tenant-new' ? openNewTenant() : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm} simple={simple}
                 onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}
                 onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }} channelSlot={channelSlot}/>}
               {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={ownerId} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={openScan} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} mydataNonce={mydataNonce} handledMydataNonce={handledMydata} onMydataHandled={setHandledMydata} />}
-              {nav==='calendar'  && <Fragment key={calFocus ? `${calFocus.date}:${calFocus.n}` : 'cal'}><TabCalendar key={selected.id} focusDate={calFocus?.date} propertyId={selected.id} userId={ownerId} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')} channelSlot={isShortTerm(selected) ? channelSlot : null}/></Fragment>}
+              {nav==='calendar'  && <Fragment key={calFocus ? `${calFocus.date ?? 'link'}:${calFocus.n}` : 'cal'}><TabCalendar key={selected.id} focusDate={calFocus?.date} linkPhone={calFocus?.link} propertyId={selected.id} userId={ownerId} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')} channelSlot={isShortTerm(selected) ? channelSlot : null}/></Fragment>}
               {/* ═══ Η ΒΡΑΧΥΧΡΟΝΙΑ ΣΤΕΚΕΤΑΙ ΜΟΝΗ ΤΗΣ ═══════════════════════════
                   Ζούσε μέσα στην καρτέλα «Πελάτης», που απαιτεί πακέτο
                   Επαγγελματία. Ο ιδιώτης με ακίνητο σε Airbnb δεν έφτανε ΠΟΤΕ

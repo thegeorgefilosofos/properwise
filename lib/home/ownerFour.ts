@@ -31,6 +31,10 @@ export interface OwnerFourInput {
     annual: number; instalments: readonly { no: number; date: string; amount: number }[];
     /** Από πού είναι το ποσό (`enfiaYear().inUse.source`): η εκτίμηση λέγεται εκτίμηση. */
     source?: 'declared' | 'lastYear' | 'estimate' | 'none';
+    /** Το έτος του ποσού, όταν δεν είναι το φετινό: τρέχουν ακόμη οι δόσεις του περσινού. */
+    year?: number;
+    /** Το φετινό εκκαθαριστικό δεν έχει βγει: το ποσό είναι το τελευταίο που γράφτηκε. */
+    unissued?: boolean;
   };
   /** Ο φόρος ενοικίων του έτους για αυτό το ακίνητο, όπως τον βγάζει η μηχανή. */
   rentTax: number;
@@ -67,10 +71,19 @@ export function leaseMonthsIn(year: number, start: string | null | undefined, en
 }
 
 export interface OwnerFour {
-  enfia: { amount: number | null; missing: boolean; paidOff: boolean; next: { no: number; date: string; amount: number } | null; single: boolean; source: 'declared' | 'lastYear' | 'estimate' | 'none' };
+  enfia: { amount: number | null; missing: boolean; paidOff: boolean; next: { no: number; date: string; amount: number } | null; single: boolean; source: 'declared' | 'lastYear' | 'estimate' | 'none'; year: number; unissued: boolean };
   tax: { amount: number; own: number | null; let: boolean; unread: boolean; strBusiness: boolean };
   rent: { kind: 'rent' | 'stays' | 'none'; amount: number | null; expected: number | null; share: number | null; unread: boolean };
 }
+
+/**
+ * ΠΟΙΟ ΕΤΟΣ ΕΝΦΙΑ ΠΛΗΡΩΝΕΤΑΙ ΣΗΜΕΡΑ. Οι δόσεις κάθε εκκαθαριστικού φτάνουν ως τον
+ * Φεβρουάριο του επόμενου έτους. Τον Ιανουάριο το κελί έδειχνε ήδη τον νέο ΕΝΦΙΑ, με
+ * πρώτη δόση τον Μάρτιο, ενώ οι δύο δόσεις που χρωστά ο ιδιοκτήτης δεν φαίνονταν
+ * πουθενά (βρέθηκε 02/01/2027). Οσο μένει δόση του περσινού, δείχνουμε εκείνον.
+ */
+export const payingEnfia = <E extends { annual: number; instalments: readonly { date: string }[] }>(prev: E, now: E, today: string): E =>
+  prev.annual > 0 && prev.instalments.some(x => x.date >= today) ? prev : now;
 
 const money = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 
@@ -91,6 +104,8 @@ export function ownerFour(i: OwnerFourInput): OwnerFour {
       next: next ? { no: next.no, date: next.date, amount: next.amount } : null,
       single: plan.length === 1,
       source: i.enfia.source ?? 'declared',
+      year: i.enfia.year ?? i.year,
+      unissued: !!i.enfia.unissued,
     },
     tax: { amount: money(i.rentTax), own: i.ownTax != null && money(i.ownTax) > 0 ? i.ownTax : null, let: earning, unread, strBusiness: !!i.strBusiness },
     rent: earning
@@ -138,7 +153,8 @@ export function ownerFourText(
               : `${e.next.no}η δόση ${f.date(e.next.date)} · ${f.fe(e.next.amount)}`)
       : (en ? 'All installments for the year are past' : 'Όλες οι δόσεις του έτους πέρασαν');
   const from = e.missing ? '' : e.source === 'estimate' ? (en ? 'Estimate · ' : 'Εκτίμηση · ')
-    : e.source === 'lastYear' ? (en ? 'Last year’s amount · ' : 'Περσινό ποσό · ') : '';
+    : e.source === 'lastYear' ? (en ? 'Last year’s amount · ' : 'Περσινό ποσό · ')
+    : e.unissued ? (en ? 'With your latest amount · ' : 'Με το τελευταίο ποσό · ') : '';
   const r = m.rent;
   const rentTitle = r.kind === 'stays'
     ? (en ? 'Stay income received' : 'Έσοδα διαμονών που μπήκαν')
@@ -152,7 +168,7 @@ export function ownerFourText(
   const unreadValue = en ? 'Not read' : 'Δεν διαβάστηκε';
   const unreadNote = en ? 'Try again from the card below' : 'Δοκίμασε ξανά από την κάρτα από κάτω';
   return {
-    enfia: { title: `${en ? 'ENFIA' : 'ΕΝΦΙΑ'} ${y}`, value: e.amount == null ? (en ? 'No amount yet' : 'Χωρίς ποσό') : f.fe(e.amount), note: from + enfiaNote },
+    enfia: { title: `${en ? 'ENFIA' : 'ΕΝΦΙΑ'} ${e.year}`, value: e.amount == null ? (en ? 'No amount yet' : 'Χωρίς ποσό') : f.fe(e.amount), note: from + enfiaNote },
     tax: m.tax.strBusiness && !m.tax.unread ? {
       title: en ? `Income tax ${y}` : STR_BUSINESS_LABELS.tax(y),
       value: en ? 'No amount' : 'Χωρίς ποσό',
