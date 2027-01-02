@@ -6348,7 +6348,7 @@ body:has(.po-tool-page) .po-cookie {
 .lp-primary { background: var(--accent); color: var(--accent-text); }
 /* ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΕΙΝΑΙ ΕΝΑ ΚΑΙ ΣΤΟ ΣΚΟΥΡΟ (02/01/2027): η αρχική είχε γεμάτο μπλε και η
    εγγραφή, η σύνδεση και τα πακέτα ανοιχτό γαλάζιο με σκούρα γράμματα. */
-:root[data-pub="dark"] :is(.lp-primary, .pub-root .po-btn[data-variant="primary"]) { background: var(--cta-strong); color: var(--cta-strong-text); }
+:root[data-pub="dark"] :is(.lp-primary, :is(.pub-root, .auth-pub, .auth-main) .po-btn[data-variant="primary"]) { background: var(--mkt-cta); color: var(--mkt-cta-text); }
 .lp-ghost { transition: border-color .15s, background .15s, color .15s, transform .1s; }
 
 /* ΤΟ ΠΑΤΗΜΑ ΦΑΙΝΕΤΑΙ, ΣΕ ΚΑΘΕ ΣΥΣΚΕΥΗ. Η ανάδραση ζούσε μόνο μέσα σε
