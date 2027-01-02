@@ -39,6 +39,9 @@ on:
       # ΕΙΝΑΙ ΠΡΟΣΒΑΣΙΜΗ. Μια διόρθωση του verify_jwt εκεί δεν ενεργοποιούσε
       # deploy, οπότε το αποθετήριο έλεγε ένα και η παραγωγή έκανε άλλο.
       - 'supabase/config.toml'
+      # Τα email της εγγραφής και της σύνδεσης (scripts/push-auth-templates.mjs).
+      - 'supabase/auth-templates/**'
+      - 'scripts/push-auth-templates.mjs'
       # Η ΤΡΟΦΟΔΟΣΙΑ ΕΠΙΤΟΚΙΩΝ ΖΕΙ ΕΞΩ ΑΠΟ ΤΟ supabase/. Το lib/market/ecb.ts το
       # εισάγει η market-data-updater και το διαβάζει και η εφαρμογή: μία πηγή
       # αλήθειας για τις σειρές, τον αναλυτή και τον κανόνα ταυτότητας. Χωρίς
@@ -234,6 +237,11 @@ jobs:
       # `DETAIL: Key (στήλη)=(τιμή)`: γι' αυτό η έξοδος μένει στο quiet-db.
       - name: Apply database migrations
         run: bash scripts/ci/quiet-db.sh "supabase db push" -- supabase db push --remote --yes --include-all
+
+      # Τα δύο email που γράφουν τον κωδικό εγγραφής. Μόνο πρότυπο και θέμα, με
+      # ανάγνωση μετά την εγγραφή. Τυπώνει ονόματα πεδίων, ποτέ περιεχόμενο.
+      - name: Push auth email templates
+        run: node scripts/push-auth-templates.mjs
 
   # Ένα ειδοποιητικό που ανοίγει αλλά δεν κλείνει ποτέ, παύει να είναι
   # ειδοποιητικό: μετά την πρώτη αποτυχία το κόκκινο μένει για πάντα και το

@@ -52,7 +52,11 @@ const APPS: [RegExp, string][] = [
   [/Viber/, 'Viber'],
 ];
 
-export function inAppBrowser(ua: string | null | undefined): InAppBrowser | null {
+/**
+ * `installed`: η ίδια η εφαρμογή μας από την αρχική οθόνη του iPhone. Γράφει User-Agent
+ * σαν γενικό webview, αλλά εκεί η Google συνδέει κανονικά.
+ */
+export function inAppBrowser(ua: string | null | undefined, installed = false): InAppBrowser | null {
   if (!ua) return null;
   const android = /Android/i.test(ua);
   const ios = !android && /iPhone|iPad|iPod/.test(ua);
@@ -60,6 +64,9 @@ export function inAppBrowser(ua: string | null | undefined): InAppBrowser | null
   for (const [re, app] of APPS) if (re.test(ua)) return { app, where: `το ${app}`, android, safari, ios };
   // Γενικό webview του Android: το σημάδι «; wv)» το βάζει το ίδιο το σύστημα.
   if (android && /;\s*wv\)/.test(ua)) return { app: null, where: 'την εφαρμογή', android, safari: false, ios: false };
+  // Γενικό webview του iPhone: κάθε κανονικός περιηγητής του iOS γράφει «Safari/» στο
+  // τέλος, το σκέτο WKWebView ποτέ. Έτσι πιάνονται και όσες εφαρμογές δεν λένε το όνομά τους.
+  if (ios && !installed && /AppleWebKit/.test(ua) && !/Safari\//.test(ua)) return { app: null, where: 'την εφαρμογή', android, safari, ios };
   return null;
 }
 

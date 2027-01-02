@@ -24,6 +24,7 @@ export const PERSONAL_KEY_PREFIXES = [
   'po_draft_',         // πρόχειρα φορμών (sessionStorage, lib/ui/dismiss.ts): ονόματα και ΑΦΜ
   'po_last_property_',  // ποιο ακίνητο ήταν ανοιχτό (lib/property/lastSelected.ts)
   'properwise.accountant.pendingClient', // σύνδεσμος προς φάκελο πελάτη (lib/accountant/pendingClient.ts)
+  'pw-code-wait',   // το email όσο περιμένει τον κωδικό εγγραφής (lib/auth/emailCode.wait.ts)
 ] as const;
 
 /** Σβήνει από τη συσκευή ό,τι τοπικό περιέχει προσωπικά δεδομένα.

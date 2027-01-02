@@ -21,13 +21,16 @@ const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; c
 const sha = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex').slice(0, 16)
 const GREEK = /[\p{Script=Greek}]/u
 
-/** Τα ελληνικά αρχεία όπως ήταν πριν από τα αγγλικά (χωρίς την τελική αλλαγή γραμμής). */
+/**
+ * Τα ελληνικά αρχεία όπως ήταν πριν από τα αγγλικά (χωρίς την τελική αλλαγή γραμμής).
+ * Τα `confirm-signup` και `magic-link` άλλαξαν στις 01/01/2027: κωδικός αντί για σύνδεσμο.
+ */
 const EL_SHA: Record<string, string> = {
-  'confirm-signup.html': 'c3a494f104cfb3ad',
+  'confirm-signup.html': '23d49fd19338b1b0',
   'reset-password.html': '53543dbba76a8dce',
   'change-email.html': '59f504675e27cd55',
   'invite.html': 'e2bd0311e53cabeb',
-  'magic-link.html': 'c67943cc63d0dc15',
+  'magic-link.html': '64a2e2e9ebe056e1',
   'reauthentication.html': '6787f5d2ba172a57',
 }
 
@@ -57,6 +60,10 @@ for (const f of TEMPLATE_FILES) {
   const s = subjectsOf(f)
   ok(`${f}: αγγλικό θέμα χωρίς ελληνικό γράμμα`, !!s.en && !GREEK.test(s.en))
 }
+// Χωρίς τον κωδικό στο email η εγγραφή δεν τελειώνει: καμία σελίδα δεν δέχεται άλλο δρόμο.
+for (const f of ['confirm-signup.html', 'magic-link.html'] as const) ok(`${f}: ο κωδικός στο σώμα και στο θέμα`,
+  [greekDoc(f), englishDoc(f), subjectsOf(f).el, subjectsOf(f).en].every(t => t.includes('{{ .Token }}')))
+ok('εγγραφή: ο σύνδεσμος μόνο χωρίς by_code', [greekDoc, englishDoc].every(d => /\{\{ if not \.Data\.by_code \}\}[\s\S]*ConfirmationURL[\s\S]*\{\{ end \}\}/.test(d('confirm-signup.html'))))
 const themata = readFileSync('supabase/auth-templates/THEMATA.txt', 'utf8')
 for (const f of TEMPLATE_FILES) ok(`${f}: το θέμα και στις δύο γλώσσες στο THEMATA.txt`, themata.includes(bilingualSubject(subjectsOf(f).en, subjectsOf(f).el)))
 // Η Supabase απορρίπτει θέμα πάνω από 255 χαρακτήρες (Failed to validate template: subject: Too big).

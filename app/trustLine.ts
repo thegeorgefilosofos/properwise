@@ -16,11 +16,12 @@
  * λογαριασμός και πώς μπαίνει το πρώτο ακίνητο. Η τρίτη γραμμή, ότι ένα ακίνητο
  * δεν θέλει συνδρομή, είναι δήλωση χρέωσης και έρχεται από τα πακέτα
  * (`PLANS.free.tagline`, lib/billing/plans.ts), όχι από εδώ.
+ * ΜΙΑ ΣΕΙΡΑ Η ΚΑΘΕΜΙΑ (01/01/2027): στα 320 το πεδίο του email έπεφτε κάτω από την οθόνη.
  * Εδώ, ώστε η φόρμα (πελάτης) να μη φέρνει το περιεχόμενο της αρχικής.
  */
 export const SIGNUP_POINTS = {
-  el: ['Κρατάς τον ΕΝΦΙΑ, τα ενοίκια και τις προθεσμίες του ακινήτου σου σε ένα μέρος.', 'Το πρώτο ακίνητο μπαίνει με μια διεύθυνση ή με το Ε9.'],
-  en: ['Keep ENFIA, rents and deadlines for your property in one place.', 'The first property goes in with an address or your E9.'],
+  el: ['ΕΝΦΙΑ, ενοίκια και προθεσμίες σε ένα μέρος.', 'Το πρώτο ακίνητο μπαίνει με μια διεύθυνση.'],
+  en: ['ENFIA, rents and deadlines in one place.', 'The first property goes in with an address.'],
 } as const;
 
 /**

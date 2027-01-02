@@ -6,7 +6,7 @@
 // όπου ξεκίνησε η εγγραφή. Ο πάροχος έχει ήδη επιβεβαιώσει τη διεύθυνση· λείπει
 // μόνο το κλειδί PKCE του πρώτου προγράμματος. Εδώ κρίνεται ότι αυτή η
 // περίπτωση ξεχωρίζει από την αποτυχία και ότι η συνέχεια δεν χάνεται.
-import { confirmOutcome, confirmLanding, confirmFromQuery, continueOutcome, deletedLanding, deletedFromQuery } from './confirmLanding'
+import { confirmOutcome, confirmLanding, confirmFromQuery, deletedLanding, deletedFromQuery } from './confirmLanding'
 
 let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
@@ -37,9 +37,6 @@ ok('κάθε προσγείωση ξαναδιαβάζεται ίδια', (['els
   .every(o => confirmFromQuery(confirmLanding(o, '/dashboard').slice('/login'.length)) === o))
 
 // ── «ΕΠΙΒΕΒΑΙΩΣΑ ΤΟ EMAIL» ΣΤΗΝ ΚΑΡΤΕΛΑ ΤΗΣ ΕΓΓΡΑΦΗΣ ───────────────────────────
-ok('σύνδεση πέρασε: συνέχεια', continueOutcome(null) === 'ok')
-ok('δεν επιβεβαιώθηκε ακόμη: το λέμε, δεν είναι βλάβη', continueOutcome({ code: 'email_not_confirmed' }) === 'not_yet')
-ok('οτιδήποτε άλλο: αποτυχία', continueOutcome({ code: 'invalid_credentials' }) === 'failed' && continueOutcome({}) === 'failed')
 
 console.log(`${fail ? '✗' : '✓'} επιβεβαίωση σε άλλο πρόγραμμα: ${pass} περνούν${fail ? `, ${fail} αποτυγχάνουν` : ''}`)
 if (fail) process.exit(1)

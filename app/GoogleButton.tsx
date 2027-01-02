@@ -26,13 +26,14 @@ import { countSignupStep } from '@/lib/analytics/signupFunnel'
 
 const NEVER_CHANGES = () => () => {}
 const readUa = () => navigator.userAgent
+const installed = () => typeof navigator !== 'undefined' && (navigator as { standalone?: boolean }).standalone === true
 // Στον διακομιστή δεν υπάρχει User-Agent περιηγητή: αποδίδεται το κουμπί και
 // η οδηγία παίρνει τη θέση του μόλις φορτώσει η σελίδα.
 const serverUa = () => ''
 
 /** Ο ενσωματωμένος περιηγητής, αν υπάρχει. Στον διακομιστή πάντα `null`. */
 export function useInAppBrowser() {
-  return inAppBrowser(useSyncExternalStore(NEVER_CHANGES, readUa, serverUa))
+  return inAppBrowser(useSyncExternalStore(NEVER_CHANGES, readUa, serverUa), installed())
 }
 
 /** Μέσα σε εφαρμογή η Google δεν δουλεύει: η φόρμα του email έρχεται πρώτη (`emailFirst`). */
@@ -62,7 +63,7 @@ export default function GoogleButton({ onClick, funnel = false }: { onClick: () 
       <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--text-secondary)' }}>
         {E ? <><b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{E.title(target)}</b>{' '}{E.body}</> : <>
         <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Η σύνδεση με Google ανοίγει {target}.</b>{' '}
-        Η Google δεν επιτρέπει σύνδεση μέσα από {iab.where}. Με το email από πάνω η εγγραφή συνεχίζει εδώ.</>}
+        Η Google δεν επιτρέπει σύνδεση μέσα από {iab.where}. Με το email από πάνω συνεχίζεις εδώ.</>}
       </p>
       {iab.android ? (
         <Btn variant="secondary" field href={chromeIntent(window.location.href)} onClick={funnel ? () => countSignupStep('chrome') : undefined}>
