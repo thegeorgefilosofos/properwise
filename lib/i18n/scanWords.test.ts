@@ -11,7 +11,7 @@ import { duplicateNotice, type DuplicateHit } from '@/lib/expenses/duplicates';
 import { scanWord, scanChoice } from './scanWords';
 
 let passed = 0, failed = 0;
-const GREEK = /[Α-Ωα-ωΆ-Ώά-ώ]/;
+const GREEK = /\p{Script=Greek}/u;
 function en(where: string, el: string | undefined) {
   if (!el) return;
   const out = scanWord(el);
