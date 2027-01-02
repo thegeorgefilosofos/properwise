@@ -365,7 +365,7 @@ export function DoneView({ s, onUpgrade }: { s: DoneSummary; onUpgrade: () => vo
       {s.leftOut > 0 && (
         <div style={{ width: '100%', textAlign: 'left' }}>
           <Note tone="info" action={{ label: M ? M.plans : 'Δες τα πακέτα', onClick: onUpgrade }}>
-            {M ? M.leftOut(s.leftOut) : `${s.leftOut} ${plural(s.leftOut, 'ακίνητο δεν χωρά', 'ακίνητα δεν χωρούν')} στο πακέτο.`}
+            {M ? M.leftOut(s.leftOut) : `${s.leftOut} εκτός πακέτου`}
           </Note>
         </div>
       )}

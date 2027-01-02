@@ -121,7 +121,7 @@ export const MYAADE_EN = {
   land: (n: number) => (n === 1 ? '1 plot of land in Table 2 isn’t imported automatically.' : `${n} plots of land in Table 2 aren’t imported automatically.`),
   warnings: (n: number, e9: boolean) => `Check ${n_(n, 'point', 'points')} on ${docOf(e9)}.`,
   warningsInfo: 'Some values were read from their position on the page rather than from a heading. Open each property and check them.',
-  notFit: (n: number) => `${n_(n, 'property doesn’t', 'properties don’t')} fit your plan.`,
+  notFit: (n: number) => `${n} over your plan`,
   plans: 'See plans',
   listE9: 'Properties on the E9',
   listAct: 'Properties on the assessment',
@@ -194,7 +194,7 @@ export const MYAADE_EN = {
   saved: 'Saved',
   nothingNew: 'Nothing new',
   nothingNewInfo: 'Everything on the assessment is already in the app with the same details.',
-  leftOut: (n: number) => `${n_(n, 'property doesn’t', 'properties don’t')} fit your plan.`,
+  leftOut: (n: number) => `${n} over your plan`,
 
   // ── Εισαγωγή από Excel (SheetImport.tsx· ίδιο σχήμα με το sheetImportWords.ts) ──
   sheet: {
@@ -245,7 +245,7 @@ export const MYAADE_EN = {
     paidYes: 'Yes, all',
     paidNo: 'Not all',
     plans: 'See the plans',
-    notFit: (k: number) => `${n_(k, 'property doesn’t fit', 'properties don’t fit')} in your plan.`,
+    notFit: (k: number) => `${k} over your plan`,
     cut: (all: number, shown: number) => `The spreadsheet has ${all} properties. Showing the first ${shown}.`,
     cutInfo: (max: number) => `One import takes up to ${max} properties. Upload the same file again after saving to see the next ones.`,
     skipped: (k: number) => `${n_(k, 'row has', 'rows have')} no property.`,
@@ -272,7 +272,7 @@ export const MYAADE_EN = {
       none: 'Choose at least one property.',
       name: 'One property has no name.',
       maybe: 'Tell us if a property already exists.',
-      excess: (k: number) => `${n_(k, 'property doesn’t fit', 'properties don’t fit')} in your plan.`,
+      excess: (k: number) => `${k} over your plan`,
       paid: 'Tell us if the rent has been paid.',
     },
     needsDpa: 'To add tenants you need to accept the data processing agreement.',

@@ -46,7 +46,6 @@ import { freeSlots } from '@/lib/myaade/planLimit';
 import { ONBOARD_CHOICES, missingPicks, onboardRows, pickAndFill, type OnboardPicks, type OnboardChoice } from '@/lib/myaade/onboard';
 import { addressDraft, type PaperKind, type PaperProperty } from '@/lib/myaade/paper';
 import type { Draft } from '@/lib/myaade/review';
-import { plural } from '@/lib/core/greek';
 import { fe } from '@/lib/core/format';
 import { athensToday } from '@/lib/core/time';
 import { track, firstValueProps, PRODUCT_EVENTS } from '@/lib/analytics/events';
@@ -504,7 +503,7 @@ export default function E9Onboard({ userId, limit, onUpgrade, onDone, extra, sha
       <>
         {leftOut > 0 && Number.isFinite(limit) && (
           <p className="e9o-limit">
-            <span>{W ? W.notFit(leftOut) : `${leftOut} ${plural(leftOut, 'δεν χωρά', 'δεν χωρούν')} στο πακέτο.`}</span>
+            <span>{W ? W.notFit(leftOut) : `${leftOut} εκτός πακέτου`}</span>
             <Btn variant="ghost" onClick={onUpgrade}>{W ? W.plans : 'Δες τα πακέτα'}</Btn>
           </p>
         )}
