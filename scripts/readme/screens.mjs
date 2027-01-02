@@ -65,7 +65,7 @@ const AREAS = ['Παγκράτι', 'Κουκάκι', 'Πατήσια', 'Κυψέ
 const TENANTS = ['Σοφία Δημητρίου', 'Πέτρος Νικολάου', 'Δέσποινα Ανδρέου', 'Χρήστος Βασιλείου', 'Κατερίνα Ιωάννου', 'Στέλιος Γεωργίου'];
 const initials = name => name.split(/\s+/).map(w => w[0]).join('').toUpperCase();
 const NAMES = [
-  ['Διαμέρισμα Οδός Παραδείγματος 12, τρίτος όροφος, κέντρο Αθήνας', PROPS[0]],
+  ['Διαμέρισμα Σόλωνος 42, τρίτος όροφος, κέντρο Αθήνας', PROPS[0]],
   ['Στούντιο στο κέντρο', PROPS[1]],
   ['Δημητρακοπούλου 12, Αθήνα', 'Κουκάκι, Αθήνα'],
   ['logariasmos-revmatos-avgoustos-2026.png', 'revma.png'],
@@ -441,7 +441,7 @@ const longTerm = async p => {
     for (const el of bar ? bar.querySelectorAll('*') : []) {
       if (el.childElementCount) continue;
       if (el.textContent.trim() === 'Βραχυχρόνια μίσθωση') el.textContent = 'Μακροχρόνια μίσθωση';
-      else if (el.textContent.includes('Οδός Παραδείγματος 12, τρίτος')) el.textContent = name;
+      else if (el.textContent.includes('Σόλωνος 42, τρίτος')) el.textContent = name;
     }
   }, PROPS[1]);
 };

@@ -241,7 +241,7 @@ export const SHELL_EN = {
       go: 'Continue',
       saving: 'Saving…',
       missing: 'Choose for each one.',
-      notFit: (n: number) => `${n} ${n === 1 ? 'doesn’t' : 'don’t'} fit your plan.`,
+      notFit: (n: number) => `${n} over your plan`,
       plans: 'See plans',
       failed: 'Nothing was saved. Try again.',
       dailyLimit: 'You’ve reached the daily import limit. Try again later.',

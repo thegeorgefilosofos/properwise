@@ -27,7 +27,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Btn, Badge, Modal, fe } from '@/components/Theme';
+import { T, TT, Btn, Badge, Modal } from '@/components/Theme';
 import { NumberInput, CustomSelect, Toggle } from './UIComponents';
 import { notify, notifyError } from '@/components/Toast';
 import { MAX_SCAN_MB, archiveScannedFile } from './scanDoc';
@@ -392,7 +392,6 @@ export default function MyaadeImport({ userId, limit, onUpgrade, onClose, onSave
             {/* Η ΕΠΙΚΕΦΑΛΙΔΑ ΑΠΟ ΤΑ ΜΕΤΡΗΜΕΝΑ: κανένα ψηφίο δεν γράφεται με το χέρι. */}
             <h3 style={{ ...TT.h2, margin: 0 }}>
               {M ? M.foundHead(cut.total || rows.length) : `Βρήκαμε ${cut.total || rows.length} ${plural(cut.total || rows.length, 'ακίνητο', 'ακίνητα')}`}
-              {review.writesTotal ? (M ? M.foundEnfia(review.yearN, review.totalN as number) : ` και ΕΝΦΙΑ ${review.yearN}: ${fe(review.totalN as number)}`) : ''}
             </h3>
 
             <section id="mya-act" aria-label={M ? (isE9 ? M.docE9 : M.docAct) : isE9 ? 'Το Ε9' : 'Η πράξη ΕΝΦΙΑ'} style={{ borderTop: '1px solid var(--hairline)', padding: `${T.sp.lg}px 0`, display: 'flex', flexDirection: 'column', gap: T.sp.md }}>
@@ -418,7 +417,7 @@ export default function MyaadeImport({ userId, limit, onUpgrade, onClose, onSave
               </div>}
               <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>
                 {M ? (isE9 ? M.e9NoEnfia : schedule.length > 0 ? M.schedule(schedule.length, grDate(schedule[0].date)) : review.noDebt ? M.noDebt : M.noAmount)
-                  : isE9 ? 'Το Ε9 δεν έχει ΕΝΦΙΑ · το ποσό μπαίνει από την πράξη' : schedule.length > 0 ? `${schedule.length} ${plural(schedule.length, 'δόση', 'δόσεις')} · πρώτη ${grDate(schedule[0].date)}`
+                  : isE9 ? 'Ο ΕΝΦΙΑ μπαίνει από την πράξη του.' : schedule.length > 0 ? `${schedule.length} ${plural(schedule.length, 'δόση', 'δόσεις')} · πρώτη ${grDate(schedule[0].date)}`
                   : review.noDebt ? 'Χωρίς ποσό για πληρωμή · καμία δόση' : 'Χωρίς ποσό · καμία δόση'}
               </span>
             </section>
@@ -471,7 +470,7 @@ export default function MyaadeImport({ userId, limit, onUpgrade, onClose, onSave
             )}
             {notFit > 0 && Number.isFinite(slots) && (
               <Note id="mya-plan" tone={review.excess > 0 ? 'warning' : 'info'} action={{ label: M ? M.plans : 'Δες τα πακέτα', onClick: onUpgrade }}>
-                {M ? M.notFit(notFit) : `${notFit} ${plural(notFit, 'ακίνητο δεν χωρά', 'ακίνητα δεν χωρούν')} στο πακέτο.`}
+                {M ? M.notFit(notFit) : `${notFit} εκτός πακέτου`}
               </Note>
             )}
 

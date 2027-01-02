@@ -9,13 +9,11 @@
 //
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
-import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { FLOORS_EN, NOMOI_EN } from '@/lib/i18n/en/app/places';
 import { PROPERTY_TYPES_EN } from '@/lib/i18n/en/app/portfolio';
 import type { PropertyType } from '@/lib/property/types';
 import type { TemplateWords } from '@/app/dashboard/components/sheetTemplate';
 
-const f = APP_FMT;
 const n_ = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const docOf = (e9: boolean) => (e9 ? 'the E9' : 'the assessment');
 
@@ -88,7 +86,6 @@ export const MYAADE_EN = {
   lastImport: (date: string) => `Last import: ${date}`,
   fileInput: 'Form E9 or the ENFIA assessment, as a PDF or photo',
   foundHead: (n: number) => `We found ${n_(n, 'property', 'properties')}`,
-  foundEnfia: (year: number | null, total: number) => ` and ENFIA ${year ?? ''}: ${f.fe(total)}`,
   docE9: 'Form E9',
   docAct: 'The ENFIA assessment',
   docE9Year: (year: number | null) => (year ? `Form E9 for ${year}` : 'Form E9'),
@@ -100,7 +97,7 @@ export const MYAADE_EN = {
   owner: 'Owner',
   ownerFromAfm: 'Suggested from the tax number (AFM) on the assessment.',
   ownerInfo: 'Which owner in your client list this assessment belongs to. New properties go under their profile.',
-  e9NoEnfia: 'Form E9 has no ENFIA amount · the amount comes from the assessment',
+  e9NoEnfia: 'ENFIA comes from its assessment.',
   schedule: (n: number, first: string) => `${n_(n, 'installment', 'installments')} · first ${first}`,
   noDebt: 'Nothing to pay · no installments',
   noAmount: 'No amount · no installments',
@@ -121,7 +118,7 @@ export const MYAADE_EN = {
   land: (n: number) => (n === 1 ? '1 plot of land in Table 2 isn’t imported automatically.' : `${n} plots of land in Table 2 aren’t imported automatically.`),
   warnings: (n: number, e9: boolean) => `Check ${n_(n, 'point', 'points')} on ${docOf(e9)}.`,
   warningsInfo: 'Some values were read from their position on the page rather than from a heading. Open each property and check them.',
-  notFit: (n: number) => `${n_(n, 'property doesn’t', 'properties don’t')} fit your plan.`,
+  notFit: (n: number) => `${n} over your plan`,
   plans: 'See plans',
   listE9: 'Properties on the E9',
   listAct: 'Properties on the assessment',
@@ -155,6 +152,7 @@ export const MYAADE_EN = {
   atak: (v: string) => `ATAK ${v}`,
   sqm: (v: string) => `${v} m²`,
   floor: (v: string) => `floor ${v}`,
+  ground: 'ground floor',
   built: (v: string) => `built ${v}`,
   district: 'District ',
   category: 'E9 category: ',
@@ -194,7 +192,7 @@ export const MYAADE_EN = {
   saved: 'Saved',
   nothingNew: 'Nothing new',
   nothingNewInfo: 'Everything on the assessment is already in the app with the same details.',
-  leftOut: (n: number) => `${n_(n, 'property doesn’t', 'properties don’t')} fit your plan.`,
+  leftOut: (n: number) => `${n} over your plan`,
 
   // ── Εισαγωγή από Excel (SheetImport.tsx· ίδιο σχήμα με το sheetImportWords.ts) ──
   sheet: {
@@ -245,7 +243,7 @@ export const MYAADE_EN = {
     paidYes: 'Yes, all',
     paidNo: 'Not all',
     plans: 'See the plans',
-    notFit: (k: number) => `${n_(k, 'property doesn’t fit', 'properties don’t fit')} in your plan.`,
+    notFit: (k: number) => `${k} over your plan`,
     cut: (all: number, shown: number) => `The spreadsheet has ${all} properties. Showing the first ${shown}.`,
     cutInfo: (max: number) => `One import takes up to ${max} properties. Upload the same file again after saving to see the next ones.`,
     skipped: (k: number) => `${n_(k, 'row has', 'rows have')} no property.`,
@@ -272,7 +270,7 @@ export const MYAADE_EN = {
       none: 'Choose at least one property.',
       name: 'One property has no name.',
       maybe: 'Tell us if a property already exists.',
-      excess: (k: number) => `${n_(k, 'property doesn’t fit', 'properties don’t fit')} in your plan.`,
+      excess: (k: number) => `${k} over your plan`,
       paid: 'Tell us if the rent has been paid.',
     },
     needsDpa: 'To add tenants you need to accept the data processing agreement.',
