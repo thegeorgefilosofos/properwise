@@ -237,7 +237,7 @@ const TAX_EN = {
   dividendNote: (rate: string) => `Dividends are taxed a further ${rate}.`,
   soleYears: 'Years in business',
   soleYearsOf: { first3: 'Years 1 to 3', fourth: 'Year 4', fifth: 'Year 5', later: 'Year 6 and later' },
-  soleYearsNote: (now: string, full: string) => `Minimum presumed income ${now} instead of ${full}.`,
+  soleYearsNote: (now: string) => `Minimum presumed income ${now}.`,
   newBusiness: 'New business (first three years)',
   newBusinessNote: (first: string, usual: string, cap: string) => `The first 3 years of activity: first bracket ${first} (instead of ${usual}) with gross income up to ${cap} a year, no minimum presumed income and the advance tax payment cut by 50%.`,
   recon: 'Rent reconciliation',

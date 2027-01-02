@@ -40,6 +40,7 @@ export function soleBrackets(p: Omit<Art15Profile, 'farmerAgriculturalProfit'> &
 /** Ποιο έτος δραστηριότητας διανύει η ατομική, από την πρώτη έναρξη. */
 export type SoleYears = 'first3' | 'fourth' | 'fifth' | 'later'
 export const SOLE_YEARS: readonly SoleYears[] = ['first3', 'fourth', 'fifth', 'later']
+export const SOLE_YEARS_LABEL: Record<SoleYears, string> = { first3: '1ο έως 3ο έτος', fourth: '4ο έτος', fifth: '5ο έτος', later: '6ο έτος και μετά' }
 
 /** Τι μένει από το ελάχιστο κάθε έτος (άρθρο 28Γ παρ. 1 ΚΦΕ). */
 const MIN_INCOME_SHARE: Record<SoleYears, number> = { first3: 0, fourth: 1 / 3, fifth: 2 / 3, later: 1 }

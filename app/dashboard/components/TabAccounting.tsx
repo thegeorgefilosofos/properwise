@@ -15,7 +15,7 @@ import E2ReconcileCard from './E2ReconcileCard'
 import { Landmark, Lock, Unlock } from 'lucide-react'
 import { art15ZeroChildren, rentalBracketsForYear, RENTAL_TAX_BRACKETS_2026, bracketsLabelForYear, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, BUSINESS_INCOME_BRACKETS_2026, NEW_PROFESSIONAL_BRACKETS_2026, CORPORATE_TAX_RATE_2026, advanceTaxRate, ADVANCE_TAX_RATE_COMPANY, DIVIDEND_WITHHOLDING_RATE, STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement'
-import { NEW_PROFESSIONAL_GROSS_CAP, SOLE_YEARS, soleMinIncome, type SoleYears } from '@/lib/accounting/businessScale'
+import { NEW_PROFESSIONAL_GROSS_CAP, SOLE_YEARS, SOLE_YEARS_LABEL, soleMinIncome, type SoleYears } from '@/lib/accounting/businessScale'
 import { CustomSelect } from './UIComponents'
 import { FEATURE_MIN_PLAN, hasFeature, isTabPurchasable, planAtLeast, requiredPlanForTab } from '@/lib/billing/entitlements'
 import { PLANS } from '@/lib/billing/plans'
@@ -151,8 +151,6 @@ export function AccountingStart({ year, income, onIncome, onExpense }: {
 }
 
 const KPI_TAXES = (year: number) => `Φόροι και τέλη ${year}`
-
-const SOLE_YEARS_LABEL: Record<SoleYears, string> = { first3: '1ο έως 3ο έτος', fourth: '4ο έτος', fifth: '5ο έτος', later: '6ο έτος και μετά' }
 
 export default function TabAccounting({ propertyId, userId, profileType='individual', legalForm='individual', plan='free', status='rent_long', onNavigate, onAddExpense, onEditProperty, onOpenProperty, reloadKey }: AccountingProps & {
   /** Ανοίγει άλλο ακίνητο σε καρτέλα: τα βήματα του «Έτοιμη για τον λογιστή» αφορούν όλο το χαρτοφυλάκιο. */
@@ -792,10 +790,10 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           <div style={{ display:'flex', flexDirection:'column', gap:6, minWidth:220, ...(elpForm==='sole' ? null : { justifyContent:'center', paddingLeft:14, borderLeft:'1px solid var(--border-subtle)' }) }}>
             {elpForm==='sole' && <CustomSelect label={X ? X.soleYears : 'Έτη δραστηριότητας'} value={soleYears} onChange={v=>updateSoleYears(v as SoleYears)}
               options={SOLE_YEARS.map(y=>({ value:y, label:X ? X.soleYearsOf[y] : SOLE_YEARS_LABEL[y] }))}/>}
-            {elpForm!=='sole' && <Check checked={firstYears} onChange={v=>updateSoleYears(v?'first3':'later')} label={<span style={{ fontWeight:500, color:'var(--text-primary)' }}>{X ? X.newBusiness : 'Νέα επιχείρηση (πρώτη τριετία)'}</span>} align="start" />}
+            {elpForm!=='sole' && <Check checked={firstYears} onChange={v=>updateSoleYears(v?'first3':'later')} label={<span style={{ fontWeight:500, color:'var(--text-primary)' }}>{X ? X.newBusiness : 'Πρώτη τριετία επιχείρησης'}</span>} align="start" />}
             {/* Κρέμασμα κάτω από την ετικέτα: κουτάκι 17 συν το κενό της σειράς. */}
-            {elpForm==='sole' && (soleYears==='fourth'||soleYears==='fifth') && <span style={{ fontSize:12, color:'var(--text-tertiary)', lineHeight:1.5 }}>{X ? X.soleYearsNote(eur(soleMinIncome(minNetIncome.amount, soleYears) ?? 0), eur(minNetIncome.amount)) : <>Ελάχιστο εισόδημα {eur(soleMinIncome(minNetIncome.amount, soleYears) ?? 0)} αντί για {eur(minNetIncome.amount)}.</>}</span>}
-            {(elpForm!=='sole' || firstYears) && <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight:1.5, paddingLeft: elpForm==='sole' ? 0 : 17 + T.sp.sm }}>{X ? X.newBusinessNote(fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100), fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100), eur(NEW_PROFESSIONAL_GROSS_CAP)) : <>Πρώτα 3 έτη: 1ο κλιμάκιο {fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100)} (αντί {fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100)}), ακαθάριστα έως {feWhole(NEW_PROFESSIONAL_GROSS_CAP)}, μισή προκαταβολή, χωρίς ελάχιστο εισόδημα.</>}</span>}
+            {elpForm==='sole' && (soleYears==='fourth'||soleYears==='fifth') && <span style={{ fontSize:12, color:'var(--text-tertiary)', lineHeight:1.5 }}>{X ? X.soleYearsNote(eur(soleMinIncome(minNetIncome.amount, soleYears) ?? 0)) : <>Ελάχιστο εισόδημα {eur(soleMinIncome(minNetIncome.amount, soleYears) ?? 0)}.</>}</span>}
+            {(elpForm!=='sole' || firstYears) && <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight:1.5, paddingLeft: elpForm==='sole' ? 0 : 17 + T.sp.sm }}>{X ? X.newBusinessNote(fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100), fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100), eur(NEW_PROFESSIONAL_GROSS_CAP)) : <>Πρώτο κλιμάκιο {fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100)} (αντί {fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100)}), ακαθάριστα έως {feWhole(NEW_PROFESSIONAL_GROSS_CAP)}, μισή προκαταβολή, χωρίς ελάχιστο εισόδημα.</>}</span>}
           </div>
         </div>
       )}
