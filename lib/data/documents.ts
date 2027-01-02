@@ -106,6 +106,15 @@ export async function ofSupplierAfm<T = Partial<PropertyDocumentsRow>>(
   return error ? [] : rows;
 }
 
+/**
+ * Ό,τι χρειάζεται για να φανεί αν υπάρχει μισθωτήριο (lib/rent/leasePath.ts). Με το
+ * σφάλμα ορατό: αποτυχημένη ανάγνωση δεν σημαίνει «δεν υπάρχει μισθωτήριο».
+ */
+export async function leaseDocsWithError(db: Db, propertyId: string, userId: string) {
+  return read<Pick<PropertyDocumentsRow, 'category' | 'supplier' | 'title' | 'doc_date'>>(
+    db.from(TABLE).select('category,supplier,title,doc_date').eq('property_id', propertyId).eq('user_id', userId));
+}
+
 /** Τα έγγραφα που έχουν δεθεί με έναν αντισυμβαλλόμενο (π.χ. `tenant:<id>`). */
 export async function ofSupplier<T = Partial<PropertyDocumentsRow>>(
   db: Db, propertyId: string, supplier: string, columns: string, userId?: string,

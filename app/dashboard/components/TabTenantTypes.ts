@@ -102,6 +102,8 @@ export interface TabTenantProps { propertyId:string; userId:string; onStartHando
   openNew?:ReturnType<typeof blank>|null; onNewOpened?:()=>void;
   /** Ο τύπος λογαριασμού: κρίνει ποιος είναι ο φορολογούμενος στον φόρο ενοικίων (`taxpayerScope`). */
   profileType?:'individual'|'professional';
+  /** Η λήξη του ΠΕΑ, όπως την έχει το κέλυφος: αλλάζει μόλις αποθηκευτεί το ακίνητο. */
+  peaExpiry?:string|null; onEditBasics?:()=>void;
   /** Η νομική μορφή: εταιρεία σημαίνει επιχειρηματική βραχυχρόνια (`isIndividualTaxpayer`). */
   legalForm?:import('@/lib/accounting/dossier').LegalForm; }
 

@@ -971,8 +971,8 @@ export default function Dashboard() {
                   εικονοστοιχεία και ο υπότιτλος του PLAN_SUB έλεγε ό,τι λέει
                   ήδη ο τίτλος της καρτέλας με καλύτερα λόγια. Η επικεφαλίδα ζει
                   μέσα στο component, όπως σε κάθε άλλη καρτέλα. */}
-              {navSafe==='plan'      && <TabPlan key={selected.id} propertyId={selected.id} userId={ownerId} status={readStatus(selected)} property={selected}/>}
-              {navSafe==='tenant'    && <TabTenant key={selected.id} openNew={fullTenant} onNewOpened={()=>setFullTenant(null)} propertyId={selected.id} userId={ownerId} plan={effPlan} profileType={effProfileType} legalForm={taxForm} onStartHandover={(tenantName,tenantPhone,type)=>{ setHandoverIntent({tenantName,tenantPhone,type}); setNav('inventory'); }}/>}
+              {navSafe==='plan'      && <TabPlan key={selected.id} propertyId={selected.id} userId={ownerId} status={readStatus(selected)} property={selected} onEdit={shared ? undefined : focus=>{ setEditFocus(focus); setEditProperty(selected); }}/>}
+              {navSafe==='tenant'    && <TabTenant key={selected.id} peaExpiry={selected.pea_expiry ?? null} onEditBasics={()=>{ setEditFocus('basics'); setEditProperty(selected); }} openNew={fullTenant} onNewOpened={()=>setFullTenant(null)} propertyId={selected.id} userId={ownerId} plan={effPlan} profileType={effProfileType} legalForm={taxForm} onStartHandover={(tenantName,tenantPhone,type)=>{ setHandoverIntent({tenantName,tenantPhone,type}); setNav('inventory'); }}/>}
               {/* ═══ ΑΠΟΔΟΣΗ — ΜΙΑ ΚΑΡΤΕΛΑ ΓΙΑ ΜΙΑ ΕΡΩΤΗΣΗ ═══════════════════════
                   Τρεις καρτέλες απαντούσαν στο ίδιο πράγμα από τρεις μεριές:
                   «Αποδόσεις» (πόσο αποδίδει ΑΥΤΟ), «Σύγκριση» (πόσο αποδίδει σε

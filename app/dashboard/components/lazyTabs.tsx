@@ -75,7 +75,7 @@ export const TabContacts = dynamic(withAppEn(['contacts', 'errors'], () => impor
 export const TabChecklist = dynamic(withAppEn(['checklist', 'errors'], () => import('./TabChecklist')), { loading: TabWait, ssr: false });
 export const TabDocuments = dynamic(() => import('./TabDocuments'), { loading: TabWait, ssr: false });
 export const TabComparison = dynamic(() => import('./TabComparison'), { loading: TabWait, ssr: false });
-export const TabPlan = dynamic(withAppEn(['plan', 'errors'], () => import('./TabPlan')), { loading: TabWait, ssr: false });
+export const TabPlan = dynamic(withAppEn(['plan', 'errors', 'tenants'], () => import('./TabPlan')), { loading: TabWait, ssr: false });
 export const TabClients = dynamic(withAppEn(['guests', 'rental', 'errors'], () => import('./TabClients')), { loading: TabWait, ssr: false });
 export const PortfolioTab = dynamic(withAppEn(['portfolio', 'errors'], () => import('./PortfolioTab')), { loading: TabWait, ssr: false });
 

@@ -79,6 +79,7 @@ import { showTool } from '@/lib/ui/thresholds';
 import { confirmDialog } from '@/components/ConfirmDialog';
 import LeaseModal from './LeaseModal';
 import LeaseDeclaration from './LeaseDeclaration';
+import LeasePath from './LeasePath';
 import { leaseDocKey, leaseDocPath } from './leaseFlow';
 import { PeaLeaseNotice } from './PeaLeaseNotice';
 import { downloadTableXlsx, csvDate } from './exportCsv';
@@ -219,7 +220,7 @@ export async function purgeTenant(io: {
 // ─── Main Export ──────────────────────────────────────────────────────────────
 type DossierTab='overview'|'lease'|'condition'|'legal'|'comm'|'docs';
 
-export default function TabTenant({ propertyId, userId, onStartHandover, plan='free', profileType, legalForm='individual', openNew=null, onNewOpened }:TabTenantProps) {
+export default function TabTenant({ propertyId, userId, onStartHandover, plan='free', profileType, legalForm='individual', openNew=null, onNewOpened, peaExpiry, onEditBasics }:TabTenantProps) {
   const supabase=createClient();
   // Τα αγγλικά της καρτέλας και του κελύφους, ή `null` στα ελληνικά.
   const E=useAppEn('tenants');
@@ -797,6 +798,21 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
     rent_iban:form.rent_iban||null,
   }));
 
+  // Η νεότερη τρέχουσα μίσθωση: αυτή είναι που στήνεται τώρα.
+  const newest=currentTenants.reduce<Tenant|null>((a,t)=>!a||(t.lease_start||'9999')>(a.lease_start||'9999')?t:a,null);
+  const path=right==='own'&&!loading&&(
+    <LeasePath propertyId={propertyId} userId={userId} propType={propType} peaExpiry={peaExpiry===undefined?propPeaExpiry:peaExpiry}
+      tenant={newest} rentPaid={!!newest&&payments.some(p=>p.tenant_id===newest.id&&p.paid&&(p.due_date??'')>=(newest.lease_start??'').slice(0,7))} version={tenants}
+      onStep={k=>{
+        if(k==='pea') onEditBasics?.();
+        else if(k==='lease') setLeaseOpen(true);
+        else if(k==='declaration') setDeclOpen(true);
+        else if(!newest) return;
+        else if(k==='deposit'){ openEditForm(newest); setMoreOpen(true); }
+        else { setOpenId(newest.id); setDossierTab('lease'); }
+      }}/>
+  );
+
   return (
     <div style={{ fontFamily:T.font.sans, color:'var(--text-primary)' }}>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
@@ -846,10 +862,14 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
           options={(['all','current','past'] as const).map(v=>({value:v,label:E?E.segs[v]:{all:'Όλοι',current:'Τρέχοντες',past:'Προηγούμενοι'}[v]}))}/>
       </div>}
 
+      {/* Η λίστα της νέας μίσθωσης. Με ενοικιαστή πάνω από την καρτέλα του, χωρίς
+          ενοικιαστή κάτω από την κενή κατάσταση: εκεί πρώτο είναι το «Νέος ενοικιαστής». */}
+      {tenants.length>0&&path}
+
       {/* Η κενή κατάσταση στοιχίζεται αριστερά (components/Theme.tsx)· τα κουμπιά της
           ακολουθούν την ίδια ακμή αντί να κάθονται κεντραρισμένα κάτω από αριστερό κείμενο. */}
       {tenants.length===0?(
-        <EmptyState icon={<Users size={20}/>} title={E?E.empty[0]:'Κανένας ενοικιαστής ακόμη'} hint={E?E.empty[1]:'Με τον ενοικιαστή εδώ βλέπεις μίσθωση, ενοίκια, εγγύηση, φθορές και ανανέωση.'} action={right==='own'&&<div style={{ display:'flex', gap:8, flexWrap:'wrap' as const }}><Btn variant="primary" onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn><Btn variant="secondary" onClick={()=>setLeaseOpen(true)}>{E?E.menu.lease[0]:'Σύνταξη μισθωτηρίου'}</Btn></div>}/>
+        <><EmptyState icon={<Users size={20}/>} title={E?E.empty[0]:'Κανένας ενοικιαστής ακόμη'} hint={E?E.empty[1]:'Με τον ενοικιαστή εδώ βλέπεις μίσθωση, ενοίκια, εγγύηση, φθορές και ανανέωση.'} action={right==='own'&&<div style={{ display:'flex', gap:8, flexWrap:'wrap' as const }}><Btn variant="primary" onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn><Btn variant="secondary" onClick={()=>setLeaseOpen(true)}>{E?E.menu.lease[0]:'Σύνταξη μισθωτηρίου'}</Btn></div>}/>{path}</>
       ):(
         <>
           {filtered.length===0?(
