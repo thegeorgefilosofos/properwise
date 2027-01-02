@@ -73,12 +73,13 @@ export const HUBS: readonly TopicHub[] = [
       '/odigos/ekptosi-forou-anakainisis',
       '/odigos/plafon-3-emporikes-misthoseis-2026',
       '/odigos/o-enoikiastis-den-plironei',
+      '/odigos/apo-tin-aggelia-sto-misthotirio',
       '/odigos/dilosi-misthosis-taxisnet',
       '/odigos/epistrofi-enoikiou',
     ],
     tools: ['/ypologismos-forou-enoikion', '/symplirosi-e2', '/anaprosarmogi-enoikiou', '/ypologismos-ekptosis-anakainisis', '/kathari-apodosi'],
     rules: ['rental-brackets', 'presumptive-deduction', 'vacant-rental-exemption', 'lease-declaration', 'rent-adjustment-cap', 'lease-return-order', 'renovation-39b', 'rent-rebate'],
-    updated: '2026-11-17',
+    updated: '2027-01-02',
   },
   {
     slug: 'enfia',
@@ -127,6 +128,7 @@ export const HUBS: readonly TopicHub[] = [
       '/odigos/eggyisi-enoikiou',
       '/odigos/koinoxrista-polykatoikias',
       '/odigos/protokollo-paradosis-paralavis-misthiou',
+      '/odigos/poios-plironei-episkevi',
       '/odigos/apodeixi-enoikiou',
       '/odigos/epistrofi-enoikiou',
       '/odigos/enoikio-meso-trapezas',
@@ -134,7 +136,7 @@ export const HUBS: readonly TopicHub[] = [
     ],
     tools: ['/anaprosarmogi-enoikiou', '/sygkrisi-timologion-revmatos'],
     rules: ['rent-rebate', 'rent-adjustment-cap', 'lease-declaration', 'civil-lease', 'building-charges', 'lease-return-order', 'bed-letting-fine'],
-    updated: '2026-12-30',
+    updated: '2027-01-02',
   },
 ];
 

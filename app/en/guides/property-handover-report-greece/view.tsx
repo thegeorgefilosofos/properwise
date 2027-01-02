@@ -301,7 +301,7 @@ const SECTIONS: readonly EnSection[] = [
         <li><strong style={STRONG}>In student housing.</strong> When a parent has signed the lease and the student will live there, arrange for whoever signed the lease to be at the handover.</li>
         <li><strong style={STRONG}>At the end, ask for your copy.</strong>{` The date of return shows that you gave back the keys. The ${MONTHS}\u00a0months in which the landlord can claim compensation for damage count from that date (Articles 601 and 602).`}</li>
       </ul>
-      <p className="lg-p" style={{ marginTop: 16 }}>Section 4 covers the deposit. Tenants in Greece may also qualify for a yearly state payment, explained in the <Link href="/en/guides/rent-rebate-greece" className="lp-link" style={LINK}>rent rebate guide</Link>.</p>
+      <p className="lg-p" style={{ marginTop: 16 }}>If something breaks later, see <Link href="/en/guides/who-pays-for-repairs-rental-greece" className="lp-link" style={LINK}>who pays for the repair</Link>. Section 4 covers the deposit. Tenants in Greece may also qualify for a yearly state payment, explained in the <Link href="/en/guides/rent-rebate-greece" className="lp-link" style={LINK}>rent rebate guide</Link>.</p>
     </>,
   },
   {

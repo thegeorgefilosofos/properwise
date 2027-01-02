@@ -71,6 +71,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "0n1y3pn",
     "alt": "Declaring a lease in Greece on myAADE"
   },
+  "en-guide-listing-to-lease": {
+    "d": "1oi7bbx",
+    "alt": "From listing to lease in Greece"
+  },
   "en-guide-local-charge": {
     "d": "1u2am5x",
     "alt": "Greece’s Local Development Charge from 2027"
@@ -114,6 +118,10 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
   "en-guide-rental-income-tax": {
     "d": "05kfv4s",
     "alt": "Greek rental income tax in 2026"
+  },
+  "en-guide-repairs": {
+    "d": "0rxd32k",
+    "alt": "Something broke in your rental in Greece: who pays?"
   },
   "en-guide-spiti-mou-3": {
     "d": "0ppnp1c",
@@ -250,12 +258,16 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "0qab6pk",
     "alt": "Κάτοικος εξωτερικού με ακίνητο στην Ελλάδα"
   },
+  "odigos-apo-tin-aggelia-sto-misthotirio": {
+    "d": "1thtit7",
+    "alt": "Από την αγγελία στο μισθωτήριο: τα βήματα με τη σειρά"
+  },
   "odigos-apodeixi-enoikiou": {
     "d": "0rfmw7c",
     "alt": "Απόδειξη ενοικίου: πότε χρειάζεται, τι γράφει και υπόδειγμα"
   },
   "odigos-dilosi-misthosis-taxisnet": {
-    "d": "0mxzfwh",
+    "d": "10di0zl",
     "alt": "Δήλωση μίσθωσης στο myAADE (Taxisnet): προθεσμία, αλλαγή και λύση"
   },
   "odigos-diorthosi-e9": {
@@ -267,7 +279,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Ε9: τι είναι, πότε υποβάλλεται και πώς διορθώνεται"
   },
   "odigos-eggyisi-enoikiou": {
-    "d": "02jls8v",
+    "d": "1wnq66p",
     "alt": "Εγγύηση ενοικίου: πόση είναι και πότε επιστρέφεται"
   },
   "odigos-ekptosi-forou-anakainisis": {
@@ -311,7 +323,7 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "Κληρονομιά ακινήτου: φόρος, αποδοχή και προθεσμίες"
   },
   "odigos-koinoxrista-polykatoikias": {
-    "d": "0oqq7sa",
+    "d": "1objlas",
     "alt": "Κοινόχρηστα: ποιος πληρώνει τι"
   },
   "odigos-o-enoikiastis-den-plironei": {
@@ -326,12 +338,16 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "d": "0est8x7",
     "alt": "Πλαφόν 3% στις επαγγελματικές μισθώσεις 2026 και 2027"
   },
+  "odigos-poios-plironei-episkevi": {
+    "d": "12scsz7",
+    "alt": "Χάλασε κάτι στο ενοικιαζόμενο. Ποιος πληρώνει;"
+  },
   "odigos-pos-ypologizetai-o-enfia": {
     "d": "12eeyz9",
     "alt": "Πώς υπολογίζεται ο ΕΝΦΙΑ"
   },
   "odigos-protokollo-paradosis-paralavis-misthiou": {
-    "d": "1pyz592",
+    "d": "0vue06u",
     "alt": "Πρωτόκολλο παράδοσης και παραλαβής μισθίου, με υπόδειγμα"
   },
   "odigos-spiti-mou-3-ti-allazei": {
@@ -379,11 +395,11 @@ export const SHARE_INDEX: Record<string, { d?: string; c?: Omit<ShareCard, 'year
     "alt": "ΕΝΦΙΑ: υπολογισμός, δόσεις, πιστοποιητικό, προθεσμίες"
   },
   "thema-enoikiastes": {
-    "d": "19x1oem",
+    "d": "0xgiwan",
     "alt": "Για ενοικιαστές: αύξηση ενοικίου, επιστροφή, ρεύμα"
   },
   "thema-forologia-enoikion": {
-    "d": "1xlr0ot",
+    "d": "1vwcfla",
     "alt": "Φορολογία ενοικίων 2026: κλίμακα, έκπτωση και Ε2"
   },
   "thema-vraxyxronia-misthosi": {

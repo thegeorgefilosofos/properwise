@@ -67,6 +67,8 @@ export const PAGE_PAIRS = [
   ['/odigos/koinoxrista-polykatoikias', '/en/guides/shared-building-charges-greece'],
   ['/odigos/epistrofi-enoikiou', '/en/guides/rent-rebate-greece'],
   ['/odigos/protokollo-paradosis-paralavis-misthiou', '/en/guides/property-handover-report-greece'],
+  ['/odigos/poios-plironei-episkevi', '/en/guides/who-pays-for-repairs-rental-greece'],
+  ['/odigos/apo-tin-aggelia-sto-misthotirio', '/en/guides/from-listing-to-lease-greece'],
   ['/odigos/telos-topikis-anaptyxis', '/en/guides/local-development-charge-greece'],
   // Οι κόμβοι θέματος (app/thema/hubs.ts, app/en/topics).
   ['/thema/forologia-enoikion', '/en/topics/greek-rental-income-tax'],

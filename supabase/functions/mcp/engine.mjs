@@ -23126,7 +23126,7 @@ var GUIDES = [
     title: "Δήλωση μίσθωσης στο myAADE (Taxisnet): προθεσμία, αλλαγή και λύση",
     desc: "Η δήλωση πληροφοριακών στοιχείων μίσθωσης στο myAADE: ποιος την κάνει, τι χρειάζεται, η προθεσμία, η τροποποίηση, η σιωπηρή παράταση, η λύση και η αποδοχή του ενοικιαστή.",
     published: "2026-12-22",
-    updated: "2026-12-29",
+    updated: "2027-01-02",
     tools: ["/symplirosi-e2", "/ypologismos-forou-enoikion"],
     topic: "enoikia",
     rules: ["guide-lease-pol1162", "lease-declaration", "info-declaration-fine"]
@@ -23265,7 +23265,7 @@ var GUIDES = [
     title: "Εγγύηση ενοικίου: πόση είναι και πότε επιστρέφεται",
     desc: "Τι ισχύει για το ποσό και την επιστροφή, τι μπορεί να κρατήσει ο ιδιοκτήτης και τι όχι. Με υπολογισμό, όρο για το μισθωτήριο και έτοιμο αίτημα.",
     published: "2026-12-30",
-    updated: "2026-12-30",
+    updated: "2027-01-02",
     tools: ["/anaprosarmogi-enoikiou"],
     topic: "enoikia",
     rules: ["civil-lease"]
@@ -23389,10 +23389,32 @@ var GUIDES = [
     title: "Κοινόχρηστα: ποιος πληρώνει τι",
     desc: "Ποιος πληρώνει καθαριότητα, θέρμανση, ανελκυστήρα και αποθεματικό, πώς βγαίνουν τα χιλιοστά και τι οφείλει ένα κλειστό διαμέρισμα.",
     published: "2026-12-30",
-    updated: "2026-12-30",
+    updated: "2027-01-02",
     tools: ["/kathari-apodosi"],
     topic: "enoikia",
     rules: ["building-charges", "civil-lease"]
+  },
+  {
+    href: "/odigos/poios-plironei-episkevi",
+    kicker: "Ενοίκια",
+    title: "Χάλασε κάτι στο ενοικιαζόμενο. Ποιος πληρώνει;",
+    desc: "Θερμοσίφωνας, υδραυλικά, υγρασία, σπασμένο τζάμι: ποιος πληρώνει κάθε ζημιά, τι κάνεις αν δεν απαντά ο ιδιοκτήτης και έτοιμα μηνύματα.",
+    published: "2027-01-02",
+    updated: "2027-01-02",
+    tools: ["/anaprosarmogi-enoikiou"],
+    topic: "enoikia",
+    rules: ["civil-lease"]
+  },
+  {
+    href: "/odigos/apo-tin-aggelia-sto-misthotirio",
+    kicker: "Ενοίκια",
+    title: "Από την αγγελία στο μισθωτήριο: τα βήματα με τη σειρά",
+    desc: "Νοικιάζεις το ακίνητό σου; Ενεργειακό πιστοποιητικό, αγγελία, συμφωνητικό, εγγύηση, δήλωση μίσθωσης και πρώτο ενοίκιο, με λίστα για αντιγραφή.",
+    published: "2027-01-02",
+    updated: "2027-01-02",
+    tools: ["/ypologismos-forou-enoikion", "/kathari-apodosi"],
+    topic: "enoikia",
+    rules: ["lease-declaration", "guide-lease-pol1162", "civil-lease", "presumptive-deduction"]
   },
   {
     href: "/odigos/apodeixi-enoikiou",
@@ -23411,7 +23433,7 @@ var GUIDES = [
     title: "Πρωτόκολλο παράδοσης και παραλαβής μισθίου, με υπόδειγμα",
     desc: "Τι γράφει το πρωτόκολλο παράδοσης και παραλαβής μισθίου και τι προσέχουν ενοικιαστής και ιδιοκτήτης, με υπόδειγμα για έναρξη και λήξη.",
     published: "2026-12-27",
-    updated: "2026-12-29",
+    updated: "2027-01-02",
     tools: ["/anaprosarmogi-enoikiou"],
     topic: "enoikia",
     rules: ["civil-lease", "guide-lease-pol1162"]
@@ -23508,6 +23530,8 @@ var PAGE_PAIRS = [
   ["/odigos/koinoxrista-polykatoikias", "/en/guides/shared-building-charges-greece"],
   ["/odigos/epistrofi-enoikiou", "/en/guides/rent-rebate-greece"],
   ["/odigos/protokollo-paradosis-paralavis-misthiou", "/en/guides/property-handover-report-greece"],
+  ["/odigos/poios-plironei-episkevi", "/en/guides/who-pays-for-repairs-rental-greece"],
+  ["/odigos/apo-tin-aggelia-sto-misthotirio", "/en/guides/from-listing-to-lease-greece"],
   ["/odigos/telos-topikis-anaptyxis", "/en/guides/local-development-charge-greece"],
   // Οι κόμβοι θέματος (app/thema/hubs.ts, app/en/topics).
   ["/thema/forologia-enoikion", "/en/topics/greek-rental-income-tax"],
@@ -23697,6 +23721,18 @@ var GUIDES_EN = [
     topic: "enoikia",
     title: "Handover report for a rental in Greece, with a template",
     desc: "What a handover report records when the keys change hands, why both sides sign it and a template to copy."
+  },
+  {
+    el: "/odigos/poios-plironei-episkevi",
+    topic: "enoikia",
+    title: "Something broke in your rental in Greece: who pays?",
+    desc: "Water heater, plumbing, damp or a broken window: who pays for each, what to do if the owner does not reply and messages to copy."
+  },
+  {
+    el: "/odigos/apo-tin-aggelia-sto-misthotirio",
+    topic: "enoikia",
+    title: "From listing to lease in Greece: the steps in order",
+    desc: "Energy certificate, listing, lease, deposit, lease declaration and first rent, in order, with a checklist to copy."
   },
   {
     el: "/odigos/telos-topikis-anaptyxis",

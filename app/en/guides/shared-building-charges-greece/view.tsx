@@ -112,6 +112,7 @@ const SECTIONS = [
         ]}
       />
       <p className="lg-p" style={{ marginTop: 16 }}><strong style={STRONG}>The simple rule:</strong> the tenant pays what is used up in the month they live there. The owner pays for what stays with the building.</p>
+      <p className="lg-p">For a breakdown inside the apartment, see <Link href="/en/guides/who-pays-for-repairs-rental-greece" className="lp-link" style={LINK}>who pays for each repair</Link>.</p>
       <p className="lg-p">To avoid discussing it every month, write it down from the start:</p>
       <LegalForm label="Building charges clause for the lease" lines={CLAUSE} lang="en" />
       <p className="lg-p" style={{ marginTop: 16 }}>The Greek version of this page has the same text in Greek, ready to copy.</p>
