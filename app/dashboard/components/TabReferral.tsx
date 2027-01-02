@@ -839,7 +839,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
             {list.length > 0 && <div style={{ ...TT.caption }}>{list.filter(r => r.activated_at).length}{RF ? RF.of : ' από '}{list.length}{RF ? RF.activated2 : ' ενεργοποιήθηκαν'}</div>}
           </div>
           {list.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
               {list.map((rf, i) => {
                 const pending = !rf.activated_at;
                 const stage = pending ? (RF ? RF.activationPending : 'Δεν ξεκίνησε ακόμη') : (RF ? RF.activated : 'Ενεργοποιήθηκε');
@@ -868,7 +868,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
         {rewards.length > 0 && (
           <section>
             <SectionLabel>{RF ? RF.yourRewards : 'Τα δώρα'}</SectionLabel>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
               {rewards.map((r, i) => {
                 const granted = r.status === 'granted';
                 const title = RW ? (r.kind === 'slot' ? fillWords(RW.rewardSlot, { months: moAccEn(r.months) }) : fillWords(RW.rewardMonths, { months: moNomEn(r.months), plan: nm(tierPlan(r.tier)) })) : rewardTitle(r);

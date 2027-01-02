@@ -1249,7 +1249,7 @@ function FileInner({ items, a }: { items: Item[]; a: FileActions }) {
       </div>
     );
   }
-  return <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>{items.map(i => <FileRow key={i.id} i={i} a={a}/>)}</div>;
+  return <div style={{ display: 'flex', flexDirection: 'column' }}>{items.map(i => <FileRow key={i.id} i={i} a={a}/>)}</div>;
 }
 
 // Στρογγυλό κουμπί ενέργειας πάνω από thumbnail (grid) — σκουρόχρωμο για αντίθεση.
