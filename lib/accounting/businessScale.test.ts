@@ -59,7 +59,9 @@ ok('τριετία με 10.000€: 450€', sole({ grossIncome: 10000, firstThre
 ok('το όριο είναι στα ακαθάριστα, όχι στο κέρδος', sole({ grossIncome: 14000, itemizedExpenses: 6000, firstThreeYears: true, taxYear: 2026 }).incomeTax === 720)
 ok('χρήση 2025, 20.000€: 3.100€, όχι 2.900€', sole({ grossIncome: 20000, taxYear: 2025 }).incomeTax === 3100)
 ok('το όριο ισχύει ως και το τελευταίο λεπτό', newProfessionalRateApplies(true, 10000) && !newProfessionalRateApplies(true, 10000.01) && !newProfessionalRateApplies(false, 1))
-ok('πρώτη τριετία: κανένα ελάχιστο εισόδημα', soleMinIncome(12880, true) === undefined && soleMinIncome(12880, false) === 12880)
+ok('πρώτη τριετία: κανένα ελάχιστο εισόδημα', soleMinIncome(12880, 'first3') === undefined && soleMinIncome(12880, 'later') === 12880)
+ok('τέταρτο έτος: μείον δύο τρίτα', soleMinIncome(12880, 'fourth') === 4293)
+ok('πέμπτο έτος: μείον ένα τρίτο', soleMinIncome(12880, 'fifth') === 8587)
 ok('η κλίμακα της οθόνης είναι του φόρου', soleBrackets({ taxYear: 2025, gross: 20000 }).length === 5 && soleBrackets({ taxYear: 2026, gross: 20000 }).length === 6)
 
 // Το ελάχιστο ανεβάζει το φορολογητέο, ποτέ δεν το κατεβάζει.

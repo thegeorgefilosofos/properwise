@@ -12,6 +12,9 @@
 //      αρχίζουν από το φορολογικό έτος 2026 και δεν μπαίνουν πίσω.
 //   3. Το ελάχιστο καθαρό εισόδημα (άρθρο 28Α) δεν εφαρμόζεται στα τρία πρώτα έτη
 //      (άρθρο 28Γ ΚΦΕ, ν. 5073/2023, ΦΕΚ Α΄ 204/11.12.2023). Μπαίνανε τα μισά.
+//   4. Ίδια παράγραφος: στο τέταρτο έτος το ελάχιστο «μειώνεται κατά δύο τρίτα (2/3)»
+//      και στο πέμπτο «κατά ένα τρίτο (1/3)». Ως τις 02/01/2027 έμπαινε ολόκληρο:
+//      στο τέταρτο έτος 12.880€ αντί για 4.293€.
 // ═══════════════════════════════════════════════════════════════════════════
 import {
   art15Brackets, BUSINESS_INCOME_BRACKETS_2025, NEW_PROFESSIONAL_BRACKETS_2026, FIRST_YEAR_NEW_BRACKETS,
@@ -34,6 +37,13 @@ export function soleBrackets(p: Omit<Art15Profile, 'farmerAgriculturalProfit'> &
   return art15Brackets({ taxYear: p.taxYear, age: p.age, firstThreeYears: reduced, dependentChildren: p.dependentChildren })
 }
 
+/** Ποιο έτος δραστηριότητας διανύει η ατομική, από την πρώτη έναρξη. */
+export type SoleYears = 'first3' | 'fourth' | 'fifth' | 'later'
+export const SOLE_YEARS: readonly SoleYears[] = ['first3', 'fourth', 'fifth', 'later']
+
+/** Τι μένει από το ελάχιστο κάθε έτος (άρθρο 28Γ παρ. 1 ΚΦΕ). */
+const MIN_INCOME_SHARE: Record<SoleYears, number> = { first3: 0, fourth: 1 / 3, fifth: 2 / 3, later: 1 }
+
 /** Το ελάχιστο καθαρό εισόδημα της ατομικής, ή `undefined` όταν δεν εφαρμόζεται. */
-export const soleMinIncome = (amount: number, firstThreeYears: boolean | undefined): number | undefined =>
-  firstThreeYears ? undefined : Math.round(amount)
+export const soleMinIncome = (amount: number, years: SoleYears): number | undefined =>
+  years === 'first3' ? undefined : Math.round(amount * MIN_INCOME_SHARE[years])

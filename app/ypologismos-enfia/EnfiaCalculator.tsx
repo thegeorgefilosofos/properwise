@@ -27,7 +27,7 @@ import { feWhole } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
 import { enfiaFloorCoef, enfiaAgeCoef, enfiaAgeChoices, ENFIA_ZONE_TAX, ENFIA_FLOOR_COEF, ENFIA_AGE_BANDS, ENFIA_AUX_COEF, ENFIA_FACADE_COEF, ENFIA_DEFAULT_FACADES, ENFIA_PRE_YEAR, ENFIA_EXTRA_TAX_FREE, ENFIA_SURCHARGE_THRESHOLD } from '@/lib/billing/enfia';
 import { ENFIA_FLOOR_LABEL, ENFIA_FLOOR_SHORT } from '@/lib/billing/enfiaFloors';
-import { enfiaInstalments, ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT } from '@/lib/tools/enfiaSchedule';
+import { enfiaInstalments, ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT, ENFIA_NOT_DUE_UP_TO } from '@/lib/tools/enfiaSchedule';
 import { greekPropertyTaxObligations } from '@/lib/tax/greekTaxCalendar';
 import { smallSettlementRelief } from '@/lib/tools/enfiaRelief';
 import { enfiaLedger, enfiaWealthBracketLimit } from '@/lib/tools/enfiaLedger';
@@ -143,6 +143,8 @@ export function EnfiaCalculator({ year, today, cta }: {
   // Πόσες δόσεις και πόσο η πρώτη, από τον ίδιο πίνακα που τυπώνεται από κάτω.
   const instalmentRows = r ? enfiaInstalments(r.annual, year) : [];
   const instalmentCount = instalmentRows.length;
+  // Φόρος έως 1€ δεν είναι απαιτητός: το ετήσιο γράφεται, δίπλα «για πληρωμή 0,00€».
+  const notDue = !!r && r.annual > 0 && !instalmentCount;
   const firstInstalment = instalmentRows[0]?.amount ?? 0;
   // Η ΕΠΟΜΕΝΗ ΔΟΣΗ ΣΤΗ ΘΕΣΗ ΤΟΥ «ΑΝΑ ΜΗΝΑ» (κριτική σχεδίασης, 10/12/2026): ο
   // επισκέπτης ρωτά πόσο και ως πότε· από τον ίδιο πίνακα δόσεων.
@@ -285,8 +287,8 @@ export function EnfiaCalculator({ year, today, cta }: {
             <ToolHero primary={{ label: en ? E.annual : 'ΕΝΦΙΑ ετησίως', value: fe(r.annual) }}
               secondary={instalmentCount > 1 && nextRow
                 ? [{ label: en ? E.nextDue(fmtFor('en').date(nextRow.date)) : `Επόμενη δόση, έως ${grDate(nextRow.date)}`, value: fe(nextRow.amount) }]
-                : []}/>
-              <LiveResult say={en ? (instalmentCount === ENFIA_INSTALMENTS ? E.sayMonthly(feAuto(r.annual), feAuto(r.annual / ENFIA_INSTALMENTS))
+                : notDue ? [{ label: en ? E.notDue(feWhole(ENFIA_NOT_DUE_UP_TO)) : `Για πληρωμή, έως ${feWhole(ENFIA_NOT_DUE_UP_TO)} δεν ζητείται`, value: fe(0) }] : []}/>
+              <LiveResult say={notDue ? (en ? E.sayNotDue(fe(r.annual)) : `ΕΝΦΙΑ ${fe(r.annual)} τον χρόνο, χωρίς πληρωμή.`) : en ? (instalmentCount === ENFIA_INSTALMENTS ? E.sayMonthly(feAuto(r.annual), feAuto(r.annual / ENFIA_INSTALMENTS))
                 : instalmentCount > 1 ? E.sayInstalments(feAuto(r.annual), instalmentCount, feAuto(firstInstalment)) : E.sayOnce(feAuto(r.annual)))
                 : instalmentCount === ENFIA_INSTALMENTS
                 ? `ΕΝΦΙΑ ${feAuto(r.annual)} τον χρόνο, ${feAuto(r.annual / ENFIA_INSTALMENTS)} τον μήνα.`

@@ -17813,6 +17813,8 @@ var ENFIA_EN = {
   perInstalment: (n) => `Per installment, ${n} installments`,
   sayMonthly: (a, m) => `ENFIA ${a} a year, ${m} a month.`,
   sayInstalments: (a, n, i) => `ENFIA ${a} a year, in ${n} installments of ${i}.`,
+  notDue: (cap) => `To pay: up to ${cap} isn’t collected`,
+  sayNotDue: (a) => `ENFIA ${a} a year, nothing to pay.`,
   sayOnce: (a) => `ENFIA ${a} a year, paid at once.`,
   value: "Taxable value (estimate)",
   valueStated: "Taxable value, from the assessment",
@@ -18693,8 +18695,9 @@ var monthGen = (i) => at(MONTHS_GEN, i);
 // lib/tools/enfiaSchedule.ts
 var ENFIA_INSTALMENTS = 12;
 var ENFIA_MIN_INSTALMENT = 10;
+var ENFIA_NOT_DUE_UP_TO = 1;
 function enfiaInstalmentCount(annual) {
-  if (!(annual > 0)) return 0;
+  if (!(annual > 0) || Math.round(annual * 100) <= ENFIA_NOT_DUE_UP_TO * 100) return 0;
   const fits = Math.floor(Math.round(annual * 100) / (ENFIA_MIN_INSTALMENT * 100));
   return Math.max(1, Math.min(ENFIA_INSTALMENTS, fits));
 }

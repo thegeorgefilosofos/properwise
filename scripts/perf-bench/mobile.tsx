@@ -781,6 +781,7 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // Οι δύο σκηνές δεν αντικαθιστούν τις ελεύθερες: ΚΑΙ ΟΙ ΔΥΟ καταστάσεις
   // υπάρχουν σε πραγματικούς χρήστες, οπότε και οι δύο μετριούνται.
   'roi-pro': () => <TabRentROI propertyId="p0" userId="u1" propertyValue={185000} profileType="professional" legalForm="company" plan="agency" />,
+  'accounting-sole': () => <TabAccounting propertyId="p0" userId="u1" profileType="professional" legalForm="sole_trader" plan="agency" />,
   'accounting-pro': () => <TabAccounting propertyId="p0" userId="u1" profileType="professional" legalForm="company" plan="agency" />,
   // Η ΛΟΓΙΣΤΙΚΗ ΤΟΥ «ΙΔΙΟΚΤΗΤΗ+» (24/11/2026). Από εδώ ο ιδιώτης βρίσκει την
   // εισαγωγή κινήσεων τράπεζας, χωρίς τον επαγγελματικό τρόπο. Στο p1, που

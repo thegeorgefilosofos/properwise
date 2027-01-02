@@ -73,13 +73,21 @@ export const ENFIA_MIN_INSTALMENT = 10
 export const ENFIA_MIN_INSTALMENT_SOURCE = 'άρθρο 15 παρ. 1 του Κώδικα Φορολογίας Περιουσίας, ν. 5219/2025 (ΦΕΚ Α΄ 130/18.07.2025)'
 
 /**
+ * ΦΟΡΟΣ ΕΩΣ 1€ ΔΕΝ ΠΛΗΡΩΝΕΤΑΙ. «Φόρος μέχρι ένα (1) ευρώ δεν είναι απαιτητός»:
+ * άρθρο 15 παρ. 2 του Κώδικα Φορολογίας Περιουσίας, ν. 5219/2025 (ΦΕΚ Α΄
+ * 130/18.07.2025, σελ. 3238). Μετρά το ΣΥΝΟΛΟ του ΑΦΜ: μερίδιο ακινήτου με γνωστό
+ * πλήθος δόσεων (`count`) έχει ήδη εκκαθαριστικό που πληρώνεται και δεν μηδενίζεται.
+ */
+export const ENFIA_NOT_DUE_UP_TO = 1
+
+/**
  * Το πλήθος των δόσεων για αυτό το ετήσιο: όσες χωρούν με τουλάχιστον
  * `ENFIA_MIN_INSTALMENT` η καθεμία, έως `ENFIA_INSTALMENTS` και τουλάχιστον
- * μία. 67,20€ → 6, 27,44€ → 2, 9€ → 1, 120€ → 12. Μετρά σε λεπτά, ώστε το
+ * μία. 67,20€ → 6, 27,44€ → 2, 9€ → 1, 120€ → 12. Έως 1€ καμία. Μετρά σε λεπτά, ώστε το
  * δυαδικό δεκαδικό να μη βγάλει 11 εκεί που χωρούν ακριβώς 12.
  */
 export function enfiaInstalmentCount(annual: number): number {
-  if (!(annual > 0)) return 0
+  if (!(annual > 0) || Math.round(annual * 100) <= ENFIA_NOT_DUE_UP_TO * 100) return 0
   const fits = Math.floor(Math.round(annual * 100) / (ENFIA_MIN_INSTALMENT * 100))
   return Math.max(1, Math.min(ENFIA_INSTALMENTS, fits))
 }
