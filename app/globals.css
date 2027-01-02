@@ -9904,6 +9904,32 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .bulk-or::before, .bulk-or::after { content: ''; flex: 1; border-top: 1px solid var(--border-subtle); }
 .bulk-note { margin: 0; font-size: var(--fs-xs); line-height: 1.4; color: var(--text-tertiary); }
 
+/* ═══ «ΑΠΟ ΤΗΝ ΑΓΓΕΛΙΑ ΣΤΟ ΜΙΣΘΩΤΗΡΙΟ» (LeasePath.tsx) ═════════════════════
+   Ενότητα κάτω από μία γραμμή μελανιού, χωρίς κάρτα. Τρεις στήλες: σημάδι,
+   κείμενο, ενέργεια· οι διαχωριστικές ξεκινούν από το κείμενο, ώστε τα σημάδια
+   να διαβάζονται ως μία στήλη. */
+.lease-path { margin: 32px 0 40px; border-top: 1px solid var(--text-primary); padding-top: 16px; }
+.lease-path-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.lease-path-head h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; color: var(--text-primary); text-wrap: balance; }
+.lease-path-head span { flex: none; font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.lease-path ol { list-style: none; margin: 8px 0 0; padding: 0; }
+.lease-path-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 64px; position: relative; }
+.lease-path-row + .lease-path-row::before { content: ""; position: absolute; top: 0; left: 32px; right: 0; height: 1px; background: var(--border-subtle); }
+.lease-path-tick { width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--border-control); display: grid; place-items: center; }
+.lease-path-row[data-state="now"] .lease-path-tick { border: 6px solid var(--text-primary); }
+.lease-path-row[data-state="done"] .lease-path-tick { border-color: var(--text-primary); background: var(--text-primary); color: var(--bg-surface); }
+.lease-path-text { display: grid; gap: 2px; padding: 12px 0; }
+.lease-path-text strong { font-size: var(--fs-base); font-weight: 600; line-height: 1.4; color: var(--text-primary); }
+.lease-path-text span { font-size: var(--fs-sm); line-height: 1.45; color: var(--text-secondary); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.lease-path-row[data-state="done"] .lease-path-text strong { font-weight: 500; }
+/* Το ήσυχο κουμπί τραβιέται όσο το γέμισμά του, ώστε το λεκτικό του να τελειώνει
+   στην ακμή του περιγράμματος του ενεργού (ίδιο με το .sp-cta). */
+.lease-path-cta { --btn-pad-x: 14px; --btn-pad: 9px var(--btn-pad-x); }
+.lease-path-cta[data-ghost] { margin-right: calc(-1 * var(--btn-pad-x)); }
+@media (max-width: 560px) {
+  .lease-path { margin: 24px 0 32px; }
+}
+
 /* ═══ «ΑΠΟ ΠΟΥ ΞΕΚΙΝΑΣ» (StartPanel.tsx) ════════════════════════════════════
    Οι γραμμές απλώνουν 12 έξω από το περιεχόμενο, για την απαλή επιφάνεια του
    ενεργού βήματος· η διαχωριστική ζωγραφίζεται στο πλάτος του περιεχομένου,

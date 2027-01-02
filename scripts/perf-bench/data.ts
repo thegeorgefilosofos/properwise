@@ -131,7 +131,8 @@ export function portfolio(n: number, str = 0): Bench {
         // η κάρτα έπεφτε στους 118 χαρακτήρες και ο σαρωτής τη λογάριαζε κενή.
         // Και μίσθωση με διάρκεια και εγγύηση, όπως κάθε πραγματική· οι εικόνες
         // του README (scripts/readme/screens.mjs) τη δείχνουν.
-        ...(i === 1 ? { afm: '000000012', lease_start: `${YEAR - 1}-03-01`, lease_end: `${YEAR + 2}-02-29`, deposit_amount: rent * 2 } : {}),
+        // `&fresh=1`: μίσθωση που μόλις ξεκίνησε, για τη λίστα «Από την αγγελία στο μισθωτήριο».
+        ...(i === 1 ? { afm: '000000012', lease_start: typeof location !== 'undefined' && location.search.includes('fresh=1') ? `${YEAR}-11-01` : `${YEAR - 1}-03-01`, lease_end: `${YEAR + 2}-02-29`, deposit_amount: rent * 2 } : {}),
       });
       for (let m = 1; m <= 12; m++) {
         rentPays.push({

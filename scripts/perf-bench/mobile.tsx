@@ -830,7 +830,7 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // συγκεκριμένη κατάσταση. Μπαίνουν οι δύο πιο πλούσιες (κενό: σύγκριση επτά
   // επιλογών· ανακαίνιση: ομάδες βημάτων και προγράμματα χρηματοδότησης) και η
   // πώληση, που είναι η μόνη με πίνακα ποσών.
-  plan: () => <TabPlan propertyId="p0" userId="u1" status="vacant" property={PLAN_PROPERTY} />,
+  plan: () => <TabPlan propertyId="p0" userId="u1" status="vacant" property={PLAN_PROPERTY} onEdit={() => {}} />,
   planReno: () => <TabPlan propertyId="p0" userId="u1" status="renovation" property={PLAN_PROPERTY} />,
   planSale: () => <TabPlan propertyId="p0" userId="u1" status="for_sale" property={PLAN_PROPERTY} />,
   // Η ΑΜΦΙΣΒΗΤΟΥΜΕΝΗ ΚΑΤΑΣΤΑΣΗ: η ερώτηση «Τι είδους εκκρεμότητα είναι» και η

@@ -27,6 +27,7 @@ import { FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT } from '@/lib/billing
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
 import { PEA_LAW } from '@/lib/property/peaExpiry';
+import type { LeasePathWords } from '@/lib/rent/leasePath';
 import { grDateOf } from '@/lib/core/format';
 
 const f = APP_FMT;
@@ -334,6 +335,37 @@ export const TENANTS_EN = {
     ref: 'For reference: ',
     registry: 'Building Inspection Registry (buildingcert.gr)',
   },
+
+  // ── «Από την αγγελία στο μισθωτήριο» (LeasePath, lib/rent/leasePath.ts) ──
+  path: {
+    title: 'From listing to lease',
+    progress: (done, total) => `${done} of ${total}`,
+    steps: {
+      pea: { title: 'Energy class', cta: 'Add' },
+      lease: { title: 'Lease', cta: 'Draft' },
+      declaration: { title: 'Lease declaration', cta: 'Prepare' },
+      deposit: { title: 'Deposit', cta: 'Add' },
+      rent: { title: 'First rent', cta: 'Record' },
+    },
+    vacantLease: { title: 'Lease', cta: 'It’s rented', note: 'Once you find a tenant' },
+    note: (s, date) => {
+      switch (s.key) {
+        case 'pea':
+          if (s.done) return `Valid until ${date}`;
+          return s.late ? `Expired ${date}` : 'PEA for the listing';
+        case 'lease':
+          return s.done ? 'In your files' : 'Your details filled in';
+        case 'declaration':
+          if (s.done) return 'Recorded';
+          if (!date) return 'By the end of next month';
+          return s.late ? `Was due ${date}` : `Due ${date}`;
+        case 'deposit':
+          return s.done ? 'Recorded' : 'Amount and date paid';
+        case 'rent':
+          return s.done ? 'Received' : 'With a receipt';
+      }
+    },
+  } satisfies LeasePathWords as LeasePathWords,
 
   // ── Κοινά κομμάτια (TabTenantParts) ─────────────────────────────────────
   missing: (n: number) => `${count(n, 'detail is', 'details are')} missing for the tax return:`,

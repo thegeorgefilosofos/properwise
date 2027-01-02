@@ -70,6 +70,7 @@ import { hy } from '@/components/Hyphen';
 import { InfoHint, HintedText } from './InfoHint';
 import { SegmentControl, NumberInput, CustomSelect, fieldLabelStyle } from './UIComponents';
 import { createClient } from '@/lib/supabase/client';
+import LeasePath from './LeasePath';
 import * as checklist from '@/lib/data/checklist';
 import * as planData from '@/lib/data/plan';
 import * as billStore from '@/lib/data/bills';
@@ -114,6 +115,8 @@ interface PlanProperty {
   insurance_amount?: number | null;
   /** Ο στόχος ενοικίου: το ενοίκιο που χάνεται κάθε κενό μήνα. */
   target_rent?: number | null;
+  /** Η λήξη του ΠΕΑ, για τη λίστα «Από την αγγελία στο μισθωτήριο». */
+  pea_expiry?: string | null;
 }
 
 // Υποθέσεις ΜΟΝΟ για το μέγεθος της δόσης επισκευαστικού, δηλωμένες ρητά στην
@@ -536,15 +539,18 @@ export default function TabPlan<P extends PlanProperty>(props: {
   userId: string;
   status: PropertyStatus;
   property: P;
+  /** Ανοίγει τα στοιχεία του ακινήτου· λείπει όταν ο χρήστης μόνο διαβάζει. */
+  onEdit?: (focus: 'basics' | null) => void;
 }) {
   return <PlanScreen key={`${props.userId}:${props.propertyId}:${props.status}`} {...props} />;
 }
 
-function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, property }: {
+function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, property, onEdit }: {
   propertyId: string;
   userId: string;
   status: PropertyStatus;
   property: P;
+  onEdit?: (focus: 'basics' | null) => void;
 }) {
   const PL = useAppEn('plan');
   const SH = useAppEn('shell');
@@ -886,6 +892,10 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           αποτέλεσμα, που είναι και ο λόγος που ζητήθηκαν. */}
       {plan.status === 'vacant' && (
         <VacancyPanel propertyId={propertyId} userId={userId} property={property} own={costs} loaded={loaded} setCost={setCost} />
+      )}
+      {plan.status === 'vacant' && onEdit && (
+        <LeasePath propertyId={propertyId} userId={userId} propType={property.prop_type} peaExpiry={property.pea_expiry} vacant
+          tenant={null} rentPaid={false} onStep={k => onEdit(k === 'pea' ? 'basics' : null)} />
       )}
 
       {/* ── Η ΣΕΙΡΑ ──────────────────────────────────────────────────────
