@@ -206,6 +206,36 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
   }
 }
 
+// ── ΜΕ GOOGLE ΑΠΟ ΚΑΘΕ ΚΑΝΟΝΙΚΟ ΠΕΡΙΗΓΗΤΗ (02/01/2027) ──────────────────────────
+// Πρώτο κουμπί, πάνω από το email, και το πάτημα φεύγει προς την Google.
+{
+  const K = 'AppleWebKit/537.36 (KHTML, like Gecko)';
+  const NORMAL = {
+    'Windows, Chrome': `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${K} Chrome/153.0.0.0 Safari/537.36`,
+    'Windows, Edge': `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${K} Chrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0`,
+    'Linux, Firefox': 'Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0',
+    'Linux, Chrome': `Mozilla/5.0 (X11; Linux x86_64) ${K} Chrome/153.0.0.0 Safari/537.36`,
+    'Mac, Safari': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15',
+    'Android, Chrome': `Mozilla/5.0 (Linux; Android 14; K) ${K} Chrome/153.0.0.0 Mobile Safari/537.36`,
+    'Android, Samsung Internet': `Mozilla/5.0 (Linux; Android 14; K) ${K} SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36`,
+    'iPhone, Chrome': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/129.0.6668.69 Mobile/15E148 Safari/604.1',
+  };
+  for (const [name, ua] of Object.entries(NORMAL)) {
+    const mobile = /Mobile/.test(ua);
+    const ctx = await browser.newContext({ userAgent: ua, viewport: mobile ? { width: 360, height: 640 } : { width: 1280, height: 800 }, isMobile: mobile, hasTouch: mobile });
+    const p = await ctx.newPage();
+    await p.goto(pathToFileURL(PAGE).href);
+    await p.waitForSelector('#su-email');
+    const g = p.getByRole('button', { name: 'Συνέχεια με Google' });
+    const gy = (await g.boundingBox())?.y ?? 1e9, ey = (await p.locator('#su-email').boundingBox())?.y ?? 0;
+    check(`${name}: η Google πρώτη, πάνω από το email`, gy < ey, `${gy} ${ey}`);
+    await g.click();
+    await p.waitForTimeout(200);
+    check(`${name}: το πάτημα φεύγει προς την Google`, (await p.evaluate(() => window.__funnel ?? [])).some(c => c.p_step === 'google'));
+    await ctx.close();
+  }
+}
+
 // ── Ο ΑΝΩΝΥΜΟΣ ΕΠΙΣΚΕΠΤΗΣ: ΧΩΡΙΣ ΣΥΝΕΔΡΙΑ, Ο ΠΕΛΑΤΗΣ ΔΕΝ ΦΟΡΤΩΝΕΙ ─────────────
 // Το `mayHaveSession()` απαντά «όχι» (lib/supabase/lazy.ts) και το effect της
 // σελίδας βγαίνει νωρίς. Ό,τι η σελίδα έκανε ΧΩΡΙΣ χρήστη πρέπει να γίνεται
