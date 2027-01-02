@@ -90,7 +90,7 @@ export default function EmailCode({ email, onVerify, onResend, onBack, slot, en 
         }}
         style={{ width: '100%', boxSizing: 'border-box', minHeight: 56, padding: '10px 16px', textAlign: 'center',
           background: 'var(--bg-surface)', border: `1px solid ${error ? 'var(--negative-border)' : 'var(--border-default)'}`, borderRadius: T.radius.btn,
-          color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontSize: 24, letterSpacing: '0.3em' }} />
+          color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontSize: 24, letterSpacing: '0.3em', textIndent: '0.3em' }} />
       {error && <p id="email-code-err" role="alert" style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: 'var(--negative-on-container)' }}>{error}</p>}
       {slot}
       <Btn variant="primary" type="submit" field disabled={busy || code.length < LEN}>

@@ -63,7 +63,7 @@ export default function GoogleButton({ onClick, funnel = false }: { onClick: () 
       <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--text-secondary)' }}>
         {E ? <><b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{E.title(target)}</b>{' '}{E.body}</> : <>
         <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Η σύνδεση με Google ανοίγει {target}.</b>{' '}
-        Η Google δεν επιτρέπει σύνδεση μέσα από {iab.where}. Με το email από πάνω η εγγραφή συνεχίζει εδώ.</>}
+        Η Google δεν επιτρέπει σύνδεση μέσα από {iab.where}. Με το email από πάνω συνεχίζεις εδώ.</>}
       </p>
       {iab.android ? (
         <Btn variant="secondary" field href={chromeIntent(window.location.href)} onClick={funnel ? () => countSignupStep('chrome') : undefined}>
